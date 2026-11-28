@@ -1,9 +1,16 @@
-// The three 8-dimensional representations of SO(8) realised on the 24-cell / D4
-// coordinates, and the triality automorphism that cycles them. The vector rep 8v is
-// the 8 signed coordinate axes; the two spinor reps 8s and 8c are the 16 half-integer
-// vectors (+-1/2, +-1/2, +-1/2, +-1/2) split by the parity of the number of minus
-// signs (even = 8s, odd = 8c, the two chiralities). The order-3 triality cycles
-// 8v -> 8s -> 8c -> 8v; the Hadamard/2 matrix realises the first step (8v -> 8s).
+// The three 8-dimensional representations of SO(8) realized on the 24-cell / D4
+// coordinates, and the outer automorphisms of Out(D4) = S3 that permute them. The
+// vector rep 8v is the 8 signed coordinate axes; the two spinor reps 8s and 8c are
+// the 16 half-integer vectors (+-1/2, +-1/2, +-1/2, +-1/2) split by the parity of
+// the number of minus signs (even = 8s, odd = 8c, the two chiralities).
+//
+// Out(D4) = S3 contains both order-2 involutions (transpositions swapping two
+// octets and fixing the third) and genuine order-3 triality cycles:
+//   - applyTriality (Hadamard/2, H^2 = 4I): exact order-2 orthogonal involution
+//     swapping 8v <-> 8s and fixing 8c setwise.
+//   - applyTrialityCycle (left multiplication by Hurwitz unit omega-bar): genuine
+//     order-3 SO(4) triality automorphism (T^3 = I, det = +1) cycling
+//     8v -> 8s -> 8c -> 8v while preserving the D4 root system.
 
 // 8v: the 8 signed coordinate axes (+-e_i) in 4 dimensions.
 export function vectorRep8(): number[][] {

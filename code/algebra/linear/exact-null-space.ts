@@ -588,7 +588,7 @@ export function nullDimSmall(set: RowSet, q: number): number {
 
     r.idx.forEach((c, i) => (dense[c] = mod(r.val[i]!, q)))
 
-    const key = dense.join('')
+    const key = dense.join(',')
 
     if (!seen.has(key) && dense.some(v => v !== 0)) {
       seen.add(key)

@@ -38,6 +38,10 @@ export function emergeSelfShape(input: {
 
   const cluster = largestPositiveCluster(tone, graph)
 
+  if (cluster.length === 0) {
+    return { offsets: [], size: 0, L }
+  }
+
   let cx = 0
   let cy = 0
 

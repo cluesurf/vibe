@@ -7,6 +7,22 @@ import { Collision } from '@/code/rule/collision'
 // mesh degree, so it runs the 2D four-direction toy and the {3,4,3,4}
 // twenty-four-direction rule through the same code.
 
+function requireNeighbour(
+  mesh: Mesh,
+  cell: number,
+  direction: number,
+  source: number,
+  context: string,
+): number {
+  if (source < 0 || source >= mesh.cellCount) {
+    throw new Error(
+      `lattice-gas (${context}): mesh "${mesh.id}" has frontier or out-of-range neighbour ${source} at cell ${cell}, direction ${direction}`,
+    )
+  }
+
+  return source
+}
+
 // STREAM: each slot moves to the neighbour it points at. The new value in slot
 // `direction` of a cell is the value the back-neighbour was sending forward along
 // that same line, out(v, c) = in(neighbour(v, opposite(c)), c). A bijection.
@@ -20,7 +36,13 @@ export function stream(will: Will): Will {
     const base = cell * degree
 
     for (let direction = 0; direction < degree; direction++) {
-      const source = mesh.neighbour(cell, mesh.opposite(direction))
+      const source = requireNeighbour(
+        mesh,
+        cell,
+        direction,
+        mesh.neighbour(cell, mesh.opposite(direction)),
+        'stream',
+      )
 
       output[base + direction] = input[source * degree + direction] ?? 0
     }
@@ -40,7 +62,13 @@ export function streamInverse(will: Will): Will {
     const base = cell * degree
 
     for (let direction = 0; direction < degree; direction++) {
-      const source = mesh.neighbour(cell, direction)
+      const source = requireNeighbour(
+        mesh,
+        cell,
+        direction,
+        mesh.neighbour(cell, direction),
+        'streamInverse',
+      )
 
       output[base + direction] = input[source * degree + direction] ?? 0
     }

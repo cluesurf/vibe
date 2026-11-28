@@ -34,11 +34,22 @@ const mobiusToOrigin = (a: Complex, z: Complex): Complex =>
 const mobiusFromOrigin = (a: Complex, z: Complex): Complex =>
   cDiv(cAdd(z, a), cAdd([1, 0], cMul(cConj(a), z)))
 
-// the hyperbolic distance between two disk points
+// the hyperbolic distance between two Poincare disk points:
+//   d(z, w) = 2 * asinh(|z - w| / sqrt((1 - |z|^2) * (1 - |w|^2)))
+// Exact, manifestly symmetric, accurate both near z = w and near the disk boundary.
 export function hyperbolicDistance(z: Complex, w: Complex): number {
-  return (
-    2 * Math.atanh(Math.min(0.999999999, cAbs(mobiusToOrigin(z, w))))
-  )
+  const rz2 = z[0] * z[0] + z[1] * z[1]
+  const rw2 = w[0] * w[0] + w[1] * w[1]
+
+  if (rz2 >= 1 || rw2 >= 1) {
+    throw new Error(
+      `tree-embedding: point outside open Poincare disk (|z|^2=${rz2}, |w|^2=${rw2})`,
+    )
+  }
+
+  const diff = Math.hypot(z[0] - w[0], z[1] - w[1])
+
+  return 2 * Math.asinh(diff / Math.sqrt((1 - rz2) * (1 - rw2)))
 }
 
 // A complete b-ary tree of the given depth: parents, children, and the tree (hop) distance between all pairs.

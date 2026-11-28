@@ -73,18 +73,81 @@ export function f4Roots(): number[][] {
   return roots
 }
 
+const INTEGRAL_TOLERANCE = 1e-12
+
+function assertIntegral(
+  value: number,
+  label: string,
+  tolerance = INTEGRAL_TOLERANCE,
+): number {
+  const rounded = Math.round(value)
+
+  if (!Number.isFinite(value) || Math.abs(value - rounded) > tolerance) {
+    throw new Error(`hurwitz-f4: ${label} is not integral (${value})`)
+  }
+
+  return rounded === 0 ? 0 : rounded
+}
+
+function assertHurwitzDoubled(
+  q: DoubledQuaternion,
+  label: string,
+): void {
+  for (let i = 0; i < 4; i++) {
+    const x = q[i]!
+
+    if (!Number.isFinite(x) || !Number.isInteger(x)) {
+      throw new Error(
+        `hurwitz-f4: ${label} coordinate ${i} is not an integer (${x})`,
+      )
+    }
+  }
+
+  const parity = Math.abs(q[0]) % 2
+
+  for (let i = 1; i < 4; i++) {
+    if (Math.abs(q[i]!) % 2 !== parity) {
+      throw new Error(
+        `hurwitz-f4: ${label} violates Hurwitz parity (${q.join(',')})`,
+      )
+    }
+  }
+}
+
 export const isLongRoot = (r: readonly number[]): boolean =>
   r.reduce((s, x) => s + x * x, 0) === 8
 
 export function doubledReflection(r: readonly number[]): DoubledMatrix {
-  const rr = r.reduce((s, x) => s + x * x, 0)
+  if (r.length !== 4 || r.some(x => !Number.isFinite(x))) {
+    throw new Error('hurwitz-f4: reflection root must be a finite 4-vector')
+  }
+
+  // Reflections are scale-invariant; convert exact integers or half-integers to
+  // an exact integer 4-vector so integrality is verified by exact divisibility.
+  const scaled = r.every(Number.isInteger)
+    ? r
+    : r.map((x, i) =>
+        assertIntegral(2 * x, `reflection root 2*r[${i}]`),
+      )
+  const rr = scaled.reduce((s, x) => s + x * x, 0)
+
+  if (rr <= 0) {
+    throw new Error('hurwitz-f4: reflection root must be nonzero')
+  }
+
   const m = new Int32Array(16)
 
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 4; j++) {
-      m[i * 4 + j] = Math.round(
-        2 * ((i === j ? 1 : 0) - (2 * r[i]! * r[j]!) / rr),
-      )
+      const numerator = 4 * scaled[i]! * scaled[j]!
+
+      if (numerator % rr !== 0) {
+        throw new Error(
+          `hurwitz-f4: reflection matrix entry (${i},${j}) is not half-integral (${numerator}/${rr})`,
+        )
+      }
+
+      m[i * 4 + j] = (i === j ? 2 : 0) - numerator / rr
     }
   }
 
