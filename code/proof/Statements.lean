@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `738` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `85` library modules
-(`87` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `751` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `87` library modules
+(`89` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -565,6 +565,27 @@ private def manifest_HolographicCodes : List Unit := [
   checkHeadline (@Vibe.thm_hc_slice12_bare_leakage_rates)
 ]
 
+/-- `Vibe.TracklessEmergence` (4 headline theorems). -/
+private def manifest_TracklessEmergence : List Unit := [
+  checkHeadline (@Vibe.Trackless.thm_trackless_2body_collision_threshold),
+  checkHeadline (@Vibe.Trackless.thm_reversible_nucleation_body_bound),
+  checkHeadline (@Vibe.Trackless.thm_trackless5_bijective_equivariant_conservative),
+  checkHeadline (@Vibe.Trackless.thm_trackless5_synthesis_witnesses_and_global_bijection)
+]
+
+/-- `Vibe.SpectralAndContours` (9 headline theorems). -/
+private def manifest_SpectralAndContours : List Unit := [
+  checkHeadline (@Vibe.thm_sc_rat_reciprocal_schur_bound),
+  checkHeadline (@Vibe.thm_sc_depth3_automaton_and_shell_growth),
+  checkHeadline (@Vibe.thm_sc_depth3_220_flags_and_reciprocity),
+  checkHeadline (@Vibe.thm_sc_depth3_nagnibeda_upper_and_subgraph_bound),
+  checkHeadline (@Vibe.thm_sc_combined_spectral_bracket),
+  checkHeadline (@Vibe.thm_sc_gamma24_nonchordality_and_cusp_horosphere),
+  checkHeadline (@Vibe.thm_sc_parabolic_word_convexity),
+  checkHeadline (@Vibe.thm_sc_parikh_non_semilinearity),
+  checkHeadline (@Vibe.thm_sc_d0l_contour_systems)
+]
+
 /-- `Vibe.LineScattering` (7 headline theorems). -/
 private def manifest_LineScattering : List Unit := [
   checkHeadline (@Vibe.LineScattering.thm_line_mode_eigenvector),
@@ -1031,7 +1052,7 @@ private def manifest_Compute_SpinOneQ2R : List Unit := [
   checkHeadline (@Vibe.Compute.gen_q2r_move_eq)
 ]
 
-/-- Complete `738`-theorem manifest aggregator summing ALL `69` theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `751`-theorem manifest aggregator summing ALL `71` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1066,6 +1087,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_PlebanskiDarkFlux.length +
   manifest_ChiralUniversality.length +
   manifest_HolographicCodes.length +
+  manifest_TracklessEmergence.length +
+  manifest_SpectralAndContours.length +
   manifest_LineScattering.length +
   manifest_NoContraction.length +
   manifest_PairRules.length +
