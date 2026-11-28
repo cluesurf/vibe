@@ -2366,7 +2366,7 @@ function searchShiftedQuadBig(
           // yLo <= -b/(2a) <= yHi  <=>  2a*yLoN <= -b*loD AND -b*hiD <= 2a*yHiN
           const negB = -bB
           const vertexInside = 2n * aB * yLoN <= negB * loD && negB * hiD <= 2n * aB * yHiN
-          if (signChange || vertexInside) {
+          if (signChange || (vertexInside && fLo >= 0n && fHi >= 0n)) {
             hits.push({ a, b, c })
           }
         }

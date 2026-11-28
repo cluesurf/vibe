@@ -16,7 +16,8 @@
 //              collisions (0, +1, -1) forming ONE regular W(F_4)^+-orbit of size 576 with trivial
 //              stabilizer {I}, plus (1, -1, -2) marker collisions (orbit 192, C_3 stabilizer).
 //            - Single-step single-cell reversible N_occ-conserving chiral anchor nucleation
-//              (and any 1-species multi-step nucleation) body-count lower bound k_body >= w + 1 = 3.
+//              body-count lower bound k_body >= w + 1 = 3 (and global initial seed weight
+//              N_P(0) >= 3 across any multi-step / multi-cell reversible schedule).
 //   GATE T2: Strictly Trackless Global Bijections U_trackless^(5) & U_trackless^(15):
 //            - 5-symbol L_trackless^(5) (ZERO extra symbols beyond U_univ^(5)): exhaustive local
 //              bijection across N+<->N- (1,152 states), D+<->D- (9,216 states), G (13,824 states),

@@ -40,13 +40,13 @@ four-dimensional hyperbolic honeycomb `{3,4,3,4}`:
    `m` (`L m = m`), NO distinct precursor `x ≠ m` can map directly to `m`; any precursor producing
    `m` on `supp(m)` MUST emit at least one non-empty exhaust port outside `supp(m)`, forcing
    `countOcc5 x ≥ countOcc5 m + 1`. Combined with the `k = 1` chirality obstruction (`w ≥ 2`),
-   every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation (and any
-   single-species multi-step nucleation, since Theorem 1 rules out 1-species 2-body chiral symmetry
-   breaking across all `552` facet pairs) MUST satisfy `k_body ≥ 3`, saturated sharply by our
-   single-species `3`-body collision `{P@a, P@b, P@c} ↔ {A@a, B@b, P@opp(c)}`.
-   (By contrast, multi-species staged 2-cell assembly via separate weight-1 catalysts can achieve
-   `k_body = 2` if multiple mobile species are permitted, whereas 1-species nucleation strictly
-   requires `k_body ≥ 3` even across multiple steps or cells.)
+   every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation MUST satisfy
+   `k_body ≥ 3`, saturated sharply by our single-species `3`-body collision
+   `{P@a, P@b, P@c} ↔ {A@a, B@b, P@opp(c)}`, and global `U^2` injectivity + `N_occ` conservation
+   unconditionally force total initial seed weight `N_P(0) ≥ 3` across any multi-step / multi-cell
+   reversible schedule. (Across multiple steps and cells, staged 2-body collisions such as
+   `{P@u, P@v} ↔ {A@u, A@v}` followed by `{A@v, P@q} ↔ {B@v, P@opp(q)}` can assemble `{A@u, B@v}`
+   with peak local collision body count `k_body = 2`, while still requiring `N_P(0) ≥ 3`.)
 
 3. **Theorem 3 (`thm_trackless5_bijective_equivariant_conservative`):**
    Full formalization of the **5-symbol strictly homogeneous trackless self-assembling local rule**
@@ -1422,11 +1422,11 @@ def actSym5 (g : WF4Elem) (cell : Fin 24 → Sym5) : Fin 24 → Sym5 :=
        (`∀ i, m i ≠ .empty → L x i = m i`), then `L x` MUST emit at least one non-empty exhaust port
        outside `supp(m)`, forcing the exact body-count lower bound `countOcc5 x ≥ countOcc5 m + 1`.
     3. For any chiral anchor motif of weight `countOcc5 m = 2` (forced by the `k = 1` obstruction),
-       every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation (and any
-       single-species multi-step nucleation) MUST satisfy `countOcc5 x ≥ 3`. (Multi-species staged
-       2-cell assembly via separate weight-1 catalysts can achieve `k_body = 2` if multiple mobile
-       species are permitted, whereas 1-species nucleation strictly requires `k_body ≥ 3` even across
-       multiple steps or cells.) -/
+       every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation MUST
+       satisfy `countOcc5 x ≥ 3` (and global `U^2` injectivity + `N_occ` conservation force total
+       initial seed weight `N_P(0) ≥ 3` across any multi-step / multi-cell reversible schedule,
+       whereas staged multi-step 2-body collisions can achieve peak local `k_body = 2` with
+       `N_P(0) = 3`). -/
 theorem thm_reversible_nucleation_body_bound
     (L : (Fin 24 → Sym5) → (Fin 24 → Sym5))
     (hInj : Function.Injective L)

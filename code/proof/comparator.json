@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 738,
+  "theoremCount": 751,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -5459,6 +5459,96 @@
       ]
     },
     {
+      "name": "Vibe.thm_sc_combined_spectral_bracket",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "80 * (48 * Vibe.sseCFExactUp0Quad 120 Vibe.sseCF1Win Vibe.sseCF1Om Vibe.sseCF1V) > 913 * Vibe.sseCFExactNormSq 120 Vibe.sseCF1Win Vibe.sseCF1Om Vibe.sseCF1V ∧ (∀ (u : Fin 169), Vibe.scD3RowSumRat u ≤ 1004723003981 / 87717000000) ∧ 913 / 80 < 1004723003981 / 87717000000 ∧ 1004723003981 / 87717000000 - 913 / 80 < 42 / 1000 ∧ 205 / 100 * (1004723003981 / 87717000000 - 913 / 80) < 387141227 / 33670000 - 913 / 80 ∧ 21 * (1004723003981 / 87717000000 - 913 / 80) < 3325977059 / 278900000 - 11049 / 1000",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_d0l_contour_systems",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "(∀ (r : ℕ),\n    have w := Vibe.iter Vibe.scSphereD0L r [Vibe.ScSphereSym.s0];\n    Vibe.scCountSym Vibe.ScSphereSym.s0 w = Vibe.ssStratumCount ⟨0, Vibe.thm_sc_d0l_contour_systems._proof_1⟩ r ∧ Vibe.scCountSym Vibe.ScSphereSym.s1 w = Vibe.ssStratumCount ⟨1, Vibe.scD3LumpOk._proof_3⟩ r ∧ Vibe.scCountSym Vibe.ScSphereSym.s2 w = Vibe.ssStratumCount ⟨2, Vibe.scD3LumpOk._proof_4⟩ r ∧ Vibe.scCountSym Vibe.ScSphereSym.s3 w = Vibe.ssStratumCount ⟨3, Vibe.scD3LumpOk._proof_5⟩ r ∧ w.length = Vibe.ballShell r) ∧\n  Vibe.scPhi217Check = true ∧\n    (∀ (r : ℕ),\n        (∀ (j : Fin 217),\n            have c := Vibe.scCountSym j (Vibe.iter Vibe.scPhi217D0L r [⟨0, Vibe.thm_sc_d0l_contour_systems._proof_2⟩]);\n            (Vibe.scPhi217CliqueSize j = 0 → c = Vibe.ssStratumCount ⟨0, Vibe.thm_sc_d0l_contour_systems._proof_1⟩ r) ∧ (Vibe.scPhi217CliqueSize j = 1 → 24 * c = Vibe.ssStratumCount ⟨1, Vibe.scD3LumpOk._proof_3⟩ r) ∧ (Vibe.scPhi217CliqueSize j = 2 → 96 * c = Vibe.ssStratumCount ⟨2, Vibe.scD3LumpOk._proof_4⟩ r) ∧ (Vibe.scPhi217CliqueSize j = 3 → 96 * c = Vibe.ssStratumCount ⟨3, Vibe.scD3LumpOk._proof_5⟩ r)) ∧\n          (Vibe.iter Vibe.scPhi217D0L r [⟨0, Vibe.thm_sc_d0l_contour_systems._proof_2⟩]).length = Vibe.ballShell r) ∧\n      ∀ (r : ℕ),\n        have w := Vibe.iter Vibe.scHoroD0L r [Vibe.ScHoroSym.P, Vibe.ScHoroSym.P, Vibe.ScHoroSym.Q, Vibe.ScHoroSym.Q, Vibe.ScHoroSym.Q, Vibe.ScHoroSym.Q];\n        Vibe.scCountSym Vibe.ScHoroSym.P w = 2 ∧ Vibe.scCountSym Vibe.ScHoroSym.Q w = 4 ∧ Vibe.scCountSym Vibe.ScHoroSym.Ep w = 8 * r ∧ Vibe.scCountSym Vibe.ScHoroSym.Eq w = 4 * r ∧ Vibe.scCountSym Vibe.ScHoroSym.F w = 4 * r * (r - 1) ∧ w.length = Vibe.scHoroShell r",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_depth3_220_flags_and_reciprocity",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "(∀ (v : Fin 169) (a : Fin 24) (e : Fin 220), Vibe.scD3DownFlag v a = some e → Vibe.scD3FlagOwner e = v) ∧ (∀ (e : Fin 220), 0 < (List.filter (fun p ↦ p.2.1 == ↑e) (Vibe.sc_d3DownFlagList ↑(Vibe.scD3FlagOwner e))).length) ∧ (∀ (v : Fin 169) (a : Fin 24) (d : Fin 19), Vibe.scD3DownD2Class v a = some d → ∃ q, List.find? (fun p ↦ p.1 == ↑a) (Vibe.scD3Rep v).2 = some q ∧ Vibe.scMapD2 (Vibe.scPermApplyFast ↑(Vibe.scD3DownD2PermId v a)) q.2 = Vibe.sseD2Rep d) ∧ (∀ (π : Fin 24 → Fin 24), (∀ (x y : Fin 24), Vibe.dot4 (Vibe.d4RootOf (π x)) (Vibe.d4RootOf (π y)) = Vibe.dot4 (Vibe.d4RootOf x) (Vibe.d4RootOf y)) → ∀ (d1 d2 : Fin 19), Vibe.scMapD2 (Vibe.scLiftFin24 π) (Vibe.sseD2Rep d1) = Vibe.sseD2Rep d2 → d1 = d2) ∧ (∀ (v : Fin 169) (π : Fin 24 → Fin 24), (∀ (x y : Fin 24), Vibe.dot4 (Vibe.d4RootOf (π x)) (Vibe.d4RootOf (π y)) = Vibe.dot4 (Vibe.d4RootOf x) (Vibe.d4RootOf y)) → Vibe.scMapD3 (Vibe.scLiftFin24 π) (Vibe.scD3Rep v) = Vibe.scD3Rep v → ∀ (a : Fin 24), Vibe.scD3DownFlag v (π a) = Vibe.scD3DownFlag v a) ∧ (∀ (u : Fin 169) (b : Fin 24) (v : Fin 169), Vibe.scD3Next u b = some v → ∃ e, Vibe.scD3UpFlag u b = some e ∧ Vibe.scD3DownFlag v (Vibe.sseApplyWord (Vibe.scD3Word u b) b) = some e ∧ Vibe.scD3FlagOwner e = v) ∧ ∀ (v : Fin 169), (Vibe.sc_d3DownFlagList ↑v).length + (Vibe.sc_d3TransList ↑v).length = 24",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_depth3_automaton_and_shell_growth",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "Vibe.scD3Rep ⟨0, Vibe.thm_sc_depth3_automaton_and_shell_growth._proof_1⟩ = ([], []) ∧ (∀ (u : Fin 169), Vibe.scIsValidD3State (Vibe.scD3Rep u) = true) ∧ (∀ (u : Fin 169), Vibe.scD3RunWord ⟨0, Vibe.thm_sc_depth3_automaton_and_shell_growth._proof_1⟩ (Vibe.scD3ReachWord u) = some u) ∧ (∀ (u v : Fin 169), Vibe.scD3Rep u = Vibe.scD3Rep v → u = v) ∧ (∀ (u : Fin 169) (b : Fin 24), (Vibe.sseMemNat (↑b) (Vibe.scD3Rep u).1 = true → Vibe.scD3Next u b = none) ∧ (Vibe.sseMemNat (↑b) (Vibe.scD3Rep u).1 = false → ∃ v, Vibe.scD3Next u b = some v ∧ Vibe.scMapD3 (Vibe.scPermApplyFast ↑(Vibe.scD3PermId u b)) (Vibe.scStepD3 (Vibe.scD3Rep u) ↑b) = Vibe.scD3Rep v)) ∧ (∀ (pid : Fin 212) (a : Fin 24), Vibe.scPermApplyFast ↑pid ↑a = ↑(Vibe.sseApplyWord (Vibe.scPermWord pid) a)) ∧ (∀ (u : Fin 169), Vibe.scD3LumpOk ↑u = true) ∧ Vibe.scD3ShellCountsCheck = true",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_depth3_nagnibeda_upper_and_subgraph_bound",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "(∀ (e : Fin 220), 0 < Vibe.scD3CertP e) ∧ (∀ (u : Fin 169), Vibe.scD3RowSumRat u ≤ 1004723003981 / 87717000000) ∧ (1004723003981 / 87717000000 < 1145415 / 100000 ∧ 1004723003981 / 87717000000 + 439 / 10000 < 387141227 / 33670000) ∧ ((∀ (u : Fin 169), Vibe.scD3RowSumRat u / 24 ≤ 1004723003981 / (24 * 87717000000)) ∧ 1004723003981 / (24 * 87717000000) < 47726 / 100000 ∧ 1 - 1004723003981 / (24 * 87717000000) > 52274 / 100000 ∧ 1 - 1004723003981 / (24 * 87717000000) > 13 / 25 ∧ ∀ (u : Fin 169), 1 - Vibe.scD3RowSumRat u / 24 > 52274 / 100000) ∧ (∀ {n : ℕ} (A : Fin n → Fin n → Bool), (∀ (i j : Fin n), A i j = A j i) → ∀ (depth : Fin n → ℕ) (st3 : Fin n → Fin 169) (eFlag : Fin n → Fin n → Fin 220), (∀ (i j : Fin n), A i j = true → eFlag i j = eFlag j i) → (∀ (i j : Fin n), A i j = true → depth j = depth i + 1 ∨ depth i = depth j + 1) → (∀ (i : Fin n) (e : Fin 220), Vibe.scD3DownDegOf A depth eFlag i e ≤ Vibe.scD3DownMult (st3 i) e) → (∀ (i : Fin n) (e : Fin 220), Vibe.scD3UpDegOf A depth eFlag i e ≤ Vibe.scD3UpMult (st3 i) e) → ∀ (x : Fin n → ℤ), 87717000000 * Vibe.ssQuadForm A x ≤ 1004723003981 * Vibe.ssNormSq x ∧ -(87717000000 * Vibe.ssQuadForm A x) ≤ 1004723003981 * Vibe.ssNormSq x) ∧ ∀ (x : Fin 25 → ℤ), 87717000000 * Vibe.ssQuadForm Vibe.ssBall1Adj x ≤ 1004723003981 * Vibe.ssNormSq x ∧ -(87717000000 * Vibe.ssQuadForm Vibe.ssBall1Adj x) ≤ 1004723003981 * Vibe.ssNormSq x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_gamma24_nonchordality_and_cusp_horosphere",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "(Vibe.scInducedC4Count = (72, 72) ∧ Vibe.scInducedC5Count = 0 ∧ Vibe.scInducedOctCount = 24 ∧ Vibe.scInducedC6Count = 832) ∧\n  (∀ (i j : Fin 6), (Vibe.scWitnessC6 i = Vibe.scWitnessC6 j ↔ i = j) ∧ (Vibe.adj24 (Vibe.scWitnessC6 i) (Vibe.scWitnessC6 j) = true ↔ (↑i + 1) % 6 = ↑j ∨ (↑j + 1) % 6 = ↑i) ∧ (Vibe.adj24 (Vibe.scWitnessC6 i) (Vibe.scWitnessC6 j) = false → i ≠ j → Vibe.dot4 (Vibe.d4RootOf (Vibe.scWitnessC6 i)) (Vibe.d4RootOf (Vibe.scWitnessC6 j)) ≤ -1)) ∧\n    (∀ (i : Fin 5), Vibe.facetNormal ⟨0, Vibe.scWitnessC6._proof_6⟩ i + Vibe.facetNormal ⟨1, Vibe.scHoroTx._proof_1⟩ i = Vibe.ZSqrt2.ofInt 2 * Vibe.cuspVertex i ∧ Vibe.facetNormal ⟨4, Vibe.scWitnessC6._proof_7⟩ i + Vibe.facetNormal ⟨5, Vibe.scHoroTy._proof_1⟩ i = Vibe.ZSqrt2.ofInt 2 * Vibe.cuspVertex i ∧ Vibe.facetNormal ⟨8, Vibe.scHoroTz._proof_1⟩ i + Vibe.facetNormal ⟨9, Vibe.scHoroTz._proof_2⟩ i = Vibe.ZSqrt2.ofInt 2 * Vibe.cuspVertex i) ∧\n      (Vibe.mat5Mul Vibe.scHoroTx Vibe.scHoroTy = Vibe.mat5Mul Vibe.scHoroTy Vibe.scHoroTx ∧ Vibe.mat5Mul Vibe.scHoroTx Vibe.scHoroTz = Vibe.mat5Mul Vibe.scHoroTz Vibe.scHoroTx ∧ Vibe.mat5Mul Vibe.scHoroTy Vibe.scHoroTz = Vibe.mat5Mul Vibe.scHoroTz Vibe.scHoroTy) ∧\n        (Vibe.mat5Vec Vibe.scHoroTx Vibe.cuspVertex = Vibe.cuspVertex ∧ Vibe.mat5Vec Vibe.scHoroTy Vibe.cuspVertex = Vibe.cuspVertex ∧ Vibe.mat5Vec Vibe.scHoroTz Vibe.cuspVertex = Vibe.cuspVertex) ∧\n          ((Vibe.mat5Mul Vibe.scHoroTx Vibe.scHoroTxInv = Vibe.mat5Id ∧ Vibe.mat5Mul Vibe.scHoroTxInv Vibe.scHoroTx = Vibe.mat5Id) ∧ (Vibe.mat5Mul Vibe.scHoroTy Vibe.scHoroTyInv = Vibe.mat5Id ∧ Vibe.mat5Mul Vibe.scHoroTyInv Vibe.scHoroTy = Vibe.mat5Id) ∧ Vibe.mat5Mul Vibe.scHoroTz Vibe.scHoroTzInv = Vibe.mat5Id ∧ Vibe.mat5Mul Vibe.scHoroTzInv Vibe.scHoroTz = Vibe.mat5Id) ∧\n            ∀ (kx ky kz : ℤ),\n              have pt := Vibe.scMatPowInt Vibe.scHoroTx Vibe.scHoroTxInv kx (Vibe.scMatPowInt Vibe.scHoroTy Vibe.scHoroTyInv ky (Vibe.scMatPowInt Vibe.scHoroTz Vibe.scHoroTzInv kz Vibe.baseCenter));\n              Vibe.twiceForm pt Vibe.cuspVertex = Vibe.ZSqrt2.ofInt (-2) ∧ Vibe.twiceForm pt Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-2 - 16 * (kx * kx + ky * ky + kz * kz))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_parabolic_word_convexity",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "List.filter Vibe.isLayerFacet (List.finRange 24) = [⟨0, Vibe.scWitnessC6._proof_6⟩, ⟨1, Vibe.scHoroTx._proof_1⟩, ⟨4, Vibe.scWitnessC6._proof_7⟩, ⟨5, Vibe.scHoroTy._proof_1⟩, ⟨8, Vibe.scHoroTz._proof_1⟩, ⟨9, Vibe.scHoroTz._proof_2⟩] ∧ (∀ (a b : Fin 24), Vibe.isLayerFacet a = true → Vibe.isLayerFacet b = true → (Vibe.adj24 a b = false ↔ a = b ∨ ↑a = 0 ∧ ↑b = 1 ∨ ↑a = 1 ∧ ↑b = 0 ∨ ↑a = 4 ∧ ↑b = 5 ∨ ↑a = 5 ∧ ↑b = 4 ∨ ↑a = 8 ∧ ↑b = 9 ∨ ↑a = 9 ∧ ↑b = 8)) ∧ (∀ (w : List (Fin 24)), (Vibe.scRetractCusp w).length ≤ w.length) ∧ (∀ (w : List (Fin 24)), w.all Vibe.isLayerFacet = true → Vibe.scRetractCusp w = w) ∧ (∀ (u v : List (Fin 24)), Vibe.ScRACGEq u v → Vibe.ScRACGEqCusp (Vibe.scRetractCusp u) (Vibe.scRetractCusp v)) ∧ ∀ (w u : List (Fin 24)), w.all Vibe.isLayerFacet = true → Vibe.ScRACGEq w u → ∃ u', u'.all Vibe.isLayerFacet = true ∧ Vibe.ScRACGEqCusp w u' ∧ u'.length ≤ u.length",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_parikh_non_semilinearity",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "∀ (S : List (ℕ × ℕ)), (¬∀ (m : ℕ), (∃ r, Vibe.ballShell r = m) ↔ Vibe.scInSemilinear S m) ∧ (¬∀ (m : ℕ), (∃ h, Vibe.cuspShell h = m) ↔ Vibe.scInSemilinear S m) ∧ ¬∀ (m : ℕ), (∃ r, Vibe.scHoroShell r = m) ↔ Vibe.scInSemilinear S m",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_sc_rat_reciprocal_schur_bound",
+      "module": "Vibe.SpectralAndContours",
+      "signature": "∀ {n m : ℕ} (A : Fin n → Fin n → Bool), (∀ (i j : Fin n), A i j = A j i) → ∀ (depth : Fin n → ℕ) (eFlag : Fin n → Fin n → Fin m), (∀ (i j : Fin n), A i j = true → eFlag i j = eFlag j i) → (∀ (i j : Fin n), A i j = true → depth j = depth i + 1 ∨ depth i = depth j + 1) → ∀ (Q : ℤ), 0 < Q → ∀ (p : Fin m → ℤ), (∀ (e : Fin m), 0 < p e) → ∀ (MNum MDen : ℤ), 0 < MDen → (∀ (i : Fin n), Vibe.scRowSumRat A Q p depth eFlag i ≤ ↑MNum / ↑MDen) → ∀ (x : Fin n → ℤ), MDen * Vibe.ssQuadForm A x ≤ MNum * Vibe.ssNormSq x ∧ -(MDen * Vibe.ssQuadForm A x) ≤ MNum * Vibe.ssNormSq x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.thm_schur_antipodal_pair_identity",
       "module": "Vibe.SchurGap",
       "signature": "∀ (q d : ℤ), 3 * q - 2 * d + (3 * q + 2 * d) = 6 * q ∧ (3 * q - 2 * d) * (3 * q + 2 * d) = 9 * (q * q) - 4 * (d * d)",
@@ -6734,6 +6824,46 @@
       "module": "Vibe.Gauge",
       "signature": "∀ (g gp v : ℤ), Vibe.ewNeutralMul g gp v g (-gp) = ((g * g + gp * gp) * v * v * g, (g * g + gp * gp) * v * v * -gp)",
       "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Trackless.thm_reversible_nucleation_body_bound",
+      "module": "Vibe.TracklessEmergence",
+      "signature": "∀ (L : (Fin 24 → Vibe.Trackless.Sym5) → Fin 24 → Vibe.Trackless.Sym5), Function.Injective L → (∀ (c : Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.countOcc5 (L c) = Vibe.Trackless.countOcc5 c) → ∀ (m : Fin 24 → Vibe.Trackless.Sym5), L m = m → (∀ (x : Fin 24 → Vibe.Trackless.Sym5), x ≠ m → L x ≠ m) ∧ (∀ (x : Fin 24 → Vibe.Trackless.Sym5), x ≠ m → (∀ (i : Fin 24), m i ≠ Vibe.Trackless.Sym5.empty → L x i = m i) → (∃ j, m j = Vibe.Trackless.Sym5.empty ∧ L x j ≠ Vibe.Trackless.Sym5.empty) ∧ Vibe.Trackless.countOcc5 x ≥ Vibe.Trackless.countOcc5 m + 1) ∧ (Vibe.Trackless.countOcc5 m = 2 → ∀ (x : Fin 24 → Vibe.Trackless.Sym5), x ≠ m → (∀ (i : Fin 24), m i ≠ Vibe.Trackless.Sym5.empty → L x i = m i) → Vibe.Trackless.countOcc5 x ≥ 3)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Trackless.thm_trackless_2body_collision_threshold",
+      "module": "Vibe.TracklessEmergence",
+      "signature": "(∀ (a b : Fin 24), a ≠ b → b ≠ Vibe.oppSlot a → ∃ g, Vibe.wf4Det g = 1 ∧ Vibe.wf4Perm g a = b ∧ Vibe.wf4Perm g b = a ∧ (∀ (u v : Fin 24), Vibe.Trackless.det4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) (Vibe.d4RootOf (Vibe.wf4Perm g u)) (Vibe.d4RootOf (Vibe.wf4Perm g v)) = -Vibe.Trackless.det4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) (Vibe.d4RootOf u) (Vibe.d4RootOf v)) ∧ (Vibe.Trackless.isOrthPair a b = true → (∀ (q : Fin 24), Vibe.Trackless.isInQ a b q = true → Vibe.wf4Perm g (Vibe.Trackless.rotQ a b q) = Vibe.Trackless.rotQInv a b (Vibe.wf4Perm g q)) ∧ ∀ (p : Fin 24), Vibe.Trackless.isInP a b p = true → Vibe.wf4Perm g (Vibe.Trackless.rotP a b p) = Vibe.Trackless.rotPInv a b (Vibe.wf4Perm g p))) ∧ (∀ (a p q : Fin 24), Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf p) = 0 → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf q) = 0 → Vibe.dot4 (Vibe.d4RootOf p) (Vibe.d4RootOf q) = 0 → ∃ g, Vibe.wf4Det g = 1 ∧ Vibe.wf4Perm g a = a ∧ Vibe.wf4Perm g (Vibe.oppSlot a) = Vibe.oppSlot a ∧ Vibe.wf4Perm g p = q ∧ Vibe.wf4Perm g q = p) ∧ ({ab | Vibe.Trackless.isOrthPair ab.1 ab.2 = true}.card = 144 ∧ (∀ (a b : Fin 24), Vibe.Trackless.isOrthPair a b = true → ∃ g, Vibe.wf4Det g = 1 ∧ Vibe.wf4Perm g a = Vibe.Trackless.canonA ∧ Vibe.wf4Perm g b = Vibe.Trackless.canonB) ∧ ((∀ (g : Vibe.WF4Elem), Vibe.wf4Det g = 1 ∧ Vibe.wf4Perm g Vibe.Trackless.canonA = Vibe.Trackless.canonA ∧ Vibe.wf4Perm g Vibe.Trackless.canonB = Vibe.Trackless.canonB ↔ g ∈ Vibe.Trackless.stab01Elems) ∧ Vibe.Trackless.stab01Elems.length = 4 ∧ Vibe.Trackless.stab01Elems.Nodup ∧ ∃ gen, Vibe.Trackless.stab01Elems = [Vibe.wf4Id, gen, Vibe.wf4Mul gen gen, Vibe.wf4Mul (Vibe.wf4Mul gen gen) gen] ∧ Vibe.wf4Mul (Vibe.wf4Mul (Vibe.wf4Mul gen gen) gen) gen = Vibe.wf4Id) ∧ ∀ (g : Vibe.WF4Elem), Vibe.wf4Det g = 1 → ∀ (a b x : Fin 24), Vibe.wf4Perm g (Vibe.Trackless.rotQ a b x) = Vibe.Trackless.rotQ (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x) ∧ Vibe.wf4Perm g (Vibe.Trackless.rotP a b x) = Vibe.Trackless.rotP (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x) ∧ (∀ (y : Fin 24), Vibe.Trackless.isPerpQ (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x) (Vibe.wf4Perm g y) = Vibe.Trackless.isPerpQ a b x y) ∧ Vibe.wf4Perm g (Vibe.Trackless.uPlusOfP a b x) = Vibe.Trackless.uPlusOfP (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x) ∧ Vibe.wf4Perm g (Vibe.Trackless.dOfP a b x) = Vibe.Trackless.dOfP (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x) ∧ Vibe.wf4Perm g (Vibe.Trackless.pOfD a b x) = Vibe.Trackless.pOfD (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g x)) ∧ {abc | Vibe.Trackless.isOrthPair abc.1 abc.2.1 = true ∧ Vibe.Trackless.isInRPlus abc.1 abc.2.1 abc.2.2 = true}.card = 576 ∧ ∀ (a b c : Fin 24), Vibe.Trackless.isOrthPair a b = true → Vibe.Trackless.isInRPlus a b c = true → (∃ g, Vibe.wf4Det g = 1 ∧ Vibe.wf4Perm g a = Vibe.Trackless.canonA ∧ Vibe.wf4Perm g b = Vibe.Trackless.canonB ∧ Vibe.wf4Perm g c = Vibe.Trackless.canonC) ∧ ∀ (h : Vibe.WF4Elem), Vibe.wf4Det h = 1 → Vibe.wf4Perm h a = a ∨ Vibe.wf4Perm h a = b ∨ Vibe.wf4Perm h a = c → Vibe.wf4Perm h b = a ∨ Vibe.wf4Perm h b = b ∨ Vibe.wf4Perm h b = c → Vibe.wf4Perm h c = a ∨ Vibe.wf4Perm h c = b ∨ Vibe.wf4Perm h c = c → h = Vibe.wf4Id",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Trackless.thm_trackless5_bijective_equivariant_conservative",
+      "module": "Vibe.TracklessEmergence",
+      "signature": "(∀ (cell : Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.localTrackless5Inv (Vibe.Trackless.localTrackless5 cell) = cell) ∧ (∀ (cell : Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.localTrackless5 (Vibe.Trackless.localTrackless5Inv cell) = cell) ∧ (∀ (g : Vibe.WF4Elem), Vibe.wf4Det g = 1 → ∀ (cell : Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.actSym5 g (Vibe.Trackless.localTrackless5 cell) = Vibe.Trackless.localTrackless5 (Vibe.Trackless.actSym5 g cell)) ∧ (∀ (cell : Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.countOcc5 (Vibe.Trackless.localTrackless5 cell) = Vibe.Trackless.countOcc5 cell) ∧ (Vibe.Trackless.localTrackless5 fun x ↦ Vibe.Trackless.Sym5.empty) = fun x ↦ Vibe.Trackless.Sym5.empty",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Trackless.thm_trackless5_synthesis_witnesses_and_global_bijection",
+      "module": "Vibe.TracklessEmergence",
+      "signature": "Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessNucSeed = Vibe.Trackless.mkNucOut5 Vibe.Trackless.canonA Vibe.Trackless.canonB Vibe.Trackless.canonC ∧ (Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessDepSeed ⟨20, Vibe.Trackless.witnessDepSeed._proof_1⟩ = Vibe.Trackless.Sym5.rotR ∧ Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessDepSeed (Vibe.Trackless.dOfP Vibe.Trackless.canonA Vibe.Trackless.canonB ⟨20, Vibe.Trackless.witnessDepSeed._proof_1⟩) = Vibe.Trackless.Sym5.pulse ∧ Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessDepSeed (Vibe.Trackless.uPlusOfP Vibe.Trackless.canonA Vibe.Trackless.canonB ⟨20, Vibe.Trackless.witnessDepSeed._proof_1⟩) = Vibe.Trackless.Sym5.empty) ∧ (Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessRESeed (Vibe.Trackless.rotP Vibe.Trackless.canonA Vibe.Trackless.canonB ⟨20, Vibe.Trackless.witnessDepSeed._proof_1⟩) = Vibe.Trackless.Sym5.rotR ∧ Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessRESeed (Vibe.Trackless.rotQ Vibe.Trackless.canonA Vibe.Trackless.canonB (Vibe.Trackless.qNorth Vibe.Trackless.canonA Vibe.Trackless.canonB ⟨20, Vibe.Trackless.witnessDepSeed._proof_1⟩)) = Vibe.Trackless.Sym5.pulse) ∧ (Vibe.wf4Det Vibe.wf4Parity = -1 ∧ Vibe.Trackless.actSym5 Vibe.wf4Parity (Vibe.Trackless.localTrackless5 Vibe.Trackless.witnessRESeed) ≠ Vibe.Trackless.localTrackless5 (Vibe.Trackless.actSym5 Vibe.wf4Parity Vibe.Trackless.witnessRESeed)) ∧ (∀ (cfg : Vibe.Mat5 → Fin 24 → Vibe.Trackless.Sym5), Vibe.Trackless.globalPCAInv Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5Inv (Vibe.Trackless.globalPCA Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5 cfg) = cfg ∧ Vibe.Trackless.globalPCA Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5 (Vibe.Trackless.globalPCAInv Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5Inv cfg) = cfg) ∧ Function.Bijective (Vibe.Trackless.globalPCA Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5)",
+      "axioms": [
+        "Classical.choice",
         "propext",
         "Quot.sound"
       ]

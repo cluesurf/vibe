@@ -1119,7 +1119,7 @@ private theorem sc_insertIntList_comm (a b : List Int) (l : List (List Int)) :
     simp only [sc_insertIntList]
     cases hbz : sc_listIntLe b z <;> cases haz : sc_listIntLe a z
     · simp [sc_insertIntList, hbz, haz, ih]
-      have hba : sc_listIntLe b a = false := by
+    · have hba : sc_listIntLe b a = false := by
         cases h : sc_listIntLe b a
         · rfl
         · exact absurd (sc_listIntLe_trans b a z h haz) (by simp [hbz])
@@ -1630,8 +1630,8 @@ theorem thm_sc_depth3_220_flags_and_reciprocity :
       exact hAux _ hC0Props.1 hC0Props.2
     have hFix1 : sse_sortNatList ((scD3Rep v).1.map (scLiftFin24 π)) = (scD3Rep v).1 := congrArg Prod.fst hFix
     have hC0Perm : ((scD3Rep v).1.map (scLiftFin24 π)).Perm (scD3Rep v).1 := by
-      rw [← hFix1]
-      exact (sc_sseSortNatList_perm hC0MapNd).symm
+      have hp := (sc_sseSortNatList_perm hC0MapNd).symm
+      rwa [hFix1] at hp
     have hMemIff : (π a).val ∈ (scD3Rep v).1 ↔ a.val ∈ (scD3Rep v).1 := by
       rw [← hC0Perm.mem_iff]
       constructor
@@ -2636,7 +2636,8 @@ def sc_c6Expected (i : Nat) : Nat :=
 private theorem sc_nbrs24_eq : ∀ v : Fin 24, scNbrs24 v = sc_nbrs24Fast v.val := by
   decide
 
-set_option maxHeartbeats 800000 in
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 1600000 in
 private theorem sc_c6From_val (v0 : Fin 24) : scInducedC6From v0 = sc_c6Expected v0.val := by
   unfold scInducedC6From
   simp_rw [sc_nbrs24_eq, sc_adj24_eq_fast]
@@ -3494,7 +3495,7 @@ private theorem sc_phi217_counts_step (w : List (Fin 217)) (j : Fin 217) :
   rw [ite_eq_left j.isLt, Bool.and_eq_true] at hJ
   have hInNd : (sc_phi217InList j.val).Nodup := sc_strictAsc_nodup _ hJ.1
   have hInLt : ∀ i ∈ sc_phi217InList j.val, i < 217 := fun i hi =>
-    of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hJ.2 i hi)).1)
+    of_decide_eq_true (((Bool.and_eq_true _ _).mp (List.all_eq_true.mp hJ.2 i hi)).1)
   have hImgEq : ∀ a : Fin 217,
       scCountSym j (scPhi217Img a) =
         ((sc_phi217InList j.val).map (fun i => if h : i < 217 then (if a = ⟨i, h⟩ then 1 else 0) else 0)).sum := by
@@ -3503,7 +3504,7 @@ private theorem sc_phi217_counts_step (w : List (Fin 217)) (j : Fin 217) :
     rw [ite_eq_left a.isLt, Bool.and_eq_true] at hA
     have hOutNd : (sc_phi217EdgesNat a.val).Nodup := sc_nodupNat_nodup _ hA.1
     have hOutLt : ∀ x ∈ sc_phi217EdgesNat a.val, x < 217 := fun x hx =>
-      of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hA.2 x hx)).1)
+      of_decide_eq_true (((Bool.and_eq_true _ _).mp (List.all_eq_true.mp hA.2 x hx)).1)
     unfold scPhi217Img
     rw [sc_countSym_filterMap_fin217 _ hOutLt hOutNd j]
     have hMapCon : (sc_phi217InList j.val).map (fun i => if h : i < 217 then (if a = ⟨i, h⟩ then 1 else 0) else 0) =
@@ -3539,7 +3540,7 @@ private theorem sc_phi217_counts_step (w : List (Fin 217)) (j : Fin 217) :
   | nil =>
     simp only [scPhi217D0L, cgFlatMap, scCountSym]
     have hZ : ∀ l : List Nat, (l.map (fun i => if _ : i < 217 then (0 : Nat) else 0)).sum = 0 := by
-      intro l; induction l with | nil => rfl | cons _ _ ih => simp [ih]
+      intro l; induction l with | nil => rfl | cons _ _ _ => simp
     exact (hZ _).symm
   | cons a as ih =>
     unfold scPhi217D0L at ih ⊢
@@ -3656,7 +3657,7 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
             rw [hSz] at h; dsimp only at h; simp only [Bool.and_eq_true] at h
             exact ⟨by omega, fun h0 => by omega, fun h1 => by omega, fun h2 => by omega,
                    fun _ => ⟨of_decide_eq_true h.1.1.1, of_decide_eq_true h.1.1.2, of_decide_eq_true h.1.2, of_decide_eq_true h.2⟩⟩
-          | succ _ => rw [hSz] at h; exact absurd h (by decide)
+          | succ _ => rw [hSz] at h; simp at h
   have hStrat : ∀ n : Nat, ∀ j : Fin 217,
       let c := scCountSym j (iter scPhi217D0L n [⟨0, by decide⟩])
       (scPhi217CliqueSize j = 0 → c = ssStratumCount ⟨0, by decide⟩ n) ∧
@@ -3670,24 +3671,24 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
       refine ⟨fun hSz => ?_, fun hSz => ?_, fun hSz => ?_, fun hSz => ?_⟩
       · have hj0 : j.val = 0 := ((hSizeProps j).2.1 hSz).1
         have hEq : (⟨0, by decide⟩ : Fin 217) = j := Fin.ext hj0.symm
-        simp [hEq, ssStratumCount]; rfl
+        rw [ite_eq_left hEq]; rfl
       · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
-        simp [hNe, ssStratumCount]; rfl
+        rw [ite_eq_right hNe]; rfl
       · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
-        simp [hNe, ssStratumCount]; rfl
+        rw [ite_eq_right hNe]; rfl
       · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
-        simp [hNe, ssStratumCount]; rfl
+        rw [ite_eq_right hNe]; rfl
     | succ k ih =>
       intro j
-      set w := iter scPhi217D0L k [⟨0, by decide⟩]
-      set N0 := ssStratumCount ⟨0, by decide⟩ k
-      set N1 := ssStratumCount ⟨1, by decide⟩ k
-      set N2 := ssStratumCount ⟨2, by decide⟩ k
-      set N3 := ssStratumCount ⟨3, by decide⟩ k
+      let w := iter scPhi217D0L k [⟨0, by decide⟩]
+      let N0 := ssStratumCount ⟨0, by decide⟩ k
+      let N1 := ssStratumCount ⟨1, by decide⟩ k
+      let N2 := ssStratumCount ⟨2, by decide⟩ k
+      let N3 := ssStratumCount ⟨3, by decide⟩ k
       have hJValid := sc_allPow2_sound _ 8 0 hInValid.1.1 j.val (Nat.zero_le _) (by have := j.isLt; omega)
       rw [ite_eq_left j.isLt, Bool.and_eq_true] at hJValid
       have hInLt : ∀ i ∈ sc_phi217InList j.val, i < 217 := fun i hi =>
-        of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hJValid.2 i hi)).1)
+        of_decide_eq_true (((Bool.and_eq_true _ _).mp (List.all_eq_true.mp hJValid.2 i hi)).1)
       have hScaled : ∀ l : List Nat, (∀ i ∈ l, i < 217) →
           96 * (l.map (fun i => if h : i < 217 then scCountSym ⟨i, h⟩ w else 0)).sum =
             (l.filter (fun i => (sc_phi217CliqueNat i).length == 0)).length * (96 * N0) +
@@ -3706,20 +3707,24 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
           unfold scPhi217CliqueSize at hI hSzLt
           cases hS : (sc_phi217CliqueNat i).length with
           | zero =>
-            have h0 := hI.1 hS; simp [List.filter, hS]; omega
+            have h0 : scCountSym ⟨i, hi⟩ w = N0 := hI.1 hS
+            simp [List.filter, hS, Nat.add_mul]; omega
           | succ s1 =>
             cases s1 with
             | zero =>
-              have h1 := hI.2.1 hS; simp [List.filter, hS]; omega
+              have h1 : 24 * scCountSym ⟨i, hi⟩ w = N1 := hI.2.1 hS
+              simp [List.filter, hS, Nat.add_mul]; omega
             | succ s2 =>
               cases s2 with
               | zero =>
-                have h2 := hI.2.2.1 hS; simp [List.filter, hS]; omega
+                have h2 : 96 * scCountSym ⟨i, hi⟩ w = N2 := hI.2.2.1 hS
+                simp [List.filter, hS, Nat.add_mul]; omega
               | succ s3 =>
                 cases s3 with
                 | zero =>
-                  have h3 := hI.2.2.2 hS; simp [List.filter, hS]; omega
-                | succ _ => omega
+                  have h3 : 96 * scCountSym ⟨i, hi⟩ w = N3 := hI.2.2.2 hS
+                  simp [List.filter, hS, Nat.add_mul]; omega
+                | succ _ => rw [hS] at hSzLt; omega
       have hStep96 : 96 * scCountSym j (scPhi217D0L w) =
           sc_phi217InDegBySize j.val 0 * (96 * N0) +
           sc_phi217InDegBySize j.val 1 * (4 * N1) +
@@ -3729,7 +3734,7 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
         exact hScaled (sc_phi217InList j.val) hInLt
       have hDB := thm_ss_foata_detailed_balance.2.1 k
       have hZ0 : ssStratumCount ⟨0, by decide⟩ (k + 1) = 0 := rfl
-      dsimp only [iter]
+      dsimp only [iter, w, N0, N1, N2, N3] at hStep96 ⊢
       refine ⟨fun hSz => ?_, fun hSz => ?_, fun hSz => ?_, fun hSz => ?_⟩
       · obtain ⟨_, h0, h1, h2, h3⟩ := (hSizeProps j).2.1 hSz
         rw [h0, h1, h2, h3] at hStep96; omega
@@ -3740,11 +3745,11 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
       · obtain ⟨h0, h1, h2, h3⟩ := (hSizeProps j).2.2.2.2 hSz
         rw [h0, h1, h2, h3] at hStep96; omega
   refine ⟨hStrat r, ?_⟩
-  set w := iter scPhi217D0L r [⟨0, by decide⟩]
-  set N0 := ssStratumCount ⟨0, by decide⟩ r
-  set N1 := ssStratumCount ⟨1, by decide⟩ r
-  set N2 := ssStratumCount ⟨2, by decide⟩ r
-  set N3 := ssStratumCount ⟨3, by decide⟩ r
+  let w := iter scPhi217D0L r [⟨0, by decide⟩]
+  let N0 := ssStratumCount ⟨0, by decide⟩ r
+  let N1 := ssStratumCount ⟨1, by decide⟩ r
+  let N2 := ssStratumCount ⟨2, by decide⟩ r
+  let N3 := ssStratumCount ⟨3, by decide⟩ r
   have hCountSum : ∀ s : Nat,
       (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == s then (1 : Nat) else 0) =
       scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == s then 1 else 0) 8 0 := by
@@ -3771,20 +3776,21 @@ private theorem sc_phi217_all_r_lumping (r : Nat) :
       have hSzLt := (hSizeProps j).1
       unfold scPhi217CliqueSize at hJ hSzLt
       cases hS : (sc_phi217CliqueNat j.val).length with
-      | zero => have := hJ.1 hS; simp [hS]; omega
+      | zero => have h0 : scCountSym j w = N0 := hJ.1 hS; simp; omega
       | succ s1 =>
         cases s1 with
-        | zero => have := hJ.2.1 hS; simp [hS]; omega
+        | zero => have h1 : 24 * scCountSym j w = N1 := hJ.2.1 hS; simp; omega
         | succ s2 =>
           cases s2 with
-          | zero => have := hJ.2.2.1 hS; simp [hS]; omega
+          | zero => have h2 : 96 * scCountSym j w = N2 := hJ.2.2.1 hS; simp; omega
           | succ s3 =>
             cases s3 with
-            | zero => have := hJ.2.2.2 hS; simp [hS]; omega
-            | succ _ => omega
+            | zero => have h3 : 96 * scCountSym j w = N3 := hJ.2.2.2 hS; simp; omega
+            | succ _ => rw [hS] at hSzLt; omega
     simp_rw [hPt, Finset.sum_add_distrib, ← Finset.sum_mul, hC0, hC1, hC2, hC3]
     omega
   have hSumBall := thm_ss_foata_detailed_balance.2.2 r
+  dsimp only [w, N0, N1, N2, N3] at h96
   omega
 
 /-- Headline Theorem 9 (Constructive D0L Encodings & Spanning-Tree Cell-Addressing Bijections — All `r : ℕ`):
