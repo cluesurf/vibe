@@ -1071,6 +1071,17 @@ private def manifest_Compute_BennettCounter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_reversal)
 ]
 
+/-- `Vibe.Compute.CounterUniversality3434` (7 headline theorems). -/
+private def manifest_Compute_CounterUniversality3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.gen_counter_compiler_eq),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_step),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_glued),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_honeycomb),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_halting),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_undecidable_of),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_bennett)
+]
+
 /-- `Vibe.Compute.Coxeter3434` (7 headline theorems). -/
 private def manifest_Compute_Coxeter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram),
@@ -1112,7 +1123,7 @@ private def manifest_Compute_LineEmbedding3434 : List Unit := [
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines),
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
 ]
-/-- Complete `792`-theorem manifest aggregator summing ALL `76` theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `799`-theorem manifest aggregator summing ALL `77` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1186,6 +1197,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Compute_ReversibleCounter3434.length +
   manifest_Compute_CounterRay3434.length +
   manifest_Compute_BennettCounter3434.length +
+  manifest_Compute_CounterUniversality3434.length +
   manifest_Compute_Coxeter3434.length +
   manifest_Compute_CoxeterOrbit3434.length +
   manifest_Compute_FiniteInteraction3434.length +

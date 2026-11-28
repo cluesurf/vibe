@@ -77,6 +77,15 @@ import {
   lineMapInverse as counterLineMapInverse,
 } from '@/code/compute/counter-ray'
 import {
+  BENNETT_PROGRAM,
+  COUNTER_LINES as COMPILER_COUNTER_LINES,
+  MACRO_SCHEDULES,
+  compileProgram,
+  type ControlRow,
+  type Instruction,
+  type Program as CounterProgram,
+} from '@/code/compute/counter-compiler'
+import {
   LINE_SCHEDULES,
   LumpWitness,
   blockMap,
@@ -2099,6 +2108,98 @@ export function exportBennettController(): string {
   })
 }
 
+// The 3-counter compiler of counter-compiler.ts on a few programs: Bennett's (BENNETT_PROGRAM, index 0) and five
+// small ones covering every row kind, merged jumps, a self loop and all three counters. Each program is coded 4 Nats
+// per instruction (inc 0, j, next, 0; dec 1, j, next, zero; halt 2, 0, 0, 0) and its compileProgram rows 5 Nats per
+// row (start 0, next; odd 1, pc, next; inc 2, pc, counter, exit; dec 3, pc, counter, exit, zero; halt 4, pc; zero
+// padded). Also MACRO_SCHEDULES (inc then dec: first, launchG, ret1, retDone, ret2) and COUNTER_LINES.
+const COUNTER_COMPILER_SOURCES = ['code/compute/counter-compiler.ts', 'code/compute/counter-ray.ts'] as const
+
+const COUNTER_COMPILER_PROGRAMS: readonly CounterProgram[] = [
+  BENNETT_PROGRAM,
+  [{ op: 'halt' }],
+  [{ op: 'inc', counter: 2, next: 0 }],
+  [
+    { op: 'dec', counter: 0, next: 1, zero: 2 },
+    { op: 'inc', counter: 1, next: 0 },
+    { op: 'halt' },
+  ],
+  [
+    { op: 'dec', counter: 0, next: 1, zero: 3 },
+    { op: 'inc', counter: 1, next: 2 },
+    { op: 'inc', counter: 2, next: 0 },
+    { op: 'halt' },
+  ],
+  [
+    { op: 'inc', counter: 2, next: 2 },
+    { op: 'inc', counter: 1, next: 2 },
+    { op: 'dec', counter: 2, next: 1, zero: 3 },
+    { op: 'halt' },
+  ],
+]
+
+function counterInstructionCode(ins: Instruction): number[] {
+  if (ins.op === 'inc') {
+    return [0, ins.counter, ins.next, 0]
+  }
+
+  if (ins.op === 'dec') {
+    return [1, ins.counter, ins.next, ins.zero]
+  }
+
+  return [2, 0, 0, 0]
+}
+
+function counterRowCode(row: ControlRow): number[] {
+  switch (row.kind) {
+    case 'start':
+      return [0, row.next, 0, 0, 0]
+    case 'odd':
+      return [1, row.pc, row.next, 0, 0]
+    case 'inc':
+      return [2, row.pc, row.counter, row.exit, 0]
+    case 'dec':
+      return [3, row.pc, row.counter, row.exit, row.zero]
+    case 'halt':
+      return [4, row.pc, 0, 0, 0]
+  }
+}
+
+export function exportCounterCompiler(): string {
+  const programs = COUNTER_COMPILER_PROGRAMS.map(p => `[${p.flatMap(counterInstructionCode).join(', ')}]`)
+  const rows = COUNTER_COMPILER_PROGRAMS.map(p => `[${compileProgram(p).rows.flatMap(counterRowCode).join(', ')}]`)
+  const schedules = [MACRO_SCHEDULES.inc, MACRO_SCHEDULES.dec]
+    .flatMap(s => [s.first, s.launchG, s.ret1, s.retDone, s.ret2])
+    .map(String)
+  const lines = COMPILER_COUNTER_LINES.map(([a, b]) => `(${a}, ${b})`)
+  const body = [
+    '/-- The programs, 4 entries per instruction: inc `0, j, next, 0`; dec `1, j, next, zero`; halt `2, 0, 0, 0`. -/',
+    `def counterCompilerPrograms : List (List Nat) :=\n  ${leanList(programs, '  ')}`,
+    '',
+    '/-- `compileProgram` of each program, 5 entries per row: start `0, next`; odd `1, pc, next`; inc `2, pc,',
+    '    counter, exit`; dec `3, pc, counter, exit, zero`; halt `4, pc`; zero padded. -/',
+    `def counterCompilerRows : List (List Nat) :=\n  ${leanList(rows, '  ')}`,
+    '',
+    '/-- `MACRO_SCHEDULES`, inc then dec: first, launchG, ret1, retDone, ret2. -/',
+    `def counterCompilerSchedules : List Nat :=\n  ${leanList(schedules, '  ')}`,
+    '',
+    '/-- `COUNTER_LINES` of counter-compiler.ts: (plus, minus) of counters 0, 1, 2. -/',
+    `def counterCompilerLines : List (Nat × Nat) :=\n  ${leanList(lines, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...COUNTER_COMPILER_SOURCES],
+      lines: [
+        'Exports compileProgram of the 3-counter compiler on six programs (Bennett\'s first), the macro',
+        'schedules and the counter lines.',
+        'Bridge: Vibe.Compute.CounterUniversality3434 (gen_counter_compiler_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
 export const LEAN_EXPORTS: readonly LeanExport[] = [
   {
     name: 'PairRuleTable',
@@ -2213,6 +2314,13 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.BennettCounter3434',
     bridges: ['gen_bennett_controller_eq'],
     render: exportBennettController,
+  },
+  {
+    name: 'CounterCompiler',
+    sources: COUNTER_COMPILER_SOURCES,
+    bridgeModule: 'Vibe.Compute.CounterUniversality3434',
+    bridges: ['gen_counter_compiler_eq'],
+    render: exportCounterCompiler,
   },
   {
     name: 'Coxeter3434',

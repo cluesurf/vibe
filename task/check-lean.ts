@@ -876,6 +876,14 @@ const REQUIRED_THEOREMS = [
   'thm_bennett_time',
   'thm_bennett_counter',
   'thm_bennett_reversal',
+  // Vibe.Compute.CounterUniversality3434 (7 headline: every well-formed 3-counter program (inc j next, dec j next zero, halt) compiled as compileProgram of code/compute/counter-compiler.ts, 1 + 2n controller rows, runs forward on the honeycomb with U_rev on every other cell: one instruction per dispatch in 4c + 12 (inc), 2 (zero test) or 4c + 8 (dec) beats, n steps in the sum of those costs plus 2 for the start, from the encoded seed to the encoded seed; machine halts iff the controller reaches a halt row; undecidability only as a reduction with Minsky's theorem a stated hypothesis; Bennett's program an instance in bennettTime beats; compiler bridged on six programs. Forward only, no reversal; added structure 12 symbols per port, one origin controller, the program in the controller)
+  'gen_counter_compiler_eq',
+  'thm_universality_step',
+  'thm_universality_glued',
+  'thm_universality_honeycomb',
+  'thm_universality_halting',
+  'thm_universality_undecidable_of',
+  'thm_universality_bennett',
   // Vibe.Compute.Coxeter3434 (7 headline: the {3,4,3,4} tiles as the group of the 24 facet reflections of the right-angled 24-cell over Z[sqrt 2]; s_g^2 = 1, (s_g s_h)^2 = 1 exactly when facets g and h share a 2-face, Gram values 2 r_g.r_h - 2; det s_g = -1; each color a perfect matching of Round.lean oriented shorter tile first; the round's mates compose to x -> x w, w = s_0 ... s_23; bridges of Generated/Coxeter3434: the lab space's commutation graph and forward color order. The Cayley graph = tile graph identification is the model, not proved)
   'thm_coxeter_gen_gram',
   'thm_coxeter_gen_relations',
