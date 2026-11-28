@@ -770,7 +770,7 @@ def lePairDock0 : FullDock :=
 
 /-- Concrete non-vacuum `HoneycombConfig` with two identical excitations on line `0` at `mat5Id`. -/
 def lePairConfig0 : HoneycombConfig :=
-  ⟨[(mat5Id, lePairDock0)], ⟨fun _ h => nomatch h, trivial⟩, fun p hp => by
+  ⟨[(mat5Id, lePairDock0)], ⟨(fun _ h => nomatch h), trivial⟩, fun p hp => by
     simp only [List.mem_singleton] at hp
     rw [hp]
     intro hEq
@@ -827,8 +827,8 @@ theorem thm_le_fockbeat_z2_48_emergence_bridge (χ : ChiralInvariant) :
       rfl
     have hP0 : univLineToneRoleParity l (if b then .pos else .neg) r lePairConfig0 = false := by
       unfold univLineToneRoleParity univLineToneRoleCount lePairConfig0 HoneycombConfig.activeDocks
-        HoneycombConfig.lookup lookupEntries fockSumInt
-      simp only [List.map_cons, List.map_nil, ite_true, Int.add_zero]
+        HoneycombConfig.lookup lookupEntries
+      simp only [List.map_cons, List.map_nil, ite_true, fockSumInt, add_zero]
       have hEven : univDockLineToneRoleCount l (if b then .pos else .neg) r lePairDock0 % 2 = 0 := by
         revert l b r
         decide

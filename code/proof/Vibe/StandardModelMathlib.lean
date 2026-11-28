@@ -629,31 +629,35 @@ def mlD4DualVert2 (i : Fin 24) : Fin 4 → ℤ :=
   | 22 => ![-1, -1, -1,  1]
   | _  => ![-1, -1, -1, -1]
 
-private def mlDot4Fast (u v : Fin 4 → ℤ) : ℤ :=
+/-- Fast 4-term unrolled dot product on `ℤ^4` (equal to `mlDot4`, avoiding `Finset.sum` overhead). -/
+def mlDot4Fast (u v : Fin 4 → ℤ) : ℤ :=
   u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3
 
 private theorem mlDot4Fast_eq (u v : Fin 4 → ℤ) : mlDot4Fast u v = mlDot4 u v := by
   simp [mlDot4, mlDot4Fast, Fin.sum_univ_four]
 
-private theorem list_sum_map_eq_foldl {α : Type} (l : List α) (f : α → ℤ) (acc : ℤ) :
-    acc + (l.map f).sum = l.foldl (fun s x => s + f x) acc := by
-  induction l generalizing acc with
+private theorem list_sum_flatMap_map {α β : Type} (l : List α) (g : α → List β) (f : β → ℤ) :
+    ((l.flatMap g).map f).sum = (l.map fun a => ((g a).map f).sum).sum := by
+  induction l with
   | nil => simp
   | cons x xs ih =>
-    simp only [List.map_cons, List.sum_cons, List.foldl_cons]
-    rw [← ih (acc + f x), add_assoc]
+    simp only [List.flatMap_cons, List.map_append, List.sum_append, List.map_cons, List.sum_cons, ih]
+
+/-- Equilateral triangular 2-faces `(i, j, k)` (`i < j < k`) of the dual Voronoi 24-cell `K^*`
+    having minimum vertex index `i`. -/
+def mlD4DualTriListFor (i : Fin 24) : List (Fin 24 × Fin 24 × Fin 24) :=
+  ((List.finRange 24).filter fun j =>
+    i < j ∧ mlDot4Fast (mlD4DualVert2 i) (mlD4DualVert2 j) = 2).flatMap fun j =>
+      ((List.finRange 24).filter fun k =>
+        j < k ∧
+        mlDot4Fast (mlD4DualVert2 i) (mlD4DualVert2 k) = 2 ∧
+        mlDot4Fast (mlD4DualVert2 j) (mlD4DualVert2 k) = 2).map fun k => (i, j, k)
 
 /-- Ordered list of all `96` equilateral triangular 2-faces `(i, j, k)` (`i < j < k`) of the
     dual Voronoi 24-cell `K^* = {3,4,3,3}`, where unit-length edges satisfy
     `‖(v_b - v_a)/2‖^2 = 1 ↔ v_a · v_b = 2`. -/
 def mlD4DualTriList : List (Fin 24 × Fin 24 × Fin 24) :=
-  (List.finRange 24).flatMap fun i =>
-    ((List.finRange 24).filter fun j =>
-      i < j ∧ mlDot4Fast (mlD4DualVert2 i) (mlD4DualVert2 j) = 2).flatMap fun j =>
-        ((List.finRange 24).filter fun k =>
-          j < k ∧
-          mlDot4Fast (mlD4DualVert2 i) (mlD4DualVert2 k) = 2 ∧
-          mlDot4Fast (mlD4DualVert2 j) (mlD4DualVert2 k) = 2).map fun k => (i, j, k)
+  (List.finRange 24).flatMap mlD4DualTriListFor
 
 /-- `Finset` of all `96` equilateral triangular 2-faces of the dual Voronoi 24-cell `K^*`. -/
 def mlD4DualTris : Finset (Fin 24 × Fin 24 × Fin 24) :=
@@ -716,7 +720,7 @@ theorem thm_ml_d4_dual_24cell_voronoi_kin :
         mlDot4 (mlD4DualVert2 i) (mlD4DualVert2 k) = 2 ∧
         mlDot4 (mlD4DualVert2 j) (mlD4DualVert2 k) = 2 := by
     intro i j k
-    simp only [mlD4DualTris, List.mem_toFinset, mlD4DualTriList, List.mem_flatMap,
+    simp only [mlD4DualTris, List.mem_toFinset, mlD4DualTriList, mlD4DualTriListFor, List.mem_flatMap,
       List.mem_filter, List.mem_map, List.mem_finRange, true_and, decide_eq_true_eq,
       Prod.mk.injEq, mlDot4Fast_eq]
     constructor
@@ -724,17 +728,16 @@ theorem thm_ml_d4_dual_24cell_voronoi_kin :
       exact ⟨hab, hbc, hdab, hdac, hdbc⟩
     · rintro ⟨hij, hjk, hdij, hdik, hdjk⟩
       exact ⟨i, j, ⟨hij, hdij⟩, k, ⟨hjk, hdik, hdjk⟩, rfl, rfl, rfl⟩
-  have hDualFold : ∀ μ ν : Fin 4, μ < ν →
-      mlD4DualTriList.foldl (fun s t => s + mlD4DualTriArea8Sq μ ν t) 0 = 192 := by
+  have hDualGrouped : ∀ μ ν : Fin 4, μ < ν →
+      ((List.finRange 24).map fun i =>
+        ((mlD4DualTriListFor i).map (mlD4DualTriArea8Sq μ ν)).sum).sum = 192 := by
     intro μ ν hlt
     fin_cases μ <;> fin_cases ν <;> first | (exfalso; revert hlt; decide) | decide
   have hDualListSum : ∀ μ ν : Fin 4, μ < ν →
       (mlD4DualTriList.map (mlD4DualTriArea8Sq μ ν)).sum = 192 := by
     intro μ ν hlt
-    have h0 := list_sum_map_eq_foldl mlD4DualTriList (mlD4DualTriArea8Sq μ ν) 0
-    rw [zero_add] at h0
-    rw [h0]
-    exact hDualFold μ ν hlt
+    rw [mlD4DualTriList, list_sum_flatMap_map]
+    exact hDualGrouped μ ν hlt
   have hDualArea : ∀ μ ν : Fin 4, μ < ν → mlD4DualPlaneArea8Sq μ ν = 192 := by
     intro μ ν hlt
     rw [mlD4DualPlaneArea8Sq, mlD4DualTris, List.sum_toFinset _ hNodup]
@@ -1136,7 +1139,8 @@ def mlSL23Mat (g : Fin 24) : Matrix (Fin 2) (Fin 2) (ZMod 3) :=
   | 1 => mlSL23Q8 q * mlSL23T
   | _ => mlSL23Q8 q * (mlSL23T * mlSL23T)
 
-private def mlQ8Mul (a b : ℕ) : ℕ :=
+/-- Explicit quaternion multiplication on `Q_8` indices `0..7` (`{±1, ±I, ±J, ±K}`). -/
+def mlQ8Mul (a b : ℕ) : ℕ :=
   let sa := a % 2
   let sb := b % 2
   let ua := (a / 2) % 4
@@ -1156,7 +1160,8 @@ private def mlQ8Mul (a b : ℕ) : ℕ :=
     | _, _ => (2, 1)
   2 * u + ((sa + sb + s) % 2)
 
-private def mlQ8ConjT (k q : ℕ) : ℕ :=
+/-- Conjugation action `T^k q T^{-k}` on `Q_8` cycling `I ↦ J ↦ K ↦ I`. -/
+def mlQ8ConjT (k q : ℕ) : ℕ :=
   let s := q % 2
   let u := (q / 2) % 4
   if u = 0 then s
@@ -1168,7 +1173,8 @@ private def mlQ8ConjT (k q : ℕ) : ℕ :=
       | _ => if u = 1 then 3 else if u = 2 then 1 else 2
     2 * u' + s
 
-private def mlQ8Inv (q : ℕ) : ℕ :=
+/-- Inverse inside `Q_8` (`±1` fixed, `±I, ±J, ±K` negated). -/
+def mlQ8Inv (q : ℕ) : ℕ :=
   if q < 2 then q else 2 * (q / 2) + (1 - q % 2)
 
 /-- Exact group multiplication on `Fin 24` implementing the semidirect product `Q_8 ⋊ ⟨T⟩ ≅ SL(2, 3)`
@@ -1292,6 +1298,35 @@ private def mlGaussAdd (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 + y.1, x.2 + y.2)
 private def mlGaussMul (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
 private def mlGaussConj (x : ℤ × ℤ) : ℤ × ℤ := (x.1, -x.2)
 
+private theorem mlSL23_mat_inj : ∀ g h : Fin 24, mlSL23Mat g = mlSL23Mat h → g = h := by decide
+private theorem mlSL23_mat_surj4 : ∀ a b c d : ZMod 3, a * d - b * c = 1 →
+    ∃ g : Fin 24, mlSL23Mat g = !![a, b; c, d] := by decide
+private theorem mlSL23_mat_mul : ∀ g h : Fin 24,
+    mlSL23Mat (mlSL23Mul g h) = mlSL23Mat g * mlSL23Mat h := by decide
+private theorem mlSL23_mat_inv : ∀ g : Fin 24,
+    mlSL23Mat (mlSL23Inv g) * mlSL23Mat g = 1 := by decide
+private theorem mlSL23_conj_card : ∀ c : Fin 7,
+    (mlSL23ConjClass (mlSL23ClassRep c)).card = mlClassSize2T c := by decide
+private theorem mlSL23_conj_disj : ∀ c₁ c₂ : Fin 7, c₁ ≠ c₂ →
+    Disjoint (mlSL23ConjClass (mlSL23ClassRep c₁)) (mlSL23ConjClass (mlSL23ClassRep c₂)) := by
+  intro c₁ c₂ hne
+  rw [Finset.disjoint_left]
+  revert c₁ c₂ hne
+  decide
+private theorem mlSL23_conj_mem : ∀ g : Fin 24, ∀ c : Fin 7,
+    g ∈ mlSL23ConjClass (mlSL23ClassRep c) ↔ mlSL23ClassOf g = c := by decide
+private theorem mlRep3Int_mul : ∀ g h : Fin 24,
+    mlRep3Int (mlSL23Mul g h) = mlRep3Int g * mlRep3Int h := by decide
+private theorem mlRep2Int_mul : ∀ (g h : Fin 24) (i j : Fin 2),
+    mlGaussAdd (mlGaussMul (mlRep2Int g i 0) (mlRep2Int h 0 j))
+               (mlGaussMul (mlRep2Int g i 1) (mlRep2Int h 1 j)) =
+    (2 * (mlRep2Int (mlSL23Mul g h) i j).1, 2 * (mlRep2Int (mlSL23Mul g h) i j).2) := by
+  intro g; fin_cases g <;> decide
+private theorem mlRep2Int_unit : ∀ (g : Fin 24) (i j : Fin 2),
+    mlGaussAdd (mlGaussMul (mlGaussConj (mlRep2Int g 0 i)) (mlRep2Int g 0 j))
+               (mlGaussMul (mlGaussConj (mlRep2Int g 1 i)) (mlRep2Int g 1 j)) =
+    if i = j then (4, 0) else (0, 0) := by decide
+
 /-- Headline 11: First-Principles Derivation of the `2T_R = SL(2, 3)` Conjugacy Classes & Character
     Table from Explicit `2 × 2` Matrices over `ZMod 3` and Explicit Matrix Representations:
     (1) `mlSL23Mat : Fin 24 → Matrix (Fin 2) (Fin 2) (ZMod 3)` is a bijection onto
@@ -1332,37 +1367,26 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
       Matrix.trace (mlRep2 g)   = mlChar2T 4 (mlSL23ClassOf g) ∧
       Matrix.trace (mlRep2' g)  = mlChar2T 5 (mlSL23ClassOf g) ∧
       Matrix.trace (mlRep2'' g) = mlChar2T 6 (mlSL23ClassOf g)) := by
-  have hInj : Function.Injective mlSL23Mat := by
-    have hAll : ∀ g h : Fin 24, mlSL23Mat g = mlSL23Mat h → g = h := by decide
-    exact fun g h hgh => hAll g h hgh
+  have hInj : Function.Injective mlSL23Mat := fun g h hgh => mlSL23_mat_inj g h hgh
   have hDet1 : ∀ g : Fin 24, (mlSL23Mat g).det = 1 := by
     intro g
     rw [Matrix.det_fin_two]
     revert g
     decide
-  have hSurj4 : ∀ a b c d : ZMod 3, a * d - b * c = 1 →
-      ∃ g : Fin 24, mlSL23Mat g = !![a, b; c, d] := by decide
   have hSurj : ∀ M : Matrix (Fin 2) (Fin 2) (ZMod 3), M.det = 1 → ∃ g : Fin 24, mlSL23Mat g = M := by
     intro M hM
     rw [Matrix.det_fin_two] at hM
-    obtain ⟨g, hg⟩ := hSurj4 (M 0 0) (M 0 1) (M 1 0) (M 1 1) hM
+    obtain ⟨g, hg⟩ := mlSL23_mat_surj4 (M 0 0) (M 0 1) (M 1 0) (M 1 1) hM
     refine ⟨g, ?_⟩
     rw [hg]
     ext i j
     fin_cases i <;> fin_cases j <;> rfl
   have hId : mlSL23Mat 0 = 1 := by decide
-  have hMul : ∀ g h : Fin 24, mlSL23Mat (mlSL23Mul g h) = mlSL23Mat g * mlSL23Mat h := by decide
-  have hInv : ∀ g : Fin 24, mlSL23Mat (mlSL23Inv g) * mlSL23Mat g = 1 := by decide
-  have hClsCard : ∀ c : Fin 7, (mlSL23ConjClass (mlSL23ClassRep c)).card = mlClassSize2T c := by
-    decide
-  have hClsDisj : ∀ c₁ c₂ : Fin 7, c₁ ≠ c₂ →
-      Disjoint (mlSL23ConjClass (mlSL23ClassRep c₁)) (mlSL23ConjClass (mlSL23ClassRep c₂)) := by
-    intro c₁ c₂ hne
-    rw [Finset.disjoint_left]
-    revert c₁ c₂ hne
-    decide
-  have hClsMem : ∀ g : Fin 24, ∀ c : Fin 7,
-      g ∈ mlSL23ConjClass (mlSL23ClassRep c) ↔ mlSL23ClassOf g = c := by decide
+  have hMul := mlSL23_mat_mul
+  have hInv := mlSL23_mat_inv
+  have hClsCard := mlSL23_conj_card
+  have hClsDisj := mlSL23_conj_disj
+  have hClsMem := mlSL23_conj_mem
   have hW3 : mlOmegaC ^ 3 = 1 := thm_ml_2tr_character_table_and_rank1_origin.2.1.1
   have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := thm_ml_2tr_character_table_and_rank1_origin.2.1.2.1
   have hW2Pow3 : mlOmegaC2 ^ 3 = 1 := by
@@ -1376,17 +1400,14 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     intro g h
     ext i j
     fin_cases i; fin_cases j
-    simp only [mlRep1', Matrix.mul_apply, Fin.sum_univ_one, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_zero, hAbMod3 g h, hPowMod3 mlOmegaC hW3, pow_add]
+    simp [mlRep1', Matrix.mul_apply, hAbMod3 g h, hPowMod3 mlOmegaC hW3, pow_add]
   have hRep1''Mul : ∀ g h : Fin 24, mlRep1'' (mlSL23Mul g h) = mlRep1'' g * mlRep1'' h := by
     intro g h
     ext i j
     fin_cases i; fin_cases j
-    simp only [mlRep1'', Matrix.mul_apply, Fin.sum_univ_one, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_zero, hAbMod3 g h, hPowMod3 mlOmegaC2 hW2Pow3, pow_add]
+    simp [mlRep1'', Matrix.mul_apply, hAbMod3 g h, hPowMod3 mlOmegaC2 hW2Pow3, pow_add]
   have hRep3IntId : mlRep3Int 0 = 1 := by decide
-  have hRep3IntMul : ∀ g h : Fin 24, mlRep3Int (mlSL23Mul g h) = mlRep3Int g * mlRep3Int h := by
-    decide
+  have hRep3IntMul := mlRep3Int_mul
   have hRep3Id : mlRep3 0 = 1 := by
     rw [mlRep3, hRep3IntId]
     ext i j
@@ -1410,16 +1431,8 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     simp only [mlGaussC, mlGaussConj, star_add, star_mul', Complex.star_def,
       map_intCast, Complex.conj_I, Int.cast_neg]
     ring
-  have hRep2IntMul : ∀ (g h : Fin 24) (i j : Fin 2),
-      mlGaussAdd (mlGaussMul (mlRep2Int g i 0) (mlRep2Int h 0 j))
-                 (mlGaussMul (mlRep2Int g i 1) (mlRep2Int h 1 j)) =
-      (2 * (mlRep2Int (mlSL23Mul g h) i j).1, 2 * (mlRep2Int (mlSL23Mul g h) i j).2) := by
-    decide
-  have hRep2IntUnit : ∀ (g : Fin 24) (i j : Fin 2),
-      mlGaussAdd (mlGaussMul (mlGaussConj (mlRep2Int g 0 i)) (mlRep2Int g 0 j))
-                 (mlGaussMul (mlGaussConj (mlRep2Int g 1 i)) (mlRep2Int g 1 j)) =
-      if i = j then (4, 0) else (0, 0) := by
-    decide
+  have hRep2IntMul := mlRep2Int_mul
+  have hRep2IntUnit := mlRep2Int_unit
   have hRep2Id : mlRep2 0 = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [mlRep2, mlRep2Int, mlGaussC]
@@ -1439,7 +1452,7 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     ring
   have hRep2Unit : ∀ g : Fin 24, mlRep2 g ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
     intro g
-    rw [Matrix.mem_unitaryGroup_iff']
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
     ext i j
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, mlRep2,
       Matrix.of_apply, star_mul', star_div₀, star_one, star_ofNat]
@@ -1452,16 +1465,18 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
       ring
     rw [hRHS, hRep2IntUnit g i j]
     split_ifs with hij
-    · subst hij; simp [mlGaussC]; norm_num
+    · subst hij; simp [mlGaussC]
     · simp [mlGaussC, hij]
   have hRep2'Mul : ∀ g h : Fin 24, mlRep2' (mlSL23Mul g h) = mlRep2' g * mlRep2' h := by
     intro g h
     simp only [mlRep2', hAbMod3 g h, hPowMod3 mlOmegaC hW3, pow_add, hRep2Mul g h,
       Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    rw [mul_comm]
   have hRep2''Mul : ∀ g h : Fin 24, mlRep2'' (mlSL23Mul g h) = mlRep2'' g * mlRep2'' h := by
     intro g h
     simp only [mlRep2'', hAbMod3 g h, hPowMod3 mlOmegaC2 hW2Pow3, pow_add, hRep2Mul g h,
       Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    rw [mul_comm]
   have hAbClass : ∀ g : Fin 24,
       g.val / 8 = match (mlSL23ClassOf g).val with
         | 0 | 1 | 2 => 0
@@ -1498,8 +1513,8 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     have hTr2Eq : Matrix.trace (mlRep2 g) = mlChar2T 4 (mlSL23ClassOf g) := by
       have hEval : Matrix.trace (mlRep2 g) =
           (1 / 2 : ℂ) * mlGaussC (mlGaussAdd (mlRep2Int g 0 0) (mlRep2Int g 1 1)) := by
-        rw [Matrix.trace, Matrix.diag, Fin.sum_univ_two, ← hGaussAdd]
-        simp only [mlRep2, Matrix.of_apply]
+        simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, mlRep2, Matrix.of_apply]
+        rw [← hGaussAdd]
         ring
       rw [hEval, hT2]
       generalize mlSL23ClassOf g = c
