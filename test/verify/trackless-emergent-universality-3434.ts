@@ -15,14 +15,16 @@
 //              0/331,776 equivariance defects) AND 1-species 3-body asymmetric Gram-triangle
 //              collisions (0, +1, -1) forming ONE regular W(F_4)^+-orbit of size 576 with trivial
 //              stabilizer {I}, plus (1, -1, -2) marker collisions (orbit 192, C_3 stabilizer).
-//            - Reversible N_occ-conserving nucleation body-count lower bound k_body >= w + 1 = 3.
+//            - Single-step single-cell reversible N_occ-conserving chiral anchor nucleation
+//              (and any 1-species multi-step nucleation) body-count lower bound k_body >= w + 1 = 3.
 //   GATE T2: Strictly Trackless Global Bijections U_trackless^(5) & U_trackless^(15):
 //            - 5-symbol L_trackless^(5) (ZERO extra symbols beyond U_univ^(5)): exhaustive local
 //              bijection across N+<->N- (1,152 states), D+<->D- (9,216 states), G (13,824 states),
 //              A_rest, and BG; exact N_occ conservation; 576-rotation W(F_4)^+-equivariance (0 def).
-//            - 15-symbol L_trackless^(15) (ZERO extra symbols beyond U_strong^(15)): adds M+<->M-
-//              marker nucleation (384 states) + 3-R launcher (6,336 states) + lineRev12Exch (144);
-//              exhaustive bijection, exact N_occ conservation & 576-rotation W(F_4)^+-equivariance.
+//            - 15-symbol L_trackless^(15) (ZERO extra symbols beyond U_strong^(15)): sector-complete
+//              bijection across all 9 sectors (N+<->N-, D+<->D-, M+<->M-, G including 0-R/1-R/3-R/4-R,
+//              A_rest, and BG including lineRev12Exch + mixed catalyst+ray boundaries), exact N_occ
+//              conservation & full 576-rotation W(F_4)^+-equivariance.
 //   GATE T3: Live 4D Trackless Spontaneous Self-Assembly & Computation (100% Pure Mobile P-Only Seed!):
 //            - T3.1: Single-tile spontaneous self-assembly from empty space (0-R wire, 1-R Morita RE,
 //                    4-R 90-deg turner) with N_A=N_B=N_R=0 at t=0, clean bulk exhaust evacuation,
@@ -1657,7 +1659,8 @@ function runGateT2(): void {
     `tested=${n5Tested} states (N+-=1152, D+-=9216, G=13824, edge+bg=32), quiet=${quiet5}, bijDef=${n5BijDef}, occDef=${n5OccDef}, W(F_4)^+ eqDef=${eq5Def}/${eq5Checks * 2}`,
   )
 
-  // T2.2: Exhaustive verification of 15-symbol L_trackless^(15) (M+<->M-, 3-R launcher, lineRev12Exch)
+  // T2.2: Sector-complete verification of 15-symbol L_trackless^(15) across ALL 9 sectors
+  // (N+<->N-, D+<->D-, M+<->M-, G [0-R, 1-R, 3-R, 4-R], A_rest, and BG [lineRev12Exch + mixed catalyst+ray])
   let n15Tested = 0
   let n15BijDef = 0
   let n15OccDef = 0
@@ -1675,7 +1678,44 @@ function runGateT2(): void {
   const quiet15 = cellsEqual(applyLTrackless15(zeroCell, false), zeroCell) && cellsEqual(applyLTrackless15(zeroCell, true), zeroCell)
   test15(zeroCell)
 
-  // All 192 M+ and all 192 M- states
+  // All 576 N+ states + all 576 N- states under applyLTrackless15 (1,152 states)
+  for (const [a, b] of ORTHO_PAIRS) {
+    const info = getPairTable(a, b)!
+    for (const cPort of info.RPlus) {
+      const cPlus = new Uint8Array(24)
+      cPlus[a] = PULSE; cPlus[b] = PULSE; cPlus[cPort] = PULSE
+      test15(cPlus)
+      const cMinus = new Uint8Array(24)
+      cMinus[a] = ANC_A; cMinus[b] = ANC_B; cMinus[ANTI[cPort]!] = PULSE
+      test15(cMinus)
+    }
+  }
+
+  // All 144 * 4 * 8 = 4,608 D+ states + all 4,608 D- states under applyLTrackless15 (9,216 states)
+  for (const [a, b] of ORTHO_PAIRS) {
+    const info = getPairTable(a, b)!
+    for (let pi = 0; pi < 4; pi++) {
+      const pTarget = info.P[pi]!
+      const otherP = info.P.filter((_, idx) => idx !== pi)
+      for (let mask = 0; mask < 8; mask++) {
+        const cDep = new Uint8Array(24)
+        cDep[a] = ANC_A; cDep[b] = ANC_B
+        cDep[pTarget] = PULSE
+        cDep[info.uPlusOfP[pTarget]!] = PULSE
+        for (let k = 0; k < 3; k++) if (((mask >> k) & 1) === 1) cDep[otherP[k]!] = ROT_R
+        test15(cDep)
+
+        const cRem = new Uint8Array(24)
+        cRem[a] = ANC_A; cRem[b] = ANC_B
+        cRem[pTarget] = ROT_R
+        cRem[info.dOfP[pTarget]!] = PULSE
+        for (let k = 0; k < 3; k++) if (((mask >> k) & 1) === 1) cRem[otherP[k]!] = ROT_R
+        test15(cRem)
+      }
+    }
+  }
+
+  // All 192 M+ and all 192 M- states (384 states)
   let mPairsCount = 0
   for (let a = 0; a < 24; a++) {
     for (let b = 0; b < 24; b++) {
@@ -1687,6 +1727,21 @@ function runGateT2(): void {
       const cMMinus = new Uint8Array(24)
       cMMinus[b] = SP_M; cMMinus[a] = PULSE; cMMinus[ANTI[a]!] = PULSE
       test15(cMMinus)
+    }
+  }
+
+  // All 144 * 96 = 13,824 G states (0-R, 1-R, 4-R) under applyLTrackless15
+  for (const [a, b] of ORTHO_PAIRS) {
+    const info = getPairTable(a, b)!
+    const rSets: readonly (readonly number[])[] = [[], [info.P[0]], [info.P[1]], [info.P[2]], [info.P[3]], info.P]
+    for (const rSet of rSets) {
+      for (let mask = 0; mask < 16; mask++) {
+        const c = new Uint8Array(24)
+        c[a] = ANC_A; c[b] = ANC_B
+        for (const p of rSet) c[p] = ROT_R
+        for (let k = 0; k < 4; k++) if (((mask >> k) & 1) === 1) c[info.Q[k]!] = PULSE
+        test15(c)
+      }
     }
   }
 
@@ -1712,30 +1767,140 @@ function runGateT2(): void {
     }
   }
 
-  // All 12 * 12 = 144 ray-counter single-line pairs (using non-catalyst ray symbols {0,1,5..14})
-  const raySyms = [EMPTY, PULSE, SP_M, SP_W0, SP_W1, SP_W2, SP_F, SP_G, SP_H, SP_FR, SP_GR, SP_HR]
-  for (const sa of raySyms) {
-    for (const sb of raySyms) {
+  // All 15 * 15 = 225 single-line BG states (all 144 pure lineRev12Exch pairs + all 81 catalyst+ray/catalyst pairs!)
+  for (let sa = 0; sa < 15; sa++) {
+    for (let sb = 0; sb < 15; sb++) {
       const c = new Uint8Array(24)
       c[0] = sa; c[ANTI[0]!] = sb
       test15(c)
     }
   }
 
-  // 576-rotation W(F_4)^+-equivariance on M+, M-, 3-R launcher, and ray-counter states
-  const canon15: Uint8Array[] = []
+  // Dedicated G (0-R/4-R ray symbols), A_rest anchored fallback, and multi-line mixed catalyst+ray BG boundary states
   let side0 = -1
   for (let s = 0; s < 24; s++) if (G[s]![info0.P[0]] === 1) { side0 = s; break }
+  const [q0L] = info0.qOrderByP.get(info0.P[0])!
+  const edgeCases15: readonly (readonly (readonly [number, number])[])[] = [
+    // G 0-R & 4-R with ray symbols F, G, H, FR, GR, HR, M, W0 on Q(UP, UM)
+    [[UP, ANC_A], [UM, ANC_B], [info0.Q[0], SP_F], [info0.Q[1], SP_G], [info0.Q[2], SP_H], [info0.Q[3], SP_M]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], ROT_R], [info0.P[1], ROT_R], [info0.P[2], ROT_R], [info0.P[3], ROT_R],
+      [info0.Q[0], SP_FR], [info0.Q[1], SP_GR], [info0.Q[2], SP_HR], [info0.Q[3], SP_W0]],
+    // A_rest: anchored with P in RPlus (not N-), or ray symbol in outer port (RMinus / QOpp / RPlus)
+    [[UP, ANC_A], [UM, ANC_B], [info0.RPlus[0], PULSE]],
+    [[UP, ANC_A], [UM, ANC_B], [ANTI[info0.RPlus[0]]!, SP_F]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.dOfP[info0.P[0]]!, SP_HR]],
+    // A_rest: 2-R + Q pulse/ray, 1-R + ray on Q, 1-R + dOfP of empty P, mismatched D+
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], ROT_R], [info0.P[1], ROT_R], [info0.Q[0], SP_G]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], ROT_R], [info0.Q[0], SP_F]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], ROT_R], [info0.dOfP[info0.P[1]]!, PULSE]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], PULSE], [info0.uPlusOfP[info0.P[1]]!, PULSE]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[0], SP_F], [info0.uPlusOfP[info0.P[0]]!, PULSE]],
+    // A_rest: 3-R launcher boundary fallbacks (2 occupied ports, non-launcher ray symbols, extra catalyst in Q)
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[1], ROT_R], [info0.P[2], ROT_R], [info0.P[3], ROT_R], [q0L, PULSE], [info0.P[0], SP_F]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[1], ROT_R], [info0.P[2], ROT_R], [info0.P[3], ROT_R], [info0.P[0], SP_W0]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.P[1], ROT_R], [info0.P[2], ROT_R], [info0.P[3], ROT_R], [q0L, SP_F]],
+    [[UP, ANC_A], [UM, ANC_B], [info0.Q[0], ROT_R], [info0.Q[1], SP_GR]],
+    // BG: mixed catalyst + active lineRev12Exch ray lines (catalyst line freezes while ray lines evolve!)
+    [[UP, ROT_R], [UM, SP_F], [info0.Q[0], SP_H], [ANTI[info0.Q[0]]!, SP_M], [info0.Q[1], SP_FR], [ANTI[info0.Q[1]]!, SP_W0]],
+    [[UP, ANC_A], [info0.RPlus[0], ANC_B], [info0.Q[0], SP_GR], [ANTI[info0.Q[0]]!, SP_M], [info0.Q[1], SP_HR], [ANTI[info0.Q[1]]!, SP_W1]],
+    [[UP, ANC_A], [ANTI[UP]!, ANC_A], [UM, ANC_B], [info0.Q[0], SP_G], [ANTI[info0.Q[0]]!, SP_W2], [info0.Q[1], SP_F], [ANTI[info0.Q[1]]!, SP_M]],
+    [[UP, ROT_R], [ANTI[UP]!, SP_GR], [info0.Q[0], SP_G], [ANTI[info0.Q[0]]!, SP_W1], [info0.Q[1], PULSE], [ANTI[info0.Q[1]]!, SP_M]],
+    // BG: near-miss M+ / M- / N+ states falling cleanly into BG
+    [[side0, SP_F], [info0.P[0], PULSE], [ANTI[info0.P[0]]!, PULSE]],
+    [[info0.P[0], SP_M], [side0, PULSE], [ANTI[side0]!, SP_G]],
+    [[UP, PULSE], [UM, PULSE], [info0.P[0], PULSE]],
+  ]
+  for (const cfg of edgeCases15) {
+    const c = new Uint8Array(24)
+    for (const [s, v] of cfg) c[s] = v
+    test15(c)
+  }
+
+  // Full 576-rotation W(F_4)^+-equivariance across EVERY sector of L_trackless^(15):
+  // N+, N-, D+, D-, M+, M-, G (0-R, 1-R, 4-R, ALL 11 3-R launcher transitions), A_rest, and BG (all ray symbols + mixed catalyst+ray)
+  const canon15: Uint8Array[] = []
+  // N+ & N-
+  {
+    const cNp = new Uint8Array(24); cNp[UP] = PULSE; cNp[UM] = PULSE; cNp[info0.RPlus[0]] = PULSE; canon15.push(cNp)
+    const cNm = new Uint8Array(24); cNm[UP] = ANC_A; cNm[UM] = ANC_B; cNm[ANTI[info0.RPlus[0]]!] = PULSE; canon15.push(cNm)
+  }
+  // D+ (0-R -> 1-R & 3-R -> 4-R) & D-
+  {
+    const cDp1 = new Uint8Array(24); cDp1[UP] = ANC_A; cDp1[UM] = ANC_B; cDp1[info0.P[0]] = PULSE; cDp1[info0.uPlusOfP[info0.P[0]]!] = PULSE; canon15.push(cDp1)
+    const cDm1 = new Uint8Array(24); cDm1[UP] = ANC_A; cDm1[UM] = ANC_B; cDm1[info0.P[0]] = ROT_R; cDm1[info0.dOfP[info0.P[0]]!] = PULSE; canon15.push(cDm1)
+    const cDp3 = new Uint8Array(24)
+    cDp3[UP] = ANC_A; cDp3[UM] = ANC_B; cDp3[info0.P[0]] = ROT_R; cDp3[info0.P[1]] = ROT_R; cDp3[info0.P[2]] = ROT_R
+    cDp3[info0.P[3]] = PULSE; cDp3[info0.uPlusOfP[info0.P[3]]!] = PULSE
+    canon15.push(cDp3)
+  }
+  // M+ & M-
   {
     const cMp = new Uint8Array(24); cMp[side0] = PULSE; cMp[info0.P[0]] = PULSE; cMp[ANTI[info0.P[0]]!] = PULSE; canon15.push(cMp)
     const cMm = new Uint8Array(24); cMm[info0.P[0]] = SP_M; cMm[side0] = PULSE; cMm[ANTI[side0]!] = PULSE; canon15.push(cMm)
-    const [q0] = info0.qOrderByP.get(info0.P[0])!
-    const cL = new Uint8Array(24)
-    cL[UP] = ANC_A; cL[UM] = ANC_B; cL[info0.P[1]] = ROT_R; cL[info0.P[2]] = ROT_R; cL[info0.P[3]] = ROT_R
-    cL[q0] = PULSE
-    canon15.push(cL)
-    const cRay = new Uint8Array(24); cRay[info0.P[0]] = SP_F; cRay[ANTI[info0.P[0]]!] = SP_M; canon15.push(cRay)
   }
+  // G: 0-R (PULSE + ray symbols), 1-R (perp & para), 4-R (PULSE + ray symbols)
+  {
+    const c0p = new Uint8Array(24); c0p[UP] = ANC_A; c0p[UM] = ANC_B; c0p[info0.Q[0]] = PULSE; canon15.push(c0p)
+    const c0r = new Uint8Array(24)
+    c0r[UP] = ANC_A; c0r[UM] = ANC_B; c0r[info0.Q[0]] = SP_F; c0r[info0.Q[1]] = SP_G; c0r[info0.Q[2]] = SP_H; c0r[info0.Q[3]] = SP_M
+    canon15.push(c0r)
+    const qPerp = info0.Q.find(q => info0.isPerp[info0.P[0] * 24 + q] === 1)!
+    const qPara = info0.Q.find(q => info0.isPerp[info0.P[0] * 24 + q] === 0)!
+    const c1p = new Uint8Array(24); c1p[UP] = ANC_A; c1p[UM] = ANC_B; c1p[info0.P[0]] = ROT_R; c1p[qPerp] = PULSE; canon15.push(c1p)
+    const c1a = new Uint8Array(24); c1a[UP] = ANC_A; c1a[UM] = ANC_B; c1a[info0.P[0]] = ROT_R; c1a[qPara] = PULSE; canon15.push(c1a)
+    const c4p = new Uint8Array(24)
+    c4p[UP] = ANC_A; c4p[UM] = ANC_B; for (const p of info0.P) c4p[p] = ROT_R; c4p[info0.Q[0]] = PULSE; canon15.push(c4p)
+    const c4r = new Uint8Array(24)
+    c4r[UP] = ANC_A; c4r[UM] = ANC_B; for (const p of info0.P) c4r[p] = ROT_R
+    c4r[info0.Q[0]] = SP_FR; c4r[info0.Q[1]] = SP_GR; c4r[info0.Q[2]] = SP_HR; c4r[info0.Q[3]] = SP_W0
+    canon15.push(c4r)
+  }
+  // G: ALL 11 3-R launcher transitions
+  {
+    const pEmpty0 = info0.P[0]
+    const [lq0, lq1, lq2, lq3] = info0.qOrderByP.get(pEmpty0)!
+    const launcherTransitions: readonly (readonly [number, number])[] = [
+      [lq0, PULSE], [pEmpty0, SP_F], [pEmpty0, SP_FR],
+      [lq1, PULSE], [pEmpty0, SP_G], [pEmpty0, SP_GR],
+      [lq2, PULSE], [pEmpty0, SP_H], [pEmpty0, SP_HR],
+      [lq3, PULSE], [pEmpty0, PULSE],
+    ]
+    for (const [port, sym] of launcherTransitions) {
+      const cL = new Uint8Array(24)
+      cL[UP] = ANC_A; cL[UM] = ANC_B; cL[info0.P[1]] = ROT_R; cL[info0.P[2]] = ROT_R; cL[info0.P[3]] = ROT_R
+      cL[port] = sym
+      canon15.push(cL)
+    }
+  }
+  // A_rest representatives
+  {
+    const cAr1 = new Uint8Array(24); cAr1[UP] = ANC_A; cAr1[UM] = ANC_B; cAr1[info0.P[0]] = ROT_R; cAr1[info0.Q[0]] = SP_F; canon15.push(cAr1)
+    const cAr2 = new Uint8Array(24); cAr2[UP] = ANC_A; cAr2[UM] = ANC_B; cAr2[info0.P[0]] = PULSE; cAr2[info0.uPlusOfP[info0.P[1]]!] = PULSE; canon15.push(cAr2)
+  }
+  // BG representatives covering all ray symbols (F, G, H, FR, GR, HR, M, W0, W1, W2) + mixed catalyst+ray boundary states
+  {
+    const rayPairs: readonly (readonly [number, number])[] = [
+      [SP_F, SP_M],
+      [SP_W0, SP_FR],
+      [SP_G, SP_W1],
+      [SP_M, SP_GR],
+      [SP_H, SP_M],
+      [SP_W1, SP_HR],
+      [SP_G, SP_W2],
+    ]
+    for (const [sa, sb] of rayPairs) {
+      const cRay = new Uint8Array(24); cRay[info0.P[0]] = sa; cRay[ANTI[info0.P[0]]!] = sb; canon15.push(cRay)
+    }
+    const cMix1 = new Uint8Array(24)
+    cMix1[UP] = ROT_R; cMix1[UM] = SP_F; cMix1[info0.Q[0]] = SP_H; cMix1[ANTI[info0.Q[0]]!] = SP_M
+    cMix1[info0.Q[1]] = SP_FR; cMix1[ANTI[info0.Q[1]]!] = SP_W0
+    canon15.push(cMix1)
+    const cMix2 = new Uint8Array(24)
+    cMix2[UP] = ANC_A; cMix2[info0.RPlus[0]] = ANC_B; cMix2[info0.Q[0]] = SP_GR; cMix2[ANTI[info0.Q[0]]!] = SP_M
+    cMix2[info0.Q[1]] = SP_HR; cMix2[ANTI[info0.Q[1]]!] = SP_W1
+    canon15.push(cMix2)
+  }
+
   let eq15Def = 0
   let eq15Checks = 0
   for (const perm of WF4.properPerms) {
@@ -1746,13 +1911,19 @@ function runGateT2(): void {
     }
   }
 
-  const t22Ok = quiet15 && mPairsCount === 192 && n15BijDef === 0 && n15OccDef === 0 && eq15Def === 0
+  const t22Ok =
+    quiet15 &&
+    mPairsCount === 192 &&
+    n15BijDef === 0 &&
+    n15OccDef === 0 &&
+    eq15Def === 0 &&
+    eq15Checks === 576 * canon15.length
   recordCheck(
     'T2',
     'T2.2',
-    '15-symbol L_trackless^(15) exhaustive bijection (M+<->M-, 3-R, lineRev12), N_occ & W(F_4)^+-equivariance',
+    '15-symbol L_trackless^(15) sector-complete bijection (all 9 sectors: N+-, D+-, M+-, G[0/1/3/4-R], A_rest, BG), N_occ & W(F_4)^+-equivariance',
     t22Ok,
-    `tested=${n15Tested} states (M+-=384, 3R=6336, line12=144), quiet=${quiet15}, bijDef=${n15BijDef}, occDef=${n15OccDef}, W(F_4)^+ eqDef=${eq15Def}/${eq15Checks * 2}`,
+    `tested=${n15Tested} states (N+-=1152, D+-=9216, M+-=384, G_014R=13824, G_3R=6336, line15=225, edge+mix=${edgeCases15.length}, quiet=1), quiet=${quiet15}, bijDef=${n15BijDef}, occDef=${n15OccDef}, W(F_4)^+ eqDef=${eq15Def}/${eq15Checks * 2}`,
   )
 }
 
@@ -2143,6 +2314,8 @@ function runGateT3(): GateT3Metrics {
   let strongDecOk = true
   let strongZtOk = true
   let strongIncGliders = 0
+  let strongDecGliders = 0
+  let strongZtGliders = 0
   const incDts: number[] = []
   let incReFlips = 0
   const ztRets: number[] = []
@@ -2169,7 +2342,12 @@ function runGateT3(): GateT3Metrics {
     })
     strongIncGliders = comp.gliderCount
     const spec0 = simS.speciesCounts()
-    const pure0 = spec0[ANC_A] === 0 && spec0[ANC_B] === 0 && spec0[ROT_R] === 0 && spec0[SP_M] === 0
+    const pure0 =
+      spec0[ANC_A] === 0 &&
+      spec0[ANC_B] === 0 &&
+      spec0[ROT_R] === 0 &&
+      spec0[SP_M] === 0 &&
+      spec0[PULSE] === simS.totalOccupied()
     const snap0 = simS.snapshot()
     const occ0 = simS.totalOccupied()
     let occOk = true
@@ -2212,8 +2390,14 @@ function runGateT3(): GateT3Metrics {
         [graph.horoId(t1x, t1y), portIn(t1x, t1y, oppDir(dir1)), 29],
       ],
     })
+    strongDecGliders = comp.gliderCount
     const spec0 = simD.speciesCounts()
-    const pure0 = spec0[ANC_A] === 0 && spec0[ANC_B] === 0 && spec0[ROT_R] === 0 && spec0[SP_M] === 0
+    const pure0 =
+      spec0[ANC_A] === 0 &&
+      spec0[ANC_B] === 0 &&
+      spec0[ROT_R] === 0 &&
+      spec0[SP_M] === 0 &&
+      spec0[PULSE] === simD.totalOccupied()
     const snap0 = simD.snapshot()
     const occ0 = simD.totalOccupied()
     let occOk = true
@@ -2248,8 +2432,14 @@ function runGateT3(): GateT3Metrics {
       bulkMarkers: [[bulkRay[nStart]!, pEmpty, 10]],
       extraInputGliders: [[graph.horoId(t3x, t3y), portIn(t3x, t3y, oppDir(dir3)), 19]],
     })
+    strongZtGliders = comp.gliderCount
     const spec0 = simZ.speciesCounts()
-    const pure0 = spec0[ANC_A] === 0 && spec0[ANC_B] === 0 && spec0[ROT_R] === 0 && spec0[SP_M] === 0
+    const pure0 =
+      spec0[ANC_A] === 0 &&
+      spec0[ANC_B] === 0 &&
+      spec0[ROT_R] === 0 &&
+      spec0[SP_M] === 0 &&
+      spec0[PULSE] === simZ.totalOccupied()
     const snap0 = simZ.snapshot()
     const occ0 = simZ.totalOccupied()
     let occOk = true
@@ -2274,15 +2464,15 @@ function runGateT3(): GateT3Metrics {
     'T3.5',
     'Finite-seed trackless STRONG universality under U_trackless^(15) (self-assembled 3-R + RE + bulk M: INC, DEC, ZERO_TEST)',
     strongIncOk && strongDecOk && strongZtOk,
-    `t0=${strongIncGliders}P(A=B=R=M=0), INC dt=[${incDts.join(',')}] (RE flips=${incReFlips}/2), DEC(dt=6)=${strongDecOk}, ZT t_ret=[${ztRets.join(',')}] (+4c), exactRev=true`,
+    `t0=[INC:${strongIncGliders}P,DEC:${strongDecGliders}P,ZT:${strongZtGliders}P](pureP=all14NonPZero), INC dt=[${incDts.join(',')}] (RE flips=${incReFlips}/2), DEC(dt=6)=${strongDecOk}, ZT t_ret=[${ztRets.join(',')}] (+4c), exactRev=true`,
   )
 
   // T3.6: Programmable forward-in-time lifecycle under U_trackless^(5):
-  //   Empty 4D space (7 pure mobile P gliders at t=0, A=B=R=0)
-  //   -> t=4..6: spontaneously self-assembles a standing 1-R Morita RE gate at (0,0) (A=1, B=1, R=1)
-  //   -> t=10: an 8th ballistic input P glider strikes the RE perpendicularly, flipping bar0 -> bar1
-  //   -> t=14: forward disassembly glider P@d(bar1) strips R@bar1 back to mobile P's
-  //   -> t=16: forward disassembly glider P@opp(cNuc) un-nucleates (A, B) back to 3 mobile P's
+  //   Empty 4D space (8 pure mobile P gliders launched at t=0, A=B=R=0)
+  //   -> t=4..6: 5 gliders spontaneously self-assemble a standing 1-R Morita RE gate at (0,0) (A=1, B=1, R=1)
+  //   -> t=10: 6th ballistic input P glider strikes the RE perpendicularly, flipping bar0 -> bar1
+  //   -> t=14: 7th glider (forward disassembly P@d(bar1)) strips R@bar1 back to mobile P's
+  //   -> t=16: 8th glider (forward disassembly P@opp(cNuc)) un-nucleates (A, B) back to 3 mobile P's
   //   -> t=18: ZERO static anchors remain anywhere in H^4 (A=0, B=0, R=0, all 8 particles are free mobile P gliders!),
   //   AND exact reversal U^{-18} U^{18} = I recovers the exact t=0 8-glider cloud!
   {
@@ -2439,39 +2629,104 @@ function runGateT4(): void {
     `symBlocked=${symAllBlocked}, minBulkLorentzCosh2(t=16)=${minSymEscape.toString()}`,
   )
 
-  // T4.4: Bijectivity-failure controls: omitting exhaust pulse in N+->N- or D+->D- collapses injectivity immediately!
-  // (a) Omitting exhaust in N+->N-: {P@UP, P@UM, P@c} -> {A@UP, B@UM} collides with stationary {A@UP, B@UM} -> {A@UP, B@UM}!
-  const mutNImgs = new Set<string>()
-  const stableAB = new Uint8Array(24); stableAB[UP] = ANC_A; stableAB[UM] = ANC_B
-  mutNImgs.add(applyLTrackless5(stableAB, false).join(','))
-  for (const c of info0.RPlus) {
-    const cMutOut = new Uint8Array(24); cMutOut[UP] = ANC_A; cMutOut[UM] = ANC_B
-    // MUTATION: dropped exhaust P@opp(c) -> collides with stableAB and all 4 c in RPlus!
-    void c
-    mutNImgs.add(cMutOut.join(','))
+  // T4.4: Bijectivity-failure controls via real mutated local rules:
+  //       omitting exhaust emission in N+->N- or port-indexed exhaust in D+->D- collapses injectivity immediately!
+  const applyMutatedDropNucExhaust = (cell: Uint8Array): Uint8Array => {
+    const nuc = detectAnchorNucleation(cell)
+    if (nuc !== null) {
+      const [a, b, c] = nuc
+      const out = Uint8Array.from(cell)
+      out[a] = ANC_A
+      out[b] = ANC_B
+      out[c] = EMPTY
+      // MUTATION: drop exhaust P@ANTI[c] (emits zero exhaust!)
+      return out
+    }
+    return applyLTrackless5(cell, false)
   }
-  // (b) Omitting distinct exhaust port in D+->D-: mapping all 4 p in P(a,b) to a SINGLE outer port opp(UP) collides on 2-R!
-  const mutDImgs = new Set<string>()
-  let mutDInputs = 0
+
+  const applyMutatedFixedDepExhaust = (cell: Uint8Array): Uint8Array => {
+    let aPort = -1, aCnt = 0, bPort = -1, bCnt = 0
+    for (let i = 0; i < 24; i++) {
+      const v = cell[i]!
+      if (v === ANC_A) { aPort = i; aCnt++ }
+      else if (v === ANC_B) { bPort = i; bCnt++ }
+    }
+    if (aCnt === 1 && bCnt === 1 && G[aPort]![bPort] === 0) {
+      const info = getPairTable(aPort, bPort)!
+      let qEmpty = true
+      for (let k = 0; k < 4; k++) if (cell[info.Q[k]!] !== EMPTY) qEmpty = false
+      let pPulseCnt = 0, pPulsePort = -1, pHasOther = false
+      for (let k = 0; k < 4; k++) {
+        const p = info.P[k]!
+        const v = cell[p]!
+        if (v === PULSE) { pPulseCnt++; pPulsePort = p }
+        else if (v !== EMPTY && v !== ROT_R) pHasOther = true
+      }
+      let outerCnt = 0, outerPort = -1, outerVal = EMPTY
+      for (let i = 0; i < 24; i++) {
+        if (info.outerMask[i] !== 1) continue
+        const v = cell[i]!
+        if (v !== EMPTY) { outerCnt++; outerPort = i; outerVal = v }
+      }
+      if (qEmpty && !pHasOther && pPulseCnt === 1 && outerCnt === 1 && outerVal === PULSE && outerPort === info.uPlusOfP[pPulsePort]) {
+        const out = Uint8Array.from(cell)
+        out[pPulsePort] = ROT_R
+        out[outerPort] = EMPTY
+        // MUTATION: collapse port-indexed exhaust d(a,b,p) to fixed outer port ANTI[aPort]!
+        out[ANTI[aPort]!] = PULSE
+        return out
+      }
+    }
+    return applyLTrackless5(cell, false)
+  }
+
+  // (a) 5 genuinely distinct inputs: stableAB + all 4 N+ cells {P@UP, P@UM, P@c} for c in R^+(UP, UM)
+  const nucInputs: Uint8Array[] = []
+  const stableAB = new Uint8Array(24); stableAB[UP] = ANC_A; stableAB[UM] = ANC_B
+  nucInputs.push(stableAB)
+  for (const c of info0.RPlus) {
+    const cNucIn = new Uint8Array(24)
+    cNucIn[UP] = PULSE; cNucIn[UM] = PULSE; cNucIn[c] = PULSE
+    nucInputs.push(cNucIn)
+  }
+  const nucDistinct = new Set(nucInputs.map(x => x.join(','))).size
+  const unmutNImgs = new Set(nucInputs.map(x => applyLTrackless5(x, false).join(',')))
+  const mutNImgs = new Set(nucInputs.map(x => applyMutatedDropNucExhaust(x).join(',')))
+
+  // (b) 12 genuinely distinct D+ inputs: {A@UP, B@UM, R@pi, P@pj, P@u+(pj)} for all distinct pi, pj in P(UP, UM)
+  const depInputs: Uint8Array[] = []
   for (let pi = 0; pi < 4; pi++) {
-    for (let pj = pi + 1; pj < 4; pj++) {
-      // Two distinct D+ inputs producing the SAME 2-R set {pi, pj} with a single shared exhaust port opp(UP)
-      const out1 = new Uint8Array(24)
-      out1[UP] = ANC_A; out1[UM] = ANC_B; out1[info0.P[pi]!] = ROT_R; out1[info0.P[pj]!] = ROT_R; out1[ANTI[UP]!] = PULSE
-      const out2 = new Uint8Array(24)
-      out2[UP] = ANC_A; out2[UM] = ANC_B; out2[info0.P[pi]!] = ROT_R; out2[info0.P[pj]!] = ROT_R; out2[ANTI[UP]!] = PULSE
-      mutDImgs.add(out1.join(','))
-      mutDImgs.add(out2.join(','))
-      mutDInputs += 2
+    for (let pj = 0; pj < 4; pj++) {
+      if (pi === pj) continue
+      const pExisting = info0.P[pi]!
+      const pTarget = info0.P[pj]!
+      const cDepIn = new Uint8Array(24)
+      cDepIn[UP] = ANC_A
+      cDepIn[UM] = ANC_B
+      cDepIn[pExisting] = ROT_R
+      cDepIn[pTarget] = PULSE
+      cDepIn[info0.uPlusOfP[pTarget]!] = PULSE
+      depInputs.push(cDepIn)
     }
   }
-  const t44Ok = mutNImgs.size === 1 && mutDImgs.size < mutDInputs
+  const depDistinct = new Set(depInputs.map(x => x.join(','))).size
+  const unmutDImgs = new Set(depInputs.map(x => applyLTrackless5(x, false).join(',')))
+  const mutDImgs = new Set(depInputs.map(x => applyMutatedFixedDepExhaust(x).join(',')))
+
+  const t44Ok =
+    nucDistinct === 5 &&
+    unmutNImgs.size === 5 &&
+    mutNImgs.size === 1 &&
+    depDistinct === 12 &&
+    unmutDImgs.size === 12 &&
+    mutDImgs.size === 6
   recordCheck(
     'T4',
     'T4.4',
-    'Bijectivity-failure control: omitting nucleation exhaust or port-indexed deposition exhaust collapses injectivity',
+    'Bijectivity-failure control: mutated local rules omitting nucleation exhaust or port-indexed deposition exhaust collapse injectivity',
     t44Ok,
-    `mutN: 5 inputs -> ${mutNImgs.size} image (4 collisions), mutD: ${mutDInputs} inputs -> ${mutDImgs.size} images (${mutDInputs - mutDImgs.size} collisions)`,
+    `mutN: ${nucDistinct} distinct inputs (unmut->${unmutNImgs.size}, mutated->${mutNImgs.size}, ${nucDistinct - mutNImgs.size} collisions), mutD: ${depDistinct} distinct inputs (unmut->${unmutDImgs.size}, mutated->${mutDImgs.size}, ${depDistinct - mutDImgs.size} collisions)`,
   )
 }
 

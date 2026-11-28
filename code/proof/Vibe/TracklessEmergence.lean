@@ -25,23 +25,28 @@ four-dimensional hyperbolic honeycomb `{3,4,3,4}`:
      - If `b = oppSlot a` (all `24` antipodal pairs), for every orthogonal `(p, q)` perpendicular
        to `a`, there exists an explicit `g ∈ W(F_4)^+` fixing `a` and `oppSlot a` pointwise while
        swapping `p ↔ q` and reversing 2D orientation.
-   - **2-species ordered orthogonal sufficiency & canonical outer synthesis bijections:**
-     Transitivity of `W(F_4)^+` on all `144` ordered orthogonal pairs, order-`4` cyclic stabilizer
-     `C_4`, order-`4` canonical rotations `rotQ`, `rotP`, perpendicular predicate `isPerpQ`, and
-     exact `W(F_4)^+`-equivariant synthesis port bijections `uPlusOfP : P(a,b) ≃ R^+(a,b)` and
-     `dOfP : P(a,b) ≃ opp(Q(a,b))` (with explicit inverse `pOfD`).
+   - **2-species ordered orthogonal sufficiency & canonical outer synthesis maps:**
+     All `144` ordered orthogonal pairs form one transitive `W(F_4)^+`-orbit with cyclic order-`4`
+     stabilizer `C_4` (`stab01Elems`), and `rotQ`, `rotP`, `isPerpQ`, `uPlusOfP`, `dOfP`, `pOfD`
+     are globally `W(F_4)^+`-equivariant (with exported helpers `rotQ_pow4`, `rotP_pow4` certifying
+     order `4`).
    - **1-species 3-body asymmetric Gram-triangle regular orbit:**
-     Every asymmetric triple `(a, b, c)` with `(dot4 a b = 0, dot4 a c = 1, dot4 b c = -1)` has
-     **trivial stabilizer `{wf4Id}`** in `W(F_4)^+` (even as an UNORDERED set `{a, b, c}`!), and all
-     `576` such triples form ONE regular `W(F_4)^+`-orbit.
+     All `576` asymmetric triples `(a, b, c)` with `(dot4 a b = 0, dot4 a c = 1, dot4 b c = -1)`
+     form ONE transitive `W(F_4)^+`-orbit, and every such triple has **trivial stabilizer `{wf4Id}`**
+     in `W(F_4)^+` (even as an UNORDERED set `{a, b, c}`!).
 
 2. **Theorem 2 (`thm_reversible_nucleation_body_bound`):**
    For ANY bijection `L` conserving occupied-port count `countOcc5` and ANY stationary static motif
    `m` (`L m = m`), NO distinct precursor `x ≠ m` can map directly to `m`; any precursor producing
    `m` on `supp(m)` MUST emit at least one non-empty exhaust port outside `supp(m)`, forcing
    `countOcc5 x ≥ countOcc5 m + 1`. Combined with the `k = 1` chirality obstruction (`w ≥ 2`),
-   every `N_occ`-conserving reversible chiral anchor nucleation MUST be at least `3`-body (`k_body ≥ 3`),
-   saturated sharply by our single-species `3`-body collision `{P@a, P@b, P@c} ↔ {A@a, B@b, P@opp(c)}`.
+   every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation (and any
+   single-species multi-step nucleation, since Theorem 1 rules out 1-species 2-body chiral symmetry
+   breaking across all `552` facet pairs) MUST satisfy `k_body ≥ 3`, saturated sharply by our
+   single-species `3`-body collision `{P@a, P@b, P@c} ↔ {A@a, B@b, P@opp(c)}`.
+   (By contrast, multi-species staged 2-cell assembly via separate weight-1 catalysts can achieve
+   `k_body = 2` if multiple mobile species are permitted, whereas 1-species nucleation strictly
+   requires `k_body ≥ 3` even across multiple steps or cells.)
 
 3. **Theorem 3 (`thm_trackless5_bijective_equivariant_conservative`):**
    Full formalization of the **5-symbol strictly homogeneous trackless self-assembling local rule**
@@ -69,9 +74,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.Trackless
-
-open Vibe
+namespace Vibe
+namespace Trackless
 
 /-! ## Section 0: Shared `W(F_4)` Group-Action & `Fin 24` Helpers -/
 
@@ -942,6 +946,7 @@ private theorem shell_disjoint_props (a b x : Fin 24) (hab : isOrthPair a b = tr
   rw [hEqA, hEqB] at hC1
   exact ⟨hC1.1, hC1.2.1, hC1.2.2, hC2.1, hC2.2.1, hC2.2.2, hO.1, hO.2.1, hO.2.2⟩
 
+-- [helper]
 theorem rotQ_pow4 (a b q : Fin 24) :
     rotQ a b (rotQ a b (rotQ a b (rotQ a b q))) = q := by
   by_cases hab : isOrthPair a b = true
@@ -953,6 +958,7 @@ theorem rotQ_pow4 (a b q : Fin 24) :
     exact canon_rot_laws.1 (wf4Perm g q)
   · simp [rotQ, Bool.eq_false_iff.mpr hab]
 
+-- [helper]
 theorem rotP_pow4 (a b p : Fin 24) :
     rotP a b (rotP a b (rotP a b (rotP a b p))) = p := by
   by_cases hab : isOrthPair a b = true
@@ -1009,9 +1015,11 @@ private theorem finset_card_pred_equiv {α : Type} [Fintype α] [DecidableEq α]
        fixing `a` and `oppSlot a` pointwise while swapping `p ↔ q` and reversing 2D orientation.
     3. **2-species ordered orthogonal sufficiency:**
        All `144` ordered orthogonal pairs form one transitive `W(F_4)^+`-orbit with cyclic order-`4`
-       stabilizer `C_4`, and `rotQ`, `rotP`, `uPlusOfP`, `dOfP`, `pOfD` are globally `W(F_4)^+`-equivariant.
-    4. **1-species 3-body asymmetric Gram-triangle regular orbit (size `576`, trivial stabilizer `{I}`):**
-       For every asymmetric triple `(a, b, c)` with `isOrthPair a b` and `isInRPlus a b c`:
+       stabilizer `C_4` (`stab01Elems`), and `rotQ`, `rotP`, `isPerpQ`, `uPlusOfP`, `dOfP`, `pOfD`
+       are globally `W(F_4)^+`-equivariant.
+    4. **1-species 3-body asymmetric Gram-triangle regular orbit (size `576`, trivial stabilizer `{wf4Id}`):**
+       There are exactly `576` asymmetric triples `(a, b, c)` with `isOrthPair a b` and `isInRPlus a b c`,
+       and for every such triple:
        (a) there exists `g ∈ W(F_4)^+` mapping `(a, b, c) ↦ (0, 1, 12)`,
        (b) ANY `h ∈ W(F_4)^+` preserving the UNORDERED set `{a, b, c}` equals `wf4Id`! -/
 theorem thm_trackless_2body_collision_threshold :
@@ -1034,19 +1042,28 @@ theorem thm_trackless_2body_collision_threshold :
     ((Finset.univ.filter (fun ab : Fin 24 × Fin 24 => isOrthPair ab.1 ab.2 = true)).card = 144 ∧
      (∀ a b : Fin 24, isOrthPair a b = true →
        ∃ g : WF4Elem, wf4Det g = 1 ∧ wf4Perm g a = canonA ∧ wf4Perm g b = canonB) ∧
+     ((∀ g : WF4Elem,
+        (wf4Det g = 1 ∧ wf4Perm g canonA = canonA ∧ wf4Perm g canonB = canonB) ↔ g ∈ stab01Elems) ∧
+      stab01Elems.length = 4 ∧ stab01Elems.Nodup ∧
+      (∃ gen : WF4Elem,
+        stab01Elems = [wf4Id, gen, wf4Mul gen gen, wf4Mul (wf4Mul gen gen) gen] ∧
+        wf4Mul (wf4Mul (wf4Mul gen gen) gen) gen = wf4Id)) ∧
      (∀ (g : WF4Elem), wf4Det g = 1 → ∀ a b x : Fin 24,
        wf4Perm g (rotQ a b x) = rotQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g x) ∧
        wf4Perm g (rotP a b x) = rotP (wf4Perm g a) (wf4Perm g b) (wf4Perm g x) ∧
+       (∀ y : Fin 24, isPerpQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g x) (wf4Perm g y) = isPerpQ a b x y) ∧
        wf4Perm g (uPlusOfP a b x) = uPlusOfP (wf4Perm g a) (wf4Perm g b) (wf4Perm g x) ∧
        wf4Perm g (dOfP a b x) = dOfP (wf4Perm g a) (wf4Perm g b) (wf4Perm g x) ∧
        wf4Perm g (pOfD a b x) = pOfD (wf4Perm g a) (wf4Perm g b) (wf4Perm g x))) ∧
-    (∀ a b c : Fin 24, isOrthPair a b = true → isInRPlus a b c = true →
-      (∃ g : WF4Elem, wf4Det g = 1 ∧ wf4Perm g a = canonA ∧ wf4Perm g b = canonB ∧ wf4Perm g c = canonC) ∧
-      (∀ h : WF4Elem, wf4Det h = 1 →
-        (wf4Perm h a = a ∨ wf4Perm h a = b ∨ wf4Perm h a = c) →
-        (wf4Perm h b = a ∨ wf4Perm h b = b ∨ wf4Perm h b = c) →
-        (wf4Perm h c = a ∨ wf4Perm h c = b ∨ wf4Perm h c = c) →
-        h = wf4Id)) := by
+    ((Finset.univ.filter (fun abc : Fin 24 × Fin 24 × Fin 24 =>
+        isOrthPair abc.1 abc.2.1 = true ∧ isInRPlus abc.1 abc.2.1 abc.2.2 = true)).card = 576 ∧
+     (∀ a b c : Fin 24, isOrthPair a b = true → isInRPlus a b c = true →
+       (∃ g : WF4Elem, wf4Det g = 1 ∧ wf4Perm g a = canonA ∧ wf4Perm g b = canonB ∧ wf4Perm g c = canonC) ∧
+       (∀ h : WF4Elem, wf4Det h = 1 →
+         (wf4Perm h a = a ∨ wf4Perm h a = b ∨ wf4Perm h a = c) →
+         (wf4Perm h b = a ∨ wf4Perm h b = b ∨ wf4Perm h b = c) →
+         (wf4Perm h c = a ∨ wf4Perm h c = b ∨ wf4Perm h c = c) →
+         h = wf4Id))) := by
   have hCount144 : (Finset.univ.filter (fun ab : Fin 24 × Fin 24 => isOrthPair ab.1 ab.2 = true)).card = 144 := by
     have hRow : ∀ a : Fin 24, (Finset.univ.filter (fun b : Fin 24 => isOrthPair a b = true)).card = 6 := by
       intro a; set u := mapTo0Proper a
@@ -1062,9 +1079,52 @@ theorem thm_trackless_2body_collision_threshold :
           Finset.sum_product]
       exact Finset.sum_congr rfl fun a _ => by rw [Finset.card_eq_sum_ones, Finset.sum_filter]
     rw [hSum]; simp [hRow]
+  have hStabC4 :
+      (∀ g : WF4Elem,
+        (wf4Det g = 1 ∧ wf4Perm g canonA = canonA ∧ wf4Perm g canonB = canonB) ↔ g ∈ stab01Elems) ∧
+      stab01Elems.length = 4 ∧ stab01Elems.Nodup ∧
+      (∃ gen : WF4Elem,
+        stab01Elems = [wf4Id, gen, wf4Mul gen gen, wf4Mul (wf4Mul gen gen) gen] ∧
+        wf4Mul (wf4Mul (wf4Mul gen gen) gen) gen = wf4Id) :=
+    ⟨stab01_c4_characterization, rfl, by decide,
+      ⟨(⟨1, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩), by decide⟩⟩
+  have hCount576 : (Finset.univ.filter (fun abc : Fin 24 × Fin 24 × Fin 24 =>
+      isOrthPair abc.1 abc.2.1 = true ∧ isInRPlus abc.1 abc.2.1 abc.2.2 = true)).card = 576 := by
+    have hFiber : ∀ a b : Fin 24, isOrthPair a b = true →
+        (Finset.univ.filter (fun c : Fin 24 => isInRPlus a b c = true)).card = 4 := by
+      intro a b hab
+      set g := mapOrthPairToCanon a b
+      obtain ⟨_, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
+      have h0 : (Finset.univ.filter (fun c : Fin 24 => isInRPlus canonA canonB c = true)).card = 4 := by decide
+      rw [← h0]
+      exact finset_card_pred_equiv (wf4Equiv g) _ _ fun c => by
+        change isInRPlus a b c = true ↔ isInRPlus canonA canonB (wf4Perm g c) = true
+        rw [← hA, ← hB, isInRPlus_wf4]
+    have hSum : (Finset.univ.filter (fun abc : Fin 24 × Fin 24 × Fin 24 =>
+        isOrthPair abc.1 abc.2.1 = true ∧ isInRPlus abc.1 abc.2.1 abc.2.2 = true)).card =
+        ∑ ab ∈ Finset.univ.filter (fun ab : Fin 24 × Fin 24 => isOrthPair ab.1 ab.2 = true),
+          (Finset.univ.filter (fun c : Fin 24 => isInRPlus ab.1 ab.2 c = true)).card := by
+      rw [Finset.card_eq_sum_ones, Finset.sum_filter,
+          show (Finset.univ : Finset (Fin 24 × Fin 24 × Fin 24)) =
+            Finset.univ ×ˢ (Finset.univ ×ˢ Finset.univ) from rfl,
+          Finset.sum_product]
+      simp_rw [Finset.sum_product]
+      rw [Finset.sum_filter,
+          show (Finset.univ : Finset (Fin 24 × Fin 24)) = Finset.univ ×ˢ Finset.univ from rfl,
+          Finset.sum_product]
+      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+      by_cases hab : isOrthPair a b = true
+      · simp only [hab, true_and, ↓reduceIte]
+        rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+      · simp [hab]
+    rw [hSum, Finset.sum_congr rfl fun ab hab => hFiber ab.1 ab.2 (Finset.mem_filter.mp hab).2]
+    simp [hCount144]
   refine ⟨?_, ?_, ⟨hCount144, fun a b h => ⟨mapOrthPairToCanon a b, mapOrthPairToCanon_spec a b h⟩,
+    hStabC4,
     fun g hg a b x => ⟨rotQ_equivariant g hg a b x, rotP_equivariant g hg a b x,
-      uPlusOfP_equivariant g hg a b x, dOfP_equivariant g hg a b x, pOfD_equivariant g hg a b x⟩⟩, ?_⟩
+      fun y => isPerpQ_equivariant g hg a b x y,
+      uPlusOfP_equivariant g hg a b x, dOfP_equivariant g hg a b x, pOfD_equivariant g hg a b x⟩⟩,
+    ⟨hCount576, ?_⟩⟩
   · -- Part 1: non-antipodal 2-body swappers
     intro a b hab hOpp
     set u := mapTo0Proper a
@@ -1361,8 +1421,12 @@ def actSym5 (g : WF4Elem) (cell : Fin 24 → Sym5) : Fin 24 → Sym5 :=
     2. If a distinct precursor `x ≠ m` produces `m` on all occupied ports of `m`
        (`∀ i, m i ≠ .empty → L x i = m i`), then `L x` MUST emit at least one non-empty exhaust port
        outside `supp(m)`, forcing the exact body-count lower bound `countOcc5 x ≥ countOcc5 m + 1`.
-    3. For any chiral anchor motif of weight `countOcc5 m = 2` (forced by `k = 1` obstruction),
-       every reversible `N_occ`-conserving nucleation precursor MUST satisfy `countOcc5 x ≥ 3`! -/
+    3. For any chiral anchor motif of weight `countOcc5 m = 2` (forced by the `k = 1` obstruction),
+       every single-step single-cell reversible `N_occ`-conserving chiral anchor nucleation (and any
+       single-species multi-step nucleation) MUST satisfy `countOcc5 x ≥ 3`. (Multi-species staged
+       2-cell assembly via separate weight-1 catalysts can achieve `k_body = 2` if multiple mobile
+       species are permitted, whereas 1-species nucleation strictly requires `k_body ≥ 3` even across
+       multiple steps or cells.) -/
 theorem thm_reversible_nucleation_body_bound
     (L : (Fin 24 → Sym5) → (Fin 24 → Sym5))
     (hInj : Function.Injective L)
@@ -3087,6 +3151,7 @@ theorem thm_trackless5_synthesis_witnesses_and_global_bijection :
     ⟨fun cfg => ⟨hLeft cfg, hRight cfg⟩,
      ⟨Function.LeftInverse.injective hLeft, Function.RightInverse.surjective hRight⟩⟩⟩
 
-end Vibe.Trackless
+end Trackless
+end Vibe
 
 end
