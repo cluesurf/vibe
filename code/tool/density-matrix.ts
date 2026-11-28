@@ -232,10 +232,6 @@ export function relativeEntropyBits(input: {
   for (let j = 0; j < n; j++) {
     const s = eigenSigma.values[j]!
 
-    if (s <= 1e-12) {
-      continue
-    }
-
     // <v_j| rho |v_j> = sum_ab conj(v_j[a]) rho[a][b] v_j[b], real by Hermiticity
     let expectation = 0
 
@@ -258,6 +254,15 @@ export function relativeEntropyBits(input: {
         // t * (vbRe + i vbIm), real part
         expectation += tRe * vbRe - tIm * vbIm
       }
+    }
+
+    if (s <= 1e-12) {
+      // If supp(rho) is not contained in supp(sigma), quantum relative entropy is +Infinity
+      if (expectation > 1e-12) {
+        return Infinity
+      }
+
+      continue
     }
 
     trRhoLogSigma += Math.log2(s) * expectation

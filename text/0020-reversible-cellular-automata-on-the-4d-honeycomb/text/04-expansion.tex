@@ -13,7 +13,7 @@ On $\{3,4,3,4\}$, boundary dominance is far sharper: by Theorem~\ref{thm:cubic-g
 \subsection{Spectral Bounds}
 \label{subsec:spectral-bounds}
 
-A normalized random-walk spectral gap above $13/25$ means that every vector in $\ell^2(W(\Gamma_{24}))$ shrinks in norm by more than a factor of $25/12$ on every step. Let $A$ be the $24$-regular adjacency operator on $\ell^2(W(\Gamma_{24}))$, with spectral radius $\rho = \|A\|_{2 \to 2}$ and normalized random-walk gap
+A normalized random-walk spectral gap above $13/25$ means that every nonzero vector in $\ell^2(W(\Gamma_{24}))$ shrinks in norm by more than a factor of $25/12$ on every step. Let $A$ be the $24$-regular adjacency operator on $\ell^2(W(\Gamma_{24}))$, with spectral radius $\rho = \|A\|_{2 \to 2}$ and normalized random-walk gap
 \begin{equation}
 \label{eq:gap-def}
 \lambda_{\mathrm{gap}} = 1 - \frac{\rho}{24}.
@@ -67,7 +67,7 @@ Let $A$ be the adjacency operator on a finite bipartite subgraph matching the $W
 \qquad
 \lambda_{\mathrm{gap}} \ge \frac{420{,}938{,}773}{808{,}080{,}000} > \frac{25}{48} > \frac{13}{25} = 0.52,
 \end{equation}
-shrinking the kernel-certified interval width to $57{,}647{,}040/673{,}400{,}000 < 0.086$ (more than $10.2\times$ tighter than Depth~1).
+shrinking the kernel-certified interval width below $0.086$ (more than $10.2\times$ tighter than Depth~1).
 \item \textbf{Depth-5 exact big-integer collapse (companion):} At Depth~5 ($34{,}523$ states, $43{,}312$ reciprocal flags at $q_{\mathrm{den}} = 10^6$) paired with a concrete finite-support $2$-step ($4{,}440$-triple) Cartier--Foata Markov witness over block heights $h \in \{10,\dots,420\}$, exact big-integer arithmetic certifies
 \begin{equation}
 \label{eq:rho-depth5}

@@ -59,11 +59,17 @@ export function standardModelEmbedsInRootSystem(
   roots: number[][],
 ): boolean {
   for (const a of roots) {
+    const aa = dotVec(a, a)
+
+    if (aa === 0) {
+      continue
+    }
+
     for (const b of roots) {
-      if (dotVec(a, b) !== -1) {
+      // Genuine A2 pair: equal squared length and 120 degrees (2 * (a . b) = -(a . a))
+      if (dotVec(b, b) !== aa || 2 * dotVec(a, b) !== -aa) {
         continue
       }
-      // 120 degrees -> A2 generator pair
 
       const ab = a.map((x, i) => x + b[i]!)
 

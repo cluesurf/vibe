@@ -283,9 +283,25 @@ The $15$-symbol rule $U_{\mathrm{strong}}^{(15)}$ of Definition~\ref{def:u-stron
 \end{theorem}
 
 \paragraph{Proof sketch of Theorem~\ref{thm:homog-strong-univ}(2).}
-Two finite-seed obstructions close constructively inside $U_{\mathrm{strong}}^{(15)}$. First, because any waiting pulse held on a finite reversible horosphere circuit is periodic by pigeonhole, naive echo timing cannot separate $c = 0$ from $c = P$. Instead, circulate a $3$-pulse bundle (separating launch and return paths per arm via auto-resetting REs) leaving \emph{zero} moving horosphere pulses during bulk waits. Sending $(q_3, q_0, q_1)$ at $(t=0, 16, 22)$ implements $\mathrm{TEST\_AND\_INC}$ for depth $n = 8 + 2c$: at $c = 0$, the returning probe $P$ strikes $q_0$ inside the launcher at $t = 16$ via the $2$-particle identity branch, reflecting $q_0$ to flip an auto-resetting RE diverter at $t = 18$ that routes $q_1$ onto the $c = 0$ branch at $t = 20$ while $q_3$ rebounds from $M$ at $t = 32$, giving spacings $(0, +4, +16)$ with $M$ fixed. For $c \ge 1$, $q_3$ returns at $t = 16 + 4c$ (missing $16$ and $22$), launching $F, G$ cleanly and returning $(q_3, q_0, q_1)$ at $c$-independent spacings $(0, +16, +26)$ with $M$ shifted to $c + 1$. Analogously, $3$-pulse $\mathrm{INC}$ at $(q_3, q_0, q_1) = (4, 16, 22)$ and $\mathrm{DEC}$ at $(q_3, q_2, q_1) = (0, 16, 26)$ ($c \ge 1$) return at $c$-independent spacings $(0, +12, +22)$ and $(0, +16, +22)$ with zero waiting pulses. Second, by Coxeter parabolic intersection $W_A \cap W_B = W_{A \cap B}$~\cite{davis2008racg}, every bulk-ray word $g_k = F_p F_{\bar{p}} \cdots$ ($p \in P(U^+, U^-) \subset \mathcal{F} \setminus L_{\mathrm{cusp}}$) obeys $W_Q \cap W_{\{s, p, \bar{p}\}} = \{1\}$ for all $s \in \{U^+, U^-\} \cup P(U^+, U^-)$, forcing distinct bulk rays to stay pairwise disjoint and disjoint from the horosphere and all bounce cells for all $k \ge 1$.
+Two finite-seed obstructions close inside $U_{\mathrm{strong}}^{(15)}$. First, any waiting pulse on a finite reversible horosphere circuit has period $T_{\mathrm{loop}}$ by pigeonhole, preventing naive echo timing from separating $c = 0$ from $c = T_{\mathrm{loop}}$. Circulating a $3$-pulse bundle (separating launch and return paths per arm via auto-resetting REs) leaves \emph{zero} moving horosphere pulses during bulk waits. Measuring launcher entry time $t$ at the $3$-$R$ cell ($4$ steps before the $2$-cell arm readout $t_{\mathrm{ret}} = 20 + 4c$ in Table~\ref{tab:counter-runs}) for depth $n = 8 + 2c$, the three bundles obey:
+\begin{equation}
+\label{eq:three-pulse-bundles}
+\begin{aligned}
+\mathrm{TEST\_AND\_INC}:\; &(q_3,q_0,q_1)@(0,16,22) \mapsto \begin{cases}(0,+4,+16) & (c = 0,\; M \text{ fixed}),\\ (0,+16,+26) & (c \ge 1,\; M \to c+1),\end{cases}\\
+\mathrm{INC}:\; &(q_3,q_0,q_1)@(4,16,22) \mapsto (0,+12,+22),\\
+\mathrm{DEC}:\; &(q_3,q_2,q_1)@(0,16,26) \mapsto (0,+16,+22)\quad \text{on } (q_3,q_2,q_0).
+\end{aligned}
+\end{equation}
+At $c = 0$, returning probe $P$ strikes $q_0$ inside the launcher at $t = 16$ via the $2$-particle identity branch, reflecting $q_0$ to flip an auto-resetting RE diverter at $t = 18$ that routes $q_1$ onto the $c = 0$ branch at $t = 20$ while $q_3$ rebounds off $M$ at $t = 32$. For $c \ge 1$, $q_3$ returns at $t = 16 + 4c$ (missing $16$ and $22$), launching $F, G$ cleanly for the $c$-independent returns in~\eqref{eq:three-pulse-bundles} (live-verified in $4\mathrm{D}$~\cite{pollard2026repo}).
 
-Table~\ref{tab:counter-runs} reports live exact-arithmetic $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ round-trips for all bulk counter primitives under $U_{\mathrm{strong}}^{(15)}$ (including live horosphere RE triggering by returning pulses) alongside our standalone origin-controller benchmark $U_{\mathrm{sys}}$ (three frame-streamed Table~\ref{tab:lrev-table} rays under $S$ coupled to a $17$-phase origin controller executing $(c_1, c_2, 0) \mapsto (c_1, c_2 + 2c_1, 0)$ at fixed $N_{\mathrm{occ}} = 5$) and negative controls~\cite{pollard2026repo}.
+Second, Coxeter parabolic intersection $W_{I_1} \cap W_{I_2} = W_{I_1 \cap I_2}$~\cite{davis2008racg} gives for every bulk ray $g_k = F_p F_{\bar{p}} \cdots$ ($p \in P(U^+, U^-) \subset \mathcal{F} \setminus L_{\mathrm{cusp}}$)
+\begin{equation}
+\label{eq:parabolic-disjoint}
+W_{Q(U^+, U^-)} \cap W_{\{s, p, \bar{p}\}} = \{1\} \qquad \forall s \in \{U^+, U^-\} \cup P(U^+, U^-),
+\end{equation}
+forcing distinct bulk rays to stay pairwise disjoint and disjoint from the horosphere and all bounce cells for all $k \ge 1$.
+
+Table~\ref{tab:counter-runs} reports live exact-arithmetic $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ round-trips for all bulk primitives under $U_{\mathrm{strong}}^{(15)}$ (including live horosphere RE triggering) beside our standalone origin-controller benchmark $U_{\mathrm{sys}}$ (three Table~\ref{tab:lrev-table} rays under $S$ with a $17$-phase origin controller computing $(c_1,c_2,0)\mapsto(c_1,c_2+2c_1,0)$ at $N_{\mathrm{occ}} = 5$) and negative controls~\cite{pollard2026repo}.
 
 \begin{table}[tb]
 \centering
@@ -324,7 +340,7 @@ giving $V_{\mathbb{Z}^4}(0) = 1$, $V_{\mathbb{Z}^4}(1) = 9$, and round-trip diam
 \label{eq:cusp-cap}
 V_h = \sum_{d=0}^{h} N_d = \Theta(\lambda_{3434}^{h}), \qquad T_{\mathrm{hyp}}(M_{\mathrm{mem}}) = 2h = O\bigl(\log_{18.28} M_{\mathrm{mem}}\bigr).
 \end{equation}
-Table~\ref{tab:ram-speedup} compares these exact geometric lower bounds at matched capacity $M_{\mathrm{mem}} = V_h$, reaching an $8.40\times$ round-trip reduction at depth $h = 5$. This is strictly a geometric diameter-versus-capacity bound rather than an implemented tree-RAM circuit (the bulk counters of Section~\ref{subsec:counter-machine} use linear unary rays), and congestion-free reversible tree routing remains open.
+Table~\ref{tab:ram-speedup} compares these geometric lower bounds at matched capacity $M_{\mathrm{mem}} = V_h$, reaching an $8.40\times$ round-trip reduction at $h = 5$ (a geometric diameter bound rather than a tree-RAM circuit, while congestion-free reversible tree routing remains open).
 
 \begin{table}[tb]
 \centering
@@ -343,4 +359,4 @@ $5$ & $2{,}132{,}795$ & $10$ & $84$ & $8.40\times$ \\
 \end{tabular}
 \end{table}
 
-Both universal constructions in Theorems~\ref{thm:homog-weak-univ} and~\ref{thm:homog-strong-univ} are strictly spatially homogeneous and $W(F_4)^+$-isotropic, yet they rely on $5$ to $15$ port symbols carrying localized chiral anchor motifs $(A, B, R)$. To understand how tightly four-dimensional symmetry constrains computation when all anchor motifs and tracks are removed completely, we now study a minimal unitary ternary automaton on the same $\{3,4,3,4\}$ honeycomb.
+Both universal rules in Theorems~\ref{thm:homog-weak-univ} and~\ref{thm:homog-strong-univ} are homogeneous and $W(F_4)^+$-isotropic yet still rely on localized chiral anchor motifs $(A, B, R)$. To probe the limit where all anchors and tracks are removed, we next study a minimal unitary ternary automaton on $\{3,4,3,4\}$.
