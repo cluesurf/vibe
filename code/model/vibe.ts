@@ -173,22 +173,42 @@ export class VibeWorld {
   // Run the update rule for the given number of beats (sweeps).
   run(beats: number): VibeWorld {
     const n = this.substrate.size
+    const synchronous = this.cfg.schedule === 'synchronous'
+    let scratch = synchronous ? new Int8Array(n) : undefined
 
     for (let beat = 0; beat < beats; beat++) {
-      const order = this.cfg.schedule === 'synchronous' ? null : true
+      if (synchronous && scratch) {
+        for (let v = 0; v < n; v++) {
+          const nb = this.neighbors[v] ?? new Uint32Array(0)
+          const fl = this.fills[v] ?? new Int8Array(0)
 
-      for (let s = 0; s < n; s++) {
-        const v = order ? this.rng.nextInt({ max: n }) : s
-        const nb = this.neighbors[v] ?? new Uint32Array(0)
-        const fl = this.fills[v] ?? new Int8Array(0)
+          let h = 0
 
-        let h = 0
+          for (let k = 0; k < nb.length; k++) {
+            h += (fl[k] ?? 0) * (this.tone[nb[k] ?? 0] ?? 0)
+          }
 
-        for (let k = 0; k < nb.length; k++) {
-          h += (fl[k] ?? 0) * (this.tone[nb[k] ?? 0] ?? 0)
+          scratch[v] = h > 0 ? 1 : h < 0 ? -1 : 0
         }
 
-        this.tone[v] = h > 0 ? 1 : h < 0 ? -1 : 0
+        const previous = this.tone
+
+        this.tone = scratch
+        scratch = previous
+      } else {
+        for (let s = 0; s < n; s++) {
+          const v = this.rng.nextInt({ max: n })
+          const nb = this.neighbors[v] ?? new Uint32Array(0)
+          const fl = this.fills[v] ?? new Int8Array(0)
+
+          let h = 0
+
+          for (let k = 0; k < nb.length; k++) {
+            h += (fl[k] ?? 0) * (this.tone[nb[k] ?? 0] ?? 0)
+          }
+
+          this.tone[v] = h > 0 ? 1 : h < 0 ? -1 : 0
+        }
       }
     }
 

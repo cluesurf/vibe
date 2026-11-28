@@ -29,6 +29,16 @@ of the unconditional global Busemann Schur-test upper bound on the normalized ad
   Unconditional exact rational bound `F_1(x) ≤ 13/21` with sharp root attainment `13/21` and cusp `7/15`.
 - **Column Resistance Bridge (`E-GRV-0156/0157` ↔ `Vibe.Geometry`):**
   Exact identity `18 R_code(F) = R_tilde(F + 2) - 1` whenever `N 0 = 1`.
+
+**External Infinite-Graph Bridge (Scope Honesty):** This module machine-checks the unconditional
+exact rational Busemann Schur inequality `F_1(x) ≤ 13/21` (with `1 - 13/21 = 8/21`, sharp root
+attainment `F_1(1, 1, 0, 0) = 13/21`, and cusp evaluation `F_1(1, 0, 0, 0) = 7/15`) for every
+nonzero `x ∈ ℤ^4` (and hence by homogeneity for every nonzero `x ∈ ℚ^4`). Connecting `F_1(x) ≤ 13/21`
+to the infinite-volume operator norm `ρ({3,4,3,4}) ≤ 13/21` (`λ_gap ≥ 8/21`) on `ℓ^2(W(Γ_24))` uses
+two external bridges matching `Vibe.SpectralSharp`: (1) Tits's bijection identifying the `{3,4,3,4}`
+24-cell honeycomb with the infinite right-angled Coxeter group `W(Γ_24)` and its horospherical
+Busemann vector `b(g) ∈ ℝ^4 \ {0}` in the hyperbolic ball model, and (2) continuity/density of
+`ℚ^4 ⊂ ℝ^4` together with density of finitely supported vectors in `ℓ^2(W(Γ_24))`.
 -/
 
 set_option autoImplicit false
@@ -389,7 +399,11 @@ def busemannF1 (x : Vec4) (hS : 0 < dot4 x x) : QPos :=
   QPos.divPos (busemannSum12 x hS) 4 (by decide)
 
 /-- Theorem D2 (Unconditional Global Busemann Schur Upper Bound `F_1(x) ≤ 13/21` in Exact Rationals):
-    certifying spectral radius `ρ({3,4,3,4}) ≤ 13/21` and spectral gap `λ_gap ≥ 8/21 > 0`. -/
+    proves `F_1(x) ≤ 13/21` unconditionally for every nonzero `x ∈ ℤ^4` (and hence by degree-0
+    homogeneity for every nonzero `x ∈ ℚ^4`). Combined externally with Tits's bijection for
+    `W(Γ_24)`, continuity on `ℚ^4 ⊂ ℝ^4`, and finite-support density in `ℓ^2(W(Γ_24))` (matching
+    `Vibe.SpectralSharp`), this certifies spectral radius `ρ({3,4,3,4}) ≤ 13/21` and spectral gap
+    `λ_gap ≥ 8/21 > 0`. -/
 theorem thm_busemann_schur_global_bound (x0 x1 x2 x3 : Int)
     (hS : 0 < dot4 (x0, x1, x2, x3) (x0, x1, x2, x3)) :
     QPos.le (busemannF1 (x0, x1, x2, x3) hS) ⟨13, 21, by decide⟩ := by

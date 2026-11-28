@@ -157,22 +157,30 @@ const gcdBig = (a: bigint, b: bigint): bigint => {
   return x
 }
 
-const sqrtBig = (n: bigint): bigint => {
+// Exact integer floor square root floor(sqrt(n)) via BigInt Newton iteration,
+// without converting through Number (which loses precision above 2^53 and
+// overflows above 2^1024).
+export function sqrtBig(n: bigint): bigint {
+  if (n < 0n) {
+    throw new RangeError('multi-modular-null-space: sqrtBig of negative integer')
+  }
+
   if (n < 2n) {
     return n
   }
 
-  let x = BigInt(Math.floor(Math.sqrt(Number(n))))
+  const bits = n.toString(2).length
+  let x = 1n << BigInt((bits + 1) >> 1)
 
-  while (x * x > n) {
-    x--
+  while (true) {
+    const next = (x + n / x) >> 1n
+
+    if (next >= x) {
+      return x
+    }
+
+    x = next
   }
-
-  while ((x + 1n) * (x + 1n) <= n) {
-    x++
-  }
-
-  return x
 }
 
 // Wang's rational reconstruction of a mod M with |n|, d <= bound

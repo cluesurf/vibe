@@ -178,7 +178,13 @@ export function reunitarize(input: {
   const o = input.out.offset
 
   if (n === 1) {
-    const r = Math.hypot(d[o] ?? 0, d[o + 1] ?? 0) || 1
+    const r = Math.hypot(d[o] ?? 0, d[o + 1] ?? 0)
+
+    if (!Number.isFinite(r) || r <= 1e-12) {
+      throw new Error(
+        `reunitarize: zero or non-finite 1x1 entry (norm ${r})`,
+      )
+    }
 
     d[o] = (d[o] ?? 0) / r
     d[o + 1] = (d[o + 1] ?? 0) / r
@@ -204,6 +210,7 @@ export function reunitarize(input: {
   }
 
   // row 1 minus its projection on row 0, then normalize
+  const row1InitialNorm = rowNorm({ n, data: d, offset: o, row: 1 })
   let pr = 0
   let pi = 0
 
@@ -227,12 +234,20 @@ export function reunitarize(input: {
     d[k + 1] = (d[k + 1] ?? 0) - (pr * xi + pi * xr)
   }
 
-  normalizeRow({ n, data: d, offset: o, row: 1 })
+  normalizeRow({
+    n,
+    data: d,
+    offset: o,
+    row: 1,
+    minNorm: Math.max(1e-12, 1e-12 * row1InitialNorm),
+  })
 
   if (n > 3) {
     // SU(N), N >= 4: Gram-Schmidt the remaining rows, then fix the determinant to one by turning
     // the last row by the conjugate of the determinant's phase (a determinant is linear in a row)
     for (let row = 2; row < n; row++) {
+      const initialNorm = rowNorm({ n, data: d, offset: o, row })
+
       for (let previous = 0; previous < row; previous++) {
         subtractProjection({
           n,
@@ -243,11 +258,24 @@ export function reunitarize(input: {
         })
       }
 
-      normalizeRow({ n, data: d, offset: o, row })
+      normalizeRow({
+        n,
+        data: d,
+        offset: o,
+        row,
+        minNorm: Math.max(1e-12, 1e-12 * initialNorm),
+      })
     }
 
     const [re, im] = determinant({ n, a: input.out })
-    const modulus = Math.hypot(re, im) || 1
+    const modulus = Math.hypot(re, im)
+
+    if (!Number.isFinite(modulus) || modulus <= 1e-12) {
+      throw new Error(
+        `reunitarize: singular matrix after orthonormalization (|det| = ${modulus})`,
+      )
+    }
+
     const cr = re / modulus
     const ci = -im / modulus
 
@@ -328,23 +356,43 @@ function subtractProjection(input: {
   }
 }
 
+function rowNorm(input: {
+  n: number
+  data: Float64Array
+  offset: number
+  row: number
+}): number {
+  const { n, data, offset, row } = input
+
+  let normSq = 0
+
+  for (let j = 0; j < n; j++) {
+    const k = offset + 2 * (row * n + j)
+
+    normSq += (data[k] ?? 0) ** 2 + (data[k + 1] ?? 0) ** 2
+  }
+
+  return Math.sqrt(normSq)
+}
+
 function normalizeRow(input: {
   n: number
   data: Float64Array
   offset: number
   row: number
+  minNorm?: number
 }): void {
   const { n, data, offset, row } = input
+  const minNorm = input.minNorm ?? 1e-12
+  const len = rowNorm({ n, data, offset, row })
 
-  let norm = 0
-
-  for (let j = 0; j < n; j++) {
-    const k = offset + 2 * (row * n + j)
-
-    norm += (data[k] ?? 0) ** 2 + (data[k + 1] ?? 0) ** 2
+  if (!Number.isFinite(len) || len <= minNorm) {
+    throw new Error(
+      `reunitarize: row ${row} is zero or linearly dependent (norm ${len})`,
+    )
   }
 
-  const scale = 1 / (Math.sqrt(norm) || 1)
+  const scale = 1 / len
 
   for (let j = 0; j < n; j++) {
     const k = offset + 2 * (row * n + j)
