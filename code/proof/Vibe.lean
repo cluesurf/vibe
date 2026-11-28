@@ -63,6 +63,7 @@ import Vibe.Compute.SelectSteer
 import Vibe.Compute.Devices
 import Vibe.Compute.QuantumCoarse
 import Vibe.Compute.GateSetRank
+import Vibe.Compute.ReversibleCounter3434
 import Vibe.LogicEmergence
 import Vibe.PlebanskiDarkFlux
 

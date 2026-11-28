@@ -808,6 +808,18 @@ const REQUIRED_THEOREMS = [
   'thm_gsr_sector_projector',
   'thm_gsr_generators_in_sector',
   'thm_gsr_transpositions_involutive',
+  // Vibe.Compute.ReversibleCounter3434 (11 headline: the counter rule's line map of code/compute/counter-ray.ts is a bijection of the 144 symbol pairs that fixes (0,0), keeps occupation and commutes with the port swap; k_s k_opp(s) = I on the code's 24 frames, which equal transport s; the stream after a line-local bijection is a global bijection on any cells; so U_rev = S o L is a bijection of all configurations. The homogeneous rule only: the system with the origin controller is not a bijection)
+  'gen_counter_line_eq',
+  'gen_counter_lines_eq',
+  'gen_counter_frames_eq',
+  'thm_counter_line_bijective',
+  'thm_counter_line_vacuum',
+  'thm_counter_line_conserves',
+  'thm_counter_line_reflection',
+  'thm_counter_frames_antipodal',
+  'thm_stream_bijective',
+  'thm_partitioned_bijective',
+  'thm_counter_urev_bijective',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

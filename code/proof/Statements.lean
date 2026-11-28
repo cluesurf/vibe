@@ -1039,3 +1039,18 @@ private def manifest_Compute_SpinOneQ2R : List Unit := [
   checkHeadline (@Vibe.Compute.thm_q2r_vacancy_needs_ratio.{0}),
   checkHeadline (@Vibe.Compute.gen_q2r_move_eq)
 ]
+
+/-- `Vibe.Compute.ReversibleCounter3434` (11 headline theorems). -/
+private def manifest_Compute_ReversibleCounter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_line_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_lines_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_frames_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_vacuum),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_conserves),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_reflection),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_frames_antipodal),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_stream_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_partitioned_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_urev_bijective)
+]
