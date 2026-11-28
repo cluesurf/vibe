@@ -67,6 +67,8 @@ import Vibe.LogicEmergence
 import Vibe.PlebanskiDarkFlux
 import Vibe.ChiralUniversality
 import Vibe.HolographicCodes
+import Vibe.TracklessEmergence
+import Vibe.SpectralAndContours
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -115,6 +117,8 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.PlebanskiDarkFlux`: Exact untwisted orbifold anomaly uniqueness (`n = ±1`, `N_gen = 3`), `Z_3^{DM} × 2T_R` dark-sector stability, 24-cell Plebanski BF simplicity/closure/192-simplex wedge pairing, continuous real-calculus NEC monotonicity & Hartman-Maldacena causal velocity bound, `Q_8 < 2T_R` Witten `Z_2` flux-parity selection (`n` odd vs even), 3-smooth closure of `W(F_4)^+` zero-veto orbit averaging in `ℤ[ζ_9][1/6]`, and bidirectional `W(F_4)^+` spin-2 linearized diffeomorphism uniqueness (`c = c₁(1, -2, +2, -1, 0)`)
 - `Vibe.ChiralUniversality`: Exact chiral `k = 1` single-line orientation-reversal obstruction under `W(F_4)^+` vs `k* = 4` full-`W(F_4)` hierarchy, `W(F_4)^+` transitivity on all `144` ordered orthogonal pairs with `C_4` stabilizer, determinant-defined order-4 `rotQ`/`rotP`/`qNorth`/`isPerpQ` with global `W(F_4)^+`-equivariance, `5`-symbol (`Sym5`) & `15`-symbol (`Sym15`) homogeneous reversible CA rules, proved bijective, `W(F_4)^+`-equivariant and conservative (`S_exch` Table-6 ray counter + `3-R` `11`-state launcher sectors; no universality or simulation theorem), `O^+(4,1; ℤ[√2])` horosphere `ℤ^2` commutation + global Coxeter partitioned CA bijectivity, parabolic generator disjointness, and 3-pulse modular collision avoidance
 - `Vibe.HolographicCodes`: Exact ternary QEC code certifications over `ZMod 3` & `ℚ`: extended `[12, 6, 6]_3` & shortened quantum Golay CSS `[[11, 1, 5]]_3` (self-orthogonality, rank 5, `|ker| = 729`, `k = 1`, exhaustive distance `d = 5`), hardware qutrit slice `[[12, 1, 4]]_3` (symplectic isotropy, Darboux dual basis, `k = 1`, all `220/220` 3-erasure recoveries, exact `d = 4`), and microscopic Tier-A bare leakage rates `4/15` (intra-qutrit) and `44/135` (inter-qutrit)
+- `Vibe.TracklessEmergence`: Sharp 1-species 2-body collision chirality impossibility across all `552` ordered distinct facet pairs of the 24-cell, single-step single-cell `k_body ≥ countOcc5 m + 1` reversible nucleation bound, 1-species 3-body asymmetric `(0, +1, -1)` regular orbit of size `576` with trivial stabilizer `{I}`, unconditional `5^24` bijectivity / `576`-rotation `W(F_4)^+`-equivariance / `N_occ` conservation of `L_trackless^(5)` over `{0, P, A, B, R}`, pure-`P` spontaneous anchor nucleation / `R`-deposition / Morita RE witnesses, and global infinite-`{3,4,3,4}` PCA bijectivity
+- `Vibe.SpectralAndContours`: Denominator-free rational reciprocal Schur bound, Depth-3 `169`-state / `220`-flag Cartier-Foata automaton with `W(F_4)`-invariant `19`-class non-isomorphism & `Aut`-invariant flag reciprocity collapsing Lean's kernel spectral bracket `2.05×` to `[913/80, 1004723003981/87717000000]` (width `< 42/1000`, `λ_gap > 52274/100000`), `Γ_24` non-chordality census (`72` cusp `C_4`s, `0` `C_5`s, `24` `K_{2,2,2}` cusps, `832` induced hyperbolic `C_6`s + equatorial witness), symbolic all-`ℤ^3` horosphere distortion `2 B(T^k c_0, c_0) = -2 - 16 ||k||^2`, 1-Lipschitz parabolic word-metric convexity, Parikh non-semilinearity, and all-`r` D0L contour/addressing systems (`scSphereD0L`, `scPhi217D0L`, `scHoroD0L`)
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

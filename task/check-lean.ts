@@ -827,6 +827,21 @@ const REQUIRED_THEOREMS = [
   'thm_hc_slice12_symplectic_darboux_k1',
   'thm_hc_slice12_exact_distance_4_and_erasure',
   'thm_hc_slice12_bare_leakage_rates',
+  // Vibe.TracklessEmergence (4 headline: 2-body chirality threshold, k_body >= w+1 reversible nucleation bound, L_trackless^(5) 5^24 bijection/equivariance/conservation, pure-P synthesis witnesses & global PCA bijection)
+  'thm_trackless_2body_collision_threshold',
+  'thm_reversible_nucleation_body_bound',
+  'thm_trackless5_bijective_equivariant_conservative',
+  'thm_trackless5_synthesis_witnesses_and_global_bijection',
+  // Vibe.SpectralAndContours (9 headline: Rat reciprocal Schur, Depth-3 169-state/220-flag automaton & Aut reciprocity, Depth-3 spectral bracket < 42/1000, Gamma_24 72 C_4 / 832 C_6 + Z^3 horosphere distortion, parabolic word convexity, Parikh non-semilinearity, all-r D0L contour/addressing systems)
+  'thm_sc_rat_reciprocal_schur_bound',
+  'thm_sc_depth3_automaton_and_shell_growth',
+  'thm_sc_depth3_220_flags_and_reciprocity',
+  'thm_sc_depth3_nagnibeda_upper_and_subgraph_bound',
+  'thm_sc_combined_spectral_bracket',
+  'thm_sc_gamma24_nonchordality_and_cusp_horosphere',
+  'thm_sc_parabolic_word_convexity',
+  'thm_sc_parikh_non_semilinearity',
+  'thm_sc_d0l_contour_systems',
   // Vibe.Compute.QuantumCoarse (10 headline, L16: Q6 on the 2-role Fock beat; A16 the lone split k e_(k_a, a) + f e_(k_opp a, opp a), weights 1/4 and 3/4, the walk to beat 3, no dock map that tells a lone vibe from an empty dock makes U, U^2 or U^3 a coarse function; A17 U fixes the vacuum and mixes a one-dock state in every sector of 1..24 excitations; B8 the four declared tone maps tied to DECLARED_TONE_MAPS by Generated/QuantumCoarse, three see a lone vibe, pairedSign blind and still no function under U)
   'thm_qc_lone_split',
   'thm_qc_lone_targets',
