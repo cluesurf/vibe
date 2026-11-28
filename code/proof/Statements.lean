@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `751` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `87` library modules
-(`89` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `817` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `100` library modules
+(`102` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1144,7 +1144,17 @@ private def manifest_Compute_LineEmbedding3434 : List Unit := [
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines),
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
 ]
-/-- Complete `812`-theorem manifest aggregator summing ALL `79` theorem-bearing `Vibe` manifest lists. -/
+
+/-- `Vibe.Compute.Associative3434` (5 headline theorems). -/
+private def manifest_Compute_Associative3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_bit_slice_maxdex_exact),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_sibdex_hole_skip_exact),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_corner_turn_involution_and_match),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_hyperbolic_capacity_and_log_diameter),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_ternary_bitplane_simd_exact)
+]
+
+/-- Complete `817`-theorem manifest aggregator summing ALL `80` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1224,4 +1234,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Compute_Coxeter3434.length +
   manifest_Compute_CoxeterOrbit3434.length +
   manifest_Compute_FiniteInteraction3434.length +
-  manifest_Compute_LineEmbedding3434.length
+  manifest_Compute_LineEmbedding3434.length +
+  manifest_Compute_Associative3434.length

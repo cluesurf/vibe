@@ -1,12 +1,56 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 812,
+  "theoremCount": 817,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
   "theorems": [
+    {
+      "name": "Vibe.Compute.Associative3434.thm_asc_bit_slice_maxdex_exact",
+      "module": "Vibe.Compute.Associative3434",
+      "signature": "∀ {n : ℕ} (vals : Fin n → ℕ) (act : Fin n → Bool) (w : ℕ), (∀ (i : Fin n), act i = true → vals i < 2 ^ w) → (∃ i, act i = true) → ((∃ i, Vibe.Compute.Associative3434.maxdexMask vals act w i = true) ∧ (∀ (i : Fin n), Vibe.Compute.Associative3434.maxdexMask vals act w i = true → act i = true) ∧ (∀ (i j : Fin n), Vibe.Compute.Associative3434.maxdexMask vals act w i = true → act j = true → vals j ≤ vals i) ∧ ∀ (i : Fin n), act i = true → (∀ (j : Fin n), act j = true → vals j ≤ vals i) → Vibe.Compute.Associative3434.maxdexMask vals act w i = true) ∧ (∃ i, Vibe.Compute.Associative3434.mindexMask vals act w i = true) ∧ (∀ (i : Fin n), Vibe.Compute.Associative3434.mindexMask vals act w i = true → act i = true) ∧ (∀ (i j : Fin n), Vibe.Compute.Associative3434.mindexMask vals act w i = true → act j = true → vals i ≤ vals j) ∧ ∀ (i : Fin n), act i = true → (∀ (j : Fin n), act j = true → vals i ≤ vals j) → Vibe.Compute.Associative3434.mindexMask vals act w i = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Associative3434.thm_asc_corner_turn_involution_and_match",
+      "module": "Vibe.Compute.Associative3434",
+      "signature": "∀ {n w : ℕ} (M : Fin n → Fin w → Bool) (mask query : Fin w → Bool), Vibe.Compute.Associative3434.cornerTurn (Vibe.Compute.Associative3434.cornerTurn M) = M ∧ (∀ (c : Fin n), Vibe.Compute.Associative3434.wordSerialMatch M mask query c = true ↔ ∀ (b : Fin w), mask b = true → M c b = query b) ∧ (∀ (c : Fin n), Vibe.Compute.Associative3434.bitSliceMatch (Vibe.Compute.Associative3434.cornerTurn M) mask query c = Vibe.Compute.Associative3434.wordSerialMatch M mask query c) ∧ ∀ (c : Fin n), Vibe.Compute.Associative3434.bitSliceMatch (Vibe.Compute.Associative3434.cornerTurn M) mask query c = true ↔ ∀ (b : Fin w), mask b = true → Vibe.Compute.Associative3434.cornerTurn M b c = query b",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Associative3434.thm_asc_hyperbolic_capacity_and_log_diameter",
+      "module": "Vibe.Compute.Associative3434",
+      "signature": "(∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ (∀ (D : ℕ), 17 * Vibe.Compute.Associative3434.cuspBallCapacity D + 1 ≥ 18 ^ (D + 1) ∧ (18 ^ (D + 1) - 1) / 17 ≤ Vibe.Compute.Associative3434.cuspBallCapacity D) ∧ (∀ (N D : ℕ), N ≤ 18 ^ D → N ≤ Vibe.cuspShell D ∧ N ≤ Vibe.Compute.Associative3434.cuspBallCapacity D) ∧ (∀ (N : ℕ), ∃ D ≤ N, N ≤ Vibe.Compute.Associative3434.cuspBallCapacity D) ∧ (∀ r ≥ 3, Vibe.Compute.Associative3434.flatGridCapacity 4 r < 18 ^ r ∧ Vibe.Compute.Associative3434.flatGridCapacity 4 r < Vibe.cuspShell r) ∧ Vibe.Compute.Associative3434.flatGridCapacity 4 4 = 6561 ∧ 18 ^ 4 = 104976 ∧ Vibe.cuspShell 4 = 110298 ∧ Vibe.Compute.Associative3434.flatGridCapacity 4 4 < 18 ^ 4 ∧ 18 ^ 4 < Vibe.cuspShell 4",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Associative3434.thm_asc_sibdex_hole_skip_exact",
+      "module": "Vibe.Compute.Associative3434",
+      "signature": "∀ {n : ℕ} (codes : Fin n → ℕ) (busy : Fin n → Bool) (q w : ℕ), (∀ (i : Fin n), busy i = true → codes i < 2 ^ w) → (∀ (i : Fin n), busy i = true → Vibe.Compute.Associative3434.ltMask codes busy q i = true ∨ Vibe.Compute.Associative3434.eqdexMask codes busy q i = true ∨ Vibe.Compute.Associative3434.gtMask codes busy q i = true) ∧ (∀ (i : Fin n), ¬(Vibe.Compute.Associative3434.ltMask codes busy q i = true ∧ Vibe.Compute.Associative3434.eqdexMask codes busy q i = true) ∧ ¬(Vibe.Compute.Associative3434.ltMask codes busy q i = true ∧ Vibe.Compute.Associative3434.gtMask codes busy q i = true) ∧ ¬(Vibe.Compute.Associative3434.eqdexMask codes busy q i = true ∧ Vibe.Compute.Associative3434.gtMask codes busy q i = true)) ∧ (∀ (i : Fin n), busy i = false → Vibe.Compute.Associative3434.ltMask codes busy q i = false ∧ Vibe.Compute.Associative3434.eqdexMask codes busy q i = false ∧ Vibe.Compute.Associative3434.gtMask codes busy q i = false ∧ Vibe.Compute.Associative3434.prvdexMask codes busy q w i = false ∧ Vibe.Compute.Associative3434.nxtdexMask codes busy q w i = false) ∧ ((∃ j, busy j = true ∧ codes j < q) → (∃ i, Vibe.Compute.Associative3434.prvdexMask codes busy q w i = true) ∧ ∀ (i : Fin n), Vibe.Compute.Associative3434.prvdexMask codes busy q w i = true → busy i = true ∧ codes i < q ∧ ∀ (j : Fin n), busy j = true → codes j < q → codes j ≤ codes i) ∧ ((∃ j, busy j = true ∧ q < codes j) → (∃ i, Vibe.Compute.Associative3434.nxtdexMask codes busy q w i = true) ∧ ∀ (i : Fin n), Vibe.Compute.Associative3434.nxtdexMask codes busy q w i = true → busy i = true ∧ q < codes i ∧ ∀ (j : Fin n), busy j = true → q < codes j → codes i ≤ codes j)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Associative3434.thm_asc_ternary_bitplane_simd_exact",
+      "module": "Vibe.Compute.Associative3434",
+      "signature": "(∀ (t : Vibe.Tone), Vibe.Compute.Associative3434.validPlanes (Vibe.Compute.Associative3434.toneToPlanes t) = true) ∧ (∀ (t : Vibe.Tone), Vibe.Compute.Associative3434.planesToTone (Vibe.Compute.Associative3434.toneToPlanes t) = t) ∧ (∀ (pn : Bool × Bool), Vibe.Compute.Associative3434.validPlanes pn = true → Vibe.Compute.Associative3434.toneToPlanes (Vibe.Compute.Associative3434.planesToTone pn) = pn) ∧ (∀ (a b : Bool × Bool), Vibe.Compute.Associative3434.validPlanes a = true → Vibe.Compute.Associative3434.validPlanes b = true → Vibe.Compute.Associative3434.validPlanes (Vibe.Compute.Associative3434.planesNeg a) = true ∧ Vibe.Compute.Associative3434.validPlanes (Vibe.Compute.Associative3434.planesMul a b) = true ∧ Vibe.Compute.Associative3434.validPlanes (Vibe.Compute.Associative3434.planesMin a b) = true ∧ Vibe.Compute.Associative3434.validPlanes (Vibe.Compute.Associative3434.planesMax a b) = true) ∧ (∀ (t : Vibe.Tone), Vibe.Compute.Associative3434.planesNeg (Vibe.Compute.Associative3434.toneToPlanes t) = Vibe.Compute.Associative3434.toneToPlanes t.dual) ∧ ∀ (a b : Vibe.Tone), Vibe.Compute.Associative3434.planesMul (Vibe.Compute.Associative3434.toneToPlanes a) (Vibe.Compute.Associative3434.toneToPlanes b) = Vibe.Compute.Associative3434.toneToPlanes (Vibe.Compute.Associative3434.toneMul a b) ∧ Vibe.Compute.Associative3434.planesMin (Vibe.Compute.Associative3434.toneToPlanes a) (Vibe.Compute.Associative3434.toneToPlanes b) = Vibe.Compute.Associative3434.toneToPlanes (Vibe.Compute.Associative3434.toneMin a b) ∧ Vibe.Compute.Associative3434.planesMax (Vibe.Compute.Associative3434.toneToPlanes a) (Vibe.Compute.Associative3434.toneToPlanes b) = Vibe.Compute.Associative3434.toneToPlanes (Vibe.Compute.Associative3434.toneMax a b) ∧ (Vibe.Compute.Associative3434.toneMul a b).value = a.value * b.value ∧ (Vibe.Compute.Associative3434.toneMin a b).value = min a.value b.value ∧ (Vibe.Compute.Associative3434.toneMax a b).value = max a.value b.value",
+      "axioms": [
+        "propext"
+      ]
+    },
     {
       "name": "Vibe.Compute.BennettCounter3434.gen_bennett_controller_eq",
       "module": "Vibe.Compute.BennettCounter3434",

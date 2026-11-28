@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 400
+const MIN_HEADLINE_THEOREM_COUNT = 817
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -929,6 +929,12 @@ const REQUIRED_THEOREMS = [
   'thm_line_embedding_parallel',
   'thm_line_embedding_many_lines',
   'thm_line_embedding_orientation',
+  // Vibe.Compute.Associative3434 (5 headline: Potter SITDAC/ASC bit-slice maxdex/mindex, hole-skipping sibdex, corner-turn involution, {3,4,3,4} exponential capacity/log-diameter vs flat 4D, and exact 2-bitplane ternary SIMD algebra)
+  'thm_asc_bit_slice_maxdex_exact',
+  'thm_asc_sibdex_hole_skip_exact',
+  'thm_asc_corner_turn_involution_and_match',
+  'thm_asc_hyperbolic_capacity_and_log_diameter',
+  'thm_asc_ternary_bitplane_simd_exact',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

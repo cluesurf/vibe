@@ -71,6 +71,7 @@ import Vibe.Compute.Coxeter3434
 import Vibe.Compute.CoxeterOrbit3434
 import Vibe.Compute.FiniteInteraction3434
 import Vibe.Compute.LineEmbedding3434
+import Vibe.Compute.Associative3434
 import Vibe.LogicEmergence
 import Vibe.PlebanskiDarkFlux
 import Vibe.ChiralUniversality
@@ -127,6 +128,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.HolographicCodes`: Exact ternary QEC code certifications over `ZMod 3` & `ℚ`: extended `[12, 6, 6]_3` & shortened quantum Golay CSS `[[11, 1, 5]]_3` (self-orthogonality, rank 5, `|ker| = 729`, `k = 1`, exhaustive distance `d = 5`), hardware qutrit slice `[[12, 1, 4]]_3` (symplectic isotropy, Darboux dual basis, `k = 1`, all `220/220` 3-erasure recoveries, exact `d = 4`), and microscopic Tier-A bare leakage rates `4/15` (intra-qutrit) and `44/135` (inter-qutrit)
 - `Vibe.TracklessEmergence`: Sharp 1-species 2-body collision chirality impossibility across all `552` ordered distinct facet pairs of the 24-cell, single-step single-cell `k_body ≥ countOcc5 m + 1` reversible nucleation bound, 1-species 3-body asymmetric `(0, +1, -1)` regular orbit of size `576` with trivial stabilizer `{I}`, unconditional `5^24` bijectivity / `576`-rotation `W(F_4)^+`-equivariance / `N_occ` conservation of `L_trackless^(5)` over `{0, P, A, B, R}`, pure-`P` spontaneous anchor nucleation / `R`-deposition / Morita RE witnesses, and global infinite-`{3,4,3,4}` PCA bijectivity
 - `Vibe.SpectralAndContours`: Denominator-free rational reciprocal Schur bound, Depth-3 `169`-state / `220`-flag Cartier-Foata automaton with `W(F_4)`-invariant `19`-class non-isomorphism & `Aut`-invariant flag reciprocity collapsing Lean's kernel spectral bracket `2.05×` to `[913/80, 1004723003981/87717000000]` (width `< 42/1000`, `λ_gap > 52274/100000`), `Γ_24` non-chordality census (`72` cusp `C_4`s, `0` `C_5`s, `24` `K_{2,2,2}` cusps, `832` induced hyperbolic `C_6`s + equatorial witness), symbolic all-`ℤ^3` horosphere distortion `2 B(T^k c_0, c_0) = -2 - 16 ||k||^2`, 1-Lipschitz parabolic word-metric convexity, Parikh non-semilinearity, and all-`r` D0L contour/addressing systems (`scSphereD0L`, `scPhi217D0L`, `scHoroD0L`)
+- `Vibe.Compute.Associative3434`: Potter SITDAC/ASC bit-slice `maxdex`/`mindex` exact optimality, hole-skipping `sibdex` (`prvdex`/`nxtdex`/`eqdex`) 3-way partition, lossless corner-turning involution & masked search equivalence, exponential `{3,4,3,4}` capacity `18^D` & logarithmic diameter domination over 4D flat grids, and exact 2-bitplane branchless ternary SIMD algebra
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
