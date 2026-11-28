@@ -820,6 +820,14 @@ const REQUIRED_THEOREMS = [
   'thm_stream_bijective',
   'thm_partitioned_bijective',
   'thm_counter_urev_bijective',
+  // Vibe.Compute.Coxeter3434 (7 headline: the {3,4,3,4} tiles as the group of the 24 facet reflections of the right-angled 24-cell over Z[sqrt 2]; s_g^2 = 1, (s_g s_h)^2 = 1 exactly when facets g and h share a 2-face, Gram values 2 r_g.r_h - 2; det s_g = -1; each color a perfect matching of Round.lean oriented shorter tile first; the round's mates compose to x -> x w, w = s_0 ... s_23; bridges of Generated/Coxeter3434: the lab space's commutation graph and forward color order. The Cayley graph = tile graph identification is the model, not proved)
+  'thm_coxeter_gen_gram',
+  'thm_coxeter_gen_relations',
+  'thm_coxeter_tile_det',
+  'thm_coxeter_tile_matching',
+  'thm_coxeter_round_word',
+  'gen_coxeter_commute_eq',
+  'gen_coxeter_order_eq',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

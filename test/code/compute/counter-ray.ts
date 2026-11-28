@@ -80,7 +80,7 @@ type Dump = {
 function replaceOnce(source: string, needle: string, replacement: string): string {
   const at = source.indexOf(needle)
 
-  if (at < 0 || source.indexOf(needle, at + 1) >= 0) {
+  if (at < 0 || source.includes(needle, at + 1)) {
     throw new Error(`anchor not found exactly once in the verifier: ${needle}`)
   }
 

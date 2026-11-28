@@ -95,44 +95,65 @@ export function lineMap(a: number, b: number): SymbolPair {
 
   // one particle: M bounces, the walker turns W0 -> W1 -> W2 -> W0 while it crosses, a pulse streams on
   if (b === EMPTY) {
-    if (a === M) return [EMPTY, M]
-    if (a === W0) return [EMPTY, W1]
-    if (a === W1) return [EMPTY, W2]
-    if (a === W2) return [W0, EMPTY]
+    if (a === M) {return [EMPTY, M]}
+
+    if (a === W0) {return [EMPTY, W1]}
+
+    if (a === W1) {return [EMPTY, W2]}
+
+    if (a === W2) {return [W0, EMPTY]}
+
     return [a, EMPTY]
   }
 
   if (a === EMPTY) {
-    if (b === M) return [M, EMPTY]
-    if (b === W0) return [W1, EMPTY]
-    if (b === W1) return [W2, EMPTY]
-    if (b === W2) return [EMPTY, W0]
+    if (b === M) {return [M, EMPTY]}
+
+    if (b === W0) {return [W1, EMPTY]}
+
+    if (b === W1) {return [W2, EMPTY]}
+
+    if (b === W2) {return [EMPTY, W0]}
+
     return [EMPTY, b]
   }
 
   // two particles: 9 involutions on 18 ordered pairs, closed under swapping the ports; identity elsewhere
-  if (a === F && b === M) return [W0, FR]
-  if (a === W0 && b === FR) return [F, M]
-  if (a === M && b === F) return [FR, W0]
-  if (a === FR && b === W0) return [M, F]
+  if (a === F && b === M) {return [W0, FR]}
 
-  if (a === G && b === W1) return [M, GR]
-  if (a === M && b === GR) return [G, W1]
-  if (a === W1 && b === G) return [GR, M]
-  if (a === GR && b === M) return [W1, G]
+  if (a === W0 && b === FR) {return [F, M]}
 
-  if (a === H && b === M) return [W1, HR]
-  if (a === W1 && b === HR) return [H, M]
-  if (a === M && b === H) return [HR, W1]
-  if (a === HR && b === W1) return [M, H]
+  if (a === M && b === F) {return [FR, W0]}
 
-  if (a === G && b === W2) return [M, FR]
-  if (a === M && b === FR) return [G, W2]
-  if (a === W2 && b === G) return [FR, M]
-  if (a === FR && b === M) return [W2, G]
+  if (a === FR && b === W0) {return [M, F]}
 
-  if (a === P && b === M) return [M, P]
-  if (a === M && b === P) return [P, M]
+  if (a === G && b === W1) {return [M, GR]}
+
+  if (a === M && b === GR) {return [G, W1]}
+
+  if (a === W1 && b === G) {return [GR, M]}
+
+  if (a === GR && b === M) {return [W1, G]}
+
+  if (a === H && b === M) {return [W1, HR]}
+
+  if (a === W1 && b === HR) {return [H, M]}
+
+  if (a === M && b === H) {return [HR, W1]}
+
+  if (a === HR && b === W1) {return [M, H]}
+
+  if (a === G && b === W2) {return [M, FR]}
+
+  if (a === M && b === FR) {return [G, W2]}
+
+  if (a === W2 && b === G) {return [FR, M]}
+
+  if (a === FR && b === M) {return [W2, G]}
+
+  if (a === P && b === M) {return [M, P]}
+
+  if (a === M && b === P) {return [P, M]}
 
   return [a, b]
 }
@@ -143,18 +164,26 @@ export function lineMapInverse(a: number, b: number): SymbolPair {
   }
 
   if (b === EMPTY) {
-    if (a === M) return [EMPTY, M]
-    if (a === W0) return [W2, EMPTY]
-    if (a === W1) return [EMPTY, W0]
-    if (a === W2) return [EMPTY, W1]
+    if (a === M) {return [EMPTY, M]}
+
+    if (a === W0) {return [W2, EMPTY]}
+
+    if (a === W1) {return [EMPTY, W0]}
+
+    if (a === W2) {return [EMPTY, W1]}
+
     return [a, EMPTY]
   }
 
   if (a === EMPTY) {
-    if (b === M) return [M, EMPTY]
-    if (b === W0) return [EMPTY, W2]
-    if (b === W1) return [W0, EMPTY]
-    if (b === W2) return [W1, EMPTY]
+    if (b === M) {return [M, EMPTY]}
+
+    if (b === W0) {return [EMPTY, W2]}
+
+    if (b === W1) {return [W0, EMPTY]}
+
+    if (b === W2) {return [W1, EMPTY]}
+
     return [EMPTY, b]
   }
 
@@ -239,8 +268,10 @@ const vecKeyZ2 = (v: readonly Z2[]): string => v.map(([a, b]) => `${a},${b}`).jo
 // twice the Gram matrix of the {3,4,3,4} Coxeter simplex
 const TWICE_GRAM: Frame = DIM5.map(i =>
   DIM5.map(j => {
-    if (i === j) return [2n, 0n] as const
-    if (Math.abs(i - j) === 1) return Math.min(i, j) % 2 === 0 ? ([-1n, 0n] as const) : ([0n, -1n] as const)
+    if (i === j) {return [2n, 0n] as const}
+
+    if (Math.abs(i - j) === 1) {return Math.min(i, j) % 2 === 0 ? ([-1n, 0n] as const) : ([0n, -1n] as const)}
+
     return Z2_ZERO
   }),
 )
@@ -552,7 +583,8 @@ export function controllerForward(portsIn: ArrayLike<number>, controller: Contro
       return plain('loop1DispatchEven')
     case 'loop1DispatchEven':
       // local zero test: c1 = 0 iff the minus port of ray c1 holds M
-      if (portsIn[RAY_C1.minus] === M) return plain('loop2HeadOdd')
+      if (portsIn[RAY_C1.minus] === M) {return plain('loop2HeadOdd')}
+
       return macroForward(portsIn, 'loop1Dec1', 0, 0, RAY_C1, false, 'loop1Dec1Odd')
     case 'loop1Dec1':
       return macroForward(portsIn, 'loop1Dec1', launch, ret, RAY_C1, false, 'loop1Dec1Odd')
@@ -572,7 +604,8 @@ export function controllerForward(portsIn: ArrayLike<number>, controller: Contro
       return plain('loop2DispatchEven')
     case 'loop2DispatchEven':
       // local zero test: c3 = 0
-      if (portsIn[RAY_C3.minus] === M) return plain('haltOdd')
+      if (portsIn[RAY_C3.minus] === M) {return plain('haltOdd')}
+
       return macroForward(portsIn, 'loop2Dec3', 0, 0, RAY_C3, false, 'loop2Dec3Odd')
     case 'loop2Dec3':
       return macroForward(portsIn, 'loop2Dec3', launch, ret, RAY_C3, false, 'loop2Dec3Odd')
@@ -604,10 +637,12 @@ export function controllerInverse(portsIn: ArrayLike<number>, controller: Contro
       return plain('loop2DispatchEven')
     case 'loop2HeadOdd':
       // from loop1DispatchEven iff c1 = 0, read on the plus port of ray c1
-      if (portsIn[RAY_C1.plus] === M) return plain('loop1DispatchEven')
+      if (portsIn[RAY_C1.plus] === M) {return plain('loop1DispatchEven')}
+
       return macroExitInverse(portsIn, 'loop2Inc1', RAY_C1, true)
     case 'loop2Inc1':
-      if (entry) return plain('loop2Dec3Odd')
+      if (entry) {return plain('loop2Dec3Odd')}
+
       return macroInverse(portsIn, 'loop2Inc1', launch, ret, RAY_C1, true, 'loop2Inc1')
     case 'loop2Dec3Odd':
       return macroExitInverse(portsIn, 'loop2Dec3', RAY_C3, false)
@@ -617,20 +652,24 @@ export function controllerInverse(portsIn: ArrayLike<number>, controller: Contro
       return plain('loop2HeadOdd')
     case 'loop1HeadOdd':
       // from start iff c3 = 0, read on the plus port of ray c3
-      if (portsIn[RAY_C3.plus] === M) return plain('start')
+      if (portsIn[RAY_C3.plus] === M) {return plain('start')}
+
       return macroExitInverse(portsIn, 'loop1Inc3', RAY_C3, true)
     case 'loop1Inc3':
-      if (entry) return plain('loop1Inc2bOdd')
+      if (entry) {return plain('loop1Inc2bOdd')}
+
       return macroInverse(portsIn, 'loop1Inc3', launch, ret, RAY_C3, true, 'loop1Inc3')
     case 'loop1Inc2bOdd':
       return macroExitInverse(portsIn, 'loop1Inc2b', RAY_C2, true)
     case 'loop1Inc2b':
-      if (entry) return plain('loop1Inc2aOdd')
+      if (entry) {return plain('loop1Inc2aOdd')}
+
       return macroInverse(portsIn, 'loop1Inc2b', launch, ret, RAY_C2, true, 'loop1Inc2b')
     case 'loop1Inc2aOdd':
       return macroExitInverse(portsIn, 'loop1Inc2a', RAY_C2, true)
     case 'loop1Inc2a':
-      if (entry) return plain('loop1Dec1Odd')
+      if (entry) {return plain('loop1Dec1Odd')}
+
       return macroInverse(portsIn, 'loop1Inc2a', launch, ret, RAY_C2, true, 'loop1Inc2a')
     case 'loop1Dec1Odd':
       return macroExitInverse(portsIn, 'loop1Dec1', RAY_C1, false)

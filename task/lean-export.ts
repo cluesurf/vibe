@@ -76,6 +76,9 @@ import {
   windowRadius,
 } from '@/code/compute/lab/coarse-block'
 import { encodeState, globalPermutation } from '@/code/rule/partitioned-pair'
+import { lazySpaceFactory } from '@/code/compute/lab/harness'
+import { roundColors } from '@/code/compute/lab/lazy-space'
+import { tilingSystem } from '@/code/substrate/coxeter/chamber-tiling'
 import { lieClosureDimension, spinSector, transpositionImage, tripleGenerators } from '@/code/compute/quantum/gate-set'
 import { applyShiftedAdjacency, evaluatePolynomialOn, shiftedAdjacencyMinimalPolynomial } from '@/code/measure/z3-resonance'
 import { closedQuotients, findRotaryMap, referenceTiling, squareTorus, triangleTorus } from '@/code/substrate/tiling-quotient'
@@ -1852,6 +1855,82 @@ export function exportCounterRay(): string {
   })
 }
 
+// The {3,4,3,4} honeycomb as the lab runs it (harness.ts lazySpaceFactory, lazy-space.ts rightAngledSpace): tiles
+// are the elements of the right-angled Coxeter group of the 24 facet reflections, color g pairs tile x with x s_g.
+// Row g of the commutation masks has bit h set (h != g) exactly when s_g s_h = s_h s_g, read on the space itself:
+// the partner of the origin's g-partner in color h is the partner of its h-partner in color g. The export refuses
+// unless every color is an involution at the origin and the reading agrees with the tile Coxeter matrix
+// (chamber-tiling.ts tilingSystem, m = 2 for commuting generators). The forward color order is roundColors.
+const COXETER_3434_SOURCES = [
+  'code/compute/lab/lazy-space.ts',
+  'code/compute/lab/harness.ts',
+  'code/substrate/coxeter/right-angled-tiling.ts',
+  'code/substrate/coxeter/chamber-tiling.ts',
+] as const
+
+export function exportCoxeter3434(): string {
+  const space = lazySpaceFactory('{3,4,3,4}')!()
+  const coxeter = tilingSystem([3, 4, 3, 4], 'tile')!.coxeter
+  const rank = space.colorCount
+
+  if (rank !== 24 || coxeter.length !== 24) {
+    throw new Error(`coxeter-3434: expected 24 colors, found ${rank}`)
+  }
+
+  const masks: string[] = []
+
+  for (let g = 0; g < rank; g++) {
+    const pg = space.partner(g, 0)
+
+    if (pg === 0 || space.partner(g, pg) !== 0) {
+      throw new Error(`coxeter-3434: color ${g} is not an involution at the origin`)
+    }
+
+    let mask = 0n
+
+    for (let h = 0; h < rank; h++) {
+      if (h === g) {
+        continue
+      }
+
+      const commute = space.partner(h, pg) === space.partner(g, space.partner(h, 0))
+
+      if (commute !== (coxeter[g]![h] === 2)) {
+        throw new Error(`coxeter-3434: colors ${g} and ${h} disagree with the tile Coxeter matrix`)
+      }
+
+      if (commute) {
+        mask |= 1n << BigInt(h)
+      }
+    }
+
+    masks.push(mask.toString())
+  }
+
+  const order = roundColors(space, 'forward').map(String)
+
+  const body = [
+    '/-- Row `g`: bit `h` (`h ≠ g`) is set exactly when `s_g s_h = s_h s_g` on the lab\'s {3,4,3,4} space. -/',
+    `def coxeter3434CommuteMasks : List Nat :=\n  ${leanList(masks, '  ')}`,
+    '',
+    '/-- The forward color order of one generator round (`roundColors` of lazy-space.ts). -/',
+    `def coxeter3434ForwardOrder : List Nat :=\n  ${leanList(order, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...COXETER_3434_SOURCES],
+      lines: [
+        'Exports the generator commutation graph of the lab\'s {3,4,3,4} space (one 24-bit mask per color)',
+        'and the forward color order of its generator round, after checking every color is an involution',
+        'and the reading agrees with the tile Coxeter matrix.',
+        'Bridge: Vibe.Compute.Coxeter3434 (gen_coxeter_commute_eq, gen_coxeter_order_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
 export const LEAN_EXPORTS: readonly LeanExport[] = [
   {
     name: 'PairRuleTable',
@@ -1959,6 +2038,13 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.ReversibleCounter3434',
     bridges: ['gen_counter_line_eq', 'gen_counter_lines_eq', 'gen_counter_frames_eq'],
     render: exportCounterRay,
+  },
+  {
+    name: 'Coxeter3434',
+    sources: COXETER_3434_SOURCES,
+    bridgeModule: 'Vibe.Compute.Coxeter3434',
+    bridges: ['gen_coxeter_commute_eq', 'gen_coxeter_order_eq'],
+    render: exportCoxeter3434,
   },
 ]
 

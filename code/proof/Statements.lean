@@ -1054,3 +1054,14 @@ private def manifest_Compute_ReversibleCounter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_partitioned_bijective),
   checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_urev_bijective)
 ]
+
+/-- `Vibe.Compute.Coxeter3434` (7 headline theorems). -/
+private def manifest_Compute_Coxeter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_relations),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_tile_det),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_tile_matching),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_round_word),
+  checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_commute_eq),
+  checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_order_eq)
+]
