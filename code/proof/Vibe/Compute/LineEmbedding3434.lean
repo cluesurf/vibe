@@ -697,7 +697,7 @@ theorem thm_line_embedding_counter (a b : Fin 24) (hab : a ≠ b) (hd : dot4 (d4
 /-- Line configurations `cfg i` placed on the lines of `rep i`, the tone `d` on every other tile. -/
 noncomputable def parallelStart (a b : Fin 24) {k : Nat} (rep : Fin k → Tile) (cfg : Fin k → Config Int)
     (d : Tone) : Config Tile :=
-  open Classical in
+  open scoped Classical in
   fun z => if h : ∃ i, OnLine a b (rep i) z then
     cfg (Classical.choose h) (Classical.choose (Classical.choose_spec h)) else d
 

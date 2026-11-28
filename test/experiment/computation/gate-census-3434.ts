@@ -71,14 +71,30 @@
 // the independent sparse runner of gates.ts (runRounds) and gives the same table; a corrupted hit table is rejected.
 // Verdict: fail if a gate fails, pass otherwise, with every connective reported as found or absent at the stated depth.
 //
-// FIRST RUN, depth 2 (554 s, 3,680,156 layouts, every gate passed): no Kleene connective on either space. The best
+// KLEENE POSITIVE CONTROL (added after the first run, which had none: the switch tables are not Kleene targets, so a
+// broken target match would also have read "none"). A planted pair rule on the vacuum, the full swap except that two
+// off-vacuum tones that meet leave negated ((a, b) -> (-b, -a)), runs through the same census path (censusOf,
+// runLayout, the same target match and the same replay) on {3,4,3,4}. Its lone tones are translated wires and an input
+// meeting the constant 1 leaves -x on its onward track, so the census must report neg on it; the plain full swap, whose
+// tones pass through each other, must report no connective. Either failing fails the gate. The control is unary: at
+// depth 2 a binary layout is its two inputs with no constant, and with lone tones that travel as one tile (every
+// wire-capable cell) the two inputs alone sit on two distinct tiles, so no tile can read min or max; a binary planted
+// control would need depth 3.
+//
+// WHAT A "NONE" MEANS. Every absence below is bounded, never a no-go: it holds for the stated depth (two tiles whose
+// tones meet at depth 2, so no constant in a binary layout), the first meeting within M rounds, tables read at every
+// round end up to READ = M + 2 and held HOLD = 3 rounds, and, for the side-locked cells, anchors within distance 1.
+//
+// FIRST RUN, depth 2 (554 s, 3,680,156 layouts, every gate passed): no Kleene connective on either space within these
+// bounds. The best
 // cells reach 14 of the 27 unary tables (13 or 14 on the up-moving side-locked cells, 14 on D4) and 22 to 24 binary
 // tables; the occupancy-blind cells reach 3 to 5 unary and 2 binary tables, all occupancy-routed, with the switch
 // tables |x| and -|x|. The four down-moving side-locked cells read 0 tables on {3,4,3,4}: a down mover rides only
 // toward the identity (every color must be a descent of its tile), so from anchors within distance 1 it has no track
 // to hold, while on D4, whose orientation is periodic, the same cells read like the up movers. That difference is the
 // word-length orientation, not curvature. The envelopes are certified on every cell: no two tiles of an envelope are
-// ever paired. No parameter was changed after this run.
+// ever paired. No parameter was changed after this run; the Kleene positive control above was added after it, and the
+// wording of the claim now states the bounds.
 //
 // DETERMINISM: every anchor, candidate, tone and input is enumerated in canonical order. No random number anywhere.
 // Depth L1: exact readings of the model's own round, with a matched flat control.
@@ -1035,6 +1051,53 @@ function summarize(results: readonly CellResult[]): Map<string, { unary: Set<str
   return out
 }
 
+// ---- the Kleene positive control: a planted rule on which the census must find neg ----
+
+// A cell built from a declared pair table on the vacuum, through the same fields as cellsOf.
+function plantedCell(name: string, table: Int8Array): Cell {
+  const rule = gateRule(name, table)
+  const kinds: Record<string, ToneKind> = { '-1': toneKind(rule, 0, -1), '1': toneKind(rule, 0, 1) }
+  const moving = Object.values(kinds)
+
+  return {
+    rule,
+    background: 0,
+    kinds,
+    blind: occupancyBlind(rule, 0),
+    sensitive: orientationSensitive(rule, 0),
+    wireCapable: moving.every(k => MOVING.has(k)) && moving.some(k => k === 'translated'),
+    name,
+  }
+}
+
+// The full swap on every pair, except that two off-vacuum tones that meet leave negated: (a, b) -> (-b, -a). It fixes
+// the vacuum, both lone tones are translated (a ternary wire), it commutes with the swap (orientation-blind) and it is
+// not occupancy-blind. An input x meeting the constant 1 leaves -x on x's onward track, so neg rides a wire at depth 2.
+// The plain full swap on every pair is its negative: its tones pass through each other, so it computes no neg.
+export const PLANTED_NEG: Int8Array = Int8Array.from({ length: 9 }, (_, p) => {
+  const [a, b] = [Math.floor(p / 3) - 1, (p % 3) - 1]
+
+  return a !== 0 && b !== 0 ? pairIndex(-b, -a) : swapPair(p)
+})
+export const PLAIN_SWAP: Int8Array = Int8Array.from({ length: 9 }, (_, p) => swapPair(p))
+
+// The census of one planted cell on {3,4,3,4} at the given bounds, through censusOf, runLayout and the same target
+// match as every real cell: the Kleene targets found, and whether every recorded hit replays on a fresh space.
+export function kleeneControl(input: { name: string; table: Int8Array; bounds: Bounds }): {
+  cell: Cell
+  kleene: string[]
+  hits: Hit[]
+  replaysAgree: boolean
+} {
+  const cell = plantedCell(input.name, input.table)
+  const results = censusOf(HONEYCOMB, [cell], input.bounds)
+  const hits = results.flatMap(x => x.catalog.hits)
+  const kleene = [...new Set(hits.map(h => h.target).filter(t => ['neg', 'min', 'max'].includes(t)))].sort()
+  const replaysAgree = hits.every(h => replay(HONEYCOMB, cell, h) === h.table)
+
+  return { cell, kleene, hits, replaysAgree }
+}
+
 // `only` restricts the census to the named cells (a probe; the experiment runs every cell), `log` reports each result
 export function gateCensus(input: { bounds: Bounds; only?: readonly string[]; log?: (r: CellResult) => void }): {
   cells: Cell[]
@@ -1058,7 +1121,7 @@ export default experiment({
   id: 'computation/gate-census-3434',
   code: 'E-CMP-0101',
   title:
-    'the exact gate census on {3,4,3,4} under the full generator schedule: every layout of two (and, at scale 2, three) tiles whose tones meet, enumerated by the orbit algebra of the round, read for the 27 unary tables, the binary tables and the Kleene connectives, against the flat D4 lattice',
+    'the exact gate census on {3,4,3,4} under the full generator schedule: every layout of two (and, at scale 2, three) tiles whose tones meet, enumerated by the orbit algebra of the round, read for the 27 unary tables, the binary tables and the Kleene connectives (a bounded search: first meeting within M rounds, read up to round M + 2, held 3; no constant in a depth-2 binary layout), against the flat D4 lattice, with a planted Kleene positive control',
   category: 'computation',
   substrates: 'any',
   depth: 'L1',
@@ -1122,6 +1185,11 @@ function assess(
     const unrouted = all.reduce((s, x) => s + x.catalog.unrouted, 0)
     const certified = all.every(x => x.certified)
     const translation = r.honeycomb.filter(x => x.translationAgrees !== null).every(x => x.translationAgrees)
+    // the Kleene positive control (added after the first run): the planted rule must read neg, and its negative, the
+    // plain swap, must read no connective
+    const planted = kleeneControl({ name: 'planted.neg b0', table: PLANTED_NEG, bounds })
+    const plain = kleeneControl({ name: 'plain.swap b0', table: PLAIN_SWAP, bounds })
+    const kleeneControlOk = planted.kleene.includes('neg') && planted.replaysAgree && plain.kleene.length === 0
   const checks: Record<string, boolean> = {
     cells: r.cells.length === 56 && r.cells.filter(c => c.wireCapable).length === 14,
     wiresHoneycomb: r.wires.honeycomb.agrees,
@@ -1131,6 +1199,7 @@ function assess(
     occupancyTheorem: unrouted === 0,
     translationAgrees: translation,
     switchControl,
+    kleeneControl: kleeneControlOk,
     replaysAgree,
     corruptRejected,
   }
@@ -1162,7 +1231,7 @@ function assess(
 
   return {
     gates,
-    claim: `at ${shape} the 14 wire-capable cells realize on {3,4,3,4} the Kleene connectives ${hk.length ? hk.join(', ') : 'none'} (at most ${unaryMax(honeycombCells)} of the 27 unary tables and ${binaryMax(honeycombCells)} binary tables in one cell, in ${layouts} layouts), and on flat D4 ${fk.length ? fk.join(', ') : 'none'} (at most ${unaryMax(flatCells)} unary, ${binaryMax(flatCells)} binary)`,
+    claim: `bounded, not a no-go: at ${shape} the 14 wire-capable cells realize on {3,4,3,4} the Kleene connectives ${hk.length ? hk.join(', ') : 'none'} (at most ${unaryMax(honeycombCells)} of the 27 unary tables and ${binaryMax(honeycombCells)} binary tables in one cell, in ${layouts} layouts), and on flat D4 ${fk.length ? fk.join(', ') : 'none'} (at most ${unaryMax(flatCells)} unary, ${binaryMax(flatCells)} binary)${depth === 2 ? '; at depth 2 a binary layout is its two inputs with no constant, so min and max are tested without constants only' : ''}; the planted Kleene control reads ${planted.kleene.join(', ') || 'nothing'} through the same census and the plain swap reads ${plain.kleene.join(', ') || 'no connective'}`,
     failed: `depth ${depth}: ${Object.entries(checks).filter(([, v]) => !v).map(([k]) => k).join(', ')}`,
     noWire: r.cells.filter(c => !c.wireCapable).length,
     metrics: {
@@ -1173,11 +1242,13 @@ function assess(
       [`${d}HoneycombUnaryMax`]: unaryMax(honeycombCells),
       [`${d}FlatUnaryMax`]: unaryMax(flatCells),
       [`${d}Hits`]: hits.length,
+      [`${d}PlantedKleene`]: planted.kleene.length,
+      [`${d}PlainSwapKleene`]: plain.kleene.length,
       cells: r.cells.length,
       wireCapable: r.cells.filter(c => c.wireCapable).length,
       sensitive: r.cells.filter(c => c.sensitive).length,
     },
     control: Object.fromEntries(Object.entries(checks).map(([k, v]) => [`${d}${k[0]!.toUpperCase()}${k.slice(1)}`, v ? 1 : 0])),
-    notes: `Depth ${depth}. {3,4,3,4} per cell (both orders pooled): ${[...honeycombCells].map(([n, s]) => row(n, s)).join('; ')}. D4: ${[...flatCells].map(([n, s]) => row(n, s)).join('; ')}. Sizes (cell, order, M, anchors, candidates): {3,4,3,4} ${sizes(r.honeycomb)}; D4 ${sizes(r.flat)}. Wire tiles on the radius-2 ball (honeycomb): ${[...r.wires.honeycomb.found].filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ')}; D4: ${[...r.wires.flat.found].filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ')}. Hits: ${hits.map(h => `${h.target} ${h.geometry} ${h.cell} ${h.order} read ${h.readAddress || 'origin'}@${h.readRound} from ${h.layout.map(([a, role]) => `${a || 'origin'}=${role}`).join(' ')}`).join('; ') || 'none'}.`,
+    notes: `Depth ${depth}. Planted Kleene control: ${planted.hits.map(h => `${h.target} ${h.order} read ${h.readAddress || 'origin'}@${h.readRound} from ${h.layout.map(([a, role]) => `${a || 'origin'}=${role}`).join(' ')}`).join('; ') || 'none'}. {3,4,3,4} per cell (both orders pooled): ${[...honeycombCells].map(([n, s]) => row(n, s)).join('; ')}. D4: ${[...flatCells].map(([n, s]) => row(n, s)).join('; ')}. Sizes (cell, order, M, anchors, candidates): {3,4,3,4} ${sizes(r.honeycomb)}; D4 ${sizes(r.flat)}. Wire tiles on the radius-2 ball (honeycomb): ${[...r.wires.honeycomb.found].filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ')}; D4: ${[...r.wires.flat.found].filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ')}. Hits: ${hits.map(h => `${h.target} ${h.geometry} ${h.cell} ${h.order} read ${h.readAddress || 'origin'}@${h.readRound} from ${h.layout.map(([a, role]) => `${a || 'origin'}=${role}`).join(' ')}`).join('; ') || 'none'}.`,
   }
 }

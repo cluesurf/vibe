@@ -4,7 +4,7 @@ import Vibe.Generated.BennettController
 /-!
 # Vibe Theory: Bennett's Counter Program on `{3,4,3,4}`, for Every Input
 
-The coupled system of `code/compute/counter-ray.ts` runs one fixed program, Bennett's `(c1, c2, 0) ↦ (c1, c2 + 2 c1, 0)`
+A Lean model of the coupled system of `code/compute/counter-ray.ts` runs one fixed program, Bennett's `(c1, c2, 0) ↦ (c1, c2 + 2 c1, 0)`
 (loop 1: while `c1 > 0`, DEC `c1`, INC `c2` twice, INC `c3`; loop 2: while `c3 > 0`, DEC `c3`, INC `c1`). It is
 `U_sys`: the 17-phase origin controller on cell 0 (frame `mat5Id`), the homogeneous rule `U_rev = S ∘ L` of
 `Vibe.Compute.ReversibleCounter3434` on every other cell. The structure added to the bare rule is named: an alphabet
@@ -33,7 +33,8 @@ the two work tokens are `M` on the origin's ports 6 and 11. The headline theorem
 - `thm_bennett_glued`: the same run on the glued system, with the inverse controller undoing the origin at every beat.
 - `gen_bennett_controller_eq`: the controller table that `task/lean-export.ts` reads off `controllerForward` phase by
   phase (`Vibe.Generated.BennettController`) is `bennettRow` with its macro schedules, and the park ports and the
-  rays' slots are the code's.
+  rays' slots are the code's. This bridge ties Lean to the code's table on the exporter's probe inputs only; the
+  theorems above are about the Lean model, not a proof of the TypeScript controller.
 
 The proof: each macro on the glued system is the macro of `Vibe.Compute.CounterRay3434` on its ray (INC `4c + 11`
 beats, DEC `4c + 7`, then one plain odd beat), the idle counters and park tokens bounce, and the park tokens leave and
@@ -42,7 +43,8 @@ Loop 1 after `k` iterations is at `(c1 - k, c2 + 2k, k)`, loop 2 after `k` at `(
 
 Two differences from the code: the guards of `controllerForward` are left out (the run's local facts that they
 check are proved on the way to the reversal), and the halt is absorbing (a plain beat that keeps `haltEven`) where the
-code throws past `haltEven`.
+code throws past `haltEven`. So any statement here that a run stays on its halt row is a property of the Lean model,
+with no counterpart in the code.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`.
 -/
@@ -187,7 +189,9 @@ def rowCode : Row → List Nat
 /-- Bridge for `bennettControllerTable` and `bennettParkSlots`: the table read off `controllerForward` of
     `code/compute/counter-ray.ts`, phase by phase, is `bennettRow` with the macro schedules `firstSym`, `launchG`,
     `ret1Sym`, `retDone`, `ret2Sym`; the park ports are 6, 11 (wait) and 5, 8 (land), the minus and plus slots of
-    rays 3 and 4; and ray `r` is line `r` of the code's `LINES`. -/
+    rays 3 and 4; and ray `r` is line `r` of the code's `LINES`. The table is read on the exporter's probe inputs,
+    which do not cover every dock content, so this ties Lean to the code's table on those probes; it does not prove
+    `controllerForward` itself. -/
 theorem gen_bennett_controller_eq :
     Generated.bennettControllerTable = (List.finRange 17).flatMap (fun p => rowCode (bennettRow p)) ∧
     Generated.bennettParkSlots = [(rayMinus 3).val, (rayMinus 4).val, (rayPlus 3).val, (rayPlus 4).val] ∧
@@ -265,14 +269,17 @@ def ctrlInv (q : Ctrl) (v : Dock) : Dock × Ctrl :=
 
 /-! ## Line lemmas -/
 
+-- [helper]
 theorem cellMap_plus (w : Dock) (r : Fin 5) :
     cellMap w (rayPlus r) = (lineMap (w (rayPlus r)) (w (rayMinus r))).1 := by
   fin_cases r <;> rfl
 
+-- [helper]
 theorem cellMap_minus (w : Dock) (r : Fin 5) :
     cellMap w (rayMinus r) = (lineMap (w (rayPlus r)) (w (rayMinus r))).2 := by
   fin_cases r <;> rfl
 
+-- [helper]
 theorem cellMapInv_cellMap (w : Dock) : cellMapInv (cellMap w) = w := by
   funext s
   unfold cellMapInv cellMap lineLocal
@@ -284,19 +291,26 @@ theorem cellMapInv_cellMap (w : Dock) : cellMapInv (cellMap w) = w := by
   · have h3 : oppSlot s < s := lt_of_le_of_ne (not_lt.mp h) hn
     simp only [h, h3, ho, ↓reduceIte, thm_counter_line_bijective.1]
 
+-- [helper]
 theorem cellMap_inv_eq (w : Dock) (u : Dock) (h : cellMap w = u) : cellMapInv u = w := by
   rw [← h]; exact cellMapInv_cellMap w
 
+-- [helper]
 theorem cellMap_5 (w : Dock) : cellMap w 5 = (lineMap (w 5) (w 6)).1 := rfl
+-- [helper]
 theorem cellMap_6 (w : Dock) : cellMap w 6 = (lineMap (w 5) (w 6)).2 := rfl
+-- [helper]
 theorem cellMap_8 (w : Dock) : cellMap w 8 = (lineMap (w 8) (w 11)).1 := rfl
+-- [helper]
 theorem cellMap_11 (w : Dock) : cellMap w 11 = (lineMap (w 8) (w 11)).2 := rfl
 
 /-- The slots of the three counter rays are distinct from each other and from the park slots 5, 6, 8, 11. -/
+-- [helper]
 theorem slots_ne : ∀ j k : Fin 5, j.val < 3 → k.val < 3 → k ≠ j →
     rayPlus k ≠ rayPlus j ∧ rayPlus k ≠ rayMinus j ∧ rayMinus k ≠ rayPlus j ∧ rayMinus k ≠ rayMinus j := by
   decide
 
+-- [helper]
 theorem slots_park : ∀ j : Fin 5, j.val < 3 →
     rayPlus j ≠ 5 ∧ rayPlus j ≠ 6 ∧ rayPlus j ≠ 8 ∧ rayPlus j ≠ 11 ∧
     rayMinus j ≠ 5 ∧ rayMinus j ≠ 6 ∧ rayMinus j ≠ 8 ∧ rayMinus j ≠ 11 ∧ rayMinus j ≠ rayPlus j := by
@@ -360,6 +374,7 @@ private theorem mf_unfold (hj : j.val < 3) :
   rw [ha]
 
 /-- An idle counter ray: the controller applies the plain `L` on its line. -/
+-- [helper]
 theorem mf_idle (k : Fin 5) (hj : j.val < 3) (hk : k.val < 3) (hkj : k ≠ j) :
     ((macroFwd v P l r j inc e).1 (rayPlus k), (macroFwd v P l r j inc e).1 (rayMinus k)) =
       lineMap (v (rayPlus k)) (v (rayMinus k)) := by
@@ -371,6 +386,7 @@ theorem mf_idle (k : Fin 5) (hj : j.val < 3) (hk : k.val < 3) (hkj : k ≠ j) :
     m6, m8, m11]
 
 /-- The active ray: its line after `L`, with the minus output removed on an absorbing beat. -/
+-- [helper]
 theorem mf_act (hj : j.val < 3) :
     ((macroFwd v P l r j inc e).1 (rayPlus j), (macroFwd v P l r j inc e).1 (rayMinus j)) =
       ((actOut v l j inc).1,
@@ -382,6 +398,7 @@ theorem mf_act (hj : j.val < 3) :
   split_ifs <;> simp_all [cellMap_plus, cellMap_minus, actOut, Ne.symm mp]
 
 /-- Park 0 (ray 3): its wait port 6 is emptied by the first launch, and the first return lands on port 5. -/
+-- [helper]
 theorem mf_park0 (hj : j.val < 3) :
     ((macroFwd v P l r j inc e).1 5, (macroFwd v P l r j inc e).1 6) =
       (if r = 0 ∧ (actOut v l j inc).2 = ret1Sym inc then 1
@@ -393,6 +410,7 @@ theorem mf_park0 (hj : j.val < 3) :
     Ne.symm m6]
 
 /-- Park 1 (ray 4): its wait port 11 is emptied by the launch of `G`, and the second return lands on port 8. -/
+-- [helper]
 theorem mf_park1 (hj : j.val < 3) :
     ((macroFwd v P l r j inc e).1 8, (macroFwd v P l r j inc e).1 11) =
       (if r ≠ 0 ∧ ¬ r < retDone inc then 1
@@ -406,6 +424,7 @@ theorem mf_park1 (hj : j.val < 3) :
     Ne.symm m11]
 
 /-- The controller state after a macro beat. -/
+-- [helper]
 theorem mf_ctrl (hj : j.val < 3) :
     (macroFwd v P l r j inc e).2 =
       if r = 0 then ⟨P, nextLaunch inc l, if (actOut v l j inc).2 = ret1Sym inc then 1 else 0⟩
@@ -436,8 +455,10 @@ def dock (x : Glue) : Dock := fun s =>
   | 11 => (x 4 0).2
   | _ => 0
 
+-- [helper]
 theorem dock_plus (x : Glue) (r : Fin 5) : dock x (rayPlus r) = (x r 0).1 := by fin_cases r <;> rfl
 
+-- [helper]
 theorem dock_minus (x : Glue) (r : Fin 5) : dock x (rayMinus r) = (x r 0).2 := by fin_cases r <;> rfl
 
 /-- One beat of a ray whose cell 0 outputs `o` (the controller's output) and every other cell applies `L`, then
@@ -458,10 +479,12 @@ def Rev (p : Glue × Ctrl) : Prop :=
 /-- `k` beats take `a` to `b`, and the inverse controller undoes the origin at each of them. -/
 def Path (k : Nat) (a b : Glue × Ctrl) : Prop := glueStep^[k] a = b ∧ ∀ i < k, Rev (glueStep^[i] a)
 
+-- [helper]
 theorem path_one {a b : Glue × Ctrl} (h : glueStep a = b) (hr : Rev a) : Path 1 a b :=
   ⟨h, fun i hi => by obtain rfl : i = 0 := by omega
                      exact hr⟩
 
+-- [helper]
 theorem path_trans {k m : Nat} {a b c : Glue × Ctrl} (h1 : Path k a b) (h2 : Path m b c) :
     Path (k + m) a c := by
   refine ⟨?_, fun i hi => ?_⟩
@@ -472,10 +495,12 @@ theorem path_trans {k m : Nat} {a b c : Glue × Ctrl} (h1 : Path k a b) (h2 : Pa
       rw [Nat.add_comm, Function.iterate_add_apply, h1.1]
       exact h2.2 d (by omega)
 
+-- [helper]
 theorem path_congr {k k' : Nat} {a b : Glue × Ctrl} (h : Path k a b) (hk : k = k') : Path k' a b := hk ▸ h
 
 /-! ## Rays: the driven beat of `Vibe.Compute.CounterRay3434` is `rayOut` -/
 
+-- [helper]
 theorem rayBeat_out (inj : Sym) (x : Ray) (a b : Sym)
     (hab : (if inj ≠ 0 then (inj, (x 0).2) else x 0) = (a, b)) :
     rayBeat inj x = (rayOut x ((lineMap a b).1, 0), (lineMap a b).2) := by
@@ -493,11 +518,13 @@ theorem rayBeat_out (inj : Sym) (x : Ray) (a b : Sym)
       by_cases h2 : n - 1 = 0 <;> simp [rayOut, h1, h2, h3]
   · simp
 
+-- [helper]
 theorem rayStep_out (x : Ray) : rayStep x = rayOut x (lineMap (x 0).1 (x 0).2) := by
   funext n
   unfold rayStep rayOut
   by_cases h1 : n - 1 = 0 <;> by_cases h2 : n + 1 = 0 <;> simp [h1, h2]
 
+-- [helper]
 theorem active_out (inj : Sym) (ps : List Port) (hs : Sparse ps) (hfree : inj = 0 ∨ portSym ps 0 true = 0)
     (a b : Sym) (hab : (if inj ≠ 0 then (inj, (toRay ps 0).2) else toRay ps 0) = (a, b)) :
     (lineMap a b).2 = (beat inj ps).2 ∧ rayOut (toRay ps) ((lineMap a b).1, 0) = toRay (beat inj ps).1 := by
@@ -508,9 +535,11 @@ theorem active_out (inj : Sym) (ps : List Port) (hs : Sparse ps) (hfree : inj = 
 /-- A counter of value `c` at beat `t`: `M` on (`2c`, minus) at even beats, on (`2c + 1`, plus) at odd. -/
 def cnt (c t : Nat) : List Port := if t % 2 = 0 then counter c else [⟨2 * (c : Int) + 1, true, 1⟩]
 
+-- [helper]
 theorem cnt_sparse (c t : Nat) : Sparse (cnt c t) := by
   unfold cnt Sparse counter; split_ifs <;> simp
 
+-- [helper]
 theorem cnt_beat (c t : Nat) : beat 0 (cnt c t) = (cnt c (t + 1), 0) := by
   obtain ⟨h1, h2, -⟩ := thm_counter_ray_idle c 0 0
   unfold cnt
@@ -518,6 +547,7 @@ theorem cnt_beat (c t : Nat) : beat 0 (cnt c t) = (cnt c (t + 1), 0) := by
   · simp only [ht, ↓reduceIte, show ¬ (t + 1) % 2 = 0 by omega, h1]
   · simp only [ht, ↓reduceIte, show (t + 1) % 2 = 0 by omega, h2]
 
+-- [helper]
 theorem idle_out (c t : Nat) :
     rayOut (toRay (cnt c t)) (lineMap (toRay (cnt c t) 0).1 (toRay (cnt c t) 0).2) = toRay (cnt c (t + 1)) := by
   obtain ⟨h1, h2⟩ := active_out 0 (cnt c t) (cnt_sparse c t) (Or.inl rfl) (toRay (cnt c t) 0).1
@@ -530,6 +560,7 @@ theorem idle_out (c t : Nat) :
 /-- A ray holding at most `o.1` on (1, plus) and `o.2` on (-1, minus). -/
 def point (o : Sym × Sym) : Ray := fun n => (if n = 1 then o.1 else 0, if n = -1 then o.2 else 0)
 
+-- [helper]
 theorem rayOut_point (x : Ray) (hx : ∀ m, m ≠ 0 → x m = (0, 0)) (o : Sym × Sym) : rayOut x o = point o := by
   funext n
   by_cases h1 : n = 1
@@ -540,15 +571,18 @@ theorem rayOut_point (x : Ray) (hx : ∀ m, m ≠ 0 → x m = (0, 0)) (o : Sym �
       have e2 : n + 1 ≠ 0 := by omega
       simp [rayOut, point, h1, h2, e1, e2, hx (n - 1) e1, hx (n + 1) e2, thm_counter_line_vacuum]
 
+-- [helper]
 theorem toRay_nil : toRay [] = point (0, 0) := by
   funext n; simp [toRay, portSym, point]
 
+-- [helper]
 theorem toRay_land : toRay [⟨1, true, 1⟩] = point (1, 0) := by
   funext n
   by_cases h : n = 1
   · subst h; simp [toRay, portSym, point]
   · simp [toRay, portSym, point, h, Ne.symm h]
 
+-- [helper]
 theorem cnt_zero (c t : Nat) : toRay (cnt c t) 0 = (0, if t % 2 = 0 ∧ c = 0 then 1 else 0) := by
   unfold cnt counter
   by_cases ht : t % 2 = 0
@@ -559,10 +593,12 @@ theorem cnt_zero (c t : Nat) : toRay (cnt c t) 0 = (0, if t % 2 = 0 ∧ c = 0 th
   · have : (2 * (c : Int) + 1) ≠ 0 := by omega
     simp [ht, toRay, portSym, this]
 
+-- [helper]
 theorem cnt0_even (t : Nat) (ht : t % 2 = 0) : ∀ m, m ≠ 0 → toRay (cnt 0 t) m = (0, 0) := by
   intro m hm
   simp [cnt, ht, counter, toRay, portSym, Ne.symm hm]
 
+-- [helper]
 theorem cnt0_odd (t : Nat) (ht : t % 2 = 1) : toRay (cnt 0 t) = point (1, 0) := by
   rw [← toRay_land]; simp [cnt, show ¬ t % 2 = 0 by omega]
 
@@ -572,6 +608,7 @@ theorem cnt0_odd (t : Nat) (ht : t % 2 = 1) : toRay (cnt 0 t) = point (1, 0) := 
     launch port (plus port of cell 0) is free. -/
 def Low (ps : List Port) : Prop := Sparse ps ∧ ∀ q ∈ ps, 0 ≤ q.pos ∧ (q.plus = true → 1 ≤ q.pos)
 
+-- [helper]
 theorem portSym_ne_zero (ps : List Port) (n : Int) (s : Bool) (h : portSym ps n s ≠ 0) :
     ∃ q ∈ ps, q.pos = n ∧ q.plus = s := by
   unfold portSym at h
@@ -582,17 +619,20 @@ theorem portSym_ne_zero (ps : List Port) (n : Int) (s : Bool) (h : portSym ps n 
     simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hq
     exact ⟨q, List.mem_of_find?_eq_some hf, hq.1, hq.2⟩
 
+-- [helper]
 theorem low_plus0 (ps : List Port) (h : Low ps) : portSym ps 0 true = 0 := by
   by_contra hne
   obtain ⟨q, hq, h1, h2⟩ := portSym_ne_zero ps 0 true hne
   have := (h.2 q hq).2 h2
   omega
 
+-- [helper]
 theorem outPort_shape (p : Port) (b : Sym) :
     ((outPort p b).plus = true ∧ (outPort p b).pos = p.pos + 1) ∨
       ((outPort p b).plus = false ∧ (outPort p b).pos = p.pos - 1) := by
   simp only [outPort]; split_ifs <;> simp
 
+-- [helper]
 theorem low_beat (inj : Sym) (ps : List Port) (h : Low ps) : Low (beat inj ps).1 := by
   refine ⟨(thm_counter_ray_beat_sparse inj ps h.1 (Or.inr (low_plus0 ps h))).2, ?_⟩
   intro q hq
@@ -630,6 +670,7 @@ def macroLen (inc : Bool) (c : Nat) : Nat := 4 * c + retDone inc + 1
 /-- The active ray `t` beats into a macro from the counter `c`. -/
 def act (inc : Bool) (c t : Nat) : List Port := (beats (schedOf inc) 0 t (counter c)).1
 
+-- [helper]
 theorem beats_fst_succ (s : Nat → Sym) (t0 n : Nat) (ps : List Port) :
     (beats s t0 (n + 1) ps).1 = (beat (s (t0 + n)) (beats s t0 n ps).1).1 := by
   induction n generalizing t0 ps with
@@ -639,6 +680,7 @@ theorem beats_fst_succ (s : Nat → Sym) (t0 n : Nat) (ps : List Port) :
       (beat (s (t0 + (n + 1))) (beats s (t0 + 1) n (beat (s t0) ps).1).1).1
     rw [ih, show t0 + 1 + n = t0 + (n + 1) by omega]
 
+-- [helper]
 theorem beats_snd_get (s : Nat → Sym) (t0 n : Nat) (ps : List Port) (i : Nat) (hi : i < n) :
     (beats s t0 n ps).2[i]? = some (beat (s (t0 + i)) (beats s t0 i ps).1).2 := by
   induction n generalizing t0 ps i with
@@ -650,6 +692,7 @@ theorem beats_snd_get (s : Nat → Sym) (t0 n : Nat) (ps : List Port) (i : Nat) 
       simp only [beats, List.getElem?_cons_succ]
       rw [ih (t0 + 1) _ i (by omega), show t0 + 1 + i = t0 + (i + 1) by omega]
 
+-- [helper]
 theorem low_act (inc : Bool) (c t : Nat) : Low (act inc c t) := by
   induction t with
   | zero =>
@@ -658,18 +701,22 @@ theorem low_act (inc : Bool) (c t : Nat) : Low (act inc c t) := by
   | succ t ih =>
     unfold act; rw [beats_fst_succ]; exact low_beat _ _ ih
 
+-- [helper]
 theorem act_succ (inc : Bool) (c t : Nat) : act inc c (t + 1) = (beat (schedOf inc t) (act inc c t)).1 := by
   unfold act; rw [beats_fst_succ, Nat.zero_add]
 
+-- [helper]
 theorem schedOf_eq (inc : Bool) (t : Nat) :
     schedOf inc t = if t = 0 then firstSym inc else if t = launchG inc then 6 else 0 := by
   cases inc <;> simp [schedOf, incLaunch, decLaunch, firstSym, launchG]
 
+-- [helper]
 theorem absorbOf_eq (inc : Bool) (c t : Nat) :
     absorbOf inc c t = if t = 4 * c then ret1Sym inc else if t = 4 * c + retDone inc then ret2Sym inc else 0 := by
   cases inc <;> simp [absorbOf, incAbsorb, decAbsorb, ret1Sym, ret2Sym, retDone]
 
-theorem macro_r8 (inc : Bool) (c : Nat) (hc : inc = false → 1 ≤ c) :
+-- [helper]
+theorem macro_run (inc : Bool) (c : Nat) (hc : inc = false → 1 ≤ c) :
     (∀ i < macroLen inc c, (beat (schedOf inc i) (act inc c i)).2 = absorbOf inc c i) ∧
     act inc c (macroLen inc c) = cnt (if inc then c + 1 else c - 1) 1 := by
   have get : ∀ f : Nat → Sym, (beats (schedOf inc) 0 (macroLen inc c) (counter c)).2 =
@@ -697,6 +744,7 @@ theorem macro_r8 (inc : Bool) (c : Nat) (hc : inc = false → 1 ≤ c) :
     have := hc rfl
     simp [cnt]; omega
 
+-- [helper]
 theorem sched_facts (inc : Bool) (c : Nat) (hdec : inc = false → 1 ≤ c) :
     ret1Sym inc ≠ 0 ∧ ret2Sym inc ≠ 0 ∧ 6 ≤ retDone inc ∧ retDone inc % 2 = 0 ∧ launchG inc % 2 = 0 ∧
       6 ≤ launchG inc ∧ launchG inc ≤ 4 * c + retDone inc := by
@@ -706,13 +754,16 @@ theorem sched_facts (inc : Bool) (c : Nat) (hdec : inc = false → 1 ≤ c) :
     omega
   · simp [ret1Sym, ret2Sym, retDone, launchG]
 
+-- [helper]
 theorem nextLaunch_min (inc : Bool) (t : Nat) :
     nextLaunch inc (min t (launchG inc + 1)) = min (t + 1) (launchG inc + 1) := by
   cases inc <;> simp only [nextLaunch, launchG] <;> split_ifs <;> omega
 
+-- [helper]
 theorem nil_out (o : Sym × Sym) : rayOut (toRay []) o = point o :=
   rayOut_point _ (fun m _ => by rw [toRay_nil]; simp [point]) o
 
+-- [helper]
 theorem even_out (t : Nat) (ht : t % 2 = 0) (o : Sym × Sym) : rayOut (toRay (cnt 0 t)) o = point o :=
   rayOut_point _ (cnt0_even t ht) o
 
@@ -730,6 +781,7 @@ def macroGlue (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (t : Nat) : Glue := 
 /-- The controller `t` beats into a macro. -/
 def macroCtrl (P : Fin 17) (inc : Bool) (c t : Nat) : Ctrl := ⟨P, min t (launchG inc + 1), t - 4 * c⟩
 
+-- [helper]
 theorem macro_out (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e : Fin 17) (t : Nat)
     (hj : j.val < 3) (hdec : inc = false → 1 ≤ cs j) (ht : t < macroLen inc (cs j)) :
     (fun k => rayOut (macroGlue j inc cs t k)
@@ -744,7 +796,7 @@ theorem macro_out (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e : Fin 17) (
   set v := dock x with hv
   set l := min t (launchG inc + 1) with hl
   have hlow := low_act inc (cs j) t
-  obtain ⟨r8a, -⟩ := macro_r8 inc (cs j) hdec
+  obtain ⟨hRunOut, -⟩ := macro_run inc (cs j) hdec
   have hxj : x j = toRay (act inc (cs j) t) := by simp [hx, macroGlue]
   have hv0 : v (rayPlus j) = 0 := by rw [hv, dock_plus, hxj]; exact low_plus0 _ hlow
   have hlaunch : launched v l j inc = schedOf inc t := by
@@ -766,7 +818,7 @@ theorem macro_out (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e : Fin 17) (
       exact Prod.ext (low_plus0 _ hlow) rfl
     · simp [h]
   obtain ⟨hA2, hA1⟩ := active_out _ _ hlow.1 (Or.inr (low_plus0 _ hlow)) _ _ hpre
-  have hout2 : (actOut v l j inc).2 = absorbOf inc (cs j) t := by rw [actOut, hA2, r8a t ht]
+  have hout2 : (actOut v l j inc).2 = absorbOf inc (cs j) t := by rw [actOut, hA2, hRunOut t ht]
   have hab1 : (t - 4 * cs j = 0 ∧ (actOut v l j inc).2 = ret1Sym inc) ↔ t = 4 * cs j := by
     rw [hout2, absorbOf_eq]
     constructor
@@ -910,6 +962,7 @@ def preOf : Dock :=
   if l = 0 then Function.update (Function.update v 6 0) (rayPlus j) (firstSym inc)
   else if l = launchG inc then Function.update (Function.update v 11 0) (rayPlus j) 6 else v
 
+-- [helper]
 theorem macroFwd_pre : macroFwd v P l r j inc e =
     if r = 0 then
       if cellMap (preOf v l j inc) (rayMinus j) = ret1Sym inc then
@@ -926,6 +979,7 @@ def invTail (w : Dock) (rr : Nat) (pe : Fin 17) : Dock × Ctrl :=
   else if 1 < l then (w, ⟨P, l - 1, rr⟩)
   else (Function.update (Function.update w (rayPlus j) 0) 6 1, ⟨pe, 0, 0⟩)
 
+-- [helper]
 theorem macroInv_eq (pe : Fin 17) : macroInv v P l r j inc pe =
     invTail P l j inc (cellMapInv (if r = 1 then Function.update (Function.update v 5 0) (rayMinus j) (ret1Sym inc)
       else v)) (r - 1) pe := rfl
@@ -939,9 +993,11 @@ private theorem upd_cancel {α β : Type} [DecidableEq α] (f : α → β) (a b 
     · subst h2; simp [h1]
     · simp [h1, h2]
 
+-- [helper]
 theorem pre_plus : preOf v l j inc (rayPlus j) = launched v l j inc := by
   unfold preOf launched; split_ifs <;> simp
 
+-- [helper]
 theorem pre_cell (hj : j.val < 3) :
     cellMap (preOf v l j inc) (rayPlus j) = (actOut v l j inc).1 ∧
     cellMap (preOf v l j inc) (rayMinus j) = (actOut v l j inc).2 ∧
@@ -954,6 +1010,7 @@ theorem pre_cell (hj : j.val < 3) :
   split_ifs with h0 h1 <;> simp_all [Ne.symm p5, Ne.symm p6, Ne.symm p8, Ne.symm p11, Ne.symm hg]
 
 /-- Undoing the launches recovers the origin and the launch counter. -/
+-- [helper]
 theorem unlaunch (pe : Fin 17) (rr : Nat) (hl : l ≤ launchG inc + 1) (m1 : v (rayPlus j) = 0)
     (m2 : l = 0 → v 6 = 1) (m3 : l = launchG inc → v 11 = 1) (hj : j.val < 3) :
     invTail P (nextLaunch inc l) j inc (preOf v l j inc) rr pe =
@@ -990,6 +1047,7 @@ theorem unlaunch (pe : Fin 17) (rr : Nat) (hl : l ≤ launchG inc + 1) (m1 : v (
         simp only [hn, show l + 1 ≠ launchG inc + 1 by omega, ↓reduceIte, show 1 < l + 1 by omega, hpre, h0,
           Nat.add_sub_cancel]
 
+-- [helper]
 theorem exit_tail (hj : j.val < 3) (m1 : v (rayPlus j) = 0) (m3 : l = launchG inc → v 11 = 1)
     (hl : l = launchG inc ∨ l = launchG inc + 1) :
     (if preOf v l j inc (rayPlus j) = 6 then
@@ -1009,6 +1067,7 @@ theorem exit_tail (hj : j.val < 3) (m1 : v (rayPlus j) = 0) (m3 : l = launchG in
     have hpre : preOf v (launchG inc + 1) j inc = v := by simp [preOf]
     simp [hpre, m1]
 
+-- [helper]
 theorem ctrlInv_mac (pe : Fin 17) (ent : Option (Fin 17)) (hinv : bennettInvRow P = .mac j inc ent pe)
     (q : Ctrl) (u : Dock) (hq : q.phase = P) (h1 : q.launch ≠ 0) :
     ctrlInv q u = macroInv u P q.launch q.ret j inc pe := by
@@ -1019,6 +1078,7 @@ theorem ctrlInv_mac (pe : Fin 17) (ent : Option (Fin 17)) (hinv : bennettInvRow 
 /-- The inverse controller undoes a macro beat, given the local facts that hold on every reachable state: the
     active plus port is free, the park tokens wait where the launches take them, the land ports are free where
     the returns land, and the second return is the expected symbol. -/
+-- [helper]
 theorem macro_rev (hj : j.val < 3) (pe : Fin 17) (ent : Option (Fin 17))
     (hinv : bennettInvRow P = .mac j inc ent pe)
     (hl : l ≤ launchG inc + 1) (hr : r ≤ retDone inc) (hl0 : l = 0 → r = 0)
@@ -1082,6 +1142,7 @@ end Reverse
 
 /-! ## A whole macro as a reversible path -/
 
+-- [helper]
 theorem macro_act (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (t : Nat) (hdec : inc = false → 1 ≤ cs j) (ht : t < macroLen inc (cs j)) :
     dock (macroGlue j inc cs t) (rayPlus j) = 0 ∧
     launched (dock (macroGlue j inc cs t)) (min t (launchG inc + 1)) j inc = schedOf inc t ∧
@@ -1090,7 +1151,7 @@ theorem macro_act (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (t : Nat) (hdec 
   set v := dock x with hv
   set l := min t (launchG inc + 1) with hl
   have hlow := low_act inc (cs j) t
-  obtain ⟨r8a, -⟩ := macro_r8 inc (cs j) hdec
+  obtain ⟨hRunOut, -⟩ := macro_run inc (cs j) hdec
   have hxj : x j = toRay (act inc (cs j) t) := by simp [hx, macroGlue]
   have hv0 : v (rayPlus j) = 0 := by rw [hv, dock_plus, hxj]; exact low_plus0 _ hlow
   have hlaunch : launched v l j inc = schedOf inc t := by
@@ -1112,11 +1173,12 @@ theorem macro_act (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (t : Nat) (hdec 
       exact Prod.ext (low_plus0 _ hlow) rfl
     · simp [h]
   obtain ⟨hA2, -⟩ := active_out _ _ hlow.1 (Or.inr (low_plus0 _ hlow)) _ _ hpre
-  exact ⟨hv0, hlaunch, by rw [actOut, hA2, r8a t ht]⟩
+  exact ⟨hv0, hlaunch, by rw [actOut, hA2, hRunOut t ht]⟩
 
 private theorem gr_plus : ∀ b : Sym, (lineMap 0 b).2 = 9 → (lineMap 0 b).1 ≠ 1 := by decide
 
 /-- On every beat of a macro, the inverse controller undoes the origin. -/
+-- [helper]
 theorem macro_rev_at (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin 17) (ent : Option (Fin 17))
     (t : Nat) (hj : j.val < 3) (hdec : inc = false → 1 ≤ cs j) (ht : t < macroLen inc (cs j))
     (hinv : bennettInvRow P = .mac j inc ent pe)
@@ -1195,6 +1257,7 @@ theorem macro_rev_at (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin
 /-- A whole macro: from the counters `cs` (counter `j` active) at the macro's first beat, controller `⟨pe, 0, 0⟩`
     (the macro's own entry for INC, the dispatch for DEC), `macroLen` beats reach the exit phase `e` with
     counter `j` moved by one, and the inverse controller undoes every beat. -/
+-- [helper]
 theorem macro_path (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin 17) (ent : Option (Fin 17))
     (hj : j.val < 3) (hdec : inc = false → 1 ≤ cs j)
     (hrow : bennettRow P = .mac j inc e) (hinv : bennettInvRow P = .mac j inc ent pe)
@@ -1243,31 +1306,39 @@ def enc (cs : Fin 5 → Nat) (t : Nat) : Glue := fun k => toRay (cnt (cs k) t)
 /-- The counter vector `(c1, c2, c3)` on rays 0, 1, 2. -/
 def cv (a b c : Nat) : Fin 5 → Nat := fun k => if k = 0 then a else if k = 1 then b else if k = 2 then c else 0
 
+-- [helper]
 theorem cnt_add_two (c t : Nat) : cnt c (t + 2) = cnt c t := by
   unfold cnt; simp
 
+-- [helper]
 theorem cnt_odd_eq (c t : Nat) (ht : t % 2 = 1) : cnt c t = cnt c 1 := by
   unfold cnt; simp [ht]
 
+-- [helper]
 theorem enc_two (cs : Fin 5 → Nat) : enc cs 2 = enc cs 0 := by
   funext k; simp [enc, cnt_add_two _ 0]
 
+-- [helper]
 theorem path_enc_two {k : Nat} {a : Glue × Ctrl} {cs : Fin 5 → Nat} {q : Ctrl} (h : Path k a (enc cs 2, q)) :
     Path k a (enc cs 0, q) := by rw [enc_two] at h; exact h
 
+-- [helper]
 theorem inv_plain (n p : Fin 17) (v : Dock) (h : bennettInvRow n = .plain p) :
     ctrlInv ⟨n, 0, 0⟩ (cellMap v) = (v, ⟨p, 0, 0⟩) := by
   unfold ctrlInv; rw [h]; simp only [cellMapInv_cellMap]
 
+-- [helper]
 theorem inv_entry (n p pe : Fin 17) (j : Fin 5) (inc : Bool) (v : Dock) (h : bennettInvRow n = .mac j inc (some p) pe) :
     ctrlInv ⟨n, 0, 0⟩ (cellMap v) = (v, ⟨p, 0, 0⟩) := by
   unfold ctrlInv; rw [h]; simp only [and_self, ↓reduceIte, cellMapInv_cellMap]
 
+-- [helper]
 theorem inv_merge (n p m : Fin 17) (j : Fin 5) (inc : Bool) (v : Dock) (h : bennettInvRow n = .merge j p m inc)
     (hm : cellMap v (rayPlus j) = 1) : ctrlInv ⟨n, 0, 0⟩ (cellMap v) = (v, ⟨p, 0, 0⟩) := by
   unfold ctrlInv; rw [h]; simp only [hm, ↓reduceIte, cellMapInv_cellMap]
 
 /-- The glued step when the origin applies the plain `L`. -/
+-- [helper]
 theorem step_plain (cs : Fin 5 → Nat) (t : Nat) (q q' : Ctrl) (h : ctrlFwd q (dock (enc cs t)) = (cellMap (dock (enc cs t)), q')) :
     glueStep (enc cs t, q) = (enc cs (t + 1), q') := by
   unfold glueStep
@@ -1278,6 +1349,7 @@ theorem step_plain (cs : Fin 5 → Nat) (t : Nat) (q q' : Ctrl) (h : ctrlFwd q (
   exact idle_out _ _
 
 /-- A plain beat of phase `p` to `n`, undone by the inverse row of `n`. -/
+-- [helper]
 theorem plain_path (cs : Fin 5 → Nat) (t : Nat) (p n : Fin 17) (hrow : bennettRow p = .plain n)
     (hinv : ctrlInv ⟨n, 0, 0⟩ (cellMap (dock (enc cs t))) = (dock (enc cs t), ⟨p, 0, 0⟩)) :
     Path 1 (enc cs t, ⟨p, 0, 0⟩) (enc cs (t + 1), ⟨n, 0, 0⟩) := by
@@ -1287,16 +1359,19 @@ theorem plain_path (cs : Fin 5 → Nat) (t : Nat) (p n : Fin 17) (hrow : bennett
   unfold Rev; simp only [hf, hinv]
 
 /-- The plus port of ray `j` after `L` holds `M` at an even beat iff counter `j` is 0. -/
+-- [helper]
 theorem enc_plus_M (cs : Fin 5 → Nat) (j : Fin 5) (h : cs j = 0) :
     cellMap (dock (enc cs 0)) (rayPlus j) = 1 := by
   rw [cellMap_plus, dock_plus, dock_minus]
   simp [enc, cnt_zero, h]
   decide
 
+-- [helper]
 theorem enc_minus (cs : Fin 5 → Nat) (j : Fin 5) : dock (enc cs 0) (rayMinus j) = if cs j = 0 then 1 else 0 := by
   rw [dock_minus]; simp [enc, cnt_zero]
 
 /-- A macro from an encoded even state to the encoded odd state with counter `j` moved by one. -/
+-- [helper]
 theorem macro_enc (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin 17) (ent : Option (Fin 17))
     (hj : j.val < 3) (hdec : inc = false → 1 ≤ cs j) (h3 : cs 3 = 0) (h4 : cs 4 = 0)
     (hrow : bennettRow P = .mac j inc e) (hinv : bennettInvRow P = .mac j inc ent pe)
@@ -1321,7 +1396,7 @@ theorem macro_enc (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin 17
     have hodd : macroLen inc (cs j) % 2 = 1 := by unfold macroLen; omega
     funext k
     by_cases hk : k = j
-    · subst hk; simp [macroGlue, enc, (macro_r8 inc (cs k) hdec).2]
+    · subst hk; simp [macroGlue, enc, (macro_run inc (cs k) hdec).2]
     · by_cases hk3 : k = 3
       · subst hk3
         simp [macroGlue, enc, hk, h3, show 4 * cs j < macroLen inc (cs j) by unfold macroLen; omega,
@@ -1335,22 +1410,27 @@ theorem macro_enc (j : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (P e pe : Fin 17
   rw [e0, eN] at this
   exact this
 
+-- [helper]
 theorem upd_cv0 (a b c x : Nat) : Function.update (cv a b c) 0 x = cv x b c := by
   funext k; fin_cases k <;> simp [cv]
+-- [helper]
 theorem upd_cv1 (a b c x : Nat) : Function.update (cv a b c) 1 x = cv a x c := by
   funext k; fin_cases k <;> simp [cv]
+-- [helper]
 theorem upd_cv2 (a b c x : Nat) : Function.update (cv a b c) 2 x = cv a b x := by
   funext k; fin_cases k <;> simp [cv]
 
 /-! ## Bennett's program on the glued system -/
 
 /-- The DEC macro at a dispatch whose zero test fails: the controller's first beat is the macro's. -/
+-- [helper]
 theorem dispatch_dec (cs : Fin 5 → Nat) (D z m e : Fin 17) (j : Fin 5) (hrow : bennettRow D = .dispatch j z m e)
     (hc : cs j ≠ 0) :
     ctrlFwd ⟨D, 0, 0⟩ (dock (enc cs 0)) = macroFwd (dock (enc cs 0)) m 0 0 j false e := by
   unfold ctrlFwd; rw [hrow]; dsimp only; rw [enc_minus]; simp [hc]
 
 /-- A dispatch whose zero test reads `M`: one plain beat to `z`. -/
+-- [helper]
 theorem dispatch_zero (cs : Fin 5 → Nat) (D z m e : Fin 17) (j : Fin 5) (hrow : bennettRow D = .dispatch j z m e)
     (hc : cs j = 0) (hinv : ctrlInv ⟨z, 0, 0⟩ (cellMap (dock (enc cs 0))) = (dock (enc cs 0), ⟨D, 0, 0⟩)) :
     Path 1 (enc cs 0, ⟨D, 0, 0⟩) (enc cs 1, ⟨z, 0, 0⟩) := by
@@ -1360,6 +1440,7 @@ theorem dispatch_zero (cs : Fin 5 → Nat) (D z m e : Fin 17) (j : Fin 5) (hrow 
   unfold Rev; simp only [hf, hinv]
 
 /-- One iteration of loop 1: `(a + 1, b, c)` to `(a, b + 2, c + 1)`, from dispatch to dispatch. -/
+-- [helper]
 theorem loop1_step (a b c : Nat) :
     Path (4 * a + 8 * b + 4 * c + 52) (enc (cv (a + 1) b c) 0, ⟨2, 0, 0⟩) (enc (cv a (b + 2) (c + 1)) 0, ⟨2, 0, 0⟩) := by
   have d := macro_enc 0 false (cv (a + 1) b c) 3 4 2 none (by decide) (fun _ => by simp [cv]) rfl rfl rfl rfl
@@ -1388,9 +1469,11 @@ theorem loop1_step (a b c : Nat) :
   simp [macroLen, retDone]
   ring
 
+-- [helper]
 theorem path_refl (a : Glue × Ctrl) : Path 0 a a := ⟨rfl, fun _ hi => absurd hi (Nat.not_lt_zero _)⟩
 
 /-- Loop 1 from `(a, b, c)` at its dispatch: after `12a² + 8ab + 4ac + 40a` beats it is at `(0, b + 2a, c + a)`. -/
+-- [helper]
 theorem loop1 (a : Nat) : ∀ b c : Nat,
     Path (12 * a * a + 8 * a * b + 4 * a * c + 40 * a) (enc (cv a b c) 0, ⟨2, 0, 0⟩)
       (enc (cv 0 (b + 2 * a) (c + a)) 0, ⟨2, 0, 0⟩) := by
@@ -1403,6 +1486,7 @@ theorem loop1 (a : Nat) : ∀ b c : Nat,
     exact path_congr h (by ring)
 
 /-- Loop 1 ends: the zero test on `c1` reads `M`, two plain beats to loop 2's dispatch. -/
+-- [helper]
 theorem loop1_exit (b c : Nat) : Path 2 (enc (cv 0 b c) 0, ⟨2, 0, 0⟩) (enc (cv 0 b c) 0, ⟨11, 0, 0⟩) := by
   have z := dispatch_zero (cv 0 b c) 2 10 3 4 0 rfl (by simp [cv])
     (inv_merge 10 2 14 0 true _ rfl (enc_plus_M _ 0 (by simp [cv])))
@@ -1410,6 +1494,7 @@ theorem loop1_exit (b c : Nat) : Path 2 (enc (cv 0 b c) 0, ⟨2, 0, 0⟩) (enc (
   exact path_trans z p
 
 /-- One iteration of loop 2: `(a, b, c + 1)` to `(a + 1, b, c)`. -/
+-- [helper]
 theorem loop2_step (a b c : Nat) :
     Path (4 * a + 4 * c + 24) (enc (cv a b (c + 1)) 0, ⟨11, 0, 0⟩) (enc (cv (a + 1) b c) 0, ⟨11, 0, 0⟩) := by
   have d := macro_enc 2 false (cv a b (c + 1)) 12 13 11 none (by decide) (fun _ => by simp [cv]) rfl rfl rfl rfl
@@ -1427,6 +1512,7 @@ theorem loop2_step (a b c : Nat) :
   ring
 
 /-- Loop 2 from `(a, b, c)` at its dispatch: after `4ac + 4c² + 20c` beats it is at `(a + c, b, 0)`. -/
+-- [helper]
 theorem loop2 (c : Nat) : ∀ a b : Nat,
     Path (4 * a * c + 4 * c * c + 20 * c) (enc (cv a b c) 0, ⟨11, 0, 0⟩) (enc (cv (a + c) b 0) 0, ⟨11, 0, 0⟩) := by
   induction c with
@@ -1438,6 +1524,7 @@ theorem loop2 (c : Nat) : ∀ a b : Nat,
     exact path_congr h (by ring)
 
 /-- Loop 2 ends: the zero test on `c3` reads `M`, two plain beats to `haltEven`. -/
+-- [helper]
 theorem loop2_exit (a b : Nat) : Path 2 (enc (cv a b 0) 0, ⟨11, 0, 0⟩) (enc (cv a b 0) 0, ⟨16, 0, 0⟩) := by
   have z := dispatch_zero (cv a b 0) 11 15 12 13 2 rfl (by simp [cv]) (inv_plain 15 11 _ rfl)
   have p := path_enc_two (plain_path (cv a b 0) 1 15 16 rfl (inv_plain 16 15 _ rfl))
@@ -1445,6 +1532,7 @@ theorem loop2_exit (a b : Nat) : Path 2 (enc (cv a b 0) 0, ⟨11, 0, 0⟩) (enc 
 
 /-- The start: two plain beats to loop 1's dispatch (the inverse of the first reads `M` on ray 2's plus port, since
     `c3 = 0`). -/
+-- [helper]
 theorem start_path (a b : Nat) : Path 2 (enc (cv a b 0) 0, ⟨0, 0, 0⟩) (enc (cv a b 0) 0, ⟨2, 0, 0⟩) := by
   have p0 := plain_path (cv a b 0) 0 0 1 rfl (inv_merge 1 0 9 2 true _ rfl (enc_plus_M _ 2 (by simp [cv])))
   have p1 := path_enc_two (plain_path (cv a b 0) 1 1 2 rfl (inv_plain 2 1 _ rfl))
@@ -1453,6 +1541,7 @@ theorem start_path (a b : Nat) : Path 2 (enc (cv a b 0) 0, ⟨0, 0, 0⟩) (enc (
 /-- The run time of Bennett's program from `(c1, c2, 0)`: `16 c1² + 8 c1 c2 + 60 c1 + 6` beats. -/
 def bennettTime (c1 c2 : Nat) : Nat := 16 * c1 * c1 + 8 * c1 * c2 + 60 * c1 + 6
 
+-- [helper]
 theorem bennett_path (c1 c2 : Nat) :
     Path (bennettTime c1 c2) (enc (cv c1 c2 0) 0, ⟨0, 0, 0⟩) (enc (cv c1 (c2 + 2 * c1) 0) 0, ⟨16, 0, 0⟩) := by
   have h1 := start_path c1 c2
@@ -1482,16 +1571,20 @@ def sysInv (p : Config × Ctrl) : Config × Ctrl :=
       else cellMapInv (streamInv mat5Mul counterFrame p.1 h)),
     (ctrlInv p.2 (streamInv mat5Mul counterFrame p.1 mat5Id)).2)
 
+-- [helper]
 theorem mat5Mul_assoc' (a b c : Mat5) : mat5Mul (mat5Mul a b) c = mat5Mul a (mat5Mul b c) := by
   apply Matrix.of.injective; simp only [toMat5_mul, mul_assoc]
 
+-- [helper]
 theorem mat5Mul_id' (a : Mat5) : mat5Mul a mat5Id = a := by
   apply Matrix.of.injective; simp only [toMat5_mul, toMat5_id, mul_one]
 
+-- [helper]
 theorem mat5_id_mul (a : Mat5) : mat5Mul mat5Id a = a := by
   apply Matrix.of.injective; simp only [toMat5_mul, toMat5_id, one_mul]
 
 /-- `V` undoes a beat of `U_sys` whenever the inverse controller undoes the origin. -/
+-- [helper]
 theorem sys_inv_step (y : Config) (q : Ctrl)
     (h : ctrlInv (ctrlFwd q (y mat5Id)).2 (ctrlFwd q (y mat5Id)).1 = (y mat5Id, q)) :
     sysInv (sysStep (y, q)) = (y, q) := by
@@ -1523,18 +1616,24 @@ def rayCell (r : Fin 5) : Int → Mat5
   | .ofNat n => mpow (kp r) n
   | .negSucc n => mpow (km r) (n + 1)
 
+-- [helper]
 theorem opp_plus (r : Fin 5) : oppSlot (rayPlus r) = rayMinus r := by fin_cases r <;> rfl
 
+-- [helper]
 theorem opp_minus (r : Fin 5) : oppSlot (rayMinus r) = rayPlus r := by fin_cases r <;> rfl
 
+-- [helper]
 theorem kp_km (r : Fin 5) : mat5Mul (kp r) (km r) = mat5Id := by
   have := thm_counter_frames_antipodal (rayPlus r); rwa [opp_plus] at this
 
+-- [helper]
 theorem km_kp (r : Fin 5) : mat5Mul (km r) (kp r) = mat5Id := by
   have := thm_counter_frames_antipodal (rayMinus r); rwa [opp_minus] at this
 
+-- [helper]
 theorem cell_zero (r : Fin 5) : rayCell r 0 = mat5Id := rfl
 
+-- [helper]
 theorem cell_succ (r : Fin 5) (n : Int) : mat5Mul (rayCell r n) (kp r) = rayCell r (n + 1) := by
   rcases n with n | n
   · rfl
@@ -1547,6 +1646,7 @@ theorem cell_succ (r : Fin 5) (n : Int) : mat5Mul (rayCell r n) (kp r) = rayCell
       show mat5Mul (mat5Mul (mpow (km r) (m + 1)) (km r)) (kp r) = mpow (km r) (m + 1)
       rw [mat5Mul_assoc', km_kp, mat5Mul_id']
 
+-- [helper]
 theorem cell_pred (r : Fin 5) (n : Int) : mat5Mul (rayCell r n) (km r) = rayCell r (n - 1) := by
   rcases n with n | n
   · cases n with
@@ -1563,13 +1663,16 @@ theorem cell_pred (r : Fin 5) (n : Int) : mat5Mul (rayCell r n) (km r) = rayCell
 /-- `6 w - z`, entry by entry. -/
 def comb (w z : Vec5) : Vec5 := fun k => ⟨6 * (w k).a - (z k).a, 6 * (w k).b - (z k).b⟩
 
+-- [helper]
 theorem mat5Vec_comb (A : Mat5) (w z : Vec5) : mat5Vec A (comb w z) = comb (mat5Vec A w) (mat5Vec A z) := by
   funext i
   apply ZSqrt2.ext <;> simp only [mat5Vec, comb, sum5, ZSqrt2.add, ZSqrt2.mul] <;> ring
 
+-- [helper]
 theorem mat5Vec_mul (A B : Mat5) (v : Vec5) : mat5Vec (mat5Mul A B) v = mat5Vec A (mat5Vec B v) := by
   rw [mat5Vec_eq_mulVec, mat5Vec_eq_mulVec, mat5Vec_eq_mulVec, toMat5_mul, Matrix.mulVec_mulVec]
 
+-- [helper]
 theorem mat5Vec_id (v : Vec5) : mat5Vec mat5Id v = v := by
   rw [mat5Vec_eq_mulVec, toMat5_id, Matrix.one_mulVec]
 
@@ -1579,11 +1682,13 @@ def pellOK (s : Fin 24) : Bool :=
     comb (mat5Vec (counterFrame s) baseCenter) baseCenter) &&
   decide ((mat5Vec (counterFrame s) baseCenter 4).a = 3)
 
+-- [helper]
 theorem pell_slots : ∀ r : Fin 5, pellOK (rayPlus r) = true ∧ pellOK (rayMinus r) = true := by
   decide +kernel
 
 /-- The heights `h_n` (entry 4 of `k ^ n c0`, rational part) of a frame with `k² c0 = 6 k c0 - c0` and
     `h_1 = 3`: `h_(n+2) = 6 h_(n+1) - h_n`, so `1 = h_0 < h_1 < h_2 < ...` (1, 3, 17, 99, ...). -/
+-- [helper]
 theorem height_grow (k : Mat5)
     (hP : mat5Vec k (mat5Vec k baseCenter) = comb (mat5Vec k baseCenter) baseCenter)
     (h1 : (mat5Vec k baseCenter 4).a = 3) :
@@ -1612,6 +1717,7 @@ theorem height_grow (k : Mat5)
     refine ⟨by omega, ?_⟩
     rw [hr]; omega
 
+-- [helper]
 theorem mpow_ne_id (k : Mat5)
     (hP : mat5Vec k (mat5Vec k baseCenter) = comb (mat5Vec k baseCenter) baseCenter)
     (h1 : (mat5Vec k baseCenter 4).a = 3) (n : Nat) (hn : 1 ≤ n) : mpow k n ≠ mat5Id := by
@@ -1622,12 +1728,14 @@ theorem mpow_ne_id (k : Mat5)
   have hb : (baseCenter 4).a = 1 := rfl
   omega
 
+-- [helper]
 theorem pell_of (s : Fin 24) (h : pellOK s = true) :
     mat5Vec (counterFrame s) (mat5Vec (counterFrame s) baseCenter) =
       comb (mat5Vec (counterFrame s) baseCenter) baseCenter ∧ (mat5Vec (counterFrame s) baseCenter 4).a = 3 := by
   simp only [pellOK, Bool.and_eq_true, decide_eq_true_eq] at h; exact h
 
 /-- Only cell 0 of a ray is the origin. -/
+-- [helper]
 theorem cell_id (r : Fin 5) (n : Int) (h : rayCell r n = mat5Id) : n = 0 := by
   rcases n with n | n
   · by_contra hn
@@ -1637,6 +1745,7 @@ theorem cell_id (r : Fin 5) (n : Int) (h : rayCell r n = mat5Id) : n = 0 := by
   · obtain ⟨hP, h1⟩ := pell_of _ (pell_slots r).2
     exact absurd h (mpow_ne_id (km r) hP h1 (n + 1) (by omega))
 
+-- [helper]
 theorem cell_add (r : Fin 5) (n d : Int) : rayCell r (n + d) = mat5Mul (rayCell r n) (rayCell r d) := by
   refine Int.induction_on d ?_ ?_ ?_
   · rw [Int.add_zero, cell_zero, mat5Mul_id']
@@ -1646,6 +1755,7 @@ theorem cell_add (r : Fin 5) (n d : Int) : rayCell r (n + d) = mat5Mul (rayCell 
     rw [show n + (-(i : Int) - 1) = n + -(i : Int) - 1 by omega, ← cell_pred, ih, mat5Mul_assoc', cell_pred]
 
 /-- The cells of a ray are pairwise distinct. -/
+-- [helper]
 theorem cell_inj (r : Fin 5) (n m : Int) (h : rayCell r n = rayCell r m) : n = m := by
   have e1 : rayCell r n = mat5Mul (rayCell r m) (rayCell r (n - m)) := by
     rw [← cell_add]; congr 1; omega
@@ -1671,23 +1781,28 @@ def OnRays (y : Config) : Prop :=
 /-- The glued state read off the honeycomb: cell `n` of ray `r`, on its two slots. -/
 def restrict (y : Config) : Glue := fun r n => (y (rayCell r n) (rayPlus r), y (rayCell r n) (rayMinus r))
 
+-- [helper]
 theorem dock_off (x : Glue) (s : Fin 24) (hs : ¬ IsRaySlot s) : dock x s = 0 := by
   fin_cases s <;> first | rfl | (exfalso; exact hs (by decide))
 
+-- [helper]
 theorem opp_ray : ∀ s : Fin 24, ¬ IsRaySlot s → ¬ IsRaySlot (oppSlot s) := by decide
 
+-- [helper]
 theorem cellMap_off (w : Dock) (hw : ∀ s, ¬ IsRaySlot s → w s = 0) (s : Fin 24) (hs : ¬ IsRaySlot s) :
     cellMap w s = 0 := by
   have h1 := hw s hs
   have h2 := hw (oppSlot s) (opp_ray s hs)
   unfold cellMap lineLocal; split_ifs <;> simp [h1, h2, thm_counter_line_vacuum]
 
+-- [helper]
 theorem cellMap_line (w : Dock) (s : Fin 24) (h : cellMap w s ≠ 0) : w s ≠ 0 ∨ w (oppSlot s) ≠ 0 := by
   by_contra hc
   rw [not_or, not_not, not_not] at hc
   apply h
   unfold cellMap lineLocal; split_ifs <;> simp [hc.1, hc.2, thm_counter_line_vacuum]
 
+-- [helper]
 theorem macro_off (v : Dock) (P : Fin 17) (l r : Nat) (j : Fin 5) (inc : Bool) (e : Fin 17)
     (hv : ∀ s, ¬ IsRaySlot s → v s = 0) (s : Fin 24) (hs : ¬ IsRaySlot s) : (macroFwd v P l r j inc e).1 s = 0 := by
   have n1 : s ≠ rayMinus j := fun h => hs ⟨j, Or.inr h⟩
@@ -1703,6 +1818,7 @@ theorem macro_off (v : Dock) (P : Fin 17) (l r : Nat) (j : Fin 5) (inc : Bool) (
   rw [macroFwd_pre]; split_ifs <;> simp [n1, n5, n8, hc]
 
 /-- The controller writes only on the five rays' slots. -/
+-- [helper]
 theorem ctrl_off (q : Ctrl) (v : Dock) (hv : ∀ s, ¬ IsRaySlot s → v s = 0) (s : Fin 24) (hs : ¬ IsRaySlot s) :
     (ctrlFwd q v).1 s = 0 := by
   unfold ctrlFwd
@@ -1714,6 +1830,7 @@ theorem ctrl_off (q : Ctrl) (v : Dock) (hv : ∀ s, ¬ IsRaySlot s → v s = 0) 
   · exact macro_off v _ _ _ j inc e hv s hs
   · exact cellMap_off v hv s hs
 
+-- [helper]
 theorem sys_onRays (y : Config) (q : Ctrl) (hy : OnRays y) : OnRays (sysStep (y, q)).1 := by
   have hv : ∀ s, ¬ IsRaySlot s → y mat5Id s = 0 := by
     intro s hs; by_contra h; obtain ⟨r, n, -, hr⟩ := hy _ _ h; exact hs ⟨r, hr⟩
@@ -1747,6 +1864,7 @@ theorem sys_onRays (y : Config) (q : Ctrl) (hy : OnRays y) : OnRays (sysStep (y,
       · right; rw [← opp_plus, ← hr, (thm_24_facets_geometry.2.1 s).1]
       · left; rw [← opp_minus, ← hr, (thm_24_facets_geometry.2.1 s).1]
 
+-- [helper]
 theorem dock_restrict (y : Config) (hy : OnRays y) : dock (restrict y) = y mat5Id := by
   funext s
   by_cases hs : IsRaySlot s
@@ -1758,6 +1876,7 @@ theorem dock_restrict (y : Config) (hy : OnRays y) : dock (restrict y) = y mat5I
     obtain ⟨r, n, -, hr⟩ := hy _ _ (Ne.symm h)
     exact hs ⟨r, hr⟩
 
+-- [helper]
 theorem sys_restrict (y : Config) (q : Ctrl) (hy : OnRays y) :
     glueStep (restrict y, q) = (restrict (sysStep (y, q)).1, (sysStep (y, q)).2) := by
   have hd := dock_restrict y hy
@@ -1774,6 +1893,7 @@ theorem sys_restrict (y : Config) (q : Ctrl) (hy : OnRays y) :
 
 /-- The reduction, run by run: on configurations supported on the five rays, `k` beats of the honeycomb system
     read off the rays are `k` beats of the glued system, and the support stays on the rays. -/
+-- [helper]
 theorem sys_run (k : Nat) : ∀ (y : Config) (q : Ctrl), OnRays y →
     OnRays (sysStep^[k] (y, q)).1 ∧
       glueStep^[k] (restrict y, q) = (restrict (sysStep^[k] (y, q)).1, (sysStep^[k] (y, q)).2) := by
@@ -1786,6 +1906,7 @@ theorem sys_run (k : Nat) : ∀ (y : Config) (q : Ctrl), OnRays y →
     simp only [Function.iterate_succ_apply, sys_restrict y q hy]
     exact this
 
+-- [helper]
 theorem faithful (y1 y2 : Config) (h1 : OnRays y1) (h2 : OnRays y2) (h : restrict y1 = restrict y2) : y1 = y2 := by
   funext g s
   by_cases hz : y1 g s = 0 ∧ y2 g s = 0
@@ -1808,6 +1929,7 @@ theorem faithful (y1 y2 : Config) (h1 : OnRays y1) (h2 : OnRays y2) (h : restric
 def seed (cs : Fin 5 → Nat) : Config := fun g s =>
   if ∃ r : Fin 5, g = rayCell r (2 * (cs r : Int)) ∧ s = rayMinus r then 1 else 0
 
+-- [helper]
 theorem seed_onRays (cs : Fin 5 → Nat) : OnRays (seed cs) := by
   intro g s h
   unfold seed at h
@@ -1816,16 +1938,20 @@ theorem seed_onRays (cs : Fin 5 → Nat) : OnRays (seed cs) := by
     exact ⟨r, _, h1, Or.inr h2⟩
   · exact absurd rfl h
 
+-- [helper]
 theorem plus_ne_minus : ∀ r r' : Fin 5, rayPlus r ≠ rayMinus r' := by decide
 
+-- [helper]
 theorem minus_inj : ∀ r r' : Fin 5, rayMinus r = rayMinus r' → r = r' := by decide
 
+-- [helper]
 theorem toRay_counter (c : Nat) (n : Int) :
     toRay (counter c) n = (0, if n = 2 * (c : Int) then 1 else 0) := by
   by_cases h : n = 2 * (c : Int)
   · subst h; simp [toRay, portSym, counter]
   · simp [toRay, portSym, counter, h, Ne.symm h]
 
+-- [helper]
 theorem restrict_seed (cs : Fin 5 → Nat) : restrict (seed cs) = enc cs 0 := by
   funext r n
   have hp : ¬ ∃ r' : Fin 5, rayCell r n = rayCell r' (2 * (cs r' : Int)) ∧ rayPlus r = rayMinus r' :=

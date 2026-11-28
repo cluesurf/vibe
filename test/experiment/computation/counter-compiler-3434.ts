@@ -1,5 +1,7 @@
-// A compiled origin controller runs any 3-counter program on the reversible counter rule of {3,4,3,4}, checked against
-// a direct interpreter.
+// A compiled origin controller runs every 3-counter program of at most 4 instructions (plus Bennett's and five more
+// structured programs) on the reversible counter rule of {3,4,3,4}, checked against a direct interpreter, with counters
+// at most 6. The general statement, for every program and counter vector, is the Lean theorem
+// thm_universality_honeycomb (code/proof/Vibe/Compute/CounterUniversality3434.lean), about Lean's compile.
 //
 // THE MODEL. code/compute/counter-compiler.ts compiles a 3-counter program (inc j next; dec j next zero; halt) into a
 // transition table for cell 0: a start row, and for each instruction an even row (its dispatch beat and its INC or
@@ -443,7 +445,7 @@ export default experiment({
   id: 'computation/counter-compiler-3434',
   code: 'E-CMP-0100',
   title:
-    'a controller compiled from any 3-counter program, reusing only the INC and DEC macros and the local zero test of the Bennett controller, runs the program on the reversible counter rule of {3,4,3,4} exactly as a direct interpreter does, with Bennett as one instance',
+    'a controller compiled from every 3-counter program of at most 4 instructions (and six structured programs, Bennett among them), reusing only the INC and DEC macros and the local zero test of the Bennett controller, runs the program on the reversible counter rule of {3,4,3,4} exactly as a direct interpreter does, counters at most 6',
   category: 'computation',
   substrates: 'any',
   depth: 'L1',
@@ -700,7 +702,7 @@ export default experiment({
     return verdict({
       status: gates ? 'pass' : 'fail',
       claim: gates
-        ? `a controller compiled from any 3-counter program, using only the INC and DEC macros, the park lines and the local zero test, runs the program on the reversible counter rule of {3,4,3,4} exactly as a direct interpreter: Bennett's compiled table equals the 17-phase controller port for port at every beat from all ${STARTS.length} starts with counters at most ${START_MAX} (T = 6, 354, 746 as in the verifier); ${FAMILY.length} structured programs agree at every dispatch beat (mesh equal to the encoding, row, even beat, interval inc 4c + 12, dec 4c + 8, zero test 2) with occupation 5 at every beat over ${familyBeats} beats; all ${programs} programs of at most ${MAX_PROGRAM} instructions up to symmetry agree from every start for ${STEP_LIMIT} instructions over ${segmentsRun} distinct honeycomb segments; the compiler rejects ${rejected} malformed programs and both corrupted controllers fail`
+        ? `a controller compiled from every 3-counter program of at most ${MAX_PROGRAM} instructions (and the structured programs below), using only the INC and DEC macros, the park lines and the local zero test, runs the program on the reversible counter rule of {3,4,3,4} exactly as a direct interpreter (the general case is the Lean theorem thm_universality_honeycomb, about Lean's compile):Bennett's compiled table equals the 17-phase controller port for port at every beat from all ${STARTS.length} starts with counters at most ${START_MAX} (T = 6, 354, 746 as in the verifier); ${FAMILY.length} structured programs agree at every dispatch beat (mesh equal to the encoding, row, even beat, interval inc 4c + 12, dec 4c + 8, zero test 2) with occupation 5 at every beat over ${familyBeats} beats; all ${programs} programs of at most ${MAX_PROGRAM} instructions up to symmetry agree from every start for ${STEP_LIMIT} instructions over ${segmentsRun} distinct honeycomb segments; the compiler rejects ${rejected} malformed programs and both corrupted controllers fail`
         : 'a gate failed: rejection, the Bennett lockstep, a structured run, an enumerated segment or a negative control disagrees (see control and notes)',
       metrics: {
         starts: STARTS.length,

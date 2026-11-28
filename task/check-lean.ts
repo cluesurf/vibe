@@ -891,7 +891,7 @@ const REQUIRED_THEOREMS = [
   'thm_bennett_time',
   'thm_bennett_counter',
   'thm_bennett_reversal',
-  // Vibe.Compute.CounterUniversality3434 (7 headline: every well-formed 3-counter program (inc j next, dec j next zero, halt) compiled as compileProgram of code/compute/counter-compiler.ts, 1 + 2n controller rows, runs forward on the honeycomb with U_rev on every other cell: one instruction per dispatch in 4c + 12 (inc), 2 (zero test) or 4c + 8 (dec) beats, n steps in the sum of those costs plus 2 for the start, from the encoded seed to the encoded seed; machine halts iff the controller reaches a halt row; undecidability only as a reduction with Minsky's theorem a stated hypothesis; Bennett's program an instance in bennettTime beats; compiler bridged on six programs. Forward only, no reversal; added structure 12 symbols per port, one origin controller, the program in the controller)
+  // Vibe.Compute.CounterUniversality3434 (7 headline: every well-formed 3-counter program (inc j next, dec j next zero, halt) compiled by Lean's compile (equal to compileProgram of code/compute/counter-compiler.ts on the six bridged programs, not proved for the TS in general), 1 + 2n controller rows, runs forward on the honeycomb with U_rev on every other cell: one instruction per dispatch in 4c + 12 (inc), 2 (zero test) or 4c + 8 (dec) beats, n steps in the sum of those costs plus 2 for the start, from the encoded seed to the encoded seed; machine halts iff the controller reaches a halt row; undecidability only as a reduction with Minsky's theorem a stated hypothesis; Bennett's program an instance in bennettTime beats; compiler bridged on six programs. Forward only, no reversal; added structure 12 symbols per port, one origin controller, the program in the controller)
   'gen_counter_compiler_eq',
   'thm_universality_step',
   'thm_universality_glued',
@@ -913,7 +913,7 @@ const REQUIRED_THEOREMS = [
   'thm_coxeter_orbit_injective',
   'thm_coxeter_orbit_no_invariant_mirror',
   'thm_coxeter_orbit_meetings_finite',
-  // Vibe.Compute.FiniteInteraction3434 (5 headline: on {3,4,3,4} under the forward or reversed generator schedule, a rule moved by occupancy with sigma = swap carries a lone excitation from u to u W^t; from any start with n tiles off the background the interactions (round, position, tile) are finite, at most 24 n^2, all before some round N, and from N on every round is the free-flight round of fullSwap; the 6 cells of type T2, T3 satisfy it, so no Turing machine from a finite start there; T0, T1 (occupancy static) meet forever on the tiles 1 and s_0)
+  // Vibe.Compute.FiniteInteraction3434 (5 headline: on {3,4,3,4} under the forward or reversed generator schedule, a rule moved by occupancy with sigma = swap carries a lone excitation from u to u W^t; from any start with n tiles off the background the interactions (round, position, tile) are finite, at most 24 n^2, all before some round N, and from N on every round is the free-flight round of fullSwap; the 6 cells of type T2, T3 satisfy it (the docstring's reading, argued in prose and not a headline statement: so no Turing machine from a finite start there); T0, T1 (occupancy static) meet forever on the tiles 1 and s_0)
   'thm_fi3434_lone_translated',
   'thm_fi3434_occupancy_finite',
   'thm_fi3434_species_cells',

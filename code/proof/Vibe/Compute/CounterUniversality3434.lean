@@ -4,14 +4,17 @@ import Vibe.Generated.CounterCompiler
 /-!
 # Vibe Theory: Every 3-Counter Program Runs Forward on `{3,4,3,4}`
 
-`code/compute/counter-compiler.ts` compiles any 3-counter program (Minsky's machine: `inc j next`, `dec j next zero`,
-`halt`, over counters 0, 1, 2) to an origin controller of the reversible counter rule. This file proves, for every
-program and every counter vector, that the compiled controller on cell 0 with `U_rev` on every other cell simulates
-the program forward, one instruction per dispatch. The structure added to the bare rule is named: an alphabet of 12
+Lean's `compile` turns any 3-counter program (Minsky's machine: `inc j next`, `dec j next zero`, `halt`, over
+counters 0, 1, 2) into an origin controller of the reversible counter rule. This file proves, for every program and
+every counter vector, that the controller `compile` gives, on cell 0 with `U_rev` on every other cell, simulates the
+program forward, one instruction per dispatch. The proofs are about Lean's `compile` and Lean's macro beats. The
+bridge `gen_counter_compiler_eq` ties them to the tables of `code/compute/counter-compiler.ts` only on the programs
+it lists (`compile` equals `compileProgram` there) and on the schedule constants; the TypeScript compiler and
+controller in general are checked by experiment, not proved here. The structure added to the bare rule is named: an alphabet of 12
 symbols per port, one origin controller with its own state (row, launch counter, return counter), and the program
 itself, which lives in the controller's rows. The homogeneous rule alone computes nothing here.
 
-The compiled controller has `1 + 2n` rows for `n` instructions (`compile`, as `compileProgram`): row 0 the start,
+The compiled controller has `1 + 2n` rows for `n` instructions (`compile`): row 0 the start,
 row `1 + 2i` the even row of instruction `i` (its dispatch beat, then its macro), row `2 + 2i` its odd row (one plain
 beat). An INC row runs the INC macro of `Vibe.Compute.CounterRay3434` on its counter's ray and exits to the odd row
 of `next`; a DEC row first reads the local zero test (the counter is 0 iff the minus port of its ray on the origin
@@ -142,7 +145,7 @@ def rowOf (P : Program) (r : Nat) : CRow :=
   else if r % 2 = 1 then instrRow ((r - 1) / 2) (P.getD ((r - 1) / 2) .halt)
   else .odd ((r - 2) / 2) (evenRow ((r - 2) / 2))
 
-/-- `compileProgram`: the `1 + 2n` rows. -/
+/-- Lean's counterpart of `compileProgram`: the `1 + 2n` rows (equal to it on the bridged programs). -/
 def compile (P : Program) : List CRow := (List.range (1 + 2 * P.length)).map (rowOf P)
 
 /-- A controller state: the row, and the macro sub-state (`launch`, `ret`). -/
@@ -188,10 +191,12 @@ def Live (C : List CRow) (p : Glue × CState) : Prop := ∀ pc, C[p.2.row]? ≠ 
 def Seg (C : List CRow) (k : Nat) (a b : Glue × CState) : Prop :=
   (gStep C)^[k] a = b ∧ ∀ i < k, Live C ((gStep C)^[i] a)
 
+-- [helper]
 theorem seg_one {C : List CRow} {a b : Glue × CState} (h : gStep C a = b) (hl : Live C a) : Seg C 1 a b :=
   ⟨h, fun i hi => by obtain rfl : i = 0 := by omega
                      exact hl⟩
 
+-- [helper]
 theorem seg_trans {C : List CRow} {k m : Nat} {a b c : Glue × CState} (h1 : Seg C k a b) (h2 : Seg C m b c) :
     Seg C (k + m) a c := by
   refine ⟨?_, fun i hi => ?_⟩
@@ -202,13 +207,16 @@ theorem seg_trans {C : List CRow} {k m : Nat} {a b c : Glue × CState} (h1 : Seg
       rw [Nat.add_comm, Function.iterate_add_apply, h1.1]
       exact h2.2 d (by omega)
 
+-- [helper]
 theorem seg_congr {C : List CRow} {k k' : Nat} {a b : Glue × CState} (h : Seg C k a b) (hk : k = k') :
     Seg C k' a b := hk ▸ h
 
+-- [helper]
 theorem seg_refl (C : List CRow) (a : Glue × CState) : Seg C 0 a a :=
   ⟨rfl, fun _ hi => absurd hi (Nat.not_lt_zero _)⟩
 
 /-- The glued step when the origin applies the plain `L`. -/
+-- [helper]
 theorem gstep_plain (C : List CRow) (cs : Fin 5 → Nat) (t : Nat) (q q' : CState)
     (h : cFwd C q (dock (enc cs t)) = (cellMap (dock (enc cs t)), q')) :
     gStep C (enc cs t, q) = (enc cs (t + 1), q') := by
@@ -224,6 +232,7 @@ theorem gstep_plain (C : List CRow) (cs : Fin 5 → Nat) (t : Nat) (q q' : CStat
 /-- A whole macro on counter ray `J` from row `R`: `macroLen` beats from sub-state (0, 0) reach the exit row `e`
     with sub-state (0, 0), never on a halt row. The hypothesis says that the controller's beats inside the macro are
     `gMacro`. -/
+-- [helper]
 theorem macro_seg (C : List CRow) (J : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (R e : Nat)
     (hJ : J.val < 3) (hdec : inc = false → 1 ≤ cs J) (hR : ∀ pc, C[R]? ≠ some (.halt pc))
     (hstep : ∀ t < macroLen inc (cs J),
@@ -264,19 +273,24 @@ theorem macro_seg (C : List CRow) (J : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) 
 /-- The counters `cs` extended to the five rays (the park rays 3, 4 hold value 0). -/
 def ext (v : Counters) : Fin 5 → Nat := fun k => if h : k.val < 3 then v ⟨k.val, h⟩ else 0
 
+-- [helper]
 theorem ext_ray (v : Counters) (j : Fin 3) : ext v (ray j) = v j := by
   simp [ext, ray]
 
+-- [helper]
 theorem ext_3 (v : Counters) : ext v 3 = 0 := rfl
 
+-- [helper]
 theorem ext_4 (v : Counters) : ext v 4 = 0 := rfl
 
+-- [helper]
 theorem ext_update (v : Counters) (j : Fin 3) (x : Nat) :
     Function.update (ext v) (ray j) x = ext (Function.update v j x) := by
   funext k
   fin_cases j <;> fin_cases k <;> simp [ext, ray]
 
 /-- A macro from an encoded even state to the encoded odd state with counter `J` moved by one. -/
+-- [helper]
 theorem macro_enc_seg (C : List CRow) (J : Fin 5) (inc : Bool) (cs : Fin 5 → Nat) (R e : Nat)
     (hJ : J.val < 3) (hdec : inc = false → 1 ≤ cs J) (h3 : cs 3 = 0) (h4 : cs 4 = 0)
     (hR : ∀ pc, C[R]? ≠ some (.halt pc))
@@ -301,7 +315,7 @@ theorem macro_enc_seg (C : List CRow) (J : Fin 5) (inc : Bool) (cs : Fin 5 → N
     have hodd : macroLen inc (cs J) % 2 = 1 := by unfold macroLen; omega
     funext k
     by_cases hk : k = J
-    · subst hk; simp [macroGlue, enc, (macro_r8 inc (cs k) hdec).2]
+    · subst hk; simp [macroGlue, enc, (macro_run inc (cs k) hdec).2]
     · by_cases hk3 : k = 3
       · subst hk3
         simp [macroGlue, enc, hk, h3, show 4 * cs J < macroLen inc (cs J) by unfold macroLen; omega,
@@ -332,9 +346,11 @@ theorem macro_enc_seg (C : List CRow) (J : Fin 5) (inc : Bool) (cs : Fin 5 → N
 
 /-! ## One machine step -/
 
+-- [helper]
 theorem compile_get (P : Program) (r : Nat) (hr : r < 1 + 2 * P.length) : (compile P)[r]? = some (rowOf P r) := by
   simp [compile, hr]
 
+-- [helper]
 theorem rowOf_even (P : Program) (pc : Nat) (ins : Instr) (h : P[pc]? = some ins) :
     rowOf P (evenRow pc) = instrRow pc ins := by
   have h1 : 1 + 2 * pc ≠ 0 := by omega
@@ -342,20 +358,24 @@ theorem rowOf_even (P : Program) (pc : Nat) (ins : Instr) (h : P[pc]? = some ins
   have h3 : (1 + 2 * pc - 1) / 2 = pc := by omega
   simp only [rowOf, evenRow, h1, h2, h3, ↓reduceIte, List.getD_eq_getElem?_getD, h, Option.getD_some]
 
+-- [helper]
 theorem rowOf_odd (P : Program) (pc : Nat) : rowOf P (oddRow pc) = .odd pc (evenRow pc) := by
   have h1 : 2 + 2 * pc ≠ 0 := by omega
   have h2 : ¬ (2 + 2 * pc) % 2 = 1 := by omega
   have h3 : (2 + 2 * pc - 2) / 2 = pc := by omega
   simp only [rowOf, oddRow, h1, h2, h3, ↓reduceIte]
 
+-- [helper]
 theorem lt_of_get {P : Program} {pc : Nat} {ins : Instr} (h : P[pc]? = some ins) : pc < P.length :=
   (List.getElem?_eq_some_iff.1 h).1
 
+-- [helper]
 theorem compile_even (P : Program) (pc : Nat) (ins : Instr) (h : P[pc]? = some ins) :
     (compile P)[evenRow pc]? = some (instrRow pc ins) := by
   have := lt_of_get h
   rw [compile_get P _ (by unfold evenRow; omega), rowOf_even P pc ins h]
 
+-- [helper]
 theorem compile_odd (P : Program) (pc : Nat) (h : pc < P.length) :
     (compile P)[oddRow pc]? = some (.odd pc (evenRow pc)) := by
   rw [compile_get P _ (by unfold oddRow; omega), rowOf_odd]
@@ -365,6 +385,7 @@ theorem compile_odd (P : Program) (pc : Nat) (h : pc < P.length) :
 def encS (s : MState) : Glue × CState := (enc (ext s.2) 0, ⟨evenRow s.1, 0, 0⟩)
 
 /-- The odd row of `n`, then the dispatch of `n`: one plain beat. -/
+-- [helper]
 theorem odd_seg (P : Program) (cs : Fin 5 → Nat) (n : Nat) (hn : n < P.length) :
     Seg (compile P) 1 (enc cs 1, ⟨oddRow n, 0, 0⟩) (enc cs 0, ⟨evenRow n, 0, 0⟩) := by
   have hc := compile_odd P n hn
@@ -376,6 +397,7 @@ theorem odd_seg (P : Program) (cs : Fin 5 → Nat) (n : Nat) (hn : n < P.length)
   · intro pc; simp [hc]
 
 /-- One instruction, from its dispatch to the next dispatch. -/
+-- [helper]
 theorem step_seg (P : Program) (hP : WF P) (s s' : MState) (h : mstep P s = some s') :
     Seg (compile P) (cost P s) (encS s) (encS s') := by
   obtain ⟨pc, v⟩ := s
@@ -433,13 +455,16 @@ theorem step_seg (P : Program) (hP : WF P) (s s' : MState) (h : mstep P s = some
 
 /-! ## Runs -/
 
+-- [helper]
 theorem mrun_succ (P : Program) (n : Nat) (s s1 : MState) (h : mstep P s = some s1) :
     mrun P (n + 1) s = mrun P n s1 := by simp [mrun, h]
 
+-- [helper]
 theorem runTime_succ (P : Program) (n : Nat) (s s1 : MState) (h : mstep P s = some s1) :
     runTime P (n + 1) s = cost P s + runTime P n s1 := by simp [runTime, h]
 
 /-- `n` instructions, from dispatch to dispatch, in `runTime` beats. -/
+-- [helper]
 theorem run_seg (P : Program) (hP : WF P) :
     ∀ (n : Nat) (s s' : MState), mrun P n s = some s' → Seg (compile P) (runTime P n s) (encS s) (encS s') := by
   intro n
@@ -459,6 +484,7 @@ theorem run_seg (P : Program) (hP : WF P) :
       exact seg_trans (step_seg P hP s s1 hs) (ih s1 s' h)
 
 /-- The start row: two plain beats to the dispatch of instruction 0. -/
+-- [helper]
 theorem start_seg (P : Program) (hne : P ≠ []) (v : Counters) :
     Seg (compile P) 2 (enc (ext v) 0, ⟨0, 0, 0⟩) (encS (0, v)) := by
   have hl : 0 < P.length := List.length_pos_iff.2 hne
@@ -471,6 +497,7 @@ theorem start_seg (P : Program) (hne : P ≠ []) (v : Counters) :
   exact seg_trans s0 (odd_seg P (ext v) 0 hl)
 
 /-- On a halt row the controller stays: every beat is plain and keeps the state. -/
+-- [helper]
 theorem halt_stay (C : List CRow) (q : CState) (pc : Nat) (h : C[q.row]? = some (.halt pc)) (cs : Fin 5 → Nat) :
     ∀ m t, (gStep C)^[m] (enc cs t, q) = (enc cs (t + m), q) := by
   intro m
@@ -482,6 +509,7 @@ theorem halt_stay (C : List CRow) (q : CState) (pc : Nat) (h : C[q.row]? = some 
       unfold cFwd; rw [h]
     rw [Function.iterate_succ_apply, gstep_plain C cs t q q hf, ih (t + 1), show t + 1 + m = t + (m + 1) by omega]
 
+-- [helper]
 theorem cost_ge (P : Program) (s s1 : MState) (h : mstep P s = some s1) : 2 ≤ cost P s := by
   obtain ⟨pc, v⟩ := s
   cases hi : P[pc]? with
@@ -492,6 +520,7 @@ theorem cost_ge (P : Program) (s s1 : MState) (h : mstep P s = some s1) : 2 ≤ 
     | dec j n z => simp only [cost, hi]; split_ifs <;> omega
     | halt => simp [mstep, hi] at h
 
+-- [helper]
 theorem runTime_ge (P : Program) : ∀ (n : Nat) (s s' : MState), mrun P n s = some s' → 2 * n ≤ runTime P n s := by
   intro n
   induction n with
@@ -509,6 +538,7 @@ theorem runTime_ge (P : Program) : ∀ (n : Nat) (s s' : MState), mrun P n s = s
 
 /-- In a well-formed program, a state on an instruction that is not a halt has a next state, also on an
     instruction. -/
+-- [helper]
 theorem step_total (P : Program) (hP : WF P) (s : MState) (hs : s.1 < P.length) (hh : ¬ IsHalt P s.1) :
     ∃ s1, mstep P s = some s1 ∧ s1.1 < P.length := by
   obtain ⟨pc, v⟩ := s
@@ -525,6 +555,7 @@ theorem step_total (P : Program) (hP : WF P) (s : MState) (hs : s.1 < P.length) 
     · exact ⟨(z, v), by simp [mstep, hi, hv], hT.2⟩
     · exact ⟨(n, Function.update v j (v j - 1)), by simp [mstep, hi, hv], hT.1⟩
 
+-- [helper]
 theorem run_total (P : Program) (hP : WF P) :
     ∀ (n : Nat) (s : MState), s.1 < P.length →
       (∃ s', mrun P n s = some s' ∧ s'.1 < P.length) ∨ (∃ m s', mrun P m s = some s' ∧ IsHalt P s'.1) := by
@@ -550,6 +581,7 @@ def hStep (C : List CRow) (p : Config × CState) : Config × CState :=
     (cFwd C p.2 (p.1 mat5Id)).2)
 
 /-- The compiled controller writes only on the five rays' slots. -/
+-- [helper]
 theorem cfwd_off (C : List CRow) (q : CState) (v : Dock) (hv : ∀ s, ¬ IsRaySlot s → v s = 0) (s : Fin 24)
     (hs : ¬ IsRaySlot s) : (cFwd C q v).1 s = 0 := by
   unfold cFwd
@@ -562,6 +594,7 @@ theorem cfwd_off (C : List CRow) (q : CState) (v : Dock) (hv : ∀ s, ¬ IsRaySl
     · exact macro_off v _ _ _ _ _ _ hv s hs
   · exact cellMap_off v hv s hs
 
+-- [helper]
 theorem h_onRays (C : List CRow) (y : Config) (q : CState) (hy : OnRays y) : OnRays (hStep C (y, q)).1 := by
   have hv : ∀ s, ¬ IsRaySlot s → y mat5Id s = 0 := by
     intro s hs; by_contra h; obtain ⟨r, n, -, hr⟩ := hy _ _ h; exact hs ⟨r, hr⟩
@@ -595,6 +628,7 @@ theorem h_onRays (C : List CRow) (y : Config) (q : CState) (hy : OnRays y) : OnR
       · right; rw [← opp_plus, ← hr, (thm_24_facets_geometry.2.1 s).1]
       · left; rw [← opp_minus, ← hr, (thm_24_facets_geometry.2.1 s).1]
 
+-- [helper]
 theorem h_restrict (C : List CRow) (y : Config) (q : CState) (hy : OnRays y) :
     gStep C (restrict y, q) = (restrict (hStep C (y, q)).1, (hStep C (y, q)).2) := by
   have hd := dock_restrict y hy
@@ -611,6 +645,7 @@ theorem h_restrict (C : List CRow) (y : Config) (q : CState) (hy : OnRays y) :
 
 /-- The reduction for the compiled controller, run by run: on configurations on the five rays, `k` beats of the
     honeycomb read off the rays are `k` beats of the glued system. -/
+-- [helper]
 theorem h_run (C : List CRow) (k : Nat) : ∀ (y : Config) (q : CState), OnRays y →
     OnRays ((hStep C)^[k] (y, q)).1 ∧
       (gStep C)^[k] (restrict y, q) = (restrict ((hStep C)^[k] (y, q)).1, ((hStep C)^[k] (y, q)).2) := by
@@ -624,6 +659,7 @@ theorem h_run (C : List CRow) (k : Nat) : ∀ (y : Config) (q : CState), OnRays 
     exact this
 
 /-- The honeycomb run, read on the honeycomb, from the glued run of a seed. -/
+-- [helper]
 theorem h_of_glue (C : List CRow) (k : Nat) (v w : Fin 5 → Nat) (q q' : CState)
     (h : (gStep C)^[k] (enc v 0, q) = (enc w 0, q')) :
     (hStep C)^[k] (seed v, q) = (seed w, q') := by
@@ -634,6 +670,7 @@ theorem h_of_glue (C : List CRow) (k : Nat) (v w : Fin 5 → Nat) (q q' : CState
   exact Prod.ext (faithful _ _ hon (seed_onRays _) e1) (Prod.mk.inj hrun).2.symm
 
 /-- The controller state of the honeycomb run is the glued run's. -/
+-- [helper]
 theorem h_ctrl (C : List CRow) (k : Nat) (v : Fin 5 → Nat) (q : CState) :
     ((hStep C)^[k] (seed v, q)).2 = ((gStep C)^[k] (enc v 0, q)).2 := by
   obtain ⟨-, hrun⟩ := h_run C k (seed v) q (seed_onRays _)
@@ -662,16 +699,21 @@ def bennettProgram : Program :=
 /-- The counters `(a, b, c)`. -/
 def cv3 (a b c : Nat) : Counters := fun k => if k = 0 then a else if k = 1 then b else c
 
+-- [helper]
 theorem ext_cv3 (a b c : Nat) : ext (cv3 a b c) = cv a b c := by
   funext k; fin_cases k <;> rfl
 
+-- [helper]
 theorem upd3_0 (a b c x : Nat) : Function.update (cv3 a b c) 0 x = cv3 x b c := by
   funext k; fin_cases k <;> simp [cv3]
+-- [helper]
 theorem upd3_1 (a b c x : Nat) : Function.update (cv3 a b c) 1 x = cv3 a x c := by
   funext k; fin_cases k <;> simp [cv3]
+-- [helper]
 theorem upd3_2 (a b c x : Nat) : Function.update (cv3 a b c) 2 x = cv3 a b x := by
   funext k; fin_cases k <;> simp [cv3]
 
+-- [helper]
 theorem bennett_wf : WF bennettProgram := by
   intro i ins h
   have hl := lt_of_get h
@@ -684,6 +726,7 @@ theorem bennett_wf : WF bennettProgram := by
      simp [Targets])
 
 /-- Loop 1, one iteration: `(a + 1, b, c)` to `(a, b + 2, c + 1)` in 4 steps and `4a + 8b + 4c + 52` beats. -/
+-- [helper]
 theorem bm_loop1_step (a b c : Nat) :
     mrun bennettProgram 4 (0, cv3 (a + 1) b c) = some (0, cv3 a (b + 2) (c + 1)) ∧
       runTime bennettProgram 4 (0, cv3 (a + 1) b c) = 4 * a + 8 * b + 4 * c + 52 := by
@@ -700,6 +743,7 @@ theorem bm_loop1_step (a b c : Nat) :
   simp [cost, bennettProgram, cv3, runTime]
   ring
 
+-- [helper]
 theorem mrun_add (P : Program) (n m : Nat) (s s1 : MState) (h : mrun P n s = some s1) :
     mrun P (n + m) s = mrun P m s1 ∧ runTime P (n + m) s = runTime P n s + runTime P m s1 := by
   induction n generalizing s with
@@ -717,6 +761,7 @@ theorem mrun_add (P : Program) (n m : Nat) (s s1 : MState) (h : mrun P n s = som
         runTime_succ P n s s2 hs, h1, h2]
       exact ⟨rfl, by ring⟩
 
+-- [helper]
 theorem bm_loop1 (a : Nat) : ∀ b c : Nat,
     mrun bennettProgram (4 * a) (0, cv3 a b c) = some (0, cv3 0 (b + 2 * a) (c + a)) ∧
       runTime bennettProgram (4 * a) (0, cv3 a b c) = 12 * a * a + 8 * a * b + 4 * a * c + 40 * a := by
@@ -731,6 +776,7 @@ theorem bm_loop1 (a : Nat) : ∀ b c : Nat,
       show b + 2 + 2 * a = b + 2 * (a + 1) by ring, show c + 1 + a = c + (a + 1) by ring]
     exact ⟨rfl, by ring⟩
 
+-- [helper]
 theorem bm_loop2 (c : Nat) : ∀ a b : Nat,
     mrun bennettProgram (2 * c) (4, cv3 a b c) = some (4, cv3 (a + c) b 0) ∧
       runTime bennettProgram (2 * c) (4, cv3 a b c) = 4 * a * c + 4 * c * c + 20 * c := by
@@ -755,6 +801,7 @@ theorem bm_loop2 (c : Nat) : ∀ a b : Nat,
 
 /-- Bennett's program on the machine: `(c1, c2, 0)` reaches the halt at instruction 6 with `(c1, c2 + 2 c1, 0)` after
     `6 c1 + 2` steps, in `bennettTime c1 c2 - 2` beats. -/
+-- [helper]
 theorem bm_run (c1 c2 : Nat) :
     mrun bennettProgram (6 * c1 + 2) (0, cv3 c1 c2 0) = some (6, cv3 c1 (c2 + 2 * c1) 0) ∧
       2 + runTime bennettProgram (6 * c1 + 2) (0, cv3 c1 c2 0) = bennettTime c1 c2 := by
@@ -822,7 +869,9 @@ def bridgePrograms : List Program := Generated.counterCompilerPrograms.map decod
 /-- Bridge for `Vibe.Generated.CounterCompiler`: the six programs decode faithfully (they code back to the table),
     the first is `bennettProgram`, `compile` of each gives the rows `compileProgram` of
     `code/compute/counter-compiler.ts` gives, `MACRO_SCHEDULES` are the schedules `firstSym`, `launchG`,
-    `ret1Sym`, `retDone`, `ret2Sym` (INC then DEC), and counter `j` lives on ray `j`'s slots. -/
+    `ret1Sym`, `retDone`, `ret2Sym` (INC then DEC), and counter `j` lives on ray `j`'s slots. This ties Lean's
+    `compile` to the code's tables on these six programs only; it is not a proof of `compileProgram` or of the
+    code's macro beat in general. -/
 theorem gen_counter_compiler_eq :
     bridgePrograms.map (fun P => P.flatMap instrCode) = Generated.counterCompilerPrograms ∧
     bridgePrograms.head? = some bennettProgram ∧
