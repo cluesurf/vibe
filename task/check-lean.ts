@@ -831,6 +831,14 @@ const REQUIRED_THEOREMS = [
   'thm_counter_ray_dec',
   'thm_counter_ray_idle',
   'thm_counter_ray_zero_test',
+  // Vibe.Compute.BennettCounter3434 (7 headline: Bennett's program (c1, c2, 0) -> (c1, c2 + 2 c1, 0) on the honeycomb for every (c1, c2): the coupled system U_sys (17-phase origin controller on cell 0, U_rev elsewhere) takes the encoded seed to the encoded result at haltEven in exactly 16 c1^2 + 8 c1 c2 + 60 c1 + 6 beats (6, 354, 746 on (0,2), (3,1), (5,1)); an inverse V undoes every beat of that run, V(U_sys x) = x along the run only, U_sys is not a bijection; the reduction: on configurations on the five rays U_sys is the glued 5-line system, rays meet only at the origin, cells of a ray distinct by Pell heights h_(n+2) = 6 h_(n+1) - h_n; the controller table read off controllerForward, bridged. One fixed program, not universality; added structure 12 symbols per port and one origin controller)
+  'gen_bennett_controller_eq',
+  'thm_bennett_reduction',
+  'thm_bennett_ray_cells',
+  'thm_bennett_glued',
+  'thm_bennett_time',
+  'thm_bennett_counter',
+  'thm_bennett_reversal',
   // Vibe.Compute.Coxeter3434 (7 headline: the {3,4,3,4} tiles as the group of the 24 facet reflections of the right-angled 24-cell over Z[sqrt 2]; s_g^2 = 1, (s_g s_h)^2 = 1 exactly when facets g and h share a 2-face, Gram values 2 r_g.r_h - 2; det s_g = -1; each color a perfect matching of Round.lean oriented shorter tile first; the round's mates compose to x -> x w, w = s_0 ... s_23; bridges of Generated/Coxeter3434: the lab space's commutation graph and forward color order. The Cayley graph = tile graph identification is the model, not proved)
   'thm_coxeter_gen_gram',
   'thm_coxeter_gen_relations',
@@ -845,6 +853,22 @@ const REQUIRED_THEOREMS = [
   'thm_coxeter_orbit_injective',
   'thm_coxeter_orbit_no_invariant_mirror',
   'thm_coxeter_orbit_meetings_finite',
+  // Vibe.Compute.FiniteInteraction3434 (5 headline: on {3,4,3,4} under the forward or reversed generator schedule, a rule moved by occupancy with sigma = swap carries a lone excitation from u to u W^t; from any start with n tiles off the background the interactions (round, position, tile) are finite, at most 24 n^2, all before some round N, and from N on every round is the free-flight round of fullSwap; the 6 cells of type T2, T3 satisfy it, so no Turing machine from a finite start there; T0, T1 (occupancy static) meet forever on the tiles 1 and s_0)
+  'thm_fi3434_lone_translated',
+  'thm_fi3434_occupancy_finite',
+  'thm_fi3434_species_cells',
+  'thm_fi3434_static_meet_forever',
+  'thm_fi3434_static_cells',
+  // Vibe.Compute.LineEmbedding3434 (9 headline: a declared two-color schedule on facets a, b without a shared 2-face, parity orientation (det +1 leads on a, det -1 on b), other 22 colors idle; the cosets of the infinite dihedral group <s_a, s_b> are brick lines, embed a b r: 2k -> r (s_a s_b)^k, 2k+1 -> r (s_a s_b)^k s_a, injective, every tile on one line, lines partition the tiles; rounds commute with pulling back along any schedule morphism; on {3,4,3,4} the round of the schedule read on a line is the brick round of the pulled-back line, any rule, any rounds, any configuration elsewhere; the Kleene neg (width 9) and min, max (width 12) layouts and the T5 counter transfer by the embedding (counter: the one -1 of the whole honeycomb at embed (c + n) or embed (c - n), every other tile vacuum); any finite family of line configurations on distinct lines runs in parallel, no tone passes between lines; infinitely many distinct lines when a, b are not antipodal; the orientation is immaterial only for swap-symmetric rules, none of the 16 Kleene layouts has one)
+  'thm_line_embedding_pullback',
+  'thm_line_embedding_iso',
+  'thm_line_embedding_round',
+  'thm_line_embedding_kleene_neg',
+  'thm_line_embedding_kleene_min_max',
+  'thm_line_embedding_counter',
+  'thm_line_embedding_parallel',
+  'thm_line_embedding_many_lines',
+  'thm_line_embedding_orientation',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

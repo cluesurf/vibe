@@ -1069,6 +1069,17 @@ private def manifest_Compute_CounterRay3434 : List Unit := [
   checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_zero_test)
 ]
 
+/-- `Vibe.Compute.BennettCounter3434` (7 headline theorems). -/
+private def manifest_Compute_BennettCounter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.BennettCounter3434.gen_bennett_controller_eq),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_reduction),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_ray_cells),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_glued),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_time),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_counter),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_reversal)
+]
+
 /-- `Vibe.Compute.Coxeter3434` (7 headline theorems). -/
 private def manifest_Compute_Coxeter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram),
@@ -1087,4 +1098,26 @@ private def manifest_Compute_CoxeterOrbit3434 : List Unit := [
   checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_injective),
   checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_no_invariant_mirror),
   checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_meetings_finite)
+]
+
+/-- `Vibe.Compute.FiniteInteraction3434` (5 headline theorems). -/
+private def manifest_Compute_FiniteInteraction3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_lone_translated),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_occupancy_finite),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_species_cells),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_meet_forever),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_cells)
+]
+
+/-- `Vibe.Compute.LineEmbedding3434` (9 headline theorems). -/
+private def manifest_Compute_LineEmbedding3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_pullback.{0, 0}),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_iso),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_round),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_neg),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_min_max),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_counter),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_parallel),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
 ]

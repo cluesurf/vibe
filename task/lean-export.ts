@@ -57,10 +57,22 @@ import {
 } from '@/code/rule/bare-beat'
 import { q2rMove } from '@/code/rule/spin-one-q2r'
 import {
+  CONTROLLER_PHASES,
+  type ControllerPhase,
+  type ControllerStep,
+  F as COUNTER_F,
+  G as COUNTER_G,
+  H as COUNTER_H,
   LINES as COUNTER_LINES,
+  M as COUNTER_M,
   OPPOSITE_SLOT as COUNTER_OPPOSITE_SLOT,
+  PARK_LAND,
+  PARK_WAIT,
+  SLOT_COUNT as COUNTER_SLOT_COUNT,
   SYMBOL_COUNT as COUNTER_SYMBOL_COUNT,
   TRANSPORTS as COUNTER_TRANSPORTS,
+  cellLineMap as counterCellLineMap,
+  controllerForward,
   lineMap as counterLineMap,
   lineMapInverse as counterLineMapInverse,
 } from '@/code/compute/counter-ray'
@@ -1931,6 +1943,162 @@ export function exportCoxeter3434(): string {
   })
 }
 
+// The 17-phase origin controller of counter-ray.ts (Bennett's program), read off controllerForward itself one phase
+// at a time on a few probe vectors, never by tabulating the origin's content: both park tokens waiting (the first
+// beat of a macro, or a plain beat), the counter's minus port holding M (the zero test of a dispatch), and one symbol
+// on the counter's minus port (which return a macro absorbs, and when it exits). One row of 9 Nats per phase, in
+// CONTROLLER_PHASES order:
+//   plain     0, 0,   0,   next, 0,     0,       0,    0,       0
+//   dispatch  1, ray, 0,   zero, macro, exit,    0,    0,       0
+//   macro     2, ray, inc, exit, first, launchG, ret1, retDone, ret2
+//   halt      3, 0,   0,   0,    0,     0,       0,    0,       0
+// with ray the index (0, 1, 2) of the counter's line in LINES. Also the park ports PARK_WAIT and PARK_LAND. The
+// export refuses on any probe that fits none of these shapes.
+const BENNETT_CONTROLLER_SOURCES = ['code/compute/counter-ray.ts'] as const
+
+function bennettControllerRow(phase: ControllerPhase): number[] {
+  const index = (p: ControllerPhase): number => CONTROLLER_PHASES.indexOf(p)
+  const fail = (msg: string): never => {
+    throw new Error(`bennett controller export: phase ${phase}: ${msg}`)
+  }
+  const blank = (): Uint8Array => new Uint8Array(COUNTER_SLOT_COUNT)
+  const parked = blank()
+
+  parked[PARK_WAIT[0]] = COUNTER_M
+  parked[PARK_WAIT[1]] = COUNTER_M
+
+  const isPlain = (ports: Uint8Array, step: ControllerStep): boolean => {
+    const plain = counterCellLineMap(ports)
+
+    return step.ports.every((v, s) => v === plain[s]) && step.controller.launch === 0 && step.controller.ret === 0
+  }
+  let start: ControllerStep
+
+  try {
+    start = controllerForward(parked, { phase, launch: 0, ret: 0 })
+  } catch {
+    if (phase !== 'haltEven') {
+      fail('throws at sub-state (0, 0)')
+    }
+
+    return [3, 0, 0, 0, 0, 0, 0, 0, 0]
+  }
+
+  if (isPlain(parked, start)) {
+    return [0, 0, 0, index(start.controller.phase), 0, 0, 0, 0, 0]
+  }
+
+  // a macro beat at sub-state (0, 0) launches its first pulse on the counter's plus port
+  const plus = start.ports.findIndex(v => v === COUNTER_F || v === COUNTER_H)
+  const ray = COUNTER_LINES.findIndex(([a]) => a === plus)
+
+  if (ray < 0 || ray > 2) {
+    fail(`no first pulse on a counter line (slot ${plus})`)
+  }
+
+  const minus = COUNTER_LINES[ray]![1]
+  const first = start.ports[plus]!
+  const mac = start.controller.phase
+  let launchG = -1
+
+  for (let l = 1; l <= 11 && launchG < 0; l++) {
+    if (controllerForward(parked, { phase: mac, launch: l, ret: 1 }).ports[plus] === COUNTER_G) {
+      launchG = l
+    }
+  }
+
+  if (launchG < 0) {
+    fail('no launch of G')
+  }
+
+  const withMinus = (x: number): Uint8Array => {
+    const ports = blank()
+
+    ports[minus] = x
+
+    return ports
+  }
+  const symbols = Array.from({ length: COUNTER_SYMBOL_COUNT - 1 }, (_, i) => i + 1)
+  const ret1s = symbols.filter(x => controllerForward(withMinus(x), { phase: mac, launch: launchG + 1, ret: 0 }).controller.ret === 1)
+
+  if (ret1s.length !== 1) {
+    fail(`absorbs ${ret1s.length} symbols at ret 0`)
+  }
+
+  let retDone = -1
+  let ret2 = -1
+  let exit = -1
+
+  for (let r = 1; r <= 10 && retDone < 0; r++) {
+    for (const x of symbols) {
+      let step: ControllerStep | undefined
+
+      try {
+        step = controllerForward(withMinus(x), { phase: mac, launch: launchG + 1, ret: r })
+      } catch {
+        step = undefined
+      }
+
+      if (step !== undefined && step.controller.phase !== mac) {
+        if (retDone >= 0) {
+          fail(`exits on two symbols at ret ${r}`)
+        }
+
+        retDone = r
+        ret2 = x
+        exit = index(step.controller.phase)
+      }
+    }
+  }
+
+  if (retDone < 0) {
+    fail('never exits')
+  }
+
+  if (mac === phase) {
+    return [2, ray, first === COUNTER_F ? 1 : 0, exit, first, launchG, ret1s[0]!, retDone, ret2]
+  }
+
+  // a dispatch: the first beat of a DEC macro, or a plain beat when the zero test reads M
+  const zeroPorts = parked.slice()
+
+  zeroPorts[minus] = COUNTER_M
+
+  const zero = controllerForward(zeroPorts, { phase, launch: 0, ret: 0 })
+
+  if (first !== COUNTER_H || !isPlain(zeroPorts, zero)) {
+    fail('a dispatch must start a DEC macro and take a plain beat on its zero test')
+  }
+
+  return [1, ray, 0, index(zero.controller.phase), index(mac), exit, 0, 0, 0]
+}
+
+export function exportBennettController(): string {
+  const rows = CONTROLLER_PHASES.map(p => bennettControllerRow(p).join(', '))
+  const parks = [PARK_WAIT[0], PARK_WAIT[1], PARK_LAND[0], PARK_LAND[1]].map(String)
+  const body = [
+    '/-- The 17 phases of `controllerForward` of counter-ray.ts, 9 entries each in `CONTROLLER_PHASES` order: plain',
+    '    `0, 0, 0, next`; dispatch `1, ray, 0, zero, macro, exit`; macro `2, ray, inc, exit, first, launchG, ret1,',
+    '    retDone, ret2`; halt `3`; zero padded. -/',
+    `def bennettControllerTable : List Nat :=\n  ${leanList(rows, '  ')}`,
+    '',
+    '/-- `PARK_WAIT` and `PARK_LAND` of counter-ray.ts. -/',
+    `def bennettParkSlots : List Nat :=\n  ${leanList(parks, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...BENNETT_CONTROLLER_SOURCES],
+      lines: [
+        'Exports the 17-phase origin controller of Bennett\'s program, read off controllerForward phase by',
+        'phase on probe vectors, and the park ports.',
+        'Bridge: Vibe.Compute.BennettCounter3434 (gen_bennett_controller_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
 export const LEAN_EXPORTS: readonly LeanExport[] = [
   {
     name: 'PairRuleTable',
@@ -2038,6 +2206,13 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.ReversibleCounter3434',
     bridges: ['gen_counter_line_eq', 'gen_counter_lines_eq', 'gen_counter_frames_eq'],
     render: exportCounterRay,
+  },
+  {
+    name: 'BennettController',
+    sources: BENNETT_CONTROLLER_SOURCES,
+    bridgeModule: 'Vibe.Compute.BennettCounter3434',
+    bridges: ['gen_bennett_controller_eq'],
+    render: exportBennettController,
   },
   {
     name: 'Coxeter3434',
