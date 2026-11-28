@@ -115,7 +115,13 @@ export function streamSourceTable(mesh: Mesh): Int32Array {
     const base = cell * degree
 
     for (let direction = 0; direction < degree; direction++) {
-      const source = mesh.neighbour(cell, mesh.opposite(direction))
+      const source = requireNeighbour(
+        mesh,
+        cell,
+        direction,
+        mesh.neighbour(cell, mesh.opposite(direction)),
+        'streamSourceTable',
+      )
 
       table[base + direction] = source * degree + direction
     }
@@ -145,7 +151,15 @@ export function beatInto(input: {
   const dd = dst.data
 
   for (let i = 0; i < table.length; i++) {
-    dd[i] = sd[table[i]!] ?? 0
+    const source = table[i]!
+
+    if (source < 0 || source >= sd.length) {
+      throw new Error(
+        `lattice-gas (beatInto): invalid stream source index ${source} at slot ${i}`,
+      )
+    }
+
+    dd[i] = sd[source]!
   }
 }
 
@@ -240,9 +254,16 @@ export function streamReflecting(
     for (let direction = 0; direction < degree; direction++) {
       const source = mesh.neighbour(cell, mesh.opposite(direction))
 
-      output[base + direction] = active(source)
-        ? (input[source * degree + direction] ?? 0)
-        : (input[base + mesh.opposite(direction)] ?? 0)
+      if (source < -1 || source >= mesh.cellCount) {
+        throw new Error(
+          `lattice-gas (streamReflecting): out-of-range neighbour ${source} at cell ${cell}, direction ${direction}`,
+        )
+      }
+
+      output[base + direction] =
+        source >= 0 && active(source)
+          ? (input[source * degree + direction] ?? 0)
+          : (input[base + mesh.opposite(direction)] ?? 0)
     }
   }
 

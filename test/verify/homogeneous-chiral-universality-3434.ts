@@ -1,9 +1,9 @@
 // Homogeneous Chiral Universality Verification Suite on 4D {3,4,3,4}
 //
-// Strictly standalone (ZERO external imports, ends with `export {}`), strictly deterministic
-// (ZERO Math.random(), exact BigInt O^+(4,1; Z[sqrt(2)]) matrix arithmetic), strict TypeScript
-// clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters), and
-// laptop-safe (< 10 s, < 200 MB RSS).
+// Strictly standalone (Node built-ins only for live Lean cross-check in Gate H6, ends with `export {}`),
+// strictly deterministic (ZERO Math.random(), exact BigInt O^+(4,1; Z[sqrt(2)]) matrix arithmetic),
+// strict TypeScript clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
+// and laptop-safe (< 10 s, < 200 MB RSS).
 //
 // SIX MACHINE-CERTIFIED VERIFICATION GATES (H1-H6):
 //   GATE H1: Exact W(F_4)^+ Symmetry, Sharp Chirality Threshold (k=1 obstructed, k=2 resolved
@@ -36,6 +36,10 @@
 //   GATE H6: Spectral Sharpness Summary Cross-Check (exact BigInt inequalities of Vibe.SpectralSharpExt:
 //            913/80 < 387141227/33670000 < 11.4982 < 11.5, width < 0.086, > 10.2x tighter than Depth-1,
 //            lambda_gap >= 420938773/808080000 > 25/48 > 13/25 = 0.52).
+
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const T_START_MS = performance.now()
 
@@ -2423,28 +2427,169 @@ function runGateH5(): void {
 // GATE H6: SPECTRAL SHARPNESS SUMMARY CROSS-CHECK (Vibe.SpectralSharpExt EXACT BIGINT INEQUALITIES)
 // =================================================================================================
 
+function stripLeanComments(src: string): string {
+  let out = ''
+  let i = 0
+  let blockDepth = 0
+  let inString = false
+  while (i < src.length) {
+    const ch = src[i]!
+    const next = i + 1 < src.length ? src[i + 1]! : ''
+    if (blockDepth > 0) {
+      if (ch === '/' && next === '-') {
+        blockDepth++
+        i += 2
+      } else if (ch === '-' && next === '/') {
+        blockDepth--
+        i += 2
+      } else {
+        if (ch === '\n') out += '\n'
+        i++
+      }
+      continue
+    }
+    if (inString) {
+      if (ch === '\\' && i + 1 < src.length) {
+        i += 2
+        continue
+      }
+      if (ch === '"') inString = false
+      i++
+      continue
+    }
+    if (ch === '/' && next === '-') {
+      blockDepth = 1
+      i += 2
+      continue
+    }
+    if (ch === '-' && next === '-') {
+      while (i < src.length && src[i] !== '\n') i++
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+      i++
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
+function resolveSpectralSharpExtPath(): string {
+  const cwdCandidate = join(process.cwd(), 'code/proof/Vibe/SpectralSharpExt.lean')
+  if (existsSync(cwdCandidate)) return cwdCandidate
+  if (import.meta.url.startsWith('file://')) {
+    const relCandidate = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../code/proof/Vibe/SpectralSharpExt.lean',
+    )
+    if (existsSync(relCandidate)) return relCandidate
+  }
+  throw new Error(
+    `Cannot locate code/proof/Vibe/SpectralSharpExt.lean from cwd=${process.cwd()}`,
+  )
+}
+
 function runGateH6(): void {
   console.log('\n=================================================================================')
-  console.log('GATE H6: SPECTRAL SHARPNESS SUMMARY CROSS-CHECK (Vibe.SpectralSharpExt)')
+  console.log('GATE H6: LIVE LEAN SPECTRAL SHARPNESS CROSS-CHECK (Vibe.SpectralSharpExt)')
   console.log('=================================================================================')
 
-  // Exact rational endpoints certified inside Lean 4 (Vibe.SpectralSharpExt Theorem 9):
-  //   Depth-1 bracket: [11049/1000, 3325977059/278900000]
-  //   Depth-2 bracket: [913/80, 387141227/33670000]
-  const loNum = 913n
-  const loDen = 80n
-  const hiNum = 387141227n
-  const hiDen = 33670000n
-  const wNum = 57647040n
-  const wDen = 673400000n
-  const d1LoNum = 11049n
-  const d1LoDen = 1000n
-  const d1HiNum = 3325977059n
-  const d1HiDen = 278900000n
-  const walkDen = 808080000n
-  const gapNum = 420938773n
-  const d1GapNum = 3367622941n
-  const d1GapDen = 6693600000n
+  // Live cross-layer read: parse exact certified rational endpoints directly from
+  // code/proof/Vibe/SpectralSharpExt.lean (`theorem thm_sse_combined_spectral_bracket`).
+  const leanPath = resolveSpectralSharpExtPath()
+  const leanRaw = readFileSync(leanPath, 'utf8')
+  const leanClean = stripLeanComments(leanRaw)
+
+  const bannedMatch = leanClean.match(/\b(sorry|admit|axiom|native_decide)\b/)
+  const leanZeroBanned = bannedMatch === null
+
+  const thmIdx = leanClean.indexOf('theorem thm_sse_combined_spectral_bracket')
+  if (thmIdx < 0) {
+    throw new Error('theorem thm_sse_combined_spectral_bracket must exist in SpectralSharpExt.lean')
+  }
+  const thmBody = leanClean.slice(thmIdx)
+
+  const loMatch = thmBody.match(
+    /\((\d+)\s*\*\s*\(48\s*\*\s*sseCFExactUp0Quad[^)]*\)\s*>\s*(\d+)\s*\*\s*sseCFExactNormSq/,
+  )
+  const hiMatch = thmBody.match(
+    /QPos\.le\s*\(sseD2RowSumQPos\s+u\)\s*⟨(\d+),\s*(\d+),\s*by\s+decide⟩/,
+  )
+  const walkMatch = thmBody.match(
+    /QPos\.le\s*\(QPos\.divPos\s*\(sseD2RowSumQPos\s+u\)\s*24\s*\(by\s+decide\)\)\s*⟨(\d+),\s*(\d+),\s*by\s+decide⟩/,
+  )
+  const d1LoMatch = thmBody.match(/\((\d+)\s*\*\s*(\d+)\s*<\s*(\d+)\s*\*\s*(\d+)\s*∧/)
+  const d1HiMatch = thmBody.match(/115\s*\*\s*(\d+)\s*<\s*(\d+)\s*\*\s*10\)/)
+  const widthMatch = thmBody.match(
+    /QPos\.eq\s*\(QPos\.add\s*⟨(\d+),\s*(\d+),\s*by\s+decide⟩\s*⟨(\d+),\s*(\d+),\s*by\s+decide⟩\)\s*⟨(\d+),\s*(\d+),\s*by\s+decide⟩/,
+  )
+  const gapMatch = thmBody.match(/25\s*\*\s*(\d+)\s*<\s*(\d+)\s*\*\s*48/)
+
+  if (
+    loMatch === null ||
+    hiMatch === null ||
+    walkMatch === null ||
+    d1LoMatch === null ||
+    d1HiMatch === null ||
+    widthMatch === null ||
+    gapMatch === null
+  ) {
+    throw new Error(
+      'Failed to parse all certified rational endpoints from thm_sse_combined_spectral_bracket',
+    )
+  }
+
+  const loDen = BigInt(loMatch![1]!)
+  const loNum = BigInt(loMatch![2]!)
+  const hiNum = BigInt(hiMatch![1]!)
+  const hiDen = BigInt(hiMatch![2]!)
+  const walkHiNum = BigInt(walkMatch![1]!)
+  const walkDen = BigInt(walkMatch![2]!)
+  const d1LoNum = BigInt(d1LoMatch![1]!)
+  const d1LoRefDen = BigInt(d1LoMatch![2]!)
+  const d1LoRefNum = BigInt(d1LoMatch![3]!)
+  const d1LoDen = BigInt(d1LoMatch![4]!)
+  const d1HiDen = BigInt(d1HiMatch![1]!)
+  const d1HiNum = BigInt(d1HiMatch![2]!)
+  const wLoNum = BigInt(widthMatch![1]!)
+  const wLoDen = BigInt(widthMatch![2]!)
+  const wNum = BigInt(widthMatch![3]!)
+  const wDen = BigInt(widthMatch![4]!)
+  const wHiNum = BigInt(widthMatch![5]!)
+  const wHiDen = BigInt(widthMatch![6]!)
+  const gapWalkDen = BigInt(gapMatch![1]!)
+  const gapNum = BigInt(gapMatch![2]!)
+
+  // Exact Depth-1 normalized gap denominator = 24 * d1HiDen, numerator = 24 * d1HiDen - d1HiNum
+  const d1GapDen = 24n * d1HiDen
+  const d1GapNum = d1GapDen - d1HiNum
+
+  const parsedConsistency =
+    walkHiNum === hiNum &&
+    d1LoRefNum === loNum &&
+    d1LoRefDen === loDen &&
+    wLoNum === loNum &&
+    wLoDen === loDen &&
+    wHiNum === hiNum &&
+    wHiDen === hiDen &&
+    gapWalkDen === walkDen
+
+  const parsedExpectedEndpoints =
+    loNum === 913n &&
+    loDen === 80n &&
+    hiNum === 387141227n &&
+    hiDen === 33670000n &&
+    d1LoNum === 11049n &&
+    d1LoDen === 1000n &&
+    d1HiNum === 3325977059n &&
+    d1HiDen === 278900000n &&
+    wNum === 57647040n &&
+    wDen === 673400000n &&
+    walkDen === 808080000n &&
+    gapNum === 420938773n
 
   const c1 = d1LoNum * loDen < loNum * d1LoDen // 11.049 < 11.4125
   const c2 = loNum * hiDen < hiNum * loDen // 913/80 < 387141227/33670000
@@ -2466,7 +2611,20 @@ function runGateH6(): void {
     gapNum * 1920n < 1007n * walkDen &&
     d1GapNum * walkDen < gapNum * d1GapDen
 
-  const allExact = c1 && c2 && c3 && c4 && c5 && c6 && c7 && c8 && c9 && c10
+  const allExact =
+    leanZeroBanned &&
+    parsedConsistency &&
+    parsedExpectedEndpoints &&
+    c1 &&
+    c2 &&
+    c3 &&
+    c4 &&
+    c5 &&
+    c6 &&
+    c7 &&
+    c8 &&
+    c9 &&
+    c10
   const hiFloat = Number(hiNum) / Number(hiDen)
   const wFloat = Number(wNum) / Number(wDen)
   const gapFloat = Number(gapNum) / Number(walkDen)
@@ -2475,9 +2633,9 @@ function runGateH6(): void {
   recordCheck(
     'H6',
     'H6.1',
-    'Vibe.SpectralSharpExt exact BigInt inequalities (rho bracket, width, >10.2x tightening & lambda_gap)',
+    'Live Vibe.SpectralSharpExt.lean parse & exact BigInt inequalities (Depth-1/Depth-2 brackets, width & lambda_gap)',
     allExact,
-    `rho in [11.4125, ${hiFloat.toFixed(6)}] (width=${wFloat.toFixed(6)} < 0.086, ${ratioFloat.toFixed(2)}x tighter than Depth-1), lambda_gap >= ${gapFloat.toFixed(6)} > 25/48 > 0.52`,
+    `parsed SpectralSharpExt.lean (zeroBanned=${leanZeroBanned}, exactMatch=${parsedExpectedEndpoints}): D2=[${loNum}/${loDen}, ${hiNum}/${hiDen}]=[11.4125, ${hiFloat.toFixed(6)}] (w=${wFloat.toFixed(6)} < 0.086, ${ratioFloat.toFixed(2)}x tighter than D1=[${d1LoNum}/${d1LoDen}, ${d1HiNum}/${d1HiDen}]), lambda_gap >= ${gapNum}/${walkDen}=${gapFloat.toFixed(6)} > 25/48 > 0.52`,
   )
 }
 

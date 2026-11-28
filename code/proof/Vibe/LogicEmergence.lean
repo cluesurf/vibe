@@ -6,6 +6,7 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Vibe.StandardModelMathlib
+public import Vibe.UniversalityObstructions
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -40,15 +41,22 @@ Headline theorems (`0 sorry`, `0 axiom`, `0 native_decide`, `#print axioms` clea
    transitivity, pullback law for left-strict / right-constrained, incompatible-constraints
    counterexample on a single base, and right-constrained failure `C_stab` witness.
 6. `thm_le_vibe_z2_parity_and_z6_quotient_emergence`: Abstract invariant-sector `StrictEmergence`
-   theorem (ready to plug directly into `fockBeat`), concrete `Fin 48 → ZMod 2` parity-preserving
-   beat with surjectivity and `IsStrictlyRicher`, and certified `ZMod 6` SM center quotient
+   theorem, an elementary classical `Fin 48 → ℤ` parity-preserving surrogate (`leParityMicroSys`,
+   `c ↦ c + 2` — a toy classical witness illustrating `StrictEmergence` onto `Fin 48 → ZMod 2`,
+   NOT the quantum 8-layer `fockBeat`), and certified `ZMod 6` SM center quotient
    `ConstrainedEmergence` linked directly to `thm_ml_z6_sm_quotient_and_baryon_quantization`
    with the `u_R^c` vs `d_R^c` richness witness.
 7. `thm_le_vibe_d4_triality_torus_emergence`: Directly linked to `Vibe.StandardModelMathlib.mlD4Triality`:
    exact `StrictEmergence` onto `Fin 4 → ZMod 3`, surjectivity & richness, exact order-3
    periodicity `step^[3] = id` on lattice and torus, `Fintype.card (Fin 4 → ZMod 3) = 81`, and
    exact `9` fixed points matching `(mlD4Triality - 1).det = 9`.
--/
+8. `thm_le_fockbeat_z2_48_emergence_bridge`: Direct non-surrogate bridge from `LogicEmergence.DynSys`
+   to the actual 8-layer infinite-honeycomb quantum beat `Vibe.FockBeat.fockBeat χ` and
+   `Vibe.UniversalityObstructions.thm_univ_z216_parity_and_role_multiset_all_time`, certifying
+   all-time (`∀ t : ℕ`) forward invariance of all `2^48` `ℤ_2^{48}` line-tone-role parity sectors,
+   all 4 per-(tone, role) counts, and total activity under `⟨fockBeat χ⟩.step^[t]`, exact zero
+   transition amplitude between distinct parity sectors, and strict richness `IsStrictlyRicher`
+   of the parity map on `HoneycombConfig` witnessed by `v1Config` vs an explicit 2-particle pair. -/
 
 set_option autoImplicit false
 
@@ -545,7 +553,12 @@ theorem thm_le_constrained_asymmetry_and_non_transitivity :
       have hBad : (Ψ ∘ Φ) (μ.step 0) = (Ψ ∘ Φ) (μ.step 2) := h0.trans h2.symm
       revert hBad; decide
 
-/-- Concrete 48-channel integer occupation beat preserving all `48` `ZMod 2` line-tone-role parities. -/
+/-- Elementary classical 48-channel integer-occupation surrogate (`c ↦ c + 2`) preserving all
+    `48` `ZMod 2` parities.
+    **Honest Scope Disclosure:** `leParityMicroSys` is a minimal classical toy surrogate witnessing
+    `StrictEmergence` onto `Fin 48 → ZMod 2`, NOT the quantum 8-layer `{3,4,3,4}` Fock beat. For
+    the direct bridge to the literal quantum beat `Vibe.FockBeat.fockBeat` and
+    `Vibe.UniversalityObstructions`, see `thm_le_fockbeat_z2_48_emergence_bridge` below. -/
 def leParityMicroSys : DynSys (Fin 48 → ℤ) :=
   ⟨fun c k => c k + 2⟩
 
@@ -730,6 +743,144 @@ theorem thm_le_vibe_d4_triality_torus_emergence :
   refine ⟨hStrict, hSurj, hRich, hLat3, hTor3, hCard81, hFix9, ?_⟩
   rw [hFix9, hDetM1]
   rfl
+
+/-! ### Direct Bridge to `Vibe.FockBeat.fockBeat` & `Vibe.UniversalityObstructions` -/
+
+/-- Exact `ℤ_2^{48}` parity coarse-graining map on infinite-honeycomb Fock basis configurations
+    `HoneycombConfig`, encoding `(l, sign, role) ↦ univLineToneRoleParity l sign r c`. -/
+def leConfigParity48 (c : HoneycombConfig) : Fin 12 → Bool → Bool → Bool :=
+  fun l b r => univLineToneRoleParity l (if b then .pos else .neg) r c
+
+/-- Quantum Fock-space dynamical system `⟨fockBeat χ⟩ : DynSys (FockVec NinthLoc6 HoneycombConfig)`
+    driven by the literal 8-layer `{3,4,3,4}` unitary beat `Vibe.FockBeat.fockBeat χ`. -/
+def leFockBeatSys (χ : ChiralInvariant) : DynSys (FockVec NinthLoc6 HoneycombConfig) :=
+  ⟨fockBeat χ⟩
+
+/-- Predicate stating that a quantum Fock state `ψ` lies strictly inside the `ℤ_2^{48}`
+    line-tone-role parity sector `p : Fin 12 → Bool → Bool → Bool`. -/
+def leFockInParitySector (p : Fin 12 → Bool → Bool → Bool)
+    (ψ : FockVec NinthLoc6 HoneycombConfig) : Prop :=
+  ∀ (l : Fin 12) (b r : Bool),
+    UnivInSector (univLineToneRoleParity l (if b then .pos else .neg) r) (p l b r) ψ
+
+/-- Single-dock same-line identical-pair configuration on line `0` (`+1`, role `false`) at `mat5Id`,
+    witnessing strict richness of `leConfigParity48` against the calm vacuum `v1Config`. -/
+def lePairDock0 : FullDock :=
+  fun s => if s = lineA ⟨0, by decide⟩ ∨ s = lineB ⟨0, by decide⟩ then .occ .pos false else .empty
+
+/-- Concrete non-vacuum `HoneycombConfig` with two identical excitations on line `0` at `mat5Id`. -/
+def lePairConfig0 : HoneycombConfig :=
+  ⟨[(mat5Id, lePairDock0)], ⟨fun _ h => nomatch h, trivial⟩, fun p hp => by
+    simp only [List.mem_singleton] at hp
+    rw [hp]
+    intro hEq
+    have h0 := congrFun hEq (lineA ⟨0, by decide⟩)
+    simp [lePairDock0, v1FullDock] at h0⟩
+
+private theorem le_iterate_eq_iter {α : Type} (f : α → α) (t : ℕ) (x : α) :
+    f^[t] x = iter f t x := by
+  induction t with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih]
+    rfl
+
+/-- Headline 8 (Direct `Vibe.FockBeat` / `Vibe.UniversalityObstructions` `ℤ_2^{48}` Emergence Bridge):
+    Connects `LogicEmergence.DynSys` directly to the literal 8-layer quantum beat `fockBeat χ`
+    (with ZERO classical surrogate):
+    1. Exact macrostate cardinality `Fintype.card (Fin 12 → Bool → Bool → Bool) = 2 ^ 48`;
+    2. Strict richness `IsStrictlyRicher leConfigParity48` on `HoneycombConfig`, witnessed explicitly
+       by `lePairConfig0 ≠ v1Config` with `leConfigParity48 lePairConfig0 = leConfigParity48 v1Config`;
+    3. All-time (`∀ t : ℕ`) forward invariance of EVERY `ℤ_2^{48}` parity sector `leFockInParitySector p`,
+       every per-(tone, role) count `UnivInSector (univTotalToneRoleCount τ r) n`, and total activity
+       `UnivInSector univTotalActivity n` under `(leFockBeatSys χ).step^[t]`;
+    4. Exact superselection / zero cross-sector transition amplitude: for ANY basis configurations
+       `c₀, c : HoneycombConfig` with `leConfigParity48 c ≠ leConfigParity48 c₀`,
+       `((leFockBeatSys χ).step^[t] (ket (R := NinthLoc6) c₀)) c = NinthLoc6.zero` for ALL `t : ℕ`. -/
+theorem thm_le_fockbeat_z2_48_emergence_bridge (χ : ChiralInvariant) :
+    Fintype.card (Fin 12 → Bool → Bool → Bool) = 2 ^ 48 ∧
+    (lePairConfig0 ≠ v1Config ∧
+      leConfigParity48 lePairConfig0 = leConfigParity48 v1Config ∧
+      IsStrictlyRicher leConfigParity48) ∧
+    (∀ (p : Fin 12 → Bool → Bool → Bool) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      leFockInParitySector p ψ →
+      ∀ t : ℕ, leFockInParitySector p ((leFockBeatSys χ).step^[t] ψ)) ∧
+    (∀ (n : ℤ) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      UnivInSector univTotalActivity n ψ →
+      ∀ t : ℕ, UnivInSector univTotalActivity n ((leFockBeatSys χ).step^[t] ψ)) ∧
+    (∀ (τ : Sign) (r : Bool) (n : ℤ) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      UnivInSector (univTotalToneRoleCount τ r) n ψ →
+      ∀ t : ℕ, UnivInSector (univTotalToneRoleCount τ r) n ((leFockBeatSys χ).step^[t] ψ)) ∧
+    (∀ (c₀ c : HoneycombConfig),
+      leConfigParity48 c ≠ leConfigParity48 c₀ →
+      ∀ t : ℕ, ((leFockBeatSys χ).step^[t] (ket (R := NinthLoc6) c₀)) c = NinthLoc6.zero) := by
+  have hCard : Fintype.card (Fin 12 → Bool → Bool → Bool) = 2 ^ 48 := by
+    simp [Fintype.card_pi]
+  have hPairNe : lePairConfig0 ≠ v1Config := by
+    intro hEq
+    have hEnt := congrArg HoneycombConfig.entries hEq
+    simp [lePairConfig0, v1Config] at hEnt
+  have hPairParEq : leConfigParity48 lePairConfig0 = leConfigParity48 v1Config := by
+    funext l b r
+    have hV1 : univLineToneRoleParity l (if b then .pos else .neg) r v1Config = false := by
+      unfold univLineToneRoleParity univLineToneRoleCount v1Config HoneycombConfig.activeDocks
+      rfl
+    have hP0 : univLineToneRoleParity l (if b then .pos else .neg) r lePairConfig0 = false := by
+      unfold univLineToneRoleParity univLineToneRoleCount lePairConfig0 HoneycombConfig.activeDocks
+        HoneycombConfig.lookup lookupEntries fockSumInt
+      simp only [List.map_cons, List.map_nil, ite_true, Int.add_zero]
+      have hEven : univDockLineToneRoleCount l (if b then .pos else .neg) r lePairDock0 % 2 = 0 := by
+        revert l b r
+        decide
+      rw [hEven]
+      rfl
+    rw [leConfigParity48, leConfigParity48, hP0, hV1]
+  have hUniv := thm_univ_z216_parity_and_role_multiset_all_time χ
+  have hParInv : ∀ (p : Fin 12 → Bool → Bool → Bool) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      leFockInParitySector p ψ →
+      ∀ t : ℕ, leFockInParitySector p ((leFockBeatSys χ).step^[t] ψ) := by
+    intro p ψ hψ t l b r
+    rw [leFockBeatSys, le_iterate_eq_iter]
+    exact hUniv.2.2.1 l (if b then .pos else .neg) r (p l b r) ψ (hψ l b r) t
+  have hActInv : ∀ (n : ℤ) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      UnivInSector univTotalActivity n ψ →
+      ∀ t : ℕ, UnivInSector univTotalActivity n ((leFockBeatSys χ).step^[t] ψ) := by
+    intro n ψ hψ t
+    rw [leFockBeatSys, le_iterate_eq_iter]
+    exact hUniv.1 n ψ hψ t
+  have hTRInv : ∀ (τ : Sign) (r : Bool) (n : ℤ) (ψ : FockVec NinthLoc6 HoneycombConfig),
+      UnivInSector (univTotalToneRoleCount τ r) n ψ →
+      ∀ t : ℕ, UnivInSector (univTotalToneRoleCount τ r) n ((leFockBeatSys χ).step^[t] ψ) := by
+    intro τ r n ψ hψ t
+    rw [leFockBeatSys, le_iterate_eq_iter]
+    exact hUniv.2.1 τ r n ψ hψ t
+  have hSuper : ∀ (c₀ c : HoneycombConfig),
+      leConfigParity48 c ≠ leConfigParity48 c₀ →
+      ∀ t : ℕ, ((leFockBeatSys χ).step^[t] (ket (R := NinthLoc6) c₀)) c = NinthLoc6.zero := by
+    intro c₀ c hne t
+    have hDiff : ∃ (l : Fin 12) (b r : Bool),
+        leConfigParity48 c l b r ≠ leConfigParity48 c₀ l b r := by
+      by_contra hAll
+      push Not at hAll
+      apply hne
+      funext l b r
+      exact hAll l b r
+    obtain ⟨l, b, r, hDiffLBR⟩ := hDiff
+    have hKetIn : UnivInSector (univLineToneRoleParity l (if b then .pos else .neg) r)
+        (leConfigParity48 c₀ l b r) (ket (R := NinthLoc6) c₀) := by
+      intro x hx
+      rw [ket_nloc]
+      have hxc : x ≠ c₀ := by
+        intro hEq
+        rw [hEq] at hx
+        exact hx rfl
+      rw [ite_eq_right hxc]
+    have hEvol := hUniv.2.2.1 l (if b then .pos else .neg) r (leConfigParity48 c₀ l b r)
+      (ket (R := NinthLoc6) c₀) hKetIn t
+    rw [leFockBeatSys, le_iterate_eq_iter]
+    exact hEvol c hDiffLBR
+  exact ⟨hCard, ⟨hPairNe, hPairParEq, ⟨lePairConfig0, v1Config, hPairNe, hPairParEq⟩⟩,
+    hParInv, hActInv, hTRInv, hSuper⟩
 
 end Vibe
 

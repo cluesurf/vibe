@@ -50,9 +50,10 @@ export function spinorRepOdd8(): number[][] {
   )
 }
 
-// The triality step matrix, the order-4 Hadamard matrix divided by 2 (an orthogonal
-// involution-like map whose action cycles the three 8-dim reps). Applying it to 8v
-// yields 8s.
+// Order-2 triality involution: the order-4 Hadamard matrix divided by 2.
+// Because H is symmetric and H^2 = 4 I, (H/2)^2 = I and det(H/2) = +1.
+// In Out(D4) = S3 this is a transposition (order 2, NOT order 3): it swaps
+// 8v <-> 8s and fixes 8c setwise.
 const HADAMARD_HALF = [
   [1, 1, 1, 1],
   [1, -1, 1, -1],
@@ -60,16 +61,36 @@ const HADAMARD_HALF = [
   [1, -1, -1, 1],
 ].map(row => row.map(x => x / 2))
 
-// Apply the triality (Hadamard/2) map to a set of 4-vectors.
-export function applyTriality(vectors: number[][]): number[][] {
+// Genuine order-3 triality automorphism in SO(4) subset W(F4): left
+// multiplication by the unit Hurwitz quaternion omega-bar = (-1 - i - j - k)/2.
+// Satisfies T^T T = I, det(T) = +1, T^3 = I (with T != I and T^2 != I),
+// preserves the D4 root system, and cycles 8v -> 8s -> 8c -> 8v.
+const TRIALITY_CYCLE = [
+  [-1, 1, 1, 1],
+  [-1, -1, 1, -1],
+  [-1, -1, -1, 1],
+  [-1, 1, -1, -1],
+].map(row => row.map(x => x / 2))
+
+function applyMatrix4(
+  matrix: readonly (readonly number[])[],
+  vectors: number[][],
+): number[][] {
   return vectors.map(v =>
     [0, 1, 2, 3].map(i =>
-      HADAMARD_HALF[i]!.reduce(
-        (s, _h, k) => s + HADAMARD_HALF[i]![k]! * v[k]!,
-        0,
-      ),
+      matrix[i]!.reduce((s, entry, k) => s + entry * v[k]!, 0),
     ),
   )
+}
+
+// Apply the order-2 Hadamard/2 triality involution (swaps 8v <-> 8s, fixes 8c).
+export function applyTriality(vectors: number[][]): number[][] {
+  return applyMatrix4(HADAMARD_HALF, vectors)
+}
+
+// Apply the genuine order-3 SO(8) triality cycle (8v -> 8s -> 8c -> 8v, T^3 = I).
+export function applyTrialityCycle(vectors: number[][]): number[][] {
+  return applyMatrix4(TRIALITY_CYCLE, vectors)
 }
 
 // A rounded-coordinate set key for comparing two direction sets up to order.

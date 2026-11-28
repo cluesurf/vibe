@@ -196,7 +196,7 @@ export function runTwoSelf(input: {
   arrow?: number
 }): number[] {
   const { shape, d, cohesion, beats, seed, minSize } = input
-  const arrow = input.arrow ?? 0.01
+  const arrow = input.arrow ?? 0
   const L = shape.L
   const graph = flatGraph(L)
   const tone = new Int8Array(L * L)

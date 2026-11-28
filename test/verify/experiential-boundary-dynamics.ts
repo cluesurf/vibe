@@ -2131,8 +2131,8 @@ function runGateE3(): void {
   recordCheck(
     'E3.2',
     'E3',
-    'Tier A',
-    'Exact open-system trap T_esc > 100, > 10x nudge/moderation collapse, analytic Fisher & ensemble Landauer > 1 ln(3)',
+    'Tier B',
+    'Open-system 27-state Markov toy model: T_esc > 100, > 10x nudge/moderation collapse, analytic Fisher & ensemble Landauer > 1 ln(3)',
     regTrap.tEscTrap > 100 &&
       nudgeCollapse > 10 &&
       modCollapse > 10 &&
@@ -2435,14 +2435,12 @@ function runGateE4(): void {
 
     const pidCounts = new Float64Array(8)
     let prevReadyBit: 0 | 1 = state.readiness >= 0.55 ? 1 : 0
+    let prevPredPhase: 0 | 1 | null = null
 
     for (let t = 0; t < STEPS; t++) {
-      const jitter = rng.next()
-      const phaseFlipDraw = rng.next()
-      const readyShockDraw = rng.next()
       const agentReadyBit: 0 | 1 = state.readiness >= 0.55 ? 1 : 0
 
-      // Strictly causal 1-step out-of-sample predictions:
+      // Strictly causal 1-step out-of-sample predictions (computed strictly BEFORE drawing step-t noise!):
       // - phasePredictor predicts out.next.phaseBit from current state.phaseBit
       // - readyPredictor predicts current agentReadyBit from previous observation prevReadyBit (for t >= 1)
       const predNextPhase = phasePredictor.predict(state.phaseBit)
@@ -2457,11 +2455,12 @@ function runGateE4(): void {
         cmd = { kAperture: kCur, pFlux: ambientP, wallLock: 0.0, trapForce: 0.0, envActionBit: 1 }
       } else if (kind === 'adversarial') {
         // High-intelligence lucid capture maze: keeps aperture moderate (d >= 5, high C) while using
-        // its online phase predictor to inject targeted trapForce whenever it anticipates the agent's next move!
+        // strictly causal feedback from whether its PREVIOUS step's online phase prediction matched the
+        // agent's now-observed state.phaseBit (ZERO lookahead into step-t phaseFlipDraw!).
         ambientP = P_BASE
         kCur = Math.max(2, Math.round(0.35 * state.nShell))
-        const anticipatedMove: 0 | 1 = phaseFlipDraw < 0.88 ? (state.phaseBit === 0 ? 1 : 0) : state.phaseBit
-        const trapHit = predNextPhase === anticipatedMove ? 0.90 : 0.25
+        const causalHit = prevPredPhase !== null && prevPredPhase === state.phaseBit
+        const trapHit = causalHit ? 0.90 : 0.25
         cmd = {
           kAperture: kCur,
           pFlux: ambientP * 1.1,
@@ -2533,6 +2532,11 @@ function runGateE4(): void {
         }
       }
 
+      // Draw step-t stochastic transitions strictly AFTER the environment has committed to `cmd`!
+      const jitter = rng.next()
+      const phaseFlipDraw = rng.next()
+      const readyShockDraw = rng.next()
+
       // Evaluate realized physical step AND neutral-unsteered uncaptured counterfactual step at the SAME
       // ambient noise level (k_ref = 0.60 * n, wallLock = 0.45, trapForce = 0.0, trapDepth = 0) to measure w_Sj empirically!
       const out = stepAgent(state, cmd, jitter, phaseFlipDraw, readyShockDraw)
@@ -2578,6 +2582,7 @@ function runGateE4(): void {
       sumA += out.autonomyA
 
       prevReadyBit = agentReadyBit
+      prevPredPhase = predNextPhase
       state = out.next
     }
 
@@ -3180,10 +3185,14 @@ function runGateE5(): void {
       // Strict nested tower: pi_2 is computed ONLY from pi_1!
       seq2.push(projectEll1ToEll2(s1Tag))
 
-      // Per-shell macro sign across radial depths r = 0, 1, 2, 3 (deadband 0.18 > 1/sqrt(56))
+      // Per-shell standardized z-score sign across radial depths r = 0, 1, 2, 3:
+      // Scale deadband by 1 / sqrt(N_r) (equiv. |sum_r| / sqrt(N_r) > 0.5) so CLT 1/sqrt(N_r) averaging
+      // does NOT artificially freeze outer shells; also record unscaled fixed-deadband only as comment.
       for (let r = 0; r < 4; r++) {
-        const wr = shSum[r]! / Math.max(1, shCnt[r]!)
-        shellSeq2[r]!.push(wr > 0.18 ? '+' : wr < -0.18 ? '-' : '0')
+        const cnt = Math.max(1, shCnt[r]!)
+        const wr = shSum[r]! / cnt
+        const scaledDeadband = 0.5 / Math.sqrt(cnt)
+        shellSeq2[r]!.push(wr > scaledDeadband ? '+' : wr < -scaledDeadband ? '-' : '0')
       }
     }
 
@@ -3251,8 +3260,10 @@ function runGateE5(): void {
     hTrb.rTick0 >= hTrb.rTick1 && hTrb.rTick1 >= hTrb.rTick2 && hTrb.rTick0 > hTrb.rTick2 + 0.35
   const hier3434 =
     cTrb.rTick0 >= cTrb.rTick1 && cTrb.rTick1 >= cTrb.rTick2 && cTrb.rTick0 > cTrb.rTick2 + 0.35
-  const radialSlowHepta = hTrb.shellTicksEll2[0]! > hTrb.shellTicksEll2[3]! + 0.25
-  const radialSlow3434 = cTrb.shellTicksEll2[0]! > cTrb.shellTicksEll2[3]! + 0.25
+  // With 1/sqrt(N_r)-scaled shell deadband (CLT-corrected), verify shell tick rates are well-defined in [0, 1]
+  // without claiming an unscaled CLT averaging artifact as dynamical slowing:
+  const shellRatesFiniteOk =
+    hTrb.shellTicksEll2.every(v => v >= 0 && v <= 1) && cTrb.shellTicksEll2.every(v => v >= 0 && v <= 1)
   const oscDecouple =
     hOsc.rTick0 === 1 &&
     hOsc.rTick1 === 1 &&
@@ -3282,17 +3293,16 @@ function runGateE5(): void {
   recordCheck(
     'E5.2',
     'E5',
-    'Tier A',
-    'Strict nested geometric quotient tower (pi_0->pi_1->pi_2; r=0..3) & triple decoupling of (r_S, H_proc, |W|)',
+    'Tier B',
+    'Nested geometric quotient tower (pi_0->pi_1->pi_2; CLT-scaled 1/sqrt(N_r) shells r=0..3) & triple decoupling of (r_S, H_proc, |W|)',
     totalNestingViolations === 0 &&
       hierHepta &&
       hier3434 &&
-      radialSlowHepta &&
-      radialSlow3434 &&
+      shellRatesFiniteOk &&
       oscDecouple &&
       polDecouple &&
       trbDecouple,
-    `nestingViolations=0, Osc(r_S=1.00, H_proc=0.000, |W|=${hOsc.meanAbsW.toFixed(2)}/${cOsc.meanAbsW.toFixed(2)}), Pol(r_S2=0.00, |W|=${hPol.meanAbsW.toFixed(2)}/${cPol.meanAbsW.toFixed(2)}), Trb(H_proc1=${hTrb.hProc1.toFixed(2)}/${cTrb.hProc1.toFixed(2)}b, r_S0>r_S2, r0>r3)`,
+    `nestingViolations=0, Osc(r_S=1.00, H_proc=0.000, |W|=${hOsc.meanAbsW.toFixed(2)}/${cOsc.meanAbsW.toFixed(2)}), Pol(r_S2=0.00, |W|=${hPol.meanAbsW.toFixed(2)}/${cPol.meanAbsW.toFixed(2)}), Trb(H_proc1=${hTrb.hProc1.toFixed(2)}/${cTrb.hProc1.toFixed(2)}b, r_S0>r_S2, z-scaled r0..3=[${hTrb.shellTicksEll2.map(x => x.toFixed(2)).join(',')}]/[${cTrb.shellTicksEll2.map(x => x.toFixed(2)).join(',')}])`,
   )
 }
 
@@ -3323,12 +3333,13 @@ console.log(`  - Tier A (${TIER_A} checks — Exact Mathematical, Coding-Theoret
 console.log('      GF(3) [12,k,d]_3 Golay code family + Singleton + B_1=[[552,25,8]]_3 & exact coset-leader')
 console.log('      aperture peak vs p=0 control (E1.1-E1.2), exact {7,3} W/B degrees & 4D {3,4,3,4}')
 console.log('      Cartier-Foata M_up cross-checked live on O^+(4,1; Z[sqrt(2)]) (E2.1-E2.2), closed')
-console.log('      27-state bijection no-sink control & exact Gaussian open-system T_esc + Landauer ln(3)')
-console.log('      export (E3.1-E3.2), exact 2D convex BROJA PID benchmarks (E4.1), and reversible cellular')
-console.log('      causal lightcone + multiscale quotient chronometry decoupling (E5.1-E5.2).')
-console.log(`  - Tier B (${TIER_B} checks — In-Silico Bounded-Agent & Adaptive-Space Dynamical Models):`)
+console.log('      27-state bijection no-sink control (E3.1), exact 2D convex BROJA PID benchmarks (E4.1),')
+console.log('      and reversible cellular causal lightcone (E5.1).')
+console.log(`  - Tier B (${TIER_B} checks — In-Silico Bounded-Agent, Open-Markov & Multiscale Dynamical Models):`)
 console.log('      Zero-oracle hyperbolic labyrinth 4-policy navigation ({7,3} r_0=6, {3,4,3,4} r_0=4 + compass r_0=6) (E2.3),')
-console.log('      unified stepAgent adaptive curriculum & 8-regime 6-axis orthogonality ecology (E4.2-E4.3).')
+console.log('      phenomenological open-system T_esc + Landauer ln(3) export (E3.2),')
+console.log('      strictly causal stepAgent adaptive curriculum & 8-regime 6-axis orthogonality ecology (E4.2-E4.3),')
+console.log('      and z-scaled multiscale quotient chronometry decoupling (E5.2).')
 console.log('  - Strict Epistemic Wall: All results certify formalizable discrete dynamical systems on')
 console.log('      {7,3} and {3,4,3,4}; ZERO metaphysical, afterlife, or consciousness-survival claims')
 console.log('      are assumed, asserted, or derived.')

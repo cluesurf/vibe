@@ -896,6 +896,7 @@ private theorem canon_rot_laws :
     (∀ p q : Fin 24, isPerpQ canonA canonB p (rotQ canonA canonB (rotQ canonA canonB q)) = isPerpQ canonA canonB p q) := by
   decide
 
+-- [helper]
 theorem rotQ_pow4 (a b q : Fin 24) :
     rotQ a b (rotQ a b (rotQ a b (rotQ a b q))) = q := by
   by_cases hab : isOrthPair a b = true
@@ -908,6 +909,7 @@ theorem rotQ_pow4 (a b q : Fin 24) :
   · have hf : isOrthPair a b = false := Bool.eq_false_iff.mpr hab
     simp [rotQ, hf]
 
+-- [helper]
 theorem rotP_pow4 (a b p : Fin 24) :
     rotP a b (rotP a b (rotP a b (rotP a b p))) = p := by
   by_cases hab : isOrthPair a b = true
@@ -920,21 +922,21 @@ theorem rotP_pow4 (a b p : Fin 24) :
   · have hf : isOrthPair a b = false := Bool.eq_false_iff.mpr hab
     simp [rotP, hf]
 
+-- [helper]
 theorem rotQ_inv_left (a b q : Fin 24) : rotQInv a b (rotQ a b q) = q :=
   rotQ_pow4 a b q
 
+-- [helper]
 theorem rotQ_inv_right (a b q : Fin 24) : rotQ a b (rotQInv a b q) = q :=
   rotQ_pow4 a b q
 
+-- [helper]
 theorem rotP_inv_left (a b p : Fin 24) : rotPInv a b (rotP a b p) = p :=
   rotP_pow4 a b p
 
+-- [helper]
 theorem rotP_inv_right (a b p : Fin 24) : rotP a b (rotPInv a b p) = p :=
   rotP_pow4 a b p
-
-theorem rotQ2_invol (a b q : Fin 24) :
-    rotQ a b (rotQ a b (rotQ a b (rotQ a b q))) = q :=
-  rotQ_pow4 a b q
 
 private theorem isInQ_rotQ (a b q : Fin 24) : isInQ a b (rotQ a b q) = isInQ a b q := by
   by_cases h : isOrthPair a b = true ∧ isInQ a b q = true
@@ -1194,8 +1196,8 @@ def rotQEquiv (a b : Fin 24) : Fin 24 ≃ Fin 24 where
 def rotQ2Equiv (a b : Fin 24) : Fin 24 ≃ Fin 24 where
   toFun := fun x => rotQ a b (rotQ a b x)
   invFun := fun x => rotQ a b (rotQ a b x)
-  left_inv := rotQ2_invol a b
-  right_inv := rotQ2_invol a b
+  left_inv := rotQ_pow4 a b
+  right_inv := rotQ_pow4 a b
 
 /-- `Equiv` packaging `rotP a b` on `Fin 24`. -/
 def rotPEquiv (a b : Fin 24) : Fin 24 ≃ Fin 24 where
@@ -1617,7 +1619,7 @@ private theorem univ5_inv_left (cell : Fin 24 → Sym5) : localUniv5Inv (localUn
       obtain ⟨_, _, _, hQ, hP, hOut⟩ := rotQ2Equiv_invariants a b
       have hM' := gateMode5_preserved_by_QP_equiv cell a b 0 hMode (rotQ2Equiv a b).symm hQ hP hOut
       simp only [localUniv5, localUniv5Inv, hMode, hM', ↓reduceIte]
-      funext i; exact congrArg cell (rotQ2_invol a b i)
+      funext i; exact congrArg cell (rotQ_pow4 a b i)
     · by_cases hr4 : r = 4
       · subst hr4
         obtain ⟨_, hQInv, _, hPInv, _, hOutInv⟩ := rotQ_invariants a b
@@ -1674,7 +1676,7 @@ private theorem univ5_inv_left (cell : Fin 24 → Sym5) : localUniv5Inv (localUn
                 rw [isPerpQ_rotQ2_preserved]; exact hPerpF
               simp only [localUniv5, localUniv5Inv, hMode, hM', hr0, hr4, hpBar, hqIn, hPerpF, hP', hQ', hPerp',
                 Bool.false_eq_true, ↓reduceIte]
-              funext i; exact congrArg cell (rotQ2_invol a b i)
+              funext i; exact congrArg cell (rotQ_pow4 a b i)
 
 private theorem univ5_inv_right (cell : Fin 24 → Sym5) : localUniv5 (localUniv5Inv cell) = cell := by
   cases hMode : gateMode5 cell with
@@ -1687,7 +1689,7 @@ private theorem univ5_inv_right (cell : Fin 24 → Sym5) : localUniv5 (localUniv
       obtain ⟨hQ, hP, hOut, _, _, _⟩ := rotQ2Equiv_invariants a b
       have hM' := gateMode5_preserved_by_QP_equiv cell a b 0 hMode (rotQ2Equiv a b) hQ hP hOut
       simp only [localUniv5, localUniv5Inv, hMode, hM', ↓reduceIte]
-      funext i; exact congrArg cell (rotQ2_invol a b i)
+      funext i; exact congrArg cell (rotQ_pow4 a b i)
     · by_cases hr4 : r = 4
       · subst hr4
         obtain ⟨hQ, _, hP, _, hOut, _⟩ := rotQ_invariants a b
@@ -1746,7 +1748,7 @@ private theorem univ5_inv_right (cell : Fin 24 → Sym5) : localUniv5 (localUniv
                 rw [isPerpQ_rotQ2_preserved]; exact hPerpF
               simp only [localUniv5, localUniv5Inv, hMode, hM', hr0, hr4, hpBar, hqIn, hPerpF, hP', hQ', hPerp',
                 Bool.false_eq_true, ↓reduceIte]
-              funext i; exact congrArg cell (rotQ2_invol a b i)
+              funext i; exact congrArg cell (rotQ_pow4 a b i)
 
 /-- **Headline Theorem 4 (5-Symbol Homogeneous `W(F_4)^+`-Equivariant Universal CA):**
     Universally across ALL `cell : Fin 24 → Sym5`:
@@ -2706,7 +2708,7 @@ private theorem strong15_inv_left (cell : Fin 24 → Sym15) : localStrong15Inv (
       obtain ⟨_, _, _, hQ, hP, hOut⟩ := rotQ2Equiv_invariants a b
       have hM' := gateMode15_preserved_by_QP_equiv cell a b 0 hMode (rotQ2Equiv a b).symm hQ hP hOut
       simp only [localStrong15, localStrong15Inv, hMode, hM', ↓reduceIte]
-      funext i; exact congrArg cell (rotQ2_invol a b i)
+      funext i; exact congrArg cell (rotQ_pow4 a b i)
     · by_cases hr4 : r = 4
       · subst hr4
         obtain ⟨_, hQInv, _, hPInv, _, hOutInv⟩ := rotQ_invariants a b
@@ -2806,7 +2808,7 @@ private theorem strong15_inv_left (cell : Fin 24 → Sym15) : localStrong15Inv (
                     rw [isPerpQ_rotQ2_preserved]; exact hPerpF
                   simp only [localStrong15, localStrong15Inv, hMode, hM', hr0, hr4, hr3, hQOnly, hQO',
                     hpBar, hqIn, hPerpF, hP', hQ', hPerp', Bool.false_eq_true, ↓reduceIte]
-                  funext i; exact congrArg cell (rotQ2_invol a b i)
+                  funext i; exact congrArg cell (rotQ_pow4 a b i)
           · have hQOF : allPred24 (fun i => !isInQ a b i || (cell i == .empty || cell i == .P)) = false :=
               Bool.eq_false_iff.mpr hQOnly
             simp only [localStrong15, localStrong15Inv, hMode, hr0, hr4, hr3, hQOF, Bool.false_eq_true, ↓reduceIte]
@@ -2822,7 +2824,7 @@ private theorem strong15_inv_right (cell : Fin 24 → Sym15) : localStrong15 (lo
       obtain ⟨hQ, hP, hOut, _, _, _⟩ := rotQ2Equiv_invariants a b
       have hM' := gateMode15_preserved_by_QP_equiv cell a b 0 hMode (rotQ2Equiv a b) hQ hP hOut
       simp only [localStrong15, localStrong15Inv, hMode, hM', ↓reduceIte]
-      funext i; exact congrArg cell (rotQ2_invol a b i)
+      funext i; exact congrArg cell (rotQ_pow4 a b i)
     · by_cases hr4 : r = 4
       · subst hr4
         obtain ⟨hQ, _, hP, _, hOut, _⟩ := rotQ_invariants a b
@@ -2923,7 +2925,7 @@ private theorem strong15_inv_right (cell : Fin 24 → Sym15) : localStrong15 (lo
                     rw [isPerpQ_rotQ2_preserved]; exact hPerpF
                   simp only [localStrong15, localStrong15Inv, hMode, hM', hr0, hr4, hr3, hQOnly, hQO',
                     hpBar, hqIn, hPerpF, hP', hQ', hPerp', Bool.false_eq_true, ↓reduceIte]
-                  funext i; exact congrArg cell (rotQ2_invol a b i)
+                  funext i; exact congrArg cell (rotQ_pow4 a b i)
           · have hQOF : allPred24 (fun i => !isInQ a b i || (cell i == .empty || cell i == .P)) = false :=
               Bool.eq_false_iff.mpr hQOnly
             simp only [localStrong15, localStrong15Inv, hMode, hr0, hr4, hr3, hQOF, Bool.false_eq_true, ↓reduceIte]
@@ -3379,6 +3381,101 @@ theorem thm_horosphere_flat_z2_and_global_bijection :
     fun W α step L LInv hS hL hR => (thm_global_pca_bijection step L LInv hS hL hR).2,
     ⟨fun cfg => ⟨hU5.2.1 cfg, hU5.2.2.1 cfg⟩, hU5.2.2.2,
      fun cfg => ⟨hU15.2.1 cfg, hU15.2.2.1 cfg⟩, hU15.2.2.2⟩⟩
+
+/-! ## Section 8: Paper 0020 Theorem 14(2) — Parabolic Generator Disjointness & 3-Pulse Timing -/
+
+/-- **Headline Theorem 7 (Exact Parabolic Disjointness for `Q(U^+, U^-)`, `{U^+, U^-}`, `P(U^+, U^-)`):**
+    Directly supports Paper 0020 Theorem 14(2):
+    1. For EVERY ordered orthogonal anchor pair `(a, b)` (`isOrthPair a b = true`), the horosphere
+       4-port set `Q(a, b)`, the anchor pair `{a, b}`, and the orthogonal bulk 4-port set `P(a, b)`
+       are pairwise disjoint `Finset`s of `Fin 24`, and `P(a, b)` is closed under antipodal
+       involution `oppSlot`.
+    2. Consequently, for EVERY anchor `s ∈ {a, b}` and EVERY bulk port `p ∈ P(a, b)`, the
+       horosphere generator set `Q(a, b)` is strictly disjoint from `{s, p, oppSlot p}`,
+       witnessing the Coxeter parabolic subgroup intersection
+       `W_{Q(U^+, U^-)} ∩ W_{{s, p, p̄}} = W_∅ = {1}` in `W(Γ_24)`.
+    3. On the canonical horosphere `(canonA, canonB)`, every `q ∈ Q(0, 1)` fixes `cuspVertex` in
+       `O^+(4,1; ℤ[√2])`, whereas NO `p ∈ P(0, 1)` fixes `cuspVertex`. -/
+theorem thm_chiral_parabolic_disjointness :
+    (∀ a b : Fin 24, isOrthPair a b = true →
+      let Qset := Finset.univ.filter (fun q : Fin 24 => isInQ a b q = true)
+      let Aset : Finset (Fin 24) := {a, b}
+      let Pset := Finset.univ.filter (fun p : Fin 24 => isInP a b p = true)
+      Disjoint Qset Aset ∧
+      Disjoint Qset Pset ∧
+      Disjoint Aset Pset ∧
+      (∀ p : Fin 24, isInP a b p = true → isInP a b (oppSlot p) = true) ∧
+      (∀ s : Fin 24, s ∈ Aset → ∀ p : Fin 24, isInP a b p = true →
+        Disjoint Qset ({s, p, oppSlot p} : Finset (Fin 24)))) ∧
+    (∀ q : Fin 24, isInQ canonA canonB q = true → mat5Vec (facetRefl q) cuspVertex = cuspVertex) ∧
+    (∀ p : Fin 24, isInP canonA canonB p = true → mat5Vec (facetRefl p) cuspVertex ≠ cuspVertex) := by
+  have hPairDisj : ∀ a b : Fin 24, isOrthPair a b = true →
+      let Qset := Finset.univ.filter (fun q : Fin 24 => isInQ a b q = true)
+      let Aset : Finset (Fin 24) := {a, b}
+      let Pset := Finset.univ.filter (fun p : Fin 24 => isInP a b p = true)
+      Disjoint Qset Aset ∧
+      Disjoint Qset Pset ∧
+      Disjoint Aset Pset ∧
+      (∀ p : Fin 24, isInP a b p = true → isInP a b (oppSlot p) = true) ∧
+      (∀ s : Fin 24, s ∈ Aset → ∀ p : Fin 24, isInP a b p = true →
+        Disjoint Qset ({s, p, oppSlot p} : Finset (Fin 24))) := by
+    intro a b hab Qset Aset Pset
+    have hDisj := (thm_wf4plus_orth_pair_orbit_and_c4_stabilizer.2.2.2.2 a b hab).2.2
+    have hQA : Disjoint Qset Aset := by
+      rw [Finset.disjoint_left]
+      intro x hxQ hxA
+      simp only [Qset, Finset.mem_filter, Finset.mem_univ, true_and] at hxQ
+      simp only [Aset, Finset.mem_insert, Finset.mem_singleton] at hxA
+      exact (hDisj x).1 ⟨hxA, hxQ⟩
+    have hQP : Disjoint Qset Pset := by
+      rw [Finset.disjoint_left]
+      intro x hxQ hxP
+      simp only [Qset, Finset.mem_filter, Finset.mem_univ, true_and] at hxQ
+      simp only [Pset, Finset.mem_filter, Finset.mem_univ, true_and] at hxP
+      exact (hDisj x).2.2 ⟨hxQ, hxP⟩
+    have hAP : Disjoint Aset Pset := by
+      rw [Finset.disjoint_left]
+      intro x hxA hxP
+      simp only [Aset, Finset.mem_insert, Finset.mem_singleton] at hxA
+      simp only [Pset, Finset.mem_filter, Finset.mem_univ, true_and] at hxP
+      exact (hDisj x).2.1 ⟨hxA, hxP⟩
+    have hPOpp : ∀ p : Fin 24, isInP a b p = true → isInP a b (oppSlot p) = true := by
+      intro p hp
+      rw [isInP_opp]
+      exact hp
+    have hParabolic : ∀ s : Fin 24, s ∈ Aset → ∀ p : Fin 24, isInP a b p = true →
+        Disjoint Qset ({s, p, oppSlot p} : Finset (Fin 24)) := by
+      intro s hs p hp
+      rw [Finset.disjoint_left]
+      intro x hxQ hxS
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hxS
+      rcases hxS with rfl | rfl | rfl
+      · exact Finset.disjoint_left.mp hQA hxQ hs
+      · exact Finset.disjoint_left.mp hQP hxQ (by simp [Pset, hp])
+      · exact Finset.disjoint_left.mp hQP hxQ (by simp [Pset, hPOpp p hp])
+    exact ⟨hQA, hQP, hAP, hPOpp, hParabolic⟩
+  have hQFix : ∀ q : Fin 24, isInQ canonA canonB q = true →
+      mat5Vec (facetRefl q) cuspVertex = cuspVertex := by
+    intro q hq
+    apply (cusp_layer_fix_iff q).mpr
+    revert q hq
+    decide
+  have hPNoFix : ∀ p : Fin 24, isInP canonA canonB p = true →
+      mat5Vec (facetRefl p) cuspVertex ≠ cuspVertex := by
+    intro p hp hFix
+    have hMem : p ∈ cuspLayerFacets := (cusp_layer_fix_iff p).mp hFix
+    have hNot : ∀ x : Fin 24, isInP canonA canonB x = true → x ∉ cuspLayerFacets := by decide
+    exact hNot p hp hMem
+  exact ⟨hPairDisj, hQFix, hPNoFix⟩
+
+/-- **Headline Theorem 8 (Exact 3-Pulse Modular Collision-Avoidance Arithmetic):**
+    Directly supports Paper 0020 Theorem 14(2): every return beat `16 + 4 * c` (`≡ 0 mod 4`) and
+    `20 + 4 * c` (`≡ 0 mod 4`) strictly avoids the `3-R` launcher pulse arrival beats `22` and `26`
+    (`≡ 2 mod 4`), and every non-initial cycle `c ≥ 1` strictly avoids the initial beat `16`. -/
+theorem thm_chiral_3pulse_modular_collision_avoidance :
+    (∀ c : ℕ, 16 + 4 * c ≠ 22 ∧ 16 + 4 * c ≠ 26 ∧ (c ≥ 1 → 16 + 4 * c ≠ 16)) ∧
+    (∀ c : ℕ, 20 + 4 * c ≠ 16 ∧ 20 + 4 * c ≠ 22) := by
+  constructor <;> intro c <;> omega
 
 end Vibe
 

@@ -131,8 +131,10 @@ export function embedTree(input: {
 
   coords[0] = [0, 0]
 
-  // place children of each node, spreading them evenly in the cone facing away from the parent. parentDir is
-  // the angle (in this node's local frame) pointing back to the parent, undefined for the root.
+  // place children of each node: the root spaces its n children evenly around the
+  // full circle at angular step 2*pi/n, and an interior node (degree n + 1, with
+  // its parent at parentDir in the node's local frame) spaces its n children evenly
+  // at angular step 2*pi/(n + 1) starting from parentDir.
   const place = (node: number, parentDir: number | undefined): void => {
     const kids = input.children[node]!
 
@@ -142,20 +144,12 @@ export function embedTree(input: {
 
     const here = coords[node]!
     const n = kids.length
-    // the root spreads its children over the full circle, an interior node over the cone away from its parent
-    const baseAngle = parentDir === undefined ? 0 : parentDir + Math.PI
-    const cone =
-      parentDir === undefined
-        ? (2 * Math.PI * (n - 1)) / n
-        : (2 * Math.PI * n) / (n + 1)
 
     kids.forEach((kid, index) => {
       const angle =
-        n === 1
-          ? baseAngle
-          : baseAngle +
-            (cone * (index - (n - 1) / 2)) /
-              Math.max(1, n - (parentDir === undefined ? 0 : 1))
+        parentDir === undefined
+          ? (2 * Math.PI * index) / n
+          : parentDir + (2 * Math.PI * (index + 1)) / (n + 1)
 
       const local = cFromPolar(radius, angle)
 
@@ -163,7 +157,20 @@ export function embedTree(input: {
         ? mobiusFromOrigin(here, local)
         : cAdd(here, cFromPolar(input.edge, angle))
       depth[kid] = depth[node]! + 1
-      place(kid, angle + Math.PI) // the direction back to `here` in the child's frame
+
+      // In the Poincare disk, the Mobius frame at `kid` differs from the frame at
+      // `here` by a hyperbolic holonomy (Thomas-Wigner) rotation, so the true
+      // direction back to `here` in `kid`'s local frame is the argument of
+      // mobiusToOrigin(coords[kid], here). In Euclidean space holonomy is zero.
+      const childParentDir = input.hyperbolic
+        ? (() => {
+            const p = mobiusToOrigin(coords[kid]!, here)
+
+            return Math.atan2(p[1], p[0])
+          })()
+        : angle + Math.PI
+
+      place(kid, childParentDir)
     })
   }
 
@@ -194,12 +201,34 @@ export function embeddingDistortion(input: {
     }
   }
 
-  // best uniform scale, minimize the worst ratio by matching the median ratio
-  const ratios = pairs
-    .map(p => p.embedded / p.tree)
-    .sort((a, b) => a - b)
+  if (pairs.length === 0) {
+    return 1
+  }
 
-  const scale = ratios[Math.floor(ratios.length / 2)]!
+  // Minimax (L-infinity optimal) uniform scale: minimizing
+  //   max_p max((r_p / s), (s / r_p)) = max(rMax / s, s / rMin)
+  // over s > 0 gives the geometric mean s* = sqrt(rMin * rMax) and worst distortion
+  // sqrt(rMax / rMin) (Infinity if any distinct pair collapses to embedded distance 0).
+  let minRatio = Infinity
+  let maxRatio = 0
+
+  for (const p of pairs) {
+    const r = p.embedded / p.tree
+
+    if (r < minRatio) {
+      minRatio = r
+    }
+
+    if (r > maxRatio) {
+      maxRatio = r
+    }
+  }
+
+  if (minRatio <= 0) {
+    return Infinity
+  }
+
+  const scale = Math.sqrt(minRatio * maxRatio)
 
   let worst = 1
 

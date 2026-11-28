@@ -356,23 +356,43 @@ function subtractProjection(input: {
   }
 }
 
+function rowNorm(input: {
+  n: number
+  data: Float64Array
+  offset: number
+  row: number
+}): number {
+  const { n, data, offset, row } = input
+
+  let normSq = 0
+
+  for (let j = 0; j < n; j++) {
+    const k = offset + 2 * (row * n + j)
+
+    normSq += (data[k] ?? 0) ** 2 + (data[k + 1] ?? 0) ** 2
+  }
+
+  return Math.sqrt(normSq)
+}
+
 function normalizeRow(input: {
   n: number
   data: Float64Array
   offset: number
   row: number
+  minNorm?: number
 }): void {
   const { n, data, offset, row } = input
+  const minNorm = input.minNorm ?? 1e-12
+  const len = rowNorm({ n, data, offset, row })
 
-  let norm = 0
-
-  for (let j = 0; j < n; j++) {
-    const k = offset + 2 * (row * n + j)
-
-    norm += (data[k] ?? 0) ** 2 + (data[k + 1] ?? 0) ** 2
+  if (!Number.isFinite(len) || len <= minNorm) {
+    throw new Error(
+      `reunitarize: row ${row} is zero or linearly dependent (norm ${len})`,
+    )
   }
 
-  const scale = 1 / (Math.sqrt(norm) || 1)
+  const scale = 1 / len
 
   for (let j = 0; j < n; j++) {
     const k = offset + 2 * (row * n + j)

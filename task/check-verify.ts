@@ -4,7 +4,7 @@
 // bounded per-suite timeout & peak RSS telemetry, zero disk writes during mutant probing.
 //
 // Usage:
-//   npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts [--group=universality|standard-model|gravity|agency|all] [--suite=<substr>]
+//   npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts [--group=base|universality|standard-model|gravity|agency|all] [--suite=<substr>]
 //     [--max-rss-mb=512] [--timeout-ms=30000] [--skip-typecheck] [--skip-mutants]
 
 import { spawnSync } from 'node:child_process'
@@ -18,7 +18,7 @@ import {
   type MutantCase,
 } from '../code/verify/mutant'
 
-type SuiteGroup = 'universality' | 'standard-model' | 'gravity' | 'agency'
+type SuiteGroup = 'base' | 'universality' | 'standard-model' | 'gravity' | 'agency'
 type GroupSelection = SuiteGroup | 'all'
 
 interface CliOptions {
@@ -65,12 +65,15 @@ const PI = Math.PI
 const SQRT3 = Math.sqrt(3)
 
 const SUITE_REGISTRY: readonly SuiteSpec[] = [
-  // Universality & bare-U computability
+  // Foundational base invariants & cross-layer anti-drift checkpoint
+  { group: 'base', relPath: 'test/verify/base-invariants-checkpoint.ts', strictStandalone: true },
+  // Universality, spectral bounds & bare-U computability
   { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/bare-u-arbitrary-n-and-zero-w0.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/autonomous-bare-u-computability.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/homogeneous-chiral-universality-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/spectral-radius-depth5.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
   { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
@@ -96,6 +99,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
+  'base',
   'universality',
   'standard-model',
   'gravity',
@@ -1001,13 +1005,13 @@ function buildMutantCases(tsxBin: ToolCommand, timeoutMs: number): MutantCase[] 
     {
       id: 'M7',
       name: 'Live in-memory source mutation (U3.1)',
-      description: 'In-memory cKinDual = cKinD4/4 -> cKinD4 piped to tsx stdin kills sm-bare-radion-flavor-uv-audit.ts',
+      description: 'In-memory dual K* cKinDual geometric derivation -> cKinD4 piped to tsx stdin kills sm-bare-radion-flavor-uv-audit.ts',
       run: () => {
         const targetRel = 'test/verify/sm-bare-radion-flavor-uv-audit.ts'
         const targetAbs = join(ROOT_DIR, targetRel)
         const originalSrc = readFileSync(targetAbs, 'utf8')
 
-        const needle = '  const cKinDual = cKinD4 / 4'
+        const needle = '  const cKinDual = invVcellD4 * (sumDualArea01SqFaces / 3)'
         const replacement = '  const cKinDual = cKinD4'
         const firstIdx = originalSrc.indexOf(needle)
         if (firstIdx === -1) {
@@ -1182,6 +1186,76 @@ function buildMutantCases(tsxBin: ToolCommand, timeoutMs: number): MutantCase[] 
         assertMutantRejected(() => res.status === 0, 'M9 live in-memory RE bar-freeze mutation (H2 & H3)')
       },
     },
+
+    // ---------------------------------------------------------------------------------------------
+    // M10: Live in-memory source-mutation probes on base-invariants-checkpoint.ts (ZERO disk writes)
+    // ---------------------------------------------------------------------------------------------
+    {
+      id: 'M10',
+      name: 'Live in-memory base-invariant mutations (B1/B5)',
+      description: 'In-memory 2B Gram & dual K* cKinDual mutations piped to tsx stdin kill [FAIL] B1 and [FAIL] B5 in base-invariants-checkpoint.ts',
+      run: () => {
+        const targetRel = 'test/verify/base-invariants-checkpoint.ts'
+        const targetAbs = join(ROOT_DIR, targetRel)
+        const originalSrc = readFileSync(targetAbs, 'utf8')
+        const tsconfigPath = join(ROOT_DIR, 'tsconfig.json')
+
+        const runBaseMutation = (
+          label: string,
+          needle: string,
+          replacement: string,
+          expectedGateTag: string,
+        ): void => {
+          const firstIdx = originalSrc.indexOf(needle)
+          if (firstIdx === -1) {
+            throw new Error(`${label} anchor not found in ${targetRel}: "${needle}"`)
+          }
+          if (originalSrc.indexOf(needle, firstIdx + 1) !== -1) {
+            throw new Error(`${label} anchor is not unique in ${targetRel}: "${needle}"`)
+          }
+          const mutatedSrc =
+            originalSrc.slice(0, firstIdx) + replacement + originalSrc.slice(firstIdx + needle.length)
+
+          const res = spawnSync(
+            tsxBin.cmd,
+            [...tsxBin.prefixArgs, '--no-warnings=ExperimentalWarning', '--tsconfig', tsconfigPath, '-'],
+            {
+              cwd: ROOT_DIR,
+              input: mutatedSrc,
+              encoding: 'utf8',
+              timeout: timeoutMs,
+              maxBuffer: 16 * 1024 * 1024,
+            },
+          )
+          if (res.error) {
+            throw new Error(`${label} live probe execution error: ${res.error.message}`)
+          }
+          const combinedOutput = `${res.stdout ?? ''}\n${res.stderr ?? ''}`
+          if (res.status !== 0 && !combinedOutput.includes(expectedGateTag)) {
+            throw new Error(
+              `${label} exited ${String(res.status)} without hitting ${expectedGateTag}:\n${tailLines(combinedOutput, 10)}`,
+            )
+          }
+          assertMutantRejected(() => res.status === 0, `${label} (${expectedGateTag})`)
+        }
+
+        // M10a: Perturb 2B label-4 off-diagonal entry -sqrt(2) -> -1 (must kill [FAIL] B1)
+        runBaseMutation(
+          'M10a B1 2B Gram label-4 mutation',
+          '  const GRAM_LABEL4_ENTRY: Q2 = [0n, -1n] // -sqrt(2) off-diagonal for Schlafli label 4',
+          '  const GRAM_LABEL4_ENTRY: Q2 = [-1n, 0n] // MUTATED label-4 entry',
+          '[FAIL] B1',
+        )
+
+        // M10b: Corrupt dual Voronoi 24-cell geometric stiffness cKinDual -> cKinPrimal (must kill [FAIL] B5)
+        runBaseMutation(
+          'M10b B5 dual K* cKinDual mutation',
+          '  const cKinDual = invVcellD4 * (sumDualArea01Sq / 3) // exact K*={3,4,3,3} geometric stiffness',
+          '  const cKinDual = cKinPrimal // MUTATED dual stiffness',
+          '[FAIL] B5',
+        )
+      },
+    },
   ]
 }
 
@@ -1190,7 +1264,7 @@ async function runStage3Mutants(
   timeoutMs: number,
 ): Promise<{ readonly ok: boolean; readonly killed: number; readonly total: number }> {
   console.log('\n=================================================================================')
-  console.log('STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (9/9 KILL REQUIRED)')
+  console.log('STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (10/10 KILL REQUIRED)')
   console.log('=================================================================================')
 
   const cases = buildMutantCases(tsxBin, timeoutMs)
