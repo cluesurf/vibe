@@ -9,10 +9,13 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Chiral `W(F_4)^+` Universality, 5-Symbol & 15-Symbol Homogeneous Reversible CA on `{3,4,3,4}`
+# Vibe Theory: Chiral `W(F_4)^+` Symmetry, 5-Symbol & 15-Symbol Homogeneous Reversible CA on `{3,4,3,4}`
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization of homogeneous chiral universality on the infinite
-four-dimensional hyperbolic honeycomb `{3,4,3,4}`:
+Lean `4.35.0` + Mathlib `v4.35.0` formalization of chiral `W(F_4)^+` symmetry and of two homogeneous
+reversible partitioned CA rules (bijective, `W(F_4)^+`-equivariant and conservative, with ray-counter and
+launcher sectors) on the infinite four-dimensional hyperbolic honeycomb `{3,4,3,4}`. No universality or
+simulation theorem is proved here: nothing below states that these rules simulate a counter machine or
+any other model of computation. The file name and the theorem names keep their historical wording.
 
 1. **Theorem 1 (`thm_chiral_k1_single_line_obstruction`):**
    For every facet `a : Fin 24` and every orthogonal pair `(p, q)` perpendicular to `a`, there exists
@@ -37,7 +40,7 @@ four-dimensional hyperbolic honeycomb `{3,4,3,4}`:
    in bulk space, proved universally bijective (`∀ cell : Fin 24 → Sym5`), globally `W(F_4)^+`-equivariant,
    per-species conservative, and quiescent-stationary.
 5. **Theorem 5 (`thm_strong15_launcher_and_unified_bijection`):**
-   The `15`-symbol homogeneous strong-universality local rule `localStrong15` unifying the exact
+   The `15`-symbol homogeneous reversible local rule `localStrong15` unifying the exact
    `S_exch`-conjugated Table-6 constant-particle ray counter `lineRev12_exch`, the `3-R`
    horosphere-to-bulk `11`-state (`3 + 3 + 3 + 2`) reversible launcher `launch5`, and all horosphere
    gate sectors (`0-R`, `1-R`, `4-R`), proved universally bijective, `W(F_4)^+`-equivariant,
@@ -1322,9 +1325,9 @@ private theorem rotQPEquiv_invariants (a b : Fin 24) :
       rw [rotP_outside a b i hpf, rotP_outside a b i hpf, rotP_outside a b i hpf]⟩
 
 
-/-! ## Section 5: Theorem 4 — 5-Symbol Homogeneous `W(F_4)^+`-Equivariant Universal CA (`Sym5`) -/
+/-! ## Section 5: Theorem 4 — 5-Symbol Homogeneous `W(F_4)^+`-Equivariant Reversible CA (`Sym5`) -/
 
-/-- 5-symbol port alphabet for homogeneous chiral horosphere universality. -/
+/-- 5-symbol port alphabet for the homogeneous chiral horosphere gate rule. -/
 inductive Sym5 where
   | empty
   | pulse
@@ -1750,8 +1753,9 @@ private theorem univ5_inv_right (cell : Fin 24 → Sym5) : localUniv5 (localUniv
                 Bool.false_eq_true, ↓reduceIte]
               funext i; exact congrArg cell (rotQ_pow4 a b i)
 
-/-- **Headline Theorem 4 (5-Symbol Homogeneous `W(F_4)^+`-Equivariant Universal CA):**
-    Universally across ALL `cell : Fin 24 → Sym5`:
+/-- **Headline Theorem 4 (5-Symbol Homogeneous `W(F_4)^+`-Equivariant Reversible CA):**
+    Bijectivity, equivariance, conservation and quiescence of the local rule; no universality or
+    simulation statement. For ALL `cell : Fin 24 → Sym5`:
     1. Exact two-sided bijection `localUniv5Inv (localUniv5 cell) = cell` and
        `localUniv5 (localUniv5Inv cell) = cell`.
     2. Unconditional global `W(F_4)^+`-equivariance for all `576` proper rotations `g` (`wf4Det g = 1`).
@@ -1859,7 +1863,7 @@ theorem thm_univ5_bijective_equivariant_conservative :
     simp [localUniv5, hNone, bgStep5, isCat5]
 
 
-/-! ## Section 6: Theorem 5 — 15-Symbol Strong Universality (`Sym15`), `S_exch` Ray Counter & `3-R` Launcher -/
+/-! ## Section 6: Theorem 5 — 15-Symbol Reversible Rule (`Sym15`), `S_exch` Ray Counter & `3-R` Launcher -/
 
 /-- 15-symbol port alphabet unifying homogeneous `12`-symbol ray counters (`Sym12`) with the
     `3` chiral horosphere catalysts `{ancA, ancB, rotR}`. -/
@@ -2096,7 +2100,8 @@ def bgStep15 (cell : Fin 24 → Sym15) : Fin 24 → Sym15 :=
 def bgStep15Inv (cell : Fin 24 → Sym15) : Fin 24 → Sym15 :=
   fun s => (lineRev12_exchInv (cell s, cell (oppSlot s))).1
 
-/-- 15-symbol homogeneous `W(F_4)^+`-equivariant strong-universality local bijection `localStrong15`. -/
+/-- 15-symbol homogeneous `W(F_4)^+`-equivariant reversible local bijection `localStrong15`
+    (ray-counter and launcher sectors). -/
 def localStrong15 (cell : Fin 24 → Sym15) : Fin 24 → Sym15 :=
   match gateMode15 cell with
   | some (a, b, r) =>
@@ -2930,8 +2935,9 @@ private theorem strong15_inv_right (cell : Fin 24 → Sym15) : localStrong15 (lo
               Bool.eq_false_iff.mpr hQOnly
             simp only [localStrong15, localStrong15Inv, hMode, hr0, hr4, hr3, hQOF, Bool.false_eq_true, ↓reduceIte]
 
-/-- **Headline Theorem 5 (15-Symbol Strong Universality: `S_exch` Ray Counter, `3-R` Launcher & Unified Bijection):**
-    Universally across ALL `cell : Fin 24 → Sym15`:
+/-- **Headline Theorem 5 (15-Symbol Reversible Rule: `S_exch` Ray Counter, `3-R` Launcher & Unified Bijection):**
+    Bijectivity, equivariance, conservation and quiescence of the rule and its sectors; no universality
+    or simulation statement. For ALL `cell : Fin 24 → Sym15`:
     1. Exact `225`-pair bijection, reflection symmetry, and occupation conservation of `lineRev12_exch`.
     2. Exact `11`-state (`3 + 3 + 3 + 2`) bijection and occupation conservation of `launch5` on all `Sym15^5`.
     3. Exact two-sided bijection `localStrong15Inv (localStrong15 cell) = cell` and
