@@ -3,7 +3,7 @@
 // Strictly standalone (Node built-ins only for live Lean cross-check in Gate H6, ends with `export {}`),
 // strictly deterministic (ZERO Math.random(), exact BigInt O^+(4,1; Z[sqrt(2)]) matrix arithmetic),
 // strict TypeScript clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
-// and laptop-safe (< 10 s, < 200 MB RSS).
+// and fast (< 10 s, < 200 MB RSS).
 //
 // SIX MACHINE-CERTIFIED VERIFICATION GATES (H1-H6):
 //   GATE H1: Exact W(F_4)^+ Symmetry, Sharp Chirality Threshold (k=1 obstructed, k=2 resolved
