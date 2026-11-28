@@ -1,12 +1,78 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 751,
+  "theoremCount": 812,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
   "theorems": [
+    {
+      "name": "Vibe.Compute.BennettCounter3434.gen_bennett_controller_eq",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "Vibe.Generated.bennettControllerTable = List.flatMap (fun p ↦ Vibe.Compute.BennettCounter3434.rowCode (Vibe.Compute.BennettCounter3434.bennettRow p)) (List.finRange 17) ∧ Vibe.Generated.bennettParkSlots = [↑(Vibe.Compute.BennettCounter3434.rayMinus 3), ↑(Vibe.Compute.BennettCounter3434.rayMinus 4), ↑(Vibe.Compute.BennettCounter3434.rayPlus 3), ↑(Vibe.Compute.BennettCounter3434.rayPlus 4)] ∧ ∀ (r : Fin 5), Vibe.Generated.counterLines.getD ↑r (0, 0) = (↑(Vibe.Compute.BennettCounter3434.rayPlus r), ↑(Vibe.Compute.BennettCounter3434.rayMinus r))",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_counter",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "∀ (c1 c2 : ℕ), Vibe.Compute.BennettCounter3434.sysStep^[Vibe.Compute.BennettCounter3434.bennettTime c1 c2] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 c2 0), { phase := 0, launch := 0, ret := 0 }) = (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 (c2 + 2 * c1) 0), { phase := 16, launch := 0, ret := 0 }) ∧ Vibe.Compute.BennettCounter3434.bennettTime c1 c2 % 2 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_glued",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "∀ (c1 c2 : ℕ), Vibe.Compute.BennettCounter3434.glueStep^[Vibe.Compute.BennettCounter3434.bennettTime c1 c2] (Vibe.Compute.BennettCounter3434.enc (Vibe.Compute.BennettCounter3434.cv c1 c2 0) 0, { phase := 0, launch := 0, ret := 0 }) = (Vibe.Compute.BennettCounter3434.enc (Vibe.Compute.BennettCounter3434.cv c1 (c2 + 2 * c1) 0) 0, { phase := 16, launch := 0, ret := 0 }) ∧ ∀ t < Vibe.Compute.BennettCounter3434.bennettTime c1 c2, Vibe.Compute.BennettCounter3434.Rev (Vibe.Compute.BennettCounter3434.glueStep^[t] (Vibe.Compute.BennettCounter3434.enc (Vibe.Compute.BennettCounter3434.cv c1 c2 0) 0, { phase := 0, launch := 0, ret := 0 }))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_ray_cells",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "(∀ (r : Fin 5), Vibe.Compute.BennettCounter3434.pellOK (Vibe.Compute.BennettCounter3434.rayPlus r) = true ∧ Vibe.Compute.BennettCounter3434.pellOK (Vibe.Compute.BennettCounter3434.rayMinus r) = true) ∧ (∀ (r : Fin 5) (n : ℕ), (Vibe.mat5Vec (Vibe.Compute.BennettCounter3434.mpow (Vibe.Compute.BennettCounter3434.kp r) n) Vibe.baseCenter 4).a < (Vibe.mat5Vec (Vibe.Compute.BennettCounter3434.mpow (Vibe.Compute.BennettCounter3434.kp r) (n + 1)) Vibe.baseCenter 4).a) ∧ (∀ (r : Fin 5) (n : ℤ), Vibe.Compute.BennettCounter3434.rayCell r n = Vibe.mat5Id ↔ n = 0) ∧ ∀ (r : Fin 5) (n m : ℤ), Vibe.Compute.BennettCounter3434.rayCell r n = Vibe.Compute.BennettCounter3434.rayCell r m → n = m",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_reduction",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "(∀ (y : Vibe.Compute.BennettCounter3434.Config) (q : Vibe.Compute.BennettCounter3434.Ctrl), Vibe.Compute.BennettCounter3434.OnRays y → Vibe.Compute.BennettCounter3434.OnRays (Vibe.Compute.BennettCounter3434.sysStep (y, q)).1 ∧ Vibe.Compute.BennettCounter3434.glueStep (Vibe.Compute.BennettCounter3434.restrict y, q) = (Vibe.Compute.BennettCounter3434.restrict (Vibe.Compute.BennettCounter3434.sysStep (y, q)).1, (Vibe.Compute.BennettCounter3434.sysStep (y, q)).2)) ∧ (∀ (y1 y2 : Vibe.Compute.BennettCounter3434.Config), Vibe.Compute.BennettCounter3434.OnRays y1 → Vibe.Compute.BennettCounter3434.OnRays y2 → Vibe.Compute.BennettCounter3434.restrict y1 = Vibe.Compute.BennettCounter3434.restrict y2 → y1 = y2) ∧ ∀ (cs : Fin 5 → ℕ), Vibe.Compute.BennettCounter3434.OnRays (Vibe.Compute.BennettCounter3434.seed cs) ∧ Vibe.Compute.BennettCounter3434.restrict (Vibe.Compute.BennettCounter3434.seed cs) = Vibe.Compute.BennettCounter3434.enc cs 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_reversal",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "∀ (c1 c2 t : ℕ), t < Vibe.Compute.BennettCounter3434.bennettTime c1 c2 → Vibe.Compute.BennettCounter3434.sysInv (Vibe.Compute.BennettCounter3434.sysStep^[t + 1] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 c2 0), { phase := 0, launch := 0, ret := 0 })) = Vibe.Compute.BennettCounter3434.sysStep^[t] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 c2 0), { phase := 0, launch := 0, ret := 0 })",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.BennettCounter3434.thm_bennett_time",
+      "module": "Vibe.Compute.BennettCounter3434",
+      "signature": "(∀ (c1 c2 : ℕ), Vibe.Compute.BennettCounter3434.bennettTime c1 c2 = 2 * (8 * c1 * c1 + 4 * c1 * c2 + 30 * c1 + 3)) ∧ Vibe.Compute.BennettCounter3434.bennettTime 0 2 = 6 ∧ Vibe.Compute.BennettCounter3434.bennettTime 3 1 = 354 ∧ Vibe.Compute.BennettCounter3434.bennettTime 5 1 = 746",
+      "axioms": [
+        "propext"
+      ]
+    },
     {
       "name": "Vibe.Compute.Canon.thm_canon_bijection_no_collapse",
       "module": "Vibe.Compute.Canon",
@@ -150,6 +216,290 @@
       "name": "Vibe.Compute.coinStep_eq_mulVec",
       "module": "Vibe.Compute.QuantumWalk",
       "signature": "∀ {R : Type u_1} [inst : CommRing R] {V : Type u_2} {d : ℕ} (c : R) (marked : V → Bool) (ψ : V × Fin d → R) (v : V) (i : Fin d), marked v = false → Vibe.Compute.coinStep c marked ψ (v, i) = (Vibe.Compute.groverCoin d c).mulVec (fun j ↦ ψ (v, j)) i",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_beat_sparse",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (inj : Vibe.Compute.ReversibleCounter3434.Sym) (ps : List Vibe.Compute.CounterRay3434.Port), Vibe.Compute.CounterRay3434.Sparse ps → inj = 0 ∨ Vibe.Compute.CounterRay3434.portSym ps 0 true = 0 → Vibe.Compute.CounterRay3434.rayBeat inj (Vibe.Compute.CounterRay3434.toRay ps) = (Vibe.Compute.CounterRay3434.toRay (Vibe.Compute.CounterRay3434.beat inj ps).1, (Vibe.Compute.CounterRay3434.beat inj ps).2) ∧ Vibe.Compute.CounterRay3434.Sparse (Vibe.Compute.CounterRay3434.beat inj ps).1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_beats_sparse",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (sched : ℕ → Vibe.Compute.ReversibleCounter3434.Sym) (t k : ℕ) (ps : List Vibe.Compute.CounterRay3434.Port), Vibe.Compute.CounterRay3434.Sparse ps → (∀ i < k, sched (t + i) = 0 ∨ Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.beats sched t i ps).1 0 true = 0) → Vibe.Compute.CounterRay3434.rayBeats sched t k (Vibe.Compute.CounterRay3434.toRay ps) = (Vibe.Compute.CounterRay3434.toRay (Vibe.Compute.CounterRay3434.beats sched t k ps).1, (Vibe.Compute.CounterRay3434.beats sched t k ps).2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_dec",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (c : ℕ), 1 ≤ c → Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.decLaunch 0 (4 * c + 7) (Vibe.Compute.CounterRay3434.counter c) = ([{ pos := 2 * ↑c - 1, plus := true, sym := 1 }], List.map (Vibe.Compute.CounterRay3434.decAbsorb c) (List.range (4 * c + 7))) ∧ Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.decLaunch 0 (4 * c + 8) (Vibe.Compute.CounterRay3434.counter c) = (Vibe.Compute.CounterRay3434.counter (c - 1), List.map (Vibe.Compute.CounterRay3434.decAbsorb c) (List.range (4 * c + 8))) ∧ Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.counter c) 0 true = 0 ∧ Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.decLaunch 0 10 (Vibe.Compute.CounterRay3434.counter c)).1 0 true = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_free",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (ps : List Vibe.Compute.CounterRay3434.Port), List.Pairwise (fun p q ↦ p.pos ≠ q.pos) ps → Vibe.Compute.CounterRay3434.stepPorts ps = List.map Vibe.Compute.CounterRay3434.move1 ps",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_idle",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (c t k : ℕ), Vibe.Compute.CounterRay3434.beat 0 (Vibe.Compute.CounterRay3434.counter c) = ([{ pos := 2 * ↑c + 1, plus := true, sym := 1 }], 0) ∧ Vibe.Compute.CounterRay3434.beat 0 [{ pos := 2 * ↑c + 1, plus := true, sym := 1 }] = (Vibe.Compute.CounterRay3434.counter c, 0) ∧ Vibe.Compute.CounterRay3434.beats (fun x ↦ 0) t (2 * k) (Vibe.Compute.CounterRay3434.counter c) = (Vibe.Compute.CounterRay3434.counter c, List.replicate (2 * k) 0) ∧ (4 * c + 11 + 1) % 2 = 0 ∧ (4 * c + 7 + 1) % 2 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_inc",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (c : ℕ), Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.incLaunch 0 (4 * c + 11) (Vibe.Compute.CounterRay3434.counter c) = ([{ pos := 2 * ↑c + 3, plus := true, sym := 1 }], List.map (Vibe.Compute.CounterRay3434.incAbsorb c) (List.range (4 * c + 11))) ∧ Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.incLaunch 0 (4 * c + 12) (Vibe.Compute.CounterRay3434.counter c) = (Vibe.Compute.CounterRay3434.counter (c + 1), List.map (Vibe.Compute.CounterRay3434.incAbsorb c) (List.range (4 * c + 12))) ∧ Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.counter c) 0 true = 0 ∧ Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.beats Vibe.Compute.CounterRay3434.incLaunch 0 6 (Vibe.Compute.CounterRay3434.counter c)).1 0 true = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_kinematics",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "(∀ (n : ℤ) (s : Vibe.Compute.ReversibleCounter3434.Sym), s = 5 ∨ s = 6 ∨ s = 7 ∨ s = 11 → Vibe.Compute.CounterRay3434.move1 { pos := n, plus := true, sym := s } = { pos := n + 1, plus := true, sym := s }) ∧ (∀ (n : ℤ) (s : Vibe.Compute.ReversibleCounter3434.Sym), s = 8 ∨ s = 9 ∨ s = 10 → Vibe.Compute.CounterRay3434.move1 { pos := n, plus := false, sym := s } = { pos := n - 1, plus := false, sym := s }) ∧ (∀ (n : ℤ), Vibe.Compute.CounterRay3434.move1 { pos := n, plus := false, sym := 1 } = { pos := n + 1, plus := true, sym := 1 } ∧ Vibe.Compute.CounterRay3434.move1 { pos := n + 1, plus := true, sym := 1 } = { pos := n, plus := false, sym := 1 }) ∧ (∀ (n : ℤ), Vibe.Compute.CounterRay3434.move1^[3] { pos := n, plus := true, sym := 2 } = { pos := n + 1, plus := true, sym := 2 }) ∧ ∀ (n : ℤ), Vibe.Compute.CounterRay3434.move1^[3] { pos := n, plus := true, sym := 3 } = { pos := n - 1, plus := true, sym := 3 }",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_shift",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "(∀ (d : ℤ) (ps : List Vibe.Compute.CounterRay3434.Port), Vibe.Compute.CounterRay3434.stepPorts (Vibe.Compute.CounterRay3434.shift d ps) = Vibe.Compute.CounterRay3434.shift d (Vibe.Compute.CounterRay3434.stepPorts ps)) ∧ ∀ (d : ℤ) (x : Vibe.Compute.CounterRay3434.Ray), (Vibe.Compute.CounterRay3434.rayStep fun n ↦ x (n + d)) = fun n ↦ Vibe.Compute.CounterRay3434.rayStep x (n + d)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_sparse",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (ps : List Vibe.Compute.CounterRay3434.Port), Vibe.Compute.CounterRay3434.Sparse ps → Vibe.Compute.CounterRay3434.rayStep (Vibe.Compute.CounterRay3434.toRay ps) = Vibe.Compute.CounterRay3434.toRay (Vibe.Compute.CounterRay3434.stepPorts ps) ∧ Vibe.Compute.CounterRay3434.Sparse (Vibe.Compute.CounterRay3434.stepPorts ps)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterRay3434.thm_counter_ray_zero_test",
+      "module": "Vibe.Compute.CounterRay3434",
+      "signature": "∀ (c : ℕ), Vibe.Compute.CounterRay3434.portSym (Vibe.Compute.CounterRay3434.counter c) 0 false = 1 ↔ c = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.gen_counter_compiler_eq",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "List.map (fun P ↦ List.flatMap Vibe.Compute.CounterUniversality3434.instrCode P) Vibe.Compute.CounterUniversality3434.bridgePrograms = Vibe.Generated.counterCompilerPrograms ∧ Vibe.Compute.CounterUniversality3434.bridgePrograms.head? = some Vibe.Compute.CounterUniversality3434.bennettProgram ∧ List.map (fun P ↦ List.flatMap Vibe.Compute.CounterUniversality3434.cRowCode (Vibe.Compute.CounterUniversality3434.compile P)) Vibe.Compute.CounterUniversality3434.bridgePrograms = Vibe.Generated.counterCompilerRows ∧ Vibe.Generated.counterCompilerSchedules = [↑(Vibe.Compute.BennettCounter3434.firstSym true), Vibe.Compute.BennettCounter3434.launchG true, ↑(Vibe.Compute.BennettCounter3434.ret1Sym true), Vibe.Compute.BennettCounter3434.retDone true, ↑(Vibe.Compute.BennettCounter3434.ret2Sym true), ↑(Vibe.Compute.BennettCounter3434.firstSym false), Vibe.Compute.BennettCounter3434.launchG false, ↑(Vibe.Compute.BennettCounter3434.ret1Sym false), Vibe.Compute.BennettCounter3434.retDone false, ↑(Vibe.Compute.BennettCounter3434.ret2Sym false)] ∧ List.map (fun j ↦ (↑(Vibe.Compute.BennettCounter3434.rayPlus (Vibe.Compute.CounterUniversality3434.ray j)), ↑(Vibe.Compute.BennettCounter3434.rayMinus (Vibe.Compute.CounterUniversality3434.ray j)))) (List.finRange 3) = Vibe.Generated.counterCompilerLines",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_bennett",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (c1 c2 : ℕ), (Vibe.Compute.CounterUniversality3434.hStep (Vibe.Compute.CounterUniversality3434.compile Vibe.Compute.CounterUniversality3434.bennettProgram))^[Vibe.Compute.BennettCounter3434.bennettTime c1 c2] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 c2 0), { row := 0, launch := 0, ret := 0 }) = (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.BennettCounter3434.cv c1 (c2 + 2 * c1) 0), { row := Vibe.Compute.CounterUniversality3434.evenRow 6, launch := 0, ret := 0 }) ∧ Vibe.Compute.CounterUniversality3434.IsHalt Vibe.Compute.CounterUniversality3434.bennettProgram 6 ∧ Vibe.Compute.CounterUniversality3434.WF Vibe.Compute.CounterUniversality3434.bennettProgram",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_glued",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (P : Vibe.Compute.CounterUniversality3434.Program), Vibe.Compute.CounterUniversality3434.WF P → ∀ (n : ℕ) (s s' : Vibe.Compute.CounterUniversality3434.MState), Vibe.Compute.CounterUniversality3434.mrun P n s = some s' → Vibe.Compute.CounterUniversality3434.Seg (Vibe.Compute.CounterUniversality3434.compile P) (Vibe.Compute.CounterUniversality3434.runTime P n s) (Vibe.Compute.CounterUniversality3434.encS s) (Vibe.Compute.CounterUniversality3434.encS s')",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_halting",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (P : Vibe.Compute.CounterUniversality3434.Program), Vibe.Compute.CounterUniversality3434.WF P → P ≠ [] → ∀ (v : Vibe.Compute.CounterUniversality3434.Counters), Vibe.Compute.CounterUniversality3434.MachineHalts (P, v) ↔ Vibe.Compute.CounterUniversality3434.HoneycombHalts (P, v)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_honeycomb",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (P : Vibe.Compute.CounterUniversality3434.Program), Vibe.Compute.CounterUniversality3434.WF P → P ≠ [] → ∀ (v : Vibe.Compute.CounterUniversality3434.Counters) (n : ℕ) (s' : Vibe.Compute.CounterUniversality3434.MState), Vibe.Compute.CounterUniversality3434.mrun P n (0, v) = some s' → (Vibe.Compute.CounterUniversality3434.hStep (Vibe.Compute.CounterUniversality3434.compile P))^[2 + Vibe.Compute.CounterUniversality3434.runTime P n (0, v)] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.CounterUniversality3434.ext v), { row := 0, launch := 0, ret := 0 }) = (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.CounterUniversality3434.ext s'.2), { row := Vibe.Compute.CounterUniversality3434.evenRow s'.1, launch := 0, ret := 0 }) ∧ (Vibe.Compute.CounterUniversality3434.IsHalt P s'.1 → ∀ (m : ℕ), ((Vibe.Compute.CounterUniversality3434.hStep (Vibe.Compute.CounterUniversality3434.compile P))^[2 + Vibe.Compute.CounterUniversality3434.runTime P n (0, v) + m] (Vibe.Compute.BennettCounter3434.seed (Vibe.Compute.CounterUniversality3434.ext v), { row := 0, launch := 0, ret := 0 })).2 = { row := Vibe.Compute.CounterUniversality3434.evenRow s'.1, launch := 0, ret := 0 })",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_step",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (P : Vibe.Compute.CounterUniversality3434.Program),\n  Vibe.Compute.CounterUniversality3434.WF P →\n    ∀ (s s' : Vibe.Compute.CounterUniversality3434.MState),\n      Vibe.Compute.CounterUniversality3434.mstep P s = some s' →\n        Vibe.Compute.CounterUniversality3434.Seg (Vibe.Compute.CounterUniversality3434.compile P) (Vibe.Compute.CounterUniversality3434.cost P s) (Vibe.Compute.CounterUniversality3434.encS s) (Vibe.Compute.CounterUniversality3434.encS s') ∧\n          Vibe.Compute.CounterUniversality3434.cost P s =\n            match P[s.1]? with\n            | some (Vibe.Compute.CounterUniversality3434.Instr.inc j next) => 4 * s.2 j + 12\n            | some (Vibe.Compute.CounterUniversality3434.Instr.dec j next ifZero) => if s.2 j = 0 then 2 else 4 * s.2 j + 8\n            | x => 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CounterUniversality3434.thm_universality_undecidable_of",
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "signature": "∀ (Dec : (Vibe.Compute.CounterUniversality3434.Program × Vibe.Compute.CounterUniversality3434.Counters → Bool) → Prop), (∀ (f : Vibe.Compute.CounterUniversality3434.Program × Vibe.Compute.CounterUniversality3434.Counters → Bool), Dec f → ¬∀ (x : Vibe.Compute.CounterUniversality3434.Program × Vibe.Compute.CounterUniversality3434.Counters), Vibe.Compute.CounterUniversality3434.Valid x → (f x = true ↔ Vibe.Compute.CounterUniversality3434.MachineHalts x)) → ∀ (f : Vibe.Compute.CounterUniversality3434.Program × Vibe.Compute.CounterUniversality3434.Counters → Bool), Dec f → ¬∀ (x : Vibe.Compute.CounterUniversality3434.Program × Vibe.Compute.CounterUniversality3434.Counters), Vibe.Compute.CounterUniversality3434.Valid x → (f x = true ↔ Vibe.Compute.CounterUniversality3434.HoneycombHalts x)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.gen_coxeter_commute_eq",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "Vibe.Generated.coxeter3434CommuteMasks.length = 24 ∧ ∀ (g h : Fin 24), g ≠ h → ((Vibe.Generated.coxeter3434CommuteMasks.getD (↑g) 0).testBit ↑h = true ↔ Vibe.Compute.Coxeter3434.gen g * Vibe.Compute.Coxeter3434.gen h = Vibe.Compute.Coxeter3434.gen h * Vibe.Compute.Coxeter3434.gen g)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.gen_coxeter_order_eq",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "Vibe.Generated.coxeter3434ForwardOrder = List.map Fin.val Vibe.Compute.Coxeter3434.forwardOrder",
+      "axioms": []
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "(∀ (g h : Fin 24), Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = Vibe.ZSqrt2.ofInt (2 * Vibe.dot4 (Vibe.d4RootOf g) (Vibe.d4RootOf h) - 2)) ∧ (∀ (g h : Fin 24), Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = 0 ↔ Vibe.dot4 (Vibe.d4RootOf g) (Vibe.d4RootOf h) = 1) ∧ ∀ (g h : Fin 24), g ≠ h → Vibe.dot4 (Vibe.d4RootOf g) (Vibe.d4RootOf h) ≠ 1 → Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = Vibe.ZSqrt2.ofInt (-2) ∨ Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = Vibe.ZSqrt2.ofInt (-4) ∨ Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = Vibe.ZSqrt2.ofInt (-6)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.thm_coxeter_gen_relations",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "(∀ (g : Fin 24), Vibe.Compute.Coxeter3434.gen g * Vibe.Compute.Coxeter3434.gen g = 1) ∧ (∀ (g h : Fin 24), g ≠ h → ((Vibe.Compute.Coxeter3434.gen g * Vibe.Compute.Coxeter3434.gen h) ^ 2 = 1 ↔ Vibe.dot4 (Vibe.d4RootOf g) (Vibe.d4RootOf h) = 1)) ∧ ∀ (g h : Fin 24), g ≠ h → (Vibe.Compute.Coxeter3434.gen g * Vibe.Compute.Coxeter3434.gen h = Vibe.Compute.Coxeter3434.gen h * Vibe.Compute.Coxeter3434.gen g ↔ Vibe.twiceForm (Vibe.facetNormal g) (Vibe.facetNormal h) = 0)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.thm_coxeter_round_word",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "(∀ (order : List (Fin 24)) (x : Vibe.Compute.Coxeter3434.Tile), ↑(List.foldl (fun y M ↦ M.mate y) x (Vibe.Compute.Coxeter3434.tileSchedule order)) = ↑x * Vibe.Compute.Coxeter3434.wordMat order) ∧ (∀ (x : Vibe.Compute.Coxeter3434.Tile), ↑(List.foldl (fun y M ↦ M.mate y) x (Vibe.Compute.Coxeter3434.tileSchedule Vibe.Compute.Coxeter3434.forwardOrder)) = ↑x * Vibe.Compute.Coxeter3434.coxeterElement) ∧ (∀ (x : Vibe.Compute.Coxeter3434.Tile), ↑(List.foldl (fun y M ↦ M.mate y) x (Vibe.Compute.Coxeter3434.tileSchedule Vibe.Compute.Coxeter3434.forwardOrder.reverse)) = ↑x * Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse) ∧ Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse * Vibe.Compute.Coxeter3434.coxeterElement = 1 ∧ Vibe.Compute.Coxeter3434.coxeterElement * Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.thm_coxeter_tile_det",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "(∀ (g : Fin 24), Matrix.det (Vibe.Compute.Coxeter3434.gen g) = -1) ∧ ∀ (w : List (Fin 24)), Matrix.det (Vibe.Compute.Coxeter3434.wordMat w) = (-1) ^ w.length",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.Coxeter3434.thm_coxeter_tile_matching",
+      "module": "Vibe.Compute.Coxeter3434",
+      "signature": "(∀ (g : Fin 24) (x : Vibe.Compute.Coxeter3434.Tile), ↑((Vibe.Compute.Coxeter3434.tileMatching g).mate x) = ↑x * Vibe.Compute.Coxeter3434.gen g) ∧ (∀ (g : Fin 24) (x : Vibe.Compute.Coxeter3434.Tile), (Vibe.Compute.Coxeter3434.tileMatching g).mate x ≠ x) ∧ (∀ (g : Fin 24) (x : Vibe.Compute.Coxeter3434.Tile), (Vibe.Compute.Coxeter3434.tileMatching g).lead x = true ↔ Vibe.Compute.Coxeter3434.tileLength x < Vibe.Compute.Coxeter3434.tileLength ((Vibe.Compute.Coxeter3434.tileMatching g).mate x)) ∧ (∀ (g : Fin 24) (x : Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.Coxeter3434.tileLength ((Vibe.Compute.Coxeter3434.tileMatching g).mate x) = Vibe.Compute.Coxeter3434.tileLength x + 1 ∨ Vibe.Compute.Coxeter3434.tileLength x = Vibe.Compute.Coxeter3434.tileLength ((Vibe.Compute.Coxeter3434.tileMatching g).mate x) + 1) ∧ ∀ (x : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑x = (-1) ^ Vibe.Compute.Coxeter3434.tileLength x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CoxeterOrbit3434.thm_coxeter_dihedral_infinite_order",
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "signature": "∀ (g h : Fin 24), g ≠ h → Vibe.dot4 (Vibe.d4RootOf g) (Vibe.d4RootOf h) ≠ 1 → ∀ (n : ℕ), (Vibe.Compute.Coxeter3434.gen g * Vibe.Compute.Coxeter3434.gen h) ^ n = 1 → n = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CoxeterOrbit3434.thm_coxeter_element_infinite_order",
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "signature": "Matrix.trace Vibe.Compute.Coxeter3434.coxeterElement = { a := 122590826658181, b := 0 } ∧ (∀ (n : ℕ), Vibe.Compute.Coxeter3434.coxeterElement ^ n = 1 → n = 0) ∧ (∀ (n : ℕ), Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse ^ n = 1 → n = 0) ∧ Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse * Vibe.Compute.Coxeter3434.coxeterElement = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_injective",
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "signature": "(∀ (x : Vibe.Compute.Coxeter3434.Tile) (s t : ℕ), ↑x * Vibe.Compute.Coxeter3434.coxeterElement ^ s = ↑x * Vibe.Compute.Coxeter3434.coxeterElement ^ t → s = t) ∧ ∀ (x : Vibe.Compute.Coxeter3434.Tile) (s t : ℕ), ↑x * Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse ^ s = ↑x * Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse ^ t → s = t",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_meetings_finite",
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "signature": "(∀ (x y : Vibe.Compute.Coxeter3434.Tile) (i : Fin 24) (t1 t2 : ℕ), Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder (↑x) (↑y) t1 i → Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder (↑x) (↑y) t2 i → t1 = t2) ∧ (∀ (x y : Vibe.Compute.Coxeter3434.Tile), ∃ f, {t | ∃ i, Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder (↑x) (↑y) t i} ⊆ Set.range f) ∧ (∀ (x y : Vibe.Compute.Coxeter3434.Tile), {t | ∃ i, Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder (↑x) (↑y) t i}.Finite) ∧ (∀ (x y : Vibe.Compute.Coxeter3434.Tile) (i : Fin 24) (t1 t2 : ℕ), Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder.reverse (↑x) (↑y) t1 i → Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder.reverse (↑x) (↑y) t2 i → t1 = t2) ∧ ∀ (x y : Vibe.Compute.Coxeter3434.Tile), {t | ∃ i, Vibe.Compute.CoxeterOrbit3434.Paired Vibe.Compute.Coxeter3434.forwardOrder.reverse (↑x) (↑y) t i}.Finite",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_no_invariant_mirror",
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "signature": "(∀ (i : Fin 24) (d : ℕ), 0 < d → Vibe.Compute.Coxeter3434.coxeterElement ^ d * Vibe.Compute.CoxeterOrbit3434.mirror Vibe.Compute.Coxeter3434.forwardOrder i ≠ Vibe.Compute.CoxeterOrbit3434.mirror Vibe.Compute.Coxeter3434.forwardOrder i * Vibe.Compute.Coxeter3434.coxeterElement ^ d) ∧ ∀ (i : Fin 24) (d : ℕ), 0 < d → Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse ^ d * Vibe.Compute.CoxeterOrbit3434.mirror Vibe.Compute.Coxeter3434.forwardOrder.reverse i ≠ Vibe.Compute.CoxeterOrbit3434.mirror Vibe.Compute.Coxeter3434.forwardOrder.reverse i * Vibe.Compute.Coxeter3434.wordMat Vibe.Compute.Coxeter3434.forwardOrder.reverse ^ d",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -317,6 +667,56 @@
       "name": "Vibe.Compute.Devices.thm_dev_template_no_go",
       "module": "Vibe.Compute.Devices",
       "signature": "∀ {V : Type u_1} [inst : DecidableEq V] {α : Type u_2} [inst_1 : LinearOrder α] (C : Vibe.Compute.Devices.Pref → α) (h : Vibe.Compute.Devices.Pref), Vibe.Compute.Devices.OneInput h → (∀ (g : Vibe.Compute.Devices.Pref), C h ≤ C g) → (∀ (f : Vibe.Pair → Vibe.Pair) (s : Vibe.Compute.Schedule V) (D : Vibe.Compute.Devices.Device V), C h ≤ C (D.decision f s)) ∧ ∀ (s : Vibe.Compute.Schedule V) (x : Vibe.Compute.Config V) (i j : V), i ≠ j → ∀ (r : ℕ), ∃ W, W.window = x ∧ W.tIn = i ∧ W.dIn = j ∧ W.rounds = r ∧ W.decision id s = h",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.FiniteInteraction3434.thm_fi3434_lone_translated",
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "signature": "∀ (f : Vibe.Pair → Vibe.Pair) (b : Vibe.Tone) (m : Bool → Bool → Vibe.RuleCensus.Move), Vibe.Compute.MovedBy f (Vibe.Compute.occ b) m → Vibe.Compute.Balanced m Vibe.RuleCensus.Move.swap → ∀ (ord : List (Fin 24)) (x : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile) (u : Vibe.Compute.Coxeter3434.Tile), x u ≠ b → (∀ (v : Vibe.Compute.Coxeter3434.Tile), v ≠ u → x v = b) → ∀ (t : ℕ) (v : Vibe.Compute.Coxeter3434.Tile), (Vibe.Compute.round f (Vibe.Compute.Coxeter3434.tileSchedule ord))^[t] x v ≠ b ↔ ↑v = ↑u * Vibe.Compute.Coxeter3434.wordMat ord ^ t",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.FiniteInteraction3434.thm_fi3434_occupancy_finite",
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "signature": "∀ (f : Vibe.Pair → Vibe.Pair) (b : Vibe.Tone) (m : Bool → Bool → Vibe.RuleCensus.Move), Vibe.Compute.MovedBy f (Vibe.Compute.occ b) m → Vibe.Compute.Balanced m Vibe.RuleCensus.Move.swap → ∀ (ord : List (Fin 24)), ord = Vibe.Compute.Coxeter3434.forwardOrder ∨ ord = Vibe.Compute.Coxeter3434.forwardOrder.reverse → ∀ (x : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), {v | x v ≠ b}.Finite → (Vibe.Compute.FiniteInteraction3434.interactions f b ord x).Finite ∧ (Vibe.Compute.FiniteInteraction3434.interactions f b ord x).ncard ≤ 24 * {v | x v ≠ b}.ncard ^ 2 ∧ (∃ N, ∀ e ∈ Vibe.Compute.FiniteInteraction3434.interactions f b ord x, e.1 < N) ∧ ∃ N, ∀ (n : ℕ), N ≤ n → Vibe.Compute.round f (Vibe.Compute.Coxeter3434.tileSchedule ord) ((Vibe.Compute.round f (Vibe.Compute.Coxeter3434.tileSchedule ord))^[n] x) = Vibe.Compute.round Vibe.Compute.fullSwap (Vibe.Compute.Coxeter3434.tileSchedule ord) ((Vibe.Compute.round f (Vibe.Compute.Coxeter3434.tileSchedule ord))^[n] x)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.FiniteInteraction3434.thm_fi3434_species_cells",
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "signature": "∀ c ∈ Vibe.RuleCensus.cells, Vibe.RuleCensus.cellType (Vibe.prTable c.1) c.2 = some Vibe.RuleCensus.CellType.t2 ∨ Vibe.RuleCensus.cellType (Vibe.prTable c.1) c.2 = some Vibe.RuleCensus.CellType.t3 → Vibe.Compute.MovedBy (Vibe.prTable c.1) (Vibe.Compute.occ c.2) (Vibe.Compute.mtab (Vibe.prTable c.1) (Vibe.Compute.occ c.2)) ∧ Vibe.Compute.Balanced (Vibe.Compute.mtab (Vibe.prTable c.1) (Vibe.Compute.occ c.2)) Vibe.RuleCensus.Move.swap ∧ ∀ (ord : List (Fin 24)), ord = Vibe.Compute.Coxeter3434.forwardOrder ∨ ord = Vibe.Compute.Coxeter3434.forwardOrder.reverse → ∀ (x : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), {v | x v ≠ c.2}.Finite → (Vibe.Compute.FiniteInteraction3434.interactions (Vibe.prTable c.1) c.2 ord x).Finite ∧ (Vibe.Compute.FiniteInteraction3434.interactions (Vibe.prTable c.1) c.2 ord x).ncard ≤ 24 * {v | x v ≠ c.2}.ncard ^ 2 ∧ ∃ N, ∀ (n : ℕ), N ≤ n → Vibe.Compute.round (Vibe.prTable c.1) (Vibe.Compute.Coxeter3434.tileSchedule ord) ((Vibe.Compute.round (Vibe.prTable c.1) (Vibe.Compute.Coxeter3434.tileSchedule ord))^[n] x) = Vibe.Compute.round Vibe.Compute.fullSwap (Vibe.Compute.Coxeter3434.tileSchedule ord) ((Vibe.Compute.round (Vibe.prTable c.1) (Vibe.Compute.Coxeter3434.tileSchedule ord))^[n] x)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_cells",
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "signature": "∀ c ∈ Vibe.RuleCensus.cells, Vibe.RuleCensus.cellType (Vibe.prTable c.1) c.2 = some Vibe.RuleCensus.CellType.t0 ∨ Vibe.RuleCensus.cellType (Vibe.prTable c.1) c.2 = some Vibe.RuleCensus.CellType.t1 → ∀ (x : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), x Vibe.Compute.FiniteInteraction3434.one = (Vibe.RuleCensus.excitations c.2).1 → x (Vibe.Compute.Coxeter3434.neighbor 0 Vibe.Compute.FiniteInteraction3434.one) = (Vibe.RuleCensus.excitations c.2).2 → (∀ (v : Vibe.Compute.Coxeter3434.Tile), v ≠ Vibe.Compute.FiniteInteraction3434.one → v ≠ Vibe.Compute.Coxeter3434.neighbor 0 Vibe.Compute.FiniteInteraction3434.one → x v = c.2) → ∀ (t : ℕ), (t, 0, Vibe.Compute.FiniteInteraction3434.one) ∈ Vibe.Compute.FiniteInteraction3434.interactions (Vibe.prTable c.1) c.2 Vibe.Compute.Coxeter3434.forwardOrder x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_meet_forever",
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "signature": "∀ (f : Vibe.Pair → Vibe.Pair) (b : Vibe.Tone) (m : Bool → Bool → Vibe.RuleCensus.Move), Vibe.Compute.MovedBy f (Vibe.Compute.occ b) m → Vibe.Compute.Balanced m Vibe.RuleCensus.Move.keep → ∀ (x : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), x Vibe.Compute.FiniteInteraction3434.one ≠ b → x (Vibe.Compute.Coxeter3434.neighbor 0 Vibe.Compute.FiniteInteraction3434.one) ≠ b → x Vibe.Compute.FiniteInteraction3434.one ≠ x (Vibe.Compute.Coxeter3434.neighbor 0 Vibe.Compute.FiniteInteraction3434.one) → (∀ (v : Vibe.Compute.Coxeter3434.Tile), v ≠ Vibe.Compute.FiniteInteraction3434.one → v ≠ Vibe.Compute.Coxeter3434.neighbor 0 Vibe.Compute.FiniteInteraction3434.one → x v = b) → ∀ (t : ℕ), Vibe.Compute.FiniteInteraction3434.Meets b (Vibe.Compute.FiniteInteraction3434.halfMatching Vibe.Compute.Coxeter3434.forwardOrder 0) (Vibe.Compute.FiniteInteraction3434.halfState f Vibe.Compute.Coxeter3434.forwardOrder x t 0) Vibe.Compute.FiniteInteraction3434.one",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -818,6 +1218,94 @@
       ]
     },
     {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_counter",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → ∀ (r : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑r = 1 → ∀ (c : ℤ) (n : ℕ), (∀ (z : Vibe.Compute.Coxeter3434.Tile), ((Vibe.Compute.round Vibe.Compute.Kleene.t5Rule (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[4 * n + 8] (Vibe.Compute.LineEmbedding3434.counterStart a b r c n true) z = Vibe.Tone.neg ↔ z = Vibe.Compute.LineEmbedding3434.embed a b r (c + ↑n)) ∧ ((Vibe.Compute.round Vibe.Compute.Kleene.t5Rule (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[4 * n + 8] (Vibe.Compute.LineEmbedding3434.counterStart a b r c n true) z = Vibe.Tone.pos ↔ ∃ k < n, z = Vibe.Compute.LineEmbedding3434.embed a b r (Vibe.Compute.Kleene.moverPos c k true - ↑(8 * n + 16)))) ∧ (∀ (z : Vibe.Compute.Coxeter3434.Tile), ((Vibe.Compute.round Vibe.Compute.Kleene.t5Rule (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[4 * n + 8] (Vibe.Compute.LineEmbedding3434.counterStart a b r c n false) z = Vibe.Tone.neg ↔ z = Vibe.Compute.LineEmbedding3434.embed a b r (c - ↑n)) ∧ ((Vibe.Compute.round Vibe.Compute.Kleene.t5Rule (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[4 * n + 8] (Vibe.Compute.LineEmbedding3434.counterStart a b r c n false) z = Vibe.Tone.pos ↔ ∃ k < n, z = Vibe.Compute.LineEmbedding3434.embed a b r (Vibe.Compute.Kleene.moverPos c k false + ↑(8 * n + 16)))) ∧ ∀ (side : Bool) (z : Vibe.Compute.Coxeter3434.Tile), ¬Vibe.Compute.LineEmbedding3434.OnLine a b r z → (Vibe.Compute.round Vibe.Compute.Kleene.t5Rule (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[4 * n + 8] (Vibe.Compute.LineEmbedding3434.counterStart a b r c n side) z = Vibe.Tone.zero",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_iso",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), (∀ (r : Vibe.Compute.Coxeter3434.Tile) (v : ℤ), Vibe.Compute.Coxeter3434.neighbor a (Vibe.Compute.LineEmbedding3434.embed a b r v) = Vibe.Compute.LineEmbedding3434.embed a b r (Vibe.Compute.Kleene.brickMate 0 v) ∧ Vibe.Compute.Coxeter3434.neighbor b (Vibe.Compute.LineEmbedding3434.embed a b r v) = Vibe.Compute.LineEmbedding3434.embed a b r (Vibe.Compute.Kleene.brickMate 1 v)) ∧ (∀ (r : Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.LineEmbedding3434.embed a b r 0 = r) ∧ (a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → ∀ (r : Vibe.Compute.Coxeter3434.Tile), Function.Injective (Vibe.Compute.LineEmbedding3434.embed a b r)) ∧ (∀ (y : Vibe.Compute.Coxeter3434.Tile), ∃ r, Matrix.det ↑r = 1 ∧ Vibe.Compute.LineEmbedding3434.OnLine a b r y) ∧ (∀ (r r' : Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.LineEmbedding3434.OnLine a b r r' → ∀ (y : Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.LineEmbedding3434.OnLine a b r y ↔ Vibe.Compute.LineEmbedding3434.OnLine a b r' y) ∧ ∀ (r y : Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.LineEmbedding3434.OnLine a b r y → Vibe.Compute.LineEmbedding3434.OnLine a b r (Vibe.Compute.Coxeter3434.neighbor a y) ∧ Vibe.Compute.LineEmbedding3434.OnLine a b r (Vibe.Compute.Coxeter3434.neighbor b y)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_min_max",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → ∀ c ∈ Vibe.Compute.Kleene.oneLawCells, (∃ L, Vibe.RuleCensus.ruleName (Vibe.RuleCensus.genTable L.rule) = c.1 ∧ L.bg = c.2 ∧ L.window.length = 12 ∧ L.Wf 2 ∧ ∀ (r : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑r = 1 → ∀ (x y : Vibe.Tone), Vibe.Compute.LineEmbedding3434.layoutStart a b r L x y ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y ∧ ∀ (X : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), X ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y → (Vibe.Compute.round (Vibe.RuleCensus.genTable L.rule) (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[L.readRound] X (Vibe.Compute.LineEmbedding3434.embed a b r L.readPos) = Vibe.Compute.Kleene.tMin x y) ∧ ∃ L, Vibe.RuleCensus.ruleName (Vibe.RuleCensus.genTable L.rule) = c.1 ∧ L.bg = c.2 ∧ L.window.length = 12 ∧ L.Wf 2 ∧ ∀ (r : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑r = 1 → ∀ (x y : Vibe.Tone), Vibe.Compute.LineEmbedding3434.layoutStart a b r L x y ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y ∧ ∀ (X : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), X ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y → (Vibe.Compute.round (Vibe.RuleCensus.genTable L.rule) (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[L.readRound] X (Vibe.Compute.LineEmbedding3434.embed a b r L.readPos) = Vibe.Compute.Kleene.tMax x y",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_neg",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → ∀ c ∈ Vibe.Compute.Kleene.oneLawCells, ∃ L, Vibe.RuleCensus.ruleName (Vibe.RuleCensus.genTable L.rule) = c.1 ∧ L.bg = c.2 ∧ L.window.length = 9 ∧ L.Wf 1 ∧ ∀ (r : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑r = 1 → ∀ (x y : Vibe.Tone), Vibe.Compute.LineEmbedding3434.layoutStart a b r L x y ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y ∧ (∀ (z : Vibe.Compute.Coxeter3434.Tile), ¬Vibe.Compute.LineEmbedding3434.OnLine a b r z → Vibe.Compute.LineEmbedding3434.layoutStart a b r L x y z = Vibe.Compute.Kleene.cellTone L.bg x y) ∧ ∀ (X : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), X ∘ Vibe.Compute.LineEmbedding3434.embed a b r = L.config x y → (Vibe.Compute.round (Vibe.RuleCensus.genTable L.rule) (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[L.readRound] X (Vibe.Compute.LineEmbedding3434.embed a b r L.readPos) = x.dual",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ -2 → ∃ rep, (∀ (i : ℕ), Matrix.det ↑(rep i) = 1) ∧ ∀ (i j : ℕ), i ≠ j → ¬Vibe.Compute.LineEmbedding3434.OnLine a b (rep i) (rep j)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), (∀ (f : Vibe.Pair → Vibe.Pair), (∀ (p : Vibe.Pair), f (Prod.swap p) = Prod.swap (f p)) → Vibe.Compute.round f (Vibe.Compute.LineEmbedding3434.lineSchedule a b) = Vibe.Compute.round f (Vibe.Compute.Coxeter3434.tileSchedule [a, b])) ∧ ∀ r ∈ Vibe.Generated.kleeneLayouts, ∃ x ∈ Vibe.RuleCensus.tones, ∃ y ∈ Vibe.RuleCensus.tones, Vibe.RuleCensus.genTable (Vibe.Compute.Kleene.rowLayout r).rule (y, x) ≠ Prod.swap (Vibe.RuleCensus.genTable (Vibe.Compute.Kleene.rowLayout r).rule (x, y))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_parallel",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24), a ≠ b → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) ≠ 1 → ∀ (k : ℕ) (rep : Fin k → Vibe.Compute.Coxeter3434.Tile) (cfg : Fin k → Vibe.Compute.Config ℤ) (d : Vibe.Tone), (∀ (i : Fin k), Matrix.det ↑(rep i) = 1) → (∀ (i j : Fin k), i ≠ j → ¬Vibe.Compute.LineEmbedding3434.OnLine a b (rep i) (rep j)) → (∀ (i : Fin k), Vibe.Compute.LineEmbedding3434.parallelStart a b rep cfg d ∘ Vibe.Compute.LineEmbedding3434.embed a b (rep i) = cfg i) ∧ (∀ (z : Vibe.Compute.Coxeter3434.Tile), (∀ (i : Fin k), ¬Vibe.Compute.LineEmbedding3434.OnLine a b (rep i) z) → Vibe.Compute.LineEmbedding3434.parallelStart a b rep cfg d z = d) ∧ ∀ (f : Vibe.Pair → Vibe.Pair) (n : ℕ) (i : Fin k), (Vibe.Compute.round f (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[n] (Vibe.Compute.LineEmbedding3434.parallelStart a b rep cfg d) ∘ Vibe.Compute.LineEmbedding3434.embed a b (rep i) = (Vibe.Compute.round f Vibe.Compute.Kleene.brick)^[n] (cfg i)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_pullback",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ {U : Type u_1} {V : Type u_2} [inst : DecidableEq U] [inst_1 : DecidableEq V] (ψ : U → V) (f : Vibe.Pair → Vibe.Pair) (S : Vibe.Compute.Schedule V) (T : Vibe.Compute.Schedule U), List.Forall₂ (fun M N ↦ Vibe.Compute.LineEmbedding3434.IsHom ψ N M) S T → ∀ (n : ℕ) (X : Vibe.Compute.Config V), (Vibe.Compute.round f S)^[n] X ∘ ψ = (Vibe.Compute.round f T)^[n] (X ∘ ψ)",
+      "axioms": [
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.LineEmbedding3434.thm_line_embedding_round",
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "signature": "∀ (a b : Fin 24) (r : Vibe.Compute.Coxeter3434.Tile), Matrix.det ↑r = 1 → ∀ (f : Vibe.Pair → Vibe.Pair) (n : ℕ) (X : Vibe.Compute.Config Vibe.Compute.Coxeter3434.Tile), Vibe.Compute.LineEmbedding3434.IsHom (Vibe.Compute.LineEmbedding3434.embed a b r) (Vibe.Compute.Kleene.half 0) (Vibe.Compute.LineEmbedding3434.lineMatching a true) ∧ Vibe.Compute.LineEmbedding3434.IsHom (Vibe.Compute.LineEmbedding3434.embed a b r) (Vibe.Compute.Kleene.half 1) (Vibe.Compute.LineEmbedding3434.lineMatching b false) ∧ (Vibe.Compute.round f (Vibe.Compute.LineEmbedding3434.lineSchedule a b))^[n] X ∘ Vibe.Compute.LineEmbedding3434.embed a b r = (Vibe.Compute.round f Vibe.Compute.Kleene.brick)^[n] (X ∘ Vibe.Compute.LineEmbedding3434.embed a b r)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.Compute.q2rEnergy_setStep",
       "module": "Vibe.Compute.SpinOneQ2R",
       "signature": "∀ {V : Type u_1} [inst : Fintype V] [inst_1 : DecidableEq V] (G : SimpleGraph V) [inst_2 : DecidableRel G.Adj] (J Δ : ℤ) (g : Vibe.Tone → ℤ → Vibe.Tone), (∀ (t : Vibe.Tone) (h : ℤ), Vibe.Compute.q2rLocalEnergy J Δ (g t h) h = Vibe.Compute.q2rLocalEnergy J Δ t h) → ∀ {S : Finset V}, G.IsIndepSet ↑S → ∀ (x : Vibe.Compute.Config V), Vibe.Compute.q2rEnergy G J Δ (Vibe.Compute.q2rSetStep G g S x) = Vibe.Compute.q2rEnergy G J Δ x",
@@ -931,6 +1419,102 @@
       "name": "Vibe.Compute.Resonance.thm_res_uniform_period_injective",
       "module": "Vibe.Compute.Resonance",
       "signature": "(∀ (c c' : ZMod 3), Vibe.Compute.Resonance.uniformPeriod c = Vibe.Compute.Resonance.uniformPeriod c' ↔ c = c') ∧ Vibe.Compute.Resonance.uniformPeriod ↑4 = 6 ∧ Vibe.Compute.Resonance.uniformPeriod (↑4 + 1) = 3 ∧ Vibe.Compute.Resonance.uniformPeriod ↑6 = 4 ∧ Vibe.Compute.Resonance.uniformPeriod (↑6 + 1) = 6 ∧ Vibe.Compute.Resonance.uniformPeriod ↑3 = 4 ∧ Vibe.Compute.Resonance.uniformPeriod (↑3 + 1) = 6 ∧ Vibe.Compute.Resonance.uniformPeriod ↑24 = 4 ∧ Vibe.Compute.Resonance.uniformPeriod (↑24 + 1) = 6",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.gen_counter_frames_eq",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "Vibe.Generated.counterFrameCodes.length = 24 ∧ ∀ (s : Fin 24), Vibe.Compute.ReversibleCounter3434.counterFrame s = Vibe.transport s",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.gen_counter_line_eq",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "Vibe.Generated.counterLineTable.length = 144 ∧ Vibe.Generated.counterLineInverseTable.length = 144 ∧ (∀ c ∈ Vibe.Generated.counterLineTable, c < 144) ∧ (∀ c ∈ Vibe.Generated.counterLineInverseTable, c < 144) ∧ (∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.lineTab Vibe.Generated.counterLineTable a b = Vibe.Compute.ReversibleCounter3434.lineMap a b) ∧ ∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.lineTab Vibe.Generated.counterLineInverseTable a b = Vibe.Compute.ReversibleCounter3434.lineMapInv a b",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.gen_counter_lines_eq",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "Vibe.Generated.counterLines = List.map (fun s ↦ (↑s, ↑(Vibe.oppSlot s))) (List.filter (fun s ↦ decide (s < Vibe.oppSlot s)) (List.finRange 24))",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_frames_antipodal",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "∀ (s : Fin 24), Vibe.mat5Mul (Vibe.Compute.ReversibleCounter3434.counterFrame s) (Vibe.Compute.ReversibleCounter3434.counterFrame (Vibe.oppSlot s)) = Vibe.mat5Id",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_line_bijective",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "(∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.lineMapInv (Vibe.Compute.ReversibleCounter3434.lineMap a b).1 (Vibe.Compute.ReversibleCounter3434.lineMap a b).2 = (a, b)) ∧ (∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.lineMap (Vibe.Compute.ReversibleCounter3434.lineMapInv a b).1 (Vibe.Compute.ReversibleCounter3434.lineMapInv a b).2 = (a, b)) ∧ Function.Bijective fun p ↦ Vibe.Compute.ReversibleCounter3434.lineMap p.1 p.2",
+      "axioms": [
+        "Classical.choice"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_line_conserves",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.occ (Vibe.Compute.ReversibleCounter3434.lineMap a b).1 + Vibe.Compute.ReversibleCounter3434.occ (Vibe.Compute.ReversibleCounter3434.lineMap a b).2 = Vibe.Compute.ReversibleCounter3434.occ a + Vibe.Compute.ReversibleCounter3434.occ b",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_line_reflection",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "∀ (a b : Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.lineMap b a = ((Vibe.Compute.ReversibleCounter3434.lineMap a b).2, (Vibe.Compute.ReversibleCounter3434.lineMap a b).1)",
+      "axioms": []
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_line_vacuum",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "Vibe.Compute.ReversibleCounter3434.lineMap 0 0 = (0, 0)",
+      "axioms": [
+        "propext"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_counter_urev_bijective",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "(∀ (x : Vibe.Mat5 → Fin 24 → Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.uRevInv (Vibe.Compute.ReversibleCounter3434.uRev x) = x) ∧ (∀ (y : Vibe.Mat5 → Fin 24 → Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.uRev (Vibe.Compute.ReversibleCounter3434.uRevInv y) = y) ∧ Function.Bijective Vibe.Compute.ReversibleCounter3434.uRev ∧ ∀ (ψ : Vibe.Mat5 → Fin 24 → Vibe.Compute.ReversibleCounter3434.Sym), Vibe.Compute.ReversibleCounter3434.stream Vibe.mat5Mul Vibe.Compute.ReversibleCounter3434.counterFrame Vibe.oppSlot ψ = Vibe.honeycombStream ψ",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_partitioned_bijective",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "∀ {M F σ : Type} [inst : LinearOrder F] (mul : M → M → M) (one : M),\n  (∀ (a b c : M), mul (mul a b) c = mul a (mul b c)) →\n    (∀ (a : M), mul a one = a) →\n      ∀ (opp : F → F),\n        (∀ (s : F), opp (opp s) = s) →\n          (∀ (s : F), opp s ≠ s) →\n            ∀ (k : F → M),\n              (∀ (s : F), mul (k s) (k (opp s)) = one) →\n                ∀ (f g : σ → σ → σ × σ),\n                  (∀ (a b : σ), g (f a b).1 (f a b).2 = (a, b)) →\n                    (∀ (a b : σ), f (g a b).1 (g a b).2 = (a, b)) →\n                      have U := fun x ↦ Vibe.Compute.ReversibleCounter3434.stream mul k opp fun h ↦ Vibe.Compute.ReversibleCounter3434.lineLocal opp f (x h);\n                      have V := fun y h ↦ Vibe.Compute.ReversibleCounter3434.lineLocal opp g (Vibe.Compute.ReversibleCounter3434.streamInv mul k y h);\n                      (∀ (x : M → F → σ), V (U x) = x) ∧ (∀ (y : M → F → σ), U (V y) = y) ∧ Function.Bijective U",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Compute.ReversibleCounter3434.thm_stream_bijective",
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "signature": "∀ {M F α : Type} (mul : M → M → M) (one : M), (∀ (a b c : M), mul (mul a b) c = mul a (mul b c)) → (∀ (a : M), mul a one = a) → ∀ (opp : F → F), (∀ (s : F), opp (opp s) = s) → ∀ (k : F → M), (∀ (s : F), mul (k s) (k (opp s)) = one) → (∀ (x : M → F → α) (g : M) (s : F), Vibe.Compute.ReversibleCounter3434.stream mul k opp x (mul g (k s)) s = x g s) ∧ (∀ (x : M → F → α), Vibe.Compute.ReversibleCounter3434.streamInv mul k (Vibe.Compute.ReversibleCounter3434.stream mul k opp x) = x) ∧ (∀ (x : M → F → α), Vibe.Compute.ReversibleCounter3434.stream mul k opp (Vibe.Compute.ReversibleCounter3434.streamInv mul k x) = x) ∧ Function.Bijective (Vibe.Compute.ReversibleCounter3434.stream mul k opp)",
       "axioms": [
         "Classical.choice",
         "propext",

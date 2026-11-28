@@ -57,6 +57,35 @@ import {
 } from '@/code/rule/bare-beat'
 import { q2rMove } from '@/code/rule/spin-one-q2r'
 import {
+  CONTROLLER_PHASES,
+  type ControllerPhase,
+  type ControllerStep,
+  F as COUNTER_F,
+  G as COUNTER_G,
+  H as COUNTER_H,
+  LINES as COUNTER_LINES,
+  M as COUNTER_M,
+  OPPOSITE_SLOT as COUNTER_OPPOSITE_SLOT,
+  PARK_LAND,
+  PARK_WAIT,
+  SLOT_COUNT as COUNTER_SLOT_COUNT,
+  SYMBOL_COUNT as COUNTER_SYMBOL_COUNT,
+  TRANSPORTS as COUNTER_TRANSPORTS,
+  cellLineMap as counterCellLineMap,
+  controllerForward,
+  lineMap as counterLineMap,
+  lineMapInverse as counterLineMapInverse,
+} from '@/code/compute/counter-ray'
+import {
+  BENNETT_PROGRAM,
+  COUNTER_LINES as COMPILER_COUNTER_LINES,
+  MACRO_SCHEDULES,
+  compileProgram,
+  type ControlRow,
+  type Instruction,
+  type Program as CounterProgram,
+} from '@/code/compute/counter-compiler'
+import {
   LINE_SCHEDULES,
   LumpWitness,
   blockMap,
@@ -68,6 +97,9 @@ import {
   windowRadius,
 } from '@/code/compute/lab/coarse-block'
 import { encodeState, globalPermutation } from '@/code/rule/partitioned-pair'
+import { lazySpaceFactory } from '@/code/compute/lab/harness'
+import { roundColors } from '@/code/compute/lab/lazy-space'
+import { tilingSystem } from '@/code/substrate/coxeter/chamber-tiling'
 import { lieClosureDimension, spinSector, transpositionImage, tripleGenerators } from '@/code/compute/quantum/gate-set'
 import { applyShiftedAdjacency, evaluatePolynomialOn, shiftedAdjacencyMinimalPolynomial } from '@/code/measure/z3-resonance'
 import { closedQuotients, findRotaryMap, referenceTiling, squareTorus, triangleTorus } from '@/code/substrate/tiling-quotient'
@@ -1774,6 +1806,400 @@ export function exportCertificatesKrylov(): string {
   })
 }
 
+// The reversible counter rule of counter-ray.ts: the line map and its inverse on all 144 symbol pairs (entry
+// 12 a + b codes the image 12 a' + b'), the 12 lines (plus port, minus port), and the 24 transport frames k_s, each
+// packed into one Nat (50 signed entries, row-major, a then b of a + b sqrt 2, base CERT_BASE shifted by
+// CERT_OFFSET, lowest first). The export refuses unless the two line tables are inverse to each other.
+const COUNTER_RAY_SOURCES = ['code/compute/counter-ray.ts'] as const
+
+export function exportCounterRay(): string {
+  const n = COUNTER_SYMBOL_COUNT
+  const forward: string[] = []
+  const inverse: string[] = []
+
+  for (let a = 0; a < n; a++) {
+    for (let b = 0; b < n; b++) {
+      const [oa, ob] = counterLineMap(a, b)
+      const [ia, ib] = counterLineMapInverse(a, b)
+      const [ra, rb] = counterLineMapInverse(oa, ob)
+      const [fa, fb] = counterLineMap(ia, ib)
+
+      if (ra !== a || rb !== b || fa !== a || fb !== b) {
+        throw new Error(`counter-ray line tables are not inverse at (${a}, ${b})`)
+      }
+
+      forward.push(String(oa * n + ob))
+      inverse.push(String(ia * n + ib))
+    }
+  }
+
+  const lines = COUNTER_LINES.map(([a, b]) => {
+    if (COUNTER_OPPOSITE_SLOT[a] !== b || a >= b) {
+      throw new Error(`counter-ray line (${a}, ${b}) is not (s, opp s) with s < opp s`)
+    }
+
+    return `(${a}, ${b})`
+  })
+  const frames = COUNTER_TRANSPORTS.map(frame => packSigned(frame.flatMap(row => row.flatMap(([x, y]) => [x, y]))))
+
+  const body = [
+    ...chunkedNats(
+      'counterLineTable',
+      '/-- `lineMap a b` of counter-ray.ts at entry `12 a + b`, coded `12 a\' + b\'`. -/',
+      forward,
+    ),
+    ...chunkedNats(
+      'counterLineInverseTable',
+      '/-- `lineMapInverse a b` of counter-ray.ts at entry `12 a + b`, coded `12 a\' + b\'`. -/',
+      inverse,
+    ),
+    '/-- `LINES` of counter-ray.ts: the 12 lines (plus port, minus port). -/',
+    `def counterLines : List (Nat × Nat) :=\n  ${leanList(lines, '  ')}`,
+    '',
+    '/-- `TRANSPORTS` of counter-ray.ts: frame `k_s` of slot `s`, 50 signed entries packed base `2 ^ 32`',
+    '    (shifted by `2 ^ 31`, lowest first): entry `(i, j)` of `k_s` is `a + b √2` with `a` at digit',
+    '    `2 (5 i + j)` and `b` at digit `2 (5 i + j) + 1`. -/',
+    `def counterFrameCodes : List Nat :=\n  ${leanList(frames, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...COUNTER_RAY_SOURCES],
+      lines: [
+        'Exports the line map and its inverse on all 144 symbol pairs, the 12 lines and the 24 transport',
+        'frames of the reversible counter rule, after checking the two line tables are inverse.',
+        'Bridge: Vibe.Compute.ReversibleCounter3434 (gen_counter_line_eq, gen_counter_lines_eq,',
+        'gen_counter_frames_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
+// The {3,4,3,4} honeycomb as the lab runs it (harness.ts lazySpaceFactory, lazy-space.ts rightAngledSpace): tiles
+// are the elements of the right-angled Coxeter group of the 24 facet reflections, color g pairs tile x with x s_g.
+// Row g of the commutation masks has bit h set (h != g) exactly when s_g s_h = s_h s_g, read on the space itself:
+// the partner of the origin's g-partner in color h is the partner of its h-partner in color g. The export refuses
+// unless every color is an involution at the origin and the reading agrees with the tile Coxeter matrix
+// (chamber-tiling.ts tilingSystem, m = 2 for commuting generators). The forward color order is roundColors.
+const COXETER_3434_SOURCES = [
+  'code/compute/lab/lazy-space.ts',
+  'code/compute/lab/harness.ts',
+  'code/substrate/coxeter/right-angled-tiling.ts',
+  'code/substrate/coxeter/chamber-tiling.ts',
+] as const
+
+export function exportCoxeter3434(): string {
+  const space = lazySpaceFactory('{3,4,3,4}')!()
+  const coxeter = tilingSystem([3, 4, 3, 4], 'tile')!.coxeter
+  const rank = space.colorCount
+
+  if (rank !== 24 || coxeter.length !== 24) {
+    throw new Error(`coxeter-3434: expected 24 colors, found ${rank}`)
+  }
+
+  const masks: string[] = []
+
+  for (let g = 0; g < rank; g++) {
+    const pg = space.partner(g, 0)
+
+    if (pg === 0 || space.partner(g, pg) !== 0) {
+      throw new Error(`coxeter-3434: color ${g} is not an involution at the origin`)
+    }
+
+    let mask = 0n
+
+    for (let h = 0; h < rank; h++) {
+      if (h === g) {
+        continue
+      }
+
+      const commute = space.partner(h, pg) === space.partner(g, space.partner(h, 0))
+
+      if (commute !== (coxeter[g]![h] === 2)) {
+        throw new Error(`coxeter-3434: colors ${g} and ${h} disagree with the tile Coxeter matrix`)
+      }
+
+      if (commute) {
+        mask |= 1n << BigInt(h)
+      }
+    }
+
+    masks.push(mask.toString())
+  }
+
+  const order = roundColors(space, 'forward').map(String)
+
+  const body = [
+    '/-- Row `g`: bit `h` (`h ≠ g`) is set exactly when `s_g s_h = s_h s_g` on the lab\'s {3,4,3,4} space. -/',
+    `def coxeter3434CommuteMasks : List Nat :=\n  ${leanList(masks, '  ')}`,
+    '',
+    '/-- The forward color order of one generator round (`roundColors` of lazy-space.ts). -/',
+    `def coxeter3434ForwardOrder : List Nat :=\n  ${leanList(order, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...COXETER_3434_SOURCES],
+      lines: [
+        'Exports the generator commutation graph of the lab\'s {3,4,3,4} space (one 24-bit mask per color)',
+        'and the forward color order of its generator round, after checking every color is an involution',
+        'and the reading agrees with the tile Coxeter matrix.',
+        'Bridge: Vibe.Compute.Coxeter3434 (gen_coxeter_commute_eq, gen_coxeter_order_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
+// The 17-phase origin controller of counter-ray.ts (Bennett's program), read off controllerForward itself one phase
+// at a time on a few probe vectors, never by tabulating the origin's content: both park tokens waiting (the first
+// beat of a macro, or a plain beat), the counter's minus port holding M (the zero test of a dispatch), and one symbol
+// on the counter's minus port (which return a macro absorbs, and when it exits). One row of 9 Nats per phase, in
+// CONTROLLER_PHASES order:
+//   plain     0, 0,   0,   next, 0,     0,       0,    0,       0
+//   dispatch  1, ray, 0,   zero, macro, exit,    0,    0,       0
+//   macro     2, ray, inc, exit, first, launchG, ret1, retDone, ret2
+//   halt      3, 0,   0,   0,    0,     0,       0,    0,       0
+// with ray the index (0, 1, 2) of the counter's line in LINES. Also the park ports PARK_WAIT and PARK_LAND. The
+// export refuses on any probe that fits none of these shapes.
+const BENNETT_CONTROLLER_SOURCES = ['code/compute/counter-ray.ts'] as const
+
+function bennettControllerRow(phase: ControllerPhase): number[] {
+  const index = (p: ControllerPhase): number => CONTROLLER_PHASES.indexOf(p)
+  const fail = (msg: string): never => {
+    throw new Error(`bennett controller export: phase ${phase}: ${msg}`)
+  }
+  const blank = (): Uint8Array => new Uint8Array(COUNTER_SLOT_COUNT)
+  const parked = blank()
+
+  parked[PARK_WAIT[0]] = COUNTER_M
+  parked[PARK_WAIT[1]] = COUNTER_M
+
+  const isPlain = (ports: Uint8Array, step: ControllerStep): boolean => {
+    const plain = counterCellLineMap(ports)
+
+    return step.ports.every((v, s) => v === plain[s]) && step.controller.launch === 0 && step.controller.ret === 0
+  }
+  let start: ControllerStep
+
+  try {
+    start = controllerForward(parked, { phase, launch: 0, ret: 0 })
+  } catch {
+    if (phase !== 'haltEven') {
+      fail('throws at sub-state (0, 0)')
+    }
+
+    return [3, 0, 0, 0, 0, 0, 0, 0, 0]
+  }
+
+  if (isPlain(parked, start)) {
+    return [0, 0, 0, index(start.controller.phase), 0, 0, 0, 0, 0]
+  }
+
+  // a macro beat at sub-state (0, 0) launches its first pulse on the counter's plus port
+  const plus = start.ports.findIndex(v => v === COUNTER_F || v === COUNTER_H)
+  const ray = COUNTER_LINES.findIndex(([a]) => a === plus)
+
+  if (ray < 0 || ray > 2) {
+    fail(`no first pulse on a counter line (slot ${plus})`)
+  }
+
+  const minus = COUNTER_LINES[ray]![1]
+  const first = start.ports[plus]!
+  const mac = start.controller.phase
+  let launchG = -1
+
+  for (let l = 1; l <= 11 && launchG < 0; l++) {
+    if (controllerForward(parked, { phase: mac, launch: l, ret: 1 }).ports[plus] === COUNTER_G) {
+      launchG = l
+    }
+  }
+
+  if (launchG < 0) {
+    fail('no launch of G')
+  }
+
+  const withMinus = (x: number): Uint8Array => {
+    const ports = blank()
+
+    ports[minus] = x
+
+    return ports
+  }
+  const symbols = Array.from({ length: COUNTER_SYMBOL_COUNT - 1 }, (_, i) => i + 1)
+  const ret1s = symbols.filter(x => controllerForward(withMinus(x), { phase: mac, launch: launchG + 1, ret: 0 }).controller.ret === 1)
+
+  if (ret1s.length !== 1) {
+    fail(`absorbs ${ret1s.length} symbols at ret 0`)
+  }
+
+  let retDone = -1
+  let ret2 = -1
+  let exit = -1
+
+  for (let r = 1; r <= 10 && retDone < 0; r++) {
+    for (const x of symbols) {
+      let step: ControllerStep | undefined
+
+      try {
+        step = controllerForward(withMinus(x), { phase: mac, launch: launchG + 1, ret: r })
+      } catch {
+        step = undefined
+      }
+
+      if (step !== undefined && step.controller.phase !== mac) {
+        if (retDone >= 0) {
+          fail(`exits on two symbols at ret ${r}`)
+        }
+
+        retDone = r
+        ret2 = x
+        exit = index(step.controller.phase)
+      }
+    }
+  }
+
+  if (retDone < 0) {
+    fail('never exits')
+  }
+
+  if (mac === phase) {
+    return [2, ray, first === COUNTER_F ? 1 : 0, exit, first, launchG, ret1s[0]!, retDone, ret2]
+  }
+
+  // a dispatch: the first beat of a DEC macro, or a plain beat when the zero test reads M
+  const zeroPorts = parked.slice()
+
+  zeroPorts[minus] = COUNTER_M
+
+  const zero = controllerForward(zeroPorts, { phase, launch: 0, ret: 0 })
+
+  if (first !== COUNTER_H || !isPlain(zeroPorts, zero)) {
+    fail('a dispatch must start a DEC macro and take a plain beat on its zero test')
+  }
+
+  return [1, ray, 0, index(zero.controller.phase), index(mac), exit, 0, 0, 0]
+}
+
+export function exportBennettController(): string {
+  const rows = CONTROLLER_PHASES.map(p => bennettControllerRow(p).join(', '))
+  const parks = [PARK_WAIT[0], PARK_WAIT[1], PARK_LAND[0], PARK_LAND[1]].map(String)
+  const body = [
+    '/-- The 17 phases of `controllerForward` of counter-ray.ts, 9 entries each in `CONTROLLER_PHASES` order: plain',
+    '    `0, 0, 0, next`; dispatch `1, ray, 0, zero, macro, exit`; macro `2, ray, inc, exit, first, launchG, ret1,',
+    '    retDone, ret2`; halt `3`; zero padded. -/',
+    `def bennettControllerTable : List Nat :=\n  ${leanList(rows, '  ')}`,
+    '',
+    '/-- `PARK_WAIT` and `PARK_LAND` of counter-ray.ts. -/',
+    `def bennettParkSlots : List Nat :=\n  ${leanList(parks, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...BENNETT_CONTROLLER_SOURCES],
+      lines: [
+        'Exports the 17-phase origin controller of Bennett\'s program, read off controllerForward phase by',
+        'phase on probe vectors, and the park ports.',
+        'Bridge: Vibe.Compute.BennettCounter3434 (gen_bennett_controller_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
+// The 3-counter compiler of counter-compiler.ts on a few programs: Bennett's (BENNETT_PROGRAM, index 0) and five
+// small ones covering every row kind, merged jumps, a self loop and all three counters. Each program is coded 4 Nats
+// per instruction (inc 0, j, next, 0; dec 1, j, next, zero; halt 2, 0, 0, 0) and its compileProgram rows 5 Nats per
+// row (start 0, next; odd 1, pc, next; inc 2, pc, counter, exit; dec 3, pc, counter, exit, zero; halt 4, pc; zero
+// padded). Also MACRO_SCHEDULES (inc then dec: first, launchG, ret1, retDone, ret2) and COUNTER_LINES.
+const COUNTER_COMPILER_SOURCES = ['code/compute/counter-compiler.ts', 'code/compute/counter-ray.ts'] as const
+
+const COUNTER_COMPILER_PROGRAMS: readonly CounterProgram[] = [
+  BENNETT_PROGRAM,
+  [{ op: 'halt' }],
+  [{ op: 'inc', counter: 2, next: 0 }],
+  [
+    { op: 'dec', counter: 0, next: 1, zero: 2 },
+    { op: 'inc', counter: 1, next: 0 },
+    { op: 'halt' },
+  ],
+  [
+    { op: 'dec', counter: 0, next: 1, zero: 3 },
+    { op: 'inc', counter: 1, next: 2 },
+    { op: 'inc', counter: 2, next: 0 },
+    { op: 'halt' },
+  ],
+  [
+    { op: 'inc', counter: 2, next: 2 },
+    { op: 'inc', counter: 1, next: 2 },
+    { op: 'dec', counter: 2, next: 1, zero: 3 },
+    { op: 'halt' },
+  ],
+]
+
+function counterInstructionCode(ins: Instruction): number[] {
+  if (ins.op === 'inc') {
+    return [0, ins.counter, ins.next, 0]
+  }
+
+  if (ins.op === 'dec') {
+    return [1, ins.counter, ins.next, ins.zero]
+  }
+
+  return [2, 0, 0, 0]
+}
+
+function counterRowCode(row: ControlRow): number[] {
+  switch (row.kind) {
+    case 'start':
+      return [0, row.next, 0, 0, 0]
+    case 'odd':
+      return [1, row.pc, row.next, 0, 0]
+    case 'inc':
+      return [2, row.pc, row.counter, row.exit, 0]
+    case 'dec':
+      return [3, row.pc, row.counter, row.exit, row.zero]
+    case 'halt':
+      return [4, row.pc, 0, 0, 0]
+  }
+}
+
+export function exportCounterCompiler(): string {
+  const programs = COUNTER_COMPILER_PROGRAMS.map(p => `[${p.flatMap(counterInstructionCode).join(', ')}]`)
+  const rows = COUNTER_COMPILER_PROGRAMS.map(p => `[${compileProgram(p).rows.flatMap(counterRowCode).join(', ')}]`)
+  const schedules = [MACRO_SCHEDULES.inc, MACRO_SCHEDULES.dec]
+    .flatMap(s => [s.first, s.launchG, s.ret1, s.retDone, s.ret2])
+    .map(String)
+  const lines = COMPILER_COUNTER_LINES.map(([a, b]) => `(${a}, ${b})`)
+  const body = [
+    '/-- The programs, 4 entries per instruction: inc `0, j, next, 0`; dec `1, j, next, zero`; halt `2, 0, 0, 0`. -/',
+    `def counterCompilerPrograms : List (List Nat) :=\n  ${leanList(programs, '  ')}`,
+    '',
+    '/-- `compileProgram` of each program, 5 entries per row: start `0, next`; odd `1, pc, next`; inc `2, pc,',
+    '    counter, exit`; dec `3, pc, counter, exit, zero`; halt `4, pc`; zero padded. -/',
+    `def counterCompilerRows : List (List Nat) :=\n  ${leanList(rows, '  ')}`,
+    '',
+    '/-- `MACRO_SCHEDULES`, inc then dec: first, launchG, ret1, retDone, ret2. -/',
+    `def counterCompilerSchedules : List Nat :=\n  ${leanList(schedules, '  ')}`,
+    '',
+    '/-- `COUNTER_LINES` of counter-compiler.ts: (plus, minus) of counters 0, 1, 2. -/',
+    `def counterCompilerLines : List (Nat × Nat) :=\n  ${leanList(lines, '  ')}`,
+  ].join('\n')
+
+  return wrap({
+    header: header({
+      sources: [...COUNTER_COMPILER_SOURCES],
+      lines: [
+        'Exports compileProgram of the 3-counter compiler on six programs (Bennett\'s first), the macro',
+        'schedules and the counter lines.',
+        'Bridge: Vibe.Compute.CounterUniversality3434 (gen_counter_compiler_eq).',
+      ],
+    }),
+    body,
+  })
+}
+
 export const LEAN_EXPORTS: readonly LeanExport[] = [
   {
     name: 'PairRuleTable',
@@ -1874,6 +2300,34 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.GateSetRank',
     bridges: ['gen_gsr_krylov_degrees_eq'],
     render: exportCertificatesKrylov,
+  },
+  {
+    name: 'CounterRay',
+    sources: COUNTER_RAY_SOURCES,
+    bridgeModule: 'Vibe.Compute.ReversibleCounter3434',
+    bridges: ['gen_counter_line_eq', 'gen_counter_lines_eq', 'gen_counter_frames_eq'],
+    render: exportCounterRay,
+  },
+  {
+    name: 'BennettController',
+    sources: BENNETT_CONTROLLER_SOURCES,
+    bridgeModule: 'Vibe.Compute.BennettCounter3434',
+    bridges: ['gen_bennett_controller_eq'],
+    render: exportBennettController,
+  },
+  {
+    name: 'CounterCompiler',
+    sources: COUNTER_COMPILER_SOURCES,
+    bridgeModule: 'Vibe.Compute.CounterUniversality3434',
+    bridges: ['gen_counter_compiler_eq'],
+    render: exportCounterCompiler,
+  },
+  {
+    name: 'Coxeter3434',
+    sources: COXETER_3434_SOURCES,
+    bridgeModule: 'Vibe.Compute.Coxeter3434',
+    bridges: ['gen_coxeter_commute_eq', 'gen_coxeter_order_eq'],
+    render: exportCoxeter3434,
   },
 ]
 

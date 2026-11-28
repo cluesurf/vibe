@@ -1052,7 +1052,99 @@ private def manifest_Compute_SpinOneQ2R : List Unit := [
   checkHeadline (@Vibe.Compute.gen_q2r_move_eq)
 ]
 
-/-- Complete `751`-theorem manifest aggregator summing ALL `71` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Compute.ReversibleCounter3434` (11 headline theorems). -/
+private def manifest_Compute_ReversibleCounter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_line_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_lines_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.gen_counter_frames_eq),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_vacuum),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_conserves),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_line_reflection),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_frames_antipodal),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_stream_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_partitioned_bijective),
+  checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_urev_bijective)
+]
+
+/-- `Vibe.Compute.CounterRay3434` (10 headline theorems). -/
+private def manifest_Compute_CounterRay3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_beat_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_beats_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_free),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_kinematics),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_shift),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_inc),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_dec),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_idle),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_zero_test)
+]
+
+/-- `Vibe.Compute.BennettCounter3434` (7 headline theorems). -/
+private def manifest_Compute_BennettCounter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.BennettCounter3434.gen_bennett_controller_eq),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_reduction),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_ray_cells),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_glued),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_time),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_counter),
+  checkHeadline (@Vibe.Compute.BennettCounter3434.thm_bennett_reversal)
+]
+
+/-- `Vibe.Compute.CounterUniversality3434` (7 headline theorems). -/
+private def manifest_Compute_CounterUniversality3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.gen_counter_compiler_eq),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_step),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_glued),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_honeycomb),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_halting),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_undecidable_of),
+  checkHeadline (@Vibe.Compute.CounterUniversality3434.thm_universality_bennett)
+]
+
+/-- `Vibe.Compute.Coxeter3434` (7 headline theorems). -/
+private def manifest_Compute_Coxeter3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_relations),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_tile_det),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_tile_matching),
+  checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_round_word),
+  checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_commute_eq),
+  checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_order_eq)
+]
+
+/-- `Vibe.Compute.CoxeterOrbit3434` (5 headline theorems). -/
+private def manifest_Compute_CoxeterOrbit3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_element_infinite_order),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_dihedral_infinite_order),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_injective),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_no_invariant_mirror),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_meetings_finite)
+]
+
+/-- `Vibe.Compute.FiniteInteraction3434` (5 headline theorems). -/
+private def manifest_Compute_FiniteInteraction3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_lone_translated),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_occupancy_finite),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_species_cells),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_meet_forever),
+  checkHeadline (@Vibe.Compute.FiniteInteraction3434.thm_fi3434_static_cells)
+]
+
+/-- `Vibe.Compute.LineEmbedding3434` (9 headline theorems). -/
+private def manifest_Compute_LineEmbedding3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_pullback.{0, 0}),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_iso),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_round),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_neg),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_kleene_min_max),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_counter),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_parallel),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines),
+  checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
+]
+/-- Complete `812`-theorem manifest aggregator summing ALL `79` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1124,4 +1216,12 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Compute_SelectSteer.length +
   manifest_Compute_Selection.length +
   manifest_Compute_SpeciesTransport.length +
-  manifest_Compute_SpinOneQ2R.length
+  manifest_Compute_SpinOneQ2R.length +
+  manifest_Compute_ReversibleCounter3434.length +
+  manifest_Compute_CounterRay3434.length +
+  manifest_Compute_BennettCounter3434.length +
+  manifest_Compute_CounterUniversality3434.length +
+  manifest_Compute_Coxeter3434.length +
+  manifest_Compute_CoxeterOrbit3434.length +
+  manifest_Compute_FiniteInteraction3434.length +
+  manifest_Compute_LineEmbedding3434.length
