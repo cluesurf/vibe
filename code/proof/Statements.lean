@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `721` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `83` library modules
-(`85` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `738` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `85` library modules
+(`87` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -504,7 +504,7 @@ private def manifest_StandardModelCore : List Unit := [
   checkHeadline (@Vibe.thm_sm_cusp_shell_recurrence_and_baryon_charge)
 ]
 
-/-- `Vibe.StandardModelMathlib` (10 headline theorems). -/
+/-- `Vibe.StandardModelMathlib` (12 headline theorems). -/
 private def manifest_StandardModelMathlib : List Unit := [
   checkHeadline (@Vibe.thm_ml_pure_ternary_odd_dim_parity_obstruction),
   checkHeadline (@Vibe.thm_ml_ternary_qutrit_power_odd),
@@ -514,11 +514,13 @@ private def manifest_StandardModelMathlib : List Unit := [
   checkHeadline (@Vibe.thm_ml_z6_sm_quotient_and_baryon_quantization),
   checkHeadline (@Vibe.thm_ml_steinberg_cubic_and_zeta18_gap_real),
   checkHeadline (@Vibe.thm_ml_d4_outer_triality_fprim_det),
+  checkHeadline (@Vibe.thm_ml_d4_dual_24cell_voronoi_kin),
   checkHeadline (@Vibe.thm_ml_d4_honeycomb_duality_and_villain_sd),
-  checkHeadline (@Vibe.thm_ml_2tr_character_table_and_rank1_origin)
+  checkHeadline (@Vibe.thm_ml_2tr_character_table_and_rank1_origin),
+  checkHeadline (@Vibe.thm_ml_sl23_explicit_reps_and_character_table)
 ]
 
-/-- `Vibe.LogicEmergence` (7 headline theorems). -/
+/-- `Vibe.LogicEmergence` (8 headline theorems). -/
 private def manifest_LogicEmergence : List Unit := [
   checkHeadline (@Vibe.thm_le_bug1_e_invariance_vs_intermodel_counterexample),
   checkHeadline (@Vibe.thm_le_bug2_equiv_disjunction_counterexample_and_eqvgen_join),
@@ -526,7 +528,8 @@ private def manifest_LogicEmergence : List Unit := [
   checkHeadline (@Vibe.thm_le_strict_transitivity_and_ouroboros_collapse),
   checkHeadline (@Vibe.thm_le_constrained_asymmetry_and_non_transitivity),
   checkHeadline (@Vibe.thm_le_vibe_z2_parity_and_z6_quotient_emergence),
-  checkHeadline (@Vibe.thm_le_vibe_d4_triality_torus_emergence)
+  checkHeadline (@Vibe.thm_le_vibe_d4_triality_torus_emergence),
+  checkHeadline (@Vibe.thm_le_fockbeat_z2_48_emergence_bridge)
 ]
 
 /-- `Vibe.PlebanskiDarkFlux` (8 headline theorems). -/
@@ -541,39 +544,26 @@ private def manifest_PlebanskiDarkFlux : List Unit := [
   checkHeadline (@Vibe.thm_wf4_spin2_diffeo_uniqueness)
 ]
 
-/-- Complete `400`-theorem manifest aggregator across all `35` `Vibe` proof modules. -/
-public def vibeHeadlineManifestCount : Nat :=
-  (manifest_Tone ++
-   manifest_Algebra ++
-   manifest_Rule ++
-   manifest_Geometry ++
-   manifest_Gauge ++
-   manifest_Limits ++
-   manifest_SchurGap ++
-   manifest_Uniqueness4D ++
-   manifest_CoxeterTransport ++
-   manifest_FockBeat ++
-   manifest_Chirality ++
-   manifest_CuspGrowth ++
-   manifest_Quantum ++
-   manifest_BreakthroughAlgebra ++
-   manifest_Countermodels ++
-   manifest_ParityUniqueness ++
-   manifest_CausalFoliation ++
-   manifest_SpectralSharp ++
-   manifest_BallisticDoublon ++
-   manifest_HolographicCode ++
-   manifest_HolographicCodeExt ++
-   manifest_D4MassGap ++
-   manifest_D4MassGapExt ++
-   manifest_SpectralSharpExt ++
-   manifest_CompositeTrion ++
-   manifest_DynamicalHolography ++
-   manifest_UniversalityObstructions ++
-   manifest_StandardModelCore ++
-   manifest_StandardModelMathlib ++
-   manifest_LogicEmergence ++
-   manifest_PlebanskiDarkFlux).length
+/-- `Vibe.ChiralUniversality` (9 headline theorems). -/
+private def manifest_ChiralUniversality : List Unit := [
+  checkHeadline (@Vibe.thm_chiral_k1_single_line_obstruction),
+  checkHeadline (@Vibe.thm_wf4plus_orth_pair_orbit_and_c4_stabilizer),
+  checkHeadline (@Vibe.thm_chiral_rot90_order4_and_equivariant),
+  checkHeadline (@Vibe.thm_univ5_bijective_equivariant_conservative),
+  checkHeadline (@Vibe.thm_strong15_launcher_and_unified_bijection),
+  checkHeadline (@Vibe.thm_global_pca_bijection),
+  checkHeadline (@Vibe.thm_horosphere_flat_z2_and_global_bijection),
+  checkHeadline (@Vibe.thm_chiral_parabolic_disjointness),
+  checkHeadline (@Vibe.thm_chiral_3pulse_modular_collision_avoidance)
+]
+
+/-- `Vibe.HolographicCodes` (4 headline theorems). -/
+private def manifest_HolographicCodes : List Unit := [
+  checkHeadline (@Vibe.thm_hc_golay11_css_exact_distance_5),
+  checkHeadline (@Vibe.thm_hc_slice12_symplectic_darboux_k1),
+  checkHeadline (@Vibe.thm_hc_slice12_exact_distance_4_and_erasure),
+  checkHeadline (@Vibe.thm_hc_slice12_bare_leakage_rates)
+]
 
 /-- `Vibe.LineScattering` (7 headline theorems). -/
 private def manifest_LineScattering : List Unit := [
@@ -743,7 +733,7 @@ private def manifest_Compute_CoverDistance : List Unit := [
   checkHeadline (@Vibe.Compute.GraphCover.thm_surface_limited_reads.{0, 0})
 ]
 
-/-- `Vibe.Compute.Devices` (16 headline theorems). -/
+/-- `Vibe.Compute.Devices` (17 headline theorems). -/
 private def manifest_Compute_Devices : List Unit := [
   checkHeadline (@Vibe.Compute.Devices.thm_dev_one_input_card),
   checkHeadline (@Vibe.Compute.Devices.gen_devices_rule_eq),
@@ -759,6 +749,7 @@ private def manifest_Compute_Devices : List Unit := [
   checkHeadline (@Vibe.Compute.Devices.thm_dev_collective_one_device.{0, 0, 0}),
   checkHeadline (@Vibe.Compute.Devices.thm_dev_apart_one_input.{0}),
   checkHeadline (@Vibe.Compute.Devices.thm_dev_apart_any_entities.{0, 0, 0}),
+  checkHeadline (@Vibe.Compute.Devices.thm_dev_disconnected_region_locality.{0}),
   checkHeadline (@Vibe.Compute.Devices.thm_dev_interaction_headroom.{0, 0}),
   checkHeadline (@Vibe.Compute.Devices.thm_dev_primitive_developments_distinct)
 ]
@@ -1121,3 +1112,81 @@ private def manifest_Compute_LineEmbedding3434 : List Unit := [
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_many_lines),
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
 ]
+/-- Complete `792`-theorem manifest aggregator summing ALL `76` theorem-bearing `Vibe` manifest lists. -/
+public def vibeHeadlineManifestCount : Nat :=
+  manifest_Tone.length +
+  manifest_Algebra.length +
+  manifest_Rule.length +
+  manifest_Geometry.length +
+  manifest_Gauge.length +
+  manifest_Limits.length +
+  manifest_SchurGap.length +
+  manifest_Uniqueness4D.length +
+  manifest_CoxeterTransport.length +
+  manifest_FockBeat.length +
+  manifest_Chirality.length +
+  manifest_CuspGrowth.length +
+  manifest_Quantum.length +
+  manifest_BreakthroughAlgebra.length +
+  manifest_Countermodels.length +
+  manifest_ParityUniqueness.length +
+  manifest_CausalFoliation.length +
+  manifest_SpectralSharp.length +
+  manifest_BallisticDoublon.length +
+  manifest_HolographicCode.length +
+  manifest_HolographicCodeExt.length +
+  manifest_D4MassGap.length +
+  manifest_D4MassGapExt.length +
+  manifest_SpectralSharpExt.length +
+  manifest_CompositeTrion.length +
+  manifest_DynamicalHolography.length +
+  manifest_UniversalityObstructions.length +
+  manifest_StandardModelCore.length +
+  manifest_StandardModelMathlib.length +
+  manifest_LogicEmergence.length +
+  manifest_PlebanskiDarkFlux.length +
+  manifest_ChiralUniversality.length +
+  manifest_HolographicCodes.length +
+  manifest_LineScattering.length +
+  manifest_NoContraction.length +
+  manifest_PairRules.length +
+  manifest_PartitionedStep.length +
+  manifest_QuantumBoundary.length +
+  manifest_QuantumGates.length +
+  manifest_QuantumMemory.length +
+  manifest_SimulationContract.length +
+  manifest_WireInvariant.length +
+  manifest_Compute_Association.length +
+  manifest_Compute_BeatLink.length +
+  manifest_Compute_Boundary.length +
+  manifest_Compute_Canon.length +
+  manifest_Compute_Charge.length +
+  manifest_Compute_CoverDistance.length +
+  manifest_Compute_Devices.length +
+  manifest_Compute_FiniteInteractionSpecies.length +
+  manifest_Compute_FiniteInteractionWire.length +
+  manifest_Compute_Frontier.length +
+  manifest_Compute_GateSetRank.length +
+  manifest_Compute_KleeneCertificates.length +
+  manifest_Compute_LineScatteringExt.length +
+  manifest_Compute_LinesMeetOnce.length +
+  manifest_Compute_Lumpability.length +
+  manifest_Compute_MeshNoGo.length +
+  manifest_Compute_PairRuleLink.length +
+  manifest_Compute_QuantumCoarse.length +
+  manifest_Compute_QuantumWalk.length +
+  manifest_Compute_Resonance.length +
+  manifest_Compute_Round.length +
+  manifest_Compute_RuleCensus.length +
+  manifest_Compute_SecondOrderZ3.length +
+  manifest_Compute_SelectSteer.length +
+  manifest_Compute_Selection.length +
+  manifest_Compute_SpeciesTransport.length +
+  manifest_Compute_SpinOneQ2R.length +
+  manifest_Compute_ReversibleCounter3434.length +
+  manifest_Compute_CounterRay3434.length +
+  manifest_Compute_BennettCounter3434.length +
+  manifest_Compute_Coxeter3434.length +
+  manifest_Compute_CoxeterOrbit3434.length +
+  manifest_Compute_FiniteInteraction3434.length +
+  manifest_Compute_LineEmbedding3434.length

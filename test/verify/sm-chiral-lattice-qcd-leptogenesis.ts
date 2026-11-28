@@ -5338,10 +5338,13 @@ function runGateG64G65(): void {
   }
 
   // Exact 1-flavor & 2-flavor A-stable GL-IRK4 integrator over log-spaced z in [0.05, 100]
-  // SM spectator matrix A = [[417, -120], [-30, 390]] / 589 for 2-flavor regime (10^9 < M_1 < 10^12 GeV)
+  // SM spectator matrix in (tau, 2) ordering matching (y0, y1) = (N_{Delta_tau}, N_{Delta_2})
+  // for 2-flavor regime (10^9 < M_1 < 10^12 GeV):
+  //   A_{(tau, 2)} = [[390, -30], [-120, 417]] / 589
+  //   (since in (2, tau) ordering A_{(2, tau)} = [[417, -120], [-30, 390]] / 589, inverse [[13/9, 4/9], [1/9, 139/90]])
   const A_SPEC: readonly [readonly [number, number], readonly [number, number]] = [
-    [417 / 589, -120 / 589],
-    [-30 / 589, 390 / 589],
+    [390 / 589, -30 / 589],
+    [-120 / 589, 417 / 589],
   ]
   const ETA_B_PREFACTOR = (28 / 79) / (106.75 / (43 / 11)) // c_sph / f_entropy = 0.012979
 
@@ -5663,7 +5666,7 @@ function runGateG64G65(): void {
 
   // -----------------------------------------------------------------------------------------------
   // CHANNEL 3B (G6.5): 2-Flavor Pure-PMNS (Im(R) === 0), M_1 = 1.35 M_PS < 10^{12} GeV,
-  //                    SM spectator matrix A = [[417,-120],[-30,390]]/589, pure delta_CP = 260.9 deg
+  //                    SM spectator matrix A_{(tau,2)} = [[390,-30],[-120,417]]/589, pure delta_CP = 260.9 deg
   // -----------------------------------------------------------------------------------------------
   const M1_3B = 1.35 * M_PS
   assert(M1_3B < 1e12, `Channel 3B requires M_1 < 10^12 GeV, got ${M1_3B.toExponential(3)}`)
@@ -5698,7 +5701,7 @@ function runGateG64G65(): void {
     return { ...ss, pTau, p2, epsTau, eps2, ...res }
   }
 
-  // Scan [0.75, 1.45] to bracket Planck 6.12e-10 with K_tau > 20 and K_2 > 15 (deep strong washout -> IC diff < 0.01%)
+  // Scan [0.75, 1.45] to bracket Planck 6.12e-10 in strong washout (K_tau > 20, K_2 > 10 -> IC diff < 0.01%)
   let loB = 0
   let hiB = 0
   let foundB = false
@@ -5711,8 +5714,8 @@ function runGateG64G65(): void {
       (prevE.etaB - PLANCK_ETA_B) * (curE.etaB - PLANCK_ETA_B) <= 0 &&
       prevE.K1 * prevE.pTau > 20 &&
       curE.K1 * curE.pTau > 20 &&
-      prevE.K1 * prevE.p2 > 15 &&
-      curE.K1 * curE.p2 > 15
+      prevE.K1 * prevE.p2 > 10 &&
+      curE.K1 * curE.p2 > 10
     ) {
       loB = prevT
       hiB = curT

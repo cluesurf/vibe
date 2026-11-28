@@ -148,7 +148,15 @@ theorem thm_untwisted_anomaly_uniqueness :
   · simp only [hFormulas]
     norm_num
 
-/-! ### 2. Exact `Z_3^{DM} × 2T_R` Dark-Sector Stability -/
+/-! ### 2. Exact `Z_3^{DM} × 2T_R` Dark-Sector Stability
+
+**Honest Scope Boundary:** The `2T_R = SL(2, 3)` conjugacy-class sizes `mlClassSize2T` and 7-irrep
+character table `mlChar2T` reused here are derived from the explicit 24 matrices of `SL(2, 3)` and
+their matrix representations in `Vibe.StandardModelMathlib.thm_ml_sl23_explicit_reps_and_character_table`.
+The orbifold zero-mode characters `mlChiV1` (`V_{q=1} = 1 ⊕ 2''`) and `mlChiV2` (`V_{q=2} = 1' ⊕ 2`)
+are continuum Atiyah-Segal-Singer Lefschetz index-theorem inputs; given those sector decompositions,
+all `Z_3^{DM}` charge rules, `2T_R` character orthogonality/multiplicity projections, and
+dark-sector stability/portal theorems below are proved unconditionally inside Lean. -/
 
 /-- Exact `Z_3^{DM}` dark-matter charge `Q_{DM}(q, F) = q - F (mod 3)`. -/
 def darkChargeZ3 (q F : ZMod 3) : ZMod 3 := q - F

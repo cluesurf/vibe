@@ -73,18 +73,81 @@ export function f4Roots(): number[][] {
   return roots
 }
 
+const INTEGRAL_TOLERANCE = 1e-12
+
+function assertIntegral(
+  value: number,
+  label: string,
+  tolerance = INTEGRAL_TOLERANCE,
+): number {
+  const rounded = Math.round(value)
+
+  if (!Number.isFinite(value) || Math.abs(value - rounded) > tolerance) {
+    throw new Error(`hurwitz-f4: ${label} is not integral (${value})`)
+  }
+
+  return rounded === 0 ? 0 : rounded
+}
+
+function assertHurwitzDoubled(
+  q: DoubledQuaternion,
+  label: string,
+): void {
+  for (let i = 0; i < 4; i++) {
+    const x = q[i]!
+
+    if (!Number.isFinite(x) || !Number.isInteger(x)) {
+      throw new Error(
+        `hurwitz-f4: ${label} coordinate ${i} is not an integer (${x})`,
+      )
+    }
+  }
+
+  const parity = Math.abs(q[0]) % 2
+
+  for (let i = 1; i < 4; i++) {
+    if (Math.abs(q[i]!) % 2 !== parity) {
+      throw new Error(
+        `hurwitz-f4: ${label} violates Hurwitz parity (${q.join(',')})`,
+      )
+    }
+  }
+}
+
 export const isLongRoot = (r: readonly number[]): boolean =>
   r.reduce((s, x) => s + x * x, 0) === 8
 
 export function doubledReflection(r: readonly number[]): DoubledMatrix {
-  const rr = r.reduce((s, x) => s + x * x, 0)
+  if (r.length !== 4 || r.some(x => !Number.isFinite(x))) {
+    throw new Error('hurwitz-f4: reflection root must be a finite 4-vector')
+  }
+
+  // Reflections are scale-invariant; convert exact integers or half-integers to
+  // an exact integer 4-vector so integrality is verified by exact divisibility.
+  const scaled = r.every(Number.isInteger)
+    ? r
+    : r.map((x, i) =>
+        assertIntegral(2 * x, `reflection root 2*r[${i}]`),
+      )
+  const rr = scaled.reduce((s, x) => s + x * x, 0)
+
+  if (rr <= 0) {
+    throw new Error('hurwitz-f4: reflection root must be nonzero')
+  }
+
   const m = new Int32Array(16)
 
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 4; j++) {
-      m[i * 4 + j] = Math.round(
-        2 * ((i === j ? 1 : 0) - (2 * r[i]! * r[j]!) / rr),
-      )
+      const numerator = 4 * scaled[i]! * scaled[j]!
+
+      if (numerator % rr !== 0) {
+        throw new Error(
+          `hurwitz-f4: reflection matrix entry (${i},${j}) is not half-integral (${numerator}/${rr})`,
+        )
+      }
+
+      m[i * 4 + j] = (i === j ? 2 : 0) - numerator / rr
     }
   }
 
@@ -123,6 +186,10 @@ export function doubledClosure(
 
 // det(I - t g) for the top-left n x n block of a doubled matrix, integer coefficients (Faddeev-LeVerrier)
 export function oneMinusDeterminant(m: DoubledMatrix, n = 4): number[] {
+  if (!Number.isInteger(n) || n < 1 || n > 4) {
+    throw new Error(`hurwitz-f4: invalid block dimension ${n}`)
+  }
+
   const g = Array.from(
     { length: n * n },
     (_, i) => m[Math.floor(i / n) * 4 + (i % n)]! / 2,
@@ -156,9 +223,23 @@ export function oneMinusDeterminant(m: DoubledMatrix, n = 4): number[] {
     }
 
     const ck = -trace / k
+    const cInt = assertIntegral(
+      ck,
+      `oneMinusDeterminant coefficient c[${k}]`,
+      1e-9,
+    )
 
-    c.push(Math.round(ck))
-    mk = am.map((x, i) => x + (i % (n + 1) === 0 ? ck : 0))
+    c.push(cInt)
+    mk = am.map((x, i) => x + (i % (n + 1) === 0 ? cInt : 0))
+  }
+
+  // Cayley-Hamilton consistency check: at k = n, M_n must vanish identically.
+  for (let i = 0; i < mk.length; i++) {
+    if (Math.abs(mk[i]!) > 1e-9) {
+      throw new Error(
+        `hurwitz-f4: Faddeev-LeVerrier residual nonzero (${mk[i]})`,
+      )
+    }
   }
 
   return c
@@ -217,11 +298,25 @@ export function molien(
     order++
   }
 
+  if (order === 0) {
+    throw new Error('hurwitz-f4: molien requires a nonempty group')
+  }
+
   return {
-    series: total.map(x => x / order),
+    series: total.map((x, i) =>
+      assertIntegral(x / order, `molien series[${i}]`, 1e-9),
+    ),
     order,
-    quarticCovariants: quartic / order,
-    anisotropicQuarticCovariants: anisotropic / order,
+    quarticCovariants: assertIntegral(
+      quartic / order,
+      'molien quarticCovariants',
+      1e-9,
+    ),
+    anisotropicQuarticCovariants: assertIntegral(
+      anisotropic / order,
+      'molien anisotropicQuarticCovariants',
+      1e-9,
+    ),
   }
 }
 
@@ -251,15 +346,36 @@ export function multiplyQuaternions(
   p: DoubledQuaternion,
   q: DoubledQuaternion,
 ): DoubledQuaternion {
+  assertHurwitzDoubled(p, 'left quaternion')
+  assertHurwitzDoubled(q, 'right quaternion')
+
   const [a1, b1, c1, d1] = p
   const [a2, b2, c2, d2] = q
+  const raw = [
+    a1 * a2 - b1 * b2 - c1 * c2 - d1 * d2,
+    a1 * b2 + b1 * a2 + c1 * d2 - d1 * c2,
+    a1 * c2 - b1 * d2 + c1 * a2 + d1 * b2,
+    a1 * d2 + b1 * c2 - c1 * b2 + d1 * a2,
+  ] as const
 
-  return [
-    (a1 * a2 - b1 * b2 - c1 * c2 - d1 * d2) / 2,
-    (a1 * b2 + b1 * a2 + c1 * d2 - d1 * c2) / 2,
-    (a1 * c2 - b1 * d2 + c1 * a2 + d1 * b2) / 2,
-    (a1 * d2 + b1 * c2 - c1 * b2 + d1 * a2) / 2,
+  for (let i = 0; i < 4; i++) {
+    if (raw[i]! % 2 !== 0) {
+      throw new Error(
+        `hurwitz-f4: doubled quaternion product component ${i} is odd (${raw[i]})`,
+      )
+    }
+  }
+
+  const out: DoubledQuaternion = [
+    raw[0] / 2,
+    raw[1] / 2,
+    raw[2] / 2,
+    raw[3] / 2,
   ]
+
+  assertHurwitzDoubled(out, 'quaternion product')
+
+  return out
 }
 
 export const quaternionKey = (q: DoubledQuaternion): string =>
@@ -277,12 +393,26 @@ export const I_QUATERNION: DoubledQuaternion = [0, 2, 0, 0]
 export const ONE_QUATERNION: DoubledQuaternion = [2, 0, 0, 0]
 
 export function quaternionOrder(q: DoubledQuaternion): number {
+  assertHurwitzDoubled(q, 'quaternionOrder input')
+
+  const normSq = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]
+
+  if (normSq !== 4) {
+    throw new Error(
+      `hurwitz-f4: quaternionOrder requires a Hurwitz unit (2*norm^2 = 4, got ${normSq})`,
+    )
+  }
+
   let p = q
   let n = 1
 
   while (quaternionKey(p) !== quaternionKey(ONE_QUATERNION)) {
     p = multiplyQuaternions(p, q)
     n++
+
+    if (n > 24) {
+      throw new Error('hurwitz-f4: quaternion order exceeded 2T group bound')
+    }
   }
 
   return n

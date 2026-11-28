@@ -461,7 +461,7 @@ function runPart1(mPsGeV: number): {
   // Verify exact shell recurrence & Perron growth
   assert(SHELL_BIG[0] === 1n && SHELL_BIG[1] === 18n && SHELL_BIG[2] === 330n && SHELL_BIG[3] === 6034n, 'Base shell counts mismatch')
   const lam13 = N_SHELL[13]! / N_SHELL[12]!
-  assertClose(LAMBDA_PERRON, 18.278707774369, 1e-10, 'Perron growth lambda')
+  assertClose(LAMBDA_PERRON, 18.278707774365985, 1e-12, 'Perron growth lambda')
   assertClose(lam13, LAMBDA_PERRON, 1e-10, 'N_13/N_12 convergence to lambda')
   console.log(
     `  Shells D=0..13: N_0=${SHELL_BIG[0]}, N_1=${SHELL_BIG[1]}, N_2=${SHELL_BIG[2]}, N_3=${SHELL_BIG[3]}, ` +

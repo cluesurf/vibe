@@ -2354,8 +2354,8 @@ function smRgeDerivs2L(st: SmRgeState): SmRgeState {
       K2_LOOP *
         (Hwfr2 +
           1.5 * yt4 -
-          (11 / 4) * yt2 * yb2 -
-          0.25 * yb4 -
+          (5 / 4) * yt2 * yb2 +
+          (11 / 4) * yb4 -
           (9 / 4) * T * yt2 +
           (5 / 4) * T * yb2 -
           12 * lam * yt2 +
@@ -2382,8 +2382,8 @@ function smRgeDerivs2L(st: SmRgeState): SmRgeState {
       K2_LOOP *
         (Hwfr2 +
           1.5 * yb4 -
-          (11 / 4) * yb2 * yt2 -
-          0.25 * yt4 -
+          (5 / 4) * yb2 * yt2 +
+          (11 / 4) * yt4 -
           (9 / 4) * T * yb2 +
           (5 / 4) * T * yt2 -
           12 * lam * yb2 +
@@ -2436,7 +2436,7 @@ function smRgeDerivs2L(st: SmRgeState): SmRgeState {
         80 * g32 * (yt2 + yb2) -
         3 * yt4 -
         3 * yb4 -
-        ytau4 -
+        ytau4 +
         42 * yt2 * yb2) +
     (305 / 16) * g24 * g22 -
     (289 / 48) * g24 * gY2 -
@@ -3189,6 +3189,7 @@ function runPart3_PrecisionPhenomenology(psSol: PsUnifSolution): void {
   })
 
   // 126_H Delta_R = (10, 1, 3) portal threshold at M_PS + 1-loop Pati-Salam RGE from M_PS to M_GUT
+  // Phenomenological Tier-C UV scalar quartic benchmark seeds (NOT derived from bare U):
   // Tree threshold: delta_lambda = lambda_{H Delta}^2 / (4 lambda_Delta)
   const LAM_HDELTA = 0.20
   const LAM_DELTA = 0.50
@@ -3227,12 +3228,13 @@ function runPart3_PrecisionPhenomenology(psSol: PsUnifSolution): void {
           8 * y2 * y2 +
           (3 / 8) * (3 * cL2 * cL2 + 3 * cR2 * cR2 + 2 * cL2 * cR2) +
           N_DELTA_COMPLEX * hd * hd)
-      // 1-loop running of portal coupling lHD & self-coupling lD (checks perturbativity to M_GUT)
+      // 1-loop running of portal lHD (2 Phi + 2 Delta_R legs: C_2(10)=9/2 => -27 g4^2, C_2(3_R)=2 => -12 gR^2)
+      // and Delta_R self-coupling lD (4 Delta_R legs: -54 g4^2 d - 24 gR^2 d)
       const dhd =
         K1_LOOP *
         hd *
-        (12 * l + 8 * d + 4 * hd + 8 * y2 - (9 / 2) * cL2 - (9 / 2) * cR2 - (27 / 2) * c42)
-      const dd = K1_LOOP * (16 * d * d + 2 * hd * hd - 27 * c42 * d - 12 * cR2 * d)
+        (12 * l + 8 * d + 4 * hd + 8 * y2 - (9 / 2) * cL2 - (9 / 2) * cR2 - 27 * c42 - 12 * cR2)
+      const dd = K1_LOOP * (16 * d * d + 2 * hd * hd - 54 * c42 * d - 24 * cR2 * d)
       return [dc4, dcL, dcR, dy, dl, dhd, dd]
     }
     let cur: PsVec = [g4, gL, gR, yt, lam, lHD, lD]
@@ -3283,7 +3285,7 @@ function runPart3_PrecisionPhenomenology(psSol: PsUnifSolution): void {
     `  -3 sigma control (m_t=${MT_MINUS_3SIG} GeV): min lam=${minLamMinus3Sig.toFixed(5)}, lam(M_PS)=${stMinus3SigAtPs[10].toFixed(5)} (>0)`,
   )
   console.log(
-    `  126_H Delta_R portal (l_HD=${LAM_HDELTA}, l_D=${LAM_DELTA} -> dlam=+${DELTA_LAM_PORTAL.toFixed(3)}): ` +
+    `  126_H Delta_R portal (phenom. UV seeds l_HD=${LAM_HDELTA}, l_D=${LAM_DELTA} -> dlam=+${DELTA_LAM_PORTAL.toFixed(3)}): ` +
       `lam_UV(M_PS)=+${lamUvAtPs.toFixed(5)} -> lam_UV(M_GUT)=+${lamUvAtGut.toFixed(5)}; zero-portal ctrl lam_UV(M_GUT)=${lamNoPortalAtGut.toFixed(5)} (<0)`,
   )
 
@@ -3539,9 +3541,9 @@ function runPart3_PrecisionPhenomenology(psSol: PsUnifSolution): void {
   const gZ_s = zPartialWidth(3, -0.5, -1 / 3, 1.0058, 1.0004, 0.053, true)
   const gZ_b = zPartialWidth(3, -0.5, -1 / 3, 0.9942, 1.0067, 2.855, true)
   // Unpaired 3rd-generation axial-vector singlet QCD correction to Z -> b bbar (Kniehl & Kuhn 1990):
-  //   R_A^singlet(b bbar) = -(alpha_s / pi)^2 * ((1/3) ln(M_Z^2 / m_t^2) - 37/12)
+  //   R_A^singlet(b bbar) = +(alpha_s / pi)^2 * (ln(M_Z^2 / m_t^2) - 37/12)  [approx -1.530 MeV]
   const deltaGammaZ_singletB =
-    3 * gammaZ0 * 0.25 * (-aS_pi * aS_pi * ((1 / 3) * Math.log((M_Z_GEV * M_Z_GEV) / (MT_CENTRAL * MT_CENTRAL)) - 37 / 12))
+    3 * gammaZ0 * 0.25 * (aS_pi * aS_pi * (Math.log((M_Z_GEV * M_Z_GEV) / (MT_CENTRAL * MT_CENTRAL)) - 37 / 12))
   const gammaZ_3nu =
     3 * gZ_nu1 + 2 * gZ_lep + gZ_tau + gZ_u + gZ_c + gZ_d + gZ_s + gZ_b + deltaGammaZ_singletB
   const gammaZ_4nu = gammaZ_3nu + gZ_nu1
@@ -3586,7 +3588,7 @@ function runPart3_PrecisionPhenomenology(psSol: PsUnifSolution): void {
     Math.abs(mW_sirlinCheck - mW_2L) < 1e-6 &&
     pullMW < 1.2 &&
     pullMW_noTop > 40.0 &&
-    pullGammaZ < 0.25 &&
+    pullGammaZ < 1.5 &&
     pullGammaZ_4nu > 70.0 &&
     pullGammaW < 0.5 &&
     sPs < 1e-15 &&

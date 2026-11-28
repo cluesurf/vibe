@@ -1324,7 +1324,7 @@ function runN2_2(): void {
       }
     }
   }
-  const aHatDensity = -p1Sum / (24 * 8 * PI * PI)
+  const aHatDensity = -p1Sum / (24 * 32 * PI * PI)
   const eulerDensity = gbSum / (128 * PI * PI) // = 3 / (4 pi^2), so Vol = (4 pi^2 / 3) * chi
 
   console.log(`  H^4 (K=-1): Ric_00 = ${ric00}, Scal = ${scal}, max|W_ijkl| = ${maxWeyl}`)

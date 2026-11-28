@@ -41,10 +41,13 @@ Headline theorems:
 5. `thm_dev_collective_one_device` (C1): any number of devices in one run are one window, so the
    collective's decision is a device decision and D4 bounds it; under an identity rule a
    collective realizes only F1.
-6. `thm_dev_apart_one_input`, `thm_dev_apart_any_entities`, `thm_dev_interaction_headroom` (C2):
-   devices run apart, one read per decision from the run that holds one entity's input, realize
-   only F1 under any rule; with C1 the gain of any collective over the best one-input function is
-   at most `C(best F1) - C(best of all 64)`.
+6. `thm_dev_apart_one_input`, `thm_dev_apart_any_entities`, `thm_dev_disconnected_region_locality`,
+   `thm_dev_interaction_headroom` (C2): devices run apart, one read per decision from the run that
+   holds one entity's input, realize only F1 under any rule; on a shared graph `(V, Schedule V)`
+   with zero scheduled pairs crossing between disjoint regions `S₁` and `S₂` (`S₁ ∪ S₂ = univ`),
+   genuine induction on `rounds` proves that the state on `S₁` (and any decision read in `S₁`)
+   depends only on the initial configuration on `S₁`; with C1 the gain of any collective over the
+   best one-input function is at most `C(best F1) - C(best of all 64)`.
 
 The general theorems speak about the Lean round of `Vibe.Compute.Round` on any graph. The census
 bridge speaks about the code that ran: its masks are computed by `lineBrickRun` itself. The held-out
@@ -538,15 +541,75 @@ theorem thm_dev_apart_one_input (f : Pair → Pair) (s : Schedule V) (A : Apart 
     intro t d d'
     simp only [Apart.decision, h, ↓reduceIte]
 
-/-- **C2, any number of entities.** Entity `k` of any index type holds input `w k` of any type;
-    the run that holds only entity `k`'s device and input starts from `run k (w k)`. With one read
-    per decision in run `k`, the decision depends on entity `k`'s input alone, under any rule. -/
+/-- **C2, any number of entities (separate-run parameterization).** Entity `k` of any index type
+    holds input `w k` of any type; the separate run that holds only entity `k`'s device and input
+    starts from `run k (w k)`. Because `run k` takes only `w k`, equal inputs `w k = w' k` yield
+    equal decisions. For the genuine shared-graph non-interference theorem proved by induction on
+    `rounds` when disjoint regions have zero crossing scheduled pairs, see
+    `thm_dev_disconnected_region_locality`. -/
 theorem thm_dev_apart_any_entities {ι : Type*} {A : ι → Type*} (f : Pair → Pair)
     (s : Schedule V) (run : (k : ι) → A k → Config V) (read : V) (rounds : Nat)
     (prefer : Tone → Bool) (k : ι) (w w' : (j : ι) → A j) (h : w k = w' k) :
     prefer ((round f s)^[rounds] (run k (w k)) read) =
       prefer ((round f s)^[rounds] (run k (w' k)) read) := by
   rw [h]
+
+private theorem matching_step_agree_on (f : Pair → Pair) (M : Matching V) (S₁ : Set V)
+    (hClosed : ∀ v ∈ S₁, M.mate v ∈ S₁) (x y : Config V) (hxy : ∀ v ∈ S₁, x v = y v) :
+    ∀ v ∈ S₁, M.step f x v = M.step f y v := by
+  intro v hv
+  have hmv : M.mate v ∈ S₁ := hClosed v hv
+  simp only [Matching.step, hxy v hv, hxy (M.mate v) hmv]
+
+private theorem round_agree_on (f : Pair → Pair) (s : Schedule V) (S₁ : Set V)
+    (hClosed : ∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∈ S₁) (x y : Config V) (hxy : ∀ v ∈ S₁, x v = y v) :
+    ∀ v ∈ S₁, round f s x v = round f s y v := by
+  induction s generalizing x y with
+  | nil => exact hxy
+  | cons M s ih =>
+    have hM : ∀ v ∈ S₁, M.mate v ∈ S₁ := hClosed M List.mem_cons_self
+    have hs : ∀ M' ∈ s, ∀ v ∈ S₁, M'.mate v ∈ S₁ :=
+      fun M' hM' => hClosed M' (List.mem_cons_of_mem M hM')
+    exact ih hs (M.step f x) (M.step f y) (matching_step_agree_on f M S₁ hM x y hxy)
+
+/-- **C2, shared-graph disconnected-region locality.** On ANY shared graph `(V, Schedule V)`, if
+    two disjoint subsets `S₁, S₂ : Set V` partition `V` (`S₁ ∪ S₂ = Set.univ`) and have ZERO
+    scheduled pairs crossing between `S₁` and `S₂` (`∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∉ S₂`), then
+    every matching preserves `S₁`, and by induction on `rounds : Nat`, after ANY number of rounds
+    of `round f s` under ANY pair rule `f`:
+    (1) the evolved state at every cell `v ∈ S₁` depends ONLY on the initial configuration on `S₁`,
+    (2) any decision read at `read ∈ S₁` is invariant under arbitrary modifications on `S₂`. -/
+theorem thm_dev_disconnected_region_locality (f : Pair → Pair) (s : Schedule V)
+    (S₁ S₂ : Set V) (hDisj : Disjoint S₁ S₂) (hCover : S₁ ∪ S₂ = Set.univ)
+    (hNoCross : ∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∉ S₂) :
+    (∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∈ S₁ ∧ M.mate v ∉ S₂) ∧
+    (∀ (x y : Config V), (∀ v ∈ S₁, x v = y v) →
+      ∀ (rounds : Nat) (v : V), v ∈ S₁ →
+        (round f s)^[rounds] x v = (round f s)^[rounds] y v) ∧
+    (∀ (x y : Config V), (∀ v ∈ S₁, x v = y v) →
+      ∀ (rounds : Nat) (read : V), read ∈ S₁ → ∀ (prefer : Tone → Bool),
+        prefer ((round f s)^[rounds] x read) = prefer ((round f s)^[rounds] y read)) := by
+  have hClosed : ∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∈ S₁ := by
+    intro M hM v hv
+    have hMem : M.mate v ∈ S₁ ∪ S₂ := by rw [hCover]; trivial
+    rcases hMem with h1 | h2
+    · exact h1
+    · exact absurd h2 (hNoCross M hM v hv)
+  have hClosedBoth : ∀ M ∈ s, ∀ v ∈ S₁, M.mate v ∈ S₁ ∧ M.mate v ∉ S₂ := fun M hM v hv =>
+    ⟨hClosed M hM v hv, Set.disjoint_left.mp hDisj (hClosed M hM v hv)⟩
+  have hIter : ∀ (x y : Config V), (∀ v ∈ S₁, x v = y v) →
+      ∀ (rounds : Nat) (v : V), v ∈ S₁ →
+        (round f s)^[rounds] x v = (round f s)^[rounds] y v := by
+    intro x y hxy rounds
+    induction rounds with
+    | zero => exact hxy
+    | succ r ih =>
+      intro v hv
+      rw [iterate_succ_apply', iterate_succ_apply']
+      exact round_agree_on f s S₁ hClosed ((round f s)^[r] x) ((round f s)^[r] y) ih v hv
+  refine ⟨hClosedBoth, hIter, ?_⟩
+  intro x y hxy rounds read hread prefer
+  rw [hIter x y hxy rounds read hread]
 
 /-- **C2 with C1, the interaction headroom.** Let `h` be best among one-input functions and
     `gStar` best over all 64 (integer capacities). Devices run apart never beat `h`, and any
