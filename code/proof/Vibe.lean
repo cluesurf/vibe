@@ -64,7 +64,9 @@ import Vibe.Compute.Devices
 import Vibe.Compute.QuantumCoarse
 import Vibe.Compute.GateSetRank
 import Vibe.Compute.ReversibleCounter3434
+import Vibe.Compute.CounterRay3434
 import Vibe.Compute.Coxeter3434
+import Vibe.Compute.CoxeterOrbit3434
 import Vibe.LogicEmergence
 import Vibe.PlebanskiDarkFlux
 

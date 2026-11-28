@@ -71,6 +71,15 @@
 // the independent sparse runner of gates.ts (runRounds) and gives the same table; a corrupted hit table is rejected.
 // Verdict: fail if a gate fails, pass otherwise, with every connective reported as found or absent at the stated depth.
 //
+// FIRST RUN, depth 2 (554 s, 3,680,156 layouts, every gate passed): no Kleene connective on either space. The best
+// cells reach 14 of the 27 unary tables (13 or 14 on the up-moving side-locked cells, 14 on D4) and 22 to 24 binary
+// tables; the occupancy-blind cells reach 3 to 5 unary and 2 binary tables, all occupancy-routed, with the switch
+// tables |x| and -|x|. The four down-moving side-locked cells read 0 tables on {3,4,3,4}: a down mover rides only
+// toward the identity (every color must be a descent of its tile), so from anchors within distance 1 it has no track
+// to hold, while on D4, whose orientation is periodic, the same cells read like the up movers. That difference is the
+// word-length orientation, not curvature. The envelopes are certified on every cell: no two tiles of an envelope are
+// ever paired. No parameter was changed after this run.
+//
 // DETERMINISM: every anchor, candidate, tone and input is enumerated in canonical order. No random number anywhere.
 // Depth L1: exact readings of the model's own round, with a matched flat control.
 
@@ -312,14 +321,15 @@ function envelope(input: {
   superset: boolean
 }): { before: number[][]; certified: boolean } {
   const { space, colors, rule, background: b, keep, superset } = input
-  let state = new Map<number, Set<number>>([[input.q, new Set([input.tone])]])
   const before: number[][] = []
 
+  let state = new Map<number, Set<number>>([[input.q, new Set([input.tone])]])
   let certified = true
 
   for (let m = 0; m < keep; m++) {
     const color = colors[m % colors.length]!
     const next = new Map<number, Set<number>>()
+
     const add = (c: number, t: number): void => {
       if (t === b) {
         return
@@ -361,7 +371,7 @@ function envelope(input: {
 
 // ---- catalogs ----
 
-type Hit = {
+export type Hit = {
   target: string
   geometry: GeometryName
   order: Order
@@ -641,7 +651,7 @@ class Census {
     const b = cell.background
     const tones = [-1, 0, 1].filter(t => t !== b)
 
-    let z = this.space.fromAddress(address)
+    const z = this.space.fromAddress(address)
 
     // depth 1: the input alone
     this.runLayout([[z, 'x']], 1, 0)
@@ -663,50 +673,42 @@ class Census {
     let triples = 0
 
     for (const pa of partners) {
-      this.maybeRebuild()
-      z = this.space.fromAddress(address)
-
-      const p = this.space.fromAddress(pa)
-      const pairs: [number, string][][] = [
-        ...tones.map(c => [[z, 'x'], [p, String(c)]] as [number, string][]),
-        ...tones.map(c => [[z, String(c)], [p, 'x']] as [number, string][]),
+      // every layout is held by addresses and resolved after a possible rebuild of the space
+      const pairs: [string, string][][] = [
+        ...tones.map(c => [[address, 'x'], [pa, String(c)]] as [string, string][]),
+        ...tones.map(c => [[address, String(c)], [pa, 'x']] as [string, string][]),
+        [
+          [address, 'x'],
+          [pa, 'y'],
+        ],
       ]
 
       for (const layout of pairs) {
-        const traces = this.runLayout(layout, 1, depth >= 3 ? this.keep : 0)
+        this.maybeRebuild()
+
+        const traces = this.runLayout(this.resolve(layout), layout.filter(([, r]) => r === 'y').length + 1, depth >= 3 ? this.keep : 0)
 
         if (depth >= 3) {
           triples += this.third(layout, traces)
         }
       }
 
-      const binary: [number, string][] = [
-        [z, 'x'],
-        [p, 'y'],
-      ]
-      const traces = this.runLayout(binary, 2, depth >= 3 ? this.keep : 0)
-
-      if (depth >= 3) {
-        triples += this.third(binary, traces)
-      }
-
       // depth 3 with the input on the third tile: the two tiles are constants
       if (depth >= 3) {
         for (const c of tones) {
           for (const d of tones) {
-            const constants: [number, string][] = [
-              [z, String(c)],
-              [p, String(d)],
+            this.maybeRebuild()
+
+            const constants: [string, string][] = [
+              [address, String(c)],
+              [pa, String(d)],
             ]
             const tr = trace({
               space: this.space,
               colors: this.colors,
               rule: cell.rule,
               background: b,
-              start: new Map([
-                [z, c],
-                [p, d],
-              ]),
+              start: new Map(this.resolve(constants).map(([tile, r]) => [tile, Number(r)])),
               rounds: this.unit.meetRounds,
               keep: this.keep,
             })
@@ -720,33 +722,33 @@ class Census {
     return { candidates: partners.length, triples }
   }
 
-  // depth 3: every third tile meeting the joint run of a pair layout, with the third tile's role
-  third(layout: [number, string][], traces: readonly Trace[], role?: string): number {
+  resolve(layout: readonly [string, string][]): [number, string][] {
+    return layout.map(([a, r]) => [this.space.fromAddress(a), r])
+  }
+
+  // depth 3: every third tile meeting the joint run of a pair layout (traces in the current space), with its role
+  third(layout: readonly [string, string][], traces: readonly Trace[], role?: string): number {
     const b = this.unit.cell.background
     const tones = [-1, 0, 1].filter(t => t !== b)
-    const occupied = new Set(layout.map(([c]) => c))
+    const occupied = new Set(this.resolve(layout).map(([c]) => c))
     const starts = this.meetingStarts(
       traces.map(tr => tr.before),
       occupied,
-    )
+    ).map(q => this.space.address(q))
     const arity = layout.filter(([, r]) => r === 'x' || r === 'y').length
+    const roles =
+      role !== undefined ? [role] : arity === 2 ? tones.map(String) : [...tones.map(String), 'y']
 
     let n = 0
 
     for (const q of starts) {
-      const roles =
-        role !== undefined
-          ? [role]
-          : arity === 2
-            ? tones.map(String)
-            : [...tones.map(String), 'y']
-
       for (const r of roles) {
-        const full: [number, string][] = [...layout, [q, r]]
+        this.maybeRebuild()
+
+        const full: [string, string][] = [...layout, [q, r]]
         const a = full.filter(([, s]) => s === 'x' || s === 'y').length
 
-        // a binary layout with the second input on the third tile and none on the second one: name it y
-        this.runLayout(full, a, 0)
+        this.runLayout(this.resolve(full), a, 0)
         n++
       }
     }
@@ -777,6 +779,13 @@ function replay(geometry: Geometry, cell: Cell, hit: Hit): string {
   })
 
   return tableKey(table)
+}
+
+// a hit replayed from its own record: true when the fresh sparse run gives the recorded table
+export function replayHit(hit: Hit): boolean {
+  const cell = cellsOf().find(c => c.name === hit.cell)!
+
+  return replay(hit.geometry === '{3,4,3,4}' ? HONEYCOMB : FLAT, cell, hit) === hit.table
 }
 
 // ---- the census of one geometry ----
@@ -850,11 +859,12 @@ function censusOf(
   log?: (r: CellResult) => void,
 ): CellResult[] {
   const out: CellResult[] = []
+  const { depth } = bounds
+
   const emit = (r: CellResult): void => {
     out.push(r)
     log?.(r)
   }
-  const { depth } = bounds
 
   for (const cell of cells) {
     for (const order of ORDERS) {
@@ -1046,7 +1056,7 @@ export function gateCensus(input: { bounds: Bounds; only?: readonly string[]; lo
 
 export default experiment({
   id: 'computation/gate-census-3434',
-  code: 'E-CMP-0100',
+  code: 'E-CMP-0101',
   title:
     'the exact gate census on {3,4,3,4} under the full generator schedule: every layout of two (and, at scale 2, three) tiles whose tones meet, enumerated by the orbit algebra of the round, read for the 27 unary tables, the binary tables and the Kleene connectives, against the flat D4 lattice',
   category: 'computation',
@@ -1067,8 +1077,8 @@ export default experiment({
       claim: gates
         ? `under the full generator schedule (every round all 24 matchings), ${passes.map(p => p.claim).join('; ')}; the other ${passes[0]!.noWire} of the 56 cells have no ternary wire, so no output rides there under any layout; every census is exhaustive up to left translation for the orientation-blind cells and bounded in the anchor for the side-locked cells, whose word-length orientation is not left invariant (flat D4: exhaustive up to parity-keeping translation)`
         : `a gate failed: ${passes.map(p => p.failed).join('; ')}`,
-      metrics: Object.assign({}, ...passes.map(p => p.metrics)),
-      control: Object.assign({}, ...passes.map(p => p.control)),
+      metrics: Object.fromEntries(passes.flatMap(p => Object.entries(p.metrics))),
+      control: Object.fromEntries(passes.flatMap(p => Object.entries(p.control))),
       notes: `L1, exact. ${passes.map(p => p.notes).join(' ')}`,
     })
   },

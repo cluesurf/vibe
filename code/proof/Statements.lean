@@ -1055,6 +1055,20 @@ private def manifest_Compute_ReversibleCounter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.ReversibleCounter3434.thm_counter_urev_bijective)
 ]
 
+/-- `Vibe.Compute.CounterRay3434` (10 headline theorems). -/
+private def manifest_Compute_CounterRay3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_beat_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_beats_sparse),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_free),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_kinematics),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_shift),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_inc),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_dec),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_idle),
+  checkHeadline (@Vibe.Compute.CounterRay3434.thm_counter_ray_zero_test)
+]
+
 /-- `Vibe.Compute.Coxeter3434` (7 headline theorems). -/
 private def manifest_Compute_Coxeter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_gen_gram),
@@ -1064,4 +1078,13 @@ private def manifest_Compute_Coxeter3434 : List Unit := [
   checkHeadline (@Vibe.Compute.Coxeter3434.thm_coxeter_round_word),
   checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_commute_eq),
   checkHeadline (@Vibe.Compute.Coxeter3434.gen_coxeter_order_eq)
+]
+
+/-- `Vibe.Compute.CoxeterOrbit3434` (5 headline theorems). -/
+private def manifest_Compute_CoxeterOrbit3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_element_infinite_order),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_dihedral_infinite_order),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_injective),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_no_invariant_mirror),
+  checkHeadline (@Vibe.Compute.CoxeterOrbit3434.thm_coxeter_orbit_meetings_finite)
 ]

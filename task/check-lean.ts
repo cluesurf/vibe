@@ -820,6 +820,17 @@ const REQUIRED_THEOREMS = [
   'thm_stream_bijective',
   'thm_partitioned_bijective',
   'thm_counter_urev_bijective',
+  // Vibe.Compute.CounterRay3434 (10 headline: the counter run on one ray Z with a driven origin, configurations as sparse particle lists; the list step is the cell-local ray step and stays sparse, also for driven beats and whole runs with free launch ports; free flight of particles in distinct cells and their lone moves (pulses, returns, marker bounce, 3-beat walkers); the step commutes with every shift; INC for every c: F at beat 0, G at 6, Fr absorbed at 4c, Gr at 4c+10, 4c+11 macro beats, counter c+1 after the odd exit beat at 4c+12; DEC for every c >= 1: H at 0, G at 10, Hr at 4c, Fr at 4c+6, 4c+7 macro beats, counter c-1 at 4c+8; c < 5 and c <= 5 by decide, larger c by free flight and one translated 9-beat window; an idle counter is fixed by every even number of beats; the local zero test)
+  'thm_counter_ray_sparse',
+  'thm_counter_ray_beat_sparse',
+  'thm_counter_ray_beats_sparse',
+  'thm_counter_ray_free',
+  'thm_counter_ray_kinematics',
+  'thm_counter_ray_shift',
+  'thm_counter_ray_inc',
+  'thm_counter_ray_dec',
+  'thm_counter_ray_idle',
+  'thm_counter_ray_zero_test',
   // Vibe.Compute.Coxeter3434 (7 headline: the {3,4,3,4} tiles as the group of the 24 facet reflections of the right-angled 24-cell over Z[sqrt 2]; s_g^2 = 1, (s_g s_h)^2 = 1 exactly when facets g and h share a 2-face, Gram values 2 r_g.r_h - 2; det s_g = -1; each color a perfect matching of Round.lean oriented shorter tile first; the round's mates compose to x -> x w, w = s_0 ... s_23; bridges of Generated/Coxeter3434: the lab space's commutation graph and forward color order. The Cayley graph = tile graph identification is the model, not proved)
   'thm_coxeter_gen_gram',
   'thm_coxeter_gen_relations',
@@ -828,6 +839,12 @@ const REQUIRED_THEOREMS = [
   'thm_coxeter_round_word',
   'gen_coxeter_commute_eq',
   'gen_coxeter_order_eq',
+  // Vibe.Compute.CoxeterOrbit3434 (5 headline: trace w = 122590826658181 and w = s_0 ... s_23 has infinite order, so does the reversed round's w^-1, by an integer cone certificate over Z[sqrt 2] with Mathlib's integer-defined order (D (L w) = C L, C >= 0, column sums >= 2 D, so the cone's coordinate sum at least doubles per round); s_g s_h has infinite order for facets without a shared 2-face (integer coefficients p_k > q_k >= k on span(n_g, n_h)); orbits t -> x w^t injective; no power w^d, d >= 1, commutes with any of the 24 mirrors a round crosses (Lorentz invariance forces 2 w^d m = c m with c^2 = 4, the cone forces c >= 2^(d+1)); two free translated tones are paired at each matching position in at most one round, so in finitely many rounds (at most 24), with no exception set; both orders)
+  'thm_coxeter_element_infinite_order',
+  'thm_coxeter_dihedral_infinite_order',
+  'thm_coxeter_orbit_injective',
+  'thm_coxeter_orbit_no_invariant_mirror',
+  'thm_coxeter_orbit_meetings_finite',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
