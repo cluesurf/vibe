@@ -453,8 +453,14 @@ const REQUIRED_THEOREMS = [
   'thm_ms_no_strict_contraction_of_surjective',
   'thm_ms_reversible_no_global_contraction',
   'thm_ms_reversible_some_pair_not_shrunk',
-  // Vibe.PairRules (4 headline: the 24 conservative reversible pair rules, 12 classes, vacuum/D/swap coincidence, inverses)
+  // Vibe.PairRules (10 headline: the 24 conservative reversible pair rules, 12 classes, vacuum/D/swap coincidence, inverses)
+  'pr_mem_allPairs',
+  'pr_table_sumPres',
+  'pr_table_code',
+  'pr_code_table',
+  'pr_rule_codes_eq',
   'thm_pair_rules_card',
+  'pr_rule_of',
   'thm_pair_rule_classes',
   'thm_pair_rule_vacuum_iff',
   'thm_pair_rule_inverse',
@@ -505,13 +511,18 @@ const REQUIRED_THEOREMS = [
   'thm_lsx_doorb_symmetric_diffracts',
   'thm_lsx_doorb_mismatch_denominator',
   'thm_lsx_doorb_coincidence',
-  // Vibe.WireInvariant (6 headline: passenger laws of the 3-cycle wire rules and the Kleene no-go they give)
+  // Vibe.WireInvariant (11 headline: passenger laws of the 3-cycle wire rules and the Kleene no-go they give)
   'thm_wire_bca_passengers',
+  'thm_wire_cab_passengers',
   'thm_wire_cab_id_backward',
   'thm_wire_cab_id_no_forward',
   'thm_wire_bca_rays',
+  'thm_wire_cab_rays',
+  'thm_wire_cab_id_left_ray',
   'thm_wire_bca_no_neg',
+  'thm_wire_cab_no_neg',
   'thm_wire_bca_no_min_max',
+  'thm_wire_cab_no_min_max',
   // Vibe.SimulationContract (8 headline: exact simulation contracts compose, powers, identity, invariant subset, unique coarse rule, full-swap instance)
   'thm_cf_simulation_contract_composition',
   'thm_cf_simulation_contract_commutes_composition',
@@ -579,8 +590,10 @@ const REQUIRED_THEOREMS = [
   'thm_rule_census_blind',
   'thm_rule_census_wire_cells',
   'thm_rule_census_wire_tone_equiv',
-  // Vibe.Compute.QuantumWalk (20 headline, L14: Q5 A14 the Grover coin cJ - I orthogonal iff c(cd - 2) = 0, 2/d in Z[1/6] iff d = 2^a 3^b, integral amplitudes, norm, P = 1/N unmarked and on the cycle; A15 the line-confined search bound P <= (1 + 2R)/|B_R|)
+  // Vibe.Compute.QuantumWalk (24 headline, L14: Q5 A14 the Grover coin cJ - I orthogonal iff c(cd - 2) = 0, 2/d in Z[1/6] iff d = 2^a 3^b, integral amplitudes, norm, P = 1/N unmarked and on the cycle; A15 the line-confined search bound P <= (1 + 2R)/|B_R|)
+  'groverCoin_apply',
   'thm_qw_coin_transpose',
+  'groverCoin_mul_self',
   'thm_qw_coin_sq_eq_one_iff',
   'thm_qw_coin_orthogonal_iff',
   'thm_qw_coin_orthogonal_iff_domain',
@@ -590,11 +603,13 @@ const REQUIRED_THEOREMS = [
   'thm_qw_two_div_mem_z_sixth_iff',
   'thm_qw_exact_degrees_le_24',
   'thm_qw_lab_degrees',
+  'coinStep_eq_mulVec',
   'thm_qw_walk_sum_sq',
   'thm_qw_unmarked_uniform_fixed',
   'thm_qw_unmarked_prob',
   'thm_qw_amplitudes_integral',
   'thm_qw_two_regular_amplitudes_unit',
+  'cycleFlip_involutive',
   'thm_qw_cycle_prob',
   'thm_qw_off_sector_never_reaches',
   'thm_qw_sector_bound',
@@ -631,8 +646,10 @@ const REQUIRED_THEOREMS = [
   'thm_canon_no_strict_contraction',
   'thm_canon_no_contraction_int_iff',
   'thm_canon_bijection_no_collapse',
-  // Vibe.Compute.SpinOneQ2R (8 headline, L07: M2 A2 an energy-keeping involutive local rule on any schedule of independent sets of any finite SimpleGraph keeps E, is a bijection and is undone by the reverse round, Delta 0 keeps D and a D-changing rule there is chiral; A3 odd degree freezes the vacancy-free Ising limit, a vacancy move needs Delta = J k with |k| <= degree; bridge of Generated/SpinOneQ2R)
+  // Vibe.Compute.SpinOneQ2R (10 headline, L07: M2 A2 an energy-keeping involutive local rule on any schedule of independent sets of any finite SimpleGraph keeps E, is a bijection and is undone by the reverse round, Delta 0 keeps D and a D-changing rule there is chiral; A3 odd degree freezes the vacancy-free Ising limit, a vacancy move needs Delta = J k with |k| <= degree; bridge of Generated/SpinOneQ2R)
   'thm_q2r_move_local',
+  'q2rSetStep_involutive',
+  'q2rEnergy_setStep',
   'thm_q2r_round_general',
   'thm_q2r_round',
   'thm_q2r_delta_zero_keeps_d',
@@ -770,10 +787,14 @@ const REQUIRED_THEOREMS = [
   'thm_dev_collective_one_device',
   'thm_dev_apart_one_input',
   'thm_dev_apart_any_entities',
+  'thm_dev_disconnected_region_locality',
   'thm_dev_interaction_headroom',
+  // Vibe.StandardModelMathlib (dual Voronoi 24-cell, Villain SD, explicit SL(2,3) reps & 2T_R character table)
+  'thm_ml_d4_dual_24cell_voronoi_kin',
   'thm_ml_d4_honeycomb_duality_and_villain_sd',
   'thm_ml_2tr_character_table_and_rank1_origin',
-  // Vibe.LogicEmergence (7 headline: Logic of emergence & dynamical instantiations on Z_2^48, ZMod 6, D_4/3D_4)
+  'thm_ml_sl23_explicit_reps_and_character_table',
+  // Vibe.LogicEmergence (8 headline: Logic of emergence & dynamical instantiations on Z_2^48, ZMod 6, D_4/3D_4, FockBeat bridge)
   'thm_le_bug1_e_invariance_vs_intermodel_counterexample',
   'thm_le_bug2_equiv_disjunction_counterexample_and_eqvgen_join',
   'thm_le_bug3_exogenous_measure_contradiction_and_pushforward_fix',
@@ -781,6 +802,7 @@ const REQUIRED_THEOREMS = [
   'thm_le_constrained_asymmetry_and_non_transitivity',
   'thm_le_vibe_z2_parity_and_z6_quotient_emergence',
   'thm_le_vibe_d4_triality_torus_emergence',
+  'thm_le_fockbeat_z2_48_emergence_bridge',
   // Vibe.PlebanskiDarkFlux (8 headline: Untwisted anomaly uniqueness, Z_3^DM x 2T_R stability, 24-cell Plebanski BF, NEC, Q_8 Witten parity, 3-smooth closure, W(F_4)^+ spin-2 uniqueness)
   'thm_untwisted_anomaly_uniqueness',
   'thm_vq2_dark_sector_stability',
@@ -790,6 +812,21 @@ const REQUIRED_THEOREMS = [
   'thm_q8_witten_z2_flux_parity',
   'thm_zero_veto_3smooth_closure',
   'thm_wf4_spin2_diffeo_uniqueness',
+  // Vibe.ChiralUniversality (9 headline: k=1 obstruction, 144 orth pairs & C_4, order-4 rotations, Sym5, Sym15, global PCA, horosphere Z^2, parabolic disjointness, 3-pulse timing)
+  'thm_chiral_k1_single_line_obstruction',
+  'thm_wf4plus_orth_pair_orbit_and_c4_stabilizer',
+  'thm_chiral_rot90_order4_and_equivariant',
+  'thm_univ5_bijective_equivariant_conservative',
+  'thm_strong15_launcher_and_unified_bijection',
+  'thm_global_pca_bijection',
+  'thm_horosphere_flat_z2_and_global_bijection',
+  'thm_chiral_parabolic_disjointness',
+  'thm_chiral_3pulse_modular_collision_avoidance',
+  // Vibe.HolographicCodes (4 headline: [[11,1,5]]_3 ternary Golay CSS, [[12,1,4]]_3 hardware slice Darboux/k=1/d=4/220 erasures, bare leakage rates 4/15 & 44/135)
+  'thm_hc_golay11_css_exact_distance_5',
+  'thm_hc_slice12_symplectic_darboux_k1',
+  'thm_hc_slice12_exact_distance_4_and_erasure',
+  'thm_hc_slice12_bare_leakage_rates',
   // Vibe.Compute.QuantumCoarse (10 headline, L16: Q6 on the 2-role Fock beat; A16 the lone split k e_(k_a, a) + f e_(k_opp a, opp a), weights 1/4 and 3/4, the walk to beat 3, no dock map that tells a lone vibe from an empty dock makes U, U^2 or U^3 a coarse function; A17 U fixes the vacuum and mixes a one-dock state in every sector of 1..24 excitations; B8 the four declared tone maps tied to DECLARED_TONE_MAPS by Generated/QuantumCoarse, three see a lone vibe, pairedSign blind and still no function under U)
   'thm_qc_lone_split',
   'thm_qc_lone_targets',

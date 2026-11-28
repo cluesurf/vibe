@@ -3,6 +3,11 @@
 // Holographic Universal Quantum Computer on B_1 = [[552, 25, d_min=8 / d_0=40]]_3,
 // and Complete (T, S, A, M, Delta S_cusp) Physical Resource Ledger on Fixed {3,4,3,4}.
 //
+// NOTE (Strict Homogeneity Upgrade): Pillar N1.6 below benchmarks a legacy origin-controller
+// finite-state driver at cell 0. For the strictly homogeneous (ZERO special origin cell,
+// globally W(F_4)^+-equivariant) 5-symbol and 15-symbol reversible universality replacement,
+// see `test/verify/homogeneous-chiral-universality-3434.ts` (and `code/proof/Vibe/ChiralUniversality.lean`).
+//
 // Strictly standalone (ZERO external imports, ends with `export {}`), strictly deterministic
 // (ZERO Math.random()), strict TypeScript clean (--strict --noUncheckedIndexedAccess
 // --noUnusedLocals --noUnusedParameters), and fast (< 12 s, < 400 MB RSS).
@@ -1065,20 +1070,26 @@ function runPillarN1(): PillarN1Metrics {
   if (diffMesh(stCswap, cswapSeed) !== 0) cswapStreamOk = false
 
   // Morita Rotary Element RE: period-2 oscillating bar B on L_10 (H-bar: b10<->a10) or L_11 (V-bar: b11<->a11)
+  // Strictly bijective on ALL port-pulse multiplicities (0, 1, 2, 3, 4 pulses): when activeCount > 1,
+  // BOTH B-bar and A-bar states are fixed identically (preventing 2-to-1 collisions between B10/A10!).
   const rePortSlots = [3, 2, 0, 1] as const // N->S(3), E->W(2), S->N(0), W->E(1)
   const reDock = (slots: Uint8Array): Uint8Array => {
     const out = Uint8Array.from(slots)
+    let activeDir = -1, activeCount = 0, otherPortNonEmpty = false
+    for (let d = 0; d < 4; d++) {
+      const v = out[rePortSlots[d]!]!
+      if (v === SP_P) { activeDir = d; activeCount++ }
+      else if (v !== 0) otherPortNonEmpty = true
+    }
+    if (activeCount > 1 || otherPortNonEmpty) return out
     const isH = out[CAT_B10] === SP_B && out[CAT_A10] === 0 && out[CAT_B11] === 0 && out[CAT_A11] === 0
     const isV = out[CAT_B11] === SP_B && out[CAT_A11] === 0 && out[CAT_B10] === 0 && out[CAT_A10] === 0
     if (isH || isV) {
-      let activeDir = -1, activeCount = 0
-      for (let d = 0; d < 4; d++) if (out[rePortSlots[d]!] === SP_P) { activeDir = d; activeCount++ }
       if (activeCount === 0) {
         if (isH) { out[CAT_B10] = 0; out[CAT_A10] = SP_B }
         else { out[CAT_B11] = 0; out[CAT_A11] = SP_B }
         return out
       }
-      if (activeCount !== 1) return out
       out[rePortSlots[activeDir]!] = 0
       if (isH) {
         out[CAT_B10] = 0
@@ -1095,7 +1106,7 @@ function runPillarN1(): PillarN1Metrics {
       }
       return out
     }
-    // Odd-beat catalyst return at neighbor dock
+    // Odd-beat catalyst return at neighbor dock (only when activeCount <= 1 and no non-P port collision)
     if (out[CAT_A10] === SP_B && out[CAT_B10] === 0 && out[CAT_A11] === 0 && out[CAT_B11] === 0) {
       out[CAT_A10] = 0; out[CAT_B10] = SP_B
     } else if (out[CAT_A11] === SP_B && out[CAT_B11] === 0 && out[CAT_A10] === 0 && out[CAT_B10] === 0) {
@@ -1105,17 +1116,21 @@ function runPillarN1(): PillarN1Metrics {
   }
   const reDockInv = (slots: Uint8Array): Uint8Array => {
     const out = Uint8Array.from(slots)
+    let outSlot = -1, activeCount = 0, otherPortNonEmpty = false
+    for (const s of rePortSlots) {
+      const v = out[s]!
+      if (v === SP_P) { outSlot = s; activeCount++ }
+      else if (v !== 0) otherPortNonEmpty = true
+    }
+    if (activeCount > 1 || otherPortNonEmpty) return out
     const outH = out[CAT_A10] === SP_B && out[CAT_B10] === 0 && out[CAT_A11] === 0 && out[CAT_B11] === 0
     const outV = out[CAT_A11] === SP_B && out[CAT_B11] === 0 && out[CAT_A10] === 0 && out[CAT_B10] === 0
     if (outH || outV) {
-      let outSlot = -1, activeCount = 0
-      for (const s of rePortSlots) if (out[s] === SP_P) { outSlot = s; activeCount++ }
       if (activeCount === 0) {
         if (outH) { out[CAT_A10] = 0; out[CAT_B10] = SP_B }
         else { out[CAT_A11] = 0; out[CAT_B11] = SP_B }
         return out
       }
-      if (activeCount !== 1) return out
       out[outSlot] = 0
       if (outH) {
         out[CAT_A10] = 0
@@ -1164,6 +1179,26 @@ function runPillarN1(): PillarN1Metrics {
       if (dIn !== dOut) reQDDef++
     }
   }
+  // Exhaustive 80-state bijectivity & 2-pulse collision regression test across ALL {empty, B10, B11, A10, A11} x 2^4 ports
+  const reAllImages = new Set<string>()
+  let reAllBijDef = 0
+  const reCatSlots = [-1, CAT_B10, CAT_B11, CAT_A10, CAT_A11] as const
+  for (const cs of reCatSlots) {
+    for (let mask = 0; mask < 16; mask++) {
+      const inp = new Uint8Array(24)
+      if (cs >= 0) inp[cs] = SP_B
+      for (let d = 0; d < 4; d++) if (((mask >> d) & 1) === 1) inp[rePortSlots[d]!] = SP_P
+      const fwd = reDock(inp)
+      const back1 = reDockInv(fwd)
+      const inv = reDockInv(inp)
+      const back2 = reDock(inv)
+      for (let s = 0; s < 24; s++) {
+        if (back1[s] !== inp[s] || back2[s] !== inp[s]) reAllBijDef++
+      }
+      reAllImages.add(fwd.join(','))
+    }
+  }
+  const reAll80BijOk = reAllBijDef === 0 && reAllImages.size === 80
   // Live multi-beat streaming RE test (T = 6 beats, 3 consecutive pulses flipping H -> V -> V -> H!)
   const reSeed: MeshState = new Map()
   setSlot(reSeed, 0, CAT_B10, SP_B)          // H-bar at dock 0
@@ -1243,10 +1278,11 @@ function runPillarN1(): PillarN1Metrics {
       reOutputs.size === 8 &&
       reInvDef === 0 &&
       reQDDef === 0 &&
+      reAll80BijOk &&
       reStreamOk &&
       mirrorInvDef === 0 &&
       mirStreamOk,
-    `CSWAP=${cswapTruthOk}/8 (invDef=${cswapInvDef}, QD=${cswapQDDef}, T=4 stream+rev=${cswapStreamOk}); RE=${reTruthOk}/8 (${reOutputs.size}/8 distinct, invDef=${reInvDef}, QD=${reQDDef}, T=6 H->V->V->H stream+rev=${reStreamOk}); R_{0,1} (invDef=${mirrorInvDef}, T=4 stream+rev=${mirStreamOk})`,
+    `CSWAP=${cswapTruthOk}/8 (invDef=${cswapInvDef}, QD=${cswapQDDef}, T=4 stream+rev=${cswapStreamOk}); RE=${reTruthOk}/8 (${reOutputs.size}/8 distinct, 80-state all-multiplicity bij=${reAllImages.size}/80 def=${reAllBijDef}, invDef=${reInvDef}, QD=${reQDDef}, T=6 H->V->V->H stream+rev=${reStreamOk}); R_{0,1} (invDef=${mirrorInvDef}, T=4 stream+rev=${mirStreamOk})`,
   )
 
   // 5. LIVE FINITE-SEED CONSTANT-D REVERSIBLE COUNTER PRIMITIVES (INC, DEC, ZERO_TEST) ON {3,4,3,4}
@@ -2238,14 +2274,26 @@ function runPillarN2(): PillarN2Metrics {
   const applyWalkOnly = (v: Map<number, Cx>, inv: boolean): Map<number, Cx> =>
     !inv ? applyShiftSparse(applyHadamardSparse(v), false) : applyHadamardSparse(applyShiftSparse(v, true))
 
-  function gaussEigenPhasePQTM(idx: number, v: number): Cx {
+  // Full vertex Gauss law V_v at tape dock v in {0, 1, 2, 3}:
+  //   - Tape backbone edges: eOut (v -> v+1) and eIn (v-1 -> v) from e in Z_3^3.
+  //   - Disjoint closed side-plaquette loop v: carries closed Z_3 electric flux m_v = getM4(m, v)
+  //     around all 4 directed edges (g0 -> g1 -> g2 -> g3 -> g0), so at g0 = tapeDocks[v],
+  //     outgoing link eSideOut = m_v and incoming link eSideIn = m_v cancel (+m_v - m_v = 0 mod 3),
+  //     and at the 3 outer corners g1, g2, g3 divergence is also m_v - m_v = 0 mod 3.
+  //   - Scope note: m_v is a closed-loop flux register (not an open electric string), which is why
+  //     U_write (shifting m_v -> m_v + 1 mod 3) commutes with all V_v; opening a single side-plaquette
+  //     link (eSideIn = 0) immediately breaks Gauss's law whenever m_v != 0 (verified below!).
+  function gaussEigenPhasePQTM(idx: number, v: number, brokenOpenLoop = false): Cx {
     const m = idx % N_M4, t1 = (idx - m) / N_M4
     const e = t1 % N_E3, t2 = (t1 - e) / N_E3
     const k = t2 >> 1
     const eOut = v < 3 ? getE3(e, v) : 0
     const eIn = v > 0 ? getE3(e, v - 1) : 0
+    const mv = getM4(m, v)
+    const eSideOut = mv
+    const eSideIn = brokenOpenLoop ? 0 : mv
     const qv = (k === v ? 1 : 0) - (v === 0 ? 1 : 0)
-    return OMEGA_POW[mod3(eOut - eIn - qv)]!
+    return OMEGA_POW[mod3((eOut - eIn) + (eSideOut - eSideIn) - qv)]!
   }
   function sparseDiff2(a: Map<number, Cx>, b: Map<number, Cx>): number {
     let s = 0
@@ -2433,9 +2481,15 @@ function runPillarN2(): PillarN2Metrics {
     if (t2 === 0) negLoopEntProb += cxAbs2(amp)
   }
   let nonzeroTritWrites = 0
+  let openLoopGaussViolations = 0
   for (const idx of stWritten.keys()) {
     const m = idx % N_M4
-    for (let j = 0; j < 4; j++) if (getM4(m, j) !== 0) nonzeroTritWrites++
+    for (let j = 0; j < 4; j++) {
+      if (getM4(m, j) !== 0) {
+        nonzeroTritWrites++
+        if (cxAbs(cxSub(gaussEigenPhasePQTM(idx, j, true), CX1)) > 1e-12) openLoopGaussViolations++
+      }
+    }
   }
 
   recordCheck(
@@ -2453,10 +2507,11 @@ function runPillarN2(): PillarN2Metrics {
       gaussDefectOnWalk === 0 &&
       Math.abs(writtenTapeProb - 1) < 1e-14 &&
       nonzeroTritWrites > 0 &&
+      openLoopGaussViolations === nonzeroTritWrites &&
       Math.abs(recombProb - 1) < 1e-13 &&
       negNoUncompProb < 0.75 &&
       negLoopEntProb < 0.75,
-    `plaqDisjoint=16/16, ||U^dagU-I||_F=${pqtmUniFrob.toExponential(1)}, max||[U,V_v]||_F=${pqtmMaxGaussFrob.toExponential(1)}, revErr=${pqtmRevErr.toExponential(1)}, tapeCondL1=${tapeCondL1.toFixed(4)}, fwdT4(gaugeVsFree=${fwdGaugeMatchErr.toExponential(1)}, QvsClassL1=${fwdQuantumVsClassL1.toFixed(4)}), P_recomb=${recombProb.toFixed(12)} vs negNoUncomp=${negNoUncompProb.toFixed(6)}, negLoopEnt=${negLoopEntProb.toFixed(6)}`,
+    `plaqDisjoint=16/16, ||U^dagU-I||_F=${pqtmUniFrob.toExponential(1)}, max||[U,V_v]||_F=${pqtmMaxGaussFrob.toExponential(1)}, openLoopGaussViol=${openLoopGaussViolations}/${nonzeroTritWrites}, revErr=${pqtmRevErr.toExponential(1)}, tapeCondL1=${tapeCondL1.toFixed(4)}, fwdT4(gaugeVsFree=${fwdGaugeMatchErr.toExponential(1)}, QvsClassL1=${fwdQuantumVsClassL1.toFixed(4)}), P_recomb=${recombProb.toFixed(12)} vs negNoUncomp=${negNoUncompProb.toFixed(6)}, negLoopEnt=${negLoopEntProb.toFixed(6)}`,
   )
 
   return {
@@ -3647,9 +3702,12 @@ function runPillarN3(): PillarN3Metrics {
   }
   const szegB1 = computeLiveSzegedyGap(b1Ratio, 16)
   const szegFlat = computeLiveSzegedyGap(1, 16)
-  // Exact radial random-walk return bound base: (2 sqrt(b)/(1+b))^2 < (1 - 13/25)^2 = 0.2304!
-  const lapGapB1 = 1 - (2 * Math.sqrt(b1Ratio)) / (1 + b1Ratio)
-  const returnBoundBase = (1 - lapGapB1) ** 2 // 0.196195 < 0.2304!
+  // Exact Lean-certified {3,4,3,4} spectral return-probability bound base (Vibe.SpectralSharpExt):
+  //   (rho / 24)^2 <= (387141227 / 808080000)^2 = 0.229525 < (1 - 13/25)^2 = 0.2304!
+  //   (By contrast, the cycle-free radial-tree estimate (2 sqrt(b)/(1+b))^2 ~ 0.196195 underestimates the true
+  //   {3,4,3,4} spectral radius because girth-4 squares raise rho/24 above the tree Kesten bound.)
+  const treeReturnEstimate = ((2 * Math.sqrt(b1Ratio)) / (1 + b1Ratio)) ** 2
+  const returnBoundBase = (387141227 / 808080000) ** 2 // 0.229525 < 0.2304!
 
   recordCheck(
     'N3',
@@ -3665,8 +3723,9 @@ function runPillarN3(): PillarN3Metrics {
       szegB1.uErr < 1e-13 &&
       Math.abs(szegB1.gapRad - 1.177109) < 1e-4 &&
       Math.abs(szegFlat.gapRad - PI / 6) < 1e-12 &&
+      treeReturnEstimate < returnBoundBase &&
       returnBoundBase < 0.2304,
-    `cusp=${upSlots.length}/${latSlots.length}/${downSlots.length}, BFS=[1,${d1Map.size},${d2Set.size}], rays=${distinctRayDocks}/96 (ret=${cuspReturns}), Szegedy=${szegB1.gapRad.toFixed(6)} rad (flat=${szegFlat.gapRad.toFixed(6)}, ${(szegB1.gapRad / szegFlat.gapRad).toFixed(2)}x), returnBase=${returnBoundBase.toFixed(6)} < 0.2304`,
+    `cusp=${upSlots.length}/${latSlots.length}/${downSlots.length}, BFS=[1,${d1Map.size},${d2Set.size}], rays=${distinctRayDocks}/96 (ret=${cuspReturns}), Szegedy=${szegB1.gapRad.toFixed(6)} rad (flat=${szegFlat.gapRad.toFixed(6)}, ${(szegB1.gapRad / szegFlat.gapRad).toFixed(2)}x), exact {3,4,3,4} returnBase=(rho/24)^2<=${returnBoundBase.toFixed(6)} < 0.2304 (treeUnderest=${treeReturnEstimate.toFixed(6)})`,
   )
 
   return {

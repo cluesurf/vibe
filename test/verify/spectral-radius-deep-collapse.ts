@@ -2491,7 +2491,6 @@ function runPart3CartierFoataLower(ball: ExactBall): CFLowerResult {
         n2 += nv * nv
       }
       const nrm = Math.sqrt(n2)
-      rho = nrm - SHIFT
       let diff = 0
       for (let i = 0; i < N_PAIR; i++) {
         const nv = tmp57[i]! / nrm
@@ -2500,6 +2499,17 @@ function runPart3CartierFoataLower(ball: ExactBall): CFLowerResult {
       }
       if (diff < 1e-15) break
     }
+    // Exact final Rayleigh quotient u^T A_sym u / ||u||^2 (true variational lower bound matching Hellmann-Feynman)
+    let ray57 = 0
+    let uNorm2 = 0
+    for (let i = 0; i < N_PAIR; i++) {
+      let s = 0
+      const base = i * N_PAIR
+      for (let j = 0; j < N_PAIR; j++) s += A57[base + j]! * invSqP[j]! * u[j]!
+      ray57 += u[i]! * s * invSqP[i]!
+      uNorm2 += u[i]! * u[i]!
+    }
+    rho = ray57 / uNorm2
     const v = new Float64Array(N_PAIR)
     for (let i = 0; i < N_PAIR; i++) v[i] = u[i]! * invSqP[i]!
     if (!needGrad) return { rho, gradLogW: new Float64Array(0), pL, v57: v }
@@ -2790,7 +2800,6 @@ function runPart3CartierFoataLower(ball: ExactBall): CFLowerResult {
         n2 += nv * nv
       }
       const nrm = Math.sqrt(n2)
-      rho = nrm - SHIFT
       let diff = 0
       for (let t = 0; t < N_TRIPLE; t++) {
         const nv = av[t]! / nrm
@@ -2799,7 +2808,16 @@ function runPart3CartierFoataLower(ball: ExactBall): CFLowerResult {
       }
       if (diff < 1e-13) break
     }
-    for (let t = 0; t < N_TRIPLE; t++) v[t] = u[t]! * invSqB[t]!
+    let uNorm2 = 0
+    for (let t = 0; t < N_TRIPLE; t++) {
+      v[t] = u[t]! * invSqB[t]!
+      uNorm2 += u[t]! * u[t]!
+    }
+    // Exact generalized Rayleigh quotient v^T A v / ||u||^2 = u^T A_sym u / ||u||^2 (true variational lower bound)
+    applyA4440(v, av)
+    let ray4440 = 0
+    for (let t = 0; t < N_TRIPLE; t++) ray4440 += v[t]! * av[t]!
+    rho = ray4440 / uNorm2
     if (!needGrad) return { rho, gradLogW: new Float64Array(0), v4440: v }
 
     const gOmega = new Float64Array(N_TRIPLE)

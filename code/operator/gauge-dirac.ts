@@ -1,10 +1,17 @@
 // The covariant Kahler-Dirac operator: the same d + delta block structure as
-// kahlerDirac, but the vertex<->edge (grade 0 <-> 1) hopping entries are
-// multiplied by the U(1) link variable. Our sparse matrices are real symmetric,
-// so we use cos(charge * phase) as a real-valued stand-in for the complex link
-// factor e^{i charge phase}. This keeps the operator real-symmetric so
-// diracSpectrum can run on it. A full implementation would carry separate
-// re / im channels and build a Hermitian complex operator.
+// kahlerDirac, with exact unitary U(1) link variables e^{\pm i charge * phase}
+// on the vertex <-> edge (grade 0 <-> 1) hopping block.
+//
+// For each oriented edge e = (tail -> head) with link phase theta = A_e, the
+// covariant exterior derivative acts as (d_A psi)(e) = e^{+i q theta} psi(head)
+// - psi(tail), so delta_A = d_A^\dagger multiplies the head incidence by
+// e^{-i q theta} and the covariant 0-form Laplacian delta_A d_A is exactly
+// U(1) gauge-invariant. To keep the output a real symmetric SparseMatrix for
+// real Lanczos eigensolvers (diracSpectrum / lowestEigenvalues), we emit the
+// exact 2N x 2N Hermitian realification [[Re(H), -Im(H)], [Im(H), Re(H)]],
+// whose eigenvalues match those of the complex Hermitian operator H exactly
+// (each with doubled real multiplicity). Higher-grade (k >= 2) coboundaries
+// remain untwisted real incidence blocks.
 
 import { CellComplex } from '@/code/operator/dirac'
 import { GaugeField, linkPhase } from '@/code/tool/gauge-field'
@@ -14,6 +21,25 @@ import {
   sparseFromTriplets,
 } from '@/code/algebra/linear/sparse'
 
+function pushHermitianRealification(
+  triplets: Triplet[],
+  n: number,
+  row: number,
+  col: number,
+  re: number,
+  im: number,
+): void {
+  if (re !== 0) {
+    triplets.push({ row, col, value: re })
+    triplets.push({ row: row + n, col: col + n, value: re })
+  }
+
+  if (im !== 0) {
+    triplets.push({ row, col: col + n, value: -im })
+    triplets.push({ row: row + n, col, value: im })
+  }
+}
+
 export function covariantKahlerDirac(input: {
   complex: CellComplex
   field: GaugeField
@@ -22,7 +48,7 @@ export function covariantKahlerDirac(input: {
   const cellCount = input.complex.cellCount
   const grades = cellCount.length
 
-  // Offsets of each grade block within the stacked vector.
+  // Offsets of each grade block within the stacked N-dimensional complex vector.
   const offset: number[] = new Array<number>(grades + 1)
 
   offset[0] = 0
@@ -33,9 +59,7 @@ export function covariantKahlerDirac(input: {
 
   const total = offset[grades] ?? 0
 
-  // To map an edge column back to its endpoints (for the link phase) we read the
-  // boundary[1] map: each edge column has a +1 at its head vertex and a -1 at
-  // its tail vertex. We invert it into a per-edge {tail, head} table.
+  // Invert boundary[1] into a per-edge {tail, head} table (+1 at head, -1 at tail).
   const boundary1 = input.complex.boundary[1]
   const edgeTail: number[] = new Array<number>(cellCount[1] ?? 0).fill(
     -1,
@@ -82,40 +106,56 @@ export function covariantKahlerDirac(input: {
 
       for (let p = start; p < end; p++) {
         const c = b.colIdx[p] ?? 0
+        const value = b.value[p] ?? 0
 
-        let value = b.value[p] ?? 0
+        let reDelta = value
+        let imDelta = 0
 
-        if (isVertexEdge) {
-          // Weight the vertex <-> edge coupling by the real-valued link factor
-          // cos(charge * phase) along the edge's tail -> head direction.
+        if (isVertexEdge && value > 0) {
+          // Parallel-transport the head incidence by e^{-i q theta} in delta_A
+          // (and its conjugate e^{+i q theta} in d_A = delta_A^\dagger).
           const tail = edgeTail[c] ?? -1
           const head = edgeHead[c] ?? -1
 
           if (tail >= 0 && head >= 0) {
-            const phase = linkPhase(input.field, {
-              from: tail,
-              to: head,
-            })
+            const angle =
+              input.charge *
+              linkPhase(input.field, {
+                from: tail,
+                to: head,
+              })
 
-            value *= Math.cos(input.charge * phase)
+            reDelta = value * Math.cos(angle)
+            imDelta = -value * Math.sin(angle)
           }
         }
 
-        // delta block (high grade -> low grade) and its transpose (d block).
-        triplets.push({
-          row: lowOffset + r,
-          col: highOffset + c,
-          value,
-        })
+        // delta block (high -> low): H_{low, high} = reDelta + i imDelta
+        pushHermitianRealification(
+          triplets,
+          total,
+          lowOffset + r,
+          highOffset + c,
+          reDelta,
+          imDelta,
+        )
 
-        triplets.push({
-          row: highOffset + c,
-          col: lowOffset + r,
-          value,
-        })
+        // d block = delta^\dagger (low -> high): H_{high, low} = reDelta - i imDelta
+        pushHermitianRealification(
+          triplets,
+          total,
+          highOffset + c,
+          lowOffset + r,
+          reDelta,
+          -imDelta,
+        )
       }
     }
   }
 
-  return sparseFromTriplets({ rows: total, cols: total, triplets })
+  return sparseFromTriplets({
+    rows: 2 * total,
+    cols: 2 * total,
+    triplets,
+  })
 }

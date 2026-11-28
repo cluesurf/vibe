@@ -71,9 +71,20 @@ export function coinGroup(input: {
     }
   }
 
-  // every q x is a Hurwitz unit: all coordinates 0 or +-1, or all +-1/2
+  // every q x is a genuine Hurwitz unit: exact half-integers within 1e-9 with unit norm (||r||^2 = 1)
   const hurwitz = units.every(u => {
-    const r = quaternionProduct(q, u).map(x => Math.round(x * 2) / 2)
+    const raw = quaternionProduct(q, u)
+    const r = raw.map(x => Math.round(x * 2) / 2)
+
+    if (!raw.every((x, i) => Math.abs(x - r[i]!) < 1e-9)) {
+      return false
+    }
+
+    const normSq = r.reduce((acc, x) => acc + x * x, 0)
+
+    if (Math.abs(normSq - 1) > 1e-9) {
+      return false
+    }
 
     return (
       r.every(x => x === 0 || Math.abs(x) === 1) ||

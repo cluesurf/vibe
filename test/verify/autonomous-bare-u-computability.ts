@@ -2173,7 +2173,7 @@ function runPillar3(): void {
   const pairInit = basisKet([[0, l0A, 1, 0], [0, l0B, 1, 0]])
   const pairT1 = applyBeat(pairInit)
   assertExact(hasExactUnitNorm(pairT1) && pairT1.amp.size === 12, 'M_pair 12-line split')
-  const pTargetAna = (Math.sin(PI / 18) ** 2) / 36 // 0.0008376042...
+  const pTargetAna = (Math.sin(PI / 18) ** 2) / 36 // 0.0008376025...
   let pKeepMeas = 0; let pHopMin = 1; let pHopMax = 0
   for (const [k, z] of pairT1.amp) {
     const vs = decodeConfig(k)
@@ -2294,7 +2294,7 @@ function runPillar3(): void {
 }
 
 // =================================================================================================
-// PILLAR 4 (U4): AUTONOMOUS QUANTUM-CIRCUIT UNIVERSALITY (6-DISTINCT-ROLE DFS SU(4) & TOFFOLI)
+// PILLAR 4 (U4): EXTERNALLY SCHEDULED EXCHANGE-GATE UNIVERSALITY (6/9-DISTINCT-ROLE DFS SU(4) & TOFFOLI)
 // =================================================================================================
 
 function makhlinInvariants(U: CMat): { readonly G1: C; readonly G2: number; readonly ep: number } {
@@ -2365,7 +2365,7 @@ function makhlinInvariants(U: CMat): { readonly G1: C; readonly G2: number; read
 
 function runPillar4(): void {
   console.log('\n================================================================================')
-  console.log('PILLAR 4 (U4): AUTONOMOUS QUANTUM-CIRCUIT UNIVERSALITY (6-ROLE DFS & TOFFOLI)')
+  console.log('PILLAR 4 (U4): EXTERNALLY SCHEDULED EXCHANGE-GATE UNIVERSALITY (6/9-ROLE DFS & TOFFOLI)')
   console.log('================================================================================')
 
   // -----------------------------------------------------------------------------------------------

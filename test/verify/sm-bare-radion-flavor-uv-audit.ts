@@ -1296,7 +1296,7 @@ function evalFlavorTM1(
   thNu: number,
   psi: number,
   pL: readonly [number, number],
-  nuMassPulls: readonly [number, number] = [0, 0],
+  nuMassPulls: readonly [number, number] | null = null,
 ): FlavorEval {
   const eu = leftEig(Yu)
   const ed = leftEig(Yd)
@@ -1344,12 +1344,16 @@ function evalFlavorTM1(
     (pmns.s13Sq - TARGETS.s13[0]) / TARGETS.s13[1],
   ] as const
   const pNu = (((pmns.deltaDeg - TARGETS.dnu[0] + 540) % 360) - 180) / TARGETS.dnu[1]
-  const pulls19 = [...p16, nuMassPulls[0], nuMassPulls[1], pNu]
+  // Only include the 2 neutrino mass-splitting pulls when explicitly modeled (e.g. k=0);
+  // when nuMassPulls === null, the 2 neutrino mass eigenvalues are unmodeled free scales
+  // (NOT silently padded as [0, 0] pulls inside modeled chi^2!).
+  const modeledNoDnu: readonly number[] = nuMassPulls !== null ? [...p16, nuMassPulls[0], nuMassPulls[1]] : p16
+  const pulls19 = nuMassPulls !== null ? [...p16, nuMassPulls[0], nuMassPulls[1], pNu] : [...p16, NaN, NaN, pNu]
 
   let chi18 = 0
   let max18 = 0
-  for (let i = 0; i < 18; i++) {
-    const v = pulls19[i]!
+  for (let i = 0; i < modeledNoDnu.length; i++) {
+    const v = modeledNoDnu[i]!
     chi18 += v * v
     if (Math.abs(v) > max18) max18 = Math.abs(v)
   }
@@ -1572,8 +1576,8 @@ function runF21(): readonly [number, number, number] {
   const ytPull0 = e0.pulls19[2]!
   const ybPull0 = e0.pulls19[5]!
 
-  // k = 2: free 2 neutrino mass eigenvalues (0 charged/TM1 free)
-  const e2 = evalFlavorTM1(m0.Yu, m0.Yd, m0.Ye, m0.thNu, psiNested, pL, [0, 0])
+  // k = 2: 2 unmodeled free neutrino mass scales (0 charged/TM1 free -> 16 modeled non-dNu obs)
+  const e2 = evalFlavorTM1(m0.Yu, m0.Yd, m0.Ye, m0.thNu, psiNested, pL, null)
 
   const pareto: { readonly k: number; readonly chi18: number }[] = [
     { k: 0, chi18: e0.chi18 },
@@ -1865,11 +1869,13 @@ function runF22(fCusp: readonly [number, number, number]): void {
   const hierRatio = TARGETS.yt[0] / TARGETS.ye[0]
 
   console.log(
-    `  k=13 (R1_k13_g2_ST, psi=7, 0 cont + 11 discrete Z_18 phases, dof=6): chi18=${e13.chi18.toFixed(3)} (< 1.7), max18=${e13.max18.toFixed(3)} (< 0.90), ` +
-      `chi19=${e13.chi19.toFixed(3)} (< 2.65), max19=${e13.max19.toFixed(3)} (< 1.00), dCKM=${e13.dCkmRad.toFixed(4)}, dNu=${e13.dNuDeg.toFixed(1)} deg`,
+    `  k=13 (R1_k13_g2_ST, psi=7pi/9, 11 cont real + 11 discrete Z_18 phases fitting 17 modeled obs => dof=6; +2 unmodeled nu mass scales for dm21,dm31): ` +
+      `chi16=${e13.chi18.toFixed(3)} (< 1.7), max16=${e13.max18.toFixed(3)} (< 0.90), ` +
+      `chi17=${e13.chi19.toFixed(3)} (< 2.65), max17=${e13.max19.toFixed(3)} (< 1.00), dCKM=${e13.dCkmRad.toFixed(4)}, dNu=${e13.dNuDeg.toFixed(1)} deg`,
   )
   console.log(
-    `  Discrete phase accounting: 0 continuous phases; 11 Z_18 integers at k=13 (5 in F, 2 in G, 1 in s, 1 psi, 2 in P_L; 10 at k=12), unified Dirac PDG J = +Im`,
+    `  Discrete phase & psi disclosure: 0 continuous phases; 11 Z_18 integers searched at k=13 (5 in F, 2 in G, 1 in s, 1 psi, 2 in P_L; 10 at k=12; ~45.8 bits discrete selection), ` +
+      `unified Dirac PDG J = +Im; note psi = 7pi/9 here (with U_eL^dag P_L correction) vs psi = 5pi/9 in pure-TM_1 sm-16fermion/leptogenesis.`,
   )
   console.log(
     `  Cusp-normalized UV couplings r|Y_ij|/(f_i f_j): [${minUv.toFixed(3)}, ${maxUv.toFixed(3)}] (spread=${uvRatio.toFixed(2)}x < 20x vs y_t/y_e=${hierRatio.toExponential(3)})`,
@@ -2164,18 +2170,64 @@ function runU31(): void {
   const cKinErr = Math.abs(cKinD4 - 2.0)
 
   // Exact non-self-dual 4D D_4 honeycomb duality K = {3,3,4,3} <-> K^* = {3,4,3,3}:
-  //   Dual 24-cell honeycomb K^* = {3,4,3,3} also has 96/3 = 32 equilateral triangles/cell,
-  //   but with edge length 1 (vs sqrt(2) on K), so area(tri^*) = area(tri) / 2 and area^2 scales by 1/4:
-  //     c_kin(K^*) = c_kin(K) / 4 = 0.500000,   c_kin(K) * c_kin(K^*) = 1.000000.
-  //   Under 4D U(1) Villain Kramers-Wannier duality beta_V * beta_V^* = 1 / (2 pi)^2:
-  //     - Lattice geometric-mean point beta_V = beta_V^* = 1 / (2 pi) gives DISTINCT continuum couplings
-  //       alpha_K^-1 = 4 pi * c_kin(K) * beta_V = 4.000 vs alpha_{K^*}^-1 = 4 pi * c_kin(K^*) * beta_V^* = 1.000
-  //       (because K != K^* is NOT self-dual).
-  //     - True continuum electric-magnetic self-dual point (alpha_K^-1 === alpha_{K^*}^-1) sits at
-  //       beta_V = 1 / (4 pi), beta_V^* = 1 / pi, yielding
-  //         1 / g_sd^2 = c_kin(K) * beta_V = 1 / (2 pi) = 0.159155,
-  //         alpha_sd^-1 = 4 pi * (1 / g_sd^2) = 2.000000 (31.52x below 63.036).
-  const cKinDual = cKinD4 / 4
+  //   Derive c_kin(K^*) DIRECTLY from the 24 vertices and 96 equilateral triangular 2-faces of the
+  //   dual Voronoi 24-cell V(0) = {x in R^4 : r_a . x <= 1 for all 24 D_4 roots r_a}:
+  //     - 24 vertices: 8 coordinate vertices (+-1,0,0,0) & 16 half-integer vertices (+-1/2)^4 (all |p|^2 = 1)
+  //     - Adjacent vertex pairs satisfy p . q = 1/2 (edge length |p - q| = 1, vs sqrt(2) on primal K)
+  //     - 96 triangular 2-faces (p, q, r) on dV(0), each shared by 3 Voronoi 24-cells => 96/3 = 32 tris/cell
+  //     - Sum of (0,1)-bivector area squares A^*_{01} = (1/2)((q-p)_0(r-p)_1 - (q-p)_1(r-p)_0) over all 96 faces
+  //       equals exactly 3 (vs 12 on primal K), giving c_kin(K^*) = (1/V_cell) * (3 / 3) = 0.500000 exact!
+  const voronoiVerts: [number, number, number, number][] = []
+  for (let i = 0; i < 4; i++) {
+    for (const s of [-1, 1]) {
+      const v: [number, number, number, number] = [0, 0, 0, 0]
+      v[i] = s
+      voronoiVerts.push(v)
+    }
+  }
+  for (const s0 of [-0.5, 0.5]) {
+    for (const s1 of [-0.5, 0.5]) {
+      for (const s2 of [-0.5, 0.5]) {
+        for (const s3 of [-0.5, 0.5]) {
+          voronoiVerts.push([s0, s1, s2, s3])
+        }
+      }
+    }
+  }
+  assert(voronoiVerts.length === 24, `Dual Voronoi 24-cell must have 24 vertices, got ${voronoiVerts.length}`)
+  // Verify every Voronoi vertex lies on the exact D_4 Voronoi boundary (max_a r_a . p === 1)
+  for (const p of voronoiVerts) {
+    let maxDot = -Infinity
+    for (const r of roots) {
+      const d = r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + r[3] * p[3]
+      if (d > maxDot) maxDot = d
+    }
+    assert(Math.abs(maxDot - 1) < 1e-12, `Voronoi vertex not on D_4 Voronoi boundary: maxDot=${maxDot}`)
+  }
+  const dot4f = (u: readonly [number, number, number, number], v: readonly [number, number, number, number]): number =>
+    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
+  let dualFaceCount = 0
+  let sumDualArea01SqFaces = 0
+  for (let i = 0; i < 24; i++) {
+    const p = voronoiVerts[i]!
+    for (let j = i + 1; j < 24; j++) {
+      const q = voronoiVerts[j]!
+      if (Math.abs(dot4f(p, q) - 0.5) > 1e-12) continue
+      for (let k = j + 1; k < 24; k++) {
+        const r = voronoiVerts[k]!
+        if (Math.abs(dot4f(p, r) - 0.5) > 1e-12 || Math.abs(dot4f(q, r) - 0.5) > 1e-12) continue
+        dualFaceCount++
+        const e10 = q[0] - p[0]
+        const e11 = q[1] - p[1]
+        const e20 = r[0] - p[0]
+        const e21 = r[1] - p[1]
+        const a01Dual = 0.5 * (e10 * e21 - e11 * e20)
+        sumDualArea01SqFaces += a01Dual * a01Dual
+      }
+    }
+  }
+  assert(dualFaceCount === 96, `Dual Voronoi 24-cell must have 96 triangular 2-faces, got ${dualFaceCount}`)
+  const cKinDual = invVcellD4 * (sumDualArea01SqFaces / 3)
   const cKinProd = cKinD4 * cKinDual
   const betaGeom = 1 / (2 * PI)
   const alphaGeomPrimalInv = 4 * PI * cKinD4 * betaGeom
@@ -2621,8 +2673,9 @@ function main(): void {
   console.log('  Tier B/C (Open):  (1) Bulk radion condensate/action is a Tier-B EFT extension (empty-vacuum')
   console.log('                        bare U cannot supply it);')
   console.log('                    (2) k=13 zero-continuous-phase Z[zeta_9]+SO(10)+2T TM_1 fit has 0 cont.')
-  console.log('                        phases, 11 discrete Z_18 phase integers (10 at k=12), & 13 real UV')
-  console.log('                        moduli (dof=6 over 19 obs at 0.1% lepton floor, unified Dirac PDG CP;')
+  console.log('                        phases, 11 discrete Z_18 phase integers (10 at k=12), & 11 modeled real UV')
+  console.log('                        moduli fitting 17 modeled obs (dof=6; +2 unmodeled nu mass scales for dm21,dm31,')
+  console.log('                        0.1% lepton floor, unified Dirac PDG CP, psi=7pi/9 vs 5pi/9 in pure-TM_1;')
   console.log('                        cusp zero modes collapse 1.79e5x hierarchy into [0.80, 14.90] O(1) band);')
   console.log('                    (3) Bare UV gauge stiffness 1/g_0^2 is an irreducible 1-param UV boundary')
   console.log('                        constant (21.7% action spread, +5.344 scale shift, diverging beta_0(L), 0/74 LE).')
