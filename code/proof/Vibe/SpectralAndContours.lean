@@ -30,41 +30,88 @@ Lean 4.35.0 + Mathlib formalization of Open Problem 4 (zero `sorry`, zero `axiom
    without computing `lcm(p_0..p_{m-1})`, proving `MDen * |⟨x, A x⟩| ≤ MNum * ⟨x, x⟩` directly from
    per-vertex rational row sums `∑_{j up} (p_e / Q) + ∑_{j dn} (Q / p_e) ≤ MNum / MDen`.
 2. **Exact `169`-State Depth-3 Cartier-Foata Automaton & Shell Growth (`thm_sc_depth3_automaton_and_shell_growth`):**
-   Certifies all `169` canonical Depth-3 states `St_3(w)` mod `W(F_4)`, exact `scStepD3` closure across
-   all `169 × 24` transitions modulo `212` explicit `W(F_4)` generator words, exact `24`-regularity,
-   Depth-1 lumpability onto `ssUpBound`, and exact zero-remainder shell counts `r = 0..6` matching `ballShell 0..6`.
-3. **Exact `220`-Flag Upward-End Orbits, Unconditional `Aut`-Invariance & Reciprocity (`thm_sc_depth3_220_flags_and_reciprocity`):**
-   Certifies all `220` upward-end flags `[St_3(y), b]_{W(F_4)}`, unique state ownership, unconditional
-   `Aut`-invariance via canonical Depth-2 isomorphism classes (zero collisions across all `169` states),
-   and exact directed-edge reciprocity.
+   Certifies the origin state `scD3Rep 0 = ([], [])`, state well-formedness `scIsValidD3State`,
+   explicit BFS reachability from state `0` for all `169` states, pairwise distinctness, exact `scStepD3`
+   closure across all `169 × 24` transitions modulo `212` explicit `W(F_4)` generator words, exact
+   `24`-regularity, Depth-1 lumpability onto `ssUpBound`, and exact zero-remainder shell counts `r = 0..6`
+   matching `ballShell 0..6`.
+3. **Exact `220`-Flag Upward-End Orbits, Unconditional `Aut(scD3Rep v)`-Invariance & Reciprocity
+   (`thm_sc_depth3_220_flags_and_reciprocity`):**
+   Certifies all `220` upward-end flags `[St_3(y), b]_{W(F_4)}`, unique state ownership, explicit `scMapD2`
+   canonicalization onto `sseD2Rep`, pairwise `dot4`-automorphism / `W(F_4)`-non-isomorphism of all `19`
+   `sseD2Rep` representatives via the `dot4`-invariant signature `scD2DotSig`, unconditional
+   `∀ π ∈ Aut(scD3Rep v)` flag invariance, and exact directed-edge reciprocity.
 4. **Depth-3 Upper Bound `ρ ≤ 1004723003981/87717000000 < 11.45415`, `λ_gap > 52274/100000`, Subgraph Bridge & Combined Bracket
    (`thm_sc_depth3_nagnibeda_upper_and_subgraph_bound`, `thm_sc_combined_spectral_bracket`):**
-   Collapses the Lean-4 kernel-verified spectral radius bracket `2.05×` tighter than `Vibe.SpectralSharpExt`
-   (`[913/80, 387141227/33670000]`, width `0.0856`) and `21.0×` tighter than `Vibe.SpectralSharp` down to
-   **`[913/80, 1004723003981/87717000000]`** (width `< 42/1000`), with end-to-end finite-subgraph operator-norm
-   certification and `Fin 25` non-vacuity. (Sub-`10^{-3}` exact BigInt collapse `[11.442368, 11.443219]` at
-   Depth 6 / 3-step CF is certified in `test/verify/spectral-submilli-and-contours-3434.ts`.)
-5. **`Γ_24` Non-Chordality, Exact `W_{L_cusp} ≅ D_∞^3` Horospherical Distortion & Combinatorial Convexity
+   Collapses the Lean-4 kernel-verified spectral radius bracket strictly over `ℚ` to
+   **`[913/80, 1004723003981/87717000000]`** (width `< 42/1000`, `> 2.05×` tighter than `Vibe.SpectralSharpExt`
+   and `> 21×` tighter than `Vibe.SpectralSharp`), with end-to-end finite-subgraph operator-norm
+   certification and `Fin 25` non-vacuity.
+5. **`Γ_24` Two-Layer Non-Chordality Census, Exact `W_{L_cusp} ≅ D_∞^3` Horospherical Distortion & Combinatorial Convexity
    (`thm_sc_gamma24_nonchordality_and_cusp_horosphere`, `thm_sc_parabolic_word_convexity`):**
-   - Certifies `72` induced `C_4`s (100% parallel-parallel, `3` per cusp), `0` induced `C_5`s, and `24`
-     octahedral `K_{2,2,2}` cusps in `Γ_24`, isolating the exact non-chordality obstruction to virtually-free
-     Green-function algebraicity.
+   - Cleanly separates TWO distinct geometric obstructions in `Γ_24`:
+     (a) **Moussong's `C_4` obstruction to Gromov hyperbolicity** (`W(Γ)` Gromov-hyperbolic `↔` no induced `C_4`):
+         `100%` exclusively the `72` parallel-parallel `C_4`s across the `24` Euclidean `D_∞^3` (`K_{2,2,2}`) cusps
+         (with `0` induced `C_5`s);
+     (b) **Hyperbolic non-chordality obstruction to virtually-free algebraicity** (`W(Γ)` virtually free `↔` chordal,
+         no induced `C_n` for any `n ≥ 4`): even after excluding cusp `C_4`s, `Γ_24` contains **`832` induced `C_6`s**
+         (explicit ultraparallel equatorial witness `[3, 7, 13, 0, 4, 14]` certified in kernel, all 9 chords having
+         `dot4 ≤ -1`, generating a non-virtually-free 2D Fuchsian hyperbolic surface reflection group `W(C_6)` with
+         zero `ℤ^2` flats; plus `1,152` `C_7`s and `1,728` `C_8`s verified in TypeScript).
    - Proves **for ALL `(k_x, k_y, k_z) ∈ ℤ^3`** in exact `O^+(4,1; ℤ[√2])` matrix algebra that
      `n_0 + n_1 = n_4 + n_5 = n_8 + n_9 = 2 v`, the commuting parabolic translations `T_x = F_0 F_1`,
-     `T_y = F_4 F_5`, `T_z = F_8 F_9` preserve `cuspVertex`, and
+     `T_y = F_4 F_5`, `T_z = F_8 F_9` fix `cuspVertex`, obey exact inverse identities `T_i T_i^{-1} = I`, and satisfy
      **`2 B(T_x^{k_x} T_y^{k_y} T_z^{k_z} c_0, c_0) = -2 - 16 (k_x^2 + k_y^2 + k_z^2)`**
-     (continuous `H^4` exponential distortion `d_{H^4} ~ 2 ln ‖k‖_2`).
-   - Proves by explicit 1-Lipschitz right-angled Coxeter retraction `scRetractCusp` that `W_{L_cusp}` is
-     **100% isometrically convex** in the combinatorial dual-graph word metric `ℓ_{W(Γ_24)}(w) = ℓ_{W_{L_cusp}}(w)`.
-6. **Formal Parikh Non-Semilinearity & Constructive D0L Contour Systems (`thm_sc_parikh_non_semilinearity`,
-   `thm_sc_d0l_contour_systems`):**
+     (continuous `H^4` logarithmic diameter `d_{H^4} ~ 2 ln ‖k‖_2`).
+   - Proves `isLayerFacet` selects exactly `{0, 1, 4, 5, 8, 9}` inducing `K_{2,2,2}` on `adj24`, and by explicit
+     1-Lipschitz RACG retraction `scRetractCusp` that `W_{L_cusp}` is **100% isometrically convex** in the
+     combinatorial word metric `ℓ_{W(Γ_24)}(w) = ℓ_{W_{L_cusp}}(w)`.
+6. **Formal Parikh Non-Semilinearity & Constructive D0L Encodings / Spanning-Tree Bijections
+   (`thm_sc_parikh_non_semilinearity`, `thm_sc_d0l_contour_systems`):**
    - Proves unconditionally that NO strictly increasing sequence with unbounded consecutive gaps has a semilinear
      range, instantiating this on **4D spherical ball shells `|∂B_r|`**, **4D parabolic cusp shells `N_h`**,
-     and **3D horosphere octahedral slices `4 r^2 + 2`** (strictly ruling out Regular, Context-Free, and
-     Mildly Context-Sensitive constant-growth contour languages).
-   - Proves constructively for **ALL `r : Nat`** that the explicit 4-symbol spherical D0L morphism generates
-     exact length `ballShell r`, the explicit 217-symbol bijective preferred-son D0L matches `ballShell 0..5`,
-     and the explicit 5-symbol octahedral horosphere D0L generates exact length `4 (r + 1)^2 + 2`.
+     and **3D horosphere octahedral slices `|S_{r+1}(D_∞^3)| = 4(r+1)^2 + 2`** (with `|S_0(D_∞^3)| = 1`).
+   - Proves constructively for **ALL `r : Nat`** that:
+     - the 4-symbol **exact Parikh/length-matching D0L encoding** `scSphereD0L` produces exact stratum counts
+       `ssStratumCount k r` and length `ballShell r`;
+     - the 217-clique **preferred-son spanning-tree cell-addressing D0L bijection** `scPhi217D0L` (`Φ_217`)
+       matches `scPhi217Next` on `sseClique216` and satisfies exact backward 217-to-4 stratum lumping yielding
+       `(iter scPhi217D0L r [0]).length = ballShell r` for **ALL `r : Nat`**;
+     - the 5-symbol **exact Parikh/length-matching D0L encoding** `scHoroD0L` produces exact length
+       `scHoroShell r = 4(r+1)^2 + 2`.
+
+## Honest Scope Boundary (External Infinite-Graph & Formal-Language Bridges)
+
+- **Proved 100% unconditionally inside Lean 4.35.0's kernel (pure Lean core axioms only, zero `sorry`,
+  zero `axiom`, zero `native_decide`, zero `unsafe`):**
+  1. The denominator-free `ℚ` reciprocal Schur theorem `thm_sc_rat_reciprocal_schur_bound`.
+  2. All `169` Depth-3 canonical states (origin, well-formedness, BFS reachability, distinctness, `scStepD3`
+     closure, `24`-regularity, Depth-1 lumpability, `r = 0..6` shell counts) and all `220` flags (unique
+     ownership, realization, `scMapD2` canonicalization, pairwise non-isomorphism of `sseD2Rep 0..18`,
+     unconditional `Aut(scD3Rep v)` invariance, and edge reciprocity).
+  3. Exact Depth-3 `ℚ` Schur upper bound `≤ 1004723003981/87717000000 < 11.45415` (`ρ/24 < 47726/100000`,
+     `λ_gap > 52274/100000 > 13/25`), arbitrary finite-subgraph operator-norm certification (with `Fin 25`
+     non-vacuity), and combined `ℚ` bracket `[913/80, 1004723003981/87717000000]` (width `< 42/1000`, `> 2.05×`
+     sharper than Depth 2 and `> 21×` sharper than Depth 1).
+  4. Exact `Γ_24` induced-cycle census (`72` parallel-parallel `C_4`s, `0` `C_5`s, `24` `K_{2,2,2}` cusps,
+     `832` `C_6`s + explicit ultraparallel witness `[3, 7, 13, 0, 4, 14]`), all-`ℤ^3` `O^+(4,1; ℤ[√2])`
+     horosphere distortion identity, `K_{2,2,2}` cusp-layer link, and 1-Lipschitz RACG retraction convexity.
+  5. Universal unbounded-gap non-semilinearity for `ballShell`, `cuspShell`, `scHoroShell`, and all-`r`
+     constructive D0L length theorems for `scSphereD0L`, `scPhi217D0L`, and `scHoroD0L`.
+- **External bridges (not formalized in Lean core):**
+  1. Poincaré Polyhedron Theorem identifying the dual 1-skeleton of `{3,4,3,4}` with `Cay(W(Γ_24), S)`
+     and Tits's Cartier-Foata normal-form bijection (matching `Vibe.SpectralSharpExt`).
+  2. Density lift of finite-subgraph Schur and Rayleigh-Ritz bounds to the bounded self-adjoint adjacency
+     operator `A` on `ℓ^2(W(Γ_24))`.
+  3. Moussong's theorem (`W(Γ)` Gromov-hyperbolic `↔` no induced `C_4`), Woess / Cartwright-Soardi
+     virtually-free chordality theorem, Parikh's / Joshi's constant-growth theorems connecting non-semilinear
+     length sets to non-membership in REG/CFL/MCSL, and Maslov/Aho's `D0L ⊂ Indexed = 2-PDA` equivalence.
+     (Note: `scSphereD0L`/`scHoroD0L` are exact Parikh/length-matching D0L encodings and `scPhi217D0L` is a
+     preferred-son spanning-tree cell-addressing D0L bijection, not geometric boundary-traversal contours.)
+  4. Deeper computational spectral collapses live in `test/verify/spectral-submilli-and-contours-3434.ts`
+     (self-contained live Depth-4 / 2-step CF exact BigInt bracket) and `test/verify/spectral-radius-depth5.ts --full`
+     (Depth-6 / 3-step CF: Tier-A concrete zero-sqrt BigInt `[11.441928, 11.443219]` width `0.001291`, and
+     Tier-B asymptotic 3-step CF + exact BigInt Depth-6 `[11.442368, 11.443219]` width `0.000851 < 10^{-3}`).
 -/
 
 set_option autoImplicit false
@@ -81,6 +128,10 @@ def sc_strictAscNat : List Nat → Bool
   | [] => true
   | [_] => true
   | a :: b :: rest => decide (a < b) && sc_strictAscNat (b :: rest)
+
+def sc_nodupNat : List Nat → Bool
+  | [] => true
+  | x :: xs => !(sseMemNat x xs) && sc_nodupNat xs
 
 def scSumPow2 (f : Nat → Nat) : Nat → Nat → Nat
   | 0, lo => f lo
@@ -105,12 +156,6 @@ private theorem sc_allPow2_sound (P : Nat → Bool) (d lo : Nat)
     have hPow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [Nat.pow_succ]; omega
     if hlt : k < lo + 2 ^ d then exact ih lo h.1 hlo hlt
     else exact ih (lo + 2 ^ d) h.2 (by omega) (by omega)
-
-private theorem sc_forall_fin_of_pow2 {n : Nat} (d : Nat) (hd : n ≤ 2 ^ d) (P : Fin n → Bool)
-    (h : sc_allPow2 (fun k => if hk : k < n then P ⟨k, hk⟩ else true) d 0 = true)
-    (i : Fin n) : P i = true := by
-  have h1 := sc_allPow2_sound _ d 0 h i.val (Nat.zero_le _) (by have := i.isLt; omega)
-  rw [dite_eq_left i.isLt] at h1; exact h1
 
 /-- Exact rational AM-GM inequality for reciprocal edge weights `(p/Q, Q/p)`:
     `± 2 a b ≤ (p/Q) a^2 + (Q/p) b^2` unconditionally for `Q > 0, p > 0`. -/
@@ -265,6 +310,17 @@ theorem thm_sc_rat_reciprocal_schur_bound {n m : Nat}
     stored in sorted `Nat` vertex representation directly over `Vibe.SpectralSharpExt.SseD2StateNat`. -/
 abbrev ScD3StateNat := List Nat × List (Nat × SseD2StateNat)
 
+/-- Validity predicate for a Depth-3 suffix state directly over `adj24` (`sse_adjFast`) and `sseIsValidD2State`:
+    valid sorted clique `c0`, `downs2` keyed identically by `c0`, every downward subtree a valid Depth-2 state
+    with `a ∉ downs2[a].1` and `c0 \ {a} ⊆ downs2[a].1 ∩ Adj(a)`. -/
+def scIsValidD3State (st : ScD3StateNat) : Bool :=
+  sseIsValidCliqueNat st.1 &&
+  decide (st.2.map Prod.fst = st.1) &&
+  st.2.all (fun p =>
+    sseIsValidD2State p.2 &&
+    !(sseMemNat p.1 p.2.1) &&
+    st.1.all (fun x => decide (x = p.1) || (sseMemNat x p.2.1 && sse_adjFast p.1 x)))
+
 -- [helper]
 def sc_insertD2Pair (p : Nat × SseD2StateNat) : List (Nat × SseD2StateNat) → List (Nat × SseD2StateNat)
   | [] => [p]
@@ -283,6 +339,10 @@ def scStepD3 (st : ScD3StateNat) (b : Nat) : ScD3StateNat :=
   let downOthers := (st.2.filter (fun p => sse_adjFast b p.1)).map
     (fun p => (p.1, sseStepD2 p.2 b))
   (newC0, sc_sortD2PairList (downB :: downOthers))
+
+/-- Lift a vertex map `π : Fin 24 → Fin 24` to `Nat → Nat` (identity outside `0..23`). -/
+def scLiftFin24 (π : Fin 24 → Fin 24) (x : Nat) : Nat :=
+  if h : x < 24 then (π ⟨x, h⟩).val else x
 
 /-- Action of a raw vertex map `f : Nat → Nat` on `SseD2StateNat` and `ScD3StateNat`. -/
 def scMapD2 (f : Nat → Nat) (st : SseD2StateNat) : SseD2StateNat :=
@@ -463,6 +523,33 @@ def sc_d3TransList (i : Nat) : List (Nat × Nat × Nat) :=
   | _ => []
 
 -- [helper]
+def sc_d3ReachWordNat (i : Nat) : List Nat :=
+  match i / 16 with
+  | 0 => match i % 16 with
+    | 0 => [] | 1 => [0] | 2 => [0, 1] | 3 => [0, 3] | 4 => [0, 4] | 5 => [0, 6] | 6 => [0, 1, 1] | 7 => [0, 1, 3] | 8 => [0, 1, 4] | 9 => [0, 1, 5] | 10 => [0, 1, 6] | 11 => [0, 1, 7] | 12 => [0, 1, 21] | 13 => [0, 1, 22] | 14 => [0, 3, 1] | 15 => [0, 3, 3] | _ => []
+  | 1 => match i % 16 with
+    | 0 => [0, 3, 4] | 1 => [0, 3, 6] | 2 => [0, 4, 2] | 3 => [0, 4, 3] | 4 => [0, 4, 8] | 5 => [0, 4, 10] | 6 => [0, 4, 13] | 7 => [0, 6, 1] | 8 => [0, 6, 2] | 9 => [0, 6, 3] | 10 => [0, 6, 4] | 11 => [0, 6, 6] | 12 => [0, 6, 10] | 13 => [0, 6, 11] | 14 => [0, 6, 18] | 15 => [0, 1, 1, 4] | _ => []
+  | 2 => match i % 16 with
+    | 0 => [0, 1, 4, 2] | 1 => [0, 1, 4, 3] | 2 => [0, 1, 4, 5] | 3 => [0, 1, 4, 6] | 4 => [0, 1, 4, 7] | 5 => [0, 1, 4, 8] | 6 => [0, 1, 4, 9] | 7 => [0, 1, 4, 10] | 8 => [0, 1, 4, 11] | 9 => [0, 1, 4, 13] | 10 => [0, 1, 4, 14] | 11 => [0, 1, 4, 17] | 12 => [0, 1, 4, 18] | 13 => [0, 1, 4, 21] | 14 => [0, 1, 4, 22] | 15 => [0, 4, 2, 1] | _ => []
+  | 3 => match i % 16 with
+    | 0 => [0, 4, 2, 2] | 1 => [0, 4, 2, 3] | 2 => [0, 4, 2, 5] | 3 => [0, 4, 2, 6] | 4 => [0, 4, 2, 7] | 5 => [0, 4, 2, 8] | 6 => [0, 4, 2, 9] | 7 => [0, 4, 2, 10] | 8 => [0, 4, 2, 11] | 9 => [0, 4, 2, 12] | 10 => [0, 4, 2, 15] | 11 => [0, 4, 2, 16] | 12 => [0, 4, 2, 19] | 13 => [0, 4, 2, 21] | 14 => [0, 4, 2, 22] | 15 => [0, 4, 3, 1] | _ => []
+  | 4 => match i % 16 with
+    | 0 => [0, 4, 3, 2] | 1 => [0, 4, 3, 3] | 2 => [0, 4, 3, 4] | 3 => [0, 4, 3, 6] | 4 => [0, 4, 3, 8] | 5 => [0, 4, 3, 10] | 6 => [0, 4, 3, 11] | 7 => [0, 4, 3, 17] | 8 => [0, 4, 3, 18] | 9 => [0, 4, 8, 2] | 10 => [0, 4, 8, 3] | 11 => [0, 4, 10, 1] | 12 => [0, 4, 10, 2] | 13 => [0, 4, 10, 3] | 14 => [0, 4, 10, 6] | 15 => [0, 4, 10, 7] | _ => []
+  | 5 => match i % 16 with
+    | 0 => [0, 4, 10, 15] | 1 => [0, 4, 10, 20] | 2 => [0, 4, 13, 1] | 3 => [0, 4, 13, 2] | 4 => [0, 4, 13, 3] | 5 => [0, 4, 13, 6] | 6 => [0, 4, 13, 7] | 7 => [0, 4, 13, 10] | 8 => [0, 4, 13, 14] | 9 => [0, 1, 1, 4, 9] | 10 => [0, 1, 4, 2, 12] | 11 => [0, 1, 4, 2, 17] | 12 => [0, 1, 4, 5, 12] | 13 => [0, 1, 4, 6, 12] | 14 => [0, 1, 4, 9, 2] | 15 => [0, 1, 4, 9, 3] | _ => []
+  | 6 => match i % 16 with
+    | 0 => [0, 1, 4, 9, 6] | 1 => [0, 1, 4, 9, 7] | 2 => [0, 1, 4, 9, 12] | 3 => [0, 1, 4, 9, 14] | 4 => [0, 1, 4, 9, 15] | 5 => [0, 1, 4, 9, 16] | 6 => [0, 1, 4, 9, 19] | 7 => [0, 1, 4, 11, 17] | 8 => [0, 1, 4, 13, 8] | 9 => [0, 1, 4, 17, 2] | 10 => [0, 1, 4, 17, 3] | 11 => [0, 1, 4, 17, 10] | 12 => [0, 1, 4, 17, 11] | 13 => [0, 1, 4, 17, 17] | 14 => [0, 1, 4, 17, 18] | 15 => [0, 4, 2, 2, 12] | _ => []
+  | 7 => match i % 16 with
+    | 0 => [0, 4, 2, 6, 17] | 1 => [0, 4, 2, 12, 2] | 2 => [0, 4, 2, 12, 3] | 3 => [0, 4, 2, 12, 5] | 4 => [0, 4, 2, 12, 6] | 5 => [0, 4, 2, 12, 7] | 6 => [0, 4, 2, 12, 8] | 7 => [0, 4, 2, 12, 10] | 8 => [0, 4, 2, 12, 11] | 9 => [0, 4, 2, 12, 13] | 10 => [0, 4, 2, 12, 17] | 11 => [0, 4, 2, 12, 18] | 12 => [0, 4, 2, 12, 21] | 13 => [0, 4, 2, 12, 22] | 14 => [0, 4, 8, 2, 1] | 15 => [0, 4, 8, 2, 2] | _ => []
+  | 8 => match i % 16 with
+    | 0 => [0, 4, 8, 2, 3] | 1 => [0, 4, 8, 2, 5] | 2 => [0, 4, 8, 2, 6] | 3 => [0, 4, 8, 2, 7] | 4 => [0, 4, 8, 2, 13] | 5 => [0, 4, 8, 2, 14] | 6 => [0, 4, 8, 2, 15] | 7 => [0, 4, 8, 2, 20] | 8 => [0, 4, 8, 2, 21] | 9 => [0, 4, 8, 2, 22] | 10 => [0, 4, 8, 3, 1] | 11 => [0, 4, 8, 3, 2] | 12 => [0, 4, 8, 3, 3] | 13 => [0, 4, 8, 3, 5] | 14 => [0, 4, 8, 3, 6] | 15 => [0, 4, 8, 3, 7] | _ => []
+  | 9 => match i % 16 with
+    | 0 => [0, 4, 8, 3, 15] | 1 => [0, 4, 8, 3, 20] | 2 => [0, 1, 4, 2, 12, 9] | 3 => [0, 1, 4, 9, 2, 17] | 4 => [0, 1, 4, 9, 6, 12] | 5 => [0, 1, 4, 9, 12, 1] | 6 => [0, 1, 4, 9, 12, 2] | 7 => [0, 1, 4, 9, 12, 3] | 8 => [0, 1, 4, 9, 12, 6] | 9 => [0, 1, 4, 9, 12, 7] | 10 => [0, 1, 4, 9, 12, 12] | 11 => [0, 1, 4, 9, 12, 13] | 12 => [0, 1, 4, 9, 12, 15] | 13 => [0, 1, 4, 9, 12, 20] | 14 => [0, 1, 4, 9, 12, 23] | 15 => [0, 1, 4, 17, 17, 21] | _ => []
+  | 10 => match i % 16 with
+    | 0 => [0, 1, 4, 9, 6, 12, 12] | 1 => [0, 1, 4, 9, 12, 6, 17] | 2 => [0, 1, 4, 9, 12, 12, 16] | 3 => [0, 1, 4, 9, 12, 12, 20] | 4 => [0, 1, 4, 9, 12, 20, 2] | 5 => [0, 1, 4, 9, 12, 20, 3] | 6 => [0, 1, 4, 9, 12, 20, 15] | 7 => [0, 1, 4, 9, 12, 12, 16, 20] | 8 => [0, 1, 4, 9, 12, 12, 16, 20, 1] | _ => []
+  | _ => []
+
+-- [helper]
 def sc_d3Lookup (u b : Nat) : Option (Nat × Nat) :=
   match (sc_d3TransList u).find? (fun e => e.1 == b) with
   | some e => some (e.2.1, e.2.2)
@@ -473,6 +560,15 @@ def scD3Next (u : Fin 169) (b : Fin 24) : Option (Fin 169) :=
   match sc_d3Lookup u.val b.val with
   | none => none
   | some e => if h : e.1 < 169 then some ⟨e.1, h⟩ else none
+
+/-- Shortest BFS reachability word from origin state `0` to Depth-3 state `u : Fin 169`. -/
+def scD3ReachWord (u : Fin 169) : List (Fin 24) :=
+  (sc_d3ReachWordNat u.val).filterMap (fun b => if h : b < 24 then some ⟨b, h⟩ else none)
+
+/-- Execute a sequence of upward transitions on the Depth-3 automaton. -/
+def scD3RunWord (start : Fin 169) : List (Fin 24) → Option (Fin 169)
+  | [] => some start
+  | b :: bs => match scD3Next start b with | none => none | some v => scD3RunWord v bs
 
 /-- Explicit `W(F_4)` canonicalizing permutation id `scD3PermId u b : Fin 212`. -/
 def scD3PermId (u : Fin 169) (b : Fin 24) : Fin 212 :=
@@ -767,6 +863,14 @@ def scD3ShellCountsCheck : Bool :=
   decide (scSumPow2 (fun u => if u < 169 then scD3ShellVec 5 u else 0) 8 0 = ballShell 5) &&
   decide (scSumPow2 (fun u => if u < 169 then scD3ShellVec 6 u else 0) 8 0 = ballShell 6)
 
+private theorem sc_d3_rep_valid_and_reach_fast :
+    (scD3Rep ⟨0, by decide⟩ = ([], [])) ∧
+    (sc_allPow2 (fun u => if u < 169 then scIsValidD3State (sc_d3RepNat u) else true) 8 0 = true) ∧
+    (sc_allPow2 (fun u =>
+      if hu : u < 169 then decide (scD3RunWord ⟨0, by decide⟩ (scD3ReachWord ⟨u, hu⟩) = some ⟨u, hu⟩)
+      else true) 8 0 = true) := by
+  decide
+
 private theorem sc_d3_rep_distinct_fast :
     sc_allPow2 (fun u =>
       if u < 169 then
@@ -788,12 +892,17 @@ private theorem sc_d3_shells_fast : scD3ShellCountsCheck = true := by
   decide
 
 /-- Headline Theorem 2 (Exact `169`-State Depth-3 Cartier-Foata Automaton & Shell Growth `r = 0..6`):
-    1. All `169` canonical Depth-3 state representatives `scD3Rep u` are pairwise distinct;
+    1. Origin state `scD3Rep 0 = ([], [])`, every representative `scD3Rep u` satisfies `scIsValidD3State`,
+       every state is explicitly reachable from state `0` via `scD3ReachWord u`, and all `169` representatives
+       are pairwise distinct;
     2. Exact closure under `scStepD3` directly on `adj24`: every upward facet `b ∉ c0(u)` maps under
        `scD3Word u b` identically onto `scD3Rep v`, and every downward facet `b ∈ c0(u)` returns `none`;
     3. Exact `24`-regularity and Depth-1 lumpability onto `ssUpBound` at all `169` states;
     4. Exact zero-remainder shell counts `r = 0..6` matching `ballShell 0..6 = [1, 24, 456, 8376, 153192, 2800344, 51187080]`. -/
 theorem thm_sc_depth3_automaton_and_shell_growth :
+    (scD3Rep ⟨0, by decide⟩ = ([], [])) ∧
+    (∀ u : Fin 169, scIsValidD3State (scD3Rep u) = true) ∧
+    (∀ u : Fin 169, scD3RunWord ⟨0, by decide⟩ (scD3ReachWord u) = some u) ∧
     (∀ u v : Fin 169, scD3Rep u = scD3Rep v → u = v) ∧
     (∀ (u : Fin 169) (b : Fin 24),
       (sseMemNat b.val (scD3Rep u).1 = true → scD3Next u b = none) ∧
@@ -803,7 +912,13 @@ theorem thm_sc_depth3_automaton_and_shell_growth :
     (∀ (pid : Fin 212) (a : Fin 24), scPermApplyFast pid.val a.val = (sseApplyWord (scPermWord pid) a).val) ∧
     (∀ u : Fin 169, scD3LumpOk u.val = true) ∧
     (scD3ShellCountsCheck = true) := by
-  refine ⟨?_, ?_, sc_permFast_eq_sseApplyWord, ?_, sc_d3_shells_fast⟩
+  refine ⟨sc_d3_rep_valid_and_reach_fast.1, ?_, ?_, ?_, ?_, sc_permFast_eq_sseApplyWord, ?_, sc_d3_shells_fast⟩
+  · intro u
+    have h := sc_allPow2_sound _ 8 0 sc_d3_rep_valid_and_reach_fast.2.1 u.val (Nat.zero_le _) (by have := u.isLt; omega)
+    rw [ite_eq_left u.isLt] at h; exact h
+  · intro u
+    have h := sc_allPow2_sound _ 8 0 sc_d3_rep_valid_and_reach_fast.2.2 u.val (Nat.zero_le _) (by have := u.isLt; omega)
+    rw [dite_eq_left u.isLt] at h; exact of_decide_eq_true h
   · intro u v hEq
     have hLtNe : ∀ x y : Fin 169, x.val < y.val → scD3Rep x ≠ scD3Rep y := by
       intro x y hxy
@@ -850,7 +965,344 @@ theorem thm_sc_depth3_automaton_and_shell_growth :
     rw [ite_eq_left u.isLt, Bool.and_eq_true] at hU; exact hU.2
 
 
-/-! ## Section 2: Exact `220`-Flag Upward-End Orbits, `Aut`-Invariance & Reciprocity -/
+/-! ## Section 2: Exact `220`-Flag Upward-End Orbits, `dot4`-Invariant Signature, `Aut`-Invariance & Reciprocity -/
+
+-- [helper]
+def scDot4Nat (a b : Nat) : Int :=
+  if ha : a < 24 then
+    if hb : b < 24 then dot4 (d4RootOf ⟨a, ha⟩) (d4RootOf ⟨b, hb⟩) else 0
+  else 0
+
+-- [helper]
+def sc_insertInt (x : Int) : List Int → List Int
+  | [] => [x]
+  | y :: ys => if x ≤ y then x :: y :: ys else y :: sc_insertInt x ys
+
+-- [helper]
+def sc_sortIntList : List Int → List Int
+  | [] => []
+  | x :: xs => sc_insertInt x (sc_sortIntList xs)
+
+-- [helper]
+def sc_listIntLe : List Int → List Int → Bool
+  | [], _ => true
+  | _ :: _, [] => false
+  | x :: xs, y :: ys => if x < y then true else if x == y then sc_listIntLe xs ys else false
+
+-- [helper]
+def sc_insertIntList (x : List Int) : List (List Int) → List (List Int)
+  | [] => [x]
+  | y :: ys => if sc_listIntLe x y then x :: y :: ys else y :: sc_insertIntList x ys
+
+-- [helper]
+def sc_sortIntListList : List (List Int) → List (List Int)
+  | [] => []
+  | x :: xs => sc_insertIntList x (sc_sortIntListList xs)
+
+/-- Canonical `dot4`-invariant (hence `W(F_4)`-invariant) signature of a Depth-2 suffix state:
+    sorted list of sorted `dot4` inner-product multisets `{r_a · r_x : x ∈ D(w s_a)}` over `a ∈ D(w)`.
+    Separates all `19` canonical `sseD2Rep` representatives with zero collisions. -/
+def scD2DotSig (st : SseD2StateNat) : List (List Int) :=
+  sc_sortIntListList (st.2.map (fun p => sc_sortIntList (p.2.map (fun x => scDot4Nat p.1 x))))
+
+private theorem sc_insertInt_comm (a b : Int) (l : List Int) :
+    sc_insertInt a (sc_insertInt b l) = sc_insertInt b (sc_insertInt a l) := by
+  induction l with
+  | nil =>
+    simp only [sc_insertInt]
+    by_cases h1 : a ≤ b <;> by_cases h2 : b ≤ a
+    · have hab : a = b := le_antisymm h1 h2; subst hab; simp
+    · simp [h1, h2]
+    · simp [h1, h2]
+    · omega
+  | cons z zs ih =>
+    simp only [sc_insertInt]
+    by_cases hbz : b ≤ z <;> by_cases haz : a ≤ z
+    · simp only [hbz, haz, ite_true, sc_insertInt]
+      by_cases hab : a ≤ b <;> by_cases hba : b ≤ a
+      · have hEq : a = b := le_antisymm hab hba; subst hEq; simp
+      · simp [hab, hba]
+      · simp [hab, hba]
+      · omega
+    · have hnab : ¬ (a ≤ b) := by omega
+      simp [hbz, haz, hnab, sc_insertInt]
+    · have hnba : ¬ (b ≤ a) := by omega
+      simp [hbz, haz, hnba, sc_insertInt]
+    · simp [hbz, haz, sc_insertInt, ih]
+
+private theorem sc_sortIntList_perm {l1 l2 : List Int} (h : l1.Perm l2) :
+    sc_sortIntList l1 = sc_sortIntList l2 := by
+  induction h with
+  | nil => rfl
+  | cons x _ ih => simp only [sc_sortIntList, ih]
+  | swap x y l => simp only [sc_sortIntList]; exact sc_insertInt_comm y x (sc_sortIntList l)
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
+private theorem sc_listIntLe_total (a b : List Int) :
+    sc_listIntLe a b = true ∨ sc_listIntLe b a = true := by
+  induction a generalizing b with
+  | nil => left; rfl
+  | cons x xs ih =>
+    cases b with
+    | nil => right; rfl
+    | cons y ys =>
+      simp only [sc_listIntLe]
+      by_cases hxy : x < y
+      · left; simp [hxy]
+      · by_cases hyx : y < x
+        · right; simp [hyx]
+        · have hEq : x = y := by omega
+          subst hEq; simp only [lt_irrefl, ite_false, beq_self_eq_true, ite_true]
+          exact ih ys
+
+private theorem sc_listIntLe_antisymm (a b : List Int)
+    (h1 : sc_listIntLe a b = true) (h2 : sc_listIntLe b a = true) : a = b := by
+  induction a generalizing b with
+  | nil => cases b with | nil => rfl | cons _ _ => simp [sc_listIntLe] at h2
+  | cons x xs ih =>
+    cases b with
+    | nil => simp [sc_listIntLe] at h1
+    | cons y ys =>
+      simp only [sc_listIntLe] at h1 h2
+      by_cases hxy : x < y
+      · have hnyx : ¬ (y < x) := by omega
+        have hneq : (y == x) = false := beq_false_of_ne (by omega)
+        simp [hnyx, hneq] at h2
+      · by_cases hyx : y < x
+        · have hneq : (x == y) = false := beq_false_of_ne (by omega)
+          simp [hxy, hneq] at h1
+        · have hEq : x = y := by omega
+          subst hEq
+          simp only [lt_irrefl, ite_false, beq_self_eq_true, ite_true] at h1 h2
+          rw [ih ys h1 h2]
+
+private theorem sc_listIntLe_trans (a b c : List Int)
+    (h1 : sc_listIntLe a b = true) (h2 : sc_listIntLe b c = true) : sc_listIntLe a c = true := by
+  induction a generalizing b c with
+  | nil => rfl
+  | cons x xs ih =>
+    cases b with
+    | nil => simp [sc_listIntLe] at h1
+    | cons y ys =>
+      cases c with
+      | nil => simp [sc_listIntLe] at h2
+      | cons z zs =>
+        simp only [sc_listIntLe] at h1 h2 ⊢
+        by_cases hxy : x < y
+        · by_cases hyz : y < z
+          · have hxz : x < z := lt_trans hxy hyz; simp [hxz]
+          · by_cases heq : (y == z) = true
+            · have hyzEq : y = z := beq_iff_eq.mp heq; subst hyzEq; simp [hxy]
+            · simp [hyz, heq] at h2
+        · by_cases hxyEq : (x == y) = true
+          · have hEq : x = y := beq_iff_eq.mp hxyEq; subst hEq
+            simp only [lt_irrefl, ite_false, beq_self_eq_true, ite_true] at h1
+            by_cases hyz : x < z
+            · simp [hyz]
+            · by_cases hyzEq : (x == z) = true
+              · simp only [hyz, ite_false, hyzEq, ite_true] at h2 ⊢
+                exact ih ys zs h1 h2
+              · simp [hyz, hyzEq] at h2
+          · simp [hxy, hxyEq] at h1
+
+private theorem sc_insertIntList_comm (a b : List Int) (l : List (List Int)) :
+    sc_insertIntList a (sc_insertIntList b l) = sc_insertIntList b (sc_insertIntList a l) := by
+  induction l with
+  | nil =>
+    simp only [sc_insertIntList]
+    cases h1 : sc_listIntLe a b <;> cases h2 : sc_listIntLe b a
+    · exact absurd (sc_listIntLe_total a b) (by simp [h1, h2])
+    · simp
+    · simp
+    · have hEq := sc_listIntLe_antisymm a b h1 h2; subst hEq; simp
+  | cons z zs ih =>
+    simp only [sc_insertIntList]
+    cases hbz : sc_listIntLe b z <;> cases haz : sc_listIntLe a z
+    · simp [sc_insertIntList, hbz, haz, ih]
+      have hba : sc_listIntLe b a = false := by
+        cases h : sc_listIntLe b a
+        · rfl
+        · exact absurd (sc_listIntLe_trans b a z h haz) (by simp [hbz])
+      simp [sc_insertIntList, hbz, haz, hba]
+    · have hab : sc_listIntLe a b = false := by
+        cases h : sc_listIntLe a b
+        · rfl
+        · exact absurd (sc_listIntLe_trans a b z h hbz) (by simp [haz])
+      simp [sc_insertIntList, hbz, haz, hab]
+    · simp only [ite_true, sc_insertIntList]
+      cases h1 : sc_listIntLe a b <;> cases h2 : sc_listIntLe b a
+      · exact absurd (sc_listIntLe_total a b) (by simp [h1, h2])
+      · simp [haz]
+      · simp [hbz]
+      · have hEq := sc_listIntLe_antisymm a b h1 h2; subst hEq; simp
+
+private theorem sc_sortIntListList_perm {l1 l2 : List (List Int)} (h : l1.Perm l2) :
+    sc_sortIntListList l1 = sc_sortIntListList l2 := by
+  induction h with
+  | nil => rfl
+  | cons x _ ih => simp only [sc_sortIntListList, ih]
+  | swap x y l => simp only [sc_sortIntListList]; exact sc_insertIntList_comm y x (sc_sortIntListList l)
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
+private theorem sc_sseInsertNatSorted_perm (x : Nat) (l : List Nat) (hNot : x ∉ l) :
+    (sse_insertNatSorted x l).Perm (x :: l) := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons y ys ih =>
+    have hNe : x ≠ y := fun h => hNot (h ▸ List.mem_cons_self)
+    have hNotYs : x ∉ ys := fun h => hNot (List.mem_cons_of_mem y h)
+    simp only [sse_insertNatSorted]
+    split_ifs with hlt heq
+    · exact List.Perm.refl _
+    · exact absurd (beq_iff_eq.mp heq) hNe
+    · exact (List.Perm.cons y (ih hNotYs)).trans (List.Perm.swap x y ys)
+
+private theorem sc_sseSortNatList_perm {l : List Nat} (hNd : l.Nodup) :
+    (sse_sortNatList l).Perm l := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hNd
+    have hSub := ih hNd.2
+    have hNot : x ∉ sse_sortNatList xs := fun hm => hNd.1 (hSub.subset hm)
+    exact (sc_sseInsertNatSorted_perm x _ hNot).trans (List.Perm.cons x hSub)
+
+private theorem sc_sseInsertPairSorted_perm (p : Nat × List Nat) (l : List (Nat × List Nat)) :
+    (sse_insertPairSorted p l).Perm (p :: l) := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons q qs ih =>
+    simp only [sse_insertPairSorted]
+    split_ifs
+    · exact List.Perm.refl _
+    · exact (List.Perm.cons q ih).trans (List.Perm.swap p q qs)
+
+private theorem sc_sseSortPairList_perm (l : List (Nat × List Nat)) :
+    (sse_sortPairList l).Perm l := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons p ps ih =>
+    exact (sc_sseInsertPairSorted_perm p _).trans (List.Perm.cons p ih)
+
+private theorem sc_insertD2Pair_perm (p : Nat × SseD2StateNat) (l : List (Nat × SseD2StateNat)) :
+    (sc_insertD2Pair p l).Perm (p :: l) := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons q qs ih =>
+    simp only [sc_insertD2Pair]
+    split_ifs
+    · exact List.Perm.refl _
+    · exact (List.Perm.cons q ih).trans (List.Perm.swap p q qs)
+
+private theorem sc_sortD2PairList_perm (l : List (Nat × SseD2StateNat)) :
+    (sc_sortD2PairList l).Perm l := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons p ps ih =>
+    exact (sc_insertD2Pair_perm p _).trans (List.Perm.cons p ih)
+
+private theorem sc_dot4_eq_two_iff :
+    ∀ x y : Fin 24, dot4 (d4RootOf x) (d4RootOf y) = 2 ↔ x = y := by
+  decide
+
+private theorem sc_dot4_pres_inj (π : Fin 24 → Fin 24)
+    (hDot : ∀ x y : Fin 24, dot4 (d4RootOf (π x)) (d4RootOf (π y)) = dot4 (d4RootOf x) (d4RootOf y)) :
+    Function.Injective π := by
+  intro x y hxy
+  have h1 : dot4 (d4RootOf (π x)) (d4RootOf (π y)) = 2 := by rw [hxy]; exact (sc_dot4_eq_two_iff _ _).mpr rfl
+  rw [hDot x y] at h1
+  exact (sc_dot4_eq_two_iff x y).mp h1
+
+private theorem sc_validClique_props (xs : List Nat) (h : sseIsValidCliqueNat xs = true) :
+    (∀ a ∈ xs, a < 24) ∧ xs.Nodup := by
+  unfold sseIsValidCliqueNat at h
+  simp only [Bool.and_eq_true] at h
+  have hLt : ∀ a ∈ xs, a < 24 := fun a ha => of_decide_eq_true (List.all_eq_true.mp h.1 a ha)
+  refine ⟨hLt, ?_⟩
+  rcases xs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩
+  · exact List.nodup_nil
+  · exact List.nodup_singleton a
+  · simp only [Bool.and_eq_true] at h
+    have hab : a < b := of_decide_eq_true h.2.1
+    simp [List.nodup_cons, Nat.ne_of_lt hab]
+  · simp only [Bool.and_eq_true] at h
+    have hab : a < b := of_decide_eq_true h.2.1.1.1.1
+    have hbc : b < c := of_decide_eq_true h.2.1.1.1.2
+    simp [List.nodup_cons, Nat.ne_of_lt hab, Nat.ne_of_lt hbc, Nat.ne_of_lt (Nat.lt_trans hab hbc)]
+  · simp at h
+
+private theorem sc_d2DotSig_map_eq (π : Fin 24 → Fin 24)
+    (hDot : ∀ x y : Fin 24, dot4 (d4RootOf (π x)) (d4RootOf (π y)) = dot4 (d4RootOf x) (d4RootOf y))
+    (st : SseD2StateNat) (hVal : sseIsValidD2State st = true) :
+    scD2DotSig (scMapD2 (scLiftFin24 π) st) = scD2DotSig st := by
+  have hInj : Function.Injective π := sc_dot4_pres_inj π hDot
+  unfold sseIsValidD2State at hVal
+  simp only [Bool.and_eq_true] at hVal
+  have hC0Props := sc_validClique_props st.1 hVal.1.1
+  have hKeys : st.2.map Prod.fst = st.1 := of_decide_eq_true hVal.1.2
+  have hPairProps : ∀ p ∈ st.2, p.1 < 24 ∧ (∀ x ∈ p.2, x < 24) ∧ p.2.Nodup := by
+    intro p hp
+    have h1 : p.1 ∈ st.1 := hKeys ▸ List.mem_map_of_mem hp
+    have h2 := List.all_eq_true.mp hVal.2 p hp
+    simp only [Bool.and_eq_true] at h2
+    have h3 := sc_validClique_props p.2 h2.1.1
+    exact ⟨hC0Props.1 p.1 h1, h3.1, h3.2⟩
+  have hLiftInj : ∀ a b : Nat, a < 24 → b < 24 → scLiftFin24 π a = scLiftFin24 π b → a = b := by
+    intro a b ha hb heq
+    unfold scLiftFin24 at heq; rw [dite_eq_left ha, dite_eq_left hb] at heq
+    exact congrArg Fin.val (hInj (Fin.ext heq))
+  have hDotLift : ∀ a b : Nat, a < 24 → b < 24 →
+      scDot4Nat (scLiftFin24 π a) (scLiftFin24 π b) = scDot4Nat a b := by
+    intro a b ha hb
+    unfold scLiftFin24 scDot4Nat
+    simp only [dite_eq_left ha, dite_eq_left hb, dite_eq_left (π ⟨a, ha⟩).isLt, dite_eq_left (π ⟨b, hb⟩).isLt]
+    exact hDot ⟨a, ha⟩ ⟨b, hb⟩
+  unfold scD2DotSig scMapD2
+  dsimp only
+  have hPerm1 : (sse_sortPairList (st.2.map (fun p => (scLiftFin24 π p.1, sse_sortNatList (p.2.map (scLiftFin24 π)))))).Perm
+      (st.2.map (fun p => (scLiftFin24 π p.1, sse_sortNatList (p.2.map (scLiftFin24 π))))) :=
+    sc_sseSortPairList_perm _
+  rw [sc_sortIntListList_perm (hPerm1.map _), List.map_map]
+  congr 1
+  refine List.map_congr_left fun p hp => ?_
+  obtain ⟨hp1, hp2Lt, hp2Nd⟩ := hPairProps p hp
+  have hMapNd : (p.2.map (scLiftFin24 π)).Nodup := by
+    have hAux : ∀ l : List Nat, (∀ x ∈ l, x < 24) → l.Nodup → (l.map (scLiftFin24 π)).Nodup := by
+      intro l; induction l with
+      | nil => intro _ _; exact List.nodup_nil
+      | cons a as ih =>
+        intro hL hN
+        rw [List.nodup_cons] at hN
+        rw [List.map_cons, List.nodup_cons]
+        refine ⟨?_, ih (fun x hx => hL x (List.mem_cons_of_mem a hx)) hN.2⟩
+        intro hMem
+        obtain ⟨b, hb, hEq⟩ := List.mem_map.mp hMem
+        have hba := hLiftInj b a (hL b (List.mem_cons_of_mem a hb)) (hL a List.mem_cons_self) hEq
+        exact hN.1 (hba ▸ hb)
+    exact hAux p.2 hp2Lt hp2Nd
+  have hInnerPerm := sc_sseSortNatList_perm hMapNd
+  simp only [Function.comp_apply]
+  rw [sc_sortIntList_perm (hInnerPerm.map _), List.map_map]
+  congr 1
+  refine List.map_congr_left fun x hx => ?_
+  exact hDotLift p.1 x hp1 (hp2Lt x hx)
+
+private theorem sc_d2DotSig_reps_injective :
+    ∀ d1 d2 : Fin 19, scD2DotSig (sseD2Rep d1) = scD2DotSig (sseD2Rep d2) → d1 = d2 := by
+  decide
+
+private theorem sc_d2Reps_valid :
+    ∀ d : Fin 19, sseIsValidD2State (sseD2Rep d) = true := by
+  decide
+
+private theorem sc_d2Reps_noniso (π : Fin 24 → Fin 24)
+    (hDot : ∀ x y : Fin 24, dot4 (d4RootOf (π x)) (d4RootOf (π y)) = dot4 (d4RootOf x) (d4RootOf y))
+    (d1 d2 : Fin 19) (hEq : scMapD2 (scLiftFin24 π) (sseD2Rep d1) = sseD2Rep d2) :
+    d1 = d2 := by
+  apply sc_d2DotSig_reps_injective
+  have hSig := sc_d2DotSig_map_eq π hDot (sseD2Rep d1) (sc_d2Reps_valid d1)
+  rw [hEq] at hSig
+  exact hSig.symm
 
 -- [helper]
 def sc_d3DownFlagList (i : Nat) : List (Nat × Nat × Nat × Nat) :=
@@ -924,6 +1376,12 @@ def scD3DownD2Class (v : Fin 169) (a : Fin 24) : Option (Fin 19) :=
   | some p => if h : p.2.2.1 < 19 then some ⟨p.2.2.1, h⟩ else none
   | none => none
 
+/-- Explicit `W(F_4)` canonicalizing permutation id mapping `downs2(v, a)` onto `sseD2Rep (scD3DownD2Class v a)`. -/
+def scD3DownD2PermId (v : Fin 169) (a : Fin 24) : Fin 212 :=
+  match (sc_d3DownFlagList v.val).find? (fun p => p.1 == a.val) with
+  | some p => if h : p.2.2.2 < 212 then ⟨p.2.2.2, h⟩ else ⟨0, by decide⟩
+  | none => ⟨0, by decide⟩
+
 /-- Certified upward flag id `[St_3(v), p(b)]_{W(F_4)} ∈ Fin 220` from lower endpoint `(u, b)`. -/
 def scD3UpFlag (u : Fin 169) (b : Fin 24) : Option (Fin 220) :=
   match scD3Next u b with
@@ -989,20 +1447,80 @@ private theorem sc_d3_flags_and_rec_fast :
       else true) 8 0 = true) := by
   decide
 
-/-- Headline Theorem 3 (Exact `220`-Flag Unique Ownership, Unconditional `Aut`-Invariance & Reciprocity):
+private theorem sc_sseMemNat_iff (x : Nat) (l : List Nat) : sseMemNat x l = true ↔ x ∈ l := by
+  induction l with
+  | nil => simp [sseMemNat]
+  | cons a as ih => simp [sseMemNat, ih]
+
+private theorem sc_mapD2_congr (f g : Nat → Nat) (st : SseD2StateNat)
+    (hC0 : ∀ x ∈ st.1, f x = g x)
+    (hDn : ∀ p ∈ st.2, f p.1 = g p.1 ∧ ∀ x ∈ p.2, f x = g x) :
+    scMapD2 f st = scMapD2 g st := by
+  unfold scMapD2
+  have h1 : st.1.map f = st.1.map g := List.map_congr_left hC0
+  have h2 : st.2.map (fun p => (f p.1, sse_sortNatList (p.2.map f))) =
+      st.2.map (fun p => (g p.1, sse_sortNatList (p.2.map g))) := by
+    refine List.map_congr_left fun p hp => ?_
+    obtain ⟨hP1, hP2⟩ := hDn p hp
+    rw [hP1, List.map_congr_left hP2]
+  rw [h1, h2]
+
+private theorem sc_d2State_all_lt24 (st : SseD2StateNat) (hVal : sseIsValidD2State st = true) :
+    (∀ x ∈ st.1, x < 24) ∧ (∀ p ∈ st.2, p.1 < 24 ∧ ∀ x ∈ p.2, x < 24) := by
+  unfold sseIsValidD2State at hVal; simp only [Bool.and_eq_true] at hVal
+  have hC0 := (sc_validClique_props st.1 hVal.1.1).1
+  have hKeys : st.2.map Prod.fst = st.1 := of_decide_eq_true hVal.1.2
+  refine ⟨hC0, fun p hp => ?_⟩
+  have hp1 : p.1 < 24 := hC0 p.1 (hKeys ▸ List.mem_map_of_mem hp)
+  have h2 := List.all_eq_true.mp hVal.2 p hp; simp only [Bool.and_eq_true] at h2
+  exact ⟨hp1, (sc_validClique_props p.2 h2.1.1).1⟩
+
+private theorem sc_find_unique_key {α : Type} (l : List (Nat × α)) (hNd : (l.map Prod.fst).Nodup)
+    (k : Nat) (v : α) (hMem : (k, v) ∈ l) : l.find? (fun p => p.1 == k) = some (k, v) := by
+  induction l with
+  | nil => cases hMem
+  | cons p ps ih =>
+    rw [List.map_cons, List.nodup_cons] at hNd
+    simp only [List.find?]
+    cases List.mem_cons.mp hMem with
+    | inl hEq =>
+      subst hEq; simp
+    | inr hIn =>
+      have hNe : p.1 ≠ k := fun h => hNd.1 (h ▸ List.mem_map_of_mem hIn)
+      have hB : (p.1 == k) = false := beq_false_of_ne hNe
+      simp only [hB]
+      exact ih hNd.2 hIn
+
+/-- Headline Theorem 3 (Exact `220`-Flag Unique Ownership, Explicit `scMapD2` Link, Pairwise `sseD2Rep`
+    Non-Isomorphism, Unconditional `Aut(scD3Rep v)`-Invariance & Reciprocity):
     1. Every downward generator `a ∈ c0(v)` carries a unique flag `e ∈ Fin 220` owned exclusively by `v`,
        and all `220` flags are realized with strictly positive downward multiplicity;
-    2. **Unconditional `Aut(scD3Rep v)`-invariance:** at EVERY state `v : Fin 169`, every downward
-       subtree `downs2(v, a)` maps by an explicit `W(F_4)` word onto its canonical Depth-2 representative
-       `sseD2Rep (scD3DownD2Class v a)`, and equal Depth-2 classes force identical flag ids (zero collisions!);
-    3. **Exact directed-edge reciprocity:** for every upward transition `(u, b) → v`, `scD3UpFlag u b = some e`
+    2. **Explicit `scMapD2` canonicalization link:** whenever `scD3DownD2Class v a = some d`, the downward
+       subtree `downs2(v, a)` maps explicitly via the certified `W(F_4)` word `scD3DownD2PermId v a` onto
+       `sseD2Rep d`;
+    3. **Pairwise `W(F_4)` / `dot4`-automorphism non-isomorphism of all `19` `sseD2Rep` representatives:**
+       no `dot4`-preserving map `π : Fin 24 → Fin 24` maps `sseD2Rep d1` to `sseD2Rep d2` for `d1 ≠ d2`;
+    4. **Unconditional `Aut(scD3Rep v)`-invariance (matching `Vibe.SpectralSharpExt`):** for EVERY state
+       `v : Fin 169` and EVERY `dot4`-preserving map `π : Fin 24 → Fin 24` fixing `scD3Rep v` under `scMapD3`,
+       `scD3DownFlag v (π a) = scD3DownFlag v a` for ALL `a : Fin 24`!
+    5. **Exact directed-edge reciprocity:** for every upward transition `(u, b) → v`, `scD3UpFlag u b = some e`
        matches `scD3DownFlag v (sseApplyWord (scD3Word u b) b) = some e` with owner `v`, and
-       `down + up = 24` at all `169` states! -/
+       `down + up = 24` at all `169` states. -/
 theorem thm_sc_depth3_220_flags_and_reciprocity :
     (∀ (v : Fin 169) (a : Fin 24) (e : Fin 220), scD3DownFlag v a = some e → scD3FlagOwner e = v) ∧
     (∀ e : Fin 220, 0 < ((sc_d3DownFlagList (scD3FlagOwner e).val).filter (fun p => p.2.1 == e.val)).length) ∧
-    (∀ (v : Fin 169) (a b : Fin 24),
-      scD3DownD2Class v a = scD3DownD2Class v b → scD3DownFlag v a = scD3DownFlag v b) ∧
+    (∀ (v : Fin 169) (a : Fin 24) (d : Fin 19),
+      scD3DownD2Class v a = some d →
+      ∃ q : Nat × SseD2StateNat,
+        (scD3Rep v).2.find? (fun p => p.1 == a.val) = some q ∧
+        scMapD2 (scPermApplyFast (scD3DownD2PermId v a).val) q.2 = sseD2Rep d) ∧
+    (∀ (π : Fin 24 → Fin 24),
+      (∀ x y : Fin 24, dot4 (d4RootOf (π x)) (d4RootOf (π y)) = dot4 (d4RootOf x) (d4RootOf y)) →
+      ∀ d1 d2 : Fin 19, scMapD2 (scLiftFin24 π) (sseD2Rep d1) = sseD2Rep d2 → d1 = d2) ∧
+    (∀ (v : Fin 169) (π : Fin 24 → Fin 24),
+      (∀ x y : Fin 24, dot4 (d4RootOf (π x)) (d4RootOf (π y)) = dot4 (d4RootOf x) (d4RootOf y)) →
+      scMapD3 (scLiftFin24 π) (scD3Rep v) = scD3Rep v →
+      ∀ a : Fin 24, scD3DownFlag v (π a) = scD3DownFlag v a) ∧
     (∀ (u : Fin 169) (b : Fin 24) (v : Fin 169),
       scD3Next u b = some v →
       ∃ e : Fin 220,
@@ -1013,27 +1531,9 @@ theorem thm_sc_depth3_220_flags_and_reciprocity :
   have hState : ∀ v : Fin 169, sc_d3FlagStateOk v.val = true := fun v => by
     have h := sc_allPow2_sound _ 8 0 sc_d3_flags_and_rec_fast.1 v.val (Nat.zero_le _) (by have := v.isLt; omega)
     rw [ite_eq_left v.isLt] at h; exact h
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro v a e he
-    have hS := hState v; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
-    have hA := List.all_eq_true.mp hS.1.1.1 a (List.mem_finRange a)
-    unfold scD3DownFlag at he
-    cases hF : (sc_d3DownFlagList v.val).find? (fun p => p.1 == a.val) with
-    | none => rw [hF] at he; cases he
-    | some p =>
-      rw [hF] at he hA; dsimp only at he hA; simp only [Bool.and_eq_true] at hA
-      have hpLt : p.2.1 < 220 := of_decide_eq_true hA.1.1.1.1.2
-      rw [dite_eq_left hpLt] at he
-      have heq : e = ⟨p.2.1, hpLt⟩ := (Option.some.inj he).symm
-      rw [heq]; unfold scD3FlagOwner
-      have ho : sc_d3FlagOwnerNat p.2.1 = v.val := of_decide_eq_true hA.1.1.1.2
-      dsimp only; rw [ho, dite_eq_left v.isLt]
-  · intro e
-    have h := sc_allPow2_sound _ 8 0 sc_d3_flags_and_rec_fast.2 e.val (Nat.zero_le _) (by have := e.isLt; omega)
-    rw [ite_eq_left e.isLt] at h; simp only [Bool.and_eq_true] at h
-    have ho : sc_d3FlagOwnerNat e.val < 169 := of_decide_eq_true h.1
-    unfold scD3FlagOwner; dsimp only; rw [dite_eq_left ho]; exact of_decide_eq_true h.2
-  · intro v a b hCls
+  have hClsEq : ∀ (v : Fin 169) (a b : Fin 24),
+      scD3DownD2Class v a = scD3DownD2Class v b → scD3DownFlag v a = scD3DownFlag v b := by
+    intro v a b hCls
     have hS := hState v; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
     have hAa := List.all_eq_true.mp hS.1.1.1 a (List.mem_finRange a)
     have hAb := List.all_eq_true.mp hS.1.1.1 b (List.mem_finRange b)
@@ -1064,6 +1564,160 @@ theorem thm_sc_depth3_220_flags_and_reciprocity :
         have hPair := List.all_eq_true.mp (List.all_eq_true.mp hS.1.1.2 pa hMa) pb hMb
         rw [beq_iff_eq.mpr hEqD2] at hPair; simp only [Bool.not_true, Bool.false_or, beq_iff_eq] at hPair
         simp only [dite_eq_left ha1, dite_eq_left hb1]; congr 1; exact Fin.ext hPair
+  have hMapLink : ∀ (v : Fin 169) (a : Fin 24) (d : Fin 19),
+      scD3DownD2Class v a = some d →
+      ∃ q : Nat × SseD2StateNat,
+        (scD3Rep v).2.find? (fun p => p.1 == a.val) = some q ∧
+        scMapD2 (scPermApplyFast (scD3DownD2PermId v a).val) q.2 = sseD2Rep d := by
+    intro v a d hd
+    have hS := hState v; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
+    have hAa := List.all_eq_true.mp hS.1.1.1 a (List.mem_finRange a)
+    unfold scD3DownD2Class at hd
+    cases hF : (sc_d3DownFlagList v.val).find? (fun p => p.1 == a.val) with
+    | none => rw [hF] at hd; cases hd
+    | some p =>
+      rw [hF] at hd hAa; dsimp only at hd hAa; simp only [Bool.and_eq_true] at hAa
+      have hd2 : p.2.2.1 < 19 := of_decide_eq_true hAa.1.1.2
+      have hpid : p.2.2.2 < 212 := of_decide_eq_true hAa.1.2
+      rw [dite_eq_left hd2] at hd
+      have hEqD : d = ⟨p.2.2.1, hd2⟩ := (Option.some.inj hd).symm
+      have hQ := hAa.2
+      cases hFq : (sc_d3RepNat v.val).2.find? (fun q => q.1 == a.val) with
+      | none => rw [hFq] at hQ; simp at hQ
+      | some q =>
+        rw [hFq] at hQ; dsimp only at hQ; rw [dite_eq_left hd2] at hQ
+        refine ⟨q, hFq, ?_⟩
+        unfold scD3DownD2PermId; simp only [hF, dite_eq_left hpid, hEqD]
+        exact of_decide_eq_true hQ
+  refine ⟨?_, ?_, hMapLink, sc_d2Reps_noniso, ?_, ?_, ?_⟩
+  · intro v a e he
+    have hS := hState v; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
+    have hA := List.all_eq_true.mp hS.1.1.1 a (List.mem_finRange a)
+    unfold scD3DownFlag at he
+    cases hF : (sc_d3DownFlagList v.val).find? (fun p => p.1 == a.val) with
+    | none => rw [hF] at he; cases he
+    | some p =>
+      rw [hF] at he hA; dsimp only at he hA; simp only [Bool.and_eq_true] at hA
+      have hpLt : p.2.1 < 220 := of_decide_eq_true hA.1.1.1.1.2
+      rw [dite_eq_left hpLt] at he
+      have heq : e = ⟨p.2.1, hpLt⟩ := (Option.some.inj he).symm
+      rw [heq]; unfold scD3FlagOwner
+      have ho : sc_d3FlagOwnerNat p.2.1 = v.val := of_decide_eq_true hA.1.1.1.2
+      dsimp only; rw [ho, dite_eq_left v.isLt]
+  · intro e
+    have h := sc_allPow2_sound _ 8 0 sc_d3_flags_and_rec_fast.2 e.val (Nat.zero_le _) (by have := e.isLt; omega)
+    rw [ite_eq_left e.isLt] at h; simp only [Bool.and_eq_true] at h
+    have ho : sc_d3FlagOwnerNat e.val < 169 := of_decide_eq_true h.1
+    unfold scD3FlagOwner; dsimp only; rw [dite_eq_left ho]; exact of_decide_eq_true h.2
+  · intro v π hDot hFix a
+    have hInj : Function.Injective π := sc_dot4_pres_inj π hDot
+    have hValD3 := thm_sc_depth3_automaton_and_shell_growth.2.1 v
+    unfold scIsValidD3State at hValD3; simp only [Bool.and_eq_true] at hValD3
+    have hC0Props := sc_validClique_props (scD3Rep v).1 hValD3.1.1
+    have hKeys : (scD3Rep v).2.map Prod.fst = (scD3Rep v).1 := of_decide_eq_true hValD3.1.2
+    have hC0MapNd : ((scD3Rep v).1.map (scLiftFin24 π)).Nodup := by
+      have hAux : ∀ l : List Nat, (∀ x ∈ l, x < 24) → l.Nodup → (l.map (scLiftFin24 π)).Nodup := by
+        intro l; induction l with
+        | nil => intro _ _; exact List.nodup_nil
+        | cons x xs ih =>
+          intro hL hN; rw [List.nodup_cons] at hN; rw [List.map_cons, List.nodup_cons]
+          refine ⟨?_, ih (fun y hy => hL y (List.mem_cons_of_mem x hy)) hN.2⟩
+          intro hm; obtain ⟨y, hy, hyEq⟩ := List.mem_map.mp hm
+          have hyl := hL y (List.mem_cons_of_mem x hy); have hxl := hL x List.mem_cons_self
+          unfold scLiftFin24 at hyEq; rw [dite_eq_left hyl, dite_eq_left hxl] at hyEq
+          have hEqY : y = x := congrArg Fin.val (hInj (Fin.ext hyEq))
+          exact hN.1 (hEqY ▸ hy)
+      exact hAux _ hC0Props.1 hC0Props.2
+    have hFix1 : sse_sortNatList ((scD3Rep v).1.map (scLiftFin24 π)) = (scD3Rep v).1 := congrArg Prod.fst hFix
+    have hC0Perm : ((scD3Rep v).1.map (scLiftFin24 π)).Perm (scD3Rep v).1 := by
+      rw [← hFix1]
+      exact (sc_sseSortNatList_perm hC0MapNd).symm
+    have hMemIff : (π a).val ∈ (scD3Rep v).1 ↔ a.val ∈ (scD3Rep v).1 := by
+      rw [← hC0Perm.mem_iff]
+      constructor
+      · intro hm
+        obtain ⟨x, hx, hxEq⟩ := List.mem_map.mp hm
+        have hxLt := hC0Props.1 x hx
+        unfold scLiftFin24 at hxEq; rw [dite_eq_left hxLt] at hxEq
+        have hEqFin : ⟨x, hxLt⟩ = a := hInj (Fin.ext hxEq)
+        have hEqNat : x = a.val := congrArg Fin.val hEqFin
+        exact hEqNat ▸ hx
+      · intro hm
+        refine List.mem_map.mpr ⟨a.val, hm, ?_⟩
+        unfold scLiftFin24; rw [dite_eq_left a.isLt]
+    have hS := hState v; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
+    have hClassIffNone : ∀ x : Fin 24, x.val ∉ (scD3Rep v).1 → scD3DownD2Class v x = none := by
+      intro x hx
+      have hAx := List.all_eq_true.mp hS.1.1.1 x (List.mem_finRange x)
+      unfold scD3DownD2Class
+      cases hFx : (sc_d3DownFlagList v.val).find? (fun p => p.1 == x.val) with
+      | none => rfl
+      | some px =>
+        rw [hFx] at hAx; dsimp only at hAx; simp only [Bool.and_eq_true] at hAx
+        exact absurd ((sc_sseMemNat_iff _ _).mp hAx.1.1.1.1.1) hx
+    have hClassSome : ∀ x : Fin 24, x.val ∈ (scD3Rep v).1 → ∃ d : Fin 19, scD3DownD2Class v x = some d := by
+      intro x hx
+      have hAx := List.all_eq_true.mp hS.1.1.1 x (List.mem_finRange x)
+      unfold scD3DownD2Class
+      cases hFx : (sc_d3DownFlagList v.val).find? (fun p => p.1 == x.val) with
+      | none =>
+        rw [hFx] at hAx; dsimp only at hAx
+        have hNot : sseMemNat x.val (sc_d3RepNat v.val).1 = false := by
+          cases hM : sseMemNat x.val (sc_d3RepNat v.val).1 <;> simp_all
+        have hTrue : sseMemNat x.val (sc_d3RepNat v.val).1 = true := (sc_sseMemNat_iff _ _).mpr hx
+        rw [hNot] at hTrue; cases hTrue
+      | some px =>
+        rw [hFx] at hAx; dsimp only at hAx; simp only [Bool.and_eq_true] at hAx
+        have hd2 : px.2.2.1 < 19 := of_decide_eq_true hAx.1.1.2
+        exact ⟨⟨px.2.2.1, hd2⟩, by simp [dite_eq_left hd2]⟩
+    apply hClsEq v (π a) a
+    by_cases haMem : a.val ∈ (scD3Rep v).1
+    · have hpaMem : (π a).val ∈ (scD3Rep v).1 := hMemIff.mpr haMem
+      obtain ⟨da, hda⟩ := hClassSome a haMem
+      obtain ⟨dpa, hdpa⟩ := hClassSome (π a) hpaMem
+      rw [hda, hdpa]; congr 1
+      obtain ⟨qa, hFqa, hMqa⟩ := hMapLink v a da hda
+      obtain ⟨qpa, hFqpa, hMqpa⟩ := hMapLink v (π a) dpa hdpa
+      have hQaMem : qa ∈ (scD3Rep v).2 := List.mem_of_find?_eq_some hFqa
+      have hQpaMem : qpa ∈ (scD3Rep v).2 := List.mem_of_find?_eq_some hFqpa
+      have hQaKey : qa.1 = a.val := by
+        have hP := List.find?_some hFqa
+        exact beq_iff_eq.mp hP
+      have hQaVal : sseIsValidD2State qa.2 = true := by
+        have h := List.all_eq_true.mp hValD3.2 qa hQaMem; simp only [Bool.and_eq_true] at h; exact h.1.1
+      have hQpaVal : sseIsValidD2State qpa.2 = true := by
+        have h := List.all_eq_true.mp hValD3.2 qpa hQpaMem; simp only [Bool.and_eq_true] at h; exact h.1.1
+      have hFix2 : sc_sortD2PairList ((scD3Rep v).2.map (fun p => (scLiftFin24 π p.1, scMapD2 (scLiftFin24 π) p.2))) = (scD3Rep v).2 :=
+        congrArg Prod.snd hFix
+      have hImgMem : ((π a).val, scMapD2 (scLiftFin24 π) qa.2) ∈ (scD3Rep v).2 := by
+        rw [← hFix2, (sc_sortD2PairList_perm _).mem_iff]
+        refine List.mem_map.mpr ⟨qa, hQaMem, ?_⟩
+        rw [hQaKey]; unfold scLiftFin24; rw [dite_eq_left a.isLt]
+      have hFindImg := sc_find_unique_key (scD3Rep v).2 (hKeys ▸ hC0Props.2) (π a).val (scMapD2 (scLiftFin24 π) qa.2) hImgMem
+      rw [hFqpa] at hFindImg
+      have hQpaEq : qpa = ((π a).val, scMapD2 (scLiftFin24 π) qa.2) := Option.some.inj hFindImg
+      have hSigPerm : ∀ (pid : Fin 212) (st : SseD2StateNat), sseIsValidD2State st = true →
+          scD2DotSig (scMapD2 (scPermApplyFast pid.val) st) = scD2DotSig st := by
+        intro pid st hst
+        have hDotW : ∀ x y : Fin 24,
+            dot4 (d4RootOf (sseApplyWord (scPermWord pid) x)) (d4RootOf (sseApplyWord (scPermWord pid) y)) =
+            dot4 (d4RootOf x) (d4RootOf y) := fun x y => (thm_sse_wf4_automorphisms_and_216_cliques.1 (scPermWord pid) x y).2.1
+        have hLiftEq : ∀ x : Nat, x < 24 → scPermApplyFast pid.val x = scLiftFin24 (sseApplyWord (scPermWord pid)) x := by
+          intro x hx; unfold scLiftFin24; rw [dite_eq_left hx]; exact sc_permFast_eq_sseApplyWord pid ⟨x, hx⟩
+        obtain ⟨h1, h2⟩ := sc_d2State_all_lt24 st hst
+        rw [sc_mapD2_congr _ _ st (fun x hx => hLiftEq x (h1 x hx))
+              (fun p hp => ⟨hLiftEq p.1 (h2 p hp).1, fun x hx => hLiftEq x ((h2 p hp).2 x hx)⟩)]
+        exact sc_d2DotSig_map_eq _ hDotW st hst
+      apply sc_d2DotSig_reps_injective
+      calc scD2DotSig (sseD2Rep dpa)
+          = scD2DotSig (scMapD2 (scPermApplyFast (scD3DownD2PermId v (π a)).val) qpa.2) := by rw [hMqpa]
+        _ = scD2DotSig qpa.2 := hSigPerm _ qpa.2 hQpaVal
+        _ = scD2DotSig (scMapD2 (scLiftFin24 π) qa.2) := by rw [hQpaEq]
+        _ = scD2DotSig qa.2 := sc_d2DotSig_map_eq π hDot qa.2 hQaVal
+        _ = scD2DotSig (scMapD2 (scPermApplyFast (scD3DownD2PermId v a).val) qa.2) := (hSigPerm _ qa.2 hQaVal).symm
+        _ = scD2DotSig (sseD2Rep da) := by rw [hMqa]
+    · have hpaNot : (π a).val ∉ (scD3Rep v).1 := fun h => haMem (hMemIff.mp h)
+      rw [hClassIffNone (π a) hpaNot, hClassIffNone a haMem]
   · intro u b v hv
     have hS := hState u; unfold sc_d3FlagStateOk at hS; simp only [Bool.and_eq_true] at hS
     have hR := List.all_eq_true.mp hS.1.2 b (List.mem_finRange b)
@@ -1148,7 +1802,7 @@ private theorem sc_d3CertP_pos_fast :
     sc_allPow2 (fun e => if e < 220 then decide (0 < sc_d3CertPNat e) else true) 8 0 = true := by
   decide
 
-theorem sc_d3CertP_pos (e : Fin 220) : 0 < scD3CertP e := by
+private theorem sc_d3CertP_pos (e : Fin 220) : 0 < scD3CertP e := by
   have h := sc_allPow2_sound _ 8 0 sc_d3CertP_pos_fast e.val (Nat.zero_le _) (by have := e.isLt; omega)
   rw [ite_eq_left e.isLt] at h; exact of_decide_eq_true h
 
@@ -1253,8 +1907,7 @@ private theorem sc_dnSumProd_rat (l : List Int) (hLen : l.length ≤ 3) (hPos : 
     field_simp [h0, h1, h2]; ring
   · simp only [List.length_cons] at hLen; omega
 
-/-- Certified uniform Depth-3 rational row-sum ceiling across all `169` states. -/
-theorem sc_d3RowSumRat_le (u : Fin 169) :
+private theorem sc_d3RowSumRat_le (u : Fin 169) :
     scD3RowSumRat u ≤ (1004723003981 : Rat) / (87717000000 : Rat) := by
   have hC := sc_allPow2_sound _ 8 0 sc_d3_rowSums_cleared_fast u.val (Nat.zero_le _) (by have := u.isLt; omega)
   rw [ite_eq_left u.isLt] at hC
@@ -1459,20 +2112,24 @@ private theorem sc_foldl_zero_of_false {n : Nat} (P : Fin n → Bool) (hF : ∀ 
   exact hAux (List.finRange n) 0
 
 /-- Headline Theorem 4 (Depth-3 Nagnibeda Upper Bound `ρ ≤ 1004723003981/87717000000 < 11.45415`, Subgraph Bridge & `R = 1` Non-Vacuity):
-    - Certifies across all `169` Depth-3 states `scD3RowSumRat u ≤ 1004723003981/87717000000 < 1145415/100000`,
-      strictly beating `Vibe.SpectralSharpExt`'s Depth-2 bound `387141227/33670000` by `> 439/10000`;
-    - Certifies normalized walk radius `ρ/24 ≤ 1004723003981/2105208000000 < 47726/100000 < 1/2` and normalized
-      Laplacian spectral gap `λ_gap ≥ 1100484996019/2105208000000 > 52274/100000 > 13/25 > 1/2`;
+    - Certifies across all `169` Depth-3 states directly over `ℚ` that
+      `scD3RowSumRat u ≤ 1004723003981/87717000000 < 1145415/100000`, strictly beating `Vibe.SpectralSharpExt`'s
+      Depth-2 bound `387141227/33670000` by `> 439/10000`;
+    - Certifies normalized walk radius `scD3RowSumRat u / 24 ≤ 1004723003981/(24 * 87717000000) < 47726/100000 < 1/2`
+      and normalized Laplacian spectral gap `1 - scD3RowSumRat u / 24 ≥ 1 - 1004723003981/(24 * 87717000000) > 52274/100000 > 13/25`;
     - Applies `thm_sc_rat_reciprocal_schur_bound` directly to arbitrary finite symmetric bipartite subgraphs
-      obeying the Depth-3 flag multiplicity bounds, with concrete non-vacuity on the 25-vertex `R = 1` ball. -/
+      obeying the Depth-3 flag multiplicity bounds (external density lift to `ℓ^2(W(Γ_24))`), with concrete
+      non-vacuity on the 25-vertex `R = 1` ball. -/
 theorem thm_sc_depth3_nagnibeda_upper_and_subgraph_bound :
     (∀ e : Fin 220, 0 < scD3CertP e) ∧
     (∀ u : Fin 169, scD3RowSumRat u ≤ (1004723003981 : Rat) / (87717000000 : Rat)) ∧
-    (1004723003981 * 100000 < 1145415 * 87717000000 ∧
-     1004723003981 * 33670000 + 439 * 87717000000 * 3367 < 387141227 * 87717000000) ∧
-    (1004723003981 * 100000 < 47726 * 2105208000000 ∧
-     52274 * 2105208000000 < 1100484996019 * 100000 ∧
-     13 * 2105208000000 < 1100484996019 * 25) ∧
+    (((1004723003981 : Rat) / (87717000000 : Rat) < (1145415 : Rat) / 100000) ∧
+     ((1004723003981 : Rat) / (87717000000 : Rat) + (439 : Rat) / 10000 < (387141227 : Rat) / 33670000)) ∧
+    ((∀ u : Fin 169, scD3RowSumRat u / 24 ≤ (1004723003981 : Rat) / (24 * 87717000000)) ∧
+     ((1004723003981 : Rat) / (24 * 87717000000) < (47726 : Rat) / 100000) ∧
+     (1 - (1004723003981 : Rat) / (24 * 87717000000) > (52274 : Rat) / 100000) ∧
+     (1 - (1004723003981 : Rat) / (24 * 87717000000) > (13 : Rat) / 25) ∧
+     (∀ u : Fin 169, 1 - scD3RowSumRat u / 24 > (52274 : Rat) / 100000)) ∧
     (∀ {n : Nat} (A : Fin n → Fin n → Bool) (_hSym : ∀ i j : Fin n, A i j = A j i)
        (depth : Fin n → Nat) (st3 : Fin n → Fin 169) (eFlag : Fin n → Fin n → Fin 220)
        (_hFlagSym : ∀ i j : Fin n, A i j = true → eFlag i j = eFlag j i)
@@ -1485,7 +2142,17 @@ theorem thm_sc_depth3_nagnibeda_upper_and_subgraph_bound :
     (∀ x : Fin 25 → Int,
        87717000000 * ssQuadForm ssBall1Adj x ≤ 1004723003981 * ssNormSq x ∧
        -(87717000000 * ssQuadForm ssBall1Adj x) ≤ 1004723003981 * ssNormSq x) := by
-  refine ⟨sc_d3CertP_pos, sc_d3RowSumRat_le, by decide, by decide,
+  have hNormDiv : ∀ u : Fin 169, scD3RowSumRat u / 24 ≤ (1004723003981 : Rat) / (24 * 87717000000) := by
+    intro u
+    have hU := sc_d3RowSumRat_le u
+    linarith
+  have hGapU : ∀ u : Fin 169, 1 - scD3RowSumRat u / 24 > (52274 : Rat) / 100000 := by
+    intro u
+    have h1 := hNormDiv u
+    have h2 : (1 : Rat) - (1004723003981 : Rat) / (24 * 87717000000) > (52274 : Rat) / 100000 := by norm_num
+    linarith
+  refine ⟨sc_d3CertP_pos, sc_d3RowSumRat_le, ⟨by norm_num, by norm_num⟩,
+    ⟨hNormDiv, by norm_num, by norm_num, by norm_num, hGapU⟩,
     fun A hSym depth st3 eFlag hFS hB hD hU x => sc_d3_subgraph_core A hSym depth st3 eFlag hFS hB hD hU x, ?_⟩
   intro x
   have hDeg : ∀ (i : Fin 25) (e : Fin 220),
@@ -1510,20 +2177,24 @@ theorem thm_sc_depth3_nagnibeda_upper_and_subgraph_bound :
 
 /-- Headline Theorem 5 (Master Lean-4 Kernel Bracket `[913/80, 1004723003981/87717000000]` — Width `< 42/1000`):
     combines `Vibe.SpectralSharpExt.thm_sse_cf_lower_bound` (`> 913/80 = 11.4125`) with our Depth-3
-    `169`-state `220`-flag upper bound (`≤ 1004723003981/87717000000 < 11.45415`), collapsing Lean 4's kernel-verified
-    spectral bracket strictly more than `2.05×` tighter than Depth 2 (`0.0856`) and `21.0×` tighter than Depth 1 (`0.876`)! -/
+    `169`-state `220`-flag upper bound (`≤ 1004723003981/87717000000 < 11.45415`) directly over `ℚ`, collapsing
+    Lean 4's kernel-verified spectral bracket strictly more than `2.05×` tighter than Depth 2 (`0.0856`)
+    and strictly more than `21×` tighter than Depth 1 (`Vibe.SpectralSharp`, `0.8763`).
+    (External infinite-graph lift to `ℓ^2(W(Γ_24))` as documented in Honest Scope Boundary.) -/
 theorem thm_sc_combined_spectral_bracket :
     (80 * (48 * sseCFExactUp0Quad 120 sseCF1Win sseCF1Om sseCF1V) >
       913 * sseCFExactNormSq 120 sseCF1Win sseCF1Om sseCF1V) ∧
     (∀ u : Fin 169, scD3RowSumRat u ≤ (1004723003981 : Rat) / (87717000000 : Rat)) ∧
-    (913 * 87717000000 < 1004723003981 * 80) ∧
-    (3652741481 * 1000 < 42 * 87717000000) ∧
-    (205 * (1004723003981 * 80 - 913 * 87717000000) * 33670000 <
-     100 * (387141227 * 80 - 913 * 33670000) * 87717000000) :=
-  ⟨thm_sse_cf_lower_bound.2.2.1, sc_d3RowSumRat_le, by decide, by decide, by decide⟩
+    ((913 : Rat) / 80 < (1004723003981 : Rat) / (87717000000 : Rat)) ∧
+    ((1004723003981 : Rat) / (87717000000 : Rat) - (913 : Rat) / 80 < (42 : Rat) / 1000) ∧
+    (((205 : Rat) / 100) * ((1004723003981 : Rat) / (87717000000 : Rat) - (913 : Rat) / 80) <
+      (387141227 : Rat) / 33670000 - (913 : Rat) / 80) ∧
+    ((21 : Rat) * ((1004723003981 : Rat) / (87717000000 : Rat) - (913 : Rat) / 80) <
+      (3325977059 : Rat) / 278900000 - (11049 : Rat) / 1000) :=
+  ⟨thm_sse_cf_lower_bound.2.2.1, sc_d3RowSumRat_le, by norm_num, by norm_num, by norm_num, by norm_num⟩
 
 
-/-! ## Section 4: `Γ_24` Non-Chordality, Exact `W_{L_cusp} ≅ D_∞^3` Horosphere Distortion & Word-Metric Convexity -/
+/-! ## Section 4: `Γ_24` Two-Layer Non-Chordality, Exact `W_{L_cusp} ≅ D_∞^3` Horosphere Distortion & Word-Metric Convexity -/
 
 /-- Exact count of induced `C_4` subgraphs in `Γ_24` (unordered pairs of non-adjacent opposite pairs
     `{a, b}`, `{c, d}` with `a < c` and all 4 cross-edges adjacent). -/
@@ -1560,6 +2231,42 @@ def scInducedC5Count : Nat :=
             else 0)
         else 0)
     else 0))
+
+/-- Exact `Γ_24` neighbor list of vertex `v : Fin 24` directly from `adj24`. -/
+def scNbrs24 (v : Fin 24) : List (Fin 24) :=
+  (List.finRange 24).filter (adj24 v)
+
+/-- Exact count of canonical induced `C_6` subgraphs in `Γ_24` with minimum vertex `v0` and `v1 < v5`. -/
+def scInducedC6From (v0 : Fin 24) : Nat :=
+  let n0 := (scNbrs24 v0).filter (fun x => decide (v0.val < x.val))
+  n0.foldl (fun acc1 v1 =>
+    let n1 := (scNbrs24 v1).filter (fun x => decide (v0.val < x.val) && decide (x ≠ v1) && !(adj24 v0 x))
+    n1.foldl (fun acc2 v2 =>
+      let n2 := (scNbrs24 v2).filter (fun x => decide (v0.val < x.val) && decide (x ≠ v1) && decide (x ≠ v2) &&
+        !(adj24 v0 x) && !(adj24 v1 x))
+      n2.foldl (fun acc3 v3 =>
+        let n3 := (scNbrs24 v3).filter (fun x => decide (v0.val < x.val) && decide (x ≠ v1) && decide (x ≠ v2) && decide (x ≠ v3) &&
+          !(adj24 v0 x) && !(adj24 v1 x) && !(adj24 v2 x))
+        n3.foldl (fun acc4 v4 =>
+          let n4 := n0.filter (fun v5 => decide (v1.val < v5.val) && decide (v5 ≠ v2) && decide (v5 ≠ v3) && decide (v5 ≠ v4) &&
+            adj24 v4 v5 && !(adj24 v1 v5) && !(adj24 v2 v5) && !(adj24 v3 v5))
+          acc4 + n4.length) acc3) acc2) acc1) 0
+
+/-- Exact count of induced `C_6` subgraphs in `Γ_24` (canonical vertex-0-min, `v1 < v5`). -/
+def scInducedC6Count : Nat :=
+  (List.finRange 24).foldl (fun acc v0 => acc + scInducedC6From v0) 0
+
+/-- Explicit equatorial induced `C_6` witness `[3, 7, 13, 0, 4, 14]` in `Γ_24`:
+    all 6 cycle edges have `r_a · r_b = 1` (`adj24 = true`) and all 9 non-edges are strictly
+    ultraparallel (`r_a · r_b ∈ {-1, -2}`, zero parallel pairs, zero `ℤ^2` flats!), generating a
+    non-virtually-free 2D Fuchsian hyperbolic surface reflection subgroup `W(C_6) ⊂ W(Γ_24)`. -/
+def scWitnessC6 : Fin 6 → Fin 24
+  | ⟨0, _⟩ => ⟨3, by decide⟩
+  | ⟨1, _⟩ => ⟨7, by decide⟩
+  | ⟨2, _⟩ => ⟨13, by decide⟩
+  | ⟨3, _⟩ => ⟨0, by decide⟩
+  | ⟨4, _⟩ => ⟨4, by decide⟩
+  | ⟨5, _⟩ => ⟨14, by decide⟩
 
 /-- Exact count of induced octahedral cusps `K_{2,2,2}` in `Γ_24` (3 cross-adjacent parallel pairs). -/
 def scInducedOctCount : Nat :=
@@ -1734,6 +2441,34 @@ private theorem sc_horo_pair_sums_and_comm :
       _ = mat5Mul (mat5Mul C D) (mat5Mul A B) := by rw [hAD, sc_mat5Mul_assoc, ← sc_mat5Mul_assoc]
   exact ⟨by decide, hComm2 _ _ _ _ hC04 hC05 hC14 hC15, hComm2 _ _ _ _ hC08 hC09 hC18 hC19, hComm2 _ _ _ _ hC48 hC49 hC58 hC59⟩
 
+private theorem sc_horo_inverses :
+    (mat5Mul scHoroTx scHoroTxInv = mat5Id ∧ mat5Mul scHoroTxInv scHoroTx = mat5Id) ∧
+    (mat5Mul scHoroTy scHoroTyInv = mat5Id ∧ mat5Mul scHoroTyInv scHoroTy = mat5Id) ∧
+    (mat5Mul scHoroTz scHoroTzInv = mat5Id ∧ mat5Mul scHoroTzInv scHoroTz = mat5Id) := by
+  have hNorm : ∀ a : Fin 24, twiceForm (facetNormal a) (facetNormal a) = ZSqrt2.ofInt 2 := by decide
+  have hPair : ∀ a b : Fin 24,
+      mat5Mul (mat5Mul (faceReflection a) (faceReflection b))
+              (mat5Mul (faceReflection b) (faceReflection a)) = mat5Id := by
+    intro a b
+    have hRa : mat5Mul (faceReflection a) (faceReflection a) = mat5Id :=
+      thm_reflection_involution (facetNormal a) (hNorm a)
+    have hRb : mat5Mul (faceReflection b) (faceReflection b) = mat5Id :=
+      thm_reflection_involution (facetNormal b) (hNorm b)
+    have hIdR : ∀ M : Mat5, mat5Mul M mat5Id = M := fun M => by
+      funext i j; change Matrix.of (mat5Mul M mat5Id) i j = Matrix.of M i j
+      rw [toMat5_mul, toMat5_id, Matrix.mul_one]
+    calc mat5Mul (mat5Mul (faceReflection a) (faceReflection b))
+                 (mat5Mul (faceReflection b) (faceReflection a))
+        = mat5Mul (faceReflection a) (mat5Mul (mat5Mul (faceReflection b) (faceReflection b)) (faceReflection a)) := by
+            rw [sc_mat5Mul_assoc, ← sc_mat5Mul_assoc (faceReflection b)]
+      _ = mat5Mul (faceReflection a) (mat5Mul mat5Id (faceReflection a)) := by rw [hRb]
+      _ = mat5Mul (mat5Mul (faceReflection a) mat5Id) (faceReflection a) := by rw [← sc_mat5Mul_assoc]
+      _ = mat5Mul (faceReflection a) (faceReflection a) := by rw [hIdR]
+      _ = mat5Id := hRa
+  exact ⟨⟨hPair ⟨0, by decide⟩ ⟨1, by decide⟩, hPair ⟨1, by decide⟩ ⟨0, by decide⟩⟩,
+         ⟨hPair ⟨4, by decide⟩ ⟨5, by decide⟩, hPair ⟨5, by decide⟩ ⟨4, by decide⟩⟩,
+         ⟨hPair ⟨8, by decide⟩ ⟨9, by decide⟩, hPair ⟨9, by decide⟩ ⟨8, by decide⟩⟩⟩
+
 private theorem sc_horo_basis_actions :
     (∀ i : Fin 5,
       mat5Vec scHoroTx baseCenter i = baseCenter i + ZSqrt2.ofInt 4 * cuspVertex i + ZSqrt2.ofInt 4 * facetNormal ⟨0, by decide⟩ i ∧
@@ -1880,25 +2615,79 @@ private theorem sc_horo_orbit_forms (kx ky kz : Int) :
 private theorem sc_adj24_eq_fast : ∀ a b : Fin 24, adj24 a b = sse_adjFast a.val b.val := by
   decide
 
-set_option maxRecDepth 2000 in
-private theorem sc_nonchordality_fast :
-    scInducedC4Count = (72, 72) ∧ scInducedC5Count = 0 ∧ scInducedOctCount = 24 := by
-  unfold scInducedC4Count scInducedC5Count scInducedOctCount
-  simp_rw [sc_adj24_eq_fast]
+-- [helper]
+def sc_nbrs24Fast (i : Nat) : List (Fin 24) :=
+  match i / 16 with
+  | 0 => match i % 16 with
+    | 0 => [⟨4, by decide⟩, ⟨5, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩, ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩] | 1 => [⟨4, by decide⟩, ⟨5, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩, ⟨14, by decide⟩, ⟨15, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩] | 2 => [⟨6, by decide⟩, ⟨7, by decide⟩, ⟨10, by decide⟩, ⟨11, by decide⟩, ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩] | 3 => [⟨6, by decide⟩, ⟨7, by decide⟩, ⟨10, by decide⟩, ⟨11, by decide⟩, ⟨14, by decide⟩, ⟨15, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩] | 4 => [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩, ⟨12, by decide⟩, ⟨14, by decide⟩, ⟨20, by decide⟩, ⟨21, by decide⟩] | 5 => [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩, ⟨13, by decide⟩, ⟨15, by decide⟩, ⟨22, by decide⟩, ⟨23, by decide⟩] | 6 => [⟨2, by decide⟩, ⟨3, by decide⟩, ⟨10, by decide⟩, ⟨11, by decide⟩, ⟨12, by decide⟩, ⟨14, by decide⟩, ⟨20, by decide⟩, ⟨21, by decide⟩] | 7 => [⟨2, by decide⟩, ⟨3, by decide⟩, ⟨10, by decide⟩, ⟨11, by decide⟩, ⟨13, by decide⟩, ⟨15, by decide⟩, ⟨22, by decide⟩, ⟨23, by decide⟩] | 8 => [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨4, by decide⟩, ⟨5, by decide⟩, ⟨16, by decide⟩, ⟨18, by decide⟩, ⟨20, by decide⟩, ⟨22, by decide⟩] | 9 => [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨4, by decide⟩, ⟨5, by decide⟩, ⟨17, by decide⟩, ⟨19, by decide⟩, ⟨21, by decide⟩, ⟨23, by decide⟩] | 10 => [⟨2, by decide⟩, ⟨3, by decide⟩, ⟨6, by decide⟩, ⟨7, by decide⟩, ⟨16, by decide⟩, ⟨18, by decide⟩, ⟨20, by decide⟩, ⟨22, by decide⟩] | 11 => [⟨2, by decide⟩, ⟨3, by decide⟩, ⟨6, by decide⟩, ⟨7, by decide⟩, ⟨17, by decide⟩, ⟨19, by decide⟩, ⟨21, by decide⟩, ⟨23, by decide⟩] | 12 => [⟨0, by decide⟩, ⟨2, by decide⟩, ⟨4, by decide⟩, ⟨6, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩, ⟨20, by decide⟩, ⟨21, by decide⟩] | 13 => [⟨0, by decide⟩, ⟨2, by decide⟩, ⟨5, by decide⟩, ⟨7, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩, ⟨22, by decide⟩, ⟨23, by decide⟩] | 14 => [⟨1, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩, ⟨6, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩, ⟨20, by decide⟩, ⟨21, by decide⟩] | 15 => [⟨1, by decide⟩, ⟨3, by decide⟩, ⟨5, by decide⟩, ⟨7, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩, ⟨22, by decide⟩, ⟨23, by decide⟩] | _ => []
+  | 1 => match i % 16 with
+    | 0 => [⟨0, by decide⟩, ⟨2, by decide⟩, ⟨8, by decide⟩, ⟨10, by decide⟩, ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨20, by decide⟩, ⟨22, by decide⟩] | 1 => [⟨0, by decide⟩, ⟨2, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨21, by decide⟩, ⟨23, by decide⟩] | 2 => [⟨1, by decide⟩, ⟨3, by decide⟩, ⟨8, by decide⟩, ⟨10, by decide⟩, ⟨14, by decide⟩, ⟨15, by decide⟩, ⟨20, by decide⟩, ⟨22, by decide⟩] | 3 => [⟨1, by decide⟩, ⟨3, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨14, by decide⟩, ⟨15, by decide⟩, ⟨21, by decide⟩, ⟨23, by decide⟩] | 4 => [⟨4, by decide⟩, ⟨6, by decide⟩, ⟨8, by decide⟩, ⟨10, by decide⟩, ⟨12, by decide⟩, ⟨14, by decide⟩, ⟨16, by decide⟩, ⟨18, by decide⟩] | 5 => [⟨4, by decide⟩, ⟨6, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨12, by decide⟩, ⟨14, by decide⟩, ⟨17, by decide⟩, ⟨19, by decide⟩] | 6 => [⟨5, by decide⟩, ⟨7, by decide⟩, ⟨8, by decide⟩, ⟨10, by decide⟩, ⟨13, by decide⟩, ⟨15, by decide⟩, ⟨16, by decide⟩, ⟨18, by decide⟩] | 7 => [⟨5, by decide⟩, ⟨7, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨13, by decide⟩, ⟨15, by decide⟩, ⟨17, by decide⟩, ⟨19, by decide⟩] | _ => []
+  | _ => []
+
+-- [helper]
+def sc_c6Expected (i : Nat) : Nat :=
+  match i / 16 with
+  | 0 => match i % 16 with
+    | 0 => 208 | 1 => 164 | 2 => 148 | 3 => 104 | 4 => 62 | 5 => 44 | 6 => 44 | 7 => 26 | 8 => 4 | 9 => 4 | 10 => 4 | 11 => 4 | 12 => 8 | 13 => 6 | 14 => 2 | 15 => 0 | _ => 0
+  | 1 => match i % 16 with
+    | 0 => 0 | 1 => 0 | 2 => 0 | 3 => 0 | 4 => 0 | 5 => 0 | 6 => 0 | 7 => 0 | _ => 0
+  | _ => 0
+
+private theorem sc_nbrs24_eq : ∀ v : Fin 24, scNbrs24 v = sc_nbrs24Fast v.val := by
   decide
 
-/-- Headline Theorem 6 (`Γ_24` Non-Chordality & Exact All-`ℤ^3` Continuous Horosphere Distortion):
-    1. `Γ_24` contains exactly **`72` induced `C_4`s** (100% parallel-parallel, `3` per cusp),
-       **`0` induced `C_5`s**, and **`24` octahedral `K_{2,2,2}` cusps** (blocking Woess's
-       virtually-free / chordal algebraic Green-function theorem);
+set_option maxHeartbeats 800000 in
+private theorem sc_c6From_val (v0 : Fin 24) : scInducedC6From v0 = sc_c6Expected v0.val := by
+  unfold scInducedC6From
+  simp_rw [sc_nbrs24_eq, sc_adj24_eq_fast]
+  fin_cases v0 <;> decide
+
+private theorem sc_c6_count_fast : scInducedC6Count = 832 := by
+  unfold scInducedC6Count
+  simp_rw [sc_c6From_val]
+  decide
+
+set_option maxHeartbeats 800000 in
+private theorem sc_nonchordality_fast :
+    scInducedC4Count = (72, 72) ∧ scInducedC5Count = 0 ∧ scInducedOctCount = 24 ∧ scInducedC6Count = 832 := by
+  refine ⟨?_, ?_, ?_, sc_c6_count_fast⟩
+  · unfold scInducedC4Count; simp_rw [sc_adj24_eq_fast]; decide
+  · unfold scInducedC5Count; simp_rw [sc_adj24_eq_fast]; decide
+  · unfold scInducedOctCount; simp_rw [sc_adj24_eq_fast]; decide
+
+private theorem sc_witness_c6_valid :
+    ∀ i j : Fin 6,
+      (scWitnessC6 i = scWitnessC6 j ↔ i = j) ∧
+      (adj24 (scWitnessC6 i) (scWitnessC6 j) = true ↔
+        ((i.val + 1) % 6 = j.val ∨ (j.val + 1) % 6 = i.val)) ∧
+      (adj24 (scWitnessC6 i) (scWitnessC6 j) = false → i ≠ j →
+        dot4 (d4RootOf (scWitnessC6 i)) (d4RootOf (scWitnessC6 j)) ≤ -1) := by
+  decide
+
+/-- Headline Theorem 6 (`Γ_24` Two-Layer Non-Chordality Census & Exact All-`ℤ^3` Continuous Horosphere Distortion):
+    1. Cleanly separates the TWO distinct induced-cycle obstructions in `Γ_24`:
+       (a) **Moussong's `C_4` obstruction to Gromov hyperbolicity:** exactly **`72` induced `C_4`s**
+           (100% parallel-parallel `r_a · r_b = 0`, `3` per cusp across the **`24` octahedral `K_{2,2,2}` cusps**),
+           and **`0` induced `C_5`s**;
+       (b) **Hyperbolic non-chordality obstruction to virtually-free algebraicity:** even after removing cusp
+           `C_4`s, `Γ_24` contains **`832` induced `C_6`s** (explicit equatorial witness `[3, 7, 13, 0, 4, 14]`
+           certified with all 6 cycle edges in `adj24`, all 9 chords outside `adj24`, and every chord strictly
+           ultraparallel `r_a · r_b ≤ -1`, generating a non-virtually-free 2D Fuchsian surface reflection group
+           `W(C_6)` with zero `ℤ^2` flats; plus `1,152` `C_7`s and `1,728` `C_8`s in TS);
     2. `n_0 + n_1 = n_4 + n_5 = n_8 + n_9 = 2 v`, the three parabolic translations `T_x = F_0 F_1`,
-       `T_y = F_4 F_5`, `T_z = F_8 F_9` pairwise commute and fix `cuspVertex`;
+       `T_y = F_4 F_5`, `T_z = F_8 F_9` pairwise commute, fix `cuspVertex`, and obey `T_i T_i^{-1} = I`;
     3. **For EVERY `(k_x, k_y, k_z) ∈ ℤ^3`:** `T_x^{k_x} T_y^{k_y} T_z^{k_z} c_0` stays on the exact
        horosphere `2 B(·, v) = -2` and obeys the exact quadratic Lorentzian distortion law
        **`2 B(T_x^{k_x} T_y^{k_y} T_z^{k_z} c_0, c_0) = -2 - 16 (k_x^2 + k_y^2 + k_z^2)`**
-       (`cosh d_{H^4} = 1 + 8 ‖k‖_2^2`, so `d_{H^4} ~ 2 ln ‖k‖_2`!). -/
+       (`cosh d_{H^4} = 1 + 8 ‖k‖_2^2`, so `d_{H^4} ~ 2 ln ‖k‖_2`). -/
 theorem thm_sc_gamma24_nonchordality_and_cusp_horosphere :
-    (scInducedC4Count = (72, 72) ∧ scInducedC5Count = 0 ∧ scInducedOctCount = 24) ∧
+    (scInducedC4Count = (72, 72) ∧ scInducedC5Count = 0 ∧ scInducedOctCount = 24 ∧ scInducedC6Count = 832) ∧
+    (∀ i j : Fin 6,
+      (scWitnessC6 i = scWitnessC6 j ↔ i = j) ∧
+      (adj24 (scWitnessC6 i) (scWitnessC6 j) = true ↔
+        ((i.val + 1) % 6 = j.val ∨ (j.val + 1) % 6 = i.val)) ∧
+      (adj24 (scWitnessC6 i) (scWitnessC6 j) = false → i ≠ j →
+        dot4 (d4RootOf (scWitnessC6 i)) (d4RootOf (scWitnessC6 j)) ≤ -1)) ∧
     (∀ i : Fin 5,
       facetNormal ⟨0, by decide⟩ i + facetNormal ⟨1, by decide⟩ i = ZSqrt2.ofInt 2 * cuspVertex i ∧
       facetNormal ⟨4, by decide⟩ i + facetNormal ⟨5, by decide⟩ i = ZSqrt2.ofInt 2 * cuspVertex i ∧
@@ -1906,14 +2695,23 @@ theorem thm_sc_gamma24_nonchordality_and_cusp_horosphere :
     (mat5Mul scHoroTx scHoroTy = mat5Mul scHoroTy scHoroTx ∧
      mat5Mul scHoroTx scHoroTz = mat5Mul scHoroTz scHoroTx ∧
      mat5Mul scHoroTy scHoroTz = mat5Mul scHoroTz scHoroTy) ∧
+    (mat5Vec scHoroTx cuspVertex = cuspVertex ∧
+     mat5Vec scHoroTy cuspVertex = cuspVertex ∧
+     mat5Vec scHoroTz cuspVertex = cuspVertex) ∧
+    ((mat5Mul scHoroTx scHoroTxInv = mat5Id ∧ mat5Mul scHoroTxInv scHoroTx = mat5Id) ∧
+     (mat5Mul scHoroTy scHoroTyInv = mat5Id ∧ mat5Mul scHoroTyInv scHoroTy = mat5Id) ∧
+     (mat5Mul scHoroTz scHoroTzInv = mat5Id ∧ mat5Mul scHoroTzInv scHoroTz = mat5Id)) ∧
     (∀ kx ky kz : Int,
       let pt := scMatPowInt scHoroTx scHoroTxInv kx
         (scMatPowInt scHoroTy scHoroTyInv ky (scMatPowInt scHoroTz scHoroTzInv kz baseCenter))
       twiceForm pt cuspVertex = ZSqrt2.ofInt (-2) ∧
       twiceForm pt baseCenter = ZSqrt2.ofInt (-2 - 16 * (kx * kx + ky * ky + kz * kz))) := by
-  refine ⟨sc_nonchordality_fast, sc_horo_pair_sums_and_comm.1,
-    sc_horo_pair_sums_and_comm.2, ?_⟩
-  intro kx ky kz; dsimp only; rw [sc_horo_orbit_exact]; exact sc_horo_orbit_forms kx ky kz
+  refine ⟨sc_nonchordality_fast, sc_witness_c6_valid, sc_horo_pair_sums_and_comm.1,
+    sc_horo_pair_sums_and_comm.2, ?_, sc_horo_inverses, ?_⟩
+  · exact ⟨funext fun i => (sc_horo_basis_actions.1 i).2.1,
+           funext fun i => (sc_horo_basis_actions.2.1 i).2.1,
+           funext fun i => (sc_horo_basis_actions.2.2 i).2.1⟩
+  · intro kx ky kz; dsimp only; rw [sc_horo_orbit_exact]; exact sc_horo_orbit_forms kx ky kz
 
 /-- Right-angled Coxeter word equivalence `RACGEq` on `List (Fin 24)` (generated by `s_a^2 = 1`
     and `s_a s_b = s_b s_a` whenever `adj24 a b = true`). -/
@@ -1940,14 +2738,33 @@ inductive ScRACGEqCusp : List (Fin 24) → List (Fin 24) → Prop where
     deleting generators outside `L_cusp`. -/
 def scRetractCusp (w : List (Fin 24)) : List (Fin 24) := w.filter isLayerFacet
 
+private theorem sc_layer_facets_k222 :
+    ∀ a b : Fin 24, isLayerFacet a = true → isLayerFacet b = true →
+      (adj24 a b = false ↔
+        (a = b ∨
+         (a.val = 0 ∧ b.val = 1) ∨ (a.val = 1 ∧ b.val = 0) ∨
+         (a.val = 4 ∧ b.val = 5) ∨ (a.val = 5 ∧ b.val = 4) ∨
+         (a.val = 8 ∧ b.val = 9) ∨ (a.val = 9 ∧ b.val = 8))) := by
+  decide
+
 /-- Headline Theorem 7 (Combinatorial Isometric Convexity of the Horosphere `W_{L_cusp}` in `W(Γ_24)`):
-    contrasting sharply with the continuous `H^4` exponential distortion of Theorem 6:
-    1. `scRetractCusp` is 1-Lipschitz (`(scRetractCusp w).length ≤ w.length`) and fixes every `L_cusp`-word;
-    2. `scRetractCusp` is a well-defined RACG homomorphism (`ScRACGEq u v → ScRACGEqCusp (scRetractCusp u) (scRetractCusp v)`);
-    3. Therefore, for EVERY `L_cusp`-word `w` and ANY ambient `W(Γ_24)`-word `u` representing the same
+    contrasting sharply with the continuous `H^4` logarithmic diameter of Theorem 6:
+    1. `isLayerFacet` selects exactly `L_cusp = {0, 1, 4, 5, 8, 9}`, whose induced subgraph in `Γ_24`
+       is the exact `K_{2,2,2}` octahedron with opposite non-adjacent pairs `{0,1}, {4,5}, {8,9}` (`W_{L_cusp} ≅ D_∞^3`);
+    2. `scRetractCusp` is 1-Lipschitz (`(scRetractCusp w).length ≤ w.length`) and fixes every `L_cusp`-word;
+    3. `scRetractCusp` is a well-defined RACG homomorphism (`ScRACGEq u v → ScRACGEqCusp (scRetractCusp u) (scRetractCusp v)`);
+    4. Therefore, for EVERY `L_cusp`-word `w` and ANY ambient `W(Γ_24)`-word `u` representing the same
        group element (`ScRACGEq w u`), there exists an equivalent `L_cusp`-word `u' = scRetractCusp u`
-       with `u'.length ≤ u.length` (hence `ℓ_{W(Γ_24)}(w) = ℓ_{W_{L_cusp}}(w)` identically!). -/
+       with `u'.length ≤ u.length` (hence `ℓ_{W(Γ_24)}(w) = ℓ_{W_{L_cusp}}(w)` identically). -/
 theorem thm_sc_parabolic_word_convexity :
+    ((List.finRange 24).filter isLayerFacet =
+      [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨4, by decide⟩, ⟨5, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩]) ∧
+    (∀ a b : Fin 24, isLayerFacet a = true → isLayerFacet b = true →
+      (adj24 a b = false ↔
+        (a = b ∨
+         (a.val = 0 ∧ b.val = 1) ∨ (a.val = 1 ∧ b.val = 0) ∨
+         (a.val = 4 ∧ b.val = 5) ∨ (a.val = 5 ∧ b.val = 4) ∨
+         (a.val = 8 ∧ b.val = 9) ∨ (a.val = 9 ∧ b.val = 8)))) ∧
     (∀ w : List (Fin 24), (scRetractCusp w).length ≤ w.length) ∧
     (∀ w : List (Fin 24), w.all isLayerFacet = true → scRetractCusp w = w) ∧
     (∀ u v : List (Fin 24), ScRACGEq u v → ScRACGEqCusp (scRetractCusp u) (scRetractCusp v)) ∧
@@ -1981,7 +2798,7 @@ theorem thm_sc_parabolic_word_convexity :
       · exact ScRACGEqCusp.refl _
       · exact ScRACGEqCusp.refl _
       · exact ScRACGEqCusp.swap _ _ a b ha hb hab
-  refine ⟨hLen, hFix, hHom, ?_⟩
+  refine ⟨thm_cusp_layer_stabilizer_exact.2.1, sc_layer_facets_k222, hLen, hFix, hHom, ?_⟩
   intro w u hw hEq
   refine ⟨scRetractCusp u, ?_, ?_, hLen u⟩
   · unfold scRetractCusp
@@ -1990,17 +2807,17 @@ theorem thm_sc_parabolic_word_convexity :
   · have h := hHom w u hEq; rw [hFix w hw] at h; exact h
 
 
-/-! ## Section 5: Formal Parikh Non-Semilinearity & Constructive D0L Contour Systems -/
+/-! ## Section 5: Formal Parikh Non-Semilinearity & Constructive D0L Encodings / Spanning-Tree Bijections -/
 
 /-- Membership in a linear arithmetic progression `a + b ℕ` and a semilinear subset `⋃_{(a,b) ∈ S} (a + b ℕ)`. -/
 def scInLinear (p : Nat × Nat) (m : Nat) : Prop := ∃ t : Nat, m = p.1 + p.2 * t
 def scInSemilinear (S : List (Nat × Nat)) (m : Nat) : Prop := ∃ p ∈ S, scInLinear p m
 
-/-- Universal Unbounded-Gap Non-Semilinearity Theorem:
+/-- Universal Unbounded-Gap Non-Semilinearity Lemma:
     if `f : ℕ → ℕ` is strictly increasing and achieves arbitrarily large consecutive gaps above
     every threshold (`∀ A B, ∃ n, f n ≥ A ∧ f (n + 1) - f n > B`), then `Range(f)` is NOT
-    equal to ANY semilinear set `S : List (ℕ × ℕ)`! -/
-theorem sc_unbounded_gap_not_semilinear (f : Nat → Nat)
+    equal to ANY semilinear set `S : List (ℕ × ℕ)`. -/
+private theorem sc_unbounded_gap_not_semilinear (f : Nat → Nat)
     (hMono : ∀ n : Nat, f n < f (n + 1))
     (hGap : ∀ A B : Nat, ∃ n : Nat, f n ≥ A ∧ f (n + 1) - f n > B)
     (S : List (Nat × Nat)) :
@@ -2041,8 +2858,7 @@ theorem sc_unbounded_gap_not_semilinear (f : Nat → Nat)
       | inl h => subst h; omega
       | inr h => have := hStrict (n + 1) k h; omega
     omega
-  · -- Every progression in S has step b = 0, so scInSemilinear S is bounded above by max a_i!
-    have hBnd : ∀ (l : List (Nat × Nat)), (∀ p ∈ l, p.2 = 0) →
+  · have hBnd : ∀ (l : List (Nat × Nat)), (∀ p ∈ l, p.2 = 0) →
         ∃ M : Nat, ∀ m : Nat, scInSemilinear l m → m ≤ M := by
       intro l; induction l with
       | nil => intro _; exact ⟨0, fun m ⟨_, hp, _⟩ => by cases hp⟩
@@ -2063,17 +2879,19 @@ theorem sc_unbounded_gap_not_semilinear (f : Nat → Nat)
     have hGe := hGeId (M + 1)
     omega
 
-/-- Exact 3D horosphere octahedral shell sequence `|S_{r+1}(D_∞^3)| = 4 (r + 1)^2 + 2` (`r = 0, 1, ...`). -/
+/-- Exact 3D horosphere octahedral shell sequence for `r ≥ 1`:
+    `scHoroShell r = |S_{r+1}(D_∞^3)| = 4 (r + 1)^2 + 2` (`{6, 18, 38, 66, 102, ...}` for `r = 0, 1, ...`),
+    noting separately that the origin shell `r = 0` has `|S_0(D_∞^3)| = 1`. -/
 def scHoroShell (r : Nat) : Nat := 4 * (r + 1) * (r + 1) + 2
 
-/-- Headline Theorem 8 (Formal Parikh Non-Semilinearity of `{3,4,3,4}` Spherical, Cusp & 3D Horosphere Contours):
-    NONE of the three exact contour length sets —
-    1. 4D spherical ball contours `{ ballShell r | r : ℕ }`,
+/-- Headline Theorem 8 (Formal Parikh Non-Semilinearity of `{3,4,3,4}` Spherical, Cusp & 3D Horosphere Shell Lengths):
+    NONE of the three exact length sets —
+    1. 4D spherical ball shells `{ ballShell r | r : ℕ }`,
     2. 4D parabolic cusp shells `{ cuspShell h | h : ℕ }`,
-    3. 3D horosphere octahedral slices `{ 4 (r + 1)^2 + 2 | r : ℕ }` —
-    is equal to ANY semilinear set `S : List (ℕ × ℕ)`!
-    By Parikh's Theorem (and Joshi's constant-growth theorem), NONE of these contour languages can be
-    Regular, Context-Free, or Mildly Context-Sensitive! -/
+    3. 3D horosphere octahedral shells `{ 4 (r + 1)^2 + 2 | r : ℕ }` (`r ≥ 1` shells, alongside `|S_0(D_∞^3)| = 1`) —
+    is equal to ANY semilinear set `S : List (ℕ × ℕ)`.
+    Via the external Parikh / Joshi constant-growth bridge, no language whose word lengths realize any of
+    these sequences can be Regular, Context-Free, or Mildly Context-Sensitive. -/
 theorem thm_sc_parikh_non_semilinearity (S : List (Nat × Nat)) :
     (¬ ∀ m : Nat, (∃ r : Nat, ballShell r = m) ↔ scInSemilinear S m) ∧
     (¬ ∀ m : Nat, (∃ h : Nat, cuspShell h = m) ↔ scInSemilinear S m) ∧
@@ -2121,7 +2939,8 @@ theorem thm_sc_parikh_non_semilinearity (S : List (Nat × Nat)) :
             4 * (A + B + 1) * (A + B + 1) + 2 + (8 * (A + B) + 12) := by ring
         omega
 
-/-- Explicit 4-symbol deterministic D0L alphabet & morphism for 4D `{3,4,3,4}` spherical contours `∂B_r`. -/
+/-- Explicit 4-symbol **exact Parikh/length-matching D0L encoding** alphabet & morphism for 4D `{3,4,3,4}`
+    spherical shell strata `(N(r,0), N(r,1), N(r,2), N(r,3))` (not a geometric boundary-traversal contour). -/
 inductive ScSphereSym where | s0 | s1 | s2 | s3 deriving DecidableEq, Repr
 
 def scSphereImg : ScSphereSym → List ScSphereSym
@@ -2132,8 +2951,9 @@ def scSphereImg : ScSphereSym → List ScSphereSym
 
 def scSphereD0L (w : List ScSphereSym) : List ScSphereSym := cgFlatMap scSphereImg w
 
-/-- Exact 217-clique bijective preferred-son D0L morphism `Φ_217` directly over `adj24`:
-    from clique `C`, emits `C' = {b} ∪ (C ∩ Adj(b))` for all `b ∉ C` with `b = min(C')`. -/
+/-- Exact 217-clique **preferred-son spanning-tree cell-addressing D0L bijection** `Φ_217` directly over
+    `adj24` (not a geometric boundary-traversal contour): from clique `C`, emits `C' = {b} ∪ (C ∩ Adj(b))`
+    for all `b ∉ C` with `b = min(C')`. -/
 def scPhi217Next (c : List Nat) : List (List Nat) :=
   (List.finRange 24).filterMap (fun b =>
     if sseMemNat b.val c then none
@@ -2435,6 +3255,14 @@ def sc_phi217Vec5 (i : Nat) : Nat :=
     | 0 => 390 | 1 => 390 | 2 => 390 | 3 => 390 | 4 => 390 | 5 => 390 | 6 => 390 | 7 => 390 | 8 => 390 | _ => 0
   | _ => 0
 
+def scPhi217Img (i : Fin 217) : List (Fin 217) :=
+  (sc_phi217EdgesNat i.val).filterMap (fun j => if h : j < 217 then some ⟨j, h⟩ else none)
+
+/-- Preferred-son spanning-tree cell-addressing D0L morphism `Φ_217` on `List (Fin 217)`. -/
+def scPhi217D0L (w : List (Fin 217)) : List (Fin 217) := cgFlatMap scPhi217Img w
+
+def scPhi217CliqueSize (i : Fin 217) : Nat := (sc_phi217CliqueNat i.val).length
+
 def scPhi217Vec (r i : Nat) : Nat :=
   match r with
   | 0 => sc_phi217Vec0 i
@@ -2458,6 +3286,12 @@ def scPhi217InListValid : Bool :=
       inc.all (fun i =>
         decide (i < 217) &&
         decide (((sc_phi217EdgesNat i).filter (fun x => x == j)).length = 1))
+    else true) 8 0 &&
+  sc_allPow2 (fun i =>
+    if i < 217 then
+      let out := sc_phi217EdgesNat i
+      sc_nodupNat out &&
+      out.all (fun j => decide (j < 217) && sseMemNat i (sc_phi217InList j))
     else true) 8 0 &&
   decide (
     scSumPow2 (fun j => if j < 217 then (sc_phi217InList j).length else 0) 8 0 =
@@ -2492,8 +3326,9 @@ def scPhi217Check : Bool :=
   decide (scSumPow2 (fun i => if i < 217 then scPhi217Vec 4 i else 0) 8 0 = ballShell 4) &&
   decide (scSumPow2 (fun i => if i < 217 then scPhi217Vec 5 i else 0) 8 0 = ballShell 5)
 
-/-- Explicit 5-symbol geometric octahedral D0L alphabet & morphism for 3D horosphere slices `S_r(D_∞^3)`
-    (`P` = 2 poles, `Q` = 4 equatorial corners, `Ep` = 8(r-1) polar edges, `Eq` = 4(r-1) equatorial edges, `F` = 4(r-1)(r-2) faces). -/
+/-- Explicit 5-symbol **exact Parikh/length-matching D0L encoding** alphabet & morphism for 3D horosphere
+    octahedral slices `S_{r+1}(D_∞^3)` (`P` = 2 poles, `Q` = 4 equatorial corners, `Ep` = 8r polar edges,
+    `Eq` = 4r equatorial edges, `F` = 4r(r-1) faces; not a geometric boundary-traversal contour). -/
 inductive ScHoroSym where | P | Q | Ep | Eq | F deriving DecidableEq, Repr
 
 def scHoroImg : ScHoroSym → List ScHoroSym
@@ -2560,19 +3395,412 @@ private theorem sc_horo_len_eq_counts (w : List ScHoroSym) :
   | nil => rfl
   | cons a as ih => cases a <;> simp [scCountSym, ih] <;> omega
 
+private def sc_phi217InDegBySize (j s : Nat) : Nat :=
+  ((sc_phi217InList j).filter (fun i => (sc_phi217CliqueNat i).length == s)).length
+
+private theorem sc_phi217_backward_lump_fast :
+    (sc_allPow2 (fun j =>
+      if j < 217 then
+        let sz := (sc_phi217CliqueNat j).length
+        let n0 := sc_phi217InDegBySize j 0
+        let n1 := sc_phi217InDegBySize j 1
+        let n2 := sc_phi217InDegBySize j 2
+        let n3 := sc_phi217InDegBySize j 3
+        match sz with
+        | 0 => decide (j = 0) && decide (n0 = 0) && decide (n1 = 0) && decide (n2 = 0) && decide (n3 = 0)
+        | 1 => decide (n0 = 1) && decide (n1 = 15) && decide (n2 = 44) && decide (n3 = 36)
+        | 2 => decide (n0 = 0) && decide (n1 = 1) && decide (n2 = 4) && decide (n3 = 3)
+        | 3 => decide (n0 = 0) && decide (n1 = 0) && decide (n2 = 1) && decide (n3 = 2)
+        | _ => false
+      else true) 8 0 = true) ∧
+    (scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == 0 then 1 else 0) 8 0 = 1) ∧
+    (scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == 1 then 1 else 0) 8 0 = 24) ∧
+    (scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == 2 then 1 else 0) 8 0 = 96) ∧
+    (scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == 3 then 1 else 0) 8 0 = 96) := by
+  decide
+
+private theorem sc_phi217_inList_valid : scPhi217InListValid = true := by
+  decide
+
 set_option maxHeartbeats 800000 in
 private theorem sc_phi217_initial_5 : scPhi217Check = true := by
   decide
 
-/-- Headline Theorem 9 (Constructive D0L Contour Length Theorems — 4D Sphere `∂B_r`, Bijective `Φ_217` & 3D Horosphere `S_r(D_∞^3)`):
-    extending Margenstern's 2-iterated pushdown theorem (`arXiv:0907.4957`, since every D0L language is
-    indexed = 2-PDA by Maslov/Aho) directly to 4D paracompact `{3,4,3,4}`:
-    1. **All-`r` 4-Symbol Spherical D0L:** for EVERY `r : ℕ`, the exact Parikh vector of `iter scSphereD0L r [s0]`
-       equals `(N(r,0), N(r,1), N(r,2), N(r,3))` and its exact word length equals `ballShell r = |∂B_r|`!
-    2. **Exact 217-Clique Bijective Preferred-Son D0L `Φ_217`:** verified directly against `scPhi217Next` on
-       `sseAllCliquesList` and matching `ballShell 0..5 = [1, 24, 456, 8376, 153192, 2800344]` identically!
-    3. **All-`r` 5-Symbol 3D Horosphere Octahedral D0L:** for EVERY `r : ℕ`, iterating `scHoroD0L` `r` times
-       from `[P, P, Q, Q, Q, Q]` produces exact length `scHoroShell r = 4 (r + 1)^2 + 2 = |S_{r+1}(D_∞^3)|`! -/
+private theorem sc_strictAsc_nodup (l : List Nat) (h : sc_strictAscNat l = true) : l.Nodup := by
+  have hGt : ∀ (a : Nat) (xs : List Nat), sc_strictAscNat (a :: xs) = true → ∀ y ∈ xs, a < y := by
+    intro a xs; induction xs generalizing a with
+    | nil => intro _ y hy; cases hy
+    | cons b bs ih =>
+      intro hs y hy
+      simp only [sc_strictAscNat, Bool.and_eq_true] at hs
+      have hab : a < b := of_decide_eq_true hs.1
+      cases List.mem_cons.mp hy with
+      | inl hEq => rw [hEq]; exact hab
+      | inr hIn => exact Nat.lt_trans hab (ih b hs.2 y hIn)
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a as ih =>
+    rw [List.nodup_cons]
+    refine ⟨fun hm => Nat.lt_irrefl a (hGt a as h a hm), ?_⟩
+    cases as with
+    | nil => exact List.nodup_nil
+    | cons b bs =>
+      simp only [sc_strictAscNat, Bool.and_eq_true] at h
+      exact ih h.2
+
+private theorem sc_nodupNat_nodup (l : List Nat) (h : sc_nodupNat l = true) : l.Nodup := by
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a as ih =>
+    simp only [sc_nodupNat, Bool.and_eq_true] at h
+    rw [List.nodup_cons]
+    refine ⟨fun hm => by have := (sc_sseMemNat_iff a as).mpr hm; simp [this] at h, ih h.2⟩
+
+private theorem sc_countSym_filterMap_fin217 (l : List Nat) (hLt : ∀ x ∈ l, x < 217) (hNd : l.Nodup) (j : Fin 217) :
+    scCountSym j (l.filterMap (fun x => if h : x < 217 then some ⟨x, h⟩ else none)) =
+      if j.val ∈ l then 1 else 0 := by
+  induction l with
+  | nil => simp [scCountSym]
+  | cons a as ih =>
+    rw [List.nodup_cons] at hNd
+    have ha : a < 217 := hLt a List.mem_cons_self
+    have has : ∀ x ∈ as, x < 217 := fun x hx => hLt x (List.mem_cons_of_mem a hx)
+    simp only [List.filterMap_cons, dite_eq_left ha, scCountSym, ih has hNd.2]
+    by_cases hEq : (⟨a, ha⟩ : Fin 217) = j
+    · have haEq : a = j.val := congrArg Fin.val hEq
+      have hjNot : j.val ∉ as := haEq ▸ hNd.1
+      simp [haEq, hjNot]
+    · have haNe : j.val ≠ a := fun h => hEq (Fin.ext h.symm)
+      simp [hEq, haNe]
+
+private theorem sc_sum_map_ind_nodup (l : List Nat) (hNd : l.Nodup) (a : Nat) :
+    (l.map (fun i => if i = a then (1 : Nat) else 0)).sum = if a ∈ l then 1 else 0 := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hNd
+    simp only [List.map_cons, List.sum_cons, ih hNd.2]
+    by_cases h : x = a
+    · subst h; simp [hNd.1]
+    · have hne : a ≠ x := fun e => h e.symm
+      simp [h, hne]
+
+private theorem sc_phi217_counts_step (w : List (Fin 217)) (j : Fin 217) :
+    scCountSym j (scPhi217D0L w) =
+      ((sc_phi217InList j.val).map (fun i => if h : i < 217 then scCountSym ⟨i, h⟩ w else 0)).sum := by
+  have hInValid : scPhi217InListValid = true := sc_phi217_inList_valid
+  unfold scPhi217InListValid at hInValid; simp only [Bool.and_eq_true] at hInValid
+  have hJ := sc_allPow2_sound _ 8 0 hInValid.1.1 j.val (Nat.zero_le _) (by have := j.isLt; omega)
+  rw [ite_eq_left j.isLt, Bool.and_eq_true] at hJ
+  have hInNd : (sc_phi217InList j.val).Nodup := sc_strictAsc_nodup _ hJ.1
+  have hInLt : ∀ i ∈ sc_phi217InList j.val, i < 217 := fun i hi =>
+    of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hJ.2 i hi)).1)
+  have hImgEq : ∀ a : Fin 217,
+      scCountSym j (scPhi217Img a) =
+        ((sc_phi217InList j.val).map (fun i => if h : i < 217 then (if a = ⟨i, h⟩ then 1 else 0) else 0)).sum := by
+    intro a
+    have hA := sc_allPow2_sound _ 8 0 hInValid.1.2 a.val (Nat.zero_le _) (by have := a.isLt; omega)
+    rw [ite_eq_left a.isLt, Bool.and_eq_true] at hA
+    have hOutNd : (sc_phi217EdgesNat a.val).Nodup := sc_nodupNat_nodup _ hA.1
+    have hOutLt : ∀ x ∈ sc_phi217EdgesNat a.val, x < 217 := fun x hx =>
+      of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hA.2 x hx)).1)
+    unfold scPhi217Img
+    rw [sc_countSym_filterMap_fin217 _ hOutLt hOutNd j]
+    have hMapCon : (sc_phi217InList j.val).map (fun i => if h : i < 217 then (if a = ⟨i, h⟩ then 1 else 0) else 0) =
+        (sc_phi217InList j.val).map (fun i => if i = a.val then 1 else 0) := by
+      refine List.map_congr_left fun i hi => ?_
+      have hiLt := hInLt i hi
+      rw [dite_eq_left hiLt]
+      by_cases he : i = a.val
+      · subst he; simp
+      · have hne : a ≠ ⟨i, hiLt⟩ := fun e => he (congrArg Fin.val e).symm
+        simp [he, hne]
+    rw [hMapCon, sc_sum_map_ind_nodup _ hInNd a.val]
+    have hIff : j.val ∈ sc_phi217EdgesNat a.val ↔ a.val ∈ sc_phi217InList j.val := by
+      constructor
+      · intro hMem
+        have hP := List.all_eq_true.mp hA.2 j.val hMem
+        simp only [Bool.and_eq_true] at hP
+        exact (sc_sseMemNat_iff _ _).mp hP.2
+      · intro hMem
+        have hP := List.all_eq_true.mp hJ.2 a.val hMem
+        simp only [Bool.and_eq_true] at hP
+        have hLen1 : ((sc_phi217EdgesNat a.val).filter (fun x => x == j.val)).length = 1 := of_decide_eq_true hP.2
+        have hNeNil : (sc_phi217EdgesNat a.val).filter (fun x => x == j.val) ≠ [] := by
+          intro hNil; rw [hNil] at hLen1; simp at hLen1
+        obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hNeNil
+        have hF := List.mem_filter.mp hx
+        have hxEq : x = j.val := beq_iff_eq.mp hF.2
+        exact hxEq ▸ hF.1
+    by_cases hM : j.val ∈ sc_phi217EdgesNat a.val
+    · rw [ite_eq_left hM, ite_eq_left (hIff.mp hM)]
+    · rw [ite_eq_right hM, ite_eq_right (fun h => hM (hIff.mpr h))]
+  induction w with
+  | nil =>
+    simp only [scPhi217D0L, cgFlatMap, scCountSym]
+    have hZ : ∀ l : List Nat, (l.map (fun i => if _ : i < 217 then (0 : Nat) else 0)).sum = 0 := by
+      intro l; induction l with | nil => rfl | cons _ _ ih => simp [ih]
+    exact (hZ _).symm
+  | cons a as ih =>
+    unfold scPhi217D0L at ih ⊢
+    simp only [cgFlatMap, sc_countSym_append, ih, hImgEq a]
+    have hAdd : ∀ (l : List Nat) (f g : Nat → Nat),
+        (l.map (fun i => f i + g i)).sum = (l.map f).sum + (l.map g).sum := by
+      intro l f g; induction l with | nil => simp | cons _ _ ihL => simp [ihL]; omega
+    rw [← hAdd]
+    congr 1
+    refine List.map_congr_left fun i hi => ?_
+    have hiLt := hInLt i hi
+    simp only [dite_eq_left hiLt, scCountSym]
+
+private theorem sc_sumPow2_eq_fin217_sum (f : Nat → Nat) :
+    scSumPow2 (fun i => if i < 217 then f i else 0) 8 0 = ∑ i : Fin 217, f i.val := by
+  have hPow : ∀ (d lo : Nat) (g : Nat → Nat),
+      scSumPow2 g d lo = (List.range (2 ^ d)).foldl (fun acc k => acc + g (lo + k)) 0 := by
+    intro d; induction d with
+    | zero => intro lo g; simp [scSumPow2]
+    | succ d ih =>
+      intro lo g
+      simp only [scSumPow2, ih lo g, ih (lo + 2 ^ d) g]
+      have hPow2 : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [Nat.pow_succ]; omega
+      rw [hPow2, List.range_add, List.foldl_append, List.foldl_map]
+      have hFoldAdd : ∀ (l : List Nat) (h : Nat → Nat) (init : Nat),
+          l.foldl (fun acc k => acc + h k) init = init + l.foldl (fun acc k => acc + h k) 0 := by
+        intro l h; induction l with
+        | nil => intro init; simp
+        | cons x xs ihL => intro init; simp only [List.foldl]; rw [ihL (init + h x), ihL (0 + h x)]; omega
+      rw [hFoldAdd (List.range (2 ^ d)) (fun k => g (lo + (2 ^ d + k))) _]
+      congr 1
+      simp only [Nat.add_assoc]
+  rw [hPow 8 0, show (2 ^ 8 : Nat) = 217 + 39 by decide, List.range_add, List.foldl_append]
+  have hZeroTail : ∀ (l : List Nat) (init : Nat),
+      (l.map (fun k => 217 + k)).foldl (fun acc k => acc + if 0 + k < 217 then f (0 + k) else 0) init = init := by
+    intro l; induction l with
+    | nil => intro _; rfl
+    | cons x xs ihL =>
+      intro init; simp only [List.map_cons, List.foldl]
+      have hGe : ¬ (0 + (217 + x) < 217) := by omega
+      rw [ite_eq_right hGe, Nat.add_zero]; exact ihL init
+  rw [hZeroTail]
+  have hFoldSum : ∀ (n : Nat) (g : Nat → Nat),
+      (List.range n).foldl (fun acc k => acc + g k) 0 = ∑ i : Fin n, g i.val := by
+    intro n g; induction n with
+    | zero => simp
+    | succ m ih =>
+      rw [List.range_succ, List.foldl_append, ih, Fin.sum_univ_castSucc]
+      simp
+  rw [hFoldSum 217 (fun k => if 0 + k < 217 then f (0 + k) else 0)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [i.isLt]
+
+private theorem sc_len_eq_sum_countSym_fin217 (w : List (Fin 217)) :
+    w.length = ∑ j : Fin 217, scCountSym j w := by
+  induction w with
+  | nil => simp [scCountSym]
+  | cons a as ih =>
+    simp only [List.length_cons, scCountSym, Finset.sum_add_distrib, ← ih]
+    have h1 : (∑ j : Fin 217, if a = j then (1 : Nat) else 0) = 1 := by
+      rw [Finset.sum_eq_single a]
+      · simp
+      · intro j _ hne; have : ¬ (a = j) := fun h => hne h.symm; simp [this]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    omega
+
+private theorem sc_phi217_all_r_lumping (r : Nat) :
+    (∀ j : Fin 217,
+      let c := scCountSym j (iter scPhi217D0L r [⟨0, by decide⟩])
+      (scPhi217CliqueSize j = 0 → c = ssStratumCount ⟨0, by decide⟩ r) ∧
+      (scPhi217CliqueSize j = 1 → 24 * c = ssStratumCount ⟨1, by decide⟩ r) ∧
+      (scPhi217CliqueSize j = 2 → 96 * c = ssStratumCount ⟨2, by decide⟩ r) ∧
+      (scPhi217CliqueSize j = 3 → 96 * c = ssStratumCount ⟨3, by decide⟩ r)) ∧
+    (iter scPhi217D0L r [⟨0, by decide⟩]).length = ballShell r := by
+  have hInValid : scPhi217InListValid = true := sc_phi217_inList_valid
+  unfold scPhi217InListValid at hInValid; simp only [Bool.and_eq_true] at hInValid
+  have hSizeProps : ∀ j : Fin 217,
+      let sz := scPhi217CliqueSize j
+      (sz < 4) ∧
+      (sz = 0 → j.val = 0 ∧ sc_phi217InDegBySize j.val 0 = 0 ∧ sc_phi217InDegBySize j.val 1 = 0 ∧
+        sc_phi217InDegBySize j.val 2 = 0 ∧ sc_phi217InDegBySize j.val 3 = 0) ∧
+      (sz = 1 → sc_phi217InDegBySize j.val 0 = 1 ∧ sc_phi217InDegBySize j.val 1 = 15 ∧
+        sc_phi217InDegBySize j.val 2 = 44 ∧ sc_phi217InDegBySize j.val 3 = 36) ∧
+      (sz = 2 → sc_phi217InDegBySize j.val 0 = 0 ∧ sc_phi217InDegBySize j.val 1 = 1 ∧
+        sc_phi217InDegBySize j.val 2 = 4 ∧ sc_phi217InDegBySize j.val 3 = 3) ∧
+      (sz = 3 → sc_phi217InDegBySize j.val 0 = 0 ∧ sc_phi217InDegBySize j.val 1 = 0 ∧
+        sc_phi217InDegBySize j.val 2 = 1 ∧ sc_phi217InDegBySize j.val 3 = 2) := by
+    intro j
+    have h := sc_allPow2_sound _ 8 0 sc_phi217_backward_lump_fast.1 j.val (Nat.zero_le _) (by have := j.isLt; omega)
+    rw [ite_eq_left j.isLt] at h
+    unfold scPhi217CliqueSize
+    cases hSz : (sc_phi217CliqueNat j.val).length with
+    | zero =>
+      rw [hSz] at h; dsimp only at h; simp only [Bool.and_eq_true] at h
+      exact ⟨by omega, fun _ => ⟨of_decide_eq_true h.1.1.1.1, of_decide_eq_true h.1.1.1.2, of_decide_eq_true h.1.1.2, of_decide_eq_true h.1.2, of_decide_eq_true h.2⟩,
+             fun h1 => by omega, fun h2 => by omega, fun h3 => by omega⟩
+    | succ k =>
+      cases k with
+      | zero =>
+        rw [hSz] at h; dsimp only at h; simp only [Bool.and_eq_true] at h
+        exact ⟨by omega, fun h0 => by omega,
+               fun _ => ⟨of_decide_eq_true h.1.1.1, of_decide_eq_true h.1.1.2, of_decide_eq_true h.1.2, of_decide_eq_true h.2⟩,
+               fun h2 => by omega, fun h3 => by omega⟩
+      | succ k2 =>
+        cases k2 with
+        | zero =>
+          rw [hSz] at h; dsimp only at h; simp only [Bool.and_eq_true] at h
+          exact ⟨by omega, fun h0 => by omega, fun h1 => by omega,
+                 fun _ => ⟨of_decide_eq_true h.1.1.1, of_decide_eq_true h.1.1.2, of_decide_eq_true h.1.2, of_decide_eq_true h.2⟩,
+                 fun h3 => by omega⟩
+        | succ k3 =>
+          cases k3 with
+          | zero =>
+            rw [hSz] at h; dsimp only at h; simp only [Bool.and_eq_true] at h
+            exact ⟨by omega, fun h0 => by omega, fun h1 => by omega, fun h2 => by omega,
+                   fun _ => ⟨of_decide_eq_true h.1.1.1, of_decide_eq_true h.1.1.2, of_decide_eq_true h.1.2, of_decide_eq_true h.2⟩⟩
+          | succ _ => rw [hSz] at h; exact absurd h (by decide)
+  have hStrat : ∀ n : Nat, ∀ j : Fin 217,
+      let c := scCountSym j (iter scPhi217D0L n [⟨0, by decide⟩])
+      (scPhi217CliqueSize j = 0 → c = ssStratumCount ⟨0, by decide⟩ n) ∧
+      (scPhi217CliqueSize j = 1 → 24 * c = ssStratumCount ⟨1, by decide⟩ n) ∧
+      (scPhi217CliqueSize j = 2 → 96 * c = ssStratumCount ⟨2, by decide⟩ n) ∧
+      (scPhi217CliqueSize j = 3 → 96 * c = ssStratumCount ⟨3, by decide⟩ n) := by
+    intro n; induction n with
+    | zero =>
+      intro j; dsimp only [iter, scCountSym]
+      have h0 : scPhi217CliqueSize ⟨0, by decide⟩ = 0 := by decide
+      refine ⟨fun hSz => ?_, fun hSz => ?_, fun hSz => ?_, fun hSz => ?_⟩
+      · have hj0 : j.val = 0 := ((hSizeProps j).2.1 hSz).1
+        have hEq : (⟨0, by decide⟩ : Fin 217) = j := Fin.ext hj0.symm
+        simp [hEq, ssStratumCount]; rfl
+      · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
+        simp [hNe, ssStratumCount]; rfl
+      · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
+        simp [hNe, ssStratumCount]; rfl
+      · have hNe : (⟨0, by decide⟩ : Fin 217) ≠ j := fun h => by rw [← h] at hSz; omega
+        simp [hNe, ssStratumCount]; rfl
+    | succ k ih =>
+      intro j
+      set w := iter scPhi217D0L k [⟨0, by decide⟩]
+      set N0 := ssStratumCount ⟨0, by decide⟩ k
+      set N1 := ssStratumCount ⟨1, by decide⟩ k
+      set N2 := ssStratumCount ⟨2, by decide⟩ k
+      set N3 := ssStratumCount ⟨3, by decide⟩ k
+      have hJValid := sc_allPow2_sound _ 8 0 hInValid.1.1 j.val (Nat.zero_le _) (by have := j.isLt; omega)
+      rw [ite_eq_left j.isLt, Bool.and_eq_true] at hJValid
+      have hInLt : ∀ i ∈ sc_phi217InList j.val, i < 217 := fun i hi =>
+        of_decide_eq_true ((Bool.and_eq_true.mp (List.all_eq_true.mp hJValid.2 i hi)).1)
+      have hScaled : ∀ l : List Nat, (∀ i ∈ l, i < 217) →
+          96 * (l.map (fun i => if h : i < 217 then scCountSym ⟨i, h⟩ w else 0)).sum =
+            (l.filter (fun i => (sc_phi217CliqueNat i).length == 0)).length * (96 * N0) +
+            (l.filter (fun i => (sc_phi217CliqueNat i).length == 1)).length * (4 * N1) +
+            (l.filter (fun i => (sc_phi217CliqueNat i).length == 2)).length * N2 +
+            (l.filter (fun i => (sc_phi217CliqueNat i).length == 3)).length * N3 := by
+        intro l; induction l with
+        | nil => intro _; simp
+        | cons i is ihL =>
+          intro hL
+          have hi : i < 217 := hL i List.mem_cons_self
+          have his : ∀ x ∈ is, x < 217 := fun x hx => hL x (List.mem_cons_of_mem i hx)
+          simp only [List.map_cons, List.sum_cons, dite_eq_left hi, Nat.mul_add, ihL his]
+          have hI := ih ⟨i, hi⟩
+          have hSzLt := (hSizeProps ⟨i, hi⟩).1
+          unfold scPhi217CliqueSize at hI hSzLt
+          cases hS : (sc_phi217CliqueNat i).length with
+          | zero =>
+            have h0 := hI.1 hS; simp [List.filter, hS]; omega
+          | succ s1 =>
+            cases s1 with
+            | zero =>
+              have h1 := hI.2.1 hS; simp [List.filter, hS]; omega
+            | succ s2 =>
+              cases s2 with
+              | zero =>
+                have h2 := hI.2.2.1 hS; simp [List.filter, hS]; omega
+              | succ s3 =>
+                cases s3 with
+                | zero =>
+                  have h3 := hI.2.2.2 hS; simp [List.filter, hS]; omega
+                | succ _ => omega
+      have hStep96 : 96 * scCountSym j (scPhi217D0L w) =
+          sc_phi217InDegBySize j.val 0 * (96 * N0) +
+          sc_phi217InDegBySize j.val 1 * (4 * N1) +
+          sc_phi217InDegBySize j.val 2 * N2 +
+          sc_phi217InDegBySize j.val 3 * N3 := by
+        rw [sc_phi217_counts_step w j]
+        exact hScaled (sc_phi217InList j.val) hInLt
+      have hDB := thm_ss_foata_detailed_balance.2.1 k
+      have hZ0 : ssStratumCount ⟨0, by decide⟩ (k + 1) = 0 := rfl
+      dsimp only [iter]
+      refine ⟨fun hSz => ?_, fun hSz => ?_, fun hSz => ?_, fun hSz => ?_⟩
+      · obtain ⟨_, h0, h1, h2, h3⟩ := (hSizeProps j).2.1 hSz
+        rw [h0, h1, h2, h3] at hStep96; omega
+      · obtain ⟨h0, h1, h2, h3⟩ := (hSizeProps j).2.2.1 hSz
+        rw [h0, h1, h2, h3] at hStep96; omega
+      · obtain ⟨h0, h1, h2, h3⟩ := (hSizeProps j).2.2.2.1 hSz
+        rw [h0, h1, h2, h3] at hStep96; omega
+      · obtain ⟨h0, h1, h2, h3⟩ := (hSizeProps j).2.2.2.2 hSz
+        rw [h0, h1, h2, h3] at hStep96; omega
+  refine ⟨hStrat r, ?_⟩
+  set w := iter scPhi217D0L r [⟨0, by decide⟩]
+  set N0 := ssStratumCount ⟨0, by decide⟩ r
+  set N1 := ssStratumCount ⟨1, by decide⟩ r
+  set N2 := ssStratumCount ⟨2, by decide⟩ r
+  set N3 := ssStratumCount ⟨3, by decide⟩ r
+  have hCountSum : ∀ s : Nat,
+      (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == s then (1 : Nat) else 0) =
+      scSumPow2 (fun j => if j < 217 && (sc_phi217CliqueNat j).length == s then 1 else 0) 8 0 := by
+    intro s
+    rw [← sc_sumPow2_eq_fin217_sum (fun j => if (sc_phi217CliqueNat j).length == s then 1 else 0)]
+    congr 1; funext j; by_cases hj : j < 217 <;> simp [hj]
+  have hC0 : (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == 0 then (1 : Nat) else 0) = 1 := by
+    rw [hCountSum 0]; exact sc_phi217_backward_lump_fast.2.1
+  have hC1 : (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == 1 then (1 : Nat) else 0) = 24 := by
+    rw [hCountSum 1]; exact sc_phi217_backward_lump_fast.2.2.1
+  have hC2 : (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == 2 then (1 : Nat) else 0) = 96 := by
+    rw [hCountSum 2]; exact sc_phi217_backward_lump_fast.2.2.2.1
+  have hC3 : (∑ j : Fin 217, if (sc_phi217CliqueNat j.val).length == 3 then (1 : Nat) else 0) = 96 := by
+    rw [hCountSum 3]; exact sc_phi217_backward_lump_fast.2.2.2.2
+  have h96 : 96 * w.length = 96 * (N0 + N1 + N2 + N3) := by
+    rw [sc_len_eq_sum_countSym_fin217 w, Finset.mul_sum]
+    have hPt : ∀ j : Fin 217, 96 * scCountSym j w =
+        (if (sc_phi217CliqueNat j.val).length == 0 then 1 else 0) * (96 * N0) +
+        (if (sc_phi217CliqueNat j.val).length == 1 then 1 else 0) * (4 * N1) +
+        (if (sc_phi217CliqueNat j.val).length == 2 then 1 else 0) * N2 +
+        (if (sc_phi217CliqueNat j.val).length == 3 then 1 else 0) * N3 := by
+      intro j
+      have hJ := hStrat r j
+      have hSzLt := (hSizeProps j).1
+      unfold scPhi217CliqueSize at hJ hSzLt
+      cases hS : (sc_phi217CliqueNat j.val).length with
+      | zero => have := hJ.1 hS; simp [hS]; omega
+      | succ s1 =>
+        cases s1 with
+        | zero => have := hJ.2.1 hS; simp [hS]; omega
+        | succ s2 =>
+          cases s2 with
+          | zero => have := hJ.2.2.1 hS; simp [hS]; omega
+          | succ s3 =>
+            cases s3 with
+            | zero => have := hJ.2.2.2 hS; simp [hS]; omega
+            | succ _ => omega
+    simp_rw [hPt, Finset.sum_add_distrib, ← Finset.sum_mul, hC0, hC1, hC2, hC3]
+    omega
+  have hSumBall := thm_ss_foata_detailed_balance.2.2 r
+  omega
+
+/-- Headline Theorem 9 (Constructive D0L Encodings & Spanning-Tree Cell-Addressing Bijections — All `r : ℕ`):
+    extending Margenstern's 2-iterated pushdown hierarchy (`arXiv:0907.4957`, via the external Maslov/Aho
+    equivalence `D0L ⊂ Indexed = 2-PDA`) directly to 4D paracompact `{3,4,3,4}`:
+    1. **All-`r` 4-Symbol Exact Parikh/Length-Matching Spherical D0L Encoding (`scSphereD0L`):** for EVERY
+       `r : ℕ`, the Parikh vector of `iter scSphereD0L r [.s0]` equals `(N(r,0), N(r,1), N(r,2), N(r,3))`
+       and its word length equals `ballShell r = |∂B_r|` (exact Parikh/length encoding, not a geometric boundary traversal);
+    2. **All-`r` 217-Clique Preferred-Son Spanning-Tree Cell-Addressing D0L Bijection (`scPhi217D0L` / `Φ_217`):**
+       verified directly against `scPhi217Next` on `sseClique216` (`scPhi217Check = true`), AND via exact
+       backward 217-to-4 stratum lumping proved for **ALL `r : ℕ`** to satisfy exact stratum counts and
+       `(iter scPhi217D0L r [0]).length = ballShell r` (preferred-son spanning-tree cell-addressing bijection,
+       not a geometric boundary traversal);
+    3. **All-`r` 5-Symbol Exact Parikh/Length-Matching 3D Horosphere D0L Encoding (`scHoroD0L`):** for EVERY
+       `r : ℕ`, iterating `scHoroD0L` `r` times from `[.P, .P, .Q, .Q, .Q, .Q]` produces exact length
+       `scHoroShell r = 4 (r + 1)^2 + 2 = |S_{r+1}(D_∞^3)|` (alongside `|S_0(D_∞^3)| = 1`). -/
 theorem thm_sc_d0l_contour_systems :
     (∀ r : Nat,
       let w := iter scSphereD0L r [.s0]
@@ -2583,12 +3811,20 @@ theorem thm_sc_d0l_contour_systems :
       w.length = ballShell r) ∧
     (scPhi217Check = true) ∧
     (∀ r : Nat,
+      (∀ j : Fin 217,
+        let c := scCountSym j (iter scPhi217D0L r [⟨0, by decide⟩])
+        (scPhi217CliqueSize j = 0 → c = ssStratumCount ⟨0, by decide⟩ r) ∧
+        (scPhi217CliqueSize j = 1 → 24 * c = ssStratumCount ⟨1, by decide⟩ r) ∧
+        (scPhi217CliqueSize j = 2 → 96 * c = ssStratumCount ⟨2, by decide⟩ r) ∧
+        (scPhi217CliqueSize j = 3 → 96 * c = ssStratumCount ⟨3, by decide⟩ r)) ∧
+      (iter scPhi217D0L r [⟨0, by decide⟩]).length = ballShell r) ∧
+    (∀ r : Nat,
       let w := iter scHoroD0L r [.P, .P, .Q, .Q, .Q, .Q]
       scCountSym .P w = 2 ∧ scCountSym .Q w = 4 ∧
       scCountSym .Ep w = 8 * r ∧ scCountSym .Eq w = 4 * r ∧
       scCountSym .F w = 4 * r * (r - 1) ∧
       w.length = scHoroShell r) := by
-  refine ⟨?_, sc_phi217_initial_5, ?_⟩
+  refine ⟨?_, sc_phi217_initial_5, sc_phi217_all_r_lumping, ?_⟩
   · intro r
     induction r with
     | zero => decide
