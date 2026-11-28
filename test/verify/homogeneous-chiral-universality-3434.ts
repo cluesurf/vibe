@@ -1,4 +1,9 @@
-// Homogeneous Chiral Universality Verification Suite on 4D {3,4,3,4}
+// Homogeneous Chiral Reversible CA Verification Suite on 4D {3,4,3,4}
+//
+// What this suite shows: the 5-symbol and 15-symbol rules are bijective, W(F_4)^+-equivariant and
+// conservative, and bounded live runs (gates, a mod-4 counter, INC/DEC/ZERO_TEST for counters up to 3)
+// behave as stated. It proves no universality or simulation result; the file name keeps its
+// historical wording.
 //
 // Strictly standalone (Node built-ins only for live Lean cross-check in Gate H6, ends with `export {}`),
 // strictly deterministic (ZERO Math.random(), exact BigInt O^+(4,1; Z[sqrt(2)]) matrix arithmetic),
@@ -22,7 +27,8 @@
 //                run on 4D {3,4,3,4}, exact species conservation at every step, U^{-T} U^T = I).
 //            3C: Live 2-Bit Reversible Controlled-Routing Switch (Fredkin/CNOT building block,
 //                full 4-case (control, data) truth table live on {3,4,3,4}, exact U^{-T} U^T = I).
-//   GATE H4: 15-Symbol U_strong^(15) Finite-Seed Homogeneous Strong Universality (ZERO Special Origin):
+//   GATE H4: 15-Symbol U_strong^(15) Bijectivity, Equivariance, Conservation & Bounded Counter Runs
+//            (INC/DEC/ZERO_TEST for counters up to 3 only; ZERO Special Origin):
 //            11 ray-counter species {M, W0, W1, W2, F, G, H, Fr, Gr, Hr, P} under exact S_exch-
 //            conjugated lineRev12Exch + {A, B, R} + 3-R horosphere-to-bulk launcher (11-state
 //            3+3+3+2 permutation); exhaustive bijectivity, N_occ conservation & W(F_4)^+-equivariance;
@@ -1732,7 +1738,8 @@ function runGateH3(): GateH3Metrics {
 }
 
 // =================================================================================================
-// GATE H4: 15-SYMBOL U_strong^(15) FINITE-SEED HOMOGENEOUS STRONG UNIVERSALITY (ZERO ORIGIN CELL)
+// GATE H4: 15-SYMBOL U_strong^(15) BIJECTIVITY, EQUIVARIANCE, CONSERVATION & BOUNDED COUNTER RUNS
+// (INC/DEC/ZERO_TEST FOR COUNTERS UP TO 3; ZERO ORIGIN CELL; NO UNIVERSALITY CLAIM)
 // =================================================================================================
 
 interface GateH4Metrics {
@@ -1744,7 +1751,7 @@ interface GateH4Metrics {
 
 function runGateH4(): GateH4Metrics {
   console.log('\n=================================================================================')
-  console.log('GATE H4: 15-SYMBOL U_strong^(15) FINITE-SEED HOMOGENEOUS STRONG UNIVERSALITY')
+  console.log('GATE H4: 15-SYMBOL U_strong^(15) BIJECTION, EQUIVARIANCE, CONSERVATION, COUNTER RUNS (c <= 3)')
   console.log('=================================================================================')
 
   // H4.1: Exhaustive bijectivity of lineRev12Exch (144/144), all 0/1/3/4-R sectors of L_strong^(15),
@@ -2645,7 +2652,7 @@ function runGateH6(): void {
 
 function main(): void {
   console.log('=================================================================================')
-  console.log('HOMOGENEOUS CHIRAL UNIVERSALITY ON 4D {3,4,3,4} — VERIFICATION SUITE (H1-H6)')
+  console.log('HOMOGENEOUS CHIRAL REVERSIBLE CA ON 4D {3,4,3,4} — VERIFICATION SUITE (H1-H6)')
   console.log('=================================================================================')
 
   let h3Metrics: GateH3Metrics | null = null

@@ -37,13 +37,13 @@ any other model of computation. The file name and the theorem names keep their h
    The `5`-symbol homogeneous `W(F_4)^+`-equivariant partitioned CA local rule `localUniv5`
    (`{empty, pulse, ancA, ancB, rotR}`) unifying horosphere straight wire + crossover (`0-R`),
    `90°` corner turner (`4-R`), Morita Reversible Rotary Element (`1-R`), and period-2 catalyst bounce
-   in bulk space, proved universally bijective (`∀ cell : Fin 24 → Sym5`), globally `W(F_4)^+`-equivariant,
+   in bulk space, proved bijective on every cell (`∀ cell : Fin 24 → Sym5`), globally `W(F_4)^+`-equivariant,
    per-species conservative, and quiescent-stationary.
 5. **Theorem 5 (`thm_strong15_launcher_and_unified_bijection`):**
    The `15`-symbol homogeneous reversible local rule `localStrong15` unifying the exact
    `S_exch`-conjugated Table-6 constant-particle ray counter `lineRev12_exch`, the `3-R`
    horosphere-to-bulk `11`-state (`3 + 3 + 3 + 2`) reversible launcher `launch5`, and all horosphere
-   gate sectors (`0-R`, `1-R`, `4-R`), proved universally bijective, `W(F_4)^+`-equivariant,
+   gate sectors (`0-R`, `1-R`, `4-R`), proved bijective on every cell, `W(F_4)^+`-equivariant,
    occupation-conservative, and quiescent-stationary.
 6. **Theorem 6 (`thm_horosphere_flat_z2_and_global_bijection`):**
    Exact `5 × 5` `ℤ[√2]` Coxeter reflection geometry (`facetRefl := faceReflection`) of the `6`

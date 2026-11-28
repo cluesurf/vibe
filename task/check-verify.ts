@@ -74,6 +74,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'universality', relPath: 'test/verify/autonomous-bare-u-computability.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/homogeneous-chiral-universality-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/spectral-radius-depth5.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/trackless-emergent-universality-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/spectral-submilli-and-contours-3434.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
   { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
