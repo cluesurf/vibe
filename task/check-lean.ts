@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 838
+const MIN_HEADLINE_THEOREM_COUNT = 843
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -929,6 +929,12 @@ const REQUIRED_THEOREMS = [
   'thm_line_embedding_parallel',
   'thm_line_embedding_many_lines',
   'thm_line_embedding_orientation',
+  // Vibe.Compute.Associative3434 (5 headline: Potter SITDAC/ASC bit-slice maxdex/mindex, hole-skipping sibdex, corner-turn involution, {3,4,3,4} exponential capacity/log-diameter vs flat 4D, and exact 2-bitplane ternary SIMD algebra)
+  'thm_asc_bit_slice_maxdex_exact',
+  'thm_asc_sibdex_hole_skip_exact',
+  'thm_asc_corner_turn_involution_and_match',
+  'thm_asc_hyperbolic_capacity_and_log_diameter',
+  'thm_asc_ternary_bitplane_simd_exact',
   // Vibe.CanonicalUVRule (6 headline: WP-1 GF(3)^2 edge-dual/Gauss, OS-RP T=B^T B all-power semigroup & unconditional Cayley-Pade Wick unitarity, bare/U_* kinematic limits, Gate U3 1152-element W(F_4) vs O_h & staircase normal dichotomy, and B-41 Bloch v_max^2=1/4 + 1/32 leak)
   'thm_uv_gf3_edge_dual_bijection_and_gauss',
   'thm_uv_os_reflection_positivity_gram_and_semigroup',

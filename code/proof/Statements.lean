@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `838` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `104` library modules
-(`106` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `843` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `105` library modules
+(`107` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1145,6 +1145,15 @@ private def manifest_Compute_LineEmbedding3434 : List Unit := [
   checkHeadline (@Vibe.Compute.LineEmbedding3434.thm_line_embedding_orientation)
 ]
 
+/-- `Vibe.Compute.Associative3434` (5 headline theorems). -/
+private def manifest_Compute_Associative3434 : List Unit := [
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_bit_slice_maxdex_exact),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_sibdex_hole_skip_exact),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_corner_turn_involution_and_match),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_hyperbolic_capacity_and_log_diameter),
+  checkHeadline (@Vibe.Compute.Associative3434.thm_asc_ternary_bitplane_simd_exact)
+]
+
 /-- `Vibe.CanonicalUVRule` (6 headline theorems). -/
 private def manifest_CanonicalUVRule : List Unit := [
   checkHeadline (@Vibe.thm_uv_gf3_edge_dual_bijection_and_gauss),
@@ -1191,7 +1200,7 @@ private def manifest_BornAndZeno : List Unit := [
   checkHeadline (@Vibe.thm_bz_counting_vs_born_divergence)
 ]
 
-/-- Complete `838`-theorem manifest aggregator summing ALL `84` theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `843`-theorem manifest aggregator summing ALL `85` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1272,6 +1281,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Compute_CoxeterOrbit3434.length +
   manifest_Compute_FiniteInteraction3434.length +
   manifest_Compute_LineEmbedding3434.length +
+  manifest_Compute_Associative3434.length +
   manifest_CanonicalUVRule.length +
   manifest_FullSymmetryAndMinState.length +
   manifest_Fock_NineRoleState.length +
