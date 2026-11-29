@@ -35,7 +35,7 @@
 //            - P3.1: Exact Lorentz height recurrences across all 4 D_4 angles (antipodal dot4=-2
 //                    H2(n+2)=6 H2(n+1)-H2(n), obtuse dot4=-1 H2(n+2)+H2(n)=4 H2(n+1)+4 & cubic
 //                    M^3+15M=15M^2+I, parabolic dot4=0 2+4n^2, commuting dot4=+1 order 2), plus
-//                    exact F_0 F_3 null-eigenvector exclusion & off-horosphere loop (F_4 F_20)^2=I_5.
+//                    exact F_0 F_3 fixed-null-vector (lambda = 1) exclusion & off-horosphere loop (F_4 F_20)^2=I_5.
 //            - P3.2: Live purely curved hyperbolic Controlled-Routing Switch (Fredkin/CNOT block)
 //                    under localFullWF4 with pulses arriving/departing on empty-space antipodal
 //                    hyperbolic geodesic rails (H2 = 39,202 at L = 6, off every horosphere, 4/4 cases).
@@ -1855,7 +1855,7 @@ function runGateP3(): void {
     const rhs: Z2 = [15n * M06_2[i]![j]![0] + (i === j ? 1n : 0n), 15n * M06_2[i]![j]![1]]
     if (!zEq(lhs, rhs)) cayleyOk = false
   }
-  // Verify exact F_0 F_3 null-eigenvector exclusion (No-Horosphere Theorem):
+  // Verify exact F_0 F_3 fixed-null-vector (lambda = 1) exclusion (No-Horosphere Theorem):
   // (1) Rows 3,4 of (F_0 F_3 - I_5) have zero cols 0..2 and invertible 2x2 block det = -32 != 0 => v_3 = v_4 = 0;
   // (2) Exact 3x3 leading principal minors of B2 on {v_3 = v_4 = 0} are (2, 3, 2) > 0 (Sylvester positive-definite!).
   const M03 = matMul5(F5[0]!, F5[3]!)
@@ -1882,7 +1882,7 @@ function runGateP3(): void {
 
   recordCheck(
     'P3', 'P3.1',
-    'Exact hyperbolic rail recurrences (dot4=-2,-1,0,+1), M^3+15M=15M^2+I, F_0 F_3 null-eigenvector exclusion & (F_4 F_20)^2=I_5',
+    'Exact hyperbolic rail recurrences (dot4=-2,-1,0,+1), M^3+15M=15M^2+I, F_0 F_3 fixed-null-vector (lambda = 1) exclusion & (F_4 F_20)^2=I_5',
     recAntiOk && recObtOk && recParaOk && recCommOk && cayleyOk && noNullFixedOk && loop420Closed && f20OffHoro,
     `anti(8)=${seqAnti[8]}, obt(8)=${seqObt[8]}, para(8)=${seqPara[8]}, cayley=${cayleyOk}, det34=${det34[0]}/sylv=(${sylv1[0]},${sylv2[0]},${sylv3[0]}), (F4F20)^2=I:${loop420Closed}, offHoro=${f20OffHoro}`,
   )

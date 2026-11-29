@@ -4233,13 +4233,33 @@ private theorem embedHoroKari_valid {Tile : Type} (T : DirectedWangTileSet Tile)
   have hPS := horoParityDock_quad_and_compass x (y - 1)
   have hSt := horoMat_steps x y
   have hSlotWE : horoSlotW (x + 1) = horoSlotE x := by
-    unfold horoSlotW horoSlotE; by_cases hx : x % 2 = 0 <;> simp [hx, show (x + 1) % 2 ≠ 0 ↔ x % 2 = 0 by omega]
+    unfold horoSlotW horoSlotE
+    by_cases hx : x % 2 = 0
+    · have hx1 : (x + 1) % 2 ≠ 0 := by omega
+      simp [hx, hx1]
+    · have hx1 : (x + 1) % 2 = 0 := by omega
+      simp [hx, hx1]
   have hSlotEW : horoSlotE (x - 1) = horoSlotW x := by
-    unfold horoSlotW horoSlotE; by_cases hx : x % 2 = 0 <;> simp [hx, show (x - 1) % 2 ≠ 0 ↔ x % 2 = 0 by omega]
+    unfold horoSlotW horoSlotE
+    by_cases hx : x % 2 = 0
+    · have hx1 : (x - 1) % 2 ≠ 0 := by omega
+      simp [hx, hx1]
+    · have hx1 : (x - 1) % 2 = 0 := by omega
+      simp [hx, hx1]
   have hSlotSN : horoSlotS (y + 1) = horoSlotN y := by
-    unfold horoSlotS horoSlotN; by_cases hy : y % 2 = 0 <;> simp [hy, show (y + 1) % 2 ≠ 0 ↔ y % 2 = 0 by omega]
+    unfold horoSlotS horoSlotN
+    by_cases hy : y % 2 = 0
+    · have hy1 : (y + 1) % 2 ≠ 0 := by omega
+      simp [hy, hy1]
+    · have hy1 : (y + 1) % 2 = 0 := by omega
+      simp [hy, hy1]
   have hSlotNS : horoSlotN (y - 1) = horoSlotS y := by
-    unfold horoSlotS horoSlotN; by_cases hy : y % 2 = 0 <;> simp [hy, show (y - 1) % 2 ≠ 0 ↔ y % 2 = 0 by omega]
+    unfold horoSlotS horoSlotN
+    by_cases hy : y % 2 = 0
+    · have hy1 : (y - 1) % 2 ≠ 0 := by omega
+      simp [hy, hy1]
+    · have hy1 : (y - 1) % 2 = 0 := by omega
+      simp [hy, hy1]
   have hHPrev : T.matchH (τ (x - 1) y) (τ x y) = true := by
     have := hH (x - 1) y; rwa [show (x - 1) + 1 = x by omega] at this
   have hVPrev : T.matchV (τ x (y - 1)) (τ x y) = true := by

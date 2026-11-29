@@ -3,7 +3,7 @@
 // =================================================================================================
 //
 // Pure standalone TypeScript verification suite (ZERO external imports, ZERO Math.random,
-// < 10 s wall time, < 512 MB RSS, strict --strict --noUncheckedIndexedAccess, fail-closed assert).
+// < 30 s wall time, < 512 MB RSS, strict --strict --noUncheckedIndexedAccess, fail-closed assert).
 //
 // TIER LEDGER:
 // - Tier A (Exact discrete algebra / BigInt / ZMod 7 / O^+(4,1; Z[sqrt(2)])):
@@ -28,8 +28,8 @@
 //           gap bound max|Im F_24| = sqrt(23) = 4.79583 < cot(pi/18) = 5.67128 (and sqrt(11) for
 //           T_12) plus AC normalization integral (1/(2pi)) int Re F_24 dphi = 1.000 (< 1e-4);
 //       (ii) [3B] Interacting 2-body M_pair(zeta_18) Z^{*12} Bethe cavity across 100% of S^1
-//            (tight convergence maxIterErr < 1e-8 on all points): near the 1D doublon Fano
-//            resonance |Im F_bare| rises above cot(pi/18) (~12.08 > 5.671) and exclusion there is
+//            (tight convergence maxIterErr < 1e-12 on all points): near the 1D doublon Fano
+//            resonance |Im F_bare| rises above cot(pi/18) (~12.75 > 5.671) and exclusion there is
 //            enforced by Re F_bare > 0; across the 16.88% arc Re F_bare > 1.48 AND Im F_bare > 0
 //            (opposite sign to -cot(pi/18)), global min distance > 2.23, sum rule = 1.000;
 //       (iii) [3C] Exact W(F_4)-orbit Birman-Schwinger resolvent on BOTH B_3 (31 orbits, 8,857
@@ -2031,9 +2031,9 @@ function runGateFKC3(): void {
       Math.abs(kmNormInt12 - 1) < 1e-4 &&
       kmEdge24 < 5.67 &&
       5.67 < COT_PI18 &&
-      maxIterErr360 < 1e-8 &&
-      maxIterErrFano < 1e-8 &&
-      maxIterErrArc < 1e-8 &&
+      maxIterErr360 < 1e-12 &&
+      maxIterErrFano < 1e-12 &&
+      maxIterErrArc < 1e-12 &&
       Math.abs(sumRule - 1) < 0.01 &&
       globalMinDist > 2.0 &&
       gapMinDist > 5.0 &&
@@ -2053,7 +2053,7 @@ function runGateFKC3(): void {
       Math.abs(rhoPeakB3_b - rhoPeakB3_a) < 0.1 &&
       Math.abs(rhoPeakB4_b - rhoPeakB4_a) < 0.1 &&
       Math.abs(rhoFlatB4_b - rhoFlatB4_a) < 0.02,
-    `1-body KM T_24 int=${kmNormInt24.toFixed(5)} & sqrt(23)<<5.671; 2-body Bethe err<${Math.max(maxIterErr360, maxIterErrArc).toExponential(1)}, minDist=${globalMinDist.toFixed(3)}, Fano max|Im|=${maxAbsImBare.toFixed(2)} (Re>=${minReWhereLargeIm.toFixed(2)}); B_4(12 arc pts) ratio=${maxArcRatioB4.toFixed(2)}`,
+    `1-body KM T_24 int=${kmNormInt24.toFixed(5)} & sqrt(23)<<5.671; 2-body Bethe err<${Math.max(maxIterErr360, maxIterErrFano, maxIterErrArc).toExponential(1)}, minDist=${globalMinDist.toFixed(3)}, Fano max|Im|=${maxAbsImBare.toFixed(2)} (Re>=${minReWhereLargeIm.toFixed(2)}); B_4(12 arc pts) ratio=${maxArcRatioB4.toFixed(2)}`,
   )
 }
 

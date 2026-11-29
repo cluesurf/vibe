@@ -1016,7 +1016,7 @@ theorem thm_fkc_coxeter3434_tile_mat5_bridge :
       `Re F_k(e^{i φ} + 0^+) = k √(ρ_k² - x²) / (2 √(1 - x²)) > 0` on `|x| < 2 √(k - 1) / k`.
 - **Tier B (audited numerically in `test/verify/challenge5b-mpair-and-fock9-audit.ts`, `FKC-3 [3B]/[3C]`):**
   The interacting **2-body** `M_pair(ζ_18)` `ℤ^{*12}` Bethe cavity — where `|Im F_bare|` exceeds
-  `cot(π / 18)` near the 1D `M_meet` doublon Fano resonance (`~12.08 > 5.671`) and exclusion comes from
+  `cot(π / 18)` near the 1D `M_meet` doublon Fano resonance (`~12.75 > 5.671`) and exclusion comes from
   `Re F_bare > 0` — together with exact `W(F_4)`-orbit finite-ball resolvents on `B_3` and `B_4`.
 - **Tier C (open boundary):**
   An analytic all-4-cycle operator proof on the infinite `{3,4,3,4}` honeycomb remains open. -/
@@ -1239,7 +1239,7 @@ private theorem betheCayleyIm_edge_and_bound {k : Real} (hk : 2 < k) :
          `k = 24` and `k = 12` (ZERO embedded BICs).
     **Explicit Tier B / Tier C scope:**
     - The interacting **2-body** `M_pair(ζ_18)` Bethe `ℤ^{*12}` cavity — where `|Im F_bare|` exceeds
-      `cot(π / 18)` near the 1D `M_meet` doublon Fano resonance (`~12.08 > 5.671`) and exclusion comes
+      `cot(π / 18)` near the 1D `M_meet` doublon Fano resonance (`~12.75 > 5.671`) and exclusion comes
       from `Re F_bare > 0` — is audited numerically in `test/verify/challenge5b-mpair-and-fock9-audit.ts`
       (`FKC-3 [3B]`, Tier B) alongside exact `W(F_4)`-orbit finite-ball `B_3`/`B_4` resolvents (`[3C]`).
     - An analytic all-4-cycle operator proof on the infinite `{3,4,3,4}` honeycomb remains Tier C open. -/

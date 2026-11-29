@@ -540,7 +540,7 @@ structure UVNinthRaw6 where
 def UVNinthRaw6.equiv (x y : UVNinthRaw6) : Prop :=
   Ninth.scale (uvPow6 y.exp) x.num = Ninth.scale (uvPow6 x.exp) y.num
 
-instance (x y : UVNinthRaw6) : Decidable (UVNinthRaw6.equiv x y) :=
+instance instDecidableUVNinthRaw6Equiv (x y : UVNinthRaw6) : Decidable (UVNinthRaw6.equiv x y) :=
   inferInstanceAs (Decidable (Ninth.scale (uvPow6 y.exp) x.num = Ninth.scale (uvPow6 x.exp) y.num))
 
 private theorem uv_raw6_equiv_iff (x y : UVNinthRaw6) :
