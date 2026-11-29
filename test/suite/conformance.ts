@@ -332,6 +332,10 @@ import {
   meanBlockDistance,
   relabelFractions,
 } from '@/code/coarse/tone-population'
+import { huskGeometry } from '@/code/rule/trit-husk'
+import { coulombFlux } from '@/code/measure/trit-hop-light'
+import { trackedOf } from '@/code/measure/register-track'
+import { LazyRun, type LazySpace, type RunRule } from '@/code/compute/lab/lazy-space'
 
 export function runConformance(): { passed: number; failed: number } {
   let passed = 0
@@ -3529,6 +3533,137 @@ function fib(n) { let a = 0; let b = 1; let t = 0; while (n !== 0) { n--; t = a;
         stats.min === 2 &&
         stats.max === 6 &&
         stats.spread === 4,
+    })
+  }
+
+  // coulombFlux on uniform and nonzero-mean sources: null-space projection prevents NaN
+  {
+    const g = huskGeometry(4)
+    const uniform = new Float64Array(g.huskDocks).fill(64)
+    const eUniform = coulombFlux(g, uniform)
+    const uniformZero =
+      eUniform.length === g.huskLinks &&
+      eUniform.every(v => Number.isFinite(v) && Math.abs(v) < 1e-12)
+
+    check({
+      name: 'coulombFlux: uniform source gives finite zero flux (no NaN)',
+      ok: uniformZero,
+    })
+
+    const dipole = new Float64Array(g.huskDocks)
+
+    dipole[0] = 1
+    dipole[1] = -1
+
+    const shifted = Float64Array.from(uniform)
+
+    shifted[0] = 65
+    shifted[1] = 63
+
+    const eDipole = coulombFlux(g, dipole)
+    const eShifted = coulombFlux(g, shifted)
+
+    let maxDiff = 0
+
+    for (let l = 0; l < g.huskLinks; l++) {
+      maxDiff = Math.max(maxDiff, Math.abs((eShifted[l] ?? 0) - (eDipole[l] ?? 0)))
+    }
+
+    const div = new Float64Array(g.huskDocks)
+
+    for (let l = 0; l < g.huskLinks; l++) {
+      const y = Math.floor(l / 9)
+      const z = g.huskNeighbour[l] ?? 0
+      const fl = eShifted[l] ?? 0
+
+      div[y] = (div[y] ?? 0) + fl
+      div[z] = (div[z] ?? 0) - fl
+    }
+
+    let maxDivErr = 0
+
+    for (let i = 0; i < g.huskDocks; i++) {
+      maxDivErr = Math.max(maxDivErr, Math.abs((div[i] ?? 0) - (dipole[i] ?? 0)))
+    }
+
+    check({
+      name: 'coulombFlux: uniform + dipole matches zero-mean dipole and satisfies div(E) = rho - mean',
+      ok: Number.isFinite(maxDiff) && maxDiff < 1e-12 && maxDivErr < 1e-11,
+      detail: `diff ${maxDiff.toExponential(2)}, divErr ${maxDivErr.toExponential(2)}`,
+    })
+  }
+
+  // trackedOf on empty lines returns safe sentinel without throwing
+  {
+    const res = trackedOf([])
+
+    check({
+      name: 'trackedOf: empty line list returns safe zero-overlap sentinel',
+      ok: res.tracked.overlap === 0 && res.tracked.weight === 0 && res.next === 0,
+    })
+  }
+
+  // LazyRun.round refuses rules that move the uniform background and enforces supportCap in-round
+  {
+    const lineSpace: LazySpace = {
+      name: 'conformance-line',
+      degree: 2,
+      colorCount: 2,
+      coloring: 'even-odd',
+      orientation: 'left-to-right',
+      cells: () => 0,
+      distance: c => Math.abs(c),
+      distanceBetween: (a, b) => Math.abs(a - b),
+      neighbors: c => [c - 1, c + 1],
+      partner: (color, c) => ((c & 1) === color ? c + 1 : c - 1),
+      isFirst: (color, c) => (c & 1) === color,
+      compare: (a, b) => a - b,
+      ballSize: r => 2 * r + 1,
+      address: c => String(c),
+      fromAddress: a => Number(a),
+    }
+
+    // moving-background rule: maps (1, 1) -> (-1, -1)
+    const movingRule: RunRule = {
+      first: Int8Array.from([-1, -1, -1, 0, 0, 0, 1, 1, -1]),
+      second: Int8Array.from([-1, 0, 1, -1, 0, 1, -1, 0, -1]),
+    }
+
+    let threwOnMovingBg = false
+
+    try {
+      const badRun = new LazyRun({
+        space: lineSpace,
+        background: 1,
+        colors: [0, 1],
+        supportCap: 16,
+      })
+
+      badRun.round(movingRule)
+    } catch {
+      threwOnMovingBg = true
+    }
+
+    // spreading rule fixing 0 background: (0, 0) -> (0, 0), any nonzero pair -> (1, 1)
+    const spreadRule: RunRule = {
+      first: Int8Array.from([1, 1, 1, 1, 0, 1, 1, 1, 1]),
+      second: Int8Array.from([1, 1, 1, 1, 0, 1, 1, 1, 1]),
+    }
+    const capped = new LazyRun({
+      space: lineSpace,
+      background: 0,
+      colors: [0, 1],
+      supportCap: 2,
+    })
+
+    capped.set(0, 1)
+
+    const step1 = capped.round(spreadRule) // grows 1 -> 2 -> 3 > cap 2 inside round 1
+
+    check({
+      name: 'LazyRun.round: throws on moving background and enforces in-round supportCap',
+      ok: threwOnMovingBg && !step1 && capped.stopped && capped.rounds === 0,
+      detail: `threw=${threwOnMovingBg}, step1=${step1}, stopped=${capped.stopped}, rounds=${capped.rounds}`,
     })
   }
 

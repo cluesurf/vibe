@@ -339,7 +339,7 @@ export default experiment({
       claim: `on ${members.length} link starts, n = 3 and 5, values fear, calm, love, errors of 3 trits on fewer than n/2 lines at beats ${ERROR_BEATS.join(', ')}: D1 ${D1} (${correct} of ${cases} decode); D2 ${D2} (${localCases} of ${cases} stay on the errored lines, forward and pulled back); D3 ${D3} (${majorityWrong} of ${majorityCases} majority errors decode to the written value); instrument ${instrument} (forward and back bit for bit with no error)`,
       metrics,
       control: { C1: flag(C1), instrument: flag(instrument) },
-      notes: `L2. Code lines ${CODE_LINES.join(', ')}; copies on each line's first slot at position 0. ${((Date.now() - started) / 1000).toFixed(1)} s.`,
+      notes: `L2. Code lines ${CODE_LINES.join(', ')}; copies on each line's first slot at position 0.`,
     })
   },
 })

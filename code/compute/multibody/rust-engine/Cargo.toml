@@ -1,0 +1,12 @@
+[package]
+name = "vibe-bare-u-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency portable Rust multi-body bare-U quantum engine on 4D {3,4,3,4}"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

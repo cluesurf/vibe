@@ -624,15 +624,40 @@ export function coulombFlux(
 
   const phi = new Float64Array(n)
   const r = Float64Array.from(rho)
+
+  // project out the singular Laplacian's constant null space so uniform or nonzero-mean sources
+  // converge to the exact Moore-Penrose solution instead of dividing by zero (zero-mean inputs stay bit-exact)
+  let sum = 0
+
+  for (let i = 0; i < n; i++) {
+    sum += r[i] ?? 0
+  }
+
+  const mean = n > 0 ? sum / n : 0
+
+  if (mean !== 0) {
+    for (let i = 0; i < n; i++) {
+      r[i] = (r[i] ?? 0) - mean
+    }
+  }
+
   const p = Float64Array.from(r)
   const ap = new Float64Array(n)
 
   let rr = r.reduce((s, v) => s + v * v, 0)
 
-  for (let it = 0; it < 4000 && rr > 1e-28; it++) {
+  const tol = 1e-28 * Math.max(1, rr)
+
+  for (let it = 0; it < 4000 && rr > tol; it++) {
     apply(p, ap)
 
-    const alpha = rr / p.reduce((s, v, i) => s + v * (ap[i] ?? 0), 0)
+    const pap = p.reduce((s, v, i) => s + v * (ap[i] ?? 0), 0)
+
+    if (!(pap > 0)) {
+      break
+    }
+
+    const alpha = rr / pap
 
     for (let i = 0; i < n; i++) {
       phi[i] = (phi[i] ?? 0) + alpha * (p[i] ?? 0)
@@ -641,8 +666,15 @@ export function coulombFlux(
 
     const next = r.reduce((s, v) => s + v * v, 0)
 
+    if (!(next > tol)) {
+      rr = next
+      break
+    }
+
+    const beta = next / rr
+
     for (let i = 0; i < n; i++) {
-      p[i] = (r[i] ?? 0) + (next / rr) * (p[i] ?? 0)
+      p[i] = (r[i] ?? 0) + beta * (p[i] ?? 0)
     }
 
     rr = next

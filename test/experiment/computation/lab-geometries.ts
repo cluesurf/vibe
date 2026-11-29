@@ -290,7 +290,13 @@ export default experiment({
 
       metrics[`${tag}Cells`] = geometry.graph.size
       metrics[`${tag}Radius`] = geometry.radius
-      metrics[`${tag}LastShell`] = shells[R]!
+      metrics[`${tag}ShellRadius`] = R
+      metrics[`${tag}LastShell`] = geometry.shellSizes[geometry.radius]!
+
+      if (R > geometry.radius) {
+        metrics[`${tag}CountedShell${R}`] = shells[R]!
+      }
+
       metrics[`${tag}Colors`] = check.colors
       metrics[`${tag}GrowthPerShell`] =
         R >= 2 ? Math.sqrt(shells[R]! / shells[R - 2]!) : 0

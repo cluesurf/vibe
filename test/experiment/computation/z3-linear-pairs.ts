@@ -271,7 +271,13 @@ export type Z3Run = {
   unresolvedReadings: { reading: string; refused: string | null }[]
   // collisions the harness counts as scattered, and how many of those differ from the integer sum only by a mod-3 wrap
   scatter: { scattered: number }
-  refusal: { denseThrew: boolean; denseMessage: string; lazyFrozeMovingBackground: boolean }
+  refusal: {
+    denseThrew: boolean
+    denseMessage: string
+    lazyThrew: boolean
+    lazyMessage: string
+    lazyRefusedMovingBackground: boolean
+  }
   serialized: string
 }
 
@@ -1047,13 +1053,21 @@ export function z3LinearPairs(input: { rerunSubset: boolean }): Z3Run {
   const lazyProbeInstance = open.find(i => i.lazy)!
   const lazy = lazyRun(lazyContext(lazyProbeInstance, 'forward'), 1)
 
-  lazy.round(probe)
+  let lazyThrew = false
+  let lazyMessage = ''
+
+  try {
+    lazy.round(probe)
+  } catch (e) {
+    lazyThrew = true
+    lazyMessage = e instanceof Error ? e.message : String(e)
+  }
 
   const uniform = new Int8Array(ringInstance.size).fill(1)
 
   denseRound(probe, ringInstance.schedules.forward, uniform)
 
-  const lazyFrozeMovingBackground = lazy.state.size === 0 && uniform.some(t => t !== 1)
+  const lazyRefusedMovingBackground = lazyThrew && uniform.some(t => t !== 1)
 
   const result: Z3Run = {
     census: censusResult,
@@ -1077,7 +1091,13 @@ export function z3LinearPairs(input: { rerunSubset: boolean }): Z3Run {
     readingLabels,
     unresolvedReadings,
     scatter: { scattered },
-    refusal: { denseThrew, denseMessage, lazyFrozeMovingBackground },
+    refusal: {
+      denseThrew,
+      denseMessage,
+      lazyThrew,
+      lazyMessage,
+      lazyRefusedMovingBackground,
+    },
     serialized: JSON.stringify([...readings.values()].map(summary)),
   }
 
@@ -1243,7 +1263,7 @@ export default experiment({
       r.readableRules.length === 6 &&
       lineControl &&
       r.refusal.denseThrew &&
-      r.refusal.lazyFrozeMovingBackground &&
+      r.refusal.lazyRefusedMovingBackground &&
       identicalBytes &&
       findings.length === 0
     const readings = Object.values(r.readingLabels).reduce((a, b) => a + b, 0)
@@ -1257,7 +1277,7 @@ export default experiment({
     return verdict({
       status,
       claim:
-        'the 48 Z3-linear reversible pair rules are GL(2,3) by brute force (26 classes, C trivial, sum mod 3 conserved by 6, all three uniform backgrounds fixed by 6, Q only by the identity and the swap), every algebraic property is gated live on rings and lab instances, and the 6 rules the unchanged M1 harness can read get labels on a bounded slice (2D open windows, the ring and the hyperbolic regular maps below 48 cells); the other 42 move the +-1 backgrounds, which the harness cannot read (dense refuses, lazy would silently freeze them)',
+        'the 48 Z3-linear reversible pair rules are GL(2,3) by brute force (26 classes, C trivial, sum mod 3 conserved by 6, all three uniform backgrounds fixed by 6, Q only by the identity and the swap), every algebraic property is gated live on rings and lab instances, and the 6 rules the unchanged M1 harness can read get labels on a bounded slice (2D open windows, the ring and the hyperbolic regular maps below 48 cells); the other 42 move the +-1 backgrounds, which the harness cannot read (both dense and lazy paths refuse them)',
       metrics: {
         permutationsChecked: c.permutationsChecked,
         rules: c.invertible,
@@ -1305,14 +1325,14 @@ export default experiment({
         negativeControlsFailingAsExpected: r.negativeControls.filter(x => x.failedAsExpected).length,
         lineControl: lineControl ? 1 : 0,
         denseRefusal: r.refusal.denseThrew ? 1 : 0,
-        lazySilentFreeze: r.refusal.lazyFrozeMovingBackground ? 1 : 0,
+        lazyRefusal: r.refusal.lazyRefusedMovingBackground ? 1 : 0,
       },
       notes:
         `Bounded slice: open windows of the ten 2D tilings (base schedules, plus the schedule variants of {4,4}, {4,5}, {6,3}, {6,4}, {3,6}, {3,7}), closed: the ring and the hyperbolic regular maps below ${CLOSED_SLICE_MAX_CELLS} cells ({7,3} 24, {5,4} 24, {4,5} 30, {8,3} 42) under both colorings; not read: the {3,4,3,4} and {3,4,3,3} windows, every flat torus, the {3,7} surface, the {6,4} surface and larger quotients, the open variants of {5,4}, {7,3}, {8,3}. The identity and the swap are E-CMP-0027's tables and are read only on the ring. The identical-bytes rerun covers the closed slice. ` +
         `Algebra Z3 cyclic. Readable by the harness: ${r.readableRules.join(', ')}. Classes: ${r.classes.map(x => `${x.representative} (exp ${x.periodExponent.toFixed(2)})`).join(', ')}. ` +
         `Schedules and boundaries as E-CMP-0027 (both color orders, every variant). Curvature verdicts over same-family schedules: ${verdictCount('null')} null, ${verdictCount('differs')} differ, ${verdictCount('schedule_dependent')} schedule-dependent, ${verdictCount('unmatched')} unmatched. ` +
         `The harness's collision test is integer superposition and its entropy ceiling the spin-one Q sector's; a Z3-linear rule superposes exactly mod 3 (gated), so its ${r.scatter.scattered} scattered collisions are mod-3 wraps read as interaction. ` +
-        `Refusal probe ${z3MatrixName(PROBE)}: dense ${r.refusal.denseThrew ? `threw (${r.refusal.denseMessage})` : 'did not throw'}; lazy froze the moving +1 background ${r.refusal.lazyFrozeMovingBackground}. ` +
+        `Refusal probe ${z3MatrixName(PROBE)}: dense ${r.refusal.denseThrew ? `threw (${r.refusal.denseMessage})` : 'did not throw'}; lazy ${r.refusal.lazyThrew ? `threw (${r.refusal.lazyMessage})` : 'did not throw'} (moving +1 background refused ${r.refusal.lazyRefusedMovingBackground}). ` +
         `Round-level coincidences on the rings (a round keeps what no pair map keeps: every ring cell is first in one matching and second in the other): ${r.ringCoincidences.length} (${[...new Set(r.ringCoincidences.map(x => `${x.split('@')[0]}:${x.split(':').pop()}`))].join(', ') || 'none'}); ${r.ringSumBreaks} rules break the sum mod 3 and ${r.ringOrientationMatters} see the orientation somewhere. ` +
         `Harness failures (runs the unchanged harness could not finish, no label): ${r.harnessFailures.length}${r.harnessFailures.length > 0 ? ` (${r.harnessFailures.slice(0, 12).join('; ')})` : ''}. ` +
         `Unresolved readings: ${r.unresolvedReadings.length}${r.unresolvedReadings.length > 0 ? ` (${r.unresolvedReadings.slice(0, 12).map(u => `${u.reading}${u.refused ? ` [${u.refused}]` : ''}`).join('; ')})` : ''}. ` +

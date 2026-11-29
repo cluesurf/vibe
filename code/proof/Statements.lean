@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `843` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `105` library modules
-(`107` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `879` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `111` library modules
+(`113` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1200,7 +1200,67 @@ private def manifest_BornAndZeno : List Unit := [
   checkHeadline (@Vibe.thm_bz_counting_vs_born_divergence)
 ]
 
-/-- Complete `843`-theorem manifest aggregator summing ALL `85` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.MultiBodyPersistence3434` (6 headline theorems). -/
+private def manifest_MultiBodyPersistence3434 : List Unit := [
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_hyperbolic_ballistic_dilution_bound),
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_active_building_open_sink_necessity),
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_c_odd_value_arrow_equilibrium_zero),
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_nonamenable_boundary_dominance),
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_hierarchical_macro_micro_viability),
+  checkHeadline (@Vibe.MultiBodyPersistence.thm_mbp_multibody_conservation_on_3434)
+]
+
+/-- `Vibe.TracklessAndSpectralClosure` (6 headline theorems). -/
+private def manifest_TracklessAndSpectralClosure : List Unit := [
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_trackless_simulation_contract),
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_spectral_quadratic_survivor_test),
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_two_pda_horosphere_contour),
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_honeycomb_t4_t5_and_antipodal_lines),
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_open_models_structural_closure),
+  checkHeadline (@Vibe.TracklessSpectral.thm_tsc_bare_u_q3c_and_q4_bounds)
+]
+
+/-- `Vibe.StandardModelPrecision` (6 headline theorems). -/
+private def manifest_StandardModelPrecision : List Unit := [
+  checkHeadline (@Vibe.thm_smp_d4_symanzik_o_a4_isotropy),
+  checkHeadline (@Vibe.thm_smp_qed_ward_and_charge_quantization),
+  checkHeadline (@Vibe.thm_smp_ew_custodial_and_delta_r_bounds),
+  checkHeadline (@Vibe.thm_smp_fcnc_gim_cancellation),
+  checkHeadline (@Vibe.thm_smp_proton_ps_vs_so10_stability),
+  checkHeadline (@Vibe.thm_smp_d4_tadpole_and_zv_za_identities)
+]
+
+/-- `Vibe.FlavorAndHiggsClosure` (6 headline theorems). -/
+private def manifest_FlavorAndHiggsClosure : List Unit := [
+  checkHeadline (@Vibe.thm_fhc_cabibbo_diagonal_wall_and_offdiag_gst),
+  checkHeadline (@Vibe.thm_fhc_koide_two_thirds_and_2pp_splitting),
+  checkHeadline (@Vibe.thm_fhc_dilute_ustar_z3_dephasing_and_radion),
+  checkHeadline (@Vibe.thm_fhc_so10_higgs_hessian_psd_certificate),
+  checkHeadline (@Vibe.thm_fhc_sakharov_equilibrium_and_nb_theta),
+  checkHeadline (@Vibe.thm_fhc_dynamical_spin_statistics_wp1_bridge)
+]
+
+/-- `Vibe.FrontierLorentzYMCC` (6 headline theorems). -/
+private def manifest_FrontierLorentzYMCC : List Unit := [
+  checkHeadline (@Vibe.Frontier.thm_u3_random_foliation_wf4_cancels_cp_mean),
+  checkHeadline (@Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion),
+  checkHeadline (@Vibe.Frontier.thm_f1_d4_polymer_cluster_and_rg_contraction),
+  checkHeadline (@Vibe.Frontier.thm_f1_d4_string_tension_and_os_gap_positivity),
+  checkHeadline (@Vibe.Frontier.thm_f3_unimodular_24cell_ewsb_cc_decoupling),
+  checkHeadline (@Vibe.Frontier.thm_f3_kaloper_padilla_sequestering_identity)
+]
+
+/-- `Vibe.FrontierUVFlavorExperience` (6 headline theorems). -/
+private def manifest_FrontierUVFlavorExperience : List Unit := [
+  checkHeadline (@Vibe.Frontier.thm_f2_d4_non_self_duality_and_scheme_spread),
+  checkHeadline (@Vibe.Frontier.thm_f2_asymptotic_safety_fixed_point_bounds),
+  checkHeadline (@Vibe.Frontier.thm_f4_offdiag_gst_clears_cabibbo_wall),
+  checkHeadline (@Vibe.Frontier.thm_f4_flavor_parameter_counting_lower_bound),
+  checkHeadline (@Vibe.Frontier.thm_f5_phenomenal_independence_no_go),
+  checkHeadline (@Vibe.Frontier.thm_f5_valence_bridge_invariants_from_base)
+]
+
+/-- Complete `879`-theorem manifest aggregator summing ALL `91` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1286,4 +1346,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_FullSymmetryAndMinState.length +
   manifest_Fock_NineRoleState.length +
   manifest_FoundationalKernelClosure.length +
-  manifest_BornAndZeno.length
+  manifest_BornAndZeno.length +
+  manifest_MultiBodyPersistence3434.length +
+  manifest_TracklessAndSpectralClosure.length +
+  manifest_StandardModelPrecision.length +
+  manifest_FlavorAndHiggsClosure.length +
+  manifest_FrontierLorentzYMCC.length +
+  manifest_FrontierUVFlavorExperience.length
