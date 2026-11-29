@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 817
+const MIN_HEADLINE_THEOREM_COUNT = 843
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -935,6 +935,37 @@ const REQUIRED_THEOREMS = [
   'thm_asc_corner_turn_involution_and_match',
   'thm_asc_hyperbolic_capacity_and_log_diameter',
   'thm_asc_ternary_bitplane_simd_exact',
+  // Vibe.CanonicalUVRule (6 headline: WP-1 GF(3)^2 edge-dual/Gauss, OS-RP T=B^T B all-power semigroup & unconditional Cayley-Pade Wick unitarity, bare/U_* kinematic limits, Gate U3 1152-element W(F_4) vs O_h & staircase normal dichotomy, and B-41 Bloch v_max^2=1/4 + 1/32 leak)
+  'thm_uv_gf3_edge_dual_bijection_and_gauss',
+  'thm_uv_os_reflection_positivity_gram_and_semigroup',
+  'thm_uv_canonical_limit_bare_and_zeroveto',
+  'thm_u3_euclidean_wf4_kills_dim4_lv_tensor',
+  'thm_u3_discrete_beat_foliation_allows_dim4_cp_tensor',
+  'thm_u3_b41_cusp_screen_leak_exact',
+  // Vibe.FullSymmetryAndMinState (6 headline: Paper 0020 OP1 full 1152-element W(F_4) 5-symbol CA, OP2a binary small-weight obstructions & absolute-minimum |Sigma|=2 full-W(F_4) gate CA, OP2b purely curved hyperbolic rails & No-Horosphere Theorem, OP5 strict W(F_4)-isotropic Kari reduction without Moore-Myhill)
+  'thm_op1_k4_handed_motif_regular_wf4_orbit',
+  'thm_op1_full_wf4_rule_bijective_equivariant_conservative',
+  'thm_op2_binary_small_weight_obstructions',
+  'thm_op2_binary_min_state_full_wf4_rule',
+  'thm_op2_purely_curved_hyperbolic_rails',
+  'thm_op5_wf4_isotropic_kari_reduction',
+  // Vibe.Fock.NineRoleState (4 headline: full 9-role Fin 9 Fock kernel matching test/universe.ts, isometric embed2To9 commuting with all 8 beat layers, all-time unitarity, Q + 18 species + Z_2^{216} parities with M_pair9 active, 1-hop Lieb-Robinson, T/CP/CPT)
+  'thm_fock9_embed2_isometry_and_compat',
+  'thm_fock9_beat_unitary_all_time',
+  'thm_fock9_charge_and_role_conservation',
+  'thm_fock9_lieb_robinson_and_tcpt',
+  // Vibe.FoundationalKernelClosure (4 headline: GateSetRank B7 su(9) Lie rank 80 via ZMod 7 pivot inverses, Uniqueness4D real trig bridge 8 cos^2(pi/m)>=6, Coxeter3434.Tile<->Mat5 bridge, and unitary rank-1 Cayley-Herglotz + 1-body Kesten-McKay T_24/T_12 exclusion)
+  'thm_fkc_gateset_su9_lie_rank_80',
+  'thm_fkc_uniqueness4d_real_trig_bridge',
+  'thm_fkc_coxeter3434_tile_mat5_bridge',
+  'thm_fkc_ch5b_cayley_herglotz_no_embedded_bic',
+  // Vibe.BornAndZeno (6 headline: WP-10 S_M-envariance unique 1/M, rational fine-grained Born weights, finite-N 1/N Chebyshev concentration, Bernoulli Quantum Zeno freezing, exact CHSH classical/Hall shared-past bounds vs 2sqrt(2), counting-vs-Born divergence)
+  'thm_bz_envariance_unique_uniform_weight',
+  'thm_bz_fine_grained_rational_born_rule',
+  'thm_bz_finite_n_frequency_concentration',
+  'thm_bz_quantum_zeno_freezing_bound',
+  'thm_bz_chsh_classical_cap_and_shared_past_bound',
+  'thm_bz_counting_vs_born_divergence',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

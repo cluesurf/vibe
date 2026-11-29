@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `817` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `100` library modules
-(`102` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `843` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `105` library modules
+(`107` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1154,7 +1154,53 @@ private def manifest_Compute_Associative3434 : List Unit := [
   checkHeadline (@Vibe.Compute.Associative3434.thm_asc_ternary_bitplane_simd_exact)
 ]
 
-/-- Complete `817`-theorem manifest aggregator summing ALL `80` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CanonicalUVRule` (6 headline theorems). -/
+private def manifest_CanonicalUVRule : List Unit := [
+  checkHeadline (@Vibe.thm_uv_gf3_edge_dual_bijection_and_gauss),
+  checkHeadline (@Vibe.thm_uv_os_reflection_positivity_gram_and_semigroup),
+  checkHeadline (@Vibe.thm_uv_canonical_limit_bare_and_zeroveto),
+  checkHeadline (@Vibe.thm_u3_euclidean_wf4_kills_dim4_lv_tensor),
+  checkHeadline (@Vibe.thm_u3_discrete_beat_foliation_allows_dim4_cp_tensor),
+  checkHeadline (@Vibe.thm_u3_b41_cusp_screen_leak_exact)
+]
+
+/-- `Vibe.FullSymmetryAndMinState` (6 headline theorems). -/
+private def manifest_FullSymmetryAndMinState : List Unit := [
+  checkHeadline (@Vibe.FullSymmetry.thm_op1_k4_handed_motif_regular_wf4_orbit),
+  checkHeadline (@Vibe.FullSymmetry.thm_op1_full_wf4_rule_bijective_equivariant_conservative),
+  checkHeadline (@Vibe.FullSymmetry.thm_op2_binary_small_weight_obstructions),
+  checkHeadline (@Vibe.FullSymmetry.thm_op2_binary_min_state_full_wf4_rule),
+  checkHeadline (@Vibe.FullSymmetry.thm_op2_purely_curved_hyperbolic_rails),
+  checkHeadline (@Vibe.FullSymmetry.thm_op5_wf4_isotropic_kari_reduction)
+]
+
+/-- `Vibe.Fock.NineRoleState` (4 headline theorems). -/
+private def manifest_Fock_NineRoleState : List Unit := [
+  checkHeadline (@Vibe.thm_fock9_embed2_isometry_and_compat),
+  checkHeadline (@Vibe.thm_fock9_beat_unitary_all_time),
+  checkHeadline (@Vibe.thm_fock9_charge_and_role_conservation),
+  checkHeadline (@Vibe.thm_fock9_lieb_robinson_and_tcpt)
+]
+
+/-- `Vibe.FoundationalKernelClosure` (4 headline theorems). -/
+private def manifest_FoundationalKernelClosure : List Unit := [
+  checkHeadline (@Vibe.thm_fkc_gateset_su9_lie_rank_80),
+  checkHeadline (@Vibe.thm_fkc_uniqueness4d_real_trig_bridge),
+  checkHeadline (@Vibe.thm_fkc_coxeter3434_tile_mat5_bridge),
+  checkHeadline (@Vibe.thm_fkc_ch5b_cayley_herglotz_no_embedded_bic)
+]
+
+/-- `Vibe.BornAndZeno` (6 headline theorems). -/
+private def manifest_BornAndZeno : List Unit := [
+  checkHeadline (@Vibe.thm_bz_envariance_unique_uniform_weight),
+  checkHeadline (@Vibe.thm_bz_fine_grained_rational_born_rule),
+  checkHeadline (@Vibe.thm_bz_finite_n_frequency_concentration),
+  checkHeadline (@Vibe.thm_bz_quantum_zeno_freezing_bound),
+  checkHeadline (@Vibe.thm_bz_chsh_classical_cap_and_shared_past_bound),
+  checkHeadline (@Vibe.thm_bz_counting_vs_born_divergence)
+]
+
+/-- Complete `843`-theorem manifest aggregator summing ALL `85` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1235,4 +1281,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Compute_CoxeterOrbit3434.length +
   manifest_Compute_FiniteInteraction3434.length +
   manifest_Compute_LineEmbedding3434.length +
-  manifest_Compute_Associative3434.length
+  manifest_Compute_Associative3434.length +
+  manifest_CanonicalUVRule.length +
+  manifest_FullSymmetryAndMinState.length +
+  manifest_Fock_NineRoleState.length +
+  manifest_FoundationalKernelClosure.length +
+  manifest_BornAndZeno.length
