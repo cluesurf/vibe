@@ -14,6 +14,7 @@ public import Vibe.Geometry
 public import Vibe.PlebanskiDarkFlux
 public import Vibe.StandardModelMathlib
 
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Rat
@@ -332,21 +333,19 @@ theorem thm_u3_random_foliation_wf4_cancels_cp_mean :
     rw [hZ, Int.cast_zero, zero_div, mul_zero]
   have hShortAvg : (1 / 24 : ℚ) • ∑ k : Fin 24, uvNormalTensor (frShortRoot24 k) = 0 := by
     have hCast : ∀ i : Fin 8, frShortRoot24 (Fin.castAdd 16 i) = frAxis8 i :=
-      fun i => (dif_pos i.isLt).trans (congrArg frAxis8 (Fin.ext rfl))
+      fun i => by simp [frShortRoot24, i.isLt]
     have hNat : ∀ i : Fin 16, frShortRoot24 (Fin.natAdd 8 i) = frDiag16 i := by
       intro i
       have hNot : ¬ (Fin.natAdd 8 i).val < 8 := by
         show ¬ (8 + i.val < 8)
         omega
-      exact (dif_neg hNot).trans (congrArg frDiag16 (Fin.ext (by show 8 + i.val - 8 = i.val; omega)))
+      simp [frShortRoot24, hNot]
     have hSplit :
         (∑ k : Fin 24, uvNormalTensor (frShortRoot24 k)) =
         (∑ k : Fin 8, uvNormalTensor (frAxis8 k)) + (∑ k : Fin 16, uvNormalTensor (frDiag16 k)) := by
       change (∑ k : Fin (8 + 16), uvNormalTensor (frShortRoot24 k)) = _
       rw [Fin.sum_univ_add]
-      congr 1
-      · exact Finset.sum_congr rfl fun k _ => by rw [hCast k]
-      · exact Finset.sum_congr rfl fun k _ => by rw [hNat k]
+      simp only [hCast, hNat]
     have hAxisSum0 : ∑ k : Fin 8, uvNormalTensor (frAxis8 k) = 0 := by
       have h := congrArg ((8 : ℚ) • ·) hAxisAvg
       rw [smul_smul, show (8 : ℚ) * (1 / 8 : ℚ) = 1 by norm_num, one_smul, smul_zero] at h
@@ -392,10 +391,10 @@ theorem thm_u3_random_foliation_wf4_cancels_cp_mean :
     rw [fr_normalTensor_frob_eq, hDiagNorm k]; norm_num
   · intro k
     by_cases hk : k.val < 8
-    · have hEq : frShortRoot24 k = frAxis8 ⟨k.val, hk⟩ := dif_pos hk
+    · have hEq : frShortRoot24 k = frAxis8 ⟨k.val, hk⟩ := by simp [frShortRoot24, hk]
       rw [hEq]
       exact ⟨hAxisNorm ⟨k.val, hk⟩, by rw [fr_normalTensor_frob_eq, hAxisNorm ⟨k.val, hk⟩]; norm_num⟩
-    · have hEq : frShortRoot24 k = frDiag16 ⟨k.val - 8, by omega⟩ := dif_neg hk
+    · have hEq : frShortRoot24 k = frDiag16 ⟨k.val - 8, by omega⟩ := by simp [frShortRoot24, hk]
       rw [hEq]
       exact ⟨hDiagNorm ⟨k.val - 8, by omega⟩, by rw [fr_normalTensor_frob_eq, hDiagNorm ⟨k.val - 8, by omega⟩]; norm_num⟩
 
@@ -413,15 +412,15 @@ noncomputable def frD4LaplacianPosR (p : Fin 4 → ℝ) : ℝ :=
   (1 / 3 : ℝ) * ∑ d : Fin 12, (1 - Real.cos (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * p μ))
 
 /-- Quadratic `O(p²)` Taylor symbol of `L_{D_4}` over `ℂ`. -/
-def frD4QuadC (p : Fin 4 → ℂ) : ℂ :=
+noncomputable def frD4QuadC (p : Fin 4 → ℂ) : ℂ :=
   (1 / 12 : ℂ) * ∑ k : Fin 24, (∑ μ : Fin 4, (uvD4Root k μ : ℂ) * p μ) ^ 2
 
 /-- Quartic `O(p⁴)` Taylor symbol of `L_{D_4}` over `ℂ`. -/
-def frD4QuartC (p : Fin 4 → ℂ) : ℂ :=
+noncomputable def frD4QuartC (p : Fin 4 → ℂ) : ℂ :=
   -(1 / 144 : ℂ) * ∑ k : Fin 24, (∑ μ : Fin 4, (uvD4Root k μ : ℂ) * p μ) ^ 4
 
 /-- Negative-control quartic `O(p⁴)` Taylor symbol of the hypercubic `ℤ⁴` Laplacian over `ℂ`. -/
-def frZ4QuartC (p : Fin 4 → ℂ) : ℂ :=
+noncomputable def frZ4QuartC (p : Fin 4 → ℂ) : ℂ :=
   -(1 / 12 : ℂ) * ∑ μ : Fin 4, (p μ) ^ 4
 
 /-- Wick-rotated complex 4-momentum `p_Wick(ω, k_1, k_2, k_3) = (i ω, k_1, k_2, k_3) ∈ ℂ⁴`. -/
@@ -583,8 +582,6 @@ private theorem fr_d4_sum_pow4 {R : Type*} [CommRing R] (p : Fin 4 → R) :
         refine Finset.sum_congr rfl fun a _ => by ring
       · simp [hij]
     simp_rw [hInner, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Finset.sum_mul, sq]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => by ring
   have hT2 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
       if i = a then (if j = b then p i * p j * p a * p b else 0) else 0) =
       (∑ i : Fin 4, p i ^ 2) ^ 2 := by
@@ -892,13 +889,13 @@ private theorem fr_d4_choose_geom_bound (n : ℕ) (hn : n ≥ 1) :
     cases m with
     | zero =>
       have h0 : natChoose 9 0 = 1 := thm_mg_bfs_polymer_step_ratio_all_n.2.2.2.1
-      simpa [h0]
+      simp [h0]
     | succ k =>
       have hm : k + 1 ≥ 1 := by omega
       have hPrev := ih hm
       have hStep := thm_mg_bfs_polymer_step_ratio_all_n.2.2.1 (k + 1) hm
       have hE1 : (k + 1 + 1) - 1 = (k + 1 - 1) + 1 := by omega
-      rw [hE1, Nat.pow_succ, Nat.pow_succ]
+      rw [hE1, Nat.pow_succ (9 ^ 9), Nat.pow_succ (10 ^ 10)]
       have h1 : (9 ^ 9) ^ (k + 1 - 1) * (9 ^ 9 * natChoose (10 * (k + 1 + 1) - 1) (k + 1)) ≤
           (9 ^ 9) ^ (k + 1 - 1) * (10 ^ 10 * natChoose (10 * (k + 1) - 1) (k + 1 - 1)) :=
         Nat.mul_le_mul_left _ (Nat.le_of_lt hStep)
@@ -1089,7 +1086,6 @@ theorem thm_f1_d4_polymer_cluster_and_rg_contraction :
     unfold frSymanzikRotDefect
     rw [thm_d4_rank4_so4_isotropy i i i i, thm_d4_rank4_so4_isotropy i i j j]
     simp [kron4, hij]
-    norm_num
   have hSymZ4 : ∀ i j : Fin 4, i ≠ j → frSymanzikRotDefect z4Roots i j = 2 ∧ frSymanzikRotDefect z4Roots i j ≠ 0 := by
     intro i j hij
     have hVal : ∀ a b : Fin 4, a ≠ b → frSymanzikRotDefect z4Roots a b = 2 := by decide
@@ -1195,7 +1191,9 @@ private theorem fr_cauchy_schwarz_fin {n : ℕ} (u w : Fin n → ℝ) :
 
 private theorem fr_uvD4TransferT_entries :
     ∀ i j : Fin 3, uvD4TransferT i j = if i = j then (6 : ℚ) else 5 := by
-  decide
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [uvD4TransferT, uvD4HalfB, Matrix.mul_apply, Fin.sum_univ_three] <;> norm_num
 
 /-- Headline 4 (`Frontier F-1` Leading-Order String Tension & OS Spectral-Gap Positivity):
     1. Leading-order (minimal-surface) strong-coupling Wilson string tension `σ_0(u) = -ln u`
@@ -1220,8 +1218,8 @@ theorem thm_f1_d4_string_tension_and_os_gap_positivity :
       0 < frStringTension (β / (2 * dR)) ∧ frStringTension (β / (2 * dR)) ≤ frStringTension u) ∧
     (0 < frStringTension ((285 / 1000 : ℝ) / (2 * 2)) ∧
       0 < frStringTension ((563 / 1000 : ℝ) / (2 * 3))) ∧
-    (∀ (n : ℕ) (T : Matrix (Fin n) (Fin n) ℝ) (v0 : Fin n → ℝ) (λ0 r : ℝ),
-      Tᵀ = T → T.mulVec v0 = λ0 • v0 → 0 < r → r < 1 →
+    (∀ (n : ℕ) (T : Matrix (Fin n) (Fin n) ℝ) (v0 : Fin n → ℝ) (lam0 r : ℝ),
+      Tᵀ = T → T.mulVec v0 = lam0 • v0 → 0 < r → r < 1 →
       (∀ v : Fin n → ℝ, dotProduct v v0 = 0 →
         dotProduct (T.mulVec v) (T.mulVec v) ≤ r ^ 2 * dotProduct v v) →
       0 < -Real.log r ∧
@@ -1258,8 +1256,8 @@ theorem thm_f1_d4_string_tension_and_os_gap_positivity :
     refine ⟨hPos _ hRatPos hRatLt1, ?_⟩
     unfold frStringTension
     linarith [Real.log_le_log hu huLe]
-  have hOS : ∀ (n : ℕ) (T : Matrix (Fin n) (Fin n) ℝ) (v0 : Fin n → ℝ) (λ0 r : ℝ),
-      Tᵀ = T → T.mulVec v0 = λ0 • v0 → 0 < r → r < 1 →
+  have hOS : ∀ (n : ℕ) (T : Matrix (Fin n) (Fin n) ℝ) (v0 : Fin n → ℝ) (lam0 r : ℝ),
+      Tᵀ = T → T.mulVec v0 = lam0 • v0 → 0 < r → r < 1 →
       (∀ v : Fin n → ℝ, dotProduct v v0 = 0 →
         dotProduct (T.mulVec v) (T.mulVec v) ≤ r ^ 2 * dotProduct v v) →
       0 < -Real.log r ∧
@@ -1267,20 +1265,20 @@ theorem thm_f1_d4_string_tension_and_os_gap_positivity :
         dotProduct ((T ^ t).mulVec v) v0 = 0 ∧
         dotProduct ((T ^ t).mulVec v) ((T ^ t).mulVec v) ≤ (r ^ 2) ^ t * dotProduct v v ∧
         dotProduct v ((T ^ t).mulVec v) ≤ Real.exp (-(-Real.log r) * (t : ℝ)) * dotProduct v v) := by
-    intro n T v0 λ0 r hTsym hVac hr0 hr1 hContr
+    intro n T v0 lam0 r hTsym hVac hr0 hr1 hContr
     have hGapPos : 0 < -Real.log r := by linarith [Real.log_neg hr0 hr1]
     have hPres : ∀ w : Fin n → ℝ, dotProduct w v0 = 0 → dotProduct (T.mulVec w) v0 = 0 := by
       intro w hw
-      have hSmul : dotProduct (λ0 • v0) w = λ0 * dotProduct v0 w := by
+      have hSmul : dotProduct (lam0 • v0) w = lam0 * dotProduct v0 w := by
         simp only [dotProduct, Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
       calc dotProduct (T.mulVec w) v0
           = dotProduct v0 (T.mulVec w) := dotProduct_comm _ _
         _ = dotProduct (vecMul v0 T) w := Matrix.dotProduct_mulVec v0 T w
         _ = dotProduct (vecMul v0 Tᵀ) w := by rw [hTsym]
         _ = dotProduct (T.mulVec v0) w := by rw [Matrix.vecMul_transpose]
-        _ = dotProduct (λ0 • v0) w := by rw [hVac]
-        _ = λ0 * dotProduct v0 w := hSmul
-        _ = λ0 * dotProduct w v0 := by rw [dotProduct_comm]
+        _ = dotProduct (lam0 • v0) w := by rw [hVac]
+        _ = lam0 * dotProduct v0 w := hSmul
+        _ = lam0 * dotProduct w v0 := by rw [dotProduct_comm]
         _ = 0 := by rw [hw, mul_zero]
     have hInd : ∀ t : ℕ, ∀ v : Fin n → ℝ, dotProduct v v0 = 0 →
         dotProduct ((T ^ t).mulVec v) v0 = 0 ∧

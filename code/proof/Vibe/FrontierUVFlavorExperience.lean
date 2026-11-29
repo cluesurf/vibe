@@ -625,12 +625,12 @@ theorem thm_f4_offdiag_gst_clears_cabibbo_wall :
       ext i j
       fin_cases i <;> fin_cases j <;>
         simp [R, rot2Mat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two] <;>
-        first | ring | linear_combination hCtStSum
+        first | linear_combination hCtStSum | ring
     have hOrtR : R * Rᵀ = 1 := by
       ext i j
       fin_cases i <;> fin_cases j <;>
         simp [R, rot2Mat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two] <;>
-        first | ring | linear_combination hCtStSum
+        first | linear_combination hCtStSum | ring
     have h00_aux : -m_d * ct ^ 2 + m_s * st ^ 2 = 0 := by
       rw [hCtSq, hStSq]; field_simp [hSumNe]; ring
     have h01_aux : (m_d + m_s) * (st * ct) = b := by

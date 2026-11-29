@@ -12,6 +12,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
 import Vibe.TracklessEmergence
 import Vibe.SimulationContract
 import Vibe.SpectralAndContours
@@ -1072,7 +1073,7 @@ private theorem pdaRun_qB_acc (w : List ContourSym) :
         obtain ⟨hRest, hGe⟩ := ih s1' (() :: s2) h
         have hSum : s1'.length + (() :: s2).length = (() :: s1').length + s2.length := by
           simp only [List.length_cons]; omega
-        refine ⟨?_, by omega⟩
+        refine ⟨?_, by simp only [List.length_cons] at hGe ⊢; omega⟩
         rw [hRest, hSum]
         simp only [List.length_cons, List.replicate_succ, List.cons_append]
     | c =>
@@ -2480,7 +2481,7 @@ private theorem tsc_braidMat_laws :
     braidMatB * braidMatBInv = 1 ∧ braidMatBInv * braidMatB = 1 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · ext i j
-    refine fin2_forall ?_ ?_ ?_ ?_ i j <;>
+    fin_cases i <;> fin_cases j <;>
     · simp only [Matrix.mul_apply, Fin.sum_univ_two, braidMatA, braidMatB, Matrix.of_apply]; decide
   · intro h
     have hL : (braidMatA * braidMatB) 0 0 = 0 := by
@@ -2510,16 +2511,16 @@ private theorem tsc_braidMat_laws :
     rw [hL, hR] at hEq
     omega
   · ext i j
-    refine fin2_forall ?_ ?_ ?_ ?_ i j <;>
+    fin_cases i <;> fin_cases j <;>
     · simp only [Matrix.mul_apply, Fin.sum_univ_two, braidMatA, braidMatAInv, Matrix.of_apply, Matrix.one_apply]; decide
   · ext i j
-    refine fin2_forall ?_ ?_ ?_ ?_ i j <;>
+    fin_cases i <;> fin_cases j <;>
     · simp only [Matrix.mul_apply, Fin.sum_univ_two, braidMatA, braidMatAInv, Matrix.of_apply, Matrix.one_apply]; decide
   · ext i j
-    refine fin2_forall ?_ ?_ ?_ ?_ i j <;>
+    fin_cases i <;> fin_cases j <;>
     · simp only [Matrix.mul_apply, Fin.sum_univ_two, braidMatB, braidMatBInv, Matrix.of_apply, Matrix.one_apply]; decide
   · ext i j
-    refine fin2_forall ?_ ?_ ?_ ?_ i j <;>
+    fin_cases i <;> fin_cases j <;>
     · simp only [Matrix.mul_apply, Fin.sum_univ_two, braidMatB, braidMatBInv, Matrix.of_apply, Matrix.one_apply]; decide
 
 /-- Abelianization collapse (`B_3^{ab} ≅ ℤ`): ANY 1D invertible representation `ρ : Fin 2 → R`
