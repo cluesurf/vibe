@@ -1320,7 +1320,67 @@ private def manifest_Frontier8EmpiricalValence : List Unit := [
   checkHeadline (@Vibe.Frontier8.thm_f8_ev_falsifiability_and_hard_problem_boundary)
 ]
 
-/-- Complete `915`-theorem manifest aggregator summing ALL `97` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Frontier9LorentzPoincare` (6 headline theorems). -/
+private def manifest_Frontier9LorentzPoincare : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_symanzik_nnn_isotropic_cancellation),
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_discrete_poincare_algebra_closure),
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_relativistic_clock_time_dilation_exact),
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_causal_poisson_sprinkling_isotropy),
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_grb_o6_suppression_bound),
+  checkHeadline (@Vibe.Frontier9.thm_f9_u3_tier_c_fixed_lattice_nogo_boundary)
+]
+
+/-- `Vibe.Frontier9YMContinuumReduction` (6 headline theorems). -/
+private def manifest_Frontier9YMContinuumReduction : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_d4_reflection_positivity),
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_d4_symanzik_tree_rotational_cancellation),
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_tomboulis_peierls_vortex_mass_gap_propagation),
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_wilson_flow_monotonicity_and_scale),
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_continuum_extrapolation_error_bound),
+  checkHeadline (@Vibe.Frontier9.thm_f9_ym_clay_millennium_honest_boundary)
+]
+
+/-- `Vibe.Frontier9D4PerturbationCoupling` (6 headline theorems). -/
+private def manifest_Frontier9D4PerturbationCoupling : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_one_loop_lambda_decomposition),
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_two_loop_alpha_em_sensitivity),
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_scheme_transformation_covariance),
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_heat_kernel_seeley_dewitt_ratio),
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_zero_parameter_falsification_criterion),
+  checkHeadline (@Vibe.Frontier9.thm_f9_uv_irreducible_coupling_parameter_theorem)
+]
+
+/-- `Vibe.Frontier9CosmoBackreaction` (6 headline theorems). -/
+private def manifest_Frontier9CosmoBackreaction : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_inhomogeneous_radiation_decay),
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_unimodular_covariant_conservation_split),
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_holographic_cheeger_eos),
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_holographic_tracking_ratio),
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_weinberg_structure_bound),
+  checkHeadline (@Vibe.Frontier9.thm_f9_cc_why_now_honest_decomposition)
+]
+
+/-- `Vibe.Frontier9YukawaHierarchy` (6 headline theorems). -/
+private def manifest_Frontier9YukawaHierarchy : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_hyperbolic_geodesic_suppression),
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_georgi_jarlskog_gut_ratios),
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_koide_invariant_exact),
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_type1_seesaw_suppression),
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_froggatt_nielsen_scaling_identities),
+  checkHeadline (@Vibe.Frontier9.thm_f9_fl_parameter_compression_honest_accounting)
+]
+
+/-- `Vibe.Frontier9QualiaIndependence` (6 headline theorems). -/
+private def manifest_Frontier9QualiaIndependence : List Unit := [
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_structural_isomorphism_preserves_physics),
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_inverted_qualia_model_existence),
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_zombie_model_existence),
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem),
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration),
+  checkHeadline (@Vibe.Frontier9.thm_f9_qi_empirical_pci_valence_orthogonality)
+]
+
+/-- Complete `951`-theorem manifest aggregator summing ALL `103` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1418,4 +1478,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Frontier8BareCoupling.length +
   manifest_Frontier8DynamicalCC.length +
   manifest_Frontier8DiscreteFlavor.length +
-  manifest_Frontier8EmpiricalValence.length
+  manifest_Frontier8EmpiricalValence.length +
+  manifest_Frontier9LorentzPoincare.length +
+  manifest_Frontier9YMContinuumReduction.length +
+  manifest_Frontier9D4PerturbationCoupling.length +
+  manifest_Frontier9CosmoBackreaction.length +
+  manifest_Frontier9YukawaHierarchy.length +
+  manifest_Frontier9QualiaIndependence.length

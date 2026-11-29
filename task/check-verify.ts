@@ -103,6 +103,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/frontier-uv-flavor-phenomenal.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/frontier8-bare-coupling-derivation.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/frontier8-discrete-flavor-ckm.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/frontier9-d4-perturbation-coupling.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/frontier9-yukawa-hierarchy.ts', strictStandalone: true },
   // Gravity, Plebanski BF, holography, hardware slice, condensate & dark sector
   { group: 'gravity', relPath: 'test/verify/null-cone-bf-holography-hardware.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/condensate-flux-dark-sector.ts', strictStandalone: true },
@@ -112,12 +114,16 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/frontier8-lorentz-3p1d-boost.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/frontier8-ym-d4-monte-carlo.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/frontier8-dynamical-cc-horizon.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier9-lorentz-poincare.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier9-ym-continuum-scaling.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier9-cosmo-backreaction-desi.ts', strictStandalone: true },
   // Agency, valence geometry, discrete synergy & empirical protocols
   { group: 'agency', relPath: 'test/verify/agency-valence-synergy-protocol.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/empirical-affect-tms-power-pipeline.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/experiential-boundary-dynamics.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/bare-u-multibody-4d-persistence.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier8-empirical-valence-protocol.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/frontier9-empirical-benchmark.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

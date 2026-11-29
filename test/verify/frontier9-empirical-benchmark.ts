@@ -23,7 +23,7 @@ const DEFAULT_RUST_JSON_PATH = resolve(
 )
 const REGISTERED_REPORT_PATH = resolve(
   THIS_DIR,
-  '../../research/registered-report-valence-pci.md',
+  '../../note/registered-report-valence-pci.md',
 )
 
 const START_MS = performance.now()

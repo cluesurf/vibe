@@ -95,6 +95,12 @@ import Vibe.Frontier8BareCoupling
 import Vibe.Frontier8DynamicalCC
 import Vibe.Frontier8DiscreteFlavor
 import Vibe.Frontier8EmpiricalValence
+import Vibe.Frontier9LorentzPoincare
+import Vibe.Frontier9YMContinuumReduction
+import Vibe.Frontier9D4PerturbationCoupling
+import Vibe.Frontier9CosmoBackreaction
+import Vibe.Frontier9YukawaHierarchy
+import Vibe.Frontier9QualiaIndependence
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite

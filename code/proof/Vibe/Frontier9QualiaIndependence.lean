@@ -61,7 +61,7 @@ plus zero-correlation orthogonality for 2D `(PCI, Valence)` empirical human benc
   PCI and EEG valence/arousal benchmarks in `code/compute/frontiers/empirical-valence-p9-rust/`.
 - **Tier C (Honest Experimental & Ontological Boundary):**
   Raw prospective human TMS-EEG laboratory acquisition remains an external experimental step
-  governed by the Stage-1 registered report protocol (`research/registered-report-valence-pci.md`),
+  governed by the Stage-1 registered report protocol (`note/registered-report-valence-pci.md`),
   and `AxiomE` remains an explicit psychophysical bridge postulate rather than a deduction from
   third-person structure alone.
 
