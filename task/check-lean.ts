@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 843
+const MIN_HEADLINE_THEOREM_COUNT = 879
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -966,6 +966,48 @@ const REQUIRED_THEOREMS = [
   'thm_bz_quantum_zeno_freezing_bound',
   'thm_bz_chsh_classical_cap_and_shared_past_bound',
   'thm_bz_counting_vs_born_divergence',
+  // Vibe.MultiBodyPersistence3434 (6 headline: hyperbolic ballistic dilution, open-sink active building necessity, C-odd value arrow eq zero, non-amenable boundary dominance >17/18, hierarchical macro-micro viability, NineRoleState conservation)
+  'thm_mbp_hyperbolic_ballistic_dilution_bound',
+  'thm_mbp_active_building_open_sink_necessity',
+  'thm_mbp_c_odd_value_arrow_equilibrium_zero',
+  'thm_mbp_nonamenable_boundary_dominance',
+  'thm_mbp_hierarchical_macro_micro_viability',
+  'thm_mbp_multibody_conservation_on_3434',
+  // Vibe.TracklessAndSpectralClosure (6 headline: trackless SimulationContract, 4y^2+5y-3=0 spectral quadratic survivor & Depth-3/6 brackets, 2-stack PDA & 3D horosphere 4r^2+2, T4/T5/antipodal parallel lines, 26 open models ARS/braid/25^T causal-cone closure, Q3c 16^-d & Q4 symplectic lift vs bare-U leakage)
+  'thm_tsc_trackless_simulation_contract',
+  'thm_tsc_spectral_quadratic_survivor_test',
+  'thm_tsc_two_pda_horosphere_contour',
+  'thm_tsc_honeycomb_t4_t5_and_antipodal_lines',
+  'thm_tsc_open_models_structural_closure',
+  'thm_tsc_bare_u_q3c_and_q4_bounds',
+  // Vibe.StandardModelPrecision (6 headline: D_4 Symanzik O(a^4) isotropy, QED Ward-Takahashi & 16-Weyl charge sum rules, Sirlin Delta_r / KK S,T,U decoupling, 3x3 unitary GIM cancellation, Pati-Salam 3B+L proton stability vs SO(10) M_X^4, D_4 tadpole & Z_V/Z_A)
+  'thm_smp_d4_symanzik_o_a4_isotropy',
+  'thm_smp_qed_ward_and_charge_quantization',
+  'thm_smp_ew_custodial_and_delta_r_bounds',
+  'thm_smp_fcnc_gim_cancellation',
+  'thm_smp_proton_ps_vs_so10_stability',
+  'thm_smp_d4_tadpole_and_zv_za_identities',
+  // Vibe.FlavorAndHiggsClosure (6 headline: diagonal Cabibbo wall vs 2x2 GST, Koide Q=2/3 & 2'' splitting bracket, dilute U_* Z_3 dephasing & D_*=13 radion, 592=472+120 SO(10) Higgs Hessian PSD & 36 Goldstones, Sakharov no-gos & Nelson-Barr theta_tree=0, Q_8<2T spinor x 3D CKR spin-statistics lock vs SWAP_3)
+  'thm_fhc_cabibbo_diagonal_wall_and_offdiag_gst',
+  'thm_fhc_koide_two_thirds_and_2pp_splitting',
+  'thm_fhc_dilute_ustar_z3_dephasing_and_radion',
+  'thm_fhc_so10_higgs_hessian_psd_certificate',
+  'thm_fhc_sakharov_equilibrium_and_nb_theta',
+  'thm_fhc_dynamical_spin_statistics_wp1_bridge',
+  // Vibe.FrontierLorentzYMCC (6 headline: random-foliation W(F_4) mean vs variance & Euclidean D_4 O(p^4) Wick isotropy, D_4 polymer/KP/Symanzik RG & Wilson string tension / OS-RP gap, unimodular 24-cell Plebanski & Kaloper-Padilla EWSB vacuum-energy decoupling)
+  'thm_u3_random_foliation_wf4_cancels_cp_mean',
+  'thm_u3_euclidean_os_wick_isotropic_dispersion',
+  'thm_f1_d4_polymer_cluster_and_rg_contraction',
+  'thm_f1_d4_string_tension_and_os_gap_positivity',
+  'thm_f3_unimodular_24cell_ewsb_cc_decoupling',
+  'thm_f3_kaloper_padilla_sequestering_identity',
+  // Vibe.FrontierUVFlavorExperience (6 headline: D_4 non-self-duality/RG injectivity & asymptotic-safety fixed-point / AF no-go bounds, off-diagonal GST clearing diagonal Cabibbo wall & Vandermonde/Koide flavor moduli lower bounds, Formal Model-Theoretic Phenomenal Independence Theorem & C-odd base-valence invariants)
+  'thm_f2_d4_non_self_duality_and_scheme_spread',
+  'thm_f2_asymptotic_safety_fixed_point_bounds',
+  'thm_f4_offdiag_gst_clears_cabibbo_wall',
+  'thm_f4_flavor_parameter_counting_lower_bound',
+  'thm_f5_phenomenal_independence_no_go',
+  'thm_f5_valence_bridge_invariants_from_base',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

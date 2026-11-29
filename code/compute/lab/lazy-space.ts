@@ -293,6 +293,14 @@ export class LazyRun {
     }
 
     const { space, state, background } = this
+    const bgPair = (background + 1) * 3 + background + 1
+
+    if (rule.first[bgPair] !== background || rule.second[bgPair] !== background) {
+      throw new Error(
+        `lazy-space: rule moves the uniform background ${background} ((${background}, ${background}) -> (${rule.first[bgPair]}, ${rule.second[bgPair]}))`,
+      )
+    }
+
     const c = this.colors.length
     const t = this.rounds + 1
     const ceiling = this.r0 + c * t
@@ -327,6 +335,12 @@ export class LazyRun {
           state.delete(j)
         } else {
           state.set(j, b)
+        }
+
+        if (state.size > this.supportCap) {
+          this.stopped = true
+
+          return false
         }
       }
     }

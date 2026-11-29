@@ -83,6 +83,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'universality', relPath: 'test/verify/associative-computing-potter-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/hyperbolic-associative-memory-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/compute-models-and-optimizations-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/paper0020-op3-4-and-open-models-3434.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
   { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
@@ -96,15 +97,21 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/sm-native-three-generations.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/sm-bare-radion-flavor-uv-audit.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/sm-chiral-lattice-qcd-leptogenesis.ts', strictStandalone: false },
+  { group: 'standard-model', relPath: 'test/verify/sm-qed-atomic-g2.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-ew-decays-fcnc-proton.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-flavor-cabibbo-neutrino-higgs-quench.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/frontier-uv-flavor-phenomenal.ts', strictStandalone: true },
   // Gravity, Plebanski BF, holography, hardware slice, condensate & dark sector
   { group: 'gravity', relPath: 'test/verify/null-cone-bf-holography-hardware.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/condensate-flux-dark-sector.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/hardware-qasm-noise-sweep.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/unified-d4-gauge-gravity-flux.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier-lorentz-ym-unimodular-cc.ts', strictStandalone: true },
   // Agency, valence geometry, discrete synergy & empirical protocols
   { group: 'agency', relPath: 'test/verify/agency-valence-synergy-protocol.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/empirical-affect-tms-power-pipeline.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/experiential-boundary-dynamics.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/bare-u-multibody-4d-persistence.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

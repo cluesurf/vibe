@@ -26,6 +26,8 @@ check, and negative control stays in git under a strict three-tier
 boundary separating bare QCA runs from background-field bridges and
 continuum EFT benchmarks.
 
+- [**Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb**](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf)
+  (Nov 28, 2026)
 - [**Quantum Dynamics on the Fixed 4D `{3,4,3,4}` Hyperbolic Honeycomb**](https://zenodo.org/records/24568984)
   (Nov 26, 2026)
 - [**A Reversible Ternary Quantum Cellular Automaton on the 4D `{3,4,3,4}` Honeycomb**](https://zenodo.org/records/24503628)
@@ -90,7 +92,7 @@ function applyBeatInverse(state: State): State {
 [`test/registry.csv`](test/registry.csv),
 [`test/mesh.csv`](test/mesh.csv), and
 [`test/catalog.csv`](test/catalog.csv) are synchronized 1-to-1 at exact
-**`1,790` canonical rows** (`0` duplicates, `0` orphans, `0` diffs).
+**`1,845` canonical rows** (`0` duplicates, `0` orphans, `0` diffs).
 That number is a **cumulative research archive**, not a scoreboard:
 retired rules, failed self-keeping runs, negative controls, and early
 flat-box explorations stay intact in git alongside the curated Tier
@@ -99,29 +101,45 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/Vibe/`](code/proof/Vibe/): Lean `4.35.0` proof suite (`34`
-  `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat}.lean`,
-  `Vibe/StandardModelMathlib.lean` built on Mathlib `v4.35.0`, and root
-  `Vibe.lean`, `383` substantive headline / `493` public theorems, `0`
-  `sorry`, `0` `axiom`, `0` `native_decide`, `pnpm check:lean`,
-  fail-closed)
-- [`test/verify/`](test/verify/): `59` deterministic verification
-  scripts (`56` standalone zero-import plus `3` importing `@/code/`)
-  covering the `{3,4,3,4}` spectral collapse (`[11.439047, 11.443713]`),
-  unconditional zero-truncation 4D `D_4` mass gap (`SU(2): 0.277274`,
-  `SU(3): 0.546000`), all-radius `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY
-  holography (`d = 8 -> 40 -> >= 98`), ballistic no-compacton and
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`113`
+  `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
+  `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
+  `Vibe/StandardModelMathlib.lean` built on Mathlib `v4.35.0`, root
+  `Vibe.lean`, and `Statements.lean`, `879` substantive headline /
+  `1,627` public theorems, `0` `sorry`, `0` `axiom`, `0`
+  `native_decide`, `pnpm check:lean`, fail-closed)
+- [`test/verify/`](test/verify/): `86` deterministic verification
+  scripts (`82` standalone plus `4` importing `@/code/`), with `42` gated suites
+  and `10` automated in-memory mutant negative controls under
+  `pnpm check:verify` covering the `{3,4,3,4}` spectral collapse
+  (`[11.441928, 11.443219]`), unconditional zero-truncation 4D `D_4`
+  mass gap (`SU(2): 0.277274`, `SU(3): 0.546000`), all-radius
+  `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY holography
+  (`d = 8 -> 40 -> >= 98`), ballistic no-compacton and
   `Z[omega][1/7]` `k = 3` trion, scattering, `28`-gate Turing
-  universality, 1-hop horizon, finite-range chiral wall, Cayley-4-form
-  SMG, Nelson-Barr CP, relational gauge and fermions, native three
-  generations, lattice QCD and leptogenesis, and bare radion / flavor /
-  UV stiffness audits
+  universality and trackless emergent universality, associative
+  computing and hyperbolic memory, 1-hop horizon, finite-range chiral
+  wall, Cayley-4-form SMG, Nelson-Barr CP, relational gauge and
+  fermions, native three generations, lattice QCD and leptogenesis,
+  precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
+  multi-body bare-`U` persistence and 227-model closure, discrete-beat
+  Lorentz/Yang-Mills/unimodular-CC/UV-coupling/flavor/phenomenal-independence
+  frontiers, Plebanski BF gravity and hardware QASM noise sweeps, and
+  agency, valence, and experiential boundary dynamics
+- [`test/model-table/`](test/model-table/): `227`-model computation
+  classification table across `3` CSV parts (`201`
+  `emerges_with_structure`, `26` `excluded`, `0` `open`;
+  `pnpm check:model-table`, fail-closed)
 - [`code/`](code/): Coxeter `{3,4,3,4}` engine, exact cyclotomic QCA
   rules, operators, and measurement library
 - [`test/experiment/`](test/experiment/): deterministic registered
   experiments (`pnpm rerun E-GRV-0163`, `pnpm rerun E-FND-0190`)
 - [`text/0018-emergent-physics-on-the-fixed-honeycomb/`](text/0018-emergent-physics-on-the-fixed-honeycomb/):
   LaTeX source and 64-page PDF for Paper `0018`
+- [`text/0019-exact-holography-and-dynamics-on-the-honeycomb/`](text/0019-exact-holography-and-dynamics-on-the-honeycomb/):
+  LaTeX source and 48-page PDF for Paper `0019`
+- [`text/0020-reversible-cellular-automata-on-the-4d-honeycomb/`](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/):
+  LaTeX source and 28-page PDF for Paper `0020`
 - [`note/experimental-methodology.md`](note/experimental-methodology.md)
   and [`note/architecture.md`](note/architecture.md): grading rubric,
   controls, and codebase map
@@ -149,14 +167,18 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Verify the Lean 4.35.0 proof suite (34 files, 383 headline theorems)
+# Run all 35 gated verification suites + 10 in-memory mutant controls
+pnpm check:verify
+
+# Verify the Lean 4.35.0 proof suite (107 files, 843 headline theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
-# Catalog integrity, build, and formatting
+# Catalog, model table, build, and formatting
 pnpm check:labels
 pnpm check:constants
 pnpm check:coverage
+pnpm check:model-table
 pnpm make
 pnpm lint
 pnpm format
@@ -169,12 +191,13 @@ Typical dev workflow:
    [`test/experiment/`](test/experiment/).
 2. Run `pnpm rerun <CODE>` to verify gates and negative controls, and
    `pnpm test` to confirm `tsc --noEmit` and core tests stay clean.
-3. For formal proofs in [`code/proof/Vibe/`](code/proof/Vibe/), run
-   `pnpm check:lean` to verify `lake build` (`0` warnings) and
-   `#print axioms`.
-4. Rebuild the paper PDF with `make` inside
-   [`text/0018-emergent-physics-on-the-fixed-honeycomb/`](text/0018-emergent-physics-on-the-fixed-honeycomb/)
-   when manuscript figures or tables change.
+3. For formal proofs in [`code/proof/`](code/proof/), run
+   `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
+   axioms`, and the `comparator.json` freeze, and run
+   `pnpm check:verify` for the `35` gated verification suites.
+4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
+   `text/0020-*`) with `make` inside its directory when figures or
+   tables change.
 
 ## License
 

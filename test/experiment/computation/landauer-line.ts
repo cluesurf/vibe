@@ -302,7 +302,7 @@ export default experiment({
         C2: flag(C2),
         instrument: flag(instrument),
       },
-      notes: `L1 and L2. Per beat, the share of starts whose register reads one value in all three runs: ${erasedShare.map(x => x.toFixed(2)).join(' ')}. Per beat, the starts where H_coarse reaches ln 3: ${fullBeats.join(' ')}. ${((Date.now() - started) / 1000).toFixed(1)} s.`,
+      notes: `L1 and L2. Per beat, the share of starts whose register reads one value in all three runs: ${erasedShare.map(x => x.toFixed(2)).join(' ')}. Per beat, the starts where H_coarse reaches ln 3: ${fullBeats.join(' ')}.`,
     })
   },
 })

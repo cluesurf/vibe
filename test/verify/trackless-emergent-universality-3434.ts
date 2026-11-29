@@ -3,7 +3,7 @@
 // Strictly standalone (ZERO external imports, ends with `export {}`), strictly deterministic
 // (ZERO Math.random(), exact BigInt O^+(4,1; Z[sqrt(2)]) matrix arithmetic), strict TypeScript
 // clean (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters), and
-// laptop-safe (< 10 s, < 200 MB RSS).
+// lightweight (< 10 s, < 200 MB RSS).
 //
 // FOUR MACHINE-CERTIFIED VERIFICATION GATES (T1-T4):
 //   GATE T1: Sharp Trackless Collision-Symmetry & Reversible Nucleation Barriers:

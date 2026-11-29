@@ -945,7 +945,7 @@ export default experiment({
         quotientMatrixAgrees: quotientMatrixAgrees ? 1 : 0,
         quotientBlindAgrees: quotientBlind ? 1 : 0,
       },
-      notes: `L1, exact. The finiteness of meetings past round ${MEET_ROUNDS} is not shown here: it needs the orbit argument in Lean. Hyperbolic meeting counts per tile (count:tiles): ${meetingSummary.map(m => `${m.order} ${histogram(m.counts)}`).join('; ')}. Met tiles (address@rounds): ${meetingSummary.map(m => `${m.order} ${m.roundsOf.join(' ')}`).join('; ')}. Mirror coincidences: ${mirrorRepeats.slice(0, 40).join('; ') || 'none'}. D4 meeting counts (count:pairs): ${histogram(d4Counts)}; displacements per round: ${[...d4Displacements].join(' ')}. Level-4 quotient: ${quotient.docks} docks, w of order ${wOrder}, meeting counts ${histogram(quotientCounts)}. Cells on {3,4,3,4} (rule, background, tone, order): ${table}.`,
+      notes: `L1, exact. The finiteness of meetings past round ${MEET_ROUNDS} and the all-round absence of w-invariant mirrors are proved in Lean (Vibe.Compute.CoxeterOrbit3434: thm_coxeter_orbit_no_invariant_mirror, thm_coxeter_orbit_meetings_finite). Hyperbolic meeting counts per tile (count:tiles): ${meetingSummary.map(m => `${m.order} ${histogram(m.counts)}`).join('; ')}. Met tiles (address@rounds): ${meetingSummary.map(m => `${m.order} ${m.roundsOf.join(' ')}`).join('; ')}. Mirror coincidences: ${mirrorRepeats.slice(0, 40).join('; ') || 'none'}. D4 meeting counts (count:pairs): ${histogram(d4Counts)}; displacements per round: ${[...d4Displacements].join(' ')}. Level-4 quotient: ${quotient.docks} docks, w of order ${wOrder}, meeting counts ${histogram(quotientCounts)}. Cells on {3,4,3,4} (rule, background, tone, order): ${table}.`,
     })
   },
 })
