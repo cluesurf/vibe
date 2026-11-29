@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 812,
+  "theoremCount": 838,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -2899,6 +2899,66 @@
       "axioms": []
     },
     {
+      "name": "Vibe.FullSymmetry.thm_op1_full_wf4_rule_bijective_equivariant_conservative",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (cell : Fin 24 → Vibe.FullSymmetry.Sym5), Vibe.FullSymmetry.localFullWF4Inv (Vibe.FullSymmetry.localFullWF4 cell) = cell) ∧ (∀ (cell : Fin 24 → Vibe.FullSymmetry.Sym5), Vibe.FullSymmetry.localFullWF4 (Vibe.FullSymmetry.localFullWF4Inv cell) = cell) ∧ (∀ (g : Vibe.WF4Elem) (cell : Fin 24 → Vibe.FullSymmetry.Sym5), Vibe.FullSymmetry.actSym5 g (Vibe.FullSymmetry.localFullWF4 cell) = Vibe.FullSymmetry.localFullWF4 (Vibe.FullSymmetry.actSym5 g cell)) ∧ (∀ (s : Vibe.FullSymmetry.Sym5) (cell : Fin 24 → Vibe.FullSymmetry.Sym5), Vibe.FullSymmetry.countSym5 s (Vibe.FullSymmetry.localFullWF4 cell) = Vibe.FullSymmetry.countSym5 s cell) ∧ ((Vibe.FullSymmetry.localFullWF4 fun x ↦ Vibe.FullSymmetry.Sym5.empty) = fun x ↦ Vibe.FullSymmetry.Sym5.empty) ∧ Function.Bijective (Vibe.FullSymmetry.globalPCA Vibe.FullSymmetry.coxeterStep Vibe.FullSymmetry.localFullWF4) ∧ Vibe.FullSymmetry.localFullWF4 Vibe.FullSymmetry.witnessTurnFullRH Vibe.FullSymmetry.slotNNeg = Vibe.FullSymmetry.Sym5.pulse ∧ Vibe.FullSymmetry.localFullWF4 (Vibe.FullSymmetry.actSym5 Vibe.wf4Parity Vibe.FullSymmetry.witnessTurnFullRH) Vibe.FullSymmetry.slotNPos = Vibe.FullSymmetry.Sym5.pulse ∧ Vibe.FullSymmetry.actSym5 Vibe.wf4Parity (Vibe.FullSymmetry.localFullWF4 Vibe.FullSymmetry.witnessTurnFullRH) = Vibe.FullSymmetry.localFullWF4 (Vibe.FullSymmetry.actSym5 Vibe.wf4Parity Vibe.FullSymmetry.witnessTurnFullRH)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.FullSymmetry.thm_op1_k4_handed_motif_regular_wf4_orbit",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (a b c : Fin 24), ∃ g, Vibe.wf4Det g = -1 ∧ Vibe.wf4Perm g a = a ∧ Vibe.wf4Perm g b = b ∧ Vibe.wf4Perm g c = c) ∧ {q | Vibe.FullSymmetry.isHandedQuad q.1 q.2.1 q.2.2.1 q.2.2.2 = true}.card = 1152 ∧ (∀ (a b c d : Fin 24), Vibe.FullSymmetry.isHandedQuad a b c d = true → ∃ g, Vibe.wf4Perm g a = Vibe.FullSymmetry.canonA ∧ Vibe.wf4Perm g b = Vibe.FullSymmetry.canonB ∧ Vibe.wf4Perm g c = Vibe.FullSymmetry.canonC4 ∧ Vibe.wf4Perm g d = Vibe.FullSymmetry.canonD4) ∧ (∀ (g : Vibe.WF4Elem), Vibe.wf4Perm g Vibe.FullSymmetry.canonA = Vibe.FullSymmetry.canonA → Vibe.wf4Perm g Vibe.FullSymmetry.canonB = Vibe.FullSymmetry.canonB → Vibe.wf4Perm g Vibe.FullSymmetry.canonC4 = Vibe.FullSymmetry.canonC4 → Vibe.wf4Perm g Vibe.FullSymmetry.canonD4 = Vibe.FullSymmetry.canonD4 → g = Vibe.wf4Id) ∧ (∀ (a b c d x y : Fin 24), Vibe.FullSymmetry.isHandedQuad a b c d = true → Vibe.FullSymmetry.rotQFullInv a b c d (Vibe.FullSymmetry.rotQFull a b c d x) = x ∧ Vibe.FullSymmetry.rotQFull a b c d (Vibe.FullSymmetry.rotQFullInv a b c d x) = x ∧ Vibe.FullSymmetry.rotPFullInv a b c d (Vibe.FullSymmetry.rotPFull a b c d x) = x ∧ Vibe.FullSymmetry.rotPFull a b c d (Vibe.FullSymmetry.rotPFullInv a b c d x) = x ∧ Vibe.FullSymmetry.isPerpQFull a b c d (Vibe.FullSymmetry.rotPFull a b c d x) (Vibe.FullSymmetry.rotQFull a b c d y) = Vibe.FullSymmetry.isPerpQFull a b c d x y) ∧ ∀ (g : Vibe.WF4Elem) (a b c d x y : Fin 24), Vibe.FullSymmetry.isHandedQuad a b c d = true → Vibe.wf4Perm g (Vibe.FullSymmetry.rotQFull a b c d x) = Vibe.FullSymmetry.rotQFull (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g c) (Vibe.wf4Perm g d) (Vibe.wf4Perm g x) ∧ Vibe.wf4Perm g (Vibe.FullSymmetry.rotPFull a b c d x) = Vibe.FullSymmetry.rotPFull (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g c) (Vibe.wf4Perm g d) (Vibe.wf4Perm g x) ∧ Vibe.wf4Perm g (Vibe.FullSymmetry.qNorthFull a b c d x) = Vibe.FullSymmetry.qNorthFull (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g c) (Vibe.wf4Perm g d) (Vibe.wf4Perm g x) ∧ Vibe.FullSymmetry.isPerpQFull (Vibe.wf4Perm g a) (Vibe.wf4Perm g b) (Vibe.wf4Perm g c) (Vibe.wf4Perm g d) (Vibe.wf4Perm g x) (Vibe.wf4Perm g y) = Vibe.FullSymmetry.isPerpQFull a b c d x y",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.FullSymmetry.thm_op2_binary_min_state_full_wf4_rule",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (cell : Fin 24 → Bool), Vibe.FullSymmetry.localBin2Inv (Vibe.FullSymmetry.localBin2 cell) = cell) ∧ (∀ (cell : Fin 24 → Bool), Vibe.FullSymmetry.localBin2 (Vibe.FullSymmetry.localBin2Inv cell) = cell) ∧ (∀ (g : Vibe.WF4Elem) (cell : Fin 24 → Bool), Vibe.FullSymmetry.actBin2 g (Vibe.FullSymmetry.localBin2 cell) = Vibe.FullSymmetry.localBin2 (Vibe.FullSymmetry.actBin2 g cell)) ∧ (∀ (cell : Fin 24 → Bool), Vibe.FullSymmetry.countOccBin (Vibe.FullSymmetry.localBin2 cell) = Vibe.FullSymmetry.countOccBin cell) ∧ ((Vibe.FullSymmetry.localBin2 fun x ↦ false) = fun x ↦ false) ∧ (Vibe.FullSymmetry.localBin2 Vibe.FullSymmetry.binWireWitness Vibe.FullSymmetry.slotENeg = true ∧ Vibe.FullSymmetry.localBin2 Vibe.FullSymmetry.binTurnWitness Vibe.FullSymmetry.slotNNeg = true ∧ Vibe.FullSymmetry.localBin2 (Vibe.FullSymmetry.actBin2 Vibe.wf4Parity Vibe.FullSymmetry.binTurnWitness) Vibe.FullSymmetry.slotNPos = true ∧ Vibe.FullSymmetry.localBin2 Vibe.FullSymmetry.binREWitness Vibe.FullSymmetry.slotEPos = true ∧ Vibe.FullSymmetry.localBin2 Vibe.FullSymmetry.binREWitness (Vibe.FullSymmetry.rotP Vibe.FullSymmetry.canonA Vibe.FullSymmetry.canonB ⟨20, ⋯⟩) = true) ∧ Function.Bijective (Vibe.FullSymmetry.globalPCA Vibe.FullSymmetry.coxeterStep Vibe.FullSymmetry.localBin2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.FullSymmetry.thm_op2_binary_small_weight_obstructions",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (L : (Fin 24 → Bool) → Fin 24 → Bool), (∀ (g : Vibe.WF4Elem), Vibe.wf4Det g = 1 → ∀ (c : Fin 24 → Bool), Vibe.FullSymmetry.actBin2 g (L c) = L (Vibe.FullSymmetry.actBin2 g c)) → (∀ (c : Fin 24 → Bool), Vibe.FullSymmetry.countOccBin (L c) = Vibe.FullSymmetry.countOccBin c) → (∀ (a : Fin 24), L (Vibe.FullSymmetry.singleBin a) = Vibe.FullSymmetry.singleBin a) ∨ ∀ (a : Fin 24), L (Vibe.FullSymmetry.singleBin a) = Vibe.FullSymmetry.singleBin (Vibe.oppSlot a)) ∧ (∀ (a b : Fin 24), a ≠ b → b ≠ Vibe.oppSlot a → ∃ g, Vibe.wf4Det g = 1 ∧ Vibe.FullSymmetry.actBin2 g (Vibe.FullSymmetry.pairBin a b) = Vibe.FullSymmetry.pairBin a b ∧ Vibe.wf4Perm g a = b ∧ Vibe.wf4Perm g b = a) ∧ ∀ (a p q : Fin 24), Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf p) = 0 → Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf q) = 0 → Vibe.dot4 (Vibe.d4RootOf p) (Vibe.d4RootOf q) = 0 → ∃ g, Vibe.wf4Det g = 1 ∧ Vibe.FullSymmetry.actBin2 g (Vibe.FullSymmetry.pairBin a (Vibe.oppSlot a)) = Vibe.FullSymmetry.pairBin a (Vibe.oppSlot a) ∧ Vibe.wf4Perm g p = q ∧ Vibe.wf4Perm g q = p",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.FullSymmetry.thm_op2_purely_curved_hyperbolic_rails",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (a : Fin 24) (n : ℕ), Vibe.lorentzHeight (Vibe.FullSymmetry.antiRail a (n + 2)) + Vibe.lorentzHeight (Vibe.FullSymmetry.antiRail a n) = 6 * Vibe.lorentzHeight (Vibe.FullSymmetry.antiRail a (n + 1)) ∧ 6 * 5 ^ n ≤ Vibe.lorentzHeight (Vibe.FullSymmetry.antiRail a (n + 1))) ∧\n  (Vibe.lorentzHeight (Vibe.FullSymmetry.obtuseRail06 0) = 2 ∧\n      Vibe.lorentzHeight (Vibe.FullSymmetry.obtuseRail06 1) = 6 ∧\n        Vibe.lorentzHeight (Vibe.FullSymmetry.obtuseRail06 2) = 26 ∧\n          Vibe.lorentzHeight (Vibe.FullSymmetry.obtuseRail06 3) = 102 ∧\n            Vibe.lorentzHeight (Vibe.FullSymmetry.obtuseRail06 4) = 386 ∧\n              have M := Vibe.mat5Mul (Vibe.FullSymmetry.facetRefl ⟨0, ⋯⟩) (Vibe.FullSymmetry.facetRefl ⟨6, ⋯⟩);\n              have M2 := Vibe.mat5Mul M M;\n              have M3 := Vibe.mat5Mul M2 M;\n              ∀ (i j : Fin 5), (M3 i j).add (Vibe.ZSqrt2.scale 15 (M i j)) = (Vibe.ZSqrt2.scale 15 (M2 i j)).add (Vibe.mat5Id i j)) ∧\n    (∀ (K : Type) [inst : CommRing K] [inst_1 : LinearOrder K] [IsStrictOrderedRing K] (s : K), s ^ 2 = 2 → ∀ (v : Fin 5 → K), Vibe.FullSymmetry.mat5VecOver s (Vibe.mat5Mul (Vibe.FullSymmetry.facetRefl ⟨0, ⋯⟩) (Vibe.FullSymmetry.facetRefl ⟨3, ⋯⟩)) v = v → Vibe.FullSymmetry.twiceFormOver s v = 0 → ∀ (i : Fin 5), v i = 0) ∧\n      have L := Vibe.mat5Mul (Vibe.FullSymmetry.facetRefl ⟨4, ⋯⟩) (Vibe.FullSymmetry.facetRefl ⟨20, ⋯⟩);\n      Vibe.mat5Mul L L = Vibe.mat5Id ∧ Vibe.mat5Vec (Vibe.FullSymmetry.facetRefl ⟨20, ⋯⟩) Vibe.cuspVertex ≠ Vibe.cuspVertex",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.FullSymmetry.thm_op5_wf4_isotropic_kari_reduction",
+      "module": "Vibe.FullSymmetryAndMinState",
+      "signature": "(∀ (Tile : Type) (T : Vibe.FullSymmetry.DirectedWangTileSet Tile) (g : Vibe.WF4Elem) (center : Vibe.FullSymmetry.KariCell Tile) (nb : Fin 24 → Vibe.FullSymmetry.KariCell Tile), (Vibe.FullSymmetry.localKari T (Vibe.FullSymmetry.actKariCell g center) fun i ↦ Vibe.FullSymmetry.actKariCell g (nb (Vibe.wf4PermInv g i))) = Vibe.FullSymmetry.actKariCell g (Vibe.FullSymmetry.localKari T center nb)) ∧ (∀ (x y : ℤ), Vibe.twiceForm (Vibe.mat5Vec (Vibe.FullSymmetry.horoMat x y) Vibe.baseCenter) Vibe.FullSymmetry.horoDiffE = Vibe.ZSqrt2.ofInt (8 * x) ∧ Vibe.twiceForm (Vibe.mat5Vec (Vibe.FullSymmetry.horoMat x y) Vibe.baseCenter) Vibe.FullSymmetry.horoDiffN = Vibe.ZSqrt2.ofInt (8 * y)) ∧ (∀ (x1 y1 x2 y2 : ℤ), Vibe.FullSymmetry.horoMat x1 y1 = Vibe.FullSymmetry.horoMat x2 y2 → x1 = x2 ∧ y1 = y2) ∧ (∀ (Tile : Type) (T : Vibe.FullSymmetry.DirectedWangTileSet Tile), Vibe.FullSymmetry.ValidZ2Tiling T → ¬Function.Injective (Vibe.FullSymmetry.globalKari T)) ∧ (∀ (Tile : Type) (T : Vibe.FullSymmetry.DirectedWangTileSet Tile), Vibe.FullSymmetry.ValidFiniteSnakeCycle T → ¬Function.Injective (Vibe.FullSymmetry.globalKari T) ∧ ¬Function.Surjective (Vibe.FullSymmetry.globalKari T)) ∧ (∀ (Tile : Type) (T : Vibe.FullSymmetry.DirectedWangTileSet Tile), Vibe.FullSymmetry.NoInfiniteValidChain T → Function.Bijective (Vibe.FullSymmetry.globalKari T)) ∧ ¬Function.Injective (Vibe.FullSymmetry.globalKari Vibe.FullSymmetry.tileSetCycle4) ∧ ¬Function.Surjective (Vibe.FullSymmetry.globalKari Vibe.FullSymmetry.tileSetCycle4) ∧ Function.Bijective (Vibe.FullSymmetry.globalKari Vibe.FullSymmetry.tileSetEmpty1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.LineScattering.thm_line_mixed_tone_defect",
       "module": "Vibe.LineScattering",
       "signature": "∀ {α β : Type} [inst : Grind.CommRing α] (tone : β → Bool) (i x y : α) (f : β × β × β → α) (p q r : β), tone p = tone q → tone q ≠ tone r → Vibe.LineScattering.firstOrder tone i x y f (p, q, r) - Vibe.LineScattering.secondOrder tone i x y f (p, q, r) = -(x * y * (x + y)) * (f (p, q, r) + f (q, p, r))",
@@ -4029,6 +4089,66 @@
       ]
     },
     {
+      "name": "Vibe.thm_bz_chsh_classical_cap_and_shared_past_bound",
+      "module": "Vibe.BornAndZeno",
+      "signature": "(∀ (a0 a1 b0 b1 : ℚ), Vibe.isPmOne a0 → Vibe.isPmOne a1 → Vibe.isPmOne b0 → Vibe.isPmOne b1 → |Vibe.chshExpr a0 a1 b0 b1| = 2) ∧ (∀ (L : ℕ) (μ A0 A1 B0 B1 : Fin L → ℚ), (∀ (l : Fin L), 0 ≤ μ l) → ∑ l, μ l = 1 → (∀ (l : Fin L), Vibe.isPmOne (A0 l)) → (∀ (l : Fin L), Vibe.isPmOne (A1 l)) → (∀ (l : Fin L), Vibe.isPmOne (B0 l)) → (∀ (l : Fin L), Vibe.isPmOne (B1 l)) → |∑ l, μ l * Vibe.chshExpr (A0 l) (A1 l) (B0 l) (B1 l)| ≤ 2) ∧ (∀ (L : ℕ) (η : ℚ), 0 ≤ η → η ≤ 1 → ∀ (μInd μ00s μ01s μ10s μ11s A0 A1 B0 B1 : Fin L → ℚ), (∀ (l : Fin L), 0 ≤ μInd l) → ∑ l, μInd l = 1 → (∀ (l : Fin L), 0 ≤ μ00s l) → ∑ l, μ00s l = 1 → (∀ (l : Fin L), 0 ≤ μ01s l) → ∑ l, μ01s l = 1 → (∀ (l : Fin L), 0 ≤ μ10s l) → ∑ l, μ10s l = 1 → (∀ (l : Fin L), 0 ≤ μ11s l) → ∑ l, μ11s l = 1 → (∀ (l : Fin L), Vibe.isPmOne (A0 l)) → (∀ (l : Fin L), Vibe.isPmOne (A1 l)) → (∀ (l : Fin L), Vibe.isPmOne (B0 l)) → (∀ (l : Fin L), Vibe.isPmOne (B1 l)) → |Vibe.chshWeighted (fun l ↦ (1 - η) * μInd l + η * μ00s l) (fun l ↦ (1 - η) * μInd l + η * μ01s l) (fun l ↦ (1 - η) * μInd l + η * μ10s l) (fun l ↦ (1 - η) * μInd l + η * μ11s l) A0 A1 B0 B1| ≤ min 4 (2 + 2 * η)) ∧ (∀ (L : ℕ) (M : ℚ) (μ0 μ1 A0 A1 B0 B1 : Fin L → ℚ), (∀ (l : Fin L), 0 ≤ μ0 l) → ∑ l, μ0 l = 1 → (∀ (l : Fin L), 0 ≤ μ1 l) → ∑ l, μ1 l = 1 → Vibe.tvDist μ1 μ0 ≤ M → (∀ (l : Fin L), Vibe.isPmOne (A0 l)) → (∀ (l : Fin L), Vibe.isPmOne (A1 l)) → (∀ (l : Fin L), Vibe.isPmOne (B0 l)) → (∀ (l : Fin L), Vibe.isPmOne (B1 l)) → |Vibe.chshWeighted μ0 μ0 μ1 μ1 A0 A1 B0 B1| ≤ min 4 (2 + 2 * M)) ∧ (∀ (L : ℕ) (D : ℚ) (μ00 μ01 μ10 μ11 A0 A1 B0 B1 : Fin L → ℚ), (∀ (l : Fin L), 0 ≤ μ00 l) → ∑ l, μ00 l = 1 → (∀ (l : Fin L), 0 ≤ μ01 l) → ∑ l, μ01 l = 1 → (∀ (l : Fin L), 0 ≤ μ10 l) → ∑ l, μ10 l = 1 → (∀ (l : Fin L), 0 ≤ μ11 l) → ∑ l, μ11 l = 1 → Vibe.tvDist μ01 μ00 ≤ D → Vibe.tvDist μ10 μ00 ≤ D → Vibe.tvDist μ11 μ00 ≤ D → (∀ (l : Fin L), Vibe.isPmOne (A0 l)) → (∀ (l : Fin L), Vibe.isPmOne (A1 l)) → (∀ (l : Fin L), Vibe.isPmOne (B0 l)) → (∀ (l : Fin L), Vibe.isPmOne (B1 l)) → |Vibe.chshWeighted μ00 μ01 μ10 μ11 A0 A1 B0 B1| ≤ min 4 (2 + 6 * D)) ∧ 2 ^ 2 = 4 ∧ 4 < 8 ∧ ∀ (η : ℚ), 0 ≤ η → η ≤ 41 / 100 → (2 + 2 * η) ^ 2 < 8",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_bz_counting_vs_born_divergence",
+      "module": "Vibe.BornAndZeno",
+      "signature": "(∀ (n0 Δ : ℕ), 1 ≤ n0 → Vibe.countingTvEqual n0 Δ = ↑Δ / (2 * (2 * ↑n0 + ↑Δ))) ∧ (∀ (n0 : ℕ), 1 ≤ n0 → Vibe.countingTvEqual n0 0 = 0) ∧ (∀ (n0 Δ1 Δ2 : ℕ), 1 ≤ n0 → Δ1 < Δ2 → Vibe.countingTvEqual n0 Δ1 < Vibe.countingTvEqual n0 Δ2) ∧ (∀ (p : ℚ) (n0 Δ : ℕ), 0 < p → p < 1 → 1 ≤ n0 → Vibe.countingTvWeighted p n0 Δ = p * (1 - p) * ↑Δ / (↑n0 + (1 - p) * ↑Δ)) ∧ (∀ (p : ℚ) (n0 : ℕ), 0 < p → p < 1 → 1 ≤ n0 → Vibe.countingTvWeighted p n0 0 = 0) ∧ (∀ (p : ℚ) (n0 Δ1 Δ2 : ℕ), 0 < p → p < 1 → 1 ≤ n0 → Δ1 < Δ2 → Vibe.countingTvWeighted p n0 Δ1 < Vibe.countingTvWeighted p n0 Δ2) ∧ ∀ (k : Fin 6) (z : Vibe.Eis), ((Vibe.zeta6Pow6 k).mul z).normSq = z.normSq",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_bz_envariance_unique_uniform_weight",
+      "module": "Vibe.BornAndZeno",
+      "signature": "∀ (M : ℕ), 1 ≤ M → (∀ (w : Fin M → ℚ), ∑ i, w i = 1 → (∀ (σ : Equiv.Perm (Fin M)) (i : Fin M), w (σ i) = w i) → ∀ (i : Fin M), w i = 1 / ↑M) ∧ (∀ (_i : Fin M), 0 ≤ 1 / ↑M) ∧ ∑ _i, 1 / ↑M = 1 ∧ ∀ (σ : Equiv.Perm (Fin M)) (i : Fin M), (fun x ↦ 1 / ↑M) (σ i) = 1 / ↑M",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_bz_fine_grained_rational_born_rule",
+      "module": "Vibe.BornAndZeno",
+      "signature": "(∀ (K M : ℕ) (counts : Fin K → ℕ), ∑ j, counts j = M → ∃ assign, ∀ (j : Fin K), {b | assign b = j}.card = counts j) ∧ (∀ (K M : ℕ), 1 ≤ M → ∀ (counts : Fin K → ℕ), ∑ j, counts j = M → ∀ (assign : Fin M → Fin K), (∀ (j : Fin K), {b | assign b = j}.card = counts j) → ∀ (w : Fin M → ℚ), ∑ b, w b = 1 → (∀ (σ : Equiv.Perm (Fin M)) (b : Fin M), w (σ b) = w b) → (∀ (j : Fin K), ∑ b with assign b = j, w b = ↑(counts j) / ↑M) ∧ ∑ j, ↑(counts j) / ↑M = 1) ∧ ((Vibe.halfCoin2.m00.normSq = 3 ∧ Vibe.halfCoin2.m01.normSq = 1) ∧ ∃ assignD, ∀ (w : Fin 4 → ℚ), ∑ b, w b = 1 → (∀ (σ : Equiv.Perm (Fin 4)) (b : Fin 4), w (σ b) = w b) → ∑ b with assignD b = ⟨0, Vibe.thm_bz_fine_grained_rational_born_rule._proof_1⟩, w b = 3 / 4 ∧ ∑ b with assignD b = ⟨1, Vibe.thm_bz_fine_grained_rational_born_rule._proof_2⟩, w b = 1 / 4) ∧ ((Vibe.coin2.m00.normSq = 1 ∧ Vibe.coin2.m01.normSq = 3 ∧ Vibe.mMeetDiff2.m00.normSq = 1 ∧ Vibe.mMeetDiff2.m01.normSq = 3) ∧ ∃ assignC, ∀ (w : Fin 4 → ℚ), ∑ b, w b = 1 → (∀ (σ : Equiv.Perm (Fin 4)) (b : Fin 4), w (σ b) = w b) → ∑ b with assignC b = ⟨0, Vibe.thm_bz_fine_grained_rational_born_rule._proof_1⟩, w b = 1 / 4 ∧ ∑ b with assignC b = ⟨1, Vibe.thm_bz_fine_grained_rational_born_rule._proof_2⟩, w b = 3 / 4) ∧ (∃ assignM, ∀ (w : Fin 3 → ℚ), ∑ b, w b = 1 → (∀ (σ : Equiv.Perm (Fin 3)) (b : Fin 3), w (σ b) = w b) → ∑ b with assignM b = ⟨0, Vibe.thm_bz_fine_grained_rational_born_rule._proof_1⟩, w b = 1 / 3 ∧ ∑ b with assignM b = ⟨1, Vibe.thm_bz_fine_grained_rational_born_rule._proof_2⟩, w b = 2 / 3) ∧ (∀ (s : Fin 4), (Vibe.envPsi4Diag (Vibe.activeIdx6 s)).normSq = 1) ∧ ∀ (w : Fin 4 → ℚ), ∑ b, w b = 1 → (∀ (σ : Equiv.Perm (Fin 4)) (b : Fin 4), w (σ b) = w b) → ∀ (j : Fin 4), w j = 1 / 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_bz_finite_n_frequency_concentration",
+      "module": "Vibe.BornAndZeno",
+      "signature": "∀ (p : ℚ), 0 ≤ p → p ≤ 1 → ∀ (N : ℕ), ∑ x, Vibe.bornWeightN p N x = 1 ∧ ∑ x, Vibe.bornWeightN p N x * ↑(Vibe.hitsN x) = ↑N * p ∧ ∑ x, Vibe.bornWeightN p N x * (↑(Vibe.hitsN x) - ↑N * p) ^ 2 = ↑N * p * (1 - p) ∧ p * (1 - p) ≤ 1 / 4 ∧ (1 ≤ N → ∀ (ε : ℚ), 0 < ε → ∑ x with ε ≤ |↑(Vibe.hitsN x) / ↑N - p|, Vibe.bornWeightN p N x ≤ p * (1 - p) / (↑N * ε ^ 2) ∧ ∑ x with ε ≤ |↑(Vibe.hitsN x) / ↑N - p|, Vibe.bornWeightN p N x ≤ 1 / (4 * ↑N * ε ^ 2))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_bz_quantum_zeno_freezing_bound",
+      "module": "Vibe.BornAndZeno",
+      "signature": "(∀ (δ : ℚ), 0 ≤ δ → δ ≤ 1 → ∀ (N : ℕ), 1 - ↑N * δ ≤ (1 - δ) ^ N ∧ 0 ≤ (1 - δ) ^ N) ∧ (∀ (c T : ℚ), 0 ≤ c → 0 ≤ T → ∀ (N : ℕ), 1 ≤ N → c * T ^ 2 ≤ ↑N ^ 2 → ∀ (pStep : ℚ), 1 - c * T ^ 2 / ↑N ^ 2 ≤ pStep → 1 - c * T ^ 2 / ↑N ≤ pStep ^ N ∧ ∀ (ε : ℚ), 0 < ε → c * T ^ 2 < ↑N * ε → 1 - ε < pStep ^ N) ∧ (∀ (δ : ℚ), 0 ≤ δ → δ ≤ 1 → ∀ (N : ℕ), 1 ≤ N → ↑N * (1 - (1 - δ) ^ N) ≤ ↑N ^ 2 * δ) ∧ (3 / 4) ^ 2 = 9 / 16 ∧ 1 / 4 < 9 / 16",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.thm_cell16_fails_rank4_isotropy",
       "module": "Vibe.Uniqueness4D",
       "signature": "∀ (i j : Fin 4), i ≠ j → Vibe.moment4 Vibe.cell16Normals i i i i ≠ 3 * Vibe.moment4 Vibe.cell16Normals i i j j",
@@ -4747,6 +4867,46 @@
       ]
     },
     {
+      "name": "Vibe.thm_fkc_ch5b_cayley_herglotz_no_embedded_bic",
+      "module": "Vibe.FoundationalKernelClosure",
+      "signature": "(∀ (α : ℝ), Real.sin (α / 2) ≠ 0 → ∀ (g : ℂ), 1 = (Complex.exp (Complex.I * ↑α) - 1) * g ↔ 1 + 2 * g = -Complex.I * ↑(Real.cos (α / 2) / Real.sin (α / 2))) ∧ 567 / 100 < Real.cos (Real.pi / 18) / Real.sin (Real.pi / 18) ∧ (∀ (F : ℂ), 0 < F.re ∨ |F.im| < Real.cos (Real.pi / 18) / Real.sin (Real.pi / 18) → F ≠ -Complex.I * ↑(Real.cos (Real.pi / 18) / Real.sin (Real.pi / 18))) ∧ Vibe.betheCayleyIm 24 (2 * √23 / 24) = √23 ∧ Vibe.betheCayleyIm 12 (2 * √11 / 12) = √11 ∧ √11 < √23 ∧ √23 < 567 / 100 ∧ (∀ (x : ℝ), 2 * √23 / 24 ≤ |x| → |x| ≤ 1 → Vibe.betheCayleyIm 24 x ≤ √23 ∧ Vibe.betheCayleyIm 24 x < Real.cos (Real.pi / 18) / Real.sin (Real.pi / 18)) ∧ (∀ (x : ℝ), 2 * √11 / 12 ≤ |x| → |x| ≤ 1 → Vibe.betheCayleyIm 12 x ≤ √11 ∧ Vibe.betheCayleyIm 12 x < Real.cos (Real.pi / 18) / Real.sin (Real.pi / 18)) ∧ (∀ (x : ℝ), |x| < 2 * √23 / 24 → 0 < Vibe.betheCayleyReAC 24 x) ∧ ∀ (x : ℝ), |x| < 2 * √11 / 12 → 0 < Vibe.betheCayleyReAC 12 x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fkc_coxeter3434_tile_mat5_bridge",
+      "module": "Vibe.FoundationalKernelClosure",
+      "signature": "Function.Bijective ⇑Matrix.of ∧ Matrix.of Vibe.mat5Id = 1 ∧ (∀ (A B : Vibe.Mat5), Matrix.of (Vibe.mat5Mul A B) = Matrix.of A * Matrix.of B) ∧ (∀ (A : Vibe.Mat5), Matrix.of (Vibe.mat5Transpose A) = (Matrix.of A).transpose) ∧ (∀ (A : Vibe.Mat5), Vibe.mat5Det A = (Matrix.of A).det) ∧ (∀ (g : Fin 24), Matrix.of (Vibe.faceReflection g) = Vibe.Compute.Coxeter3434.gen g) ∧ (∀ (g : Fin 24), Matrix.of (Vibe.transport g) = Vibe.Compute.Coxeter3434.gen g * Matrix.of Vibe.centralInversion) ∧ (∀ (w : List (Fin 24)), Matrix.of (Vibe.evalFaceWordMat5 w) = Vibe.Compute.Coxeter3434.wordMat w) ∧ ∀ (x : Vibe.Compute.Coxeter3434.Tile), Matrix.transpose ↑x * Matrix.of Vibe.twiceGram * ↑x = Matrix.of Vibe.twiceGram ∧ Matrix.det ↑x = (-1) ^ Vibe.Compute.Coxeter3434.tileLength x",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fkc_gateset_su9_lie_rank_80",
+      "module": "Vibe.FoundationalKernelClosure",
+      "signature": "(Vibe.gsrProjMat * Vibe.gsrProjMat = 640 • Vibe.gsrProjMat ∧ Vibe.gsrProjMat.transpose = Vibe.gsrProjMat ∧ Vibe.gsrProjMat.trace = 5760) ∧ (∀ (j : Fin 44), Vibe.InSu9RealLieSym (Vibe.b7SymBasis44 j) ∧ (Vibe.b7SymBasis44 j).transpose = Vibe.b7SymBasis44 j ∧ (Vibe.b7SymBasis44 j).trace = 0 ∧ Vibe.gsrProjMat * Vibe.b7SymBasis44 j = 640 • Vibe.b7SymBasis44 j ∧ Vibe.b7SymBasis44 j * Vibe.gsrProjMat = 640 • Vibe.b7SymBasis44 j) ∧ (∀ (j : Fin 36), Vibe.InSu9RealLieSkew (Vibe.b7SkewBasis36 j) ∧ (Vibe.b7SkewBasis36 j).transpose = -Vibe.b7SkewBasis36 j ∧ (Vibe.b7SkewBasis36 j).trace = 0 ∧ Vibe.gsrProjMat * Vibe.b7SkewBasis36 j = 640 • Vibe.b7SkewBasis36 j ∧ Vibe.b7SkewBasis36 j * Vibe.gsrProjMat = 640 • Vibe.b7SkewBasis36 j) ∧ (∀ {K : Type} [inst : Field K] [CharZero K] (c : Fin 44 → K), (∀ (a b : Fin 15), ∑ j, c j * ↑(Vibe.b7SymBasis44 j a b) = 0) → ∀ (j : Fin 44), c j = 0) ∧ (∀ {K : Type} [inst : Field K] [CharZero K] (c : Fin 36 → K), (∀ (a b : Fin 15), ∑ j, c j * ↑(Vibe.b7SkewBasis36 j a b) = 0) → ∀ (j : Fin 36), c j = 0) ∧ ∀ (c : Fin 80 → ℝ), (∀ (a b : Fin 15), ∑ j, ↑(c j) * Vibe.b7Su9Basis80 j a b = 0) → ∀ (j : Fin 80), c j = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fkc_uniqueness4d_real_trig_bridge",
+      "module": "Vibe.FoundationalKernelClosure",
+      "signature": "8 * Real.cos (Real.pi / 3) ^ 2 = 2 ∧ 8 * Real.cos (Real.pi / 4) ^ 2 = 4 ∧ 8 * Real.cos (Real.pi / 5) ^ 2 = 3 + √5 ∧ 8 * Real.cos (Real.pi / 6) ^ 2 = 6 ∧ (∀ (m : ℕ), 6 ≤ m → 6 ≤ 8 * Real.cos (Real.pi / ↑m) ^ 2) ∧ ∀ (m : ℕ), 3 ≤ m → Vibe.zSqrt5ToReal (Vibe.cosSq8Lower m) ≤ 8 * Real.cos (Real.pi / ↑m) ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.thm_foata_cubic_recurrence",
       "module": "Vibe.CuspGrowth",
       "signature": "(∀ (n : ℕ), Vibe.ballShell (n + 4) + 51 * Vibe.ballShell (n + 2) = 21 * Vibe.ballShell (n + 3) + 23 * Vibe.ballShell (n + 1) ∧ Vibe.cuspShell (n + 4) + 51 * Vibe.cuspShell (n + 2) = 21 * Vibe.cuspShell (n + 3) + 23 * Vibe.cuspShell (n + 1)) ∧ (∀ (r : ℕ), Vibe.cuspShell r + 6 * Vibe.steinbergB1 r + 8 * Vibe.steinbergB3 r = Vibe.ballShell r + 12 * Vibe.steinbergB2 r) ∧ ∀ (r : ℕ), Vibe.ballShell (r + 1) + 96 * Vibe.steinbergB2 (r + 1) = 24 * Vibe.steinbergB1 (r + 1) + 96 * Vibe.steinbergB3 (r + 1)",
@@ -4928,6 +5088,46 @@
       "name": "Vibe.thm_fock_v1_quantum_stationarity",
       "module": "Vibe.Fock.Beat",
       "signature": "∀ (χ : Vibe.ChiralInvariant), Vibe.fockBeat χ (Vibe.ket Vibe.v1Config) = Vibe.ket Vibe.v1Config ∧ ∀ (t : ℕ), Vibe.iter (Vibe.fockBeat χ) t (Vibe.ket Vibe.v1Config) = Vibe.ket Vibe.v1Config ∧ Vibe.normSqOn [Vibe.v1Config] (Vibe.iter (Vibe.fockBeat χ) t (Vibe.ket Vibe.v1Config)) = Vibe.NinthLoc6.one",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fock9_beat_unitary_all_time",
+      "module": "Vibe.Fock.NineRoleState",
+      "signature": "∀ (χ : Vibe.ChiralInvariant9), (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockBounceK9 (Vibe.fockMPair9 ψ) = Vibe.fockMPair9 (Vibe.fockBounceK9 ψ)) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockBounceK9 (Vibe.fockMeet9 ψ) = Vibe.fockMeet9 (Vibe.fockBounceK9 ψ)) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockMPair9 (Vibe.fockMeet9 ψ) = Vibe.fockMeet9 (Vibe.fockMPair9 ψ)) ∧ (∀ (t : ℕ), (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.iter (Vibe.fockBeat9Dag χ) t (Vibe.iter (Vibe.fockBeat9 χ) t ψ) = ψ) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.iter (Vibe.fockBeat9 χ) t (Vibe.iter (Vibe.fockBeat9Dag χ) t ψ) = ψ) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9) (s : List Vibe.HoneycombConfig9), Vibe.SuppIn s ψ → ∃ s', Vibe.SuppIn s' (Vibe.iter (Vibe.fockBeat9 χ) t ψ)) ∧ ∀ (ψ φ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9) (s s' : List Vibe.HoneycombConfig9), Vibe.SuppIn s ψ → Vibe.SuppIn s φ → Vibe.SuppIn s' (Vibe.iter (Vibe.fockBeat9 χ) t ψ) → Vibe.SuppIn s' (Vibe.iter (Vibe.fockBeat9 χ) t φ) → Vibe.innerOn s' (Vibe.iter (Vibe.fockBeat9 χ) t ψ) (Vibe.iter (Vibe.fockBeat9 χ) t φ) = Vibe.innerOn s ψ φ ∧ Vibe.normSqOn s' (Vibe.iter (Vibe.fockBeat9 χ) t ψ) = Vibe.normSqOn s ψ) ∧ (∀ (t : ℕ), Vibe.iter (Vibe.fockBeat9 χ) t (Vibe.ket Vibe.v1Config9) = Vibe.ket Vibe.v1Config9 ∧ Vibe.normSqOn [Vibe.v1Config9] (Vibe.iter (Vibe.fockBeat9 χ) t (Vibe.ket Vibe.v1Config9)) = Vibe.NinthLoc6.one) ∧ (List.flatMap (fun r1 ↦ List.filter (fun r2 ↦ decide (r1 = r2)) (List.finRange 9)) (List.finRange 9)).length = 9 ∧ (List.flatMap (fun r1 ↦ List.filter (fun r2 ↦ decide (↑r1 < ↑r2)) (List.finRange 9)) (List.finRange 9)).length = 36 ∧ (List.flatMap (fun r1 ↦ List.filter (fun r2 ↦ decide (r1 ≠ r2)) (List.finRange 9)) (List.finRange 9)).length = 72",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fock9_charge_and_role_conservation",
+      "module": "Vibe.Fock.NineRoleState",
+      "signature": "∀ (χ : Vibe.ChiralInvariant9) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), (∀ (q : ℤ), Vibe.InObsSector9 Vibe.totalCharge9 q ψ → ∀ (t : ℕ), Vibe.InObsSector9 Vibe.totalCharge9 q (Vibe.iter (Vibe.fockBeat9 χ) t ψ)) ∧ (∀ (s : Vibe.Sign) (r : Fin 9) (n : ℤ), Vibe.InObsSector9 (Vibe.speciesCount9 s r) n ψ → ∀ (t : ℕ), Vibe.InObsSector9 (Vibe.speciesCount9 s r) n (Vibe.iter (Vibe.fockBeat9 χ) t ψ)) ∧ (∀ (l : Fin 12) (s : Vibe.Sign) (r : Fin 9) (b : Bool), Vibe.InObsSector9 (Vibe.lineSpeciesParity9 l s r) b ψ → ∀ (t : ℕ), Vibe.InObsSector9 (Vibe.lineSpeciesParity9 l s r) b (Vibe.iter (Vibe.fockBeat9 χ) t ψ)) ∧ ∀ (l : Fin 12) (s : Vibe.Sign) (r : Fin 9) (n : ℤ), Vibe.InObsSector9 (Vibe.lineSpeciesCount9 l s r) n ψ → ∀ (t : ℕ), Vibe.InObsSector9 (Vibe.lineSpeciesCount9 l s r) n (Vibe.iter (Vibe.fockBeatNoMPair9 χ) t ψ)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fock9_embed2_isometry_and_compat",
+      "module": "Vibe.Fock.NineRoleState",
+      "signature": "∀ (χ : Vibe.ChiralInvariant), (∀ (x y : Vibe.SlotState), Vibe.embed2To9 x = Vibe.embed2To9 y → x = y) ∧ (∀ (c₁ c₂ : Vibe.HoneycombConfig), Vibe.embedConfig2To9 c₁ = Vibe.embedConfig2To9 c₂ → c₁ = c₂) ∧ Vibe.embedConfig2To9 Vibe.v1Config = Vibe.v1Config9 ∧ (∀ (c : Vibe.HoneycombConfig), Vibe.totalCharge9 (Vibe.embedConfig2To9 c) = Vibe.totalCharge c ∧ Vibe.conjConfig9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.conjConfig c) ∧ Vibe.revConfig9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.revConfig c) ∧ Vibe.parityConfig9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.parityConfig c) ∧ Vibe.cpConfig9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.cpConfig c) ∧ Vibe.streamConfig9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.streamConfig c) ∧ Vibe.streamConfigInv9 (Vibe.embedConfig2To9 c) = Vibe.embedConfig2To9 (Vibe.streamConfigInv c)) ∧ (∀ (s : List Vibe.HoneycombConfig) (ψ φ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig), Vibe.SuppIn s ψ → Vibe.SuppIn (List.map Vibe.embedConfig2To9 s) (Vibe.liftVec2To9 ψ) ∧ Vibe.innerOn (List.map Vibe.embedConfig2To9 s) (Vibe.liftVec2To9 ψ) (Vibe.liftVec2To9 φ) = Vibe.innerOn s ψ φ) ∧ ∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig), Vibe.fockBeat9 (Vibe.liftChiral2To9 χ) (Vibe.liftVec2To9 ψ) = Vibe.liftVec2To9 (Vibe.fockBeat χ ψ)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_fock9_lieb_robinson_and_tcpt",
+      "module": "Vibe.Fock.NineRoleState",
+      "signature": "∀ (χ : Vibe.ChiralInvariant9), (∀ (R₀ : ℕ) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.QuantumInBall9 R₀ ψ → ∀ (t : ℕ), Vibe.QuantumInBall9 (R₀ + t) (Vibe.iter (Vibe.fockBeat9 χ) t ψ)) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockT9 (Vibe.fockT9 ψ) = ψ) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockT9 (Vibe.fockBeat9 χ (Vibe.fockT9 ψ)) = Vibe.fockBeat9Dag χ ψ) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockCP9 (Vibe.fockBeat9 χ ψ) = Vibe.fockBeat9 χ (Vibe.fockCP9 ψ)) ∧ (∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockCPT9 (Vibe.fockCPT9 ψ) = ψ) ∧ ∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9), Vibe.fockCPT9 (Vibe.fockBeat9 χ (Vibe.fockCPT9 ψ)) = Vibe.fockBeat9Dag χ ψ",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -6473,6 +6673,36 @@
       ]
     },
     {
+      "name": "Vibe.thm_u3_b41_cusp_screen_leak_exact",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "(Vibe.halfCoin2.mul Vibe.halfCoin2 = Vibe.Mat2Eis.scale 2 Vibe.coin2 ∧ Vibe.uvHalfCoinProbDiag = 3 / 4 ∧ Vibe.uvHalfCoinProbOff = 1 / 4 ∧ Vibe.uvHalfCoinProbDiag + Vibe.uvHalfCoinProbOff = 1 ∧ Vibe.uvFullCoinProbDiag = 1 / 4 ∧ Vibe.uvFullCoinProbOff = 3 / 4 ∧ Vibe.uvFullCoinProbDiag + Vibe.uvFullCoinProbOff = 1 ∧ Vibe.uvCoin2StepProbDiag = 1 / 4 ∧ Vibe.uvCoin2StepProbOff = 3 / 4 ∧ Vibe.uvFullCoinProbDiag ^ 2 = 1 / 16 ∧ Vibe.uvFullCoinProbDiag * Vibe.uvFullCoinProbOff = 3 / 16 ∧ Vibe.uvFullCoinProbDiag * Vibe.uvFullCoinProbOff + Vibe.uvFullCoinProbOff ^ 2 = 3 / 4 ∧ Vibe.uvFullCoinProbDiag ^ 2 + Vibe.uvFullCoinProbDiag * Vibe.uvFullCoinProbOff + (Vibe.uvFullCoinProbDiag * Vibe.uvFullCoinProbOff + Vibe.uvFullCoinProbOff ^ 2) = 1) ∧ ((∀ (k : ℝ), 0 < 4 - Real.cos k ^ 2 ∧ (1 / 2 * Real.sin k) ^ 2 / (1 - (1 / 2 * Real.cos k) ^ 2) = Real.sin k ^ 2 / (4 - Real.cos k ^ 2) ∧ Real.sin k ^ 2 / (4 - Real.cos k ^ 2) ≤ 1 / 4 ∧ (Real.sin k ^ 2 / (4 - Real.cos k ^ 2) = 1 / 4 ↔ Real.cos k = 0)) ∧ Real.sin (Real.pi / 2) ^ 2 / (4 - Real.cos (Real.pi / 2) ^ 2) = 1 / 4) ∧ (∀ (b : Fin 24), Vibe.uvDot4 (Vibe.uvD4Root b) (Vibe.uvD4Root b) = 2 ∧ Vibe.uvCuspPartnerWeight b = 1 / 24 ∧ Vibe.uvCuspSingletWeight * Vibe.uvCuspPartnerWeight b = 1 / 576) ∧ 1 ^ 2 + 1 ^ 2 + 1 ^ 2 + 1 ^ 2 - 2 ^ 2 = 0 ∧ {a | Vibe.uvCuspFacetHeight a = 2}.card = 6 ∧ {a | Vibe.uvCuspFacetHeight a = 6}.card = 12 ∧ {a | Vibe.uvCuspFacetHeight a = 10}.card = 6 ∧ {a | Vibe.uvCuspFacetHeight a ≠ 2}.card = 18 ∧ ∑ a with Vibe.uvCuspFacetHeight a ≠ 2, Vibe.uvCuspSingletWeight * Vibe.uvCuspPartnerWeight a = 1 / 32 ∧ ∑ a with Vibe.uvCuspFacetHeight a = 2, Vibe.uvCuspSingletWeight * Vibe.uvCuspPartnerWeight a = 1 / 96 ∧ ∑ a, Vibe.uvCuspSingletWeight * Vibe.uvCuspPartnerWeight a = 1 / 24 ∧ 1 / 32 + 1 / 96 = 1 / 24 ∧ 1 / 32 / (1 / 96) = 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_u3_discrete_beat_foliation_allows_dim4_cp_tensor",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "(Fintype.card (Fin 6 × Fin 8) = 48 ∧ (Function.Injective fun ps ↦ Vibe.uvOhMat ps.1 ps.2) ∧ (∀ (p : Fin 6) (s : Fin 8), ∃ g, Vibe.uvWF4MatQ g = Vibe.uvOhMat p s) ∧ ∀ (p : Fin 6) (s : Fin 8), Vibe.uvOhMat p s * (Vibe.uvOhMat p s).transpose = 1 ∧ (Vibe.uvOhMat p s).mulVec ![1, 0, 0, 0] = ![1, 0, 0, 0]) ∧ (Vibe.uvCPTensor.transpose = Vibe.uvCPTensor ∧ Vibe.uvCPTensor.trace = 0 ∧ Vibe.uvCPTensor ≠ 0 ∧ Vibe.uvCPTensor 0 0 = 3 ∧ ∀ (p : Fin 6) (s : Fin 8), Vibe.uvOhMat p s * Vibe.uvCPTensor * (Vibe.uvOhMat p s).transpose = Vibe.uvCPTensor) ∧ (∀ (T : Matrix (Fin 4) (Fin 4) ℚ), T.transpose = T → T.trace = 0 → ((∀ (p : Fin 6) (s : Fin 8), Vibe.uvOhMat p s * T * (Vibe.uvOhMat p s).transpose = T) ↔ ∃ c, T = c • Vibe.uvCPTensor)) ∧ (Vibe.uvWF4MatQ Vibe.uvSwap01Elem * Vibe.uvCPTensor * (Vibe.uvWF4MatQ Vibe.uvSwap01Elem).transpose = Matrix.diagonal ![-1, 3, -1, -1] ∧ Vibe.uvWF4MatQ Vibe.uvSwap01Elem * Vibe.uvCPTensor * (Vibe.uvWF4MatQ Vibe.uvSwap01Elem).transpose ≠ Vibe.uvCPTensor) ∧ ∀ (n : Fin 4 → ℚ), (∃ a, n a ≠ 0) → (Vibe.uvNormalTensor n).transpose = Vibe.uvNormalTensor n ∧ (Vibe.uvNormalTensor n).trace = 0 ∧ Vibe.uvNormalTensor n ≠ 0 ∧ ∀ (R : Matrix (Fin 4) (Fin 4) ℚ), R * R.transpose = 1 → R.mulVec n = n ∨ R.mulVec n = -n → R * Vibe.uvNormalTensor n * R.transpose = Vibe.uvNormalTensor n",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_u3_euclidean_wf4_kills_dim4_lv_tensor",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "(Fintype.card Vibe.UVWF4Elem = 1152 ∧ Function.Injective Vibe.uvWF4MatQ ∧ (∀ (g : Vibe.UVWF4Elem), Vibe.uvWF4MatQ g * (Vibe.uvWF4MatQ g).transpose = 1) ∧ (∀ (g : Vibe.UVWF4Elem), (Vibe.uvWF4MatQ g).det = ↑(Vibe.uvWF4Det g)) ∧ (∀ (g : Vibe.UVWF4Elem) (a : Fin 24), ∃ b, (Vibe.uvWF4MatQ g).mulVec (Vibe.uvD4RootQ a) = Vibe.uvD4RootQ b) ∧ ∀ (k : Fin 6), Vibe.uvWF4Det (Vibe.uvWD4PlusGen k) = 1) ∧ (∀ (T : Matrix (Fin 4) (Fin 4) ℚ), T.transpose = T → T.trace = 0 → (∀ (k : Fin 6), Vibe.uvWF4MatQ (Vibe.uvWD4PlusGen k) * T * (Vibe.uvWF4MatQ (Vibe.uvWD4PlusGen k)).transpose = T) → T = 0) ∧ (∀ (T : Matrix (Fin 4) (Fin 4) ℚ), T.transpose = T → T.trace = 0 → (∀ (g : Vibe.UVWF4Elem), Vibe.uvWF4Det g = 1 → Vibe.uvWF4MatQ g * T * (Vibe.uvWF4MatQ g).transpose = T) → T = 0) ∧ (∀ (T : Matrix (Fin 4) (Fin 4) ℚ), Vibe.uvWF4Avg T = (T.trace / 4) • 1) ∧ ∀ (T : Matrix (Fin 4) (Fin 4) ℚ), T.trace = 0 → Vibe.uvWF4Avg T = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.thm_unconditional_cusp_shell_exp",
       "module": "Vibe.CuspGrowth",
       "signature": "∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D",
@@ -6648,6 +6878,36 @@
       "name": "Vibe.thm_untwisted_anomaly_uniqueness",
       "module": "Vibe.PlebanskiDarkFlux",
       "signature": "(∀ (n : ℤ), (n • Vibe.mlD4Fprim).det = Vibe.orbPfaffian n ^ 2) ∧ ((Vibe.mlD4Triality - 1).det = 9 ∧ Vibe.orbLefschetz = -3 ∧ -(Vibe.mlD4Triality - 1).det / 3 = -3) ∧ (∀ (n : ℤ), Vibe.orbIndUntwisted n = 2 * n ^ 2 - 2 ∧ Vibe.orbIndTwisted n = 2 * n ^ 2 + 1) ∧ (∀ (n : ℤ), Vibe.orbIndUntwisted n + 2 * Vibe.orbIndTwisted n = Vibe.orbPfaffian n) ∧ (∀ (n : ℤ), Vibe.orbIndUntwisted n = 0 ↔ n = 1 ∨ n = -1) ∧ (∀ (n : ℤ), Vibe.orbIndUntwisted n = 0 → Vibe.orbIndTwisted n = 3 ∧ Vibe.orbIndUntwisted n + 2 * Vibe.orbIndTwisted n = 6) ∧ (Vibe.orbIndUntwisted 0, Vibe.orbIndTwisted 0) = (-2, 1) ∧ (Vibe.orbIndUntwisted 1, Vibe.orbIndTwisted 1) = (0, 3) ∧ (Vibe.orbIndUntwisted 2, Vibe.orbIndTwisted 2) = (6, 9) ∧ (Vibe.orbIndUntwisted 3, Vibe.orbIndTwisted 3) = (16, 19)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_uv_canonical_limit_bare_and_zeroveto",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "((∀ (l : Fin 12), ∃ g, Vibe.uvWF4Det g = 1 ∧ Vibe.uvWF4LinePerm g 0 = l) ∧ Vibe.uvIsThreeSmooth 12 ∧ 12 ∣ 288 ∧ Vibe.uvMPairEmpty.transpose = Vibe.uvMPairEmpty ∧ Vibe.uvMPairEmpty.conjTranspose * Vibe.uvMPairEmpty = 1 ∧ Vibe.uvMPairEmpty * Vibe.uvMPairEmpty.conjTranspose = 1 ∧ (∀ (i j : Fin 12), Vibe.uvMPairEmpty i j = if i = j then 1 + Vibe.UVNinth6.pairHop else Vibe.UVNinth6.pairHop) ∧ ∀ (v : Fin 12 → Vibe.UVNinth6) (i : Fin 12), 12 * Vibe.uvMPairEmpty.mulVec v i = Vibe.mpair12 Vibe.UVNinth6.zeta18 (fun k ↦ if h : k < 12 then v ⟨k, h⟩ else 0) ↑i) ∧ ((∀ (g : Vibe.UVWF4Elem), Vibe.uvWF4Det g = 1 → Vibe.uvWF4LinePerm g 0 = 0 → ∀ (l : Fin 12), Vibe.uvLineFrame (Vibe.uvWF4LinePerm g l) = Vibe.uvLineFrame 0 ↔ Vibe.uvLineFrame l = Vibe.uvLineFrame 0) ∧ (∀ (l : Fin 12), l ≠ 0 → Vibe.uvLineFrame l = Vibe.uvLineFrame 0 → ∃ g, Vibe.uvWF4Det g = 1 ∧ Vibe.uvWF4LinePerm g 0 = 0 ∧ Vibe.uvWF4LinePerm g 1 = l) ∧ (∀ (l : Fin 12), Vibe.uvLineFrame l ≠ Vibe.uvLineFrame 0 → ∃ g, Vibe.uvWF4Det g = 1 ∧ Vibe.uvWF4LinePerm g 0 = 0 ∧ Vibe.uvWF4LinePerm g 2 = l) ∧ {i | Vibe.uvSingleSpecOrbit i = 0}.card = 3 ∧ {i | Vibe.uvSingleSpecOrbit i = 1}.card = 8) ∧ (3 ∣ 288 ∧ 8 ∣ 288 ∧ Vibe.uvIsThreeSmooth 3 ∧ Vibe.uvIsThreeSmooth 8 ∧ 3 * Vibe.UVNinth6.inv3 = 1 ∧ 8 * Vibe.UVNinth6.inv8 = 1) ∧ Vibe.uvMPairSingleSpec.transpose = Vibe.uvMPairSingleSpec ∧ Vibe.uvMPairSingleSpec.conjTranspose * Vibe.uvMPairSingleSpec = 1 ∧ Vibe.uvMPairSingleSpec * Vibe.uvMPairSingleSpec.conjTranspose = 1 ∧ Vibe.uvMPairSingleSpec ⟨0, Vibe.thm_uv_canonical_limit_bare_and_zeroveto._proof_1⟩ ⟨9, Vibe.thm_uv_canonical_limit_bare_and_zeroveto._proof_2⟩ ≠ 0 ∧ Vibe.uvMPairSingleSpec ⟨1, Vibe.thm_uv_canonical_limit_bare_and_zeroveto._proof_3⟩ ⟨2, Vibe.thm_uv_canonical_limit_bare_and_zeroveto._proof_4⟩ ≠ 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_uv_gf3_edge_dual_bijection_and_gauss",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "(∀ (p : ZMod 3 × ZMod 3), Vibe.uvEdgeDualInv (Vibe.uvEdgeDualFwd p) = p) ∧ (∀ (q : ZMod 3 × ZMod 3), Vibe.uvEdgeDualFwd (Vibe.uvEdgeDualInv q) = q) ∧ Function.Bijective Vibe.uvEdgeDualFwd ∧ (∀ (q : ZMod 3 × ZMod 3), Vibe.uvEdgeDualInv q = (-(q.2 + q.1), -(q.2 - q.1))) ∧ (∀ (τ : Fin 3 → ZMod 3 × ZMod 3), Vibe.uvTriInv (Vibe.uvTriFwd τ) = τ) ∧ (∀ (as : (Fin 3 → ZMod 3) × (Fin 3 → ZMod 3)), Vibe.uvTriFwd (Vibe.uvTriInv as) = as) ∧ Function.Bijective Vibe.uvTriFwd ∧ 3 ^ 6 = 729 ∧ (∀ (u v : Fin 3) (α β : ZMod 3) (A : Fin 3 → ZMod 3), Vibe.uvVertexGaugeShift u α (Vibe.uvVertexGaugeShift v β A) = Vibe.uvVertexGaugeShift v β (Vibe.uvVertexGaugeShift u α A)) ∧ (∀ (v : Fin 3) (α β : ZMod 3) (A : Fin 3 → ZMod 3), Vibe.uvVertexGaugeShift v α (Vibe.uvVertexGaugeShift v β A) = Vibe.uvVertexGaugeShift v (α + β) A) ∧ (∀ (v : Fin 3) (α : ZMod 3) (A : Fin 3 → ZMod 3), Vibe.uvTriHolonomy (Vibe.uvVertexGaugeShift v α A) = Vibe.uvTriHolonomy A) ∧ (∀ (τ : Fin 3 → ZMod 3 × ZMod 3), Vibe.uvTriHolonomy (Vibe.uvTriFwd τ).1 = 0 ↔ (τ 0).1 + (τ 1).1 + (τ 2).1 = (τ 0).2 + (τ 1).2 + (τ 2).2) ∧ (∀ (E q : Fin 3 → ZMod 3) (δ : ZMod 3) (v : Fin 3), Vibe.uvGaussCharge (Vibe.uvPlaquetteElectricShift δ E) q v = Vibe.uvGaussCharge E q v) ∧ ∀ (E q : Fin 3 → ZMod 3), ∑ v, Vibe.uvGaussCharge E q v = -(q 0 + q 1 + q 2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.thm_uv_os_reflection_positivity_gram_and_semigroup",
+      "module": "Vibe.CanonicalUVRule",
+      "signature": "(∀ (n : ℕ) (B : Matrix (Fin n) (Fin n) ℚ), (B.transpose * B).transpose = B.transpose * B ∧ (∀ (v : Fin n → ℚ), v ⬝ᵥ (B.transpose * B).mulVec v = ∑ k, B.mulVec v k ^ 2 ∧ 0 ≤ v ⬝ᵥ (B.transpose * B).mulVec v) ∧ ∀ (m : ℕ), ((B.transpose * B) ^ m).transpose = (B.transpose * B) ^ m ∧ ∀ (v : Fin n → ℚ), 0 ≤ v ⬝ᵥ ((B.transpose * B) ^ m).mulVec v) ∧\n  (Vibe.uvD4TransferT.mulVec Vibe.uvD4VacMode = 16 • Vibe.uvD4VacMode ∧ Vibe.uvD4TransferT.mulVec Vibe.uvD4ExcMode1 = 1 • Vibe.uvD4ExcMode1 ∧ Vibe.uvD4TransferT.mulVec Vibe.uvD4ExcMode2 = 1 • Vibe.uvD4ExcMode2 ∧ Vibe.uvD4TransferT.trace = 18 ∧ Vibe.uvD4TransferT.det = 16 ∧ (∀ (v : Fin 3 → ℚ), 0 ≤ v ⬝ᵥ Vibe.uvD4TransferT.mulVec v ∧ (v ⬝ᵥ Vibe.uvD4TransferT.mulVec v = 0 ↔ v = 0)) ∧ ∀ (m : ℕ) (v : Fin 3 → ℚ), 0 ≤ v ⬝ᵥ (Vibe.uvD4TransferT ^ m).mulVec v) ∧\n    ∀ (n : ℕ) (t : ℝ) (H : Matrix (Fin n) (Fin n) ℂ),\n      H.conjTranspose = H →\n        have z := ↑t * Complex.I;\n        have Ap := 1 + z • H;\n        have Am := 1 - z • H;\n        Ap.conjTranspose = Am ∧ Am.conjTranspose = Ap ∧ Ap.conjTranspose * Ap = 1 + ↑(t ^ 2) • (H * H) ∧ Am.conjTranspose * Am = 1 + ↑(t ^ 2) • (H * H) ∧ Ap * Am = Am * Ap ∧ IsUnit Ap ∧ ∃ invA, invA * Ap = 1 ∧ Ap * invA = 1 ∧ (Am * invA).conjTranspose * (Am * invA) = 1 ∧ Am * invA * (Am * invA).conjTranspose = 1",
       "axioms": [
         "Classical.choice",
         "propext",

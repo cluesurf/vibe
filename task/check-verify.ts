@@ -67,6 +67,9 @@ const SQRT3 = Math.sqrt(3)
 const SUITE_REGISTRY: readonly SuiteSpec[] = [
   // Foundational base invariants & cross-layer anti-drift checkpoint
   { group: 'base', relPath: 'test/verify/base-invariants-checkpoint.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/canonical-uv-rule-and-lorentz-bridge.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/challenge5b-mpair-and-fock9-audit.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/open-line-bell-zeno-born-counting.ts', strictStandalone: true },
   // Universality, spectral bounds & bare-U computability
   { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: false },
@@ -76,6 +79,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'universality', relPath: 'test/verify/spectral-radius-depth5.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/trackless-emergent-universality-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/spectral-submilli-and-contours-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/paper0020-open-problems-1-2-5.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
   { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
