@@ -280,7 +280,6 @@ theorem thm_u3_random_foliation_wf4_cancels_cp_mean :
     have hScale : frVecNormSq4 (frDiag16 k) = (∑ a : Fin 4, ((frDiag16Z k a : ℚ)) ^ 2) / 4 := by
       simp only [frVecNormSq4, frDiag16, div_pow, ← Finset.sum_div]
       congr 1
-      norm_num
     rw [hScale, hZ]
     norm_num
   have hAxisAvg : (1 / 8 : ℚ) • ∑ k : Fin 8, uvNormalTensor (frAxis8 k) = 0 := by
@@ -334,12 +333,8 @@ theorem thm_u3_random_foliation_wf4_cancels_cp_mean :
   have hShortAvg : (1 / 24 : ℚ) • ∑ k : Fin 24, uvNormalTensor (frShortRoot24 k) = 0 := by
     have hCast : ∀ i : Fin 8, frShortRoot24 (Fin.castAdd 16 i) = frAxis8 i :=
       fun i => by simp [frShortRoot24, i.isLt]
-    have hNat : ∀ i : Fin 16, frShortRoot24 (Fin.natAdd 8 i) = frDiag16 i := by
-      intro i
-      have hNot : ¬ (Fin.natAdd 8 i).val < 8 := by
-        show ¬ (8 + i.val < 8)
-        omega
-      simp [frShortRoot24, hNot]
+    have hNat : ∀ i : Fin 16, frShortRoot24 (Fin.natAdd 8 i) = frDiag16 i :=
+      fun i => by simp [frShortRoot24]
     have hSplit :
         (∑ k : Fin 24, uvNormalTensor (frShortRoot24 k)) =
         (∑ k : Fin 8, uvNormalTensor (frAxis8 k)) + (∑ k : Fin 16, uvNormalTensor (frDiag16 k)) := by
@@ -1442,7 +1437,7 @@ theorem thm_f3_unimodular_24cell_ewsb_cc_decoupling :
       simp only [frUnimodU, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, hTr1]
       ring
     refine ⟨hTrU, ?_, ?_, ?_⟩
-    · simp only [frUnimodU, hTrU]
+    · simp only [frUnimodU]
       ext i j; simp
     · have hTrG : (M - (M.trace / 2) • (1 : Matrix (Fin 4) (Fin 4) ℝ)).trace = -M.trace := by
         simp only [Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, hTr1]; ring
@@ -1475,7 +1470,7 @@ theorem thm_f3_unimodular_24cell_ewsb_cc_decoupling :
     ext i j; fin_cases i <;> fin_cases j <;> simp [frMinkowskiMetric]
   have hMinkSq : frMinkowskiMetric * frMinkowskiMetric = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [frMinkowskiMetric, Matrix.mul_apply, Fin.sum_univ_four] <;> norm_num
+      simp [frMinkowskiMetric, Matrix.mul_apply, Fin.sum_univ_four]
   have hControl : ∀ (T : Matrix (Fin 4) (Fin 4) ℝ) (κ ΔV : ℝ),
       κ • (T + ΔV • (1 : Matrix (Fin 4) (Fin 4) ℝ)) - κ • T = (κ * ΔV) • 1 ∧
       (κ ≠ 0 → ΔV ≠ 0 → (κ * ΔV) • (1 : Matrix (Fin 4) (Fin 4) ℝ) ≠ 0) := by
@@ -1495,13 +1490,13 @@ theorem thm_f3_unimodular_24cell_ewsb_cc_decoupling :
     · intro hEq
       ext i j
       have hij := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℝ => M i j) hEq
-      simp only [frUnimodU, G, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
+      simp only [frUnimodU, G, Matrix.sub_apply, Matrix.smul_apply,
         smul_eq_mul] at hij ⊢
       linear_combination hij
     · intro hEq
       ext i j
       have hij := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℝ => M i j) hEq
-      simp only [frUnimodU, G, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
+      simp only [frUnimodU, G, Matrix.sub_apply, Matrix.smul_apply,
         smul_eq_mul] at hij ⊢
       linear_combination hij
   have hBianchi : ∀ (R T : ℝ → Matrix (Fin 4) (Fin 4) ℝ) (κ ΔV : ℝ),
@@ -1529,7 +1524,7 @@ theorem thm_f3_unimodular_24cell_ewsb_cc_decoupling :
         κ • T s := by
       ext i j
       have hij := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℝ => M i j) hGSub
-      simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.neg_apply,
+      simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
         smul_eq_mul] at hij ⊢
       rw [hfEq] at hij
       linear_combination hij
@@ -1745,8 +1740,10 @@ theorem thm_f3_kaloper_padilla_sequestering_identity :
       simp [frKPSequestered, hAvg2, T2]
       ring
     have h1 : frKPSequestered w2 T2 1 = -(ρ / 2) • 1 := by
+      have hT21 : T2 1 = 0 := by simp [T2]
       ext a b
-      simp [frKPSequestered, hAvg2, T2]
+      simp only [frKPSequestered, hAvg2, hT21, Matrix.sub_apply, Matrix.zero_apply,
+        Matrix.smul_apply, smul_eq_mul]
       ring
     refine ⟨hw2, h0, h1, ?_⟩
     intro hρ hEq0
