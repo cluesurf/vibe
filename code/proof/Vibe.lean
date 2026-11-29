@@ -89,6 +89,12 @@ import Vibe.StandardModelPrecision
 import Vibe.FlavorAndHiggsClosure
 import Vibe.FrontierLorentzYMCC
 import Vibe.FrontierUVFlavorExperience
+import Vibe.Frontier8LorentzBoost
+import Vibe.Frontier8YMSymanzikMC
+import Vibe.Frontier8BareCoupling
+import Vibe.Frontier8DynamicalCC
+import Vibe.Frontier8DiscreteFlavor
+import Vibe.Frontier8EmpiricalValence
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite

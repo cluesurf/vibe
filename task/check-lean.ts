@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 879
+const MIN_HEADLINE_THEOREM_COUNT = 915
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1008,6 +1008,48 @@ const REQUIRED_THEOREMS = [
   'thm_f4_flavor_parameter_counting_lower_bound',
   'thm_f5_phenomenal_independence_no_go',
   'thm_f5_valence_bridge_invariants_from_base',
+  // Vibe.Frontier8LorentzBoost (6 headline: 3+1D Lorentz boost group, D_4 vs Z^4 anisotropy, Cayley temporal dispersion, Yoshida 4th-order unitary closure, GRB astrophysical margin, discrete lattice boost obstruction)
+  'thm_f8_u3_lorentz_boost_group_and_dispersion_invariance',
+  'thm_f8_u3_d4_vs_z4_anisotropy_separation',
+  'thm_f8_u3_cayley_unitary_temporal_dispersion_bound',
+  'thm_f8_u3_yoshida_fourth_order_unitary_closure',
+  'thm_f8_u3_astrophysical_grb_lv_margin',
+  'thm_f8_u3_discrete_lattice_boost_obstruction',
+  // Vibe.Frontier8YMSymanzikMC (6 headline: D_4 triangular combinatorics & action norm, SU(2) quaternion & Cabibbo-Marinari over-relaxation, Creutz ratio cancellation, 2-loop universal scaling 51/121 & RG invariance, D_4 vs Z^4 propagator Symanzik isotropy, Clay continuum-limit scope boundary)
+  'thm_f8_ym_d4_triangular_combinatorics_and_action_norm',
+  'thm_f8_ym_su2_quaternion_and_cabibbo_marinari_overrelax',
+  'thm_f8_ym_creutz_ratio_perimeter_corner_cancellation',
+  'thm_f8_ym_two_loop_asymptotic_scaling_and_rg_invariance',
+  'thm_f8_ym_d4_vs_z4_propagator_symanzik_isotropy',
+  'thm_f8_ym_clay_continuum_gap_scope_boundary',
+  // Vibe.Frontier8BareCoupling (6 headline: 1-loop scheme conversion & Lambda invariance, Lepage-Mackenzie u_0^3/u_0^4 tadpole improvement, 2-loop RG scale sensitivity & unification, D_4 Brillouin positivity/coercivity, look-elsewhere pigeonhole coverage, F-2 scheme dependence closure)
+  'thm_f8_uv_scheme_conversion_lambda_invariance',
+  'thm_f8_uv_tadpole_improvement_mean_field',
+  'thm_f8_uv_rg_scale_sensitivity_and_unification_closure',
+  'thm_f8_uv_d4_brillouin_positivity_and_coercivity',
+  'thm_f8_uv_look_elsewhere_pigeonhole_coverage',
+  'thm_f8_uv_f2_honest_scheme_dependence_closure',
+  // Vibe.Frontier8DynamicalCC (6 headline: multi-transition radiative sequestration, CKN holographic UV/IR bound, Padmanabhan equipartition & {3,4,3,4} scaling, hyperbolic Cheeger isoperimetric residual, de Sitter horizon entropy & 55-122 dex hierarchy, Weinberg no-go & Tier C boundary)
+  'thm_f8_cc_multi_transition_radiative_sequestration',
+  'thm_f8_cc_ckn_holographic_uv_ir_bound',
+  'thm_f8_cc_padmanabhan_equipartition_and_3434_scaling',
+  'thm_f8_cc_hyperbolic_cheeger_isoperimetric_residual',
+  'thm_f8_cc_horizon_entropy_and_hierarchy_bounds',
+  'thm_f8_cc_weinberg_nogo_and_tier_c_boundary',
+  // Vibe.Frontier8DiscreteFlavor (6 headline: 3x3 Jarlskog rephasing invariance & real no-go, Wolfenstein unitarity & PDG bracket, Z_18/Z_9 cyclotomic CP phase, NNI Cabibbo interference sum rule, TBM obstruction & Cabibbo reactor sum rule, flavor parameter compression & moduli audit)
+  'thm_f8_fl_jarlskog_rephasing_and_real_nogo',
+  'thm_f8_fl_wolfenstein_unitarity_and_pdg_bracket',
+  'thm_f8_fl_zeta18_cyclotomic_cp_phase',
+  'thm_f8_fl_nni_cabibbo_interference_sum_rule',
+  'thm_f8_fl_tbm_obstruction_and_cabibbo_reactor_sum_rule',
+  'thm_f8_fl_parameter_compression_and_moduli_audit',
+  // Vibe.Frontier8EmpiricalValence (6 headline: 3-axis orthogonal dissociation, 2x2 factorial double-dissociation identifiability, Neyman-Pearson Chebyshev power bound, C-odd signed valence confound cancellation, PCI vs valence orthogonal projection, falsifiability & hard-problem boundary)
+  'thm_f8_ev_three_axis_orthogonal_dissociation',
+  'thm_f8_ev_factorial_double_dissociation_identifiability',
+  'thm_f8_ev_neyman_pearson_chebyshev_power_bound',
+  'thm_f8_ev_signed_valence_c_odd_confound_cancellation',
+  'thm_f8_ev_pci_valence_orthogonal_projection',
+  'thm_f8_ev_falsifiability_and_hard_problem_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

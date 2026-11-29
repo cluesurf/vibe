@@ -1,0 +1,92 @@
+{
+  "mode": "full",
+  "threads": 12,
+  "total_elapsed_ms": 6.892,
+  "symmetry_self_check_n12": {
+    "err_z4": 7.772e-16,
+    "err_d4": 2.226e-14,
+    "weight_err": 0.000e0
+  },
+  "bz_grid_sequence": [
+    {"n": 32, "i_tad_z4": 0.154796357533457, "i_tad_d4_bz": 0.276186452333669, "i_tad_d4_coord": 0.138093226166834, "i_tad_d4_unit_vol": 0.195293313316992, "delta_f0_ws_coord": 1.567911043922, "delta_f0_ws_unit_vol": 1.914484634202, "delta_f0_ws_nn1": 2.261058224482, "elapsed_ms": 0.328},
+    {"n": 48, "i_tad_z4": 0.154872453070598, "i_tad_d4_bz": 0.276338990115060, "i_tad_d4_coord": 0.138169495057530, "i_tad_d4_unit_vol": 0.195401173816601, "delta_f0_ws_coord": 1.570054362141, "delta_f0_ws_unit_vol": 1.916627952421, "delta_f0_ws_nn1": 2.263201542701, "elapsed_ms": 0.320},
+    {"n": 64, "i_tad_z4": 0.154899106469619, "i_tad_d4_bz": 0.276392355075307, "i_tad_d4_coord": 0.138196177537654, "i_tad_d4_unit_vol": 0.195438908541870, "delta_f0_ws_coord": 1.570802473091, "delta_f0_ws_unit_vol": 1.917376063371, "delta_f0_ws_nn1": 2.263949653651, "elapsed_ms": 0.356},
+    {"n": 96, "i_tad_z4": 0.154918150910489, "i_tad_d4_bz": 0.276430465532833, "i_tad_d4_coord": 0.138215232766417, "i_tad_d4_unit_vol": 0.195465856704820, "delta_f0_ws_coord": 1.571336190053, "delta_f0_ws_unit_vol": 1.917909780333, "delta_f0_ws_nn1": 2.264483370613, "elapsed_ms": 0.368},
+    {"n": 128, "i_tad_z4": 0.154924817701649, "i_tad_d4_bz": 0.276443802742939, "i_tad_d4_coord": 0.138221901371469, "i_tad_d4_unit_vol": 0.195475287536528, "delta_f0_ws_coord": 1.571522863661, "delta_f0_ws_unit_vol": 1.918096453941, "delta_f0_ws_nn1": 2.264670044221, "elapsed_ms": 0.576}
+  ],
+  "extrapolated_integrals": {
+    "i_tad_z4_richardson": 0.154933390231058,
+    "i_tad_z4_schwinger": 0.154933390231062,
+    "i_tad_z4_reference": 0.154933390231060,
+    "i_tad_z4_abs_err": 1.804e-15,
+    "i_tad_z4_schwinger_abs_err": 2.054e-15,
+    "i_tad_d4_bz_nn1": 0.276460949480310,
+    "i_tad_d4_coord_v2": 0.138230474740155,
+    "i_tad_d4_unit_vol_v1": 0.195487412110799,
+    "delta_f0_coord_d4_minus_z4": 1.571762775693,
+    "delta_f0_unit_vol_d4_minus_z4": 1.918336365973,
+    "delta_f0_nn1_d4_minus_z4": 2.264909956253,
+    "delta_f0_coord_massive_m025": 1.443605542094,
+    "delta_f0_coord_massive_m018": 1.499282157455,
+    "delta_f0_coord_massive_m012": 1.536402028913,
+    "delta_f0_coord_massive_extrap": 1.566097926079,
+    "delta_f0_celmaster_computed_vol1": 1.918336365973,
+    "delta_f0_celmaster_literature_ref": 1.918340000000,
+    "delta_f0_celmaster_abs_diff": 3.634e-6
+  },
+  "one_loop_matching_and_tadpole": {
+    "c_wilson_z4_su3": 0.4682013033,
+    "c_wilson_d4_su3": 0.4126982269,
+    "delta_inv_g2_su3_d4_minus_z4": -0.0555030765,
+    "lambda_msbar_over_z4_su3": 28.80933243,
+    "lambda_msbar_over_d4_su3": 19.34248887,
+    "lambda_d4_over_z4_su3": 1.48943255,
+    "so10_inv_g0_sq_wilson": 5.01684690,
+    "so10_inv_g0_sq_villain": 4.59497190,
+    "so10_inv_g0_sq_manton": 3.92830523,
+    "so10_inv_g0_sq_noncompact": 3.59497190,
+    "so10_scheme_rel_spread_wilson_vs_manton": 0.21697725,
+    "lepage_mackenzie_d4_u0": 0.88434313,
+    "lepage_mackenzie_d4_inv_g_mf_sq": 3.46912500,
+    "lepage_mackenzie_z4_u0": 0.93848195,
+    "lepage_mackenzie_z4_inv_g_mf_sq": 3.89100000
+  },
+  "look_elsewhere_k3": {
+    "max_complexity": 3,
+    "catalog_in_window_1_to_10": 420,
+    "null_targets_tested": 2000,
+    "null_hit_rate_0_1pct": 0.288000,
+    "null_hit_rate_0_5pct": 0.829500,
+    "null_hit_rate_1_0pct": 0.974000,
+    "measure_coverage_0_1pct": 0.280786,
+    "measure_coverage_0_5pct": 0.826574,
+    "measure_coverage_1_0pct": 0.973881,
+    "best_formula_for_5_016": "(ln(2)/I_tad_coord(D4))",
+    "best_value": 5.0144310208,
+    "best_complexity": 3,
+    "best_abs_err": 1.568979e-3,
+    "best_rel_err": 3.127949e-4,
+    "empirical_look_elsewhere_p_value": 0.097000
+  },
+  "look_elsewhere_k4": {
+    "max_complexity": 4,
+    "catalog_in_window_1_to_10": 4405,
+    "null_targets_tested": 2000,
+    "null_hit_rate_0_1pct": 0.967500,
+    "null_hit_rate_0_5pct": 1.000000,
+    "null_hit_rate_1_0pct": 1.000000,
+    "measure_coverage_0_1pct": 0.971541,
+    "measure_coverage_0_5pct": 1.000000,
+    "measure_coverage_1_0pct": 1.000000,
+    "best_formula_for_5_016": "ln((48*pi))",
+    "best_value": 5.0159308968,
+    "best_complexity": 4,
+    "best_abs_err": 6.910324e-5,
+    "best_rel_err": 1.377656e-5,
+    "empirical_look_elsewhere_p_value": 0.056000
+  },
+  "epistemic_verdict": {
+    "tier_a_exact": "4D Z^4 and D_4 tadpole integrals, 24-cell Wigner-Seitz Delta F_0(D_4,Z^4), and Lepage-Mackenzie u_0^3 vs u_0^4 matching verified from first principles.",
+    "tier_c_honest_closure": "1/g_0^2 = 5.016 is scheme-dependent (21.7% Wilson-vs-Manton spread on D_4) and any K <= 4 geometric-invariant hit fails the look-elsewhere null control; predicting alpha_EM(M_Z) reduces to one irreducible dynamical UV matching constant (1/g_0^2 + Delta_1(D_4))."
+  }
+}

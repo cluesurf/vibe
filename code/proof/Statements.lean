@@ -1260,7 +1260,67 @@ private def manifest_FrontierUVFlavorExperience : List Unit := [
   checkHeadline (@Vibe.Frontier.thm_f5_valence_bridge_invariants_from_base)
 ]
 
-/-- Complete `879`-theorem manifest aggregator summing ALL `91` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Frontier8LorentzBoost` (6 headline theorems). -/
+private def manifest_Frontier8LorentzBoost : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_lorentz_boost_group_and_dispersion_invariance),
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_d4_vs_z4_anisotropy_separation),
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_cayley_unitary_temporal_dispersion_bound),
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_yoshida_fourth_order_unitary_closure),
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_astrophysical_grb_lv_margin),
+  checkHeadline (@Vibe.Frontier8.thm_f8_u3_discrete_lattice_boost_obstruction)
+]
+
+/-- `Vibe.Frontier8YMSymanzikMC` (6 headline theorems). -/
+private def manifest_Frontier8YMSymanzikMC : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_d4_triangular_combinatorics_and_action_norm),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_su2_quaternion_and_cabibbo_marinari_overrelax),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_creutz_ratio_perimeter_corner_cancellation),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_two_loop_asymptotic_scaling_and_rg_invariance),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_d4_vs_z4_propagator_symanzik_isotropy),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ym_clay_continuum_gap_scope_boundary)
+]
+
+/-- `Vibe.Frontier8BareCoupling` (6 headline theorems). -/
+private def manifest_Frontier8BareCoupling : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_scheme_conversion_lambda_invariance),
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_tadpole_improvement_mean_field),
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_rg_scale_sensitivity_and_unification_closure),
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_d4_brillouin_positivity_and_coercivity),
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_look_elsewhere_pigeonhole_coverage),
+  checkHeadline (@Vibe.Frontier8.thm_f8_uv_f2_honest_scheme_dependence_closure)
+]
+
+/-- `Vibe.Frontier8DynamicalCC` (6 headline theorems). -/
+private def manifest_Frontier8DynamicalCC : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_multi_transition_radiative_sequestration),
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_ckn_holographic_uv_ir_bound),
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_padmanabhan_equipartition_and_3434_scaling),
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_hyperbolic_cheeger_isoperimetric_residual),
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_horizon_entropy_and_hierarchy_bounds),
+  checkHeadline (@Vibe.Frontier8.thm_f8_cc_weinberg_nogo_and_tier_c_boundary)
+]
+
+/-- `Vibe.Frontier8DiscreteFlavor` (6 headline theorems). -/
+private def manifest_Frontier8DiscreteFlavor : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_jarlskog_rephasing_and_real_nogo),
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_wolfenstein_unitarity_and_pdg_bracket),
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_zeta18_cyclotomic_cp_phase),
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_nni_cabibbo_interference_sum_rule),
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_tbm_obstruction_and_cabibbo_reactor_sum_rule),
+  checkHeadline (@Vibe.Frontier8.thm_f8_fl_parameter_compression_and_moduli_audit)
+]
+
+/-- `Vibe.Frontier8EmpiricalValence` (6 headline theorems). -/
+private def manifest_Frontier8EmpiricalValence : List Unit := [
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_three_axis_orthogonal_dissociation),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_factorial_double_dissociation_identifiability),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_neyman_pearson_chebyshev_power_bound),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_signed_valence_c_odd_confound_cancellation),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_pci_valence_orthogonal_projection),
+  checkHeadline (@Vibe.Frontier8.thm_f8_ev_falsifiability_and_hard_problem_boundary)
+]
+
+/-- Complete `915`-theorem manifest aggregator summing ALL `97` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1352,4 +1412,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_StandardModelPrecision.length +
   manifest_FlavorAndHiggsClosure.length +
   manifest_FrontierLorentzYMCC.length +
-  manifest_FrontierUVFlavorExperience.length
+  manifest_FrontierUVFlavorExperience.length +
+  manifest_Frontier8LorentzBoost.length +
+  manifest_Frontier8YMSymanzikMC.length +
+  manifest_Frontier8BareCoupling.length +
+  manifest_Frontier8DynamicalCC.length +
+  manifest_Frontier8DiscreteFlavor.length +
+  manifest_Frontier8EmpiricalValence.length

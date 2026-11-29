@@ -1,0 +1,79 @@
+{
+  "mode": "m3",
+  "total_elapsed_ms": 7994.18,
+  "ckm_best_nni": {
+    "family": "AsymNNI-BLM-Z18",
+    "label": "ka_u=2/3, kb_u=1/2, ka_d=1, kb_d=1/24, p1=120, p2=70(Z36)",
+    "phase1_deg": 120.0,
+    "phase2_deg": 70.0,
+    "v_us": 0.224681,
+    "v_cb": 0.039811,
+    "v_ub": 0.003247,
+    "v_td": 0.008602,
+    "j_cp": -2.71216728e-5,
+    "delta_deg": 286.438,
+    "alpha_deg": 85.800,
+    "beta_deg": 20.669,
+    "gamma_deg": 73.531,
+    "unitarity_err": 5.706e-16,
+    "chi2_6obs": 33.9896
+  },
+  "ckm_best_pure_d4_geom": {
+    "family": "PureD4-Coxeter-Z18",
+    "label": "ad=1/24, bd=1/36, cd=1/12, p1=40, p2=0",
+    "phase1_deg": 40.0,
+    "phase2_deg": 0.0,
+    "v_us": 0.242777,
+    "v_cb": 0.019676,
+    "v_ub": 0.007247,
+    "v_td": 0.006939,
+    "j_cp": -3.13428626e-5,
+    "delta_deg": 291.011,
+    "unitarity_err": 3.777e-16,
+    "chi2_6obs": 2495.0429
+  },
+  "pmns_tbm_baseline": {
+    "label": "Bare-TBM(A4/S4)",
+    "sin2_12": 0.333333,
+    "sin2_23": 0.500000,
+    "sin2_13": 0.000000,
+    "delta_deg": 0.000,
+    "j_pmns": 0.000000e0,
+    "chi2": 996.657
+  },
+  "pmns_best_cabibbo_z18": {
+    "label": "TBM + arcsin(1/sqrt(22)) @ Z18^4 (80 deg)",
+    "sin2_12": 0.316411,
+    "sin2_23": 0.488372,
+    "sin2_13": 0.022727,
+    "delta_deg": 266.571,
+    "j_pmns": -3.418906e-2,
+    "chi2": 16.878
+  },
+  "finite_subgroup_clebsch": {
+    "wf4_order": 1152,
+    "t2_order": 24,
+    "s4_order": 24,
+    "a4_order": 12,
+    "a4_distinct_sin2": [0.0000, 0.1111, 0.4444, 1.0000],
+    "a4_min_nonzero_sin_theta": 0.333333,
+    "s4_distinct_sin2": [0.0000, 0.0447, 0.1111, 0.2500, 0.3333, 0.4444, 0.5000, 0.6220, 1.0000],
+    "s4_min_nonzero_sin_theta": 0.211325,
+    "s4_hits_pdg_cabibbo": true,
+    "cyclotomic_best_sin_theta": 0.222521,
+    "cyclotomic_min_cabibbo_err": 0.002479
+  },
+  "look_elsewhere_control": {
+    "n_trials": 100000,
+    "catalog_size": 156790,
+    "pdg_best_rel_err": 0.077178,
+    "haar_hits": 9,
+    "haar_p_value": 9.999900e-5,
+    "hierarchical_hits": 29052,
+    "hierarchical_p_value": 2.905271e-1,
+    "phase_z18_hits": 87134,
+    "phase_z18_p_value": 0.871341,
+    "phase_z18_analytic_p": 0.870000,
+    "elapsed_ms": 7901.86
+  }
+}
