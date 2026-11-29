@@ -781,7 +781,7 @@ function runGate4CoxeterCheeger(): void {
   assert(maxBallVolOverArea < 18 / 17 && maxCuspVolOverArea < 18 / 17, 'Vol/Area < 18/17 for all R')
 
   // Contrast with flat R^4: Vol_4(B_r)/Area_3(S_r) = r / 4 -> infinity, h_flat(r) = 4 / r -> 0.
-  // Scope separation (M3): {3,4,3,4} supplies ONLY the O(1) dimensionless non-amenable Cheeger
+  // Scope separation (Tier A vs Tier B): {3,4,3,4} supplies ONLY the O(1) dimensionless non-amenable Cheeger
   // factor h_R in (17/18, 1]; the IR flat-FRW M_Pl^2 / R_H^2 suppression scale is an external
   // holographic input (Tier B), NOT derived from UV {3,4,3,4} shell growth.
   const flatVolOverArea40 = 40 / 4

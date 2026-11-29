@@ -507,13 +507,49 @@ for (let i = 0; i < arousalCases.length; i++) {
   maxArousalRecErr = Math.max(maxArousalRecErr, Math.abs(avgA - c.arousalA))
 }
 
+// Imperfect arousal-matching sensitivity bound check:
+// When A_+ != A_- (S_+ = A_+ + V, S_- = A_- - V), paired contrast satisfies the exact linear
+// leakage law Delta_V - V = (A_+ - A_-) / 2, hence |Delta_V - V| = |A_+ - A_-| / 2.
+const mismatchCases: readonly {
+  readonly aPlus: number
+  readonly aMinus: number
+  readonly trueV: number
+}[] = [
+  { aPlus: 12.52, aMinus: 12.5, trueV: 0.85 },
+  { aPlus: 12.4, aMinus: 12.5, trueV: -0.6 },
+  { aPlus: 48.5, aMinus: 48.0, trueV: 0.75 },
+  { aPlus: 578.0, aMinus: 576.0, trueV: 1.5 },
+] as const
+
+let maxMismatchIdentityErr = 0
+let allSignPreservedUnderSafeMismatch = true
+for (let i = 0; i < mismatchCases.length; i++) {
+  const m = mismatchCases[i]!
+  const sPlus = m.aPlus + m.trueV
+  const sMinus = m.aMinus - m.trueV
+  const deltaV = 0.5 * (sPlus - sMinus)
+  const expectedLeakage = 0.5 * Math.abs(m.aPlus - m.aMinus)
+  const actualLeakage = Math.abs(deltaV - m.trueV)
+  maxMismatchIdentityErr = Math.max(maxMismatchIdentityErr, Math.abs(actualLeakage - expectedLeakage))
+  // Sign is guaranteed preserved whenever |A_+ - A_-| < 2 |V|
+  if (Math.abs(m.aPlus - m.aMinus) < 2 * Math.abs(m.trueV)) {
+    if (Math.sign(deltaV) !== Math.sign(m.trueV)) {
+      allSignPreservedUnderSafeMismatch = false
+    }
+  }
+}
+
 recordCheck(
   'F8-3A',
   'GATE F8-3',
   'Tier A',
-  'Exact C-even arousal/salience confound cancellation & 100% valence preservation',
-  maxSalienceErr < 1e-12 && maxValenceErr < 1e-12 && maxArousalRecErr < 1e-12,
-  `salience_err=${maxSalienceErr.toExponential(2)}, valence_err=${maxValenceErr.toExponential(2)}, arousal_sep_err=${maxArousalRecErr.toExponential(2)}`,
+  'Exact C-even arousal cancellation & imperfect arousal-matching sensitivity bound |Delta_V - V| = |A_+ - A_-|/2',
+  maxSalienceErr < 1e-12 &&
+    maxValenceErr < 1e-12 &&
+    maxArousalRecErr < 1e-12 &&
+    maxMismatchIdentityErr < 1e-12 &&
+    allSignPreservedUnderSafeMismatch,
+  `salience_err=${maxSalienceErr.toExponential(2)}, valence_err=${maxValenceErr.toExponential(2)}, arousal_sep_err=${maxArousalRecErr.toExponential(2)}, mismatch_bound_err=${maxMismatchIdentityErr.toExponential(2)}, sign_preserved=${String(allSignPreservedUnderSafeMismatch)}`,
 )
 
 // Check 3B: Exact 16-channel EEG/TMS orthogonal subspace projection (P_PCI, P_val, P_res)
@@ -781,45 +817,123 @@ recordCheck(
 )
 
 // Check 4B: Distribution-free Chebyshev threshold n0 = ceil(8 / (alpha * d^2)) = 250 at d = 0.80, alpha = 0.05
-// Verify on BOTH Gaussian AND heavy-tailed unit-variance Laplace/mixture draws!
+// Stress-test with:
+//   (1) Independent H0 and H1 draws from a heavy-tailed unit-variance Gaussian mixture,
+//   (2) Independent H0 and H1 draws from an adversarial skewed two-point unit-variance distribution
+//       (q = 0.005, kurtosis ~ 200), and
+//   (3) Exact two-point Cantelli-extremal (and three-point Chebyshev-extremal) distributions on the
+//       test statistic T with Var(T) = 2 / n0 = 0.008 at tau = d / 2 = 0.40, which genuinely push
+//       the tail probability up to 95.2% (and 100% two-sided) of the 0.05 Chebyshev ceiling!
 const N_CHEB = Math.ceil(8 / (ALPHA_NOMINAL * D_TARGET * D_TARGET))
 const exactChebBound = 8 / (N_CHEB * D_TARGET * D_TARGET)
 const prngCheb = makePrng(0xf8_04_9999)
 let heavyFp = 0
 let heavyFn = 0
+let twoPtArmFp = 0
+let twoPtArmFn = 0
 
-// Unit-variance heavy-tailed symmetric mixture: 90% N(0, 0.5^2) + 10% N(0, sqrt(7.75)^2)
+// (1) Unit-variance heavy-tailed symmetric mixture: 90% N(0, 0.5^2) + 10% N(0, sqrt(7.75)^2)
 // Exact variance = 0.9 * 0.25 + 0.1 * 7.75 = 0.225 + 0.775 = 1.000
 function nextHeavyUnit(rng: Prng): number {
   return rng.next() < 0.9 ? 0.5 * rng.nextNormal() : Math.sqrt(7.75) * rng.nextNormal()
 }
 
+// (2) Adversarial skewed two-point unit-variance arm distribution (q = 0.005, excess kurtosis ~ 197):
+// X = +sqrt((1-q)/q) with prob q, X = -sqrt(q/(1-q)) with prob 1-q => E[X] = 0, Var(X) = 1 exactly.
+const ADV_Q = 0.005
+const ADV_HI = Math.sqrt((1 - ADV_Q) / ADV_Q)
+const ADV_LO = -Math.sqrt(ADV_Q / (1 - ADV_Q))
+function nextTwoPointHeavyUnit(rng: Prng): number {
+  return rng.next() < ADV_Q ? ADV_HI : ADV_LO
+}
+
 for (let r = 0; r < N_BOOT; r++) {
-  let s1 = 0
-  let s2 = 0
+  // Independent H0 and H1 draws for heavy-tailed mixture
+  let s1H0 = 0
+  let s2H0 = 0
+  let s1H1 = 0
+  let s2H1 = 0
   for (let i = 0; i < N_CHEB; i++) {
-    s1 += nextHeavyUnit(prngCheb)
-    s2 += nextHeavyUnit(prngCheb)
+    s1H0 += nextHeavyUnit(prngCheb)
+    s2H0 += nextHeavyUnit(prngCheb)
+    s1H1 += nextHeavyUnit(prngCheb)
+    s2H1 += nextHeavyUnit(prngCheb)
   }
-  const diffH0 = (s1 - s2) / N_CHEB
-  const diffH1 = D_TARGET + diffH0
+  const diffH0 = (s1H0 - s2H0) / N_CHEB
+  const diffH1 = D_TARGET + (s1H1 - s2H1) / N_CHEB
   if (diffH0 >= D_TARGET / 2) heavyFp++
   if (diffH1 <= D_TARGET / 2) heavyFn++
+
+  // Independent H0 and H1 draws for adversarial skewed two-point per-sample distribution
+  let a1H0 = 0
+  let a2H0 = 0
+  let a1H1 = 0
+  let a2H1 = 0
+  for (let i = 0; i < N_CHEB; i++) {
+    a1H0 += nextTwoPointHeavyUnit(prngCheb)
+    a2H0 += nextTwoPointHeavyUnit(prngCheb)
+    a1H1 += nextTwoPointHeavyUnit(prngCheb)
+    a2H1 += nextTwoPointHeavyUnit(prngCheb)
+  }
+  const advDiffH0 = (a1H0 - a2H0) / N_CHEB
+  const advDiffH1 = D_TARGET + (a1H1 - a2H1) / N_CHEB
+  if (advDiffH0 >= D_TARGET / 2) twoPtArmFp++
+  if (advDiffH1 <= D_TARGET / 2) twoPtArmFn++
 }
 
 const heavyFpRate = heavyFp / N_BOOT
 const heavyFnRate = heavyFn / N_BOOT
+const twoPtArmFpRate = twoPtArmFp / N_BOOT
+const twoPtArmFnRate = twoPtArmFn / N_BOOT
+
+// (3) Adversarial two-point extremal distribution on the test statistic T (exact Var(T) = 2 / N_CHEB):
+// Under H0 (mean 0): T in {-v/tau, +tau} with P(T = +tau) = v / (v + tau^2) = 0.047619... (Cantelli-tight)
+// Under H1 (mean d): T in {d - tau, d + v/tau} with P(T = d - tau) = v / (v + tau^2) (Cantelli-tight)
+const tauMid = D_TARGET / 2
+const varStat = 2 / N_CHEB
+const pTwoPtExtremal = varStat / (varStat + tauMid * tauMid) // 0.008 / 0.168 = 0.0476190476...
+const negAtomOffset = varStat / tauMid // 0.02
+const twoPtMeanCheck = pTwoPtExtremal * tauMid + (1 - pTwoPtExtremal) * -negAtomOffset
+const twoPtVarCheck =
+  pTwoPtExtremal * tauMid * tauMid + (1 - pTwoPtExtremal) * negAtomOffset * negAtomOffset
+
+// Independent Monte Carlo draws from the two-point extremal H0 and H1 laws (20,000 draws each)
+const N_EXT_MC = 20000
+let extFp = 0
+let extFn = 0
+for (let r = 0; r < N_EXT_MC; r++) {
+  const tH0Ext = prngCheb.next() < pTwoPtExtremal ? tauMid : -negAtomOffset
+  const tH1Ext = prngCheb.next() < pTwoPtExtremal ? D_TARGET - tauMid : D_TARGET + negAtomOffset
+  if (tH0Ext >= tauMid) extFp++
+  if (tH1Ext <= tauMid) extFn++
+}
+const extFpRate = extFp / N_EXT_MC
+const extFnRate = extFn / N_EXT_MC
+
+// Symmetric 3-point Chebyshev-saturating law: P(|T - mu| >= tau) = v / tau^2 = 0.050000 exactly
+const symThreePtTwoSided = varStat / (tauMid * tauMid)
 
 recordCheck(
   'F8-4B',
   'GATE F8-4',
   'Tier A',
-  'Distribution-free Chebyshev sample ceiling n0 = ceil(8 / (alpha d^2)) = 250',
+  'Distribution-free Chebyshev ceiling n0 = 250 under independent H0/H1 heavy-tailed & two-point extremal laws',
   N_CHEB === 250 &&
     Math.abs(exactChebBound - 0.05) < 1e-12 &&
+    Math.abs(twoPtMeanCheck) < 1e-14 &&
+    Math.abs(twoPtVarCheck - varStat) < 1e-14 &&
+    Math.abs(symThreePtTwoSided - exactChebBound) < 1e-14 &&
+    pTwoPtExtremal > 0.045 &&
+    pTwoPtExtremal <= exactChebBound &&
     heavyFpRate <= exactChebBound &&
-    heavyFnRate <= exactChebBound,
-  `n0=${N_CHEB}, 8/(n0*d^2)=${exactChebBound.toFixed(4)}, heavyTailFP=${heavyFpRate.toFixed(4)}, heavyTailFN=${heavyFnRate.toFixed(4)}`,
+    heavyFnRate <= exactChebBound &&
+    twoPtArmFpRate <= exactChebBound &&
+    twoPtArmFnRate <= exactChebBound &&
+    Math.abs(extFpRate - pTwoPtExtremal) < 0.005 &&
+    Math.abs(extFnRate - pTwoPtExtremal) < 0.005 &&
+    extFpRate <= exactChebBound &&
+    extFnRate <= exactChebBound,
+  `n0=${N_CHEB}, Cheb=${exactChebBound.toFixed(4)}, heavyMix(FP=${heavyFpRate.toFixed(4)},FN=${heavyFnRate.toFixed(4)}), skew2ptArm(FP=${twoPtArmFpRate.toFixed(4)},FN=${twoPtArmFnRate.toFixed(4)}), extremal2pt(exact=${pTwoPtExtremal.toFixed(4)}, FP=${extFpRate.toFixed(4)}, FN=${extFnRate.toFixed(4)})`,
 )
 
 // Check 4C: 1,000-draw full 2x2 EEG/TMS empirical trial power under TRUE_MODEL (n = 25/cell, N_total = 100)

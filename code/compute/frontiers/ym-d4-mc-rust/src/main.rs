@@ -1887,6 +1887,9 @@ struct JobResult {
     plaq_tau_int: f64,
     plaq_strong_ref: f64,
     plaq_weak_1loop_ref: f64,
+    polyakov_abs_mean: f64,
+    polyakov_abs_err: f64,
+    phase_regime: &'static str,
     wilson_r_max: usize,
     wilson_mean: Vec<Vec<f64>>,
     wilson_err: Vec<Vec<f64>>,
@@ -1904,10 +1907,43 @@ struct JobResult {
     glueball_c_err: Vec<f64>,
     glueball_m_eff_t0: f64,
     glueball_m_eff_t0_err: f64,
-    glueball_m_cosh_t0: f64,
-    glueball_m_cosh_t0_err: f64,
+    /// Periodic cosh effective mass from t=0 -> t=1: strictly an UPPER BOUND on the 0++ ground-state
+    /// mass due to excited-state and UV contact-term contamination at t = 0.
+    glueball_m_eff_t0_upper_bound: f64,
+    glueball_m_eff_t0_upper_bound_err: f64,
+    /// Periodic cosh effective mass from t=1 -> t=2 (removes t=0 UV contact term); null/NaN when SNR
+    /// does not permit a reliable extraction.
+    glueball_m_eff_t1: f64,
+    glueball_m_eff_t1_err: f64,
+    /// Dimensionless ratio using glueball_m_eff_t0_upper_bound / sqrt(sigma_a2) (upper-bound ratio).
     ratio_m0pp_sqrt_sigma: f64,
     ratio_m0pp_sqrt_sigma_err: f64,
+}
+
+/// Classify ensemble phase regime honestly from the measured temporal Polyakov loop <|P|>,
+/// static-potential string tension cornell_sigma, and physical box size L_phys * sqrt(cornell_sigma).
+fn classify_phase_regime(
+    lattice: &str,
+    size: usize,
+    plaq_mean: f64,
+    polyakov_abs_mean: f64,
+    cornell_sigma: f64,
+) -> &'static str {
+    let l_phys = if lattice == "D4" {
+        (size as f64) * 2.0f64.sqrt()
+    } else {
+        size as f64
+    };
+    if !polyakov_abs_mean.is_finite() || polyakov_abs_mean >= 0.15 {
+        return "deconfined_or_small_vol";
+    }
+    if plaq_mean < 0.55 && !(cornell_sigma.is_finite() && cornell_sigma > 0.0) {
+        return "deconfined_or_small_vol";
+    }
+    if cornell_sigma.is_finite() && cornell_sigma > 0.0 && l_phys * cornell_sigma.sqrt() < 1.1 {
+        return "deconfined_or_small_vol";
+    }
+    "confined"
 }
 
 fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
@@ -1915,10 +1951,10 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     let lat = D4Lattice::new(spec.size);
     let mut rng = Rng::from_seed(spec.seed);
     let mut links: Vec<G> = (0..(lat.vol * 12)).map(|_| G::identity()).collect();
-    // Mixed hot/cold start: random Haar at strong/mid coupling for fast thermalization
+    // Mixed hot/cold start: randomized hot start at strong/mid coupling for fast thermalization
     if spec.beta < 1.2 * (G::NC as f64) {
         for l in &mut links {
-            *l = G::random_haar(&mut rng);
+            *l = G::random_hot(&mut rng);
         }
     }
 
@@ -1931,6 +1967,7 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
 
     let r_max = (spec.size / 2).min(3);
     let mut plaq_series = Vec::with_capacity(spec.n_meas);
+    let mut polyakov_series = Vec::with_capacity(spec.n_meas);
     let mut w_series: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); r_max * r_max];
     let mut pot_w1: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); 6];
     let mut pot_w2: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); 6];
@@ -1944,6 +1981,7 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
             }
         }
         plaq_series.push(lat.avg_plaquette(&links));
+        polyakov_series.push(lat.measure_polyakov_abs(&links));
 
         let w = lat.measure_rhombus_wilson_loops(&links, r_max);
         for r in 0..r_max {
@@ -1968,6 +2006,7 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     let n_blocks = 20;
     let (plaq_mean, plaq_err) = mean_and_jackknife(&plaq_series, n_blocks);
     let plaq_tau_int = integrated_autocorr_time(&plaq_series);
+    let (polyakov_abs_mean, polyakov_abs_err) = mean_and_jackknife(&polyakov_series, n_blocks);
 
     let mut wilson_mean = vec![vec![0.0; r_max]; r_max];
     let mut wilson_err = vec![vec![0.0; r_max]; r_max];
@@ -2040,6 +2079,13 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     }
     let (cornell_v0, cornell_sigma, cornell_alpha, rot_anisotropy_rms) =
         fit_cornell_potential(&radii, &v_vals, &v_errs);
+    let phase_regime = classify_phase_regime(
+        spec.lattice,
+        spec.size,
+        plaq_mean,
+        polyakov_abs_mean,
+        cornell_sigma,
+    );
     let same_radius_split = if v_vals[1].is_finite() && v_vals[2].is_finite() {
         (v_vals[1] - v_vals[2]).abs() / (0.5 * (v_vals[1].abs() + v_vals[2].abs())).max(0.05)
     } else {
@@ -2087,7 +2133,8 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
                 f64::NAN
             }
         });
-    let (glueball_m_cosh_t0, glueball_m_cosh_t0_err) =
+    // t=0 -> t=1 periodic cosh effective mass (upper bound due to excited-state / UV-contact contamination)
+    let (glueball_m_eff_t0_upper_bound, glueball_m_eff_t0_upper_bound_err) =
         jackknife_fn(&gb_mass_streams, n_blocks, |x| {
             let c0 = x[0] - x[2] * x[2];
             let c1 = x[1] - x[2] * x[2];
@@ -2097,8 +2144,35 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
                 f64::NAN
             }
         });
+    // t=1 -> t=2 periodic cosh effective mass (reported only when SNR permits: C(1) > 1.5*err and C(2) > err)
+    let (glueball_m_eff_t1, glueball_m_eff_t1_err) = if t_max >= 2
+        && glueball_c[1].is_finite()
+        && glueball_c[2].is_finite()
+        && glueball_c_err[1].is_finite()
+        && glueball_c_err[2].is_finite()
+        && glueball_c[1] > 1.5 * glueball_c_err[1]
+        && glueball_c[2] > glueball_c_err[2]
+        && glueball_c[2] < glueball_c[1]
+    {
+        let streams_t1 = vec![
+            gb_prod_streams[1].clone(),
+            gb_prod_streams[2].clone(),
+            gb_mean_stream.clone(),
+        ];
+        jackknife_fn(&streams_t1, n_blocks, |x| {
+            let c1 = x[0] - x[2] * x[2];
+            let c2 = x[1] - x[2] * x[2];
+            if c1 > 0.0 && c2 > 0.0 && c2 < c1 {
+                solve_cosh_mass(c2 / c1, 1, nt)
+            } else {
+                f64::NAN
+            }
+        })
+    } else {
+        (f64::NAN, f64::NAN)
+    };
 
-    // Dimensionless ratio m_{0++} / sqrt(sigma) with full joint jackknife
+    // Dimensionless ratio glueball_m_eff_t0_upper_bound / sqrt(sigma) with full joint jackknife
     let (ratio_m0pp_sqrt_sigma, ratio_m0pp_sqrt_sigma_err) = if r_max >= 2 {
         let streams = vec![
             gb_prod_streams[0].clone(),
@@ -2145,6 +2219,9 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
         plaq_tau_int,
         plaq_strong_ref: strong_coupling_plaquette("D4", G::name(), spec.beta),
         plaq_weak_1loop_ref: weak_coupling_1loop_plaquette("D4", G::name(), spec.beta),
+        polyakov_abs_mean,
+        polyakov_abs_err,
+        phase_regime,
         wilson_r_max: r_max,
         wilson_mean,
         wilson_err,
@@ -2162,8 +2239,10 @@ fn execute_d4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
         glueball_c_err,
         glueball_m_eff_t0,
         glueball_m_eff_t0_err,
-        glueball_m_cosh_t0,
-        glueball_m_cosh_t0_err,
+        glueball_m_eff_t0_upper_bound,
+        glueball_m_eff_t0_upper_bound_err,
+        glueball_m_eff_t1,
+        glueball_m_eff_t1_err,
         ratio_m0pp_sqrt_sigma,
         ratio_m0pp_sqrt_sigma_err,
     }
@@ -2176,7 +2255,7 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     let mut links: Vec<G> = (0..(lat.vol * 4)).map(|_| G::identity()).collect();
     if spec.beta < 2.2 * (G::NC as f64) {
         for l in &mut links {
-            *l = G::random_haar(&mut rng);
+            *l = G::random_hot(&mut rng);
         }
     }
 
@@ -2188,10 +2267,12 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     }
 
     let r_max = (spec.size / 2).min(3);
+    let n_pot_classes = if lat.l >= 6 { 8 } else { 6 };
     let mut plaq_series = Vec::with_capacity(spec.n_meas);
+    let mut polyakov_series = Vec::with_capacity(spec.n_meas);
     let mut w_series: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); r_max * r_max];
-    let mut pot_w1: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); 6];
-    let mut pot_w2: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); 6];
+    let mut pot_w1: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); n_pot_classes];
+    let mut pot_w2: Vec<Vec<f64>> = vec![Vec::with_capacity(spec.n_meas); n_pot_classes];
     let mut gb_slices_series: Vec<Vec<f64>> = Vec::with_capacity(spec.n_meas);
 
     for _ in 0..spec.n_meas {
@@ -2202,6 +2283,7 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
             }
         }
         plaq_series.push(lat.avg_plaquette(&links));
+        polyakov_series.push(lat.measure_polyakov_abs(&links));
 
         let w = lat.measure_wilson_loops(&links, r_max);
         for r in 0..r_max {
@@ -2214,7 +2296,7 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
         gb_slices_series.push(lat.measure_glueball_slices(&smeared));
 
         let pot = lat.measure_static_potential_loops(&smeared);
-        for k in 0..6 {
+        for k in 0..n_pot_classes {
             pot_w1[k].push(pot[k].0);
             pot_w2[k].push(pot[k].1);
         }
@@ -2223,6 +2305,7 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     let n_blocks = 20;
     let (plaq_mean, plaq_err) = mean_and_jackknife(&plaq_series, n_blocks);
     let plaq_tau_int = integrated_autocorr_time(&plaq_series);
+    let (polyakov_abs_mean, polyakov_abs_err) = mean_and_jackknife(&polyakov_series, n_blocks);
 
     let mut wilson_mean = vec![vec![0.0; r_max]; r_max];
     let mut wilson_err = vec![vec![0.0; r_max]; r_max];
@@ -2256,19 +2339,21 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     let sigma_a2 = chi22_raw;
     let sigma_a2_err = chi22_raw_err;
 
-    let z4_labels: [(&'static str, f64, bool); 6] = [
+    let z4_all_labels: [(&'static str, f64, bool); 8] = [
         ("axis_(1,0,0)", 1.0, true),
         ("diag2d_(1,1,0)", 2.0f64.sqrt(), false),
         ("diag3d_(1,1,1)", 3.0f64.sqrt(), false),
         ("axis_(2,0,0)", 2.0, true),
         ("off_(2,1,0)", 5.0f64.sqrt(), false),
         ("diag2d_(2,2,0)", 8.0f64.sqrt(), false),
+        ("axis_(3,0,0)", 3.0, true),
+        ("off_(2,2,1)", 3.0, false),
     ];
-    let mut potential_points = Vec::with_capacity(6);
-    let mut radii = Vec::with_capacity(6);
-    let mut v_vals = Vec::with_capacity(6);
-    let mut v_errs = Vec::with_capacity(6);
-    for k in 0..6 {
+    let mut potential_points = Vec::with_capacity(n_pot_classes);
+    let mut radii = Vec::with_capacity(n_pot_classes);
+    let mut v_vals = Vec::with_capacity(n_pot_classes);
+    let mut v_errs = Vec::with_capacity(n_pot_classes);
+    for k in 0..n_pot_classes {
         let streams = vec![pot_w1[k].clone(), pot_w2[k].clone()];
         let (v, ve) = jackknife_fn(&streams, n_blocks, |x| {
             if x[0] > 0.0 && x[1] > 0.0 {
@@ -2277,7 +2362,7 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
                 f64::NAN
             }
         });
-        let (label, rad, on_ax) = z4_labels[k];
+        let (label, rad, on_ax) = z4_all_labels[k];
         potential_points.push(PotentialPoint {
             label,
             radius: rad,
@@ -2291,11 +2376,17 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
     }
     let (cornell_v0, cornell_sigma, cornell_alpha, rot_anisotropy_rms) =
         fit_cornell_potential(&radii, &v_vals, &v_errs);
-    // Interpolated off-axis (1,1,0) vs on-axis Cornell curve discrepancy
-    let same_radius_split = if cornell_v0.is_finite() && v_vals[1].is_finite() {
-        let r_d = 2.0f64.sqrt();
-        let pred = cornell_v0 + cornell_sigma * r_d - cornell_alpha / r_d;
-        (v_vals[1] - pred).abs() / pred.abs().max(0.05)
+    let phase_regime = classify_phase_regime(
+        spec.lattice,
+        spec.size,
+        plaq_mean,
+        polyakov_abs_mean,
+        cornell_sigma,
+    );
+    // Genuine apples-to-apples equal-radius r = 3.0 pair: (3,0,0) vs (2,2,1) when L >= 6 (3 <= L/2).
+    // For L = 4 where r = 3 > L/2, serialize null (NaN) honestly instead of a Cornell residual proxy.
+    let same_radius_split = if lat.l >= 6 && v_vals[6].is_finite() && v_vals[7].is_finite() {
+        (v_vals[6] - v_vals[7]).abs() / (0.5 * (v_vals[6].abs() + v_vals[7].abs())).max(0.05)
     } else {
         f64::NAN
     };
@@ -2340,7 +2431,8 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
                 f64::NAN
             }
         });
-    let (glueball_m_cosh_t0, glueball_m_cosh_t0_err) =
+    // t=0 -> t=1 periodic cosh effective mass (upper bound due to excited-state / UV-contact contamination)
+    let (glueball_m_eff_t0_upper_bound, glueball_m_eff_t0_upper_bound_err) =
         jackknife_fn(&gb_mass_streams, n_blocks, |x| {
             let c0 = x[0] - x[2] * x[2];
             let c1 = x[1] - x[2] * x[2];
@@ -2350,6 +2442,33 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
                 f64::NAN
             }
         });
+    // t=1 -> t=2 periodic cosh effective mass (reported only when SNR permits: C(1) > 1.5*err and C(2) > err)
+    let (glueball_m_eff_t1, glueball_m_eff_t1_err) = if t_max >= 2
+        && glueball_c[1].is_finite()
+        && glueball_c[2].is_finite()
+        && glueball_c_err[1].is_finite()
+        && glueball_c_err[2].is_finite()
+        && glueball_c[1] > 1.5 * glueball_c_err[1]
+        && glueball_c[2] > glueball_c_err[2]
+        && glueball_c[2] < glueball_c[1]
+    {
+        let streams_t1 = vec![
+            gb_prod_streams[1].clone(),
+            gb_prod_streams[2].clone(),
+            gb_mean_stream.clone(),
+        ];
+        jackknife_fn(&streams_t1, n_blocks, |x| {
+            let c1 = x[0] - x[2] * x[2];
+            let c2 = x[1] - x[2] * x[2];
+            if c1 > 0.0 && c2 > 0.0 && c2 < c1 {
+                solve_cosh_mass(c2 / c1, 1, nt)
+            } else {
+                f64::NAN
+            }
+        })
+    } else {
+        (f64::NAN, f64::NAN)
+    };
 
     let (ratio_m0pp_sqrt_sigma, ratio_m0pp_sqrt_sigma_err) = if r_max >= 2 {
         let streams = vec![
@@ -2397,6 +2516,9 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
         plaq_tau_int,
         plaq_strong_ref: strong_coupling_plaquette("Z4", G::name(), spec.beta),
         plaq_weak_1loop_ref: weak_coupling_1loop_plaquette("Z4", G::name(), spec.beta),
+        polyakov_abs_mean,
+        polyakov_abs_err,
+        phase_regime,
         wilson_r_max: r_max,
         wilson_mean,
         wilson_err,
@@ -2414,8 +2536,10 @@ fn execute_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
         glueball_c_err,
         glueball_m_eff_t0,
         glueball_m_eff_t0_err,
-        glueball_m_cosh_t0,
-        glueball_m_cosh_t0_err,
+        glueball_m_eff_t0_upper_bound,
+        glueball_m_eff_t0_upper_bound_err,
+        glueball_m_eff_t1,
+        glueball_m_eff_t1_err,
         ratio_m0pp_sqrt_sigma,
         ratio_m0pp_sqrt_sigma_err,
     }
@@ -2584,6 +2708,15 @@ fn serialize_json(
             "      \"plaq_weak_1loop_ref\": {},\n",
             fmt_f64(r.plaq_weak_1loop_ref)
         ));
+        s.push_str(&format!(
+            "      \"polyakov_abs_mean\": {},\n",
+            fmt_f64(r.polyakov_abs_mean)
+        ));
+        s.push_str(&format!(
+            "      \"polyakov_abs_err\": {},\n",
+            fmt_f64(r.polyakov_abs_err)
+        ));
+        s.push_str(&format!("      \"phase_regime\": \"{}\",\n", r.phase_regime));
         s.push_str(&format!("      \"wilson_r_max\": {},\n", r.wilson_r_max));
         s.push_str(&format!("      \"wilson_mean\": {},\n", fmt_f64_mat(&r.wilson_mean)));
         s.push_str(&format!("      \"wilson_err\": {},\n", fmt_f64_mat(&r.wilson_err)));
@@ -2629,12 +2762,20 @@ fn serialize_json(
             fmt_f64(r.glueball_m_eff_t0_err)
         ));
         s.push_str(&format!(
-            "      \"glueball_m_cosh_t0\": {},\n",
-            fmt_f64(r.glueball_m_cosh_t0)
+            "      \"glueball_m_eff_t0_upper_bound\": {},\n",
+            fmt_f64(r.glueball_m_eff_t0_upper_bound)
         ));
         s.push_str(&format!(
-            "      \"glueball_m_cosh_t0_err\": {},\n",
-            fmt_f64(r.glueball_m_cosh_t0_err)
+            "      \"glueball_m_eff_t0_upper_bound_err\": {},\n",
+            fmt_f64(r.glueball_m_eff_t0_upper_bound_err)
+        ));
+        s.push_str(&format!(
+            "      \"glueball_m_eff_t1\": {},\n",
+            fmt_f64(r.glueball_m_eff_t1)
+        ));
+        s.push_str(&format!(
+            "      \"glueball_m_eff_t1_err\": {},\n",
+            fmt_f64(r.glueball_m_eff_t1_err)
         ));
         s.push_str(&format!(
             "      \"ratio_m0pp_sqrt_sigma\": {},\n",
@@ -2656,6 +2797,10 @@ fn serialize_json(
 // 12. CLI ENTRYPOINT & PARALLEL WORKER POOL
 // =================================================================================================
 
+fn print_usage() {
+    eprintln!("Usage: ym-d4-mc [--mode smoke|full] [--out <path>] [--threads <N>]");
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     let mut mode = "smoke".to_string();
@@ -2667,6 +2812,10 @@ fn main() {
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
+            "--help" | "-h" => {
+                print_usage();
+                return;
+            }
             "--mode" if i + 1 < args.len() => {
                 mode = args[i + 1].clone();
                 i += 2;
@@ -2679,13 +2828,23 @@ fn main() {
                 threads = args[i + 1].parse().unwrap_or(threads).max(1);
                 i += 2;
             }
-            _ => {
-                i += 1;
+            other => {
+                eprintln!("[ym-d4-mc] unknown argument: {other}");
+                print_usage();
+                std::process::exit(1);
             }
         }
     }
 
-    let normalized_mode = if mode == "smoke" { "smoke" } else { "full" };
+    let normalized_mode: &'static str = match mode.as_str() {
+        "smoke" => "smoke",
+        "full" => "full",
+        other => {
+            eprintln!("[ym-d4-mc] invalid --mode '{other}' (expected 'smoke' or 'full')");
+            print_usage();
+            std::process::exit(1);
+        }
+    };
     let t_all = Instant::now();
     let self_tests = run_all_self_tests();
     let jobs = build_jobs(normalized_mode);
@@ -2697,7 +2856,7 @@ fn main() {
         self_tests.max_staple_identity_err,
         self_tests.max_gauge_invariance_err,
         self_tests.max_overrelax_delta_s,
-        mode,
+        normalized_mode,
         n_jobs,
         worker_count
     );
@@ -2720,7 +2879,7 @@ fn main() {
                 let spec = &jobs[my_idx];
                 let res = execute_job(spec);
                 eprintln!(
-                    "  [{:2}/{:2}] {:2} {:5} L={} beta={:.2} | <P>={:.5}+/-{:.5} (tau={:.2}) | a^2 sig={:.4}+/-{:.4} | rot_rms={:.4} | m0++={:.3} ({:.1}s)",
+                    "  [{:2}/{:2}] {:2} {:5} L={} beta={:.2} | <P>={:.5}+/-{:.5} (tau={:.2}) | <|P|>={:.3} [{}] | a^2 sig={:.4}+/-{:.4} | rot_rms={:.4} | m0++_ub={:.3} ({:.1}s)",
                     my_idx + 1,
                     n_jobs,
                     res.lattice,
@@ -2730,10 +2889,12 @@ fn main() {
                     res.plaq_mean,
                     res.plaq_err,
                     res.plaq_tau_int,
+                    res.polyakov_abs_mean,
+                    res.phase_regime,
                     res.sigma_a2,
                     res.sigma_a2_err,
                     res.rot_anisotropy_rms,
-                    res.glueball_m_cosh_t0,
+                    res.glueball_m_eff_t0_upper_bound,
                     res.elapsed_sec
                 );
                 let mut out_guard = results_box.lock().unwrap();
@@ -2749,7 +2910,7 @@ fn main() {
         .map(|o| o.unwrap())
         .collect();
     let total_sec = t_all.elapsed().as_secs_f64();
-    let json = serialize_json(&mode, worker_count, total_sec, &self_tests, &results);
+    let json = serialize_json(normalized_mode, worker_count, total_sec, &self_tests, &results);
 
     if let Some(path) = out_path {
         let mut f = File::create(&path).expect("Failed to create output JSON file");

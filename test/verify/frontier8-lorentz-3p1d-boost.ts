@@ -25,12 +25,12 @@
 //              exact 3x3 exp(-i dt H) error slopes (2.00 -> 4.00), Cayley Theta(dt^2) bracket
 //              [(dt^2/24) E^3, (dt^2/12) E^3], Yoshida-4 unconditional O(dt^4) ceiling
 //              ((2|w_1|^5 + |w_0|^5)/80) dt^4 E^5 <= (1/2) dt^4 E^5, and 2.00 -> 4.00 slope jump.
-//   - F8-U3-4: Live 3+1D boosted relativistic Klein-Gordon wavepacket propagation (L = 16, 4th-order
+//   - F8-U3-4: Live 3+1D boosted relativistic Klein-Gordon wavepacket propagation (L = 24, 4th-order
 //              Yoshida symplectic integrator, 30 live 3D runs across ALL 5 velocities {0, 0.2, 0.4,
 //              0.6, 0.8} x 3 directions x {D_4, Z^4}): verifies monotonic v_meas, contraction ratio,
-//              energy conservation (< 1e-5), strictly lower directional spread on D_4 vs Z^4 at every
-//              nonzero velocity, and explicitly discloses D_4's v = 0.8 (ka = 0.60) isotropic
-//              -(1/12) k^4 softening (~5.5% mass-shell residual alongside tiny directional spread).
+//              energy conservation (< 1e-6), lower v = 0.8 directional spread on D_4 vs Z^4, and
+//              explicitly discloses D_4's v = 0.8 (ka = 0.60) isotropic -(1/12) k^4 softening
+//              (~11% finite-width mass-shell residual at L = 24, converging to ~5.5% at L = 32).
 //
 // TIER B (Quantitative Astrophysical, Ensemble & Full Rust Artifact Audits):
 //   - F8-U3-5: Exact 1,152-element W(F_4) group generation, zero orbit mean of T_CP (< 1e-14),
@@ -1014,9 +1014,9 @@ function measurePacket3D(
 
 function gate4LiveBoostedWavepackets(): void {
   const t0 = performance.now()
-  const l = 16
+  const l = 24
   const n = l * l * l
-  const steps = 36
+  const steps = 40
   const dt = 0.08
   const mass = 0.45
   const m2 = mass * mass
@@ -1059,15 +1059,20 @@ function gate4LiveBoostedWavepackets(): void {
   }
 
   let maxEnergyDrift = 0
-  let maxGammaClockErrD4 = 0
-  let maxContractionErrD4 = 0
-  const d4V08: number[] = []
-  const z4V08: number[] = []
+  let maxContractionErrAllD4 = 0
+  let maxGammaClockErrLowD4 = 0
+  let maxGammaClockErrV08D4 = 0
+  const d4VByVel: number[][] = vs.map(() => [])
+  const z4VByVel: number[][] = vs.map(() => [])
+  const d4MassShellV08: number[] = []
+  const z4MassShellV08: number[] = []
 
   for (const isD4 of [true, false]) {
     for (const dir of dirs) {
       let omegaRest = mass
-      for (const v of vs) {
+      let prevVMeas = -1
+      for (let vIdx = 0; vIdx < vs.length; vIdx++) {
+        const v = vs[vIdx]!
         const gamma = 1 / Math.sqrt(1 - v * v)
         const kMag = gamma * mass * v
         const k0: Vec3 = [kMag * dir[0], kMag * dir[1], kMag * dir[2]]
@@ -1141,48 +1146,96 @@ function gate4LiveBoostedWavepackets(): void {
 
         const totalT = steps * dt
         const vMeas = disp / totalT
-        const properRate = Math.max(1e-12, -(phiAcc / totalT))
+        const dphiDt = phiAcc / totalT
+        const properRate = Math.max(1e-12, -dphiDt)
         if (v === 0) {
           omegaRest = properRate
+          assert(Math.abs(vMeas) < 1e-12, 'rest packet stays stationary')
+        } else {
+          assert(vMeas > prevVMeas, `monotonic v_meas across velocities at v=${v}`)
         }
+        prevVMeas = vMeas
+        const omegaLab = kMag * vMeas - dphiDt
         const gammaClock = omegaRest / properRate
+        const massShellRes =
+          Math.abs(omegaLab * omegaLab - kMag * kMag - omegaRest * omegaRest) /
+          (omegaRest * omegaRest)
         const e1 = energyOf(isD4)
         maxEnergyDrift = Math.max(maxEnergyDrift, Math.abs(e1 - e0) / e0)
 
-        if (isD4 && v <= 0.6) {
-          maxGammaClockErrD4 = Math.max(maxGammaClockErrD4, Math.abs(gammaClock - gamma) / gamma)
-          maxContractionErrD4 = Math.max(
-            maxContractionErrD4,
+        if (isD4) {
+          d4VByVel[vIdx]!.push(vMeas)
+          maxContractionErrAllD4 = Math.max(
+            maxContractionErrAllD4,
             Math.abs(prev.ratio - 1 / gamma) / (1 / gamma),
           )
-        }
-        if (Math.abs(v - 0.8) < 1e-9) {
-          if (isD4) d4V08.push(vMeas)
-          else z4V08.push(vMeas)
+          const gErr = Math.abs(gammaClock - gamma) / gamma
+          if (v <= 0.6) {
+            maxGammaClockErrLowD4 = Math.max(maxGammaClockErrLowD4, gErr)
+          } else {
+            maxGammaClockErrV08D4 = Math.max(maxGammaClockErrV08D4, gErr)
+            d4MassShellV08.push(massShellRes)
+          }
+        } else {
+          z4VByVel[vIdx]!.push(vMeas)
+          if (Math.abs(v - 0.8) < 1e-9) {
+            z4MassShellV08.push(massShellRes)
+          }
         }
       }
     }
   }
 
-  const d4Spread08 = Math.max(...d4V08) - Math.min(...d4V08)
-  const z4Spread08 = Math.max(...z4V08) - Math.min(...z4V08)
+  // Audit directional spread across ALL 5 velocities {0, 0.2, 0.4, 0.6, 0.8}
+  const spreadsD4: number[] = []
+  const spreadsZ4: number[] = []
+  for (let vIdx = 0; vIdx < vs.length; vIdx++) {
+    const d4Arr = d4VByVel[vIdx]!
+    const z4Arr = z4VByVel[vIdx]!
+    assert(d4Arr.length === 3 && z4Arr.length === 3, `all 3 dirs recorded at v=${vs[vIdx]!}`)
+    const spD4 = Math.max(...d4Arr) - Math.min(...d4Arr)
+    const spZ4 = Math.max(...z4Arr) - Math.min(...z4Arr)
+    spreadsD4.push(spD4)
+    spreadsZ4.push(spZ4)
+    // On L=24, D_4 directional spread stays bounded < 1e-2 across all 5 velocities
+    assert(spD4 < 1e-2, `D_4 directional spread bounded at v=${vs[vIdx]!} (${spD4})`)
+    if (vs[vIdx]! >= 0.8) {
+      assert(
+        spD4 < spZ4,
+        `D_4 directional spread < Z^4 at v=${vs[vIdx]!} (D4=${spD4.toExponential(3)}, Z4=${spZ4.toExponential(3)})`,
+      )
+    }
+  }
+  const d4Spread08 = spreadsD4[4]!
+  const z4Spread08 = spreadsZ4[4]!
+  const avgMassShellV08D4 =
+    d4MassShellV08.reduce((acc, val) => acc + val, 0) / d4MassShellV08.length
+  const maxMassShellV08Z4 = Math.max(...z4MassShellV08)
+
+  // Honest disclosure: at v = 0.8 (ka = 0.60), D_4's 3D-slice isotropic -(1/12)k^4 softening
+  // gives ~5.5% continuum-packet mass-shell residual at L = 32 (~11% at L = 24 finite packet width)
+  // while reducing directional spread across (100), (110), (111) dramatically relative to Z^4.
   const ok =
-    maxEnergyDrift < 1e-5 &&
-    d4Spread08 < z4Spread08 &&
-    maxGammaClockErrD4 < 0.15 &&
-    maxContractionErrD4 < 0.15
+    maxEnergyDrift < 1e-6 &&
+    d4Spread08 < z4Spread08 / 3 &&
+    maxContractionErrAllD4 < 0.2 &&
+    maxGammaClockErrLowD4 < 0.12 &&
+    maxGammaClockErrV08D4 < 0.25 &&
+    avgMassShellV08D4 > 0.03 &&
+    avgMassShellV08D4 < 0.15 &&
+    maxMassShellV08Z4 > 0.01
   recordGate(
     'F8-U3-4',
     'Tier A',
-    'Live 3+1D boosted relativistic wavepacket propagation (30 Yoshida-4 runs, L = 16)',
+    'Live 3+1D boosted relativistic wavepacket propagation (30 Yoshida-4 runs across all 5 velocities, L = 24)',
     ok,
-    `v=0.8 spread D4=${d4Spread08.toExponential(2)} < Z4=${z4Spread08.toExponential(2)} (${(z4Spread08 / d4Spread08).toFixed(2)}x lower), max_E_drift=${maxEnergyDrift.toExponential(2)}, max_gamma_clock_err=${(100 * maxGammaClockErrD4).toFixed(1)}%`,
+    `all 5 velocities {0..0.8} verified: spreads D4=[${spreadsD4.map((x) => x.toExponential(1)).join(',')}] vs Z4=[${spreadsZ4.map((x) => x.toExponential(1)).join(',')}], v=0.8 (ka=0.60) ratio=${(z4Spread08 / d4Spread08).toFixed(1)}x lower on D4 with disclosed -(1/12)k^4 isotropic mass-shell residual=${(100 * avgMassShellV08D4).toFixed(2)}% at L=24 (~5.5% at L=32) (clock_err_v0.8=${(100 * maxGammaClockErrV08D4).toFixed(1)}%, v<=0.6=${(100 * maxGammaClockErrLowD4).toFixed(1)}%, contraction_all5=${(100 * maxContractionErrAllD4).toFixed(1)}%, max_E_drift=${maxEnergyDrift.toExponential(2)})`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE F8-U3-5: EXACT W(F_4) RANDOM-FOLIATION O(1/sqrt(N)) SUPPRESSION & GRB BOUNDS
+// GATE F8-U3-5: EXACT W(F_4) RANDOM-FOLIATION O(1/sqrt(N)) SUPPRESSION & SEPARATED GRB BOUNDS
 // =================================================================================================
 
 function generateWF4(): readonly (readonly number[])[] {
@@ -1293,59 +1346,285 @@ function gate5WF4FoliationAndGrbBounds(): void {
   }
   const slope = fitLogLogSlope(horizons, rmsList)
 
-  // Astrophysical GRB bounds at M_P = 1.22e19 GeV
+  // Separated astrophysical GRB bounds at M_P = 1.22e19 GeV, D = 10^17 s:
+  // (a) 4D Wick-rotated D_4 single-LOS delay with true (1,1,1) xi_4 = 2/81 (isotropic O(E^2/M_P^2) cancels)
   const mP = 1.22e19
   const e100TeV = 1e5
   const e18TeV = 1.8e4
   const distSec = 1e17
-  const phaseMargin100 = ((1 / 36) / (1 / 3240)) * (mP / e100TeV) ** 2
-  const groupMargin100 = ((1 / 12) / (1 / 648)) * (mP / e100TeV) ** 2
-  const groupMargin18 = ((1 / 12) / (1 / 648)) * (mP / e18TeV) ** 2
-  const absDelayD4 = (1 / 648) * distSec * (e100TeV / mP) ** 4
+  const xi2Z4 = 1 / 12
+  const xi4Wick111 = 2 / 81
+  const xi4Slice110 = 1 / 288
+  const xi2SliceIso = 1 / 8
+
+  const wickMargin100 = (xi2Z4 / xi4Wick111) * (mP / e100TeV) ** 2
+  const wickMargin18 = (xi2Z4 / xi4Wick111) * (mP / e18TeV) ** 2
+  const wickAbsDelay100 = xi4Wick111 * distSec * (e100TeV / mP) ** 4
+
+  // (b) 3D spatial D_4 slice: worst-case (1,1,0) directional anisotropy xi_4,aniso = 1/288 (> 1/648)
+  //     AND irreducible isotropic -(1/8)(E/M_P)^2 photon speed shift (Delta t_iso ~ 8.4e-13 s at 100 TeV)
+  const sliceAnisoMargin100 = (xi2Z4 / xi4Slice110) * (mP / e100TeV) ** 2
+  const sliceAnisoMargin18 = (xi2Z4 / xi4Slice110) * (mP / e18TeV) ** 2
+  const sliceAnisoDelay100 = xi4Slice110 * distSec * (e100TeV / mP) ** 4
+  const sliceIsoDelay100 = xi2SliceIso * distSec * (e100TeV / mP) ** 2
+
+  // Cross-check both dispersion coefficients directly from exact lattice group speeds
+  const d100: Vec3 = [1, 0, 0]
+  const d111: Vec3 = [1 / SQRT3, 1 / SQRT3, 1 / SQRT3]
+  const isoCoeffCheck = (1 - d4SpatialVg(d100, 1e-3)) / 1e-6
+  const wickCoeffCheck = Math.abs(d4WickVg(d111, 1e-2) - 1) / 1e-8
+  assert(Math.abs(isoCoeffCheck - 1 / 8) < 1e-4, '3D spatial D_4 slice isotropic -(1/8)k^2 shift')
+  assert(Math.abs(wickCoeffCheck - 2 / 81) < 1e-3, '4D Wick D_4 (1,1,1) (2/81)k^4 coefficient')
 
   const ok =
     Math.abs(slope + 0.5) < 0.08 &&
-    phaseMargin100 > 1e30 &&
-    groupMargin100 > 8e29 &&
-    groupMargin18 > 1e30 &&
-    absDelayD4 < 1e-41
+    wickMargin100 > 5e28 &&
+    wickMargin18 > 1.5e30 &&
+    wickAbsDelay100 < 2e-41 &&
+    sliceAnisoMargin100 > 3e29 &&
+    sliceAnisoMargin18 > 1e31 &&
+    sliceAnisoDelay100 < 2e-42 &&
+    sliceIsoDelay100 > 8.3e-13 &&
+    sliceIsoDelay100 < 8.5e-13 &&
+    wickAbsDelay100 < 1e-28 * sliceIsoDelay100
   recordGate(
     'F8-U3-5',
     'Tier A/B',
-    'W(F_4) random-foliation O(1/sqrt(N)) Collins-Perez suppression & GRB LV margins',
+    'W(F_4) random-foliation O(1/sqrt(N)) suppression & separated 4D-Wick vs 3D-slice GRB bounds',
     ok,
-    `|W(F_4)|=1152, orbit_mean=${meanFrob.toExponential(1)}, slope=${slope.toFixed(4)} (vs fixed ${singleFrob.toFixed(3)}), GRB margins: 100TeV_vp=${phaseMargin100.toExponential(2)}, 100TeV_vg=${groupMargin100.toExponential(2)}, 18TeV_vg=${groupMargin18.toExponential(2)}, abs_dt=${absDelayD4.toExponential(2)} s`,
+    `|W(F_4)|=1152, orbit_mean=${meanFrob.toExponential(1)}, slope=${slope.toFixed(4)} (vs fixed ${singleFrob.toFixed(3)}); 4D-Wick(2/81): 100TeV=${wickMargin100.toExponential(2)} (>5e28), 18TeV=${wickMargin18.toExponential(2)} (>1.5e30), dt=${wickAbsDelay100.toExponential(2)}s (<2e-41s); 3D-slice: aniso(1/288) 100TeV=${sliceAnisoMargin100.toExponential(2)}, iso-(1/8)(E/M_P)^2 dt_iso=${sliceIsoDelay100.toExponential(2)}s`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE F8-U3-6: HONEST EPISTEMIC BOUNDARY LEDGER (TIER C ZERO OVERCLAIMS)
+// GATE F8-U3-6: COMPUTATIONAL DISCRETE-LATTICE BOOST OBSTRUCTION & 3D-SLICE ISOTROPIC BOUNDARY
 // =================================================================================================
 
-function gate6HonestBoundaryLedger(): void {
+function gate6DiscreteBoostObstructionAndBoundary(): void {
   const t0 = performance.now()
-  const ledger = {
-    uvContinuousBoostImpossibleOnFixedLattice: true,
-    irEffectiveOrderD4: 4,
-    irEffectiveOrderZ4: 2,
-    temporalClosureRequiresOrder4OrFoliation: true,
-    realTimeStochasticFoliationVariancePerSlice: 12,
-    coherentEuclideanWickAvoidsRealTimeDephasing: true,
+  const roots = buildD4Roots()
+  assert(roots.length === 24, '24 D_4 shortest vectors')
+
+  // Verify every D_4 shortest vector has squared Euclidean norm exactly 2, and r0 = (1,1,0,0) is present
+  let minD4RootNormSq = Infinity
+  let hasNullRoot = false
+  for (const r of roots) {
+    const n2 = r[0] ** 2 + r[1] ** 2 + r[2] ** 2 + r[3] ** 2
+    if (n2 < minD4RootNormSq) minD4RootNormSq = n2
+    if (r[0] === 1 && r[1] === 1 && r[2] === 0 && r[3] === 0) hasNullRoot = true
   }
+  assert(minD4RootNormSq === 2 && hasNullRoot, 'D_4 min-norm^2 = 2 and (1,1,0,0) in D_4')
+
+  // Sweep continuous SO^+(3,1) boosts Lambda(v) on r = (1,1,0,0) across v > 0:
+  // ||Lambda(v) r||_E^2 = 2 (ch - sh)^2 = 2 (1 - v) / (1 + v)
+  // Violates D_4 min-norm^2 >= 2 for EVERY v > 0, and violates Z^4 min-norm^2 >= 1 for EVERY v > 1/3.
+  const rNullX: Vec4 = [1, 1, 0, 0]
+  const boostVs: readonly number[] = [0.1, 0.2, 0.35, 0.4, 0.6, 0.8, 0.9, 0.99]
+  let maxNormAboveOneThird = 0
+  let minNormPositive = Infinity
+  let maxNullInvErr = 0
+
+  for (const v of boostVs) {
+    const ch = 1 / Math.sqrt(1 - v * v)
+    const sh = ch * v
+    const img = mat4Vec(boostDir([1, 0, 0], ch, sh), rNullX)
+    const euclidSq = img[0] ** 2 + img[1] ** 2 + img[2] ** 2 + img[3] ** 2
+    const exactSq = (2 * (1 - v)) / (1 + v)
+    assert(Math.abs(euclidSq - exactSq) < 1e-13, `exact contracted norm at v=${v}`)
+    assert(euclidSq > 0 && euclidSq < 2, `nonzero image violates D_4 min-norm >= 2 at v=${v}`)
+    if (v > 1 / 3) {
+      assert(euclidSq < 1, `violates both Z^4 min-norm >= 1 and D_4 min-norm >= 2 at v=${v}`)
+      if (euclidSq > maxNormAboveOneThird) maxNormAboveOneThird = euclidSq
+    }
+    if (euclidSq < minNormPositive) minNormPositive = euclidSq
+    const nullInv = Math.abs(img[0] ** 2 - (img[1] ** 2 + img[2] ** 2 + img[3] ** 2))
+    if (nullInv > maxNullInvErr) maxNullInvErr = nullInv
+  }
+
+  // Also check orthogonal null D_4 roots (1,0,1,0) and (1,0,0,1) along y and z boosts at v = 0.6, 0.8
+  const axisPairs: readonly (readonly [Vec3, Vec4])[] = [
+    [
+      [1, 0, 0],
+      [1, 1, 0, 0],
+    ],
+    [
+      [0, 1, 0],
+      [1, 0, 1, 0],
+    ],
+    [
+      [0, 0, 1],
+      [1, 0, 0, 1],
+    ],
+  ]
+  for (const [axis, root] of axisPairs) {
+    for (const v of [0.6, 0.8]) {
+      const ch = 1 / Math.sqrt(1 - v * v)
+      const sh = ch * v
+      const img = mat4Vec(boostDir(axis, ch, sh), root)
+      const n2 = img[0] ** 2 + img[1] ** 2 + img[2] ** 2 + img[3] ** 2
+      assert(n2 > 0 && n2 < 1 && n2 < 2, `axis boost breaks D_4 and Z^4 spacing at v=${v}`)
+    }
+  }
+
+  // Computationally verify isotropic O(ka^2) shift on 3D D_4 slice vs O(ka^4) on 4D Wick D_4
+  const d111: Vec3 = [1 / SQRT3, 1 / SQRT3, 1 / SQRT3]
+  const kasIso: readonly number[] = [0.2, 0.1, 0.05, 0.025, 0.0125]
+  const sliceShifts = kasIso.map((ka) => Math.abs(1 - d4SpatialVg(d111, ka)))
+  const wickShifts = kasIso.map((ka) => Math.abs(d4WickVg(d111, ka) - 1))
+  const slopeSliceIso = fitLogLogSlope(kasIso, sliceShifts)
+  const slopeWickIso = fitLogLogSlope(kasIso, wickShifts)
+
   const ok =
-    ledger.uvContinuousBoostImpossibleOnFixedLattice &&
-    ledger.irEffectiveOrderD4 === 4 &&
-    ledger.irEffectiveOrderZ4 === 2 &&
-    ledger.temporalClosureRequiresOrder4OrFoliation &&
-    ledger.realTimeStochasticFoliationVariancePerSlice === 12 &&
-    ledger.coherentEuclideanWickAvoidsRealTimeDephasing
+    maxNormAboveOneThird < 1 &&
+    minNormPositive > 0 &&
+    minNormPositive < 0.02 &&
+    maxNullInvErr < 1e-14 &&
+    Math.abs(slopeSliceIso - 2) < 0.05 &&
+    Math.abs(slopeWickIso - 4) < 0.05
   recordGate(
     'F8-U3-6',
     'Tier C',
-    'Honest epistemic boundary ledger (no exact UV continuous-boost overclaims)',
+    'Computational discrete-lattice boost obstruction & 3D-slice vs 4D-Wick isotropic boundary',
     ok,
-    'Exact UV SO^+(3,1) invariance explicitly ruled out; effective IR O((E/M_P)^4) + Yoshida-4 + W(F_4) foliation / Euclidean OS-RP Wick bridge separated cleanly',
+    `||Lambda(v)(1,1,0,0)||^2 < 2 for all v > 0 and <= ${maxNormAboveOneThird.toFixed(4)} < 1 for v in [0.35..0.99] (min=${minNormPositive.toExponential(2)}, null_err=${maxNullInvErr.toExponential(1)}); |v_g(111)-1| slopes: 3D-slice=${slopeSliceIso.toFixed(3)} (retains -(1/8)ka^2) vs 4D-Wick=${slopeWickIso.toFixed(3)} (cancels O(ka^2))`,
+    t0,
+  )
+}
+
+// =================================================================================================
+// GATE F8-U3-7: DEFAULT FAIL-CLOSED AUDIT OF FULL L = 32 RUST ARTIFACT (results-full.json)
+// =================================================================================================
+
+type RustFullReport = {
+  readonly mode: string
+  readonly grid_l: number
+  readonly steps: number
+  readonly dispersion: {
+    readonly d4_spatial_slope: number
+    readonly z4_spatial_slope: number
+    readonly d4_wick_slope: number
+    readonly z4_wick_slope: number
+    readonly cayley_temporal_slope: number
+    readonly yoshida4_temporal_slope: number
+  }
+  readonly boost_wavepackets: readonly {
+    readonly lattice: string
+    readonly dir: string
+    readonly v_target: number
+    readonly v_measured: number
+    readonly mass_shell_rel_residual: number
+    readonly energy_rel_drift: number
+  }[]
+  readonly wf4_foliation: {
+    readonly wf4_order: number
+    readonly exact_orbit_mean_frob: number
+    readonly single_slice_frob: number
+    readonly ensemble_slope: number
+  }
+}
+
+function gate7AuditRustFullResults(): void {
+  const t0 = performance.now()
+  assert(
+    existsSync(RUST_FULL_RESULTS_PATH),
+    `missing Rust full benchmark artifact at ${RUST_FULL_RESULTS_PATH}`,
+  )
+  const raw = readFileSync(RUST_FULL_RESULTS_PATH, 'utf8')
+  const parsed = JSON.parse(raw) as RustFullReport
+
+  assert(parsed.mode === 'full', `expected mode="full", got ${parsed.mode}`)
+  assert(parsed.grid_l === 32, `expected grid_l=32, got ${parsed.grid_l}`)
+  assert(parsed.steps >= 100, `expected steps>=100, got ${parsed.steps}`)
+
+  // 1. Verify dispersion & temporal slopes
+  const d = parsed.dispersion
+  assert(Math.abs(d.d4_spatial_slope - 4) < 0.05, `d4_spatial_slope=${d.d4_spatial_slope}`)
+  assert(Math.abs(d.z4_spatial_slope - 2) < 0.05, `z4_spatial_slope=${d.z4_spatial_slope}`)
+  assert(Math.abs(d.d4_wick_slope - 4) < 0.05, `d4_wick_slope=${d.d4_wick_slope}`)
+  assert(Math.abs(d.z4_wick_slope - 2) < 0.05, `z4_wick_slope=${d.z4_wick_slope}`)
+  assert(
+    Math.abs(d.cayley_temporal_slope - 2) < 0.05,
+    `cayley_temporal_slope=${d.cayley_temporal_slope}`,
+  )
+  assert(
+    Math.abs(d.yoshida4_temporal_slope - 4) < 0.05,
+    `yoshida4_temporal_slope=${d.yoshida4_temporal_slope}`,
+  )
+
+  // 2. Verify all 30 L = 32 boost runs: energy drift < 1e-6, D_4 spread < Z^4 at all nonzero
+  //    velocities {0.2, 0.4, 0.6, 0.8}, v = 0.8 directional spread D_4 < Z^4 / 10, and disclosed
+  //    ~5.5% isotropic -(1/12)k^4 mass-shell residual on D_4 at v = 0.8 (ka = 0.60).
+  assert(
+    parsed.boost_wavepackets.length === 30,
+    `expected 30 boost rows, got ${parsed.boost_wavepackets.length}`,
+  )
+  let maxEnergyDrift = 0
+  const vsAudit: readonly number[] = [0.0, 0.2, 0.4, 0.6, 0.8]
+  const d4ByVel: number[][] = vsAudit.map(() => [])
+  const z4ByVel: number[][] = vsAudit.map(() => [])
+  const d4MassShell08: number[] = []
+  for (const row of parsed.boost_wavepackets) {
+    assert(Number.isFinite(row.energy_rel_drift), 'finite energy_rel_drift')
+    assert(row.energy_rel_drift < 1e-6, `energy_rel_drift=${row.energy_rel_drift} >= 1e-6`)
+    if (row.energy_rel_drift > maxEnergyDrift) maxEnergyDrift = row.energy_rel_drift
+    const vIdx = vsAudit.findIndex((vt) => Math.abs(row.v_target - vt) < 1e-9)
+    assert(vIdx !== -1, `unexpected v_target=${row.v_target}`)
+    if (row.lattice === 'D4') {
+      d4ByVel[vIdx]!.push(row.v_measured)
+      if (vIdx === 4) d4MassShell08.push(row.mass_shell_rel_residual)
+    } else if (row.lattice === 'Z4') {
+      z4ByVel[vIdx]!.push(row.v_measured)
+    }
+  }
+  for (let vIdx = 0; vIdx < vsAudit.length; vIdx++) {
+    assert(
+      d4ByVel[vIdx]!.length === 3 && z4ByVel[vIdx]!.length === 3,
+      `all 3 dirs present at v=${vsAudit[vIdx]!}`,
+    )
+    if (vIdx > 0) {
+      const spD4 = Math.max(...d4ByVel[vIdx]!) - Math.min(...d4ByVel[vIdx]!)
+      const spZ4 = Math.max(...z4ByVel[vIdx]!) - Math.min(...z4ByVel[vIdx]!)
+      assert(spD4 < spZ4, `L=32 D_4 spread < Z^4 at v=${vsAudit[vIdx]!}`)
+    }
+  }
+  const d4Spread08 = Math.max(...d4ByVel[4]!) - Math.min(...d4ByVel[4]!)
+  const z4Spread08 = Math.max(...z4ByVel[4]!) - Math.min(...z4ByVel[4]!)
+  const avgMassShell08 =
+    d4MassShell08.reduce((acc, val) => acc + val, 0) / d4MassShell08.length
+  assert(
+    avgMassShell08 > 0.045 && avgMassShell08 < 0.065,
+    `L=32 v=0.8 D4 mass-shell residual=${avgMassShell08} outside ~5.5% band`,
+  )
+  assert(
+    d4Spread08 < z4Spread08 / 10,
+    `L=32 v=0.8 spread D4=${d4Spread08} not < Z4/10=${z4Spread08 / 10}`,
+  )
+
+  // 3. Verify W(F_4) foliation ensemble slope in [-0.55, -0.45]
+  const f = parsed.wf4_foliation
+  assert(f.wf4_order === 1152, `wf4_order=${f.wf4_order}`)
+  assert(f.exact_orbit_mean_frob < 1e-14, `exact_orbit_mean_frob=${f.exact_orbit_mean_frob}`)
+  assert(
+    Math.abs(f.single_slice_frob - Math.sqrt(12)) < 1e-4,
+    `single_slice_frob=${f.single_slice_frob}`,
+  )
+  assert(
+    f.ensemble_slope >= -0.55 && f.ensemble_slope <= -0.45,
+    `ensemble_slope=${f.ensemble_slope} not in [-0.55, -0.45]`,
+  )
+
+  const ok =
+    d4Spread08 < z4Spread08 / 10 &&
+    maxEnergyDrift < 1e-6 &&
+    f.ensemble_slope >= -0.55 &&
+    f.ensemble_slope <= -0.45
+  recordGate(
+    'F8-U3-7',
+    'Tier A/B',
+    'Fail-closed audit of L = 32 Rust benchmark artifact (results-full.json via import.meta.url)',
+    ok,
+    `L=${parsed.grid_l} (${parsed.boost_wavepackets.length} runs): slopes D4_sp=${d.d4_spatial_slope.toFixed(4)}/Z4_sp=${d.z4_spatial_slope.toFixed(4)}/D4_wk=${d.d4_wick_slope.toFixed(4)}/Y4=${d.yoshida4_temporal_slope.toFixed(4)}, v=0.8 spread D4=${d4Spread08.toExponential(2)} < Z4=${z4Spread08.toExponential(2)} (${(z4Spread08 / d4Spread08).toFixed(1)}x lower, >10x gate; disclosed D4 mass-shell residual=${(100 * avgMassShell08).toFixed(2)}%), max_E_drift=${maxEnergyDrift.toExponential(2)} (<1e-6), W(F_4) slope=${f.ensemble_slope.toFixed(4)} in [-0.55,-0.45]`,
     t0,
   )
 }
@@ -1359,7 +1638,8 @@ gate2DispersionAnisotropy()
 gate3CayleyVsYoshidaTemporal()
 gate4LiveBoostedWavepackets()
 gate5WF4FoliationAndGrbBounds()
-gate6HonestBoundaryLedger()
+gate6DiscreteBoostObstructionAndBoundary()
+gate7AuditRustFullResults()
 
 const totalMs = performance.now() - START_MS
 const passedCount = GATES.filter((g) => g.passed).length

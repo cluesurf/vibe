@@ -1293,9 +1293,11 @@ struct SubgroupScanSummary {
     a4_min_nonzero_sin_theta: f64,
     s4_distinct_sin2_values: Vec<f64>,
     s4_min_nonzero_sin_theta: f64,
+    s4_within_0_05_of_cabibbo: bool,
+    s4_cabibbo_sigma_offset: f64,
+    s4_cabibbo_disclosure: String,
     z18_augmented_min_cabibbo_err: f64,
     z18_augmented_best_sin_theta: f64,
-    s4_hits_pdg_cabibbo: bool,
 }
 
 fn run_finite_subgroup_clebsch_scan() -> SubgroupScanSummary {
@@ -1355,9 +1357,14 @@ fn run_finite_subgroup_clebsch_scan() -> SubgroupScanSummary {
 
     let (a4_distinct_sin2_values, a4_min_nonzero_sin_theta) = scan_group(&a4);
     let (s4_distinct_sin2_values, s4_min_nonzero_sin_theta) = scan_group(&s4);
-    let s4_hits_pdg_cabibbo = s4_distinct_sin2_values
+    let s4_within_0_05_of_cabibbo = s4_distinct_sin2_values
         .iter()
         .any(|&s2| (s2.sqrt() - PDG_CKM.v_us).abs() < 0.05);
+    let s4_cabibbo_sigma_offset = (s4_min_nonzero_sin_theta - PDG_CKM.v_us).abs() / PDG_CKM.sig_us;
+    let s4_cabibbo_disclosure = format!(
+        "S_4 min nonzero sin(theta) = (3-sqrt(3))/6 = {:.6} lies {:.2} sigma below PDG |V_us| = {:.5} +/- {:.5} (within 0.05 tolerance only; NOT a PDG match).",
+        s4_min_nonzero_sin_theta, s4_cabibbo_sigma_offset, PDG_CKM.v_us, PDG_CKM.sig_us
+    );
 
     // Next: test Z_18 / D_18 dihedral-twisted overlaps sin(k pi / n)
     let mut best_err = 1.0_f64;
@@ -1382,9 +1389,11 @@ fn run_finite_subgroup_clebsch_scan() -> SubgroupScanSummary {
         a4_min_nonzero_sin_theta,
         s4_distinct_sin2_values,
         s4_min_nonzero_sin_theta,
+        s4_within_0_05_of_cabibbo,
+        s4_cabibbo_sigma_offset,
+        s4_cabibbo_disclosure,
         z18_augmented_min_cabibbo_err: best_err,
         z18_augmented_best_sin_theta: best_sin,
-        s4_hits_pdg_cabibbo,
     }
 }
 
@@ -1461,18 +1470,11 @@ fn random_haar_u3(rng: &mut SplitMix64) -> Mat3 {
     out
 }
 
-#[derive(Clone, Copy)]
-struct CompactObs {
-    v_us: f64,
-    v_cb: f64,
-    v_ub: f64,
-    delta_folded: f64,
-}
-
 #[derive(Debug)]
 struct LookElsewhereSummary {
     n_trials: usize,
     catalog_size: usize,
+    catalog_symmetric: bool,
     pdg_best_rel_err: f64,
     haar_hits: usize,
     haar_p_value: f64,
@@ -1484,39 +1486,84 @@ struct LookElsewhereSummary {
     elapsed_ms: f64,
 }
 
-fn run_look_elsewhere_control(catalog: &[TextureCandidate], n_trials: usize) -> LookElsewhereSummary {
-    let t0 = Instant::now();
-    // Deduplicate compact observables from our discrete Z_18 + D_4 catalog
-    let compact: Vec<CompactObs> = catalog
-        .iter()
-        .map(|c| {
-            let d = if c.obs.delta_deg > 180.0 {
-                360.0 - c.obs.delta_deg
-            } else {
-                c.obs.delta_deg
-            };
-            CompactObs {
-                v_us: c.obs.mags[0][1],
-                v_cb: c.obs.mags[1][2],
-                v_ub: c.obs.mags[0][2],
-                delta_folded: d,
-            }
-        })
-        .collect();
+#[inline]
+fn catalog_has_match(
+    sorted_cat: &[CompactObs],
+    t_us: f64,
+    t_cb: f64,
+    t_ub: f64,
+    t_delta: f64,
+    threshold: f64,
+    threshold_sq: f64,
+) -> bool {
+    let d_us = t_us.max(1e-6);
+    let d_cb = t_cb.max(1e-6);
+    let d_ub = t_ub.max(1e-6);
+    let inv_us = 1.0 / d_us;
+    let inv_cb = 1.0 / d_cb;
+    let inv_ub = 1.0 / d_ub;
+    let inv_180 = 1.0 / 180.0;
 
-    let mut pdg_best_rel_err = f64::INFINITY;
-    for c in catalog {
-        let e = ckm_rel_err_4(
-            &c.obs,
-            PDG_CKM.v_us,
-            PDG_CKM.v_cb,
-            PDG_CKM.v_ub,
-            PDG_CKM.delta_deg,
-        );
-        if e < pdg_best_rel_err {
-            pdg_best_rel_err = e;
+    // Exact 1D projection bound: err <= threshold implies |c.v_us - t_us| <= threshold * d_us.
+    // Binary-searching this exact window returns the bit-for-bit identical boolean as a full scan.
+    let lo_us = t_us - threshold * d_us - 1e-12;
+    let hi_us = t_us + threshold * d_us + 1e-12;
+    let lo_idx = sorted_cat.partition_point(|c| c.v_us < lo_us);
+    let hi_idx = sorted_cat.partition_point(|c| c.v_us <= hi_us);
+
+    for c in &sorted_cat[lo_idx..hi_idx] {
+        let eu = (c.v_us - t_us) * inv_us;
+        let ec = (c.v_cb - t_cb) * inv_cb;
+        let eb = (c.v_ub - t_ub) * inv_ub;
+        let ed = (c.delta_folded - t_delta) * inv_180;
+        let e_sq = eu * eu + ec * ec + eb * eb + ed * ed;
+        if e_sq <= threshold_sq {
+            return true;
         }
     }
+    false
+}
+
+fn run_look_elsewhere_control(
+    catalog: &[CompactObs],
+    best_nni: &TextureCandidate,
+    n_trials: usize,
+) -> LookElsewhereSummary {
+    let t0 = Instant::now();
+
+    // Evaluate PDG over the EXACT SAME unfiltered catalog as all null targets
+    let mut pdg_best_rel_err_sq = f64::INFINITY;
+    let inv_us = 1.0 / PDG_CKM.v_us;
+    let inv_cb = 1.0 / PDG_CKM.v_cb;
+    let inv_ub = 1.0 / PDG_CKM.v_ub;
+    let inv_180 = 1.0 / 180.0;
+    for c in catalog {
+        let eu = (c.v_us - PDG_CKM.v_us) * inv_us;
+        let ec = (c.v_cb - PDG_CKM.v_cb) * inv_cb;
+        let eb = (c.v_ub - PDG_CKM.v_ub) * inv_ub;
+        let ed = (c.delta_folded - PDG_CKM.delta_deg) * inv_180;
+        let e_sq = eu * eu + ec * ec + eb * eb + ed * ed;
+        if e_sq < pdg_best_rel_err_sq {
+            pdg_best_rel_err_sq = e_sq;
+        }
+    }
+    let pdg_best_rel_err = pdg_best_rel_err_sq.sqrt();
+    let best_nni_rel = ckm_rel_err_4(
+        &best_nni.obs,
+        PDG_CKM.v_us,
+        PDG_CKM.v_cb,
+        PDG_CKM.v_ub,
+        PDG_CKM.delta_deg,
+    );
+    assert!(
+        pdg_best_rel_err <= best_nni_rel + 1e-12,
+        "Symmetry violation: best_nni rel_err ({best_nni_rel:.6}) < catalog pdg_best_rel_err ({pdg_best_rel_err:.6})"
+    );
+
+    // Sort a copy by v_us for exact binary-search windowing (zero approximation)
+    let mut sorted_cat = catalog.to_vec();
+    sorted_cat.sort_by(|a, b| a.v_us.total_cmp(&b.v_us));
+    let shared_cat = std::sync::Arc::new(sorted_cat);
 
     let n_threads = thread::available_parallelism()
         .map(|n| n.get())
@@ -1532,15 +1579,14 @@ fn run_look_elsewhere_control(catalog: &[TextureCandidate], n_trials: usize) -> 
             continue;
         }
         let count = end - start;
-        let cat_ref = compact.clone();
+        let cat_ref = std::sync::Arc::clone(&shared_cat);
         handles.push(thread::spawn(move || {
             let mut rng = SplitMix64::new(0x5649_4245_0008_0005 ^ ((tid as u64 + 1) * 0x9e37_79b9));
             let mut haar_hits = 0usize;
             let mut hier_hits = 0usize;
             let mut phase_z18_hits = 0usize;
 
-            // Phase proximity residual of PDG delta = 68.7 deg to nearest Z_36/Z_18 half-step (70 deg): 1.3 deg
-            // And to pure Z_18 (20 deg multiples, nearest 60 deg or 80 deg): 8.7 deg
+            // Phase proximity residual of PDG delta = 68.7 deg to pure Z_18 (20 deg multiples, 60/80 deg): 8.7 deg
             let pdg_z18_phase_res = 8.7_f64;
 
             for _ in 0..count {
@@ -1552,18 +1598,15 @@ fn run_look_elsewhere_control(catalog: &[TextureCandidate], n_trials: usize) -> 
                 } else {
                     obs.delta_deg
                 };
-                let mut best_h = f64::INFINITY;
-                for c in &cat_ref {
-                    let eu = (c.v_us - obs.mags[0][1]) / obs.mags[0][1].max(1e-6);
-                    let ec = (c.v_cb - obs.mags[1][2]) / obs.mags[1][2].max(1e-6);
-                    let eb = (c.v_ub - obs.mags[0][2]) / obs.mags[0][2].max(1e-6);
-                    let ed = (c.delta_folded - h_d) / 180.0;
-                    let e = (eu * eu + ec * ec + eb * eb + ed * ed).sqrt();
-                    if e < best_h {
-                        best_h = e;
-                    }
-                }
-                if best_h <= pdg_best_rel_err {
+                if catalog_has_match(
+                    &cat_ref,
+                    obs.mags[0][1],
+                    obs.mags[1][2],
+                    obs.mags[0][2],
+                    h_d,
+                    pdg_best_rel_err,
+                    pdg_best_rel_err_sq,
+                ) {
                     haar_hits += 1;
                 }
 
@@ -1572,18 +1615,15 @@ fn run_look_elsewhere_control(catalog: &[TextureCandidate], n_trials: usize) -> 
                 let r_cb = 0.02 + 0.06 * rng.next_f64();
                 let r_ub = 0.001 + 0.007 * rng.next_f64();
                 let r_delta = 180.0 * rng.next_f64();
-                let mut best_r = f64::INFINITY;
-                for c in &cat_ref {
-                    let eu = (c.v_us - r_us) / r_us;
-                    let ec = (c.v_cb - r_cb) / r_cb;
-                    let eb = (c.v_ub - r_ub) / r_ub;
-                    let ed = (c.delta_folded - r_delta) / 180.0;
-                    let e = (eu * eu + ec * ec + eb * eb + ed * ed).sqrt();
-                    if e < best_r {
-                        best_r = e;
-                    }
-                }
-                if best_r <= pdg_best_rel_err {
+                if catalog_has_match(
+                    &cat_ref,
+                    r_us,
+                    r_cb,
+                    r_ub,
+                    r_delta,
+                    pdg_best_rel_err,
+                    pdg_best_rel_err_sq,
+                ) {
                     hier_hits += 1;
                 }
 
@@ -1611,7 +1651,8 @@ fn run_look_elsewhere_control(catalog: &[TextureCandidate], n_trials: usize) -> 
     let denom = (n_trials + 1) as f64;
     LookElsewhereSummary {
         n_trials,
-        catalog_size: compact.len(),
+        catalog_size: shared_cat.len(),
+        catalog_symmetric: true,
         pdg_best_rel_err,
         haar_hits,
         haar_p_value: ((haar_hits + 1) as f64) / denom,
@@ -1644,20 +1685,23 @@ fn main() {
                 out_path = Some(args[i + 1].clone());
                 i += 2;
             }
-            _ => {
-                i += 1;
+            other => {
+                panic!("Unrecognized CLI argument: {other}. Supported: --mode smoke|full --out <path>");
             }
         }
     }
 
-    let full_mode = mode == "m3" || mode == "full";
-    let n_trials = if full_mode { 100_000 } else { 2_000 };
+    let n_trials = match mode.as_str() {
+        "smoke" => 2_000,
+        "full" => 100_000,
+        other => panic!("Invalid --mode '{other}': expected 'smoke' or 'full'"),
+    };
     let t_start = Instant::now();
 
-    let (catalog, best_nni, best_geom) = run_ckm_texture_search(full_mode);
+    let (catalog, best_nni, best_geom, mass_anchor_max_rel_err) = run_ckm_texture_search();
     let (pmns_tbm, pmns_best) = run_pmns_tbm_cabibbo_scan();
     let subgrp = run_finite_subgroup_clebsch_scan();
-    let le = run_look_elsewhere_control(&catalog, n_trials);
+    let le = run_look_elsewhere_control(&catalog, &best_nni, n_trials);
     let total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
     let a4_sin2_list: String = subgrp
@@ -1677,11 +1721,13 @@ fn main() {
         r#"{{
   "mode": "{mode}",
   "total_elapsed_ms": {total_ms:.2},
+  "mass_anchor_max_rel_err": {mass_max:.3e},
   "ckm_best_nni": {{
     "family": "{nni_fam}",
     "label": "{nni_lbl}",
     "phase1_deg": {nni_p1:.1},
     "phase2_deg": {nni_p2:.1},
+    "mass_rel_err": {nni_merr:.3e},
     "v_us": {nni_vus:.6},
     "v_cb": {nni_vcb:.6},
     "v_ub": {nni_vub:.6},
@@ -1715,7 +1761,8 @@ fn main() {
     "sin2_13": {pt_13:.6},
     "delta_deg": {pt_d:.3},
     "j_pmns": {pt_j:.6e},
-    "chi2": {pt_c:.3}
+    "chi2": {pt_c:.3},
+    "tension_note": "{pt_note}"
   }},
   "pmns_best_cabibbo_z18": {{
     "label": "{pb_lbl}",
@@ -1724,7 +1771,8 @@ fn main() {
     "sin2_13": {pb_13:.6},
     "delta_deg": {pb_d:.3},
     "j_pmns": {pb_j:.6e},
-    "chi2": {pb_c:.3}
+    "chi2": {pb_c:.3},
+    "tension_note": "{pb_note}"
   }},
   "finite_subgroup_clebsch": {{
     "wf4_order": {wf4_ord},
@@ -1735,13 +1783,16 @@ fn main() {
     "a4_min_nonzero_sin_theta": {a4_min:.6},
     "s4_distinct_sin2": [{sin2_list}],
     "s4_min_nonzero_sin_theta": {s4_min:.6},
-    "s4_hits_pdg_cabibbo": {s4_hit},
+    "s4_within_0_05_of_cabibbo": {s4_hit},
+    "s4_cabibbo_sigma_offset": {s4_sig:.2},
+    "s4_cabibbo_disclosure": "{s4_disc}",
     "cyclotomic_best_sin_theta": {cyc_sin:.6},
     "cyclotomic_min_cabibbo_err": {cyc_err:.6}
   }},
   "look_elsewhere_control": {{
     "n_trials": {le_n},
     "catalog_size": {le_cat},
+    "catalog_symmetric": {le_sym},
     "pdg_best_rel_err": {le_pdg:.6},
     "haar_hits": {le_hh},
     "haar_p_value": {le_hp:.6e},
@@ -1756,10 +1807,12 @@ fn main() {
 "#,
         mode = mode,
         total_ms = total_ms,
+        mass_max = mass_anchor_max_rel_err,
         nni_fam = best_nni.family,
         nni_lbl = best_nni.label,
         nni_p1 = best_nni.phase1_deg,
         nni_p2 = best_nni.phase2_deg,
+        nni_merr = best_nni.mass_rel_err,
         nni_vus = best_nni.obs.mags[0][1],
         nni_vcb = best_nni.obs.mags[1][2],
         nni_vub = best_nni.obs.mags[0][2],
@@ -1790,6 +1843,7 @@ fn main() {
         pt_d = pmns_tbm.delta_deg,
         pt_j = pmns_tbm.j_pmns,
         pt_c = pmns_tbm.chi2,
+        pt_note = pmns_tbm.tension_note,
         pb_lbl = pmns_best.label,
         pb_12 = pmns_best.sin2_12,
         pb_23 = pmns_best.sin2_23,
@@ -1797,6 +1851,7 @@ fn main() {
         pb_d = pmns_best.delta_deg,
         pb_j = pmns_best.j_pmns,
         pb_c = pmns_best.chi2,
+        pb_note = pmns_best.tension_note,
         wf4_ord = subgrp.wf4_order,
         t2_ord = subgrp.t2_order,
         s4_ord = subgrp.s4_order,
@@ -1805,11 +1860,14 @@ fn main() {
         a4_min = subgrp.a4_min_nonzero_sin_theta,
         sin2_list = sin2_list,
         s4_min = subgrp.s4_min_nonzero_sin_theta,
-        s4_hit = subgrp.s4_hits_pdg_cabibbo,
+        s4_hit = subgrp.s4_within_0_05_of_cabibbo,
+        s4_sig = subgrp.s4_cabibbo_sigma_offset,
+        s4_disc = subgrp.s4_cabibbo_disclosure,
         cyc_sin = subgrp.z18_augmented_best_sin_theta,
         cyc_err = subgrp.z18_augmented_min_cabibbo_err,
         le_n = le.n_trials,
         le_cat = le.catalog_size,
+        le_sym = le.catalog_symmetric,
         le_pdg = le.pdg_best_rel_err,
         le_hh = le.haar_hits,
         le_hp = le.haar_p_value,

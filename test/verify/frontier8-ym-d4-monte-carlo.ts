@@ -32,11 +32,16 @@
 // TIER B (Live Non-Perturbative Monte Carlo Evidence):
 //   - F8-YM-6: Live deterministic 4D SU(2) D_4 vs Z^4 Kennedy-Pendleton heat-bath + over-relaxation
 //              Monte Carlo smoke run at strong coupling (D_4 beta=0.25, Z^4 beta=0.50) AND past the
-//              strong-coupling crossover (D_4 beta=1.15 > 4x beta_c, Z^4 beta=2.30), verifying exact
+//              strong-coupling crossover (D_4 beta=1.40, Z^4 beta=2.30), verifying exact
 //              strong-coupling plaquette agreement, smooth weak-coupling drop, positive Creutz string
 //              tension a^2 sigma > 0, jackknife error bars, and Madras-Sokal tau_int.
-//   - F8-YM-8: Automatic ingestion and rigorous audit of full multi-core Rust Monte Carlo sweep JSON
-//              when present on disk.
+//   - F8-YM-8: Fail-closed ingestion and rigorous audit of the full multi-core Rust Monte Carlo sweep
+//              JSON (results-full.json, resolved relative to the script/repo directory), verifying
+//              mode==="full", >=30 runs, strong-coupling plaquette agreement, finite tau_int > 0,
+//              temporal Polyakov loop <|P|> & honest confined/deconfined_or_small_vol phase labeling,
+//              genuine equal-radius Z^4 r=3 (3,0,0) vs (2,2,1) split on L>=6 (null on L=4),
+//              glueball t=0->1 upper-bound & t=1->2 schema, and D_4 rotational-anisotropy advantage
+//              over Z^4 at matched confined string tension.
 //
 // TIER C (Honest Open Frontier):
 //   - Unconditional analytic proof of the uniform continuum bound m_lat(L, beta) / a(beta) >= c > 0
@@ -411,7 +416,8 @@ function su3Reunitarize(a: Su3): Su3 {
   return o
 }
 
-function su3RandomHaar(rng: DeterministicRng): Su3 {
+// Mirrors Rust Su3::random_su3_subgroups (3-subgroup SU(2) product hot initializer, not exact SU(3) Haar).
+function randomSu3Subgroups(rng: DeterministicRng): Su3 {
   let u = su3Identity()
   for (const [p, q] of [
     [0, 1],
@@ -953,7 +959,7 @@ runGate(
     }
 
     // 3. D4 SU(3) Cabibbo-Marinari staple identity + gauge invariance + Delta S = 0 over-relaxation
-    const d4s3 = Array.from({ length: D4_N4.vol * 12 }, () => su3RandomHaar(rng))
+    const d4s3 = Array.from({ length: D4_N4.vol * 12 }, () => randomSu3Subgroups(rng))
     let sumLinkStD4S3 = 0
     for (let s = 0; s < D4_N4.vol; s++) {
       for (let d = 0; d < 12; d++) {
@@ -965,7 +971,7 @@ runGate(
     assert(stErrD4S3 < 1e-12, `D4 SU(3) staple identity error ${stErrD4S3}`)
 
     const pBeforeD4S3 = d4AvgPlaqSu3(D4_N4, d4s3)
-    const gD4S3 = Array.from({ length: D4_N4.vol }, () => su3RandomHaar(rng))
+    const gD4S3 = Array.from({ length: D4_N4.vol }, () => randomSu3Subgroups(rng))
     const d4s3G = d4s3.map((u, idx) => {
       const s = (idx / 12) | 0
       const d = idx % 12
@@ -994,7 +1000,7 @@ runGate(
         maxOrErr = Math.max(maxOrErr, Math.abs(z4AvgPlaqQuat(Z4_L4, z4q) - p0))
       }
     }
-    const z4s3 = Array.from({ length: Z4_L4.vol * 4 }, () => su3RandomHaar(rng))
+    const z4s3 = Array.from({ length: Z4_L4.vol * 4 }, () => randomSu3Subgroups(rng))
     for (let s = 0; s < 2; s++) {
       for (let mu = 0; mu < 4; mu++) {
         const p0 = z4AvgPlaqSu3(Z4_L4, z4s3)
@@ -1293,6 +1299,12 @@ runGate(
             links[s * 4 + mu] = qHeatbath(st, beta, rng)
           }
         }
+        for (let s = 0; s < Z4_L4.vol; s++) {
+          for (let mu = 0; mu < 4; mu++) {
+            const st = z4StapleQuat(Z4_L4, links, s, mu)
+            links[s * 4 + mu] = qOverrelax(links[s * 4 + mu]!, st)
+          }
+        }
         plaqs.push(z4AvgPlaqQuat(Z4_L4, links))
       }
       const [plaq, plaqErr] = jackknifeMeanErr(plaqs, 10)
@@ -1369,13 +1381,14 @@ runGate(
   },
 )
 
-// GATE 8: Optional Full-Sweep Rust Monte Carlo JSON Ingestion & Audit (zero static imports)
+// GATE 8: Fail-Closed Full-Sweep Rust Monte Carlo JSON Ingestion & Audit (zero static imports)
 runGate(
   'F8-YM-8',
   'Tier B',
-  'Full multi-core Rust Monte Carlo sweep JSON audit (ingested automatically when present)',
+  'Fail-closed full multi-core Rust Monte Carlo sweep JSON audit (mode, Polyakov, isotropy, regimes)',
   () => {
     const proc = process as unknown as {
+      readonly argv?: readonly string[]
       readonly env?: Record<string, string | undefined>
       readonly getBuiltinModule?: (id: string) => unknown
     }
@@ -1385,50 +1398,189 @@ runGate(
           readonly readFileSync: (p: string, enc: string) => string
         }
       | undefined
-    const candidatePath =
-      proc.env?.['VIBE_YM_MC_JSON'] ?? 'code/compute/frontiers/ym-d4-mc-rust/results-full.json'
+    const pathMod = proc.getBuiltinModule?.('node:path') as
+      | {
+          readonly dirname: (p: string) => string
+          readonly resolve: (...parts: string[]) => string
+        }
+      | undefined
+    const urlMod = proc.getBuiltinModule?.('node:url') as
+      | {
+          readonly fileURLToPath: (u: string | URL) => string
+        }
+      | undefined
 
-    if (!fsMod || !fsMod.existsSync(candidatePath)) {
-      return `No external full-sweep JSON at '${candidatePath}' (live TS MC gates F8-YM-1..7 verified)`
+    if (fsMod === undefined || pathMod === undefined) {
+      throw new Error('HARD ASSERTION FAILED: node:fs and node:path builtins are required for F8-YM-8')
     }
 
-    const raw = JSON.parse(fsMod.readFileSync(candidatePath, 'utf8')) as {
+    // Resolve default results-full.json path relative to script/repo directory (never process.cwd())
+    const scriptPath =
+      urlMod !== undefined && typeof import.meta.url === 'string' && import.meta.url.startsWith('file:')
+        ? urlMod.fileURLToPath(import.meta.url)
+        : (proc.argv?.[1] ?? '')
+    assert(scriptPath.length > 0, 'Unable to resolve script path for repo-relative JSON lookup')
+    const repoRoot = pathMod.resolve(pathMod.dirname(scriptPath), '..', '..')
+    const envOverride = proc.env?.['VIBE_YM_MC_JSON']
+    const candidatePath =
+      envOverride !== undefined && envOverride.length > 0
+        ? pathMod.resolve(repoRoot, envOverride)
+        : pathMod.resolve(repoRoot, 'code', 'compute', 'frontiers', 'ym-d4-mc-rust', 'results-full.json')
+
+    assert(
+      fsMod.existsSync(candidatePath),
+      `Fail-closed: required full-sweep Rust Monte Carlo JSON missing at '${candidatePath}'`,
+    )
+
+    const rawText = fsMod.readFileSync(candidatePath, 'utf8')
+
+    interface PotentialPointJson {
+      readonly label: string
+      readonly radius: number
+      readonly is_on_axis: boolean
+      readonly v: number | null
+      readonly v_err: number | null
+    }
+    interface RunJson {
+      readonly lattice: string
+      readonly group: string
+      readonly size: number
+      readonly beta: number
+      readonly plaq_mean: number
+      readonly plaq_err: number
+      readonly plaq_tau_int: number
+      readonly plaq_strong_ref: number
+      readonly polyakov_abs_mean: number
+      readonly polyakov_abs_err: number
+      readonly phase_regime: string
+      readonly sigma_a2: number | null
+      readonly potential: readonly PotentialPointJson[]
+      readonly cornell_sigma: number | null
+      readonly rot_anisotropy_rms: number | null
+      readonly same_radius_split: number | null
+      readonly glueball_m_eff_t0_upper_bound: number | null
+      readonly glueball_m_eff_t0_upper_bound_err: number | null
+      readonly glueball_m_eff_t1: number | null
+      readonly glueball_m_eff_t1_err: number | null
+    }
+
+    const raw = JSON.parse(rawText) as {
       readonly schema: string
+      readonly mode: string
       readonly self_tests: {
         readonly all_passed: boolean
         readonly max_staple_identity_err: number
         readonly max_gauge_invariance_err: number
         readonly max_overrelax_delta_s: number
       }
-      readonly runs: readonly {
-        readonly lattice: string
-        readonly group: string
-        readonly size: number
-        readonly beta: number
-        readonly plaq_mean: number
-        readonly plaq_err: number
-        readonly plaq_strong_ref: number
-        readonly sigma_a2: number | null
-        readonly rot_anisotropy_rms: number | null
-        readonly glueball_m_cosh_t0: number | null
-      }[]
+      readonly runs: readonly RunJson[]
     }
 
     assert(raw.schema === 'vibe-ym-d4-vs-z4-mc-v1', `Unexpected schema: ${raw.schema}`)
+    assert(raw.mode === 'full', `Expected mode === "full", got "${raw.mode}"`)
     assert(raw.self_tests.all_passed, 'Rust MC self_tests must pass')
+    assert(raw.self_tests.max_staple_identity_err < 1e-11, 'Rust MC staple identity err < 1e-11')
+    assert(raw.self_tests.max_gauge_invariance_err < 1e-11, 'Rust MC gauge invariance err < 1e-11')
     assert(raw.self_tests.max_overrelax_delta_s < 1e-11, 'Rust MC over-relaxation Delta S < 1e-11')
-    assert(raw.self_tests.max_gauge_invariance_err < 1e-11, 'Rust MC gauge invariance < 1e-11')
-    assert(raw.runs.length >= 8, `Expected >= 8 MC runs, got ${raw.runs.length}`)
+    assert(raw.runs.length >= 30, `Expected >= 30 full-sweep MC runs, got ${raw.runs.length}`)
 
-    // Verify monotonic plaquette decrease with increasing beta per (lattice, group, size)
-    const grouped = new Map<string, (typeof raw.runs)[number][]>()
+    // Per-run schema, Polyakov, tau_int, strong-coupling, and apples-to-apples potential checks
+    let strongCouplingCount = 0
+    let confinedScalingCount = 0
+    let deconfinedCount = 0
+    let positiveSigmaCount = 0
+    let t1ExtractedCount = 0
+
+    const grouped = new Map<string, RunJson[]>()
     for (const r of raw.runs) {
+      assert(Number.isFinite(r.plaq_mean) && r.plaq_mean > 0 && r.plaq_mean < 1, `Invalid plaq_mean on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
+      assert(Number.isFinite(r.plaq_err) && r.plaq_err > 0, `Invalid plaq_err on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
+      assert(Number.isFinite(r.plaq_tau_int) && r.plaq_tau_int > 0, `Non-finite or non-positive plaq_tau_int on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
+      assert(Number.isFinite(r.polyakov_abs_mean) && r.polyakov_abs_mean >= 0, `Missing/invalid polyakov_abs_mean on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
+      assert(Number.isFinite(r.polyakov_abs_err) && r.polyakov_abs_err >= 0, `Missing/invalid polyakov_abs_err on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
+      assert(
+        r.phase_regime === 'confined' || r.phase_regime === 'deconfined_or_small_vol',
+        `Invalid phase_regime "${r.phase_regime}" on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`,
+      )
+      assert(
+        'glueball_m_eff_t0_upper_bound' in r && !('glueball_m_cosh_t0' in r),
+        `Glueball schema must expose glueball_m_eff_t0_upper_bound (not glueball_m_cosh_t0)`,
+      )
+      assert('glueball_m_eff_t1' in r, 'Glueball schema must expose glueball_m_eff_t1')
+      if (r.glueball_m_eff_t1 !== null && Number.isFinite(r.glueball_m_eff_t1) && r.glueball_m_eff_t1 > 0) {
+        t1ExtractedCount++
+      }
+
+      // Z^4 equal-radius pair honesty: L=4 must serialize null; L>=6 must include r=3 (3,0,0) & (2,2,1)
+      if (r.lattice === 'Z4') {
+        if (r.size < 6) {
+          assert(
+            r.same_radius_split === null,
+            `Z4 L=${r.size} (r=3 > L/2) must serialize same_radius_split: null honestly`,
+          )
+        } else {
+          const has300 = r.potential.some((p) => p.label === 'axis_(3,0,0)' && Math.abs(p.radius - 3) < 1e-9)
+          const has221 = r.potential.some((p) => p.label === 'off_(2,2,1)' && Math.abs(p.radius - 3) < 1e-9)
+          assert(has300 && has221, `Z4 L=${r.size} must include genuine equal-radius r=3 pair (3,0,0) vs (2,2,1)`)
+        }
+      }
+
+      // Strong-coupling plaquette agreement
+      if (Number.isFinite(r.plaq_strong_ref) && r.plaq_strong_ref > 0.85) {
+        strongCouplingCount++
+        assert(
+          Math.abs(r.plaq_mean - r.plaq_strong_ref) < 0.02,
+          `Strong-coupling plaquette mismatch on ${r.lattice} ${r.group} beta=${r.beta}: ${r.plaq_mean} vs ${r.plaq_strong_ref}`,
+        )
+      }
+
+      // Phase regime consistency: confined runs have low <|P|> and (in scaling window) cornell_sigma > 0
+      if (r.phase_regime === 'confined') {
+        assert(
+          r.polyakov_abs_mean < 0.15,
+          `Confined ensemble ${r.lattice} ${r.group} L=${r.size} beta=${r.beta} must have low <|P|>, got ${r.polyakov_abs_mean}`,
+        )
+        if (r.plaq_mean < 0.55) {
+          confinedScalingCount++
+          assert(
+            r.cornell_sigma !== null && Number.isFinite(r.cornell_sigma) && r.cornell_sigma > 0,
+            `Confined scaling ensemble ${r.lattice} ${r.group} L=${r.size} beta=${r.beta} must have cornell_sigma > 0`,
+          )
+        }
+      } else {
+        deconfinedCount++
+      }
+
+      // Known small-volume / deconfined benchmarks must be honestly disclosed as deconfined_or_small_vol
+      if (r.lattice === 'Z4' && r.group === 'SU(3)' && r.size === 4 && r.beta >= 5.7) {
+        assert(
+          r.phase_regime === 'deconfined_or_small_vol',
+          `Z4 SU(3) L=4 beta=${r.beta} (past beta_c=5.69) must be flagged deconfined_or_small_vol`,
+        )
+      }
+      if (r.lattice === 'Z4' && r.group === 'SU(2)' && r.size === 6 && r.beta >= 2.5) {
+        assert(
+          r.phase_regime === 'deconfined_or_small_vol',
+          `Z4 SU(2) L=6 beta=${r.beta} (past beta_c=2.43) must be flagged deconfined_or_small_vol`,
+        )
+      }
+
+      if (r.sigma_a2 !== null && Number.isFinite(r.sigma_a2) && r.sigma_a2 > 0) {
+        positiveSigmaCount++
+      }
+
       const key = `${r.lattice}:${r.group}:${r.size}`
       const arr = grouped.get(key) ?? []
       arr.push(r)
       grouped.set(key, arr)
     }
-    let positiveSigmaCount = 0
+
+    assert(strongCouplingCount >= 4, `Expected >= 4 strong-coupling checks, got ${strongCouplingCount}`)
+    assert(confinedScalingCount >= 4, `Expected >= 4 confined scaling-window runs, got ${confinedScalingCount}`)
+    assert(deconfinedCount >= 2, `Expected >= 2 honestly labeled deconfined_or_small_vol runs, got ${deconfinedCount}`)
+    assert(positiveSigmaCount >= 12, `Expected >= 12 positive string-tension runs, got ${positiveSigmaCount}`)
+
+    // Verify monotonic plaquette decrease with increasing beta per (lattice, group, size)
     for (const [key, arr] of grouped.entries()) {
       arr.sort((a, b) => a.beta - b.beta)
       for (let i = 1; i < arr.length; i++) {
@@ -1437,14 +1589,64 @@ runGate(
           `Non-monotonic plaquette in ${key} at beta=${arr[i]!.beta}`,
         )
       }
-      for (const r of arr) {
-        if (r.sigma_a2 !== null && Number.isFinite(r.sigma_a2) && r.sigma_a2 > 0) {
-          positiveSigmaCount++
+    }
+
+    // Verify D_4 confined scaling-window rotational anisotropy beats Z^4 at matched string tension
+    const matchSummaries: string[] = []
+    for (const grp of ['SU(2)', 'SU(3)'] as const) {
+      const d4Conf = raw.runs.filter(
+        (r) =>
+          r.lattice === 'D4' &&
+          r.group === grp &&
+          r.phase_regime === 'confined' &&
+          r.plaq_mean < 0.55 &&
+          r.cornell_sigma !== null &&
+          r.cornell_sigma > 0 &&
+          r.rot_anisotropy_rms !== null &&
+          Number.isFinite(r.rot_anisotropy_rms),
+      )
+      const z4Conf = raw.runs.filter(
+        (r) =>
+          r.lattice === 'Z4' &&
+          r.group === grp &&
+          r.phase_regime === 'confined' &&
+          r.plaq_mean < 0.55 &&
+          r.cornell_sigma !== null &&
+          r.cornell_sigma > 0 &&
+          r.rot_anisotropy_rms !== null &&
+          Number.isFinite(r.rot_anisotropy_rms),
+      )
+      assert(d4Conf.length > 0 && z4Conf.length > 0, `Missing confined scaling-window runs for ${grp}`)
+
+      let bestPair: readonly [RunJson, RunJson] | null = null
+      let bestLogDiff = Number.POSITIVE_INFINITY
+      for (const d of d4Conf) {
+        for (const z of z4Conf) {
+          const ratio = d.cornell_sigma! / z.cornell_sigma!
+          if (ratio >= 0.5 && ratio <= 2.0) {
+            const logDiff = Math.abs(Math.log(ratio))
+            if (logDiff < bestLogDiff) {
+              bestLogDiff = logDiff
+              bestPair = [d, z]
+            }
+          }
         }
       }
+      assert(bestPair !== null, `No string-tension-matched confined pair found for ${grp}`)
+      const [d4Match, z4Match] = bestPair!
+      assert(
+        d4Match.rot_anisotropy_rms! < z4Match.rot_anisotropy_rms!,
+        `${grp} D4 rot_anisotropy_rms (${d4Match.rot_anisotropy_rms}) must beat Z4 (${z4Match.rot_anisotropy_rms}) at matched cornell_sigma (${d4Match.cornell_sigma} vs ${z4Match.cornell_sigma})`,
+      )
+      matchSummaries.push(
+        `${grp}: D4 rms=${d4Match.rot_anisotropy_rms!.toFixed(4)} < Z4 rms=${z4Match.rot_anisotropy_rms!.toFixed(4)}`,
+      )
     }
-    assert(positiveSigmaCount >= 4, `Expected >= 4 positive string-tension runs, got ${positiveSigmaCount}`)
-    return `Audited ${raw.runs.length} Rust MC runs across ${grouped.size} ensembles (${positiveSigmaCount} positive sigma_a2, self-tests PASS)`
+
+    return (
+      `Audited ${raw.runs.length} full-mode runs (${confinedScalingCount} confined scaling, ${deconfinedCount} deconfined/small-vol, ` +
+      `${strongCouplingCount} strong-coupling checks, ${t1ExtractedCount} t=1->2 glueball extractions; ${matchSummaries.join('; ')})`
+    )
   },
 )
 

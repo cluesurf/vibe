@@ -48,8 +48,10 @@ three-axis empirical dissociation protocol:
      state recovery, and exact rank-1 null-collapse falsification (`det = 0` or `b_V = a_V = 0`
      creates an unobservable nonzero blind direction `(δI, δV) ≠ (0, 0)`).
   3. `Vibe.Frontier8.thm_f8_ev_neyman_pearson_chebyshev_power_bound`:
-     First-principles finite-distribution two-arm variance identity (`Var(X̄₁ - X̄₂) = Var(X̄₁) + Var(X̄₂) ≤ 2/n`),
-     exact finite-sample Chebyshev tail bound at symmetric midpoint threshold `τ = d / 2`,
+     Distribution-free Chebyshev Type-I/Type-II error ceiling at the symmetric midpoint decision
+     rule `τ = d / 2` (rather than the likelihood-ratio Neyman-Pearson Fundamental Lemma):
+     first-principles finite-distribution two-arm variance identity (`Var(X̄₁ - X̄₂) = Var(X̄₁) + Var(X̄₂) ≤ 2/n`),
+     exact finite-sample Chebyshev tail bound at `τ = d / 2`,
      exact Type-I (`α_FP ≤ 8 / (n d²)`) and Type-II (`β_FN ≤ 8 / (n d²)`) error ceilings, exact
      sample-size threshold equivalence `8 / (n d²) ≤ α ↔ 8 / (α d²) ≤ n`, and constructive
      rational ceiling certification (`n ≥ ⌈8 / (α d²)⌉`) instantiated at `d ∈ {1, 4/5, 1/2}`.
@@ -382,7 +384,7 @@ theorem thm_f8_ev_factorial_double_dissociation_identifiability :
         exact ⟨by ring, by ring⟩
 
 
-/-! ## Section 3: Exact Neyman-Pearson / Chebyshev Pre-Registered Sample-Size Power Bound -/
+/-! ## Section 3: Distribution-Free Chebyshev Midpoint-Rule Pre-Registered Sample-Size Power Bound -/
 
 /-- Exact constructive natural ceiling of `num / den` (`⌈num / den⌉` for `den ≥ 1`). -/
 def natCeilDiv (num den : ℕ) : ℕ :=
@@ -483,7 +485,11 @@ private theorem chebyshev_tail_bound {Ω : Type} [Fintype Ω]
         Finset.sum_le_univ_sum_of_nonneg fun ω => mul_nonneg (hw ω) (sq_nonneg _)
     _ ≤ vMax := hVar
 
-/-- Headline 3 (`F-5` — Exact Neyman-Pearson / Chebyshev Pre-Registered Sample-Size Power Bound):
+/-- Headline 3 (`F-5` — Distribution-Free Chebyshev Error Ceiling at Symmetric Midpoint `τ = d / 2`):
+    Note on scope: this theorem proves the **distribution-free Chebyshev Type-I / Type-II error
+    ceiling at the symmetric midpoint decision rule `τ = d / 2`** (valid for arbitrary finite-
+    variance arm distributions with `Var ≤ 1 / n`), rather than the likelihood-ratio Neyman-Pearson
+    Fundamental Lemma (the theorem identifier is retained for API stability).
     1. **Exact Independent Two-Arm Variance Composition (`1/n + 1/n = 2/n`):**
        For ANY two finite independent arm distributions `(Ω₁, w₁, X₁)` and `(Ω₂, w₂, X₂)` with
        arm variances `≤ 1 / n` (`n ≥ 1`), the two-arm difference statistic `X₁ - X₂` has exact mean

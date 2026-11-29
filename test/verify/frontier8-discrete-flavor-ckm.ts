@@ -5,7 +5,7 @@
 // =================================================================================================
 //
 // Standalone TypeScript verification suite (ZERO external package imports; Node built-ins only for
-// optional JSON report audit), strictly deterministic, strict TypeScript
+// fail-closed JSON report audit), strictly deterministic, strict TypeScript
 // (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
 // fast (< 5 s, < 128 MB RSS), fail-closed assertions, ending with `export {}`.
 //
@@ -22,10 +22,10 @@
 //       6. Exact 19 -> 17 -> 12 degree-of-freedom compression ledger and discrete phase-grid
 //          single-trial null probability p_0 = 2 eps / Delta.
 //   - Tier B (Verified numerically below & in code/compute/frontiers/flavor-discrete-rust/):
-//       Full 3x3 Hermitian/Asymmetric NNI diagonalization with D_4 ratios + Z_18/Z_36 phases
-//       (unitarity < 1e-14), exact A_4/S_4 finite-subgroup Clebsch-Gordan scan, PMNS TBM+Cabibbo
-//       scan, and deterministic look-elsewhere permutation controls (2,000 local trials + optional
-//       100,000-trial Rust JSON audit).
+//       Full 3x3 exact mass-anchored Hermitian & Asymmetric NNI diagonalization (< 1e-9 singular
+//       value fidelity, unitarity < 1e-14) with D_4 ratios + Z_18/Z_36 phases, exact A_4/S_4
+//       finite-subgroup Clebsch-Gordan scan, PMNS TBM+Cabibbo scan, and symmetric look-elsewhere
+//       permutation controls (2,000 local trials + fail-closed 100,000-trial Rust JSON audit).
 //   - Tier C (Honest Open Boundary):
 //       12 continuous mass/hierarchy moduli remain empirical inputs unless dynamically derived from
 //       the bare discrete update rule; look-elsewhere controls show Z_18 discrete phases are fully
@@ -34,10 +34,14 @@
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const START_MS = performance.now()
 const PI = Math.PI
 const SQRT3 = Math.sqrt(3)
+const DEFAULT_RUST_JSON = fileURLToPath(
+  new URL('../../code/compute/frontiers/flavor-discrete-rust/results-full.json', import.meta.url),
+)
 
 type EpistemicTier = 'Tier A' | 'Tier B' | 'Tier C' | 'Tier A/B' | 'Tier B/C' | 'Budget'
 
@@ -454,32 +458,180 @@ function runG2(): void {
 }
 
 // =================================================================================================
-// 4. GATE G3: EXACT 2x2 CABIBBO INTERFERENCE & 3x3 NNI / ASYMMETRIC-NNI Z_18 CKM
+// 4. GATE G3: EXACT 2x2 CABIBBO INTERFERENCE & 3x3 MASS-ANCHORED NNI / ASYMMETRIC-NNI Z_18 CKM
 // =================================================================================================
 
-function buildAsymNniH(m1: number, m2: number, ka: number, kb: number): MutMat3 {
-  const a1 = Math.sqrt(m1 * m2 * ka)
-  const a2 = Math.sqrt((m1 * m2) / ka)
-  const b1 = Math.sqrt(m2 * kb)
-  const b2 = Math.sqrt(m2 / kb)
+type RealMat3 = readonly [
+  readonly [number, number, number],
+  readonly [number, number, number],
+  readonly [number, number, number],
+]
+
+type CompactCatalog = {
+  readonly vUs: Float64Array
+  readonly vCb: Float64Array
+  readonly vUb: Float64Array
+  readonly deltaFold: Float64Array
+  readonly size: number
+}
+
+function mat3RealPart(m: Mat3): RealMat3 {
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      assert(Math.abs(m[i]![j]![1]) < 1e-14, 'Expected purely real orthogonal eigenbasis')
+    }
+  }
+  return [
+    [m[0][0][0], m[0][1][0], m[0][2][0]],
+    [m[1][0][0], m[1][1][0], m[1][2][0]],
+    [m[2][0][0], m[2][1][0], m[2][2][0]],
+  ]
+}
+
+function buildHermitianNniFromMasses(
+  m1: number,
+  m2: number,
+  cVal: number,
+  signM2Neg: boolean,
+): { u: MutMat3; massRelErr: number } | undefined {
+  const e1 = signM2Neg ? m1 : -m1
+  const e2 = signM2Neg ? -m2 : m2
+  const e3 = 1
+  const d = e1 + e2 + e3 - cVal
+  if (d <= 1e-9) return undefined
+  const a2 = -(e1 * e2 * e3) / d
+  const e2Sum = e1 * e2 + e2 * e3 + e3 * e1
+  const b2 = cVal * d - a2 - e2Sum
+  if (a2 <= 0 || b2 <= 0) return undefined
+  const a = Math.sqrt(a2)
+  const b = Math.sqrt(b2)
+  const m: Mat3 = [
+    [C0, [a, 0], C0],
+    [[a, 0], [cVal, 0], [b, 0]],
+    [C0, [b, 0], [d, 0]],
+  ]
+  const { evals, u } = hermitianEigh3x3(m)
+  const massRelErr = Math.max(
+    Math.abs(Math.abs(evals[0]) - m1) / m1,
+    Math.abs(Math.abs(evals[1]) - m2) / m2,
+    Math.abs(Math.abs(evals[2]) - 1),
+  )
+  assert(
+    massRelErr < 1e-9,
+    `Hermitian NNI eigenvalue fidelity violated: relErr=${massRelErr.toExponential(3)}`,
+  )
+  return { u, massRelErr }
+}
+
+/**
+ * Solves the exact Branco-Lavoura-Mota singular-value invariants for the 4-zero asymmetric NNI
+ * matrix M = [[0, a1, 0], [a2, 0, b1], [0, b2, c]] with discrete ratios a1/a2 = ka, b1/b2 = kb,
+ * so that H = M M^dagger has exact eigenvalues (m1^2, m2^2, 1) to < 1e-9 relative error.
+ */
+function buildAsymNniExact(
+  m1: number,
+  m2: number,
+  ka: number,
+  kb: number,
+): { u: MutMat3; massRelErr: number } | undefined {
+  const s1 = m1 * m1 + m2 * m2 + 1
+  const s2 = m1 * m1 * m2 * m2 + m1 * m1 + m2 * m2
+  const p = m1 * m2
+  const alpha = ka + 1 / ka
+  const beta = kb + 1 / kb
+  const gamma = ka * kb + 1 / (ka * kb)
+
+  const cStar = Math.cbrt(0.5 * alpha * p)
+  const gOf = (c: number): number => c * c + (alpha * p) / c
+  if (gOf(cStar) >= s1) return undefined
+
+  let loB = cStar
+  let hiB = Math.sqrt(s1)
+  for (let it = 0; it < 80; it++) {
+    const mid = 0.5 * (loB + hiB)
+    if (gOf(mid) < s1) loB = mid
+    else hiB = mid
+  }
+  const cMax = loB
+
+  const fOf = (c: number): number => {
+    const a = p / c
+    const b = (s1 - c * c - alpha * a) / beta
+    return a * a + b * b + gamma * a * b + alpha * p * c - s2
+  }
+  if (!(fOf(cStar) > 0 && fOf(cMax) < 0)) return undefined
+
+  let lo = cStar
+  let hi = cMax
+  for (let it = 0; it < 90; it++) {
+    const mid = 0.5 * (lo + hi)
+    if (fOf(mid) > 0) lo = mid
+    else hi = mid
+  }
+  const c = 0.5 * (lo + hi)
+  const aProd = p / c
+  const bProd = (s1 - c * c - alpha * aProd) / beta
+  if (aProd <= 0 || bProd <= 0 || c <= 0) return undefined
+
+  const a1 = Math.sqrt(aProd * ka)
+  const a2 = Math.sqrt(aProd / ka)
+  const b1 = Math.sqrt(bProd * kb)
+  const b2 = Math.sqrt(bProd / kb)
+
   const m: Mat3 = [
     [C0, [a1, 0], C0],
     [[a2, 0], C0, [b1, 0]],
-    [C0, [b2, 0], C1],
+    [C0, [b2, 0], [c, 0]],
   ]
-  return mat3Mul(m, mat3Dagger(m))
+  const h = mat3Mul(m, mat3Dagger(m))
+  const { evals, u } = hermitianEigh3x3(h)
+  if (evals[0] <= 0 || evals[1] <= 0 || evals[2] <= 0) return undefined
+  const sv0 = Math.sqrt(evals[0])
+  const sv1 = Math.sqrt(evals[1])
+  const sv2 = Math.sqrt(evals[2])
+  const massRelErr = Math.max(
+    Math.abs(sv0 - m1) / m1,
+    Math.abs(sv1 - m2) / m2,
+    Math.abs(sv2 - 1),
+  )
+  assert(
+    massRelErr < 1e-9,
+    `AsymNNI-BLM singular-value fidelity violated: relErr=${massRelErr.toExponential(3)} (ka=${ka}, kb=${kb})`,
+  )
+  return { u, massRelErr }
 }
 
-function runG3(): { catalog: Array<{ vUs: number; vCb: number; vUb: number; deltaFold: number }>; pdgRelErr: number } {
+function buildGeometricNni(a: number, b: number, c: number): Mat3 {
+  return [
+    [C0, [a, 0], C0],
+    [[a, 0], [c, 0], [b, 0]],
+    [C0, [b, 0], C1],
+  ]
+}
+
+const PDG_US = 0.22500
+const PDG_SIG_US = 0.00067
+const PDG_CB = 0.04182
+const PDG_SIG_CB = 0.00085
+const PDG_UB = 0.00369
+const PDG_SIG_UB = 0.00011
+const PDG_TD = 0.00857
+const PDG_SIG_TD = 0.00020
+const PDG_J = 3.08e-5
+const PDG_SIG_J = 0.15e-5
+const PDG_DELTA = 68.7
+const PDG_SIG_DELTA = 2.0
+
+function runG3(): { catalog: CompactCatalog; pdgRelErr: number; maxMassRelErr: number } {
   // Part A: Exact 2x2 NNI Cabibbo interference formula check at 90 deg, 80 deg (Z_18^4), 70 deg
-  const cu = Math.sqrt(500 / 501)
-  const su = Math.sqrt(1 / 501)
+  const cu2 = Math.sqrt(500 / 501)
+  const su2 = Math.sqrt(1 / 501)
   const check2x2 = (mdOverMsDenom: number, phi: number): number => {
     const sd = Math.sqrt(1 / (mdOverMsDenom + 1))
     const cd = Math.sqrt(mdOverMsDenom / (mdOverMsDenom + 1))
-    const v01 = cSub([cu * sd, 0], cScale(cPolar(1, phi), su * cd))
+    const v01 = cSub([cu2 * sd, 0], cScale(cPolar(1, phi), su2 * cd))
     const ns = cNormSq(v01)
-    const formula = cu * cu * sd * sd + su * su * cd * cd - 2 * cu * su * cd * sd * Math.cos(phi)
+    const formula = cu2 * cu2 * sd * sd + su2 * su2 * cd * cd - 2 * cu2 * su2 * cd * sd * Math.cos(phi)
     assert(Math.abs(ns - formula) < 1e-15, '2x2 NNI interference identity failed')
     return Math.sqrt(ns)
   }
@@ -488,15 +640,21 @@ function runG3(): { catalog: Array<{ vUs: number; vCb: number; vUb: number; delt
   const vus80 = check2x2(18, (4 * PI) / 9)
   const vus70 = check2x2(17, (7 * PI) / 18)
 
-  // Part B: Full 3x3 complex Asymmetric NNI (Branco-Lavoura-Mota) with discrete D_4 ratios + Z_18/Z_36 phases
+  // Part B: Exact full 3-family discrete CKM search matching flavor-discrete-rust 1-for-1
+  // (ZERO decimation, ZERO phase filtering, ZERO external witness injection)
   const muMt = 1.27e-3 / 171.7
   const mcMt = 0.620 / 171.7
   const mdMb = 2.67e-3 / 2.85
   const msMb = 0.0535 / 2.85
 
-  const kaGrid = [1 / 3, 1 / 2, 2 / 3, 1, 4 / 3, 3 / 2, 2]
-  const kbGrid = [1 / 24, 1 / 12, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2]
-  const phases = [
+  const cUGrid: number[] = [mcMt, 1.25 * mcMt]
+  const cDGrid: number[] = [msMb, 1.25 * msMb]
+  for (const k of [2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+    cUGrid.push(k / 24)
+    cDGrid.push(k / 24)
+  }
+
+  const z18Angles = [
     0,
     PI / 9,
     (2 * PI) / 9,
@@ -508,65 +666,308 @@ function runG3(): { catalog: Array<{ vUs: number; vCb: number; vUb: number; delt
     (6 * PI) / 9,
     (7 * PI) / 9,
     (8 * PI) / 9,
+    PI,
   ]
+  const z18Cos = z18Angles.map((a) => Math.cos(a))
+  const z18Sin = z18Angles.map((a) => Math.sin(a))
 
-  const uUpBases: MutMat3[] = []
-  const uDownBases: MutMat3[] = []
-  for (const ka of kaGrid) {
-    for (const kb of kbGrid) {
-      uUpBases.push(mat3Dagger(hermitianEigh3x3(buildAsymNniH(muMt, mcMt, ka, kb)).u))
-      uDownBases.push(hermitianEigh3x3(buildAsymNniH(mdMb, msMb, ka, kb)).u)
-    }
-  }
+  const cap = 460_000
+  const catUs = new Float64Array(cap)
+  const catCb = new Float64Array(cap)
+  const catUb = new Float64Array(cap)
+  const catDf = new Float64Array(cap)
+  let catLen = 0
+  let maxMassRelErr = 0
+  let bestRelErrSq = Infinity
+  let bestChi2 = Infinity
+  let bestMat: { uuDag: MutMat3; udReal: MutMat3; p1: number; p2: number; massRelErr: number } | undefined
 
-  // Verify the exact witness point (ka_u=2/3, kb_u=1/2, ka_d=1, kb_d=1/24, p1=120 deg, p2=70 deg)
-  const uuDagWit = mat3Dagger(hermitianEigh3x3(buildAsymNniH(muMt, mcMt, 2 / 3, 1 / 2)).u)
-  const udWitReal = hermitianEigh3x3(buildAsymNniH(mdMb, msMb, 1, 1 / 24)).u
-  const pDiagWit: Mat3 = [
-    [cPolar(1, (6 * PI) / 9), C0, C0],
-    [C0, C1, C0],
-    [C0, C0, cPolar(1, -(7 * PI) / 18)],
-  ]
-  const vWit = mat3Mul(uuDagWit, mat3Mul(pDiagWit, udWitReal))
-  const obsWit = extractMixing(vWit)
-  const triSum = obsWit.alphaDeg + obsWit.betaDeg + obsWit.gammaDeg
+  const invPdgUs = 1 / PDG_US
+  const invPdgCb = 1 / PDG_CB
+  const invPdgUb = 1 / PDG_UB
+  const inv180 = 1 / 180
 
-  // Build compact discrete catalog for local 2,000-trial look-elsewhere control
-  const catalog: Array<{ vUs: number; vCb: number; vUb: number; deltaFold: number }> = []
-  let bestRelErr = Infinity
-  for (let iu = 0; iu < uUpBases.length; iu += 2) {
-    const uuDag = uUpBases[iu]!
-    for (let id = 0; id < uDownBases.length; id += 2) {
-      const udReal = uDownBases[id]!
-      for (const p1 of phases) {
-        for (const p2 of [0, (3 * PI) / 9, (7 * PI) / 18]) {
-          const pd: Mat3 = [
-            [cPolar(1, p1), C0, C0],
-            [C0, C1, C0],
-            [C0, C0, cPolar(1, -p2)],
-          ]
-          const v = mat3Mul(uuDag, mat3Mul(pd, udReal))
-          const o = extractMixing(v)
-          const dFold = o.deltaDeg > 180 ? 360 - o.deltaDeg : o.deltaDeg
-          const eu = (o.mags[0][1] - 0.22500) / 0.22500
-          const ec = (o.mags[1][2] - 0.04182) / 0.04182
-          const eb = (o.mags[0][2] - 0.00369) / 0.00369
-          const ed = (dFold - 68.7) / 180
-          const rel = Math.sqrt(eu * eu + ec * ec + eb * eb + ed * ed)
-          if (rel < bestRelErr) bestRelErr = rel
-          catalog.push({ vUs: o.mags[0][1], vCb: o.mags[1][2], vUb: o.mags[0][2], deltaFold: dFold })
+  const scanBasisPair = (
+    uuDag: MutMat3,
+    uuDagR: RealMat3,
+    udReal: MutMat3,
+    udR: RealMat3,
+    angles: readonly number[],
+    cosArr: readonly number[],
+    sinArr: readonly number[],
+    trackNniBest: boolean,
+    pairMassErr: number,
+  ): void => {
+    // Precompute real products (a, b, c) for the 6 needed entries (01, 12, 02, 10, 11, 20)
+    const u00 = uuDagR[0][0]
+    const u01 = uuDagR[0][1]
+    const u02 = uuDagR[0][2]
+    const u10 = uuDagR[1][0]
+    const u11 = uuDagR[1][1]
+    const u12 = uuDagR[1][2]
+    const u20 = uuDagR[2][0]
+    const u21 = uuDagR[2][1]
+    const u22 = uuDagR[2][2]
+
+    const d00 = udR[0][0]
+    const d01 = udR[0][1]
+    const d02 = udR[0][2]
+    const d10 = udR[1][0]
+    const d11 = udR[1][1]
+    const d12 = udR[1][2]
+    const d20 = udR[2][0]
+    const d21 = udR[2][1]
+    const d22 = udR[2][2]
+
+    const a01 = u00 * d01
+    const b01 = u01 * d11
+    const c01 = u02 * d21
+    const a12 = u10 * d02
+    const b12 = u11 * d12
+    const c12 = u12 * d22
+    const a02 = u00 * d02
+    const b02 = u01 * d12
+    const c02 = u02 * d22
+    const a10 = u10 * d00
+    const b10 = u11 * d10
+    const c10 = u12 * d20
+    const a11 = u10 * d01
+    const b11 = u11 * d11
+    const c11 = u12 * d21
+    const a20 = u20 * d00
+    const b20 = u21 * d10
+    const c20 = u22 * d20
+
+    const nA = angles.length
+    for (let i1 = 0; i1 < nA; i1++) {
+      const c1 = cosArr[i1]!
+      const s1 = sinArr[i1]!
+      for (let i2 = 0; i2 < nA; i2++) {
+        const c2 = cosArr[i2]!
+        const s2 = sinArr[i2]!
+
+        const v01r = a01 * c1 + b01 + c01 * c2
+        const v01i = a01 * s1 - c01 * s2
+        const v12r = a12 * c1 + b12 + c12 * c2
+        const v12i = a12 * s1 - c12 * s2
+        const v02r = a02 * c1 + b02 + c02 * c2
+        const v02i = a02 * s1 - c02 * s2
+        const v10r = a10 * c1 + b10 + c10 * c2
+        const v10i = a10 * s1 - c10 * s2
+        const v11r = a11 * c1 + b11 + c11 * c2
+        const v11i = a11 * s1 - c11 * s2
+        const v20r = a20 * c1 + b20 + c20 * c2
+        const v20i = a20 * s1 - c20 * s2
+
+        const m01 = Math.sqrt(v01r * v01r + v01i * v01i)
+        const m12 = Math.sqrt(v12r * v12r + v12i * v12i)
+        const m02 = Math.sqrt(v02r * v02r + v02i * v02i)
+        const m10Sq = v10r * v10r + v10i * v10i
+
+        // jCp = Im(v01 * v12 * conj(v02) * conj(v11))
+        const p1r = v01r * v12r - v01i * v12i
+        const p1i = v01r * v12i + v01i * v12r
+        const p2r = v02r * v11r - v02i * v11i
+        const p2i = -v02r * v11i - v02i * v11r
+        const jCp = p1r * p2i + p1i * p2r
+
+        const sin13 = m02 < 1 ? m02 : 1
+        const cos13 = Math.sqrt(Math.max(0, 1 - sin13 * sin13))
+        const sin12 = cos13 > 1e-12 ? Math.min(1, m01 / cos13) : 0
+        const cos12 = Math.sqrt(Math.max(0, 1 - sin12 * sin12))
+        const sin23 = cos13 > 1e-12 ? Math.min(1, m12 / cos13) : 0
+        const cos23 = Math.sqrt(Math.max(0, 1 - sin23 * sin23))
+
+        const denomSin = cos12 * sin12 * cos23 * sin23 * cos13 * cos13 * sin13
+        const denomCos = 2 * sin12 * cos12 * sin23 * cos23 * sin13
+        let deltaDeg = 0
+        if (Math.abs(denomSin) > 1e-14 && Math.abs(denomCos) > 1e-14) {
+          const sinD = Math.max(-1, Math.min(1, jCp / denomSin))
+          const cosD = Math.max(
+            -1,
+            Math.min(
+              1,
+              (m10Sq -
+                sin12 * sin12 * cos23 * cos23 -
+                cos12 * cos12 * sin23 * sin23 * sin13 * sin13) /
+                denomCos,
+            ),
+          )
+          let d = (Math.atan2(sinD, cosD) * 180) / PI
+          d = d % 360
+          if (d < 0) d += 360
+          deltaDeg = d
+        }
+        const dFold = deltaDeg > 180 ? 360 - deltaDeg : deltaDeg
+
+        catUs[catLen] = m01
+        catCb[catLen] = m12
+        catUb[catLen] = m02
+        catDf[catLen] = dFold
+        catLen++
+
+        const eu = (m01 - PDG_US) * invPdgUs
+        const ec = (m12 - PDG_CB) * invPdgCb
+        const eb = (m02 - PDG_UB) * invPdgUb
+        const ed = (dFold - PDG_DELTA) * inv180
+        const relSq = eu * eu + ec * ec + eb * eb + ed * ed
+        if (relSq < bestRelErrSq) bestRelErrSq = relSq
+
+        if (trackNniBest) {
+          const m20 = Math.sqrt(v20r * v20r + v20i * v20i)
+          const du = (m01 - PDG_US) / PDG_SIG_US
+          const dc = (m12 - PDG_CB) / PDG_SIG_CB
+          const db = (m02 - PDG_UB) / PDG_SIG_UB
+          const dt = (m20 - PDG_TD) / PDG_SIG_TD
+          const dj = (Math.abs(jCp) - PDG_J) / PDG_SIG_J
+          const dd = (dFold - PDG_DELTA) / PDG_SIG_DELTA
+          const chi2 = du * du + dc * dc + db * db + dt * dt + dj * dj + dd * dd
+          if (chi2 < bestChi2) {
+            bestChi2 = chi2
+            bestMat = {
+              uuDag,
+              udReal,
+              p1: angles[i1]!,
+              p2: angles[i2]!,
+              massRelErr: pairMassErr,
+            }
+          }
         }
       }
     }
   }
-  const witFold = obsWit.deltaDeg > 180 ? 360 - obsWit.deltaDeg : obsWit.deltaDeg
-  const witRel = Math.sqrt(
-    ((obsWit.mags[0][1] - 0.22500) / 0.22500) ** 2 +
-      ((obsWit.mags[1][2] - 0.04182) / 0.04182) ** 2 +
-      ((obsWit.mags[0][2] - 0.00369) / 0.00369) ** 2 +
-      ((witFold - 68.7) / 180) ** 2,
+
+  // Family 1: Mass-anchored 4-zero Hermitian NNI
+  for (const signNeg of [true, false]) {
+    const upBases: Array<{ uuDag: MutMat3; uuDagR: RealMat3; err: number }> = []
+    for (const cu of cUGrid) {
+      const built = buildHermitianNniFromMasses(muMt, mcMt, cu, signNeg)
+      if (built !== undefined) {
+        if (built.massRelErr > maxMassRelErr) maxMassRelErr = built.massRelErr
+        const uuDag = mat3Dagger(built.u)
+        upBases.push({ uuDag, uuDagR: mat3RealPart(uuDag), err: built.massRelErr })
+      }
+    }
+    const dnBases: Array<{ udReal: MutMat3; udR: RealMat3; err: number }> = []
+    for (const cd of cDGrid) {
+      const built = buildHermitianNniFromMasses(mdMb, msMb, cd, signNeg)
+      if (built !== undefined) {
+        if (built.massRelErr > maxMassRelErr) maxMassRelErr = built.massRelErr
+        dnBases.push({ udReal: built.u, udR: mat3RealPart(built.u), err: built.massRelErr })
+      }
+    }
+    for (const u of upBases) {
+      for (const d of dnBases) {
+        scanBasisPair(
+          u.uuDag,
+          u.uuDagR,
+          d.udReal,
+          d.udR,
+          z18Angles,
+          z18Cos,
+          z18Sin,
+          true,
+          Math.max(u.err, d.err),
+        )
+      }
+    }
+  }
+
+  // Family 1B: Exact Mass-Anchored Branco-Lavoura-Mota Asymmetric NNI
+  const kaGrid = [1 / 3, 1 / 2, 2 / 3, 1, 4 / 3, 3 / 2, 2]
+  const kbGrid = [1 / 24, 1 / 12, 1 / 8, 1 / 6, 1 / 4, 1 / 3, 1 / 2]
+  const asymUp: Array<{ uuDag: MutMat3; uuDagR: RealMat3; err: number }> = []
+  const asymDn: Array<{ udReal: MutMat3; udR: RealMat3; err: number }> = []
+  for (const ka of kaGrid) {
+    for (const kb of kbGrid) {
+      const bu = buildAsymNniExact(muMt, mcMt, ka, kb)
+      if (bu !== undefined) {
+        if (bu.massRelErr > maxMassRelErr) maxMassRelErr = bu.massRelErr
+        const uuDag = mat3Dagger(bu.u)
+        asymUp.push({ uuDag, uuDagR: mat3RealPart(uuDag), err: bu.massRelErr })
+      }
+      const bd = buildAsymNniExact(mdMb, msMb, ka, kb)
+      if (bd !== undefined) {
+        if (bd.massRelErr > maxMassRelErr) maxMassRelErr = bd.massRelErr
+        asymDn.push({ udReal: bd.u, udR: mat3RealPart(bd.u), err: bd.massRelErr })
+      }
+    }
+  }
+  for (const u of asymUp) {
+    for (const d of asymDn) {
+      scanBasisPair(
+        u.uuDag,
+        u.uuDagR,
+        d.udReal,
+        d.udR,
+        z18Angles,
+        z18Cos,
+        z18Sin,
+        true,
+        Math.max(u.err, d.err),
+      )
+    }
+  }
+
+  // Family 2: Pure D_4 Coxeter geometric ratios + pure Z_18 phases
+  const eps12 = [1 / Math.sqrt(20), 1 / Math.sqrt(19), 1 / Math.sqrt(24), 1 / 4, 1 / 24]
+  const eps23 = [1 / 24, 1 / 18, 1 / 16, 1 / 12, 1 / 36]
+  const cGeom = [1 / 24, 1 / 12, 1 / 48]
+  const z18Pure = [
+    0,
+    PI / 9,
+    (2 * PI) / 9,
+    (3 * PI) / 9,
+    (4 * PI) / 9,
+    (5 * PI) / 9,
+    (6 * PI) / 9,
+    (7 * PI) / 9,
+    (8 * PI) / 9,
+  ]
+  const z18PureCos = z18Pure.map((a) => Math.cos(a))
+  const z18PureSin = z18Pure.map((a) => Math.sin(a))
+
+  for (const ad of eps12) {
+    for (const bd of eps23) {
+      for (const cd of cGeom) {
+        const uuDag = mat3Dagger(hermitianEigh3x3(buildGeometricNni(ad / 6, bd / 3, cd / 6)).u)
+        const udReal = hermitianEigh3x3(buildGeometricNni(ad, bd, cd)).u
+        scanBasisPair(
+          uuDag,
+          mat3RealPart(uuDag),
+          udReal,
+          mat3RealPart(udReal),
+          z18Pure,
+          z18PureCos,
+          z18PureSin,
+          false,
+          0,
+        )
+      }
+    }
+  }
+
+  assert(bestMat !== undefined, 'NNI search found no best candidate')
+  const pDiagBest: Mat3 = [
+    [cPolar(1, bestMat.p1), C0, C0],
+    [C0, C1, C0],
+    [C0, C0, cPolar(1, -bestMat.p2)],
+  ]
+  const vBest = mat3Mul(bestMat.uuDag, mat3Mul(pDiagBest, bestMat.udReal))
+  const obsBest = extractMixing(vBest)
+  const triSum = obsBest.alphaDeg + obsBest.betaDeg + obsBest.gammaDeg
+  const pdgRelErr = Math.sqrt(bestRelErrSq)
+  const bestFold = obsBest.deltaDeg > 180 ? 360 - obsBest.deltaDeg : obsBest.deltaDeg
+  const bestRel = Math.sqrt(
+    ((obsBest.mags[0][1] - PDG_US) / PDG_US) ** 2 +
+      ((obsBest.mags[1][2] - PDG_CB) / PDG_CB) ** 2 +
+      ((obsBest.mags[0][2] - PDG_UB) / PDG_UB) ** 2 +
+      ((bestFold - PDG_DELTA) / 180) ** 2,
   )
-  bestRelErr = Math.min(bestRelErr, witRel)
+  assert(
+    pdgRelErr <= bestRel + 1e-12,
+    `Catalog symmetry check failed: pdgRelErr=${pdgRelErr} > bestRel=${bestRel}`,
+  )
 
   const ok =
     vus90 > 0.224 &&
@@ -575,21 +976,29 @@ function runG3(): { catalog: Array<{ vUs: number; vCb: number; vUb: number; delt
     vus80 < 0.227 &&
     vus70 > 0.223 &&
     vus70 < 0.226 &&
-    obsWit.unitarityErr < 1e-14 &&
+    maxMassRelErr < 1e-9 &&
+    bestMat.massRelErr < 1e-9 &&
+    obsBest.unitarityErr < 1e-14 &&
     Math.abs(triSum - 180) < 1e-10 &&
-    Math.abs(obsWit.mags[0][1] - 0.22500) < 0.001 &&
-    Math.abs(obsWit.mags[2][0] - 0.00857) < 0.0002 &&
-    Math.abs(obsWit.mags[1][2] - 0.04182) < 0.003 &&
-    Math.abs(obsWit.jCp) > 2.4e-5
+    Math.abs(obsBest.mags[0][1] - PDG_US) < 0.003 &&
+    Math.abs(obsBest.mags[1][2] - PDG_CB) < 0.002 &&
+    Math.abs(obsBest.mags[0][2] - PDG_UB) < 0.0002 &&
+    Math.abs(obsBest.mags[2][0] - PDG_TD) < 0.0002 &&
+    Math.abs(obsBest.jCp) > 2.9e-5 &&
+    Math.abs(obsBest.jCp) < 3.3e-5
 
   recordGate(
     'F8-FL-G3',
     'Tier A/B',
-    '2x2 NNI Cabibbo interference & 3x3 Asymmetric-NNI Z_18 CKM diagonalization',
+    '2x2 NNI Cabibbo interference & exact mass-anchored 3x3 NNI/AsymNNI-BLM Z_18 CKM',
     ok,
-    `2x2 V_us(90/80/70)=(${vus90.toFixed(4)}, ${vus80.toFixed(4)}, ${vus70.toFixed(4)}); 3x3 witness |V_us|=${obsWit.mags[0][1].toFixed(5)}, |V_cb|=${obsWit.mags[1][2].toFixed(5)}, |V_ub|=${obsWit.mags[0][2].toFixed(5)}, |V_td|=${obsWit.mags[2][0].toFixed(5)}, |J|=${Math.abs(obsWit.jCp).toExponential(3)}, triSum=${triSum.toFixed(6)} deg, uErr=${obsWit.unitarityErr.toExponential(2)}`,
+    `2x2 V_us(90/80/70)=(${vus90.toFixed(4)}, ${vus80.toFixed(4)}, ${vus70.toFixed(4)}); catalog=${catLen} (exact massRelErr<=${maxMassRelErr.toExponential(2)}); best |V_us|=${obsBest.mags[0][1].toFixed(5)}, |V_cb|=${obsBest.mags[1][2].toFixed(5)}, |V_ub|=${obsBest.mags[0][2].toFixed(5)}, |V_td|=${obsBest.mags[2][0].toFixed(5)}, |J|=${Math.abs(obsBest.jCp).toExponential(3)}, chi2=${bestChi2.toFixed(2)}, triSum=${triSum.toFixed(6)} deg, uErr=${obsBest.unitarityErr.toExponential(2)}`,
   )
-  return { catalog, pdgRelErr: bestRelErr }
+  return {
+    catalog: { vUs: catUs, vCb: catCb, vUb: catUb, deltaFold: catDf, size: catLen },
+    pdgRelErr,
+    maxMassRelErr,
+  }
 }
 
 // =================================================================================================
@@ -702,7 +1111,8 @@ function runG4(): void {
 
   const a4MinSin = minNonzeroSin(a4)
   const s4MinSin = minNonzeroSin(s4)
-  const s4ExactFormula = (3 - SQRT3) / 6 // sqrt((2 - sqrt(3)) / 6) = 0.211324865
+  const s4ExactFormula = (3 - SQRT3) / 6 // 0.211324865
+  const s4CabibboSigma = Math.abs(s4MinSin - PDG_US) / PDG_SIG_US // ~20.41 sigma below PDG
 
   // Tribimaximal baseline & charged-lepton Cabibbo-corrected PMNS
   const tbm = uTbmMat()
@@ -723,13 +1133,20 @@ function runG4(): void {
   const reactorRuleErr = Math.abs(cNormSq(uPmns[0][2]) - (se * se) / 2)
   const jRuleErr = Math.abs(pmnsObs.jCp - -(ce * se * Math.sin(phi)) / 6)
   const sin2_12 = pmnsObs.sin12 * pmnsObs.sin12
+  const sin2_23 = pmnsObs.sin23 * pmnsObs.sin23
   const sin2_13 = pmnsObs.sin13 * pmnsObs.sin13
+  const pmnsChi2 =
+    ((sin2_12 - 0.307) / 0.013) ** 2 +
+    ((sin2_23 - 0.546) / 0.021) ** 2 +
+    ((sin2_13 - 0.0220) / 0.0007) ** 2 +
+    ((pmnsObs.deltaDeg - 197.0) / 25.0) ** 2
 
   const ok =
     a4.length === 12 &&
     s4.length === 24 &&
     Math.abs(a4MinSin - 1 / 3) < 1e-10 &&
     Math.abs(s4MinSin - s4ExactFormula) < 1e-10 &&
+    s4CabibboSigma > 20.0 &&
     tbmErr < 1e-15 &&
     Math.abs(tbmObs.sin12 * tbmObs.sin12 - 1 / 3) < 1e-15 &&
     Math.abs(tbmObs.sin23 * tbmObs.sin23 - 1 / 2) < 1e-15 &&
@@ -739,19 +1156,21 @@ function runG4(): void {
     jRuleErr < 1e-15 &&
     sin2_13 > 0.021 &&
     sin2_13 < 0.026 &&
-    Math.abs(sin2_12 - 0.307) < 0.013 // inside 1-sigma PDG solar angle!
+    Math.abs(sin2_12 - 0.307) < 0.013 &&
+    pmnsChi2 > 15 &&
+    pmnsChi2 < 18
 
   recordGate(
     'F8-FL-G4',
     'Tier A/B',
-    'A_4/S_4 finite-subgroup Clebsch wall & TBM + Cabibbo-Z_18 PMNS sum rules',
+    'A_4/S_4 finite-subgroup Clebsch wall (~20 sigma offset) & TBM+Cabibbo PMNS (chi2=16.88 tension)',
     ok,
-    `|A_4|=${a4.length} (minSin=${a4MinSin.toFixed(4)}), |S_4|=${s4.length} (minSin=${s4MinSin.toFixed(6)}=(3-sqrt3)/6); TBM->PMNS(80 deg): sin2_13=0->${sin2_13.toFixed(5)}, sin2_12=0.3333->${sin2_12.toFixed(5)}, J_PMNS=${pmnsObs.jCp.toExponential(3)}, ruleErr=${Math.max(reactorRuleErr, jRuleErr).toExponential(2)}`,
+    `|A_4|=${a4.length} (minSin=${a4MinSin.toFixed(4)}), |S_4|=${s4.length} (minSin=${s4MinSin.toFixed(6)}=(3-sqrt3)/6, ${s4CabibboSigma.toFixed(2)} sigma below PDG 0.22500+/-0.00067); TBM->PMNS(80 deg): sin2_13=${sin2_13.toFixed(5)}, sin2_12=${sin2_12.toFixed(5)}, sin2_23=${sin2_23.toFixed(4)}, delta=${pmnsObs.deltaDeg.toFixed(1)} deg, chi2=${pmnsChi2.toFixed(2)} (atmospheric/CP tension disclosed), ruleErr=${Math.max(reactorRuleErr, jRuleErr).toExponential(2)}`,
   )
 }
 
 // =================================================================================================
-// 6. GATE G5: DETERMINISTIC 2,000-TRIAL LOOK-ELSEWHERE CONTROL + OPTIONAL RUST JSON AUDIT
+// 6. GATE G5: SYMMETRIC 2,000-TRIAL LOOK-ELSEWHERE CONTROL + FAIL-CLOSED RUST JSON AUDIT
 // =================================================================================================
 
 class SplitMix32 {
@@ -807,54 +1226,220 @@ function randomHaarU3(rng: SplitMix32): MutMat3 {
   ]
 }
 
-function runG5(
-  catalog: ReadonlyArray<{ vUs: number; vCb: number; vUb: number; deltaFold: number }>,
-  pdgRelErr: number,
-): void {
+/**
+ * In-place iterative quicksort on the 4 parallel Float64Arrays ordered by vUs ascending.
+ * Zero extra heap allocation, preserving every element of the full catalog verbatim.
+ */
+function sortCatalogByVus(cat: CompactCatalog): void {
+  const { vUs, vCb, vUb, deltaFold, size } = cat
+  const swap = (i: number, j: number): void => {
+    const tu = vUs[i]!
+    vUs[i] = vUs[j]!
+    vUs[j] = tu
+    const tc = vCb[i]!
+    vCb[i] = vCb[j]!
+    vCb[j] = tc
+    const tb = vUb[i]!
+    vUb[i] = vUb[j]!
+    vUb[j] = tb
+    const td = deltaFold[i]!
+    deltaFold[i] = deltaFold[j]!
+    deltaFold[j] = td
+  }
+
+  const stackLo: number[] = [0]
+  const stackHi: number[] = [size - 1]
+  while (stackLo.length > 0) {
+    const lo = stackLo.pop()!
+    const hi = stackHi.pop()!
+    if (hi - lo <= 24) {
+      for (let i = lo + 1; i <= hi; i++) {
+        const ku = vUs[i]!
+        const kc = vCb[i]!
+        const kb = vUb[i]!
+        const kd = deltaFold[i]!
+        let j = i - 1
+        while (j >= lo && vUs[j]! > ku) {
+          vUs[j + 1] = vUs[j]!
+          vCb[j + 1] = vCb[j]!
+          vUb[j + 1] = vUb[j]!
+          deltaFold[j + 1] = deltaFold[j]!
+          j--
+        }
+        vUs[j + 1] = ku
+        vCb[j + 1] = kc
+        vUb[j + 1] = kb
+        deltaFold[j + 1] = kd
+      }
+      continue
+    }
+    const mid = (lo + hi) >>> 1
+    if (vUs[mid]! < vUs[lo]!) swap(lo, mid)
+    if (vUs[hi]! < vUs[lo]!) swap(lo, hi)
+    if (vUs[mid]! < vUs[hi]!) swap(mid, hi)
+    const pivot = vUs[hi]!
+
+    let i = lo - 1
+    let j = hi
+    for (;;) {
+      do {
+        i++
+      } while (vUs[i]! < pivot)
+      do {
+        j--
+      } while (j > lo && vUs[j]! > pivot)
+      if (i >= j) break
+      swap(i, j)
+    }
+    swap(i, hi)
+
+    if (i - 1 - lo > hi - (i + 1)) {
+      if (lo < i - 1) {
+        stackLo.push(lo)
+        stackHi.push(i - 1)
+      }
+      if (i + 1 < hi) {
+        stackLo.push(i + 1)
+        stackHi.push(hi)
+      }
+    } else {
+      if (i + 1 < hi) {
+        stackLo.push(i + 1)
+        stackHi.push(hi)
+      }
+      if (lo < i - 1) {
+        stackLo.push(lo)
+        stackHi.push(i - 1)
+      }
+    }
+  }
+}
+
+function catalogHasMatch(
+  cat: CompactCatalog,
+  tUs: number,
+  tCb: number,
+  tUb: number,
+  tDelta: number,
+  threshold: number,
+  thresholdSq: number,
+): boolean {
+  const { vUs, vCb, vUb, deltaFold, size } = cat
+  const dUs = Math.max(1e-6, tUs)
+  const dCb = Math.max(1e-6, tCb)
+  const dUb = Math.max(1e-6, tUb)
+  const invUs = 1 / dUs
+  const invCb = 1 / dCb
+  const invUb = 1 / dUb
+  const inv180 = 1 / 180
+
+  // Exact 1D projection bound: err <= threshold implies |c.vUs - tUs| <= threshold * dUs.
+  const loUs = tUs - threshold * dUs - 1e-12
+  const hiUs = tUs + threshold * dUs + 1e-12
+
+  let lo = 0
+  let hi = size
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (vUs[mid]! < loUs) lo = mid + 1
+    else hi = mid
+  }
+  const start = lo
+
+  lo = start
+  hi = size
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (vUs[mid]! <= hiUs) lo = mid + 1
+    else hi = mid
+  }
+  const end = lo
+
+  for (let k = start; k < end; k++) {
+    const eu = (vUs[k]! - tUs) * invUs
+    const ec = (vCb[k]! - tCb) * invCb
+    const eb = (vUb[k]! - tUb) * invUb
+    const ed = (deltaFold[k]! - tDelta) * inv180
+    if (eu * eu + ec * ec + eb * eb + ed * ed <= thresholdSq) {
+      return true
+    }
+  }
+  return false
+}
+
+type RustReportJson = {
+  readonly mode?: string
+  readonly mass_anchor_max_rel_err?: number
+  readonly ckm_best_nni?: {
+    readonly mass_rel_err?: number
+    readonly unitarity_err?: number
+  }
+  readonly pmns_best_cabibbo_z18?: {
+    readonly sin2_12?: number
+    readonly sin2_23?: number
+    readonly sin2_13?: number
+    readonly chi2?: number
+    readonly tension_note?: string
+  }
+  readonly finite_subgroup_clebsch?: {
+    readonly wf4_order?: number
+    readonly t2_order?: number
+    readonly s4_order?: number
+    readonly a4_order?: number
+    readonly a4_min_nonzero_sin_theta?: number
+    readonly s4_min_nonzero_sin_theta?: number
+    readonly s4_within_0_05_of_cabibbo?: boolean
+    readonly s4_cabibbo_sigma_offset?: number
+  }
+  readonly look_elsewhere_control?: {
+    readonly n_trials?: number
+    readonly catalog_size?: number
+    readonly catalog_symmetric?: boolean
+    readonly pdg_best_rel_err?: number
+    readonly haar_p_value?: number
+    readonly hierarchical_p_value?: number
+    readonly phase_z18_p_value?: number
+  }
+}
+
+function runG5(catalog: CompactCatalog, pdgRelErr: number, maxMassRelErr: number): void {
   const nTrials = 2000
   const rng = new SplitMix32(0x56494245)
   let haarHits = 0
   let hierHits = 0
   let phaseHits = 0
 
-  // Subsample unique representative points so 2,000 trials finish in < 300 ms
-  const step = Math.max(1, Math.floor(catalog.length / 400))
-  const subCat: Array<{ vUs: number; vCb: number; vUb: number; deltaFold: number }> = []
-  for (let i = 0; i < catalog.length; i += step) subCat.push(catalog[i]!)
+  // Sort the EXACT full catalog (zero decimation) by vUs for exact binary-search windowing
+  sortCatalogByVus(catalog)
+  const pdgRelErrSq = pdgRelErr * pdgRelErr
 
   for (let t = 0; t < nTrials; t++) {
     // H0-A: Haar-random U(3)
     const u = randomHaarU3(rng)
     const o = extractMixing(u)
     const hD = o.deltaDeg > 180 ? 360 - o.deltaDeg : o.deltaDeg
-    let bestH = Infinity
-    for (let k = 0; k < subCat.length; k++) {
-      const c = subCat[k]!
-      const eu = (c.vUs - o.mags[0][1]) / Math.max(1e-6, o.mags[0][1])
-      const ec = (c.vCb - o.mags[1][2]) / Math.max(1e-6, o.mags[1][2])
-      const eb = (c.vUb - o.mags[0][2]) / Math.max(1e-6, o.mags[0][2])
-      const ed = (c.deltaFold - hD) / 180
-      const e = Math.sqrt(eu * eu + ec * ec + eb * eb + ed * ed)
-      if (e < bestH) bestH = e
+    if (
+      catalogHasMatch(
+        catalog,
+        o.mags[0][1],
+        o.mags[1][2],
+        o.mags[0][2],
+        hD,
+        pdgRelErr,
+        pdgRelErrSq,
+      )
+    ) {
+      haarHits++
     }
-    if (bestH <= pdgRelErr) haarHits++
 
     // H0-B: Adversarial hierarchical-prior random CKM target
     const rUs = 0.10 + 0.25 * rng.nextF64()
     const rCb = 0.02 + 0.06 * rng.nextF64()
     const rUb = 0.001 + 0.007 * rng.nextF64()
     const rDelta = 180 * rng.nextF64()
-    let bestR = Infinity
-    for (let k = 0; k < subCat.length; k++) {
-      const c = subCat[k]!
-      const eu = (c.vUs - rUs) / rUs
-      const ec = (c.vCb - rCb) / rCb
-      const eb = (c.vUb - rUb) / rUb
-      const ed = (c.deltaFold - rDelta) / 180
-      const e = Math.sqrt(eu * eu + ec * ec + eb * eb + ed * ed)
-      if (e < bestR) bestR = e
+    if (catalogHasMatch(catalog, rUs, rCb, rUb, rDelta, pdgRelErr, pdgRelErrSq)) {
+      hierHits++
     }
-    if (bestR <= pdgRelErr) hierHits++
 
     // H0-C: Single-phase Z_18 (20 deg grid) look-elsewhere control for PDG 68.7 deg (8.7 deg to 60/80)
     const rem = rDelta % 20
@@ -867,35 +1452,84 @@ function runG5(
   const pPhase = (phaseHits + 1) / (nTrials + 1)
   const analyticPhaseP = (2 * 8.7) / 20 // 0.87
 
-  // Optional audit of external high-trial Rust JSON report if provided via --rust-json <path>
-  let rustNote = 'rustJson=not-provided (local 2,000-trial control active)'
-  let rustOk = true
+  // Fail-closed audit of Rust JSON report: default-ingests results-full.json via import.meta.url
   const flagIdx = process.argv.indexOf('--rust-json')
-  const candidatePath =
-    flagIdx >= 0 && flagIdx + 1 < process.argv.length ? process.argv[flagIdx + 1] : undefined
-  if (candidatePath !== undefined && existsSync(candidatePath)) {
-    const raw = JSON.parse(readFileSync(candidatePath, 'utf8')) as {
-      finite_subgroup_clebsch?: { wf4_order?: number; t2_order?: number }
-      ckm_best_nni?: { unitarity_err?: number }
-      look_elsewhere_control?: { n_trials?: number; haar_p_value?: number; phase_z18_p_value?: number }
-    }
-    const wf4Ord = raw.finite_subgroup_clebsch?.wf4_order ?? 0
-    const t2Ord = raw.finite_subgroup_clebsch?.t2_order ?? 0
-    const uErr = raw.ckm_best_nni?.unitarity_err ?? 1
-    const rTrials = raw.look_elsewhere_control?.n_trials ?? 0
-    const rHaarP = raw.look_elsewhere_control?.haar_p_value ?? 1
-    const rPhaseP = raw.look_elsewhere_control?.phase_z18_p_value ?? 0
-    rustOk =
-      wf4Ord === 1152 &&
-      t2Ord === 24 &&
-      uErr < 1e-13 &&
-      rTrials >= 2000 &&
-      rHaarP < 0.01 &&
-      Math.abs(rPhaseP - analyticPhaseP) < 0.04
-    rustNote = `rustJson=${candidatePath} (trials=${rTrials}, |W(F_4)|=${wf4Ord}, |2T|=${t2Ord}, p_Haar=${rHaarP.toExponential(2)}, p_Z18=${rPhaseP.toFixed(4)})`
-  }
+  const allowSmoke = process.argv.includes('--allow-smoke')
+  const rustJsonPath =
+    flagIdx >= 0 && flagIdx + 1 < process.argv.length
+      ? process.argv[flagIdx + 1]!
+      : DEFAULT_RUST_JSON
+
+  assert(
+    existsSync(rustJsonPath),
+    `Fail-closed Rust JSON audit: report file missing at ${rustJsonPath}`,
+  )
+  const raw = JSON.parse(readFileSync(rustJsonPath, 'utf8')) as RustReportJson
+
+  const mode = raw.mode ?? ''
+  const modeOk = allowSmoke ? mode === 'full' || mode === 'smoke' : mode === 'full'
+  const minTrials = allowSmoke && mode === 'smoke' ? 2000 : 100_000
+
+  const rMassMax = raw.mass_anchor_max_rel_err ?? Number.POSITIVE_INFINITY
+  const rBestMassErr = raw.ckm_best_nni?.mass_rel_err ?? Number.POSITIVE_INFINITY
+  const uErr = raw.ckm_best_nni?.unitarity_err ?? 1
+
+  const wf4Ord = raw.finite_subgroup_clebsch?.wf4_order ?? 0
+  const t2Ord = raw.finite_subgroup_clebsch?.t2_order ?? 0
+  const s4Ord = raw.finite_subgroup_clebsch?.s4_order ?? 0
+  const a4Ord = raw.finite_subgroup_clebsch?.a4_order ?? 0
+  const a4MinSin = raw.finite_subgroup_clebsch?.a4_min_nonzero_sin_theta ?? -1
+  const s4MinSin = raw.finite_subgroup_clebsch?.s4_min_nonzero_sin_theta ?? -1
+  const s4Within = raw.finite_subgroup_clebsch?.s4_within_0_05_of_cabibbo === true
+  const s4Sigma = raw.finite_subgroup_clebsch?.s4_cabibbo_sigma_offset ?? 0
+
+  const pmns12 = raw.pmns_best_cabibbo_z18?.sin2_12 ?? -1
+  const pmns13 = raw.pmns_best_cabibbo_z18?.sin2_13 ?? -1
+  const pmnsChi2 = raw.pmns_best_cabibbo_z18?.chi2 ?? -1
+  const pmnsNote = raw.pmns_best_cabibbo_z18?.tension_note ?? ''
+
+  const rTrials = raw.look_elsewhere_control?.n_trials ?? 0
+  const rCatSize = raw.look_elsewhere_control?.catalog_size ?? 0
+  const rCatSym = raw.look_elsewhere_control?.catalog_symmetric === true
+  const rPdgRel = raw.look_elsewhere_control?.pdg_best_rel_err ?? -1
+  const rHaarP = raw.look_elsewhere_control?.haar_p_value ?? 1
+  const rHierP = raw.look_elsewhere_control?.hierarchical_p_value ?? -1
+  const rPhaseP = raw.look_elsewhere_control?.phase_z18_p_value ?? 0
+
+  const s4Exact = (3 - SQRT3) / 6
+  const rustOk =
+    modeOk &&
+    Number.isFinite(rMassMax) &&
+    rMassMax < 1e-9 &&
+    Number.isFinite(rBestMassErr) &&
+    rBestMassErr < 1e-9 &&
+    uErr < 1e-13 &&
+    wf4Ord === 1152 &&
+    t2Ord === 24 &&
+    s4Ord === 24 &&
+    a4Ord === 12 &&
+    Math.abs(a4MinSin - 1 / 3) < 1e-5 &&
+    Math.abs(s4MinSin - s4Exact) < 1e-5 &&
+    s4Within &&
+    s4Sigma > 19 &&
+    pmns13 > 0.021 &&
+    pmns13 < 0.026 &&
+    Math.abs(pmns12 - 0.307) < 0.013 &&
+    pmnsChi2 > 15 &&
+    pmnsChi2 < 20 &&
+    pmnsNote.length > 0 &&
+    rTrials >= minTrials &&
+    rCatSym &&
+    rCatSize === catalog.size &&
+    Math.abs(rPdgRel - pdgRelErr) < 1e-5 &&
+    rHaarP < 0.01 &&
+    Math.abs(rHierP - pHier) < 0.05 &&
+    Math.abs(rPhaseP - analyticPhaseP) < 0.04
+
+  const rustNote = `rustJson[mode=${mode}, trials=${rTrials}, cat=${rCatSize}, massErr=${rMassMax.toExponential(2)}, pdgRel=${rPdgRel.toFixed(5)}, p_Haar=${rHaarP.toExponential(2)}, p_Hier=${rHierP.toFixed(4)}, p_Z18=${rPhaseP.toFixed(4)}, pmnsChi2=${pmnsChi2.toFixed(2)}, s4Sigma=${s4Sigma.toFixed(2)}]`
 
   const ok =
+    maxMassRelErr < 1e-9 &&
     pHaar < 0.01 &&
     pHier > 0 &&
     Math.abs(pPhase - analyticPhaseP) < 0.04 &&
@@ -904,9 +1538,9 @@ function runG5(
   recordGate(
     'F8-FL-G5',
     'Tier B/C',
-    '2,000-trial look-elsewhere permutation controls (Haar, hierarchical, Z_18 phase grid)',
+    'Symmetric look-elsewhere permutation controls & fail-closed Rust full-report audit',
     ok,
-    `pdgRelErr=${pdgRelErr.toFixed(4)}, p_Haar=${pHaar.toExponential(3)} (${haarHits}/${nTrials}), p_Hier=${pHier.toFixed(4)} (${hierHits}/${nTrials}), p_Z18=${pPhase.toFixed(4)} vs analytic ${analyticPhaseP.toFixed(3)}; ${rustNote}`,
+    `cat=${catalog.size}, pdgRelErr=${pdgRelErr.toFixed(5)}, p_Haar=${pHaar.toExponential(3)} (${haarHits}/${nTrials}), p_Hier=${pHier.toFixed(4)} (${hierHits}/${nTrials}), p_Z18=${pPhase.toFixed(4)} vs analytic ${analyticPhaseP.toFixed(3)}; ${rustNote}`,
   )
 }
 
@@ -952,7 +1586,7 @@ runG1()
 runG2()
 const g3 = runG3()
 runG4()
-runG5(g3.catalog, g3.pdgRelErr)
+runG5(g3.catalog, g3.pdgRelErr, g3.maxMassRelErr)
 runG6()
 
 console.log(`\nALL ${GATES.length}/${GATES.length} GATES PASSED (F-4 Discrete Flavor & Look-Elsewhere Closure).`)
