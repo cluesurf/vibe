@@ -26,3 +26,5 @@ code/proof/.lake/
 .env
 .env.*
 .agents/
+# Rust build artifacts
+target/
