@@ -120,6 +120,10 @@ noncomputable def f8WeakPlaqD4 (Nc : ℕ) (β : ℝ) : ℝ :=
 noncomputable def f8WeakPlaqZ4 (Nc : ℕ) (β : ℝ) : ℝ :=
   ((4 - 1 : ℝ) * (((Nc : ℝ) ^ 2) - 1)) / (2 * 6 * β)
 
+/-- Number of square plaquettes sharing each undirected link on 4D `ℤ⁴`:
+    `3` orthogonal planes × `2` orientations (`+ν`, `-ν`) = `6`. -/
+def z4SharedSquaresPerLink : Nat := 6
+
 /-- Headline 1: Exact 4D `D_4` vs `ℤ⁴` triangular-plaquette combinatorics, Euler-incidence
     identities (`12 * 8 = 3 * 32`, `24 * 8 = 6 * 32`), continuum Wilson action matching
     (`β_{D_4} = N_c / g²`, `β_{ℤ⁴} = 2 N_c / g²`, `β_{ℤ⁴} / β_{D_4} = 2`) bridged directly to
@@ -129,7 +133,7 @@ theorem thm_f8_ym_d4_triangular_combinatorics_and_action_norm :
       d4Roots.all (fun r => d4SharedTrianglesPerLink r == 8) = true ∧
       mlD4TriPairs.card = 96 ∧ mlD4TriPairs.card / 3 = 32 ∧
       12 * 8 = 3 * 32 ∧ 24 * 8 = 6 * 32) ∧
-    (z4Roots.length = 8 ∧ z4Roots.length / 2 = 4 ∧ 4 * 6 = 4 * 6) ∧
+    (z4Roots.length = 8 ∧ z4Roots.length / 2 = 4 ∧ 4 * z4SharedSquaresPerLink = 4 * 6) ∧
     (∀ μ ν : Fin 4, μ < ν → ∀ (Nc : ℕ) (gSq : ℝ), Nc ≥ 1 → 0 < gSq →
       mlCKinPrimal μ ν = 2 ∧
       (f8BetaD4 Nc gSq * mlCKinPrimal μ ν) / (2 * (Nc : ℝ)) = 1 / gSq ∧

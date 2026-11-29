@@ -38,22 +38,26 @@ remaining Tier C cosmological boundary selection ("Why-Now" / coincidence proble
 - **Tier A (Unconditional Machine-Checked Theorems Below; `0 sorry`, `0 axiom`, `0 native_decide`,
   `0 open Classical`, axioms strictly within `{propext, Quot.sound, Classical.choice}`):**
   1. `Vibe.Frontier8.thm_f8_cc_multi_transition_radiative_sequestration`:
-     Exact cancellation of ANY finite sequence of `K` phase-transition vacuum-energy jumps
-     `ΔV_1, ..., ΔV_K` (Planck + GUT + EW + QCD + UV loop shifts) in BOTH mixed `(1,1)` / covariant
-     `(0,2)` unimodular gravity (`frUnimodU`, `frUnimodCov`) AND global 4-volume Kaloper-Padilla
-     sequestering (`frKPSequestered`, `frKPLambdaBare`, and the local field equation), while
-     preserving 100% of spatially inhomogeneous localized matter (`T_0 ≠ T_1`) and traceless
-     local contrasts (`Tr(ΔM) = 0`).
+     Exact cancellation of ANY finite sequence of `K` cumulative homogeneous late-time constant
+     vacuum-energy offsets `ΔV_1, ..., ΔV_K` accumulated across phase transitions (radiative loops
+     and post-transition equilibrium VEVs acting as a spacetime-constant `ΔV · g_μν` across Planck,
+     GUT, EW, and QCD scales) in BOTH mixed `(1,1)` / covariant `(0,2)` unimodular gravity
+     (`frUnimodU`, `frUnimodCov`) AND global 4-volume Kaloper-Padilla sequestering
+     (`frKPSequestered`, `frKPLambdaBare`, and the local field equation), while intentionally
+     preserving 100% of time-dependent / spatially inhomogeneous localized matter contrasts
+     (`T_0 ≠ T_1`) and traceless local contrasts (`Tr(ΔM) = 0`).
   2. `Vibe.Frontier8.thm_f8_cc_ckn_holographic_uv_ir_bound`:
-     Exact black-hole collapse equivalence `L^3 Λ_UV^4 ≤ L M_Pl^2 ↔ Λ_UV^4 ≤ M_Pl^2 / L^2 ↔
-     Λ_UV ≤ √(M_Pl / L)`, exact Planck-vacuum suppression ratio `(M_Pl^2 / L^2) / M_Pl^4 =
-     (l_P / L)^2`, exact Hubble-radius identity `M_Pl^2 / (1 / H_0)^2 = M_Pl^2 H_0^2 = ρ_crit / 3`,
-     and strict black-hole collapse violation of the naive QFT cutoff `Λ_UV = M_Pl` whenever
-     `L * M_Pl > 1`.
+     Uses **reduced Planck mass** `M_Pl = (8 π G)^{-1/2}` (with reduced Planck length
+     `l_P = 1 / M_Pl = √(8 π G)`). Exact black-hole collapse equivalence
+     `L^3 Λ_UV^4 ≤ L M_Pl^2 ↔ Λ_UV^4 ≤ M_Pl^2 / L^2 ↔ Λ_UV ≤ √(M_Pl / L)`, exact Planck-vacuum
+     suppression ratio `(M_Pl^2 / L^2) / M_Pl^4 = (l_P / L)^2`, exact Hubble-radius identity
+     `M_Pl^2 / (1 / H_0)^2 = M_Pl^2 H_0^2 = ρ_crit / 3`, and strict black-hole collapse violation
+     of the naive QFT cutoff `Λ_UV = M_Pl` whenever `L * M_Pl > 1`.
   3. `Vibe.Frontier8.thm_f8_cc_padmanabhan_equipartition_and_3434_scaling`:
-     Exact holographic equipartition law `dV/dt = L_P^2 (N_sur - N_bulk)` with
-     `N_sur = 4 π R_H^2 / L_P^2` and `N_bulk = E_K / ((1/2) k_B T_H)`, proving the exact de Sitter
-     fixed point `N_sur = N_bulk` (`dV/dt = 0`, `Λ_eff = 3 H^2 = 3 / R_H^2`), exact FRW
+     Uses **unreduced Planck length** `L_P = √G` (in natural units `ħ = c = 1`, where
+     `8 π G = 8 π L_P^2`). Exact holographic equipartition law `dV/dt = L_P^2 (N_sur - N_bulk)`
+     with `N_sur = 4 π R_H^2 / L_P^2` and `N_bulk = E_K / ((1/2) k_B T_H)`, proving the exact
+     de Sitter fixed point `N_sur = N_bulk` (`dV/dt = 0`, `Λ_eff = 3 H^2 = 3 / R_H^2`), exact FRW
      acceleration recovery `dV/dt = 4 π R_H^2 * (3/2)(1 + w)` across all equations of state `w`,
      and exact `{3,4,3,4}` bounded volume-to-boundary ratio `Vol(B_R) / Area(S_R) < 18 / 17` for
      ALL `R : ℕ` (both cusp and spherical balls) contrasted against unbounded flat `ℝ^4`
@@ -61,13 +65,16 @@ remaining Tier C cosmological boundary selection ("Why-Now" / coincidence proble
   4. `Vibe.Frontier8.thm_f8_cc_hyperbolic_cheeger_isoperimetric_residual`:
      General discrete hyperbolic isoperimetric theorem: for ANY shell sequence `a : ℕ → ℝ` with
      `a 0 > 0` and exponential growth `a (r + 1) ≥ λ a r` (`λ > 1`), proves
-     `(λ - 1) / λ < a R / (∑_{r=0}^R a r) ≤ 1` for ALL `R : ℕ`, giving a strictly positive
-     non-vanishing boundary-localized energy density scaling `((λ - 1)/λ) (M_Pl^2 / R_H^2) <
-     h_R (M_Pl^2 / R_H^2) ≤ M_Pl^2 / R_H^2`, instantiated unconditionally on `{3,4,3,4}` via
-     `Vibe.CuspGrowth` (`λ = 18 > 11`, `h_R > 17 / 18 > 10 / 11` for all `R`, and sharper
-     `1827 / 100` step rate for all `R ≥ 1`).
+     `(λ - 1) / λ < a R / (∑_{r=0}^R a r) ≤ 1` for ALL `R : ℕ`, instantiated unconditionally on
+     `{3,4,3,4}` via `Vibe.CuspGrowth` (`λ = 18 > 11`, `h_R ∈ (17 / 18, 1]` for all `R`, and
+     sharper `1827 / 100` step rate for all `R ≥ 1`). Here `{3,4,3,4}` supplies ONLY the
+     dimensionless `O(1)` non-amenable Cheeger factor `h_R ∈ (17/18, 1]`; the IR flat-FRW
+     holographic suppression factor `M_Pl^2 / R_H^2` (`((λ - 1)/λ)(M_Pl^2 / R_H^2) < h_R (M_Pl^2 / R_H^2)
+     ≤ M_Pl^2 / R_H^2`) is an external holographic input (Tier B), NOT derived from UV `{3,4,3,4}`
+     shell growth.
   5. `Vibe.Frontier8.thm_f8_cc_horizon_entropy_and_hierarchy_bounds`:
-     Exact de Sitter entropy area-law identity `S_dS = A_H / (4 L_P^2)` with
+     Uses **unreduced Planck length** `L_P = √G` (and corresponding unreduced `M_Pl = L_P^{-1} =
+     G^{-1/2}`). Exact de Sitter entropy area-law identity `S_dS = A_H / (4 L_P^2)` with
      `(L_P / R_H)^2 = π / S_dS`, exact 120-to-122-order Planck cancellation bounds
      (`R_H / L_P ≥ 10^60 ⇒ (L_P / R_H)^2 ≤ 10^{-120}`, `R_H / L_P ≥ 10^61 ⇒ (L_P / R_H)^2 ≤ 10^{-122}`),
      exact 55-to-56-order electroweak hierarchy inequalities over `ℝ`, and an exact rational
@@ -81,10 +88,18 @@ remaining Tier C cosmological boundary selection ("Why-Now" / coincidence proble
      `Ω_Λ / Ω_m` scales cubically as `a^3`, leaving the cosmic coincidence ("Why-Now") selection of
      `Λ_int = 3 Ω_Λ H_0^2` explicitly open at Tier C.
 
+- **Tier B (External Holographic Input — Explicitly Separated from UV `{3,4,3,4}` Geometry):**
+  - `{3,4,3,4}` Coxeter non-amenability supplies ONLY the dimensionless `O(1)` Cheeger factor
+    `h_R ∈ (17/18, 1]`. The IR flat-FRW `M_Pl^2 / R_H^2 ~ 10^{-122} M_Pl^4` suppression scale
+    (CKN black-hole entropy ceiling / Padmanabhan holographic equipartition) is an external
+    holographic input (Tier B), NOT derived from UV `{3,4,3,4}` shell growth.
+
 - **Tier C (Explicitly Open Boundary — Zero Overclaims):**
-  - Unimodular / Kaloper-Padilla sequestration cancels all homogeneous radiative and phase-transition
-    vacuum shifts `∑ ΔV_k` identically, and CKN / Padmanabhan / `{3,4,3,4}` Cheeger geometry
-    explains why a horizon-bound holographic residual scales naturally as `M_Pl^2 / R_H^2 ~ 10^{-122} M_Pl^4`.
+  - Unimodular / Kaloper-Padilla sequestration cancels all homogeneous late-time constant radiative
+    and post-transition vacuum offsets `∑ ΔV_k` identically (while preserving time-dependent and
+    spatially inhomogeneous matter contrasts). Combining the external Tier B holographic IR scale
+    `M_Pl^2 / R_H^2` with the Tier A `O(1)` `{3,4,3,4}` Cheeger factor `h_R ∈ (17/18, 1]` yields
+    a horizon-bound density scaling `~ 10^{-122} M_Pl^4`.
   - Why the surviving global integration constant `Λ_int` equals `3 Ω_Λ H_0^2` *today* (cosmic
     coincidence `Ω_Λ ≈ 0.69` vs `Ω_m ≈ 0.31`) rather than another constant value remains an open
     Tier C dynamical / boundary-condition problem.
@@ -102,22 +117,28 @@ open Vibe.Frontier
 
 /-! ## Section 1: Multi-Transition Radiative Sequestration (`Planck + GUT + EW + QCD`) -/
 
-/-- Total cumulative homogeneous vacuum-energy shift across `K` cosmological phase transitions. -/
+/-- Total cumulative homogeneous late-time constant vacuum-energy offset accumulated across `K`
+    cosmological phase transitions (radiative loops + post-transition equilibrium VEVs acting as
+    a spacetime-constant `ΔV · g_μν`). Time-dependent and spatially inhomogeneous matter-energy
+    contrasts are NOT modeled as part of `f8TotalVacuumShift` and are intentionally preserved
+    (Theorem 1 part 4). -/
 def f8TotalVacuumShift {K : ℕ} (jumps : Fin K → ℝ) : ℝ :=
   ∑ k : Fin K, jumps k
 
-/-- Stress-energy tensor shifted by `K` homogeneous phase-transition vacuum jumps. -/
+/-- Stress-energy tensor shifted by `K` cumulative homogeneous late-time constant vacuum offsets. -/
 noncomputable def f8ShiftedTensor {K : ℕ} (M : Matrix (Fin 4) (Fin 4) ℝ)
     (jumps : Fin K → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   M + (f8TotalVacuumShift jumps) • (1 : Matrix (Fin 4) (Fin 4) ℝ)
 
-/-- Iterated sequential application of a list of homogeneous vacuum-energy jumps to `M`. -/
+/-- Iterated sequential application of a list of homogeneous constant vacuum-energy offsets to `M`. -/
 noncomputable def f8SeqShift (M : Matrix (Fin 4) (Fin 4) ℝ) :
     List ℝ → Matrix (Fin 4) (Fin 4) ℝ
   | [] => M
   | d :: ds => f8SeqShift (M + d • (1 : Matrix (Fin 4) (Fin 4) ℝ)) ds
 
-/-- `N`-block discrete spacetime stress-energy field shifted by `K` homogeneous phase transitions. -/
+/-- `N`-block discrete spacetime stress-energy field shifted by `K` cumulative homogeneous late-time
+    constant vacuum offsets across phase transitions (leaving spatial/temporal inhomogeneities in
+    `T` intact). -/
 noncomputable def f8MultiShiftField {N K : ℕ} (T : Fin N → Matrix (Fin 4) (Fin 4) ℝ)
     (jumps : Fin K → ℝ) : Fin N → Matrix (Fin 4) (Fin 4) ℝ :=
   fun i => T i + (f8TotalVacuumShift jumps) • (1 : Matrix (Fin 4) (Fin 4) ℝ)
@@ -135,21 +156,23 @@ private theorem f8SeqShift_eq (M : Matrix (Fin 4) (Fin 4) ℝ) (ds : List ℝ) :
     ring
 
 /-- Headline 1 (`Phase 8 Frontier 4` Radiative Stability Across Multi-Epoch Phase Transitions):
-    For ANY number `K : ℕ` of finite cosmological vacuum-energy jumps `jumps : Fin K → ℝ`
-    (Planck/UV, GUT, electroweak, QCD, and arbitrary radiative loops):
-    1. Mixed `(1,1)` unimodular projection cancels the entire cumulative shift identically
+    For ANY number `K : ℕ` of finite cumulative homogeneous late-time constant vacuum-energy
+    offsets `jumps : Fin K → ℝ` accumulated across phase transitions (Planck/UV, GUT, electroweak,
+    QCD radiative loops and post-transition equilibrium VEVs):
+    1. Mixed `(1,1)` unimodular projection cancels the entire cumulative constant offset identically
        (`frUnimodU (f8ShiftedTensor M jumps) = frUnimodU M`) as well as any iterated sequential
        chain `f8SeqShift M ds`;
     2. Covariant `(0,2)` unimodular projection cancels `f8TotalVacuumShift jumps • g` identically
        for EVERY invertible metric `gInv * g = 1` (and concretely on Minkowski `η`);
     3. On any `N`-block discrete complex with normalized weights `∑ w_j = 1` and `κ ≠ 0`,
-       Kaloper-Padilla sequestration cancels the full cumulative shift identically in
+       Kaloper-Padilla sequestration cancels the full cumulative constant offset identically in
        `frKPSequestered`, absorbs it into `frKPLambdaBare`, and leaves the local gravitational
        source `κ (T_i - Λ_bare I_4)` 100% invariant;
-    4. Spatially inhomogeneous localized matter (`T_0 ≠ T_1`) is 100% preserved by Kaloper-Padilla
-       sequestration (`frKPSequestered w T' 0 - frKPSequestered w T' 1 = T 0 - T 1 ≠ 0`), and every
-       traceless local contrast `ΔM` (`Tr(ΔM) = 0`) is 100% preserved by `frUnimodU`;
-    5. Concrete 4-epoch instantiation `jumps4 = ![vPl, vGUT, vEW, vQCD]` yields exact total shift
+    4. Time-dependent and spatially inhomogeneous localized matter contrasts (`T_0 ≠ T_1`) are
+       intentionally preserved 100% by Kaloper-Padilla sequestration
+       (`frKPSequestered w T' 0 - frKPSequestered w T' 1 = T 0 - T 1 ≠ 0`), and every traceless
+       local contrast `ΔM` (`Tr(ΔM) = 0`) is 100% preserved by `frUnimodU`;
+    5. Concrete 4-epoch instantiation `jumps4 = ![vPl, vGUT, vEW, vQCD]` yields exact total offset
        `vPl + vGUT + vEW + vQCD` and exact zero residual in both `frUnimodU` and `frKPSequestered`. -/
 theorem thm_f8_cc_multi_transition_radiative_sequestration :
     (∀ (K : ℕ) (M : Matrix (Fin 4) (Fin 4) ℝ) (jumps : Fin K → ℝ) (ds : List ℝ),
@@ -248,8 +271,10 @@ private theorem f8_pow4_lt_pow4 {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) : a ^ 4
   nlinarith
 
 /-- Headline 2 (`Phase 8 Frontier 4` Cohen-Kaplan-Nelson Holographic UV/IR Bound):
-    In a causal region of size `L > 0` with UV cutoff `Λ_UV > 0` and Planck mass `M_Pl > 0`
-    (Planck length `l_P = 1 / M_Pl`):
+    Convention: **reduced Planck mass** `M_Pl = (8 π G)^{-1/2}` and reduced Planck length
+    `l_P = 1 / M_Pl = √(8 π G)` (distinct from the unreduced Planck length `L_P = √G` used in
+    Theorems 3 and 5).
+    In a causal region of size `L > 0` with UV cutoff `Λ_UV > 0` and reduced Planck mass `M_Pl > 0`:
     1. The black-hole non-collapse condition `L^3 Λ_UV^4 ≤ L M_Pl^2` is equivalent to the exact
        holographic vacuum-density ceiling `Λ_UV^4 ≤ M_Pl^2 / L^2`;
     2. It is equally equivalent to the exact UV/IR cutoff bound `Λ_UV ≤ √(M_Pl / L)`;
@@ -442,6 +467,8 @@ private theorem f8_ball_vol_lt_ratio (R : ℕ) : 17 * f8BallVol3434 R < 18 * bal
     omega
 
 /-- Headline 3 (`Phase 8 Frontier 4` Padmanabhan Holographic Equipartition & `{3,4,3,4}` Scaling):
+    Convention: **unreduced Planck length** `L_P = √G` (`ħ = c = 1`, so `8 π G = 8 π L_P^2`,
+    distinct from the reduced Planck mass `M_Pl = (8 π G)^{-1/2}` used in Theorem 2).
     1. Exact algebraic simplification of `N_bulk = 4 π R_H E_K` and
        `dV / dt = L_P^2 (N_sur - N_bulk) = 4 π R_H^2 (1 - L_P^2 E_K / R_H)`;
     2. Exact de Sitter fixed-point equilibrium at `R_H = 1 / H`, `p = -ρ_Λ`, and
@@ -618,11 +645,16 @@ private theorem f8_exp_shell_sum_ge_last (a : ℕ → ℝ) (lam : ℝ)
   linarith
 
 /-- Headline 4 (`Phase 8 Frontier 4` Hyperbolic `{3,4,3,4}` Cheeger Isoperimetric Residual):
+    Epistemic separation (Tier A vs Tier B): `{3,4,3,4}` non-amenable Coxeter geometry supplies
+    ONLY the dimensionless `O(1)` Cheeger boundary-to-volume factor `h_R ∈ (17/18, 1]` (Tier A).
+    The IR flat-FRW energy-density scale `M_Pl^2 / R_H^2` multiplied by `h_R` below is an external
+    holographic input (CKN / Padmanabhan, Tier B) and is NOT derived from UV `{3,4,3,4}` shell
+    growth.
     1. For ANY discrete hyperbolic shell sequence `a : ℕ → ℝ` with `a 0 > 0` and exponential
        growth `a (r + 1) ≥ λ a r` (`λ > 1`), the boundary-to-volume Cheeger ratio
        `h_R = a R / (∑_{r=0}^R a r)` is strictly bounded below by `(λ - 1) / λ > 0` and at most
-       `1` for EVERY radius `R : ℕ` (never vanishing as `R → ∞`), yielding a finite non-vanishing
-       boundary-localized energy density scaling
+       `1` for EVERY radius `R : ℕ` (never vanishing as `R → ∞`), so multiplying by any external
+       positive holographic IR scale `M_Pl^2 / R_H^2` preserves the exact `O(1)` bracket
        `((λ - 1) / λ) * (M_Pl^2 / R_H^2) < h_R * (M_Pl^2 / R_H^2) ≤ M_Pl^2 / R_H^2`;
     2. Unconditional `{3,4,3,4}` Coxeter instantiation (bridged directly to `Vibe.CuspGrowth`):
        BOTH `cuspShell` and `ballShell` satisfy `18 * a r ≤ a (r + 1)` (`λ = 18 > 11 > 1`) for
@@ -711,6 +743,9 @@ noncomputable def f8DeSitterEntropy (L_P R_H : ℝ) : ℝ :=
   Real.pi * R_H ^ 2 / L_P ^ 2
 
 /-- Headline 5 (`Phase 8 Frontier 4` De Sitter Horizon Entropy & `55`-to-`122` Hierarchy):
+    Convention: **unreduced Planck length** `L_P = √G` (and corresponding unreduced Planck mass
+    `M_Pl = L_P^{-1} = G^{-1/2}` in natural units `ħ = c = 1`, distinct from the reduced Planck
+    mass `M_Pl = (8 π G)^{-1/2}` used in Theorem 2).
     1. Exact de Sitter entropy area law `S_dS = A_H / (4 L_P^2)` and inverse-entropy cosmological
        constant relation `(L_P / R_H)^2 = π / S_dS` and `S_dS / π = (R_H / L_P)^2`;
     2. Exact 120-order and 122-order Planck vacuum suppression bounds:

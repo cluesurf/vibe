@@ -2,7 +2,7 @@
 // PHASE 8 FRONTIER 1 (U3): LIVE 3+1D LORENTZ DISPERSION, BOOST INVARIANCE & YOSHIDA-4 CLOSURE
 // =================================================================================================
 //
-// Standalone, ZERO external imports (pure TypeScript ending with `export {}`), strictly deterministic
+// Standalone (Node built-ins only, zero external package imports), strictly deterministic
 // (zero Math.random), strict TypeScript (--strict --noUncheckedIndexedAccess --noUnusedLocals
 // --noUnusedParameters), fast (< 5 s, < 128 MB RSS), fail-closed (hard assert() on every gate).
 //
@@ -21,29 +21,45 @@
 //              rotated D_4 vs Z^4), verifying O((ka)^4) vs O((ka)^2) slopes (4.00 vs 2.00), exact
 //              suppression ratio <= (ka)^2 / 12, and > 10^8 suppression at ka = 10^-4.
 //   - F8-U3-3: Exact Cayley 2nd-order vs Forest-Ruth / Yoshida 4th-order unitary temporal closure:
-//              scalar and 3x3 Hermitian matrix unitarity U^dag U = I (< 1e-14), Cayley Theta(dt^2)
-//              bracket [(dt^2/24) E^3, (dt^2/12) E^3], Yoshida-4 unconditional O(dt^4) ceiling
+//              scalar and non-diagonal 3x3 Hermitian matrix unitarity U^dag U = I (< 1e-14),
+//              exact 3x3 exp(-i dt H) error slopes (2.00 -> 4.00), Cayley Theta(dt^2) bracket
+//              [(dt^2/24) E^3, (dt^2/12) E^3], Yoshida-4 unconditional O(dt^4) ceiling
 //              ((2|w_1|^5 + |w_0|^5)/80) dt^4 E^5 <= (1/2) dt^4 E^5, and 2.00 -> 4.00 slope jump.
 //   - F8-U3-4: Live 3+1D boosted relativistic Klein-Gordon wavepacket propagation (L = 16, 4th-order
-//              Yoshida symplectic integrator, 30 live 3D runs across 5 velocities x 3 directions x
-//              {D_4, Z^4}): verifies live group velocity v_meas, comoving clock time dilation
-//              gamma_clock(v) ~ gamma(v), Lorentz contraction sigma_par/sigma_perp ~ 1/gamma(v),
-//              energy conservation (< 1e-5), and strictly lower directional spread on D_4 vs Z^4.
+//              Yoshida symplectic integrator, 30 live 3D runs across ALL 5 velocities {0, 0.2, 0.4,
+//              0.6, 0.8} x 3 directions x {D_4, Z^4}): verifies monotonic v_meas, contraction ratio,
+//              energy conservation (< 1e-5), strictly lower directional spread on D_4 vs Z^4 at every
+//              nonzero velocity, and explicitly discloses D_4's v = 0.8 (ka = 0.60) isotropic
+//              -(1/12) k^4 softening (~5.5% mass-shell residual alongside tiny directional spread).
 //
-// TIER B (Quantitative Astrophysical & Ensemble Mappings):
+// TIER B (Quantitative Astrophysical, Ensemble & Full Rust Artifact Audits):
 //   - F8-U3-5: Exact 1,152-element W(F_4) group generation, zero orbit mean of T_CP (< 1e-14),
 //              single-slice ||T_CP||_F = sqrt(12), deterministic O(1/sqrt(N)) ensemble suppression
-//              vs fixed O(1) floor, and astrophysical GRB time-of-flight margins at M_P = 1.22e19 GeV:
-//              > 1.33e30 (> 10^30) phase-delay margin and 8.04e29 group-delay margin at E = 100 TeV
-//              (> 2.48e31 > 10^30 at LHAASO GRB 221009A E = 18 TeV), with < 10^-41 s absolute D_4
-//              delay over D = 10^17 s.
+//              vs fixed O(1) floor, and separated astrophysical GRB margins at M_P = 1.22e19 GeV:
+//              (a) 4D Wick-rotated D_4 single-LOS (1,1,1) xi_4 = 2/81 (> 5e28 at 100 TeV, > 1.5e30
+//              at 18 TeV, < 2e-41 s over D = 10^17 s); (b) 3D spatial D_4 slice worst-case (1,1,0)
+//              directional anisotropy xi_4,aniso = 1/288 plus irreducible isotropic -(1/8)(E/M_P)^2
+//              photon speed shift (Delta t_iso ~ 8.4e-13 s at 100 TeV).
+//   - F8-U3-7: Default fail-closed ingestion and audit of the full L = 32 Rust benchmark artifact
+//              code/compute/frontiers/lorentz-3p1d-rust/results-full.json resolved via import.meta.url.
 //
-// TIER C (Honest Open Boundaries — Zero Overclaims):
-//   - F8-U3-6: Exact UV continuous SO^+(3,1) invariance is impossible on any fixed discrete lattice;
-//              Lorentz symmetry on D_4 is effective IR O((E/M_P)^4) restoration + W(F_4) foliation
-//              averaging (with real-time stochastic dephasing avoided by coherent Euclidean OS-RP
-//              Wick continuation).
+// TIER C (Honest Open Boundaries — Computational Verification, Zero Overclaims):
+//   - F8-U3-6: Direct computational sweep of the discrete-lattice continuous-boost obstruction
+//              verifying 0 < ||Lambda(v) r||^2 < 1 < 2 across boosts v > 0 for D_4 null roots
+//              r = (1,1,0,0) (violating both Z^4 min-norm >= 1 and D_4 min-norm >= 2), plus direct
+//              numerical verification that ONLY 4D Wick-rotated D_4 cancels the isotropic O(ka^2)
+//              speed shift retained on the 3D spatial D_4 slice.
 // =================================================================================================
+
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const RUST_FULL_RESULTS_PATH = resolve(
+  REPO_ROOT,
+  'code/compute/frontiers/lorentz-3p1d-rust/results-full.json',
+)
 
 const START_MS = performance.now()
 const PI = Math.PI
@@ -435,6 +451,273 @@ function gate2DispersionAnisotropy(): void {
 // GATE F8-U3-3: CAYLEY 2ND-ORDER VS YOSHIDA 4TH-ORDER UNITARY TEMPORAL CLOSURE
 // =================================================================================================
 
+type Cpx = readonly [number, number]
+type Mat3C = readonly [
+  readonly [Cpx, Cpx, Cpx],
+  readonly [Cpx, Cpx, Cpx],
+  readonly [Cpx, Cpx, Cpx],
+]
+
+function cAdd(a: Cpx, b: Cpx): Cpx {
+  return [a[0] + b[0], a[1] + b[1]]
+}
+
+function cSub(a: Cpx, b: Cpx): Cpx {
+  return [a[0] - b[0], a[1] - b[1]]
+}
+
+function cMul(a: Cpx, b: Cpx): Cpx {
+  return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]
+}
+
+function cDiv(a: Cpx, b: Cpx): Cpx {
+  const den = b[0] * b[0] + b[1] * b[1]
+  assert(den > 1e-30, 'nonzero complex denominator')
+  return [(a[0] * b[0] + a[1] * b[1]) / den, (a[1] * b[0] - a[0] * b[1]) / den]
+}
+
+function cConj(a: Cpx): Cpx {
+  return [a[0], -a[1]]
+}
+
+function cAbs(a: Cpx): number {
+  return Math.hypot(a[0], a[1])
+}
+
+const MAT3_ID: Mat3C = [
+  [
+    [1, 0],
+    [0, 0],
+    [0, 0],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [0, 0],
+  ],
+  [
+    [0, 0],
+    [0, 0],
+    [1, 0],
+  ],
+]
+
+function mat3Mul(a: Mat3C, b: Mat3C): Mat3C {
+  const out: Cpx[][] = [
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  ]
+  for (let i = 0; i < 3; i++) {
+    const ai = a[i]!
+    const oi = out[i]!
+    for (let j = 0; j < 3; j++) {
+      let acc: Cpx = [0, 0]
+      for (let k = 0; k < 3; k++) {
+        acc = cAdd(acc, cMul(ai[k]!, b[k]![j]!))
+      }
+      oi[j] = acc
+    }
+  }
+  return out as unknown as Mat3C
+}
+
+function mat3ConjTranspose(a: Mat3C): Mat3C {
+  return [
+    [cConj(a[0][0]), cConj(a[1][0]), cConj(a[2][0])],
+    [cConj(a[0][1]), cConj(a[1][1]), cConj(a[2][1])],
+    [cConj(a[0][2]), cConj(a[1][2]), cConj(a[2][2])],
+  ]
+}
+
+function mat3MaxDiff(a: Mat3C, b: Mat3C): number {
+  let m = 0
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const d = cAbs(cSub(a[i]![j]!, b[i]![j]!))
+      if (d > m) m = d
+    }
+  }
+  return m
+}
+
+function mat3FrobDiff(a: Mat3C, b: Mat3C): number {
+  let s = 0
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const d = cSub(a[i]![j]!, b[i]![j]!)
+      s += d[0] * d[0] + d[1] * d[1]
+    }
+  }
+  return Math.sqrt(s)
+}
+
+function mat3Inv(m: Mat3C): Mat3C {
+  const a = m[0][0]
+  const b = m[0][1]
+  const c = m[0][2]
+  const d = m[1][0]
+  const e = m[1][1]
+  const f = m[1][2]
+  const g = m[2][0]
+  const h = m[2][1]
+  const k = m[2][2]
+
+  const c00 = cSub(cMul(e, k), cMul(f, h))
+  const c01 = cSub(cMul(f, g), cMul(d, k))
+  const c02 = cSub(cMul(d, h), cMul(e, g))
+  const c10 = cSub(cMul(c, h), cMul(b, k))
+  const c11 = cSub(cMul(a, k), cMul(c, g))
+  const c12 = cSub(cMul(b, g), cMul(a, h))
+  const c20 = cSub(cMul(b, f), cMul(c, e))
+  const c21 = cSub(cMul(c, d), cMul(a, f))
+  const c22 = cSub(cMul(a, e), cMul(b, d))
+
+  const det = cAdd(cAdd(cMul(a, c00), cMul(b, c01)), cMul(c, c02))
+  return [
+    [cDiv(c00, det), cDiv(c10, det), cDiv(c20, det)],
+    [cDiv(c01, det), cDiv(c11, det), cDiv(c21, det)],
+    [cDiv(c02, det), cDiv(c12, det), cDiv(c22, det)],
+  ]
+}
+
+function cayleyMat3(tau: number, hMat: Mat3C): Mat3C {
+  const half = 0.5 * tau
+  const plus: Cpx[][] = [
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  ]
+  const minus: Cpx[][] = [
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  ]
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const hij = hMat[i]![j]!
+      // i * half * hij = (-half * hij.im, +half * hij.re)
+      const iHalfH: Cpx = [-half * hij[1], half * hij[0]]
+      const delta: Cpx = i === j ? [1, 0] : [0, 0]
+      plus[i]![j] = cAdd(delta, iHalfH)
+      minus[i]![j] = cSub(delta, iHalfH)
+    }
+  }
+  return mat3Mul(mat3Inv(plus as unknown as Mat3C), minus as unknown as Mat3C)
+}
+
+function expMinusIMat3(dt: number, hMat: Mat3C): Mat3C {
+  const gen: Cpx[][] = [
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  ]
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const hij = hMat[i]![j]!
+      // -i * dt * hij = (dt * hij.im, -dt * hij.re)
+      gen[i]![j] = [dt * hij[1], -dt * hij[0]]
+    }
+  }
+  const a = gen as unknown as Mat3C
+  let term: Mat3C = MAT3_ID
+  const sum: Cpx[][] = [
+    [
+      [1, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [1, 0],
+      [0, 0],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+      [1, 0],
+    ],
+  ]
+  for (let k = 1; k <= 20; k++) {
+    term = mat3Mul(term, a)
+    const invK = 1 / k
+    const scaled: Cpx[][] = [
+      [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ],
+    ]
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        const val: Cpx = [term[i]![j]![0] * invK, term[i]![j]![1] * invK]
+        scaled[i]![j] = val
+        sum[i]![j] = cAdd(sum[i]![j]!, val)
+      }
+    }
+    term = scaled as unknown as Mat3C
+  }
+  return sum as unknown as Mat3C
+}
+
 function gate3CayleyVsYoshidaTemporal(): void {
   const t0 = performance.now()
   const cbrt2 = Math.cbrt(2)
@@ -445,11 +728,35 @@ function gate3CayleyVsYoshidaTemporal(): void {
   const yoshConst = (2 * Math.abs(w1) ** 5 + Math.abs(w0) ** 5) / 80
   assert(yoshConst < 0.5, 'Yoshida-4 constant < 1/2')
 
+  // Non-diagonal complex 3x3 Hermitian matrix H = H^dag
+  const h3: Mat3C = [
+    [
+      [1.2, 0.0],
+      [0.4, -0.3],
+      [-0.2, 0.5],
+    ],
+    [
+      [0.4, 0.3],
+      [0.8, 0.0],
+      [0.35, -0.25],
+    ],
+    [
+      [-0.2, -0.5],
+      [0.35, 0.25],
+      [1.5, 0.0],
+    ],
+  ]
+  assert(mat3MaxDiff(h3, mat3ConjTranspose(h3)) < 1e-15, '3x3 test Hamiltonian is Hermitian')
+
   const energy = 1.0
   const dts = [0.2, 0.1, 0.05, 0.025, 0.0125]
   const cErrs: number[] = []
   const yErrs: number[] = []
+  const matCErrs: number[] = []
+  const matYErrs: number[] = []
   let maxUnitaryErr = 0
+  let maxMatUnitaryErr = 0
+  let maxMatTimeRevErr = 0
 
   for (const dt of dts) {
     const x = 0.5 * dt * energy
@@ -459,8 +766,8 @@ function gate3CayleyVsYoshidaTemporal(): void {
     const errY = Math.abs(wY - energy)
 
     // Verify exact Cayley bracket [(dt^2/24) E^3, (dt^2/12) E^3]
-    assert(errC >= (dt * dt / 24) * energy ** 3 - 1e-15, 'Cayley lower bound')
-    assert(errC <= (dt * dt / 12) * energy ** 3 + 1e-15, 'Cayley upper bound')
+    assert(errC >= ((dt * dt) / 24) * energy ** 3 - 1e-15, 'Cayley lower bound')
+    assert(errC <= ((dt * dt) / 12) * energy ** 3 + 1e-15, 'Cayley upper bound')
     // Verify exact tan(w_C dt / 2) = (dt / 2) E
     assert(Math.abs(Math.tan(0.5 * wC * dt) - x) < 1e-15, 'exact Cayley tan relation')
     // Verify exact Yoshida-4 unconditional O(dt^4) ceiling
@@ -479,19 +786,49 @@ function gate3CayleyVsYoshidaTemporal(): void {
       Math.abs(modSq(w1 * dt) * modSq(w0 * dt) * modSq(w1 * dt) - 1),
     )
 
+    // Real 3x3 Hermitian matrix Cayley and Yoshida-4 unitary steps
+    const uCMat = cayleyMat3(dt, h3)
+    const u1Mat = cayleyMat3(w1 * dt, h3)
+    const u0Mat = cayleyMat3(w0 * dt, h3)
+    const uYMat = mat3Mul(mat3Mul(u1Mat, u0Mat), u1Mat)
+    const u1Back = cayleyMat3(-w1 * dt, h3)
+    const u0Back = cayleyMat3(-w0 * dt, h3)
+    const uYBack = mat3Mul(mat3Mul(u1Back, u0Back), u1Back)
+
+    maxMatUnitaryErr = Math.max(
+      maxMatUnitaryErr,
+      mat3MaxDiff(mat3Mul(mat3ConjTranspose(uCMat), uCMat), MAT3_ID),
+      mat3MaxDiff(mat3Mul(mat3ConjTranspose(uYMat), uYMat), MAT3_ID),
+      mat3MaxDiff(mat3Mul(uYMat, mat3ConjTranspose(uYMat)), MAT3_ID),
+    )
+    maxMatTimeRevErr = Math.max(maxMatTimeRevErr, mat3MaxDiff(mat3Mul(uYBack, uYMat), MAT3_ID))
+
+    const uExact = expMinusIMat3(dt, h3)
+    matCErrs.push(mat3FrobDiff(uCMat, uExact) / dt)
+    matYErrs.push(mat3FrobDiff(uYMat, uExact) / dt)
+
     cErrs.push(errC)
     yErrs.push(errY)
   }
 
   const slopeC = fitLogLogSlope(dts, cErrs)
   const slopeY = fitLogLogSlope(dts, yErrs)
-  const ok = Math.abs(slopeC - 2) < 0.02 && Math.abs(slopeY - 4) < 0.02 && maxUnitaryErr < 1e-14
+  const matSlopeC = fitLogLogSlope(dts, matCErrs)
+  const matSlopeY = fitLogLogSlope(dts, matYErrs)
+  const ok =
+    Math.abs(slopeC - 2) < 0.02 &&
+    Math.abs(slopeY - 4) < 0.02 &&
+    Math.abs(matSlopeC - 2) < 0.05 &&
+    Math.abs(matSlopeY - 4) < 0.08 &&
+    maxUnitaryErr < 1e-14 &&
+    maxMatUnitaryErr < 1e-14 &&
+    maxMatTimeRevErr < 1e-14
   recordGate(
     'F8-U3-3',
     'Tier A',
-    'Cayley O(dt^2) floor vs Forest-Ruth / Yoshida 4th-order unitary temporal closure',
+    'Cayley O(dt^2) floor vs Forest-Ruth / Yoshida 4th-order unitary temporal closure (scalar + 3x3 Hermitian)',
     ok,
-    `slopes Cayley=${slopeC.toFixed(4)} -> Yoshida-4=${slopeY.toFixed(4)}, C_Y=${yoshConst.toFixed(4)} < 0.5, max_unitary_err=${maxUnitaryErr.toExponential(2)}`,
+    `scalar slopes Cayley=${slopeC.toFixed(4)} -> Yoshida-4=${slopeY.toFixed(4)}, 3x3 Hermitian slopes ${matSlopeC.toFixed(4)} -> ${matSlopeY.toFixed(4)}, C_Y=${yoshConst.toFixed(4)} < 0.5, scalar_U_err=${maxUnitaryErr.toExponential(2)}, mat3_U_err=${maxMatUnitaryErr.toExponential(2)}, mat3_rev_err=${maxMatTimeRevErr.toExponential(2)}`,
     t0,
   )
 }

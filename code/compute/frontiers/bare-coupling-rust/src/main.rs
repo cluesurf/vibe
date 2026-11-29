@@ -21,8 +21,9 @@ const CELMASTER_DELTA_F0_REF: f64 = 1.91834;
 // Target bare inverse squared coupling 1/g_0^2 = 5.016 (alpha_0^-1 = 4 pi * 5.016 ~ 63.033)
 const INV_G0_SQ_TARGET: f64 = 5.016;
 
-// 2-loop Pati-Salam -> SO(10) MS-bar unification baseline (alpha_GUT_MS^-1 = 45.134)
-const ALPHA_GUT_MS_INV: f64 = 45.1342;
+// 2-loop Pati-Salam -> SO(10) MS-bar unification baseline solved by RK4 + Newton in
+// test/verify/frontier8-bare-coupling-derivation.ts (alpha_GUT_MS^-1 = 45.12707458387297)
+const ALPHA_GUT_MS_INV: f64 = 45.12707458387297;
 
 #[derive(Clone, Debug)]
 struct GridResult {
@@ -742,19 +743,21 @@ fn main() {
     let m2_b = 0.12 * 0.12;
     let delta_f0_massive_extrap = (m2_a * df0_m_012 - m2_b * df0_m_018) / (m2_a - m2_b);
 
-    // 3. Exact 1-loop gluon/ghost tadpole shift & Dashen-Gross / Celmaster Lambda-ratios
-    // At equal site density (unit cell volume V_cell = 1), F_0^{vol=1}(D_4) - F_0(Z^4) = +1.91834...,
+    // 3. Tier A exact Delta F_0 & plaquette tadpole k_p(D_4) = 11/32, plus Tier B D_4 matching estimates
+    // Tier A: At equal site density (unit cell volume V_cell = 1), F_0^{vol=1}(D_4) - F_0(Z^4) = +1.91834...,
     // matching Celmaster (1982) Phys. Rev. D 26, 2955 directly from first-principles 4D BZ integration.
     let delta_f0_celmaster_computed = delta_f0_ws_vol1_rich;
     let delta_f0_celmaster_err = (delta_f0_celmaster_computed - CELMASTER_DELTA_F0_REF).abs();
 
-    // Pure SU(3) (N = 3, C_F = 4/3, b_0 = 11*3/(48 pi^2))
+    // Pure SU(3) on Z^4 (N = 3, C_F = 4/3, b_0 = 11*3/(48 pi^2)) — exact Dashen-Gross (1981) benchmark
     let b0_su3 = 11.0 * 3.0 / (48.0 * PI * PI);
     let c_loop_z4 = C_DG_Z4 - 0.125;
     let c_wilson_z4_su3 = 0.25 * (4.0 / 3.0) - 3.0 / 24.0 + (c_loop_z4 + 1.0 / 24.0) * 3.0;
     let lambda_ms_over_z4_su3 = (c_wilson_z4_su3 / (2.0 * b0_su3)).exp();
 
-    // Pure SU(3) on D_4 using first-principles computed Delta F_0 (unit cell volume V_cell = 1)
+    // Tier B matching estimate on D_4: non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain
+    // integrals are approximated from Z^4 shifted by exact first-principles Delta F_0(D_4, Z^4)
+    // (unit cell volume V_cell = 1) and exact triangular plaquette tadpole k_p(D_4) = 11/32.
     let c_loop_d4_computed = c_loop_z4 - (11.0 / (48.0 * PI * PI)) * delta_f0_celmaster_computed;
     let c_wilson_d4_su3 = (11.0 / 32.0) * (4.0 / 3.0) - (11.0 / 192.0) * 3.0
         + (c_loop_d4_computed + 1.0 / 24.0) * 3.0;
@@ -762,7 +765,7 @@ fn main() {
     let lambda_ms_over_d4_su3 = (c_wilson_d4_su3 / (2.0 * b0_su3)).exp();
     let lambda_d4_over_z4_su3 = lambda_ms_over_z4_su3 / lambda_ms_over_d4_su3;
 
-    // Pure SO(10) (C_2(G) = 8, C_2(10) = 9/2, b_0 = 11*8/(48 pi^2)) across 4 lattice actions on D_4
+    // Tier B matching estimate for pure SO(10) (C_2(G) = 8, C_2(10) = 9/2) across 4 lattice actions on D_4
     let c_so10_wilson = (11.0 / 32.0) * 4.5 - (11.0 / 192.0) * 8.0 + (c_loop_d4_computed + 1.0 / 24.0) * 8.0;
     let c_so10_villain = (c_loop_d4_computed + 1.0 / 24.0) * 8.0 + (2.0 * 8.0) / 24.0;
     let c_so10_manton = (c_loop_d4_computed + 1.0 / 24.0) * 8.0;
@@ -839,6 +842,8 @@ fn main() {
     json.push_str("  },\n");
 
     json.push_str("  \"one_loop_matching_and_tadpole\": {\n");
+    json.push_str(&format!("    \"alpha_gut_ms_inv\": {:.12},\n", ALPHA_GUT_MS_INV));
+    json.push_str("    \"d4_matching_epistemic_tier\": \"Tier B scalar-bubble + exact plaquette-tadpole matching estimate (non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals approximated from Z^4 shifted by exact Delta F_0 and exact k_p(D_4)=11/32)\",\n");
     json.push_str(&format!("    \"c_wilson_z4_su3\": {:.10},\n", c_wilson_z4_su3));
     json.push_str(&format!("    \"c_wilson_d4_su3\": {:.10},\n", c_wilson_d4_su3));
     json.push_str(&format!("    \"delta_inv_g2_su3_d4_minus_z4\": {:.10},\n", delta_inv_g2_su3_d4_minus_z4));
@@ -882,8 +887,9 @@ fn main() {
     write_lee(&mut json, "look_elsewhere_k4", &lee_k4, true);
 
     json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str("    \"tier_a_exact\": \"4D Z^4 and D_4 tadpole integrals, 24-cell Wigner-Seitz Delta F_0(D_4,Z^4), and Lepage-Mackenzie u_0^3 vs u_0^4 matching verified from first principles.\",\n");
-    json.push_str("    \"tier_c_honest_closure\": \"1/g_0^2 = 5.016 is scheme-dependent (21.7% Wilson-vs-Manton spread on D_4) and any K <= 4 geometric-invariant hit fails the look-elsewhere null control; predicting alpha_EM(M_Z) reduces to one irreducible dynamical UV matching constant (1/g_0^2 + Delta_1(D_4)).\"\n");
+    json.push_str("    \"tier_a_exact\": \"4D Z^4 and D_4 tadpole integrals (I_tad), 24-cell Wigner-Seitz scalar bubble shift Delta F_0(D_4,Z^4), exact plaquette tadpole k_p(D_4) = 11/32, and Lepage-Mackenzie u_0^3 vs u_0^4 mean-field identities verified from first principles.\",\n");
+    json.push_str("    \"tier_b_matching_estimate\": \"D_4 Yang-Mills Lambda-ratios (Lambda_MS/Lambda_{D_4,W} ~ 19.3425, Lambda_{D_4,W}/Lambda_{Z^4,W} ~ 1.4894) and 4-action SO(10) matching values (Wilson/Villain/Manton/Noncompact, 21.7% spread) are Tier B scalar-bubble + exact plaquette-tadpole matching estimates: non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals are approximated from Z^4 shifted by exact first-principles Delta F_0 and exact k_p(D_4) = 11/32 plaquette tadpoles.\",\n");
+    json.push_str("    \"tier_c_honest_closure\": \"1/g_0^2 = 5.016 is scheme-dependent (~21.7% Wilson-vs-Manton Tier B spread on D_4) and any K <= 4 geometric-invariant hit fails the look-elsewhere null control; predicting alpha_EM(M_Z) reduces to one irreducible dynamical UV matching constant (1/g_0^2 + Delta_1(D_4)).\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");
 

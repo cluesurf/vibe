@@ -17,8 +17,9 @@ use std::time::Instant;
 //   (b) Exact finite-group generator & residual-symmetry subgroup-Clebsch scan over W(F_4) (1152),
 //       2T = SL(2,3) (24), S_4 (24), A_4 (12), and D_6 (12) using exact integer arithmetic.
 //   (c) Multi-threaded look-elsewhere null control (2,000 trials in --mode smoke; 100,000 trials
-//       in --mode m3) against BOTH Haar-random U(3) targets AND adversarial hierarchical-prior
-//       targets, reporting honest empirical p-values and trials-corrected significance.
+//       in --mode full) against BOTH Haar-random U(3) targets AND adversarial hierarchical-prior
+//       targets over the exact same searched catalog, reporting honest empirical p-values and
+//       trials-corrected significance.
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug)]
@@ -472,17 +473,214 @@ fn build_geometric_nni(a: f64, b: f64, c: f64, p1: f64, p2: f64) -> Mat3 {
     ]
 }
 
+#[derive(Clone, Copy, Debug)]
+struct CompactObs {
+    v_us: f64,
+    v_cb: f64,
+    v_ub: f64,
+    delta_folded: f64,
+}
+
 #[derive(Clone, Debug)]
 struct TextureCandidate {
     family: &'static str,
     label: String,
     phase1_deg: f64,
     phase2_deg: f64,
+    mass_rel_err: f64,
     obs: MixingObservables,
     chi2: f64,
 }
 
-fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCandidate, TextureCandidate) {
+/// Solves the exact Branco-Lavoura-Mota singular-value invariants of the 4-zero asymmetric NNI
+/// matrix M = [[0, a1, 0], [a2, 0, b1], [0, b2, c]] with discrete asymmetry ratios
+/// a1 / a2 = ka and b1 / b2 = kb, so that H = M M^\dagger has exact eigenvalues (m1^2, m2^2, 1).
+/// Returns (eigenvector_matrix_U, max_singular_value_rel_err) or None if no real solution exists.
+fn build_asym_nni_exact(m1: f64, m2: f64, ka: f64, kb: f64) -> Option<(Mat3, f64)> {
+    let s1 = m1 * m1 + m2 * m2 + 1.0;
+    let s2 = m1 * m1 * m2 * m2 + m1 * m1 + m2 * m2;
+    let p = m1 * m2; // |det M| = a1 * a2 * c = m1 * m2
+    let alpha = ka + 1.0 / ka;
+    let beta = kb + 1.0 / kb;
+    let gamma = ka * kb + 1.0 / (ka * kb);
+
+    // Feasible domain for c > 0: g(c) = c^2 + alpha * p / c < s1  <=>  B(c) > 0
+    // g(c) is strictly convex on (0, inf) with minimum at c_star = (alpha * p / 2)^(1/3).
+    let c_star = (0.5 * alpha * p).cbrt();
+    let g_of = |c: f64| c * c + (alpha * p) / c;
+    if g_of(c_star) >= s1 {
+        return None;
+    }
+
+    // Find upper feasibility boundary c_max in (c_star, sqrt(s1)) where B(c_max) = 0
+    let mut lo_b = c_star;
+    let mut hi_b = s1.sqrt();
+    for _ in 0..80 {
+        let mid = 0.5 * (lo_b + hi_b);
+        if g_of(mid) < s1 {
+            lo_b = mid;
+        } else {
+            hi_b = mid;
+        }
+    }
+    let c_max = lo_b;
+
+    let f_of = |c: f64| -> f64 {
+        let a = p / c;
+        let b = (s1 - c * c - alpha * a) / beta;
+        a * a + b * b + gamma * a * b + alpha * p * c - s2
+    };
+
+    let f_lo = f_of(c_star);
+    let f_hi = f_of(c_max);
+    if !(f_lo > 0.0 && f_hi < 0.0) {
+        return None;
+    }
+
+    // Bisect on [c_star, c_max] to machine precision
+    let mut lo = c_star;
+    let mut hi = c_max;
+    for _ in 0..90 {
+        let mid = 0.5 * (lo + hi);
+        if f_of(mid) > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let c = 0.5 * (lo + hi);
+    let a_prod = p / c;
+    let b_prod = (s1 - c * c - alpha * a_prod) / beta;
+    if a_prod <= 0.0 || b_prod <= 0.0 || c <= 0.0 {
+        return None;
+    }
+
+    let a1 = (a_prod * ka).sqrt();
+    let a2 = (a_prod / ka).sqrt();
+    let b1 = (b_prod * kb).sqrt();
+    let b2 = (b_prod / kb).sqrt();
+
+    let m: Mat3 = [
+        [C64::ZERO, C64::new(a1, 0.0), C64::ZERO],
+        [C64::new(a2, 0.0), C64::ZERO, C64::new(b1, 0.0)],
+        [C64::ZERO, C64::new(b2, 0.0), C64::new(c, 0.0)],
+    ];
+    let h = mat3_mul(&m, &mat3_dagger(&m));
+    let (evals, u) = hermitian_eigh_3x3(&h);
+    if evals[0] <= 0.0 || evals[1] <= 0.0 || evals[2] <= 0.0 {
+        return None;
+    }
+    let sv0 = evals[0].sqrt();
+    let sv1 = evals[1].sqrt();
+    let sv2 = evals[2].sqrt();
+    let rel_err = ((sv0 - m1).abs() / m1)
+        .max((sv1 - m2).abs() / m2)
+        .max((sv2 - 1.0).abs());
+    assert!(
+        rel_err < 1e-9,
+        "AsymNNI-BLM singular-value fidelity violated: rel_err={rel_err:.3e} (ka={ka}, kb={kb})"
+    );
+    Some((u, rel_err))
+}
+
+/// Fast exact evaluation of CKM observables and PDG chi2 for real orthogonal bases U_u^\dagger, U_d
+/// separated by relative phase diagonal P = diag(e^{i p1}, 1, e^{-i p2}).
+#[inline]
+fn eval_real_basis_pair(
+    uu_dag: &[[f64; 3]; 3],
+    ud_real: &[[f64; 3]; 3],
+    c1: f64,
+    s1: f64,
+    c2: f64,
+    s2: f64,
+) -> (CompactObs, f64) {
+    #[inline]
+    fn entry(
+        uu_dag: &[[f64; 3]; 3],
+        ud_real: &[[f64; 3]; 3],
+        i: usize,
+        j: usize,
+        c1: f64,
+        s1: f64,
+        c2: f64,
+        s2: f64,
+    ) -> C64 {
+        let a = uu_dag[i][0] * ud_real[0][j];
+        let b = uu_dag[i][1] * ud_real[1][j];
+        let c = uu_dag[i][2] * ud_real[2][j];
+        C64::new(a * c1 + b + c * c2, a * s1 - c * s2)
+    }
+
+    let v01 = entry(uu_dag, ud_real, 0, 1, c1, s1, c2, s2);
+    let v12 = entry(uu_dag, ud_real, 1, 2, c1, s1, c2, s2);
+    let v02 = entry(uu_dag, ud_real, 0, 2, c1, s1, c2, s2);
+    let v10 = entry(uu_dag, ud_real, 1, 0, c1, s1, c2, s2);
+    let v11 = entry(uu_dag, ud_real, 1, 1, c1, s1, c2, s2);
+    let v20 = entry(uu_dag, ud_real, 2, 0, c1, s1, c2, s2);
+
+    let m01 = v01.norm();
+    let m12 = v12.norm();
+    let m02 = v02.norm();
+    let m10_sq = v10.norm_sq();
+    let m20 = v20.norm();
+
+    let j_cp = v01.mul(v12).mul(v02.conj()).mul(v11.conj()).im;
+
+    let s13 = m02.min(1.0);
+    let c13 = (1.0 - s13 * s13).max(0.0).sqrt();
+    let s12 = if c13 > 1e-12 { (m01 / c13).min(1.0) } else { 0.0 };
+    let c12 = (1.0 - s12 * s12).max(0.0).sqrt();
+    let s23 = if c13 > 1e-12 { (m12 / c13).min(1.0) } else { 0.0 };
+    let c23 = (1.0 - s23 * s23).max(0.0).sqrt();
+
+    let denom_sin = c12 * s12 * c23 * s23 * c13 * c13 * s13;
+    let denom_cos = 2.0 * s12 * c12 * s23 * c23 * s13;
+    let delta_deg = if denom_sin.abs() > 1e-14 && denom_cos.abs() > 1e-14 {
+        let sin_d = (j_cp / denom_sin).clamp(-1.0, 1.0);
+        let cos_d = ((m10_sq - s12 * s12 * c23 * c23 - c12 * c12 * s23 * s23 * s13 * s13)
+            / denom_cos)
+            .clamp(-1.0, 1.0);
+        wrap_deg_0_360(sin_d.atan2(cos_d))
+    } else {
+        0.0
+    };
+    let delta_folded = if delta_deg > 180.0 {
+        360.0 - delta_deg
+    } else {
+        delta_deg
+    };
+
+    let du = (m01 - PDG_CKM.v_us) / PDG_CKM.sig_us;
+    let dc = (m12 - PDG_CKM.v_cb) / PDG_CKM.sig_cb;
+    let db = (m02 - PDG_CKM.v_ub) / PDG_CKM.sig_ub;
+    let dt = (m20 - PDG_CKM.v_td) / PDG_CKM.sig_td;
+    let dj = (j_cp.abs() - PDG_CKM.j_cp.abs()) / PDG_CKM.sig_j;
+    let dd = (delta_folded - PDG_CKM.delta_deg) / PDG_CKM.sig_delta;
+    let chi2 = du * du + dc * dc + db * db + dt * dt + dj * dj + dd * dd;
+
+    (
+        CompactObs {
+            v_us: m01,
+            v_cb: m12,
+            v_ub: m02,
+            delta_folded,
+        },
+        chi2,
+    )
+}
+
+fn mat3_real_part(m: &Mat3) -> [[f64; 3]; 3] {
+    let mut out = [[0.0; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            debug_assert!(m[i][j].im.abs() < 1e-14, "expected real orthogonal basis");
+            out[i][j] = m[i][j].re;
+        }
+    }
+    out
+}
+
+fn run_ckm_texture_search() -> (Vec<CompactObs>, TextureCandidate, TextureCandidate, f64) {
     // Running quark mass ratios at M_Z (MS-bar, Xing-Zhang-Zhou / PDG 2024 central values)
     let mu_mt = 1.27e-3 / 171.7;
     let mc_mt = 0.620 / 171.7;
@@ -521,59 +719,91 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         (8.0 * PI / 9.0, "160"),
         (PI, "180"),
     ];
+    let z18_cs: Vec<(f64, f64, f64, &'static str)> = z18_angles
+        .iter()
+        .map(|&(th, name)| (th, th.cos(), th.sin(), name))
+        .collect();
 
-    let mut catalog: Vec<TextureCandidate> = Vec::new();
+    // Full symmetric catalog: EVERY candidate evaluated during the PDG search across ALL families
+    // is recorded verbatim for the look-elsewhere null controls (ZERO filtering or decimation).
+    let mut catalog: Vec<CompactObs> = Vec::with_capacity(460_000);
+    let mut mass_anchor_max_rel_err = 0.0_f64;
 
     // Family 1: Mass-anchored 4-zero Hermitian NNI with discrete D_4 M_22 + Z_18/Z_36 phases
-    // Note: in Hermitian NNI, only the RELATIVE phases (p1_d - p1_u, p2_d - p2_u) affect V_CKM!
     let mut best_nni: Option<TextureCandidate> = None;
 
     for &(sign_neg, sign_tag) in &[(true, "FX"), (false, "NNI")] {
+        let mut up_bases: Vec<(Mat3, [[f64; 3]; 3], &str, f64)> = Vec::new();
         for (cu, qu_name) in &c_u_grid {
-            let mu_mat_real =
-                match build_hermitian_nni_from_masses(mu_mt, mc_mt, *cu, sign_neg, 0.0, 0.0) {
-                    Some(m) => m,
-                    None => continue,
-                };
-            let (_eu, uu) = hermitian_eigh_3x3(&mu_mat_real);
-            let uu_dag = mat3_dagger(&uu);
+            if let Some(mu_mat_real) =
+                build_hermitian_nni_from_masses(mu_mt, mc_mt, *cu, sign_neg, 0.0, 0.0)
+            {
+                let (eu, uu) = hermitian_eigh_3x3(&mu_mat_real);
+                let rel_err = ((eu[0].abs() - mu_mt).abs() / mu_mt)
+                    .max((eu[1].abs() - mc_mt).abs() / mc_mt)
+                    .max((eu[2].abs() - 1.0).abs());
+                assert!(
+                    rel_err < 1e-9,
+                    "Hermitian NNI up-quark mass fidelity violated: {rel_err:.3e}"
+                );
+                if rel_err > mass_anchor_max_rel_err {
+                    mass_anchor_max_rel_err = rel_err;
+                }
+                let uu_dag = mat3_dagger(&uu);
+                up_bases.push((uu_dag, mat3_real_part(&uu_dag), qu_name.as_str(), rel_err));
+            }
+        }
 
-            for (cd, qd_name) in &c_d_grid {
-                let md_base =
-                    match build_hermitian_nni_from_masses(md_mb, ms_mb, *cd, sign_neg, 0.0, 0.0) {
-                        Some(m) => m,
-                        None => continue,
-                    };
-                let (_ed, ud_real) = hermitian_eigh_3x3(&md_base);
+        let mut dn_bases: Vec<(Mat3, [[f64; 3]; 3], &str, f64)> = Vec::new();
+        for (cd, qd_name) in &c_d_grid {
+            if let Some(md_base) =
+                build_hermitian_nni_from_masses(md_mb, ms_mb, *cd, sign_neg, 0.0, 0.0)
+            {
+                let (ed, ud_real) = hermitian_eigh_3x3(&md_base);
+                let rel_err = ((ed[0].abs() - md_mb).abs() / md_mb)
+                    .max((ed[1].abs() - ms_mb).abs() / ms_mb)
+                    .max((ed[2].abs() - 1.0).abs());
+                assert!(
+                    rel_err < 1e-9,
+                    "Hermitian NNI down-quark mass fidelity violated: {rel_err:.3e}"
+                );
+                if rel_err > mass_anchor_max_rel_err {
+                    mass_anchor_max_rel_err = rel_err;
+                }
+                dn_bases.push((ud_real, mat3_real_part(&ud_real), qd_name.as_str(), rel_err));
+            }
+        }
 
-                for &(p1, p1_name) in &z18_angles {
-                    for &(p2, p2_name) in &z18_angles {
-                        // Relative phase diagonal P = diag(e^{i p1}, 1, e^{-i p2})
-                        let p_diag = [
-                            [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
-                            [C64::ZERO, C64::ONE, C64::ZERO],
-                            [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
-                        ];
-                        let ud = mat3_mul(&p_diag, &ud_real);
-                        let v = mat3_mul(&uu_dag, &ud);
-                        let obs = extract_mixing(&v);
-                        let chi2 = ckm_chi2(&obs, &PDG_CKM);
-                        let cand = TextureCandidate {
-                            family: "NNI-MassAnchored-Z18",
-                            label: format!(
-                                "{}: c_u={}, c_d={}, p1={}, p2={}",
-                                sign_tag, qu_name, qd_name, p1_name, p2_name
-                            ),
-                            phase1_deg: p1.to_degrees(),
-                            phase2_deg: p2.to_degrees(),
-                            obs,
-                            chi2,
-                        };
-                        if best_nni.as_ref().map_or(true, |b| cand.chi2 < b.chi2) {
-                            best_nni = Some(cand.clone());
-                        }
-                        if full_mode || (p1_name != "70(Z36)" && p2_name != "70(Z36)") {
-                            catalog.push(cand);
+        for (uu_dag, uu_dag_r, qu_name, u_err) in &up_bases {
+            for (ud_real, ud_r, qd_name, d_err) in &dn_bases {
+                let pair_mass_err = u_err.max(*d_err);
+                for &(p1, c1, s1, p1_name) in &z18_cs {
+                    for &(p2, c2, s2, p2_name) in &z18_cs {
+                        let (compact, chi2) = eval_real_basis_pair(uu_dag_r, ud_r, c1, s1, c2, s2);
+                        catalog.push(compact);
+                        if best_nni.as_ref().map_or(true, |b| chi2 < b.chi2) {
+                            let p_diag = [
+                                [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
+                                [C64::ZERO, C64::ONE, C64::ZERO],
+                                [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
+                            ];
+                            let ud = mat3_mul(&p_diag, ud_real);
+                            let v = mat3_mul(uu_dag, &ud);
+                            let obs = extract_mixing(&v);
+                            let exact_chi2 = ckm_chi2(&obs, &PDG_CKM);
+                            assert!((exact_chi2 - chi2).abs() < 1e-9);
+                            best_nni = Some(TextureCandidate {
+                                family: "NNI-MassAnchored-Z18",
+                                label: format!(
+                                    "{}: c_u={}, c_d={}, p1={}, p2={}",
+                                    sign_tag, qu_name, qd_name, p1_name, p2_name
+                                ),
+                                phase1_deg: p1.to_degrees(),
+                                phase2_deg: p2.to_degrees(),
+                                mass_rel_err: pair_mass_err,
+                                obs,
+                                chi2: exact_chi2,
+                            });
                         }
                     }
                 }
@@ -581,10 +811,9 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         }
     }
 
-    // Family 1B: Exact Branco-Lavoura-Mota Asymmetric NNI (M_11=M_13=M_31=M_22=0, H = M M^\dagger)
-    // with discrete D_4 asymmetry ratios & Z_18 phases!
-    // For M = [[0, a1 e^{i p1}, 0], [a2, 0, b1 e^{i p2}], [0, b2, 1]],
-    // left-handed mixing angles scale as theta_12 ~ a1 / b1 * ..., theta_23 ~ b1, theta_13 ~ a1 * b2.
+    // Family 1B: Exact Mass-Anchored Branco-Lavoura-Mota Asymmetric NNI
+    // M = [[0, a1 e^{i p1}, 0], [a2, 0, b1 e^{i p2}], [0, b2, c]], H = M M^\dagger,
+    // with singular values anchored EXACTLY (< 1e-9) to (m1, m2, 1) and discrete D_4 ratios.
     let asym_grid: &[(f64, &str)] = &[
         (1.0 / 24.0, "1/24"),
         (1.0 / 12.0, "1/12"),
@@ -600,65 +829,62 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         (2.0, "2"),
         (3.0, "3"),
     ];
-    let build_asym_nni_h = |m1: f64, m2: f64, ka: f64, kb: f64| -> Mat3 {
-        // Choose a1*a2 = m1*m2 (so det M = -a1 a2 d), b1*b2 = m2 (so singular values ~ m1, m2, 1)
-        let a1 = (m1 * m2 * ka).sqrt();
-        let a2 = (m1 * m2 / ka).sqrt();
-        let b1 = (m2 * kb).sqrt();
-        let b2 = (m2 / kb).sqrt();
-        let m: Mat3 = [
-            [C64::ZERO, C64::new(a1, 0.0), C64::ZERO],
-            [C64::new(a2, 0.0), C64::ZERO, C64::new(b1, 0.0)],
-            [C64::ZERO, C64::new(b2, 0.0), C64::ONE],
-        ];
-        mat3_mul(&m, &mat3_dagger(&m))
-    };
 
+    let mut asym_up: Vec<(Mat3, [[f64; 3]; 3], &str, &str, f64)> = Vec::new();
     for &(ka_u, kau_s) in &asym_grid[5..12] {
         for &(kb_u, kbu_s) in &asym_grid[0..7] {
-            let hu = build_asym_nni_h(mu_mt, mc_mt, ka_u, kb_u);
-            let (_, uu) = hermitian_eigh_3x3(&hu);
-            let uu_dag = mat3_dagger(&uu);
-            for &(ka_d, kad_s) in &asym_grid[5..12] {
-                for &(kb_d, kbd_s) in &asym_grid[0..7] {
-                    let hd = build_asym_nni_h(md_mb, ms_mb, ka_d, kb_d);
-                    let (_, ud_real) = hermitian_eigh_3x3(&hd);
-                    for &(p1, p1_name) in &z18_angles {
-                        for &(p2, p2_name) in &z18_angles {
-                            let p_diag = [
-                                [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
-                                [C64::ZERO, C64::ONE, C64::ZERO],
-                                [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
-                            ];
-                            let ud = mat3_mul(&p_diag, &ud_real);
-                            let v = mat3_mul(&uu_dag, &ud);
-                            let obs = extract_mixing(&v);
-                            let chi2 = ckm_chi2(&obs, &PDG_CKM);
-                            if best_nni.as_ref().map_or(true, |b| chi2 < b.chi2) {
-                                best_nni = Some(TextureCandidate {
-                                    family: "AsymNNI-BLM-Z18",
-                                    label: format!(
-                                        "ka_u={}, kb_u={}, ka_d={}, kb_d={}, p1={}, p2={}",
-                                        kau_s, kbu_s, kad_s, kbd_s, p1_name, p2_name
-                                    ),
-                                    phase1_deg: p1.to_degrees(),
-                                    phase2_deg: p2.to_degrees(),
-                                    obs: obs.clone(),
-                                    chi2,
-                                });
-                            }
-                            // Sample representative pure Z_18 asymmetric points into look-elsewhere catalog
-                            if (p2 == 0.0 || p2 == PI / 3.0) && p1_name != "70(Z36)" {
-                                catalog.push(TextureCandidate {
-                                    family: "AsymNNI-BLM-Z18",
-                                    label: String::new(),
-                                    phase1_deg: p1.to_degrees(),
-                                    phase2_deg: p2.to_degrees(),
-                                    obs,
-                                    chi2,
-                                });
-                            }
-                        }
+            if let Some((uu, rel_err)) = build_asym_nni_exact(mu_mt, mc_mt, ka_u, kb_u) {
+                if rel_err > mass_anchor_max_rel_err {
+                    mass_anchor_max_rel_err = rel_err;
+                }
+                let uu_dag = mat3_dagger(&uu);
+                asym_up.push((uu_dag, mat3_real_part(&uu_dag), kau_s, kbu_s, rel_err));
+            }
+        }
+    }
+
+    let mut asym_dn: Vec<(Mat3, [[f64; 3]; 3], &str, &str, f64)> = Vec::new();
+    for &(ka_d, kad_s) in &asym_grid[5..12] {
+        for &(kb_d, kbd_s) in &asym_grid[0..7] {
+            if let Some((ud_real, rel_err)) = build_asym_nni_exact(md_mb, ms_mb, ka_d, kb_d) {
+                if rel_err > mass_anchor_max_rel_err {
+                    mass_anchor_max_rel_err = rel_err;
+                }
+                asym_dn.push((ud_real, mat3_real_part(&ud_real), kad_s, kbd_s, rel_err));
+            }
+        }
+    }
+
+    for (uu_dag, uu_dag_r, kau_s, kbu_s, u_err) in &asym_up {
+        for (ud_real, ud_r, kad_s, kbd_s, d_err) in &asym_dn {
+            let pair_mass_err = u_err.max(*d_err);
+            for &(p1, c1, s1, p1_name) in &z18_cs {
+                for &(p2, c2, s2, p2_name) in &z18_cs {
+                    let (compact, chi2) = eval_real_basis_pair(uu_dag_r, ud_r, c1, s1, c2, s2);
+                    catalog.push(compact);
+                    if best_nni.as_ref().map_or(true, |b| chi2 < b.chi2) {
+                        let p_diag = [
+                            [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
+                            [C64::ZERO, C64::ONE, C64::ZERO],
+                            [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
+                        ];
+                        let ud = mat3_mul(&p_diag, ud_real);
+                        let v = mat3_mul(uu_dag, &ud);
+                        let obs = extract_mixing(&v);
+                        let exact_chi2 = ckm_chi2(&obs, &PDG_CKM);
+                        assert!((exact_chi2 - chi2).abs() < 1e-9);
+                        best_nni = Some(TextureCandidate {
+                            family: "AsymNNI-BLM-Z18",
+                            label: format!(
+                                "ka_u={}, kb_u={}, ka_d={}, kb_d={}, p1={}, p2={}",
+                                kau_s, kbu_s, kad_s, kbd_s, p1_name, p2_name
+                            ),
+                            phase1_deg: p1.to_degrees(),
+                            phase2_deg: p2.to_degrees(),
+                            mass_rel_err: pair_mass_err,
+                            obs,
+                            chi2: exact_chi2,
+                        });
                     }
                 }
             }
@@ -682,7 +908,7 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         (1.0 / 36.0, "1/36"),
     ];
     let c_geom: &[(f64, &str)] = &[(1.0 / 24.0, "1/24"), (1.0 / 12.0, "1/12"), (1.0 / 48.0, "1/48")];
-    let z18_pure: &[f64] = &[
+    let z18_pure: Vec<(f64, f64, f64)> = [
         0.0,
         PI / 9.0,
         2.0 * PI / 9.0,
@@ -692,7 +918,10 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         6.0 * PI / 9.0,
         7.0 * PI / 9.0,
         8.0 * PI / 9.0,
-    ];
+    ]
+    .iter()
+    .map(|&th| (th, th.cos(), th.sin()))
+    .collect();
 
     let mut best_geom: Option<TextureCandidate> = None;
     for &(ad, ad_s) in eps_12 {
@@ -705,38 +934,43 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
                 let mu = build_geometric_nni(au, bu, cu, 0.0, 0.0);
                 let (_, uu) = hermitian_eigh_3x3(&mu);
                 let uu_dag = mat3_dagger(&uu);
+                let uu_dag_r = mat3_real_part(&uu_dag);
 
                 let md_base = build_geometric_nni(ad, bd, cd, 0.0, 0.0);
                 let (_, ud_real) = hermitian_eigh_3x3(&md_base);
+                let ud_r = mat3_real_part(&ud_real);
 
-                for &p1 in z18_pure {
-                    for &p2 in z18_pure {
-                        let p_diag = [
-                            [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
-                            [C64::ZERO, C64::ONE, C64::ZERO],
-                            [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
-                        ];
-                        let ud = mat3_mul(&p_diag, &ud_real);
-                        let v = mat3_mul(&uu_dag, &ud);
-                        let obs = extract_mixing(&v);
-                        let chi2 = ckm_chi2(&obs, &PDG_CKM);
-                        let cand = TextureCandidate {
-                            family: "PureD4-Coxeter-Z18",
-                            label: format!(
-                                "ad={}, bd={}, cd={}, p1={:.0}, p2={:.0}",
-                                ad_s,
-                                bd_s,
-                                cd_s,
-                                p1.to_degrees(),
-                                p2.to_degrees()
-                            ),
-                            phase1_deg: p1.to_degrees(),
-                            phase2_deg: p2.to_degrees(),
-                            obs,
-                            chi2,
-                        };
-                        if best_geom.as_ref().map_or(true, |b| cand.chi2 < b.chi2) {
-                            best_geom = Some(cand);
+                for &(p1, c1, s1) in &z18_pure {
+                    for &(p2, c2, s2) in &z18_pure {
+                        let (compact, chi2) = eval_real_basis_pair(&uu_dag_r, &ud_r, c1, s1, c2, s2);
+                        catalog.push(compact);
+                        if best_geom.as_ref().map_or(true, |b| chi2 < b.chi2) {
+                            let p_diag = [
+                                [C64::from_polar(1.0, p1), C64::ZERO, C64::ZERO],
+                                [C64::ZERO, C64::ONE, C64::ZERO],
+                                [C64::ZERO, C64::ZERO, C64::from_polar(1.0, -p2)],
+                            ];
+                            let ud = mat3_mul(&p_diag, &ud_real);
+                            let v = mat3_mul(&uu_dag, &ud);
+                            let obs = extract_mixing(&v);
+                            let exact_chi2 = ckm_chi2(&obs, &PDG_CKM);
+                            assert!((exact_chi2 - chi2).abs() < 1e-9);
+                            best_geom = Some(TextureCandidate {
+                                family: "PureD4-Coxeter-Z18",
+                                label: format!(
+                                    "ad={}, bd={}, cd={}, p1={:.0}, p2={:.0}",
+                                    ad_s,
+                                    bd_s,
+                                    cd_s,
+                                    p1.to_degrees(),
+                                    p2.to_degrees()
+                                ),
+                                phase1_deg: p1.to_degrees(),
+                                phase2_deg: p2.to_degrees(),
+                                mass_rel_err: 0.0,
+                                obs,
+                                chi2: exact_chi2,
+                            });
                         }
                     }
                 }
@@ -744,10 +978,16 @@ fn run_ckm_texture_search(full_mode: bool) -> (Vec<TextureCandidate>, TextureCan
         }
     }
 
+    assert!(
+        mass_anchor_max_rel_err < 1e-9,
+        "Global mass-anchor fidelity violated: {mass_anchor_max_rel_err:.3e}"
+    );
+
     (
         catalog,
         best_nni.expect("NNI search produced at least one candidate"),
         best_geom.expect("Geometric D4 search produced at least one candidate"),
+        mass_anchor_max_rel_err,
     )
 }
 
@@ -764,6 +1004,7 @@ struct PmnsResult {
     delta_deg: f64,
     j_pmns: f64,
     chi2: f64,
+    tension_note: String,
 }
 
 fn u_tbm() -> Mat3 {
@@ -791,6 +1032,8 @@ fn run_pmns_tbm_cabibbo_scan() -> (PmnsResult, PmnsResult) {
         chi2: ((tbm_obs.sin_th12 * tbm_obs.sin_th12 - 0.307) / 0.013).powi(2)
             + ((tbm_obs.sin_th23 * tbm_obs.sin_th23 - 0.546) / 0.021).powi(2)
             + ((0.0_f64 - 0.0220_f64) / 0.0007_f64).powi(2),
+        tension_note: "Excluded at >30 sigma by reactor sin2_13 = 0 vs PDG 0.0220 +/- 0.0007."
+            .to_string(),
     };
 
     // Discrete charged-lepton 1-2 mixing angles tied to Cabibbo / D_4 shell ratios
@@ -825,6 +1068,10 @@ fn run_pmns_tbm_cabibbo_scan() -> (PmnsResult, PmnsResult) {
             let d13 = (s13sq - 0.0220) / 0.0007;
             let dd = (obs.delta_deg - 197.0) / 25.0;
             let chi2 = d12 * d12 + d23 * d23 + d13 * d13 + dd * dd;
+            let tension_note = format!(
+                "Explicit chi2={:.2} tension: atmospheric sin2_23={:.4} vs 0.546 +/- 0.021 ({:.2} sigma) and delta_CP={:.1} deg vs 197 +/- 25 deg ({:.2} sigma); bare 1-2 charged-lepton rotation shifts sin2_23 below 0.50.",
+                chi2, s23sq, d23.abs(), obs.delta_deg, dd.abs()
+            );
             let res = PmnsResult {
                 label: format!("TBM + {} @ Z18^{} ({:.0} deg)", th_s, k, phi.to_degrees()),
                 sin2_12: s12sq,
@@ -833,6 +1080,7 @@ fn run_pmns_tbm_cabibbo_scan() -> (PmnsResult, PmnsResult) {
                 delta_deg: obs.delta_deg,
                 j_pmns: obs.j_cp,
                 chi2,
+                tension_note,
             };
             if best.as_ref().map_or(true, |b| res.chi2 < b.chi2) {
                 best = Some(res);

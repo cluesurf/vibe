@@ -1091,6 +1091,24 @@ fn benchmark_wf4_foliation(cfg: &Config) -> FoliationSummary {
 // 4. Deterministic JSON Serialization & CLI Entrypoint
 // =================================================================================================
 
+#[inline]
+fn clean_zero(v: f64) -> f64 {
+    if v.abs() < 1e-15 {
+        0.0
+    } else {
+        v
+    }
+}
+
+#[inline]
+fn clean_neg_zero(v: f64) -> f64 {
+    if v == 0.0 {
+        0.0
+    } else {
+        v
+    }
+}
+
 fn format_json(
     cfg: &Config,
     elapsed_ms: f64,
@@ -1104,21 +1122,28 @@ fn format_json(
     s.push_str(&format!("  \"grid_l\": {},\n", cfg.grid_l));
     s.push_str(&format!("  \"steps\": {},\n", cfg.steps));
     s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"elapsed_ms\": {:.2},\n", elapsed_ms));
+    s.push_str(&format!("  \"elapsed_ms\": {:.2},\n", clean_zero(elapsed_ms)));
 
     s.push_str("  \"dispersion\": {\n");
-    s.push_str(&format!("    \"d4_spatial_slope\": {:.6},\n", disp.d4_spatial_slope));
-    s.push_str(&format!("    \"z4_spatial_slope\": {:.6},\n", disp.z4_spatial_slope));
-    s.push_str(&format!("    \"d4_wick_slope\": {:.6},\n", disp.d4_wick_slope));
-    s.push_str(&format!("    \"z4_wick_slope\": {:.6},\n", disp.z4_wick_slope));
-    s.push_str(&format!("    \"cayley_temporal_slope\": {:.6},\n", disp.cayley_slope));
-    s.push_str(&format!("    \"yoshida4_temporal_slope\": {:.6},\n", disp.yoshida_slope));
+    s.push_str(&format!("    \"d4_spatial_slope\": {:.6},\n", clean_zero(disp.d4_spatial_slope)));
+    s.push_str(&format!("    \"z4_spatial_slope\": {:.6},\n", clean_zero(disp.z4_spatial_slope)));
+    s.push_str(&format!("    \"d4_wick_slope\": {:.6},\n", clean_zero(disp.d4_wick_slope)));
+    s.push_str(&format!("    \"z4_wick_slope\": {:.6},\n", clean_zero(disp.z4_wick_slope)));
+    s.push_str(&format!("    \"cayley_temporal_slope\": {:.6},\n", clean_zero(disp.cayley_slope)));
+    s.push_str(&format!("    \"yoshida4_temporal_slope\": {:.6},\n", clean_zero(disp.yoshida_slope)));
     s.push_str("    \"anisotropy_rows\": [\n");
     for (idx, r) in disp.rows.iter().enumerate() {
         let comma = if idx + 1 < disp.rows.len() { "," } else { "" };
         s.push_str(&format!(
             "      {{\"ka\": {:.8e}, \"d4_spatial_vg_aniso\": {:.8e}, \"z4_spatial_vg_aniso\": {:.8e}, \"d4_wick_vg_aniso\": {:.8e}, \"z4_wick_vg_aniso\": {:.8e}, \"suppression_spatial\": {:.6e}, \"suppression_wick\": {:.6e}}}{}\n",
-            r.ka, r.d4_spatial_vg_aniso, r.z4_spatial_vg_aniso, r.d4_wick_vg_aniso, r.z4_wick_vg_aniso, r.suppression_spatial, r.suppression_wick, comma
+            clean_neg_zero(r.ka),
+            clean_neg_zero(r.d4_spatial_vg_aniso),
+            clean_neg_zero(r.z4_spatial_vg_aniso),
+            clean_neg_zero(r.d4_wick_vg_aniso),
+            clean_neg_zero(r.z4_wick_vg_aniso),
+            clean_neg_zero(r.suppression_spatial),
+            clean_neg_zero(r.suppression_wick),
+            comma
         ));
     }
     s.push_str("    ],\n");
@@ -1127,7 +1152,12 @@ fn format_json(
         let comma = if idx + 1 < disp.temporal_rows.len() { "," } else { "" };
         s.push_str(&format!(
             "      {{\"dt\": {:.6}, \"cayley_err\": {:.8e}, \"yoshida_err\": {:.8e}, \"cayley_unitarity_err\": {:.3e}, \"yoshida_unitarity_err\": {:.3e}}}{}\n",
-            r.dt, r.cayley_err, r.yoshida_err, r.cayley_unitarity_err, r.yoshida_unitarity_err, comma
+            clean_zero(r.dt),
+            clean_neg_zero(r.cayley_err),
+            clean_neg_zero(r.yoshida_err),
+            clean_neg_zero(r.cayley_unitarity_err),
+            clean_neg_zero(r.yoshida_unitarity_err),
+            comma
         ));
     }
     s.push_str("    ]\n  },\n");
@@ -1137,22 +1167,38 @@ fn format_json(
         let comma = if idx + 1 < boosts.len() { "," } else { "" };
         s.push_str(&format!(
             "    {{\"lattice\": \"{}\", \"dir\": \"{}\", \"v_target\": {:.2}, \"gamma_target\": {:.6}, \"v_measured\": {:.6}, \"gamma_clock_measured\": {:.6}, \"gamma_lab_measured\": {:.6}, \"contraction_ratio\": {:.6}, \"contraction_target\": {:.6}, \"mass_shell_rel_residual\": {:.6e}, \"energy_rel_drift\": {:.6e}}}{}\n",
-            r.lattice.label(), r.dir_label, r.v_target, r.gamma_target, r.v_measured, r.gamma_clock_measured, r.gamma_lab_measured, r.contraction_ratio, r.contraction_target, r.mass_shell_rel_residual, r.energy_rel_drift, comma
+            r.lattice.label(),
+            r.dir_label,
+            clean_zero(r.v_target),
+            clean_zero(r.gamma_target),
+            clean_zero(r.v_measured),
+            clean_zero(r.gamma_clock_measured),
+            clean_zero(r.gamma_lab_measured),
+            clean_zero(r.contraction_ratio),
+            clean_zero(r.contraction_target),
+            clean_neg_zero(r.mass_shell_rel_residual),
+            clean_neg_zero(r.energy_rel_drift),
+            comma
         ));
     }
     s.push_str("  ],\n");
 
     s.push_str("  \"wf4_foliation\": {\n");
     s.push_str(&format!("    \"wf4_order\": {},\n", fol.wf4_order));
-    s.push_str(&format!("    \"exact_orbit_mean_frob\": {:.6e},\n", fol.exact_orbit_mean_frob));
-    s.push_str(&format!("    \"single_slice_frob\": {:.6},\n", fol.single_slice_frob));
-    s.push_str(&format!("    \"ensemble_slope\": {:.6},\n", fol.ensemble_slope));
+    s.push_str(&format!("    \"exact_orbit_mean_frob\": {:.6e},\n", clean_neg_zero(fol.exact_orbit_mean_frob)));
+    s.push_str(&format!("    \"single_slice_frob\": {:.6},\n", clean_zero(fol.single_slice_frob)));
+    s.push_str(&format!("    \"ensemble_slope\": {:.6},\n", clean_zero(fol.ensemble_slope)));
     s.push_str("    \"rows\": [\n");
     for (idx, r) in fol.rows.iter().enumerate() {
         let comma = if idx + 1 < fol.rows.len() { "," } else { "" };
         s.push_str(&format!(
             "      {{\"horizon_n\": {}, \"rms_frob\": {:.6}, \"theory_rms\": {:.6}, \"fixed_floor\": {:.6}, \"suppression_vs_fixed\": {:.4}}}{}\n",
-            r.horizon_n, r.rms_frob, r.theory_rms, r.fixed_floor, r.suppression_vs_fixed, comma
+            r.horizon_n,
+            clean_zero(r.rms_frob),
+            clean_zero(r.theory_rms),
+            clean_zero(r.fixed_floor),
+            clean_zero(r.suppression_vs_fixed),
+            comma
         ));
     }
     s.push_str("    ]\n  }\n");

@@ -21,30 +21,39 @@
 //
 // TIER A (Exact Mathematical Theorems, Exact BigInt/Rational Certificates & Live Numerical Checks):
 //   - F8-CC-1: Exact BigInt (zero precision loss across 122+ orders of magnitude) & Float64
-//              multi-transition radiative sequestration across Planck + GUT + EW + QCD vacuum jumps
-//              in mixed (1,1) unimodular U(T), covariant (0,2) unimodular U_g(T) (Minkowski & curved
-//              symmetric metric), and 25-block {3,4,3,4} Kaloper-Padilla global 4-volume sequestering,
-//              while preserving 100% of inhomogeneous localized matter (T_0 != T_1) and traceless
-//              local contrasts (Tr(Delta M) = 0), contrasted with non-unimodular GR failure.
+//              multi-transition radiative sequestration of cumulative homogeneous late-time constant
+//              vacuum-energy offsets across Planck + GUT + EW + QCD phase transitions (radiative
+//              loops + post-transition equilibrium VEVs) in mixed (1,1) unimodular U(T), covariant
+//              (0,2) unimodular U_g(T) (Minkowski & curved symmetric metric), and 25-block {3,4,3,4}
+//              Kaloper-Padilla global 4-volume sequestering, while intentionally preserving 100% of
+//              time-dependent / spatially inhomogeneous localized matter contrasts (T_0 != T_1) and
+//              traceless local contrasts (Tr(Delta M) = 0), contrasted with non-unimodular GR failure.
 //   - F8-CC-2: Exact Cohen-Kaplan-Nelson (CKN) black-hole non-collapse bound L^3 Lambda_UV^4 <=
-//              L M_Pl^2 <=> rho_vac <= M_Pl^2 / L^2 <=> Lambda_UV <= sqrt(M_Pl / L), exact
-//              (l_P / R_H)^2 ~ 10^-122 suppression relative to M_Pl^4, de Sitter horizon entropy
-//              S_dS = pi (R_H / l_P)^2 ~ 2.3e122, and exact 54.7-dex electroweak hierarchy witness.
+//              L M_Pl^2 <=> rho_vac <= M_Pl^2 / L^2 <=> Lambda_UV <= sqrt(M_Pl / L) (reduced
+//              M_Pl = (8 pi G)^(-1/2) vs unreduced L_P = sqrt(G) in S_dS), exact (l_P / R_H)^2 ~
+//              10^-122 suppression relative to M_Pl^4, de Sitter horizon entropy
+//              S_dS = pi (R_H / L_P)^2 ~ 2.3e122, and exact 54.7-dex electroweak hierarchy witness.
 //   - F8-CC-3: Live deterministic RK4 verification of Padmanabhan holographic equipartition
 //              dV/dt = L_P^2 (N_sur - N_bulk) across flat LambdaCDM from z = 10 through deceleration-
 //              acceleration transition (z_acc ~ 0.63) and matter-Lambda equality (z_eq ~ 0.295) to
 //              z = 0 and asymptotic de Sitter fixed point (N_sur = N_bulk, dV/dt = 0, Lambda_eff = 3 H^2).
 //   - F8-CC-4: Exact BigInt Steinberg cubic recurrence for {3,4,3,4} spherical shells ballShell(r)
 //              and cusp shells cuspShell(D) up to R = 40, certifying exact Cheeger lower bound
-//              h_R = Shell(R) / Vol(R) > 17/18 > 10/11 (asymptotic (lambda_3434 - 1)/lambda_3434 =
+//              h_R = Shell(R) / Vol(R) in (17/18, 1] (asymptotic (lambda_3434 - 1)/lambda_3434 =
 //              0.94529...) and Vol(R)/Shell(R) < 18/17 for all R = 0..40, vs flat R^4 (Vol/Area = r/4).
+//              NOTE (Tier A vs Tier B): {3,4,3,4} supplies ONLY the O(1) dimensionless non-amenable
+//              Cheeger factor h_R in (17/18, 1]; the IR flat-FRW M_Pl^2 / R_H^2 suppression is an
+//              external holographic input (Tier B), NOT derived from UV {3,4,3,4} shell growth.
 //   - F8-CC-5: Algebraic & numerical verification of Weinberg's (1989) local translation-invariant
 //              equilibrium no-go (dilation V(s) = V_0 s^4 and additive shift fine-tuning) paired
 //              with an explicit constructive demonstration of the exact Tier C boundary: unimodular
 //              and KP sequestration admit any arbitrary Lambda_int in R, and Omega_Lambda / Omega_m
 //              scales cubically as a^3 (Why-Now / cosmic coincidence remains open at Tier C).
 //
-// TIER B (Quantitative Cosmological & Holographic Comparison):
+// TIER B (External Holographic Input & Quantitative Cosmological Comparison):
+//   - The IR flat-FRW M_Pl^2 / R_H^2 ~ 10^-122 M_Pl^4 suppression scale (CKN / Padmanabhan) is an
+//     external holographic input, NOT derived from UV {3,4,3,4} shell growth (which supplies only
+//     the O(1) Cheeger factor h_R in (17/18, 1]).
 //   - CKN holographic bound M_P^2 H_0^2 = 1.23e-47 GeV^4 vs Planck-2018 observed rho_Lambda =
 //     2.53e-47 GeV^4 (O(1) factor c_CKN^2 = 3 Omega_Lambda = 2.054), UV cutoff Lambda_UV = 1.87 meV
 //     vs rho_Lambda^(1/4) = 2.24 meV.
@@ -91,6 +100,7 @@ function recordGate(
   GATES.push({ id, tier, name, passed, summary, ms })
   console.log(`[${passed ? 'PASS' : 'FAIL'}] ${id} (${tier}, ${ms.toFixed(0)} ms): ${name}`)
   console.log(`       ${summary}`)
+  assert(passed, `Gate ${id} failed: ${summary}`)
 }
 
 type Mat4 = readonly [
@@ -424,9 +434,9 @@ function runGate1MultiTransitionSequestration(): void {
   recordGate(
     'F8-CC-1',
     'Tier A',
-    'Multi-Transition Radiative Sequestration (Planck + GUT + EW + QCD)',
+    'Multi-Transition Homogeneous Constant Vacuum Offset Sequestration (Planck + GUT + EW + QCD)',
     true,
-    `Exact 0n BigInt residual across 123-dex (Planck+GUT+EW+QCD) jumps in U(T) & 25-block KP; 100% localized contrast preserved; curved U_g err=${errCurved.toExponential(1)}`,
+    `Exact 0n BigInt residual across 123-dex cumulative homogeneous late-time constant offsets (radiative loops + post-transition VEVs) in U(T) & 25-block KP; 100% of time-dependent / spatially inhomogeneous contrasts preserved; curved U_g err=${errCurved.toExponential(1)}`,
     t0,
   )
 }
@@ -770,7 +780,10 @@ function runGate4CoxeterCheeger(): void {
   assert(minBallCheeger > 17 / 18 && minCuspCheeger > 17 / 18, 'strictly > 17/18 for all R')
   assert(maxBallVolOverArea < 18 / 17 && maxCuspVolOverArea < 18 / 17, 'Vol/Area < 18/17 for all R')
 
-  // Contrast with flat R^4: Vol_4(B_r)/Area_3(S_r) = r / 4 -> infinity, h_flat(r) = 4 / r -> 0
+  // Contrast with flat R^4: Vol_4(B_r)/Area_3(S_r) = r / 4 -> infinity, h_flat(r) = 4 / r -> 0.
+  // Scope separation (M3): {3,4,3,4} supplies ONLY the O(1) dimensionless non-amenable Cheeger
+  // factor h_R in (17/18, 1]; the IR flat-FRW M_Pl^2 / R_H^2 suppression scale is an external
+  // holographic input (Tier B), NOT derived from UV {3,4,3,4} shell growth.
   const flatVolOverArea40 = 40 / 4
   const flatVolOverArea1e6 = 1e6 / 4
   assert(flatVolOverArea40 === 10 && flatVolOverArea1e6 === 250000, 'flat R^4 Vol/Area diverges as r/4')
@@ -778,9 +791,9 @@ function runGate4CoxeterCheeger(): void {
   recordGate(
     'F8-CC-4',
     'Tier A',
-    '{3,4,3,4} Exact Coxeter Shell Cheeger Isoperimetric Residual vs Flat R^4',
+    '{3,4,3,4} Exact Coxeter Shell Cheeger Isoperimetric Factor h_R vs Flat R^4 (IR M_Pl^2/R_H^2 is Tier B input)',
     true,
-    `lambda_3434=${lambda3434.toFixed(7)}, exact BigInt h_R > 17/18 for R=0..40 (h_40=${hBallAt40.toFixed(7)} = (lambda-1)/lambda, Vol/Area < 18/17=${(18 / 17).toFixed(4)} vs flat R^4 r/4 -> inf)`,
+    `lambda_3434=${lambda3434.toFixed(7)}, exact BigInt O(1) Cheeger factor h_R in (17/18, 1] for R=0..40 (h_40=${hBallAt40.toFixed(7)} = (lambda-1)/lambda, Vol/Area < 18/17=${(18 / 17).toFixed(4)} vs flat R^4 r/4 -> inf); IR M_Pl^2/R_H^2 suppression is external Tier B holographic input, not derived from UV {3,4,3,4} growth`,
     t0,
   )
 }

@@ -12,9 +12,13 @@
 //   - SU(3): exact Cabibbo-Marinari 3-subgroup heat-bath + over-relaxation + Gram-Schmidt re-unitarization
 //   - Observables with blocked jackknife errors and Madras-Sokal autocorrelation time tau_int:
 //       (a) Average plaquette <P> vs strong-coupling & 1-loop weak-coupling expansions
-//       (b) Planar Wilson loops W(R, T) & Creutz ratios chi(R, T) -> lattice string tension a^2 sigma
-//       (c) Direct D4 vs Z4 static potential V(r) on-axis vs off-axis rotational anisotropy
-//       (d) Scalar 0++ glueball time-slice correlator C(t), effective mass a m_{0++}, and m_{0++}/sqrt(sigma)
+//       (b) Temporal Polyakov loop <|P|> & honest phase-regime labeling (confined vs deconfined_or_small_vol)
+//       (c) Planar Wilson loops W(R, T) & Creutz ratios chi(R, T) -> lattice string tension a^2 sigma
+//       (d) Direct D4 vs Z4 static potential V(r) on-axis vs off-axis rotational anisotropy (including
+//           exact equal-radius splits: D4 r=2 (0,0,2,0) vs (1,-1,1,1) and Z4 r=3 (3,0,0) vs (2,2,1) for L>=6)
+//       (e) Scalar 0++ glueball time-slice correlator C(t), t=0->1 effective mass upper bound
+//           (glueball_m_eff_t0_upper_bound), t=1->2 effective mass (glueball_m_eff_t1 when SNR permits),
+//           and m_{0++}/sqrt(sigma)
 
 use std::env;
 use std::f64::consts::PI;
@@ -430,7 +434,9 @@ impl Su3 {
         }
     }
 
-    fn random_haar(rng: &mut Rng) -> Self {
+    /// Hot-start SU(3) initializer from three Haar-random SU(2) Cabibbo-Marinari subgroups
+    /// (uniform on each SU(2) subgroup; used solely for randomized hot starts and self-tests, not exact SU(3) Haar).
+    fn random_su3_subgroups(rng: &mut Rng) -> Self {
         let mut u = Self::identity();
         for &(p, q) in &[(0usize, 1usize), (0, 2), (1, 2)] {
             let r = Quat::random_haar(rng);
@@ -473,7 +479,10 @@ trait GaugeGroup: Copy + Clone + Send + Sync {
     fn dag(self) -> Self;
     /// Normalized real trace (1 / N_c) Re Tr(U).
     fn norm_re_trace(self) -> f64;
-    fn random_haar(rng: &mut Rng) -> Self;
+    /// Normalized complex trace ((1 / N_c) Re Tr(U), (1 / N_c) Im Tr(U)) for Polyakov loop <|P|>.
+    fn norm_trace_complex(self) -> (f64, f64);
+    /// Randomized group element for hot starts and self-tests (exact Haar on SU(2), 3-subgroup product on SU(3)).
+    fn random_hot(rng: &mut Rng) -> Self;
     fn project_group(self) -> Self;
     fn heatbath_update(self, staple_sum: Self, beta: f64, rng: &mut Rng) -> Self;
     fn overrelax_update(self, staple_sum: Self) -> Self;
@@ -512,7 +521,11 @@ impl GaugeGroup for Quat {
     fn norm_re_trace(self) -> f64 {
         self.a0
     }
-    fn random_haar(rng: &mut Rng) -> Self {
+    #[inline]
+    fn norm_trace_complex(self) -> (f64, f64) {
+        (self.a0, 0.0)
+    }
+    fn random_hot(rng: &mut Rng) -> Self {
         Quat::random_haar(rng)
     }
     #[inline]
@@ -582,8 +595,14 @@ impl GaugeGroup for Su3 {
     fn norm_re_trace(self) -> f64 {
         self.re_trace() / 3.0
     }
-    fn random_haar(rng: &mut Rng) -> Self {
-        Su3::random_haar(rng)
+    #[inline]
+    fn norm_trace_complex(self) -> (f64, f64) {
+        let re = (self.m[0][0].re + self.m[1][1].re + self.m[2][2].re) / 3.0;
+        let im = (self.m[0][0].im + self.m[1][1].im + self.m[2][2].im) / 3.0;
+        (re, im)
+    }
+    fn random_hot(rng: &mut Rng) -> Self {
+        Su3::random_su3_subgroups(rng)
     }
     #[inline]
     fn project_group(self) -> Self {
@@ -881,6 +900,27 @@ impl D4Lattice {
             sum += 1.0 - tr;
         }
         sum / (self.triangles.len() as f64)
+    }
+
+    /// Measure temporal Polyakov loop modulus <|P|> = (1/V_3) |sum_{x: x0=0} (1/N_c) Tr prod_{t=0}^{N-1} U(x + t*r_t, r_t)|
+    /// along the temporal root r_t = (1, 1, 0, 0) (dir 0), closing in N steps on the N^4/2 D4 torus.
+    fn measure_polyakov_abs<G: GaugeGroup>(&self, links: &[G]) -> f64 {
+        let v3 = (self.n * self.n * self.n) / 2;
+        let mut sum_re = 0.0;
+        let mut sum_im = 0.0;
+        for s0 in 0..v3 {
+            let mut prod = G::identity();
+            let mut cur = s0;
+            for _ in 0..self.n {
+                prod = prod.mul(links[cur * 12]);
+                cur = self.shift[cur * 24];
+            }
+            debug_assert_eq!(cur, s0, "D4 temporal Polyakov loop must close after N steps");
+            let (re, im) = prod.norm_trace_complex();
+            sum_re += re;
+            sum_im += im;
+        }
+        sum_re.hypot(sum_im) / (v3 as f64)
     }
 
     /// 3D spatial APE smearing on purely spatial links (d in 6..12), leaving temporal links untouched.
@@ -1199,6 +1239,26 @@ impl Z4Lattice {
         sum / ((6 * self.vol) as f64)
     }
 
+    /// Measure temporal Polyakov loop modulus <|P|> = (1/V_3) |sum_{x: x0=0} (1/N_c) Tr prod_{t=0}^{L-1} U(t, x; mu=0)|.
+    fn measure_polyakov_abs<G: GaugeGroup>(&self, links: &[G]) -> f64 {
+        let v3 = self.l * self.l * self.l;
+        let mut sum_re = 0.0;
+        let mut sum_im = 0.0;
+        for s0 in 0..v3 {
+            let mut prod = G::identity();
+            let mut cur = s0;
+            for _ in 0..self.l {
+                prod = prod.mul(links[cur * 4]);
+                cur = self.fwd[cur][0];
+            }
+            debug_assert_eq!(cur, s0, "Z4 temporal Polyakov loop must close after L steps");
+            let (re, im) = prod.norm_trace_complex();
+            sum_re += re;
+            sum_im += im;
+        }
+        sum_re.hypot(sum_im) / (v3 as f64)
+    }
+
     /// 3D spatial APE smearing on spatial links (mu in 1..4), preserving temporal links (mu = 0).
     fn ape_smear_spatial<G: GaugeGroup>(&self, links: &[G], alpha: f64, steps: usize) -> Vec<G> {
         let mut cur = links.to_vec();
@@ -1322,9 +1382,12 @@ impl Z4Lattice {
     ///   3: (2,0,0)       r = 2.0          (on-axis)
     ///   4: (2,1,0)       r = sqrt(5)      (off-axis)
     ///   5: (2,2,0)       r = sqrt(8)      (off-axis 2D diag)
-    fn measure_static_potential_loops<G: GaugeGroup>(&self, links: &[G]) -> [(f64, f64); 6] {
+    /// Plus, when L >= 6 (so r = 3 <= L/2 cleanly without torus wrap-around), the genuine equal-radius pair:
+    ///   6: (3,0,0)       r = 3.0          (on-axis)
+    ///   7: (2,2,1)       r = 3.0          (off-axis, exact same Euclidean radius r = 3.0!)
+    fn measure_static_potential_loops<G: GaugeGroup>(&self, links: &[G]) -> Vec<(f64, f64)> {
         // Spatial path steps in {1, 2, 3}
-        let classes: [&[&[usize]]; 6] = [
+        let base_classes: [&[&[usize]]; 6] = [
             &[&[1], &[2], &[3]],
             &[&[1, 2], &[2, 1], &[1, 3], &[3, 1], &[2, 3], &[3, 2]],
             &[&[1, 2, 3], &[2, 3, 1], &[3, 1, 2]],
@@ -1332,6 +1395,21 @@ impl Z4Lattice {
             &[&[1, 1, 2], &[1, 2, 1], &[2, 1, 1], &[2, 2, 3], &[3, 3, 1]],
             &[&[1, 2, 1, 2], &[2, 1, 2, 1], &[1, 3, 1, 3], &[2, 3, 2, 3]],
         ];
+        let r3_classes: [&[&[usize]]; 2] = [
+            &[&[1, 1, 1], &[2, 2, 2], &[3, 3, 3]],
+            &[
+                &[1, 2, 3, 1, 2],
+                &[2, 1, 3, 2, 1],
+                &[1, 3, 2, 1, 3],
+                &[3, 1, 2, 3, 1],
+                &[2, 3, 1, 2, 3],
+                &[3, 2, 1, 3, 2],
+            ],
+        ];
+        let mut classes: Vec<&[&[usize]]> = base_classes.to_vec();
+        if self.l >= 6 {
+            classes.extend_from_slice(&r3_classes);
+        }
 
         let mut t1_line = vec![G::identity(); self.vol];
         let mut t2_line = vec![G::identity(); self.vol];
@@ -1353,7 +1431,7 @@ impl Z4Lattice {
             (cur, prod)
         };
 
-        let mut out = [(0.0, 0.0); 6];
+        let mut out = vec![(0.0, 0.0); classes.len()];
         for (ci, paths) in classes.iter().enumerate() {
             let mut w1_sum = 0.0;
             let mut w2_sum = 0.0;
@@ -1650,7 +1728,7 @@ struct SelfTestReport {
 
 fn run_d4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
     let lat = D4Lattice::new(4);
-    let mut links: Vec<G> = (0..(lat.vol * 12)).map(|_| G::random_haar(rng)).collect();
+    let mut links: Vec<G> = (0..(lat.vol * 12)).map(|_| G::random_hot(rng)).collect();
 
     // 1. Exact link-staple identity: sum_{links} (1/Nc) Re Tr(U * A) == 3 * sum_{triangles} (1/Nc) Re Tr(U_Delta)
     let mut sum_link_staple = 0.0;
@@ -1670,9 +1748,10 @@ fn run_d4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
     }
     let staple_err = (sum_link_staple - 3.0 * sum_tris).abs() / (lat.triangles.len() as f64);
 
-    // 2. Exact local gauge invariance: U(x, r) -> G(x) U(x, r) G(x+r)^dag
+    // 2. Exact local gauge invariance: U(x, r) -> G(x) U(x, r) G(x+r)^dag (plaquette AND Polyakov loop)
     let p_before = lat.avg_plaquette(&links);
-    let g_field: Vec<G> = (0..lat.vol).map(|_| G::random_haar(rng)).collect();
+    let poly_before = lat.measure_polyakov_abs(&links);
+    let g_field: Vec<G> = (0..lat.vol).map(|_| G::random_hot(rng)).collect();
     let mut links_g = links.clone();
     for s in 0..lat.vol {
         for d in 0..12 {
@@ -1681,7 +1760,8 @@ fn run_d4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
         }
     }
     let p_after = lat.avg_plaquette(&links_g);
-    let gauge_err = (p_before - p_after).abs();
+    let poly_after = lat.measure_polyakov_abs(&links_g);
+    let gauge_err = (p_before - p_after).abs().max((poly_before - poly_after).abs());
 
     // 3. Exact microcanonical over-relaxation invariance: |Delta S| = 0
     let mut max_or_err = 0.0f64;
@@ -1699,7 +1779,7 @@ fn run_d4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
 
 fn run_z4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
     let lat = Z4Lattice::new(4);
-    let mut links: Vec<G> = (0..(lat.vol * 4)).map(|_| G::random_haar(rng)).collect();
+    let mut links: Vec<G> = (0..(lat.vol * 4)).map(|_| G::random_hot(rng)).collect();
 
     let mut sum_link_staple = 0.0;
     for s in 0..lat.vol {
@@ -1712,7 +1792,8 @@ fn run_z4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
     let staple_err = (sum_link_staple - 4.0 * sum_sq).abs() / ((6 * lat.vol) as f64);
 
     let p_before = lat.avg_plaquette(&links);
-    let g_field: Vec<G> = (0..lat.vol).map(|_| G::random_haar(rng)).collect();
+    let poly_before = lat.measure_polyakov_abs(&links);
+    let g_field: Vec<G> = (0..lat.vol).map(|_| G::random_hot(rng)).collect();
     let mut links_g = links.clone();
     for s in 0..lat.vol {
         for mu in 0..4 {
@@ -1721,7 +1802,8 @@ fn run_z4_self_test<G: GaugeGroup>(rng: &mut Rng) -> (f64, f64, f64) {
         }
     }
     let p_after = lat.avg_plaquette(&links_g);
-    let gauge_err = (p_before - p_after).abs();
+    let poly_after = lat.measure_polyakov_abs(&links_g);
+    let gauge_err = (p_before - p_after).abs().max((poly_before - poly_after).abs());
 
     let mut max_or_err = 0.0f64;
     for s in 0..8 {

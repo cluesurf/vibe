@@ -42,8 +42,11 @@ theorems for Frontier `F-2` (`1 / g_0^2 = 5.016`):
    Exact 4D `D_4` lattice Laplacian `L_{D_4}(p) = (2/3) ∑_{r ∈ R_+(D_4)} sin²(r · p / 2)`:
    exact cosine-pair identity, global bounds `0 ≤ L_{D_4}(p) ≤ 16/3`, exact zero locus
    `L_{D_4}(p) = 0 ↔ ∀ r ∈ R_+(D_4), r · p ∈ 2 π ℤ` (`p ∈ D_4^*`), and exact small-`p` coercive
-   lower bound `L_{D_4}(p) ≥ (1/2) L_{ℤ^4}(p) ≥ (2 / π²) ∑ p_μ²` on `[-π/2, π/2]^4` (guaranteeing
-   that the 4D `D_4` tadpole integral `I_tad(D_4)` is finite and strictly positive).
+   lower bound `L_{D_4}(p) ≥ (1/2) L_{ℤ^4}(p) ≥ (2 / π²) ∑ p_μ²` on `[-π/2, π/2]^4`. Here
+   `[-π/2, π/2]^4 \ {0}` covers the singular origin neighborhood with an integrable `|p|⁻²`
+   propagator envelope, while global zero-locus exclusion (`p ∉ D_4^*`) bounds `L_{D_4}(p)`
+   strictly away from zero on the compact remainder `BZ_WS(D_4) \ (-π/2, π/2)^4` (jointly
+   guaranteeing that the 4D `D_4` tadpole integral `I_tad(D_4)` is finite and strictly positive).
 5. **`Vibe.Frontier8.thm_f8_uv_look_elsewhere_pigeonhole_coverage`:**
    Exact look-elsewhere complexity-budget pigeonhole theorem: finite-catalog union length
    `2 N ε` (and relative bound `2 N r B`), constructive 100% coverage theorem showing that any
@@ -403,8 +406,12 @@ private lemma one_sub_cos_ge_jordan (x : ℝ) (hl : -(Real.pi / 2) ≤ x) (hu : 
     3. Exact coercive lower bound on `[-π/2, π/2]^4`:
        `(2 / π²) ∑_μ p_μ² ≤ (1 / 2) L_{ℤ^4}(p) ≤ L_{D_4}(p)`.
     4. Strict positivity and integrable propagator envelope on `[-π/2, π/2]^4 \ {0}`:
-       `0 < L_{D_4}(p)` and `3 / 16 ≤ 1 / L_{D_4}(p) ≤ (π² / 2) / (∑_μ p_μ²)` (guaranteeing that
-       the 4D `D_4` tadpole integral `I_tad(D_4)` is finite and strictly positive). -/
+       `0 < L_{D_4}(p)` and `3 / 16 ≤ 1 / L_{D_4}(p) ≤ (π² / 2) / (∑_μ p_μ²)`.
+       Together, `[-π/2, π/2]^4 \ {0}` covers the singular origin neighborhood with an integrable
+       `4D` `1 / |p|²` upper envelope, while global zero-locus exclusion (part 2, `p ∉ D_4^*`)
+       bounds `L_{D_4}(p)` strictly away from zero on the compact remainder
+       `BZ_WS(D_4) \ (-π/2, π/2)^4`, guaranteeing that the 4D `D_4` tadpole integral `I_tad(D_4)`
+       is finite and strictly positive. -/
 theorem thm_f8_uv_d4_brillouin_positivity_and_coercivity :
     (∀ p : Fin 4 → ℝ, 0 ≤ d4Laplacian p ∧ d4Laplacian p ≤ 16 / 3) ∧
     (∀ p : Fin 4 → ℝ,
