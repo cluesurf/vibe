@@ -96,7 +96,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.LorentzCurvedQFTUV
+namespace Vibe
+namespace LorentzCurvedQFTUV
 
 open Matrix
 
@@ -1300,7 +1301,7 @@ theorem thm_lqu_curved_qlm_four_point_ward_identity :
       lquPlaq4Gauss (lquPlaq4ElecShift δ s).1 (lquPlaq4ElecShift δ s).2 v =
         lquPlaq4Gauss s.1 s.2 v := by
     intro δ s v
-    fin_cases v <;> simp [lquPlaq4Gauss, lquPlaq4ElecShift] <;> ring
+    fin_cases v <;> simp [lquPlaq4Gauss, lquPlaq4ElecShift]
   have hHop : ∀ (e : Fin 4) (dq : ZMod 3) (s : LquPlaq4State),
       lquPlaq4MatterHop e (-dq) (lquPlaq4MatterHop e dq s) = s ∧
       ∀ v : Fin 4,
@@ -1796,6 +1797,7 @@ theorem thm_lqu_tier_c_lorentz_curved_qft_uv_boundary :
     have hExceed := hGt hGe
     linarith
 
-end Vibe.LorentzCurvedQFTUV
+end LorentzCurvedQFTUV
+end Vibe
 
 end

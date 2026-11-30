@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// PHASE 11 TRACK 11B (OP4 + CHALLENGE 2b + F-1):
+// EXACT {3,4,3,4} SPECTRAL RADIUS & 4D D_4 MULTI-PLAQUETTE BLOCK MASS GAP ENGINE:
 //   1. EXACT {3,4,3,4} CARTIER-FOATA SPECTRAL RADIUS ENGINE & DEGREE <= 4 ALGEBRAIC EXCLUSION CENSUS
 //   2. EXACT 4D D_4 2-PLAQUETTE PLANAR DIAMOND-BLOCK DOBRUSHIN MASS GAP (SU(2) & SU(3))
 //      AND NON-PLAQUETTE 4-LINK / 6-LINK WILSON-LOOP PERTURBATION ENVELOPE AUDIT
@@ -96,11 +96,11 @@ const REF_BRACKET_LO_NUM: u64 = 11_441_928;
 const REF_BRACKET_HI_NUM: u64 = 11_443_219;
 const REF_BRACKET_DEN: u64 = 1_000_000;
 
-// Previous single-link / W8 champions & baselines
+// Previous single-link / 2-link wedge champions & baselines
 const OLD_KP_SU2: f64 = 0.009335;
 const OLD_KP_SU3: f64 = 0.009328;
-const W8_SU2_CHAMP: f64 = 0.277274;
-const W8_SU3_CHAMP: f64 = 0.546000;
+const PREV_SU2_CHAMP: f64 = 0.277274;
+const PREV_SU3_CHAMP: f64 = 0.546000;
 
 #[inline]
 fn clean_zero(x: f64) -> f64 {
@@ -8909,7 +8909,7 @@ fn build_output_json(cfg: &CliConfig) -> String {
         0.32,
     );
     let su2_champ_f6 = floor6_f64(b_su2_diam_1d.max(b_su2_diam_4d));
-    let su2_past_prev = su2_champ_f6 > W8_SU2_CHAMP;
+    let su2_past_prev = su2_champ_f6 > PREV_SU2_CHAMP;
     assert!(su2_past_prev, "SU(2) diamond threshold did not clear 0.277274");
 
     let su2_ladder_betas = [0.274291, 0.277274, 0.280000, 0.283000, 0.285000, 0.286000];
@@ -8998,7 +8998,7 @@ fn build_output_json(cfg: &CliConfig) -> String {
         su3_anchor.beta,
     );
     let su3_champ_f6 = floor6_f64(b_su3_diam_1d.max(b_su3_diam_4d));
-    let su3_past_prev = su3_champ_f6 > W8_SU3_CHAMP;
+    let su3_past_prev = su3_champ_f6 > PREV_SU3_CHAMP;
     assert!(su3_past_prev, "SU(3) diamond threshold did not clear 0.546000");
 
     let su3_ladder_betas = [0.546000, 0.550000, 0.555000, 0.560000, 0.563500];
@@ -9079,7 +9079,7 @@ fn build_output_json(cfg: &CliConfig) -> String {
     // -------------------------------------------------------------------------
     let mut j = String::with_capacity(32 * 1024);
     j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.phase11.track11b.spectral-and-block-massgap.v1\",\n");
+    j.push_str("  \"schema\": \"vibe.spectral-block-massgap.v1\",\n");
     j.push_str(&format!("  \"mode\": \"{}\",\n", mode_label));
     j.push_str(&format!("  \"threads\": {},\n", cfg.threads));
     j.push_str("  \"deterministic_zero_prng\": true,\n");
@@ -9246,8 +9246,8 @@ fn build_output_json(cfg: &CliConfig) -> String {
     j.push_str(&format!("      \"beta_be_su3\": {},\n", fmt_f64(beta_be_su3, 6)));
     j.push_str(&format!("      \"old_kp_su2\": {},\n", fmt_f64(OLD_KP_SU2, 6)));
     j.push_str(&format!("      \"old_kp_su3\": {},\n", fmt_f64(OLD_KP_SU3, 6)));
-    j.push_str(&format!("      \"prev_champion_su2\": {},\n", fmt_f64(W8_SU2_CHAMP, 6)));
-    j.push_str(&format!("      \"prev_champion_su3\": {}\n", fmt_f64(W8_SU3_CHAMP, 6)));
+    j.push_str(&format!("      \"prev_champion_su2\": {},\n", fmt_f64(PREV_SU2_CHAMP, 6)));
+    j.push_str(&format!("      \"prev_champion_su3\": {}\n", fmt_f64(PREV_SU3_CHAMP, 6)));
     j.push_str("    },\n");
 
     j.push_str("    \"geometry\": {\n");

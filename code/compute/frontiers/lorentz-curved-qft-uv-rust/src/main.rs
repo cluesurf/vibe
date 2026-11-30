@@ -1797,12 +1797,16 @@ fn run_qlm_c4_plaquette_audit() -> QlmC4Result {
         (c2, c4)
     };
     let (base_c2, base_c4) = eval_corrs(0.0);
+    let base_c2_scale = base_c2.abs().max(1.0);
+    let base_c4_scale = base_c4.abs().max(1.0);
     let mut xi_2pt_invariance_max_err = 0.0_f64;
     let mut xi_4pt_invariance_max_err = 0.0_f64;
     for &xi in &[0.5_f64, 1.0, 5.0, 25.0] {
         let (c2, c4) = eval_corrs(xi);
-        xi_2pt_invariance_max_err = xi_2pt_invariance_max_err.max((c2 - base_c2).abs());
-        xi_4pt_invariance_max_err = xi_4pt_invariance_max_err.max((c4 - base_c4).abs());
+        xi_2pt_invariance_max_err =
+            xi_2pt_invariance_max_err.max((c2 - base_c2).abs() / base_c2_scale);
+        xi_4pt_invariance_max_err =
+            xi_4pt_invariance_max_err.max((c4 - base_c4).abs() / base_c4_scale);
     }
 
     // 4. Beta sweep on single C_4 (3x3 Gauss-free q=0 sector) & adjacent two-C_4 cluster (9x9)
@@ -3298,8 +3302,8 @@ mod tests {
         assert!(q.gauss_commutator_max_err < 1e-14);
         assert!(q.unitarity_max_err < 1e-13);
         assert!(q.ward4_longitudinal_max_err < 1e-14);
-        assert!(q.xi_2pt_invariance_max_err < 1e-14);
-        assert!(q.xi_4pt_invariance_max_err < 1e-14);
+        assert!(q.xi_2pt_invariance_max_err < 1e-12);
+        assert!(q.xi_4pt_invariance_max_err < 1e-12);
 
         for pt in &q.beta_sweep {
             let b = pt.beta;

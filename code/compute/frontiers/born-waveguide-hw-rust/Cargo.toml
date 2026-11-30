@@ -1,0 +1,10 @@
+[package]
+name = "born-waveguide-hw-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Self-organized {3,4,3,4} Bell waveguides, operational Born q=2 Gleason uniqueness, Ba-137 native MS-gate hardware budget, deterministic blinded N=84 TMS-EEG PCI-vs-valence analysis, and Master 19-frontier epistemic closure"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

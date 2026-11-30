@@ -829,11 +829,11 @@ function gate5LeanHygiene(): void {
   assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
   assert(/@\[expose\]\s+public\s+section/.test(code), 'missing @[expose] public section')
   assert(
-    /namespace\s+Vibe\.ManyElectronBCSHydro\b/.test(code),
+    /namespace\s+Vibe\b/.test(code) && /namespace\s+ManyElectronBCSHydro\b/.test(code),
     'missing Vibe.ManyElectronBCSHydro namespace',
   )
   assert(
-    /end\s+Vibe\.ManyElectronBCSHydro\b/.test(code),
+    /end\s+ManyElectronBCSHydro\b/.test(code) && /end\s+Vibe\b/.test(code),
     'unbalanced Vibe.ManyElectronBCSHydro end',
   )
   assert(/Tier C/.test(raw), 'missing explicit Tier C honesty boundary in Lean header')

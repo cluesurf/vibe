@@ -1,5 +1,5 @@
 // =================================================================================================
-// PHASE 11 TRACK 11B (OP4 + CHALLENGE 2b + F-1) FAIL-CLOSED VERIFICATION SUITE:
+// SPECTRAL RADIUS & 4D D_4 BLOCK MASS GAP FAIL-CLOSED VERIFICATION SUITE:
 //   1. Exact {3,4,3,4} Cartier-Foata Spectral Radius & Degree <= 4 Algebraic Root Exclusion
 //   2. Exact 4D D_4 2-Plaquette Planar Diamond-Block SU(2) & SU(3) Mass Gap Past 0.277274 / 0.546000
 //   3. Non-Plaquette 4-Link / 6-Link Wilson-Loop Stability Envelope & Lean 4.35.0 / Hygiene Audit
@@ -10,7 +10,7 @@
 // fast (< 5 s, < 128 MB RSS), fail-closed assertions, ending with `export {}`.
 //
 // CLI flags:
-//   (default)               Ingests code/compute/frontiers/spectral-block-massgap-p11-rust/results-full.json
+//   (default)               Ingests code/compute/frontiers/spectral-block-massgap-rust/results-full.json
 //                           (resolved via import.meta.url, strictly requiring mode === "full").
 //   --json <path>           Override path to the Rust JSON artifact (alias: --rust-json <path>).
 //   --allow-smoke           Allow mode === "smoke" when verifying a fast smoke artifact.
@@ -24,19 +24,19 @@ const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
 const DEFAULT_RUST_JSON = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-p11-rust/results-full.json',
+  'code/compute/frontiers/spectral-block-massgap-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
-  'code/proof/Vibe/Frontier11SpectralAndBlockMassGap.lean',
+  'code/proof/Vibe/SpectralBlockMassGap.lean',
 )
 const RUST_CARGO_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-p11-rust/Cargo.toml',
+  'code/compute/frontiers/spectral-block-massgap-rust/Cargo.toml',
 )
 const RUST_SRC_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-p11-rust/src/main.rs',
+  'code/compute/frontiers/spectral-block-massgap-rust/src/main.rs',
 )
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 
@@ -600,7 +600,7 @@ function main(): void {
 
   const data = JSON.parse(rawJson) as RustPayload
   assert(
-    data.schema === 'vibe.phase11.track11b.spectral-and-block-massgap.v1',
+    data.schema === 'vibe.spectral-block-massgap.v1',
     `Unexpected schema: '${data.schema}'`,
   )
   assert(
@@ -770,7 +770,7 @@ function main(): void {
     brk.lambda_gap_hi_f64 > brk.lambda_gap_lo_f64
 
   recordGate(
-    'F11-SB-1',
+    'SBM-1',
     'Tier A',
     'Exact {3,4,3,4} geometry, BigInt Schur upper & Rayleigh-Ritz lower contraction',
     geomOk && upperRowsOk && dualPrecOk && ballOk && cfOk && bracketOk,
@@ -859,7 +859,7 @@ function main(): void {
     data.epistemic_verdict.honest_summary.includes('transcendence')
 
   recordGate(
-    'F11-SB-2',
+    'SBM-2',
     'Tier A/B/C',
     'Exact BigInt degree<=4 Taylor exclusion, height-bounded algebraic census & Tier-C boundary',
     taylorBenchOk && quadSignOk && censusOk,
@@ -942,7 +942,7 @@ function main(): void {
     su2LadderOk
 
   recordGate(
-    'F11-SB-3',
+    'SBM-3',
     'Tier A',
     '4D D_4 2-plaquette diamond geometry & unconditional SU(2) threshold past 0.277274',
     d4GeomOk && su2Ok,
@@ -978,7 +978,7 @@ function main(): void {
     data.epistemic_verdict.honest_summary.includes('Clay Millennium')
 
   recordGate(
-    'F11-SB-4',
+    'SBM-4',
     'Tier A/C',
     'SU(3) K=2 Schur-complement anchor, diamond threshold past 0.546000 & Clay Tier-C boundary',
     su3Ok,
@@ -1042,7 +1042,7 @@ function main(): void {
     auditsOk
 
   recordGate(
-    'F11-SB-5',
+    'SBM-5',
     'Tier A',
     'D_4 non-plaquette 4-link/6-link loop enumeration & quantitative stability disk + negative control',
     loopEnvOk,
@@ -1057,12 +1057,12 @@ function main(): void {
   const leanCode = stripLeanComments(leanRaw)
 
   const expectedTheorems: readonly string[] = [
-    'thm_f11_sm_degree4_algebraic_root_exclusion',
-    'thm_f11_sm_depth8_schur_and_rayleigh_contraction',
-    'thm_f11_sm_two_plaquette_block_dobrushin_lift',
-    'thm_f11_sm_su2_su3_block_threshold_improvement',
-    'thm_f11_sm_nonplaquette_peierls_loop_envelope',
-    'thm_f11_sm_tier_c_clay_continuum_and_rho_boundary',
+    'thm_sbm_degree4_algebraic_root_exclusion',
+    'thm_sbm_depth8_schur_and_rayleigh_contraction',
+    'thm_sbm_two_plaquette_block_dobrushin_lift',
+    'thm_sbm_su2_su3_block_threshold_improvement',
+    'thm_sbm_nonplaquette_peierls_loop_envelope',
+    'thm_sbm_tier_c_clay_continuum_and_rho_boundary',
   ]
   const missingTheorems = expectedTheorems.filter(
     (t) => !new RegExp(`\\btheorem\\s+${t}\\b`).test(leanCode),
@@ -1089,8 +1089,8 @@ function main(): void {
     leanRaw.includes('set_option autoImplicit false') &&
     leanRaw.includes('@[expose] public section') &&
     leanRaw.includes('namespace Vibe') &&
-    leanRaw.includes('namespace Frontier11') &&
-    leanRaw.includes('end Frontier11') &&
+    leanRaw.includes('namespace SpectralBlockMassGap') &&
+    leanRaw.includes('end SpectralBlockMassGap') &&
     leanRaw.includes('end Vibe') &&
     leanRaw.includes('Tier C') &&
     missingTheorems.length === 0 &&
@@ -1126,7 +1126,7 @@ function main(): void {
   const budgetOk = elapsedMs < 5000 && rssMb < 128
 
   recordGate(
-    'F11-SB-6',
+    'SBM-6',
     'Hygiene/Budget',
     'Lean 4.35.0 hygiene (6 theorems, 0 forbidden), open-source scan & runtime/RSS budget',
     leanStructureOk && hygieneViolations.length === 0 && budgetOk,

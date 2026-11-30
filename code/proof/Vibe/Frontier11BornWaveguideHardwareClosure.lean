@@ -573,12 +573,11 @@ private theorem f11bh_had01_vec101_prob (q : ℝ) :
   have hAbsInv : |1 / Real.sqrt 2| = 1 / Real.sqrt 2 := abs_of_pos hInvPos
   have hA : f11BhAbsPow q (1 / Real.sqrt 2) = Real.exp (-(q / 2) * Real.log 2) := by
     unfold f11BhAbsPow
-    simp only [hInvNe, ↓reduceIte, hAbsInv, f11bh_log_inv_sqrt2]
+    rw [ite_eq_right hInvNe, hAbsInv, f11bh_log_inv_sqrt2]
     congr 1; ring
   have hB : f11BhAbsPow q (1 / 2) = Real.exp (-q * Real.log 2) := by
     unfold f11BhAbsPow
-    simp only [hHalfNe, ↓reduceIte, hAbsHalf]
-    rw [one_div, Real.log_inv]
+    rw [ite_eq_right hHalfNe, hAbsHalf, show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
     congr 1; ring
   have hTwoB :
       2 * f11BhAbsPow q (1 / 2) =
@@ -912,7 +911,6 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       constructor <;> intro h <;> linarith
   · intro δ ε hδ0 hδ32 hε
     have h2e2Pos : 0 < 2 * ε ^ 2 := by positivity
-    have h4de2Pos : 0 < 4 * δ * ε ^ 2 := by positivity
     have h2dPos : 0 < 2 / δ := div_pos (by norm_num) hδ0
     set u : ℝ := Real.sqrt (2 / δ)
     have huPos : 0 < u := Real.sqrt_pos.mpr h2dPos
@@ -938,13 +936,9 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
     have hLogStrict : Real.log (2 / δ) < 1 / (2 * δ) := by linarith
     unfold f11BhHoeffdingShots f11BhChebyshevShots
     have hRew : 1 / (4 * δ * ε ^ 2) = (1 / (2 * δ)) / (2 * ε ^ 2) := by
-      rw [div_eq_iff (ne_of_gt h4de2Pos)]
-      have h2dNe : 2 * δ ≠ 0 := by linarith
-      have h2eNe : 2 * ε ^ 2 ≠ 0 := ne_of_gt h2e2Pos
-      calc
-        (1 : ℝ) = ((1 / (2 * δ)) * (2 * δ)) * ((1 / (2 * ε ^ 2)) * (2 * ε ^ 2)) := by
-          rw [one_div_mul_cancel h2dNe, one_div_mul_cancel h2eNe, mul_one]
-        _ = (1 / (2 * δ)) / (2 * ε ^ 2) * (4 * δ * ε ^ 2) := by ring
+      rw [div_div]
+      congr 1
+      ring
     rw [hRew, div_lt_div_iff₀ h2e2Pos h2e2Pos]
     exact mul_lt_mul_of_pos_right hLogStrict h2e2Pos
   · intro δ ε0 Fa Fb hδ0 hδ2 hε0 hFa hFb
@@ -977,14 +971,14 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       intro p1 p2 _hp2Lo hp2Hi _hp1Lo hp1Hi
       unfold f11BhCircuitSurvival
       have h1 : (976 / 1000 : ℝ) ≤ (1 - p1) ^ 48 := by
-        have hB := f11bh_bernoulli_sub p1 (by linarith) 48
+        have hB := f11bh_bernoulli_sub p1 (by linarith only [hp2Hi, hp1Hi]) 48
         have hLin : (976 / 1000 : ℝ) ≤ 1 - ((48 : ℕ) : ℝ) * p1 := by
-          push_cast; linarith
+          push_cast; linarith only [hp2Hi, hp1Hi]
         exact le_trans hLin hB
       have h2 : (855 / 1000 : ℝ) ≤ (1 - p2) ^ 29 := by
-        have hB := f11bh_bernoulli_sub p2 (by linarith) 29
+        have hB := f11bh_bernoulli_sub p2 (by linarith only [hp2Hi]) 29
         have hLin : (855 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * p2 := by
-          push_cast; linarith
+          push_cast; linarith only [hp2Hi]
         exact le_trans hLin hB
       have hMul : (976 / 1000 : ℝ) * (855 / 1000 : ℝ) ≤ (1 - p1) ^ 48 * (1 - p2) ^ 29 :=
         mul_le_mul h1 h2 (by norm_num) (le_trans (by norm_num) h1)
@@ -1006,7 +1000,8 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
     have h24Full1e3 : f11BhCircuitSurvival 1024 758 (1 / 10000 : ℝ) (1 / 1000 : ℝ) < (1 / 2 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (1 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
-        simpa using f11bh_pow_antitone_exp (q := 1 - (1 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        have h := f11bh_pow_antitone_exp (q := 1 - (1 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        rwa [pow_zero] at h
       have hP2Le756 : (1 - (1 / 1000 : ℝ)) ^ 758 ≤ (1 - (1 / 1000 : ℝ)) ^ 756 :=
         f11bh_pow_antitone_exp (by norm_num) (by norm_num) (by omega)
       have hB := f11bh_bernoulli_add (1 / 999 : ℝ) (by norm_num) 126
@@ -1038,7 +1033,8 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
     have h24Pert5e3 : f11BhCircuitSurvival 384 228 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (2 / 5 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 384 ≤ 1 := by
-        simpa using f11bh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 384)
+        have h := f11bh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 384)
+        rwa [pow_zero] at h
       have hB := f11bh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 38
       have h1Eq : 1 + (1 / 199 : ℝ) = 1 / (199 / 200 : ℝ) := by norm_num
       rw [h1Eq] at hB
@@ -1068,7 +1064,8 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
     have h24Full5e3 : f11BhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (1 / 30 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
-        simpa using f11bh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        have h := f11bh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        rwa [pow_zero] at h
       have hP2Le756 : (1 - (5 / 1000 : ℝ)) ^ 758 ≤ (1 - (5 / 1000 : ℝ)) ^ 756 :=
         f11bh_pow_antitone_exp (by norm_num) (by norm_num) (by omega)
       have hB := f11bh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 42
@@ -1099,21 +1096,36 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       exact lt_of_le_of_lt hMul1 hP2Lt
     have hBa5e3 : (4 / 5 : ℝ) < f11BhCircuitSurvival 48 29 (5 / 10000 : ℝ) (5 / 1000 : ℝ) :=
       hBaLower (5 / 10000 : ℝ) (5 / 1000 : ℝ) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    refine ⟨?_, hBa1e3, h24Full1e3, h24Pert5e3, h24Full5e3, by linarith⟩
+    have hRatio24 :
+        24 * f11BhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) <
+          f11BhCircuitSurvival 48 29 (5 / 10000 : ℝ) (5 / 1000 : ℝ) := by
+      have hMul24 := mul_lt_mul_of_pos_left h24Full5e3 (by norm_num : (0 : ℝ) < 24)
+      have hEq : (24 : ℝ) * (1 / 30 : ℝ) = (4 / 5 : ℝ) := by norm_num
+      rw [hEq] at hMul24
+      exact lt_trans hMul24 hBa5e3
+    refine ⟨?_, hBa1e3, h24Full1e3, h24Pert5e3, h24Full5e3, hRatio24⟩
     intro p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi
     have hDom1 : f11BhCircuitSurvival 384 228 p1 p2 < f11BhCircuitSurvival 48 29 p1 p2 := by
       unfold f11BhCircuitSurvival
-      have hLe1 := f11bh_pow_antitone_exp (q := 1 - p1) (by linarith) (by linarith) (by omega : 48 ≤ 384)
-      have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2) (by linarith) (by linarith) (by omega : 29 < 228)
-      have hStep1 := mul_le_mul_of_nonneg_right hLe1 (le_of_lt (pow_pos (by linarith : 0 < 1 - p2) 228))
-      have hStep2 := mul_lt_mul_of_pos_left hLt2 (pow_pos (by linarith : 0 < 1 - p1) 48)
+      have hLe1 := f11bh_pow_antitone_exp (q := 1 - p1)
+        (by linarith only [hp2Hi, hp1Hi]) (by linarith only [hp1Lo]) (by omega : 48 ≤ 384)
+      have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2)
+        (by linarith only [hp2Hi]) (by linarith only [hp2Lo]) (by omega : 29 < 228)
+      have hStep1 := mul_le_mul_of_nonneg_right hLe1
+        (le_of_lt (pow_pos (by linarith only [hp2Hi] : 0 < 1 - p2) 228))
+      have hStep2 := mul_lt_mul_of_pos_left hLt2
+        (pow_pos (by linarith only [hp2Hi, hp1Hi] : 0 < 1 - p1) 48)
       exact lt_of_le_of_lt hStep1 hStep2
     have hDom2 : f11BhCircuitSurvival 1024 758 p1 p2 < f11BhCircuitSurvival 384 228 p1 p2 := by
       unfold f11BhCircuitSurvival
-      have hLe1 := f11bh_pow_antitone_exp (q := 1 - p1) (by linarith) (by linarith) (by omega : 384 ≤ 1024)
-      have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2) (by linarith) (by linarith) (by omega : 228 < 758)
-      have hStep1 := mul_le_mul_of_nonneg_right hLe1 (le_of_lt (pow_pos (by linarith : 0 < 1 - p2) 758))
-      have hStep2 := mul_lt_mul_of_pos_left hLt2 (pow_pos (by linarith : 0 < 1 - p1) 384)
+      have hLe1 := f11bh_pow_antitone_exp (q := 1 - p1)
+        (by linarith only [hp2Hi, hp1Hi]) (by linarith only [hp1Lo]) (by omega : 384 ≤ 1024)
+      have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2)
+        (by linarith only [hp2Hi]) (by linarith only [hp2Lo]) (by omega : 228 < 758)
+      have hStep1 := mul_le_mul_of_nonneg_right hLe1
+        (le_of_lt (pow_pos (by linarith only [hp2Hi] : 0 < 1 - p2) 758))
+      have hStep2 := mul_lt_mul_of_pos_left hLt2
+        (pow_pos (by linarith only [hp2Hi, hp1Hi] : 0 < 1 - p1) 384)
       exact lt_of_le_of_lt hStep1 hStep2
     exact ⟨hBaLower p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi, hDom1, hDom2⟩
 
@@ -1309,8 +1321,9 @@ theorem thm_f11_bh_pci_valence_blinded_power_guarantee :
       have hPull :
           w k * ((1 / (N : ℝ)) * ∑ i : Fin N, Y i k) ^ 2 =
             (1 / (N : ℝ) ^ 2) * (w k * (∑ i : Fin N, Y i k) ^ 2) := by ring
-      rw [hPull, hProd, Finset.mul_sum]
+      rw [hPull, hProd]
       congr 1
+      rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [Finset.mul_sum]
     unfold f11BhVariance

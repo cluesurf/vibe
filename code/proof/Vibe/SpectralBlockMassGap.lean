@@ -84,7 +84,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.SpectralBlockMassGap
+namespace Vibe
+namespace SpectralBlockMassGap
 
 /-! ============================================================================================
     SECTION 0: Self-Contained Logarithm & Exponential Order Helpers
@@ -1148,6 +1149,7 @@ theorem thm_sbm_tier_c_clay_continuum_and_rho_boundary :
     obtain ⟨⟨a, haLo, haHi, hAa⟩, ⟨t, htLo, htHi, hTt⟩⟩ := hDense (L : ℝ) (U : ℝ) hLUR
     exact ⟨⟨a, hP a haLo haHi, hAa⟩, ⟨t, hP t htLo htHi, hTt⟩⟩
 
-end Vibe.SpectralBlockMassGap
+end SpectralBlockMassGap
+end Vibe
 
 end

@@ -134,15 +134,14 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/frontier9-empirical-benchmark.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier10-induced-uv-tomboulis.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/multiscale-hierarchies.ts', strictStandalone: true },
-  // Phase 11 remaining-physics closure suites (8 tracks: 11A..11H)
-  { group: 'base', relPath: 'test/verify/frontier11-bare-u-multibody-spin1.ts', strictStandalone: true },
-  { group: 'gravity', relPath: 'test/verify/frontier11-spectral-and-block-massgap.ts', strictStandalone: true },
-  { group: 'gravity', relPath: 'test/verify/frontier11-lorentz-curved-qft-uv.ts', strictStandalone: true },
-  { group: 'gravity', relPath: 'test/verify/frontier11-nonlinear-regge-evaporation.ts', strictStandalone: true },
-  { group: 'standard-model', relPath: 'test/verify/frontier11-baryogenesis-neutrino-smg.ts', strictStandalone: true },
-  { group: 'gravity', relPath: 'test/verify/frontier11-inflation-dm-cosmo.ts', strictStandalone: true },
-  { group: 'base', relPath: 'test/verify/frontier11-many-electron-bcs-hydro.ts', strictStandalone: true },
-  { group: 'agency', relPath: 'test/verify/frontier11-born-waveguide-hardware.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/bare-u-multibody-spin1.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/spectral-block-massgap.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/lorentz-curved-qft-uv.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/nonlinear-regge-evaporation.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/baryogenesis-neutrino-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/inflation-dm-cosmo.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/many-electron-bcs-hydro.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/born-waveguide-hardware.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

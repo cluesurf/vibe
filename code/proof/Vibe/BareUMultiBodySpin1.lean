@@ -88,7 +88,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.BareUMultiBodySpin1
+namespace Vibe
+namespace BareUMultiBodySpin1
 
 /-! ## Section 0: Self-Contained Real-Complex Pair Algebra & Finite-Sum Helpers -/
 
@@ -460,7 +461,7 @@ theorem thm_bu_line_parity_transverse_obstruction :
   · intro L c l₁ l₂ m
     unfold buPairHopCount
     have h2 : (2 : ZMod 2) = 0 := by decide
-    have hIte : ∀ a b : Fin L, ((if a = b then (2 : ℤ) else 0) : ZMod 2) = 0 := by
+    have hIte : ∀ a b : Fin L, (↑(if a = b then (2 : ℤ) else (0 : ℤ)) : ZMod 2) = 0 := by
       intro a b
       by_cases h : a = b
       · rw [ite_eq_left h, Int.cast_ofNat, h2]
@@ -1278,5 +1279,6 @@ theorem thm_bu_tier_c_spin1_and_bound_state_boundary :
     have hStep2 : (V₀ : ℝ) * ρ ≤ (V : ℝ) * ρ := mul_le_mul_of_nonneg_right hVLe (le_of_lt hρ)
     linarith
 
-end Vibe.BareUMultiBodySpin1
+end BareUMultiBodySpin1
+end Vibe
 end

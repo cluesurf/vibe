@@ -95,7 +95,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.BaryogenesisNeutrinoSMG
+namespace Vibe
+namespace BaryogenesisNeutrinoSMG
 
 open Matrix
 
@@ -1293,6 +1294,7 @@ theorem thm_bns_tier_c_flavor_higgs_and_smg_boundary :
     fun cg g hCg => (thm_bns_d4_qcd_finite_volume_and_smg_gap.2.2.2.2.1 cg g hCg).1
   exact ⟨hMF.2.1, hBg, ⟨hSQ.1, hL10⟩, ⟨hMF.2.2.2, hSmgWin⟩⟩
 
-end Vibe.BaryogenesisNeutrinoSMG
+end BaryogenesisNeutrinoSMG
+end Vibe
 
 end

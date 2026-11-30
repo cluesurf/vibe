@@ -1062,11 +1062,11 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
   assert(/@\[expose\]\s+public\s+section/.test(code), 'missing @[expose] public section')
   assert(
-    /namespace\s+Vibe\.BareUMultiBodySpin1\b/.test(code),
+    /namespace\s+Vibe\b/.test(code) && /namespace\s+BareUMultiBodySpin1\b/.test(code),
     'missing Vibe.BareUMultiBodySpin1 namespace',
   )
   assert(
-    /end\s+Vibe\.BareUMultiBodySpin1\b/.test(code),
+    /end\s+BareUMultiBodySpin1\b/.test(code) && /end\s+Vibe\b/.test(code),
     'unbalanced Vibe.BareUMultiBodySpin1 end',
   )
   assert(/Tier C/.test(rawLean), 'missing explicit Tier C honesty boundary in Lean header')

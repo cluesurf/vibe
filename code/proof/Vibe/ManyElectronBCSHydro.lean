@@ -93,7 +93,8 @@ set_option autoImplicit false
 
 @[expose] public section
 
-namespace Vibe.ManyElectronBCSHydro
+namespace Vibe
+namespace ManyElectronBCSHydro
 
 /-! ## Section 1: Finite-Dimensional Rayleigh-Ritz Variational Theorem & Slater-Condon Hund Splitting -/
 
@@ -248,8 +249,8 @@ private theorem mbh_rayleigh_ritz_symmetric {m : ℕ}
         calc
           dotProduct psi (Matrix.mulVec H psi)
               = dotProduct psi
-                  (Matrix.mulVec (U * Matrix.diagonal hH.eigenvalues * Matrix.transpose U) psi) := by
-                rw [hSpec]
+                  (Matrix.mulVec (U * Matrix.diagonal hH.eigenvalues * Matrix.transpose U) psi) :=
+                congrArg (fun M => dotProduct psi (Matrix.mulVec M psi)) hSpec
           _ = dotProduct psi (Matrix.mulVec U (Matrix.mulVec (Matrix.diagonal hH.eigenvalues) y)) := by
               dsimp only [y]
               rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
@@ -1473,6 +1474,7 @@ theorem thm_mbh_tier_c_strongly_correlated_matter_boundary :
       rw [hValEq]
       linarith
 
-end Vibe.ManyElectronBCSHydro
+end ManyElectronBCSHydro
+end Vibe
 
 end
