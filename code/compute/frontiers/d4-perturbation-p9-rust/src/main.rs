@@ -27,8 +27,8 @@ const LAMBDA_MS_OVER_Z4_SU3_REF: f64 = 28.8093;
 // Equal-cell-volume (V_cell = 1) scalar bubble shift F_0^{vol=1}(D_4) - F_0(Z^4)
 const CELMASTER_DELTA_F0_REF: f64 = 1.91834;
 
-// PDG electroweak / strong inputs at M_Z
-const M_Z_GEV: f64 = 91.1876;
+// PDG 2026 electroweak / strong inputs at M_Z
+const M_Z_GEV: f64 = 91.1879;
 const ALPHA_EM_INV_MZ_EXP: f64 = 127.951;
 const ALPHA_EM_INV_MZ_SIGMA: f64 = 0.009;
 const SIN2_TW_MZ_EXP: f64 = 0.23122;

@@ -37,7 +37,7 @@
 //
 // TIER A/B (Astrophysical GRB O(E^4 / M_P^4) Margin & Fail-Closed Rust Artifact Audit):
 //   - F9-U3-5: Single-slice Symanzik 3D spatial D_4 astrophysical GRB photon delay at 100 TeV over
-//              D = 10^17 s (M_P = 1.22e19 GeV): worst-case (1,1,0) delay < 2e-41 s < 1e-40 s,
+//              D = 10^17 s (M_P = 1.220890e19 GeV): worst-case (1,1,0) delay < 2e-41 s < 1e-40 s,
 //              anisotropy delay < 7e-42 s, > 2e28x below unimproved Z^4, > 4e28x below unimproved
 //              3D spatial D_4 (~8.4e-13 s), and > 1e38x below 10^-2 s Fermi-LAT/LHAASO bounds.
 //   - F9-U3-7: Fail-closed audit of the Rust benchmark artifact (results-full.json by default):
@@ -695,7 +695,7 @@ function gate4CausalPoissonSprinklingInvariance(): void {
 
 function gate5GrbO6SuppressionBound(): void {
   const t0 = performance.now()
-  const Mp = 1.22e19
+  const Mp = 1.220890e19 // CODATA 2022 Planck mass in GeV
   const E = 1e5 // 100 TeV in GeV
   const D = 1e17 // seconds (~3.2 Gyr)
   const r = E / Mp

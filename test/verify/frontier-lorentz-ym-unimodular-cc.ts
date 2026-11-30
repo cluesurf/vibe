@@ -1517,8 +1517,8 @@ function runFRF3(): {
   assert(unimodBigIntErr === ZERO_B, `BigInt unimodular decoupling error nonzero: ${unimodBigIntErr}`)
 
   // Float64 unimodular decoupling check + physical Higgs EWSB non-unimodular GR explosion control
-  const V_EW_GEV = 246.22 // Electroweak Higgs VEV (GeV)
-  const M_H_GEV = 125.25 // Physical Higgs boson mass (GeV)
+  const V_EW_GEV = 246.2196508 // Electroweak Higgs VEV (GeV, CODATA 2022)
+  const M_H_GEV = 125.1309 // Physical Higgs boson mass (GeV, PDG 2026)
   const RHO_LAMBDA = 2.5e-47 // Observed dark-energy density (GeV^4)
   const DELTA_V_EWSB = (1 / 8) * M_H_GEV * M_H_GEV * V_EW_GEV * V_EW_GEV // ~1.1888e8 GeV^4
   const aFRW = 1.37

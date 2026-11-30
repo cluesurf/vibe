@@ -14,7 +14,7 @@ use std::time::Instant;
 // Pure Rust standard library + std::thread (ZERO external crate dependencies).
 //
 // Three coupled scientific compute modules:
-//   1. Exact 2-loop Standard Model gauge + Yukawa RGE runner (M_GUT = 2e16 GeV <-> M_Z = 91.1876 GeV)
+//   1. Exact 2-loop Standard Model gauge + Yukawa RGE runner (M_GUT = 2e16 GeV <-> M_Z = 91.1879 GeV)
 //      via 4th-order Runge-Kutta, coupled to 3-loop QCD + 1-loop QED quark-mass running
 //      (M_Z <-> m_b <-> m_c <-> 2 GeV MS-bar). Tests Georgi-Jarlskog SO(10) boundary relations
 //      (m_b = m_tau, m_s = m_mu / 3, m_d = 3 m_e), Type-I seesaw neutrino splittings, and Koide Q.
@@ -29,23 +29,23 @@ use std::time::Instant;
 //      MDL-penalized AIC/BIC comparison against the unconstrained 11-parameter measured SM mass sector.
 // =================================================================================================
 
-const M_Z: f64 = 91.1876; // GeV (PDG 2024)
+const M_Z: f64 = 91.1879; // GeV (PDG 2026)
 const M_GUT: f64 = 2.0e16; // GeV
-const V_HIGGS: f64 = 246.21965; // GeV (G_F^{-1/2} * 2^{-1/4})
+const V_HIGGS: f64 = 246.2196508; // GeV (G_F^{-1/2} * 2^{-1/4}, CODATA 2022)
 const ZETA_3: f64 = 1.2020569031595942;
 
-// PDG 2024 low-scale / reference fermion masses (GeV)
+// PDG 2026 low-scale / reference fermion masses (GeV)
 const PDG_M_U_2GEV: f64 = 2.16e-3;
 const PDG_M_D_2GEV: f64 = 4.70e-3;
-const PDG_M_S_2GEV: f64 = 93.5e-3;
-const PDG_M_C_MC: f64 = 1.273;
-const PDG_M_B_MB: f64 = 4.183;
-const PDG_M_T_MZ: f64 = 171.7; // MS-bar m_t(M_Z) corresponding to m_t(pole) = 172.57 GeV
+const PDG_M_S_2GEV: f64 = 92.9e-3;
+const PDG_M_C_MC: f64 = 1.2729;
+const PDG_M_B_MB: f64 = 4.186;
+const PDG_M_T_MZ: f64 = 171.7; // MS-bar m_t(M_Z) corresponding to m_t(pole) = 172.60 GeV (PDG 2026)
 
-// PDG 2024 charged lepton pole masses (GeV) and running MS-bar masses at M_Z (Xing-Zhang-Zhou / PDG 2024)
-const PDG_M_E_POLE: f64 = 0.51099895e-3;
+// PDG 2026 / CODATA 2022 charged lepton pole masses (GeV) and running MS-bar masses at M_Z
+const PDG_M_E_POLE: f64 = 0.51099895069e-3;
 const PDG_M_MU_POLE: f64 = 105.6583755e-3;
-const PDG_M_TAU_POLE: f64 = 1.77693;
+const PDG_M_TAU_POLE: f64 = 1.7769325;
 
 const PDG_M_E_MZ: f64 = 0.48657e-3;
 const PDG_M_MU_MZ: f64 = 102.718e-3;

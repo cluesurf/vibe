@@ -2780,10 +2780,10 @@ function runG8(cas: CasimirSummary): void {
 
   // Planck 2018 benchmark: rho_Lambda / M_Pl,red^4 = 7.278e-121
   const RHO_LAMBDA_OBS = 7.278e-121
-  const M_PL_RED = 2.43536e18 // GeV
+  const M_PL_RED = 2.43532320e18 // GeV (CODATA 2022)
   const M_PL_4 = Math.pow(M_PL_RED, 4)
-  const M_H = 125.25
-  const V_EW = 246.22
+  const M_H = 125.1309
+  const V_EW = 246.2196508
   const deltaVEWSB = (0.125 * M_H * M_H * V_EW * V_EW) / M_PL_4 // (1/8) m_H^2 v^2 / M_Pl^4 = 3.38e-66
   const lambdaQcd4 = Math.pow(0.2, 4) / M_PL_4 // 4.55e-77
   const mNu4 = Math.pow(5e-11, 4) / M_PL_4 // (0.05 eV)^4 / M_Pl^4 = 1.78e-115

@@ -967,7 +967,7 @@ where
     FTrace: FnMut(&[G], f64, f64) -> f64,
 {
     let (k_nodes, n_cut_therm, n_therm, n_meas, n_bins) = if is_smoke {
-        (4usize, 4usize, 4usize, 12usize, 4usize)
+        (4usize, 6usize, 8usize, 24usize, 4usize)
     } else if G::NC == 2 {
         (8usize, 10usize, 20usize, 72usize, 6usize)
     } else {
@@ -3859,20 +3859,19 @@ fn run_z4_job<G: GaugeGroup>(spec: &JobSpec) -> JobResult {
 /// Positive control benchmark verifying that the exact same two-leg equilibrium Gauss-Legendre TI
 /// estimator detects a strongly positive center-vortex free energy (F_v >> 0) in the deconfined
 /// weak-coupling phase on both Z4 and D4 (confirming sensitivity to both phases of the 't Hooft
-/// center-vortex order parameter).
-fn run_deconfined_vortex_controls(is_smoke: bool) -> Vec<DeconfinedVortexControl> {
+/// center-vortex order parameter). Both L = 4 SU(2) controls use full 8-node quadrature (< 0.5 s).
+fn run_deconfined_vortex_controls() -> Vec<DeconfinedVortexControl> {
     let mut controls = Vec::with_capacity(2);
 
-    // Control 1: Z4 SU(2) L = 4, beta = 2.80 (deeply deconfined since beta_c(N_t = 4) ~ 2.299)
+    // Control 1: Z4 SU(2) L = 4, beta = 3.20 (deeply deconfined since beta_c(N_t = 4) ~ 2.299)
     {
         let t0 = Instant::now();
         let size = 4usize;
-        let beta = 2.80f64;
+        let beta = 3.20f64;
         let lat = Z4Lattice::new(size);
         let mut rng = Rng::from_seed(980_001);
         let mut links: Vec<Quat> = (0..(lat.vol * 4)).map(|_| Quat::random_hot(&mut rng)).collect();
-        let n_therm = if is_smoke { 60 } else { 120 };
-        for _ in 0..n_therm {
+        for _ in 0..120 {
             lat.sweep_heatbath(&mut links, beta, &mut rng);
             lat.sweep_overrelax(&mut links);
             lat.sweep_overrelax(&mut links);
@@ -3889,7 +3888,7 @@ fn run_deconfined_vortex_controls(is_smoke: bool) -> Vec<DeconfinedVortexControl
         let plaq_mean = plaq_sum / (n_diag as f64);
         let polyakov_abs_mean = poly_sum / (n_diag as f64);
         let mut ti_rng = Rng::from_seed(980_101);
-        let ti = lat.measure_coclosed_vortex_ti(&links, beta, is_smoke, &mut ti_rng);
+        let ti = lat.measure_coclosed_vortex_ti(&links, beta, false, &mut ti_rng);
         let significance_sigma = if ti.total_fv_err > 1e-15 {
             ti.total_fv / ti.total_fv_err
         } else {
@@ -3914,16 +3913,15 @@ fn run_deconfined_vortex_controls(is_smoke: bool) -> Vec<DeconfinedVortexControl
         });
     }
 
-    // Control 2: D4 SU(2) L = 4, beta = 1.80 (deeply deconfined weak-coupling control on D4)
+    // Control 2: D4 SU(2) L = 4, beta = 1.90 (deeply deconfined weak-coupling control on D4)
     {
         let t0 = Instant::now();
         let size = 4usize;
-        let beta = 1.80f64;
+        let beta = 1.90f64;
         let lat = D4Lattice::new(size);
         let mut rng = Rng::from_seed(980_002);
         let mut links: Vec<Quat> = (0..(lat.vol * 12)).map(|_| Quat::random_hot(&mut rng)).collect();
-        let n_therm = if is_smoke { 60 } else { 120 };
-        for _ in 0..n_therm {
+        for _ in 0..120 {
             lat.sweep_heatbath(&mut links, beta, &mut rng);
             lat.sweep_overrelax(&mut links);
             lat.sweep_overrelax(&mut links);
@@ -3940,7 +3938,7 @@ fn run_deconfined_vortex_controls(is_smoke: bool) -> Vec<DeconfinedVortexControl
         let plaq_mean = plaq_sum / (n_diag as f64);
         let polyakov_abs_mean = poly_sum / (n_diag as f64);
         let mut ti_rng = Rng::from_seed(980_102);
-        let ti = lat.measure_coclosed_vortex_ti(&links, beta, is_smoke, &mut ti_rng);
+        let ti = lat.measure_coclosed_vortex_ti(&links, beta, false, &mut ti_rng);
         let significance_sigma = if ti.total_fv_err > 1e-15 {
             ti.total_fv / ti.total_fv_err
         } else {
@@ -4788,7 +4786,7 @@ fn main() {
         }
     });
 
-    let deconfined_controls = run_deconfined_vortex_controls(normalized_mode == "smoke");
+    let deconfined_controls = run_deconfined_vortex_controls();
     for c in &deconfined_controls {
         eprintln!(
             "  [CTRL] {:2} {:5} L={} beta={:.2} | <P>={:.4} <|P|>={:.3} [{}] | fv_ti={:.3}±{:.3} ({:.1}sigma, fwd={:.2}, rev={:.2}, hyst={:.2}z) ({:.2}s)",

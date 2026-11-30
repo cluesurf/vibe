@@ -662,7 +662,7 @@ function runRadiativeAndQualityAudit(): void {
   const loop2 = loop1 * loop1 // 4.0101e-5
   const yB = 0.012 // b-quark Yukawa at UV scale (~10^8-10^12 GeV)
   const yD = 1.5e-5 // d-quark Yukawa
-  const mPlRed = 2.435e18 // reduced Planck mass in GeV
+  const mPlRed = 2.43532320e18 // reduced Planck mass in GeV (CODATA 2022)
   const bWarp = 6034 / 330 // exact {3,4,3,4} cusp volume ratio = 18.284848...
   const nEdmBound = 1e-10
 

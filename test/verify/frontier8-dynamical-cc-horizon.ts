@@ -460,8 +460,8 @@ function runGate2CknAndHierarchy(): void {
   const RH_M = C_M_S / H0_SI // ~ 1.372e26 m
   const RH_GEV_INV = 1 / H0_GEV // ~ 6.954e41 GeV^-1
 
-  const M_PL_FULL = 1.22089e19 // GeV (G^-1/2)
-  const M_PL_RED = M_PL_FULL / Math.sqrt(8 * PI) // ~ 2.43536e18 GeV ((8 pi G)^-1/2)
+  const M_PL_FULL = 1.220890e19 // GeV (G^-1/2, CODATA 2022)
+  const M_PL_RED = M_PL_FULL / Math.sqrt(8 * PI) // ~ 2.435323e18 GeV ((8 pi G)^-1/2)
   const L_P_FULL_M = HBAR_C_GEV_M / M_PL_FULL // ~ 1.616255e-35 m
   const L_P_RED_GEV_INV = 1 / M_PL_RED
 

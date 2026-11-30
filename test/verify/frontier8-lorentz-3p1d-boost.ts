@@ -35,7 +35,7 @@
 // TIER B (Quantitative Astrophysical, Ensemble & Full Rust Artifact Audits):
 //   - F8-U3-5: Exact 1,152-element W(F_4) group generation, zero orbit mean of T_CP (< 1e-14),
 //              single-slice ||T_CP||_F = sqrt(12), deterministic O(1/sqrt(N)) ensemble suppression
-//              vs fixed O(1) floor, and separated astrophysical GRB margins at M_P = 1.22e19 GeV:
+//              vs fixed O(1) floor, and separated astrophysical GRB margins at M_P = 1.220890e19 GeV:
 //              (a) 4D Wick-rotated D_4 single-LOS (1,1,1) xi_4 = 2/81 (> 5e28 at 100 TeV, > 1.5e30
 //              at 18 TeV, < 2e-41 s over D = 10^17 s); (b) 3D spatial D_4 slice worst-case (1,1,0)
 //              directional anisotropy xi_4,aniso = 1/288 plus irreducible isotropic -(1/8)(E/M_P)^2
@@ -1346,9 +1346,9 @@ function gate5WF4FoliationAndGrbBounds(): void {
   }
   const slope = fitLogLogSlope(horizons, rmsList)
 
-  // Separated astrophysical GRB bounds at M_P = 1.22e19 GeV, D = 10^17 s:
+  // Separated astrophysical GRB bounds at M_P = 1.220890e19 GeV (CODATA 2022), D = 10^17 s:
   // (a) 4D Wick-rotated D_4 single-LOS delay with true (1,1,1) xi_4 = 2/81 (isotropic O(E^2/M_P^2) cancels)
-  const mP = 1.22e19
+  const mP = 1.220890e19
   const e100TeV = 1e5
   const e18TeV = 1.8e4
   const distSec = 1e17

@@ -40,11 +40,13 @@
 //   - F9-YM-7: Fail-closed audit of code/compute/frontiers/ym-continuum-p9-rust/results-full.json
 //              (or --rust-json <path> resolved relative to process.cwd() with --allow-smoke),
 //              verifying all 7 self-tests (< 1e-11 and coclosed_vortex_max_coboundary_err === 0),
-//              no negative zero (-0.000000), Wilson-flow monotonicity on ALL runs, strict glueball
-//              SNR filtering, APE-smeared sigma_a2, inverse-variance weighted L = 8 continuum fits,
-//              m_{2++}/m_{0++} > 1.0, D_4 vs Z^4 continuum compatibility within 3 sigma, clean
-//              separation of electric-flux sigma_0 from coclosed dual 2-cycle vortex free energy,
-//              and Tier C honest disclosure.
+//              no negative zero (-0.000000), direct Wilson-flow curve monotonicity on t <= t_0
+//              across ALL runs, strict glueball SNR filtering, APE-smeared short-distance Creutz
+//              sigma_a2 proxy, inverse-variance weighted L = 8 continuum fits, m_{2++}/m_{0++} > 1.0,
+//              D_4 vs Z^4 continuum compatibility within 3 sigma, exact two-leg equilibrium
+//              Gauss-Legendre TI center-vortex free energy (confined F_v/A ~ 0 with bounded
+//              forward/reverse hysteresis vs > 5 sigma positive F_v in Z^4 & D_4 deconfined
+//              controls), and Tier C honest disclosure.
 //
 // TIER C (Honest Open Frontier):
 //   - An unconditional analytic proof that sigma_eff(a)/a^2 >= sigma_phys > 0 and Delta(a)/a >= m > 0
@@ -1246,9 +1248,39 @@ runGate(
       readonly vortex_bare_single_plaq_delta_s: number
       readonly vortex_bare_single_plaq_f_v: number | null
       readonly vortex_coclosed_sheet_n_plaq: number
+      readonly vortex_coclosed_sheet_method: string
       readonly vortex_coclosed_sheet_total_f_v: number
+      readonly vortex_coclosed_sheet_total_f_v_err: number
       readonly vortex_coclosed_sheet_f_v_per_area: number
       readonly vortex_coclosed_sheet_f_v_per_area_err: number
+      readonly vortex_coclosed_sheet_f_v_fwd: number
+      readonly vortex_coclosed_sheet_f_v_fwd_err: number
+      readonly vortex_coclosed_sheet_f_v_rev: number
+      readonly vortex_coclosed_sheet_f_v_rev_err: number
+      readonly vortex_coclosed_sheet_hysteresis: number
+      readonly vortex_coclosed_sheet_hysteresis_z: number
+    }
+    interface DeconfinedControlJson {
+      readonly lattice: string
+      readonly group: string
+      readonly size: number
+      readonly beta: number
+      readonly phase_regime: string
+      readonly plaq_mean: number
+      readonly polyakov_abs_mean: number
+      readonly vortex_coclosed_sheet_n_plaq: number
+      readonly vortex_coclosed_sheet_method: string
+      readonly vortex_coclosed_sheet_total_f_v: number
+      readonly vortex_coclosed_sheet_total_f_v_err: number
+      readonly vortex_coclosed_sheet_f_v_per_area: number
+      readonly vortex_coclosed_sheet_f_v_per_area_err: number
+      readonly vortex_coclosed_sheet_f_v_fwd: number
+      readonly vortex_coclosed_sheet_f_v_fwd_err: number
+      readonly vortex_coclosed_sheet_f_v_rev: number
+      readonly vortex_coclosed_sheet_f_v_rev_err: number
+      readonly vortex_coclosed_sheet_hysteresis: number
+      readonly vortex_coclosed_sheet_hysteresis_z: number
+      readonly significance_sigma: number
     }
     interface FitJson {
       readonly lattice: string
@@ -1291,8 +1323,11 @@ runGate(
         readonly clay_millennium_proved: boolean
         readonly proved_at_fixed_a: string
         readonly vortex_vs_electric_flux_duality: string
+        readonly wilson_flow_monotonic_window: string
+        readonly creutz_sigma_proxy_note: string
         readonly remaining_analytic_gap: string
       }
+      readonly deconfined_vortex_controls: readonly DeconfinedControlJson[]
       readonly continuum_universality_checks: readonly UniversalityCheckJson[]
       readonly continuum_extrapolations: readonly FitJson[]
       readonly runs: readonly RunJson[]
@@ -1321,7 +1356,7 @@ runGate(
       `Coclosed dual 2-cycle self-test failed (err=${raw.self_tests.coclosed_vortex_max_coboundary_err})`,
     )
 
-    // Honest Tier C Clay Millennium & duality disclosure
+    // Honest Tier C Clay Millennium, duality, flow-window, & Creutz-proxy disclosures
     assert(
       raw.tier_c_honest_boundary.clay_millennium_proved === false,
       'Tier C honest boundary must explicitly declare clay_millennium_proved: false',
@@ -1329,8 +1364,10 @@ runGate(
     assert(
       raw.tier_c_honest_boundary.proved_at_fixed_a.length > 20 &&
         raw.tier_c_honest_boundary.vortex_vs_electric_flux_duality.length > 40 &&
+        raw.tier_c_honest_boundary.wilson_flow_monotonic_window.length > 20 &&
+        raw.tier_c_honest_boundary.creutz_sigma_proxy_note.length > 30 &&
         raw.tier_c_honest_boundary.remaining_analytic_gap.length > 20,
-      'Tier C honest boundary must describe proved_at_fixed_a, vortex_vs_electric_flux_duality, and remaining_analytic_gap',
+      'Tier C honest boundary must describe proved_at_fixed_a, vortex_vs_electric_flux_duality, wilson_flow_monotonic_window, creutz_sigma_proxy_note, and remaining_analytic_gap',
     )
 
     assert(raw.runs.length >= 4, `Expected >= 4 runs, got ${raw.runs.length}`)
@@ -1339,6 +1376,8 @@ runGate(
     let positiveM2 = 0
     let confinedL6Plus = 0
     let confinedL8 = 0
+    const confinedFvPerArea: number[] = []
+    const confinedFvPerAreaVar: number[] = []
     const seenSeries = new Set<string>()
 
     for (const r of raw.runs) {
@@ -1366,13 +1405,32 @@ runGate(
         assert(sl.c0pp.length >= 3 && sl.c2pp.length >= 3, 'Glueball correlators must reach dt >= 2')
       }
 
-      // Wilson flow target, monotonicity on ALL runs, and curve
+      // Wilson flow target, monotonicity flag, AND direct raw curve monotonicity check on t <= wilson_flow_t0
       const expectedTarget = r.group === 'SU(3)' ? 0.3 : 0.15
       assert(Math.abs(r.wilson_flow_target - expectedTarget) < 1e-6, 'Unexpected Wilson flow target')
       assert(r.wilson_flow_monotonic === true, `Wilson flow non-monotonic on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
       assert(r.wilson_flow_curve.length >= 5, 'Wilson flow curve must record >= 5 points')
       if (r.wilson_flow_t0 !== null && Number.isFinite(r.wilson_flow_t0) && r.wilson_flow_t0 > 0) {
         positiveT0++
+        let prevT = -1
+        let prevT2e = -1
+        let checkedPts = 0
+        for (const fp of r.wilson_flow_curve) {
+          assert(fp.t2_e !== null && Number.isFinite(fp.t2_e), 'Wilson flow curve entry must have finite t2_e')
+          if (fp.t <= r.wilson_flow_t0 + 1e-9) {
+            if (checkedPts > 0) {
+              assert(fp.t > prevT, `Wilson flow curve times must be strictly increasing on ${r.lattice} ${r.group}`)
+              assert(
+                fp.t2_e + 1e-9 >= prevT2e,
+                `Raw wilson_flow_curve decreased at t=${fp.t} <= t0=${r.wilson_flow_t0} (${fp.t2_e} < ${prevT2e}) on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`,
+              )
+            }
+            prevT = fp.t
+            prevT2e = fp.t2_e
+            checkedPts++
+          }
+        }
+        assert(checkedPts >= 2, `Expected >= 2 wilson_flow_curve points on t <= t0=${r.wilson_flow_t0}`)
       }
 
       // Strict glueball SNR audit
@@ -1428,25 +1486,121 @@ runGate(
         )
       }
 
-      // Bare single-plaquette twist vs coclosed dual 2-cycle snake free energy
+      // Bare single-plaquette twist vs two-leg equilibrium Gauss-Legendre TI coclosed dual 2-cycle free energy
       const expectedStackLen = r.lattice === 'D4' ? 4 * r.size * r.size : r.size * r.size
       assert(
         r.vortex_coclosed_sheet_n_plaq === expectedStackLen,
         `Expected coclosed sheet plaquette count ${expectedStackLen}, got ${r.vortex_coclosed_sheet_n_plaq}`,
       )
       assert(
+        r.vortex_coclosed_sheet_method === 'two_leg_equilibrium_gauss_legendre_ti',
+        `Expected two_leg_equilibrium_gauss_legendre_ti method, got ${r.vortex_coclosed_sheet_method}`,
+      )
+      assert(
         Number.isFinite(r.vortex_bare_single_plaq_delta_s) &&
           r.vortex_bare_single_plaq_f_v !== null &&
           Number.isFinite(r.vortex_bare_single_plaq_f_v) &&
           Number.isFinite(r.vortex_coclosed_sheet_total_f_v) &&
+          Number.isFinite(r.vortex_coclosed_sheet_total_f_v_err) &&
+          r.vortex_coclosed_sheet_total_f_v_err > 0 &&
           Number.isFinite(r.vortex_coclosed_sheet_f_v_per_area) &&
           Number.isFinite(r.vortex_coclosed_sheet_f_v_per_area_err) &&
-          r.vortex_coclosed_sheet_f_v_per_area_err > 0,
-        'Center-vortex bare & coclosed dual 2-cycle snake observables must be finite with positive error bars',
+          r.vortex_coclosed_sheet_f_v_per_area_err > 0 &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_fwd) &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_fwd_err) &&
+          r.vortex_coclosed_sheet_f_v_fwd_err > 0 &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_rev) &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_rev_err) &&
+          r.vortex_coclosed_sheet_f_v_rev_err > 0 &&
+          Number.isFinite(r.vortex_coclosed_sheet_hysteresis) &&
+          r.vortex_coclosed_sheet_hysteresis >= 0 &&
+          Number.isFinite(r.vortex_coclosed_sheet_hysteresis_z) &&
+          r.vortex_coclosed_sheet_hysteresis_z >= 0,
+        'Center-vortex bare & two-leg TI coclosed dual 2-cycle observables must be finite with positive error bars',
       )
+      assert(
+        Math.abs(
+          r.vortex_coclosed_sheet_total_f_v -
+            0.5 * (r.vortex_coclosed_sheet_f_v_fwd + r.vortex_coclosed_sheet_f_v_rev),
+        ) < 1e-6,
+        'total_f_v must equal midpoint of forward and reverse TI passes',
+      )
+      assert(
+        Math.abs(
+          r.vortex_coclosed_sheet_hysteresis -
+            Math.abs(r.vortex_coclosed_sheet_f_v_fwd - r.vortex_coclosed_sheet_f_v_rev),
+        ) < 1e-6,
+        'hysteresis must equal |f_v_fwd - f_v_rev|',
+      )
+      const area = r.size * r.size
+      assert(
+        r.vortex_coclosed_sheet_hysteresis_z <= 3.5 || r.vortex_coclosed_sheet_hysteresis / area <= 0.10,
+        `Unbounded forward/reverse TI hysteresis on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}: hyst=${r.vortex_coclosed_sheet_hysteresis.toFixed(3)} (${r.vortex_coclosed_sheet_hysteresis_z.toFixed(2)}z)`,
+      )
+      if (r.phase_regime === 'confined') {
+        confinedFvPerArea.push(r.vortex_coclosed_sheet_f_v_per_area)
+        confinedFvPerAreaVar.push(r.vortex_coclosed_sheet_f_v_per_area_err * r.vortex_coclosed_sheet_f_v_per_area_err)
+        if (!CLI.allowSmoke) {
+          assert(
+            Math.abs(r.vortex_coclosed_sheet_f_v_per_area) < 0.15,
+            `Confined vortex condensation violated on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}: f_v/A=${r.vortex_coclosed_sheet_f_v_per_area.toFixed(4)}`,
+          )
+        }
+      }
 
       if (r.phase_regime === 'confined' && r.size >= 6) confinedL6Plus++
       if (r.phase_regime === 'confined' && r.size >= 8) confinedL8++
+    }
+
+    // Verify positive deconfined-phase control benchmarks (Z4 SU(2) L=4 and D4 SU(2) L=4)
+    assert(
+      Array.isArray(raw.deconfined_vortex_controls) && raw.deconfined_vortex_controls.length === 2,
+      `Expected 2 deconfined_vortex_controls (Z4 & D4), got ${raw.deconfined_vortex_controls?.length}`,
+    )
+    const seenControlLats = new Set<string>()
+    for (const c of raw.deconfined_vortex_controls) {
+      assert(c.lattice === 'Z4' || c.lattice === 'D4', `Invalid control lattice: ${c.lattice}`)
+      assert(c.group === 'SU(2)', `Expected SU(2) control, got ${c.group}`)
+      seenControlLats.add(c.lattice)
+      assert(
+        c.phase_regime === 'deconfined' && c.polyakov_abs_mean >= 0.15,
+        `Control ${c.lattice} ${c.group} L=${c.size} beta=${c.beta} is not deconfined (<|P|>=${c.polyakov_abs_mean})`,
+      )
+      assert(
+        c.vortex_coclosed_sheet_method === 'two_leg_equilibrium_gauss_legendre_ti',
+        `Deconfined control must use exact same two_leg_equilibrium_gauss_legendre_ti estimator`,
+      )
+      const expectedCtrlN = c.lattice === 'D4' ? 4 * c.size * c.size : c.size * c.size
+      assert(c.vortex_coclosed_sheet_n_plaq === expectedCtrlN, `Control sheet plaquette count mismatch on ${c.lattice}`)
+      assert(
+        Number.isFinite(c.vortex_coclosed_sheet_total_f_v) &&
+          Number.isFinite(c.vortex_coclosed_sheet_total_f_v_err) &&
+          c.vortex_coclosed_sheet_total_f_v_err > 0 &&
+          Number.isFinite(c.vortex_coclosed_sheet_hysteresis) &&
+          Number.isFinite(c.vortex_coclosed_sheet_hysteresis_z),
+        `Deconfined control TI metrics must be finite on ${c.lattice}`,
+      )
+      const ctrlSig = c.vortex_coclosed_sheet_total_f_v / c.vortex_coclosed_sheet_total_f_v_err
+      assert(Math.abs(ctrlSig - c.significance_sigma) < 1e-6, `Control significance_sigma mismatch on ${c.lattice}`)
+      assert(
+        c.vortex_coclosed_sheet_total_f_v > 2.0 && ctrlSig > 5.0,
+        `Deconfined control ${c.lattice} ${c.group} L=${c.size} beta=${c.beta} failed > 5 sigma positive F_v > 2.0 gate (F_v=${c.vortex_coclosed_sheet_total_f_v.toFixed(3)} +/- ${c.vortex_coclosed_sheet_total_f_v_err.toFixed(3)}, ${ctrlSig.toFixed(2)} sigma)`,
+      )
+      assert(
+        c.vortex_coclosed_sheet_hysteresis_z <= 3.5 ||
+          c.vortex_coclosed_sheet_hysteresis / (c.size * c.size) <= 0.10,
+        `Deconfined control ${c.lattice} TI hysteresis too large (${c.vortex_coclosed_sheet_hysteresis_z.toFixed(2)}z)`,
+      )
+    }
+    assert(seenControlLats.size === 2, 'Deconfined controls must cover both Z4 and D4')
+
+    if (!CLI.allowSmoke && confinedFvPerArea.length > 0) {
+      const meanConf = confinedFvPerArea.reduce((a, b) => a + b, 0) / confinedFvPerArea.length
+      const errMeanConf = Math.sqrt(confinedFvPerAreaVar.reduce((a, b) => a + b, 0)) / confinedFvPerArea.length
+      assert(
+        Math.abs(meanConf) < 0.05 && Math.abs(meanConf) <= 3.5 * Math.max(errMeanConf, 0.01),
+        `Confined ensemble mean F_v/A inconsistent with 0 (mean=${meanConf.toFixed(4)} +/- ${errMeanConf.toFixed(4)})`,
+      )
     }
 
     assert(seenSeries.size === 4, `Expected all 4 (D4/Z4 x SU(2)/SU(3)) series, got ${seenSeries.size}`)
@@ -1514,12 +1668,15 @@ runGate(
     const univSummary = raw.continuum_universality_checks
       .map((u) => `${u.group}:${(u.tension_sigma ?? 0).toFixed(2)}sigma`)
       .join(', ')
+    const ctrlSummary = raw.deconfined_vortex_controls
+      .map((c) => `${c.lattice}:${c.vortex_coclosed_sheet_total_f_v.toFixed(2)}(${c.significance_sigma.toFixed(1)}sig)`)
+      .join(', ')
 
     return (
       `Audited ${raw.runs.length} ${raw.mode}-mode runs (APE err=${raw.self_tests.max_ape_smear_gauge_err.toExponential(2)}, ` +
       `flow err=${raw.self_tests.max_wilson_flow_gauge_err.toExponential(2)}, su3_twist=${raw.self_tests.max_su3_im_twist_err.toExponential(2)}, ` +
-      `coclosed_err=0, mono=ALL, t0>0=${positiveT0}/${raw.runs.length}, 0++=${positiveM0}/${raw.runs.length}, ` +
-      `2++=${positiveM2}/${raw.runs.length}, D4-Z4=[${univSummary}], Tier C honest=true)`
+      `coclosed_err=0, curve_mono=ALL, t0>0=${positiveT0}/${raw.runs.length}, 0++=${positiveM0}/${raw.runs.length}, ` +
+      `2++=${positiveM2}/${raw.runs.length}, D4-Z4=[${univSummary}], deconf_ctrl=[${ctrlSummary}], Tier C honest=true)`
     )
   },
 )
