@@ -125,6 +125,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/bare-u-multibody-4d-persistence.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier8-empirical-valence-protocol.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier9-empirical-benchmark.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/multiscale-hierarchies.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

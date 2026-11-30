@@ -1380,7 +1380,19 @@ private def manifest_Frontier9QualiaIndependence : List Unit := [
   checkHeadline (@Vibe.Frontier9.thm_f9_qi_empirical_pci_valence_orthogonality)
 ]
 
-/-- Complete `951`-theorem manifest aggregator summing ALL `103` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.MultiscaleHierarchies` (8 headline theorems). -/
+private def manifest_MultiscaleHierarchies : List Unit := [
+  checkHeadline (@Vibe.Multiscale.thm_ms_rg_tower_error_composition),
+  checkHeadline (@Vibe.Multiscale.thm_ms_causal_emergence_and_downward_compatibilism),
+  checkHeadline (@Vibe.Multiscale.thm_ms_autopoietic_markov_blanket_open_sink),
+  checkHeadline (@Vibe.Multiscale.thm_ms_encapsulated_hoisting_nonassoc_and_escrow),
+  checkHeadline (@Vibe.Multiscale.thm_ms_hyperbolic_binding_vs_euclidean_horizon),
+  checkHeadline (@Vibe.Multiscale.thm_ms_bandwidth_cap_forces_polycentric_federation),
+  checkHeadline (@Vibe.Multiscale.thm_ms_maximal_architecture_bounds),
+  checkHeadline (@Vibe.Multiscale.thm_ms_epistemic_tier_and_qualia_quarantine)
+]
+
+/-- Complete `959`-theorem manifest aggregator summing ALL `104` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1484,4 +1496,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Frontier9D4PerturbationCoupling.length +
   manifest_Frontier9CosmoBackreaction.length +
   manifest_Frontier9YukawaHierarchy.length +
-  manifest_Frontier9QualiaIndependence.length
+  manifest_Frontier9QualiaIndependence.length +
+  manifest_MultiscaleHierarchies.length

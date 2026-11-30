@@ -101,6 +101,7 @@ import Vibe.Frontier9D4PerturbationCoupling
 import Vibe.Frontier9CosmoBackreaction
 import Vibe.Frontier9YukawaHierarchy
 import Vibe.Frontier9QualiaIndependence
+import Vibe.MultiscaleHierarchies
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -175,6 +176,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.Frontier9CosmoBackreaction`: Inhomogeneous radiation `a^{-4}` decay (`≥ 10^{10}` dilution `≤ 10^{-40}`), algebraic unimodular traceless splitting (`c g ↦ 0`, `T_rad ↦ T_rad`), `{3,4,3,4}` Cheeger holographic dark energy `w_0 ∈ (-0.91, -0.87)` & `w_a > 0`, Hubble tracking vs static `10^{120}` divergence, Weinberg `500/729` turnaround bound, and honest Tier-A/B/C Why-Now split
 - `Vibe.Frontier9YukawaHierarchy`: Exact `{3,4,3,4}` Coxeter geodesic step `cosh ℓ = 3`, `ε_step = 3 - 2√2` bridged to `Vibe.CoxeterTransport`, Georgi-Jarlskog `SO(10)` GUT ratios & determinant invariance, exact `Z_3` Koide `Q = 2/3` invariant, Type-I seesaw invariants, Froggatt-Nielsen `ε`-independent CKM scaling, and `smFlavorObs`-reconciled log-mass SSE accounting
 - `Vibe.Frontier9QualiaIndependence`: Structural `PhysicalIso` all-time preservation, explicit `Fin 4` inverted-qualia `M_inv` and zombie `M_null` models, Formal Hard-Problem Model-Theoretic Independence Theorem, `AxiomE` uniqueness under calibrated `C`-odd matching, and concrete Wilcoxon `AUC = 1` + balanced `±V` PCI-valence orthogonality calibrated to Casali (2013) & Sarasso (2015)
+- `Vibe.MultiscaleHierarchies`: Multiscale RG tower commutation error composition & `[[24, 1, 8]]_3` protected subspace closure, Causal Emergence 2.0 scale apportioning & reversible-embedded 3-scale witness, Markov-blanket conditional independence & open-sink Landauer autopoietic viability, lawful categorical lenses vs non-associative encapsulated hoisting & commuting-interface escrow closure, `{3,4,3,4}` `O(log N)` hyperbolic binding vs `d`-dim Euclidean `N^(1/d)` horizon & cubic crossover, 24-slot degree cap forcing polycentric hyperbolic federation over monolithic hubs, Ashby/pigeonhole + conservation/light-cone maximal-architecture bounds with a 7-tier witness, and Tier A/B/C epistemic separation with phenomenal/theological quarantine
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

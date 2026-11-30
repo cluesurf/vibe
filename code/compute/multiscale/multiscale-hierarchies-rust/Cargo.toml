@@ -1,0 +1,10 @@
+[package]
+name = "multiscale-hierarchies-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust connected-fabric multiscale renormalization, conservative HMM/AMR, discrete balanced-ternary HashLife, Causal Emergence 2.0, reversible ternary autopoiesis, escrow hoisting, and per-node hyperbolic routing benchmark on {3,4,3,4}"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
