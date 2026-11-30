@@ -44,6 +44,7 @@
     "check:layers": "npx tsx --no-warnings=ExperimentalWarning task/check-layers.ts",
     "check:model-table": "npx tsx --no-warnings=ExperimentalWarning task/check-model-table.ts",
     "check:verify": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=all",
+    "check:oracles": "npx tsx --no-warnings=ExperimentalWarning test/verify/external-oracle-cross-check.ts --require-live-oracles",
     "check:verify:universality": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=universality",
     "check:verify:sm": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=standard-model",
     "check:verify:gravity": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=gravity",

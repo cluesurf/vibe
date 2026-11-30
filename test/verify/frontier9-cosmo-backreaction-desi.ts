@@ -93,59 +93,60 @@ type DesiBaoDatum =
       readonly corrR: number
     }
 
-// DESI Collaboration (Adame et al. 2024), arXiv:2404.03002, JCAP 02 (2025) 021, Table 1
+// Official Cobaya DESI DR1 BAO release (desi_2024_gaussian_bao_ALL_GCcomb_{mean,cov}.txt;
+// Adame et al. 2024, arXiv:2404.03002, JCAP 02 (2025) 021), full precision (zero Table-1 rounding).
 const DESI_DR1_BAO: readonly DesiBaoDatum[] = [
-  { kind: 'iso', tracer: 'BGS', zEff: 0.295, dvRd: 7.93, sigmaDv: 0.15 },
+  { kind: 'iso', tracer: 'BGS', zEff: 0.295, dvRd: 7.92512927, sigmaDv: 0.15074178087 },
   {
     kind: 'aniso',
     tracer: 'LRG1',
     zEff: 0.51,
-    dmRd: 13.62,
-    sigmaDm: 0.25,
-    dhRd: 20.98,
-    sigmaDh: 0.61,
-    corrR: -0.445,
+    dmRd: 13.6200308,
+    sigmaDm: 0.251925036469,
+    dhRd: 20.98334647,
+    sigmaDh: 0.610711679928,
+    corrR: -0.445447762165,
   },
   {
     kind: 'aniso',
     tracer: 'LRG2',
     zEff: 0.706,
-    dmRd: 16.85,
-    sigmaDm: 0.32,
-    dhRd: 20.08,
-    sigmaDh: 0.6,
-    corrR: -0.42,
+    dmRd: 16.84645313,
+    sigmaDm: 0.319336363416,
+    dhRd: 20.07872919,
+    sigmaDh: 0.595356326917,
+    corrR: -0.420475269166,
   },
   {
     kind: 'aniso',
     tracer: 'LRG3+ELG1',
     zEff: 0.93,
-    dmRd: 21.71,
-    sigmaDm: 0.28,
-    dhRd: 17.88,
-    sigmaDh: 0.35,
-    corrR: -0.389,
+    dmRd: 21.70841761,
+    sigmaDm: 0.28207715877,
+    dhRd: 17.87612922,
+    sigmaDh: 0.346317315478,
+    corrR: -0.389105423117,
   },
   {
     kind: 'aniso',
     tracer: 'ELG2',
     zEff: 1.317,
-    dmRd: 27.79,
-    sigmaDm: 0.69,
-    dhRd: 13.82,
-    sigmaDh: 0.42,
-    corrR: -0.444,
+    dmRd: 27.78720817,
+    sigmaDm: 0.690340392126,
+    dhRd: 13.82372285,
+    sigmaDh: 0.422220911372,
+    corrR: -0.443966887901,
   },
-  { kind: 'iso', tracer: 'QSO', zEff: 1.491, dvRd: 26.07, sigmaDv: 0.67 },
+  { kind: 'iso', tracer: 'QSO', zEff: 1.491, dvRd: 26.07217182, sigmaDv: 0.668681531822 },
   {
     kind: 'aniso',
     tracer: 'Lya QSO',
     zEff: 2.33,
-    dmRd: 39.71,
-    sigmaDm: 0.94,
-    dhRd: 8.52,
-    sigmaDh: 0.17,
-    corrR: -0.477,
+    dmRd: 39.70838281,
+    sigmaDm: 0.943267156218,
+    dhRd: 8.52256583,
+    sigmaDh: 0.170839236418,
+    corrR: -0.477500000388,
   },
 ]
 
@@ -805,7 +806,7 @@ function runGate2CheegerHdeAndWeinberg(): void {
   // 2b. Scale-invariant Hubble-horizon tracking ratio + Hsu w = 0 no-go
   const hdeTrack = (c: number, mPl: number, H: number): number =>
     (3 * c * c * mPl * mPl * H * H) / (3 * mPl * mPl * H * H)
-  const trackErr = Math.abs(hdeTrack(C_CHEEGER_LOWER, 2.435e18, 1.44e-42) - H_CHEEGER_LOWER)
+  const trackErr = Math.abs(hdeTrack(C_CHEEGER_LOWER, 2.4353232e18, 1.44e-42) - H_CHEEGER_LOWER)
   assert(trackErr < 1e-15, 'exact scale-invariant Hubble tracking ratio = h_R')
 
   // 2c. Weinberg's exact 500/729 spherical collapse bound

@@ -70,6 +70,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/canonical-uv-rule-and-lorentz-bridge.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/challenge5b-mpair-and-fock9-audit.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/open-line-bell-zeno-born-counting.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/external-oracle-cross-check.ts', strictStandalone: true },
   // Universality, spectral bounds & bare-U computability
   { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: false },
@@ -336,6 +337,7 @@ function runStage1Typecheck(
 
   // Explicitly enforce --strict --noUncheckedIndexedAccess on verify harness + strict suites
   const strictTargets: string[] = [
+    join(ROOT_DIR, 'code/data/physical-constants.ts'),
     join(ROOT_DIR, 'code/verify/mutant.ts'),
     join(ROOT_DIR, 'code/verify/rss-probe.ts'),
     join(ROOT_DIR, 'task/check-verify.ts'),
