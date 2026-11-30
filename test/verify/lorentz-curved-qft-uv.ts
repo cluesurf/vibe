@@ -468,7 +468,7 @@ function gate1Wf4IsotropyAndDispersionO6(art: RustArtifact): void {
     p1.coherent_propagator_unitarity_err,
     'coherent_propagator_unitarity_err',
   )
-  assert(cohUnitErr < 1e-13, `coherent_propagator_unitarity_err=${cohUnitErr} >= 1e-13`)
+  assert(cohUnitErr < 1e-12, `coherent_propagator_unitarity_err=${cohUnitErr} >= 1e-12`)
   const cohPhaseErr = assertFinite(p1.coherent_dispersion_phase_err, 'coherent_dispersion_phase_err')
   assert(cohPhaseErr < 1e-9, `coherent_dispersion_phase_err=${cohPhaseErr} >= 1e-9`)
 

@@ -561,6 +561,7 @@ fn frob_norm(a: &[f64]) -> f64 {
 struct MultiDofReggeMesh {
     n_verts: usize,
     edges: Vec<(usize, usize)>,
+    simp_verts: Vec<[usize; 5]>,
     simp_edges: Vec<[usize; 10]>,
     tris: Vec<[usize; 3]>,
     tri_is_bnd: Vec<bool>,
@@ -667,6 +668,7 @@ fn build_multi_dof_mesh(
     MultiDofReggeMesh {
         n_verts,
         edges,
+        simp_verts: simplices,
         simp_edges,
         tris,
         tri_is_bnd,
@@ -1087,9 +1089,61 @@ fn compute_full_vertex_hessian_parallel(
     hess
 }
 
+/// Signed 4x4 determinant via partial-pivoting Gaussian elimination (for 4-simplex orientation checks).
+fn det4(mut a: [[f64; 4]; 4]) -> f64 {
+    let mut det = 1.0f64;
+    for col in 0..4 {
+        let mut piv = col;
+        let mut mx = a[col][col].abs();
+        for r in (col + 1)..4 {
+            let v = a[r][col].abs();
+            if v > mx {
+                mx = v;
+                piv = r;
+            }
+        }
+        if mx < 1e-18 {
+            return 0.0;
+        }
+        if piv != col {
+            a.swap(piv, col);
+            det = -det;
+        }
+        let pv = a[col][col];
+        det *= pv;
+        for r in (col + 1)..4 {
+            let f = a[r][col] / pv;
+            for c in (col + 1)..4 {
+                a[r][c] -= f * a[col][c];
+            }
+        }
+    }
+    det
+}
+
+/// Signed chart-space 4-simplex orientation determinants det([q_{v1}-q_{v0}, ..., q_{v4}-q_{v0}]).
+/// Unlike the unsigned Gram determinant det_g = (24 V_4)^2 >= 0, these detect inverted/folded simplices.
+fn simplex_orientations(mesh: &MultiDofReggeMesh, verts_q: &[[f64; 4]]) -> Vec<f64> {
+    mesh.simp_verts
+        .iter()
+        .map(|s| {
+            let q0 = verts_q[s[0]];
+            let mut m = [[0.0f64; 4]; 4];
+            for k in 0..4 {
+                let qk = verts_q[s[k + 1]];
+                for mu in 0..4 {
+                    m[k][mu] = qk[mu] - q0[mu];
+                }
+            }
+            det4(m)
+        })
+        .collect()
+}
+
 fn solve_noncoarse_onshell(
     mesh: &MultiDofReggeMesh,
     verts_q_init: &[[f64; 4]],
+    orig_orient: &[f64],
     alpha: f64,
     lam: f64,
     threads: usize,
@@ -1181,13 +1235,20 @@ fn solve_noncoarse_onshell(
                     trial[vid][mi] += step * dx[4 * iv + mi];
                 }
             }
-            let gt = get_grad(&trial);
-            if gt.iter().all(|v| v.is_finite()) {
-                let nr_l2: f64 = gt.iter().map(|v| v * v).sum::<f64>().sqrt();
-                if nr_l2 < l2_0 {
-                    q = trial;
-                    accepted = true;
-                    break;
+            let trial_orient = simplex_orientations(mesh, &trial);
+            let orient_ok = trial_orient
+                .iter()
+                .zip(orig_orient.iter())
+                .all(|(&o, &o0)| o * o0 > 1e-12);
+            if orient_ok {
+                let gt = get_grad(&trial);
+                if gt.iter().all(|v| v.is_finite()) {
+                    let nr_l2: f64 = gt.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    if nr_l2 < l2_0 {
+                        q = trial;
+                        accepted = true;
+                        break;
+                    }
                 }
             }
             step *= 0.5;
@@ -1277,6 +1338,11 @@ fn extract_block(mat: &[f64], n: usize, r0: usize, nr: usize, c0: usize, nc: usi
     out
 }
 
+/// Common O(alpha) bulk cosmological constant multiplier inside the strict interior-equilibrium
+/// window shared by all 144-simplex 3-level nested 4D Regge stars (both B_4-symmetric nested
+/// 2-level 1-5 Pachner and 2-shell + inner Pachner hierarchies at alpha = 0.01 and 0.02).
+const MATCHED_REGGE_LAM_MULT: f64 = 68.0;
+
 struct ThreeLevelRgHierarchyReport {
     name: &'static str,
     alpha: f64,
@@ -1290,6 +1356,7 @@ struct ThreeLevelRgHierarchyReport {
     flat_hessian_max_abs_eig: f64,
     curved_eom_max_res: f64,
     curved_newton_iters: usize,
+    orientation_flips: usize,
     coupling_b_frob: f64,
     coupling_c_frob: f64,
     coupling_e_frob: f64,
@@ -1332,15 +1399,22 @@ fn analyze_three_level_hierarchy(
     let flat_eigs = sym_eigenvalues(total, &h_flat);
     let flat_hessian_max_abs_eig = flat_eigs.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
 
-    // 2. Curved on-shell background S^4(L) at alpha with matched bulk lambda = 100 * alpha
-    let lam = 100.0 * alpha;
+    // 2. Curved on-shell background S^4(L) at alpha with matched bulk lambda = 68 * alpha
+    let lam = MATCHED_REGGE_LAM_MULT * alpha;
     let r_bnd = (1.0 - alpha).sqrt();
     let q_init: Vec<[f64; 4]> = base_q
         .iter()
         .map(|q| [q[0] * r_bnd, q[1] * r_bnd, q[2] * r_bnd, q[3] * r_bnd])
         .collect();
+    let orig_orient = simplex_orientations(mesh, &q_init);
     let (q_onshell, curved_eom_max_res, curved_newton_iters) =
-        solve_noncoarse_onshell(mesh, &q_init, alpha, lam, threads);
+        solve_noncoarse_onshell(mesh, &q_init, &orig_orient, alpha, lam, threads);
+    let opt_orient = simplex_orientations(mesh, &q_onshell);
+    let orientation_flips = opt_orient
+        .iter()
+        .zip(orig_orient.iter())
+        .filter(|&(&o, &o0)| !(o * o0 > 0.0))
+        .count();
 
     // 3. Full (m + n + p) x (m + n + p) symmetric Hessian
     let mut h_full = compute_full_vertex_hessian_parallel(mesh, &q_onshell, alpha, lam, threads);
@@ -1378,17 +1452,19 @@ fn analyze_three_level_hierarchy(
     let semigroup_frob_err = frob_diff(&s2_of_s1, &s12_direct);
 
     // Independent direct finite-difference Hessian of on-shell action S_on(x, y*(x), z*(x, y*(x)))
-    let dx_fd = 1e-4;
+    let dx_fd = 1e-5;
     let mut h_fd = vec![0.0f64; m * m];
     for col in 0..m {
         let mut qp = q_onshell.clone();
         qp[0][col] += dx_fd;
-        let (qp_opt, _, _) = solve_noncoarse_onshell(mesh, &qp, alpha, lam, threads);
+        let (qp_opt, _, _) =
+            solve_noncoarse_onshell(mesh, &qp, &orig_orient, alpha, lam, threads);
         let gp = eval_multi_dof_regge(mesh, &qp_opt, alpha, lam).grad_q[0];
 
         let mut qm = q_onshell.clone();
         qm[0][col] -= dx_fd;
-        let (qm_opt, _, _) = solve_noncoarse_onshell(mesh, &qm, alpha, lam, threads);
+        let (qm_opt, _, _) =
+            solve_noncoarse_onshell(mesh, &qm, &orig_orient, alpha, lam, threads);
         let gm = eval_multi_dof_regge(mesh, &qm_opt, alpha, lam).grad_q[0];
 
         for row in 0..m {
@@ -1427,6 +1503,7 @@ fn analyze_three_level_hierarchy(
         flat_hessian_max_abs_eig,
         curved_eom_max_res,
         curved_newton_iters,
+        orientation_flips,
         coupling_b_frob,
         coupling_c_frob,
         coupling_e_frob,
@@ -1469,7 +1546,7 @@ struct Part1Report {
 fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Report {
     let (coarse_mesh, coarse_base) = build_coarse_16cell_mesh();
     let alpha02: f64 = 0.02;
-    let lam02: f64 = 100.0 * alpha02;
+    let lam02: f64 = MATCHED_REGGE_LAM_MULT * alpha02;
     let r_bnd02 = (1.0 - alpha02).sqrt();
     let coarse_q02: Vec<[f64; 4]> = coarse_base
         .iter()
@@ -1548,7 +1625,7 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
 
     let extra_alpha01_pachner_100dof = if extra_curvatures {
         let alpha01: f64 = 0.01;
-        let lam01: f64 = 100.0 * alpha01;
+        let lam01: f64 = MATCHED_REGGE_LAM_MULT * alpha01;
         let r_bnd01 = (1.0 - alpha01).sqrt();
         let coarse_q01: Vec<[f64; 4]> = coarse_base
             .iter()
@@ -3123,7 +3200,7 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
 
 fn fmt_hierarchy(h: &ThreeLevelRgHierarchyReport) -> String {
     format!(
-        "{{\n      \"name\": \"{}\",\n      \"alpha\": {},\n      \"n_simplices\": {},\n      \"n_interior_triangles\": {},\n      \"n_boundary_triangles\": {},\n      \"n_coarse_dofs\": {},\n      \"n_mid_dofs\": {},\n      \"n_fine_dofs\": {},\n      \"n_total_dofs\": {},\n      \"flat_hessian_max_abs_eig\": {},\n      \"curved_eom_max_res\": {},\n      \"curved_newton_iters\": {},\n      \"coupling_b_frob\": {},\n      \"coupling_c_frob\": {},\n      \"coupling_e_frob\": {},\n      \"fine_f_min_abs_eig\": {},\n      \"mid_d1_min_abs_eig\": {},\n      \"joint_yz_min_abs_eig\": {},\n      \"a0_coarse_eigs\": {},\n      \"a1_after_fine_eigs\": {},\n      \"s2_of_s1_eigs\": {},\n      \"s12_direct_eigs\": {},\n      \"semigroup_frob_err\": {},\n      \"s2_of_s1_sym_err\": {},\n      \"s12_sym_err\": {},\n      \"schur_vs_direct_fd_err\": {},\n      \"rg_contraction_a1_over_a0\": {},\n      \"rg_contraction_s2_over_a1\": {},\n      \"rg_contraction_s2_over_a0\": {},\n      \"rg_ratio_to_unsubdivided_coarse\": {},\n      \"strict_eigenvalue_contraction\": {}\n    }}",
+        "{{\n      \"name\": \"{}\",\n      \"alpha\": {},\n      \"n_simplices\": {},\n      \"n_interior_triangles\": {},\n      \"n_boundary_triangles\": {},\n      \"n_coarse_dofs\": {},\n      \"n_mid_dofs\": {},\n      \"n_fine_dofs\": {},\n      \"n_total_dofs\": {},\n      \"flat_hessian_max_abs_eig\": {},\n      \"curved_eom_max_res\": {},\n      \"curved_newton_iters\": {},\n      \"orientation_flips\": {},\n      \"coupling_b_frob\": {},\n      \"coupling_c_frob\": {},\n      \"coupling_e_frob\": {},\n      \"fine_f_min_abs_eig\": {},\n      \"mid_d1_min_abs_eig\": {},\n      \"joint_yz_min_abs_eig\": {},\n      \"a0_coarse_eigs\": {},\n      \"a1_after_fine_eigs\": {},\n      \"s2_of_s1_eigs\": {},\n      \"s12_direct_eigs\": {},\n      \"semigroup_frob_err\": {},\n      \"s2_of_s1_sym_err\": {},\n      \"s12_sym_err\": {},\n      \"schur_vs_direct_fd_err\": {},\n      \"rg_contraction_a1_over_a0\": {},\n      \"rg_contraction_s2_over_a1\": {},\n      \"rg_contraction_s2_over_a0\": {},\n      \"rg_ratio_to_unsubdivided_coarse\": {},\n      \"strict_eigenvalue_contraction\": {}\n    }}",
         h.name,
         fmt_f64(h.alpha),
         h.n_simplices,
@@ -3136,6 +3213,7 @@ fn fmt_hierarchy(h: &ThreeLevelRgHierarchyReport) -> String {
         fmt_f64(h.flat_hessian_max_abs_eig),
         fmt_f64(h.curved_eom_max_res),
         h.curved_newton_iters,
+        h.orientation_flips,
         fmt_f64(h.coupling_b_frob),
         fmt_f64(h.coupling_c_frob),
         fmt_f64(h.coupling_e_frob),
@@ -3484,13 +3562,16 @@ fn main() {
         elapsed_sec
     );
     println!(
-        "  Part 1 (3-Level 4D Regge RG): Pachner2(144s,132dof) semi_err={:.2e} H_eff/H_c={:.4}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} H_eff/H_c={:.4}; Bianchi={:.2e} zero_mode={:.2e} spd_loewner={}",
+        "  Part 1 (3-Level 4D Regge RG): Pachner2(144s,132dof) semi_err={:.2e} s2/a0={:.4} flips={}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} s2/a0={:.4} H_eff/H_c={:.4} flips={}; Bianchi={:.2e} zero_mode={:.2e} spd_loewner={}",
         p1.nested_pachner2_132dof.semigroup_frob_err,
-        p1.nested_pachner2_132dof.rg_ratio_to_unsubdivided_coarse,
+        p1.nested_pachner2_132dof.rg_contraction_s2_over_a0,
+        p1.nested_pachner2_132dof.orientation_flips,
         p1.two_shell_pachner_100dof.coupling_c_frob,
         p1.two_shell_pachner_100dof.semigroup_frob_err,
         p1.two_shell_pachner_100dof.schur_vs_direct_fd_err,
+        p1.two_shell_pachner_100dof.rg_contraction_s2_over_a0,
         p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse,
+        p1.two_shell_pachner_100dof.orientation_flips,
         p1.discrete_bianchi_flat_star_res,
         p1.zero_mode_2level_preservation_err,
         p1.zero_mode_2level_strict_loewner_contraction,
@@ -3633,12 +3714,20 @@ mod tests {
         let (m1, q1) = build_nested_pachner2_16cell_mesh();
         assert_eq!(m1.simp_edges.len(), 144);
         assert_eq!(4 * m1.int_verts.len(), 132);
+        assert!(
+            simplex_orientations(&m1, &q1).iter().all(|v| v.abs() > 1e-4),
+            "pachner2 flat mesh has degenerate 4-simplex"
+        );
         let ev1 = eval_multi_dof_regge(&m1, &q1, 0.0, 0.0);
         assert!(ev1.s_int.abs() < 1e-12, "pachner2 flat s_int={}", ev1.s_int);
 
         let (m2, q2) = build_2shell_pachner_nested_mesh();
         assert_eq!(m2.simp_edges.len(), 144);
         assert_eq!(4 * m2.int_verts.len(), 100);
+        assert!(
+            simplex_orientations(&m2, &q2).iter().all(|v| v.abs() > 1e-4),
+            "2shell+pachner flat mesh has degenerate 4-simplex"
+        );
         let ev2 = eval_multi_dof_regge(&m2, &q2, 0.0, 0.0);
         assert!(ev2.s_int.abs() < 1e-12, "2shell+pachner flat s_int={}", ev2.s_int);
     }

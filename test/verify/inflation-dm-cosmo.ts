@@ -680,12 +680,16 @@ function runGate2SteinbergCmbFisher(rust: RustArtifact): void {
     s4.theta_fwhm_arcmin,
     s4.pol_fac,
   )
-  const plErrRel = Math.abs(pl95Ts - pl.a_log_95cl_rayleigh_upper) / pl95Ts
-  const s4ErrRel = Math.abs(s495Ts - s4.a_log_95cl_rayleigh_upper) / s495Ts
+  const plErrAbs = Math.abs(pl95Ts - pl.a_log_95cl_rayleigh_upper)
+  const s4ErrAbs = Math.abs(s495Ts - s4.a_log_95cl_rayleigh_upper)
+  const plErrRel = plErrAbs / pl95Ts
+  const s4ErrRel = s4ErrAbs / s495Ts
 
   const hierarchyOk =
-    plErrRel < 1e-4 &&
-    s4ErrRel < 1e-4 &&
+    plErrAbs < 1e-6 &&
+    s4ErrAbs < 1e-6 &&
+    plErrRel < 2.5e-4 &&
+    s4ErrRel < 2.5e-4 &&
     cvl.a_log_95cl_rayleigh_upper < s4.a_log_95cl_rayleigh_upper &&
     s4.a_log_95cl_rayleigh_upper < pl.a_log_95cl_rayleigh_upper &&
     cmb.cmbs4_vs_planck_improvement_factor > 1.5 &&

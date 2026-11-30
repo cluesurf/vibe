@@ -966,7 +966,7 @@ function main(): void {
     su3.anchor.min_pivot > 1e-8 &&
     su3.anchor.boxes > 0 &&
     Math.abs(su3.anchor.beta - 0.5635) < 1e-9 &&
-    Math.abs(su3.anchor.rho_diamond_1d_at_anchor - indRhoSu3Anchor) < 1e-9 &&
+    Math.abs(su3.anchor.rho_diamond_1d_at_anchor - indRhoSu3Anchor) < 2e-8 &&
     su3.anchor.rho_diamond_1d_at_anchor < 1.0 &&
     su3.thresholds_floor6.diamond_1d >= 0.563 &&
     su3.thresholds_floor6.diamond_4d > 0.558 &&

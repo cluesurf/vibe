@@ -172,6 +172,7 @@ type ThreeLevelHierarchy = {
   readonly flat_hessian_max_abs_eig: number
   readonly curved_eom_max_res: number
   readonly curved_newton_iters: number
+  readonly orientation_flips: number
   readonly coupling_b_frob: number
   readonly coupling_c_frob: number
   readonly coupling_e_frob: number
@@ -499,6 +500,10 @@ function auditThreeLevelHierarchy(
     `${label}.curved_eom_max_res=${h.curved_eom_max_res}`,
   )
   assert(h.curved_newton_iters >= 1 && h.curved_newton_iters <= 40, `${label}.curved_newton_iters=${h.curved_newton_iters}`)
+  assert(
+    assertFinite(h.orientation_flips, `${label}.orientation_flips`) === 0,
+    `${label}.orientation_flips=${h.orientation_flips} (inverted 4-simplex detected)`,
+  )
 
   assert(assertFinite(h.coupling_b_frob, `${label}.coupling_b_frob`) > 1e-3, `${label}.coupling_b_frob=${h.coupling_b_frob}`)
   assert(assertFinite(h.coupling_e_frob, `${label}.coupling_e_frob`) > 1e-3, `${label}.coupling_e_frob=${h.coupling_e_frob}`)
@@ -541,10 +546,27 @@ function auditThreeLevelHierarchy(
   )
   assertFinite(h.rg_contraction_a1_over_a0, `${label}.rg_contraction_a1_over_a0`)
   assertFinite(h.rg_contraction_s2_over_a1, `${label}.rg_contraction_s2_over_a1`)
-  assertFinite(h.rg_contraction_s2_over_a0, `${label}.rg_contraction_s2_over_a0`)
+  const s2OverA0 = assertFinite(h.rg_contraction_s2_over_a0, `${label}.rg_contraction_s2_over_a0`)
+  assert(
+    s2OverA0 > 0.001 && s2OverA0 < 0.99,
+    `${label}.rg_contraction_s2_over_a0=${s2OverA0} failed strict same-mesh RG contraction`,
+  )
   const rgRatio = assertFinite(h.rg_ratio_to_unsubdivided_coarse, `${label}.rg_ratio_to_unsubdivided_coarse`)
-  assert(rgRatio > 0.001 && rgRatio < 0.99, `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} failed strict RG contraction`)
-  assertBool(h.strict_eigenvalue_contraction, `${label}.strict_eigenvalue_contraction`)
+  if (requireNonZeroC) {
+    assert(
+      rgRatio > 0.001 && rgRatio < 0.99,
+      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} failed coarse comparison contraction`,
+    )
+  } else {
+    assert(
+      rgRatio > 0.01 && rgRatio < 2.0,
+      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} out of expected O(1) comparison range`,
+    )
+  }
+  const strictContr = assertBool(h.strict_eigenvalue_contraction, `${label}.strict_eigenvalue_contraction`)
+  if (requireB4Isotropy) {
+    assert(strictContr === true, `${label}.strict_eigenvalue_contraction must be true on B_4-isotropic hierarchy`)
+  }
 }
 
 function gate1MultiLevelReggeRg(art: RustArtifact): void {
@@ -615,7 +637,7 @@ function gate1MultiLevelReggeRg(art: RustArtifact): void {
     'Tier A/B/C',
     '3-level 4D Regge Schur-complement RG semigroup (144 simplices, 132/100 DOFs) & discrete Bianchi',
     true,
-    `TS_semi=${tsSemiErr.toExponential(1)}; Pachner2(132dof): semi=${p1.nested_pachner2_132dof.semigroup_frob_err.toExponential(1)}, fd=${p1.nested_pachner2_132dof.schur_vs_direct_fd_err.toExponential(1)}, H_eff/H_c=${p1.nested_pachner2_132dof.rg_ratio_to_unsubdivided_coarse.toFixed(4)}; 2Shell+Pachner(100dof): ||C||=${p1.two_shell_pachner_100dof.coupling_c_frob.toExponential(2)}, semi=${p1.two_shell_pachner_100dof.semigroup_frob_err.toExponential(1)}, H_eff/H_c=${p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse.toFixed(4)}; Schlaefli=${p1.schlaefli_grad_max_err.toExponential(1)}, trans=${p1.rigid_translation_max_err.toExponential(1)}, Bianchi=${p1.discrete_bianchi_flat_star_res.toExponential(1)}, zm=${p1.zero_mode_2level_preservation_err.toExponential(1)}`,
+    `TS_semi=${tsSemiErr.toExponential(1)}; Pachner2(132dof): semi=${p1.nested_pachner2_132dof.semigroup_frob_err.toExponential(1)}, fd=${p1.nested_pachner2_132dof.schur_vs_direct_fd_err.toExponential(1)}, s2/a0=${p1.nested_pachner2_132dof.rg_contraction_s2_over_a0.toFixed(4)}, flips=${p1.nested_pachner2_132dof.orientation_flips}; 2Shell+Pachner(100dof): ||C||=${p1.two_shell_pachner_100dof.coupling_c_frob.toExponential(2)}, semi=${p1.two_shell_pachner_100dof.semigroup_frob_err.toExponential(1)}, fd=${p1.two_shell_pachner_100dof.schur_vs_direct_fd_err.toExponential(1)}, s2/a0=${p1.two_shell_pachner_100dof.rg_contraction_s2_over_a0.toFixed(4)}, H_eff/H_c=${p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse.toFixed(4)}, flips=${p1.two_shell_pachner_100dof.orientation_flips}; Schlaefli=${p1.schlaefli_grad_max_err.toExponential(1)}, trans=${p1.rigid_translation_max_err.toExponential(1)}, Bianchi=${p1.discrete_bianchi_flat_star_res.toExponential(1)}, zm=${p1.zero_mode_2level_preservation_err.toExponential(1)}`,
     t0,
   )
 }

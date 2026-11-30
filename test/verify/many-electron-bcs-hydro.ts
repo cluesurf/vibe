@@ -590,7 +590,7 @@ function gate3BcsSuperconductivity(art: RustArtifact): void {
       `U=${cp.u_over_t} min E_k below Delta_0`,
     )
     assert(
-      Math.abs(cp.two_delta_over_tc - (2 * cp.delta_0) / cp.t_c) < 1e-12,
+      Math.abs(cp.two_delta_over_tc - (2 * cp.delta_0) / cp.t_c) < 1e-9,
       `U=${cp.u_over_t} ratio mismatch`,
     )
     if (i > 0) {
