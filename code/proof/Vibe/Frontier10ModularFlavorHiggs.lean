@@ -870,7 +870,6 @@ theorem thm_f10_mf_cw_radion_mexican_hat_stability :
       dsimp only [mH2]
       have hXiNe : xi ≠ 0 := ne_of_gt hXiPos
       field_simp [hfNe, hXiNe]
-      ring
     exact ⟨hXiPos, hXiLt1, hCwDeriv, hCwGlobal, hCwMin, hMH2Pos, hMH2Ratio⟩
   have hZ3Reconcile : ∀ ρ : ℝ,
       Complex.normSq (((1 - ρ : ℝ) : ℂ) + (ρ : ℂ) * mlOmegaC) = 1 - 3 * ρ + 3 * ρ ^ 2 ∧
@@ -1225,9 +1224,8 @@ theorem thm_f10_mf_tier_c_honest_boundary :
       rw [Matrix.det_smul, Fintype.card_fin]
     have hMcH : Mcᴴ = (c : ℂ) • Mᴴ := by
       ext i j
-      simp [Mc, Matrix.conjTranspose_apply, Matrix.smul_apply, smul_eq_mul, Complex.star_def,
+      simp [Mc, Matrix.conjTranspose_apply, Matrix.smul_apply, smul_eq_mul,
         Complex.conj_ofReal]
-      ring
     have hGram : Mcᴴ * Mc = ((c ^ 2 : ℝ) : ℂ) • (Mᴴ * M) := by
       rw [hMcH]
       dsimp only [Mc]
@@ -1237,13 +1235,12 @@ theorem thm_f10_mf_tier_c_honest_boundary :
       ext i j
       by_cases hij : i = j
       · subst hij
-        simp [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul, Complex.ofReal_mul]
-      · simp [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul, hij]
+        simp [Matrix.smul_apply, smul_eq_mul, Complex.ofReal_mul]
+      · simp [Matrix.smul_apply, smul_eq_mul, hij]
     have hRatio : ∀ i j : Fin 3, lam j ≠ 0 → (c ^ 2 * lam i) / (c ^ 2 * lam j) = lam i / lam j := by
       intro i j hj
       have hc2 : c ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hc)
       field_simp [hc2, hj]
-      ring
     have hShift : ∀ i : Fin 3, lam i ≠ 0 → c ≠ 1 → c ^ 2 * lam i ≠ lam i := by
       intro i hi hc1 hEq
       have hC2 : c ^ 2 = 1 := by
@@ -1281,7 +1278,6 @@ theorem thm_f10_mf_tier_c_honest_boundary :
       have hVal : (alpha / xi) * (1 / (2 * beta)) = 1 := by
         dsimp only [xi]
         field_simp [hBNe, hAlphaNe]
-        ring
       rw [hVal, abs_one]
     have hDAPlus :
         HasDerivAt (fun aPlus : ℝ => (aPlus - alphaMinus) / (2 * beta)) (1 / (2 * beta)) alphaPlus := by
@@ -1297,9 +1293,7 @@ theorem thm_f10_mf_tier_c_honest_boundary :
       refine ⟨?_, ?_⟩
       · dsimp only [xi, alpha]
         field_simp [hBNe, hSubNe]
-        ring
       · field_simp [hBNe, hXiNe]
-        ring
     have hBound : beta ≤ alphaPlus →
         1 / (2 * xi) ≤ |(alphaPlus / xi) * (1 / (2 * beta))| ∧
         (xi < 1 / 20 → (10 : ℝ) < |(alphaPlus / xi) * (1 / (2 * beta))|) := by

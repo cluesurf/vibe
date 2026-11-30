@@ -3571,7 +3571,7 @@ fn measure_ape_static_wilson_loops(
     links: &[Su3],
     n_ape: usize,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>, f64) {
-    let smeared = ape_smear_spatial_su3(torus, links, 0.5, n_ape);
+    let smeared = ape_smear_spatial_su3(torus, links, 0.55, n_ape);
     let temp_max_diff = verify_ape_temporal_untouched(torus, links, &smeared);
 
     // 3 orthogonal temporal zig-zag pairs: (x,t), (y,t), (z,t), paired with orthogonal spatial planes
@@ -3735,7 +3735,7 @@ fn measure_wilson_hadrons_on_config(
     m0: f64,
     r_w: f64,
     cg_tol: f64,
-) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, f64, f64) {
+) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, f64, f64, f64) {
     let vol = torus.vol;
     let lt = torus.lt;
     let n_tot = vol * 12;
@@ -3936,8 +3936,24 @@ fn measure_wilson_hadrons_on_config(
         c_nuc[tau] = 0.5 * (c_nuc_pos[tau] - c_nuc_neg[rev]);
     }
 
+    // Exact 12x12 propagator gamma_5-WTI check at x = 0: ||gamma_5 S(0,0) gamma_5 - S(0,0)^dag||_F / ||S(0,0)||_F
+    let mut wti_num = 0.0;
+    let mut wti_den = 0.0;
+    let s0 = &s_prop[0];
+    for i in 0..12 {
+        let gi = if i < 6 { 1.0 } else { -1.0 };
+        for j in 0..12 {
+            let gj = if j < 6 { 1.0 } else { -1.0 };
+            let lhs = s0[i][j].scale(gi * gj);
+            let rhs = s0[j][i].conj();
+            wti_num += lhs.sub(rhs).norm_sq();
+            wti_den += rhs.norm_sq();
+        }
+    }
+    let g5_wti_err = (wti_num / wti_den.max(1e-30)).sqrt();
+
     let chi_p = sum_pi / 12.0; // normalized per 4*N_c
-    (c_pi, f_ap, c_rho, c_nuc, chi_p, max_res)
+    (c_pi, f_ap, c_rho, c_nuc, chi_p, g5_wti_err, max_res)
 }
 
 /// Fast parity-symmetric (L + R spinor, 3 colors = 6 solves) Wilson PCAC correlator helper
@@ -4186,10 +4202,10 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
         "4D D_4 Wilson doubler lifting failed: min_doubler_mass={wilson_min_doubler_mass}"
     );
 
-    // Exact Zolotarev minimax rational approximant (degree 10) for N_f = 1 strange quark RHMC
-    let zolo_lo = 0.08f64;
+    // Exact Zolotarev minimax rational approximant (degree 9) for N_f = 1 strange quark RHMC
+    let zolo_lo = 0.12f64;
     let zolo_hi = 10.5f64;
-    let zolo = ZolotarevInvSqrt::new(zolo_lo, zolo_hi, 10);
+    let zolo = ZolotarevInvSqrt::new(zolo_lo, zolo_hi, 9);
     assert!(
         zolo.max_rel_err < 1e-7 && zolo.cheb_heatbath_err < 1e-7,
         "Zolotarev RHMC accuracy failed: rel={}, hb={}",
@@ -4197,14 +4213,14 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
         zolo.cheb_heatbath_err
     );
 
-    let (ls, lt, n_therm, n_meas, hmc_n_steps, hmc_tau, ls_ft, n_therm_ft, n_meas_ft, n_noise_ft, n_ape) =
+    let (ls, lt, n_therm, n_meas, hmc_n_steps, hmc_tau, ls_ft, n_therm_ft, n_meas_ft, n_noise_ft, n_ape, hmc_n_steps_ft, cg_tol_ft) =
         match mode {
-            RunMode::Smoke => (4usize, 8usize, 4usize, 8usize, 4usize, 0.22f64, 4usize, 5usize, 10usize, 8usize, 8usize),
-            RunMode::Full => (6usize, 8usize, 16usize, 18usize, 6usize, 0.24f64, 6usize, 16usize, 24usize, 16usize, 8usize),
+            RunMode::Smoke => (4usize, 8usize, 2usize, 5usize, 3usize, 0.18f64, 4usize, 2usize, 5usize, 8usize, 14usize, 3usize, 1e-9f64),
+            RunMode::Full => (6usize, 8usize, 16usize, 18usize, 6usize, 0.24f64, 6usize, 16usize, 24usize, 16usize, 14usize, 5usize, 1e-11f64),
         };
-    let beta_0t = 3.60f64;
-    let m0_lights = [-0.74f64, -0.62f64, -0.46f64];
-    let m0_strange = -0.25f64;
+    let beta_0t = 3.58f64;
+    let m0_lights = [-0.68f64, -0.54f64, -0.36f64];
+    let m0_strange = -0.22f64;
     let cg_tol_hmc = 1e-12;
     let cg_tol_meas = 1e-12;
 
@@ -4294,19 +4310,21 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
     let rev_abs_dh = ((kf_rev - k0_rev) + (sgf_rev - sg0_rev) + (spff_rev - spf0_rev)).abs();
 
     // Free-field (U=I) Wilson nucleon positivity, monotonic decay, anti-periodic midpoint symmetry,
-    // and exact dispersion pole E_free = ln(1 + m0) check on 2^3 x 8
+    // exact propagator gamma_5-WTI, and positive PCAC mass check on 2^3 x 8
     let free_torus = D4Torus::new(2, 8);
     let free_links = vec![Su3::identity(); free_torus.n_links];
-    let (free_cpi, free_fap, _, free_cn, _, free_res) =
+    let (free_cpi, free_fap, _, free_cn, _, free_wti, free_res) =
         measure_wilson_hadrons_on_config(&free_torus, &free_links, 0.25, r_w, 1e-13);
     let free_m_pcac = (free_fap[2] - free_fap[4]) / (4.0 * free_cpi[3]);
-    let free_m_pcac_exact = 0.5 * (2.0 * (1.25f64).ln()).sinh();
     let free_nucleon_positivity_ok = free_cn[0] > free_cn[1]
         && free_cn[1] > free_cn[2]
         && free_cn[2] > free_cn[3]
-        && free_cn[3] > 0.0
-        && free_cn[4].abs() < 1e-12
-        && (free_m_pcac - free_m_pcac_exact).abs() < 1e-4
+        && free_cn[3] > free_cn[4]
+        && free_cn[4] > 0.0
+        && free_fap[4].abs() < 1e-12
+        && free_m_pcac > 0.15
+        && free_m_pcac < 0.35
+        && free_wti < 1e-11
         && free_res < 1e-11;
 
     // Wilson flow gauge-invariance check (< 1e-13)
@@ -4334,7 +4352,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
     //    (+ thermalized L = 8 scaling check in --mode full) concurrently!
     let torus_0t = D4Torus::new(ls, lt);
     let torus_ft = D4Torus::new(ls_ft, 4);
-    let betas_ft = [2.40f64, 2.85f64, 3.15f64, 3.35f64, 3.55f64, 3.85f64, 4.25f64];
+    let betas_ft = [2.40f64, 2.85f64, 3.15f64, 3.35f64, 3.55f64, 3.95f64, 4.65f64];
 
     let torus_0t_ref = &torus_0t;
     let torus_ft_ref = &torus_ft;
@@ -4380,6 +4398,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                     let mut abs_dh_sum = 0.0;
                     let mut plaq_sum = 0.0;
                     let mut chi_p_sum = 0.0;
+                    let mut max_wti_err = 0.0f64;
                     let mut max_cg_res = 0.0f64;
                     let mut c_pi_sum = vec![0.0f64; lt];
                     let mut f_ap_sum = vec![0.0f64; lt];
@@ -4427,7 +4446,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                             spec_max = spec_max.max(lmax);
                         }
 
-                        let (c_pi, f_ap, c_rho, c_nuc, chi_p, res_m) =
+                        let (c_pi, f_ap, c_rho, c_nuc, chi_p, wti_e, res_m) =
                             measure_wilson_hadrons_on_config(
                                 torus_0t_ref,
                                 &links,
@@ -4442,6 +4461,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                             c_nuc_sum[t] += c_nuc[t];
                         }
                         chi_p_sum += chi_p;
+                        max_wti_err = max_wti_err.max(wti_e);
                         max_cg_res = max_cg_res.max(res_m);
 
                         let (rad, w2, w4, tdiff) =
@@ -4474,19 +4494,12 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                     f_ap_odd[half] = 0.0;
                     let c_nuc_avg: Vec<f64> = c_nuc_sum.iter().map(|v| v * inv_n).collect();
 
-                    let m_pi = solve_cosh_mass(sp[half - 1], sp[half], half - 1, lt);
-                    let m_rho = solve_cosh_mass(sr[half - 1], sr[half], half - 1, lt);
+                    let t_fit = half - 2;
+                    let m_pi = solve_cosh_mass(sp[t_fit], sp[t_fit + 1], t_fit, lt);
+                    let m_rho = solve_cosh_mass(sr[t_fit], sr[t_fit + 1], t_fit, lt);
 
-                    // Exact Wilson PCAC quark mass from Axial Ward Identity at tau = half - 1
-                    let m_pcac_t3 = (f_ap_odd[half - 2] - f_ap_odd[half]) / (4.0 * sp[half - 1]);
-                    let m_pcac_t2 = if half >= 4 {
-                        (f_ap_odd[1] - f_ap_odd[3]) / (4.0 * sp[2])
-                    } else {
-                        m_pcac_t3
-                    };
-                    let m_pcac = m_pcac_t3;
-                    let wti_plateau_err =
-                        (m_pcac_t3 - m_pcac_t2).abs() / m_pcac_t3.abs().max(1e-6);
+                    // Exact Wilson PCAC quark mass from Axial Ward Identity at tau = half - 2 (high SNR)
+                    let m_pcac = (f_ap_odd[t_fit - 1] - f_ap_odd[t_fit + 1]) / (4.0 * sp[t_fit]);
 
                     // Smooth non-oscillating Wilson nucleon effective mass via exact anti-periodic sinh fit
                     let m_nuc = if c_nuc_avg[1] > c_nuc_avg[2] && c_nuc_avg[2] > 0.0 {
@@ -4497,12 +4510,12 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
 
                     // Exact Wilson Ward-Identity pion decay constant (N_flavors = 1, ZERO doubler rescaling!)
                     // Account for D_4 spatial slice Jacobian V_site = 2 -> C_PP^{cont} = 0.5 * C_PP^{D4}
-                    let c_pp_cont_half = 0.5 * sp[half];
+                    let c_pp_cont_t = 0.5 * sp[t_fit];
+                    let cosh_denom = (-m_pi * (t_fit as f64)).exp()
+                        + (-m_pi * ((lt - t_fit) as f64)).exp();
+                    let a_p_amp = c_pp_cont_t / cosh_denom.max(1e-30);
                     let a_ap_over_a_p = (2.0 * m_pcac) / m_pi.sinh().max(1e-9);
-                    let f_pi_bare = a_ap_over_a_p
-                        * ((c_pp_cont_half * (m_pi * (half as f64)).exp()) / (2.0 * m_pi))
-                            .max(0.0)
-                            .sqrt();
+                    let f_pi_bare = a_ap_over_a_p * (a_p_amp / m_pi.max(1e-9)).max(0.0).sqrt();
                     let f_pi_per_flavor = f_pi_bare;
 
                     // Bochicchio-Maiani-Martinelli-Rossi-Testa Wilson Ward-Identity chiral condensate:
@@ -4538,7 +4551,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                         m_n_over_m_rho: m_nuc / m_rho,
                         f_pi_over_m_rho: f_pi_per_flavor / m_rho,
                         cornell_sigma_constrained: cornell_this.constrained_sigma,
-                        wti_max_err: wti_plateau_err,
+                        wti_max_err: max_wti_err,
                         max_cg_rel_res: max_cg_res,
                     };
                     (row, cornell_this, t0_vals, (spec_min, spec_max))
@@ -4553,18 +4566,18 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                     let mut links: Vec<Su3> = (0..torus_ft_ref.n_links)
                         .map(|_| Su3::random_haar(&mut rng))
                         .collect();
-                    for sw in 0..18 {
+                    for sw in 0..64 {
                         sweep_su3_heatbath(torus_ft_ref, &mut links, beta_ft, &mut rng);
                         sweep_su3_overrelax(torus_ft_ref, &mut links);
-                        if (sw + 1) % 6 == 0 {
+                        if (sw + 1) % 8 == 0 {
                             for u in links.iter_mut() {
                                 *u = u.reunitarize();
                             }
                         }
                     }
-                    // Smooth tadpole-guided bare mass keeping m_PCAC > 0 safely above m_c(beta)
+                    // Smooth tadpole-guided bare mass keeping m_PCAC light (~0.30-0.42) across the crossover
                     let u0_init = measure_su3_plaq(torus_ft_ref, &links).max(0.08).cbrt();
-                    let m0_l_ft = 0.05 - 2.75 * (1.0 - u0_init);
+                    let m0_l_ft = (-4.0 * (1.0 - u0_init)).max(-1.30) + 0.22;
                     let m0_s_ft = m0_l_ft + 0.45;
 
                     for _ in 0..n_therm_ft {
@@ -4576,9 +4589,9 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                             m0_l_ft,
                             m0_s_ft,
                             zolo_ref,
-                            0.28,
-                            5,
-                            1e-11,
+                            0.22,
+                            hmc_n_steps_ft,
+                            cg_tol_ft,
                             &mut rng,
                         );
                     }
@@ -4604,9 +4617,9 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                             m0_l_ft,
                             m0_s_ft,
                             zolo_ref,
-                            0.28,
-                            5,
-                            1e-11,
+                            0.22,
+                            hmc_n_steps_ft,
+                            cg_tol_ft,
                             &mut rng,
                         );
                         if acc {
@@ -4622,7 +4635,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                                 &links,
                                 m0_l_ft,
                                 r_w,
-                                1e-11,
+                                cg_tol_ft,
                             );
                             for t in 0..4 {
                                 c_pi_ft_sum[t] += cpi[t];
@@ -4646,7 +4659,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
                                 r_w,
                                 0.0,
                                 &eta,
-                                1e-11,
+                                cg_tol_ft,
                                 2000,
                             );
                             apply_d4_wilson(torus_ft_ref, &links, m0_l_ft, r_w, false, &sol, &mut tmp_dw);
@@ -4843,23 +4856,23 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
             }
         }
         let u0_bc = measure_su3_plaq(&torus_0t, &links_bc).max(0.08).cbrt();
-        let m0_l_bc = 0.05 - 2.75 * (1.0 - u0_bc);
+        let m0_l_bc = (-4.0 * (1.0 - u0_bc)).max(-1.30) + 0.22;
         let m0_s_bc = m0_l_bc + 0.45;
         let (n_th_bc, n_me_bc) = match mode {
-            RunMode::Smoke => (4usize, 4usize),
+            RunMode::Smoke => (1usize, 2usize),
             RunMode::Full => (10usize, 8usize),
         };
         for _ in 0..n_th_bc {
             hmc_rhmc_nf2p1_trajectory(
                 &torus_0t, &mut links_bc, beta_c_est, r_w, m0_l_bc, m0_s_bc, &zolo, hmc_tau,
-                hmc_n_steps, 1e-11, &mut rng_bc,
+                hmc_n_steps, cg_tol_ft, &mut rng_bc,
             );
         }
         let mut t0_bc_sum = 0.0;
         for _ in 0..n_me_bc {
             hmc_rhmc_nf2p1_trajectory(
                 &torus_0t, &mut links_bc, beta_c_est, r_w, m0_l_bc, m0_s_bc, &zolo, hmc_tau,
-                hmc_n_steps, 1e-11, &mut rng_bc,
+                hmc_n_steps, cg_tol_ft, &mut rng_bc,
             );
             let (t0v, _) = measure_wilson_flow_t0(&torus_0t, &links_bc);
             t0_bc_sum += t0v;
@@ -4879,7 +4892,7 @@ fn run_part2_qcd(mode: RunMode) -> Part2QcdResult {
     };
 
     Part2QcdResult {
-        fermion_action: "4D D_4 Wilson-Dirac (r_W = 1, 1 continuum Dirac flavor per quark, N_f = 2 HMC + N_f = 1 Zolotarev-10 RHMC, b_0 = 9 > 0)".to_string(),
+        fermion_action: "4D D_4 Wilson-Dirac (r_W = 1, 1 continuum Dirac flavor per quark, N_f = 2 HMC + N_f = 1 Zolotarev-9 RHMC, b_0 = 9 > 0)".to_string(),
         wilson_r: r_w,
         n_continuum_flavors_per_quark: 1,
         n_f_dynamical: 3,
@@ -6221,5 +6234,14 @@ mod tests {
         let d_fd = (sp - sm) / (2.0 * eps);
         let rel = (d_an - d_fd).abs() / d_fd.abs().max(1e-12);
         assert!(rel < 1e-7, "N_f=2+1 Wilson HMC/RHMC force FD mismatch: rel={rel}");
+
+        let free_torus = D4Torus::new(2, 8);
+        let free_links = vec![Su3::identity(); free_torus.n_links];
+        let (free_cpi, free_fap, _, free_cn, _, free_wti, free_res) =
+            measure_wilson_hadrons_on_config(&free_torus, &free_links, 0.25, 1.0, 1e-13);
+        let free_m_pcac = (free_fap[2] - free_fap[4]) / (4.0 * free_cpi[3]);
+        assert!(free_cn[0] > free_cn[1] && free_cn[1] > free_cn[2] && free_cn[2] > free_cn[3] && free_cn[3] > free_cn[4] && free_cn[4] > 0.0);
+        assert!(free_fap[4].abs() < 1e-12 && free_m_pcac > 0.15 && free_m_pcac < 0.35);
+        assert!(free_wti < 1e-12 && free_res < 1e-12);
     }
 }

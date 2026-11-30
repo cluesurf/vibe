@@ -1755,7 +1755,7 @@ fn continuum_scalar_pv_form_factors(
             let cr = pv_c[r];
             let m2 = pv_m2[r];
             let del = m2 + z;
-            let d2_ln = del * del * del.ln() - m2 * m2 * m2.ln();
+            let d2_ln = (2.0 * m2 * z + z * z) * m2.ln() + del * del * (z / m2).ln_1p();
             c2 += cr * dx * 0.125 * d2_ln;
             c0 += cr
                 * dx

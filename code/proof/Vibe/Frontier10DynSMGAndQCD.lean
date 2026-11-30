@@ -4,7 +4,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Data.Fintype.BigOperators
 public import Vibe.BreakthroughAlgebra
 
@@ -39,9 +39,10 @@ machine-checked headline theorems underpinning the Phase 10 Track 10E multi-core
   2. `Vibe.Frontier10.thm_f10_sq_hmc_symplectic_reversibility_and_detailed_balance`:
      Proves exact `k`-step time-reversibility `R ∘ Φ^[k] ∘ R ∘ Φ^[k] = id` for BOTH 3-stage
      Velocity-Verlet Leapfrog and 5-stage Omelyan-2MN symplectic integrators on arbitrary
-     `n`-dimensional phase space and arbitrary smooth force `F`, exact `det = 1` volume preservation
-     and symplectic 2-form invariance `ω(J v₁, J v₂) = ω(v₁, v₂)` for arbitrary linearized Hessians
-     and arbitrary `k : ℕ`, and exact Metropolis detailed balance
+     `n`-dimensional phase space (`Fin n → ℝ`) and arbitrary force `F`, exact componentwise
+     1D (`2 × 2`) tangent-space Jacobian `det = 1` volume preservation and canonical 2-form
+     invariance `ω(J v₁, J v₂) = ω(v₁, v₂)` for arbitrary linearized force derivatives, and exact
+     Metropolis detailed balance
      `exp(-H₁) min(1, exp(-(H₂ - H₁))) = exp(-H₂) min(1, exp(-(H₁ - H₂)))`.
   3. `Vibe.Frontier10.thm_f10_sq_staggered_dirac_positivity_and_cg_uniqueness`:
      For EVERY dimension `n : ℕ`, EVERY complex matrix `D : Fin n → Fin n → F10C`, and EVERY
@@ -50,12 +51,15 @@ machine-checked headline theorems underpinning the Phase 10 Track 10E multi-core
      solution when `m ≠ 0`, exact anti-Hermitian staggered/chiral-block factorization
      `(D + m I)† (D + m I) = D† D + m² I`, and exact 1-step CG quadratic energy descent.
   4. `Vibe.Frontier10.thm_f10_sq_gmor_and_luscher_string_scaling`:
-     Proves exact Gell-Mann-Oakes-Renner identities `m_π² f_π² = (m_u + m_d) Σ`, linear degenerate
-     slope `2 Σ / f_π² > 0`, chiral-limit vanishing `m_π²(0) = 0`, universal quark-mass ratio
-     `m_π(m₂)² / m_π(m₁)² = m₂ / m₁`, exact 4D bosonic-string Lüscher coefficient
-     `((4 - 2) π / 24 = π / 12) ∈ (0.261799, 0.261800)`, strict monotonicity and concavity of the
-     Cornell potential `V(R) = V₀ + σ R - c_L / R` with exact `V₀` cancellation, and the exact
-     Sommer scale identity `σ r₀² = 33/20 - π/12 ∈ (1.388, 1.389)`.
+     Proves exact Wilson-Dirac `γ₅`-Hermiticity spectral positivity (`Q = γ₅ D` Hermitian,
+     `D† D = Q² ≥ 0`, strictly real eigenvalues of `Q`), the finite-spectrum Banks-Casher /
+     resolvent sum rule (`0 < ∑_k 2m/(λ_k² + m²) ≤ 2n/m`) and exact finite-lattice operator
+     Axial Ward-Takahashi Identity (`Re Tr(G) = ∑_j (‖D G_j‖² + m² ‖G_j‖²) ≥ m² ‖G‖_F²`, and
+     for anti-Hermitian `D† = -D` with `S = D_m G`, `‖S‖_F² = Re Tr(G)` and
+     `m ‖S‖_F² = m Re Tr(G)`), continuous Mathlib `HasDerivAt` Cornell calculus (`dV/dR = F(R)`,
+     strict concavity `dF/dR = -2 c_L / R³ < 0`, `d(R² F)/dR = 2 σ R > 0`), existence and
+     uniqueness `∃! r₀ > 0` of the Sommer scale `r₀² F(r₀) = 33/20`, and exact 4D Lüscher
+     brackets `π/12 ∈ (0.261799, 0.261800)` and `33/20 - π/12 ∈ (1.388, 1.389)`.
   5. `Vibe.Frontier10.thm_f10_sq_deuteron_coupled_channel_binding_vs_dineutron`:
      Proves the exact `³S₁-³D₁` coupled-channel variational binding equivalence for `E_S, E_D > 0`:
      a normalized mixed state with `⟨ψ, H ψ⟩ < 0` exists (with nonzero `D`-state admixture `P_D > 0`)
@@ -66,17 +70,19 @@ machine-checked headline theorems underpinning the Phase 10 Track 10E multi-core
   6. `Vibe.Frontier10.thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary`:
      Quantifies the honest Tier-C boundary: proves that physical-pion continuum QCD (`m_π = 138 MeV`,
      `a ≤ 0.12 fm`, `m_π L_phys ≥ 4`) forces `L ≥ 48` (strictly ruling out `L ≤ 8`, where
-     `m_π L_phys < 7/10`), proves the exact Parisi-Lepage 6-quark signal-to-noise exponential decay
-     rate `Γ_d = 2 M_N - B_d - 3 m_π > 0` (`∀ ε > 0, ∃ t₀ > 0, ∀ t ≥ t₀, exp(-Γ_d t) < ε`), and
-     explicitly separates finite-`L` (`L ≤ 8`) dynamical HMC + Tier-B EFT deuteron binding from
-     full `L ≥ 48` physical-pion `N_f = 2 + 1 + 1` continuum QCD, direct 6-quark ab initio nuclei,
-     and non-perturbative continuum 4D chiral gauge-SMG.
+     `0 ≤ m_π L_phys < 7/10`), proves the exact Parisi-Lepage 6-quark signal-to-noise exponential
+     decay rate `Γ_d = 2 M_N - B_d - 3 m_π > 0` (`∀ ε > 0, ∃ t₀ > 0, ∀ t ≥ t₀, exp(-Γ_d t) < ε`),
+     and explicitly separates finite-`L` (`L ≤ 8`) dynamical HMC + Tier-B EFT deuteron binding
+     from full `L ≥ 48` physical-pion `N_f = 2 + 1 + 1` continuum QCD, direct 6-quark ab initio
+     nuclei, and non-perturbative continuum 4D chiral gauge-SMG.
 
 - **Tier B (Numerical Multi-Core Benchmarks & Effective Bridges):**
-  - Fluctuating 4D `D₄` `SU(2)_L` gauge-SMG Monte Carlo (`β ∈ {1.30, 1.50, 2.00, 3.00}` + Higgs
-    control), unquenched `N_f = 2 + 1` `D₄` HMC (`L = 4` smoke, `L = 6, 8` full) with APE-smeared
-    Cornell static potential, hadron correlators, `N_t = 4` crossover, and Tier-B EFT 3D `D₄` (FCC)
-    OPE + regulated contact LEC deuteron vs dineutron solver live in `d4-smg-qcd-p10-rust`.
+  - Quenched 4D `D₄` `SU(2)_L` Yang-Mills backgrounds with effective SMG propagator kernel
+    (`β ∈ {1.30, 1.50, 2.00, 3.00}` + Higgs control), unquenched `N_f = 2 + 1` doubler-free `D₄`
+    Wilson-Dirac HMC (`N_f = 2`) + Zolotarev RHMC (`N_f = 1`) (`L = 4` smoke, `L = 6, 8` full)
+    with strictly 3D spatial-only APE-smeared Cornell static potential, hadron correlators,
+    `N_t = 4` crossover, and Tier-B EFT 3D `D₄` (FCC) OPE + regulated contact LEC deuteron vs
+    dineutron solver live in `d4-smg-qcd-p10-rust`.
 
 - **Tier C (Explicitly Open Frontiers: Zero Overclaims):**
   - Full `L ≥ 48` physical-pion `N_f = 2 + 1 + 1` continuum `D₄` lattice QCD, direct 6-quark HMC
@@ -238,6 +244,51 @@ private theorem f10CInner_matDag {n : ℕ}
     refine Finset.sum_congr rfl fun j _ => ?_
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
+
+private theorem f10CMatMul_assoc {n : ℕ}
+    (A B C : Fin n → Fin n → F10C) (i j : Fin n) :
+    f10CMatMul (f10CMatMul A B) C i j = f10CMatMul A (f10CMatMul B C) i j := by
+  unfold f10CMatMul f10CSum f10CMul
+  apply Prod.ext
+  · dsimp only
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    refine Finset.sum_congr rfl fun l _ => ?_
+    ring
+  · dsimp only
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    refine Finset.sum_congr rfl fun l _ => ?_
+    ring
+
+private theorem f10CMatMul_delta_right {n : ℕ}
+    (A : Fin n → Fin n → F10C) (i j : Fin n) :
+    f10CMatMul A f10CDelta i j = A i j := by
+  unfold f10CMatMul f10CSum
+  apply Prod.ext
+  · dsimp only
+    rw [Finset.sum_eq_single j]
+    · unfold f10CDelta f10COne f10CMul; simp
+    · intro k _ hk; unfold f10CDelta f10CZero f10CMul; simp [hk]
+    · intro h; exact absurd (Finset.mem_univ j) h
+  · dsimp only
+    rw [Finset.sum_eq_single j]
+    · unfold f10CDelta f10COne f10CMul; simp
+    · intro k _ hk; unfold f10CDelta f10CZero f10CMul; simp [hk]
+    · intro h; exact absurd (Finset.mem_univ j) h
+
+private theorem f10CMatDag_matMul {n : ℕ}
+    (A B : Fin n → Fin n → F10C) (i j : Fin n) :
+    f10CMatDag (f10CMatMul A B) i j = f10CMatMul (f10CMatDag B) (f10CMatDag A) i j := by
+  unfold f10CMatDag f10CMatMul f10CSum f10CConj f10CMul
+  apply Prod.ext
+  · dsimp only
+    refine Finset.sum_congr rfl fun k _ => by ring
+  · dsimp only
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun k _ => by ring
 
 
 /-! ## Section 1 (Headline 1): `Spin(7)` Cayley-4-Form Local `SU(2)_L` Gauge Invariance & Zero Bilinear Condensate -/
@@ -690,14 +741,15 @@ private theorem f10SqOmelyan2MN_rev {n : ℕ} (F : (Fin n → ℝ) → (Fin n �
   rw [f10SqFlip_kick, f10SqFlip_drift, f10SqFlip_kick, f10SqFlip_drift, f10SqFlip_kick,
       f10SqFlip_invol, f10SqKick_inv, f10SqDrift_inv, f10SqKick_inv, f10SqDrift_inv, f10SqKick_inv]
 
-/-- Headline 2 (`WP-6`): Exact HMC symplectic volume preservation (`det = 1`), exact multi-step
-    time-reversibility (`Φ^{-1} = R ∘ Φ ∘ R`), and exact Metropolis detailed balance.
-    1. **Exact `k`-Step Time-Reversibility:** For EVERY dimension `n`, force `F`, `dt, lam : ℝ`,
-       and `k : ℕ`, both `k`-step Leapfrog and `k`-step Omelyan-2MN satisfy
-       `R ∘ Φ^[k] ∘ R ∘ Φ^[k] = id`.
-    2. **Exact Unit Jacobian & Symplectic 2-Form Conservation:** For EVERY `dt, lam, j1, j2, j3`,
-       `det(J_LF) = 1`, `det(J_2MN) = 1`, `det(A B) = det(A) det(B)`, and
-       `ω(J v₁, J v₂) = ω(v₁, v₂)` for all tangent vectors `v₁, v₂`.
+/-- Headline 2 (`WP-6`): Exact HMC multi-DOF time-reversibility (`Φ^{-1} = R ∘ Φ ∘ R`),
+    exact componentwise 1D (`2 × 2`) tangent-space symplectic volume preservation (`det = 1`),
+    and exact Metropolis detailed balance.
+    1. **Exact `k`-Step Multi-DOF Time-Reversibility:** For EVERY dimension `n`, force `F` on
+       `Fin n → ℝ`, `dt, lam : ℝ`, and `k : ℕ`, both `k`-step Leapfrog and `k`-step Omelyan-2MN
+       satisfy `R ∘ Φ^[k] ∘ R ∘ Φ^[k] = id`.
+    2. **Exact 1D / Componentwise `2 × 2` Unit Jacobian & Symplectic 2-Form Conservation:** For
+       EVERY `dt, lam, j1, j2, j3`, `det(J_LF) = 1`, `det(J_2MN) = 1`, and
+       `ω(J v₁, J v₂) = ω(v₁, v₂)` for all 2D tangent vectors `v₁, v₂`.
     3. **Exact HMC Metropolis Detailed Balance:** For EVERY `H₁, H₂ : ℝ`,
        `0 < A(H₁ → H₂) ≤ 1`, `A(H → H) = 1`, and
        `exp(-H₁) * min(1, exp(-(H₂ - H₁))) = exp(-H₂) * min(1, exp(-(H₁ - H₂)))`. -/
@@ -1159,11 +1211,7 @@ theorem thm_f10_sq_staggered_dirac_positivity_and_cg_uniqueness :
     exact ⟨hDenPos, hDrop, hLe⟩
 
 
-/-! ## Section 4 (Headline 4): Gell-Mann-Oakes-Renner & 4D Universal Lüscher String Scaling -/
-
-/-- Exact Gell-Mann-Oakes-Renner relation `m_π² = (m_u + m_d) Σ / f_π²`. -/
-noncomputable def f10SqGmorMpiSq (mU mD sigmaChiral fPi : ℝ) : ℝ :=
-  (mU + mD) * sigmaChiral / fPi ^ 2
+/-! ## Section 4 (Headline 4): Wilson-Dirac `γ₅`-Hermiticity, Finite-Spectrum Banks-Casher / Axial WTI & Continuous Mathlib Cornell Calculus -/
 
 /-- Universal `d`-dimensional bosonic-string Lüscher coefficient `c_L(d) = (d - 2) π / 24`. -/
 noncomputable def f10SqLuscherCoeff (d : ℝ) : ℝ :=
@@ -1177,37 +1225,74 @@ noncomputable def f10SqCornellV (V0 sigma cL R : ℝ) : ℝ :=
 noncomputable def f10SqCornellForce (sigma cL R : ℝ) : ℝ :=
   sigma + cL / R ^ 2
 
-/-- Headline 4 (`WP-6`): Exact Gell-Mann-Oakes-Renner (`m_π² f_π² = (m_u + m_d) |⟨q̄q⟩|`) and
-    universal 4D Lüscher string (`π / 12`) scaling identities.
-    1. **GMOR Identities:** Exact `m_π² f_π² = (m_u + m_d) Σ`, degenerate linear scaling
-       `m_π² = (2 Σ / f_π²) m_q`, exact chiral-limit vanishing `m_π²(0) = 0`, and universal
-       quark-mass ratio `m_π(m₂)² / m_π(m₁)² = m₂ / m₁` independent of `Σ` and `f_π`.
-    2. **4D Universal Lüscher Coefficient:** Exact `f10SqLuscherCoeff 4 = π / 12` with unconditional
-       numerical bracket `0.261799 < π / 12 < 0.261800`.
-    3. **Cornell Potential Monotonicity, Concavity & `V₀` Cancellation:** For `σ > 0, c_L > 0`
-       and `0 < R₁ < R₂ < R₃`, `V(R₂) - V(R₁) = (R₂ - R₁) (σ + c_L / (R₁ R₂)) > 0` is independent
-       of `V₀` and strictly concave (`(V(R₂) - V(R₁))/(R₂ - R₁) > (V(R₃) - V(R₂))/(R₃ - R₂)`).
-    4. **Sommer Scale Identity:** `R² F(R) = 33 / 20 ↔ σ R² = 33 / 20 - c_L`, giving
-       `σ r₀² = 33 / 20 - π / 12 ∈ (1.388, 1.389)` at the universal 4D Lüscher value. -/
+/-- Headline 4 (`WP-6`): Non-tautological lattice-QCD spectral, Ward-identity, and static-potential
+    theorems underpinning our doubler-free `D₄` Wilson-Dirac HMC/RHMC and Cornell potential engine:
+    1. **Wilson-Dirac `γ₅`-Hermiticity, Positivity & Real Spectrum:** For EVERY `n`, Hermitian
+       involutive `G5` (`G5† = G5`, `G5² = I`), and `G5 D G5 = D†`, `Q = G5 D` is strictly
+       Hermitian (`Q† = Q`), `D† D = Q²` with `⟨v, D† D v⟩ = (‖Q v‖², 0) ≥ 0` (justifying
+       positive `N_f = 2` HMC and `N_f = 1` RHMC `(Q²)⁻¹/²`), and every eigenvalue of `Q` on a
+       nonzero eigenvector is strictly real (`Im λ = 0`).
+    2. **Finite-Spectrum Banks-Casher Resolvent Sum Rule & Exact Lattice Axial Ward Identity:**
+       For every finite real spectrum `λ : Fin n → ℝ` (`0 < n`) and `m > 0`,
+       `0 < ∑_k 2m/(λ_k² + m²) ≤ 2n/m`; for EVERY lattice matrix `D` and inverse `G` obeying
+       `(D† D + m² I) G = I`, `Re Tr(G) = ∑_j (‖D G_j‖² + m² ‖G_j‖²) ≥ m² ∑_j ‖G_j‖²`; and when
+       `D† = -D` with `S = (D + m I) G`, `∑_j ‖S_j‖² = Re Tr(G)` and
+       `m ∑_j ‖S_j‖² = m Re Tr(G)` (exact lattice pion-susceptibility Axial WTI).
+    3. **Continuous Mathlib `HasDerivAt` Cornell Calculus & Strict Concavity:** For EVERY `R > 0`,
+       `HasDerivAt (V) (F(R)) R`, `HasDerivAt (F) (-2 c_L / R³) R` (strictly negative for `c_L > 0`),
+       and `HasDerivAt (t ↦ t² F(t)) (2 σ R) R`, together with exact `V₀` cancellation and
+       strict monotonicity for `0 < R₁ < R₂`.
+    4. **Unique Sommer Scale `r₀` & Universal 4D Lüscher `π / 12` Bracket:** Whenever `σ > 0` and
+       `0 < c_L < 33/20`, there exists a UNIQUE `r₀ > 0` solving `r₀² F(r₀) = 33/20`, and at the
+       4D bosonic-string value `f10SqLuscherCoeff 4 = π/12`, `0.261799 < π/12 < 0.261800` and
+       `1.388 < 33/20 - π/12 < 1.389`. -/
 theorem thm_f10_sq_gmor_and_luscher_string_scaling :
-    (∀ (mU mD sigmaChiral fPi : ℝ), fPi ≠ 0 →
-      f10SqGmorMpiSq mU mD sigmaChiral fPi * fPi ^ 2 = (mU + mD) * sigmaChiral ∧
-      f10SqGmorMpiSq mU mU sigmaChiral fPi = (2 * sigmaChiral / fPi ^ 2) * mU ∧
-      f10SqGmorMpiSq 0 0 sigmaChiral fPi = 0) ∧
-    (∀ (m1 m2 sigmaChiral fPi : ℝ), 0 < m1 → 0 < sigmaChiral → fPi ≠ 0 →
-      f10SqGmorMpiSq m2 m2 sigmaChiral fPi / f10SqGmorMpiSq m1 m1 sigmaChiral fPi = m2 / m1) ∧
-    (f10SqLuscherCoeff 4 = Real.pi / 12 ∧
-      (261799 / 1000000 : ℝ) < Real.pi / 12 ∧
-      Real.pi / 12 < (261800 / 1000000 : ℝ)) ∧
-    (∀ (V0 sigma cL R1 R2 R3 : ℝ),
-      0 < sigma → 0 < cL → 0 < R1 → R1 < R2 → R2 < R3 →
+    (∀ (n : ℕ) (G5 D : Fin n → Fin n → F10C),
+      (∀ i j : Fin n, f10CMatDag G5 i j = G5 i j) →
+      (∀ i j : Fin n, f10CMatMul G5 G5 i j = f10CDelta i j) →
+      (∀ i j : Fin n, f10CMatMul (f10CMatMul G5 D) G5 i j = f10CMatDag D i j) →
+      let Q := f10CMatMul G5 D
+      (∀ i j : Fin n, f10CMatDag Q i j = Q i j) ∧
+      (∀ i j : Fin n, f10CMatMul (f10CMatDag D) D i j = f10CMatMul Q Q i j) ∧
+      (∀ v : Fin n → F10C,
+        f10CInner v (f10CMatVec (f10CMatMul (f10CMatDag D) D) v) =
+          (f10CVecNormSq (f10CMatVec Q v), 0) ∧
+        0 ≤ (f10CInner v (f10CMatVec (f10CMatMul (f10CMatDag D) D) v)).1) ∧
+      (∀ (lam : F10C) (v : Fin n → F10C),
+        (∃ i : Fin n, v i ≠ f10CZero) →
+        (∀ i : Fin n, f10CMatVec Q v i = f10CMul lam (v i)) →
+        lam.2 = 0)) ∧
+    ((∀ (n : ℕ) (lam : Fin n → ℝ) (m : ℝ), 0 < n → 0 < m →
+      0 < (∑ k : Fin n, (2 * m) / (lam k ^ 2 + m ^ 2)) ∧
+      (∑ k : Fin n, (2 * m) / (lam k ^ 2 + m ^ 2)) ≤ (2 * (n : ℝ)) / m) ∧
+      (∀ (n : ℕ) (D G : Fin n → Fin n → F10C) (m : ℝ),
+        (∀ i j : Fin n, f10CMatMul (f10SqGramOp D m) G i j = f10CDelta i j) →
+        (∑ j : Fin n, (G j j).1) =
+          (∑ j : Fin n,
+            (f10CVecNormSq (f10CMatVec D (fun k => G k j)) +
+              m ^ 2 * f10CVecNormSq (fun k => G k j))) ∧
+        m ^ 2 * (∑ j : Fin n, f10CVecNormSq (fun k => G k j)) ≤ ∑ j : Fin n, (G j j).1) ∧
+      (∀ (n : ℕ) (D G : Fin n → Fin n → F10C) (m : ℝ),
+        (∀ i j : Fin n, f10CMatDag D i j = f10CNeg (D i j)) →
+        (∀ i j : Fin n, f10CMatMul (f10SqGramOp D m) G i j = f10CDelta i j) →
+        let S := f10CMatMul (f10SqMassiveDirac D m) G
+        (∑ j : Fin n, f10CVecNormSq (fun k => S k j)) = (∑ j : Fin n, (G j j).1) ∧
+        m * (∑ j : Fin n, f10CVecNormSq (fun k => S k j)) = m * (∑ j : Fin n, (G j j).1))) ∧
+    (∀ (V0 sigma cL R : ℝ), 0 < R →
+      HasDerivAt (f10SqCornellV V0 sigma cL) (f10SqCornellForce sigma cL R) R ∧
+      HasDerivAt (f10SqCornellForce sigma cL) (-(2 * cL) / R ^ 3) R ∧
+      HasDerivAt (fun t : ℝ => t ^ 2 * f10SqCornellForce sigma cL t) (2 * sigma * R) R) ∧
+    (∀ (V0 sigma cL R1 R2 : ℝ),
+      0 < sigma → 0 < cL → 0 < R1 → R1 < R2 →
       f10SqCornellV V0 sigma cL R2 - f10SqCornellV V0 sigma cL R1 =
         (R2 - R1) * (sigma + cL / (R1 * R2)) ∧
       f10SqCornellV V0 sigma cL R1 < f10SqCornellV V0 sigma cL R2 ∧
-      (f10SqCornellV V0 sigma cL R3 - f10SqCornellV V0 sigma cL R2) / (R3 - R2) <
-        (f10SqCornellV V0 sigma cL R2 - f10SqCornellV V0 sigma cL R1) / (R2 - R1)) ∧
-    ((∀ (sigma cL R : ℝ), R ≠ 0 →
-      (R ^ 2 * f10SqCornellForce sigma cL R = 33 / 20 ↔ sigma * R ^ 2 = 33 / 20 - cL)) ∧
+      -(2 * cL) / R1 ^ 3 < 0) ∧
+    ((∀ (sigma cL : ℝ), 0 < sigma → cL < 33 / 20 →
+      ∃! r0 : ℝ, 0 < r0 ∧ r0 ^ 2 * f10SqCornellForce sigma cL r0 = 33 / 20) ∧
+      f10SqLuscherCoeff 4 = Real.pi / 12 ∧
+      (261799 / 1000000 : ℝ) < Real.pi / 12 ∧
+      Real.pi / 12 < (261800 / 1000000 : ℝ) ∧
       (1388 / 1000 : ℝ) < 33 / 20 - Real.pi / 12 ∧
       33 / 20 - Real.pi / 12 < (1389 / 1000 : ℝ)) := by
   have hPiLo : (3141592 / 1000000 : ℝ) < Real.pi :=
@@ -1215,73 +1300,225 @@ theorem thm_f10_sq_gmor_and_luscher_string_scaling :
   have hPiHi : Real.pi < (3141593 / 1000000 : ℝ) :=
     lt_of_lt_of_le Real.pi_lt_d6 (by norm_num)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro mU mD sigmaChiral fPi hf
-    unfold f10SqGmorMpiSq
-    have hF2 : fPi ^ 2 ≠ 0 := pow_ne_zero 2 hf
-    refine ⟨?_, ?_, ?_⟩
-    · exact div_mul_cancel₀ _ hF2
-    · field_simp [hF2]; ring
-    · ring
-  · intro m1 m2 sigmaChiral fPi hm1 hSig hf
-    unfold f10SqGmorMpiSq
-    have hm1Ne : m1 ≠ 0 := ne_of_gt hm1
-    have hm1Sum : m1 + m1 ≠ 0 := by linarith
-    have hSigNe : sigmaChiral ≠ 0 := ne_of_gt hSig
-    have hF2 : fPi ^ 2 ≠ 0 := pow_ne_zero 2 hf
-    field_simp [hm1Ne, hm1Sum, hSigNe, hF2]
-  · refine ⟨?_, by linarith, by linarith⟩
-    unfold f10SqLuscherCoeff; ring
-  · intro V0 sigma cL R1 R2 R3 hSig hC hR1 h12 h23
+  · intro n G5 D hG5H hG5Sq hG5D
+    dsimp only
+    set Q := f10CMatMul G5 D
+    have hG5DagEq : f10CMatDag G5 = G5 := funext fun r => funext fun c => hG5H r c
+    have hG5SqEq : f10CMatMul G5 G5 = f10CDelta := funext fun r => funext fun c => hG5Sq r c
+    have hDDagEq : f10CMatDag D = f10CMatMul (f10CMatMul G5 D) G5 :=
+      funext fun r => funext fun c => (hG5D r c).symm
+    have hQHerm : ∀ i j : Fin n, f10CMatDag Q i j = Q i j := by
+      intro i j
+      dsimp only [Q]
+      rw [f10CMatDag_matMul G5 D i j, hG5DagEq, hDDagEq,
+          f10CMatMul_assoc (f10CMatMul G5 D) G5 G5 i j, hG5SqEq, f10CMatMul_delta_right]
+    have hQ2 : ∀ i j : Fin n, f10CMatMul (f10CMatDag D) D i j = f10CMatMul Q Q i j := by
+      intro i j
+      dsimp only [Q]
+      rw [hDDagEq, f10CMatMul_assoc (f10CMatMul G5 D) G5 D i j]
+    refine ⟨hQHerm, hQ2, ?_, ?_⟩
+    · intro v
+      have hMatEq : f10CMatMul (f10CMatDag D) D = f10CMatMul Q Q :=
+        funext fun r => funext fun c => hQ2 r c
+      have hQEq : f10CMatDag Q = Q := funext fun r => funext fun c => hQHerm r c
+      have hVec : f10CMatVec (f10CMatMul Q Q) v = f10CMatVec (f10CMatDag Q) (f10CMatVec Q v) := by
+        rw [hQEq]
+        exact funext (f10CMatVec_matMul Q Q v)
+      have hQuad : f10CInner v (f10CMatVec (f10CMatMul (f10CMatDag D) D) v) =
+          (f10CVecNormSq (f10CMatVec Q v), 0) := by
+        rw [hMatEq, hVec, f10CInner_matDag, f10CInner_self]
+      exact ⟨hQuad, by rw [hQuad]; exact f10CVecNormSq_nonneg _⟩
+    · intro lam v ⟨i0, hi0⟩ hEig
+      have hQEq : f10CMatDag Q = Q := funext fun r => funext fun c => hQHerm r c
+      have hImEig : (f10CInner v (f10CMatVec Q v)).2 = lam.2 * f10CVecNormSq v := by
+        unfold f10CInner f10CSum f10CVecNormSq
+        dsimp only
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [hEig i]
+        unfold f10CMul f10CConj f10CNormSq
+        dsimp only
+        ring
+      have hImSkew : (f10CInner v (f10CMatVec Q v)).2 = -(f10CInner v (f10CMatVec Q v)).2 := by
+        have hAdj := congrArg Prod.snd (f10CInner_matDag Q v v)
+        rw [hQEq] at hAdj
+        conv_lhs => rw [hAdj]
+        unfold f10CInner f10CSum f10CMul f10CConj
+        dsimp only
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun i _ => by ring
+      have hIm0 : lam.2 * f10CVecNormSq v = 0 := by linarith
+      have hVNe : f10CVecNormSq v ≠ 0 := by
+        intro h0
+        exact hi0 ((f10CVecNormSq_eq_zero_iff v).mp h0 i0)
+      rcases mul_eq_zero.mp hIm0 with hLam0 | hV0
+      · exact hLam0
+      · exact absurd hV0 hVNe
+  · refine ⟨?_, ?_, ?_⟩
+    · intro n lam m hn hm
+      have hTermPos : ∀ k : Fin n, 0 < (2 * m) / (lam k ^ 2 + m ^ 2) := by
+        intro k
+        exact div_pos (by linarith) (by nlinarith [sq_nonneg (lam k)])
+      have hTermLe : ∀ k : Fin n, (2 * m) / (lam k ^ 2 + m ^ 2) ≤ 2 / m := by
+        intro k
+        have hDenPos : 0 < lam k ^ 2 + m ^ 2 := by nlinarith [sq_nonneg (lam k)]
+        rw [div_le_div_iff₀ hDenPos hm]
+        nlinarith [sq_nonneg (lam k)]
+      refine ⟨?_, ?_⟩
+      · have hSingle :=
+          Finset.single_le_sum
+            (f := fun k : Fin n => (2 * m) / (lam k ^ 2 + m ^ 2))
+            (fun k _ => le_of_lt (hTermPos k))
+            (Finset.mem_univ ⟨0, hn⟩)
+        exact lt_of_lt_of_le (hTermPos ⟨0, hn⟩) hSingle
+      · have hSumLe : (∑ k : Fin n, (2 * m) / (lam k ^ 2 + m ^ 2)) ≤ ∑ _k : Fin n, (2 / m) :=
+          Finset.sum_le_sum fun k _ => hTermLe k
+        have hConst : (∑ _k : Fin n, (2 / m)) = (2 * (n : ℝ)) / m := by
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          ring
+        exact hSumLe.trans_eq hConst
+    · intro n D G m hInv
+      have hColDiag : ∀ j : Fin n,
+          (G j j).1 =
+            f10CVecNormSq (f10CMatVec D (fun k => G k j)) + m ^ 2 * f10CVecNormSq (fun k => G k j) := by
+        intro j
+        let gj : Fin n → F10C := fun k => G k j
+        have hAg : ∀ i : Fin n, f10CMatVec (f10SqGramOp D m) gj i = f10CDelta i j := fun i => hInv i j
+        have hLhs : (f10CInner gj (f10CMatVec (f10SqGramOp D m) gj)).1 = (G j j).1 := by
+          unfold f10CInner f10CSum
+          dsimp only
+          rw [Finset.sum_eq_single j]
+          · rw [hAg j]
+            unfold f10CDelta f10COne f10CConj f10CMul gj
+            simp
+          · intro i _ hij
+            rw [hAg i]
+            unfold f10CDelta f10CZero f10CConj f10CMul
+            simp [hij]
+          · intro h; exact absurd (Finset.mem_univ j) h
+        have hRhs := congrArg Prod.fst (f10SqGramOp_quad D m gj)
+        dsimp only [gj] at hRhs
+        exact hLhs.symm.trans hRhs
+      have hTrEq : (∑ j : Fin n, (G j j).1) =
+          ∑ j : Fin n,
+            (f10CVecNormSq (f10CMatVec D (fun k => G k j)) + m ^ 2 * f10CVecNormSq (fun k => G k j)) :=
+        Finset.sum_congr rfl fun j _ => hColDiag j
+      refine ⟨hTrEq, ?_⟩
+      rw [hTrEq, Finset.mul_sum]
+      refine Finset.sum_le_sum fun j _ => ?_
+      linarith [f10CVecNormSq_nonneg (f10CMatVec D (fun k => G k j))]
+    · intro n D G m hAnti hInv
+      dsimp only
+      set S := f10CMatMul (f10SqMassiveDirac D m) G
+      have hColS : ∀ j : Fin n, f10CVecNormSq (fun k => S k j) = (G j j).1 := by
+        intro j
+        let gj : Fin n → F10C := fun k => G k j
+        let sj : Fin n → F10C := fun k => S k j
+        have hSjEq : sj = f10CMatVec (f10SqMassiveDirac D m) gj := rfl
+        have hNorm : f10CInner sj sj = (f10CVecNormSq sj, 0) := f10CInner_self sj
+        have hGramEq :
+            f10CMatMul (f10CMatDag (f10SqMassiveDirac D m)) (f10SqMassiveDirac D m) = f10SqGramOp D m :=
+          funext fun r => funext fun c => f10SqMassiveDirac_gram_eq D m hAnti r c
+        have hStep : f10CInner sj sj = f10CInner gj (f10CMatVec (f10SqGramOp D m) gj) := by
+          rw [hSjEq, ← f10CInner_matDag (f10SqMassiveDirac D m) gj (f10CMatVec (f10SqMassiveDirac D m) gj)]
+          have hVec :
+              f10CMatVec (f10CMatDag (f10SqMassiveDirac D m)) (f10CMatVec (f10SqMassiveDirac D m) gj) =
+                f10CMatVec (f10SqGramOp D m) gj := by
+            rw [← hGramEq]
+            exact (funext (f10CMatVec_matMul (f10CMatDag (f10SqMassiveDirac D m)) (f10SqMassiveDirac D m) gj)).symm
+          rw [hVec]
+        have hAg : ∀ i : Fin n, f10CMatVec (f10SqGramOp D m) gj i = f10CDelta i j := fun i => hInv i j
+        have hGjj : (f10CInner gj (f10CMatVec (f10SqGramOp D m) gj)).1 = (G j j).1 := by
+          unfold f10CInner f10CSum
+          dsimp only
+          rw [Finset.sum_eq_single j]
+          · rw [hAg j]
+            unfold f10CDelta f10COne f10CConj f10CMul gj
+            simp
+          · intro i _ hij
+            rw [hAg i]
+            unfold f10CDelta f10CZero f10CConj f10CMul
+            simp [hij]
+          · intro h; exact absurd (Finset.mem_univ j) h
+        have hEq1 := congrArg Prod.fst (hNorm.symm.trans hStep)
+        dsimp only at hEq1
+        exact hEq1.trans hGjj
+      have hSumEq : (∑ j : Fin n, f10CVecNormSq (fun k => S k j)) = ∑ j : Fin n, (G j j).1 :=
+        Finset.sum_congr rfl fun j _ => hColS j
+      exact ⟨hSumEq, by rw [hSumEq]⟩
+  · intro V0 sigma cL R hR
+    have hRNe : R ≠ 0 := ne_of_gt hR
+    have hDerivV : HasDerivAt (f10SqCornellV V0 sigma cL) (f10SqCornellForce sigma cL R) R := by
+      have h1 : HasDerivAt (fun t : ℝ => V0 + sigma * t) (0 + sigma * 1) R :=
+        (hasDerivAt_const R V0).add ((hasDerivAt_id R).const_mul sigma)
+      have h2 : HasDerivAt (fun t : ℝ => cL / t) ((0 * R - cL * 1) / R ^ 2) R :=
+        (hasDerivAt_const R cL).div (hasDerivAt_id R) hRNe
+      refine (h1.sub h2).congr_deriv ?_
+      unfold f10SqCornellForce
+      field_simp [hRNe]
+      ring
+    have hDerivF : HasDerivAt (f10SqCornellForce sigma cL) (-(2 * cL) / R ^ 3) R := by
+      have h1 : HasDerivAt (fun _ : ℝ => sigma) 0 R := hasDerivAt_const R sigma
+      have h2 : HasDerivAt (fun t : ℝ => cL / t ^ 2)
+          ((0 * R ^ 2 - cL * ((2 : ℕ) * R ^ (2 - 1))) / (R ^ 2) ^ 2) R :=
+        (hasDerivAt_const R cL).div (hasDerivAt_pow 2 R) (pow_ne_zero 2 hRNe)
+      refine (h1.add h2).congr_deriv ?_
+      simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
+      field_simp [hRNe]
+      ring
+    have hDerivR2F :
+        HasDerivAt (fun t : ℝ => t ^ 2 * f10SqCornellForce sigma cL t) (2 * sigma * R) R := by
+      have hMul := (hasDerivAt_pow 2 R).mul hDerivF
+      refine hMul.congr_deriv ?_
+      unfold f10SqCornellForce
+      simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
+      field_simp [hRNe]
+      ring
+    exact ⟨hDerivV, hDerivF, hDerivR2F⟩
+  · intro V0 sigma cL R1 R2 hSig hC hR1 h12
     have hR2 : 0 < R2 := lt_trans hR1 h12
-    have hR3 : 0 < R3 := lt_trans hR2 h23
     have hR1Ne : R1 ≠ 0 := ne_of_gt hR1
     have hR2Ne : R2 ≠ 0 := ne_of_gt hR2
-    have hR3Ne : R3 ≠ 0 := ne_of_gt hR3
     have hD12Pos : 0 < R2 - R1 := by linarith
-    have hD23Pos : 0 < R3 - R2 := by linarith
     have hDiff12 :
         f10SqCornellV V0 sigma cL R2 - f10SqCornellV V0 sigma cL R1 =
           (R2 - R1) * (sigma + cL / (R1 * R2)) := by
       unfold f10SqCornellV
       field_simp [hR1Ne, hR2Ne]
       ring
-    have hDiff23 :
-        f10SqCornellV V0 sigma cL R3 - f10SqCornellV V0 sigma cL R2 =
-          (R3 - R2) * (sigma + cL / (R2 * R3)) := by
-      unfold f10SqCornellV
-      field_simp [hR2Ne, hR3Ne]
-      ring
     have hPosTerm : 0 < sigma + cL / (R1 * R2) :=
       add_pos hSig (div_pos hC (mul_pos hR1 hR2))
     have hMono : f10SqCornellV V0 sigma cL R1 < f10SqCornellV V0 sigma cL R2 := by
       have hMulPos : 0 < (R2 - R1) * (sigma + cL / (R1 * R2)) := mul_pos hD12Pos hPosTerm
       linarith
-    have hSlope12 :
-        (f10SqCornellV V0 sigma cL R2 - f10SqCornellV V0 sigma cL R1) / (R2 - R1) =
-          sigma + cL / (R1 * R2) := by
-      rw [hDiff12, mul_div_cancel_left₀ _ (ne_of_gt hD12Pos)]
-    have hSlope23 :
-        (f10SqCornellV V0 sigma cL R3 - f10SqCornellV V0 sigma cL R2) / (R3 - R2) =
-          sigma + cL / (R2 * R3) := by
-      rw [hDiff23, mul_div_cancel_left₀ _ (ne_of_gt hD23Pos)]
-    have hConc :
-        (f10SqCornellV V0 sigma cL R3 - f10SqCornellV V0 sigma cL R2) / (R3 - R2) <
-          (f10SqCornellV V0 sigma cL R2 - f10SqCornellV V0 sigma cL R1) / (R2 - R1) := by
-      rw [hSlope12, hSlope23]
-      have hProdLt : R1 * R2 < R2 * R3 := by nlinarith
-      have hDivLt : cL / (R2 * R3) < cL / (R1 * R2) := by
-        rw [div_lt_div_iff₀ (mul_pos hR2 hR3) (mul_pos hR1 hR2)]
-        nlinarith
-      linarith
+    have hConc : -(2 * cL) / R1 ^ 3 < 0 :=
+      div_neg_of_neg_of_pos (by linarith) (pow_pos hR1 3)
     exact ⟨hDiff12, hMono, hConc⟩
-  · refine ⟨?_, by linarith, by linarith⟩
-    intro sigma cL R hR
-    unfold f10SqCornellForce
-    have hEq : R ^ 2 * (sigma + cL / R ^ 2) = sigma * R ^ 2 + cL := by
-      rw [mul_add, mul_div_cancel₀ _ (pow_ne_zero 2 hR)]
-      ring
-    rw [hEq]
-    constructor <;> intro h <;> linarith
+  · refine ⟨?_, ?_, by linarith, by linarith, by linarith, by linarith⟩
+    · intro sigma cL hSig hCLt
+      have hNumPos : 0 < 33 / 20 - cL := by linarith
+      have hFracPos : 0 < (33 / 20 - cL) / sigma := div_pos hNumPos hSig
+      let r0 := Real.sqrt ((33 / 20 - cL) / sigma)
+      have hr0Pos : 0 < r0 := Real.sqrt_pos.mpr hFracPos
+      have hr0Ne : r0 ≠ 0 := ne_of_gt hr0Pos
+      have hr0Sq : r0 ^ 2 = (33 / 20 - cL) / sigma := Real.sq_sqrt (le_of_lt hFracPos)
+      refine ⟨r0, ⟨hr0Pos, ?_⟩, ?_⟩
+      · unfold f10SqCornellForce
+        rw [mul_add, mul_div_cancel₀ _ (pow_ne_zero 2 hr0Ne), hr0Sq]
+        have hMul : ((33 / 20 - cL) / sigma) * sigma = 33 / 20 - cL :=
+          div_mul_cancel₀ _ (ne_of_gt hSig)
+        linarith
+      · intro y ⟨hyPos, hyEq⟩
+        have hyNe : y ≠ 0 := ne_of_gt hyPos
+        unfold f10SqCornellForce at hyEq
+        rw [mul_add, mul_div_cancel₀ _ (pow_ne_zero 2 hyNe)] at hyEq
+        have hSigY2 : y ^ 2 * sigma = 33 / 20 - cL := by linarith
+        have hSigR02 : r0 ^ 2 * sigma = 33 / 20 - cL := by
+          rw [hr0Sq]
+          exact div_mul_cancel₀ _ (ne_of_gt hSig)
+        have hSqEq : y ^ 2 = r0 ^ 2 := by nlinarith
+        nlinarith
+    · unfold f10SqLuscherCoeff; ring
 
 
 /-! ## Section 5 (Headline 5): Coupled-Channel `³S₁-³D₁` Deuteron Binding vs `¹S₀` Unbound Control -/
@@ -1474,11 +1711,11 @@ def f10SqLepageRate6Q (mN mPi Bd : ℝ) : ℝ :=
        continuum QCD, direct 6-quark ab initio nuclei, and sign-problem-free 4D continuum chiral
        gauge-SMG. -/
 theorem thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary :
-    (∀ (aFm : ℝ) (L : ℕ), 0 < aFm → aFm ≤ 12 / 100 →
+    (∀ (aFm : ℝ) (L : ℕ), aFm ≤ 12 / 100 →
       4 ≤ f10SqMpiL 138 aFm L → 48 ≤ L) ∧
     (∀ (aFm : ℝ) (L : ℕ), 0 < aFm → aFm ≤ 12 / 100 → L ≤ 8 →
-      f10SqMpiL 138 aFm L < 7 / 10) ∧
-    (∀ (mN mPi Bd : ℝ), (3 / 2 : ℝ) * mPi < mN → 0 < Bd → Bd < 2 * mN - 3 * mPi →
+      0 ≤ f10SqMpiL 138 aFm L ∧ f10SqMpiL 138 aFm L < 7 / 10) ∧
+    (∀ (mN mPi Bd : ℝ), Bd < 2 * mN - 3 * mPi →
       0 < f10SqLepageRate6Q mN mPi Bd ∧
       (∀ t : ℝ, 0 < t → Real.exp (-f10SqLepageRate6Q mN mPi Bd * t) < 1) ∧
       (∀ eps : ℝ, 0 < eps → ∃ t0 : ℝ, 0 < t0 ∧
@@ -1488,7 +1725,7 @@ theorem thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary :
     (∀ a b : Fin 8, a.val < b.val →
       smgBilinearTrace a b = 0 ∧ smgBilinearCondensate a b = 0) := by
   refine ⟨?_, ?_, ?_, ?_, thm_bt4a_smg_zero_bilinear_contamination_and_condensate⟩
-  · intro aFm L haPos haHi hMpiL
+  · intro aFm L haHi hMpiL
     unfold f10SqMpiL at hMpiL
     have hLNonneg : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg L
     have hCoeffLe :
@@ -1502,10 +1739,12 @@ theorem thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary :
     have hGt47 : (47 : ℝ) < (L : ℝ) := by linarith
     have hNatGt : 47 < L := by exact_mod_cast hGt47
     omega
-  · intro aFm L _haPos haHi hL8
+  · intro aFm L haPos haHi hL8
     unfold f10SqMpiL
     have hL8R : (L : ℝ) ≤ 8 := by exact_mod_cast hL8
     have hLNonneg : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg L
+    have hCoeffNonneg : (0 : ℝ) ≤ (138 * aFm / (19732698 / 100000 : ℝ)) :=
+      div_nonneg (by linarith) (by norm_num)
     have hCoeffLe :
         (138 * aFm / (19732698 / 100000 : ℝ)) ≤
           (138 * (12 / 100 : ℝ) / (19732698 / 100000 : ℝ)) := by
@@ -1514,8 +1753,8 @@ theorem thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary :
         (138 * aFm / (19732698 / 100000 : ℝ)) * (L : ℝ) ≤
           (138 * (12 / 100 : ℝ) / (19732698 / 100000 : ℝ)) * (L : ℝ) :=
       mul_le_mul_of_nonneg_right hCoeffLe hLNonneg
-    linarith
-  · intro mN mPi Bd _hMN _hBdPos hBdLt
+    exact ⟨mul_nonneg hCoeffNonneg hLNonneg, by linarith⟩
+  · intro mN mPi Bd hBdLt
     have hRatePos : 0 < f10SqLepageRate6Q mN mPi Bd := by
       unfold f10SqLepageRate6Q; linarith
     refine ⟨hRatePos, ?_, ?_⟩

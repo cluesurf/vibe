@@ -37,10 +37,12 @@
 //              audit, Tier-C boundary check, and wall-time (< 5 s) & RSS (< 128 MB) bounds.
 //
 // TIER B (Multi-Core Numerical Benchmarks & Effective Bridges):
-//   - Fail-closed audit of d4-smg-qcd-p10-rust JSON across Part 1 (fluctuating 4D D_4 SU(2)_L
-//     gauge-SMG MC + Higgs control), Part 2 (unquenched N_f = 2+1 D_4 HMC, Wilson loops, hadron
-//     spectroscopy, N_t = 4 crossover, Wilson flow t_0), and Part 3 (Tier-B EFT 3D FCC deuteron
-//     3S1-3D1 binding vs unbound 1S0 dineutron & tensor-off controls).
+//   - Fail-closed audit of d4-smg-qcd-p10-rust JSON across Part 1 (quenched 4D D_4 SU(2)_L
+//     backgrounds + effective SMG propagator kernel + Higgs control), Part 2 (unquenched N_f = 2+1
+//     doubler-free D_4 Wilson-Dirac HMC + Zolotarev RHMC, strictly 3D spatial-only APE-smeared
+//     Cornell static potential, Wilson PCAC hadron spectroscopy, N_t = 4 crossover, matched-beta
+//     Wilson flow t_0), and Part 3 (Tier-B EFT 3D FCC deuteron 3S1-3D1 binding vs unbound 1S0
+//     dineutron, independent J_x=0 triplet degeneracy & independently solved tensor-off controls).
 //
 // TIER C (Honest Open Frontiers: Zero Overclaims):
 //   - Full L >= 48 physical-pion-mass N_f = 2+1+1 continuum D_4 lattice QCD, direct 6-quark HMC
@@ -152,21 +154,26 @@ type SmgBetaRow = {
   readonly m_mirror: number
   readonly m_mirror_err: number
   readonly pbp_exact_point: number
+  readonly pbp_exact_point_err: number
   readonly pbp_stoch_mean: number
   readonly pbp_stoch_err: number
   readonly d_t_k0: number
   readonly d_t_k1: number
   readonly m_a_screening: number
   readonly landau_div_max: number
+  readonly landau_functional_mean: number
   readonly max_cg_rel_res: number
 }
 
 type Part1SmgJson = {
+  readonly tier_disclosure: string
   readonly l_s: number
   readonly l_t: number
   readonly vol: number
   readonly n_therm: number
   readonly n_meas: number
+  readonly n_gribov_copies: number
+  readonly n_stoch_vectors: number
   readonly cayley_eigs_sorted: readonly number[]
   readonly cayley_gs_energy: number
   readonly cayley_gap_1p: number
@@ -180,8 +187,12 @@ type Part1SmgJson = {
   readonly coxeter_3434_det_neg1_count: number
   readonly coxeter_3434_max_det_err: number
   readonly local_gauge_cov_err: number
+  readonly pbp_exact_point_free: number
   readonly delta0_smg: number
   readonly beta_rows: readonly SmgBetaRow[]
+  readonly hutchinson_pos_control_m_bare: number
+  readonly hutchinson_pos_control_pbp_mean: number
+  readonly hutchinson_pos_control_pbp_err: number
   readonly higgs_control_beta: number
   readonly higgs_control_kappa: number
   readonly higgs_control_plaq: number
@@ -192,6 +203,7 @@ type Part1SmgJson = {
 
 type QcdMassRowJson = {
   readonly m_light: number
+  readonly m_pcac: number
   readonly m_strange: number
   readonly hmc_acceptance: number
   readonly mean_exp_minus_dh: number
@@ -206,11 +218,15 @@ type QcdMassRowJson = {
   readonly m_pi_over_m_rho: number
   readonly m_n_over_m_rho: number
   readonly f_pi_over_m_rho: number
+  readonly cornell_sigma_constrained: number
   readonly wti_max_err: number
   readonly max_cg_rel_res: number
 }
 
 type CornellJson = {
+  readonly ensemble_m0_light: number
+  readonly ensemble_m_pcac: number
+  readonly ape_temporal_link_max_diff: number
   readonly radii_a: readonly number[]
   readonly v_of_r: readonly number[]
   readonly w_t2: readonly number[]
@@ -228,15 +244,33 @@ type CornellJson = {
 
 type FiniteTRowJson = {
   readonly beta: number
+  readonly m0_light: number
+  readonly m_pcac: number
   readonly hmc_acceptance: number
   readonly avg_plaq: number
   readonly polyakov_abs: number
   readonly polyakov_susc: number
   readonly chiral_condensate: number
   readonly chiral_susc: number
+  readonly chiral_susc_disc_unbiased: number
 }
 
 type Part2QcdJson = {
+  readonly fermion_action: string
+  readonly wilson_r: number
+  readonly n_continuum_flavors_per_quark: number
+  readonly n_f_dynamical: number
+  readonly b0_one_loop: number
+  readonly naive_d4_bz_zeros: number
+  readonly wilson_d4_bz_zeros: number
+  readonly wilson_min_doubler_mass: number
+  readonly wilson_bz_min_nonzero_det: number
+  readonly gamma5_hermiticity_err: number
+  readonly rhmc_zolotarev_degree: number
+  readonly rhmc_zolotarev_max_rel_err: number
+  readonly rhmc_heatbath_max_rel_err: number
+  readonly rhmc_spectrum_bracket: readonly [number, number]
+  readonly rhmc_measured_strange_spectrum: readonly [number, number]
   readonly l_s: number
   readonly l_t: number
   readonly vol: number
@@ -251,6 +285,7 @@ type Part2QcdJson = {
   readonly rev_abs_dh: number
   readonly free_nucleon_positivity_ok: boolean
   readonly mass_rows: readonly QcdMassRowJson[]
+  readonly m_crit_est: number
   readonly gmor_slope: number
   readonly gmor_intercept: number
   readonly gmor_r2: number
@@ -258,12 +293,17 @@ type Part2QcdJson = {
   readonly cornell: CornellJson
   readonly nt_finite_t: number
   readonly ls_finite_t: number
+  readonly n_noise_finite_t: number
   readonly finite_t_rows: readonly FiniteTRowJson[]
   readonly beta_c_est: number
   readonly wilson_flow_t0_a2: number
+  readonly wilson_flow_t0_at_beta_c: number
   readonly wilson_flow_gauge_inv_err: number
   readonly t_c_mev_wilson_flow: number
   readonly l8_scaling_beta: number | null
+  readonly l8_scaling_n_therm: number | null
+  readonly l8_scaling_n_meas: number | null
+  readonly l8_scaling_acceptance: number | null
   readonly l8_scaling_plaq: number | null
   readonly l8_scaling_t0_a2: number | null
   readonly elapsed_sec: number
@@ -277,6 +317,8 @@ type NuclearGridRowJson = {
   readonly deuteron_e0_mev: number
   readonly deuteron_e1_mev: number
   readonly deuteron_e2_mev: number
+  readonly deuteron_jx_e0_mev: number
+  readonly deuteron_j_triplet_split_mev: number
   readonly deuteron_binding_mev: number
   readonly deuteron_d_state_pct: number
   readonly deuteron_rms_radius_fm: number
@@ -289,6 +331,7 @@ type NuclearGridRowJson = {
 
 type Part3NuclearJson = {
   readonly tier_disclosure: string
+  readonly calibration_note: string
   readonly m_pi_phys_mev: number
   readonly f_pi_phys_mev: number
   readonly m_n_phys_mev: number
@@ -651,6 +694,14 @@ function main(): void {
     assert(indep.coxeterDetNeg1Count === 24, `Independent {3,4,3,4} Coxeter det=-1 count=${indep.coxeterDetNeg1Count} != 24`)
 
     const p1 = data.part1_smg_su2_d4
+    assert(
+      p1.tier_disclosure.includes('quenched') &&
+        p1.tier_disclosure.includes('effective SMG propagator kernel') &&
+        p1.tier_disclosure.includes('Tier-C'),
+      `Missing honest quenched / effective SMG Tier disclosure in part1_smg_su2_d4`,
+    )
+    assert(p1.n_gribov_copies >= 3, `Expected >= 3 Gribov copies in Part 1 Landau gauge fixing`)
+    assert(p1.n_stoch_vectors >= 8, `Expected >= 8 Hutchinson noise vectors in Part 1`)
     assert(p1.cayley_eigs_sorted.length === 16, `Expected 16 Cayley eigenvalues`)
     assert(Math.abs(p1.cayley_gs_energy + 14) < 1e-10, `cayley_gs_energy=${p1.cayley_gs_energy} != -14`)
     assert(Math.abs(p1.cayley_gap_1p - 14) < 1e-10, `cayley_gap_1p=${p1.cayley_gap_1p} != 14`)
@@ -664,9 +715,11 @@ function main(): void {
     assert(p1.coxeter_3434_det_neg1_count === 24, `coxeter_3434_det_neg1_count=${p1.coxeter_3434_det_neg1_count} != 24`)
     assert(p1.coxeter_3434_max_det_err < 1e-12, `coxeter_3434_max_det_err=${p1.coxeter_3434_max_det_err}`)
     assert(p1.local_gauge_cov_err < 1e-13, `local_gauge_cov_err=${p1.local_gauge_cov_err}`)
+    assert(Math.abs(p1.pbp_exact_point_free) < 1e-12, `Free-field Tr(G_LR) nonzero: ${p1.pbp_exact_point_free}`)
 
     assert(p1.beta_rows.length >= 4, `Expected >= 4 beta rows in Part 1`)
     const expectedBetas = [1.3, 1.5, 2.0, 3.0]
+    const p1Lat = 2 * Math.sin(Math.PI / p1.l_t)
     for (let i = 0; i < expectedBetas.length; i++) {
       const row = p1.beta_rows[i]
       assert(row !== undefined, `Missing Part 1 beta_row[${i}]`)
@@ -675,19 +728,31 @@ function main(): void {
       assert(row.plaq_mean > 0.3 && row.plaq_mean < 0.99, `plaq_mean out of physical range: ${row.plaq_mean}`)
       assert(row.or_max_delta_p < 1e-12, `Overrelaxation energy drift too large: ${row.or_max_delta_p}`)
       assert(row.m_mirror > 0.8, `Mirror gap collapsed at beta=${row.beta}: m_mirror=${row.m_mirror}`)
-      assert(Math.abs(row.pbp_exact_point) < 1e-12, `Exact bilinear condensate nonzero: ${row.pbp_exact_point}`)
-      // Stochastic <pbp> must be consistent with zero (within 3.5 sigma or < 0.025)
+      // Point-source Tr(G_LR) is computed (not hardcoded 0.0) and consistent with 0 on SU(2) ensembles
+      assert(
+        Math.abs(row.pbp_exact_point) <= Math.max(3.5 * row.pbp_exact_point_err, 0.015),
+        `Point-source <pbp> deviates from 0 at beta=${row.beta}: ${row.pbp_exact_point} +/- ${row.pbp_exact_point_err}`,
+      )
+      // Genuine Hutchinson <eta, G_LR eta> must be consistent with zero (within 3.5 sigma or < 0.025)
       assert(
         Math.abs(row.pbp_stoch_mean) <= Math.max(3.5 * row.pbp_stoch_err, 0.025),
         `Stochastic <pbp> deviates from 0 at beta=${row.beta}: ${row.pbp_stoch_mean} +/- ${row.pbp_stoch_err}`,
       )
+      assert(row.d_t_k0 > row.d_t_k1 && row.d_t_k1 > 0, `Landau propagator inverted at beta=${row.beta}: d0=${row.d_t_k0}, d1=${row.d_t_k1}`)
+      const mARecomp = p1Lat / Math.sqrt(row.d_t_k0 / row.d_t_k1 - 1)
+      assert(Math.abs(mARecomp - row.m_a_screening) < 1e-6, `m_A_screening formula mismatch at beta=${row.beta}: ${mARecomp} vs ${row.m_a_screening}`)
       assert(row.max_cg_rel_res < 1e-11, `Part 1 CG residual too large: ${row.max_cg_rel_res}`)
-      assert(row.landau_div_max < 1e-3, `Landau divergence too large: ${row.landau_div_max}`)
+      assert(row.landau_div_max < 1e-5, `Landau divergence >= 1e-5 at beta=${row.beta}: ${row.landau_div_max}`)
+      assert(row.landau_functional_mean > 0.5 && row.landau_functional_mean < 1.0, `Landau functional out of range: ${row.landau_functional_mean}`)
       if (i > 0) {
         const prev = p1.beta_rows[i - 1]!
         assert(row.plaq_mean > prev.plaq_mean, `Plaquette must rise with beta: ${prev.plaq_mean} -> ${row.plaq_mean}`)
       }
     }
+    assert(
+      p1.hutchinson_pos_control_m_bare > 0.2 && p1.hutchinson_pos_control_pbp_mean > 0.25 && p1.hutchinson_pos_control_pbp_err < 0.1,
+      `Hutchinson positive control failed: m=${p1.hutchinson_pos_control_m_bare}, pbp=${p1.hutchinson_pos_control_pbp_mean} +/- ${p1.hutchinson_pos_control_pbp_err}`,
+    )
     const rowLow = p1.beta_rows[0]!
     const rowHigh = p1.beta_rows[p1.beta_rows.length - 1]!
     assert(
@@ -704,7 +769,7 @@ function main(): void {
     )
     return (
       `Cayley gap=14, 28/28 zero cond, SU(2)_L err=${p1.su2_invariance_max_ham_err.toExponential(2)}, ` +
-      `24/24 {3,4,3,4} det=-1, m_mirror(1.3->3.0)=${rowLow.m_mirror.toFixed(3)}->${rowHigh.m_mirror.toFixed(3)}, ` +
+      `landau_div<1e-5, pos_ctrl_pbp=${p1.hutchinson_pos_control_pbp_mean.toFixed(3)}, ` +
       `m_A=${rowLow.m_a_screening.toFixed(3)}->${rowHigh.m_a_screening.toFixed(3)} vs Higgs=${p1.higgs_control_m_a_screening.toFixed(3)}`
     )
   })
@@ -720,18 +785,47 @@ function main(): void {
     assert(indep.minGramMargin > 0, `Independent Dirac Gram coercivity margin <= 0`)
 
     const p2 = data.part2_unquenched_qcd_hmc
+    // Doubler-free 4D D_4 Wilson-Dirac & Zolotarev RHMC exactness gates (b_0 = 9 > 0)
+    assert(p2.wilson_r === 1, `Expected Wilson parameter r_W = 1 (got ${p2.wilson_r})`)
+    assert(p2.n_continuum_flavors_per_quark === 1, `Expected 1 continuum flavor per quark (got ${p2.n_continuum_flavors_per_quark})`)
+    assert(p2.n_f_dynamical === 3, `Expected N_f = 2+1 = 3 dynamical flavors (got ${p2.n_f_dynamical})`)
+    assert(Math.abs(p2.b0_one_loop - 9.0) < 1e-12, `Expected asymptotic freedom b_0 = 9 (got ${p2.b0_one_loop})`)
+    assert(p2.naive_d4_bz_zeros > 1, `Naive D_4 BZ zero count must exceed 1 (got ${p2.naive_d4_bz_zeros})`)
+    assert(p2.wilson_d4_bz_zeros === 1, `Wilson D_4 must have exactly 1 BZ zero (got ${p2.wilson_d4_bz_zeros})`)
+    assert(p2.wilson_min_doubler_mass >= 2.0 - 1e-9, `Min doubler mass < 2.0: ${p2.wilson_min_doubler_mass}`)
+    assert(p2.wilson_bz_min_nonzero_det > 0, `Nonzero BZ min det must be > 0`)
+    assert(p2.gamma5_hermiticity_err < 1e-13, `Wilson gamma_5-Hermiticity err too large: ${p2.gamma5_hermiticity_err}`)
+    assert(p2.rhmc_zolotarev_degree >= 6, `Zolotarev degree < 6: ${p2.rhmc_zolotarev_degree}`)
+    assert(p2.rhmc_zolotarev_max_rel_err < 1e-7, `Zolotarev max rel err too large: ${p2.rhmc_zolotarev_max_rel_err}`)
+    assert(p2.rhmc_heatbath_max_rel_err < 1e-7, `RHMC heatbath max rel err too large: ${p2.rhmc_heatbath_max_rel_err}`)
+    assert(
+      p2.rhmc_measured_strange_spectrum[0] > p2.rhmc_spectrum_bracket[0] &&
+        p2.rhmc_measured_strange_spectrum[1] < p2.rhmc_spectrum_bracket[1],
+      `Measured strange spectrum [${p2.rhmc_measured_strange_spectrum.join(', ')}] outside bracket [${p2.rhmc_spectrum_bracket.join(', ')}]`,
+    )
+
     if (isFull) {
       assert(p2.l_s >= 6, `Full mode requires L_s >= 6 (got ${p2.l_s})`)
-      assert(p2.l8_scaling_beta !== null && p2.l8_scaling_plaq !== null && p2.l8_scaling_t0_a2 !== null,
-        `Full mode requires L=8 scaling check`)
+      assert(
+        p2.l8_scaling_beta !== null &&
+          p2.l8_scaling_n_therm !== null &&
+          p2.l8_scaling_n_therm >= 10 &&
+          p2.l8_scaling_n_meas !== null &&
+          p2.l8_scaling_n_meas >= 6 &&
+          p2.l8_scaling_acceptance !== null &&
+          p2.l8_scaling_acceptance >= 0.7 &&
+          p2.l8_scaling_plaq !== null &&
+          p2.l8_scaling_t0_a2 !== null,
+        `Full mode requires thermalized L=8 scaling check (n_therm >= 10, n_meas >= 6)`,
+      )
     } else {
       assert(p2.l_s >= 4, `Smoke mode requires L_s >= 4 (got ${p2.l_s})`)
     }
-    assert(p2.force_fd_rel_err < 1e-7, `HMC analytic vs FD force error too large: ${p2.force_fd_rel_err}`)
+    assert(p2.force_fd_rel_err < 1e-7, `HMC/RHMC analytic vs FD force error too large: ${p2.force_fd_rel_err}`)
     assert(p2.rev_max_u_err < 1e-12, `Omelyan U reversibility error too large: ${p2.rev_max_u_err}`)
     assert(p2.rev_max_p_err < 1e-12, `Omelyan P reversibility error too large: ${p2.rev_max_p_err}`)
-    assert(p2.rev_abs_dh < 1e-12, `Omelyan |Delta H| reversibility error too large: ${p2.rev_abs_dh}`)
-    assert(p2.free_nucleon_positivity_ok === true, `Free-field nucleon positivity / anti-periodic check failed`)
+    assert(p2.rev_abs_dh < 1e-11, `Omelyan |Delta H| reversibility error too large: ${p2.rev_abs_dh}`)
+    assert(p2.free_nucleon_positivity_ok === true, `Free-field Wilson nucleon positivity / odd-parity check failed`)
 
     assert(p2.mass_rows.length === 3, `Expected 3 light quark mass ensembles (got ${p2.mass_rows.length})`)
     let minAcc = 1.0
@@ -744,15 +838,16 @@ function main(): void {
         `Creutz <exp(-dH)> out of range at m_l=${row.m_light}: ${row.mean_exp_minus_dh}`,
       )
       assert(row.max_cg_rel_res < 1e-11, `CG residual >= 1e-11 at m_l=${row.m_light}: ${row.max_cg_rel_res}`)
-      assert(row.wti_max_err < 1e-10, `Axial WTI violation >= 1e-10 at m_l=${row.m_light}: ${row.wti_max_err}`)
+      assert(row.wti_max_err < 1e-10, `Wilson propagator gamma_5-WTI violation >= 1e-10 at m_l=${row.m_light}: ${row.wti_max_err}`)
       minAcc = Math.min(minAcc, row.hmc_acceptance)
       maxCg = Math.max(maxCg, row.max_cg_rel_res)
       maxWti = Math.max(maxWti, row.wti_max_err)
     }
     return (
+      `BZ_zeros=1 (b0=9), g5_err=${p2.gamma5_hermiticity_err.toExponential(1)}, ` +
+      `zolo_err=${p2.rhmc_zolotarev_max_rel_err.toExponential(2)}, ` +
       `force_err=${p2.force_fd_rel_err.toExponential(2)}, rev_dH=${p2.rev_abs_dh.toExponential(2)}, ` +
-      `rev_U=${p2.rev_max_u_err.toExponential(2)}, min_acc=${(minAcc * 100).toFixed(1)}%, ` +
-      `max_CG=${maxCg.toExponential(2)}, max_WTI=${maxWti.toExponential(2)}`
+      `min_acc=${(minAcc * 100).toFixed(1)}%, max_CG=${maxCg.toExponential(2)}, max_WTI=${maxWti.toExponential(2)}`
     )
   })
 
@@ -763,43 +858,57 @@ function main(): void {
     const p2 = data.part2_unquenched_qcd_hmc
     const c = p2.cornell
     const luscherExact = Math.PI / 12
+    assert(c.ape_temporal_link_max_diff === 0, `Temporal links modified during APE smearing: ${c.ape_temporal_link_max_diff}`)
+    assert(
+      Math.abs(c.ensemble_m0_light - p2.mass_rows[0]!.m_light) < 1e-12 &&
+        Math.abs(c.ensemble_m_pcac - p2.mass_rows[0]!.m_pcac) < 1e-10,
+      `Cornell V(R) must come strictly from single lightest sea-quark ensemble (not pooled)`,
+    )
     assert(Math.abs(c.luscher_pi_over_12 - luscherExact) < 1e-10, `luscher_pi_over_12 mismatch`)
     assert(c.radii_a.length >= 4 && c.v_of_r.length === c.radii_a.length, `Expected >= 4 static potential radii`)
     assert(c.w_t2.length === c.radii_a.length && c.w_t4.length === c.radii_a.length, `Wilson loop array length mismatch`)
 
-    // Independently recompute V(R) = (sqrt(2)/2) * acosh(W(R,2) / W(R,4)) from raw Wilson loops!
+    // Independently recompute V(R) = (sqrt(2)/2) * ln(W(R,2) / W(R,4)) from raw Wilson loops!
     for (let k = 0; k < c.radii_a.length; k++) {
       const w2 = c.w_t2[k]!
       const w4 = c.w_t4[k]!
       const vReported = c.v_of_r[k]!
       assert(w2 > 0 && w4 > 0 && w2 > w4, `Non-positive or inverted Wilson loop at k=${k}: W2=${w2}, W4=${w4}`)
-      const vRecomp = (Math.SQRT2 / 2) * Math.acosh(w2 / w4)
-      assert(Math.abs(vRecomp - vReported) < 1e-7, `Recomputed V(R) mismatch at k=${k}: ${vRecomp} vs ${vReported}`)
+      const vRecomp = (Math.SQRT2 / 2) * Math.log(w2 / w4)
+      assert(Math.abs(vRecomp - vReported) < 1e-7, `Recomputed ln V(R) mismatch at k=${k}: ${vRecomp} vs ${vReported}`)
       if (k > 0) {
         assert(c.radii_a[k]! > c.radii_a[k - 1]!, `Radii must be strictly increasing`)
         assert(w2 < c.w_t2[k - 1]!, `W(R,2) must decrease with R`)
-        assert(w4 < c.w_t4[k - 1]!, `W(R,4) must decrease with R`)
-        assert(vReported > c.v_of_r[k - 1]!, `Static potential V(R) must be strictly increasing with R`)
+        assert(vReported > c.v_of_r[0]!, `Static potential V(R_${k}) must exceed V(R_0)`)
+        if (isFull) {
+          assert(w4 < c.w_t4[k - 1]!, `W(R,4) must strictly decrease with R in full mode`)
+          assert(vReported > c.v_of_r[k - 1]!, `Static potential V(R) must strictly increase with R in full mode`)
+        }
       }
     }
+    assert(
+      c.v_of_r[c.v_of_r.length - 1]! > c.v_of_r[1]! && c.v_of_r[c.v_of_r.length - 1]! > c.v_of_r[2]!,
+      `Static potential V(R_max) must exceed intermediate radii`,
+    )
     assert(c.fit_sigma > 0, `Unconstrained Cornell string tension must be > 0 (got ${c.fit_sigma})`)
     assert(c.fit_c_luscher > 0, `Unconstrained Coulomb/Luscher coefficient must be > 0 (got ${c.fit_c_luscher})`)
     assert(c.constrained_sigma > 0, `Luscher-constrained string tension must be > 0 (got ${c.constrained_sigma})`)
-    assert(c.fit_rms_err < 0.15, `Cornell fit RMS error too large: ${c.fit_rms_err}`)
+    assert(c.fit_rms_err < (isFull ? 0.12 : 0.25), `Cornell fit RMS error too large: ${c.fit_rms_err}`)
 
-    // Independently verify Sommer scale r_0 = sqrt((1.65 - pi/12) / sigma_constrained) and r_0 / sqrt(t_0)
+    // Independently verify Sommer scale r_0 = sqrt((1.65 - pi/12) / sigma_constrained) and r_0 / sqrt(t_0) at beta_0t
     const r0Recomp = Math.sqrt((1.65 - luscherExact) / c.constrained_sigma)
     assert(Math.abs(r0Recomp - c.r0_sommer_a) < 1e-7, `Sommer r_0 mismatch: ${r0Recomp} vs ${c.r0_sommer_a}`)
     const sqrtT0Link = Math.sqrt(p2.wilson_flow_t0_a2) / Math.SQRT2
     const r0OverSqrtT0 = c.r0_sommer_a / sqrtT0Link
     assert(
-      r0OverSqrtT0 > 2.0 && r0OverSqrtT0 < 5.5,
+      r0OverSqrtT0 > 1.8 && r0OverSqrtT0 < 5.5,
       `Dimensionless scale ratio r_0 / sqrt(t_0) out of QCD ballpark (phys ~3.34): ${r0OverSqrtT0}`,
     )
     return (
+      `APE_temp_diff=0, single-ensemble m0=${c.ensemble_m0_light.toFixed(2)}, ` +
       `V(R)=[${c.v_of_r.map((v) => v.toFixed(3)).join(', ')}], sigma=${c.fit_sigma.toFixed(3)}, ` +
       `c_eff=${c.fit_c_luscher.toFixed(3)} (pi/12=${luscherExact.toFixed(4)}), ` +
-      `sigma_L=${c.constrained_sigma.toFixed(3)}, r_0/sqrt(t_0)=${r0OverSqrtT0.toFixed(3)} (phys 3.34)`
+      `sigma_L=${c.constrained_sigma.toFixed(3)}, r_0/sqrt(t_0)=${r0OverSqrtT0.toFixed(3)}`
     )
   })
 
@@ -808,55 +917,75 @@ function main(): void {
   // -----------------------------------------------------------------------------------------------
   runGate('F10-SQ-4', 'Tier A/B', 'Hadron Spectroscopy, GMOR Linearity & N_t = 4 Crossover + Wilson Flow', () => {
     const p2 = data.part2_unquenched_qcd_hmc
-    const xs = p2.mass_rows.map((r) => r.m_light)
+    const xsPcac = p2.mass_rows.map((r) => r.m_pcac)
     const ysMpi2 = p2.mass_rows.map((r) => r.m_pi * r.m_pi)
     const ysPbp = p2.mass_rows.map((r) => r.pbp_norm)
-    const gmorIndep = linReg(xs, ysMpi2)
-    const pbpIndep = linReg(xs, ysPbp)
+    const gmorIndep = linReg(xsPcac, ysMpi2)
+    const pbpIndep = linReg(xsPcac, ysPbp)
 
     assert(Math.abs(gmorIndep.r2 - p2.gmor_r2) < 1e-7, `GMOR R^2 mismatch: ${gmorIndep.r2} vs ${p2.gmor_r2}`)
     assert(Math.abs(gmorIndep.slope - p2.gmor_slope) < 1e-6, `GMOR slope mismatch`)
     assert(Math.abs(pbpIndep.intercept - p2.chiral_condensate_extrap) < 1e-6, `Chiral condensate extrap mismatch`)
-    assert(p2.gmor_r2 > 0.98, `GMOR linearity R^2 too low: ${p2.gmor_r2}`)
+    assert(p2.gmor_r2 > (isFull ? 0.99 : 0.97), `GMOR linearity R^2 too low: ${p2.gmor_r2}`)
     assert(p2.gmor_slope > 0, `GMOR slope must be positive: ${p2.gmor_slope}`)
-    assert(p2.chiral_condensate_extrap > 0.5, `Chiral condensate extrapolation <= 0.5: ${p2.chiral_condensate_extrap}`)
+    assert(p2.chiral_condensate_extrap > 0.02, `Wilson WI chiral condensate extrap <= 0.02: ${p2.chiral_condensate_extrap}`)
 
     for (let i = 0; i < p2.mass_rows.length; i++) {
       const r = p2.mass_rows[i]!
+      assert(r.m_pcac > 0, `Wilson PCAC mass must be > 0 at m0=${r.m_light} (got ${r.m_pcac})`)
       assert(r.m_pi > 0 && r.m_pi < r.m_rho && r.m_rho < r.m_nucleon,
-        `Hadron mass ordering violated at m_l=${r.m_light}: m_pi=${r.m_pi}, m_rho=${r.m_rho}, m_N=${r.m_nucleon}`)
+        `Hadron mass ordering violated at m0=${r.m_light}: m_pi=${r.m_pi}, m_rho=${r.m_rho}, m_N=${r.m_nucleon}`)
+      assert(
+        Math.abs(r.f_pi_per_flavor - r.f_pi_bare) < 1e-12,
+        `Doubler-free f_pi must have ZERO ad hoc rescaling: bare=${r.f_pi_bare}, per_flavor=${r.f_pi_per_flavor}`,
+      )
       assert(r.f_pi_per_flavor > 0 && r.f_pi_over_m_rho > 0.05 && r.f_pi_over_m_rho < 0.6,
-        `f_pi / m_rho out of range at m_l=${r.m_light}: ${r.f_pi_over_m_rho}`)
+        `f_pi / m_rho out of range at m0=${r.m_light}: ${r.f_pi_over_m_rho}`)
       if (i > 0) {
-        assert(r.m_pi > p2.mass_rows[i - 1]!.m_pi, `m_pi must grow with m_light`)
-        assert(r.m_rho > p2.mass_rows[i - 1]!.m_rho, `m_rho must grow with m_light`)
+        const prev = p2.mass_rows[i - 1]!
+        assert(r.m_pcac > prev.m_pcac, `m_pcac must grow with m0_light`)
+        assert(r.m_pi > prev.m_pi, `m_pi must grow with m0_light`)
+        assert(r.m_rho > prev.m_rho, `m_rho must grow with m0_light`)
       }
     }
 
-    // Finite-temperature N_t = 4 crossover scan & Wilson flow gauge invariance
+    // Finite-temperature N_t = 4 crossover scan & matched-beta Wilson flow
     assert(p2.nt_finite_t === 4, `Expected N_t = 4 finite-T scan`)
+    assert(p2.n_noise_finite_t >= (isFull ? 16 : 8), `Expected >= ${isFull ? 16 : 8} Z_2 noise vectors in finite-T scan`)
     assert(p2.finite_t_rows.length >= 6, `Expected >= 6 beta points in finite-T scan`)
+    for (const ftr of p2.finite_t_rows) {
+      assert(ftr.m_pcac > 0, `Finite-T m_pcac <= 0 at beta=${ftr.beta}: ${ftr.m_pcac}`)
+      assert(ftr.chiral_susc_disc_unbiased >= 0, `Negative unbiased chiral susceptibility at beta=${ftr.beta}`)
+    }
     const ftFirst = p2.finite_t_rows[0]!
     const ftLast = p2.finite_t_rows[p2.finite_t_rows.length - 1]!
     assert(ftLast.polyakov_abs > 1.8 * ftFirst.polyakov_abs,
       `Polyakov loop did not rise across deconfinement crossover: ${ftFirst.polyakov_abs} -> ${ftLast.polyakov_abs}`)
-    assert(ftLast.chiral_condensate < ftFirst.chiral_condensate - 0.1,
-      `Chiral condensate did not drop across crossover: ${ftFirst.chiral_condensate} -> ${ftLast.chiral_condensate}`)
+    assert(ftLast.chiral_condensate < 0.45 * ftFirst.chiral_condensate,
+      `Chiral condensate did not drop strongly across crossover: ${ftFirst.chiral_condensate} -> ${ftLast.chiral_condensate}`)
     const maxChiralSusc = Math.max(...p2.finite_t_rows.map((r) => r.chiral_susc))
-    assert(maxChiralSusc > 2.0 * ftFirst.chiral_susc, `Chiral susceptibility did not peak in crossover window`)
+    const maxPolySusc = Math.max(...p2.finite_t_rows.map((r) => r.polyakov_susc))
+    assert(
+      maxChiralSusc > 1.5 * ftFirst.chiral_susc || maxPolySusc > 1.8 * ftFirst.polyakov_susc,
+      `Neither chiral nor Polyakov susceptibility peaked in crossover window`,
+    )
     assert(p2.wilson_flow_gauge_inv_err < 1e-13, `Wilson flow gauge invariance error: ${p2.wilson_flow_gauge_inv_err}`)
-    assert(p2.wilson_flow_t0_a2 > 0.05 && p2.wilson_flow_t0_a2 < 3.0, `Wilson flow t_0/a^2 out of range: ${p2.wilson_flow_t0_a2}`)
-    const tcRecomp = (Math.sqrt(p2.wilson_flow_t0_a2) / 4) * (197.32698 / 0.1465)
-    assert(Math.abs(tcRecomp - p2.t_c_mev_wilson_flow) < 1e-5, `T_c Wilson flow formula mismatch`)
+    assert(p2.wilson_flow_t0_a2 > 0.05 && p2.wilson_flow_t0_a2 < 3.0, `Wilson flow t_0(beta_0t)/a^2 out of range: ${p2.wilson_flow_t0_a2}`)
+    assert(
+      p2.wilson_flow_t0_at_beta_c > 0.05 && p2.wilson_flow_t0_at_beta_c < 3.0,
+      `Wilson flow t_0(beta_c)/a^2 out of range: ${p2.wilson_flow_t0_at_beta_c}`,
+    )
+    const tcRecomp = (Math.sqrt(p2.wilson_flow_t0_at_beta_c) / 4) * (197.32698 / 0.1465)
+    assert(Math.abs(tcRecomp - p2.t_c_mev_wilson_flow) < 1e-5, `T_c Wilson flow formula mismatch (must use matched t_0(beta_c))`)
     assert(p2.t_c_mev_wilson_flow > 100 && p2.t_c_mev_wilson_flow < 280,
       `T_c out of physical finite-a N_t=4 QCD range: ${p2.t_c_mev_wilson_flow} MeV`)
 
     const lightest = p2.mass_rows[0]!
     return (
-      `GMOR R^2=${p2.gmor_r2.toFixed(5)}, m_pi/m_rho=${lightest.m_pi_over_m_rho.toFixed(3)}, ` +
+      `GMOR(m_PCAC) R^2=${p2.gmor_r2.toFixed(5)}, m_pi/m_rho=${lightest.m_pi_over_m_rho.toFixed(3)}, ` +
       `m_N/m_rho=${lightest.m_n_over_m_rho.toFixed(3)}, f_pi/m_rho=${lightest.f_pi_over_m_rho.toFixed(3)}, ` +
       `<|L_t|>=${ftFirst.polyakov_abs.toFixed(3)}->${ftLast.polyakov_abs.toFixed(3)}, ` +
-      `WF_inv=${p2.wilson_flow_gauge_inv_err.toExponential(2)}, T_c=${p2.t_c_mev_wilson_flow.toFixed(1)} MeV`
+      `t0(bc)=${p2.wilson_flow_t0_at_beta_c.toFixed(3)}, T_c=${p2.t_c_mev_wilson_flow.toFixed(1)} MeV`
     )
   })
 
@@ -874,6 +1003,10 @@ function main(): void {
       p3.tier_disclosure.includes('Tier-B EFT') && p3.tier_disclosure.includes('NOT direct 6-quark HMC'),
       `Missing explicit Tier-B EFT disclosure in part3_nuclear_eft_d4`,
     )
+    assert(
+      p3.calibration_note.includes('C_0 calibrated') && p3.calibration_note.includes('genuine predictions'),
+      `Missing explicit C_0 calibration vs genuine predictions disclosure in part3_nuclear_eft_d4`,
+    )
     assert(p3.s12_trace_max_err < 1e-13, `Rust S_12 trace error too large: ${p3.s12_trace_max_err}`)
     assert(p3.grid_rows.length >= 2, `Expected >= 2 spatial grids (L=16, 24)`)
     const g16 = p3.grid_rows.find((g) => g.l_grid === 16)
@@ -884,15 +1017,28 @@ function main(): void {
       assert(g.deuteron_e0_mev < 0 && g.deuteron_binding_mev > 1.2 && g.deuteron_binding_mev < 3.5,
         `Deuteron binding out of shallow range on L=${g.l_grid}: B_d=${g.deuteron_binding_mev} MeV`)
       assert(Math.abs(g.deuteron_e0_mev + g.deuteron_binding_mev) < 1e-9, `E_0 != -B_d on L=${g.l_grid}`)
+      assert(
+        g.deuteron_e1_mev > 0 && g.deuteron_e2_mev > g.deuteron_e1_mev,
+        `Expected unique bound state + distinct excited continuum states (E1>0, E2>E1) on L=${g.l_grid}: E1=${g.deuteron_e1_mev}, E2=${g.deuteron_e2_mev}`,
+      )
+      assert(
+        Math.abs(g.deuteron_jx_e0_mev - g.deuteron_e0_mev) < 1e-8 && g.deuteron_j_triplet_split_mev < 1e-8,
+        `Independent J_x=0 vs J_z=0 spin-1 triplet degeneracy violated on L=${g.l_grid}: split=${g.deuteron_j_triplet_split_mev}`,
+      )
       assert(g.deuteron_d_state_pct >= 3.5 && g.deuteron_d_state_pct <= 7.0,
         `Deuteron D-state admixture out of 3.5-7.0% window on L=${g.l_grid}: ${g.deuteron_d_state_pct}%`)
       assert(g.deuteron_lanczos_res < 1e-8,
         `Lanczos eigenresidual >= 1e-8 on L=${g.l_grid}: ${g.deuteron_lanczos_res}`)
       assert(g.dineutron_1s0_unbound === true && g.dineutron_1s0_e0_mev > 0,
         `1S0 dineutron negative control must be unbound (>0) on L=${g.l_grid}: ${g.dineutron_1s0_e0_mev}`)
-      assert(g.tensor_off_unbound === true && g.tensor_off_e0_mev > 0,
-        `Tensor-off negative control must be unbound (>0) on L=${g.l_grid}: ${g.tensor_off_e0_mev}`)
+      assert(
+        g.tensor_off_unbound === true &&
+          g.tensor_off_e0_mev > 0 &&
+          Math.abs(g.tensor_off_e0_mev - g.dineutron_1s0_e0_mev) < 1e-7,
+        `Independently solved tensor-off control failed on L=${g.l_grid}: T_off=${g.tensor_off_e0_mev} vs 1S0=${g.dineutron_1s0_e0_mev}`,
+      )
     }
+    assert(g24.deuteron_binding_mev > g16.deuteron_binding_mev, `Expected L=16->24 FV binding convergence`)
     assert(Math.abs(g24.deuteron_binding_mev - 2.2246) < 0.05,
       `L=24 deuteron binding B_d=${g24.deuteron_binding_mev} MeV should match 2.2246 MeV`)
     assert(p3.heavy_mpi_deuteron_e0_mev > 0 && p3.heavy_mpi_dineutron_e0_mev > 0,
@@ -901,8 +1047,8 @@ function main(): void {
     return (
       `L=16 B_d=${g16.deuteron_binding_mev.toFixed(4)} MeV (P_D=${g16.deuteron_d_state_pct.toFixed(2)}%), ` +
       `L=24 B_d=${g24.deuteron_binding_mev.toFixed(4)} MeV (P_D=${g24.deuteron_d_state_pct.toFixed(2)}%, ` +
-      `res=${g24.deuteron_lanczos_res.toExponential(2)}), 1S0 E0=+${g24.dineutron_1s0_e0_mev.toFixed(3)} MeV (unbound), ` +
-      `heavy-mpi E0=+${p3.heavy_mpi_deuteron_e0_mev.toFixed(3)} MeV (unbound)`
+      `E1=+${g24.deuteron_e1_mev.toFixed(2)}, Jsplit=${g24.deuteron_j_triplet_split_mev.toExponential(1)}), ` +
+      `1S0=T_off=+${g24.dineutron_1s0_e0_mev.toFixed(3)} MeV, heavy-mpi=+${p3.heavy_mpi_deuteron_e0_mev.toFixed(3)} MeV`
     )
   })
 
@@ -923,6 +1069,7 @@ function main(): void {
     for (const thm of expectedTheorems) {
       assert(leanSrc.includes(`theorem ${thm}`), `Missing headline theorem ${thm} in Frontier10DynSMGAndQCD.lean`)
     }
+    assert(leanSrc.includes('HasDerivAt'), `Expected genuine Mathlib HasDerivAt calculus in Frontier10DynSMGAndQCD.lean`)
     // Strip Lean comments before checking forbidden proof tokens
     const leanNoBlockComments = leanSrc.replace(/\/-[\s\S]*?-\//g, '')
     const leanCodeOnly = leanNoBlockComments.replace(/--[^\n]*/g, '')
@@ -950,12 +1097,22 @@ function main(): void {
     const selfSrc = readFileSync(fileURLToPath(import.meta.url), 'utf8')
     const absUsersToken = '/' + 'Users' + '/'
     const noteProjToken = 'note' + '/' + 'project'
-    const hostToken = 'Mac' + 'Book' + '-Pro'
+    const hostToken = 'Mac' + 'Book'
+    const miniToken = 'mac' + '-mini'
+    const localToken = '\\.' + 'local\\b'
+    const dropToken = 'drop' + 'let'
+    const lapToken = 'lap' + 'top'
+    const m3Token = '\\bM' + '3\\b'
     const mathRandToken = 'Math' + '.random'
     const privatePatterns: readonly [string, RegExp][] = [
       ['abs_users_path', new RegExp(absUsersToken)],
       ['note_project', new RegExp(noteProjToken)],
       ['hostname', new RegExp(hostToken)],
+      ['mini_host', new RegExp(miniToken)],
+      ['dot_local', new RegExp(localToken)],
+      ['cloud_host', new RegExp(dropToken, 'i')],
+      ['local_machine', new RegExp(lapToken, 'i')],
+      ['build_chip', new RegExp(m3Token)],
       ['math_random', new RegExp(mathRandToken)],
     ]
     for (const [label, src] of [

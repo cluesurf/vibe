@@ -142,7 +142,7 @@ def f10GrHeron16 (s0 s1 s2 : ℝ) : ℝ :=
 
 /-- Exact `4 × 4` Gram determinant of a symmetric 16-cell 4-simplex with radial squared length `r`
     and boundary squared length `b` (`G_{aa} = r`, `G_{ab} = r - b/2` for `a ≠ b`). -/
-def f10GrSym16GramDet (r b : ℝ) : ℝ :=
+noncomputable def f10GrSym16GramDet (r b : ℝ) : ℝ :=
   (4 * r - (3 / 2 : ℝ) * b) * (b / 2) ^ 3
 
 /-- Exact `S⁴` inscribed 16-cell chord ratio `d_bnd² / d_rad² = (2 L² sin² θ) / (4 L² sin²(θ/2))`. -/
@@ -625,7 +625,7 @@ def f10GrD4PosRoot (a : Fin 12) (μ : Fin 4) : ℝ :=
 
 /-- Exact local `D_4` metric link weight
     `w_a(M) = (1/4) r_aᵀ M r_a - (1/12) Tr(M)` reconstructing `M = √g g⁻¹` to all orders in `h`. -/
-def f10GrD4LinkWeight (M : Fin 4 → Fin 4 → ℝ) (a : Fin 12) : ℝ :=
+noncomputable def f10GrD4LinkWeight (M : Fin 4 → Fin 4 → ℝ) (a : Fin 12) : ℝ :=
   (1 / 4 : ℝ) *
       (∑ p : Fin 4, ∑ q : Fin 4, f10GrD4PosRoot a p * f10GrD4PosRoot a q * M p q) -
     (1 / 12 : ℝ) * (∑ p : Fin 4, M p p)
@@ -673,9 +673,11 @@ private theorem f10_tr_theta (k : Fin 4 → ℝ) (hk : f10GrNormSq k ≠ 0) :
     simp only [hOne, Fin.sum_univ_four]
     norm_num
   have h2 : (∑ μ : Fin 4, k μ ^ 2 / f10GrNormSq k) = 1 := by
-    rw [← Finset.sum_div]
-    change f10GrNormSq k / f10GrNormSq k = 1
-    exact div_self hk
+    have hPull : (∑ μ : Fin 4, k μ ^ 2 / f10GrNormSq k) = (∑ μ : Fin 4, k μ ^ 2) * (f10GrNormSq k)⁻¹ := by
+      simp only [div_eq_mul_inv, ← Finset.sum_mul]
+    rw [hPull]
+    change f10GrNormSq k * (f10GrNormSq k)⁻¹ = 1
+    exact mul_inv_cancel₀ hk
   rw [hSplit, h1, h2]
   norm_num
 
@@ -731,10 +733,10 @@ private theorem f10_sum_add_shift {G : Type} [AddCommGroup G] [Fintype G]
       invFun := fun p => p - s
       left_inv := fun p => by
         dsimp only
-        rw [add_sub_cancel_right]
+        rw [sub_eq_add_neg, add_assoc, add_neg_cancel, add_zero]
       right_inv := fun p => by
         dsimp only
-        rw [sub_add_cancel] }
+        rw [sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero] }
   exact Fintype.sum_equiv e (fun p => f (p + s)) f (fun _ => rfl)
 
 private theorem f10_d4_weight_eval (a : Fin 12) (r0 r1 r2 r3 : ℝ)
@@ -749,6 +751,57 @@ private theorem f10_d4_weight_eval (a : Fin 12) (r0 r1 r2 r3 : ℝ)
          r3 * (r0 * M 3 0 + r1 * M 3 1 + r2 * M 3 2 + r3 * M 3 3)) -
       (1 / 12 : ℝ) * (M 0 0 + M 1 1 + M 2 2 + M 3 3) := by
   simp only [f10GrD4LinkWeight, Fin.sum_univ_four, h0, h1, h2, h3]
+  ring
+
+private theorem f10_d4_sum_eval (g : Fin 12 → ℝ) (c : Fin 4)
+    (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 : ℝ)
+    (h0 : f10GrD4PosRoot ⟨0, by decide⟩ c = v0)
+    (h1 : f10GrD4PosRoot ⟨1, by decide⟩ c = v1)
+    (h2 : f10GrD4PosRoot ⟨2, by decide⟩ c = v2)
+    (h3 : f10GrD4PosRoot ⟨3, by decide⟩ c = v3)
+    (h4 : f10GrD4PosRoot ⟨4, by decide⟩ c = v4)
+    (h5 : f10GrD4PosRoot ⟨5, by decide⟩ c = v5)
+    (h6 : f10GrD4PosRoot ⟨6, by decide⟩ c = v6)
+    (h7 : f10GrD4PosRoot ⟨7, by decide⟩ c = v7)
+    (h8 : f10GrD4PosRoot ⟨8, by decide⟩ c = v8)
+    (h9 : f10GrD4PosRoot ⟨9, by decide⟩ c = v9)
+    (h10 : f10GrD4PosRoot ⟨10, by decide⟩ c = v10)
+    (h11 : f10GrD4PosRoot ⟨11, by decide⟩ c = v11) :
+    (∑ a : Fin 12, g a * f10GrD4PosRoot a c) =
+      (g ⟨0, by decide⟩ * v0 + g ⟨1, by decide⟩ * v1 +
+       g ⟨2, by decide⟩ * v2 + g ⟨3, by decide⟩ * v3 +
+       g ⟨4, by decide⟩ * v4 + g ⟨5, by decide⟩ * v5 +
+       g ⟨6, by decide⟩ * v6 + g ⟨7, by decide⟩ * v7) +
+      (g ⟨8, by decide⟩ * v8 + g ⟨9, by decide⟩ * v9 +
+       g ⟨10, by decide⟩ * v10 + g ⟨11, by decide⟩ * v11) := by
+  rw [f10_sum_fin12, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
+
+private theorem f10_d4_sum_col0 (g : Fin 12 → ℝ) :
+    (∑ a : Fin 12, g a * f10GrD4PosRoot a 0) =
+      g ⟨0, by decide⟩ + g ⟨1, by decide⟩ + g ⟨2, by decide⟩ +
+      g ⟨3, by decide⟩ + g ⟨4, by decide⟩ + g ⟨5, by decide⟩ := by
+  rw [f10_d4_sum_eval g 0 1 1 1 1 1 1 0 0 0 0 0 0 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
+  ring
+
+private theorem f10_d4_sum_col1 (g : Fin 12 → ℝ) :
+    (∑ a : Fin 12, g a * f10GrD4PosRoot a 1) =
+      g ⟨0, by decide⟩ - g ⟨1, by decide⟩ + g ⟨6, by decide⟩ +
+      g ⟨7, by decide⟩ + g ⟨8, by decide⟩ + g ⟨9, by decide⟩ := by
+  rw [f10_d4_sum_eval g 1 1 (-1) 0 0 0 0 1 1 1 1 0 0 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
+  ring
+
+private theorem f10_d4_sum_col2 (g : Fin 12 → ℝ) :
+    (∑ a : Fin 12, g a * f10GrD4PosRoot a 2) =
+      g ⟨2, by decide⟩ - g ⟨3, by decide⟩ + g ⟨6, by decide⟩ -
+      g ⟨7, by decide⟩ + g ⟨10, by decide⟩ + g ⟨11, by decide⟩ := by
+  rw [f10_d4_sum_eval g 2 0 0 1 (-1) 0 0 1 (-1) 0 0 1 1 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
+  ring
+
+private theorem f10_d4_sum_col3 (g : Fin 12 → ℝ) :
+    (∑ a : Fin 12, g a * f10GrD4PosRoot a 3) =
+      g ⟨4, by decide⟩ - g ⟨5, by decide⟩ + g ⟨8, by decide⟩ -
+      g ⟨9, by decide⟩ + g ⟨10, by decide⟩ - g ⟨11, by decide⟩ := by
+  rw [f10_d4_sum_eval g 3 0 0 0 0 1 (-1) 0 0 1 (-1) 1 (-1) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
   ring
 
 private theorem f10_d4_metric_reconstruction (M : Fin 4 → Fin 4 → ℝ)
@@ -772,41 +825,141 @@ private theorem f10_d4_metric_reconstruction (M : Fin 4 → Fin 4 → ℝ)
   have w9 := f10_d4_weight_eval ⟨9, by decide⟩ 0 1 0 (-1) rfl rfl rfl rfl M
   have w10 := f10_d4_weight_eval ⟨10, by decide⟩ 0 0 1 1 rfl rfl rfl rfl M
   have w11 := f10_d4_weight_eval ⟨11, by decide⟩ 0 0 1 (-1) rfl rfl rfl rfl M
-  have rVal :
-      ∀ (a : Fin 12) (c : Fin 4) (val : ℝ), f10GrD4PosRoot a c = val →
-        f10GrD4PosRoot a c = val := fun _ _ _ h => h
-  have _ := rVal
-  refine f10_fin4_cases (fun μ' =>
-      (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a μ' * f10GrD4PosRoot a ν) = M μ' ν)
-    ?_ ?_ ?_ ?_ μ
-  · refine f10_fin4_cases (fun ν' =>
-        (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a 0 * f10GrD4PosRoot a ν') = M 0 ν')
-      ?_ ?_ ?_ ?_ ν <;>
-    · rw [f10_sum_fin12, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11]
-      dsimp only [f10GrD4PosRoot]
-      rw [h10, h20, h30, h21, h31, h32]
-      ring
-  · refine f10_fin4_cases (fun ν' =>
-        (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a 1 * f10GrD4PosRoot a ν') = M 1 ν')
-      ?_ ?_ ?_ ?_ ν <;>
-    · rw [f10_sum_fin12, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11]
-      dsimp only [f10GrD4PosRoot]
-      rw [h10, h20, h30, h21, h31, h32]
-      ring
-  · refine f10_fin4_cases (fun ν' =>
-        (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a 2 * f10GrD4PosRoot a ν') = M 2 ν')
-      ?_ ?_ ?_ ?_ ν <;>
-    · rw [f10_sum_fin12, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11]
-      dsimp only [f10GrD4PosRoot]
-      rw [h10, h20, h30, h21, h31, h32]
-      ring
-  · refine f10_fin4_cases (fun ν' =>
-        (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a 3 * f10GrD4PosRoot a ν') = M 3 ν')
-      ?_ ?_ ?_ ?_ ν <;>
-    · rw [f10_sum_fin12, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11]
-      dsimp only [f10GrD4PosRoot]
-      rw [h10, h20, h30, h21, h31, h32]
-      ring
+  refine f10_fin4_cases (fun ν' =>
+      (∑ a : Fin 12, f10GrD4LinkWeight M a * f10GrD4PosRoot a μ * f10GrD4PosRoot a ν') = M μ ν')
+    ?_ ?_ ?_ ?_ ν
+  · rw [f10_d4_sum_col0 (fun a => f10GrD4LinkWeight M a * f10GrD4PosRoot a μ)]
+    refine f10_fin4_cases (fun μ' =>
+        f10GrD4LinkWeight M ⟨0, by decide⟩ * f10GrD4PosRoot ⟨0, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨1, by decide⟩ * f10GrD4PosRoot ⟨1, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨2, by decide⟩ * f10GrD4PosRoot ⟨2, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨3, by decide⟩ * f10GrD4PosRoot ⟨3, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨4, by decide⟩ * f10GrD4PosRoot ⟨4, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨5, by decide⟩ * f10GrD4PosRoot ⟨5, by decide⟩ μ' = M μ' 0)
+      ?_ ?_ ?_ ?_ μ
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨2, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨4, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 0 = 1 from rfl, w0, w1, w2, w3, w4, w5]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 1 = -1 from rfl,
+          show f10GrD4PosRoot ⟨2, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨4, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 1 = 0 from rfl, w0, w1, h10]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨2, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 2 = -1 from rfl,
+          show f10GrD4PosRoot ⟨4, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 2 = 0 from rfl, w2, w3, h20]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨2, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨4, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 3 = -1 from rfl, w4, w5, h30]; ring
+  · rw [f10_d4_sum_col1 (fun a => f10GrD4LinkWeight M a * f10GrD4PosRoot a μ)]
+    refine f10_fin4_cases (fun μ' =>
+        f10GrD4LinkWeight M ⟨0, by decide⟩ * f10GrD4PosRoot ⟨0, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨1, by decide⟩ * f10GrD4PosRoot ⟨1, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨6, by decide⟩ * f10GrD4PosRoot ⟨6, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨7, by decide⟩ * f10GrD4PosRoot ⟨7, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨8, by decide⟩ * f10GrD4PosRoot ⟨8, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨9, by decide⟩ * f10GrD4PosRoot ⟨9, by decide⟩ μ' = M μ' 1)
+      ?_ ?_ ?_ ?_ μ
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 0 = 0 from rfl, w0, w1, h10]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 1 = -1 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 1 = 1 from rfl, w0, w1, w6, w7, w8, w9]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 2 = -1 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 2 = 0 from rfl, w6, w7, h21]; ring
+    · rw [show f10GrD4PosRoot ⟨0, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨1, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 3 = -1 from rfl, w8, w9, h31]; ring
+  · rw [f10_d4_sum_col2 (fun a => f10GrD4LinkWeight M a * f10GrD4PosRoot a μ)]
+    refine f10_fin4_cases (fun μ' =>
+        f10GrD4LinkWeight M ⟨2, by decide⟩ * f10GrD4PosRoot ⟨2, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨3, by decide⟩ * f10GrD4PosRoot ⟨3, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨6, by decide⟩ * f10GrD4PosRoot ⟨6, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨7, by decide⟩ * f10GrD4PosRoot ⟨7, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨10, by decide⟩ * f10GrD4PosRoot ⟨10, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨11, by decide⟩ * f10GrD4PosRoot ⟨11, by decide⟩ μ' = M μ' 2)
+      ?_ ?_ ?_ ?_ μ
+    · rw [show f10GrD4PosRoot ⟨2, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 0 = 0 from rfl, w2, w3, h20]; ring
+    · rw [show f10GrD4PosRoot ⟨2, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 1 = 0 from rfl, w6, w7, h21]; ring
+    · rw [show f10GrD4PosRoot ⟨2, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 2 = -1 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 2 = -1 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 2 = 1 from rfl, w2, w3, w6, w7, w10, w11]; ring
+    · rw [show f10GrD4PosRoot ⟨2, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨3, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨6, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨7, by decide⟩ 3 = 0 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 3 = -1 from rfl, w10, w11, h32]; ring
+  · rw [f10_d4_sum_col3 (fun a => f10GrD4LinkWeight M a * f10GrD4PosRoot a μ)]
+    refine f10_fin4_cases (fun μ' =>
+        f10GrD4LinkWeight M ⟨4, by decide⟩ * f10GrD4PosRoot ⟨4, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨5, by decide⟩ * f10GrD4PosRoot ⟨5, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨8, by decide⟩ * f10GrD4PosRoot ⟨8, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨9, by decide⟩ * f10GrD4PosRoot ⟨9, by decide⟩ μ' +
+        f10GrD4LinkWeight M ⟨10, by decide⟩ * f10GrD4PosRoot ⟨10, by decide⟩ μ' -
+        f10GrD4LinkWeight M ⟨11, by decide⟩ * f10GrD4PosRoot ⟨11, by decide⟩ μ' = M μ' 3)
+      ?_ ?_ ?_ ?_ μ
+    · rw [show f10GrD4PosRoot ⟨4, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 0 = 1 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 0 = 0 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 0 = 0 from rfl, w4, w5, h30]; ring
+    · rw [show f10GrD4PosRoot ⟨4, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 1 = 1 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 1 = 0 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 1 = 0 from rfl, w8, w9, h31]; ring
+    · rw [show f10GrD4PosRoot ⟨4, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 2 = 0 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 2 = 1 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 2 = 1 from rfl, w10, w11, h32]; ring
+    · rw [show f10GrD4PosRoot ⟨4, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨5, by decide⟩ 3 = -1 from rfl,
+          show f10GrD4PosRoot ⟨8, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨9, by decide⟩ 3 = -1 from rfl,
+          show f10GrD4PosRoot ⟨10, by decide⟩ 3 = 1 from rfl,
+          show f10GrD4PosRoot ⟨11, by decide⟩ 3 = -1 from rfl, w4, w5, w8, w9, w10, w11]; ring
 
 /-- Headline 3: Exact 1-loop graviton Ward structure, periodic 4D lattice momentum-shift
     cancellation, exact all-orders local `D_4` metric reconstruction, and Symanzik kernel positivity.
@@ -990,7 +1143,7 @@ private theorem f10_p3_sym (n : Fin 3 → ℝ) (i j : Fin 3) :
   by_cases h : i = j
   · subst h; rfl
   · have h' : j ≠ i := fun hEq => h hEq.symm
-    simp [h, h']
+    simp only [h, h', ite_false]
     ring
 
 private theorem f10_tr_p3 (n : Fin 3 → ℝ) (hn : f10GrNormSq3 n ≠ 0) :
@@ -1007,9 +1160,11 @@ private theorem f10_tr_p3 (n : Fin 3 → ℝ) (hn : f10GrNormSq3 n ≠ 0) :
     simp only [hOne, Fin.sum_univ_three]
     norm_num
   have h2 : (∑ i : Fin 3, n i ^ 2 / f10GrNormSq3 n) = 1 := by
-    rw [← Finset.sum_div]
-    change f10GrNormSq3 n / f10GrNormSq3 n = 1
-    exact div_self hn
+    have hPull : (∑ i : Fin 3, n i ^ 2 / f10GrNormSq3 n) = (∑ i : Fin 3, n i ^ 2) * (f10GrNormSq3 n)⁻¹ := by
+      simp only [div_eq_mul_inv, ← Finset.sum_mul]
+    rw [hPull]
+    change f10GrNormSq3 n * (f10GrNormSq3 n)⁻¹ = 1
+    exact mul_inv_cancel₀ hn
   rw [hSplit, h1, h2]
   norm_num
 
@@ -1074,7 +1229,8 @@ private theorem f10_p3_frob (n : Fin 3 → ℝ) (hn : f10GrNormSq3 n ≠ 0) :
     (∑ m : Fin 3, ∑ p : Fin 3, f10GrP3 n m p * f10GrP3 n m p)
         = ∑ m : Fin 3, ∑ p : Fin 3, f10GrP3 n m p * f10GrP3 n p m := by
           refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun p _ => ?_
-          rw [f10_p3_sym n m p]
+          congr 1
+          exact f10_p3_sym n m p
     _ = ∑ m : Fin 3, f10GrP3 n m m := by
           refine Finset.sum_congr rfl fun m _ => f10_idem_p3 n hn m m
     _ = 2 := f10_tr_p3 n hn
@@ -1277,7 +1433,8 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
         have hP1 : G * M * r ^ 2 - L ^ 2 * r + 3 * G * M * L ^ 2 = 0 := by
           rw [← hD1, h1, zero_mul]
         rw [hR6] at hP1
-        have hL2 : (3 * G * M) * (L ^ 2 - 12 * G ^ 2 * M ^ 2) = 0 := by linarith
+        have hL2 : (3 * G * M) * (L ^ 2 - 12 * G ^ 2 * M ^ 2) = 0 := by
+          linear_combination -hP1
         have h3GM : 0 < 3 * G * M := by positivity
         rcases mul_eq_zero.mp hL2 with hZero | hSub
         · linarith
@@ -1294,7 +1451,7 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
       have hP1 : L ^ 2 * (r - 3 * G * M) = G * M * r ^ 2 := by
         have h0 : G * M * r ^ 2 - L ^ 2 * r + 3 * G * M * L ^ 2 = 0 := by
           rw [← hD1, h1, zero_mul]
-        linarith
+        linear_combination -h0
       have hGt3 : 3 * G * M < r := by
         by_contra hLe
         have hNonpos : r - 3 * G * M ≤ 0 := by linarith
@@ -1305,7 +1462,7 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
           G * M * r ^ 2 * (r - 6 * G * M) := by
         have hM := hMaster
         rw [h1, zero_mul, mul_zero, add_zero] at hM
-        linarith
+        linear_combination hM
       have hFacPos : 0 < (r - 3 * G * M) * r ^ 5 := mul_pos (by linarith) hR5Pos
       refine ⟨hGt3, ?_⟩
       constructor
@@ -1313,12 +1470,18 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
         have hProdPos : 0 < G * M * r ^ 2 * (r - 6 * G * M) := by
           rw [← hEq2]
           exact mul_pos hFacPos hV2Pos
-        nlinarith
+        by_contra hLe
+        have hNonpos : G * M * r ^ 2 * (r - 6 * G * M) ≤ 0 :=
+          mul_nonpos_of_nonneg_of_nonpos (le_of_lt hGMr2Pos) (by linarith)
+        linarith
       · intro hGt6
         have hProdPos : 0 < (r - 3 * G * M) * r ^ 5 * f10GrVeffDeriv2 G M L r := by
           rw [hEq2]
           exact mul_pos hGMr2Pos (by linarith)
-        nlinarith
+        by_contra hLe
+        have hNonpos : (r - 3 * G * M) * r ^ 5 * f10GrVeffDeriv2 G M L r ≤ 0 :=
+          mul_nonpos_of_nonneg_of_nonpos (le_of_lt hFacPos) (not_lt.mp hLe)
+        linarith
   · intro G M r hG hM hr
     have hDenA : 27 * G ^ 2 * M ^ 2 ≠ 0 := ne_of_gt (by positivity)
     have hrNe : r ≠ 0 := ne_of_gt hr
@@ -1353,7 +1516,6 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
       ring
     have hNonneg : 0 ≤ 1 / (27 * G ^ 2 * M ^ 2) - f10GrVnull G M r := by
       rw [hDiff]
-      have hSumPos : 0 < r + 6 * G * M := by positivity
       positivity
     refine ⟨hDiff, by linarith, ?_⟩
     constructor
@@ -1364,11 +1526,11 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
         (div_eq_zero_iff.mp hZ).resolve_right hDenAllNe
       have hSumPos : 0 < r + 6 * G * M := by positivity
       have hSq0 : (r - 3 * G * M) ^ 2 = 0 := (mul_eq_zero.mp hNum0).resolve_right (ne_of_gt hSumPos)
-      nlinarith
+      have hSub0 : r - 3 * G * M = 0 := sq_eq_zero_iff.mp hSq0
+      linarith
     · intro hR3
       have hZ : 1 / (27 * G ^ 2 * M ^ 2) - f10GrVnull G M r = 0 := by
-        rw [hDiff, hR3]
-        ring
+        rw [hDiff, hR3, sub_self, zero_pow (by norm_num), zero_mul, zero_div]
       linarith
   · intro n hn
     refine ⟨?_, ?_, f10_tt_idempotent n hn, ?_⟩
@@ -1474,7 +1636,7 @@ theorem thm_f10_gr_1pn_gw_and_buchdahl_bounds :
 /-! ## Section 5: Hawking Conical Regularity, 4D Gauss-Bonnet & Algebraic Sen `106/45` Formula -/
 
 /-- 4D Weyl-squared curvature invariant `W² = K - 2 Ric² + (1/3) R²`. -/
-def f10GrWeylSq (K Ric2 R : ℝ) : ℝ :=
+noncomputable def f10GrWeylSq (K Ric2 R : ℝ) : ℝ :=
   K - 2 * Ric2 + (1 / 3 : ℝ) * R ^ 2
 
 /-- 4D Gauss-Bonnet / Euler density `E₄ = K - 4 Ric² + R²`. -/
@@ -1569,7 +1731,6 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ?_⟩
   · intro G M dM hG hM
     dsimp only
-    have hPiPos : 0 < Real.pi := Real.pi_pos
     have h4G : 4 * G ≠ 0 := ne_of_gt (by positivity)
     have hBeta : 4 * Real.pi / (1 / (2 * G * M)) = 8 * Real.pi * G * M := by
       have hInvNe : 1 / (2 * G * M) ≠ 0 := ne_of_gt (by positivity)
@@ -1580,7 +1741,8 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
         4 * Real.pi = 4 * Real.pi * 1 := by ring
         _ = 4 * Real.pi * ((2 * G * M) * (1 / (2 * G * M))) := by rw [hCancel]
         _ = 8 * Real.pi * G * M * (1 / (2 * G * M)) := by ring
-    have hBetaNe : 8 * Real.pi * G * M ≠ 0 := ne_of_gt (by positivity)
+    have hBetaNe : 8 * Real.pi * G * M ≠ 0 :=
+      ne_of_gt (mul_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) hG) hM)
     have hSBHEq : ∀ m : ℝ, (4 * Real.pi * (2 * G * m) ^ 2) / (4 * G) = 4 * Real.pi * G * m ^ 2 := by
       intro m
       rw [div_eq_iff h4G]
@@ -1593,29 +1755,37 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
       ring
   · intro G M₁ M₂ c hG hM1 hM12 hc
     dsimp only
-    have hPiPos : 0 < Real.pi := Real.pi_pos
     have hM2 : 0 < M₂ := by linarith
-    have hKPos : 0 < 16 * Real.pi * G ^ 2 := by positivity
-    have hA1Pos : 0 < 16 * Real.pi * G ^ 2 * M₁ ^ 2 := by positivity
-    have hA2Pos : 0 < 16 * Real.pi * G ^ 2 * M₂ ^ 2 := by positivity
-    have hAmPos : 0 < 16 * Real.pi * G ^ 2 * ((M₁ + M₂) / 2) ^ 2 := by positivity
-    have hSMono : 4 * Real.pi * G * M₁ ^ 2 < 4 * Real.pi * G * M₂ ^ 2 := by
-      have h4PiG : 0 < 4 * Real.pi * G := by positivity
-      have hSqLt : M₁ ^ 2 < M₂ ^ 2 := by nlinarith
-      exact mul_lt_mul_of_pos_left hSqLt h4PiG
+    have hKPos : 0 < 16 * Real.pi * G ^ 2 :=
+      mul_pos (mul_pos (by norm_num) Real.pi_pos) (pow_pos hG 2)
+    have hA1Pos : 0 < 16 * Real.pi * G ^ 2 * M₁ ^ 2 := mul_pos hKPos (pow_pos hM1 2)
+    have hA2Pos : 0 < 16 * Real.pi * G ^ 2 * M₂ ^ 2 := mul_pos hKPos (pow_pos hM2 2)
+    have hAmPos : 0 < 16 * Real.pi * G ^ 2 * ((M₁ + M₂) / 2) ^ 2 :=
+      mul_pos hKPos (pow_pos (by linarith) 2)
+    have h4PiG : 0 < 4 * Real.pi * G := mul_pos (mul_pos (by norm_num) Real.pi_pos) hG
+    have hSqLt : M₁ ^ 2 < M₂ ^ 2 := by
+      have hDiff : M₂ ^ 2 - M₁ ^ 2 = (M₂ - M₁) * (M₂ + M₁) := by ring
+      have hProd : 0 < (M₂ - M₁) * (M₂ + M₁) := mul_pos (by linarith) (by linarith)
+      linarith
+    have hSMono : 4 * Real.pi * G * M₁ ^ 2 < 4 * Real.pi * G * M₂ ^ 2 :=
+      mul_lt_mul_of_pos_left hSqLt h4PiG
     have hSConv :
         4 * Real.pi * G * ((M₁ + M₂) / 2) ^ 2 <
           (4 * Real.pi * G * M₁ ^ 2 + 4 * Real.pi * G * M₂ ^ 2) / 2 := by
-      have h4PiG : 0 < 4 * Real.pi * G := by positivity
       have hGap : 0 < (M₂ - M₁) ^ 2 / 4 := by
         have hDiff : 0 < M₂ - M₁ := by linarith
         positivity
-      nlinarith
+      have hProd : 0 < (4 * Real.pi * G) * ((M₂ - M₁) ^ 2 / 4) := mul_pos h4PiG hGap
+      have hDiff :
+          (4 * Real.pi * G * M₁ ^ 2 + 4 * Real.pi * G * M₂ ^ 2) / 2 -
+            4 * Real.pi * G * ((M₁ + M₂) / 2) ^ 2 =
+            (4 * Real.pi * G) * ((M₂ - M₁) ^ 2 / 4) := by ring
+      linarith
     have hLogMono :
         c * Real.log (16 * Real.pi * G ^ 2 * M₁ ^ 2) <
           c * Real.log (16 * Real.pi * G ^ 2 * M₂ ^ 2) := by
       have hALt : 16 * Real.pi * G ^ 2 * M₁ ^ 2 < 16 * Real.pi * G ^ 2 * M₂ ^ 2 :=
-        mul_lt_mul_of_pos_left (by nlinarith) hKPos
+        mul_lt_mul_of_pos_left hSqLt hKPos
       exact mul_lt_mul_of_pos_left (Real.log_lt_log hA1Pos hALt) hc
     have hLogConc :
         c * Real.log (16 * Real.pi * G ^ 2 * M₁ ^ 2) +
@@ -1625,15 +1795,22 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
         have hSq : 0 < ((M₂ - M₁) / 2) ^ 2 := by
           have hDiff : 0 < M₂ - M₁ := by linarith
           positivity
-        nlinarith
+        have hEq : ((M₁ + M₂) / 2) ^ 2 - M₁ * M₂ = ((M₂ - M₁) / 2) ^ 2 := by ring
+        linarith
       have hProdM : (M₁ * M₂) ^ 2 < (((M₁ + M₂) / 2) ^ 2) ^ 2 := by
         have hM12Pos : 0 < M₁ * M₂ := mul_pos hM1 hM2
-        nlinarith
+        have hDiff :
+            (((M₁ + M₂) / 2) ^ 2) ^ 2 - (M₁ * M₂) ^ 2 =
+              (((M₁ + M₂) / 2) ^ 2 - M₁ * M₂) * (((M₁ + M₂) / 2) ^ 2 + M₁ * M₂) := by ring
+        have hProd :
+            0 < (((M₁ + M₂) / 2) ^ 2 - M₁ * M₂) * (((M₁ + M₂) / 2) ^ 2 + M₁ * M₂) :=
+          mul_pos (by linarith) (by linarith)
+        linarith
       have hProdA :
           (16 * Real.pi * G ^ 2 * M₁ ^ 2) * (16 * Real.pi * G ^ 2 * M₂ ^ 2) <
             (16 * Real.pi * G ^ 2 * ((M₁ + M₂) / 2) ^ 2) *
               (16 * Real.pi * G ^ 2 * ((M₁ + M₂) / 2) ^ 2) := by
-        have hK2Pos : 0 < (16 * Real.pi * G ^ 2) ^ 2 := by positivity
+        have hK2Pos : 0 < (16 * Real.pi * G ^ 2) ^ 2 := pow_pos hKPos 2
         have hEq1 :
             (16 * Real.pi * G ^ 2 * M₁ ^ 2) * (16 * Real.pi * G ^ 2 * M₂ ^ 2) =
               (16 * Real.pi * G ^ 2) ^ 2 * (M₁ * M₂) ^ 2 := by ring
@@ -1646,7 +1823,8 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
       have hLogLt := Real.log_lt_log (mul_pos hA1Pos hA2Pos) hProdA
       rw [Real.log_mul (ne_of_gt hA1Pos) (ne_of_gt hA2Pos),
         Real.log_mul (ne_of_gt hAmPos) (ne_of_gt hAmPos)] at hLogLt
-      nlinarith
+      have hScaled := mul_lt_mul_of_pos_left hLogLt hc
+      linarith
     exact ⟨hSMono, hSConv, hLogMono, hLogConc⟩
   · intro K Ric2 R
     unfold f10GrEuler4 f10GrWeylSq
@@ -1660,6 +1838,7 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
     have h2 := hAll 0 1 0
     have h3 := hAll 0 0 1
     unfold f10GrWeylSq f10GrEuler4 at h1 h2 h3
+    norm_num at h1 h2 h3
     refine ⟨by linarith, by linarith, by linarith⟩
   · refine ⟨by norm_num [f10GrCLocalScalar, f10GrSeeleyC],
       by norm_num [f10GrCLocalDirac, f10GrSeeleyC],

@@ -1098,6 +1098,34 @@ private theorem f10_bv_iso18_weight_table :
    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩,
    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
+private theorem f10_bv_iso18_stencil_moments (kx ky kz : ℝ) :
+    (1 / 2 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 2) =
+      kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+    (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 4) =
+      (1 / 12 : ℝ) * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 ∧
+    (1 / 2 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 2) =
+      kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+    (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 4) =
+      (1 / 12 : ℝ) * (kx ^ 4 + ky ^ 4 + kz ^ 4) := by
+  rcases f10_bv_iso18_dot_table kx ky kz with
+    ⟨⟨d0, d1, d2, d3, d4, d5⟩, ⟨d6, d7, d8, d9, d10, d11⟩, ⟨d12, d13, d14, d15, d16, d17⟩⟩
+  rcases f10_bv_iso18_weight_table with
+    ⟨⟨w0, w1, w2, w3, w4, w5⟩, ⟨w6, w7, w8, w9, w10, w11⟩, ⟨w12, w13, w14, w15, w16, w17⟩⟩
+  rcases f10_bv_axial6_table kx ky kz with ⟨a0, a1, a2, a3, a4, a5⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [f10_bv_sum_fin18,
+        w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
+        d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
+    ring
+  · rw [f10_bv_sum_fin18,
+        w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
+        d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
+    ring
+  · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
+    ring
+  · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
+    ring
+
 /-- Headline 5 (Variational Virial Theorem, All-Order Dirac Ordering, 18-Point 3D Isotropy & `H₂` Exchange):
     1. **Exact Variational Virial Theorem via Mathlib `HasDerivAt`**:
        for ANY kinetic scale coefficient `A > 0` and Coulomb attraction `B > 0`,
@@ -1163,34 +1191,7 @@ theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
       (0 ≤ J → K < 0 →
         f10BvH2Singlet J K S < J ∧ J < f10BvH2Triplet J K S ∧
           f10BvH2Singlet J K S < f10BvH2Triplet J K S)) := by
-  have hStencil : ∀ kx ky kz : ℝ,
-      (1 / 2 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 2) =
-        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
-      (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 4) =
-        (1 / 12 : ℝ) * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 ∧
-      (1 / 2 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 2) =
-        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
-      (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 4) =
-        (1 / 12 : ℝ) * (kx ^ 4 + ky ^ 4 + kz ^ 4) := by
-    intro kx ky kz
-    rcases f10_bv_iso18_dot_table kx ky kz with
-      ⟨⟨d0, d1, d2, d3, d4, d5⟩, ⟨d6, d7, d8, d9, d10, d11⟩, ⟨d12, d13, d14, d15, d16, d17⟩⟩
-    rcases f10_bv_iso18_weight_table with
-      ⟨⟨w0, w1, w2, w3, w4, w5⟩, ⟨w6, w7, w8, w9, w10, w11⟩, ⟨w12, w13, w14, w15, w16, w17⟩⟩
-    rcases f10_bv_axial6_table kx ky kz with ⟨a0, a1, a2, a3, a4, a5⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [f10_bv_sum_fin18,
-          w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
-          d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
-      ring
-    · rw [f10_bv_sum_fin18,
-          w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
-          d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
-      ring
-    · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
-      ring
-    · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
-      ring
+  have hStencil := f10_bv_iso18_stencil_moments
   refine ⟨?_, ?_, ?_, hStencil, ?_, ?_⟩
   · intro A B hA hB
     have hDeriv : ∀ lam : ℝ, HasDerivAt (f10BvScaleEnergy A B) (2 * A * lam - B) lam := by
