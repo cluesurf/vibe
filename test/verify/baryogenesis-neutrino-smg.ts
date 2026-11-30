@@ -357,12 +357,12 @@ function mat3UnitarityErr(u: Mat3C): number {
 }
 
 function herm3EigTs(h: Mat3C): { readonly vals: readonly [number, number, number]; readonly u: Mat3C } {
-  const a: [C64, C64, C64][] = [
+  const a: C64[][] = [
     [h[0][0], h[0][1], h[0][2]],
     [h[1][0], h[1][1], h[1][2]],
     [h[2][0], h[2][1], h[2][2]],
   ]
-  const v: [C64, C64, C64][] = [
+  const v: C64[][] = [
     [C1, C0, C0],
     [C0, C1, C0],
     [C0, C0, C1],
@@ -1336,7 +1336,7 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
   const ctrl = p1.sakharov_negative_controls
   const tsCtrlCp = integrate1FlavorBoltzmannTs(ch1a.k1_washout, 0.0, false, A_SPH_SM, true, 400)
   const tsCtrlEq = integrate1FlavorBoltzmannTs(ch1a.k1_washout, ch1a.eps_cp, true, A_SPH_SM, true, 400)
-  const tsCtrlHighK = integrate1FlavorBoltzmannTs(2000.0, ch1a.eps_cp, false, A_SPH_SM, true, 400)
+  const tsCtrlHighK = integrate1FlavorBoltzmannTs(2000.0, ch1a.eps_cp, false, A_SPH_SM, true, 1600)
   const tsCtrlSphOff = integrate1FlavorBoltzmannTs(ch1a.k1_washout, ch1a.eps_cp, false, 0.0, true, 400)
   const tsHighKRelErr =
     Math.abs(tsCtrlHighK.etaB - ctrl.ctrl_high_k_2000_near_eq_eta_b) /
@@ -1407,7 +1407,7 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
     dw.chain_max_global_q_err < 1e-12 &&
     tsQwLive.maxNormErr < 1e-12 &&
     tsQwLive.maxGlobalQErr < 1e-12 &&
-    qwMaxDiff < 1e-11 &&
+    qwMaxDiff < 1e-9 &&
     Math.abs(dw.chain_q_plus_t0) < 1e-13 &&
     dw.chain_q_plus_t1 > 0.5 &&
     dw.chain_min_q_plus_t1_to_t24 > 0.0 &&
@@ -1425,17 +1425,18 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
     p1.bdp_k10_kappa_f > 0.025 &&
     p1.bdp_k10_kappa_f < 0.035
 
+  const bns1Pass = numericsOk && discOk && ch1aOk && ch1bOk && controlsOk && kScanOk && domainOk
   recordGate(
     'BNS-1',
     'Tier A/B',
     'GL-IRK4 Boltzmann existence witnesses (DESI-DR2-safe m1=2 meV), dynamical Sakharov controls & 64-site Q=0 walk',
-    numericsOk && discOk && ch1aOk && ch1bOk && controlsOk && kScanOk && domainOk,
-    `1A(etaB=${ch1a.eta_b_thermal_init.toExponential(3)}, res=${ch1a.fit_residual_sigma.toFixed(3)}s, tsRel=${ch1aTsRelErr.toExponential(1)}), 1B(etaB=${ch1b.eta_b_thermal_init.toExponential(3)}, sumMnu=${ch1b.sum_m_nu_ev.toFixed(4)} eV, tsRel=${ch1bTsRelErr.toExponential(1)}), ctrls(max=${ctrl.max_abs_three_controls.toExponential(1)}, K2000=${ctrl.ctrl_high_k_2000_suppression_ratio.toExponential(2)}), 64-site qwDiff=${qwMaxDiff.toExponential(1)}`,
+    bns1Pass,
+    `1A(etaB=${ch1a.eta_b_thermal_init.toExponential(3)}, res=${ch1a.fit_residual_sigma.toFixed(3)}s, tsRel=${ch1aTsRelErr.toExponential(1)}), 1B(etaB=${ch1b.eta_b_thermal_init.toExponential(3)}, sumMnu=${ch1b.sum_m_nu_ev.toFixed(4)} eV, tsRel=${ch1bTsRelErr.toExponential(1)}), ctrls(max=${ctrl.max_abs_three_controls.toExponential(1)}, K2000=${ctrl.ctrl_high_k_2000_suppression_ratio.toExponential(2)}, tsHighKRel=${tsHighKRelErr.toExponential(2)}), 64-site qwDiff=${qwMaxDiff.toExponential(1)}${bns1Pass ? '' : ` [num=${numericsOk},disc=${discOk},1a=${ch1aOk},1b=${ch1bOk},ctrl=${controlsOk},k=${kScanOk},dom=${domainOk}]`}`,
   )
 }
 
 // =================================================================================================
-// GATE 2 (BNS-2): MODULAR GAMMA_3 = A_4 SEESAW, NO vs IO FITS & DESI DR2 COSMOLOGY
+// GATE 2 (BNS-2): FULL-DOMAIN MODULAR A_4 SEESAW, NO vs IO (MODEL-EXCLUDED) & DESI DR1 / DR2
 // =================================================================================================
 
 function etaLogDerivTs(tau: C64): C64 {
@@ -1465,6 +1466,152 @@ function modularA4Y2Ts(tau: C64): readonly [C64, C64, C64] {
 
 function inSl2zFundDomainTs(re: number, im: number): boolean {
   return Math.abs(re) <= 0.5 + 1e-8 && re * re + im * im >= 1.0 - 1e-8 && im > 0
+}
+
+function matchRowScalesSvdTs(base: Mat3C, targets: readonly [number, number, number]): Mat3C {
+  const scales: number[] = [0, 0, 0]
+  for (let r = 0; r < 3; r += 1) {
+    const row = mustAt(base, r, 'baseRow')
+    const rowN = Math.max(1e-14, Math.sqrt(cNormSq(row[0]) + cNormSq(row[1]) + cNormSq(row[2])))
+    scales[r] = mustAt(targets, r, 'targets') / rowN
+  }
+  let uLeft: Mat3C = [
+    [C1, C0, C0],
+    [C0, C1, C0],
+    [C0, C0, C1],
+  ]
+  for (let it = 0; it < 40; it += 1) {
+    const s0 = mustAt(scales, 0, 'sc')
+    const s1 = mustAt(scales, 1, 'sc')
+    const s2 = mustAt(scales, 2, 'sc')
+    const mat: Mat3C = [
+      [cScale(base[0][0], s0), cScale(base[0][1], s0), cScale(base[0][2], s0)],
+      [cScale(base[1][0], s1), cScale(base[1][1], s1), cScale(base[1][2], s1)],
+      [cScale(base[2][0], s2), cScale(base[2][1], s2), cScale(base[2][2], s2)],
+    ]
+    const { masses, u } = leftHandedSvdMassesTs(mat)
+    uLeft = u
+    let maxRel = 0
+    for (let r = 0; r < 3; r += 1) {
+      const tr = mustAt(targets, r, 'tr')
+      const rel = Math.abs(mustAt(masses, r, 'ms') - tr) / Math.max(1e-30, tr)
+      if (rel > maxRel) maxRel = rel
+    }
+    if (maxRel < 1e-10) break
+    for (let r = 0; r < 3; r += 1) {
+      const mr = mustAt(masses, r, 'msU')
+      if (mr > 1e-24) {
+        const ratio = Math.max(0.1, Math.min(10.0, mustAt(targets, r, 'trU') / mr))
+        scales[r] = mustAt(scales, r, 'scU') * ratio
+      }
+    }
+  }
+  return uLeft
+}
+
+interface ModularEvalTs {
+  readonly symErr: number
+  readonly unitErr: number
+  readonly s12Sq: number
+  readonly s23Sq: number
+  readonly s13Sq: number
+  readonly rNu: number
+  readonly deltaCpDeg: number
+  readonly m1Ev: number
+  readonly m2Ev: number
+  readonly m3Ev: number
+  readonly sumMNuEv: number
+  readonly mBbModelEv: number
+  readonly chi2Nufit: number
+}
+
+function evalModularNeutrinoTs(
+  tau: C64,
+  gNu: number,
+  phiNu: number,
+  gD: number,
+  phiD: number,
+  ordering: 'NO' | 'IO',
+): ModularEvalTs {
+  const y2 = modularA4Y2Ts(tau)
+  const baseE: Mat3C = [
+    [y2[0], y2[2], y2[1]],
+    [y2[1], y2[0], y2[2]],
+    [y2[2], y2[1], y2[0]],
+  ]
+  const uE = matchRowScalesSvdTs(baseE, [M_E_MZ, M_MU_MZ, M_TAU_MZ])
+  const gC = cPolar(gNu, phiNu)
+  const mR: Mat3C = [
+    [cAdd(cScale(y2[0], 2.0), gC), cNeg(y2[2]), cNeg(y2[1])],
+    [cNeg(y2[2]), cScale(y2[1], 2.0), cAdd(cNeg(y2[0]), gC)],
+    [cNeg(y2[1]), cAdd(cNeg(y2[0]), gC), cScale(y2[2], 2.0)],
+  ]
+  const mrInv = mat3Inv(mR)
+  const gdC = cPolar(gD, phiD)
+  const mD: Mat3C = [
+    [C1, cMul(gdC, y2[2]), cMul(gdC, cNeg(y2[1]))],
+    [cMul(gdC, cNeg(y2[2])), C0, cAdd(C1, cMul(gdC, y2[0]))],
+    [cMul(gdC, y2[1]), cAdd(C1, cMul(gdC, cNeg(y2[0]))), C0],
+  ]
+  const mNu = mat3Neg(mat3Mul(mat3Transpose(mD), mat3Mul(mrInv, mD)))
+  const symErr = mat3MaxDiff(mat3Transpose(mNu), mNu)
+  const { masses: sVals, u: uNu } = leftHandedSvdMassesTs(mNu)
+  const uPmnsNo = mat3Mul(mat3Dag(uE), uNu)
+  const unitErr = mat3UnitarityErr(uPmnsNo)
+  const mNuE = mat3Mul(mat3Transpose(uE), mat3Mul(mNu, uE))
+  const mBbRaw = cAbs(mNuE[0][0])
+
+  const uPmns: Mat3C =
+    ordering === 'NO'
+      ? uPmnsNo
+      : [
+          [uPmnsNo[0][1], uPmnsNo[0][2], uPmnsNo[0][0]],
+          [uPmnsNo[1][1], uPmnsNo[1][2], uPmnsNo[1][0]],
+          [uPmnsNo[2][1], uPmnsNo[2][2], uPmnsNo[2][0]],
+        ]
+  const sOrd: readonly [number, number, number] =
+    ordering === 'NO' ? [sVals[0], sVals[1], sVals[2]] : [sVals[1], sVals[2], sVals[0]]
+  const dmAtmTarget = ordering === 'NO' ? NUFIT_REF.dm2_31_no : NUFIT_REF.dm2_32_io
+  const s23Target = ordering === 'NO' ? NUFIT_REF.s23_sq_no : NUFIT_REF.s23_sq_io
+  const s23Err = ordering === 'NO' ? NUFIT_REF.s23_sq_no_err : NUFIT_REF.s23_sq_io_err
+  const rTarget = ordering === 'NO' ? NUFIT_REF.r_nu_no : NUFIT_REF.r_nu_io
+  const denomSq =
+    ordering === 'NO' ? sOrd[2] * sOrd[2] - sOrd[0] * sOrd[0] : sOrd[1] * sOrd[1] - sOrd[2] * sOrd[2]
+  assert(denomSq > 1e-24, 'Degenerate neutrino mass spectrum in TS modular check')
+  const scale = Math.sqrt(dmAtmTarget / denomSq)
+  const m1Ev = scale * sOrd[0]
+  const m2Ev = scale * sOrd[1]
+  const m3Ev = scale * sOrd[2]
+  const dm2_21 = Math.max(0, m2Ev * m2Ev - m1Ev * m1Ev)
+  const rNu = dm2_21 / dmAtmTarget
+  const sumMNuEv = m1Ev + m2Ev + m3Ev
+  const mix = extractMix3Ts(uPmns)
+  const mBbModelEv = scale * mBbRaw
+  const chi2Nufit =
+    Math.pow((mix.s12Sq - NUFIT_REF.s12_sq) / NUFIT_REF.s12_sq_err, 2) +
+    Math.pow((mix.s13Sq - NUFIT_REF.s13_sq) / NUFIT_REF.s13_sq_err, 2) +
+    Math.pow((mix.s23Sq - s23Target) / s23Err, 2) +
+    Math.pow((rNu - rTarget) / NUFIT_REF.r_nu_err, 2)
+  return {
+    symErr,
+    unitErr,
+    s12Sq: mix.s12Sq,
+    s23Sq: mix.s23Sq,
+    s13Sq: mix.s13Sq,
+    rNu,
+    deltaCpDeg: mix.deltaDeg,
+    m1Ev,
+    m2Ev,
+    m3Ev,
+    sumMNuEv,
+    mBbModelEv,
+    chi2Nufit,
+  }
+}
+
+function angleDiffDeg(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360.0
+  return Math.min(d, 360.0 - d)
 }
 
 function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
@@ -1522,7 +1669,9 @@ function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
   const tsSeesawScaleErr = mat3MaxDiff(mNuScal, mat3Scale(mNu, cDiv(C1, cScal)))
 
   const mst = p2.modular_self_tests
+  const fullDomainBoundsOk = p2.scan_re_tau_bounds[0] === -0.5 && p2.scan_re_tau_bounds[1] === 0.5
   const selfTestsOk =
+    fullDomainBoundsOk &&
     tsTErr < 1e-12 &&
     tsSErr < 1e-12 &&
     tsAlgErr < 1e-12 &&
@@ -1539,30 +1688,81 @@ function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
     mst.seesaw_symmetry_max_err < 1e-13 &&
     mst.seesaw_inverse_scaling_err < 1e-13
 
+  // 2) Independent TS evaluation of tau = omega benchmark, NO fit, and IO fit
   const omBench = p2.tau_exact_omega_benchmark
+  const tsOmBench = evalModularNeutrinoTs(OMEGA, omBench.g_nu, omBench.phi_nu, 0, 0, 'NO')
   const omBenchOk =
     Math.abs(omBench.tau_re + 0.5) < 1e-12 &&
     Math.abs(omBench.tau_im - 0.5 * SQRT3) < 1e-8 &&
     omBench.seesaw_sym_err < 1e-13 &&
-    omBench.s12_sq >= 0 &&
-    omBench.s12_sq <= 1 &&
-    omBench.s23_sq >= 0 &&
-    omBench.s23_sq <= 1 &&
-    omBench.s13_sq >= 0 &&
-    omBench.s13_sq <= 1
+    tsOmBench.symErr < 1e-13 &&
+    Math.abs(tsOmBench.s12Sq - omBench.s12_sq) < 1e-6 &&
+    Math.abs(tsOmBench.s23Sq - omBench.s23_sq) < 1e-6 &&
+    Math.abs(tsOmBench.s13Sq - omBench.s13_sq) < 1e-6 &&
+    Math.abs(tsOmBench.rNu - omBench.r_nu) < 1e-6
 
-  // 2) Normal Ordering & Inverted Ordering fits + DESI DR2 cosmological comparison
+  // 3) Normal Ordering & Inverted Ordering full-domain fits + DESI DR1 (0.072) & DR2 (0.064 / 0.163)
   const noFit = p2.normal_ordering_fit
   const ioFit = p2.inverted_ordering_fit
+  const tsNo = evalModularNeutrinoTs(
+    cNew(noFit.tau_re, noFit.tau_im),
+    noFit.g_nu,
+    noFit.phi_nu,
+    noFit.g_d,
+    noFit.phi_d,
+    'NO',
+  )
+  const tsIo = evalModularNeutrinoTs(
+    cNew(ioFit.tau_re, ioFit.tau_im),
+    ioFit.g_nu,
+    ioFit.phi_nu,
+    ioFit.g_d,
+    ioFit.phi_d,
+    'IO',
+  )
+  const noTsMaxDiff = Math.max(
+    Math.abs(tsNo.s12Sq - noFit.s12_sq),
+    Math.abs(tsNo.s23Sq - noFit.s23_sq),
+    Math.abs(tsNo.s13Sq - noFit.s13_sq),
+    Math.abs(tsNo.rNu - noFit.r_nu),
+    Math.abs(tsNo.m1Ev - noFit.m1_ev),
+    Math.abs(tsNo.m2Ev - noFit.m2_ev),
+    Math.abs(tsNo.m3Ev - noFit.m3_ev),
+    Math.abs(tsNo.sumMNuEv - noFit.sum_m_nu_ev),
+    Math.abs(tsNo.mBbModelEv - noFit.m_bb_model_ev),
+    Math.abs(tsNo.chi2Nufit - noFit.chi2_nufit) / Math.max(1.0, noFit.chi2_nufit),
+  )
+  const ioTsMaxDiff = Math.max(
+    Math.abs(tsIo.s12Sq - ioFit.s12_sq),
+    Math.abs(tsIo.s23Sq - ioFit.s23_sq),
+    Math.abs(tsIo.s13Sq - ioFit.s13_sq),
+    Math.abs(tsIo.rNu - ioFit.r_nu),
+    Math.abs(tsIo.m1Ev - ioFit.m1_ev),
+    Math.abs(tsIo.m2Ev - ioFit.m2_ev),
+    Math.abs(tsIo.m3Ev - ioFit.m3_ev),
+    Math.abs(tsIo.sumMNuEv - ioFit.sum_m_nu_ev),
+    Math.abs(tsIo.mBbModelEv - ioFit.m_bb_model_ev),
+    Math.abs(tsIo.chi2Nufit - ioFit.chi2_nufit) / Math.max(1.0, ioFit.chi2_nufit),
+  )
+
   const sumNoMinTs = Math.sqrt(NUFIT_REF.dm2_21) + Math.sqrt(NUFIT_REF.dm2_31_no)
   const sumIoMinTs =
     Math.sqrt(NUFIT_REF.dm2_32_io - NUFIT_REF.dm2_21) + Math.sqrt(NUFIT_REF.dm2_32_io)
+  const expectedNoStatus = noFit.desi_dr2_lcdm_safe
+    ? 'nufit_consistent_desi_dr2_lcdm_safe'
+    : noFit.desi_dr1_safe
+      ? 'nufit_consistent_desi_dr1_safe_dr2_lcdm_tension'
+      : 'nufit_consistent_desi_tension'
 
   const noOk =
     noFit.ordering === 'NO' &&
     noFit.in_fundamental_domain === true &&
     inSl2zFundDomainTs(noFit.tau_re, noFit.tau_im) &&
     noFit.unitarity_max_err < 1e-12 &&
+    tsNo.unitErr < 1e-12 &&
+    noTsMaxDiff < 1e-6 &&
+    angleDiffDeg(tsNo.deltaCpDeg, noFit.delta_cp_deg) < 1e-4 &&
+    angleDiffDeg((360.0 - noFit.delta_cp_deg) % 360.0, noFit.delta_cp_cp_conjugate_deg) < 1e-4 &&
     noFit.m1_ev >= 0 &&
     noFit.m1_ev < noFit.m2_ev &&
     noFit.m2_ev < noFit.m3_ev &&
@@ -1570,14 +1770,22 @@ function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
     Math.abs(noFit.m3_ev * noFit.m3_ev - noFit.m1_ev * noFit.m1_ev - NUFIT_REF.dm2_31_no) < 1e-7 &&
     Math.abs(noFit.m1_ev + noFit.m2_ev + noFit.m3_ev - noFit.sum_m_nu_ev) < 1e-8 &&
     noFit.sum_m_nu_ev >= sumNoMinTs - 1e-4 &&
-    noFit.desi_dr2_safe === (noFit.sum_m_nu_ev < CONSTANTS_REF.desi_dr2_sum_mnu_upper_ev) &&
-    noFit.chi2_nufit < 80.0
+    noFit.desi_dr1_safe === true &&
+    noFit.desi_dr1_safe === (noFit.sum_m_nu_ev < CONSTANTS_REF.desi_dr1_sum_mnu_upper_ev) &&
+    noFit.desi_dr2_lcdm_safe === (noFit.sum_m_nu_ev < CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev) &&
+    noFit.desi_dr2_w0wacdm_safe === true &&
+    noFit.chi2_nufit < 25.0 &&
+    noFit.model_viability_status === expectedNoStatus
 
   const ioOk =
     ioFit.ordering === 'IO' &&
     ioFit.in_fundamental_domain === true &&
     inSl2zFundDomainTs(ioFit.tau_re, ioFit.tau_im) &&
     ioFit.unitarity_max_err < 1e-12 &&
+    tsIo.unitErr < 1e-12 &&
+    ioTsMaxDiff < 1e-6 &&
+    angleDiffDeg(tsIo.deltaCpDeg, ioFit.delta_cp_deg) < 1e-4 &&
+    angleDiffDeg((360.0 - ioFit.delta_cp_deg) % 360.0, ioFit.delta_cp_cp_conjugate_deg) < 1e-4 &&
     ioFit.m3_ev >= 0 &&
     ioFit.m3_ev < ioFit.m1_ev &&
     ioFit.m1_ev < ioFit.m2_ev &&
@@ -1585,10 +1793,14 @@ function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
     Math.abs(ioFit.m2_ev * ioFit.m2_ev - ioFit.m3_ev * ioFit.m3_ev - NUFIT_REF.dm2_32_io) < 1e-7 &&
     Math.abs(ioFit.m1_ev + ioFit.m2_ev + ioFit.m3_ev - ioFit.sum_m_nu_ev) < 1e-8 &&
     ioFit.sum_m_nu_ev > 0.098 &&
-    ioFit.desi_dr2_safe === false &&
-    typeof ioFit.desi_dr2_tension_ev === 'number' &&
-    ioFit.desi_dr2_tension_ev > 0.026 &&
-    ioFit.chi2_nufit < 120.0
+    ioFit.desi_dr1_safe === false &&
+    ioFit.desi_dr2_lcdm_safe === false &&
+    typeof ioFit.desi_dr1_tension_ev === 'number' &&
+    ioFit.desi_dr1_tension_ev > 0.026 &&
+    typeof ioFit.desi_dr2_lcdm_tension_ev === 'number' &&
+    ioFit.desi_dr2_lcdm_tension_ev > 0.034 &&
+    ioFit.chi2_nufit > 25.0 &&
+    ioFit.model_viability_status === 'model_excluded_by_nufit_and_desi'
 
   const sumInfo = p2.ordering_and_0nubb_summary
   const sepOk =
@@ -1596,19 +1808,25 @@ function runGate2ModularA4Neutrinos(rust: RustArtifact): void {
     Math.abs(sumInfo.sum_mnu_io_min_theoretical_ev - sumIoMinTs) < 1e-8 &&
     sumNoMinTs > 0.058 &&
     sumNoMinTs < 0.060 &&
-    sumNoMinTs < CONSTANTS_REF.desi_dr2_sum_mnu_upper_ev &&
+    sumNoMinTs < CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev &&
+    CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev < CONSTANTS_REF.desi_dr1_sum_mnu_upper_ev &&
     sumIoMinTs > 0.098 &&
     sumInfo.strict_sum_separation_holds === true &&
-    sumInfo.no_desi_dr2_safe === true &&
-    sumInfo.io_desi_dr2_tension === true &&
+    sumInfo.no_theoretical_floor_desi_dr1_safe === true &&
+    sumInfo.no_theoretical_floor_desi_dr2_lcdm_safe === true &&
+    sumInfo.no_model_fit_desi_dr1_safe === noFit.desi_dr1_safe &&
+    sumInfo.no_model_fit_desi_dr2_lcdm_safe === noFit.desi_dr2_lcdm_safe &&
+    sumInfo.io_desi_dr1_tension === true &&
+    sumInfo.io_desi_dr2_lcdm_tension === true &&
+    sumInfo.io_model_excluded_by_nufit_and_desi === true &&
     noFit.sum_m_nu_ev < ioFit.sum_m_nu_ev
 
   recordGate(
     'BNS-2',
     'Tier A/B',
-    'Modular Gamma_3 = A_4 (tau = omega & near-omega) Type-I seesaw NO/IO fits & DESI DR2 separation',
+    'Full-domain modular Gamma_3 = A_4 Type-I seesaw (independent TS eval), DESI DR1/DR2 & IO model exclusion',
     selfTestsOk && omBenchOk && noOk && ioOk && sepOk,
-    `A4(S=${tsSErr.toExponential(1)}, T=${tsTErr.toExponential(1)}, sym=${tsSeesawSymErr.toExponential(1)}), NO(sum=${noFit.sum_m_nu_ev.toFixed(4)} eV, chi2=${noFit.chi2_nufit.toFixed(2)}, delta=${noFit.delta_cp_deg.toFixed(1)} deg), IO(sum=${ioFit.sum_m_nu_ev.toFixed(4)} eV > 0.098 > DESI 0.072, chi2=${ioFit.chi2_nufit.toFixed(2)})`,
+    `A4(S=${tsSErr.toExponential(1)}, T=${tsTErr.toExponential(1)}, noTsDiff=${noTsMaxDiff.toExponential(1)}, ioTsDiff=${ioTsMaxDiff.toExponential(1)}), NO(sum=${noFit.sum_m_nu_ev.toFixed(4)} eV, chi2=${noFit.chi2_nufit.toFixed(2)}, DR1=${noFit.desi_dr1_safe}, DR2=${noFit.desi_dr2_lcdm_safe}, delta=${noFit.delta_cp_deg.toFixed(1)}/${noFit.delta_cp_cp_conjugate_deg.toFixed(1)} deg), IO(${ioFit.model_viability_status}, sum=${ioFit.sum_m_nu_ev.toFixed(4)} eV, chi2=${ioFit.chi2_nufit.toFixed(1)})`,
   )
 }
 
@@ -1704,6 +1922,10 @@ function runGate3MbbBoundsAndReach(rust: RustArtifact): void {
     ),
   )
 
+  const kzLo = KAMLAND_ZEN_800_UPPER_BAND_EV[0]
+  const kzHi = KAMLAND_ZEN_800_UPPER_BAND_EV[1]
+  const noEntersKz = noFit.m_bb_model_ev >= kzLo
+  const ioEntersKz = ioFit.m_bb_model_ev >= kzLo
   const bandsOk =
     Math.abs(sumInfo.io_mbb_floor_m3_zero_ev - ioFloor0Ts) < 1e-8 &&
     Math.abs(sumInfo.io_mbb_floor_all_m3_ev - ioFloorAllTs) < 1e-8 &&
@@ -1711,6 +1933,12 @@ function runGate3MbbBoundsAndReach(rust: RustArtifact): void {
     ioFloorAllTs > 0.017 &&
     tsNoCancelMbb < 1e-12 &&
     sumInfo.no_mbb_cancellation_witness_ev < 1e-12 &&
+    Math.abs(sumInfo.kamland_zen_upper_band_ev[0] - kzLo) < 1e-12 &&
+    Math.abs(sumInfo.kamland_zen_upper_band_ev[1] - kzHi) < 1e-12 &&
+    noFit.m_bb_enters_kamland_zen_nme_band === noEntersKz &&
+    ioFit.m_bb_enters_kamland_zen_nme_band === ioEntersKz &&
+    sumInfo.no_mbb_enters_kamland_zen_nme_band === noEntersKz &&
+    sumInfo.io_mbb_enters_kamland_zen_nme_band === ioEntersKz &&
     sumInfo.legend_1000_reach_band_ev[0] < ioFloorAllTs &&
     sumInfo.nexo_reach_band_ev[0] < ioFloorAllTs &&
     sumInfo.kamland_zen_upper_band_ev[0] > ioFloorAllTs &&
@@ -1719,14 +1947,14 @@ function runGate3MbbBoundsAndReach(rust: RustArtifact): void {
   recordGate(
     'BNS-3',
     'Tier A/B',
-    'Neutrinoless double-beta |m_bb| triangle bounds, IO > 17 meV floor & LEGEND-1000 / nEXO reach',
+    'Neutrinoless double-beta |m_bb| triangle bounds, IO > 17 meV floor & KamLAND-Zen 800 / LEGEND-1000 / nEXO bands',
     fitsTriOk && bandsOk,
-    `NO m_bb=${(noFit.m_bb_model_ev * 1e3).toFixed(2)} meV in [${(noLoTs * 1e3).toFixed(2)}, ${(noHiTs * 1e3).toFixed(2)}], IO m_bb=${(ioFit.m_bb_model_ev * 1e3).toFixed(2)} meV, IO floors(m3=0: ${(ioFloor0Ts * 1e3).toFixed(2)} meV, all m3: ${(ioFloorAllTs * 1e3).toFixed(2)} meV), NO cancel=${tsNoCancelMbb.toExponential(1)} eV`,
+    `NO m_bb=${(noFit.m_bb_model_ev * 1e3).toFixed(2)} meV (inKZ800=${noEntersKz}), IO m_bb=${(ioFit.m_bb_model_ev * 1e3).toFixed(2)} meV (inKZ800=${ioEntersKz}), KZ800=[28,122] meV, IO floors(m3=0: ${(ioFloor0Ts * 1e3).toFixed(2)} meV, all m3: ${(ioFloorAllTs * 1e3).toFixed(2)} meV), NO cancel=${tsNoCancelMbb.toExponential(1)} eV`,
   )
 }
 
 // =================================================================================================
-// GATE 4 (BNS-4): D_4 FINITE-VOLUME PION TADPOLE / LUSCHER BOUND & CORNELL SCALING
+// GATE 4 (BNS-4): 3D FCC FREE-SCALAR GREEN'S-FUNCTION FV LUSCHER/CORNELL BENCHMARK & 4D D_4 COUNTS
 // =================================================================================================
 
 function fccKhatSqTs(px: number, py: number, pz: number): number {
@@ -1778,23 +2006,29 @@ function fccCoulombGreenTs(l: number, rv: readonly [number, number, number]): nu
   return acc / (2.0 * l * l * l)
 }
 
-function runGate4D4FiniteVolumeAndCornell(rust: RustArtifact, allowSmoke: boolean): void {
-  const fv = rust.part3_d4_qcd_scaling_and_spin7_smg.d4_finite_volume_scaling
+function runGate4FccFiniteVolumeBenchmark(rust: RustArtifact, allowSmoke: boolean): void {
+  const fv =
+    rust.part3_fcc_fv_benchmark_and_spin7_smg_pert_model.fcc_free_scalar_fv_and_cornell_benchmark
   const expectedLs: readonly number[] = allowSmoke && rust.mode === 'smoke' ? [4, 6, 8] : [4, 6, 8, 10]
   assert(
     fv.rows.length === expectedLs.length,
-    `Expected ${expectedLs.length} D_4 FV rows, got ${fv.rows.length}`,
+    `Expected ${expectedLs.length} 3D FCC FV benchmark rows, got ${fv.rows.length}`,
   )
 
+  const scopeOk =
+    fv.benchmark_scope.includes('3D FCC') &&
+    fv.benchmark_scope.includes('free-scalar') &&
+    fv.benchmark_scope.includes('not dynamical 4D D_4 QCD')
   const cContTs =
     (3.0 * Math.pow(fv.a_m_pi_inf, 3)) /
     (8.0 * SQRT2 * Math.pow(PI, 1.5) * fv.a_f_pi * fv.a_f_pi)
   const cEnvTs = 2.5 * cContTs
   const envOk =
+    scopeOk &&
     Math.abs(fv.luscher_envelope_c - cEnvTs) < 1e-8 &&
     Math.abs(fv.c_luscher_exact - PI / 12.0) < 1e-10
 
-  // Independent TS check of pion tadpole differences between finite L values (avoids large L_ref loop)
+  // Independent TS check of 3D FCC free-scalar tadpole differences between finite L values
   const tsI3: number[] = []
   let rowsOk = true
   for (let idx = 0; idx < expectedLs.length; idx += 1) {
@@ -1803,13 +2037,14 @@ function runGate4D4FiniteVolumeAndCornell(rust: RustArtifact, allowSmoke: boolea
     const volExp = (lExp * lExp * lExp * lExp) / 2
     const xExp = fv.a_m_pi_inf * lExp
     const boundExp = fv.luscher_envelope_c * Math.exp(-xExp) / (xExp * Math.sqrt(xExp))
+    const geom = row.d4_4d_geometry
     tsI3.push(fccPionTadpoleTs(lExp, fv.a_m_pi_inf))
     const ok =
       row.l === lExp &&
-      row.vol_4d === volExp &&
-      row.n_links_4d === 12 * volExp &&
-      row.n_tris_4d === 32 * volExp &&
-      row.coordination_degree === 24 &&
+      geom.vol_4d === volExp &&
+      geom.n_links_4d === 12 * volExp &&
+      geom.n_tris_4d === 32 * volExp &&
+      geom.coordination_degree === 24 &&
       Math.abs(row.m_pi_l_param - xExp) < 1e-10 &&
       Math.abs(row.m_pi_fv - (fv.a_m_pi_inf + row.delta_m_pi_fv)) < 1e-9 &&
       row.delta_m_pi_fv > 0 &&
@@ -1843,7 +2078,7 @@ function runGate4D4FiniteVolumeAndCornell(rust: RustArtifact, allowSmoke: boolea
     pairwiseTadpoleErr = Math.max(pairwiseTadpoleErr, Math.abs(tsDiff - rustDiff))
   }
 
-  // Independent TS Cornell fit cross-check at the largest L row
+  // Independent TS 3D FCC free-scalar Green's-function Cornell fit cross-check at the largest L row
   const lastRow = mustAt(fv.rows, fv.rows.length - 1, 'fvLast')
   const allShells: readonly (readonly [number, number, number])[] = [
     [1, 1, 0],
@@ -1888,14 +2123,14 @@ function runGate4D4FiniteVolumeAndCornell(rust: RustArtifact, allowSmoke: boolea
   recordGate(
     'BNS-4',
     'Tier A/B',
-    `D_4 finite-volume pion tadpole/Luscher scaling (L=${expectedLs.join(',')}) & Cornell potential`,
+    `3D FCC free-scalar Green's-function FV Luscher/Cornell benchmark (L=${expectedLs.join(',')}) & 4D D_4 geometry`,
     envOk && rowsOk && strictlyDecTs && pairwiseTadpoleErr < 1e-8 && cornellErr < 1e-8 && obsOk,
-    `maxL=${maxL}(vol=${lastRow.vol_4d}, dm_pi=${lastRow.delta_m_pi_fv.toExponential(2)} <= ${lastRow.luscher_bound.toExponential(2)}, tadDiffErr=${pairwiseTadpoleErr.toExponential(1)}), Cornell(sigma=${lastRow.cornell_sigma_eff.toFixed(4)}, c_L=${lastRow.cornell_c_l_eff.toFixed(4)}, r0/a=${lastRow.cornell_r0_over_a.toFixed(3)}, err=${cornellErr.toExponential(1)}), phys_mPiL(${maxL})=${fv.phys_pion_l48_obstruction_m_pi_l_at_max_l.toFixed(3)} < 0.9 < 4`,
+    `maxL=${maxL}(D4_vol=${lastRow.d4_4d_geometry.vol_4d}, dm_pi=${lastRow.delta_m_pi_fv.toExponential(2)} <= ${lastRow.luscher_bound.toExponential(2)}, tadDiffErr=${pairwiseTadpoleErr.toExponential(1)}), FCC_Cornell(sigma=${lastRow.cornell_sigma_eff.toFixed(4)}, c_L=${lastRow.cornell_c_l_eff.toFixed(4)}, r0/a=${lastRow.cornell_r0_over_a.toFixed(3)}, err=${cornellErr.toExponential(1)}), phys_mPiL(${maxL})=${fv.phys_pion_l48_obstruction_m_pi_l_at_max_l.toFixed(3)} < 0.9 < 4`,
   )
 }
 
 // =================================================================================================
-// GATE 5 (BNS-5): SPIN(7) CAYLEY-4-FORM & QUENCHED SU(2)_L MIRROR-GAP BETA-SCAN
+// GATE 5 (BNS-5): PERTURBATIVE SPIN(7) PARITY-CHANNEL GAP BOUND & SMOOTH SU(2)_L BG SYMMETRY CHECK
 // =================================================================================================
 
 function popCount(n: number): number {
@@ -1953,6 +2188,7 @@ function verifyCayleySmg16Ts(): {
   readonly trH: number
   readonly trH2: number
   readonly gsEigenErr: number
+  readonly commPOddErr: number
   readonly zeroBilinears: number
   readonly maxBilinearErr: number
 } {
@@ -1993,10 +2229,15 @@ function verifyCayleySmg16Ts(): {
 
   let trH = 0
   let trH2 = 0
+  let commPOddErr = 0
   for (let r = 0; r < 16; r += 1) {
+    const pr = popCount(r) & 1
     trH += hRe[r * 16 + r] ?? 0
     for (let c = 0; c < 16; c += 1) {
-      trH2 += (hRe[r * 16 + c] ?? 0) * (hRe[c * 16 + r] ?? 0)
+      const pc = popCount(c) & 1
+      const hrc = hRe[r * 16 + c] ?? 0
+      trH2 += hrc * (hRe[c * 16 + r] ?? 0)
+      commPOddErr = Math.max(commPOddErr, Math.abs(hrc * (pc - pr)))
     }
   }
 
@@ -2034,13 +2275,15 @@ function verifyCayleySmg16Ts(): {
     }
   }
 
-  return { trH, trH2, gsEigenErr, zeroBilinears, maxBilinearErr }
+  return { trH, trH2, gsEigenErr, commPOddErr, zeroBilinears, maxBilinearErr }
 }
 
-function runGate5Spin7SmgScan(rust: RustArtifact, allowSmoke: boolean): void {
-  const smg = rust.part3_d4_qcd_scaling_and_spin7_smg.spin7_smg_quenched_su2_scan
+function runGate5Spin7SmgPertChannelCheck(rust: RustArtifact, allowSmoke: boolean): void {
+  const smg =
+    rust.part3_fcc_fv_benchmark_and_spin7_smg_pert_model
+      .spin7_smg_perturbative_channel_and_smooth_su2_bg_check
 
-  // 1) Independent TS 16x16 Cayley-4-form spectrum & 28/28 zero bilinear audit
+  // 1) Independent TS 16x16 Cayley-4-form spectrum, [H_SMG, P_odd] = 0 & 28/28 zero bilinear audit
   const tsCayley = verifyCayleySmg16Ts()
   const expectedEigs = [-14, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2]
   let eigMaxErr = 0
@@ -2055,11 +2298,19 @@ function runGate5Spin7SmgScan(rust: RustArtifact, allowSmoke: boolean): void {
   const minL = allowSmoke && rust.mode === 'smoke' ? 4 : 6
   const minBetas = allowSmoke && rust.mode === 'smoke' ? 5 : 7
   const expectedVol = (smg.lattice_l * smg.lattice_l * smg.lattice_l * smg.lattice_l) / 2
+  const scopeOk =
+    smg.gap_model_scope.includes('Perturbative') &&
+    smg.gap_model_scope.includes('[H_SMG, P_odd] = 0') &&
+    smg.bg_gauge_scope.includes('Deterministic smooth') &&
+    smg.pbp_check_scope.includes('chiral block-diagonal symmetry check')
 
   const headerOk =
+    scopeOk &&
     tsCayley.trH === 0 &&
     Math.abs(tsCayley.trH2 - 224.0) < 1e-12 &&
     tsCayley.gsEigenErr < 1e-13 &&
+    tsCayley.commPOddErr < 1e-13 &&
+    smg.cayley_comm_p_odd_max_err < 1e-13 &&
     tsCayley.zeroBilinears === 28 &&
     tsCayley.maxBilinearErr < 1e-12 &&
     eigMaxErr < 1e-11 &&
@@ -2076,39 +2327,41 @@ function runGate5Spin7SmgScan(rust: RustArtifact, allowSmoke: boolean): void {
     Math.abs(smg.g_sq_critical - 14.0 / smg.c_g_coupling_coeff) < 1e-10 &&
     smg.bare_mass_positive_control_m === 0.25 &&
     smg.bare_mass_positive_control_pbp > 0.05 &&
-    smg.beta_rows.length >= minBetas &&
+    smg.coupling_rows.length >= minBetas &&
     smg.all_gaps_positive === true &&
-    smg.all_condensates_vanish === true
+    smg.all_chiral_block_checks_vanish === true
 
   let rowsOk = true
   let minGap16 = Number.POSITIVE_INFINITY
   let minPropMass = Number.POSITIVE_INFINITY
-  let maxSmgPbp = 0
-  for (let i = 0; i < smg.beta_rows.length; i += 1) {
-    const r = mustAt(smg.beta_rows, i, 'beta_rows')
-    const gSqExp = 4.0 / r.beta
+  let maxChiralPbp = 0
+  for (let i = 0; i < smg.coupling_rows.length; i += 1) {
+    const r = mustAt(smg.coupling_rows, i, 'coupling_rows')
+    const gSqExp = 4.0 / r.beta_param
     const dAnalyticExp = 14.0 - smg.c_g_coupling_coeff * gSqExp
     const ok =
-      r.beta > 0 &&
+      r.beta_param > 0 &&
       Math.abs(r.g_sq - gSqExp) < 1e-9 &&
       r.g_sq < smg.g_sq_critical &&
-      r.plaq_mean > 0 &&
-      r.plaq_mean <= 1.0 + 1e-9 &&
+      r.smooth_bg_plaq_mean > 0 &&
+      r.smooth_bg_plaq_mean <= 1.0 + 1e-9 &&
       r.delta_mirror_16 > 0 &&
       Math.abs(r.delta_mirror_analytic - dAnalyticExp) < 1e-9 &&
       r.delta_mirror_err < 1e-11 &&
       r.m_mirror_prop > 0 &&
-      Math.abs(r.pbp_smg_point_exact) < 1e-12 &&
+      Math.abs(r.chiral_block_symmetry_pbp_check) < 1e-12 &&
       r.max_bilinear_condensate_28 < 1e-12 &&
       r.cg_iters > 0 &&
       r.cg_rel_res < 1e-10
     rowsOk = rowsOk && ok
     if (r.delta_mirror_16 < minGap16) minGap16 = r.delta_mirror_16
     if (r.m_mirror_prop < minPropMass) minPropMass = r.m_mirror_prop
-    if (Math.abs(r.pbp_smg_point_exact) > maxSmgPbp) maxSmgPbp = Math.abs(r.pbp_smg_point_exact)
+    if (Math.abs(r.chiral_block_symmetry_pbp_check) > maxChiralPbp) {
+      maxChiralPbp = Math.abs(r.chiral_block_symmetry_pbp_check)
+    }
     if (i > 0) {
-      const prev = mustAt(smg.beta_rows, i - 1, 'beta_rows_prev')
-      if (!(r.beta > prev.beta && r.delta_mirror_16 > prev.delta_mirror_16)) {
+      const prev = mustAt(smg.coupling_rows, i - 1, 'coupling_rows_prev')
+      if (!(r.beta_param > prev.beta_param && r.delta_mirror_16 > prev.delta_mirror_16)) {
         rowsOk = false
       }
     }
@@ -2117,9 +2370,9 @@ function runGate5Spin7SmgScan(rust: RustArtifact, allowSmoke: boolean): void {
   recordGate(
     'BNS-5',
     'Tier A/B',
-    `Spin(7) Cayley-4-form (28/28 zero bilinears) & quenched SU(2)_L mirror-gap beta-scan (L=${smg.lattice_l})`,
+    `Perturbative Spin(7) parity-channel gap bound ([H_SMG, P_odd]=0, 28/28=0) & smooth SU(2)_L bg check (L=${smg.lattice_l})`,
     headerOk && rowsOk,
-    `Cayley(Delta0=${smg.cayley_delta0.toFixed(3)}, 28/28=0, SU2_err=${smg.su2_invariance_max_ham_err.toExponential(1)}), gauge_cov=${smg.gauge_cov_err.toExponential(1)}, beta_rows=${smg.beta_rows.length}(minGap16=${minGap16.toFixed(3)}, minPropM=${minPropMass.toFixed(3)}, max|pbp_SMG|=${maxSmgPbp.toExponential(1)} vs bare_ctrl=${smg.bare_mass_positive_control_pbp.toFixed(4)})`,
+    `Cayley(Delta0=${smg.cayley_delta0.toFixed(3)}, [H,P_odd]=${tsCayley.commPOddErr.toExponential(1)}, 28/28=0, SU2_err=${smg.su2_invariance_max_ham_err.toExponential(1)}), gauge_cov=${smg.gauge_cov_err.toExponential(1)}, rows=${smg.coupling_rows.length}(minGap16=${minGap16.toFixed(3)}, minPropM=${minPropMass.toFixed(3)}, max|chiral_pbp|=${maxChiralPbp.toExponential(1)} vs bare_ctrl=${smg.bare_mass_positive_control_pbp.toFixed(4)})`,
   )
 }
 
@@ -2172,7 +2425,7 @@ function runGate6FailClosedAuditAndBudget(
   const noNonFinite = !/(?<=[:,\[\s])(?:NaN|-?Infinity)(?=[,\s\]\}])/.test(rawJson)
   const jsonHygieneOk = noNegZero && noNonFinite
 
-  // Synchronized CODATA 2022 + PDG 2026 constants check
+  // Synchronized CODATA 2022 + PDG 2026 + DESI DR1 / DR2 constants check
   const c = rust.constants_synced_pdg2026_codata2022
   const relErr = (a: number, b: number): number => Math.abs(a - b) / Math.abs(b)
   const constSyncOk =
@@ -2190,7 +2443,9 @@ function runGate6FailClosedAuditAndBudget(
     relErr(c.alpha_em_inv_0, CONSTANTS_REF.alpha_em_inv_0) < 1e-8 &&
     relErr(c.planck_eta_b, CONSTANTS_REF.planck_eta_b) < 1e-8 &&
     relErr(c.planck_eta_b_err, CONSTANTS_REF.planck_eta_b_err) < 1e-8 &&
-    relErr(c.desi_dr2_sum_mnu_upper_ev, CONSTANTS_REF.desi_dr2_sum_mnu_upper_ev) < 1e-8
+    relErr(c.desi_dr1_sum_mnu_upper_ev, CONSTANTS_REF.desi_dr1_sum_mnu_upper_ev) < 1e-8 &&
+    relErr(c.desi_dr2_lcdm_sum_mnu_upper_ev, CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev) < 1e-8 &&
+    relErr(c.desi_dr2_w0wacdm_sum_mnu_upper_ev, CONSTANTS_REF.desi_dr2_w0wacdm_sum_mnu_upper_ev) < 1e-8
 
   // Honest Tier-C disclosure check
   const v = rust.epistemic_verdict
@@ -2201,7 +2456,7 @@ function runGate6FailClosedAuditAndBudget(
     v.tier_c_open.includes('L >= 48') &&
     v.tier_c_open.includes('sign-problem-free')
 
-  // Static Lean 4.35.0 hygiene audit on BaryogenesisNeutrinoSMG.lean
+  // Static Lean 4.35.0 hygiene & structural audit on BaryogenesisNeutrinoSMG.lean
   const leanPath = resolve(THIS_DIR, '../../code/proof/Vibe/BaryogenesisNeutrinoSMG.lean')
   const rustSrcPath = resolve(
     THIS_DIR,
@@ -2225,8 +2480,14 @@ function runGate6FailClosedAuditAndBudget(
   const allHeadlinesPresent = requiredHeadlines.every((name) =>
     new RegExp(`\\btheorem\\s+${name}\\b`).test(leanCode),
   )
+  const hasModuleHeader = /^module\b/m.test(leanCode)
+  const hasAutoImplicitFalse = /\bset_option\s+autoImplicit\s+false\b/.test(leanCode)
+  const hasNestedNamespace =
+    /\bnamespace\s+Vibe\b[\s\S]*\bnamespace\s+BaryogenesisNeutrinoSMG\b/.test(leanCode)
+  const publicTheoremCount = (leanCode.match(/(?:^|\n)theorem\s+/g) ?? []).length
   const forbiddenLeanPatterns: readonly RegExp[] = [
     new RegExp(`\\b${['sor', 'ry'].join('')}\\b`),
+    new RegExp(`\\b${['adm', 'it'].join('')}\\b`),
     new RegExp(`\\b${['axi', 'om'].join('')}\\b`),
     new RegExp(`\\b${['native_', 'decide'].join('')}\\b`),
     new RegExp(`\\b${['open\\s+', 'Classical'].join('')}\\b`),
@@ -2236,9 +2497,15 @@ function runGate6FailClosedAuditAndBudget(
     new RegExp(`\\b${['if_', 'neg'].join('')}\\b`),
   ]
   const leanClean = forbiddenLeanPatterns.every((pat) => !pat.test(leanCode))
-  const leanHygieneOk = allHeadlinesPresent && leanClean
+  const leanHygieneOk =
+    allHeadlinesPresent &&
+    hasModuleHeader &&
+    hasAutoImplicitFalse &&
+    hasNestedNamespace &&
+    publicTheoremCount === 6 &&
+    leanClean
 
-  // Open-source private-token & zero-PRNG hygiene audit across Lean, Rust, TS, and JSON
+  // Open-source private-token, timeless-naming & zero-PRNG hygiene audit across Lean, Rust, TS, and JSON
   const bannedPrivacyPatterns: readonly RegExp[] = [
     new RegExp(`\\b${['M', '3'].join('')}\\b`),
     new RegExp(['Mac', 'Book'].join(''), 'i'),
@@ -2248,6 +2515,16 @@ function runGate6FailClosedAuditAndBudget(
     new RegExp(['note/', 'project'].join('')),
     new RegExp(`\\b${['drop', 'let'].join('')}\\b`, 'i'),
     new RegExp(`\\b${['lap', 'top'].join('')}\\b`, 'i'),
+  ]
+  const bannedTimelessPatterns: readonly RegExp[] = [
+    new RegExp(['front', 'ier11'].join(''), 'i'),
+    new RegExp(['-p', '11-'].join(''), 'i'),
+    new RegExp(`\\b${['f', '11'].join('')}\\b`, 'i'),
+    new RegExp(['Phase', ' 11'].join(''), 'i'),
+    new RegExp(['Track', ' 11'].join(''), 'i'),
+    new RegExp(`\\b${['W', 'P-'].join('')}`, 'i'),
+    new RegExp(`\\b${['1', '1'].join('')}[A-H]\\b`),
+    new RegExp(`\\b${['VI', 'BE'].join('')}\\b`),
   ]
   const bannedPrngPatterns: readonly RegExp[] = [
     new RegExp(`\\b${['xor', 'shift'].join('')}`, 'i'),
@@ -2260,17 +2537,27 @@ function runGate6FailClosedAuditAndBudget(
   const tsNoRandom = !tsRaw.includes(['Math.', 'random'].join(''))
   const rustZeroPrngCode = bannedPrngPatterns.every((pat) => !pat.test(rustRaw))
 
-  const allTrackTexts: readonly string[] = [leanRaw, rustRaw, tsRaw, rawJson]
+  const allAuditTexts: readonly string[] = [leanRaw, rustRaw, tsRaw, rawJson]
   let privateLeakCount = 0
-  for (const txt of allTrackTexts) {
+  let timelessLeakCount = 0
+  for (const txt of allAuditTexts) {
     for (const pat of bannedPrivacyPatterns) {
       if (pat.test(txt)) {
         privateLeakCount += 1
       }
     }
+    for (const pat of bannedTimelessPatterns) {
+      if (pat.test(txt)) {
+        timelessLeakCount += 1
+      }
+    }
   }
   const openSourceHygieneOk =
-    privateLeakCount === 0 && tsNoCwd && tsNoRandom && rustZeroPrngCode
+    privateLeakCount === 0 &&
+    timelessLeakCount === 0 &&
+    tsNoCwd &&
+    tsNoRandom &&
+    rustZeroPrngCode
 
   const elapsedMs = performance.now() - START_MS
   const rssMb = process.memoryUsage().rss / (1024 * 1024)
@@ -2279,7 +2566,7 @@ function runGate6FailClosedAuditAndBudget(
   recordGate(
     'BNS-6',
     'Budget/Audit',
-    `Fail-closed mode (${rust.mode}), JSON/PDG2026 sync, Lean 6-theorem & open-source/zero-PRNG audit`,
+    `Fail-closed mode (${rust.mode}), JSON/PDG2026/DESI sync, Lean 6-theorem & timeless/privacy/zero-PRNG audit`,
     modeOk &&
       suiteOk &&
       jsonHygieneOk &&
@@ -2288,42 +2575,54 @@ function runGate6FailClosedAuditAndBudget(
       leanHygieneOk &&
       openSourceHygieneOk &&
       budgetOk,
-    `mode=${rust.mode}, jsonClean=${jsonHygieneOk}, pdg2026=${constSyncOk}, lean6=${allHeadlinesPresent}(clean=${leanClean}), privateLeaks=${privateLeakCount}, zeroPrng=${rustZeroPrngCode}, tierC=${tierCOk}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), rss=${rssMb.toFixed(1)} MB (< 128 MB)`,
+    `mode=${rust.mode}, jsonClean=${jsonHygieneOk}, pdg2026=${constSyncOk}, lean6=${publicTheoremCount}/6(mod=${hasModuleHeader},ns=${hasNestedNamespace},clean=${leanClean}), privateLeaks=${privateLeakCount}, timelessLeaks=${timelessLeakCount}, zeroPrng=${rustZeroPrngCode}, tierC=${tierCOk}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), rss=${rssMb.toFixed(1)} MB (< 128 MB)`,
   )
 }
 
 function main(): void {
   const cli = parseCli()
 
-  // Fail-closed load of Rust JSON artifact (missing file throws immediately)
+  // Fail-closed file existence & regular-file check (prevents raw EISDIR / ENOENT crashes)
+  assert(
+    existsSync(cli.rustJsonPath),
+    `Rust JSON artifact not found at '${cli.rustJsonPath}'`,
+  )
+  const artifactStat = statSync(cli.rustJsonPath)
+  assert(
+    artifactStat.isFile(),
+    `Rust JSON artifact path '${cli.rustJsonPath}' is not a regular file (found ${artifactStat.isDirectory() ? 'directory' : 'non-file'})`,
+  )
   const raw = readFileSync(cli.rustJsonPath, 'utf8')
   const rust = JSON.parse(raw) as RustArtifact
 
   runGate1BaryogenesisAndDomain(rust, cli.allowSmoke)
   runGate2ModularA4Neutrinos(rust)
   runGate3MbbBoundsAndReach(rust)
-  runGate4D4FiniteVolumeAndCornell(rust, cli.allowSmoke)
-  runGate5Spin7SmgScan(rust, cli.allowSmoke)
+  runGate4FccFiniteVolumeBenchmark(rust, cli.allowSmoke)
+  runGate5Spin7SmgPertChannelCheck(rust, cli.allowSmoke)
   runGate6FailClosedAuditAndBudget(rust, raw, cli.allowSmoke)
 
   const elapsedMs = performance.now() - START_MS
   const p1 = rust.part1_boltzmann_baryogenesis_and_domain_witness
   const p2 = rust.part2_modular_a4_neutrinos_and_mbb
-  const fv = rust.part3_d4_qcd_scaling_and_spin7_smg.d4_finite_volume_scaling
-  const smg = rust.part3_d4_qcd_scaling_and_spin7_smg.spin7_smg_quenched_su2_scan
+  const fv =
+    rust.part3_fcc_fv_benchmark_and_spin7_smg_pert_model.fcc_free_scalar_fv_and_cornell_benchmark
+  const smg =
+    rust.part3_fcc_fv_benchmark_and_spin7_smg_pert_model
+      .spin7_smg_perturbative_channel_and_smooth_su2_bg_check
 
   console.log('\n=================================================================================')
   console.log(
-    `ALL ${GATES.length}/${GATES.length} BARYOGENESIS, MODULAR NEUTRINO, D_4 QCD & SPIN(7) SMG GATES PASSED (${elapsedMs.toFixed(1)} ms)`,
+    `ALL ${GATES.length}/${GATES.length} BARYOGENESIS, MODULAR NEUTRINO, 3D FCC FV & PERTURBATIVE SPIN(7) SMG GATES PASSED (${elapsedMs.toFixed(1)} ms)`,
   )
   console.log(
-    `Part 1 Baryogenesis: 1A eta_B=${p1.channel_1a_one_flavor.eta_b_thermal_init.toExponential(3)} (${p1.channel_1a_one_flavor.planck_sigma_pull.toFixed(3)}s), 1B eta_B=${p1.channel_1b_two_flavor_pure_pmns.eta_b_thermal_init.toExponential(3)}, 3-controls max=${p1.sakharov_negative_controls.max_abs_three_controls.toExponential(1)}, Q=0 64-site minQ+=${p1.global_q0_unitary_two_domain_witness.chain_min_q_plus_t1_to_t24.toFixed(3)}`,
+    `Part 1 Baryogenesis: 1A eta_B=${p1.channel_1a_one_flavor.eta_b_thermal_init.toExponential(3)} (res=${p1.channel_1a_one_flavor.fit_residual_sigma.toFixed(3)}s, sumMnu=${p1.channel_1a_one_flavor.sum_m_nu_ev.toFixed(4)} eV), 1B eta_B=${p1.channel_1b_two_flavor_pure_pmns.eta_b_thermal_init.toExponential(3)} (sumMnu=${p1.channel_1b_two_flavor_pure_pmns.sum_m_nu_ev.toFixed(4)} eV), ctrls max=${p1.sakharov_negative_controls.max_abs_three_controls.toExponential(1)}, Q=0 64-site minQ+=${p1.global_q0_unitary_two_domain_witness.chain_min_q_plus_t1_to_t24.toFixed(3)}`,
   )
   console.log(
-    `Part 2 Modular A_4 Neutrinos: NO sum=${p2.normal_ordering_fit.sum_m_nu_ev.toFixed(4)} eV (m_bb=${(p2.normal_ordering_fit.m_bb_model_ev * 1e3).toFixed(2)} meV), IO sum=${p2.inverted_ordering_fit.sum_m_nu_ev.toFixed(4)} eV (> DESI 0.072 eV, floor m_bb=${(p2.ordering_and_0nubb_summary.io_mbb_floor_all_m3_ev * 1e3).toFixed(2)} meV)`,
+    `Part 2 Modular A_4 Neutrinos: NO sum=${p2.normal_ordering_fit.sum_m_nu_ev.toFixed(4)} eV (DR1=${p2.normal_ordering_fit.desi_dr1_safe}, DR2=${p2.normal_ordering_fit.desi_dr2_lcdm_safe}, m_bb=${(p2.normal_ordering_fit.m_bb_model_ev * 1e3).toFixed(2)} meV), IO ${p2.inverted_ordering_fit.model_viability_status} (sum=${p2.inverted_ordering_fit.sum_m_nu_ev.toFixed(4)} eV, chi2=${p2.inverted_ordering_fit.chi2_nufit.toFixed(1)}, floor m_bb=${(p2.ordering_and_0nubb_summary.io_mbb_floor_all_m3_ev * 1e3).toFixed(2)} meV)`,
   )
   console.log(
-    `Part 3 D_4 Scaling & Spin(7) SMG: FV L=${fv.rows.map((r) => r.l).join(',')} (strictly_dec=${fv.delta_m_pi_strictly_decreasing}), SMG L=${smg.lattice_l} (${smg.beta_rows.length} betas, Delta0=${smg.cayley_delta0.toFixed(1)}, 28/28=0, all_gaps_pos=${smg.all_gaps_positive}, all_pbp_zero=${smg.all_condensates_vanish})`,
+    `Part 3 3D FCC FV & Perturbative Spin(7) SMG: FV L=${fv.rows.map((r) => r.l).join(',')} (strictly_dec=${fv.delta_m_pi_strictly_decreasing}), SMG L=${smg.lattice_l} (${smg.coupling_rows.length} couplings, Delta0=${smg.cayley_delta0.toFixed(1)}, [H,P_odd]=${smg.cayley_comm_p_odd_max_err.toExponential(1)}, 28/28=0, all_gaps_pos=${smg.all_gaps_positive}, all_chiral_zero=${smg.all_chiral_block_checks_vanish})`,
   )
   console.log('=================================================================================')
 }

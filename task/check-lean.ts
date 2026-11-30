@@ -1166,7 +1166,7 @@ const REQUIRED_THEOREMS = [
   'thm_bu_tier_c_spin1_and_bound_state_boundary',
   // Vibe.SpectralBlockMassGap (6 headline: degree<=4 algebraic root exclusion, nested CF Schur & Rayleigh contraction, 2-plaquette block Dobrushin lift, SU(2)/SU(3) diamond threshold improvement, non-plaquette Peierls loop envelope, Tier-C Clay continuum & rho boundary)
   'thm_sbm_degree4_algebraic_root_exclusion',
-  'thm_sbm_depth8_schur_and_rayleigh_contraction',
+  'thm_sbm_nested_schur_and_rayleigh_contraction',
   'thm_sbm_two_plaquette_block_dobrushin_lift',
   'thm_sbm_su2_su3_block_threshold_improvement',
   'thm_sbm_nonplaquette_peierls_loop_envelope',

@@ -1485,7 +1485,7 @@ private def manifest_BareUMultiBodySpin1 : List Unit := [
 /-- `Vibe.SpectralBlockMassGap` (6 headline theorems). -/
 private def manifest_SpectralBlockMassGap : List Unit := [
   checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_degree4_algebraic_root_exclusion),
-  checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_depth8_schur_and_rayleigh_contraction),
+  checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_nested_schur_and_rayleigh_contraction),
   checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_two_plaquette_block_dobrushin_lift),
   checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement),
   checkHeadline (@Vibe.SpectralBlockMassGap.thm_sbm_nonplaquette_peierls_loop_envelope),

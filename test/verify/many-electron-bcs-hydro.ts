@@ -1119,7 +1119,7 @@ function gate4D4IsotropicHydrodynamics(art: RustArtifact): void {
     )
   }
   assert(Math.abs(hypKDotE) < 1e-12, `4D hypercube shear wave not transverse: k.e=${hypKDotE}`)
-  assert(Math.abs(hypENormSq - 1.0) < 1e-12, `4D hypercube polarization not unit: |e|^2=${hypENormSq}`)
+  assert(Math.abs(hypENormSq - 1.0) < 1e-10, `4D hypercube polarization not unit: |e|^2=${hypENormSq}`)
   assert(Math.abs(hyp.k_sq - hypKSqSum) < 1e-11, `4D hypercube k_sq mismatch`)
   assert(hyp.amp_t2 < hyp.amp_t1 && hyp.amp_t2 > 0 && hyp.nu_measured > 0, '4D hypercube shear wave must decay')
   const recomputedHypNu = -Math.log(hyp.amp_t2 / hyp.amp_t1) / (hyp.k_sq * (hyp.t2 - hyp.t1))

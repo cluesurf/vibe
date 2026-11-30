@@ -858,26 +858,15 @@ theorem thm_idc_thermal_relic_lhc_lz_xlzd_window :
             (M1 / M2) ^ 4 := by
         have hSig1Ne : idcSigmaSdScaling C_SD m_n m_DM c_A M1 ≠ 0 := ne_of_gt hSigPos
         unfold idcSigmaSdScaling at hSig1Ne ⊢
-        have hM14Ne : M1 ^ 4 ≠ 0 := pow_ne_zero 4 hM1Ne
-        have hM24Ne : M2 ^ 4 ≠ 0 := pow_ne_zero 4 hM2Ne
         have hF1 : (c_A / M1 ^ 2) ^ 2 = c_A ^ 2 / M1 ^ 4 := by
           rw [div_pow]
           ring
         have hF2 : (c_A / M2 ^ 2) ^ 2 = c_A ^ 2 / M2 ^ 4 := by
           rw [div_pow]
           ring
-        rw [div_eq_iff hSig1Ne, div_pow, hF1, hF2]
-        have hLhs :
-            C_SD * (m_n * m_DM / (m_n + m_DM)) ^ 2 * (c_A ^ 2 / M2 ^ 4) =
-              (C_SD * (m_n * m_DM / (m_n + m_DM)) ^ 2 * c_A ^ 2) / M2 ^ 4 := by
-          ring
-        have hRhs :
-            M1 ^ 4 / M2 ^ 4 * (C_SD * (m_n * m_DM / (m_n + m_DM)) ^ 2 * (c_A ^ 2 / M1 ^ 4)) =
-              (M1 ^ 4 * (C_SD * (m_n * m_DM / (m_n + m_DM)) ^ 2 * c_A ^ 2)) /
-                (M2 ^ 4 * M1 ^ 4) := by
-          ring
-        rw [hLhs, hRhs, div_eq_div_iff hM24Ne (mul_ne_zero hM24Ne hM14Ne)]
-        ring
+        rw [div_eq_iff hSig1Ne, hF1, hF2]
+        have hSumNe : m_n + m_DM ≠ 0 := ne_of_gt hSumPos
+        field_simp [hM1Ne, hM2Ne, hSumNe]
       have h16x :
           2 * M1 ≤ M2 →
             16 * idcSigmaSdScaling C_SD m_n m_DM c_A M2 ≤

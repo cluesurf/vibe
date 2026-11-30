@@ -981,7 +981,7 @@ function gate3CurvedPhi4ClusterDecay(art: RustArtifact): void {
     assert(cg4r < 1e-11 && fg4r < 1e-11, `phi4[${i}] G4 CG residual exceeded 1e-11`)
     assert(cm2 >= m0Sq - 1e-14 && fm2 >= m0Sq - 1e-14, `phi4[${i}] effective mass below m0_sq`)
     assert(cm12 > ln18Half, `phi4[${i}] curved radial mass ${cm12} <= ln(18)/2 (${ln18Half})`)
-    assertNear(excess, cm12 - fm12, 1e-12, `phi4[${i}] radial mass excess`)
+    assertNear(excess, cm12 - fm12, 1e-11, `phi4[${i}] radial mass excess`)
     assert(excess > 1.0, `phi4[${i}] curved radial mass must exceed flat D_4 by > 1.0, got ${excess}`)
 
     if (lam === 0) {

@@ -3,7 +3,7 @@
   "mode": "full",
   "threads": 12,
   "deterministic_zero_prng": true,
-  "wall_time_ms": 339127.15,
+  "wall_time_ms": 370375.21,
   "spectral_3434": {
     "geometry": {
       "n_generators": 24,
@@ -34,7 +34,7 @@
         "cert_ceil_6": "11.925199",
         "cert_ceil_8": "11.92519814",
         "cert_upper_f64": 11.9251981361,
-        "elapsed_ms": 1.67
+        "elapsed_ms": 1.86
       },
       {
         "depth": 2,
@@ -52,7 +52,7 @@
         "cert_ceil_6": "11.497499",
         "cert_ceil_8": "11.49749897",
         "cert_upper_f64": 11.4974989694,
-        "elapsed_ms": 2.84
+        "elapsed_ms": 3.32
       },
       {
         "depth": 3,
@@ -70,7 +70,7 @@
         "cert_ceil_6": "11.454130",
         "cert_ceil_8": "11.45412991",
         "cert_upper_f64": 11.4541299096,
-        "elapsed_ms": 4.96
+        "elapsed_ms": 5.60
       },
       {
         "depth": 4,
@@ -88,7 +88,7 @@
         "cert_ceil_6": "11.445654",
         "cert_ceil_8": "11.44565319",
         "cert_upper_f64": 11.4456531836,
-        "elapsed_ms": 347.11
+        "elapsed_ms": 356.73
       },
       {
         "depth": 5,
@@ -106,7 +106,7 @@
         "cert_ceil_6": "11.443694",
         "cert_ceil_8": "11.44369318",
         "cert_upper_f64": 11.4436931710,
-        "elapsed_ms": 478.25
+        "elapsed_ms": 586.86
       },
       {
         "depth": 6,
@@ -124,7 +124,7 @@
         "cert_ceil_6": "11.443217",
         "cert_ceil_8": "11.44321628",
         "cert_upper_f64": 11.4432162772,
-        "elapsed_ms": 2606.10
+        "elapsed_ms": 3175.20
       },
       {
         "depth": 7,
@@ -142,7 +142,7 @@
         "cert_ceil_6": "11.443099",
         "cert_ceil_8": "11.44309828",
         "cert_upper_f64": 11.4430982781,
-        "elapsed_ms": 92203.61
+        "elapsed_ms": 111594.26
       }
     ],
     "dual_precision_refinement": {
@@ -276,8 +276,8 @@
       "max_height": 25,
       "bracket_lo_f64": 11.4422713087,
       "bracket_hi_f64": 11.4430982781,
-      "scanned_by_deg": [0, 799, 30464, 3084703, 163720193],
-      "excluded_by_deg": [0, 799, 30450, 3083887, 163674808],
+      "scanned_by_deg": [0, 799, 54785, 3084703, 163720193],
+      "excluded_by_deg": [0, 799, 54771, 3083887, 163674808],
       "survivors_by_deg": [0, 0, 14, 816, 45385],
       "survivors_h_le_5_by_deg": [0, 0, 1, 1, 18],
       "taylor_certified_benchmarks_ok": true,
@@ -411,16 +411,16 @@
       "incidences_4loop": 66,
       "incidences_6loop": 40,
       "audits": [
-        { "group": "SU(2)", "beta": 0.277274, "base_rho_diamond_1d": 0.95625259, "margin_1_minus_rho": 0.04374741, "block_amp": 1.22550585, "k4_eff": 20.220847, "k6_eff": 12.255059, "eps_star": 1.347073e-3, "test_eps_inside": 6.735365e-4, "rho_inside": 0.97812629, "m_pert_inside": 0.063844, "test_eps_outside": 1.683841e-3, "rho_outside": 1.01093685, "negative_control_breaks": true },
-        { "group": "SU(2)", "beta": 0.280000, "base_rho_diamond_1d": 0.96745959, "margin_1_minus_rho": 0.03254041, "block_amp": 1.22868074, "k4_eff": 20.273232, "k6_eff": 12.286807, "eps_star": 9.993971e-4, "test_eps_inside": 4.996986e-4, "rho_inside": 0.98372979, "m_pert_inside": 0.050474, "test_eps_outside": 1.249246e-3, "rho_outside": 1.00813510, "negative_control_breaks": true },
-        { "group": "SU(3)", "beta": 0.546000, "base_rho_diamond_1d": 0.95527696, "margin_1_minus_rho": 0.04472304, "block_amp": 1.23901075, "k4_eff": 13.629118, "k6_eff": 8.260072, "eps_star": 2.043156e-3, "test_eps_inside": 1.021578e-3, "rho_inside": 0.97763848, "m_pert_inside": 0.064704, "test_eps_outside": 2.553945e-3, "rho_outside": 1.01118076, "negative_control_breaks": true },
-        { "group": "SU(3)", "beta": 0.554000, "base_rho_diamond_1d": 0.97182556, "margin_1_minus_rho": 0.02817444, "block_amp": 1.24350619, "k4_eff": 13.678568, "k6_eff": 8.290041, "eps_star": 1.282486e-3, "test_eps_inside": 6.412430e-4, "rho_inside": 0.98591278, "m_pert_inside": 0.044602, "test_eps_outside": 1.603108e-3, "rho_outside": 1.00704361, "negative_control_breaks": true }
+        { "group": "SU(2)", "beta": 0.277274, "base_rho_diamond_1d": 0.95625259, "margin_1_minus_rho": 0.04374741, "w_ratio": 1.11468369, "block_amp": 1.36605138, "k4_eff": 22.539848, "k6_eff": 13.660514, "eps_star": 1.208480e-3, "test_eps_inside": 6.042400e-4, "rho_inside": 0.97422928, "m_pert_inside": 0.094489, "test_eps_outside": 1.812720e-3, "rho_outside": 1.00789339, "negative_control_breaks": true },
+        { "group": "SU(2)", "beta": 0.280000, "base_rho_diamond_1d": 0.96745959, "margin_1_minus_rho": 0.03254041, "w_ratio": 1.11472475, "block_amp": 1.36964082, "k4_eff": 22.599074, "k6_eff": 13.696408, "eps_star": 8.965416e-4, "test_eps_inside": 4.482708e-4, "rho_inside": 0.98083247, "m_pert_inside": 0.070588, "test_eps_outside": 1.344812e-3, "rho_outside": 1.00583841, "negative_control_breaks": true },
+        { "group": "SU(3)", "beta": 0.546000, "base_rho_diamond_1d": 0.95527696, "margin_1_minus_rho": 0.04472304, "w_ratio": 1.11500072, "block_amp": 1.38149788, "k4_eff": 15.196477, "k6_eff": 9.209986, "eps_star": 1.832426e-3, "test_eps_inside": 9.162130e-4, "rho_inside": 0.97332114, "m_pert_inside": 0.097360, "test_eps_outside": 2.748639e-3, "rho_outside": 1.00789395, "negative_control_breaks": true },
+        { "group": "SU(3)", "beta": 0.554000, "base_rho_diamond_1d": 0.97182556, "margin_1_minus_rho": 0.02817444, "w_ratio": 1.11505769, "block_amp": 1.38658114, "k4_eff": 15.252393, "k6_eff": 9.243874, "eps_star": 1.150152e-3, "test_eps_inside": 5.750761e-4, "rho_inside": 0.98319178, "m_pert_inside": 0.061735, "test_eps_outside": 1.725228e-3, "rho_outside": 1.00493366, "negative_control_breaks": true }
       ]
     }
   },
   "epistemic_verdict": {
-    "tier_a_proved": "Exact BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}; exact Taylor-midpoint degree<=4 polynomial exclusion; exact 4D D_4 2-plaquette planar diamond-block zero-truncation SU(2) and SU(3) mass gaps past 0.277274 and 0.546000; exact quantitative non-plaquette 4-link/6-link stability disk.",
-    "tier_b_verified": "Height-bounded degree<=4 algebraic root census and multi-core Depth-7/3-step spectral tightening.",
+    "tier_a_proved": "Exact arbitrary-precision BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}; exact integer Taylor-midpoint degree<=4 polynomial root exclusion; exact D_4 root combinatorics, 2-plaquette planar diamond zero-cross-coupling, and rational SU(2)/SU(3) diamond contraction certificates in Lean 4.35.0.",
+    "tier_b_verified": "Outward-rounded IEEE-754 floating-point SU(2) global chordal W_1 interval certification and SU(3) K=2 Peter-Weyl Schur-complement Cholesky certification past 0.277274 and 0.546000; perturbed 11x11 diamond-block non-plaquette stability audit; height-bounded degree<=4 algebraic root census and multi-core Depth-7/3-step spectral tightening.",
     "tier_c_open_clay_continuum": true,
     "tier_c_open_rho_algebraicity": true,
     "honest_summary": "Tier C boundaries remain open and explicitly formalized: (1) finite-beta Dobrushin/polymer thresholds beta_* < infinity do not establish the continuum scaling limit beta -> infinity (Clay Millennium mass gap); (2) finite open rational brackets (L, U) cannot decide exact algebraicity vs transcendence of rho({3,4,3,4})."

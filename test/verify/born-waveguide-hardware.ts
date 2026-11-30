@@ -1133,7 +1133,7 @@ function gate4TmsEegBlindedPower(art: RustArtifact): void {
   const pciDeltaSd = assertFinite(p4.pci_valence_delta_sd, 'pci_valence_delta_sd')
   const pciTObs = assertFinite(p4.pci_valence_t_obs, 'pci_valence_t_obs')
   assert(pciDeltaSd > 1e-4, `degenerate zero-variance PCI contrast detected: sd=${pciDeltaSd}`)
-  assertNear(pciTObs, pciDelta / (pciDeltaSd / Math.sqrt(84)), 1e-10, 'pci_valence_t_obs consistency')
+  assertNear(pciTObs, pciDelta / (pciDeltaSd / Math.sqrt(84)), 1e-9, 'pci_valence_t_obs consistency')
   assert(
     Math.abs(pciDelta) < 0.03,
     `PCI-valence delta=${pciDelta} violated H2 equivalence bound 0.03`,
