@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Multiscale Connected-Fabric Microscope — {3,4,3,4} QCA</title>
+  <title>Multiscale Connected-Fabric Microscope ({3,4,3,4} QCA)</title>
   <style>
     :root {
       --bg: #090c12;
@@ -530,7 +530,7 @@
           tier: 'Tier A/B',
           badgeClass: 'badge-b',
           title: 'L1-L2: Particles & Composites Woven in the Adaptive QCA Fabric',
-          sub: 'Standing-wave particle knots are high-amplitude AMR-refined patches wired directly into the surrounding quiet O(1) HMM lattice — never disconnected balls in empty space.',
+          sub: 'Standing-wave particle knots are high-amplitude AMR-refined patches wired directly into the surrounding quiet O(1) HMM lattice, never disconnected balls in empty space.',
           rows: [
             ['L1 symmetric H2 / H3 asymm', DATA.l1.h2_max_asymmetry.toFixed(1) + ' / ' + DATA.l1.h3_max_asymmetry.toFixed(1), 'good'],
             ['L1 doublon / trion gap', DATA.l1.doublon_spectral_gap.toFixed(3) + ' / ' + DATA.l1.trion_spectral_gap.toFixed(3), 'accent'],
@@ -563,10 +563,10 @@
           pill: 3,
           tier: 'Tier B',
           badgeClass: 'badge-b',
-          title: openSink ? 'L4: Autopoietic Markov Blanket with Open-Sink Export' : 'L4: Sealed Closed Box — Entropy Meltdown Control',
+          title: openSink ? 'L4: Autopoietic Markov Blanket with Open-Sink Export' : 'L4: Sealed Closed Box (Entropy Meltdown Control)',
           sub: openSink
             ? 'The boundary ring screens interior states from exterior ones (I(I; E | B) ~ 1e-16 bits) while an exact bijective 7-trit swap vents repair entropy outward into the hyperbolic fabric.'
-            : 'Sealing the identical bijective 7-trit swap inside a finite 42-trit bath saturates the ring buffer and drives interior error 8.9x higher — proving open-sink necessity.',
+            : 'Sealing the identical bijective 7-trit swap inside a finite 42-trit bath saturates the ring buffer and drives interior error 8.9x higher, proving open-sink necessity.',
           rows: [
             ['Blanket I(I; E | B)', DATA.l4.conditional_mutual_info_bits.toExponential(1) + ' bits', 'good'],
             ['I<->E leak control (eps=0.15)', DATA.l4.leak_control_cmi_bits.toFixed(4) + ' bits', 'warn'],
@@ -600,7 +600,7 @@
         pill: 5,
         tier: 'Tier A',
         badgeClass: 'badge-a',
-        title: polycentricL6 ? 'L6: Polycentric Hyperbolic Federation on {3,4,3,4}' : 'L6: Monolithic Hub — 24-Slot Bandwidth Bottleneck',
+        title: polycentricL6 ? 'L6: Polycentric Hyperbolic Federation on {3,4,3,4}' : 'L6: Monolithic Hub (24-Slot Bandwidth Bottleneck)',
         sub: polycentricL6
           ? 'Every node obeys the 24-slot {3,4,3,4} degree cap. Lossy b:1 summary aggregation coordinates 2,400 agents across 2,511 instantiated nodes in 6 round-trip beats (0 checksum error).'
           : 'Routing 2,400 uncompressed streams into one 24-slot dock hits the topology-independent max-flow ceiling (100 beats monolithic, 485 beats lossless tree forwarding).',
@@ -756,9 +756,9 @@
         ctx.globalAlpha = fabricAlpha;
         const halfW = gridW * 0.5;
         const halfH = gridH * 0.5;
-        // Center camera on the primary active refined defect cell (around 7, 7)
-        const focusGX = 7.5;
-        const focusGY = 7.5;
+        // Center camera squarely on the active refined defect dock (7, 7)
+        const focusGX = 7;
+        const focusGY = 7;
         const tileSpan = Math.max(cellPx, 6);
 
         // Draw connected phase-flux mesh lines first so every tile is visibly wired to neighbors
@@ -984,15 +984,15 @@
         ctx.fillStyle = '#f8fafc';
         ctx.font = '600 12.5px ui-monospace, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('Interior I (err = ' + curErr.toFixed(3) + ')', cx, cy - 6);
+        ctx.fillText('Interior I (err = ' + curErr.toFixed(3) + ')', cx, cy - blanketR - 14);
         ctx.fillStyle = openSink ? '#6ee7b7' : '#f9a8d4';
         ctx.font = '11px ui-monospace, monospace';
         ctx.fillText(
           openSink
             ? 'Blanket B: I(I;E|B) = 1.4e-16b | Landauer 1.56x -> Exterior E'
-            : 'SEALED BATH SATURATED (42-trit ring) — 8.9x Error Meltdown',
+            : 'SEALED BATH SATURATED (42-trit ring): 8.9x Error Meltdown',
           cx,
-          cy + 14
+          cy + blanketR + 22
         );
         ctx.restore();
       }

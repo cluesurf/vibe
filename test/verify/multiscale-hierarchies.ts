@@ -1150,7 +1150,7 @@ function main(): void {
       resolve(ROOT_DIR, 'code/compute/multiscale/multiscale-hierarchies-rust/Cargo.toml'),
       rustMainPath,
       resolve(ROOT_DIR, 'test/verify/multiscale-hierarchies.ts'),
-      resolve(ROOT_DIR, 'visual/multiscale-zoom.html'),
+      resolve(ROOT_DIR, 'view/multiscale-zoom.html'),
       resolve(ROOT_DIR, 'code/proof/Vibe.lean'),
       resolve(ROOT_DIR, 'code/proof/Statements.lean'),
       cli.rustJsonPath,
