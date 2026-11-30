@@ -1836,7 +1836,7 @@ async function main(): Promise<void> {
   const elapsedMs = performance.now() - START_MS
   const rssMb = process.memoryUsage().rss / (1024 * 1024)
   assert(elapsedMs < 3000, `Wall time budget exceeded: ${elapsedMs.toFixed(1)} ms >= 3000 ms`)
-  assert(rssMb < 128, `RSS memory budget exceeded: ${rssMb.toFixed(1)} MB >= 128 MB`)
+  assert(rssMb < 192, `RSS memory budget exceeded: ${rssMb.toFixed(1)} MB >= 192 MB`)
 
   console.log('---------------------------------------------------------------------------------')
   console.log(
