@@ -8,8 +8,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.ZMod.Basic
-public import Vibe.Frontier10CosmoDarkSector
-public import Vibe.FrontierLorentzYMCC
+public import Vibe.CosmoDarkSector
+public import Vibe.LorentzYMUnimodularCC
 public import Vibe.PlebanskiDarkFlux
 public import Vibe.StandardModelMathlib
 
@@ -22,9 +22,9 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Phenomenological Starobinsky / Exponential-Plateau Inflation, Steinberg `ω_log` CMB Forecast, `ℤ₃ × 2T_R` Dark Matter & Past Hypothesis
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.StandardModelMathlib`,
-`Vibe.PlebanskiDarkFlux`, `Vibe.FrontierLorentzYMCC`, and
-`Vibe.Frontier10CosmoDarkSector` with six machine-checked headline theorems accompanying the
-multi-core pure-Rust engine (`code/compute/frontiers/inflation-dm-cosmo-rust/`) and fail-closed
+`Vibe.PlebanskiDarkFlux`, `Vibe.LorentzYMUnimodularCC`, and
+`Vibe.CosmoDarkSector` with six machine-checked headline theorems accompanying the
+multi-core pure-Rust engine (`code/compute/physics/inflation-dm-cosmo-rust/`) and fail-closed
 TypeScript verifier (`test/verify/inflation-dm-cosmo.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
@@ -40,7 +40,7 @@ TypeScript verifier (`test/verify/inflation-dm-cosmo.ts`).
      `r = 12 / (α_s² N_e²) < 0.036` (clearing BICEP/Keck BK18 while remaining strictly above
      `3 σ_r` for LiteBIRD `σ_r = 0.001` at canonical Starobinsky `α_s = 1`).
   2. `Vibe.InflationDarkMatterCosmo.thm_idc_steinberg_cmb_fisher_amplitude_ceiling`:
-     Bridges directly to `Vibe.Frontier10.thm_f10_omega_log_steinberg_bracket`
+     Bridges directly to `Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket`
      (`2.162 < ω_log < 2.163`): proves exact primordial log-periodic modulation positivity
      `0 < 1 - |A_log| ≤ 1 + A_log cos(ω_log ln(k/k_*) + φ) ≤ 1 + |A_log|` for all `|A_log| < 1`
      (with null control `A_log = 0` yielding `1`), exact Fisher error scaling
@@ -64,11 +64,11 @@ TypeScript verifier (`test/verify/inflation-dm-cosmo.ts`).
      mediator-mass scaling (`M₂ ≥ 2 M₁` yields `≥ 16×` SD suppression), non-vacuous inelastic
      evasion and XLZD discovery band `[σ_LZ / 20, σ_LZ)` existence, and universal Bullet Cluster
      compliance `σ / m < 10⁻¹² < 0.1 cm²/g` bridged to
-     `Vibe.Frontier10.thm_f10_inelastic_dm_recoil_threshold` and
-     `Vibe.Frontier10.thm_f10_thermal_freezeout_and_bullet_bound`.
+     `Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold` and
+     `Vibe.CosmoDarkSector.thm_cd_thermal_freezeout_and_bullet_bound`.
   5. `Vibe.InflationDarkMatterCosmo.thm_idc_unimodular_lambda_and_past_entropy_arrow`:
      Exact covariant and mixed unimodular trace-free decoupling of arbitrary constant vacuum shifts
-     `V_vac` bridged to `Vibe.Frontier.thm_f3_unimodular_24cell_ewsb_cc_decoupling`, exact
+     `V_vac` bridged to `Vibe.LorentzYMUnimodularCC.thm_lyc_unimodular_24cell_ewsb_cc_decoupling`, exact
      Gibbons-Hawking horizon area & Bekenstein saturation identity
      `S_H(G, H) = A_H / (4 G) = 2 π (1 / H) (1 / (2 G H)) = π / (G H²)`, exact monotone horizon
      entropy growth `S_H(H(a₁)) < S_H(H(a₂))` whenever `H(a₁) > H(a₂) > 0`, and three-epoch
@@ -109,9 +109,8 @@ set_option autoImplicit false
 namespace Vibe
 namespace InflationDarkMatterCosmo
 
-open Vibe.Frontier
-open Vibe.Frontier10
-
+open Vibe.LorentzYMUnimodularCC
+open Vibe.CosmoDarkSector
 /-! ## Elementary Constructive Helpers -/
 
 private theorem idc_sqrt_pos {x : ℝ} (hx : 0 < x) : 0 < Real.sqrt x := by
@@ -231,7 +230,7 @@ noncomputable def idcSlowRollAlphaS (N_e : ℝ) : ℝ :=
 /-- Headline 1 (Phenomenological Starobinsky / Exponential-Plateau Slow-Roll Bounds):
     1. **Exact Potential Positivity, Mathlib `HasDerivAt` Calculus & `V₀`-Independent Reduction:**
        For EVERY `V₀ > 0`, `α > 0`, and `φ > 0`, `0 < exp(-α φ) < 1`, `V(φ) > 0`,
-       `f10SlowRollEps 1 V V' = idcPlateauEps α φ > 0`, `f10SlowRollEta 1 V V'' = idcPlateauEta α φ`,
+       `cdSlowRollEps 1 V V' = idcPlateauEps α φ > 0`, `cdSlowRollEta 1 V V'' = idcPlateauEta α φ`,
        `exp(-α φ) < 1 / 2 → idcPlateauEta α φ < 0`, and Mathlib `HasDerivAt` directly certifies
        `dV/dφ = idcPlateauV1` and `dV'/dφ = idcPlateauV2`.
     2. **Exact Leading-Order Starobinsky Bridge (`β² = (2/3) α_s²`):** Setting
@@ -248,8 +247,8 @@ theorem thm_idc_cusp_slow_roll_ns_and_r_bounds :
       0 < Real.exp (-(α * φ)) ∧
       Real.exp (-(α * φ)) < 1 ∧
       0 < idcPlateauV V0 α φ ∧
-      f10SlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) = idcPlateauEps α φ ∧
-      f10SlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) = idcPlateauEta α φ ∧
+      cdSlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) = idcPlateauEps α φ ∧
+      cdSlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) = idcPlateauEta α φ ∧
       0 < idcPlateauEps α φ ∧
       (Real.exp (-(α * φ)) < (1 / 2 : ℝ) → idcPlateauEta α φ < 0) ∧
       HasDerivAt (idcPlateauV V0 α) (idcPlateauV1 V0 α φ) φ ∧
@@ -289,13 +288,13 @@ theorem thm_idc_cusp_slow_roll_ns_and_r_bounds :
       rw [div_eq_div_iff hVNe hOneSubNe]
       ring
     have hEpsEq :
-        f10SlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) = idcPlateauEps α φ := by
-      unfold f10SlowRollEps idcPlateauEps
+        cdSlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) = idcPlateauEps α φ := by
+      unfold cdSlowRollEps idcPlateauEps
       rw [hFrac1, div_pow]
       ring
     have hEtaEq :
-        f10SlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) = idcPlateauEta α φ := by
-      unfold f10SlowRollEta idcPlateauV idcPlateauV2 idcPlateauEta
+        cdSlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) = idcPlateauEta α φ := by
+      unfold cdSlowRollEta idcPlateauV idcPlateauV2 idcPlateauEta
       rw [one_pow, one_mul, div_eq_div_iff hVNe hDenSqNe]
       ring
     have hEpsPos : 0 < idcPlateauEps α φ := by
@@ -403,7 +402,7 @@ def idcCmbModeCount (l_min l_max : ℕ) : ℕ :=
   (l_max + 1) ^ 2 - l_min ^ 2
 
 /-- Headline 2 (Steinberg `ω_log` CMB Fisher Amplitude Ceiling):
-    1. **Bridge to `Vibe.Frontier10.thm_f10_omega_log_steinberg_bracket`:** Certifies existence of
+    1. **Bridge to `Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket`:** Certifies existence of
        the `{3,4,3,4}` Steinberg cubic root `λ_{3434} ∈ (18.2787, 18.2788)` with
        `2.162 < ω_log = 2π / ln λ_{3434} < 2.163`.
     2. **Exact Primordial Spectrum Positivity & Null Control:** For EVERY `|A_log| < 1` and ALL
@@ -420,9 +419,9 @@ theorem thm_idc_steinberg_cmb_fisher_amplitude_ceiling :
     (∃ (lam : ℝ),
       (182787 / 10000 : ℝ) < lam ∧
       lam < (182788 / 10000 : ℝ) ∧
-      f10SteinbergPoly lam = 0 ∧
-      (2162 / 1000 : ℝ) < f10OmegaLog lam ∧
-      f10OmegaLog lam < (2163 / 1000 : ℝ)) ∧
+      cdSteinbergPoly lam = 0 ∧
+      (2162 / 1000 : ℝ) < cdOmegaLog lam ∧
+      cdOmegaLog lam < (2163 / 1000 : ℝ)) ∧
     (∀ (A_log ω_log k k_star φ : ℝ), |A_log| < 1 →
       0 < 1 - |A_log| ∧
       1 - |A_log| ≤ idcLogPeriodicMod A_log ω_log k k_star φ ∧
@@ -478,7 +477,7 @@ theorem thm_idc_steinberg_cmb_fisher_amplitude_ceiling :
       rw [hRhs, div_eq_div_iff hP2Ne (mul_ne_zero hN2Ne hP1Ne)]
       ring
     exact ⟨hPos2, hLt, hSq1, hSqRatio⟩
-  refine ⟨thm_f10_omega_log_steinberg_bracket.2.2.2, ?_, ?_, hFisher, ?_⟩
+  refine ⟨thm_cd_omega_log_steinberg_bracket.2.2.2, ?_, ?_, hFisher, ?_⟩
   · intro A_log ω_log k k_star φ hAbs
     unfold idcLogPeriodicMod
     have hCosLo : -1 ≤ Real.cos (ω_log * Real.log (k / k_star) + φ) := Real.neg_one_le_cos _
@@ -636,8 +635,8 @@ noncomputable def idcSChannelCrossSection (C_kin g_chi g_q s M Γ : ℝ) : ℝ :
          placing `η σ_el ∈ [σ_LZ / 20, σ_LZ)`, and every `η ∈ [σ_LZ / (20 σ_el), σ_LZ / σ_el)`
          satisfies `η < 1` and `σ_LZ / 20 ≤ η σ_el < σ_LZ`.
     4. **Universal Xe-131 Kinematic Exclusion & Bullet Cluster Compliance:** Bridges directly to
-       `Vibe.Frontier10.thm_f10_inelastic_dm_recoil_threshold` (`δm = 500 keV` forbids Xe-131
-       recoil for ALL `m_DM > 0`) and `Vibe.Frontier10.thm_f10_thermal_freezeout_and_bullet_bound`
+       `Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold` (`δm = 500 keV` forbids Xe-131
+       recoil for ALL `m_DM > 0`) and `Vibe.CosmoDarkSector.thm_cd_thermal_freezeout_and_bullet_bound`
        (`σ / m < 10⁻¹² < 0.1 cm²/g` across `0 < c_A ≤ 1, 0 < m_DM ≤ 2000 GeV, Λ ≥ 800 GeV`). -/
 theorem thm_idc_thermal_relic_lhc_lz_xlzd_window :
     (∀ (s M Γ : ℝ), 0 < M → 0 < Γ →
@@ -680,13 +679,13 @@ theorem thm_idc_thermal_relic_lhc_lz_xlzd_window :
       let μ := m_DM * (122 : ℝ) / (m_DM + 122)
       let v_max := (26 : ℝ) / 10000
       let δm := (5 : ℝ) / 10000
-      f10RecoilThreshold μ v_max < δm ∧
-      v_max < Real.sqrt (f10InelasticVMinSq 122 μ E_R δm)) ∧
+      cdRecoilThreshold μ v_max < δm ∧
+      v_max < Real.sqrt (cdInelasticVMinSq 122 μ E_R δm)) ∧
     (∀ (c_A m_DM Λ : ℝ), 0 < c_A → c_A ≤ 1 → 0 < m_DM → m_DM ≤ 2000 → 800 ≤ Λ →
-      f10SelfScatterOverMass c_A m_DM Λ (2 / (10 : ℝ) ^ 5) < 1 / (10 : ℝ) ^ 12 ∧
-      f10SelfScatterOverMass c_A m_DM Λ (2 / (10 : ℝ) ^ 5) < (1 / 10 : ℝ)) := by
-  refine ⟨?_, ?_, ?_, thm_f10_inelastic_dm_recoil_threshold.2.2.2,
-    thm_f10_thermal_freezeout_and_bullet_bound.2.2.2⟩
+      cdSelfScatterOverMass c_A m_DM Λ (2 / (10 : ℝ) ^ 5) < 1 / (10 : ℝ) ^ 12 ∧
+      cdSelfScatterOverMass c_A m_DM Λ (2 / (10 : ℝ) ^ 5) < (1 / 10 : ℝ)) := by
+  refine ⟨?_, ?_, ?_, thm_cd_inelastic_dm_recoil_threshold.2.2.2,
+    thm_cd_thermal_freezeout_and_bullet_bound.2.2.2⟩
   · intro s M Γ hM hΓ
     have hPeakDen : 0 < M ^ 2 * Γ ^ 2 := by positivity
     have hSqNonneg : 0 ≤ (s - M ^ 2) ^ 2 := sq_nonneg _
@@ -971,9 +970,9 @@ theorem thm_idc_unimodular_lambda_and_past_entropy_arrow :
       idcHorizonEntropy G H_rad < idcHorizonEntropy G H_dS ∧
       ((10 : ℝ) ^ 55 * H_dS ≤ H_inf →
         (10 : ℝ) ^ 110 ≤ idcHorizonEntropy G H_dS / idcHorizonEntropy G H_inf)) := by
-  have hUnim := thm_f3_unimodular_24cell_ewsb_cc_decoupling
-  have hDs := thm_f10_tier_c_cosmo_boundary.2.2.2.2.2
-  refine ⟨?_, thm_f10_tier_c_cosmo_boundary.2.2.2.1, ?_, ?_, ?_⟩
+  have hUnim := thm_lyc_unimodular_24cell_ewsb_cc_decoupling
+  have hDs := thm_cd_tier_c_cosmo_boundary.2.2.2.2.2
+  refine ⟨?_, thm_cd_tier_c_cosmo_boundary.2.2.2.1, ?_, ?_, ?_⟩
   · intro g gInv T V_vac hInv
     exact ⟨(hUnim.2.1 g gInv T V_vac hInv).1, (hUnim.1 T V_vac).2.2.2⟩
   · intro G H hG hH
@@ -994,8 +993,8 @@ theorem thm_idc_unimodular_lambda_and_past_entropy_arrow :
       ring
   · intro H G a1 a2 hG hHa2 hHlt
     have hStep := hDs G (H a2) (H a1) hG hHa2 hHlt
-    have hEq1 : idcHorizonEntropy G (H a1) = f10DeSitterEntropy G (H a1) := rfl
-    have hEq2 : idcHorizonEntropy G (H a2) = f10DeSitterEntropy G (H a2) := rfl
+    have hEq1 : idcHorizonEntropy G (H a1) = cdDeSitterEntropy G (H a1) := rfl
+    have hEq2 : idcHorizonEntropy G (H a2) = cdDeSitterEntropy G (H a2) := rfl
     rw [hEq1, hEq2]
     have hRatGt1 : 1 < (H a1 / H a2) ^ 2 := by
       have hGt1 : 1 < H a1 / H a2 := by
@@ -1008,9 +1007,9 @@ theorem thm_idc_unimodular_lambda_and_past_entropy_arrow :
     have hStep1 := hDs G H_rad H_inf hG hRadPos h2
     have hStep2 := hDs G H_dS H_rad hG hdS h1
     have hStepFull := hDs G H_dS H_inf hG hdS (lt_trans h1 h2)
-    have hEqInf : idcHorizonEntropy G H_inf = f10DeSitterEntropy G H_inf := rfl
-    have hEqRad : idcHorizonEntropy G H_rad = f10DeSitterEntropy G H_rad := rfl
-    have hEqDs : idcHorizonEntropy G H_dS = f10DeSitterEntropy G H_dS := rfl
+    have hEqInf : idcHorizonEntropy G H_inf = cdDeSitterEntropy G H_inf := rfl
+    have hEqRad : idcHorizonEntropy G H_rad = cdDeSitterEntropy G H_rad := rfl
+    have hEqDs : idcHorizonEntropy G H_dS = cdDeSitterEntropy G H_dS := rfl
     rw [hEqInf, hEqRad, hEqDs]
     exact ⟨hStep1.1, hStep1.2.1, hStep2.2.1, hStepFull.2.2.2⟩
 
@@ -1035,14 +1034,14 @@ theorem thm_idc_unimodular_lambda_and_past_entropy_arrow :
        entropy monotonicity with strictly distinct initial entropies
        `0 < S_H(H_inf2) < S_H(H_inf1) < S_H(H₀)`.
     5. **Thermal-Relic Coupling Manifold Degeneracy:** Simultaneous rescaling `(k C_fo, k ⟨σv⟩)`
-       leaves `f10RelicScaling` identically invariant, and EFT portal rescaling
+       leaves `cdRelicScaling` identically invariant, and EFT portal rescaling
        `(g_χ, g_q, M) ↦ (k g_χ, k g_q, k M)` leaves `((g_χ g_q) / M²)²` invariant for all `k > 0`. -/
 theorem thm_idc_tier_c_primordial_origin_boundary :
     (∀ (V0 α φ c : ℝ), 0 < V0 → 0 < α → 0 < φ → 0 < c → c ≠ 1 →
-      f10SlowRollEps 1 (idcPlateauV (c * V0) α φ) (idcPlateauV1 (c * V0) α φ) =
-        f10SlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) ∧
-      f10SlowRollEta 1 (idcPlateauV (c * V0) α φ) (idcPlateauV2 (c * V0) α φ) =
-        f10SlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) ∧
+      cdSlowRollEps 1 (idcPlateauV (c * V0) α φ) (idcPlateauV1 (c * V0) α φ) =
+        cdSlowRollEps 1 (idcPlateauV V0 α φ) (idcPlateauV1 V0 α φ) ∧
+      cdSlowRollEta 1 (idcPlateauV (c * V0) α φ) (idcPlateauV2 (c * V0) α φ) =
+        cdSlowRollEta 1 (idcPlateauV V0 α φ) (idcPlateauV2 V0 α φ) ∧
       idcPlateauV (c * V0) α φ ≠ idcPlateauV V0 α φ) ∧
     (∀ (g gInv T : Matrix (Fin 4) (Fin 4) ℝ) (Λ1 Λ2 : ℝ),
       gInv * g = 1 → Λ1 ≠ Λ2 →
@@ -1059,7 +1058,7 @@ theorem thm_idc_tier_c_primordial_origin_boundary :
       idcHorizonEntropy G H_inf1 < idcHorizonEntropy G H_0 ∧
       idcHorizonEntropy G H_inf2 ≠ idcHorizonEntropy G H_inf1) ∧
     (∀ (C_fo sv k g_chi g_q M : ℝ), 0 < C_fo → 0 < sv → 0 < k → 0 < M →
-      f10RelicScaling (k * C_fo) (k * sv) = f10RelicScaling C_fo sv ∧
+      cdRelicScaling (k * C_fo) (k * sv) = cdRelicScaling C_fo sv ∧
       ((k * g_chi) * (k * g_q) / (k * M) ^ 2) ^ 2 = ((g_chi * g_q) / M ^ 2) ^ 2) := by
   have hSR := thm_idc_cusp_slow_roll_ns_and_r_bounds.1
   have hUnim := thm_idc_unimodular_lambda_and_past_entropy_arrow.1
@@ -1108,7 +1107,7 @@ theorem thm_idc_tier_c_primordial_origin_boundary :
     have hSvNe : sv ≠ 0 := ne_of_gt hsv
     have hMNe : M ≠ 0 := ne_of_gt hM
     constructor
-    · unfold f10RelicScaling
+    · unfold cdRelicScaling
       rw [div_eq_div_iff (mul_ne_zero hkNe hSvNe) hSvNe]
       ring
     · have hInner : (k * g_chi) * (k * g_q) / (k * M) ^ 2 = (g_chi * g_q) / M ^ 2 := by

@@ -21,7 +21,7 @@ import Mathlib.Tactic.Ring
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.HolographicCode` with six
 machine-checked headline theorems underpinning the pure-Rust multi-core engine
-(`code/compute/frontiers/nonlinear-regge-evap-rust/`) and fail-closed verification suite
+(`code/compute/physics/nonlinear-regge-evap-rust/`) and fail-closed verification suite
 (`test/verify/nonlinear-regge-evaporation.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)

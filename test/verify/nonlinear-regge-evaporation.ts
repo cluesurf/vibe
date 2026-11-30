@@ -64,7 +64,7 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/nonlinear-regge-evap-rust/results-full.json',
+  'code/compute/physics/nonlinear-regge-evap-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
@@ -72,11 +72,11 @@ const LEAN_MODULE_PATH = resolve(
 )
 const RUST_CARGO_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/nonlinear-regge-evap-rust/Cargo.toml',
+  'code/compute/physics/nonlinear-regge-evap-rust/Cargo.toml',
 )
 const RUST_MAIN_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/nonlinear-regge-evap-rust/src/main.rs',
+  'code/compute/physics/nonlinear-regge-evap-rust/src/main.rs',
 )
 const SELF_VERIFIER_PATH = fileURLToPath(import.meta.url)
 

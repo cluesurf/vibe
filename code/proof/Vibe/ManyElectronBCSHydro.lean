@@ -24,7 +24,7 @@ import Mathlib.Tactic.Ring
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization providing six machine-checked headline theorems
 accompanying the pure-Rust multi-core engine
-(`code/compute/frontiers/many-electron-bcs-hydro-rust/`) and fail-closed verification suite
+(`code/compute/physics/many-electron-bcs-hydro-rust/`) and fail-closed verification suite
 (`test/verify/many-electron-bcs-hydro.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)

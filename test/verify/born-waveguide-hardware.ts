@@ -1,6 +1,6 @@
 // =================================================================================================
 // PARAMETRIC BELL WAVEGUIDE BOUNDS, POWER-LAW BORN UNIQUENESS, BA-137 HARDWARE BUDGET,
-// WITHIN-SUBJECT N = 84 TMS-EEG POWER & MASTER 19-FRONTIER EPISTEMIC CLOSURE
+// WITHIN-SUBJECT N = 84 TMS-EEG POWER & MASTER global epistemic EPISTEMIC CLOSURE
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -35,7 +35,7 @@
 //               each completing all 4 cells) 2x2 factorial arousal-confound cancellation, exact
 //               Var(Delta_bar) = sigma^2 / 84, and distribution-free Cantelli power > 90% at the
 //               registered design threshold d = 0.75.
-//   - BWH-G5 (analytic): Formal 19-frontier 3-way epistemic partition bookkeeping summary (6 TierA
+//   - BWH-G5 (analytic): Formal global epistemic 3-way epistemic partition bookkeeping summary (6 TierA
 //               + 8 TierB + 5 TierC = 19) across 5 physics domains synced 1-to-1 with Lean 4.35.0.
 //   - BWH-G6 (hygiene): Static Lean 4.35.0 audit (6 headline theorems, 0 forbidden tokens),
 //               zero-PRNG Rust verification, timeless-naming & open-source private-token scan
@@ -62,7 +62,7 @@ const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/born-waveguide-hw-rust/results-full.json',
+  'code/compute/physics/born-waveguide-hw-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
@@ -70,11 +70,11 @@ const LEAN_MODULE_PATH = resolve(
 )
 const RUST_SOURCE_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/born-waveguide-hw-rust/src/main.rs',
+  'code/compute/physics/born-waveguide-hw-rust/src/main.rs',
 )
 const CARGO_TOML_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/born-waveguide-hw-rust/Cargo.toml',
+  'code/compute/physics/born-waveguide-hw-rust/Cargo.toml',
 )
 
 const START_MS = performance.now()
@@ -1213,7 +1213,7 @@ function gate4TmsEegBlindedPower(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE G5: MASTER 19-FRONTIER EPISTEMIC PARTITION & IRREDUCIBLE TIER-C BOUNDARY SYNC
+// GATE G5: MASTER global epistemic EPISTEMIC PARTITION & IRREDUCIBLE TIER-C BOUNDARY SYNC
 // =================================================================================================
 
 function gate5Master19FrontierPartition(art: RustArtifact): void {
@@ -1289,7 +1289,7 @@ function gate5Master19FrontierPartition(art: RustArtifact): void {
   recordGate(
     'BWH-G5',
     'Tier A/C',
-    'Master 19-frontier 3-way epistemic partition bookkeeping & irreducible Tier-C boundary sync',
+    'Master global epistemic 3-way epistemic partition bookkeeping & irreducible Tier-C boundary sync',
     true,
     `19/19 frontiers partitioned (TierA=6, TierB=8, TierC=5; domains 4+5+4+3+3=19; TierA in 5/5 domains; TierC ids=[${tierCIds.join(',')}])`,
     t0,
@@ -1343,7 +1343,7 @@ function gate6LeanHygieneAndResources(rawArtifact: string, artifactPath: string)
     'thm_bwh_gleason_additivity_forces_born_q2',
     'thm_bwh_ba137_slice12_native_ms_gate_budget',
     'thm_bwh_pci_valence_blinded_power_guarantee',
-    'thm_bwh_global_19_frontier_status_partition',
+    'thm_bwh_global_epistemic_status_partition',
     'thm_bwh_tier_c_irreducible_scientific_boundaries',
   ] as const
 

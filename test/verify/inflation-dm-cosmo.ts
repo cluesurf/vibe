@@ -32,7 +32,7 @@ const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(THIS_DIR, '../..')
 const DEFAULT_RUST_JSON_PATH = resolve(
   ROOT_DIR,
-  'code/compute/frontiers/inflation-dm-cosmo-rust/results-full.json',
+  'code/compute/physics/inflation-dm-cosmo-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   ROOT_DIR,
@@ -40,7 +40,7 @@ const LEAN_MODULE_PATH = resolve(
 )
 const RUST_SOURCE_PATH = resolve(
   ROOT_DIR,
-  'code/compute/frontiers/inflation-dm-cosmo-rust/src/main.rs',
+  'code/compute/physics/inflation-dm-cosmo-rust/src/main.rs',
 )
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 

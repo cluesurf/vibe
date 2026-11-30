@@ -71,7 +71,7 @@ import { fileURLToPath } from 'node:url'
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_RUST_JSON_PATH = resolve(
   THIS_DIR,
-  '../../code/compute/frontiers/baryo-neutrino-smg-rust/results-full.json',
+  '../../code/compute/physics/baryo-neutrino-smg-rust/results-full.json',
 )
 
 const START_MS = performance.now()
@@ -2460,7 +2460,7 @@ function runGate6FailClosedAuditAndBudget(
   const leanPath = resolve(THIS_DIR, '../../code/proof/Vibe/BaryogenesisNeutrinoSMG.lean')
   const rustSrcPath = resolve(
     THIS_DIR,
-    '../../code/compute/frontiers/baryo-neutrino-smg-rust/src/main.rs',
+    '../../code/compute/physics/baryo-neutrino-smg-rust/src/main.rs',
   )
   const tsSelfPath = fileURLToPath(import.meta.url)
 

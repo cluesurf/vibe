@@ -101,50 +101,56 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`134`
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`142`
   `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
   `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
-  `Vibe/Frontier8*.lean`, `Vibe/Frontier9*.lean`,
-  `Vibe/Frontier10*.lean`, `Vibe/MultiscaleHierarchies.lean`,
-  `Vibe/StandardModelMathlib.lean` built on Mathlib `v4.35.0`, root
-  `Vibe.lean`, and `Statements.lean`, `1,007` substantive headline /
-  `1,755` public theorems, `0` `sorry`, `0` `axiom`, `0`
-  `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `108` deterministic verification
-  scripts (`105` standalone plus `3` importing `@/code/`), with `64` gated suites
+  `Vibe/BareUMultiBodySpin1.lean`, `Vibe/SpectralBlockMassGap.lean`,
+  `Vibe/LorentzCurvedQFTUV.lean`, `Vibe/NonlinearReggeEvaporation.lean`,
+  `Vibe/BaryogenesisNeutrinoSMG.lean`, `Vibe/InflationDarkMatterCosmo.lean`,
+  `Vibe/ManyElectronBCSHydro.lean`, `Vibe/BornWaveguideHardwareClosure.lean`,
+  `Vibe/MultiscaleHierarchies.lean`, `Vibe/StandardModelMathlib.lean`
+  built on Mathlib `v4.35.0`, root `Vibe.lean`, and `Statements.lean`,
+  `1,055` substantive headline / `1,803` public theorems, `0` `sorry`,
+  `0` `axiom`, `0` `native_decide`, `pnpm check:lean`, fail-closed)
+- [`test/verify/`](test/verify/): `116` deterministic verification
+  scripts (`113` standalone plus `3` importing `@/code/`), with `72` gated suites
   and `10` automated in-memory mutant negative controls under
   `pnpm check:verify` (plus `6` external-oracle mutants under
   `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
-  (`[11.441928, 11.443219]` and Depth-7 Cartier-Foata Schur bounds),
-  unconditional zero-truncation 4D `D_4` mass gap (`SU(2): 0.277274`,
-  `SU(3): 0.546000`), all-radius `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY
+  (`[11.442271, 11.443099]` and Depth-7 Cartier-Foata Schur bounds),
+  unconditional zero-truncation 4D `D_4` mass gap (`SU(2): 0.287849`,
+  `SU(3): 0.563500`), all-radius `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY
   holography (`d = 8 -> 40 -> >= 98`), ballistic no-compacton and
-  `Z[omega][1/7]` `k = 3` trion, scattering, `28`-gate Turing
-  universality and trackless emergent universality, associative
-  computing and hyperbolic memory, 1-hop horizon, finite-range chiral
-  wall, Cayley-4-form SMG, Nelson-Barr CP, relational gauge and
-  fermions, native three generations, lattice QCD and leptogenesis,
-  precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
-  multi-body bare-`U` persistence and 227-model closure, Phase 8,
-  Phase 9, and Phase 10 frontier closures across Lorentz/Poincare
-  kinematics, curved `{3,4,3,4}` bridges and WP-1 QLM confinement,
+  `Z[omega][1/7]` `k = 3` trion, multi-body bare-`U` scattering and
+  spin-1 response, `28`-gate Turing universality and trackless emergent
+  universality, associative computing and hyperbolic memory, 1-hop
+  horizon, finite-range chiral wall, Cayley-4-form SMG, Nelson-Barr CP,
+  relational gauge and fermions, native three generations, lattice QCD
+  and coupled 2-RHN leptogenesis, modular `A_4` neutrinos and `0vbb`
+  bounds, precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
+  227-model computation classification, Lorentz/Poincare kinematics,
+  curved `{3,4,3,4}` bridges and unified `GF(3)` Gauss confinement,
   `D_4` Yang-Mills continuum scaling and Wilson flow, dynamical
   `N_f = 2+1` `D_4` QCD HMC and Tier-B deuteron EFT, 1-loop `D_4`
-  perturbation theory, nonlinear Regge/Pachner RG and Sen `106/45`,
-  coupled 3+1D unimodular cosmological backreaction, DESI DR1/DR2 BAO,
-  and LHC/LZ-2024-safe s-channel dark matter, modular flavor/Higgs and
-  2-loop Nelson-Barr EDM, Bell nonlocality, einselection, and atomic
-  precision, induced UV dynamics, coherent `W(F_4)` transport,
-  Tomboulis `SU(2)/SU(3)` crossover, `1+8` qualia separation, and
-  Stage-1 registered empirical valence/PCI benchmarks
-  ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
+  perturbation theory, multi-level 4D simplicial Regge RG and 1D
+  variational Schwarzschild/FLRW minisuperspace convergence, Sen `106/45`
+  entropy and unitary logical-qutrit Page curve, coupled 3+1D unimodular
+  cosmological backreaction, DESI DR1/DR2 BAO, phenomenological plateau
+  inflation, relativistic Gondolo-Gelmini s-channel dark matter under
+  LZ-2024, modular flavor/Higgs and 2-loop Nelson-Barr EDM, many-electron
+  `Z = 1..10` UHF/LSDA atoms, covalent bonding, 3D `{4,3,4}` BCS, 4D
+  `D_4` LBM hydrodynamics, waveguide-defect Bell nonlocality, einselection,
+  power-law Born uniqueness, induced UV dynamics, coherent `W(F_4)`
+  transport, Tomboulis `SU(2)/SU(3)` crossover, `1+8` qualia separation,
+  `Ba-137` hardware shot budgets, registered empirical valence/PCI
+  benchmarks ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
   external-oracle cross-verification against NIST CODATA 2022, PDG 2026
   SQLite, Cobaya DESI DR1/DR2, Pantheon+ SH0ES, and `Physlib`,
   Plebanski BF gravity and hardware QASM noise sweeps, multiscale RG
   towers, conservative AMR and balanced-ternary HashLife, Causal
-  Emergence 2.0, Markov blankets, escrow/commuting hoisting, and
-  polycentric hyperbolic federation, and
-  agency, valence, and experiential boundary dynamics
+  Emergence 2.0, Markov blankets, escrow/commuting hoisting, polycentric
+  hyperbolic federation, and agency, valence, and experiential boundary
+  dynamics
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
   `emerges_with_structure`, `26` `excluded`, `0` `open`;
@@ -180,16 +186,16 @@ cross-checked by the fail-closed 6-gate suite
 | --- | --- | --- |
 | [**NIST CODATA**](https://physics.nist.gov/cuu/Constants/) | 2022 (`allascii.txt`) | Exact SI constants (`c`, `hbar`, `hbar*c`), `alpha_EM^-1(0)`, `G_N`, `M_Pl`, `M_Pl_red`, `l_P`, `G_F`, `v_Higgs`, `m_e`, `m_mu`, `m_p`, `m_n`, `r_e`, `a_e`, `a_mu` (`EXO-1`) |
 | [**Particle Data Group (PDG)**](https://pdg.lbl.gov/api) | 2026 (`pdgall-2026.0.sqlite`, `mass_width_2026.txt`) | All 17 SM elementary particles (`m`, `Q = T_3 + Y`, spin `J`, `Gamma_W`, `Gamma_Z`, `Gamma_t`, `m_pi0`, photon mass limit), provenance classes (`V`, `AC`, `FC`, `L`), and live Koide ratio `Q` (`EXO-2`) |
-| [**DESI BAO (Cobaya)**](https://github.com/CobayaSampler/bao_data) | DR1 (`12` pts, 2024) & DR2 (`13` pts, 2025) | Full Cholesky-checked covariance matrices, `D_V/r_d`, `D_M/r_d`, `D_H/r_d` fits for flat `LambdaCDM`, `{3,4,3,4}` Cheeger HDE, and CPL (`EXO-3`, `F9-CC-3/5`) |
-| [**Pantheon+ SH0ES**](https://github.com/PantheonPlusSH0ES/DataRelease) | Brout et al. 2022 (`1,701` SNe, full stat+sys cov, `emcee` chains) | Catalog and covariance integrity plus flat-`LambdaCDM` `Omega_m` posterior consistency strictly isolated from HDE/CPL likelihoods (`EXO-4`, `F9-CC-5`) |
-| [**Planck 2018 CMB Priors**](https://arxiv.org/abs/1808.05724) | Chen, Huang & Wang 2019 (`R`, `l_A`, `omega_b`) | Compressed 3x3 correlated CMB distance priors paired with DESI DR1 BAO (`F9-CC-3/5`) |
-| **Empirical PCI & Valence Studies** | Casali 2013, Sarasso 2015, Casarotto 2016, DEAP 2012, DREAMER 2018 | Published cohort benchmarks (`PCI* = 0.31`, 10-cohort AUC, permutation controls, Stage-1 power `N = 84`) in [`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md) |
+| [**DESI BAO (Cobaya)**](https://github.com/CobayaSampler/bao_data) | DR1 (`12` pts, 2024) & DR2 (`13` pts, 2025) | Full Cholesky-checked covariance matrices, `D_V/r_d`, `D_M/r_d`, `D_H/r_d` fits for flat `LambdaCDM`, `{3,4,3,4}` Cheeger HDE, and CPL (`EXO-3`, `CB-3/5`) |
+| [**Pantheon+ SH0ES**](https://github.com/PantheonPlusSH0ES/DataRelease) | Brout et al. 2022 (`1,701` SNe, full stat+sys cov, `emcee` chains) | Catalog and covariance integrity plus flat-`LambdaCDM` `Omega_m` posterior consistency strictly isolated from HDE/CPL likelihoods (`EXO-4`, `CB-5`) |
+| [**Planck 2018 CMB Priors**](https://arxiv.org/abs/1808.05724) | Chen, Huang & Wang 2019 (`R`, `l_A`, `omega_b`) | Compressed 3x3 correlated CMB distance priors paired with DESI DR1 BAO (`CB-3/5`) |
+| **Empirical PCI & Valence Studies** | Casali 2013, Sarasso 2015, Casarotto 2016, DEAP 2012, DREAMER 2018 | Published cohort benchmarks (`PCI* = 0.31`, 10-cohort AUC, permutation controls, within-subject power `N = 84`) in [`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md) |
 
 ### Formal Verification Libraries
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`134` files, `1,007` headline / `1,755` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`142` files, `1,055` headline / `1,803` public theorems, `0` warnings, standard axioms only) |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -219,13 +225,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 64 gated verification suites + 10 in-memory mutant controls
+# Run all 72 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (134 files, 1,007 headline / 1,755 public theorems)
+# Verify the Lean 4.35.0 proof suite (142 files, 1,055 headline / 1,803 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -249,7 +255,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `64` gated verification suites.
+   `pnpm check:verify` for the `72` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.

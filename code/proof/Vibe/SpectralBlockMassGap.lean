@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Vibe.Geometry
 public import Vibe.D4MassGap
-public import Vibe.Frontier10SpectralAlgebraicity
+public import Vibe.SpectralAlgebraicity
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
@@ -76,7 +76,7 @@ algebraicity Tier-C boundaries.
   outward-rounded IEEE-754 floating-point `SU(2)` global chordal `W_1` interval certification and
   `SU(3)` `K = 2` Peter-Weyl Schur-complement Cholesky certification, and the perturbed `11 × 11`
   diamond-block Collatz-Wielandt audit are computed deterministically in
-  `code/compute/frontiers/spectral-block-massgap-rust/` and independently audited in
+  `code/compute/physics/spectral-block-massgap-rust/` and independently audited in
   `test/verify/spectral-block-massgap.ts`.
 
 - **Tier C (Honest Open Boundary):**
@@ -428,7 +428,7 @@ noncomputable def spectralGap24 (ρ : ℝ) : ℝ :=
        certifying `U_k` on `M_c` pulls back to `w ∘ π` certifying the identical upper bound `U_k`
        on `M_f`, so optimal refined Schur bounds satisfy `U_{k+1} ≤ U_k`.
     2. **Nested Finite-Support Rayleigh-Ritz Monotonicity (`L_k ≤ L_{k+1} ≤ ρ`):** Bridged to
-       `Vibe.Frontier10.quadOn` / `normSqOn` / `extZero`, for any `S_k ⊆ S_{k+1} : Finset V`,
+       `Vibe.SpectralAlgebraicity.quadOn` / `normSqOn` / `extZero`, for any `S_k ⊆ S_{k+1} : Finset V`,
        lifting any nonzero `f_k` on `S_k` by zero-extension preserves its Rayleigh quotient
        identically on `S_{k+1}`, so every improved witness `f_{k+1}` on `S_{k+1}` satisfies
        `L_k ≤ L_{k+1} ≤ ρ`.
@@ -451,15 +451,15 @@ theorem thm_sbm_nested_schur_and_rayleigh_contraction :
       (∀ i : Fin m, (∑ j : Fin m, M_f i j * w (π j)) ≤ U_k * w (π i))) ∧
     (∀ {V : Type} [DecidableEq V] (S_k S_next : Finset V) (A : V → V → ℝ) (ρ : ℝ),
       S_k ⊆ S_next →
-      (∀ (T : Finset V) (g : V → ℝ), Frontier10.quadOn T A g ≤ ρ * Frontier10.normSqOn T g) →
+      (∀ (T : Finset V) (g : V → ℝ), Vibe.SpectralAlgebraicity.quadOn T A g ≤ ρ * Vibe.SpectralAlgebraicity.normSqOn T g) →
       ∀ (f_k f_next : V → ℝ) (u0 u1 : V),
         u0 ∈ S_k → f_k u0 ≠ 0 → u1 ∈ S_next → f_next u1 ≠ 0 →
-        Frontier10.quadOn S_next A (Frontier10.extZero S_k f_k) /
-          Frontier10.normSqOn S_next (Frontier10.extZero S_k f_k) ≤
-        Frontier10.quadOn S_next A f_next / Frontier10.normSqOn S_next f_next →
-        Frontier10.quadOn S_k A f_k / Frontier10.normSqOn S_k f_k ≤
-          Frontier10.quadOn S_next A f_next / Frontier10.normSqOn S_next f_next ∧
-        Frontier10.quadOn S_next A f_next / Frontier10.normSqOn S_next f_next ≤ ρ) ∧
+        Vibe.SpectralAlgebraicity.quadOn S_next A (Vibe.SpectralAlgebraicity.extZero S_k f_k) /
+          Vibe.SpectralAlgebraicity.normSqOn S_next (Vibe.SpectralAlgebraicity.extZero S_k f_k) ≤
+        Vibe.SpectralAlgebraicity.quadOn S_next A f_next / Vibe.SpectralAlgebraicity.normSqOn S_next f_next →
+        Vibe.SpectralAlgebraicity.quadOn S_k A f_k / Vibe.SpectralAlgebraicity.normSqOn S_k f_k ≤
+          Vibe.SpectralAlgebraicity.quadOn S_next A f_next / Vibe.SpectralAlgebraicity.normSqOn S_next f_next ∧
+        Vibe.SpectralAlgebraicity.quadOn S_next A f_next / Vibe.SpectralAlgebraicity.normSqOn S_next f_next ≤ ρ) ∧
     (∀ L L' ρ U' U : ℝ,
       L ≤ L' → L' ≤ ρ → ρ ≤ U' → U' ≤ U → (L < L' ∨ U' < U) →
       0 ≤ U' - L' ∧ U' - L' < U - L ∧
@@ -508,13 +508,13 @@ theorem thm_sbm_nested_schur_and_rayleigh_contraction :
     rw [hEq]
     exact hRow (π i)
   · intro V _ S_k S_next A ρ hSub hRho f_k f_next u0 u1 hu0 hNe0 hu1 hNe1 hImp
-    have hK := Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift.2.1
+    have hK := Vibe.SpectralAlgebraicity.thm_sp_variational_finite_subgraph_rayleigh_lift.2.1
       S_k A ρ hRho f_k u0 hu0 hNe0
-    have hNext := Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift.2.1
+    have hNext := Vibe.SpectralAlgebraicity.thm_sp_variational_finite_subgraph_rayleigh_lift.2.1
       S_next A ρ hRho f_next u1 hu1 hNe1
-    have hIso : Frontier10.quadOn S_next A (Frontier10.extZero S_k f_k) /
-        Frontier10.normSqOn S_next (Frontier10.extZero S_k f_k) =
-        Frontier10.quadOn S_k A f_k / Frontier10.normSqOn S_k f_k :=
+    have hIso : Vibe.SpectralAlgebraicity.quadOn S_next A (Vibe.SpectralAlgebraicity.extZero S_k f_k) /
+        Vibe.SpectralAlgebraicity.normSqOn S_next (Vibe.SpectralAlgebraicity.extZero S_k f_k) =
+        Vibe.SpectralAlgebraicity.quadOn S_k A f_k / Vibe.SpectralAlgebraicity.normSqOn S_k f_k :=
       hK.2.2 S_next hSub
     rw [hIso] at hImp
     exact ⟨hImp, hNext.2.1⟩
@@ -1154,13 +1154,13 @@ theorem thm_sbm_tier_c_clay_continuum_and_rho_boundary :
         ∀ β : ℝ, β1 ≤ β → 0 < gaplessCountermodel m0 β_star β ∧ gaplessCountermodel m0 β_star β < ε)) ∧
     (∀ L U : ℚ, L < U →
       (∀ n : Nat,
-        (L : ℝ) < (Frontier10.bracketRatWitness L U n : ℝ) ∧
-        (Frontier10.bracketRatWitness L U n : ℝ) < (U : ℝ) ∧
-        Frontier10.isRationalReal (Frontier10.bracketRatWitness L U n : ℝ)) ∧
+        (L : ℝ) < (Vibe.SpectralAlgebraicity.bracketRatWitness L U n : ℝ) ∧
+        (Vibe.SpectralAlgebraicity.bracketRatWitness L U n : ℝ) < (U : ℝ) ∧
+        Vibe.SpectralAlgebraicity.isRationalReal (Vibe.SpectralAlgebraicity.bracketRatWitness L U n : ℝ)) ∧
       (∀ n : Nat,
-        (L : ℝ) < Frontier10.bracketQuadIrrWitness L U n ∧
-        Frontier10.bracketQuadIrrWitness L U n < (U : ℝ) ∧
-        ¬ Frontier10.isRationalReal (Frontier10.bracketQuadIrrWitness L U n)) ∧
+        (L : ℝ) < Vibe.SpectralAlgebraicity.bracketQuadIrrWitness L U n ∧
+        Vibe.SpectralAlgebraicity.bracketQuadIrrWitness L U n < (U : ℝ) ∧
+        ¬ Vibe.SpectralAlgebraicity.isRationalReal (Vibe.SpectralAlgebraicity.bracketQuadIrrWitness L U n)) ∧
       (∀ (A T : ℝ → Prop),
         (∀ u v : ℝ, u < v → (∃ a : ℝ, u < a ∧ a < v ∧ A a) ∧ (∃ t : ℝ, u < t ∧ t < v ∧ T t)) →
         ∀ P : ℝ → Prop, (∀ x : ℝ, (L : ℝ) < x → x < (U : ℝ) → P x) →
@@ -1251,7 +1251,7 @@ theorem thm_sbm_tier_c_clay_continuum_and_rho_boundary :
       have hSimp : m0 * (ε / m0) = ε := by field_simp [ne_of_gt hm0]
       linarith
   · intro L U hLU
-    have hSpecBoundary := Frontier10.thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary
+    have hSpecBoundary := Vibe.SpectralAlgebraicity.thm_sp_tier_c_transcendence_and_algebraicity_boundary
     have hRat := hSpecBoundary.2.1 L U hLU
     have hBd := hSpecBoundary.2.2.2 L U hLU
     have hLUR : (L : ℝ) < (U : ℝ) := by exact_mod_cast hLU

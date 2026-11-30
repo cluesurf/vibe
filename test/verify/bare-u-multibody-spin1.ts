@@ -59,7 +59,7 @@ const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
 const RUST_CRATE_DIR = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/bare-u-multibody-spin1-rust',
+  'code/compute/physics/bare-u-multibody-spin1-rust',
 )
 const DEFAULT_RUST_JSON_PATH = resolve(RUST_CRATE_DIR, 'results-full.json')
 const RUST_CARGO_PATH = resolve(RUST_CRATE_DIR, 'Cargo.toml')

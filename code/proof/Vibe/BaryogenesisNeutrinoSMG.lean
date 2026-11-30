@@ -10,8 +10,8 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.BreakthroughAlgebra
-public import Vibe.Frontier10DynSMGAndQCD
-public import Vibe.Frontier10ModularFlavorHiggs
+public import Vibe.DynSMGAndQCD
+public import Vibe.ModularFlavorHiggs
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -25,9 +25,9 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Dynamical Baryogenesis, Modular `A₄` Neutrinos, 3D FCC / `D₄` Finite-Volume Scaling & Perturbative `Spin(7)` SMG
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BreakthroughAlgebra`,
-`Vibe.Frontier10ModularFlavorHiggs`, and `Vibe.Frontier10DynSMGAndQCD` with six machine-checked
+`Vibe.ModularFlavorHiggs`, and `Vibe.DynSMGAndQCD` with six machine-checked
 headline theorems underpinning the pure-Rust deterministic multi-core engine
-(`code/compute/frontiers/baryo-neutrino-smg-rust/`) and standalone fail-closed TypeScript
+(`code/compute/physics/baryo-neutrino-smg-rust/`) and standalone fail-closed TypeScript
 verifier (`test/verify/baryogenesis-neutrino-smg.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
@@ -43,7 +43,7 @@ verifier (`test/verify/baryogenesis-neutrino-smg.ts`).
      `Y_t < Y_{t+1}`, exact fixed-point equilibrium, AND direct operator-level invocation of
      finite-dimensional unitary quantum Sakharov negative controls (`C`-symmetry vanishing,
      stationary-state equilibrium vanishing, and global charge conservation via
-     `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls`).
+     `Vibe.ModularFlavorHiggs.thm_mf_sakharov_unitary_negative_controls`).
   2. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_local_domain_asymmetry_with_global_q0`:
      Proves unconditionally that on a partitioned bipartite domain `D_+ ⊔ D_-`, arbitrary-dimension
      global-`Q`-conserving unitary evolution preserves `Q(D_+) + Q(D_-) = 0` at every step `t`, AND
@@ -97,7 +97,7 @@ verifier (`test/verify/baryogenesis-neutrino-smg.ts`).
     finite-volume Lüscher/Cornell scaling benchmark paired with 4D `D₄` torus geometry counts
     (`L = 4, 6, 8` smoke; `4, 6, 8, 10` full), and perturbative `Spin(7)` parity-channel gap scan +
     deterministic smooth `SU(2)_L` background gauge test & exact chiral block-diagonal symmetry
-    check live in `code/compute/frontiers/baryo-neutrino-smg-rust/` and are independently audited
+    check live in `code/compute/physics/baryo-neutrino-smg-rust/` and are independently audited
     in `test/verify/baryogenesis-neutrino-smg.ts`.
 
 - **Tier C (Explicitly Open Frontiers: Zero Overclaims):**
@@ -281,7 +281,7 @@ def bnsBoltzmannSeq (w epsCP dNeq : ℝ) : ℕ → ℝ
 /-- Three-factor constant-rate linear washout recurrence with explicit scalar baryon-violation
     coupling `bViol`: `Y_{t+1} = (1 - w) Y_t + (bViol * eps_CP) * d_neq`.
     Paired below with the genuine operator-level unitary quantum Sakharov negative controls
-    from `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls`. -/
+    from `Vibe.ModularFlavorHiggs.thm_mf_sakharov_unitary_negative_controls`. -/
 def bnsBoltzmannSeq3 (w bViol epsCP dNeq : ℝ) (t : ℕ) : ℝ :=
   bnsBoltzmannSeq w (bViol * epsCP) dNeq t
 
@@ -309,7 +309,7 @@ private theorem bns_boltzmann_closed_form (w epsCP dNeq : ℝ) (hw : w ≠ 0) :
        `0 < eps_CP`, and `0 < d_neq`, every beat `t ≥ 1` has `0 < Y_t < eps_CP * d_neq / w`,
        every `t : ℕ` satisfies `Y_t ≤ eps_CP * d_neq / w`, and `Y_t < Y_{t+1}` strictly.
     4. **Operator-Level Finite-Dimensional Unitary Quantum Sakharov Negative Controls:** Invokes
-       `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls` directly on arbitrary
+       `Vibe.ModularFlavorHiggs.thm_mf_sakharov_unitary_negative_controls` directly on arbitrary
        `Matrix (Fin n) (Fin n) ℂ` for every `n, t : ℕ`:
        (a) `C`-symmetry control (`C² = 1, [U, C] = 0, [U†, C] = 0, C ρ₀ C = ρ₀, C O_C C = -O_C`
            forces `Tr(U^t ρ₀ (U†)^t O_C) = 0`),
@@ -359,7 +359,7 @@ theorem thm_bns_sakharov_boltzmann_quench_positivity :
     | succ m ih =>
       simp only [bnsBoltzmannSeq, ih]
       rcases hOr with rfl | rfl <;> ring
-  have hUnitarySakharov := Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls
+  have hUnitarySakharov := Vibe.ModularFlavorHiggs.thm_mf_sakharov_unitary_negative_controls
   refine ⟨?_, ?_, hZero2, ?_, ?_, ⟨hUnitarySakharov.1, hUnitarySakharov.2.1, hUnitarySakharov.2.2.2⟩⟩
   · intro w epsCP dNeq t
     exact ⟨rfl, rfl⟩
@@ -569,7 +569,7 @@ theorem thm_bns_local_domain_asymmetry_with_global_q0 :
         -Matrix.trace (U ^ t * rho0 * Udag ^ t * Qplus) := by
     intro n t U Udag rho0 Qplus Qminus hUnit hComm hNeutral
     have hTot : Matrix.trace (U ^ t * rho0 * Udag ^ t * (Qplus + Qminus)) = 0 :=
-      Vibe.Frontier10.thm_f10_mf_tier_c_honest_boundary.2.2.2 n t U Udag rho0
+      Vibe.ModularFlavorHiggs.thm_mf_tier_c_honest_boundary.2.2.2 n t U Udag rho0
         (Qplus + Qminus) hUnit hComm hNeutral
     have hSum : Matrix.trace (U ^ t * rho0 * Udag ^ t * Qplus) +
         Matrix.trace (U ^ t * rho0 * Udag ^ t * Qminus) = 0 := by
@@ -787,8 +787,8 @@ theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
         (c • MR) * (c⁻¹ • MRinv) = 1 ∧
         bnsTypeISeesaw MD (c⁻¹ • MRinv) = c⁻¹ • bnsTypeISeesaw MD MRinv) ∧
     ((-1 : ℂ) / (mlOmegaC + 1) = mlOmegaC ∧
-      (Vibe.Frontier10.f10YOmegaVec 1) ^ 2 +
-        2 * Vibe.Frontier10.f10YOmegaVec 0 * Vibe.Frontier10.f10YOmegaVec 2 = 0) ∧
+      (Vibe.ModularFlavorHiggs.mfYOmegaVec 1) ^ 2 +
+        2 * Vibe.ModularFlavorHiggs.mfYOmegaVec 0 * Vibe.ModularFlavorHiggs.mfYOmegaVec 2 = 0) ∧
     (∀ (m0 dmSol dmAtm : ℝ), 0 ≤ m0 → 0 < dmSol → 2 * dmSol < dmAtm →
       (bnsNeutrinoM2NO m0 dmSol ^ 2 - m0 ^ 2 = dmSol ∧
         bnsNeutrinoM3NO m0 dmAtm ^ 2 - m0 ^ 2 = dmAtm ∧
@@ -829,10 +829,10 @@ theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
     · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc, one_smul, hR]
     · unfold bnsTypeISeesaw
       rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_neg]
-  have hMod := Vibe.Frontier10.thm_f10_mf_eisenstein_modular_fixed_point
+  have hMod := Vibe.ModularFlavorHiggs.thm_mf_eisenstein_modular_fixed_point
   have hModBridge : (-1 : ℂ) / (mlOmegaC + 1) = mlOmegaC ∧
-      (Vibe.Frontier10.f10YOmegaVec 1) ^ 2 +
-        2 * Vibe.Frontier10.f10YOmegaVec 0 * Vibe.Frontier10.f10YOmegaVec 2 = 0 :=
+      (Vibe.ModularFlavorHiggs.mfYOmegaVec 1) ^ 2 +
+        2 * Vibe.ModularFlavorHiggs.mfYOmegaVec 0 * Vibe.ModularFlavorHiggs.mfYOmegaVec 2 = 0 :=
     ⟨hMod.2.1.2.2.2.2.1, hMod.2.2.2.2.2.2.2.1⟩
   have hOrder : ∀ (m0 dmSol dmAtm : ℝ), 0 ≤ m0 → 0 < dmSol → 2 * dmSol < dmAtm →
       (bnsNeutrinoM2NO m0 dmSol ^ 2 - m0 ^ 2 = dmSol ∧
@@ -1331,10 +1331,10 @@ theorem thm_bns_tier_c_flavor_higgs_and_smg_boundary :
         1 / (2 * xi) ≤ |(alphaPlus / xi) * (1 / (2 * beta))| ∧
         (xi < 1 / 20 → (10 : ℝ) < |(alphaPlus / xi) * (1 / (2 * beta))|))) ∧
     ((∀ (aFm : ℝ) (L : ℕ), aFm ≤ 12 / 100 →
-        4 ≤ Vibe.Frontier10.f10SqMpiL 138 aFm L → 48 ≤ L) ∧
+        4 ≤ Vibe.DynSMGAndQCD.sqMpiL 138 aFm L → 48 ≤ L) ∧
       (∀ (aFm : ℝ) (L : ℕ), 0 < aFm → aFm ≤ 12 / 100 → L ≤ 10 →
-        0 ≤ Vibe.Frontier10.f10SqMpiL 138 aFm L ∧
-        Vibe.Frontier10.f10SqMpiL 138 aFm L < 9 / 10)) ∧
+        0 ≤ Vibe.DynSMGAndQCD.sqMpiL 138 aFm L ∧
+        Vibe.DynSMGAndQCD.sqMpiL 138 aFm L < 9 / 10)) ∧
     ((∀ (n t : ℕ) (U Udag rho0 Q : Matrix (Fin n) (Fin n) ℂ),
         Udag * U = 1 →
         U * Q = Q * U →
@@ -1342,8 +1342,8 @@ theorem thm_bns_tier_c_flavor_higgs_and_smg_boundary :
         Matrix.trace (U ^ t * rho0 * Udag ^ t * Q) = 0) ∧
       (∀ (cg g : ℝ), 0 < cg →
         (0 < bnsSmgGap 14 cg g ↔ g ^ 2 < 14 / cg))) := by
-  have hMF := Vibe.Frontier10.thm_f10_mf_tier_c_honest_boundary
-  have hSQ := Vibe.Frontier10.thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary
+  have hMF := Vibe.ModularFlavorHiggs.thm_mf_tier_c_honest_boundary
+  have hSQ := Vibe.DynSMGAndQCD.thm_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary
   have hBg : ∀ (alphaPlus alphaMinus beta : ℝ),
       0 < beta → 0 < alphaPlus - alphaMinus → alphaPlus - alphaMinus < 2 * beta →
       let alpha := alphaPlus - alphaMinus
@@ -1357,10 +1357,10 @@ theorem thm_bns_tier_c_flavor_higgs_and_smg_boundary :
     have h := hMF.2.2.1 alphaPlus alphaMinus beta hB hP hLt
     exact ⟨h.1, h.2.1, h.2.2.2.2.1, h.2.2.2.2.2.2⟩
   have hL10 : ∀ (aFm : ℝ) (L : ℕ), 0 < aFm → aFm ≤ 12 / 100 → L ≤ 10 →
-      0 ≤ Vibe.Frontier10.f10SqMpiL 138 aFm L ∧
-      Vibe.Frontier10.f10SqMpiL 138 aFm L < 9 / 10 := by
+      0 ≤ Vibe.DynSMGAndQCD.sqMpiL 138 aFm L ∧
+      Vibe.DynSMGAndQCD.sqMpiL 138 aFm L < 9 / 10 := by
     intro aFm L haPos haHi hL10
-    unfold Vibe.Frontier10.f10SqMpiL
+    unfold Vibe.DynSMGAndQCD.sqMpiL
     have hL10R : (L : ℝ) ≤ 10 := by exact_mod_cast hL10
     have hLNonneg : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg L
     have hCoeffNonneg : (0 : ℝ) ≤ (138 * aFm / (19732698 / 100000 : ℝ)) :=

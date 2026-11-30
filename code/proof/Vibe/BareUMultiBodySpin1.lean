@@ -24,7 +24,7 @@ import Mathlib.Tactic.Ring
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization establishing six self-contained headline theorems
 underpinning the bare-U multi-body and spin-1 multi-core pure-Rust engine
-(`code/compute/frontiers/bare-u-multibody-spin1-rust/`) and fail-closed TypeScript verifier
+(`code/compute/physics/bare-u-multibody-spin1-rust/`) and fail-closed TypeScript verifier
 (`test/verify/bare-u-multibody-spin1.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)

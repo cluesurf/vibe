@@ -4,7 +4,7 @@ import Vibe.Compute.Lumpability
 import Vibe.Compute.Boundary
 import Vibe.MultiBodyPersistence3434
 import Vibe.FockBeat
-import Vibe.Frontier9QualiaIndependence
+import Vibe.QualiaIndependence
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -83,12 +83,12 @@ hyperbolic federations, and possibility and impossibility bounds for maximal arc
    non-trivial strictly `2:1` dimension-contracting 7-tier reversible `dyadicRGTower 7` witness
    (`128 → 64 → 32 → 16 → 8 → 4 → 2 → 1`).
 8. **`Vibe.Multiscale.thm_ms_epistemic_tier_and_qualia_quarantine`**:
-   Bridged to `Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem` and
-   `Vibe.Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration`, binding countermodels
+   Bridged to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
+   `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`, binding countermodels
    over a concrete verified `MultiscaleArchitecture` carrying `dyadicRGTower K`, emergent macro
    channel `ceMat2` (`effectiveInfo = ln 2 > 0`, `causalPrim = 2`), and `{3,4,3,4}` geodesic ball
    capacity `ballCapacity R ≥ 18^R`, proving uniform structural independence of nonzero qualia,
-   valence polarity, and personal deity without external bridge axioms (`Frontier9.AxiomE`).
+   valence polarity, and personal deity without external bridge axioms (`Vibe.QualiaIndependence.AxiomE`).
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero `unsafe`, zero `implemented_by`,
 zero `open Classical`.
@@ -2518,12 +2518,12 @@ theorem thm_ms_maximal_architecture_bounds :
 
 /-! ## Section 8: Multiscale Structural Independence & Phenomenal/Theological Quarantine -/
 
-/-- Concrete multiscale architectural record combining a third-person `Frontier9.PhysicalSystem`
+/-- Concrete multiscale architectural record combining a third-person `Vibe.QualiaIndependence.PhysicalSystem`
     with an actual `RGTower` of depth `tierDepth`, a finite macro causal channel `chan` (fixing
     exact CE 1.0 `effectiveInfo` and CE 2.0 `causalPrim`), and a `{3,4,3,4}` geodesic causal ball
     radius `hyperbolicRadius` (fixing exact `ballCapacity`). -/
 structure MultiscaleArchitecture where
-  phys : Frontier9.PhysicalSystem
+  phys : Vibe.QualiaIndependence.PhysicalSystem
   tower : RGTower
   tierDepth : ℕ
   chanDim : ℕ
@@ -2555,7 +2555,7 @@ structure MultiscalePhenomenalModel where
     capacity `geoCapacity`. -/
 def IsStructuralMultiscaleTheory (T : MultiscalePhenomenalModel → Prop) : Prop :=
   ∀ M₁ M₂ : MultiscalePhenomenalModel,
-    Nonempty (Frontier9.PhysicalIso M₁.arch.phys M₂.arch.phys) →
+    Nonempty (Vibe.QualiaIndependence.PhysicalIso M₁.arch.phys M₂.arch.phys) →
     M₁.arch.tower = M₂.arch.tower →
     M₁.arch.tierDepth = M₂.arch.tierDepth →
     M₁.arch.ei = M₂.arch.ei →
@@ -2564,10 +2564,10 @@ def IsStructuralMultiscaleTheory (T : MultiscalePhenomenalModel → Prop) : Prop
     (T M₁ ↔ T M₂)
 
 /-- Concrete verified multiscale architecture at depth `K` and `{3,4,3,4}` radius `R`, binding
-    `Frontier9.canonPhys`, the strictly contracting `dyadicRGTower K`, the emergent macro channel
+    `Vibe.QualiaIndependence.canonPhys`, the strictly contracting `dyadicRGTower K`, the emergent macro channel
     `ceMat2` (`effectiveInfo = ln 2`, `causalPrim = 2`), and geodesic capacity `ballCapacity R`. -/
 @[reducible] def canonMultiscaleArch (K R : ℕ) : MultiscaleArchitecture where
-  phys := Frontier9.canonPhys
+  phys := Vibe.QualiaIndependence.canonPhys
   tower := dyadicRGTower K
   tierDepth := K
   chanDim := 2
@@ -2576,26 +2576,26 @@ def IsStructuralMultiscaleTheory (T : MultiscalePhenomenalModel → Prop) : Prop
 
 def msModelPosTheist (K R : ℕ) : MultiscalePhenomenalModel where
   arch := canonMultiscaleArch K R
-  qualia := Frontier9.canonQPos
+  qualia := Vibe.QualiaIndependence.canonQPos
   hasPersonalDeity := True
 
 def msModelPosNontheist (K R : ℕ) : MultiscalePhenomenalModel where
   arch := canonMultiscaleArch K R
-  qualia := Frontier9.canonQPos
+  qualia := Vibe.QualiaIndependence.canonQPos
   hasPersonalDeity := False
 
 def msModelInvNontheist (K R : ℕ) : MultiscalePhenomenalModel where
   arch := canonMultiscaleArch K R
-  qualia := Frontier9.canonQInv
+  qualia := Vibe.QualiaIndependence.canonQInv
   hasPersonalDeity := False
 
 def msModelZombie (K R : ℕ) : MultiscalePhenomenalModel where
   arch := canonMultiscaleArch K R
-  qualia := Frontier9.canonQNull
+  qualia := Vibe.QualiaIndependence.canonQNull
   hasPersonalDeity := False
 
 /-- Headline Theorem 8 (Multiscale Structural Independence & Phenomenal/Theological Quarantine):
-    1. Direct bridge to `Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem`: any
+    1. Direct bridge to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem`: any
        third-person physical predicate `P` holds identically on `M_pos`, `M_inv`, and `M_null`.
     2. Concrete multiscale certification of `canonMultiscaleArch K R` for ALL `K, R : ℕ`:
        strict `2:1` tower contraction across all `k < K`, exact `0`-defect closure, strictly
@@ -2606,13 +2606,13 @@ def msModelZombie (K R : ℕ) : MultiscalePhenomenalModel where
        msModelPosNontheist K R, msModelInvNontheist K R, msModelZombie K R)`, so whenever
        `T (msModelPosTheist K R)` holds, `T` CANNOT entail nonzero qualia, CANNOT entail valence
        polarity (`Q = canonQPos`), CANNOT entail personal deity, and CANNOT refute personal deity.
-    4. Direct bridge to `Vibe.Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration`:
-       only adjoining an explicit external psychophysical bridge postulate (`Frontier9.AxiomE`)
+    4. Direct bridge to `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`:
+       only adjoining an explicit external psychophysical bridge postulate (`Vibe.QualiaIndependence.AxiomE`)
        uniquely fixes `Q` and refutes both inverted-qualia (`M_inv`) and zombie (`M_null`) models. -/
 theorem thm_ms_epistemic_tier_and_qualia_quarantine :
-    (∀ P : Frontier9.PhysicalSystem → Prop,
-      (P Frontier9.M_pos.phys ↔ P Frontier9.M_inv.phys) ∧
-      (P Frontier9.M_pos.phys ↔ P Frontier9.M_null.phys)) ∧
+    (∀ P : Vibe.QualiaIndependence.PhysicalSystem → Prop,
+      (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_inv.phys) ∧
+      (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_null.phys)) ∧
     (∀ K R : ℕ,
       (∀ k : ℕ, k < K →
         Fintype.card ((canonMultiscaleArch K R).tower.space (k + 1)) <
@@ -2628,29 +2628,29 @@ theorem thm_ms_epistemic_tier_and_qualia_quarantine :
       (T (msModelPosTheist K R) ↔ T (msModelInvNontheist K R)) ∧
       (T (msModelPosTheist K R) ↔ T (msModelZombie K R)) ∧
       (T (msModelPosTheist K R) →
-        ¬ (∀ (Q : Frontier9.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → ∃ s : Frontier9.canonPhys.State, Q s ≠ 0) ∧
-        ¬ (∀ (Q : Frontier9.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → Q = Frontier9.canonQPos) ∧
-        ¬ (∀ (Q : Frontier9.canonPhys.State → ℝ) (D : Prop),
+        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
+            T ⟨canonMultiscaleArch K R, Q, D⟩ → ∃ s : Vibe.QualiaIndependence.canonPhys.State, Q s ≠ 0) ∧
+        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
+            T ⟨canonMultiscaleArch K R, Q, D⟩ → Q = Vibe.QualiaIndependence.canonQPos) ∧
+        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
             T ⟨canonMultiscaleArch K R, Q, D⟩ → D) ∧
-        ¬ (∀ (Q : Frontier9.canonPhys.State → ℝ) (D : Prop),
+        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
             T ⟨canonMultiscaleArch K R, Q, D⟩ → ¬ D))) ∧
-    ((∀ (phys : Frontier9.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ),
-        Frontier9.AxiomE phys c_odd_obs Q₁ →
-        Frontier9.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧
-     Frontier9.AxiomE Frontier9.canonPhys Frontier9.canonQPos Frontier9.M_pos.Q ∧
-     ¬ Frontier9.AxiomE Frontier9.canonPhys Frontier9.canonQPos Frontier9.M_inv.Q ∧
-     ¬ Frontier9.AxiomE Frontier9.canonPhys Frontier9.canonQPos Frontier9.M_null.Q) := by
+    ((∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ),
+        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₁ →
+        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧
+     Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_pos.Q ∧
+     ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_inv.Q ∧
+     ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_null.Q) := by
   have h12 : (1 : ℝ) < 2 := by norm_num
   have hLog2Pos : 0 < Real.log (2 : ℝ) := Real.log_pos h12
-  refine ⟨fun P => ⟨(Frontier9.thm_f9_qi_hard_problem_independence_theorem.1 P).1,
-      (Frontier9.thm_f9_qi_hard_problem_independence_theorem.1 P).2.1⟩,
+  refine ⟨fun P => ⟨(Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem.1 P).1,
+      (Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem.1 P).2.1⟩,
     ?_, ?_,
-    ⟨Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration.1,
-     Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.1,
-     Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.1,
-     Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.2.1⟩⟩
+    ⟨Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.1,
+     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.1,
+     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.1,
+     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.2.1⟩⟩
   · intro K R
     refine ⟨dyadicRGTower_strict_contract K, (dyadicRGTower_closure K K).1,
       ceMat2_ei, ?_, ceMat2_cp_vals.2.2, ms_pow18_le_ballCapacity R⟩
@@ -2658,8 +2658,8 @@ theorem thm_ms_epistemic_tier_and_qualia_quarantine :
     rw [ceMat2_ei]
     exact hLog2Pos
   · intro K R T hStruct
-    have hId : Nonempty (Frontier9.PhysicalIso Frontier9.canonPhys Frontier9.canonPhys) :=
-      ⟨Frontier9.PhysicalIso.refl Frontier9.canonPhys⟩
+    have hId : Nonempty (Vibe.QualiaIndependence.PhysicalIso Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonPhys) :=
+      ⟨Vibe.QualiaIndependence.PhysicalIso.refl Vibe.QualiaIndependence.canonPhys⟩
     have h1 : T (msModelPosTheist K R) ↔ T (msModelPosNontheist K R) :=
       hStruct _ _ hId rfl rfl rfl rfl rfl
     have h2 : T (msModelPosTheist K R) ↔ T (msModelInvNontheist K R) :=
@@ -2669,15 +2669,15 @@ theorem thm_ms_epistemic_tier_and_qualia_quarantine :
     refine ⟨h1, h2, h3, fun hPos => ?_⟩
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro hAll
-      rcases hAll Frontier9.canonQNull False (h3.mp hPos) with ⟨s, hs⟩
+      rcases hAll Vibe.QualiaIndependence.canonQNull False (h3.mp hPos) with ⟨s, hs⟩
       exact hs rfl
     · intro hAll
-      exact Frontier9.thm_f9_qi_inverted_qualia_model_existence.2.2.2.2.2.2.2.2.2.1
-        (hAll Frontier9.canonQInv False (h2.mp hPos))
+      exact Vibe.QualiaIndependence.thm_qi_inverted_qualia_model_existence.2.2.2.2.2.2.2.2.2.1
+        (hAll Vibe.QualiaIndependence.canonQInv False (h2.mp hPos))
     · intro hAll
-      exact hAll Frontier9.canonQPos False (h1.mp hPos)
+      exact hAll Vibe.QualiaIndependence.canonQPos False (h1.mp hPos)
     · intro hAll
-      exact hAll Frontier9.canonQPos True hPos trivial
+      exact hAll Vibe.QualiaIndependence.canonQPos True hPos trivial
 
 end Multiscale
 

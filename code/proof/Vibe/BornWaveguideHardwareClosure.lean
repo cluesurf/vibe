@@ -6,10 +6,10 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Rat.Defs
-public import Vibe.Frontier9QualiaIndependence
-public import Vibe.Frontier10BellVacuumAtomic
-public import Vibe.Frontier10InducedUVAndQualia
-public import Vibe.Frontier10SpectralAlgebraicity
+public import Vibe.QualiaIndependence
+public import Vibe.BellVacuumAtomic
+public import Vibe.InducedUVAndQualia
+public import Vibe.SpectralAlgebraicity
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
@@ -19,12 +19,12 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Parametric Bell Waveguide Bounds, Power-Law Born Uniqueness, `Ba-137` Hardware Budget & Master 19-Frontier Closure
+# Vibe Theory: Parametric Bell Waveguide Bounds, Power-Law Born Uniqueness, `Ba-137` Hardware Budget & Master global epistemic Closure
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.Frontier9QualiaIndependence`,
-`Vibe.Frontier10BellVacuumAtomic`, `Vibe.Frontier10InducedUVAndQualia`, and
-`Vibe.Frontier10SpectralAlgebraicity` with six machine-checked headline theorems accompanying the
-pure-Rust engine (`code/compute/frontiers/born-waveguide-hw-rust/`) and fail-closed verification
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.QualiaIndependence`,
+`Vibe.BellVacuumAtomic`, `Vibe.InducedUVAndQualia`, and
+`Vibe.SpectralAlgebraicity` with six machine-checked headline theorems accompanying the
+pure-Rust engine (`code/compute/physics/born-waveguide-hw-rust/`) and fail-closed verification
 suite (`test/verify/born-waveguide-hardware.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
@@ -68,7 +68,7 @@ suite (`test/verify/born-waveguide-hardware.ts`).
      uncorrelated paired contrasts, exact distribution-free Cantelli one-sided tail bound
      `P(μ - T ≥ t) ≤ v / (v + t^2)`, and certified `> 90%` detection power at `N ≥ 84` for the
      registered standardized effect threshold `d ≥ 0.75` at `α = 0.01` and `α = 0.005`.
-  5. `Vibe.BornWaveguideHardwareClosure.thm_bwh_global_19_frontier_status_partition`:
+  5. `Vibe.BornWaveguideHardwareClosure.thm_bwh_global_epistemic_status_partition`:
      Formal 19-entry epistemic partition bookkeeping summary over `Fin 19` spanning all five
      physics domains (Substrate `4`, QFT/SM `5`, Gravity/Cosmo `4`, Quantum/Matter `3`,
      Agency/Hardware `3`), transparently documented as a formal ledger partition rather than a
@@ -83,7 +83,7 @@ suite (`test/verify/born-waveguide-hardware.ts`).
      `C`-flip valence reversal (`AxiomE` / Hard Problem Independence).
 
 - **Tier B (Multi-Core Pure-Rust Numerical Verification):**
-  `code/compute/frontiers/born-waveguide-hw-rust/` runs deterministic zero-PRNG simulations of
+  `code/compute/physics/born-waveguide-hw-rust/` runs deterministic zero-PRNG simulations of
   parametric effective waveguide-defect Bell routing on `{3,4,3,4}` geodesic rays across
   `κ ∈ [0, 200]` (evaluating live single-side marginals and both Garg-Mermin singlet and tilted
   Eberhard states directly on the graph state), power-law Born exponent scans
@@ -91,7 +91,7 @@ suite (`test/verify/born-waveguide-hardware.ts`).
   rotations, reduced 1-qutrit `Ba-137` Petz-output noise and shot budgets (linear fidelity witness
   + 16-axis Gell-Mann Jacobian & Fannes-Audenaert tomography), and deterministic Kronecker-Weyl
   within-subject `N = 84` `2 × 2` TMS-EEG PCI-vs-valence permutation/AUC analysis plus the
-  19-frontier closure scorecard.
+  global epistemic closure scorecard.
 
 - **Tier C (Honest Open Frontiers: Zero Overclaims):**
   No numerical computation can fake Clay continuum `β → ∞` non-decimated Yang-Mills control, point
@@ -331,7 +331,7 @@ private theorem bwh_waveguide_threshold_iff {τ κ : ℝ} {L : ℕ}
        and `κ > 0`, `η(κ, L) > τ ↔ κ > 1 / (τ^{-1/L} - 1)` with `κ_crit(τ, L) > 0`.
     3. Exact Eberhard (`τ = 2 / 3`) and Garg-Mermin (`τ = 2 (√2 - 1)`) confinement thresholds,
        strict hierarchy `κ_Eb(L) < κ_GM(L)`, and direct bridge to loophole-free CHSH violation
-       `S_Eb > 2` and `S_GM > 2` via `Vibe.Frontier10.thm_f10_bv_eberhard_garg_mermin_thresholds`.
+       `S_Eb > 2` and `S_GM > 2` via `Vibe.BellVacuumAtomic.thm_bv_eberhard_garg_mermin_thresholds`.
     4. Explicit separation from bare homogeneous `U`: bare `U` (`ε_leak = 3 / 4`, effective
        `κ = 1 / 3`) suffers `η(1/3, 2) = 1 / 16 < 2 / 3` (`S_GM < 2` and `∀ r > 0, S_Eb < 2`),
        whereas at `L = 4`, intermediate confinement `κ = 10` clears Eberhard (`2/3 < η < η_GM`)
@@ -346,28 +346,28 @@ theorem thm_bwh_dressed_waveguide_eberhard_threshold :
       0 < bwhKappaCrit τ L ∧
       (τ < bwhWaveguideEta κ L ↔ bwhKappaCrit τ L < κ)) ∧
     (∀ (L : ℕ), 1 ≤ L →
-      bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.Frontier10.f10BvEtaGm L ∧
+      bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.BellVacuumAtomic.bvEtaGm L ∧
       (∀ κ : ℝ, 0 < κ →
         (bwhKappaCrit (2 / 3 : ℝ) L < κ →
-          ∃ r : ℝ, 0 < r ∧ 2 < Vibe.Frontier10.f10BvChshEberhard r (bwhWaveguideEta κ L)) ∧
-        (bwhKappaCrit Vibe.Frontier10.f10BvEtaGm L < κ ↔
-          2 < Vibe.Frontier10.f10BvChshGm (bwhWaveguideEta κ L)))) ∧
+          ∃ r : ℝ, 0 < r ∧ 2 < Vibe.BellVacuumAtomic.bvChshEberhard r (bwhWaveguideEta κ L)) ∧
+        (bwhKappaCrit Vibe.BellVacuumAtomic.bvEtaGm L < κ ↔
+          2 < Vibe.BellVacuumAtomic.bvChshGm (bwhWaveguideEta κ L)))) ∧
     (bwhLeakPerHop (1 / 3 : ℝ) = 3 / 4 ∧
       bwhWaveguideEta (1 / 3 : ℝ) 2 = 1 / 16 ∧
       bwhWaveguideEta (1 / 3 : ℝ) 2 < 2 / 3 ∧
-      Vibe.Frontier10.f10BvChshGm (bwhWaveguideEta (1 / 3 : ℝ) 2) < 2 ∧
+      Vibe.BellVacuumAtomic.bvChshGm (bwhWaveguideEta (1 / 3 : ℝ) 2) < 2 ∧
       (∀ r : ℝ, 0 < r →
-        Vibe.Frontier10.f10BvChshEberhard r (bwhWaveguideEta (1 / 3 : ℝ) 2) < 2) ∧
+        Vibe.BellVacuumAtomic.bvChshEberhard r (bwhWaveguideEta (1 / 3 : ℝ) 2) < 2) ∧
       (2 / 3 : ℝ) < bwhWaveguideEta 10 4 ∧
-      bwhWaveguideEta 10 4 < Vibe.Frontier10.f10BvEtaGm ∧
-      Vibe.Frontier10.f10BvEtaGm < bwhWaveguideEta 25 4 ∧
-      2 < Vibe.Frontier10.f10BvChshGm (bwhWaveguideEta 25 4)) := by
-  have hF10 := Vibe.Frontier10.thm_f10_bv_eberhard_garg_mermin_thresholds
-  have hGmGt23 : (2 / 3 : ℝ) < Vibe.Frontier10.f10BvEtaGm := hF10.1.2.2.2.1
-  have hGmLt1 : Vibe.Frontier10.f10BvEtaGm < 1 := hF10.1.2.2.2.2
-  have hGmPos : (0 : ℝ) < Vibe.Frontier10.f10BvEtaGm := by linarith
-  have hGmGt414 : (414 / 500 : ℝ) < Vibe.Frontier10.f10BvEtaGm := hF10.1.2.1
-  have hGmLt415 : Vibe.Frontier10.f10BvEtaGm < (415 / 500 : ℝ) := hF10.1.2.2.1
+      bwhWaveguideEta 10 4 < Vibe.BellVacuumAtomic.bvEtaGm ∧
+      Vibe.BellVacuumAtomic.bvEtaGm < bwhWaveguideEta 25 4 ∧
+      2 < Vibe.BellVacuumAtomic.bvChshGm (bwhWaveguideEta 25 4)) := by
+  have hF10 := Vibe.BellVacuumAtomic.thm_bv_eberhard_garg_mermin_thresholds
+  have hGmGt23 : (2 / 3 : ℝ) < Vibe.BellVacuumAtomic.bvEtaGm := hF10.1.2.2.2.1
+  have hGmLt1 : Vibe.BellVacuumAtomic.bvEtaGm < 1 := hF10.1.2.2.2.2
+  have hGmPos : (0 : ℝ) < Vibe.BellVacuumAtomic.bvEtaGm := by linarith
+  have hGmGt414 : (414 / 500 : ℝ) < Vibe.BellVacuumAtomic.bvEtaGm := hF10.1.2.1
+  have hGmLt415 : Vibe.BellVacuumAtomic.bvEtaGm < (415 / 500 : ℝ) := hF10.1.2.2.1
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro κ L hκ
     have h1pK : (0 : ℝ) < 1 + κ := by linarith
@@ -389,18 +389,18 @@ theorem thm_bwh_dressed_waveguide_eberhard_threshold :
     exact ⟨div_pos one_pos (by linarith), bwh_waveguide_threshold_iff hτ0 hτ1 hL hκ⟩
   · intro L hL
     have hLPos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hL
-    have hLogLt : Real.log (2 / 3 : ℝ) < Real.log Vibe.Frontier10.f10BvEtaGm :=
+    have hLogLt : Real.log (2 / 3 : ℝ) < Real.log Vibe.BellVacuumAtomic.bvEtaGm :=
       (bwh_lt_iff_log_lt (by norm_num) hGmPos).mp hGmGt23
-    have hRootLt : bwhInvRoot Vibe.Frontier10.f10BvEtaGm L < bwhInvRoot (2 / 3 : ℝ) L := by
+    have hRootLt : bwhInvRoot Vibe.BellVacuumAtomic.bvEtaGm L < bwhInvRoot (2 / 3 : ℝ) L := by
       unfold bwhInvRoot
       apply Real.exp_lt_exp.mpr
       rw [div_lt_div_iff₀ hLPos hLPos]
       nlinarith
-    have hGmRootGt1 : 1 < bwhInvRoot Vibe.Frontier10.f10BvEtaGm L :=
+    have hGmRootGt1 : 1 < bwhInvRoot Vibe.BellVacuumAtomic.bvEtaGm L :=
       bwh_inv_root_gt_one hGmPos hGmLt1 hL
     have hEbRootGt1 : 1 < bwhInvRoot (2 / 3 : ℝ) L :=
       bwh_inv_root_gt_one (by norm_num) (by norm_num) hL
-    have hCritLt : bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.Frontier10.f10BvEtaGm L := by
+    have hCritLt : bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.BellVacuumAtomic.bvEtaGm L := by
       unfold bwhKappaCrit
       rw [div_lt_div_iff₀ (by linarith) (by linarith)]
       linarith
@@ -428,7 +428,7 @@ theorem thm_bwh_dressed_waveguide_eberhard_threshold :
     have h10Gt23 : (2 / 3 : ℝ) < bwhWaveguideEta 10 4 := by rw [hEta10]; norm_num
     have h10Lt414 : bwhWaveguideEta 10 4 < (414 / 500 : ℝ) := by rw [hEta10]; norm_num
     have h25Gt415 : (415 / 500 : ℝ) < bwhWaveguideEta 25 4 := by rw [hEta25]; norm_num
-    have h25GtGm : Vibe.Frontier10.f10BvEtaGm < bwhWaveguideEta 25 4 := by linarith
+    have h25GtGm : Vibe.BellVacuumAtomic.bvEtaGm < bwhWaveguideEta 25 4 := by linarith
     have h25Pos : 0 < bwhWaveguideEta 25 4 := by rw [hEta25]; norm_num
     refine ⟨hBareLeak, hBareEta, by rw [hBareEta]; norm_num, ?_, ?_, h10Gt23,
       by linarith, h25GtGm, (hF10.2.1 (bwhWaveguideEta 25 4) h25Pos).mpr h25GtGm⟩
@@ -1524,7 +1524,7 @@ theorem thm_bwh_pci_valence_blinded_power_guarantee :
     linarith
 
 
-/-! ## Section 5: Formal 19-Frontier Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis -/
+/-! ## Section 5: Formal global epistemic Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis -/
 
 /-- The five domains spanning all 19 physics frontiers of Vibe Theory. -/
 inductive BwhFrontierDomain
@@ -1612,7 +1612,7 @@ def bwhTierBSet : Finset (Fin 19) :=
 def bwhTierCSet : Finset (Fin 19) :=
   Finset.univ.filter fun i => bwhFrontierTier i = .tierC
 
-/-- **Headline 5 (Master 19-Frontier Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis):**
+/-- **Headline 5 (Master global epistemic Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis):**
     Scope note: parts 1–6 certify the formal 19-entry epistemic ledger partition as an exact
     bookkeeping summary (not a Tier-A physical derivation of individual frontier classifications),
     while part 7 couples the ledger directly to the substantive mathematical threshold invariants
@@ -1627,7 +1627,7 @@ def bwhTierCSet : Finset (Fin 19) :=
        Tier-A closed frontier in every domain.
     5. Exact identification of the five irreducible Tier-C frontiers `{1, 6, 15, 17, 18}`.
     6. Substantive cross-domain threshold synthesis uniting Theorems 1–4. -/
-theorem thm_bwh_global_19_frontier_status_partition :
+theorem thm_bwh_global_epistemic_status_partition :
     (Disjoint bwhTierASet bwhTierBSet ∧
       Disjoint bwhTierASet bwhTierCSet ∧
       Disjoint bwhTierBSet bwhTierCSet) ∧
@@ -1648,7 +1648,7 @@ theorem thm_bwh_global_19_frontier_status_partition :
       bwhFrontierTier ⟨18, by decide⟩ = .tierC) ∧
     ((∀ L : ℕ, 1 ≤ L →
         0 < bwhKappaCrit (2 / 3 : ℝ) L ∧
-        bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.Frontier10.f10BvEtaGm L) ∧
+        bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.BellVacuumAtomic.bvEtaGm L) ∧
       (∀ q : ℝ,
         bwhPowerProb q (bwhHad01 bwhVec101) 2 = bwhPowerProb q bwhVec101 2 ↔ q = 2) ∧
       (∀ p1 p2 : ℝ, (1 / 1000 : ℝ) ≤ p2 → p2 ≤ (5 / 1000 : ℝ) → 0 ≤ p1 → p1 ≤ p2 / 10 →
@@ -1711,26 +1711,26 @@ theorem thm_bwh_global_19_frontier_status_partition :
 /-- **Headline 6 (Master Irreducible Tier-C Scientific Boundaries Theorem):**
     Formally unites the five substantive irreducible Tier-C boundaries that no numerical simulation
     can fake, directly linked to the 5 Tier-C frontiers in
-    `thm_bwh_global_19_frontier_status_partition`:
-    1. **Clay Continuum `β → ∞` Yang-Mills Mass Gap (Frontier 6):**
+    `thm_bwh_global_epistemic_status_partition`:
+    1. **Clay Continuum `β → ∞` Yang-Mills Mass Gap:**
        Every non-constant gauge Boltzmann weight opens a strictly positive 4th-power
        Migdal-Kadanoff bond-moving gap (`∑ w_i f_i^4 - (∑ w_i f_i)^4 > 0`).
-    2. **Exact Transcendence / Point Non-Deducibility of `ρ({3,4,3,4})` (Frontier 1):**
+    2. **Exact Transcendence / Point Non-Deducibility of `ρ({3,4,3,4})`:**
        No finite-depth rational enclosure `(L, U)` (`L < U`) can deduce rationality, irrationality,
        or a unique point value `ρ = x_0` without an analytic theorem beyond finite brackets.
-    3. **Noisy Hardware Concave-Entropy Sign-Reversal Boundary (Frontier 17):**
+    3. **Noisy Hardware Concave-Entropy Sign-Reversal Boundary:**
        Every noisy `[[12, 1, 4]]₃` concave-mixed channel admits a sign-reversal infidelity `p ∈ (0, 1)`
        driving `ΔS_PA < 0`, marking the hard hardware noise ceiling that only physical laboratory
        execution can clear.
-    4. **Operational Born Postulate if Subspace Additivity Is Dropped (Frontier 15):**
+    4. **Operational Born Postulate if Subspace Additivity Is Dropped:**
        Without orthogonal basis-rotation additivity (`thm_bwh_gleason_additivity_forces_born_q2`),
        phase invariance alone admits strictly distinct normalized rules (`q = 4` vs `q = 2` on every
        unequal pair `0 < a < b`), while subspace additivity isolates `q = 4`'s exact `1 / 6` defect.
-    5. **Phenomenal Polarity (`AxiomE` / Hard Problem Independence, Frontier 18):**
+    5. **Phenomenal Polarity (`AxiomE` / Hard Problem Independence):**
        Every third-person isomorphism-invariant physical theory agrees identically across `M_pos`,
        inverted-qualia `M_inv`, and zero-qualia `M_null`, while `C`-flip `-v` on `ℝ[𝔽₃²]` reverses
        valence (`V(-v) = -V(v) ≠ V(v)`).
-    6. **Exact 19-Frontier Accounting Link:**
+    6. **Exact global epistemic Accounting Link:**
        The five irreducible Tier-C frontiers (`|TierC| = 5`) complete the exact `6 + 8 + 5 = 19`
        epistemic partition. -/
 theorem thm_bwh_tier_c_irreducible_scientific_boundaries :
@@ -1740,33 +1740,33 @@ theorem thm_bwh_tier_c_irreducible_scientific_boundaries :
       0 < (∑ i : Fin m, w i * (f i) ^ 4) - (∑ i : Fin m, w i * f i) ^ 4) ∧
     (∀ L U : ℚ, L < U →
       (∀ P : ℝ → Prop, (∀ x : ℝ, (L : ℝ) ≤ x → x ≤ (U : ℝ) → P x) →
-        (∃ r : ℝ, P r ∧ Vibe.Frontier10.isRationalReal r) ∧
-        (∃ s : ℝ, P s ∧ ¬ Vibe.Frontier10.isRationalReal s)) ∧
+        (∃ r : ℝ, P r ∧ Vibe.SpectralAlgebraicity.isRationalReal r) ∧
+        (∃ s : ℝ, P s ∧ ¬ Vibe.SpectralAlgebraicity.isRationalReal s)) ∧
       (∀ x0 : ℝ, ∃ y : ℝ, (L : ℝ) < y ∧ y < (U : ℝ) ∧ y ≠ x0)) ∧
     (∀ (Δ0 cMix : ℝ) (g : ℕ), 0 < Δ0 → 0 < cMix → 1 ≤ g →
       ∃ p : ℝ, 0 < p ∧ p < 1 ∧
-        Vibe.Frontier10.f10IqConcaveEntropyMargin Δ0 cMix g p < 0) ∧
+        Vibe.InducedUVAndQualia.iqConcaveEntropyMargin Δ0 cMix g p < 0) ∧
     ((∀ (a b : ℝ), 0 < a → a < b →
         (0 < a / (a + b) ∧ a / (a + b) + b / (a + b) = 1) ∧
         (0 < a ^ 2 / (a ^ 2 + b ^ 2) ∧ a ^ 2 / (a ^ 2 + b ^ 2) + b ^ 2 / (a ^ 2 + b ^ 2) = 1) ∧
         a ^ 2 / (a ^ 2 + b ^ 2) < a / (a + b)) ∧
       bwhPowerProb 4 (bwhHad01 bwhVec101) 2 - bwhPowerProb 4 bwhVec101 2 = 1 / 6) ∧
-    ((∀ Φ : Vibe.Frontier9.ExperientialModel → Prop,
-        Vibe.Frontier9.IsThirdPersonPhysical Φ →
-        (Φ Vibe.Frontier9.M_pos ↔ Φ Vibe.Frontier9.M_inv) ∧
-        (Φ Vibe.Frontier9.M_pos ↔ Φ Vibe.Frontier9.M_null)) ∧
-      (∀ v : Fin 9 → ℝ, Vibe.Frontier10.f10IqValenceMean v ≠ 0 →
-        Vibe.Frontier10.f10IqValenceMean (Vibe.Frontier10.f10IqCFlip v) =
-          -Vibe.Frontier10.f10IqValenceMean v ∧
-        Vibe.Frontier10.f10IqValenceMean (Vibe.Frontier10.f10IqCFlip v) ≠
-          Vibe.Frontier10.f10IqValenceMean v)) ∧
+    ((∀ Φ : Vibe.QualiaIndependence.ExperientialModel → Prop,
+        Vibe.QualiaIndependence.IsThirdPersonPhysical Φ →
+        (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_inv) ∧
+        (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_null)) ∧
+      (∀ v : Fin 9 → ℝ, Vibe.InducedUVAndQualia.iqValenceMean v ≠ 0 →
+        Vibe.InducedUVAndQualia.iqValenceMean (Vibe.InducedUVAndQualia.iqCFlip v) =
+          -Vibe.InducedUVAndQualia.iqValenceMean v ∧
+        Vibe.InducedUVAndQualia.iqValenceMean (Vibe.InducedUVAndQualia.iqCFlip v) ≠
+          Vibe.InducedUVAndQualia.iqValenceMean v)) ∧
     (bwhTierCSet.card = 5 ∧
       bwhTierASet.card + bwhTierBSet.card + bwhTierCSet.card = 19) := by
-  have hF10Iq := Vibe.Frontier10.thm_f10_iq_tier_c_irreducible_boundaries_synthesis
-  have hF10Sp := Vibe.Frontier10.thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary
-  have hF10Bv := Vibe.Frontier10.thm_f10_bv_born_posited_and_many_electron_tier_c_boundary
-  have hF9Qi := Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem
-  have hPart := thm_bwh_global_19_frontier_status_partition
+  have hF10Iq := Vibe.InducedUVAndQualia.thm_iq_tier_c_irreducible_boundaries_synthesis
+  have hF10Sp := Vibe.SpectralAlgebraicity.thm_sp_tier_c_transcendence_and_algebraicity_boundary
+  have hF10Bv := Vibe.BellVacuumAtomic.thm_bv_born_posited_and_many_electron_tier_c_boundary
+  have hF9Qi := Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem
+  have hPart := thm_bwh_global_epistemic_status_partition
   obtain ⟨_, _, hQ4Defect, _⟩ := thm_bwh_gleason_additivity_forces_born_q2.2.2.2.2
   refine ⟨hF10Iq.2.2.1, hF10Sp.2.2.2, ?_, ⟨?_, hQ4Defect⟩, ⟨?_, ?_⟩,
     ⟨hPart.2.2.1.2.2.1, hPart.2.2.1.2.2.2.1⟩⟩
@@ -1780,7 +1780,7 @@ theorem thm_bwh_tier_c_irreducible_scientific_boundaries :
     obtain ⟨hInv, hNull, _⟩ := hF9Qi.2 Φ hPhys
     exact ⟨hInv, hNull⟩
   · intro v hValNe
-    have hFlip := (Vibe.Frontier10.thm_f10_iq_z9_qualia_orthogonal_decomposition.2.2.2.1 v).1
+    have hFlip := (Vibe.InducedUVAndQualia.thm_iq_z9_qualia_orthogonal_decomposition.2.2.2.1 v).1
     have hNe := (hF10Iq.2.2.2.1 v hValNe).2.2.2
     exact ⟨hFlip, hNe⟩
 

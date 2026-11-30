@@ -55,7 +55,7 @@ const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/lorentz-curved-qft-uv-rust/results-full.json',
+  'code/compute/physics/lorentz-curved-qft-uv-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
@@ -63,11 +63,11 @@ const LEAN_MODULE_PATH = resolve(
 )
 const CARGO_TOML_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/lorentz-curved-qft-uv-rust/Cargo.toml',
+  'code/compute/physics/lorentz-curved-qft-uv-rust/Cargo.toml',
 )
 const RUST_SRC_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/lorentz-curved-qft-uv-rust/src/main.rs',
+  'code/compute/physics/lorentz-curved-qft-uv-rust/src/main.rs',
 )
 
 const START_MS = performance.now()

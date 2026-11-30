@@ -13,7 +13,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
 public import Vibe.CanonicalUVRule
 public import Vibe.CuspGrowth
-public import Vibe.FrontierLorentzYMCC
+public import Vibe.LorentzYMUnimodularCC
 
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -28,8 +28,8 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: 4D `D_4` Dispersion Isotropy, Curved `{3,4,3,4}` Interacting QFT, and Induced UV Stiffness
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule`,
-`Vibe.CuspGrowth`, and `Vibe.FrontierLorentzYMCC` with six machine-checked headline theorems
-accompanying the pure-Rust engine (`code/compute/frontiers/lorentz-curved-qft-uv-rust/`) and
+`Vibe.CuspGrowth`, and `Vibe.LorentzYMUnimodularCC` with six machine-checked headline theorems
+accompanying the pure-Rust engine (`code/compute/physics/lorentz-curved-qft-uv-rust/`) and
 standalone fail-closed verifier (`test/verify/lorentz-curved-qft-uv.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
@@ -83,7 +83,7 @@ standalone fail-closed verifier (`test/verify/lorentz-curved-qft-uv.ts`).
      sub-permille precision (`|ln(ma' / ma*)| < 10^{-3}`).
 
 - **Tier B (Pure-Rust Multi-Core Numerical Evidence):**
-  `code/compute/frontiers/lorentz-curved-qft-uv-rust/` measures live 4D Euclidean `D_4` `O(k^6)`
+  `code/compute/physics/lorentz-curved-qft-uv-rust/` measures live 4D Euclidean `D_4` `O(k^6)`
   vs `ℤ^4` `O(k^4)` dispersion anisotropy scaling and a scalar Yoshida-Cayley unitary
   phase-integrator check on the 4D `D_4` dispersion symbol, uniform-`m_eff` Dirichlet-ball
   interacting `φ^4` Hartree/Schwinger-Dyson 2-point & scalar zero-momentum RPA 4-point correlators
@@ -154,7 +154,7 @@ def lquZ4NeighborZ (i : Fin 8) (μ : Fin 4) : ℤ :=
 /-- 4D `D_4` lattice Laplacian at spacing `a > 0`:
     `L_{D_4}(a; k) = (1 / (6 a^2)) ∑_{r ∈ D_4} (1 - cos(a (r · k)))`. -/
 noncomputable def lquD4Lap (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
-  Vibe.Frontier.frD4LaplacianR (fun μ => a * k μ) / a ^ 2
+  Vibe.LorentzYMUnimodularCC.frD4LaplacianR (fun μ => a * k μ) / a ^ 2
 
 /-- Leading `O(k^4 a^2)` quartic dispersion symbol on hypercubic `ℤ^4`:
     `Q_{ℤ^4}(a; k) = -(a^2 / 12) ∑_{μ=0}^3 k_μ^4`. -/
@@ -458,14 +458,14 @@ theorem thm_lqu_coherent_wf4_foliation_dispersion_o6 :
   refine ⟨lqu_d4_tensor2_int, lqu_d4_tensor4_int,
     fun k => ⟨lqu_d4_poly2_real k, lqu_d4_poly4_real k⟩, ?_,
     ⟨lqu_z4_tensor4_defect_int, ?_,
-      ⟨Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion.2.2.2.2.1,
-       Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion.2.2.2.2.2.1,
-       Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion.2.2.2.2.2.2.1⟩⟩⟩
+      ⟨Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.2.2.1,
+       Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.2.2.2.1,
+       Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.2.2.2.2.1⟩⟩⟩
   · intro a k ha
     dsimp only
     have ha2Pos : 0 < a ^ 2 := pow_pos ha 2
     have ha2Ne : a ^ 2 ≠ 0 := ne_of_gt ha2Pos
-    have hBase := Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion.2.2.1 (fun μ => a * k μ)
+    have hBase := Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.1 (fun μ => a * k μ)
     dsimp only at hBase
     set k2 := ∑ μ : Fin 4, (k μ) ^ 2
     have hp2 : (a * k 0) ^ 2 + (a * k 1) ^ 2 + (a * k 2) ^ 2 + (a * k 3) ^ 2 = a ^ 2 * k2 := by
@@ -485,7 +485,7 @@ theorem thm_lqu_coherent_wf4_foliation_dispersion_o6 :
     rw [hp2, hSum6] at hBase
     have hDivEq :
         lquD4Lap a k - (k2 - (a ^ 2 / 12) * k2 ^ 2) =
-          (Vibe.Frontier.frD4LaplacianR (fun μ => a * k μ) -
+          (Vibe.LorentzYMUnimodularCC.frD4LaplacianR (fun μ => a * k μ) -
             (a ^ 2 * k2 - (1 / 12 : ℝ) * (a ^ 2 * k2) ^ 2)) / a ^ 2 := by
       unfold lquD4Lap
       rw [sub_div]
@@ -1487,7 +1487,7 @@ private theorem lqu_stiffness_shift (c0 Ttot ma ma' : ℝ) (hma : 0 < ma) (hma' 
   rw [Real.log_div (ne_of_gt hma') (ne_of_gt hma)]
   ring
 
-/-- Headline 5 (`F-2` — Exact 1-Loop Induced Stiffness Regulator Map & `SO(10)` Sensitivity):
+/-- Headline 5 (Exact 1-Loop Induced Stiffness Regulator Map & `SO(10)` Sensitivity):
     1. Exact equivalence `c_0 + (T_tot / (6 π^2)) ln(Λ_UV / M) = c_0 - (T_tot / (6 π^2)) ln(M / Λ_UV)`
        and strict monotonicity: strictly increasing in `Λ_UV`, strictly decreasing in `M` and `M a`.
     2. Exact inverse regulator bijection: `ma* = exp(-6 π^2 (target - c_0) / T_tot) > 0` satisfies

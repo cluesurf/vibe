@@ -10,7 +10,7 @@
 // fast (< 5 s, < 128 MB RSS), fail-closed assertions, ending with `export {}`.
 //
 // CLI flags:
-//   (default)               Ingests code/compute/frontiers/spectral-block-massgap-rust/results-full.json
+//   (default)               Ingests code/compute/physics/spectral-block-massgap-rust/results-full.json
 //                           (resolved via import.meta.url, strictly requiring mode === "full").
 //   --json <path>           Override path to the Rust JSON artifact (alias: --rust-json <path>).
 //   --allow-smoke           Allow mode === "smoke" when verifying a fast smoke artifact.
@@ -24,7 +24,7 @@ const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
 const DEFAULT_RUST_JSON = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-rust/results-full.json',
+  'code/compute/physics/spectral-block-massgap-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
@@ -32,11 +32,11 @@ const LEAN_MODULE_PATH = resolve(
 )
 const RUST_CARGO_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-rust/Cargo.toml',
+  'code/compute/physics/spectral-block-massgap-rust/Cargo.toml',
 )
 const RUST_SRC_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/spectral-block-massgap-rust/src/main.rs',
+  'code/compute/physics/spectral-block-massgap-rust/src/main.rs',
 )
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 
@@ -527,18 +527,30 @@ function isPrimitivePoly(coeffs: readonly number[]): boolean {
   return g === 1
 }
 
+function assertFinite(x: unknown, label: string): number {
+  assert(typeof x === 'number' && Number.isFinite(x), `Expected finite number for ${label}, got ${String(x)}`)
+  return x
+}
+
 function closed2x2DiamondPerron(c: number, alpha13: number): number {
+  assertFinite(c, 'closed2x2DiamondPerron.c')
+  assertFinite(alpha13, 'closed2x2DiamondPerron.alpha13')
+  assert(c >= 0 && alpha13 >= 0, `Negative diamond inputs: c=${c}, alpha13=${alpha13}`)
   const ulp = 1 + 1e-13
   const ulpLo = 1 - 1e-13
   const g = 0.5 * (alpha13 + c * (1 + alpha13)) * ulp
   const denomW = (1 - c * c) * ulpLo
+  assert(denomW > 0, `Diamond singularity: denomW=${denomW}`)
   const c1 = (c / denomW) * ulp
   const c2 = ((c * c) / denomW) * ulp
   const delta0 = (1 - 4 * c * g * ulp) * ulpLo
+  assert(delta0 > 0, `Diamond singularity: delta0=${delta0}`)
   const denomR0 = (1 - 2 * c1 * g * ulp) * ulpLo
+  assert(denomR0 > 0, `Diamond singularity: denomR0=${denomR0}`)
   const r0 = (g / denomR0) * ulp
   const rb = (g + 2 * c2 * g * r0) * ulp
   const deltaP = (1 - c * (r0 + rb) * ulp) * ulpLo
+  assert(deltaP > 0, `Diamond singularity: deltaP=${deltaP}`)
   const d00 = (c / delta0) * ulp
   const dp0 = ((c * g) / delta0) * ulp
   const daa = (c / deltaP) * ulp
@@ -550,17 +562,38 @@ function closed2x2DiamondPerron(c: number, alpha13: number): number {
   const gUR = 12 * d00 + 28 * d0a
   const gRU = 5 * (daa + dba) + 10 * doa
   const gRR = 7 * (daa + dba) + 12 * dp0 + 14 * doa
+  assert(gUR >= 0 && gRU >= 0, `Non-nonnegative diamond off-diagonals: gUR=${gUR}, gRU=${gRU}`)
   const tr = gUU + gRR
   const diff = gUU - gRR
-  return 0.5 * (tr + Math.hypot(diff, 2 * Math.sqrt(gUR * gRU)))
+  const rho = 0.5 * (tr + Math.hypot(diff, 2 * Math.sqrt(gUR * gRU)))
+  return assertFinite(rho, 'closed2x2DiamondPerron.rho')
 }
 
-/** Strip Lean `-- ...` line comments and nested `/- ... -/` block comments for hygiene checks. */
+/** Strip Lean `-- ...` line comments and nested `/- ... -/` block comments (string-aware) for hygiene checks. */
 function stripLeanComments(src: string): string {
   let out = ''
   let i = 0
   let blockDepth = 0
+  let inString = false
   while (i < src.length) {
+    if (blockDepth === 0 && inString) {
+      const ch = src[i] ?? ''
+      out += ch
+      if (ch === '\\' && i + 1 < src.length) {
+        out += src[i + 1] ?? ''
+        i += 2
+        continue
+      }
+      if (ch === '"') inString = false
+      i++
+      continue
+    }
+    if (blockDepth === 0 && src[i] === '"') {
+      inString = true
+      out += '"'
+      i++
+      continue
+    }
     if (blockDepth === 0 && src[i] === '-' && src[i + 1] === '-') {
       while (i < src.length && src[i] !== '\n') i++
       continue
@@ -693,19 +726,19 @@ function main(): void {
     const cd = parsePosBigInt(row.cert_den, `upper_depths[${i}].cert_den`)
     const c6 = ratCeilDec(cn, cd, 6)
     const c8 = ratCeilDec(cn, cd, 8)
-    if (
-      row.depth !== i + 1 ||
-      !row.shell_integrality_ok ||
-      !row.regularity_24_ok ||
-      row.cert_ceil_6 !== c6 ||
-      row.cert_ceil_8 !== c8 ||
-      row.perron_dual > row.perron_upper + 1e-11
-    ) {
-      upperRowsOk = false
-    }
-    if (i > 0 && cn * prevDen > prevNum * cd) {
-      upperRowsOk = false
-    }
+    const pDual = assertFinite(row.perron_dual, `upper_depths[${i}].perron_dual`)
+    const pUp = assertFinite(row.perron_upper, `upper_depths[${i}].perron_upper`)
+    const rowOk =
+      row.depth === i + 1 &&
+      row.shell_integrality_ok === true &&
+      row.regularity_24_ok === true &&
+      row.cert_ceil_6 === c6 &&
+      row.cert_ceil_8 === c8 &&
+      pDual > 0 &&
+      pUp > 0 &&
+      pDual <= pUp + 1e-11 &&
+      (i === 0 || cn * prevDen <= prevNum * cd)
+    upperRowsOk = upperRowsOk && rowOk
     prevNum = cn
     prevDen = cd
   }
@@ -728,16 +761,15 @@ function main(): void {
     assert(br !== undefined, 'ball row missing')
     const bn = parsePosBigInt(br.cert_num, `ball[${i}].cert_num`)
     const bd = parsePosBigInt(br.cert_den, `ball[${i}].cert_den`)
-    if (
-      br.radius !== i + 1 ||
-      br.shell_size !== EXPECTED_BALL_SHELLS[br.radius] ||
-      br.return_walk_a2r !== EXPECTED_RETURN_MOMENTS[br.radius] ||
-      br.cert_floor_6 !== ratFloorDec(bn, bd, 6) ||
-      br.cert_lower_f64 <= prevBall
-    ) {
-      ballOk = false
-    }
-    prevBall = br.cert_lower_f64
+    const brLower = assertFinite(br.cert_lower_f64, `ball[${i}].cert_lower_f64`)
+    const brRowOk =
+      br.radius === i + 1 &&
+      br.shell_size === EXPECTED_BALL_SHELLS[br.radius] &&
+      br.return_walk_a2r === EXPECTED_RETURN_MOMENTS[br.radius] &&
+      br.cert_floor_6 === ratFloorDec(bn, bd, 6) &&
+      brLower > prevBall
+    ballOk = ballOk && brRowOk
+    prevBall = brLower
   }
 
   const cf = sp.cartier_foata_lower
@@ -830,19 +862,24 @@ function main(): void {
     }
   }
   let hitsValid = true
-  for (const hit of cen.lowest_height_survivors) {
-    const y = hit.root_x - 11
+  for (let hi = 0; hi < cen.lowest_height_survivors.length; hi++) {
+    const hit = cen.lowest_height_survivors[hi]
+    assert(hit !== undefined, `lowest_height_survivors[${hi}] undefined`)
+    const rootX = assertFinite(hit.root_x, `lowest_height_survivors[${hi}].root_x`)
+    const deg = assertFinite(hit.degree, `lowest_height_survivors[${hi}].degree`)
+    assert(Array.isArray(hit.coeffs), `lowest_height_survivors[${hi}].coeffs not array`)
+    const y = rootX - 11
     let val = 0
-    for (const coef of hit.coeffs) val = val * y + coef
-    if (
-      hit.coeffs.length !== hit.degree + 1 ||
-      hit.root_x < cLo - 1e-8 ||
-      hit.root_x > cHi + 1e-8 ||
-      Math.abs(val) > 1e-6
-    ) {
-      hitsValid = false
-      break
+    for (let ci = 0; ci < hit.coeffs.length; ci++) {
+      val = val * y + assertFinite(hit.coeffs[ci], `lowest_height_survivors[${hi}].coeffs[${ci}]`)
     }
+    const hitOk =
+      hit.coeffs.length === deg + 1 &&
+      rootX >= cLo - 1e-8 &&
+      rootX <= cHi + 1e-8 &&
+      Number.isFinite(val) &&
+      Math.abs(val) <= 1e-6
+    hitsValid = hitsValid && hitOk
   }
   let countsConsistent = cen.scanned_by_deg.length === 5 && cen.excluded_by_deg.length === 5
   for (let d = 1; d <= 4; d++) {
@@ -911,16 +948,23 @@ function main(): void {
   const indRhoSu2At0285 = closed2x2DiamondPerron(0.285 / 4, 0.035)
   const su2 = mg.su2
   let su2LadderOk = su2.mass_gap_ladder.length >= 5
-  for (const row of su2.mass_gap_ladder) {
-    const indRowRho = closed2x2DiamondPerron(row.c, row.alpha13)
-    if (
-      row.rho_diamond_1d >= 1 ||
-      row.m_diamond_1d <= 0 ||
-      Math.abs(row.rho_diamond_1d - indRowRho) >= 1e-7
-    ) {
-      su2LadderOk = false
-    }
-    if (row.beta <= 0.280001 && row.m_diamond_4d <= 0) su2LadderOk = false
+  for (let ri = 0; ri < su2.mass_gap_ladder.length; ri++) {
+    const row = su2.mass_gap_ladder[ri]
+    assert(row !== undefined, `su2.mass_gap_ladder[${ri}] undefined`)
+    const rBeta = assertFinite(row.beta, `su2.ladder[${ri}].beta`)
+    const rC = assertFinite(row.c, `su2.ladder[${ri}].c`)
+    const rA13 = assertFinite(row.alpha13, `su2.ladder[${ri}].alpha13`)
+    const rRho1d = assertFinite(row.rho_diamond_1d, `su2.ladder[${ri}].rho_diamond_1d`)
+    const rM1d = assertFinite(row.m_diamond_1d, `su2.ladder[${ri}].m_diamond_1d`)
+    const rM4d = assertFinite(row.m_diamond_4d, `su2.ladder[${ri}].m_diamond_4d`)
+    const indRowRho = closed2x2DiamondPerron(rC, rA13)
+    const rowOk =
+      rRho1d > 0 &&
+      rRho1d < 1 &&
+      rM1d > 0 &&
+      Math.abs(rRho1d - indRowRho) < 1e-7 &&
+      (rBeta > 0.280001 || rM4d > 0)
+    su2LadderOk = su2LadderOk && rowOk
   }
   const d4GeomOk =
     uCount === 3 &&
@@ -968,16 +1012,23 @@ function main(): void {
   const indRhoSu3Anchor = closed2x2DiamondPerron(su3.anchor.c_target, su3.anchor.alpha13_upper)
   const indRhoSu3LeanCert = closed2x2DiamondPerron(709 / 10000, 41 / 1000)
   let su3LadderOk = su3.mass_gap_ladder.length >= 4
-  for (const row of su3.mass_gap_ladder) {
-    const indRowRho = closed2x2DiamondPerron(row.c, row.alpha13)
-    if (
-      row.rho_diamond_1d >= 1 ||
-      row.m_diamond_1d <= 0 ||
-      Math.abs(row.rho_diamond_1d - indRowRho) >= 1e-7
-    ) {
-      su3LadderOk = false
-    }
-    if (row.beta <= 0.555001 && row.m_diamond_4d <= 0) su3LadderOk = false
+  for (let ri = 0; ri < su3.mass_gap_ladder.length; ri++) {
+    const row = su3.mass_gap_ladder[ri]
+    assert(row !== undefined, `su3.mass_gap_ladder[${ri}] undefined`)
+    const rBeta = assertFinite(row.beta, `su3.ladder[${ri}].beta`)
+    const rC = assertFinite(row.c, `su3.ladder[${ri}].c`)
+    const rA13 = assertFinite(row.alpha13, `su3.ladder[${ri}].alpha13`)
+    const rRho1d = assertFinite(row.rho_diamond_1d, `su3.ladder[${ri}].rho_diamond_1d`)
+    const rM1d = assertFinite(row.m_diamond_1d, `su3.ladder[${ri}].m_diamond_1d`)
+    const rM4d = assertFinite(row.m_diamond_4d, `su3.ladder[${ri}].m_diamond_4d`)
+    const indRowRho = closed2x2DiamondPerron(rC, rA13)
+    const rowOk =
+      rRho1d > 0 &&
+      rRho1d < 1 &&
+      rM1d > 0 &&
+      Math.abs(rRho1d - indRowRho) < 1e-7 &&
+      (rBeta > 0.555001 || rM4d > 0)
+    su3LadderOk = su3LadderOk && rowOk
   }
   const su3Ok =
     su3.anchor.ok &&
@@ -1036,32 +1087,60 @@ function main(): void {
   }
   const env = mg.nonplaquette_loop_envelope
   let auditsOk = env.audits.length === 4
-  for (const a of env.audits) {
-    const expEps = a.margin_1_minus_rho / (a.k4_eff + a.k6_eff)
-    const relErr = Math.abs(a.eps_star - expEps) / Math.max(expEps, 1e-18)
-    const envIn = a.base_rho_diamond_1d + a.test_eps_inside * (a.k4_eff + a.k6_eff)
-    const envOut = a.base_rho_diamond_1d + a.test_eps_outside * (a.k4_eff + a.k6_eff)
-    if (
-      a.base_rho_diamond_1d >= 1 ||
-      a.margin_1_minus_rho <= 0 ||
-      a.w_ratio <= 1.0 ||
-      a.w_ratio >= 1.25 ||
-      a.block_amp <= 1.3 ||
-      a.block_amp >= 1.4 ||
-      a.eps_star <= 0 ||
-      relErr > 1e-4 ||
-      a.rho_inside <= a.base_rho_diamond_1d ||
-      a.rho_inside >= 1 ||
-      a.rho_inside > envIn + 1e-8 ||
-      Math.abs(a.rho_inside - envIn) <= 1e-4 ||
-      a.m_pert_inside <= 0 ||
-      a.rho_outside < 1 ||
-      a.rho_outside >= envOut - 1e-4 ||
-      !a.negative_control_breaks
-    ) {
-      auditsOk = false
-    }
+  let su2AuditCount = 0
+  let su3AuditCount = 0
+  for (let ai = 0; ai < env.audits.length; ai++) {
+    const a = env.audits[ai]
+    assert(a !== undefined, `env.audits[${ai}] undefined`)
+    const baseRho = assertFinite(a.base_rho_diamond_1d, `env.audits[${ai}].base_rho_diamond_1d`)
+    const margin = assertFinite(a.margin_1_minus_rho, `env.audits[${ai}].margin_1_minus_rho`)
+    const wRatio = assertFinite(a.w_ratio, `env.audits[${ai}].w_ratio`)
+    const blockAmp = assertFinite(a.block_amp, `env.audits[${ai}].block_amp`)
+    const k4Eff = assertFinite(a.k4_eff, `env.audits[${ai}].k4_eff`)
+    const k6Eff = assertFinite(a.k6_eff, `env.audits[${ai}].k6_eff`)
+    const epsStar = assertFinite(a.eps_star, `env.audits[${ai}].eps_star`)
+    const testEpsIn = assertFinite(a.test_eps_inside, `env.audits[${ai}].test_eps_inside`)
+    const rhoIn = assertFinite(a.rho_inside, `env.audits[${ai}].rho_inside`)
+    const mPertIn = assertFinite(a.m_pert_inside, `env.audits[${ai}].m_pert_inside`)
+    const testEpsOut = assertFinite(a.test_eps_outside, `env.audits[${ai}].test_eps_outside`)
+    const rhoOut = assertFinite(a.rho_outside, `env.audits[${ai}].rho_outside`)
+    assert(k4Eff > 0 && k6Eff > 0, `env.audits[${ai}] requires k4_eff > 0 and k6_eff > 0`)
+    if (a.group === 'SU(2)') su2AuditCount++
+    else if (a.group === 'SU(3)') su3AuditCount++
+    const sGroup = a.group === 'SU(2)' ? 1 / 4 : a.group === 'SU(3)' ? 1 / 6 : -1
+    const expEps = margin / (k4Eff + k6Eff)
+    const relErr = Math.abs(epsStar - expEps) / Math.max(expEps, 1e-18)
+    const envIn = baseRho + testEpsIn * (k4Eff + k6Eff)
+    const envOut = baseRho + testEpsOut * (k4Eff + k6Eff)
+    const auditRowOk =
+      sGroup > 0 &&
+      Math.abs(k4Eff - blockAmp * 66 * sGroup) < 1e-6 &&
+      Math.abs(k6Eff - blockAmp * 40 * sGroup) < 1e-6 &&
+      Math.abs(margin - (1 - baseRho)) < 1e-7 &&
+      baseRho > 0 &&
+      baseRho < 1 &&
+      margin > 0 &&
+      wRatio > 1.0 &&
+      wRatio < 1.25 &&
+      blockAmp > 1.3 &&
+      blockAmp < 1.4 &&
+      epsStar > 0 &&
+      testEpsIn > 0 &&
+      testEpsIn < epsStar &&
+      epsStar < testEpsOut &&
+      Number.isFinite(relErr) &&
+      relErr <= 1e-4 &&
+      rhoIn > baseRho &&
+      rhoIn < 1 &&
+      rhoIn <= envIn + 1e-8 &&
+      Math.abs(rhoIn - envIn) > 1e-4 &&
+      mPertIn > 0 &&
+      rhoOut >= 1 &&
+      rhoOut < envOut - 1e-4 &&
+      a.negative_control_breaks === true
+    auditsOk = auditsOk && auditRowOk
   }
+  auditsOk = auditsOk && su2AuditCount === 2 && su3AuditCount === 2
   const loopEnvOk =
     rhombSet.size === 16 &&
     sqSet.size === 6 &&

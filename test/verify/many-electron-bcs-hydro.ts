@@ -54,7 +54,7 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/many-electron-bcs-hydro-rust/results-full.json',
+  'code/compute/physics/many-electron-bcs-hydro-rust/results-full.json',
 )
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
@@ -62,11 +62,11 @@ const LEAN_MODULE_PATH = resolve(
 )
 const RUST_CARGO_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/many-electron-bcs-hydro-rust/Cargo.toml',
+  'code/compute/physics/many-electron-bcs-hydro-rust/Cargo.toml',
 )
 const RUST_SOURCE_PATH = resolve(
   REPO_ROOT,
-  'code/compute/frontiers/many-electron-bcs-hydro-rust/src/main.rs',
+  'code/compute/physics/many-electron-bcs-hydro-rust/src/main.rs',
 )
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 

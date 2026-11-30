@@ -1240,224 +1240,224 @@ private def manifest_FlavorAndHiggsClosure : List Unit := [
   checkHeadline (@Vibe.thm_fhc_dynamical_spin_statistics_wp1_bridge)
 ]
 
-/-- `Vibe.FrontierLorentzYMCC` (6 headline theorems). -/
-private def manifest_FrontierLorentzYMCC : List Unit := [
-  checkHeadline (@Vibe.Frontier.thm_u3_random_foliation_wf4_cancels_cp_mean),
-  checkHeadline (@Vibe.Frontier.thm_u3_euclidean_os_wick_isotropic_dispersion),
-  checkHeadline (@Vibe.Frontier.thm_f1_d4_polymer_cluster_and_rg_contraction),
-  checkHeadline (@Vibe.Frontier.thm_f1_d4_string_tension_and_os_gap_positivity),
-  checkHeadline (@Vibe.Frontier.thm_f3_unimodular_24cell_ewsb_cc_decoupling),
-  checkHeadline (@Vibe.Frontier.thm_f3_kaloper_padilla_sequestering_identity)
+/-- `Vibe.LorentzYMUnimodularCC` (6 headline theorems). -/
+private def manifest_LorentzYMUnimodularCC : List Unit := [
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_random_foliation_wf4_cancels_cp_mean),
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion),
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_d4_polymer_cluster_and_rg_contraction),
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_d4_string_tension_and_os_gap_positivity),
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_unimodular_24cell_ewsb_cc_decoupling),
+  checkHeadline (@Vibe.LorentzYMUnimodularCC.thm_lyc_kaloper_padilla_sequestering_identity)
 ]
 
-/-- `Vibe.FrontierUVFlavorExperience` (6 headline theorems). -/
-private def manifest_FrontierUVFlavorExperience : List Unit := [
-  checkHeadline (@Vibe.Frontier.thm_f2_d4_non_self_duality_and_scheme_spread),
-  checkHeadline (@Vibe.Frontier.thm_f2_asymptotic_safety_fixed_point_bounds),
-  checkHeadline (@Vibe.Frontier.thm_f4_offdiag_gst_clears_cabibbo_wall),
-  checkHeadline (@Vibe.Frontier.thm_f4_flavor_parameter_counting_lower_bound),
-  checkHeadline (@Vibe.Frontier.thm_f5_phenomenal_independence_no_go),
-  checkHeadline (@Vibe.Frontier.thm_f5_valence_bridge_invariants_from_base)
+/-- `Vibe.UVFlavorExperience` (6 headline theorems). -/
+private def manifest_UVFlavorExperience : List Unit := [
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_d4_non_self_duality_and_scheme_spread),
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_asymptotic_safety_fixed_point_bounds),
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_offdiag_gst_clears_cabibbo_wall),
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_flavor_parameter_counting_lower_bound),
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_phenomenal_independence_no_go),
+  checkHeadline (@Vibe.UVFlavorExperience.thm_ufe_valence_bridge_invariants_from_base)
 ]
 
-/-- `Vibe.Frontier8LorentzBoost` (6 headline theorems). -/
-private def manifest_Frontier8LorentzBoost : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_lorentz_boost_group_and_dispersion_invariance),
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_d4_vs_z4_anisotropy_separation),
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_cayley_unitary_temporal_dispersion_bound),
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_yoshida_fourth_order_unitary_closure),
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_astrophysical_grb_lv_margin),
-  checkHeadline (@Vibe.Frontier8.thm_f8_u3_discrete_lattice_boost_obstruction)
+/-- `Vibe.LorentzBoost` (6 headline theorems). -/
+private def manifest_LorentzBoost : List Unit := [
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_lorentz_boost_group_and_dispersion_invariance),
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_d4_vs_z4_anisotropy_separation),
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_cayley_unitary_temporal_dispersion_bound),
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_yoshida_fourth_order_unitary_closure),
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_astrophysical_grb_lv_margin),
+  checkHeadline (@Vibe.LorentzBoost.thm_lb_discrete_lattice_boost_obstruction)
 ]
 
-/-- `Vibe.Frontier8YMSymanzikMC` (6 headline theorems). -/
-private def manifest_Frontier8YMSymanzikMC : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_d4_triangular_combinatorics_and_action_norm),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_su2_quaternion_and_cabibbo_marinari_overrelax),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_creutz_ratio_perimeter_corner_cancellation),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_two_loop_asymptotic_scaling_and_rg_invariance),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_d4_vs_z4_propagator_symanzik_isotropy),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ym_clay_continuum_gap_scope_boundary)
+/-- `Vibe.YMSymanzikMC` (6 headline theorems). -/
+private def manifest_YMSymanzikMC : List Unit := [
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm),
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_su2_quaternion_and_cabibbo_marinari_overrelax),
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_creutz_ratio_perimeter_corner_cancellation),
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_two_loop_asymptotic_scaling_and_rg_invariance),
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_d4_vs_z4_propagator_symanzik_isotropy),
+  checkHeadline (@Vibe.YMSymanzikMC.thm_ymc_clay_continuum_gap_scope_boundary)
 ]
 
-/-- `Vibe.Frontier8BareCoupling` (6 headline theorems). -/
-private def manifest_Frontier8BareCoupling : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_scheme_conversion_lambda_invariance),
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_tadpole_improvement_mean_field),
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_rg_scale_sensitivity_and_unification_closure),
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_d4_brillouin_positivity_and_coercivity),
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_look_elsewhere_pigeonhole_coverage),
-  checkHeadline (@Vibe.Frontier8.thm_f8_uv_f2_honest_scheme_dependence_closure)
+/-- `Vibe.BareCoupling` (6 headline theorems). -/
+private def manifest_BareCoupling : List Unit := [
+  checkHeadline (@Vibe.BareCoupling.thm_bc_scheme_conversion_lambda_invariance),
+  checkHeadline (@Vibe.BareCoupling.thm_bc_tadpole_improvement_mean_field),
+  checkHeadline (@Vibe.BareCoupling.thm_bc_rg_scale_sensitivity_and_unification_closure),
+  checkHeadline (@Vibe.BareCoupling.thm_bc_d4_brillouin_positivity_and_coercivity),
+  checkHeadline (@Vibe.BareCoupling.thm_bc_look_elsewhere_pigeonhole_coverage),
+  checkHeadline (@Vibe.BareCoupling.thm_bc_honest_scheme_dependence_closure)
 ]
 
-/-- `Vibe.Frontier8DynamicalCC` (6 headline theorems). -/
-private def manifest_Frontier8DynamicalCC : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_multi_transition_radiative_sequestration),
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_ckn_holographic_uv_ir_bound),
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_padmanabhan_equipartition_and_3434_scaling),
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_hyperbolic_cheeger_isoperimetric_residual),
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_horizon_entropy_and_hierarchy_bounds),
-  checkHeadline (@Vibe.Frontier8.thm_f8_cc_weinberg_nogo_and_tier_c_boundary)
+/-- `Vibe.DynamicalCC` (6 headline theorems). -/
+private def manifest_DynamicalCC : List Unit := [
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_multi_transition_radiative_sequestration),
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_ckn_holographic_uv_ir_bound),
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_padmanabhan_equipartition_and_3434_scaling),
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_hyperbolic_cheeger_isoperimetric_residual),
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_horizon_entropy_and_hierarchy_bounds),
+  checkHeadline (@Vibe.DynamicalCC.thm_dcc_weinberg_nogo_and_tier_c_boundary)
 ]
 
-/-- `Vibe.Frontier8DiscreteFlavor` (6 headline theorems). -/
-private def manifest_Frontier8DiscreteFlavor : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_jarlskog_rephasing_and_real_nogo),
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_wolfenstein_unitarity_and_pdg_bracket),
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_zeta18_cyclotomic_cp_phase),
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_nni_cabibbo_interference_sum_rule),
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_tbm_obstruction_and_cabibbo_reactor_sum_rule),
-  checkHeadline (@Vibe.Frontier8.thm_f8_fl_parameter_compression_and_moduli_audit)
+/-- `Vibe.DiscreteFlavor` (6 headline theorems). -/
+private def manifest_DiscreteFlavor : List Unit := [
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_jarlskog_rephasing_and_real_nogo),
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_wolfenstein_unitarity_and_pdg_bracket),
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_zeta18_cyclotomic_cp_phase),
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_nni_cabibbo_interference_sum_rule),
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_tbm_obstruction_and_cabibbo_reactor_sum_rule),
+  checkHeadline (@Vibe.DiscreteFlavor.thm_df_parameter_compression_and_moduli_audit)
 ]
 
-/-- `Vibe.Frontier8EmpiricalValence` (6 headline theorems). -/
-private def manifest_Frontier8EmpiricalValence : List Unit := [
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_three_axis_orthogonal_dissociation),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_factorial_double_dissociation_identifiability),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_neyman_pearson_chebyshev_power_bound),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_signed_valence_c_odd_confound_cancellation),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_pci_valence_orthogonal_projection),
-  checkHeadline (@Vibe.Frontier8.thm_f8_ev_falsifiability_and_hard_problem_boundary)
+/-- `Vibe.EmpiricalValence` (6 headline theorems). -/
+private def manifest_EmpiricalValence : List Unit := [
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_three_axis_orthogonal_dissociation),
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_factorial_double_dissociation_identifiability),
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_neyman_pearson_chebyshev_power_bound),
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_signed_valence_c_odd_confound_cancellation),
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_pci_valence_orthogonal_projection),
+  checkHeadline (@Vibe.EmpiricalValence.thm_ev_falsifiability_and_hard_problem_boundary)
 ]
 
-/-- `Vibe.Frontier9LorentzPoincare` (6 headline theorems). -/
-private def manifest_Frontier9LorentzPoincare : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_symanzik_nnn_isotropic_cancellation),
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_discrete_poincare_algebra_closure),
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_relativistic_clock_time_dilation_exact),
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_causal_poisson_sprinkling_isotropy),
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_grb_o6_suppression_bound),
-  checkHeadline (@Vibe.Frontier9.thm_f9_u3_tier_c_fixed_lattice_nogo_boundary)
+/-- `Vibe.LorentzPoincare` (6 headline theorems). -/
+private def manifest_LorentzPoincare : List Unit := [
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_symanzik_nnn_isotropic_cancellation),
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_discrete_poincare_algebra_closure),
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_relativistic_clock_time_dilation_exact),
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_causal_poisson_sprinkling_isotropy),
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_grb_o6_suppression_bound),
+  checkHeadline (@Vibe.LorentzPoincare.thm_lp_tier_c_fixed_lattice_nogo_boundary)
 ]
 
-/-- `Vibe.Frontier9YMContinuumReduction` (6 headline theorems). -/
-private def manifest_Frontier9YMContinuumReduction : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_d4_reflection_positivity),
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_d4_symanzik_tree_rotational_cancellation),
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_tomboulis_peierls_vortex_mass_gap_propagation),
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_wilson_flow_monotonicity_and_scale),
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_continuum_extrapolation_error_bound),
-  checkHeadline (@Vibe.Frontier9.thm_f9_ym_clay_millennium_honest_boundary)
+/-- `Vibe.YMContinuumReduction` (6 headline theorems). -/
+private def manifest_YMContinuumReduction : List Unit := [
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_d4_reflection_positivity),
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_d4_symanzik_tree_rotational_cancellation),
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_tomboulis_peierls_vortex_mass_gap_propagation),
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_wilson_flow_monotonicity_and_scale),
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_continuum_extrapolation_error_bound),
+  checkHeadline (@Vibe.YMContinuumReduction.thm_ymr_clay_millennium_honest_boundary)
 ]
 
-/-- `Vibe.Frontier9D4PerturbationCoupling` (6 headline theorems). -/
-private def manifest_Frontier9D4PerturbationCoupling : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_one_loop_lambda_decomposition),
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_two_loop_alpha_em_sensitivity),
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_scheme_transformation_covariance),
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_heat_kernel_seeley_dewitt_ratio),
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_zero_parameter_falsification_criterion),
-  checkHeadline (@Vibe.Frontier9.thm_f9_uv_irreducible_coupling_parameter_theorem)
+/-- `Vibe.D4PerturbationCoupling` (6 headline theorems). -/
+private def manifest_D4PerturbationCoupling : List Unit := [
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_one_loop_lambda_decomposition),
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_two_loop_alpha_em_sensitivity),
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_scheme_transformation_covariance),
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_heat_kernel_seeley_dewitt_ratio),
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_zero_parameter_falsification_criterion),
+  checkHeadline (@Vibe.D4PerturbationCoupling.thm_d4p_irreducible_coupling_parameter_theorem)
 ]
 
-/-- `Vibe.Frontier9CosmoBackreaction` (6 headline theorems). -/
-private def manifest_Frontier9CosmoBackreaction : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_inhomogeneous_radiation_decay),
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_unimodular_covariant_conservation_split),
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_holographic_cheeger_eos),
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_holographic_tracking_ratio),
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_weinberg_structure_bound),
-  checkHeadline (@Vibe.Frontier9.thm_f9_cc_why_now_honest_decomposition)
+/-- `Vibe.CosmoBackreaction` (6 headline theorems). -/
+private def manifest_CosmoBackreaction : List Unit := [
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_inhomogeneous_radiation_decay),
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_unimodular_covariant_conservation_split),
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_holographic_cheeger_eos),
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_holographic_tracking_ratio),
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_weinberg_structure_bound),
+  checkHeadline (@Vibe.CosmoBackreaction.thm_cb_why_now_honest_decomposition)
 ]
 
-/-- `Vibe.Frontier9YukawaHierarchy` (6 headline theorems). -/
-private def manifest_Frontier9YukawaHierarchy : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_hyperbolic_geodesic_suppression),
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_georgi_jarlskog_gut_ratios),
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_koide_invariant_exact),
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_type1_seesaw_suppression),
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_froggatt_nielsen_scaling_identities),
-  checkHeadline (@Vibe.Frontier9.thm_f9_fl_parameter_compression_honest_accounting)
+/-- `Vibe.YukawaHierarchy` (6 headline theorems). -/
+private def manifest_YukawaHierarchy : List Unit := [
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_hyperbolic_geodesic_suppression),
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_georgi_jarlskog_gut_ratios),
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_koide_invariant_exact),
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_type1_seesaw_suppression),
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_froggatt_nielsen_scaling_identities),
+  checkHeadline (@Vibe.YukawaHierarchy.thm_yh_parameter_compression_honest_accounting)
 ]
 
-/-- `Vibe.Frontier9QualiaIndependence` (6 headline theorems). -/
-private def manifest_Frontier9QualiaIndependence : List Unit := [
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_structural_isomorphism_preserves_physics),
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_inverted_qualia_model_existence),
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_zombie_model_existence),
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem),
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration),
-  checkHeadline (@Vibe.Frontier9.thm_f9_qi_empirical_pci_valence_orthogonality)
+/-- `Vibe.QualiaIndependence` (6 headline theorems). -/
+private def manifest_QualiaIndependence : List Unit := [
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_structural_isomorphism_preserves_physics),
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_inverted_qualia_model_existence),
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_zombie_model_existence),
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem),
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration),
+  checkHeadline (@Vibe.QualiaIndependence.thm_qi_empirical_pci_valence_orthogonality)
 ]
 
-/-- `Vibe.Frontier10SpectralAlgebraicity` (6 headline theorems). -/
-private def manifest_Frontier10SpectralAlgebraicity : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_gamma24_racg_commutation_structure),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_tits_cartier_foata_normal_form_step),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_weighted_schur_nagnibeda_upper_certificate),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_quadratic_survivor_exclusion_criterion),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary)
+/-- `Vibe.SpectralAlgebraicity` (6 headline theorems). -/
+private def manifest_SpectralAlgebraicity : List Unit := [
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_gamma24_racg_commutation_structure),
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_tits_cartier_foata_normal_form_step),
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_variational_finite_subgraph_rayleigh_lift),
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_weighted_schur_nagnibeda_upper_certificate),
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_quadratic_survivor_exclusion_criterion),
+  checkHeadline (@Vibe.SpectralAlgebraicity.thm_sp_tier_c_transcendence_and_algebraicity_boundary)
 ]
 
-/-- `Vibe.Frontier10CurvedHoneycombBridge` (6 headline theorems). -/
-private def manifest_Frontier10CurvedHoneycombBridge : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_curved_honeycomb_shells_and_o41_norm),
-  checkHeadline (@Vibe.Frontier10.thm_f10_flat_d4_vs_curved_3434_key6_divergence),
-  checkHeadline (@Vibe.Frontier10.thm_f10_hyperbolic_boundary_dominance_and_escape),
-  checkHeadline (@Vibe.Frontier10.thm_f10_tree_mps_svd_truncation_and_wf4_invariance),
-  checkHeadline (@Vibe.Frontier10.thm_f10_wp1_unified_gf3_gauss_commutation),
-  checkHeadline (@Vibe.Frontier10.thm_f10_curved_continuum_qft_tier_c_honest_boundary)
+/-- `Vibe.CurvedHoneycombBridge` (6 headline theorems). -/
+private def manifest_CurvedHoneycombBridge : List Unit := [
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_curved_honeycomb_shells_and_o41_norm),
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_flat_d4_vs_curved_3434_key6_divergence),
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_hyperbolic_boundary_dominance_and_escape),
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_tree_mps_svd_truncation_and_wf4_invariance),
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_unified_gf3_gauss_commutation),
+  checkHeadline (@Vibe.CurvedHoneycombBridge.thm_ch_curved_continuum_qft_tier_c_honest_boundary)
 ]
 
-/-- `Vibe.Frontier10NonlinearGravityGR` (6 headline theorems). -/
-private def manifest_Frontier10NonlinearGravityGR : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_d4_regge_diffeo_and_curved_scaling),
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_bahr_dittrich_rg_contraction),
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_one_loop_ward_mass_protection),
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_1pn_gw_and_buchdahl_bounds),
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_hawking_and_sen_106_45_entropy),
-  checkHeadline (@Vibe.Frontier10.thm_f10_gr_page_unitarity_and_tier_c_boundary)
+/-- `Vibe.NonlinearGravityGR` (6 headline theorems). -/
+private def manifest_NonlinearGravityGR : List Unit := [
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_d4_regge_diffeo_and_curved_scaling),
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_bahr_dittrich_rg_contraction),
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_one_loop_ward_mass_protection),
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_1pn_gw_and_buchdahl_bounds),
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_hawking_and_sen_106_45_entropy),
+  checkHeadline (@Vibe.NonlinearGravityGR.thm_gr_page_unitarity_and_tier_c_boundary)
 ]
 
-/-- `Vibe.Frontier10CosmoDarkSector` (6 headline theorems). -/
-private def manifest_Frontier10CosmoDarkSector : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_thawing_quintessence_sign),
-  checkHeadline (@Vibe.Frontier10.thm_f10_interacting_conservation_and_phantom_crossing),
-  checkHeadline (@Vibe.Frontier10.thm_f10_inelastic_dm_recoil_threshold),
-  checkHeadline (@Vibe.Frontier10.thm_f10_thermal_freezeout_and_bullet_bound),
-  checkHeadline (@Vibe.Frontier10.thm_f10_omega_log_steinberg_bracket),
-  checkHeadline (@Vibe.Frontier10.thm_f10_tier_c_cosmo_boundary)
+/-- `Vibe.CosmoDarkSector` (6 headline theorems). -/
+private def manifest_CosmoDarkSector : List Unit := [
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_thawing_quintessence_sign),
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_interacting_conservation_and_phantom_crossing),
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold),
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_thermal_freezeout_and_bullet_bound),
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket),
+  checkHeadline (@Vibe.CosmoDarkSector.thm_cd_tier_c_cosmo_boundary)
 ]
 
-/-- `Vibe.Frontier10DynSMGAndQCD` (6 headline theorems). -/
-private def manifest_Frontier10DynSMGAndQCD : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_smg_su2_gauge_invariance_and_zero_condensate),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_hmc_symplectic_reversibility_and_detailed_balance),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_staggered_dirac_positivity_and_cg_uniqueness),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_gmor_and_luscher_string_scaling),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_deuteron_coupled_channel_binding_vs_dineutron),
-  checkHeadline (@Vibe.Frontier10.thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary)
+/-- `Vibe.DynSMGAndQCD` (6 headline theorems). -/
+private def manifest_DynSMGAndQCD : List Unit := [
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_smg_su2_gauge_invariance_and_zero_condensate),
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_hmc_symplectic_reversibility_and_detailed_balance),
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_staggered_dirac_positivity_and_cg_uniqueness),
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_gmor_and_luscher_string_scaling),
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_deuteron_coupled_channel_binding_vs_dineutron),
+  checkHeadline (@Vibe.DynSMGAndQCD.thm_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary)
 ]
 
-/-- `Vibe.Frontier10ModularFlavorHiggs` (6 headline theorems). -/
-private def manifest_Frontier10ModularFlavorHiggs : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_eisenstein_modular_fixed_point),
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_zero_mode_overlap_and_mdl_elimination),
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_cw_radion_mexican_hat_stability),
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_nelson_barr_det_and_radiative_edm_bound),
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls),
-  checkHeadline (@Vibe.Frontier10.thm_f10_mf_tier_c_honest_boundary)
+/-- `Vibe.ModularFlavorHiggs` (6 headline theorems). -/
+private def manifest_ModularFlavorHiggs : List Unit := [
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_eisenstein_modular_fixed_point),
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_zero_mode_overlap_and_mdl_elimination),
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_cw_radion_mexican_hat_stability),
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_nelson_barr_det_and_radiative_edm_bound),
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_sakharov_unitary_negative_controls),
+  checkHeadline (@Vibe.ModularFlavorHiggs.thm_mf_tier_c_honest_boundary)
 ]
 
-/-- `Vibe.Frontier10BellVacuumAtomic` (6 headline theorems). -/
-private def manifest_Frontier10BellVacuumAtomic : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_eberhard_garg_mermin_thresholds),
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_no_signaling_local_unitaries),
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_vacuum_entanglement_and_area_law),
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_quantum_darwinism_redundancy),
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange),
-  checkHeadline (@Vibe.Frontier10.thm_f10_bv_born_posited_and_many_electron_tier_c_boundary)
+/-- `Vibe.BellVacuumAtomic` (6 headline theorems). -/
+private def manifest_BellVacuumAtomic : List Unit := [
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_eberhard_garg_mermin_thresholds),
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_no_signaling_local_unitaries),
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_vacuum_entanglement_and_area_law),
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_quantum_darwinism_redundancy),
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_hydrogen_virial_fine_structure_and_h2_exchange),
+  checkHeadline (@Vibe.BellVacuumAtomic.thm_bv_born_posited_and_many_electron_tier_c_boundary)
 ]
 
-/-- `Vibe.Frontier10InducedUVAndQualia` (6 headline theorems). -/
-private def manifest_Frontier10InducedUVAndQualia : List Unit := [
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_induced_uv_stiffness_and_regulator_sensitivity),
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_wf4_coherent_cp_cancellation_and_zero_variance),
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_tomboulis_mk_decimation_monotonicity),
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_z9_qualia_orthogonal_decomposition),
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_slice12_petz_flm_threshold),
-  checkHeadline (@Vibe.Frontier10.thm_f10_iq_tier_c_irreducible_boundaries_synthesis)
+/-- `Vibe.InducedUVAndQualia` (6 headline theorems). -/
+private def manifest_InducedUVAndQualia : List Unit := [
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_induced_uv_stiffness_and_regulator_sensitivity),
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_wf4_coherent_cp_cancellation_and_zero_variance),
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_tomboulis_mk_decimation_monotonicity),
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_z9_qualia_orthogonal_decomposition),
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_slice12_petz_flm_threshold),
+  checkHeadline (@Vibe.InducedUVAndQualia.thm_iq_tier_c_irreducible_boundaries_synthesis)
 ]
 
 /-- `Vibe.MultiscaleHierarchies` (8 headline theorems). -/
@@ -1548,7 +1548,7 @@ private def manifest_BornWaveguideHardwareClosure : List Unit := [
   checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_gleason_additivity_forces_born_q2),
   checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_ba137_slice12_native_ms_gate_budget),
   checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_pci_valence_blinded_power_guarantee),
-  checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_global_19_frontier_status_partition),
+  checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_global_epistemic_status_partition),
   checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_tier_c_irreducible_scientific_boundaries)
 ]
 
@@ -1643,28 +1643,28 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_TracklessAndSpectralClosure.length +
   manifest_StandardModelPrecision.length +
   manifest_FlavorAndHiggsClosure.length +
-  manifest_FrontierLorentzYMCC.length +
-  manifest_FrontierUVFlavorExperience.length +
-  manifest_Frontier8LorentzBoost.length +
-  manifest_Frontier8YMSymanzikMC.length +
-  manifest_Frontier8BareCoupling.length +
-  manifest_Frontier8DynamicalCC.length +
-  manifest_Frontier8DiscreteFlavor.length +
-  manifest_Frontier8EmpiricalValence.length +
-  manifest_Frontier9LorentzPoincare.length +
-  manifest_Frontier9YMContinuumReduction.length +
-  manifest_Frontier9D4PerturbationCoupling.length +
-  manifest_Frontier9CosmoBackreaction.length +
-  manifest_Frontier9YukawaHierarchy.length +
-  manifest_Frontier9QualiaIndependence.length +
-  manifest_Frontier10SpectralAlgebraicity.length +
-  manifest_Frontier10CurvedHoneycombBridge.length +
-  manifest_Frontier10NonlinearGravityGR.length +
-  manifest_Frontier10CosmoDarkSector.length +
-  manifest_Frontier10DynSMGAndQCD.length +
-  manifest_Frontier10ModularFlavorHiggs.length +
-  manifest_Frontier10BellVacuumAtomic.length +
-  manifest_Frontier10InducedUVAndQualia.length +
+  manifest_LorentzYMUnimodularCC.length +
+  manifest_UVFlavorExperience.length +
+  manifest_LorentzBoost.length +
+  manifest_YMSymanzikMC.length +
+  manifest_BareCoupling.length +
+  manifest_DynamicalCC.length +
+  manifest_DiscreteFlavor.length +
+  manifest_EmpiricalValence.length +
+  manifest_LorentzPoincare.length +
+  manifest_YMContinuumReduction.length +
+  manifest_D4PerturbationCoupling.length +
+  manifest_CosmoBackreaction.length +
+  manifest_YukawaHierarchy.length +
+  manifest_QualiaIndependence.length +
+  manifest_SpectralAlgebraicity.length +
+  manifest_CurvedHoneycombBridge.length +
+  manifest_NonlinearGravityGR.length +
+  manifest_CosmoDarkSector.length +
+  manifest_DynSMGAndQCD.length +
+  manifest_ModularFlavorHiggs.length +
+  manifest_BellVacuumAtomic.length +
+  manifest_InducedUVAndQualia.length +
   manifest_MultiscaleHierarchies.length +
   manifest_BareUMultiBodySpin1.length +
   manifest_SpectralBlockMassGap.length +
