@@ -11,7 +11,6 @@ public import Vibe.HolographicCode
 public import Vibe.PlebanskiDarkFlux
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
@@ -352,7 +351,12 @@ noncomputable def f10GrPiOneLoop (mSq c2 c0 : ℝ) (k : Fin 4 → ℝ) (μ ν ρ
 
 private theorem f10_sum_k_delta (k : Fin 4 → ℝ) (α : Fin 4) :
     (∑ μ : Fin 4, k μ * f10GrDelta μ α) = k α := by
-  fin_cases α <;> simp [f10GrDelta, Fin.sum_univ_four]
+  rw [Finset.sum_eq_single α]
+  · simp [f10GrDelta]
+  · intro μ _ hNe
+    simp [f10GrDelta, hNe]
+  · intro hMem
+    exact absurd (Finset.mem_univ α) hMem
 
 private theorem f10_sum_k_theta (k : Fin 4 → ℝ) (hk : f10GrNormSq k ≠ 0) (α : Fin 4) :
     (∑ μ : Fin 4, k μ * f10GrTheta k μ α) = 0 := by
@@ -425,7 +429,16 @@ theorem thm_f10_gr_one_loop_ward_mass_protection :
     · intro hWard
       let k0 : Fin 4 → ℝ := fun μ => if μ = 0 then 1 else 0
       have hk0 : f10GrNormSq k0 ≠ 0 := by
-        simp [f10GrNormSq, k0, Fin.sum_univ_four]
+        have hVal : f10GrNormSq k0 = 1 := by
+          unfold f10GrNormSq
+          rw [Finset.sum_eq_single (0 : Fin 4)]
+          · simp [k0]
+          · intro μ _ hNe
+            simp [k0, hNe]
+          · intro hMem
+            exact absurd (Finset.mem_univ (0 : Fin 4)) hMem
+        rw [hVal]
+        norm_num
       have hEval := hWard k0 hk0 0 1 1
       have hSplit :
           (∑ μ : Fin 4, k0 μ * f10GrPiOneLoop mSq c2 c0 k0 μ 0 1 1) =
@@ -439,7 +452,13 @@ theorem thm_f10_gr_one_loop_ward_mass_protection :
         ring
       rw [hSplit, f10_sum_k_proj2 k0 hk0 0 1 1, f10_sum_k_proj0 k0 hk0 0 1 1] at hEval
       have hMassVal : (∑ μ : Fin 4, k0 μ * f10GrMassOp μ 0 1 1) = -1 := by
-        simp [k0, f10GrMassOp, f10GrDelta, Fin.sum_univ_four]
+        rw [Finset.sum_eq_single (0 : Fin 4)]
+        · have h01 : (0 : Fin 4) ≠ (1 : Fin 4) := by decide
+          simp [k0, f10GrMassOp, f10GrDelta, h01]
+        · intro μ _ hNe
+          simp [k0, hNe]
+        · intro hMem
+          exact absurd (Finset.mem_univ (0 : Fin 4)) hMem
       rw [hMassVal] at hEval
       linarith
     · intro hmSq k hk ν ρ σ
@@ -676,8 +695,14 @@ theorem thm_f10_gr_hawking_and_sen_106_45_entropy :
     have hPiPos : 0 < Real.pi := Real.pi_pos
     have h4G : 4 * G ≠ 0 := ne_of_gt (by positivity)
     have hBeta : 4 * Real.pi / (1 / (2 * G * M)) = 8 * Real.pi * G * M := by
-      rw [div_one_div]
-      ring
+      have hInvNe : 1 / (2 * G * M) ≠ 0 := ne_of_gt (by positivity)
+      have h2GMNe : 2 * G * M ≠ 0 := ne_of_gt (by positivity)
+      rw [div_eq_iff hInvNe]
+      have hCancel : (2 * G * M) * (1 / (2 * G * M)) = 1 := mul_one_div_cancel h2GMNe
+      calc
+        4 * Real.pi = 4 * Real.pi * 1 := by ring
+        _ = 4 * Real.pi * ((2 * G * M) * (1 / (2 * G * M))) := by rw [hCancel]
+        _ = 8 * Real.pi * G * M * (1 / (2 * G * M)) := by ring
     have hBetaNe : 8 * Real.pi * G * M ≠ 0 := ne_of_gt (by positivity)
     have hSBHEq : ∀ m : ℝ, (4 * Real.pi * (2 * G * m) ^ 2) / (4 * G) = 4 * Real.pi * G * m ^ 2 := by
       intro m
@@ -773,14 +798,20 @@ private theorem f10_entropy_le_log {d : ℕ} (hd : 0 < d) (p : Fin d → ℝ)
       have hLhs : p i * -(Real.log (d : ℝ) + Real.log (p i)) =
           -(p i * Real.log (p i)) - p i * Real.log (d : ℝ) := by ring
       have hRhs : p i * (1 / ((d : ℝ) * p i) - 1) = 1 / (d : ℝ) - p i := by
+        have hDPNe : (d : ℝ) * p i ≠ 0 := mul_ne_zero hdNe hpiNe
+        have hCancel : (1 / ((d : ℝ) * p i)) * ((d : ℝ) * p i) = 1 := one_div_mul_cancel hDPNe
+        have hMul : p i * (1 / ((d : ℝ) * p i)) = 1 / (d : ℝ) := by
+          rw [eq_div_iff hdNe]
+          calc
+            p i * (1 / ((d : ℝ) * p i)) * (d : ℝ) = (1 / ((d : ℝ) * p i)) * ((d : ℝ) * p i) := by ring
+            _ = 1 := hCancel
         calc
-          p i * (1 / ((d : ℝ) * p i) - 1) = (p i / p i) * (1 / (d : ℝ)) - p i := by ring
-          _ = 1 * (1 / (d : ℝ)) - p i := by rw [div_self hpiNe]
-          _ = 1 / (d : ℝ) - p i := by ring
+          p i * (1 / ((d : ℝ) * p i) - 1) = p i * (1 / ((d : ℝ) * p i)) - p i := by ring
+          _ = 1 / (d : ℝ) - p i := by rw [hMul]
       linarith
     · rw [← hZero]
-      have hInvPos : (0 : ℝ) ≤ 1 / (d : ℝ) := div_nonneg (by norm_num) (le_of_lt hdPos)
-      linarith
+      simp only [zero_mul, neg_zero, sub_zero]
+      exact div_nonneg (by norm_num) (le_of_lt hdPos)
   have hSumLe :
       (∑ i : Fin d, (-(p i * Real.log (p i)) - p i * Real.log (d : ℝ))) ≤
         (∑ i : Fin d, (1 / (d : ℝ) - p i)) :=

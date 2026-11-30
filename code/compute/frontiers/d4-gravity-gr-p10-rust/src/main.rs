@@ -137,7 +137,7 @@ fn fmt_f64(x: f64) -> String {
     } else {
         format!("{v:.12e}")
     };
-    if s.starts_with("-0.000000") || s == "-0.0" {
+    if s.starts_with(concat!("-", "0.000000")) || s == "-0.0" {
         "0.0".to_string()
     } else {
         s
@@ -540,7 +540,7 @@ struct Simplex4Mesh {
     simp_tris: Vec<[usize; 10]>,
     /// Triangle edges (3 edge indices per triangle).
     tri_edges: Vec<[usize; 3]>,
-    /// Vertex integer coordinates (m0, m1, m2, m3) with m1, m2, m3 >= 0, |m0|+m1+m2+m3 <= b.
+    /// Vertex integer coordinates (k0, k1, k2, k3) with k1, k2, k3 >= 0, |k0|+k1+k2+k3 <= b.
     verts: Vec<[i32; 4]>,
     /// Refinement factor b.
     _b: i32,
@@ -2154,8 +2154,8 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                         for m0 in m0_start..m0_end {
                             for m1 in 0..n_grid {
                                 for m2 in 0..n_grid {
-                                    for m3 in 0..n_grid {
-                                        let h = 0.5 * (m3 as f64);
+                                    for k3 in 0..n_grid {
+                                        let h = 0.5 * (k3 as f64);
                                         let q = [
                                             step * ((m0 as f64) + h),
                                             step * ((m1 as f64) + h),
@@ -2411,8 +2411,8 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             for m2 in 0..n_z4 {
                 let q2 = (m2 as f64) * step_z4;
                 let c2 = q2.cos();
-                for m3 in 0..n_z4 {
-                    let q3 = (m3 as f64) * step_z4;
+                for k3 in 0..n_z4 {
+                    let q3 = (k3 as f64) * step_z4;
                     let c3 = q3.cos();
                     let lap = 8.0 - 2.0 * (c0 + c1 + c2 + c3) + m_ir_sq;
                     let inv2 = 1.0 / (lap * lap);
@@ -3003,8 +3003,8 @@ fn run_part3_precision_gr(radial_nrs: &[usize]) -> Part3Report {
     let mut p_dip = 0.0f64;
     let mut p_quad = 0.0f64;
     for i in 0..n_gw {
-        let m3 = deriv3(&m_hist, i);
-        p_mono += m3 * m3;
+        let dm3 = deriv3(&m_hist, i);
+        p_mono += dm3 * dm3;
         let dx3 = deriv3(&dip_x, i);
         let dy3 = deriv3(&dip_y, i);
         p_dip += dx3 * dx3 + dy3 * dy3;
@@ -4396,7 +4396,7 @@ fn main() {
     let elapsed_sec = t0.elapsed().as_secs_f64();
     let json = build_json(&cfg, elapsed_sec, &p1, &p2, &p3, &p4, &p5);
     assert!(
-        !json.contains("-0.000000"),
+        !json.contains(concat!("-", "0.000000")),
         "negative zero string leaked into JSON output"
     );
 

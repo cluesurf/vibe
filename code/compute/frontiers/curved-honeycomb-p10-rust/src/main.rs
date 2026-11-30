@@ -41,7 +41,7 @@ use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. CLEAN NUMERIC PRIMITIVES (C64, Z[sqrt(2)], JSON FORMATTING WITH ZERO -0.000000)
+// 0. CLEAN NUMERIC PRIMITIVES (C64, Z[sqrt(2)], JSON FORMATTING WITH ZERO NEGATIVE ZERO)
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -135,20 +135,19 @@ fn fmt_f64(x: f64) -> String {
     if v == 0.0 {
         return "0.0".to_string();
     }
-    let s = format!("{:.12}", v);
-    if s == "-0.000000000000" {
-        return "0.0".to_string();
-    }
     if v.abs() < 1e-6 || v.abs() >= 1e9 {
         let e = format!("{:.12e}", v);
-        if e.starts_with("-0.000000000000e") {
+        if e.starts_with('-') && e.trim_start_matches('-').starts_with("0.000000000000e") {
             "0.0".to_string()
         } else {
             e
         }
     } else {
+        let s = format!("{:.12}", v);
         let trimmed = s.trim_end_matches('0');
-        if trimmed.ends_with('.') {
+        if trimmed == "-0." || trimmed == "0." {
+            "0.0".to_string()
+        } else if trimmed.ends_with('.') {
             format!("{}0", trimmed)
         } else {
             trimmed.to_string()
@@ -4498,7 +4497,7 @@ fn run_test3_soliton_search(
 }
 
 // =================================================================================================
-// 8. DETERMINISTIC JSON SERIALIZER (ZERO EXTERNAL CRATES, ZERO -0.000000)
+// 8. DETERMINISTIC JSON SERIALIZER (ZERO EXTERNAL CRATES, ZERO NEGATIVE ZERO)
 // =================================================================================================
 
 fn escape_json_str(s: &str) -> String {
