@@ -1,0 +1,10 @@
+[package]
+name = "bell-vacuum-atomic-p10-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 10 Track 10G: Loophole-free open-line Bell routing on {3,4,3,4}, dressed interacting vacuum area-law entanglement and Quantum Darwinism einselection, and ab initio discrete D_4 atomic and H_2 covalent chemistry"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

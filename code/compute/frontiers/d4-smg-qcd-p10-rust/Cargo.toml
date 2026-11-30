@@ -1,0 +1,10 @@
+[package]
+name = "d4-smg-qcd-p10-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 10 Track 10E (WP-2 & WP-6): Fluctuating 4D D_4 SU(2)_L chiral gauge-SMG Monte Carlo, unquenched N_f = 2+1 D_4 lattice QCD HMC (static potential, spectroscopy, GMOR, finite-T crossover & Wilson flow), and 3D D_4 EFT deuteron vs dineutron binding"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
