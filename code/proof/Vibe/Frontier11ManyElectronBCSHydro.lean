@@ -161,26 +161,28 @@ private theorem f11_mh_fin_exists_min :
       · refine ⟨j0.succ, fun i => Fin.cases (le_of_lt hGt) (fun j => hj0 j) i⟩
 
 private theorem f11_mh_rayleigh_ritz_symmetric {m : ℕ}
-    (H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) (hSym : Hᵀ = H) :
+    (H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) (hSym : Matrix.transpose H = H) :
     ∃ (E0 : ℝ) (psi0 : Fin (m + 1) → ℝ),
-      H *ᵥ psi0 = E0 • psi0 ∧
-      psi0 ⬝ᵥ psi0 = 1 ∧
-      (psi0 ⬝ᵥ (H *ᵥ psi0)) / (psi0 ⬝ᵥ psi0) = E0 ∧
-      (∀ psi : Fin (m + 1) → ℝ, E0 * (psi ⬝ᵥ psi) ≤ psi ⬝ᵥ (H *ᵥ psi)) ∧
-      (∀ psi : Fin (m + 1) → ℝ, 0 < psi ⬝ᵥ psi → E0 ≤ (psi ⬝ᵥ (H *ᵥ psi)) / (psi ⬝ᵥ psi)) ∧
-      (∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < v ⬝ᵥ v → H *ᵥ v = lam • v → E0 ≤ lam) := by
+      Matrix.mulVec H psi0 = E0 • psi0 ∧
+      dotProduct psi0 psi0 = 1 ∧
+      (dotProduct psi0 (Matrix.mulVec H psi0)) / (dotProduct psi0 psi0) = E0 ∧
+      (∀ psi : Fin (m + 1) → ℝ, E0 * (dotProduct psi psi) ≤ dotProduct psi (Matrix.mulVec H psi)) ∧
+      (∀ psi : Fin (m + 1) → ℝ, 0 < dotProduct psi psi →
+        E0 ≤ (dotProduct psi (Matrix.mulVec H psi)) / (dotProduct psi psi)) ∧
+      (∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < dotProduct v v →
+        Matrix.mulVec H v = lam • v → E0 ≤ lam) := by
   have hH : H.IsHermitian := (Matrix.conjTranspose_eq_transpose_of_trivial H).trans hSym
   set U : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
     (hH.eigenvectorUnitary : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ)
-  have hUT : star U = Uᵀ := by
+  have hUT : star U = Matrix.transpose U := by
     rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
-  have hUTU : Uᵀ * U = 1 := by
+  have hUTU : Matrix.transpose U * U = 1 := by
     rw [← hUT]
     exact Unitary.coe_star_mul_self hH.eigenvectorUnitary
-  have hUUT : U * Uᵀ = 1 := by
+  have hUUT : U * Matrix.transpose U = 1 := by
     rw [← hUT]
     exact Unitary.coe_mul_star_self hH.eigenvectorUnitary
-  have hSpec : H = U * Matrix.diagonal hH.eigenvalues * Uᵀ := by
+  have hSpec : H = U * Matrix.diagonal hH.eigenvalues * Matrix.transpose U := by
     have h := hH.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply, RCLike.ofReal_real_eq_id, Function.id_comp] at h
     change H = U * Matrix.diagonal hH.eigenvalues * star U at h
@@ -189,58 +191,74 @@ private theorem f11_mh_rayleigh_ritz_symmetric {m : ℕ}
   obtain ⟨i0, hi0⟩ := f11_mh_fin_exists_min m hH.eigenvalues
   let E0 : ℝ := hH.eigenvalues i0
   have hE0Le : ∀ i : Fin (m + 1), E0 ≤ hH.eigenvalues i := hi0
-  let psi0 : Fin (m + 1) → ℝ := U *ᵥ Pi.single i0 (1 : ℝ)
-  have hVecMulU : ∀ v : Fin (m + 1) → ℝ, v ᵥ* U = Uᵀ *ᵥ v := by
+  let psi0 : Fin (m + 1) → ℝ := Matrix.mulVec U (Pi.single i0 (1 : ℝ))
+  have hVecMulU : ∀ v : Fin (m + 1) → ℝ, Matrix.vecMul v U = Matrix.mulVec (Matrix.transpose U) v := by
     intro v
-    have h := Matrix.vecMul_transpose Uᵀ v
+    have h := Matrix.vecMul_transpose (Matrix.transpose U) v
     rw [Matrix.transpose_transpose] at h
     exact h
-  have hUTPsi0 : Uᵀ *ᵥ psi0 = Pi.single i0 (1 : ℝ) := by
+  have hUTPsi0 : Matrix.mulVec (Matrix.transpose U) psi0 = Pi.single i0 (1 : ℝ) := by
     dsimp only [psi0]
     rw [Matrix.mulVec_mulVec, hUTU, Matrix.one_mulVec]
   have hDiagSingle :
-      Matrix.diagonal hH.eigenvalues *ᵥ Pi.single i0 (1 : ℝ) = E0 • Pi.single i0 (1 : ℝ) := by
+      Matrix.mulVec (Matrix.diagonal hH.eigenvalues) (Pi.single i0 (1 : ℝ)) =
+        E0 • Pi.single i0 (1 : ℝ) := by
     ext i
     rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
     by_cases hi : i = i0
     · subst hi
       simp only [Pi.single_eq_same, mul_one, E0]
     · simp only [Pi.single_eq_of_ne hi, mul_zero]
-  have hEigen0 : H *ᵥ psi0 = E0 • psi0 := by
+  have hEigen0 : Matrix.mulVec H psi0 = E0 • psi0 := by
     rw [hSpec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hUTPsi0, hDiagSingle,
       Matrix.mulVec_smul]
-  have hNorm0 : psi0 ⬝ᵥ psi0 = 1 := by
+  have hNorm0 : dotProduct psi0 psi0 = 1 := by
     calc
-      psi0 ⬝ᵥ psi0 = (U *ᵥ Pi.single i0 (1 : ℝ)) ⬝ᵥ psi0 := rfl
-      _ = (Pi.single i0 (1 : ℝ) ᵥ* Uᵀ) ⬝ᵥ psi0 := by rw [← Matrix.vecMul_transpose]
-      _ = Pi.single i0 (1 : ℝ) ⬝ᵥ (Uᵀ *ᵥ psi0) := (Matrix.dotProduct_mulVec _ _ _).symm
-      _ = Pi.single i0 (1 : ℝ) ⬝ᵥ Pi.single i0 (1 : ℝ) := by rw [hUTPsi0]
+      dotProduct psi0 psi0 = dotProduct (Matrix.mulVec U (Pi.single i0 (1 : ℝ))) psi0 := rfl
+      _ = dotProduct (Matrix.vecMul (Pi.single i0 (1 : ℝ)) (Matrix.transpose U)) psi0 := by
+          rw [← Matrix.vecMul_transpose]
+      _ = dotProduct (Pi.single i0 (1 : ℝ)) (Matrix.mulVec (Matrix.transpose U) psi0) :=
+          (Matrix.dotProduct_mulVec _ _ _).symm
+      _ = dotProduct (Pi.single i0 (1 : ℝ)) (Pi.single i0 (1 : ℝ)) := by rw [hUTPsi0]
       _ = 1 := by rw [single_dotProduct, Pi.single_eq_same, mul_one]
-  have hRay0 : (psi0 ⬝ᵥ (H *ᵥ psi0)) / (psi0 ⬝ᵥ psi0) = E0 := by
+  have hRay0 : (dotProduct psi0 (Matrix.mulVec H psi0)) / (dotProduct psi0 psi0) = E0 := by
     rw [hEigen0, dotProduct_smul, smul_eq_mul, hNorm0, mul_one, div_one]
-  have hQuadBound : ∀ psi : Fin (m + 1) → ℝ, E0 * (psi ⬝ᵥ psi) ≤ psi ⬝ᵥ (H *ᵥ psi) := by
+  have hQuadBound :
+      ∀ psi : Fin (m + 1) → ℝ, E0 * (dotProduct psi psi) ≤ dotProduct psi (Matrix.mulVec H psi) := by
     intro psi
-    let y : Fin (m + 1) → ℝ := Uᵀ *ᵥ psi
-    have hNormEq : psi ⬝ᵥ psi = ∑ i : Fin (m + 1), y i ^ 2 := by
-      have h1 : y ⬝ᵥ y = psi ⬝ᵥ psi := by
+    let y : Fin (m + 1) → ℝ := Matrix.mulVec (Matrix.transpose U) psi
+    have hNormEq : dotProduct psi psi = ∑ i : Fin (m + 1), y i ^ 2 := by
+      have h1 : dotProduct y y = dotProduct psi psi := by
         calc
-          y ⬝ᵥ y = (psi ᵥ* U) ⬝ᵥ (Uᵀ *ᵥ psi) := by rw [← hVecMulU psi]
-          _ = psi ⬝ᵥ (U *ᵥ (Uᵀ *ᵥ psi)) := (Matrix.dotProduct_mulVec psi U (Uᵀ *ᵥ psi)).symm
-          _ = psi ⬝ᵥ ((U * Uᵀ) *ᵥ psi) := by rw [Matrix.mulVec_mulVec]
-          _ = psi ⬝ᵥ psi := by rw [hUUT, Matrix.one_mulVec]
+          dotProduct y y = dotProduct (Matrix.vecMul psi U) y := by
+              congr 1
+              exact (hVecMulU psi).symm
+          _ = dotProduct psi (Matrix.mulVec U y) :=
+              (Matrix.dotProduct_mulVec psi U y).symm
+          _ = dotProduct psi (Matrix.mulVec (U * Matrix.transpose U) psi) := by
+              dsimp only [y]
+              rw [Matrix.mulVec_mulVec]
+          _ = dotProduct psi psi := by rw [hUUT, Matrix.one_mulVec]
       rw [← h1]
       unfold dotProduct
       refine Finset.sum_congr rfl fun i _ => ?_
       ring
-    have hQuadEq : psi ⬝ᵥ (H *ᵥ psi) = ∑ i : Fin (m + 1), hH.eigenvalues i * y i ^ 2 := by
-      have h1 : psi ⬝ᵥ (H *ᵥ psi) = y ⬝ᵥ (Matrix.diagonal hH.eigenvalues *ᵥ y) := by
+    have hQuadEq : dotProduct psi (Matrix.mulVec H psi) = ∑ i : Fin (m + 1), hH.eigenvalues i * y i ^ 2 := by
+      have h1 : dotProduct psi (Matrix.mulVec H psi) =
+          dotProduct y (Matrix.mulVec (Matrix.diagonal hH.eigenvalues) y) := by
         calc
-          psi ⬝ᵥ (H *ᵥ psi)
-              = psi ⬝ᵥ ((U * Matrix.diagonal hH.eigenvalues * Uᵀ) *ᵥ psi) := by rw [hSpec]
-          _ = psi ⬝ᵥ (U *ᵥ (Matrix.diagonal hH.eigenvalues *ᵥ y)) := by
+          dotProduct psi (Matrix.mulVec H psi)
+              = dotProduct psi
+                  (Matrix.mulVec (U * Matrix.diagonal hH.eigenvalues * Matrix.transpose U) psi) := by
+                rw [hSpec]
+          _ = dotProduct psi (Matrix.mulVec U (Matrix.mulVec (Matrix.diagonal hH.eigenvalues) y)) := by
+              dsimp only [y]
               rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-          _ = (psi ᵥ* U) ⬝ᵥ (Matrix.diagonal hH.eigenvalues *ᵥ y) := Matrix.dotProduct_mulVec _ _ _
-          _ = y ⬝ᵥ (Matrix.diagonal hH.eigenvalues *ᵥ y) := by rw [hVecMulU psi]
+          _ = dotProduct (Matrix.vecMul psi U) (Matrix.mulVec (Matrix.diagonal hH.eigenvalues) y) :=
+              Matrix.dotProduct_mulVec _ _ _
+          _ = dotProduct y (Matrix.mulVec (Matrix.diagonal hH.eigenvalues) y) := by
+              congr 1
+              exact hVecMulU psi
       rw [h1]
       unfold dotProduct
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -250,11 +268,13 @@ private theorem f11_mh_rayleigh_ritz_symmetric {m : ℕ}
     refine Finset.sum_le_sum fun i _ => ?_
     exact mul_le_mul_of_nonneg_right (hE0Le i) (sq_nonneg (y i))
   have hDivBound :
-      ∀ psi : Fin (m + 1) → ℝ, 0 < psi ⬝ᵥ psi → E0 ≤ (psi ⬝ᵥ (H *ᵥ psi)) / (psi ⬝ᵥ psi) := by
+      ∀ psi : Fin (m + 1) → ℝ, 0 < dotProduct psi psi →
+        E0 ≤ (dotProduct psi (Matrix.mulVec H psi)) / (dotProduct psi psi) := by
     intro psi hPos
     exact (le_div_iff₀ hPos).mpr (hQuadBound psi)
   have hEigBound :
-      ∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < v ⬝ᵥ v → H *ᵥ v = lam • v → E0 ≤ lam := by
+      ∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < dotProduct v v →
+        Matrix.mulVec H v = lam • v → E0 ≤ lam := by
     intro lam v hPos hEv
     have hB := hDivBound v hPos
     rw [hEv, dotProduct_smul, smul_eq_mul, mul_div_cancel_right₀ lam (ne_of_gt hPos)] at hB
@@ -263,10 +283,10 @@ private theorem f11_mh_rayleigh_ritz_symmetric {m : ℕ}
 
 /-- Headline 1 (Finite-Dimensional Rayleigh-Ritz Variational Principle & Slater-Condon Exchange):
     1. For EVERY dimension `m + 1` and EVERY real symmetric Hamiltonian matrix
-       `H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ` (`Hᵀ = H`), there exists a ground-state energy
-       `E₀` and unit eigenvector `ψ₀` (`H *ᵥ ψ₀ = E₀ • ψ₀`, `ψ₀ ⬝ᵥ ψ₀ = 1`) satisfying
-       `E₀ ≤ (ψ ⬝ᵥ (H *ᵥ ψ)) / (ψ ⬝ᵥ ψ)` for EVERY nonzero trial vector `ψ`, attaining exact
-       equality at `ψ₀`, and bounding every eigenvalue of `H` from below.
+       `H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ` (`Matrix.transpose H = H`), there exists a
+       ground-state energy `E₀` and unit eigenvector `ψ₀` (`H *ᵥ ψ₀ = E₀ • ψ₀`, `ψ₀ ⬝ᵥ ψ₀ = 1`)
+       satisfying `E₀ ≤ (ψ ⬝ᵥ (H *ᵥ ψ)) / (ψ ⬝ᵥ ψ)` for EVERY nonzero trial vector `ψ`, attaining
+       exact equality at `ψ₀`, and bounding every eigenvalue of `H` from below.
     2. For ANY finite basis and ANY nonnegative factored two-electron interaction kernel
        `W(i, j) = ∑_m L(i, m) L(j, m)` (`L(i, m) ≥ 0`), the exact exchange integral `K_ab` and
        Coulomb integral `J_ab` satisfy `0 ≤ K_ab ≤ J_ab`.
@@ -274,14 +294,16 @@ private theorem f11_mh_rayleigh_ritz_symmetric {m : ℕ}
        `E_singlet - E_triplet = 2 K`, and whenever `0 ≤ K ≤ J`,
        `E_0 ≤ E_triplet = E_0 + J - K ≤ E_0 + J + K = E_singlet` (strict when `K > 0`). -/
 theorem thm_f11_mh_hartree_fock_variational_energy_bound :
-    (∀ (m : ℕ) (H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ), Hᵀ = H →
+    (∀ (m : ℕ) (H : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ), Matrix.transpose H = H →
       ∃ (E0 : ℝ) (psi0 : Fin (m + 1) → ℝ),
-        H *ᵥ psi0 = E0 • psi0 ∧
-        psi0 ⬝ᵥ psi0 = 1 ∧
-        (psi0 ⬝ᵥ (H *ᵥ psi0)) / (psi0 ⬝ᵥ psi0) = E0 ∧
-        (∀ psi : Fin (m + 1) → ℝ, E0 * (psi ⬝ᵥ psi) ≤ psi ⬝ᵥ (H *ᵥ psi)) ∧
-        (∀ psi : Fin (m + 1) → ℝ, 0 < psi ⬝ᵥ psi → E0 ≤ (psi ⬝ᵥ (H *ᵥ psi)) / (psi ⬝ᵥ psi)) ∧
-        (∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < v ⬝ᵥ v → H *ᵥ v = lam • v → E0 ≤ lam)) ∧
+        Matrix.mulVec H psi0 = E0 • psi0 ∧
+        dotProduct psi0 psi0 = 1 ∧
+        (dotProduct psi0 (Matrix.mulVec H psi0)) / (dotProduct psi0 psi0) = E0 ∧
+        (∀ psi : Fin (m + 1) → ℝ, E0 * (dotProduct psi psi) ≤ dotProduct psi (Matrix.mulVec H psi)) ∧
+        (∀ psi : Fin (m + 1) → ℝ, 0 < dotProduct psi psi →
+          E0 ≤ (dotProduct psi (Matrix.mulVec H psi)) / (dotProduct psi psi)) ∧
+        (∀ (lam : ℝ) (v : Fin (m + 1) → ℝ), 0 < dotProduct v v →
+          Matrix.mulVec H v = lam • v → E0 ≤ lam)) ∧
     (∀ (d r : ℕ) (phiA phiB : Fin d → ℝ) (L : Fin d → Fin r → ℝ),
       (∀ i m, 0 ≤ L i m) →
       0 ≤ f11MhExchangeK phiA phiB L ∧
@@ -830,8 +852,9 @@ theorem thm_f11_mh_bcs_bogoliubov_gap_and_cooper_pairing :
     have hExpPos : 0 < Real.exp (-(1 / (N0 * V))) := Real.exp_pos _
     have hInvPos : 0 < 1 / (N0 * V) := div_pos zero_lt_one (mul_pos hN0 hV)
     have hExpLt1 : Real.exp (-(1 / (N0 * V))) < 1 := by
-      rw [← Real.exp_zero]
-      exact Real.exp_lt_exp.mpr (by linarith)
+      calc
+        Real.exp (-(1 / (N0 * V))) < Real.exp 0 := Real.exp_lt_exp.mpr (by linarith)
+        _ = 1 := Real.exp_zero
     exact ⟨by positivity, by nlinarith⟩
   · intro omegaD N0 V1 V2 hOm hN0 hV1 hV12
     unfold f11MhBcsWeakGap
@@ -907,7 +930,7 @@ def f11MhD4Q25Vec (q : Fin 25) (μ : Fin 4) : ℝ :=
   | ⟨k + 1, hk⟩ => f11MhD4Root ⟨k, Nat.lt_of_succ_lt_succ hk⟩ μ
 
 /-- Exact Chapman-Enskog lattice-Boltzmann shear viscosity `ν = c_s² (τ - 1 / 2)`. -/
-def f11MhLbmNu (csSq tau : ℝ) : ℝ :=
+noncomputable def f11MhLbmNu (csSq tau : ℝ) : ℝ :=
   csSq * (tau - 1 / 2)
 
 private theorem f11_mh_cast_delta (μ ν : Fin 4) :
@@ -922,8 +945,8 @@ private theorem f11_mh_d4_root_neg_pair (k : Fin 12) (μ : Fin 4) :
     f11MhD4RootInt (Fin.natAdd 12 k) μ = -f11MhD4PosRootCoord k.val μ.val := by
   constructor
   · unfold f11MhD4RootInt
-    have hLt : (Fin.castAdd 12 k).val < 12 := k.isLt
-    simp only [hLt, ↓reduceIte, Fin.val_castAdd]
+    have hk : k.val < 12 := k.isLt
+    simp only [Fin.val_castAdd, hk, ↓reduceIte]
   · unfold f11MhD4RootInt
     have hGe : ¬ (Fin.natAdd 12 k).val < 12 := by
       simp only [Fin.val_natAdd]
@@ -1441,7 +1464,6 @@ theorem thm_f11_mh_tier_c_strongly_correlated_matter_boundary :
             _ = (M / (y0 + M)) * 1 := by rw [mul_div_cancel₀ 1 hCy0Ne]
             _ = M / (y0 + M) := mul_one _
         rw [hCancel]
-        symm
         rw [eq_div_iff hSumNe, sub_mul, one_mul, div_mul_cancel₀ M hSumNe]
         ring
       have hValEq : f11MhEnstrophyBlowup C y0 t = y0 + M := by

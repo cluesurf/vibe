@@ -214,10 +214,9 @@ private theorem f11bu_sum_ite_two {n : ℕ} {j k : Fin n} (hjk : j ≠ k) (a b c
         c + ((if i = j then a - c else 0) + (if i = k then b - c else 0)) := by
     intro i
     by_cases hij : i = j
-    · have hik : i ≠ k := fun h => hjk (hij.symm.trans h)
-      simp only [hij, hik, ↓reduceIte]; ring
+    · simp only [hij, hjk, ↓reduceIte]; ring
     · by_cases hik : i = k
-      · simp only [hij, hik, ↓reduceIte]; ring
+      · simp only [hik, Ne.symm hjk, ↓reduceIte]; ring
       · simp only [hij, hik, ↓reduceIte]; ring
   have hCongr :
       (∑ i : Fin n, if i = j then a else if i = k then b else c) =
@@ -344,7 +343,7 @@ private theorem f11bu_zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   | succ k =>
     cases k with
     | zero => exact Or.inr rfl
-    | succ _ => omega
+    | succ _ => exact absurd (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ hv)) (Nat.not_lt_zero _)
 
 private theorem f11bu_paritySign_ne_of_ne {a b : ZMod 2} (hab : a ≠ b) :
     f11BuParitySign a = -f11BuParitySign b := by
@@ -462,9 +461,12 @@ theorem thm_f11_bu_line_parity_transverse_obstruction :
   · intro L c l₁ l₂ m
     unfold f11BuPairHopCount
     have h2 : (2 : ZMod 2) = 0 := by decide
-    by_cases h2m : m = l₂ <;> by_cases h1m : m = l₁ <;>
-      simp only [h2m, h1m, ↓reduceIte, Int.cast_sub, Int.cast_add, Int.cast_zero, Int.cast_ofNat,
-        h2, add_zero, sub_zero]
+    have hIte : ∀ a b : Fin L, ((if a = b then (2 : ℤ) else 0) : ZMod 2) = 0 := by
+      intro a b
+      by_cases h : a = b
+      · rw [ite_eq_left h, Int.cast_ofNat, h2]
+      · rw [ite_eq_right h, Int.cast_zero]
+    rw [Int.cast_sub, Int.cast_add, hIte m l₂, hIte m l₁, add_zero, sub_zero]
   · intro χ l₀ τ r c₀ hOdd t c hZero
     exact ((thm_univ_z216_parity_and_role_multiset_all_time χ).2.2.2.1 l₀ τ r c₀ hOdd t c).2 hZero
 
@@ -605,10 +607,9 @@ theorem thm_f11_bu_mpair_cross_line_scattering_defect :
             refine Finset.sum_congr rfl fun i _ => ?_
             unfold f11BuMPairMat
             by_cases hij : i = j
-            · have hik : i ≠ k := fun h => hjk (hij.symm.trans h)
-              simp only [hij, hik, ↓reduceIte]
+            · simp only [hij, hjk, ↓reduceIte]
             · by_cases hik : i = k
-              · simp only [hij, hik, ↓reduceIte]
+              · simp only [hik, Ne.symm hjk, ↓reduceIte]
               · simp only [hij, hik, ↓reduceIte]
           rw [hCongr, f11bu_sum_ite_two hjk]
           unfold f11CMul f11CConj f11BuMPairKeep f11BuMPairHop
@@ -635,10 +636,9 @@ theorem thm_f11_bu_mpair_cross_line_scattering_defect :
             refine Finset.sum_congr rfl fun i _ => ?_
             unfold f11BuMPairMat
             by_cases hij : i = j
-            · have hik : i ≠ k := fun h => hjk (hij.symm.trans h)
-              simp only [hij, hik, ↓reduceIte]
+            · simp only [hij, hjk, ↓reduceIte]
             · by_cases hik : i = k
-              · simp only [hij, hik, ↓reduceIte]
+              · simp only [hik, Ne.symm hjk, ↓reduceIte]
               · simp only [hij, hik, ↓reduceIte]
           rw [hCongr, f11bu_sum_ite_two hjk]
           unfold f11CMul f11CConj f11BuMPairKeep f11BuMPairHop
@@ -1131,17 +1131,17 @@ theorem thm_f11_bu_dynamical_link_minimal_extension :
     unfold f11BuMatMul f11BuMatDag f11BuMatId f11CSum
     rcases f11bu_fin2_cases j with rfl | rfl <;> rcases f11bu_fin2_cases k with rfl | rfl
     · apply f11c_ext <;>
-        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11COne] <;>
-        nlinarith [hTrig]
+        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11COne]
+      nlinarith [hTrig]
     · apply f11c_ext <;>
-        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11CZero] <;>
-        ring
+        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11CZero]
+      ring
     · apply f11c_ext <;>
-        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11CZero] <;>
-        ring
+        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11CZero]
+      ring
     · apply f11c_ext <;>
-        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11COne] <;>
-        nlinarith [hTrig]
+        simp [Fin.sum_univ_two, f11BuCovHop2, f11CMul, f11CConj, f11COne]
+      nlinarith [hTrig]
   · dsimp only
     have hG0 : ∀ v : Fin 4,
         f11BuGaussWithBg (f11BuPointCharge 0) 0 (fun _ => 0) v = 0 := by
@@ -1167,8 +1167,8 @@ theorem thm_f11_bu_dynamical_link_minimal_extension :
         f11CMul (f11BuCovHop2 α 1 0) (f11BuCovHop2 α 1 0) = ⟨-(Real.sin α ^ 2), 0⟩ := by
       intro α
       apply f11c_ext <;>
-        simp [f11BuCovHop2, f11CMul] <;>
-        ring
+        simp [f11BuCovHop2, f11CMul]
+      ring
     have hProb : ∀ α : ℝ,
         f11CNormSq (f11CMul (f11BuCovHop2 α 1 0) (f11BuCovHop2 α 1 0)) = Real.sin α ^ 4 := by
       intro α

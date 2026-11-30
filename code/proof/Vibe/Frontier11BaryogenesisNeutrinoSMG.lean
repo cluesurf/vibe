@@ -179,7 +179,7 @@ private theorem f11CAbs_scale_phase {r : ℝ} (hr : 0 ≤ r) (φ : ℝ) :
     simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
       f11PhaseC_re, f11PhaseC_im]
     have hCS := Real.cos_sq_add_sin_sq φ
-    nlinarith
+    linear_combination r ^ 2 * hCS
   rw [hSq, Real.sqrt_sq hr]
 
 private theorem f11CAbs_add_le (z w : ℂ) :
@@ -395,7 +395,7 @@ private theorem f11DomQtot_eq :
     f11DomQPlus + f11DomQMinus = Matrix.diagonal ![(0 : ℂ), 0, 2, -2] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [f11DomQPlus, f11DomQMinus, Matrix.add_apply, Matrix.diagonal_apply] <;> norm_num
+    simp [f11DomQPlus, f11DomQMinus, Matrix.add_apply] <;> norm_num
 
 private theorem f11DomWallU_conjTranspose (a b : ℝ) :
     (f11DomWallU a b)ᴴ = (f11DomWallU a b)ᵀ := by
@@ -412,14 +412,12 @@ private theorem f11DomWallU_unitary (a b : ℝ) (hNorm : a ^ 2 + b ^ 2 = 1) :
   refine ⟨?_, ?_⟩
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f11DomWallU, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply,
-        Fin.sum_univ_four]
-    all_goals first | ring | linear_combination hC
+      simp [f11DomWallU, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_four] <;>
+      first | linear_combination hC | ring
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f11DomWallU, Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply,
-        Fin.sum_univ_four]
-    all_goals first | ring | linear_combination hC
+      simp [f11DomWallU, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_four] <;>
+      first | linear_combination hC | ring
 
 private theorem f11DomWallU_comm_Qtot (a b : ℝ) :
     f11DomWallU a b * (f11DomQPlus + f11DomQMinus) =
@@ -427,7 +425,7 @@ private theorem f11DomWallU_comm_Qtot (a b : ℝ) :
   rw [f11DomQtot_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [f11DomWallU, Matrix.mul_apply, Matrix.diagonal_apply, Fin.sum_univ_four]
+    simp [f11DomWallU, Matrix.mul_apply, Matrix.diagonal_apply]
 
 private theorem f11DomWallU_traces (a b : ℝ) :
     Matrix.trace (f11DomWallU a b * f11DomRho0 * (f11DomWallU a b)ᴴ * f11DomQPlus) =
@@ -455,9 +453,11 @@ private theorem f11DomWallU_traces (a b : ℝ) :
   rw [hURhoUT]
   refine ⟨?_, ?_⟩
   · simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, f11DomQPlus, Matrix.diagonal_apply,
-      Fin.sum_univ_four] <;> (push_cast; ring)
+      Fin.sum_univ_four, Complex.ofReal_mul, Complex.ofReal_ofNat]
+    ring
   · simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, f11DomQMinus, Matrix.diagonal_apply,
-      Fin.sum_univ_four] <;> (push_cast; ring)
+      Fin.sum_univ_four, Complex.ofReal_mul, Complex.ofReal_ofNat]
+    ring
 
 /-- Headline 2 (`WP-5`: Local Bipartite Domain Asymmetry Compatible with Exact Global `Q = 0`):
     1. **Arbitrary-Dimension Global Neutrality:** For ANY dimension `n`, local domain charges
@@ -535,14 +535,18 @@ theorem thm_f11_bn_local_domain_asymmetry_with_global_q0 :
       Matrix.trace (f11DomRho0 * f11DomQPlus) = 0 ∧
       Matrix.trace (f11DomRho0 * f11DomQMinus) = 0 ∧
       Matrix.trace (f11DomRho0 * (f11DomQPlus + f11DomQMinus)) = 0 := by
-    refine ⟨?_, ?_, ?_⟩
-    · simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, f11DomRho0, f11DomQPlus,
-        Matrix.diagonal_apply, Fin.sum_univ_four] <;> ring
-    · simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, f11DomRho0, f11DomQMinus,
-        Matrix.diagonal_apply, Fin.sum_univ_four] <;> ring
-    · rw [f11DomQtot_eq]
-      simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, f11DomRho0,
-        Matrix.diagonal_apply, Fin.sum_univ_four]
+    have hU10 : f11DomWallU 1 0 = 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [f11DomWallU]
+    have hTr10 := f11DomWallU_traces 1 0
+    rw [f11DomWallU_conjTranspose, hU10, Matrix.transpose_one, Matrix.one_mul,
+      Matrix.mul_one] at hTr10
+    have hTrP0 : Matrix.trace (f11DomRho0 * f11DomQPlus) = 0 := by
+      simpa using hTr10.1
+    have hTrM0 : Matrix.trace (f11DomRho0 * f11DomQMinus) = 0 := by
+      simpa using hTr10.2
+    refine ⟨hTrP0, hTrM0, ?_⟩
+    rw [Matrix.mul_add, Matrix.trace_add, hTrP0, hTrM0, add_zero]
   have hScaled : ∀ Delta : ℝ, 0 < Delta →
       let Qp : Matrix (Fin 4) (Fin 4) ℂ := (Delta : ℂ) • f11DomQPlus
       let Qm : Matrix (Fin 4) (Fin 4) ℂ := (Delta : ℂ) • f11DomQMinus
@@ -554,15 +558,15 @@ theorem thm_f11_bn_local_domain_asymmetry_with_global_q0 :
       Matrix.trace (U * f11DomRho0 * Uᴴ * Qm) = -(Delta : ℂ) ∧
       Matrix.trace (U * f11DomRho0 * Uᴴ * Qp) + Matrix.trace (U * f11DomRho0 * Uᴴ * Qm) = 0 := by
     intro Delta _hDelta Qp Qm U
-    have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have hSqrt2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt hSqrt2Pos
     have hSqrt2Sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     have hNorm : (1 / Real.sqrt 2) ^ 2 + (1 / Real.sqrt 2) ^ 2 = 1 := by
-      field_simp [hSqrt2Ne]
-      linarith [hSqrt2Sq]
+      rw [div_pow, one_pow, hSqrt2Sq]
+      norm_num
     have hProd : 2 * (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 1 := by
-      field_simp [hSqrt2Ne]
-      linarith [hSqrt2Sq]
+      calc 2 * (1 / Real.sqrt 2) * (1 / Real.sqrt 2)
+          = 2 / Real.sqrt 2 ^ 2 := by ring
+        _ = 2 / 2 := by rw [hSqrt2Sq]
+        _ = 1 := by norm_num
     have hUnit := f11DomWallU_unitary (1 / Real.sqrt 2) (1 / Real.sqrt 2) hNorm
     have hTr := f11DomWallU_traces (1 / Real.sqrt 2) (1 / Real.sqrt 2)
     have hCommScaled : U * (Qp + Qm) = (Qp + Qm) * U := by
@@ -636,18 +640,26 @@ theorem thm_f11_bn_local_domain_asymmetry_with_global_q0 :
     have hSwap2 : f11DomWallSwap * f11DomWallSwap = 1 := by
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [f11DomWallSwap, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_four]
+        simp [f11DomWallSwap, Matrix.mul_apply, Fin.sum_univ_four]
     have hSwapComm : f11DomWallSwap * (f11DomQPlus + f11DomQMinus) =
         (f11DomQPlus + f11DomQMinus) * f11DomWallSwap := by
       rw [f11DomQtot_eq]
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [f11DomWallSwap, Matrix.mul_apply, Matrix.diagonal_apply, Fin.sum_univ_four]
+        simp [f11DomWallSwap, Matrix.mul_apply, Matrix.diagonal_apply]
     have hSwapQ : f11DomWallSwap * f11DomQPlus * f11DomWallSwap = f11DomQMinus := by
+      have hLeft : f11DomWallSwap * f11DomQPlus =
+          !![(0 : ℂ), -1, 0, 0;
+             1,       0,  0, 0;
+             0,       0,  1, 0;
+             0,       0,  0, -1] := by
+        ext i j
+        fin_cases i <;> fin_cases j <;>
+          simp [f11DomWallSwap, f11DomQPlus, Matrix.mul_apply, Matrix.diagonal_apply]
+      rw [hLeft]
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [f11DomWallSwap, f11DomQPlus, f11DomQMinus, Matrix.mul_apply,
-          Matrix.diagonal_apply, Fin.sum_univ_four]
+        simp [f11DomWallSwap, f11DomQMinus, Matrix.mul_apply, Fin.sum_univ_four]
     refine ⟨hSwapH, hSwap2, hSwapComm, ?_⟩
     intro a b
     have hDag : (f11DomWallSwap * f11DomWallU a b)ᴴ = (f11DomWallU a b)ᴴ * f11DomWallSwap := by
@@ -939,7 +951,7 @@ theorem thm_f11_bn_neutrinoless_double_beta_mbb_bounds :
       unfold f11MbbComplex
       rw [f11PhaseC_zero, mul_one, mul_one]
       have hCast : ((a1 : ℂ) + (a2 : ℂ) + (a3 : ℂ)) = ((a1 + a2 + a3 : ℝ) : ℂ) := by
-        push_cast; ring
+        rw [Complex.ofReal_add, Complex.ofReal_add]
       change f11CAbs ((a1 : ℂ) + (a2 : ℂ) + (a3 : ℂ)) = a1 + a2 + a3
       rw [hCast]
       exact f11CAbs_ofReal (by linarith)
@@ -1104,7 +1116,7 @@ theorem thm_f11_bn_d4_qcd_finite_volume_and_smg_gap :
           (C * Real.exp (-(mPi * L1)) / ((mPi * L1) * Real.sqrt (mPi * L1))) =
           (Real.exp (-(mPi * L2)) / Real.exp (-(mPi * L1))) *
             (((mPi * L1) * Real.sqrt (mPi * L1)) / ((mPi * L2) * Real.sqrt (mPi * L2))) := by
-        field_simp [hCNe, hE1Ne, hD1Ne, hD2Ne] <;> ring
+        field_simp [hCNe, hE1Ne, hD1Ne, hD2Ne]
       have hExpDiff : Real.exp (-(mPi * L2)) / Real.exp (-(mPi * L1)) =
           Real.exp (-(mPi * (L2 - L1))) := by
         rw [← Real.exp_sub]

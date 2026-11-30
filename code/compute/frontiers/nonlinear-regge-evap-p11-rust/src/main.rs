@@ -1468,8 +1468,8 @@ struct Part1Report {
 
 fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Report {
     let (coarse_mesh, coarse_base) = build_coarse_16cell_mesh();
-    let alpha02 = 0.02;
-    let lam02 = 100.0 * alpha02;
+    let alpha02: f64 = 0.02;
+    let lam02: f64 = 100.0 * alpha02;
     let r_bnd02 = (1.0 - alpha02).sqrt();
     let coarse_q02: Vec<[f64; 4]> = coarse_base
         .iter()
@@ -1547,8 +1547,8 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
     );
 
     let extra_alpha01_pachner_100dof = if extra_curvatures {
-        let alpha01 = 0.01;
-        let lam01 = 100.0 * alpha01;
+        let alpha01: f64 = 0.01;
+        let lam01: f64 = 100.0 * alpha01;
         let r_bnd01 = (1.0 - alpha01).sqrt();
         let coarse_q01: Vec<[f64; 4]> = coarse_base
             .iter()
@@ -1701,7 +1701,7 @@ fn verify_discrete_bianchi_flat_16cell(mesh: &MultiDofReggeMesh, base_q: &[[f64;
     max_res
 }
 
-fn verify_zero_mode_2level_schur() -> (f64, f64) {
+fn verify_zero_mode_2level_schur() -> (f64, f64, bool, Vec<f64>, Vec<f64>, Vec<f64>) {
     // Construct an exact symmetric PSD 16x16 block matrix (m=4 coarse, n=6 mid, p=6 fine)
     // with H = L^T L where L annihilates a coupled gauge zero-mode v = [v_x, v_y, v_z] with v_x = [1, -1, 1, -1]/2.
     let m = 4usize;
@@ -1741,9 +1741,21 @@ fn verify_zero_mode_2level_schur() -> (f64, f64) {
         }
     }
 
+    let a0 = extract_block(&h, tot, 0, m, 0, m);
     let (_h_xy, s1, _, _, _) = compute_schur_complement(&h, m + n, p);
-    let (_a1, s2_of_s1, _, _, _) = compute_schur_complement(&s1, m, n);
-    let (_a0, s12, _, _, _) = compute_schur_complement(&h, m, n + p);
+    let a1 = extract_block(&s1, m + n, 0, m, 0, m);
+    let (_a1_dup, s2_of_s1, _, _, _) = compute_schur_complement(&s1, m, n);
+    let (_a0_dup, s12, _, _, _) = compute_schur_complement(&h, m, n + p);
+
+    let a0_eigs = sym_eigenvalues(m, &a0);
+    let a1_eigs = sym_eigenvalues(m, &a1);
+    let s2_eigs = sym_eigenvalues(m, &s2_of_s1);
+
+    // Exact 2-level Loewner eigenvalue contraction: lambda_k(S_2) <= lambda_k(A_1) <= lambda_k(A_0)
+    // with strict contraction on all non-null modes (k = 1..m) and zero-mode at k = 0
+    let strict_loewner = s2_eigs[0].abs() < 1e-12
+        && (0..m).all(|k| s2_eigs[k] <= a1_eigs[k] + 1e-12 && a1_eigs[k] <= a0_eigs[k] + 1e-12)
+        && (1..m).all(|k| s2_eigs[k] > 1e-6 && s2_eigs[k] < a0_eigs[k] - 1e-6);
 
     let semi_err = frob_diff(&s2_of_s1, &s12);
     // Check ||S_2(S_1) v_x||_2 == 0
@@ -1755,7 +1767,7 @@ fn verify_zero_mode_2level_schur() -> (f64, f64) {
         }
         norm_sv += acc * acc;
     }
-    (norm_sv.sqrt(), semi_err)
+    (norm_sv.sqrt(), semi_err, strict_loewner, a0_eigs, a1_eigs, s2_eigs)
 }
 
 // =================================================================================================
@@ -1808,7 +1820,13 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
             u0 + t * (u_end - u0)
         })
         .collect();
-    let mut b: Vec<f64> = vec![h; n_shells];
+    let mut b: Vec<f64> = (0..n_shells)
+        .map(|i| {
+            let um = 0.5 * (u[i] + u[i + 1]);
+            let du = u[i + 1] - u[i];
+            (h * h + 2.0 * r_mid[i] * h * du / um).sqrt()
+        })
+        .collect();
 
     // Coupled nonlinear discrete Regge Euler-Lagrange residual vector:
     //   f_u[i-1] = dS_R / du_i  for i = 1..n_shells-1  (n_shells - 1 equations)
@@ -1840,6 +1858,7 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
     for it in 0..40 {
         let f0 = eval_res(&u, &b);
         let max_res = f0.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+        let l2_0: f64 = f0.iter().map(|v| v * v).sum::<f64>().sqrt();
         if max_res < 1e-13 {
             break;
         }
@@ -1898,8 +1917,8 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
             }
             if valid {
                 let ft = eval_res(&u_try, &b_try);
-                let nr = ft.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
-                if nr < max_res {
+                let nr_l2: f64 = ft.iter().map(|v| v * v).sum::<f64>().sqrt();
+                if nr_l2 < l2_0 {
                     u = u_try;
                     b = b_try;
                     break;
@@ -2032,15 +2051,17 @@ struct FlrwCosmologyBranch {
 ///   Satisfies (da/dt)^2 / a^2 + 1 / a^2 = a_max / a^3 identically.
 fn exact_closed_dust_a(t: f64, a_max: f64) -> f64 {
     let target = 2.0 * t / a_max;
-    let mut eta = PI * 0.5;
-    for _ in 0..30 {
-        let f = eta - eta.sin() - target;
-        let df = 1.0 - eta.cos();
-        eta -= f / df;
-        if f.abs() < 1e-15 {
-            break;
+    let mut lo = 0.0f64;
+    let mut hi = 2.0 * PI;
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        if mid - mid.sin() < target {
+            lo = mid;
+        } else {
+            hi = mid;
         }
     }
+    let eta = 0.5 * (lo + hi);
     0.5 * a_max * (1.0 - eta.cos())
 }
 
@@ -2122,6 +2143,7 @@ fn solve_regge_flrw_branch(
         for it in 0..40 {
             let g0 = eval_grad(&a);
             let max_res = g0.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+            let l2_0: f64 = g0.iter().map(|v| v * v).sum::<f64>().sqrt();
             if max_res < 1e-13 {
                 break;
             }
@@ -2152,8 +2174,8 @@ fn solve_regge_flrw_branch(
                 }
                 if ok {
                     let gt = eval_grad(&a_try);
-                    let nr = gt.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
-                    if nr < max_res {
+                    let nr_l2: f64 = gt.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    if nr_l2 < l2_0 {
                         a = a_try;
                         break;
                     }
@@ -3209,23 +3231,39 @@ fn build_json(
         fmt_f64(p1.zero_mode_2level_semigroup_err)
     ));
     s.push_str(&format!(
-        "    \"coarse_ref_eig_alpha01\": {},\n",
-        fmt_f64(p1.coarse_ref_eig_alpha01)
+        "    \"zero_mode_2level_strict_loewner_contraction\": {},\n",
+        p1.zero_mode_2level_strict_loewner_contraction
     ));
     s.push_str(&format!(
-        "    \"three_shell_68dof\": {},\n",
-        fmt_hierarchy(&p1.three_shell_68dof)
+        "    \"zero_mode_2level_a0_eigs\": {},\n",
+        fmt_f64_vec(&p1.zero_mode_2level_a0_eigs)
+    ));
+    s.push_str(&format!(
+        "    \"zero_mode_2level_a1_eigs\": {},\n",
+        fmt_f64_vec(&p1.zero_mode_2level_a1_eigs)
+    ));
+    s.push_str(&format!(
+        "    \"zero_mode_2level_s2_eigs\": {},\n",
+        fmt_f64_vec(&p1.zero_mode_2level_s2_eigs)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_ref_eig_alpha02\": {},\n",
+        fmt_f64(p1.coarse_ref_eig_alpha02)
+    ));
+    s.push_str(&format!(
+        "    \"nested_pachner2_132dof\": {},\n",
+        fmt_hierarchy(&p1.nested_pachner2_132dof)
     ));
     s.push_str(&format!(
         "    \"two_shell_pachner_100dof\": {},\n",
         fmt_hierarchy(&p1.two_shell_pachner_100dof)
     ));
-    match &p1.extra_alpha02_pachner_100dof {
+    match &p1.extra_alpha01_pachner_100dof {
         Some(h) => s.push_str(&format!(
-            "    \"extra_alpha02_pachner_100dof\": {},\n",
+            "    \"extra_alpha01_pachner_100dof\": {},\n",
             fmt_hierarchy(h)
         )),
-        None => s.push_str("    \"extra_alpha02_pachner_100dof\": null,\n"),
+        None => s.push_str("    \"extra_alpha01_pachner_100dof\": null,\n"),
     }
     s.push_str(&format!(
         "    \"tier_c_boundary_note\": \"{}\"\n",
@@ -3446,15 +3484,16 @@ fn main() {
         elapsed_sec
     );
     println!(
-        "  Part 1 (3-Level 4D Regge RG): 3shell(144s,68dof) semi_err={:.2e} contract={:.4}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} contract={:.4}; Bianchi={:.2e} zero_mode={:.2e}",
-        p1.three_shell_68dof.semigroup_frob_err,
-        p1.three_shell_68dof.rg_contraction_s2_over_a0,
+        "  Part 1 (3-Level 4D Regge RG): Pachner2(144s,132dof) semi_err={:.2e} H_eff/H_c={:.4}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} H_eff/H_c={:.4}; Bianchi={:.2e} zero_mode={:.2e} spd_loewner={}",
+        p1.nested_pachner2_132dof.semigroup_frob_err,
+        p1.nested_pachner2_132dof.rg_ratio_to_unsubdivided_coarse,
         p1.two_shell_pachner_100dof.coupling_c_frob,
         p1.two_shell_pachner_100dof.semigroup_frob_err,
         p1.two_shell_pachner_100dof.schur_vs_direct_fd_err,
-        p1.two_shell_pachner_100dof.rg_contraction_s2_over_a0,
+        p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse,
         p1.discrete_bianchi_flat_star_res,
         p1.zero_mode_2level_preservation_err,
+        p1.zero_mode_2level_strict_loewner_contraction,
     );
     let sc = &p2.schwarzschild;
     let sc_fin = sc.grids.last().unwrap();
@@ -3499,9 +3538,10 @@ mod tests {
 
     #[test]
     fn test_two_step_schur_semigroup_and_zero_mode() {
-        let (zm_err, semi_err) = verify_zero_mode_2level_schur();
+        let (zm_err, semi_err, strict_loewner, a0_e, a1_e, s2_e) = verify_zero_mode_2level_schur();
         assert!(zm_err < 1e-12, "zero-mode preservation error={zm_err}");
         assert!(semi_err < 1e-12, "2-step Schur semigroup error={semi_err}");
+        assert!(strict_loewner, "SPD Loewner contraction failed: a0={a0_e:?} a1={a1_e:?} s2={s2_e:?}");
     }
 
     #[test]
@@ -3567,6 +3607,40 @@ mod tests {
         assert!(rad.grids.last().unwrap().newton_eom_res < 1e-12);
         assert!((rad.a_err_order_o2 - 2.0).abs() < 0.15);
         assert!((rad.friedmann_order_o2 - 2.0).abs() < 0.15);
+
+        let a_max = 4.0;
+        let eta0 = PI / 4.0;
+        let eta1 = 0.75 * PI;
+        let t0 = 0.5 * a_max * (eta0 - eta0.sin());
+        let t1 = 0.5 * a_max * (eta1 - eta1.sin());
+        let closed = solve_regge_flrw_branch(
+            "closed_k1",
+            0.0,
+            1.0,
+            t0,
+            t1,
+            a_max,
+            move |t| exact_closed_dust_a(t, a_max),
+            &[8, 16, 32],
+        );
+        assert!(closed.grids.last().unwrap().newton_eom_res < 1e-12);
+        assert!((closed.a_err_order_o2 - 2.0).abs() < 0.15);
+        assert!((closed.friedmann_order_o2 - 2.0).abs() < 0.15);
+    }
+
+    #[test]
+    fn test_3level_144simplex_meshes_geometry_and_flat_action() {
+        let (m1, q1) = build_nested_pachner2_16cell_mesh();
+        assert_eq!(m1.simp_edges.len(), 144);
+        assert_eq!(4 * m1.int_verts.len(), 132);
+        let ev1 = eval_multi_dof_regge(&m1, &q1, 0.0, 0.0);
+        assert!(ev1.s_int.abs() < 1e-12, "pachner2 flat s_int={}", ev1.s_int);
+
+        let (m2, q2) = build_2shell_pachner_nested_mesh();
+        assert_eq!(m2.simp_edges.len(), 144);
+        assert_eq!(4 * m2.int_verts.len(), 100);
+        let ev2 = eval_multi_dof_regge(&m2, &q2, 0.0, 0.0);
+        assert!(ev2.s_int.abs() < 1e-12, "2shell+pachner flat s_int={}", ev2.s_int);
     }
 
     #[test]

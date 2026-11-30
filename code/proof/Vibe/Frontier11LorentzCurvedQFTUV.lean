@@ -151,12 +151,12 @@ noncomputable def f11D4Lap (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
 
 /-- Leading `O(k^4 a^2)` quartic dispersion symbol on hypercubic `ℤ^4`:
     `Q_{ℤ^4}(a; k) = -(a^2 / 12) ∑_{μ=0}^3 k_μ^4`. -/
-def f11Z4QuartSym (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
+noncomputable def f11Z4QuartSym (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
   -(a ^ 2 / 12) * ∑ μ : Fin 4, (k μ) ^ 4
 
 /-- Leading `O(k^4 a^2)` quartic dispersion symbol on `D_4`:
     `Q_{D_4}(a; k) = -(a^2 / 12) (∑_{μ=0}^3 k_μ^2)^2` (100% `SO(4)` isotropic). -/
-def f11D4QuartSym (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
+noncomputable def f11D4QuartSym (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
   -(a ^ 2 / 12) * (∑ μ : Fin 4, (k μ) ^ 2) ^ 2
 
 private theorem f11_cast_delta (μ ν : Fin 4) :
@@ -854,7 +854,7 @@ theorem thm_f11_lc_minkowski_boost_commutator_closure :
 
 /-- Self-consistent interacting `φ^4` Hartree / Schwinger-Dyson effective squared mass
     `m_eff^2 = m_0^2 + (λ / 2) ⟨φ^2⟩`. -/
-def f11Phi4EffMassSq (m0Sq lam phi2 : ℝ) : ℝ :=
+noncomputable def f11Phi4EffMassSq (m0Sq lam phi2 : ℝ) : ℝ :=
   m0Sq + (lam / 2) * phi2
 
 /-- RPA bubble-chain connected 4-point vertex `Γ_4,eff = -λ / (1 + (λ / 2) B)`. -/
@@ -1354,7 +1354,6 @@ theorem thm_f11_lc_curved_qlm_four_point_ward_identity :
     have hEq := (hFreeIff s).mp hG
     rw [hEq]
     simp [f11Plaq4GaussFree]
-    ring
   have hWard4 : ∀ (g4 : ℝ) (α : Fin 4 → ℝ) (e2 e3 e4 : Fin 4),
       (∑ e1 : Fin 4, (f11Plaq4Grad.mulVec α e1) * f11Plaq4ConnVertex g4 e1 e2 e3 e4) = 0 := by
     intro g4 α e2 e3 e4
@@ -1371,49 +1370,34 @@ theorem thm_f11_lc_curved_qlm_four_point_ward_identity :
         f11Contract4Pt (f11Plaq4ConnVertex g4) v1 v2 v3 v4 := by
     intro g4 v1 v2 v3 v4 α
     unfold f11Contract4Pt
-    have hSplit :
+    have hAdd :
         (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
           f11Plaq4ConnVertex g4 a b c d * ((v1 + f11Plaq4Grad.mulVec α) a) *
             v2 b * v3 c * v4 d) =
         (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
           f11Plaq4ConnVertex g4 a b c d * v1 a * v2 b * v3 c * v4 d) +
-        (∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
-          (∑ a : Fin 4, (f11Plaq4Grad.mulVec α a) * f11Plaq4ConnVertex g4 a b c d) *
+        (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
+          (f11Plaq4Grad.mulVec α a) * f11Plaq4ConnVertex g4 a b c d *
             (v2 b * v3 c * v4 d)) := by
-      have hAdd :
-          (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
-            f11Plaq4ConnVertex g4 a b c d * ((v1 + f11Plaq4Grad.mulVec α) a) *
-              v2 b * v3 c * v4 d) =
-          (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
-            f11Plaq4ConnVertex g4 a b c d * v1 a * v2 b * v3 c * v4 d) +
-          (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
-            (f11Plaq4Grad.mulVec α a) * f11Plaq4ConnVertex g4 a b c d *
-              (v2 b * v3 c * v4 d)) := by
-        simp only [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun a _ =>
-          Finset.sum_congr rfl fun b _ =>
-            Finset.sum_congr rfl fun c _ =>
-              Finset.sum_congr rfl fun d _ => by
-                simp only [Pi.add_apply]
-                ring
-      rw [hAdd]
-      congr 1
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [Finset.sum_mul]
-    rw [hSplit]
+      simp only [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun a _ =>
+        Finset.sum_congr rfl fun b _ =>
+          Finset.sum_congr rfl fun c _ =>
+            Finset.sum_congr rfl fun d _ => by
+              simp only [Pi.add_apply]
+              ring
     have hZero :
-        (∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
-          (∑ a : Fin 4, (f11Plaq4Grad.mulVec α a) * f11Plaq4ConnVertex g4 a b c d) *
+        (∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
+          (f11Plaq4Grad.mulVec α a) * f11Plaq4ConnVertex g4 a b c d *
             (v2 b * v3 c * v4 d)) = 0 := by
-      refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ =>
-        Finset.sum_eq_zero fun d _ => ?_
-      rw [hWard4 g4 α b c d, zero_mul]
-    rw [hZero, add_zero]
+      rw [Finset.sum_comm]
+      refine Finset.sum_eq_zero fun b _ => ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_eq_zero fun c _ => ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_eq_zero fun d _ => ?_
+      rw [← Finset.sum_mul, hWard4 g4 α b c d, zero_mul]
+    rw [hAdd, hZero, add_zero]
   have hDecoupleVec : ∀ (Gphys Mlong : Matrix (Fin 4) (Fin 4) ℝ)
       (J : Fin 4 → ℝ) (ξ : ℝ),
       f11Plaq4Gradᵀ.mulVec J = 0 →

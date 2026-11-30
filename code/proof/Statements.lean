@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,007` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `132` library modules
-(`134` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,055` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `140` library modules
+(`142` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1472,7 +1472,87 @@ private def manifest_MultiscaleHierarchies : List Unit := [
   checkHeadline (@Vibe.Multiscale.thm_ms_epistemic_tier_and_qualia_quarantine)
 ]
 
-/-- Complete `1,007`-theorem manifest aggregator summing ALL `112` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Frontier11BareUMultiBodySpin1` (6 headline theorems). -/
+private def manifest_Frontier11BareUMultiBodySpin1 : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_line_parity_transverse_obstruction),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_mpair_cross_line_scattering_defect),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_k3_k4_chiral_cluster_norm_bounds),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_feshbach_resonance_width_positivity),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_dynamical_link_minimal_extension),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bu_tier_c_spin1_and_bound_state_boundary)
+]
+
+/-- `Vibe.Frontier11SpectralAndBlockMassGap` (6 headline theorems). -/
+private def manifest_Frontier11SpectralAndBlockMassGap : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_degree4_algebraic_root_exclusion),
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_depth8_schur_and_rayleigh_contraction),
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_two_plaquette_block_dobrushin_lift),
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_su2_su3_block_threshold_improvement),
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_nonplaquette_peierls_loop_envelope),
+  checkHeadline (@Vibe.Frontier11.thm_f11_sm_tier_c_clay_continuum_and_rho_boundary)
+]
+
+/-- `Vibe.Frontier11LorentzCurvedQFTUV` (6 headline theorems). -/
+private def manifest_Frontier11LorentzCurvedQFTUV : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_coherent_wf4_foliation_dispersion_o6),
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_minkowski_boost_commutator_closure),
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_curved_phi4_cluster_correlation_decay),
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_curved_qlm_four_point_ward_identity),
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_d4_induced_stiffness_regulator_map),
+  checkHeadline (@Vibe.Frontier11.thm_f11_lc_tier_c_lorentz_curved_qft_uv_boundary)
+]
+
+/-- `Vibe.Frontier11NonlinearReggeEvaporation` (6 headline theorems). -/
+private def manifest_Frontier11NonlinearReggeEvaporation : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_multilevel_schur_rg_semigroup),
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_discrete_regge_bianchi_and_einstein),
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_schwarzschild_flrw_deficit_convergence),
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_stabilizer_breaking_18_of_23_witness),
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_code_preserving_symplectic_page_curve),
+  checkHeadline (@Vibe.Frontier11.thm_f11_re_tier_c_quantum_gravity_evaporation_boundary)
+]
+
+/-- `Vibe.Frontier11BaryogenesisNeutrinoSMG` (6 headline theorems). -/
+private def manifest_Frontier11BaryogenesisNeutrinoSMG : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_sakharov_boltzmann_quench_positivity),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_local_domain_asymmetry_with_global_q0),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_modular_a4_seesaw_neutrino_ordering),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_neutrinoless_double_beta_mbb_bounds),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_d4_qcd_finite_volume_and_smg_gap),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bn_tier_c_flavor_higgs_and_smg_boundary)
+]
+
+/-- `Vibe.Frontier11InflationDarkMatterCosmo` (6 headline theorems). -/
+private def manifest_Frontier11InflationDarkMatterCosmo : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_cusp_slow_roll_ns_and_r_bounds),
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_steinberg_cmb_fisher_amplitude_ceiling),
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_z3_2tr_dark_matter_multiplet_stability),
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_thermal_relic_lhc_lz_xlzd_window),
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_unimodular_lambda_and_past_entropy_arrow),
+  checkHeadline (@Vibe.Frontier11.thm_f11_ic_tier_c_primordial_origin_boundary)
+]
+
+/-- `Vibe.Frontier11ManyElectronBCSHydro` (6 headline theorems). -/
+private def manifest_Frontier11ManyElectronBCSHydro : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_hartree_fock_variational_energy_bound),
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_pauli_exclusion_shell_filling_z1_to_10),
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_covalent_dissociation_morse_stability),
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_bcs_bogoliubov_gap_and_cooper_pairing),
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_d4_isotropic_navier_stokes_stress_o4),
+  checkHeadline (@Vibe.Frontier11.thm_f11_mh_tier_c_strongly_correlated_matter_boundary)
+]
+
+/-- `Vibe.Frontier11BornWaveguideHardwareClosure` (6 headline theorems). -/
+private def manifest_Frontier11BornWaveguideHardwareClosure : List Unit := [
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_dressed_waveguide_eberhard_threshold),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_gleason_additivity_forces_born_q2),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_ba137_slice12_native_ms_gate_budget),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_pci_valence_blinded_power_guarantee),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_global_19_frontier_status_partition),
+  checkHeadline (@Vibe.Frontier11.thm_f11_bh_tier_c_irreducible_scientific_boundaries)
+]
+
+/-- Complete `1,055`-theorem manifest aggregator summing ALL `120` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1585,4 +1665,12 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Frontier10ModularFlavorHiggs.length +
   manifest_Frontier10BellVacuumAtomic.length +
   manifest_Frontier10InducedUVAndQualia.length +
-  manifest_MultiscaleHierarchies.length
+  manifest_MultiscaleHierarchies.length +
+  manifest_Frontier11BareUMultiBodySpin1.length +
+  manifest_Frontier11SpectralAndBlockMassGap.length +
+  manifest_Frontier11LorentzCurvedQFTUV.length +
+  manifest_Frontier11NonlinearReggeEvaporation.length +
+  manifest_Frontier11BaryogenesisNeutrinoSMG.length +
+  manifest_Frontier11InflationDarkMatterCosmo.length +
+  manifest_Frontier11ManyElectronBCSHydro.length +
+  manifest_Frontier11BornWaveguideHardwareClosure.length

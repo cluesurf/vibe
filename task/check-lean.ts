@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1007
+const MIN_HEADLINE_THEOREM_COUNT = 1055
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1157,6 +1157,62 @@ const REQUIRED_THEOREMS = [
   'thm_ms_bandwidth_cap_forces_polycentric_federation',
   'thm_ms_maximal_architecture_bounds',
   'thm_ms_epistemic_tier_and_qualia_quarantine',
+  // Vibe.Frontier11BareUMultiBodySpin1 (6 headline: line-parity transverse obstruction, M_pair cross-line scattering defect, k=3/4 chiral cluster norm bounds, Feshbach resonance width positivity, minimal GF(3) link extension, Tier-C spin-1 & bound-state boundary)
+  'thm_f11_bu_line_parity_transverse_obstruction',
+  'thm_f11_bu_mpair_cross_line_scattering_defect',
+  'thm_f11_bu_k3_k4_chiral_cluster_norm_bounds',
+  'thm_f11_bu_feshbach_resonance_width_positivity',
+  'thm_f11_bu_dynamical_link_minimal_extension',
+  'thm_f11_bu_tier_c_spin1_and_bound_state_boundary',
+  // Vibe.Frontier11SpectralAndBlockMassGap (6 headline: degree<=4 algebraic root exclusion, nested CF Schur & Rayleigh contraction, 2-plaquette block Dobrushin lift, SU(2)/SU(3) diamond threshold improvement, non-plaquette Peierls loop envelope, Tier-C Clay continuum & rho boundary)
+  'thm_f11_sm_degree4_algebraic_root_exclusion',
+  'thm_f11_sm_depth8_schur_and_rayleigh_contraction',
+  'thm_f11_sm_two_plaquette_block_dobrushin_lift',
+  'thm_f11_sm_su2_su3_block_threshold_improvement',
+  'thm_f11_sm_nonplaquette_peierls_loop_envelope',
+  'thm_f11_sm_tier_c_clay_continuum_and_rho_boundary',
+  // Vibe.Frontier11LorentzCurvedQFTUV (6 headline: coherent W(F4) foliation O(k^6) dispersion, Minkowski boost commutators, curved phi^4 cluster decay, curved QLM 4-point Ward identity, D4 induced stiffness regulator map, Tier-C Lorentz / curved QFT / UV boundary)
+  'thm_f11_lc_coherent_wf4_foliation_dispersion_o6',
+  'thm_f11_lc_minkowski_boost_commutator_closure',
+  'thm_f11_lc_curved_phi4_cluster_correlation_decay',
+  'thm_f11_lc_curved_qlm_four_point_ward_identity',
+  'thm_f11_lc_d4_induced_stiffness_regulator_map',
+  'thm_f11_lc_tier_c_lorentz_curved_qft_uv_boundary',
+  // Vibe.Frontier11NonlinearReggeEvaporation (6 headline: multi-level Schur RG semigroup, discrete Regge Bianchi & Einstein variation, Schwarzschild/FLRW deficit convergence, 18/23 stabilizer-breaking witness, code-preserving symplectic Page curve, Tier-C quantum gravity & evaporation boundary)
+  'thm_f11_re_multilevel_schur_rg_semigroup',
+  'thm_f11_re_discrete_regge_bianchi_and_einstein',
+  'thm_f11_re_schwarzschild_flrw_deficit_convergence',
+  'thm_f11_re_stabilizer_breaking_18_of_23_witness',
+  'thm_f11_re_code_preserving_symplectic_page_curve',
+  'thm_f11_re_tier_c_quantum_gravity_evaporation_boundary',
+  // Vibe.Frontier11BaryogenesisNeutrinoSMG (6 headline: Sakharov Boltzmann quench positivity, local domain asymmetry with global Q=0, modular A4 seesaw neutrino ordering, neutrinoless double-beta m_bb bounds, D4 QCD finite-volume & Spin(7) SMG gap, Tier-C flavor/Higgs/SMG boundary)
+  'thm_f11_bn_sakharov_boltzmann_quench_positivity',
+  'thm_f11_bn_local_domain_asymmetry_with_global_q0',
+  'thm_f11_bn_modular_a4_seesaw_neutrino_ordering',
+  'thm_f11_bn_neutrinoless_double_beta_mbb_bounds',
+  'thm_f11_bn_d4_qcd_finite_volume_and_smg_gap',
+  'thm_f11_bn_tier_c_flavor_higgs_and_smg_boundary',
+  // Vibe.Frontier11InflationDarkMatterCosmo (6 headline: cusp slow-roll n_s/r bounds, Steinberg CMB Fisher ceiling, Z_3 x 2T_R dark-matter stability, thermal relic LHC/LZ/XLZD window, unimodular Lambda & Past Hypothesis entropy arrow, Tier-C primordial origin boundary)
+  'thm_f11_ic_cusp_slow_roll_ns_and_r_bounds',
+  'thm_f11_ic_steinberg_cmb_fisher_amplitude_ceiling',
+  'thm_f11_ic_z3_2tr_dark_matter_multiplet_stability',
+  'thm_f11_ic_thermal_relic_lhc_lz_xlzd_window',
+  'thm_f11_ic_unimodular_lambda_and_past_entropy_arrow',
+  'thm_f11_ic_tier_c_primordial_origin_boundary',
+  // Vibe.Frontier11ManyElectronBCSHydro (6 headline: Hartree-Fock variational & Hund splitting, Pauli exclusion & shell filling Z=1..10, Morse covalent stability, BdG Bogoliubov gap & Cooper pairing, D4 isotropic Navier-Stokes O(a^4) stress vs Z^4, Tier-C strongly correlated matter boundary)
+  'thm_f11_mh_hartree_fock_variational_energy_bound',
+  'thm_f11_mh_pauli_exclusion_shell_filling_z1_to_10',
+  'thm_f11_mh_covalent_dissociation_morse_stability',
+  'thm_f11_mh_bcs_bogoliubov_gap_and_cooper_pairing',
+  'thm_f11_mh_d4_isotropic_navier_stokes_stress_o4',
+  'thm_f11_mh_tier_c_strongly_correlated_matter_boundary',
+  // Vibe.Frontier11BornWaveguideHardwareClosure (6 headline: dressed-waveguide Eberhard threshold, Gleason additivity forces Born q=2, Ba-137 slice12 native MS-gate budget, blinded N=84 PCI-valence power, global 19-frontier status partition, Master Tier-C irreducible scientific boundaries)
+  'thm_f11_bh_dressed_waveguide_eberhard_threshold',
+  'thm_f11_bh_gleason_additivity_forces_born_q2',
+  'thm_f11_bh_ba137_slice12_native_ms_gate_budget',
+  'thm_f11_bh_pci_valence_blinded_power_guarantee',
+  'thm_f11_bh_global_19_frontier_status_partition',
+  'thm_f11_bh_tier_c_irreducible_scientific_boundaries',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

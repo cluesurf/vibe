@@ -110,6 +110,14 @@ import Vibe.Frontier10ModularFlavorHiggs
 import Vibe.Frontier10BellVacuumAtomic
 import Vibe.Frontier10InducedUVAndQualia
 import Vibe.MultiscaleHierarchies
+import Vibe.Frontier11BareUMultiBodySpin1
+import Vibe.Frontier11SpectralAndBlockMassGap
+import Vibe.Frontier11LorentzCurvedQFTUV
+import Vibe.Frontier11NonlinearReggeEvaporation
+import Vibe.Frontier11BaryogenesisNeutrinoSMG
+import Vibe.Frontier11InflationDarkMatterCosmo
+import Vibe.Frontier11ManyElectronBCSHydro
+import Vibe.Frontier11BornWaveguideHardwareClosure
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -193,6 +201,14 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.Frontier10BellVacuumAtomic`: Eberhard & Garg-Mermin detection-efficiency thresholds, local-unitary no-signaling, vacuum entanglement & area law, Quantum Darwinism redundancy, hydrogen virial/fine-structure & `H_2` exchange, and posited Born rule / many-electron Tier-C boundary
 - `Vibe.Frontier10InducedUVAndQualia`: Induced UV stiffness & regulator sensitivity, coherent `W(F_4)` CP cancellation & zero variance, Tomboulis Migdal-Kadanoff decimation monotonicity, `ℤ_9` qualia orthogonal decomposition, 12-qutrit Petz/FLM threshold, and irreducible Tier-C synthesis boundary
 - `Vibe.MultiscaleHierarchies`: Multiscale RG tower commutation error composition (`dyadicRGTower` & `ExactRGBlock`), Causal Emergence 2.0 scale apportioning & reversible-embedded 3-scale witness, Markov-blanket `ChannelBlanket` conditional independence & open-sink Landauer autopoietic viability, `singleGateHoist`/`projCompose` non-associativity vs `EscrowChannel` & commuting-interface invariant-subspace closure, `{3,4,3,4}` `O(log N)` hyperbolic binding vs `d`-dim Euclidean `N^(1/d)` horizon & cubic crossover, 24-slot degree cap forcing polycentric hyperbolic federation over monolithic hubs, Ashby/pigeonhole + conservation/light-cone maximal-architecture bounds with a 7-tier witness, and Tier A/B/C epistemic separation with phenomenal/theological quarantine
+- `Vibe.Frontier11BareUMultiBodySpin1`: Per-line `ℤ_2` parity transverse current obstruction, `M_pair(ζ_18)` 12-line cross-line scattering leakage, `k = 3, 4` chiral cluster norm bounds, Feshbach resonance finite lifetime, minimal `GF(3)` dynamical link extension, and Tier-C spin-1 / bound-state boundary
+- `Vibe.Frontier11SpectralAndBlockMassGap`: Degree `≤ 4` algebraic root exclusion on `[L, U]`, nested Cartier-Foata Schur & Rayleigh-Ritz contraction, 2-plaquette block Dobrushin uniqueness & mass-gap lift, `SU(2)`/`SU(3)` diamond threshold improvement past `0.277274`/`0.546000`, non-plaquette 4/6-link Peierls loop envelope, and Tier-C Clay continuum & `ρ` boundary
+- `Vibe.Frontier11LorentzCurvedQFTUV`: Coherent `W(F_4)` foliation `O(k^6 a^4)` dispersion isotropy, continuous `so(3,1)` boost commutators & rapidity composition, curved `{3,4,3,4}` `φ^4` cluster decay, curved `GF(3)` QLM 4-point Ward identity, `D_4` 1-loop induced stiffness regulator map, and Tier-C Lorentz / curved QFT / UV input boundary
+- `Vibe.Frontier11NonlinearReggeEvaporation`: Multi-level block Schur-complement RG semigroup, discrete Regge Schläfli variation & linearized Bianchi identity, Schwarzschild/FLRW `O(a^2)`/`O(a^4)` convergence, `[[24, 1, 8]]_3` bare `M_pair` `18/23` stabilizer-breaking witness, code-preserving symplectic Page curve, and Tier-C quantum gravity / evaporation boundary
+- `Vibe.Frontier11BaryogenesisNeutrinoSMG`: Sakharov Boltzmann quench triple necessity & positivity, local domain asymmetry with global `Q = 0`, modular `Γ_3 = A_4` Type-I seesaw neutrino ordering, neutrinoless double-beta `|m_{ββ}|` bounds, `D_4` finite-volume Lüscher & `Spin(7)` SMG gap stability, and Tier-C flavor / Higgs / SMG boundary
+- `Vibe.Frontier11InflationDarkMatterCosmo`: `{3,4,3,4}` plateau slow-roll `(n_s, r)` bounds, Steinberg `ω_log` CMB Fisher sensitivity ceiling, `ℤ_3^{DM} × 2T_R` dark-matter stability, narrow-width leptophobic `Z'` thermal relic / LZ / Bullet window, unimodular `Λ_int` & Past Hypothesis entropy arrow, and Tier-C primordial origin boundary
+- `Vibe.Frontier11ManyElectronBCSHydro`: Finite-dimensional Hartree-Fock Rayleigh-Ritz & Hund splitting, Pauli exclusion & `2 n^2` shell capacities (`Z = 1..10`), Mathlib-differentiated Morse covalent minimum, `2 × 2` BdG Bogoliubov quasiparticles & BCS pairing gap, `D_4` `O(a^4)` isotropic Navier-Stokes stress tensor vs `ℤ^4` failure, and Tier-C strongly correlated matter / Clay NS boundary
+- `Vibe.Frontier11BornWaveguideHardwareClosure`: Dressed-waveguide Eberhard & Garg-Mermin thresholds, operational Gleason subspace-additivity forcing Born `q = 2`, native `Ba-137` `[[12, 1, 4]]_3` MS-gate fidelity & shot budget, blinded `N = 84` PCI-valence statistical power, global 19-frontier epistemic partition, and Master Tier-C irreducible scientific boundaries
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

@@ -577,7 +577,8 @@ private theorem f11bh_had01_vec101_prob (q : ℝ) :
     congr 1; ring
   have hB : f11BhAbsPow q (1 / 2) = Real.exp (-q * Real.log 2) := by
     unfold f11BhAbsPow
-    simp only [hHalfNe, ↓reduceIte, hAbsHalf, one_div, Real.log_inv]
+    simp only [hHalfNe, ↓reduceIte, hAbsHalf]
+    rw [one_div, Real.log_inv]
     congr 1; ring
   have hTwoB :
       2 * f11BhAbsPow q (1 / 2) =
@@ -937,7 +938,7 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
     have hLogStrict : Real.log (2 / δ) < 1 / (2 * δ) := by linarith
     unfold f11BhHoeffdingShots f11BhChebyshevShots
     have hRew : 1 / (4 * δ * ε ^ 2) = (1 / (2 * δ)) / (2 * ε ^ 2) := by
-      rw [div_eq_iff h4de2Pos]
+      rw [div_eq_iff (ne_of_gt h4de2Pos)]
       have h2dNe : 2 * δ ≠ 0 := by linarith
       have h2eNe : 2 * ε ^ 2 ≠ 0 := ne_of_gt h2e2Pos
       calc
@@ -977,13 +978,18 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       unfold f11BhCircuitSurvival
       have h1 : (976 / 1000 : ℝ) ≤ (1 - p1) ^ 48 := by
         have hB := f11bh_bernoulli_sub p1 (by linarith) 48
-        have hLin : (976 / 1000 : ℝ) ≤ 1 - ((48 : ℕ) : ℝ) * p1 := by norm_num; linarith
-        linarith
+        have hLin : (976 / 1000 : ℝ) ≤ 1 - ((48 : ℕ) : ℝ) * p1 := by
+          push_cast; linarith
+        exact le_trans hLin hB
       have h2 : (855 / 1000 : ℝ) ≤ (1 - p2) ^ 29 := by
         have hB := f11bh_bernoulli_sub p2 (by linarith) 29
-        have hLin : (855 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * p2 := by norm_num; linarith
-        linarith
-      nlinarith
+        have hLin : (855 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * p2 := by
+          push_cast; linarith
+        exact le_trans hLin hB
+      have hMul : (976 / 1000 : ℝ) * (855 / 1000 : ℝ) ≤ (1 - p1) ^ 48 * (1 - p2) ^ 29 :=
+        mul_le_mul h1 h2 (by norm_num) (le_trans (by norm_num) h1)
+      have hNum : (4 / 5 : ℝ) < (976 / 1000 : ℝ) * (855 / 1000 : ℝ) := by norm_num
+      exact lt_of_lt_of_le hNum hMul
     have hBa1e3 : (96 / 100 : ℝ) < f11BhCircuitSurvival 48 29 (1 / 10000 : ℝ) (1 / 1000 : ℝ) := by
       unfold f11BhCircuitSurvival
       have h1 := f11bh_bernoulli_sub (1 / 10000 : ℝ) (by norm_num) 48
@@ -992,7 +998,11 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       have h2Low : (971 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * (1 / 1000 : ℝ) := by norm_num
       have h1n : (9952 / 10000 : ℝ) ≤ (1 - (1 / 10000 : ℝ)) ^ 48 := le_trans h1Low h1
       have h2n : (971 / 1000 : ℝ) ≤ (1 - (1 / 1000 : ℝ)) ^ 29 := le_trans h2Low h2
-      nlinarith
+      have hMul : (9952 / 10000 : ℝ) * (971 / 1000 : ℝ) ≤
+          (1 - (1 / 10000 : ℝ)) ^ 48 * (1 - (1 / 1000 : ℝ)) ^ 29 :=
+        mul_le_mul h1n h2n (by norm_num) (le_trans (by norm_num) h1n)
+      have hNum : (96 / 100 : ℝ) < (9952 / 10000 : ℝ) * (971 / 1000 : ℝ) := by norm_num
+      exact lt_of_lt_of_le hNum hMul
     have h24Full1e3 : f11BhCircuitSurvival 1024 758 (1 / 10000 : ℝ) (1 / 1000 : ℝ) < (1 / 2 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (1 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
@@ -1002,14 +1012,16 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       have hB := f11bh_bernoulli_add (1 / 999 : ℝ) (by norm_num) 126
       have h1Eq : 1 + (1 / 999 : ℝ) = 1 / (999 / 1000 : ℝ) := by norm_num
       rw [h1Eq] at hB
-      have hGt : (125 / 111 : ℝ) ≤ (1 / (999 / 1000 : ℝ)) ^ 126 := by
-        have hNum : (125 / 111 : ℝ) ≤ 1 + ((126 : ℕ) : ℝ) * (1 / 999 : ℝ) := by norm_num
-        linarith
+      have hNum : (125 / 111 : ℝ) ≤ 1 + ((126 : ℕ) : ℝ) * (1 / 999 : ℝ) := by norm_num
+      have hGt : (125 / 111 : ℝ) ≤ (1 / (999 / 1000 : ℝ)) ^ 126 := le_trans hNum hB
       have hPowPos : 0 < (999 / 1000 : ℝ) ^ 126 := pow_pos (by norm_num) 126
       have hProd := f11bh_inv_mul_pow (999 / 1000 : ℝ) (by norm_num) 126
       have hMul := mul_le_mul_of_nonneg_right hGt (le_of_lt hPowPos)
       rw [hProd] at hMul
-      have hStep126 : (999 / 1000 : ℝ) ^ 126 ≤ (111 / 125 : ℝ) := by linarith
+      have hStep126 : (999 / 1000 : ℝ) ^ 126 ≤ (111 / 125 : ℝ) := by
+        have h := mul_le_mul_of_nonneg_left hMul (by norm_num : (0 : ℝ) ≤ 111 / 125)
+        rw [← mul_assoc, show (111 / 125 : ℝ) * (125 / 111 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
+        exact h
       have hStep6 : ((999 / 1000 : ℝ) ^ 126) ^ 6 ≤ (111 / 125 : ℝ) ^ 6 :=
         f11bh_pow_mono_base (le_of_lt hPowPos) hStep126 6
       have hSub : (1 - (1 / 1000 : ℝ)) ^ 756 = ((999 / 1000 : ℝ) ^ 126) ^ 6 := by
@@ -1017,9 +1029,12 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
           show 126 * 6 = 756 by norm_num]
       have hSixLt : (111 / 125 : ℝ) ^ 6 < (1 / 2 : ℝ) := by norm_num
       have hP2Lt : (1 - (1 / 1000 : ℝ)) ^ 758 < (1 / 2 : ℝ) := by
-        rw [hSub] at hP2Le756; linarith
+        rw [hSub] at hP2Le756
+        exact lt_of_le_of_lt (le_trans hP2Le756 hStep6) hSixLt
       have hP2Nonneg : 0 ≤ (1 - (1 / 1000 : ℝ)) ^ 758 := pow_nonneg (by norm_num) 758
-      nlinarith
+      have hMul1 := mul_le_mul_of_nonneg_right hP1Le1 hP2Nonneg
+      rw [one_mul] at hMul1
+      exact lt_of_le_of_lt hMul1 hP2Lt
     have h24Pert5e3 : f11BhCircuitSurvival 384 228 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (2 / 5 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 384 ≤ 1 := by
@@ -1027,23 +1042,29 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       have hB := f11bh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 38
       have h1Eq : 1 + (1 / 199 : ℝ) = 1 / (199 / 200 : ℝ) := by norm_num
       rw [h1Eq] at hB
-      have hGt : (119 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 38 := by
-        have hNum : (119 / 100 : ℝ) < 1 + ((38 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
-        linarith
+      have hNum : (119 / 100 : ℝ) < 1 + ((38 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
+      have hGt : (119 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 38 := lt_of_lt_of_le hNum hB
       have hPowPos : 0 < (199 / 200 : ℝ) ^ 38 := pow_pos (by norm_num) 38
       have hProd := f11bh_inv_mul_pow (199 / 200 : ℝ) (by norm_num) 38
       have hMul := mul_lt_mul_of_pos_right hGt hPowPos
       rw [hProd] at hMul
-      have hStep38 : (199 / 200 : ℝ) ^ 38 < (100 / 119 : ℝ) := by linarith
+      have hStep38 : (199 / 200 : ℝ) ^ 38 < (100 / 119 : ℝ) := by
+        have h := mul_lt_mul_of_pos_left hMul (by norm_num : (0 : ℝ) < 100 / 119)
+        rw [← mul_assoc, show (100 / 119 : ℝ) * (119 / 100 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
+        exact h
       have hStep6 : ((199 / 200 : ℝ) ^ 38) ^ 6 < (100 / 119 : ℝ) ^ 6 :=
         f11bh_pow_lt_pow_of_lt (le_of_lt hPowPos) hStep38 6 (by omega)
       have hSub : (1 - (5 / 1000 : ℝ)) ^ 228 = ((199 / 200 : ℝ) ^ 38) ^ 6 := by
         rw [← pow_mul, show (1 - (5 / 1000 : ℝ)) = (199 / 200 : ℝ) by norm_num,
           show 38 * 6 = 228 by norm_num]
       have hSixLt : (100 / 119 : ℝ) ^ 6 < (2 / 5 : ℝ) := by norm_num
-      have hP2Lt : (1 - (5 / 1000 : ℝ)) ^ 228 < (2 / 5 : ℝ) := by rw [hSub]; linarith
+      have hP2Lt : (1 - (5 / 1000 : ℝ)) ^ 228 < (2 / 5 : ℝ) := by
+        rw [hSub]
+        exact lt_trans hStep6 hSixLt
       have hP2Nonneg : 0 ≤ (1 - (5 / 1000 : ℝ)) ^ 228 := pow_nonneg (by norm_num) 228
-      nlinarith
+      have hMul1 := mul_le_mul_of_nonneg_right hP1Le1 hP2Nonneg
+      rw [one_mul] at hMul1
+      exact lt_of_le_of_lt hMul1 hP2Lt
     have h24Full5e3 : f11BhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (1 / 30 : ℝ) := by
       unfold f11BhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
@@ -1053,14 +1074,16 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       have hB := f11bh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 42
       have h1Eq : 1 + (1 / 199 : ℝ) = 1 / (199 / 200 : ℝ) := by norm_num
       rw [h1Eq] at hB
-      have hGt : (121 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 42 := by
-        have hNum : (121 / 100 : ℝ) < 1 + ((42 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
-        linarith
+      have hNum : (121 / 100 : ℝ) < 1 + ((42 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
+      have hGt : (121 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 42 := lt_of_lt_of_le hNum hB
       have hPowPos : 0 < (199 / 200 : ℝ) ^ 42 := pow_pos (by norm_num) 42
       have hProd := f11bh_inv_mul_pow (199 / 200 : ℝ) (by norm_num) 42
       have hMul := mul_lt_mul_of_pos_right hGt hPowPos
       rw [hProd] at hMul
-      have hStep42 : (199 / 200 : ℝ) ^ 42 < (100 / 121 : ℝ) := by linarith
+      have hStep42 : (199 / 200 : ℝ) ^ 42 < (100 / 121 : ℝ) := by
+        have h := mul_lt_mul_of_pos_left hMul (by norm_num : (0 : ℝ) < 100 / 121)
+        rw [← mul_assoc, show (100 / 121 : ℝ) * (121 / 100 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
+        exact h
       have hStep18 : ((199 / 200 : ℝ) ^ 42) ^ 18 < (100 / 121 : ℝ) ^ 18 :=
         f11bh_pow_lt_pow_of_lt (le_of_lt hPowPos) hStep42 18 (by omega)
       have hSub : (1 - (5 / 1000 : ℝ)) ^ 756 = ((199 / 200 : ℝ) ^ 42) ^ 18 := by
@@ -1068,9 +1091,12 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
           show 42 * 18 = 756 by norm_num]
       have h18Lt : (100 / 121 : ℝ) ^ 18 < (1 / 30 : ℝ) := by norm_num
       have hP2Lt : (1 - (5 / 1000 : ℝ)) ^ 758 < (1 / 30 : ℝ) := by
-        rw [hSub] at hP2Le756; linarith
+        rw [hSub] at hP2Le756
+        exact lt_of_le_of_lt hP2Le756 (lt_trans hStep18 h18Lt)
       have hP2Nonneg : 0 ≤ (1 - (5 / 1000 : ℝ)) ^ 758 := pow_nonneg (by norm_num) 758
-      nlinarith
+      have hMul1 := mul_le_mul_of_nonneg_right hP1Le1 hP2Nonneg
+      rw [one_mul] at hMul1
+      exact lt_of_le_of_lt hMul1 hP2Lt
     have hBa5e3 : (4 / 5 : ℝ) < f11BhCircuitSurvival 48 29 (5 / 10000 : ℝ) (5 / 1000 : ℝ) :=
       hBaLower (5 / 10000 : ℝ) (5 / 1000 : ℝ) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     refine ⟨?_, hBa1e3, h24Full1e3, h24Pert5e3, h24Full5e3, by linarith⟩
@@ -1081,14 +1107,14 @@ theorem thm_f11_bh_ba137_slice12_native_ms_gate_budget :
       have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2) (by linarith) (by linarith) (by omega : 29 < 228)
       have hStep1 := mul_le_mul_of_nonneg_right hLe1 (le_of_lt (pow_pos (by linarith : 0 < 1 - p2) 228))
       have hStep2 := mul_lt_mul_of_pos_left hLt2 (pow_pos (by linarith : 0 < 1 - p1) 48)
-      linarith
+      exact lt_of_le_of_lt hStep1 hStep2
     have hDom2 : f11BhCircuitSurvival 1024 758 p1 p2 < f11BhCircuitSurvival 384 228 p1 p2 := by
       unfold f11BhCircuitSurvival
       have hLe1 := f11bh_pow_antitone_exp (q := 1 - p1) (by linarith) (by linarith) (by omega : 384 ≤ 1024)
       have hLt2 := f11bh_pow_strict_anti_exp (c := 1 - p2) (by linarith) (by linarith) (by omega : 228 < 758)
       have hStep1 := mul_le_mul_of_nonneg_right hLe1 (le_of_lt (pow_pos (by linarith : 0 < 1 - p2) 758))
       have hStep2 := mul_lt_mul_of_pos_left hLt2 (pow_pos (by linarith : 0 < 1 - p1) 384)
-      linarith
+      exact lt_of_le_of_lt hStep1 hStep2
     exact ⟨hBaLower p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi, hDom1, hDom2⟩
 
 
@@ -1252,11 +1278,18 @@ theorem thm_f11_bh_pci_valence_blinded_power_guarantee :
           w k * ((1 / (N : ℝ)) * ∑ i : Fin N, X i k) =
             (1 / (N : ℝ)) * ∑ i : Fin N, w k * X i k := by
         intro k
-        rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => by ring
-      simp_rw [hPt, ← Finset.mul_sum]
-      congr 1
-      exact Finset.sum_comm
+        calc
+          w k * ((1 / (N : ℝ)) * ∑ i : Fin N, X i k)
+              = (1 / (N : ℝ)) * (w k * ∑ i : Fin N, X i k) := by ring
+          _ = (1 / (N : ℝ)) * ∑ i : Fin N, w k * X i k := by rw [Finset.mul_sum]
+      calc
+        ∑ k : Fin M, w k * ((1 / (N : ℝ)) * ∑ i : Fin N, X i k)
+            = ∑ k : Fin M, (1 / (N : ℝ)) * ∑ i : Fin N, w k * X i k :=
+              Finset.sum_congr rfl fun k _ => hPt k
+        _ = (1 / (N : ℝ)) * ∑ k : Fin M, ∑ i : Fin N, w k * X i k :=
+              (Finset.mul_sum _ _ _).symm
+        _ = (1 / (N : ℝ)) * ∑ i : Fin N, ∑ k : Fin M, w k * X i k := by
+              rw [Finset.sum_comm]
     set Y : Fin N → Fin M → ℝ := fun i k => X i k - f11BhExpect w (X i)
     have hDiff : ∀ k : Fin M,
         f11BhMeanEst X k - f11BhExpect w (f11BhMeanEst X) = (1 / (N : ℝ)) * ∑ i : Fin N, Y i k := by
@@ -1281,7 +1314,16 @@ theorem thm_f11_bh_pci_valence_blinded_power_guarantee :
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [Finset.mul_sum]
     unfold f11BhVariance
-    simp_rw [hSqExpand, ← Finset.mul_sum]
+    have hSumExpand :
+        (∑ k : Fin M, w k * (f11BhMeanEst X k - f11BhExpect w (f11BhMeanEst X)) ^ 2) =
+          (1 / (N : ℝ) ^ 2) * ∑ k : Fin M, ∑ i : Fin N, ∑ j : Fin N, w k * (Y i k * Y j k) := by
+      calc
+        (∑ k : Fin M, w k * (f11BhMeanEst X k - f11BhExpect w (f11BhMeanEst X)) ^ 2)
+            = ∑ k : Fin M, (1 / (N : ℝ) ^ 2) * ∑ i : Fin N, ∑ j : Fin N, w k * (Y i k * Y j k) :=
+              Finset.sum_congr rfl fun k _ => hSqExpand k
+        _ = (1 / (N : ℝ) ^ 2) * ∑ k : Fin M, ∑ i : Fin N, ∑ j : Fin N, w k * (Y i k * Y j k) :=
+              (Finset.mul_sum _ _ _).symm
+    rw [hSumExpand]
     have hComm1 :
         (∑ k : Fin M, ∑ i : Fin N, ∑ j : Fin N, w k * (Y i k * Y j k)) =
           ∑ i : Fin N, ∑ j : Fin N, ∑ k : Fin M, w k * (Y i k * Y j k) := by
@@ -1300,7 +1342,8 @@ theorem thm_f11_bh_pci_valence_blinded_power_guarantee :
         exact hUncorr i j (Ne.symm hji)
       · intro h
         exact absurd (Finset.mem_univ i) h
-    simp_rw [hInner, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp_rw [hInner]
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [eq_div_iff hNNe]
     have hCancel : (1 / (N : ℝ) ^ 2) * ((N : ℝ) * (N : ℝ)) = 1 := by
       rw [← sq]
