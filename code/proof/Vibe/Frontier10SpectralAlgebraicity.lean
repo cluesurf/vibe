@@ -255,10 +255,9 @@ private theorem f10_evalRACG_insertSorted (c : List (Fin 24)) (a : Fin 24)
       rw [thm_f10_sp_gamma24_racg_commutation_structure.1.2.1 y a]
       exact h_ay
     unfold insertSortedFin24
-    split_ifs with hlt heq
-    · rfl
-    · exact absurd heq h_ne
-    · simp only [evalRACG]
+    by_cases hlt : a.val < y.val
+    · simp [hlt, evalRACG]
+    · simp only [hlt, h_ne, ↓reduceIte, evalRACG]
       rw [ih h_ys, ← f10_mat5Mul_assoc (faceReflection y),
         thm_orthogonal_reflections_commute.2 y a h_ya, f10_mat5Mul_assoc]
 
@@ -381,6 +380,35 @@ private theorem f10_foata_seq_unique (s1 s2 : List (List (Fin 24)))
        left-greedy Cartier-Foata sequence uniqueness (`isValidFoataBlocks` + `sameBlockSets` ⇒ `s1 = s2`);
     4. Exact closure across all `217` cliques of `Γ_24`: for every `c ∈ allCliques217` and every
        upward generator `b ∉ c`, `cfStepClique c b` is a valid non-empty canonical clique of size `1..3`. -/
+private theorem f10_allCliques217_closed :
+    allCliques217.length = 217 ∧
+    allCliques217.all (fun c =>
+      isCanonClique24 c &&
+      (List.finRange 24).all (fun b =>
+        c.any (fun a => decide (a = b)) ||
+        (let c' := cfStepClique c b
+         isCanonClique24 c' && decide (1 ≤ c'.length) && decide (c'.length ≤ 3)))) = true := by
+  let P : List (Fin 24) → Bool := fun c =>
+    isCanonClique24 c &&
+    (List.finRange 24).all (fun b =>
+      c.any (fun a => decide (a = b)) ||
+      (let c' := cfStepClique c b
+       isCanonClique24 c' && decide (1 ≤ c'.length) && decide (c'.length ≤ 3)))
+  have hLen : allCliques217.length = 217 := by
+    simp only [allCliques217, List.length_append, List.length_map, List.length_cons,
+      List.length_nil, thm_24cell_clique_fvector.1, thm_24cell_clique_fvector.2.1,
+      thm_24cell_clique_fvector.2.2.1]
+  have h0 : ([[]] : List (List (Fin 24))).all P = true := by decide
+  have h1 : (cliques1_24.map (fun a => [a])).all P = true := by decide
+  have h2 : (cliques2_24.map (fun p => [p.1, p.2])).all P = true := by
+    set_option maxRecDepth 20000 in decide
+  have h3 : (cliques3_24.map (fun t => [t.1, t.2.1, t.2.2])).all P = true := by
+    set_option maxRecDepth 20000 in decide
+  refine ⟨hLen, ?_⟩
+  change allCliques217.all P = true
+  unfold allCliques217
+  simp only [List.all_append, h0, h1, h2, h3, Bool.and_self]
+
 theorem thm_f10_sp_tits_cartier_foata_normal_form_step :
     (∀ (w1 w2 : List (Fin 24)) (a : Fin 24),
       evalRACG (w1 ++ [a, a] ++ w2) = evalRACG (w1 ++ w2)) ∧
@@ -399,7 +427,7 @@ theorem thm_f10_sp_tits_cartier_foata_normal_form_step :
          c.any (fun a => decide (a = b)) ||
          (let c' := cfStepClique c b
           isCanonClique24 c' && decide (1 ≤ c'.length) && decide (c'.length ≤ 3)))) = true) := by
-  refine ⟨?_, ?_, f10_evalRACG_insertSorted, ?_, f10_foata_seq_unique, by decide⟩
+  refine ⟨?_, ?_, f10_evalRACG_insertSorted, ?_, f10_foata_seq_unique, f10_allCliques217_closed⟩
   · intro w1 w2 a
     rw [f10_evalRACG_append, f10_evalRACG_append, f10_evalRACG_append]
     have hAA : evalRACG [a, a] = mat5Id := by
@@ -605,9 +633,9 @@ private theorem f10_weighted_schur_rat_signed {n : Nat} (M : Fin n → Fin n →
     have hFactor : (∑ j : Fin n, M i j * (w j / w i) * x i ^ 2) =
         ((∑ j : Fin n, M i j * w j) / w i) * x i ^ 2 := by
       have h1 : ∀ j : Fin n, M i j * (w j / w i) * x i ^ 2 = (M i j * w j) * (x i ^ 2 / w i) :=
-        fun j => by field_simp [hwi0]; ring
+        fun j => by field_simp [hwi0]
       simp_rw [h1, ← Finset.sum_mul]
-      field_simp [hwi0]; ring
+      field_simp [hwi0]
     rw [hFactor]
     have hDiv : (∑ j : Fin n, M i j * w j) / w i ≤ U := (div_le_iff₀ hwi).mpr (hRow i)
     exact mul_le_mul_of_nonneg_right hDiv (sq_nonneg _)
@@ -669,9 +697,9 @@ private theorem f10_weighted_schur_real_signed {n : Nat} (M : Fin n → Fin n �
     have hFactor : (∑ j : Fin n, M i j * (w j / w i) * x i ^ 2) =
         ((∑ j : Fin n, M i j * w j) / w i) * x i ^ 2 := by
       have h1 : ∀ j : Fin n, M i j * (w j / w i) * x i ^ 2 = (M i j * w j) * (x i ^ 2 / w i) :=
-        fun j => by field_simp [hwi0]; ring
+        fun j => by field_simp [hwi0]
       simp_rw [h1, ← Finset.sum_mul]
-      field_simp [hwi0]; ring
+      field_simp [hwi0]
     rw [hFactor]
     have hDiv : (∑ j : Fin n, M i j * w j) / w i ≤ U := (div_le_iff₀ hwi).mpr (hRow i)
     exact mul_le_mul_of_nonneg_right hDiv (sq_nonneg _)
@@ -908,7 +936,6 @@ theorem thm_f10_sp_quadratic_survivor_exclusion_criterion :
     unfold pQuadSurvivor quadIntEval
     push_cast
     field_simp [hbR]
-    ring
 
 
 /-! ============================================================================================
@@ -986,7 +1013,10 @@ private theorem f10_sqrt2_irrational : ¬ isRationalReal (Real.sqrt 2) := by
     exact (div_eq_iff hDenNe).mp hq
   have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hRealSq : (q.num : ℝ) * (q.num : ℝ) = 2 * ((q.den : ℝ) * (q.den : ℝ)) := by
-    nlinarith
+    calc (q.num : ℝ) * (q.num : ℝ)
+        = (Real.sqrt 2 * (q.den : ℝ)) * (Real.sqrt 2 * (q.den : ℝ)) := by rw [hMul]
+      _ = (Real.sqrt 2) ^ 2 * ((q.den : ℝ) * (q.den : ℝ)) := by ring
+      _ = 2 * ((q.den : ℝ) * (q.den : ℝ)) := by rw [hSq2]
   have hIntSq : q.num * q.num = 2 * ((q.den : Int) * (q.den : Int)) := by
     exact_mod_cast hRealSq
   obtain ⟨m, _, hmSq⟩ := f10_int_sq_eq_nat q.num
@@ -1061,11 +1091,10 @@ theorem thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary :
       have hCast : (bracketRatWitness L U n : ℝ) =
           (L : ℝ) + ((U : ℝ) - (L : ℝ)) / ((n + 2 : Nat) : ℝ) := by
         unfold bracketRatWitness; push_cast; ring
-      rw [hCast]
       have hFracPos : 0 < ((U : ℝ) - (L : ℝ)) / ((n + 2 : Nat) : ℝ) := div_pos hDiffPos hnPos
       have hFracLt : ((U : ℝ) - (L : ℝ)) / ((n + 2 : Nat) : ℝ) < (U : ℝ) - (L : ℝ) := by
         rw [div_lt_iff₀ hnPos]; nlinarith
-      exact ⟨by linarith, by linarith, ⟨bracketRatWitness L U n, rfl⟩⟩
+      exact ⟨by rw [hCast]; linarith, by rw [hCast]; linarith, ⟨bracketRatWitness L U n, rfl⟩⟩
     · intro m n hEq
       unfold bracketRatWitness at hEq
       have h1 : (U - L) / ((m + 2 : Nat) : ℚ) = (U - L) / ((n + 2 : Nat) : ℚ) := by linarith
@@ -1099,10 +1128,10 @@ theorem thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary :
         unfold bracketQuadIrrWitness at hq
         have hDiffNe : (U : ℝ) - (L : ℝ) ≠ 0 := ne_of_gt hDiffPos
         have hS2Eq : Real.sqrt 2 = (((q - L) * ((n + 2 : Nat) : ℚ) / (U - L) : ℚ) : ℝ) := by
-          push_cast
           have h1 : ((U : ℝ) - (L : ℝ)) * (Real.sqrt 2 / ((n + 2 : Nat) : ℝ)) = (q : ℝ) - (L : ℝ) := by
             linarith
           have hnNe : ((n + 2 : Nat) : ℝ) ≠ 0 := ne_of_gt hnPos
+          push_cast at h1 hnNe ⊢
           field_simp [hDiffNe, hnNe] at h1 ⊢
           linarith
         exact f10_sqrt2_irrational ⟨(q - L) * ((n + 2 : Nat) : ℚ) / (U - L), hS2Eq.symm⟩

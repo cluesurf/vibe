@@ -3189,16 +3189,20 @@ fn run_test2_tree_mps(
         build_exact_traj(&localized_ustar_seed, RuleMode::ZeroVetoUStar, steps_loc.min(3));
     let (exact_deloc_traj, _exact_deloc_g) = build_exact_traj(&deloc_seed, RuleMode::BareU, 3);
 
-    // Exact convergence test at chi_full = 256 on localized bare-U packet
-    let exact_chi_full = 256usize;
+    // Exact convergence test at un-truncated chi -> full rank on localized bare-U packet
+    let exact_chi_cap = 4096usize;
+    let mut exact_chi_full = 0usize;
     let exact_conv_err = {
         let mut g = ball_b3.clone();
         let mut ch = ChiralCache::new();
         let mut cur = localized_bare_seed.clone();
         for _ in 0..steps_loc {
             cur = step_beat_3434(&cur, cox, &mut g, wf4, &mut ch, RuleMode::BareU);
-            let (c1, _, _, ey1) = shell_cut_svd_truncate(&cur, &g, 0, exact_chi_full);
-            let (c2, _, _, ey2) = shell_cut_svd_truncate(&c1, &g, 1, exact_chi_full);
+            let (c1, sv1, _, ey1) = shell_cut_svd_truncate(&cur, &g, 0, exact_chi_cap);
+            let (c2, sv2, _, ey2) = shell_cut_svd_truncate(&c1, &g, 1, exact_chi_cap);
+            let r1 = sv1.iter().filter(|&&s| s > 1e-14).count();
+            let r2 = sv2.iter().filter(|&&s| s > 1e-14).count();
+            exact_chi_full = exact_chi_full.max(r1).max(r2);
             max_ey_err = max_ey_err.max(ey1).max(ey2);
             cur = c2;
         }

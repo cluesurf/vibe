@@ -114,7 +114,7 @@ private theorem f10_orth_preserves_twiceForm (A : Mat5)
       = dotProduct (Matrix.vecMul u Mᵀ) (G.mulVec (M.mulVec v)) := by
           rw [Matrix.vecMul_transpose]
     _ = dotProduct u (Mᵀ.mulVec (G.mulVec (M.mulVec v))) := by
-          rw [Matrix.dotProduct_mulVec]
+          exact (Matrix.dotProduct_mulVec u Mᵀ (G.mulVec (M.mulVec v))).symm
     _ = dotProduct u ((Mᵀ * (G * M)).mulVec v) := by
           rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
     _ = dotProduct u (G.mulVec v) := by
@@ -276,12 +276,13 @@ private theorem f10_d4_sum_classify :
               f10Add4 (d4RootOf x) (d4RootOf y) := by decide
       exact hS2 a b h0 h1
 
+set_option maxRecDepth 20000 in
 private theorem f10_d4_ordered_triangles :
     ((List.finRange 24).flatMap fun a =>
       (List.finRange 24).filter fun b => dot4 (d4RootOf a) (d4RootOf b) == -1).length = 192 ∧
     (∀ a b : Fin 24, dot4 (d4RootOf a) (d4RootOf b) = -1 →
       ∃ c : Fin 24, f10Add4 (d4RootOf a) (d4RootOf b) = d4RootOf c) := by
-  decide
+  exact ⟨by decide, by decide⟩
 
 private theorem f10_evalTransportWord_det (w : List (Fin 24)) :
     (Matrix.of (evalTransportWord w)).det = (-1 : ZSqrt2) ^ w.length := by
@@ -368,7 +369,6 @@ theorem thm_f10_flat_d4_vs_curved_3434_key6_divergence :
     exact hNe hDet
   have hB2Cap : f10BallCap 2 = 481 := by
     simp only [f10BallCap, hInit.1, hInit.2.1, hInit.2.2.1]
-    decide
   refine ⟨⟨by rw [thm_d4_root_system.1, hInit.2.1],
       f10_d4RootOf_injective,
       thm_24_facet_dirs_isomorphic_to_d4,
@@ -401,8 +401,9 @@ private theorem f10_hyperbolic_boundary_dom_nat :
       decide
     | succ m ih =>
       have hStep := (thm_cusp_and_ball_growth_rate_bounds.2.1 (m + 1) (by omega)).1
+      change 1827 * ballShell (m + 1) ≤ 100 * ballShell (m + 2) at hStep
       have hGe18 : 18 * ballShell (m + 1) ≤ ballShell (m + 2) := by omega
-      simp only [f10BallCap]
+      change 17 * (f10BallCap (m + 1) + ballShell (m + 2)) < 18 * ballShell (m + 2)
       omega
   intro r hr
   cases r with
@@ -524,9 +525,9 @@ private theorem f10_frob_diagonal {r : ℕ} (d : Fin r → ℚ) :
   unfold f10FrobNormSq
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Finset.sum_eq_single i]
-  · simp [Matrix.diagonal_apply]
+  · simp
   · intro j _ hji
-    simp [Matrix.diagonal_apply, Ne.symm hji]
+    simp [Ne.symm hji]
   · intro h; exact absurd (Finset.mem_univ i) h
 
 private theorem f10_svd_frob {m n r : ℕ}
@@ -764,6 +765,7 @@ private theorem f10_gauss_sector_stable {R : Type} [CommRing R] {N : ℕ}
     refine Finset.sum_eq_zero fun j _ => ?_
     by_cases hg : g i = g j
     · have hj : g j ≠ c := by rw [← hg]; exact hi
+      change U i j * (U ^ k).mulVec ψ j = 0
       rw [ih j hj, mul_zero]
     · rw [hPres i j hg, zero_mul]
 
@@ -805,7 +807,6 @@ theorem thm_f10_wp1_unified_gf3_gauss_commutation :
     decide
   have hCard729 : Fintype.card F10TriState = 729 := by
     simp only [F10TriState, Fintype.card_prod, hCard27]
-    decide
   have hHop : ∀ (e : Fin 3) (dq : ZMod 3) (s : F10TriState),
       f10MatterHop e (-dq) (f10MatterHop e dq s) = s ∧
       ∀ v : Fin 3,
@@ -815,7 +816,7 @@ theorem thm_f10_wp1_unified_gf3_gauss_commutation :
     constructor
     · rcases s with ⟨E, q⟩
       apply Prod.ext <;> funext idx <;> fin_cases e <;> fin_cases idx <;>
-        simp [f10MatterHop] <;> ring
+        simp [f10MatterHop]
     · intro v
       fin_cases e <;> fin_cases v <;> simp [f10MatterHop, uvGaussCharge] <;> ring
   have hFreeInj : Function.Injective f10GaussFreeOfE := by
@@ -875,12 +876,15 @@ private theorem f10_ball_shell_exp_lower : ∀ r : Nat, ballShell (r + 1) ≥ 24
   induction r with
   | zero =>
     have h1 := thm_foata_exact_initial_values.1.2.1
+    change ballShell 1 ≥ 24 * 1
     omega
   | succ k ih =>
     have hStep := (thm_cusp_and_ball_growth_rate_bounds.2.1 (k + 1) (by omega)).1
+    change 1827 * ballShell (k + 1) ≤ 100 * ballShell (k + 2) at hStep
     have hGe18 : ballShell (k + 2) ≥ 18 * ballShell (k + 1) := by omega
     rw [Nat.pow_succ]
     have hMul : 18 * (24 * 18 ^ k) = 24 * (18 ^ k * 18) := by ring
+    change ballShell (k + 2) ≥ 24 * (18 ^ k * 18)
     omega
 
 private theorem f10_pow18_ge_lin : ∀ n : Nat, 18 ^ n ≥ 1 + 17 * n := by
@@ -968,7 +972,6 @@ theorem thm_f10_curved_continuum_qft_tier_c_honest_boundary :
   have hInit := thm_foata_exact_initial_values.1
   have hB2Cap : f10BallCap 2 = 481 := by
     simp only [f10BallCap, hInit.1, hInit.2.1, hInit.2.2.1]
-    decide
   refine ⟨f10_ball_shell_exp_lower, ?_,
     ⟨by rw [hInit.2.2.1]; decide, by rw [hB2Cap]; decide,
       thm_f10_flat_d4_vs_curved_3434_key6_divergence.2.2.2.2.1⟩, ?_⟩

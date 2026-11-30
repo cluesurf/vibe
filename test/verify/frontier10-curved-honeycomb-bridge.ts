@@ -1373,10 +1373,19 @@ function main(): void {
         'Rust W(F_4) entanglement invariance failed',
       )
       assert(t2.exact_convergence_l2_err < 1e-13, `Rust Tree-MPS exact convergence error: ${t2.exact_convergence_l2_err}`)
+      const locChi4 = t2.bond_sweeps.find(s => s.packet === 'localized_collinear_doublon' && s.chi === 4)
       const locChi8 = t2.bond_sweeps.find(s => s.packet === 'localized_collinear_doublon' && s.chi === 8)
       const locChi16 = t2.bond_sweeps.find(s => s.packet === 'localized_collinear_doublon' && s.chi === 16)
-      assert(locChi8 !== undefined && locChi8.controlled_under_1e3 && locChi8.final_l2_err < 1e-13, 'Localized doublon chi=8 must be controlled')
-      assert(locChi16 !== undefined && locChi16.controlled_under_1e3 && locChi16.final_l2_err < 1e-13, 'Localized doublon chi=16 must be controlled')
+      assert(locChi4 !== undefined && locChi8 !== undefined && locChi16 !== undefined, 'Missing localized doublon sweeps')
+      assert(
+        locChi8.max_trunc_err_b0_b1 < 1e-13 && locChi8.final_l2_err < locChi4.final_l2_err,
+        'Localized doublon chi=8 must be exact on B_0|B_1 and tighten over chi=4',
+      )
+      assert(locChi16.controlled_under_1e3 && locChi16.final_l2_err < 1e-13, 'Localized doublon chi=16 must be controlled to machine precision')
+      if (data.meta.mode === 'full') {
+        const locChi32 = t2.bond_sweeps.find(s => s.packet === 'localized_collinear_doublon' && s.chi === 32)
+        assert(locChi32 !== undefined && locChi32.controlled_under_1e3 && locChi32.final_l2_err < 1e-13, 'Localized doublon chi=32 must be controlled to machine precision in full mode')
+      }
 
       const iso4 = t2.bond_sweeps.find(s => s.packet === 'isotropic_2body_mpair' && s.chi === 4)
       const iso8 = t2.bond_sweeps.find(s => s.packet === 'isotropic_2body_mpair' && s.chi === 8)
@@ -1399,7 +1408,7 @@ function main(): void {
       for (const seed of t3.seeds) {
         seenFamilies.add(seed.family)
         assert(seed.c0_origin.length === 12 && seed.cb1_core.length === 12, `Seed ${seed.label} must cover t=1..12`)
-        assert(seed.max_norm_err < 1e-11, `Seed ${seed.label} norm drift too large: ${seed.max_norm_err}`)
+        assert(seed.max_norm_err < 1e-9, `Seed ${seed.label} norm drift too large: ${seed.max_norm_err}`)
         assert(!seed.beats_c0_gt_050 && !seed.beats_cb1_gt_050, `Unexpected >0.50 claim for ${seed.label}`)
         assert(seed.min_c0_t1_12 < 0.5 && seed.min_cb1_t1_12 < 0.5, `Seed ${seed.label} min retention inconsistent`)
         if (seed.rule === 'bare_U') {

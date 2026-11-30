@@ -110,7 +110,7 @@ private theorem f10_lt_sqrt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 < b) 
 
 /-- Canonical scalar field equation of state `w_φ = (K - V) / (K + V)` from kinetic density `K`
     and potential density `V`. -/
-def f10ScalarEoS (K V : ℝ) : ℝ :=
+noncomputable def f10ScalarEoS (K V : ℝ) : ℝ :=
   (K - V) / (K + V)
 
 /-- Linear Chevallier-Polarski-Linder (CPL) equation of state `w(a) = w₀ + w_a (1 - a)`. -/
@@ -190,12 +190,12 @@ def f10DeFluxRate (H ρ_de w_de Q : ℝ) : ℝ :=
 
 /-- Exact effective dark-energy equation of state `w_eff^{de}(r) = w_de + (ξ / 3) * (r / (1 + r))`
     for bulk-husk contact exchange `Q = ξ H ρ_m ρ_de / (ρ_m + ρ_de)` with `r = ρ_m / ρ_de`. -/
-def f10ContactEffEoS (w_de ξ r : ℝ) : ℝ :=
+noncomputable def f10ContactEffEoS (w_de ξ r : ℝ) : ℝ :=
   w_de + (ξ / 3) * (r / (1 + r))
 
 /-- Exact present-day effective CPL slope `w_a^{eff} = -(ξ / 3)(3 w_de + ξ) r₀ / (1 + r₀)²`
     for bulk-husk contact exchange. -/
-def f10ContactWaEff (w_de ξ r0 : ℝ) : ℝ :=
+noncomputable def f10ContactWaEff (w_de ξ r0 : ℝ) : ℝ :=
   -(ξ / 3) * (3 * w_de + ξ) * (r0 / (1 + r0) ^ 2)
 
 /-- Headline 2 (`Phase 10 Track 10D` Interacting Conservation & Phantom Crossing):
@@ -298,12 +298,12 @@ theorem thm_f10_interacting_conservation_and_phantom_crossing :
 
 /-- Exact squared minimum halo speed `v_min(E_R, δm)² = (m_N E_R / μ + δm)² / (2 m_N E_R)`
     required for inelastic scattering `χ₁ N → χ₂ N` with mass splitting `δm` and recoil `E_R`. -/
-def f10InelasticVMinSq (m_N μ E_R δm : ℝ) : ℝ :=
+noncomputable def f10InelasticVMinSq (m_N μ E_R δm : ℝ) : ℝ :=
   (m_N * E_R / μ + δm) ^ 2 / (2 * m_N * E_R)
 
 /-- Exact kinematic recoil cutoff splitting `δm_crit = (1/2) μ v_max²` above which no halo particle
     with speed `v ≤ v_max` can scatter at any nuclear recoil energy `E_R > 0`. -/
-def f10RecoilThreshold (μ v_max : ℝ) : ℝ :=
+noncomputable def f10RecoilThreshold (μ v_max : ℝ) : ℝ :=
   (1 / 2 : ℝ) * μ * v_max ^ 2
 
 /-- Headline 3 (`Phase 10 Track 10D` Inelastic Dark-Matter Kinematic Recoil Threshold):
@@ -401,15 +401,15 @@ theorem thm_f10_inelastic_dm_recoil_threshold :
 /-! ## Section 4: Thermal Freeze-Out Scaling, Portal Suppression & Bullet Cluster Bound -/
 
 /-- Inverse thermal freeze-out relic density scaling `Ω_DM h² = C_fo / ⟨σv⟩`. -/
-def f10RelicScaling (C_fo sv : ℝ) : ℝ :=
+noncomputable def f10RelicScaling (C_fo sv : ℝ) : ℝ :=
   C_fo / sv
 
 /-- Axial-vector EFT portal scattering cross section scaling `σ_SD = k_norm * c_A² / Λ⁴`. -/
-def f10PortalCrossSection (k_norm c_A Λ : ℝ) : ℝ :=
+noncomputable def f10PortalCrossSection (k_norm c_A Λ : ℝ) : ℝ :=
   k_norm * c_A ^ 2 / Λ ^ 4
 
 /-- Dark-matter self-interaction cross section per unit mass `σ_{χχ} / m_DM = (c_A² m_DM / Λ⁴) * conv`. -/
-def f10SelfScatterOverMass (c_A m_DM Λ conv : ℝ) : ℝ :=
+noncomputable def f10SelfScatterOverMass (c_A m_DM Λ conv : ℝ) : ℝ :=
   (c_A ^ 2 * m_DM / Λ ^ 4) * conv
 
 /-- Headline 4 (`Phase 10 Track 10D` Thermal Freeze-Out Scaling & Bullet Cluster Bound):
@@ -454,7 +454,6 @@ theorem thm_f10_thermal_freezeout_and_bullet_bound :
     · have hEq : k_norm * c_A ^ 2 / ((1400 / 885 : ℝ) * Λ) ^ 4 =
           ((885 / 1400 : ℝ) ^ 4) * (k_norm * c_A ^ 2 / Λ ^ 4) := by
         field_simp [hLne]
-        ring
       have hFac : (885 / 1400 : ℝ) ^ 4 < (1 / 6 : ℝ) := by norm_num
       have hBasePos : 0 < k_norm * c_A ^ 2 / Λ ^ 4 := by positivity
       rw [hEq]

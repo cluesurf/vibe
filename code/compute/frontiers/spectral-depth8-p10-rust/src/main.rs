@@ -73,8 +73,8 @@ const EXPECTED_BALL_SHELLS: [u64; 9] = [
     153_192,
     2_800_344,
     51_187_080,
-    935_648_472,
-    17_102_693_976,
+    935_634_552,
+    17_102_192_424,
 ];
 
 // Exact even return-walk moments a_{2k} on Cay(W(Gamma_24), S) for k = 0..6

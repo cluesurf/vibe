@@ -1133,6 +1133,9 @@ function main(): void {
     [19, 23],
     [169, 220],
     [2197, 2801],
+    [34523, 43312],
+    [590540, 736736],
+    [10483005, 13057485],
   ]
 
   let prevUNum = 0n
@@ -1149,7 +1152,8 @@ function main(): void {
       )
     }
     assert(row.shell_integrality_ok && row.regularity_24_ok, `Depth ${row.depth} automaton check failed`)
-    assert(row.primal_dual_gap >= 0 && row.primal_dual_gap < 1e-8, `Depth ${row.depth} primal-dual gap ${row.primal_dual_gap}`)
+    const maxGap = row.depth <= 4 ? 1e-8 : 1e-6
+    assert(row.primal_dual_gap >= 0 && row.primal_dual_gap < maxGap, `Depth ${row.depth} primal-dual gap ${row.primal_dual_gap}`)
 
     const uNum = parseBigIntStrict(row.cert_num, `D${row.depth}.cert_num`)
     const uDen = parseBigIntStrict(row.cert_den, `D${row.depth}.cert_den`)

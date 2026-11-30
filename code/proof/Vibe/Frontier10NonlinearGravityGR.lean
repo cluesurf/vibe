@@ -133,8 +133,11 @@ theorem thm_f10_gr_d4_regge_diffeo_and_curved_scaling :
       have hTri :
           |S α ε - S₀ α| ≤
             |S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2| + |(1 / 2 : ℝ) * H α * ε ^ 2| := by
-        rw [hSplit]
-        exact abs_add_le _ _
+        calc |S α ε - S₀ α|
+            = |(S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2) + (1 / 2 : ℝ) * H α * ε ^ 2| := by
+                rw [hSplit]
+          _ ≤ |S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2| + |(1 / 2 : ℝ) * H α * ε ^ 2| :=
+                abs_add_le _ _
       have hEpsSqLe : ε ^ 2 ≤ 1 := by
         have hAbsSq : |ε| ^ 2 ≤ 1 ^ 2 := by nlinarith [abs_nonneg ε]
         rw [sq_abs] at hAbsSq
@@ -156,7 +159,6 @@ theorem thm_f10_gr_d4_regge_diffeo_and_curved_scaling :
         have hHa := hH α
         have hEpsNonneg : 0 ≤ ε ^ 2 := sq_nonneg ε
         have hHalfEps : 0 ≤ (1 / 2 : ℝ) * ε ^ 2 := by linarith
-        have hC2Nonneg : 0 ≤ C₂ := hC2
         nlinarith
       linarith
   · intro C α
@@ -212,7 +214,9 @@ private theorem f10_pow_antitone {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {m n 
   | succ r ih =>
     rw [← Nat.add_assoc, pow_succ]
     have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    nlinarith
+    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
+    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
+    linarith
 
 private theorem f10_rg_macro_scaling (n : ℕ) :
     ((2 : ℝ) ^ n) ^ 4 * ((1 / 2 : ℝ) ^ n) ^ 2 * ((1 / 4 : ℝ) ^ n) ^ 2 = (1 / 4 : ℝ) ^ n := by
@@ -339,7 +343,7 @@ noncomputable def f10GrProj0 (k : Fin 4 → ℝ) (μ ν ρ σ : Fin 4) : ℝ :=
   f10GrTheta k μ ν * f10GrTheta k ρ σ / 3
 
 /-- Fierz-Pauli graviton mass tensor `M_{μν,ρσ} = (δ_{μρ} δ_{νσ} + δ_{μσ} δ_{νρ})/2 - δ_{μν} δ_{ρσ}`. -/
-def f10GrMassOp (μ ν ρ σ : Fin 4) : ℝ :=
+noncomputable def f10GrMassOp (μ ν ρ σ : Fin 4) : ℝ :=
   (f10GrDelta μ ρ * f10GrDelta ν σ + f10GrDelta μ σ * f10GrDelta ν ρ) / 2 -
     f10GrDelta μ ν * f10GrDelta ρ σ
 
@@ -476,7 +480,7 @@ theorem thm_f10_gr_one_loop_ward_mass_protection :
       ring
   · intro c2 c0 μ ν ρ σ
     have hNorm0 : f10GrNormSq (fun _ => 0) = 0 := by
-      simp [f10GrNormSq, Fin.sum_univ_four]
+      simp [f10GrNormSq]
     simp [f10GrPiOneLoop, hNorm0]
 
 /-! ## Section 4: Precision 1PN GR Observables, GW Conservation & Buchdahl `8/9` Bound -/
