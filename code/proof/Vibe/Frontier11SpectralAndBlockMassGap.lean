@@ -130,7 +130,6 @@ private theorem f11_pow_eq_exp_neg_mass {α R : ℝ} (hαPos : 0 < α) (hRPos : 
         -((-Real.log α / R) * ((k : ℝ) * R)) + Real.log α := by
       push_cast
       field_simp [hRNe]
-      ring
     rw [pow_succ, ih, hArg, Real.exp_add, Real.exp_log hαPos]
 
 
@@ -157,7 +156,7 @@ def bernstein4Eval (b0 b1 b2 b3 b4 u : ℝ) : ℝ :=
   4 * b3 * u ^ 3 * (1 - u) +
   b4 * u ^ 4
 
-private theorem f11_abs_mul_bounds {c u B : ℝ} (hB : 0 ≤ B) (hLo : -B ≤ u) (hHi : u ≤ B) :
+private theorem f11_abs_mul_bounds {c u B : ℝ} (_hB : 0 ≤ B) (hLo : -B ≤ u) (hHi : u ≤ B) :
     -|c| * B ≤ c * u ∧ c * u ≤ |c| * B := by
   rcases le_total 0 c with hc | hc
   · rw [abs_of_nonneg hc]
@@ -350,12 +349,12 @@ theorem thm_f11_sm_degree4_algebraic_root_exclusion :
     let Uq : ℚ := 443219 / 1000000
     have hLU : Lq ≤ Uq := by norm_num [Lq, Uq]
     have hyLo : (Lq : ℝ) ≤ x - 11 := by
-      have h1 : (Lq : ℝ) = ((11441928 : ℚ) / 1000000 : ℝ) - 11 := by
-        dsimp only [Lq]; push_cast; norm_num
+      dsimp only [Lq]
+      push_cast at hxLo ⊢
       linarith
     have hyHi : x - 11 ≤ (Uq : ℝ) := by
-      have h1 : (Uq : ℝ) = ((11443219 : ℚ) / 1000000 : ℝ) - 11 := by
-        dsimp only [Uq]; push_cast; norm_num
+      dsimp only [Uq]
+      push_cast at hxHi ⊢
       linarith
     have hmVal : ((Lq : ℝ) + (Uq : ℝ)) / 2 = (885147 / 2000000 : ℝ) := by
       dsimp only [Lq, Uq]; push_cast; norm_num
@@ -395,7 +394,7 @@ theorem thm_f11_sm_degree4_algebraic_root_exclusion :
     ============================================================================================ -/
 
 /-- Exact spectral gap translation `λ_gap(ρ) = 1 - ρ / 24` for 24-regular `Cay(W(Γ_24), S)`. -/
-def spectralGap24 (ρ : ℝ) : ℝ :=
+noncomputable def spectralGap24 (ρ : ℝ) : ℝ :=
   1 - ρ / 24
 
 /-- **Headline Theorem 2 (Nested Cartier-Foata Schur Monotonicity & Rayleigh-Ritz Bracket Contraction):**
@@ -486,9 +485,10 @@ theorem thm_f11_sm_depth8_schur_and_rayleigh_contraction :
     rw [hEq]
     exact hRow (π i)
   · intro V _ S_k S_next A ρ hSub hRho f_k f_next u0 u1 hu0 hNe0 hu1 hNe1 hImp
-    have hLift := Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift.2.1
-    have hK := hLift S_k A ρ hRho f_k u0 hu0 hNe0
-    have hNext := hLift S_next A ρ hRho f_next u1 hu1 hNe1
+    have hK := Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift.2.1
+      S_k A ρ hRho f_k u0 hu0 hNe0
+    have hNext := Frontier10.thm_f10_sp_variational_finite_subgraph_rayleigh_lift.2.1
+      S_next A ρ hRho f_next u1 hu1 hNe1
     have hIso : Frontier10.quadOn S_next A (Frontier10.extZero S_k f_k) /
         Frontier10.normSqOn S_next (Frontier10.extZero S_k f_k) =
         Frontier10.quadOn S_k A f_k / Frontier10.normSqOn S_k f_k :=
@@ -538,7 +538,7 @@ private theorem f11_geomPartialSum_mul (q : ℝ) (N : Nat) :
     ring
 
 private theorem f11_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
-    (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (hwNN : ∀ i, 0 ≤ w i)
+    (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (_hwNN : ∀ i, 0 ≤ w i)
     (α : ℝ) (hαNN : 0 ≤ α)
     (hRow : ∀ i : Fin M, (∑ j : Fin M, A i j * w j) ≤ α * w i) :
     ∀ (n : Nat) (i : Fin M),
@@ -903,7 +903,7 @@ private theorem f11_d4_nonplaquette_loop_counts :
     4. **Concrete `D_4` Diamond-Margin Stability Radii:** At `α_0 = 995/1000`, `B_amp = 13/10`,
        `ε_*^{SU(2)} = 1 / 6890 > 1 / 7000 > 0` and `ε_*^{SU(3)} = 3 / 13780 > 1 / 5000 > 0`. -/
 theorem thm_f11_sm_nonplaquette_peierls_loop_envelope :
-    (let r0 : Vec4 := (1, 1, 0, 0)
+    (let r0 : Vec4 := (1, 1, 0, 0);
       d4Roots.contains r0 = true ∧
       (d4Roots.filter (fun s => dot4 r0 s == 1)).length = 8 ∧
       (d4Roots.filter (fun s => dot4 r0 s == 0)).length = 6 ∧
@@ -940,13 +940,23 @@ theorem thm_f11_sm_nonplaquette_peierls_loop_envelope :
     have hEpsPos : 0 < ε_star := div_pos (by linarith) hKsumPos
     refine ⟨hEpsPos, ?_, ?_⟩
     · intro c4 c6 ε4 ε6 _ _ hc4 hc6 hSum α_pert m_pert
-      have hAbs4 : 0 ≤ |c4| := abs_nonneg c4
-      have hAbs6 : 0 ≤ |c6| := abs_nonneg c6
+      have hAbs4 : 0 ≤ |c4| := by
+        rcases le_total 0 c4 with h | h
+        · rw [abs_of_nonneg h]; exact h
+        · rw [abs_of_nonpos h]; linarith
+      have hAbs6 : 0 ≤ |c6| := by
+        rcases le_total 0 c6 with h | h
+        · rw [abs_of_nonneg h]; exact h
+        · rw [abs_of_nonpos h]; linarith
+      have hK4AbsNN : 0 ≤ K4 * |c4| := mul_nonneg (le_of_lt hK4) hAbs4
+      have hK6AbsNN : 0 ≤ K6 * |c6| := mul_nonneg (le_of_lt hK6) hAbs6
       have hαPertGe : α0 ≤ α_pert := by
-        dsimp only [α_pert]; nlinarith
+        dsimp only [α_pert]; linarith
       have hαPertPos : 0 < α_pert := by linarith
+      have hLe4 : K4 * |c4| ≤ K4 * ε4 := mul_le_mul_of_nonneg_left hc4 (le_of_lt hK4)
+      have hLe6 : K6 * |c6| ≤ K6 * ε6 := mul_le_mul_of_nonneg_left hc6 (le_of_lt hK6)
       have hαPertLt1 : α_pert < 1 := by
-        dsimp only [α_pert]; nlinarith
+        dsimp only [α_pert]; linarith
       have hLogNeg : Real.log α_pert < 0 := f11_log_neg_of_pos_lt_one hαPertPos hαPertLt1
       have hmPos : 0 < m_pert := div_pos (by linarith) hR
       have hLogMono : Real.log α0 ≤ Real.log α_pert := f11_log_le_log_of_pos hα0Pos hαPertGe
@@ -960,14 +970,23 @@ theorem thm_f11_sm_nonplaquette_peierls_loop_envelope :
       rw [← hArg]
       exact hPow n
     · intro c4 c6 hc4 hc6
-      have hMul : (K4 + K6) * ε_star = 1 - α0 := by
+      have hMul : K4 * ε_star + K6 * ε_star = 1 - α0 := by
+        rw [← add_mul]
         dsimp only [ε_star]
         field_simp [ne_of_gt hKsumPos]
-      nlinarith
+      have h4 : K4 * |c4| < K4 * ε_star := mul_lt_mul_of_pos_left hc4 hK4
+      have h6 : K6 * |c6| < K6 * ε_star := mul_lt_mul_of_pos_left hc6 hK6
+      linarith
   · intro C_ent σ0 B4 B6 ε4 ε6 δ4 δ6 hC1 _ _ _ _ _ hd4 hd6 hShift σ_eff Δ_eff q_eff
     have hCPos : 0 < C_ent := by linarith
-    have hd4Lo : -(B4 * ε4) ≤ δ4 := (abs_le.mp hd4).1
-    have hd6Lo : -(B6 * ε6) ≤ δ6 := (abs_le.mp hd6).1
+    have hd4Lo : -(B4 * ε4) ≤ δ4 := by
+      rcases le_total 0 δ4 with h | h
+      · rw [abs_of_nonneg h] at hd4; linarith
+      · rw [abs_of_nonpos h] at hd4; linarith
+    have hd6Lo : -(B6 * ε6) ≤ δ6 := by
+      rcases le_total 0 δ6 with h | h
+      · rw [abs_of_nonneg h] at hd6; linarith
+      · rw [abs_of_nonpos h] at hd6; linarith
     have hΔPos : 0 < Δ_eff := by
       dsimp only [Δ_eff, σ_eff]; linarith
     have hqEq : q_eff = Real.exp (-Δ_eff) := by
@@ -1066,9 +1085,11 @@ theorem thm_f11_sm_tier_c_clay_continuum_and_rho_boundary :
       have hΛεPos : 0 < Λ * ε := mul_pos hΛ hε
       have hInvΛεPos : 0 < 1 / (Λ * ε) := div_pos one_pos hΛεPos
       have hExpProd : (1 / (Λ * ε)) * Real.exp (-Real.log (1 / (Λ * ε))) = 1 := by
-        rw [← Real.exp_log hInvΛεPos, ← Real.exp_add]
-        have hZ : Real.log (1 / (Λ * ε)) + -Real.log (1 / (Λ * ε)) = 0 := by ring
-        rw [hZ, Real.exp_zero]
+        have h0 : Real.exp (Real.log (1 / (Λ * ε))) * Real.exp (-Real.log (1 / (Λ * ε))) = 1 := by
+          rw [← Real.exp_add]
+          have hZ : Real.log (1 / (Λ * ε)) + -Real.log (1 / (Λ * ε)) = 0 := by ring
+          rw [hZ, Real.exp_zero]
+        rwa [Real.exp_log hInvΛεPos] at h0
       have hExpNeg : Real.exp (-Real.log (1 / (Λ * ε))) = Λ * ε := by
         have hMul : (Λ * ε) * ((1 / (Λ * ε)) * Real.exp (-Real.log (1 / (Λ * ε)))) = (Λ * ε) * 1 :=
           congrArg ((Λ * ε) * ·) hExpProd
@@ -1085,7 +1106,7 @@ theorem thm_f11_sm_tier_c_clay_continuum_and_rho_boundary :
     · intro β hβ
       unfold gaplessCountermodel
       simp only [hβ, ↓reduceIte]
-      exact ⟨rfl, hm0⟩
+      exact ⟨trivial, hm0⟩
     · intro ε hε
       let β1 : ℝ := max (β_star + 1) (β_star + Real.log (m0 / ε) + 1)
       have hβ1Gt : β_star < β1 := by
@@ -1100,9 +1121,11 @@ theorem thm_f11_sm_tier_c_clay_continuum_and_rho_boundary :
       have hArgLt : -(β - β_star) < -Real.log (m0 / ε) := by linarith
       have hm0εPos : 0 < m0 / ε := div_pos hm0 hε
       have hExpProd : (m0 / ε) * Real.exp (-Real.log (m0 / ε)) = 1 := by
-        rw [← Real.exp_log hm0εPos, ← Real.exp_add]
-        have hZ : Real.log (m0 / ε) + -Real.log (m0 / ε) = 0 := by ring
-        rw [hZ, Real.exp_zero]
+        have h0 : Real.exp (Real.log (m0 / ε)) * Real.exp (-Real.log (m0 / ε)) = 1 := by
+          rw [← Real.exp_add]
+          have hZ : Real.log (m0 / ε) + -Real.log (m0 / ε) = 0 := by ring
+          rw [hZ, Real.exp_zero]
+        rwa [Real.exp_log hm0εPos] at h0
       have hExpNeg : Real.exp (-Real.log (m0 / ε)) = ε / m0 := by
         have hMul : (ε / m0) * ((m0 / ε) * Real.exp (-Real.log (m0 / ε))) = (ε / m0) * 1 :=
           congrArg ((ε / m0) * ·) hExpProd

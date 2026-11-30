@@ -1673,21 +1673,30 @@ fn verify_discrete_bianchi_flat_16cell(mesh: &MultiDofReggeMesh, base_q: &[[f64;
         }
     }
     // Curved (non-flat) arbitrary edge-length perturbation dl_sq
-    let eps = 1e-6;
-    let mut delta_sq = vec![0.0f64; n_e];
+    // Use 4th-order Richardson central differentiation at eps = 1e-4 and eps / 2 = 5e-5
+    // so both O(eps^2) truncation and O(eps_mach / eps) roundoff drop below 1e-11.
+    let eps1 = 1e-4;
+    let eps2 = 0.5 * eps1;
+    let mut dir = vec![0.0f64; n_e];
     for ei in 0..n_e {
         // Deterministic non-trivial curved perturbation across radial and boundary edges
         let phase = ((ei + 1) as f64) * 0.73;
-        delta_sq[ei] = eps * (phase.sin() + 0.35 * (2.0 * phase).cos());
+        dir[ei] = phase.sin() + 0.35 * (2.0 * phase).cos();
     }
-    let sq_p: Vec<f64> = (0..n_e).map(|i| base_sq[i] + delta_sq[i]).collect();
-    let sq_m: Vec<f64> = (0..n_e).map(|i| base_sq[i] - delta_sq[i]).collect();
-    let gp = eval_edge_regge_action_and_grad(mesh, &sq_p);
-    let gm = eval_edge_regge_action_and_grad(mesh, &sq_m);
-    // Linearized discrete Regge Einstein tensor E_e = (H_edge * delta_sq)_e / eps
+    let sq_p1: Vec<f64> = (0..n_e).map(|i| base_sq[i] + eps1 * dir[i]).collect();
+    let sq_m1: Vec<f64> = (0..n_e).map(|i| base_sq[i] - eps1 * dir[i]).collect();
+    let sq_p2: Vec<f64> = (0..n_e).map(|i| base_sq[i] + eps2 * dir[i]).collect();
+    let sq_m2: Vec<f64> = (0..n_e).map(|i| base_sq[i] - eps2 * dir[i]).collect();
+    let gp1 = eval_edge_regge_action_and_grad(mesh, &sq_p1);
+    let gm1 = eval_edge_regge_action_and_grad(mesh, &sq_m1);
+    let gp2 = eval_edge_regge_action_and_grad(mesh, &sq_p2);
+    let gm2 = eval_edge_regge_action_and_grad(mesh, &sq_m2);
+    // Linearized discrete Regge Einstein tensor E_e = (H_edge * dir)_e
     let mut e_lin = vec![0.0f64; n_e];
     for ei in 0..n_e {
-        e_lin[ei] = (gp[ei] - gm[ei]) / (2.0 * eps);
+        let d1 = (gp1[ei] - gm1[ei]) / (2.0 * eps1);
+        let d2 = (gp2[ei] - gm2[ei]) / (2.0 * eps2);
+        e_lin[ei] = (4.0 * d2 - d1) / 3.0;
     }
     // Check discrete linearized Bianchi identity: sum_e J_{e, mu} * E_e = 0 for all mu = 0..4
     let mut max_res = 0.0f64;
@@ -1933,23 +1942,17 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
         .map(|v| v.abs())
         .fold(0.0f64, f64::max);
 
-    // Measure discrete errors against analytical Schwarzschild solution
+    // Measure discrete errors against analytical Schwarzschild solution on the fixed physical
+    // interior region r in [r_min + (r_max - r_min)/8, r_max - (r_max - r_min)/8] shared by all
+    // refinement grids N = 8, 16, 32, 64, 128 so moving-endpoint radial bias is eliminated.
     let gm = 0.5 * r_s;
-    let mut max_u_err = 0.0f64;
-    for i in 1..n_shells {
-        let u_exact = (1.0 - r_s / r[i]).sqrt();
-        max_u_err = max_u_err.max((u[i] - u_exact).abs());
-    }
-    let mut max_b_err = 0.0f64;
-    for i in 0..n_shells {
-        let b_disc = (b[i] / h).powi(2);
-        let b_exact = 1.0 / (1.0 - r_s / r_mid[i]);
-        max_b_err = max_b_err.max((b_disc - b_exact).abs());
-    }
+    let stride = n_shells / 8;
 
     // Proper radial derivatives q_{i+1/2} = (u_{i+1} - u_i) / b_i
     let q_half: Vec<f64> = (0..n_shells).map(|i| (u[i + 1] - u[i]) / b[i]).collect();
 
+    let mut max_u_err = 0.0f64;
+    let mut max_b_err = 0.0f64;
     let mut max_radial_deficit_err = 0.0f64;
     let mut max_einstein_g_res = 0.0f64;
     let mut max_kretschmann_rel_err = 0.0f64;
@@ -1969,31 +1972,40 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
         let k_t_th = -(0.5 * (q_half[i - 1] + q_half[i])) * inv_sqrt_b_i / (u[i] * ri);
         let k_r_th = -(inv_sqrt_b_p - inv_sqrt_b_m) / (ds_i * ri);
 
-        let k_exact_radial = 2.0 * gm / (ri * ri * ri);
-        max_radial_deficit_err = max_radial_deficit_err
-            .max((k_tr - k_exact_radial).abs())
-            .max((k_tp - k_exact_radial).abs());
-
-        // Discrete vacuum Einstein tensor components G_{aa} = Ric_{aa} - (1/2) R
-        let g_tt = -(k_tp + 2.0 * k_r_th);
-        let g_rr = -(k_tp + 2.0 * k_t_th);
-        let g_th = -(k_tr + k_t_th + k_r_th);
-        max_einstein_g_res = max_einstein_g_res
-            .max(g_tt.abs())
-            .max(g_rr.abs())
-            .max(g_th.abs());
-
         // Discrete Kretschmann scalar K = 4 (K_{tr}^2 + K_{tp}^2 + 2 K_{t,th}^2 + 2 K_{r,th}^2)
         let kretsch_disc =
             4.0 * (k_tr * k_tr + k_tp * k_tp + 2.0 * k_t_th * k_t_th + 2.0 * k_r_th * k_r_th);
         kretsch_all[i] = kretsch_disc;
-        let kretsch_exact = 48.0 * gm * gm / ri.powi(6);
-        let rel_err = (kretsch_disc - kretsch_exact).abs() / kretsch_exact;
-        max_kretschmann_rel_err = max_kretschmann_rel_err.max(rel_err);
+
+        if i >= stride && i <= n_shells - stride {
+            let u_exact = (1.0 - r_s / ri).sqrt();
+            max_u_err = max_u_err.max((u[i] - u_exact).abs());
+
+            let b_disc_node = 0.5 * ((b[i - 1] / h).powi(2) + (b[i] / h).powi(2));
+            let b_exact = 1.0 / (1.0 - r_s / ri);
+            max_b_err = max_b_err.max((b_disc_node - b_exact).abs());
+
+            let k_exact_radial = 2.0 * gm / (ri * ri * ri);
+            max_radial_deficit_err = max_radial_deficit_err
+                .max((k_tr - k_exact_radial).abs())
+                .max((k_tp - k_exact_radial).abs());
+
+            // Discrete vacuum Einstein tensor components G_{aa} = Ric_{aa} - (1/2) R
+            let g_tt = -(k_tp + 2.0 * k_r_th);
+            let g_rr = -(k_tp + 2.0 * k_t_th);
+            let g_th = -(k_tr + k_t_th + k_r_th);
+            max_einstein_g_res = max_einstein_g_res
+                .max(g_tt.abs())
+                .max(g_rr.abs())
+                .max(g_th.abs());
+
+            let kretsch_exact = 48.0 * gm * gm / ri.powi(6);
+            let rel_err = (kretsch_disc - kretsch_exact).abs() / kretsch_exact;
+            max_kretschmann_rel_err = max_kretschmann_rel_err.max(rel_err);
+        }
     }
 
     // Sample on the 7 common interior grid nodes of N = 8: k = 1..7 -> idx = k * (n_shells / 8)
-    let stride = n_shells / 8;
     let mut sample_radii = Vec::with_capacity(7);
     let mut sample_u = Vec::with_capacity(7);
     let mut sample_kretschmann = Vec::with_capacity(7);
@@ -2106,34 +2118,25 @@ fn solve_regge_flrw_branch(
             .collect();
 
         let n_int = n_steps - 1;
+        // Time-reversible O(dt^2) variational Regge action with trapezoidal matter potential:
+        //   S_disc = sum_n [ -a_mid (a_{n+1} - a_n)^2 / dt + k dt a_mid - 0.5 dt (V_m(a_n) + V_m(a_{n+1})) ]
         let eval_grad = |av: &[f64]| -> Vec<f64> {
             let mut g = vec![0.0f64; n_int];
             for n in 1..n_steps {
-                // Slab n-1: [a_{n-1}, a_n]
                 let am = 0.5 * (av[n - 1] + av[n]);
                 let dam = av[n] - av[n - 1];
-                let dvm_m = if eos_w == 0.0 {
-                    0.0
-                } else {
-                    -3.0 * eos_w * rho0_scaled * am.powf(-3.0 * eos_w - 1.0)
-                };
-                // dS_{n-1}/da_n = -0.5 dam^2/dt - 2 am dam / dt + 0.5 k dt - 0.5 dt dvm_m
-                let gm = -0.5 * dam * dam / dt - 2.0 * am * dam / dt + 0.5 * spatial_k * dt
-                    - 0.5 * dt * dvm_m;
+                let gm = -0.5 * dam * dam / dt - 2.0 * am * dam / dt + 0.5 * spatial_k * dt;
 
-                // Slab n: [a_n, a_{n+1}]
                 let ap = 0.5 * (av[n] + av[n + 1]);
                 let dap = av[n + 1] - av[n];
-                let dvm_p = if eos_w == 0.0 {
+                let gp = -0.5 * dap * dap / dt + 2.0 * ap * dap / dt + 0.5 * spatial_k * dt;
+
+                let dvm_n = if eos_w == 0.0 {
                     0.0
                 } else {
-                    -3.0 * eos_w * rho0_scaled * ap.powf(-3.0 * eos_w - 1.0)
+                    -3.0 * eos_w * rho0_scaled * av[n].powf(-3.0 * eos_w - 1.0)
                 };
-                // dS_n/da_n = -0.5 dap^2/dt + 2 ap dap / dt + 0.5 k dt - 0.5 dt dvm_p
-                let gp = -0.5 * dap * dap / dt + 2.0 * ap * dap / dt + 0.5 * spatial_k * dt
-                    - 0.5 * dt * dvm_p;
-
-                g[n - 1] = gm + gp;
+                g[n - 1] = gm + gp - dt * dvm_n;
             }
             g
         };
@@ -2189,40 +2192,37 @@ fn solve_regge_flrw_branch(
             .map(|v| v.abs())
             .fold(0.0f64, f64::max);
 
-        let mut max_a_err = 0.0f64;
-        for n in 1..n_steps {
-            max_a_err = max_a_err.max((a[n] - a_exact_fn(t_nodes[n])).abs());
-        }
-
-        // Discrete Friedmann constraint on every slab n: H_{n+1/2}^2 + k / a_{n+1/2}^2 - rho_scaled(a_{n+1/2})
-        let mut fried_vals = Vec::with_capacity(n_steps);
-        let mut max_friedmann_res = 0.0f64;
+        // Slab-midpoint Friedmann constraints for centered nodal conservation drift
+        let mut fried_slabs = Vec::with_capacity(n_steps);
         for n in 0..n_steps {
             let a_mid = 0.5 * (a[n] + a[n + 1]);
             let da_dt = (a[n + 1] - a[n]) / dt;
             let h_hub = da_dt / a_mid;
             let rho_scaled = rho0_scaled * a_mid.powf(-3.0 * (1.0 + eos_w));
-            let f_res = h_hub * h_hub + spatial_k / (a_mid * a_mid) - rho_scaled;
-            fried_vals.push(f_res);
-            max_friedmann_res = max_friedmann_res.max(f_res.abs());
+            fried_slabs.push(h_hub * h_hub + spatial_k / (a_mid * a_mid) - rho_scaled);
         }
 
-        // Discrete Bianchi / covariant conservation residual:
-        //   |(rho_{n+1} - rho_n)/dt + 3 H_{n+1/2} (1 + w) rho_{n+1/2}|
-        //   and discrete Friedmann constraint drift |(F_{n+1} - F_n)/dt|
+        // Evaluate scale-factor error, centered nodal Friedmann constraint, and centered nodal
+        // discrete Bianchi conservation residual on the fixed physical interior interval
+        // t in [t_start + T/8, t_end - T/8] shared across all refinement grids.
+        let stride = n_steps / 8;
+        let mut max_a_err = 0.0f64;
+        let mut max_friedmann_res = 0.0f64;
         let mut max_bianchi_res = 0.0f64;
-        for n in 0..n_steps {
-            let rho_l = rho0_scaled * a[n].powf(-3.0 * (1.0 + eos_w));
-            let rho_r = rho0_scaled * a[n + 1].powf(-3.0 * (1.0 + eos_w));
-            let a_mid = 0.5 * (a[n] + a[n + 1]);
-            let rho_mid = rho0_scaled * a_mid.powf(-3.0 * (1.0 + eos_w));
-            let h_mid = (a[n + 1] - a[n]) / (dt * a_mid);
-            let cont_res = ((rho_r - rho_l) / dt + 3.0 * h_mid * (1.0 + eos_w) * rho_mid).abs();
-            max_bianchi_res = max_bianchi_res.max(cont_res);
-        }
-        for n in 0..(n_steps - 1) {
-            let drift = ((fried_vals[n + 1] - fried_vals[n]) / dt).abs();
-            max_bianchi_res = max_bianchi_res.max(drift);
+        for n in stride..=(n_steps - stride) {
+            max_a_err = max_a_err.max((a[n] - a_exact_fn(t_nodes[n])).abs());
+
+            let da_dt_n = (a[n + 1] - a[n - 1]) / (2.0 * dt);
+            let h_hub_n = da_dt_n / a[n];
+            let rho_n = rho0_scaled * a[n].powf(-3.0 * (1.0 + eos_w));
+            let f_res_n = h_hub_n * h_hub_n + spatial_k / (a[n] * a[n]) - rho_n;
+            max_friedmann_res = max_friedmann_res.max(f_res_n.abs());
+
+            let rho_m = rho0_scaled * a[n - 1].powf(-3.0 * (1.0 + eos_w));
+            let rho_p = rho0_scaled * a[n + 1].powf(-3.0 * (1.0 + eos_w));
+            let cont_res = ((rho_p - rho_m) / (2.0 * dt) + 3.0 * h_hub_n * (1.0 + eos_w) * rho_n).abs();
+            let drift = ((fried_slabs[n] - fried_slabs[n - 1]) / dt).abs();
+            max_bianchi_res = max_bianchi_res.max(cont_res).max(drift);
         }
 
         grids.push(FlrwGridPoint {

@@ -2931,8 +2931,8 @@ fn run_part3_bcs(mode: RunMode) -> Part3BcsResult {
     let wedge_vs_full_bz_err = (k_wedge - k_full).abs();
 
     let l_grid = match mode {
-        RunMode::Smoke => 32usize,
-        RunMode::Full => 64usize,
+        RunMode::Smoke => 48usize,
+        RunMode::Full => 96usize,
     };
     let wedge = build_cubic_3d_wedge(l_grid);
 
@@ -4113,14 +4113,14 @@ mod tests {
 
     #[test]
     fn test_bcs_wedge_symmetry_universal_ratio_and_repulsive_control() {
-        let w16 = build_cubic_3d_wedge(16);
-        let d0 = solve_bcs_gap(&w16, 2.0, 0.0);
-        let tc = solve_bcs_tc(&w16, 2.0);
+        let w48 = build_cubic_3d_wedge(48);
+        let d0 = solve_bcs_gap(&w48, 2.0, 0.0);
+        let tc = solve_bcs_tc(&w48, 2.0);
         assert!(d0 > 0.0 && tc > 0.0);
         let ratio = 2.0 * d0 / tc;
-        assert!((ratio - BCS_UNIVERSAL_RATIO).abs() < 0.12);
-        assert_eq!(solve_bcs_gap(&w16, 2.0, 1.1 * tc), 0.0);
-        assert_eq!(run_bcs_repulsive_control(&w16, -2.5, 0.05), 0.0);
+        assert!((ratio - BCS_UNIVERSAL_RATIO).abs() < 0.03);
+        assert_eq!(solve_bcs_gap(&w48, 2.0, 1.1 * tc), 0.0);
+        assert_eq!(run_bcs_repulsive_control(&w48, -2.5, 0.05), 0.0);
     }
 
     #[test]

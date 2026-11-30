@@ -1318,7 +1318,13 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
   · intro G M r hr
     dsimp only
     refine ⟨by ring, by ring, by ring, ?_⟩
-    field_simp [hr] <;> ring
+    have hr6 : r ^ 6 ≠ 0 := pow_ne_zero 6 hr
+    have hr3 : r ^ 3 ≠ 0 := pow_ne_zero 3 hr
+    rw [div_eq_iff hr6]
+    have hCancel : (1 / r ^ 3) ^ 2 * r ^ 6 = 1 := by
+      have hPow : r ^ 6 = (r ^ 3) ^ 2 := by ring
+      rw [hPow, one_div, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hr3)]
+    linear_combination 48 * G ^ 2 * M ^ 2 * hCancel
   · intro G M r h hG hM hh h2h
     have hr : 0 < r := by linarith
     have hLt : h < r := by linarith
@@ -1327,6 +1333,7 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
     have hClosed := f11_schw_disc_curv_closed G M r h hr hh hLt
     have hClosedHalf := f11_schw_disc_curv_closed G M r (h / 2) hr hh2Pos hh2Lt
     have hrNe : r ≠ 0 := ne_of_gt hr
+    have hr3Ne : r ^ 3 ≠ 0 := pow_ne_zero 3 hrNe
     have hDiffPos : 0 < r ^ 2 - h ^ 2 := by nlinarith
     have hDiffNe : r ^ 2 - h ^ 2 ≠ 0 := ne_of_gt hDiffPos
     have hDiffHalfPos : 0 < r ^ 2 - (h / 2) ^ 2 := by nlinarith
@@ -1337,7 +1344,20 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
         f11ReSchwDiscCurv G M r h - 2 * G * M / r ^ 3 =
           (2 * G * M / r ^ 3) * (h ^ 2 / (r ^ 2 - h ^ 2)) := by
       rw [hClosed]
-      field_simp [hrNe, hDiffNe] <;> ring
+      have h1 : (2 * G * M / (r * (r ^ 2 - h ^ 2))) * (r * (r ^ 2 - h ^ 2)) = 2 * G * M :=
+        div_mul_cancel₀ _ (mul_ne_zero hrNe hDiffNe)
+      have h2 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+      have h3 : (h ^ 2 / (r ^ 2 - h ^ 2)) * (r ^ 2 - h ^ 2) = h ^ 2 := div_mul_cancel₀ _ hDiffNe
+      apply mul_right_cancel₀ (mul_ne_zero hr3Ne hDiffNe)
+      have hL :
+          (2 * G * M / (r * (r ^ 2 - h ^ 2)) - 2 * G * M / r ^ 3) * (r ^ 3 * (r ^ 2 - h ^ 2)) =
+            ((2 * G * M / (r * (r ^ 2 - h ^ 2))) * (r * (r ^ 2 - h ^ 2))) * r ^ 2 -
+            ((2 * G * M / r ^ 3) * r ^ 3) * (r ^ 2 - h ^ 2) := by ring
+      have hR :
+          ((2 * G * M / r ^ 3) * (h ^ 2 / (r ^ 2 - h ^ 2))) * (r ^ 3 * (r ^ 2 - h ^ 2)) =
+            ((2 * G * M / r ^ 3) * r ^ 3) * ((h ^ 2 / (r ^ 2 - h ^ 2)) * (r ^ 2 - h ^ 2)) := by ring
+      rw [hL, hR, h1, h2, h3]
+      ring
     have hO2Pos : 0 < f11ReSchwDiscCurv G M r h - 2 * G * M / r ^ 3 := by
       rw [hO2Eq]
       positivity
@@ -1355,14 +1375,51 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
       have hScale := mul_le_mul_of_nonneg_left hFracLe (by positivity : 0 ≤ 2 * G * M / r ^ 3)
       have hRhsEq : (2 * G * M / r ^ 3) * ((4 / 3 : ℝ) * (h ^ 2 / r ^ 2)) =
           (8 * G * M / (3 * r ^ 5)) * h ^ 2 := by
-        field_simp [hrNe] <;> ring
+        have h3r5 : 3 * r ^ 5 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 5 hrNe)
+        have h1 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+        have h2 : (h ^ 2 / r ^ 2) * r ^ 2 = h ^ 2 := div_mul_cancel₀ _ (pow_ne_zero 2 hrNe)
+        have h3 : (8 * G * M / (3 * r ^ 5)) * (3 * r ^ 5) = 8 * G * M := div_mul_cancel₀ _ h3r5
+        apply mul_right_cancel₀ h3r5
+        have hL :
+            ((2 * G * M / r ^ 3) * ((4 / 3 : ℝ) * (h ^ 2 / r ^ 2))) * (3 * r ^ 5) =
+              4 * ((2 * G * M / r ^ 3) * r ^ 3) * ((h ^ 2 / r ^ 2) * r ^ 2) := by ring
+        have hR :
+            ((8 * G * M / (3 * r ^ 5)) * h ^ 2) * (3 * r ^ 5) =
+              ((8 * G * M / (3 * r ^ 5)) * (3 * r ^ 5)) * h ^ 2 := by ring
+        rw [hL, hR, h1, h2, h3]
+        ring
       linarith
     have hSymEq :
         f11ReSchwSymanzikCurv G M r h - 2 * G * M / r ^ 3 =
           -(2 * G * M / r ^ 3) * (h ^ 4 / (4 * (r ^ 2 - h ^ 2 / 4) * (r ^ 2 - h ^ 2))) := by
       unfold f11ReSchwSymanzikCurv
       rw [hClosedHalf, hClosed]
-      field_simp [hrNe, hDiffNe, hDiffHalfNe, hDiff4Ne] <;> ring
+      have h4Ne : 4 * r ^ 2 - h ^ 2 ≠ 0 := ne_of_gt (by nlinarith)
+      have hDNe : 3 * r ^ 3 * (4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2) ≠ 0 :=
+        mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hr3Ne) h4Ne) hDiffNe
+      have h1 : (2 * G * M / (r * (r ^ 2 - (h / 2) ^ 2))) * (r * (4 * r ^ 2 - h ^ 2)) = 8 * G * M := by
+        rw [div_mul_eq_mul_div, div_eq_iff (mul_ne_zero hrNe hDiffHalfNe)]; ring
+      have h2 : (2 * G * M / (r * (r ^ 2 - h ^ 2))) * (r * (r ^ 2 - h ^ 2)) = 2 * G * M :=
+        div_mul_cancel₀ _ (mul_ne_zero hrNe hDiffNe)
+      have h3 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+      have h4 : (h ^ 4 / (4 * (r ^ 2 - h ^ 2 / 4) * (r ^ 2 - h ^ 2))) *
+          ((4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2)) = h ^ 4 := by
+        rw [div_mul_eq_mul_div, div_eq_iff (mul_ne_zero (mul_ne_zero (by norm_num) hDiff4Ne) hDiffNe)]; ring
+      apply mul_right_cancel₀ hDNe
+      have hL :
+          ((4 * (2 * G * M / (r * (r ^ 2 - (h / 2) ^ 2))) - 2 * G * M / (r * (r ^ 2 - h ^ 2))) / 3 -
+            2 * G * M / r ^ 3) * (3 * r ^ 3 * (4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2)) =
+          4 * ((2 * G * M / (r * (r ^ 2 - (h / 2) ^ 2))) * (r * (4 * r ^ 2 - h ^ 2))) * (r ^ 2 * (r ^ 2 - h ^ 2)) -
+          ((2 * G * M / (r * (r ^ 2 - h ^ 2))) * (r * (r ^ 2 - h ^ 2))) * (r ^ 2 * (4 * r ^ 2 - h ^ 2)) -
+          3 * ((2 * G * M / r ^ 3) * r ^ 3) * ((4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2)) := by ring
+      have hR :
+          (-(2 * G * M / r ^ 3) * (h ^ 4 / (4 * (r ^ 2 - h ^ 2 / 4) * (r ^ 2 - h ^ 2)))) *
+            (3 * r ^ 3 * (4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2)) =
+          -3 * ((2 * G * M / r ^ 3) * r ^ 3) *
+            ((h ^ 4 / (4 * (r ^ 2 - h ^ 2 / 4) * (r ^ 2 - h ^ 2))) * ((4 * r ^ 2 - h ^ 2) * (r ^ 2 - h ^ 2))) := by
+        ring
+      rw [hL, hR, h1, h2, h3, h4]
+      ring
     have hSymPos : 0 < 2 * G * M / r ^ 3 - f11ReSchwSymanzikCurv G M r h := by
       have hNeg : 2 * G * M / r ^ 3 - f11ReSchwSymanzikCurv G M r h =
           (2 * G * M / r ^ 3) * (h ^ 4 / (4 * (r ^ 2 - h ^ 2 / 4) * (r ^ 2 - h ^ 2))) := by
@@ -1390,7 +1447,20 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
         linarith
       have hScale := mul_le_mul_of_nonneg_left hFracLe (by positivity : 0 ≤ 2 * G * M / r ^ 3)
       have hRhsEq : (2 * G * M / r ^ 3) * (h ^ 4 / (2 * r ^ 4)) = (G * M / r ^ 7) * h ^ 4 := by
-        field_simp [hrNe] <;> ring
+        have h2r4 : 2 * r ^ 4 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 4 hrNe)
+        have hr7 : r ^ 7 ≠ 0 := pow_ne_zero 7 hrNe
+        have h1 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+        have h2 : (h ^ 4 / (2 * r ^ 4)) * (2 * r ^ 4) = h ^ 4 := div_mul_cancel₀ _ h2r4
+        have h3 : (G * M / r ^ 7) * r ^ 7 = G * M := div_mul_cancel₀ _ hr7
+        apply mul_right_cancel₀ (mul_ne_zero hr3Ne h2r4)
+        have hL :
+            ((2 * G * M / r ^ 3) * (h ^ 4 / (2 * r ^ 4))) * (r ^ 3 * (2 * r ^ 4)) =
+              ((2 * G * M / r ^ 3) * r ^ 3) * ((h ^ 4 / (2 * r ^ 4)) * (2 * r ^ 4)) := by ring
+        have hR :
+            ((G * M / r ^ 7) * h ^ 4) * (r ^ 3 * (2 * r ^ 4)) =
+              2 * ((G * M / r ^ 7) * r ^ 7) * h ^ 4 := by ring
+        rw [hL, hR, h1, h2, h3]
+        ring
       linarith
     exact ⟨hClosed, hO2Eq, hO2Pos, hO2Ub, hSymEq, hSymPos, hSymUb⟩
   · intro G M r L N hG hM hL hN hNR
@@ -1402,6 +1472,7 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
       linarith
     have hr : 0 < r := by linarith
     have hrNe : r ≠ 0 := ne_of_gt hr
+    have hr3Ne : r ^ 3 ≠ 0 := pow_ne_zero 3 hrNe
     have hLt : L / (N : ℝ) < r := by linarith
     have hClosed := f11_schw_disc_curv_closed G M r (L / (N : ℝ)) hr hhPos hLt
     have hDiffPos : 0 < r ^ 2 - (L / (N : ℝ)) ^ 2 := by nlinarith
@@ -1410,7 +1481,24 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
         f11ReSchwDiscCurv G M r (L / (N : ℝ)) - 2 * G * M / r ^ 3 =
           (2 * G * M / r ^ 3) * ((L / (N : ℝ)) ^ 2 / (r ^ 2 - (L / (N : ℝ)) ^ 2)) := by
       rw [hClosed]
-      field_simp [hrNe, hDiffNe] <;> ring
+      have h1 : (2 * G * M / (r * (r ^ 2 - (L / (N : ℝ)) ^ 2))) * (r * (r ^ 2 - (L / (N : ℝ)) ^ 2)) = 2 * G * M :=
+        div_mul_cancel₀ _ (mul_ne_zero hrNe hDiffNe)
+      have h2 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+      have h3 : ((L / (N : ℝ)) ^ 2 / (r ^ 2 - (L / (N : ℝ)) ^ 2)) * (r ^ 2 - (L / (N : ℝ)) ^ 2) =
+          (L / (N : ℝ)) ^ 2 := div_mul_cancel₀ _ hDiffNe
+      apply mul_right_cancel₀ (mul_ne_zero hr3Ne hDiffNe)
+      have hL :
+          (2 * G * M / (r * (r ^ 2 - (L / (N : ℝ)) ^ 2)) - 2 * G * M / r ^ 3) *
+            (r ^ 3 * (r ^ 2 - (L / (N : ℝ)) ^ 2)) =
+          ((2 * G * M / (r * (r ^ 2 - (L / (N : ℝ)) ^ 2))) * (r * (r ^ 2 - (L / (N : ℝ)) ^ 2))) * r ^ 2 -
+          ((2 * G * M / r ^ 3) * r ^ 3) * (r ^ 2 - (L / (N : ℝ)) ^ 2) := by ring
+      have hR :
+          ((2 * G * M / r ^ 3) * ((L / (N : ℝ)) ^ 2 / (r ^ 2 - (L / (N : ℝ)) ^ 2))) *
+            (r ^ 3 * (r ^ 2 - (L / (N : ℝ)) ^ 2)) =
+          ((2 * G * M / r ^ 3) * r ^ 3) *
+            (((L / (N : ℝ)) ^ 2 / (r ^ 2 - (L / (N : ℝ)) ^ 2)) * (r ^ 2 - (L / (N : ℝ)) ^ 2)) := by ring
+      rw [hL, hR, h1, h2, h3]
+      ring
     have hDenLo : (3 / 4 : ℝ) * r ^ 2 ≤ r ^ 2 - (L / (N : ℝ)) ^ 2 := by nlinarith
     have hFracLe : (L / (N : ℝ)) ^ 2 / (r ^ 2 - (L / (N : ℝ)) ^ 2) ≤
         (4 / 3 : ℝ) * ((L / (N : ℝ)) ^ 2 / r ^ 2) := by
@@ -1425,7 +1513,21 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
     have hRhsEq :
         (2 * G * M / r ^ 3) * ((4 / 3 : ℝ) * ((L / (N : ℝ)) ^ 2 / r ^ 2)) =
           (8 * G * M * L ^ 2 / (3 * r ^ 5)) / (N : ℝ) ^ 2 := by
-      field_simp [hrNe, hNNe] <;> ring
+      have h3r5 : 3 * r ^ 5 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 5 hrNe)
+      have hN2 : (N : ℝ) ^ 2 ≠ 0 := pow_ne_zero 2 hNNe
+      have hr2 : r ^ 2 ≠ 0 := pow_ne_zero 2 hrNe
+      have h1 : (2 * G * M / r ^ 3) * r ^ 3 = 2 * G * M := div_mul_cancel₀ _ hr3Ne
+      have h2 : ((L / (N : ℝ)) ^ 2 / r ^ 2) * ((N : ℝ) ^ 2 * r ^ 2) = L ^ 2 := by
+        rw [div_pow, div_div, div_mul_cancel₀ _ (mul_ne_zero hN2 hr2)]
+      have h3 : ((8 * G * M * L ^ 2 / (3 * r ^ 5)) / (N : ℝ) ^ 2) * (3 * r ^ 5 * (N : ℝ) ^ 2) =
+          8 * G * M * L ^ 2 := by
+        rw [div_div, div_mul_cancel₀ _ (mul_ne_zero h3r5 hN2)]
+      apply mul_right_cancel₀ (mul_ne_zero h3r5 hN2)
+      have hL :
+          ((2 * G * M / r ^ 3) * ((4 / 3 : ℝ) * ((L / (N : ℝ)) ^ 2 / r ^ 2))) * (3 * r ^ 5 * (N : ℝ) ^ 2) =
+            4 * ((2 * G * M / r ^ 3) * r ^ 3) * (((L / (N : ℝ)) ^ 2 / r ^ 2) * ((N : ℝ) ^ 2 * r ^ 2)) := by ring
+      rw [hL, h1, h2, h3]
+      ring
     linarith
   · intro G a da dda ρ dρ P hG ha hda hCons
     have haNe : a ≠ 0 := ne_of_gt ha
@@ -1450,17 +1552,33 @@ theorem thm_f11_re_schwarzschild_flrw_deficit_convergence :
       rw [hCont, mul_zero, sub_zero] at hCons
       have hZero1 := (mul_eq_zero.mp hCons).resolve_left hC1
       linarith
-  · intro G a t hG ha ht
+  · intro G a t hG _ha ht
     dsimp only
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
     have hGNe : G ≠ 0 := ne_of_gt hG
-    have haNe : a ≠ 0 := ne_of_gt ha
     have htNe : t ≠ 0 := ne_of_gt ht
+    have ht2Ne : t ^ 2 ≠ 0 := pow_ne_zero 2 htNe
+    have h3tNe : 3 * t ≠ 0 := mul_ne_zero (by norm_num) htNe
+    have h2tNe : 2 * t ≠ 0 := mul_ne_zero (by norm_num) htNe
+    have h6Ne : 6 * Real.pi * G * t ^ 2 ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hPiNe) hGNe) ht2Ne
+    have h32Ne : 32 * Real.pi * G * t ^ 2 ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hPiNe) hGNe) ht2Ne
     refine ⟨?_, ?_, ?_, ?_⟩
-    · field_simp [hPiNe, hGNe, haNe, htNe] <;> ring
-    · field_simp [hPiNe, hGNe, htNe] <;> ring
-    · field_simp [hPiNe, hGNe, haNe, htNe] <;> ring
-    · field_simp [hPiNe, hGNe, htNe] <;> ring
+    · rw [zero_div, add_zero, div_pow, div_mul_div_comm,
+        div_eq_div_iff (pow_ne_zero 2 h3tNe) (mul_ne_zero (by norm_num) h6Ne)]
+      ring
+    · rw [mul_zero, add_zero, ← neg_div, ← neg_div, div_mul_div_comm,
+        div_eq_div_iff (mul_ne_zero (by norm_num) ht2Ne) (mul_ne_zero (by norm_num) h6Ne)]
+      ring
+    · rw [zero_div, add_zero, div_pow, div_mul_div_comm,
+        div_eq_div_iff (pow_ne_zero 2 h2tNe) (mul_ne_zero (by norm_num) h32Ne)]
+      ring
+    · have hSum : 3 / (32 * Real.pi * G * t ^ 2) + 3 * (3 / (32 * Real.pi * G * t ^ 2) / 3) =
+          6 / (32 * Real.pi * G * t ^ 2) := by ring
+      rw [hSum, ← neg_div, ← neg_div, div_mul_div_comm,
+        div_eq_div_iff (mul_ne_zero (by norm_num) ht2Ne) (mul_ne_zero (by norm_num) h32Ne)]
+      ring
   · intro a0 a1 a2 a3 a4 dt hdt
     dsimp only [f11ReQuartic]
     have hHalf : dt / 2 ≠ 0 := div_ne_zero hdt (by norm_num)
@@ -1675,7 +1793,7 @@ def f11ReLogicalPauli (a b : Fin 3) : HcVec48 :=
 
 /-- Ideal unitary qutrit Page ceiling `min(k, n - k) ln 3`. -/
 noncomputable def f11RePageTent (n k : ℕ) : ℝ :=
-  (min k (n - k) : ℝ) * Real.log 3
+  ((min k (n - k) : ℕ) : ℝ) * Real.log 3
 
 /-- Non-unitary thermal Hawking radiation entropy `k ln 3`. -/
 noncomputable def f11ReThermalHawking (k : ℕ) : ℝ :=
@@ -1846,8 +1964,9 @@ theorem thm_f11_re_code_preserving_symplectic_page_curve :
     ring
   · intro n
     unfold f11RePageTent
-    simp only [Nat.sub_zero, Nat.min_eq_left (Nat.zero_le n), Nat.sub_self,
-      Nat.min_eq_right (Nat.zero_le n), Nat.cast_zero, zero_mul, and_self]
+    rw [Nat.sub_zero, Nat.min_eq_left (Nat.zero_le n), Nat.sub_self,
+      Nat.min_eq_right (Nat.zero_le n), Nat.cast_zero, zero_mul]
+    exact ⟨rfl, rfl⟩
   · intro n k hLt
     unfold f11RePageTent
     have h1 : min k (n - k) = k := Nat.min_eq_left (by omega)
@@ -1911,25 +2030,36 @@ theorem thm_f11_re_tier_c_quantum_gravity_evaporation_boundary :
   · intro ε cUV R hEps
     set B : ℝ := (cUV * R ^ 2) ^ 2 + 1
     have hBPos : 0 < B := by positivity
-    have hBLo : -B ≤ cUV * R ^ 2 := by nlinarith
-    have hBHi : cUV * R ^ 2 ≤ B := by nlinarith
+    have hBLo : -B ≤ cUV * R ^ 2 := by
+      have hSq : 0 ≤ (cUV * R ^ 2 + 1 / 2) ^ 2 := sq_nonneg _
+      have hId : B + cUV * R ^ 2 = (cUV * R ^ 2 + 1 / 2) ^ 2 + 3 / 4 := by dsimp only [B]; ring
+      linarith
+    have hBHi : cUV * R ^ 2 ≤ B := by
+      have hSq : 0 ≤ (cUV * R ^ 2 - 1 / 2) ^ 2 := sq_nonneg _
+      have hId : B - cUV * R ^ 2 = (cUV * R ^ 2 - 1 / 2) ^ 2 + 3 / 4 := by dsimp only [B]; ring
+      linarith
     set a0 : ℝ := min 1 (ε / (2 * B))
     have ha0Pos : 0 < a0 := lt_min (by norm_num) (div_pos hEps (by positivity))
     refine ⟨a0, ha0Pos, ?_⟩
     intro a haPos haLt
     have haLt1 : a < 1 := lt_of_lt_of_le haLt (min_le_left _ _)
     have haLtEps : a < ε / (2 * B) := lt_of_lt_of_le haLt (min_le_right _ _)
-    have ha2Lt : a ^ 2 < ε / (2 * B) := by nlinarith
+    have ha2Lt : a ^ 2 < ε / (2 * B) := by
+      have hSqLt : a ^ 2 < a := by nlinarith
+      exact lt_trans hSqLt haLtEps
     have ha2Pos : 0 < a ^ 2 := pow_pos haPos 2
     have hBProd : B * (ε / (2 * B)) = ε / 2 := by
-      have hBNe : B ≠ 0 := ne_of_gt hBPos
-      field_simp [hBNe] <;> ring
+      have h2BNe : 2 * B ≠ 0 := ne_of_gt (by positivity)
+      rw [mul_div_assoc', div_eq_div_iff h2BNe (by norm_num)]
+      ring
     have hUp : cUV * a ^ 2 * R ^ 2 < ε / 2 := by
-      have h1 : cUV * a ^ 2 * R ^ 2 ≤ B * a ^ 2 := by nlinarith
+      have h1 : (cUV * R ^ 2) * a ^ 2 ≤ B * a ^ 2 := mul_le_mul_of_nonneg_right hBHi (le_of_lt ha2Pos)
+      have hEq : cUV * a ^ 2 * R ^ 2 = (cUV * R ^ 2) * a ^ 2 := by ring
       have h2 : B * a ^ 2 < B * (ε / (2 * B)) := mul_lt_mul_of_pos_left ha2Lt hBPos
       linarith
     have hDn : -(ε / 2) < cUV * a ^ 2 * R ^ 2 := by
-      have h1 : (-B) * a ^ 2 ≤ cUV * a ^ 2 * R ^ 2 := by nlinarith
+      have h1 : (-B) * a ^ 2 ≤ (cUV * R ^ 2) * a ^ 2 := mul_le_mul_of_nonneg_right hBLo (le_of_lt ha2Pos)
+      have hEq : cUV * a ^ 2 * R ^ 2 = (cUV * R ^ 2) * a ^ 2 := by ring
       have h2 : B * a ^ 2 < B * (ε / (2 * B)) := mul_lt_mul_of_pos_left ha2Lt hBPos
       linarith
     exact ⟨by linarith, by linarith⟩

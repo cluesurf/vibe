@@ -1,0 +1,12 @@
+[package]
+name = "lorentz-curved-qft-uv-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Lorentzian foliation, curved QFT, and induced UV stiffness engine: 3+1D coherent W(F_4) Lorentzian foliation O(k^6) vs O(k^4) dispersion, interacting phi^4 Schwinger-Dyson & GF(3) QLM C_4 correlators on exact {3,4,3,4} O^+(4,1; Z[sqrt(2)]) Coxeter balls vs flat D_4, and 4D D_4 Wilson-Dirac 1-loop induced UV gauge stiffness crossing 1/g_0^2 = 5.016"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
