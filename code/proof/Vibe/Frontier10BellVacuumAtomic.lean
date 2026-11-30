@@ -975,7 +975,12 @@ def f10BvIso18Vec (i : Fin 18) : ℤ × ℤ × ℤ :=
     `w_1 = 1 / 3` on the 6 axial links (`0..5`) and `w_2 = 1 / 6` on the 12 FCC links (`6..17`). -/
 noncomputable def f10BvIso18Weight (i : Fin 18) : ℝ :=
   match i.val with
-  | 0 | 1 | 2 | 3 | 4 | 5 => (1 / 3 : ℝ)
+  | 0 => (1 / 3 : ℝ)
+  | 1 => (1 / 3 : ℝ)
+  | 2 => (1 / 3 : ℝ)
+  | 3 => (1 / 3 : ℝ)
+  | 4 => (1 / 3 : ℝ)
+  | 5 => (1 / 3 : ℝ)
   | _ => (1 / 6 : ℝ)
 
 /-- Real inner product `v · k` between a 3D integer stencil vector and momentum `(kx, ky, kz) ∈ ℝ³`. -/
@@ -1009,6 +1014,89 @@ private theorem f10_bv_sum_fin18 {M : Type} [AddCommMonoid M] (f : Fin 18 → M)
   have h2 := Fin.sum_univ_add (a := 4) (b := 8) (fun i : Fin 12 => f (Fin.natAdd 6 i))
   rw [h1, f10_bv_sum_fin6, h2, Fin.sum_univ_four, Fin.sum_univ_eight]
   rfl
+
+private theorem f10_bv_dot3_eval (v : ℤ × ℤ × ℤ) (a b c : ℤ)
+    (hv : v = (a, b, c)) (kx ky kz : ℝ) :
+    f10BvDot3 v kx ky kz = (a : ℝ) * kx + (b : ℝ) * ky + (c : ℝ) * kz := by
+  rw [hv]
+  rfl
+
+private theorem f10_bv_axial6_table (kx ky kz : ℝ) :
+    f10BvDot3 (f10BvAxial6Vec ⟨0, by decide⟩) kx ky kz = kx ∧
+    f10BvDot3 (f10BvAxial6Vec ⟨1, by decide⟩) kx ky kz = -kx ∧
+    f10BvDot3 (f10BvAxial6Vec ⟨2, by decide⟩) kx ky kz = ky ∧
+    f10BvDot3 (f10BvAxial6Vec ⟨3, by decide⟩) kx ky kz = -ky ∧
+    f10BvDot3 (f10BvAxial6Vec ⟨4, by decide⟩) kx ky kz = kz ∧
+    f10BvDot3 (f10BvAxial6Vec ⟨5, by decide⟩) kx ky kz = -kz := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨0, by decide⟩) 1 0 0 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨1, by decide⟩) (-1) 0 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨2, by decide⟩) 0 1 0 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨3, by decide⟩) 0 (-1) 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨4, by decide⟩) 0 0 1 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvAxial6Vec ⟨5, by decide⟩) 0 0 (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+
+private theorem f10_bv_iso18_dot_table (kx ky kz : ℝ) :
+    (f10BvDot3 (f10BvIso18Vec ⟨0, by decide⟩) kx ky kz = kx ∧
+     f10BvDot3 (f10BvIso18Vec ⟨1, by decide⟩) kx ky kz = -kx ∧
+     f10BvDot3 (f10BvIso18Vec ⟨2, by decide⟩) kx ky kz = ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨3, by decide⟩) kx ky kz = -ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨4, by decide⟩) kx ky kz = kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨5, by decide⟩) kx ky kz = -kz) ∧
+    (f10BvDot3 (f10BvIso18Vec ⟨6, by decide⟩) kx ky kz = kx + ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨7, by decide⟩) kx ky kz = kx - ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨8, by decide⟩) kx ky kz = -kx + ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨9, by decide⟩) kx ky kz = -kx - ky ∧
+     f10BvDot3 (f10BvIso18Vec ⟨10, by decide⟩) kx ky kz = kx + kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨11, by decide⟩) kx ky kz = kx - kz) ∧
+    (f10BvDot3 (f10BvIso18Vec ⟨12, by decide⟩) kx ky kz = -kx + kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨13, by decide⟩) kx ky kz = -kx - kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨14, by decide⟩) kx ky kz = ky + kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨15, by decide⟩) kx ky kz = ky - kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨16, by decide⟩) kx ky kz = -ky + kz ∧
+     f10BvDot3 (f10BvIso18Vec ⟨17, by decide⟩) kx ky kz = -ky - kz) := by
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨0, by decide⟩) 1 0 0 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨1, by decide⟩) (-1) 0 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨2, by decide⟩) 0 1 0 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨3, by decide⟩) 0 (-1) 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨4, by decide⟩) 0 0 1 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨5, by decide⟩) 0 0 (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨6, by decide⟩) 1 1 0 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨7, by decide⟩) 1 (-1) 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨8, by decide⟩) (-1) 1 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨9, by decide⟩) (-1) (-1) 0 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨10, by decide⟩) 1 0 1 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨11, by decide⟩) 1 0 (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨12, by decide⟩) (-1) 0 1 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨13, by decide⟩) (-1) 0 (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨14, by decide⟩) 0 1 1 rfl]; simp only [Int.cast_zero, Int.cast_one]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨15, by decide⟩) 0 1 (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨16, by decide⟩) 0 (-1) 1 rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+  · rw [f10_bv_dot3_eval (f10BvIso18Vec ⟨17, by decide⟩) 0 (-1) (-1) rfl]; simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]; ring
+
+private theorem f10_bv_iso18_weight_table :
+    (f10BvIso18Weight ⟨0, by decide⟩ = (1 / 3 : ℝ) ∧
+     f10BvIso18Weight ⟨1, by decide⟩ = (1 / 3 : ℝ) ∧
+     f10BvIso18Weight ⟨2, by decide⟩ = (1 / 3 : ℝ) ∧
+     f10BvIso18Weight ⟨3, by decide⟩ = (1 / 3 : ℝ) ∧
+     f10BvIso18Weight ⟨4, by decide⟩ = (1 / 3 : ℝ) ∧
+     f10BvIso18Weight ⟨5, by decide⟩ = (1 / 3 : ℝ)) ∧
+    (f10BvIso18Weight ⟨6, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨7, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨8, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨9, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨10, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨11, by decide⟩ = (1 / 6 : ℝ)) ∧
+    (f10BvIso18Weight ⟨12, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨13, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨14, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨15, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨16, by decide⟩ = (1 / 6 : ℝ) ∧
+     f10BvIso18Weight ⟨17, by decide⟩ = (1 / 6 : ℝ)) :=
+  ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl⟩,
+   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩,
+   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- Headline 5 (Variational Virial Theorem, All-Order Dirac Ordering, 18-Point 3D Isotropy & `H₂` Exchange):
     1. **Exact Variational Virial Theorem via Mathlib `HasDerivAt`**:
@@ -1085,22 +1173,23 @@ theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
       (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 4) =
         (1 / 12 : ℝ) * (kx ^ 4 + ky ^ 4 + kz ^ 4) := by
     intro kx ky kz
+    rcases f10_bv_iso18_dot_table kx ky kz with
+      ⟨⟨d0, d1, d2, d3, d4, d5⟩, ⟨d6, d7, d8, d9, d10, d11⟩, ⟨d12, d13, d14, d15, d16, d17⟩⟩
+    rcases f10_bv_iso18_weight_table with
+      ⟨⟨w0, w1, w2, w3, w4, w5⟩, ⟨w6, w7, w8, w9, w10, w11⟩, ⟨w12, w13, w14, w15, w16, w17⟩⟩
+    rcases f10_bv_axial6_table kx ky kz with ⟨a0, a1, a2, a3, a4, a5⟩
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [f10_bv_sum_fin18]
-      dsimp only [f10BvIso18Weight, f10BvIso18Vec, f10BvDot3]
-      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+    · rw [f10_bv_sum_fin18,
+          w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
+          d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
       ring
-    · rw [f10_bv_sum_fin18]
-      dsimp only [f10BvIso18Weight, f10BvIso18Vec, f10BvDot3]
-      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+    · rw [f10_bv_sum_fin18,
+          w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17,
+          d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17]
       ring
-    · rw [f10_bv_sum_fin6]
-      dsimp only [f10BvAxial6Vec, f10BvDot3]
-      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+    · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
       ring
-    · rw [f10_bv_sum_fin6]
-      dsimp only [f10BvAxial6Vec, f10BvDot3]
-      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+    · rw [f10_bv_sum_fin6, a0, a1, a2, a3, a4, a5]
       ring
   refine ⟨?_, ?_, ?_, hStencil, ?_, ?_⟩
   · intro A B hA hB
@@ -1110,7 +1199,7 @@ theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
           (A * ((2 : ℕ) * lam ^ (2 - 1)) - B * 1) lam :=
         ((hasDerivAt_pow 2 lam).const_mul A).sub ((hasDerivAt_id lam).const_mul B)
       refine h1.congr_deriv ?_
-      simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one]
+      simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
       ring
     have h2APos : (0 : ℝ) < 2 * A := by linarith
     have h2ANe : 2 * A ≠ 0 := ne_of_gt h2APos
@@ -1125,7 +1214,7 @@ theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
       constructor
       · intro h
         rw [eq_div_iff h2ANe]
-        linarith
+        linear_combination h
       · intro h
         rw [h]
         exact hZeroDeriv

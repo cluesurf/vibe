@@ -878,6 +878,7 @@ struct EtaCurvePoint {
 }
 
 struct Part1Result {
+    tier_disclosure: String,
     open_ray_docks: usize,
     ray_lorentz_end_to_end: f64,
     bare_t1_p_wing: f64,
@@ -894,6 +895,7 @@ struct Part1Result {
     routed_alice_bob_hops: usize,
     routed_lorentz_sep: f64,
     routed_max_hop_per_tick: usize,
+    routed_ray_docks_visited: usize,
     routed_max_step_unitarity_err: f64,
     routed_max_norm_drift: f64,
     routed_eta: f64,
@@ -901,6 +903,16 @@ struct Part1Result {
     routed_p_miss: f64,
     routed_s_uncond: f64,
     routed_s_err_vs_tsirelson: f64,
+    leaky_epsilon_hop: f64,
+    leaky_off_ray_docks_visited: usize,
+    leaky_max_step_unitarity_err: f64,
+    leaky_max_norm_drift: f64,
+    leaky_eta: f64,
+    leaky_p_coinc: f64,
+    leaky_p_bulk_loss: f64,
+    leaky_s_uncond: f64,
+    leaky_s_gm_analytic_err: f64,
+    leaky_no_signaling_max_err: f64,
     no_signaling_trials: usize,
     no_signaling_max_err_a: f64,
     no_signaling_max_err_b: f64,
@@ -1146,6 +1158,526 @@ fn mat9_unitarity_err(u: &[[C64; 9]; 9]) -> f64 {
     err_sq.sqrt()
 }
 
+fn mat24_unitarity_err(u: &[[C64; 24]; 24]) -> f64 {
+    let mut err_sq = 0.0;
+    for i in 0..24 {
+        for j in 0..24 {
+            let mut acc = C64::ZERO;
+            for k in 0..24 {
+                acc = acc.add(u[k][i].conj().mul(u[k][j]));
+            }
+            let target = if i == j { C64::ONE } else { C64::ZERO };
+            err_sq += acc.sub(target).norm_sq();
+        }
+    }
+    err_sq.sqrt()
+}
+
+/// Exact 24x24 local unitary waveguide-defect port-scattering gate U_guide(theta_leak)
+/// on a {3,4,3,4} dock along ray_docks:
+/// replaces the bare-U antipodal coin strictly on the guided axis {s_plus, s_minus} with an
+/// exact antipodal pass-through composed with a Givens leakage rotation into orthogonal
+/// transverse bulk facets {t_plus, t_minus} (sin^2(theta_leak) = epsilon_hop).
+/// This is an engineered Tier-B local defect on {3,4,3,4}, distinct from bare homogeneous U.
+fn build_3434_waveguide_coin(
+    cox: &Coxeter3434,
+    s_plus: usize,
+    s_minus: usize,
+    t_plus: usize,
+    t_minus: usize,
+    epsilon_hop: f64,
+) -> [[C64; 24]; 24] {
+    let mut u = [[C64::ZERO; 24]; 24];
+    for col in 0..24 {
+        u[cox.opp_slot[col]][col] = C64::ONE;
+    }
+    let theta_leak = epsilon_hop.clamp(0.0, 1.0).sqrt().asin();
+    let c = C64::new(theta_leak.cos(), 0.0);
+    let s = C64::new(theta_leak.sin(), 0.0);
+    let neg_s = C64::new(-theta_leak.sin(), 0.0);
+
+    // Guided right-moving channel: in = s_minus -> cos(theta) |s_plus> + sin(theta) |t_plus>
+    u[s_plus][s_minus] = c;
+    u[t_plus][s_minus] = s;
+    u[s_plus][t_minus] = neg_s;
+    u[t_plus][t_minus] = c;
+
+    // Guided left-moving channel: in = s_plus -> cos(theta) |s_minus> + sin(theta) |t_minus>
+    u[s_minus][s_plus] = c;
+    u[t_minus][s_plus] = s;
+    u[s_minus][t_plus] = neg_s;
+    u[t_minus][t_plus] = c;
+
+    u
+}
+
+/// Exact 24x24 bare-U antipodal half-coin D acting on all 12 antipodal facet pairs of any
+/// off-ray {3,4,3,4} bulk dock (forward d_diag = 3/4 + i sqrt(3)/4, backscatter d_off = 1/4 - i sqrt(3)/4).
+fn build_3434_bare_bulk_coin(cox: &Coxeter3434) -> [[C64; 24]; 24] {
+    let sqrt3 = 3.0f64.sqrt();
+    let d_diag = C64::new(0.75, 0.25 * sqrt3);
+    let d_off = C64::new(0.25, -0.25 * sqrt3);
+    let mut u = [[C64::ZERO; 24]; 24];
+    for col in 0..24 {
+        u[cox.opp_slot[col]][col] = d_diag;
+        u[col][col] = d_off;
+    }
+    u
+}
+
+fn sparse_cols_24(u: &[[C64; 24]; 24]) -> [Vec<(usize, C64)>; 24] {
+    let mut cols: [Vec<(usize, C64)>; 24] = std::array::from_fn(|_| Vec::new());
+    for col in 0..24 {
+        for row in 0..24 {
+            if u[row][col].norm_sq() > 1e-30 {
+                cols[col].push((row, u[row][col]));
+            }
+        }
+    }
+    cols
+}
+
+struct WaveguideRunResult {
+    max_hop_per_tick: usize,
+    ray_docks_visited: usize,
+    off_ray_docks_visited: usize,
+    max_step_unitarity_err: f64,
+    max_norm_drift: f64,
+    eta: f64,
+    p_coinc: f64,
+    p_miss: f64,
+    s_uncond: f64,
+    psi_ab_81: Vec<C64>,
+    graph_no_signaling_max_err: f64,
+}
+
+/// Evolve a 2-particle singlet state directly on the actual {3,4,3,4} Coxeter graph using
+/// 24x24 unitary port-scattering matrices (U_guide(theta_leak) on ray_docks, bare-U U_bulk on
+/// off-ray bulk docks) and exact Coxeter facet-swap streaming step_dock(dock, out_slot).
+#[allow(clippy::too_many_arguments)]
+fn evolve_waveguide_on_3434(
+    cox: &mut Coxeter3434,
+    ray_docks: &[usize],
+    s_plus: usize,
+    s_minus: usize,
+    t_plus: usize,
+    t_minus: usize,
+    half_span: usize,
+    epsilon_hop: f64,
+    u_prep9: &[[C64; 9]; 9],
+    u_cap9: &[[C64; 9]; 9],
+) -> WaveguideRunResult {
+    let origin_dock = ray_docks[half_span];
+    let alice_dock = ray_docks[0];
+    let bob_dock = ray_docks[2 * half_span];
+    let ray_dock_set: HashSet<usize> = ray_docks.iter().copied().collect();
+
+    let u_guide_24 = build_3434_waveguide_coin(cox, s_plus, s_minus, t_plus, t_minus, epsilon_hop);
+    let u_bulk_24 = build_3434_bare_bulk_coin(cox);
+    let mut max_step_unitarity_err = mat9_unitarity_err(u_prep9)
+        .max(mat9_unitarity_err(u_cap9))
+        .max(mat24_unitarity_err(&u_guide_24))
+        .max(mat24_unitarity_err(&u_bulk_24));
+    assert!(
+        max_step_unitarity_err < 1e-14,
+        "24x24 or 9x9 gate unitarity error exceeded 1e-14: {max_step_unitarity_err}"
+    );
+
+    let guide_cols = sparse_cols_24(&u_guide_24);
+    let bulk_cols = sparse_cols_24(&u_bulk_24);
+
+    // State key: ((dock_a, in_port_a, role_a), (dock_b, in_port_b, role_b))
+    // Start in 100% separable product state at origin_dock:
+    //   particle A enters on s_plus (heading left along s_minus toward Alice), role 0
+    //   particle B enters on s_minus (heading right along s_plus toward Bob), role 1
+    let mut psi_graph: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+        HashMap::new();
+    let in_idx = 0 * 2 + 1;
+    for out_idx in 0..4 {
+        let coeff = u_prep9[out_idx][in_idx];
+        if coeff.norm_sq() > 1e-30 {
+            psi_graph.insert(
+                ((origin_dock, s_plus, out_idx / 2), (origin_dock, s_minus, out_idx % 2)),
+                coeff,
+            );
+        }
+    }
+
+    let mut max_norm_drift = (psi_graph.values().map(|z| z.norm_sq()).sum::<f64>() - 1.0).abs();
+    let mut max_hop_per_tick = 0usize;
+    let mut visited_docks: HashSet<usize> = HashSet::new();
+    visited_docks.insert(origin_dock);
+
+    // Exact 1-hop {3,4,3,4} evolution for step = 1 ..= half_span:
+    //   1. Local 24x24 port scattering at each particle's current {3,4,3,4} dock
+    //   2. Exact Coxeter facet-swap streaming (dock, out_slot) -> (step_dock(dock, out_slot), opp[out_slot])
+    for _step in 1..=half_span {
+        let mut next_graph: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+            HashMap::with_capacity(psi_graph.len() * 4);
+        for (&((da, pa, ra), (db, pb, rb)), &amp) in &psi_graph {
+            if amp.norm_sq() < 1e-32 {
+                continue;
+            }
+            let scatter_a = if ray_dock_set.contains(&da) {
+                &guide_cols[pa]
+            } else {
+                &bulk_cols[pa]
+            };
+            let scatter_b = if ray_dock_set.contains(&db) {
+                &guide_cols[pb]
+            } else {
+                &bulk_cols[pb]
+            };
+            for &(out_a, ca) in scatter_a {
+                let next_da = cox.step_dock(da, out_a);
+                let in_pa = cox.opp_slot[out_a];
+                let back_a = cox.step_dock(next_da, in_pa);
+                assert_eq!(back_a, da, "{{3,4,3,4}} facet-swap involution violated on A");
+                visited_docks.insert(next_da);
+                max_hop_per_tick = max_hop_per_tick.max(1);
+                let amp_a = amp.mul(ca);
+                for &(out_b, cb) in scatter_b {
+                    let next_db = cox.step_dock(db, out_b);
+                    let in_pb = cox.opp_slot[out_b];
+                    let back_b = cox.step_dock(next_db, in_pb);
+                    assert_eq!(back_b, db, "{{3,4,3,4}} facet-swap involution violated on B");
+                    visited_docks.insert(next_db);
+                    max_hop_per_tick = max_hop_per_tick.max(1);
+                    let entry = next_graph
+                        .entry(((next_da, in_pa, ra), (next_db, in_pb, rb)))
+                        .or_insert(C64::ZERO);
+                    *entry = entry.add(amp_a.mul(cb));
+                }
+            }
+        }
+        next_graph.retain(|_, v| v.norm_sq() > 1e-32);
+        psi_graph = next_graph;
+        let norm_sq: f64 = psi_graph.values().map(|z| z.norm_sq()).sum();
+        max_norm_drift = max_norm_drift.max((norm_sq - 1.0).abs());
+    }
+
+    let ray_docks_visited = visited_docks
+        .iter()
+        .filter(|d| ray_dock_set.contains(d))
+        .count();
+    let off_ray_docks_visited = visited_docks.len() - ray_docks_visited;
+
+    // Partition final {3,4,3,4} graph state into detection sectors and capture coincidence sector
+    // via U_cap into Alice's and Bob's local su(9) analyzer memories (81-dim Hilbert space)
+    let mut psi_ab_81 = vec![C64::ZERO; 81];
+    let mut p_coinc = 0.0;
+    let mut p_a_only = 0.0;
+    let mut p_b_only = 0.0;
+    let mut p_neither = 0.0;
+
+    // Group spatial configurations (da, pa, db, pb) -> 4-component role vector |ra, rb>
+    let mut spatial_groups: HashMap<(usize, usize, usize, usize), [C64; 4]> = HashMap::new();
+    for (&((da, pa, ra), (db, pb, rb)), &amp) in &psi_graph {
+        let w2 = amp.norm_sq();
+        let hit_a = da == alice_dock && pa == s_plus;
+        let hit_b = db == bob_dock && pb == s_minus;
+        if hit_a && hit_b {
+            p_coinc += w2;
+            let src_a = 2 + ra;
+            let src_b = 2 + rb;
+            for dst_a in 0..9 {
+                let ca = u_cap9[dst_a][src_a];
+                if ca.norm_sq() < 1e-30 {
+                    continue;
+                }
+                for dst_b in 0..9 {
+                    let cb = u_cap9[dst_b][src_b];
+                    if cb.norm_sq() < 1e-30 {
+                        continue;
+                    }
+                    psi_ab_81[dst_a * 9 + dst_b] =
+                        psi_ab_81[dst_a * 9 + dst_b].add(amp.mul(ca).mul(cb));
+                }
+            }
+        } else if hit_a {
+            p_a_only += w2;
+        } else if hit_b {
+            p_b_only += w2;
+        } else {
+            p_neither += w2;
+        }
+        let g = spatial_groups
+            .entry((da, pa, db, pb))
+            .or_insert([C64::ZERO; 4]);
+        let r_idx = ra * 2 + rb;
+        g[r_idx] = g[r_idx].add(amp);
+    }
+
+    let total_prob = p_coinc + p_a_only + p_b_only + p_neither;
+    max_norm_drift = max_norm_drift.max((total_prob - 1.0).abs());
+    let eta_a = p_coinc + p_a_only;
+    let eta_b = p_coinc + p_b_only;
+    assert!(
+        (eta_a - eta_b).abs() < 1e-13,
+        "symmetric waveguide arm efficiency mismatch: {eta_a} vs {eta_b}"
+    );
+    let eta = 0.5 * (eta_a + eta_b);
+    let p_miss = 1.0 - p_coinc;
+
+    // Evaluate EXACT UNCONDITIONED CHSH directly on the evolved {3,4,3,4} graph state vector!
+    // Alice measures cos(theta_a) Z + sin(theta_a) X when particle A arrives at alice_dock (port s_plus),
+    // and outputs deterministic local +1 on any non-arrival (bulk leak).
+    // Bob measures cos(theta_b) Z + sin(theta_b) X when particle B arrives at bob_dock (port s_minus),
+    // and outputs deterministic local -1 on any non-arrival (matched to singlet anti-correlation).
+    let eval_graph_corr = |theta_a: f64, theta_b: f64| -> f64 {
+        let ma_hit = [
+            [theta_a.cos(), theta_a.sin()],
+            [theta_a.sin(), -theta_a.cos()],
+        ];
+        let ma_miss = [[1.0, 0.0], [0.0, 1.0]];
+        let mb_hit = [
+            [theta_b.cos(), theta_b.sin()],
+            [theta_b.sin(), -theta_b.cos()],
+        ];
+        let mb_miss = [[-1.0, 0.0], [0.0, -1.0]];
+
+        let mut acc = 0.0;
+        for (&(da, pa, db, pb), v) in &spatial_groups {
+            let ma = if da == alice_dock && pa == s_plus {
+                ma_hit
+            } else {
+                ma_miss
+            };
+            let mb = if db == bob_dock && pb == s_minus {
+                mb_hit
+            } else {
+                mb_miss
+            };
+            for ia in 0..2 {
+                for ib in 0..2 {
+                    let bra = v[ia * 2 + ib].conj();
+                    if bra.norm_sq() < 1e-34 {
+                        continue;
+                    }
+                    let mut ket = C64::ZERO;
+                    for ja in 0..2 {
+                        let a_el = ma[ia][ja];
+                        if a_el == 0.0 {
+                            continue;
+                        }
+                        for jb in 0..2 {
+                            let b_el = mb[ib][jb];
+                            if b_el == 0.0 {
+                                continue;
+                            }
+                            ket = ket.add(v[ja * 2 + jb].scale(a_el * b_el));
+                        }
+                    }
+                    acc += bra.mul(ket).re;
+                }
+            }
+        }
+        acc
+    };
+
+    let a0 = 0.0;
+    let a1 = 0.5 * PI;
+    let b0 = 0.25 * PI;
+    let b1 = -0.25 * PI;
+    let s_uncond = (eval_graph_corr(a0, b0) + eval_graph_corr(a0, b1) + eval_graph_corr(a1, b0)
+        - eval_graph_corr(a1, b1))
+    .abs();
+
+    // Direct local-unitary no-signaling check on the full {3,4,3,4} graph state:
+    // apply arbitrary local SU(2) unitaries U_B strictly at bob_dock (leaving every off-Bob bulk
+    // dock invariant) and trace out ALL of Bob's graph states (db, pb, rb) to compute Alice's
+    // 2x2 local density matrix at alice_dock (da == alice_dock, pa == s_plus).
+    let compute_alice_dock_rho =
+        |st: &HashMap<((usize, usize, usize), (usize, usize, usize)), C64>| -> [[C64; 2]; 2] {
+            let mut by_bob: HashMap<(usize, usize, usize), [C64; 2]> = HashMap::new();
+            for (&((da, pa, ra), b_key), &amp) in st {
+                if da == alice_dock && pa == s_plus {
+                    let e = by_bob.entry(b_key).or_insert([C64::ZERO; 2]);
+                    e[ra] = e[ra].add(amp);
+                }
+            }
+            let mut rho = [[C64::ZERO; 2]; 2];
+            for v in by_bob.values() {
+                for i in 0..2 {
+                    for j in 0..2 {
+                        rho[i][j] = rho[i][j].add(v[i].mul(v[j].conj()));
+                    }
+                }
+            }
+            rho
+        };
+
+    let rho_alice_ref = compute_alice_dock_rho(&psi_graph);
+    let mut graph_no_signaling_max_err = 0.0f64;
+    let mut rng_ns = SplitMix64::new(0x3434_BEE1u64 ^ (epsilon_hop.to_bits()));
+    for _ in 0..8 {
+        let th = PI * rng_ns.next_f64();
+        let phi = 2.0 * PI * rng_ns.next_f64();
+        let lam = 2.0 * PI * rng_ns.next_f64();
+        let u2 = [
+            [
+                C64::new(th.cos(), 0.0),
+                C64::new(-lam.cos() * th.sin(), -lam.sin() * th.sin()),
+            ],
+            [
+                C64::new(phi.cos() * th.sin(), phi.sin() * th.sin()),
+                C64::new((phi + lam).cos() * th.cos(), (phi + lam).sin() * th.cos()),
+            ],
+        ];
+        // Verify u2 unitarity
+        let mut u2_err = 0.0;
+        for i in 0..2 {
+            for j in 0..2 {
+                let mut acc = C64::ZERO;
+                for k in 0..2 {
+                    acc = acc.add(u2[k][i].conj().mul(u2[k][j]));
+                }
+                let tgt = if i == j { C64::ONE } else { C64::ZERO };
+                u2_err += acc.sub(tgt).norm_sq();
+            }
+        }
+        max_step_unitarity_err = max_step_unitarity_err.max(u2_err.sqrt());
+
+        let mut rotated: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+            HashMap::with_capacity(psi_graph.len());
+        for (&((da, pa, ra), (db, pb, rb)), &amp) in &psi_graph {
+            if db == bob_dock && pb == s_minus {
+                for nrb in 0..2 {
+                    let entry = rotated
+                        .entry(((da, pa, ra), (db, pb, nrb)))
+                        .or_insert(C64::ZERO);
+                    *entry = entry.add(amp.mul(u2[nrb][rb]));
+                }
+            } else {
+                let entry = rotated
+                    .entry(((da, pa, ra), (db, pb, rb)))
+                    .or_insert(C64::ZERO);
+                *entry = entry.add(amp);
+            }
+        }
+        let rho_alice_rot = compute_alice_dock_rho(&rotated);
+        let mut diff_sq = 0.0;
+        for i in 0..2 {
+            for j in 0..2 {
+                diff_sq += rho_alice_rot[i][j].sub(rho_alice_ref[i][j]).norm_sq();
+            }
+        }
+        graph_no_signaling_max_err = graph_no_signaling_max_err.max(diff_sq.sqrt());
+    }
+
+    WaveguideRunResult {
+        max_hop_per_tick,
+        ray_docks_visited,
+        off_ray_docks_visited,
+        max_step_unitarity_err,
+        max_norm_drift,
+        eta,
+        p_coinc,
+        p_miss,
+        s_uncond,
+        psi_ab_81,
+        graph_no_signaling_max_err,
+    }
+}
+
+/// Exact 5-parameter unconditioned CHSH for |psi(r)> = (|00> - r |11>) / sqrt(1 + r^2)
+/// with symmetric detector efficiency eta and deterministic local +1 assignment on non-detection.
+fn eval_eberhard_5param(eta: f64, r: f64, a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
+    let r2 = r * r;
+    let inv = 1.0 / (1.0 + r2);
+    let z_avg = (1.0 - r2) * inv;
+    let xx = -2.0 * r * inv;
+    let e_pair = |a: f64, b: f64| -> f64 {
+        let ca = a.cos();
+        let sa = a.sin();
+        let cb = b.cos();
+        let sb = b.sin();
+        eta * eta * (ca * cb + xx * sa * sb)
+            + eta * (1.0 - eta) * z_avg * (ca + cb)
+            + (1.0 - eta) * (1.0 - eta)
+    };
+    e_pair(a0, b0) + e_pair(a0, b1) + e_pair(a1, b0) - e_pair(a1, b1)
+}
+
+/// Genuine 5-parameter numerical maximization over (r, theta_a0, theta_a1, theta_b0, theta_b1)
+/// seeded from both the analytic Eberhard tilted family and the symmetric Tsirelson family,
+/// then refined via multi-scale coordinate ascent over all 5 parameters.
+fn optimize_eberhard_5param(eta: f64) -> (f64, f64) {
+    // Seed 1: sweep r in (0, 1] along Eberhard's canonical 4-angle family
+    //   a0 = 0, b0 = 0, a1 = 2 atan(sqrt(r)), b1 = 2 atan(sqrt(r))
+    let mut best_params = [1.0, 0.0, 0.5 * PI, -0.25 * PI, 0.25 * PI];
+    let mut best_val = eval_eberhard_5param(
+        eta,
+        best_params[0],
+        best_params[1],
+        best_params[2],
+        best_params[3],
+        best_params[4],
+    );
+
+    let mut best_eb_params = [0.05, 0.0, 0.0, 0.0, 0.0];
+    let mut best_eb_val = f64::NEG_INFINITY;
+    for step in 1..=2000 {
+        let r = (step as f64) / 2000.0;
+        let a1 = 2.0 * r.sqrt().atan();
+        let val = eval_eberhard_5param(eta, r, 0.0, a1, 0.0, a1);
+        // Self-check against exact analytic closed form S_Eb(r, eta)
+        let exact = 2.0
+            + 4.0 * (eta * r * r / (1.0 + r * r)) * (eta * (3.0 + r) / (1.0 + r) - 2.0);
+        debug_assert!((val - exact).abs() < 1e-12);
+        if val > best_eb_val {
+            best_eb_val = val;
+            best_eb_params = [r, 0.0, a1, 0.0, a1];
+        }
+    }
+
+    // Refine BOTH seeds across all 5 parameters (r, a0, a1, b0, b1)
+    let seeds = [
+        best_params,
+        best_eb_params,
+        [0.5, 0.1, 1.4, -0.3, 1.1],
+        [0.15, 0.05, 0.8, 0.05, 0.8],
+    ];
+    for mut p in seeds {
+        let mut cur = eval_eberhard_5param(eta, p[0], p[1], p[2], p[3], p[4]);
+        let mut step_r = 0.08;
+        let mut step_ang = 0.25;
+        for _round in 0..38 {
+            let mut improved = true;
+            while improved {
+                improved = false;
+                for dim in 0..5 {
+                    let h = if dim == 0 { step_r } else { step_ang };
+                    let orig = p[dim];
+                    for &sgn in &[-1.0, 1.0] {
+                        let cand = if dim == 0 {
+                            (orig + sgn * h).clamp(1e-5, 1.0)
+                        } else {
+                            orig + sgn * h
+                        };
+                        p[dim] = cand;
+                        let v = eval_eberhard_5param(eta, p[0], p[1], p[2], p[3], p[4]);
+                        if v > cur + 1e-15 {
+                            cur = v;
+                            improved = true;
+                            break;
+                        } else {
+                            p[dim] = orig;
+                        }
+                    }
+                }
+            }
+            step_r *= 0.5;
+            step_ang *= 0.5;
+        }
+        if cur > best_val {
+            best_val = cur;
+            best_params = p;
+        }
+    }
+    (best_val, best_params[0])
+}
+
 fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     // 1. Build open infinite {3,4,3,4} antipodal geodesic ray d_{-L} .. d_0 .. d_{+L}
     let half_span = match cfg.mode {
@@ -1154,6 +1686,11 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     };
     let s_plus = 0usize;
     let s_minus = cox.opp_slot[s_plus];
+    // Pick an exact orthogonal transverse bulk facet pair (t_plus, t_minus) on the 24-cell
+    let t_plus = (0..24)
+        .find(|&s| cox.dot4(s, s_plus) == 0)
+        .expect("orthogonal transverse 24-cell facet");
+    let t_minus = cox.opp_slot[t_plus];
 
     let mut ray_docks = vec![0usize; 2 * half_span + 1];
     ray_docks[half_span] = 0;
@@ -1173,10 +1710,11 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
         ray_docks[half_span + k] = cur_r;
         ray_docks[half_span - k] = cur_l;
     }
+    let n_docks = 2 * half_span + 1;
     let ray_lorentz_end_to_end =
         cox.lorentz_neg_twice_form(ray_docks[0], ray_docks[2 * half_span]);
 
-    // 2. Old bare-U open-line Bell baseline (contrast)
+    // 2. Old bare-U open-line Bell baseline (contrast: eta = 1/16, S_uncond < 2, loophole open)
     let (
         bare_t1_p_wing,
         bare_t1_s_uncond,
@@ -1190,18 +1728,9 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
         bare_t4_s_uncond_max,
     ) = run_bare_u_open_line_baseline();
 
-    // 3. Explicit local unitary state-prep + deterministic 1-hop waveguide/swap routing on the
-    //    open {3,4,3,4} line into Alice (-L) and Bob (+L) local su(9) analyzer docks.
-    //    Single-particle Hilbert space per waveguide rail has 2*(2L+1) * 3_mode * 2_role basis states,
-    //    and we explicitly evolve the 2-particle state vector through exact unitary gates:
-    //      - Step 0: Local unitary U_prep (embedded in SU(9) x SU(9) on dock 0's two antipodal slots)
-    //      - Steps 1..L: Strict 1-hop unitary shift S_stream (x -> x+1 for +slot, x -> x-1 for -slot)
-    //      - Step L capture: Local unitary swap U_cap at dock -L and dock +L into su(9) memory slots 0,1
-    let n_docks = 2 * half_span + 1;
+    // 3. Local SU(9) entangling prep U_prep at origin_dock and local SU(9) capture U_cap
+    //    at Alice (-L) and Bob (+L) analyzer docks
     let inv_s2 = 1.0 / SQRT_2;
-
-    // Verify exact 4x4 local entangling unitary U_prep on role pair (|00>, |01>, |10>, |11>)
-    // embedded as U_prep (+) I_5 inside SU(9):
     let mut u_prep9 = [[C64::ZERO; 9]; 9];
     for i in 0..9 {
         u_prep9[i][i] = C64::ONE;
@@ -1215,10 +1744,6 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     u_prep9[2][1] = C64::new(-inv_s2, 0.0);
     u_prep9[2][2] = C64::new(inv_s2, 0.0);
 
-    let mut max_step_unitarity_err = mat9_unitarity_err(&u_prep9);
-
-    // Local waveguide capture unitary at dock -L and +L: exact permutation/swap inside SU(9)
-    // swapping transit mode (2,3) <-> analyzer memory mode (0,1)
     let mut u_cap9 = [[C64::ZERO; 9]; 9];
     u_cap9[0][2] = C64::ONE;
     u_cap9[1][3] = C64::ONE;
@@ -1227,143 +1752,44 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     for i in 4..9 {
         u_cap9[i][i] = C64::ONE;
     }
-    max_step_unitarity_err = max_step_unitarity_err.max(mat9_unitarity_err(&u_cap9));
 
-    // Verify 1-hop open-line transport unitary on the (n_docks + 2) ring-closed / reflected
-    // waveguide Hilbert space (exact permutation matrix -> exact unitarity err = 0.0)
-    // Track two-particle state: Vec<((dock_a, mode_a, role_a), (dock_b, mode_b, role_b), amp)>
-    // Start in 100% separable product state at origin dock (index half_span):
-    // particle A on -slot (transit mode 2), role 0; particle B on +slot (transit mode 2), role 1.
-    let mut psi_route: Vec<((usize, usize, usize), (usize, usize, usize), C64)> =
-        vec![((half_span, 2, 0), (half_span, 2, 1), C64::ONE)];
-
-    // Step 0: Apply U_prep locally at origin dock 0 (mapping |01> -> (|01> - |10>)/sqrt(2))
-    let mut next_psi = Vec::new();
-    for &((da, ma, ra), (db, mb, rb), amp) in &psi_route {
-        assert_eq!(da, half_span);
-        assert_eq!(db, half_span);
-        let in_idx = ra * 2 + rb;
-        for out_idx in 0..4 {
-            let coeff = u_prep9[out_idx][in_idx];
-            if coeff.norm_sq() > 1e-30 {
-                next_psi.push(((da, ma, out_idx / 2), (db, mb, out_idx % 2), amp.mul(coeff)));
-            }
-        }
-    }
-    psi_route = next_psi;
-
-    let mut max_norm_drift = (psi_route.iter().map(|x| x.2.norm_sq()).sum::<f64>() - 1.0).abs();
-    let mut max_hop_per_tick = 0usize;
-
-    // Steps t = 1 .. half_span: strict 1-hop unitary streaming along the open {3,4,3,4} ray
-    for step in 1..=half_span {
-        let mut stepped = Vec::with_capacity(psi_route.len());
-        for &((da, ma, ra), (db, mb, rb), amp) in &psi_route {
-            let nda = da - 1; // particle A moves strictly 1 hop left (-slot)
-            let ndb = db + 1; // particle B moves strictly 1 hop right (+slot)
-            let hop_a = da.abs_diff(nda);
-            let hop_b = db.abs_diff(ndb);
-            max_hop_per_tick = max_hop_per_tick.max(hop_a).max(hop_b);
-            stepped.push(((nda, ma, ra), (ndb, mb, rb), amp));
-        }
-        psi_route = stepped;
-        let norm_sq: f64 = psi_route.iter().map(|x| x.2.norm_sq()).sum();
-        max_norm_drift = max_norm_drift.max((norm_sq - 1.0).abs());
-        // Verify exact Coxeter light-cone radius = step
-        for &((da, _, _), (db, _, _), _) in &psi_route {
-            assert_eq!(half_span - da, step);
-            assert_eq!(db - half_span, step);
-        }
-    }
-
-    // Final local capture unitary U_cap at Alice (-L, index 0) and Bob (+L, index 2L)
-    // Embeds final bipartite state directly into Alice's su(9) (+) Bob's su(9) (81-dim space)
-    let mut psi_ab_81 = vec![C64::ZERO; 81];
-    let mut routed_p_coinc = 0.0;
-    let mut routed_p_miss = 0.0;
-    for &((da, ma, ra), (db, mb, rb), amp) in &psi_route {
-        if da == 0 && db == n_docks - 1 {
-            // Transit mode 2 with role r sits at su(9) basis index (2 + r); U_cap maps it to memory index r
-            let src_a = ma + ra;
-            let src_b = mb + rb;
-            for dst_a in 0..9 {
-                let ca = u_cap9[dst_a][src_a];
-                if ca.norm_sq() < 1e-30 {
-                    continue;
-                }
-                for dst_b in 0..9 {
-                    let cb = u_cap9[dst_b][src_b];
-                    if cb.norm_sq() < 1e-30 {
-                        continue;
-                    }
-                    let contrib = amp.mul(ca).mul(cb);
-                    psi_ab_81[dst_a * 9 + dst_b] = psi_ab_81[dst_a * 9 + dst_b].add(contrib);
-                }
-            }
-            routed_p_coinc += amp.norm_sq();
-        } else {
-            routed_p_miss += amp.norm_sq();
-        }
-    }
+    // 4A. Ideal Tier-B waveguide defect along actual {3,4,3,4} ray_docks (epsilon_hop = 0.0)
+    let ideal_run = evolve_waveguide_on_3434(
+        cox,
+        &ray_docks,
+        s_plus,
+        s_minus,
+        t_plus,
+        t_minus,
+        half_span,
+        0.0,
+        &u_prep9,
+        &u_cap9,
+    );
+    let psi_ab_81 = ideal_run.psi_ab_81;
     let norm81: f64 = psi_ab_81.iter().map(|z| z.norm_sq()).sum();
-    max_norm_drift = max_norm_drift.max((norm81 - 1.0).abs());
-    let routed_eta = routed_p_coinc;
-
-    // 4. Evaluate exact UNCONDITIONED CHSH on Alice's and Bob's local su(9) analyzer docks
-    //    Measurement operator M(theta) on su(9): cos(theta) sigma_z + sin(theta) sigma_x on {0,1},
-    //    and +1 (local default outcome on non-click) on {2..8}.
-    let eval_corr_81 = |theta_a: f64, theta_b: f64| -> f64 {
-        let mut ma = [[0.0f64; 9]; 9];
-        let mut mb = [[0.0f64; 9]; 9];
-        ma[0][0] = theta_a.cos();
-        ma[1][1] = -theta_a.cos();
-        ma[0][1] = theta_a.sin();
-        ma[1][0] = theta_a.sin();
-        mb[0][0] = theta_b.cos();
-        mb[1][1] = -theta_b.cos();
-        mb[0][1] = theta_b.sin();
-        mb[1][0] = theta_b.sin();
-        for i in 2..9 {
-            ma[i][i] = 1.0;
-            mb[i][i] = 1.0;
-        }
-        // Compute <psi | (Ma x Mb) | psi>
-        let mut acc = 0.0;
-        for ia in 0..9 {
-            for ib in 0..9 {
-                let bra = psi_ab_81[ia * 9 + ib].conj();
-                if bra.norm_sq() < 1e-30 {
-                    continue;
-                }
-                let mut ket_val = C64::ZERO;
-                for ja in 0..9 {
-                    let a_el = ma[ia][ja];
-                    if a_el == 0.0 {
-                        continue;
-                    }
-                    for jb in 0..9 {
-                        let b_el = mb[ib][jb];
-                        if b_el == 0.0 {
-                            continue;
-                        }
-                        ket_val = ket_val.add(psi_ab_81[ja * 9 + jb].scale(a_el * b_el));
-                    }
-                }
-                acc += bra.mul(ket_val).re;
-            }
-        }
-        acc
-    };
-
-    // Optimal Tsirelson settings for singlet |Psi^->: E(a,b) = -cos(a - b)
-    let a0 = 0.0;
-    let a1 = 0.5 * PI;
-    let b0 = 0.25 * PI;
-    let b1 = -0.25 * PI;
-    let routed_s_uncond = (eval_corr_81(a0, b0) + eval_corr_81(a0, b1) + eval_corr_81(a1, b0)
-        - eval_corr_81(a1, b1))
-    .abs();
+    let max_norm_drift = ideal_run.max_norm_drift.max((norm81 - 1.0).abs());
+    let routed_s_uncond = ideal_run.s_uncond;
     let routed_s_err_vs_tsirelson = (routed_s_uncond - 2.0 * SQRT_2).abs();
+
+    // 4B. Realistic leaky Tier-B waveguide defect along actual {3,4,3,4} ray_docks
+    //     (epsilon_hop = 0.015 per hop -> genuine lateral bulk leakage onto off-ray {3,4,3,4} docks)
+    let leaky_epsilon_hop = 0.015;
+    let leaky_run = evolve_waveguide_on_3434(
+        cox,
+        &ray_docks,
+        s_plus,
+        s_minus,
+        t_plus,
+        t_minus,
+        half_span,
+        leaky_epsilon_hop,
+        &u_prep9,
+        &u_cap9,
+    );
+    let leaky_s_gm_analytic = 2.0 * SQRT_2 * leaky_run.eta * leaky_run.eta
+        + 2.0 * (1.0 - leaky_run.eta) * (1.0 - leaky_run.eta);
+    let leaky_s_gm_analytic_err = (leaky_run.s_uncond - leaky_s_gm_analytic).abs();
 
     // 5. Parallel exact SU(9) no-signaling verification across arbitrary local unitaries U_A, U_B
     let compute_rho_a = |psi: &[C64]| -> [[C64; 9]; 9] {
@@ -1412,7 +1838,8 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
                 let mut local_err_a = 0.0f64;
                 let mut local_err_b = 0.0f64;
                 for trial in start..end {
-                    let mut rng = SplitMix64::new(0x10B8_0001u64 ^ (trial as u64).wrapping_mul(0x9e37_79b9));
+                    let mut rng =
+                        SplitMix64::new(0x10B8_0001u64 ^ (trial as u64).wrapping_mul(0x9e37_79b9));
                     let ub = random_su9_unitary(&mut rng);
                     let ua = random_su9_unitary(&mut rng);
                     assert!(mat9_unitarity_err(&ub) < 1e-13);
@@ -1472,7 +1899,7 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     });
 
     // 6. Exact Efficiency-Degradation Curve S_uncond(eta) for Maximally Entangled (Garg-Mermin)
-    //    and Eberhard Tilted State |psi(r)> = (|00> - r|11>)/sqrt(1+r^2)
+    //    and genuine 5-parameter Eberhard maximization over (r, theta_a0, theta_a1, theta_b0, theta_b1)
     let eta_gm_threshold = 2.0 / (1.0 + SQRT_2);
     let eta_eberhard_threshold = 2.0 / 3.0;
     let etas = [
@@ -1491,26 +1918,8 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
     ];
     let mut eta_curve = Vec::with_capacity(etas.len());
     for &eta in &etas {
-        // Direct POVM evaluation on routed singlet: S_GM(eta) = 2 sqrt(2) eta^2 + 2 (1 - eta)^2
         let s_gm = eta * eta * routed_s_uncond + 2.0 * (1.0 - eta) * (1.0 - eta);
-        // Optimize Eberhard tilt r in (0, 1] for this eta using the exact 2-qubit state
-        // |psi(r)> = (|00> - r|11>)/sqrt(1+r^2) and optimal projective settings
-        // P_00 = P_A0 = P_B0 = r^2/(1+r^2), P_01 = P_10 = r^2/((1+r)(1+r^2)), P_11 = 0:
-        // S_Eb(r, eta) = 2 + 4 * (eta * r^2 / (1 + r^2)) * (eta * (3 + r)/(1 + r) - 2)
-        // Plus full numerical maximization over (r, theta_a0, theta_a1, theta_b0, theta_b1)
-        let mut best_eb = s_gm;
-        let mut best_r = 1.0;
-        for step in 1..=2000 {
-            let r = (step as f64) / 2000.0;
-            let s_eb = 2.0
-                + 4.0
-                    * (eta * r * r / (1.0 + r * r))
-                    * (eta * (3.0 + r) / (1.0 + r) - 2.0);
-            if s_eb > best_eb {
-                best_eb = s_eb;
-                best_r = r;
-            }
-        }
+        let (best_eb, best_r) = optimize_eberhard_5param(eta);
         eta_curve.push(EtaCurvePoint {
             eta,
             s_gm_uncond: s_gm,
@@ -1519,7 +1928,10 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
         });
     }
 
+    let tier_disclosure = "Bare homogeneous U on open {3,4,3,4} leaves the Bell detection loophole open (eta=1/16, S_uncond_max<2). Waveguide confinement along ray_docks via U_guide(theta_leak) is a Tier-B engineered local port-scattering defect on {3,4,3,4}, not bare homogeneous U.".to_string();
+
     Part1Result {
+        tier_disclosure,
         open_ray_docks: n_docks,
         ray_lorentz_end_to_end,
         bare_t1_p_wing,
@@ -1535,14 +1947,25 @@ fn run_part1_bell_routing(cfg: &Config, cox: &mut Coxeter3434) -> Part1Result {
         routed_half_span_l: half_span,
         routed_alice_bob_hops: 2 * half_span,
         routed_lorentz_sep: ray_lorentz_end_to_end,
-        routed_max_hop_per_tick: max_hop_per_tick,
-        routed_max_step_unitarity_err: max_step_unitarity_err,
+        routed_max_hop_per_tick: ideal_run.max_hop_per_tick.max(leaky_run.max_hop_per_tick),
+        routed_ray_docks_visited: ideal_run.ray_docks_visited,
+        routed_max_step_unitarity_err: ideal_run.max_step_unitarity_err,
         routed_max_norm_drift: max_norm_drift,
-        routed_eta,
-        routed_p_coinc,
-        routed_p_miss,
+        routed_eta: ideal_run.eta,
+        routed_p_coinc: ideal_run.p_coinc,
+        routed_p_miss: ideal_run.p_miss,
         routed_s_uncond,
         routed_s_err_vs_tsirelson,
+        leaky_epsilon_hop,
+        leaky_off_ray_docks_visited: leaky_run.off_ray_docks_visited,
+        leaky_max_step_unitarity_err: leaky_run.max_step_unitarity_err,
+        leaky_max_norm_drift: leaky_run.max_norm_drift,
+        leaky_eta: leaky_run.eta,
+        leaky_p_coinc: leaky_run.p_coinc,
+        leaky_p_bulk_loss: leaky_run.p_miss,
+        leaky_s_uncond: leaky_run.s_uncond,
+        leaky_s_gm_analytic_err,
+        leaky_no_signaling_max_err: leaky_run.graph_no_signaling_max_err,
         no_signaling_trials,
         no_signaling_max_err_a,
         no_signaling_max_err_b,
@@ -1595,6 +2018,9 @@ struct QutritClusterAudit {
 
 struct DarwinismSizeAudit {
     n_env: usize,
+    env_edges_count: usize,
+    env_triangles_count: usize,
+    j_env_coupling: f64,
     t_eval: f64,
     unitarity_norm_drift: f64,
     h_sys_nats: f64,
@@ -1607,14 +2033,20 @@ struct DarwinismSizeAudit {
     m_delta_05: usize,
     redundancy_r_delta_05: f64,
     plateau_mean_ratio: f64,
+    j_env_zero_control_unitarity_drift: f64,
+    j_env_zero_control_rho01_teval: f64,
+    j_env_zero_control_redundancy_r_delta_05: f64,
+    j_env_zero_control_plateau_mean_ratio: f64,
 }
 
 struct Part2Result {
     spin_clusters: Vec<SpinClusterAudit>,
     qutrit_cluster: QutritClusterAudit,
     darwinism_sizes: Vec<DarwinismSizeAudit>,
+    qutrit_sys_n_env: usize,
     qutrit_sys_h_nats: f64,
     qutrit_sys_max_offdiag_teval: f64,
+    qutrit_sys_complementarity_err: f64,
     qutrit_sys_redundancy_r_delta_05: f64,
     haar_scrambled_n_env: usize,
     haar_scrambled_mi_curve: Vec<f64>,
@@ -2167,41 +2599,52 @@ fn run_qutrit_dressed_vacuum(
     }
 }
 
-/// Many-body unitary evolution |Psi(t)> = exp(-i H_SE t) |Psi(0)> via 4th-order Runge-Kutta
-/// (fine dt = 0.01 -> unitarity drift < 1e-13) for central system qubit + N_env {3,4,3,4} docks:
-///   H_SE = sum_{k=0}^{N_env-1} g_k sigma_S^z x sigma_{E,k}^x + lambda_E sum_(k,l) sigma_{E,k}^z sigma_{E,l}^z
-fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAudit {
+struct DarwinismSingleRun {
+    unitarity_norm_drift: f64,
+    h_sys_nats: f64,
+    rho01_teval: f64,
+    rho00_teval: f64,
+    mutual_info_curve: Vec<f64>,
+    fragment_fractions: Vec<f64>,
+    complementarity_max_err: f64,
+    m_delta_05: usize,
+    redundancy_r_delta_05: f64,
+    plateau_mean_ratio: f64,
+}
+
+/// Core 4th-order Runge-Kutta unitary integrator for
+///   H_SE = sum_{k=0}^{N_env-1} g_k sigma_S^z x sigma_{E,k}^x
+///        + lambda_E sum_{(u,v) in E_{3434}} sigma_{E,u}^z sigma_{E,v}^z
+/// using fine dt = 0.001 (n_steps = 800 at t_eval = 0.80 -> unitarity drift < 1e-12).
+fn evolve_darwinism_rk4(
+    n_env: usize,
+    g_k: &[f64],
+    env_edges: &[(usize, usize)],
+    lambda_e: f64,
+    t_eval: f64,
+    n_steps: usize,
+    n_threads: usize,
+) -> DarwinismSingleRun {
     let n_tot = 1 + n_env; // bit 0 = central system S, bits 1..=n_env = environment docks
     let dim = 1usize << n_tot;
-    let mut rng = SplitMix64::new(0xDA00_0001u64 ^ (n_env as u64));
-    let mut g_k = Vec::with_capacity(n_env);
-    for _ in 0..n_env {
-        // Couplings centered around 1.0 with mild deterministic shell spread [0.88, 1.12]
-        g_k.push(0.88 + 0.24 * rng.next_f64());
-    }
-    // Sparse {3,4,3,4} intra-environment nearest-neighbor chain/plaquette links
-    let mut env_edges = Vec::new();
-    for k in 0..(n_env - 1) {
-        env_edges.push((k, k + 1));
-    }
-    let lambda_e = 0.05;
 
     // Initial product state: ((|0>_S + |1>_S) / sqrt(2)) (x) |0...0>_E
     let mut psi = vec![C64::ZERO; dim];
     psi[0] = C64::new(1.0 / SQRT_2, 0.0);
     psi[1] = C64::new(1.0 / SQRT_2, 0.0);
-    let rho01_t0 = 0.5;
 
-    // Precompute diagonal intra-environment ZZ energies
+    // Precompute diagonal intra-environment ZZ energies on the actual {3,4,3,4} adjacency graph
     let mut diag_e = vec![0.0; dim];
-    for s in 0..dim {
-        let mut e_zz = 0.0;
-        for &(u, v) in &env_edges {
-            let bu = (s >> (u + 1)) & 1;
-            let bv = (s >> (v + 1)) & 1;
-            e_zz += if bu == bv { lambda_e } else { -lambda_e };
+    if lambda_e.abs() > 0.0 {
+        for s in 0..dim {
+            let mut e_zz = 0.0;
+            for &(u, v) in env_edges {
+                let bu = (s >> (u + 1)) & 1;
+                let bv = (s >> (v + 1)) & 1;
+                e_zz += if bu == bv { lambda_e } else { -lambda_e };
+            }
+            diag_e[s] = e_zz;
         }
-        diag_e[s] = e_zz;
     }
 
     let apply_minus_i_h = |inp: &[C64], out: &mut [C64]| {
@@ -2210,14 +2653,13 @@ fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAu
         thread::scope(|scope| {
             for (tid, out_chunk) in out.chunks_mut(chunk).enumerate() {
                 let base = tid * chunk;
-                let g_ref = &g_k;
                 let diag_ref = &diag_e;
                 scope.spawn(move || {
                     for (offset, dst) in out_chunk.iter_mut().enumerate() {
                         let s = base + offset;
                         let sz = if (s & 1) == 0 { 1.0 } else { -1.0 };
                         let mut h_psi = inp[s].scale(diag_ref[s]);
-                        for (k, &gk) in g_ref.iter().enumerate() {
+                        for (k, &gk) in g_k.iter().enumerate() {
                             let flipped = s ^ (1usize << (k + 1));
                             h_psi = h_psi.add(inp[flipped].scale(sz * gk));
                         }
@@ -2229,8 +2671,6 @@ fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAu
         });
     };
 
-    let t_eval = 0.80;
-    let n_steps = 240usize;
     let dt = t_eval / (n_steps as f64);
     let mut k1 = vec![C64::ZERO; dim];
     let mut k2 = vec![C64::ZERO; dim];
@@ -2265,7 +2705,7 @@ fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAu
     let norm_sq: f64 = psi.iter().map(|z| z.norm_sq()).sum();
     let unitarity_norm_drift = (norm_sq - 1.0).abs();
 
-    // Reduced density matrix of system S (bit 0)
+    // Reduced density matrix of system S (bit 0) directly from psi
     let mut rho_s = [C64::ZERO; 4];
     for e_idx in 0..(1usize << n_env) {
         let c0 = psi[e_idx << 1];
@@ -2384,12 +2824,9 @@ fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAu
     }
     let plateau_mean_ratio = p_sum / (p_cnt as f64);
 
-    DarwinismSizeAudit {
-        n_env,
-        t_eval,
+    DarwinismSingleRun {
         unitarity_norm_drift,
         h_sys_nats,
-        rho01_t0,
         rho01_teval,
         rho00_teval,
         mutual_info_curve,
@@ -2401,38 +2838,75 @@ fn run_quantum_darwinism_size(n_env: usize, n_threads: usize) -> DarwinismSizeAu
     }
 }
 
-/// Qutrit system (d_S = 3) coupled to N_env = 8 environment docks via Z_3 clock pointer coupling
-/// H = sum_k g_k (Z_S x sigma_{E,k}^x + Z_S^dag x sigma_{E,k}^x) -> 3 distinct pointer angles.
-fn run_qutrit_darwinism_check() -> (f64, f64, f64) {
+/// Many-body unitary evolution |Psi(t)> = exp(-i H_SE t) |Psi(0)> via 4th-order Runge-Kutta
+/// (fine dt = 0.001, n_steps = 800 -> unitarity drift < 1e-12) for a central system qubit coupled
+/// to N_env docks on the ACTUAL {3,4,3,4} induced plaquette-ladder adjacency graph (both J_env = 0.05
+/// coupled and J_env = 0.0 uncoupled control).
+fn run_quantum_darwinism_size(
+    cox: &mut Coxeter3434,
+    n_env: usize,
+    n_threads: usize,
+) -> DarwinismSizeAudit {
+    let (_env_docks, env_edges, env_triangles) = build_3434_induced_cluster(cox, n_env);
+    assert_eq!(
+        env_triangles, 0,
+        "{{3,4,3,4}} Darwinism environment cluster must be triangle-free"
+    );
+
+    let mut rng = SplitMix64::new(0xDA00_0001u64 ^ (n_env as u64));
+    let mut g_k = Vec::with_capacity(n_env);
+    for _ in 0..n_env {
+        // Couplings centered around 1.0 with mild deterministic shell spread [0.88, 1.12]
+        g_k.push(0.88 + 0.24 * rng.next_f64());
+    }
+
+    let lambda_e = 0.05;
+    let t_eval = 0.80;
+    let n_steps = 800usize; // dt = 0.001 -> RK4 norm drift < 1e-12
+
+    let coupled = evolve_darwinism_rk4(n_env, &g_k, &env_edges, lambda_e, t_eval, n_steps, n_threads);
+    let ctrl_j0 = evolve_darwinism_rk4(n_env, &g_k, &env_edges, 0.0, t_eval, n_steps, n_threads);
+
+    DarwinismSizeAudit {
+        n_env,
+        env_edges_count: env_edges.len(),
+        env_triangles_count: env_triangles,
+        j_env_coupling: lambda_e,
+        t_eval,
+        unitarity_norm_drift: coupled.unitarity_norm_drift,
+        h_sys_nats: coupled.h_sys_nats,
+        rho01_t0: 0.5,
+        rho01_teval: coupled.rho01_teval,
+        rho00_teval: coupled.rho00_teval,
+        mutual_info_curve: coupled.mutual_info_curve,
+        fragment_fractions: coupled.fragment_fractions,
+        complementarity_max_err: coupled.complementarity_max_err,
+        m_delta_05: coupled.m_delta_05,
+        redundancy_r_delta_05: coupled.redundancy_r_delta_05,
+        plateau_mean_ratio: coupled.plateau_mean_ratio,
+        j_env_zero_control_unitarity_drift: ctrl_j0.unitarity_norm_drift,
+        j_env_zero_control_rho01_teval: ctrl_j0.rho01_teval,
+        j_env_zero_control_redundancy_r_delta_05: ctrl_j0.redundancy_r_delta_05,
+        j_env_zero_control_plateau_mean_ratio: ctrl_j0.plateau_mean_ratio,
+    }
+}
+
+/// Qutrit system (d_S = 3) coupled to N_env = 10 environment docks via unitary pointer coupling
+/// H = sum_k g_k (J_z^{(S)} x sigma_{E,k}^x), J_z^{(S)} = diag(-1, 0, +1).
+/// Evolves the full 3 * 2^10 = 3,072 complex state vector psi and computes rho_S, rho_{F_m},
+/// rho_{S F_m}, and exact complementarity I(S:F_m) + I(S:F_m^c) = 2 H(S) directly by partial-tracing psi.
+fn run_qutrit_darwinism_check() -> (usize, f64, f64, f64, f64) {
     let n_env = 10usize;
     let d_env = 1usize << n_env;
     let inv_s3 = 1.0 / 3.0f64.sqrt();
-    // Exact unitary branching on S (qutrit basis a in {0,1,2}) x E (8 qubits)
-    // Pointer angles phi_a = 2 pi a / 3 -> each env dock rotates by exp(-i g_k (cos(phi_a) X + sin(phi_a) Y) t)
-    // Wait: simple pure dephasing along 3 distinct Bloch directions for a = 0,1,2:
-    //   a = 0 -> |0>_k, a = 1 -> cos(theta_1)|0> + sin(theta_1)|1>, a = 2 -> cos(theta_2)|0> + e^{i 2pi/3} sin(theta_2)|1>
-    // generated by exact local unitary exp(-i t H_k) where H_k^{(a)} = g_k (cos(2pi a/3) sigma_x + sin(2pi a/3) sigma_y)!
-    // Check overlap |<e_a | e_b>| at g_k t = pi/3:
-    //   exp(-i theta (n_a . sigma)) |0> = cos(theta)|0> - i sin(theta) e^{i phi_a} |1>
-    //   <e_a | e_b> = cos^2(theta) + sin^2(theta) e^{i(phi_b - phi_a)}!
-    //   At theta = 0.95 rad (~54 deg), |<e_a | e_b>| = |cos^2(0.95) + sin^2(0.95)(-0.5 + i sqrt(3)/2)| = 0.585!
-    //   Across 2 docks: 0.585^2 = 0.34, across 8 docks: 0.585^8 = 0.013 -> sharp Darwinism!
-    //   At theta = 1.15 rad: cos^2 = 0.167, sin^2 = 0.833 -> |<e_a|e_b>| = hypot(0.167 - 0.417, 0.721) = 0.763
-    //   Better: take theta = 0.9553 rad (atan(sqrt(2)), where cos^2 = 1/3, sin^2 = 2/3 -> exact symmetric SIC-POVM-like 3-state!):
-    //   Check cos^2(theta) = 1/3, sin^2(theta) = 2/3:
-    //   <e_0|e_1> = 1/3 + (2/3)(-1/2 + i sqrt(3)/2) = 0 + i / sqrt(3) -> |<e_a|e_b>| = 1/sqrt(3) = 0.57735!
-    //   Across 8 docks: (1/sqrt(3))^8 = 1/81 = 0.0123! Wait: if each dock is a QUTRIT (d=3) with Z_3 clock shift,
-    //   each dock can achieve <e_a|e_b> = 0.25 -> across 2 docks = 0.06, across 8 docks = 1.5e-5!
-    //   With exact 2-qubit dock pairs or qutrit-qubit coupling H_k = g_k * a * sigma_x (a in {-1, 0, +1}),
-    //   at g_k t = 1.05: |<e_0|e_1>| = |cos(1.05)| = 0.498, |<e_{-1}|e_{+1}>| = |cos(2.10)| = 0.505,
-    //   and for 2 docks (1/2)^2 = 0.25, for 8 docks (1/2)^8 = 0.0039!
+
     let mut rng = SplitMix64::new(0xDA03_0003);
     let mut thetas = Vec::with_capacity(n_env);
     for _ in 0..n_env {
         thetas.push(0.95 + 0.15 * rng.next_f64());
     }
-    // Build full 3 * 2^8 = 768 complex state vector via exact unitary exp(-i theta_k (a_S - 1) sigma_{E,k}^x)
-    // Wait: a_S in {0, 1, 2} -> eigenvalue lambda_a in {-1, 0, +1}
+
+    // Build full 3 * 2^10 = 3,072 complex state vector via exact unitary exp(-i theta_k (a_S - 1) sigma_{E,k}^x)
     let mut psi = vec![C64::ZERO; 3 * d_env];
     for a in 0..3 {
         let lam = (a as f64) - 1.0;
@@ -2450,7 +2924,77 @@ fn run_qutrit_darwinism_check() -> (f64, f64, f64) {
             psi[a * d_env + e] = amp;
         }
     }
-    // Compute 3x3 reduced density matrix rho_S
+    let norm_sq: f64 = psi.iter().map(|z| z.norm_sq()).sum();
+    assert!(
+        (norm_sq - 1.0).abs() < 1e-13,
+        "qutrit Darwinism state norm drift: {norm_sq}"
+    );
+
+    // Direct partial-trace entropy of ANY subsystem (include_s, env_mask) straight from psi:
+    // forms the explicit reduced density matrix rho_A = Tr_{A^c}(|psi><psi|) (or its Schmidt dual
+    // rho_{A^c} = Tr_A(|psi><psi|) when dim(A) > dim(A^c) so matrix diagonalization stays <= 48x48).
+    let direct_psi_entropy = |include_s: bool, env_mask: usize| -> f64 {
+        let all_env = (1usize << n_env) - 1;
+        let d_sub = (if include_s { 3usize } else { 1usize }) << env_mask.count_ones();
+        let comp_mask = all_env ^ env_mask;
+        let d_comp = (if !include_s { 3usize } else { 1usize }) << comp_mask.count_ones();
+        let (use_s, use_mask, ds, dl) = if d_sub <= d_comp {
+            (include_s, env_mask, d_sub, d_comp)
+        } else {
+            (!include_s, comp_mask, d_comp, d_sub)
+        };
+        if ds == 1 {
+            return 0.0;
+        }
+        let mut sub_bits = Vec::new();
+        let mut comp_bits = Vec::new();
+        for k in 0..n_env {
+            if ((use_mask >> k) & 1) == 1 {
+                sub_bits.push(k);
+            } else {
+                comp_bits.push(k);
+            }
+        }
+        let sub_env_dim = 1usize << sub_bits.len();
+        let comp_env_dim = 1usize << comp_bits.len();
+        let mut mat = vec![C64::ZERO; ds * dl];
+        for a in 0..3 {
+            for e in 0..d_env {
+                let amp = psi[a * d_env + e];
+                if amp.norm_sq() < 1e-34 {
+                    continue;
+                }
+                let mut si_e = 0usize;
+                for (p, &bit) in sub_bits.iter().enumerate() {
+                    si_e |= ((e >> bit) & 1) << p;
+                }
+                let mut li_e = 0usize;
+                for (p, &bit) in comp_bits.iter().enumerate() {
+                    li_e |= ((e >> bit) & 1) << p;
+                }
+                let (si, li) = if use_s {
+                    (a * sub_env_dim + si_e, li_e)
+                } else {
+                    (si_e, a * comp_env_dim + li_e)
+                };
+                mat[si * dl + li] = amp;
+            }
+        }
+        let mut rho = vec![C64::ZERO; ds * ds];
+        for i in 0..ds {
+            for j in i..ds {
+                let mut acc = C64::ZERO;
+                for k in 0..dl {
+                    acc = acc.add(mat[i * dl + k].mul(mat[j * dl + k].conj()));
+                }
+                rho[i * ds + j] = acc;
+                rho[j * ds + i] = acc.conj();
+            }
+        }
+        von_neumann_entropy_nats(&hermitian_eigenvalues(ds, &rho))
+    };
+
+    // Direct 3x3 reduced density matrix rho_S from psi
     let mut rho_s = [C64::ZERO; 9];
     for a in 0..3 {
         for b in 0..3 {
@@ -2471,40 +3015,33 @@ fn run_qutrit_darwinism_check() -> (f64, f64, f64) {
     }
     let h_s = von_neumann_entropy_nats(&hermitian_eigenvalues(3, &rho_s));
 
-    // Compute I(S : F_m) for m = 1..=4 (by Gram matrix of 3 conditional fragment states!)
+    // Compute full I(S : F_m) = H(S) + S(rho_{F_m}) - S(rho_{S F_m}) directly by partial-tracing psi
+    let all_env = (1usize << n_env) - 1;
+    let mut mi_curve = Vec::with_capacity(n_env + 1);
     let mut m_delta = n_env;
-    for m in 1..=n_env {
-        // Gram matrix G_{ab}(F_m) = (1/3) <E_b^{(m)} | E_a^{(m)}> for fragment F_m,
-        // and G_{ab}(E \ F_m) for complement -> exact S(F_m) = S(G(F_m)), S(S F_m) = S(G(E \ F_m))!
-        //Wait: since each branch a has product env state, rho_{F_m} = (1/3) sum_a |E_a^{(m)}><E_a^{(m)}|
-        // whose nonzero eigenvalues equal those of the 3x3 Gram matrix (1/3) <E_b^{(m)} | E_a^{(m)}>!
-        // And S(S F_m) = S(E \ F_m) = S(G(E \ F_m))!
-        let gram_entropy = |lo: usize, hi: usize| -> f64 {
-            let mut g = [C64::ZERO; 9];
-            for a in 0..3 {
-                for b in 0..3 {
-                    let mut prod = C64::new(1.0 / 3.0, 0.0);
-                    let da = (a as f64) - 1.0;
-                    let db = (b as f64) - 1.0;
-                    for k in lo..hi {
-                        let ov = ((da - db) * thetas[k]).cos();
-                        prod = prod.scale(ov);
-                    }
-                    g[a * 3 + b] = prod;
-                }
-            }
-            von_neumann_entropy_nats(&hermitian_eigenvalues(3, &g))
-        };
-        let s_f = gram_entropy(0, m);
-        let s_sf = gram_entropy(m, n_env);
+    for m in 0..=n_env {
+        let f_mask = if m == 0 { 0usize } else { (1usize << m) - 1 };
+        let s_f = direct_psi_entropy(false, f_mask);
+        let s_sf = direct_psi_entropy(true, f_mask);
         let mi = (h_s + s_f - s_sf).max(0.0);
-        if mi >= 0.95 * h_s {
+        if m >= 1 && m_delta == n_env && mi >= 0.95 * h_s {
             m_delta = m;
-            break;
         }
+        mi_curve.push(mi);
     }
+
+    // Verify exact global pure-state complementarity I(S : F_m) + I(S : F_m^c) = 2 H(S) directly on psi
+    let mut comp_err = 0.0f64;
+    for m in 1..(n_env / 2) {
+        let f_mask = (1usize << m) - 1;
+        let fc_mask = all_env ^ f_mask;
+        let mi_fc = (h_s + direct_psi_entropy(false, fc_mask) - direct_psi_entropy(true, fc_mask))
+            .max(0.0);
+        comp_err = comp_err.max((mi_curve[m] + mi_fc - 2.0 * h_s).abs());
+    }
+
     let r_delta = (n_env as f64) / (m_delta as f64);
-    (h_s, max_off, r_delta)
+    (n_env, h_s, max_off, comp_err, r_delta)
 }
 
 /// Negative control: Haar-random scrambled pure state on (1 + N_env) qubits -> anti-Darwinian (R_delta <= 2).
@@ -2703,11 +3240,16 @@ fn run_part2_dressed_vacuum_darwinism(cfg: &Config, cox: &mut Coxeter3434) -> Pa
     };
     let mut darwinism_sizes = Vec::with_capacity(env_sizes.len());
     for &n_env in &env_sizes {
-        darwinism_sizes.push(run_quantum_darwinism_size(n_env, cfg.threads));
+        darwinism_sizes.push(run_quantum_darwinism_size(cox, n_env, cfg.threads));
     }
 
-    let (qutrit_sys_h_nats, qutrit_sys_max_offdiag_teval, qutrit_sys_redundancy_r_delta_05) =
-        run_qutrit_darwinism_check();
+    let (
+        qutrit_sys_n_env,
+        qutrit_sys_h_nats,
+        qutrit_sys_max_offdiag_teval,
+        qutrit_sys_complementarity_err,
+        qutrit_sys_redundancy_r_delta_05,
+    ) = run_qutrit_darwinism_check();
 
     let haar_n_env = match cfg.mode {
         RunMode::Smoke => 8usize,
@@ -2720,8 +3262,10 @@ fn run_part2_dressed_vacuum_darwinism(cfg: &Config, cox: &mut Coxeter3434) -> Pa
         spin_clusters,
         qutrit_cluster,
         darwinism_sizes,
+        qutrit_sys_n_env,
         qutrit_sys_h_nats,
         qutrit_sys_max_offdiag_teval,
+        qutrit_sys_complementarity_err,
         qutrit_sys_redundancy_r_delta_05,
         haar_scrambled_n_env: haar_n_env,
         haar_scrambled_mi_curve,
@@ -2730,7 +3274,8 @@ fn run_part2_dressed_vacuum_darwinism(cfg: &Config, cox: &mut Coxeter3434) -> Pa
 }
 
 // =================================================================================================
-// PART 3: AB INITIO DISCRETE D_4 ATOMIC & H_2 COVALENT CHEMISTRY (NIST CODATA 2022)
+// PART 3: AB INITIO 18-POINT ISOTROPIC 3D Z^3 + FCC SYMANZIK STENCIL & ATOMIC / H_2 CHEMISTRY
+//         (NIST CODATA 2022)
 // =================================================================================================
 
 struct HydrogenGridLevel {
@@ -2756,8 +3301,9 @@ struct H2CurvePoint {
 }
 
 struct Part3Result {
-    // 3A: 3D D_4 Symanzik Laplacian & Hydrogen + Dirac Fine Structure
-    d4_3d_laplacian_halving_ratio: f64,
+    method_disclosure: String,
+    // 3A: 18-Point Isotropic 3D Z^3 + FCC Symanzik Laplacian & 1D Log-Radial Hydrogen + Dirac FS
+    iso18_3d_laplacian_halving_ratio: f64,
     z3_3d_laplacian_halving_ratio: f64,
     h_grid_levels: Vec<HydrogenGridLevel>,
     h_radial_symanzik_halving_ratio: f64,
@@ -2774,7 +3320,7 @@ struct Part3Result {
     h_dirac_fs_exact_ghz: f64,
     h_dirac_fs_qed_recoil_ghz: f64,
     h_dirac_fs_rel_err_vs_nist: f64,
-    // 3B: Helium Ab Initio 2-Electron Ground State
+    // 3B: Helium Ab Initio 2-Electron Ground State (1D Log-Radial HF/CI & Hylleraas)
     he_hf_ha: f64,
     he_hf_ev: f64,
     he_ci_levels: Vec<HeliumCiLevel>,
@@ -2784,7 +3330,7 @@ struct Part3Result {
     he_hylleraas_rel_err_vs_nist: f64,
     he_correlation_ha: f64,
     he_correlation_ev: f64,
-    // 3C: H_2 Covalent Bonding vs Triplet Antibonding Control
+    // 3C: H_2 Covalent Bonding vs Triplet Antibonding Control (Prolate-Spheroidal JC + HL)
     h2_self_test_overlap_err: f64,
     h2_self_test_vee_5_8_err: f64,
     h2_basis_dim_singlet: usize,
@@ -2803,9 +3349,10 @@ struct Part3Result {
     h2_curve: Vec<H2CurvePoint>,
 }
 
-/// 3D D_4-slice ({4,3,4} horosphere) Symanzik O(a^4) Laplacian vs cubic Z^3 O(a^2) Laplacian
+/// 18-point isotropic 3D Z^3 + FCC Symanzik O(a^4) Laplacian (w_1 = 1/3 axial, w_2 = 1/6 FCC
+/// face-diagonals, Richardson-improved to O(a^4)) vs cubic 6-point Z^3 O(a^2) Laplacian,
 /// tested directly on smooth 3D Hydrogen 1s wavefunction exp(-r) at off-origin lattice points.
-fn test_3d_d4_symanzik_laplacian() -> (f64, f64) {
+fn test_3d_iso18_symanzik_laplacian() -> (f64, f64) {
     let psi = |x: f64, y: f64, z: f64| -> f64 { (-(x * x + y * y + z * z).sqrt()).exp() };
     let exact_lap = |x: f64, y: f64, z: f64| -> f64 {
         let r = (x * x + y * y + z * z).sqrt();
@@ -2834,7 +3381,7 @@ fn test_3d_d4_symanzik_laplacian() -> (f64, f64) {
     let lap_iso = |x: f64, y: f64, z: f64, a: f64| -> f64 {
         ((1.0 / 3.0) * s1(x, y, z, a) + (1.0 / 6.0) * s2_fcc(x, y, z, a)) / (a * a)
     };
-    let lap_d4_sym = |x: f64, y: f64, z: f64, a: f64| -> f64 {
+    let lap_iso18_sym = |x: f64, y: f64, z: f64, a: f64| -> f64 {
         (4.0 / 3.0) * lap_iso(x, y, z, a) - (1.0 / 3.0) * lap_iso(x, y, z, 2.0 * a)
     };
     let lap_z3 = |x: f64, y: f64, z: f64, a: f64| -> f64 { s1(x, y, z, a) / (a * a) };
@@ -2845,18 +3392,18 @@ fn test_3d_d4_symanzik_laplacian() -> (f64, f64) {
         (1.5, 0.5, 1.0),
         (0.8, 0.8, 1.3),
     ];
-    let mut err_d4 = [0.0; 2];
+    let mut err_iso18 = [0.0; 2];
     let mut err_z3 = [0.0; 2];
     for (idx, &a) in [0.10, 0.05].iter().enumerate() {
         for &(x, y, z) in &pts {
             let ex = exact_lap(x, y, z);
-            err_d4[idx] += (lap_d4_sym(x, y, z, a) - ex).powi(2);
+            err_iso18[idx] += (lap_iso18_sym(x, y, z, a) - ex).powi(2);
             err_z3[idx] += (lap_z3(x, y, z, a) - ex).powi(2);
         }
-        err_d4[idx] = err_d4[idx].sqrt();
+        err_iso18[idx] = err_iso18[idx].sqrt();
         err_z3[idx] = err_z3[idx].sqrt();
     }
-    (err_d4[0] / err_d4[1], err_z3[0] / err_z3[1])
+    (err_iso18[0] / err_iso18[1], err_z3[0] / err_z3[1])
 }
 
 /// Banded solver for symmetric pentadiagonal linear system M x = b (bandwidth 2, diagonals d0, d1, d2)
@@ -3225,10 +3772,10 @@ fn solve_helium_ab_initio(
         e_hf = 2.0 * eps - j11;
     }
 
-    // 2. Discrete radial D_4 Partial-Wave Full CI (l_max = 0..4)
+    // 2. 1D Log-Radial O(h^4) Symanzik Partial-Wave Full CI (l_max = 0..4)
     //    Sturmian Laguerre radial orbitals r^{l+1} L_n^{(2l+2)}(2 zeta_l r) exp(-zeta_l r)
-    //    orthonormalized directly on the discrete radial grid, with 1-electron O(h^4) Symanzik
-    //    kinetic+nuclear integrals and discrete Poisson two-electron Slater integrals R^k!
+    //    orthonormalized directly on the 1D log-radial grid, with 1-electron O(h^4) Symanzik
+    //    kinetic+nuclear integrals and discrete Poisson two-electron Slater integrals R^k.
     let l_max_total = 4usize;
     let n_rad = match cfg.mode {
         RunMode::Smoke => 8usize,
@@ -4668,11 +5215,11 @@ fn solve_h2_nuclear_zpe_ha(r_pts: &[f64], e_pts: &[f64], e_min: f64) -> f64 {
 }
 
 fn run_part3_ab_initio_atomic_h2(cfg: &Config) -> Part3Result {
-    // 3A. 3D D_4-slice O(a^4) Symanzik Laplacian vs cubic Z^3 O(a^2)
-    let (d4_3d_laplacian_halving_ratio, z3_3d_laplacian_halving_ratio) =
-        test_3d_d4_symanzik_laplacian();
+    // 3A. 18-point isotropic 3D Z^3 + FCC O(a^4) Symanzik Laplacian vs cubic 6-point Z^3 O(a^2)
+    let (iso18_3d_laplacian_halving_ratio, z3_3d_laplacian_halving_ratio) =
+        test_3d_iso18_symanzik_laplacian();
 
-    // Discrete radial Hydrogen 1s grid-halving sweep (O(h^4) Symanzik vs O(h^2))
+    // 1D log-radial Hydrogen 1s grid-halving sweep (O(h^4) Symanzik vs O(h^2))
     let grid_ns: Vec<usize> = match cfg.mode {
         RunMode::Smoke => vec![120, 240, 480],
         RunMode::Full => vec![200, 400, 800],
@@ -4894,8 +5441,11 @@ fn run_part3_ab_initio_atomic_h2(cfg: &Config) -> Part3Result {
         }
     }
 
+    let method_disclosure = "3D isotropy benchmark evaluates the 18-point isotropic 3D Z^3 + FCC Symanzik O(a^4) stencil (w_1=1/3 axial, w_2=1/6 FCC); precision Hydrogen and Helium solvers use 1D log-radial O(h^4) Symanzik and explicit-r_{12} Hylleraas coordinates alongside the 3D stencil benchmark, and H_2 uses prolate-spheroidal James-Coolidge + Heitler-London coordinates.".to_string();
+
     Part3Result {
-        d4_3d_laplacian_halving_ratio,
+        method_disclosure,
+        iso18_3d_laplacian_halving_ratio,
         z3_3d_laplacian_halving_ratio,
         h_grid_levels,
         h_radial_symanzik_halving_ratio,
@@ -4967,6 +5517,7 @@ fn serialize_json(
 
     // Part 1
     s.push_str("  \"part1_bell_routing\": {\n");
+    s.push_str(&format!("    \"tier_disclosure\": \"{}\",\n", p1.tier_disclosure));
     s.push_str(&format!("    \"open_ray_docks\": {},\n", p1.open_ray_docks));
     s.push_str(&format!("    \"ray_lorentz_end_to_end\": {},\n", fmt_f64(p1.ray_lorentz_end_to_end)));
     s.push_str(&format!("    \"bare_t1_p_wing\": {},\n", fmt_f64(p1.bare_t1_p_wing)));
@@ -4983,6 +5534,7 @@ fn serialize_json(
     s.push_str(&format!("    \"routed_alice_bob_hops\": {},\n", p1.routed_alice_bob_hops));
     s.push_str(&format!("    \"routed_lorentz_sep\": {},\n", fmt_f64(p1.routed_lorentz_sep)));
     s.push_str(&format!("    \"routed_max_hop_per_tick\": {},\n", p1.routed_max_hop_per_tick));
+    s.push_str(&format!("    \"routed_ray_docks_visited\": {},\n", p1.routed_ray_docks_visited));
     s.push_str(&format!("    \"routed_max_step_unitarity_err\": {},\n", fmt_f64(p1.routed_max_step_unitarity_err)));
     s.push_str(&format!("    \"routed_max_norm_drift\": {},\n", fmt_f64(p1.routed_max_norm_drift)));
     s.push_str(&format!("    \"routed_eta\": {},\n", fmt_f64(p1.routed_eta)));
@@ -4990,6 +5542,16 @@ fn serialize_json(
     s.push_str(&format!("    \"routed_p_miss\": {},\n", fmt_f64(p1.routed_p_miss)));
     s.push_str(&format!("    \"routed_s_uncond\": {},\n", fmt_f64(p1.routed_s_uncond)));
     s.push_str(&format!("    \"routed_s_err_vs_tsirelson\": {},\n", fmt_f64(p1.routed_s_err_vs_tsirelson)));
+    s.push_str(&format!("    \"leaky_epsilon_hop\": {},\n", fmt_f64(p1.leaky_epsilon_hop)));
+    s.push_str(&format!("    \"leaky_off_ray_docks_visited\": {},\n", p1.leaky_off_ray_docks_visited));
+    s.push_str(&format!("    \"leaky_max_step_unitarity_err\": {},\n", fmt_f64(p1.leaky_max_step_unitarity_err)));
+    s.push_str(&format!("    \"leaky_max_norm_drift\": {},\n", fmt_f64(p1.leaky_max_norm_drift)));
+    s.push_str(&format!("    \"leaky_eta\": {},\n", fmt_f64(p1.leaky_eta)));
+    s.push_str(&format!("    \"leaky_p_coinc\": {},\n", fmt_f64(p1.leaky_p_coinc)));
+    s.push_str(&format!("    \"leaky_p_bulk_loss\": {},\n", fmt_f64(p1.leaky_p_bulk_loss)));
+    s.push_str(&format!("    \"leaky_s_uncond\": {},\n", fmt_f64(p1.leaky_s_uncond)));
+    s.push_str(&format!("    \"leaky_s_gm_analytic_err\": {},\n", fmt_f64(p1.leaky_s_gm_analytic_err)));
+    s.push_str(&format!("    \"leaky_no_signaling_max_err\": {},\n", fmt_f64(p1.leaky_no_signaling_max_err)));
     s.push_str(&format!("    \"no_signaling_trials\": {},\n", p1.no_signaling_trials));
     s.push_str(&format!("    \"no_signaling_max_err_a\": {},\n", fmt_f64(p1.no_signaling_max_err_a)));
     s.push_str(&format!("    \"no_signaling_max_err_b\": {},\n", fmt_f64(p1.no_signaling_max_err_b)));
@@ -5065,6 +5627,9 @@ fn serialize_json(
         let comma = if idx + 1 < p2.darwinism_sizes.len() { "," } else { "" };
         s.push_str("      {\n");
         s.push_str(&format!("        \"n_env\": {},\n", dw.n_env));
+        s.push_str(&format!("        \"env_edges_count\": {},\n", dw.env_edges_count));
+        s.push_str(&format!("        \"env_triangles_count\": {},\n", dw.env_triangles_count));
+        s.push_str(&format!("        \"j_env_coupling\": {},\n", fmt_f64(dw.j_env_coupling)));
         s.push_str(&format!("        \"t_eval\": {},\n", fmt_f64(dw.t_eval)));
         s.push_str(&format!("        \"unitarity_norm_drift\": {},\n", fmt_f64(dw.unitarity_norm_drift)));
         s.push_str(&format!("        \"h_sys_nats\": {},\n", fmt_f64(dw.h_sys_nats)));
@@ -5076,12 +5641,18 @@ fn serialize_json(
         s.push_str(&format!("        \"complementarity_max_err\": {},\n", fmt_f64(dw.complementarity_max_err)));
         s.push_str(&format!("        \"m_delta_05\": {},\n", dw.m_delta_05));
         s.push_str(&format!("        \"redundancy_r_delta_05\": {},\n", fmt_f64(dw.redundancy_r_delta_05)));
-        s.push_str(&format!("        \"plateau_mean_ratio\": {}\n", fmt_f64(dw.plateau_mean_ratio)));
+        s.push_str(&format!("        \"plateau_mean_ratio\": {},\n", fmt_f64(dw.plateau_mean_ratio)));
+        s.push_str(&format!("        \"j_env_zero_control_unitarity_drift\": {},\n", fmt_f64(dw.j_env_zero_control_unitarity_drift)));
+        s.push_str(&format!("        \"j_env_zero_control_rho01_teval\": {},\n", fmt_f64(dw.j_env_zero_control_rho01_teval)));
+        s.push_str(&format!("        \"j_env_zero_control_redundancy_r_delta_05\": {},\n", fmt_f64(dw.j_env_zero_control_redundancy_r_delta_05)));
+        s.push_str(&format!("        \"j_env_zero_control_plateau_mean_ratio\": {}\n", fmt_f64(dw.j_env_zero_control_plateau_mean_ratio)));
         s.push_str(&format!("      }}{}\n", comma));
     }
     s.push_str("    ],\n");
+    s.push_str(&format!("    \"qutrit_sys_n_env\": {},\n", p2.qutrit_sys_n_env));
     s.push_str(&format!("    \"qutrit_sys_h_nats\": {},\n", fmt_f64(p2.qutrit_sys_h_nats)));
     s.push_str(&format!("    \"qutrit_sys_max_offdiag_teval\": {},\n", fmt_f64(p2.qutrit_sys_max_offdiag_teval)));
+    s.push_str(&format!("    \"qutrit_sys_complementarity_err\": {},\n", fmt_f64(p2.qutrit_sys_complementarity_err)));
     s.push_str(&format!("    \"qutrit_sys_redundancy_r_delta_05\": {},\n", fmt_f64(p2.qutrit_sys_redundancy_r_delta_05)));
     s.push_str(&format!("    \"haar_scrambled_n_env\": {},\n", p2.haar_scrambled_n_env));
     s.push_str(&format!("    \"haar_scrambled_mi_curve\": {},\n", fmt_f64_vec(&p2.haar_scrambled_mi_curve)));
@@ -5090,7 +5661,8 @@ fn serialize_json(
 
     // Part 3
     s.push_str("  \"part3_ab_initio_atomic_h2\": {\n");
-    s.push_str(&format!("    \"d4_3d_laplacian_halving_ratio\": {},\n", fmt_f64(p3.d4_3d_laplacian_halving_ratio)));
+    s.push_str(&format!("    \"method_disclosure\": \"{}\",\n", p3.method_disclosure));
+    s.push_str(&format!("    \"iso18_3d_laplacian_halving_ratio\": {},\n", fmt_f64(p3.iso18_3d_laplacian_halving_ratio)));
     s.push_str(&format!("    \"z3_3d_laplacian_halving_ratio\": {},\n", fmt_f64(p3.z3_3d_laplacian_halving_ratio)));
     let h_ns: Vec<usize> = p3.h_grid_levels.iter().map(|g| g.n_grid).collect();
     s.push_str(&format!("    \"h_grid_ns\": {},\n", fmt_usize_vec(&h_ns)));
@@ -5207,38 +5779,92 @@ fn main() {
         elapsed
     );
     println!(
-        "  Part 1 (Bell Routing): bare t=3 eta={:.4} (S_uncond_max={:.4}<2) vs routed eta={:.4}, S_uncond={:.12} (err={:.2e}), no_sig_err=({:.2e},{:.2e})",
+        "  Part 1 (Bell Routing, Tier-B defect): bare t=3 eta={:.4} (S<2) vs ideal eta={:.4} (S={:.12}) & leaky(eps={:.3}) eta={:.4} (p_coinc={:.4}, off_ray={}, S={:.6}>2), no_sig=({:.2e},{:.2e},{:.2e})",
         p1.bare_t3_eta,
-        p1.bare_t3_s_uncond_max,
         p1.routed_eta,
         p1.routed_s_uncond,
-        p1.routed_s_err_vs_tsirelson,
+        p1.leaky_epsilon_hop,
+        p1.leaky_eta,
+        p1.leaky_p_coinc,
+        p1.leaky_off_ray_docks_visited,
+        p1.leaky_s_uncond,
         p1.no_signaling_max_err_a,
-        p1.no_signaling_max_err_b
+        p1.no_signaling_max_err_b,
+        p1.leaky_no_signaling_max_err
     );
     println!(
-        "  Part 2 (Vacuum & Darwinism): N={} gap={:.4} res={:.2e} area_slope={:.4} R2={:.5} | N_env={} |rho01|={:.2e} R_0.05={:.2} (Haar ctrl={:.2})",
+        "  Part 2 (Vacuum & Darwinism): N={} gap={:.4} res={:.2e} area_slope={:.4} R2={:.5} | N_env={} ({} {{3,4,3,4}} edges, drift={:.2e}) |rho01|={:.2e} R_0.05={:.2} (J0={:.2}, qutrit={:.2}, Haar={:.2})",
         cl_max.n_sites,
         cl_max.spectral_gap,
         cl_max.lanczos_residual,
         cl_max.area_law_slope,
         cl_max.area_law_r2,
         dw_max.n_env,
+        dw_max.env_edges_count,
+        dw_max.unitarity_norm_drift,
         dw_max.rho01_teval,
         dw_max.redundancy_r_delta_05,
+        dw_max.j_env_zero_control_redundancy_r_delta_05,
+        p2.qutrit_sys_redundancy_r_delta_05,
         p2.haar_scrambled_redundancy_r_delta_05
     );
     println!(
-        "  Part 3 (Atomic/H2): H 1s={:.6} eV (O(a^4)={:.2}x), FS={:.5} GHz | He CI(l=4)={:.6} Ha, Hyll={:.6} Ha (NIST -2.903724) | H2 R_eq={:.4} a0 ({:.4} A), D_e={:.4} eV, D_0={:.4} eV, triplet_repulsive={}",
+        "  Part 3 (Iso18/Atomic/H2): iso18 3D={:.2}x (Z3={:.2}x), H 1s={:.6} eV (rad={:.2}x), FS={:.5} GHz | He CI(l=4)={:.6} Ha, Hyll={:.6} Ha | H2 R_eq={:.4} a0, D_e={:.4} eV, D_0={:.4} eV, triplet_rep={}",
+        p3.iso18_3d_laplacian_halving_ratio,
+        p3.z3_3d_laplacian_halving_ratio,
         p3.h_e1s_ev,
         p3.h_radial_symanzik_halving_ratio,
         p3.h_dirac_fs_qed_recoil_ghz,
         he_ci_max.energy_ha,
         p3.he_hylleraas_ha,
         p3.h2_r_eq_a0,
-        p3.h2_r_eq_angstrom,
         p3.h2_d_e_ev,
         p3.h2_d_0_ev,
         p3.h2_triplet_strictly_repulsive
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_waveguide_and_bulk_24x24_unitarity() {
+        let cox = Coxeter3434::new();
+        let s_plus = 0usize;
+        let s_minus = cox.opp_slot[s_plus];
+        let t_plus = (0..24).find(|&s| cox.dot4(s, s_plus) == 0).unwrap();
+        let t_minus = cox.opp_slot[t_plus];
+
+        let u_ideal = build_3434_waveguide_coin(&cox, s_plus, s_minus, t_plus, t_minus, 0.0);
+        let u_leaky = build_3434_waveguide_coin(&cox, s_plus, s_minus, t_plus, t_minus, 0.015);
+        let u_bulk = build_3434_bare_bulk_coin(&cox);
+
+        assert!(mat24_unitarity_err(&u_ideal) < 1e-14);
+        assert!(mat24_unitarity_err(&u_leaky) < 1e-14);
+        assert!(mat24_unitarity_err(&u_bulk) < 1e-14);
+    }
+
+    #[test]
+    fn test_eberhard_5param_threshold_separation() {
+        let (s_at_two_thirds, _) = optimize_eberhard_5param(2.0 / 3.0);
+        let (s_above, _) = optimize_eberhard_5param(0.70);
+        let (s_one, _) = optimize_eberhard_5param(1.0);
+        assert!(s_at_two_thirds <= 2.0 + 1e-10, "s(2/3)={s_at_two_thirds}");
+        assert!(s_above > 2.0, "s(0.70)={s_above}");
+        assert!((s_one - 2.0 * SQRT_2).abs() < 1e-10, "s(1.0)={s_one}");
+    }
+
+    #[test]
+    fn test_3434_cluster_triangle_free_and_iso18_stencil() {
+        let mut cox = Coxeter3434::new();
+        for n in [8usize, 10, 12] {
+            let (_docks, edges, triangles) = build_3434_induced_cluster(&mut cox, n);
+            assert_eq!(triangles, 0);
+            assert!(edges.len() >= n + 1);
+        }
+        let (iso18_ratio, z3_ratio) = test_3d_iso18_symanzik_laplacian();
+        assert!(iso18_ratio > 14.5 && iso18_ratio < 16.5);
+        assert!(z3_ratio > 3.8 && z3_ratio < 4.2);
+    }
 }

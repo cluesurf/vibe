@@ -1,12 +1,12 @@
 // =================================================================================================
 // PHASE 10 TRACK 10H (F-1 / F-2 / U3 / F-5 / WP-11): INDUCED UV GAUGE STIFFNESS, COHERENT W(F_4)
-// CAUSAL-FOLIATION LORENTZ TEST, TOMBOULIS D_4 DECIMATION, Z[zeta_9] QUALIA GEOMETRY &
+// CAUSAL-FOLIATION LORENTZ TEST, TOMBOULIS D_4 DECIMATION, R[F_3^2] QUALIA GEOMETRY &
 // HARDWARE-READY [[12, 1, 4]]_3 FLM PETZ WITNESS VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
 // (zero non-deterministic PRNG calls), strict TypeScript (--strict --noUncheckedIndexedAccess
-// --noUnusedLocals --noUnusedParameters), zero process.cwd() dependence (resolves paths via
+// --noUnusedLocals --noUnusedParameters), zero cwd dependence (resolves paths via
 // import.meta.url), fast (< 5 s, < 128 MB RSS), fail-closed (hard assert() on every gate).
 //
 // CLI flags:
@@ -20,43 +20,50 @@
 // TIER A (Exact Mathematical Identities, Independent Algebraic Cross-Checks & Lean 4.35.0 Theorems):
 //   - F10-IQ-1 (analytic part): Exact 5-sigma half-width 0.045 / ((32/3) pi) = 0.00134287 in
 //              1/g_0^2, exact logarithmic UV sensitivity d(1/g_0^2)/d ln(M a) = -T_tot / (6 pi^2),
-//              and sub-permille mass-ratio locking bar (< 10^-3) for 48 SO(10) Weyl 16s (T_tot=96).
+//              and sub-permille mass-ratio locking bar (< 10^-3) for 48 SO(10) Dirac 16s / 96 Weyl
+//              16s (T_Dirac_eff = 96).
 //   - F10-IQ-2 (analytic part): Independent 24-root D_4 Collins-Perez tensor construction proving
 //              tracelessness, single-slice Frobenius norm^2 = 12, exact 24-root coherent average
 //              cancellation < 1e-14, incoherent slice variance = 12, and Pythagorean contraction
 //              of naive linear unitary sums.
 //   - F10-IQ-3 (analytic part): Independent SU(2) modified Bessel I_2(beta)/I_1(beta) expansion
-//              matching Rust initial_u1 < 1e-12 across beta in [0.25, 2.50], plus MK decimation
-//              monotonicity u_1^(4^k) -> 0.
+//              matching Rust initial_u1 < 1e-12 across beta in [0.25, 2.50], strict log-space
+//              Migdal <= Kadanoff ordering, 4^k area-scaled string tension, and weighted 4th-power
+//              Jensen inequality.
 //   - F10-IQ-4 (analytic part): Independent 9x9 Z_3 x Z_3 integer Kronecker and unitary DFT
-//              constructions, 216-element ASL(2,3) affine group enumeration, 1+8 valence/quality
-//              orthogonality (< 1e-14), S_3 triality [3,1] orbit split, and C-odd valence flip vs
-//              C-even quality norm invariance.
+//              constructions on R[F_3^2] (distinct from rank-6 Z[zeta_9]), 216-element ASL(2,3)
+//              group enumeration, 1+8 valence/quality orthogonality (< 1e-14), S_3 triality [3,1]
+//              orbit split, C-odd valence flip & C-pair zero mean vs C-even quality norm invariance.
 //   - F10-IQ-5 (analytic part): Independent Tier-A Bayes leakage survival ((1-p)/(1 - r_leak p))^g
 //              at exact r_intra = 4/15 and r_inter = 44/135 matching 24-qubit compiled f_keep to
-//              < 1e-12, plus exact baseline entropy S_0 = 3 ln 3.
+//              < 1e-12, exact baseline entropy S_0 = 3 ln 3, and honest linear two-copy fidelity vs
+//              nonlinear concave-entropy attenuation and p_crit sign reversal.
 //   - F10-IQ-6: Static Lean 4.35.0 hygiene audit of code/proof/Vibe/Frontier10InducedUVAndQualia.lean
-//              (6 headline theorems, 0 forbidden tokens), raw JSON cleanliness (0 '-0.000000'),
-//              and wall-time (< 5 s) / RSS (< 128 MB) budget checks.
+//              (6 headline theorems, 0 forbidden tokens), open-source private-token hygiene scan
+//              across Lean, Rust, and TS, raw JSON cleanliness (0 '-0.000000'), and wall-time
+//              (< 5 s) / RSS (< 128 MB) budget checks.
 //
 // TIER B (Multi-Core Rust Numerical Audits):
-//   - Fail-closed audit of induced-uv-tomboulis-p10-rust JSON across Parts 1-4: 4D D_4 BZ 1-loop
-//     induced vacuum polarization, 1,152-element W(F_4) coherent/incoherent foliation & PDS swerve
-//     comparison, SU(2)/SU(3) Tomboulis MK character decimation across the crossover window,
-//     ASL(2,3) qualia geometry, and [[12,1,4]]_3 Ba-137 / 24-qubit depolarizing noise sweep.
+//   - Fail-closed audit of induced-uv-tomboulis-p10-rust JSON across Parts 1-4: actual 4D D_4
+//     Wilson-Dirac fermion 1-loop gauge vacuum polarization (with discrete Ward-Takahashi < 1e-14
+//     and FD check), 1,152-element W(F_4) coherent 36x36 matrix evolution vs incoherent PDS swerve,
+//     SU(2)/SU(3) Tomboulis MK character decimation with cancellation-free 1+delta_w binomial +
+//     log-space recursion + 4^k area scaling, R[F_3^2] ASL(2,3) qualia geometry, and [[12,1,4]]_3
+//     Ba-137 / 24-qubit noise sweep + real-noise 4-MUB/16-MUB complex tomography shot budgets.
 //
 // TIER C (Honest Open Frontiers: Zero Overclaims):
-//   - Sub-permille UV mass-ratio locking (F-2), microscopic Hermitian-generator / Euclidean-OS
-//     averaging from bare U (U3), full 4D non-decimated inter-plaquette correlation control
-//     (Clay Millennium F-1), AxiomE phenomenological polarity (F-5), and physical trapped-ion
-//     hardware execution inside p < p* (WP-11) remain open empirical or mathematical frontiers.
+//   - Sub-permille UV mass-ratio locking (F-2), deriving a Lorentzian 3+1D unitary Hamiltonian
+//     directly from bare U without a preferred time axis (U3), full 4D non-decimated inter-plaquette
+//     correlation control (Clay Millennium F-1), AxiomE phenomenological polarity (F-5), and live
+//     trapped-ion hardware execution inside p < p* (WP-11) remain open frontiers.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const THIS_FILE_PATH = fileURLToPath(import.meta.url)
+const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
   REPO_ROOT,
   'code/compute/frontiers/induced-uv-tomboulis-p10-rust/results-full.json',
@@ -64,6 +71,10 @@ const DEFAULT_RUST_FULL_PATH = resolve(
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
   'code/proof/Vibe/Frontier10InducedUVAndQualia.lean',
+)
+const RUST_SRC_PATH = resolve(
+  REPO_ROOT,
+  'code/compute/frontiers/induced-uv-tomboulis-p10-rust/src/main.rs',
 )
 
 const START_MS = performance.now()
@@ -153,12 +164,17 @@ function recordGate(
 type BzMassPoint = {
   readonly n_grid: number
   readonly ma_vol1: number
+  readonly i_d4_fermion_vp_vol1: number
+  readonly ward_fermion_k0_err: number
+  readonly ward_fermion_wt_err: number
   readonly i_d4_bubble_vol1: number
   readonly i_d4_gauge_bf_vol1: number
-  readonly ward_k0_err: number
+  readonly ward_scalar_k0_err: number
   readonly asymptotic_ref_bubble: number
+  readonly finite_diff_fermion_minus_bubble: number
   readonly finite_diff_gauge_minus_bubble: number
-  readonly d_i_d_ln_ma: number
+  readonly d_i_fermion_d_ln_ma: number
+  readonly d_i_bubble_d_ln_ma: number
   readonly n_weyl16_req: number
   readonly n_dirac16_req: number
 }
@@ -167,7 +183,7 @@ type ModeCountAudit = {
   readonly label: string
   readonly n_heavy: number
   readonly t_rep: number
-  readonly t_tot: number
+  readonly t_dirac_eff: number
   readonly ma_canonical: number
   readonly inv_g0_sq_at_ma1: number
   readonly diff_at_ma1: number
@@ -186,10 +202,14 @@ type Part1Result = {
   readonly alpha_em_inv_mz_exp: number
   readonly alpha_em_inv_mz_sigma: number
   readonly five_sigma_half_width_inv_g0_sq: number
-  readonly max_ward_k0_err: number
+  readonly max_ward_fermion_wt_err: number
+  readonly ward_fermion_k0_err_at_ma1: number
+  readonly max_ward_scalar_k0_err: number
+  readonly fermion_vp_fd_cross_check_rel_err: number
   readonly c0_d4_vol1_extracted: number
   readonly c0_d4_vol1_celmaster_ref: number
   readonly c0_d4_vol1_abs_err: number
+  readonly c_fermion_d4_vol1_extracted: number
   readonly integer_scan_ma1_best_n_weyl16: number
   readonly integer_scan_ma1_min_sigma: number
   readonly integer_scan_ma1_any_within_5sigma: boolean
@@ -224,11 +244,16 @@ type Part2Result = {
   readonly coherent_d4_24_tcp_cancel_err: number
   readonly coherent_wf4_1152_tcp_cancel_err: number
   readonly coherent_1loop_kinetic_iso_err: number
+  readonly coherent_matrix_dim: number
+  readonly coherent_evolution_steps: number
   readonly coherent_momentum_diffusion_dp: number
+  readonly coherent_wavepacket_dp_drift: number
   readonly coherent_sym_generator_unitarity_err: number
   readonly coherent_naive_unitary_sum_contraction_defect: number
-  readonly coherent_d4_vs_z4_entanglement_halving_ratio_d4: number
-  readonly coherent_d4_vs_z4_entanglement_halving_ratio_z4: number
+  readonly coherent_naive_unitary_sum_frob_defect: number
+  readonly d4_vs_z4_dispersion_anisotropy_halving_ratio_d4: number
+  readonly d4_vs_z4_dispersion_anisotropy_halving_ratio_z4: number
+  readonly tier_disclosure: string
   readonly elapsed_ms: number
 }
 
@@ -236,11 +261,16 @@ type RgStepRecord = {
   readonly k: number
   readonly u1_migdal: number
   readonly u1_kadanoff: number
-  readonly sigma_migdal_2k: number
-  readonly sigma_kadanoff_2k: number
+  readonly log_u1_migdal: number
+  readonly log_u1_kadanoff: number
+  readonly sigma_migdal_4k: number
+  readonly sigma_kadanoff_4k: number
   readonly bracket_gap_u1: number
+  readonly log_bracket_gap: number
   readonly pos_migdal: boolean
   readonly pos_kadanoff: boolean
+  readonly migdal_log_space: boolean
+  readonly kadanoff_log_space: boolean
 }
 
 type BetaFlowRecord = {
@@ -250,9 +280,14 @@ type BetaFlowRecord = {
   readonly initial_u1: number
   readonly final_u1_migdal: number
   readonly final_u1_kadanoff: number
-  readonly final_sigma_migdal_2k: number
-  readonly final_sigma_kadanoff_2k: number
+  readonly final_log_u1_migdal: number
+  readonly final_log_u1_kadanoff: number
+  readonly final_sigma_migdal_4k: number
+  readonly final_sigma_kadanoff_4k: number
   readonly max_bracket_gap_u1: number
+  readonly max_log_inversion: number
+  readonly sigma_4k_tail_rel_drift_migdal: number
+  readonly sigma_4k_tail_rel_drift_kadanoff: number
   readonly migdal_le_kadanoff_all_steps: boolean
   readonly migdal_monotone_decay_all_steps: boolean
   readonly kadanoff_confining_final: boolean
@@ -282,6 +317,7 @@ type Part3Result = {
 }
 
 type QualiaGeometryResult = {
+  readonly role_space_algebra: string
   readonly role_dim: number
   readonly valence_dim: number
   readonly quality_dim: number
@@ -292,8 +328,27 @@ type QualiaGeometryResult = {
   readonly asl23_valence_invariance_err: number
   readonly asl23_quality_subspace_leak_err: number
   readonly c_odd_valence_flip_err: number
+  readonly c_pair_mean_valence_err: number
   readonly c_even_quality_norm_invariance_err: number
   readonly s3_projective_line_orbit_sizes: readonly number[]
+}
+
+type HardwareTomographyPoint = {
+  readonly label: string
+  readonly p_2q: number
+  readonly eta_d1: number
+  readonly eta_zx: number
+  readonly f_keep: number
+  readonly exact_signal_delta_s_rec: number
+  readonly mc_trials: number
+  readonly mc_kept_shots_per_state: number
+  readonly mc_mean_signal_diff: number
+  readonly mc_std_diff: number
+  readonly mc_z_at_kept_shots: number
+  readonly n_kept_shots_per_state_3sigma: number
+  readonly n_kept_shots_per_state_5sigma: number
+  readonly n_raw_shots_per_state_3sigma: number
+  readonly n_raw_shots_per_state_5sigma: number
 }
 
 type HardwareNoisePoint = {
@@ -316,20 +371,29 @@ type HardwareSlice12Result = {
   readonly noiseless_zx_petz_delta_s_pa: number
   readonly noiseless_d1_petz_delta_s_pa: number
   readonly noiseless_d1_rec_abs: number
+  readonly rec_petz_rho4_im_frob_norm: number
   readonly p2q_threshold_ba137_flm: number
   readonly p2q_threshold_ba137_rec: number
   readonly p2q_threshold_24q_perturb: number
   readonly p2q_threshold_24q_full: number
+  readonly ba137_flm_zero_crossing_p_crit: number
   readonly quantinuum_h2_p1e3_ba137_margin: number
+  readonly quantinuum_h2_p1e3_ba137_entropy_visibility: number
+  readonly quantinuum_h2_p1e3_ba137_two_copy_fidelity: number
   readonly quantinuum_h2_p1e3_24q_perturb_abs_rec: number
+  readonly quantinuum_h2_p1e3_24q_perturb_entropy_visibility: number
+  readonly quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity: number
   readonly ionq_forte_p3e3_ba137_margin: number
+  readonly ionq_forte_p3e3_ba137_entropy_visibility: number
+  readonly ionq_forte_p3e3_ba137_two_copy_fidelity: number
   readonly ba137_native_ms_gates_d1: number
   readonly q24_compiled_2q_gates_base: number
   readonly q24_compiled_2q_gates_d1: number
   readonly q24_perturb_2q_gates_d1: number
-  readonly finite_shot_trials: number
-  readonly finite_shot_n_shots_ideal: number
-  readonly finite_shot_z_ideal_vs_null: number
+  readonly tomo_4mub_exact_recon_err: number
+  readonly tomo_16mub_pb_exact_recon_err: number
+  readonly tomo_16mub_h2_pb_std: number
+  readonly hardware_tomography_mc: readonly HardwareTomographyPoint[]
   readonly noise_sweep: readonly HardwareNoisePoint[]
 }
 
@@ -418,9 +482,9 @@ function gate1InducedUvStiffness(art: RustArtifact): void {
     'five_sigma_half_width_inv_g0_sq',
   )
 
-  // Independent asymptotic regulator tolerance check for 48 SO(10) Weyl 16s (T_tot = 96)
+  // Independent asymptotic regulator tolerance check for 48 SO(10) Dirac 16s / 96 Weyl 16s (T_Dirac_eff = 96)
   const asymTolT96 = ((6 * Math.PI * Math.PI) / 96) * expectedFiveSigma
-  assert(asymTolT96 < 1e-3, `asymptotic 5-sigma mass tolerance for T_tot=96 must be < 1e-3, got ${asymTolT96}`)
+  assert(asymTolT96 < 1e-3, `asymptotic 5-sigma mass tolerance for T_Dirac_eff=96 must be < 1e-3, got ${asymTolT96}`)
 
   assertFinite(p1.required_inv_g0_sq_so10_d4_vol1, 'required_inv_g0_sq_so10_d4_vol1')
   assertNear(p1.required_inv_g0_sq_so10_d4_vol1, 5.6132511919, 1e-6, 'required_inv_g0_sq_so10_d4_vol1')
@@ -431,8 +495,19 @@ function gate1InducedUvStiffness(art: RustArtifact): void {
   assert(nFinest >= (art.mode === 'full' ? 48 : 16), `n_finest=${nFinest} too small for mode=${art.mode}`)
   assert(Array.isArray(p1.bz_grids_used) && p1.bz_grids_used.length >= 1, 'bz_grids_used empty')
 
+  // Actual 4D D_4 Wilson-Dirac fermion VP Ward-Takahashi & finite-difference verification
+  const maxWtErr = assertFinite(p1.max_ward_fermion_wt_err, 'max_ward_fermion_wt_err')
+  assert(maxWtErr < 1e-13, `fermion discrete longitudinal Ward-Takahashi error ${maxWtErr} >= 1e-13`)
+  const wardFermMa1 = assertFinite(p1.ward_fermion_k0_err_at_ma1, 'ward_fermion_k0_err_at_ma1')
+  assert(
+    wardFermMa1 < (art.mode === 'full' ? 1e-10 : 1e-5),
+    `ward_fermion_k0_err_at_ma1=${wardFermMa1} too large for mode=${art.mode}`,
+  )
+  const fdCrossErr = assertFinite(p1.fermion_vp_fd_cross_check_rel_err, 'fermion_vp_fd_cross_check_rel_err')
+  assert(fdCrossErr < 1e-5, `fermion VP analytic-vs-FD rel err ${fdCrossErr} >= 1e-5`)
+
   const c0Err = assertFinite(p1.c0_d4_vol1_abs_err, 'c0_d4_vol1_abs_err')
-  const c0Tol = art.mode === 'full' ? 0.06 : 0.30
+  const c0Tol = art.mode === 'full' ? 0.06 : 0.15
   assert(c0Err < c0Tol, `C_0(D_4, vol=1) abs error ${c0Err} >= ${c0Tol}`)
   assertNear(
     assertFinite(p1.c0_d4_vol1_celmaster_ref, 'c0_d4_vol1_celmaster_ref'),
@@ -440,43 +515,53 @@ function gate1InducedUvStiffness(art: RustArtifact): void {
     1e-6,
     'c0_d4_vol1_celmaster_ref',
   )
+  assertFinite(p1.c_fermion_d4_vol1_extracted, 'c_fermion_d4_vol1_extracted')
 
-  // Check mass sweep monotonicity and Ward k=0 cancellation on finest grid
+  // Check mass sweep: restricted to ma >= 0.15 (zero IR-truncated N*ma < 1 points), monotone decay & Ward checks
   assert(Array.isArray(p1.mass_sweep) && p1.mass_sweep.length >= 11, 'mass_sweep must have >= 11 points')
   const finestSweep = p1.mass_sweep.filter((pt) => pt.n_grid === nFinest)
   assert(finestSweep.length >= 11, `expected >= 11 finest-grid mass points, got ${finestSweep.length}`)
   for (let i = 0; i < finestSweep.length; i++) {
     const pt = finestSweep[i]!
     const ma = assertFinite(pt.ma_vol1, `mass_sweep[${i}].ma_vol1`)
+    const iferm = assertFinite(pt.i_d4_fermion_vp_vol1, `mass_sweep[${i}].i_d4_fermion_vp_vol1`)
+    const wfWt = assertFinite(pt.ward_fermion_wt_err, `mass_sweep[${i}].ward_fermion_wt_err`)
+    const wfK0 = assertFinite(pt.ward_fermion_k0_err, `mass_sweep[${i}].ward_fermion_k0_err`)
     const ib = assertFinite(pt.i_d4_bubble_vol1, `mass_sweep[${i}].i_d4_bubble_vol1`)
     const ig = assertFinite(pt.i_d4_gauge_bf_vol1, `mass_sweep[${i}].i_d4_gauge_bf_vol1`)
-    const wk = assertFinite(pt.ward_k0_err, `mass_sweep[${i}].ward_k0_err`)
-    const dln = assertFinite(pt.d_i_d_ln_ma, `mass_sweep[${i}].d_i_d_ln_ma`)
-    assert(ma > 0 && ib > 0 && ig > 0, `mass_sweep[${i}] must have positive mass and loop integrals`)
-    assert(dln < 0, `mass_sweep[${i}].d_i_d_ln_ma=${dln} must be negative`)
-    assert(wk < 1e-3, `mass_sweep[${i}].ward_k0_err=${wk} exceeded 1e-3`)
+    const wsK0 = assertFinite(pt.ward_scalar_k0_err, `mass_sweep[${i}].ward_scalar_k0_err`)
+    const dlnFerm = assertFinite(pt.d_i_fermion_d_ln_ma, `mass_sweep[${i}].d_i_fermion_d_ln_ma`)
+    const dlnBub = assertFinite(pt.d_i_bubble_d_ln_ma, `mass_sweep[${i}].d_i_bubble_d_ln_ma`)
+    assert(ma >= 0.15 - 1e-12, `mass_sweep[${i}].ma_vol1=${ma} < 0.15 (IR-truncated point forbidden)`)
+    assert(iferm > 0 && ib > 0 && ig > 0, `mass_sweep[${i}] must have positive loop integrals`)
+    assert(dlnFerm < 0 && dlnBub < 0, `mass_sweep[${i}] dI/d(ln ma) must be negative`)
+    assert(wfWt < 1e-13, `mass_sweep[${i}].ward_fermion_wt_err=${wfWt} >= 1e-13`)
+    assert(wfK0 < 1e-3 && wsK0 < 1e-3, `mass_sweep[${i}] Ward k=0 error exceeded 1e-3`)
     if (i > 0) {
       const prev = finestSweep[i - 1]!
       assert(ma > prev.ma_vol1, 'mass_sweep must be strictly increasing in ma_vol1')
+      assert(iferm < prev.i_d4_fermion_vp_vol1, 'i_d4_fermion_vp_vol1 must decrease strictly with mass')
       assert(ib < prev.i_d4_bubble_vol1, 'i_d4_bubble_vol1 must decrease strictly with mass')
       assert(ig < prev.i_d4_gauge_bf_vol1, 'i_d4_gauge_bf_vol1 must decrease strictly with mass')
     }
   }
   const heavyPt = finestSweep[finestSweep.length - 1]!
-  assert(heavyPt.ward_k0_err < 1e-12, `Ward k=0 error at M a = pi must be < 1e-12, got ${heavyPt.ward_k0_err}`)
+  assert(heavyPt.ward_scalar_k0_err < 1e-12, `Scalar Ward k=0 error at M a = pi must be < 1e-12, got ${heavyPt.ward_scalar_k0_err}`)
+  assert(heavyPt.ward_fermion_k0_err < 1e-9, `Fermion Ward k=0 error at M a = pi must be < 1e-9, got ${heavyPt.ward_fermion_k0_err}`)
 
-  // Honest integer multiplicity no-go audit at fixed M a = 1
+  // Honest integer multiplicity no-go audit at fixed M a = 1 (natural range N = 1..100)
   assert(
     assertBool(p1.integer_scan_ma1_any_within_5sigma, 'integer_scan_ma1_any_within_5sigma') === false,
     'expected integer_scan_ma1_any_within_5sigma === false (honest UV precision audit)',
   )
   const minSig = assertFinite(p1.integer_scan_ma1_min_sigma, 'integer_scan_ma1_min_sigma')
-  assert(minSig > 50, `integer_scan_ma1_min_sigma=${minSig} unexpectedly small`)
+  assert(minSig > 1000, `integer_scan_ma1_min_sigma=${minSig} unexpectedly small for true fermion VP`)
 
-  // Audit canonical heavy mode counts (1, 3, 16, 24, 48 SO(10) Weyl 16s + 8 D_4 optical adjoints)
+  // Audit canonical heavy fermion mode counts using TRUE Wilson-Dirac fermion vacuum polarization
   assert(Array.isArray(p1.mode_count_audits) && p1.mode_count_audits.length === 6, 'expected 6 mode_count_audits')
   const byLabel = new Map<string, ModeCountAudit>()
   for (const m of p1.mode_count_audits) {
+    assertFinite(m.t_dirac_eff, `${m.label}.t_dirac_eff`)
     assertFinite(m.inv_g0_sq_at_ma1, `${m.label}.inv_g0_sq_at_ma1`)
     assertFinite(m.sigma_at_ma1, `${m.label}.sigma_at_ma1`)
     assertFinite(m.ma_required_exact, `${m.label}.ma_required_exact`)
@@ -487,25 +572,25 @@ function gate1InducedUvStiffness(art: RustArtifact): void {
 
   const aud1 = byLabel.get('1_SO10_Weyl16')
   const aud3 = byLabel.get('3_SO10_Weyl16')
-  const aud16 = byLabel.get('16_SO10_Weyl16')
   const aud24 = byLabel.get('24_SO10_Weyl16')
-  const aud48 = byLabel.get('48_SO10_Weyl16')
-  const audOpt = byLabel.get('8_D4_optical_adj_SO10')
-  assert(aud1 && aud3 && aud16 && aud24 && aud48 && audOpt, 'missing canonical mode_count_audits labels')
+  const aud48w = byLabel.get('48_SO10_Weyl16')
+  const aud48d = byLabel.get('48_SO10_Dirac16')
+  const audOpt = byLabel.get('8_D4_optical_adj_Dirac_SO10')
+  assert(aud1 && aud3 && aud24 && aud48w && aud48d && audOpt, 'missing canonical mode_count_audits labels')
   assert(!aud1.physical_sub_cutoff && aud1.ma_required_exact < 1e-30, '1_SO10_Weyl16 must require unphysical sub-cutoff mass')
   assert(!aud3.physical_sub_cutoff && aud3.ma_required_exact < 1e-15, '3_SO10_Weyl16 must require unphysical sub-cutoff mass')
-  assert(aud16.physical_sub_cutoff && aud24.physical_sub_cutoff && aud48.physical_sub_cutoff && audOpt.physical_sub_cutoff, 'heavy sectors >= 16 Weyl 16s / 8 optical adjoints must admit sub-cutoff M_req a')
+  assert(aud48w.physical_sub_cutoff && aud48d.physical_sub_cutoff && audOpt.physical_sub_cutoff, '48 Weyl/Dirac 16s & 8 optical adjoints must admit sub-cutoff M_req a')
   assert(
-    aud48.max_rel_ma_tolerance_5sigma < 1e-3,
-    `48_SO10_Weyl16 5-sigma relative mass tolerance ${aud48.max_rel_ma_tolerance_5sigma} must be < 1e-3`,
+    aud48d.max_rel_ma_tolerance_5sigma < 1e-3,
+    `48_SO10_Dirac16 (T_Dirac_eff=96) 5-sigma relative mass tolerance ${aud48d.max_rel_ma_tolerance_5sigma} must be < 1e-3`,
   )
 
   recordGate(
     'F10-IQ-1',
     'Tier A/B/C',
-    'Induced 1/g_0^2 precision audit, 4D D_4 BZ Ward k=0 check & UV regulator sensitivity (F-2)',
+    'Induced 1/g_0^2 from actual 4D D_4 Wilson-Dirac fermion VP, Ward-Takahashi (< 1e-13) & UV sensitivity (F-2)',
     true,
-    `N=${nFinest}, 5sigma=+/-${expectedFiveSigma.toFixed(6)}, Ward(pi)=${heavyPt.ward_k0_err.toExponential(2)}, best int at Ma=1: N=${p1.integer_scan_ma1_best_n_weyl16} (${minSig.toFixed(1)} sigma, honest miss), 48x16 M_req a=${aud48.ma_required_exact.toFixed(4)} (tol=${(aud48.max_rel_ma_tolerance_5sigma * 1e4).toFixed(2)}e-4 < 1e-3)`,
+    `N=${nFinest}, fermion WT=${maxWtErr.toExponential(2)}, FD rel=${fdCrossErr.toExponential(2)}, 5sigma=+/-${expectedFiveSigma.toFixed(6)}, 48xDirac16 M_req a=${aud48d.ma_required_exact.toFixed(4)} (tol=${(aud48d.max_rel_ma_tolerance_5sigma * 1e4).toFixed(2)}e-4 < 1e-3), natural N<=100 min=${minSig.toFixed(0)} sigma`,
     t0,
   )
 }
@@ -614,7 +699,7 @@ function gate2CoherentFoliationLorentz(art: RustArtifact): void {
   const pdsDecades = assertFinite(p2.pds_proton_violation_decades, 'pds_proton_violation_decades')
   assert(pdsDecades > 60, `expected PDS cosmic-ray proton swerve violation > 60 decades, got ${pdsDecades}`)
 
-  // Strategy 3: Coherent W(F_4)-symmetric averaging
+  // Strategy 3: Coherent W(F_4)-symmetric 36x36 finite-lattice Hermitian-generator evolution
   assert(
     assertFinite(p2.coherent_d4_24_tcp_cancel_err, 'coherent_d4_24_tcp_cancel_err') < 1e-14,
     'coherent_d4_24_tcp_cancel_err >= 1e-14',
@@ -627,37 +712,56 @@ function gate2CoherentFoliationLorentz(art: RustArtifact): void {
     assertFinite(p2.coherent_1loop_kinetic_iso_err, 'coherent_1loop_kinetic_iso_err') < 1e-13,
     'coherent_1loop_kinetic_iso_err >= 1e-13',
   )
+  assert(assertFinite(p2.coherent_matrix_dim, 'coherent_matrix_dim') === 36, 'coherent_matrix_dim must be 36')
   assert(
-    assertFinite(p2.coherent_momentum_diffusion_dp, 'coherent_momentum_diffusion_dp') === 0,
-    'coherent_momentum_diffusion_dp must be identically 0',
+    assertFinite(p2.coherent_evolution_steps, 'coherent_evolution_steps') >= 200,
+    'coherent_evolution_steps must be >= 200',
   )
-  assert(
-    assertFinite(p2.coherent_sym_generator_unitarity_err, 'coherent_sym_generator_unitarity_err') < 1e-14,
-    'coherent_sym_generator_unitarity_err >= 1e-14',
+  const cohDp = assertFinite(p2.coherent_momentum_diffusion_dp, 'coherent_momentum_diffusion_dp')
+  const wpDrift = assertFinite(p2.coherent_wavepacket_dp_drift, 'coherent_wavepacket_dp_drift')
+  assert(cohDp >= 0 && cohDp < 1e-14, `computed coherent_momentum_diffusion_dp=${cohDp} >= 1e-14`)
+  assert(wpDrift >= 0 && wpDrift < 1e-14, `computed coherent_wavepacket_dp_drift=${wpDrift} >= 1e-14`)
+
+  const matUnitErr = assertFinite(
+    p2.coherent_sym_generator_unitarity_err,
+    'coherent_sym_generator_unitarity_err',
   )
+  assert(matUnitErr < 1e-12, `36x36 matrix unitarity Frobenius error ${matUnitErr} >= 1e-12`)
+
   const naiveDefect = assertFinite(
     p2.coherent_naive_unitary_sum_contraction_defect,
     'coherent_naive_unitary_sum_contraction_defect',
   )
-  assert(naiveDefect > 0, 'coherent_naive_unitary_sum_contraction_defect must be > 0 (honest unitarity boundary)')
+  const naiveFrob = assertFinite(
+    p2.coherent_naive_unitary_sum_frob_defect,
+    'coherent_naive_unitary_sum_frob_defect',
+  )
+  assert(naiveDefect > 1e-4, 'coherent_naive_unitary_sum_contraction_defect must be > 1e-4 (honest unitarity boundary)')
+  assert(naiveFrob > 1e-2, 'coherent_naive_unitary_sum_frob_defect must be > 1e-2')
 
   const rD4 = assertFinite(
-    p2.coherent_d4_vs_z4_entanglement_halving_ratio_d4,
-    'coherent_d4_vs_z4_entanglement_halving_ratio_d4',
+    p2.d4_vs_z4_dispersion_anisotropy_halving_ratio_d4,
+    'd4_vs_z4_dispersion_anisotropy_halving_ratio_d4',
   )
   const rZ4 = assertFinite(
-    p2.coherent_d4_vs_z4_entanglement_halving_ratio_z4,
-    'coherent_d4_vs_z4_entanglement_halving_ratio_z4',
+    p2.d4_vs_z4_dispersion_anisotropy_halving_ratio_z4,
+    'd4_vs_z4_dispersion_anisotropy_halving_ratio_z4',
   )
-  assert(rD4 > 15.5 && rD4 < 16.5, `D_4 halving ratio ${rD4} outside (15.5, 16.5)`)
-  assert(rZ4 > 3.8 && rZ4 < 4.2, `Z^4 halving ratio ${rZ4} outside (3.8, 4.2)`)
+  assert(rD4 > 15.5 && rD4 < 16.5, `D_4 dispersion halving ratio ${rD4} outside (15.5, 16.5)`)
+  assert(rZ4 > 3.8 && rZ4 < 4.2, `Z^4 dispersion halving ratio ${rZ4} outside (3.8, 4.2)`)
+  assert(
+    typeof p2.tier_disclosure === 'string' &&
+      p2.tier_disclosure.includes('Lorentzian') &&
+      p2.tier_disclosure.includes('Tier C'),
+    'Part 2 missing explicit Tier C Lorentzian Hamiltonian disclosure',
+  )
 
   recordGate(
     'F10-IQ-2',
-    'Tier A/B',
-    'Coherent W(F_4) T_CP cancellation (< 1e-14, D_p = 0) vs fixed QCA & incoherent PDS swerve (U3)',
+    'Tier A/B/C',
+    'Coherent W(F_4) 36x36 matrix evolution (computed D_p < 1e-14, ||U^dag U - I||_F < 1e-12) vs QCA & PDS (U3)',
     true,
-    `|W(F_4)|=1152, fixed QCA |kappa_CP|=${qcaK.toFixed(4)}, incoherent PDS violation=${pdsDecades.toFixed(2)} decades (Var=12), coherent T_CP err=${p2.coherent_wf4_1152_tcp_cancel_err.toExponential(2)} & D_p=0 (naive sum defect=${naiveDefect.toExponential(2)}, D_4/Z^4=${rD4.toFixed(2)}x/${rZ4.toFixed(2)}x)`,
+    `|W(F_4)|=1152, fixed QCA |kappa_CP|=${qcaK.toFixed(4)}, PDS violation=${pdsDecades.toFixed(2)} dex, 36x36 U_sym err=${matUnitErr.toExponential(2)}, D_p=${cohDp.toExponential(2)} (wp=${wpDrift.toExponential(2)}), naive Frob=${naiveFrob.toExponential(2)}, disp D_4/Z^4=${rD4.toFixed(2)}x/${rZ4.toFixed(2)}x`,
     t0,
   )
 }
@@ -686,11 +790,21 @@ function auditBetaFlows(
   maxBetaExpected: number,
   expectedSteps: number,
   checkSu2Bessel: boolean,
-): { maxBracketGap: number; maxBetaFinalKadanoffU1: number; maxBetaFinalSigma: number } {
+): {
+  maxBracketGap: number
+  maxLogInversion: number
+  minBetaFinalSigmaMigdal: number
+  minBetaFinalSigmaKadanoff: number
+  maxBetaFinalKadanoffU1: number
+  maxBetaFinalSigma: number
+} {
   assert(Array.isArray(flows) && flows.length >= 6, `${groupName}: expected >= 6 beta points`)
   let minB = Infinity
   let maxB = -Infinity
   let maxGap = 0
+  let maxLogInv = 0
+  let minBetaFinSigM = 0
+  let minBetaFinSigK = 0
   let maxBetaFinalU1 = 0
   let maxBetaFinalSig = 0
 
@@ -713,28 +827,123 @@ function auditBetaFlows(
       assertNear(initU1, exactU1, 1e-12, `SU(2) initial_u1(beta=${beta}) vs I_2/I_1`)
     }
 
-    assert(assertBool(fl.migdal_le_kadanoff_all_steps, `${groupName}.migdal_le_kadanoff`), `${groupName}(beta=${beta}) violated Migdal <= Kadanoff`)
-    assert(assertBool(fl.migdal_monotone_decay_all_steps, `${groupName}.migdal_monotone`), `${groupName}(beta=${beta}) Migdal not monotonically decaying`)
-    assert(assertBool(fl.kadanoff_confining_final, `${groupName}.kadanoff_confining`), `${groupName}(beta=${beta}) Kadanoff did not enter confining basin`)
+    assert(
+      assertBool(fl.migdal_le_kadanoff_all_steps, `${groupName}.migdal_le_kadanoff`),
+      `${groupName}(beta=${beta}) violated strict log-space Migdal <= Kadanoff`,
+    )
+    assert(
+      assertBool(fl.migdal_monotone_decay_all_steps, `${groupName}.migdal_monotone`),
+      `${groupName}(beta=${beta}) Migdal not strictly decaying in log space`,
+    )
+    assert(
+      assertBool(fl.kadanoff_confining_final, `${groupName}.kadanoff_confining`),
+      `${groupName}(beta=${beta}) Kadanoff did not enter confining basin`,
+    )
 
-    const finSigM = assertFinite(fl.final_sigma_migdal_2k, `${groupName}.final_sigma_migdal_2k`)
-    const finSigK = assertFinite(fl.final_sigma_kadanoff_2k, `${groupName}.final_sigma_kadanoff_2k`)
-    assert(finSigM > 0 && finSigK > 0, `${groupName}(beta=${beta}) final effective string tension must be > 0`)
+    const logInv = assertFinite(fl.max_log_inversion, `${groupName}.max_log_inversion`)
+    assert(
+      logInv <= 1e-10,
+      `${groupName}(beta=${beta}) log-space bracket inversion ${logInv} > 1e-10`,
+    )
+    maxLogInv = Math.max(maxLogInv, logInv)
 
-    assert(Array.isArray(fl.steps) && fl.steps.length === expectedSteps + 1, `${groupName}(beta=${beta}) must have ${expectedSteps + 1} RG steps`)
+    const finSigM = assertFinite(fl.final_sigma_migdal_4k, `${groupName}.final_sigma_migdal_4k`)
+    const finSigK = assertFinite(fl.final_sigma_kadanoff_4k, `${groupName}.final_sigma_kadanoff_4k`)
+    assert(finSigM > 0 && finSigK > 0, `${groupName}(beta=${beta}) final 4^k string tension must be > 0`)
+    assert(
+      finSigK <= finSigM + 1e-9,
+      `${groupName}(beta=${beta}) Kadanoff 4^k tension ${finSigK} > Migdal ${finSigM}`,
+    )
+
+    const driftM = assertFinite(
+      fl.sigma_4k_tail_rel_drift_migdal,
+      `${groupName}.sigma_4k_tail_rel_drift_migdal`,
+    )
+    const driftK = assertFinite(
+      fl.sigma_4k_tail_rel_drift_kadanoff,
+      `${groupName}.sigma_4k_tail_rel_drift_kadanoff`,
+    )
+    assert(
+      driftM < 1e-3,
+      `${groupName}(beta=${beta}) Migdal 4^k tail rel drift ${driftM} >= 1e-3`,
+    )
+
+    assert(
+      Array.isArray(fl.steps) && fl.steps.length === expectedSteps + 1,
+      `${groupName}(beta=${beta}) must have ${expectedSteps + 1} RG steps`,
+    )
     for (let s = 0; s < fl.steps.length; s++) {
       const st = fl.steps[s]!
       assert(st.k === s, `${groupName}(beta=${beta}) step index mismatch`)
       const um = assertFinite(st.u1_migdal, `${groupName}.steps[${s}].u1_migdal`)
       const uk = assertFinite(st.u1_kadanoff, `${groupName}.steps[${s}].u1_kadanoff`)
+      const logM = assertFinite(st.log_u1_migdal, `${groupName}.steps[${s}].log_u1_migdal`)
+      const logK = assertFinite(st.log_u1_kadanoff, `${groupName}.steps[${s}].log_u1_kadanoff`)
+      const sigM = assertFinite(st.sigma_migdal_4k, `${groupName}.steps[${s}].sigma_migdal_4k`)
+      const sigK = assertFinite(st.sigma_kadanoff_4k, `${groupName}.steps[${s}].sigma_kadanoff_4k`)
+
       assert(um >= 0 && um < 1 && uk >= 0 && uk < 1, `${groupName} u1 out of [0,1)`)
-      assert(um <= uk + 1e-14, `${groupName} Migdal > Kadanoff at step ${s}`)
-      assert(assertBool(st.pos_migdal, 'pos_migdal') && assertBool(st.pos_kadanoff, 'pos_kadanoff'), `${groupName} lost character positivity at step ${s}`)
-      assert(assertFinite(st.sigma_migdal_2k, 'sigma_migdal_2k') > 0, `${groupName} non-positive sigma_migdal_2k`)
-      assert(assertFinite(st.sigma_kadanoff_2k, 'sigma_kadanoff_2k') > 0, `${groupName} non-positive sigma_kadanoff_2k`)
+      assert(logM < 0 && logK < 0, `${groupName} log_u1 must be strictly negative at step ${s}`)
+      // Strict log-space MK ordering (zero tolerance masking from additive 1e-14 slack)
+      assert(
+        logM <= logK + 1e-10,
+        `${groupName}(beta=${beta}) step ${s}: log_u1_migdal=${logM} > log_u1_kadanoff=${logK}`,
+      )
+      if (uk > 0) {
+        assert(
+          um <= uk * (1 + 1e-10),
+          `${groupName}(beta=${beta}) step ${s}: u1_migdal=${um} > u1_kadanoff=${uk}`,
+        )
+      }
+      assert(
+        assertBool(st.pos_migdal, 'pos_migdal') && assertBool(st.pos_kadanoff, 'pos_kadanoff'),
+        `${groupName} lost character positivity at step ${s}`,
+      )
+      const area4k = Math.pow(4, s)
+      assertNear(sigM, -logM / area4k, 1e-9, `${groupName} step ${s} sigma_migdal_4k`)
+      assertNear(sigK, -logK / area4k, 1e-9, `${groupName} step ${s} sigma_kadanoff_4k`)
+      assert(sigM > 0 && sigK > 0, `${groupName} non-positive 4^k tension at step ${s}`)
+      assert(sigK <= sigM + 1e-9, `${groupName} step ${s} sigma_kadanoff_4k > sigma_migdal_4k`)
+      if (s > 0) {
+        const prev = fl.steps[s - 1]!
+        assert(
+          logM < prev.log_u1_migdal - 1e-12,
+          `${groupName}(beta=${beta}) step ${s}: log_u1_migdal not strictly decreasing`,
+        )
+      }
     }
+
+    const lastStep = fl.steps[fl.steps.length - 1]!
+    const prevStep = fl.steps[fl.steps.length - 2]!
+    if (i === 0) {
+      assert(
+        driftK < 1e-3,
+        `${groupName}(beta=${beta}) strong-coupling Kadanoff 4^k tail rel drift ${driftK} >= 1e-3`,
+      )
+    }
+    if (prevStep.migdal_log_space && lastStep.migdal_log_space) {
+      assertNear(
+        prevStep.sigma_migdal_4k - lastStep.sigma_migdal_4k,
+        Math.log(4) / Math.pow(4, expectedSteps),
+        1e-11,
+        `${groupName}(beta=${beta}) Migdal exact asymptotic 4^-k tail correction`,
+      )
+    }
+    if (prevStep.kadanoff_log_space && lastStep.kadanoff_log_space) {
+      assertNear(
+        prevStep.sigma_kadanoff_4k - lastStep.sigma_kadanoff_4k,
+        Math.log(4) / Math.pow(4, expectedSteps - 1),
+        1e-11,
+        `${groupName}(beta=${beta}) Kadanoff exact asymptotic 4^-(k-1) tail correction`,
+      )
+    }
+
     const gap = assertFinite(fl.max_bracket_gap_u1, `${groupName}.max_bracket_gap_u1`)
     maxGap = Math.max(maxGap, gap)
+    if (i === 0) {
+      minBetaFinSigM = finSigM
+      minBetaFinSigK = finSigK
+    }
     if (i === flows.length - 1) {
       maxBetaFinalU1 = assertFinite(fl.final_u1_kadanoff, `${groupName}.final_u1_kadanoff`)
       maxBetaFinalSig = finSigK
@@ -743,8 +952,18 @@ function auditBetaFlows(
 
   assert(minB <= minBetaExpected + 1e-9, `${groupName} min beta ${minB} > ${minBetaExpected}`)
   assert(maxB >= maxBetaExpected - 1e-9, `${groupName} max beta ${maxB} < ${maxBetaExpected}`)
-  assert(maxGap > 0.2, `${groupName} max MK bracket gap ${maxGap} unexpectedly small (must witness honest Clay inter-plaquette gap)`)
-  return { maxBracketGap: maxGap, maxBetaFinalKadanoffU1: maxBetaFinalU1, maxBetaFinalSigma: maxBetaFinalSig }
+  assert(
+    maxGap > 0.2,
+    `${groupName} max MK bracket gap ${maxGap} unexpectedly small (must witness honest Clay inter-plaquette gap)`,
+  )
+  return {
+    maxBracketGap: maxGap,
+    maxLogInversion: maxLogInv,
+    minBetaFinalSigmaMigdal: minBetaFinSigM,
+    minBetaFinalSigmaKadanoff: minBetaFinSigK,
+    maxBetaFinalKadanoffU1: maxBetaFinalU1,
+    maxBetaFinalSigma: maxBetaFinalSig,
+  }
 }
 
 function gate3TomboulisDecimation(art: RustArtifact): void {
@@ -774,22 +993,22 @@ function gate3TomboulisDecimation(art: RustArtifact): void {
   recordGate(
     'F10-IQ-3',
     'Tier A/B/C',
-    'Tomboulis/MK D_4 decimation SU(2) & SU(3) character unitarity (< 1e-12), crossover RG & Clay gap (F-1)',
+    'Tomboulis/MK D_4 decimation SU(2) & SU(3) log-space bracket (0 inversions), 4^k tension & Clay gap (F-1)',
     true,
-    `SU(2) Parseval=${p3.su2_max_parseval_err.toExponential(2)} (beta=2.50 Kad u1=${su2Summary.maxBetaFinalKadanoffU1.toExponential(2)}, sig=${su2Summary.maxBetaFinalSigma.toFixed(4)}, gap=${su2Summary.maxBracketGap.toFixed(3)}); SU(3) Parseval=${p3.su3_max_parseval_err_full.toExponential(2)} (beta=5.00 Kad u1=${su3Summary.maxBetaFinalKadanoffU1.toExponential(2)}, sig=${su3Summary.maxBetaFinalSigma.toFixed(4)}, gap=${su3Summary.maxBracketGap.toFixed(3)})`,
+    `SU(2) Parseval=${p3.su2_max_parseval_err.toExponential(2)} (maxLogInv=${su2Summary.maxLogInversion.toExponential(1)}, beta=0.25 sig_4k=${su2Summary.minBetaFinalSigmaMigdal.toFixed(4)}/${su2Summary.minBetaFinalSigmaKadanoff.toFixed(4)}, beta=2.50 Kad u1=${su2Summary.maxBetaFinalKadanoffU1.toExponential(2)}, sig_4k=${su2Summary.maxBetaFinalSigma.toExponential(2)}, gap=${su2Summary.maxBracketGap.toFixed(3)}); SU(3) Parseval=${p3.su3_max_parseval_err_full.toExponential(2)} (maxLogInv=${su3Summary.maxLogInversion.toExponential(1)}, beta=0.50 sig_4k=${su3Summary.minBetaFinalSigmaMigdal.toFixed(4)}/${su3Summary.minBetaFinalSigmaKadanoff.toFixed(4)}, beta=5.00 Kad u1=${su3Summary.maxBetaFinalKadanoffU1.toExponential(2)}, gap=${su3Summary.maxBracketGap.toFixed(3)})`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE F10-IQ-4: Z[zeta_9] 9-ROLE QUALIA-SPACE GEOMETRY (F-5)
+// GATE F10-IQ-4: R[F_3^2] 9-ROLE QUALIA-SPACE GEOMETRY (F-5)
 // =================================================================================================
 
 function gate4QualiaSpaceGeometry(art: RustArtifact): void {
   const t0 = performance.now()
   const q = art.part4_qualia_and_slice12.qualia_geometry
 
-  // Independent Tier-A construction of 9x9 integer Kronecker basis & 216-element ASL(2,3) group
+  // Independent Tier-A construction of 9x9 integer Kronecker basis on R[F_3^2] & 216-element ASL(2,3) group
   const u3: readonly (readonly [number, number, number])[] = [
     [1, 1, 1],
     [1, -1, 0],
@@ -873,13 +1092,18 @@ function gate4QualiaSpaceGeometry(art: RustArtifact): void {
   assert(maxAslValErr < 1e-14, `ASL(2,3) valence invariance error ${maxAslValErr} >= 1e-14`)
   assert(maxAslQualErr < 1e-14, `ASL(2,3) quality-norm invariance error ${maxAslQualErr} >= 1e-14`)
 
-  // Independent C-odd valence flip vs C-even quality norm check
+  // Independent C-odd valence flip, C-pair zero mean & C-even quality norm check
   const flipMean = testVec.reduce((acc, x) => acc + -x, 0) / 9
   const flipQualNormSq = testVec.reduce((acc, x) => acc + (-x - flipMean) * (-x - flipMean), 0)
   assertNear(flipMean, -testMean, 1e-14, 'C-odd valence flip')
+  assertNear(0.5 * (testMean + flipMean), 0, 1e-14, 'C-pair zero mean valence')
   assertNear(flipQualNormSq, testQualNormSq, 1e-14, 'C-even quality norm invariance')
 
   // Fail-closed Rust JSON audit
+  assert(
+    typeof q.role_space_algebra === 'string' && q.role_space_algebra.includes('R[F_3^2]'),
+    `expected role_space_algebra referencing R[F_3^2], got ${String(q.role_space_algebra)}`,
+  )
   assert(assertFinite(q.role_dim, 'role_dim') === 9, 'role_dim must be 9')
   assert(assertFinite(q.valence_dim, 'valence_dim') === 1, 'valence_dim must be 1')
   assert(assertFinite(q.quality_dim, 'quality_dim') === 8, 'quality_dim must be 8')
@@ -906,6 +1130,10 @@ function gate4QualiaSpaceGeometry(art: RustArtifact): void {
     'c_odd_valence_flip_err >= 1e-14',
   )
   assert(
+    assertFinite(q.c_pair_mean_valence_err, 'c_pair_mean_valence_err') < 1e-14,
+    'c_pair_mean_valence_err >= 1e-14',
+  )
+  assert(
     assertFinite(q.c_even_quality_norm_invariance_err, 'c_even_quality_norm_invariance_err') < 1e-14,
     'c_even_quality_norm_invariance_err >= 1e-14',
   )
@@ -920,22 +1148,22 @@ function gate4QualiaSpaceGeometry(art: RustArtifact): void {
   recordGate(
     'F10-IQ-4',
     'Tier A/C',
-    'Z[zeta_9] 9-role (1+8) qualia-space orthogonality, ASL(2,3) invariance & C-odd polarity (F-5)',
+    'R[F_3^2] 9-role (1+8) qualia-space orthogonality, 8D irreducible ASL(2,3) quality subspace & C-odd polarity (F-5)',
     true,
-    `9=1+8 orthogonal (Kronecker err=0, DFT err=${q.fourier_basis_orthonorm_err.toExponential(2)}), |ASL(2,3)|=216 leak=${q.asl23_quality_subspace_leak_err.toExponential(2)}, S_3 P^1(F_3)=[3,1], C-odd flip err=0 (Tier-C AxiomE polarity boundary preserved)`,
+    `R[F_3^2] 9=1+8 orthogonal (Kronecker err=0, DFT err=${q.fourier_basis_orthonorm_err.toExponential(2)}), |ASL(2,3)|=216 leak=${q.asl23_quality_subspace_leak_err.toExponential(2)}, S_3 P^1(F_3)=[3,1], C-pair mean err=${q.c_pair_mean_valence_err.toExponential(1)} (Tier-C AxiomE polarity boundary preserved)`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE F10-IQ-5: HARDWARE-READY [[12, 1, 4]]_3 FLM PETZ WITNESS & NOISE THRESHOLD (WP-11A)
+// GATE F10-IQ-5: HARDWARE-READY [[12, 1, 4]]_3 FLM PETZ WITNESS & REAL-NOISE TOMOGRAPHY (WP-11A)
 // =================================================================================================
 
 function gate5HardwareSlice12Threshold(art: RustArtifact): void {
   const t0 = performance.now()
   const h = art.part4_qualia_and_slice12.hardware_slice12
 
-  // Independent Tier-A verification of S_0 = 3 ln 3 and Bayes leakage survival at p = 0.001
+  // Independent Tier-A verification of S_0 = 3 ln 3 and noiseless benchmarks
   const s0Exact = 3 * Math.log(3)
   assertNear(assertFinite(h.noiseless_baseline_s0, 'noiseless_baseline_s0'), s0Exact, 1e-11, 'noiseless_baseline_s0')
   assert(
@@ -954,6 +1182,8 @@ function gate5HardwareSlice12Threshold(art: RustArtifact): void {
   const d1Rec = assertFinite(h.noiseless_d1_rec_abs, 'noiseless_d1_rec_abs')
   assert(d1Petz > 0.014 && d1Petz < 0.016, `noiseless_d1_petz_delta_s_pa=${d1Petz} outside (0.014, 0.016)`)
   assert(d1Rec > 0.007 && d1Rec < 0.008, `noiseless_d1_rec_abs=${d1Rec} outside (0.007, 0.008)`)
+  const recImFrob = assertFinite(h.rec_petz_rho4_im_frob_norm, 'rec_petz_rho4_im_frob_norm')
+  assert(recImFrob >= 0, `rec_petz_rho4_im_frob_norm=${recImFrob} must be non-negative`)
 
   // Gate counts
   assert(assertFinite(h.ba137_native_ms_gates_d1, 'ba137_native_ms_gates_d1') === 29, 'expected 29 Ba-137 MS gates')
@@ -961,34 +1191,119 @@ function gate5HardwareSlice12Threshold(art: RustArtifact): void {
   assert(assertFinite(h.q24_compiled_2q_gates_d1, 'q24_compiled_2q_gates_d1') === 758, 'expected 758 24q D^1.0 gates')
   assert(assertFinite(h.q24_perturb_2q_gates_d1, 'q24_perturb_2q_gates_d1') === 228, 'expected 228 24q perturb gates')
 
-  // Hardware thresholds
+  // Hardware thresholds and FLM margin zero-crossing
   const pBaFlm = assertFinite(h.p2q_threshold_ba137_flm, 'p2q_threshold_ba137_flm')
   const pBaRec = assertFinite(h.p2q_threshold_ba137_rec, 'p2q_threshold_ba137_rec')
   const p24Pert = assertFinite(h.p2q_threshold_24q_perturb, 'p2q_threshold_24q_perturb')
   const p24Full = assertFinite(h.p2q_threshold_24q_full, 'p2q_threshold_24q_full')
+  const pCrit = assertFinite(h.ba137_flm_zero_crossing_p_crit, 'ba137_flm_zero_crossing_p_crit')
   assert(pBaFlm > 6.5e-3 && pBaFlm < 7.2e-3, `Ba-137 FLM threshold ${pBaFlm} outside (6.5e-3, 7.2e-3)`)
   assert(pBaRec > 6.5e-3 && pBaRec < 7.5e-3, `Ba-137 rec threshold ${pBaRec} outside (6.5e-3, 7.5e-3)`)
   assert(p24Pert > 1.1e-3 && p24Pert < 1.5e-3, `24q perturb threshold ${p24Pert} outside (1.1e-3, 1.5e-3)`)
   assert(p24Full > 3.0e-4 && p24Full < 5.0e-4, `24q full threshold ${p24Full} outside (3.0e-4, 5.0e-4)`)
   assert(pBaFlm > p24Pert && p24Pert > p24Full, 'threshold ordering Ba-137 > 24q-perturb > 24q-full violated')
+  assert(
+    pCrit > 0.018 && pCrit < 0.0195,
+    `ba137_flm_zero_crossing_p_crit=${pCrit} outside (0.018, 0.0195)`,
+  )
 
-  // Hardware margins and finite-shot detectability
-  assert(
-    assertFinite(h.quantinuum_h2_p1e3_ba137_margin, 'quantinuum_h2_p1e3_ba137_margin') > 0.008,
-    'Quantinuum H2 Ba-137 margin <= 0.008',
+  // Honest distinction between concave-entropy visibility and linear two-copy survival fidelity
+  const h2BaMargin = assertFinite(h.quantinuum_h2_p1e3_ba137_margin, 'quantinuum_h2_p1e3_ba137_margin')
+  const h2BaEntVis = assertFinite(
+    h.quantinuum_h2_p1e3_ba137_entropy_visibility,
+    'quantinuum_h2_p1e3_ba137_entropy_visibility',
   )
-  assert(
-    assertFinite(h.quantinuum_h2_p1e3_24q_perturb_abs_rec, 'quantinuum_h2_p1e3_24q_perturb_abs_rec') > 0.0015,
-    'Quantinuum H2 24q perturb |Delta S_rec| <= 0.0015',
+  const h2BaTwoCopy = assertFinite(
+    h.quantinuum_h2_p1e3_ba137_two_copy_fidelity,
+    'quantinuum_h2_p1e3_ba137_two_copy_fidelity',
   )
+  assert(h2BaMargin > 0.008, 'Quantinuum H2 Ba-137 margin <= 0.008')
   assert(
-    assertFinite(h.ionq_forte_p3e3_ba137_margin, 'ionq_forte_p3e3_ba137_margin') > 0.005,
-    'IonQ Forte-1 Ba-137 margin <= 0.005',
+    h2BaTwoCopy > 0.90 && h2BaEntVis > 0.55 && h2BaEntVis < 0.70 && h2BaEntVis < h2BaTwoCopy,
+    `H2 Ba-137 visibility=${h2BaEntVis} vs two-copy=${h2BaTwoCopy} outside honest nonlinear bounds`,
   )
-  const zShot = assertFinite(h.finite_shot_z_ideal_vs_null, 'finite_shot_z_ideal_vs_null')
-  assert(zShot > 3.0, `finite-shot z-score ${zShot} <= 3.0`)
 
-  // Noise sweep audit + independent Bayes leakage cross-check at p = 0.001
+  const forteMargin = assertFinite(h.ionq_forte_p3e3_ba137_margin, 'ionq_forte_p3e3_ba137_margin')
+  const forteEntVis = assertFinite(
+    h.ionq_forte_p3e3_ba137_entropy_visibility,
+    'ionq_forte_p3e3_ba137_entropy_visibility',
+  )
+  const forteTwoCopy = assertFinite(
+    h.ionq_forte_p3e3_ba137_two_copy_fidelity,
+    'ionq_forte_p3e3_ba137_two_copy_fidelity',
+  )
+  assert(forteMargin > 0.005, 'IonQ Forte-1 Ba-137 margin <= 0.005')
+  assert(
+    forteTwoCopy > 0.80 && forteEntVis > 0.35 && forteEntVis < 0.50 && forteEntVis < forteTwoCopy,
+    `Forte-1 Ba-137 visibility=${forteEntVis} vs two-copy=${forteTwoCopy} outside honest nonlinear bounds`,
+  )
+
+  const h2PertRec = assertFinite(
+    h.quantinuum_h2_p1e3_24q_perturb_abs_rec,
+    'quantinuum_h2_p1e3_24q_perturb_abs_rec',
+  )
+  const h2PertEntVis = assertFinite(
+    h.quantinuum_h2_p1e3_24q_perturb_entropy_visibility,
+    'quantinuum_h2_p1e3_24q_perturb_entropy_visibility',
+  )
+  const h2PertTwoCopy = assertFinite(
+    h.quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity,
+    'quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity',
+  )
+  assert(h2PertRec > 0.0015, 'Quantinuum H2 24q perturb |Delta S_rec| <= 0.0015')
+  assert(
+    h2PertTwoCopy > 0.50 && h2PertEntVis > 0.20 && h2PertEntVis < 0.35 && h2PertEntVis < h2PertTwoCopy,
+    `H2 24q perturb visibility=${h2PertEntVis} vs two-copy=${h2PertTwoCopy} outside honest nonlinear bounds`,
+  )
+
+  // Complete complex 4-MUB & 16-MUB tomography inversion and real-noise hardware MC shot budgets
+  const err4 = assertFinite(h.tomo_4mub_exact_recon_err, 'tomo_4mub_exact_recon_err')
+  const err16 = assertFinite(h.tomo_16mub_pb_exact_recon_err, 'tomo_16mub_pb_exact_recon_err')
+  const pb16Std = assertFinite(h.tomo_16mub_h2_pb_std, 'tomo_16mub_h2_pb_std')
+  assert(err4 < 1e-13, `4-MUB exact complex reconstruction error ${err4} >= 1e-13`)
+  assert(err16 < 1e-13, `16-MUB exact complex reconstruction error ${err16} >= 1e-13`)
+  assert(pb16Std > 0 && pb16Std < 0.1, `16-MUB H2 PB std ${pb16Std} outside (0, 0.1)`)
+
+  assert(
+    Array.isArray(h.hardware_tomography_mc) && h.hardware_tomography_mc.length === 3,
+    'hardware_tomography_mc must contain all 3 real-noise hardware operating points',
+  )
+  const expectedLabels = [
+    'quantinuum_h2_p1e3_ba137_native',
+    'ionq_forte_p3e3_ba137_native',
+    'quantinuum_h2_p1e3_24q_perturb',
+  ] as const
+  const byLabel = new Map<string, HardwareTomographyPoint>()
+  for (const pt of h.hardware_tomography_mc) {
+    byLabel.set(pt.label, pt)
+    const p2q = assertFinite(pt.p_2q, `tomo[${pt.label}].p_2q`)
+    const etaD1 = assertFinite(pt.eta_d1, `tomo[${pt.label}].eta_d1`)
+    const etaZx = assertFinite(pt.eta_zx, `tomo[${pt.label}].eta_zx`)
+    const fKeep = assertFinite(pt.f_keep, `tomo[${pt.label}].f_keep`)
+    const exSig = assertFinite(pt.exact_signal_delta_s_rec, `tomo[${pt.label}].exact_signal_delta_s_rec`)
+    const stdDiff = assertFinite(pt.mc_std_diff, `tomo[${pt.label}].mc_std_diff`)
+    const k3 = assertFinite(pt.n_kept_shots_per_state_3sigma, `tomo[${pt.label}].n_kept_3sigma`)
+    const k5 = assertFinite(pt.n_kept_shots_per_state_5sigma, `tomo[${pt.label}].n_kept_5sigma`)
+    const r3 = assertFinite(pt.n_raw_shots_per_state_3sigma, `tomo[${pt.label}].n_raw_3sigma`)
+    const r5 = assertFinite(pt.n_raw_shots_per_state_5sigma, `tomo[${pt.label}].n_raw_5sigma`)
+    assert(p2q > 0, `tomo[${pt.label}] must run at noisy p_2q > 0 (not noiseless!)`)
+    assert(etaD1 > 0 && etaD1 < 1 && etaZx > 0 && etaZx < 1, `tomo[${pt.label}] eta must be in (0,1)`)
+    assert(fKeep > 0 && fKeep <= 1, `tomo[${pt.label}] f_keep outside (0,1]`)
+    assert(exSig > 0 && stdDiff > 0, `tomo[${pt.label}] signal & std must be positive`)
+    assert(k3 > 0 && k5 > k3, `tomo[${pt.label}] invalid kept shot scaling`)
+    assert(r3 >= k3 && r5 >= k5 && r5 > r3, `tomo[${pt.label}] raw shots must be >= kept shots`)
+    if (fKeep < 1 - 1e-6) {
+      assert(r3 > k3, `tomo[${pt.label}] post-selected raw shots must exceed kept shots`)
+    }
+  }
+  for (const lbl of expectedLabels) {
+    assert(byLabel.has(lbl), `hardware_tomography_mc missing required operating point ${lbl}`)
+  }
+  const h2Tomo = byLabel.get('quantinuum_h2_p1e3_ba137_native')!
+  const forteTomo = byLabel.get('ionq_forte_p3e3_ba137_native')!
+  const q24Tomo = byLabel.get('quantinuum_h2_p1e3_24q_perturb')!
+
+  // Noise sweep audit + independent Bayes leakage cross-check at p = 0.001 + sign-reversal check
   assert(Array.isArray(h.noise_sweep) && h.noise_sweep.length >= 21, 'noise_sweep must have >= 21 points')
   const firstPt = h.noise_sweep[0]!
   const lastPt = h.noise_sweep[h.noise_sweep.length - 1]!
@@ -996,6 +1311,7 @@ function gate5HardwareSlice12Threshold(art: RustArtifact): void {
   assertNear(assertFinite(lastPt.p_2q, 'noise_sweep[last].p_2q'), 0.02, 1e-12, 'noise_sweep end')
 
   let checkedP1e3 = false
+  let sawNegativeMargin = false
   for (let i = 0; i < h.noise_sweep.length; i++) {
     const pt = h.noise_sweep[i]!
     const p = assertFinite(pt.p_2q, `noise_sweep[${i}].p_2q`)
@@ -1012,6 +1328,13 @@ function gate5HardwareSlice12Threshold(art: RustArtifact): void {
     }
     if (p <= 0.018 + 1e-12) {
       assert(margin > 0, `noise_sweep[${i}] ba137_flm_margin=${margin} must stay > 0 for p <= 0.018`)
+    }
+    if (p >= 0.019 - 1e-12) {
+      assert(
+        margin < 0,
+        `noise_sweep[${i}] ba137_flm_margin=${margin} expected < 0 past zero-crossing p_crit=${pCrit}`,
+      )
+      sawNegativeMargin = true
     }
     if (i > 0) {
       const prev = h.noise_sweep[i - 1]!
@@ -1031,19 +1354,20 @@ function gate5HardwareSlice12Threshold(art: RustArtifact): void {
     }
   }
   assert(checkedP1e3, 'noise_sweep did not include p_2q = 0.001 benchmark point')
+  assert(sawNegativeMargin, 'noise_sweep did not verify FLM margin sign reversal past p_crit')
 
   recordGate(
     'F10-IQ-5',
     'Tier A/B',
-    'Hardware-ready [[12,1,4]]_3 FLM Petz witness, ZX null control & Ba-137 / 24q thresholds (WP-11A)',
+    'Hardware-ready [[12,1,4]]_3 FLM Petz witness, complex 4-MUB/16-MUB real-noise shot budgets & p_crit sign reversal (WP-11A)',
     true,
-    `D^1.0 Petz=${d1Petz.toFixed(6)} vs ZX Petz=${h.noiseless_zx_petz_delta_s_pa.toExponential(2)}, p*_Ba137=${(pBaFlm * 1e3).toFixed(3)}e-3, p*_24q_pert=${(p24Pert * 1e3).toFixed(3)}e-3, H2 margin=${h.quantinuum_h2_p1e3_ba137_margin.toFixed(5)}, Forte margin=${h.ionq_forte_p3e3_ba137_margin.toFixed(5)}, z=${zShot.toFixed(2)} sigma`,
+    `D^1.0 Petz=${d1Petz.toFixed(6)} vs ZX Petz=${h.noiseless_zx_petz_delta_s_pa.toExponential(2)}, p*_Ba137=${(pBaFlm * 1e3).toFixed(3)}e-3, p_crit=${pCrit.toFixed(5)}, Forte vis=${(forteEntVis * 100).toFixed(1)}% vs 2-copy=${(forteTwoCopy * 100).toFixed(1)}%, 4-MUB/16-MUB err=${err4.toExponential(1)}/${err16.toExponential(1)}, 3-sigma raw shots/state: H2=${(h2Tomo.n_raw_shots_per_state_3sigma / 1e6).toFixed(1)}M, Forte=${(forteTomo.n_raw_shots_per_state_3sigma / 1e6).toFixed(1)}M, 24q=${(q24Tomo.n_raw_shots_per_state_3sigma / 1e6).toFixed(1)}M`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE F10-IQ-6: LEAN HYGIENE, RAW JSON AUDIT & RESOURCE BUDGET
+// GATE F10-IQ-6: LEAN HYGIENE, OPEN-SOURCE PRIVATE-TOKEN AUDIT & RESOURCE BUDGET
 // =================================================================================================
 
 function stripLeanComments(src: string): string {
@@ -1117,9 +1441,14 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   const t0 = performance.now()
 
   assert(!rawJson.includes('-0.000000'), 'raw Rust JSON contains -0.000000')
+  assert(!rawJson.includes('entanglement_halving'), 'raw Rust JSON contains legacy misnomer entanglement_halving')
   assert(existsSync(LEAN_MODULE_PATH), `Lean module not found at ${LEAN_MODULE_PATH}`)
+  assert(existsSync(RUST_SRC_PATH), `Rust source not found at ${RUST_SRC_PATH}`)
+  assert(existsSync(THIS_FILE_PATH), `Verifier source not found at ${THIS_FILE_PATH}`)
 
   const rawLean = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const rawRust = readFileSync(RUST_SRC_PATH, 'utf8')
+  const rawTs = readFileSync(THIS_FILE_PATH, 'utf8')
   const code = stripLeanComments(rawLean)
 
   const requiredTheorems = [
@@ -1158,12 +1487,63 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
     assert(!re.test(code), `Forbidden Lean construct '${label}' found in Frontier10InducedUVAndQualia.lean`)
   }
 
+  // Verify upgraded Round-1 remediation Lean symbols are present and legacy artifacts removed
+  const requiredLeanSymbols = [
+    'f10IqOpVar',
+    'f10IqMkSigma4k',
+    'f10IqTwoCopyFidelity',
+    'f10IqConcaveEntropyMargin',
+  ] as const
+  for (const sym of requiredLeanSymbols) {
+    assert(code.includes(sym), `Missing upgraded Lean definition '${sym}' in Frontier10InducedUVAndQualia.lean`)
+  }
+  const legacyLeanTokens = [
+    'f10IqMkSigma2k',
+    'f10IqWitnessDepol',
+    '_hδ',
+    '_hp0',
+    '_hτ',
+    '_hpStar0',
+  ] as const
+  for (const tok of legacyLeanTokens) {
+    assert(!code.includes(tok), `Legacy Lean token '${tok}' must not remain in Frontier10InducedUVAndQualia.lean`)
+  }
+
   assert(/^\s*module\s*$/m.test(code), 'missing Lean 4.35.0 module header')
   assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
   assert(/@\[expose\]\s+public\s+section/.test(code), 'missing @[expose] public section')
   assert(/namespace\s+Vibe\b/.test(code) && /namespace\s+Frontier10\b/.test(code), 'missing Vibe.Frontier10 namespace')
   assert(/end\s+Frontier10\b/.test(code) && /end\s+Vibe\b/.test(code), 'unbalanced Vibe.Frontier10 end')
   assert(/Tier C/.test(rawLean), 'missing explicit Tier C honesty boundary in Lean header')
+
+  // Open-source private-token hygiene scan across Lean, Rust, and TS (assembled from fragments to avoid self-match)
+  const privateTokenPatterns: readonly (readonly [string, RegExp])[] = [
+    ['machine_m3', new RegExp(['\\bM', '3\\b'].join(''))],
+    ['machine_mb', new RegExp(['Mac', 'Book'].join(''), 'i')],
+    ['machine_mini', new RegExp(['mac', '-mini'].join(''), 'i')],
+    ['host_local', new RegExp(['\\.', 'local\\b'].join(''))],
+    ['abs_home', new RegExp(['/Us', 'ers/'].join(''))],
+    ['internal_note', new RegExp(['note/', 'project'].join(''))],
+    ['infra_node', new RegExp(['\\bdrop', 'let\\b'].join(''), 'i')],
+    ['dev_box', new RegExp(['\\blap', 'top\\b'].join(''), 'i')],
+  ]
+  const scannedSources: readonly (readonly [string, string])[] = [
+    ['Frontier10InducedUVAndQualia.lean', rawLean],
+    ['induced-uv-tomboulis-p10-rust/src/main.rs', rawRust],
+    ['frontier10-induced-uv-tomboulis.ts', rawTs],
+  ]
+  for (const [fileLabel, srcText] of scannedSources) {
+    for (const [tokLabel, re] of privateTokenPatterns) {
+      assert(!re.test(srcText), `Private/environment leak (${tokLabel}) found in ${fileLabel}`)
+    }
+  }
+  const tsOnlyForbidden: readonly (readonly [string, string])[] = [
+    ['cwd_call', ['process.', 'cwd('].join('')],
+    ['nondet_rng', ['Math.', 'random('].join('')],
+  ]
+  for (const [tokLabel, needle] of tsOnlyForbidden) {
+    assert(!rawTs.includes(needle), `Forbidden verifier call (${tokLabel}) found in frontier10-induced-uv-tomboulis.ts`)
+  }
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1174,9 +1554,9 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   recordGate(
     'F10-IQ-6',
     'Tier A/C',
-    'Lean Frontier10InducedUVAndQualia.lean hygiene (6 theorems, 0 forbidden tokens), JSON audit & resource bounds',
+    'Lean hygiene (6 theorems, 0 forbidden tokens), open-source leak scan across Lean/Rust/TS, JSON audit & resource bounds',
     true,
-    `6/6 headline theorems present, 0 sorry/axiom/native_decide/open Classical/if_pos/if_neg, 0 '-0.000000', wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `6/6 headline theorems present, 0 forbidden Lean tokens, 0 private leaks across Lean/Rust/TS, 0 '-0.000000', wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

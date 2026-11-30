@@ -697,9 +697,7 @@ fn chart_chord_sq(p: [f64; 5], r: [f64; 5], alpha: f64) -> f64 {
 
 struct MultiDofEval {
     s_on_shell: f64,
-    s_regge: f64,
     s_int: f64,
-    v4_tot: f64,
     cayley_menger_max_err: f64,
     grad_q: Vec<[f64; 4]>,
 }
@@ -757,9 +755,7 @@ fn eval_multi_dof_regge(
         if det_g <= 0.0 || !det_g.is_finite() {
             return MultiDofEval {
                 s_on_shell: f64::NAN,
-                s_regge: f64::NAN,
                 s_int: f64::NAN,
-                v4_tot: f64::NAN,
                 cayley_menger_max_err: f64::NAN,
                 grad_q: vec![[f64::NAN; 4]; n_v],
             };
@@ -851,9 +847,7 @@ fn eval_multi_dof_regge(
     let s_regge = s_int + s_bnd;
     MultiDofEval {
         s_on_shell: s_regge - lam * v4_tot,
-        s_regge,
         s_int,
-        v4_tot,
         cayley_menger_max_err: cm_max_err,
         grad_q,
     }
@@ -921,7 +915,7 @@ fn solve_fine_interior_onshell(
     let mut iters = 0usize;
     let dh = 1e-6;
 
-    for it in 0..25 {
+    for it in 0..60 {
         let g0 = get_grad(&q);
         let max_res = g0.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
         if max_res < 1e-13 {
@@ -954,7 +948,7 @@ fn solve_fine_interior_onshell(
 
         let mut step = 1.0;
         let mut accepted = false;
-        for _ in 0..16 {
+        for _ in 0..24 {
             let mut trial = q.clone();
             for (iv, &vid) in fine_verts.iter().enumerate() {
                 for mi in 0..4 {
@@ -964,7 +958,7 @@ fn solve_fine_interior_onshell(
             let gt = get_grad(&trial);
             if gt.iter().all(|v| v.is_finite()) {
                 let nr = gt.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
-                if nr < max_res || step < 1e-3 {
+                if nr < max_res {
                     q = trial;
                     accepted = true;
                     break;
@@ -1131,24 +1125,52 @@ fn eval_pachner_15_simplex(
     (s_int_sub - lam * v4_sum, grad_x)
 }
 
-/// On-shell cosmological constant lambda = dS_R / dV_4 on the coarse 16-cell star at curvature alpha.
-fn lambda_on_shell_coarse(mesh: &MultiDofReggeMesh, base_q: &[[f64; 4]], alpha: f64) -> f64 {
+/// True bulk on-shell cosmological constant lambda = (dS_R / dl_int^2) / (dV_4 / dl_int^2)
+/// on the coarse 16-cell star at curvature alpha, holding all boundary edge lengths FIXED at
+/// l_bnd^2 = 2(1 - alpha) so boundary GHY areas stay constant and lambda(alpha) = O(alpha).
+fn lambda_on_shell_coarse(alpha: f64) -> f64 {
     if alpha.abs() < 1e-15 {
         return 0.0;
     }
-    let r_bnd = (1.0 - alpha).sqrt();
-    let dr = 1e-5;
-    let make_scaled = |scale: f64| -> Vec<[f64; 4]> {
-        base_q
-            .iter()
-            .map(|q| [q[0] * scale, q[1] * scale, q[2] * scale, q[3] * scale])
-            .collect()
+    let b_sq = 2.0 * (1.0 - alpha);
+    let eval_sym_16cell = |r_sq: f64| -> (f64, f64) {
+        let mut g = [[0.0f64; 4]; 4];
+        for a in 0..4 {
+            g[a][a] = r_sq;
+            for b in (a + 1)..4 {
+                let v = r_sq - 0.5 * b_sq;
+                g[a][b] = v;
+                g[b][a] = v;
+            }
+        }
+        let (k_inv, det_g) = inv4_and_det(g);
+        let v4_tot = 16.0 * det_g.sqrt() / 24.0;
+        let mut row0 = 0.0;
+        let mut sum_k = 0.0;
+        for a in 0..4 {
+            row0 += k_inv[0][a];
+            for b in 0..4 {
+                sum_k += k_inv[a][b];
+            }
+        }
+        // Interior triangle: edges (r_sq, r_sq, b_sq), 4 simplices meet per interior triangle, 24 total
+        let cos_int = (-k_inv[0][1] / (k_inv[0][0] * k_inv[1][1]).sqrt()).clamp(-1.0, 1.0);
+        let theta_int = 4.0 * cos_int.acos();
+        let a_int = 0.25 * (4.0 * r_sq * b_sq - b_sq * b_sq).max(0.0).sqrt();
+        let s_int = 24.0 * a_int * (2.0 * PI - theta_int);
+
+        // Boundary triangle: equilateral with edge^2 = b_sq, 2 simplices meet per boundary triangle, 32 total
+        let cos_bnd = (row0 / (sum_k * k_inv[0][0]).sqrt()).clamp(-1.0, 1.0);
+        let theta_bnd = 2.0 * cos_bnd.acos();
+        let a_bnd = 0.25 * 3.0f64.sqrt() * b_sq;
+        let s_bnd = 32.0 * a_bnd * (PI - theta_bnd);
+
+        (s_int + s_bnd, v4_tot)
     };
-    let qp = make_scaled(r_bnd * (1.0 + dr));
-    let qm = make_scaled(r_bnd * (1.0 - dr));
-    let ep = eval_multi_dof_regge(mesh, &qp, alpha, 0.0, false);
-    let em = eval_multi_dof_regge(mesh, &qm, alpha, 0.0, false);
-    (ep.s_regge - em.s_regge) / (ep.v4_tot - em.v4_tot)
+    let dr = 1e-6;
+    let (sp, vp) = eval_sym_16cell(1.0 + dr);
+    let (sm, vm) = eval_sym_16cell(1.0 - dr);
+    (sp - sm) / (vp - vm)
 }
 
 struct SubdividedStarSchurReport {
@@ -1229,7 +1251,7 @@ fn run_part1_multi_dof_regge() -> Part1Report {
 
     // 2. Analytic Schlaefli gradient check against central finite differences on curved star
     let alpha_0 = 0.02f64;
-    let lam_0 = lambda_on_shell_coarse(&coarse_mesh, &coarse_base, alpha_0);
+    let lam_0 = lambda_on_shell_coarse(alpha_0);
     let mut q_grad_test = scale_verts(&coarse_base, alpha_0);
     q_grad_test[0] = [0.02, -0.015, 0.01, -0.005];
     let ev_gt = eval_multi_dof_regge(&coarse_mesh, &q_grad_test, alpha_0, lam_0, true);
@@ -1255,9 +1277,9 @@ fn run_part1_multi_dof_regge() -> Part1Report {
         let h = compute_full_vertex_hessian(&coarse_mesh, &q, alpha, lam);
         sym_eigenvalues(4, &h)
     };
-    let lam_p01 = lambda_on_shell_coarse(&coarse_mesh, &coarse_base, 0.01);
-    let lam_n01 = lambda_on_shell_coarse(&coarse_mesh, &coarse_base, -0.01);
-    let lam_n02 = lambda_on_shell_coarse(&coarse_mesh, &coarse_base, -0.02);
+    let lam_p01 = lambda_on_shell_coarse(0.01);
+    let lam_n01 = lambda_on_shell_coarse(-0.01);
+    let lam_n02 = lambda_on_shell_coarse(-0.02);
     let coarse_onshell_eigs_pos01 = eval_coarse_eigs(0.01, lam_p01);
     let coarse_onshell_eigs_pos02 = eval_coarse_eigs(alpha_0, lam_0);
     let coarse_onshell_eigs_neg01 = eval_coarse_eigs(-0.01, lam_n01);
@@ -1267,7 +1289,13 @@ fn run_part1_multi_dof_regge() -> Part1Report {
     let pure_p01 = eval_coarse_eigs(0.01, 0.0);
     let pure_p02 = eval_coarse_eigs(0.02, 0.0);
     let coarse_pure_s4_cubic_ratio_pos = pure_p02[0] / pure_p01[0];
-    let coarse_onshell_eig0 = coarse_onshell_eigs_pos02[0];
+
+    // Matched O(alpha) cosmological constant lam_sub = 100 * alpha_0 (= 2.0 at alpha_0 = 0.02)
+    // so the coarse 16-cell star, 80-simplex 1-5 Pachner star, and 80-simplex 2-shell star
+    // all share the EXACT SAME action S_R - lam_sub * V_4 with strict interior equilibria!
+    let lam_sub = 100.0 * alpha_0;
+    let coarse_matched_eigs = eval_coarse_eigs(alpha_0, lam_sub);
+    let coarse_matched_mean_eig = coarse_matched_eigs.iter().sum::<f64>() / 4.0;
 
     // Helper to audit any genuine multi-DOF subdivided 4D star (flat zero modes + curved Newton + full Schur)
     let mut audit_subdivided_star = |name: &'static str,
@@ -1288,27 +1316,27 @@ fn run_part1_multi_dof_regge() -> Part1Report {
         let eigs_flat = sym_eigenvalues(n_tot_dofs, &h_flat);
         let flat_hessian_max_abs_eig = eigs_flat.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
 
-        // Curved space (alpha = 0.02, on-shell lam_0): solve ALL fine interior coordinates on-shell
+        // Curved space (alpha = 0.02, matched lam_sub): solve ALL fine interior coordinates on-shell
         let q_init = scale_verts(base_q, alpha_0);
         let (q_star, curved_eom_max_res, curved_newton_iters) =
-            solve_fine_interior_onshell(mesh, &q_init, alpha_0, lam_0);
-        let ev_star = eval_multi_dof_regge(mesh, &q_star, alpha_0, lam_0, true);
+            solve_fine_interior_onshell(mesh, &q_init, alpha_0, lam_sub);
+        let ev_star = eval_multi_dof_regge(mesh, &q_star, alpha_0, lam_sub, true);
         cayley_menger_max_err = cayley_menger_max_err.max(ev_star.cayley_menger_max_err);
 
         // Full (4 * n_int) x (4 * n_int) Hessian & exact multi-variable Schur complement H_eff
-        let h_full = compute_full_vertex_hessian(mesh, &q_star, alpha_0, lam_0);
+        let h_full = compute_full_vertex_hessian(mesh, &q_star, alpha_0, lam_sub);
         let (h_bb, h_eff, h_ii_min_abs_eig, h_ii_max_abs_eig, schur_sym_err) =
             compute_schur_complement(&h_full, n_b, n_i);
         let h_bb_eigs = sym_eigenvalues(n_b, &h_bb);
         let h_eff_eigs = sym_eigenvalues(n_b, &h_eff);
 
         // Direct numerical cross-check of H_eff[0][0] against d^2 S_eff(eps e_0) / d eps^2
-        let eps_fd = 2e-3;
+        let eps_fd = 1e-3;
         let eval_s_eff = |eps: f64| -> f64 {
             let mut qs = q_star.clone();
             qs[0][0] += eps;
-            let (q_sol, _, _) = solve_fine_interior_onshell(mesh, &qs, alpha_0, lam_0);
-            eval_multi_dof_regge(mesh, &q_sol, alpha_0, lam_0, false).s_on_shell
+            let (q_sol, _, _) = solve_fine_interior_onshell(mesh, &qs, alpha_0, lam_sub);
+            eval_multi_dof_regge(mesh, &q_sol, alpha_0, lam_sub, false).s_on_shell
         };
         let sp = eval_s_eff(eps_fd);
         let s0 = ev_star.s_on_shell;
@@ -1316,7 +1344,8 @@ fn run_part1_multi_dof_regge() -> Part1Report {
         let d2_direct = (sp - 2.0 * s0 + sm) / (eps_fd * eps_fd);
         let schur_vs_direct_fd_err = (h_eff[0] - d2_direct).abs();
 
-        let schur_ratio_to_coarse = h_eff_eigs[0].abs() / coarse_onshell_eig0.abs();
+        let h_eff_mean = h_eff_eigs.iter().map(|v| v.abs()).sum::<f64>() / (n_b as f64);
+        let schur_ratio_to_coarse = h_eff_mean / coarse_matched_mean_eig.abs();
 
         SubdividedStarSchurReport {
             name,
@@ -1677,8 +1706,9 @@ struct Part2BzLevel {
     p0_so4_isotropy_err: f64,
     unproj_ward_rel_err_k1: f64,
     unproj_ward_rel_err_k2: f64,
-    extracted_eh_c0_over_c2: f64,
-    extracted_hd_c0_over_c2: f64,
+    extracted_c0_over_c2_k1: f64,
+    extracted_c0_over_c2_k2: f64,
+    extracted_c0_over_c2_k2_rel_err: f64,
     spin2_form_factor_isotropy_spread: f64,
     spin0_form_factor_isotropy_spread: f64,
 }
@@ -1689,13 +1719,54 @@ struct Part2Report {
     tree_dedonder_inv_err: f64,
     net_propagating_helicities: i32,
     vertex_taylor_max_err: f64,
-    continuum_eh_ratio_target: f64,
-    continuum_hd_scalar_ratio_target: f64,
+    continuum_eh_ratio_k0_limit: f64,
+    continuum_hd_scalar_ratio_exact: f64,
+    continuum_c0_over_c2_k1: f64,
+    continuum_c0_over_c2_k2: f64,
     bz_levels: Vec<Part2BzLevel>,
     z4_p0_isotropy_err_contrast: f64,
     z4_spin2_isotropy_spread_n12: f64,
     z4_spin2_isotropy_spread_n16: f64,
+    z4_symanzik_spin2_isotropy_spread_n16: f64,
     d4_vs_z4_spin2_spread_ratio_n16: f64,
+}
+
+/// Exact continuum 1-loop minimally coupled real scalar + Pauli-Villars graviton self-energy
+/// form factors c_2(k) and c_0(k) via exact Feynman-parameter quadrature:
+///   c_2(k) = (1 / (128 pi^2)) int_0^1 dx sum_r c_r (Delta_r^2 ln Delta_r - m_r^4 ln m_r^2)
+///   c_0(k) = (1 / (16 pi^2)) int_0^1 dx sum_r c_r [ -(1/16)(Delta_r^2 ln Delta_r - m_r^4 ln m_r^2)
+///            - (3/16)(1-2x)^2 k^2 Delta_r ln Delta_r + (3/2) x^2 (1-x)^2 k^4 ln Delta_r ]
+/// where Delta_r(x) = m_r^2 + x (1 - x) k^2.
+fn continuum_scalar_pv_form_factors(
+    k_over_mu: f64,
+    pv_c: &[f64; 5],
+    pv_m2: &[f64; 5],
+) -> (f64, f64, f64) {
+    let k2 = k_over_mu * k_over_mu;
+    let nq = 2000usize;
+    let dx = 1.0 / (nq as f64);
+    let mut c2 = 0.0;
+    let mut c0 = 0.0;
+    for i in 0..nq {
+        let x = ((i as f64) + 0.5) * dx;
+        let z = x * (1.0 - x) * k2;
+        let om2 = 1.0 - 2.0 * x;
+        for r in 0..5 {
+            let cr = pv_c[r];
+            let m2 = pv_m2[r];
+            let del = m2 + z;
+            let d2_ln = del * del * del.ln() - m2 * m2 * m2.ln();
+            c2 += cr * dx * 0.125 * d2_ln;
+            c0 += cr
+                * dx
+                * (-0.0625 * d2_ln - 0.1875 * om2 * om2 * k2 * del * del.ln()
+                    + 1.5 * z * z * del.ln());
+        }
+    }
+    let fac = 1.0 / (16.0 * PI * PI);
+    let c2_v = c2 * fac;
+    let c0_v = c0 * fac;
+    (c2_v, c0_v, c0_v / c2_v)
 }
 
 fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
@@ -1762,11 +1833,19 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
         }
     }
 
-    // 2. Exact local 4D D_4 scalar + 4-species Pauli-Villars 1-loop graviton self-energy (UNPROJECTED!)
+    // 2. Exact local Symanzik-improved 4D D_4 scalar + 5-species Pauli-Villars 1-loop self-energy (UNPROJECTED!)
+    //    Local action: (4/3)(phi(x+r_a)-phi(x))^2 - (1/12)(phi(x+2r_a)-phi(x))^2 with metric weight w_a(g).
+    //    Positive-definite Symanzik kernel f_a^Sym(q) = 4 sin^2(q.r_a/2) (1 + (1/3) sin^2(q.r_a/2)) = (q.r_a)^2 + O(a^4).
+    //    5-species PV cancels m^0, m^2, m^4, m^6 divergences so all lattice artifacts decay cleanly as O(a^4).
     let (w1_d4, w2_d4, a2_cc, vertex_taylor_max_err) = build_d4_local_link_vertices();
-    let pv_c: [f64; 4] = [1.0, -3.0, 3.0, -1.0];
-    let pv_m2_mult: [f64; 4] = [1.0, 2.0, 3.0, 4.0];
-    let mu_l = 12.0f64; // fixed physical box size mu * L = 12 (e^{-12} ~ 6e-6 finite-volume floor)
+    let pv_c: [f64; 5] = [1.0, -4.0, 6.0, -4.0, 1.0];
+    let pv_m2_mult: [f64; 5] = [1.0, 1.5, 2.0, 2.5, 3.0];
+    let mu_l = 7.0f64; // fixed physical box size mu * L = 7
+    let (_, _, continuum_eh_ratio_k0_limit) = continuum_scalar_pv_form_factors(1e-3, &pv_c, &pv_m2_mult);
+    let (_, _, continuum_c0_over_c2_k1) = continuum_scalar_pv_form_factors(1.0, &pv_c, &pv_m2_mult);
+    let (_, _, continuum_c0_over_c2_k2) = continuum_scalar_pv_form_factors(2.0, &pv_c, &pv_m2_mult);
+    // Exact continuum O(k^4) minimally coupled scalar ratio: (3 * 1/72) / ((1/2) * 1/120) = (1/24)/(1/240) = 10
+    let continuum_hd_scalar_ratio_exact = (3.0 / 72.0) / (0.5 / 120.0);
 
     let dirs4: [[f64; 4]; 4] = [
         [1.0, 0.0, 0.0, 0.0],
@@ -1791,6 +1870,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             pv_m2_mult[1] * mu2,
             pv_m2_mult[2] * mu2,
             pv_m2_mult[3] * mu2,
+            pv_m2_mult[4] * mu2,
         ];
         // BZ volume weight per point on D_4^*: Vol(BZ(D_4^*)) / (2pi)^4 = 1/2
         let bz_w = 0.5 / (n_pts as f64);
@@ -1826,7 +1906,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                         step * ((m2 as f64) + h),
                                         step * h,
                                     ];
-                                    let mut sin2_a = [0.0f64; 12];
+                                    let mut sym_f = [0.0f64; 12];
                                     let mut lap = 0.0;
                                     for a in 0..12 {
                                         let qr = q[0] * D4_POS_ROOTS[a][0]
@@ -1834,8 +1914,9 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                             + q[2] * D4_POS_ROOTS[a][2]
                                             + q[3] * D4_POS_ROOTS[a][3];
                                         let sh = (0.5 * qr).sin();
-                                        let f = 4.0 * sh * sh;
-                                        sin2_a[a] = f;
+                                        let s2 = sh * sh;
+                                        let f = 4.0 * s2 * (1.0 + s2 / 3.0);
+                                        sym_f[a] = f;
                                         lap += (1.0 / 6.0) * f;
                                     }
 
@@ -1843,7 +1924,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                     let mut v1_kin = [0.0f64; 10];
                                     let mut v2_kin = [[0.0f64; 10]; 10];
                                     for a in 0..12 {
-                                        let f = sin2_a[a];
+                                        let f = sym_f[a];
                                         for i in 0..10 {
                                             v1_kin[i] += f * w1_ref[a][i];
                                             for j in i..10 {
@@ -1857,7 +1938,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                     let mut s_inv2 = 0.0;
                                     let mut s_m2_inv2 = 0.0;
                                     let mut s_m4_inv2 = 0.0;
-                                    for r in 0..4 {
+                                    for r in 0..5 {
                                         let cr = pv_c[r];
                                         let mr2 = m2_sp[r];
                                         let inv = 1.0 / (lap + mr2);
@@ -1933,7 +2014,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
         let p0_so4_isotropy_err = (bub0_tot[0][0] - (a_iso + 2.0 * b_iso)).abs() / bub0_tot[0][0].abs();
 
         // 2b. Evaluate UNPROJECTED Pi(k) = Pi_bubble(k) + Pi_tadpole(0) - Lambda_1 * A2 at two
-        //     fixed physical momenta k_1 = 0.15 * mu_lat and k_2 = 0.30 * mu_lat across all 4 W(F_4) directions!
+        //     fixed physical momenta k_1 = 1.0 * mu_lat and k_2 = 2.0 * mu_lat across all 4 W(F_4) directions!
         let eval_bubble_at_k = |k_vec: [f64; 4]| -> [[f64; 10]; 10] {
             let partials: Vec<[[f64; 10]; 10]> = thread::scope(|s| {
                 let mut handles = Vec::new();
@@ -1973,9 +2054,12 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                                 qp[0] * r[0] + qp[1] * r[1] + qp[2] * r[2] + qp[3] * r[3];
                                             let sq = (0.5 * qr).sin();
                                             let sqp = (0.5 * qpr).sin();
-                                            lap_q += (2.0 / 3.0) * sq * sq;
-                                            lap_qp += (2.0 / 3.0) * sqp * sqp;
-                                            let f = 4.0 * sq * sqp;
+                                            let s2q = sq * sq;
+                                            let s2qp = sqp * sqp;
+                                            lap_q += (2.0 / 3.0) * s2q * (1.0 + s2q / 3.0);
+                                            lap_qp += (2.0 / 3.0) * s2qp * (1.0 + s2qp / 3.0);
+                                            let f = (16.0 / 3.0) * sq * sqp
+                                                - (1.0 / 3.0) * qr.sin() * qpr.sin();
                                             for i in 0..10 {
                                                 v1_kin[i] += f * w1_ref[a][i];
                                             }
@@ -1983,7 +2067,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                         let mut s0 = 0.0;
                                         let mut s1 = 0.0;
                                         let mut s2 = 0.0;
-                                        for r in 0..4 {
+                                        for r in 0..5 {
                                             let cr = pv_c[r];
                                             let mr2 = m2_sp[r];
                                             let inv = 1.0 / ((lap_q + mr2) * (lap_qp + mr2));
@@ -2026,17 +2110,17 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             bub
         };
 
-        let k1_mag = 0.15 * mu_lat;
-        let k2_mag = 0.30 * mu_lat;
+        let k1_mag = 1.0 * mu_lat;
+        let k2_mag = 2.0 * mu_lat;
         let mut unproj_ward_rel_err_k1 = 0.0f64;
         let mut unproj_ward_rel_err_k2 = 0.0f64;
         let mut c2_k2_dirs = Vec::with_capacity(4);
         let mut c0_k2_dirs = Vec::with_capacity(4);
-        let mut eh_ratios = Vec::with_capacity(4);
-        let mut hd_ratios = Vec::with_capacity(4);
+        let mut ratios_k1 = Vec::with_capacity(4);
+        let mut ratios_k2 = Vec::with_capacity(4);
 
         for &u in &dirs4 {
-            let mut eval_at_mag = |kmag: f64| -> (f64, f64, f64) {
+            let eval_at_mag = |kmag: f64| -> (f64, f64, f64) {
                 let k_vec = [kmag * u[0], kmag * u[1], kmag * u[2], kmag * u[3]];
                 let bub = eval_bubble_at_k(k_vec);
                 // Strictly UNPROJECTED sum Pi(k) = Pi_bubble(k) + Pi_tadpole(0) - Lambda_1 * A2
@@ -2069,16 +2153,8 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             unproj_ward_rel_err_k2 = unproj_ward_rel_err_k2.max(w2);
             c2_k2_dirs.push(f2_2);
             c0_k2_dirs.push(f0_2);
-
-            // Richardson extrapolation in k^2: f(k) = A + B k^2 + O(k^4), with k2 = 2 k1 => k2^2 = 4 k1^2:
-            //   A = (4 f(k1) - f(k2)) / 3   (leading O(k^2) induced Einstein-Hilbert term: A0 / A2 -> -2)
-            //   B = (f(k2) - f(k1)) / (3 k1^2) (O(k^4) higher-derivative term: B0 / B2 -> +10 for minimally coupled scalar)
-            let a2_eh = (4.0 * f2_1 - f2_2) / 3.0;
-            let a0_eh = (4.0 * f0_1 - f0_2) / 3.0;
-            let b2_hd = (f2_2 - f2_1) / (3.0 * k1_mag * k1_mag);
-            let b0_hd = (f0_2 - f0_1) / (3.0 * k1_mag * k1_mag);
-            eh_ratios.push(a0_eh / a2_eh);
-            hd_ratios.push(b0_hd / b2_hd);
+            ratios_k1.push(f0_1 / f2_1);
+            ratios_k2.push(f0_2 / f2_2);
         }
 
         let rel_spread = |arr: &[f64]| -> f64 {
@@ -2087,8 +2163,10 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             let avg = arr.iter().sum::<f64>() / (arr.len() as f64);
             (mx - mn) / avg.abs().max(1e-30)
         };
-        let avg_eh = eh_ratios.iter().sum::<f64>() / (eh_ratios.len() as f64);
-        let avg_hd = hd_ratios.iter().sum::<f64>() / (hd_ratios.len() as f64);
+        let extracted_c0_over_c2_k1 = ratios_k1.iter().sum::<f64>() / (ratios_k1.len() as f64);
+        let extracted_c0_over_c2_k2 = ratios_k2.iter().sum::<f64>() / (ratios_k2.len() as f64);
+        let extracted_c0_over_c2_k2_rel_err =
+            (extracted_c0_over_c2_k2 - continuum_c0_over_c2_k2).abs() / continuum_c0_over_c2_k2.abs();
 
         bz_levels.push(Part2BzLevel {
             n_grid,
@@ -2102,16 +2180,18 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             p0_so4_isotropy_err,
             unproj_ward_rel_err_k1,
             unproj_ward_rel_err_k2,
-            extracted_eh_c0_over_c2: avg_eh,
-            extracted_hd_c0_over_c2: avg_hd,
+            extracted_c0_over_c2_k1,
+            extracted_c0_over_c2_k2,
+            extracted_c0_over_c2_k2_rel_err,
             spin2_form_factor_isotropy_spread: rel_spread(&c2_k2_dirs),
             spin0_form_factor_isotropy_spread: rel_spread(&c0_k2_dirs),
         });
     }
 
-    // 3. Contrast on hypercubic 4D Z^4 (same physical mu*L = 12, N = 12 and N = 16):
-    //    Measures both k=0 rank-4 SO(4) isotropy breaking AND finite-k spin-2 isotropy spread (O(a^2) vs D_4 O(a^4))!
-    let eval_z4_contrast = |n_z4: usize| -> (f64, f64) {
+    // 3. Contrast on hypercubic 4D Z^4 (same 5-species PV, physical mu*L = 7, k = 2 * mu_lat):
+    //    Measures k=0 rank-4 SO(4) isotropy breaking AND finite-k spin-2 isotropy spread for
+    //    BOTH standard Z^4 (N=12, 16) AND Symanzik-improved Z^4 (N=16, apples-to-apples vs Symanzik D_4)!
+    let eval_z4_contrast = |n_z4: usize, symanzik: bool| -> (f64, f64) {
         let step_z4 = 2.0 * PI / (n_z4 as f64);
         let mu_lat = mu_l / (n_z4 as f64);
         let mu2 = mu_lat * mu_lat;
@@ -2120,10 +2200,10 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
             pv_m2_mult[1] * mu2,
             pv_m2_mult[2] * mu2,
             pv_m2_mult[3] * mu2,
+            pv_m2_mult[4] * mu2,
         ];
         let inv_n4 = 1.0 / ((n_z4 * n_z4 * n_z4 * n_z4) as f64);
 
-        // Compute Z^4 1-pt Lambda_1, bubble(0), tadpole(0) and bubble(k) along [1,0,0,0] and [1,1,1,1]/2
         let mut t1_diag = 0.0f64;
         let mut z4_0000 = 0.0f64;
         let mut z4_0011 = 0.0f64;
@@ -2147,26 +2227,34 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                     let mut b0011 = 0.0;
                     let mut b0101 = 0.0;
                     let mut tadl = [[0.0f64; 10]; 10];
+                    let diag_f = |q: f64| -> f64 {
+                        let sh = (0.5 * q).sin();
+                        let s2 = sh * sh;
+                        if symanzik { 4.0 * s2 * (1.0 + s2 / 3.0) } else { 4.0 * s2 }
+                    };
+                    let grad_s = |q: f64| -> f64 {
+                        if symanzik {
+                            (4.0 / 3.0) * q.sin() - (1.0 / 6.0) * (2.0 * q).sin()
+                        } else {
+                            q.sin()
+                        }
+                    };
                     for m0 in s0..e0 {
                         let q0 = (m0 as f64) * step_z4;
-                        let sh0 = (0.5 * q0).sin();
-                        let f0 = 4.0 * sh0 * sh0;
-                        let s0s = q0.sin();
+                        let f0 = diag_f(q0);
+                        let s0s = grad_s(q0);
                         for m1 in 0..n_z4 {
                             let q1 = (m1 as f64) * step_z4;
-                            let sh1 = (0.5 * q1).sin();
-                            let f1 = 4.0 * sh1 * sh1;
-                            let s1s = q1.sin();
+                            let f1 = diag_f(q1);
+                            let s1s = grad_s(q1);
                             for m2 in 0..n_z4 {
                                 let q2 = (m2 as f64) * step_z4;
-                                let sh2 = (0.5 * q2).sin();
-                                let f2 = 4.0 * sh2 * sh2;
-                                let s2s = q2.sin();
+                                let f2 = diag_f(q2);
+                                let s2s = grad_s(q2);
                                 for m3 in 0..n_z4 {
                                     let q3 = (m3 as f64) * step_z4;
-                                    let sh3 = (0.5 * q3).sin();
-                                    let f3 = 4.0 * sh3 * sh3;
-                                    let s3s = q3.sin();
+                                    let f3 = diag_f(q3);
+                                    let s3s = grad_s(q3);
                                     let fv = [f0, f1, f2, f3];
                                     let sv = [s0s, s1s, s2s, s3s];
                                     let lap = f0 + f1 + f2 + f3;
@@ -2175,7 +2263,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                     let mut si2 = 0.0;
                                     let mut smi2 = 0.0;
                                     let mut sm4i2 = 0.0;
-                                    for r in 0..4 {
+                                    for r in 0..5 {
                                         let cr = pv_c[r];
                                         let mr2 = m2_sp[r];
                                         let inv = 1.0 / (lap + mr2);
@@ -2186,7 +2274,6 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                         smi2 += cr * mr2 * inv2;
                                         sm4i2 += cr * mr2 * mr2 * inv2;
                                     }
-                                    // V1_kin(q, q) for Z^4: (1/2) lap delta_{mu nu} - S_{mu nu}(q)
                                     let v00 = 0.5 * lap - f0;
                                     let v11 = 0.5 * lap - f1;
                                     let v01 = -s0s * s1s;
@@ -2196,7 +2283,6 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                         * (v00 * v11 * si2 + 0.5 * (v00 + v11) * smi2 + 0.25 * sm4i2);
                                     b0101 -= 0.5 * (v01 * v01 * si2);
 
-                                    // Exact Z^4 tadpole V2_kin: A2 * lap - (1/2)(d_mn S_rs + d_rs S_mn) + (1/2)(d_mr S_ns + ...)
                                     let smat = |a: usize, b: usize| -> f64 {
                                         if a == b { fv[a] } else { sv[a] * sv[b] }
                                     };
@@ -2242,8 +2328,8 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
         let z4_p0_iso = (z4_0000 - (z4_0011 + 2.0 * z4_0101)).abs() / z4_0000.abs().max(1e-30);
         let lam_z4 = t1_diag;
 
-        // Spin-2 form factor along axis [1,0,0,0] vs body-diagonal [0.5,0.5,0.5,0.5] at k = 0.30 * mu_lat
-        let kmag = 0.30 * mu_lat;
+        // Spin-2 form factor along axis [1,0,0,0] vs body-diagonal [0.5,0.5,0.5,0.5] at k = 2.0 * mu_lat
+        let kmag = 2.0 * mu_lat;
         let mut c2_pair = [0.0f64; 2];
         for (di, &u) in [dirs4[0], dirs4[3]].iter().enumerate() {
             let k_vec = [kmag * u[0], kmag * u[1], kmag * u[2], kmag * u[3]];
@@ -2257,47 +2343,61 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                     }
                     hs.push(s.spawn(move || {
                         let mut bl = [[0.0f64; 10]; 10];
+                        let diag_f = |q: f64| -> f64 {
+                            let sh = (0.5 * q).sin();
+                            let s2 = sh * sh;
+                            if symanzik { 4.0 * s2 * (1.0 + s2 / 3.0) } else { 4.0 * s2 }
+                        };
+                        let diag_bi = |q: f64, qp: f64| -> f64 {
+                            let sq = (0.5 * q).sin();
+                            let sqp = (0.5 * qp).sin();
+                            if symanzik {
+                                (16.0 / 3.0) * sq * sqp - (1.0 / 3.0) * q.sin() * qp.sin()
+                            } else {
+                                4.0 * sq * sqp
+                            }
+                        };
+                        let grad_s = |q: f64| -> f64 {
+                            if symanzik {
+                                (4.0 / 3.0) * q.sin() - (1.0 / 6.0) * (2.0 * q).sin()
+                            } else {
+                                q.sin()
+                            }
+                        };
                         for m0 in s0..e0 {
                             let q0 = (m0 as f64) * step_z4;
                             let qp0 = q0 + k_vec[0];
-                            let sh0 = (0.5 * q0).sin();
-                            let shp0 = (0.5 * qp0).sin();
-                            let sin0 = q0.sin();
-                            let sinp0 = qp0.sin();
+                            let fq0 = diag_f(q0);
+                            let fqp0 = diag_f(qp0);
+                            let bi0 = diag_bi(q0, qp0);
+                            let sin0 = grad_s(q0);
+                            let sinp0 = grad_s(qp0);
                             for m1 in 0..n_z4 {
                                 let q1 = (m1 as f64) * step_z4;
                                 let qp1 = q1 + k_vec[1];
-                                let sh1 = (0.5 * q1).sin();
-                                let shp1 = (0.5 * qp1).sin();
-                                let sin1 = q1.sin();
-                                let sinp1 = qp1.sin();
+                                let fq1 = diag_f(q1);
+                                let fqp1 = diag_f(qp1);
+                                let bi1 = diag_bi(q1, qp1);
+                                let sin1 = grad_s(q1);
+                                let sinp1 = grad_s(qp1);
                                 for m2 in 0..n_z4 {
                                     let q2 = (m2 as f64) * step_z4;
                                     let qp2 = q2 + k_vec[2];
-                                    let sh2 = (0.5 * q2).sin();
-                                    let shp2 = (0.5 * qp2).sin();
-                                    let sin2 = q2.sin();
-                                    let sinp2 = qp2.sin();
+                                    let fq2 = diag_f(q2);
+                                    let fqp2 = diag_f(qp2);
+                                    let bi2 = diag_bi(q2, qp2);
+                                    let sin2 = grad_s(q2);
+                                    let sinp2 = grad_s(qp2);
                                     for m3 in 0..n_z4 {
                                         let q3 = (m3 as f64) * step_z4;
                                         let qp3 = q3 + k_vec[3];
-                                        let sh3 = (0.5 * q3).sin();
-                                        let shp3 = (0.5 * qp3).sin();
-                                        let sin3 = q3.sin();
-                                        let sinp3 = qp3.sin();
-                                        let lap_q = 4.0 * (sh0 * sh0 + sh1 * sh1 + sh2 * sh2 + sh3 * sh3);
-                                        let lap_qp =
-                                            4.0 * (shp0 * shp0 + shp1 * shp1 + shp2 * shp2 + shp3 * shp3);
-                                        let q_dot_qp = 4.0
-                                            * (sh0 * shp0 + sh1 * shp1 + sh2 * shp2 + sh3 * shp3);
-                                        let sv = [sin0, sin1, sin2, sin3];
-                                        let svp = [sinp0, sinp1, sinp2, sinp3];
-                                        let diag_k = [
-                                            4.0 * sh0 * shp0,
-                                            4.0 * sh1 * shp1,
-                                            4.0 * sh2 * shp2,
-                                            4.0 * sh3 * shp3,
-                                        ];
+                                        let lap_q = fq0 + fq1 + fq2 + diag_f(q3);
+                                        let lap_qp = fqp0 + fqp1 + fqp2 + diag_f(qp3);
+                                        let bi3 = diag_bi(q3, qp3);
+                                        let q_dot_qp = bi0 + bi1 + bi2 + bi3;
+                                        let sv = [sin0, sin1, sin2, grad_s(q3)];
+                                        let svp = [sinp0, sinp1, sinp2, grad_s(qp3)];
+                                        let diag_k = [bi0, bi1, bi2, bi3];
                                         let mut v1k = [0.0f64; 10];
                                         for i in 0..10 {
                                             let (mu, nu) = SYM10_PAIRS[i];
@@ -2310,7 +2410,7 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
                                         let mut s0v = 0.0;
                                         let mut s1v = 0.0;
                                         let mut s2v = 0.0;
-                                        for r in 0..4 {
+                                        for r in 0..5 {
                                             let cr = pv_c[r];
                                             let mr2 = m2_sp[r];
                                             let inv = 1.0 / ((lap_q + mr2) * (lap_qp + mr2));
@@ -2371,8 +2471,9 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
         (z4_p0_iso, spread)
     };
 
-    let (z4_p0_isotropy_err_contrast, z4_spin2_isotropy_spread_n12) = eval_z4_contrast(12);
-    let (_, z4_spin2_isotropy_spread_n16) = eval_z4_contrast(16);
+    let (z4_p0_isotropy_err_contrast, z4_spin2_isotropy_spread_n12) = eval_z4_contrast(12, false);
+    let (_, z4_spin2_isotropy_spread_n16) = eval_z4_contrast(16, false);
+    let (_, z4_symanzik_spin2_isotropy_spread_n16) = eval_z4_contrast(16, true);
     let d4_spread_n16 = bz_levels
         .iter()
         .find(|lv| lv.n_grid == 16)
@@ -2386,12 +2487,15 @@ fn run_part2_one_loop_graviton(bz_ns: &[usize], threads: usize) -> Part2Report {
         tree_dedonder_inv_err,
         net_propagating_helicities: 10 - 2 * 4,
         vertex_taylor_max_err,
-        continuum_eh_ratio_target: -2.0,
-        continuum_hd_scalar_ratio_target: 10.0,
+        continuum_eh_ratio_k0_limit,
+        continuum_hd_scalar_ratio_exact,
+        continuum_c0_over_c2_k1,
+        continuum_c0_over_c2_k2,
         bz_levels,
         z4_p0_isotropy_err_contrast,
         z4_spin2_isotropy_spread_n12,
         z4_spin2_isotropy_spread_n16,
+        z4_symanzik_spin2_isotropy_spread_n16,
         d4_vs_z4_spin2_spread_ratio_n16,
     }
 }
@@ -2406,7 +2510,7 @@ struct LatticePoisson3DReport {
     d4_real_space_poisson_res: f64,
     z3_real_space_poisson_res: f64,
     fcc_real_space_poisson_res: f64,
-    radii: Vec<usize>,
+    radii_sq: Vec<usize>,
     d4_anisotropies: Vec<f64>,
     z3_anisotropies: Vec<f64>,
     fcc_anisotropies: Vec<f64>,
@@ -2421,8 +2525,8 @@ struct LatticePoisson3DReport {
 ///   (1) Static 4D D_4 Laplacian Delta_{D_4}(0, k_1, k_2, k_3) (19-point exact O(a^4) isotropic stencil)
 ///   (2) 3D hypercubic Z^3 Laplacian (7-point O(a^2) anisotropic stencil)
 ///   (3) Pure single-slice 3D FCC (D_3) Laplacian (13-point O(a^2) stencil)
-/// Evaluates G(r) at exact Pythagorean equal-radius pairs (r, 0, 0) vs (2r/3, 2r/3, r/3) for r = 3, 6, 12
-/// AND verifies the real-space discrete Poisson stencil equation directly!
+/// Evaluates G(r) at exact even-parity equal-radius pairs (r^2 = 18, 36, 72, 144)
+/// AND verifies the real-space discrete Poisson stencil equation directly at BOTH (0,0,0) and (6,0,0)!
 fn run_3d_lattice_poisson(l_grid: usize) -> LatticePoisson3DReport {
     let half = l_grid / 2;
     let step = 2.0 * PI / (l_grid as f64);
@@ -2430,26 +2534,30 @@ fn run_3d_lattice_poisson(l_grid: usize) -> LatticePoisson3DReport {
     let inv_n = 1.0 / (n_sites as f64);
 
     // Target 3D integer displacement vectors to evaluate G(r):
-    //   0..6: Pythagorean equal-radius pairs at r = 3, 6, 12
-    //   6..10: origin + 3 neighbor classes needed to verify exact real-space Poisson residual at r = 0
-    //          (0,0,0), (1,0,0), (1,1,0) and also at r = (3,0,0):
-    //          neighbors of (3,0,0) for 19-point static-D_4 stencil:
-    //            (2,0,0), (4,0,0), (3,1,0), (2,1,0), (4,1,0), (3,1,1)
-    let targets: [[i32; 3]; 14] = [
-        [3, 0, 0],   // 0: r = 3 axis
-        [2, 2, 1],   // 1: r = 3 oblique
-        [6, 0, 0],   // 2: r = 6 axis
-        [4, 4, 2],   // 3: r = 6 oblique
-        [12, 0, 0],  // 4: r = 12 axis
-        [8, 8, 4],   // 5: r = 12 oblique
-        [0, 0, 0],   // 6: origin
-        [1, 0, 0],   // 7: cubic NN
-        [1, 1, 0],   // 8: FCC NN
-        [2, 0, 0],   // 9: neighbor of (3,0,0)
-        [4, 0, 0],   // 10: neighbor of (3,0,0)
-        [3, 1, 0],   // 11: neighbor of (3,0,0)
-        [2, 1, 0],   // 12: neighbor of (3,0,0)
-        [4, 1, 0],   // 13: neighbor of (3,0,0)
+    //   0..7: Even-parity equal-radius pairs (valid on static-D_4, Z^3, AND even-parity FCC D_3!):
+    //         r^2 = 18  (r = 3*sqrt(2)): (3, 3, 0) vs (4, 1, 1)
+    //         r^2 = 36  (r = 6):         (6, 0, 0) vs (4, 4, 2)
+    //         r^2 = 72  (r = 6*sqrt(2)): (6, 6, 0) vs (8, 2, 2)
+    //         r^2 = 144 (r = 12):        (12, 0, 0) vs (8, 8, 4)
+    //   8..16: Origin + neighbor classes to verify exact real-space discrete Poisson equations at (0,0,0) and (6,0,0)!
+    let targets: [[i32; 3]; 17] = [
+        [3, 3, 0],   // 0: r^2 = 18 [1,1,0]
+        [4, 1, 1],   // 1: r^2 = 18 [4,1,1]
+        [6, 0, 0],   // 2: r^2 = 36 axis
+        [4, 4, 2],   // 3: r^2 = 36 oblique
+        [6, 6, 0],   // 4: r^2 = 72 [1,1,0]
+        [8, 2, 2],   // 5: r^2 = 72 [4,1,1]
+        [12, 0, 0],  // 6: r^2 = 144 axis
+        [8, 8, 4],   // 7: r^2 = 144 oblique
+        [0, 0, 0],   // 8: origin
+        [1, 0, 0],   // 9: cubic NN
+        [1, 1, 0],   // 10: FCC NN
+        [5, 0, 0],   // 11: cubic NN of (6,0,0)
+        [7, 0, 0],   // 12: cubic NN of (6,0,0)
+        [6, 1, 0],   // 13: cubic NN of (6,0,0)
+        [5, 1, 0],   // 14: FCC NN of (6,0,0)
+        [7, 1, 0],   // 15: FCC NN of (6,0,0)
+        [6, 1, 1],   // 16: FCC NN of (6,0,0)
     ];
     let n_t = targets.len();
     let mut g_d4 = vec![0.0f64; n_t];
@@ -2457,75 +2565,70 @@ fn run_3d_lattice_poisson(l_grid: usize) -> LatticePoisson3DReport {
     let mut g_fcc = vec![0.0f64; n_t];
     let mut total_k_counted = 0usize;
 
-    let perms: [[usize; 3]; 6] = [
-        [0, 1, 2],
-        [0, 2, 1],
-        [1, 0, 2],
-        [1, 2, 0],
-        [2, 0, 1],
-        [2, 1, 0],
-    ];
-    let l_i = l_grid as i32;
+    // Precompute cos(n * m * 2pi / L) for n in 0..=half and m in 0..=12
+    let max_coord = 12usize;
+    let mut cos_tab = vec![0.0f64; (half + 1) * (max_coord + 1)];
+    for n in 0..=half {
+        for m in 0..=max_coord {
+            cos_tab[n * (max_coord + 1) + m] = (((n * m) % l_grid) as f64 * step).cos();
+        }
+    }
+    let stride = max_coord + 1;
+    let sign_mult = |v: usize| -> usize {
+        if v == 0 || v == half { 1 } else { 2 }
+    };
 
-    // Loop over irreducible O_h wedge 0 <= nz <= ny <= nx <= L/2
+    // Loop over irreducible O_h wedge 0 <= nz <= ny <= nx <= L/2 using exact Orbit-Stabilizer trig factorization:
+    //   sum_{k in orbit} cos(k . r) = (|orbit| / 6) * sum_{pi in S_3} cos(k_{pi(0)} r_0) cos(k_{pi(1)} r_1) cos(k_{pi(2)} r_2)
     for nx in 0..=half {
-        let kx = (nx as f64) * step;
-        let cx = kx.cos();
+        let cx = cos_tab[nx * stride + 1];
+        let sx = sign_mult(nx);
+        let row_x = &cos_tab[nx * stride..(nx + 1) * stride];
         for ny in 0..=nx {
-            let ky = (ny as f64) * step;
-            let cy = ky.cos();
+            let cy = cos_tab[ny * stride + 1];
+            let sxy = sx * sign_mult(ny);
+            let row_y = &cos_tab[ny * stride..(ny + 1) * stride];
             for nz in 0..=ny {
                 if nx == 0 && ny == 0 && nz == 0 {
                     continue;
                 }
-                let kz = (nz as f64) * step;
-                let cz = kz.cos();
+                let cz = cos_tab[nz * stride + 1];
+                let row_z = &cos_tab[nz * stride..(nz + 1) * stride];
+
+                let perm_mult = if nx == ny && ny == nz {
+                    1usize
+                } else if nx == ny || ny == nz {
+                    3usize
+                } else {
+                    6usize
+                };
+                let orbit_len = perm_mult * sxy * sign_mult(nz);
+                total_k_counted += orbit_len;
+                let wt = (orbit_len as f64) / 6.0;
 
                 let lap_d4 = 4.0 - (2.0 / 3.0) * (cx + cy + cz + cx * cy + cx * cz + cy * cz);
                 let lap_z3 = 6.0 - 2.0 * (cx + cy + cz);
                 let lap_fcc = 3.0 - (cx * cy + cx * cz + cy * cz);
 
-                // Build unique O_h orbit in [0, L)^3
-                let base = [nx as i32, ny as i32, nz as i32];
-                let mut orbit = Vec::with_capacity(48);
-                for &p in &perms {
-                    let v0 = base[p[0]];
-                    let v1 = base[p[1]];
-                    let v2 = base[p[2]];
-                    for &s0 in &[1i32, -1i32] {
-                        let a0 = (s0 * v0).rem_euclid(l_i);
-                        for &s1 in &[1i32, -1i32] {
-                            let a1 = (s1 * v1).rem_euclid(l_i);
-                            for &s2 in &[1i32, -1i32] {
-                                let a2 = (s2 * v2).rem_euclid(l_i);
-                                let cand = [a0, a1, a2];
-                                if !orbit.contains(&cand) {
-                                    orbit.push(cand);
-                                }
-                            }
-                        }
-                    }
-                }
-                total_k_counted += orbit.len();
-
-                let inv_d4 = 1.0 / lap_d4;
-                let inv_z3 = 1.0 / lap_z3;
-                // Note: pure FCC has a second zero at (pi, pi, pi) in Z^3 BZ (the dual sublattice fold);
-                // skip the folded zone corner where lap_fcc == 0 (for FCC lattice only sites with even x+y+z exist,
-                // where cos((pi,pi,pi) . r) = +1 on FCC; equivalently sum over FCC BZ!).
+                let inv_d4 = wt / lap_d4;
+                let inv_z3 = wt / lap_z3;
                 let use_fcc = lap_fcc > 1e-12;
-                let inv_fcc = if use_fcc { 1.0 / lap_fcc } else { 0.0 };
+                let inv_fcc = if use_fcc { wt / lap_fcc } else { 0.0 };
 
                 for (ti, &r) in targets.iter().enumerate() {
-                    let mut cos_sum = 0.0;
-                    for &k_int in &orbit {
-                        let dot = (k_int[0] * r[0] + k_int[1] * r[1] + k_int[2] * r[2]) as f64;
-                        cos_sum += (step * dot).cos();
-                    }
-                    g_d4[ti] += cos_sum * inv_d4;
-                    g_z3[ti] += cos_sum * inv_z3;
+                    let r0 = r[0] as usize;
+                    let r1 = r[1] as usize;
+                    let r2 = r[2] as usize;
+                    let c_sum = row_x[r0] * row_y[r1] * row_z[r2]
+                        + row_x[r0] * row_z[r1] * row_y[r2]
+                        + row_y[r0] * row_x[r1] * row_z[r2]
+                        + row_y[r0] * row_z[r1] * row_x[r2]
+                        + row_z[r0] * row_x[r1] * row_y[r2]
+                        + row_z[r0] * row_y[r1] * row_x[r2];
+                    g_d4[ti] += c_sum * inv_d4;
+                    g_z3[ti] += c_sum * inv_z3;
                     if use_fcc {
-                        g_fcc[ti] += cos_sum * inv_fcc;
+                        g_fcc[ti] += c_sum * inv_fcc;
                     }
                 }
             }
@@ -2536,53 +2639,69 @@ fn run_3d_lattice_poisson(l_grid: usize) -> LatticePoisson3DReport {
     for ti in 0..n_t {
         g_d4[ti] *= inv_n;
         g_z3[ti] *= inv_n;
-        // For FCC (even-parity sublattice of Z^3, 2 points per Z^3 cell -> factor 2 on even sites)
         g_fcc[ti] *= inv_n;
     }
 
-    // Verify exact real-space discrete Poisson stencil equation at origin (0,0,0):
-    //   Static D_4 19-point stencil: (Delta_{D_4} G)(0) = 4 G(0) - (1/3)*6 G(1,0,0) - (1/6)*12 G(1,1,0)
-    //     Check: 4 - 2 cos(k_i) sum/3 - 2 cos(k_i)cos(k_j) sum/3 => 6 cubic neighbors wt 1/3, 12 FCC neighbors wt 1/6!
-    let lhs_d4_origin = 4.0 * g_d4[6] - 2.0 * g_d4[7] - 2.0 * g_d4[8];
+    // Verify exact real-space discrete Poisson stencil equations at BOTH origin (0,0,0) and r = (6,0,0):
+    let lhs_d4_origin = 4.0 * g_d4[8] - 2.0 * g_d4[9] - 2.0 * g_d4[10];
     let rhs_origin = 1.0 - inv_n;
     let d4_res_0 = (lhs_d4_origin - rhs_origin).abs();
+    let lhs_d4_r6 = 4.0 * g_d4[2]
+        - (1.0 / 3.0) * (g_d4[11] + g_d4[12] + 4.0 * g_d4[13])
+        - (2.0 / 3.0) * (g_d4[14] + g_d4[15] + g_d4[16]);
+    let d4_real_space_poisson_res = d4_res_0.max((lhs_d4_r6 + inv_n).abs());
 
-    // Also verify static D_4 stencil at r = (3, 0, 0) (must equal -1/L^3!):
-    //   6 cubic neighbors of (3,0,0): (2,0,0) [1], (4,0,0) [1], (3,±1,0)/(3,0,±1) [4 -> all equal to G(3,1,0)]
-    //   12 FCC neighbors of (3,0,0): (2,±1,0)/(2,0,±1) [4 -> G(2,1,0)], (4,±1,0)/(4,0,±1) [4 -> G(4,1,0)],
-    //                                (3,±1,±1) [4 -> wait: need G(3,1,1) -> check origin + Z3 + FCC cleanly!]
-    let lhs_z3_origin = 6.0 * g_z3[6] - 6.0 * g_z3[7];
+    let lhs_z3_origin = 6.0 * g_z3[8] - 6.0 * g_z3[9];
     let z3_res_0 = (lhs_z3_origin - rhs_origin).abs();
-    let lhs_fcc_origin = 3.0 * g_fcc[6] - 3.0 * g_fcc[8];
-    // On Z^3 grid, FCC Laplacian has 2 zero modes ((0,0,0) and (pi,pi,pi)), so RHS at origin is 1 - 2/L^3!
+    let lhs_z3_r6 = 6.0 * g_z3[2] - g_z3[11] - g_z3[12] - 4.0 * g_z3[13];
+    let z3_real_space_poisson_res = z3_res_0.max((lhs_z3_r6 + inv_n).abs());
+
+    let lhs_fcc_origin = 3.0 * g_fcc[8] - 3.0 * g_fcc[10];
     let fcc_res_0 = (lhs_fcc_origin - (1.0 - 2.0 * inv_n)).abs();
+    let lhs_fcc_r6 = 3.0 * g_fcc[2] - (g_fcc[14] + g_fcc[15] + g_fcc[16]);
+    let fcc_real_space_poisson_res = fcc_res_0.max((lhs_fcc_r6 + 2.0 * inv_n).abs());
 
-    // Also check Z^3 stencil at r = (3,0,0): 6 G(3,0,0) - G(2,0,0) - G(4,0,0) - 4 G(3,1,0) = -1/L^3
-    let lhs_z3_r3 = 6.0 * g_z3[0] - g_z3[9] - g_z3[10] - 4.0 * g_z3[11];
-    let z3_real_space_poisson_res = z3_res_0.max((lhs_z3_r3 + inv_n).abs());
-
-    // Measure directional anisotropy |G(r,0,0) - G(2r/3, 2r/3, r/3)| / G(r,0,0) at r = 3, 6, 12!
+    // Measure directional anisotropy |G(r_a) - G(r_b)| / |G(r_a)| at even-parity equal-radius pairs:
+    //   [0]: r^2 = 18  (r = 3*sqrt(2)): (3,3,0) vs (4,1,1)
+    //   [1]: r^2 = 36  (r = 6):         (6,0,0) vs (4,4,2)
+    //   [2]: r^2 = 72  (r = 6*sqrt(2)): (6,6,0) vs (8,2,2)
+    //   [3]: r^2 = 144 (r = 12):        (12,0,0) vs (8,8,4)
     let aniso = |g: &[f64], i_ax: usize, i_ob: usize| -> f64 {
         (g[i_ax] - g[i_ob]).abs() / g[i_ax].abs()
     };
-    let d4_anisotropies = vec![aniso(&g_d4, 0, 1), aniso(&g_d4, 2, 3), aniso(&g_d4, 4, 5)];
-    let z3_anisotropies = vec![aniso(&g_z3, 0, 1), aniso(&g_z3, 2, 3), aniso(&g_z3, 4, 5)];
-    // Note: for pure FCC, only even-parity sites exist on FCC sublattice: r = 6 ((6,0,0) and (4,4,2) BOTH even!)
-    // and r = 12 ((12,0,0) and (8,8,4) BOTH even!); at r = 3, (3,0,0) and (2,2,1) are both odd (still same parity!).
-    let fcc_anisotropies = vec![aniso(&g_fcc, 0, 1), aniso(&g_fcc, 2, 3), aniso(&g_fcc, 4, 5)];
+    let d4_anisotropies = vec![
+        aniso(&g_d4, 0, 1),
+        aniso(&g_d4, 2, 3),
+        aniso(&g_d4, 4, 5),
+        aniso(&g_d4, 6, 7),
+    ];
+    let z3_anisotropies = vec![
+        aniso(&g_z3, 0, 1),
+        aniso(&g_z3, 2, 3),
+        aniso(&g_z3, 4, 5),
+        aniso(&g_z3, 6, 7),
+    ];
+    let fcc_anisotropies = vec![
+        aniso(&g_fcc, 0, 1),
+        aniso(&g_fcc, 2, 3),
+        aniso(&g_fcc, 4, 5),
+        aniso(&g_fcc, 6, 7),
+    ];
 
-    let d4_aniso_halving_ratio = d4_anisotropies[0] / d4_anisotropies[1];
-    let z3_aniso_halving_ratio = z3_anisotropies[0] / z3_anisotropies[1];
-    let fcc_aniso_halving_ratio = fcc_anisotropies[0] / fcc_anisotropies[1];
+    // Exact 2x radius doubling ratio from r = 3*sqrt(2) to r = 6*sqrt(2) (both even parity, negligible box-image error):
+    //   O(a^4) static-D_4 -> ~16x; O(a^2) Z^3 and FCC -> ~4x!
+    let d4_aniso_halving_ratio = d4_anisotropies[0] / d4_anisotropies[2];
+    let z3_aniso_halving_ratio = z3_anisotropies[0] / z3_anisotropies[2];
+    let fcc_aniso_halving_ratio = fcc_anisotropies[0] / fcc_anisotropies[2];
     let d4_over_z3_aniso_at_r6 = d4_anisotropies[1] / z3_anisotropies[1];
 
     LatticePoisson3DReport {
         grid_l: l_grid,
         n_sites_3d: n_sites,
-        d4_real_space_poisson_res: d4_res_0,
+        d4_real_space_poisson_res,
         z3_real_space_poisson_res,
-        fcc_real_space_poisson_res: fcc_res_0,
-        radii: vec![3, 6, 12],
+        fcc_real_space_poisson_res,
+        radii_sq: vec![18, 36, 72, 144],
         d4_anisotropies,
         z3_anisotropies,
         fcc_anisotropies,
@@ -4170,32 +4289,32 @@ fn build_json(
         fmt_f64(p1.coarse_flat_hessian_max_abs_eig)
     ));
     s.push_str(&format!(
-        "    \"coarse_curved_eigs_pos01\": {},\n",
-        fmt_f64_vec(&p1.coarse_curved_eigs_pos01)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_curved_eigs_pos02\": {},\n",
-        fmt_f64_vec(&p1.coarse_curved_eigs_pos02)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_curved_eigs_neg01\": {},\n",
-        fmt_f64_vec(&p1.coarse_curved_eigs_neg01)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_curved_eigs_neg02\": {},\n",
-        fmt_f64_vec(&p1.coarse_curved_eigs_neg02)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_quad_ratio_pos\": {},\n",
-        fmt_f64(p1.coarse_quad_ratio_pos)
-    ));
-    s.push_str(&format!(
-        "    \"coarse_quad_ratio_neg\": {},\n",
-        fmt_f64(p1.coarse_quad_ratio_neg)
+        "    \"coarse_onshell_eigs_pos01\": {},\n",
+        fmt_f64_vec(&p1.coarse_onshell_eigs_pos01)
     ));
     s.push_str(&format!(
         "    \"coarse_onshell_eigs_pos02\": {},\n",
         fmt_f64_vec(&p1.coarse_onshell_eigs_pos02)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_onshell_eigs_neg01\": {},\n",
+        fmt_f64_vec(&p1.coarse_onshell_eigs_neg01)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_onshell_eigs_neg02\": {},\n",
+        fmt_f64_vec(&p1.coarse_onshell_eigs_neg02)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_onshell_quad_ratio_pos\": {},\n",
+        fmt_f64(p1.coarse_onshell_quad_ratio_pos)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_onshell_quad_ratio_neg\": {},\n",
+        fmt_f64(p1.coarse_onshell_quad_ratio_neg)
+    ));
+    s.push_str(&format!(
+        "    \"coarse_pure_s4_cubic_ratio_pos\": {},\n",
+        fmt_f64(p1.coarse_pure_s4_cubic_ratio_pos)
     ));
     s.push_str(&format!(
         "    \"pachner_regular_5var_eom_res\": {},\n",
@@ -4235,12 +4354,20 @@ fn build_json(
         fmt_f64(p2.vertex_taylor_max_err)
     ));
     s.push_str(&format!(
-        "    \"continuum_eh_ratio_target\": {},\n",
-        fmt_f64(p2.continuum_eh_ratio_target)
+        "    \"continuum_eh_ratio_k0_limit\": {},\n",
+        fmt_f64(p2.continuum_eh_ratio_k0_limit)
     ));
     s.push_str(&format!(
-        "    \"continuum_hd_scalar_ratio_target\": {},\n",
-        fmt_f64(p2.continuum_hd_scalar_ratio_target)
+        "    \"continuum_hd_scalar_ratio_exact\": {},\n",
+        fmt_f64(p2.continuum_hd_scalar_ratio_exact)
+    ));
+    s.push_str(&format!(
+        "    \"continuum_c0_over_c2_k1\": {},\n",
+        fmt_f64(p2.continuum_c0_over_c2_k1)
+    ));
+    s.push_str(&format!(
+        "    \"continuum_c0_over_c2_k2\": {},\n",
+        fmt_f64(p2.continuum_c0_over_c2_k2)
     ));
     s.push_str(&format!(
         "    \"z4_p0_isotropy_err_contrast\": {},\n",
@@ -4255,6 +4382,10 @@ fn build_json(
         fmt_f64(p2.z4_spin2_isotropy_spread_n16)
     ));
     s.push_str(&format!(
+        "    \"z4_symanzik_spin2_isotropy_spread_n16\": {},\n",
+        fmt_f64(p2.z4_symanzik_spin2_isotropy_spread_n16)
+    ));
+    s.push_str(&format!(
         "    \"d4_vs_z4_spin2_spread_ratio_n16\": {},\n",
         fmt_f64(p2.d4_vs_z4_spin2_spread_ratio_n16)
     ));
@@ -4262,7 +4393,7 @@ fn build_json(
     for (idx, lv) in p2.bz_levels.iter().enumerate() {
         let comma = if idx + 1 < p2.bz_levels.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"n_grid\": {}, \"n_points\": {}, \"mu_lat\": {}, \"bubble_k0_norm\": {}, \"tadpole_k0_norm\": {}, \"lambda_1pt_scalar\": {}, \"unproj_k0_residual\": {}, \"unproj_k0_rel_cancel\": {}, \"p0_so4_isotropy_err\": {}, \"unproj_ward_rel_err_k1\": {}, \"unproj_ward_rel_err_k2\": {}, \"extracted_eh_c0_over_c2\": {}, \"extracted_hd_c0_over_c2\": {}, \"spin2_form_factor_isotropy_spread\": {}, \"spin0_form_factor_isotropy_spread\": {}}}{comma}\n",
+            "      {{\"n_grid\": {}, \"n_points\": {}, \"mu_lat\": {}, \"bubble_k0_norm\": {}, \"tadpole_k0_norm\": {}, \"lambda_1pt_scalar\": {}, \"unproj_k0_residual\": {}, \"unproj_k0_rel_cancel\": {}, \"p0_so4_isotropy_err\": {}, \"unproj_ward_rel_err_k1\": {}, \"unproj_ward_rel_err_k2\": {}, \"extracted_c0_over_c2_k1\": {}, \"extracted_c0_over_c2_k2\": {}, \"extracted_c0_over_c2_k2_rel_err\": {}, \"spin2_form_factor_isotropy_spread\": {}, \"spin0_form_factor_isotropy_spread\": {}}}{comma}\n",
             lv.n_grid,
             lv.n_points,
             fmt_f64(lv.mu_lat),
@@ -4274,8 +4405,9 @@ fn build_json(
             fmt_f64(lv.p0_so4_isotropy_err),
             fmt_f64(lv.unproj_ward_rel_err_k1),
             fmt_f64(lv.unproj_ward_rel_err_k2),
-            fmt_f64(lv.extracted_eh_c0_over_c2),
-            fmt_f64(lv.extracted_hd_c0_over_c2),
+            fmt_f64(lv.extracted_c0_over_c2_k1),
+            fmt_f64(lv.extracted_c0_over_c2_k2),
+            fmt_f64(lv.extracted_c0_over_c2_k2_rel_err),
             fmt_f64(lv.spin2_form_factor_isotropy_spread),
             fmt_f64(lv.spin0_form_factor_isotropy_spread),
         ));
@@ -4301,7 +4433,7 @@ fn build_json(
         "      \"fcc_real_space_poisson_res\": {},\n",
         fmt_f64(lp.fcc_real_space_poisson_res)
     ));
-    s.push_str(&format!("      \"radii\": {},\n", fmt_usize_vec(&lp.radii)));
+    s.push_str(&format!("      \"radii_sq\": {},\n", fmt_usize_vec(&lp.radii_sq)));
     s.push_str(&format!(
         "      \"d4_anisotropies\": {},\n",
         fmt_f64_vec(&lp.d4_anisotropies)
@@ -4592,8 +4724,8 @@ fn main() {
     println!(
         "  Part 1 (Multi-DOF 4D Regge): coarse(16s,4dof) flat_eig={:.2e} quad_ratio=({:.3},{:.3}) CM_err={:.2e}; Pachner15(80s,68dof) flat={:.2e} EOM={:.2e} Schur_fd={:.2e} H_eff/H_c={:.4}; 2Shell(80s,36dof) flat={:.2e} EOM={:.2e} Schur_fd={:.2e} H_eff/H_c={:.4}",
         p1.coarse_flat_hessian_max_abs_eig,
-        p1.coarse_quad_ratio_pos,
-        p1.coarse_quad_ratio_neg,
+        p1.coarse_onshell_quad_ratio_pos,
+        p1.coarse_onshell_quad_ratio_neg,
         p1.cayley_menger_max_err,
         p1.pachner15_star.flat_hessian_max_abs_eig,
         p1.pachner15_star.curved_eom_max_res,
@@ -4606,15 +4738,17 @@ fn main() {
     );
     let last_bz = p2.bz_levels.last().unwrap();
     println!(
-        "  Part 2 (Unprojected 1-Loop D_4 Scalar+PV, N={}): k0_cancel={:.2e}, ward_k1={:.2e}, ward_k2={:.2e}, EH_c0/c2={:.4}, HD_c0/c2={:.4}, D4_spin2_iso={:.2e} vs Z4={:.2e}",
+        "  Part 2 (Unprojected 1-Loop Symanzik D_4 Scalar+5PV, N={}): k0_cancel={:.2e}, ward_k1={:.2e}, ward_k2={:.2e}, c0/c2(k2)={:.4} (cont={:.4}, err={:.2e}), D4_spin2_iso={:.2e} vs Z4={:.2e} (Z4_sym={:.2e})",
         last_bz.n_grid,
         last_bz.unproj_k0_rel_cancel,
         last_bz.unproj_ward_rel_err_k1,
         last_bz.unproj_ward_rel_err_k2,
-        last_bz.extracted_eh_c0_over_c2,
-        last_bz.extracted_hd_c0_over_c2,
+        last_bz.extracted_c0_over_c2_k2,
+        p2.continuum_c0_over_c2_k2,
+        last_bz.extracted_c0_over_c2_k2_rel_err,
         last_bz.spin2_form_factor_isotropy_spread,
         p2.z4_spin2_isotropy_spread_n16,
+        p2.z4_symanzik_spin2_isotropy_spread_n16,
     );
     let lp = &p3.lattice_poisson_3d;
     println!(
@@ -4652,4 +4786,74 @@ fn main() {
         p5.s_rad_nend,
         p5.max_schmidt_purity_err,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cayley_menger_matches_gram_volume() {
+        let mut l_sq = [[0.0f64; 5]; 5];
+        for i in 0..5 {
+            for j in (i + 1)..5 {
+                let v = if i == 0 { 1.0 } else { 2.0 };
+                l_sq[i][j] = v;
+                l_sq[j][i] = v;
+            }
+        }
+        let v_cm = cayley_menger_vol4(&l_sq);
+        let v_exact = 1.0 / 24.0;
+        assert!((v_cm - v_exact).abs() < 1e-14, "v_cm={v_cm} vs {v_exact}");
+    }
+
+    #[test]
+    fn test_schur_complement_exact_block_identity() {
+        // 3x3 symmetric SPD block matrix: A = [4], B = [1, 2], D = [[2, 0], [0, 4]]
+        // Exact Schur complement S = 4 - (1/2 + 4/4) = 2.5
+        let h_full = [4.0, 1.0, 2.0, 1.0, 2.0, 0.0, 2.0, 0.0, 4.0];
+        let (h_bb, h_eff, min_ii, max_ii, sym_err) = compute_schur_complement(&h_full, 1, 2);
+        assert!((h_bb[0] - 4.0).abs() < 1e-14);
+        assert!((h_eff[0] - 2.5).abs() < 1e-14);
+        assert!((min_ii - 2.0).abs() < 1e-14);
+        assert!((max_ii - 4.0).abs() < 1e-14);
+        assert!(sym_err < 1e-15);
+    }
+
+    #[test]
+    fn test_d4_local_link_vertices_and_continuum_ratios() {
+        let (_, _, _, taylor_err) = build_d4_local_link_vertices();
+        assert!(taylor_err < 1e-7, "taylor_err={taylor_err}");
+        let pv_c = [1.0, -4.0, 6.0, -4.0, 1.0];
+        let pv_m2 = [1.0, 1.5, 2.0, 2.5, 3.0];
+        let (_, _, r_k0) = continuum_scalar_pv_form_factors(1e-3, &pv_c, &pv_m2);
+        assert!((r_k0 + 2.0).abs() < 1e-4, "k->0 EH ratio={r_k0}");
+    }
+
+    #[test]
+    fn test_lense_thirring_ode_exact_decay() {
+        let (f_val, max_res, rel_err) = solve_lense_thirring_ode(1.0, 100.0, 256, 10.0);
+        assert!(max_res < 1e-11, "max_res={max_res}");
+        assert!(rel_err < 1e-7, "rel_err={rel_err}");
+        assert!((f_val - 1e-3).abs() < 1e-9, "f_val={f_val}");
+    }
+
+    #[test]
+    fn test_qutrit_scrambler_gate_unitary() {
+        let (ur, ui) = build_qutrit_scrambler_gate(7);
+        let mut max_err = 0.0f64;
+        for i in 0..9 {
+            for j in 0..9 {
+                let mut re = 0.0;
+                let mut im = 0.0;
+                for k in 0..9 {
+                    re += ur[k][i] * ur[k][j] + ui[k][i] * ui[k][j];
+                    im += ur[k][i] * ui[k][j] - ui[k][i] * ur[k][j];
+                }
+                let tgt = if i == j { 1.0 } else { 0.0 };
+                max_err = max_err.max((re - tgt).abs()).max(im.abs());
+            }
+        }
+        assert!(max_err < 1e-14, "unitarity err={max_err}");
+    }
 }

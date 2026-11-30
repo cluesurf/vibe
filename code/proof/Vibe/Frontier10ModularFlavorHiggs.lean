@@ -494,9 +494,11 @@ theorem thm_f10_mf_zero_mode_overlap_and_mdl_elimination :
         rw [Finset.sum_range_succ, ih]
         have hTerm : (f10ZeroMode c r q k) ^ 2 = c ^ 2 * (r ^ (2 * q)) ^ k := by
           unfold f10ZeroMode
-          rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_mul]
-          have hExp : q * k * 2 = 2 * q * k := by ring
-          rw [hExp]
+          rw [mul_pow]
+          congr 1
+          rw [← pow_mul, ← pow_mul, ← pow_mul]
+          congr 1
+          ring
         rw [hTerm, pow_succ]
         field_simp [hDenNe]
         ring
@@ -523,8 +525,6 @@ theorem thm_f10_mf_zero_mode_overlap_and_mdl_elimination :
       unfold f10ZeroMode
       rw [← pow_mul]
     have hPos1 : 0 < f10ZeroMode c r q1 d := (hRec c r q1 d hc hr0).1
-    have hPos2 : 0 < f10ZeroMode c r q2 d := (hRec c r q2 d hc hr0).1
-    have hPos3 : 0 < f10ZeroMode c r q3 d := (hRec c r q3 d hc hr0).1
     have hLt12 : f10ZeroMode c r q1 d < f10ZeroMode c r q2 d := by
       rw [hPowEq q1, hPowEq q2]
       exact mul_lt_mul_of_pos_left
@@ -574,7 +574,7 @@ theorem thm_f10_mf_zero_mode_overlap_and_mdl_elimination :
       (f10BicWithMdl k2 nObs chi2 1 < f10BicWithMdl k1 nObs chi1 1 ↔
         (k2 - k1) * Real.log nObs < chi1 - chi2) := by
     intro k1 k2 chi1 chi2 nObs _
-    rw [hBic1, hBic1]
+    rw [hBic1, hBic1, sub_mul]
     constructor <;> intro h <;> linarith
   exact ⟨⟨hTransUniq, hRec⟩, hL2Norm, hHier, hEpsRange,
     ⟨hLog1, hBic1, hPhase9Mdl, hCatMono, hBicMono, hBicThresh⟩⟩
@@ -598,22 +598,50 @@ def f10MexicanHatV2 (lam v h : ℝ) : ℝ :=
 noncomputable def f10PngbCwV (alpha beta f h : ℝ) : ℝ :=
   -alpha * Real.sin (h / f) ^ 2 + beta * Real.sin (h / f) ^ 4
 
-/-- Headline 3 (`WP-5`: Coleman-Weinberg / Radion Mexican-Hat Stability & PDG 2026 Ratio):
-    1. Exact Mexican-hat minimum and curvature: for all `λ > 0, v > 0`,
-       `V(h) - V(v) = (λ / 4) (h² - v²)² ≥ 0` (with equality iff `h = v ∨ h = -v`),
-       `V'(v) = 0`, `V''(v) = 2 λ v² > 0`, and `V''(v) / v² = 2 λ`.
-    2. Exact pNGB Coleman-Weinberg trigonometric stability: for all `α > 0, β > 0, f > 0` with
-       `ξ := α / (2 β) < 1`, `V_CW(h) - (-α² / (4 β)) = β (sin²(h/f) - ξ)² ≥ 0`, exact physical
-       mass squared `m_H² = (8 β / f²) ξ (1 - ξ) > 0`, and `m_H² / (f² ξ) = (8 β / f⁴)(1 - ξ)`.
-    3. Direct bridge to `Vibe.thm_fhc_dilute_ustar_z3_dephasing_and_radion` (`Z₃` dephasing norm
-       `1 - 3 ρ + 3 ρ²` at `ρ = 1/20`) plus exact PDG 2026 Higgs-to-VEV brackets
-       `0.508 < m_H / v_EW < 0.509` and `0.129 < m_H² / (2 v_EW²) < 0.130`. -/
+/-- Exact first derivative `V_CW'(h) = (2/f) sin(h/f) cos(h/f) (2 β sin²(h/f) - α)`. -/
+noncomputable def f10PngbCwV1 (alpha beta f h : ℝ) : ℝ :=
+  (2 / f) * Real.sin (h / f) * Real.cos (h / f) * (2 * beta * Real.sin (h / f) ^ 2 - alpha)
+
+/-- Exact second derivative `V_CW''(h)` of `f10PngbCwV`. -/
+noncomputable def f10PngbCwV2 (alpha beta f h : ℝ) : ℝ :=
+  (2 / f ^ 2) *
+    (2 * beta * (3 * Real.sin (h / f) ^ 2 * Real.cos (h / f) ^ 2 - Real.sin (h / f) ^ 4) -
+      alpha * (Real.cos (h / f) ^ 2 - Real.sin (h / f) ^ 2))
+
+/-- Symmetric `1 ↔ 2` two-branch `ℤ₃` lattice order parameter
+    `(1 - ρ) + (ρ / 2) ω + (ρ / 2) ω²`, reconciling the `ℤ₂`-symmetric 4D `D₄` Potts/clock
+    magnetization `|1 - 3 ρ / 2|` with the single-branch phase norm `|1 - ρ + ρ ω|`. -/
+noncomputable def f10Z3SymOrderParam (ρ : ℝ) : ℂ :=
+  ((1 - ρ : ℝ) : ℂ) + ((ρ / 2 : ℝ) : ℂ) * mlOmegaC + ((ρ / 2 : ℝ) : ℂ) * mlOmegaC2
+
+/-- Headline 3 (`WP-5`: Mathlib-Differentiated CW / Radion Mexican-Hat Stability & Reconciled `ℤ₃` Magnetization):
+    1. **Mathlib `HasDerivAt` Mexican-Hat Stability:** For all `λ > 0, v > 0`, proves via
+       `HasDerivAt` that `(f10MexicanHatV lam v)' = f10MexicanHatV1 lam v` and
+       `(f10MexicanHatV1 lam v)' = f10MexicanHatV2 lam v` everywhere on `ℝ`, global minimization
+       `V(h) - V(v) = (λ / 4) (h² - v²)² ≥ 0` (equality iff `h = ±v`), stationarity
+       `HasDerivAt (f10MexicanHatV lam v) 0 v`, and positive curvature `V''(v) = 2 λ v² > 0`.
+    2. **Mathlib `HasDerivAt` pNGB Coleman-Weinberg Stability:** For all `α > 0, β > 0, f > 0`
+       with `ξ := α / (2 β) ∈ (0, 1)`, proves via `HasDerivAt` that
+       `(f10PngbCwV α β f)' = f10PngbCwV1 α β f` and `(f10PngbCwV1 α β f)' = f10PngbCwV2 α β f`
+       everywhere on `ℝ`, proves global minimization `V_CW(h) - (-α²/(4β)) = β (sin²(h/f) - ξ)² ≥ 0`,
+       and at EVERY minimum `h_*` with `sin²(h_*/f) = ξ` proves `V_CW'(h_*) = 0`,
+       `HasDerivAt (f10PngbCwV α β f) 0 h_*`, and exact curvature
+       `V_CW''(h_*) = m_H² = (8 β / f²) ξ (1 - ξ) > 0` (specializing to `8 β ξ (1 - ξ)` at `f = 1`).
+    3. **Reconciled `ℤ₃` Magnetization & PDG 2026 Brackets:** Proves BOTH the single-branch phase
+       norm `|(1 - ρ) + ρ ω|² = 1 - 3 ρ + 3 ρ²` (`343/400` at `ρ = 1/20`) AND the `1 ↔ 2`
+       symmetric lattice magnetization `f10Z3SymOrderParam ρ = 1 - 3 ρ / 2` with modulus
+       `|1 - 3 ρ / 2|`, differing in squared norm by exactly `3 (ρ / 2)²`, alongside the PDG 2026
+       Higgs-to-VEV brackets `0.508 < m_H / v_EW < 0.509` and `0.129 < m_H² / (2 v_EW²) < 0.130`. -/
 theorem thm_f10_mf_cw_radion_mexican_hat_stability :
     (∀ (lam v : ℝ), 0 < lam → 0 < v →
+      (∀ h : ℝ,
+        HasDerivAt (f10MexicanHatV lam v) (f10MexicanHatV1 lam v h) h ∧
+        HasDerivAt (f10MexicanHatV1 lam v) (f10MexicanHatV2 lam v h) h) ∧
       (∀ h : ℝ,
         f10MexicanHatV lam v h - f10MexicanHatV lam v v = (lam / 4) * (h ^ 2 - v ^ 2) ^ 2 ∧
         f10MexicanHatV lam v v ≤ f10MexicanHatV lam v h ∧
         (f10MexicanHatV lam v h = f10MexicanHatV lam v v ↔ h = v ∨ h = -v)) ∧
+      HasDerivAt (f10MexicanHatV lam v) 0 v ∧
       f10MexicanHatV1 lam v v = 0 ∧
       f10MexicanHatV2 lam v v = 2 * lam * v ^ 2 ∧
       0 < f10MexicanHatV2 lam v v ∧
@@ -623,29 +651,70 @@ theorem thm_f10_mf_cw_radion_mexican_hat_stability :
       let mH2 := (8 * beta / f ^ 2) * xi * (1 - xi)
       0 < xi ∧ xi < 1 ∧
       (∀ h : ℝ,
+        HasDerivAt (f10PngbCwV alpha beta f) (f10PngbCwV1 alpha beta f h) h ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) (f10PngbCwV2 alpha beta f h) h) ∧
+      (∀ h : ℝ,
         f10PngbCwV alpha beta f h - (-(alpha ^ 2 / (4 * beta))) =
           beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 ∧
         -(alpha ^ 2 / (4 * beta)) ≤ f10PngbCwV alpha beta f h) ∧
+      (∀ hStar : ℝ, Real.sin (hStar / f) ^ 2 = xi →
+        f10PngbCwV1 alpha beta f hStar = 0 ∧
+        HasDerivAt (f10PngbCwV alpha beta f) 0 hStar ∧
+        f10PngbCwV2 alpha beta f hStar = mH2 ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) mH2 hStar) ∧
       0 < mH2 ∧
       mH2 / (f ^ 2 * xi) = (8 * beta / f ^ 4) * (1 - xi)) ∧
-    (fhcZ3DephaseSq (1 / 20) = 343 / 400 ∧
+    ((∀ ρ : ℝ,
+        Complex.normSq (((1 - ρ : ℝ) : ℂ) + (ρ : ℂ) * mlOmegaC) = 1 - 3 * ρ + 3 * ρ ^ 2 ∧
+        f10Z3SymOrderParam ρ = ((1 - 3 * ρ / 2 : ℝ) : ℂ) ∧
+        Complex.normSq (f10Z3SymOrderParam ρ) = (1 - 3 * ρ / 2) ^ 2 ∧
+        Real.sqrt (Complex.normSq (f10Z3SymOrderParam ρ)) = |1 - 3 * ρ / 2| ∧
+        fhcZ3DephaseSq ρ - Complex.normSq (f10Z3SymOrderParam ρ) = 3 * (ρ / 2) ^ 2) ∧
+      fhcZ3DephaseSq (1 / 20) = 343 / 400 ∧
       (508 / 1000 : ℝ) < (1251309438 / 10000000 : ℝ) / (2462196508 / 10000000 : ℝ) ∧
       (1251309438 / 10000000 : ℝ) / (2462196508 / 10000000 : ℝ) < (509 / 1000 : ℝ) ∧
       (129 / 1000 : ℝ) < (1251309438 / 10000000 : ℝ) ^ 2 / (2 * (2462196508 / 10000000 : ℝ) ^ 2) ∧
       (1251309438 / 10000000 : ℝ) ^ 2 / (2 * (2462196508 / 10000000 : ℝ) ^ 2) < (130 / 1000 : ℝ)) := by
   have hMex : ∀ (lam v : ℝ), 0 < lam → 0 < v →
       (∀ h : ℝ,
+        HasDerivAt (f10MexicanHatV lam v) (f10MexicanHatV1 lam v h) h ∧
+        HasDerivAt (f10MexicanHatV1 lam v) (f10MexicanHatV2 lam v h) h) ∧
+      (∀ h : ℝ,
         f10MexicanHatV lam v h - f10MexicanHatV lam v v = (lam / 4) * (h ^ 2 - v ^ 2) ^ 2 ∧
         f10MexicanHatV lam v v ≤ f10MexicanHatV lam v h ∧
         (f10MexicanHatV lam v h = f10MexicanHatV lam v v ↔ h = v ∨ h = -v)) ∧
+      HasDerivAt (f10MexicanHatV lam v) 0 v ∧
       f10MexicanHatV1 lam v v = 0 ∧
       f10MexicanHatV2 lam v v = 2 * lam * v ^ 2 ∧
       0 < f10MexicanHatV2 lam v v ∧
       f10MexicanHatV2 lam v v / v ^ 2 = 2 * lam := by
     intro lam v hLam hv
+    have hDeriv : ∀ h : ℝ,
+        HasDerivAt (f10MexicanHatV lam v) (f10MexicanHatV1 lam v h) h ∧
+        HasDerivAt (f10MexicanHatV1 lam v) (f10MexicanHatV2 lam v h) h := by
+      intro h
+      refine ⟨?_, ?_⟩
+      · have h1 := (hasDerivAt_pow 2 h).const_mul (-(1 / 2) * (lam * v ^ 2))
+        have h2 := (hasDerivAt_pow 4 h).const_mul ((1 / 4) * lam)
+        have hAll := h1.fun_add h2
+        refine hAll.congr_deriv ?_
+        unfold f10MexicanHatV1
+        norm_num
+        ring
+      · have h1 := (hasDerivAt_id' h).const_mul (-(lam * v ^ 2))
+        have h2 := (hasDerivAt_pow 3 h).const_mul lam
+        have hAll := h1.fun_add h2
+        refine hAll.congr_deriv ?_
+        unfold f10MexicanHatV2
+        norm_num
+        ring
     have hV1 : f10MexicanHatV1 lam v v = 0 := by
       unfold f10MexicanHatV1
       ring
+    have hStat : HasDerivAt (f10MexicanHatV lam v) 0 v := by
+      have hDv := (hDeriv v).1
+      rw [hV1] at hDv
+      exact hDv
     have hV2 : f10MexicanHatV2 lam v v = 2 * lam * v ^ 2 := by
       unfold f10MexicanHatV2
       ring
@@ -656,7 +725,7 @@ theorem thm_f10_mf_cw_radion_mexican_hat_stability :
       rw [hV2]
       have hv2Ne : v ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hv)
       field_simp [hv2Ne]
-    refine ⟨?_, hV1, hV2, hV2Pos, hRatio⟩
+    refine ⟨hDeriv, ?_, hStat, hV1, hV2, hV2Pos, hRatio⟩
     intro h
     have hDiff : f10MexicanHatV lam v h - f10MexicanHatV lam v v = (lam / 4) * (h ^ 2 - v ^ 2) ^ 2 := by
       unfold f10MexicanHatV
@@ -683,39 +752,156 @@ theorem thm_f10_mf_cw_radion_mexican_hat_stability :
       let mH2 := (8 * beta / f ^ 2) * xi * (1 - xi)
       0 < xi ∧ xi < 1 ∧
       (∀ h : ℝ,
+        HasDerivAt (f10PngbCwV alpha beta f) (f10PngbCwV1 alpha beta f h) h ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) (f10PngbCwV2 alpha beta f h) h) ∧
+      (∀ h : ℝ,
         f10PngbCwV alpha beta f h - (-(alpha ^ 2 / (4 * beta))) =
           beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 ∧
         -(alpha ^ 2 / (4 * beta)) ≤ f10PngbCwV alpha beta f h) ∧
+      (∀ hStar : ℝ, Real.sin (hStar / f) ^ 2 = xi →
+        f10PngbCwV1 alpha beta f hStar = 0 ∧
+        HasDerivAt (f10PngbCwV alpha beta f) 0 hStar ∧
+        f10PngbCwV2 alpha beta f hStar = mH2 ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) mH2 hStar) ∧
       0 < mH2 ∧
       mH2 / (f ^ 2 * xi) = (8 * beta / f ^ 4) * (1 - xi) := by
     intro alpha beta f hA hB hf hAB xi mH2
+    have hBNe : beta ≠ 0 := ne_of_gt hB
+    have hfNe : f ≠ 0 := ne_of_gt hf
     have hXiPos : 0 < xi := div_pos hA (by linarith)
     have hXiLt1 : xi < 1 := (div_lt_one (by linarith : (0 : ℝ) < 2 * beta)).mpr hAB
     have h1SubPos : 0 < 1 - xi := by linarith
+    have hCwDeriv : ∀ h : ℝ,
+        HasDerivAt (f10PngbCwV alpha beta f) (f10PngbCwV1 alpha beta f h) h ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) (f10PngbCwV2 alpha beta f h) h := by
+      intro h
+      have hU : HasDerivAt (fun x : ℝ => x / f) (1 / f) h :=
+        (hasDerivAt_id' h).div_const f
+      have hS : HasDerivAt (fun x : ℝ => Real.sin (x / f))
+          (Real.cos (h / f) * (1 / f)) h := hU.sin
+      have hC : HasDerivAt (fun x : ℝ => Real.cos (x / f))
+          (-Real.sin (h / f) * (1 / f)) h := hU.cos
+      have hS2 : HasDerivAt (fun x : ℝ => Real.sin (x / f) ^ 2)
+          (2 * Real.sin (h / f) * Real.cos (h / f) / f) h := by
+        have hEq : (fun x : ℝ => Real.sin (x / f) ^ 2) =
+            (fun x : ℝ => Real.sin (x / f) * Real.sin (x / f)) := by
+          ext x
+          ring
+        rw [hEq]
+        exact (hS.fun_mul hS).congr_deriv (by ring)
+      have hS4 : HasDerivAt (fun x : ℝ => Real.sin (x / f) ^ 4)
+          (4 * Real.sin (h / f) ^ 3 * Real.cos (h / f) / f) h := by
+        have hEq : (fun x : ℝ => Real.sin (x / f) ^ 4) =
+            (fun x : ℝ => Real.sin (x / f) ^ 2 * Real.sin (x / f) ^ 2) := by
+          ext x
+          ring
+        rw [hEq]
+        exact (hS2.fun_mul hS2).congr_deriv (by ring)
+      refine ⟨?_, ?_⟩
+      · have hAll := (hS2.const_mul (-alpha)).fun_add (hS4.const_mul beta)
+        refine hAll.congr_deriv ?_
+        unfold f10PngbCwV1
+        ring
+      · have hSC := hS.fun_mul hC
+        have hS3C := hS2.fun_mul hSC
+        have hEqV1 : f10PngbCwV1 alpha beta f =
+            (fun x : ℝ =>
+              (4 * beta / f) * (Real.sin (x / f) ^ 2 * (Real.sin (x / f) * Real.cos (x / f))) -
+              (2 * alpha / f) * (Real.sin (x / f) * Real.cos (x / f))) := by
+          ext x
+          unfold f10PngbCwV1
+          ring
+        rw [hEqV1]
+        have hAll := (hS3C.const_mul (4 * beta / f)).fun_sub (hSC.const_mul (2 * alpha / f))
+        refine hAll.congr_deriv ?_
+        unfold f10PngbCwV2
+        field_simp [hfNe]
+        ring
+    have hCwGlobal : ∀ h : ℝ,
+        f10PngbCwV alpha beta f h - (-(alpha ^ 2 / (4 * beta))) =
+          beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 ∧
+        -(alpha ^ 2 / (4 * beta)) ≤ f10PngbCwV alpha beta f h := by
+      intro h
+      have hDiff : f10PngbCwV alpha beta f h - (-(alpha ^ 2 / (4 * beta))) =
+          beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 := by
+        unfold f10PngbCwV
+        dsimp only [xi]
+        field_simp [hBNe]
+        ring
+      have hGe : -(alpha ^ 2 / (4 * beta)) ≤ f10PngbCwV alpha beta f h := by
+        have hSq : 0 ≤ beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 := by positivity
+        linarith
+      exact ⟨hDiff, hGe⟩
+    have hCwMin : ∀ hStar : ℝ, Real.sin (hStar / f) ^ 2 = xi →
+        f10PngbCwV1 alpha beta f hStar = 0 ∧
+        HasDerivAt (f10PngbCwV alpha beta f) 0 hStar ∧
+        f10PngbCwV2 alpha beta f hStar = mH2 ∧
+        HasDerivAt (f10PngbCwV1 alpha beta f) mH2 hStar := by
+      intro hStar hSin2
+      have hV1Zero : f10PngbCwV1 alpha beta f hStar = 0 := by
+        unfold f10PngbCwV1
+        rw [hSin2]
+        dsimp only [xi]
+        field_simp [hfNe, hBNe]
+        ring
+      have hStat : HasDerivAt (f10PngbCwV alpha beta f) 0 hStar := by
+        have hD := (hCwDeriv hStar).1
+        rw [hV1Zero] at hD
+        exact hD
+      have hCos2 : Real.cos (hStar / f) ^ 2 = 1 - xi := by
+        linarith [Real.sin_sq_add_cos_sq (hStar / f)]
+      have hSin4 : Real.sin (hStar / f) ^ 4 = xi ^ 2 := by
+        rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hSin2]
+      have hV2Eq : f10PngbCwV2 alpha beta f hStar = mH2 := by
+        unfold f10PngbCwV2
+        rw [hSin4, hSin2, hCos2]
+        dsimp only [mH2, xi]
+        field_simp [hfNe, hBNe]
+        ring
+      have hCurv : HasDerivAt (f10PngbCwV1 alpha beta f) mH2 hStar := by
+        have hD2 := (hCwDeriv hStar).2
+        rw [hV2Eq] at hD2
+        exact hD2
+      exact ⟨hV1Zero, hStat, hV2Eq, hCurv⟩
     have hMH2Pos : 0 < mH2 := by
       dsimp only [mH2]
       positivity
     have hMH2Ratio : mH2 / (f ^ 2 * xi) = (8 * beta / f ^ 4) * (1 - xi) := by
       dsimp only [mH2]
-      have hfNe : f ≠ 0 := ne_of_gt hf
       have hXiNe : xi ≠ 0 := ne_of_gt hXiPos
       field_simp [hfNe, hXiNe]
-    refine ⟨hXiPos, hXiLt1, ?_, hMH2Pos, hMH2Ratio⟩
-    intro h
-    have hDiff : f10PngbCwV alpha beta f h - (-(alpha ^ 2 / (4 * beta))) =
-        beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 := by
-      unfold f10PngbCwV
-      dsimp only [xi]
-      have hBNe : beta ≠ 0 := ne_of_gt hB
-      field_simp [hBNe]
       ring
-    have hGe : -(alpha ^ 2 / (4 * beta)) ≤ f10PngbCwV alpha beta f h := by
-      have hSq : 0 ≤ beta * (Real.sin (h / f) ^ 2 - xi) ^ 2 := by positivity
-      linarith
-    exact ⟨hDiff, hGe⟩
+    exact ⟨hXiPos, hXiLt1, hCwDeriv, hCwGlobal, hCwMin, hMH2Pos, hMH2Ratio⟩
+  have hZ3Reconcile : ∀ ρ : ℝ,
+      Complex.normSq (((1 - ρ : ℝ) : ℂ) + (ρ : ℂ) * mlOmegaC) = 1 - 3 * ρ + 3 * ρ ^ 2 ∧
+      f10Z3SymOrderParam ρ = ((1 - 3 * ρ / 2 : ℝ) : ℂ) ∧
+      Complex.normSq (f10Z3SymOrderParam ρ) = (1 - 3 * ρ / 2) ^ 2 ∧
+      Real.sqrt (Complex.normSq (f10Z3SymOrderParam ρ)) = |1 - 3 * ρ / 2| ∧
+      fhcZ3DephaseSq ρ - Complex.normSq (f10Z3SymOrderParam ρ) = 3 * (ρ / 2) ^ 2 := by
+    intro ρ
+    have hSingle : Complex.normSq (((1 - ρ : ℝ) : ℂ) + (ρ : ℂ) * mlOmegaC) =
+        1 - 3 * ρ + 3 * ρ ^ 2 :=
+      thm_fhc_dilute_ustar_z3_dephasing_and_radion.2.1 ρ
+    have hWSum : mlOmegaC + mlOmegaC2 + 1 = 0 :=
+      thm_ml_2tr_character_table_and_rank1_origin.2.1.2.2
+    have hSymEq : f10Z3SymOrderParam ρ = ((1 - 3 * ρ / 2 : ℝ) : ℂ) := by
+      unfold f10Z3SymOrderParam
+      push_cast
+      linear_combination ((ρ : ℂ) / 2) * hWSum
+    have hSymSq : Complex.normSq (f10Z3SymOrderParam ρ) = (1 - 3 * ρ / 2) ^ 2 := by
+      rw [hSymEq]
+      simp [Complex.normSq_apply]
+      ring
+    have hSymAbs : Real.sqrt (Complex.normSq (f10Z3SymOrderParam ρ)) = |1 - 3 * ρ / 2| := by
+      rw [hSymSq, Real.sqrt_sq_eq_abs]
+    have hGap : fhcZ3DephaseSq ρ - Complex.normSq (f10Z3SymOrderParam ρ) = 3 * (ρ / 2) ^ 2 := by
+      rw [hSymSq]
+      unfold fhcZ3DephaseSq
+      ring
+    exact ⟨hSingle, hSymEq, hSymSq, hSymAbs, hGap⟩
   have hZ3 : fhcZ3DephaseSq (1 / 20) = 343 / 400 :=
     thm_fhc_dilute_ustar_z3_dephasing_and_radion.2.2.2.1.1
-  exact ⟨hMex, hCw, ⟨hZ3, by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
+  exact ⟨hMex, hCw, ⟨hZ3Reconcile, hZ3, by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
 
 
 /-! ## Section 4: Nelson-Barr Determinant Reality & 1-Loop / 2-Loop Neutron EDM Protection -/
@@ -961,18 +1147,25 @@ theorem thm_f10_mf_sakharov_unitary_negative_controls :
 /-! ## Section 6: Honest Tier A / Tier B / Tier C Modular Flavor, Higgs & Baryogenesis Boundary -/
 
 /-- Headline 6 (`Phase 10 Track 10F` Honest Tier-C Epistemic Boundary):
-    Cleanly separates certified Tier A structure from open Tier C dynamical derivations:
+    Cleanly separates certified Tier A structure from substantive Tier C dynamical obstructions:
     1. **Tier A Certified Core:** Exact Eisenstein `S T` fixed point `(-1)/(ω + 1) = ω`,
-       dynamical zero-mode MDL elimination `2 ln 1 = 0 < 28 < 2 ln 1,225,125`, CW Mexican-hat
-       curvature ratio `V''(v) / v² = 2 λ`, sequestered Nelson-Barr EDM protection
-       `d_n < 1.8 × 10⁻²⁶ e·cm`, and unitary `C`-symmetry zero no-go.
-    2. **Tier C Modular Scale Underdetermination:** Any two nonzero overall Yukawa prefactors
-       `α₁ ≠ α₂` yield identical dimensionless entry ratios `(α₁ a) / (α₁ b) = (α₂ a) / (α₂ b)`
-       while shifting physical masses, proving finite modular `A₄` symmetry alone leaves continuous
-       `τ ∈ ℍ` and overall `O(1)` superpotential couplings open at Tier C.
-    3. **Tier C Residual Electroweak Tuning Lower Bound:** Whenever LHC VLQ and oblique bounds
-       enforce `f² > 20 v²` (`v > 0, f > 0`), the pNGB misalignment `ξ = v² / f²` satisfies
-       `0 < ξ < 1 / 20`, forcing Barbieri-Giudice electroweak tuning `Δ_BG = 1 / ξ > 20`.
+       dynamical zero-mode MDL elimination `2 ln 1 = 0 < 28 < 2 ln 1,225,125`, and general BIC
+       complexity monotonicity `k₁ < k₂ → k₁ ln N < k₂ ln N` (`N ≥ 2`).
+    2. **Tier C Yukawa Matrix Scale-Invariance & Overall Mass-Scale Underdetermination:**
+       For ANY `3 × 3` complex Yukawa matrix `M` with Hermitian eigen-decomposition
+       `Uᴴ (Mᴴ M) U = diag(λ₁, λ₂, λ₃)` and ANY positive real rescaling `c > 0`, `M_c := c • M`
+       satisfies `det(M_c) = c³ det M`, `M_cᴴ M_c = c² (Mᴴ M)`, exact same diagonalizing unitary
+       `U` (`Uᴴ (M_cᴴ M_c) U = diag(c² λ_i)`), identically invariant dimensionless mass ratios
+       `(c² λ_i) / (c² λ_j) = λ_i / λ_j`, yet shifted physical eigenvalues `c² λ_i ≠ λ_i` for
+       `c ≠ 1`, proving dimensionless flavor ratios and mixing angles algebraically fail to fix
+       the overall Yukawa / electroweak scale `v_EW`.
+    3. **Tier C Exact `HasDerivAt` Barbieri-Giudice Fine-Tuning Theorem:**
+       For the pNGB Higgs potential `V(θ) = -α sin²θ + β sin⁴θ` at the EWSB minimum
+       `ξ(α) = α / (2 β) ∈ (0, 1)` with bare radiative cancellation `α = α_+ - α_-`:
+       proves via Mathlib `HasDerivAt` that `dξ/dα = 1 / (2 β)` and `Δ_BG(α) = |(α / ξ) dξ/dα| = 1`,
+       while in the bare radiative splitting `dξ/dα_+ = 1 / (2 β)` gives exact sensitivity
+       `Δ_BG(α_+) = |(α_+ / ξ) dξ/dα_+| = α_+ / (α_+ - α_-) = (α_+ / β) / (2 ξ)`, forcing
+       `Δ_BG(α_+) ≥ 1 / (2 ξ)` whenever `α_+ ≥ β` (so `ξ < 1/20` forces `Δ_BG(α_+) > 10`).
     4. **Tier C Global Neutrality vs `ΔB ≠ 0` Separation:** Under any charge-conserving unitary
        evolution (`U† U = 1`, `U Q = Q U`), an initially neutral state `Tr(ρ₀ Q) = 0` keeps
        `Tr(U^t ρ₀ (U†)^t Q) = 0` for EVERY `t : ℕ`, separating local chiral domain-wall charge
@@ -981,45 +1174,149 @@ theorem thm_f10_mf_tier_c_honest_boundary :
     ((-1 : ℂ) / (mlOmegaC + 1) = mlOmegaC ∧
       (2 : ℝ) * Real.log 1 = 0 ∧
       (28 : ℝ) < 2 * Real.log (1225125 : ℝ) ∧
-      f10BicWithMdl 5 11 (55 / 10) 1 < 11 * Real.log 11) ∧
-    (∀ (α1 α2 a b : ℝ), α1 ≠ 0 → α2 ≠ 0 → b ≠ 0 →
-      (α1 * a) / (α1 * b) = (α2 * a) / (α2 * b)) ∧
-    (∀ (v f : ℝ), 0 < v → 0 < f → 20 * v ^ 2 < f ^ 2 →
-      let xi := v ^ 2 / f ^ 2
-      0 < xi ∧ xi < 1 / 20 ∧ 20 < 1 / xi) ∧
+      (∀ k1 k2 nObs : ℝ, 2 ≤ nObs → k1 < k2 → k1 * Real.log nObs < k2 * Real.log nObs)) ∧
+    (∀ (M U : Matrix (Fin 3) (Fin 3) ℂ) (lam : Fin 3 → ℝ) (c : ℝ),
+      0 < c →
+      Uᴴ * (Mᴴ * M) * U = Matrix.diagonal (fun i => (lam i : ℂ)) →
+      let Mc : Matrix (Fin 3) (Fin 3) ℂ := (c : ℂ) • M
+      Mc.det = (c : ℂ) ^ 3 * M.det ∧
+      Mcᴴ * Mc = ((c ^ 2 : ℝ) : ℂ) • (Mᴴ * M) ∧
+      Uᴴ * (Mcᴴ * Mc) * U = Matrix.diagonal (fun i => ((c ^ 2 * lam i : ℝ) : ℂ)) ∧
+      (∀ i j : Fin 3, lam j ≠ 0 → (c ^ 2 * lam i) / (c ^ 2 * lam j) = lam i / lam j) ∧
+      (∀ i : Fin 3, lam i ≠ 0 → c ≠ 1 → c ^ 2 * lam i ≠ lam i)) ∧
+    (∀ (alphaPlus alphaMinus beta : ℝ),
+      0 < beta → 0 < alphaPlus - alphaMinus → alphaPlus - alphaMinus < 2 * beta →
+      let alpha := alphaPlus - alphaMinus
+      let xi := alpha / (2 * beta)
+      0 < xi ∧ xi < 1 ∧
+      HasDerivAt (fun a : ℝ => a / (2 * beta)) (1 / (2 * beta)) alpha ∧
+      |(alpha / xi) * (1 / (2 * beta))| = 1 ∧
+      HasDerivAt (fun aPlus : ℝ => (aPlus - alphaMinus) / (2 * beta)) (1 / (2 * beta)) alphaPlus ∧
+      (0 < alphaPlus →
+        |(alphaPlus / xi) * (1 / (2 * beta))| = alphaPlus / (alphaPlus - alphaMinus) ∧
+        |(alphaPlus / xi) * (1 / (2 * beta))| = (alphaPlus / beta) / (2 * xi)) ∧
+      (beta ≤ alphaPlus →
+        1 / (2 * xi) ≤ |(alphaPlus / xi) * (1 / (2 * beta))| ∧
+        (xi < 1 / 20 → (10 : ℝ) < |(alphaPlus / xi) * (1 / (2 * beta))|))) ∧
     (∀ (n t : ℕ) (U Udag rho0 Q : Matrix (Fin n) (Fin n) ℂ),
       Udag * U = 1 →
       U * Q = Q * U →
       Matrix.trace (rho0 * Q) = 0 →
       Matrix.trace (U ^ t * rho0 * Udag ^ t * Q) = 0) := by
+  have hP5 := thm_f10_mf_zero_mode_overlap_and_mdl_elimination.2.2.2.2
   have hCore : (-1 : ℂ) / (mlOmegaC + 1) = mlOmegaC ∧
       (2 : ℝ) * Real.log 1 = 0 ∧
       (28 : ℝ) < 2 * Real.log (1225125 : ℝ) ∧
-      f10BicWithMdl 5 11 (55 / 10) 1 < 11 * Real.log 11 :=
+      (∀ k1 k2 nObs : ℝ, 2 ≤ nObs → k1 < k2 → k1 * Real.log nObs < k2 * Real.log nObs) :=
     ⟨thm_f10_mf_eisenstein_modular_fixed_point.2.1.2.2.2.2.1,
-     thm_f10_mf_zero_mode_overlap_and_mdl_elimination.2.2.2.1,
-     thm_f10_mf_zero_mode_overlap_and_mdl_elimination.2.2.2.2.2.1,
-     thm_f10_mf_zero_mode_overlap_and_mdl_elimination.2.2.2.2.2.2⟩
-  have hScale : ∀ (α1 α2 a b : ℝ), α1 ≠ 0 → α2 ≠ 0 → b ≠ 0 →
-      (α1 * a) / (α1 * b) = (α2 * a) / (α2 * b) := by
-    intro α1 α2 a b h1 h2 hb
-    field_simp [h1, h2, hb]
-  have hTune : ∀ (v f : ℝ), 0 < v → 0 < f → 20 * v ^ 2 < f ^ 2 →
-      let xi := v ^ 2 / f ^ 2
-      0 < xi ∧ xi < 1 / 20 ∧ 20 < 1 / xi := by
-    intro v f hv hf hBound xi
-    have hv2Pos : 0 < v ^ 2 := sq_pos_of_pos hv
-    have hf2Pos : 0 < f ^ 2 := sq_pos_of_pos hf
-    have hXiPos : 0 < xi := div_pos hv2Pos hf2Pos
-    have hXiLt : xi < 1 / 20 := by
-      dsimp only [xi]
-      rw [div_lt_div_iff₀ hf2Pos (by norm_num : (0 : ℝ) < 20)]
+     hP5.1, hP5.2.2.1, hP5.2.2.2.2.1⟩
+  have hScale : ∀ (M U : Matrix (Fin 3) (Fin 3) ℂ) (lam : Fin 3 → ℝ) (c : ℝ),
+      0 < c →
+      Uᴴ * (Mᴴ * M) * U = Matrix.diagonal (fun i => (lam i : ℂ)) →
+      let Mc : Matrix (Fin 3) (Fin 3) ℂ := (c : ℂ) • M
+      Mc.det = (c : ℂ) ^ 3 * M.det ∧
+      Mcᴴ * Mc = ((c ^ 2 : ℝ) : ℂ) • (Mᴴ * M) ∧
+      Uᴴ * (Mcᴴ * Mc) * U = Matrix.diagonal (fun i => ((c ^ 2 * lam i : ℝ) : ℂ)) ∧
+      (∀ i j : Fin 3, lam j ≠ 0 → (c ^ 2 * lam i) / (c ^ 2 * lam j) = lam i / lam j) ∧
+      (∀ i : Fin 3, lam i ≠ 0 → c ≠ 1 → c ^ 2 * lam i ≠ lam i) := by
+    intro M U lam c hc hU Mc
+    have hDet : Mc.det = (c : ℂ) ^ 3 * M.det := by
+      dsimp only [Mc]
+      rw [Matrix.det_smul, Fintype.card_fin]
+    have hMcH : Mcᴴ = (c : ℂ) • Mᴴ := by
+      ext i j
+      simp [Mc, Matrix.conjTranspose_apply, Matrix.smul_apply, smul_eq_mul, Complex.star_def,
+        Complex.conj_ofReal]
+      ring
+    have hGram : Mcᴴ * Mc = ((c ^ 2 : ℝ) : ℂ) • (Mᴴ * M) := by
+      rw [hMcH]
+      dsimp only [Mc]
+      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.ofReal_pow, sq]
+    have hDiag : Uᴴ * (Mcᴴ * Mc) * U = Matrix.diagonal (fun i => ((c ^ 2 * lam i : ℝ) : ℂ)) := by
+      rw [hGram, Matrix.mul_smul, Matrix.smul_mul, hU]
+      ext i j
+      by_cases hij : i = j
+      · subst hij
+        simp [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul, Complex.ofReal_mul]
+      · simp [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul, hij]
+    have hRatio : ∀ i j : Fin 3, lam j ≠ 0 → (c ^ 2 * lam i) / (c ^ 2 * lam j) = lam i / lam j := by
+      intro i j hj
+      have hc2 : c ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hc)
+      field_simp [hc2, hj]
+      ring
+    have hShift : ∀ i : Fin 3, lam i ≠ 0 → c ≠ 1 → c ^ 2 * lam i ≠ lam i := by
+      intro i hi hc1 hEq
+      have hC2 : c ^ 2 = 1 := by
+        apply mul_right_cancel₀ hi
+        linarith
+      have hFac : (c - 1) * (c + 1) = 0 := by linear_combination hC2
+      rcases mul_eq_zero.mp hFac with hSub | hAdd
+      · exact hc1 (by linarith)
+      · linarith
+    exact ⟨hDet, hGram, hDiag, hRatio, hShift⟩
+  have hBgTune : ∀ (alphaPlus alphaMinus beta : ℝ),
+      0 < beta → 0 < alphaPlus - alphaMinus → alphaPlus - alphaMinus < 2 * beta →
+      let alpha := alphaPlus - alphaMinus
+      let xi := alpha / (2 * beta)
+      0 < xi ∧ xi < 1 ∧
+      HasDerivAt (fun a : ℝ => a / (2 * beta)) (1 / (2 * beta)) alpha ∧
+      |(alpha / xi) * (1 / (2 * beta))| = 1 ∧
+      HasDerivAt (fun aPlus : ℝ => (aPlus - alphaMinus) / (2 * beta)) (1 / (2 * beta)) alphaPlus ∧
+      (0 < alphaPlus →
+        |(alphaPlus / xi) * (1 / (2 * beta))| = alphaPlus / (alphaPlus - alphaMinus) ∧
+        |(alphaPlus / xi) * (1 / (2 * beta))| = (alphaPlus / beta) / (2 * xi)) ∧
+      (beta ≤ alphaPlus →
+        1 / (2 * xi) ≤ |(alphaPlus / xi) * (1 / (2 * beta))| ∧
+        (xi < 1 / 20 → (10 : ℝ) < |(alphaPlus / xi) * (1 / (2 * beta))|)) := by
+    intro alphaPlus alphaMinus beta hBeta hAlphaPos hAlphaLt alpha xi
+    have hBNe : beta ≠ 0 := ne_of_gt hBeta
+    have hSubNe : alphaPlus - alphaMinus ≠ 0 := ne_of_gt hAlphaPos
+    have hAlphaNe : alpha ≠ 0 := hSubNe
+    have hXiPos : 0 < xi := div_pos hAlphaPos (by linarith)
+    have hXiLt1 : xi < 1 := (div_lt_one (by linarith : (0 : ℝ) < 2 * beta)).mpr hAlphaLt
+    have hXiNe : xi ≠ 0 := ne_of_gt hXiPos
+    have hDAlpha : HasDerivAt (fun a : ℝ => a / (2 * beta)) (1 / (2 * beta)) alpha :=
+      (hasDerivAt_id' alpha).div_const (2 * beta)
+    have hNet : |(alpha / xi) * (1 / (2 * beta))| = 1 := by
+      have hVal : (alpha / xi) * (1 / (2 * beta)) = 1 := by
+        dsimp only [xi]
+        field_simp [hBNe, hAlphaNe]
+        ring
+      rw [hVal, abs_one]
+    have hDAPlus :
+        HasDerivAt (fun aPlus : ℝ => (aPlus - alphaMinus) / (2 * beta)) (1 / (2 * beta)) alphaPlus := by
+      have hSub := (hasDerivAt_id' alphaPlus).fun_sub (hasDerivAt_const alphaPlus alphaMinus)
+      refine (hSub.div_const (2 * beta)).congr_deriv ?_
+      ring
+    have hBare : 0 < alphaPlus →
+        |(alphaPlus / xi) * (1 / (2 * beta))| = alphaPlus / (alphaPlus - alphaMinus) ∧
+        |(alphaPlus / xi) * (1 / (2 * beta))| = (alphaPlus / beta) / (2 * xi) := by
+      intro hAPos
+      have hPos : 0 < (alphaPlus / xi) * (1 / (2 * beta)) := by positivity
+      rw [abs_of_pos hPos]
+      refine ⟨?_, ?_⟩
+      · dsimp only [xi, alpha]
+        field_simp [hBNe, hSubNe]
+        ring
+      · field_simp [hBNe, hXiNe]
+        ring
+    have hBound : beta ≤ alphaPlus →
+        1 / (2 * xi) ≤ |(alphaPlus / xi) * (1 / (2 * beta))| ∧
+        (xi < 1 / 20 → (10 : ℝ) < |(alphaPlus / xi) * (1 / (2 * beta))|) := by
+      intro hLe
+      have hAPos : 0 < alphaPlus := lt_of_lt_of_le hBeta hLe
+      rw [(hBare hAPos).2]
+      have hRatGe : 1 ≤ alphaPlus / beta := (one_le_div hBeta).mpr hLe
+      have h2XiPos : 0 < 2 * xi := by linarith
+      have hBgGe : 1 / (2 * xi) ≤ (alphaPlus / beta) / (2 * xi) :=
+        div_le_div_of_nonneg_right hRatGe (le_of_lt h2XiPos)
+      refine ⟨hBgGe, ?_⟩
+      intro hXiSmall
+      have hTenLt : (10 : ℝ) < 1 / (2 * xi) := by
+        rw [lt_div_iff₀ h2XiPos]
+        linarith
       linarith
-    have hBgGt : 20 < 1 / xi := by
-      dsimp only [xi]
-      rw [one_div_div, lt_div_iff₀ hv2Pos]
-      linarith
-    exact ⟨hXiPos, hXiLt, hBgGt⟩
+    exact ⟨hXiPos, hXiLt1, hDAlpha, hNet, hDAPlus, hBare, hBound⟩
   have hNeut : ∀ (n t : ℕ) (U Udag rho0 Q : Matrix (Fin n) (Fin n) ℂ),
       Udag * U = 1 →
       U * Q = Q * U →
@@ -1027,7 +1324,7 @@ theorem thm_f10_mf_tier_c_honest_boundary :
       Matrix.trace (U ^ t * rho0 * Udag ^ t * Q) = 0 := by
     intro n t U Udag rho0 Q hUnit hUQ hQ0
     rw [thm_f10_mf_sakharov_unitary_negative_controls.2.2.2 n t U Udag rho0 Q hUnit hUQ, hQ0]
-  exact ⟨hCore, hScale, hTune, hNeut⟩
+  exact ⟨hCore, hScale, hBgTune, hNeut⟩
 
 end Frontier10
 end Vibe

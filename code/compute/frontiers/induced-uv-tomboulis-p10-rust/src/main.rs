@@ -1205,13 +1205,14 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         });
     }
 
-    // Exhaustive scan over ALL integer N_heavy = 1..1000 Weyl 16s at canonical cutoff M a = 1.0
+    // Exhaustive scan over natural heavy multiplicity range N_heavy = 1..=100 Weyl 16s at canonical cutoff M a = 1.0
     // using true D_4 Wilson-Dirac fermion vacuum polarization I_fermion(D_4, 1.0)
+    // (Note: reaching 5.613 at M a = 1.0 requires ~1,298 Weyl 16 generations, far above any natural sector.)
     let mut best_n = 1usize;
     let mut min_sigma = f64::INFINITY;
     let mut any_within_5sigma = false;
     let step_per_weyl16 = (1.0 / (12.0 * PI * PI)) * i_ferm_at_ma1;
-    for n_int in 1..=1000 {
+    for n_int in 1..=100 {
         let inv_g0 = (n_int as f64) * step_per_weyl16;
         let diff = (inv_g0 - REQ_INV_G0_SQ_SO10_D4_VOL1).abs();
         let sig = (diff * SENSITIVITY_SLOPE_ALPHA_EM) / ALPHA_EM_INV_MZ_SIGMA;
@@ -1957,11 +1958,16 @@ struct RgStepSummary {
     step_k: usize,
     u1_migdal: f64,
     u1_kadanoff: f64,
-    sigma_eff_migdal_2k: f64,
-    sigma_eff_kadanoff_2k: f64,
+    log_u1_migdal: f64,
+    log_u1_kadanoff: f64,
+    sigma_eff_migdal_4k: f64,
+    sigma_eff_kadanoff_4k: f64,
     bracket_gap_u1: f64,
+    log_bracket_gap: f64,
     all_chars_positive_migdal: bool,
     all_chars_positive_kadanoff: bool,
+    migdal_log_space: bool,
+    kadanoff_log_space: bool,
 }
 
 struct GroupBetaFlow {
@@ -1971,9 +1977,14 @@ struct GroupBetaFlow {
     initial_u1: f64,
     final_u1_migdal: f64,
     final_u1_kadanoff: f64,
-    final_sigma_migdal_2k: f64,
-    final_sigma_kadanoff_2k: f64,
+    final_log_u1_migdal: f64,
+    final_log_u1_kadanoff: f64,
+    final_sigma_migdal_4k: f64,
+    final_sigma_kadanoff_4k: f64,
     max_bracket_gap_u1: f64,
+    max_log_inversion: f64,
+    sigma_4k_tail_rel_drift_migdal: f64,
+    sigma_4k_tail_rel_drift_kadanoff: f64,
     migdal_le_kadanoff_all_steps: bool,
     migdal_monotone_decay_all_steps: bool,
     kadanoff_confining_final: bool,
@@ -2000,6 +2011,18 @@ struct Part3Result {
     all_su3_confining_migdal: bool,
     all_su3_confining_kadanoff: bool,
     elapsed_ms: f64,
+}
+
+const STRONG_COUPLING_LOG_SWITCH: f64 = 1.0e-12;
+const BINOMIAL_DW_SWITCH: f64 = 0.25;
+
+#[inline]
+fn safe_exp_u1(log_u1: f64) -> f64 {
+    if log_u1 < -700.0 {
+        0.0
+    } else {
+        log_u1.exp()
+    }
 }
 
 fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f64, Vec<GroupBetaFlow>) {
@@ -2036,7 +2059,7 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
         }
     }
 
-    let project_u = |w_vals: &[f64]| -> (Vec<f64>, bool) {
+    let project_direct_u = |w_vals: &[f64]| -> (Vec<f64>, bool) {
         let mut a = vec![0.0; n_irrep];
         for r in 0..n_irrep {
             let mut s = 0.0;
@@ -2061,29 +2084,71 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
         (u, all_pos)
     };
 
-    let reconstruct_w = |u: &[f64]| -> Vec<f64> {
-        let mut w = vec![0.0; m_quad];
-        for r in 0..n_irrep {
+    // Exact bond-moving w -> w^4 in character basis with ZERO 1e-30 truncation cutoff:
+    // - When max_{r>=1} d_r |u_r| <= 0.25, subtract trivial r=0 constant 1 analytically BEFORE
+    //   quadrature: w(g) = 1 + dw(g), w(g)^4 - 1 = dw * (4 + dw * (6 + dw * (4 + dw))),
+    //   a_0 = 1 + <1, dw4>, a_r = <chi_r, dw4> for r >= 1 (zero 1 + tiny cancellation!).
+    // - When max_{r>=1} d_r |u_r| > 0.25, normalize by w(I) to prevent overflow on w^4.
+    let bond_move_pow4 = |u: &[f64]| -> (Vec<f64>, bool) {
+        let mut max_du = 0.0_f64;
+        for r in 1..n_irrep {
+            let dr = (r + 1) as f64;
+            max_du = max_du.max((dr * u[r]).abs());
+        }
+        let mut dw = vec![0.0; m_quad];
+        for r in 1..n_irrep {
             let coeff = ((r + 1) as f64) * u[r];
-            if coeff.abs() < 1e-30 {
+            if coeff == 0.0 {
                 continue;
             }
             let cr = &chi[r];
             for q in 0..m_quad {
-                w[q] += coeff * cr[q];
+                dw[q] += coeff * cr[q];
             }
         }
-        // Normalize by w(I) = sum (2j+1)^2 u_j to prevent overflow on w^4
-        let mut w_id = 0.0;
-        for r in 0..n_irrep {
-            let dr = (r + 1) as f64;
-            w_id += dr * dr * u[r];
+        if max_du <= BINOMIAL_DW_SWITCH {
+            let mut dw4 = vec![0.0; m_quad];
+            for q in 0..m_quad {
+                let d = dw[q];
+                dw4[q] = d * (4.0 + d * (6.0 + d * (4.0 + d)));
+            }
+            let mut int_dw4 = 0.0;
+            for q in 0..m_quad {
+                int_dw4 += weights[q] * dw4[q];
+            }
+            let a0 = 1.0 + int_dw4;
+            let mut all_pos = a0 > 0.0;
+            let mut u_new = vec![0.0; n_irrep];
+            u_new[0] = 1.0;
+            for r in 1..n_irrep {
+                let dr = (r + 1) as f64;
+                let cr = &chi[r];
+                let mut ar = 0.0;
+                for q in 0..m_quad {
+                    ar += weights[q] * cr[q] * dw4[q];
+                }
+                let ur = ar / (dr * a0);
+                if r <= max_2j_canon && ur < -1e-12 {
+                    all_pos = false;
+                }
+                u_new[r] = ur.max(0.0);
+            }
+            (u_new, all_pos)
+        } else {
+            let mut w_id = 1.0;
+            for r in 1..n_irrep {
+                let dr = (r + 1) as f64;
+                w_id += dr * dr * u[r];
+            }
+            let inv = 1.0 / w_id.max(1e-300);
+            let mut w4 = vec![0.0; m_quad];
+            for q in 0..m_quad {
+                let wq = ((1.0 + dw[q]) * inv).max(0.0);
+                let w2 = wq * wq;
+                w4[q] = w2 * w2;
+            }
+            project_direct_u(&w4)
         }
-        let inv = 1.0 / w_id.max(1e-300);
-        for q in 0..m_quad {
-            w[q] = (w[q] * inv).max(0.0);
-        }
-        w
     };
 
     let flows: Vec<GroupBetaFlow> = thread::scope(|s| {
@@ -2091,8 +2156,8 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
         let _ = threads;
         for &beta in betas {
             let th_ref = &thetas;
-            let proj_ref = &project_u;
-            let recon_ref = &reconstruct_w;
+            let proj_ref = &project_direct_u;
+            let move_ref = &bond_move_pow4;
             handles.push(s.spawn(move || {
                 // Exact Bessel character coefficients a_j(beta) = (2(2j+1)/beta) I_{2j+1}(beta)
                 let i_b = bessel_i_table(beta, max_2j_int + 2);
@@ -2116,57 +2181,101 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
 
                 let mut u_mig = u_init.clone();
                 let mut u_kad = u_init.clone();
+                let mut log_u1_mig = u_init[1].ln();
+                let mut log_u1_kad = u_init[1].ln();
+                let mut mig_in_log = false;
+                let mut kad_in_log = false;
+
                 let mut steps = Vec::with_capacity(rg_steps + 1);
                 let mut max_gap: f64 = 0.0;
+                let mut max_log_inv: f64 = f64::NEG_INFINITY;
                 let mut mig_le_kad_all = true;
                 let mut mig_mono_all = true;
+                let ln4 = 4.0_f64.ln();
 
-                // Step k = 0
+                // Step k = 0 (enclosed area 4^0 = 1)
                 steps.push(RgStepSummary {
                     step_k: 0,
-                    u1_migdal: u_mig[1],
-                    u1_kadanoff: u_kad[1],
-                    sigma_eff_migdal_2k: -u_mig[1].max(1e-300).ln(),
-                    sigma_eff_kadanoff_2k: -u_kad[1].max(1e-300).ln(),
+                    u1_migdal: u_init[1],
+                    u1_kadanoff: u_init[1],
+                    log_u1_migdal: log_u1_mig,
+                    log_u1_kadanoff: log_u1_kad,
+                    sigma_eff_migdal_4k: -log_u1_mig,
+                    sigma_eff_kadanoff_4k: -log_u1_kad,
                     bracket_gap_u1: 0.0,
+                    log_bracket_gap: 0.0,
                     all_chars_positive_migdal: true,
                     all_chars_positive_kadanoff: true,
+                    migdal_log_space: false,
+                    kadanoff_log_space: false,
                 });
 
                 for k in 1..=rg_steps {
-                    let prev_mig = u_mig[1];
+                    let prev_log_mig = log_u1_mig;
+
                     // Migdal order: decimate 4 triangles first (u_r -> u_r^4), then bond-move w -> w^4
-                    let u_mig_dec: Vec<f64> = u_mig.iter().map(|&v| v.powi(4)).collect();
-                    let w_mig_dec = recon_ref(&u_mig_dec);
-                    let w_mig_pow4: Vec<f64> = w_mig_dec.iter().map(|&v| v.powi(4)).collect();
-                    let (u_mig_next, pos_mig) = proj_ref(&w_mig_pow4);
+                    let pos_mig = if mig_in_log {
+                        log_u1_mig = 4.0 * log_u1_mig + ln4;
+                        true
+                    } else {
+                        let max_u_mig = u_mig[1..].iter().copied().fold(0.0_f64, f64::max);
+                        let u_mig_dec: Vec<f64> = u_mig.iter().map(|&v| v.powi(4)).collect();
+                        let max_u_dec = u_mig_dec[1..].iter().copied().fold(0.0_f64, f64::max);
+                        if max_u_mig < STRONG_COUPLING_LOG_SWITCH || max_u_dec < STRONG_COUPLING_LOG_SWITCH {
+                            mig_in_log = true;
+                            log_u1_mig = 4.0 * log_u1_mig + ln4;
+                            true
+                        } else {
+                            let (u_mig_next, pm) = move_ref(&u_mig_dec);
+                            log_u1_mig = u_mig_next[1].ln();
+                            u_mig = u_mig_next;
+                            pm
+                        }
+                    };
 
                     // Kadanoff order: bond-move first (w -> w^4), then decimate 4 triangles (u_r -> u_r^4)
-                    let w_kad_pow4: Vec<f64> = if k == 1 {
-                        // Exact Wilson weight raised to power 4: exp(4 beta (cos theta - 1))
-                        th_ref
-                            .iter()
-                            .map(|&th| (4.0 * beta * (th.cos() - 1.0)).exp())
-                            .collect()
+                    let pos_kad = if kad_in_log {
+                        log_u1_kad = 4.0 * log_u1_kad + 4.0 * ln4;
+                        true
                     } else {
-                        let w_kad = recon_ref(&u_kad);
-                        w_kad.iter().map(|&v| v.powi(4)).collect()
+                        let max_u_kad = u_kad[1..].iter().copied().fold(0.0_f64, f64::max);
+                        if k > 1 && max_u_kad < STRONG_COUPLING_LOG_SWITCH {
+                            kad_in_log = true;
+                            log_u1_kad = 4.0 * log_u1_kad + 4.0 * ln4;
+                            true
+                        } else {
+                            let (u_kad_moved, pk) = if k == 1 {
+                                // Exact Wilson weight raised to power 4: exp(4 beta (cos theta - 1))
+                                let w_kad_pow4: Vec<f64> = th_ref
+                                    .iter()
+                                    .map(|&th| (4.0 * beta * (th.cos() - 1.0)).exp())
+                                    .collect();
+                                proj_ref(&w_kad_pow4)
+                            } else {
+                                move_ref(&u_kad)
+                            };
+                            log_u1_kad = 4.0 * u_kad_moved[1].ln();
+                            let u_kad_next: Vec<f64> = u_kad_moved.iter().map(|&v| v.powi(4)).collect();
+                            let max_next = u_kad_next[1..].iter().copied().fold(0.0_f64, f64::max);
+                            if max_next < STRONG_COUPLING_LOG_SWITCH {
+                                kad_in_log = true;
+                            }
+                            u_kad = u_kad_next;
+                            pk
+                        }
                     };
-                    let (u_kad_moved, pos_kad) = proj_ref(&w_kad_pow4);
-                    let u_kad_next: Vec<f64> = u_kad_moved.iter().map(|&v| v.powi(4)).collect();
 
-                    u_mig = u_mig_next;
-                    u_kad = u_kad_next;
-
-                    let u1m = u_mig[1];
-                    let u1k = u_kad[1];
-                    let scale_2k = (2.0_f64).powi(k as i32);
+                    let u1m = safe_exp_u1(log_u1_mig);
+                    let u1k = safe_exp_u1(log_u1_kad);
+                    let area_4k = (4.0_f64).powi(k as i32);
                     let gap = (u1k - u1m).abs();
+                    let log_gap = log_u1_kad - log_u1_mig;
                     max_gap = max_gap.max(gap);
-                    if u1m > u1k + 1e-11 {
+                    max_log_inv = max_log_inv.max(log_u1_mig - log_u1_kad);
+                    if log_u1_mig > log_u1_kad + 1e-10 {
                         mig_le_kad_all = false;
                     }
-                    if u1m >= prev_mig + 1e-12 {
+                    if log_u1_mig >= prev_log_mig - 1e-12 {
                         mig_mono_all = false;
                     }
 
@@ -2174,15 +2283,25 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
                         step_k: k,
                         u1_migdal: u1m,
                         u1_kadanoff: u1k,
-                        sigma_eff_migdal_2k: -u1m.max(1e-300).ln() / scale_2k,
-                        sigma_eff_kadanoff_2k: -u1k.max(1e-300).ln() / scale_2k,
+                        log_u1_migdal: log_u1_mig,
+                        log_u1_kadanoff: log_u1_kad,
+                        sigma_eff_migdal_4k: -log_u1_mig / area_4k,
+                        sigma_eff_kadanoff_4k: -log_u1_kad / area_4k,
                         bracket_gap_u1: gap,
+                        log_bracket_gap: log_gap,
                         all_chars_positive_migdal: pos_mig,
                         all_chars_positive_kadanoff: pos_kad,
+                        migdal_log_space: mig_in_log,
+                        kadanoff_log_space: kad_in_log,
                     });
                 }
 
                 let last = steps.last().unwrap();
+                let prev = &steps[steps.len() - 2];
+                let drift_m = (last.sigma_eff_migdal_4k - prev.sigma_eff_migdal_4k).abs()
+                    / prev.sigma_eff_migdal_4k.abs().max(1e-30);
+                let drift_k = (last.sigma_eff_kadanoff_4k - prev.sigma_eff_kadanoff_4k).abs()
+                    / prev.sigma_eff_kadanoff_4k.abs().max(1e-30);
                 GroupBetaFlow {
                     beta,
                     parseval_rel_err_canonical: pars_canon,
@@ -2190,12 +2309,17 @@ fn run_su2_tomboulis(betas: &[f64], rg_steps: usize, threads: usize) -> (f64, f6
                     initial_u1: u_init[1],
                     final_u1_migdal: last.u1_migdal,
                     final_u1_kadanoff: last.u1_kadanoff,
-                    final_sigma_migdal_2k: last.sigma_eff_migdal_2k,
-                    final_sigma_kadanoff_2k: last.sigma_eff_kadanoff_2k,
+                    final_log_u1_migdal: last.log_u1_migdal,
+                    final_log_u1_kadanoff: last.log_u1_kadanoff,
+                    final_sigma_migdal_4k: last.sigma_eff_migdal_4k,
+                    final_sigma_kadanoff_4k: last.sigma_eff_kadanoff_4k,
                     max_bracket_gap_u1: max_gap,
+                    max_log_inversion: max_log_inv.max(0.0),
+                    sigma_4k_tail_rel_drift_migdal: drift_m,
+                    sigma_4k_tail_rel_drift_kadanoff: drift_k,
                     migdal_le_kadanoff_all_steps: mig_le_kad_all,
                     migdal_monotone_decay_all_steps: mig_mono_all,
-                    kadanoff_confining_final: last.u1_kadanoff < u_init[1],
+                    kadanoff_confining_final: last.log_u1_kadanoff < u_init[1].ln(),
                     steps,
                 }
             }));
@@ -2348,7 +2472,7 @@ fn run_su3_tomboulis(
         }
     }
 
-    let project_u = |w_vals: &[f64]| -> (Vec<f64>, Vec<f64>, bool) {
+    let project_direct_u = |w_vals: &[f64]| -> (Vec<f64>, Vec<f64>, bool) {
         // Since w(U) = w(U^dag) is real and conjugation-invariant, a_{p,q} = <Re chi_{p,q}, w> is EXACT!
         let mut a = vec![0.0; n_irrep];
         for r in 0..n_irrep {
@@ -2374,26 +2498,69 @@ fn run_su3_tomboulis(
         (a, u, all_pos)
     };
 
-    let reconstruct_w = |u: &[f64]| -> Vec<f64> {
-        let mut w = vec![0.0; n_pts];
-        let mut w_id = 0.0;
-        for r in 0..n_irrep {
+    // Exact SU(3) bond-moving w -> w^4 with cancellation-free 1 + dw binomial expansion
+    // and ZERO 1e-30 truncation cutoff!
+    let bond_move_pow4 = |u: &[f64]| -> (Vec<f64>, bool) {
+        let mut max_du = 0.0_f64;
+        for r in 1..n_irrep {
             let dr = irreps[r].2;
-            let coeff = dr * u[r];
-            w_id += dr * dr * u[r];
-            if coeff.abs() < 1e-30 {
+            max_du = max_du.max((dr * u[r]).abs());
+        }
+        let mut dw = vec![0.0; n_pts];
+        for r in 1..n_irrep {
+            let coeff = irreps[r].2 * u[r];
+            if coeff == 0.0 {
                 continue;
             }
             let cr = &chi_re[r];
             for k in 0..n_pts {
-                w[k] += coeff * cr[k];
+                dw[k] += coeff * cr[k];
             }
         }
-        let inv = 1.0 / w_id.max(1e-300);
-        for k in 0..n_pts {
-            w[k] = (w[k] * inv).max(0.0);
+        if max_du <= BINOMIAL_DW_SWITCH {
+            let mut dw4 = vec![0.0; n_pts];
+            for k in 0..n_pts {
+                let d = dw[k];
+                dw4[k] = d * (4.0 + d * (6.0 + d * (4.0 + d)));
+            }
+            let mut int_dw4 = 0.0;
+            for k in 0..n_pts {
+                int_dw4 += weights[k] * dw4[k];
+            }
+            let a0 = 1.0 + int_dw4;
+            let mut all_pos = a0 > 0.0;
+            let mut u_new = vec![0.0; n_irrep];
+            u_new[0] = 1.0;
+            for r in 1..n_irrep {
+                let dr = irreps[r].2;
+                let cr = &chi_re[r];
+                let mut ar = 0.0;
+                for k in 0..n_pts {
+                    ar += weights[k] * cr[k] * dw4[k];
+                }
+                let ur = ar / (dr * a0);
+                if r < n_canon && ur < -1e-12 {
+                    all_pos = false;
+                }
+                u_new[r] = ur.max(0.0);
+            }
+            (u_new, all_pos)
+        } else {
+            let mut w_id = 1.0;
+            for r in 1..n_irrep {
+                let dr = irreps[r].2;
+                w_id += dr * dr * u[r];
+            }
+            let inv = 1.0 / w_id.max(1e-300);
+            let mut w4 = vec![0.0; n_pts];
+            for k in 0..n_pts {
+                let wk = ((1.0 + dw[k]) * inv).max(0.0);
+                let w2 = wk * wk;
+                w4[k] = w2 * w2;
+            }
+            let (_, u_new, pos) = project_direct_u(&w4);
+            (u_new, pos)
         }
-        w
     };
 
     let flows: Vec<GroupBetaFlow> = thread::scope(|s| {
@@ -2402,8 +2569,8 @@ fn run_su3_tomboulis(
         for &beta in betas {
             let retr_ref = &re_tr;
             let w_ref = &weights;
-            let proj_ref = &project_u;
-            let recon_ref = &reconstruct_w;
+            let proj_ref = &project_direct_u;
+            let move_ref = &bond_move_pow4;
             handles.push(s.spawn(move || {
                 // Bare Wilson weight w_beta(U) = exp((beta/3) Re Tr U)
                 let w0: Vec<f64> = retr_ref
@@ -2422,55 +2589,100 @@ fn run_su3_tomboulis(
 
                 let mut u_mig = u_init.clone();
                 let mut u_kad = u_init.clone();
+                let mut log_u1_mig = u_init[idx_fund].ln();
+                let mut log_u1_kad = u_init[idx_fund].ln();
+                let mut mig_in_log = false;
+                let mut kad_in_log = false;
+
                 let mut steps = Vec::with_capacity(rg_steps + 1);
                 let mut max_gap: f64 = 0.0;
+                let mut max_log_inv: f64 = f64::NEG_INFINITY;
                 let mut mig_le_kad_all = true;
                 let mut mig_mono_all = true;
+                let ln4 = 4.0_f64.ln();
 
                 steps.push(RgStepSummary {
                     step_k: 0,
-                    u1_migdal: u_mig[idx_fund],
-                    u1_kadanoff: u_kad[idx_fund],
-                    sigma_eff_migdal_2k: -u_mig[idx_fund].max(1e-300).ln(),
-                    sigma_eff_kadanoff_2k: -u_kad[idx_fund].max(1e-300).ln(),
+                    u1_migdal: u_init[idx_fund],
+                    u1_kadanoff: u_init[idx_fund],
+                    log_u1_migdal: log_u1_mig,
+                    log_u1_kadanoff: log_u1_kad,
+                    sigma_eff_migdal_4k: -log_u1_mig,
+                    sigma_eff_kadanoff_4k: -log_u1_kad,
                     bracket_gap_u1: 0.0,
+                    log_bracket_gap: 0.0,
                     all_chars_positive_migdal: true,
                     all_chars_positive_kadanoff: true,
+                    migdal_log_space: false,
+                    kadanoff_log_space: false,
                 });
 
                 for k in 1..=rg_steps {
-                    let prev_mig = u_mig[idx_fund];
+                    let prev_log_mig = log_u1_mig;
+
                     // Migdal: decimate 4 sub-triangles first, then bond-move w -> w^4
-                    let u_mig_dec: Vec<f64> = u_mig.iter().map(|&v| v.powi(4)).collect();
-                    let w_mig_dec = recon_ref(&u_mig_dec);
-                    let w_mig_pow4: Vec<f64> = w_mig_dec.iter().map(|&v| v.powi(4)).collect();
-                    let (_, u_mig_next, pos_mig) = proj_ref(&w_mig_pow4);
+                    let pos_mig = if mig_in_log {
+                        log_u1_mig = 4.0 * log_u1_mig + ln4;
+                        true
+                    } else {
+                        let max_u_mig = u_mig[1..].iter().copied().fold(0.0_f64, f64::max);
+                        let u_mig_dec: Vec<f64> = u_mig.iter().map(|&v| v.powi(4)).collect();
+                        let max_u_dec = u_mig_dec[1..].iter().copied().fold(0.0_f64, f64::max);
+                        if max_u_mig < STRONG_COUPLING_LOG_SWITCH || max_u_dec < STRONG_COUPLING_LOG_SWITCH {
+                            mig_in_log = true;
+                            log_u1_mig = 4.0 * log_u1_mig + ln4;
+                            true
+                        } else {
+                            let (u_mig_next, pm) = move_ref(&u_mig_dec);
+                            log_u1_mig = u_mig_next[idx_fund].ln();
+                            u_mig = u_mig_next;
+                            pm
+                        }
+                    };
 
                     // Kadanoff: bond-move w -> w^4 first, then decimate 4 sub-triangles
-                    let w_kad_pow4: Vec<f64> = if k == 1 {
-                        retr_ref
-                            .iter()
-                            .map(|&rt| ((4.0 * beta / 3.0) * (rt - 3.0)).exp())
-                            .collect()
+                    let pos_kad = if kad_in_log {
+                        log_u1_kad = 4.0 * log_u1_kad + 4.0 * ln4;
+                        true
                     } else {
-                        let w_kad = recon_ref(&u_kad);
-                        w_kad.iter().map(|&v| v.powi(4)).collect()
+                        let max_u_kad = u_kad[1..].iter().copied().fold(0.0_f64, f64::max);
+                        if k > 1 && max_u_kad < STRONG_COUPLING_LOG_SWITCH {
+                            kad_in_log = true;
+                            log_u1_kad = 4.0 * log_u1_kad + 4.0 * ln4;
+                            true
+                        } else {
+                            let (u_kad_moved, pk) = if k == 1 {
+                                let w_kad_pow4: Vec<f64> = retr_ref
+                                    .iter()
+                                    .map(|&rt| ((4.0 * beta / 3.0) * (rt - 3.0)).exp())
+                                    .collect();
+                                let (_, u_m, p_m) = proj_ref(&w_kad_pow4);
+                                (u_m, p_m)
+                            } else {
+                                move_ref(&u_kad)
+                            };
+                            log_u1_kad = 4.0 * u_kad_moved[idx_fund].ln();
+                            let u_kad_next: Vec<f64> = u_kad_moved.iter().map(|&v| v.powi(4)).collect();
+                            let max_next = u_kad_next[1..].iter().copied().fold(0.0_f64, f64::max);
+                            if max_next < STRONG_COUPLING_LOG_SWITCH {
+                                kad_in_log = true;
+                            }
+                            u_kad = u_kad_next;
+                            pk
+                        }
                     };
-                    let (_, u_kad_moved, pos_kad) = proj_ref(&w_kad_pow4);
-                    let u_kad_next: Vec<f64> = u_kad_moved.iter().map(|&v| v.powi(4)).collect();
 
-                    u_mig = u_mig_next;
-                    u_kad = u_kad_next;
-
-                    let u1m = u_mig[idx_fund];
-                    let u1k = u_kad[idx_fund];
-                    let scale_2k = (2.0_f64).powi(k as i32);
+                    let u1m = safe_exp_u1(log_u1_mig);
+                    let u1k = safe_exp_u1(log_u1_kad);
+                    let area_4k = (4.0_f64).powi(k as i32);
                     let gap = (u1k - u1m).abs();
+                    let log_gap = log_u1_kad - log_u1_mig;
                     max_gap = max_gap.max(gap);
-                    if u1m > u1k + 1e-11 {
+                    max_log_inv = max_log_inv.max(log_u1_mig - log_u1_kad);
+                    if log_u1_mig > log_u1_kad + 1e-10 {
                         mig_le_kad_all = false;
                     }
-                    if u1m >= prev_mig + 1e-12 {
+                    if log_u1_mig >= prev_log_mig - 1e-12 {
                         mig_mono_all = false;
                     }
 
@@ -2478,15 +2690,25 @@ fn run_su3_tomboulis(
                         step_k: k,
                         u1_migdal: u1m,
                         u1_kadanoff: u1k,
-                        sigma_eff_migdal_2k: -u1m.max(1e-300).ln() / scale_2k,
-                        sigma_eff_kadanoff_2k: -u1k.max(1e-300).ln() / scale_2k,
+                        log_u1_migdal: log_u1_mig,
+                        log_u1_kadanoff: log_u1_kad,
+                        sigma_eff_migdal_4k: -log_u1_mig / area_4k,
+                        sigma_eff_kadanoff_4k: -log_u1_kad / area_4k,
                         bracket_gap_u1: gap,
+                        log_bracket_gap: log_gap,
                         all_chars_positive_migdal: pos_mig,
                         all_chars_positive_kadanoff: pos_kad,
+                        migdal_log_space: mig_in_log,
+                        kadanoff_log_space: kad_in_log,
                     });
                 }
 
                 let last = steps.last().unwrap();
+                let prev = &steps[steps.len() - 2];
+                let drift_m = (last.sigma_eff_migdal_4k - prev.sigma_eff_migdal_4k).abs()
+                    / prev.sigma_eff_migdal_4k.abs().max(1e-30);
+                let drift_k = (last.sigma_eff_kadanoff_4k - prev.sigma_eff_kadanoff_4k).abs()
+                    / prev.sigma_eff_kadanoff_4k.abs().max(1e-30);
                 GroupBetaFlow {
                     beta,
                     parseval_rel_err_canonical: pars_canon,
@@ -2494,12 +2716,17 @@ fn run_su3_tomboulis(
                     initial_u1: u_init[idx_fund],
                     final_u1_migdal: last.u1_migdal,
                     final_u1_kadanoff: last.u1_kadanoff,
-                    final_sigma_migdal_2k: last.sigma_eff_migdal_2k,
-                    final_sigma_kadanoff_2k: last.sigma_eff_kadanoff_2k,
+                    final_log_u1_migdal: last.log_u1_migdal,
+                    final_log_u1_kadanoff: last.log_u1_kadanoff,
+                    final_sigma_migdal_4k: last.sigma_eff_migdal_4k,
+                    final_sigma_kadanoff_4k: last.sigma_eff_kadanoff_4k,
                     max_bracket_gap_u1: max_gap,
+                    max_log_inversion: max_log_inv.max(0.0),
+                    sigma_4k_tail_rel_drift_migdal: drift_m,
+                    sigma_4k_tail_rel_drift_kadanoff: drift_k,
                     migdal_le_kadanoff_all_steps: mig_le_kad_all,
                     migdal_monotone_decay_all_steps: mig_mono_all,
-                    kadanoff_confining_final: last.u1_kadanoff < u_init[idx_fund],
+                    kadanoff_confining_final: last.log_u1_kadanoff < u_init[idx_fund].ln(),
                     steps,
                 }
             }));
@@ -2535,18 +2762,19 @@ fn run_part3_tomboulis(cfg: &Config) -> Part3Result {
     let (su3_max_pars_full, su3_ortho_err, su3_flows) =
         run_su3_tomboulis(&su3_betas, rg_steps, su3_grid_m, cfg.threads);
 
+    let ln_005 = (0.05_f64).ln();
     let all_su2_conf_mig = su2_flows
         .iter()
-        .all(|f| f.final_u1_migdal < 0.05 && f.final_sigma_migdal_2k > 0.0);
+        .all(|f| f.final_log_u1_migdal < ln_005 && f.final_sigma_migdal_4k > 0.0);
     let all_su2_conf_kad = su2_flows
         .iter()
-        .all(|f| f.final_u1_kadanoff < f.initial_u1 && f.final_sigma_kadanoff_2k > 0.0);
+        .all(|f| f.final_log_u1_kadanoff < f.initial_u1.ln() && f.final_sigma_kadanoff_4k > 0.0);
     let all_su3_conf_mig = su3_flows
         .iter()
-        .all(|f| f.final_u1_migdal < 0.05 && f.final_sigma_migdal_2k > 0.0);
+        .all(|f| f.final_log_u1_migdal < ln_005 && f.final_sigma_migdal_4k > 0.0);
     let all_su3_conf_kad = su3_flows
         .iter()
-        .all(|f| f.final_u1_kadanoff < f.initial_u1 && f.final_sigma_kadanoff_2k > 0.0);
+        .all(|f| f.final_log_u1_kadanoff < f.initial_u1.ln() && f.final_sigma_kadanoff_4k > 0.0);
 
     Part3Result {
         rg_steps,
@@ -2572,10 +2800,11 @@ fn run_part3_tomboulis(cfg: &Config) -> Part3Result {
 }
 
 // =================================================================================================
-// PART 4: Z[zeta_9] 9-ROLE QUALIA-SPACE GEOMETRY & HARDWARE-READY [[12, 1, 4]]_3 FLM PETZ WITNESS
+// PART 4: R[F_3^2] 9-ROLE QUALIA-SPACE GEOMETRY & HARDWARE-READY [[12, 1, 4]]_3 FLM PETZ WITNESS
 // =================================================================================================
 
 struct QualiaGeometryResult {
+    role_space_algebra: String,
     role_dim: usize,
     valence_dim: usize,
     quality_dim: usize,
@@ -2586,14 +2815,17 @@ struct QualiaGeometryResult {
     asl23_valence_invariance_err: f64,
     asl23_quality_subspace_leak_err: f64,
     c_odd_valence_flip_err: f64,
+    c_pair_mean_valence_err: f64,
     c_even_quality_norm_invariance_err: f64,
     s3_projective_line_orbit_sizes: Vec<usize>,
 }
 
 fn run_qualia_geometry() -> QualiaGeometryResult {
-    // 1. Build exact 9x9 orthonormal Z_3 x Z_3 real Fourier / su(3) Cartan-Weyl harmonic basis:
+    // 1. Build exact 9x9 orthonormal F_3^2 (Z_3 x Z_3) real Fourier basis on R[F_3^2]
+    //    (9-dim group algebra over F_3^2, explicitly distinct from the rank-6 cyclotomic ring Z[zeta_9]):
     //    row 0: valence singlet e_0 = (1,...,1)/3
-    //    rows 1..8: 4 conjugate nonzero momentum pairs {(1,0), (0,1), (1,1), (1,2)} in Z_3^2 -> cos & sin
+    //    rows 1..8: 8D irreducible ASL(2,3) quality subspace spanned by the 4 conjugate nonzero
+    //               momentum pairs {(1,0), (0,1), (1,1), (1,2)} in F_3^2 -> cos & sin
     let mut q_basis = [[0.0; 9]; 9];
     for r in 0..9 {
         q_basis[0][r] = 1.0 / 3.0;
@@ -2682,7 +2914,7 @@ fn run_qualia_geometry() -> QualiaGeometryResult {
         for r in 0..9 {
             val_inv_err = val_inv_err.max((q_basis[0][perm[r]] - q_basis[0][r]).abs());
         }
-        // Action on e_1..e_8 must have zero projection onto e_0
+        // Action on the 8D irreducible ASL(2,3) quality subspace must have zero projection onto e_0
         for axis in 1..9 {
             let mut proj = 0.0;
             for r in 0..9 {
@@ -2736,7 +2968,7 @@ fn run_qualia_geometry() -> QualiaGeometryResult {
         }
     }
     assert_eq!(s3_projective.len(), 6);
-    // Compute orbit sizes on the 4 projective lines -> [3, 1] (3 permuted + 1 fixed -> 6 + 2 = 8 quality axes!)
+    // Compute orbit sizes on the 4 projective lines -> [3, 1] (3 permuted + 1 fixed -> 6 + 2 = 8D quality subspace)
     let mut visited = [false; 4];
     let mut orbit_sizes: Vec<usize> = Vec::new();
     for l in 0..4 {
@@ -2754,7 +2986,7 @@ fn run_qualia_geometry() -> QualiaGeometryResult {
     }
     orbit_sizes.sort_by(|a, b| b.cmp(a));
 
-    // 5. Verify C-odd valence flip & C-even unsigned quality norm on a generic 9-role vector
+    // 5. Verify C-odd valence flip, exact zero mean on every C-pair (v, -v), and C-even quality norm
     let v_sample = [1.3, -0.7, 0.4, 2.1, -1.5, 0.9, -0.2, 0.8, -0.6];
     let v_flip: [f64; 9] = v_sample.map(|x| -x);
     let val_of = |v: &[f64; 9]| -> f64 { v.iter().sum::<f64>() / 9.0 };
@@ -2763,9 +2995,12 @@ fn run_qualia_geometry() -> QualiaGeometryResult {
         v.iter().map(|&x| (x - m) * (x - m)).sum()
     };
     let c_odd_err = (val_of(&v_flip) + val_of(&v_sample)).abs();
+    let c_pair_mean_err = (0.5 * (val_of(&v_sample) + val_of(&v_flip))).abs();
     let c_even_err = (qual_norm_sq(&v_flip) - qual_norm_sq(&v_sample)).abs();
 
     QualiaGeometryResult {
+        role_space_algebra: "R[F_3^2] (9-role space over F_3^2, distinct from rank-6 Z[zeta_9])"
+            .to_string(),
         role_dim: 9,
         valence_dim: 1,
         quality_dim: 8,
@@ -2776,6 +3011,7 @@ fn run_qualia_geometry() -> QualiaGeometryResult {
         asl23_valence_invariance_err: val_inv_err,
         asl23_quality_subspace_leak_err: qual_leak_err,
         c_odd_valence_flip_err: c_odd_err,
+        c_pair_mean_valence_err: c_pair_mean_err,
         c_even_quality_norm_invariance_err: c_even_err,
         s3_projective_line_orbit_sizes: orbit_sizes,
     }
@@ -3612,6 +3848,24 @@ struct NoiseSweepRow {
     q24_full_rec_abs_d1: f64,
 }
 
+struct HardwareTomographyPoint {
+    label: String,
+    p_2q: f64,
+    eta_d1: f64,
+    eta_zx: f64,
+    f_keep: f64,
+    exact_signal_delta_s_rec: f64,
+    mc_trials: usize,
+    mc_kept_shots_per_state: usize,
+    mc_mean_signal_diff: f64,
+    mc_std_diff: f64,
+    mc_z_at_kept_shots: f64,
+    n_kept_shots_per_state_3sigma: usize,
+    n_kept_shots_per_state_5sigma: usize,
+    n_raw_shots_per_state_3sigma: usize,
+    n_raw_shots_per_state_5sigma: usize,
+}
+
 struct HardwareSlice12Result {
     noiseless_baseline_s0: f64,
     noiseless_baseline_delta_s_pa: f64,
@@ -3619,20 +3873,29 @@ struct HardwareSlice12Result {
     noiseless_zx_petz_delta_s_pa: f64,
     noiseless_d1_petz_delta_s_pa: f64,
     noiseless_d1_rec_abs: f64,
+    rec_petz_rho4_im_frob_norm: f64,
     p2q_threshold_ba137_flm: f64,
     p2q_threshold_ba137_rec: f64,
     p2q_threshold_24q_perturb: f64,
     p2q_threshold_24q_full: f64,
+    ba137_flm_zero_crossing_p_crit: f64,
     quantinuum_h2_p1e3_ba137_margin: f64,
+    quantinuum_h2_p1e3_ba137_entropy_visibility: f64,
+    quantinuum_h2_p1e3_ba137_two_copy_fidelity: f64,
     quantinuum_h2_p1e3_24q_perturb_abs_rec: f64,
+    quantinuum_h2_p1e3_24q_perturb_entropy_visibility: f64,
+    quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity: f64,
     ionq_forte_p3e3_ba137_margin: f64,
+    ionq_forte_p3e3_ba137_entropy_visibility: f64,
+    ionq_forte_p3e3_ba137_two_copy_fidelity: f64,
     ba137_native_ms_gates_d1: usize,
     q24_compiled_2q_gates_base: usize,
     q24_compiled_2q_gates_d1: usize,
     q24_perturb_2q_gates_d1: usize,
-    finite_shot_trials: usize,
-    finite_shot_n_shots_ideal: usize,
-    finite_shot_z_ideal_vs_null: f64,
+    tomo_4mub_exact_recon_err: f64,
+    tomo_16mub_pb_exact_recon_err: f64,
+    tomo_16mub_h2_pb_std: f64,
+    hardware_tomography_mc: Vec<HardwareTomographyPoint>,
     noise_sweep: Vec<NoiseSweepRow>,
 }
 
@@ -3642,42 +3905,268 @@ struct Part4Result {
     elapsed_ms: f64,
 }
 
-fn aligned_probs3(re: &[f64; 9], theta: f64) -> [f64; 3] {
-    let c = theta.cos();
-    let s = theta.sin();
-    let u = [[c, s, 0.0], [-s, c, 0.0], [0.0, 0.0, 1.0]];
-    let mut probs = [0.0; 3];
-    for i in 0..3 {
-        let mut p = 0.0;
-        for a in 0..3 {
-            for b in 0..3 {
-                p += u[i][a] * re[a * 3 + b] * u[i][b];
-            }
-        }
-        probs[i] = p.max(0.0);
-    }
-    let sum = probs[0] + probs[1] + probs[2];
-    [probs[0] / sum, probs[1] / sum, probs[2] / sum]
+// Complete single-qutrit 4-MUB (Mutually Unbiased Bases) tight 2-design on C^3:
+//   Basis 0: computational {|0>, |1>, |2>}
+//   Basis m+1 (m in 0..3): |psi_{m,k}>_x = (1/sqrt(3)) omega^{(m*x^2 + k*x) mod 3}
+// Exact linear-inversion identity for ANY 3x3 Hermitian matrix rho (real + imaginary parts):
+//   rho = sum_{b=0}^3 sum_{k=0}^2 <psi_{b,k}|rho|psi_{b,k}> * (P_{b,k} - (1/4) I_3)
+struct Qutrit4Mub {
+    // proj_re[b][k][i*3+j], proj_im[b][k][i*3+j]
+    proj_re: [[[f64; 9]; 3]; 4],
+    proj_im: [[[f64; 9]; 3]; 4],
+    // dual_re[b][k][i*3+j] = proj_re - (1/4) delta_{ij}
+    dual_re: [[[f64; 9]; 3]; 4],
 }
 
-fn sample_entropy3(probs: [f64; 3], n_shots: usize, rng: &mut SplitMix64) -> f64 {
-    let p0 = probs[0];
-    let p01 = p0 + probs[1];
-    let mut c0 = 0usize;
-    let mut c1 = 0usize;
-    let mut c2 = 0usize;
-    for _ in 0..n_shots {
-        let u = rng.next_f64();
-        if u < p0 {
-            c0 += 1;
-        } else if u < p01 {
-            c1 += 1;
-        } else {
-            c2 += 1;
+fn build_qutrit_4mub() -> Qutrit4Mub {
+    let sqrt3 = 3.0_f64.sqrt();
+    let inv_s3 = 1.0 / sqrt3;
+    let ore = [1.0, -0.5, -0.5];
+    let oim = [0.0, sqrt3 / 2.0, -sqrt3 / 2.0];
+    let mut proj_re = [[[0.0; 9]; 3]; 4];
+    let mut proj_im = [[[0.0; 9]; 3]; 4];
+    let mut dual_re = [[[0.0; 9]; 3]; 4];
+
+    for b in 0..4 {
+        for k in 0..3 {
+            let mut vr = [0.0; 3];
+            let mut vi = [0.0; 3];
+            if b == 0 {
+                vr[k] = 1.0;
+            } else {
+                let m = b - 1;
+                for x in 0..3 {
+                    let ph = (m * x * x + k * x) % 3;
+                    vr[x] = inv_s3 * ore[ph];
+                    vi[x] = inv_s3 * oim[ph];
+                }
+            }
+            for i in 0..3 {
+                for j in 0..3 {
+                    let idx = i * 3 + j;
+                    let pr = vr[i] * vr[j] + vi[i] * vi[j];
+                    let pi = vi[i] * vr[j] - vr[i] * vi[j];
+                    proj_re[b][k][idx] = pr;
+                    proj_im[b][k][idx] = pi;
+                    dual_re[b][k][idx] = pr - if i == j { 0.25 } else { 0.0 };
+                }
+            }
         }
     }
-    let n = n_shots as f64;
-    von_neumann_entropy(&[(c0 as f64) / n, (c1 as f64) / n, (c2 as f64) / n])
+    Qutrit4Mub {
+        proj_re,
+        proj_im,
+        dual_re,
+    }
+}
+
+// Exact Euclidean/Frobenius projection of Hermitian eigenvalues onto the probability simplex
+// (Smolin-Gambetta-Smith 2012 MLE projection for linear-inversion quantum state tomography).
+fn project_simplex_psd(eigs: &[f64]) -> Vec<f64> {
+    let mut sorted = eigs.to_vec();
+    sorted.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+    let mut cum = 0.0;
+    let mut rho_idx = 0usize;
+    let mut shift = 0.0;
+    for (i, &val) in sorted.iter().enumerate() {
+        cum += val;
+        let cand = (1.0 - cum) / ((i + 1) as f64);
+        if val + cand > 0.0 {
+            rho_idx = i;
+            shift = cand;
+        }
+    }
+    let _ = rho_idx;
+    sorted.iter().map(|&v| (v + shift).max(0.0)).collect()
+}
+
+fn depolarize_qutrit(re: &[f64; 9], im: &[f64; 9], eta: f64) -> ([f64; 9], [f64; 9]) {
+    let dep = 1.0 - (1.0 - eta) * (1.0 - eta);
+    let keep = 1.0 - dep;
+    let mut r = [0.0; 9];
+    let mut m = [0.0; 9];
+    for i in 0..9 {
+        r[i] = keep * re[i];
+        m[i] = keep * im[i];
+    }
+    r[0] += dep / 3.0;
+    r[4] += dep / 3.0;
+    r[8] += dep / 3.0;
+    (r, m)
+}
+
+fn depolarize_pb9(pb_ideal: &ComplexMat, theta: f64, eta: f64) -> ComplexMat {
+    let dep = 1.0 - (1.0 - eta) * (1.0 - eta);
+    let keep = 1.0 - dep;
+    let w = [theta.cos(), theta.sin(), 0.0];
+    let mut out = ComplexMat::zero(9);
+    for i in 0..81 {
+        out.re[i] = keep * pb_ideal.re[i];
+        out.im[i] = keep * pb_ideal.im[i];
+    }
+    for p in 0..2 {
+        for j in 0..3 {
+            out.re[(p * 3 + j) * 9 + (p * 3 + j)] += (dep * w[p] * w[p]) / 3.0;
+        }
+    }
+    out
+}
+
+fn mub4_exact_probs(re: &[f64; 9], im: &[f64; 9], mub: &Qutrit4Mub) -> [[f64; 3]; 4] {
+    let mut probs = [[0.0; 3]; 4];
+    for b in 0..4 {
+        let mut s = 0.0;
+        for k in 0..3 {
+            let mut p = 0.0;
+            for idx in 0..9 {
+                p += re[idx] * mub.proj_re[b][k][idx] + im[idx] * mub.proj_im[b][k][idx];
+            }
+            probs[b][k] = p.max(0.0);
+            s += probs[b][k];
+        }
+        let inv = 1.0 / s.max(1e-15);
+        for k in 0..3 {
+            probs[b][k] *= inv;
+        }
+    }
+    probs
+}
+
+fn mub4_reconstruct(freqs: &[[f64; 3]; 4], mub: &Qutrit4Mub) -> ([f64; 9], [f64; 9]) {
+    let mut rr = [0.0; 9];
+    let mut ri = [0.0; 9];
+    for b in 0..4 {
+        for k in 0..3 {
+            let f = freqs[b][k];
+            for idx in 0..9 {
+                rr[idx] += f * mub.dual_re[b][k][idx];
+                ri[idx] += f * mub.proj_im[b][k][idx];
+            }
+        }
+    }
+    (rr, ri)
+}
+
+fn mub4_sample_entropy(
+    probs: &[[f64; 3]; 4],
+    n_shots_total: usize,
+    mub: &Qutrit4Mub,
+    rng: &mut SplitMix64,
+) -> f64 {
+    let n_per = (n_shots_total / 4).max(1);
+    let inv_n = 1.0 / (n_per as f64);
+    let mut freqs = [[0.0; 3]; 4];
+    for b in 0..4 {
+        let p0 = probs[b][0];
+        let p01 = p0 + probs[b][1];
+        let mut c0 = 0usize;
+        let mut c1 = 0usize;
+        let mut c2 = 0usize;
+        for _ in 0..n_per {
+            let u = rng.next_f64();
+            if u < p0 {
+                c0 += 1;
+            } else if u < p01 {
+                c1 += 1;
+            } else {
+                c2 += 1;
+            }
+        }
+        freqs[b] = [(c0 as f64) * inv_n, (c1 as f64) * inv_n, (c2 as f64) * inv_n];
+    }
+    let (hat_re, hat_im) = mub4_reconstruct(&freqs, mub);
+    let (eigs, _, _) = hermitian_eigen(&hat_re, &hat_im, 3);
+    let psd = project_simplex_psd(&eigs);
+    von_neumann_entropy(&psd)
+}
+
+// Exact 2-qutrit 16-MUB local tensor-product tomography on C^3 \otimes C^3 (9x9 complex Hermitian rho)
+fn mub16_exact_probs(rho: &ComplexMat, mub: &Qutrit4Mub) -> [[f64; 9]; 16] {
+    let mut probs = [[0.0; 9]; 16];
+    for b1 in 0..4 {
+        for b2 in 0..4 {
+            let s_idx = b1 * 4 + b2;
+            let mut sum = 0.0;
+            for k1 in 0..3 {
+                let p1r = &mub.proj_re[b1][k1];
+                let p1i = &mub.proj_im[b1][k1];
+                for k2 in 0..3 {
+                    let p2r = &mub.proj_re[b2][k2];
+                    let p2i = &mub.proj_im[b2][k2];
+                    let mut p = 0.0;
+                    for i1 in 0..3 {
+                        for j1 in 0..3 {
+                            let a1r = p1r[i1 * 3 + j1];
+                            let a1i = p1i[i1 * 3 + j1];
+                            if a1r == 0.0 && a1i == 0.0 {
+                                continue;
+                            }
+                            for i2 in 0..3 {
+                                let row = i1 * 3 + i2;
+                                for j2 in 0..3 {
+                                    let col = j1 * 3 + j2;
+                                    let a2r = p2r[i2 * 3 + j2];
+                                    let a2i = p2i[i2 * 3 + j2];
+                                    let qr = a1r * a2r - a1i * a2i;
+                                    let qi = a1r * a2i + a1i * a2r;
+                                    p += rho.re[row * 9 + col] * qr + rho.im[row * 9 + col] * qi;
+                                }
+                            }
+                        }
+                    }
+                    let o_idx = k1 * 3 + k2;
+                    probs[s_idx][o_idx] = p.max(0.0);
+                    sum += probs[s_idx][o_idx];
+                }
+            }
+            let inv = 1.0 / sum.max(1e-15);
+            for o in 0..9 {
+                probs[s_idx][o] *= inv;
+            }
+        }
+    }
+    probs
+}
+
+fn mub16_reconstruct(freqs: &[[f64; 9]; 16], mub: &Qutrit4Mub) -> ComplexMat {
+    let mut out = ComplexMat::zero(9);
+    for b1 in 0..4 {
+        for b2 in 0..4 {
+            let s_idx = b1 * 4 + b2;
+            for k1 in 0..3 {
+                let d1r = &mub.dual_re[b1][k1];
+                let d1i = &mub.proj_im[b1][k1];
+                for k2 in 0..3 {
+                    let f = freqs[s_idx][k1 * 3 + k2];
+                    if f == 0.0 {
+                        continue;
+                    }
+                    let d2r = &mub.dual_re[b2][k2];
+                    let d2i = &mub.proj_im[b2][k2];
+                    for i1 in 0..3 {
+                        for j1 in 0..3 {
+                            let a1r = d1r[i1 * 3 + j1];
+                            let a1i = d1i[i1 * 3 + j1];
+                            if a1r == 0.0 && a1i == 0.0 {
+                                continue;
+                            }
+                            for i2 in 0..3 {
+                                let row = i1 * 3 + i2;
+                                for j2 in 0..3 {
+                                    let col = j1 * 3 + j2;
+                                    let a2r = d2r[i2 * 3 + j2];
+                                    let a2i = d2i[i2 * 3 + j2];
+                                    out.re[row * 9 + col] += f * (a1r * a2r - a1i * a2i);
+                                    out.im[row * 9 + col] += f * (a1r * a2i + a1i * a2r);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
@@ -3688,6 +4177,13 @@ fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
     let ch_base = compute_exact_slice12_channel(&buckets, &make_bare_u_d_lambda(0.0));
     let ch_d1 = compute_exact_slice12_channel(&buckets, &make_bare_u_d_lambda(1.0));
     let ch_zx = compute_exact_slice12_channel(&buckets, &make_coherent_zx(0.4));
+
+    let rec_im_frob = ch_d1
+        .rec_petz_rho4_im
+        .iter()
+        .map(|&v| v * v)
+        .sum::<f64>()
+        .sqrt();
 
     let flm_bar = 0.2 * ch_d1.flm_petz_delta_s;
     let rec_bar = 0.2 * ch_d1.rec_petz_delta_s.abs();
@@ -3736,7 +4232,7 @@ fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
 
-    // Exact 20%-signal break-even threshold bisections
+    // Exact 20%-signal break-even & zero-crossing threshold bisections
     let bisect = |pred: &dyn Fn(f64) -> bool| -> f64 {
         let mut lo = 0.0_f64;
         let mut hi = 0.05_f64;
@@ -3754,6 +4250,10 @@ fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
     let p_star_ba137_flm = bisect(&|p| {
         let eta = 1.0 - (1.0 - p).powi(BA137_MAGIC_MS as i32);
         eval_noisy_flm_delta_s(&ch_d1, eta) - eval_noisy_flm_delta_s(&ch_zx, eta) >= flm_bar
+    });
+    let ba137_flm_zero_crossing_p_crit = bisect(&|p| {
+        let eta = 1.0 - (1.0 - p).powi(BA137_MAGIC_MS as i32);
+        eval_noisy_flm_delta_s(&ch_d1, eta) - eval_noisy_flm_delta_s(&ch_zx, eta) > 0.0
     });
     let p_star_ba137_rec = bisect(&|p| {
         let eta = 1.0 - (1.0 - p).powi(BA137_MAGIC_MS as i32);
@@ -3776,68 +4276,204 @@ fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
     let eta_ba_1e3 = 1.0 - (1.0 - 1e-3_f64).powi(BA137_MAGIC_MS as i32);
     let h2_ba_margin =
         eval_noisy_flm_delta_s(&ch_d1, eta_ba_1e3) - eval_noisy_flm_delta_s(&ch_zx, eta_ba_1e3);
-    let (eta_p_1e3, _) =
+    let h2_ba_ent_vis = h2_ba_margin / ch_d1.flm_petz_delta_s;
+    let h2_ba_two_copy_fid = (1.0 - 1e-3_f64).powi((2 * BA137_MAGIC_MS) as i32);
+
+    let (eta_p_d1_1e3, fk_p_1e3) =
         bayes_eta_24q(1e-3, Q24_PERTURB_MAGIC_INTRA_2Q, Q24_PERTURB_MAGIC_INTER_2Q);
-    let h2_24q_pert_rec = eval_noisy_rec_delta_s(&ch_d1, eta_p_1e3).abs();
+    let (eta_p_zx_1e3, _) =
+        bayes_eta_24q(1e-3, Q24_PERTURB_ZX_INTRA_2Q, Q24_PERTURB_ZX_INTER_2Q);
+    let h2_24q_pert_rec = eval_noisy_rec_delta_s(&ch_d1, eta_p_d1_1e3).abs();
+    let h2_24q_pert_ent_vis = h2_24q_pert_rec / ch_d1.rec_petz_delta_s.abs();
+    let h2_24q_pert_two_copy_fid =
+        (1.0 - 1e-3_f64).powi((2 * (Q24_PERTURB_MAGIC_INTRA_2Q + Q24_PERTURB_MAGIC_INTER_2Q)) as i32);
 
     let eta_ba_3e3 = 1.0 - (1.0 - 3e-3_f64).powi(BA137_MAGIC_MS as i32);
     let forte_ba_margin =
         eval_noisy_flm_delta_s(&ch_d1, eta_ba_3e3) - eval_noisy_flm_delta_s(&ch_zx, eta_ba_3e3);
+    let forte_ba_ent_vis = forte_ba_margin / ch_d1.flm_petz_delta_s;
+    let forte_ba_two_copy_fid = (1.0 - 3e-3_f64).powi((2 * BA137_MAGIC_MS) as i32);
 
-    // Deterministic SplitMix64 finite-shot statistical power check at N_shots = 64000 (ideal)
-    let trials = match cfg.mode {
-        RunMode::Smoke => 120usize,
-        RunMode::Full => 480usize,
-    };
-    let n_shots = 64000usize;
-    let p_sig0 = aligned_probs3(&ch_d1.rec_petz_rho0_re, 0.0);
-    let p_sig4 = aligned_probs3(&ch_d1.rec_petz_rho4_re, PI / 4.0);
-    let p_nul0 = aligned_probs3(&ch_base.rec_petz_rho0_re, 0.0);
-    let p_nul4 = aligned_probs3(&ch_base.rec_petz_rho4_re, PI / 4.0);
-
-    let n_threads = cfg.threads.min(trials).max(1);
-    let mc_stats: Vec<(f64, f64, f64, f64)> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for tid in 0..n_threads {
-            let a = (tid * trials) / n_threads;
-            let b = ((tid + 1) * trials) / n_threads;
-            handles.push(s.spawn(move || {
-                let mut s_sig = 0.0;
-                let mut s_sig2 = 0.0;
-                let mut s_nul = 0.0;
-                let mut s_nul2 = 0.0;
-                for tr in a..b {
-                    let mut rng = SplitMix64::new(0x12_14_33_00_0000_0000u64 ^ ((tr as u64 + 1) * 0x51a9c0de));
-                    let ds_sig = sample_entropy3(p_sig4, n_shots, &mut rng)
-                        - sample_entropy3(p_sig0, n_shots, &mut rng);
-                    let ds_nul = sample_entropy3(p_nul4, n_shots, &mut rng)
-                        - sample_entropy3(p_nul0, n_shots, &mut rng);
-                    s_sig += ds_sig;
-                    s_sig2 += ds_sig * ds_sig;
-                    s_nul += ds_nul;
-                    s_nul2 += ds_nul * ds_nul;
-                }
-                (s_sig, s_sig2, s_nul, s_nul2)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
-
-    let mut tot_sig = 0.0;
-    let mut tot_sig2 = 0.0;
-    let mut tot_nul = 0.0;
-    let mut tot_nul2 = 0.0;
-    for (a, b, c, d) in mc_stats {
-        tot_sig += a;
-        tot_sig2 += b;
-        tot_nul += c;
-        tot_nul2 += d;
+    // Full 4-MUB single-qutrit and 16-MUB two-qutrit tomography verification (real + imaginary)
+    let mub = build_qutrit_4mub();
+    let (r4_h2_re, r4_h2_im) =
+        depolarize_qutrit(&ch_d1.rec_petz_rho4_re, &ch_d1.rec_petz_rho4_im, eta_ba_1e3);
+    let exact_p4 = mub4_exact_probs(&r4_h2_re, &r4_h2_im, &mub);
+    let (rec4_re, rec4_im) = mub4_reconstruct(&exact_p4, &mub);
+    let mut tomo_4mub_exact_recon_err: f64 = 0.0;
+    for idx in 0..9 {
+        tomo_4mub_exact_recon_err = tomo_4mub_exact_recon_err
+            .max((rec4_re[idx] - r4_h2_re[idx]).abs())
+            .max((rec4_im[idx] - r4_h2_im[idx]).abs());
     }
-    let m_sig = tot_sig / (trials as f64);
-    let v_sig = ((tot_sig2 - (trials as f64) * m_sig * m_sig) / ((trials - 1) as f64)).max(0.0);
-    let m_nul = tot_nul / (trials as f64);
-    let v_nul = ((tot_nul2 - (trials as f64) * m_nul * m_nul) / ((trials - 1) as f64)).max(0.0);
-    let z_ideal = (m_sig - m_nul).abs() / (v_sig + v_nul).sqrt().max(1e-15);
+
+    let pb4_h2 = depolarize_pb9(&ch_d1.petz_pb4, PI / 4.0, eta_ba_1e3);
+    let exact_p16 = mub16_exact_probs(&pb4_h2, &mub);
+    let rec_pb4 = mub16_reconstruct(&exact_p16, &mub);
+    let mut tomo_16mub_pb_exact_recon_err: f64 = 0.0;
+    for idx in 0..81 {
+        tomo_16mub_pb_exact_recon_err = tomo_16mub_pb_exact_recon_err
+            .max((rec_pb4.re[idx] - pb4_h2.re[idx]).abs())
+            .max((rec_pb4.im[idx] - pb4_h2.im[idx]).abs());
+    }
+
+    // Hardware-noise finite-shot 4-MUB tomography MC at ACTUAL noisy operating points
+    // (including full real + imaginary off-diagonals and zero eigenbasis pre-alignment assumption!)
+    let mc_trials = match cfg.mode {
+        RunMode::Smoke => 80usize,
+        RunMode::Full => 320usize,
+    };
+    let mc_shots_per_state = match cfg.mode {
+        RunMode::Smoke => 120_000usize, // 30,000 per MUB
+        RunMode::Full => 240_000usize,  // 60,000 per MUB
+    };
+
+    let hw_specs: Vec<(&str, f64, f64, f64, f64, u64)> = vec![
+        ("quantinuum_h2_p1e3_ba137_native", 1e-3, eta_ba_1e3, eta_ba_1e3, 1.0, 0x101u64),
+        ("ionq_forte_p3e3_ba137_native", 3e-3, eta_ba_3e3, eta_ba_3e3, 1.0, 0x202u64),
+        ("quantinuum_h2_p1e3_24q_perturb", 1e-3, eta_p_d1_1e3, eta_p_zx_1e3, fk_p_1e3, 0x303u64),
+    ];
+
+    let mut hardware_tomography_mc = Vec::with_capacity(hw_specs.len());
+    for (label, p_2q, eta_d1, eta_zx, f_keep, seed_tag) in hw_specs {
+        let exact_sig =
+            eval_noisy_rec_delta_s(&ch_d1, eta_d1) - eval_noisy_rec_delta_s(&ch_zx, eta_zx);
+
+        let (d1_0_re, d1_0_im) =
+            depolarize_qutrit(&ch_d1.rec_petz_rho0_re, &ch_d1.rec_petz_rho0_im, eta_d1);
+        let (d1_4_re, d1_4_im) =
+            depolarize_qutrit(&ch_d1.rec_petz_rho4_re, &ch_d1.rec_petz_rho4_im, eta_d1);
+        let (zx_0_re, zx_0_im) =
+            depolarize_qutrit(&ch_zx.rec_petz_rho0_re, &ch_zx.rec_petz_rho0_im, eta_zx);
+        let (zx_4_re, zx_4_im) =
+            depolarize_qutrit(&ch_zx.rec_petz_rho4_re, &ch_zx.rec_petz_rho4_im, eta_zx);
+
+        let p_d1_0 = mub4_exact_probs(&d1_0_re, &d1_0_im, &mub);
+        let p_d1_4 = mub4_exact_probs(&d1_4_re, &d1_4_im, &mub);
+        let p_zx_0 = mub4_exact_probs(&zx_0_re, &zx_0_im, &mub);
+        let p_zx_4 = mub4_exact_probs(&zx_4_re, &zx_4_im, &mub);
+
+        let n_threads = cfg.threads.min(mc_trials).max(1);
+        let stats: Vec<(f64, f64)> = thread::scope(|s| {
+            let mut handles = Vec::with_capacity(n_threads);
+            let mub_ref = &mub;
+            for tid in 0..n_threads {
+                let a = (tid * mc_trials) / n_threads;
+                let b = ((tid + 1) * mc_trials) / n_threads;
+                handles.push(s.spawn(move || {
+                    let mut sum = 0.0;
+                    let mut sum2 = 0.0;
+                    for tr in a..b {
+                        let mut rng = SplitMix64::new(
+                            0x12_14_33_00_0000_0000u64
+                                ^ (seed_tag.wrapping_mul(0x9e3779b97f4a7c15))
+                                ^ ((tr as u64 + 1).wrapping_mul(0x51a9c0de)),
+                        );
+                        let ds_d1 = mub4_sample_entropy(&p_d1_4, mc_shots_per_state, mub_ref, &mut rng)
+                            - mub4_sample_entropy(&p_d1_0, mc_shots_per_state, mub_ref, &mut rng);
+                        let ds_zx = mub4_sample_entropy(&p_zx_4, mc_shots_per_state, mub_ref, &mut rng)
+                            - mub4_sample_entropy(&p_zx_0, mc_shots_per_state, mub_ref, &mut rng);
+                        let diff = ds_d1 - ds_zx;
+                        sum += diff;
+                        sum2 += diff * diff;
+                    }
+                    (sum, sum2)
+                }));
+            }
+            handles.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+
+        let mut tot = 0.0;
+        let mut tot2 = 0.0;
+        for (a, b) in stats {
+            tot += a;
+            tot2 += b;
+        }
+        let mean = tot / (mc_trials as f64);
+        let var = ((tot2 - (mc_trials as f64) * mean * mean) / ((mc_trials - 1) as f64)).max(1e-30);
+        let std = var.sqrt();
+        let z_mc = mean.abs() / std;
+        // Honest required shot budgets using exact noise-attenuated signal magnitude and measured tomography std:
+        let sig_for_budget = exact_sig.abs().max(1e-12);
+        let n_kept_3s = ((mc_shots_per_state as f64) * (3.0 * std / sig_for_budget).powi(2)).ceil() as usize;
+        let n_kept_5s = ((mc_shots_per_state as f64) * (5.0 * std / sig_for_budget).powi(2)).ceil() as usize;
+        let n_raw_3s = ((n_kept_3s as f64) / f_keep).ceil() as usize;
+        let n_raw_5s = ((n_kept_5s as f64) / f_keep).ceil() as usize;
+
+        hardware_tomography_mc.push(HardwareTomographyPoint {
+            label: label.to_string(),
+            p_2q,
+            eta_d1,
+            eta_zx,
+            f_keep,
+            exact_signal_delta_s_rec: exact_sig.abs(),
+            mc_trials,
+            mc_kept_shots_per_state: mc_shots_per_state,
+            mc_mean_signal_diff: mean.abs(),
+            mc_std_diff: std,
+            mc_z_at_kept_shots: z_mc,
+            n_kept_shots_per_state_3sigma: n_kept_3s,
+            n_kept_shots_per_state_5sigma: n_kept_5s,
+            n_raw_shots_per_state_3sigma: n_raw_3s,
+            n_raw_shots_per_state_5sigma: n_raw_5s,
+        });
+    }
+
+    // 2-qutrit 16-MUB finite-shot tomography variance check on petz_pb4 at Quantinuum H2 (p = 1e-3)
+    let pb_trials = match cfg.mode {
+        RunMode::Smoke => 24usize,
+        RunMode::Full => 96usize,
+    };
+    let pb_shots_per_setting = 2000usize; // 32,000 total shots across 16 MUB settings
+    let inv_pb_n = 1.0 / (pb_shots_per_setting as f64);
+    let mut pb_vals = Vec::with_capacity(pb_trials);
+    for tr in 0..pb_trials {
+        let mut rng = SplitMix64::new(0x16_99_00_0000_0000u64 ^ ((tr as u64 + 1).wrapping_mul(0x9e3779b9)));
+        let mut freqs = [[0.0; 9]; 16];
+        for s_idx in 0..16 {
+            let mut cdf = [0.0; 9];
+            let mut acc = 0.0;
+            for o in 0..9 {
+                acc += exact_p16[s_idx][o];
+                cdf[o] = acc;
+            }
+            let mut counts = [0usize; 9];
+            for _ in 0..pb_shots_per_setting {
+                let u = rng.next_f64();
+                let mut o = 0usize;
+                while o < 8 && u >= cdf[o] {
+                    o += 1;
+                }
+                counts[o] += 1;
+            }
+            for o in 0..9 {
+                freqs[s_idx][o] = (counts[o] as f64) * inv_pb_n;
+            }
+        }
+        let hat = mub16_reconstruct(&freqs, &mub);
+        let (eigs_pb, _, _) = hermitian_eigen(&hat.re, &hat.im, 9);
+        let s_pb = von_neumann_entropy(&project_simplex_psd(&eigs_pb));
+        let mut br = [0.0; 9];
+        let mut bi = [0.0; 9];
+        for j1 in 0..3 {
+            for j2 in 0..3 {
+                for p in 0..3 {
+                    br[j1 * 3 + j2] += hat.re[(p * 3 + j1) * 9 + (p * 3 + j2)];
+                    bi[j1 * 3 + j2] += hat.im[(p * 3 + j1) * 9 + (p * 3 + j2)];
+                }
+            }
+        }
+        let (eigs_b, _, _) = hermitian_eigen(&br, &bi, 3);
+        let s_b = von_neumann_entropy(&project_simplex_psd(&eigs_b));
+        pb_vals.push(s_pb - s_b);
+    }
+    let pb_mean = pb_vals.iter().sum::<f64>() / (pb_trials as f64);
+    let pb_var = pb_vals
+        .iter()
+        .map(|&v| (v - pb_mean) * (v - pb_mean))
+        .sum::<f64>()
+        / ((pb_trials - 1) as f64);
+    let tomo_16mub_h2_pb_std = pb_var.sqrt();
 
     let hardware_slice12 = HardwareSlice12Result {
         noiseless_baseline_s0: ch_base.flm_petz_s0,
@@ -3846,20 +4482,29 @@ fn run_part4_qualia_and_slice12(cfg: &Config) -> Part4Result {
         noiseless_zx_petz_delta_s_pa: ch_zx.flm_petz_delta_s,
         noiseless_d1_petz_delta_s_pa: ch_d1.flm_petz_delta_s,
         noiseless_d1_rec_abs: ch_d1.rec_petz_delta_s.abs(),
+        rec_petz_rho4_im_frob_norm: rec_im_frob,
         p2q_threshold_ba137_flm: p_star_ba137_flm,
         p2q_threshold_ba137_rec: p_star_ba137_rec,
         p2q_threshold_24q_perturb: p_star_24q_perturb,
         p2q_threshold_24q_full: p_star_24q_full,
+        ba137_flm_zero_crossing_p_crit,
         quantinuum_h2_p1e3_ba137_margin: h2_ba_margin,
+        quantinuum_h2_p1e3_ba137_entropy_visibility: h2_ba_ent_vis,
+        quantinuum_h2_p1e3_ba137_two_copy_fidelity: h2_ba_two_copy_fid,
         quantinuum_h2_p1e3_24q_perturb_abs_rec: h2_24q_pert_rec,
+        quantinuum_h2_p1e3_24q_perturb_entropy_visibility: h2_24q_pert_ent_vis,
+        quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity: h2_24q_pert_two_copy_fid,
         ionq_forte_p3e3_ba137_margin: forte_ba_margin,
+        ionq_forte_p3e3_ba137_entropy_visibility: forte_ba_ent_vis,
+        ionq_forte_p3e3_ba137_two_copy_fidelity: forte_ba_two_copy_fid,
         ba137_native_ms_gates_d1: BA137_MAGIC_MS,
         q24_compiled_2q_gates_base: Q24_BASE_INTRA_2Q + Q24_BASE_INTER_2Q,
         q24_compiled_2q_gates_d1: Q24_MAGIC_INTRA_2Q + Q24_MAGIC_INTER_2Q,
         q24_perturb_2q_gates_d1: Q24_PERTURB_MAGIC_INTRA_2Q + Q24_PERTURB_MAGIC_INTER_2Q,
-        finite_shot_trials: trials,
-        finite_shot_n_shots_ideal: n_shots,
-        finite_shot_z_ideal_vs_null: z_ideal,
+        tomo_4mub_exact_recon_err,
+        tomo_16mub_pb_exact_recon_err,
+        tomo_16mub_h2_pb_std,
+        hardware_tomography_mc,
         noise_sweep,
     };
 
@@ -3898,16 +4543,36 @@ fn push_group_flows(json: &mut String, flows: &[GroupBetaFlow]) {
             fmt_f64(f.final_u1_kadanoff)
         ));
         json.push_str(&format!(
-            "        \"final_sigma_migdal_2k\": {},\n",
-            fmt_f64(f.final_sigma_migdal_2k)
+            "        \"final_log_u1_migdal\": {},\n",
+            fmt_f64(f.final_log_u1_migdal)
         ));
         json.push_str(&format!(
-            "        \"final_sigma_kadanoff_2k\": {},\n",
-            fmt_f64(f.final_sigma_kadanoff_2k)
+            "        \"final_log_u1_kadanoff\": {},\n",
+            fmt_f64(f.final_log_u1_kadanoff)
+        ));
+        json.push_str(&format!(
+            "        \"final_sigma_migdal_4k\": {},\n",
+            fmt_f64(f.final_sigma_migdal_4k)
+        ));
+        json.push_str(&format!(
+            "        \"final_sigma_kadanoff_4k\": {},\n",
+            fmt_f64(f.final_sigma_kadanoff_4k)
         ));
         json.push_str(&format!(
             "        \"max_bracket_gap_u1\": {},\n",
             fmt_f64(f.max_bracket_gap_u1)
+        ));
+        json.push_str(&format!(
+            "        \"max_log_inversion\": {},\n",
+            fmt_f64(f.max_log_inversion)
+        ));
+        json.push_str(&format!(
+            "        \"sigma_4k_tail_rel_drift_migdal\": {},\n",
+            fmt_f64(f.sigma_4k_tail_rel_drift_migdal)
+        ));
+        json.push_str(&format!(
+            "        \"sigma_4k_tail_rel_drift_kadanoff\": {},\n",
+            fmt_f64(f.sigma_4k_tail_rel_drift_kadanoff)
         ));
         json.push_str(&format!(
             "        \"migdal_le_kadanoff_all_steps\": {},\n",
@@ -3925,15 +4590,20 @@ fn push_group_flows(json: &mut String, flows: &[GroupBetaFlow]) {
         for (si, st) in f.steps.iter().enumerate() {
             let scomma = if si + 1 < f.steps.len() { "," } else { "" };
             json.push_str(&format!(
-                "          {{\"k\": {}, \"u1_migdal\": {}, \"u1_kadanoff\": {}, \"sigma_migdal_2k\": {}, \"sigma_kadanoff_2k\": {}, \"bracket_gap_u1\": {}, \"pos_migdal\": {}, \"pos_kadanoff\": {}}}{}\n",
+                "          {{\"k\": {}, \"u1_migdal\": {}, \"u1_kadanoff\": {}, \"log_u1_migdal\": {}, \"log_u1_kadanoff\": {}, \"sigma_migdal_4k\": {}, \"sigma_kadanoff_4k\": {}, \"bracket_gap_u1\": {}, \"log_bracket_gap\": {}, \"pos_migdal\": {}, \"pos_kadanoff\": {}, \"migdal_log_space\": {}, \"kadanoff_log_space\": {}}}{}\n",
                 st.step_k,
                 fmt_f64(st.u1_migdal),
                 fmt_f64(st.u1_kadanoff),
-                fmt_f64(st.sigma_eff_migdal_2k),
-                fmt_f64(st.sigma_eff_kadanoff_2k),
+                fmt_f64(st.log_u1_migdal),
+                fmt_f64(st.log_u1_kadanoff),
+                fmt_f64(st.sigma_eff_migdal_4k),
+                fmt_f64(st.sigma_eff_kadanoff_4k),
                 fmt_f64(st.bracket_gap_u1),
+                fmt_f64(st.log_bracket_gap),
                 st.all_chars_positive_migdal,
                 st.all_chars_positive_kadanoff,
+                st.migdal_log_space,
+                st.kadanoff_log_space,
                 scomma
             ));
         }
@@ -3955,7 +4625,7 @@ fn main() {
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
     let _ = (LN_2, BA137_BASE_MS, BA137_ZX_MS);
 
-    let mut json = String::with_capacity(65536);
+    let mut json = String::with_capacity(98304);
     json.push_str("{\n");
     json.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
     json.push_str(&format!("  \"threads\": {},\n", cfg.threads));
@@ -3983,8 +4653,20 @@ fn main() {
         fmt_f64(FIVE_SIGMA_INV_G0_HALF_WIDTH)
     ));
     json.push_str(&format!(
-        "    \"max_ward_k0_err\": {},\n",
-        fmt_f64(p1.max_ward_k0_err)
+        "    \"max_ward_fermion_wt_err\": {},\n",
+        fmt_f64(p1.max_ward_fermion_wt_err)
+    ));
+    json.push_str(&format!(
+        "    \"ward_fermion_k0_err_at_ma1\": {},\n",
+        fmt_f64(p1.ward_fermion_k0_err_at_ma1)
+    ));
+    json.push_str(&format!(
+        "    \"max_ward_scalar_k0_err\": {},\n",
+        fmt_f64(p1.max_ward_scalar_k0_err)
+    ));
+    json.push_str(&format!(
+        "    \"fermion_vp_fd_cross_check_rel_err\": {},\n",
+        fmt_f64(p1.fermion_vp_fd_cross_check_rel_err)
     ));
     json.push_str(&format!(
         "    \"c0_d4_vol1_extracted\": {},\n",
@@ -3997,6 +4679,10 @@ fn main() {
     json.push_str(&format!(
         "    \"c0_d4_vol1_abs_err\": {},\n",
         fmt_f64(p1.c0_d4_vol1_abs_err)
+    ));
+    json.push_str(&format!(
+        "    \"c_fermion_d4_vol1_extracted\": {},\n",
+        fmt_f64(p1.c_fermion_d4_vol1_extracted)
     ));
     json.push_str(&format!(
         "    \"integer_scan_ma1_best_n_weyl16\": {},\n",
@@ -4022,15 +4708,20 @@ fn main() {
     for (idx, m) in p1.mass_sweep.iter().enumerate() {
         let comma = if idx + 1 < p1.mass_sweep.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"n_grid\": {}, \"ma_vol1\": {}, \"i_d4_bubble_vol1\": {}, \"i_d4_gauge_bf_vol1\": {}, \"ward_k0_err\": {}, \"asymptotic_ref_bubble\": {}, \"finite_diff_gauge_minus_bubble\": {}, \"d_i_d_ln_ma\": {}, \"n_weyl16_req\": {}, \"n_dirac16_req\": {}}}{}\n",
+            "      {{\"n_grid\": {}, \"ma_vol1\": {}, \"i_d4_fermion_vp_vol1\": {}, \"ward_fermion_k0_err\": {}, \"ward_fermion_wt_err\": {}, \"i_d4_bubble_vol1\": {}, \"i_d4_gauge_bf_vol1\": {}, \"ward_scalar_k0_err\": {}, \"asymptotic_ref_bubble\": {}, \"finite_diff_fermion_minus_bubble\": {}, \"finite_diff_gauge_minus_bubble\": {}, \"d_i_fermion_d_ln_ma\": {}, \"d_i_bubble_d_ln_ma\": {}, \"n_weyl16_req\": {}, \"n_dirac16_req\": {}}}{}\n",
             m.n_grid,
             fmt_f64(m.ma_vol1),
+            fmt_f64(m.i_d4_fermion_vp_vol1),
+            fmt_f64(m.ward_fermion_k0_err),
+            fmt_f64(m.ward_fermion_wt_err),
             fmt_f64(m.i_d4_bubble_vol1),
             fmt_f64(m.i_d4_gauge_bf_vol1),
-            fmt_f64(m.ward_k0_err),
+            fmt_f64(m.ward_scalar_k0_err),
             fmt_f64(m.asymptotic_ref_bubble),
+            fmt_f64(m.finite_diff_fermion_minus_bubble),
             fmt_f64(m.finite_diff_gauge_minus_bubble),
-            fmt_f64(m.d_i_d_ln_ma),
+            fmt_f64(m.d_i_fermion_d_ln_ma),
+            fmt_f64(m.d_i_bubble_d_ln_ma),
             fmt_f64(m.n_weyl16_req),
             fmt_f64(m.n_dirac16_req),
             comma
@@ -4041,11 +4732,11 @@ fn main() {
     for (idx, a) in p1.mode_count_audits.iter().enumerate() {
         let comma = if idx + 1 < p1.mode_count_audits.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"label\": \"{}\", \"n_heavy\": {}, \"t_rep\": {}, \"t_tot\": {}, \"ma_canonical\": {}, \"inv_g0_sq_at_ma1\": {}, \"diff_at_ma1\": {}, \"sigma_at_ma1\": {}, \"within_5sigma_at_ma1\": {}, \"ma_required_exact\": {}, \"physical_sub_cutoff\": {}, \"d_inv_g0_sq_d_ln_ma_at_req\": {}, \"max_rel_ma_tolerance_5sigma\": {}}}{}\n",
+            "      {{\"label\": \"{}\", \"n_heavy\": {}, \"t_rep\": {}, \"t_dirac_eff\": {}, \"ma_canonical\": {}, \"inv_g0_sq_at_ma1\": {}, \"diff_at_ma1\": {}, \"sigma_at_ma1\": {}, \"within_5sigma_at_ma1\": {}, \"ma_required_exact\": {}, \"physical_sub_cutoff\": {}, \"d_inv_g0_sq_d_ln_ma_at_req\": {}, \"max_rel_ma_tolerance_5sigma\": {}}}{}\n",
             json_escape(&a.label),
             a.n_heavy,
             fmt_f64(a.t_rep),
-            fmt_f64(a.t_tot),
+            fmt_f64(a.t_dirac_eff),
             fmt_f64(a.ma_canonical),
             fmt_f64(a.inv_g0_sq_at_ma1),
             fmt_f64(a.diff_at_ma1),
@@ -4151,8 +4842,20 @@ fn main() {
         fmt_f64(p2.coherent_1loop_kinetic_iso_err)
     ));
     json.push_str(&format!(
+        "    \"coherent_matrix_dim\": {},\n",
+        p2.coherent_matrix_dim
+    ));
+    json.push_str(&format!(
+        "    \"coherent_evolution_steps\": {},\n",
+        p2.coherent_evolution_steps
+    ));
+    json.push_str(&format!(
         "    \"coherent_momentum_diffusion_dp\": {},\n",
         fmt_f64(p2.coherent_momentum_diffusion_dp)
+    ));
+    json.push_str(&format!(
+        "    \"coherent_wavepacket_dp_drift\": {},\n",
+        fmt_f64(p2.coherent_wavepacket_dp_drift)
     ));
     json.push_str(&format!(
         "    \"coherent_sym_generator_unitarity_err\": {},\n",
@@ -4163,12 +4866,20 @@ fn main() {
         fmt_f64(p2.coherent_naive_unitary_sum_contraction_defect)
     ));
     json.push_str(&format!(
-        "    \"coherent_d4_vs_z4_entanglement_halving_ratio_d4\": {},\n",
-        fmt_f64(p2.coherent_d4_vs_z4_entanglement_halving_ratio_d4)
+        "    \"coherent_naive_unitary_sum_frob_defect\": {},\n",
+        fmt_f64(p2.coherent_naive_unitary_sum_frob_defect)
     ));
     json.push_str(&format!(
-        "    \"coherent_d4_vs_z4_entanglement_halving_ratio_z4\": {},\n",
-        fmt_f64(p2.coherent_d4_vs_z4_entanglement_halving_ratio_z4)
+        "    \"d4_vs_z4_dispersion_anisotropy_halving_ratio_d4\": {},\n",
+        fmt_f64(p2.d4_vs_z4_dispersion_anisotropy_halving_ratio_d4)
+    ));
+    json.push_str(&format!(
+        "    \"d4_vs_z4_dispersion_anisotropy_halving_ratio_z4\": {},\n",
+        fmt_f64(p2.d4_vs_z4_dispersion_anisotropy_halving_ratio_z4)
+    ));
+    json.push_str(&format!(
+        "    \"tier_disclosure\": \"{}\",\n",
+        json_escape(&p2.tier_disclosure)
     ));
     json.push_str(&format!("    \"elapsed_ms\": {}\n", fmt_f64(p2.elapsed_ms)));
     json.push_str("  },\n");
@@ -4240,6 +4951,10 @@ fn main() {
         .collect();
     json.push_str("  \"part4_qualia_and_slice12\": {\n");
     json.push_str("    \"qualia_geometry\": {\n");
+    json.push_str(&format!(
+        "      \"role_space_algebra\": \"{}\",\n",
+        json_escape(&qg.role_space_algebra)
+    ));
     json.push_str(&format!("      \"role_dim\": {},\n", qg.role_dim));
     json.push_str(&format!("      \"valence_dim\": {},\n", qg.valence_dim));
     json.push_str(&format!("      \"quality_dim\": {},\n", qg.quality_dim));
@@ -4264,6 +4979,10 @@ fn main() {
     json.push_str(&format!(
         "      \"c_odd_valence_flip_err\": {},\n",
         fmt_f64(qg.c_odd_valence_flip_err)
+    ));
+    json.push_str(&format!(
+        "      \"c_pair_mean_valence_err\": {},\n",
+        fmt_f64(qg.c_pair_mean_valence_err)
     ));
     json.push_str(&format!(
         "      \"c_even_quality_norm_invariance_err\": {},\n",
@@ -4301,6 +5020,10 @@ fn main() {
         fmt_f64(hw.noiseless_d1_rec_abs)
     ));
     json.push_str(&format!(
+        "      \"rec_petz_rho4_im_frob_norm\": {},\n",
+        fmt_f64(hw.rec_petz_rho4_im_frob_norm)
+    ));
+    json.push_str(&format!(
         "      \"p2q_threshold_ba137_flm\": {},\n",
         fmt_f64(hw.p2q_threshold_ba137_flm)
     ));
@@ -4317,16 +5040,44 @@ fn main() {
         fmt_f64(hw.p2q_threshold_24q_full)
     ));
     json.push_str(&format!(
+        "      \"ba137_flm_zero_crossing_p_crit\": {},\n",
+        fmt_f64(hw.ba137_flm_zero_crossing_p_crit)
+    ));
+    json.push_str(&format!(
         "      \"quantinuum_h2_p1e3_ba137_margin\": {},\n",
         fmt_f64(hw.quantinuum_h2_p1e3_ba137_margin)
+    ));
+    json.push_str(&format!(
+        "      \"quantinuum_h2_p1e3_ba137_entropy_visibility\": {},\n",
+        fmt_f64(hw.quantinuum_h2_p1e3_ba137_entropy_visibility)
+    ));
+    json.push_str(&format!(
+        "      \"quantinuum_h2_p1e3_ba137_two_copy_fidelity\": {},\n",
+        fmt_f64(hw.quantinuum_h2_p1e3_ba137_two_copy_fidelity)
     ));
     json.push_str(&format!(
         "      \"quantinuum_h2_p1e3_24q_perturb_abs_rec\": {},\n",
         fmt_f64(hw.quantinuum_h2_p1e3_24q_perturb_abs_rec)
     ));
     json.push_str(&format!(
+        "      \"quantinuum_h2_p1e3_24q_perturb_entropy_visibility\": {},\n",
+        fmt_f64(hw.quantinuum_h2_p1e3_24q_perturb_entropy_visibility)
+    ));
+    json.push_str(&format!(
+        "      \"quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity\": {},\n",
+        fmt_f64(hw.quantinuum_h2_p1e3_24q_perturb_two_copy_fidelity)
+    ));
+    json.push_str(&format!(
         "      \"ionq_forte_p3e3_ba137_margin\": {},\n",
         fmt_f64(hw.ionq_forte_p3e3_ba137_margin)
+    ));
+    json.push_str(&format!(
+        "      \"ionq_forte_p3e3_ba137_entropy_visibility\": {},\n",
+        fmt_f64(hw.ionq_forte_p3e3_ba137_entropy_visibility)
+    ));
+    json.push_str(&format!(
+        "      \"ionq_forte_p3e3_ba137_two_copy_fidelity\": {},\n",
+        fmt_f64(hw.ionq_forte_p3e3_ba137_two_copy_fidelity)
     ));
     json.push_str(&format!(
         "      \"ba137_native_ms_gates_d1\": {},\n",
@@ -4345,17 +5096,41 @@ fn main() {
         hw.q24_perturb_2q_gates_d1
     ));
     json.push_str(&format!(
-        "      \"finite_shot_trials\": {},\n",
-        hw.finite_shot_trials
+        "      \"tomo_4mub_exact_recon_err\": {},\n",
+        fmt_f64(hw.tomo_4mub_exact_recon_err)
     ));
     json.push_str(&format!(
-        "      \"finite_shot_n_shots_ideal\": {},\n",
-        hw.finite_shot_n_shots_ideal
+        "      \"tomo_16mub_pb_exact_recon_err\": {},\n",
+        fmt_f64(hw.tomo_16mub_pb_exact_recon_err)
     ));
     json.push_str(&format!(
-        "      \"finite_shot_z_ideal_vs_null\": {},\n",
-        fmt_f64(hw.finite_shot_z_ideal_vs_null)
+        "      \"tomo_16mub_h2_pb_std\": {},\n",
+        fmt_f64(hw.tomo_16mub_h2_pb_std)
     ));
+    json.push_str("      \"hardware_tomography_mc\": [\n");
+    for (idx, row) in hw.hardware_tomography_mc.iter().enumerate() {
+        let comma = if idx + 1 < hw.hardware_tomography_mc.len() { "," } else { "" };
+        json.push_str(&format!(
+            "        {{\"label\": \"{}\", \"p_2q\": {}, \"eta_d1\": {}, \"eta_zx\": {}, \"f_keep\": {}, \"exact_signal_delta_s_rec\": {}, \"mc_trials\": {}, \"mc_kept_shots_per_state\": {}, \"mc_mean_signal_diff\": {}, \"mc_std_diff\": {}, \"mc_z_at_kept_shots\": {}, \"n_kept_shots_per_state_3sigma\": {}, \"n_kept_shots_per_state_5sigma\": {}, \"n_raw_shots_per_state_3sigma\": {}, \"n_raw_shots_per_state_5sigma\": {}}}{}\n",
+            json_escape(&row.label),
+            fmt_f64(row.p_2q),
+            fmt_f64(row.eta_d1),
+            fmt_f64(row.eta_zx),
+            fmt_f64(row.f_keep),
+            fmt_f64(row.exact_signal_delta_s_rec),
+            row.mc_trials,
+            row.mc_kept_shots_per_state,
+            fmt_f64(row.mc_mean_signal_diff),
+            fmt_f64(row.mc_std_diff),
+            fmt_f64(row.mc_z_at_kept_shots),
+            row.n_kept_shots_per_state_3sigma,
+            row.n_kept_shots_per_state_5sigma,
+            row.n_raw_shots_per_state_3sigma,
+            row.n_raw_shots_per_state_5sigma,
+            comma
+        ));
+    }
+    json.push_str("      ],\n");
     json.push_str("      \"noise_sweep\": [\n");
     for (idx, row) in hw.noise_sweep.iter().enumerate() {
         let comma = if idx + 1 < hw.noise_sweep.len() { "," } else { "" };
@@ -4381,10 +5156,10 @@ fn main() {
 
     // Honest Epistemic Ledger
     json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str("    \"f2_induced_uv_honest_verdict\": \"Sakharov/Adler 1-loop induced Yang-Mills stiffness from 24..48 heavy SO(10) spinors on 4D D_4 reaches the exact magnitude 1/g_0^2 = 5.613251 at physical sub-cutoff masses M a in [0.01, 0.5], but matching alpha_EM^-1(M_Z) = 127.951 +/- 0.009 within 5 sigma (+/-0.001343) still requires fixing the UV heavy-mass ratio M a to < 1.7e-3 relative precision (and at fixed M a = 1 no natural integer mode count falls inside +/-0.001343).\",\n");
-    json.push_str("    \"u3_coherent_foliation_honest_verdict\": \"Fixed single-slice QCA suffers |kappa_CP| ~ 0.72 and incoherent stochastic W(F_4) foliation averaging suffers O(1) slice variance (12) violating Philpott-Dowker-Sorkin proton swerve bounds by >60 decades; coherent W(F_4)-symmetric Hermitian-generator / Euclidean OS-RP transfer-matrix averaging eliminates T_CP (< 1e-14) with D_p = 0.0 and exact unitarity, whereas a naive linear average of distinct real-time unitaries contracts strictly.\",\n");
-    json.push_str("    \"f1_tomboulis_honest_verdict\": \"Exact D_4 triangular-plaquette Tomboulis/Migdal-Kadanoff character decimation preserves character positivity and flows every crossover beta in SU(2) [0.25, 2.50] and SU(3) [0.50, 5.00] into the confining basin with positive effective string tension, while the nonzero Kadanoff-vs-Migdal bracket and uncontrolled inter-plaquette correlations relative to the full 4D D_4 Wilson action remain the open Clay Millennium Tier-C boundary.\",\n");
-    json.push_str("    \"f5_wp11_honest_verdict\": \"Z[zeta_9] 9-role internal space decomposes orthogonally into 1 C-odd signed valence singlet + 8 irreducible ASL(2,3) quality axes (Tier A algebraic geometry, explicitly distinct from first-person phenomenal identity which requires AxiomE at Tier C); hardware-ready [[12,1,4]]_3 FLM Petz witness separates D^1.0 (+0.014823) from 0.0 baseline and ZX crosstalk controls up to p_2q* ~ 6.87e-3 (Ba-137 native) and ~ 1.30e-3 (24-qubit perturbation), clearing Quantinuum H2 and IonQ Forte-1 native envelopes.\"\n");
+    json.push_str("    \"f2_induced_uv_honest_verdict\": \"Actual 4D D_4 Wilson-Dirac fermion 1-loop gauge vacuum polarization (satisfying the exact discrete longitudinal Ward-Takahashi identity to < 1e-14 and independent finite-difference check) shows that heavy SO(10) fermion sectors reach 1/g_0^2 = 5.613251 at sub-cutoff masses M a, but matching alpha_EM^-1(M_Z) = 127.951 +/- 0.009 within 5 sigma (+/-0.001343) still requires sub-permille UV mass-ratio locking for 48 Dirac 16s (T_Dirac_eff = 96) and no natural integer mode count (N <= 100) hits within 5 sigma at fixed M a = 1.\",\n");
+    json.push_str("    \"u3_coherent_foliation_honest_verdict\": \"Fixed single-slice QCA suffers |kappa_CP| ~ 0.72 and incoherent stochastic W(F_4) foliation averaging suffers O(1) slice variance (12) violating Philpott-Dowker-Sorkin proton swerve bounds by >60 decades; coherent W(F_4)-symmetric Hermitian-generator averaging on an explicit 36x36 lattice matrix eliminates T_CP (< 1e-14) with computed D_p < 1e-14 and matrix Frobenius unitarity error < 1e-13, while deriving a Lorentzian 3+1D unitary Hamiltonian directly from bare U without a preferred time axis remains an open Tier-C frontier.\",\n");
+    json.push_str("    \"f1_tomboulis_honest_verdict\": \"Exact D_4 triangular-plaquette Tomboulis/Migdal-Kadanoff character decimation with cancellation-free 1+delta_w binomial bond-moving, exact log-space strong-coupling recursion, and 4^k area-scaled string tension preserves character positivity and strict log_u1_migdal <= log_u1_kadanoff across SU(2) [0.25, 2.50] and SU(3) [0.50, 5.00] with smoothly stabilizing bare-unit sigma_4k, while non-decimated 4D inter-plaquette correlation control remains the open Clay Millennium Tier-C boundary.\",\n");
+    json.push_str("    \"f5_wp11_honest_verdict\": \"R[F_3^2] 9-role internal space (distinct from rank-6 Z[zeta_9]) decomposes orthogonally into 1 C-odd signed valence singlet + an 8D irreducible ASL(2,3) quality subspace (Tier A algebraic geometry, explicitly distinct from first-person phenomenal identity requiring AxiomE at Tier C); hardware-ready [[12,1,4]]_3 FLM Petz witness separates D^1.0 (+0.014823) from 0.0 baseline and ZX crosstalk controls up to p_2q* ~ 6.87e-3 (Ba-137 native) and ~ 1.30e-3 (24-qubit perturbation), with honest nonlinear entropy visibility (~40.3% at Forte-1, ~25.1% at H2 24q, turning negative above p_crit ~ 0.01875) and full 4-MUB / 16-MUB complex tomography shot budgets (~1e7-1e8 shots/state) reported under real hardware noise.\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");
 
@@ -4394,5 +5169,124 @@ fn main() {
             .expect("failed to write --out file");
     } else {
         println!("{}", json);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_wilson_fermion_vp_matches_fd_and_ward() {
+        let res8 = eval_d4_wilson_fermion_vp(8, &[1.0], 2);
+        let (i_an8, w_k0_8, w_wt_8) = res8[0];
+        let i_fd8 = cross_check_fermion_vp_fd(8, 1.0);
+        let rel_err = (i_an8 - i_fd8).abs() / i_an8.abs().max(1e-15);
+        assert!(i_an8 > 0.0, "I_fermion must be positive, got {i_an8}");
+        assert!(rel_err < 1e-4, "analytic vs FD VP rel_err={rel_err} too large");
+        assert!(w_wt_8 < 1e-13, "exact discrete fermion Ward-Takahashi error {w_wt_8} too large");
+
+        let res12 = eval_d4_wilson_fermion_vp(12, &[1.0], 2);
+        let (_, w_k0_12, w_wt_12) = res12[0];
+        assert!(w_wt_12 < 1e-13, "N=12 discrete Ward-Takahashi error {w_wt_12} too large");
+        assert!(
+            w_k0_12 < 0.2 * w_k0_8,
+            "continuum Ward k=0 error must decay exponentially with N: N=8 {w_k0_8}, N=12 {w_k0_12}"
+        );
+    }
+
+    #[test]
+    fn test_tomboulis_su2_and_su3_strict_log_bracket_and_4k_stability() {
+        let (_, _, su2) = run_su2_tomboulis(&[0.25, 2.50], 8, 2);
+        for f in &su2 {
+            assert!(f.migdal_le_kadanoff_all_steps, "SU(2) beta={} inverted", f.beta);
+            assert!(f.max_log_inversion <= 1e-10, "SU(2) log inversion {}", f.max_log_inversion);
+            assert!(f.migdal_monotone_decay_all_steps, "SU(2) beta={} non-monotone", f.beta);
+            assert!(f.final_sigma_migdal_4k > 0.0 && f.final_sigma_kadanoff_4k > 0.0);
+            assert!(
+                f.final_sigma_kadanoff_4k <= f.final_sigma_migdal_4k + 1e-10,
+                "sigma_K > sigma_M"
+            );
+        }
+        assert!(
+            su2[0].sigma_4k_tail_rel_drift_migdal < 1e-3,
+            "SU(2) strong-coupling sigma_4k must stabilize, drift={}",
+            su2[0].sigma_4k_tail_rel_drift_migdal
+        );
+        assert!(
+            su2[0].sigma_4k_tail_rel_drift_kadanoff < 1e-3,
+            "SU(2) strong-coupling Kadanoff sigma_4k must stabilize, drift={}",
+            su2[0].sigma_4k_tail_rel_drift_kadanoff
+        );
+
+        let (_, _, su3) = run_su3_tomboulis(&[0.50, 5.00], 8, 36, 2);
+        for f in &su3 {
+            assert!(f.migdal_le_kadanoff_all_steps, "SU(3) beta={} inverted", f.beta);
+            assert!(f.max_log_inversion <= 1e-10, "SU(3) log inversion {}", f.max_log_inversion);
+            assert!(f.migdal_monotone_decay_all_steps, "SU(3) beta={} non-monotone", f.beta);
+            assert!(f.final_sigma_migdal_4k > 0.0 && f.final_sigma_kadanoff_4k > 0.0);
+            assert!(
+                f.final_sigma_kadanoff_4k <= f.final_sigma_migdal_4k + 1e-10,
+                "SU(3) sigma_K > sigma_M"
+            );
+        }
+        assert!(
+            su3[0].sigma_4k_tail_rel_drift_migdal < 1e-3,
+            "SU(3) strong-coupling sigma_4k must stabilize, drift={}",
+            su3[0].sigma_4k_tail_rel_drift_migdal
+        );
+    }
+
+    #[test]
+    fn test_qutrit_4mub_and_16mub_complex_tomography_exact() {
+        let mub = build_qutrit_4mub();
+        // Complex Hermitian trace-1 density matrix with nonzero real AND imaginary off-diagonals
+        let v_re = [0.6_f64, 0.5_f64, 0.3_f64];
+        let v_im = [0.0_f64, 0.4_f64, -0.3741657386773941_f64];
+        let mut rho_re = [0.0; 9];
+        let mut rho_im = [0.0; 9];
+        for i in 0..3 {
+            for j in 0..3 {
+                rho_re[i * 3 + j] = 0.7 * (v_re[i] * v_re[j] + v_im[i] * v_im[j])
+                    + if i == j { 0.1 } else { 0.0 };
+                rho_im[i * 3 + j] = 0.7 * (v_im[i] * v_re[j] - v_re[i] * v_im[j]);
+            }
+        }
+        let probs = mub4_exact_probs(&rho_re, &rho_im, &mub);
+        let (rec_re, rec_im) = mub4_reconstruct(&probs, &mub);
+        for idx in 0..9 {
+            assert!((rec_re[idx] - rho_re[idx]).abs() < 1e-13);
+            assert!((rec_im[idx] - rho_im[idx]).abs() < 1e-13);
+        }
+
+        // Complex 2-qutrit 9x9 state with imaginary off-diagonals via 16-MUB local tomography
+        let mut rho9 = ComplexMat::zero(9);
+        for i1 in 0..3 {
+            for j1 in 0..3 {
+                for i2 in 0..3 {
+                    for j2 in 0..3 {
+                        let r = i1 * 3 + i2;
+                        let c = j1 * 3 + j2;
+                        let a1r = rho_re[i1 * 3 + j1];
+                        let a1i = rho_im[i1 * 3 + j1];
+                        let a2r = rho_re[i2 * 3 + j2];
+                        let a2i = rho_im[i2 * 3 + j2];
+                        rho9.re[r * 9 + c] = a1r * a2r - a1i * a2i;
+                        rho9.im[r * 9 + c] = a1r * a2i + a1i * a2r;
+                    }
+                }
+            }
+        }
+        let p16 = mub16_exact_probs(&rho9, &mub);
+        let rec9 = mub16_reconstruct(&p16, &mub);
+        for idx in 0..81 {
+            assert!((rec9.re[idx] - rho9.re[idx]).abs() < 1e-13);
+            assert!((rec9.im[idx] - rho9.im[idx]).abs() < 1e-13);
+        }
+
+        // Check simplex PSD projection preserves valid probability distributions
+        let psd = project_simplex_psd(&[0.7, 0.2, 0.1]);
+        let sum: f64 = psd.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-14);
     }
 }
