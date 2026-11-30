@@ -1,0 +1,12 @@
+[package]
+name = "empirical-valence-p9-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Published human PCI and EEG valence-arousal cohort summary benchmark, permutation test, and pre-registered power audit"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

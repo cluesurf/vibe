@@ -101,17 +101,19 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`113`
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`125`
   `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
   `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
+  `Vibe/Frontier8*.lean`, `Vibe/Frontier9*.lean`,
   `Vibe/StandardModelMathlib.lean` built on Mathlib `v4.35.0`, root
-  `Vibe.lean`, and `Statements.lean`, `879` substantive headline /
-  `1,627` public theorems, `0` `sorry`, `0` `axiom`, `0`
+  `Vibe.lean`, and `Statements.lean`, `951` substantive headline /
+  `1,699` public theorems, `0` `sorry`, `0` `axiom`, `0`
   `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `86` deterministic verification
-  scripts (`82` standalone plus `4` importing `@/code/`), with `42` gated suites
+- [`test/verify/`](test/verify/): `99` deterministic verification
+  scripts (`96` standalone plus `3` importing `@/code/`), with `55` gated suites
   and `10` automated in-memory mutant negative controls under
-  `pnpm check:verify` covering the `{3,4,3,4}` spectral collapse
+  `pnpm check:verify` (plus `6` external-oracle mutants under
+  `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
   (`[11.441928, 11.443219]`), unconditional zero-truncation 4D `D_4`
   mass gap (`SU(2): 0.277274`, `SU(3): 0.546000`), all-radius
   `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY holography
@@ -122,9 +124,16 @@ A/B/C runs above.
   wall, Cayley-4-form SMG, Nelson-Barr CP, relational gauge and
   fermions, native three generations, lattice QCD and leptogenesis,
   precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
-  multi-body bare-`U` persistence and 227-model closure, discrete-beat
-  Lorentz/Yang-Mills/unimodular-CC/UV-coupling/flavor/phenomenal-independence
-  frontiers, Plebanski BF gravity and hardware QASM noise sweeps, and
+  multi-body bare-`U` persistence and 227-model closure, Phase 8 and
+  Phase 9 frontier closures across Lorentz/Poincare kinematics,
+  `D_4` Yang-Mills continuum scaling and Wilson flow, 1-loop `D_4`
+  perturbation theory, coupled 3+1D unimodular cosmological backreaction
+  and DESI DR1/DR2 BAO, `{3,4,3,4}` Yukawa hierarchy, and Stage-1
+  registered empirical valence/PCI benchmarks
+  ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
+  external-oracle cross-verification against NIST CODATA 2022, PDG 2026
+  SQLite, Cobaya DESI DR1/DR2, Pantheon+ SH0ES, and `Physlib`,
+  Plebanski BF gravity and hardware QASM noise sweeps, and
   agency, valence, and experiential boundary dynamics
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
@@ -143,6 +152,39 @@ A/B/C runs above.
 - [`note/experimental-methodology.md`](note/experimental-methodology.md)
   and [`note/architecture.md`](note/architecture.md): grading rubric,
   controls, and codebase map
+
+## External Verification Benchmarks
+
+Vibe's canonical empirical constants live in
+[`code/data/physical-constants.ts`](code/data/physical-constants.ts)
+with explicit provenance tags (`EXACT`, `CODATA_EVAL`, `PDG_AVERAGE`,
+`PDG_EVAL`, `PDG_FIT`, `PDG_LIMIT`, `DERIVED`) and are continuously
+cross-checked by the fail-closed 6-gate suite
+[`test/verify/external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts)
+(`pnpm check:oracles`, configurable via `VIBE_ORACLE_ROOT` or
+`--oracle-root`, with `6/6` automated negative-control mutants).
+
+### Empirical Physics Datasets
+
+| Dataset | Edition / Source | What Vibe Verifies Against It |
+| --- | --- | --- |
+| [**NIST CODATA**](https://physics.nist.gov/cuu/Constants/) | 2022 (`allascii.txt`) | Exact SI constants (`c`, `hbar`, `hbar*c`), `alpha_EM^-1(0)`, `G_N`, `M_Pl`, `M_Pl_red`, `l_P`, `G_F`, `v_Higgs`, `m_e`, `m_mu`, `m_p`, `m_n`, `r_e`, `a_e`, `a_mu` (`EXO-1`) |
+| [**Particle Data Group (PDG)**](https://pdg.lbl.gov/api) | 2026 (`pdgall-2026.0.sqlite`, `mass_width_2026.txt`) | All 17 SM elementary particles (`m`, `Q = T_3 + Y`, spin `J`, `Gamma_W`, `Gamma_Z`, `Gamma_t`, `m_pi0`, photon mass limit), provenance classes (`V`, `AC`, `FC`, `L`), and live Koide ratio `Q` (`EXO-2`) |
+| [**DESI BAO (Cobaya)**](https://github.com/CobayaSampler/bao_data) | DR1 (`12` pts, 2024) & DR2 (`13` pts, 2025) | Full Cholesky-checked covariance matrices, `D_V/r_d`, `D_M/r_d`, `D_H/r_d` fits for flat `LambdaCDM`, `{3,4,3,4}` Cheeger HDE, and CPL (`EXO-3`, `F9-CC-3/5`) |
+| [**Pantheon+ SH0ES**](https://github.com/PantheonPlusSH0ES/DataRelease) | Brout et al. 2022 (`1,701` SNe, full stat+sys cov, `emcee` chains) | Catalog and covariance integrity plus flat-`LambdaCDM` `Omega_m` posterior consistency strictly isolated from HDE/CPL likelihoods (`EXO-4`, `F9-CC-5`) |
+| [**Planck 2018 CMB Priors**](https://arxiv.org/abs/1808.05724) | Chen, Huang & Wang 2019 (`R`, `l_A`, `omega_b`) | Compressed 3x3 correlated CMB distance priors paired with DESI DR1 BAO (`F9-CC-3/5`) |
+| **Empirical PCI & Valence Studies** | Casali 2013, Sarasso 2015, Casarotto 2016, DEAP 2012, DREAMER 2018 | Published cohort benchmarks (`PCI* = 0.31`, 10-cohort AUC, permutation controls, Stage-1 power `N = 84`) in [`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md) |
+
+### Formal Verification Libraries
+
+| Library | Repository | What Vibe Cross-Checks Against It |
+| --- | --- | --- |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`125` files, `951` headline / `1,699` public theorems, `0` warnings, standard axioms only) |
+| [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
+| [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
+| [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
+| [**Lean-QuantumInfo**](https://github.com/Timeroot/Lean-QuantumInfo) | `Timeroot/Lean-QuantumInfo` | Finite-dimensional density matrices, partial trace, and POVM measurement semantics |
+| [**CSLib**](https://github.com/leanprover/cslib) | `leanprover/cslib` | Circuit and abstract-machine simulation contracts compared with Vibe's reversible CA lumpability contracts (`EXO-5`) |
 
 ## Running Experiments and Dev Workflow
 
@@ -167,10 +209,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 35 gated verification suites + 10 in-memory mutant controls
+# Run all 55 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
-# Verify the Lean 4.35.0 proof suite (107 files, 843 headline theorems)
+# Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
+pnpm check:oracles
+
+# Verify the Lean 4.35.0 proof suite (125 files, 951 headline / 1,699 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -194,7 +239,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `35` gated verification suites.
+   `pnpm check:verify` for the `55` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.

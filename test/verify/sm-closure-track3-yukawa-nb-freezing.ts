@@ -789,7 +789,7 @@ function runPart2(u5bar: Float64Array): void {
 
   const LOOP1 = 1 / (16 * PI * PI)
   const LOOP2 = LOOP1 * LOOP1
-  const M_PL_RED = 2.43536e18
+  const M_PL_RED = 2.43532320e18
   const H_STAROBINSKY = 1.5e13
   const Y_B_UV = 0.01
   const Y_D_UV = 1e-5
@@ -1093,10 +1093,10 @@ function runPart2(u5bar: Float64Array): void {
 // PART 3A: HONEST TADPOLE-COMPLETE 4D D_4 GAUGE MATCHING & BARE QCA VACUUM POLARIZATION (G3.1..G3.2)
 // =================================================================================================
 
-// PDG 2024 electroweak/strong MS-bar inputs at M_Z (3 IR inputs -> 3 UV parameters in the 0-dof inverse PS/SO(10) fit)
-const M_Z = 91.1876
-const M_W = 80.377
-const M_T = 172.69
+// PDG 2026 electroweak/strong MS-bar inputs at M_Z (3 IR inputs -> 3 UV parameters in the 0-dof inverse PS/SO(10) fit)
+const M_Z = 91.1879
+const M_W = 80.3625
+const M_T = 172.6036
 const ALPHA_EM_INV_MZ = 127.951
 const SIN2_TW_MZ = 0.23122
 const ALPHA_3_MZ = 0.118

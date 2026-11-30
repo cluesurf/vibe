@@ -47,38 +47,38 @@ const SQRT2 = Math.SQRT2
 const ZETA3 = 1.2020569031595942
 
 // =================================================================================================
-// STATED PHYSICAL INPUTS (PDG 2024 / CODATA 2022 / FLAG 2024, EXPLICIT TIER B/C INPUTS)
+// STATED PHYSICAL INPUTS (PDG 2026 / CODATA 2022 / FLAG 2024, EXPLICIT TIER B/C INPUTS)
 // =================================================================================================
 
 const ALPHA_0 = 1 / 137.035999177
-const G_F = 1.1663788e-5 // GeV^-2
+const G_F = 1.1663787e-5 // GeV^-2 (CODATA 2022)
 const HBAR_GEV_S = 6.582119569e-25 // GeV s
 const HBAR_C_GEV_CM = 1.973269804e-14 // GeV cm
 const SEC_PER_YEAR = 365.2425 * 86400 // 3.1556952e7 s
 const PS_PER_GEV_INV = HBAR_GEV_S * 1e12 // ps * GeV
 
-const M_Z = 91.1880 // GeV (PDG 2024)
-const M_W_PDG = 80.3692 // GeV (PDG 2024)
-const M_W_PDG_ERR = 0.0133
-const M_H = 125.20 // GeV (PDG 2024)
-const M_T = 172.57 // GeV pole mass (PDG 2024)
-const M_T_MSBAR = 162.8 // GeV MS-bar m_t(m_t)
+const M_Z = 91.1879 // GeV (PDG 2026)
+const M_W_PDG = 80.3625 // GeV (PDG 2026)
+const M_W_PDG_ERR = 0.0077
+const M_H = 125.1309 // GeV (PDG 2026)
+const M_T = 172.6036 // GeV pole mass (PDG 2026)
+const M_T_MSBAR = 162.50 // GeV MS-bar m_t(m_t) (PDG 2026)
 
-const M_E = 0.00051099895 // GeV
+const M_E = 0.00051099895069 // GeV (CODATA 2022 / PDG 2026)
 const M_MU = 0.1056583755 // GeV
-const M_TAU = 1.77693 // GeV
+const M_TAU = 1.7769325 // GeV (PDG 2026)
 
 const M_B_MZ = 2.855 // GeV MS-bar m_b(M_Z)
 const M_B_MH = 2.78 // GeV MS-bar m_b(M_H)
 const M_B_POLE = 4.78 // GeV pole mass
 const M_C_MZ = 0.62 // GeV MS-bar m_c(M_Z)
 const M_C_MH = 0.618 // GeV MS-bar m_c(M_H)
-const M_C_MSBAR = 1.27 // GeV MS-bar m_c(m_c)
+const M_C_MSBAR = 1.2729 // GeV MS-bar m_c(m_c) (PDG 2026)
 const M_S_MZ = 0.053 // GeV MS-bar m_s(M_Z)
 
-const M_P = 0.93827208816 // GeV
-const M_N = 0.93956542052 // GeV
-const M_PI0 = 0.1349768 // GeV
+const M_P = 0.93827208943 // GeV (CODATA 2022)
+const M_N = 0.93956542194 // GeV (CODATA 2022)
+const M_PI0 = 0.13497683 // GeV (PDG 2026)
 
 const ALPHA_S_MZ = 0.1180 // PDG 2024
 const DELTA_ALPHA_HAD5 = 0.02768 // PDG 2024 Delta alpha_had^(5)(M_Z)
@@ -659,19 +659,19 @@ function runGateEW2(ewSol: DeltaRSolution): void {
   const pullGammaZ = Math.abs(gammaZTot - 2.4955) / 0.0023
   const pullGammaZ4Nu = Math.abs(gammaZ4Nu - 2.4955) / 0.0023
   const pullRL = Math.abs(rLep - 20.767) / 0.025
-  const pullGammaW = Math.abs(gammaWTot - 2.085) / 0.042
-  const pullGammaT = Math.abs(gammaT - 1.42) / 0.17
+  const pullGammaW = Math.abs(gammaWTot - 2.1373) / 0.0537
+  const pullGammaT = Math.abs(gammaT - 1.4241) / 0.17
   const relErrTauMu = Math.abs(tauMuUs - 2.1969811) / 2.1969811
   const relErrTauTau = Math.abs(tauTauFs - 290.3) / 290.3
   const relErrTauN = Math.abs(tauNSec - 878.4) / 878.4
 
   console.log(
-    `  Z: s2_eff(live)=${s2Eff.toFixed(5)} (PDG 0.23153), Gamma_Z=${gammaZTot.toFixed(4)} GeV (PDG 2.4955, ${pullGammaZ.toFixed(2)}s; N_nu=4 ctrl=${gammaZ4Nu.toFixed(3)} GeV, ${pullGammaZ4Nu.toFixed(0)}s FAIL), ` +
+    `  Z: s2_eff(live)=${s2Eff.toFixed(5)} (PDG 0.23148), Gamma_Z=${gammaZTot.toFixed(4)} GeV (PDG 2.4955, ${pullGammaZ.toFixed(2)}s; N_nu=4 ctrl=${gammaZ4Nu.toFixed(3)} GeV, ${pullGammaZ4Nu.toFixed(0)}s FAIL), ` +
       `R_l=${rLep.toFixed(3)} (PDG 20.767, ${pullRL.toFixed(2)}s), N_nu=${nNuInferred.toFixed(3)}, Lean g_V^2+g_A^2 err=${leanCouplingErr.toExponential(1)}`,
   )
   console.log(
-    `  W: Gamma_W=${gammaWTot.toFixed(4)} GeV (PDG 2.085 +/- 0.042, ${pullGammaW.toFixed(2)}s); ` +
-      `t: Gamma_t=${gammaT.toFixed(3)} GeV (SM 1.33, PDG 1.42 +/- 0.17, ${pullGammaT.toFixed(2)}s)`,
+    `  W: Gamma_W=${gammaWTot.toFixed(4)} GeV (PDG 2026 2.137 +/- 0.054, ${pullGammaW.toFixed(2)}s); ` +
+      `t: Gamma_t=${gammaT.toFixed(3)} GeV (SM 1.33, PDG 2026 1.424 +/- 0.17, ${pullGammaT.toFixed(2)}s)`,
   )
   console.log(
     `  H: Gamma_H=${gammaHTotMeV.toFixed(3)} MeV (SM 4.07) | bb=${(gH_bb * 1000).toFixed(3)} (${((gH_bb * 1e5) / gammaHTotMeV).toFixed(1)}%), ` +

@@ -3136,11 +3136,11 @@ function runU3(): void {
   //   (b) Full 8-field coupled chiral SM 1-loop ODE (Q_L, u_R, d_R, L_L, e_R, g, W, B) from M_Pl -> M_Z,
   //       properly separating e_L (C_2=3/4, Y=-1/2) and e_R (C_2=0, Y=-1) with exact gauge-boson vacuum
   //       polarization, then matching c_gamma(M_Z) = cos^2 theta_W c_B + sin^2 theta_W c_W and running QED -> m_e!
-  const M_PL = 1.22089e19
-  const M_Z = 91.1876
-  const M_B = 4.18
+  const M_PL = 1.220890e19
+  const M_Z = 91.1879
+  const M_B = 4.186
   const M_IR_QCD = 2.0
-  const M_E = 5.10999e-4
+  const M_E = 5.1099895069e-4
   const dtPlZ = Math.log(M_PL / M_Z)
   const a3InvZ = 1 / 0.118
   const a3InvPl = a3InvZ + (7 / (2 * PI)) * dtPlZ
@@ -4151,8 +4151,8 @@ function runU4(): void {
   const mult1Alt2 = altSum / 24
 
   // Warped D_* = 13 IR cutoff scale Lambda = pi * k * M_{Pl,red} / N_13 ~ 885 GeV
-  const M_PL_RED = 2.43536e18
-  const M_PL = 1.22089e19
+  const M_PL_RED = 2.43532320e18
+  const M_PL = 1.220890e19
   const LAMBDA_IR = (PI * K_WARP * M_PL_RED) / Number(N_13_BIG) // 884.89 GeV
   // Exact Dirac axial-vector portal L = (c_A / Lambda^2) (bar{chi} gamma^mu gamma_5 chi) sum_f (bar{f} gamma_mu gamma_5 f)
   // with native ternary/B-L axial charge normalization c_A = 1/3
@@ -4492,8 +4492,8 @@ function runU5(): void {
   const happyRateDex = Math.log10(rInf / RHO_LAMBDA_OBS) // +118.8 dex (rate proxy r_inf)
   const happyAreaVolDex = Math.log10(sbRatioInf / RHO_LAMBDA_OBS) // +120.1 dex (|S_R|/|B_R|)
   const happyInvRateDex = Math.log10(invRInf / RHO_LAMBDA_OBS) // +121.5 dex (1/r_inf)
-  const M_PL_RED = 2.43536e18
-  const deltaVEwsbOverMpl4 = (0.125 * 125.25 ** 2 * 246.22 ** 2) / M_PL_RED ** 4
+  const M_PL_RED = 2.43532320e18
+  const deltaVEwsbOverMpl4 = (0.125 * 125.1309 ** 2 * 246.2196508 ** 2) / M_PL_RED ** 4
   const irCcGapDex = Math.log10(deltaVEwsbOverMpl4 / RHO_LAMBDA_OBS) // +54.7 dex (~ 55 dex!)
 
   // 3. Hard Wall 3: 4D 16-cell Regge curved star WITH exact 32-triangle Hartle-Sorkin boundary term S_bnd

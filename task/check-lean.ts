@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 879
+const MIN_HEADLINE_THEOREM_COUNT = 951
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1008,6 +1008,90 @@ const REQUIRED_THEOREMS = [
   'thm_f4_flavor_parameter_counting_lower_bound',
   'thm_f5_phenomenal_independence_no_go',
   'thm_f5_valence_bridge_invariants_from_base',
+  // Vibe.Frontier8LorentzBoost (6 headline: 3+1D Lorentz boost group, D_4 vs Z^4 anisotropy, Cayley temporal dispersion, Yoshida 4th-order unitary closure, GRB astrophysical margin, discrete lattice boost obstruction)
+  'thm_f8_u3_lorentz_boost_group_and_dispersion_invariance',
+  'thm_f8_u3_d4_vs_z4_anisotropy_separation',
+  'thm_f8_u3_cayley_unitary_temporal_dispersion_bound',
+  'thm_f8_u3_yoshida_fourth_order_unitary_closure',
+  'thm_f8_u3_astrophysical_grb_lv_margin',
+  'thm_f8_u3_discrete_lattice_boost_obstruction',
+  // Vibe.Frontier8YMSymanzikMC (6 headline: D_4 triangular combinatorics & action norm, SU(2) quaternion & Cabibbo-Marinari over-relaxation, Creutz ratio cancellation, 2-loop universal scaling 51/121 & RG invariance, D_4 vs Z^4 propagator Symanzik isotropy, Clay continuum-limit scope boundary)
+  'thm_f8_ym_d4_triangular_combinatorics_and_action_norm',
+  'thm_f8_ym_su2_quaternion_and_cabibbo_marinari_overrelax',
+  'thm_f8_ym_creutz_ratio_perimeter_corner_cancellation',
+  'thm_f8_ym_two_loop_asymptotic_scaling_and_rg_invariance',
+  'thm_f8_ym_d4_vs_z4_propagator_symanzik_isotropy',
+  'thm_f8_ym_clay_continuum_gap_scope_boundary',
+  // Vibe.Frontier8BareCoupling (6 headline: 1-loop scheme conversion & Lambda invariance, Lepage-Mackenzie u_0^3/u_0^4 tadpole improvement, 2-loop RG scale sensitivity & unification, D_4 Brillouin positivity/coercivity, look-elsewhere pigeonhole coverage, F-2 scheme dependence closure)
+  'thm_f8_uv_scheme_conversion_lambda_invariance',
+  'thm_f8_uv_tadpole_improvement_mean_field',
+  'thm_f8_uv_rg_scale_sensitivity_and_unification_closure',
+  'thm_f8_uv_d4_brillouin_positivity_and_coercivity',
+  'thm_f8_uv_look_elsewhere_pigeonhole_coverage',
+  'thm_f8_uv_f2_honest_scheme_dependence_closure',
+  // Vibe.Frontier8DynamicalCC (6 headline: multi-transition radiative sequestration, CKN holographic UV/IR bound, Padmanabhan equipartition & {3,4,3,4} scaling, hyperbolic Cheeger isoperimetric residual, de Sitter horizon entropy & 55-122 dex hierarchy, Weinberg no-go & Tier C boundary)
+  'thm_f8_cc_multi_transition_radiative_sequestration',
+  'thm_f8_cc_ckn_holographic_uv_ir_bound',
+  'thm_f8_cc_padmanabhan_equipartition_and_3434_scaling',
+  'thm_f8_cc_hyperbolic_cheeger_isoperimetric_residual',
+  'thm_f8_cc_horizon_entropy_and_hierarchy_bounds',
+  'thm_f8_cc_weinberg_nogo_and_tier_c_boundary',
+  // Vibe.Frontier8DiscreteFlavor (6 headline: 3x3 Jarlskog rephasing invariance & real no-go, Wolfenstein unitarity & PDG bracket, Z_18/Z_9 cyclotomic CP phase, NNI Cabibbo interference sum rule, TBM obstruction & Cabibbo reactor sum rule, flavor parameter compression & moduli audit)
+  'thm_f8_fl_jarlskog_rephasing_and_real_nogo',
+  'thm_f8_fl_wolfenstein_unitarity_and_pdg_bracket',
+  'thm_f8_fl_zeta18_cyclotomic_cp_phase',
+  'thm_f8_fl_nni_cabibbo_interference_sum_rule',
+  'thm_f8_fl_tbm_obstruction_and_cabibbo_reactor_sum_rule',
+  'thm_f8_fl_parameter_compression_and_moduli_audit',
+  // Vibe.Frontier8EmpiricalValence (6 headline: 3-axis orthogonal dissociation, 2x2 factorial double-dissociation identifiability, Neyman-Pearson Chebyshev power bound, C-odd signed valence confound cancellation, PCI vs valence orthogonal projection, falsifiability & hard-problem boundary)
+  'thm_f8_ev_three_axis_orthogonal_dissociation',
+  'thm_f8_ev_factorial_double_dissociation_identifiability',
+  'thm_f8_ev_neyman_pearson_chebyshev_power_bound',
+  'thm_f8_ev_signed_valence_c_odd_confound_cancellation',
+  'thm_f8_ev_pci_valence_orthogonal_projection',
+  'thm_f8_ev_falsifiability_and_hard_problem_boundary',
+  // Vibe.Frontier9LorentzPoincare (6 headline: Symanzik NNN O(k^4) cancellation, discrete Poincare algebra closure, relativistic clock time dilation & Doppler, 4D Poisson causal sprinkling SO+(3,1) isotropy, O(E^4/M_P^4) GRB bound, Tier C fixed-lattice boost no-go)
+  'thm_f9_u3_symanzik_nnn_isotropic_cancellation',
+  'thm_f9_u3_discrete_poincare_algebra_closure',
+  'thm_f9_u3_relativistic_clock_time_dilation_exact',
+  'thm_f9_u3_causal_poisson_sprinkling_isotropy',
+  'thm_f9_u3_grb_o6_suppression_bound',
+  'thm_f9_u3_tier_c_fixed_lattice_nogo_boundary',
+  // Vibe.Frontier9YMContinuumReduction (6 headline: D_4 reflection positivity, D_4 Symanzik tree-level SO(4) isotropy, Tomboulis-Peierls vortex mass-gap propagation, Wilson flow scale invariance & monotonicity, O(a^4) continuum extrapolation bound, Clay Millennium Tier C boundary)
+  'thm_f9_ym_d4_reflection_positivity',
+  'thm_f9_ym_d4_symanzik_tree_rotational_cancellation',
+  'thm_f9_ym_tomboulis_peierls_vortex_mass_gap_propagation',
+  'thm_f9_ym_wilson_flow_monotonicity_and_scale',
+  'thm_f9_ym_continuum_extrapolation_error_bound',
+  'thm_f9_ym_clay_millennium_honest_boundary',
+  // Vibe.Frontier9D4PerturbationCoupling (6 headline: 1-loop Lambda decomposition, 2-loop alpha_EM sensitivity (32/3)pi, scheme transformation covariance, D_4 heat-kernel Seeley-DeWitt ratios, 5-sigma zero-parameter falsification bar, irreducible UV coupling parameter theorem)
+  'thm_f9_uv_one_loop_lambda_decomposition',
+  'thm_f9_uv_two_loop_alpha_em_sensitivity',
+  'thm_f9_uv_scheme_transformation_covariance',
+  'thm_f9_uv_heat_kernel_seeley_dewitt_ratio',
+  'thm_f9_uv_zero_parameter_falsification_criterion',
+  'thm_f9_uv_irreducible_coupling_parameter_theorem',
+  // Vibe.Frontier9CosmoBackreaction (6 headline: inhomogeneous radiation a^-4 decay, unimodular covariant conservation split, {3,4,3,4} holographic Cheeger EOS, holographic tracking ratio, Weinberg structure bound 500/729, Why-Now Tier A/B/C decomposition)
+  'thm_f9_cc_inhomogeneous_radiation_decay',
+  'thm_f9_cc_unimodular_covariant_conservation_split',
+  'thm_f9_cc_holographic_cheeger_eos',
+  'thm_f9_cc_holographic_tracking_ratio',
+  'thm_f9_cc_weinberg_structure_bound',
+  'thm_f9_cc_why_now_honest_decomposition',
+  // Vibe.Frontier9YukawaHierarchy (6 headline: {3,4,3,4} hyperbolic geodesic suppression, Georgi-Jarlskog SO(10) GUT ratios, exact Koide Q=2/3 invariant, Type-I seesaw suppression, Froggatt-Nielsen scaling identities, parameter compression honest accounting)
+  'thm_f9_fl_hyperbolic_geodesic_suppression',
+  'thm_f9_fl_georgi_jarlskog_gut_ratios',
+  'thm_f9_fl_koide_invariant_exact',
+  'thm_f9_fl_type1_seesaw_suppression',
+  'thm_f9_fl_froggatt_nielsen_scaling_identities',
+  'thm_f9_fl_parameter_compression_honest_accounting',
+  // Vibe.Frontier9QualiaIndependence (6 headline: structural isomorphism preserves physics, inverted qualia model existence, zombie model existence, formal Hard Problem model-theoretic independence theorem, Axiom E bridge uniqueness, empirical PCI-valence orthogonality)
+  'thm_f9_qi_structural_isomorphism_preserves_physics',
+  'thm_f9_qi_inverted_qualia_model_existence',
+  'thm_f9_qi_zombie_model_existence',
+  'thm_f9_qi_hard_problem_independence_theorem',
+  'thm_f9_qi_bridge_axiom_uniqueness_under_calibration',
+  'thm_f9_qi_empirical_pci_valence_orthogonality',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

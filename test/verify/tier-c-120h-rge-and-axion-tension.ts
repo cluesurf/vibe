@@ -107,12 +107,12 @@ type Vec3 = readonly [number, number, number]
 // PHYSICAL CONSTANTS (PDG 2024 / CODATA 2022 / PLANCK 2018 / LATTICE QCD)
 // ============================================================================================================
 
-const M_Z_GEV = 91.1876
-const M_W_POLE_GEV = 80.377
-const M_T_POLE_GEV = 172.69
-const M_PROTON_GEV = 0.93827208816
-const M_PLANCK_GEV = 1.22089e19
-const M_PLANCK_REDUCED_GEV = M_PLANCK_GEV / Math.sqrt(8 * Math.PI) // 2.43536e18 GeV
+const M_Z_GEV = 91.1879
+const M_W_POLE_GEV = 80.3625
+const M_T_POLE_GEV = 172.6036
+const M_PROTON_GEV = 0.93827208943
+const M_PLANCK_GEV = 1.220890e19
+const M_PLANCK_REDUCED_GEV = M_PLANCK_GEV / Math.sqrt(8 * Math.PI) // 2.435323e18 GeV
 const HBAR_GEV_S = 6.582119569e-25
 const SECONDS_PER_YEAR = 3.15576e7
 
@@ -1241,9 +1241,9 @@ function smRelativisticDof(tGeV: number): { readonly gStar: number; readonly gSt
   const fQgp = 0.5 * (1 + Math.tanh(Math.log(tGeV / 0.155) / 0.25))
   let gB = 2 // photon
 
-  gB += 6 * thermalEnergyFraction(80.379 / tGeV, false)
-  gB += 3 * thermalEnergyFraction(91.1876 / tGeV, false)
-  gB += 1 * thermalEnergyFraction(125.25 / tGeV, false)
+  gB += 6 * thermalEnergyFraction(80.3625 / tGeV, false)
+  gB += 3 * thermalEnergyFraction(91.1879 / tGeV, false)
+  gB += 1 * thermalEnergyFraction(125.1309 / tGeV, false)
 
   let gF = 6 // 3 neutrinos + antineutrinos
 
