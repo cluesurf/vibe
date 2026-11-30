@@ -87,16 +87,16 @@ function runGate(id: string, tier: GateTier, name: string, fn: () => string): vo
 // 0. CLI ARGUMENT PARSING & DEFAULT ARTIFACT RESOLUTION
 // =================================================================================================
 
+const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
 interface CliOptions {
   readonly rustJsonPath: string
   readonly allowSmoke: boolean
 }
 
 function parseCli(argv: readonly string[]): CliOptions {
-  const scriptDir = dirname(fileURLToPath(import.meta.url))
-  const repoRoot = resolve(scriptDir, '..', '..')
   let rustJsonPath = resolve(
-    repoRoot,
+    ROOT_DIR,
     'code',
     'compute',
     'frontiers',
@@ -112,7 +112,7 @@ function parseCli(argv: readonly string[]): CliOptions {
     } else if (arg === '--rust-json') {
       const next = argv[i + 1]
       assert(typeof next === 'string' && next.length > 0, 'Missing path argument after --rust-json')
-      rustJsonPath = isAbsolute(next) ? next : resolve(process.cwd(), next)
+      rustJsonPath = isAbsolute(next) ? next : resolve(ROOT_DIR, next)
       i++
     } else {
       throw new Error(`Unknown CLI argument: ${arg ?? ''}`)
@@ -642,9 +642,13 @@ interface RustArtifact {
       readonly norm_err_3434: number
       readonly norm_err_d4: number
     }[]
+    readonly grover24_open_space_t_max: number
     readonly grover24_t1_amp_diff: number
     readonly grover24_curve: readonly {
       readonly t: number
+      readonly is_open_space: boolean
+      readonly regime: string
+      readonly boundary_reflected_prob: number
       readonly radial_l1_diff: number
       readonly origin_return_3434: number
       readonly origin_return_d4: number
@@ -667,16 +671,31 @@ interface RustArtifact {
       readonly projector_err: number
       readonly k_independence_err: number
     }
+    readonly horosphere_bloch_quotient_docks: number
+    readonly horosphere_bloch_inconsistent_steps: number
     readonly horosphere_wavepackets: readonly {
       readonly ka: number
       readonly flat_dispersion_e: number
       readonly horo_eff_e: number
       readonly curvature_delta_e: number
       readonly rel_disp_diff: number
+      readonly overlap_t1_re: number
+      readonly overlap_t1_im: number
+      readonly overlap_t2_re: number
+      readonly overlap_t2_im: number
+      readonly flat_overlap_t1_re: number
+      readonly flat_overlap_t2_re: number
       readonly horo_d0_retention: readonly number[]
       readonly bulk_leak_dge1_t1: number
-      readonly bulk_leak_dge1_t6: number
-      readonly qs_proj_leak_t1: number
+      readonly bulk_leak_dge1_t3: number
+      readonly norm_err_curved: number
+      readonly norm_err_flat: number
+      readonly bare_u_overlap_t1_re: number
+      readonly bare_u_overlap_t1_im: number
+      readonly bare_u_overlap_t2_re: number
+      readonly bare_u_overlap_t2_im: number
+      readonly bare_u_t1_eff_e: number
+      readonly bare_u_horo_d0_retention: readonly number[]
     }[]
   }
   readonly test2_hyperbolic_tree_mps: {
@@ -707,13 +726,19 @@ interface RustArtifact {
       readonly label: string
       readonly rule: string
       readonly k_particles: number
+      readonly exact_t_cap: number
       readonly chi_odd_t0: number
+      readonly method: string
       readonly max_norm_err: number
       readonly c0_origin: readonly number[]
       readonly cb1_core: readonly number[]
-      readonly ballistic_escape_t12: number
-      readonly min_c0_t1_12: number
-      readonly min_cb1_t1_12: number
+      readonly mean_b1_frac: readonly number[]
+      readonly c0_at_horizon: number
+      readonly cb1_at_horizon: number
+      readonly ballistic_escape_at_horizon: number
+      readonly mean_escape_at_horizon: number
+      readonly min_c0_over_horizon: number
+      readonly min_cb1_over_horizon: number
       readonly beats_c0_gt_050: boolean
       readonly beats_cb1_gt_050: boolean
     }[]
@@ -731,11 +756,13 @@ interface RustArtifact {
       readonly regimes: readonly {
         readonly label: string
         readonly theta_e_rad: number
+        readonly hop_angle: number
+        readonly use_ub: boolean
         readonly unitarity_err: number
         readonly max_gauss_violation: number
-        readonly c0_core_retention: readonly number[]
-        readonly min_c0_t1_12: number
-        readonly c0_t12: number
+        readonly cb1_core_retention: readonly number[]
+        readonly min_cb1_t1_12: number
+        readonly cb1_t12: number
         readonly confined_gt_050: boolean
       }[]
     }
@@ -744,9 +771,11 @@ interface RustArtifact {
       readonly any_bare_u_cb1_gt_050: boolean
       readonly any_u_star_c0_gt_050: boolean
       readonly any_u_star_cb1_gt_050: boolean
-      readonly max_bare_u_c0_at_t12: number
-      readonly max_bare_u_cb1_at_t12: number
-      readonly qlm_confining_min_c0_t1_12: number
+      readonly max_bare_u_c0_at_exact_horizon: number
+      readonly max_bare_u_cb1_at_exact_horizon: number
+      readonly max_u_star_c0_at_exact_horizon: number
+      readonly max_u_star_cb1_at_exact_horizon: number
+      readonly qlm_confining_min_cb1_t1_12: number
       readonly honest_verdict: string
     }
   }
@@ -1314,6 +1343,7 @@ function main(): void {
       assert(t1.flat_d4_b2_size === 169 && t1.curved_b2_size === 481, 'B_2 sizes mismatch')
       assert(t1.flat_d4_box_l === 8 && t1.flat_d4_box_sites === 2048, 'Flat D_4 L=8 box mismatch')
       assert(t1.one_body_t1_amp_diff < 1e-14 && t1.one_body_t1_box_l8_diff < 1e-14, '1-body t=1 agreement failed')
+      assert(t1.grover24_open_space_t_max === 3, `Expected grover24_open_space_t_max=3 on B_3, got ${t1.grover24_open_space_t_max}`)
       assert(t1.grover24_t1_amp_diff < 1e-14 && t1.two_body_t1_amp_diff < 1e-14, 'Grover/2-body t=1 agreement failed')
       assert(t1.grover24_curve.length >= 6 && t1.two_body_curve.length >= 6, 'Expected t=1..6 transfer curves')
 
@@ -1334,6 +1364,19 @@ function main(): void {
       )
       for (const row of t1.grover24_curve) {
         assert(row.norm_err_3434 < 1e-12 && row.norm_err_d4 < 1e-12, `Grover norm error at t=${row.t}`)
+        if (row.t <= t1.grover24_open_space_t_max) {
+          assert(
+            row.is_open_space && row.regime === 'open_space_exact' && row.boundary_reflected_prob === 0,
+            `Grover t=${row.t} must be strictly open_space_exact with 0 boundary reflection`,
+          )
+        } else {
+          assert(
+            !row.is_open_space &&
+              row.regime === 'finite_b3_reflecting_boundary' &&
+              row.boundary_reflected_prob > 0,
+            `Grover t=${row.t} (> B_3 radius) must be labeled finite_b3_reflecting_boundary with >0 boundary reflection`,
+          )
+        }
       }
       for (const row of t1.two_body_curve) {
         assert(row.norm_err_3434 < 1e-12 && row.norm_err_d4 < 1e-12, `2-body norm error at t=${row.t}`)
@@ -1349,16 +1392,72 @@ function main(): void {
           leak.k_independence_err < 1e-13,
         'Cusp 1/32 screen leak audit failed',
       )
+      assert(
+        t1.horosphere_bloch_quotient_docks > 1000 && t1.horosphere_bloch_inconsistent_steps === 0,
+        'T_x Bloch quotient self-consistency check failed',
+      )
       assert(t1.horosphere_wavepackets.length >= 4, 'Expected >= 4 horosphere wavepacket momenta')
+      let minD0T2 = Number.POSITIVE_INFINITY
+      let maxD0T2 = Number.NEGATIVE_INFINITY
+      let minOv1 = Number.POSITIVE_INFINITY
+      let maxOv1 = Number.NEGATIVE_INFINITY
+      let minOv2 = Number.POSITIVE_INFINITY
+      let maxOv2 = Number.NEGATIVE_INFINITY
       for (const wp of t1.horosphere_wavepackets) {
         assert(
           wp.flat_dispersion_e > 0 &&
             wp.horo_eff_e > 0 &&
-            Math.abs(wp.qs_proj_leak_t1 - 1 / 32) < 1e-12 &&
-            wp.horo_d0_retention.length === 6,
+            wp.horo_d0_retention.length === 3 &&
+            wp.bare_u_horo_d0_retention.length === 6 &&
+            wp.norm_err_curved < 1e-11 &&
+            wp.norm_err_flat < 1e-11,
           `Invalid horosphere wavepacket entry at ka=${wp.ka}`,
         )
+        // Exact Key 6 t=1 Bloch transfer agreement between curved {3,4,3,4} and flat D_4
+        assert(
+          Math.abs(wp.overlap_t1_re - wp.flat_overlap_t1_re) < 1e-12 && Math.abs(wp.overlap_t1_im) < 1e-12,
+          `Horosphere Bloch t=1 overlap mismatch at ka=${wp.ka}`,
+        )
+        // Verify horo_eff_e and flat_dispersion_e come DIRECTLY from simulated overlaps (not hardcoded!)
+        const expectedHoroE = 0.5 * Math.acos(wp.overlap_t2_re)
+        const expectedFlatE = 0.5 * Math.acos(wp.flat_overlap_t2_re)
+        assert(
+          Math.abs(wp.horo_eff_e - expectedHoroE) < 1e-10,
+          `horo_eff_e does not match simulated overlap_t2_re at ka=${wp.ka}`,
+        )
+        assert(
+          Math.abs(wp.flat_dispersion_e - expectedFlatE) < 1e-10,
+          `flat_dispersion_e does not match simulated flat_overlap_t2_re at ka=${wp.ka}`,
+        )
+        assert(
+          Math.abs(wp.curvature_delta_e - Math.abs(wp.horo_eff_e - wp.flat_dispersion_e)) < 1e-10 &&
+            wp.curvature_delta_e > 1e-4,
+          `Simulated t=2 curvature dispersion shift check failed at ka=${wp.ka}`,
+        )
+        // Verify exact 1-particle bare-U Bloch t=1 overlap and dispersion extraction
+        assert(
+          Math.abs(wp.bare_u_overlap_t1_re - 0.5 * Math.cos(wp.ka)) < 1e-10 &&
+            Math.abs(wp.bare_u_overlap_t1_im) < 1e-12 &&
+            Math.abs(wp.bare_u_t1_eff_e - Math.acos(wp.bare_u_overlap_t1_re)) < 1e-10,
+          `Bare-U Bloch t=1 overlap mismatch at ka=${wp.ka}`,
+        )
+        const d0t2 = wp.horo_d0_retention[1]!
+        minD0T2 = Math.min(minD0T2, d0t2)
+        maxD0T2 = Math.max(maxD0T2, d0t2)
+        minOv1 = Math.min(minOv1, wp.overlap_t1_re)
+        maxOv1 = Math.max(maxOv1, wp.overlap_t1_re)
+        minOv2 = Math.min(minOv2, wp.overlap_t2_re)
+        maxOv2 = Math.max(maxOv2, wp.overlap_t2_re)
       }
+      // Strict anti-constant check: neighboring horosphere docks MUST interfere non-trivially across ka!
+      assert(
+        maxD0T2 - minD0T2 > 1e-3,
+        `horo_d0_retention[t=2] must vary non-trivially with ka (range=${maxD0T2 - minD0T2})`,
+      )
+      assert(
+        maxOv1 - minOv1 > 1e-2 && maxOv2 - minOv2 > 1e-3,
+        `Simulated overlaps must vary non-trivially with ka (ov1 range=${maxOv1 - minOv1}, ov2 range=${maxOv2 - minOv2})`,
+      )
 
       // 3. Test 2 (Hyperbolic Tree-MPS) audit
       const t2 = data.test2_hyperbolic_tree_mps
@@ -1400,20 +1499,47 @@ function main(): void {
 
       // 4. Test 3 (6-Family 4D Soliton Search + WP-1 QLM) audit
       const t3 = data.test3_soliton_search_b19_wp1
-      assert(t3.seeds.length >= 14, `Expected >= 14 bare-U/U_* seeds across 5 families, got ${t3.seeds.length}`)
+      assert(t3.seeds.length >= 15, `Expected >= 15 bare-U/U_* seeds across 5 families, got ${t3.seeds.length}`)
       const seenFamilies = new Set<string>()
-      let recomputedMaxC0T12 = 0
-      let recomputedMaxCb1T12 = 0
+      let recomputedMaxBareC0 = 0
+      let recomputedMaxBareCb1 = 0
+      let recomputedMaxUstarC0 = 0
+      let recomputedMaxUstarCb1 = 0
       let activeChiralCount = 0
       for (const seed of t3.seeds) {
         seenFamilies.add(seed.family)
-        assert(seed.c0_origin.length === 12 && seed.cb1_core.length === 12, `Seed ${seed.label} must cover t=1..12`)
+        // Strict zero-proxy-splicing audit: method and array lengths MUST match exact_t_cap!
+        assert(
+          seed.exact_t_cap >= 1 &&
+            seed.method === `exact_full_fock_t1_${seed.exact_t_cap}` &&
+            !seed.method.includes('geodesic') &&
+            !seed.method.includes('proxy'),
+          `Seed ${seed.label} must use strictly exact Fock evolution without proxy splicing: ${seed.method}`,
+        )
+        assert(
+          seed.c0_origin.length === seed.exact_t_cap &&
+            seed.cb1_core.length === seed.exact_t_cap &&
+            seed.mean_b1_frac.length === seed.exact_t_cap,
+          `Seed ${seed.label} array lengths must match exact_t_cap=${seed.exact_t_cap}`,
+        )
         assert(seed.max_norm_err < 1e-9, `Seed ${seed.label} norm drift too large: ${seed.max_norm_err}`)
         assert(!seed.beats_c0_gt_050 && !seed.beats_cb1_gt_050, `Unexpected >0.50 claim for ${seed.label}`)
-        assert(seed.min_c0_t1_12 < 0.5 && seed.min_cb1_t1_12 < 0.5, `Seed ${seed.label} min retention inconsistent`)
+        assert(
+          seed.min_c0_over_horizon < 0.5 && seed.min_cb1_over_horizon < 0.5,
+          `Seed ${seed.label} min retention inconsistent`,
+        )
+        const c0End = seed.c0_origin[seed.exact_t_cap - 1]!
+        const cb1End = seed.cb1_core[seed.exact_t_cap - 1]!
+        assert(
+          Math.abs(seed.c0_at_horizon - c0End) < 1e-11 && Math.abs(seed.cb1_at_horizon - cb1End) < 1e-11,
+          `Seed ${seed.label} horizon endpoint mismatch`,
+        )
         if (seed.rule === 'bare_U') {
-          recomputedMaxC0T12 = Math.max(recomputedMaxC0T12, seed.c0_origin[11]!)
-          recomputedMaxCb1T12 = Math.max(recomputedMaxCb1T12, seed.cb1_core[11]!)
+          recomputedMaxBareC0 = Math.max(recomputedMaxBareC0, c0End)
+          recomputedMaxBareCb1 = Math.max(recomputedMaxBareCb1, cb1End)
+        } else {
+          recomputedMaxUstarC0 = Math.max(recomputedMaxUstarC0, c0End)
+          recomputedMaxUstarCb1 = Math.max(recomputedMaxUstarCb1, cb1End)
         }
         if (seed.chi_odd_t0 !== 0) activeChiralCount++
       }
@@ -1427,13 +1553,35 @@ function main(): void {
         assert(seenFamilies.has(fam), `Missing bare-U soliton search family: ${fam}`)
       }
       assert(activeChiralCount >= 5, `Expected >= 5 seeds with active chi_odd_t0 != 0, got ${activeChiralCount}`)
+      // Verify c4_chiral_ring_U_star genuinely activates M_pair/U_* and differs from its matched bare_U control!
+      const c4PairBare = t3.seeds.find(s => s.label === 'c4_pair_ring_bareU')
+      const c4Ustar = t3.seeds.find(s => s.label === 'c4_chiral_ring_U_star')
+      assert(c4PairBare !== undefined && c4Ustar !== undefined, 'Missing matched c4 bare_U vs U_* pair')
       assert(
-        Math.abs(recomputedMaxC0T12 - t3.verdict.max_bare_u_c0_at_t12) < 1e-11,
-        'Verdict max_bare_u_c0_at_t12 mismatch',
+        c4PairBare.k_particles === 4 &&
+          c4Ustar.k_particles === 4 &&
+          c4PairBare.exact_t_cap === c4Ustar.exact_t_cap,
+        'Matched c4 bare_U vs U_* pair must share k=4 and exact_t_cap',
+      )
+      let maxC4UstarDiff = 0
+      for (let idx = 0; idx < c4Ustar.exact_t_cap; idx++) {
+        maxC4UstarDiff = Math.max(
+          maxC4UstarDiff,
+          Math.abs(c4Ustar.c0_origin[idx]! - c4PairBare.c0_origin[idx]!),
+          Math.abs(c4Ustar.cb1_core[idx]! - c4PairBare.cb1_core[idx]!),
+          Math.abs(c4Ustar.mean_b1_frac[idx]! - c4PairBare.mean_b1_frac[idx]!),
+        )
+      }
+      assert(
+        maxC4UstarDiff > 1e-4,
+        `c4_chiral_ring_U_star must genuinely differ from matched bare_U (max diff=${maxC4UstarDiff})`,
       )
       assert(
-        Math.abs(recomputedMaxCb1T12 - t3.verdict.max_bare_u_cb1_at_t12) < 1e-11,
-        'Verdict max_bare_u_cb1_at_t12 mismatch',
+        Math.abs(recomputedMaxBareC0 - t3.verdict.max_bare_u_c0_at_exact_horizon) < 1e-11 &&
+          Math.abs(recomputedMaxBareCb1 - t3.verdict.max_bare_u_cb1_at_exact_horizon) < 1e-11 &&
+          Math.abs(recomputedMaxUstarC0 - t3.verdict.max_u_star_c0_at_exact_horizon) < 1e-11 &&
+          Math.abs(recomputedMaxUstarCb1 - t3.verdict.max_u_star_cb1_at_exact_horizon) < 1e-11,
+        'Verdict exact-horizon maxima mismatch',
       )
 
       const q = t3.family6_reading_r2_qlm_wp1
@@ -1448,27 +1596,81 @@ function main(): void {
         'Family 6 single-triangle QLM audit failed',
       )
       assert(q.b2_plaquette_vertices === 8 && q.b2_plaquette_links === 8 && q.b2_gauss_sector_dim === 192, 'Family 6 B_2 geometry mismatch')
-      assert(q.regimes.length >= 3, 'Expected >= 3 Family 6 QLM regimes')
+      assert(q.regimes.length >= 5, `Expected >= 5 matched Family 6 QLM regimes, got ${q.regimes.length}`)
       for (const r of q.regimes) {
+        assert(Number.isFinite(r.hop_angle) && r.hop_angle > 0, `QLM regime ${r.label} missing valid hop_angle`)
+        assert(typeof r.use_ub === 'boolean', `QLM regime ${r.label} missing boolean use_ub`)
         assert(r.unitarity_err < 1e-13, `QLM regime ${r.label} unitarity error: ${r.unitarity_err}`)
         assert(r.max_gauss_violation === 0, `QLM regime ${r.label} Gauss violation: ${r.max_gauss_violation}`)
-        assert(r.c0_core_retention.length === 12, `QLM regime ${r.label} must cover t=1..12`)
+        assert(r.cb1_core_retention.length === 12, `QLM regime ${r.label} must cover t=1..12`)
       }
       const deconf = q.regimes.find(r => r.label === 'deconfined_bare_limit_thetaE_0')
-      const conf = q.regimes.find(r => r.label === 'confining_z3_omega_flux_tube')
-      assert(deconf !== undefined && !deconf.confined_gt_050 && deconf.min_c0_t1_12 < 0.5, 'QLM deconfined control check failed')
-      assert(conf !== undefined && conf.confined_gt_050 && conf.min_c0_t1_12 > 0.5, 'QLM confining regime check failed')
+      const nativeBareD = q.regimes.find(r => r.label === 'native_z3_omega_bareD_hop')
+      const ctrlWeakOff = q.regimes.find(r => r.label === 'control_weak_hop_thetaE_0_ub_off')
+      const ctrlWeakOn = q.regimes.find(r => r.label === 'control_weak_hop_thetaE_0_ub_on')
+      const confWeakOn = q.regimes.find(r => r.label === 'confining_z3_omega_weak_hop_ub_on')
+      const confWeakOff = q.regimes.find(r => r.label === 'confining_z3_omega_flux_tube')
+      assert(
+        deconf !== undefined &&
+          nativeBareD !== undefined &&
+          ctrlWeakOff !== undefined &&
+          ctrlWeakOn !== undefined &&
+          confWeakOn !== undefined &&
+          confWeakOff !== undefined,
+        'Missing matched QLM factorial control regimes',
+      )
+      // Verify parameter metadata for every matched pair
+      assert(
+        Math.abs(ctrlWeakOff.hop_angle - PI / 12) < 1e-9 &&
+          !ctrlWeakOff.use_ub &&
+          ctrlWeakOff.theta_e_rad === 0 &&
+          Math.abs(confWeakOff.hop_angle - PI / 12) < 1e-9 &&
+          !confWeakOff.use_ub &&
+          Math.abs(confWeakOff.theta_e_rad - (2 * PI) / 3) < 1e-9,
+        'Weak-hop use_ub=false matched control parameters mismatch',
+      )
+      assert(
+        Math.abs(ctrlWeakOn.hop_angle - PI / 12) < 1e-9 &&
+          ctrlWeakOn.use_ub &&
+          ctrlWeakOn.theta_e_rad === 0 &&
+          Math.abs(confWeakOn.hop_angle - PI / 12) < 1e-9 &&
+          confWeakOn.use_ub &&
+          Math.abs(confWeakOn.theta_e_rad - (2 * PI) / 3) < 1e-9,
+        'Weak-hop use_ub=true matched control parameters mismatch',
+      )
+      // Matched isolation: theta_e = 2pi/3 MUST beat theta_e = 0 at IDENTICAL (hop_angle, use_ub)!
+      assert(!deconf.confined_gt_050 && deconf.min_cb1_t1_12 < 0.5, 'QLM bare deconfined control check failed')
+      assert(
+        nativeBareD.min_cb1_t1_12 > deconf.min_cb1_t1_12,
+        'Z_3 theta_e=2pi/3 must improve retention over theta_e=0 at bare-D hop=pi/6',
+      )
+      assert(
+        !ctrlWeakOff.confined_gt_050 &&
+          ctrlWeakOff.min_cb1_t1_12 < 0.5 &&
+          confWeakOff.confined_gt_050 &&
+          confWeakOff.min_cb1_t1_12 > 0.5 &&
+          confWeakOff.min_cb1_t1_12 > ctrlWeakOff.min_cb1_t1_12 + 0.5,
+        'Weak-hop use_ub=false matched control check failed: theta_e=2pi/3 must strongly beat theta_e=0',
+      )
+      assert(
+        !ctrlWeakOn.confined_gt_050 &&
+          ctrlWeakOn.min_cb1_t1_12 < 0.5 &&
+          confWeakOn.confined_gt_050 &&
+          confWeakOn.min_cb1_t1_12 > 0.5 &&
+          confWeakOn.min_cb1_t1_12 > ctrlWeakOn.min_cb1_t1_12 + 0.5,
+        'Weak-hop use_ub=true matched control check failed: theta_e=2pi/3 must strongly beat theta_e=0 with U_B ON',
+      )
       assert(
         !t3.verdict.any_bare_u_c0_gt_050 &&
           !t3.verdict.any_bare_u_cb1_gt_050 &&
           !t3.verdict.any_u_star_c0_gt_050 &&
           !t3.verdict.any_u_star_cb1_gt_050 &&
-          Math.abs(t3.verdict.qlm_confining_min_c0_t1_12 - conf.min_c0_t1_12) < 1e-11 &&
+          Math.abs(t3.verdict.qlm_confining_min_cb1_t1_12 - confWeakOff.min_cb1_t1_12) < 1e-11 &&
           t3.verdict.honest_verdict.length > 40,
         'Verdict consistency check failed',
       )
 
-      return `mode=${data.meta.mode} (${data.meta.elapsed_ms.toFixed(1)} ms), B_3=8857, t=1 diff=0, t=2 L1=1/9, MPS exact=${t2.exact_convergence_l2_err.toExponential(2)}, bare-U max c_0(12)=${t3.verdict.max_bare_u_c0_at_t12.toFixed(6)} (0/14 soliton), QLM confining min c_0=${conf.min_c0_t1_12.toFixed(4)} (Gauss=0)`
+      return `mode=${data.meta.mode} (${data.meta.elapsed_ms.toFixed(1)} ms), B_3=8857, t=1 diff=0, t=2 L1=1/9, Bloch d0-range=${(maxD0T2 - minD0T2).toFixed(4)}, MPS exact=${t2.exact_convergence_l2_err.toExponential(2)}, bare-U max c_0(hor)=${t3.verdict.max_bare_u_c0_at_exact_horizon.toFixed(6)} (0/${t3.seeds.length} soliton, U_* diff=${maxC4UstarDiff.toFixed(4)}), QLM min c_B1=${confWeakOff.min_cb1_t1_12.toFixed(4)}/${confWeakOn.min_cb1_t1_12.toFixed(4)} vs ctrl=${ctrlWeakOff.min_cb1_t1_12.toFixed(4)} (Gauss=0)`
     },
   )
 

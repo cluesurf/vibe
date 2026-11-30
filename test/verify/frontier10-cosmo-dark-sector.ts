@@ -39,12 +39,17 @@
 //
 // TIER B (Observational Fits & Phenomenological Windows):
 //   - DESI DR2 + Planck 2018 multi-model comparison (M0 flat LambdaCDM, M1 Cheeger HDE falsified
-//     at Delta chi^2 > +95, M2 thawing quintessence, Model 3 ghost-free interacting contact exchange,
-//     M4 free CPL, and Sorkin Everpresent Lambda tension).
-//   - LZ 2024 baseline 3.85x SD neutron exclusion at (265 GeV, c_A = 1/3, Lambda = 884.88 GeV)
-//     resolved via inelastic splitting or higher s-channel portal scales (XLZD reach), Bullet
-//     Cluster (< 0.1 cm^2/g), BBN (Delta N_eff < 0.05), and leptogenesis reheating window.
-//   - Planck / CMB-S4 Fisher upper bounds on |A_log| at omega_log = 2.1623 and LVK echo scales.
+//     at Delta chi^2 > +95, M2 thawing quintessence, Model 3 / Model 3b ghost-free interacting contact
+//     exchange honestly reported as wall-pinned and AIC/BIC-disfavored vs LambdaCDM, M4 free CPL, and
+//     Sorkin Everpresent Lambda tension).
+//   - LZ 2024 baseline 3.85x SD neutron exclusion, N_fl = 1 pseudo-Dirac axial elastic negative
+//     control, LHC-excluded democratic/DMWG Z' negative controls, and genuinely viable off-diagonal
+//     inelastic portals (N_fl = 2 tau_1 doublet / N_fl = 1 vector) and collider-safe leptophobic or
+//     heavy Proca s-channel Z' mediators; Bullet Cluster (< 0.1 cm^2/g), BBN (Delta N_eff < 0.05),
+//     and leptogenesis reheating window.
+//   - Simplified 4-parameter fixed-background CMB TT+EE Fisher sensitivity estimates (noting full
+//     6-parameter marginalized Planck bounds loosen to O(0.02-0.04) at omega_log = 2.1623) and
+//     both coordinate 2 ln(r_s/l_P) and proper-distance 4 ln(r_s/l_P) BH echo conventions.
 //
 // TIER C (Explicitly Open Boundary: Zero Overclaims):
 //   - Deriving the inflaton potential V(phi), the value of Lambda_int, the bulk-husk exchange
@@ -53,13 +58,14 @@
 // =================================================================================================
 
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
+const ROOT_DIR = resolve(THIS_DIR, '../..')
 const DEFAULT_RUST_JSON_PATH = resolve(
-  THIS_DIR,
-  '../../code/compute/frontiers/cosmo-desi-dr2-dm-p10-rust/results-full.json',
+  ROOT_DIR,
+  'code/compute/frontiers/cosmo-desi-dr2-dm-p10-rust/results-full.json',
 )
 
 const START_MS = performance.now()
@@ -180,7 +186,8 @@ function parseCli(): CliOptions {
     if (arg === '--rust-json') {
       const next = argv[i + 1]
       assert(typeof next === 'string' && next.length > 0, '--rust-json requires a file path')
-      rustJsonPath = resolve(next as string)
+      const rawPath = next as string
+      rustJsonPath = isAbsolute(rawPath) ? rawPath : resolve(ROOT_DIR, rawPath)
       i += 1
     } else if (arg === '--allow-smoke') {
       allowSmoke = true
@@ -237,6 +244,33 @@ interface InteractingBlock extends CosmoModelBlock {
   readonly w_eff_today: number
   readonly wa_eff_exact: number
   readonly z_phantom_cross: number | null
+  readonly omega_m_box_floor: number
+  readonly hits_omega_m_box_wall: boolean
+  readonly aic_favored_vs_lcdm: boolean
+  readonly bic_favored_vs_lcdm: boolean
+  readonly late_time_omega_m_prior_mean: number
+  readonly late_time_omega_m_prior_sigma: number
+  readonly late_time_omega_m_tension_sigma: number
+  readonly statistical_verdict: string
+}
+
+interface InteractingPriorBlock extends CosmoModelBlock {
+  readonly sn_omega_m_prior_mean: number
+  readonly sn_omega_m_prior_sigma: number
+  readonly xi_best: number
+  readonly w_de_best: number
+  readonly w_eff_today: number
+  readonly wa_eff_exact: number
+  readonly z_phantom_cross: number | null
+  readonly hits_omega_m_box_wall: boolean
+  readonly chi2_sn_omega_m_prior: number
+  readonly chi2_total_with_prior: number
+  readonly lcdm_chi2_total_with_prior: number
+  readonly delta_chi2_with_prior_vs_lcdm: number
+  readonly delta_aic_with_prior_vs_lcdm: number
+  readonly delta_bic_with_prior_vs_lcdm: number
+  readonly aic_favored_vs_lcdm: boolean
+  readonly bic_favored_vs_lcdm: boolean
 }
 
 interface CplBlock extends CosmoModelBlock {
@@ -269,12 +303,17 @@ interface DesiRowRecord {
 
 interface DmBenchmarkRecord {
   readonly label: string
+  readonly portal_kind: string
   readonly m_dm_gev: number
   readonly n_fl: number
   readonly c_a: number
+  readonly g_chi: number
+  readonly g_q: number
+  readonly g_l: number
   readonly lam_gev: number
   readonly delta_m_kev: number
   readonly use_s_channel_mediator: boolean
+  readonly inelastic_suppressed: boolean
   readonly omega_dm_h2: number
   readonly omega_ratio_to_b: number
   readonly y_inf_single: number
@@ -287,16 +326,28 @@ interface DmBenchmarkRecord {
   readonly sigma_si_1loop_v2_cm2: number
   readonly sigma_si_vec_scale_cm2: number
   readonly lz2024_si_limit_cm2: number
+  readonly lz2024_si_ratio: number
   readonly dm_crit_xe131_kev: number
   readonly v_min_star_km_s: number
   readonly inelastic_eta: number
   readonly bullet_sigma_over_m_cm2_g: number
+  readonly lhc_regime: string
+  readonly gamma_zprime_gev: number
+  readonly gamma_over_m_zprime: number
+  readonly lhc_dijet_gq_max: number
+  readonly lhc_dilepton_safe: boolean
+  readonly lhc_dijet_safe: boolean
+  readonly lhc_monojet_safe: boolean
+  readonly narrow_width_safe: boolean
+  readonly lhc_all_safe: boolean
   readonly lz2024_safe: boolean
+  readonly collider_and_dm_viable: boolean
   readonly in_xlzd_reach: boolean
 }
 
 interface CmbFisherBound {
   readonly experiment: string
+  readonly model_label: string
   readonly l_min: number
   readonly l_max: number
   readonly f_sky: number
@@ -316,6 +367,7 @@ interface RustArtifact {
     readonly desi_dr2_bao: string
     readonly planck_2018_cmb: string
     readonly lz_2024: string
+    readonly lhc_run2_zprime: string
     readonly bicep_keck_bk18: string
     readonly bbn_and_bullet: string
   }
@@ -330,6 +382,8 @@ interface RustArtifact {
     readonly interacting_rk4_vs_analytic_max_rel_err: number
     readonly interacting_total_conservation_err: number
     readonly boltzmann_ode_step_conv_rel_err: number
+    readonly proca_swave_pole_cancellation_err: number
+    readonly nfl1_axial_majorana_is_elastic: boolean
     readonly steinberg_cubic_residual: number
     readonly fisher_4x4_inv_max_err: number
   }
@@ -343,6 +397,7 @@ interface RustArtifact {
     readonly m2_thawing_quintessence: ThawingBlock
     readonly m2b_thawing_visible_benchmark: ThawingBlock
     readonly m3_interacting_bulk_husk: InteractingBlock
+    readonly m3b_interacting_with_sn_prior: InteractingPriorBlock
     readonly m4_free_cpl: CplBlock
     readonly sorkin_everpresent_lambda: readonly SorkinEntry[]
     readonly desi_dr2_row_table: readonly DesiRowRecord[]
@@ -352,11 +407,15 @@ interface RustArtifact {
     readonly planck_omega_dm_h2_target: number
     readonly elapsed_ms: number
     readonly baseline_excluded: DmBenchmarkRecord
+    readonly negative_controls_excluded: readonly DmBenchmarkRecord[]
     readonly resolutions: readonly DmBenchmarkRecord[]
     readonly parameter_grid_scan: {
+      readonly scan_portal: string
+      readonly consistent_s_channel_mediator: boolean
       readonly total_grid_points: number
       readonly planck_band_points: number
       readonly lz2024_safe_planck_points: number
+      readonly lhc_and_lz2024_safe_planck_points: number
       readonly inelastic_zero_recoil_points: number
       readonly xlzd_discoverable_points: number
       readonly max_bullet_sigma_over_m_cm2_g: number
@@ -388,6 +447,10 @@ interface RustArtifact {
     readonly chi_star_mpc: number
     readonly planck_a_s: number
     readonly planck_n_s: number
+    readonly fisher_methodology_tier: string
+    readonly fisher_degeneracy_caveat: string
+    readonly planck_full_marginalized_a_log_min: number
+    readonly planck_full_marginalized_a_log_max: number
     readonly elapsed_ms: number
     readonly cmb_fisher_bounds: readonly CmbFisherBound[]
     readonly omega_frequency_scan: readonly {
@@ -403,6 +466,7 @@ interface RustArtifact {
       readonly resonant_cusp_detectable_band_max: number
     }
     readonly bh_ringdown_echoes: {
+      readonly planck_wall_convention_note: string
       readonly dt_echo_1shell_over_2gm: number
       readonly dt_echo_d13_over_2gm: number
       readonly f_comb_1shell_times_2gm: number
@@ -410,10 +474,18 @@ interface RustArtifact {
       readonly bh30_msun_dt_d13_ms: number
       readonly bh30_msun_dt_planck_over_2gm: number
       readonly bh30_msun_dt_planck_ms: number
+      readonly bh30_msun_dt_planck_coord_over_2gm: number
+      readonly bh30_msun_dt_planck_coord_ms: number
+      readonly bh30_msun_dt_planck_proper_over_2gm: number
+      readonly bh30_msun_dt_planck_proper_ms: number
       readonly bh62_msun_planck_shells: number
       readonly bh62_msun_dt_d13_ms: number
       readonly bh62_msun_dt_planck_over_2gm: number
       readonly bh62_msun_dt_planck_ms: number
+      readonly bh62_msun_dt_planck_coord_over_2gm: number
+      readonly bh62_msun_dt_planck_coord_ms: number
+      readonly bh62_msun_dt_planck_proper_over_2gm: number
+      readonly bh62_msun_dt_planck_proper_ms: number
       readonly lvk_o3_o4_reflectivity_upper_approx: number
     }
   }
@@ -755,6 +827,25 @@ function runGate1DesiDr2CholeskyAndCrossCheck(rust: RustArtifact): void {
     lCmb,
   )
 
+  // Cross-check Model 3b (Interacting with Pantheon+/DES Omega_m0 = 0.315 +/- 0.015 prior)
+  const m3b = cosmo.m3b_interacting_with_sn_prior
+  const omR0M3b = OMEGA_R_H2 / (m3b.h * m3b.h)
+  const omDe0M3b = 1 - m3b.omega_m - omR0M3b
+  const m3bCheck = evaluateCosmoChi2(
+    (z) =>
+      Math.sqrt(
+        interactingTotMdAtZ(m3b.omega_m, omDe0M3b, m3b.xi_best, m3b.w_de_best, z) +
+          omR0M3b * (1 + z) ** 4,
+      ),
+    m3b.omega_m_early,
+    m3b.h,
+    m3b.omega_b_h2,
+    false,
+    lDesi,
+    lCmb,
+  )
+  const m3bPriorChi2Ts = ((m3b.omega_m - m3b.sn_omega_m_prior_mean) / m3b.sn_omega_m_prior_sigma) ** 2
+
   // Cross-check M4 (Free CPL)
   const m4 = cosmo.m4_free_cpl
   const omR0M4 = OMEGA_R_H2 / (m4.h * m4.h)
@@ -777,6 +868,8 @@ function runGate1DesiDr2CholeskyAndCrossCheck(rust: RustArtifact): void {
   const errM0 = Math.abs(m0Check.chi2Total - m0.chi2_total)
   const errM1 = Math.abs(m1Check.chi2Total - m1.chi2_total)
   const errInteract = Math.abs(interactCheck.chi2Total - modelInteract.chi2_total)
+  const errM3b =
+    Math.abs(m3bCheck.chi2Total - m3b.chi2_total) + Math.abs(m3bPriorChi2Ts - m3b.chi2_sn_omega_m_prior)
   const errM4 = Math.abs(m4Check.chi2Total - m4.chi2_total)
 
   // Verify row table predictions match independent TS values
@@ -795,14 +888,15 @@ function runGate1DesiDr2CholeskyAndCrossCheck(rust: RustArtifact): void {
     )
   }
 
-  const xcheckOk = errM0 < 5e-3 && errM1 < 5e-3 && errInteract < 5e-3 && errM4 < 5e-3 && maxRowPredErr < 2e-3
+  const xcheckOk =
+    errM0 < 5e-3 && errM1 < 5e-3 && errInteract < 5e-3 && errM3b < 5e-3 && errM4 < 5e-3 && maxRowPredErr < 2e-3
 
   recordGate(
     'F10-CD-1',
     'Tier A',
-    'Official Cobaya DESI DR2 (13x13 Cholesky, reversed z=2.33) & independent 4-model chi^2 cross-check',
+    'Official Cobaya DESI DR2 (13x13 Cholesky, reversed z=2.33) & independent 5-model chi^2 cross-check',
     rowOrderOk && choleskyOk && xcheckOk,
-    `DESI Cholesky err=${chkDesi.reconErr.toExponential(1)}, L^-1L err=${chkDesi.linvErr.toExponential(1)}, row11=DH(8.6315)/row12=DM(38.9890); |chi^2_TS - chi^2_Rust|=(LCDM:${errM0.toExponential(1)}, HDE:${errM1.toExponential(1)}, Interact:${errInteract.toExponential(1)}, CPL:${errM4.toExponential(1)}), max_row_err=${maxRowPredErr.toExponential(1)}`,
+    `DESI Cholesky err=${chkDesi.reconErr.toExponential(1)}, L^-1L err=${chkDesi.linvErr.toExponential(1)}, row11=DH(8.6315)/row12=DM(38.9890); |chi^2_TS - chi^2_Rust|=(LCDM:${errM0.toExponential(1)}, HDE:${errM1.toExponential(1)}, Interact:${errInteract.toExponential(1)}, InteractSN:${errM3b.toExponential(1)}, CPL:${errM4.toExponential(1)}), max_row_err=${maxRowPredErr.toExponential(1)}`,
   )
 }
 
@@ -899,17 +993,67 @@ function runGate2ThawingAndInteractingTheorems(rust: RustArtifact): void {
     m2b.w0_today < -1 / 3 &&
     m2b.wa_cpl_ols < -0.02
 
+  // 3. Numerical cross-check of Theorem 6 substantive slow-roll rescaling invariance & de Sitter entropy hierarchy
+  let slowRollInvErr = 0
+  let hScaleErr = 0
+  const mPl = 2.435e18
+  for (const c of [0.1, 2.5, 1e6]) {
+    const V = 1e62
+    const Vp = -3.2e43
+    const Vpp = -1.8e25
+    const eps0 = ((mPl * mPl) / 2) * (Vp / V) ** 2
+    const eta0 = mPl * mPl * (Vpp / V)
+    const ns0 = 1 - 6 * eps0 + 2 * eta0
+    const r0 = 16 * eps0
+    const h20 = V / (3 * mPl * mPl)
+
+    const eps1 = ((mPl * mPl) / 2) * ((c * Vp) / (c * V)) ** 2
+    const eta1 = mPl * mPl * ((c * Vpp) / (c * V))
+    const ns1 = 1 - 6 * eps1 + 2 * eta1
+    const r1 = 16 * eps1
+    const h21 = (c * V) / (3 * mPl * mPl)
+
+    slowRollInvErr = Math.max(
+      slowRollInvErr,
+      Math.abs(eps1 - eps0),
+      Math.abs(eta1 - eta0),
+      Math.abs(ns1 - ns0),
+      Math.abs(r1 - r0),
+    )
+    hScaleErr = Math.max(hScaleErr, Math.abs(h21 / h20 - c) / c)
+  }
+  const gNewton = 1.0
+  const h0Test = 1e-42
+  const hInfTest = 1e13 // ratio = 10^55
+  const sDs0 = PI / (gNewton * h0Test * h0Test)
+  const sDsInf = PI / (gNewton * hInfTest * hInfTest)
+  const dsRatio = sDs0 / sDsInf
+  const dsEntropyOk =
+    sDsInf > 0 &&
+    sDsInf < sDs0 &&
+    Math.abs(dsRatio / (hInfTest / h0Test) ** 2 - 1) < 1e-14 &&
+    dsRatio >= 1e110 * (1 - 1e-12)
+
   recordGate(
     'F10-CD-2',
     'Tier A',
-    'Thawing quintessence w_a < 0 vs HDE w_a > 0 sign separation & ghost-free interacting phantom crossing',
-    scalarOk && minSignGap > 0.2 && phantomSignOk && maxConsErr < 1e-14 && maxCrossErr < 1e-14 && rustInteractOk && m2bOk,
-    `min(w_a^HDE - w_a^thaw)=+${minSignGap.toFixed(4)} (>0.20); M2b thawing w_0=${m2b.w0_today.toFixed(4)}, w_a=${m2b.wa_cpl_ols.toFixed(4)}; Interact contact exchange w_de=${modelInteract.w_de_best.toFixed(4)} (>=-1) -> w_eff(0)=${modelInteract.w_eff_today.toFixed(4)}, w_a_eff=${modelInteract.wa_eff_exact.toFixed(4)}, z_cross=${zCrossTs.toFixed(4)}, cons_err=${maxConsErr.toExponential(1)}, cross_err=${maxCrossErr.toExponential(1)}`,
+    'Thawing w_a < 0 vs HDE w_a > 0, interacting phantom crossing, slow-roll rescaling invariance & dS entropy hierarchy',
+    scalarOk &&
+      minSignGap > 0.2 &&
+      phantomSignOk &&
+      maxConsErr < 1e-14 &&
+      maxCrossErr < 1e-14 &&
+      rustInteractOk &&
+      m2bOk &&
+      slowRollInvErr < 1e-14 &&
+      hScaleErr < 1e-14 &&
+      dsEntropyOk,
+    `min(w_a^HDE - w_a^thaw)=+${minSignGap.toFixed(4)} (>0.20); M2b thawing w_0=${m2b.w0_today.toFixed(4)}, w_a=${m2b.wa_cpl_ols.toFixed(4)}; Interact w_de=${modelInteract.w_de_best.toFixed(4)} -> w_eff(0)=${modelInteract.w_eff_today.toFixed(4)}, z_cross=${zCrossTs.toFixed(4)}; slow-roll V->cV inv_err=${slowRollInvErr.toExponential(1)}, S_dS(H_0)/S_dS(H_inf)=${dsRatio.toExponential(2)} (>=1e110)`,
   )
 }
 
 // =================================================================================================
-// GATE 3: INELASTIC DM RECOIL THRESHOLD, LZ 2024 3.85x BASELINE & SAFE RESOLUTIONS + BBN/BULLET
+// GATE 3: INELASTIC DM RECOIL THRESHOLD, MAJORANA NEGATIVE CONTROL, PROCA POLE, LHC & LZ-2024
 // =================================================================================================
 
 function evalSigmaSdCm2(mDm: number, cA: number, lamGev: number): number {
@@ -919,8 +1063,14 @@ function evalSigmaSdCm2(mDm: number, cA: number, lamGev: number): number {
   return (3 / PI) * muN * muN * fac * fac * sumDeltaQ * sumDeltaQ * GEV_M2_TO_CM2
 }
 
-function evalBulletSigmaOverMCm2G(mDm: number, cA: number, lamGev: number): number {
-  const sigmaGevM2 = ((cA * cA) / (4 * PI)) * (mDm * mDm) / lamGev ** 4
+function evalSigmaSiVectorTreeCm2(mDm: number, cV: number, lamGev: number): number {
+  const muN = (0.93957 * mDm) / (0.93957 + mDm)
+  const fN = (3 * cV) / (lamGev * lamGev)
+  return (1 / PI) * muN * muN * fN * fN * GEV_M2_TO_CM2
+}
+
+function evalBulletSigmaOverMCm2G(mDm: number, gChi: number, lamGev: number): number {
+  const sigmaGevM2 = (gChi ** 4 / (4 * PI)) * (mDm * mDm) / lamGev ** 4
   return (sigmaGevM2 * GEV_M2_TO_CM2) / (mDm * GEV_TO_GRAM)
 }
 
@@ -940,7 +1090,6 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
     const dmCritKev = dmCritGev * 1e6
     if (dmCritKev >= 500.0) universal500Ok = false
 
-    // Exact equality at E_R^* = mu delta_m / m_N
     const dmTest = 0.0005 // 500 keV in GeV
     const erStar = (mu * dmTest) / mXe
     const vminSqStar = (mXe * erStar / mu + dmTest) ** 2 / (2 * mXe * erStar)
@@ -954,7 +1103,21 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
     }
   }
 
-  // 2. Reproduce exact LZ 2024 3.85x SD exclusion baseline (Lambda_IR = pi ln(lambda_{3434}) M_Pl,red / N_13)
+  // 2. Independent verification of Proca longitudinal axial s-wave pole cancellation at s = 4 m_DM^2 = M_Z'^2
+  let procaMaxErr = 0
+  for (const mDm of [300, 800, 1500]) {
+    const mMed = 2 * mDm
+    const s = 4 * mDm * mDm
+    for (const mf of [172.69, 4.18, 1.27]) {
+      const mf2 = mf * mf
+      const mSqContact = (s * s) / 3 - (4 / 3) * s * (mDm * mDm + mf2) + (28 / 3) * mDm * mDm * mf2
+      const mSqProca = mSqContact + 4 * mDm * mDm * mf2 * ((1 - s / (mMed * mMed)) ** 2 - 1)
+      procaMaxErr = Math.max(procaMaxErr, Math.abs(mSqProca) / (s * s))
+    }
+  }
+  const procaOk = procaMaxErr < 1e-14 && rust.self_tests.proca_swave_pole_cancellation_err < 1e-14
+
+  // 3. Reproduce exact LZ 2024 3.85x SD exclusion baseline (Lambda_IR = pi ln(lambda_{3434}) M_Pl,red / N_13)
   let lamSteinberg = 18.28
   for (let i = 0; i < 40; i += 1) {
     lamSteinberg -=
@@ -974,37 +1137,118 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
     base.lz2024_sd_ratio < 3.9 &&
     base.lz2024_safe === false
 
-  // 3. Audit all LZ-safe resolutions (inelastic zero-recoil + higher s-channel portals)
+  // 4. Audit explicit excluded negative controls (10D-C1 N_fl=1 axial elastic + 10D-M2 LHC-excluded Z')
+  assert(dm.negative_controls_excluded.length >= 4, 'Expected at least 4 excluded DM negative controls')
+  const negNfl1Axial = dm.negative_controls_excluded.find((b) =>
+    b.label.includes('Nfl1_pseudoDirac_axial'),
+  )
+  const negDem1600 = dm.negative_controls_excluded.find((b) => b.label.includes('democratic_Zprime_1600'))
+  const negDem2000 = dm.negative_controls_excluded.find((b) => b.label.includes('democratic_Zprime_2000'))
+  const negDmwg2000 = dm.negative_controls_excluded.find((b) => b.label.includes('gq025_dijet_excluded'))
+  const negControlsOk =
+    negNfl1Axial !== undefined &&
+    negNfl1Axial.n_fl === 1 &&
+    negNfl1Axial.delta_m_kev >= 350 &&
+    negNfl1Axial.inelastic_suppressed === false &&
+    Math.abs(negNfl1Axial.inelastic_eta - 1.0) < 1e-12 &&
+    negNfl1Axial.lz2024_sd_ratio > 3.5 &&
+    negNfl1Axial.lz2024_safe === false &&
+    negNfl1Axial.collider_and_dm_viable === false &&
+    negDem1600 !== undefined &&
+    negDem1600.lhc_dilepton_safe === false &&
+    negDem1600.lhc_dijet_safe === false &&
+    negDem1600.collider_and_dm_viable === false &&
+    negDem2000 !== undefined &&
+    negDem2000.lhc_dilepton_safe === false &&
+    negDem2000.lhc_dijet_safe === false &&
+    negDem2000.collider_and_dm_viable === false &&
+    negDmwg2000 !== undefined &&
+    negDmwg2000.lhc_dilepton_safe === true &&
+    negDmwg2000.lhc_dijet_safe === false &&
+    negDmwg2000.collider_and_dm_viable === false
+
+  // 5. Audit all genuinely viable resolutions (valid inelastic portals + LHC-safe narrow-width Proca Z')
   let zeroRecoilCount = 0
   let xlzdReachCount = 0
-  let allResSafeAndPlanck = dm.resolutions.length >= 6
+  let colliderSafeZprimeCount = 0
+  let hasTau1Doublet = false
+  let hasVectorPseudoDirac = false
+  let allResViableAndPlanck = dm.resolutions.length >= 7
   let maxBulletTs = 0
 
   for (const res of dm.resolutions) {
     const omegaOk = Math.abs(res.omega_dm_h2 - 0.12) < 1e-3
-    const sdTs = evalSigmaSdCm2(res.m_dm_gev, res.c_a, res.lam_gev)
-    const sdMatch = Math.abs(sdTs - res.sigma_sd_elastic_cm2) / sdTs < 1e-3
-    const bulletTs = evalBulletSigmaOverMCm2G(res.m_dm_gev, res.c_a, res.lam_gev)
+    const bulletTs = evalBulletSigmaOverMCm2G(res.m_dm_gev, res.g_chi, res.lam_gev)
     maxBulletTs = Math.max(maxBulletTs, bulletTs)
     const bulletMatch = Math.abs(bulletTs - res.bullet_sigma_over_m_cm2_g) / bulletTs < 1e-3
-    const safeOk = res.lz2024_safe === true && res.lz2024_sd_ratio < 1.0 && res.sigma_si_1loop_v2_cm2 < res.lz2024_si_limit_cm2
-    if (!omegaOk || !sdMatch || !bulletMatch || !safeOk) allResSafeAndPlanck = false
-    if (res.delta_m_kev > res.dm_crit_xe131_kev) {
-      if (res.inelastic_eta === 0 && res.sigma_sd_eff_cm2 === 0 && res.sigma_si_1loop_v2_cm2 === 0) {
+
+    let xsecMatch = false
+    if (res.portal_kind === 'vector_pseudodirac_majorana_Nfl1') {
+      hasVectorPseudoDirac = true
+      const siTreeTs = evalSigmaSiVectorTreeCm2(res.m_dm_gev, res.c_a, res.lam_gev)
+      xsecMatch =
+        res.n_fl === 1 &&
+        res.sigma_sd_elastic_cm2 === 0 &&
+        Math.abs(siTreeTs - res.sigma_si_vec_scale_cm2) / siTreeTs < 1e-3
+    } else {
+      if (res.portal_kind === 'axial_offdiag_tau1_doublet_Nfl2') {
+        hasTau1Doublet = true
+        if (res.n_fl !== 2) allResViableAndPlanck = false
+      } else if (res.inelastic_suppressed) {
+        // Diagonal axial portals MUST NEVER claim inelastic suppression!
+        allResViableAndPlanck = false
+      }
+      const sdTs = evalSigmaSdCm2(res.m_dm_gev, res.c_a, res.lam_gev)
+      xsecMatch = Math.abs(sdTs - res.sigma_sd_elastic_cm2) / sdTs < 1e-3
+    }
+
+    const colliderOk = res.use_s_channel_mediator
+      ? res.lhc_dilepton_safe &&
+        res.lhc_dijet_safe &&
+        res.lhc_monojet_safe &&
+        res.narrow_width_safe &&
+        res.gamma_over_m_zprime > 0 &&
+        res.gamma_over_m_zprime < 0.15 &&
+        res.lhc_all_safe
+      : res.lhc_all_safe
+    if (res.use_s_channel_mediator && colliderOk) {
+      colliderSafeZprimeCount += 1
+    }
+
+    const safeOk =
+      res.lz2024_safe === true &&
+      res.collider_and_dm_viable === true &&
+      res.lz2024_sd_ratio < 1.0 &&
+      res.sigma_si_1loop_v2_cm2 < res.lz2024_si_limit_cm2 &&
+      colliderOk
+
+    if (!omegaOk || !xsecMatch || !bulletMatch || !safeOk) allResViableAndPlanck = false
+    if (res.inelastic_suppressed && res.delta_m_kev > res.dm_crit_xe131_kev) {
+      if (res.inelastic_eta === 0 && res.sigma_sd_eff_cm2 === 0) {
         zeroRecoilCount += 1
       } else {
-        allResSafeAndPlanck = false
+        allResViableAndPlanck = false
       }
     }
-    if (res.in_xlzd_reach && res.lz2024_sd_ratio >= 0.1 && res.lz2024_sd_ratio < 1.0) {
+    if (res.in_xlzd_reach && (res.lz2024_sd_ratio >= 0.05 || res.lz2024_si_ratio >= 0.05)) {
       xlzdReachCount += 1
     }
   }
 
-  // 4. Bullet Cluster, BBN, and thermal leptogenesis reheating window
+  // 6. Discontinuity-free parameter grid scan, Bullet Cluster, BBN & thermal leptogenesis
+  const gs = dm.parameter_grid_scan
+  const gridOk =
+    gs.consistent_s_channel_mediator === true &&
+    gs.scan_portal === 'axial_offdiag_tau1_doublet_Nfl2' &&
+    gs.planck_band_points > 0 &&
+    gs.lhc_and_lz2024_safe_planck_points > 0 &&
+    gs.lhc_and_lz2024_safe_planck_points <= gs.lz2024_safe_planck_points &&
+    gs.lz2024_safe_planck_points <= gs.planck_band_points &&
+    gs.inelastic_zero_recoil_points > 0
+
   const bbn = dm.bbn_and_leptogenesis
   const earlyOk =
-    dm.parameter_grid_scan.max_bullet_sigma_over_m_cm2_g < 1e-12 &&
+    gs.max_bullet_sigma_over_m_cm2_g < 1e-12 &&
     maxBulletTs < 1e-12 &&
     bbn.delta_n_eff_dm_at_bbn === 0 &&
     bbn.delta_n_eff_decoupled_real_scalar_ew < 0.05 &&
@@ -1020,16 +1264,22 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
   recordGate(
     'F10-CD-3',
     'Tier A/B',
-    'Inelastic DM recoil threshold, 3.85x LZ 2024 baseline, LZ-safe/XLZD resolutions, Bullet & BBN/leptogenesis',
+    'Inelastic DM portals, N_fl=1 axial negative control, Proca pole cancellation, LHC Run 2 Z\' & BBN/Bullet',
     amgmOk &&
       universal500Ok &&
       maxEqErr < 1e-14 &&
+      procaOk &&
       baselineOk &&
-      allResSafeAndPlanck &&
+      negControlsOk &&
+      allResViableAndPlanck &&
+      hasTau1Doublet &&
+      hasVectorPseudoDirac &&
       zeroRecoilCount >= 2 &&
-      xlzdReachCount >= 3 &&
+      xlzdReachCount >= 2 &&
+      colliderSafeZprimeCount >= 4 &&
+      gridOk &&
       earlyOk,
-    `AM-GM eq_err=${maxEqErr.toExponential(1)}, 500 keV Xe-131 universal exclusion=true; baseline=${base.lz2024_sd_ratio.toFixed(2)}x LZ2024 (excluded); ${dm.resolutions.length} LZ-safe Planck solutions (${zeroRecoilCount} exact zero-recoil, ${xlzdReachCount} in XLZD reach); max Bullet=${dm.parameter_grid_scan.max_bullet_sigma_over_m_cm2_g.toExponential(1)} cm^2/g; BBN DeltaN_eff(real/Weyl)=${bbn.delta_n_eff_decoupled_real_scalar_ew.toFixed(3)}/${bbn.delta_n_eff_decoupled_weyl_fermion_ew.toFixed(3)} (<0.05), Y_p=${bbn.bbn_y_p_predicted.toFixed(4)}; reheating window=${bbn.reheating_window_decades.toFixed(2)} decades`,
+    `Proca pole err=${procaMaxErr.toExponential(1)}; baseline=${base.lz2024_sd_ratio.toFixed(2)}x LZ2024; negctrl N_fl=1 axial elastic=${negNfl1Axial ? negNfl1Axial.lz2024_sd_ratio.toFixed(2) : 'missing'}x excluded & LHC-excluded Z' verified (4/4); ${dm.resolutions.length} viable Planck solutions (${zeroRecoilCount} exact zero-recoil, ${colliderSafeZprimeCount} LHC-safe Z', ${xlzdReachCount} XLZD); grid=${gs.lhc_and_lz2024_safe_planck_points}/${gs.planck_band_points} LHC+LZ safe; max Bullet=${gs.max_bullet_sigma_over_m_cm2_g.toExponential(1)} cm^2/g`,
   )
 }
 
@@ -1074,12 +1324,19 @@ function runGate4OmegaLogAndEchoes(rust: RustArtifact): void {
     Math.abs(om.planck_a_s - 2.1e-9) < 1e-12 &&
     Math.abs(om.planck_n_s - 0.9649) < 1e-6
 
-  // Check Planck vs CMB-S4 Fisher bounds & honest UV amplitude hierarchy
+  // Check simplified 4-parameter fixed-background CMB Fisher label, degeneracy caveat & UV hierarchy
   assert(om.cmb_fisher_bounds.length >= 2, 'Expected Planck and CMB-S4 Fisher bounds')
   const planckB = mustAt(om.cmb_fisher_bounds, 0, 'Planck bound')
   const s4B = mustAt(om.cmb_fisher_bounds, 1, 'CMB-S4 bound')
   const scales = om.theoretical_amplitude_scales
+  const expectedFisherLabel = 'Simplified 4-parameter fixed-background CMB TT+EE sensitivity estimate (Tier B)'
   const fisherOk =
+    om.fisher_methodology_tier === expectedFisherLabel &&
+    planckB.model_label === expectedFisherLabel &&
+    s4B.model_label === expectedFisherLabel &&
+    om.fisher_degeneracy_caveat.includes('0.02-0.04') &&
+    Math.abs(om.planck_full_marginalized_a_log_min - 0.02) < 1e-9 &&
+    Math.abs(om.planck_full_marginalized_a_log_max - 0.04) < 1e-9 &&
     planckB.a_log_95cl_upper > 0.001 &&
     planckB.a_log_95cl_upper < 0.02 &&
     s4B.a_log_95cl_upper > 0.0005 &&
@@ -1089,31 +1346,37 @@ function runGate4OmegaLogAndEchoes(rust: RustArtifact): void {
     scales.resonant_cusp_detectable_band_min >= 0.003 &&
     om.omega_frequency_scan.length >= 5
 
-  // Independent check of BH ringdown echo spacings
+  // Independent check of BH ringdown echo spacings (BOTH 2 ln(r_s/l_P) coord & 4 ln(r_s/l_P) proper conventions!)
   const bh = om.bh_ringdown_echoes
   const dtD13Ts = 26 * lnLam
   const dt30D13MsTs = dtD13Ts * (30 * TWO_GM_SUN_OVER_C3_MS)
   const dt62D13MsTs = dtD13Ts * (62 * TWO_GM_SUN_OVER_C3_MS)
   const bhOk =
+    bh.planck_wall_convention_note.includes('2 ln(r_s/l_P)') &&
+    bh.planck_wall_convention_note.includes('4 ln(r_s/l_P)') &&
     Math.abs(bh.dt_echo_1shell_over_2gm - dt1Shell) < 1e-4 &&
     Math.abs(bh.dt_echo_d13_over_2gm - dtD13Ts) < 1e-3 &&
     Math.abs(bh.f_comb_1shell_times_2gm - 1 / dt1Shell) < 1e-4 &&
     Math.abs(bh.bh30_msun_dt_d13_ms - dt30D13MsTs) < 0.1 &&
     Math.abs(bh.bh62_msun_dt_d13_ms - dt62D13MsTs) < 0.2 &&
-    bh.bh30_msun_dt_planck_over_2gm > 170 &&
-    bh.bh30_msun_dt_planck_over_2gm < 200
+    bh.bh30_msun_dt_planck_coord_over_2gm > 170 &&
+    bh.bh30_msun_dt_planck_coord_over_2gm < 200 &&
+    Math.abs(bh.bh30_msun_dt_planck_proper_over_2gm - 2 * bh.bh30_msun_dt_planck_coord_over_2gm) < 1e-3 &&
+    Math.abs(bh.bh30_msun_dt_planck_proper_ms - 2 * bh.bh30_msun_dt_planck_coord_ms) < 1e-2 &&
+    Math.abs(bh.bh62_msun_dt_planck_proper_over_2gm - 2 * bh.bh62_msun_dt_planck_coord_over_2gm) < 1e-3 &&
+    Math.abs(bh.bh62_msun_dt_planck_proper_ms - 2 * bh.bh62_msun_dt_planck_coord_ms) < 1e-2
 
   recordGate(
     'F10-CD-4',
     'Tier A/B',
-    'Exact {3,4,3,4} Steinberg omega_log = 2.1623 bracket, Planck/CMB-S4 Fisher bounds & BH ringdown echoes',
+    'Exact {3,4,3,4} Steinberg omega_log = 2.1623 bracket, simplified 4-param CMB Fisher & coord/proper BH echoes',
     exactOk && matchRustOk && fisherOk && bhOk,
-    `lambda=${lam.toFixed(9)} (|P|=${polyRes.toExponential(1)}), ln(lambda)=${lnLam.toFixed(6)}, omega_log=${omegaLog.toFixed(6)} in (2.162, 2.163); Planck 95% |A_log|<${planckB.a_log_95cl_upper.toFixed(5)}, CMB-S4<${s4B.a_log_95cl_upper.toFixed(5)} (UV H/M_Pl=${scales.linear_uv_h_over_mpl.toExponential(2)}); BH echo 1-shell=${dt1Shell.toFixed(4)}, D=13=${dtD13Ts.toFixed(3)} (30 M_sun: ${bh.bh30_msun_dt_d13_ms.toFixed(2)} ms, 62 M_sun: ${bh.bh62_msun_dt_d13_ms.toFixed(2)} ms)`,
+    `lambda=${lam.toFixed(9)}, omega_log=${omegaLog.toFixed(6)}; fixed-bg 4-param Planck |A_log|<${planckB.a_log_95cl_upper.toFixed(5)} (full marginalized O(0.02-0.04)); BH 30 M_sun Planck coord=${bh.bh30_msun_dt_planck_coord_ms.toFixed(2)} ms / proper=${bh.bh30_msun_dt_planck_proper_ms.toFixed(2)} ms`,
   )
 }
 
 // =================================================================================================
-// GATE 5: FAIL-CLOSED RUST AUDIT, DESI DR2 DELTA-CHI^2 HIERARCHY, SORKIN & TIER-C HONESTY
+// GATE 5: FAIL-CLOSED RUST AUDIT, HONEST INTERACTING AIC/BIC/PRIOR DISCLOSURE, SORKIN & TIER-C
 // =================================================================================================
 
 function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean): void {
@@ -1135,6 +1398,8 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
     st.interacting_rk4_vs_analytic_max_rel_err < 1e-6 &&
     st.interacting_total_conservation_err < 1e-12 &&
     st.boltzmann_ode_step_conv_rel_err < 5e-3 &&
+    st.proca_swave_pole_cancellation_err < 1e-14 &&
+    st.nfl1_axial_majorana_is_elastic === true &&
     st.steinberg_cubic_residual < 1e-12 &&
     st.fisher_4x4_inv_max_err < 1e-12
 
@@ -1144,11 +1409,12 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
   const m2 = c.m2_thawing_quintessence
   const m2b = c.m2b_thawing_visible_benchmark
   const modelInteract = c.m3_interacting_bulk_husk
+  const m3b = c.m3b_interacting_with_sn_prior
   const m4 = c.m4_free_cpl
 
   // Exact arithmetic checks on Delta chi^2, AIC, and BIC across all models
   const lnN = Math.log(c.n_data_total)
-  const models: readonly CosmoModelBlock[] = [m0, m1, m2, m2b, modelInteract, m4]
+  const models: readonly CosmoModelBlock[] = [m0, m1, m2, m2b, modelInteract, m3b, m4]
   let infoCriteriaOk = c.n_data_desi_dr2 === 13 && c.n_data_planck_cmb === 3 && c.n_data_total === 16
   for (const m of models) {
     const dChi2 = m.chi2_total - m0.chi2_total
@@ -1164,7 +1430,23 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
     }
   }
 
-  // Scientific hierarchy on DESI DR2 + Planck 2018
+  // Scientific hierarchy & HONEST Model 3 box-wall / AIC / BIC / Pantheon+ prior disclosure
+  const m3HonestOk =
+    modelInteract.omega_m >= 0.219 &&
+    modelInteract.hits_omega_m_box_wall === true &&
+    modelInteract.delta_aic_vs_lcdm > 0 &&
+    modelInteract.aic_favored_vs_lcdm === false &&
+    modelInteract.delta_bic_vs_lcdm > 0 &&
+    modelInteract.bic_favored_vs_lcdm === false &&
+    modelInteract.late_time_omega_m_tension_sigma > 5.0 &&
+    modelInteract.statistical_verdict.includes('disfavored') &&
+    m3b.hits_omega_m_box_wall === false &&
+    m3b.omega_m > 0.28 &&
+    m3b.delta_aic_with_prior_vs_lcdm > 0 &&
+    m3b.aic_favored_vs_lcdm === false &&
+    m3b.delta_bic_with_prior_vs_lcdm > 0 &&
+    m3b.bic_favored_vs_lcdm === false
+
   const hierarchyOk =
     m0.chi2_total > 8 &&
     m0.chi2_total < 22 &&
@@ -1173,8 +1455,7 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
     m1.wa_exact > 0.2 &&
     m2.delta_chi2_vs_lcdm <= 0.01 && // Thawing matches/improves flat LambdaCDM
     m2b.delta_chi2_vs_lcdm < 1.0 && // Visible thawing (w_a < 0) avoids HDE's +100 explosion
-    modelInteract.delta_chi2_vs_lcdm < -1.0 && // Ghost-free interacting bulk-husk improves chi^2
-    modelInteract.omega_m >= 0.219 && // Cluster-safe matter floor respected
+    m3HonestOk &&
     m4.delta_chi2_vs_lcdm < -5.0 && // Free CPL benchmark improves chi^2
     m4.wa_best < -0.5
 
@@ -1195,9 +1476,14 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
     cit.desi_dr2_bao.includes('2503.14738') &&
     cit.planck_2018_cmb.includes('1808.05724') &&
     cit.lz_2024.includes('2410.17036') &&
+    cit.lhc_run2_zprime.includes('1903.06248') &&
     cit.bicep_keck_bk18.includes('2110.00483') &&
     v.tier_a_exact.includes('2.162338') &&
     v.tier_b_phenomenology_and_observational_tests.includes('DESI DR2') &&
+    v.tier_b_phenomenology_and_observational_tests.includes('DISFAVORED') &&
+    v.tier_b_phenomenology_and_observational_tests.includes('100% diagonal elastic') &&
+    v.tier_b_phenomenology_and_observational_tests.includes('LHC Run 2') &&
+    v.tier_b_phenomenology_and_observational_tests.includes('0.02-0.04') &&
     v.tier_b_phenomenology_and_observational_tests.includes('3.85x') &&
     v.tier_c_open_frontiers.includes('inflaton') &&
     v.tier_c_open_frontiers.includes('Lambda_int') &&
@@ -1206,9 +1492,9 @@ function runGate5FailClosedAuditAndTierC(rust: RustArtifact, allowSmoke: boolean
   recordGate(
     'F10-CD-5',
     'Tier A/B/C',
-    `Fail-closed Rust audit (mode=${rust.mode}), DESI DR2 Delta chi^2 table, Sorkin tension & Tier-C honesty`,
+    `Fail-closed Rust audit (mode=${rust.mode}), honest Model 3 AIC/BIC/prior disclosure, Sorkin & Tier-C honesty`,
     modeOk && selfTestsOk && infoCriteriaOk && hierarchyOk && sorkinOk && citationsAndTierCOk,
-    `DESI DR2+Planck chi^2: LCDM=${m0.chi2_total.toFixed(2)}, HDE=${m1.chi2_total.toFixed(2)} (Delta=+${m1.delta_chi2_vs_lcdm.toFixed(2)}), Thaw=${m2.chi2_total.toFixed(2)} (Delta=${m2.delta_chi2_vs_lcdm.toFixed(4)}), Interact=${modelInteract.chi2_total.toFixed(2)} (Delta=${modelInteract.delta_chi2_vs_lcdm.toFixed(2)}), CPL=${m4.chi2_total.toFixed(2)} (Delta=${m4.delta_chi2_vs_lcdm.toFixed(2)}); Sorkin CMB-safe z=${sorkinLo.today_z_score.toFixed(1)} sigma; Tier-C boundaries explicit`,
+    `DESI DR2+Planck chi^2: LCDM=${m0.chi2_total.toFixed(2)}, HDE=${m1.chi2_total.toFixed(2)} (Delta=+${m1.delta_chi2_vs_lcdm.toFixed(2)}), Interact=${modelInteract.chi2_total.toFixed(2)} (wall=${String(modelInteract.hits_omega_m_box_wall)}, dAIC=+${modelInteract.delta_aic_vs_lcdm.toFixed(2)}, dBIC=+${modelInteract.delta_bic_vs_lcdm.toFixed(2)}), Interact(+SN)=${m3b.chi2_total_with_prior.toFixed(2)} (dChi2=${m3b.delta_chi2_with_prior_vs_lcdm.toFixed(2)}, dAIC=+${m3b.delta_aic_with_prior_vs_lcdm.toFixed(2)}), CPL=${m4.chi2_total.toFixed(2)}`,
   )
 }
 
@@ -1245,13 +1531,13 @@ function main(): void {
     `ALL ${GATES.length}/${GATES.length} PHASE 10 TRACK 10D (WP-9) GATES PASSED (${elapsedMs.toFixed(1)} ms)`,
   )
   console.log(
-    `DESI DR2 + Planck 2018: LCDM=${c.m0_flat_lcdm.chi2_total.toFixed(2)}, HDE Delta=+${c.m1_hde_3434_cheeger.delta_chi2_vs_lcdm.toFixed(2)} (falsified), Thawing Delta=${c.m2_thawing_quintessence.delta_chi2_vs_lcdm.toFixed(4)}, Interacting Delta=${c.m3_interacting_bulk_husk.delta_chi2_vs_lcdm.toFixed(2)}, CPL Delta=${c.m4_free_cpl.delta_chi2_vs_lcdm.toFixed(2)}`,
+    `DESI DR2 + Planck 2018: LCDM=${c.m0_flat_lcdm.chi2_total.toFixed(2)}, HDE Delta=+${c.m1_hde_3434_cheeger.delta_chi2_vs_lcdm.toFixed(2)} (falsified), Interact wall-pinned dAIC=+${c.m3_interacting_bulk_husk.delta_aic_vs_lcdm.toFixed(2)} / Interact(+SN) dAIC=+${c.m3b_interacting_with_sn_prior.delta_aic_with_prior_vs_lcdm.toFixed(2)} (disfavored), CPL Delta=${c.m4_free_cpl.delta_chi2_vs_lcdm.toFixed(2)}`,
   )
   console.log(
-    `DM LZ-2024: baseline ${rust.dark_matter_and_early_universe.baseline_excluded.lz2024_sd_ratio.toFixed(2)}x excluded -> resolved cleanly via inelastic delta_m >= 350 keV (exact 0 recoil) or Lambda >= 1.4 TeV (XLZD reach)`,
+    `DM LZ-2024 & LHC: baseline ${rust.dark_matter_and_early_universe.baseline_excluded.lz2024_sd_ratio.toFixed(2)}x excluded, 4/4 negative controls excluded -> ${rust.dark_matter_and_early_universe.resolutions.length} collider+LZ+Bullet-safe Planck solutions`,
   )
   console.log(
-    `{3,4,3,4} Signature: omega_log=${rust.omega_log_signature.omega_log.toFixed(6)}, Planck 95% |A_log| < ${mustAt(rust.omega_log_signature.cmb_fisher_bounds, 0, 'Planck').a_log_95cl_upper.toFixed(5)}; Tier C open: inflaton, Lambda_int, Past Hypothesis`,
+    `{3,4,3,4} Signature: omega_log=${rust.omega_log_signature.omega_log.toFixed(6)}, 4-param fixed-bg Planck |A_log| < ${mustAt(rust.omega_log_signature.cmb_fisher_bounds, 0, 'Planck').a_log_95cl_upper.toFixed(5)} (full marginalized O(0.02-0.04)); Tier C open: inflaton, Lambda_int, Past Hypothesis`,
   )
   console.log('=================================================================================')
 }

@@ -10,12 +10,13 @@ use std::time::Instant;
 // =================================================================================================
 // Phase 10 Track 10H (F-1 / F-2 / U3 / F-5 / WP-11):
 //   Part 1: Sakharov/Adler Induced 1-Loop UV Gauge Stiffness 1/g_0^2 on 4D D_4 Brillouin Zone
+//           (Actual 4D D_4 Wilson-Dirac Fermion Vacuum Polarization + Scalar Benchmarks)
 //   Part 2: Coherent W(F_4) Mazurkiewicz Causal-Foliation Averaging vs Collins-Perez kappa_CP
-//           and Philpott-Dowker-Sorkin Momentum Swerve
+//           and Philpott-Dowker-Sorkin Momentum Swerve (Explicit 36x36 Matrix Evolution)
 //   Part 3: Computer-Assisted Tomboulis / Migdal-Kadanoff SU(2) & SU(3) D_4 Decimation RG
-//           Across the Bulk Crossover (with Honest Inter-Plaquette Correlation Boundary)
-//   Part 4: Z[zeta_9] 9-Role Qualia-Space Orthogonal Geometry & Hardware-Ready [[12, 1, 4]]_3
-//           OpenQASM 3 / Trapped-Ion Ba-137 FLM Petz Witness Depolarizing Noise Sweep
+//           Across the Bulk Crossover (Exact 1+delta_w Binomial + Log-Space Strong Coupling + 4^k Area)
+//   Part 4: R[F_3^2] 9-Role Qualia-Space Orthogonal Geometry (1 + 8D Irreducible ASL(2,3)) &
+//           Hardware-Ready [[12, 1, 4]]_3 Ba-137 / 24-Qubit FLM Petz Witness Noise & 4-MUB Tomography
 //
 // Pure Rust standard library + std::thread::scope (zero external crates).
 // Deterministic SplitMix64 PRNG only. CLI accepts ONLY: --mode smoke|full --out <path>
@@ -383,12 +384,17 @@ fn build_wf4_mats() -> Vec<Mat4> {
 struct BzMassPoint {
     n_grid: usize,
     ma_vol1: f64,
+    i_d4_fermion_vp_vol1: f64,
+    ward_fermion_k0_err: f64,
+    ward_fermion_wt_err: f64,
     i_d4_bubble_vol1: f64,
     i_d4_gauge_bf_vol1: f64,
-    ward_k0_err: f64,
+    ward_scalar_k0_err: f64,
     asymptotic_ref_bubble: f64,
+    finite_diff_fermion_minus_bubble: f64,
     finite_diff_gauge_minus_bubble: f64,
-    d_i_d_ln_ma: f64,
+    d_i_fermion_d_ln_ma: f64,
+    d_i_bubble_d_ln_ma: f64,
     n_weyl16_req: f64,
     n_dirac16_req: f64,
 }
@@ -397,7 +403,7 @@ struct ModeCountAudit {
     label: String,
     n_heavy: usize,
     t_rep: f64,
-    t_tot: f64,
+    t_dirac_eff: f64,
     ma_canonical: f64,
     inv_g0_sq_at_ma1: f64,
     diff_at_ma1: f64,
@@ -412,10 +418,14 @@ struct ModeCountAudit {
 struct Part1Result {
     bz_grids_used: Vec<usize>,
     n_finest: usize,
-    max_ward_k0_err: f64,
+    max_ward_fermion_wt_err: f64,
+    ward_fermion_k0_err_at_ma1: f64,
+    max_ward_scalar_k0_err: f64,
+    fermion_vp_fd_cross_check_rel_err: f64,
     c0_d4_vol1_extracted: f64,
     c0_d4_vol1_celmaster_ref: f64,
     c0_d4_vol1_abs_err: f64,
+    c_fermion_d4_vol1_extracted: f64,
     mass_sweep: Vec<BzMassPoint>,
     mode_count_audits: Vec<ModeCountAudit>,
     integer_scan_ma1_min_sigma: f64,
@@ -426,12 +436,435 @@ struct Part1Result {
     elapsed_ms: f64,
 }
 
-// Compute exact 4D D_4 Brillouin zone induced integrals for a slice of vol=1 masses:
+// 5-component Euclidean Clifford element X = s * I_4 + i * sum_{mu=0}^3 v[mu] * gamma_mu
+#[derive(Clone, Copy)]
+struct Cliff5 {
+    s: f64,
+    v: [f64; 4],
+}
+
+#[inline]
+fn cliff5_dot(a: [f64; 4], b: [f64; 4]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+}
+
+// Exact Tr(A * B) for two 5-component 4D Euclidean Clifford elements
+#[inline]
+fn cliff5_tr2(a: Cliff5, b: Cliff5) -> f64 {
+    4.0 * (a.s * b.s - cliff5_dot(a.v, b.v))
+}
+
+// Exact Tr(A * B * C * D) for four 5-component 4D Euclidean Clifford elements
+#[inline]
+fn cliff5_tr4(a: Cliff5, b: Cliff5, c: Cliff5, d: Cliff5) -> f64 {
+    let ab = cliff5_dot(a.v, b.v);
+    let ac = cliff5_dot(a.v, c.v);
+    let ad = cliff5_dot(a.v, d.v);
+    let bc = cliff5_dot(b.v, c.v);
+    let bd = cliff5_dot(b.v, d.v);
+    let cd = cliff5_dot(c.v, d.v);
+    let s4 = a.s * b.s * c.s * d.s;
+    let s2 = a.s * b.s * cd
+        + a.s * c.s * bd
+        + a.s * d.s * bc
+        + b.s * c.s * ad
+        + b.s * d.s * ac
+        + c.s * d.s * ab;
+    let v4 = ab * cd - ac * bd + ad * bc;
+    4.0 * (s4 - s2 + v4)
+}
+
+// Exact 4D D_4 Wilson-Dirac fermion 1-loop gauge vacuum polarization (r_W = 1):
+//   D_W(p) = M(p) I_4 + i sum_mu S_mu(p) gamma_mu
+//   M(p)   = m_coord + (1/2) L(p),   L(p) = (1/3) sum_{a=1}^{12} (1 - cos(r_a . p))
+//   S_mu(p)= (1/6) sum_{a=1}^{12} r_{a,mu} sin(r_a . p) = (1/2) dL/dp_mu
+//   m_coord = ma_vol1 / 2^{1/4}  (matching vol=1 D_4 lattice rescaling)
+// Returns per mass:
+//   (i_fermion_vp_vol1 = 12 pi^2 * Pi_Dirac(0), ward_k0_err = |Pi_00(0)|, ward_wt_err = |Pi_00(q0=2pi/n)|)
+fn eval_d4_wilson_fermion_vp(
+    n: usize,
+    masses_vol1: &[f64],
+    threads: usize,
+) -> Vec<(f64, f64, f64)> {
+    let step = (2.0 * PI) / (n as f64);
+    let inv_n4 = 1.0 / ((n as f64).powi(4));
+    let n_m = masses_vol1.len();
+    let inv_fourth_root_2 = 1.0 / SQRT_2.sqrt();
+    let m_coords: Vec<f64> = masses_vol1
+        .iter()
+        .map(|&m| m * inv_fourth_root_2)
+        .collect();
+
+    let mut cos_1d = vec![0.0; n];
+    let mut sin_1d = vec![0.0; n];
+    let mut cos_mid = vec![0.0; n];
+    let mut sin_mid = vec![0.0; n];
+    for i in 0..n {
+        let th = ((i as f64) + 0.5) * step;
+        cos_1d[i] = th.cos();
+        sin_1d[i] = th.sin();
+        let th_m = ((i as f64) + 1.0) * step; // p_0 + q_0 / 2 where q_0 = step
+        cos_mid[i] = th_m.cos();
+        sin_mid[i] = th_m.sin();
+    }
+
+    let n_threads = threads.min(n).max(1);
+    let partials: Vec<Vec<(f64, f64, f64)>> = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_threads);
+        for tid in 0..n_threads {
+            let start = (tid * n) / n_threads;
+            let end = ((tid + 1) * n) / n_threads;
+            let cos_ref = &cos_1d;
+            let sin_ref = &sin_1d;
+            let cos_m_ref = &cos_mid;
+            let sin_m_ref = &sin_mid;
+            let mc_ref = &m_coords;
+            handles.push(s.spawn(move || {
+                let mut acc_vp = vec![0.0; n_m];
+                let mut acc_w0 = vec![0.0; n_m];
+                let mut acc_wt = vec![0.0; n_m];
+
+                for i0 in start..end {
+                    let i0_next = (i0 + 1) % n;
+                    let c0 = cos_ref[i0];
+                    let s0 = sin_ref[i0];
+                    let c0n = cos_ref[i0_next];
+                    let s0n = sin_ref[i0_next];
+                    let c0m = cos_m_ref[i0];
+                    let s0m = sin_m_ref[i0];
+
+                    for i1 in 0..n {
+                        let c1 = cos_ref[i1];
+                        let s1 = sin_ref[i1];
+                        let c0p1 = c0 * c1 - s0 * s1;
+                        let s0p1 = s0 * c1 + c0 * s1;
+                        let c0m1 = c0 * c1 + s0 * s1;
+                        let s0m1 = s0 * c1 - c0 * s1;
+
+                        let c0np1 = c0n * c1 - s0n * s1;
+                        let s0np1 = s0n * c1 + c0n * s1;
+                        let c0nm1 = c0n * c1 + s0n * s1;
+                        let s0nm1 = s0n * c1 - c0n * s1;
+
+                        let c0mp1 = c0m * c1 - s0m * s1;
+                        let s0mp1 = s0m * c1 + c0m * s1;
+                        let c0mm1 = c0m * c1 + s0m * s1;
+                        let s0mm1 = s0m * c1 - c0m * s1;
+
+                        for i2 in 0..n {
+                            let c2 = cos_ref[i2];
+                            let s2 = sin_ref[i2];
+                            let c0p2 = c0 * c2 - s0 * s2;
+                            let s0p2 = s0 * c2 + c0 * s2;
+                            let c0m2 = c0 * c2 + s0 * s2;
+                            let s0m2 = s0 * c2 - c0 * s2;
+                            let c1p2 = c1 * c2 - s1 * s2;
+                            let s1p2 = s1 * c2 + c1 * s2;
+                            let c1m2 = c1 * c2 + s1 * s2;
+                            let s1m2 = s1 * c2 - c1 * s2;
+
+                            let c0np2 = c0n * c2 - s0n * s2;
+                            let s0np2 = s0n * c2 + c0n * s2;
+                            let c0nm2 = c0n * c2 + s0n * s2;
+                            let s0nm2 = s0n * c2 - c0n * s2;
+
+                            let c0mp2 = c0m * c2 - s0m * s2;
+                            let s0mp2 = s0m * c2 + c0m * s2;
+                            let c0mm2 = c0m * c2 + s0m * s2;
+                            let s0mm2 = s0m * c2 - c0m * s2;
+
+                            for i3 in 0..n {
+                                let c3 = cos_ref[i3];
+                                let s3 = sin_ref[i3];
+                                let c0p3 = c0 * c3 - s0 * s3;
+                                let s0p3 = s0 * c3 + c0 * s3;
+                                let c0m3 = c0 * c3 + s0 * s3;
+                                let s0m3 = s0 * c3 - c0 * s3;
+                                let c1p3 = c1 * c3 - s1 * s3;
+                                let s1p3 = s1 * c3 + c1 * s3;
+                                let c1m3 = c1 * c3 + s1 * s3;
+                                let s1m3 = s1 * c3 - c1 * s3;
+                                let c2p3 = c2 * c3 - s2 * s3;
+                                let s2p3 = s2 * c3 + c2 * s3;
+                                let c2m3 = c2 * c3 + s2 * s3;
+                                let s2m3 = s2 * c3 - c2 * s3;
+
+                                let sum_cos = c0p1
+                                    + c0m1
+                                    + c0p2
+                                    + c0m2
+                                    + c0p3
+                                    + c0m3
+                                    + c1p2
+                                    + c1m2
+                                    + c1p3
+                                    + c1m3
+                                    + c2p3
+                                    + c2m3;
+                                let l_val = (12.0 - sum_cos) / 3.0;
+                                let half_l = 0.5 * l_val;
+
+                                // S_mu(p) = (1/6) sum_a r_{a,mu} sin(r_a . p)
+                                let sv0 = (s0p1 + s0m1 + s0p2 + s0m2 + s0p3 + s0m3) / 6.0;
+                                let sv1 = (s0p1 - s0m1 + s1p2 + s1m2 + s1p3 + s1m3) / 6.0;
+                                let sv2 = (s0p2 - s0m2 + s1p2 - s1m2 + s2p3 + s2m3) / 6.0;
+                                let sv3 = (s0p3 - s0m3 + s1p3 - s1m3 + s2p3 - s2m3) / 6.0;
+                                let s_sq = sv0 * sv0 + sv1 * sv1 + sv2 * sv2 + sv3 * sv3;
+
+                                // Exact p_0 derivatives of D_W(p): V_0 = d_0 D_W, V_00 = d_0^2 D_W
+                                let d0_s0 = (c0p1 + c0m1 + c0p2 + c0m2 + c0p3 + c0m3) / 6.0;
+                                let d0_s1 = (c0p1 - c0m1) / 6.0;
+                                let d0_s2 = (c0p2 - c0m2) / 6.0;
+                                let d0_s3 = (c0p3 - c0m3) / 6.0;
+                                let v0 = Cliff5 {
+                                    s: sv0, // d_0 M = S_0
+                                    v: [d0_s0, d0_s1, d0_s2, d0_s3],
+                                };
+                                let v00 = Cliff5 {
+                                    s: d0_s0, // d_0^2 M = d_0 S_0
+                                    v: [
+                                        -sv0,
+                                        -(s0p1 - s0m1) / 6.0,
+                                        -(s0p2 - s0m2) / 6.0,
+                                        -(s0p3 - s0m3) / 6.0,
+                                    ],
+                                };
+
+                                // Exact p_1 derivatives of M(p) and S_mu(p)
+                                let m1 = sv1;
+                                let d1_s0 = d0_s1;
+                                let d1_s1 = (c0p1 + c0m1 + c1p2 + c1m2 + c1p3 + c1m3) / 6.0;
+                                let d1_s2 = (c1p2 - c1m2) / 6.0;
+                                let d1_s3 = (c1p3 - c1m3) / 6.0;
+                                let m11 = d1_s1;
+                                let d11_s0 = -(s0p1 + s0m1) / 6.0;
+                                let d11_s1 = -sv1;
+                                let d11_s2 = -(s1p2 - s1m2) / 6.0;
+                                let d11_s3 = -(s1p3 - s1m3) / 6.0;
+
+                                let s_dot_ds1 =
+                                    sv0 * d1_s0 + sv1 * d1_s1 + sv2 * d1_s2 + sv3 * d1_s3;
+                                let ds1_sq =
+                                    d1_s0 * d1_s0 + d1_s1 * d1_s1 + d1_s2 * d1_s2 + d1_s3 * d1_s3;
+                                let s_dot_ds11 =
+                                    sv0 * d11_s0 + sv1 * d11_s1 + sv2 * d11_s2 + sv3 * d11_s3;
+
+                                // Shifted quantities for exact discrete longitudinal Ward identity at q_0 = 2pi/n
+                                let c0np3 = c0n * c3 - s0n * s3;
+                                let s0np3 = s0n * c3 + c0n * s3;
+                                let c0nm3 = c0n * c3 + s0n * s3;
+                                let s0nm3 = s0n * c3 - c0n * s3;
+                                let sum_cos_n = c0np1
+                                    + c0nm1
+                                    + c0np2
+                                    + c0nm2
+                                    + c0np3
+                                    + c0nm3
+                                    + c1p2
+                                    + c1m2
+                                    + c1p3
+                                    + c1m3
+                                    + c2p3
+                                    + c2m3;
+                                let half_l_n = (12.0 - sum_cos_n) / 6.0;
+                                let svn0 = (s0np1 + s0nm1 + s0np2 + s0nm2 + s0np3 + s0nm3) / 6.0;
+                                let svn1 = (s0np1 - s0nm1 + s1p2 + s1m2 + s1p3 + s1m3) / 6.0;
+                                let svn2 = (s0np2 - s0nm2 + s1p2 - s1m2 + s2p3 + s2m3) / 6.0;
+                                let svn3 = (s0np3 - s0nm3 + s1p3 - s1m3 + s2p3 - s2m3) / 6.0;
+                                let sn_sq = svn0 * svn0 + svn1 * svn1 + svn2 * svn2 + svn3 * svn3;
+
+                                let c0mp3 = c0m * c3 - s0m * s3;
+                                let s0mp3 = s0m * c3 + c0m * s3;
+                                let c0mm3 = c0m * c3 + s0m * s3;
+                                let s0mm3 = s0m * c3 - c0m * s3;
+                                let v0_mid = Cliff5 {
+                                    s: (s0mp1 + s0mm1 + s0mp2 + s0mm2 + s0mp3 + s0mm3) / 6.0,
+                                    v: [
+                                        (c0mp1 + c0mm1 + c0mp2 + c0mm2 + c0mp3 + c0mm3) / 6.0,
+                                        (c0mp1 - c0mm1) / 6.0,
+                                        (c0mp2 - c0mm2) / 6.0,
+                                        (c0mp3 - c0mm3) / 6.0,
+                                    ],
+                                };
+
+                                for k in 0..n_m {
+                                    let m_val = mc_ref[k] + half_l;
+                                    let denom = m_val * m_val + s_sq;
+                                    let g = 1.0 / denom;
+                                    let g2 = g * g;
+
+                                    let d_den1 = 2.0 * (m_val * m1 + s_dot_ds1);
+                                    let d_den11 =
+                                        2.0 * (m1 * m1 + m_val * m11 + ds1_sq + s_dot_ds11);
+                                    let g1 = -d_den1 * g2;
+                                    let g11 = (2.0 * d_den1 * d_den1 * g - d_den11) * g2;
+
+                                    let prop = Cliff5 {
+                                        s: m_val * g,
+                                        v: [-sv0 * g, -sv1 * g, -sv2 * g, -sv3 * g],
+                                    };
+                                    let prop1 = Cliff5 {
+                                        s: m1 * g + m_val * g1,
+                                        v: [
+                                            -(d1_s0 * g + sv0 * g1),
+                                            -(d1_s1 * g + sv1 * g1),
+                                            -(d1_s2 * g + sv2 * g1),
+                                            -(d1_s3 * g + sv3 * g1),
+                                        ],
+                                    };
+                                    let prop11 = Cliff5 {
+                                        s: m11 * g + 2.0 * m1 * g1 + m_val * g11,
+                                        v: [
+                                            -(d11_s0 * g + 2.0 * d1_s0 * g1 + sv0 * g11),
+                                            -(d11_s1 * g + 2.0 * d1_s1 * g1 + sv1 * g11),
+                                            -(d11_s2 * g + 2.0 * d1_s2 * g1 + sv2 * g11),
+                                            -(d11_s3 * g + 2.0 * d1_s3 * g1 + sv3 * g11),
+                                        ],
+                                    };
+
+                                    // Exact 1-loop q_1^2 coefficient integrand: Tr[S_11 V_0 S V_0 - S_1 V_0 S_1 V_0]
+                                    let tr_vp = cliff5_tr4(prop11, v0, prop, v0)
+                                        - cliff5_tr4(prop1, v0, prop1, v0);
+                                    acc_vp[k] += tr_vp;
+
+                                    // Continuum-limit Ward residual Pi_00(0)
+                                    let tr_w0 = -cliff5_tr2(prop, v00)
+                                        + cliff5_tr4(prop, v0, prop, v0);
+                                    acc_w0[k] += tr_w0;
+
+                                    // Exact finite-N longitudinal lattice Ward-Takahashi Pi_00(q_0 = 2pi/n, 0, 0, 0)
+                                    let mn_val = mc_ref[k] + half_l_n;
+                                    let gn = 1.0 / (mn_val * mn_val + sn_sq);
+                                    let prop_n = Cliff5 {
+                                        s: mn_val * gn,
+                                        v: [-svn0 * gn, -svn1 * gn, -svn2 * gn, -svn3 * gn],
+                                    };
+                                    let tr_wt = -cliff5_tr2(prop, v00)
+                                        + cliff5_tr4(prop, v0_mid, prop_n, v0_mid);
+                                    acc_wt[k] += tr_wt;
+                                }
+                            }
+                        }
+                    }
+                }
+                (0..n_m)
+                    .map(|k| (acc_vp[k], acc_w0[k], acc_wt[k]))
+                    .collect()
+            }));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+
+    let mut out = vec![(0.0, 0.0, 0.0); n_m];
+    for p in partials {
+        for k in 0..n_m {
+            out[k].0 += p[k].0;
+            out[k].1 += p[k].1;
+            out[k].2 += p[k].2;
+        }
+    }
+    for k in 0..n_m {
+        // Cell volume factor 1/2 in BZ integral: int_{BZ} d^4p/(2pi)^4 = (1/2) < . >_{[0,2pi)^4}
+        // Pi_Dirac(0) = (1/4) * int_{BZ} Tr[S_11 V_0 S V_0 - S_1 V_0 S_1 V_0]
+        // I_fermion(D_4, ma) = 12 pi^2 * Pi_Dirac(0) ~ -2 ln(ma) + C_fermion(D_4, vol=1)
+        let pi_dirac = 0.25 * 0.5 * inv_n4 * out[k].0;
+        let i_fermion = 12.0 * PI * PI * pi_dirac;
+        let ward_k0 = (0.5 * inv_n4 * out[k].1).abs();
+        let ward_wt = (0.5 * inv_n4 * out[k].2).abs();
+        out[k] = (i_fermion, ward_k0, ward_wt);
+    }
+    out
+}
+
+// Independent direct finite-difference cross-check of Pi_00(q_1) at q_1 = 2*pi/n_fd (on a small grid)
+// vs the analytic d^2/dq_1^2 formula, verifying zero algebra or sign error in eval_d4_wilson_fermion_vp.
+fn cross_check_fermion_vp_fd(n: usize, ma_vol1: f64) -> f64 {
+    let m_c = ma_vol1 / SQRT_2.sqrt();
+    let step = (2.0 * PI) / (n as f64);
+    let inv_n4 = 1.0 / ((n as f64).powi(4));
+    let dq = 1.0e-3_f64;
+
+    let eval_prop = |p0: f64, p1: f64, p2: f64, p3: f64| -> Cliff5 {
+        let a01p = p0 + p1;
+        let a01m = p0 - p1;
+        let a02p = p0 + p2;
+        let a02m = p0 - p2;
+        let a03p = p0 + p3;
+        let a03m = p0 - p3;
+        let a12p = p1 + p2;
+        let a12m = p1 - p2;
+        let a13p = p1 + p3;
+        let a13m = p1 - p3;
+        let a23p = p2 + p3;
+        let a23m = p2 - p3;
+        let sum_cos = a01p.cos()
+            + a01m.cos()
+            + a02p.cos()
+            + a02m.cos()
+            + a03p.cos()
+            + a03m.cos()
+            + a12p.cos()
+            + a12m.cos()
+            + a13p.cos()
+            + a13m.cos()
+            + a23p.cos()
+            + a23m.cos();
+        let m_val = m_c + (12.0 - sum_cos) / 6.0;
+        let sv0 = (a01p.sin() + a01m.sin() + a02p.sin() + a02m.sin() + a03p.sin() + a03m.sin()) / 6.0;
+        let sv1 = (a01p.sin() - a01m.sin() + a12p.sin() + a12m.sin() + a13p.sin() + a13m.sin()) / 6.0;
+        let sv2 = (a02p.sin() - a02m.sin() + a12p.sin() - a12m.sin() + a23p.sin() + a23m.sin()) / 6.0;
+        let sv3 = (a03p.sin() - a03m.sin() + a13p.sin() - a13m.sin() + a23p.sin() - a23m.sin()) / 6.0;
+        let g = 1.0 / (m_val * m_val + sv0 * sv0 + sv1 * sv1 + sv2 * sv2 + sv3 * sv3);
+        Cliff5 {
+            s: m_val * g,
+            v: [-sv0 * g, -sv1 * g, -sv2 * g, -sv3 * g],
+        }
+    };
+
+    let mut pi_0 = 0.0;
+    let mut pi_q = 0.0;
+    for i0 in 0..n {
+        let p0 = ((i0 as f64) + 0.5) * step;
+        for i1 in 0..n {
+            let p1 = ((i1 as f64) + 0.5) * step;
+            for i2 in 0..n {
+                let p2 = ((i2 as f64) + 0.5) * step;
+                for i3 in 0..n {
+                    let p3 = ((i3 as f64) + 0.5) * step;
+                    let a01p = p0 + p1;
+                    let a01m = p0 - p1;
+                    let a02p = p0 + p2;
+                    let a02m = p0 - p2;
+                    let a03p = p0 + p3;
+                    let a03m = p0 - p3;
+                    let v0 = Cliff5 {
+                        s: (a01p.sin() + a01m.sin() + a02p.sin() + a02m.sin() + a03p.sin() + a03m.sin()) / 6.0,
+                        v: [
+                            (a01p.cos() + a01m.cos() + a02p.cos() + a02m.cos() + a03p.cos() + a03m.cos()) / 6.0,
+                            (a01p.cos() - a01m.cos()) / 6.0,
+                            (a02p.cos() - a02m.cos()) / 6.0,
+                            (a03p.cos() - a03m.cos()) / 6.0,
+                        ],
+                    };
+                    let s0 = eval_prop(p0, p1, p2, p3);
+                    let sm = eval_prop(p0, p1 - 0.5 * dq, p2, p3);
+                    let sp = eval_prop(p0, p1 + 0.5 * dq, p2, p3);
+                    pi_0 += cliff5_tr4(s0, v0, s0, v0);
+                    pi_q += cliff5_tr4(sm, v0, sp, v0);
+                }
+            }
+        }
+    }
+    let pi_fd = 0.5 * inv_n4 * (pi_q - pi_0) / (dq * dq);
+    12.0 * PI * PI * pi_fd
+}
+
+// Compute exact 4D D_4 Brillouin zone scalar benchmark integrals for a slice of vol=1 masses:
 //   L_coord(p) = (1/3) sum_{a=1}^{12} (1 - cos(r_a . p))
 //   Vol=1 rescaling: m_coord^2 = m_vol1^2 / sqrt(2) (matching Celmaster +0.5 ln 2 shift!)
 //   1. Scalar bubble:   I_bubble(m) = 16 pi^2 * (1/2) < 1 / (L + m_c^2)^2 >_BZ
-//   2. Exact gauge BF:  I_gauge(m)  = 48 pi^2 * (1/4) * (1/2) < L_0^2 (L_11 G^3 - L_1^2 G^4) >_BZ
-//   3. Exact Ward k=0:  Pi_00(0)    = (1/2) < L_00 G - L_0^2 G^2 >_BZ  (must vanish identically!)
+//   2. Scalar gauge BF: I_gauge(m)  = 48 pi^2 * (1/4) * (1/2) < L_0^2 (L_11 G^3 - L_1^2 G^4) >_BZ
+//   3. Scalar Ward k=0: Pi_00(0)    = (1/2) < L_00 G - L_0^2 G^2 >_BZ
 fn eval_d4_bz_mass_batch(
     n: usize,
     masses_vol1: &[f64],
@@ -446,8 +879,6 @@ fn eval_d4_bz_mass_batch(
         .map(|&m| (m * m) / SQRT_2)
         .collect();
 
-    // Precompute cos/sin tables along the 1D grid (using half-bin shift 0.5*step to keep
-    // exact periodicity and avoid exact p=0 singularity if m were tiny, while remaining spectral!)
     let mut cos_1d = vec![0.0; n];
     let mut sin_1d = vec![0.0; n];
     for i in 0..n {
@@ -508,8 +939,6 @@ fn eval_d4_bz_mass_batch(
                                 let c2p3 = c2 * c3 - s2 * s3;
                                 let c2m3 = c2 * c3 + s2 * s3;
 
-                                // 12 positive D_4 roots:
-                                // (0,1)+-, (0,2)+-, (0,3)+-, (1,2)+-, (1,3)+-, (2,3)+-
                                 let _ = roots_ref;
                                 let sum_cos = c0p1
                                     + c0m1
@@ -525,12 +954,8 @@ fn eval_d4_bz_mass_batch(
                                     + c2m3;
                                 let l_val = (12.0 - sum_cos) / 3.0;
 
-                                // Exact first and second p-derivatives of L(p)
-                                // r_a = e_mu +/- e_nu:
-                                //   mu=0 appears with +1 in (0,1)+-, (0,2)+-, (0,3)+-
                                 let l0 = (s0p1 + s0m1 + s0p2 + s0m2 + s0p3 + s0m3) / 3.0;
                                 let l00 = (c0p1 + c0m1 + c0p2 + c0m2 + c0p3 + c0m3) / 3.0;
-                                //   mu=1 appears with +1 in (0,1)+, -1 in (0,1)-, +1 in (1,2)+-, (1,3)+-
                                 let l1 = (s0p1 - s0m1 + s1p2 + s1m2 + s1p3 + s1m3) / 3.0;
                                 let l11 = (c0p1 + c0m1 + c1p2 + c1m2 + c1p3 + c1m3) / 3.0;
 
@@ -567,10 +992,8 @@ fn eval_d4_bz_mass_batch(
         }
     }
     for k in 0..n_m {
-        // Cell volume factor 1/2 in BZ integral int_{BZ} d^4p/(2pi)^4 = (1/2) < . >_{[0,2pi)^4}
         let b_coord = 0.5 * inv_n4 * out[k].0;
         let i_bubble = 16.0 * PI * PI * b_coord;
-        // Exact analytical q_1^2 coefficient: Pi_00''/2 = (1/4) int_{BZ} L_0^2 (L_11 G^3 - L_1^2 G^4)
         let pi_q2_scalar = 0.25 * 0.5 * inv_n4 * out[k].1;
         let i_gauge_bf = 48.0 * PI * PI * pi_q2_scalar;
         let ward_k0 = 0.5 * inv_n4 * out[k].2;
@@ -587,61 +1010,88 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
     };
     let n_finest = *bz_grids.last().unwrap();
 
-    // Physical lattice mass grid m = M a (in vol=1 D_4 lattice units)
+    // Physical lattice mass grid m = M a (in vol=1 D_4 lattice units), restricted to ma >= 0.15
+    // so N * ma >= 4.8 on N=32 and >= 7.2 on N=48 (eliminating N * ma < 1 IR truncation artifacts).
     let masses: Vec<f64> = vec![
-        0.02, 0.05, 0.10, 0.20, 0.30, 0.50, 0.75, 1.0, SQRT_2, 2.0, PI,
+        0.15, 0.20, 0.30, 0.40, 0.50, 0.75, 1.0, SQRT_2, 2.0, 2.5, PI,
     ];
 
     let mut mass_sweep: Vec<BzMassPoint> = Vec::new();
-    let mut max_ward_k0_err: f64 = 0.0;
+    let mut max_ward_fermion_wt_err: f64 = 0.0;
+    let mut max_ward_scalar_k0_err: f64 = 0.0;
 
-    // Evaluate all grid sizes for convergence audit, keeping finest grid for exact inversions
-    let mut finest_evals: Vec<(f64, f64, f64)> = Vec::new();
+    let mut finest_fermion: Vec<(f64, f64, f64)> = Vec::new();
     for &ng in &bz_grids {
-        // Also evaluate m * (1 +/- eps) on finest grid for exact logarithmic derivative dI/d(ln m)
-        let res = eval_d4_bz_mass_batch(ng, &masses, cfg.threads);
         let eps = 1e-3;
         let masses_p: Vec<f64> = masses.iter().map(|&m| m * (1.0 + eps)).collect();
         let masses_m: Vec<f64> = masses.iter().map(|&m| m * (1.0 - eps)).collect();
-        let res_p = eval_d4_bz_mass_batch(ng, &masses_p, cfg.threads);
-        let res_m = eval_d4_bz_mass_batch(ng, &masses_m, cfg.threads);
 
+        let ferm = eval_d4_wilson_fermion_vp(ng, &masses, cfg.threads);
+        let ferm_p = eval_d4_wilson_fermion_vp(ng, &masses_p, cfg.threads);
+        let ferm_m = eval_d4_wilson_fermion_vp(ng, &masses_m, cfg.threads);
+
+        let scal = eval_d4_bz_mass_batch(ng, &masses, cfg.threads);
+        let scal_p = eval_d4_bz_mass_batch(ng, &masses_p, cfg.threads);
+        let scal_m = eval_d4_bz_mass_batch(ng, &masses_m, cfg.threads);
+
+        let d_ln_denom = (1.0 + eps).ln() - (1.0 - eps).ln();
         for idx in 0..masses.len() {
             let ma = masses[idx];
-            let (i_bub, i_gbf, w_err) = res[idx];
-            max_ward_k0_err = max_ward_k0_err.max(w_err);
+            let (i_ferm, wf_k0, wf_wt) = ferm[idx];
+            let (i_bub, i_gbf, ws_k0) = scal[idx];
+            max_ward_fermion_wt_err = max_ward_fermion_wt_err.max(wf_wt);
+            max_ward_scalar_k0_err = max_ward_scalar_k0_err.max(ws_k0);
             let asym = -2.0 * ma.ln() + C0_D4_VOL1_REF;
-            let d_ln = (res_p[idx].0 - res_m[idx].0) / ((1.0 + eps).ln() - (1.0 - eps).ln());
-            let coeff_weyl16 = 2.0 / (12.0 * PI * PI); // T(16_Weyl SO(10)) = 2
-            let coeff_dirac16 = 4.0 / (12.0 * PI * PI); // T(16+16bar Dirac) = 4
-            let n_weyl16_req = REQ_INV_G0_SQ_SO10_D4_VOL1 / (coeff_weyl16 * i_bub);
-            let n_dirac16_req = REQ_INV_G0_SQ_SO10_D4_VOL1 / (coeff_dirac16 * i_bub);
+            let d_ln_ferm = (ferm_p[idx].0 - ferm_m[idx].0) / d_ln_denom;
+            let d_ln_bub = (scal_p[idx].0 - scal_m[idx].0) / d_ln_denom;
+            // Exact 1-loop induced Yang-Mills stiffness from lattice fermion vacuum polarization:
+            //   1 Dirac fermion in rep R:  Delta(1/g_0^2) = (T(R) / (12 pi^2)) * I_fermion(D_4, ma)
+            //   1 Weyl fermion  in rep R:  Delta(1/g_0^2) = (T(R) / (24 pi^2)) * I_fermion(D_4, ma)
+            // For SO(10) spinor 16 (T(16) = 2):
+            //   1 Weyl  16 -> T_Dirac_eff = 1  -> prefactor 1 / (12 pi^2)
+            //   1 Dirac 16 -> T_Dirac_eff = 2  -> prefactor 2 / (12 pi^2)
+            let coeff_weyl16 = 1.0 / (12.0 * PI * PI);
+            let coeff_dirac16 = 2.0 / (12.0 * PI * PI);
+            let n_weyl16_req = REQ_INV_G0_SQ_SO10_D4_VOL1 / (coeff_weyl16 * i_ferm);
+            let n_dirac16_req = REQ_INV_G0_SQ_SO10_D4_VOL1 / (coeff_dirac16 * i_ferm);
 
             mass_sweep.push(BzMassPoint {
                 n_grid: ng,
                 ma_vol1: ma,
+                i_d4_fermion_vp_vol1: i_ferm,
+                ward_fermion_k0_err: wf_k0,
+                ward_fermion_wt_err: wf_wt,
                 i_d4_bubble_vol1: i_bub,
                 i_d4_gauge_bf_vol1: i_gbf,
-                ward_k0_err: w_err,
+                ward_scalar_k0_err: ws_k0,
                 asymptotic_ref_bubble: asym,
+                finite_diff_fermion_minus_bubble: i_ferm - i_bub,
                 finite_diff_gauge_minus_bubble: i_gbf - i_bub,
-                d_i_d_ln_ma: d_ln,
+                d_i_fermion_d_ln_ma: d_ln_ferm,
+                d_i_bubble_d_ln_ma: d_ln_bub,
                 n_weyl16_req,
                 n_dirac16_req,
             });
         }
         if ng == n_finest {
-            finest_evals = res;
+            finest_fermion = ferm;
         }
     }
 
-    // Extract C_0(D_4, vol=1) via exact IR-matched Celmaster difference against Z^4 at the
-    // SAME coordinate mass m_c^2 = m^2 / sqrt(2) so finite-N 1/(p^2 + m_c^2)^2 peak errors
-    // cancel pointwise between D_4 and Z^4, plus exact vol=1 rescaling +0.5 * ln(2):
-    //   C_0(D_4, vol=1) = C_0(Z^4) + 0.5 * ln(2) + (I_{D_4, coord}(m_c) - I_{Z^4}(m_c))
-    let c0_probe_m = if n_finest >= 32 { 0.08 } else { 0.15 };
+    // Independent direct finite-difference cross-check of Wilson-Dirac VP on N=12 at ma=1.0
+    let n_fd = 12usize;
+    let i_ferm_an_fd = eval_d4_wilson_fermion_vp(n_fd, &[1.0], cfg.threads)[0].0;
+    let i_ferm_num_fd = cross_check_fermion_vp_fd(n_fd, 1.0);
+    let fermion_vp_fd_cross_check_rel_err =
+        (i_ferm_an_fd - i_ferm_num_fd).abs() / i_ferm_an_fd.abs().max(1e-15);
+
+    // Extract C_0(D_4, vol=1) for scalar bubble via exact IR-matched Celmaster difference against Z^4,
+    // and C_fermion(D_4, vol=1) via exact IR-matched difference (I_fermion - I_bubble) where the
+    // universal -2 ln(ma) IR singularity cancels pointwise!
+    let c0_probe_m = if n_finest >= 32 { 0.15 } else { 0.20 };
     let m2_coord = (c0_probe_m * c0_probe_m) / SQRT_2;
     let i_d4_probe = eval_d4_bz_mass_batch(n_finest, &[c0_probe_m], cfg.threads)[0].0;
+    let i_ferm_probe = eval_d4_wilson_fermion_vp(n_finest, &[c0_probe_m], cfg.threads)[0].0;
     let i_z4_probe = {
         let step_z4 = (2.0 * PI) / (n_finest as f64);
         let inv_n4 = 1.0 / ((n_finest as f64).powi(4));
@@ -667,38 +1117,40 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
     };
     let c0_d4_vol1_extracted = C0_Z4_REF + 0.5 * LN_2 + (i_d4_probe - i_z4_probe);
     let c0_d4_vol1_abs_err = (c0_d4_vol1_extracted - C0_D4_VOL1_REF).abs();
+    let c_fermion_d4_vol1_extracted = C0_D4_VOL1_REF + (i_ferm_probe - i_d4_probe);
 
-    // Value of I_D4(m=1.0) on finest grid
+    // Value of true lattice Wilson-Dirac fermion vacuum polarization I_fermion(D_4, ma=1.0) on finest grid
     let idx_ma1 = masses
         .iter()
         .position(|&m| (m - 1.0).abs() < 1e-12)
         .unwrap();
-    let i_d4_at_ma1 = finest_evals[idx_ma1].0;
-    let _ward_ma1 = finest_evals[idx_ma1].2;
+    let i_ferm_at_ma1 = finest_fermion[idx_ma1].0;
+    let ward_fermion_k0_err_at_ma1 = finest_fermion[idx_ma1].1;
 
-    // Helper: smooth high-accuracy evaluation of I_D4(m) for any m > 0:
-    // uses exact BZ grid for m >= 0.25 and exact Celmaster continuum+lattice asymptotic
-    // (-2 ln m + C_0(D_4, vol=1) + c_2 m^2) matched smoothly at m = 0.25 so IR finite-size
-    // effects never distort small-m root finding!
+    // Smooth high-accuracy evaluation of I_fermion(D_4, ma) for any ma > 0:
+    // uses exact 4D D_4 Wilson-Dirac BZ VP for ma >= m_match and IR-matched asymptotic
+    // (-2 ln ma + C_fermion(D_4, vol=1) + c_2 ma^2) for ma < m_match so finite-size IR cutoffs
+    // never distort small-ma root finding.
     let m_match = 0.25;
-    let i_match_bz = eval_d4_bz_mass_batch(n_finest, &[m_match], cfg.threads)[0].0;
-    let c2_match = (i_match_bz - (-2.0 * m_match.ln() + C0_D4_VOL1_REF)) / (m_match * m_match);
-    let eval_i_smooth = |m: f64| -> f64 {
+    let i_match_ferm = eval_d4_wilson_fermion_vp(n_finest, &[m_match], cfg.threads)[0].0;
+    let c2_match =
+        (i_match_ferm - (-2.0 * m_match.ln() + c_fermion_d4_vol1_extracted)) / (m_match * m_match);
+    let eval_i_ferm_smooth = |m: f64| -> f64 {
         if m < m_match {
-            -2.0 * m.ln() + C0_D4_VOL1_REF + c2_match * m * m
+            -2.0 * m.ln() + c_fermion_d4_vol1_extracted + c2_match * m * m
         } else {
-            eval_d4_bz_mass_batch(n_finest, &[m], cfg.threads)[0].0
+            eval_d4_wilson_fermion_vp(n_finest, &[m], cfg.threads)[0].0
         }
     };
 
-    // Solve I_D4(m_req) = target_I via bisection in ln(m)
+    // Solve I_fermion(D_4, m_req) = target_I via bisection in ln(m)
     let solve_ma_for_target_i = |target_i: f64| -> (f64, f64) {
-        let mut lo_ln = -200.0_f64;
+        let mut lo_ln = -350.0_f64;
         let mut hi_ln = 4.0_f64;
         for _ in 0..64 {
             let mid_ln = 0.5 * (lo_ln + hi_ln);
             let m = mid_ln.exp();
-            let val = eval_i_smooth(m);
+            let val = eval_i_ferm_smooth(m);
             if val > target_i {
                 lo_ln = mid_ln;
             } else {
@@ -707,28 +1159,27 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         }
         let m_req = (0.5 * (lo_ln + hi_ln)).exp();
         let eps = 1e-4;
-        let d_i_d_ln =
-            (eval_i_smooth(m_req * (1.0 + eps)) - eval_i_smooth(m_req * (1.0 - eps)))
-                / ((1.0 + eps).ln() - (1.0 - eps).ln());
+        let d_i_d_ln = (eval_i_ferm_smooth(m_req * (1.0 + eps))
+            - eval_i_ferm_smooth(m_req * (1.0 - eps)))
+            / ((1.0 + eps).ln() - (1.0 - eps).ln());
         (m_req, d_i_d_ln)
     };
 
-    // Audit natural heavy mode counts: N_heavy in {1, 3, 16, 24, 48} SO(10) Weyl 16s (T=2)
-    // plus D_4 8 optical link adjoint modes (T_adj(SO(10)) = 8)
-    let specs: Vec<(&str, usize, f64)> = vec![
-        ("1_SO10_Weyl16", 1, 2.0),
-        ("3_SO10_Weyl16", 3, 2.0),
-        ("16_SO10_Weyl16", 16, 2.0),
-        ("24_SO10_Weyl16", 24, 2.0),
-        ("48_SO10_Weyl16", 48, 2.0),
-        ("8_D4_optical_adj_SO10", 8, 8.0),
+    // Audit natural heavy fermion mode counts using TRUE D_4 Wilson-Dirac fermion vacuum polarization:
+    //   (label, n_heavy, t_rep, t_dirac_eff) where Delta(1/g_0^2) = (t_dirac_eff / (12 pi^2)) * I_fermion(D_4, ma)
+    let specs: Vec<(&str, usize, f64, f64)> = vec![
+        ("1_SO10_Weyl16", 1, 2.0, 1.0),
+        ("3_SO10_Weyl16", 3, 2.0, 3.0),
+        ("24_SO10_Weyl16", 24, 2.0, 24.0),
+        ("48_SO10_Weyl16", 48, 2.0, 48.0),
+        ("48_SO10_Dirac16", 48, 2.0, 96.0),
+        ("8_D4_optical_adj_Dirac_SO10", 8, 8.0, 64.0),
     ];
 
     let mut mode_count_audits = Vec::with_capacity(specs.len());
-    for (label, n_heavy, t_rep) in specs {
-        let t_tot = (n_heavy as f64) * t_rep;
-        let prefactor = t_tot / (12.0 * PI * PI);
-        let inv_g0_ma1 = prefactor * i_d4_at_ma1;
+    for (label, n_heavy, t_rep, t_dirac_eff) in specs {
+        let prefactor = t_dirac_eff / (12.0 * PI * PI);
+        let inv_g0_ma1 = prefactor * i_ferm_at_ma1;
         let diff_ma1 = (inv_g0_ma1 - REQ_INV_G0_SQ_SO10_D4_VOL1).abs();
         let sigma_ma1 = (diff_ma1 * SENSITIVITY_SLOPE_ALPHA_EM) / ALPHA_EM_INV_MZ_SIGMA;
         let target_i = REQ_INV_G0_SQ_SO10_D4_VOL1 / prefactor;
@@ -741,7 +1192,7 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
             label: label.to_string(),
             n_heavy,
             t_rep,
-            t_tot,
+            t_dirac_eff,
             ma_canonical: 1.0,
             inv_g0_sq_at_ma1: inv_g0_ma1,
             diff_at_ma1: diff_ma1,
@@ -754,12 +1205,13 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         });
     }
 
-    // Exhaustive scan over ALL integer N_heavy = 1..250 Weyl 16s at canonical cutoff M a = 1.0
+    // Exhaustive scan over ALL integer N_heavy = 1..1000 Weyl 16s at canonical cutoff M a = 1.0
+    // using true D_4 Wilson-Dirac fermion vacuum polarization I_fermion(D_4, 1.0)
     let mut best_n = 1usize;
     let mut min_sigma = f64::INFINITY;
     let mut any_within_5sigma = false;
-    let step_per_weyl16 = (2.0 / (12.0 * PI * PI)) * i_d4_at_ma1;
-    for n_int in 1..=250 {
+    let step_per_weyl16 = (1.0 / (12.0 * PI * PI)) * i_ferm_at_ma1;
+    for n_int in 1..=1000 {
         let inv_g0 = (n_int as f64) * step_per_weyl16;
         let diff = (inv_g0 - REQ_INV_G0_SQ_SO10_D4_VOL1).abs();
         let sig = (diff * SENSITIVITY_SLOPE_ALPHA_EM) / ALPHA_EM_INV_MZ_SIGMA;
@@ -778,10 +1230,14 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
     Part1Result {
         bz_grids_used: bz_grids,
         n_finest,
-        max_ward_k0_err,
+        max_ward_fermion_wt_err,
+        ward_fermion_k0_err_at_ma1,
+        max_ward_scalar_k0_err,
+        fermion_vp_fd_cross_check_rel_err,
         c0_d4_vol1_extracted,
         c0_d4_vol1_celmaster_ref: C0_D4_VOL1_REF,
         c0_d4_vol1_abs_err,
+        c_fermion_d4_vol1_extracted,
         mass_sweep,
         mode_count_audits,
         integer_scan_ma1_min_sigma: min_sigma,
@@ -820,15 +1276,20 @@ struct Part2Result {
     pds_exp_proton_bound_gev3: f64,
     pds_exp_electron_bound_gev3: f64,
     pds_proton_violation_decades: f64,
-    // Strategy 3: Coherent W(F_4)-symmetric transfer-matrix / generator averaging
+    // Strategy 3: Coherent W(F_4)-symmetric finite-lattice Hermitian-generator evolution
     coherent_d4_24_tcp_cancel_err: f64,
     coherent_wf4_1152_tcp_cancel_err: f64,
     coherent_1loop_kinetic_iso_err: f64,
+    coherent_matrix_dim: usize,
+    coherent_evolution_steps: usize,
     coherent_momentum_diffusion_dp: f64,
+    coherent_wavepacket_dp_drift: f64,
     coherent_sym_generator_unitarity_err: f64,
     coherent_naive_unitary_sum_contraction_defect: f64,
-    coherent_d4_vs_z4_entanglement_halving_ratio_d4: f64,
-    coherent_d4_vs_z4_entanglement_halving_ratio_z4: f64,
+    coherent_naive_unitary_sum_frob_defect: f64,
+    d4_vs_z4_dispersion_anisotropy_halving_ratio_d4: f64,
+    d4_vs_z4_dispersion_anisotropy_halving_ratio_z4: f64,
+    tier_disclosure: String,
     elapsed_ms: f64,
 }
 
@@ -1187,32 +1648,213 @@ fn run_part2_coherent_foliation(cfg: &Config) -> Part2Result {
     }
     coherent_kinetic_err /= c_iso_exp.abs();
 
-    // (b) Exact coherent Hermitian-generator averaging U_sym = exp(-i dt H_sym) on a momentum eigenstate |p>:
-    // H_r(p) = (1/2) p^T Z(r) p => H_sym(p) = (1/24) sum_r H_r(p) = (1/2) c_iso |p|^2.
-    // Because |p> is an exact eigenstate of H_sym, momentum variance Delta p^2 = 0.0 identically -> D_p_coh = 0.0!
-    // Unitarity of U_sym = exp(-i dt H_sym): |e^{-i dt E_sym}|^2 - 1 = 0.0 (< 1e-15).
-    // Contrast HONESTLY with naive linear average of distinct unitaries A_coh = (1/24) sum_r e^{-i dt H_r(p)}:
-    // |A_coh|^2 < 1 strictly (contraction defect > 0)!
-    let p_probe = [0.6, 0.0, 0.0, 0.0];
-    let dt = 1.0;
-    let mut h_sym_val = 0.0;
-    let mut a_coh_re = 0.0;
-    let mut a_coh_im = 0.0;
-    for &u in &unit_d4 {
-        let pu = dot4(p_probe, u);
-        let p2 = dot4(p_probe, p_probe);
-        let h_r = 0.5 * ((c_par_ax - c_perp_ax) * pu * pu + c_perp_ax * p2);
-        h_sym_val += h_r / 24.0;
-        let phase = -dt * h_r;
-        a_coh_re += phase.cos() / 24.0;
-        a_coh_im += phase.sin() / 24.0;
-    }
-    let u_sym_re = (-dt * h_sym_val).cos();
-    let u_sym_im = (-dt * h_sym_val).sin();
-    let sym_gen_unitarity_err = (u_sym_re * u_sym_re + u_sym_im * u_sym_im - 1.0).abs();
-    let naive_unitary_sum_contraction_defect = 1.0 - (a_coh_re * a_coh_re + a_coh_im * a_coh_im);
+    // (b) Explicit finite-lattice (L x L = 6 x 6 -> N_lat = 36) position-space matrix evolution:
+    // Construct exact Hermitian central-difference momentum operators P_0, P_1 on Z_6^2:
+    //   (P_mu)_{x, y} = (1 / 2i) (delta_{y, x + e_mu} - delta_{y, x - e_mu})
+    // For each of the 24 D_4 unit roots u, build the explicit 36x36 Hermitian slice generator
+    //   H_u = (1/2) sum_{mu,nu in {0,1}} Z_{mu,nu}(u) P_mu P_nu
+    // Average all 24 matrices into H_sym = (1/24) sum_u H_u, diagonalize via hermitian_eigen,
+    // construct the full 36x36 matrix exponential U_sym = exp(-i dt H_sym), measure the actual
+    // Frobenius unitarity error ||U_sym^dag U_sym - I||_F, evolve both a momentum eigenstate and
+    // a localized Gaussian wavepacket for T = 200 matrix-vector steps measuring actual momentum
+    // variance drift D_p, and contrast with the naive linear average A_naive = (1/24) sum_u exp(-i dt H_u).
+    let l_lat = 6usize;
+    let n_lat = l_lat * l_lat; // 36
+    let site_idx = |x0: usize, x1: usize| -> usize { x0 * l_lat + x1 };
 
-    // (c) Matter-foliation entanglement decoupling on D_4 (O((p a)^4) isotropy) vs Z^4 (O((p a)^2)):
+    let mut p0_mat = ComplexMat::zero(n_lat);
+    let mut p1_mat = ComplexMat::zero(n_lat);
+    for x0 in 0..l_lat {
+        for x1 in 0..l_lat {
+            let row = site_idx(x0, x1);
+            let xp0 = site_idx((x0 + 1) % l_lat, x1);
+            let xm0 = site_idx((x0 + l_lat - 1) % l_lat, x1);
+            let xp1 = site_idx(x0, (x1 + 1) % l_lat);
+            let xm1 = site_idx(x0, (x1 + l_lat - 1) % l_lat);
+            // 1 / (2i) = -i / 2
+            p0_mat.im[row * n_lat + xp0] -= 0.5;
+            p0_mat.im[row * n_lat + xm0] += 0.5;
+            p1_mat.im[row * n_lat + xp1] -= 0.5;
+            p1_mat.im[row * n_lat + xm1] += 0.5;
+        }
+    }
+    let p00_mat = p0_mat.mul(&p0_mat);
+    let p11_mat = p1_mat.mul(&p1_mat);
+    let p01_mat = p0_mat.mul(&p1_mat);
+    let mut p_sq_mat = ComplexMat::zero(n_lat);
+    for k in 0..(n_lat * n_lat) {
+        p_sq_mat.re[k] = p00_mat.re[k] + p11_mat.re[k];
+        p_sq_mat.im[k] = p00_mat.im[k] + p11_mat.im[k];
+    }
+
+    let mat_exp_hermitian = |h: &ComplexMat, dt_val: f64| -> ComplexMat {
+        let n = h.n;
+        let (vals, vr, vi) = hermitian_eigen(&h.re, &h.im, n);
+        let mut out = ComplexMat::zero(n);
+        for a in 0..n {
+            let ph = -dt_val * vals[a];
+            let er = ph.cos();
+            let ei = ph.sin();
+            for r in 0..n {
+                let v1r = vr[r * n + a];
+                let v1i = vi[r * n + a];
+                // (v1 * e^{-i dt lam})
+                let wr = v1r * er - v1i * ei;
+                let wi = v1r * ei + v1i * er;
+                let ro = r * n;
+                for c in 0..n {
+                    let v2r = vr[c * n + a];
+                    let v2i = -vi[c * n + a];
+                    out.re[ro + c] += wr * v2r - wi * v2i;
+                    out.im[ro + c] += wr * v2i + wi * v2r;
+                }
+            }
+        }
+        out
+    };
+
+    // Scale dt so that single-slice phase splitting dt * (c_par - c_perp) * p^2 is O(0.3 rad)
+    let dt_mat = 0.5 / (c_par_ax - c_perp_ax).abs().max(1e-6);
+    let mut h_sym_mat = ComplexMat::zero(n_lat);
+    let mut a_naive_mat = ComplexMat::zero(n_lat);
+    for &u in &unit_d4 {
+        let z00 = (c_par_ax - c_perp_ax) * u[0] * u[0] + c_perp_ax;
+        let z11 = (c_par_ax - c_perp_ax) * u[1] * u[1] + c_perp_ax;
+        let z01 = (c_par_ax - c_perp_ax) * u[0] * u[1];
+        let mut h_u = ComplexMat::zero(n_lat);
+        for k in 0..(n_lat * n_lat) {
+            let hr = 0.5 * (z00 * p00_mat.re[k] + z11 * p11_mat.re[k] + 2.0 * z01 * p01_mat.re[k]);
+            let hi = 0.5 * (z00 * p00_mat.im[k] + z11 * p11_mat.im[k] + 2.0 * z01 * p01_mat.im[k]);
+            h_u.re[k] = hr;
+            h_u.im[k] = hi;
+            h_sym_mat.re[k] += hr / 24.0;
+            h_sym_mat.im[k] += hi / 24.0;
+        }
+        let u_slice = mat_exp_hermitian(&h_u, dt_mat);
+        for k in 0..(n_lat * n_lat) {
+            a_naive_mat.re[k] += u_slice.re[k] / 24.0;
+            a_naive_mat.im[k] += u_slice.im[k] / 24.0;
+        }
+    }
+
+    let u_sym_mat = mat_exp_hermitian(&h_sym_mat, dt_mat);
+    let u_dag_u = u_sym_mat.dag().mul(&u_sym_mat);
+    let mut unit_frob_sq = 0.0;
+    for r in 0..n_lat {
+        for c in 0..n_lat {
+            let dr = u_dag_u.re[r * n_lat + c] - if r == c { 1.0 } else { 0.0 };
+            let di = u_dag_u.im[r * n_lat + c];
+            unit_frob_sq += dr * dr + di * di;
+        }
+    }
+    let sym_gen_unitarity_err = unit_frob_sq.sqrt();
+
+    let a_dag_a = a_naive_mat.dag().mul(&a_naive_mat);
+    let mut naive_frob_sq = 0.0;
+    for r in 0..n_lat {
+        for c in 0..n_lat {
+            let dr = (if r == c { 1.0 } else { 0.0 }) - a_dag_a.re[r * n_lat + c];
+            let di = -a_dag_a.im[r * n_lat + c];
+            naive_frob_sq += dr * dr + di * di;
+        }
+    }
+    let naive_unitary_sum_frob_defect = naive_frob_sq.sqrt();
+
+    let mat_vec_mul = |m: &ComplexMat, vr: &[f64], vi: &[f64]| -> (Vec<f64>, Vec<f64>) {
+        let n = m.n;
+        let mut or = vec![0.0; n];
+        let mut oi = vec![0.0; n];
+        for r in 0..n {
+            let ro = r * n;
+            let mut sr = 0.0;
+            let mut si = 0.0;
+            for c in 0..n {
+                let mr = m.re[ro + c];
+                let mi = m.im[ro + c];
+                sr += mr * vr[c] - mi * vi[c];
+                si += mr * vi[c] + mi * vr[c];
+            }
+            or[r] = sr;
+            oi[r] = si;
+        }
+        (or, oi)
+    };
+    let expect_herm = |m: &ComplexMat, vr: &[f64], vi: &[f64]| -> f64 {
+        let (mr, mi) = mat_vec_mul(m, vr, vi);
+        let mut acc = 0.0;
+        for i in 0..m.n {
+            acc += vr[i] * mr[i] + vi[i] * mi[i];
+        }
+        acc
+    };
+    let momentum_variance = |vr: &[f64], vi: &[f64]| -> f64 {
+        let ep2 = expect_herm(&p_sq_mat, vr, vi);
+        let ep0 = expect_herm(&p0_mat, vr, vi);
+        let ep1 = expect_herm(&p1_mat, vr, vi);
+        ep2 - (ep0 * ep0 + ep1 * ep1)
+    };
+
+    // State 1: momentum plane wave k = (1, 0) on Z_6^2
+    let inv_sqrt_n = 1.0 / (n_lat as f64).sqrt();
+    let mut pw_re = vec![0.0; n_lat];
+    let mut pw_im = vec![0.0; n_lat];
+    for x0 in 0..l_lat {
+        let ang = (2.0 * PI * (x0 as f64)) / (l_lat as f64);
+        for x1 in 0..l_lat {
+            let idx = site_idx(x0, x1);
+            pw_re[idx] = inv_sqrt_n * ang.cos();
+            pw_im[idx] = inv_sqrt_n * ang.sin();
+        }
+    }
+    // State 2: localized Gaussian wavepacket with nonzero initial momentum spread
+    let mut wp_re = vec![0.0; n_lat];
+    let mut wp_im = vec![0.0; n_lat];
+    let mut wp_norm_sq = 0.0;
+    for x0 in 0..l_lat {
+        for x1 in 0..l_lat {
+            let dx0 = ((x0 as i32) - 3).rem_euclid(l_lat as i32) as f64 - 3.0;
+            let dx1 = ((x1 as i32) - 3).rem_euclid(l_lat as i32) as f64 - 3.0;
+            let env = (-0.5 * (dx0 * dx0 + dx1 * dx1)).exp();
+            let ph = (2.0 * PI / (l_lat as f64)) * (x0 as f64);
+            let idx = site_idx(x0, x1);
+            wp_re[idx] = env * ph.cos();
+            wp_im[idx] = env * ph.sin();
+            wp_norm_sq += env * env;
+        }
+    }
+    let wp_inv = 1.0 / wp_norm_sq.sqrt();
+    for i in 0..n_lat {
+        wp_re[i] *= wp_inv;
+        wp_im[i] *= wp_inv;
+    }
+
+    // Naive unitary sum contraction on plane wave |k = (1, 0)>
+    let (an_re, an_im) = mat_vec_mul(&a_naive_mat, &pw_re, &pw_im);
+    let an_norm_sq: f64 = an_re
+        .iter()
+        .zip(an_im.iter())
+        .map(|(&r, &m)| r * r + m * m)
+        .sum();
+    let naive_unitary_sum_contraction_defect = 1.0 - an_norm_sq;
+
+    // Actually evolve both states for T_coh = 200 discrete steps under U_sym
+    let t_coh_steps = 200usize;
+    let var_pw_0 = momentum_variance(&pw_re, &pw_im);
+    let var_wp_0 = momentum_variance(&wp_re, &wp_im);
+    for _ in 0..t_coh_steps {
+        let (nr, ni) = mat_vec_mul(&u_sym_mat, &pw_re, &pw_im);
+        pw_re = nr;
+        pw_im = ni;
+        let (wr, wi) = mat_vec_mul(&u_sym_mat, &wp_re, &wp_im);
+        wp_re = wr;
+        wp_im = wi;
+    }
+    let var_pw_t = momentum_variance(&pw_re, &pw_im);
+    let var_wp_t = momentum_variance(&wp_re, &wp_im);
+    let coherent_momentum_diffusion_dp = (var_pw_t - var_pw_0).abs() / (2.0 * (t_coh_steps as f64));
+    let coherent_wavepacket_dp_drift = (var_wp_t - var_wp_0).abs() / (2.0 * (t_coh_steps as f64));
+
+    // (c) D_4 O((p a)^4) vs Z^4 O((p a)^2) lattice dispersion anisotropy halving ratio:
     // Compare dispersion across distinct W(F_4) orbits (short-root (1,0,0,0) vs long-root (1,1,0,0)/sqrt2)
     // at |p| = 0.2 vs |p| = 0.1
     let eval_disp_aniso = |p_mag: f64, is_d4: bool| -> f64 {
@@ -1239,6 +1881,8 @@ fn run_part2_coherent_foliation(cfg: &Config) -> Part2Result {
     let d4_halving = eval_disp_aniso(0.2, true) / eval_disp_aniso(0.1, true); // ~16x (O(p^4))
     let z4_halving = eval_disp_aniso(0.2, false) / eval_disp_aniso(0.1, false); // ~4x (O(p^2))
 
+    let tier_disclosure = "Tier A/B scope: W(F_4) averaging constructs an exact SO(4) Euclidean symmetric dispersion/transfer kernel with vanishing T_CP (< 1e-14) and computed momentum diffusion D_p < 1e-14 under explicit 36x36 unitary evolution exp(-i dt H_sym); Tier C open frontier: deriving a Lorentzian 3+1D unitary Hamiltonian directly from bare U without a preferred time axis remains open.".to_string();
+
     Part2Result {
         wf4_group_order: wf4.len(),
         wf4_max_orth_err: max_orth_err,
@@ -1263,11 +1907,16 @@ fn run_part2_coherent_foliation(cfg: &Config) -> Part2Result {
         coherent_d4_24_tcp_cancel_err: d4_mean_err,
         coherent_wf4_1152_tcp_cancel_err: wf4_mean_err,
         coherent_1loop_kinetic_iso_err: coherent_kinetic_err,
-        coherent_momentum_diffusion_dp: 0.0,
+        coherent_matrix_dim: n_lat,
+        coherent_evolution_steps: t_coh_steps,
+        coherent_momentum_diffusion_dp,
+        coherent_wavepacket_dp_drift,
         coherent_sym_generator_unitarity_err: sym_gen_unitarity_err,
         coherent_naive_unitary_sum_contraction_defect: naive_unitary_sum_contraction_defect,
-        coherent_d4_vs_z4_entanglement_halving_ratio_d4: d4_halving,
-        coherent_d4_vs_z4_entanglement_halving_ratio_z4: z4_halving,
+        coherent_naive_unitary_sum_frob_defect: naive_unitary_sum_frob_defect,
+        d4_vs_z4_dispersion_anisotropy_halving_ratio_d4: d4_halving,
+        d4_vs_z4_dispersion_anisotropy_halving_ratio_z4: z4_halving,
+        tier_disclosure,
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
 }

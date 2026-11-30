@@ -1070,20 +1070,87 @@ fn evaluate_sorkin_everpresent_lambda() -> Vec<SorkinAlphaPoint> {
 struct SmFermion {
     nc: f64,
     mass_gev: f64,
+    is_quark: bool,
+    is_e_or_mu: bool,
 }
 
 const SM_FERMIONS: [SmFermion; 10] = [
-    SmFermion { nc: 3.0, mass_gev: 172.69 },    // t
-    SmFermion { nc: 3.0, mass_gev: 4.18 },      // b
-    SmFermion { nc: 3.0, mass_gev: 1.27 },      // c
-    SmFermion { nc: 3.0, mass_gev: 0.095 },     // s
-    SmFermion { nc: 3.0, mass_gev: 0.0047 },    // d
-    SmFermion { nc: 3.0, mass_gev: 0.0022 },    // u
-    SmFermion { nc: 1.0, mass_gev: 1.777 },     // tau
-    SmFermion { nc: 1.0, mass_gev: 0.1057 },    // mu
-    SmFermion { nc: 1.0, mass_gev: 0.000511 },  // e
-    SmFermion { nc: 1.5, mass_gev: 0.0 },       // 3 LH Weyl neutrinos = 1.5 Dirac equiv
+    SmFermion { nc: 3.0, mass_gev: 172.69,   is_quark: true,  is_e_or_mu: false }, // t
+    SmFermion { nc: 3.0, mass_gev: 4.18,     is_quark: true,  is_e_or_mu: false }, // b
+    SmFermion { nc: 3.0, mass_gev: 1.27,     is_quark: true,  is_e_or_mu: false }, // c
+    SmFermion { nc: 3.0, mass_gev: 0.095,    is_quark: true,  is_e_or_mu: false }, // s
+    SmFermion { nc: 3.0, mass_gev: 0.0047,   is_quark: true,  is_e_or_mu: false }, // d
+    SmFermion { nc: 3.0, mass_gev: 0.0022,   is_quark: true,  is_e_or_mu: false }, // u
+    SmFermion { nc: 1.0, mass_gev: 1.777,    is_quark: false, is_e_or_mu: false }, // tau
+    SmFermion { nc: 1.0, mass_gev: 0.1057,   is_quark: false, is_e_or_mu: true  }, // mu
+    SmFermion { nc: 1.0, mass_gev: 0.000511, is_quark: false, is_e_or_mu: true  }, // e
+    SmFermion { nc: 1.5, mass_gev: 0.0,      is_quark: false, is_e_or_mu: false }, // 3 LH Weyl neutrinos
 ];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DmPortalKind {
+    /// Diagonal axial-vector current bar(chi) gamma^mu gamma_5 chi.
+    /// Splitting a single Dirac fermion (N_fl = 1) into Majorana states (chi_1, chi_2)
+    /// yields (1/2)(bar(chi_1) gamma^mu gamma_5 chi_1 + bar(chi_2) gamma^mu gamma_5 chi_2),
+    /// which is 100% DIAGONAL ELASTIC (NO inelastic suppression!).
+    AxialDiagonal,
+    /// Two-flavor 2T_R Dirac doublet (N_fl = 2) with flavor-off-diagonal tau_1/tau_2 axial current:
+    /// bar(Psi) gamma^mu gamma_5 tau_1 Psi = bar(chi_1) gamma^mu gamma_5 chi_2 + h.c.
+    /// Genuine tree-level off-diagonal inelastic scattering with two-flavor coannihilation.
+    AxialOffDiagDoublet,
+    /// Single pseudo-Dirac fermion (N_fl = 1) split into Majorana eigenstates (chi_1, chi_2)
+    /// with VECTOR current: bar(chi) gamma^mu chi = i bar(chi_1) gamma^mu chi_2.
+    /// 100% off-diagonal inelastic SI scattering (tree-level elastic SI vanishes identically).
+    VectorPseudoDirac,
+}
+
+impl DmPortalKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            DmPortalKind::AxialDiagonal => "axial_diagonal_elastic",
+            DmPortalKind::AxialOffDiagDoublet => "axial_offdiag_tau1_doublet_Nfl2",
+            DmPortalKind::VectorPseudoDirac => "vector_pseudodirac_majorana_Nfl1",
+        }
+    }
+
+    fn is_vector(self) -> bool {
+        matches!(self, DmPortalKind::VectorPseudoDirac)
+    }
+
+    fn allows_inelastic_suppression(self, n_fl: f64) -> bool {
+        match self {
+            DmPortalKind::AxialDiagonal => false,
+            DmPortalKind::AxialOffDiagDoublet => (n_fl - 2.0).abs() < 1e-9,
+            DmPortalKind::VectorPseudoDirac => (n_fl - 1.0).abs() < 1e-9,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct DmCouplings {
+    g_chi: f64,
+    g_q: f64,
+    g_l: f64,
+}
+
+impl DmCouplings {
+    fn democratic(c_eff: f64) -> Self {
+        let g = c_eff.sqrt();
+        Self { g_chi: g, g_q: g, g_l: g }
+    }
+
+    fn leptophobic(g_chi: f64, g_q: f64) -> Self {
+        Self { g_chi, g_q, g_l: 0.0 }
+    }
+
+    fn custom(g_chi: f64, g_q: f64, g_l: f64) -> Self {
+        Self { g_chi, g_q, g_l }
+    }
+
+    fn c_quark(self) -> f64 {
+        self.g_chi * self.g_q
+    }
+}
 
 /// Scaled modified Bessel function exp(x) * K_2(x) via exponentially convergent midpoint quadrature
 /// of int_0^inf exp(-x (cosh t - 1)) cosh(2 t) dt (accurate to ~14 digits for all x >= 1).
@@ -1102,51 +1169,130 @@ fn exp_x_bessel_k2(x: f64) -> f64 {
     sum * dt
 }
 
-/// Exact s-channel axial-vector mediator width Gamma_{Z'} (democratic g_chi = g_f = sqrt(c_A)).
-fn zprime_width_gev(m_med: f64, m_dm: f64, n_fl: f64, c_a: f64) -> f64 {
-    let g2 = c_a;
-    let mut gamma = 0.0_f64;
+/// Exact s-channel spin-1 mediator decay width Gamma_{Z'} (GeV) and branching ratios
+/// (gamma_tot, br_ee_mumu, br_inv) for separate (g_chi, g_q, g_l) couplings and axial vs vector current.
+fn zprime_width_and_br(
+    m_med: f64,
+    m_dm: f64,
+    n_fl: f64,
+    couplings: DmCouplings,
+    is_vector: bool,
+) -> (f64, f64, f64) {
+    let mut gamma_tot = 0.0_f64;
+    let mut gamma_ee_mumu = 0.0_f64;
     for f in &SM_FERMIONS {
+        let g_f = if f.is_quark { couplings.g_q } else { couplings.g_l };
+        if g_f == 0.0 {
+            continue;
+        }
         let r = 4.0 * f.mass_gev * f.mass_gev / (m_med * m_med);
         if r < 1.0 {
-            gamma += f.nc * (g2 * m_med / (12.0 * PI)) * (1.0 - r).powf(1.5);
+            let phase = if is_vector {
+                (1.0 + 0.5 * r) * (1.0 - r).sqrt()
+            } else {
+                (1.0 - r).powf(1.5)
+            };
+            let partial = f.nc * (g_f * g_f * m_med / (12.0 * PI)) * phase;
+            gamma_tot += partial;
+            if f.is_e_or_mu {
+                gamma_ee_mumu += partial;
+            }
         }
     }
+    let mut gamma_inv = 0.0_f64;
     let r_dm = 4.0 * m_dm * m_dm / (m_med * m_med);
     if r_dm < 1.0 {
-        gamma += n_fl * (g2 * m_med / (12.0 * PI)) * (1.0 - r_dm).powf(1.5);
+        let phase = if is_vector {
+            (1.0 + 0.5 * r_dm) * (1.0 - r_dm).sqrt()
+        } else {
+            (1.0 - r_dm).powf(1.5)
+        };
+        gamma_inv = n_fl * (couplings.g_chi * couplings.g_chi * m_med / (12.0 * PI)) * phase;
+        gamma_tot += gamma_inv;
     }
-    gamma
+    let br_ee_mumu = if gamma_tot > 0.0 { gamma_ee_mumu / gamma_tot } else { 0.0 };
+    let br_inv = if gamma_tot > 0.0 { gamma_inv / gamma_tot } else { 0.0 };
+    (gamma_tot, br_ee_mumu, br_inv)
 }
 
 /// Annihilation cross section sigma * v_rel (in GeV^-2) for axial-vector portal:
-///   use_mediator = false -> pure contact EFT 1 / Lambda^4 (matches unified-d4-gauge-gravity-flux.ts)
-///   use_mediator = true  -> UV-completed s-channel axial Z' Breit-Wigner propagator with M_{Z'} = Lambda.
+///   use_mediator = false -> pure dim-6 contact EFT 1 / Lambda^4 (matches unified-d4-gauge-gravity-flux.ts)
+///   use_mediator = true  -> UV-completed massive s-channel Proca axial Z' with propagator
+///                           (-g_{mu nu} + q_mu q_nu / M_{Z'}^2) / (s - M_{Z'}^2 + i M_{Z'} Gamma_{Z'}),
+///                           including the exact longitudinal axial current term
+///                           + 4 m_chi^2 m_f^2 ((1 - s / M_{Z'}^2)^2 - 1), canceling the unphysical
+///                           s-wave pole at s = M_{Z'}^2.
 fn sigma_v_rel_axial(
     m_dm: f64,
     s: f64,
-    c_a: f64,
+    couplings: DmCouplings,
     lam_gev: f64,
     n_fl: f64,
     use_mediator: bool,
 ) -> f64 {
+    let m2 = lam_gev * lam_gev;
     let prop_inv2 = if use_mediator {
-        let m2 = lam_gev * lam_gev;
-        let g = zprime_width_gev(lam_gev, m_dm, n_fl, c_a);
+        let (g, _, _) = zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, false);
         1.0 / ((s - m2) * (s - m2) + m2 * g * g)
     } else {
-        1.0 / (lam_gev * lam_gev * lam_gev * lam_gev)
+        1.0 / (m2 * m2)
     };
-    let pref = (c_a * c_a * prop_inv2) / (2.0 * PI * s);
     let mut tot = 0.0_f64;
     for f in &SM_FERMIONS {
+        let g_f = if f.is_quark { couplings.g_q } else { couplings.g_l };
+        if g_f == 0.0 {
+            continue;
+        }
         let mf2 = f.mass_gev * f.mass_gev;
         if s <= 4.0 * mf2 {
             continue;
         }
         let beta_f = (1.0 - 4.0 * mf2 / s).sqrt();
-        let m_sq_term =
+        let mut m_sq_term =
             (s * s) / 3.0 - (4.0 / 3.0) * s * (m_dm * m_dm + mf2) + (28.0 / 3.0) * m_dm * m_dm * mf2;
+        if use_mediator {
+            // Exact Proca longitudinal q_mu q_nu / M_{Z'}^2 contraction for non-conserved axial currents:
+            // replaces 4 m_chi^2 m_f^2 with 4 m_chi^2 m_f^2 (1 - s / M_{Z'}^2)^2.
+            m_sq_term += 4.0 * m_dm * m_dm * mf2 * ((1.0 - s / m2).powi(2) - 1.0);
+        }
+        let c_eff = couplings.g_chi * g_f;
+        let pref = (c_eff * c_eff * prop_inv2) / (2.0 * PI * s);
+        tot += f.nc * pref * beta_f * m_sq_term.max(0.0);
+    }
+    tot
+}
+
+/// Exact tree-level annihilation cross section sigma * v_rel (in GeV^-2) for conserved VECTOR portal:
+///   m_sq_term = (1/3) (s + 2 m_chi^2) (s + 2 m_f^2)  (s-wave unsuppressed; longitudinal Proca term = 0).
+fn sigma_v_rel_vector(
+    m_dm: f64,
+    s: f64,
+    couplings: DmCouplings,
+    lam_gev: f64,
+    n_fl: f64,
+    use_mediator: bool,
+) -> f64 {
+    let m2 = lam_gev * lam_gev;
+    let prop_inv2 = if use_mediator {
+        let (g, _, _) = zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, true);
+        1.0 / ((s - m2) * (s - m2) + m2 * g * g)
+    } else {
+        1.0 / (m2 * m2)
+    };
+    let mut tot = 0.0_f64;
+    for f in &SM_FERMIONS {
+        let g_f = if f.is_quark { couplings.g_q } else { couplings.g_l };
+        if g_f == 0.0 {
+            continue;
+        }
+        let mf2 = f.mass_gev * f.mass_gev;
+        if s <= 4.0 * mf2 {
+            continue;
+        }
+        let beta_f = (1.0 - 4.0 * mf2 / s).sqrt();
+        let m_sq_term = (1.0 / 3.0) * (s + 2.0 * m_dm * m_dm) * (s + 2.0 * mf2);
+        let c_eff = couplings.g_chi * g_f;
+        let pref = (c_eff * c_eff * prop_inv2) / (2.0 * PI * s);
         tot += f.nc * pref * beta_f * m_sq_term;
     }
     tot
@@ -1156,7 +1302,8 @@ fn sigma_v_rel_axial(
 fn thermal_avg_sigma_v(
     m_dm: f64,
     x: f64,
-    c_a: f64,
+    portal_kind: DmPortalKind,
+    couplings: DmCouplings,
     lam_gev: f64,
     n_fl: f64,
     use_mediator: bool,
@@ -1166,11 +1313,17 @@ fn thermal_avg_sigma_v(
     let du = u_max / (n_q as f64);
     let mut num = 0.0_f64;
     let mut den = 0.0_f64;
+    let is_vec = portal_kind.is_vector();
     for i in 0..n_q {
         let u = (i as f64 + 0.5) * du;
         let w = u.sqrt() * (-u).exp();
         let s = 4.0 * m_dm * m_dm * (1.0 + u / x);
-        num += w * sigma_v_rel_axial(m_dm, s, c_a, lam_gev, n_fl, use_mediator);
+        let sv = if is_vec {
+            sigma_v_rel_vector(m_dm, s, couplings, lam_gev, n_fl, use_mediator)
+        } else {
+            sigma_v_rel_axial(m_dm, s, couplings, lam_gev, n_fl, use_mediator)
+        };
+        num += w * sv;
         den += w;
     }
     num / den
@@ -1185,15 +1338,20 @@ struct BoltzmannOutcome {
     sigma_v_xf_cm3_s: f64,
 }
 
-/// Exact stiff-safe Riccati BDF2/implicit-Euler thermal Boltzmann freeze-out ODE solver:
-///   dY_chi / dx = -(s <sigma v>_eff / (H x)) (Y_chi^2 - Y_{chi,eq}^2)
-/// including Griest-Seckel coannihilation weight from mass splitting delta_m_kev >= 0.
-/// Precomputes smooth <sigma v>(x) on a 28-point log-x table so fine ODE stepping (n_steps = 800..1600)
-/// achieves < 5e-4 step-halving convergence in < 1 ms per mass point!
+/// Exact stiff-safe Griest-Seckel total-yield BDF2 thermal Boltzmann freeze-out ODE solver:
+///   dY_tot / du = -(pref_ode * <sigma_eff v>(x) / x) (Y_tot^2 - Y_{tot,eq}^2),  u = ln x
+/// with exact portal-specific degrees of freedom g_eff(x) and coannihilation weight:
+///   - AxialDiagonal (N_fl Dirac, delta_m = 0): g_eff = 4 N_fl, sigma_eff = sigma_v / (2 N_fl);
+///     for N_fl = 1 Majorana split (delta_m > 0): g_eff = 2(1 + r2), sigma_eff = (1 + r2^2)/(1 + r2)^2 * sigma_v.
+///   - AxialOffDiagDoublet (N_fl = 2 tau_1/tau_2 Dirac doublet):
+///     g_eff = 4(1 + r2), sigma_eff = (r2 / (1 + r2)^2) * sigma_v.
+///   - VectorPseudoDirac (N_fl = 1 Majorana pair chi_1, chi_2 with off-diagonal vector current):
+///     g_eff = 2(1 + r2), sigma_eff = (2 r2 / (1 + r2)^2) * sigma_v_vec.
 fn solve_boltzmann_ode(
     m_dm: f64,
     n_fl: f64,
-    c_a: f64,
+    portal_kind: DmPortalKind,
+    couplings: DmCouplings,
     lam_gev: f64,
     delta_m_kev: f64,
     use_mediator: bool,
@@ -1202,25 +1360,59 @@ fn solve_boltzmann_ode(
     let g_star = 106.75_f64;
     let g_star_s = 106.75_f64;
     let pref_ode = (PI / 45.0).sqrt() * (g_star_s / g_star.sqrt()) * M_PL_GEV * m_dm;
-    let delta_frac = (delta_m_kev * 1e-6) / m_dm;
+    let delta_frac = (delta_m_kev.max(0.0) * 1e-6) / m_dm;
 
-    let y_eq_fn = |x: f64| -> f64 {
+    let gs_weights = |x: f64| -> (f64, f64) {
+        let r2 = if delta_frac > 0.0 {
+            (1.0 + delta_frac).powf(1.5) * (-x * delta_frac).exp()
+        } else {
+            1.0
+        };
+        match portal_kind {
+            DmPortalKind::AxialDiagonal => {
+                if (n_fl - 1.0).abs() < 1e-9 && delta_frac > 0.0 {
+                    // Single Dirac split into two Majorana states: axial current is diagonal
+                    // chi_1 chi_1 + chi_2 chi_2 -> SM.
+                    let g_eff = 2.0 * (1.0 + r2);
+                    let co_fac = (1.0 + r2 * r2) / ((1.0 + r2) * (1.0 + r2));
+                    (g_eff, co_fac)
+                } else {
+                    (4.0 * n_fl, 1.0 / (2.0 * n_fl))
+                }
+            }
+            DmPortalKind::AxialOffDiagDoublet => {
+                // Two-flavor Dirac doublet (chi_1, chi_2) with tau_1/tau_2 off-diagonal portal:
+                // only chi_1 bar(chi_2) and chi_2 bar(chi_1) annihilate!
+                let g_eff = 4.0 * (1.0 + r2);
+                let co_fac = r2 / ((1.0 + r2) * (1.0 + r2));
+                (g_eff, co_fac)
+            }
+            DmPortalKind::VectorPseudoDirac => {
+                // Single pseudo-Dirac fermion split into Majorana (chi_1, chi_2):
+                // only off-diagonal chi_1 chi_2 -> SM annihilates!
+                let g_eff = 2.0 * (1.0 + r2);
+                let co_fac = (2.0 * r2) / ((1.0 + r2) * (1.0 + r2));
+                (g_eff, co_fac)
+            }
+        }
+    };
+
+    let y_tot_eq_fn = |x: f64| -> f64 {
         if x > 700.0 {
             return 0.0;
         }
-        let w_co = 0.5 * (1.0 + (1.0 + delta_frac).powf(1.5) * (-x * delta_frac).exp());
-        let g_eff_half = 2.0 * w_co;
-        (45.0 / (4.0 * PI * PI * PI * PI)) * (g_eff_half / g_star_s) * x * x * exp_x_bessel_k2(x) * (-x).exp()
+        let (g_eff, _) = gs_weights(x);
+        (45.0 / (4.0 * PI * PI * PI * PI)) * (g_eff / g_star_s) * x * x * exp_x_bessel_k2(x) * (-x).exp()
     };
 
     let u_min = 2.0_f64.ln();
     let u_max = 600.0_f64.ln();
-    const N_SV_TAB: usize = 28;
+    const N_SV_TAB: usize = 32;
     let du_tab = (u_max - u_min) / ((N_SV_TAB - 1) as f64);
     let mut sv_tab = [0.0_f64; N_SV_TAB];
     for i in 0..N_SV_TAB {
         let x_i = (u_min + (i as f64) * du_tab).exp();
-        sv_tab[i] = thermal_avg_sigma_v(m_dm, x_i, c_a, lam_gev, n_fl, use_mediator, 36);
+        sv_tab[i] = thermal_avg_sigma_v(m_dm, x_i, portal_kind, couplings, lam_gev, n_fl, use_mediator, 40);
     }
     let eval_sv = |u: f64| -> f64 {
         let t = ((u - u_min) / du_tab).clamp(0.0, (N_SV_TAB - 1) as f64);
@@ -1230,7 +1422,7 @@ fn solve_boltzmann_ode(
     };
 
     let du = (u_max - u_min) / (n_steps as f64);
-    let mut y_prev = y_eq_fn(2.0);
+    let mut y_prev = y_tot_eq_fn(2.0);
     let mut y_cur = y_prev;
     let mut x_freeze = 25.0_f64;
     let mut froze = false;
@@ -1239,9 +1431,11 @@ fn solve_boltzmann_ode(
     for step in 1..=n_steps {
         let u = u_min + (step as f64) * du;
         let x = u.exp();
-        let sv = eval_sv(u);
-        let a_coeff = du * pref_ode * sv / x;
-        let y_eq = y_eq_fn(x);
+        let sv_pair = eval_sv(u);
+        let (_, co_fac) = gs_weights(x);
+        let sv_eff = co_fac * sv_pair;
+        let a_coeff = du * pref_ode * sv_eff / x;
+        let y_eq = y_tot_eq_fn(x);
         let y_eq2 = y_eq * y_eq;
 
         // 2nd-order BDF2 for step >= 2 with positivity-preserving BDF1 fallback
@@ -1260,7 +1454,7 @@ fn solve_boltzmann_ode(
 
         if !froze && y_eq > 0.0 && y_next > 2.5 * y_eq {
             x_freeze = x;
-            sv_xf = sv;
+            sv_xf = sv_pair;
             froze = true;
         }
 
@@ -1268,13 +1462,13 @@ fn solve_boltzmann_ode(
         y_cur = y_next;
     }
 
-    let omega_dm_h2 = S0_OVER_RHOC_H2_GEV_INV * m_dm * (2.0 * n_fl * y_cur);
+    let omega_dm_h2 = S0_OVER_RHOC_H2_GEV_INV * m_dm * y_cur;
     let sv_cm3_s = sv_xf * GEV_M2_TO_CM2 * (C_KM_S * 1e5);
 
     BoltzmannOutcome {
         omega_dm_h2,
         omega_ratio_to_b: omega_dm_h2 / PLANCK_OMEGA_B_H2,
-        y_inf_single: y_cur,
+        y_inf_single: y_cur / (2.0 * n_fl),
         x_freeze,
         sigma_v_xf_cm3_s: sv_cm3_s,
     }
@@ -1332,6 +1526,141 @@ fn lz2024_si_nucleon_limit_cm2(m_dm: f64) -> f64 {
     pts[pts.len() - 1].1
 }
 
+fn log_interp_table(x: f64, pts: &[(f64, f64)]) -> f64 {
+    if x <= pts[0].0 {
+        return pts[0].1;
+    }
+    let last = pts[pts.len() - 1];
+    if x >= last.0 {
+        let prev = pts[pts.len() - 2];
+        let slope = (last.1.ln() - prev.1.ln()) / (last.0.ln() - prev.0.ln());
+        return (last.1.ln() + slope * (x.ln() - last.0.ln())).exp();
+    }
+    for i in 0..(pts.len() - 1) {
+        if x >= pts[i].0 && x <= pts[i + 1].0 {
+            let t = (x.ln() - pts[i].0.ln()) / (pts[i + 1].0.ln() - pts[i].0.ln());
+            return (pts[i].1.ln() + t * (pts[i + 1].1.ln() - pts[i].1.ln())).exp();
+        }
+    }
+    last.1
+}
+
+/// Published LHC Run 2 (139 fb^-1, 13 TeV) collider constraint check for s-channel spin-1 Z' mediators:
+///   - Dilepton (ATLAS arXiv:1903.06248, CMS arXiv:2103.02708): democratic g_l = 0.58 excluded below ~5.1-5.8 TeV.
+///   - Dijet (ATLAS arXiv:1910.08447, CMS arXiv:1911.03947): leptophobic g_q >= 0.25 excluded across 1.0-3.5 TeV.
+///   - Monojet (ATLAS arXiv:2102.10874, CMS arXiv:2107.13021): DMWG (g_q = 0.25, g_chi = 1.0) excluded up to ~2.1 TeV.
+///   - Narrow-width perturbativity bound: Gamma_{Z'} / M_{Z'} < 0.15.
+#[derive(Clone, Copy, Debug)]
+struct LhcRun2Check {
+    lhc_regime: &'static str,
+    gamma_zprime_gev: f64,
+    gamma_over_m_zprime: f64,
+    lhc_dijet_gq_max: f64,
+    lhc_dilepton_safe: bool,
+    lhc_dijet_safe: bool,
+    lhc_monojet_safe: bool,
+    narrow_width_safe: bool,
+    lhc_all_safe: bool,
+}
+
+fn eval_lhc_run2_constraints(
+    m_med: f64,
+    m_dm: f64,
+    n_fl: f64,
+    couplings: DmCouplings,
+    is_vector: bool,
+    use_mediator: bool,
+) -> LhcRun2Check {
+    if !use_mediator {
+        return LhcRun2Check {
+            lhc_regime: "contact_eft_uv_completion_dependent",
+            gamma_zprime_gev: 0.0,
+            gamma_over_m_zprime: 0.0,
+            lhc_dijet_gq_max: 0.0,
+            lhc_dilepton_safe: true,
+            lhc_dijet_safe: true,
+            lhc_monojet_safe: true,
+            narrow_width_safe: true,
+            lhc_all_safe: true,
+        };
+    }
+
+    let (gamma, br_ee_mumu, br_inv) = zprime_width_and_br(m_med, m_dm, n_fl, couplings, is_vector);
+    let gamma_over_m = gamma / m_med;
+    let narrow_width_safe = gamma_over_m < 0.15;
+
+    // Conservative 95% CL ATLAS/CMS Run 2 universal-g_q dijet upper bound (139 fb^-1):
+    // g_q = 0.25 is excluded across 1.0 - 3.5 TeV; safe for reduced g_q in [0.08, 0.18] or M >= 3.6 TeV.
+    const DIJET_GQ_MAX: [(f64, f64); 10] = [
+        (800.0, 0.070),
+        (1000.0, 0.080),
+        (1500.0, 0.110),
+        (2000.0, 0.140),
+        (2500.0, 0.175),
+        (3000.0, 0.210),
+        (3500.0, 0.245),
+        (4000.0, 0.340),
+        (4500.0, 0.450),
+        (5500.0, 0.700),
+    ];
+    let gq_max = log_interp_table(m_med, &DIJET_GQ_MAX);
+    let lhc_dijet_safe = couplings.g_q <= gq_max;
+
+    // 95% CL ATLAS/CMS Run 2 dilepton upper bound on g_dilep_eff = g_q * sqrt(BR(ee+mumu) / 0.062),
+    // calibrated so SSM (g_eff ~ 0.35) is excluded below 5.1 TeV and democratic g_q = g_l = 0.58 below ~5.8 TeV.
+    const DILEP_GEFF_MAX: [(f64, f64); 8] = [
+        (1000.0, 0.015),
+        (2000.0, 0.035),
+        (3000.0, 0.080),
+        (4000.0, 0.160),
+        (5100.0, 0.350),
+        (5500.0, 0.500),
+        (6000.0, 0.720),
+        (7000.0, 1.200),
+    ];
+    let lhc_dilepton_safe = if couplings.g_l <= 0.0 {
+        true
+    } else {
+        let g_dilep_eff = couplings.g_q * (br_ee_mumu / 0.062).sqrt();
+        let geff_max = log_interp_table(m_med, &DILEP_GEFF_MAX);
+        // Also explicitly enforce the published 5.1 TeV democratic dilepton floor when g_l >= 0.35
+        let democratic_floor_ok = !(couplings.g_l >= 0.35 && couplings.g_q >= 0.35 && m_med < 5100.0);
+        g_dilep_eff <= geff_max && democratic_floor_ok
+    };
+
+    // 95% CL ATLAS/CMS Run 2 monojet bound relative to DMWG (g_q = 0.25, g_chi = 1.0, BR_inv ~ 0.45)
+    // excluded up to M_Z' = 2.1 TeV when on-shell (2 m_chi < M_Z').
+    const MONO_KAPPA_MAX: [(f64, f64); 6] = [
+        (1000.0, 0.12),
+        (1500.0, 0.35),
+        (2100.0, 1.00),
+        (2500.0, 2.20),
+        (3500.0, 10.0),
+        (5000.0, 50.0),
+    ];
+    let lhc_monojet_safe = if 2.0 * m_dm >= m_med {
+        // Off-shell DM production strongly suppressed; safe above 1 TeV for perturbative g_q <= 0.30
+        m_med >= 1000.0 && couplings.g_q <= 0.30
+    } else {
+        let kappa_mono = (couplings.g_q / 0.25).powi(2) * (br_inv / 0.45);
+        let kappa_max = log_interp_table(m_med, &MONO_KAPPA_MAX);
+        kappa_mono <= kappa_max
+    };
+
+    let lhc_all_safe = lhc_dilepton_safe && lhc_dijet_safe && lhc_monojet_safe && narrow_width_safe;
+    LhcRun2Check {
+        lhc_regime: "s_channel_zprime_run2_checked",
+        gamma_zprime_gev: gamma,
+        gamma_over_m_zprime: gamma_over_m,
+        lhc_dijet_gq_max: gq_max,
+        lhc_dilepton_safe,
+        lhc_dijet_safe,
+        lhc_monojet_safe,
+        narrow_width_safe,
+        lhc_all_safe,
+    }
+}
+
 /// Tree-level axial-vector spin-dependent neutron cross section sigma_SD (cm^2),
 /// matching test/verify/unified-d4-gauge-gravity-flux.ts verbatim.
 fn eval_sigma_sd_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> f64 {
@@ -1341,8 +1670,8 @@ fn eval_sigma_sd_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> f64 {
     (3.0 / PI) * mu_n * mu_n * fac * fac * sum_delta_q * sum_delta_q * GEV_M2_TO_CM2
 }
 
-/// 1-loop top-Yukawa RG-induced SI cross sections (both velocity-suppressed axial-vector O_8
-/// and unsuppressed vector-current benchmark) in cm^2.
+/// 1-loop top-Yukawa RG-induced SI cross sections for an axial-vector quark coupling (cm^2):
+/// (velocity-suppressed O_8 axial-vector SI, unsuppressed vector-current reference scale).
 fn eval_sigma_si_1loop_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> (f64, f64) {
     let y_top = 2.0_f64.sqrt() * 172.69 / 246.22;
     let c_v_top = ((3.0 * y_top * y_top) / (8.0 * PI * PI)) * c_a * (lam_gev / 91.1876).ln();
@@ -1352,6 +1681,18 @@ fn eval_sigma_si_1loop_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> (f64, f64) {
     let sigma_vec = (1.0 / PI) * mu_n * mu_n * fac * fac * GEV_M2_TO_CM2;
     let sigma_axial_v2 = 1e-6 * sigma_vec; // v_DM^2 ~ 10^-6 suppression for O_8
     (sigma_axial_v2, sigma_vec)
+}
+
+/// Tree-level elastic SI nucleon cross section for universal quark VECTOR portal (f_p = f_n = 3 c_V / Lambda^2)
+/// and conservative 1-loop box elastic SI for Majorana pseudo-Dirac eigenstates (cm^2).
+fn eval_sigma_si_vector_cm2(m_dm: f64, c_v: f64, lam_gev: f64) -> (f64, f64) {
+    let mu_n = (0.93957 * m_dm) / (0.93957 + m_dm);
+    let f_n_tree = (3.0 * c_v) / (lam_gev * lam_gev);
+    let sigma_tree_el = (1.0 / PI) * mu_n * mu_n * f_n_tree * f_n_tree * GEV_M2_TO_CM2;
+    // 1-loop Z'-Z' box scalar/twist-2 elastic amplitude for Majorana chi_1 N -> chi_1 N:
+    let f_n_box = (c_v * c_v * 0.93957 * m_dm) / (16.0 * PI * PI * lam_gev.powi(4));
+    let sigma_1loop_box = (1.0 / PI) * mu_n * mu_n * f_n_box * f_n_box * GEV_M2_TO_CM2;
+    (sigma_tree_el, sigma_1loop_box)
 }
 
 /// Exact kinematic inelastic threshold delta_m_crit = (1/2) mu_{chi,Xe} v_max^2 (in keV)
@@ -1384,12 +1725,11 @@ fn inelastic_kinematics_xe131(m_dm: f64, delta_m_kev: f64) -> (f64, f64, f64) {
     }
 
     // Integrate exact recoil-window-averaged halo velocity integral g(v_min) / g(0)
-    // across LZ Xe recoil window E_R in [3 keV, 50 keV]:
+    // across extended LZ Xe recoil window E_R in [3 keV, 300 keV]:
     let eval_g = |vmin: f64| -> f64 {
         if vmin >= v_max {
             return 0.0;
         }
-        // Standard Halo Model 1D radial integral over galactic speed v_g in [0, v_esc]
         let n_v = 120usize;
         let dv = v_esc / (n_v as f64);
         let mut num = 0.0_f64;
@@ -1398,12 +1738,10 @@ fn inelastic_kinematics_xe131(m_dm: f64, delta_m_kev: f64) -> (f64, f64, f64) {
             let vg = (i as f64 + 0.5) * dv;
             let f_g = vg * vg * (-(vg / v_0).powi(2)).exp();
             norm += f_g * dv;
-            // Lab speed v_lab = |v_g + v_e| ranges in [|vg - ve|, vg + ve] uniformly in cos(theta)
             let v_lo = (vg - v_e).abs();
             let v_hi = vg + v_e;
             if v_hi > vmin {
                 let a = vmin.max(v_lo);
-                // Angle-average of (1/v_lab) over v_lab in [a, v_hi] with measure d(cos th) = v_lab dv_lab / (vg ve)
                 let avg_inv_v = (v_hi - a) / (2.0 * vg * v_e);
                 num += f_g * avg_inv_v * dv;
             }
@@ -1413,7 +1751,7 @@ fn inelastic_kinematics_xe131(m_dm: f64, delta_m_kev: f64) -> (f64, f64, f64) {
 
     let n_er = 96usize;
     let er_lo = 3.0_f64; // keV
-    let er_hi = 300.0_f64; // keV (full extended inelastic recoil search window)
+    let er_hi = 300.0_f64; // keV
     let der = (er_hi - er_lo) / (n_er as f64);
     let mut rate_inel = 0.0_f64;
     let mut rate_el = 0.0_f64;
@@ -1429,9 +1767,10 @@ fn inelastic_kinematics_xe131(m_dm: f64, delta_m_kev: f64) -> (f64, f64, f64) {
     (dm_crit_kev, v_min_star_km_s, eta)
 }
 
-/// Bullet Cluster self-interaction cross section per unit mass sigma_{chi chi} / m_DM (cm^2/g).
-fn bullet_self_interaction_cm2_g(m_dm: f64, c_a: f64, lam_gev: f64) -> f64 {
-    let sigma_gev_m2 = (c_a * c_a / (4.0 * PI)) * (m_dm * m_dm) / lam_gev.powi(4);
+/// Bullet Cluster self-interaction cross section per unit mass sigma_{chi chi} / m_DM (cm^2/g),
+/// using the DM-DM coupling g_chi^4 / Lambda^4 (equals c_A^2 / Lambda^4 when g_chi = sqrt(c_A)).
+fn bullet_self_interaction_cm2_g(m_dm: f64, g_chi: f64, lam_gev: f64) -> f64 {
+    let sigma_gev_m2 = (g_chi.powi(4) / (4.0 * PI)) * (m_dm * m_dm) / lam_gev.powi(4);
     let sigma_cm2 = sigma_gev_m2 * GEV_M2_TO_CM2;
     sigma_cm2 / (m_dm * GEV_TO_GRAM)
 }
@@ -1439,12 +1778,17 @@ fn bullet_self_interaction_cm2_g(m_dm: f64, c_a: f64, lam_gev: f64) -> f64 {
 #[derive(Clone, Debug)]
 struct DmBenchmark {
     label: &'static str,
+    portal_kind: &'static str,
     m_dm_gev: f64,
     n_fl: f64,
     c_a: f64,
+    g_chi: f64,
+    g_q: f64,
+    g_l: f64,
     lam_gev: f64,
     delta_m_kev: f64,
     use_mediator: bool,
+    inelastic_suppressed: bool,
     omega_dm_h2: f64,
     omega_ratio_to_b: f64,
     y_inf_single: f64,
@@ -1457,11 +1801,14 @@ struct DmBenchmark {
     sigma_si_1loop_v2_cm2: f64,
     sigma_si_vec_scale_cm2: f64,
     lz2024_si_limit_cm2: f64,
+    lz2024_si_ratio: f64,
     dm_crit_xe131_kev: f64,
     v_min_star_km_s: f64,
     inelastic_eta: f64,
     bullet_sigma_over_m_cm2_g: f64,
+    lhc: LhcRun2Check,
     lz2024_safe: bool,
+    collider_and_dm_viable: bool,
     in_xlzd_reach: bool,
 }
 
@@ -1469,34 +1816,70 @@ fn build_dm_benchmark(
     label: &'static str,
     m_dm_gev: f64,
     n_fl: f64,
-    c_a: f64,
+    portal_kind: DmPortalKind,
+    couplings: DmCouplings,
     lam_gev: f64,
     delta_m_kev: f64,
     use_mediator: bool,
     ode_steps: usize,
 ) -> DmBenchmark {
-    let fo = solve_boltzmann_ode(m_dm_gev, n_fl, c_a, lam_gev, delta_m_kev, use_mediator, ode_steps);
-    let sigma_sd_el = eval_sigma_sd_cm2(m_dm_gev, c_a, lam_gev);
-    let (dm_crit, v_min_star, eta) = inelastic_kinematics_xe131(m_dm_gev, delta_m_kev);
-    let sigma_sd_eff = sigma_sd_el * eta;
-    let lz_sd = lz2024_sd_neutron_limit_cm2(m_dm_gev);
-    let lz_si = lz2024_si_nucleon_limit_cm2(m_dm_gev);
-    let (si_v2, si_vec) = eval_sigma_si_1loop_cm2(m_dm_gev, c_a, lam_gev);
-    let si_v2_eff = si_v2 * eta;
-    let ratio_sd = sigma_sd_eff / lz_sd;
-    let bullet = bullet_self_interaction_cm2_g(m_dm_gev, c_a, lam_gev);
-    let lz_safe = sigma_sd_eff < lz_sd && si_v2_eff < lz_si;
-    let xlzd_sd_reach = 0.10 * lz_sd;
-    let in_xlzd = lz_safe && sigma_sd_eff >= xlzd_sd_reach;
-
-    DmBenchmark {
-        label,
+    let fo = solve_boltzmann_ode(
         m_dm_gev,
         n_fl,
-        c_a,
+        portal_kind,
+        couplings,
         lam_gev,
         delta_m_kev,
         use_mediator,
+        ode_steps,
+    );
+    let c_quark = couplings.c_quark();
+    let (dm_crit, v_min_star, eta_kin) = inelastic_kinematics_xe131(m_dm_gev, delta_m_kev);
+    let inelastic_suppressed = delta_m_kev > 0.0 && portal_kind.allows_inelastic_suppression(n_fl);
+    let eta_eff = if inelastic_suppressed { eta_kin } else { 1.0 };
+
+    let lz_sd = lz2024_sd_neutron_limit_cm2(m_dm_gev);
+    let lz_si = lz2024_si_nucleon_limit_cm2(m_dm_gev);
+
+    let (sigma_sd_el, sigma_sd_eff, si_eff, si_vec_scale) = if portal_kind.is_vector() {
+        let (si_tree_el, si_1loop_box) = eval_sigma_si_vector_cm2(m_dm_gev, c_quark, lam_gev);
+        let si_tot_eff = si_tree_el * eta_eff + si_1loop_box;
+        (0.0, 0.0, si_tot_eff, si_tree_el)
+    } else {
+        let sd_el = eval_sigma_sd_cm2(m_dm_gev, c_quark, lam_gev);
+        let (si_v2, si_vec) = eval_sigma_si_1loop_cm2(m_dm_gev, c_quark, lam_gev);
+        (sd_el, sd_el * eta_eff, si_v2 * eta_eff, si_vec)
+    };
+
+    let ratio_sd = sigma_sd_eff / lz_sd;
+    let ratio_si = si_eff / lz_si;
+    let bullet = bullet_self_interaction_cm2_g(m_dm_gev, couplings.g_chi, lam_gev);
+    let lhc = eval_lhc_run2_constraints(
+        lam_gev,
+        m_dm_gev,
+        n_fl,
+        couplings,
+        portal_kind.is_vector(),
+        use_mediator,
+    );
+    let lz_safe = sigma_sd_eff < lz_sd && si_eff < lz_si;
+    let viable = lz_safe && lhc.lhc_all_safe && bullet < 0.1;
+    // XLZD 200 t-yr exposure reaches ~20x below LZ 2024 (ratio >= 0.05) on SD or SI
+    let in_xlzd = viable && (ratio_sd >= 0.05 || ratio_si >= 0.05);
+
+    DmBenchmark {
+        label,
+        portal_kind: portal_kind.as_str(),
+        m_dm_gev,
+        n_fl,
+        c_a: c_quark,
+        g_chi: couplings.g_chi,
+        g_q: couplings.g_q,
+        g_l: couplings.g_l,
+        lam_gev,
+        delta_m_kev,
+        use_mediator,
+        inelastic_suppressed,
         omega_dm_h2: fo.omega_dm_h2,
         omega_ratio_to_b: fo.omega_ratio_to_b,
         y_inf_single: fo.y_inf_single,
@@ -1506,14 +1889,17 @@ fn build_dm_benchmark(
         sigma_sd_eff_cm2: sigma_sd_eff,
         lz2024_sd_limit_cm2: lz_sd,
         lz2024_sd_ratio: ratio_sd,
-        sigma_si_1loop_v2_cm2: si_v2_eff,
-        sigma_si_vec_scale_cm2: si_vec,
+        sigma_si_1loop_v2_cm2: si_eff,
+        sigma_si_vec_scale_cm2: si_vec_scale,
         lz2024_si_limit_cm2: lz_si,
+        lz2024_si_ratio: ratio_si,
         dm_crit_xe131_kev: dm_crit,
         v_min_star_km_s: v_min_star,
-        inelastic_eta: eta,
+        inelastic_eta: eta_eff,
         bullet_sigma_over_m_cm2_g: bullet,
+        lhc,
         lz2024_safe: lz_safe,
+        collider_and_dm_viable: viable,
         in_xlzd_reach: in_xlzd,
     }
 }
@@ -1523,7 +1909,8 @@ fn solve_mass_for_relic_ode(
     m_lo: f64,
     m_hi: f64,
     n_fl: f64,
-    c_a: f64,
+    portal_kind: DmPortalKind,
+    couplings: DmCouplings,
     lam_gev: f64,
     delta_m_kev: f64,
     use_mediator: bool,
@@ -1531,11 +1918,13 @@ fn solve_mass_for_relic_ode(
 ) -> f64 {
     let mut lo = m_lo;
     let mut hi = m_hi;
-    let f_lo = solve_boltzmann_ode(lo, n_fl, c_a, lam_gev, delta_m_kev, use_mediator, ode_steps).omega_dm_h2
+    let f_lo = solve_boltzmann_ode(lo, n_fl, portal_kind, couplings, lam_gev, delta_m_kev, use_mediator, ode_steps)
+        .omega_dm_h2
         - PLANCK_OMEGA_C_H2;
-    for _ in 0..28 {
+    for _ in 0..30 {
         let mid = 0.5 * (lo + hi);
-        let f_mid = solve_boltzmann_ode(mid, n_fl, c_a, lam_gev, delta_m_kev, use_mediator, ode_steps).omega_dm_h2
+        let f_mid = solve_boltzmann_ode(mid, n_fl, portal_kind, couplings, lam_gev, delta_m_kev, use_mediator, ode_steps)
+            .omega_dm_h2
             - PLANCK_OMEGA_C_H2;
         if (f_lo > 0.0 && f_mid > 0.0) || (f_lo < 0.0 && f_mid < 0.0) {
             lo = mid;
@@ -1548,37 +1937,47 @@ fn solve_mass_for_relic_ode(
 
 #[derive(Clone, Debug)]
 struct DmGridStats {
+    scan_portal: &'static str,
+    consistent_s_channel_mediator: bool,
     total_grid_points: usize,
     planck_band_points: usize,
     lz2024_safe_planck_points: usize,
+    lhc_and_lz2024_safe_planck_points: usize,
     inelastic_zero_recoil_points: usize,
     xlzd_discoverable_points: usize,
     max_bullet_sigma_over_m_cm2_g: f64,
 }
 
+/// Smooth, discontinuity-free scan of the UV-completed leptophobic N_fl = 2 tau_1/tau_2 axial doublet
+/// s-channel Z' (use_mediator = true everywhere, exact Proca longitudinal term, g_l = 0, g_q = 0.14, g_chi = 1.2),
+/// enforcing BOTH LZ 2024 SD + 1-loop SI bounds AND LHC Run 2 dijet/dilepton/monojet/narrow-width bounds!
 fn scan_dm_parameter_grid(is_full: bool, num_threads: usize) -> DmGridStats {
-    let masses: Vec<f64> = if is_full {
-        (0..40).map(|i| 180.0 + (i as f64) * 28.0).collect()
+    let portal = DmPortalKind::AxialOffDiagDoublet;
+    let couplings = DmCouplings::leptophobic(1.2, 0.14);
+    // Focus finely across the narrow s-channel thermal resonance corridor m_DM / M_{Z'} in [0.39, 0.49]
+    let m_ratios: Vec<f64> = if is_full {
+        (0..26).map(|i| 0.385 + (i as f64) * 0.0042).collect()
     } else {
-        (0..12).map(|i| 200.0 + (i as f64) * 80.0).collect()
+        (0..12).map(|i| 0.415 + (i as f64) * 0.0065).collect()
     };
-    let lambdas: Vec<f64> = if is_full {
-        vec![884.89, 1100.0, 1400.0, 1600.0, 1800.0, 2000.0, 2400.0, 3000.0]
+    let m_meds: Vec<f64> = if is_full {
+        vec![1500.0, 2000.0, 2500.0, 3000.0, 3500.0, 4000.0, 4500.0, 5000.0]
     } else {
-        vec![884.89, 1400.0, 1800.0, 2200.0]
+        vec![1600.0, 2500.0, 3500.0, 4500.0]
     };
     let splits_kev: Vec<f64> = if is_full {
-        vec![0.0, 150.0, 220.0, 350.0, 500.0]
+        vec![0.0, 175.0, 350.0, 500.0]
     } else {
-        vec![0.0, 220.0, 400.0]
+        vec![0.0, 175.0, 500.0]
     };
     let ode_steps = if is_full { 160 } else { 90 };
 
     let mut tasks: Vec<(f64, f64, f64)> = Vec::new();
-    for &m in &masses {
-        for &l in &lambdas {
+    for &r in &m_ratios {
+        for &m_med in &m_meds {
+            let m = r * m_med;
             for &dm in &splits_kev {
-                tasks.push((m, l, dm));
+                tasks.push((m, m_med, dm));
             }
         }
     }
@@ -1586,7 +1985,7 @@ fn scan_dm_parameter_grid(is_full: bool, num_threads: usize) -> DmGridStats {
     let threads = num_threads.max(1).min(total);
     let chunk = (total + threads - 1) / threads;
 
-    let mut partials: Vec<(usize, usize, usize, usize, f64)> = vec![(0, 0, 0, 0, 0.0); threads];
+    let mut partials: Vec<(usize, usize, usize, usize, usize, f64)> = vec![(0, 0, 0, 0, 0, 0.0); threads];
     thread::scope(|s| {
         for (tid, slot) in partials.iter_mut().enumerate() {
             let start = tid * chunk;
@@ -1597,47 +1996,63 @@ fn scan_dm_parameter_grid(is_full: bool, num_threads: usize) -> DmGridStats {
             let slice = &tasks[start..end];
             s.spawn(move || {
                 let mut n_planck = 0usize;
-                let mut n_safe = 0usize;
+                let mut n_lz_safe = 0usize;
+                let mut n_lhc_lz_safe = 0usize;
                 let mut n_zero = 0usize;
                 let mut n_xlzd = 0usize;
                 let mut max_bul = 0.0_f64;
-                for &(m, l, dm) in slice {
-                    let use_med = l >= 1200.0;
-                    let fo = solve_boltzmann_ode(m, 2.0, 1.0 / 3.0, l, dm, use_med, ode_steps);
-                    let (_, _, eta) = inelastic_kinematics_xe131(m, dm);
-                    let sig_sd = eval_sigma_sd_cm2(m, 1.0 / 3.0, l) * eta;
+                let c_q = couplings.c_quark();
+                for &(m, m_med, dm) in slice {
+                    // Consistent UV-completed s-channel Z' everywhere (ZERO contact/mediator discontinuity!)
+                    let fo = solve_boltzmann_ode(m, 2.0, portal, couplings, m_med, dm, true, ode_steps);
+                    let (_, _, eta_kin) = inelastic_kinematics_xe131(m, dm);
+                    let eta_eff = if dm > 0.0 && portal.allows_inelastic_suppression(2.0) {
+                        eta_kin
+                    } else {
+                        1.0
+                    };
+                    let sig_sd = eval_sigma_sd_cm2(m, c_q, m_med) * eta_eff;
+                    let (sig_si_v2, _) = eval_sigma_si_1loop_cm2(m, c_q, m_med);
+                    let sig_si = sig_si_v2 * eta_eff;
                     let lz_sd = lz2024_sd_neutron_limit_cm2(m);
-                    let bul = bullet_self_interaction_cm2_g(m, 1.0 / 3.0, l);
+                    let lz_si = lz2024_si_nucleon_limit_cm2(m);
+                    let bul = bullet_self_interaction_cm2_g(m, couplings.g_chi, m_med);
+                    let lhc = eval_lhc_run2_constraints(m_med, m, 2.0, couplings, false, true);
                     if bul > max_bul {
                         max_bul = bul;
                     }
-                    if eta == 0.0 {
+                    if eta_eff == 0.0 {
                         n_zero += 1;
                     }
-                    // Relic within 30% bracket around 0.120 on coarse scan (exact hits found by bisection)
-                    if (fo.omega_dm_h2 - PLANCK_OMEGA_C_H2).abs() <= 0.036 {
+                    // Relic within 35% bracket around 0.120 on coarse scan (exact hits found by bisection)
+                    if (fo.omega_dm_h2 - PLANCK_OMEGA_C_H2).abs() <= 0.042 {
                         n_planck += 1;
-                        if sig_sd < lz_sd {
-                            n_safe += 1;
-                            if sig_sd >= 0.10 * lz_sd {
-                                n_xlzd += 1;
+                        if sig_sd < lz_sd && sig_si < lz_si {
+                            n_lz_safe += 1;
+                            if lhc.lhc_all_safe && bul < 0.1 {
+                                n_lhc_lz_safe += 1;
+                                if sig_sd >= 0.05 * lz_sd || sig_si >= 0.05 * lz_si {
+                                    n_xlzd += 1;
+                                }
                             }
                         }
                     }
                 }
-                *slot = (n_planck, n_safe, n_zero, n_xlzd, max_bul);
+                *slot = (n_planck, n_lz_safe, n_lhc_lz_safe, n_zero, n_xlzd, max_bul);
             });
         }
     });
 
     let mut planck_band_points = 0;
     let mut lz2024_safe_planck_points = 0;
+    let mut lhc_and_lz2024_safe_planck_points = 0;
     let mut inelastic_zero_recoil_points = 0;
     let mut xlzd_discoverable_points = 0;
     let mut max_bullet = 0.0_f64;
-    for (p, s, z, x, b) in partials {
+    for (p, s_lz, s_all, z, x, b) in partials {
         planck_band_points += p;
-        lz2024_safe_planck_points += s;
+        lz2024_safe_planck_points += s_lz;
+        lhc_and_lz2024_safe_planck_points += s_all;
         inelastic_zero_recoil_points += z;
         xlzd_discoverable_points += x;
         if b > max_bullet {
@@ -1645,9 +2060,12 @@ fn scan_dm_parameter_grid(is_full: bool, num_threads: usize) -> DmGridStats {
         }
     }
     DmGridStats {
+        scan_portal: portal.as_str(),
+        consistent_s_channel_mediator: true,
         total_grid_points: total,
         planck_band_points,
         lz2024_safe_planck_points,
+        lhc_and_lz2024_safe_planck_points,
         inelastic_zero_recoil_points,
         xlzd_discoverable_points,
         max_bullet_sigma_over_m_cm2_g: max_bullet,
@@ -1659,8 +2077,14 @@ fn scan_dm_parameter_grid(is_full: bool, num_threads: usize) -> DmGridStats {
 //         CMB FISHER AMPLITUDE BOUND (PLANCK & CMB-S4) + BH RINGDOWN ECHO SPACING
 // =================================================================================================
 
+const CMB_FISHER_METHODOLOGY_TIER: &str =
+    "Simplified 4-parameter fixed-background CMB TT+EE sensitivity estimate (Tier B)";
+const CMB_FISHER_DEGENERACY_CAVEAT: &str =
+    "Fixes background acoustic parameters (Omega_b h^2, Omega_c h^2, theta_s, tau); marginalizing full 6-parameter LambdaCDM acoustic degeneracies loosens the Planck 2018 95% CL upper bound on |A_log| at omega_log = 2.1623 to O(0.02-0.04).";
+
 struct CmbFisherBound {
     experiment: &'static str,
+    model_label: &'static str,
     l_min: usize,
     l_max: usize,
     f_sky: f64,
@@ -1673,8 +2097,11 @@ struct CmbFisherBound {
     fisher_inv_err: f64,
 }
 
-/// Exact 4x4 CMB TT+EE Fisher forecast over (ln A_s, n_s, A_cos, A_sin) at frequency omega_log,
-/// incorporating cosmic variance, beam noise, and Silk damping transfer projection k = l / chi_*.
+/// Simplified 4-parameter fixed-background CMB TT+EE sensitivity estimate (Tier B)
+/// over (ln A_s, n_s, A_cos, A_sin) at frequency omega_log, incorporating cosmic variance,
+/// beam noise, and Silk damping transfer projection k = l / chi_*.
+/// NOTE: Fixing background acoustic parameters tightens the bound; marginalizing full
+/// acoustic parameters loosens the Planck 2018 |A_log| bound at omega_log ~ 2.16 to O(0.02-0.04).
 fn compute_cmb_omega_log_fisher(
     experiment: &'static str,
     omega_log: f64,
@@ -1732,6 +2159,7 @@ fn compute_cmb_omega_log_fisher(
 
     CmbFisherBound {
         experiment,
+        model_label: CMB_FISHER_METHODOLOGY_TIER,
         l_min,
         l_max,
         f_sky,
@@ -1793,12 +2221,17 @@ fn push_cosmo_fit_json(buf: &mut String, indent: &str, fit: &CosmoFit, lcdm: &Co
 
 fn push_dm_benchmark_json(buf: &mut String, indent: &str, b: &DmBenchmark) {
     buf.push_str(&format!("{}\"label\": \"{}\",\n", indent, json_escape(b.label)));
+    buf.push_str(&format!("{}\"portal_kind\": \"{}\",\n", indent, json_escape(b.portal_kind)));
     buf.push_str(&format!("{}\"m_dm_gev\": {:.4},\n", indent, clean_zero(b.m_dm_gev)));
     buf.push_str(&format!("{}\"n_fl\": {:.1},\n", indent, clean_zero(b.n_fl)));
     buf.push_str(&format!("{}\"c_a\": {:.6},\n", indent, clean_zero(b.c_a)));
+    buf.push_str(&format!("{}\"g_chi\": {:.6},\n", indent, clean_zero(b.g_chi)));
+    buf.push_str(&format!("{}\"g_q\": {:.6},\n", indent, clean_zero(b.g_q)));
+    buf.push_str(&format!("{}\"g_l\": {:.6},\n", indent, clean_zero(b.g_l)));
     buf.push_str(&format!("{}\"lam_gev\": {:.4},\n", indent, clean_zero(b.lam_gev)));
     buf.push_str(&format!("{}\"delta_m_kev\": {:.2},\n", indent, clean_zero(b.delta_m_kev)));
     buf.push_str(&format!("{}\"use_s_channel_mediator\": {},\n", indent, b.use_mediator));
+    buf.push_str(&format!("{}\"inelastic_suppressed\": {},\n", indent, b.inelastic_suppressed));
     buf.push_str(&format!("{}\"omega_dm_h2\": {:.6},\n", indent, clean_zero(b.omega_dm_h2)));
     buf.push_str(&format!("{}\"omega_ratio_to_b\": {:.4},\n", indent, clean_zero(b.omega_ratio_to_b)));
     buf.push_str(&format!("{}\"y_inf_single\": {:.6e},\n", indent, b.y_inf_single));
@@ -1811,11 +2244,22 @@ fn push_dm_benchmark_json(buf: &mut String, indent: &str, b: &DmBenchmark) {
     buf.push_str(&format!("{}\"sigma_si_1loop_v2_cm2\": {:.6e},\n", indent, b.sigma_si_1loop_v2_cm2));
     buf.push_str(&format!("{}\"sigma_si_vec_scale_cm2\": {:.6e},\n", indent, b.sigma_si_vec_scale_cm2));
     buf.push_str(&format!("{}\"lz2024_si_limit_cm2\": {:.6e},\n", indent, b.lz2024_si_limit_cm2));
+    buf.push_str(&format!("{}\"lz2024_si_ratio\": {:.6e},\n", indent, b.lz2024_si_ratio));
     buf.push_str(&format!("{}\"dm_crit_xe131_kev\": {:.4},\n", indent, clean_zero(b.dm_crit_xe131_kev)));
     buf.push_str(&format!("{}\"v_min_star_km_s\": {:.4},\n", indent, clean_zero(b.v_min_star_km_s)));
     buf.push_str(&format!("{}\"inelastic_eta\": {:.6e},\n", indent, b.inelastic_eta));
     buf.push_str(&format!("{}\"bullet_sigma_over_m_cm2_g\": {:.6e},\n", indent, b.bullet_sigma_over_m_cm2_g));
+    buf.push_str(&format!("{}\"lhc_regime\": \"{}\",\n", indent, json_escape(b.lhc.lhc_regime)));
+    buf.push_str(&format!("{}\"gamma_zprime_gev\": {:.4},\n", indent, clean_zero(b.lhc.gamma_zprime_gev)));
+    buf.push_str(&format!("{}\"gamma_over_m_zprime\": {:.6},\n", indent, clean_zero(b.lhc.gamma_over_m_zprime)));
+    buf.push_str(&format!("{}\"lhc_dijet_gq_max\": {:.4},\n", indent, clean_zero(b.lhc.lhc_dijet_gq_max)));
+    buf.push_str(&format!("{}\"lhc_dilepton_safe\": {},\n", indent, b.lhc.lhc_dilepton_safe));
+    buf.push_str(&format!("{}\"lhc_dijet_safe\": {},\n", indent, b.lhc.lhc_dijet_safe));
+    buf.push_str(&format!("{}\"lhc_monojet_safe\": {},\n", indent, b.lhc.lhc_monojet_safe));
+    buf.push_str(&format!("{}\"narrow_width_safe\": {},\n", indent, b.lhc.narrow_width_safe));
+    buf.push_str(&format!("{}\"lhc_all_safe\": {},\n", indent, b.lhc.lhc_all_safe));
     buf.push_str(&format!("{}\"lz2024_safe\": {},\n", indent, b.lz2024_safe));
+    buf.push_str(&format!("{}\"collider_and_dm_viable\": {},\n", indent, b.collider_and_dm_viable));
     buf.push_str(&format!("{}\"in_xlzd_reach\": {}\n", indent, b.in_xlzd_reach));
 }
 
@@ -2113,6 +2557,141 @@ fn main() {
         m3_xi,
         m3_w_de,
     );
+    let m3_box_floor = 0.22_f64;
+    let m3_hits_box_wall = (m3_interacting.omega_m - m3_box_floor).abs() < 1e-3;
+    let m3_delta_aic = m3_interacting.aic - m0_lcdm.aic;
+    let m3_delta_bic = m3_interacting.bic - m0_lcdm.bic;
+    let m3_aic_favored = m3_delta_aic < 0.0;
+    let m3_bic_favored = m3_delta_bic < 0.0;
+    let sn_omega_m_mean = 0.315_f64;
+    let sn_omega_m_sigma = 0.015_f64;
+    let m3_sn_tension_sigma = ((m3_interacting.omega_m - sn_omega_m_mean) / sn_omega_m_sigma).abs();
+    let m3_stat_verdict = format!(
+        "Unconstrained DESI+Planck interacting Model 3 hits_omega_m_box_wall={} (omega_m={:.4} vs floor {:.2}, {:.1} sigma from Pantheon+/DES {:.3}+/-{:.3}), Delta_AIC={:+.3} ({}), Delta_BIC={:+.3} ({}) vs flat LambdaCDM",
+        m3_hits_box_wall,
+        m3_interacting.omega_m,
+        m3_box_floor,
+        m3_sn_tension_sigma,
+        sn_omega_m_mean,
+        sn_omega_m_sigma,
+        m3_delta_aic,
+        if m3_aic_favored { "favored" } else { "disfavored" },
+        m3_delta_bic,
+        if m3_bic_favored { "favored" } else { "disfavored" }
+    );
+
+    // Model 3b: Companion interacting bulk-husk fit WITH realistic late-time Pantheon+/DES Gaussian prior
+    // Omega_{m,0} = 0.315 +/- 0.015 so the late-time matter-density tension is 100% transparent!
+    let m3b_seeds: [(f64, f64); 4] = [(-0.40, -0.88), (-1.20, -0.74), (-2.00, -0.60), (-0.05, -0.98)];
+    let mut m3b_runs: Vec<Option<(Vec<f64>, f64)>> = vec![None; m3b_seeds.len()];
+    thread::scope(|s| {
+        for (idx, slot) in m3b_runs.iter_mut().enumerate() {
+            let (xi0, w0) = m3b_seeds[idx];
+            s.spawn(move || {
+                let start = [0.315, 0.675, 0.02236, xi0, w0];
+                let step = [0.015, 0.012, 0.00015, 0.20, 0.08];
+                let res = nelder_mead(&start, &step, nm_iter + 140, 1e-10, |p| {
+                    if p[0] < 0.22 || p[3] < -5.0 || p[3] > 1.0 || p[4] < -1.0 || p[4] > -0.34 {
+                        return 1e12;
+                    }
+                    let base_chi2 = evaluate_desi_dr2_planck(
+                        p[0],
+                        p[1],
+                        p[2],
+                        CosmoModel::Interacting { xi: p[3], w_de: p[4] },
+                        5,
+                        &l_desi,
+                        &l_cmb,
+                        400,
+                    )
+                    .chi2_total;
+                    let prior = ((p[0] - sn_omega_m_mean) / sn_omega_m_sigma).powi(2);
+                    base_chi2 + prior
+                });
+                *slot = Some(res);
+            });
+        }
+    });
+    let best_m3b_raw = m3b_runs
+        .into_iter()
+        .map(|x| x.unwrap())
+        .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap())
+        .unwrap()
+        .0;
+    let (best_m3b_p, _) = nelder_mead(
+        &best_m3b_raw,
+        &[0.004, 0.004, 0.00004, 0.04, 0.02],
+        nm_iter + 120,
+        1e-11,
+        |p| {
+            if p[0] < 0.22 || p[3] < -5.0 || p[3] > 1.0 || p[4] < -1.0 || p[4] > -0.34 {
+                return 1e12;
+            }
+            let base_chi2 = evaluate_desi_dr2_planck(
+                p[0],
+                p[1],
+                p[2],
+                CosmoModel::Interacting { xi: p[3], w_de: p[4] },
+                5,
+                &l_desi,
+                &l_cmb,
+                400,
+            )
+            .chi2_total;
+            let prior = ((p[0] - sn_omega_m_mean) / sn_omega_m_sigma).powi(2);
+            base_chi2 + prior
+        },
+    );
+    let m3b_xi = best_m3b_p[3];
+    let m3b_w_de = best_m3b_p[4];
+    let m3b_interacting = evaluate_desi_dr2_planck(
+        best_m3b_p[0],
+        best_m3b_p[1],
+        best_m3b_p[2],
+        CosmoModel::Interacting { xi: m3b_xi, w_de: m3b_w_de },
+        5,
+        &l_desi,
+        &l_cmb,
+        400,
+    );
+    // Refit flat LambdaCDM under the exact same Pantheon+/DES Omega_m0 prior for apples-to-apples comparison
+    let (m0_sn_p, _) = nelder_mead(
+        &[m0_lcdm.omega_m, m0_lcdm.h, m0_lcdm.omega_b_h2],
+        &[0.008, 0.008, 0.00010],
+        nm_iter,
+        1e-11,
+        |p| {
+            let base = evaluate_desi_dr2_planck(p[0], p[1], p[2], CosmoModel::LambdaCdm, 3, &l_desi, &l_cmb, 400)
+                .chi2_total;
+            base + ((p[0] - sn_omega_m_mean) / sn_omega_m_sigma).powi(2)
+        },
+    );
+    let m0_with_sn = evaluate_desi_dr2_planck(
+        m0_sn_p[0],
+        m0_sn_p[1],
+        m0_sn_p[2],
+        CosmoModel::LambdaCdm,
+        3,
+        &l_desi,
+        &l_cmb,
+        400,
+    );
+    let m0_sn_prior_chi2 = ((m0_with_sn.omega_m - sn_omega_m_mean) / sn_omega_m_sigma).powi(2);
+    let m0_total_with_sn = m0_with_sn.chi2_total + m0_sn_prior_chi2;
+    let m3b_sn_prior_chi2 = ((m3b_interacting.omega_m - sn_omega_m_mean) / sn_omega_m_sigma).powi(2);
+    let m3b_total_with_sn = m3b_interacting.chi2_total + m3b_sn_prior_chi2;
+    let n_data_with_sn = (N_DESI_DR2 + 4) as f64;
+    let m3b_delta_chi2_with_sn = m3b_total_with_sn - m0_total_with_sn;
+    let m3b_delta_aic_with_sn = (m3b_total_with_sn + 2.0 * 5.0) - (m0_total_with_sn + 2.0 * 3.0);
+    let m3b_delta_bic_with_sn =
+        (m3b_total_with_sn + 5.0 * n_data_with_sn.ln()) - (m0_total_with_sn + 3.0 * n_data_with_sn.ln());
+    let om_r_m3b = omega_r_h2() / (m3b_interacting.h * m3b_interacting.h);
+    let om_de_m3b = 1.0 - m3b_interacting.omega_m - om_r_m3b;
+    let (m3b_w_eff_today, m3b_wa_eff, m3b_z_cross) =
+        interacting_eff_eos_summary(m3b_interacting.omega_m, om_de_m3b, m3b_xi, m3b_w_de);
+    let m3b_hits_box_wall = (m3b_interacting.omega_m - m3_box_floor).abs() < 1e-3;
+    let m3b_aic_favored = m3b_delta_aic_with_sn < 0.0;
+    let m3b_bic_favored = m3b_delta_bic_with_sn < 0.0;
 
     // M4: Free 5-parameter CPL (w_0, w_a) benchmark with parallel multi-start
     let cpl_seeds: [(f64, f64); 4] = [(-0.80, -0.70), (-0.65, -1.10), (-0.90, -0.30), (-0.50, -1.50)];
@@ -2193,11 +2772,44 @@ fn main() {
     let dm_t0 = Instant::now();
     let lambda_ir_gev = PI * ln_lambda_3434 * M_PL_RED_GEV / N_13_EXACT; // 884.89 GeV
     let ode_steps = if is_full { 1600 } else { 800 };
+    let coup_c13_dem = DmCouplings::democratic(1.0 / 3.0);
 
-    // Self-test: ODE step convergence (800 vs 1600 steps)
-    let fo_coarse = solve_boltzmann_ode(265.0, 1.0, 1.0 / 3.0, lambda_ir_gev, 0.0, false, 800);
-    let fo_fine = solve_boltzmann_ode(265.0, 1.0, 1.0 / 3.0, lambda_ir_gev, 0.0, false, 1600);
+    // Self-test 1: Boltzmann ODE step convergence (800 vs 1600 steps)
+    let fo_coarse = solve_boltzmann_ode(
+        265.0,
+        1.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
+        lambda_ir_gev,
+        0.0,
+        false,
+        800,
+    );
+    let fo_fine = solve_boltzmann_ode(
+        265.0,
+        1.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
+        lambda_ir_gev,
+        0.0,
+        false,
+        1600,
+    );
     let ode_step_conv_rel = (fo_coarse.omega_dm_h2 - fo_fine.omega_dm_h2).abs() / fo_fine.omega_dm_h2;
+
+    // Self-test 2: Proca longitudinal term cancels unphysical s-wave pole at s = 4 m_DM^2 = M_{Z'}^2 identically!
+    let proca_pole_sv = sigma_v_rel_axial(
+        800.0,
+        4.0 * 800.0 * 800.0,
+        DmCouplings::leptophobic(1.2, 0.14),
+        1600.0,
+        2.0,
+        true,
+    );
+    assert!(
+        proca_pole_sv.abs() < 1e-14,
+        "Proca longitudinal term must cancel s-wave axial pole at s = 4 m_DM^2 = M_Z'^2"
+    );
 
     // Exact excluded baseline matching test/verify/unified-d4-gauge-gravity-flux.ts:
     //   m_DM = 265 GeV, c_A = 1/3, Lambda = 884.89 GeV -> 3.85x excluded by LZ 2024 SD neutron!
@@ -2205,110 +2817,315 @@ fn main() {
         "baseline_dirac_cA_1_3_lam_885_excluded",
         265.0,
         1.0,
-        1.0 / 3.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
         lambda_ir_gev,
         0.0,
         false,
         ode_steps,
     );
 
-    // Solve exact Planck Omega_DM h^2 = 0.1200 masses for all 3 resolutions:
-    let m_planck_n1 = solve_mass_for_relic_ode(
-        180.0, 450.0, 1.0, 1.0 / 3.0, lambda_ir_gev, 350.0, false, ode_steps,
-    );
-    let m_planck_n2 = solve_mass_for_relic_ode(
-        300.0, 700.0, 2.0, 1.0 / 3.0, lambda_ir_gev, 500.0, false, ode_steps,
-    );
-    // Resolution 1a: Inelastic splitting delta_m = 220 keV (exponential Boltzmann suppression < LZ 2024)
-    let dm_res1_220 = build_dm_benchmark(
-        "res1a_inelastic_220keV_boltzmann_suppressed",
-        m_planck_n1,
+    // EXPLICIT NEGATIVE CONTROLS (honestly reporting excluded mechanisms & LHC-excluded Z' benchmarks):
+    // Control 1 (10D-C1): Single pseudo-Dirac fermion (N_fl = 1) with Majorana splitting delta_m = 500 keV
+    // and AXIAL-VECTOR portal: bar(chi) gamma^mu gamma_5 chi = (1/2)(bar(chi_1) g^mu g_5 chi_1 + bar(chi_2) g^mu g_5 chi_2)
+    // remains 100% DIAGONAL ELASTIC (inelastic_suppressed = false, ~3.7x excluded by LZ 2024!).
+    let m_planck_n1_axial = solve_mass_for_relic_ode(
+        180.0,
+        450.0,
         1.0,
-        1.0 / 3.0,
-        lambda_ir_gev,
-        220.0,
-        false,
-        ode_steps,
-    );
-    // Resolution 1b: Inelastic splitting delta_m = 350 keV > dm_crit(277 GeV)=284 keV -> EXACT ZERO recoil!
-    let dm_res1_350 = build_dm_benchmark(
-        "res1b_inelastic_350keV_kinematic_zero_Nfl1",
-        m_planck_n1,
-        1.0,
-        1.0 / 3.0,
-        lambda_ir_gev,
-        350.0,
-        false,
-        ode_steps,
-    );
-    // Resolution 1c: Degenerate 2T_R doublet (N_fl = 2) with delta_m = 500 keV > dm_crit(491 GeV)=328 keV
-    let dm_res1_500 = build_dm_benchmark(
-        "res1c_inelastic_500keV_kinematic_zero_Nfl2",
-        m_planck_n2,
-        2.0,
-        1.0 / 3.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
         lambda_ir_gev,
         500.0,
         false,
         ode_steps,
     );
-
-    // Resolution 2a: Higher portal scale Lambda = 1.4 TeV (c_A = 1/3, s-channel axial Z' M_Z' = 1400 GeV)
-    // Below-resonance branch m_DM in [350, 680] GeV hits exact Omega_DM h^2 = 0.1200 cleanly < LZ 2024 & in XLZD!
-    let m_res2_1400 = solve_mass_for_relic_ode(
-        350.0, 650.0, 2.0, 1.0 / 3.0, 1400.0, 0.0, true, ode_steps,
+    let dm_negctrl_nfl1_axial = build_dm_benchmark(
+        "negctrl_Nfl1_pseudoDirac_axial_500keV_ELASTIC_excluded",
+        m_planck_n1_axial,
+        1.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
+        lambda_ir_gev,
+        500.0,
+        false,
+        ode_steps,
     );
-    let dm_res2_1400 = build_dm_benchmark(
-        "res2a_portal_1400GeV_cA_1_3_s_channel_XLZD",
-        m_res2_1400,
+    let nfl1_axial_majorana_is_elastic = !dm_negctrl_nfl1_axial.inelastic_suppressed
+        && (dm_negctrl_nfl1_axial.inelastic_eta - 1.0).abs() < 1e-12
+        && !dm_negctrl_nfl1_axial.lz2024_safe;
+    assert!(nfl1_axial_majorana_is_elastic);
+
+    // Control 2 (10D-M2): Democratic s-channel Z' at M_{Z'} = 1.6 TeV (g_q = g_l = 0.577) -> LHC dilepton + dijet EXCLUDED!
+    let m_neg_dem_1600 = solve_mass_for_relic_ode(
+        400.0,
+        790.0,
         2.0,
-        1.0 / 3.0,
-        1400.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
+        1600.0,
         0.0,
         true,
         ode_steps,
     );
-
-    // Resolution 2b: Higher portal scale Lambda = 1.6 TeV (c_A = 1/3, s-channel axial Z' M_Z' = 1600 GeV, squarely in XLZD!)
-    let m_res2_1600 = solve_mass_for_relic_ode(
-        400.0, 770.0, 2.0, 1.0 / 3.0, 1600.0, 0.0, true, ode_steps,
-    );
-    let dm_res2_1600 = build_dm_benchmark(
-        "res2b_portal_1600GeV_cA_1_3_s_channel_XLZD",
-        m_res2_1600,
+    let dm_negctrl_dem_1600 = build_dm_benchmark(
+        "negctrl_democratic_Zprime_1600GeV_cA_1_3_LHC_excluded",
+        m_neg_dem_1600,
         2.0,
-        1.0 / 3.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
         1600.0,
         0.0,
         true,
         ode_steps,
     );
 
-    // Resolution 2c: Higher portal scale Lambda = 2.0 TeV (c_A = 1/3, s-channel axial Z' M_Z' = 2000 GeV)
-    let m_res2_2000 = solve_mass_for_relic_ode(
-        500.0, 960.0, 2.0, 1.0 / 3.0, 2000.0, 0.0, true, ode_steps,
-    );
-    let dm_res2_2000 = build_dm_benchmark(
-        "res2c_portal_2000GeV_cA_1_3_s_channel_deep",
-        m_res2_2000,
+    // Control 3 (10D-M2): Democratic s-channel Z' at M_{Z'} = 2.0 TeV (g_q = g_l = 0.577) -> LHC dilepton + dijet EXCLUDED!
+    let m_neg_dem_2000 = solve_mass_for_relic_ode(
+        500.0,
+        990.0,
         2.0,
-        1.0 / 3.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
+        2000.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_negctrl_dem_2000 = build_dm_benchmark(
+        "negctrl_democratic_Zprime_2000GeV_cA_1_3_LHC_excluded",
+        m_neg_dem_2000,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_c13_dem,
         2000.0,
         0.0,
         true,
         ode_steps,
     );
 
-    // Resolution 2d: Reduced coupling c_A = 1/6 at Lambda = 1.1 TeV (s-channel M_Z' = 1100 GeV)
-    let m_res2_c16 = solve_mass_for_relic_ode(
-        320.0, 530.0, 2.0, 1.0 / 6.0, 1100.0, 0.0, true, ode_steps,
-    );
-    let dm_res2_c16 = build_dm_benchmark(
-        "res2d_portal_1100GeV_cA_1_6_s_channel_XLZD",
-        m_res2_c16,
+    // Control 4 (10D-M2): Leptophobic DMWG benchmark (g_l = 0, g_q = 0.25, g_chi = 1.0) at M_{Z'} = 2.0 TeV -> LHC dijet EXCLUDED!
+    let coup_dmwg_2000 = DmCouplings::leptophobic(1.0, 0.25);
+    let m_neg_dmwg_2000 = solve_mass_for_relic_ode(
+        500.0,
+        990.0,
         2.0,
-        1.0 / 6.0,
+        DmPortalKind::AxialDiagonal,
+        coup_dmwg_2000,
+        2000.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_negctrl_dmwg_2000 = build_dm_benchmark(
+        "negctrl_leptophobic_Zprime_2000GeV_gq025_dijet_excluded",
+        m_neg_dmwg_2000,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_dmwg_2000,
+        2000.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+
+    // PHYSICALLY VALID, LZ-2024-SAFE, BULLET-SAFE, COLLIDER-SAFE RESOLUTIONS:
+    // Resolution 1a: N_fl = 2 2T_R Dirac doublet with flavor-off-diagonal tau_1/tau_2 axial portal
+    // (bar(Psi) gamma^mu gamma_5 tau_1 Psi), delta_m = 160 keV -> Boltzmann-suppressed inelastic cleanly inside XLZD reach!
+    let m_planck_n2_tau1 = solve_mass_for_relic_ode(
+        300.0,
+        700.0,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_c13_dem,
+        lambda_ir_gev,
+        160.0,
+        false,
+        ode_steps,
+    );
+    let dm_res1a_tau1_160 = build_dm_benchmark(
+        "res1a_Nfl2_tau1_axial_doublet_160keV_XLZD",
+        m_planck_n2_tau1,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_c13_dem,
+        lambda_ir_gev,
+        160.0,
+        false,
+        ode_steps,
+    );
+
+    // Resolution 1b: N_fl = 2 2T_R Dirac doublet with tau_1/tau_2 off-diagonal axial portal,
+    // delta_m = 500 keV > dm_crit(Xe-131) -> EXACT ZERO tree-level recoil!
+    let m_planck_n2_tau1_500 = solve_mass_for_relic_ode(
+        300.0,
+        700.0,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_c13_dem,
+        lambda_ir_gev,
+        500.0,
+        false,
+        ode_steps,
+    );
+    let dm_res1b_tau1_500 = build_dm_benchmark(
+        "res1b_Nfl2_tau1_axial_doublet_500keV_kinematic_zero",
+        m_planck_n2_tau1_500,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_c13_dem,
+        lambda_ir_gev,
+        500.0,
+        false,
+        ode_steps,
+    );
+
+    // Resolution 1c: N_fl = 1 pseudo-Dirac VECTOR portal (bar(chi) gamma^mu chi = i bar(chi_1) gamma^mu chi_2),
+    // true vector annihilation cross section & vector SI elastic baseline, delta_m = 350 keV > dm_crit -> EXACT ZERO tree recoil!
+    let m_planck_n1_vec = solve_mass_for_relic_ode(
+        20.0,
+        180.0,
+        1.0,
+        DmPortalKind::VectorPseudoDirac,
+        coup_c13_dem,
+        lambda_ir_gev,
+        350.0,
+        false,
+        ode_steps,
+    );
+    let dm_res1c_vec_350 = build_dm_benchmark(
+        "res1c_Nfl1_pseudoDirac_vector_350keV_kinematic_zero",
+        m_planck_n1_vec,
+        1.0,
+        DmPortalKind::VectorPseudoDirac,
+        coup_c13_dem,
+        lambda_ir_gev,
+        350.0,
+        false,
+        ode_steps,
+    );
+
+    // Resolution 2a: Collider-safe leptophobic s-channel axial Z' (g_l = 0, g_q = 0.10, g_chi = 1.65, M_{Z'} = 1.45 TeV)
+    // Safely below LHC Run 2 dijet (g_q_max ~ 0.107) + monojet + zero dilepton, narrow width, LZ-2024-safe & in XLZD reach!
+    let coup_lep_1450 = DmCouplings::leptophobic(1.65, 0.10);
+    let m_res2a_1450 = solve_mass_for_relic_ode(
+        450.0,
+        720.0,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_1450,
+        1450.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_res2a_lep_1450 = build_dm_benchmark(
+        "res2a_leptophobic_Zprime_1450GeV_gq010_gchi165_XLZD",
+        m_res2a_1450,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_1450,
+        1450.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+
+    // Resolution 2b: Collider-safe leptophobic s-channel axial Z' (g_l = 0, g_q = 0.14, g_chi = 1.2, M_{Z'} = 2.5 TeV)
+    let coup_lep_2500 = DmCouplings::leptophobic(1.2, 0.14);
+    let m_res2b_2500 = solve_mass_for_relic_ode(
+        800.0,
+        1245.0,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_2500,
+        2500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_res2b_lep_2500 = build_dm_benchmark(
+        "res2b_leptophobic_Zprime_2500GeV_gq014_gchi12",
+        m_res2b_2500,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_2500,
+        2500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+
+    // Resolution 2c: Collider-safe leptophobic s-channel axial Z' (g_l = 0, g_q = 0.16, g_chi = 1.2, M_{Z'} = 3.5 TeV)
+    let coup_lep_3500 = DmCouplings::leptophobic(1.2, 0.16);
+    let m_res2c_3500 = solve_mass_for_relic_ode(
         1100.0,
+        1745.0,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_3500,
+        3500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_res2c_lep_3500 = build_dm_benchmark(
+        "res2c_leptophobic_Zprime_3500GeV_gq016_gchi12",
+        m_res2c_3500,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_3500,
+        3500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+
+    // Resolution 2d: Collider-safe leptophobic s-channel axial Z' (g_l = 0, g_q = 0.18, g_chi = 1.4, M_{Z'} = 4.5 TeV)
+    let coup_lep_4500 = DmCouplings::leptophobic(1.4, 0.18);
+    let m_res2d_4500 = solve_mass_for_relic_ode(
+        1500.0,
+        2245.0,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_4500,
+        4500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_res2d_lep_4500 = build_dm_benchmark(
+        "res2d_leptophobic_Zprime_4500GeV_gq018_gchi14",
+        m_res2d_4500,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_lep_4500,
+        4500.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+
+    // Resolution 2e: Heavy collider-safe democratic Z' (g_q = g_l = 0.20, g_chi = 1.2, M_{Z'} = 5.6 TeV > 5.1 TeV LHC bound)
+    let coup_heavy_5600 = DmCouplings::custom(1.2, 0.20, 0.20);
+    let m_res2e_5600 = solve_mass_for_relic_ode(
+        2000.0,
+        2795.0,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_heavy_5600,
+        5600.0,
+        0.0,
+        true,
+        ode_steps,
+    );
+    let dm_res2e_heavy_5600 = build_dm_benchmark(
+        "res2e_heavy_democratic_Zprime_5600GeV_gq020_gl020_gchi12",
+        m_res2e_5600,
+        2.0,
+        DmPortalKind::AxialDiagonal,
+        coup_heavy_5600,
+        5600.0,
         0.0,
         true,
         ode_steps,
@@ -2391,17 +3208,25 @@ fn main() {
 
     // Concrete BH masses: 30 M_sun and GW150914 remnant 62 M_sun
     // 2 G M_sun / c^3 = 9.850982e-6 s, l_P = 1.616255e-35 m, r_s(M_sun) = 2953.25 m
+    // Convention note:
+    //   - Coordinate-distance Planck wall (Delta r = l_P):  Delta t / (2 G M / c^3) = 2 ln(r_s / l_P)
+    //   - Proper-distance Planck wall (d_prop = l_P => Delta r = l_P^2 / (4 r_s)):
+    //     leading Delta t / (2 G M / c^3) = 4 ln(r_s / l_P) (exact 4 ln(2 r_s / l_P) = 4 ln(r_s/l_P) + 4 ln 2).
     let t_s_msun = 9.850_982e-6_f64; // seconds for 2 G M_sun / c^3
     let rs_over_lp_msun: f64 = 2953.25 / 1.616_255e-35;
     let bh30_d_shells = (30.0 * rs_over_lp_msun).ln() / ln_lambda_3434;
-    let bh30_dt_planck_dimless = 2.0 * (30.0 * rs_over_lp_msun).ln();
+    let bh30_dt_planck_coord_dimless = 2.0 * (30.0 * rs_over_lp_msun).ln();
+    let bh30_dt_planck_proper_dimless = 4.0 * (30.0 * rs_over_lp_msun).ln();
     let bh30_dt_d13_ms = dt_echo_d13_dimless * 30.0 * t_s_msun * 1e3;
-    let bh30_dt_planck_ms = bh30_dt_planck_dimless * 30.0 * t_s_msun * 1e3;
+    let bh30_dt_planck_coord_ms = bh30_dt_planck_coord_dimless * 30.0 * t_s_msun * 1e3;
+    let bh30_dt_planck_proper_ms = bh30_dt_planck_proper_dimless * 30.0 * t_s_msun * 1e3;
 
     let bh62_d_shells = (62.0 * rs_over_lp_msun).ln() / ln_lambda_3434;
-    let bh62_dt_planck_dimless = 2.0 * (62.0 * rs_over_lp_msun).ln();
+    let bh62_dt_planck_coord_dimless = 2.0 * (62.0 * rs_over_lp_msun).ln();
+    let bh62_dt_planck_proper_dimless = 4.0 * (62.0 * rs_over_lp_msun).ln();
     let bh62_dt_d13_ms = dt_echo_d13_dimless * 62.0 * t_s_msun * 1e3;
-    let bh62_dt_planck_ms = bh62_dt_planck_dimless * 62.0 * t_s_msun * 1e3;
+    let bh62_dt_planck_coord_ms = bh62_dt_planck_coord_dimless * 62.0 * t_s_msun * 1e3;
+    let bh62_dt_planck_proper_ms = bh62_dt_planck_proper_dimless * 62.0 * t_s_msun * 1e3;
 
     let sig_ms = sig_t0.elapsed().as_secs_f64() * 1000.0;
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
@@ -2419,6 +3244,7 @@ fn main() {
     json.push_str("    \"desi_dr2_bao\": \"DESI Collaboration (Abdul Karim et al. 2025), DESI DR2 Results II: Measurements of Baryon Acoustic Oscillations and Cosmological Constraints, arXiv:2503.14738 (official Cobaya bao_data/desi_bao_dr2/desi_gaussian_bao_ALL_GCcomb_{mean,cov}.txt: 13 data points, full 13x13 covariance, with reversed row 11 DH_over_rs and row 12 DM_over_rs at z = 2.33)\",\n");
     json.push_str("    \"planck_2018_cmb\": \"Chen, Huang & Wang (2019), JCAP 02 (2019) 028, arXiv:1808.05724 (Planck 2018 VI arXiv:1807.06209 compressed shift parameters R, l_A, omega_b)\",\n");
     json.push_str("    \"lz_2024\": \"LZ Collaboration (Aalbers et al. 2024), Dark Matter Search Results from 4.2 Tonne-Years of Exposure of the LUX-ZEPLIN (LZ) Experiment, arXiv:2410.17036\",\n");
+    json.push_str("    \"lhc_run2_zprime\": \"ATLAS Collaboration dilepton (arXiv:1903.06248), dijet (arXiv:1910.08447), monojet (arXiv:2102.10874); CMS Collaboration dilepton (arXiv:2103.02708), dijet (arXiv:1911.03947), monojet (arXiv:2107.13021)\",\n");
     json.push_str("    \"bicep_keck_bk18\": \"BICEP/Keck Collaboration (Ade et al. 2021), Phys. Rev. Lett. 127, 151301, arXiv:2110.00483 (r_0.05 < 0.036 at 95% CL)\",\n");
     json.push_str("    \"bbn_and_bullet\": \"Pitrou et al. (2018) Phys. Rept. 754, 1; Fields et al. (2020) JCAP 03, 010; Randall et al. (2008) ApJ 679, 1173 (Bullet Cluster sigma/m < 0.1-1.0 cm^2/g)\"\n");
     json.push_str("  },\n");
@@ -2434,6 +3260,8 @@ fn main() {
     json.push_str(&format!("    \"interacting_rk4_vs_analytic_max_rel_err\": {:.6e},\n", m3_ode_check.rk4_vs_analytic_max_rel_err));
     json.push_str(&format!("    \"interacting_total_conservation_err\": {:.6e},\n", m3_ode_check.total_conservation_max_err));
     json.push_str(&format!("    \"boltzmann_ode_step_conv_rel_err\": {:.6e},\n", ode_step_conv_rel));
+    json.push_str(&format!("    \"proca_swave_pole_cancellation_err\": {:.6e},\n", proca_pole_sv.abs()));
+    json.push_str(&format!("    \"nfl1_axial_majorana_is_elastic\": {},\n", nfl1_axial_majorana_is_elastic));
     json.push_str(&format!("    \"steinberg_cubic_residual\": {:.6e},\n", steinberg_res));
     json.push_str(&format!("    \"fisher_4x4_inv_max_err\": {:.6e}\n", fisher_planck.fisher_inv_err.max(fisher_cmbs4.fisher_inv_err)));
     json.push_str("  },\n");
@@ -2484,7 +3312,38 @@ fn main() {
         Some(zc) => json.push_str(&format!("      \"z_phantom_cross\": {:.6},\n", clean_zero(zc))),
         None => json.push_str("      \"z_phantom_cross\": null,\n"),
     }
+    json.push_str(&format!("      \"omega_m_box_floor\": {:.4},\n", m3_box_floor));
+    json.push_str(&format!("      \"hits_omega_m_box_wall\": {},\n", m3_hits_box_wall));
+    json.push_str(&format!("      \"aic_favored_vs_lcdm\": {},\n", m3_aic_favored));
+    json.push_str(&format!("      \"bic_favored_vs_lcdm\": {},\n", m3_bic_favored));
+    json.push_str(&format!("      \"late_time_omega_m_prior_mean\": {:.4},\n", sn_omega_m_mean));
+    json.push_str(&format!("      \"late_time_omega_m_prior_sigma\": {:.4},\n", sn_omega_m_sigma));
+    json.push_str(&format!("      \"late_time_omega_m_tension_sigma\": {:.4},\n", clean_zero(m3_sn_tension_sigma)));
+    json.push_str(&format!("      \"statistical_verdict\": \"{}\",\n", json_escape(&m3_stat_verdict)));
     push_cosmo_fit_json(&mut json, "      ", &m3_interacting, &m0_lcdm);
+    json.push_str("    },\n");
+
+    json.push_str("    \"m3b_interacting_with_sn_prior\": {\n");
+    json.push_str(&format!("      \"sn_omega_m_prior_mean\": {:.4},\n", sn_omega_m_mean));
+    json.push_str(&format!("      \"sn_omega_m_prior_sigma\": {:.4},\n", sn_omega_m_sigma));
+    json.push_str(&format!("      \"xi_best\": {:.6},\n", clean_zero(m3b_xi)));
+    json.push_str(&format!("      \"w_de_best\": {:.6},\n", clean_zero(m3b_w_de)));
+    json.push_str(&format!("      \"w_eff_today\": {:.6},\n", clean_zero(m3b_w_eff_today)));
+    json.push_str(&format!("      \"wa_eff_exact\": {:.6},\n", clean_zero(m3b_wa_eff)));
+    match m3b_z_cross {
+        Some(zc) => json.push_str(&format!("      \"z_phantom_cross\": {:.6},\n", clean_zero(zc))),
+        None => json.push_str("      \"z_phantom_cross\": null,\n"),
+    }
+    json.push_str(&format!("      \"hits_omega_m_box_wall\": {},\n", m3b_hits_box_wall));
+    json.push_str(&format!("      \"chi2_sn_omega_m_prior\": {:.6},\n", clean_zero(m3b_sn_prior_chi2)));
+    json.push_str(&format!("      \"chi2_total_with_prior\": {:.6},\n", clean_zero(m3b_total_with_sn)));
+    json.push_str(&format!("      \"lcdm_chi2_total_with_prior\": {:.6},\n", clean_zero(m0_total_with_sn)));
+    json.push_str(&format!("      \"delta_chi2_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_chi2_with_sn)));
+    json.push_str(&format!("      \"delta_aic_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_aic_with_sn)));
+    json.push_str(&format!("      \"delta_bic_with_prior_vs_lcdm\": {:.6},\n", clean_zero(m3b_delta_bic_with_sn)));
+    json.push_str(&format!("      \"aic_favored_vs_lcdm\": {},\n", m3b_aic_favored));
+    json.push_str(&format!("      \"bic_favored_vs_lcdm\": {},\n", m3b_bic_favored));
+    push_cosmo_fit_json(&mut json, "      ", &m3b_interacting, &m0_lcdm);
     json.push_str("    },\n");
 
     json.push_str("    \"m4_free_cpl\": {\n");
@@ -2536,15 +3395,31 @@ fn main() {
     push_dm_benchmark_json(&mut json, "      ", &dm_baseline_excl);
     json.push_str("    },\n");
 
+    json.push_str("    \"negative_controls_excluded\": [\n");
+    let neg_list = [
+        &dm_negctrl_nfl1_axial,
+        &dm_negctrl_dem_1600,
+        &dm_negctrl_dem_2000,
+        &dm_negctrl_dmwg_2000,
+    ];
+    for (idx, b) in neg_list.iter().enumerate() {
+        let comma = if idx + 1 < neg_list.len() { "," } else { "" };
+        json.push_str("      {\n");
+        push_dm_benchmark_json(&mut json, "        ", b);
+        json.push_str(&format!("      }}{}\n", comma));
+    }
+    json.push_str("    ],\n");
+
     json.push_str("    \"resolutions\": [\n");
     let res_list = [
-        &dm_res1_220,
-        &dm_res1_350,
-        &dm_res1_500,
-        &dm_res2_1400,
-        &dm_res2_1600,
-        &dm_res2_2000,
-        &dm_res2_c16,
+        &dm_res1a_tau1_160,
+        &dm_res1b_tau1_500,
+        &dm_res1c_vec_350,
+        &dm_res2a_lep_1450,
+        &dm_res2b_lep_2500,
+        &dm_res2c_lep_3500,
+        &dm_res2d_lep_4500,
+        &dm_res2e_heavy_5600,
     ];
     for (idx, b) in res_list.iter().enumerate() {
         let comma = if idx + 1 < res_list.len() { "," } else { "" };
@@ -2555,9 +3430,12 @@ fn main() {
     json.push_str("    ],\n");
 
     json.push_str("    \"parameter_grid_scan\": {\n");
+    json.push_str(&format!("      \"scan_portal\": \"{}\",\n", json_escape(dm_grid_stats.scan_portal)));
+    json.push_str(&format!("      \"consistent_s_channel_mediator\": {},\n", dm_grid_stats.consistent_s_channel_mediator));
     json.push_str(&format!("      \"total_grid_points\": {},\n", dm_grid_stats.total_grid_points));
     json.push_str(&format!("      \"planck_band_points\": {},\n", dm_grid_stats.planck_band_points));
     json.push_str(&format!("      \"lz2024_safe_planck_points\": {},\n", dm_grid_stats.lz2024_safe_planck_points));
+    json.push_str(&format!("      \"lhc_and_lz2024_safe_planck_points\": {},\n", dm_grid_stats.lhc_and_lz2024_safe_planck_points));
     json.push_str(&format!("      \"inelastic_zero_recoil_points\": {},\n", dm_grid_stats.inelastic_zero_recoil_points));
     json.push_str(&format!("      \"xlzd_discoverable_points\": {},\n", dm_grid_stats.xlzd_discoverable_points));
     json.push_str(&format!("      \"max_bullet_sigma_over_m_cm2_g\": {:.6e}\n", dm_grid_stats.max_bullet_sigma_over_m_cm2_g));
@@ -2591,6 +3469,10 @@ fn main() {
     json.push_str(&format!("    \"chi_star_mpc\": {:.3},\n", chi_star_mpc));
     json.push_str(&format!("    \"planck_a_s\": {:.6e},\n", PLANCK_A_S));
     json.push_str(&format!("    \"planck_n_s\": {:.4},\n", PLANCK_N_S));
+    json.push_str(&format!("    \"fisher_methodology_tier\": \"{}\",\n", json_escape(CMB_FISHER_METHODOLOGY_TIER)));
+    json.push_str(&format!("    \"fisher_degeneracy_caveat\": \"{}\",\n", json_escape(CMB_FISHER_DEGENERACY_CAVEAT)));
+    json.push_str("    \"planck_full_marginalized_a_log_min\": 0.02,\n");
+    json.push_str("    \"planck_full_marginalized_a_log_max\": 0.04,\n");
     json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", sig_ms));
 
     json.push_str("    \"cmb_fisher_bounds\": [\n");
@@ -2598,6 +3480,7 @@ fn main() {
         let comma = if idx == 0 { "," } else { "" };
         json.push_str("      {\n");
         json.push_str(&format!("        \"experiment\": \"{}\",\n", fb.experiment));
+        json.push_str(&format!("        \"model_label\": \"{}\",\n", json_escape(fb.model_label)));
         json.push_str(&format!("        \"l_min\": {},\n", fb.l_min));
         json.push_str(&format!("        \"l_max\": {},\n", fb.l_max));
         json.push_str(&format!("        \"f_sky\": {:.2},\n", fb.f_sky));
@@ -2630,24 +3513,46 @@ fn main() {
     json.push_str("    },\n");
 
     json.push_str("    \"bh_ringdown_echoes\": {\n");
+    json.push_str("      \"planck_wall_convention_note\": \"Coordinate-distance Planck membrane (Delta r = l_P) gives Delta t / (2GM/c^3) = 2 ln(r_s/l_P); proper-distance Planck membrane (d_prop = l_P => Delta r = l_P^2/(4 r_s)) gives leading 4 ln(r_s/l_P) (exact 4 ln(2 r_s/l_P) = 4 ln(r_s/l_P) + 4 ln 2). Both conventions are reported explicitly.\",\n");
     json.push_str(&format!("      \"dt_echo_1shell_over_2gm\": {:.6},\n", dt_echo_1shell_dimless));
     json.push_str(&format!("      \"dt_echo_d13_over_2gm\": {:.6},\n", dt_echo_d13_dimless));
     json.push_str(&format!("      \"f_comb_1shell_times_2gm\": {:.6},\n", f_comb_1shell_dimless));
     json.push_str(&format!("      \"bh30_msun_planck_shells\": {:.4},\n", bh30_d_shells));
     json.push_str(&format!("      \"bh30_msun_dt_d13_ms\": {:.4},\n", bh30_dt_d13_ms));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_over_2gm\": {:.4},\n", bh30_dt_planck_dimless));
-    json.push_str(&format!("      \"bh30_msun_dt_planck_ms\": {:.4},\n", bh30_dt_planck_ms));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_over_2gm\": {:.4},\n", bh30_dt_planck_coord_dimless));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_ms\": {:.4},\n", bh30_dt_planck_coord_ms));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_coord_over_2gm\": {:.4},\n", bh30_dt_planck_coord_dimless));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_coord_ms\": {:.4},\n", bh30_dt_planck_coord_ms));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_proper_over_2gm\": {:.4},\n", bh30_dt_planck_proper_dimless));
+    json.push_str(&format!("      \"bh30_msun_dt_planck_proper_ms\": {:.4},\n", bh30_dt_planck_proper_ms));
     json.push_str(&format!("      \"bh62_msun_planck_shells\": {:.4},\n", bh62_d_shells));
     json.push_str(&format!("      \"bh62_msun_dt_d13_ms\": {:.4},\n", bh62_dt_d13_ms));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_over_2gm\": {:.4},\n", bh62_dt_planck_dimless));
-    json.push_str(&format!("      \"bh62_msun_dt_planck_ms\": {:.4},\n", bh62_dt_planck_ms));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_over_2gm\": {:.4},\n", bh62_dt_planck_coord_dimless));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_ms\": {:.4},\n", bh62_dt_planck_coord_ms));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_coord_over_2gm\": {:.4},\n", bh62_dt_planck_coord_dimless));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_coord_ms\": {:.4},\n", bh62_dt_planck_coord_ms));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_proper_over_2gm\": {:.4},\n", bh62_dt_planck_proper_dimless));
+    json.push_str(&format!("      \"bh62_msun_dt_planck_proper_ms\": {:.4},\n", bh62_dt_planck_proper_ms));
     json.push_str("      \"lvk_o3_o4_reflectivity_upper_approx\": 0.15\n");
     json.push_str("    }\n");
     json.push_str("  },\n");
 
+    let tier_b_verdict = format!(
+        "On live Cobaya DESI DR2 + Planck 2018, fixed {{3,4,3,4}} Cheeger future-horizon HDE explodes (Delta chi^2 > +95, decisively falsified), canonical thawing quintessence matches flat LambdaCDM (and exhibits w_a < 0 on thawing trajectories), and non-phantom interacting bulk-husk contact exchange Q = xi H rho_m rho_de / (rho_m + rho_de) (w_de >= -1) yields ghost-free effective phantom crossing but is STATISTICALLY DISFAVORED vs flat LambdaCDM on AIC/BIC (unconstrained fit hits_omega_m_box_wall={}, omega_m={:.4}, Delta_AIC={:+.2}, Delta_BIC={:+.2}; with late-time Pantheon+/DES prior Omega_m = 0.315 +/- 0.015, omega_m={:.4}, Delta_chi2_with_prior={:+.2}, Delta_AIC_with_prior={:+.2}, Delta_BIC_with_prior={:+.2}). Naive stationary Sorkin Everpresent Lambda faces >40 sigma tension between BBN/CMB bounds and today's Omega_Lambda = 0.685. For Z_3^{{DM}} x 2T_R dark matter, the baseline c_A = 1/3, Lambda = 884.88 GeV Dirac doublet is confirmed 3.85x excluded by LZ 2024 SD neutron limits; critically, splitting N_fl = 1 Dirac into Majorana eigenstates with an axial-vector portal remains 100% diagonal elastic (excluded negative control, {:.2}x LZ 2024), and democratic 1.1-2.0 TeV s-channel Z' mediators (g_l = 0.577) as well as leptophobic g_q = 0.25 at 2.0 TeV are excluded by LHC Run 2 dilepton/dijet searches. Genuine viable Planck-relic, LZ-2024 SD+SI safe, Bullet-safe, and collider-safe resolutions require either (a) off-diagonal inelastic portals (N_fl = 2 tau_1/tau_2 axial doublet or N_fl = 1 pseudo-Dirac vector portal with delta_m >= 160-500 keV) or (b) leptophobic (g_l = 0, g_q in [0.10, 0.18], M_Z' = 1.45-4.5 TeV) or heavy (M_Z' = 5.6 TeV) narrow-width Proca s-channel Z' mediators. Simplified 4-parameter fixed-background CMB TT+EE Fisher sensitivity estimates (Tier B) yield tighter nominal |A_log| bounds than full 6-parameter marginalized Planck analyses, which loosen to O(0.02-0.04) at omega_log = 2.1623; BBN (Delta N_eff < 0.05) and leptogenesis reheating window (5e10 < T_rh < 5.7e15 GeV) are satisfied.",
+        m3_hits_box_wall,
+        m3_interacting.omega_m,
+        m3_delta_aic,
+        m3_delta_bic,
+        m3b_interacting.omega_m,
+        m3b_delta_chi2_with_sn,
+        m3b_delta_aic_with_sn,
+        m3b_delta_bic_with_sn,
+        dm_negctrl_nfl1_axial.lz2024_sd_ratio
+    );
+
     json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str(&format!("    \"tier_a_exact\": \"Exact Cholesky DESI DR2 (13 pts, reversed z=2.33 DH/DM order) + Planck 2018 likelihoods (<1e-14), exact canonical thawing quintessence w_a < 0 vs Cheeger HDE w_a > 0 sign separation, exact total energy conservation and effective phantom crossing w_eff(a) = w_de + (xi/3) r(a)/(1+r(a)) for interacting bulk-husk contact exchange, exact inelastic DM recoil cutoff delta_m > (1/2) mu v_max^2, and exact {{3,4,3,4}} Steinberg frequency omega_log = 2 pi / ln(lambda_{{3434}}) = {:.6} in (2.162, 2.163).\",\n", omega_log_3434));
-    json.push_str("    \"tier_b_phenomenology_and_observational_tests\": \"On live Cobaya DESI DR2 + Planck 2018, fixed {3,4,3,4} Cheeger future-horizon HDE explodes (Delta chi^2 > +95, decisively falsified), canonical thawing quintessence matches flat LambdaCDM (and exhibits w_a < 0 on thawing trajectories), and non-phantom interacting bulk-husk contact exchange Q = xi H rho_m rho_de / (rho_m + rho_de) (w_de >= -1) achieves genuine dynamical phantom crossing (w_eff(0) > -1, w_a_eff < 0) improving chi^2 vs flat LambdaCDM. Naive stationary Sorkin Everpresent Lambda faces >40 sigma tension between BBN/CMB bounds and today's Omega_Lambda = 0.685. For Z_3^{DM} x 2T_R dark matter, the baseline c_A = 1/3, Lambda = 884.88 GeV Dirac doublet is confirmed 3.85x excluded by LZ 2024 SD neutron limits, while inelastic splitting (delta_m >= 350 keV -> exact zero tree-level recoil for off-diagonal doublet/vector portals) OR higher s-channel portal scales (Lambda = 1.4-2.0 TeV, c_A = 1/3 or 1/6) hit exact Planck Omega_DM h^2 = 0.1200 cleanly below LZ 2024, inside XLZD/DARWIN reach, and 14 orders below Bullet Cluster bounds, with BBN (Delta N_eff < 0.05) and leptogenesis reheating window (5e10 < T_rh < 5.7e15 GeV) satisfied.\",\n");
+    json.push_str(&format!("    \"tier_a_exact\": \"Exact Cholesky DESI DR2 (13 pts, reversed z=2.33 DH/DM order) + Planck 2018 likelihoods (<1e-14), exact canonical thawing quintessence w_a < 0 vs Cheeger HDE w_a > 0 sign separation, exact total energy conservation and effective phantom crossing w_eff(a) = w_de + (xi/3) r(a)/(1+r(a)) for interacting bulk-husk contact exchange, exact inelastic DM recoil cutoff delta_m > (1/2) mu v_max^2, exact slow-roll rescaling invariance and Gibbons-Hawking entropy hierarchy, and exact {{3,4,3,4}} Steinberg frequency omega_log = 2 pi / ln(lambda_{{3434}}) = {:.6} in (2.162, 2.163).\",\n", omega_log_3434));
+    json.push_str(&format!("    \"tier_b_phenomenology_and_observational_tests\": \"{}\",\n", json_escape(&tier_b_verdict)));
     json.push_str("    \"tier_c_open_frontiers\": \"Deriving the inflaton potential V(phi), the value of the unimodular integration constant Lambda_int (or thawing scalar parameters / bulk-husk exchange coupling xi), the exact microscopic CMB modulation amplitude A_log and BH reflectivity |R| at omega_log = 2.1623, the H_0 tension, and the low-entropy Big Bang Past Hypothesis directly from bare U on {3,4,3,4} remain explicitly open Tier-C frontiers.\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");

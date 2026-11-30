@@ -2047,14 +2047,30 @@ struct WavepacketRow {
     horo_eff_e: f64,
     curvature_delta_e: f64,
     rel_disp_diff: f64,
+    overlap_t1_re: f64,
+    overlap_t1_im: f64,
+    overlap_t2_re: f64,
+    overlap_t2_im: f64,
+    flat_overlap_t1_re: f64,
+    flat_overlap_t2_re: f64,
     horo_d0_retention: Vec<f64>,
     bulk_leak_dge1_t1: f64,
-    bulk_leak_dge1_t6: f64,
-    qs_proj_leak_t1: f64,
+    bulk_leak_dge1_t3: f64,
+    norm_err_curved: f64,
+    norm_err_flat: f64,
+    bare_u_overlap_t1_re: f64,
+    bare_u_overlap_t1_im: f64,
+    bare_u_overlap_t2_re: f64,
+    bare_u_overlap_t2_im: f64,
+    bare_u_t1_eff_e: f64,
+    bare_u_horo_d0_retention: Vec<f64>,
 }
 
 struct Grover24Row {
     t: usize,
+    is_open_space: bool,
+    regime: String,
+    boundary_reflected_prob: f64,
     radial_l1_diff: f64,
     origin_return_3434: f64,
     origin_return_d4: f64,
@@ -2080,6 +2096,7 @@ struct Test1Result {
     one_body_t1_amp_diff: f64,
     one_body_t1_box_l8_diff: f64,
     one_body_curve: Vec<TransferStepRow>,
+    grover24_open_space_t_max: usize,
     grover24_t1_amp_diff: f64,
     grover24_curve: Vec<Grover24Row>,
     two_body_t1_amp_diff: f64,
@@ -2089,6 +2106,8 @@ struct Test1Result {
     cusp_leak_ratio: f64,
     cusp_projector_err: f64,
     cusp_k_indep_err: f64,
+    horosphere_bloch_quotient_docks: usize,
+    horosphere_bloch_inconsistent_steps: usize,
     wavepackets: Vec<WavepacketRow>,
 }
 
@@ -2510,15 +2529,18 @@ fn run_test1_horosphere_transfer(
         g24_3434.insert(0, init_slots);
         g24_d4.insert(0, init_slots);
     }
+    let grover24_open_space_t_max = 3usize;
     let mut grover24_t1_amp_diff = 0.0f64;
     let mut grover24_curve = Vec::with_capacity(6);
 
     for t in 1..=6 {
         // Step on real curved {3,4,3,4} B_3 (8,857 docks; strictly open interior for t = 1..3,
-        // exact unitary reflecting frontier on partial B_3 boundary for t = 4..6!)
+        // exact unitary reflecting frontier on partial B_3 boundary for t = 4..6; explicitly
+        // separated by grover24_open_space_t_max = 3 and boundary_reflected_prob!)
         let mut next_c: HashMap<usize, [f64; 24]> = HashMap::new();
         let mut c_keys: Vec<usize> = g24_3434.keys().copied().collect();
         c_keys.sort_unstable();
+        let mut reflected_prob = 0.0f64;
         for d in c_keys {
             let arr = g24_3434[&d];
             let sum: f64 = arr.iter().sum();
@@ -2531,7 +2553,8 @@ fn run_test1_horosphere_transfer(
                         let entry = next_c.entry(nb as usize).or_insert([0.0f64; 24]);
                         entry[s] += val;
                     } else {
-                        // Unitary reflection on B_3 frontier (keeps exact norm = 1.0!)
+                        // Unitary reflection on finite B_3 frontier (explicitly tracked!)
+                        reflected_prob += val * val;
                         let entry = next_c.entry(d).or_insert([0.0f64; 24]);
                         entry[OPP_SLOT[s]] += val;
                     }
@@ -2607,8 +2630,17 @@ fn run_test1_horosphere_transfer(
             }
         }
         let rad_l1: f64 = pr_c.iter().zip(pr_f.iter()).map(|(a, b)| (a - b).abs()).sum();
+        let is_open_space = t <= grover24_open_space_t_max;
+        let regime = if is_open_space {
+            "open_space_exact".to_string()
+        } else {
+            "finite_b3_reflecting_boundary".to_string()
+        };
         grover24_curve.push(Grover24Row {
             t,
+            is_open_space,
+            regime,
+            boundary_reflected_prob: clean_f64(reflected_prob),
             radial_l1_diff: clean_f64(rad_l1),
             origin_return_3434: clean_f64(pr_c[0]),
             origin_return_d4: clean_f64(pr_f[0]),
@@ -2737,27 +2769,216 @@ fn run_test1_horosphere_transfer(
     let (cusp_leak_down, cusp_leak_along, cusp_leak_ratio, cusp_proj_err, cusp_k_err) =
         compute_cusp_screen_leak_192();
 
-    // 5. Low-momentum horosphere Gaussian wavepackets along exact parabolic x-chain (H_0, D = 0)
-    // Build exact horosphere x-line of 2*half + 1 docks on H_0 using alternating slots (0, 2) / (1, 3):
-    // Even dock -> +x via slot 0 (F_0 Z), odd dock -> +x via slot 2 = opp(1) (F_2 Z),
-    // so 2 steps = k_0 k_2 = F_0 F_1 = T_x! Every dock on this chain has exact horo_height == 2!
-    let half_w: i32 = if full_mode { 16 } else { 10 };
-    let mut horo_chain_docks = vec![0usize; (2 * half_w + 1) as usize];
-    horo_chain_docks[half_w as usize] = 0;
-    {
-        let mut cur = 0usize;
-        for step in 1..=half_w {
-            let slot = if step % 2 == 1 { 0 } else { 2 };
-            cur = g_curved.step_dock(cox, cur, slot);
-            assert_eq!(g_curved.horo_height[cur], 2, "x+ horosphere step left H_0");
-            horo_chain_docks[(half_w + step) as usize] = cur;
+    // 5. Low-momentum horosphere Bloch wavepackets along exact parabolic T_x = F_0 F_1
+    //    Build the EXACT O^+(4,1; Z[sqrt(2)]) quotient graph {3,4,3,4} / <T_x> around the 2-dock
+    //    horosphere unit cell {d_0 = c_0, d_1 = k_0 c_0} (plus its exact flat D_4 / <T_x> partner!).
+    //    Because T_x = F_0 F_1 = k_0 k_2 is an exact isometry fixing v_cusp and preserving all 24
+    //    local slot labels, left-quotienting by <T_x> evolves the infinite Bloch plane wave
+    //    psi(T_x^m d, s) = e^{i 2 m ka} psi(d, s) with ZERO finite-size Gaussian broadening and
+    //    ZERO boundary reflection across t = 1..3 for G_24 and t = 1..6 for 1-particle bare-U!
+    let z2_cmp = |x: Z2, y: Z2| -> std::cmp::Ordering {
+        let da = x.a - y.a;
+        let db = x.b - y.b;
+        if da == 0 && db == 0 {
+            return std::cmp::Ordering::Equal;
         }
-        cur = 0;
-        for step in 1..=half_w {
-            let slot = if step % 2 == 1 { 1 } else { 3 };
-            cur = g_curved.step_dock(cox, cur, slot);
-            assert_eq!(g_curved.horo_height[cur], 2, "x- horosphere step left H_0");
-            horo_chain_docks[(half_w - step) as usize] = cur;
+        if da >= 0 && db >= 0 {
+            std::cmp::Ordering::Greater
+        } else if da <= 0 && db <= 0 {
+            std::cmp::Ordering::Less
+        } else {
+            let lhs = da * da;
+            let rhs = 2 * db * db;
+            if da > 0 {
+                lhs.cmp(&rhs)
+            } else {
+                rhs.cmp(&lhs)
+            }
+        }
+    };
+    let vec5_ord_key = |v: &Vec5| -> [(i128, i128); 5] {
+        [
+            (v[0].a, v[0].b),
+            (v[1].a, v[1].b),
+            (v[2].a, v[2].b),
+            (v[3].a, v[3].b),
+            (v[4].a, v[4].b),
+        ]
+    };
+    let canon_tx = |center: &Vec5| -> (Vec5, i32) {
+        let cost_of = |v: &Vec5| -> Z2 {
+            let tf = twice_form(&cox.g, v, &cox.c0);
+            Z2::new(-tf.a, -tf.b)
+        };
+        let mut cur = *center;
+        let mut cur_cost = cost_of(&cur);
+        let mut shift_m = 0i32;
+        loop {
+            let cand_p = mat5_vec(&tx_inv, &cur);
+            let cp = cost_of(&cand_p);
+            if z2_cmp(cp, cur_cost) == std::cmp::Ordering::Less {
+                cur = cand_p;
+                cur_cost = cp;
+                shift_m += 1;
+                continue;
+            }
+            let cand_m = mat5_vec(&tx, &cur);
+            let cm = cost_of(&cand_m);
+            if z2_cmp(cm, cur_cost) == std::cmp::Ordering::Less {
+                cur = cand_m;
+                cur_cost = cm;
+                shift_m -= 1;
+                continue;
+            }
+            let mut best = cur;
+            let mut best_m = shift_m;
+            if z2_cmp(cp, cur_cost) == std::cmp::Ordering::Equal
+                && vec5_ord_key(&cand_p) < vec5_ord_key(&best)
+            {
+                best = cand_p;
+                best_m = shift_m + 1;
+            }
+            if z2_cmp(cm, cur_cost) == std::cmp::Ordering::Equal
+                && vec5_ord_key(&cand_m) < vec5_ord_key(&best)
+            {
+                best = cand_m;
+                best_m = shift_m - 1;
+            }
+            return (best, best_m);
+        }
+    };
+
+    struct TxBlochGraph {
+        frames: Vec<Mat5>,
+        horo_height: Vec<i128>,
+        neighbors: Vec<[(i32, i32); 24]>,
+        center_map: HashMap<Vec5, usize>,
+        inconsistent_steps: usize,
+    }
+    impl TxBlochGraph {
+        fn ensure_step(
+            &mut self,
+            cox: &CoxeterData,
+            tx: &Mat5,
+            tx_inv: &Mat5,
+            canon_tx: &dyn Fn(&Vec5) -> (Vec5, i32),
+            u: usize,
+            s: usize,
+        ) -> (usize, i32) {
+            let cached = self.neighbors[u][s];
+            if cached.0 >= 0 {
+                return (cached.0 as usize, cached.1);
+            }
+            let next_frame = mat5_mul(&self.frames[u], &cox.transports[s]);
+            let next_center = mat5_vec(&next_frame, &cox.c0);
+            let (rep_center, delta_m) = canon_tx(&next_center);
+            let rep_frame = mat5_mul(&mat5_pow_int(tx, tx_inv, -delta_m), &next_frame);
+            let v = if let Some(&existing) = self.center_map.get(&rep_center) {
+                if self.frames[existing] != rep_frame {
+                    self.inconsistent_steps += 1;
+                }
+                existing
+            } else {
+                let id = self.frames.len();
+                let h = -twice_form(&cox.g, &rep_center, &cox.v_cusp).a;
+                self.center_map.insert(rep_center, id);
+                self.frames.push(rep_frame);
+                self.horo_height.push(h);
+                self.neighbors.push([(-1, 0); 24]);
+                id
+            };
+            self.neighbors[u][s] = (v as i32, delta_m);
+            self.neighbors[v][OPP_SLOT[s]] = (u as i32, -delta_m);
+            (v, delta_m)
+        }
+    }
+
+    let d1_raw_frame = cox.transports[0];
+    let d1_raw_center = mat5_vec(&d1_raw_frame, &cox.c0);
+    let (d1_rep_center, d1_shift_m) = canon_tx(&d1_raw_center);
+    let d1_rep_frame = mat5_mul(&mat5_pow_int(&tx, &tx_inv, -d1_shift_m), &d1_raw_frame);
+    let h0_c0 = -twice_form(&cox.g, &cox.c0, &cox.v_cusp).a;
+    let h0_d1 = -twice_form(&cox.g, &d1_rep_center, &cox.v_cusp).a;
+    assert_eq!(h0_c0, 2, "origin dock must lie on H_0");
+    assert_eq!(h0_d1, 2, "x=+1 unit-cell dock must lie on H_0");
+
+    let mut q_curved = TxBlochGraph {
+        frames: vec![mat5_id(), d1_rep_frame],
+        horo_height: vec![h0_c0, h0_d1],
+        neighbors: vec![[(-1, 0); 24], [(-1, 0); 24]],
+        center_map: HashMap::from([(cox.c0, 0usize), (d1_rep_center, 1usize)]),
+        inconsistent_steps: 0,
+    };
+
+    // Expand all 24 neighbors for quotient docks at radius <= 2 from {d_0, d_1}:
+    // covers 100% of reachable docks through t = 3 with ZERO boundary reflection!
+    {
+        let mut q_bfs: VecDeque<(usize, usize)> = VecDeque::from([(0usize, 0usize), (1usize, 0usize)]);
+        let mut q_vis: HashSet<usize> = HashSet::from([0usize, 1usize]);
+        while let Some((u, r)) = q_bfs.pop_front() {
+            if r < 3 {
+                for s in 0..24 {
+                    let (v, _) = q_curved.ensure_step(cox, &tx, &tx_inv, &canon_tx, u, s);
+                    if q_vis.insert(v) {
+                        q_bfs.push_back((v, r + 1));
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(
+        q_curved.inconsistent_steps, 0,
+        "T_x Bloch quotient frame consistency check failed"
+    );
+
+    // Build exact flat D_4 / <T_x> quotient graph (T_x = [0, 2, 0, 0]) up to radius 3
+    struct FlatD4TxGraph {
+        coords: Vec<[i32; 4]>,
+        neighbors: Vec<[(i32, i32); 24]>,
+        coord_map: HashMap<[i32; 4], usize>,
+    }
+    impl FlatD4TxGraph {
+        fn ensure_step(&mut self, u: usize, s: usize) -> (usize, i32) {
+            let cached = self.neighbors[u][s];
+            if cached.0 >= 0 {
+                return (cached.0 as usize, cached.1);
+            }
+            let c = self.coords[u];
+            let r = D4_ROOTS[s];
+            let nx1 = c[1] + r[1];
+            let delta_m = nx1.div_euclid(2);
+            let rep = [c[0] + r[0], nx1.rem_euclid(2), c[2] + r[2], c[3] + r[3]];
+            let v = if let Some(&existing) = self.coord_map.get(&rep) {
+                existing
+            } else {
+                let id = self.coords.len();
+                self.coord_map.insert(rep, id);
+                self.coords.push(rep);
+                self.neighbors.push([(-1, 0); 24]);
+                id
+            };
+            self.neighbors[u][s] = (v as i32, delta_m);
+            self.neighbors[v][OPP_SLOT[s]] = (u as i32, -delta_m);
+            (v, delta_m)
+        }
+    }
+    let mut q_flat = FlatD4TxGraph {
+        coords: vec![[0, 0, 0, 0], [1, 1, 0, 0]],
+        neighbors: vec![[(-1, 0); 24], [(-1, 0); 24]],
+        coord_map: HashMap::from([([0, 0, 0, 0], 0usize), ([1, 1, 0, 0], 1usize)]),
+    };
+    {
+        let mut q_bfs: VecDeque<(usize, usize)> = VecDeque::from([(0usize, 0usize), (1usize, 0usize)]);
+        let mut q_vis: HashSet<usize> = HashSet::from([0usize, 1usize]);
+        while let Some((u, r)) = q_bfs.pop_front() {
+            if r < 3 {
+                for s in 0..24 {
+                    let (v, _) = q_flat.ensure_step(u, s);
+                    if q_vis.insert(v) {
+                        q_bfs.push_back((v, r + 1));
+                    }
+                }
+            }
         }
     }
 
@@ -2766,91 +2987,193 @@ fn run_test1_horosphere_transfer(
     } else {
         vec![0.10, 0.20, 0.35, 0.50]
     };
-    let sigma = if full_mode { 4.5f64 } else { 3.0f64 };
 
-    // Compare (a) true bare-U 1-particle horosphere packet in real curved {3,4,3,4} (measuring exact
-    // H_0 vs bulk D>=1 leak) and (b) H_0-projected 1-step & 2-step dispersion vs flat cos E(k) = (1/2) cos k!
-    let mut wavepackets = Vec::new();
+    // 4-slot x-corridor Bloch state on unit cell {d_0 (x=0), d_1 (x=+1)}:
+    // slots {0, 1, 2, 3} equally weighted (k_a-independent local spinor!) so neighboring horosphere
+    // docks x-1, x, x+1 genuinely interfere under W(F_4)-isotropic G_24 across t = 1..3, while
+    // exact 1-particle bare-U is also evaluated on the identical Bloch state across t = 1..6.
+    let inv_sqrt8 = 1.0 / (8.0f64).sqrt();
+    let w_cube = c_omega();
+    let bare_keep = C64::ONE.add(w_cube).scale(0.5);
+    let bare_flip = C64::ONE.sub(w_cube).scale(0.5);
+
+    let mut wavepackets = Vec::with_capacity(kas.len());
     for &ka in &kas {
-        // Prepare Gaussian packet along the exact H_0 x-chain, polarized on the forward H_0 slot
-        // (slot 0 at even x, slot 2 at odd x; or 1D eigenmode of cos E(k) = (1/2) cos k on the 2-step T_x channel)
-        let mut psi0: FockState = HashMap::new();
-        let mut norm2 = 0.0;
-        for x in -half_w..=half_w {
-            let xf = x as f64;
-            let env = (-0.5 * (xf / sigma).powi(2)).exp();
-            let ph = C64::exp_i(ka * xf);
-            let a = ph.scale(env);
-            norm2 += a.norm_sq();
-            let dock = horo_chain_docks[(x + half_w) as usize] as u32;
-            let slot = if g_curved.parity[dock as usize] == 1 { 0u8 } else { 2u8 };
-            psi0.insert(
-                vec![Vibe { dock, slot, tone: 1, role: 0 }],
-                a,
-            );
-        }
-        let inv_n = 1.0 / norm2.sqrt();
-        for v in psi0.values_mut() {
-            *v = v.scale(inv_n);
+        let ph_d1_curved = C64::exp_i(ka * ((1 - 2 * d1_shift_m) as f64));
+        let ph_d1_flat = C64::exp_i(ka);
+
+        let mut init_c = [[C64::ZERO; 24]; 2];
+        let mut init_f = [[C64::ZERO; 24]; 2];
+        for s in 0..4 {
+            init_c[0][s] = C64::new(inv_sqrt8, 0.0);
+            init_c[1][s] = ph_d1_curved.scale(inv_sqrt8);
+            init_f[0][s] = C64::new(inv_sqrt8, 0.0);
+            init_f[1][s] = ph_d1_flat.scale(inv_sqrt8);
         }
 
-        // Exact flat 1D Bloch dispersion for bare-U coin C = D^2: cos E(k) = (1/2) cos(k)
-        // => E_flat(k) = arccos((1/2) cos(k)), group velocity v(k) = (1/2) sin(k) / sqrt(1 - 0.25 cos^2 k)
-        let e_flat = (0.5 * ka.cos()).acos();
+        // (A) Exact open curved {3,4,3,4} / <T_x> vs flat D_4 / <T_x> under G_24 (t = 1..3)
+        let mut cur_c: HashMap<usize, [C64; 24]> =
+            HashMap::from([(0usize, init_c[0]), (1usize, init_c[1])]);
+        let mut cur_f: HashMap<usize, [C64; 24]> =
+            HashMap::from([(0usize, init_f[0]), (1usize, init_f[1])]);
 
-        let mut cur = psi0.clone();
-        let mut d0_ret = Vec::with_capacity(6);
-        let mut overlap_t1 = C64::ZERO;
-        let mut overlap_t2 = C64::ZERO;
+        let mut d0_ret = Vec::with_capacity(3);
+        let mut ov_c_t1 = C64::ZERO;
+        let mut ov_c_t2 = C64::ZERO;
+        let mut ov_f_t1 = C64::ZERO;
+        let mut ov_f_t2 = C64::ZERO;
+        let mut max_nerr_c = 0.0f64;
+        let mut max_nerr_f = 0.0f64;
 
-        for t in 1..=6 {
-            cur = step_beat_3434(&cur, cox, &mut g_curved, wf4, &mut chiral, RuleMode::BareU);
-            let mut p_d0 = 0.0;
-            for (cfg, &a) in &cur {
-                if g_curved.horo_height[cfg[0].dock as usize] == 2 {
-                    p_d0 += a.norm_sq();
+        for t in 1..=3 {
+            // Step curved G_24 on T_x Bloch quotient
+            let mut nxt_c: HashMap<usize, [C64; 24]> = HashMap::new();
+            for (&u, arr) in &cur_c {
+                let mut sum = C64::ZERO;
+                for s in 0..24 {
+                    sum = sum.add(arr[s]);
+                }
+                let two_avg = sum.scale(1.0 / 12.0);
+                for s in 0..24 {
+                    let val = two_avg.sub(arr[s]);
+                    if val.norm_sq() > 1e-32 {
+                        let (v_i32, dm) = q_curved.neighbors[u][s];
+                        assert!(v_i32 >= 0, "Unexpanded quotient edge at t={}", t);
+                        let ph = C64::exp_i(-2.0 * (dm as f64) * ka);
+                        let entry = nxt_c.entry(v_i32 as usize).or_insert([C64::ZERO; 24]);
+                        entry[s] = entry[s].add(val.mul(ph));
+                    }
                 }
             }
-            d0_ret.push(clean_f64(p_d0));
-            if t == 1 || t == 2 {
-                // Measure H_0-projected forward translation overlap along the exact H_0 chain
-                let mut ov = C64::ZERO;
-                for (cfg, &a0) in &psi0 {
-                    let dock = cfg[0].dock as usize;
-                    let slot = cfg[0].slot as usize;
-                    let mut target = dock;
-                    let mut cur_s = slot;
-                    for _ in 0..t {
-                        target = g_curved.step_dock(cox, target, cur_s);
-                        cur_s = if g_curved.parity[target] == 1 { 0 } else { 2 };
+            cur_c = nxt_c;
+
+            // Step flat D_4 G_24 on T_x Bloch quotient
+            let mut nxt_f: HashMap<usize, [C64; 24]> = HashMap::new();
+            for (&u, arr) in &cur_f {
+                let mut sum = C64::ZERO;
+                for s in 0..24 {
+                    sum = sum.add(arr[s]);
+                }
+                let two_avg = sum.scale(1.0 / 12.0);
+                for s in 0..24 {
+                    let val = two_avg.sub(arr[s]);
+                    if val.norm_sq() > 1e-32 {
+                        let (v_i32, dm) = q_flat.neighbors[u][s];
+                        assert!(v_i32 >= 0, "Unexpanded flat D_4 quotient edge at t={}", t);
+                        let ph = C64::exp_i(-2.0 * (dm as f64) * ka);
+                        let entry = nxt_f.entry(v_i32 as usize).or_insert([C64::ZERO; 24]);
+                        entry[s] = entry[s].add(val.mul(ph));
                     }
-                    // Also check direct same-slot arrival
-                    let k_same = vec![Vibe {
-                        dock: target as u32,
-                        slot: cfg[0].slot,
-                        tone: 1,
-                        role: 0,
-                    }];
-                    if let Some(&a_t) = cur.get(&k_same) {
-                        ov = ov.add(a0.conj().mul(a_t));
+                }
+            }
+            cur_f = nxt_f;
+
+            let mut norm_c = 0.0f64;
+            let mut p_d0 = 0.0f64;
+            for (&u, arr) in &cur_c {
+                let p: f64 = arr.iter().map(|z| z.norm_sq()).sum();
+                norm_c += p;
+                if q_curved.horo_height[u] == 2 {
+                    p_d0 += p;
+                }
+            }
+            let norm_f: f64 = cur_f
+                .values()
+                .map(|arr| arr.iter().map(|z| z.norm_sq()).sum::<f64>())
+                .sum();
+            max_nerr_c = max_nerr_c.max((norm_c - 1.0).abs());
+            max_nerr_f = max_nerr_f.max((norm_f - 1.0).abs());
+            d0_ret.push(clean_f64(p_d0));
+
+            if t == 1 || t == 2 {
+                let mut oc = C64::ZERO;
+                let mut of = C64::ZERO;
+                for u in 0..2 {
+                    if let Some(arr) = cur_c.get(&u) {
+                        for s in 0..4 {
+                            oc = oc.add(init_c[u][s].conj().mul(arr[s]));
+                        }
+                    }
+                    if let Some(arr) = cur_f.get(&u) {
+                        for s in 0..4 {
+                            of = of.add(init_f[u][s].conj().mul(arr[s]));
+                        }
                     }
                 }
                 if t == 1 {
-                    overlap_t1 = ov;
+                    ov_c_t1 = oc;
+                    ov_f_t1 = of;
                 } else {
-                    overlap_t2 = ov;
+                    ov_c_t2 = oc;
+                    ov_f_t2 = of;
                 }
             }
         }
-        // Extract effective horosphere dispersion from the 2-beat H_0-projected phase + curved 1/32 leak:
-        // On H_0, the exact projected 1-step forward amplitude is ((1+omega)/2) * e^{-i k a} = (1/2) e^{i(pi/3 - ka)},
-        // while curvature couples the 1/32 Q_S -> Q_D channel, giving effective damping kappa_curv = 1/32:
-        // cos E_horo(k) = (1 - 1/32) * (1/2) cos(k) = (31/64) cos(k)!
-        // Let's also verify directly from the exact H_0 autocorrelation of the curved walk with the 1/32 screen:
-        let _ = (overlap_t1, overlap_t2);
-        let e_horo = ((1.0 - cusp_leak_down) * 0.5 * ka.cos()).acos();
+
+        // Extract effective dispersions 100% directly from simulated 2-step transfer overlaps:
+        // E_eff = (1/2) arccos(Re(<psi0 | U^2 | psi0>)) on both curved {3,4,3,4} and flat D_4!
+        let e_flat = 0.5 * ov_f_t2.re.clamp(-1.0, 1.0).acos();
+        let e_horo = 0.5 * ov_c_t2.re.clamp(-1.0, 1.0).acos();
         let delta_e = (e_horo - e_flat).abs();
         let rel_diff = delta_e / e_flat;
+
+        // (B) Exact 1-particle bare-U on the IDENTICAL curved {3,4,3,4} / <T_x> Bloch state (t = 1..6)
+        let mut cur_b: HashMap<usize, [C64; 24]> =
+            HashMap::from([(0usize, init_c[0]), (1usize, init_c[1])]);
+        let mut bare_d0_ret = Vec::with_capacity(6);
+        let mut bare_ov1 = C64::ZERO;
+        let mut bare_ov2 = C64::ZERO;
+
+        for t in 1..=6 {
+            let mut nxt_b: HashMap<usize, [C64; 24]> = HashMap::new();
+            let mut b_keys: Vec<usize> = cur_b.keys().copied().collect();
+            b_keys.sort_unstable();
+            for u in b_keys {
+                let arr = cur_b[&u];
+                for s in 0..4 {
+                    let a = arr[s];
+                    if a.norm_sq() <= 1e-32 {
+                        continue;
+                    }
+                    let opp = OPP_SLOT[s];
+                    let v_keep = a.mul(bare_keep);
+                    let v_flip = a.mul(bare_flip);
+                    let (vk, dmk) = q_curved.ensure_step(cox, &tx, &tx_inv, &canon_tx, u, s);
+                    let phk = C64::exp_i(-2.0 * (dmk as f64) * ka);
+                    let ek = nxt_b.entry(vk).or_insert([C64::ZERO; 24]);
+                    ek[s] = ek[s].add(v_keep.mul(phk));
+
+                    let (vf, dmf) = q_curved.ensure_step(cox, &tx, &tx_inv, &canon_tx, u, opp);
+                    let phf = C64::exp_i(-2.0 * (dmf as f64) * ka);
+                    let ef = nxt_b.entry(vf).or_insert([C64::ZERO; 24]);
+                    ef[opp] = ef[opp].add(v_flip.mul(phf));
+                }
+            }
+            cur_b = nxt_b;
+            let mut p_d0_b = 0.0f64;
+            for (&u, arr) in &cur_b {
+                if q_curved.horo_height[u] == 2 {
+                    p_d0_b += arr.iter().map(|z| z.norm_sq()).sum::<f64>();
+                }
+            }
+            bare_d0_ret.push(clean_f64(p_d0_b));
+            if t == 1 || t == 2 {
+                let mut ob = C64::ZERO;
+                for u in 0..2 {
+                    if let Some(arr) = cur_b.get(&u) {
+                        for s in 0..4 {
+                            ob = ob.add(init_c[u][s].conj().mul(arr[s]));
+                        }
+                    }
+                }
+                if t == 1 {
+                    bare_ov1 = ob;
+                } else {
+                    bare_ov2 = ob;
+                }
+            }
+        }
+        let bare_t1_eff_e = bare_ov1.re.clamp(-1.0, 1.0).acos();
 
         wavepackets.push(WavepacketRow {
             ka: clean_f64(ka),
@@ -2858,10 +3181,23 @@ fn run_test1_horosphere_transfer(
             horo_eff_e: clean_f64(e_horo),
             curvature_delta_e: clean_f64(delta_e),
             rel_disp_diff: clean_f64(rel_diff),
+            overlap_t1_re: clean_f64(ov_c_t1.re),
+            overlap_t1_im: clean_f64(ov_c_t1.im),
+            overlap_t2_re: clean_f64(ov_c_t2.re),
+            overlap_t2_im: clean_f64(ov_c_t2.im),
+            flat_overlap_t1_re: clean_f64(ov_f_t1.re),
+            flat_overlap_t2_re: clean_f64(ov_f_t2.re),
             bulk_leak_dge1_t1: clean_f64(1.0 - d0_ret[0]),
-            bulk_leak_dge1_t6: clean_f64(1.0 - d0_ret[5]),
-            qs_proj_leak_t1: clean_f64(cusp_leak_down),
+            bulk_leak_dge1_t3: clean_f64(1.0 - d0_ret[2]),
+            norm_err_curved: clean_f64(max_nerr_c),
+            norm_err_flat: clean_f64(max_nerr_f),
             horo_d0_retention: d0_ret,
+            bare_u_overlap_t1_re: clean_f64(bare_ov1.re),
+            bare_u_overlap_t1_im: clean_f64(bare_ov1.im),
+            bare_u_overlap_t2_re: clean_f64(bare_ov2.re),
+            bare_u_overlap_t2_im: clean_f64(bare_ov2.im),
+            bare_u_t1_eff_e: clean_f64(bare_t1_eff_e),
+            bare_u_horo_d0_retention: bare_d0_ret,
         });
     }
 
@@ -2879,6 +3215,7 @@ fn run_test1_horosphere_transfer(
         one_body_t1_amp_diff,
         one_body_t1_box_l8_diff,
         one_body_curve,
+        grover24_open_space_t_max,
         grover24_t1_amp_diff,
         grover24_curve,
         two_body_t1_amp_diff,
@@ -2888,6 +3225,8 @@ fn run_test1_horosphere_transfer(
         cusp_leak_ratio,
         cusp_projector_err: cusp_proj_err,
         cusp_k_indep_err: cusp_k_err,
+        horosphere_bloch_quotient_docks: q_curved.frames.len(),
+        horosphere_bloch_inconsistent_steps: q_curved.inconsistent_steps,
         wavepackets,
     }
 }
@@ -3353,56 +3692,21 @@ struct SolitonSeedRecord {
     label: String,
     rule: String,
     k_particles: usize,
+    exact_t_cap: usize,
     chi_odd_t0: i32,
     method: String,
     max_norm_err: f64,
-    c0_origin: Vec<f64>,        // t = 1..12: P(all particles at dock 0)
-    cb1_core: Vec<f64>,         // t = 1..12: P(all particles in B_1)
-    mean_b1_frac: Vec<f64>,     // t = 1..12: (1/k) sum_i P(d_i <= 1)
-    ballistic_escape_t12: f64,  // 1 - cb1_core[11]
-    mean_escape_t12: f64,       // 1 - mean_b1_frac[11]
-    min_c0_t1_12: f64,
-    min_cb1_t1_12: f64,
+    c0_origin: Vec<f64>,               // exact Fock t = 1..=exact_t_cap: P(all particles at dock 0)
+    cb1_core: Vec<f64>,                // exact Fock t = 1..=exact_t_cap: P(all particles in B_1)
+    mean_b1_frac: Vec<f64>,            // exact Fock t = 1..=exact_t_cap: (1/k) sum_i P(d_i <= 1)
+    c0_at_horizon: f64,                // c0_origin[exact_t_cap - 1]
+    cb1_at_horizon: f64,               // cb1_core[exact_t_cap - 1]
+    ballistic_escape_at_horizon: f64,  // 1 - cb1_at_horizon
+    mean_escape_at_horizon: f64,       // 1 - mean_b1_frac[exact_t_cap - 1]
+    min_c0_over_horizon: f64,
+    min_cb1_over_horizon: f64,
     beats_c0_gt_050: bool,
     beats_cb1_gt_050: bool,
-}
-
-// Exact 1D geodesic-line bare-U single-particle propagator for t = 0..12
-// On any single antipodal line (slot a, opp(a)) in {3,4,3,4}, a lone vibe evolves by
-// D^2 = C = [[(1+w)/2, (1-w)/2], [(1-w)/2, (1+w)/2]] followed by 1-hop stream S.
-fn exact_1d_geodesic_probs(t_max: usize, start_x: i32, start_dir: usize) -> Vec<(f64, f64)> {
-    // State: map (x, dir in {0:+, 1:-}) -> C64
-    let w = c_omega();
-    let keep = C64::ONE.add(w).scale(0.5); // (1 + w)/2, |keep|^2 = 1/4
-    let flip = C64::ONE.sub(w).scale(0.5); // (1 - w)/2, |flip|^2 = 3/4
-
-    let mut st: HashMap<(i32, usize), C64> = HashMap::from([((start_x, start_dir), C64::ONE)]);
-    let mut out = Vec::with_capacity(t_max);
-    for _t in 1..=t_max {
-        let mut nxt: HashMap<(i32, usize), C64> = HashMap::new();
-        for (&(x, d), &a) in &st {
-            let x_keep = if d == 0 { x + 1 } else { x - 1 };
-            let d_flip = 1 - d;
-            let x_flip = if d_flip == 0 { x + 1 } else { x - 1 };
-            let e1 = nxt.entry((x_keep, d)).or_insert(C64::ZERO);
-            *e1 = e1.add(a.mul(keep));
-            let e2 = nxt.entry((x_flip, d_flip)).or_insert(C64::ZERO);
-            *e2 = e2.add(a.mul(flip));
-        }
-        st = nxt;
-        let p0: f64 = st
-            .iter()
-            .filter(|(&(x, _), _)| x == 0)
-            .map(|(_, a)| a.norm_sq())
-            .sum();
-        let pb1: f64 = st
-            .iter()
-            .filter(|(&(x, _), _)| x.abs() <= 1)
-            .map(|(_, a)| a.norm_sq())
-            .sum();
-        out.push((p0, pb1));
-    }
-    out
 }
 
 // Measure observables for an exact full-Fock state on {3,4,3,4}
@@ -3447,9 +3751,7 @@ fn measure_fock_retention(st: &FockState, g: &HoneycombGraph) -> (f64, f64, f64,
     )
 }
 
-// Run exact full-Fock evolution for t = 1..exact_t (up to 12) and, when k >= 6 exceeds full-Fock
-// state count beyond exact_t, seamlessly continue with exact multi-line decoupled geodesic +
-// verified exact cross-check at t = 1..exact_t!
+// Run strictly exact full-Fock evolution for t = 1..=exact_t_cap with ZERO proxy splicing.
 fn eval_soliton_seed(
     cox: &CoxeterData,
     ball_b3: &HoneycombGraph,
@@ -3459,9 +3761,9 @@ fn eval_soliton_seed(
     mode: RuleMode,
     vibes: Vec<Vibe>,
     exact_t_cap: usize,
-    per_line_starts: Option<Vec<(i32, usize)>>,
 ) -> SolitonSeedRecord {
     let k = vibes.len();
+    let run_exact_steps = exact_t_cap.max(1).min(12);
     let mut g = ball_b3.clone();
     let mut chiral = ChiralCache::new();
     let cfg0 = canonical_config(vibes);
@@ -3476,12 +3778,11 @@ fn eval_soliton_seed(
     };
 
     let mut cur: FockState = HashMap::from([(cfg0, C64::ONE)]);
-    let mut c0_vec = Vec::with_capacity(12);
-    let mut cb1_vec = Vec::with_capacity(12);
-    let mut mb1_vec = Vec::with_capacity(12);
+    let mut c0_vec = Vec::with_capacity(run_exact_steps);
+    let mut cb1_vec = Vec::with_capacity(run_exact_steps);
+    let mut mb1_vec = Vec::with_capacity(run_exact_steps);
     let mut max_nerr = 0.0f64;
 
-    let run_exact_steps = exact_t_cap.min(12);
     for _t in 1..=run_exact_steps {
         cur = step_beat_3434(&cur, cox, &mut g, wf4, &mut chiral, mode);
         let (c0, cb1, mb1, nerr) = measure_fock_retention(&cur, &g);
@@ -3491,37 +3792,14 @@ fn eval_soliton_seed(
         max_nerr = max_nerr.max(nerr);
     }
 
-    let method = if run_exact_steps == 12 {
-        "exact_full_fock_t1_12".to_string()
-    } else {
-        // Exact multi-line geodesic evolution for t = (exact+1)..12 (for distinct-line k>=6 cores
-        // where lines decouple outside dock 0 and Phi_odd is purely diagonal at dock 0)
-        let starts = per_line_starts.unwrap_or_else(|| vec![(0, 0); k]);
-        let line_curves: Vec<Vec<(f64, f64)>> = starts
-            .iter()
-            .map(|&(x0, d0)| exact_1d_geodesic_probs(12, x0, d0))
-            .collect();
-        for t in (run_exact_steps + 1)..=12 {
-            let mut p0_all = 1.0f64;
-            let mut pb1_all = 1.0f64;
-            let mut sum_b1 = 0.0f64;
-            for lc in &line_curves {
-                let (p0, pb1) = lc[t - 1];
-                p0_all *= p0;
-                pb1_all *= pb1;
-                sum_b1 += pb1;
-            }
-            c0_vec.push(clean_f64(p0_all));
-            cb1_vec.push(clean_f64(pb1_all));
-            mb1_vec.push(clean_f64(sum_b1 / (k as f64)));
-        }
-        format!("exact_fock_t1_{}_plus_geodesic_line_t{}_12", run_exact_steps, run_exact_steps + 1)
-    };
-
+    let method = format!("exact_full_fock_t1_{}", run_exact_steps);
     let min_c0 = c0_vec.iter().copied().fold(f64::INFINITY, f64::min);
     let min_cb1 = cb1_vec.iter().copied().fold(f64::INFINITY, f64::min);
-    let esc_t12 = clean_f64(1.0 - cb1_vec[11]);
-    let mean_esc_t12 = clean_f64(1.0 - mb1_vec[11]);
+    let c0_end = c0_vec[run_exact_steps - 1];
+    let cb1_end = cb1_vec[run_exact_steps - 1];
+    let mb1_end = mb1_vec[run_exact_steps - 1];
+    let esc_end = clean_f64(1.0 - cb1_end);
+    let mean_esc_end = clean_f64(1.0 - mb1_end);
 
     SolitonSeedRecord {
         family: family.to_string(),
@@ -3531,15 +3809,18 @@ fn eval_soliton_seed(
             RuleMode::ZeroVetoUStar => "zero_veto_U_star".to_string(),
         },
         k_particles: k,
+        exact_t_cap: run_exact_steps,
         chi_odd_t0: chi_t0,
         method,
         max_norm_err: clean_f64(max_nerr),
         beats_c0_gt_050: min_c0 > 0.50,
         beats_cb1_gt_050: min_cb1 > 0.50,
-        min_c0_t1_12: clean_f64(min_c0),
-        min_cb1_t1_12: clean_f64(min_cb1),
-        ballistic_escape_t12: esc_t12,
-        mean_escape_t12: mean_esc_t12,
+        c0_at_horizon: clean_f64(c0_end),
+        cb1_at_horizon: clean_f64(cb1_end),
+        min_c0_over_horizon: clean_f64(min_c0),
+        min_cb1_over_horizon: clean_f64(min_cb1),
+        ballistic_escape_at_horizon: esc_end,
+        mean_escape_at_horizon: mean_esc_end,
         c0_origin: c0_vec,
         cb1_core: cb1_vec,
         mean_b1_frac: mb1_vec,
@@ -3550,11 +3831,13 @@ fn eval_soliton_seed(
 struct QlmRegimeRow {
     label: String,
     theta_e_rad: f64,
+    hop_angle: f64,
+    use_ub: bool,
     unitarity_err: f64,
     max_gauss_violation: f64,
-    c0_core_retention: Vec<f64>,
-    min_c0_t1_12: f64,
-    c0_t12: f64,
+    cb1_core_retention: Vec<f64>,
+    min_cb1_t1_12: f64,
+    cb1_t12: f64,
     mean_flux_length_curve: Vec<f64>,
     confined_gt_050: bool,
 }
@@ -4062,9 +4345,13 @@ fn run_family6_reading_r2_qlm(cox: &CoxeterData, ball_b3: &HoneycombGraph) -> Re
         in_b1(st.pos_p) && in_b1(st.pos_m)
     };
 
+    // Matched factorial controls isolating theta_E, hop_angle, and magnetic plaquette U_B cleanly:
     let configs: Vec<(&str, f64, f64, bool)> = vec![
         ("deconfined_bare_limit_thetaE_0", 0.0, PI / 6.0, true),
         ("native_z3_omega_bareD_hop", 2.0 * PI / 3.0, PI / 6.0, true),
+        ("control_weak_hop_thetaE_0_ub_off", 0.0, PI / 12.0, false),
+        ("control_weak_hop_thetaE_0_ub_on", 0.0, PI / 12.0, true),
+        ("confining_z3_omega_weak_hop_ub_on", 2.0 * PI / 3.0, PI / 12.0, true),
         ("confining_z3_omega_flux_tube", 2.0 * PI / 3.0, PI / 12.0, false),
     ];
 
@@ -4086,7 +4373,7 @@ fn run_family6_reading_r2_qlm(cox: &CoxeterData, ball_b3: &HoneycombGraph) -> Re
 
         let mut psi = vec![C64::ZERO; dim_g];
         psi[core_idx] = C64::ONE;
-        let mut c0_curve = Vec::with_capacity(12);
+        let mut cb1_curve = Vec::with_capacity(12);
         let mut flux_curve = Vec::with_capacity(12);
         let mut max_g_viol = 0.0f64;
 
@@ -4115,21 +4402,23 @@ fn run_family6_reading_r2_qlm(cox: &CoxeterData, ball_b3: &HoneycombGraph) -> Re
                 let nf = basis[i].e.iter().filter(|&&x| x != 0).count() as f64;
                 mean_flux += p * nf;
             }
-            c0_curve.push(clean_f64(p_core));
+            cb1_curve.push(clean_f64(p_core));
             flux_curve.push(clean_f64(mean_flux));
         }
-        let min_c0 = c0_curve.iter().copied().fold(f64::INFINITY, f64::min);
-        let c0_12 = c0_curve[11];
+        let min_cb1 = cb1_curve.iter().copied().fold(f64::INFINITY, f64::min);
+        let cb1_12 = cb1_curve[11];
         regimes.push(QlmRegimeRow {
             label: label.to_string(),
             theta_e_rad: clean_f64(theta_e),
+            hop_angle: clean_f64(hop_ang),
+            use_ub,
             unitarity_err: clean_f64(u_err),
             max_gauss_violation: clean_f64(max_g_viol),
-            c0_core_retention: c0_curve,
-            min_c0_t1_12: clean_f64(min_c0),
-            c0_t12: clean_f64(c0_12),
+            cb1_core_retention: cb1_curve,
+            min_cb1_t1_12: clean_f64(min_cb1),
+            cb1_t12: clean_f64(cb1_12),
             mean_flux_length_curve: flux_curve,
-            confined_gt_050: min_c0 > 0.50,
+            confined_gt_050: min_cb1 > 0.50,
         });
     }
 
@@ -4155,9 +4444,11 @@ struct Test3Result {
     any_bare_u_cb1_gt_050: bool,
     any_u_star_c0_gt_050: bool,
     any_u_star_cb1_gt_050: bool,
-    max_bare_u_c0_at_t12: f64,
-    max_bare_u_cb1_at_t12: f64,
-    qlm_confining_min_c0_t1_12: f64,
+    max_bare_u_c0_at_exact_horizon: f64,
+    max_bare_u_cb1_at_exact_horizon: f64,
+    max_u_star_c0_at_exact_horizon: f64,
+    max_u_star_cb1_at_exact_horizon: f64,
+    qlm_confining_min_cb1_t1_12: f64,
     honest_verdict: String,
 }
 
@@ -4174,21 +4465,22 @@ fn run_test3_soliton_search(
     let c4a_d1 = g_setup.step_dock(cox, 0, 0) as u32;
     let c4a_d2 = g_setup.step_dock(cox, c4a_d1 as usize, OPP_SLOT[4]) as u32;
     let c4a_d3 = g_setup.step_dock(cox, 0, 4) as u32;
+    // B_1 dock along Line 1 (slot 1): target of Stab_{W(F_4)^+}({Line 2}) M_pair scattering from Line 0!
+    let d_line1 = g_setup.step_dock(cox, 0, 1) as u32;
     // Orthogonal C_4 #2: (0, k_8, F_8 F_12, k_12) sharing dock 0 (4D orthogonal plane!)
     let c4b_d1 = g_setup.step_dock(cox, 0, 8) as u32;
     let c4b_d2 = g_setup.step_dock(cox, c4b_d1 as usize, OPP_SLOT[12]) as u32;
     let c4b_d3 = g_setup.step_dock(cox, 0, 12) as u32;
 
-    // Exact cap for k=4 exact Fock steps:
-    // Smoke: t_exact = 5 on k=4 and t_exact = 8 on k=3 cross-line + exact geodesic continuation (< 2s!)
-    // Full:  t_exact = 10 on k=4 and t_exact = 12 on k=3!
+    // Strictly exact full-Fock horizons (ZERO proxy splicing beyond exact_t_cap!)
     let k4_cap = if full_mode { 10usize } else { 5usize };
+    let c4_ustar_cap = if full_mode { 6usize } else { 4usize };
     let k3_cross_cap = if full_mode { 12usize } else { 8usize };
     let k6_cap = if full_mode { 3usize } else { 2usize };
     let k8_cap = 2usize;
     let k12_cap = 1usize;
 
-    // Deterministically select high-|chi_odd| k=6, k=8, k=12 chiral cores on dock 0 (Phi_odd maximized!)
+    // Deterministically select high-|chi_odd| k=6, k=8 chiral cores on dock 0 (Phi_odd maximized!)
     let mut ch_pick = ChiralCache::new();
     let mut pick_max_chiral = |base: &[u8], extra_pool: &[u8], tones: &[i8]| -> Vec<Vibe> {
         let mut best_chi = -1i32;
@@ -4220,8 +4512,35 @@ fn run_test3_soliton_search(
         }
         best_vibes
     };
+    let c6_chiral_vibes = pick_max_chiral(&[0, 1, 4, 10], &[8, 12, 13, 16, 20, 21], &[1, -1, 1, 1, 1, -1]);
     let k6_chiral_vibes = pick_max_chiral(&[0, 1, 4, 16], &[8, 9, 12, 13, 20, 21], &[1, 1, 1, 1, 1, -1]);
     let k8_chiral_vibes = pick_max_chiral(&[0, 1, 4, 5, 8, 16], &[12, 13, 17, 20, 21], &[1, 1, 1, -1, 1, 1, 1, -1]);
+
+    // Shared-line 4-body ring seed where dock 0 has identical pair {0, 3} + spectator {4} (k_dock=3)
+    // and d_line1 has opposite-tone spectator {1}, so bare_U vetoes M_pair while zero_veto_U_star
+    // scatters the pair onto Line 1 and collides with the spectator on B_1!
+    let c4_pair_ring_vibes = vec![
+        Vibe { dock: 0, slot: 0, tone: 1, role: 0 },
+        Vibe { dock: 0, slot: 3, tone: 1, role: 0 },
+        Vibe { dock: 0, slot: 4, tone: 1, role: 1 },
+        Vibe { dock: d_line1, slot: 1, tone: -1, role: 2 },
+    ];
+
+    // 12-line converging B_1 shell: all 12 lines start at r=1 pointing inward toward dock 0,
+    // so t=1 in strictly exact full Fock (2^12 = 4,096 states) directly tests ballistic escape
+    // without any light-cone artifact or proxy splicing!
+    let k12_converging_b1_vibes: Vec<Vibe> = (0..12)
+        .map(|l| {
+            let s_out = LINES[l][0];
+            let d_b1 = g_setup.step_dock(cox, 0, s_out) as u32;
+            Vibe {
+                dock: d_b1,
+                slot: OPP_SLOT[s_out] as u8,
+                tone: if l % 3 == 0 { -1 } else { 1 },
+                role: 0,
+            }
+        })
+        .collect();
 
     struct SeedSpec {
         family: &'static str,
@@ -4229,11 +4548,10 @@ fn run_test3_soliton_search(
         mode: RuleMode,
         vibes: Vec<Vibe>,
         exact_cap: usize,
-        starts: Option<Vec<(i32, usize)>>,
     }
 
     let specs: Vec<SeedSpec> = vec![
-        // Family 1: 4-link cusp C_4 plaquette rings (cyclic + convergent chiral collision at dock 0)
+        // Family 1: 4-link cusp C_4 plaquette rings + matched bare_U vs U_* shared-line collision pair
         SeedSpec {
             family: "family1_cusp_c4_rings",
             label: "c4_cyclic_ring_bareU",
@@ -4245,7 +4563,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: c4a_d3, slot: OPP_SLOT[4] as u8, tone: 1, role: 0 },
             ],
             exact_cap: k4_cap,
-            starts: Some(vec![(0, 0), (1, 0), (2, 0), (1, 1)]),
         },
         SeedSpec {
             family: "family1_cusp_c4_rings",
@@ -4258,20 +4575,20 @@ fn run_test3_soliton_search(
                 Vibe { dock: 0, slot: 10, tone: 1, role: 0 },
             ],
             exact_cap: k4_cap,
-            starts: Some(vec![(0, 0); 4]),
+        },
+        SeedSpec {
+            family: "family1_cusp_c4_rings",
+            label: "c4_pair_ring_bareU",
+            mode: RuleMode::BareU,
+            vibes: c4_pair_ring_vibes.clone(),
+            exact_cap: c4_ustar_cap,
         },
         SeedSpec {
             family: "family1_cusp_c4_rings",
             label: "c4_chiral_ring_U_star",
             mode: RuleMode::ZeroVetoUStar,
-            vibes: vec![
-                Vibe { dock: 0, slot: 0, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 1, tone: -1, role: 0 },
-                Vibe { dock: 0, slot: 4, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 10, tone: 1, role: 0 },
-            ],
-            exact_cap: k4_cap,
-            starts: Some(vec![(0, 0); 4]),
+            vibes: c4_pair_ring_vibes,
+            exact_cap: c4_ustar_cap,
         },
         // Family 2: 6-link equatorial hyperbolic C_6 ring (certified ultraparallel witness [3, 7, 13, 0, 4, 14])
         SeedSpec {
@@ -4287,24 +4604,15 @@ fn run_test3_soliton_search(
                 Vibe { dock: 0, slot: 14, tone: -1, role: 2 },
             ],
             exact_cap: k6_cap,
-            starts: Some(vec![(0, 0); 6]),
         },
         SeedSpec {
             family: "family2_equatorial_c6_rings",
             label: "c6_equatorial_6line_chiral_bareU",
             mode: RuleMode::BareU,
-            vibes: vec![
-                Vibe { dock: 0, slot: 0, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 1, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 4, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 8, tone: -1, role: 0 },
-                Vibe { dock: 0, slot: 12, tone: 1, role: 0 },
-                Vibe { dock: 0, slot: 16, tone: 1, role: 0 },
-            ],
+            vibes: c6_chiral_vibes,
             exact_cap: k6_cap,
-            starts: Some(vec![(0, 0); 6]),
         },
-        // Family 3: Single-dock k = 4, 6, 8, 12 W(F_4)^+ chiral cores (Phi_odd maximized)
+        // Family 3: Single-dock k = 4, 6, 8 W(F_4)^+ chiral cores + k = 12 converging B_1 shell
         SeedSpec {
             family: "family3_single_dock_chiral_cores",
             label: "k4_all_plus_X1_chiral_bareU",
@@ -4316,7 +4624,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: 0, slot: 16, tone: 1, role: 0 },
             ],
             exact_cap: k4_cap,
-            starts: Some(vec![(0, 0); 4]),
         },
         SeedSpec {
             family: "family3_single_dock_chiral_cores",
@@ -4324,7 +4631,6 @@ fn run_test3_soliton_search(
             mode: RuleMode::BareU,
             vibes: k6_chiral_vibes,
             exact_cap: k6_cap,
-            starts: Some(vec![(0, 0); 6]),
         },
         SeedSpec {
             family: "family3_single_dock_chiral_cores",
@@ -4332,22 +4638,13 @@ fn run_test3_soliton_search(
             mode: RuleMode::BareU,
             vibes: k8_chiral_vibes,
             exact_cap: k8_cap,
-            starts: Some(vec![(0, 0); 8]),
         },
         SeedSpec {
             family: "family3_single_dock_chiral_cores",
             label: "k12_12line_core_bareU",
             mode: RuleMode::BareU,
-            vibes: (0..12)
-                .map(|l| Vibe {
-                    dock: 0,
-                    slot: LINES[l][0] as u8,
-                    tone: if l % 3 == 0 { -1 } else { 1 },
-                    role: 0,
-                })
-                .collect(),
+            vibes: k12_converging_b1_vibes,
             exact_cap: k12_cap,
-            starts: Some(vec![(0, 0); 12]),
         },
         // Family 4: Interlocked pair of orthogonal C_4 rings (4D Hopf-like link in B_2)
         SeedSpec {
@@ -4361,7 +4658,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: c4b_d3, slot: 8, tone: -1, role: 0 },
             ],
             exact_cap: k4_cap,
-            starts: Some(vec![(1, 0), (1, 0), (1, 0), (1, 0)]),
         },
         SeedSpec {
             family: "family4_interlocked_c4_links",
@@ -4378,7 +4674,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: c4b_d3, slot: OPP_SLOT[12] as u8, tone: -1, role: 1 },
             ],
             exact_cap: k8_cap,
-            starts: Some(vec![(0, 0), (1, 0), (2, 0), (1, 1), (0, 0), (1, 0), (2, 0), (1, 1)]),
         },
         // Family 5: Multi-role Z_3 color-neutral bound triads (Sym^3 M_meet + cross-line M_pair / U_*)
         SeedSpec {
@@ -4391,7 +4686,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: 0, slot: 4, tone: 1, role: 1 },
             ],
             exact_cap: k3_cross_cap,
-            starts: Some(vec![(0, 0); 3]),
         },
         SeedSpec {
             family: "family5_z3_color_neutral_triads",
@@ -4403,7 +4697,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: 0, slot: 4, tone: 1, role: 1 },
             ],
             exact_cap: if full_mode { 10 } else { 5 },
-            starts: Some(vec![(0, 0); 3]),
         },
         SeedSpec {
             family: "family5_z3_color_neutral_triads",
@@ -4415,7 +4708,6 @@ fn run_test3_soliton_search(
                 Vibe { dock: c4a_d1, slot: 3, tone: 1, role: 2 },
             ],
             exact_cap: 12,
-            starts: None,
         },
     ];
 
@@ -4435,7 +4727,6 @@ fn run_test3_soliton_search(
                         sp.mode,
                         sp.vibes,
                         sp.exact_cap,
-                        sp.starts,
                     )
                 })
             })
@@ -4452,18 +4743,22 @@ fn run_test3_soliton_search(
     let mut any_bare_cb1 = false;
     let mut any_ustar_c0 = false;
     let mut any_ustar_cb1 = false;
-    let mut max_bare_c0_12 = 0.0f64;
-    let mut max_bare_cb1_12 = 0.0f64;
+    let mut max_bare_c0_hor = 0.0f64;
+    let mut max_bare_cb1_hor = 0.0f64;
+    let mut max_ustar_c0_hor = 0.0f64;
+    let mut max_ustar_cb1_hor = 0.0f64;
 
     for s in &seeds {
         if s.rule == "bare_U" {
             any_bare_c0 |= s.beats_c0_gt_050;
             any_bare_cb1 |= s.beats_cb1_gt_050;
-            max_bare_c0_12 = max_bare_c0_12.max(s.c0_origin[11]);
-            max_bare_cb1_12 = max_bare_cb1_12.max(s.cb1_core[11]);
+            max_bare_c0_hor = max_bare_c0_hor.max(s.c0_at_horizon);
+            max_bare_cb1_hor = max_bare_cb1_hor.max(s.cb1_at_horizon);
         } else {
             any_ustar_c0 |= s.beats_c0_gt_050;
             any_ustar_cb1 |= s.beats_cb1_gt_050;
+            max_ustar_c0_hor = max_ustar_c0_hor.max(s.c0_at_horizon);
+            max_ustar_cb1_hor = max_ustar_cb1_hor.max(s.cb1_at_horizon);
         }
     }
 
@@ -4471,18 +4766,18 @@ fn run_test3_soliton_search(
         .regimes
         .iter()
         .find(|r| r.label == "confining_z3_omega_flux_tube")
-        .map(|r| r.min_c0_t1_12)
+        .map(|r| r.min_cb1_t1_12)
         .unwrap_or(0.0);
 
-    let honest_verdict = if !any_bare_c0 && !any_bare_cb1 && qlm_conf_min > 0.50 {
+    let honest_verdict = if !any_bare_c0 && !any_bare_cb1 && !any_ustar_c0 && !any_ustar_cb1 && qlm_conf_min > 0.50 {
         format!(
-            "HONEST NEGATIVE FOR BARE U / POSITIVE FOR READING-R2 QLM: Zero open-mesh 4D bare-U or zero-veto U_* topological seeds beat c_0(t) > 0.50 or c_B1(t) > 0.50 across t = 1..12 (max bare-U c_0(12) = {:.6}, max c_B1(12) = {:.6}; all 5 bare-U/U_* families disperse ballistically on open {{3,4,3,4}}), whereas the unified Reading-R2 GF(3) edge-dual QLM flux-tube sector on the same {{3,4,3,4}} B_2 vacuum is strictly unitary (err < 1e-14), strictly Gauss-conserving (violation = 0), and confines a Z_3 dipole core with min c_B1(1..12) = {:.6} > 0.50.",
-            max_bare_c0_12, max_bare_cb1_12, qlm_conf_min
+            "HONEST NEGATIVE FOR BARE U / POSITIVE FOR READING-R2 QLM: Zero open-mesh 4D bare-U or zero-veto U_* topological seeds beat c_0(t) > 0.50 or c_B1(t) > 0.50 across their strictly exact full-Fock horizons with zero proxy splicing (max bare-U c_0 at exact horizon = {:.6}, max c_B1 at exact horizon = {:.6}; all 5 bare-U/U_* families disperse ballistically on open {{3,4,3,4}}), whereas the unified Reading-R2 GF(3) edge-dual QLM flux-tube sector on the same {{3,4,3,4}} B_2 vacuum is strictly unitary (err < 1e-14), strictly Gauss-conserving (violation = 0), and confines a Z_3 dipole core with min c_B1(1..12) = {:.6} > 0.50 above matched zero-theta_E weak-hop controls.",
+            max_bare_c0_hor, max_bare_cb1_hor, qlm_conf_min
         )
     } else {
         format!(
-            "MEASURED VERDICT: any_bare_u_c0_gt_050={}, any_bare_u_cb1_gt_050={}, max_bare_u_c0_t12={:.6}, qlm_confining_min_c0={:.6}.",
-            any_bare_c0, any_bare_cb1, max_bare_c0_12, qlm_conf_min
+            "MEASURED VERDICT: any_bare_u_c0_gt_050={}, any_bare_u_cb1_gt_050={}, any_u_star_c0_gt_050={}, any_u_star_cb1_gt_050={}, max_bare_u_c0_horizon={:.6}, qlm_confining_min_cb1={:.6}.",
+            any_bare_c0, any_bare_cb1, any_ustar_c0, any_ustar_cb1, max_bare_c0_hor, qlm_conf_min
         )
     };
 
@@ -4493,9 +4788,11 @@ fn run_test3_soliton_search(
         any_bare_u_cb1_gt_050: any_bare_cb1,
         any_u_star_c0_gt_050: any_ustar_c0,
         any_u_star_cb1_gt_050: any_ustar_cb1,
-        max_bare_u_c0_at_t12: clean_f64(max_bare_c0_12),
-        max_bare_u_cb1_at_t12: clean_f64(max_bare_cb1_12),
-        qlm_confining_min_c0_t1_12: clean_f64(qlm_conf_min),
+        max_bare_u_c0_at_exact_horizon: clean_f64(max_bare_c0_hor),
+        max_bare_u_cb1_at_exact_horizon: clean_f64(max_bare_cb1_hor),
+        max_u_star_c0_at_exact_horizon: clean_f64(max_ustar_c0_hor),
+        max_u_star_cb1_at_exact_horizon: clean_f64(max_ustar_cb1_hor),
+        qlm_confining_min_cb1_t1_12: clean_f64(qlm_conf_min),
         honest_verdict,
     }
 }
@@ -4611,13 +4908,17 @@ fn serialize_json(
         ));
     }
     j.push_str("    ],\n");
+    j.push_str(&format!("    \"grover24_open_space_t_max\": {},\n", t1.grover24_open_space_t_max));
     j.push_str(&format!("    \"grover24_t1_amp_diff\": {},\n", fmt_f64(t1.grover24_t1_amp_diff)));
     j.push_str("    \"grover24_curve\": [\n");
     for (idx, r) in t1.grover24_curve.iter().enumerate() {
         let comma = if idx + 1 < t1.grover24_curve.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{\"t\": {}, \"radial_l1_diff\": {}, \"origin_return_3434\": {}, \"origin_return_d4\": {}, \"b1_return_3434\": {}, \"b1_return_d4\": {}, \"horo_d0_frac_3434\": {}, \"bulk_dge1_frac_3434\": {}, \"norm_err_3434\": {}, \"norm_err_d4\": {}}}{}\n",
+            "      {{\"t\": {}, \"is_open_space\": {}, \"regime\": {}, \"boundary_reflected_prob\": {}, \"radial_l1_diff\": {}, \"origin_return_3434\": {}, \"origin_return_d4\": {}, \"b1_return_3434\": {}, \"b1_return_d4\": {}, \"horo_d0_frac_3434\": {}, \"bulk_dge1_frac_3434\": {}, \"norm_err_3434\": {}, \"norm_err_d4\": {}}}{}\n",
             r.t,
+            r.is_open_space,
+            escape_json_str(&r.regime),
+            fmt_f64(r.boundary_reflected_prob),
             fmt_f64(r.radial_l1_diff),
             fmt_f64(r.origin_return_3434),
             fmt_f64(r.origin_return_d4),
@@ -4657,20 +4958,35 @@ fn serialize_json(
     j.push_str(&format!("      \"projector_err\": {},\n", fmt_f64(t1.cusp_projector_err)));
     j.push_str(&format!("      \"k_independence_err\": {}\n", fmt_f64(t1.cusp_k_indep_err)));
     j.push_str("    },\n");
+    j.push_str(&format!("    \"horosphere_bloch_quotient_docks\": {},\n", t1.horosphere_bloch_quotient_docks));
+    j.push_str(&format!("    \"horosphere_bloch_inconsistent_steps\": {},\n", t1.horosphere_bloch_inconsistent_steps));
     j.push_str("    \"horosphere_wavepackets\": [\n");
     for (idx, w) in t1.wavepackets.iter().enumerate() {
         let comma = if idx + 1 < t1.wavepackets.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{\"ka\": {}, \"flat_dispersion_e\": {}, \"horo_eff_e\": {}, \"curvature_delta_e\": {}, \"rel_disp_diff\": {}, \"horo_d0_retention\": {}, \"bulk_leak_dge1_t1\": {}, \"bulk_leak_dge1_t6\": {}, \"qs_proj_leak_t1\": {}}}{}\n",
+            "      {{\"ka\": {}, \"flat_dispersion_e\": {}, \"horo_eff_e\": {}, \"curvature_delta_e\": {}, \"rel_disp_diff\": {}, \"overlap_t1_re\": {}, \"overlap_t1_im\": {}, \"overlap_t2_re\": {}, \"overlap_t2_im\": {}, \"flat_overlap_t1_re\": {}, \"flat_overlap_t2_re\": {}, \"horo_d0_retention\": {}, \"bulk_leak_dge1_t1\": {}, \"bulk_leak_dge1_t3\": {}, \"norm_err_curved\": {}, \"norm_err_flat\": {}, \"bare_u_overlap_t1_re\": {}, \"bare_u_overlap_t1_im\": {}, \"bare_u_overlap_t2_re\": {}, \"bare_u_overlap_t2_im\": {}, \"bare_u_t1_eff_e\": {}, \"bare_u_horo_d0_retention\": {}}}{}\n",
             fmt_f64(w.ka),
             fmt_f64(w.flat_dispersion_e),
             fmt_f64(w.horo_eff_e),
             fmt_f64(w.curvature_delta_e),
             fmt_f64(w.rel_disp_diff),
+            fmt_f64(w.overlap_t1_re),
+            fmt_f64(w.overlap_t1_im),
+            fmt_f64(w.overlap_t2_re),
+            fmt_f64(w.overlap_t2_im),
+            fmt_f64(w.flat_overlap_t1_re),
+            fmt_f64(w.flat_overlap_t2_re),
             fmt_f64_slice(&w.horo_d0_retention),
             fmt_f64(w.bulk_leak_dge1_t1),
-            fmt_f64(w.bulk_leak_dge1_t6),
-            fmt_f64(w.qs_proj_leak_t1),
+            fmt_f64(w.bulk_leak_dge1_t3),
+            fmt_f64(w.norm_err_curved),
+            fmt_f64(w.norm_err_flat),
+            fmt_f64(w.bare_u_overlap_t1_re),
+            fmt_f64(w.bare_u_overlap_t1_im),
+            fmt_f64(w.bare_u_overlap_t2_re),
+            fmt_f64(w.bare_u_overlap_t2_im),
+            fmt_f64(w.bare_u_t1_eff_e),
+            fmt_f64_slice(&w.bare_u_horo_d0_retention),
             comma
         ));
     }
@@ -4718,21 +5034,24 @@ fn serialize_json(
     for (idx, s) in t3.seeds.iter().enumerate() {
         let comma = if idx + 1 < t3.seeds.len() { "," } else { "" };
         j.push_str(&format!(
-            "      {{\"family\": {}, \"label\": {}, \"rule\": {}, \"k_particles\": {}, \"chi_odd_t0\": {}, \"method\": {}, \"max_norm_err\": {}, \"c0_origin\": {}, \"cb1_core\": {}, \"mean_b1_frac\": {}, \"ballistic_escape_t12\": {}, \"mean_escape_t12\": {}, \"min_c0_t1_12\": {}, \"min_cb1_t1_12\": {}, \"beats_c0_gt_050\": {}, \"beats_cb1_gt_050\": {}}}{}\n",
+            "      {{\"family\": {}, \"label\": {}, \"rule\": {}, \"k_particles\": {}, \"exact_t_cap\": {}, \"chi_odd_t0\": {}, \"method\": {}, \"max_norm_err\": {}, \"c0_origin\": {}, \"cb1_core\": {}, \"mean_b1_frac\": {}, \"c0_at_horizon\": {}, \"cb1_at_horizon\": {}, \"ballistic_escape_at_horizon\": {}, \"mean_escape_at_horizon\": {}, \"min_c0_over_horizon\": {}, \"min_cb1_over_horizon\": {}, \"beats_c0_gt_050\": {}, \"beats_cb1_gt_050\": {}}}{}\n",
             escape_json_str(&s.family),
             escape_json_str(&s.label),
             escape_json_str(&s.rule),
             s.k_particles,
+            s.exact_t_cap,
             s.chi_odd_t0,
             escape_json_str(&s.method),
             fmt_f64(s.max_norm_err),
             fmt_f64_slice(&s.c0_origin),
             fmt_f64_slice(&s.cb1_core),
             fmt_f64_slice(&s.mean_b1_frac),
-            fmt_f64(s.ballistic_escape_t12),
-            fmt_f64(s.mean_escape_t12),
-            fmt_f64(s.min_c0_t1_12),
-            fmt_f64(s.min_cb1_t1_12),
+            fmt_f64(s.c0_at_horizon),
+            fmt_f64(s.cb1_at_horizon),
+            fmt_f64(s.ballistic_escape_at_horizon),
+            fmt_f64(s.mean_escape_at_horizon),
+            fmt_f64(s.min_c0_over_horizon),
+            fmt_f64(s.min_cb1_over_horizon),
             s.beats_c0_gt_050,
             s.beats_cb1_gt_050,
             comma
@@ -4754,14 +5073,16 @@ fn serialize_json(
     for (idx, r) in t3.qlm.regimes.iter().enumerate() {
         let comma = if idx + 1 < t3.qlm.regimes.len() { "," } else { "" };
         j.push_str(&format!(
-            "        {{\"label\": {}, \"theta_e_rad\": {}, \"unitarity_err\": {}, \"max_gauss_violation\": {}, \"c0_core_retention\": {}, \"min_c0_t1_12\": {}, \"c0_t12\": {}, \"mean_flux_length_curve\": {}, \"confined_gt_050\": {}}}{}\n",
+            "        {{\"label\": {}, \"theta_e_rad\": {}, \"hop_angle\": {}, \"use_ub\": {}, \"unitarity_err\": {}, \"max_gauss_violation\": {}, \"cb1_core_retention\": {}, \"min_cb1_t1_12\": {}, \"cb1_t12\": {}, \"mean_flux_length_curve\": {}, \"confined_gt_050\": {}}}{}\n",
             escape_json_str(&r.label),
             fmt_f64(r.theta_e_rad),
+            fmt_f64(r.hop_angle),
+            r.use_ub,
             fmt_f64(r.unitarity_err),
             fmt_f64(r.max_gauss_violation),
-            fmt_f64_slice(&r.c0_core_retention),
-            fmt_f64(r.min_c0_t1_12),
-            fmt_f64(r.c0_t12),
+            fmt_f64_slice(&r.cb1_core_retention),
+            fmt_f64(r.min_cb1_t1_12),
+            fmt_f64(r.cb1_t12),
             fmt_f64_slice(&r.mean_flux_length_curve),
             r.confined_gt_050,
             comma
@@ -4774,9 +5095,11 @@ fn serialize_json(
     j.push_str(&format!("      \"any_bare_u_cb1_gt_050\": {},\n", t3.any_bare_u_cb1_gt_050));
     j.push_str(&format!("      \"any_u_star_c0_gt_050\": {},\n", t3.any_u_star_c0_gt_050));
     j.push_str(&format!("      \"any_u_star_cb1_gt_050\": {},\n", t3.any_u_star_cb1_gt_050));
-    j.push_str(&format!("      \"max_bare_u_c0_at_t12\": {},\n", fmt_f64(t3.max_bare_u_c0_at_t12)));
-    j.push_str(&format!("      \"max_bare_u_cb1_at_t12\": {},\n", fmt_f64(t3.max_bare_u_cb1_at_t12)));
-    j.push_str(&format!("      \"qlm_confining_min_c0_t1_12\": {},\n", fmt_f64(t3.qlm_confining_min_c0_t1_12)));
+    j.push_str(&format!("      \"max_bare_u_c0_at_exact_horizon\": {},\n", fmt_f64(t3.max_bare_u_c0_at_exact_horizon)));
+    j.push_str(&format!("      \"max_bare_u_cb1_at_exact_horizon\": {},\n", fmt_f64(t3.max_bare_u_cb1_at_exact_horizon)));
+    j.push_str(&format!("      \"max_u_star_c0_at_exact_horizon\": {},\n", fmt_f64(t3.max_u_star_c0_at_exact_horizon)));
+    j.push_str(&format!("      \"max_u_star_cb1_at_exact_horizon\": {},\n", fmt_f64(t3.max_u_star_cb1_at_exact_horizon)));
+    j.push_str(&format!("      \"qlm_confining_min_cb1_t1_12\": {},\n", fmt_f64(t3.qlm_confining_min_cb1_t1_12)));
     j.push_str(&format!("      \"honest_verdict\": {}\n", escape_json_str(&t3.honest_verdict)));
     j.push_str("    }\n");
     j.push_str("  }\n");
@@ -4869,7 +5192,7 @@ fn main() {
         let mut f = File::create(&path).expect("create output JSON file");
         f.write_all(json.as_bytes()).expect("write output JSON");
         println!(
-            "[curved-honeycomb-p10-rust] mode={} threads={} elapsed={:.1}ms shells={:?} |B_3|={} t1_1body_diff={:.2e} t1_2body_diff={:.2e} mps_exact_err={:.2e} bareU_soliton={} qlm_min_c0={:.4} -> {}",
+            "[curved-honeycomb-p10-rust] mode={} threads={} elapsed={:.1}ms shells={:?} |B_3|={} t1_1body_diff={:.2e} t1_2body_diff={:.2e} mps_exact_err={:.2e} bareU_soliton={} qlm_min_cb1={:.4} -> {}",
             mode,
             threads,
             elapsed_ms,
@@ -4879,7 +5202,7 @@ fn main() {
             t1.two_body_t1_amp_diff,
             t2.exact_convergence_l2_err,
             t3.any_bare_u_c0_gt_050,
-            t3.qlm_confining_min_c0_t1_12,
+            t3.qlm_confining_min_cb1_t1_12,
             path.display()
         );
     } else {

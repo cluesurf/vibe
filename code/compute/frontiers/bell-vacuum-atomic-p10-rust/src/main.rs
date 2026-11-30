@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs;
@@ -9,22 +9,28 @@ use std::time::Instant;
 // =================================================================================================
 // Phase 10 Track 10G (WP-10, Keys 7-8, Atoms/H_2):
 //   Part 1: Loophole-Free Open-Line Bell Routing on {3,4,3,4} (B-08)
-//           - Explicit contrast with old bare-U open-line Bell (eta = 6.25% << 66.7% Eberhard,
-//             S_uncond < 2) vs local unitary state-prep + deterministic 1-hop waveguide/swap routing
-//             (eta = 1.0, S_uncond = 2 sqrt(2), exact su(9) no-signaling < 1e-14, Garg-Mermin &
-//             Eberhard efficiency-degradation curves).
+//           - Explicit contrast between bare homogeneous U open-line Bell (eta = 6.25% << 66.7%
+//             Eberhard, S_uncond < 2, detection loophole open) and a Tier-B engineered local
+//             port-scattering waveguide defect U_guide(theta_leak) along actual {3,4,3,4} Coxeter
+//             geodesic ray_docks (evaluated at BOTH ideal epsilon_hop = 0 giving eta = 1,
+//             S_uncond = 2 sqrt(2) AND realistic leaky epsilon_hop = 0.015 giving genuine lateral
+//             bulk leakage onto {3,4,3,4} docks with eta < 1 still strictly above Garg-Mermin &
+//             Eberhard thresholds, exact su(9) no-signaling < 1e-14, and 5-parameter Eberhard
+//             optimization).
 //   Part 2: Dressed Interacting Vacuum |Omega> Area-Law Entanglement & Many-Body Einselection /
 //           Quantum Darwinism on {3,4,3,4} (B-06, B-17)
 //           - Bare product vacuum |V_1> (S = 0) vs exact Lanczos interacting ground state |Omega>
 //             on induced {3,4,3,4} B_1/B_2 clusters (spin-1/2 N = 8..12 smoke / 10..16 full &
 //             qutrit d = 3 cluster, residual < 1e-12, linear S(A) ~ |dA| area law & fixed-boundary
-//             volume independence) plus unitary Quantum Darwinism mutual information plateau
-//             I(S:F) -> H(S), classical redundancy R_delta > 3, and Haar-scrambled negative control.
-//   Part 3: Ab Initio Discrete D_4 Atomic & H_2 Covalent Chemistry (NIST CODATA 2022)
-//           - 3D D_4-slice O(a^4) Symanzik Laplacian (16x vs 4x Z^3) & discrete radial Hydrogen
-//             1s/2s/2p + Dirac 2p_{3/2}-2p_{1/2} fine structure.
-//           - Helium 2-electron interacting ground state: discrete radial HF, discrete radial D_4
-//             partial-wave Full CI (l_max = 0..4), and explicit-r_{12} Hylleraas cross-check.
+//             volume independence) plus unitary Quantum Darwinism coupled via actual {3,4,3,4}
+//             induced cluster adjacency (J_env = 0.05 vs J_env = 0 control, RK4 drift < 1e-12),
+//             direct psi partial-trace qutrit Darwinism, and Haar-scrambled negative control.
+//   Part 3: Ab Initio 18-Point Isotropic 3D Z^3 + FCC Symanzik Stencil & Atomic / H_2 Chemistry
+//           (NIST CODATA 2022)
+//           - 18-point isotropic 3D Z^3 + FCC Symanzik O(a^4) Laplacian (16x vs 4x cubic Z^3)
+//             alongside 1D log-radial O(h^4) Symanzik Hydrogen 1s/2s/2p + Dirac 2p fine structure.
+//           - Helium 2-electron interacting ground state: 1D log-radial HF, 1D log-radial O(h^4)
+//             Symanzik partial-wave Full CI (l_max = 0..4), and explicit-r_{12} Hylleraas check.
 //           - Hydrogen molecule H_2: ab initio prolate-spheroidal James-Coolidge + Heitler-London
 //             singlet (^1 Sigma_g^+) bonding curve (R_eq, D_e, nuclear ZPE, D_0) vs strictly
 //             repulsive triplet (^3 Sigma_u^+) antibonding negative control.

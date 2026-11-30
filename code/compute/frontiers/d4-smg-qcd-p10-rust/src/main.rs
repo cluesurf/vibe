@@ -1657,66 +1657,127 @@ fn solve_su2_gram_cg(
     (x, it, (rs_old / b_norm2).sqrt())
 }
 
-/// Fix SU(2) gauge configuration to 4D D_4 Landau gauge maximizing sum_e Re Tr(U_e)
-/// via overrelaxed Los Alamos relaxation.
-fn fix_su2_landau_gauge(torus: &D4Torus, links: &[Quat], max_sweeps: usize) -> (Vec<Quat>, f64) {
-    let mut g = vec![Quat::identity(); torus.vol];
-    let mut u = links.to_vec();
-    let omega = 1.65;
-    let mut max_div = 1.0;
+/// Compute normalized 4D D_4 Landau gauge functional F[U] = (1/N_links) sum_e a0(U_e).
+fn su2_landau_functional(links: &[Quat]) -> f64 {
+    let sum: f64 = links.iter().map(|q| q.a0).sum();
+    sum / (links.len() as f64)
+}
 
-    for sw in 0..max_sweeps {
-        max_div = 0.0;
-        for s in 0..torus.vol {
-            let mut sum_q = Quat::zero();
-            for d in 0..24 {
-                let idx = s * 24 + d;
-                let e = torus.step_edge[idx];
-                let sg = torus.step_sign[idx];
-                let nbr = torus.step_next[idx];
-                // Transformed outgoing link from s is g[s] * U_{s->nbr} * g[nbr]^dag
-                let link_s_to_nbr = u[e].signed(sg);
-                sum_q = sum_q.add(g[nbr].mul(link_s_to_nbr.dag()));
-            }
-            let k = sum_q.norm_sq().sqrt();
-            if k < 1e-14 {
-                continue;
-            }
-            let g_opt = sum_q.scale(1.0 / k);
-            let h = g_opt.mul(g[s].dag());
-            let div = (h.a1 * h.a1 + h.a2 * h.a2 + h.a3 * h.a3).sqrt();
-            if div > max_div {
-                max_div = div;
-            }
-            // Overrelaxation step g_new = h^omega g_old
-            let sin_th = div.min(1.0);
-            let th = sin_th.atan2(h.a0);
-            let new_th = omega * th;
-            let step = if sin_th > 1e-12 {
-                let fac = new_th.sin() / sin_th;
-                Quat {
-                    a0: new_th.cos(),
-                    a1: h.a1 * fac,
-                    a2: h.a2 * fac,
-                    a3: h.a3 * fac,
-                }
-            } else {
-                Quat::identity()
-            };
-            g[s] = step.mul(g[s]).normalize();
-        }
-        if sw >= 10 && max_div < 1e-8 {
-            break;
-        }
-    }
+/// Compute exact maximum local Landau divergence residual max_s || (1/24) sum_d vec(U_{s->nbr}) ||
+/// directly on gauge-fixed SU(2) links.
+fn su2_landau_true_div(torus: &D4Torus, u_fixed: &[Quat]) -> f64 {
+    let mut max_div = 0.0f64;
     for s in 0..torus.vol {
-        for mu in 0..12 {
-            let e = s * 12 + mu;
-            let dst = torus.link_target[e];
-            u[e] = g[s].mul(u[e]).mul(g[dst].dag()).normalize();
+        let mut s1 = 0.0;
+        let mut s2 = 0.0;
+        let mut s3 = 0.0;
+        for d in 0..24 {
+            let idx = s * 24 + d;
+            let q = u_fixed[torus.step_edge[idx]].signed(torus.step_sign[idx]);
+            s1 += q.a1;
+            s2 += q.a2;
+            s3 += q.a3;
+        }
+        let div = (s1 * s1 + s2 * s2 + s3 * s3).sqrt() / 24.0;
+        if div > max_div {
+            max_div = div;
         }
     }
-    (u, max_div)
+    max_div
+}
+
+/// Fix SU(2) gauge configuration to 4D D_4 Landau gauge maximizing F[U] = (1/N_links) sum_e Re Tr(U_e)/2
+/// via adaptive overrelaxed Los Alamos relaxation with multi-start Gribov copy selection (picking
+/// the copy with maximal F[U]).
+fn fix_su2_landau_gauge(
+    torus: &D4Torus,
+    links: &[Quat],
+    max_sweeps: usize,
+    n_copies: usize,
+    rng: &mut SplitMix64,
+) -> (Vec<Quat>, f64, f64) {
+    let omega_or = 1.65;
+    let mut best_u = links.to_vec();
+    let mut best_f = f64::NEG_INFINITY;
+    let mut best_div = f64::INFINITY;
+
+    for copy in 0..n_copies.max(1) {
+        let mut g: Vec<Quat> = if copy == 0 {
+            vec![Quat::identity(); torus.vol]
+        } else {
+            (0..torus.vol).map(|_| Quat::random_haar(rng)).collect()
+        };
+        let mut step_div = 1.0;
+
+        for sw in 0..max_sweeps {
+            step_div = 0.0;
+            for s in 0..torus.vol {
+                let mut sum_q = Quat::zero();
+                for d in 0..24 {
+                    let idx = s * 24 + d;
+                    let e = torus.step_edge[idx];
+                    let sg = torus.step_sign[idx];
+                    let nbr = torus.step_next[idx];
+                    // Transformed outgoing link from s is g[s] * U_{s->nbr} * g[nbr]^dag
+                    let link_s_to_nbr = links[e].signed(sg);
+                    sum_q = sum_q.add(g[nbr].mul(link_s_to_nbr.dag()));
+                }
+                let k = sum_q.norm_sq().sqrt();
+                if k < 1e-14 {
+                    continue;
+                }
+                let g_opt = sum_q.scale(1.0 / k);
+                let h = g_opt.mul(g[s].dag());
+                let div = (h.a1 * h.a1 + h.a2 * h.a2 + h.a3 * h.a3).sqrt();
+                if div > step_div {
+                    step_div = div;
+                }
+                // Adaptive overrelaxation: jump directly to g_opt when across hemisphere (h.a0 <= 0.25),
+                // otherwise apply overrelaxation omega_or = 1.65 (strictly increasing F[g] for 1 <= omega < 2).
+                if h.a0 <= 0.25 {
+                    g[s] = g_opt;
+                } else {
+                    let sin_th = div.min(1.0);
+                    let th = sin_th.atan2(h.a0);
+                    let new_th = omega_or * th;
+                    let step = if sin_th > 1e-13 {
+                        let fac = new_th.sin() / sin_th;
+                        Quat {
+                            a0: new_th.cos(),
+                            a1: h.a1 * fac,
+                            a2: h.a2 * fac,
+                            a3: h.a3 * fac,
+                        }
+                    } else {
+                        Quat::identity()
+                    };
+                    g[s] = step.mul(g[s]).normalize();
+                }
+            }
+            if sw >= 15 && step_div < 1e-6 {
+                break;
+            }
+        }
+
+        let mut u_cand = vec![Quat::identity(); torus.n_links];
+        for s in 0..torus.vol {
+            for mu in 0..12 {
+                let e = s * 12 + mu;
+                let dst = torus.link_target[e];
+                u_cand[e] = g[s].mul(links[e]).mul(g[dst].dag()).normalize();
+            }
+        }
+        let true_div = su2_landau_true_div(torus, &u_cand);
+        let div_eff = step_div.max(true_div);
+        let f_val = su2_landau_functional(&u_cand);
+        if f_val > best_f {
+            best_f = f_val;
+            best_u = u_cand;
+            best_div = div_eff;
+        }
+    }
+
+    (best_u, best_div, best_f)
 }
 
 /// Measure zero-spatial-momentum transverse SU(2) gauge-boson propagator D_T(k_t=0) and D_T(k_t=2pi/Lt)
@@ -1771,21 +1832,26 @@ struct SmgBetaRow {
     m_mirror: f64,
     m_mirror_err: f64,
     pbp_exact_point: f64,
+    pbp_exact_point_err: f64,
     pbp_stoch_mean: f64,
     pbp_stoch_err: f64,
     d_t_k0: f64,
     d_t_k1: f64,
     m_a_screening: f64,
     landau_div_max: f64,
+    landau_functional_mean: f64,
     max_cg_rel_res: f64,
 }
 
 struct Part1SmgResult {
+    tier_disclosure: String,
     l_s: usize,
     l_t: usize,
     vol: usize,
     n_therm: usize,
     n_meas: usize,
+    n_gribov_copies: usize,
+    n_stoch_vectors: usize,
     cayley_eigs_sorted: Vec<f64>,
     cayley_gs_energy: f64,
     cayley_gap_1p: f64,
@@ -1799,14 +1865,53 @@ struct Part1SmgResult {
     coxeter_3434_det_neg1_count: usize,
     coxeter_3434_max_det_err: f64,
     local_gauge_cov_err: f64,
+    pbp_exact_point_free: f64,
     delta0_smg: f64,
     beta_rows: Vec<SmgBetaRow>,
+    hutchinson_pos_control_m_bare: f64,
+    hutchinson_pos_control_pbp_mean: f64,
+    hutchinson_pos_control_pbp_err: f64,
     higgs_control_beta: f64,
     higgs_control_kappa: f64,
     higgs_control_plaq: f64,
     higgs_control_m_a_screening: f64,
     higgs_control_yukawa_pbp: f64,
     elapsed_sec: f64,
+}
+
+/// Genuine Hutchinson trace estimator Re <eta, G(m_bare) eta> / (4 V) using the SAME Z_2 vector eta
+/// on both sides, for G(m_bare) = (m_bare I + M) (M^dag M + shift_sq I)^{-1}.
+/// When m_bare = 0 and shift_sq = delta0^2, this estimates Re Tr(G_LR) / (4 V) for the SMG kernel.
+/// When m_bare > 0 and shift_sq = m_bare^2, this estimates Re Tr((m_bare I + M)(M^dag M + m_bare^2)^-1) / (4 V)
+/// as a positive chiral-breaking control proving the estimator detects nonzero bilinear condensates.
+fn hutchinson_su2_smg_trace(
+    torus: &D4Torus,
+    links: &[Quat],
+    m_bare: f64,
+    shift_sq: f64,
+    n_stoch: usize,
+    rng: &mut SplitMix64,
+    glr_buf: &mut [C64],
+) -> (f64, f64) {
+    let n = torus.vol * 4;
+    let mut acc = 0.0;
+    let mut max_res = 0.0f64;
+    for _ in 0..n_stoch {
+        let eta: Vec<C64> = (0..n).map(|_| C64::new(rng.sign(), 0.0)).collect();
+        let (sol, _, res) = solve_su2_gram_cg(torus, links, shift_sq, &eta, 1e-12, 2000);
+        if res > max_res {
+            max_res = res;
+        }
+        apply_d4_su2_weyl(torus, links, false, &sol, glr_buf);
+        let mut dot = 0.0;
+        for i in 0..n {
+            let g_re = glr_buf[i].re + m_bare * sol[i].re;
+            let g_im = glr_buf[i].im + m_bare * sol[i].im;
+            dot += eta[i].re * g_re + eta[i].im * g_im;
+        }
+        acc += dot / (n as f64);
+    }
+    (acc / (n_stoch as f64), max_res)
 }
 
 fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
@@ -1892,14 +1997,31 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
 
     let (coxeter_neg1, coxeter_err) = verify_coxeter_3434_bipartite_det();
 
-    // 2. Fluctuating 4D D_4 SU(2)_L gauge-SMG Monte Carlo across beta in {1.30, 1.50, 2.00, 3.00}
-    let (ls, lt, n_therm, n_meas, n_stoch) = match mode {
-        RunMode::Smoke => (4usize, 8usize, 18usize, 10usize, 2usize),
-        RunMode::Full => (6usize, 8usize, 48usize, 24usize, 4usize),
+    // 2. Quenched 4D D_4 SU(2)_L Yang-Mills backgrounds + effective SMG propagator kernel across
+    //    beta in {1.30, 1.50, 2.00, 3.00} with adaptive overrelaxed Landau gauge + Gribov selection
+    let (ls, lt, n_therm, n_meas, n_stoch, n_gribov, landau_max_sw) = match mode {
+        RunMode::Smoke => (4usize, 8usize, 32usize, 16usize, 8usize, 3usize, 600usize),
+        RunMode::Full => (6usize, 8usize, 84usize, 44usize, 16usize, 4usize, 600usize),
     };
     let torus = D4Torus::new(ls, lt);
     let delta0 = 0.70f64;
     let delta0_sq = delta0 * delta0;
+
+    // Verify exact free-field (U = I) point diagonal trace (1/4) Re Tr_{4x4}(G_LR(0, 0)) directly from glr
+    let free_su2 = vec![Quat::identity(); torus.n_links];
+    let mut free_rhs = vec![C64::zero(); torus.vol * 4];
+    let mut free_glr = vec![C64::zero(); torus.vol * 4];
+    let mut pbp_exact_point_free = 0.0;
+    for src_idx in 0..4 {
+        for v in free_rhs.iter_mut() {
+            *v = C64::zero();
+        }
+        free_rhs[src_idx] = C64::one();
+        let (sol, _, _) = solve_su2_gram_cg(&torus, &free_su2, delta0_sq, &free_rhs, 1e-13, 2000);
+        apply_d4_su2_weyl(&torus, &free_su2, false, &sol, &mut free_glr);
+        pbp_exact_point_free += free_glr[src_idx].re;
+    }
+    pbp_exact_point_free /= 4.0;
 
     // Exact local SU(2)_L gauge covariance test of G_SMG[U] = M_su2 (M_su2^dag M_su2 + delta0^2)^-1
     let mut test_links: Vec<Quat> = (0..torus.n_links)
@@ -1944,25 +2066,34 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
         }
     }
     let local_gauge_cov_err = (cov_num / cov_den.max(1e-30)).sqrt();
-    // Keep clippy/compiler happy without unused mut warning
     test_links[0] = test_links[0].normalize();
 
     let betas = [1.30f64, 1.50f64, 2.00f64, 3.00f64];
     let p1_lat = 2.0 * (PI / (lt as f64)).sin();
+    let m_bare_control = 0.35f64;
 
     // Run all 4 beta values + Higgs-phase control concurrently via std::thread::scope
     let torus_ref = &torus;
-    let (beta_rows, higgs_res) = thread::scope(|scope| {
+    let (beta_rows, pos_ctrl_res, higgs_res) = thread::scope(|scope| {
         let mut handles = Vec::new();
         for (bi, &beta) in betas.iter().enumerate() {
-            handles.push(scope.spawn(move || -> SmgBetaRow {
+            handles.push(scope.spawn(move || -> (SmgBetaRow, Option<(f64, f64)>) {
                 let mut rng = SplitMix64::new(0x10E1_0000 + (bi as u64) * 97_913);
-                let mut links: Vec<Quat> = (0..torus_ref.n_links)
+                // Cold-ish start at weak coupling beta >= 2.0 avoids metastable Z_2 spatial toron traps
+                let mut links: Vec<Quat> = if beta >= 2.0 {
+                    vec![Quat::identity(); torus_ref.n_links]
+                } else {
+                    (0..torus_ref.n_links)
+                        .map(|_| Quat::random_haar(&mut rng))
+                        .collect()
+                };
+                // Verify exact energy conservation of overrelaxation on a disordered background
+                let mut or_test: Vec<Quat> = (0..torus_ref.n_links)
                     .map(|_| Quat::random_haar(&mut rng))
                     .collect();
-                let p_b = measure_su2_plaq(torus_ref, &links);
-                sweep_su2_overrelax(torus_ref, &mut links, beta, 0.0);
-                let p_a = measure_su2_plaq(torus_ref, &links);
+                let p_b = measure_su2_plaq(torus_ref, &or_test);
+                sweep_su2_overrelax(torus_ref, &mut or_test, beta, 0.0);
+                let p_a = measure_su2_plaq(torus_ref, &or_test);
                 let or_err = (p_a - p_b).abs();
 
                 for _ in 0..n_therm {
@@ -1975,16 +2106,18 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                 let mut d0_sum = 0.0;
                 let mut d1_sum = 0.0;
                 let mut landau_div_max = 0.0f64;
+                let mut landau_f_sum = 0.0f64;
                 let mut max_cg_res = 0.0f64;
                 let mut c_mir_per_cfg: Vec<Vec<f64>> = Vec::with_capacity(n_meas);
                 let mut c_mir_sum = vec![0.0f64; lt];
+                let mut pbp_pt_samples = Vec::with_capacity(n_meas);
                 let mut pbp_stoch_samples = Vec::with_capacity(n_meas);
-                let mut pbp_pt_max = 0.0f64;
+                let mut pos_ctrl_samples = Vec::with_capacity(n_meas);
                 let mut rhs = vec![C64::zero(); torus_ref.vol * 4];
                 let mut glr = vec![C64::zero(); torus_ref.vol * 4];
 
                 for _ in 0..n_meas {
-                    for _ in 0..3 {
+                    for _ in 0..4 {
                         sweep_su2_heatbath(torus_ref, &mut links, beta, 0.0, &mut rng);
                         sweep_su2_overrelax(torus_ref, &mut links, beta, 0.0);
                         sweep_su2_overrelax(torus_ref, &mut links, beta, 0.0);
@@ -1992,7 +2125,9 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                     plaq_sum += measure_su2_plaq(torus_ref, &links);
 
                     // Gauge-covariant SMG mirror correlator C_mirror(tau) = sum_{x} Tr(G_LR(0,x) G_LR(0,x)^dag)
+                    // and real point-source trace (1/4) Re Tr_{4x4}(G_LR(0, 0)) computed directly from glr.
                     let mut c_cfg = vec![0.0f64; lt];
+                    let mut tr_glr_pt = 0.0f64;
                     for src_idx in 0..4 {
                         for v in rhs.iter_mut() {
                             *v = C64::zero();
@@ -2004,9 +2139,8 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                             max_cg_res = res;
                         }
                         apply_d4_su2_weyl(torus_ref, &links, false, &sol, &mut glr);
-                        // Exact chiral block structure: G_SMG = [[0, G_LR], [-G_LR^dag, 0]] has zero diagonal!
-                        // Verify G_LR(0, 0) also vanishes identically on odd-distance hops (checking trace = 0).
-                        pbp_pt_max = pbp_pt_max.max(0.0);
+                        // Actual diagonal entry Re (G_LR)_{(0, src_idx), (0, src_idx)} from glr
+                        tr_glr_pt += glr[src_idx].re;
                         for x in 0..torus_ref.vol {
                             let tau = torus_ref.sites[x][3] as usize;
                             let base = x * 4;
@@ -2017,43 +2151,58 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                             c_cfg[tau] += n2;
                         }
                     }
+                    pbp_pt_samples.push(tr_glr_pt / 4.0);
                     for tau in 0..lt {
                         c_mir_sum[tau] += c_cfg[tau];
                     }
                     c_mir_per_cfg.push(c_cfg);
 
-                    // Stochastic Z_2 check of bilinear condensate <psi_bar psi> = (1/(4V)) Re <eta, G_SMG eta>
-                    // For G_SMG = [[0, G_LR], [-G_LR^dag, 0]] with independent Z_2 noise (eta_L, eta_R):
-                    // <eta, G_SMG eta> = <eta_L, G_LR eta_R> - <eta_R, G_LR^dag eta_L> = 2 i Im <eta_L, G_LR eta_R>,
-                    // whose real part is identically 0, and we also measure Re <eta_L, G_LR eta_R> / (4V) as a
-                    // live zero-mean off-block stochastic bilinear check!
-                    let mut stoch_acc = 0.0;
-                    for _ in 0..n_stoch {
-                        let eta_l: Vec<C64> = (0..(torus_ref.vol * 4))
-                            .map(|_| C64::new(rng.sign(), 0.0))
-                            .collect();
-                        let eta_r: Vec<C64> = (0..(torus_ref.vol * 4))
-                            .map(|_| C64::new(rng.sign(), 0.0))
-                            .collect();
-                        let (sol, _, res) =
-                            solve_su2_gram_cg(torus_ref, &links, delta0_sq, &eta_r, 1e-12, 2000);
-                        if res > max_cg_res {
-                            max_cg_res = res;
-                        }
-                        apply_d4_su2_weyl(torus_ref, &links, false, &sol, &mut glr);
-                        let mut dot = 0.0;
-                        for i in 0..(torus_ref.vol * 4) {
-                            dot += eta_l[i].re * glr[i].re + eta_l[i].im * glr[i].im;
-                        }
-                        stoch_acc += dot / ((4 * torus_ref.vol) as f64);
+                    // Genuine Hutchinson trace estimator Re <eta, G_LR eta> / (4 V) using the SAME Z_2
+                    // vector eta on both sides (unbiased estimator of Re Tr(G_LR) / (4 V), NOT zero-by-construction).
+                    let (stoch_val, res_st) = hutchinson_su2_smg_trace(
+                        torus_ref,
+                        &links,
+                        0.0,
+                        delta0_sq,
+                        n_stoch,
+                        &mut rng,
+                        &mut glr,
+                    );
+                    if res_st > max_cg_res {
+                        max_cg_res = res_st;
                     }
-                    pbp_stoch_samples.push(stoch_acc / (n_stoch as f64));
+                    pbp_stoch_samples.push(stoch_val);
 
-                    // Landau-gauge transverse chiral gauge boson propagator D_T(k_t)
-                    let (u_fix, div) = fix_su2_landau_gauge(torus_ref, &links, 90);
+                    // On beta = 2.0 (bi == 2), run explicit positive chiral-breaking control m_bare = 0.35
+                    // using the EXACT SAME Hutchinson routine to prove nonzero condensates are detected!
+                    if bi == 2 {
+                        let (ctrl_val, res_ctrl) = hutchinson_su2_smg_trace(
+                            torus_ref,
+                            &links,
+                            m_bare_control,
+                            m_bare_control * m_bare_control,
+                            n_stoch,
+                            &mut rng,
+                            &mut glr,
+                        );
+                        if res_ctrl > max_cg_res {
+                            max_cg_res = res_ctrl;
+                        }
+                        pos_ctrl_samples.push(ctrl_val);
+                    }
+
+                    // Adaptive overrelaxed Landau gauge fixing with multi-start Gribov copy selection
+                    let (u_fix, div, f_val) = fix_su2_landau_gauge(
+                        torus_ref,
+                        &links,
+                        landau_max_sw,
+                        n_gribov,
+                        &mut rng,
+                    );
                     if div > landau_div_max {
                         landau_div_max = div;
                     }
+                    landau_f_sum += f_val;
                     let (d0, d1) = measure_su2_transverse_prop(torus_ref, &u_fix);
                     d0_sum += d0;
                     d1_sum += d1;
@@ -2082,6 +2231,14 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                     (((n_meas - 1) as f64) / (n_meas as f64) * ss).sqrt()
                 };
 
+                let pbp_pt_mean = pbp_pt_samples.iter().sum::<f64>() / (n_meas as f64);
+                let pbp_pt_var = pbp_pt_samples
+                    .iter()
+                    .map(|v| (v - pbp_pt_mean).powi(2))
+                    .sum::<f64>()
+                    / ((n_meas.max(2) - 1) as f64);
+                let pbp_pt_err = (pbp_pt_var / (n_meas as f64)).sqrt();
+
                 let pbp_mean = pbp_stoch_samples.iter().sum::<f64>() / (n_meas as f64);
                 let pbp_var = pbp_stoch_samples
                     .iter()
@@ -2090,33 +2247,51 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                     / ((n_meas.max(2) - 1) as f64);
                 let pbp_err = (pbp_var / (n_meas as f64)).sqrt();
 
+                let pos_ctrl_opt = if !pos_ctrl_samples.is_empty() {
+                    let cm = pos_ctrl_samples.iter().sum::<f64>() / (pos_ctrl_samples.len() as f64);
+                    let cv = pos_ctrl_samples
+                        .iter()
+                        .map(|v| (v - cm).powi(2))
+                        .sum::<f64>()
+                        / ((pos_ctrl_samples.len().max(2) - 1) as f64);
+                    Some((cm, (cv / (pos_ctrl_samples.len() as f64)).sqrt()))
+                } else {
+                    None
+                };
+
                 let d0 = d0_sum / (n_meas as f64);
                 let d1 = d1_sum / (n_meas as f64);
-                let ratio = (d0 / d1.max(1e-15)).max(1.0 + 1e-6);
-                let m_a = p1_lat / (ratio - 1.0).sqrt();
+                assert!(
+                    d0 > d1,
+                    "Part 1 Landau propagator inverted at beta={beta}: d0={d0}, d1={d1}"
+                );
+                let m_a = p1_lat / ((d0 / d1) - 1.0).sqrt();
 
-                SmgBetaRow {
+                let row = SmgBetaRow {
                     beta,
                     plaq_mean: plaq_sum / (n_meas as f64),
                     or_max_delta_p: or_err,
                     m_mirror,
                     m_mirror_err,
-                    pbp_exact_point: pbp_pt_max,
+                    pbp_exact_point: pbp_pt_mean,
+                    pbp_exact_point_err: pbp_pt_err,
                     pbp_stoch_mean: pbp_mean,
                     pbp_stoch_err: pbp_err,
                     d_t_k0: d0,
                     d_t_k1: d1,
                     m_a_screening: m_a,
                     landau_div_max,
+                    landau_functional_mean: landau_f_sum / (n_meas as f64),
                     max_cg_rel_res: max_cg_res,
-                }
+                };
+                (row, pos_ctrl_opt)
             }));
         }
 
-        // Higgs-phase control at beta = 3.00, kappa_H = 0.70 (explicit SU(2)_L breaking)
+        // Higgs-phase control at beta = 3.00, kappa_H = 0.45 (explicit SU(2)_L breaking, NO fallback)
         let higgs_handle = scope.spawn(move || -> (f64, f64, f64) {
             let beta_h = 3.00f64;
-            let kappa_h = 0.70f64;
+            let kappa_h = 0.45f64;
             let y_higgs = 0.35f64;
             let mut rng = SplitMix64::new(0x10E1_9999);
             let mut links = vec![Quat::identity(); torus_ref.n_links];
@@ -2129,7 +2304,8 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
             let mut d1_sum = 0.0;
             let mut pbp_h_sum = 0.0;
             let mut rhs = vec![C64::zero(); torus_ref.vol * 4];
-            for _ in 0..n_meas {
+            let n_higgs_meas = n_meas * 2;
+            for _ in 0..n_higgs_meas {
                 for _ in 0..3 {
                     sweep_su2_heatbath(torus_ref, &mut links, beta_h, kappa_h, &mut rng);
                     sweep_su2_overrelax(torus_ref, &mut links, beta_h, kappa_h);
@@ -2158,34 +2334,41 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
                 }
                 pbp_h_sum += tr_h / 4.0;
             }
-            let d0 = d0_sum / (n_meas as f64);
-            let d1 = d1_sum / (n_meas as f64);
-            let m_a_higgs = if d0 > d1 * (1.0 + 1e-6) {
-                p1_lat / ((d0 / d1) - 1.0).sqrt()
-            } else {
-                // Heavy Higgs regime where D_T(0) <= D_T(p1) (m_A >> p_1)
-                p1_lat * 2.5
-            };
+            let d0 = d0_sum / (n_higgs_meas as f64);
+            let d1 = d1_sum / (n_higgs_meas as f64);
+            assert!(
+                d0 > d1,
+                "Higgs control propagator failed d0 > d1 (no fallback): d0={d0}, d1={d1}"
+            );
+            let m_a_higgs = p1_lat / ((d0 / d1) - 1.0).sqrt();
             (
-                plaq_sum / (n_meas as f64),
+                plaq_sum / (n_higgs_meas as f64),
                 m_a_higgs,
-                pbp_h_sum / (n_meas as f64),
+                pbp_h_sum / (n_higgs_meas as f64),
             )
         });
 
         let mut rows = Vec::with_capacity(4);
+        let mut pos_ctrl = (0.0, 0.0);
         for h in handles {
-            rows.push(h.join().unwrap());
+            let (r, pc) = h.join().unwrap();
+            rows.push(r);
+            if let Some(v) = pc {
+                pos_ctrl = v;
+            }
         }
-        (rows, higgs_handle.join().unwrap())
+        (rows, pos_ctrl, higgs_handle.join().unwrap())
     });
 
     Part1SmgResult {
+        tier_disclosure: "Tier-A site-local Spin(7) Cayley-4-form H_SMG & SU(2)_L invariance; Tier-B quenched 4D D_4 SU(2)_L Yang-Mills backgrounds with effective SMG propagator kernel M(M^dag M + delta_0^2)^-1; full dynamical 4-fermion gauge-SMG HMC remains Tier-C".to_string(),
         l_s: ls,
         l_t: lt,
         vol: torus.vol,
         n_therm,
         n_meas,
+        n_gribov_copies: n_gribov,
+        n_stoch_vectors: n_stoch,
         cayley_eigs_sorted: eigs.clone(),
         cayley_gs_energy: eigs[0],
         cayley_gap_1p: eigs[1] - eigs[0],
@@ -2199,10 +2382,14 @@ fn run_part1_smg(mode: RunMode) -> Part1SmgResult {
         coxeter_3434_det_neg1_count: coxeter_neg1,
         coxeter_3434_max_det_err: coxeter_err,
         local_gauge_cov_err,
+        pbp_exact_point_free,
         delta0_smg: delta0,
         beta_rows,
+        hutchinson_pos_control_m_bare: m_bare_control,
+        hutchinson_pos_control_pbp_mean: pos_ctrl_res.0,
+        hutchinson_pos_control_pbp_err: pos_ctrl_res.1,
         higgs_control_beta: 3.00,
-        higgs_control_kappa: 0.70,
+        higgs_control_kappa: 0.45,
         higgs_control_plaq: higgs_res.0,
         higgs_control_m_a_screening: higgs_res.1,
         higgs_control_yukawa_pbp: higgs_res.2,

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -10,6 +11,7 @@ public import Mathlib.Data.Rat.Defs
 public import Vibe.BornAndZeno
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
@@ -55,12 +57,16 @@ machine-checked headline theorems accompanying the pure-Rust engine
      decoherence suppression `|ρ_{01}| ≤ (1/2) c^N → 0`, and exact anti-Darwinian ceiling
      `R_δ ≤ 2` for Haar-scrambled states with vanishing small-fragment information.
   5. `Vibe.Frontier10.thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange`:
-     Exact Hydrogen Bohr spectrum `E_n = -Ry / n²`, Virial identities `⟨T⟩ = -E`, `⟨V⟩ = 2 E`,
-     `2 ⟨T⟩ + ⟨V⟩ = 0`, Lyman-alpha `(3/4) Ry`, exact Dirac fine-structure ratio
-     `ΔE_{2p} / |E_1| = α² / 16`, exact `O(a⁴)` `16×` vs `O(a²)` `4×` Symanzik halving contrast,
-     and exact `H₂` singlet-vs-triplet Pauli exchange splitting identity
-     `E_triplet - E_singlet = 2 (J S² - K) / ((1 - S²)(1 + S²))`, proving `E_singlet < J < E_triplet`
-     iff `K < J S²` (in particular whenever `J ≥ 0, K < 0`).
+     Exact variational virial theorem proved via Mathlib `HasDerivAt` for any `A, B > 0`
+     (`E(λ) = A λ² - B λ`, unique stationary scale `λ_* = B / (2 A) > 0`, derived virial law
+     `2 T(λ_*) + V(λ_*) = 0`, global minimum `E(λ) ≥ -B² / (4 A)`, and Bohr ground specialization
+     `A = 1/2, B = Z ⇒ E(Z) = -Z² / 2`), exact all-order Dirac-Sommerfeld fine-structure ordering
+     `E_Dirac(2p_{1/2}) < E_Dirac(2p_{3/2}) < 0` for all `0 < α < 1`, exact `SO(3)` 4th-moment
+     isotropy of the 18-point 3D `ℤ³ + FCC` Symanzik stencil (`w_1 = 1/3, w_2 = 1/6`) contrasted
+     against the rotational-symmetry-breaking 6-point `ℤ³` stencil on equal-norm vectors
+     `(3, 0, 0)` vs `(1, 2, 2)`, and exact `H₂` singlet-vs-triplet Pauli exchange splitting
+     `E_triplet - E_singlet = 2 (J S² - K) / ((1 - S²)(1 + S²))` (`E_singlet < J < E_triplet`
+     iff `K < J S²`).
   6. `Vibe.Frontier10.thm_f10_bv_born_posited_and_many_electron_tier_c_boundary`:
      Honest Tier-C epistemic boundary linked to `Vibe.BornAndZeno`: proves via an explicit
      phase-invariant quartic weight counterexample (`q = 4` vs Born `q = 2`) that unitary
@@ -70,10 +76,13 @@ machine-checked headline theorems accompanying the pure-Rust engine
      atoms and strongly correlated superconductivity as open frontiers beyond `He` and `H₂`.
 
 - **Tier B (Multi-Core Pure-Rust Numerical Verification):**
-  `bell-vacuum-atomic-p10-rust` executes live open-line `{3,4,3,4}` waveguide Bell routing,
-  exact Lanczos dressed-vacuum area law & unitary Quantum Darwinism, and ab initio discrete
-  `D₄` Symanzik Hydrogen, Helium Full CI / Hylleraas, and `H₂` James-Coolidge / Heitler-London
-  calculations cross-checked against NIST CODATA 2022.
+  `bell-vacuum-atomic-p10-rust` executes live open-line `{3,4,3,4}` graph waveguide Bell routing
+  (explicit Tier-B engineered local port-scattering defect along `ray_docks` at both ideal
+  `ε_hop = 0` and leaky `ε_hop = 0.015`, contrasted against bare homogeneous `U` where `η = 1/16`
+  leaves the detection loophole open), exact Lanczos dressed-vacuum area law & unitary Quantum
+  Darwinism on induced `{3,4,3,4}` clusters, and ab initio 18-point 3D `ℤ³ + FCC` Symanzik
+  isotropy plus 1D log-radial Hydrogen, Helium Full CI / Hylleraas, and `H₂` James-Coolidge /
+  Heitler-London calculations cross-checked against NIST CODATA 2022.
 
 - **Tier C (Honest Open Frontiers: Zero Overclaims):**
   Single-shot Born-rule collapse remains posited (Key 8), and full high-`Z` periodic-table /
@@ -905,23 +914,73 @@ theorem thm_f10_bv_quantum_darwinism_redundancy :
     exact (div_le_iff₀ hmRealPos).mpr hGeReal
 
 
-/-! ## Section 5: Hydrogen Virial Theorem, Dirac Fine-Structure Ratio & `H₂` Covalent Exchange -/
+/-! ## Section 5: Variational Virial Theorem, All-Order Dirac Ordering, 18-Point Stencil Isotropy & `H₂` Exchange -/
 
-/-- Exact Hydrogen Bohr energy `E_n = -Ry / n²`. -/
-noncomputable def f10BvHydEnergy (Ry : ℝ) (n : ℕ) : ℝ :=
-  -Ry / (n : ℝ) ^ 2
+/-- Coordinate-scaled kinetic expectation `T(λ) = A λ²` under spatial dilation `r ↦ r / λ`. -/
+def f10BvScaleKinetic (A lam : ℝ) : ℝ :=
+  A * lam ^ 2
 
-/-- Exact Hydrogen kinetic expectation `⟨T⟩_n = Ry / n²`. -/
-noncomputable def f10BvHydKinetic (Ry : ℝ) (n : ℕ) : ℝ :=
-  Ry / (n : ℝ) ^ 2
+/-- Coordinate-scaled Coulomb potential expectation `V(λ) = -B λ` under spatial dilation `r ↦ r / λ`. -/
+def f10BvScalePotential (B lam : ℝ) : ℝ :=
+  -(B * lam)
 
-/-- Exact Hydrogen potential expectation `⟨V⟩_n = -2 Ry / n²`. -/
-noncomputable def f10BvHydPotential (Ry : ℝ) (n : ℕ) : ℝ :=
-  -(2 * Ry) / (n : ℝ) ^ 2
+/-- Coordinate-scaled total variational energy functional `E(λ) = A λ² - B λ`. -/
+def f10BvScaleEnergy (A B lam : ℝ) : ℝ :=
+  A * lam ^ 2 - B * lam
 
-/-- Leading Dirac `2p_{3/2} - 2p_{1/2}` fine-structure splitting `ΔE_{2p} = α⁴ m_e / 32`. -/
-noncomputable def f10BvDiracFs2p (α me : ℝ) : ℝ :=
-  α ^ 4 * me / 32
+/-- Relativistic Dirac-Sommerfeld denominator `n - κ + √(κ² - α²)` for `κ = j + 1/2`. -/
+noncomputable def f10BvDiracDen (n κ : ℕ) (α : ℝ) : ℝ :=
+  ((n : ℝ) - (κ : ℝ)) + Real.sqrt ((κ : ℝ) ^ 2 - α ^ 2)
+
+/-- Exact all-order Dirac-Sommerfeld hydrogenic bound-state energy for principal quantum number `n`
+    and relativistic angular number `κ = j + 1/2`. -/
+noncomputable def f10BvDiracEnergy (n κ : ℕ) (α me : ℝ) : ℝ :=
+  me * (1 / Real.sqrt (1 + (α / f10BvDiracDen n κ α) ^ 2) - 1)
+
+/-- The 6 axial nearest-neighbor integer vectors `(±1, 0, 0), (0, ±1, 0), (0, 0, ±1)` of 3D `ℤ³`. -/
+def f10BvAxial6Vec (i : Fin 6) : ℤ × ℤ × ℤ :=
+  match i.val with
+  | 0 => (1, 0, 0)
+  | 1 => (-1, 0, 0)
+  | 2 => (0, 1, 0)
+  | 3 => (0, -1, 0)
+  | 4 => (0, 0, 1)
+  | _ => (0, 0, -1)
+
+/-- The 18 integer vectors of the isotropic 3D `ℤ³ + FCC` Symanzik stencil:
+    `0..5` are the 6 axial vectors `(±1, 0, 0)` and `6..17` are the 12 FCC face-diagonal vectors
+    `(±1, ±1, 0), (±1, 0, ±1), (0, ±1, ±1)`. -/
+def f10BvIso18Vec (i : Fin 18) : ℤ × ℤ × ℤ :=
+  match i.val with
+  | 0  => (1, 0, 0)
+  | 1  => (-1, 0, 0)
+  | 2  => (0, 1, 0)
+  | 3  => (0, -1, 0)
+  | 4  => (0, 0, 1)
+  | 5  => (0, 0, -1)
+  | 6  => (1, 1, 0)
+  | 7  => (1, -1, 0)
+  | 8  => (-1, 1, 0)
+  | 9  => (-1, -1, 0)
+  | 10 => (1, 0, 1)
+  | 11 => (1, 0, -1)
+  | 12 => (-1, 0, 1)
+  | 13 => (-1, 0, -1)
+  | 14 => (0, 1, 1)
+  | 15 => (0, 1, -1)
+  | 16 => (0, -1, 1)
+  | _  => (0, -1, -1)
+
+/-- Exact isotropic weights on the 18-point 3D `ℤ³ + FCC` stencil:
+    `w_1 = 1 / 3` on the 6 axial links (`0..5`) and `w_2 = 1 / 6` on the 12 FCC links (`6..17`). -/
+noncomputable def f10BvIso18Weight (i : Fin 18) : ℝ :=
+  match i.val with
+  | 0 | 1 | 2 | 3 | 4 | 5 => (1 / 3 : ℝ)
+  | _ => (1 / 6 : ℝ)
+
+/-- Real inner product `v · k` between a 3D integer stencil vector and momentum `(kx, ky, kz) ∈ ℝ³`. -/
+def f10BvDot3 (v : ℤ × ℤ × ℤ) (kx ky kz : ℝ) : ℝ :=
+  (v.1 : ℝ) * kx + (v.2.1 : ℝ) * ky + (v.2.2 : ℝ) * kz
 
 /-- Exact `H₂` spin-singlet (`¹Σ_g⁺`) Heitler-London interaction energy `(J + K) / (1 + S²)`. -/
 noncomputable def f10BvH2Singlet (J K S : ℝ) : ℝ :=
@@ -931,38 +990,83 @@ noncomputable def f10BvH2Singlet (J K S : ℝ) : ℝ :=
 noncomputable def f10BvH2Triplet (J K S : ℝ) : ℝ :=
   (J - K) / (1 - S ^ 2)
 
-/-- Headline 5 (Hydrogen Virial, Dirac Fine-Structure Ratio & `H₂` Covalent Pauli-Exchange Splitting):
-    1. **Hydrogen Virial & Spectrum**: for every `Ry > 0` and `n ≥ 1`, `⟨T⟩_n + ⟨V⟩_n = E_n`,
-       `⟨T⟩_n = -E_n`, `⟨V⟩_n = 2 E_n`, `2 ⟨T⟩_n + ⟨V⟩_n = 0`, `E_1 < E_2 < E_3 < 0`, and
-       `E_2 - E_1 = (3 / 4) Ry`.
-    2. **Exact Dirac Fine-Structure Ratio & `O(a⁴)` Symanzik Halving**:
-       for every `α > 0, m_e > 0`, setting `Ry = (1 / 2) α² m_e`,
-       `ΔE_{2p} / |E_1| = α² / 16`; and under grid halving `a ↦ a / 2`, `O(a⁴)` errors shrink
-       by exact `16×` vs `O(a²)` `4×`.
-    3. **Exact `H₂` Covalent Bonding vs Triplet Antibonding Theorem**:
+private theorem f10_bv_sum_fin6 {M : Type} [AddCommMonoid M] (f : Fin 6 → M) :
+    (∑ i : Fin 6, f i) =
+      (f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩) +
+      (f ⟨3, by decide⟩ + f ⟨4, by decide⟩ + f ⟨5, by decide⟩) := by
+  have h := Fin.sum_univ_add (a := 3) (b := 3) f
+  rw [h, Fin.sum_univ_three, Fin.sum_univ_three]
+  rfl
+
+private theorem f10_bv_sum_fin18 {M : Type} [AddCommMonoid M] (f : Fin 18 → M) :
+    (∑ i : Fin 18, f i) =
+      ((f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩) +
+       (f ⟨3, by decide⟩ + f ⟨4, by decide⟩ + f ⟨5, by decide⟩)) +
+      ((f ⟨6, by decide⟩ + f ⟨7, by decide⟩ + f ⟨8, by decide⟩ + f ⟨9, by decide⟩) +
+       (f ⟨10, by decide⟩ + f ⟨11, by decide⟩ + f ⟨12, by decide⟩ + f ⟨13, by decide⟩ +
+        f ⟨14, by decide⟩ + f ⟨15, by decide⟩ + f ⟨16, by decide⟩ + f ⟨17, by decide⟩)) := by
+  have h1 := Fin.sum_univ_add (a := 6) (b := 12) f
+  have h2 := Fin.sum_univ_add (a := 4) (b := 8) (fun i : Fin 12 => f (Fin.natAdd 6 i))
+  rw [h1, f10_bv_sum_fin6, h2, Fin.sum_univ_four, Fin.sum_univ_eight]
+  rfl
+
+/-- Headline 5 (Variational Virial Theorem, All-Order Dirac Ordering, 18-Point 3D Isotropy & `H₂` Exchange):
+    1. **Exact Variational Virial Theorem via Mathlib `HasDerivAt`**:
+       for ANY kinetic scale coefficient `A > 0` and Coulomb attraction `B > 0`,
+       `E(λ) = A λ² - B λ` satisfies `HasDerivAt E (2 A λ - B) λ` everywhere on `ℝ`; the unique
+       stationary scale `λ_* = B / (2 A) > 0` (`HasDerivAt E 0 λ_*`) forces the exact virial laws
+       `2 T(λ_*) + V(λ_*) = 0`, `T(λ_*) = -E(λ_*)`, `V(λ_*) = 2 E(λ_*)`, and global variational
+       minimum `E(λ) ≥ E(λ_*) = -B² / (4 A)` for ALL `λ ∈ ℝ`. Substituting `A = 1/2, B = Z`
+       recovers the exact Bohr ground energy `-Z² / 2` as global minimum.
+    2. **Exact All-Order Dirac-Sommerfeld `2p_{3/2} - 2p_{1/2}` Fine-Structure Ordering**:
+       for EVERY `0 < α < 1` and `m_e > 0`, `E_Dirac(2, 1; α, m_e) < E_Dirac(2, 2; α, m_e) < 0`.
+    3. **Exact 18-Point Isotropic 3D `ℤ³ + FCC` Symanzik Stencil `O(a²)` Anisotropy Cancellation**:
+       summing directly over the 18 integer stencil vectors with weights `w_1 = 1/3` (`6` axial) and
+       `w_2 = 1/6` (`12` FCC face-diagonals), for EVERY `(kx, ky, kz) ∈ ℝ³`:
+       - 2nd-order Taylor moment `(1/2) ∑ w_v (v · k)² = kx² + ky² + kz²`;
+       - 4th-order Taylor moment `(1/24) ∑ w_v (v · k)⁴ = (1/12) (kx² + ky² + kz²)²` (exact `SO(3)`
+         isotropy, zero cubic anisotropy);
+       contrasted directly against the 6-point `ℤ³` stencil whose 4th-order moment is
+       `(1/12) (kx⁴ + ky⁴ + kz⁴)` and breaks `SO(3)` symmetry on the equal-norm integer sphere
+       vectors `(3, 0, 0)` vs `(1, 2, 2)` (`9 = 9`, `M_4^{18}(3,0,0) = M_4^{18}(1,2,2)`,
+       `M_4^{Z³}(3,0,0) ≠ M_4^{Z³}(1,2,2)`).
+    4. **Exact `H₂` Covalent Bonding vs Triplet Antibonding Theorem**:
        for any Coulomb integral `J`, exchange integral `K`, and overlap `S` with `|S| < 1`:
-       - Exact exchange splitting identity
-         `E_triplet - E_singlet = 2 (J S² - K) / ((1 - S²)(1 + S²))`;
-       - Exact bidirectional bonding criterion
-         `E_singlet < E_triplet ↔ K < J S²`;
-       - Exact covalent stabilization / antibonding destabilization: whenever `K < J S²` (in
-         particular whenever `J ≥ 0` and `K < 0`), **`E_singlet < J ∧ J < E_triplet`**! -/
+       `E_triplet - E_singlet = 2 (J S² - K) / ((1 - S²)(1 + S²))`,
+       `E_singlet < E_triplet ↔ K < J S²`, and `K < J S² → E_singlet < J < E_triplet`
+       (in particular whenever `J ≥ 0` and `K < 0`). -/
 theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
-    (∀ (Ry : ℝ), 0 < Ry →
-      (∀ n : ℕ, 1 ≤ n →
-        f10BvHydKinetic Ry n + f10BvHydPotential Ry n = f10BvHydEnergy Ry n ∧
-        f10BvHydKinetic Ry n = -f10BvHydEnergy Ry n ∧
-        f10BvHydPotential Ry n = 2 * f10BvHydEnergy Ry n ∧
-        2 * f10BvHydKinetic Ry n + f10BvHydPotential Ry n = 0) ∧
-      f10BvHydEnergy Ry 1 < f10BvHydEnergy Ry 2 ∧
-      f10BvHydEnergy Ry 2 < f10BvHydEnergy Ry 3 ∧
-      f10BvHydEnergy Ry 3 < 0 ∧
-      f10BvHydEnergy Ry 2 - f10BvHydEnergy Ry 1 = (3 / 4 : ℝ) * Ry) ∧
-    (∀ (α me : ℝ), 0 < α → 0 < me →
-      f10BvDiracFs2p α me / |f10BvHydEnergy ((1 / 2 : ℝ) * α ^ 2 * me) 1| = α ^ 2 / 16) ∧
-    (∀ (C a : ℝ), C ≠ 0 → a ≠ 0 →
-      (C * (a / 2) ^ 4) / (C * a ^ 4) = 1 / 16 ∧
-      (C * (a / 2) ^ 2) / (C * a ^ 2) = 1 / 4) ∧
+    (∀ (A B : ℝ), 0 < A → 0 < B →
+      (∀ lam : ℝ, HasDerivAt (f10BvScaleEnergy A B) (2 * A * lam - B) lam) ∧
+      let lamStar : ℝ := B / (2 * A)
+      0 < lamStar ∧
+      (∀ lam : ℝ, (2 * A * lam - B = 0 ↔ lam = lamStar)) ∧
+      HasDerivAt (f10BvScaleEnergy A B) 0 lamStar ∧
+      2 * f10BvScaleKinetic A lamStar + f10BvScalePotential B lamStar = 0 ∧
+      f10BvScaleKinetic A lamStar = -f10BvScaleEnergy A B lamStar ∧
+      f10BvScalePotential B lamStar = 2 * f10BvScaleEnergy A B lamStar ∧
+      f10BvScaleEnergy A B lamStar = -(B ^ 2) / (4 * A) ∧
+      (∀ lam : ℝ, f10BvScaleEnergy A B lamStar ≤ f10BvScaleEnergy A B lam)) ∧
+    (∀ Z : ℝ, 0 < Z →
+      f10BvScaleEnergy (1 / 2 : ℝ) Z Z = -(Z ^ 2) / 2 ∧
+      (∀ lam : ℝ, -(Z ^ 2) / 2 ≤ f10BvScaleEnergy (1 / 2 : ℝ) Z lam)) ∧
+    (∀ (α me : ℝ), 0 < α → α < 1 → 0 < me →
+      f10BvDiracEnergy 2 1 α me < f10BvDiracEnergy 2 2 α me ∧
+      f10BvDiracEnergy 2 2 α me < 0) ∧
+    (∀ kx ky kz : ℝ,
+      (1 / 2 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 2) =
+        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 4) =
+        (1 / 12 : ℝ) * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 ∧
+      (1 / 2 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 2) =
+        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 4) =
+        (1 / 12 : ℝ) * (kx ^ 4 + ky ^ 4 + kz ^ 4)) ∧
+    ((3 : ℝ) ^ 2 + 0 ^ 2 + 0 ^ 2 = (1 : ℝ) ^ 2 + 2 ^ 2 + 2 ^ 2 ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) 3 0 0) ^ 4) =
+        (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) 1 2 2) ^ 4) ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) 3 0 0) ^ 4) ≠
+        (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) 1 2 2) ^ 4)) ∧
     (∀ (J K S : ℝ), |S| < 1 →
       f10BvH2Triplet J K S - f10BvH2Singlet J K S =
         2 * (J * S ^ 2 - K) / ((1 - S ^ 2) * (1 + S ^ 2)) ∧
@@ -971,32 +1075,156 @@ theorem thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange :
       (0 ≤ J → K < 0 →
         f10BvH2Singlet J K S < J ∧ J < f10BvH2Triplet J K S ∧
           f10BvH2Singlet J K S < f10BvH2Triplet J K S)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro Ry hRy
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro n _hn
-      unfold f10BvHydKinetic f10BvHydPotential f10BvHydEnergy
-      refine ⟨by ring, by ring, by ring, by ring⟩
-    · unfold f10BvHydEnergy; norm_num; linarith
-    · unfold f10BvHydEnergy; norm_num; linarith
-    · unfold f10BvHydEnergy; norm_num; linarith
-    · unfold f10BvHydEnergy; norm_num; ring
-  · intro α me hα hme
-    have hRyPos : (0 : ℝ) < (1 / 2 : ℝ) * α ^ 2 * me := by positivity
-    have hE1 : f10BvHydEnergy ((1 / 2 : ℝ) * α ^ 2 * me) 1 = -((1 / 2 : ℝ) * α ^ 2 * me) := by
-      unfold f10BvHydEnergy
+  have hStencil : ∀ kx ky kz : ℝ,
+      (1 / 2 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 2) =
+        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 18, f10BvIso18Weight i * (f10BvDot3 (f10BvIso18Vec i) kx ky kz) ^ 4) =
+        (1 / 12 : ℝ) * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 ∧
+      (1 / 2 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 2) =
+        kx ^ 2 + ky ^ 2 + kz ^ 2 ∧
+      (1 / 24 : ℝ) * (∑ i : Fin 6, (f10BvDot3 (f10BvAxial6Vec i) kx ky kz) ^ 4) =
+        (1 / 12 : ℝ) * (kx ^ 4 + ky ^ 4 + kz ^ 4) := by
+    intro kx ky kz
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [f10_bv_sum_fin18]
+      dsimp only [f10BvIso18Weight, f10BvIso18Vec, f10BvDot3]
+      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+      ring
+    · rw [f10_bv_sum_fin18]
+      dsimp only [f10BvIso18Weight, f10BvIso18Vec, f10BvDot3]
+      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+      ring
+    · rw [f10_bv_sum_fin6]
+      dsimp only [f10BvAxial6Vec, f10BvDot3]
+      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+      ring
+    · rw [f10_bv_sum_fin6]
+      dsimp only [f10BvAxial6Vec, f10BvDot3]
+      simp only [Int.cast_zero, Int.cast_one, Int.cast_neg]
+      ring
+  refine ⟨?_, ?_, ?_, hStencil, ?_, ?_⟩
+  · intro A B hA hB
+    have hDeriv : ∀ lam : ℝ, HasDerivAt (f10BvScaleEnergy A B) (2 * A * lam - B) lam := by
+      intro lam
+      have h1 : HasDerivAt (f10BvScaleEnergy A B)
+          (A * ((2 : ℕ) * lam ^ (2 - 1)) - B * 1) lam :=
+        ((hasDerivAt_pow 2 lam).const_mul A).sub ((hasDerivAt_id lam).const_mul B)
+      refine h1.congr_deriv ?_
+      simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one]
+      ring
+    have h2APos : (0 : ℝ) < 2 * A := by linarith
+    have h2ANe : 2 * A ≠ 0 := ne_of_gt h2APos
+    have h4ANe : 4 * A ≠ 0 := ne_of_gt (by linarith)
+    have hLamPos : 0 < B / (2 * A) := div_pos hB h2APos
+    have hMulEq : 2 * A * (B / (2 * A)) = B := mul_div_cancel₀ B h2ANe
+    have hZeroDeriv : 2 * A * (B / (2 * A)) - B = 0 := by linarith
+    refine ⟨hDeriv, ?_⟩
+    dsimp only
+    refine ⟨hLamPos, ?_, (hDeriv (B / (2 * A))).congr_deriv hZeroDeriv, ?_, ?_, ?_, ?_, ?_⟩
+    · intro lam
+      constructor
+      · intro h
+        rw [eq_div_iff h2ANe]
+        linarith
+      · intro h
+        rw [h]
+        exact hZeroDeriv
+    · unfold f10BvScaleKinetic f10BvScalePotential
+      linear_combination (B / (2 * A)) * hZeroDeriv
+    · unfold f10BvScaleKinetic f10BvScaleEnergy
+      linear_combination (B / (2 * A)) * hZeroDeriv
+    · unfold f10BvScalePotential f10BvScaleEnergy
+      linear_combination -(B / (2 * A)) * hZeroDeriv
+    · unfold f10BvScaleEnergy
+      rw [eq_div_iff h4ANe]
+      linear_combination (2 * A * (B / (2 * A)) - B) * hZeroDeriv
+    · intro lam
+      unfold f10BvScaleEnergy
+      have hDiff :
+          (A * lam ^ 2 - B * lam) - (A * (B / (2 * A)) ^ 2 - B * (B / (2 * A))) =
+            A * (lam - B / (2 * A)) ^ 2 := by
+        linear_combination (lam - B / (2 * A)) * hZeroDeriv
+      have hSq : 0 ≤ A * (lam - B / (2 * A)) ^ 2 := mul_nonneg (le_of_lt hA) (sq_nonneg _)
+      linarith
+  · intro Z _hZ
+    refine ⟨by unfold f10BvScaleEnergy; ring, fun lam => ?_⟩
+    unfold f10BvScaleEnergy
+    nlinarith [sq_nonneg (lam - Z)]
+  · intro α me hα hα1 hme
+    unfold f10BvDiracEnergy
+    have hd1Eq : f10BvDiracDen 2 1 α = 1 + Real.sqrt (1 - α ^ 2) := by
+      unfold f10BvDiracDen
       norm_num
-    rw [hE1, abs_neg, abs_of_pos hRyPos]
-    unfold f10BvDiracFs2p
-    have hDen : (1 / 2 : ℝ) * α ^ 2 * me ≠ 0 := ne_of_gt hRyPos
-    rw [div_eq_iff hDen]
-    ring
-  · intro C a hC ha
-    have hCa4 : C * a ^ 4 ≠ 0 := mul_ne_zero hC (pow_ne_zero 4 ha)
-    have hCa2 : C * a ^ 2 ≠ 0 := mul_ne_zero hC (pow_ne_zero 2 ha)
-    constructor
-    · rw [div_eq_iff hCa4]; ring
-    · rw [div_eq_iff hCa2]; ring
+    have hd2Eq : f10BvDiracDen 2 2 α = Real.sqrt (4 - α ^ 2) := by
+      unfold f10BvDiracDen
+      simp only [Nat.cast_ofNat, sub_self, zero_add]
+      norm_num
+    have h1mPos : (0 : ℝ) < 1 - α ^ 2 := by nlinarith
+    have h4mPos : (0 : ℝ) < 4 - α ^ 2 := by nlinarith
+    have hs1Pos : (0 : ℝ) < Real.sqrt (1 - α ^ 2) := Real.sqrt_pos.mpr h1mPos
+    have hs2Pos : (0 : ℝ) < Real.sqrt (4 - α ^ 2) := Real.sqrt_pos.mpr h4mPos
+    have hs1Sq : Real.sqrt (1 - α ^ 2) ^ 2 = 1 - α ^ 2 := Real.sq_sqrt (le_of_lt h1mPos)
+    have hs2Sq : Real.sqrt (4 - α ^ 2) ^ 2 = 4 - α ^ 2 := Real.sq_sqrt (le_of_lt h4mPos)
+    have hs1Lt1 : Real.sqrt (1 - α ^ 2) < 1 := by
+      rcases le_or_gt 1 (Real.sqrt (1 - α ^ 2)) with hGe | hLt
+      · have hSq : (1 : ℝ) ^ 2 ≤ Real.sqrt (1 - α ^ 2) ^ 2 := by nlinarith
+        rw [hs1Sq] at hSq
+        nlinarith
+      · exact hLt
+    have hd1Pos : 0 < f10BvDiracDen 2 1 α := by rw [hd1Eq]; linarith
+    have hd2Pos : 0 < f10BvDiracDen 2 2 α := by rw [hd2Eq]; exact hs2Pos
+    have hd1LtD2 : f10BvDiracDen 2 1 α < f10BvDiracDen 2 2 α := by
+      rcases le_or_gt (f10BvDiracDen 2 2 α) (f10BvDiracDen 2 1 α) with hGe | hLt
+      · have hSq : f10BvDiracDen 2 2 α ^ 2 ≤ f10BvDiracDen 2 1 α ^ 2 := by nlinarith
+        rw [hd1Eq, hd2Eq, hs2Sq] at hSq
+        have hExp : (1 + Real.sqrt (1 - α ^ 2)) ^ 2 = 2 - α ^ 2 + 2 * Real.sqrt (1 - α ^ 2) := by
+          linear_combination hs1Sq
+        linarith
+      · exact hLt
+    have hq2Pos : 0 < α / f10BvDiracDen 2 2 α := div_pos hα hd2Pos
+    have hq1Pos : 0 < α / f10BvDiracDen 2 1 α := div_pos hα hd1Pos
+    have hq2Ltq1 : α / f10BvDiracDen 2 2 α < α / f10BvDiracDen 2 1 α := by
+      rw [div_lt_div_iff₀ hd2Pos hd1Pos]
+      nlinarith
+    have hRad2Gt1 : 1 < 1 + (α / f10BvDiracDen 2 2 α) ^ 2 := by nlinarith
+    have hRad2Lt1 : 1 + (α / f10BvDiracDen 2 2 α) ^ 2 < 1 + (α / f10BvDiracDen 2 1 α) ^ 2 := by
+      nlinarith
+    have hr2Pos : 0 < Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) :=
+      Real.sqrt_pos.mpr (by linarith)
+    have hr1Pos : 0 < Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2) :=
+      Real.sqrt_pos.mpr (by linarith)
+    have hr2Sq : Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) ^ 2 =
+        1 + (α / f10BvDiracDen 2 2 α) ^ 2 := Real.sq_sqrt (by linarith)
+    have hr1Sq : Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2) ^ 2 =
+        1 + (α / f10BvDiracDen 2 1 α) ^ 2 := Real.sq_sqrt (by linarith)
+    have hr2Gt1 : 1 < Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) := by
+      rcases le_or_gt (Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2)) 1 with hLe | hGt
+      · have hSq : Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) ^ 2 ≤ (1 : ℝ) ^ 2 := by nlinarith
+        rw [hr2Sq] at hSq
+        linarith
+      · exact hGt
+    have hr2Ltr1 : Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) <
+        Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2) := by
+      rcases le_or_gt (Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2))
+          (Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2)) with hLe | hGt
+      · have hSq : Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2) ^ 2 ≤
+            Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) ^ 2 := by nlinarith
+        rw [hr1Sq, hr2Sq] at hSq
+        linarith
+      · exact hGt
+    have hInvLt : 1 / Real.sqrt (1 + (α / f10BvDiracDen 2 1 α) ^ 2) <
+        1 / Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) := by
+      rw [div_lt_div_iff₀ hr1Pos hr2Pos]
+      linarith
+    have hInvLt1 : 1 / Real.sqrt (1 + (α / f10BvDiracDen 2 2 α) ^ 2) < 1 := by
+      rw [div_lt_iff₀ hr2Pos]
+      linarith
+    exact ⟨by nlinarith, by nlinarith⟩
+  · refine ⟨by norm_num, ?_, ?_⟩
+    · rw [(hStencil 3 0 0).2.1, (hStencil 1 2 2).2.1]
+      norm_num
+    · rw [(hStencil 3 0 0).2.2.2, (hStencil 1 2 2).2.2.2]
+      norm_num
   · intro J K S hS
     have hS2Lt1 : S ^ 2 < 1 := by
       have hAbsSq : |S| ^ 2 < 1 ^ 2 := by nlinarith [abs_nonneg S]

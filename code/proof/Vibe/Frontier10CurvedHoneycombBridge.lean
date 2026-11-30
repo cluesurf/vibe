@@ -48,16 +48,17 @@ verification suite (`test/verify/frontier10-curved-honeycomb-bridge.ts`).
      triangles and `0` odd cycles (`C_3, C_5, ...`) by `det(W) = (-1)^{|W|}`.
   3. `Vibe.Frontier10.thm_f10_hyperbolic_boundary_dominance_and_escape`:
      Exact hyperbolic boundary-vs-bulk ratios `456 / 481 > 17 / 18`, `8376 / 8857 > 17 / 18`,
-     all-radius `r ≥ 1` boundary dominance `|∂B_r| / |B_r| > 17 / 18`, outward `B_1` branching
-     `23 / 24 > 17 / 18`, joint `k`-particle bare-`U` return `(3 / 4)^k < 1 / 2` for all `k ≥ 3`,
-     and exact geometric escape lower bounds `p_t ≤ (1 - α)^t p_0` for any open-mesh non-trapped
-     walk with per-step escape rate `α`.
+     all-radius `r ≥ 1` boundary dominance `|∂B_r| / |B_r| > 17 / 18`, the rational inequality
+     `23 / 24 > 17 / 18`, the power bound `(3 / 4)^k < 1 / 2` for all `k ≥ 3`, and the abstract
+     geometric-decay recurrence `p (t + 1) ≤ (1 - α) * p t → p t ≤ (1 - α)^t * p 0` and
+     `p 0 - p t ≥ (1 - (1 - α)^t) * p 0` for any sequence `p : Nat → ℚ` and rate `α ≤ 1`.
   4. `Vibe.Frontier10.thm_f10_tree_mps_svd_truncation_and_wf4_invariance`:
      Exact symbolic Frobenius-norm-squared SVD truncation identity `‖M - M_χ‖_F² = ∑_{k ≥ χ} s_k²`
      over `ℚ` for arbitrary orthonormal Schmidt bases `U, V`, monotonicity in `χ`, exact recovery at
-     `r ≤ χ`, `ε`-bound certification, and exact invariance of singular values, Schmidt rank,
-     Rényi-2 purity, and truncation error under arbitrary local orthogonal gates `G_L ⊗ G_R`,
-     instantiated to all `1,152 × 1,152` pairs of `W(F_4)` matrices `(uvWF4MatQ g)ᵀ`.
+     `r ≤ χ`, `ε`-bound certification, and exact preservation of the orthonormal SVD factorization
+     (with identical singular-value vector `s`) and Frobenius-norm-squared truncation error under
+     arbitrary local orthogonal gates `G_L ⊗ G_R`, instantiated to all `1,152 × 1,152` pairs of
+     `W(F_4)` matrices `(uvWF4MatQ g)ᵀ`.
   5. `Vibe.Frontier10.thm_f10_wp1_unified_gf3_gauss_commutation`:
      Unified `WP-1` Reading-R2 `GF(3)` edge-dual triangle (`729` total states, `27`-state exact
      Gauss-invariant sector) combining closed-loop plaquette electric shifts and gauge-covariant
@@ -439,9 +440,9 @@ private theorem f10_three_quarters_pow_lt_half :
   exact hShift (k - 3)
 
 /-- Headline 3: Exact hyperbolic `{3,4,3,4}` boundary dominance (`456 / 481 > 17 / 18`,
-    `8376 / 8857 > 17 / 18`, and `|∂B_r| / |B_r| > 17 / 18` for ALL `r ≥ 1`), outward `B_1`
-    branching `23 / 24 > 17 / 18`, joint `k`-particle bare-`U` `t = 2` return `(3/4)^k < 1/2`
-    for all `k ≥ 3`, and general open-mesh non-trapped escape lower bounds. -/
+    `8376 / 8857 > 17 / 18`, and `|∂B_r| / |B_r| > 17 / 18` for ALL `r ≥ 1`), the rational
+    inequality `23 / 24 > 17 / 18`, the power inequality `(3/4)^k < 1/2` for all `k ≥ 3`, and the
+    abstract geometric-decay recurrence `p (t + 1) ≤ (1 - α) * p t → p t ≤ (1 - α)^t * p 0`. -/
 theorem thm_f10_hyperbolic_boundary_dominance_and_escape :
     ((ballShell 2 : ℚ) / (f10BallCap 2 : ℚ) > 17 / 18) ∧
     ((ballShell 3 : ℚ) / (f10BallCap 3 : ℚ) > 17 / 18) ∧
@@ -589,9 +590,10 @@ private theorem f10_orth_left_compose {m r : ℕ}
   rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Gᵀ G U, hG, Matrix.one_mul, hU]
 
 /-- Headline 4: Exact Tree-MPS SVD truncation norm error bound (`‖M - M_χ‖_F² = ∑_{k ≥ χ} s_k²`),
-    monotonicity in `χ`, exactness at `r ≤ χ`, `ε`-bound implication, and exact invariance of
-    SVD decomposition, Schmidt spectrum, and truncation error under arbitrary local orthogonal gates
-    `G_L ⊗ G_R` instantiated to all `1,152 × 1,152` pairs of `W(F_4)` matrices `(uvWF4MatQ g)ᵀ`. -/
+    monotonicity in `χ`, exactness at `r ≤ χ`, `ε`-bound implication, and exact preservation of the
+    orthonormal SVD factorization (same singular-value vector `s`) and Frobenius-norm-squared
+    truncation error under arbitrary local orthogonal gates `G_L ⊗ G_R`, instantiated to all
+    `1,152 × 1,152` pairs of `W(F_4)` matrices `(uvWF4MatQ g)ᵀ`. -/
 theorem thm_f10_tree_mps_svd_truncation_and_wf4_invariance :
     (∀ {m n r : ℕ} (U : Matrix (Fin m) (Fin r) ℚ) (V : Matrix (Fin n) (Fin r) ℚ)
         (s : Fin r → ℚ) (chi : ℕ),
