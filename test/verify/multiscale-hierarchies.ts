@@ -647,6 +647,9 @@ function buildHygieneRules(): readonly HygieneRule[] {
     { name: 'private-notes', pattern: new RegExp('\\bno' + 'te/pro' + 'ject/') },
     { name: 'private-checklist-id', pattern: new RegExp('\\bvi' + 'be-[a-z]+(?:-[a-z]+)*-\\d{4}\\b') },
     { name: 'portable-computer', pattern: new RegExp('\\blap' + 'tops?\\b', 'i') },
+    { name: 'build-mac-tag', pattern: new RegExp('\\bM' + '3\\b') },
+    { name: 'cloud-vm-tag', pattern: new RegExp('\\bdrop' + 'lets?\\b', 'i') },
+    { name: 'all-caps-brand-ban', pattern: new RegExp('\\bVI' + 'BE\\b') },
     { name: 'parent-workspace', pattern: new RegExp('\\bba' + 'se/cr' + 'ew/|\\bta' + 'sk/te' + 'rm/') },
     { name: 'worktree-path', pattern: new RegExp('\\b[A-Za-z0-9_-]+\\.work' + 'tree/') },
     { name: 'math-random-ban', pattern: new RegExp('Ma' + 'th\\.ran' + 'dom') },
@@ -688,6 +691,11 @@ function main(): void {
 
   assert(existsSync(cli.rustJsonPath), `Rust artifact not found at ${cli.rustJsonPath}`)
   const rawJson = readFileSync(cli.rustJsonPath, 'utf8')
+  const badFloatMatch = /-0\.0+(?![0-9])|\bNaN\b|\bInfinity\b/.exec(rawJson)
+  assert(
+    badFloatMatch === null,
+    `Raw JSON contains forbidden float token '${badFloatMatch?.[0] ?? ''}' at offset ${badFloatMatch?.index ?? -1}`,
+  )
   const data = JSON.parse(rawJson) as MultiscaleArtifact
 
   assert(data.engine === 'multiscale-hierarchies-rust', `Unexpected engine: ${String(data.engine)}`)

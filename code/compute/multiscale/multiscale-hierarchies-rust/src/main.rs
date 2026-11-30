@@ -4582,8 +4582,9 @@ fn run_part4_hoisting_escrow() -> HoistingReport {
     let right_raw = raw_hoist(&a, &raw_hoist(&b, &c));
     let raw_topk_non_associativity_frob = mat4_frob_diff(&left_raw, &right_raw);
 
-    // (a2) Single shared linear idempotent projector P (P^2 = P) non-associativity when P C P != P C:
-    // Define X (*)p Y = P (X Y) P. Then (A (*)p B) (*)p C = P A B P C P vs A (*)p (B (*)p C) = P A P B C P.
+    // (a2) Single shared linear idempotent projector P (P^2 = P) non-associativity witness:
+    // For two-sided X (*)p Y = P (X Y) P, (A (*)p B) (*)p C = P A B P C P vs A (*)p (B (*)p C) = P A P B C P
+    // (associator P A (B P - P B) C P != 0), paired with Lean Theorem 4's exact one-sided P C P = P C iff condition.
     let p_single: [[f64; 4]; 4] = [
         [1.0, 0.0, 0.0, 0.0],
         [0.0, 1.0, 0.0, 0.0],
@@ -5224,7 +5225,7 @@ fn fmt_f64_compact(v: f64) -> String {
     if !v.is_finite() {
         panic!("non-finite float in visual output: {v}");
     }
-    if v == 0.0 {
+    if v.abs() < 0.5e-5 {
         "0.0".to_string()
     } else {
         format!("{v:.5}")
