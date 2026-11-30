@@ -16,7 +16,7 @@
 //   --allow-smoke           Allow mode === "smoke" when verifying a fast smoke artifact.
 // =================================================================================================
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -164,6 +164,7 @@ type LoopAuditRow = {
   readonly beta: number
   readonly base_rho_diamond_1d: number
   readonly margin_1_minus_rho: number
+  readonly w_ratio: number
   readonly block_amp: number
   readonly k4_eff: number
   readonly k6_eff: number
@@ -589,12 +590,16 @@ function stripLeanComments(src: string): string {
 function main(): void {
   const cli = parseCliArgs(process.argv.slice(2))
   assert(existsSync(cli.jsonPath), `Rust JSON artifact not found: ${cli.jsonPath}`)
+  assert(
+    statSync(cli.jsonPath).isFile(),
+    `Rust JSON artifact path must be a regular file, not a directory: ${cli.jsonPath}`,
+  )
 
   const rawJson = readFileSync(cli.jsonPath, 'utf8')
 
-  // Raw JSON formatting hygiene: zero negative-zero literals, zero NaN/Infinity tokens
-  const negZeroRe = new RegExp(':\\s*' + '-0\\.0+(?:[,}\\s]|$)')
-  const nonFiniteRe = new RegExp(':\\s*(?:Na' + 'N|-?Inf' + 'inity)(?:[,}\\s]|$)')
+  // Raw JSON formatting hygiene: zero negative-zero literals, zero NaN/Infinity tokens (objects & arrays)
+  const negZeroRe = new RegExp('-0\\.0+(?![0-9])')
+  const nonFiniteRe = new RegExp('\\b(?:Na' + 'N|Inf' + 'inity)\\b')
   assert(!negZeroRe.test(rawJson), 'Raw Rust JSON contains forbidden negative-zero literal')
   assert(!nonFiniteRe.test(rawJson), 'Raw Rust JSON contains forbidden NaN/Infinity literal')
 
@@ -907,7 +912,14 @@ function main(): void {
   const su2 = mg.su2
   let su2LadderOk = su2.mass_gap_ladder.length >= 5
   for (const row of su2.mass_gap_ladder) {
-    if (row.rho_diamond_1d >= 1 || row.m_diamond_1d <= 0) su2LadderOk = false
+    const indRowRho = closed2x2DiamondPerron(row.c, row.alpha13)
+    if (
+      row.rho_diamond_1d >= 1 ||
+      row.m_diamond_1d <= 0 ||
+      Math.abs(row.rho_diamond_1d - indRowRho) >= 1e-7
+    ) {
+      su2LadderOk = false
+    }
     if (row.beta <= 0.280001 && row.m_diamond_4d <= 0) su2LadderOk = false
   }
   const d4GeomOk =
@@ -954,9 +966,17 @@ function main(): void {
   // -----------------------------------------------------------------------------------------------
   const su3 = mg.su3
   const indRhoSu3Anchor = closed2x2DiamondPerron(su3.anchor.c_target, su3.anchor.alpha13_upper)
+  const indRhoSu3LeanCert = closed2x2DiamondPerron(709 / 10000, 41 / 1000)
   let su3LadderOk = su3.mass_gap_ladder.length >= 4
   for (const row of su3.mass_gap_ladder) {
-    if (row.rho_diamond_1d >= 1 || row.m_diamond_1d <= 0) su3LadderOk = false
+    const indRowRho = closed2x2DiamondPerron(row.c, row.alpha13)
+    if (
+      row.rho_diamond_1d >= 1 ||
+      row.m_diamond_1d <= 0 ||
+      Math.abs(row.rho_diamond_1d - indRowRho) >= 1e-7
+    ) {
+      su3LadderOk = false
+    }
     if (row.beta <= 0.555001 && row.m_diamond_4d <= 0) su3LadderOk = false
   }
   const su3Ok =
@@ -966,6 +986,8 @@ function main(): void {
     su3.anchor.min_pivot > 1e-8 &&
     su3.anchor.boxes > 0 &&
     Math.abs(su3.anchor.beta - 0.5635) < 1e-9 &&
+    su3.anchor.alpha13_upper < 0.041 &&
+    indRhoSu3LeanCert < 0.995 &&
     Math.abs(su3.anchor.rho_diamond_1d_at_anchor - indRhoSu3Anchor) < 2e-8 &&
     su3.anchor.rho_diamond_1d_at_anchor < 1.0 &&
     su3.thresholds_floor6.diamond_1d >= 0.563 &&
@@ -974,6 +996,7 @@ function main(): void {
     su3.strictly_past_prev_champion &&
     su3.champion_vs_be_ratio > 2.64 &&
     su3LadderOk &&
+    data.epistemic_verdict.tier_b_verified.includes('IEEE-754') &&
     data.epistemic_verdict.tier_c_open_clay_continuum === true &&
     data.epistemic_verdict.honest_summary.includes('Clay Millennium')
 
@@ -1016,14 +1039,24 @@ function main(): void {
   for (const a of env.audits) {
     const expEps = a.margin_1_minus_rho / (a.k4_eff + a.k6_eff)
     const relErr = Math.abs(a.eps_star - expEps) / Math.max(expEps, 1e-18)
+    const envIn = a.base_rho_diamond_1d + a.test_eps_inside * (a.k4_eff + a.k6_eff)
+    const envOut = a.base_rho_diamond_1d + a.test_eps_outside * (a.k4_eff + a.k6_eff)
     if (
       a.base_rho_diamond_1d >= 1 ||
       a.margin_1_minus_rho <= 0 ||
+      a.w_ratio <= 1.0 ||
+      a.w_ratio >= 1.25 ||
+      a.block_amp <= 1.3 ||
+      a.block_amp >= 1.4 ||
       a.eps_star <= 0 ||
       relErr > 1e-4 ||
+      a.rho_inside <= a.base_rho_diamond_1d ||
       a.rho_inside >= 1 ||
+      a.rho_inside > envIn + 1e-8 ||
+      Math.abs(a.rho_inside - envIn) <= 1e-4 ||
       a.m_pert_inside <= 0 ||
       a.rho_outside < 1 ||
+      a.rho_outside >= envOut - 1e-4 ||
       !a.negative_control_breaks
     ) {
       auditsOk = false
@@ -1058,7 +1091,7 @@ function main(): void {
 
   const expectedTheorems: readonly string[] = [
     'thm_sbm_degree4_algebraic_root_exclusion',
-    'thm_sbm_depth8_schur_and_rayleigh_contraction',
+    'thm_sbm_nested_schur_and_rayleigh_contraction',
     'thm_sbm_two_plaquette_block_dobrushin_lift',
     'thm_sbm_su2_su3_block_threshold_improvement',
     'thm_sbm_nonplaquette_peierls_loop_envelope',
@@ -1067,6 +1100,15 @@ function main(): void {
   const missingTheorems = expectedTheorems.filter(
     (t) => !new RegExp(`\\btheorem\\s+${t}\\b`).test(leanCode),
   )
+  const publicTheorems: string[] = []
+  for (const line of leanCode.split('\n')) {
+    const trimmed = line.trim()
+    const match = /^(?:public\s+)?theorem\s+([A-Za-z0-9_']+)/.exec(trimmed)
+    if (match && match[1]) {
+      publicTheorems.push(match[1])
+    }
+  }
+  const hasBareImportMathlib = /^\s*(?:public\s+)?import\s+Mathlib\s*$/m.test(leanCode)
 
   // Build forbidden Lean construct patterns dynamically so this file never self-matches
   const leanForbiddenSpecs: readonly (readonly [string, RegExp])[] = [
@@ -1093,15 +1135,30 @@ function main(): void {
     leanRaw.includes('end SpectralBlockMassGap') &&
     leanRaw.includes('end Vibe') &&
     leanRaw.includes('Tier C') &&
+    leanRaw.includes('External Analytic / Measure-Theoretic Bridges Not Formalized in Lean') &&
+    !hasBareImportMathlib &&
+    publicTheorems.length === 6 &&
     missingTheorems.length === 0 &&
     leanForbiddenHits.length === 0
 
-  // Open-source hygiene scan across Lean, Rust, and TS deliverables (no self-matching literals)
+  // Open-source hygiene scan across Lean, Rust, TS, and JSON deliverables (all split to avoid self-match)
   const privateTokenPatterns: readonly (readonly [string, RegExp])[] = [
     ['abs-home-path', new RegExp('/Us' + 'ers/')],
     ['monorepo-note-path', new RegExp('note/' + 'project/')],
-    ['private-checklist-json', new RegExp('check' + 'list\\.json')],
-    ['local-mac-host', new RegExp('MacBook-' + 'Pro-2\\.local')],
+    ['private-manifest-json', new RegExp('check' + 'list\\.json')],
+    ['private-host-mb', new RegExp('Mac' + 'Book')],
+    ['private-host-mm', new RegExp('mac-' + 'mini')],
+    ['private-host-local', new RegExp('\\.lo' + 'cal\\b')],
+    ['private-host-arm', new RegExp('\\bM' + '3\\b')],
+    ['private-host-cloud', new RegExp('drop' + 'let')],
+    ['private-host-dev', new RegExp('lap' + 'top')],
+    ['unsafe-cwd-call', new RegExp('process\\.c' + 'wd\\(')],
+    ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
+    ['temp-prefix-lc', new RegExp('front' + 'ier11')],
+    ['temp-prefix-uc', new RegExp('Front' + 'ier11')],
+    ['temp-phase-tag', new RegExp('Phase ' + '11')],
+    ['temp-track-tag', new RegExp('Track ' + '11')],
+    ['temp-workpkg-tag', new RegExp('W' + 'P-')],
     ['prng-call', new RegExp('Math\\.' + 'random\\s*\\(')],
   ]
   const filesToScan: readonly (readonly [string, string])[] = [
@@ -1109,10 +1166,11 @@ function main(): void {
     ['Rust-Cargo', RUST_CARGO_PATH],
     ['Rust-Src', RUST_SRC_PATH],
     ['TS-Verifier', THIS_FILE_PATH],
+    ['Rust-JSON', cli.jsonPath],
   ]
   const hygieneViolations: string[] = []
   for (const [label, fp] of filesToScan) {
-    assert(existsSync(fp), `Expected deliverable missing: ${fp}`)
+    assert(existsSync(fp) && statSync(fp).isFile(), `Expected deliverable file missing: ${fp}`)
     const content = readFileSync(fp, 'utf8')
     for (const [ruleName, re] of privateTokenPatterns) {
       if (re.test(content)) {
@@ -1128,9 +1186,9 @@ function main(): void {
   recordGate(
     'SBM-6',
     'Hygiene/Budget',
-    'Lean 4.35.0 hygiene (6 theorems, 0 forbidden), open-source scan & runtime/RSS budget',
+    'Lean 4.35.0 hygiene (6 theorems, 0 forbidden, 0 bare Mathlib), open-source scan & runtime/RSS budget',
     leanStructureOk && hygieneViolations.length === 0 && budgetOk,
-    `theorems=${expectedTheorems.length - missingTheorems.length}/6, leanForbidden=${leanForbiddenHits.length}, hygieneHits=${hygieneViolations.length}, elapsed=${elapsedMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB`,
+    `publicTheorems=${publicTheorems.length}/6, missing=${missingTheorems.length}, bareMathlib=${hasBareImportMathlib}, leanForbidden=${leanForbiddenHits.length}, hygieneHits=${hygieneViolations.length}, elapsed=${elapsedMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB`,
   )
 
   console.log('')

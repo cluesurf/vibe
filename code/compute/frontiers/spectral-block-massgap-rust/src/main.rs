@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::env;
 use std::fs::File;
 use std::io::Write;
@@ -104,7 +104,8 @@ const PREV_SU3_CHAMP: f64 = 0.546000;
 
 #[inline]
 fn clean_zero(x: f64) -> f64 {
-    if !x.is_finite() || x.abs() < 1e-15 || x == 0.0 {
+    assert!(x.is_finite(), "non-finite float in JSON serialization");
+    if x == 0.0 {
         0.0
     } else {
         x
@@ -5133,7 +5134,7 @@ struct AlgebraicExclusionCensus {
     max_height: i64,
     bracket_lo_f64: f64,
     bracket_hi_f64: f64,
-    scanned_irreducible_by_deg: [u64; 5],
+    scanned_primitive_by_deg: [u64; 5],
     excluded_by_deg: [u64; 5],
     survivors_by_deg: [u64; 5],
     survivors_h_le_5_by_deg: [u64; 5],
@@ -5264,21 +5265,35 @@ fn factors_into_quadratics(coeffs: &[i64; 5]) -> bool {
     false
 }
 
-fn isolate_root_in_shifted_bracket(coeffs: &[i64], y_lo: f64, y_hi: f64) -> Option<f64> {
-    let f_lo = eval_poly_f64(coeffs, y_lo);
-    let f_hi = eval_poly_f64(coeffs, y_hi);
-    if (f_lo > 1e-7 && f_hi > 1e-7) || (f_lo < -1e-7 && f_hi < -1e-7) {
-        let df_lo = eval_poly_deriv_f64(coeffs, y_lo);
-        let df_hi = eval_poly_deriv_f64(coeffs, y_hi);
-        if (df_lo > 1e-7 && df_hi > 1e-7) || (df_lo < -1e-7 && df_hi < -1e-7) {
-            return None;
-        }
+fn pad_poly4(coeffs: &[i64]) -> (i64, i64, i64, i64, i64) {
+    assert!(!coeffs.is_empty() && coeffs.len() <= 5);
+    let mut p = [0i64; 5];
+    let off = 5 - coeffs.len();
+    for (i, &c) in coeffs.iter().enumerate() {
+        p[off + i] = c;
     }
+    (p[0], p[1], p[2], p[3], p[4])
+}
+
+fn isolate_root_in_shifted_bracket(coeffs: &[i64], y_lo: f64, y_hi: f64) -> Option<f64> {
+    let (a4, a3, a2, a1, a0) = pad_poly4(coeffs);
+    // Sound exact rational Taylor-midpoint exclusion on outward-rounded 10^-7 grid
+    // (d = 2*10^7 => d^4 = 1.6e29, i128-overflow-free for |a_k| <= 10^5).
+    let t_den: i128 = 10_000_000;
+    let l_num = (y_lo * 1e7).floor().max(0.0) as i128;
+    let u_num = (y_hi * 1e7).ceil().max(0.0) as i128;
+    if l_num <= u_num
+        && taylor_exclude_poly4_on_rat_bracket(a4, a3, a2, a1, a0, l_num, u_num, t_den).is_some()
+    {
+        return None;
+    }
+
     let den = BigUint::from_u64(1_000_000_000);
     let n_lo = BigUint::from_u64((y_lo * 1e9).floor().max(0.0) as u64);
     let n_hi = BigUint::from_u64((y_hi * 1e9).ceil().max(0.0) as u64);
     let s_lo = poly_sign_at_rat_big(coeffs, &n_lo, &den);
     let s_hi = poly_sign_at_rat_big(coeffs, &n_hi, &den);
+    let f_lo = eval_poly_f64(coeffs, y_lo);
     if (s_lo <= 0 && s_hi >= 0) || (s_lo >= 0 && s_hi <= 0) {
         let mut a = y_lo;
         let mut b = y_hi;
@@ -5295,26 +5310,76 @@ fn isolate_root_in_shifted_bracket(coeffs: &[i64], y_lo: f64, y_hi: f64) -> Opti
         }
         return Some(11.0 + 0.5 * (a + b));
     }
-    let df_lo = eval_poly_deriv_f64(coeffs, y_lo);
-    let df_hi = eval_poly_deriv_f64(coeffs, y_hi);
-    if (df_lo <= 0.0 && df_hi >= 0.0) || (df_lo >= 0.0 && df_hi <= 0.0) {
-        let mut a = y_lo;
-        let mut b = y_hi;
-        let mut da = df_lo;
-        for _ in 0..48 {
-            let m = 0.5 * (a + b);
-            let dm = eval_poly_deriv_f64(coeffs, m);
-            if (da <= 0.0 && dm <= 0.0) || (da >= 0.0 && dm >= 0.0) {
-                a = m;
-                da = dm;
-            } else {
-                b = m;
-            }
+
+    // Same nonzero sign at both endpoints: if P' is Taylor-certified nonzero on [L, U],
+    // then P is strictly monotone on [L, U] and cannot vanish in the interior.
+    if l_num <= u_num
+        && taylor_exclude_poly4_on_rat_bracket(0, 4 * a4, 3 * a3, 2 * a2, a1, l_num, u_num, t_den)
+            .is_some()
+    {
+        return None;
+    }
+
+    // Rare fallback when P' may vanish inside [y_lo, y_hi]: subdivide into 16 sub-brackets so
+    // closely spaced pairs of roots or interior extrema cannot be missed.
+    let n_sub = 16usize;
+    let step = (y_hi - y_lo) / (n_sub as f64);
+    for k in 0..n_sub {
+        let sa = y_lo + (k as f64) * step;
+        let sb = if k + 1 == n_sub {
+            y_hi
+        } else {
+            y_lo + ((k + 1) as f64) * step
+        };
+        let sl = (sa * 1e7).floor().max(0.0) as i128;
+        let su = (sb * 1e7).ceil().max(0.0) as i128;
+        if sl <= su
+            && taylor_exclude_poly4_on_rat_bracket(a4, a3, a2, a1, a0, sl, su, t_den).is_some()
+        {
+            continue;
         }
-        let ym = 0.5 * (a + b);
-        let fm = eval_poly_f64(coeffs, ym);
-        if (f_lo <= 0.0 && fm >= 0.0) || (f_lo >= 0.0 && fm <= 0.0) {
-            return Some(11.0 + ym);
+        let na = BigUint::from_u64((sa * 1e9).floor().max(0.0) as u64);
+        let nb = BigUint::from_u64((sb * 1e9).ceil().max(0.0) as u64);
+        let sign_a = poly_sign_at_rat_big(coeffs, &na, &den);
+        let sign_b = poly_sign_at_rat_big(coeffs, &nb, &den);
+        if (sign_a <= 0 && sign_b >= 0) || (sign_a >= 0 && sign_b <= 0) {
+            let mut a = sa;
+            let mut b = sb;
+            let mut fa = eval_poly_f64(coeffs, a);
+            for _ in 0..50 {
+                let m = 0.5 * (a + b);
+                let fm = eval_poly_f64(coeffs, m);
+                if (fa <= 0.0 && fm <= 0.0) || (fa >= 0.0 && fm >= 0.0) {
+                    a = m;
+                    fa = fm;
+                } else {
+                    b = m;
+                }
+            }
+            return Some(11.0 + 0.5 * (a + b));
+        }
+        let dfa = eval_poly_deriv_f64(coeffs, sa);
+        let dfb = eval_poly_deriv_f64(coeffs, sb);
+        if (dfa <= 0.0 && dfb >= 0.0) || (dfa >= 0.0 && dfb <= 0.0) {
+            let mut a = sa;
+            let mut b = sb;
+            let mut da = dfa;
+            for _ in 0..48 {
+                let m = 0.5 * (a + b);
+                let dm = eval_poly_deriv_f64(coeffs, m);
+                if (da <= 0.0 && dm <= 0.0) || (da >= 0.0 && dm >= 0.0) {
+                    a = m;
+                    da = dm;
+                } else {
+                    b = m;
+                }
+            }
+            let ym = 0.5 * (a + b);
+            let fm = eval_poly_f64(coeffs, ym);
+            let fsa = eval_poly_f64(coeffs, sa);
+            if (fsa <= 0.0 && fm >= 0.0) || (fsa >= 0.0 && fm <= 0.0) {
+                return Some(11.0 + ym);
+            }
         }
     }
     None
@@ -5367,7 +5432,8 @@ fn run_algebraic_exclusion_census(
         }
     }
 
-    // Degree 2: a y^2 + b y + c = 0 (irreducible over Q)
+    // Degree 2: a y^2 + b y + c = 0 (count all primitive quadratics consistently with deg 1, 3, 4;
+    // survivors track irreducible real-root quadratics in [y_lo, y_hi])
     let mut quad_4_5_m3_survives = false;
     for a in 1..=max_height {
         for b in -max_height..=max_height {
@@ -5375,6 +5441,7 @@ fn run_algebraic_exclusion_census(
                 if !is_primitive(&[a, b, c]) {
                     continue;
                 }
+                scanned[2] += 1;
                 let disc = b * b - 4 * a * c;
                 if disc <= 0 {
                     continue;
@@ -5383,7 +5450,6 @@ fn run_algebraic_exclusion_census(
                 if sq * sq == disc {
                     continue;
                 }
-                scanned[2] += 1;
                 if let Some(rx) = isolate_root_in_shifted_bracket(&[a, b, c], y_lo, y_hi) {
                     let h = a.abs().max(b.abs()).max(c.abs());
                     survivors[2] += 1;
@@ -5549,7 +5615,7 @@ fn run_algebraic_exclusion_census(
         max_height,
         bracket_lo_f64: x_lo,
         bracket_hi_f64: x_hi,
-        scanned_irreducible_by_deg: scanned,
+        scanned_primitive_by_deg: scanned,
         excluded_by_deg: excluded,
         survivors_by_deg: survivors,
         survivors_h_le_5_by_deg: survivors_h5,
@@ -5565,7 +5631,7 @@ fn run_algebraic_exclusion_census(
 
 type Vec4 = [i32; 4];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Edge4 {
     a: Vec4,
     d: usize,
@@ -5657,7 +5723,7 @@ fn canon_edge4(pos_map: &HashMap<Vec4, usize>, p: Vec4, q: Vec4) -> Edge4 {
     }
 }
 
-fn collatz_wielandt_upper(n: usize, mat: &[f64]) -> f64 {
+fn collatz_wielandt_upper_with_weights(n: usize, mat: &[f64]) -> (f64, f64) {
     let mut w = vec![1.0f64; n];
     let mut nw = vec![0.0f64; n];
     for _ in 0..260 {
@@ -5672,7 +5738,7 @@ fn collatz_wielandt_upper(n: usize, mat: &[f64]) -> f64 {
             n2 += s * s;
         }
         if n2 <= 0.0 {
-            return 0.0;
+            return (0.0, 1.0);
         }
         let inv = 1.0 / n2.sqrt();
         for v in 0..n {
@@ -5680,7 +5746,19 @@ fn collatz_wielandt_upper(n: usize, mat: &[f64]) -> f64 {
         }
     }
     let mut max_row = 0.0f64;
+    let mut w_min = f64::INFINITY;
+    let mut w_max = 0.0f64;
     for v in 0..n {
+        assert!(
+            w[v] > 0.0 && w[v].is_finite(),
+            "non-positive Perron weight in Collatz-Wielandt"
+        );
+        if w[v] < w_min {
+            w_min = w[v];
+        }
+        if w[v] > w_max {
+            w_max = w[v];
+        }
         let mut s = 0.0f64;
         let row = &mat[v * n..(v + 1) * n];
         for u in 0..n {
@@ -5691,7 +5769,11 @@ fn collatz_wielandt_upper(n: usize, mat: &[f64]) -> f64 {
             max_row = rq;
         }
     }
-    max_row * (1.0 + 1e-13)
+    (max_row * (1.0 + 1e-13), (w_max / w_min) * (1.0 + 1e-13))
+}
+
+fn collatz_wielandt_upper(n: usize, mat: &[f64]) -> f64 {
+    collatz_wielandt_upper_with_weights(n, mat).0
 }
 
 /// Exact closed-form 2-plaquette planar diamond block response coefficients (outward upper-rounded).
@@ -5703,6 +5785,12 @@ struct DiamondBlockCoeffs {
     d0a: f64,
     dba: f64,
     doa: f64,
+    rc0: f64,
+    rcp: f64,
+    rpa: f64,
+    rp0: f64,
+    rpb: f64,
+    rpo: f64,
     block_amp: f64,
 }
 
@@ -5720,6 +5808,12 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
             d0a: f64::INFINITY,
             dba: f64::INFINITY,
             doa: f64::INFINITY,
+            rc0: f64::INFINITY,
+            rcp: f64::INFINITY,
+            rpa: f64::INFINITY,
+            rp0: f64::INFINITY,
+            rpb: f64::INFINITY,
+            rpo: f64::INFINITY,
             block_amp: f64::INFINITY,
         };
     }
@@ -5736,6 +5830,12 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
             d0a: f64::INFINITY,
             dba: f64::INFINITY,
             doa: f64::INFINITY,
+            rc0: f64::INFINITY,
+            rcp: f64::INFINITY,
+            rpa: f64::INFINITY,
+            rp0: f64::INFINITY,
+            rpb: f64::INFINITY,
+            rpo: f64::INFINITY,
             block_amp: f64::INFINITY,
         };
     }
@@ -5751,6 +5851,12 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
             d0a: f64::INFINITY,
             dba: f64::INFINITY,
             doa: f64::INFINITY,
+            rc0: f64::INFINITY,
+            rcp: f64::INFINITY,
+            rpa: f64::INFINITY,
+            rp0: f64::INFINITY,
+            rpb: f64::INFINITY,
+            rpo: f64::INFINITY,
             block_amp: f64::INFINITY,
         };
     }
@@ -5760,6 +5866,12 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
     let d0a = (r0 * daa) * ulp;
     let dba = (rb * daa) * ulp;
     let doa = (g * d0a) * ulp;
+    let rc0 = (1.0 / delta0) * ulp;
+    let rcp = (g / delta0) * ulp;
+    let rpa = (1.0 / delta_p) * ulp;
+    let rp0 = (r0 / delta_p) * ulp;
+    let rpb = (rb / delta_p) * ulp;
+    let rpo = ((g * r0) / delta_p) * ulp;
     let amp_center = ((1.0 + 4.0 * g) / delta0) * ulp;
     let amp_perim = ((1.0 + r0 + rb + 2.0 * g * r0) / delta_p) * ulp;
     DiamondBlockCoeffs {
@@ -5770,8 +5882,151 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
         d0a,
         dba,
         doa,
+        rc0,
+        rcp,
+        rpa,
+        rp0,
+        rpb,
+        rpo,
         block_amp: amp_center.max(amp_perim),
     }
+}
+
+fn invert_5x5_mmatrix(a: &[[f64; 5]; 5]) -> Option<[[f64; 5]; 5]> {
+    let mut aug = [[0.0f64; 10]; 5];
+    for i in 0..5 {
+        for j in 0..5 {
+            aug[i][j] = a[i][j];
+        }
+        aug[i][5 + i] = 1.0;
+    }
+    for col in 0..5 {
+        let mut piv = col;
+        let mut best = aug[col][col].abs();
+        for r in (col + 1)..5 {
+            let v = aug[r][col].abs();
+            if v > best {
+                best = v;
+                piv = r;
+            }
+        }
+        if !best.is_finite() || best < 1e-12 {
+            return None;
+        }
+        if piv != col {
+            aug.swap(col, piv);
+        }
+        let diag = aug[col][col];
+        for j in 0..10 {
+            aug[col][j] /= diag;
+        }
+        for r in 0..5 {
+            if r == col {
+                continue;
+            }
+            let fac = aug[r][col];
+            for j in 0..10 {
+                aug[r][j] -= fac * aug[col][j];
+            }
+        }
+    }
+    let mut inv = [[0.0f64; 5]; 5];
+    for i in 0..5 {
+        for j in 0..5 {
+            let val = aug[i][5 + j];
+            if !val.is_finite() || val < -1e-12 {
+                return None;
+            }
+            inv[i][j] = val.max(0.0);
+        }
+    }
+    let mut max_res = 0.0f64;
+    for i in 0..5 {
+        let mut row_err = 0.0f64;
+        for j in 0..5 {
+            let mut s = 0.0f64;
+            for k in 0..5 {
+                s += a[i][k] * inv[k][j];
+            }
+            let target = if i == j { 1.0 } else { 0.0 };
+            row_err += (s - target).abs();
+        }
+        if row_err > max_res {
+            max_res = row_err;
+        }
+    }
+    if !max_res.is_finite() || max_res >= 1e-9 {
+        return None;
+    }
+    let pad = (1.0 / (1.0 - max_res)) * (1.0 + 1e-12);
+    for i in 0..5 {
+        for j in 0..5 {
+            inv[i][j] *= pad;
+        }
+    }
+    Some(inv)
+}
+
+/// Exact 5x5 perturbed 2-plaquette diamond block response R_pert = (I_5 - R_0 * D_int)^(-1) * R_0
+/// on ordered links [e0, a1, b1, a2, b2], incorporating:
+///   - Internal 4-link planar rhombus perimeter {a1, b1, a2, b2} cross-arm coupling q4 (all pairs),
+///   - The 4 planar rhombuses coupling center e0 to each perimeter arm {a1, b1, a2, b2} (q4),
+///   - The 2 planar A_2 6-link hexagons coupling opposite arms (a1, a2) and (b1, b2) (q6).
+fn compute_diamond_response_perturbed(
+    c: f64,
+    alpha13: f64,
+    q4: f64,
+    q6: f64,
+) -> Option<[[f64; 5]; 5]> {
+    let k = compute_diamond_coeffs(c, alpha13);
+    if !k.valid {
+        return None;
+    }
+    let r0 = [
+        [k.rc0, k.rp0, k.rp0, k.rp0, k.rp0],
+        [k.rcp, k.rpa, k.rpb, k.rpo, k.rpo],
+        [k.rcp, k.rpb, k.rpa, k.rpo, k.rpo],
+        [k.rcp, k.rpo, k.rpo, k.rpa, k.rpb],
+        [k.rcp, k.rpo, k.rpo, k.rpb, k.rpa],
+    ];
+    if q4 == 0.0 && q6 == 0.0 {
+        return Some(r0);
+    }
+    let d_int = [
+        [0.0, q4, q4, q4, q4],
+        [q4, 0.0, q4, q4 + q6, q4],
+        [q4, q4, 0.0, q4, q4 + q6],
+        [q4, q4 + q6, q4, 0.0, q4],
+        [q4, q4, q4 + q6, q4, 0.0],
+    ];
+    let mut i_minus_rd = [[0.0f64; 5]; 5];
+    for i in 0..5 {
+        let mut rd_row_sum = 0.0f64;
+        for j in 0..5 {
+            let mut s = 0.0f64;
+            for m in 0..5 {
+                s += r0[i][m] * d_int[m][j];
+            }
+            rd_row_sum += s;
+            i_minus_rd[i][j] = if i == j { 1.0 - s } else { -s };
+        }
+        if !rd_row_sum.is_finite() || rd_row_sum >= 0.99 {
+            return None;
+        }
+    }
+    let inv = invert_5x5_mmatrix(&i_minus_rd)?;
+    let mut r_pert = [[0.0f64; 5]; 5];
+    let ulp = 1.0 + 1e-13;
+    for i in 0..5 {
+        for j in 0..5 {
+            let mut s = 0.0f64;
+            for m in 0..5 {
+                s += inv[i][m] * r0[m][j];
+            }
+            r_pert[i][j] = s * ulp;
+        }
+    }
+    Some(r_pert)
 }
 
 /// Exact closed-form 2x2 Perron eigenvalue for 1D-axial URR-centered 2-plaquette planar diamonds
@@ -5795,6 +6050,19 @@ struct DiamondInc {
     u_targets: [usize; 5],
     dx_targets: [f64; 5],
     is_center_pert: bool, // true: e0 perturbed (d00, dp0, dp0, dp0, dp0); false: arm perturbed (daa, d0a, dba, doa, doa)
+}
+
+struct DiamondPertInc {
+    v: usize,
+    k_pert: usize, // 0 = e0, 1 = a1, 2 = b1, 3 = a2, 4 = b2
+    u_targets: [usize; 5],
+    dx_targets: [f64; 5],
+}
+
+struct PerturbedDiamondIncs {
+    plaq: Vec<DiamondPertInc>,
+    l4: Vec<DiamondPertInc>,
+    l6: Vec<DiamondPertInc>,
 }
 
 struct TriInc {
@@ -5823,6 +6091,7 @@ struct D4BlockSystem {
     pos_map: HashMap<Vec4, usize>,
     root_set: HashSet<Vec4>,
     n_diamonds: usize,
+    diamonds: Vec<Diamond5>,
     diamond_cov: Vec<f64>,
     diamond_cov_min: usize,
     diamond_cov_max: usize,
@@ -5959,6 +6228,7 @@ impl D4BlockSystem {
             pos_map,
             root_set,
             n_diamonds: 0,
+            diamonds: Vec::new(),
             diamond_cov: vec![0.0; n_classes],
             diamond_cov_min: 0,
             diamond_cov_max: 0,
@@ -6200,7 +6470,140 @@ impl D4BlockSystem {
             }
         }
 
+        sys.diamonds = diamonds;
         sys
+    }
+
+    fn active_loop_neighbors_of(&self, e: Edge4) -> (Vec<Edge4>, Vec<Edge4>) {
+        let p = e.a;
+        let r = self.pos_roots[e.d];
+        let q = vec4_add(p, r);
+        let mut loops4: BTreeSet<[Edge4; 4]> = BTreeSet::new();
+        let mut loops6: BTreeSet<[Edge4; 6]> = BTreeSet::new();
+        for &s in &D4_ROOTS {
+            let dp = dot4(r, s);
+            if dp == 1 {
+                for sv in [s, vec4_neg(s)] {
+                    let mut es = [
+                        canon_edge4(&self.pos_map, p, q),
+                        canon_edge4(&self.pos_map, q, vec4_add(q, sv)),
+                        canon_edge4(&self.pos_map, vec4_add(q, sv), vec4_add(p, sv)),
+                        canon_edge4(&self.pos_map, vec4_add(p, sv), p),
+                    ];
+                    es.sort();
+                    loops4.insert(es);
+                }
+                let smr = vec4_sub(s, r);
+                let v0 = p;
+                let v1 = q;
+                let v2 = vec4_add(q, s);
+                let v3 = vec4_add(p, vec4_add(s, s));
+                let v4 = vec4_add(p, vec4_add(s, smr));
+                let v5 = vec4_add(p, smr);
+                let mut es = [
+                    canon_edge4(&self.pos_map, v0, v1),
+                    canon_edge4(&self.pos_map, v1, v2),
+                    canon_edge4(&self.pos_map, v2, v3),
+                    canon_edge4(&self.pos_map, v3, v4),
+                    canon_edge4(&self.pos_map, v4, v5),
+                    canon_edge4(&self.pos_map, v5, v0),
+                ];
+                es.sort();
+                loops6.insert(es);
+            } else if dp == 0 {
+                let mut es = [
+                    canon_edge4(&self.pos_map, p, q),
+                    canon_edge4(&self.pos_map, q, vec4_add(q, s)),
+                    canon_edge4(&self.pos_map, vec4_add(q, s), vec4_add(p, s)),
+                    canon_edge4(&self.pos_map, vec4_add(p, s), p),
+                ];
+                es.sort();
+                loops4.insert(es);
+            }
+        }
+        assert_eq!(loops4.len(), 22, "expected 22 minimal planar 4-loops per D_4 edge");
+        assert_eq!(loops6.len(), 8, "expected 8 minimal planar 6-hexagons per D_4 edge");
+        let mut nbs4 = Vec::with_capacity(66);
+        for es in &loops4 {
+            for &f in es {
+                if f != e && !self.is_frozen(f) {
+                    nbs4.push(f);
+                }
+            }
+        }
+        let mut nbs6 = Vec::with_capacity(40);
+        for es in &loops6 {
+            for &f in es {
+                if f != e && !self.is_frozen(f) {
+                    nbs6.push(f);
+                }
+            }
+        }
+        (nbs4, nbs6)
+    }
+
+    fn build_perturbed_diamond_incs(&self) -> PerturbedDiamondIncs {
+        let mut plaq = Vec::new();
+        let mut l4 = Vec::new();
+        let mut l6 = Vec::new();
+        for d in &self.diamonds {
+            let edges = [d.e0, d.a1, d.b1, d.a2, d.b2];
+            let u_targets = [
+                self.class_of(d.e0),
+                self.class_of(d.a1),
+                self.class_of(d.b1),
+                self.class_of(d.a2),
+                self.class_of(d.b2),
+            ];
+            for k_pert in 0..5 {
+                let ek = edges[k_pert];
+                let mk_inc = |f: Edge4| DiamondPertInc {
+                    v: self.class_of(f),
+                    k_pert,
+                    u_targets,
+                    dx_targets: [
+                        0.5 * ((edges[0].x0_twice - f.x0_twice).abs() as f64),
+                        0.5 * ((edges[1].x0_twice - f.x0_twice).abs() as f64),
+                        0.5 * ((edges[2].x0_twice - f.x0_twice).abs() as f64),
+                        0.5 * ((edges[3].x0_twice - f.x0_twice).abs() as f64),
+                        0.5 * ((edges[4].x0_twice - f.x0_twice).abs() as f64),
+                    ],
+                };
+                for f in self.active_neighbors_of(ek) {
+                    if edges.contains(&f) {
+                        continue;
+                    }
+                    plaq.push(mk_inc(f));
+                }
+                let (nbs4, nbs6) = self.active_loop_neighbors_of(ek);
+                let mut int4 = 0usize;
+                for f in nbs4 {
+                    if edges.contains(&f) {
+                        int4 += 1;
+                    } else {
+                        l4.push(mk_inc(f));
+                    }
+                }
+                assert_eq!(
+                    int4, 4,
+                    "every diamond edge shares 4 internal planar 4-loop incidences"
+                );
+                let mut int6 = 0usize;
+                for f in nbs6 {
+                    if edges.contains(&f) {
+                        int6 += 1;
+                    } else {
+                        l6.push(mk_inc(f));
+                    }
+                }
+                let exp_int6 = if k_pert == 0 { 0 } else { 1 };
+                assert_eq!(
+                    int6, exp_int6,
+                    "unexpected internal 6-hexagon incidence count in diamond"
+                );
+            }
+        }
+        PerturbedDiamondIncs { plaq, l4, l6 }
     }
 
     fn eval_single_perron(&self, c: f64, m: f64) -> f64 {
@@ -6279,10 +6682,10 @@ impl D4BlockSystem {
         collatz_wielandt_upper(n, &g)
     }
 
-    fn eval_diamond_perron(&self, c: f64, alpha13: f64, m: f64) -> f64 {
+    fn eval_diamond_perron_with_weights(&self, c: f64, alpha13: f64, m: f64) -> (f64, f64) {
         let k = compute_diamond_coeffs(c, alpha13);
         if !k.valid {
-            return f64::INFINITY;
+            return (f64::INFINITY, f64::INFINITY);
         }
         let n = self.n_classes;
         let mut g = vec![0.0f64; n * n];
@@ -6296,6 +6699,45 @@ impl D4BlockSystem {
                 g[row_off + ui] += (weights[i] / self.diamond_cov[ui]) * (m * inc.dx_targets[i]).exp();
             }
         }
+        collatz_wielandt_upper_with_weights(n, &g)
+    }
+
+    fn eval_diamond_perron(&self, c: f64, alpha13: f64, m: f64) -> f64 {
+        self.eval_diamond_perron_with_weights(c, alpha13, m).0
+    }
+
+    fn eval_diamond_perron_perturbed(
+        &self,
+        pincs: &PerturbedDiamondIncs,
+        c: f64,
+        alpha13: f64,
+        q4: f64,
+        q6: f64,
+        m: f64,
+    ) -> f64 {
+        let r_pert = match compute_diamond_response_perturbed(c, alpha13, q4, q6) {
+            Some(r) => r,
+            None => return f64::INFINITY,
+        };
+        let n = self.n_classes;
+        let mut g = vec![0.0f64; n * n];
+        let add_list = |g: &mut [f64], list: &[DiamondPertInc], strength: f64| {
+            if strength == 0.0 {
+                return;
+            }
+            for inc in list {
+                let row_off = inc.v * n;
+                let k = inc.k_pert;
+                for i in 0..5 {
+                    let ui = inc.u_targets[i];
+                    let w_ik = r_pert[i][k] * strength;
+                    g[row_off + ui] += (w_ik / self.diamond_cov[ui]) * (m * inc.dx_targets[i]).exp();
+                }
+            }
+        };
+        add_list(&mut g, &pincs.plaq, c);
+        add_list(&mut g, &pincs.l4, q4);
+        add_list(&mut g, &pincs.l6, q6);
         collatz_wielandt_upper(n, &g)
     }
 }
@@ -8652,6 +9094,7 @@ struct LoopAuditRow {
     beta: f64,
     base_rho_diamond_1d: f64,
     margin_1_minus_rho: f64,
+    w_ratio: f64,
     block_amp: f64,
     k4_eff: f64,
     k6_eff: f64,
@@ -8843,7 +9286,7 @@ fn build_output_json(cfg: &CliConfig) -> String {
     for &(c_t, a_t) in &[
         (0.05, 0.02),
         (0.07125, 0.035),
-        (0.07090, 0.040),
+        (0.07090, 0.041),
         (0.07200, 0.036),
     ] {
         let r_closed = closed_2x2_diamond_perron(c_t, a_t);
@@ -8935,6 +9378,11 @@ fn build_output_json(cfg: &CliConfig) -> String {
     assert!(su3_anchor.ok && su3_anchor.rouche_ok, "SU(3) anchor certification failed");
     assert_eq!(su3_anchor.k2_total_dim, 155);
     assert!(su3_anchor.min_pivot > CHOLESKY_MIN_PIVOT);
+    assert!(
+        su3_anchor.alpha13_upper < 0.041,
+        "SU(3) anchor alpha13_upper={} exceeded Lean cert ceiling 41/1000",
+        su3_anchor.alpha13_upper
+    );
 
     let rho_su3_diam_1d_anchor =
         sys_1d.eval_diamond_perron(su3_anchor.c_target, su3_anchor.alpha13_upper, 0.0);
@@ -9027,27 +9475,56 @@ fn build_output_json(cfg: &CliConfig) -> String {
     let inc4 = 3 * n_4; // 66
     let inc6 = 5 * n_6; // 40
 
-    let make_loop_audit = |group: &'static str, beta: f64, c: f64, a13: f64, s_g: f64| -> LoopAuditRow {
-        let base_rho = sys_1d.eval_diamond_perron(c, a13, 0.0);
+    let pincs_1d = sys_1d.build_perturbed_diamond_incs();
+
+    let make_loop_audit = |group: &'static str,
+                           beta: f64,
+                           c: f64,
+                           a13: f64,
+                           s_g: f64,
+                           a13_at_eps: &dyn Fn(f64) -> f64|
+     -> LoopAuditRow {
+        let (base_rho, w_ratio) = sys_1d.eval_diamond_perron_with_weights(c, a13, 0.0);
         let margin = (1.0 - base_rho).max(0.0);
         let coeffs = compute_diamond_coeffs(c, a13);
-        let block_amp = coeffs.block_amp;
+        // Sound Collatz-Wielandt non-symmetric block amplification: raw L1 block amplification * (w_max / w_min)
+        let block_amp = coeffs.block_amp * w_ratio * (1.0 + 1e-12);
         let k4_eff = block_amp * (inc4 as f64) * s_g * (1.0 + 1e-12);
         let k6_eff = block_amp * (inc6 as f64) * s_g * (1.0 + 1e-12);
         let eps_star = margin / (k4_eff + k6_eff);
         let test_eps_inside = 0.5 * eps_star;
-        let rho_inside = base_rho + test_eps_inside * (k4_eff + k6_eff);
+        let q_in = test_eps_inside * s_g;
+        let a13_in = a13_at_eps(test_eps_inside);
+        // Actual perturbed 11x11 matrix spectral radius through collatz_wielandt_upper
+        // (including internal 5x5 rhombus/hexagon resolvent + external active 4-loop/6-loop incidences + shifted alpha13)
+        let rho_inside =
+            sys_1d.eval_diamond_perron_perturbed(&pincs_1d, c, a13_in, q_in, q_in, 0.0);
+        let env_inside = base_rho + test_eps_inside * (k4_eff + k6_eff);
+        assert!(
+            rho_inside.is_finite() && rho_inside < 1.0 && rho_inside <= env_inside + 1e-9,
+            "perturbed 11x11 matrix exceeded scalar Collatz-Wielandt envelope: rho_in={} env_in={}",
+            rho_inside,
+            env_inside
+        );
         let m_pert_inside = solve_mass_gap(|m| {
-            sys_1d.eval_diamond_perron(c, a13, m)
-                + test_eps_inside * (k4_eff * (3.0 * m).exp() + k6_eff * (4.0 * m).exp())
+            sys_1d.eval_diamond_perron_perturbed(&pincs_1d, c, a13_in, q_in, q_in, m)
         });
-        let test_eps_outside = 1.25 * eps_star;
-        let rho_outside = base_rho + test_eps_outside * (k4_eff + k6_eff);
+        // Non-tautological negative control: evaluate actual perturbed 11x11 matrix at 1.5 * eps_star
+        let test_eps_outside = 1.5 * eps_star;
+        let q_out = test_eps_outside * s_g;
+        let rho_outside =
+            sys_1d.eval_diamond_perron_perturbed(&pincs_1d, c, a13, q_out, q_out, 0.0);
+        assert!(
+            rho_outside.is_finite() && rho_outside >= 1.0,
+            "perturbed 11x11 negative control failed to break at 1.5*eps*: rho_out={}",
+            rho_outside
+        );
         LoopAuditRow {
             group,
             beta,
             base_rho_diamond_1d: base_rho,
             margin_1_minus_rho: margin,
+            w_ratio,
             block_amp,
             k4_eff,
             k6_eff,
@@ -9066,10 +9543,52 @@ fn build_output_json(cfg: &CliConfig) -> String {
     let (su3_c_546, su3_a13_546) = su3_anchor.mono_params(0.546000);
     let (su3_c_554, su3_a13_554) = su3_anchor.mono_params(0.554000);
     let loop_audits = vec![
-        make_loop_audit("SU(2)", 0.277274, 0.277274 / 4.0, su2_a13_277, 0.25),
-        make_loop_audit("SU(2)", 0.280000, 0.280000 / 4.0, su2_a13_280, 0.25),
-        make_loop_audit("SU(3)", 0.546000, su3_c_546, su3_a13_546, 1.0 / 6.0),
-        make_loop_audit("SU(3)", 0.554000, su3_c_554, su3_a13_554, 1.0 / 6.0),
+        make_loop_audit(
+            "SU(2)",
+            0.277274,
+            0.277274 / 4.0,
+            su2_a13_277,
+            0.25,
+            &|eps| certified_alpha13_su2_sharp(0.277274 + (30.0 / 7.0) * eps, su2_bins).0,
+        ),
+        make_loop_audit(
+            "SU(2)",
+            0.280000,
+            0.280000 / 4.0,
+            su2_a13_280,
+            0.25,
+            &|eps| certified_alpha13_su2_sharp(0.280000 + (30.0 / 7.0) * eps, su2_bins).0,
+        ),
+        make_loop_audit(
+            "SU(3)",
+            0.546000,
+            su3_c_546,
+            su3_a13_546,
+            1.0 / 6.0,
+            &|eps| {
+                let b_eff = 0.546000 + (30.0 / 7.0) * eps;
+                assert!(
+                    b_eff <= su3_anchor.beta,
+                    "SU(3) perturbed staple exceeded certified anchor beta"
+                );
+                su3_anchor.mono_params(b_eff).1
+            },
+        ),
+        make_loop_audit(
+            "SU(3)",
+            0.554000,
+            su3_c_554,
+            su3_a13_554,
+            1.0 / 6.0,
+            &|eps| {
+                let b_eff = 0.554000 + (30.0 / 7.0) * eps;
+                assert!(
+                    b_eff <= su3_anchor.beta,
+                    "SU(3) perturbed staple exceeded certified anchor beta"
+                );
+                su3_anchor.mono_params(b_eff).1
+            },
+        ),
     ];
 
     let wall_time_ms = t_total.elapsed().as_secs_f64() * 1000.0;
@@ -9216,7 +9735,7 @@ fn build_output_json(cfg: &CliConfig) -> String {
     j.push_str(&format!("      \"max_height\": {},\n", census.max_height));
     j.push_str(&format!("      \"bracket_lo_f64\": {},\n", fmt_f64(census.bracket_lo_f64, 10)));
     j.push_str(&format!("      \"bracket_hi_f64\": {},\n", fmt_f64(census.bracket_hi_f64, 10)));
-    j.push_str(&format!("      \"scanned_by_deg\": {},\n", fmt_u64_arr5(&census.scanned_irreducible_by_deg)));
+    j.push_str(&format!("      \"scanned_by_deg\": {},\n", fmt_u64_arr5(&census.scanned_primitive_by_deg)));
     j.push_str(&format!("      \"excluded_by_deg\": {},\n", fmt_u64_arr5(&census.excluded_by_deg)));
     j.push_str(&format!("      \"survivors_by_deg\": {},\n", fmt_u64_arr5(&census.survivors_by_deg)));
     j.push_str(&format!("      \"survivors_h_le_5_by_deg\": {},\n", fmt_u64_arr5(&census.survivors_h_le_5_by_deg)));
@@ -9388,11 +9907,12 @@ fn build_output_json(cfg: &CliConfig) -> String {
     for (idx, a) in loop_audits.iter().enumerate() {
         let comma = if idx + 1 < loop_audits.len() { "," } else { "" };
         j.push_str(&format!(
-            "        {{ \"group\": \"{}\", \"beta\": {}, \"base_rho_diamond_1d\": {}, \"margin_1_minus_rho\": {}, \"block_amp\": {}, \"k4_eff\": {}, \"k6_eff\": {}, \"eps_star\": {}, \"test_eps_inside\": {}, \"rho_inside\": {}, \"m_pert_inside\": {}, \"test_eps_outside\": {}, \"rho_outside\": {}, \"negative_control_breaks\": {} }}{}\n",
+            "        {{ \"group\": \"{}\", \"beta\": {}, \"base_rho_diamond_1d\": {}, \"margin_1_minus_rho\": {}, \"w_ratio\": {}, \"block_amp\": {}, \"k4_eff\": {}, \"k6_eff\": {}, \"eps_star\": {}, \"test_eps_inside\": {}, \"rho_inside\": {}, \"m_pert_inside\": {}, \"test_eps_outside\": {}, \"rho_outside\": {}, \"negative_control_breaks\": {} }}{}\n",
             a.group,
             fmt_f64(a.beta, 6),
             fmt_f64(a.base_rho_diamond_1d, 8),
             fmt_f64(a.margin_1_minus_rho, 8),
+            fmt_f64(a.w_ratio, 8),
             fmt_f64(a.block_amp, 8),
             fmt_f64(a.k4_eff, 6),
             fmt_f64(a.k6_eff, 6),
@@ -9410,8 +9930,8 @@ fn build_output_json(cfg: &CliConfig) -> String {
     j.push_str("    }\n");
     j.push_str("  },\n");
 
-    let tier_a = "Exact BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}; exact Taylor-midpoint degree<=4 polynomial exclusion; exact 4D D_4 2-plaquette planar diamond-block zero-truncation SU(2) and SU(3) mass gaps past 0.277274 and 0.546000; exact quantitative non-plaquette 4-link/6-link stability disk.";
-    let tier_b = "Height-bounded degree<=4 algebraic root census and multi-core Depth-7/3-step spectral tightening.";
+    let tier_a = "Exact arbitrary-precision BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}; exact integer Taylor-midpoint degree<=4 polynomial root exclusion; exact D_4 root combinatorics, 2-plaquette planar diamond zero-cross-coupling, and rational SU(2)/SU(3) diamond contraction certificates in Lean 4.35.0.";
+    let tier_b = "Outward-rounded IEEE-754 floating-point SU(2) global chordal W_1 interval certification and SU(3) K=2 Peter-Weyl Schur-complement Cholesky certification past 0.277274 and 0.546000; perturbed 11x11 diamond-block non-plaquette stability audit; height-bounded degree<=4 algebraic root census and multi-core Depth-7/3-step spectral tightening.";
     let honest_summary = "Tier C boundaries remain open and explicitly formalized: (1) finite-beta Dobrushin/polymer thresholds beta_* < infinity do not establish the continuum scaling limit beta -> infinity (Clay Millennium mass gap); (2) finite open rational brackets (L, U) cannot decide exact algebraicity vs transcendence of rho({3,4,3,4}).";
     j.push_str("  \"epistemic_verdict\": {\n");
     j.push_str(&format!("    \"tier_a_proved\": \"{}\",\n", json_escape(tier_a)));
@@ -9460,8 +9980,21 @@ mod tests {
         assert_eq!(fmt_f64(-1e-18, 6), "0.000000");
         assert_eq!(fmt_f64(-1e-9, 6), "0.000000");
         assert_eq!(fmt_sci(-0.0, 4), "0.0");
-        assert_eq!(fmt_sci(-1e-20, 4), "0.0");
-        assert_eq!(floor6_str(-1e-18), "0.000000");
+        assert_eq!(fmt_sci(1e-16, 4), "1.0000e-16");
+        assert_eq!(fmt_sci(-1e-20, 4), "-1.0000e-20");
+        assert_eq!(floor6_str(-0.0), "0.000000");
+    }
+
+    #[test]
+    #[should_panic(expected = "non-finite float")]
+    fn test_clean_zero_panics_on_nan() {
+        let _ = clean_zero(f64::NAN);
+    }
+
+    #[test]
+    #[should_panic(expected = "non-finite float")]
+    fn test_clean_zero_panics_on_inf() {
+        let _ = clean_zero(f64::INFINITY);
     }
 
     #[test]
@@ -9595,11 +10128,34 @@ mod tests {
 
     #[test]
     fn test_su3_diamond_rational_contraction() {
-        let r_su3 = closed_2x2_diamond_perron(0.07090, 0.040);
+        let r_su3 = closed_2x2_diamond_perron(0.07090, 0.041);
         assert!(r_su3 < 0.995);
         let sys_1d = D4BlockSystem::build(false);
-        let r11 = sys_1d.eval_diamond_perron(0.07090, 0.040, 0.0);
+        let r11 = sys_1d.eval_diamond_perron(0.07090, 0.041, 0.0);
         assert!((r_su3 - r11).abs() < 1e-11);
+    }
+
+    #[test]
+    fn test_perturbed_diamond_11x11_and_envelope() {
+        let sys_1d = D4BlockSystem::build(false);
+        let pincs = sys_1d.build_perturbed_diamond_incs();
+        let c = 0.07090;
+        let a13 = 0.041;
+        let (base_rho, w_ratio) = sys_1d.eval_diamond_perron_with_weights(c, a13, 0.0);
+        let rho0_pert = sys_1d.eval_diamond_perron_perturbed(&pincs, c, a13, 0.0, 0.0, 0.0);
+        assert!((base_rho - rho0_pert).abs() < 1e-11);
+        let coeffs = compute_diamond_coeffs(c, a13);
+        let block_amp = coeffs.block_amp * w_ratio;
+        assert!(w_ratio > 1.05 && block_amp < 1.40);
+        let s_g = 1.0 / 6.0;
+        let eps_star = (1.0 - base_rho) / (block_amp * (66.0 + 40.0) * s_g);
+        let q_in = 0.5 * eps_star * s_g;
+        let rho_in = sys_1d.eval_diamond_perron_perturbed(&pincs, c, a13, q_in, q_in, 0.0);
+        assert!(rho_in > base_rho && rho_in < 1.0);
+        assert!(rho_in <= base_rho + 0.5 * (1.0 - base_rho) + 1e-9);
+        let q_out = 1.5 * eps_star * s_g;
+        let rho_out = sys_1d.eval_diamond_perron_perturbed(&pincs, c, a13, q_out, q_out, 0.0);
+        assert!(rho_out.is_finite() && rho_out >= 1.0);
     }
 
     #[test]

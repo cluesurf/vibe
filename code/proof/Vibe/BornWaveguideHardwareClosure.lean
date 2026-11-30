@@ -6,7 +6,6 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Rat.Defs
-public import Vibe.BornAndZeno
 public import Vibe.Frontier9QualiaIndependence
 public import Vibe.Frontier10BellVacuumAtomic
 public import Vibe.Frontier10InducedUVAndQualia
@@ -20,67 +19,79 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Self-Organized Bell Waveguides, Operational Born Uniqueness, `Ba-137` Hardware Budget & Master 19-Frontier Closure
+# Vibe Theory: Parametric Bell Waveguide Bounds, Power-Law Born Uniqueness, `Ba-137` Hardware Budget & Master 19-Frontier Closure
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BornAndZeno`,
-`Vibe.Frontier9QualiaIndependence`, `Vibe.Frontier10BellVacuumAtomic`,
-`Vibe.Frontier10InducedUVAndQualia`, and `Vibe.Frontier10SpectralAlgebraicity` with six
-machine-checked headline theorems accompanying the pure-Rust engine
-(`code/compute/frontiers/born-waveguide-hw-rust/`) and fail-closed verification suite
-(`test/verify/born-waveguide-hardware.ts`).
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.Frontier9QualiaIndependence`,
+`Vibe.Frontier10BellVacuumAtomic`, `Vibe.Frontier10InducedUVAndQualia`, and
+`Vibe.Frontier10SpectralAlgebraicity` with six machine-checked headline theorems accompanying the
+pure-Rust engine (`code/compute/frontiers/born-waveguide-hw-rust/`) and fail-closed verification
+suite (`test/verify/born-waveguide-hardware.ts`).
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
 - **Tier A (Unconditional Machine-Checked Theorems Below; `0 sorry`, `0 axiom`, `0 native_decide`,
   `0 open Classical`, `0 unsafe`, `0 implemented_by`, `0 if_pos`/`if_neg`):**
   1. `Vibe.BornWaveguideHardwareClosure.thm_bwh_dressed_waveguide_eberhard_threshold`:
-     Exact algebraic routing efficiency model `η(κ, L) = (1 - ε_leak(κ))^L` with
-     `ε_leak(κ) = 1 / (1 + κ)`: proves the exact bidirectional confinement threshold
-     `η(κ, L) > τ ↔ κ > 1 / (τ^{-1/L} - 1)` for clearing Eberhard (`τ = 2 / 3`) and
-     Garg-Mermin (`τ = 2 (√2 - 1)`), strict threshold ordering `κ_Eb(L) < κ_GM(L)`, and explicit
-     separation from bare homogeneous `U` (`ε_leak = 3 / 4` per hop, `η(t = 2) = 1 / 16 < 2 / 3`,
-     both `S_GM` and `S_Eb` strictly `< 2`).
+     Parametric Effective Waveguide-Defect Bell Routing Bound (no nonlinear soliton is simulated
+     dynamically): exact algebraic routing efficiency model `η(κ, L) = (1 - ε_leak(κ))^L` with
+     per-hop parametric confinement leakage `ε_leak(κ) = 1 / (1 + κ)`. Proves the exact
+     bidirectional confinement threshold `η(κ, L) > τ ↔ κ > 1 / (τ^{-1/L} - 1)` for clearing
+     Eberhard (`τ = 2 / 3`) and Garg-Mermin (`τ = 2 (√2 - 1)`), strict threshold ordering
+     `κ_Eb(L) < κ_GM(L)`, and explicit separation from bare homogeneous `U` (`ε_leak = 3 / 4` per
+     hop, `η(t = 2) = 1 / 16 < 2 / 3`, both `S_GM` and `S_Eb` strictly `< 2`).
   2. `Vibe.BornWaveguideHardwareClosure.thm_bwh_gleason_additivity_forces_born_q2`:
-     Constructively proves over `ℝ` that any power-law probability rule
-     `P_q(c_1, ..., c_d) = |c_i|^q / ∑_j |c_j|^q` (`q > 0`) satisfying orthogonal basis-rotation
-     subspace additivity under a 2D `π / 4` Hadamard rotation on `(1, 0, 1) / √2` (contrasted
-     with the 2D subspace vector `(1, 1, 0) / √2` where all `q` trivially agree) uniquely forces
+     Power-law Born exponent uniqueness (`q = 2` within `|c_i|^q` rules) under orthogonal subspace
+     additivity (explicitly noting that full arbitrary-frame-function Gleason classification over
+     `ℂ^d` is not formalized in Lean): constructively proves over `ℝ` that any normalized
+     power-law rule `P_q(c_1, ..., c_d) = |c_i|^q / ∑_j |c_j|^q` satisfying orthogonal basis-
+     rotation subspace additivity under a 2D `π / 4` Hadamard rotation on `(1, 0, 1) / √2`
+     (contrasted with `(1, 1, 0) / √2` where all `q` trivially agree) uniquely forces
      `2^{1 - q/2} = 1 ↔ q = 2`, proving exact `SO(2)`/`O(2)` subspace invariance at `q = 2` while
-     pinpointing the exact `1 / 6` Gleason additivity defect of the phase-invariant quartic rule
+     pinpointing the exact `1 / 6` subspace-additivity defect of the phase-invariant quartic rule
      `q = 4`.
   3. `Vibe.BornWaveguideHardwareClosure.thm_bwh_ba137_slice12_native_ms_gate_budget`:
      Exact native `Ba-137` trapped-ion Mølmer-Sørensen qutrit circuit survival
-     `F(p_1, p_2) = (1 - p_1)^{g_1} (1 - p_2)^{g_2}`, exact Hoeffding
-     (`N_shots ≥ ln(2 / δ) / (2 ε^2)`) and Chebyshev (`1 / (4 δ ε^2)`) confidence bounds with
-     quadratic `1 / F^2` shot amplification, and certified numerical advantage of native `Ba-137`
-     (`g_1 = 48, g_2 = 29`) over compiled 24-qubit decompositions (`g_2 = 228` perturbation,
-     `g_2 = 758` full) across `p_2 ∈ [10^{-3}, 5 × 10^{-3}]`.
+     `F(p_1, p_2) = (1 - p_1)^{g_1} (1 - p_2)^{g_2}`, exact Hoeffding (`ln(2 / δ) / (2 ε^2)`) and
+     Chebyshev (`1 / (4 δ ε^2)`) `[0, 1]` confidence bounds for a linear fidelity witness
+     `W = |ψ_0⟩⟨ψ_0|` with quadratic `1 / F^2` shot amplification, exact `16`-axis (`8` Gell-Mann
+     axes × `2` qutrit states, union bound `δ / 16`) linearized-Jacobian tomography shot budget
+     for nonlinear von Neumann entropy contrast `ΔS`, and certified survival advantage of native
+     `Ba-137` (`g_1 = 48, g_2 = 29`) over compiled 24-qubit decompositions (`g_2 = 228`
+     perturbation, `g_2 = 758` full) across `p_2 ∈ [10^{-3}, 5 × 10^{-3}]`. (The accompanying Rust
+     noise sweep evaluates reduced 1-qutrit Petz-output benchmark states `ρ_0, ρ_4` with noiseless
+     `ΔS_0 ≈ 0.017474` nats rather than a full 12-qutrit gate-level MS simulation.)
   4. `Vibe.BornWaveguideHardwareClosure.thm_bwh_pci_valence_blinded_power_guarantee`:
-     Exact `2 × 2` balanced factorial contrast canceling `C`-even arousal confounds identically
+     Within-subject `N = 84` `2 × 2` balanced factorial design (`4` counterbalanced condition-order
+     strata of `21` subjects each, every subject completing all `4` cells so paired contrast
+     variance is strictly `σ^2 / 84`): exact `C`-even arousal confound cancellation
      (`E[A(+V) - A(-V)] = 0`), exact finite-measure variance reduction `Var(Δ̄) = σ^2 / N` for
-     uncorrelated units, exact distribution-free Cantelli one-sided tail bound
-     `P(μ - T ≥ t) ≤ v / (v + t^2)`, and certified `> 90%` detection power at `N = 84` (`21` per
-     cell) for standardized effect `d ≥ 0.75` at `α = 0.01` (and `α = 0.005`).
+     uncorrelated paired contrasts, exact distribution-free Cantelli one-sided tail bound
+     `P(μ - T ≥ t) ≤ v / (v + t^2)`, and certified `> 90%` detection power at `N ≥ 84` for the
+     registered standardized effect threshold `d ≥ 0.75` at `α = 0.01` and `α = 0.005`.
   5. `Vibe.BornWaveguideHardwareClosure.thm_bwh_global_19_frontier_status_partition`:
-     Exact formal 3-way epistemic partition theorem over `Fin 19` spanning all five physics domains
-     (Substrate `4`, QFT/SM `5`, Gravity/Cosmo `4`, Quantum/Matter `3`, Agency/Hardware `3`),
-     proving pairwise disjointness, exhaustiveness (`6 + 8 + 5 = 19`), and non-emptiness of
-     `TierA_closed`, `TierB_effective`, and `TierC_irreducible`.
+     Formal 19-entry epistemic partition bookkeeping summary over `Fin 19` spanning all five
+     physics domains (Substrate `4`, QFT/SM `5`, Gravity/Cosmo `4`, Quantum/Matter `3`,
+     Agency/Hardware `3`), transparently documented as a formal ledger partition rather than a
+     Tier-A derivation of individual frontier classifications, coupled with the cross-domain
+     threshold synthesis uniting Theorems 1–4.
   6. `Vibe.BornWaveguideHardwareClosure.thm_bwh_tier_c_irreducible_scientific_boundaries`:
-     Master Irreducible Boundaries Theorem formally uniting all five irreducible Tier-C scientific
-     boundaries: Clay continuum `β → ∞` Yang-Mills mass gap (`F-1`), exact transcendence / point
-     non-deducibility of `ρ({3,4,3,4})` (`OP4`), live physical laboratory execution (`Ba-137` ion
-     trap & `N = 84` TMS-EEG human trial), operational Born postulate (`Key 8` if
-     subspace additivity is dropped), and phenomenal polarity (`AxiomE` / Hard Problem
-     Independence, `F-5`).
+     Master Irreducible Boundaries Theorem formally uniting the five substantive Tier-C scientific
+     boundaries: 4th-power Migdal-Kadanoff bond-moving gap for continuum Yang-Mills, finite-bracket
+     non-deducibility of `ρ({3,4,3,4})`, concave-mixed entropy sign-reversal threshold on noisy
+     hardware channels, phase-invariant `q = 4` vs `q = 2` separation if subspace additivity is
+     dropped, and third-person physical isomorphism invariance across `M_pos / M_inv / M_null` plus
+     `C`-flip valence reversal (`AxiomE` / Hard Problem Independence).
 
 - **Tier B (Multi-Core Pure-Rust Numerical Verification):**
-  `code/compute/frontiers/born-waveguide-hw-rust/` runs deterministic zero-PRNG simulations
-  of `{3,4,3,4}` dressed-vacuum waveguide Bell routing across `κ ∈ [0, 200]`, operational Born
-  exponent scans `q ∈ {1, 1.5, 2, 3, 4, 6}` under `SU(3)`/Hadamard rotations, `Ba-137` native
-  qutrit MS-gate noise and shot budgets (`depolarizing + amplitude damping + crosstalk`), and
-  deterministic low-discrepancy blinded `N = 84` `2 × 2` TMS-EEG PCI-vs-valence permutation/AUC
-  analysis plus the 19-frontier closure scorecard.
+  `code/compute/frontiers/born-waveguide-hw-rust/` runs deterministic zero-PRNG simulations of
+  parametric effective waveguide-defect Bell routing on `{3,4,3,4}` geodesic rays across
+  `κ ∈ [0, 200]` (evaluating live single-side marginals and both Garg-Mermin singlet and tilted
+  Eberhard states directly on the graph state), power-law Born exponent scans
+  `q ∈ {1, 1.5, 2, 3, 4, 6}` under Hadamard, `SU(2) × {1} ⊂ SU(3)`, `DFT_3`, and `SU(9)`
+  rotations, reduced 1-qutrit `Ba-137` Petz-output noise and shot budgets (linear fidelity witness
+  + 16-axis Gell-Mann Jacobian & Fannes-Audenaert tomography), and deterministic Kronecker-Weyl
+  within-subject `N = 84` `2 × 2` TMS-EEG PCI-vs-valence permutation/AUC analysis plus the
+  19-frontier closure scorecard.
 
 - **Tier C (Honest Open Frontiers: Zero Overclaims):**
   No numerical computation can fake Clay continuum `β → ∞` non-decimated Yang-Mills control, point
@@ -230,14 +241,15 @@ private theorem bwh_inv_mul_pow (q : ℝ) (hq : q ≠ 0) (n : ℕ) :
       _ = 1 := by ring
 
 
-/-! ## Section 1: Self-Organized Dressed-Vacuum Bell Waveguide Confinement Threshold -/
+/-! ## Section 1: Parametric Effective Waveguide-Defect Bell Routing Confinement Threshold -/
 
-/-- Exact per-hop transverse leakage fraction `ε_leak(κ) = 1 / (1 + κ)` of a dressed-vacuum /
-    attractive-soliton waveguide with confinement coupling `κ ≥ 0`. -/
+/-- Exact per-hop transverse leakage fraction `ε_leak(κ) = 1 / (1 + κ)` of a parametric effective
+    waveguide-defect routing channel with confinement coupling `κ ≥ 0` (no nonlinear soliton is
+    simulated dynamically; this characterizes the required per-hop confinement bound). -/
 noncomputable def bwhLeakPerHop (κ : ℝ) : ℝ :=
   1 / (1 + κ)
 
-/-- Exact `L`-hop end-to-end waveguide routing efficiency `η(κ, L) = (1 - ε_leak(κ))^L`. -/
+/-- Exact `L`-hop end-to-end parametric waveguide routing efficiency `η(κ, L) = (1 - ε_leak(κ))^L`. -/
 noncomputable def bwhWaveguideEta (κ : ℝ) (L : ℕ) : ℝ :=
   (1 - bwhLeakPerHop κ) ^ L
 
@@ -311,9 +323,10 @@ private theorem bwh_waveguide_threshold_iff {τ κ : ℝ} {L : ℕ}
     constructor <;> intro h <;> linarith
   exact hStepA.trans (hStepB.trans hStepC)
 
-/-- **Headline 1 (Dressed-Vacuum Bell Waveguide Confinement Threshold):**
+/-- **Headline 1 (Parametric Effective Waveguide-Defect Bell Routing Bound):**
     1. Exact algebraic routing form `η(κ, L) = (κ / (1 + κ))^L` and strict monotonicity in `κ` for
-       every `L ≥ 1`.
+       every `L ≥ 1` (Tier-B effective routing model with parametric per-hop confinement `κ`;
+       no nonlinear soliton is simulated).
     2. Universal exact confinement threshold equivalence over `ℝ`: for every `0 < τ < 1`, `L ≥ 1`,
        and `κ > 0`, `η(κ, L) > τ ↔ κ > 1 / (τ^{-1/L} - 1)` with `κ_crit(τ, L) > 0`.
     3. Exact Eberhard (`τ = 2 / 3`) and Garg-Mermin (`τ = 2 (√2 - 1)`) confinement thresholds,
@@ -322,7 +335,7 @@ private theorem bwh_waveguide_threshold_iff {τ κ : ℝ} {L : ℕ}
     4. Explicit separation from bare homogeneous `U`: bare `U` (`ε_leak = 3 / 4`, effective
        `κ = 1 / 3`) suffers `η(1/3, 2) = 1 / 16 < 2 / 3` (`S_GM < 2` and `∀ r > 0, S_Eb < 2`),
        whereas at `L = 4`, intermediate confinement `κ = 10` clears Eberhard (`2/3 < η < η_GM`)
-       and strong soliton confinement `κ = 25` clears Garg-Mermin (`η > η_GM`, `S_GM > 2`). -/
+       and strong parametric confinement `κ = 25` clears Garg-Mermin (`η > η_GM`, `S_GM > 2`). -/
 theorem thm_bwh_dressed_waveguide_eberhard_threshold :
     (∀ (κ : ℝ) (L : ℕ), 0 < κ →
       0 < bwhLeakPerHop κ ∧ bwhLeakPerHop κ < 1 ∧
@@ -426,7 +439,7 @@ theorem thm_bwh_dressed_waveguide_eberhard_threshold :
       exact hF10.2.2.2.2.1.2 r (1 / 16 : ℝ) hr (by norm_num) (by norm_num)
 
 
-/-! ## Section 2: Gleason / Orthogonal Basis-Rotation Additivity Forces Born Exponent `q = 2` (`Key 8`) -/
+/-! ## Section 2: Power-Law Born Exponent Uniqueness (`q = 2` within `|c_i|^q`) under Orthogonal Subspace Additivity -/
 
 /-- Constructive real power `|x|^q` defined via `Real.exp (q * Real.log |x|)` for `x ≠ 0` and
     `0` at `x = 0`. Invariant under sign flips and complex phase rotations of `|x|`. -/
@@ -637,7 +650,10 @@ private theorem bwh_had01_vec101_prob (q : ℝ) :
             (Real.exp (-(q / 2) * Real.log 2) *
               (1 + Real.exp ((1 - q / 2) * Real.log 2))) := by ring
 
-/-- **Headline 2 (`Key 8` Operational Gleason / Subspace Additivity Uniquely Forces `q = 2`):**
+/-- **Headline 2 (Power-Law Born Exponent Uniqueness `q = 2` under Orthogonal Subspace Additivity):**
+    Scope note: this theorem proves uniqueness of `q = 2` within the normalized power-law family
+    `P_q(c)_i = |c_i|^q / ∑_j |c_j|^q` under orthogonal basis-rotation subspace additivity; full
+    arbitrary-frame-function Gleason classification over `ℂ^d` is not formalized in Lean.
     1. On the 2D subspace control `w = (1, 1, 0) / √2`, `P_q(U_H w; 0) + P_q(U_H w; 1) = 1 =
        P_q(w; 0) + P_q(w; 1)` holds trivially for EVERY `q : ℝ` (explaining why `d ≥ 3` is
        necessary).
@@ -649,10 +665,10 @@ private theorem bwh_had01_vec101_prob (q : ℝ) :
     4. At `q = 2`, `P_2` is exact squared-amplitude Born probability and preserves subspace
        probabilities identically under EVERY 2D orthogonal transformation `c^2 + s^2 = 1` on every
        nonzero vector `v ∈ ℝ^3`.
-    5. Contrast with quartic phase-invariant rules (`q = 4`): `bwhAbsPow 4` is strictly sign/phase-invariant, yet
-       violates Gleason subspace additivity on `(1, 0, 1) / √2` with exact defect
+    5. Contrast with quartic phase-invariant rules (`q = 4`): `bwhAbsPow 4` is strictly sign/phase-
+       invariant, yet violates orthogonal subspace additivity on `(1, 0, 1) / √2` with exact defect
        `P_4(U_H v; 2) - P_4(v; 2) = 1 / 6` (`≠ 0`), explaining why phase invariance alone leaves
-       `q = 4` alive whereas operational subspace additivity kills every `q ≠ 2`. -/
+       `q = 4` alive whereas subspace additivity kills every `q ≠ 2` in the power-law family. -/
 theorem thm_bwh_gleason_additivity_forces_born_q2 :
     (∀ q : ℝ,
       bwhPowerProb q (bwhHad01 bwhVec110) 0 +
@@ -792,33 +808,53 @@ theorem thm_bwh_gleason_additivity_forces_born_q2 :
 def bwhCircuitSurvival (g1 g2 : ℕ) (p1 p2 : ℝ) : ℝ :=
   (1 - p1) ^ g1 * (1 - p2) ^ g2
 
-/-- Exact Hoeffding two-sided confidence shot threshold `N_Hoeff(δ, ε) = ln(2 / δ) / (2 ε^2)`. -/
+/-- Exact Hoeffding two-sided confidence shot threshold `N_Hoeff(δ, ε) = ln(2 / δ) / (2 ε^2)` for
+    bounded `[0, 1]` linear witnesses (such as paired fidelity witness outcomes
+    `Y_k = (X_{0,k} - X_{4,k} + 1) / 2 ∈ [0, 1]`, NOT directly for nonlinear von Neumann entropy). -/
 noncomputable def bwhHoeffdingShots (δ ε : ℝ) : ℝ :=
   Real.log (2 / δ) / (2 * ε ^ 2)
 
-/-- Exact Chebyshev confidence shot threshold `N_Cheb(δ, ε) = 1 / (4 δ ε^2)` matching
-    `Vibe.BornAndZeno.thm_bz_finite_n_frequency_concentration`. -/
+/-- Exact Chebyshev confidence shot threshold `N_Cheb(δ, ε) = 1 / (4 δ ε^2)` for bounded `[0, 1]`
+    linear witnesses (matching the `1 / (4 N ε^2)` finite-`N` variance ceiling). -/
 noncomputable def bwhChebyshevShots (δ ε : ℝ) : ℝ :=
   1 / (4 * δ * ε ^ 2)
 
-/-- **Headline 3 (Native `Ba-137` Mølmer-Sørensen Gate & Shot Budget Advantage):**
+/-- Exact per-axis Hoeffding shot threshold for 8-Gell-Mann qutrit tomography across two states
+    (`16` observables of spectral range `≤ 2`, union bound `δ / 16`) with linearized Jacobian
+    entropy-contrast Lipschitz sum `L_J = L_J(ρ_0) + L_J(ρ_4) > 0` and tolerance `ε_S > 0`:
+    `η_g = ε_S / (2 √3 L_J)`, `N_axis = 2 ln(32 / δ) / η_g^2 = 24 L_J^2 ln(32 / δ) / ε_S^2`. -/
+noncomputable def bwhQutritTomoAxisShots (δ εS LJ : ℝ) : ℝ :=
+  24 * LJ ^ 2 * Real.log (32 / δ) / εS ^ 2
+
+/-- Exact total `16`-axis (`8` Gell-Mann axes × `2` qutrit states) tomography shot budget for
+    certifying nonlinear von Neumann entropy contrast `ΔS` to precision `ε_S`. -/
+noncomputable def bwhQutritTomoShots (δ εS LJ : ℝ) : ℝ :=
+  16 * bwhQutritTomoAxisShots δ εS LJ
+
+/-- **Headline 3 (Native `Ba-137` Mølmer-Sørensen Gate & Rigorous Shot Budget Advantage):**
+    Scope note: the accompanying Rust noise sweep evaluates reduced 1-qutrit Petz-output benchmark
+    states `ρ_0, ρ_4` (`ΔS_0 ≈ 0.017474` nats, linear fidelity witness `ΔW_0 = 0.0023`) under
+    circuit-level effective channels, not a full 12-qutrit gate-level MS density-matrix simulation.
     1. Exact positivity and strict gate-count dominance for `F(p_1, p_2) = (1 - p_1)^{g_1}
        (1 - p_2)^{g_2}`, with exact ratio identity
        `F(g_1a, g_2a) / F(g_1b, g_2b) = (1/(1-p_1))^{g_1b - g_1a} (1/(1-p_2))^{g_2b - g_2a}`.
     2. Exact Hoeffding (`2 exp(-2 N ε^2) ≤ δ ↔ N_Hoeff(δ, ε) ≤ N`) and Chebyshev
-       (`1 / (4 N ε^2) ≤ δ ↔ N_Cheb(δ, ε) ≤ N`) confidence shot-budget equivalences, strict
+       (`1 / (4 N ε^2) ≤ δ ↔ N_Cheb(δ, ε) ≤ N`) `[0, 1]` linear-witness shot equivalences, strict
        exponential-vs-polynomial advantage `N_Hoeff < N_Cheb` for all `0 < δ ≤ 1 / 32`, and exact
        quadratic inverse-survival shot amplification `N_Hoeff(δ, F_b ε_0) / N_Hoeff(δ, F_a ε_0) =
-       (F_a / F_b)^2`.
-    3. Certified `[[12, 1, 4]]₃` `Ba-137` (`g_1 = 48, g_2 = 29` native MS) advantage over
+       (F_a / F_b)^2` for a linear fidelity witness whose contrast scales linearly with survival `F`.
+    3. Certified `[[12, 1, 4]]₃` `Ba-137` (`g_1 = 48, g_2 = 29` native MS) survival advantage over
        compiled 24-qubit decompositions (`g_1 = 384, g_2 = 228` perturbation; `g_1 = 1024, g_2 =
        758` full) across `p_2 ∈ [10^{-3}, 5 × 10^{-3}]` with `0 ≤ p_1 ≤ p_2 / 10`:
        - Native `Ba-137` holds `F > 4 / 5` everywhere in `[10^{-3}, 5 × 10^{-3}]` (`> 96 / 100`
          at `p_2 = 10^{-3}`),
-       - Compiled 24-qubit perturbation falls `< 2 / 5` at `p_2 = 5 × 10^{-3}` (`> 2×` survival
-         and `> 4×` shot-budget penalty),
+       - Compiled 24-qubit perturbation falls `< 2 / 5` at `p_2 = 5 × 10^{-3}`,
        - Compiled 24-qubit full falls `< 1 / 2` already at `p_2 = 10^{-3}` and `< 1 / 30` at
-         `p_2 = 5 × 10^{-3}` (`> 24×` survival and `> 576×` shot-budget penalty). -/
+         `p_2 = 5 × 10^{-3}` (`> 24×` unconditional survival advantage).
+    4. Exact `16`-axis (`8` Gell-Mann observables × `2` states, union bound `δ / 16`) linearized-
+       Jacobian qutrit tomography shot-budget equivalence for nonlinear von Neumann entropy `ΔS`:
+       `32 exp(-N_axis (ε_S / (2 √3 L_J))^2 / 2) ≤ δ ↔ N_axis ≥ 24 L_J^2 ln(32 / δ) / ε_S^2`,
+       with total budget `N_tomo = 384 L_J^2 ln(32 / δ) / ε_S^2`. -/
 theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     (∀ (g1a g2a g1b g2b : ℕ) (p1 p2 : ℝ),
       0 ≤ p1 → p1 < 1 → 0 < p2 → p2 < 1 → g1a ≤ g1b → g2a < g2b →
@@ -842,8 +878,12 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
       bwhCircuitSurvival 384 228 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (2 / 5 : ℝ) ∧
       bwhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (1 / 30 : ℝ) ∧
       24 * bwhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) <
-        bwhCircuitSurvival 48 29 (5 / 10000 : ℝ) (5 / 1000 : ℝ)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+        bwhCircuitSurvival 48 29 (5 / 10000 : ℝ) (5 / 1000 : ℝ)) ∧
+    (∀ (δ εS LJ Naxis : ℝ), 0 < δ → δ < 32 → 0 < εS → 0 < LJ → 0 < Naxis →
+      (32 * Real.exp (-Naxis * (εS / (2 * Real.sqrt 3 * LJ)) ^ 2 / 2) ≤ δ ↔
+        bwhQutritTomoAxisShots δ εS LJ ≤ Naxis) ∧
+      bwhQutritTomoShots δ εS LJ = 384 * LJ ^ 2 * Real.log (32 / δ) / εS ^ 2) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro g1a g2a g1b g2b p1 p2 hp10 hp11 hp20 hp21 hg1 hg2
     have h1mp1Pos : 0 < 1 - p1 := by linarith
     have h1mp1Le1 : 1 - p1 ≤ 1 := by linarith
@@ -1128,9 +1168,72 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
         (pow_pos (by linarith only [hp2Hi, hp1Hi] : 0 < 1 - p1) 384)
       exact lt_of_le_of_lt hStep1 hStep2
     exact ⟨hBaLower p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi, hDom1, hDom2⟩
+  · intro δ εS LJ Naxis hδ0 _hδ32 hεS hLJ _hNaxis
+    have hS3Sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hEpsSqPos : 0 < εS ^ 2 := pow_pos hεS 2
+    have h12LJPos : (0 : ℝ) < 12 * LJ ^ 2 := by positivity
+    have h24LJPos : (0 : ℝ) < 24 * LJ ^ 2 := by positivity
+    have h12Ne : (12 * LJ ^ 2 : ℝ) ≠ 0 := ne_of_gt h12LJPos
+    have h24Ne : (24 * LJ ^ 2 : ℝ) ≠ 0 := ne_of_gt h24LJPos
+    have hDenSq : (2 * Real.sqrt 3 * LJ) ^ 2 = 12 * LJ ^ 2 := by
+      calc
+        (2 * Real.sqrt 3 * LJ) ^ 2 = 4 * Real.sqrt 3 ^ 2 * LJ ^ 2 := by ring
+        _ = 4 * 3 * LJ ^ 2 := by rw [hS3Sq]
+        _ = 12 * LJ ^ 2 := by ring
+    have hArgEq :
+        -Naxis * (εS / (2 * Real.sqrt 3 * LJ)) ^ 2 / 2 =
+          -(Naxis * εS ^ 2 / (24 * LJ ^ 2)) := by
+      rw [div_pow, hDenSq]
+      have hCancel :
+          (-Naxis * (εS ^ 2 / (12 * LJ ^ 2)) / 2) * (24 * LJ ^ 2) =
+            (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) * (24 * LJ ^ 2) := by
+        have hL :
+            (-Naxis * (εS ^ 2 / (12 * LJ ^ 2)) / 2) * (24 * LJ ^ 2) =
+              -Naxis * ((εS ^ 2 / (12 * LJ ^ 2)) * (12 * LJ ^ 2)) := by ring
+        have hR :
+            (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) * (24 * LJ ^ 2) =
+              -((Naxis * εS ^ 2 / (24 * LJ ^ 2)) * (24 * LJ ^ 2)) := by ring
+        rw [hL, hR, div_mul_cancel₀ _ h12Ne, div_mul_cancel₀ _ h24Ne]
+        ring
+      exact mul_right_cancel₀ h24Ne hCancel
+    have hD32Pos : 0 < δ / 32 := div_pos hδ0 (by norm_num)
+    have hLogInv : Real.log (32 / δ) = -Real.log (δ / 32) := by
+      have hInvEq : (32 / δ : ℝ) = (δ / 32)⁻¹ := by rw [inv_div]
+      rw [hInvEq, Real.log_inv]
+    constructor
+    · rw [hArgEq]
+      unfold bwhQutritTomoAxisShots
+      rw [div_le_iff₀ hEpsSqPos, hLogInv, mul_neg]
+      have hDiv32 :
+          32 * Real.exp (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) ≤ δ ↔
+            Real.exp (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) ≤ δ / 32 := by
+        constructor <;> intro h <;> linarith
+      rw [hDiv32]
+      have hExpLog :
+          Real.exp (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) ≤ δ / 32 ↔
+            Real.exp (-(Naxis * εS ^ 2 / (24 * LJ ^ 2))) ≤ Real.exp (Real.log (δ / 32)) := by
+        rw [Real.exp_log hD32Pos]
+      rw [hExpLog, bwh_exp_le_iff]
+      have hLeIff :
+          -(Real.log (δ / 32)) ≤ Naxis * εS ^ 2 / (24 * LJ ^ 2) ↔
+            -(Real.log (δ / 32)) * (24 * LJ ^ 2) ≤ Naxis * εS ^ 2 :=
+        le_div_iff₀ h24LJPos
+      have hSym :
+          -(Real.log (δ / 32)) * (24 * LJ ^ 2) = -(24 * LJ ^ 2 * Real.log (δ / 32)) := by ring
+      constructor
+      · intro h
+        have h1 : -(Real.log (δ / 32)) ≤ Naxis * εS ^ 2 / (24 * LJ ^ 2) := by linarith
+        have h2 := hLeIff.mp h1
+        rwa [hSym] at h2
+      · intro h
+        have h1 : -(Real.log (δ / 32)) * (24 * LJ ^ 2) ≤ Naxis * εS ^ 2 := by rwa [hSym]
+        have h2 := hLeIff.mpr h1
+        linarith
+    · unfold bwhQutritTomoShots bwhQutritTomoAxisShots
+      ring
 
 
-/-! ## Section 4: `2 × 2` Blinded TMS-EEG PCI-vs-Valence Power & Confound Cancellation (`F-5`) -/
+/-! ## Section 4: Within-Subject `N = 84` `2 × 2` Blinded TMS-EEG PCI-vs-Valence Power & Confound Cancellation -/
 
 /-- Balanced `2 × 2` factorial valence contrast `(1 / 2) * ((Y_{++} + Y_{+-}) - (Y_{-+} + Y_{--}))`
     averaging across high-arousal (`HA`) and low-arousal (`LA`) strata. -/
@@ -1216,19 +1319,24 @@ private theorem bwh_cantelli_bound {M : ℕ} (w T : Fin M → ℝ) (S : Finset (
   rw [hIdent] at hDivLe
   exact hDivLe
 
-/-- **Headline 4 (`F-5` Blinded `N = 84` `2 × 2` TMS-EEG Power & Arousal Cancellation):**
-    1. Balanced `2 × 2` design arithmetic (`4 × 21 = 84`) and exact `C`-even arousal confound
-       cancellation: for arbitrary baseline `μ_0`, valence slope `β_V`, and arousal levels
-       `a_HA, a_LA`, the balanced valence contrast recovers `2 β_V` identically while the arousal
-       difference `E[A(+V) - A(-V)] = 0` vanishes identically.
-    2. Exact variance reduction `Var(Δ̄) = σ^2 / N` for any `N ≥ 1` pairwise-uncorrelated units of
-       equal variance `σ^2` on any finite probability space.
+/-- **Headline 4 (Within-Subject `N = 84` `2 × 2` Blinded TMS-EEG Power & Arousal Cancellation):**
+    Experimental design: within-subject `N = 84` across all `4` factorial cells
+    `(HVHA, HVLA, LVHA, LVLA)` arranged in `4` counterbalanced condition-order strata of `21`
+    subjects each (`4 × 21 = 84`); every subject completes all `4` cells, yielding `N = 84`
+    paired contrasts `Δ_i` with sample-mean variance strictly `σ^2 / 84`.
+    1. Balanced `4 × 21 = 84` counterbalanced stratum arithmetic and exact `C`-even arousal
+       confound cancellation: for arbitrary baseline `μ_0`, valence slope `β_V`, and arousal levels
+       `a_HA, a_LA`, the balanced valence contrast recovers `2 β_V` identically while the expected
+       arousal difference `E[A(+V) - A(-V)] = 0` vanishes identically.
+    2. Exact variance reduction `Var(Δ̄) = σ^2 / N` for any `N ≥ 1` pairwise-uncorrelated within-
+       subject paired contrasts of equal variance `σ^2` on any finite probability space.
     3. Exact distribution-free finite-measure Cantelli one-sided tail bound
        `P(μ - T ≥ t) ≤ v / (v + t^2)` (requiring zero Gaussian assumption and zero `open Classical`).
-    4. Certified `> 90%` detection power guarantee: for every `N ≥ 84`, standardized effect
-       `d ≥ 3 / 4`, critical threshold `z_c ≤ 3` (strictly covering two-sided `α = 0.01`,
-       `z_{0.995} ≈ 2.576`, `t_{83, 0.995} ≈ 2.636`, and `α = 0.005`, `t_{83, 0.9975} ≈ 2.884`),
-       and ANY finite-variance sampling distribution of `Δ̄` with mean `d σ` and variance `σ^2 / N`:
+    4. Certified `> 90%` detection power guarantee: for every `N ≥ 84`, standardized paired effect
+       `d ≥ 3 / 4` (the registered design threshold `d = 0.75`), critical threshold `z_c ≤ 3`
+       (strictly covering two-sided `α = 0.01`, `t_{83, 0.995} ≈ 2.636`, and `α = 0.005`,
+       `t_{83, 0.9975} ≈ 2.884`), and ANY finite-variance sampling distribution of `Δ̄` with mean
+       `d σ` and variance `σ^2 / N`:
        - `bwhCantelliPower d z_c N > 9 / 10` (`> 90%`), and
        - every miss-event subset `S` (`∀ k ∈ S, Δ̄ k ≤ z_c σ / √N`) has `P(S) < 1 / 10`, hence
          detection power `1 - P(S) > 9 / 10` (`> 90%`). -/
@@ -1416,7 +1524,7 @@ theorem thm_bwh_pci_valence_blinded_power_guarantee :
     linarith
 
 
-/-! ## Section 5: Formal 3-Way Epistemic Partition of All 19 Physics Frontiers -/
+/-! ## Section 5: Formal 19-Frontier Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis -/
 
 /-- The five domains spanning all 19 physics frontiers of Vibe Theory. -/
 inductive BwhFrontierDomain
@@ -1447,21 +1555,28 @@ def bwhFrontierDomain (i : Fin 19) : BwhFrontierDomain :=
   else if i.val < 16 then .quantumMatter
   else .agencyHardware
 
-/-- Honest three-tier epistemic classification of all `19` physics frontiers:
+/-- Formal three-tier epistemic ledger assignment across all `19` physics frontiers (bookkeeping
+    classification audited across the five domains, not a Tier-A physics derivation of individual
+    frontier tiers):
     - `tierA` (`6` closed): `{0, 3, 4, 9, 13, 16}`
       (`0` `{3,4,3,4}` RACG/8-layer beat, `3` reversible Turing/associative universality,
        `4` `Spin(10)` 16-Weyl anomalies & `sin²θ_W = 3/8`, `9` `[[24,1,8]]₃` HaPPY & `D₄` isotropy,
-       `13` operational Born `q = 2` via Gleason additivity & `S_M` envariance,
+       `13` power-law Born exponent uniqueness `q = 2` within `|c_i|^q` under orthogonal subspace
+       additivity, `S_M` envariance & `1/N` concentration,
        `16` `ℝ[𝔽₃²]` `1+8` `ASL(2,3)` qualia decomposition & Hard-Problem independence).
     - `tierB` (`8` effective): `{2, 5, 7, 8, 10, 11, 12, 14}`
       (`2` coherent `W(F₄)` causal-foliation Lorentz bridge, `5` `D₄` YM strong-coupling + Wilson flow,
        `7` `N_f = 2+1` `D₄` QCD / SMG / modular flavor, `8` induced UV stiffness `1/g₀²` locking,
        `10` nonlinear `D₄` Regge/Pachner gravity & Sen `106/45`, `11` unimodular cosmo vs DESI/Pantheon+,
-       `12` dark sector & baryogenesis, `14` dressed-vacuum Bell waveguides, Darwinism & `H/He/H₂`).
+       `12` dark sector & baryogenesis,
+       `14` parametric waveguide-defect Bell routing bounds, Quantum Darwinism, `Z = 1..10` atoms,
+       `H₂`/`LiH`/`H₂O` covalent curves, 3D `{4,3,4}` BCS superconductivity & 4D `D₄` Navier-Stokes
+       hydrodynamics).
     - `tierC` (`5` irreducible): `{1, 6, 15, 17, 18}`
       (`1` exact transcendence of `ρ({3,4,3,4})`, `6` Clay continuum `β → ∞` YM mass gap,
-       `15` single-shot Born collapse `Key 8` if additivity dropped & high-`Z`/superconductivity,
-       `17` live physical `Ba-137` ion trap & `N = 84` human TMS-EEG execution,
+       `15` single-shot Born collapse if additivity dropped, heavy-element full-CI `Z > 10`,
+       unconventional high-`T_c` cuprate pairing & 3D continuum Navier-Stokes regularity,
+       `17` live physical `Ba-137` ion trap & within-subject `N = 84` human TMS-EEG execution,
        `18` phenomenal polarity `AxiomE`). -/
 def bwhFrontierTier (i : Fin 19) : BwhEpistemicTier :=
   match i.val with
@@ -1497,7 +1612,12 @@ def bwhTierBSet : Finset (Fin 19) :=
 def bwhTierCSet : Finset (Fin 19) :=
   Finset.univ.filter fun i => bwhFrontierTier i = .tierC
 
-/-- **Headline 5 (Master 19-Frontier 3-Way Epistemic Partition Theorem):**
+/-- **Headline 5 (Master 19-Frontier Epistemic Partition Bookkeeping & Cross-Domain Threshold Synthesis):**
+    Scope note: parts 1–6 certify the formal 19-entry epistemic ledger partition as an exact
+    bookkeeping summary (not a Tier-A physical derivation of individual frontier classifications),
+    while part 7 couples the ledger directly to the substantive mathematical threshold invariants
+    proved in Theorems 1–4 across waveguide routing, power-law Born uniqueness, `Ba-137` gate
+    survival dominance, and `N ≥ 84` Cantelli detection power.
     1. Pairwise disjointness of `bwhTierASet`, `bwhTierBSet`, and `bwhTierCSet`.
     2. Exact exhaustiveness: `bwhTierASet ∪ bwhTierBSet ∪ bwhTierCSet = Finset.univ`.
     3. Exact cardinalities and non-emptiness: `|TierA| = 6 > 0`, `|TierB| = 8 > 0`,
@@ -1505,7 +1625,8 @@ def bwhTierCSet : Finset (Fin 19) :=
     4. Exact five-domain partition counts: Substrate `4`, QFT/SM `5`, Gravity/Cosmo `4`,
        Quantum/Matter `3`, Agency/Hardware `3` (`4 + 5 + 4 + 3 + 3 = 19`), with at least one
        Tier-A closed frontier in every domain.
-    5. Exact identification of the five irreducible Tier-C frontiers `{1, 6, 15, 17, 18}`. -/
+    5. Exact identification of the five irreducible Tier-C frontiers `{1, 6, 15, 17, 18}`.
+    6. Substantive cross-domain threshold synthesis uniting Theorems 1–4. -/
 theorem thm_bwh_global_19_frontier_status_partition :
     (Disjoint bwhTierASet bwhTierBSet ∧
       Disjoint bwhTierASet bwhTierCSet ∧
@@ -1524,7 +1645,17 @@ theorem thm_bwh_global_19_frontier_status_partition :
       bwhFrontierTier ⟨6, by decide⟩ = .tierC ∧
       bwhFrontierTier ⟨15, by decide⟩ = .tierC ∧
       bwhFrontierTier ⟨17, by decide⟩ = .tierC ∧
-      bwhFrontierTier ⟨18, by decide⟩ = .tierC) := by
+      bwhFrontierTier ⟨18, by decide⟩ = .tierC) ∧
+    ((∀ L : ℕ, 1 ≤ L →
+        0 < bwhKappaCrit (2 / 3 : ℝ) L ∧
+        bwhKappaCrit (2 / 3 : ℝ) L < bwhKappaCrit Vibe.Frontier10.f10BvEtaGm L) ∧
+      (∀ q : ℝ,
+        bwhPowerProb q (bwhHad01 bwhVec101) 2 = bwhPowerProb q bwhVec101 2 ↔ q = 2) ∧
+      (∀ p1 p2 : ℝ, (1 / 1000 : ℝ) ≤ p2 → p2 ≤ (5 / 1000 : ℝ) → 0 ≤ p1 → p1 ≤ p2 / 10 →
+        bwhCircuitSurvival 1024 758 p1 p2 < bwhCircuitSurvival 384 228 p1 p2 ∧
+        bwhCircuitSurvival 384 228 p1 p2 < bwhCircuitSurvival 48 29 p1 p2) ∧
+      (∀ (N : ℕ) (d zc : ℝ), 84 ≤ N → (3 / 4 : ℝ) ≤ d → zc ≤ 3 →
+        (9 / 10 : ℝ) < bwhCantelliPower d zc N)) := by
   have hDisjAB : Disjoint bwhTierASet bwhTierBSet := by
     rw [Finset.disjoint_left]
     intro i ha hb
@@ -1551,39 +1682,51 @@ theorem thm_bwh_global_19_frontier_status_partition :
   have hCardA : bwhTierASet.card = 6 := by decide
   have hCardB : bwhTierBSet.card = 8 := by decide
   have hCardC : bwhTierCSet.card = 5 := by decide
+  have h1 := thm_bwh_dressed_waveguide_eberhard_threshold
+  have h2 := thm_bwh_gleason_additivity_forces_born_q2
+  have h3 := thm_bwh_ba137_slice12_native_ms_gate_budget
+  have h4 := thm_bwh_pci_valence_blinded_power_guarantee
   refine ⟨⟨hDisjAB, hDisjAC, hDisjBC⟩, hUnion,
-    ⟨hCardA, hCardB, hCardC, by omega, by omega, by omega, by omega⟩, by decide, ?_, by decide⟩
-  intro d
-  cases d with
-  | substrate => exact ⟨⟨0, by decide⟩, by decide, by decide⟩
-  | qftSm => exact ⟨⟨4, by decide⟩, by decide, by decide⟩
-  | gravityCosmo => exact ⟨⟨9, by decide⟩, by decide, by decide⟩
-  | quantumMatter => exact ⟨⟨13, by decide⟩, by decide, by decide⟩
-  | agencyHardware => exact ⟨⟨16, by decide⟩, by decide, by decide⟩
+    ⟨hCardA, hCardB, hCardC, by omega, by omega, by omega, by omega⟩, by decide, ?_, by decide,
+    ⟨?_, ?_, ?_, h4.2.2.2.1⟩⟩
+  · intro d
+    cases d with
+    | substrate => exact ⟨⟨0, by decide⟩, by decide, by decide⟩
+    | qftSm => exact ⟨⟨4, by decide⟩, by decide, by decide⟩
+    | gravityCosmo => exact ⟨⟨9, by decide⟩, by decide, by decide⟩
+    | quantumMatter => exact ⟨⟨13, by decide⟩, by decide, by decide⟩
+    | agencyHardware => exact ⟨⟨16, by decide⟩, by decide, by decide⟩
+  · intro L hL
+    exact ⟨(h1.2.2.1 (2 / 3 : ℝ) 1 L (by norm_num) (by norm_num) hL (by norm_num)).1,
+      (h1.2.2.2.1 L hL).1⟩
+  · intro q
+    exact (h2.2.2.1 q).1.trans (h2.2.2.1 q).2.1
+  · intro p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi
+    have hS := h3.2.2.2.2.1.1 p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi
+    exact ⟨hS.2.2, hS.2.1⟩
 
 
 /-! ## Section 6: Master Irreducible Scientific Boundaries Theorem (`Tier C`) -/
 
 /-- **Headline 6 (Master Irreducible Tier-C Scientific Boundaries Theorem):**
-    Formally unites all five irreducible Tier-C boundaries that no numerical simulation can fake,
-    directly linked to the 5 Tier-C frontiers in `thm_bwh_global_19_frontier_status_partition`:
-    1. **Clay Continuum `β → ∞` Yang-Mills Mass Gap (`F-1`, Frontier 6):**
-       Every finite lattice cutoff `β_max` is strictly exceeded by larger couplings `β > β_max`,
-       and every non-constant gauge Boltzmann weight opens a strictly positive 4th-power
+    Formally unites the five substantive irreducible Tier-C boundaries that no numerical simulation
+    can fake, directly linked to the 5 Tier-C frontiers in
+    `thm_bwh_global_19_frontier_status_partition`:
+    1. **Clay Continuum `β → ∞` Yang-Mills Mass Gap (Frontier 6):**
+       Every non-constant gauge Boltzmann weight opens a strictly positive 4th-power
        Migdal-Kadanoff bond-moving gap (`∑ w_i f_i^4 - (∑ w_i f_i)^4 > 0`).
-    2. **Exact Transcendence / Point Non-Deducibility of `ρ({3,4,3,4})` (`OP4`, Frontier 1):**
+    2. **Exact Transcendence / Point Non-Deducibility of `ρ({3,4,3,4})` (Frontier 1):**
        No finite-depth rational enclosure `(L, U)` (`L < U`) can deduce rationality, irrationality,
        or a unique point value `ρ = x_0` without an analytic theorem beyond finite brackets.
-    3. **Live Physical Laboratory Execution (`Ba-137` Ion Trap & `N = 84` Human TMS-EEG,
-       Frontier 17):**
-       Every noisy `[[12, 1, 4]]₃` concave-mixed channel admits a sign-reversal infidelity `p_crit`
-       (`ΔS_PA < 0`), and every finite physical sample `N ≥ 1` retains a strictly positive sampling
-       variance floor `σ^2 / N > 0` that only live hardware/human acquisition can measure.
-    4. **Operational Born Postulate (`Key 8` if Subspace Additivity Is Dropped, Frontier 15):**
+    3. **Noisy Hardware Concave-Entropy Sign-Reversal Boundary (Frontier 17):**
+       Every noisy `[[12, 1, 4]]₃` concave-mixed channel admits a sign-reversal infidelity `p ∈ (0, 1)`
+       driving `ΔS_PA < 0`, marking the hard hardware noise ceiling that only physical laboratory
+       execution can clear.
+    4. **Operational Born Postulate if Subspace Additivity Is Dropped (Frontier 15):**
        Without orthogonal basis-rotation additivity (`thm_bwh_gleason_additivity_forces_born_q2`),
        phase invariance alone admits strictly distinct normalized rules (`q = 4` vs `q = 2` on every
-       unequal pair `0 < a < b`), and single-shot collapse remains posited.
-    5. **Phenomenal Polarity (`AxiomE` / Hard Problem Independence, `F-5`, Frontier 18):**
+       unequal pair `0 < a < b`), while subspace additivity isolates `q = 4`'s exact `1 / 6` defect.
+    5. **Phenomenal Polarity (`AxiomE` / Hard Problem Independence, Frontier 18):**
        Every third-person isomorphism-invariant physical theory agrees identically across `M_pos`,
        inverted-qualia `M_inv`, and zero-qualia `M_null`, while `C`-flip `-v` on `ℝ[𝔽₃²]` reverses
        valence (`V(-v) = -V(v) ≠ V(v)`).
@@ -1591,24 +1734,23 @@ theorem thm_bwh_global_19_frontier_status_partition :
        The five irreducible Tier-C frontiers (`|TierC| = 5`) complete the exact `6 + 8 + 5 = 19`
        epistemic partition. -/
 theorem thm_bwh_tier_c_irreducible_scientific_boundaries :
-    ((∀ βMax : ℝ, ∃ β : ℝ, βMax < β ∧ 0 < β) ∧
-      (∀ (m : ℕ) (w f : Fin m → ℝ),
-        (∀ i : Fin m, 0 ≤ w i) → (∑ i : Fin m, w i = 1) →
-        (∃ i j : Fin m, 0 < w i ∧ 0 < w j ∧ f i ≠ f j) →
-        0 < (∑ i : Fin m, w i * (f i) ^ 4) - (∑ i : Fin m, w i * f i) ^ 4)) ∧
+    (∀ (m : ℕ) (w f : Fin m → ℝ),
+      (∀ i : Fin m, 0 ≤ w i) → (∑ i : Fin m, w i = 1) →
+      (∃ i j : Fin m, 0 < w i ∧ 0 < w j ∧ f i ≠ f j) →
+      0 < (∑ i : Fin m, w i * (f i) ^ 4) - (∑ i : Fin m, w i * f i) ^ 4) ∧
     (∀ L U : ℚ, L < U →
       (∀ P : ℝ → Prop, (∀ x : ℝ, (L : ℝ) ≤ x → x ≤ (U : ℝ) → P x) →
         (∃ r : ℝ, P r ∧ Vibe.Frontier10.isRationalReal r) ∧
         (∃ s : ℝ, P s ∧ ¬ Vibe.Frontier10.isRationalReal s)) ∧
       (∀ x0 : ℝ, ∃ y : ℝ, (L : ℝ) < y ∧ y < (U : ℝ) ∧ y ≠ x0)) ∧
-    ((∀ (Δ0 cMix : ℝ) (g : ℕ), 0 < Δ0 → 0 < cMix → 1 ≤ g →
-        ∃ p : ℝ, 0 < p ∧ p < 1 ∧
-          Vibe.Frontier10.f10IqConcaveEntropyMargin Δ0 cMix g p < 0) ∧
-      (∀ (N : ℕ) (σ : ℝ), 1 ≤ N → 0 < σ → 0 < σ ^ 2 / (N : ℝ))) ∧
-    (∀ (a b : ℝ), 0 < a → a < b →
-      (0 < a / (a + b) ∧ a / (a + b) + b / (a + b) = 1) ∧
-      (0 < a ^ 2 / (a ^ 2 + b ^ 2) ∧ a ^ 2 / (a ^ 2 + b ^ 2) + b ^ 2 / (a ^ 2 + b ^ 2) = 1) ∧
-      a ^ 2 / (a ^ 2 + b ^ 2) < a / (a + b)) ∧
+    (∀ (Δ0 cMix : ℝ) (g : ℕ), 0 < Δ0 → 0 < cMix → 1 ≤ g →
+      ∃ p : ℝ, 0 < p ∧ p < 1 ∧
+        Vibe.Frontier10.f10IqConcaveEntropyMargin Δ0 cMix g p < 0) ∧
+    ((∀ (a b : ℝ), 0 < a → a < b →
+        (0 < a / (a + b) ∧ a / (a + b) + b / (a + b) = 1) ∧
+        (0 < a ^ 2 / (a ^ 2 + b ^ 2) ∧ a ^ 2 / (a ^ 2 + b ^ 2) + b ^ 2 / (a ^ 2 + b ^ 2) = 1) ∧
+        a ^ 2 / (a ^ 2 + b ^ 2) < a / (a + b)) ∧
+      bwhPowerProb 4 (bwhHad01 bwhVec101) 2 - bwhPowerProb 4 bwhVec101 2 = 1 / 6) ∧
     ((∀ Φ : Vibe.Frontier9.ExperientialModel → Prop,
         Vibe.Frontier9.IsThirdPersonPhysical Φ →
         (Φ Vibe.Frontier9.M_pos ↔ Φ Vibe.Frontier9.M_inv) ∧
@@ -1625,18 +1767,12 @@ theorem thm_bwh_tier_c_irreducible_scientific_boundaries :
   have hF10Bv := Vibe.Frontier10.thm_f10_bv_born_posited_and_many_electron_tier_c_boundary
   have hF9Qi := Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem
   have hPart := thm_bwh_global_19_frontier_status_partition
-  refine ⟨⟨?_, hF10Iq.2.2.1⟩, hF10Sp.2.2.2, ⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩,
+  obtain ⟨_, _, hQ4Defect, _⟩ := thm_bwh_gleason_additivity_forces_born_q2.2.2.2.2
+  refine ⟨hF10Iq.2.2.1, hF10Sp.2.2.2, ?_, ⟨?_, hQ4Defect⟩, ⟨?_, ?_⟩,
     ⟨hPart.2.2.1.2.2.1, hPart.2.2.1.2.2.2.1⟩⟩
-  · intro βMax
-    rcases le_or_gt βMax 0 with hLe | hGt
-    · exact ⟨1, by linarith, by norm_num⟩
-    · exact ⟨βMax + 1, by linarith, by linarith⟩
   · intro Δ0 cMix g hΔ0 hcMix hg
     obtain ⟨p, hp0, hp1, _, hNeg⟩ := hF10Iq.2.2.2.2 Δ0 cMix g hΔ0 hcMix hg
     exact ⟨p, hp0, hp1, hNeg⟩
-  · intro N σ hN hσ
-    have hNPos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hN
-    exact div_pos (pow_pos hσ 2) hNPos
   · intro a b ha hab
     obtain ⟨⟨h1a, _, h1s⟩, ⟨h2a, _, h2s⟩, hLt⟩ := hF10Bv.2.1 a b ha hab
     exact ⟨⟨h1a, h1s⟩, ⟨h2a, h2s⟩, hLt⟩

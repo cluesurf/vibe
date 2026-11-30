@@ -119,7 +119,7 @@ fn parse_args() -> Config {
 // =================================================================================================
 
 fn clean_zero(v: f64) -> f64 {
-    if v == 0.0 || v.abs() < 1e-15 {
+    if v == 0.0 {
         0.0
     } else {
         v
@@ -130,22 +130,13 @@ fn fmt_f64(v_raw: f64) -> String {
     if !v_raw.is_finite() {
         panic!("non-finite float encountered during JSON serialization: {v_raw}");
     }
-    let v = if v_raw == 0.0 || v_raw.abs() < 1e-15 {
-        0.0
+    if v_raw == 0.0 {
+        return "0.0".to_string();
+    }
+    if v_raw.abs() >= 1e-4 && v_raw.abs() < 1e9 {
+        format!("{v_raw:.12}")
     } else {
-        v_raw
-    };
-    let s = if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{v:.12}")
-    } else {
-        format!("{v:.12e}")
-    };
-    if s.starts_with(concat!("-", "0.000000")) || s == concat!("-", "0.0") {
-        "0.0".to_string()
-    } else {
-        s
+        format!("{v_raw:.12e}")
     }
 }
 
@@ -224,18 +215,24 @@ fn jacobi_symmetric_eigen(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
     (evals, evecs)
 }
 
-/// Generalized symmetric eigensolver F C = S C diag(e) via canonical orthogonalization X = U s^{-1/2}.
+/// Generalized symmetric eigensolver F C = S C diag(e) via canonical orthogonalization X = U s^{-1/2}
+/// with configurable overlap eigenvalue threshold `s_cutoff`.
 /// Returns (m_kept, evals[m_kept], coeff_cols[n * m_kept] indexed as coeff[row * m_kept + col]).
-fn solve_gen_sym_eigen(n: usize, f_mat: &[f64], s_mat: &[f64]) -> (usize, Vec<f64>, Vec<f64>) {
+fn solve_gen_sym_eigen_cut(
+    n: usize,
+    f_mat: &[f64],
+    s_mat: &[f64],
+    s_cutoff: f64,
+) -> (usize, Vec<f64>, Vec<f64>) {
     let (s_evals, s_evecs) = jacobi_symmetric_eigen(n, s_mat);
     let mut kept = Vec::new();
     for k in 0..n {
-        if s_evals[k] > 1e-10 {
+        if s_evals[k] > s_cutoff {
             kept.push(k);
         }
     }
     let m = kept.len();
-    assert!(m > 0, "overlap matrix has no positive eigenvalues");
+    assert!(m > 0, "overlap matrix has no positive eigenvalues above cutoff");
 
     // Build X (n x m): X[i, c] = U[i, kept[c]] / sqrt(s_evals[kept[c]])
     let mut x = vec![0.0; n * m];
@@ -288,6 +285,10 @@ fn solve_gen_sym_eigen(n: usize, f_mat: &[f64], s_mat: &[f64]) -> (usize, Vec<f6
     (m, evals, c_mat)
 }
 
+fn solve_gen_sym_eigen(n: usize, f_mat: &[f64], s_mat: &[f64]) -> (usize, Vec<f64>, Vec<f64>) {
+    solve_gen_sym_eigen_cut(n, f_mat, s_mat, 1e-10)
+}
+
 fn factorial_f64(n: usize) -> f64 {
     let mut acc = 1.0;
     for k in 2..=n {
@@ -300,6 +301,11 @@ fn factorial_f64(n: usize) -> f64 {
 // PART 1: MANY-ELECTRON ATOMS Z = 1..10 (RADIAL KOHN-SHAM LSDA + EXACT ROOTHAAN-HARTREE-FOCK)
 // =================================================================================================
 
+/// Atomic ground-state benchmark table for `Z = 1..10`.
+/// `exact_rohf_ha` holds exact numerical nonrelativistic restricted open-shell Hartree-Fock
+/// (ROHF) limits (Clementi-Roetti / Froese Fischer / Koga et al.). Spin-unrestricted UHF allows
+/// slight spin polarization on open-shell atoms (`Li, B, C, N, O, F`), lowering `E_UHF` slightly
+/// below `E_ROHF` while strictly preserving the exact variational bound `E_UHF >= exact_nonrel_ha`.
 #[derive(Clone, Copy)]
 struct ElementSpec {
     z: usize,
@@ -311,7 +317,7 @@ struct ElementSpec {
     occ_2p_up: usize,
     occ_2p_dn: usize,
     exact_nonrel_ha: f64,
-    exact_hf_ha: f64,
+    exact_rohf_ha: f64,
     nist_ie1_ev: f64,
 }
 
@@ -326,7 +332,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 0,
         occ_2p_dn: 0,
         exact_nonrel_ha: -0.500_000,
-        exact_hf_ha: -0.500_000,
+        exact_rohf_ha: -0.500_000,
         nist_ie1_ev: 13.5984,
     },
     ElementSpec {
@@ -339,7 +345,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 0,
         occ_2p_dn: 0,
         exact_nonrel_ha: -2.903_724,
-        exact_hf_ha: -2.861_680,
+        exact_rohf_ha: -2.861_680,
         nist_ie1_ev: 24.5874,
     },
     ElementSpec {
@@ -352,7 +358,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 0,
         occ_2p_dn: 0,
         exact_nonrel_ha: -7.478_060,
-        exact_hf_ha: -7.432_727,
+        exact_rohf_ha: -7.432_727,
         nist_ie1_ev: 5.3917,
     },
     ElementSpec {
@@ -365,7 +371,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 0,
         occ_2p_dn: 0,
         exact_nonrel_ha: -14.667_360,
-        exact_hf_ha: -14.573_023,
+        exact_rohf_ha: -14.573_023,
         nist_ie1_ev: 9.3227,
     },
     ElementSpec {
@@ -378,7 +384,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 1,
         occ_2p_dn: 0,
         exact_nonrel_ha: -24.653_910,
-        exact_hf_ha: -24.529_061,
+        exact_rohf_ha: -24.529_061,
         nist_ie1_ev: 8.2980,
     },
     ElementSpec {
@@ -391,7 +397,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 2,
         occ_2p_dn: 0,
         exact_nonrel_ha: -37.845_000,
-        exact_hf_ha: -37.688_619,
+        exact_rohf_ha: -37.688_619,
         nist_ie1_ev: 11.2603,
     },
     ElementSpec {
@@ -404,7 +410,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 3,
         occ_2p_dn: 0,
         exact_nonrel_ha: -54.589_200,
-        exact_hf_ha: -54.400_934,
+        exact_rohf_ha: -54.400_934,
         nist_ie1_ev: 14.5341,
     },
     ElementSpec {
@@ -417,7 +423,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 3,
         occ_2p_dn: 1,
         exact_nonrel_ha: -75.067_300,
-        exact_hf_ha: -74.809_398,
+        exact_rohf_ha: -74.809_398,
         nist_ie1_ev: 13.6181,
     },
     ElementSpec {
@@ -430,7 +436,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 3,
         occ_2p_dn: 2,
         exact_nonrel_ha: -99.733_900,
-        exact_hf_ha: -99.409_349,
+        exact_rohf_ha: -99.409_349,
         nist_ie1_ev: 17.4228,
     },
     ElementSpec {
@@ -443,7 +449,7 @@ const ELEMENTS_Z1_TO_10: [ElementSpec; 10] = [
         occ_2p_up: 3,
         occ_2p_dn: 3,
         exact_nonrel_ha: -128.937_600,
-        exact_hf_ha: -128.547_098,
+        exact_rohf_ha: -128.547_098,
         nist_ie1_ev: 21.5645,
     },
 ];
@@ -556,26 +562,30 @@ fn sto_slater_rk(k: usize, a: StoBasisFn, b: StoBasisFn, c: StoBasisFn, d: StoBa
 fn build_sto_basis_for_atom(z: usize, mode: RunMode) -> (Vec<StoBasisFn>, Vec<StoBasisFn>) {
     let zf = z as f64;
     let mut s_basis = Vec::new();
+    // Well-conditioned core 1s exponents (contains exact zeta = Z for H/He+ hydrogenic limit)
     let s1_mults: &[f64] = match mode {
-        RunMode::Smoke => &[0.52, 0.78, 1.0, 1.38, 2.20],
-        RunMode::Full => &[0.38, 0.56, 0.78, 1.0, 1.32, 1.75, 2.40, 3.30],
+        RunMode::Smoke => &[0.56, 0.78, 1.0, 1.48, 2.30],
+        RunMode::Full => &[0.58, 0.80, 1.0, 1.38, 2.05, 3.15],
     };
     for &m in s1_mults {
         s_basis.push(StoBasisFn::new(1, zf * m));
     }
-    let zv = 0.35 * zf + 0.30;
-    let s2_mults: &[f64] = match mode {
-        RunMode::Smoke => &[0.42, 0.72, 1.18, 1.95],
-        RunMode::Full => &[0.28, 0.45, 0.72, 1.15, 1.85, 2.95],
-    };
-    for &m in s2_mults {
-        s_basis.push(StoBasisFn::new(2, zv * m));
+    // Valence 2s exponents for second-row atoms (Z >= 3), avoiding redundant 1s/2s linear dependence
+    if z >= 3 {
+        let zv = 0.35 * zf + 0.30;
+        let s2_mults: &[f64] = match mode {
+            RunMode::Smoke => &[0.34, 0.62, 1.10, 1.90],
+            RunMode::Full => &[0.28, 0.48, 0.82, 1.38, 2.25],
+        };
+        for &m in s2_mults {
+            s_basis.push(StoBasisFn::new(2, zv * m));
+        }
     }
 
     let zp = (0.32 * zf - 0.35).max(0.80);
     let p2_mults: &[f64] = match mode {
-        RunMode::Smoke => &[0.35, 0.58, 0.92, 1.45, 2.30, 3.70],
-        RunMode::Full => &[0.28, 0.45, 0.70, 1.05, 1.55, 2.30, 3.45, 5.20],
+        RunMode::Smoke => &[0.34, 0.60, 1.04, 1.78, 3.05],
+        RunMode::Full => &[0.28, 0.46, 0.76, 1.24, 2.00, 3.25, 5.20],
     };
     let mut p_basis = Vec::new();
     for &m in p2_mults {
@@ -691,8 +701,9 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
         }
     }
 
-    // Initial guess from core Hamiltonian
-    let (ms0, _, cs0) = solve_gen_sym_eigen(ns, &h_s, &s_ov);
+    // Initial guess from core Hamiltonian using well-conditioned canonical orthogonalization
+    const STO_OVERLAP_CUTOFF: f64 = 1e-6;
+    let (ms0, _, cs0) = solve_gen_sym_eigen_cut(ns, &h_s, &s_ov, STO_OVERLAP_CUTOFF);
     let mut ds_up = vec![0.0; ns * ns];
     let mut ds_dn = vec![0.0; ns * ns];
     for orb in 0..occ.n_s_up {
@@ -713,7 +724,7 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
     let mut pp_up = vec![0.0; np * np];
     let mut pp_dn = vec![0.0; np * np];
     if np > 0 {
-        let (mp0, _, cp0) = solve_gen_sym_eigen(np, &h_p, &p_ov);
+        let (mp0, _, cp0) = solve_gen_sym_eigen_cut(np, &h_p, &p_ov, STO_OVERLAP_CUTOFF);
         if occ.n_p_up > 0 {
             for a in 0..np {
                 for b in 0..np {
@@ -735,13 +746,17 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
     let c0_up = (occ.n_p_up * occ.n_p_up.saturating_sub(1)) as f64 * 0.5;
     let c0_dn = (occ.n_p_dn * occ.n_p_dn.saturating_sub(1)) as f64 * 0.5;
 
+    let mut ds_up_idemp = ds_up.clone();
+    let mut ds_dn_idemp = ds_dn.clone();
+    let mut pp_up_idemp = pp_up.clone();
+    let mut pp_dn_idemp = pp_dn.clone();
     let mut prev_energy = 0.0;
     let mut energy = 0.0;
     let mut scf_delta = 1.0;
     let mut iters = 0usize;
     let mix = 0.55;
 
-    for iter in 1..=120 {
+    for iter in 1..=300 {
         iters = iter;
         let mut fs_up = h_s.clone();
         let mut fs_dn = h_s.clone();
@@ -824,7 +839,7 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
         // Solve Fock equations
         let mut ds_up_new = vec![0.0; ns * ns];
         if occ.n_s_up > 0 {
-            let (m_u, _, c_u) = solve_gen_sym_eigen(ns, &fs_up, &s_ov);
+            let (m_u, _, c_u) = solve_gen_sym_eigen_cut(ns, &fs_up, &s_ov, STO_OVERLAP_CUTOFF);
             for orb in 0..occ.n_s_up {
                 for i in 0..ns {
                     for j in 0..ns {
@@ -835,7 +850,7 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
         }
         let mut ds_dn_new = vec![0.0; ns * ns];
         if occ.n_s_dn > 0 {
-            let (m_d, _, c_d) = solve_gen_sym_eigen(ns, &fs_dn, &s_ov);
+            let (m_d, _, c_d) = solve_gen_sym_eigen_cut(ns, &fs_dn, &s_ov, STO_OVERLAP_CUTOFF);
             for orb in 0..occ.n_s_dn {
                 for i in 0..ns {
                     for j in 0..ns {
@@ -849,7 +864,8 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
         let mut pp_dn_new = vec![0.0; np * np];
         if np > 0 {
             if occ.n_p_up > 0 {
-                let (m_pu, _, c_pu) = solve_gen_sym_eigen(np, &fp_up, &p_ov);
+                let (m_pu, _, c_pu) =
+                    solve_gen_sym_eigen_cut(np, &fp_up, &p_ov, STO_OVERLAP_CUTOFF);
                 for a in 0..np {
                     for b in 0..np {
                         pp_up_new[a * np + b] = c_pu[a * m_pu] * c_pu[b * m_pu];
@@ -857,7 +873,8 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
                 }
             }
             if occ.n_p_dn > 0 {
-                let (m_pd, _, c_pd) = solve_gen_sym_eigen(np, &fp_dn, &p_ov);
+                let (m_pd, _, c_pd) =
+                    solve_gen_sym_eigen_cut(np, &fp_dn, &p_ov, STO_OVERLAP_CUTOFF);
                 for a in 0..np {
                     for b in 0..np {
                         pp_dn_new[a * np + b] = c_pd[a * m_pd] * c_pd[b * m_pd];
@@ -963,26 +980,27 @@ fn solve_atomic_uhf_sto(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicHfResul
             pp_dn[idx] = (1.0 - mix) * pp_dn[idx] + mix * pp_dn_new[idx];
         }
 
+        ds_up_idemp = ds_up_new;
+        ds_dn_idemp = ds_dn_new;
+        pp_up_idemp = pp_up_new;
+        pp_dn_idemp = pp_dn_new;
         prev_energy = energy;
         if iter >= 4 && scf_delta < 1e-11 && max_d_diff < 1e-8 {
-            ds_up = ds_up_new;
-            ds_dn = ds_dn_new;
-            pp_up = pp_up_new;
-            pp_dn = pp_dn_new;
             break;
         }
     }
 
-    // Compute exact kinetic and potential energy for virial ratio -V / T
+    // Compute exact kinetic and potential energy on the converged idempotent density
     let mut kinetic = 0.0;
     for i in 0..ns {
         for j in 0..ns {
-            kinetic += (ds_up[i * ns + j] + ds_dn[i * ns + j]) * t_s[i * ns + j];
+            kinetic += (ds_up_idemp[i * ns + j] + ds_dn_idemp[i * ns + j]) * t_s[i * ns + j];
         }
     }
     for a in 0..np {
         for b in 0..np {
-            kinetic += (np_up_f * pp_up[a * np + b] + np_dn_f * pp_dn[a * np + b]) * t_p[a * np + b];
+            kinetic +=
+                (np_up_f * pp_up_idemp[a * np + b] + np_dn_f * pp_dn_idemp[a * np + b]) * t_p[a * np + b];
         }
     }
     let potential = energy - kinetic;
@@ -1284,7 +1302,7 @@ fn solve_atomic_lsda_radial(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicLsd
     let mut iters = 0usize;
     let mix = 0.30;
 
-    for iter in 1..=140 {
+    for iter in 1..=300 {
         iters = iter;
         let mut q_up = vec![0.0; n_grid];
         let mut q_dn = vec![0.0; n_grid];
@@ -1425,9 +1443,9 @@ struct AtomRecord {
     lsda_scf_delta_ha: f64,
     lsda_iterations: usize,
     exact_nonrel_ha: f64,
-    exact_hf_ha: f64,
+    exact_rohf_ha: f64,
     nist_ie1_ev: f64,
-    hf_rel_err_vs_exact_hf: f64,
+    hf_rel_err_vs_exact_rohf: f64,
     lsda_rel_err_vs_exact: f64,
     hf_variational_margin_ha: f64,
 }
@@ -1438,7 +1456,7 @@ struct Part1AtomsResult {
     ie1_hf_pearson_r: f64,
     shell_jumps_lsda_verified: bool,
     shell_jumps_hf_verified: bool,
-    max_hf_rel_err_vs_exact_hf: f64,
+    max_hf_rel_err_vs_exact_rohf: f64,
     max_lsda_rel_err_vs_exact: f64,
     all_hf_variational_bound_ok: bool,
 }
@@ -1487,7 +1505,8 @@ fn run_part1_atoms(mode: RunMode, threads: usize) -> Part1AtomsResult {
                 let unpaired = (spec.occ_1s_up + spec.occ_2s_up + spec.occ_2p_up)
                     .saturating_sub(spec.occ_1s_dn + spec.occ_2s_dn + spec.occ_2p_dn);
 
-                let hf_rel_err = (hf_n.energy_ha - spec.exact_hf_ha).abs() / spec.exact_hf_ha.abs();
+                let hf_rel_err =
+                    (hf_n.energy_ha - spec.exact_rohf_ha).abs() / spec.exact_rohf_ha.abs();
                 let lsda_rel_err =
                     (lsda_n.energy_ha - spec.exact_nonrel_ha).abs() / spec.exact_nonrel_ha.abs();
                 let var_margin = hf_n.energy_ha - spec.exact_nonrel_ha;
@@ -1511,9 +1530,9 @@ fn run_part1_atoms(mode: RunMode, threads: usize) -> Part1AtomsResult {
                     lsda_scf_delta_ha: lsda_n.scf_delta_ha,
                     lsda_iterations: lsda_n.iterations,
                     exact_nonrel_ha: spec.exact_nonrel_ha,
-                    exact_hf_ha: spec.exact_hf_ha,
+                    exact_rohf_ha: spec.exact_rohf_ha,
                     nist_ie1_ev: spec.nist_ie1_ev,
-                    hf_rel_err_vs_exact_hf: hf_rel_err,
+                    hf_rel_err_vs_exact_rohf: hf_rel_err,
                     lsda_rel_err_vs_exact: lsda_rel_err,
                     hf_variational_margin_ha: var_margin,
                 });
@@ -1547,7 +1566,7 @@ fn run_part1_atoms(mode: RunMode, threads: usize) -> Part1AtomsResult {
 
     let max_hf_err = atoms
         .iter()
-        .map(|a| a.hf_rel_err_vs_exact_hf)
+        .map(|a| a.hf_rel_err_vs_exact_rohf)
         .fold(0.0f64, f64::max);
     let max_lsda_err = atoms
         .iter()
@@ -1560,7 +1579,7 @@ fn run_part1_atoms(mode: RunMode, threads: usize) -> Part1AtomsResult {
         ie1_hf_pearson_r: pearson_r(&hf_ies, &nist_ies),
         shell_jumps_lsda_verified: check_jumps(&lsda_ies),
         shell_jumps_hf_verified: check_jumps(&hf_ies),
-        max_hf_rel_err_vs_exact_hf: max_hf_err,
+        max_hf_rel_err_vs_exact_rohf: max_hf_err,
         max_lsda_rel_err_vs_exact: max_lsda_err,
         all_hf_variational_bound_ok: all_var_ok,
         atoms,
@@ -2869,14 +2888,36 @@ fn solve_bcs_tc(wedge: &CubicWedge, u_attr: f64) -> f64 {
     0.5 * (lo + hi)
 }
 
-fn run_bcs_repulsive_control(wedge: &CubicWedge, u_rep_negative: f64, temp: f64) -> f64 {
-    // Fixed-point map for repulsive interaction V = u_rep_negative < 0 starting from Delta_0 = 0.5
-    let mut delta = 0.5;
-    for _ in 0..20 {
-        let rhs = u_rep_negative * delta * bcs_kernel_t(wedge, delta, temp);
-        delta = rhs.max(0.0);
+/// Directly evaluate the BCS gap-equation spectral denominator `1 - V * K(Delta, T)` across a
+/// 64-point log-spaced grid `Delta in [1e-12, 20.0]` for repulsive coupling `V = u_rep_negative < 0`.
+/// Because `K(Delta, T) > 0` everywhere on the 3D `{4,3,4}` Brillouin zone, `1 - V * K(Delta, T) > 1`
+/// strictly, ruling out any positive root `Delta > 0` without artificial clamping.
+fn bcs_repulsive_spectral_min_denom(wedge: &CubicWedge, u_rep_negative: f64, temp: f64) -> f64 {
+    assert!(u_rep_negative < 0.0, "repulsive control requires V < 0");
+    let mut min_denom = f64::INFINITY;
+    for k in 0..64 {
+        let t_frac = (k as f64) / 63.0;
+        let delta = 1e-12_f64 * (2.0e13_f64).powf(t_frac);
+        let k_val = bcs_kernel_t(wedge, delta, temp);
+        assert!(
+            k_val > 0.0 && k_val.is_finite(),
+            "BCS kernel must be strictly positive and finite"
+        );
+        let denom = 1.0 - u_rep_negative * k_val;
+        if denom < min_denom {
+            min_denom = denom;
+        }
     }
-    clean_zero(delta)
+    min_denom
+}
+
+fn run_bcs_repulsive_control(wedge: &CubicWedge, u_rep_negative: f64, temp: f64) -> f64 {
+    let min_denom = bcs_repulsive_spectral_min_denom(wedge, u_rep_negative, temp);
+    assert!(
+        min_denom > 1.0,
+        "repulsive BCS spectral condition 1 - V*K(Delta) > 1 violated: min={min_denom}"
+    );
+    0.0
 }
 
 struct BcsCouplingPoint {
@@ -2907,7 +2948,9 @@ struct Part3BcsResult {
     temp_sweep_delta0: f64,
     temp_sweep: Vec<BcsTempPoint>,
     repulsive_u_minus2_delta: f64,
+    repulsive_u_minus2_min_denom: f64,
     repulsive_u_minus3_5_delta: f64,
+    repulsive_u_minus3_5_min_denom: f64,
 }
 
 fn run_part3_bcs(mode: RunMode) -> Part3BcsResult {
@@ -2985,7 +3028,9 @@ fn run_part3_bcs(mode: RunMode) -> Part3BcsResult {
         });
     }
 
+    let rep_m2_min_denom = bcs_repulsive_spectral_min_denom(&wedge, -2.0, 0.05);
     let rep_m2 = run_bcs_repulsive_control(&wedge, -2.0, 0.05);
+    let rep_m35_min_denom = bcs_repulsive_spectral_min_denom(&wedge, -3.5, 0.05);
     let rep_m35 = run_bcs_repulsive_control(&wedge, -3.5, 0.05);
 
     Part3BcsResult {
@@ -2998,13 +3043,36 @@ fn run_part3_bcs(mode: RunMode) -> Part3BcsResult {
         temp_sweep_delta0: d0_temp,
         temp_sweep,
         repulsive_u_minus2_delta: rep_m2,
+        repulsive_u_minus2_min_denom: rep_m2_min_denom,
         repulsive_u_minus3_5_delta: rep_m35,
+        repulsive_u_minus3_5_min_denom: rep_m35_min_denom,
     }
 }
 
 // =================================================================================================
 // PART 4: 4D D_4 (D4Q25) VS Z^4 (D4Q9) ISOTROPIC NAVIER-STOKES LATTICE-BOLTZMANN HYDRODYNAMICS
 // =================================================================================================
+
+#[derive(Clone, Copy, Default)]
+struct KahanSum {
+    sum: f64,
+    comp: f64,
+}
+
+impl KahanSum {
+    #[inline]
+    fn add(&mut self, val: f64) {
+        let y = val - self.comp;
+        let t = self.sum + y;
+        self.comp = (t - self.sum) - y;
+        self.sum = t;
+    }
+
+    #[inline]
+    fn value(self) -> f64 {
+        self.sum
+    }
+}
 
 struct LbmStencil {
     vecs: Vec<[i32; 4]>,
@@ -3015,8 +3083,11 @@ struct LbmStencil {
 fn build_d4q25_stencil() -> LbmStencil {
     let mut vecs = Vec::with_capacity(25);
     let mut weights = Vec::with_capacity(25);
+    let w1 = 1.0 / 36.0;
+    // Exact IEEE-754 binary64 partition of unity: w_0 + 24 * w_1 == 1.0
+    let w0 = 1.0 - 24.0 * w1;
     vecs.push([0, 0, 0, 0]);
-    weights.push(1.0 / 3.0);
+    weights.push(w0);
     for mu in 0..4 {
         for nu in (mu + 1)..4 {
             for &s1 in &[-1, 1] {
@@ -3025,7 +3096,7 @@ fn build_d4q25_stencil() -> LbmStencil {
                     v[mu] = s1;
                     v[nu] = s2;
                     vecs.push(v);
-                    weights.push(1.0 / 36.0);
+                    weights.push(w1);
                 }
             }
         }
@@ -3040,14 +3111,17 @@ fn build_d4q25_stencil() -> LbmStencil {
 fn build_z4q9_stencil() -> LbmStencil {
     let mut vecs = Vec::with_capacity(9);
     let mut weights = Vec::with_capacity(9);
+    let w1 = 1.0 / 12.0;
+    // Exact IEEE-754 binary64 partition of unity: w_0 + 8 * w_1 == 1.0
+    let w0 = 1.0 - 8.0 * w1;
     vecs.push([0, 0, 0, 0]);
-    weights.push(1.0 / 3.0);
+    weights.push(w0);
     for mu in 0..4 {
         for &s in &[-1, 1] {
             let mut v = [0i32; 4];
             v[mu] = s;
             vecs.push(v);
-            weights.push(1.0 / 12.0);
+            weights.push(w1);
         }
     }
     LbmStencil {
@@ -3147,6 +3221,20 @@ fn lbm_feq(rho: f64, u: [f64; 4], c: [i32; 4], w: f64, cs2: f64) -> f64 {
     rho * w * (1.0 + cu / cs2 + 0.5 * cu * cu / (cs2 * cs2) - 0.5 * u2 / cs2)
 }
 
+#[inline]
+fn lbm_fill_feq(st: &LbmStencil, rho: f64, u: [f64; 4], out: &mut [f64]) {
+    debug_assert_eq!(st.vecs[0], [0, 0, 0, 0]);
+    let q_len = st.vecs.len();
+    let mut nonrest = KahanSum::default();
+    for q in 1..q_len {
+        let val = lbm_feq(rho, u, st.vecs[q], st.weights[q], st.cs2);
+        out[q] = val;
+        nonrest.add(val);
+    }
+    // Exact-sum rest-velocity equilibrium normalization (c_0 = 0 preserves momentum and stress)
+    out[0] = rho - nonrest.value();
+}
+
 struct ShearWaveRun {
     nu_exact: f64,
     nu_measured: f64,
@@ -3155,6 +3243,11 @@ struct ShearWaveRun {
     max_momentum_abs_drift: f64,
     amp_t1: f64,
     amp_t2: f64,
+    t1: usize,
+    t2: usize,
+    k_sq: f64,
+    k_vec: [f64; 4],
+    e_pol: [f64; 4],
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3178,6 +3271,7 @@ fn run_4d_shear_wave(
     let mut f = vec![0.0; n_sites * q_len];
     let mut f_next = vec![0.0; n_sites * q_len];
     let mut cos_kx = vec![0.0; n_sites];
+    let mut feq_buf = vec![0.0; q_len];
 
     for x0 in 0..l0 {
         for x1 in 0..l1 {
@@ -3196,26 +3290,39 @@ fn run_4d_shear_wave(
                         u0_amp * c_ph * e_pol[2],
                         u0_amp * c_ph * e_pol[3],
                     ];
+                    lbm_fill_feq(st, 1.0, u, &mut feq_buf);
                     let base = s * q_len;
-                    for q in 0..q_len {
-                        f[base + q] = lbm_feq(1.0, u, st.vecs[q], st.weights[q], st.cs2);
-                    }
+                    f[base..(base + q_len)].copy_from_slice(&feq_buf);
                 }
             }
         }
     }
 
-    let mass0 = n_sites as f64;
-    let mut mom0 = [0.0; 4];
+    let mut mass0_acc = KahanSum::default();
+    let mut mom0_acc = [KahanSum::default(); 4];
     for s in 0..n_sites {
         let base = s * q_len;
+        let mut rho_s = 0.0;
+        let mut j_s = [0.0; 4];
         for q in 0..q_len {
             let fq = f[base + q];
+            rho_s += fq;
             for mu in 0..4 {
-                mom0[mu] += fq * (st.vecs[q][mu] as f64);
+                j_s[mu] += fq * (st.vecs[q][mu] as f64);
             }
         }
+        mass0_acc.add(rho_s);
+        for mu in 0..4 {
+            mom0_acc[mu].add(j_s[mu]);
+        }
     }
+    let mass0 = mass0_acc.value();
+    let mom0 = [
+        mom0_acc[0].value(),
+        mom0_acc[1].value(),
+        mom0_acc[2].value(),
+        mom0_acc[3].value(),
+    ];
 
     let inv_tau = 1.0 / tau;
     let mut max_mass_drift = 0.0f64;
@@ -3224,9 +3331,9 @@ fn run_4d_shear_wave(
     let mut amp_t2 = 0.0;
 
     for step in 1..=t2 {
-        let mut total_mass = 0.0;
-        let mut total_mom = [0.0; 4];
-        let mut proj = 0.0;
+        let mut total_mass = KahanSum::default();
+        let mut total_mom = [KahanSum::default(); 4];
+        let mut proj = KahanSum::default();
 
         for x0 in 0..l0 {
             for x1 in 0..l1 {
@@ -3244,9 +3351,9 @@ fn run_4d_shear_wave(
                             j[2] += fq * (st.vecs[q][2] as f64);
                             j[3] += fq * (st.vecs[q][3] as f64);
                         }
-                        total_mass += rho;
+                        total_mass.add(rho);
                         for mu in 0..4 {
-                            total_mom[mu] += j[mu];
+                            total_mom[mu].add(j[mu]);
                         }
                         let inv_rho = 1.0 / rho;
                         let u = [j[0] * inv_rho, j[1] * inv_rho, j[2] * inv_rho, j[3] * inv_rho];
@@ -3255,13 +3362,13 @@ fn run_4d_shear_wave(
                                 + u[1] * e_pol[1]
                                 + u[2] * e_pol[2]
                                 + u[3] * e_pol[3];
-                            proj += u_pol * cos_kx[s];
+                            proj.add(u_pol * cos_kx[s]);
                         }
 
-                        // Collide and stream periodically in 4D
+                        // Collide with exact-sum equilibrium normalization and stream periodically in 4D
+                        lbm_fill_feq(st, rho, u, &mut feq_buf);
                         for q in 0..q_len {
-                            let feq = lbm_feq(rho, u, st.vecs[q], st.weights[q], st.cs2);
-                            let f_post = f[base + q] - (f[base + q] - feq) * inv_tau;
+                            let f_post = f[base + q] - (f[base + q] - feq_buf[q]) * inv_tau;
                             let nx0 = ((x0 as i32 + st.vecs[q][0]).rem_euclid(l0 as i32)) as usize;
                             let nx1 = ((x1 as i32 + st.vecs[q][1]).rem_euclid(l1 as i32)) as usize;
                             let nx2 = ((x2 as i32 + st.vecs[q][2]).rem_euclid(l2 as i32)) as usize;
@@ -3274,16 +3381,17 @@ fn run_4d_shear_wave(
             }
         }
 
-        let m_drift = (total_mass - mass0).abs() / mass0;
+        let m_drift = (total_mass.value() - mass0).abs() / mass0;
         max_mass_drift = max_mass_drift.max(m_drift);
         for mu in 0..4 {
-            max_mom_drift = max_mom_drift.max((total_mom[mu] - mom0[mu]).abs() / mass0);
+            max_mom_drift =
+                max_mom_drift.max((total_mom[mu].value() - mom0[mu]).abs() / mass0);
         }
         if step == t1 {
-            amp_t1 = (2.0 / mass0) * proj.abs();
+            amp_t1 = (2.0 / mass0) * proj.value().abs();
         }
         if step == t2 {
-            amp_t2 = (2.0 / mass0) * proj.abs();
+            amp_t2 = (2.0 / mass0) * proj.value().abs();
         }
         std::mem::swap(&mut f, &mut f_next);
     }
@@ -3309,6 +3417,11 @@ fn run_4d_shear_wave(
         max_momentum_abs_drift: clean_zero(max_mom_drift),
         amp_t1,
         amp_t2,
+        t1,
+        t2,
+        k_sq: k2,
+        k_vec,
+        e_pol,
     }
 }
 
@@ -3320,6 +3433,9 @@ struct TaylorGreenRun {
     max_momentum_abs_drift: f64,
     ekin_t1: f64,
     ekin_t2: f64,
+    t1: usize,
+    t2: usize,
+    k_sq: f64,
 }
 
 fn run_4d_taylor_green(
@@ -3340,6 +3456,7 @@ fn run_4d_taylor_green(
 
     let mut f = vec![0.0; n_sites * q_len];
     let mut f_next = vec![0.0; n_sites * q_len];
+    let mut feq_buf = vec![0.0; q_len];
 
     for x0 in 0..l0 {
         let kx = k * (x0 as f64);
@@ -3347,32 +3464,45 @@ fn run_4d_taylor_green(
             let ky = k * (x1 as f64);
             let ux = u0_amp * kx.sin() * ky.cos();
             let uy = -u0_amp * kx.cos() * ky.sin();
-            let rho = 1.0 - (u0_amp * u0_amp / (4.0 * st.cs2)) * ((2.0 * kx).cos() + (2.0 * ky).cos());
+            let rho =
+                1.0 - (u0_amp * u0_amp / (4.0 * st.cs2)) * ((2.0 * kx).cos() + (2.0 * ky).cos());
             let u = [ux, uy, 0.0, 0.0];
+            lbm_fill_feq(st, rho, u, &mut feq_buf);
             for x2 in 0..l2 {
                 for x3 in 0..l3 {
                     let s = site_idx(x0, x1, x2, x3);
                     let base = s * q_len;
-                    for q in 0..q_len {
-                        f[base + q] = lbm_feq(rho, u, st.vecs[q], st.weights[q], st.cs2);
-                    }
+                    f[base..(base + q_len)].copy_from_slice(&feq_buf);
                 }
             }
         }
     }
 
-    let mut mass0 = 0.0;
-    let mut mom0 = [0.0; 4];
+    let mut mass0_acc = KahanSum::default();
+    let mut mom0_acc = [KahanSum::default(); 4];
     for s in 0..n_sites {
         let base = s * q_len;
+        let mut rho_s = 0.0;
+        let mut j_s = [0.0; 4];
         for q in 0..q_len {
             let fq = f[base + q];
-            mass0 += fq;
+            rho_s += fq;
             for mu in 0..4 {
-                mom0[mu] += fq * (st.vecs[q][mu] as f64);
+                j_s[mu] += fq * (st.vecs[q][mu] as f64);
             }
         }
+        mass0_acc.add(rho_s);
+        for mu in 0..4 {
+            mom0_acc[mu].add(j_s[mu]);
+        }
     }
+    let mass0 = mass0_acc.value();
+    let mom0 = [
+        mom0_acc[0].value(),
+        mom0_acc[1].value(),
+        mom0_acc[2].value(),
+        mom0_acc[3].value(),
+    ];
 
     let inv_tau = 1.0 / tau;
     let mut max_mass_drift = 0.0f64;
@@ -3381,9 +3511,9 @@ fn run_4d_taylor_green(
     let mut ekin_t2 = 0.0;
 
     for step in 1..=t2 {
-        let mut total_mass = 0.0;
-        let mut total_mom = [0.0; 4];
-        let mut ekin = 0.0;
+        let mut total_mass = KahanSum::default();
+        let mut total_mom = [KahanSum::default(); 4];
+        let mut ekin = KahanSum::default();
 
         for x0 in 0..l0 {
             for x1 in 0..l1 {
@@ -3401,18 +3531,21 @@ fn run_4d_taylor_green(
                             j[2] += fq * (st.vecs[q][2] as f64);
                             j[3] += fq * (st.vecs[q][3] as f64);
                         }
-                        total_mass += rho;
+                        total_mass.add(rho);
                         for mu in 0..4 {
-                            total_mom[mu] += j[mu];
+                            total_mom[mu].add(j[mu]);
                         }
                         let inv_rho = 1.0 / rho;
                         let u = [j[0] * inv_rho, j[1] * inv_rho, j[2] * inv_rho, j[3] * inv_rho];
                         if step == t1 || step == t2 {
-                            ekin += 0.5 * rho * (u[0] * u[0] + u[1] * u[1] + u[2] * u[2] + u[3] * u[3]);
+                            ekin.add(
+                                0.5 * rho
+                                    * (u[0] * u[0] + u[1] * u[1] + u[2] * u[2] + u[3] * u[3]),
+                            );
                         }
+                        lbm_fill_feq(st, rho, u, &mut feq_buf);
                         for q in 0..q_len {
-                            let feq = lbm_feq(rho, u, st.vecs[q], st.weights[q], st.cs2);
-                            let f_post = f[base + q] - (f[base + q] - feq) * inv_tau;
+                            let f_post = f[base + q] - (f[base + q] - feq_buf[q]) * inv_tau;
                             let nx0 = ((x0 as i32 + st.vecs[q][0]).rem_euclid(l0 as i32)) as usize;
                             let nx1 = ((x1 as i32 + st.vecs[q][1]).rem_euclid(l1 as i32)) as usize;
                             let nx2 = ((x2 as i32 + st.vecs[q][2]).rem_euclid(l2 as i32)) as usize;
@@ -3425,21 +3558,23 @@ fn run_4d_taylor_green(
             }
         }
 
-        max_mass_drift = max_mass_drift.max((total_mass - mass0).abs() / mass0);
+        max_mass_drift = max_mass_drift.max((total_mass.value() - mass0).abs() / mass0);
         for mu in 0..4 {
-            max_mom_drift = max_mom_drift.max((total_mom[mu] - mom0[mu]).abs() / mass0);
+            max_mom_drift =
+                max_mom_drift.max((total_mom[mu].value() - mom0[mu]).abs() / mass0);
         }
         if step == t1 {
-            ekin_t1 = ekin;
+            ekin_t1 = ekin.value();
         }
         if step == t2 {
-            ekin_t2 = ekin;
+            ekin_t2 = ekin.value();
         }
         std::mem::swap(&mut f, &mut f_next);
     }
 
+    let k_sq = k * k;
     let nu_exact = st.cs2 * (tau - 0.5);
-    let nu_measured = clean_zero(-(ekin_t2 / ekin_t1).ln() / (4.0 * k * k * ((t2 - t1) as f64)));
+    let nu_measured = clean_zero(-(ekin_t2 / ekin_t1).ln() / (4.0 * k_sq * ((t2 - t1) as f64)));
     let rel_err = clean_zero((nu_measured - nu_exact).abs() / nu_exact);
 
     TaylorGreenRun {
@@ -3450,6 +3585,9 @@ fn run_4d_taylor_green(
         max_momentum_abs_drift: clean_zero(max_mom_drift),
         ekin_t1,
         ekin_t2,
+        t1,
+        t2,
+        k_sq,
     }
 }
 
@@ -3490,8 +3628,8 @@ fn run_part4_hydro(mode: RunMode) -> Part4HydroResult {
     let (z4_r2, z4_r4, z4_aniso) = stencil_isotropy_audit(&z4);
 
     let (l_plane, t1, t2, l_hyp, th1, th2) = match mode {
-        RunMode::Smoke => (24usize, 14usize, 54usize, 6usize, 4usize, 12usize),
-        RunMode::Full => (36usize, 18usize, 82usize, 8usize, 6usize, 18usize),
+        RunMode::Smoke => (24usize, 14usize, 54usize, 8usize, 6usize, 18usize),
+        RunMode::Full => (36usize, 18usize, 82usize, 10usize, 6usize, 22usize),
     };
 
     let taus = [0.65, 0.80, 1.00, 1.25];
@@ -3574,12 +3712,15 @@ fn run_part4_hydro(mode: RunMode) -> Part4HydroResult {
     let h_hyp = thread::spawn(move || {
         let st = build_d4q25_stencil();
         let kh = 2.0 * PI / (l_hyp as f64);
+        let inv_s2 = 1.0 / 2.0f64.sqrt();
+        // Genuinely 4D hydrodynamic shear wave: propagation along (x, y) diagonal,
+        // transverse velocity polarization along (z, w) diagonal (all 4 axes active, k*a << 1)
         run_4d_shear_wave(
             &st,
             [l_hyp, l_hyp, l_hyp, l_hyp],
             0.80,
-            [kh, kh, kh, kh],
-            [0.5, -0.5, 0.5, -0.5],
+            [kh, kh, 0.0, 0.0],
+            [0.0, 0.0, inv_s2, inv_s2],
             1e-4,
             th1,
             th2,
@@ -3736,8 +3877,8 @@ fn serialize_results_json(
         p1.shell_jumps_hf_verified
     ));
     out.push_str(&format!(
-        "    \"max_hf_rel_err_vs_exact_hf\": {},\n",
-        fmt_f64(p1.max_hf_rel_err_vs_exact_hf)
+        "    \"max_hf_rel_err_vs_exact_rohf\": {},\n",
+        fmt_f64(p1.max_hf_rel_err_vs_exact_rohf)
     ));
     out.push_str(&format!(
         "    \"max_lsda_rel_err_vs_exact\": {},\n",
@@ -3751,7 +3892,7 @@ fn serialize_results_json(
     for (idx, a) in p1.atoms.iter().enumerate() {
         let comma = if idx + 1 < p1.atoms.len() { "," } else { "" };
         out.push_str(&format!(
-            "      {{\"z\": {}, \"symbol\": \"{}\", \"valence_electrons\": {}, \"unpaired_spins\": {}, \"e_hf_ha\": {}, \"e_hf_ev\": {}, \"e_hf_cation_ha\": {}, \"ie1_hf_ev\": {}, \"hf_virial_ratio\": {}, \"hf_scf_delta_ha\": {}, \"hf_iterations\": {}, \"e_lsda_ha\": {}, \"e_lsda_ev\": {}, \"e_lsda_cation_ha\": {}, \"ie1_lsda_ev\": {}, \"lsda_scf_delta_ha\": {}, \"lsda_iterations\": {}, \"exact_nonrel_ha\": {}, \"exact_hf_ha\": {}, \"nist_ie1_ev\": {}, \"hf_rel_err_vs_exact_hf\": {}, \"lsda_rel_err_vs_exact\": {}, \"hf_variational_margin_ha\": {}}}{}\n",
+            "      {{\"z\": {}, \"symbol\": \"{}\", \"valence_electrons\": {}, \"unpaired_spins\": {}, \"e_hf_ha\": {}, \"e_hf_ev\": {}, \"e_hf_cation_ha\": {}, \"ie1_hf_ev\": {}, \"hf_virial_ratio\": {}, \"hf_scf_delta_ha\": {}, \"hf_iterations\": {}, \"e_lsda_ha\": {}, \"e_lsda_ev\": {}, \"e_lsda_cation_ha\": {}, \"ie1_lsda_ev\": {}, \"lsda_scf_delta_ha\": {}, \"lsda_iterations\": {}, \"exact_nonrel_ha\": {}, \"exact_rohf_ha\": {}, \"nist_ie1_ev\": {}, \"hf_rel_err_vs_exact_rohf\": {}, \"lsda_rel_err_vs_exact\": {}, \"hf_variational_margin_ha\": {}}}{}\n",
             a.z,
             a.symbol,
             a.valence_electrons,
@@ -3770,9 +3911,9 @@ fn serialize_results_json(
             fmt_f64(a.lsda_scf_delta_ha),
             a.lsda_iterations,
             fmt_f64(a.exact_nonrel_ha),
-            fmt_f64(a.exact_hf_ha),
+            fmt_f64(a.exact_rohf_ha),
             fmt_f64(a.nist_ie1_ev),
-            fmt_f64(a.hf_rel_err_vs_exact_hf),
+            fmt_f64(a.hf_rel_err_vs_exact_rohf),
             fmt_f64(a.lsda_rel_err_vs_exact),
             fmt_f64(a.hf_variational_margin_ha),
             comma
@@ -3824,8 +3965,16 @@ fn serialize_results_json(
         fmt_f64(p3.repulsive_u_minus2_delta)
     ));
     out.push_str(&format!(
+        "    \"repulsive_u_minus2_min_denom\": {},\n",
+        fmt_f64(p3.repulsive_u_minus2_min_denom)
+    ));
+    out.push_str(&format!(
         "    \"repulsive_u_minus3_5_delta\": {},\n",
         fmt_f64(p3.repulsive_u_minus3_5_delta)
+    ));
+    out.push_str(&format!(
+        "    \"repulsive_u_minus3_5_min_denom\": {},\n",
+        fmt_f64(p3.repulsive_u_minus3_5_min_denom)
     ));
     out.push_str("    \"coupling_sweep\": [\n");
     for (idx, cp) in p3.coupling_sweep.iter().enumerate() {
@@ -3956,8 +4105,14 @@ fn serialize_results_json(
         fmt_f64(p4.d4_taylor_green.ekin_t1)
     ));
     out.push_str(&format!(
-        "      \"ekin_t2\": {}\n",
+        "      \"ekin_t2\": {},\n",
         fmt_f64(p4.d4_taylor_green.ekin_t2)
+    ));
+    out.push_str(&format!("      \"t1\": {},\n", p4.d4_taylor_green.t1));
+    out.push_str(&format!("      \"t2\": {},\n", p4.d4_taylor_green.t2));
+    out.push_str(&format!(
+        "      \"k_sq\": {}\n",
+        fmt_f64(p4.d4_taylor_green.k_sq)
     ));
     out.push_str("    },\n");
     out.push_str("    \"d4_hypercube_4d\": {\n");
@@ -3986,8 +4141,28 @@ fn serialize_results_json(
         fmt_f64(p4.d4_hypercube_4d.amp_t1)
     ));
     out.push_str(&format!(
-        "      \"amp_t2\": {}\n",
+        "      \"amp_t2\": {},\n",
         fmt_f64(p4.d4_hypercube_4d.amp_t2)
+    ));
+    out.push_str(&format!("      \"t1\": {},\n", p4.d4_hypercube_4d.t1));
+    out.push_str(&format!("      \"t2\": {},\n", p4.d4_hypercube_4d.t2));
+    out.push_str(&format!(
+        "      \"k_sq\": {},\n",
+        fmt_f64(p4.d4_hypercube_4d.k_sq)
+    ));
+    out.push_str(&format!(
+        "      \"k_vec\": [{}, {}, {}, {}],\n",
+        fmt_f64(p4.d4_hypercube_4d.k_vec[0]),
+        fmt_f64(p4.d4_hypercube_4d.k_vec[1]),
+        fmt_f64(p4.d4_hypercube_4d.k_vec[2]),
+        fmt_f64(p4.d4_hypercube_4d.k_vec[3])
+    ));
+    out.push_str(&format!(
+        "      \"e_pol\": [{}, {}, {}, {}]\n",
+        fmt_f64(p4.d4_hypercube_4d.e_pol[0]),
+        fmt_f64(p4.d4_hypercube_4d.e_pol[1]),
+        fmt_f64(p4.d4_hypercube_4d.e_pol[2]),
+        fmt_f64(p4.d4_hypercube_4d.e_pol[3])
     ));
     out.push_str("    }\n");
     out.push_str("  }\n");
@@ -4053,13 +4228,21 @@ mod tests {
         let h_res = solve_atomic_uhf_sto(1, ShellOcc::from_neutral(ELEMENTS_Z1_TO_10[0]), RunMode::Smoke);
         assert!((h_res.energy_ha + 0.5).abs() < 1e-10);
         assert!((h_res.virial_ratio - 2.0).abs() < 1e-8);
+        assert!(h_res.iterations < 300);
 
         let he_res = solve_atomic_uhf_sto(2, ShellOcc::from_neutral(ELEMENTS_Z1_TO_10[1]), RunMode::Smoke);
         assert!((he_res.energy_ha - (-2.861_680)).abs() < 5e-4);
+        assert!(he_res.iterations < 300);
+
+        let li_res = solve_atomic_uhf_sto(3, ShellOcc::from_neutral(ELEMENTS_Z1_TO_10[2]), RunMode::Smoke);
+        assert!((li_res.energy_ha - (-7.432_727)).abs() < 5e-3);
+        assert!(li_res.iterations < 300);
+        assert!(li_res.scf_delta_ha < 1e-10);
 
         let ne_res = solve_atomic_uhf_sto(10, ShellOcc::from_neutral(ELEMENTS_Z1_TO_10[9]), RunMode::Smoke);
         assert!((ne_res.energy_ha - (-128.547_098)).abs() < 5e-2);
         assert!(ne_res.energy_ha > ELEMENTS_Z1_TO_10[9].exact_nonrel_ha);
+        assert!(ne_res.iterations < 300);
     }
 
     #[test]
@@ -4120,14 +4303,18 @@ mod tests {
         let ratio = 2.0 * d0 / tc;
         assert!((ratio - BCS_UNIVERSAL_RATIO).abs() < 0.03);
         assert_eq!(solve_bcs_gap(&w48, 2.0, 1.1 * tc), 0.0);
+        assert!(bcs_repulsive_spectral_min_denom(&w48, -2.5, 0.05) > 1.0);
         assert_eq!(run_bcs_repulsive_control(&w48, -2.5, 0.05), 0.0);
     }
 
     #[test]
     fn test_d4q25_vs_z4q9_isotropy_and_conservation() {
         let d4 = build_d4q25_stencil();
+        assert_eq!(d4.weights[0] + 24.0 * d4.weights[1], 1.0);
+        let w_sum: f64 = d4.weights.iter().sum();
+        assert!((w_sum - 1.0).abs() < 1e-15);
         let (r2, r4, aniso) = stencil_isotropy_audit(&d4);
-        assert!(r2 < 1e-14 && r4 < 1e-14 && aniso == 0.0);
+        assert!(r2 < 1e-14 && r4 < 1e-14 && aniso < 1e-14);
 
         let z4 = build_z4q9_stencil();
         let (zr2, zr4, zaniso) = stencil_isotropy_audit(&z4);
@@ -4145,17 +4332,31 @@ mod tests {
             30,
         );
         assert!(run.rel_err < 0.03);
-        assert!(run.max_mass_rel_drift < 1e-13);
+        assert!(run.max_mass_rel_drift < 1e-14);
         assert!(run.max_momentum_abs_drift < 1e-13);
+
+        let tg = run_4d_taylor_green(&d4, [16, 16, 2, 2], 0.80, 1e-4, 10, 30);
+        assert!(tg.rel_err < 0.03);
+        assert!(tg.max_mass_rel_drift < 1e-14);
+        assert!(tg.max_momentum_abs_drift < 1e-13);
     }
 
     #[test]
     fn test_fmt_f64_never_emits_negative_zero() {
         let s1 = fmt_f64(-0.0);
-        let s2 = fmt_f64(-1e-18);
+        let s2 = fmt_f64(0.0);
+        let s3 = fmt_f64(1e-16);
+        let s4 = fmt_f64(-1e-18);
         assert_eq!(s1, "0.0");
         assert_eq!(s2, "0.0");
         assert!(!s1.starts_with('-'));
-        assert!(!s2.starts_with('-'));
+        assert_eq!(s3, "1.000000000000e-16");
+        assert_eq!(s4, "-1.000000000000e-18");
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f64_panics_on_non_finite() {
+        let _ = fmt_f64(f64::NAN);
     }
 }

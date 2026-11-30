@@ -1,5 +1,5 @@
 // =================================================================================================
-// 3+1D LORENTZIAN FOLIATION, CURVED {3,4,3,4} INTERACTING
+// 4D D_4 DISPERSION ISOTROPY, CONTINUUM so(3,1) TARGET, CURVED {3,4,3,4} INTERACTING
 // QFT & INDUCED UV STIFFNESS FAIL-CLOSED VERIFIER
 // =================================================================================================
 //
@@ -17,35 +17,37 @@
 // =================================================================================================
 //
 // TIER A (Exact Mathematical Identities, Independent Algebraic Cross-Checks & Lean 4.35.0 Theorems):
-//   - G1: Independent 24-root D_4 2nd/4th-moment isotropic tensor checks (12 delta, 4(dd+dd+dd)),
-//         O(k^6) vs O(k^4) D_4/Z^4 dispersion anisotropy slope separation, and coherent propagator
-//         unitarity (< 1e-13).
-//   - G2: Independent 4x4 Minkowski metric eta = diag(-1,1,1,1) skew-symmetry (G^T eta + eta G = 0),
-//         all 15 so(3,1) Lie-algebra commutators, and continuous rapidity boost composition
-//         Lambda(u, eta_1) Lambda(u, eta_2) = Lambda(u, eta_1 + eta_2).
+//   - G1: Independent 24-root 4D Euclidean D_4 2nd/4th-moment isotropic tensor checks (12 delta,
+//         4(dd+dd+dd)), O(k^6) vs O(k^4) D_4/Z^4 dispersion anisotropy slope recomputation, and
+//         scalar Yoshida-Cayley phase-integrator unitarity (< 1e-12) & phase accuracy (< 1e-9).
+//   - G2: Independent continuum target 4x4 Minkowski metric eta = diag(-1,1,1,1) skew-symmetry
+//         (G^T eta + eta G = 0), all 15 so(3,1) Lie-algebra commutators, and continuous rapidity
+//         boost composition Lambda(u, eta_1) Lambda(u, eta_2) = Lambda(u, eta_1 + eta_2).
 //   - G3: Independent BigInt O^+(4,1; Z[sqrt(2)]) {3,4,3,4} Coxeter checks (det(2B) = -2, 24
-//         transports Lorentzian + det=-1 + involution, Steinberg shells [1,24,456,8376] -> |B_2|=481,
-//         |B_3|=8857), plus interacting phi^4 Schwinger-Dyson positivity & hyperbolic decay contrast.
-//   - G4: Independent exhaustive GF(3) C_4 plaquette gauge/Gauss algebra (81 link states, 27 pure-
-//         gauge orbits, 6561 -> 81 Gauss-free sector, exact single-C_4 analytic ground energy),
-//         plus discrete 4-point Ward-Takahashi longitudinal decoupling & xi-invariance (< 1e-12).
+//         transports Lorentzian + det=-1 + involution, Steinberg/Foata shells
+//         [1,24,456,8376,153192,2800344] -> |B_2|=481, |B_3|=8857), plus uniform-m_eff Dirichlet
+//         Hartree / scalar RPA phi^4 cross-checks & hyperbolic decay contrast.
+//   - G4: Independent exhaustive isolated C_4 plaquette GF(3) QLM gauge/Gauss closure (81 link
+//         states, 27 pure-gauge orbits, 6561 -> 81 Gauss-free sector, exact single-C_4 analytic
+//         ground energy), plus discrete C_4 cochain longitudinal decoupling (d^2 = 0) & xi-invariance.
 //   - G5: Independent 1-loop induced stiffness regulator bijection, exact 5-sigma half-width
-//         0.045 / ((32/3) pi), and sub-permille (< 1e-3) tolerance bar for T_tot = 96.
+//         0.045 / ((32/3) pi), 3-mass O(m) Wilson-Dirac IR Lagrange fit verification, Ward k0 bounds,
+//         and sub-permille (< 1e-3) tolerance bar for T_tot = 96.
 //   - G6: Static Lean 4.35.0 hygiene audit of code/proof/Vibe/LorentzCurvedQFTUV.lean
-//         (exact 6 public headline theorems, 0 forbidden tokens), zero-PRNG & open-source hygiene
-//         scanner across Lean/Rust/TS, raw JSON cleanliness (0 negative zero / NaN / Infinity),
-//         and wall-time (< 5 s) / RSS (< 128 MB) budget checks.
+//         (exact 6 public headline theorems, 0 forbidden tokens), zero-PRNG & open-source /
+//         temporary-name scanner across all 5 domain files (Lean, Cargo.toml, Rust, TS, JSON),
+//         raw JSON cleanliness (0 negative zero / NaN / Infinity), and wall-time/RSS budgets.
 //
 // TIER B (Pure-Rust Multi-Core Numerical Evidence):
 //   - Fail-closed audit of lorentz-curved-qft-uv-rust JSON across Parts 1-3.
 //
 // TIER C (Honest Open Frontiers):
 //   - Continuous Lorentz invariance on a single discrete synchronous foliation (U3), infinite-volume
-//     interacting curved continuum QFT on {3,4,3,4} (Key 6), and sub-permille UV regulator locking
-//     of M a fixing 1/g_0^2 = 5.016 (F-2) remain open frontiers.
+//     interacting curved continuum QFT & multi-plaquette QLM Ward identities on {3,4,3,4} (Key 6),
+//     and sub-permille UV regulator locking of M a fixing 1/g_0^2 = 5.016 (F-2) remain open.
 // =================================================================================================
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -58,6 +60,10 @@ const DEFAULT_RUST_FULL_PATH = resolve(
 const LEAN_MODULE_PATH = resolve(
   REPO_ROOT,
   'code/proof/Vibe/LorentzCurvedQFTUV.lean',
+)
+const CARGO_TOML_PATH = resolve(
+  REPO_ROOT,
+  'code/compute/frontiers/lorentz-curved-qft-uv-rust/Cargo.toml',
 )
 const RUST_SRC_PATH = resolve(
   REPO_ROOT,
@@ -295,6 +301,7 @@ interface SpeciesCrossing {
 interface Part3Result {
   readonly bz_grid_n: number
   readonly bz_grid_fine_n: number
+  readonly ir_match_mass: number
   readonly target_inv_g0_sq_canonical: number
   readonly target_inv_g0_sq_wilson_vol1: number
   readonly five_sigma_half_width_inv_g0_sq: number
@@ -303,6 +310,8 @@ interface Part3Result {
   readonly max_scalar_ward_k0_err: number
   readonly fermion_vp_fd_rel_err: number
   readonly c_fermion_d4_vol1: number
+  readonly c1_fermion_wilson_o1_vol1: number
+  readonly c2_fermion_wilson_o2_vol1: number
   readonly c0_scalar_d4_vol1: number
   readonly c0_scalar_celmaster_ref: number
   readonly c0_scalar_abs_err: number
@@ -335,6 +344,10 @@ function loadRustArtifactFailClosed(opts: CliOptions): LoadedArtifact {
   assert(
     existsSync(opts.jsonPath),
     `Rust artifact not found at ${opts.jsonPath}. Run lorentz-curved-qft-uv-rust first.`,
+  )
+  assert(
+    statSync(opts.jsonPath).isFile(),
+    `Rust artifact path is not a regular file (got directory or special node): ${opts.jsonPath}`,
   )
   const rawText = readFileSync(opts.jsonPath, 'utf8')
   assert(
@@ -432,6 +445,31 @@ function gate1Wf4IsotropyAndDispersionO6(art: RustArtifact): void {
     }
     return acc / 6
   }
+  const evalZ4Lap = (k: readonly [number, number, number, number]): number => {
+    let acc = 0
+    for (let mu = 0; mu < 4; mu++) {
+      const sh = Math.sin(0.5 * k[mu]!)
+      acc += 4 * sh * sh
+    }
+    return acc
+  }
+  const olsLogLogSlope = (xs: readonly number[], ys: readonly number[]): number => {
+    assert(xs.length === ys.length && xs.length >= 2, 'OLS requires >= 2 paired points')
+    const n = xs.length
+    let sx = 0
+    let sy = 0
+    let sxx = 0
+    let sxy = 0
+    for (let i = 0; i < n; i++) {
+      const lx = Math.log(xs[i]!)
+      const ly = Math.log(ys[i]!)
+      sx += lx
+      sy += ly
+      sxx += lx * lx
+      sxy += lx * ly
+    }
+    return (n * sxy - sx * sy) / (n * sxx - sx * sx)
+  }
   const d4Axis0 = evalD4Lap([km0, 0, 0, 0])
   const d4Face0 = evalD4Lap([km0 / Math.SQRT2, km0 / Math.SQRT2, 0, 0])
   const d4Aniso0 = Math.abs(d4Face0 - d4Axis0)
@@ -497,22 +535,78 @@ function gate1Wf4IsotropyAndDispersionO6(art: RustArtifact): void {
   assertNear(assertFinite(firstPt.k_mag, 'wavevector_sweep[0].k_mag'), 0.05, 1e-12, 'sweep start')
   assertNear(assertFinite(lastPt.k_mag, 'wavevector_sweep[last].k_mag'), 0.80, 1e-12, 'sweep end')
   assertNear(assertFinite(firstPt.d4_lap_aniso, 'firstPt.d4_lap_aniso'), d4Aniso0, 1e-15, 'firstPt d4_lap_aniso')
+  assertNear(
+    sup005,
+    assertFinite(firstPt.suppression_ratio, 'firstPt.suppression_ratio'),
+    1e-9,
+    'aniso_suppression_at_k005 vs firstPt.suppression_ratio',
+  )
+
+  const invS2 = 1 / Math.SQRT2
+  const invS3 = 1 / Math.sqrt(3)
+  const irKs: number[] = []
+  const irD4Lap: number[] = []
+  const irZ4Lap: number[] = []
+  const irD4Vp: number[] = []
+  const irZ4Vp: number[] = []
 
   for (let i = 0; i < p1.wavevector_sweep.length; i++) {
     const pt = p1.wavevector_sweep[i]!
     const km = assertFinite(pt.k_mag, `wavevector_sweep[${i}].k_mag`)
     const d4a = assertFinite(pt.d4_lap_aniso, `wavevector_sweep[${i}].d4_lap_aniso`)
     const z4a = assertFinite(pt.z4_lap_aniso, `wavevector_sweep[${i}].z4_lap_aniso`)
+    const d4vp = assertFinite(pt.d4_vp_aniso, `wavevector_sweep[${i}].d4_vp_aniso`)
+    const z4vp = assertFinite(pt.z4_vp_aniso, `wavevector_sweep[${i}].z4_vp_aniso`)
+    const sup = assertFinite(pt.suppression_ratio, `wavevector_sweep[${i}].suppression_ratio`)
     assert(d4a > 0 && z4a > d4a, `wavevector_sweep[${i}] expected 0 < d4_aniso < z4_aniso`)
     if (i > 0) {
       assert(km > p1.wavevector_sweep[i - 1]!.k_mag, 'wavevector_sweep k_mag must strictly increase')
     }
+
+    // Independent recomputation of D_4 / Z^4 dispersion anisotropy & suppression_ratio
+    const d4Axis = evalD4Lap([km, 0, 0, 0])
+    const d4Face = evalD4Lap([km * invS2, km * invS2, 0, 0])
+    const d4Tri = evalD4Lap([km * invS3, km * invS3, km * invS3, 0])
+    const d4Body = evalD4Lap([0.5 * km, 0.5 * km, 0.5 * km, 0.5 * km])
+    const d4Min = Math.min(d4Axis, d4Face, d4Tri, d4Body)
+    const d4Max = Math.max(d4Axis, d4Face, d4Tri, d4Body)
+    const recD4Aniso = d4Max - d4Min
+    const z4Axis = evalZ4Lap([km, 0, 0, 0])
+    const z4Body = evalZ4Lap([0.5 * km, 0.5 * km, 0.5 * km, 0.5 * km])
+    const recZ4Aniso = Math.abs(z4Body - z4Axis)
+    const recD4Vp = recD4Aniso / ((Math.sqrt(d4Max) + Math.sqrt(d4Min)) * km)
+    const recZ4Vp = recZ4Aniso / ((Math.sqrt(z4Body) + Math.sqrt(z4Axis)) * km)
+    const recSup = recZ4Aniso / Math.max(recD4Aniso, 1e-30)
+
+    assertNear(assertFinite(pt.d4_lap_axis, `wavevector_sweep[${i}].d4_lap_axis`), d4Axis, 1e-11, `sweep[${i}] d4_lap_axis`)
+    assertNear(assertFinite(pt.d4_lap_face, `wavevector_sweep[${i}].d4_lap_face`), d4Face, 1e-11, `sweep[${i}] d4_lap_face`)
+    assertNear(assertFinite(pt.d4_lap_tri, `wavevector_sweep[${i}].d4_lap_tri`), d4Tri, 1e-11, `sweep[${i}] d4_lap_tri`)
+    assertNear(assertFinite(pt.d4_lap_body, `wavevector_sweep[${i}].d4_lap_body`), d4Body, 1e-11, `sweep[${i}] d4_lap_body`)
+    assertNear(d4a, recD4Aniso, 1e-11, `sweep[${i}] d4_lap_aniso`)
+    assertNear(z4a, recZ4Aniso, 1e-11, `sweep[${i}] z4_lap_aniso`)
+    assertNear(d4vp, recD4Vp, 1e-10, `sweep[${i}] d4_vp_aniso`)
+    assertNear(z4vp, recZ4Vp, 1e-10, `sweep[${i}] z4_vp_aniso`)
+    assertNear(sup, recSup, 1e-6 * recSup + 1e-9, `sweep[${i}] suppression_ratio`)
+
+    if (km <= 0.36) {
+      irKs.push(km)
+      irD4Lap.push(recD4Aniso)
+      irZ4Lap.push(recZ4Aniso)
+      irD4Vp.push(recD4Vp)
+      irZ4Vp.push(recZ4Vp)
+    }
   }
+
+  // Independent recomputation of IR log-log slopes from wavevector_sweep
+  assertNear(slopeD4, olsLogLogSlope(irKs, irD4Lap), 1e-8, 'independent d4_aniso_loglog_slope')
+  assertNear(slopeZ4, olsLogLogSlope(irKs, irZ4Lap), 1e-8, 'independent z4_aniso_loglog_slope')
+  assertNear(vpSlopeD4, olsLogLogSlope(irKs, irD4Vp), 1e-8, 'independent d4_vp_aniso_loglog_slope')
+  assertNear(vpSlopeZ4, olsLogLogSlope(irKs, irZ4Vp), 1e-8, 'independent z4_vp_aniso_loglog_slope')
 
   recordGate(
     'LQU-G1',
     'Tier A/B',
-    'W(F_4) 24-root isotropic O(k^2)/O(k^4) cancellation, O(k^6) vs O(k^4) slope & coherent propagator',
+    '4D Euclidean D_4 24-root O(k^2)/O(k^4) cancellation, O(k^6) vs O(k^4) slopes & scalar Yoshida-Cayley check',
     `T2/T4 err=0/0, D_4 slope=${slopeD4.toFixed(4)} vs Z^4=${slopeZ4.toFixed(4)} (delta=${slopeSep.toFixed(4)}), k=0.05 suppression=${sup005.toFixed(0)}x, U_coh err=${cohUnitErr.toExponential(2)}`,
     t0,
   )
@@ -688,13 +782,36 @@ function z2Mul(x: Z2Big, y: Z2Big): Z2Big {
 }
 
 function verifySteinbergShells(): readonly number[] {
-  // Exact Steinberg cubic recurrence: a_{n+4} = 21 a_{n+3} - 51 a_{n+2} + 23 a_{n+1}
-  const s: number[] = [1, 24, 456]
-  const a3 = 21 * 456 - 51 * 24 + 23 * 1
-  const a4 = 21 * a3 - 51 * 456 + 23 * 24
-  assert(a3 === 8376, `Steinberg shell 3 expected 8376, got ${a3}`)
+  // Exact Steinberg homogeneous cubic recurrence (CuspGrowth.lean:811):
+  //   a_{n+4} = 21 a_{n+3} - 51 a_{n+2} + 23 a_{n+1} for n >= 0,
+  // seeded from (a_0, a_1, a_2, a_3) = (1, 24, 456, 8376), and independently cross-checked
+  // against the 24-cell Cartier-Foata transfer matrix M_24.
+  const s: number[] = [1, 24, 456, 8376]
+  const a4 = 21 * s[3]! - 51 * s[2]! + 23 * s[1]!
+  const a5 = 21 * a4 - 51 * s[3]! + 23 * s[2]!
   assert(a4 === 153192, `Steinberg shell 4 expected 153192, got ${a4}`)
-  s.push(a3)
+  assert(a5 === 2800344, `Steinberg shell 5 expected 2800344, got ${a5}`)
+  s.push(a4, a5)
+
+  let cur: [number, number, number, number] = [1, 0, 0, 0]
+  let prev1: [number, number, number, number] = [0, 0, 0, 0]
+  let prev2: [number, number, number, number] = [0, 0, 0, 0]
+  const foata: number[] = [1]
+  for (let r = 1; r <= 5; r++) {
+    const nxt: [number, number, number, number] = [
+      0,
+      cur[0] + 15 * cur[1] + 44 * cur[2] + 36 * cur[3],
+      prev1[0] + 19 * prev1[1] + 63 * prev1[2] + 54 * prev1[3],
+      prev2[0] + 21 * prev2[1] + 75 * prev2[2] + 68 * prev2[3],
+    ]
+    prev2 = prev1
+    prev1 = cur
+    cur = nxt
+    foata.push(cur[0] + 24 * cur[1] + 96 * cur[2] + 96 * cur[3])
+  }
+  for (let r = 0; r <= 5; r++) {
+    assert(foata[r] === s[r], `Cartier-Foata shell ${r} (${foata[r]}) !== Steinberg (${s[r]})`)
+  }
   return s
 }
 
@@ -799,14 +916,20 @@ function gate3CurvedPhi4ClusterDecay(art: RustArtifact): void {
     const csd = assertFinite(pt.curved_sd_residual, `phi4[${i}].curved_sd_residual`)
     const ccg = assertFinite(pt.curved_cg_residual, `phi4[${i}].curved_cg_residual`)
     const cg00 = assertFinite(pt.curved_g00, `phi4[${i}].curved_g00`)
+    const cm01 = assertFinite(pt.curved_radial_mass_01, `phi4[${i}].curved_radial_mass_01`)
     const cm12 = assertFinite(pt.curved_radial_mass_12, `phi4[${i}].curved_radial_mass_12`)
+    const cbtot = assertFinite(pt.curved_bubble_b_tot, `phi4[${i}].curved_bubble_b_tot`)
+    const cleff = assertFinite(pt.curved_lambda_eff, `phi4[${i}].curved_lambda_eff`)
     const cg40 = assertFinite(pt.curved_g4_conn_0000, `phi4[${i}].curved_g4_conn_0000`)
     const cg4r = assertFinite(pt.curved_g4_cg_residual, `phi4[${i}].curved_g4_cg_residual`)
     const fm2 = assertFinite(pt.flat_m_eff_sq, `phi4[${i}].flat_m_eff_sq`)
     const fsd = assertFinite(pt.flat_sd_residual, `phi4[${i}].flat_sd_residual`)
     const fcg = assertFinite(pt.flat_cg_residual, `phi4[${i}].flat_cg_residual`)
     const fg00 = assertFinite(pt.flat_g00, `phi4[${i}].flat_g00`)
+    const fm01 = assertFinite(pt.flat_radial_mass_01, `phi4[${i}].flat_radial_mass_01`)
     const fm12 = assertFinite(pt.flat_radial_mass_12, `phi4[${i}].flat_radial_mass_12`)
+    const fbtot = assertFinite(pt.flat_bubble_b_tot, `phi4[${i}].flat_bubble_b_tot`)
+    const fleff = assertFinite(pt.flat_lambda_eff, `phi4[${i}].flat_lambda_eff`)
     const fg40 = assertFinite(pt.flat_g4_conn_0000, `phi4[${i}].flat_g4_conn_0000`)
     const fg4r = assertFinite(pt.flat_g4_cg_residual, `phi4[${i}].flat_g4_cg_residual`)
     const excess = assertFinite(
@@ -814,9 +937,45 @@ function gate3CurvedPhi4ClusterDecay(art: RustArtifact): void {
       `phi4[${i}].radial_mass_excess_curved_minus_flat`,
     )
 
-    // Independent Schwinger-Dyson identity verification
+    // Independent Schwinger-Dyson, RPA lambda_eff, and shell radial-mass cross-checks
     assertNear(cm2, m0Sq + 0.5 * lam * cg00, 1e-11, `phi4[${i}] curved Schwinger-Dyson`)
     assertNear(fm2, m0Sq + 0.5 * lam * fg00, 1e-11, `phi4[${i}] flat Schwinger-Dyson`)
+    assert(cbtot > 0 && fbtot > 0, `phi4[${i}] bubble_b_tot must be > 0`)
+    assertNear(
+      cleff,
+      lam / (1 + 0.5 * lam * cbtot),
+      1e-8,
+      `phi4[${i}] curved_lambda_eff RPA identity`,
+    )
+    assertNear(
+      fleff,
+      lam / (1 + 0.5 * lam * fbtot),
+      1e-8,
+      `phi4[${i}] flat_lambda_eff RPA identity`,
+    )
+    assert(
+      Array.isArray(pt.curved_shell_g2) && pt.curved_shell_g2.length === expectedRadius + 1,
+      `phi4[${i}] curved_shell_g2 length mismatch`,
+    )
+    assert(
+      Array.isArray(pt.flat_shell_g2) && pt.flat_shell_g2.length === expectedRadius + 1,
+      `phi4[${i}] flat_shell_g2 length mismatch`,
+    )
+    const csh0 = assertFinite(pt.curved_shell_g2[0], `phi4[${i}].curved_shell_g2[0]`)
+    const csh1 = assertFinite(pt.curved_shell_g2[1], `phi4[${i}].curved_shell_g2[1]`)
+    const csh2 = assertFinite(pt.curved_shell_g2[2], `phi4[${i}].curved_shell_g2[2]`)
+    const fsh0 = assertFinite(pt.flat_shell_g2[0], `phi4[${i}].flat_shell_g2[0]`)
+    const fsh1 = assertFinite(pt.flat_shell_g2[1], `phi4[${i}].flat_shell_g2[1]`)
+    const fsh2 = assertFinite(pt.flat_shell_g2[2], `phi4[${i}].flat_shell_g2[2]`)
+    assert(csh0 > csh1 && csh1 > csh2 && csh2 > 0, `phi4[${i}] curved_shell_g2 must decay strictly`)
+    assert(fsh0 > fsh1 && fsh1 > fsh2 && fsh2 > 0, `phi4[${i}] flat_shell_g2 must decay strictly`)
+    assertNear(csh0, cg00, 1e-11, `phi4[${i}] curved_shell_g2[0] vs curved_g00`)
+    assertNear(fsh0, fg00, 1e-11, `phi4[${i}] flat_shell_g2[0] vs flat_g00`)
+    assertNear(cm01, -Math.log(csh1 / csh0), 1e-7, `phi4[${i}] curved_radial_mass_01`)
+    assertNear(cm12, -Math.log(csh2 / csh1), 1e-7, `phi4[${i}] curved_radial_mass_12`)
+    assertNear(fm01, -Math.log(fsh1 / fsh0), 1e-7, `phi4[${i}] flat_radial_mass_01`)
+    assertNear(fm12, -Math.log(fsh2 / fsh1), 1e-7, `phi4[${i}] flat_radial_mass_12`)
+
     assert(csd < 1e-11 && fsd < 1e-11, `phi4[${i}] SD residual exceeded 1e-11`)
     assert(ccg < 1e-11 && fcg < 1e-11, `phi4[${i}] CG residual exceeded 1e-11`)
     assert(cg4r < 1e-11 && fg4r < 1e-11, `phi4[${i}] G4 CG residual exceeded 1e-11`)
@@ -832,7 +991,7 @@ function gate3CurvedPhi4ClusterDecay(art: RustArtifact): void {
       assert(cm2 > m0Sq && fm2 > m0Sq, `phi4[${i}] interacting mass must strictly exceed m0_sq`)
       assert(cg40 < 0 && fg40 < 0, `phi4[${i}] repulsive interacting G4_conn_0000 must be < 0`)
       assert(
-        assertFinite(pt.curved_lambda_eff, `phi4[${i}].curved_lambda_eff`) < lam,
+        cleff < lam,
         `phi4[${i}] RPA curved lambda_eff must be screened below bare lambda`,
       )
     }
@@ -860,7 +1019,7 @@ function gate3CurvedPhi4ClusterDecay(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE G4 (LQU-G4): CURVED {3,4,3,4} C_4 PLAQUETTE GF(3) QLM & 4-POINT WARD-TAKAHASHI IDENTITY
+// GATE G4 (LQU-G4): ISOLATED C_4 / 2-C_4 PLAQUETTE GF(3) QLM GAUSS CLOSURE & COCHAIN DECOUPLING
 // =================================================================================================
 
 function gate4QlmC4AndWard4Identity(art: RustArtifact): void {
@@ -954,8 +1113,8 @@ function gate4QlmC4AndWard4Identity(art: RustArtifact): void {
   recordGate(
     'LQU-G4',
     'Tier A/B',
-    'Curved {3,4,3,4} C_4 GF(3) QLM plaquette correlators, Gauss commutation & 4-point Ward decoupling',
-    `C_4 81->27/3, 2-C_4 9D, E0 err=${maxE0Err.toExponential(2)}, max C_12=${maxConn2Plaq.toFixed(4)}, [H,G]=${gComm.toExponential(1)}, Ward4/xi=${Math.max(w4Err, xi2Err, xi4Err).toExponential(1)}`,
+    'Isolated C_4 / 2-C_4 GF(3) QLM Gauss-law closure & discrete C_4 cochain longitudinal decoupling',
+    `C_4 81->27/3, 2-C_4 9D, E0 err=${maxE0Err.toExponential(2)}, max C_12=${maxConn2Plaq.toFixed(4)}, [H,G]=${gComm.toExponential(1)}, cochain/xi=${Math.max(w4Err, xi2Err, xi4Err).toExponential(1)}`,
     t0,
   )
 }
@@ -993,8 +1152,14 @@ function gate5InducedUvStiffness5016(art: RustArtifact): void {
   const asymTol96 = ((6 * Math.PI * Math.PI) / 96) * expectedFiveSigma
   assert(asymTol96 < 1e-3, `analytic T=96 5-sigma tolerance ${asymTol96} >= 1e-3`)
 
-  // Independent inverse-regulator round-trip check
-  const c0Test = (96 / (12 * Math.PI * Math.PI)) * 0.155
+  const cFerm = assertFinite(p3.c_fermion_d4_vol1, 'c_fermion_d4_vol1')
+  const c1Wilson = assertFinite(p3.c1_fermion_wilson_o1_vol1, 'c1_fermion_wilson_o1_vol1')
+  const c2Wilson = assertFinite(p3.c2_fermion_wilson_o2_vol1, 'c2_fermion_wilson_o2_vol1')
+  const irMatchMass = assertFinite(p3.ir_match_mass, 'ir_match_mass')
+  assertNear(irMatchMass, 0.15, 1e-12, 'ir_match_mass')
+
+  // Independent inverse-regulator round-trip check tied to measured c_fermion_d4_vol1
+  const c0Test = (96 / (12 * Math.PI * Math.PI)) * cFerm
   const maInv = Math.exp((-6 * Math.PI * Math.PI * (5.016 - c0Test)) / 96)
   const g0Rec = c0Test - (96 / (6 * Math.PI * Math.PI)) * Math.log(maInv)
   assertNear(g0Rec, 5.016, 1e-12, 'independent inverse regulator round-trip')
@@ -1008,11 +1173,24 @@ function gate5InducedUvStiffness5016(art: RustArtifact): void {
     assertFinite(p3.bz_grid_n, 'bz_grid_n') >= (isFull ? 32 : 12),
     `bz_grid_n=${p3.bz_grid_n} too small for mode=${art.meta.mode}`,
   )
+  assert(
+    p3.bz_grid_n === p3.bz_grid_fine_n,
+    `bz_grid_n (${p3.bz_grid_n}) must match bz_grid_fine_n (${p3.bz_grid_fine_n}) to eliminate matching jumps`,
+  )
 
   const wtErr = assertFinite(p3.max_fermion_ward_wt_err, 'max_fermion_ward_wt_err')
   assert(wtErr < 1e-13, `max_fermion_ward_wt_err=${wtErr} >= 1e-13`)
-  assertFinite(p3.max_fermion_ward_k0_err, 'max_fermion_ward_k0_err')
-  assertFinite(p3.max_scalar_ward_k0_err, 'max_scalar_ward_k0_err')
+  const wardFermK0 = assertFinite(p3.max_fermion_ward_k0_err, 'max_fermion_ward_k0_err')
+  const wardScalK0 = assertFinite(p3.max_scalar_ward_k0_err, 'max_scalar_ward_k0_err')
+  const k0Tol = isFull ? 1e-4 : 2e-3
+  assert(
+    wardFermK0 < k0Tol,
+    `max_fermion_ward_k0_err=${wardFermK0} >= ${k0Tol} (mode=${art.meta.mode})`,
+  )
+  assert(
+    wardScalK0 < k0Tol,
+    `max_scalar_ward_k0_err=${wardScalK0} >= ${k0Tol} (mode=${art.meta.mode})`,
+  )
 
   const fdErr = assertFinite(p3.fermion_vp_fd_rel_err, 'fermion_vp_fd_rel_err')
   assert(fdErr < 1e-5, `fermion_vp_fd_rel_err=${fdErr} >= 1e-5`)
@@ -1025,11 +1203,10 @@ function gate5InducedUvStiffness5016(art: RustArtifact): void {
     1e-6,
     'c0_scalar_celmaster_ref',
   )
-  assertFinite(p3.c_fermion_d4_vol1, 'c_fermion_d4_vol1')
   assertFinite(p3.c0_scalar_d4_vol1, 'c0_scalar_d4_vol1')
 
   // Mass curve monotonicity and Ward checks
-  assert(Array.isArray(p3.mass_curve) && p3.mass_curve.length >= 11, 'mass_curve must have >= 11 points')
+  assert(Array.isArray(p3.mass_curve) && p3.mass_curve.length >= 12, 'mass_curve must have >= 12 points')
   for (let i = 0; i < p3.mass_curve.length; i++) {
     const pt = p3.mass_curve[i]!
     const ma = assertFinite(pt.ma_vol1, `mass_curve[${i}].ma_vol1`)
@@ -1047,6 +1224,39 @@ function gate5InducedUvStiffness5016(art: RustArtifact): void {
       assert(ibub < prev.i_scalar_bubble_vol1, 'i_scalar_bubble_vol1 must decrease strictly with mass')
       assert(igbf < prev.i_scalar_gauge_bf_vol1, 'i_scalar_gauge_bf_vol1 must decrease strictly with mass')
     }
+  }
+
+  // Independent verification of the 3-mass O(m) Wilson-Dirac IR quadratic fit over {0.15, 0.20, 0.25}
+  const mc0 = p3.mass_curve[0]!
+  const mc1 = p3.mass_curve[1]!
+  const mc2 = p3.mass_curve[2]!
+  assertNear(mc0.ma_vol1, 0.15, 1e-12, 'mass_curve[0].ma_vol1')
+  assertNear(mc1.ma_vol1, 0.20, 1e-12, 'mass_curve[1].ma_vol1')
+  assertNear(mc2.ma_vol1, 0.25, 1e-12, 'mass_curve[2].ma_vol1')
+  const x0 = mc0.ma_vol1
+  const x1 = mc1.ma_vol1
+  const x2 = mc2.ma_vol1
+  const y0 = mc0.i_fermion_vp_vol1 + 2 * Math.log(x0)
+  const y1 = mc1.i_fermion_vp_vol1 + 2 * Math.log(x1)
+  const y2 = mc2.i_fermion_vp_vol1 + 2 * Math.log(x2)
+  const l0 = y0 / ((x0 - x1) * (x0 - x2))
+  const l1 = y1 / ((x1 - x0) * (x1 - x2))
+  const l2 = y2 / ((x2 - x0) * (x2 - x1))
+  const recCFerm = l0 * x1 * x2 + l1 * x0 * x2 + l2 * x0 * x1
+  const recC1 = -(l0 * (x1 + x2) + l1 * (x0 + x2) + l2 * (x0 + x1))
+  const recC2 = l0 + l1 + l2
+  assertNear(cFerm, recCFerm, 1e-7, 'independent 3-mass c_fermion_d4_vol1')
+  assertNear(c1Wilson, recC1, 1e-6, 'independent 3-mass c1_fermion_wilson_o1_vol1')
+  assertNear(c2Wilson, recC2, 1e-5, 'independent 3-mass c2_fermion_wilson_o2_vol1')
+  if (isFull) {
+    assert(
+      cFerm > 0.25 && cFerm < 0.85,
+      `full-mode extrapolated c_fermion_d4_vol1=${cFerm} outside (0.25, 0.85)`,
+    )
+    assert(
+      c1Wilson < -1.0,
+      `full-mode r_W=1 linear O(m) slope c1_fermion_wilson_o1_vol1=${c1Wilson} expected < -1.0`,
+    )
   }
 
   // Species crossings of 1/g_0^2 = 5.016
@@ -1078,24 +1288,33 @@ function gate5InducedUvStiffness5016(art: RustArtifact): void {
   const sp3 = byLabel.get('3_SO10_Weyl16')
   const sp48d = byLabel.get('48_SO10_Dirac16')
   const spOpt = byLabel.get('8_D4_optical_adj_Dirac45')
-  assert(sp3 && sp48d && spOpt, 'missing canonical species_crossings_5016 labels')
-  assert(!sp3.physical_sub_cutoff && sp3.ma_crossing_5016 < 1e-20, '3_SO10_Weyl16 must be unphysically tiny')
+  const sp80 = byLabel.get('80_SO10_Dirac16_live_bz')
+  assert(sp3 && sp48d && spOpt && sp80, 'missing canonical species_crossings_5016 labels')
+  assert(!sp3.physical_sub_cutoff && sp3.ma_crossing_5016 > 0 && sp3.ma_crossing_5016 < 1e-20, '3_SO10_Weyl16 must be positive and unphysically tiny')
   assert(sp48d.physical_sub_cutoff && sp48d.sub_permille_locked, '48_SO10_Dirac16 must cross sub-cutoff with sub-permille 5-sigma lock')
   assert(sp48d.five_sigma_rel_ma_tol < 1e-3, `48_SO10_Dirac16 5-sigma tol ${sp48d.five_sigma_rel_ma_tol} >= 1e-3`)
   assert(spOpt.physical_sub_cutoff, '8_D4_optical_adj_Dirac45 must admit sub-cutoff crossing')
+  assert(sp80.physical_sub_cutoff && sp80.sub_permille_locked, '80_SO10_Dirac16_live_bz must cross sub-cutoff with sub-permille lock')
+  if (isFull) {
+    assert(
+      sp80.ma_crossing_5016 > irMatchMass && sp80.ma_crossing_5016 < 0.20,
+      `full-mode 80_SO10_Dirac16_live_bz ma=${sp80.ma_crossing_5016} must cross inside live BZ region (${irMatchMass}, 0.20)`,
+    )
+  }
 
   assert(
     typeof p3.tier_c_disclosure === 'string' &&
       p3.tier_c_disclosure.includes('Tier C') &&
-      p3.tier_c_disclosure.includes('5.016'),
-    'missing honest Tier C disclosure in part3_induced_uv_stiffness',
+      p3.tier_c_disclosure.includes('5.016') &&
+      p3.tier_c_disclosure.includes('O(m)'),
+    'missing honest Tier C & O(m) Wilson-term disclosure in part3_induced_uv_stiffness',
   )
 
   recordGate(
     'LQU-G5',
     'Tier A/B/C',
     '4D D_4 Wilson-Dirac 1-loop induced UV stiffness crossing 1/g_0^2 = 5.016 & sub-permille 5-sigma bar',
-    `N=${p3.bz_grid_fine_n}, WT=${wtErr.toExponential(2)}, FD=${fdErr.toExponential(2)}, 48xDirac16 M*a=${sp48d.ma_crossing_5016.toFixed(5)} (5sigma tol=${(sp48d.five_sigma_rel_ma_tol * 1e4).toFixed(2)}e-4 < 1e-3)`,
+    `N=${p3.bz_grid_fine_n}, WT=${wtErr.toExponential(2)}, k0=${Math.max(wardFermK0, wardScalK0).toExponential(2)}, FD=${fdErr.toExponential(2)}, C_ferm=${cFerm.toFixed(4)}, 48xDirac16 M*a=${sp48d.ma_crossing_5016.toFixed(5)}, 80xDirac16 M*a=${sp80.ma_crossing_5016.toFixed(5)}`,
     t0,
   )
 }
@@ -1175,11 +1394,25 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   const t0 = performance.now()
 
   assert(!NEGATIVE_ZERO_REGEX.test(rawJson), 'raw JSON contains negative zero')
-  assert(existsSync(LEAN_MODULE_PATH), `Lean module not found at ${LEAN_MODULE_PATH}`)
-  assert(existsSync(RUST_SRC_PATH), `Rust source not found at ${RUST_SRC_PATH}`)
-  assert(existsSync(THIS_FILE_PATH), `Verifier source not found at ${THIS_FILE_PATH}`)
+  assert(
+    existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(),
+    `Lean module not found as file at ${LEAN_MODULE_PATH}`,
+  )
+  assert(
+    existsSync(CARGO_TOML_PATH) && statSync(CARGO_TOML_PATH).isFile(),
+    `Cargo.toml not found as file at ${CARGO_TOML_PATH}`,
+  )
+  assert(
+    existsSync(RUST_SRC_PATH) && statSync(RUST_SRC_PATH).isFile(),
+    `Rust source not found as file at ${RUST_SRC_PATH}`,
+  )
+  assert(
+    existsSync(THIS_FILE_PATH) && statSync(THIS_FILE_PATH).isFile(),
+    `Verifier source not found as file at ${THIS_FILE_PATH}`,
+  )
 
   const rawLean = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const rawCargo = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rawRust = readFileSync(RUST_SRC_PATH, 'utf8')
   const rawTs = readFileSync(THIS_FILE_PATH, 'utf8')
   const code = stripLeanComments(rawLean)
@@ -1227,7 +1460,7 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   assert(/end\s+LorentzCurvedQFTUV\b/.test(code) && /end\s+Vibe\b/.test(code), 'unbalanced Vibe.LorentzCurvedQFTUV end')
   assert(/Tier C/.test(rawLean), 'missing explicit Tier C boundary in Lean header')
 
-  // Open-source private-token leak scanner across Lean, Rust, and TS (fragmented to avoid self-match)
+  // Open-source & timeless-naming scanner across all 5 domain files (split fragments avoid self-match)
   const privateTokenPatterns: readonly (readonly [string, RegExp])[] = [
     ['env_m3', new RegExp(['\\bM', '3\\b'].join(''))],
     ['env_mb', new RegExp(['Mac', 'Book'].join(''), 'i')],
@@ -1237,15 +1470,25 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
     ['env_note', new RegExp(['note/', 'project'].join(''))],
     ['env_drop', new RegExp(['\\bdrop', 'let\\b'].join(''), 'i')],
     ['env_dev', new RegExp(['\\blap', 'top\\b'].join(''), 'i')],
+    ['tmp_phase', new RegExp(['\\bPha', 'se\\s*\\d+'].join(''), 'i')],
+    ['tmp_track', new RegExp(['\\bTra', 'ck\\s*\\d+'].join(''), 'i')],
+    ['tmp_wp', new RegExp(['\\bW', 'P-'].join(''))],
+    ['tmp_fr11', new RegExp(['fron', 'tier11'].join(''), 'i')],
+    ['tmp_p11', new RegExp(['-p', '11-'].join(''), 'i')],
+    ['tmp_f11', new RegExp(['\\bf', '11\\b'].join(''), 'i')],
+    ['tmp_11ah', new RegExp(['\\b1', '1[A-H]\\b'].join(''))],
+    ['caps_brand', new RegExp(['\\bVI', 'BE\\b'].join(''))],
   ]
   const scannedSources: readonly (readonly [string, string])[] = [
     ['LorentzCurvedQFTUV.lean', rawLean],
+    ['lorentz-curved-qft-uv-rust/Cargo.toml', rawCargo],
     ['lorentz-curved-qft-uv-rust/src/main.rs', rawRust],
     ['lorentz-curved-qft-uv.ts', rawTs],
+    ['results-full.json', rawJson],
   ]
   for (const [fileLabel, srcText] of scannedSources) {
     for (const [tokLabel, re] of privateTokenPatterns) {
-      assert(!re.test(srcText), `Open-source leak (${tokLabel}) found in ${fileLabel}`)
+      assert(!re.test(srcText), `Open-source or temporary-name leak (${tokLabel}) found in ${fileLabel}`)
     }
   }
 
@@ -1276,8 +1519,8 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   recordGate(
     'LQU-G6',
     'Tier A/C',
-    'Lean 4.35.0 hygiene (6 theorems, 0 forbidden), zero-PRNG, open-source scan & resource bounds',
-    `6/6 headline theorems, 0 forbidden Lean constructs, 0 PRNG/private leaks across Lean/Rust/TS, 0 negative zeros, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    'Lean 4.35.0 hygiene (6 theorems, 0 forbidden), zero-PRNG, 5-file leak/naming scan & resource bounds',
+    `6/6 headline theorems, 0 forbidden Lean constructs, 0 PRNG/private/temporary leaks across all 5 files, 0 negative zeros, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

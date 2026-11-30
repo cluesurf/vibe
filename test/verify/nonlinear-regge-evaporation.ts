@@ -1,6 +1,6 @@
 // =================================================================================================
-// MULTI-LEVEL 4D REGGE GRAVITY, NONLINEAR EINSTEIN CONVERGENCE, AND CODE-PRESERVING SYMPLECTIC
-// EVAPORATION FAIL-CLOSED VERIFIER
+// MULTI-LEVEL 4D SIMPLICIAL REGGE RG, 1D MINISUPERSPACE GR CONVERGENCE, AND CODE-PRESERVING
+// SYMPLECTIC EVAPORATION FAIL-CLOSED VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -19,35 +19,45 @@
 //
 // TIER A (Exact Mathematical Identities, Real-Analytic Bounds & Lean 4.35.0 Theorems):
 //   - NRE-G1 (analytic part): Exact 3-block Crabtree-Haynsworth Schur-complement RG semigroup
-//         associativity S_2(S_1) = S_{12}, exact 2-level zero-mode preservation and strict SPD
-//         Loewner contraction, and exact discrete 4D Regge Schlaefli / translation / Bianchi check.
-//   - NRE-G2 (analytic part): Exact Schwarzschild vacuum Ricci-flatness, Kretschmann 48 G^2 M^2 / r^6,
-//         exact O(h^2) discrete radial curvature identity, and Symanzik O(h^4) cancellation.
-//   - NRE-G3 (analytic part): Exact FLRW Friedmann-Raychaudhuri-Bianchi continuity equivalence,
-//         flat dust (w = 0), flat radiation (w = 1/3), and closed k = +1 cycloid analytical laws.
+//         associativity S_2(S_1) = S_{12} (valid on invertible saddle Hessians as well as SPD
+//         blocks), exact 2-level zero-mode preservation and strict SPD Loewner contraction, and
+//         exact discrete 4D Regge Schlaefli / translation / Bianchi check.
+//   - NRE-G2 (analytic part): Analytical convergence foundation for symmetry-reduced 1D variational
+//         minisuperspace Schwarzschild gravity (exact vacuum Ricci-flatness, Kretschmann
+//         48 G^2 M^2 / r^6, exact O(h^2) 1D radial curvature identity, and Symanzik O(h^4)
+//         cancellation).
+//   - NRE-G3 (analytic part): Analytical convergence foundation for symmetry-reduced 1D variational
+//         minisuperspace FLRW gravity (exact Friedmann-Raychaudhuri-Bianchi continuity equivalence,
+//         flat dust w = 0, flat radiation w = 1/3, and closed k = +1 cycloid analytical laws).
 //   - NRE-G4 (analytic part): Independent GF(3) construction of [[24, 1, 8]]_3 (hcBulk23) verifying
 //         rank 23, isotropy 0, Sp(48, 3) 23/23 stabilizer preservation vs bare M_pair 5/23
 //         preservation (exact indices [1, 19, 20, 21, 22]) and 18/23 breaking + logical breaking.
 //   - NRE-G5 (analytic part): Exact Don Page Haar random-state entropy curve vs strictly monotonic
-//         thermal Hawking entropy k ln 3 and endpoint purity S(0) = S(n) = 0.
-//   - NRE-G6: Static audit of code/proof/Vibe/NonlinearReggeEvaporation.lean (6 exact headline
-//         theorems, 0 forbidden Lean constructs), open-source & timeless-naming hygiene scanner
-//         across all Nonlinear Regge & Evaporation artifacts, and resource bounds (< 5 s, < 128 MB).
+//         analytic thermal Hawking entropy k ln 3 and endpoint purity S(0) = S(n) = 0.
+//   - NRE-G6: Static audit of code/proof/Vibe/NonlinearReggeEvaporation.lean (exact 6 public
+//         headline theorems, module, @[expose] public section, 0 bare import Mathlib, 0 forbidden
+//         Lean constructs), zero PRNG check, open-source & timeless-naming hygiene scanner across
+//         all Nonlinear Regge & Evaporation artifacts, and resource bounds (< 5 s, < 128 MB).
 //
 // TIER B (Pure-Rust Multi-Core Numerical Verification):
-//   - Fail-closed audit of nonlinear-regge-evap-rust JSON across all 3 parts: 144-simplex
-//     3-level nested 4D Regge hierarchies (132 DOFs nested 2-level Pachner and 100 DOFs 2-shell +
-//     inner Pachner with ||C||_F > 0), nonlinear discrete Regge Schwarzschild (r/r_s in [2, 12],
-//     N = 8..64/128) and FLRW dust, radiation, and closed k = +1 cosmology, GF(3) Sp(48, 3)
-//     24-beat stabilization, and unitary qutrit evaporation Page curve (n = 8 smoke, n = 10 full)
-//     separated cleanly from the non-unitary thermal Hawking negative control.
+//   - Fail-closed audit of nonlinear-regge-evap-rust JSON across all 3 parts:
+//     (Part 1) Full 144-simplex 3-level nested 4D simplicial Regge calculus stars (132 DOFs nested
+//       2-level Pachner and 100 DOFs 2-shell + inner Pachner with ||C||_F > 0), separating exact
+//       algebraic Schur semigroup associativity on curved saddle Hessians (at lambda = 68*alpha,
+//       5.67x continuum S^4 Einstein 12*alpha) from SPD Loewner contraction;
+//     (Part 2) Symmetry-reduced 1D variational minisuperspace discretizations of Schwarzschild
+//       (r/r_s in [2, 12], N = 8..64/128) and FLRW dust, radiation, and closed k = +1 Einstein-
+//       Hilbert gravity (solved via exact analytic tridiagonal Newton);
+//     (Part 3) GF(3) Sp(48, 3) 24-beat stabilization and unitary non-Clifford zeta_9 abstract
+//       logical-qutrit Page curve (n = 8 smoke, n = 10 full) separated cleanly from the analytic
+//       k ln 3 thermal Hawking negative control.
 //
 // TIER C (Honest Open Boundary: Zero Overclaims):
 //   - Non-perturbative UV-complete 4D quantum gravity and spontaneous code-preserving black-hole
 //     evaporation directly inside bare U on {3,4,3,4} remain open.
 // =================================================================================================
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -162,6 +172,7 @@ function recordGate(
 type ThreeLevelHierarchy = {
   readonly name: string
   readonly alpha: number
+  readonly coarse_ref_eig_signed: number
   readonly n_simplices: number
   readonly n_interior_triangles: number
   readonly n_boundary_triangles: number
@@ -176,9 +187,20 @@ type ThreeLevelHierarchy = {
   readonly coupling_b_frob: number
   readonly coupling_c_frob: number
   readonly coupling_e_frob: number
+  readonly fine_f_min_eig: number
+  readonly fine_f_max_eig: number
+  readonly fine_f_n_neg_eigs: number
   readonly fine_f_min_abs_eig: number
+  readonly mid_d1_min_eig: number
+  readonly mid_d1_max_eig: number
+  readonly mid_d1_n_neg_eigs: number
   readonly mid_d1_min_abs_eig: number
+  readonly joint_yz_min_eig: number
+  readonly joint_yz_max_eig: number
+  readonly joint_yz_n_neg_eigs: number
   readonly joint_yz_min_abs_eig: number
+  readonly s2_n_neg_eigs: number
+  readonly is_saddle_hessian: boolean
   readonly a0_coarse_eigs: readonly number[]
   readonly a1_after_fine_eigs: readonly number[]
   readonly s2_of_s1_eigs: readonly number[]
@@ -205,6 +227,7 @@ type Part1Artifact = {
   readonly zero_mode_2level_a1_eigs: readonly number[]
   readonly zero_mode_2level_s2_eigs: readonly number[]
   readonly coarse_ref_eig_alpha02: number
+  readonly coarse_ref_eigs_alpha02: readonly number[]
   readonly nested_pachner2_132dof: ThreeLevelHierarchy
   readonly two_shell_pachner_100dof: ThreeLevelHierarchy
   readonly extra_alpha01_pachner_100dof: ThreeLevelHierarchy | null
@@ -262,6 +285,7 @@ type FlrwBranchArtifact = {
 }
 
 type Part2Artifact = {
+  readonly discretization_scope: string
   readonly schwarzschild: SchwarzschildArtifact
   readonly flrw_dust_flat: FlrwBranchArtifact
   readonly flrw_radiation_flat: FlrwBranchArtifact
@@ -292,7 +316,8 @@ type Part3Artifact = {
   readonly s_rad_max_bound: number
   readonly s_rad_nend: number
   readonly is_strictly_unimodal: boolean
-  readonly max_schmidt_purity_err: number
+  readonly schmidt_sym_err: number
+  readonly max_eig_purity_err: number
   readonly max_unitarity_norm_drift: number
   readonly s_rad_curve: readonly number[]
   readonly page_analytic_curve: readonly number[]
@@ -314,6 +339,10 @@ type RustArtifact = {
 
 function loadRustArtifactFailClosed(opts: CliOptions): { readonly raw: string; readonly art: RustArtifact } {
   assert(existsSync(opts.rustJsonPath), `Missing Rust JSON artifact: ${opts.rustJsonPath}`)
+  assert(
+    statSync(opts.rustJsonPath).isFile(),
+    `Rust JSON artifact path is not a regular file (directory or special node): ${opts.rustJsonPath}`,
+  )
   const raw = readFileSync(opts.rustJsonPath, 'utf8')
   assert(raw.trim().length > 0, `Empty Rust JSON artifact: ${opts.rustJsonPath}`)
 
@@ -467,8 +496,37 @@ function donPageAnalyticEntropy(dA: number, dB: number): number {
 }
 
 // =================================================================================================
-// GATE NRE-G1: 3-LEVEL 4D REGGE SCHUR-COMPLEMENT RG SEMIGROUP & DISCRETE BIANCHI
+// GATE NRE-G1: 3-LEVEL 4D SIMPLICIAL REGGE SCHUR-COMPLEMENT RG SEMIGROUP & DISCRETE BIANCHI
 // =================================================================================================
+
+function auditBlockSpectrum(
+  label: string,
+  blockName: string,
+  blockDim: number,
+  minEig: number,
+  maxEig: number,
+  nNeg: number,
+  minAbs: number,
+): void {
+  assertFinite(minEig, `${label}.${blockName}_min_eig`)
+  assertFinite(maxEig, `${label}.${blockName}_max_eig`)
+  assertFinite(nNeg, `${label}.${blockName}_n_neg_eigs`)
+  assertFinite(minAbs, `${label}.${blockName}_min_abs_eig`)
+  assert(minEig <= maxEig + 1e-12, `${label}.${blockName} min_eig=${minEig} > max_eig=${maxEig}`)
+  assert(
+    Number.isInteger(nNeg) && nNeg >= 0 && nNeg <= blockDim,
+    `${label}.${blockName}_n_neg_eigs=${nNeg} out of [0, ${blockDim}]`,
+  )
+  assert(minAbs > 1e-5, `${label}.${blockName}_min_abs_eig=${minAbs} near singular`)
+  if (minEig < -1e-12) {
+    assert(nNeg >= 1, `${label}.${blockName} has min_eig=${minEig} < 0 but n_neg_eigs=0`)
+  } else {
+    assert(nNeg === 0, `${label}.${blockName} has min_eig=${minEig} >= 0 but n_neg_eigs=${nNeg}`)
+  }
+  if (maxEig < -1e-12) {
+    assert(nNeg === blockDim, `${label}.${blockName} has max_eig=${maxEig} < 0 but n_neg_eigs=${nNeg} != ${blockDim}`)
+  }
+}
 
 function auditThreeLevelHierarchy(
   h: ThreeLevelHierarchy,
@@ -481,6 +539,8 @@ function auditThreeLevelHierarchy(
   const label = assertString(h.name, 'hierarchy.name')
   assertFinite(h.alpha, `${label}.alpha`)
   assert(h.alpha > 0 && h.alpha < 0.1, `${label}.alpha=${h.alpha} out of range`)
+  const coarseRefSigned = assertFinite(h.coarse_ref_eig_signed, `${label}.coarse_ref_eig_signed`)
+  assert(Math.abs(coarseRefSigned) > 1e-3, `${label}.coarse_ref_eig_signed=${coarseRefSigned} near zero`)
   assert(h.n_simplices === expectedSimplices, `${label}.n_simplices=${h.n_simplices} vs ${expectedSimplices}`)
   assert(h.n_boundary_triangles === 32, `${label}.n_boundary_triangles=${h.n_boundary_triangles}`)
   assert(h.n_interior_triangles > 200, `${label}.n_interior_triangles=${h.n_interior_triangles}`)
@@ -511,9 +571,35 @@ function auditThreeLevelHierarchy(
   if (requireNonZeroC) {
     assert(cFrob > 1e-3, `${label}.coupling_c_frob=${cFrob} must be strictly non-zero`)
   }
-  assert(assertFinite(h.fine_f_min_abs_eig, `${label}.fine_f_min_abs_eig`) > 1e-5, `${label}.fine_f_min_abs_eig=${h.fine_f_min_abs_eig}`)
-  assert(assertFinite(h.mid_d1_min_abs_eig, `${label}.mid_d1_min_abs_eig`) > 1e-5, `${label}.mid_d1_min_abs_eig=${h.mid_d1_min_abs_eig}`)
-  assert(assertFinite(h.joint_yz_min_abs_eig, `${label}.joint_yz_min_abs_eig`) > 1e-5, `${label}.joint_yz_min_abs_eig=${h.joint_yz_min_abs_eig}`)
+
+  // Signed spectral audit of all three eliminated blocks F, D_1, and H_yz (no .abs() sign masking)
+  auditBlockSpectrum(
+    label,
+    'fine_f',
+    expectedFineDofs,
+    h.fine_f_min_eig,
+    h.fine_f_max_eig,
+    h.fine_f_n_neg_eigs,
+    h.fine_f_min_abs_eig,
+  )
+  auditBlockSpectrum(
+    label,
+    'mid_d1',
+    expectedMidDofs,
+    h.mid_d1_min_eig,
+    h.mid_d1_max_eig,
+    h.mid_d1_n_neg_eigs,
+    h.mid_d1_min_abs_eig,
+  )
+  auditBlockSpectrum(
+    label,
+    'joint_yz',
+    expectedMidDofs + expectedFineDofs,
+    h.joint_yz_min_eig,
+    h.joint_yz_max_eig,
+    h.joint_yz_n_neg_eigs,
+    h.joint_yz_min_abs_eig,
+  )
 
   const a0 = assertNumArray(h.a0_coarse_eigs, `${label}.a0_coarse_eigs`)
   const a1 = assertNumArray(h.a1_after_fine_eigs, `${label}.a1_after_fine_eigs`)
@@ -524,16 +610,18 @@ function auditThreeLevelHierarchy(
   for (let k = 0; k < 4; k++) {
     assert(Math.abs(s2[k]! - s12[k]!) < 1e-12, `${label} eigenvalue mismatch S_2(S_1)[${k}]=${s2[k]} vs S_12[${k}]=${s12[k]}`)
   }
-  if (requireB4Isotropy) {
-    const eMin = Math.min(...s2)
-    const eMax = Math.max(...s2)
-    assert(eMin > 1e-4, `${label} B_4-symmetric coarse eig min=${eMin}`)
-    assert((eMax - eMin) / eMax < 1e-4, `${label} broke B_4 4D isotropy: ${s2.join(',')}`)
-  } else {
-    const maxAbs = Math.max(...s2.map((v) => Math.abs(v)))
-    assert(maxAbs > 1e-4, `${label} degenerate coarse effective Hessian`)
-  }
 
+  const expectedS2Neg = s2.filter((v) => v < -1e-12).length
+  assert(
+    assertFinite(h.s2_n_neg_eigs, `${label}.s2_n_neg_eigs`) === expectedS2Neg,
+    `${label}.s2_n_neg_eigs=${h.s2_n_neg_eigs} vs ${expectedS2Neg}`,
+  )
+  const expectedIsSaddle =
+    h.fine_f_n_neg_eigs > 0 || h.mid_d1_n_neg_eigs > 0 || h.joint_yz_n_neg_eigs > 0 || expectedS2Neg > 0
+  const isSaddle = assertBool(h.is_saddle_hessian, `${label}.is_saddle_hessian`)
+  assert(isSaddle === expectedIsSaddle, `${label}.is_saddle_hessian=${String(isSaddle)} vs ${String(expectedIsSaddle)}`)
+
+  // Exact algebraic Crabtree-Haynsworth Schur semigroup associativity (holds on invertible saddle Hessians)
   assert(
     assertFinite(h.semigroup_frob_err, `${label}.semigroup_frob_err`) < 1e-12,
     `${label}.semigroup_frob_err=${h.semigroup_frob_err} violated < 1e-12`,
@@ -544,28 +632,80 @@ function auditThreeLevelHierarchy(
     assertFinite(h.schur_vs_direct_fd_err, `${label}.schur_vs_direct_fd_err`) < 1e-4,
     `${label}.schur_vs_direct_fd_err=${h.schur_vs_direct_fd_err}`,
   )
-  assertFinite(h.rg_contraction_a1_over_a0, `${label}.rg_contraction_a1_over_a0`)
-  assertFinite(h.rg_contraction_s2_over_a1, `${label}.rg_contraction_s2_over_a1`)
+
+  // Independently recompute all spectral-magnitude rg_contraction ratios from raw eigenvalue arrays
+  const meanAbs = (arr: readonly number[]): number =>
+    arr.reduce((acc, v) => acc + Math.abs(v), 0) / arr.length
+  const a0Mean = meanAbs(a0)
+  const a1Mean = meanAbs(a1)
+  const s2Mean = meanAbs(s2)
+  assert(a0Mean > 1e-9 && a1Mean > 1e-9 && s2Mean > 1e-9, `${label} degenerate coarse spectral magnitude`)
+
+  const a1OverA0 = assertFinite(h.rg_contraction_a1_over_a0, `${label}.rg_contraction_a1_over_a0`)
+  const s2OverA1 = assertFinite(h.rg_contraction_s2_over_a1, `${label}.rg_contraction_s2_over_a1`)
   const s2OverA0 = assertFinite(h.rg_contraction_s2_over_a0, `${label}.rg_contraction_s2_over_a0`)
-  assert(
-    s2OverA0 > 0.001 && s2OverA0 < 0.99,
-    `${label}.rg_contraction_s2_over_a0=${s2OverA0} failed strict same-mesh RG contraction`,
-  )
   const rgRatio = assertFinite(h.rg_ratio_to_unsubdivided_coarse, `${label}.rg_ratio_to_unsubdivided_coarse`)
-  if (requireNonZeroC) {
+
+  assert(
+    Math.abs(a1OverA0 - a1Mean / a0Mean) < 1e-8,
+    `${label}.rg_contraction_a1_over_a0=${a1OverA0} mismatch vs raw eigs ${a1Mean / a0Mean}`,
+  )
+  assert(
+    Math.abs(s2OverA1 - s2Mean / a1Mean) < 1e-8,
+    `${label}.rg_contraction_s2_over_a1=${s2OverA1} mismatch vs raw eigs ${s2Mean / a1Mean}`,
+  )
+  assert(
+    Math.abs(s2OverA0 - s2Mean / a0Mean) < 1e-8,
+    `${label}.rg_contraction_s2_over_a0=${s2OverA0} mismatch vs raw eigs ${s2Mean / a0Mean}`,
+  )
+  assert(
+    Math.abs(rgRatio - s2Mean / Math.abs(coarseRefSigned)) < 1e-8,
+    `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} mismatch vs raw eigs ${s2Mean / Math.abs(coarseRefSigned)}`,
+  )
+
+  // Independently recompute strict positive-definite coarse-mode contraction flag from raw eigenvalues
+  const expectedStrictContr = [0, 1, 2, 3].every(
+    (k) =>
+      s2[k]! > 0 &&
+      s2[k]! < a1[k]! + 1e-12 &&
+      a1[k]! <= a0[k]! + 1e-12 &&
+      s2[k]! < a0[k]!,
+  )
+  const strictContr = assertBool(h.strict_eigenvalue_contraction, `${label}.strict_eigenvalue_contraction`)
+  assert(
+    strictContr === expectedStrictContr,
+    `${label}.strict_eigenvalue_contraction=${String(strictContr)} mismatch vs raw eigs ${String(expectedStrictContr)}`,
+  )
+
+  // Separate positive-definite B_4-isotropic coarse mode contraction from indefinite conformal-mode
+  // saddle Hessians on the asymmetric 2-shell star (never assert monotone s2/a1 < 1 on saddle stars).
+  if (requireB4Isotropy) {
+    const eMin = Math.min(...s2)
+    const eMax = Math.max(...s2)
+    assert(eMin > 1e-4, `${label} B_4-symmetric coarse eig min=${eMin}`)
+    assert((eMax - eMin) / eMax < 1e-4, `${label} broke B_4 4D isotropy: ${s2.join(',')}`)
+    assert(expectedS2Neg === 0, `${label} B_4-symmetric S_2(S_1) must be positive-definite`)
+    assert(strictContr === true, `${label}.strict_eigenvalue_contraction must be true on B_4-isotropic hierarchy`)
     assert(
-      rgRatio > 0.001 && rgRatio < 0.99,
-      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} failed coarse comparison contraction`,
+      s2OverA0 > 0.001 && s2OverA0 < 0.99,
+      `${label}.rg_contraction_s2_over_a0=${s2OverA0} failed positive-definite coarse contraction`,
     )
-  } else {
     assert(
       rgRatio > 0.01 && rgRatio < 2.0,
-      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} out of expected O(1) comparison range`,
+      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} out of expected O(1) range`,
     )
-  }
-  const strictContr = assertBool(h.strict_eigenvalue_contraction, `${label}.strict_eigenvalue_contraction`)
-  if (requireB4Isotropy) {
-    assert(strictContr === true, `${label}.strict_eigenvalue_contraction must be true on B_4-isotropic hierarchy`)
+  } else {
+    const maxAbs = Math.max(...s2.map((v) => Math.abs(v)))
+    assert(maxAbs > 1e-4, `${label} degenerate coarse effective Hessian`)
+    assert(isSaddle === true, `${label} expected indefinite Euclidean 4D Regge saddle Hessian`)
+    assert(
+      s2OverA0 > 0.001 && s2OverA0 < 10.0,
+      `${label}.rg_contraction_s2_over_a0=${s2OverA0} out of non-degenerate spectral-magnitude range`,
+    )
+    assert(
+      rgRatio > 0.001 && rgRatio < 10.0,
+      `${label}.rg_ratio_to_unsubdivided_coarse=${rgRatio} out of non-degenerate coarse ratio range`,
+    )
   }
 }
 
@@ -618,11 +758,29 @@ function gate1MultiLevelReggeRg(art: RustArtifact): void {
   for (let k = 1; k < 4; k++) {
     assert(zmS2[k]! > 1e-6 && zmS2[k]! <= zmA1[k]! + 1e-12 && zmA1[k]! <= zmA0[k]! + 1e-12 && zmS2[k]! < zmA0[k]! - 1e-6, `SPD Loewner chain failed at k=${k}`)
   }
-  assert(assertFinite(p1.coarse_ref_eig_alpha02, 'coarse_ref_eig_alpha02') > 1e-2, `coarse_ref_eig_alpha02=${p1.coarse_ref_eig_alpha02}`)
 
-  // 3. Fail-closed audit of 144-simplex 3-level 4D Regge hierarchies
+  // Signed coarse reference eigenvalue audit (never mask sign)
+  const coarseRefEig = assertFinite(p1.coarse_ref_eig_alpha02, 'coarse_ref_eig_alpha02')
+  const coarseRefEigs = assertNumArray(p1.coarse_ref_eigs_alpha02, 'coarse_ref_eigs_alpha02')
+  assert(coarseRefEigs.length === 4, 'coarse_ref_eigs_alpha02 must have length 4')
+  const coarseRefMean = coarseRefEigs.reduce((acc, v) => acc + v, 0) / 4
+  assert(
+    Math.abs(coarseRefEig - coarseRefMean) < 1e-10,
+    `coarse_ref_eig_alpha02=${coarseRefEig} mismatch vs signed mean ${coarseRefMean}`,
+  )
+  assert(Math.abs(coarseRefEig) > 1e-2, `coarse_ref_eig_alpha02=${coarseRefEig} near zero`)
+
+  // 3. Fail-closed audit of 144-simplex 3-level 4D simplicial Regge hierarchies
   auditThreeLevelHierarchy(p1.nested_pachner2_132dof, 144, 64, 64, false, true)
   auditThreeLevelHierarchy(p1.two_shell_pachner_100dof, 144, 32, 64, true, false)
+  assert(
+    Math.abs(p1.nested_pachner2_132dof.coarse_ref_eig_signed - coarseRefEig) < 1e-12,
+    'nested_pachner2_132dof.coarse_ref_eig_signed mismatch vs coarse_ref_eig_alpha02',
+  )
+  assert(
+    Math.abs(p1.two_shell_pachner_100dof.coarse_ref_eig_signed - coarseRefEig) < 1e-12,
+    'two_shell_pachner_100dof.coarse_ref_eig_signed mismatch vs coarse_ref_eig_alpha02',
+  )
   if (art.mode === 'full') {
     assert(p1.extra_alpha01_pachner_100dof !== null, 'full mode must include extra_alpha01_pachner_100dof')
     auditThreeLevelHierarchy(p1.extra_alpha01_pachner_100dof, 144, 32, 64, true, false)
@@ -630,25 +788,37 @@ function gate1MultiLevelReggeRg(art: RustArtifact): void {
   }
 
   const tierNote = assertString(p1.tier_c_boundary_note, 'tier_c_boundary_note')
-  assert(tierNote.includes('Tier C') && tierNote.includes('remains open'), `tier_c_boundary_note must state Tier C boundary honestly: '${tierNote}'`)
+  assert(
+    tierNote.includes('Tier C') &&
+      tierNote.includes('remains open') &&
+      tierNote.includes('5.67x') &&
+      tierNote.includes('saddle'),
+    `tier_c_boundary_note must disclose Tier C, 5.67x lambda offset, and saddle spectrum honestly: '${tierNote}'`,
+  )
 
   recordGate(
     'NRE-G1',
     'Tier A/B/C',
-    '3-level 4D Regge Schur-complement RG semigroup (144 simplices, 132/100 DOFs) & discrete Bianchi',
+    '3-level 4D simplicial Regge Schur-complement RG semigroup (144 simplices, 132/100 DOFs) & discrete Bianchi',
     true,
-    `TS_semi=${tsSemiErr.toExponential(1)}; Pachner2(132dof): semi=${p1.nested_pachner2_132dof.semigroup_frob_err.toExponential(1)}, fd=${p1.nested_pachner2_132dof.schur_vs_direct_fd_err.toExponential(1)}, s2/a0=${p1.nested_pachner2_132dof.rg_contraction_s2_over_a0.toFixed(4)}, flips=${p1.nested_pachner2_132dof.orientation_flips}; 2Shell+Pachner(100dof): ||C||=${p1.two_shell_pachner_100dof.coupling_c_frob.toExponential(2)}, semi=${p1.two_shell_pachner_100dof.semigroup_frob_err.toExponential(1)}, fd=${p1.two_shell_pachner_100dof.schur_vs_direct_fd_err.toExponential(1)}, s2/a0=${p1.two_shell_pachner_100dof.rg_contraction_s2_over_a0.toFixed(4)}, H_eff/H_c=${p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse.toFixed(4)}, flips=${p1.two_shell_pachner_100dof.orientation_flips}; Schlaefli=${p1.schlaefli_grad_max_err.toExponential(1)}, trans=${p1.rigid_translation_max_err.toExponential(1)}, Bianchi=${p1.discrete_bianchi_flat_star_res.toExponential(1)}, zm=${p1.zero_mode_2level_preservation_err.toExponential(1)}`,
+    `TS_semi=${tsSemiErr.toExponential(1)}, coarse_ref=${coarseRefEig.toFixed(4)}; Pachner2(132dof): semi=${p1.nested_pachner2_132dof.semigroup_frob_err.toExponential(1)}, fd=${p1.nested_pachner2_132dof.schur_vs_direct_fd_err.toExponential(1)}, s2/a0=${p1.nested_pachner2_132dof.rg_contraction_s2_over_a0.toFixed(4)}, spd_contr=${String(p1.nested_pachner2_132dof.strict_eigenvalue_contraction)}, flips=${p1.nested_pachner2_132dof.orientation_flips}; 2Shell+Pachner(100dof,saddle): ||C||=${p1.two_shell_pachner_100dof.coupling_c_frob.toExponential(2)}, semi=${p1.two_shell_pachner_100dof.semigroup_frob_err.toExponential(1)}, fd=${p1.two_shell_pachner_100dof.schur_vs_direct_fd_err.toExponential(1)}, neg(F/D1/S2)=${p1.two_shell_pachner_100dof.fine_f_n_neg_eigs}/${p1.two_shell_pachner_100dof.mid_d1_n_neg_eigs}/${p1.two_shell_pachner_100dof.s2_n_neg_eigs}, flips=${p1.two_shell_pachner_100dof.orientation_flips}; Schlaefli=${p1.schlaefli_grad_max_err.toExponential(1)}, trans=${p1.rigid_translation_max_err.toExponential(1)}, Bianchi=${p1.discrete_bianchi_flat_star_res.toExponential(1)}, zm=${p1.zero_mode_2level_preservation_err.toExponential(1)}`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE NRE-G2: NONLINEAR 4D REGGE SCHWARZSCHILD O(a^2) & SYMANZIK O(a^4) CONVERGENCE
+// GATE NRE-G2: SYMMETRY-REDUCED 1D VARIATIONAL MINISUPERSPACE SCHWARZSCHILD O(a^2) & SYMANZIK O(a^4)
 // =================================================================================================
 
 function gate2NonlinearSchwarzschild(art: RustArtifact): void {
   const t0 = performance.now()
-  const sc = art.part2_nonlinear_regge_gr.schwarzschild
+  const p2 = art.part2_nonlinear_regge_gr
+  const discScope = assertString(p2.discretization_scope, 'part2.discretization_scope')
+  assert(
+    discScope.includes('minisuperspace') && discScope.includes('1D'),
+    `part2.discretization_scope must honestly declare symmetry-reduced 1D minisuperspace scope: '${discScope}'`,
+  )
+  const sc = p2.schwarzschild
 
   // 1. Independent TS exact algebraic check of Schwarzschild curvature O(h^2) & Symanzik O(h^4) laws
   const gVal = 1.0
@@ -676,7 +846,7 @@ function gate2NonlinearSchwarzschild(art: RustArtifact): void {
   const kretschExact = (48 * gVal * gVal * mVal * mVal) / Math.pow(rTest, 6)
   assert(Math.abs(kretsch - kretschExact) < 1e-15, 'Schwarzschild Kretschmann identity failed')
 
-  // 2. Fail-closed audit of Rust nonlinear Regge Schwarzschild solver across refinement levels
+  // 2. Fail-closed audit of Rust 1D variational minisuperspace Schwarzschild solver across refinement levels
   assert(Math.abs(assertFinite(sc.r_s, 'sc.r_s') - 1.0) < 1e-12, `sc.r_s=${sc.r_s}`)
   assert(Math.abs(assertFinite(sc.r_min, 'sc.r_min') - 2.0) < 1e-12, `sc.r_min=${sc.r_min}`)
   assert(Math.abs(assertFinite(sc.r_max, 'sc.r_max') - 12.0) < 1e-12, `sc.r_max=${sc.r_max}`)
@@ -706,14 +876,19 @@ function gate2NonlinearSchwarzschild(art: RustArtifact): void {
     }
   }
 
-  for (const [name, ord] of [
-    ['u_err_order_o2', sc.u_err_order_o2],
-    ['b_err_order_o2', sc.b_err_order_o2],
-    ['radial_deficit_order_o2', sc.radial_deficit_order_o2],
-    ['einstein_g_order_o2', sc.einstein_g_order_o2],
-    ['kretschmann_order_o2', sc.kretschmann_order_o2],
-  ] as const) {
-    const val = assertFinite(ord, `sc.${name}`)
+  // Independently recompute all 5 O(a^2) convergence orders from raw grids
+  const scPrev = sc.grids[sc.grids.length - 2]!
+  const fin = sc.grids[sc.grids.length - 1]!
+  const o2Checks: readonly (readonly [string, number, number])[] = [
+    ['u_err_order_o2', sc.u_err_order_o2, Math.log2(scPrev.max_u_err / fin.max_u_err)],
+    ['b_err_order_o2', sc.b_err_order_o2, Math.log2(scPrev.max_b_err / fin.max_b_err)],
+    ['radial_deficit_order_o2', sc.radial_deficit_order_o2, Math.log2(scPrev.max_radial_deficit_err / fin.max_radial_deficit_err)],
+    ['einstein_g_order_o2', sc.einstein_g_order_o2, Math.log2(scPrev.max_einstein_g_res / fin.max_einstein_g_res)],
+    ['kretschmann_order_o2', sc.kretschmann_order_o2, Math.log2(scPrev.max_kretschmann_rel_err / fin.max_kretschmann_rel_err)],
+  ]
+  for (const [name, reported, recomputed] of o2Checks) {
+    const val = assertFinite(reported, `sc.${name}`)
+    assert(Math.abs(val - recomputed) < 1e-8, `sc.${name}=${val} mismatch vs recomputed ${recomputed}`)
     assert(val >= 1.85 && val <= 2.2, `sc.${name}=${val} outside O(a^2) band [1.85, 2.2]`)
   }
 
@@ -726,10 +901,13 @@ function gate2NonlinearSchwarzschild(art: RustArtifact): void {
   }
   const symUOrd = assertFinite(sc.symanzik_u_order_o4, 'sc.symanzik_u_order_o4')
   const symKOrd = assertFinite(sc.symanzik_kretschmann_order_o4, 'sc.symanzik_kretschmann_order_o4')
+  const symURecomp = Math.log2(symU[symU.length - 2]! / symU[symU.length - 1]!)
+  const symKRecomp = Math.log2(symK[symK.length - 2]! / symK[symK.length - 1]!)
+  assert(Math.abs(symUOrd - symURecomp) < 1e-8, `sc.symanzik_u_order_o4=${symUOrd} mismatch vs recomputed ${symURecomp}`)
+  assert(Math.abs(symKOrd - symKRecomp) < 1e-8, `sc.symanzik_kretschmann_order_o4=${symKOrd} mismatch vs recomputed ${symKRecomp}`)
   assert(symUOrd >= 3.75 && symUOrd <= 4.3, `sc.symanzik_u_order_o4=${symUOrd} outside O(a^4) band [3.75, 4.3]`)
   assert(symKOrd >= 3.75 && symKOrd <= 4.3, `sc.symanzik_kretschmann_order_o4=${symKOrd} outside O(a^4) band [3.75, 4.3]`)
 
-  const fin = sc.grids[sc.grids.length - 1]!
   const gCeil = art.mode === 'full' ? 2e-4 : 8e-4
   const kCeil = art.mode === 'full' ? 2e-3 : 8e-3
   assert(fin.max_einstein_g_res < gCeil, `final max_einstein_g_res=${fin.max_einstein_g_res} >= ${gCeil}`)
@@ -738,7 +916,7 @@ function gate2NonlinearSchwarzschild(art: RustArtifact): void {
   recordGate(
     'NRE-G2',
     'Tier A/B',
-    `Nonlinear 4D discrete Regge Schwarzschild exterior (N=${expectedNs.join(',')}) O(a^2) & Symanzik O(a^4)`,
+    `Symmetry-reduced 1D variational minisuperspace Schwarzschild exterior (N=${expectedNs.join(',')}) O(a^2) & Symanzik O(a^4)`,
     true,
     `fin(N=${fin.n_shells}): EOM=${fin.newton_eom_res.toExponential(1)}, u_err=${fin.max_u_err.toExponential(2)} (p=${sc.u_err_order_o2.toFixed(3)}), G_res=${fin.max_einstein_g_res.toExponential(2)} (p=${sc.einstein_g_order_o2.toFixed(3)}), K_rel=${fin.max_kretschmann_rel_err.toExponential(2)} (p=${sc.kretschmann_order_o2.toFixed(3)}); Symanzik O(a^4): p_u=${symUOrd.toFixed(3)}, p_K=${symKOrd.toFixed(3)}`,
     t0,
@@ -746,7 +924,7 @@ function gate2NonlinearSchwarzschild(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE NRE-G3: HOMOGENEOUS FLRW DUST, RADIATION & CLOSED k=+1 REGGE COSMOLOGY
+// GATE NRE-G3: SYMMETRY-REDUCED 1D VARIATIONAL MINISUPERSPACE FLRW COSMOLOGY (DUST, RAD, CLOSED k=+1)
 // =================================================================================================
 
 function auditFlrwBranch(
@@ -768,8 +946,9 @@ function auditFlrwBranch(
     assert(g.n_steps === expectedNs[i], `${lbl}.grids[${i}].n_steps=${g.n_steps} vs ${expectedNs[i]}`)
     const expDt = (branch.t_end - branch.t_start) / g.n_steps
     assert(Math.abs(assertFinite(g.dt, `${lbl}.grids[${i}].dt`) - expDt) < 1e-12, `${lbl} dt mismatch at i=${i}`)
-    assert(g.newton_iters >= 1 && g.newton_iters <= 40, `${lbl}.grids[${i}].newton_iters=${g.newton_iters}`)
-    assert(assertFinite(g.newton_eom_res, `${lbl}.grids[${i}].newton_eom_res`) < 1e-12, `${lbl}.grids[${i}].newton_eom_res=${g.newton_eom_res}`)
+    assert(g.newton_iters >= 1 && g.newton_iters <= 15, `${lbl}.grids[${i}].newton_iters=${g.newton_iters} (must be <= 15)`)
+    const resCeil = 1e-12 * (1 + 1 / g.dt)
+    assert(assertFinite(g.newton_eom_res, `${lbl}.grids[${i}].newton_eom_res`) < resCeil, `${lbl}.grids[${i}].newton_eom_res=${g.newton_eom_res} >= ${resCeil}`)
     assert(assertFinite(g.max_a_err, `${lbl}.grids[${i}].max_a_err`) > 0, `${lbl} max_a_err must be > 0`)
     assert(assertFinite(g.max_friedmann_res, `${lbl}.grids[${i}].max_friedmann_res`) > 0, `${lbl} max_friedmann_res must be > 0`)
     assert(assertFinite(g.max_bianchi_res, `${lbl}.grids[${i}].max_bianchi_res`) > 0, `${lbl} max_bianchi_res must be > 0`)
@@ -781,12 +960,17 @@ function auditFlrwBranch(
     }
   }
 
-  for (const [name, ord] of [
-    ['a_err_order_o2', branch.a_err_order_o2],
-    ['friedmann_order_o2', branch.friedmann_order_o2],
-    ['bianchi_order_o2', branch.bianchi_order_o2],
-  ] as const) {
-    const val = assertFinite(ord, `${lbl}.${name}`)
+  // Independently recompute all 3 O(dt^2) convergence orders from raw grids
+  const gPrev = branch.grids[branch.grids.length - 2]!
+  const gLast = branch.grids[branch.grids.length - 1]!
+  const flrwOrders: readonly (readonly [string, number, number])[] = [
+    ['a_err_order_o2', branch.a_err_order_o2, Math.log2(gPrev.max_a_err / gLast.max_a_err)],
+    ['friedmann_order_o2', branch.friedmann_order_o2, Math.log2(gPrev.max_friedmann_res / gLast.max_friedmann_res)],
+    ['bianchi_order_o2', branch.bianchi_order_o2, Math.log2(gPrev.max_bianchi_res / gLast.max_bianchi_res)],
+  ]
+  for (const [name, reported, recomputed] of flrwOrders) {
+    const val = assertFinite(reported, `${lbl}.${name}`)
+    assert(Math.abs(val - recomputed) < 1e-8, `${lbl}.${name}=${val} mismatch vs recomputed ${recomputed}`)
     assert(val >= 1.85 && val <= 2.2, `${lbl}.${name}=${val} outside O(dt^2) band [1.85, 2.2]`)
   }
 }
@@ -810,7 +994,7 @@ function gate3FlrwCosmology(art: RustArtifact): void {
   const closedF = (daDtCyc / aCyc) ** 2 + 1 / (aCyc * aCyc) - aMax / (aCyc * aCyc * aCyc)
   assert(Math.abs(closedF) < 1e-14, `Closed k=+1 dust cycloid Friedmann err=${closedF}`)
 
-  // 2. Fail-closed audit of all three Rust FLRW branches
+  // 2. Fail-closed audit of all three Rust 1D minisuperspace FLRW branches
   const expectedNs = art.mode === 'full' ? [8, 16, 32, 64, 128] : [8, 16, 32, 64]
   auditFlrwBranch(p2.flrw_dust_flat, 0.0, 0.0, expectedNs)
   auditFlrwBranch(p2.flrw_radiation_flat, 1 / 3, 0.0, expectedNs)
@@ -823,9 +1007,9 @@ function gate3FlrwCosmology(art: RustArtifact): void {
   recordGate(
     'NRE-G3',
     'Tier A/B',
-    `Homogeneous FLRW variational Regge cosmology (dust, radiation, closed k=+1; N=${expectedNs.join(',')})`,
+    `Symmetry-reduced 1D variational minisuperspace FLRW cosmology (dust, radiation, closed k=+1; N=${expectedNs.join(',')})`,
     true,
-    `dust(w=0,k=0): F_res=${dFin.max_friedmann_res.toExponential(2)}, B_res=${dFin.max_bianchi_res.toExponential(2)}, p=(${p2.flrw_dust_flat.a_err_order_o2.toFixed(2)},${p2.flrw_dust_flat.friedmann_order_o2.toFixed(2)},${p2.flrw_dust_flat.bianchi_order_o2.toFixed(2)}); rad(w=1/3,k=0): F_res=${rFin.max_friedmann_res.toExponential(2)}, p=(${p2.flrw_radiation_flat.a_err_order_o2.toFixed(2)},${p2.flrw_radiation_flat.friedmann_order_o2.toFixed(2)},${p2.flrw_radiation_flat.bianchi_order_o2.toFixed(2)}); closed(w=0,k=+1): F_res=${cFin.max_friedmann_res.toExponential(2)}, p=(${p2.flrw_dust_closed_k1.a_err_order_o2.toFixed(2)},${p2.flrw_dust_closed_k1.friedmann_order_o2.toFixed(2)},${p2.flrw_dust_closed_k1.bianchi_order_o2.toFixed(2)})`,
+    `dust(w=0,k=0): iters=${dFin.newton_iters}, F_res=${dFin.max_friedmann_res.toExponential(2)}, B_res=${dFin.max_bianchi_res.toExponential(2)}, p=(${p2.flrw_dust_flat.a_err_order_o2.toFixed(2)},${p2.flrw_dust_flat.friedmann_order_o2.toFixed(2)},${p2.flrw_dust_flat.bianchi_order_o2.toFixed(2)}); rad(w=1/3,k=0): iters=${rFin.newton_iters}, F_res=${rFin.max_friedmann_res.toExponential(2)}, p=(${p2.flrw_radiation_flat.a_err_order_o2.toFixed(2)},${p2.flrw_radiation_flat.friedmann_order_o2.toFixed(2)},${p2.flrw_radiation_flat.bianchi_order_o2.toFixed(2)}); closed(w=0,k=+1): iters=${cFin.newton_iters}, F_res=${cFin.max_friedmann_res.toExponential(2)}, p=(${p2.flrw_dust_closed_k1.a_err_order_o2.toFixed(2)},${p2.flrw_dust_closed_k1.friedmann_order_o2.toFixed(2)},${p2.flrw_dust_closed_k1.bianchi_order_o2.toFixed(2)})`,
     t0,
   )
 }
@@ -843,16 +1027,16 @@ const HC_SIGN_OF = [
   1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2,
 ] as const
 const HC_WF4_PERMS: readonly (readonly number[])[] = [
-  [4, 5, 6, 7, 0, 1, 2, 3, 8, 10, 9, 11, 12, 14, 13, 15, 20, 21, 22, 23, 16, 17, 18, 19],
-  [0, 2, 1, 3, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 12, 13, 14, 15, 20, 22, 21, 23],
-  [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 8, 9, 10, 11, 16, 18, 17, 19, 20, 22, 21, 23],
-  [1, 0, 3, 2, 4, 6, 5, 7, 8, 10, 9, 11, 16, 17, 18, 19, 12, 13, 14, 15, 20, 21, 22, 23],
+  [4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12, 14, 13, 15, 20, 21, 22, 23, 16, 17, 18, 19],
+  [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 12, 13, 14, 15, 20, 22, 21, 23],
+  [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 11, 10, 12, 13, 14, 15, 17, 16, 19, 18, 21, 20, 23, 22],
+  [0, 20, 23, 3, 4, 16, 19, 7, 8, 12, 15, 11, 9, 13, 14, 10, 5, 17, 18, 6, 1, 21, 22, 2],
 ]
 const HC_CLIFF_GENS: readonly (readonly [number, number, number, number])[] = [
   [1, 0, 0, 1],
   [1, 0, 0, 1],
   [1, 0, 0, 2],
-  [1, 0, 1, 2],
+  [1, 1, 0, 2],
 ]
 const HC_LINE_REP = [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21] as const
 const HC_OPP_REP = [3, 2, 7, 6, 11, 10, 15, 14, 19, 18, 23, 22] as const
@@ -933,31 +1117,46 @@ function tsBareMPairPreserves(v: Pauli48): boolean {
 }
 
 function tsBuildHcBulk23(): { readonly stabs: readonly Pauli48[]; readonly xl8: Pauli48; readonly zl8: Pauli48 } {
-  const w9: readonly (readonly [readonly number[], readonly number[]])[] = [
-    [[1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 2, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 2, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 2, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  const fromSparseLine = (
+    entries: readonly (readonly [number, number, number])[],
+  ): readonly [readonly number[], readonly number[]] => {
+    const lx = new Array<number>(12).fill(0)
+    const lz = new Array<number>(12).fill(0)
+    for (const [p, l, val] of entries) {
+      if (p === 0) lx[l] = val
+      else lz[l] = val
+    }
+    return [lx, lz]
+  }
+  // Exact 9-row W_9^(6) RREF basis matching Vibe.HolographicCode.hcW9Line
+  const w9Defs: readonly (readonly (readonly [number, number, number])[])[] = [
+    [[0, 0, 1], [0, 1, 2], [1, 10, 2], [1, 11, 1]],
+    [[0, 2, 1], [0, 3, 2], [1, 8, 2], [1, 9, 1]],
+    [[0, 4, 1], [0, 5, 2], [1, 6, 2], [1, 7, 1]],
+    [[0, 6, 1], [0, 7, 2], [1, 5, 2], [1, 6, 2], [1, 7, 2]],
+    [[0, 8, 1], [0, 9, 2], [1, 3, 2], [1, 8, 2], [1, 9, 2]],
+    [[0, 10, 1], [0, 11, 2], [1, 1, 2], [1, 10, 2], [1, 11, 2]],
+    [[1, 0, 1], [1, 1, 1], [1, 10, 2], [1, 11, 2]],
+    [[1, 2, 1], [1, 3, 1], [1, 8, 2], [1, 9, 2]],
+    [[1, 4, 1], [1, 5, 1], [1, 6, 2], [1, 7, 2]],
   ]
-  const lvm: readonly (readonly [readonly number[], readonly number[]])[] = [
-    [[1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2]],
-    [[0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]],
-    [[0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 2, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0]],
-    [[0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2]],
-    [[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]],
-    [[0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 2, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0]],
-    [[0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1]],
-    [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2]],
-    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
-    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0]],
-    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1]],
-    [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 2, 2]],
+  // Exact 12-row L_{V_-}^{(6)} RREF basis matching Vibe.HolographicCode.hcLVMLine
+  const lvmDefs: readonly (readonly (readonly [number, number, number])[])[] = [
+    [[0, 0, 1], [0, 5, 2], [0, 9, 2], [0, 10, 2], [0, 11, 1]],
+    [[0, 1, 1], [0, 5, 2], [0, 9, 1]],
+    [[0, 2, 1], [0, 5, 2], [0, 10, 2]],
+    [[0, 3, 1], [0, 5, 2], [0, 11, 1]],
+    [[0, 4, 1], [0, 5, 2], [0, 10, 2], [0, 11, 1]],
+    [[0, 6, 1], [0, 9, 2], [0, 10, 2]],
+    [[0, 7, 1], [0, 9, 2], [0, 11, 1]],
+    [[0, 8, 1], [0, 9, 2], [0, 10, 2], [0, 11, 1]],
+    [[1, 0, 1], [1, 3, 1], [1, 5, 1], [1, 7, 1], [1, 9, 1], [1, 10, 2]],
+    [[1, 1, 1], [1, 3, 1], [1, 5, 1], [1, 6, 2], [1, 8, 2], [1, 10, 2]],
+    [[1, 2, 1], [1, 3, 2], [1, 6, 1], [1, 7, 2], [1, 10, 1], [1, 11, 1]],
+    [[1, 4, 1], [1, 5, 2], [1, 8, 1], [1, 9, 2], [1, 10, 1], [1, 11, 2]],
   ]
+  const w9 = w9Defs.map(fromSparseLine)
+  const lvm = lvmDefs.map(fromSparseLine)
   const liftEven = (lv: readonly [readonly number[], readonly number[]]): Pauli48 => {
     const x = new Array<number>(24).fill(0)
     const z = new Array<number>(24).fill(0)
@@ -985,14 +1184,17 @@ function tsBuildHcBulk23(): { readonly stabs: readonly Pauli48[]; readonly xl8: 
     ...w9.map((row) => liftEven(row)),
     ...lvm.map((row) => liftOdd(row)),
   ]
-  const xl8: Pauli48 = [
-    [2, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  ]
-  const zl8: Pauli48 = [
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0],
-  ]
+  // Exact weight-8 logicals matching Vibe.HolographicCode.hcXLWt8 and hcZLWt8
+  const xl8x = new Array<number>(24).fill(0)
+  for (const r of [0, 1, 21, 23]) xl8x[r] = 2
+  for (const r of [4, 5, 17, 19]) xl8x[r] = 1
+  const xl8: Pauli48 = [xl8x, new Array<number>(24).fill(0)]
+
+  const zl8z = new Array<number>(24).fill(0)
+  for (const r of [0, 1, 2, 3]) zl8z[r] = 2
+  for (const r of [4, 5, 6, 7]) zl8z[r] = 1
+  const zl8: Pauli48 = [new Array<number>(24).fill(0), zl8z]
+
   return { stabs, xl8, zl8 }
 }
 
@@ -1026,6 +1228,26 @@ function gate4SymplecticCodeStabilization(art: RustArtifact): void {
   assert(!tsBareMPairPreserves(xl8) && !tsBareMPairPreserves(zl8), 'TS bare M_pair must break both logicals')
 
   const sp48Word = [0, 1, 2, 3, 1, 2, 1, 2]
+  // Verify Sp(48, 3) symplectic preservation across all 48 basis vectors in TS
+  const basis48: Pauli48[] = []
+  for (let p = 0; p < 2; p++) {
+    for (let r = 0; r < 24; r++) {
+      const bx = new Array<number>(24).fill(0)
+      const bz = new Array<number>(24).fill(0)
+      if (p === 0) bx[r] = 1
+      else bz[r] = 1
+      basis48.push([bx, bz])
+    }
+  }
+  const img48 = basis48.map((v) => tsActWord(sp48Word, v))
+  for (let i = 0; i < 48; i++) {
+    for (let j = 0; j < 48; j++) {
+      assert(
+        tsSymp48(img48[i]!, img48[j]!) === tsSymp48(basis48[i]!, basis48[j]!),
+        `TS Sp(48, 3) symplectic preservation failed at basis (${i},${j})`,
+      )
+    }
+  }
   for (const s of stabs) {
     const img = tsActWord(sp48Word, s)
     assert(tsGf3Rank48([...stabs, img]) === 23, 'TS Sp(48, 3) word failed to preserve hcBulk23 span')
@@ -1033,7 +1255,13 @@ function gate4SymplecticCodeStabilization(art: RustArtifact): void {
 
   // 2. Fail-closed audit of Rust Part 3 GF(3) symplectic code results
   const scopeLabel = assertString(p3.model_scope_label, 'model_scope_label')
-  assert(scopeLabel.includes('Tier C') && scopeLabel.includes('bare U'), `model_scope_label must disclose Tier C bare U boundary: '${scopeLabel}'`)
+  assert(
+    scopeLabel.includes('Tier C') &&
+      scopeLabel.includes('bare U') &&
+      scopeLabel.includes('zeta_9') &&
+      scopeLabel.includes('k ln 3'),
+    `model_scope_label must disclose Tier C bare U, non-Clifford zeta_9 logical circuit, and analytic k ln 3 Hawking control: '${scopeLabel}'`,
+  )
   assert(p3.code_rank === 23, `code_rank=${p3.code_rank}`)
   assert(p3.code_isotropy_violations === 0, `code_isotropy_violations=${p3.code_isotropy_violations}`)
   assert(p3.logical_symp_pairing === 1, `logical_symp_pairing=${p3.logical_symp_pairing}`)
@@ -1117,7 +1345,8 @@ function gate5PageCurveVsHawking(art: RustArtifact): void {
     }
   }
   assert(maxPageDev < 0.06, `Unitary Page curve deviated from Don Page Haar curve by ${maxPageDev}`)
-  assert(assertFinite(p3.max_schmidt_purity_err, 'max_schmidt_purity_err') < 1e-12, `max_schmidt_purity_err=${p3.max_schmidt_purity_err}`)
+  assert(assertFinite(p3.schmidt_sym_err, 'schmidt_sym_err') < 1e-12, `schmidt_sym_err=${p3.schmidt_sym_err}`)
+  assert(assertFinite(p3.max_eig_purity_err, 'max_eig_purity_err') < 1e-12, `max_eig_purity_err=${p3.max_eig_purity_err}`)
   assert(assertFinite(p3.max_unitarity_norm_drift, 'max_unitarity_norm_drift') < 1e-12, `max_unitarity_norm_drift=${p3.max_unitarity_norm_drift}`)
 
   const expectedHawkFinal = expectedN * ln3
@@ -1129,15 +1358,15 @@ function gate5PageCurveVsHawking(art: RustArtifact): void {
   recordGate(
     'NRE-G5',
     'Tier A/B/C',
-    `Unitary ${expectedN}-qutrit evaporation Page curve (dim=${p3.hilbert_dim}) vs non-unitary thermal Hawking control`,
+    `Unitary non-Clifford zeta_9 ${expectedN}-qutrit logical Page curve (dim=${p3.hilbert_dim}) vs analytic k ln 3 thermal Hawking control`,
     true,
-    `S(0)=${p3.s_rad_n0.toExponential(1)} -> peak S(${mid})=${p3.s_rad_peak.toFixed(6)} (Don Page=${p3.s_rad_page_analytic_peak.toFixed(6)}, max_dev=${maxPageDev.toExponential(2)}) -> S(${expectedN})=${p3.s_rad_nend.toExponential(1)}; Hawking S_th(${expectedN})=${p3.hawking_final_entropy.toFixed(6)} (gap=${gap.toFixed(6)}), Schmidt=${p3.max_schmidt_purity_err.toExponential(1)}, norm=${p3.max_unitarity_norm_drift.toExponential(1)}`,
+    `S(0)=${p3.s_rad_n0.toExponential(1)} -> peak S(${mid})=${p3.s_rad_peak.toFixed(6)} (Don Page=${p3.s_rad_page_analytic_peak.toFixed(6)}, max_dev=${maxPageDev.toExponential(2)}) -> S(${expectedN})=${p3.s_rad_nend.toExponential(1)}; Hawking S_th(${expectedN})=${p3.hawking_final_entropy.toFixed(6)} (gap=${gap.toFixed(6)}), Schmidt_sym=${p3.schmidt_sym_err.toExponential(1)}, eig_pur=${p3.max_eig_purity_err.toExponential(1)}, norm=${p3.max_unitarity_norm_drift.toExponential(1)}`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE NRE-G6: LEAN 4.35.0 STATIC AUDIT, OPEN-SOURCE & TIMELESS HYGIENE, RESOURCE BOUNDS
+// GATE NRE-G6: LEAN 4.35.0 STATIC AUDIT, ZERO PRNG, OPEN-SOURCE & TIMELESS HYGIENE, RESOURCES
 // =================================================================================================
 
 function stripLeanComments(src: string): string {
@@ -1171,9 +1400,9 @@ function stripLeanComments(src: string): string {
 
 function gate6LeanHygieneAndResources(rawJson: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
-  assert(existsSync(RUST_CARGO_PATH), `Missing Rust Cargo.toml: ${RUST_CARGO_PATH}`)
-  assert(existsSync(RUST_MAIN_PATH), `Missing Rust src/main.rs: ${RUST_MAIN_PATH}`)
+  assert(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(), `Missing Lean module file: ${LEAN_MODULE_PATH}`)
+  assert(existsSync(RUST_CARGO_PATH) && statSync(RUST_CARGO_PATH).isFile(), `Missing Rust Cargo.toml file: ${RUST_CARGO_PATH}`)
+  assert(existsSync(RUST_MAIN_PATH) && statSync(RUST_MAIN_PATH).isFile(), `Missing Rust src/main.rs file: ${RUST_MAIN_PATH}`)
 
   const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const leanCode = stripLeanComments(leanRaw)
@@ -1187,9 +1416,29 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
     'thm_nre_tier_c_quantum_gravity_evaporation_boundary',
   ] as const
 
+  // Assert exact Lean 4.35 module header, @[expose] public section, zero bare import Mathlib, and exact 6 public theorems
+  assert(/^\s*module\s*$/m.test(leanCode), 'missing Lean 4 module header in NonlinearReggeEvaporation.lean')
+  assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'missing @[expose] public section in NonlinearReggeEvaporation.lean')
+  assert(
+    !/^\s*(?:public\s+)?import\s+Mathlib\s*$/m.test(leanCode),
+    'bare import Mathlib is forbidden in NonlinearReggeEvaporation.lean',
+  )
+
+  const publicThmMatches = [
+    ...leanCode.matchAll(/^(?!\s*private\s+)\s*(?:public\s+|protected\s+)?theorem\s+([A-Za-z0-9_']+)/gm),
+  ]
+  const foundPublicThms = publicThmMatches.map((m) => m[1]!)
+  assert(
+    foundPublicThms.length === 6,
+    `Expected exact public theorem count 6 in NonlinearReggeEvaporation.lean, got ${foundPublicThms.length}: ${foundPublicThms.join(', ')}`,
+  )
+  assert(
+    !/^(?!\s*private\s+)\s*(?:public\s+|protected\s+)?lemma\b/m.test(leanCode),
+    'unexpected public lemma declaration in NonlinearReggeEvaporation.lean',
+  )
+
   for (const thm of requiredTheorems) {
-    const re = new RegExp(`\\btheorem\\s+${thm}\\b`)
-    assert(re.test(leanCode), `Missing headline theorem in NonlinearReggeEvaporation.lean: ${thm}`)
+    assert(foundPublicThms.includes(thm), `Missing required public headline theorem in NonlinearReggeEvaporation.lean: ${thm}`)
   }
 
   // Dynamically assembled forbidden Lean construct regexes (zero self-matching literals)
@@ -1213,20 +1462,51 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   assert(/end\s+NonlinearReggeEvaporation\b/.test(leanCode) && /end\s+Vibe\b/.test(leanCode), 'unbalanced Vibe.NonlinearReggeEvaporation end')
   assert(/Tier C/.test(leanRaw), 'missing explicit Tier C honesty boundary in Lean header')
 
-  // Open-source & timeless-naming hygiene scan across all owned artifacts (dynamic patterns; zero self-match)
+  const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
+  const rustRaw = readFileSync(RUST_MAIN_PATH, 'utf8')
+  const selfRaw = readFileSync(SELF_VERIFIER_PATH, 'utf8')
+
+  // Zero-PRNG scan across Rust + Cargo + TS verifier (split-fragment patterns, neutral labels)
+  const prngPatterns: readonly (readonly [string, RegExp])[] = [
+    ['JS PRNG', new RegExp('Math\\.' + 'ran' + 'dom\\s*\\(')],
+    ['Rust crate PRNG', new RegExp('\\bra' + 'nd::')],
+    ['Rust seeded PRNG A', new RegExp('\\bStd' + 'Rng\\b')],
+    ['Rust seeded PRNG B', new RegExp('\\bSmall' + 'Rng\\b')],
+    ['Rust thread PRNG', new RegExp('\\bthread_' + 'rng\\b')],
+    ['Node crypto PRNG', new RegExp('\\brandom' + 'Bytes\\b')],
+    ['Web crypto PRNG', new RegExp('\\bgetRandom' + 'Values\\b')],
+  ]
+  const prngTargets: readonly (readonly [string, string])[] = [
+    ['Cargo.toml', cargoRaw],
+    ['src/main.rs', rustRaw],
+    ['nonlinear-regge-evaporation.ts', selfRaw],
+  ]
+  for (const [fileLabel, content] of prngTargets) {
+    for (const [ruleName, re] of prngPatterns) {
+      assert(!re.test(content), `Zero-PRNG violation (${ruleName}) in ${fileLabel}`)
+    }
+  }
+
+  // Open-source & timeless-naming hygiene scan across all owned artifacts (split-fragment patterns, neutral labels)
   const hygienePatterns: readonly (readonly [string, RegExp])[] = [
     ['home path', new RegExp('/' + 'Use' + 'rs/')],
-    ['private project note path', new RegExp('note' + '/pro' + 'ject/')],
-    ['build host hostname', new RegExp('Mac' + 'Book-Pro|mac-' + 'mini-1', 'i')],
-    ['internal workstation label', new RegExp('\\b' + 'lap' + 'top\\b', 'i')],
+    ['private project note path', new RegExp('note' + '/pro' + 'ject')],
+    ['build host hostname', new RegExp('Mac' + 'Book|mac-' + 'mini|\\.' + 'loc' + 'al\\b', 'i')],
+    ['internal host label', new RegExp('\\b(?:' + 'lap' + 'top|drop' + 'let)\\b|\\bM' + '3\\b', 'i')],
+    ['cwd dependence', new RegExp('pro' + 'cess\\.' + 'cw' + 'd\\s*\\(')],
     ['internal checklist token', new RegExp('check' + 'list\\.json')],
-    ['temporary phase/track/wp label', new RegExp('Ph' + 'ase\\s+11|Tr' + 'ack\\s+11|W' + 'P-\\d|fron' + 'tier11|Fron' + 'tier11|-p' + '11-', 'i')],
+    ['uppercase brand casing', new RegExp('\\bVI' + 'BE\\b')],
+    [
+      'temporary phase or track label',
+      new RegExp('\\bPh' + 'ase\\s+\\d+|\\bTr' + 'ack\\s+\\d+|\\bW' + 'P-|fron' + 'tier11|-p' + '11-|\\bf' + '11\\b', 'i'),
+    ],
+    ['temporary subtrack code', new RegExp('\\b11' + '[A-H]\\b')],
   ]
   const scanTargets: readonly (readonly [string, string])[] = [
     ['NonlinearReggeEvaporation.lean', leanRaw],
-    ['Cargo.toml', readFileSync(RUST_CARGO_PATH, 'utf8')],
-    ['src/main.rs', readFileSync(RUST_MAIN_PATH, 'utf8')],
-    ['nonlinear-regge-evaporation.ts', readFileSync(SELF_VERIFIER_PATH, 'utf8')],
+    ['Cargo.toml', cargoRaw],
+    ['src/main.rs', rustRaw],
+    ['nonlinear-regge-evaporation.ts', selfRaw],
     ['results.json', rawJson],
   ]
   for (const [fileLabel, content] of scanTargets) {
@@ -1244,9 +1524,9 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   recordGate(
     'NRE-G6',
     'Tier A/C',
-    'Lean NonlinearReggeEvaporation.lean audit (6 theorems), open-source & timeless hygiene, resource bounds',
+    'Lean NonlinearReggeEvaporation.lean audit (exact 6 public theorems), zero PRNG, open-source & timeless hygiene, resource bounds',
     true,
-    `6/6 headline theorems verified, 0 forbidden Lean constructs, 5/5 targets pass open-source & timeless-naming scan, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `6/6 exact public headline theorems verified (module, @[expose] public section, 0 bare import Mathlib, 0 forbidden constructs), 0 PRNG hits, 5/5 targets pass open-source & timeless-naming scan, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

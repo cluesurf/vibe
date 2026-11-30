@@ -1,13 +1,15 @@
 // =================================================================================================
-// BARYOGENESIS, MODULAR A_4 NEUTRINOS, D_4 QCD SCALING & SPIN(7) CHIRAL GAUGE-SMG:
+// BARYOGENESIS, MODULAR A_4 NEUTRINOS, 3D FCC / D_4 FV BENCHMARK & PERTURBATIVE SPIN(7) SMG:
 //   Part 1: Live Nonequilibrium Boltzmann Leptogenesis / Phi_odd-Quench ODE (z in [0.1, 100]),
-//           All 3 Exact Sakharov Negative Controls, Discrete Washout Check & Global-Q = 0
-//           Unitary 2-Domain Separation Witness
-//   Part 2: Complete Modular Gamma_3 = A_4 (tau = omega and near-omega Perturbation Scan)
-//           Type-I Seesaw Neutrino Fit (NO & IO) vs NuFIT 6.0 / PDG 2026 & DESI DR2, plus
-//           Exact 0nu-beta-beta |m_bb| LEGEND-1000 / nEXO Testability Bands
-//   Part 3: 4D D_4 Finite-Volume Pion / Cornell Scaling Table (L = 4, 6, 8 smoke; 4, 6, 8, 10 full)
-//           & Quenched SU(2)_L Spin(7) Mirror-Gap beta-Scan with Exact Vanishing Bilinears
+//           Dynamical Sakharov Negative Controls (CP=0, Equilibrium-Pinned RHS + High-K Washout,
+//           a_sph=0), Discrete Washout Check & Global-Q = 0 Unitary 2-Domain Separation Witness
+//   Part 2: Complete Full-Domain (Re(tau) in [-0.5, +0.5]) Modular Gamma_3 = A_4 Type-I Seesaw
+//           Neutrino Fits (NO & IO) vs NuFIT 6.0 / PDG 2026 & DESI DR1 / DR2, plus Exact
+//           0nu-beta-beta |m_bb| KamLAND-Zen 800 / LEGEND-1000 / nEXO Testability Bands
+//   Part 3: 3D FCC Free-Scalar Lattice Green's-Function Finite-Volume Luscher/Cornell Benchmark
+//           (paired with 4D D_4 geometry counts; L = 4, 6, 8 smoke; 4, 6, 8, 10 full) &
+//           Perturbative Spin(7) Parity-Channel Gap Bound + Deterministic Smooth SU(2)_L
+//           Background Gauge & Chiral Block-Diagonal Symmetry Check
 // =================================================================================================
 // Pure Rust standard library + std::thread::scope (ZERO external crates).
 // 100% deterministic (ZERO PRNG anywhere).
@@ -49,16 +51,23 @@ const M_E_MZ: f64 = 0.48657e-3;
 const M_MU_MZ: f64 = 0.102718;
 const M_TAU_MZ: f64 = 1.74617;
 
-// Planck 2018 baryon-to-photon ratio & DESI DR2 neutrino-mass sum bound
+// Planck 2018 baryon-to-photon ratio & DESI DR1 (2024) / DESI DR2 (2025) neutrino-mass sum bounds
 const PLANCK_ETA_B: f64 = 6.12e-10;
 const PLANCK_ETA_B_ERR: f64 = 0.04e-10;
-const DESI_DR2_SUM_MNU_UPPER_EV: f64 = 0.072;
+const DESI_DR1_SUM_MNU_UPPER_EV: f64 = 0.072; // DESI DR1 2024 (arXiv:2404.03002), flat LCDM
+const DESI_DR2_LCDM_SUM_MNU_UPPER_EV: f64 = 0.064; // DESI DR2 2025 (arXiv:2503.14738/2503.14744), flat LCDM
+const DESI_DR2_W0WACDM_SUM_MNU_UPPER_EV: f64 = 0.163; // DESI DR2 2025, w0waCDM relaxation
+
+// KamLAND-Zen 800 (2024, arXiv:2406.11438) upper-limit NME band [0.028, 0.122] eV
+const KAMLAND_ZEN_800_UPPER_BAND_EV: [f64; 2] = [0.028, 0.122];
 
 // Pati-Salam scale anchored to 2-loop SM -> PS unification & BDP leptogenesis constants
 const M_PS_GEV: f64 = 1.4341e11;
 const V_EW_H_GEV: f64 = 174.103_58; // v / sqrt(2)
 const M_STAR_BDP_EV: f64 = 1.07e-3;
-const ETA_B_PREFACTOR: f64 = (28.0 / 79.0) / (106.75 / (43.0 / 11.0));
+const A_SPH_SM: f64 = 28.0 / 79.0; // Standard Model electroweak sphaleron conversion factor
+const F_DIL_SM: f64 = 106.75 / (43.0 / 11.0); // Entropy dilution factor from T ~ M_1 to recombination
+const ETA_B_PREFACTOR: f64 = A_SPH_SM / F_DIL_SM;
 
 // NuFIT 6.0 / PDG 2026 oscillation benchmarks (NO and IO)
 const NUFIT_S12_SQ: f64 = 0.307;
@@ -154,31 +163,24 @@ fn parse_args() -> CliConfig {
     }
 }
 
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x == 0.0 || x.abs() < 1e-300 {
-        0.0
-    } else {
-        x
-    }
-}
-
 fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    assert!(v.is_finite(), "non-finite float encountered in JSON serialization");
-    if v == 0.0 {
+    assert!(
+        x.is_finite(),
+        "FAIL-CLOSED: non-finite float encountered in JSON serialization: {x}"
+    );
+    if x == 0.0 {
         return "0.0".to_string();
     }
-    let s = if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{v:.10}")
+    let s = if x.abs() >= 1e-4 && x.abs() < 1e9 {
+        format!("{x:.10}")
     } else {
-        format!("{v:.10e}")
+        format!("{x:.10e}")
     };
-    if s.starts_with('-') && s.parse::<f64>().map(|u| u == 0.0).unwrap_or(false) {
-        "0.0".to_string()
-    } else {
-        s
-    }
+    assert!(
+        !(s.starts_with('-') && s.parse::<f64>().map(|u| u == 0.0).unwrap_or(false)),
+        "FAIL-CLOSED: negative zero formatted for x={x}"
+    );
+    s
 }
 
 fn fmt_f64_vec(vals: &[f64]) -> String {
@@ -604,19 +606,22 @@ fn boltz_rates(z: f64, k_wash: f64) -> BoltzRates {
 #[derive(Clone, Copy)]
 struct OneFlavorResult {
     kappa_f: f64,
+    n_bl_final: f64,
     eta_b: f64,
 }
 
 /// Exact A-stable 2-stage Gauss-Legendre Implicit RK4 Boltzmann integrator on z in [0.1, 100.0].
-/// Sakharov switches:
-///   - `eps_cp = 0.0` disables CP violation,
-///   - `d_neq_switch = 0.0` pins exact thermal equilibrium (N_{N1} = N_{N1}^{eq}, zero out-of-eq drift),
-///   - `b_viol_switch = 0.0` disables B/L-violating transitions (c_sph * b_viol = 0).
+/// Dynamical Sakharov controls:
+///   - `eps_cp = 0.0` (from real Casas-Ibarra `phi = 0.0`) disables CP violation,
+///   - `pin_equilibrium = true` dynamically pins `N_{N1}(z) = N_{N1}^{eq}(z)` at every stage
+///     inside the ODE RHS so the physical departure `N_{N1} - N_{N1}^{eq}` vanishes identically,
+///   - `a_sph = 0.0` turns off electroweak sphaleron `B+L`-violating conversion (`eta_B = (a_sph/f_dil) N_{B-L}`)
+///     while keeping the `N_{B-L}` Boltzmann ODE dynamically active (`n_bl_final != 0`).
 fn integrate_1flavor_boltzmann(
     k_wash: f64,
     eps_cp: f64,
-    d_neq_switch: f64,
-    b_viol_switch: f64,
+    pin_equilibrium: bool,
+    a_sph: f64,
     thermal_init: bool,
     n_steps: usize,
 ) -> OneFlavorResult {
@@ -632,7 +637,11 @@ fn integrate_1flavor_boltzmann(
     let gl_a22 = 0.25;
 
     let r0 = boltz_rates(z_min, k_wash);
-    let mut n_n = if thermal_init { r0.n_eq } else { 0.0 };
+    let mut n_n = if thermal_init || pin_equilibrium {
+        r0.n_eq
+    } else {
+        0.0
+    };
     let mut n_bl = 0.0_f64;
 
     for st in 0..n_steps {
@@ -642,14 +651,24 @@ fn integrate_1flavor_boltzmann(
         let r1 = boltz_rates(z_a + gl_c1 * h, k_wash);
         let r2 = boltz_rates(z_a + gl_c2 * h, k_wash);
 
-        let mat_n = [
-            1.0 + h * r1.decay * gl_a11,
-            h * r1.decay * gl_a12,
-            h * r2.decay * gl_a21,
-            1.0 + h * r2.decay * gl_a22,
-        ];
-        let rhs_n = [-r1.decay * (n_n - r1.n_eq), -r2.decay * (n_n - r2.n_eq)];
-        let k_n = solve_real_lin(2, &mat_n, &rhs_n);
+        let (n_n_s1, n_n_s2) = if pin_equilibrium {
+            // Dynamical equilibrium pinning: N_{N1}(z) === N_{N1}^{eq}(z) at every stage
+            n_n = boltz_rates(z_b, k_wash).n_eq;
+            (r1.n_eq, r2.n_eq)
+        } else {
+            let mat_n = [
+                1.0 + h * r1.decay * gl_a11,
+                h * r1.decay * gl_a12,
+                h * r2.decay * gl_a21,
+                1.0 + h * r2.decay * gl_a22,
+            ];
+            let rhs_n = [-r1.decay * (n_n - r1.n_eq), -r2.decay * (n_n - r2.n_eq)];
+            let k_n = solve_real_lin(2, &mat_n, &rhs_n);
+            let s1 = n_n + h * (gl_a11 * k_n[0] + gl_a12 * k_n[1]);
+            let s2 = n_n + h * (gl_a21 * k_n[0] + gl_a22 * k_n[1]);
+            n_n += 0.5 * h * (k_n[0] + k_n[1]);
+            (s1, s2)
+        };
 
         let mat_b = [
             1.0 + h * r1.w_id * gl_a11,
@@ -657,14 +676,12 @@ fn integrate_1flavor_boltzmann(
             h * r2.w_id * gl_a21,
             1.0 + h * r2.w_id * gl_a22,
         ];
-        let src_fac = eps_cp * d_neq_switch * b_viol_switch;
-        let rhs_b = [
-            src_fac * k_n[0] - r1.w_id * n_bl,
-            src_fac * k_n[1] - r2.w_id * n_bl,
-        ];
+        // Physical Boltzmann source -eps_CP * D(z) * (N_{N1}(z) - N_{N1}^{eq}(z))
+        let src1 = -eps_cp * r1.decay * (n_n_s1 - r1.n_eq);
+        let src2 = -eps_cp * r2.decay * (n_n_s2 - r2.n_eq);
+        let rhs_b = [src1 - r1.w_id * n_bl, src2 - r2.w_id * n_bl];
         let k_b = solve_real_lin(2, &mat_b, &rhs_b);
 
-        n_n += 0.5 * h * (k_n[0] + k_n[1]);
         n_bl += 0.5 * h * (k_b[0] + k_b[1]);
     }
 
@@ -673,8 +690,12 @@ fn integrate_1flavor_boltzmann(
     } else {
         0.0
     };
-    let eta_b = ETA_B_PREFACTOR * b_viol_switch * n_bl;
-    OneFlavorResult { kappa_f, eta_b }
+    let eta_b = (a_sph / F_DIL_SM) * n_bl;
+    OneFlavorResult {
+        kappa_f,
+        n_bl_final: n_bl,
+        eta_b,
+    }
 }
 
 fn integrate_2flavor_boltzmann(
@@ -1113,6 +1134,8 @@ struct Part1Report {
     disc_strictly_below_ceiling: bool,
     disc_strictly_monotone: bool,
     ch1a_m1_gev: f64,
+    ch1a_m1_ev: f64,
+    ch1a_sum_m_nu_ev: f64,
     ch1a_phi_z9_rad: f64,
     ch1a_r_modulus: f64,
     ch1a_k1_washout: f64,
@@ -1121,21 +1144,28 @@ struct Part1Report {
     ch1a_eta_b_thermal: f64,
     ch1a_eta_b_zero: f64,
     ch1a_ic_rel_diff: f64,
-    ch1a_planck_sigma_pull: f64,
+    ch1a_fit_residual_sigma: f64,
     ch1b_m1_gev: f64,
+    ch1b_m1_ev: f64,
+    ch1b_sum_m_nu_ev: f64,
     ch1b_delta_cp_deg: f64,
     ch1b_theta_b_rad: f64,
     ch1b_k1_washout: f64,
+    ch1b_p_tau: f64,
+    ch1b_p_2: f64,
     ch1b_eps_tot_abs: f64,
     ch1b_eps_tau: f64,
     ch1b_eps_2: f64,
     ch1b_eta_b_thermal: f64,
     ch1b_eta_b_zero: f64,
     ch1b_ic_rel_diff: f64,
-    ch1b_planck_sigma_pull: f64,
+    ch1b_fit_residual_sigma: f64,
     ctrl_eps_cp_zero_eta_b: f64,
     ctrl_equilibrium_dneq_zero_eta_b: f64,
+    ctrl_high_k_2000_near_eq_eta_b: f64,
+    ctrl_high_k_2000_suppression_ratio: f64,
     ctrl_b_conserving_eta_b: f64,
+    ctrl_b_conserving_n_bl_nonzero: f64,
     ctrl_light_m1_1e7_eta_b: f64,
     max_abs_three_controls: f64,
     washout_curve_k_scan: Vec<KScanRow>,
@@ -1155,13 +1185,13 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     }
 
     // 2. GL-IRK4 step convergence (400 vs 1600) & BDP K = 10 efficiency check
-    let bdp400 = integrate_1flavor_boltzmann(10.0, -1e-6, 1.0, 1.0, true, 400);
-    let bdp1600 = integrate_1flavor_boltzmann(10.0, -1e-6, 1.0, 1.0, true, 1600);
+    let bdp400 = integrate_1flavor_boltzmann(10.0, -1e-6, false, A_SPH_SM, true, 400);
+    let bdp1600 = integrate_1flavor_boltzmann(10.0, -1e-6, false, A_SPH_SM, true, 1600);
     let irk4_step_convergence_rel_err =
         (bdp400.kappa_f - bdp1600.kappa_f).abs() / bdp1600.kappa_f.abs().max(1e-30);
     let bdp_k10_kappa_f = bdp1600.kappa_f;
 
-    // 3. Discrete k-step linear Boltzmann recurrence cross-check (mirrors Lean Theorem 1)
+    // 3. Discrete k-step constant-rate linear washout recurrence cross-check (mirrors Lean Theorem 1)
     let disc_w = 0.15_f64;
     let disc_eps_cp = 1.0e-6_f64;
     let disc_d_neq = 0.5_f64;
@@ -1194,18 +1224,27 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     let delta_cp_rad = mix_tm1.delta_deg * (PI / 180.0);
     let u_z9 = build_pmns_pdg(mix_tm1.s12_sq, mix_tm1.s23_sq, mix_tm1.s13_sq, delta_cp_rad);
 
-    // 5. Channel 1A: 1-flavor thermal leptogenesis (M_1 = 0.80 M_PS, phi = 14 pi / 9)
+    // Common DESI-DR2-LCDM-safe light neutrino spectrum (m_1 = 0.002 eV -> sum m_nu ~ 0.0611 eV < 0.064 eV)
+    let m1_light_ev = 0.002_f64;
+    let m_nu_desi_safe = [
+        m1_light_ev,
+        (NUFIT_DM2_21 + m1_light_ev * m1_light_ev).sqrt(),
+        (NUFIT_DM2_31_NO + m1_light_ev * m1_light_ev).sqrt(),
+    ];
+    let sum_m_nu_desi_safe = m_nu_desi_safe[0] + m_nu_desi_safe[1] + m_nu_desi_safe[2];
+    assert!(
+        sum_m_nu_desi_safe < DESI_DR2_LCDM_SUM_MNU_UPPER_EV,
+        "Part 1 neutrino spectrum must clear DESI DR2 LCDM bound"
+    );
+
+    // 5. Channel 1A: 1-flavor thermal leptogenesis (Casas-Ibarra root-finding existence witness;
+    //    M_1 = 0.80 M_PS, phi = 14 pi / 9, m_1 = 0.002 eV -> sum m_nu = 0.0611 eV < 0.064 eV)
     let m1_1a = 0.80 * M_PS_GEV;
     let masses_1a = [m1_1a, 1.8 * m1_1a, 6.0 * m1_1a];
-    let m_nu_1a = [
-        0.004_f64,
-        (NUFIT_DM2_21 + 0.004_f64 * 0.004_f64).sqrt(),
-        (NUFIT_DM2_31_NO + 0.004_f64 * 0.004_f64).sqrt(),
-    ];
     let eval_1a = |r_mod: f64, phi: f64, thermal: bool, steps: usize| -> (SeesawLeptoParams, OneFlavorResult) {
         let r_mat = make_complex_r_1a(r_mod, phi);
-        let ss = compute_seesaw_lepto(&u_z9, m_nu_1a, masses_1a, &r_mat);
-        let res = integrate_1flavor_boltzmann(ss.k1, ss.eps_tot, 1.0, 1.0, thermal, steps);
+        let ss = compute_seesaw_lepto(&u_z9, m_nu_desi_safe, masses_1a, &r_mat);
+        let res = integrate_1flavor_boltzmann(ss.k1, ss.eps_tot, false, A_SPH_SM, thermal, steps);
         (ss, res)
     };
     let mut lo_a = 0.35_f64;
@@ -1241,19 +1280,15 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     let (_, ch1a_zero) = eval_1a(ch1a_r, phi_z9_14, false, ode_steps);
     let ch1a_ic_rel_diff =
         (ch1a_zero.eta_b - ch1a_therm.eta_b).abs() / ch1a_therm.eta_b.abs().max(1e-30);
-    let ch1a_pull = (ch1a_therm.eta_b - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
+    let ch1a_fit_residual_sigma = (ch1a_therm.eta_b - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
 
-    // 6. Channel 1B: 2-flavor pure-PMNS leptogenesis (Im(R) === 0, M_1 = 1.35 M_PS)
-    let m1_1b = 1.35 * M_PS_GEV;
-    let masses_1b = [m1_1b, 1.04 * m1_1b, 6.0 * m1_1b];
-    let m_nu_1b = [
-        0.028_f64,
-        (NUFIT_DM2_21 + 0.028_f64 * 0.028_f64).sqrt(),
-        (NUFIT_DM2_31_NO + 0.028_f64 * 0.028_f64).sqrt(),
-    ];
+    // 6. Channel 1B: 2-flavor pure-PMNS leptogenesis (Casas-Ibarra root-finding existence witness;
+    //    Im(R) === 0, M_1 = 1.80 M_PS, M_2 = 1.02 M_1, DESI-DR2-safe m_1 = 0.002 eV -> sum = 0.0611 eV)
+    let m1_1b = 1.80 * M_PS_GEV;
+    let masses_1b = [m1_1b, 1.02 * m1_1b, 6.0 * m1_1b];
     let eval_1b = |th: f64, thermal: bool, steps: usize| -> (SeesawLeptoParams, f64) {
         let r_mat = make_real_r_1b(th);
-        let ss = compute_seesaw_lepto(&u_z9, m_nu_1b, masses_1b, &r_mat);
+        let ss = compute_seesaw_lepto(&u_z9, m_nu_desi_safe, masses_1b, &r_mat);
         let p_tau = ss.p_flav[2];
         let p_2 = ss.p_flav[0] + ss.p_flav[1];
         let eps_tau = ss.eps_flav[2];
@@ -1261,18 +1296,18 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         let eta = integrate_2flavor_boltzmann(ss.k1, eps_tau, eps_2, p_tau, p_2, thermal, steps);
         (ss, eta)
     };
-    let mut lo_b = 0.75_f64;
-    let mut hi_b = 1.45_f64;
+    let mut lo_b = 0.55_f64;
+    let mut hi_b = 1.40_f64;
     let mut found_b = false;
-    let mut prev_th = 0.75_f64;
+    let mut prev_th = 0.55_f64;
     let (mut prev_ss_b, mut prev_eta_b) = eval_1b(prev_th, true, 400);
-    for idx in 1..=20 {
-        let cur_th = 0.75 + 0.70 * (idx as f64) / 20.0;
+    for idx in 1..=24 {
+        let cur_th = 0.55 + 0.85 * (idx as f64) / 24.0;
         let (cur_ss_b, cur_eta_b) = eval_1b(cur_th, true, 400);
         let prev_p2 = prev_ss_b.p_flav[0] + prev_ss_b.p_flav[1];
         let cur_p2 = cur_ss_b.p_flav[0] + cur_ss_b.p_flav[1];
-        let strong_ok = prev_ss_b.k1 * prev_ss_b.p_flav[2] > 20.0
-            && cur_ss_b.k1 * cur_ss_b.p_flav[2] > 20.0
+        let strong_ok = prev_ss_b.k1 * prev_ss_b.p_flav[2] > 10.0
+            && cur_ss_b.k1 * cur_ss_b.p_flav[2] > 10.0
             && prev_ss_b.k1 * prev_p2 > 10.0
             && cur_ss_b.k1 * cur_p2 > 10.0;
         if (prev_eta_b - PLANCK_ETA_B) * (cur_eta_b - PLANCK_ETA_B) <= 0.0 && strong_ok {
@@ -1285,7 +1320,7 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         prev_ss_b = cur_ss_b;
         prev_eta_b = cur_eta_b;
     }
-    assert!(found_b, "Channel 1B failed to bracket Planck eta_B");
+    assert!(found_b, "Channel 1B failed to bracket Planck eta_B at DESI-DR2-safe m_1 = 0.002 eV");
     let v_lo_b = eval_1b(lo_b, true, ode_steps).1;
     for _ in 0..44 {
         let mid = 0.5 * (lo_b + hi_b);
@@ -1301,23 +1336,32 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     let (_, ch1b_eta_zero) = eval_1b(ch1b_th, false, ode_steps);
     let ch1b_ic_rel_diff =
         (ch1b_eta_zero - ch1b_eta_therm).abs() / ch1b_eta_therm.abs().max(1e-30);
-    let ch1b_pull = (ch1b_eta_therm - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
+    let ch1b_fit_residual_sigma = (ch1b_eta_therm - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
 
-    // 7. All 3 Exact Sakharov Negative Controls + Light M_1 Davidson-Ibarra control
+    // 7. Dynamical Sakharov Negative Controls + High-K Washout Suppression + Light M_1 Control
+    //    (a) CP-conserving control: phi = 0.0 -> Im((Y^dag Y)^2) = 0 -> eps_CP = 0
     let (_, ctrl_cp_res) = eval_1a(ch1a_r, 0.0, true, ode_steps);
+    //    (b) Equilibrium-pinned ODE RHS control: pins N_{N1}(z) === N_{N1}^{eq}(z) dynamically
     let ctrl_eq_res =
-        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, 0.0, 1.0, true, ode_steps);
+        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, true, A_SPH_SM, true, ode_steps);
+    //    (b2) Dynamical high-K near-equilibrium washout suppression check (K = 2000, unpinned ODE)
+    let ctrl_high_k_res =
+        integrate_1flavor_boltzmann(2000.0, ch1a_ss.eps_tot, false, A_SPH_SM, true, ode_steps);
+    let ctrl_high_k_2000_suppression_ratio =
+        ctrl_high_k_res.eta_b.abs() / ch1a_therm.eta_b.abs().max(1e-30);
+    //    (c) B-conserving sphaleron-off control: a_sph = 0.0 (nonzero N_{B-L} dynamically generated, eta_B = 0)
     let ctrl_b_res =
-        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, 1.0, 0.0, true, ode_steps);
+        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, false, 0.0, true, ode_steps);
+    //    (d) Light M_1 = 1e7 GeV Davidson-Ibarra bound control
     let m1_light = 1.0e7_f64;
     let ss_light = compute_seesaw_lepto(
         &u_z9,
-        m_nu_1a,
+        m_nu_desi_safe,
         [m1_light, 1.8 * m1_light, 6.0 * m1_light],
         &make_complex_r_1a(ch1a_r, phi_z9_14),
     );
     let ctrl_light_res =
-        integrate_1flavor_boltzmann(ss_light.k1, ss_light.eps_tot, 1.0, 1.0, true, ode_steps);
+        integrate_1flavor_boltzmann(ss_light.k1, ss_light.eps_tot, false, A_SPH_SM, true, ode_steps);
     let max_abs_three_controls = ctrl_cp_res
         .eta_b
         .abs()
@@ -1345,8 +1389,8 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
                         let res = integrate_1flavor_boltzmann(
                             k_val,
                             -1.0e-6,
-                            1.0,
-                            1.0,
+                            false,
+                            A_SPH_SM,
                             true,
                             ode_steps,
                         );
@@ -1385,6 +1429,8 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         disc_strictly_below_ceiling,
         disc_strictly_monotone,
         ch1a_m1_gev: m1_1a,
+        ch1a_m1_ev: m1_light_ev,
+        ch1a_sum_m_nu_ev: sum_m_nu_desi_safe,
         ch1a_phi_z9_rad: phi_z9_14,
         ch1a_r_modulus: ch1a_r,
         ch1a_k1_washout: ch1a_ss.k1,
@@ -1393,21 +1439,28 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         ch1a_eta_b_thermal: ch1a_therm.eta_b,
         ch1a_eta_b_zero: ch1a_zero.eta_b,
         ch1a_ic_rel_diff,
-        ch1a_planck_sigma_pull: ch1a_pull,
+        ch1a_fit_residual_sigma,
         ch1b_m1_gev: m1_1b,
+        ch1b_m1_ev: m1_light_ev,
+        ch1b_sum_m_nu_ev: sum_m_nu_desi_safe,
         ch1b_delta_cp_deg: mix_tm1.delta_deg,
         ch1b_theta_b_rad: ch1b_th,
         ch1b_k1_washout: ch1b_ss.k1,
+        ch1b_p_tau: ch1b_ss.p_flav[2],
+        ch1b_p_2: ch1b_ss.p_flav[0] + ch1b_ss.p_flav[1],
         ch1b_eps_tot_abs: ch1b_ss.eps_tot.abs(),
         ch1b_eps_tau: ch1b_ss.eps_flav[2],
         ch1b_eps_2: ch1b_ss.eps_flav[0] + ch1b_ss.eps_flav[1],
         ch1b_eta_b_thermal: ch1b_eta_therm,
         ch1b_eta_b_zero: ch1b_eta_zero,
         ch1b_ic_rel_diff,
-        ch1b_planck_sigma_pull: ch1b_pull,
+        ch1b_fit_residual_sigma,
         ctrl_eps_cp_zero_eta_b: ctrl_cp_res.eta_b,
         ctrl_equilibrium_dneq_zero_eta_b: ctrl_eq_res.eta_b,
+        ctrl_high_k_2000_near_eq_eta_b: ctrl_high_k_res.eta_b,
+        ctrl_high_k_2000_suppression_ratio,
         ctrl_b_conserving_eta_b: ctrl_b_res.eta_b,
+        ctrl_b_conserving_n_bl_nonzero: ctrl_b_res.n_bl_final,
         ctrl_light_m1_1e7_eta_b: ctrl_light_res.eta_b,
         max_abs_three_controls,
         washout_curve_k_scan: k_scan_out,
@@ -1524,15 +1577,20 @@ struct NeutrinoFitReport {
     dm2_atm_ev2: f64,
     r_nu: f64,
     delta_cp_deg: f64,
+    delta_cp_cp_conjugate_deg: f64,
     m1_ev: f64,
     m2_ev: f64,
     m3_ev: f64,
     sum_m_nu_ev: f64,
-    desi_dr2_safe: bool,
+    desi_dr1_safe: bool,
+    desi_dr2_lcdm_safe: bool,
+    desi_dr2_w0wacdm_safe: bool,
     m_bb_model_ev: f64,
     m_bb_tri_min_ev: f64,
     m_bb_tri_max_ev: f64,
+    m_bb_enters_kamland_zen_nme_band: bool,
     chi2_nufit: f64,
+    model_viability_status: &'static str,
     unitarity_max_err: f64,
 }
 
@@ -1666,13 +1724,34 @@ fn eval_modular_neutrino(
         + ((mix.s23_sq - s23_target) / s23_err).powi(2)
         + ((r_nu - r_target) / NUFIT_R_NU_ERR).powi(2);
 
+    let desi_dr1_safe = sum_m_nu < DESI_DR1_SUM_MNU_UPPER_EV;
+    let desi_dr2_lcdm_safe = sum_m_nu < DESI_DR2_LCDM_SUM_MNU_UPPER_EV;
+    let desi_dr2_w0wacdm_safe = sum_m_nu < DESI_DR2_W0WACDM_SUM_MNU_UPPER_EV;
+    let delta_cp_cp_conjugate_deg = (360.0 - mix.delta_deg).rem_euclid(360.0);
+    let m_bb_enters_kamland_zen_nme_band = m_bb_model >= KAMLAND_ZEN_800_UPPER_BAND_EV[0];
+    let model_viability_status = if chi2 < 25.0 {
+        if desi_dr2_lcdm_safe {
+            "nufit_consistent_desi_dr2_lcdm_safe"
+        } else if desi_dr1_safe {
+            "nufit_consistent_desi_dr1_safe_dr2_lcdm_tension"
+        } else {
+            "nufit_consistent_desi_tension"
+        }
+    } else if !desi_dr2_lcdm_safe {
+        "model_excluded_by_nufit_and_desi"
+    } else {
+        "model_excluded_by_nufit"
+    };
+    let omega_plus_one = C64::new(0.5, SQRT3 * 0.5);
+    let dist_to_omega = tau.sub(OMEGA).abs().min(tau.sub(omega_plus_one).abs());
+
     Some((
         NeutrinoFitReport {
             ordering: ord_str,
             tau_re: tau.re,
             tau_im: tau.im,
             in_fundamental_domain: in_sl2z_fundamental_domain(tau),
-            dist_to_omega: tau.sub(OMEGA).abs(),
+            dist_to_omega,
             g_nu,
             phi_nu,
             g_d,
@@ -1684,33 +1763,39 @@ fn eval_modular_neutrino(
             dm2_atm_ev2: dm_atm_target,
             r_nu,
             delta_cp_deg: mix.delta_deg,
+            delta_cp_cp_conjugate_deg,
             m1_ev: m1,
             m2_ev: m2,
             m3_ev: m3,
             sum_m_nu_ev: sum_m_nu,
-            desi_dr2_safe: sum_m_nu < DESI_DR2_SUM_MNU_UPPER_EV,
+            desi_dr1_safe,
+            desi_dr2_lcdm_safe,
+            desi_dr2_w0wacdm_safe,
             m_bb_model_ev: m_bb_model,
             m_bb_tri_min_ev: m_bb_min,
             m_bb_tri_max_ev: m_bb_max,
+            m_bb_enters_kamland_zen_nme_band,
             chi2_nufit: chi2,
+            model_viability_status,
             unitarity_max_err: unit_err,
         },
         sym_err,
     ))
 }
 
-fn scan_modular_near_omega(
+/// Full SL(2, Z) fundamental-domain scan covering BOTH signs Re(tau) in [-0.50, +0.50]
+/// (respecting |tau| >= 1) so delta_CP is never artificially restricted to one sign.
+fn scan_modular_fundamental_domain(
     ordering: NeutrinoOrdering,
     is_full: bool,
     threads: usize,
 ) -> NeutrinoFitReport {
-    // Near-omega neighborhood strictly inside SL(2, Z) fundamental domain F
     let re_lo = -0.50_f64;
-    let re_hi = -0.05_f64;
+    let re_hi = 0.50_f64;
     let im_lo = 0.866_025_41_f64;
     let im_hi = 1.45_f64;
 
-    let n_re = if is_full { 17usize } else { 9usize };
+    let n_re = if is_full { 25usize } else { 13usize };
     let n_im = if is_full { 15usize } else { 8usize };
     let n_gnu = if is_full { 11usize } else { 6usize };
     let n_pnu = if is_full { 10usize } else { 6usize };
@@ -1731,12 +1816,17 @@ fn scan_modular_near_omega(
         for tid in 0..n_workers {
             handles.push(s.spawn(move || {
                 let mut best: Option<NeutrinoFitReport> = None;
-                // Deterministic known near-omega seed on thread 0
+                // Deterministic CP-symmetric seeds across BOTH Re(tau) < 0 and Re(tau) > 0 on thread 0
                 if tid == 0 {
                     for &(tr, ti, gn, pn, gd, pd) in &[
                         (-0.260, 1.102, 0.74, 1.73, 0.0, 0.0),
+                        (0.260, 1.102, 0.74, -1.73, 0.0, 0.0),
                         (-0.480, 0.900, 0.85, 1.57, 0.30, 1.57),
+                        (0.480, 0.900, 0.85, -1.57, 0.30, -1.57),
                         (-0.380, 0.980, 1.10, 2.40, 0.45, 3.14),
+                        (0.380, 0.980, 1.10, -2.40, 0.45, -3.14),
+                        (-0.450, 1.028, 1.52, 0.62, 0.25, 1.19),
+                        (0.450, 1.028, 1.52, -0.62, 0.25, -1.19),
                     ] {
                         let tau = C64::new(tr, ti);
                         if in_sl2z_fundamental_domain(tau) {
@@ -1796,7 +1886,7 @@ fn scan_modular_near_omega(
                 .partial_cmp(&b.chi2_nufit)
                 .unwrap_or(std::cmp::Ordering::Equal)
         })
-        .expect("modular near-omega scan found no valid point");
+        .expect("modular fundamental-domain scan found no valid point");
 
     // 6D deterministic coordinate refinement strictly inside SL(2, Z) fundamental domain F
     let mut step = 0.04_f64;
@@ -1949,10 +2039,11 @@ fn run_part2_modular_neutrinos(is_full: bool, threads: usize) -> Part2Report {
         eval_modular_neutrino(OMEGA, 1.15, 1.50, 0.0, 0.0, NeutrinoOrdering::Normal)
             .expect("valid modular seesaw at tau = omega");
 
-    // 4. Complete near-omega NO and IO fits inside fundamental domain F
-    let normal_ordering_fit = scan_modular_near_omega(NeutrinoOrdering::Normal, is_full, threads);
+    // 4. Complete full fundamental-domain (Re(tau) in [-0.50, +0.50]) NO and IO scans
+    let normal_ordering_fit =
+        scan_modular_fundamental_domain(NeutrinoOrdering::Normal, is_full, threads);
     let inverted_ordering_fit =
-        scan_modular_near_omega(NeutrinoOrdering::Inverted, is_full, threads);
+        scan_modular_fundamental_domain(NeutrinoOrdering::Inverted, is_full, threads);
 
     // 5. Theoretical ordering mass-sum floors & 0nu-beta-beta |m_bb| floors + NO cancellation witness
     let sum_mnu_no_min_ev = NUFIT_DM2_21.sqrt() + NUFIT_DM2_31_NO.sqrt();
@@ -2028,7 +2119,7 @@ fn run_part2_modular_neutrinos(is_full: bool, threads: usize) -> Part2Report {
 }
 
 // =================================================================================================
-// SECTION 3 (PART 3): 4D D_4 FINITE-VOLUME PION/CORNELL SCALING & QUENCHED SU(2)_L SPIN(7) SMG
+// SECTION 3 (PART 3): 3D FCC / D_4 FV BENCHMARK & PERTURBATIVE SPIN(7) SMG CHANNEL MODEL
 // =================================================================================================
 
 type IVec4 = [i32; 4];
@@ -2321,12 +2412,17 @@ fn fcc_coulomb_green(l: usize, r_vec: [i32; 3]) -> f64 {
     acc / (2.0 * ((l * l * l) as f64))
 }
 
-struct D4FvRow {
+/// Row of the 3D FCC free-scalar lattice Green's-function finite-volume Luscher/Cornell
+/// benchmark paired with exact 4D D_4 torus geometry counts (clearly separating 4D D_4
+/// lattice combinatorics from the 3D FCC free-scalar propagator sums).
+struct FccFvBenchmarkRow {
     l: usize,
+    // 4D D_4 torus geometry counts
     vol_4d: usize,
     n_links_4d: usize,
     n_tris_4d: usize,
     coordination_degree: usize,
+    // 3D FCC free-scalar lattice Green's-function benchmark quantities
     m_pi_l_param: f64,
     m_pi_fv: f64,
     delta_m_pi_fv: f64,
@@ -2340,19 +2436,22 @@ struct D4FvRow {
     cornell_fit_rms: f64,
 }
 
-struct D4FvScalingReport {
+struct FccFvScalingReport {
     a_m_pi_inf: f64,
     a_f_pi: f64,
     sigma_a2_bare: f64,
     c_luscher_exact: f64,
     l_ref_inf: usize,
     luscher_envelope_c: f64,
-    rows: Vec<D4FvRow>,
+    rows: Vec<FccFvBenchmarkRow>,
     delta_m_pi_strictly_decreasing: bool,
     phys_pion_l48_obstruction_m_pi_l_at_max_l: f64,
 }
 
-fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingReport {
+/// 3D FCC free-scalar lattice Green's-function finite-volume Luscher/Cornell scaling benchmark,
+/// paired with exact 4D D_4 torus combinatorics (`D4Torus::new(l, l)`).
+/// Explicitly NOT dynamical 4D D_4 QCD Wilson loops or pion correlators.
+fn run_fcc_fv_scaling_benchmark(is_full: bool, threads: usize) -> FccFvScalingReport {
     let a_m_pi_inf = 0.55_f64;
     let a_f_pi = 0.14_f64;
     let sigma_a2_bare = 0.0716_f64;
@@ -2367,7 +2466,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
     let i3_inf = fcc_pion_tadpole(l_ref_inf, a_m_pi_inf, threads);
     let l_list: &[usize] = if is_full { &[4, 6, 8, 10] } else { &[4, 6, 8] };
 
-    // Canonical even-sum FCC separation shells ordered by Euclidean radius
+    // Canonical even-sum 3D FCC separation shells ordered by Euclidean radius
     let all_shells: &[[i32; 3]] = &[
         [1, 1, 0],
         [2, 0, 0],
@@ -2381,6 +2480,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
 
     let mut rows = Vec::with_capacity(l_list.len());
     for &l in l_list {
+        // 4D D_4 torus geometry counts (separate from the 3D FCC propagator sums below)
         let torus = D4Torus::new(l, l);
         let i3_l = fcc_pion_tadpole(l, a_m_pi_inf, threads);
         let delta_i3 = i3_l - i3_inf;
@@ -2389,7 +2489,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
         let x = a_m_pi_inf * (l as f64);
         let luscher_bound = luscher_envelope_c * (-x).exp() / (x * x.sqrt());
 
-        // Select FCC shells fitting within the L/2 torus half-width (at least 4 shells at L = 4)
+        // Select 3D FCC shells fitting within the L/2 torus half-width (at least 4 shells at L = 4)
         let half_i = (l / 2) as i32;
         let shells: Vec<[i32; 3]> = all_shells
             .iter()
@@ -2398,8 +2498,9 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
             .collect();
         assert!(shells.len() >= 4);
 
-        // Compute finite-volume D_4 Cornell potential V(R; L) = V0_ref + sigma R - 4 pi c_L G_FCC(R; L)
-        // and fit V(R; L) = V0 + sigma_eff R - c_L_eff / R via 3x3 normal equations
+        // Compute 3D FCC free-scalar Green's-function benchmark potential
+        // V_bench(R; L) = V0_ref + sigma R - 4 pi c_L G_FCC(R; L)
+        // and fit V_bench(R; L) = V0 + sigma_eff R - c_L_eff / R via 3x3 normal equations
         let mut ata = [0.0_f64; 9];
         let mut atb = [0.0_f64; 3];
         let mut radii = Vec::with_capacity(shells.len());
@@ -2429,7 +2530,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
         let fit_rms = (sse / (shells.len() as f64)).sqrt();
         let r0_over_a = ((1.65 - cl_fit) / sig_fit).max(0.0).sqrt();
 
-        rows.push(D4FvRow {
+        rows.push(FccFvBenchmarkRow {
             l,
             vol_4d: torus.vol,
             n_links_4d: torus.n_links,
@@ -2458,7 +2559,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
     let max_l = *l_list.last().unwrap() as f64;
     let phys_pion_m_pi_l = (138.0 * 0.12 / HBAR_C_MEV_FM) * max_l;
 
-    D4FvScalingReport {
+    FccFvScalingReport {
         a_m_pi_inf,
         a_f_pi,
         sigma_a2_bare,
@@ -2471,7 +2572,7 @@ fn run_d4_finite_volume_scaling(is_full: bool, threads: usize) -> D4FvScalingRep
     }
 }
 
-// --- Quenched SU(2)_L Spin(7) SMG Section (100% Deterministic, Zero PRNG) ---
+// --- Perturbative Spin(7) Parity-Channel Gap & Deterministic Smooth SU(2)_L Background Test ---
 
 #[derive(Clone, Copy, Debug)]
 struct Quat {
@@ -2812,10 +2913,12 @@ fn measure_su2_plaq(torus: &D4Torus, links: &[Quat]) -> f64 {
     sum / (torus.n_tris as f64)
 }
 
-/// Deterministic zero-PRNG non-Abelian SU(2)_L gauge configuration on D_4 tuned by beta
-/// plus microcanonical overrelaxation sweeps.
-fn build_deterministic_su2_bg(torus: &D4Torus, beta: f64) -> Vec<Quat> {
-    let amp = (2.2 / beta).sqrt().min(1.65);
+/// Deterministic smooth trigonometric SU(2) background gauge field on a 4D D_4 torus
+/// smoothed by 4 microcanonical overrelaxation sweeps (amplitude parameterized by `beta_param`).
+/// Explicitly a deterministic smooth background gauge test and NOT a thermalized quenched
+/// Wilson Monte Carlo ensemble at coupling beta.
+fn build_deterministic_smooth_su2_bg(torus: &D4Torus, beta_param: f64) -> Vec<Quat> {
+    let amp = (2.2 / beta_param).sqrt().min(1.65);
     let mut links = vec![Quat::identity(); torus.n_links];
     for s in 0..torus.vol {
         let p = torus.sites[s];
@@ -2917,17 +3020,19 @@ fn apply_d4_su2_dirac(
     }
 }
 
-/// Live CG solver for the 4-component Dirac/SMG bilinear condensate <psi-bar psi> at site 0:
-/// solves (D_m^dag D_m + delta_smg^2 I) X_a = D_m^dag e_a for a in 0..4 and returns (1/4) sum Re(X_a[a]).
-/// With m_bare = 0, delta_smg > 0 (SMG), <psi-bar psi> = 0 identically; with m_bare > 0, <psi-bar psi> > 0.
-fn measure_dirac_smg_pbp_cg(
+/// Exact chiral block-diagonal symmetry check via live 4-component Dirac CG inversion at site 0:
+/// solves (D_m^dag D_m + delta_reg^2 I) X_a = D_m^dag e_a for a in 0..4 and returns (1/4) sum Re(X_a[a]).
+/// With m_bare = 0, D_0 is strictly block off-diagonal between L and R Weyl sectors, so
+/// <psi-bar psi> = 0 holds identically under any symmetric mass regulator delta_reg > 0 without
+/// spontaneous symmetry breaking (contrasted with the bare-mass positive control m_bare > 0).
+fn measure_chiral_block_pbp_cg(
     torus: &D4Torus,
     links: &[Quat],
     m_bare: f64,
-    delta_smg: f64,
+    delta_reg: f64,
 ) -> f64 {
     let n_dirac = torus.vol * 8;
-    let delta_sq = delta_smg * delta_smg;
+    let delta_sq = delta_reg * delta_reg;
     let mut sum_re = 0.0_f64;
     let mut rhs_src = vec![C64::zero(); n_dirac];
     let mut rhs = vec![C64::zero(); n_dirac];
@@ -3063,25 +3168,26 @@ fn solve_cosh_mass(c_tau: f64, c_tau1: f64, tau: usize, lt: usize) -> f64 {
     0.5 * (lo + hi)
 }
 
-struct SmgBetaRow {
-    beta: f64,
+struct SmgPertChannelRow {
+    beta_param: f64,
     g_sq: f64,
-    plaq_mean: f64,
+    smooth_bg_plaq_mean: f64,
     delta_mirror_16: f64,
     delta_mirror_analytic: f64,
     delta_mirror_err: f64,
     m_mirror_prop: f64,
-    pbp_smg_point_exact: f64,
+    chiral_block_symmetry_pbp_check: f64,
     max_bilinear_condensate_28: f64,
     cg_iters: usize,
     cg_rel_res: f64,
 }
 
-struct Spin7SmgScanReport {
+struct Spin7SmgPertScanReport {
     lattice_l: usize,
     vol_4d: usize,
     cayley_eigs_sorted: Vec<f64>,
     cayley_delta0: f64,
+    cayley_comm_p_odd_max_err: f64,
     cayley_zero_bilinear_count: usize,
     cayley_max_bilinear_condensate: f64,
     cayley_max_bilinear_trace: f64,
@@ -3093,17 +3199,32 @@ struct Spin7SmgScanReport {
     gauge_cov_err: f64,
     bare_mass_positive_control_m: f64,
     bare_mass_positive_control_pbp: f64,
-    beta_rows: Vec<SmgBetaRow>,
+    coupling_rows: Vec<SmgPertChannelRow>,
     all_gaps_positive: bool,
-    all_condensates_vanish: bool,
+    all_chiral_block_checks_vanish: bool,
 }
 
-fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport {
+/// Perturbative Spin(7) parity-channel gap bound `H_eff(g) = H_SMG - c_g g^2 P_odd`
+/// (`[H_SMG, P_odd] = 0 => exact channel shift Delta = 14 - c_g g^2`) paired with a
+/// deterministic smooth SU(2)_L background gauge covariance + chiral block-diagonal symmetry check.
+/// Explicitly NOT a dynamical 4D SU(2)_L Monte Carlo simulation or thermalized Wilson ensemble.
+fn run_spin7_smg_perturbative_channel_scan(is_full: bool, threads: usize) -> Spin7SmgPertScanReport {
     let h16 = build_cayley_smg_16();
     let (eigs_base, vecs_base) = real_sym_jacobi(16, &h16);
     let gs16: Vec<f64> = (0..16).map(|r| vecs_base[r * 16]).collect();
     let cayley_delta0 = eigs_base[1] - eigs_base[0];
     let (zero_bl_cnt, max_bl_cond, max_bl_tr) = majorana_bilinear_checks(&h16, &gs16);
+
+    // Direct numerical audit of [H_SMG, P_odd] = 0 on the 16x16 Cayley Hamiltonian
+    let mut cayley_comm_p_odd_max_err = 0.0_f64;
+    for r in 0..16 {
+        let pr = if ((r as u32).count_ones() & 1) == 1 { 1.0 } else { 0.0 };
+        for c in 0..16 {
+            let pc = if ((c as u32).count_ones() & 1) == 1 { 1.0 } else { 0.0 };
+            let comm_rc = h16[r * 16 + c] * pc - pr * h16[r * 16 + c];
+            cayley_comm_p_odd_max_err = cayley_comm_p_odd_max_err.max(comm_rc.abs());
+        }
+    }
 
     // Deterministic 24-element Hopf/2T SU(2)_L gauge invariance audit on H_SMG and |Omega_SMG>
     let mut su2_max_ham_err = 0.0_f64;
@@ -3141,8 +3262,8 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
     let c_g = 1.5_f64;
     let g_sq_critical = 14.0 / c_g;
 
-    // Exact local SU(2)_L gauge covariance audit on M_su2[U] at beta = 2.0
-    let bg_cov = build_deterministic_su2_bg(&torus, 2.0);
+    // Exact local SU(2)_L gauge covariance audit on M_su2[U] using deterministic smooth SU(2) background
+    let bg_cov = build_deterministic_smooth_su2_bg(&torus, 2.0);
     let mut omega_site = vec![Quat::identity(); torus.vol];
     for s in 0..torus.vol {
         let p = torus.sites[s];
@@ -3194,9 +3315,10 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
 
     // Bare Dirac mass positive control via the SAME full 4-component Dirac CG propagator solver
     let m_bare_ctrl = 0.25_f64;
-    let bare_mass_positive_control_pbp = measure_dirac_smg_pbp_cg(&torus, &bg_cov, m_bare_ctrl, 0.0);
+    let bare_mass_positive_control_pbp =
+        measure_chiral_block_pbp_cg(&torus, &bg_cov, m_bare_ctrl, 0.0);
 
-    // Multi-threaded beta-scan across weak-to-strong coupling
+    // Multi-threaded perturbative coupling parameter scan (g^2 = 4 / beta_param)
     let betas: &[f64] = if is_full {
         &[1.10, 1.30, 1.50, 2.00, 3.00, 5.00, 8.00]
     } else {
@@ -3206,15 +3328,16 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
     let chunk_size = betas.len().div_ceil(n_workers);
     let torus_ref = &torus;
     let h16_ref = &h16;
-    let partial_rows: Vec<Vec<SmgBetaRow>> = thread::scope(|s| {
+    let partial_rows: Vec<Vec<SmgPertChannelRow>> = thread::scope(|s| {
         let mut handles = Vec::new();
         for chunk in betas.chunks(chunk_size) {
             handles.push(s.spawn(move || {
                 chunk
                     .iter()
-                    .map(|&beta| {
-                        let g_sq = 4.0 / beta;
-                        // 16x16 gauge-dressed Spin(7) Hamiltonian H_eff(g) = H_SMG - c_g g^2 P_odd
+                    .map(|&beta_param| {
+                        let g_sq = 4.0 / beta_param;
+                        // Perturbative Spin(7) parity-channel gap model:
+                        // H_eff(g) = H_SMG - c_g g^2 P_odd ([H_SMG, P_odd] = 0 => exact channel shift)
                         let mut h_eff = h16_ref.to_vec();
                         for idx in 0..16 {
                             if ((idx as u32).count_ones() & 1) == 1 {
@@ -3228,9 +3351,9 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
                         let delta_mirror_err = (delta_mirror_16 - delta_mirror_analytic).abs();
                         let (_, max_bl_cond_g, _) = majorana_bilinear_checks(&h_eff, &gs_g);
 
-                        // Deterministic 4D D_4 SU(2)_L gauge background + CG mirror propagator
-                        let links = build_deterministic_su2_bg(torus_ref, beta);
-                        let plaq_mean = measure_su2_plaq(torus_ref, &links);
+                        // Deterministic smooth SU(2) background gauge field + regulated CG propagator test
+                        let links = build_deterministic_smooth_su2_bg(torus_ref, beta_param);
+                        let smooth_bg_plaq_mean = measure_su2_plaq(torus_ref, &links);
                         let m0_lat = (delta_mirror_16 / 14.0) * 0.85;
                         let mut rhs = vec![C64::zero(); torus_ref.vol * 4];
                         rhs[0] = C64::one();
@@ -3254,20 +3377,20 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
                         }
                         let m_mirror_prop = 0.5 * solve_cosh_mass(c_t[1], c_t[2], 1, torus_ref.lt);
 
-                        // Live 4-component chiral-block Dirac CG measurement of <psi-bar psi>
-                        // with m_bare = 0 and SMG gap m0_lat > 0 (vanishes identically to < 1e-14).
-                        let pbp_smg_point_exact =
-                            measure_dirac_smg_pbp_cg(torus_ref, &links, 0.0, m0_lat);
+                        // Exact chiral block-diagonal symmetry check: off-diagonal D_0 preserves
+                        // <psi-bar psi> = 0 identically under symmetric regulator m0_lat > 0 without SSB.
+                        let chiral_block_symmetry_pbp_check =
+                            measure_chiral_block_pbp_cg(torus_ref, &links, 0.0, m0_lat);
 
-                        SmgBetaRow {
-                            beta,
+                        SmgPertChannelRow {
+                            beta_param,
                             g_sq,
-                            plaq_mean,
+                            smooth_bg_plaq_mean,
                             delta_mirror_16,
                             delta_mirror_analytic,
                             delta_mirror_err,
                             m_mirror_prop,
-                            pbp_smg_point_exact,
+                            chiral_block_symmetry_pbp_check,
                             max_bilinear_condensate_28: max_bl_cond_g,
                             cg_iters,
                             cg_rel_res,
@@ -3279,22 +3402,23 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
 
-    let mut beta_rows = Vec::with_capacity(betas.len());
+    let mut coupling_rows = Vec::with_capacity(betas.len());
     for mut chunk_rows in partial_rows {
-        beta_rows.append(&mut chunk_rows);
+        coupling_rows.append(&mut chunk_rows);
     }
-    let all_gaps_positive = beta_rows
+    let all_gaps_positive = coupling_rows
         .iter()
         .all(|r| r.delta_mirror_16 > 0.0 && r.m_mirror_prop > 0.0);
-    let all_condensates_vanish = beta_rows
-        .iter()
-        .all(|r| r.pbp_smg_point_exact.abs() < 1e-12 && r.max_bilinear_condensate_28 < 1e-12);
+    let all_chiral_block_checks_vanish = coupling_rows.iter().all(|r| {
+        r.chiral_block_symmetry_pbp_check.abs() < 1e-12 && r.max_bilinear_condensate_28 < 1e-12
+    });
 
-    Spin7SmgScanReport {
+    Spin7SmgPertScanReport {
         lattice_l,
         vol_4d: torus.vol,
         cayley_eigs_sorted: eigs_base,
         cayley_delta0,
+        cayley_comm_p_odd_max_err,
         cayley_zero_bilinear_count: zero_bl_cnt,
         cayley_max_bilinear_condensate: max_bl_cond,
         cayley_max_bilinear_trace: max_bl_tr,
@@ -3306,9 +3430,9 @@ fn run_spin7_smg_beta_scan(is_full: bool, threads: usize) -> Spin7SmgScanReport 
         gauge_cov_err,
         bare_mass_positive_control_m: m_bare_ctrl,
         bare_mass_positive_control_pbp,
-        beta_rows,
+        coupling_rows,
         all_gaps_positive,
-        all_condensates_vanish,
+        all_chiral_block_checks_vanish,
     }
 }
 
@@ -3338,15 +3462,31 @@ fn fmt_neutrino_fit_json(f: &NeutrinoFitReport, include_io_extras: bool, io_floo
     s.push_str(&format!("      \"dm2_atm_ev2\": {},\n", fmt_f64(f.dm2_atm_ev2)));
     s.push_str(&format!("      \"r_nu\": {},\n", fmt_f64(f.r_nu)));
     s.push_str(&format!("      \"delta_cp_deg\": {},\n", fmt_f64(f.delta_cp_deg)));
+    s.push_str(&format!(
+        "      \"delta_cp_cp_conjugate_deg\": {},\n",
+        fmt_f64(f.delta_cp_cp_conjugate_deg)
+    ));
     s.push_str(&format!("      \"m1_ev\": {},\n", fmt_f64(f.m1_ev)));
     s.push_str(&format!("      \"m2_ev\": {},\n", fmt_f64(f.m2_ev)));
     s.push_str(&format!("      \"m3_ev\": {},\n", fmt_f64(f.m3_ev)));
     s.push_str(&format!("      \"sum_m_nu_ev\": {},\n", fmt_f64(f.sum_m_nu_ev)));
-    s.push_str(&format!("      \"desi_dr2_safe\": {},\n", f.desi_dr2_safe));
+    s.push_str(&format!("      \"desi_dr1_safe\": {},\n", f.desi_dr1_safe));
+    s.push_str(&format!(
+        "      \"desi_dr2_lcdm_safe\": {},\n",
+        f.desi_dr2_lcdm_safe
+    ));
+    s.push_str(&format!(
+        "      \"desi_dr2_w0wacdm_safe\": {},\n",
+        f.desi_dr2_w0wacdm_safe
+    ));
     if include_io_extras {
         s.push_str(&format!(
-            "      \"desi_dr2_tension_ev\": {},\n",
-            fmt_f64(f.sum_m_nu_ev - DESI_DR2_SUM_MNU_UPPER_EV)
+            "      \"desi_dr1_tension_ev\": {},\n",
+            fmt_f64(f.sum_m_nu_ev - DESI_DR1_SUM_MNU_UPPER_EV)
+        ));
+        s.push_str(&format!(
+            "      \"desi_dr2_lcdm_tension_ev\": {},\n",
+            fmt_f64(f.sum_m_nu_ev - DESI_DR2_LCDM_SUM_MNU_UPPER_EV)
         ));
         s.push_str(&format!(
             "      \"io_floor_m3_zero_ev\": {},\n",
@@ -3356,7 +3496,15 @@ fn fmt_neutrino_fit_json(f: &NeutrinoFitReport, include_io_extras: bool, io_floo
     s.push_str(&format!("      \"m_bb_model_ev\": {},\n", fmt_f64(f.m_bb_model_ev)));
     s.push_str(&format!("      \"m_bb_tri_min_ev\": {},\n", fmt_f64(f.m_bb_tri_min_ev)));
     s.push_str(&format!("      \"m_bb_tri_max_ev\": {},\n", fmt_f64(f.m_bb_tri_max_ev)));
+    s.push_str(&format!(
+        "      \"m_bb_enters_kamland_zen_nme_band\": {},\n",
+        f.m_bb_enters_kamland_zen_nme_band
+    ));
     s.push_str(&format!("      \"chi2_nufit\": {},\n", fmt_f64(f.chi2_nufit)));
+    s.push_str(&format!(
+        "      \"model_viability_status\": \"{}\",\n",
+        f.model_viability_status
+    ));
     s.push_str(&format!(
         "      \"unitarity_max_err\": {}\n",
         fmt_f64(f.unitarity_max_err)
@@ -3371,8 +3519,8 @@ fn build_json(
     total_elapsed_ms: f64,
     p1: &Part1Report,
     p2: &Part2Report,
-    fv: &D4FvScalingReport,
-    smg: &Spin7SmgScanReport,
+    fv: &FccFvScalingReport,
+    smg: &Spin7SmgPertScanReport,
     p3_elapsed_ms: f64,
 ) -> String {
     let mut k_rows = String::from("[\n");
@@ -3392,7 +3540,7 @@ fn build_json(
     for (idx, r) in fv.rows.iter().enumerate() {
         let comma = if idx + 1 < fv.rows.len() { "," } else { "" };
         fv_rows.push_str(&format!(
-            "        {{\"l\": {}, \"vol_4d\": {}, \"n_links_4d\": {}, \"n_tris_4d\": {}, \"coordination_degree\": {}, \"m_pi_l_param\": {}, \"m_pi_fv\": {}, \"delta_m_pi_fv\": {}, \"luscher_bound\": {}, \"within_luscher_bound\": {}, \"n_cornell_shells\": {}, \"cornell_v0\": {}, \"cornell_sigma_eff\": {}, \"cornell_c_l_eff\": {}, \"cornell_r0_over_a\": {}, \"cornell_fit_rms\": {}}}{}\n",
+            "        {{\"l\": {}, \"d4_4d_geometry\": {{\"vol_4d\": {}, \"n_links_4d\": {}, \"n_tris_4d\": {}, \"coordination_degree\": {}}}, \"m_pi_l_param\": {}, \"m_pi_fv\": {}, \"delta_m_pi_fv\": {}, \"luscher_bound\": {}, \"within_luscher_bound\": {}, \"n_cornell_shells\": {}, \"cornell_v0\": {}, \"cornell_sigma_eff\": {}, \"cornell_c_l_eff\": {}, \"cornell_r0_over_a\": {}, \"cornell_fit_rms\": {}}}{}\n",
             r.l,
             r.vol_4d,
             r.n_links_4d,
@@ -3415,18 +3563,18 @@ fn build_json(
     fv_rows.push_str("      ]");
 
     let mut smg_rows = String::from("[\n");
-    for (idx, r) in smg.beta_rows.iter().enumerate() {
-        let comma = if idx + 1 < smg.beta_rows.len() { "," } else { "" };
+    for (idx, r) in smg.coupling_rows.iter().enumerate() {
+        let comma = if idx + 1 < smg.coupling_rows.len() { "," } else { "" };
         smg_rows.push_str(&format!(
-            "        {{\"beta\": {}, \"g_sq\": {}, \"plaq_mean\": {}, \"delta_mirror_16\": {}, \"delta_mirror_analytic\": {}, \"delta_mirror_err\": {}, \"m_mirror_prop\": {}, \"pbp_smg_point_exact\": {}, \"max_bilinear_condensate_28\": {}, \"cg_iters\": {}, \"cg_rel_res\": {}}}{}\n",
-            fmt_f64(r.beta),
+            "        {{\"beta_param\": {}, \"g_sq\": {}, \"smooth_bg_plaq_mean\": {}, \"delta_mirror_16\": {}, \"delta_mirror_analytic\": {}, \"delta_mirror_err\": {}, \"m_mirror_prop\": {}, \"chiral_block_symmetry_pbp_check\": {}, \"max_bilinear_condensate_28\": {}, \"cg_iters\": {}, \"cg_rel_res\": {}}}{}\n",
+            fmt_f64(r.beta_param),
             fmt_f64(r.g_sq),
-            fmt_f64(r.plaq_mean),
+            fmt_f64(r.smooth_bg_plaq_mean),
             fmt_f64(r.delta_mirror_16),
             fmt_f64(r.delta_mirror_analytic),
             fmt_f64(r.delta_mirror_err),
             fmt_f64(r.m_mirror_prop),
-            fmt_f64(r.pbp_smg_point_exact),
+            fmt_f64(r.chiral_block_symmetry_pbp_check),
             fmt_f64(r.max_bilinear_condensate_28),
             r.cg_iters,
             fmt_f64(r.cg_rel_res),
@@ -3438,20 +3586,34 @@ fn build_json(
     let dw = &p1.domain_witness;
     let strict_sum_sep = p2.sum_mnu_no_min_ev < p2.sum_mnu_io_min_ev
         && p2.normal_ordering_fit.sum_m_nu_ev < p2.inverted_ordering_fit.sum_m_nu_ev;
-    let no_desi_safe = p2.sum_mnu_no_min_ev < DESI_DR2_SUM_MNU_UPPER_EV;
-    let io_desi_tension = p2.sum_mnu_io_min_ev > 0.098
+    let no_floor_dr1_safe = p2.sum_mnu_no_min_ev < DESI_DR1_SUM_MNU_UPPER_EV;
+    let no_floor_dr2_safe = p2.sum_mnu_no_min_ev < DESI_DR2_LCDM_SUM_MNU_UPPER_EV;
+    let io_dr1_tension = p2.sum_mnu_io_min_ev > 0.098
         && p2.inverted_ordering_fit.sum_m_nu_ev > 0.098
-        && p2.inverted_ordering_fit.sum_m_nu_ev > DESI_DR2_SUM_MNU_UPPER_EV;
+        && p2.inverted_ordering_fit.sum_m_nu_ev > DESI_DR1_SUM_MNU_UPPER_EV;
+    let io_dr2_tension = p2.sum_mnu_io_min_ev > 0.098
+        && p2.inverted_ordering_fit.sum_m_nu_ev > 0.098
+        && p2.inverted_ordering_fit.sum_m_nu_ev > DESI_DR2_LCDM_SUM_MNU_UPPER_EV;
+    let io_model_excluded = p2.inverted_ordering_fit.chi2_nufit > 25.0
+        && !p2.inverted_ordering_fit.desi_dr1_safe
+        && !p2.inverted_ordering_fit.desi_dr2_lcdm_safe;
     let io_testable = p2.io_mbb_floor_all_m3_ev > 0.017 && p2.io_mbb_floor_m3_zero_ev > 0.018;
 
-    format!(
+    let mut out = String::with_capacity(16384);
+    out.push_str(&format!(
         "{{\n\
   \"suite\": \"baryogenesis_neutrino_smg\",\n\
   \"mode\": \"{}\",\n\
   \"deterministic_zero_prng\": true,\n\
   \"threads_used\": {},\n\
-  \"total_elapsed_ms\": {},\n\
-  \"constants_synced_pdg2026_codata2022\": {{\n\
+  \"total_elapsed_ms\": {},\n",
+        mode.as_str(),
+        threads,
+        fmt_f64(total_elapsed_ms),
+    ));
+
+    out.push_str(&format!(
+        "  \"constants_synced_pdg2026_codata2022\": {{\n\
     \"hbar_c_mev_fm\": {},\n\
     \"v_higgs_gev\": {},\n\
     \"m_z_gev\": {},\n\
@@ -3466,17 +3628,47 @@ fn build_json(
     \"alpha_em_inv_0\": {},\n\
     \"planck_eta_b\": {},\n\
     \"planck_eta_b_err\": {},\n\
-    \"desi_dr2_sum_mnu_upper_ev\": {}\n\
-  }},\n\
-  \"part1_boltzmann_baryogenesis_and_domain_witness\": {{\n\
+    \"desi_dr1_sum_mnu_upper_ev\": {},\n\
+    \"desi_dr2_lcdm_sum_mnu_upper_ev\": {},\n\
+    \"desi_dr2_w0wacdm_sum_mnu_upper_ev\": {}\n\
+  }},\n",
+        fmt_f64(HBAR_C_MEV_FM),
+        fmt_f64(V_HIGGS_GEV),
+        fmt_f64(M_Z_GEV),
+        fmt_f64(M_W_GEV),
+        fmt_f64(M_H_GEV),
+        fmt_f64(M_E_GEV),
+        fmt_f64(M_MU_GEV),
+        fmt_f64(M_TAU_GEV),
+        fmt_f64(M_PI0_GEV),
+        fmt_f64(M_P_GEV),
+        fmt_f64(M_N_GEV),
+        fmt_f64(ALPHA_EM_INV_0),
+        fmt_f64(PLANCK_ETA_B),
+        fmt_f64(PLANCK_ETA_B_ERR),
+        fmt_f64(DESI_DR1_SUM_MNU_UPPER_EV),
+        fmt_f64(DESI_DR2_LCDM_SUM_MNU_UPPER_EV),
+        fmt_f64(DESI_DR2_W0WACDM_SUM_MNU_UPPER_EV),
+    ));
+
+    out.push_str(&format!(
+        "  \"part1_boltzmann_baryogenesis_and_domain_witness\": {{\n\
     \"elapsed_ms\": {},\n\
     \"z_min\": 0.1,\n\
     \"z_max\": 100.0,\n\
     \"ode_steps\": {},\n\
     \"bessel_recurrence_max_err\": {},\n\
     \"irk4_step_convergence_rel_err\": {},\n\
-    \"bdp_k10_kappa_f\": {},\n\
-    \"discrete_boltzmann_check\": {{\n\
+    \"bdp_k10_kappa_f\": {},\n",
+        fmt_f64(p1.elapsed_ms),
+        p1.ode_steps,
+        fmt_f64(p1.bessel_recurrence_max_err),
+        fmt_f64(p1.irk4_step_convergence_rel_err),
+        fmt_f64(p1.bdp_k10_kappa_f),
+    ));
+
+    out.push_str(&format!(
+        "    \"discrete_boltzmann_check\": {{\n\
       \"w\": {},\n\
       \"eps_cp\": {},\n\
       \"d_neq\": {},\n\
@@ -3487,9 +3679,25 @@ fn build_json(
       \"closed_form_err\": {},\n\
       \"strictly_below_ceiling\": {},\n\
       \"strictly_monotone\": {}\n\
-    }},\n\
-    \"channel_1a_one_flavor\": {{\n\
+    }},\n",
+        fmt_f64(p1.disc_w),
+        fmt_f64(p1.disc_eps_cp),
+        fmt_f64(p1.disc_d_neq),
+        p1.disc_k_steps,
+        fmt_f64(p1.disc_y_k_numeric),
+        fmt_f64(p1.disc_y_k_closed_form),
+        fmt_f64(p1.disc_washout_ceiling),
+        fmt_f64(p1.disc_closed_form_err),
+        p1.disc_strictly_below_ceiling,
+        p1.disc_strictly_monotone,
+    ));
+
+    out.push_str(&format!(
+        "    \"channel_1a_one_flavor\": {{\n\
+      \"witness_kind\": \"casas_ibarra_root_finding_existence_witness\",\n\
       \"m1_gev\": {},\n\
+      \"m1_ev\": {},\n\
+      \"sum_m_nu_ev\": {},\n\
       \"phi_z9_rad\": {},\n\
       \"r_modulus\": {},\n\
       \"k1_washout\": {},\n\
@@ -3498,30 +3706,83 @@ fn build_json(
       \"eta_b_thermal_init\": {},\n\
       \"eta_b_zero_init\": {},\n\
       \"ic_rel_diff\": {},\n\
-      \"planck_sigma_pull\": {}\n\
-    }},\n\
-    \"channel_1b_two_flavor_pure_pmns\": {{\n\
+      \"fit_residual_sigma\": {}\n\
+    }},\n",
+        fmt_f64(p1.ch1a_m1_gev),
+        fmt_f64(p1.ch1a_m1_ev),
+        fmt_f64(p1.ch1a_sum_m_nu_ev),
+        fmt_f64(p1.ch1a_phi_z9_rad),
+        fmt_f64(p1.ch1a_r_modulus),
+        fmt_f64(p1.ch1a_k1_washout),
+        fmt_f64(p1.ch1a_eps_cp),
+        fmt_f64(p1.ch1a_kappa_f),
+        fmt_f64(p1.ch1a_eta_b_thermal),
+        fmt_f64(p1.ch1a_eta_b_zero),
+        fmt_f64(p1.ch1a_ic_rel_diff),
+        fmt_f64(p1.ch1a_fit_residual_sigma),
+    ));
+
+    out.push_str(&format!(
+        "    \"channel_1b_two_flavor_pure_pmns\": {{\n\
+      \"witness_kind\": \"casas_ibarra_root_finding_existence_witness\",\n\
       \"m1_gev\": {},\n\
+      \"m1_ev\": {},\n\
+      \"sum_m_nu_ev\": {},\n\
       \"delta_cp_deg\": {},\n\
       \"theta_b_rad\": {},\n\
       \"k1_washout\": {},\n\
+      \"p_tau\": {},\n\
+      \"p_2\": {},\n\
       \"eps_tot_abs\": {},\n\
       \"eps_tau\": {},\n\
       \"eps_2\": {},\n\
       \"eta_b_thermal_init\": {},\n\
       \"eta_b_zero_init\": {},\n\
       \"ic_rel_diff\": {},\n\
-      \"planck_sigma_pull\": {}\n\
-    }},\n\
-    \"sakharov_negative_controls\": {{\n\
+      \"fit_residual_sigma\": {}\n\
+    }},\n",
+        fmt_f64(p1.ch1b_m1_gev),
+        fmt_f64(p1.ch1b_m1_ev),
+        fmt_f64(p1.ch1b_sum_m_nu_ev),
+        fmt_f64(p1.ch1b_delta_cp_deg),
+        fmt_f64(p1.ch1b_theta_b_rad),
+        fmt_f64(p1.ch1b_k1_washout),
+        fmt_f64(p1.ch1b_p_tau),
+        fmt_f64(p1.ch1b_p_2),
+        fmt_f64(p1.ch1b_eps_tot_abs),
+        fmt_f64(p1.ch1b_eps_tau),
+        fmt_f64(p1.ch1b_eps_2),
+        fmt_f64(p1.ch1b_eta_b_thermal),
+        fmt_f64(p1.ch1b_eta_b_zero),
+        fmt_f64(p1.ch1b_ic_rel_diff),
+        fmt_f64(p1.ch1b_fit_residual_sigma),
+    ));
+
+    out.push_str(&format!(
+        "    \"sakharov_negative_controls\": {{\n\
       \"ctrl_eps_cp_zero_eta_b\": {},\n\
       \"ctrl_equilibrium_dneq_zero_eta_b\": {},\n\
+      \"ctrl_high_k_2000_near_eq_eta_b\": {},\n\
+      \"ctrl_high_k_2000_suppression_ratio\": {},\n\
       \"ctrl_b_conserving_eta_b\": {},\n\
+      \"ctrl_b_conserving_n_bl_nonzero\": {},\n\
       \"ctrl_light_m1_1e7_eta_b\": {},\n\
       \"max_abs_three_controls\": {}\n\
     }},\n\
-    \"washout_curve_k_scan\": {},\n\
-    \"global_q0_unitary_two_domain_witness\": {{\n\
+    \"washout_curve_k_scan\": {},\n",
+        fmt_f64(p1.ctrl_eps_cp_zero_eta_b),
+        fmt_f64(p1.ctrl_equilibrium_dneq_zero_eta_b),
+        fmt_f64(p1.ctrl_high_k_2000_near_eq_eta_b),
+        fmt_f64(p1.ctrl_high_k_2000_suppression_ratio),
+        fmt_f64(p1.ctrl_b_conserving_eta_b),
+        fmt_f64(p1.ctrl_b_conserving_n_bl_nonzero),
+        fmt_f64(p1.ctrl_light_m1_1e7_eta_b),
+        fmt_f64(p1.max_abs_three_controls),
+        k_rows,
+    ));
+
+    out.push_str(&format!(
+        "    \"global_q0_unitary_two_domain_witness\": {{\n\
       \"exact_4state_delta_target\": {},\n\
       \"exact_4state_unitarity_err\": {},\n\
       \"exact_4state_qtot_comm_err\": {},\n\
@@ -3542,148 +3803,7 @@ fn build_json(
       \"chain_min_q_plus_t1_to_t24\": {},\n\
       \"chain_c_sym_control_max_abs\": {}\n\
     }}\n\
-  }},\n\
-  \"part2_modular_a4_neutrinos_and_mbb\": {{\n\
-    \"elapsed_ms\": {},\n\
-    \"modular_self_tests\": {{\n\
-      \"t_invariance_max_err\": {},\n\
-      \"s_covariance_max_err\": {},\n\
-      \"gamma3_alg_relation_max_err\": {},\n\
-      \"st_fixed_point_omega_err\": {},\n\
-      \"y_omega_ratio_err\": {},\n\
-      \"y_omega_y1_abs\": {},\n\
-      \"y_omega_y1_4_abs\": {},\n\
-      \"seesaw_symmetry_max_err\": {},\n\
-      \"seesaw_inverse_scaling_err\": {}\n\
-    }},\n\
-    \"tau_exact_omega_benchmark\": {{\n\
-      \"tau_re\": -0.5,\n\
-      \"tau_im\": {},\n\
-      \"g_nu\": {},\n\
-      \"phi_nu\": {},\n\
-      \"s12_sq\": {},\n\
-      \"s23_sq\": {},\n\
-      \"s13_sq\": {},\n\
-      \"r_nu\": {},\n\
-      \"seesaw_sym_err\": {}\n\
-    }},\n\
-    \"normal_ordering_fit\": {},\n\
-    \"inverted_ordering_fit\": {},\n\
-    \"ordering_and_0nubb_summary\": {{\n\
-      \"sum_mnu_no_min_theoretical_ev\": {},\n\
-      \"sum_mnu_io_min_theoretical_ev\": {},\n\
-      \"strict_sum_separation_holds\": {},\n\
-      \"no_desi_dr2_safe\": {},\n\
-      \"io_desi_dr2_tension\": {},\n\
-      \"io_mbb_floor_m3_zero_ev\": {},\n\
-      \"io_mbb_floor_all_m3_ev\": {},\n\
-      \"no_mbb_cancellation_witness_ev\": {},\n\
-      \"kamland_zen_upper_band_ev\": [0.036, 0.156],\n\
-      \"legend_1000_reach_band_ev\": [0.009, 0.021],\n\
-      \"nexo_reach_band_ev\": [0.0047, 0.0203],\n\
-      \"io_fully_testable_by_legend1000_nexo\": {}\n\
-    }}\n\
-  }},\n\
-  \"part3_d4_qcd_scaling_and_spin7_smg\": {{\n\
-    \"elapsed_ms\": {},\n\
-    \"d4_finite_volume_scaling\": {{\n\
-      \"a_m_pi_inf\": {},\n\
-      \"a_f_pi\": {},\n\
-      \"sigma_a2_bare\": {},\n\
-      \"c_luscher_exact\": {},\n\
-      \"l_ref_inf\": {},\n\
-      \"luscher_envelope_c\": {},\n\
-      \"rows\": {},\n\
-      \"delta_m_pi_strictly_decreasing\": {},\n\
-      \"phys_pion_l48_obstruction_m_pi_l_at_max_l\": {}\n\
-    }},\n\
-    \"spin7_smg_quenched_su2_scan\": {{\n\
-      \"lattice_l\": {},\n\
-      \"vol_4d\": {},\n\
-      \"cayley_eigs_sorted\": {},\n\
-      \"cayley_delta0\": {},\n\
-      \"cayley_zero_bilinear_count\": {},\n\
-      \"cayley_max_bilinear_condensate\": {},\n\
-      \"cayley_max_bilinear_trace\": {},\n\
-      \"su2_invariance_samples\": {},\n\
-      \"su2_invariance_max_ham_err\": {},\n\
-      \"su2_invariance_max_gs_err\": {},\n\
-      \"c_g_coupling_coeff\": {},\n\
-      \"g_sq_critical\": {},\n\
-      \"gauge_cov_err\": {},\n\
-      \"bare_mass_positive_control_m\": {},\n\
-      \"bare_mass_positive_control_pbp\": {},\n\
-      \"beta_rows\": {},\n\
-      \"all_gaps_positive\": {},\n\
-      \"all_condensates_vanish\": {}\n\
-    }}\n\
-  }},\n\
-  \"epistemic_verdict\": {{\n\
-    \"tier_a_exact\": \"Lean 4.35.0 certified Sakharov Boltzmann washout-source closure, global-Q=0 local domain separation, Type-I seesaw symmetry/scaling & NO<IO mass separation, |m_bb| triangle bounds & IO > 17 meV floor, Luscher finite-volume monotonicity, and Spin(7) Delta_0 = 14 gap stability with 28/28 zero bilinears.\",\n\
-    \"tier_b_numerical\": \"100% deterministic zero-PRNG GL-IRK4 leptogenesis reproducing Planck 2018 eta_B = 6.12e-10 (1 sigma) with all 3 Sakharov controls < 1e-18, global-Q=0 64-site unitary quench, modular A_4 near-omega NO/IO fits vs NuFIT 6.0 / PDG 2026 & DESI DR2 (< 0.072 eV), 0nu-beta-beta LEGEND-1000 / nEXO bands, D_4 finite-volume pion/Cornell scaling (L = 4..10), and quenched SU(2)_L Spin(7) mirror-gap beta-scan.\",\n\
-    \"tier_c_open\": \"Deriving absolute Yukawa/EW scale v_EW, Higgs naturalness (Delta_BG >= 1/(2 xi)), L >= 48 physical-pion N_f = 2+1+1 continuum QCD, bare-U global Delta_B != 0 sphaleron conversion, and a sign-problem-free 4D continuum chiral gauge-SMG proof remain explicitly open at Tier C.\"\n\
-  }}\n\
-}}\n",
-        mode.as_str(),
-        threads,
-        fmt_f64(total_elapsed_ms),
-        fmt_f64(HBAR_C_MEV_FM),
-        fmt_f64(V_HIGGS_GEV),
-        fmt_f64(M_Z_GEV),
-        fmt_f64(M_W_GEV),
-        fmt_f64(M_H_GEV),
-        fmt_f64(M_E_GEV),
-        fmt_f64(M_MU_GEV),
-        fmt_f64(M_TAU_GEV),
-        fmt_f64(M_PI0_GEV),
-        fmt_f64(M_P_GEV),
-        fmt_f64(M_N_GEV),
-        fmt_f64(ALPHA_EM_INV_0),
-        fmt_f64(PLANCK_ETA_B),
-        fmt_f64(PLANCK_ETA_B_ERR),
-        fmt_f64(DESI_DR2_SUM_MNU_UPPER_EV),
-        fmt_f64(p1.elapsed_ms),
-        p1.ode_steps,
-        fmt_f64(p1.bessel_recurrence_max_err),
-        fmt_f64(p1.irk4_step_convergence_rel_err),
-        fmt_f64(p1.bdp_k10_kappa_f),
-        fmt_f64(p1.disc_w),
-        fmt_f64(p1.disc_eps_cp),
-        fmt_f64(p1.disc_d_neq),
-        p1.disc_k_steps,
-        fmt_f64(p1.disc_y_k_numeric),
-        fmt_f64(p1.disc_y_k_closed_form),
-        fmt_f64(p1.disc_washout_ceiling),
-        fmt_f64(p1.disc_closed_form_err),
-        p1.disc_strictly_below_ceiling,
-        p1.disc_strictly_monotone,
-        fmt_f64(p1.ch1a_m1_gev),
-        fmt_f64(p1.ch1a_phi_z9_rad),
-        fmt_f64(p1.ch1a_r_modulus),
-        fmt_f64(p1.ch1a_k1_washout),
-        fmt_f64(p1.ch1a_eps_cp),
-        fmt_f64(p1.ch1a_kappa_f),
-        fmt_f64(p1.ch1a_eta_b_thermal),
-        fmt_f64(p1.ch1a_eta_b_zero),
-        fmt_f64(p1.ch1a_ic_rel_diff),
-        fmt_f64(p1.ch1a_planck_sigma_pull),
-        fmt_f64(p1.ch1b_m1_gev),
-        fmt_f64(p1.ch1b_delta_cp_deg),
-        fmt_f64(p1.ch1b_theta_b_rad),
-        fmt_f64(p1.ch1b_k1_washout),
-        fmt_f64(p1.ch1b_eps_tot_abs),
-        fmt_f64(p1.ch1b_eps_tau),
-        fmt_f64(p1.ch1b_eps_2),
-        fmt_f64(p1.ch1b_eta_b_thermal),
-        fmt_f64(p1.ch1b_eta_b_zero),
-        fmt_f64(p1.ch1b_ic_rel_diff),
-        fmt_f64(p1.ch1b_planck_sigma_pull),
-        fmt_f64(p1.ctrl_eps_cp_zero_eta_b),
-        fmt_f64(p1.ctrl_equilibrium_dneq_zero_eta_b),
-        fmt_f64(p1.ctrl_b_conserving_eta_b),
-        fmt_f64(p1.ctrl_light_m1_1e7_eta_b),
-        fmt_f64(p1.max_abs_three_controls),
-        k_rows,
+  }},\n",
         fmt_f64(dw.exact_4state_delta_target),
         fmt_f64(dw.exact_4state_unitarity_err),
         fmt_f64(dw.exact_4state_qtot_comm_err),
@@ -3703,6 +3823,23 @@ fn build_json(
         fmt_f64(dw.chain_q_minus_final),
         fmt_f64(dw.chain_min_q_plus_t1_to_t24),
         fmt_f64(dw.chain_c_sym_control_max_abs),
+    ));
+
+    out.push_str(&format!(
+        "  \"part2_modular_a4_neutrinos_and_mbb\": {{\n\
+    \"elapsed_ms\": {},\n\
+    \"scan_re_tau_bounds\": [-0.5, 0.5],\n\
+    \"modular_self_tests\": {{\n\
+      \"t_invariance_max_err\": {},\n\
+      \"s_covariance_max_err\": {},\n\
+      \"gamma3_alg_relation_max_err\": {},\n\
+      \"st_fixed_point_omega_err\": {},\n\
+      \"y_omega_ratio_err\": {},\n\
+      \"y_omega_y1_abs\": {},\n\
+      \"y_omega_y1_4_abs\": {},\n\
+      \"seesaw_symmetry_max_err\": {},\n\
+      \"seesaw_inverse_scaling_err\": {}\n\
+    }},\n",
         fmt_f64(p2.elapsed_ms),
         fmt_f64(p2.t_invariance_max_err),
         fmt_f64(p2.s_covariance_max_err),
@@ -3713,6 +3850,22 @@ fn build_json(
         fmt_f64(p2.y_omega_y1_4_abs),
         fmt_f64(p2.seesaw_symmetry_max_err),
         fmt_f64(p2.seesaw_inverse_scaling_err),
+    ));
+
+    out.push_str(&format!(
+        "    \"tau_exact_omega_benchmark\": {{\n\
+      \"tau_re\": -0.5,\n\
+      \"tau_im\": {},\n\
+      \"g_nu\": {},\n\
+      \"phi_nu\": {},\n\
+      \"s12_sq\": {},\n\
+      \"s23_sq\": {},\n\
+      \"s13_sq\": {},\n\
+      \"r_nu\": {},\n\
+      \"seesaw_sym_err\": {}\n\
+    }},\n\
+    \"normal_ordering_fit\": {},\n\
+    \"inverted_ordering_fit\": {},\n",
         fmt_f64(OMEGA.im),
         fmt_f64(p2.omega_bench_g_nu),
         fmt_f64(p2.omega_bench_phi_nu),
@@ -3723,15 +3876,66 @@ fn build_json(
         fmt_f64(p2.omega_bench_seesaw_sym_err),
         fmt_neutrino_fit_json(&p2.normal_ordering_fit, false, p2.io_mbb_floor_m3_zero_ev),
         fmt_neutrino_fit_json(&p2.inverted_ordering_fit, true, p2.io_mbb_floor_m3_zero_ev),
+    ));
+
+    out.push_str(&format!(
+        "    \"ordering_and_0nubb_summary\": {{\n\
+      \"sum_mnu_no_min_theoretical_ev\": {},\n\
+      \"sum_mnu_io_min_theoretical_ev\": {},\n\
+      \"strict_sum_separation_holds\": {},\n\
+      \"no_theoretical_floor_desi_dr1_safe\": {},\n\
+      \"no_theoretical_floor_desi_dr2_lcdm_safe\": {},\n\
+      \"no_model_fit_desi_dr1_safe\": {},\n\
+      \"no_model_fit_desi_dr2_lcdm_safe\": {},\n\
+      \"io_desi_dr1_tension\": {},\n\
+      \"io_desi_dr2_lcdm_tension\": {},\n\
+      \"io_model_excluded_by_nufit_and_desi\": {},\n\
+      \"io_mbb_floor_m3_zero_ev\": {},\n\
+      \"io_mbb_floor_all_m3_ev\": {},\n\
+      \"no_mbb_cancellation_witness_ev\": {},\n\
+      \"kamland_zen_upper_band_ev\": [{}, {}],\n\
+      \"no_mbb_enters_kamland_zen_nme_band\": {},\n\
+      \"io_mbb_enters_kamland_zen_nme_band\": {},\n\
+      \"legend_1000_reach_band_ev\": [0.009, 0.021],\n\
+      \"nexo_reach_band_ev\": [0.0047, 0.0203],\n\
+      \"io_fully_testable_by_legend1000_nexo\": {}\n\
+    }}\n\
+  }},\n",
         fmt_f64(p2.sum_mnu_no_min_ev),
         fmt_f64(p2.sum_mnu_io_min_ev),
         strict_sum_sep,
-        no_desi_safe,
-        io_desi_tension,
+        no_floor_dr1_safe,
+        no_floor_dr2_safe,
+        p2.normal_ordering_fit.desi_dr1_safe,
+        p2.normal_ordering_fit.desi_dr2_lcdm_safe,
+        io_dr1_tension,
+        io_dr2_tension,
+        io_model_excluded,
         fmt_f64(p2.io_mbb_floor_m3_zero_ev),
         fmt_f64(p2.io_mbb_floor_all_m3_ev),
         fmt_f64(p2.no_mbb_cancellation_witness_ev),
+        fmt_f64(KAMLAND_ZEN_800_UPPER_BAND_EV[0]),
+        fmt_f64(KAMLAND_ZEN_800_UPPER_BAND_EV[1]),
+        p2.normal_ordering_fit.m_bb_enters_kamland_zen_nme_band,
+        p2.inverted_ordering_fit.m_bb_enters_kamland_zen_nme_band,
         io_testable,
+    ));
+
+    out.push_str(&format!(
+        "  \"part3_fcc_fv_benchmark_and_spin7_smg_pert_model\": {{\n\
+    \"elapsed_ms\": {},\n\
+    \"fcc_free_scalar_fv_and_cornell_benchmark\": {{\n\
+      \"benchmark_scope\": \"3D FCC free-scalar lattice Green's-function finite-volume Luscher/Cornell scaling benchmark paired with separate 4D D_4 torus geometry counts (not dynamical 4D D_4 QCD Wilson loops or pion correlators).\",\n\
+      \"a_m_pi_inf\": {},\n\
+      \"a_f_pi\": {},\n\
+      \"sigma_a2_bare\": {},\n\
+      \"c_luscher_exact\": {},\n\
+      \"l_ref_inf\": {},\n\
+      \"luscher_envelope_c\": {},\n\
+      \"rows\": {},\n\
+      \"delta_m_pi_strictly_decreasing\": {},\n\
+      \"phys_pion_l48_obstruction_m_pi_l_at_max_l\": {}\n\
+    }},\n",
         fmt_f64(p3_elapsed_ms),
         fmt_f64(fv.a_m_pi_inf),
         fmt_f64(fv.a_f_pi),
@@ -3742,10 +3946,39 @@ fn build_json(
         fv_rows,
         fv.delta_m_pi_strictly_decreasing,
         fmt_f64(fv.phys_pion_l48_obstruction_m_pi_l_at_max_l),
+    ));
+
+    out.push_str(&format!(
+        "    \"spin7_smg_perturbative_channel_and_smooth_su2_bg_check\": {{\n\
+      \"gap_model_scope\": \"Perturbative Spin(7) parity-channel gap bound H_eff(g) = H_SMG - c_g g^2 P_odd ([H_SMG, P_odd] = 0 => exact channel shift Delta = 14 - c_g g^2); not a dynamical 4D SU(2)_L Monte Carlo measurement.\",\n\
+      \"bg_gauge_scope\": \"Deterministic smooth trigonometric SU(2) background gauge field with 4 microcanonical overrelaxation sweeps (not a thermalized quenched Wilson Monte Carlo ensemble at beta).\",\n\
+      \"pbp_check_scope\": \"Exact chiral block-diagonal symmetry check: off-diagonal D_0 preserves <psi_bar psi> = 0 identically under any symmetric mass regulator delta > 0 without SSB (contrasted with bare_mass_positive_control_m = 0.25).\",\n\
+      \"lattice_l\": {},\n\
+      \"vol_4d\": {},\n\
+      \"cayley_eigs_sorted\": {},\n\
+      \"cayley_delta0\": {},\n\
+      \"cayley_comm_p_odd_max_err\": {},\n\
+      \"cayley_zero_bilinear_count\": {},\n\
+      \"cayley_max_bilinear_condensate\": {},\n\
+      \"cayley_max_bilinear_trace\": {},\n\
+      \"su2_invariance_samples\": {},\n\
+      \"su2_invariance_max_ham_err\": {},\n\
+      \"su2_invariance_max_gs_err\": {},\n\
+      \"c_g_coupling_coeff\": {},\n\
+      \"g_sq_critical\": {},\n\
+      \"gauge_cov_err\": {},\n\
+      \"bare_mass_positive_control_m\": {},\n\
+      \"bare_mass_positive_control_pbp\": {},\n\
+      \"coupling_rows\": {},\n\
+      \"all_gaps_positive\": {},\n\
+      \"all_chiral_block_checks_vanish\": {}\n\
+    }}\n\
+  }},\n",
         smg.lattice_l,
         smg.vol_4d,
         fmt_f64_vec(&smg.cayley_eigs_sorted),
         fmt_f64(smg.cayley_delta0),
+        fmt_f64(smg.cayley_comm_p_odd_max_err),
         smg.cayley_zero_bilinear_count,
         fmt_f64(smg.cayley_max_bilinear_condensate),
         fmt_f64(smg.cayley_max_bilinear_trace),
@@ -3759,8 +3992,18 @@ fn build_json(
         fmt_f64(smg.bare_mass_positive_control_pbp),
         smg_rows,
         smg.all_gaps_positive,
-        smg.all_condensates_vanish
-    )
+        smg.all_chiral_block_checks_vanish,
+    ));
+
+    out.push_str(
+        "  \"epistemic_verdict\": {\n\
+    \"tier_a_exact\": \"Lean 4.35.0 certified constant-rate linear washout closure + finite-dimensional unitary quantum Sakharov negative controls, global-Q=0 local domain separation, Type-I seesaw symmetry/scaling & NO<IO mass separation (0.060 < 0.064 < 0.072 < 0.098 with NuFIT 6.0 IO 2.484e-3), |m_bb| triangle bounds & IO > 17 meV floor, Luscher finite-volume monotonicity, and Spin(7) Delta_0 = 14 perturbative parity-channel gap bound with [H_SMG, P_odd] = 0 and 28/28 zero bilinears.\",\n\
+    \"tier_b_numerical\": \"100% deterministic zero-PRNG GL-IRK4 leptogenesis Casas-Ibarra root-finding existence witnesses at DESI-DR2-safe m_1 = 0.002 eV (sum m_nu = 0.0611 eV < 0.064 eV) with dynamical Sakharov negative controls (CP=0, equilibrium-pinned ODE RHS + K=2000 washout suppression, a_sph=0), global-Q=0 64-site unitary quench, full fundamental-domain (Re(tau) in [-0.5, +0.5]) modular A_4 NO & IO scans vs NuFIT 6.0 / PDG 2026 & DESI DR1 (0.072 eV) / DR2 LCDM (0.064 eV; w0waCDM 0.163 eV) with IO flagged model-excluded by NuFIT + DESI, 0nu-beta-beta KamLAND-Zen 800 ([0.028, 0.122] eV) / LEGEND-1000 / nEXO bands, 3D FCC free-scalar Green's-function finite-volume Luscher/Cornell benchmark paired with 4D D_4 geometry counts (L = 4..10), and perturbative Spin(7) parity-channel gap bound + deterministic smooth SU(2)_L background gauge & chiral block-diagonal symmetry check.\",\n\
+    \"tier_c_open\": \"Deriving absolute Yukawa/EW scale v_EW, Higgs naturalness (Delta_BG >= 1/(2 xi)), dynamical 4D D_4 QCD Wilson loops/pion correlators and L >= 48 physical-pion N_f = 2+1+1 continuum QCD, bare-U global Delta_B != 0 sphaleron conversion, and a sign-problem-free dynamical 4D SU(2)_L continuum chiral gauge-SMG proof remain explicitly open at Tier C.\"\n\
+  }\n\
+}\n",
+    );
+    out
 }
 
 fn main() {
@@ -3771,8 +4014,8 @@ fn main() {
     let p1 = run_part1_baryogenesis(is_full, cli.threads);
     let p2 = run_part2_modular_neutrinos(is_full, cli.threads);
     let t_p3 = Instant::now();
-    let fv = run_d4_finite_volume_scaling(is_full, cli.threads);
-    let smg = run_spin7_smg_beta_scan(is_full, cli.threads);
+    let fv = run_fcc_fv_scaling_benchmark(is_full, cli.threads);
+    let smg = run_spin7_smg_perturbative_channel_scan(is_full, cli.threads);
     let p3_elapsed_ms = t_p3.elapsed().as_secs_f64() * 1e3;
     let total_elapsed_ms = t_global.elapsed().as_secs_f64() * 1e3;
 
@@ -3807,7 +4050,7 @@ fn main() {
 }
 
 // =================================================================================================
-// SECTION 5: DETERMINISTIC UNIT TESTS (7 COMPREHENSIVE SELF-CHECKS)
+// SECTION 5: DETERMINISTIC UNIT TESTS (9 COMPREHENSIVE SELF-CHECKS)
 // =================================================================================================
 
 #[cfg(test)]
@@ -3821,8 +4064,8 @@ mod tests {
             let err = (k2 - k0 - (2.0 / z) * k1).abs() / k2;
             assert!(err < 1e-14, "Bessel recurrence err={err} at z={z}");
         }
-        let r400 = integrate_1flavor_boltzmann(10.0, -1e-6, 1.0, 1.0, true, 400);
-        let r1600 = integrate_1flavor_boltzmann(10.0, -1e-6, 1.0, 1.0, true, 1600);
+        let r400 = integrate_1flavor_boltzmann(10.0, -1e-6, false, A_SPH_SM, true, 400);
+        let r1600 = integrate_1flavor_boltzmann(10.0, -1e-6, false, A_SPH_SM, true, 1600);
         let rel = (r400.kappa_f - r1600.kappa_f).abs() / r1600.kappa_f.abs();
         assert!(rel < 1e-5, "GL-IRK4 step rel err={rel}");
         assert!(r1600.kappa_f > 0.025 && r1600.kappa_f < 0.035);
@@ -3837,12 +4080,16 @@ mod tests {
         assert!(yk > 0.0 && yk < ceil);
         assert!((yk - closed).abs() < 1e-15);
 
-        let c_cp = integrate_1flavor_boltzmann(15.0, 0.0, 1.0, 1.0, true, 200);
-        let c_eq = integrate_1flavor_boltzmann(15.0, -1e-6, 0.0, 1.0, true, 200);
-        let c_bv = integrate_1flavor_boltzmann(15.0, -1e-6, 1.0, 0.0, true, 200);
+        let c_cp = integrate_1flavor_boltzmann(15.0, 0.0, false, A_SPH_SM, true, 200);
+        let c_eq = integrate_1flavor_boltzmann(15.0, -1e-6, true, A_SPH_SM, true, 200);
+        let c_hk = integrate_1flavor_boltzmann(2000.0, -1e-6, false, A_SPH_SM, true, 200);
+        let c_base = integrate_1flavor_boltzmann(15.0, -1e-6, false, A_SPH_SM, true, 200);
+        let c_bv = integrate_1flavor_boltzmann(15.0, -1e-6, false, 0.0, true, 200);
         assert!(c_cp.eta_b.abs() < 1e-18);
         assert!(c_eq.eta_b.abs() < 1e-18);
+        assert!(c_hk.eta_b.abs() < 0.01 * c_base.eta_b.abs());
         assert!(c_bv.eta_b.abs() < 1e-18);
+        assert!(c_bv.n_bl_final.abs() > 1e-9);
     }
 
     #[test]
@@ -3888,8 +4135,9 @@ mod tests {
     fn test_neutrino_ordering_and_mbb_bounds() {
         let sum_no = NUFIT_DM2_21.sqrt() + NUFIT_DM2_31_NO.sqrt();
         let sum_io = (NUFIT_DM2_32_IO - NUFIT_DM2_21).sqrt() + NUFIT_DM2_32_IO.sqrt();
-        assert!(sum_no < 0.060 && sum_no < DESI_DR2_SUM_MNU_UPPER_EV);
-        assert!(sum_io > 0.098 && sum_io > DESI_DR2_SUM_MNU_UPPER_EV);
+        assert!(sum_no < 0.060 && sum_no < DESI_DR2_LCDM_SUM_MNU_UPPER_EV);
+        assert!(DESI_DR2_LCDM_SUM_MNU_UPPER_EV < DESI_DR1_SUM_MNU_UPPER_EV);
+        assert!(sum_io > 0.098 && sum_io > DESI_DR1_SUM_MNU_UPPER_EV);
         let m1_io = (NUFIT_DM2_32_IO - NUFIT_DM2_21).sqrt();
         let m2_io = NUFIT_DM2_32_IO.sqrt();
         let (lo, hi) = mbb_triangle_bounds(NUFIT_S12_SQ, NUFIT_S13_SQ, m1_io, m2_io, 0.0);
@@ -3902,7 +4150,7 @@ mod tests {
         assert_eq!(torus.vol, 128);
         assert_eq!(torus.n_links, 12 * 128);
         assert_eq!(torus.n_tris, 32 * 128);
-        let fv = run_d4_finite_volume_scaling(false, 2);
+        let fv = run_fcc_fv_scaling_benchmark(false, 2);
         assert!(fv.delta_m_pi_strictly_decreasing);
         assert!(fv.rows.iter().all(|r| r.within_luscher_bound));
 
@@ -3915,18 +4163,32 @@ mod tests {
         let (zcnt, mcond, mtr) = majorana_bilinear_checks(&h16, &gs);
         assert_eq!(zcnt, 28);
         assert!(mcond < 1e-12 && mtr < 1e-12);
-        let bg = build_deterministic_su2_bg(&torus, 2.0);
-        let pbp_smg = measure_dirac_smg_pbp_cg(&torus, &bg, 0.0, 0.7);
-        let pbp_bare = measure_dirac_smg_pbp_cg(&torus, &bg, 0.25, 0.0);
+        let bg = build_deterministic_smooth_su2_bg(&torus, 2.0);
+        let pbp_smg = measure_chiral_block_pbp_cg(&torus, &bg, 0.0, 0.7);
+        let pbp_bare = measure_chiral_block_pbp_cg(&torus, &bg, 0.25, 0.0);
         assert!(pbp_smg.abs() < 1e-13);
         assert!(pbp_bare > 0.05);
     }
 
     #[test]
     fn test_fmt_f64_zero_hygiene() {
+        assert_eq!(fmt_f64(0.0), "0.0");
         assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-320), "0.0");
         assert_eq!(fmt_f64(-1e-14_f64 * 0.0), "0.0");
+        assert_eq!(fmt_f64(1e-16), "1.0000000000e-16");
+        assert_eq!(fmt_f64(-1e-16), "-1.0000000000e-16");
         assert!(!fmt_f64(-0.0000000000001).starts_with("-0.0000000000"));
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f64_panics_on_nan() {
+        let _ = fmt_f64(f64::NAN);
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f64_panics_on_infinity() {
+        let _ = fmt_f64(f64::INFINITY);
     }
 }

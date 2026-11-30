@@ -17,7 +17,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Multi-Level 4D Regge Gravity, Nonlinear Einstein Convergence, and Code-Preserving Evaporation
+# Vibe Theory: Multi-Level 4D Simplicial Regge RG, Minisuperspace GR Convergence, and Code-Preserving Evaporation
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.HolographicCode` with six
 machine-checked headline theorems underpinning the pure-Rust multi-core engine
@@ -34,9 +34,11 @@ machine-checked headline theorems underpinning the pure-Rust multi-core engine
      finite dimensions `m, n, p : ℕ`: exact Banachiewicz block inversion of the joint `(mid, fine)`
      block `M = [[D, E], [Eᵀ, F]]`, uniqueness of the joint inverse, exact entrywise semigroup
      associativity `S_{12} = S_2(S_1)` (eliminating `z` then `y` equals eliminating `(y, z)`
-     jointly in one step), exact symmetry of `S_2(S_1)`, exact 3-level completing-the-square
-     identity, exact 2-level Loewner/Rayleigh contraction `Q(S_2(S_1); x) ≤ Q(A_1; x) ≤ Q(A; x)`,
-     exact PSD preservation, and exact zero-mode preservation.
+     jointly in one step, requiring only invertibility of `F` and `D₁`, hence valid on indefinite
+     curved 4D Regge saddle Hessians as well as SPD blocks), exact symmetry of `S_2(S_1)`, exact
+     3-level completing-the-square identity, exact 2-level Loewner/Rayleigh contraction
+     `Q(S_2(S_1); x) ≤ Q(A_1; x) ≤ Q(A; x)` under the explicit PSD hypotheses `F ≽ 0` and
+     `D₁ ≽ 0`, exact PSD preservation, and exact zero-mode preservation.
   2. `Vibe.NonlinearReggeEvaporation.thm_nre_discrete_regge_bianchi_and_einstein`:
      Exact discrete Regge variation `δS_R = ∑_h (∂A_h / ∂l_e) ε_h = 8 π G T_e` via discrete
      Schläfli collapse (`∑_h A_h ∂ε_h/∂l_e = 0`), exact invariance of 4D edge lengths, Heron
@@ -45,42 +47,53 @@ machine-checked headline theorems underpinning the pure-Rust multi-core engine
      discrete stress-energy conservation `∑_e J_{e,μ} T_e = 0` and explicit 4D 16-cell star
      cancellation) on a flat-perturbed star.
   3. `Vibe.NonlinearReggeEvaporation.thm_nre_schwarzschild_flrw_deficit_convergence`:
-     Exact Schwarzschild vacuum Ricci-flatness and Kretschmann invariant `48 G² M² / r⁶`, exact
-     closed-form discrete Regge radial deficit error `D_2(f; r, h) - 2 G M / r³ = (2 G M / r³) h² / (r² - h²)`
-     with sharp `O(h²)` (`O(1/N²)`) bound and Symanzik `O(h⁴)` cancellation identity + bound,
-     paired with the exact FLRW Friedmann-Raychaudhuri-Bianchi continuity equivalence, analytical
-     dust (`w = 0`) and radiation (`w = 1/3`) solutions, and exact `O(Δt²)` / Symanzik `O(Δt⁴)`
+     Analytical convergence foundation for the symmetry-reduced 1D variational minisuperspace
+     discretizations of Schwarzschild and FLRW Einstein-Hilbert gravity (distinct from full
+     144-simplex 4D simplicial Regge calculus in Headline 2 / Part 1): exact Schwarzschild vacuum
+     Ricci-flatness and Kretschmann invariant `48 G² M² / r⁶`, exact closed-form 1D radial curvature
+     discretization error `D_2(f; r, h) - 2 G M / r³ = (2 G M / r³) h² / (r² - h²)` with sharp
+     `O(h²)` (`O(1/N²)`) bound and Symanzik `O(h⁴)` cancellation identity + bound, paired with
+     the exact FLRW Friedmann-Raychaudhuri-Bianchi continuity equivalence, analytical dust
+     (`w = 0`) and radiation (`w = 1/3`) solutions, and exact `O(Δt²)` / Symanzik `O(Δt⁴)`
      discrete time-step convergence.
   4. `Vibe.NonlinearReggeEvaporation.thm_nre_stabilizer_breaking_18_of_23_witness`:
-     Direct bridge to `Vibe.HolographicCode.hcBulk23` (`[[24, 1, 8]]_3`), certifying the exact
-     stabilizer-preservation gap (`5 / 23` preserved at indices `{1, 19, 20, 21, 22}` vs `18 / 23`
-     broken by bare `U`'s `M_pair`, with both logicals `X_L^(8), Z_L^(8)` broken and `3^18`
-     orthogonal excited syndrome sectors) plus the exact syndrome-leakage theorem proving strict
-     fidelity loss `F_code < 1` and strictly positive leakage entropy `S(p) > 0` whenever a
-     broken-stabilizer syndrome receives positive weight.
+     Direct bridge to `Vibe.HolographicCode.hcBulk23` (`[[24, 1, 8]]_3`), certifying under the
+     encoded diagonal antipodal-pair `M_pair` commutation criterion `nreBareMPairPreserves`
+     (`pureZ && constLine`, encoded directly on `HcVec48` without importing `Vibe.Rule.mpair12`)
+     the exact `5 / 23` preserved indices `{1, 19, 20, 21, 22}` vs `18 / 23` broken stabilizers,
+     with both logicals `X_L^(8), Z_L^(8)` failing the criterion and `3^18` orthogonal excited
+     syndrome sectors, plus the exact syndrome-leakage theorem proving strict fidelity loss
+     `F_code < 1` and strictly positive leakage entropy `S(p) > 0` whenever a broken-stabilizer
+     syndrome receives positive weight.
   5. `Vibe.NonlinearReggeEvaporation.thm_nre_code_preserving_symplectic_page_curve`:
      Proves that any symplectic normalizer `U ∈ Sp(2n, 3)` preserving a stabilizer group `S`
      preserves symplectic pairings, isotropy, and `m / m` stabilizers identically across ALL beats
      `t : ℕ`, instantiated directly to `23 / 23` stabilizers of `hcBulk23` under all `W(F_4)` /
-     `2T ∘ 2T` `Sp(48, 3)` unitaries, paired with the exact unitary qutrit Page curve bound
-     `0 ≤ S(R_k) = S(B_{n-k}) ≤ min(k, n - k) ln 3`, exact endpoint purity `S(R_0) = S(R_n) = 0`,
-     strict unimodal rise-and-fall of the Page ceiling, and strict separation from the monotonic
-     non-unitary thermal Hawking curve `k ln 3`.
+     `2T ∘ 2T` `Sp(48, 3)` unitaries, paired with the exact qutrit Shannon entropy upper bound
+     `0 ≤ S(p) ≤ min(k, n - k) ln 3` for any normalized `r`-entry distribution with
+     `0 < r ≤ min(3^k, 3^{n-k})` (in particular `S(p) ≤ k ln 3` for any `3^k`-entry distribution,
+     while bipartite Schmidt decomposition `S(R_k) = S(B_{n-k})` of explicit unitary circuits is
+     verified numerically in Rust Part 3), exact endpoint purity for `r = 1` and
+     `nrePageTent n 0 = nrePageTent n n = 0`, strict unimodal rise-and-fall of the Page ceiling,
+     and strict separation from the monotonic non-unitary thermal Hawking curve `k ln 3`.
   6. `Vibe.NonlinearReggeEvaporation.thm_nre_tier_c_quantum_gravity_evaporation_boundary`:
      Formal honest Tier-C boundary proving UV-counterterm underdetermination in the classical
      `a → 0` limit, the exact `23 / 23` vs `5 / 23` stabilizer separation between effective
-     `U_code` and bare `U`'s `M_pair`, the linear `n ln 3` Page-vs-Hawking final-entropy gap,
-     and the finite-star volume ceiling `V_max < N⁴` separating multi-level finite-star Regge RG,
-     discrete classical GR convergence, and code-preserving symplectic evaporation from
-     non-perturbative UV-complete 4D quantum gravity and spontaneous code-preserving evaporation
-     directly inside bare `U`.
+     `U_code` and the encoded bare `M_pair` criterion, the linear `n ln 3` Page-vs-Hawking
+     final-entropy gap, and the finite-star volume ceiling `V_max < N⁴` separating multi-level
+     finite-star Regge RG, 1D minisuperspace classical GR convergence, and code-preserving
+     symplectic evaporation from non-perturbative UV-complete 4D quantum gravity and spontaneous
+     code-preserving evaporation directly inside bare `U`.
 
 - **Tier B (Pure-Rust Multi-Core Numerical Verification):**
-  `nonlinear-regge-evap-rust` numerically verifies 144-simplex 3-level nested 4D Regge stars
-  (132-DOF nested 2-level 1-5 Pachner and 100-DOF 2-shell + inner Pachner with `‖C‖_F > 0`),
-  nonlinear discrete Regge Schwarzschild (`r/r_s ∈ [2, 12]`, `N = 8..128`) and FLRW dust,
-  radiation, and closed `k = +1` cosmology, `GF(3)` `Sp(48, 3)` `t = 1..24` stabilization, and
-  unitary qutrit Page curves (`n = 8` smoke, `n = 10` full) against a thermal Hawking control.
+  `nonlinear-regge-evap-rust` numerically verifies (Part 1) full 144-simplex 3-level nested 4D
+  simplicial Regge calculus stars (132-DOF nested 2-level 1-5 Pachner and 100-DOF 2-shell + inner
+  Pachner with `‖C‖_F > 0`, separating exact algebraic Schur semigroup associativity on curved
+  saddle Hessians at `λ = 68 α` from SPD Loewner contraction), (Part 2) symmetry-reduced 1D
+  variational minisuperspace discretizations of Schwarzschild (`r/r_s ∈ [2, 12]`, `N = 8..128`)
+  and FLRW dust, radiation, and closed `k = +1` Einstein-Hilbert gravity, and (Part 3) `GF(3)`
+  `Sp(48, 3)` `t = 1..24` stabilization plus unitary non-Clifford `ζ_9` abstract logical-qutrit
+  Page curves (`n = 8` smoke, `n = 10` full) against the analytic `k ln 3` thermal Hawking control.
 
 - **Tier C (Honest Open Frontiers: Zero Overclaims):**
   Non-perturbative UV-complete 4D quantum gravity and spontaneous code-preserving black-hole
@@ -1228,13 +1241,14 @@ theorem thm_nre_discrete_regge_bianchi_and_einstein :
     by_cases h : ν = μ <;> simp [h]
 
 
-/-! ## Section 3: Schwarzschild & FLRW Discrete Regge `O(a²)` and Symanzik `O(a⁴)` Convergence -/
+/-! ## Section 3: Symmetry-Reduced 1D Variational Minisuperspace Schwarzschild & FLRW `O(a²)` / `O(a⁴)` Convergence -/
 
 /-- Schwarzschild lapse squared `f(r) = 1 - 2 G M / r`. -/
 noncomputable def nreSchwF (G M r : ℝ) : ℝ :=
   1 - 2 * G * M / r
 
-/-- Centered 2nd-order discrete Regge radial curvature `D₂(f; r, h) = -(f(r+h) - 2 f(r) + f(r-h)) / (2 h²)`. -/
+/-- Centered 2nd-order 1D minisuperspace radial curvature discretization
+    `D₂(f; r, h) = -(f(r+h) - 2 f(r) + f(r-h)) / (2 h²)`. -/
 noncomputable def nreSchwDiscCurv (G M r h : ℝ) : ℝ :=
   -(nreSchwF G M (r + h) - 2 * nreSchwF G M r + nreSchwF G M (r - h)) / (2 * h ^ 2)
 
@@ -1258,10 +1272,11 @@ private theorem nre_schw_disc_curv_closed (G M r h : ℝ)
   field_simp [hrNe, hhNe, hRpNe, hRmNe, hDiffNe]
   ring
 
-/-- Headline 3: Exact Schwarzschild & FLRW discrete Regge `O(a²)` and Symanzik `O(a⁴)`
-    convergence theorem:
+/-- Headline 3: Exact convergence theorem underpinning the symmetry-reduced 1D variational
+    minisuperspace discretizations of Schwarzschild and FLRW Einstein-Hilbert gravity (distinct
+    from full 4D simplicial Regge calculus in Section 2):
     1. Exact Schwarzschild vacuum Ricci-flatness and Kretschmann scalar `48 G² M² / r⁶`,
-    2. Exact closed-form discrete Regge radial deficit error
+    2. Exact closed-form 1D radial curvature discretization error
        `D₂(f; r, h) - 2 G M / r³ = (2 G M / r³) · h² / (r² - h²)` with sharp `O(h²)` (`O(1/N²)`)
        bound for `0 < 2 h ≤ r`,
     3. Exact Symanzik / Richardson `O(h⁴)` cancellation identity
@@ -1611,9 +1626,11 @@ theorem thm_nre_schwarzschild_flrw_deficit_convergence :
 noncomputable def nreEntropy {d : ℕ} (p : Fin d → ℝ) : ℝ :=
   -(∑ i : Fin d, p i * Real.log (p i))
 
-/-- Exact preservation predicate of bare `U`'s `M_pair(ζ_18)` identical-tone antipodal pair gate
-    on a `GF(3)` Pauli vector `v : HcVec48`: pure-`Z` (`v_X = 0`) and constant antipodal-line
-    `Z`-sum `v_Z(rep l) + v_Z(opp l) (mod 3)` across all `12` antipodal lines. -/
+/-- Encoded diagonal antipodal-pair `M_pair` commutation criterion (`pureZ && constLine`) on a
+    `GF(3)` Pauli vector `v : HcVec48`: pure-`Z` support (`v_X = 0`) and constant antipodal-line
+    `Z`-sum `v_Z(rep l) + v_Z(opp l) (mod 3)` across all `12` antipodal lines. This predicate
+    encodes the commutation criterion directly on `HcVec48` rather than importing the unitary gate
+    `Vibe.Rule.mpair12` into this module. -/
 def nreBareMPairPreserves (v : HcVec48) : Bool :=
   let pureZ := (List.finRange 24).all fun r => decide (v ⟨0, by decide⟩ r % 3 = 0)
   let s0 := (v ⟨1, by decide⟩ (hcLineRep ⟨0, by decide⟩) +
@@ -1692,11 +1709,14 @@ private theorem nre_mpair_18_of_23_certs :
     3 ^ 23 / 3 ^ 5 = 3 ^ 18 := by
   decide
 
-/-- Headline 4: Direct `Vibe.HolographicCode.hcBulk23` (`[[24, 1, 8]]_3`) witness certifying the
-    exact `5 / 23` preserved vs `18 / 23` broken stabilizer gap under bare `U`'s `M_pair`, failure
-    of both bulk logicals `X_L^(8), Z_L^(8)` to commute with `M_pair`, `3^18` excited syndrome
-    cosets, and the exact syndrome-leakage theorem showing why bare `U` leaks logical bulk
-    information out of the static code subspace (`F_code = p_{s₀} < 1` and `S(p) > 0`). -/
+/-- Headline 4: Direct `Vibe.HolographicCode.hcBulk23` (`[[24, 1, 8]]_3`) witness certifying,
+    under the encoded diagonal antipodal-pair `M_pair` commutation criterion
+    `nreBareMPairPreserves` (`pureZ && constLine`, encoded directly on `HcVec48` without
+    importing `Vibe.Rule.mpair12`), the exact `5 / 23` preserved vs `18 / 23` broken stabilizer
+    gap, failure of both bulk logicals `X_L^(8), Z_L^(8)` to satisfy the criterion, `3^18`
+    excited syndrome cosets, and the exact syndrome-leakage theorem showing why bare `U` leaks
+    logical bulk information out of the static code subspace (`F_code = p_{s₀} < 1` and
+    `S(p) > 0`). -/
 theorem thm_nre_stabilizer_breaking_18_of_23_witness :
     ((∀ i j : Fin 23, hcSymp48 (hcBulk23 i) (hcBulk23 j) = 0) ∧
       (∀ c : Fin 23 → Fin 3, (∀ p r, hcLinComb c hcBulk23 p r = 0) → ∀ i : Fin 23, c i = ⟨0, by decide⟩) ∧
@@ -1864,8 +1884,8 @@ private theorem nre_sp48_word_preserves_symp (w : List (Fin 4))
   unfold hcSymp48
   omega
 
-/-- Headline 5: Code-preserving symplectic normalizer theorem (`Sp(2n, 3)`) and exact unitary
-    qutrit Page curve (`S(R_k) = S(B_{n-k}) ≤ min(k, n - k) ln 3`):
+/-- Headline 5: Code-preserving symplectic normalizer theorem (`Sp(2n, 3)`) and exact qutrit
+    Shannon entropy upper bound (`0 ≤ S(p) ≤ min(k, n - k) ln 3`):
     1. Abstract all-beats normalizer theorem: any symplectic map `T ∈ Sp(2n, 3)` normalizing a
        stabilizer span `S` preserves symplectic pairings, isotropy, and `S` identically for ALL
        beats `t : ℕ`.
@@ -1873,9 +1893,12 @@ private theorem nre_sp48_word_preserves_symp (w : List (Fin 4))
        of `hcBulk23` for ALL beats `t : ℕ`, every `det = +1` (`2T ∘ 2T`) word is exact in
        `Sp(48, 3)` preserving `hcSymp48`, and all 9 logical Paulis commute with `23 / 23`
        stabilizers.
-    3. Exact unitary qutrit Page curve: for EVERY bipartition `k ≤ n` and Schmidt spectrum `p` of
-       rank `0 < r ≤ min (3^k) (3^{n-k})`, `0 ≤ S(R_k) = S(B_{n-k}) ≤ min(k, n - k) ln 3`,
-       with exact endpoint purity `S(R_0) = S(R_n) = 0`, strict unimodal rise-and-fall of
+    3. Exact qutrit Shannon entropy upper bound: for EVERY bipartition `k ≤ n` and normalized
+       `r`-entry distribution `p` with `0 < r ≤ min (3^k) (3^{n-k})`,
+       `0 ≤ S(p) ≤ min(k, n - k) ln 3` (in particular `S(p) ≤ k ln 3` for any `3^k`-entry
+       distribution, while bipartite Schmidt decomposition `S(R_k) = S(B_{n-k})` of concrete
+       unitary circuits is verified numerically in Rust Part 3), with exact endpoint purity for
+       `r = 1`, `nrePageTent n 0 = nrePageTent n n = 0`, strict unimodal rise-and-fall of
        `nrePageTent n k`, and strict `n ln 3 > 0` separation from thermal Hawking evaporation. -/
 theorem thm_nre_code_preserving_symplectic_page_curve :
     (∀ (n m : ℕ) (H : Fin m → Fin 2 → Fin n → ℕ)
@@ -1996,15 +2019,16 @@ theorem thm_nre_code_preserving_symplectic_page_curve :
 /-! ## Section 6: Honest Tier-C Quantum Gravity & Bare-`U` Evaporation Boundary -/
 
 /-- Headline 6: Formal honest Tier-C boundary separating multi-level finite-star Regge RG,
-    discrete classical GR convergence, and code-preserving symplectic evaporation from
+    1D minisuperspace classical GR convergence, and code-preserving symplectic evaporation from
     non-perturbative UV-complete 4D quantum gravity and spontaneous code-preserving black-hole
     evaporation directly inside bare `U`:
     1. Classical-limit UV counterterm underdetermination: every higher-derivative `O(a²)` term
        `c_UV a² R²` vanishes in the `a → 0` classical limit yet remains distinguishable at finite
        cutoff `a = 1`.
     2. Exact stabilizer obstruction: `Sp(48, 3)` `U_code` preserves `23 / 23` stabilizers across all
-       beats `t : ℕ`, whereas bare `U`'s `M_pair` preserves only `5 / 23` (`18 / 23` broken) and
-       breaks both logicals `X_L^(8), Z_L^(8)`.
+       beats `t : ℕ`, whereas under the encoded diagonal antipodal-pair `M_pair` commutation
+       criterion `nreBareMPairPreserves` (`pureZ && constLine`) only `5 / 23` survive (`18 / 23`
+       broken) and both logicals `X_L^(8), Z_L^(8)` fail.
     3. Exact Page-vs-Hawking final-entropy gap `S_thermal(n) - S_Page(n) = n ln 3 > 0` (`n ≥ 1`).
     4. Finite-star simplicial volume ceiling: for every finite volume budget `V_max : ℕ`, there
        exists a refinement scale `N` whose 4D volume `N⁴` strictly exceeds `V_max`. -/

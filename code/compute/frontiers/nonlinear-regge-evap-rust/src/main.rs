@@ -7,29 +7,36 @@ use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// Multi-Level 4D Regge Gravity, Nonlinear Einstein Convergence, and Code-Preserving Evaporation:
-//   Part 1: Exact 3-Level Nested 4D D_4 Regge Schur-Complement RG Hierarchy (fine -> mid -> coarse)
-//           - Nested 2-Level 1-5 Pachner 144-simplex 4D 16-cell star (132 full 4D DOFs: 4 coarse
-//             + 64 mid + 64 fine, full B_4 hyperoctahedral symmetry)
-//           - 2-Shell + Inner 1-5 Pachner 144-simplex 4D star (100 full 4D DOFs: 4 coarse + 32 mid
-//             + 64 fine, exercising ALL 6 blocks A, B, C, D, E, F with ||C||_F > 0)
-//           - Exact Crabtree-Haynsworth RG semigroup associativity ||S_2(S_1) - S_{12}||_F < 1e-12,
-//             exact flat-space zero-mode preservation, SPD Loewner + coarse RG contraction, Schlaefli
+// Multi-Level 4D Simplicial Regge RG, Minisuperspace GR Convergence, and Code-Preserving Evaporation:
+//   Part 1: Exact 3-Level Nested 4D D_4 Simplicial Regge Schur-Complement RG Hierarchy (fine -> mid -> coarse)
+//           - Full 144-simplex 4D simplicial Regge calculus stars:
+//             * Nested 2-Level 1-5 Pachner 144-simplex 4D 16-cell star (132 full 4D DOFs: 4 coarse
+//               + 64 mid + 64 fine, full B_4 hyperoctahedral symmetry)
+//             * 2-Shell + Inner 1-5 Pachner 144-simplex 4D star (100 full 4D DOFs: 4 coarse + 32 mid
+//               + 64 fine, exercising ALL 6 blocks A, B, C, D, E, F with ||C||_F > 0)
+//           - Separates exact algebraic Crabtree-Haynsworth Schur semigroup associativity on curved
+//             4D Regge saddle Hessians (||S_2(S_1) - S_{12}||_F < 1e-12, schur_vs_direct_fd_err < 1e-4,
+//             orientation_flips = 0, at lambda = 68*alpha = 5.67x continuum S^4 Einstein 12*alpha)
+//             from SPD Loewner contraction (strict on the PSD zero-mode benchmark and on positive-
+//             definite coarse modes, whereas Euclidean 4D Regge S_R - lam V_4 on the asymmetric
+//             2-shell star exhibits indefinite conformal-mode saddle eigenvalues), plus Schlaefli
 //             gradient identity, rigid-translation invariance, and discrete linearized Bianchi check
-//   Part 2: Nonlinear 4D Discrete Regge Field Solver (Schwarzschild Exterior + Homogeneous FLRW)
-//           - Part 2A: Curved Schwarzschild static exterior r/r_s in [2, 12], N = 8, 16, 32, 64
-//             (and 128 in full mode), solved nonlinearly from flat linear initial guess; verifies
-//             O(a^2) convergence to G_{mu nu} = 0, radial deficit 2GM/r^3, Kretschmann 48G^2M^2/r^6,
-//             and Symanzik O(a^4) acceleration
-//           - Part 2B: Homogeneous FLRW dust (w=0, k=0), radiation (w=1/3, k=0), and curved closed
-//             dust (w=0, k=+1) variational Regge solver across N = 8, 16, 32, 64 (+ 128 in full);
-//             verifies O(dt^2) decay of scale-factor error, Friedmann constraint, and discrete Bianchi
-//   Part 3: Exact GF(3) Symplectic [[24, 1, 8]]_3 Verification & Unitary Qutrit Evaporation Page
-//           Curve (n = 8 smoke, n = 10 full) vs Non-Unitary Thermal Hawking Negative Control
+//   Part 2: Symmetry-Reduced 1D Variational Minisuperspace Einstein-Hilbert Solvers
+//           (explicitly distinguished from full 144-simplex 4D simplicial Regge calculus in Part 1)
+//           - Part 2A: 1D spherically symmetric variational minisuperspace Schwarzschild exterior
+//             r/r_s in [2, 12], N = 8, 16, 32, 64 (and 128 in full mode), solved nonlinearly from
+//             flat linear initial guess; verifies O(a^2) convergence to G_{mu nu} = 0, radial
+//             curvature 2GM/r^3, Kretschmann 48G^2M^2/r^6, and Symanzik O(a^4) acceleration
+//           - Part 2B: 1D homogeneous variational minisuperspace FLRW dust (w=0, k=0), radiation
+//             (w=1/3, k=0), and curved closed dust (w=0, k=+1) solver via exact analytic tridiagonal
+//             Newton across N = 8, 16, 32, 64 (+ 128 in full); verifies O(dt^2) decay of scale-factor
+//             error, Friedmann constraint, and discrete Bianchi conservation
+//   Part 3: Exact GF(3) Symplectic [[24, 1, 8]]_3 Verification & Unitary Logical-Qutrit Page Curve
+//           (n = 8 smoke, n = 10 full) vs Analytic k ln 3 Thermal Hawking Negative Control
 //           - 23/23 stabilizers preserved across t = 1..24 beats under explicit Sp(48, 3) scrambler
 //             vs 5/23 surviving (18/23 broken) and both logicals broken under bare U's M_pair
-//           - Exact unitary qutrit evaporation Page curve returning to S(final) < 1e-12 vs strictly
-//             monotonic non-unitary thermal Hawking entropy growing to n ln 3
+//           - Exact unitary non-Clifford zeta_9 abstract logical-qutrit Page curve returning to
+//             S(final) < 1e-12 vs strictly monotonic analytic thermal Hawking entropy k ln 3
 //
 // Pure Rust standard library + std::thread (zero external crates, zero PRNGs, 100% deterministic).
 // CLI: --mode smoke|full [--out <path>]
@@ -275,6 +282,44 @@ fn solve_linear_system(n: usize, a_in: &[f64], b_in: &[f64]) -> Vec<f64> {
             sum -= a[i * n + j] * x[j];
         }
         x[i] = sum / a[i * n + i];
+    }
+    x
+}
+
+/// Exact O(n) Thomas algorithm for tridiagonal linear systems:
+///   sub[i] * x[i - 1] + diag[i] * x[i] + sup[i] * x[i + 1] = rhs[i].
+fn solve_tridiagonal(sub: &[f64], diag: &[f64], sup: &[f64], rhs: &[f64]) -> Vec<f64> {
+    let m = diag.len();
+    assert_eq!(sub.len(), m);
+    assert_eq!(sup.len(), m);
+    assert_eq!(rhs.len(), m);
+    if m == 0 {
+        return Vec::new();
+    }
+    if m == 1 {
+        assert!(diag[0].abs() > 1e-18, "singular 1x1 tridiagonal system");
+        return vec![rhs[0] / diag[0]];
+    }
+    let mut c_prime = vec![0.0f64; m];
+    let mut d_prime = vec![0.0f64; m];
+
+    assert!(diag[0].abs() > 1e-18, "singular tridiagonal pivot at i=0");
+    c_prime[0] = sup[0] / diag[0];
+    d_prime[0] = rhs[0] / diag[0];
+
+    for i in 1..m {
+        let denom = diag[i] - sub[i] * c_prime[i - 1];
+        assert!(denom.abs() > 1e-18, "singular tridiagonal pivot at i={i}");
+        if i + 1 < m {
+            c_prime[i] = sup[i] / denom;
+        }
+        d_prime[i] = (rhs[i] - sub[i] * d_prime[i - 1]) / denom;
+    }
+
+    let mut x = vec![0.0f64; m];
+    x[m - 1] = d_prime[m - 1];
+    for i in (0..(m - 1)).rev() {
+        x[i] = d_prime[i] - c_prime[i] * x[i + 1];
     }
     x
 }
@@ -855,6 +900,10 @@ fn embed_4d_chart(q: [f64; 4], alpha: f64) -> ([f64; 5], f64) {
     let q2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3];
     if alpha > 0.0 {
         let l2 = 0.25 / alpha;
+        assert!(
+            q2 < l2,
+            "vertex coordinate left S^4 chart hemisphere: q2={q2:.6e} >= l2={l2:.6e} (alpha={alpha:.6e})"
+        );
         let w = (l2 - q2).sqrt();
         ([q[0], q[1], q[2], q[3], w], 1.0 / w)
     } else {
@@ -1262,12 +1311,21 @@ fn solve_noncoarse_onshell(
     (q, final_res, iters)
 }
 
+struct BlockSpectrum {
+    min_eig: f64,
+    max_eig: f64,
+    min_abs_eig: f64,
+    n_neg_eigs: usize,
+}
+
 /// Exact Schur complement S = H_bb - H_bi H_ii^{-1} H_ib on symmetric block matrix of size (n_b + n_i).
+/// Reports the full signed spectral summary (min_eig, max_eig, min_abs_eig, n_neg_eigs) of H_ii
+/// without masking negative conformal-mode saddle eigenvalues.
 fn compute_schur_complement(
     h_full: &[f64],
     n_b: usize,
     n_i: usize,
-) -> (Vec<f64>, Vec<f64>, f64, f64, f64) {
+) -> (Vec<f64>, Vec<f64>, BlockSpectrum, f64) {
     let n = n_b + n_i;
     let mut h_bb = vec![0.0f64; n_b * n_b];
     let mut h_bi = vec![0.0f64; n_b * n_i];
@@ -1292,8 +1350,16 @@ fn compute_schur_complement(
     }
 
     let eigs_ii = sym_eigenvalues(n_i, &h_ii);
-    let min_abs_ii = eigs_ii.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
-    let max_abs_ii = eigs_ii.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+    let min_eig = clean_zero(*eigs_ii.first().expect("non-empty Schur block"));
+    let max_eig = clean_zero(*eigs_ii.last().expect("non-empty Schur block"));
+    let min_abs_eig = eigs_ii.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
+    let n_neg_eigs = eigs_ii.iter().filter(|&&v| v < -1e-12).count();
+    let spec = BlockSpectrum {
+        min_eig,
+        max_eig,
+        min_abs_eig,
+        n_neg_eigs,
+    };
 
     let mut x_cols = vec![0.0f64; n_i * n_b];
     for col in 0..n_b {
@@ -1324,7 +1390,7 @@ fn compute_schur_complement(
             sym_err = sym_err.max((h_eff[r * n_b + c] - h_eff[c * n_b + r]).abs());
         }
     }
-    (h_bb, h_eff, min_abs_ii, max_abs_ii, sym_err)
+    (h_bb, h_eff, spec, sym_err)
 }
 
 /// Extract sub-block M[r0..r0+nr, c0..c0+nc] from a square matrix of stride n.
@@ -1341,11 +1407,14 @@ fn extract_block(mat: &[f64], n: usize, r0: usize, nr: usize, c0: usize, nc: usi
 /// Common O(alpha) bulk cosmological constant multiplier inside the strict interior-equilibrium
 /// window shared by all 144-simplex 3-level nested 4D Regge stars (both B_4-symmetric nested
 /// 2-level 1-5 Pachner and 2-shell + inner Pachner hierarchies at alpha = 0.01 and 0.02).
+/// Note: lambda = 68 * alpha is 5.67x the continuum S^4 Einstein value 12 * alpha (68/12 = 17/3),
+/// reflecting a coarse 2-shell chordal-star discretization offset rather than a continuum match.
 const MATCHED_REGGE_LAM_MULT: f64 = 68.0;
 
 struct ThreeLevelRgHierarchyReport {
     name: &'static str,
     alpha: f64,
+    coarse_ref_eig_signed: f64,
     n_simplices: usize,
     n_interior_triangles: usize,
     n_boundary_triangles: usize,
@@ -1360,9 +1429,20 @@ struct ThreeLevelRgHierarchyReport {
     coupling_b_frob: f64,
     coupling_c_frob: f64,
     coupling_e_frob: f64,
+    fine_f_min_eig: f64,
+    fine_f_max_eig: f64,
+    fine_f_n_neg_eigs: usize,
     fine_f_min_abs_eig: f64,
+    mid_d1_min_eig: f64,
+    mid_d1_max_eig: f64,
+    mid_d1_n_neg_eigs: usize,
     mid_d1_min_abs_eig: f64,
+    joint_yz_min_eig: f64,
+    joint_yz_max_eig: f64,
+    joint_yz_n_neg_eigs: usize,
     joint_yz_min_abs_eig: f64,
+    s2_n_neg_eigs: usize,
+    is_saddle_hessian: bool,
     a0_coarse_eigs: Vec<f64>,
     a1_after_fine_eigs: Vec<f64>,
     s2_of_s1_eigs: Vec<f64>,
@@ -1383,7 +1463,7 @@ fn analyze_three_level_hierarchy(
     mesh: &MultiDofReggeMesh,
     base_q: &[[f64; 4]],
     alpha: f64,
-    coarse_ref_eig: f64,
+    coarse_ref_eig_signed: f64,
     threads: usize,
 ) -> ThreeLevelRgHierarchyReport {
     let m = 4 * mesh.n_coarse_verts;
@@ -1436,35 +1516,55 @@ fn analyze_three_level_hierarchy(
     let coupling_e_frob = frob_norm(&e_blk);
 
     // Step 1: Integrate out FINE block z (size p) -> intermediate effective Hessian S_1 of size (m + n)
-    let (_h_xy, s1_mat, fine_f_min_abs_eig, _fine_f_max, _s1_sym_err) =
+    let (_h_xy, s1_mat, fine_f_spec, _s1_sym_err) =
         compute_schur_complement(&h_full, m + n, p);
     let a1 = extract_block(&s1_mat, m + n, 0, m, 0, m);
 
     // Step 2: Integrate out MID block y (size n) from S_1 -> 2-step coarse effective Hessian S_2(S_1) of size m
-    let (_a1_dup, s2_of_s1, mid_d1_min_abs_eig, _mid_d1_max, s2_of_s1_sym_err) =
+    let (_a1_dup, s2_of_s1, mid_d1_spec, s2_of_s1_sym_err) =
         compute_schur_complement(&s1_mat, m, n);
 
     // Direct 1-step joint elimination of (mid, fine) = (y, z) of size (n + p) -> S_{12} of size m
-    let (_a0_dup, s12_direct, joint_yz_min_abs_eig, _joint_max, s12_sym_err) =
+    let (_a0_dup, s12_direct, joint_yz_spec, s12_sym_err) =
         compute_schur_complement(&h_full, m, n + p);
 
-    // Exact RG semigroup associativity check: ||S_2(S_1) - S_{12}||_F
+    // Exact algebraic Crabtree-Haynsworth RG semigroup associativity check: ||S_2(S_1) - S_{12}||_F
+    // Holds identically on invertible saddle Hessians regardless of eigenvalue signs.
     let semigroup_frob_err = frob_diff(&s2_of_s1, &s12_direct);
 
     // Independent direct finite-difference Hessian of on-shell action S_on(x, y*(x), z*(x, y*(x)))
+    // Fail-closed: assert Newton convergence and zero simplex orientation flips on every +-dx_fd solve.
     let dx_fd = 1e-5;
     let mut h_fd = vec![0.0f64; m * m];
     for col in 0..m {
         let mut qp = q_onshell.clone();
         qp[0][col] += dx_fd;
-        let (qp_opt, _, _) =
+        let (qp_opt, res_p, iters_p) =
             solve_noncoarse_onshell(mesh, &qp, &orig_orient, alpha, lam, threads);
+        let flips_p = simplex_orientations(mesh, &qp_opt)
+            .iter()
+            .zip(orig_orient.iter())
+            .filter(|&(&o, &o0)| !(o * o0 > 0.0))
+            .count();
+        assert!(
+            res_p < 1e-11 && flips_p == 0,
+            "{name} +dx_fd solve failed at col={col}: res={res_p:.3e}, iters={iters_p}, flips={flips_p}"
+        );
         let gp = eval_multi_dof_regge(mesh, &qp_opt, alpha, lam).grad_q[0];
 
         let mut qm = q_onshell.clone();
         qm[0][col] -= dx_fd;
-        let (qm_opt, _, _) =
+        let (qm_opt, res_m, iters_m) =
             solve_noncoarse_onshell(mesh, &qm, &orig_orient, alpha, lam, threads);
+        let flips_m = simplex_orientations(mesh, &qm_opt)
+            .iter()
+            .zip(orig_orient.iter())
+            .filter(|&(&o, &o0)| !(o * o0 > 0.0))
+            .count();
+        assert!(
+            res_m < 1e-11 && flips_m == 0,
+            "{name} -dx_fd solve failed at col={col}: res={res_m:.3e}, iters={iters_m}, flips={flips_m}"
+        );
         let gm = eval_multi_dof_regge(mesh, &qm_opt, alpha, lam).grad_q[0];
 
         for row in 0..m {
@@ -1478,11 +1578,21 @@ fn analyze_three_level_hierarchy(
     let s2_of_s1_eigs = sym_eigenvalues(m, &s2_of_s1);
     let s12_direct_eigs = sym_eigenvalues(m, &s12_direct);
 
+    // Unsigned mean-|lambda| spectral-magnitude ratios (reported transparently alongside signed
+    // spectra; NOT monotone SPD contraction when saddle blocks or S_2(S_1) are indefinite).
     let mean_abs = |v: &[f64]| -> f64 { v.iter().map(|x| x.abs()).sum::<f64>() / (v.len() as f64) };
     let a0_mean = mean_abs(&a0_coarse_eigs);
     let a1_mean = mean_abs(&a1_after_fine_eigs);
     let s2_mean = mean_abs(&s2_of_s1_eigs);
 
+    let s2_n_neg_eigs = s2_of_s1_eigs.iter().filter(|&&v| v < -1e-12).count();
+    let is_saddle_hessian = fine_f_spec.n_neg_eigs > 0
+        || mid_d1_spec.n_neg_eigs > 0
+        || joint_yz_spec.n_neg_eigs > 0
+        || s2_n_neg_eigs > 0;
+
+    // Positive-definite coarse-mode contraction check (holds strictly on B_4-isotropic positive-
+    // definite modes; false on indefinite conformal-mode saddle Hessians).
     let strict_eigenvalue_contraction = (0..m).all(|k| {
         s2_of_s1_eigs[k] > 0.0
             && s2_of_s1_eigs[k] < a1_after_fine_eigs[k] + 1e-12
@@ -1493,6 +1603,7 @@ fn analyze_three_level_hierarchy(
     ThreeLevelRgHierarchyReport {
         name,
         alpha,
+        coarse_ref_eig_signed,
         n_simplices: mesh.simp_edges.len(),
         n_interior_triangles: n_int_tris,
         n_boundary_triangles: n_bnd_tris,
@@ -1507,9 +1618,20 @@ fn analyze_three_level_hierarchy(
         coupling_b_frob,
         coupling_c_frob,
         coupling_e_frob,
-        fine_f_min_abs_eig,
-        mid_d1_min_abs_eig,
-        joint_yz_min_abs_eig,
+        fine_f_min_eig: fine_f_spec.min_eig,
+        fine_f_max_eig: fine_f_spec.max_eig,
+        fine_f_n_neg_eigs: fine_f_spec.n_neg_eigs,
+        fine_f_min_abs_eig: fine_f_spec.min_abs_eig,
+        mid_d1_min_eig: mid_d1_spec.min_eig,
+        mid_d1_max_eig: mid_d1_spec.max_eig,
+        mid_d1_n_neg_eigs: mid_d1_spec.n_neg_eigs,
+        mid_d1_min_abs_eig: mid_d1_spec.min_abs_eig,
+        joint_yz_min_eig: joint_yz_spec.min_eig,
+        joint_yz_max_eig: joint_yz_spec.max_eig,
+        joint_yz_n_neg_eigs: joint_yz_spec.n_neg_eigs,
+        joint_yz_min_abs_eig: joint_yz_spec.min_abs_eig,
+        s2_n_neg_eigs,
+        is_saddle_hessian,
         a0_coarse_eigs,
         a1_after_fine_eigs,
         s2_of_s1_eigs,
@@ -1521,7 +1643,7 @@ fn analyze_three_level_hierarchy(
         rg_contraction_a1_over_a0: a1_mean / a0_mean,
         rg_contraction_s2_over_a1: s2_mean / a1_mean,
         rg_contraction_s2_over_a0: s2_mean / a0_mean,
-        rg_ratio_to_unsubdivided_coarse: s2_mean / coarse_ref_eig.abs(),
+        rg_ratio_to_unsubdivided_coarse: s2_mean / coarse_ref_eig_signed.abs(),
         strict_eigenvalue_contraction,
     }
 }
@@ -1537,6 +1659,7 @@ struct Part1Report {
     zero_mode_2level_a1_eigs: Vec<f64>,
     zero_mode_2level_s2_eigs: Vec<f64>,
     coarse_ref_eig_alpha02: f64,
+    coarse_ref_eigs_alpha02: Vec<f64>,
     nested_pachner2_132dof: ThreeLevelRgHierarchyReport,
     two_shell_pachner_100dof: ThreeLevelRgHierarchyReport,
     extra_alpha01_pachner_100dof: Option<ThreeLevelRgHierarchyReport>,
@@ -1554,7 +1677,8 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
         .collect();
     let h_coarse02 = compute_full_vertex_hessian_parallel(&coarse_mesh, &coarse_q02, alpha02, lam02, threads);
     let eigs_coarse02 = sym_eigenvalues(4, &h_coarse02);
-    let coarse_ref_eig_alpha02 = eigs_coarse02.iter().map(|v| v.abs()).sum::<f64>() / 4.0;
+    // Report signed mean coarse reference eigenvalue without masking signs via .abs().
+    let coarse_ref_eig_alpha02 = clean_zero(eigs_coarse02.iter().sum::<f64>() / 4.0);
 
     // 1. Schlaefli analytic gradient vs central finite differences on displaced curved coarse star
     let mut q_disp = coarse_q02.clone();
@@ -1602,7 +1726,7 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
         zero_mode_2level_s2_eigs,
     ) = verify_zero_mode_2level_schur();
 
-    // 5. Genuine 3-level nested 4D Regge hierarchies (both 144 simplices!)
+    // 5. Genuine 3-level nested 4D simplicial Regge hierarchies (both 144 simplices!)
     let (mesh_pach2, base_pach2) = build_nested_pachner2_16cell_mesh();
     let nested_pachner2_132dof = analyze_three_level_hierarchy(
         "nested_pachner2_16cell_144s_132dof",
@@ -1632,7 +1756,7 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
             .map(|q| [q[0] * r_bnd01, q[1] * r_bnd01, q[2] * r_bnd01, q[3] * r_bnd01])
             .collect();
         let h_c01 = compute_full_vertex_hessian_parallel(&coarse_mesh, &coarse_q01, alpha01, lam01, threads);
-        let ref_c01 = sym_eigenvalues(4, &h_c01).iter().map(|v| v.abs()).sum::<f64>() / 4.0;
+        let ref_c01 = clean_zero(sym_eigenvalues(4, &h_c01).iter().sum::<f64>() / 4.0);
         Some(analyze_three_level_hierarchy(
             "2shell_inner_pachner_144s_100dof_alpha01",
             &mesh_pach,
@@ -1656,10 +1780,11 @@ fn run_part1_multilevel_rg(threads: usize, extra_curvatures: bool) -> Part1Repor
         zero_mode_2level_a1_eigs,
         zero_mode_2level_s2_eigs,
         coarse_ref_eig_alpha02,
+        coarse_ref_eigs_alpha02: eigs_coarse02,
         nested_pachner2_132dof,
         two_shell_pachner_100dof,
         extra_alpha01_pachner_100dof,
-        tier_c_boundary_note: "Tier C boundary: 3-level finite-star Regge RG (144 simplices, 132/100 DOFs) proves exact Schur semigroup associativity and contraction on fixed stars; arbitrary-volume UV-complete 4D quantum gravity remains open",
+        tier_c_boundary_note: "Tier C boundary: 3-level finite-star 4D simplicial Regge RG (144 simplices, 132/100 DOFs) verifies exact algebraic Crabtree-Haynsworth Schur semigroup associativity on curved 4D Regge saddle Hessians at lambda = 68*alpha (5.67x the continuum S^4 Einstein value 12*alpha, a coarse 2-shell chordal-star discretization offset), separately from SPD Loewner contraction (strict on the PSD zero-mode benchmark and on positive-definite coarse modes such as nested_pachner2_132dof, whereas Euclidean 4D Regge S_R - lambda V_4 on the asymmetric 2-shell star exhibits indefinite conformal-mode saddle eigenvalues); arbitrary-volume UV-complete 4D quantum gravity remains open",
     }
 }
 
@@ -1828,10 +1953,10 @@ fn verify_zero_mode_2level_schur() -> (f64, f64, bool, Vec<f64>, Vec<f64>, Vec<f
     }
 
     let a0 = extract_block(&h, tot, 0, m, 0, m);
-    let (_h_xy, s1, _, _, _) = compute_schur_complement(&h, m + n, p);
+    let (_h_xy, s1, _, _) = compute_schur_complement(&h, m + n, p);
     let a1 = extract_block(&s1, m + n, 0, m, 0, m);
-    let (_a1_dup, s2_of_s1, _, _, _) = compute_schur_complement(&s1, m, n);
-    let (_a0_dup, s12, _, _, _) = compute_schur_complement(&h, m, n + p);
+    let (_a1_dup, s2_of_s1, _, _) = compute_schur_complement(&s1, m, n);
+    let (_a0_dup, s12, _, _) = compute_schur_complement(&h, m, n + p);
 
     let a0_eigs = sym_eigenvalues(m, &a0);
     let a1_eigs = sym_eigenvalues(m, &a1);
@@ -1857,7 +1982,8 @@ fn verify_zero_mode_2level_schur() -> (f64, f64, bool, Vec<f64>, Vec<f64>, Vec<f
 }
 
 // =================================================================================================
-// PART 2: NONLINEAR 4D DISCRETE REGGE FIELD SOLVER (SCHWARZSCHILD + FLRW COSMOLOGY)
+// PART 2: SYMMETRY-REDUCED 1D VARIATIONAL MINISUPERSPACE GR SOLVERS (SCHWARZSCHILD + FLRW)
+// (Explicitly distinct from full 144-simplex 4D simplicial Regge calculus in Part 1)
 // =================================================================================================
 
 struct SchwarzschildGridPoint {
@@ -1891,6 +2017,8 @@ struct SchwarzschildReggeReport {
     symanzik_kretschmann_order_o4: f64,
 }
 
+/// Symmetry-reduced 1D spherically symmetric variational minisuperspace discretization of the
+/// static Schwarzschild Einstein-Hilbert exterior (distinct from full 4D simplicial Regge calculus).
 fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) -> SchwarzschildGridPoint {
     let h = (r_max - r_min) / (n_shells as f64);
     let r: Vec<f64> = (0..=n_shells).map(|i| r_min + (i as f64) * h).collect();
@@ -1914,9 +2042,9 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
         })
         .collect();
 
-    // Coupled nonlinear discrete Regge Euler-Lagrange residual vector:
-    //   f_u[i-1] = dS_R / du_i  for i = 1..n_shells-1  (n_shells - 1 equations)
-    //   f_b[i]   = dS_R / db_i  for i = 0..n_shells-1  (n_shells equations)
+    // Coupled nonlinear 1D variational minisuperspace Euler-Lagrange residual vector:
+    //   f_u[i-1] = dS_1D / du_i  for i = 1..n_shells-1  (n_shells - 1 equations)
+    //   f_b[i]   = dS_1D / db_i  for i = 0..n_shells-1  (n_shells equations)
     let n_u = n_shells - 1;
     let n_var = n_u + n_shells;
 
@@ -1950,7 +2078,7 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
         }
         iters = it + 1;
 
-        // Exact analytic Jacobian of the coupled (2N - 1) discrete Regge system
+        // Exact analytic Jacobian of the coupled (2N - 1) 1D variational minisuperspace system
         let mut jac = vec![0.0f64; n_var * n_var];
         // Rows 0..n_u: f_u[i-1] depends only on b[i-1] and b[i]
         for i in 1..n_shells {
@@ -2043,7 +2171,7 @@ fn solve_regge_schwarzschild(n_shells: usize, r_s: f64, r_min: f64, r_max: f64) 
         let inv_sqrt_b_i = 0.5 * (inv_sqrt_b_m + inv_sqrt_b_p);
         let inv_b_i = 0.5 * (inv_sqrt_b_m * inv_sqrt_b_m + inv_sqrt_b_p * inv_sqrt_b_p);
 
-        // 4 centered discrete Regge sectional curvatures at interior shell i
+        // 4 centered 1D minisuperspace sectional curvatures at interior shell i
         let k_tr = -((q_half[i] - q_half[i - 1]) / ds_i) / u[i];
         let k_tp = (1.0 - inv_b_i) / (ri * ri);
         let k_t_th = -(0.5 * (q_half[i - 1] + q_half[i])) * inv_sqrt_b_i / (u[i] * ri);
@@ -2154,6 +2282,10 @@ fn exact_closed_dust_a(t: f64, a_max: f64) -> f64 {
     0.5 * a_max * (1.0 - eta.cos())
 }
 
+/// Symmetry-reduced 1D homogeneous variational minisuperspace discretization of FLRW
+/// Einstein-Hilbert cosmology (distinct from full 4D simplicial Regge calculus in Part 1),
+/// solved via Newton's method with the exact analytic symmetric tridiagonal Jacobian and
+/// O(N) Thomas elimination.
 fn solve_regge_flrw_branch(
     label: &'static str,
     eos_w: f64,
@@ -2165,19 +2297,10 @@ fn solve_regge_flrw_branch(
     grid_ns: &[usize],
 ) -> FlrwCosmologyBranch {
     let mut grids = Vec::with_capacity(grid_ns.len());
-    // Effective matter potential V_m(a) = (8 pi G / 3) * a^3 * rho(a) = rho0_scaled * a^{-3 w}
-    // Wait: S_FLRW_scaled = sum_{n=0}^{N-1} [ -(a_mid (da)^2 / dt - k dt a_mid) - dt * V_m(a_mid) ]
-    // Check: d(V_m)/da = -3 w * rho0_scaled * a^{-3w - 1} = -3 w * a^2 * (8 pi G / 3) rho(a)
-    // Check continuum EOM: d/dt(2 a a') - (a')^2 - k - d(V_m)/da = 0
-    // => 2 a a'' + (a')^2 - k + 3 w a^2 (8 pi G / 3) rho = 0 ??
-    // CHECK SIGN CAREFULLY!
-    // L = - (a a'^2 - k a) - V_m(a) = -a a'^2 + k a - V_m(a).
-    // dL/da = -a'^2 + k - V_m'(a),  d/dt(dL/da') = -2 a a'' - 2 a'^2.
-    // EOM d/dt(dL/da') - dL/da = 0 => -2 a a'' - a'^2 - k + V_m'(a) = 0
-    // => 2 a a'' + a'^2 + k = V_m'(a) = -3 w * a^2 * (8 pi G / 3) rho!
-    // Check with Friedmann a'^2 + k = (8 pi G / 3) a^2 rho:
-    //   2 a a'' = -(1 + 3 w) * (8 pi G / 3) a^2 rho => a''/a = -(4 pi G / 3)(1 + 3 w) rho! EXACT!
-    // Note: S_disc = sum_n [ -a_mid (a_{n+1} - a_n)^2 / dt + k dt a_mid - dt * rho0_scaled * a_mid^{-3 w} ].
+    // Continuum 1D minisuperspace FLRW Lagrangian:
+    //   L = -a (a')^2 + k a - V_m(a),  V_m(a) = (8 pi G / 3) a^3 rho(a) = rho0_scaled * a^{-3 w}.
+    // Euler-Lagrange: d/dt(dL/da') - dL/da = 0 => 2 a a'' + (a')^2 + k = V_m'(a) = -3 w rho0_scaled a^{-3w-1}.
+    // Combined with Friedmann (a')^2 + k = (8 pi G / 3) a^2 rho => a''/a = -(4 pi G / 3)(1 + 3 w) rho.
     for &n_steps in grid_ns {
         let dt = (t_end - t_start) / (n_steps as f64);
         let t_nodes: Vec<f64> = (0..=n_steps)
@@ -2195,7 +2318,7 @@ fn solve_regge_flrw_branch(
             .collect();
 
         let n_int = n_steps - 1;
-        // Time-reversible O(dt^2) variational Regge action with trapezoidal matter potential:
+        // Time-reversible O(dt^2) 1D variational minisuperspace action with trapezoidal matter potential:
         //   S_disc = sum_n [ -a_mid (a_{n+1} - a_n)^2 / dt + k dt a_mid - 0.5 dt (V_m(a_n) + V_m(a_{n+1})) ]
         let eval_grad = |av: &[f64]| -> Vec<f64> {
             let mut g = vec![0.0f64; n_int];
@@ -2218,31 +2341,49 @@ fn solve_regge_flrw_branch(
             g
         };
 
+        let res_tol = 1e-12 * (1.0 + 1.0 / dt);
         let mut iters = 0usize;
-        let dh = 1e-7;
-        for it in 0..40 {
+        for it in 0..25 {
             let g0 = eval_grad(&a);
             let max_res = g0.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
             let l2_0: f64 = g0.iter().map(|v| v * v).sum::<f64>().sqrt();
             if max_res < 1e-13 {
                 break;
             }
-            iters = it + 1;
-            let mut jac = vec![0.0f64; n_int * n_int];
-            for col in 0..n_int {
-                let mut ap = a.clone();
-                ap[col + 1] += dh;
-                let gp = eval_grad(&ap);
-                let mut am = a.clone();
-                am[col + 1] -= dh;
-                let gm = eval_grad(&am);
-                for row in 0..n_int {
-                    jac[row * n_int + col] = (gp[row] - gm[row]) / (2.0 * dh);
+
+            // Exact analytic symmetric tridiagonal Jacobian J = d(eval_grad)/da:
+            //   d(gm + gp)/da_{n-1} = (a_{n-1} + a_n) / dt
+            //   d(gm + gp)/da_n     = (a_{n-1} - 6 a_n + a_{n+1}) / dt
+            //   d(gm + gp)/da_{n+1} = (a_n + a_{n+1}) / dt
+            //   d(-dt * dvm_n)/da_n = -dt * 3 w (3 w + 1) rho0_scaled * a_n^{-3 w - 2}
+            let mut sub = vec![0.0f64; n_int];
+            let mut diag = vec![0.0f64; n_int];
+            let mut sup = vec![0.0f64; n_int];
+            for i in 0..n_int {
+                let n = i + 1;
+                let d2vm_n = if eos_w == 0.0 {
+                    0.0
+                } else {
+                    3.0 * eos_w
+                        * (3.0 * eos_w + 1.0)
+                        * rho0_scaled
+                        * a[n].powf(-3.0 * eos_w - 2.0)
+                };
+                if i > 0 {
+                    sub[i] = (a[n - 1] + a[n]) / dt;
+                }
+                diag[i] = (a[n - 1] - 6.0 * a[n] + a[n + 1]) / dt - dt * d2vm_n;
+                if i + 1 < n_int {
+                    sup[i] = (a[n] + a[n + 1]) / dt;
                 }
             }
             let rhs: Vec<f64> = g0.iter().map(|&v| -v).collect();
-            let da_step = solve_linear_system(n_int, &jac, &rhs);
+            let da_step = solve_tridiagonal(&sub, &diag, &sup, &rhs);
+            let step_inf = da_step.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+
+            iters = it + 1;
             let mut step = 1.0;
+            let mut accepted = false;
             for _ in 0..20 {
                 let mut a_try = a.clone();
                 let mut ok = true;
@@ -2255,12 +2396,18 @@ fn solve_regge_flrw_branch(
                 if ok {
                     let gt = eval_grad(&a_try);
                     let nr_l2: f64 = gt.iter().map(|v| v * v).sum::<f64>().sqrt();
-                    if nr_l2 < l2_0 {
+                    let nr_max = gt.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+                    if nr_l2 < l2_0 || (nr_max < res_tol && step * step_inf < 1e-13) {
                         a = a_try;
+                        accepted = true;
                         break;
                     }
                 }
                 step *= 0.5;
+            }
+            let post_max = eval_grad(&a).iter().map(|v| v.abs()).fold(0.0f64, f64::max);
+            if (post_max < res_tol && step * step_inf < 1e-13) || !accepted {
+                break;
             }
         }
 
@@ -2335,6 +2482,7 @@ fn solve_regge_flrw_branch(
 }
 
 struct Part2Report {
+    discretization_scope: &'static str,
     schwarzschild: SchwarzschildReggeReport,
     flrw_dust_flat: FlrwCosmologyBranch,
     flrw_radiation_flat: FlrwCosmologyBranch,
@@ -2461,6 +2609,7 @@ fn run_part2_nonlinear_regge_gr(grid_ns: &[usize]) -> Part2Report {
     };
 
     Part2Report {
+        discretization_scope: "Symmetry-reduced 1D variational minisuperspace discretizations of Schwarzschild and FLRW Einstein-Hilbert gravity (distinct from full 144-simplex 4D simplicial Regge calculus in Part 1)",
         schwarzschild,
         flrw_dust_flat,
         flrw_radiation_flat,
@@ -2682,7 +2831,10 @@ fn bare_mpair_preserves(s: &([u8; 24], [u8; 24])) -> bool {
     pure_z && const_line_sum
 }
 
-/// Deterministic 2-qutrit unitary scrambler gate U_scram = (F_3 otimes F_3) * diag(zeta_9^{phi}) * C_ADD_3.
+/// Deterministic 2-qutrit non-Clifford unitary scrambler gate on abstract logical qutrits:
+///   U_scram = (F_3 otimes F_3) * diag(zeta_9^{phi}) * C_ADD_3.
+/// Note: the diagonal zeta_9 phases are non-Clifford and act directly on abstract logical qutrits
+/// (distinct from the GF(3) Sp(48, 3) stabilizer check on physical 24-qutrit blocks above).
 fn build_qutrit_scrambler_gate(seed_shift: usize) -> ([[f64; 9]; 9], [[f64; 9]; 9]) {
     let mut f3_re = [[0.0f64; 3]; 3];
     let mut f3_im = [[0.0f64; 3]; 3];
@@ -2887,15 +3039,19 @@ fn build_reduced_rho_b_parallel(
     (re, im)
 }
 
+/// Compute bipartite von Neumann entropy S(R_k) along with two separated accuracy checks:
+///   - `schmidt_sym_err`: `Some(|S(R) - S(B)|)` on equal-dimension cuts (`d_r == d_b`, or `Some(0.0)`
+///     at endpoints `n_rad == 0` / `n_tot`) and `None` on unequal cuts;
+///   - `eig_purity_err`: `|sum_i lambda_i^2 - Tr(rho^2)|` checking eigensolver trace-squared fidelity.
 fn cut_entropy_and_purity(
     psi_re: &[f64],
     psi_im: &[f64],
     n_tot: usize,
     n_rad: usize,
     threads: usize,
-) -> (f64, f64) {
+) -> (f64, Option<f64>, f64) {
     if n_rad == 0 || n_rad == n_tot {
-        return (0.0, 0.0);
+        return (0.0, Some(0.0), 0.0);
     }
     let d_r = 3usize.pow(n_rad as u32);
     let d_b = 3usize.pow((n_tot - n_rad) as u32);
@@ -2910,7 +3066,17 @@ fn cut_entropy_and_purity(
         });
         let sr = vn_entropy(&er);
         let sb = vn_entropy(&eb);
-        (sr, (sr - sb).abs())
+        let schmidt_sym_err = (sr - sb).abs();
+        let tr_eig_r: f64 = er.iter().map(|v| v * v).sum();
+        let tr_mat_r: f64 = (0..(d_r * d_r))
+            .map(|i| rr_re[i] * rr_re[i] + rr_im[i] * rr_im[i])
+            .sum();
+        let tr_eig_b: f64 = eb.iter().map(|v| v * v).sum();
+        let tr_mat_b: f64 = (0..(d_b * d_b))
+            .map(|i| rb_re[i] * rb_re[i] + rb_im[i] * rb_im[i])
+            .sum();
+        let eig_purity_err = (tr_eig_r - tr_mat_r).abs().max((tr_eig_b - tr_mat_b).abs());
+        (sr, Some(schmidt_sym_err), eig_purity_err)
     } else if d_r < d_b {
         let (rr_re, rr_im) = build_reduced_rho_r_parallel(psi_re, psi_im, d_r, d_b, threads);
         let er = hermitian_eigenvalues(d_r, &rr_re, &rr_im);
@@ -2919,7 +3085,7 @@ fn cut_entropy_and_purity(
         let tr_mat: f64 = (0..(d_r * d_r))
             .map(|i| rr_re[i] * rr_re[i] + rr_im[i] * rr_im[i])
             .sum();
-        (sr, (tr_eig - tr_mat).abs())
+        (sr, None, (tr_eig - tr_mat).abs())
     } else {
         let (rb_re, rb_im) = build_reduced_rho_b_parallel(psi_re, psi_im, d_r, d_b, threads);
         let eb = hermitian_eigenvalues(d_b, &rb_re, &rb_im);
@@ -2928,7 +3094,7 @@ fn cut_entropy_and_purity(
         let tr_mat: f64 = (0..(d_b * d_b))
             .map(|i| rb_re[i] * rb_re[i] + rb_im[i] * rb_im[i])
             .sum();
-        (sb, (tr_eig - tr_mat).abs())
+        (sb, None, (tr_eig - tr_mat).abs())
     }
 }
 
@@ -2969,7 +3135,8 @@ struct Part3Report {
     s_rad_max_bound: f64,
     s_rad_nend: f64,
     is_strictly_unimodal: bool,
-    max_schmidt_purity_err: f64,
+    schmidt_sym_err: f64,
+    max_eig_purity_err: f64,
     max_unitarity_norm_drift: f64,
     s_rad_curve: Vec<f64>,
     page_analytic_curve: Vec<f64>,
@@ -3111,10 +3278,11 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
     let mut s_rad_curve = Vec::with_capacity(n_tot + 1);
     let mut page_analytic_curve = Vec::with_capacity(n_tot + 1);
     let mut hawking_thermal_curve = Vec::with_capacity(n_tot + 1);
-    let mut max_schmidt_purity_err = 0.0f64;
+    let mut schmidt_sym_err = 0.0f64;
+    let mut max_eig_purity_err = 0.0f64;
     let mut max_unitarity_norm_drift = 0.0f64;
 
-    // Single-qutrit maximally mixed thermal Hawking pair density matrix diag(1/3, 1/3, 1/3)
+    // Analytic maximally mixed thermal Hawking control: k * ln(3) (each emitted qutrit has diag(1/3, 1/3, 1/3))
     let single_hawking_eigs = [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0];
     let s1_hawking = vn_entropy(&single_hawking_eigs);
 
@@ -3128,8 +3296,12 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
         }
         max_unitarity_norm_drift = max_unitarity_norm_drift.max((norm2 - 1.0).abs());
 
-        let (sr, pe) = cut_entropy_and_purity(&psi_re, &psi_im, n_tot, n_rad, threads);
-        max_schmidt_purity_err = max_schmidt_purity_err.max(pe);
+        let (sr, schmidt_opt, eig_pur) =
+            cut_entropy_and_purity(&psi_re, &psi_im, n_tot, n_rad, threads);
+        if let Some(se) = schmidt_opt {
+            schmidt_sym_err = schmidt_sym_err.max(se);
+        }
+        max_eig_purity_err = max_eig_purity_err.max(eig_pur);
         s_rad_curve.push(clean_zero(sr));
 
         let d_r = 3usize.pow(n_rad as u32);
@@ -3160,7 +3332,7 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
     let page_vs_hawking_final_gap = hawking_final_entropy - s_rad_nend;
 
     Part3Report {
-        model_scope_label: "GF(3) [[24,1,8]]_3 Sp(48,3) code-normalizer vs bare M_pair + unitary logical-qutrit Page curve vs non-unitary thermal Hawking control (Tier C: spontaneous code-preserving evaporation inside bare U remains open)",
+        model_scope_label: "GF(3) [[24,1,8]]_3 Sp(48,3) code-normalizer vs bare M_pair + unitary non-Clifford zeta_9 abstract logical-qutrit Page curve vs analytic k ln 3 thermal Hawking control (Tier C: spontaneous code-preserving evaporation inside bare U remains open)",
         code_rank,
         code_isotropy_violations,
         logical_symp_pairing,
@@ -3183,7 +3355,8 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
         s_rad_max_bound,
         s_rad_nend,
         is_strictly_unimodal,
-        max_schmidt_purity_err,
+        schmidt_sym_err,
+        max_eig_purity_err,
         max_unitarity_norm_drift,
         s_rad_curve,
         page_analytic_curve,
@@ -3199,41 +3372,162 @@ fn run_part3_symplectic_code_and_evaporation(n_tot: usize, threads: usize) -> Pa
 // =================================================================================================
 
 fn fmt_hierarchy(h: &ThreeLevelRgHierarchyReport) -> String {
-    format!(
-        "{{\n      \"name\": \"{}\",\n      \"alpha\": {},\n      \"n_simplices\": {},\n      \"n_interior_triangles\": {},\n      \"n_boundary_triangles\": {},\n      \"n_coarse_dofs\": {},\n      \"n_mid_dofs\": {},\n      \"n_fine_dofs\": {},\n      \"n_total_dofs\": {},\n      \"flat_hessian_max_abs_eig\": {},\n      \"curved_eom_max_res\": {},\n      \"curved_newton_iters\": {},\n      \"orientation_flips\": {},\n      \"coupling_b_frob\": {},\n      \"coupling_c_frob\": {},\n      \"coupling_e_frob\": {},\n      \"fine_f_min_abs_eig\": {},\n      \"mid_d1_min_abs_eig\": {},\n      \"joint_yz_min_abs_eig\": {},\n      \"a0_coarse_eigs\": {},\n      \"a1_after_fine_eigs\": {},\n      \"s2_of_s1_eigs\": {},\n      \"s12_direct_eigs\": {},\n      \"semigroup_frob_err\": {},\n      \"s2_of_s1_sym_err\": {},\n      \"s12_sym_err\": {},\n      \"schur_vs_direct_fd_err\": {},\n      \"rg_contraction_a1_over_a0\": {},\n      \"rg_contraction_s2_over_a1\": {},\n      \"rg_contraction_s2_over_a0\": {},\n      \"rg_ratio_to_unsubdivided_coarse\": {},\n      \"strict_eigenvalue_contraction\": {}\n    }}",
-        h.name,
-        fmt_f64(h.alpha),
-        h.n_simplices,
-        h.n_interior_triangles,
-        h.n_boundary_triangles,
-        h.n_coarse_dofs,
-        h.n_mid_dofs,
-        h.n_fine_dofs,
-        h.n_total_dofs,
-        fmt_f64(h.flat_hessian_max_abs_eig),
-        fmt_f64(h.curved_eom_max_res),
-        h.curved_newton_iters,
-        h.orientation_flips,
-        fmt_f64(h.coupling_b_frob),
-        fmt_f64(h.coupling_c_frob),
-        fmt_f64(h.coupling_e_frob),
-        fmt_f64(h.fine_f_min_abs_eig),
-        fmt_f64(h.mid_d1_min_abs_eig),
-        fmt_f64(h.joint_yz_min_abs_eig),
-        fmt_f64_vec(&h.a0_coarse_eigs),
-        fmt_f64_vec(&h.a1_after_fine_eigs),
-        fmt_f64_vec(&h.s2_of_s1_eigs),
-        fmt_f64_vec(&h.s12_direct_eigs),
-        fmt_f64(h.semigroup_frob_err),
-        fmt_f64(h.s2_of_s1_sym_err),
-        fmt_f64(h.s12_sym_err),
-        fmt_f64(h.schur_vs_direct_fd_err),
-        fmt_f64(h.rg_contraction_a1_over_a0),
-        fmt_f64(h.rg_contraction_s2_over_a1),
-        fmt_f64(h.rg_contraction_s2_over_a0),
-        fmt_f64(h.rg_ratio_to_unsubdivided_coarse),
-        h.strict_eigenvalue_contraction,
-    )
+    let mut s = String::with_capacity(2048);
+    s.push_str("{\n");
+    s.push_str(&format!("      \"name\": \"{}\",\n", h.name));
+    s.push_str(&format!("      \"alpha\": {},\n", fmt_f64(h.alpha)));
+    s.push_str(&format!(
+        "      \"coarse_ref_eig_signed\": {},\n",
+        fmt_f64(h.coarse_ref_eig_signed)
+    ));
+    s.push_str(&format!("      \"n_simplices\": {},\n", h.n_simplices));
+    s.push_str(&format!(
+        "      \"n_interior_triangles\": {},\n",
+        h.n_interior_triangles
+    ));
+    s.push_str(&format!(
+        "      \"n_boundary_triangles\": {},\n",
+        h.n_boundary_triangles
+    ));
+    s.push_str(&format!("      \"n_coarse_dofs\": {},\n", h.n_coarse_dofs));
+    s.push_str(&format!("      \"n_mid_dofs\": {},\n", h.n_mid_dofs));
+    s.push_str(&format!("      \"n_fine_dofs\": {},\n", h.n_fine_dofs));
+    s.push_str(&format!("      \"n_total_dofs\": {},\n", h.n_total_dofs));
+    s.push_str(&format!(
+        "      \"flat_hessian_max_abs_eig\": {},\n",
+        fmt_f64(h.flat_hessian_max_abs_eig)
+    ));
+    s.push_str(&format!(
+        "      \"curved_eom_max_res\": {},\n",
+        fmt_f64(h.curved_eom_max_res)
+    ));
+    s.push_str(&format!(
+        "      \"curved_newton_iters\": {},\n",
+        h.curved_newton_iters
+    ));
+    s.push_str(&format!(
+        "      \"orientation_flips\": {},\n",
+        h.orientation_flips
+    ));
+    s.push_str(&format!(
+        "      \"coupling_b_frob\": {},\n",
+        fmt_f64(h.coupling_b_frob)
+    ));
+    s.push_str(&format!(
+        "      \"coupling_c_frob\": {},\n",
+        fmt_f64(h.coupling_c_frob)
+    ));
+    s.push_str(&format!(
+        "      \"coupling_e_frob\": {},\n",
+        fmt_f64(h.coupling_e_frob)
+    ));
+    s.push_str(&format!(
+        "      \"fine_f_min_eig\": {},\n",
+        fmt_f64(h.fine_f_min_eig)
+    ));
+    s.push_str(&format!(
+        "      \"fine_f_max_eig\": {},\n",
+        fmt_f64(h.fine_f_max_eig)
+    ));
+    s.push_str(&format!(
+        "      \"fine_f_n_neg_eigs\": {},\n",
+        h.fine_f_n_neg_eigs
+    ));
+    s.push_str(&format!(
+        "      \"fine_f_min_abs_eig\": {},\n",
+        fmt_f64(h.fine_f_min_abs_eig)
+    ));
+    s.push_str(&format!(
+        "      \"mid_d1_min_eig\": {},\n",
+        fmt_f64(h.mid_d1_min_eig)
+    ));
+    s.push_str(&format!(
+        "      \"mid_d1_max_eig\": {},\n",
+        fmt_f64(h.mid_d1_max_eig)
+    ));
+    s.push_str(&format!(
+        "      \"mid_d1_n_neg_eigs\": {},\n",
+        h.mid_d1_n_neg_eigs
+    ));
+    s.push_str(&format!(
+        "      \"mid_d1_min_abs_eig\": {},\n",
+        fmt_f64(h.mid_d1_min_abs_eig)
+    ));
+    s.push_str(&format!(
+        "      \"joint_yz_min_eig\": {},\n",
+        fmt_f64(h.joint_yz_min_eig)
+    ));
+    s.push_str(&format!(
+        "      \"joint_yz_max_eig\": {},\n",
+        fmt_f64(h.joint_yz_max_eig)
+    ));
+    s.push_str(&format!(
+        "      \"joint_yz_n_neg_eigs\": {},\n",
+        h.joint_yz_n_neg_eigs
+    ));
+    s.push_str(&format!(
+        "      \"joint_yz_min_abs_eig\": {},\n",
+        fmt_f64(h.joint_yz_min_abs_eig)
+    ));
+    s.push_str(&format!("      \"s2_n_neg_eigs\": {},\n", h.s2_n_neg_eigs));
+    s.push_str(&format!(
+        "      \"is_saddle_hessian\": {},\n",
+        h.is_saddle_hessian
+    ));
+    s.push_str(&format!(
+        "      \"a0_coarse_eigs\": {},\n",
+        fmt_f64_vec(&h.a0_coarse_eigs)
+    ));
+    s.push_str(&format!(
+        "      \"a1_after_fine_eigs\": {},\n",
+        fmt_f64_vec(&h.a1_after_fine_eigs)
+    ));
+    s.push_str(&format!(
+        "      \"s2_of_s1_eigs\": {},\n",
+        fmt_f64_vec(&h.s2_of_s1_eigs)
+    ));
+    s.push_str(&format!(
+        "      \"s12_direct_eigs\": {},\n",
+        fmt_f64_vec(&h.s12_direct_eigs)
+    ));
+    s.push_str(&format!(
+        "      \"semigroup_frob_err\": {},\n",
+        fmt_f64(h.semigroup_frob_err)
+    ));
+    s.push_str(&format!(
+        "      \"s2_of_s1_sym_err\": {},\n",
+        fmt_f64(h.s2_of_s1_sym_err)
+    ));
+    s.push_str(&format!(
+        "      \"s12_sym_err\": {},\n",
+        fmt_f64(h.s12_sym_err)
+    ));
+    s.push_str(&format!(
+        "      \"schur_vs_direct_fd_err\": {},\n",
+        fmt_f64(h.schur_vs_direct_fd_err)
+    ));
+    s.push_str(&format!(
+        "      \"rg_contraction_a1_over_a0\": {},\n",
+        fmt_f64(h.rg_contraction_a1_over_a0)
+    ));
+    s.push_str(&format!(
+        "      \"rg_contraction_s2_over_a1\": {},\n",
+        fmt_f64(h.rg_contraction_s2_over_a1)
+    ));
+    s.push_str(&format!(
+        "      \"rg_contraction_s2_over_a0\": {},\n",
+        fmt_f64(h.rg_contraction_s2_over_a0)
+    ));
+    s.push_str(&format!(
+        "      \"rg_ratio_to_unsubdivided_coarse\": {},\n",
+        fmt_f64(h.rg_ratio_to_unsubdivided_coarse)
+    ));
+    s.push_str(&format!(
+        "      \"strict_eigenvalue_contraction\": {}\n",
+        h.strict_eigenvalue_contraction
+    ));
+    s.push_str("    }");
+    s
 }
 
 fn fmt_flrw_branch(b: &FlrwCosmologyBranch) -> String {
@@ -3329,6 +3623,10 @@ fn build_json(
         fmt_f64(p1.coarse_ref_eig_alpha02)
     ));
     s.push_str(&format!(
+        "    \"coarse_ref_eigs_alpha02\": {},\n",
+        fmt_f64_vec(&p1.coarse_ref_eigs_alpha02)
+    ));
+    s.push_str(&format!(
         "    \"nested_pachner2_132dof\": {},\n",
         fmt_hierarchy(&p1.nested_pachner2_132dof)
     ));
@@ -3352,6 +3650,10 @@ fn build_json(
     // Part 2
     let sc = &p2.schwarzschild;
     s.push_str("  \"part2_nonlinear_regge_gr\": {\n");
+    s.push_str(&format!(
+        "    \"discretization_scope\": \"{}\",\n",
+        p2.discretization_scope
+    ));
     s.push_str("    \"schwarzschild\": {\n");
     s.push_str(&format!("      \"r_s\": {},\n", fmt_f64(sc.r_s)));
     s.push_str(&format!("      \"r_min\": {},\n", fmt_f64(sc.r_min)));
@@ -3498,8 +3800,12 @@ fn build_json(
         p3.is_strictly_unimodal
     ));
     s.push_str(&format!(
-        "    \"max_schmidt_purity_err\": {},\n",
-        fmt_f64(p3.max_schmidt_purity_err)
+        "    \"schmidt_sym_err\": {},\n",
+        fmt_f64(p3.schmidt_sym_err)
+    ));
+    s.push_str(&format!(
+        "    \"max_eig_purity_err\": {},\n",
+        fmt_f64(p3.max_eig_purity_err)
     ));
     s.push_str(&format!(
         "    \"max_unitarity_norm_drift\": {},\n",
@@ -3562,15 +3868,16 @@ fn main() {
         elapsed_sec
     );
     println!(
-        "  Part 1 (3-Level 4D Regge RG): Pachner2(144s,132dof) semi_err={:.2e} s2/a0={:.4} flips={}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} s2/a0={:.4} H_eff/H_c={:.4} flips={}; Bianchi={:.2e} zero_mode={:.2e} spd_loewner={}",
+        "  Part 1 (3-Level 4D Simplicial Regge RG): Pachner2(144s,132dof) semi_err={:.2e} s2/a0={:.4} spd_contr={} flips={}; 2shell+Pachner(144s,100dof) ||C||={:.2e} semi_err={:.2e} fd_err={:.2e} s2_neg={} saddle={} flips={}; Bianchi={:.2e} zero_mode={:.2e} spd_loewner={}",
         p1.nested_pachner2_132dof.semigroup_frob_err,
         p1.nested_pachner2_132dof.rg_contraction_s2_over_a0,
+        p1.nested_pachner2_132dof.strict_eigenvalue_contraction,
         p1.nested_pachner2_132dof.orientation_flips,
         p1.two_shell_pachner_100dof.coupling_c_frob,
         p1.two_shell_pachner_100dof.semigroup_frob_err,
         p1.two_shell_pachner_100dof.schur_vs_direct_fd_err,
-        p1.two_shell_pachner_100dof.rg_contraction_s2_over_a0,
-        p1.two_shell_pachner_100dof.rg_ratio_to_unsubdivided_coarse,
+        p1.two_shell_pachner_100dof.s2_n_neg_eigs,
+        p1.two_shell_pachner_100dof.is_saddle_hessian,
         p1.two_shell_pachner_100dof.orientation_flips,
         p1.discrete_bianchi_flat_star_res,
         p1.zero_mode_2level_preservation_err,
@@ -3579,7 +3886,7 @@ fn main() {
     let sc = &p2.schwarzschild;
     let sc_fin = sc.grids.last().unwrap();
     println!(
-        "  Part 2 (Nonlinear Regge GR, max N={}): Schw G_res={:.2e} (p={:.2}) K_rel={:.2e} (p={:.2}, Sym4={:.2}); FLRW orders dust=({:.2},{:.2},{:.2}) rad=({:.2},{:.2},{:.2}) k=+1=({:.2},{:.2},{:.2})",
+        "  Part 2 (1D Variational Minisuperspace GR, max N={}): Schw G_res={:.2e} (p={:.2}) K_rel={:.2e} (p={:.2}, Sym4={:.2}); FLRW orders dust=({:.2},{:.2},{:.2}) rad=({:.2},{:.2},{:.2}) k=+1=({:.2},{:.2},{:.2})",
         sc_fin.n_shells,
         sc_fin.max_einstein_g_res,
         sc.einstein_g_order_o2,
@@ -3597,7 +3904,7 @@ fn main() {
         p2.flrw_dust_closed_k1.bianchi_order_o2,
     );
     println!(
-        "  Part 3 (GF(3) [[24,1,8]]_3 + Page n={}): Sp(48,3)={}/23 ({} beats, viol={}) vs bare_Mpair={}/23; S(0)={:.1e} -> S({})={:.4} (Page={:.4}) -> S({})={:.1e} vs Hawking={:.4}",
+        "  Part 3 (GF(3) [[24,1,8]]_3 + Page n={}): Sp(48,3)={}/23 ({} beats, viol={}) vs bare_Mpair={}/23; S(0)={:.1e} -> S({})={:.4} (Page={:.4}) -> S({})={:.1e} vs Hawking={:.4} (schmidt_sym={:.1e}, eig_pur={:.1e})",
         p3.n_total_qutrits,
         p3.sp48_stabilizers_preserved_all_beats,
         p3.sp48_beats_checked,
@@ -3610,6 +3917,8 @@ fn main() {
         p3.n_total_qutrits,
         p3.s_rad_nend,
         p3.hawking_final_entropy,
+        p3.schmidt_sym_err,
+        p3.max_eig_purity_err,
     );
 }
 
@@ -3668,9 +3977,11 @@ mod tests {
             4.0,
             4.0 / 9.0,
             |t| t.powf(2.0 / 3.0),
-            &[8, 16, 32],
+            &[8, 16, 32, 64, 128],
         );
-        assert!(dust.grids.last().unwrap().newton_eom_res < 1e-12);
+        let d_last = dust.grids.last().unwrap();
+        assert!(d_last.newton_iters <= 10, "dust N=128 iters={}", d_last.newton_iters);
+        assert!(d_last.newton_eom_res < 1e-12 * (1.0 + 1.0 / d_last.dt));
         assert!((dust.a_err_order_o2 - 2.0).abs() < 0.15);
         assert!((dust.friedmann_order_o2 - 2.0).abs() < 0.15);
         assert!((dust.bianchi_order_o2 - 2.0).abs() < 0.15);
@@ -3683,9 +3994,11 @@ mod tests {
             4.0,
             0.25,
             |t| t.sqrt(),
-            &[8, 16, 32],
+            &[8, 16, 32, 64, 128],
         );
-        assert!(rad.grids.last().unwrap().newton_eom_res < 1e-12);
+        let r_last = rad.grids.last().unwrap();
+        assert!(r_last.newton_iters <= 10, "rad N=128 iters={}", r_last.newton_iters);
+        assert!(r_last.newton_eom_res < 1e-12 * (1.0 + 1.0 / r_last.dt));
         assert!((rad.a_err_order_o2 - 2.0).abs() < 0.15);
         assert!((rad.friedmann_order_o2 - 2.0).abs() < 0.15);
 
@@ -3702,9 +4015,11 @@ mod tests {
             t1,
             a_max,
             move |t| exact_closed_dust_a(t, a_max),
-            &[8, 16, 32],
+            &[8, 16, 32, 64, 128],
         );
-        assert!(closed.grids.last().unwrap().newton_eom_res < 1e-12);
+        let c_last = closed.grids.last().unwrap();
+        assert!(c_last.newton_iters <= 10, "closed N=128 iters={}", c_last.newton_iters);
+        assert!(c_last.newton_eom_res < 1e-12 * (1.0 + 1.0 / c_last.dt));
         assert!((closed.a_err_order_o2 - 2.0).abs() < 0.15);
         assert!((closed.friedmann_order_o2 - 2.0).abs() < 0.15);
     }
@@ -3819,6 +4134,8 @@ mod tests {
         assert_eq!(p3.n_rad_peak, 2);
         assert!(p3.s_rad_n0 < 1e-12);
         assert!(p3.s_rad_nend < 1e-12);
+        assert!(p3.schmidt_sym_err < 1e-12);
+        assert!(p3.max_eig_purity_err < 1e-12);
         assert!(p3.is_strictly_unimodal);
         assert!(p3.hawking_is_monotone_increasing);
         assert!((p3.hawking_final_entropy - 4.0 * 3.0f64.ln()).abs() < 1e-12);

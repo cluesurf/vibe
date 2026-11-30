@@ -46,25 +46,35 @@ underpinning the bare-U multi-body and spin-1 multi-core pure-Rust engine
      `8 / 1000 < P_cross < 1 / 100` (`|keep|² = 1 - P_cross < 1`), and direct linkage to the exact
      `ℤ[ζ₉]` unitarity certificates `thm2_mpair_zeta18_unitary_diag` and `Ninth.gapSqZeta18_ne_zero`.
   3. `Vibe.BareUMultiBodySpin1.thm_bu_k3_k4_chiral_cluster_norm_bounds`:
-     Proves exact `ℓ²` norm preservation for arbitrary finite-dimensional chiral `Φ_odd`-active
-     scattering operators `M_chiral = C† ∘ Φ ∘ C ∘ Φ`, exact signed tone-charge `Q` conservation
-     under permutations (`k = 3` `Q = +1`, `k = 4` `Q = 0_V`), exact Rayleigh-quotient enclosure
-     `|Re ⟨v, U v⟩| ≤ ‖v‖²` for every unitary operator `U`, and exact algebraic separation from the
-     single-line `Sym³` trion (`|r|² = 1 / 7 < 1`, `Re(λ₃) = -13 / 14`, bridged directly to
-     `Vibe.CompositeTrion.thm_ct_trion_eigenvalue_and_ratio` and `thm_ct_trion_gap_separation`).
+     Proves exact `ℓ²` norm preservation and Rayleigh-quotient enclosure `|Re ⟨v, U v⟩| ≤ ‖v‖²`
+     for arbitrary finite-dimensional chiral `Φ_odd`-active scattering operators
+     `M_chiral = C† ∘ Φ ∘ C ∘ Φ` (instantiated concretely on a nontrivial `2 × 2` `ζ₆^{±1}`
+     chiral-phase unitary block; the full `16 × 16` 4D `W(F_4)` `Φ_odd` resolvent across all
+     4 chiral 4-line classes is verified in Rust Tier B), exact signed tone-charge `Q` conservation
+     under permutations (`k = 3` `Q = +1`, `k = 4` `Q = 0_V`), finite-support spectral Rayleigh
+     enclosure, and exact algebraic separation from the single-line `Sym³` trion (`|r|² = 1 / 7 < 1`,
+     `Re(λ₃) = -13 / 14 < Re(ω λ₂(0)) = -11 / 13 < -11 / 16`, squared chord separation
+     `273 / 91² = 3 / 91`, bridged directly to both `Vibe.thm_ct_trion_eigenvalue_and_ratio` and
+     `Vibe.thm_ct_trion_gap_separation`).
   4. `Vibe.BareUMultiBodySpin1.thm_bu_feshbach_resonance_width_positivity`:
-     Proves exact positivity of the Fermi Golden Rule Feshbach width `Γ = 2 π |V|² ρ > 0` and
-     finite lifetime `τ = 1 / Γ > 0` whenever `V ≠ 0` and `ρ > 0`, strict exponential survival
-     decay `0 < |a(t)|² = exp(-Γ t) < 1` for all `t > 0`, strict monotonicity and late-time
-     depletion below every `ε > 0`, and exact Lorentzian Feshbach line-shape positivity, unique peak
-     `2 / (π Γ)` at `E = E₀`, and exact FWHM `= Γ` at `E = E₀ ± Γ / 2`.
+     Derives the 2-channel Feshbach Schur-complement self-energy `Σ(E) = |V|² / (E - E_c + i η)`
+     and `2 × 2` determinant factorization `det(E I - H) = (E - E_c + i η)((E - E_0) - Σ(E))`,
+     derives the Fermi Golden Rule width `Γ_Schur(E) = -2 Im Σ(E) = 2 π |V|² ρ_c(E) > 0` from the
+     retarded continuum local density of states `ρ_c(E) = (η / π) / ((E - E_c)² + η²)`, certifies
+     that the broadened 2-channel denominator `(E - E_0) - Σ(E)` never vanishes on the real axis,
+     derives the Breit-Wigner/Lorentzian spectral density `-(1 / π) Im ((E - E_0 + i Γ / 2)⁻¹)`
+     (peak `2 / (π Γ)`, exact `FWHM = Γ`), and proves exact algebraic decay properties of the
+     Markovian exponential profile `exp(-Γ t)` (`τ = 1 / Γ > 0`; the infinite-lattice `{3,4,3,4}`
+     / Bethe-cavity resolvent and non-Markovian survival curve are verified in Rust Tier B).
   5. `Vibe.BareUMultiBodySpin1.thm_bu_dynamical_link_minimal_extension`:
-     Constructs the explicit 4-vertex `GF(3)` (`ZMod 3`) dynamical link-register plaquette with
-     exact covariant vertex Gauss law `G_v = div E_v - q_v = 0 (mod 3)`: proves exact local
+     Constructs the explicit 4-vertex discrete `GF(3)` (`ZMod 3`) dynamical link-register plaquette
+     with exact covariant vertex Gauss law `G_v = div E_v - q_v = 0 (mod 3)`: proves exact local
      Gauss-law invariance at all 4 vertices under every covariant edge hop and magnetic plaquette
      shift `W_p`, proves exact `2 × 2` hop-gate unitarity `U_hop(α)† U_hop(α) = I`, and proves
      strictly nonzero physical Gauss-zero single-particle transverse plaquette transport
-     (`0 → 1 → 2` with transition probability `sin⁴ α > 0`, concretely `1 / 16` at `α = π / 6`).
+     (`0 → 1 → 2` with transition probability `sin⁴ α > 0`, concretely `1 / 16` at `α = π / 6`;
+     note that a discrete `ℤ₃` link register yields gapped topological or confined bulk phases in
+     3+1D, whereas gapless linear spin-1 dispersion requires a continuous `U(1)` link variable).
   6. `Vibe.BareUMultiBodySpin1.thm_bu_tier_c_spin1_and_bound_state_boundary`:
      Formal honest Tier-C boundary proving that NO predicate determined solely by finite-ball `B_r`
      spectra (`r ≤ R_max`) can unconditionally rule out an emergent gapless thermodynamic limit
@@ -76,8 +86,13 @@ underpinning the bare-U multi-body and spin-1 multi-core pure-Rust engine
   `bare-u-multibody-spin1-rust` executes exact 4D `{3,4,3,4}` Coxeter patch (`B₂`/`B₃`)
   `k = 2` `M_pair(ζ₁₈)` cross-line survival & Feshbach resonance audits, `k = 3` (`Sym³` vs `Alt³`,
   `Q = +1`) and `k = 4` (`Q = 0_V`, all 4 chiral `Φ_odd` 4-line classes) spectral-pole & trapping
-  audits, finite-density transverse current-current response `Π_T(q → 0)` (`W_T(0) = 0`), and the
-  minimal `GF(3)` link-register transverse spin-1 control (`ω_T(q) ~ c₁ |q|`).
+  audits, coupled multi-line `D_4` star transverse current-current response `Π_T(q)` at small
+  transverse `q` (`W_T(0) = 0`, `v_T = 0`) together with 1D finite-ring longitudinal P-odd current
+  audits (`k = 2, 3, 4`; `W_J(0) = 0` with finite-size `1/L²` spacing), and two distinct positive
+  controls: (i) the discrete `GF(3)` (`ℤ₃`) covariant plaquette QCA (`dim = 648`, exact local Gauss
+  law, nonzero single-particle transverse transport `P_T > 0`, gapped topological/confined bulk in
+  3+1D) and (ii) the linearized continuous `U(1)` 3D lattice Maxwell curl-curl dispersion control
+  (`ω_T(q) = c₁ |q|`, zero longitudinal mode).
 
 - **Tier C (Honest Open Frontier):**
   Arbitrary finite-density thermodynamic string-net or dipole-condensate phases of bare `U` on
@@ -702,6 +717,81 @@ def buTonesK4Q0 : Fin 4 → ℤ
   | ⟨2, _⟩ => -1
   | ⟨3, _⟩ => -1
 
+/-- Concrete `2 × 2` unitary coin `C(α) = [[cos α, -i sin α], [-i sin α, cos α]]` for the
+    finite chiral `Φ_odd` scattering instantiation. -/
+noncomputable def buChiralCoin2 (α : ℝ) (i j : Fin 2) : BuC :=
+  if i = j then ⟨Real.cos α, 0⟩ else ⟨0, -Real.sin α⟩
+
+/-- Concrete `ζ₆^{±1}` chiral sign-phase vector on `Fin 2`: `φ(0) = ζ₆ = (cos(π/3), sin(π/3))`
+    (`χ = +1`) and `φ(1) = ζ₆⁻¹ = (cos(π/3), -sin(π/3))` (`χ = -1`). -/
+noncomputable def buChiralZeta6Phase (i : Fin 2) : BuC :=
+  if i = 0 then ⟨Real.cos (Real.pi / 3), Real.sin (Real.pi / 3)⟩
+  else ⟨Real.cos (Real.pi / 3), -Real.sin (Real.pi / 3)⟩
+
+private theorem bu_fin2_cases (i : Fin 2) : i = 0 ∨ i = 1 := by
+  rcases i with ⟨k, hk⟩
+  cases k with
+  | zero => exact Or.inl rfl
+  | succ k1 =>
+    cases k1 with
+    | zero => exact Or.inr rfl
+    | succ _ => omega
+
+private theorem bu_chiralCoin2_unitary (α : ℝ) : BuIsUnitary (buChiralCoin2 α) := by
+  intro j k
+  have hTrig : Real.sin α ^ 2 + Real.cos α ^ 2 = 1 := Real.sin_sq_add_cos_sq α
+  unfold buMatMul buMatDag buMatId buCSum
+  rcases bu_fin2_cases j with rfl | rfl <;> rcases bu_fin2_cases k with rfl | rfl
+  · apply buC_ext <;>
+      simp [Fin.sum_univ_two, buChiralCoin2, buCMul, buCConj, buCOne]
+    nlinarith [hTrig]
+  · apply buC_ext <;>
+      simp [Fin.sum_univ_two, buChiralCoin2, buCMul, buCConj, buCZero]
+    ring
+  · apply buC_ext <;>
+      simp [Fin.sum_univ_two, buChiralCoin2, buCMul, buCConj, buCZero]
+    ring
+  · apply buC_ext <;>
+      simp [Fin.sum_univ_two, buChiralCoin2, buCMul, buCConj, buCOne]
+    nlinarith [hTrig]
+
+private theorem bu_chiralCoin2_dag_eq (α : ℝ) :
+    buMatDag (buChiralCoin2 α) = buChiralCoin2 (-α) := by
+  funext i j
+  rcases bu_fin2_cases i with rfl | rfl <;> rcases bu_fin2_cases j with rfl | rfl <;>
+    apply buC_ext <;>
+    simp [buMatDag, buChiralCoin2, buCConj, Real.cos_neg, Real.sin_neg]
+
+private theorem bu_chiralZeta6Phase_unit (i : Fin 2) :
+    buCNormSq (buChiralZeta6Phase i) = 1 := by
+  have hTrig : Real.sin (Real.pi / 3) ^ 2 + Real.cos (Real.pi / 3) ^ 2 = 1 :=
+    Real.sin_sq_add_cos_sq (Real.pi / 3)
+  rcases bu_fin2_cases i with rfl | rfl
+  · unfold buCNormSq buChiralZeta6Phase
+    have h00 : (0 : Fin 2) = 0 := rfl
+    rw [ite_eq_left h00]
+    dsimp only
+    linarith
+  · unfold buCNormSq buChiralZeta6Phase
+    have h10 : (1 : Fin 2) ≠ 0 := by decide
+    rw [ite_eq_right h10]
+    dsimp only
+    have hNegSq : (-Real.sin (Real.pi / 3)) ^ 2 = Real.sin (Real.pi / 3) ^ 2 := by ring
+    linarith
+
+private theorem bu_chiralZeta6Phase_nontrivial :
+    buChiralZeta6Phase 0 ≠ buChiralZeta6Phase 1 := by
+  intro hEq
+  have hIm := congrArg BuC.im hEq
+  unfold buChiralZeta6Phase at hIm
+  have h00 : (0 : Fin 2) = 0 := rfl
+  have h10 : (1 : Fin 2) ≠ 0 := by decide
+  rw [ite_eq_left h00, ite_eq_right h10] at hIm
+  dsimp only at hIm
+  have hPos : 0 < Real.sin (Real.pi / 3) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
+  linarith
+
 private theorem bu_diagPhase_preserves_normSq {n : ℕ} (φ : Fin n → BuC)
     (hUnit : ∀ i : Fin n, buCNormSq (φ i) = 1) (v : Fin n → BuC) :
     buVecNormSq (buDiagPhaseOp φ v) = buVecNormSq v := by
@@ -753,26 +843,39 @@ private theorem bu_rayleigh_unitary_bounds {n : ℕ} (U : (Fin n → BuC) → (F
        and EVERY diagonal unit-modulus chiral phase `φ` (`|φ_i|² = 1`, e.g. `ζ₆^{σ χ}`), the chiral
        scattering operator `M_chiral = C† Φ C Φ` is strictly norm-preserving on `Fin n → BuC`, and
        its Rayleigh quotient obeys `-‖v‖² ≤ Re ⟨v, M_chiral v⟩ ≤ ‖v‖²` (equivalently
-       `|Re ⟨v, M_chiral v⟩ / ‖v‖²| ≤ 1` for every nonzero state `v`).
+       `|Re ⟨v, M_chiral v⟩ / ‖v‖²| ≤ 1` for every nonzero state `v`). Instantiated concretely on
+       the nontrivial `2 × 2` `ζ₆^{±1}` chiral-phase scattering block (`buChiralCoin2 (π / 3)` with
+       `buChiralZeta6Phase`, `φ(0) ≠ φ(1)`); the full `16 × 16` 4D `W(F_4)` `Φ_odd` resolvent
+       across all 4 chiral 4-line classes is verified in Rust Tier B.
     2. Exact signed tone-charge conservation under EVERY particle permutation `σ : Fin k ≃ Fin k`:
        `Q(tones ∘ σ) = Q(tones)`, with concrete canonical charges `Q(+, +, -) = +1` (`k = 3`) and
        `Q(+, +, -, -) = 0` (`k = 4`, `0_V` vector-neutral sector).
     3. Exact spectral Rayleigh-quotient enclosure for finite-support spectral decompositions with
        eigenvalues `λ_min ≤ λ_i ≤ λ_max`.
     4. Exact algebraic separation from the single-line `k = 3` `Sym³` trion (bridged directly to
-       `Vibe.CompositeTrion`): exact decay ratio squared `|r|² = 7 / 49 = 1 / 7 < 1`, exact
-       unit-modulus eigenvalue `|7 λ₃|² = 49` with `Re(λ₃) = -13 / 14 < -11 / 13 < -11 / 16 < 0`,
-       and exact geometric localization sum `1 / (1 - 1 / 7) = 7 / 6`. -/
+       BOTH `Vibe.thm_ct_trion_eigenvalue_and_ratio` AND `Vibe.thm_ct_trion_gap_separation`):
+       exact decay ratio squared `|r|² = 7 / 49 = 1 / 7 < 1`, unit-modulus eigenvalue
+       `|7 λ₃|² = 49` with `Re(λ₃) = -13 / 14`, exact `doublon(0) + free(0)` edge
+       `|13 (ω λ₂(0))|² = 169` with `Re(ω λ₂(0)) = -11 / 13`, exact squared spectral chord
+       `|13 (7 λ₃) - 7 (13 ω λ₂(0))|² = 273` (`|λ₃ - ω λ₂(0)|² = 3 / 91`), strict gap chain
+       `-13 / 14 < -11 / 13 < -11 / 16 < 0`, and geometric localization sum `1 / (1 - 1 / 7) = 7 / 6`. -/
 theorem thm_bu_k3_k4_chiral_cluster_norm_bounds :
-    (∀ (n : ℕ) (C : Fin n → Fin n → BuC) (φ : Fin n → BuC),
-      BuIsUnitary C → BuIsUnitary (buMatDag C) →
-      (∀ i : Fin n, buCNormSq (φ i) = 1) →
-      ∀ v : Fin n → BuC,
-        buVecNormSq (buChiralScatter C φ v) = buVecNormSq v ∧
-        -buVecNormSq v ≤ buInnerRe v (buChiralScatter C φ v) ∧
-        buInnerRe v (buChiralScatter C φ v) ≤ buVecNormSq v ∧
-        (0 < buVecNormSq v →
-          |buInnerRe v (buChiralScatter C φ v) / buVecNormSq v| ≤ 1)) ∧
+    ((∀ (n : ℕ) (C : Fin n → Fin n → BuC) (φ : Fin n → BuC),
+        BuIsUnitary C → BuIsUnitary (buMatDag C) →
+        (∀ i : Fin n, buCNormSq (φ i) = 1) →
+        ∀ v : Fin n → BuC,
+          buVecNormSq (buChiralScatter C φ v) = buVecNormSq v ∧
+          -buVecNormSq v ≤ buInnerRe v (buChiralScatter C φ v) ∧
+          buInnerRe v (buChiralScatter C φ v) ≤ buVecNormSq v ∧
+          (0 < buVecNormSq v →
+            |buInnerRe v (buChiralScatter C φ v) / buVecNormSq v| ≤ 1)) ∧
+      buChiralZeta6Phase 0 ≠ buChiralZeta6Phase 1 ∧
+      (∀ i : Fin 2, buCNormSq (buChiralZeta6Phase i) = 1) ∧
+      BuIsUnitary (buChiralCoin2 (Real.pi / 3)) ∧
+      BuIsUnitary (buMatDag (buChiralCoin2 (Real.pi / 3))) ∧
+      (∀ v : Fin 2 → BuC,
+        buVecNormSq (buChiralScatter (buChiralCoin2 (Real.pi / 3)) buChiralZeta6Phase v) =
+          buVecNormSq v)) ∧
     ((∀ (k : ℕ) (tones : Fin k → ℤ) (σ : Fin k ≃ Fin k),
         buSignedCharge (fun a => tones (σ a)) = buSignedCharge tones) ∧
       buSignedCharge buTonesK3Q1 = 1 ∧
@@ -788,10 +891,24 @@ theorem thm_bu_k3_k4_chiral_cluster_norm_bounds :
      (1 / (1 - (1 / 7 : ℝ)) = 7 / 6) ∧
      Eis.normSq trionLam7 = 49 ∧
      2 * trionLam7.a - trionLam7.b = -13 ∧
+     Eis.normSq doublonPlusFreeLam13 = 169 ∧
+     2 * doublonPlusFreeLam13.a - doublonPlusFreeLam13.b = -22 ∧
+     Eis.normSq (Eis.sub (Eis.scale 13 trionLam7) (Eis.scale 7 doublonPlusFreeLam13)) = 273 ∧
+     (-13 : Int) * 20 < (-17) * 14 ∧
+     (-17 : Int) * 13 < (-11) * 20 ∧
+     (-11 : Int) * 16 < (-11) * 13 ∧
      (-13 / 14 : ℝ) < (-11 / 13 : ℝ) ∧
      (-11 / 13 : ℝ) < (-11 / 16 : ℝ)) := by
-  refine ⟨?_, ⟨?_, by decide, by decide⟩, ?_, ?_⟩
-  · intro n C φ hC hCDag hφ v
+  have hGeneral : ∀ (n : ℕ) (C : Fin n → Fin n → BuC) (φ : Fin n → BuC),
+      BuIsUnitary C → BuIsUnitary (buMatDag C) →
+      (∀ i : Fin n, buCNormSq (φ i) = 1) →
+      ∀ v : Fin n → BuC,
+        buVecNormSq (buChiralScatter C φ v) = buVecNormSq v ∧
+        -buVecNormSq v ≤ buInnerRe v (buChiralScatter C φ v) ∧
+        buInnerRe v (buChiralScatter C φ v) ≤ buVecNormSq v ∧
+        (0 < buVecNormSq v →
+          |buInnerRe v (buChiralScatter C φ v) / buVecNormSq v| ≤ 1) := by
+    intro n C φ hC hCDag hφ v
     have hNorm : ∀ w : Fin n → BuC,
         buVecNormSq (buChiralScatter C φ w) = buVecNormSq w := by
       intro w
@@ -809,6 +926,16 @@ theorem thm_bu_k3_k4_chiral_cluster_norm_bounds :
       linarith [hBounds.1]
     · rw [div_le_iff₀ hPos]
       linarith [hBounds.2]
+  have hCoinU : BuIsUnitary (buChiralCoin2 (Real.pi / 3)) :=
+    bu_chiralCoin2_unitary (Real.pi / 3)
+  have hCoinDagU : BuIsUnitary (buMatDag (buChiralCoin2 (Real.pi / 3))) := by
+    rw [bu_chiralCoin2_dag_eq]
+    exact bu_chiralCoin2_unitary (-(Real.pi / 3))
+  refine ⟨⟨hGeneral, bu_chiralZeta6Phase_nontrivial, bu_chiralZeta6Phase_unit,
+      hCoinU, hCoinDagU,
+      fun v => (hGeneral 2 (buChiralCoin2 (Real.pi / 3)) buChiralZeta6Phase
+        hCoinU hCoinDagU bu_chiralZeta6Phase_unit v).1⟩,
+    ⟨?_, by decide, by decide⟩, ?_, ?_⟩
   · intro k tones σ
     unfold buSignedCharge
     exact Equiv.sum_comp σ tones
@@ -825,7 +952,11 @@ theorem thm_bu_k3_k4_chiral_cluster_norm_bounds :
         mul_le_mul_of_nonneg_right (hRange i).2 (buC_normSq_nonneg (c i))
     exact ⟨(le_div_iff₀ hPos).mpr hLoSum, (div_le_iff₀ hPos).mpr hHiSum⟩
   · have hTrion := thm_ct_trion_eigenvalue_and_ratio
+    rcases thm_ct_trion_gap_separation with
+      ⟨_hGap1, ⟨_hDpfEq, hDpfNorm, hDpfRe, _hDpfIm, _hTrIm, hChord273, _⟩,
+       ⟨_, _, _, hGap13_20, hGap17_13, hGap11_16, _⟩⟩
     refine ⟨hTrion.2.1.1, ?_, by norm_num, by norm_num, hTrion.1.1, hTrion.1.2.2.1,
+      hDpfNorm, hDpfRe, hChord273, hGap13_20, hGap17_13, hGap11_16,
       by norm_num, by norm_num⟩
     rw [hTrion.2.1.1]
     norm_num
@@ -849,17 +980,55 @@ noncomputable def buSurvivalProb (gamma t : ℝ) : ℝ :=
 noncomputable def buLorentzianDos (E E0 gamma : ℝ) : ℝ :=
   (gamma / (2 * Real.pi)) / ((E - E0) ^ 2 + (gamma / 2) ^ 2)
 
-/-- Headline 4 (Feshbach Resonance Width Positivity, Finite Lifetime & Lorentzian FWHM):
+/-- Exact 2-channel retarded continuum local density of states
+    `ρ_c(E) = -(1 / π) Im ((E - E_c + i η)⁻¹) = (η / π) / ((E - E_c)² + η²)`. -/
+noncomputable def buContinuumDos (E Ec eta : ℝ) : ℝ :=
+  (eta / Real.pi) / ((E - Ec) ^ 2 + eta ^ 2)
+
+/-- Exact 2-channel Feshbach Schur-complement self-energy
+    `Σ(E) = |V|² / ((E - E_c) + i η)` for coupling `V = (vRe, vIm)` and continuum broadening `η`. -/
+noncomputable def buFeshbachSelfEnergy (vRe vIm E Ec eta : ℝ) : BuC :=
+  let vSq := vRe ^ 2 + vIm ^ 2
+  let den := (E - Ec) ^ 2 + eta ^ 2
+  ⟨vSq * (E - Ec) / den, -(vSq * eta) / den⟩
+
+/-- Derived 2-channel Feshbach resonance width `Γ_Schur(E) = -2 Im Σ(E)`. -/
+noncomputable def buSchurGamma (vRe vIm E Ec eta : ℝ) : ℝ :=
+  -2 * (buFeshbachSelfEnergy vRe vIm E Ec eta).im
+
+/-- Exact closed-channel effective resolvent denominator `D(E) = (E - E_0) - Σ(E)` from the
+    2-channel Feshbach Schur complement. -/
+noncomputable def buFeshbachDenom (vRe vIm E E0 Ec eta : ℝ) : BuC :=
+  buCSub ⟨E - E0, 0⟩ (buFeshbachSelfEnergy vRe vIm E Ec eta)
+
+/-- Exact Breit-Wigner closed-channel Green's function `G_00(E) = ((E - E_0) + i Γ / 2)⁻¹`. -/
+noncomputable def buBreitWignerG (E E0 gamma : ℝ) : BuC :=
+  let den := (E - E0) ^ 2 + (gamma / 2) ^ 2
+  ⟨(E - E0) / den, -(gamma / 2) / den⟩
+
+/-- Headline 4 (2-Channel Feshbach Schur-Complement Width, Breit-Wigner Resolvent & FGR Decay):
     For EVERY nonzero continuum coupling `V = (vRe, vIm) ≠ (0, 0)`, EVERY positive continuum
     density of states `ρ > 0`, and EVERY resonance center `E₀ : ℝ`, letting
     `Γ = 2 π |V|² ρ` and `τ = 1 / Γ`:
-    1. `0 < Γ`, `0 < τ`, and `Γ * τ = 1` (strictly finite lifetime).
-    2. `|a(0)|² = 1`, `0 < |a(t)|² = exp(-Γ t) < 1` for EVERY `t > 0`, strict monotone decay
-       `t₁ < t₂ → |a(t₂)|² < |a(t₁)|²`, and arbitrary late-time depletion
-       `∀ ε > 0, ∃ t₀ > 0, ∀ t ≥ t₀, |a(t)|² < ε` (no permanent `ℓ²` bound pole survives).
-    3. Exact Lorentzian Feshbach line-shape: `ρ_L(E) > 0` everywhere, unique finite peak
+    1. `0 < Γ`, `0 < τ`, and `Γ * τ = 1` (strictly finite FGR lifetime).
+    2. Exact algebraic properties of the Markovian FGR exponential profile `|a(t)|² = exp(-Γ t)`:
+       `|a(0)|² = 1`, `0 < |a(t)|² < 1` for EVERY `t > 0`, strict monotone decay
+       `t₁ < t₂ → |a(t₂)|² < |a(t₁)|²`, and depletion below every `ε > 0` for large `t`.
+    3. Exact Lorentzian Breit-Wigner line-shape: `ρ_L(E) > 0` everywhere, unique finite peak
        `ρ_L(E₀) = 2 / (π Γ)` (`ρ_L(E) ≤ ρ_L(E₀)` with strict `<` for `E ≠ E₀`), and exact
-       half-maximum at `E₀ ± Γ / 2` certifying `FWHM = Γ`. -/
+       half-maximum at `E₀ ± Γ / 2` certifying `FWHM = Γ`.
+    4. First-principles 2-channel Feshbach Schur-complement derivation for EVERY continuum energy
+       `E_c : ℝ`, broadening `η > 0`, and real energy `E : ℝ`:
+       - Exact self-energy inversion `((E - E_c) + i η) · Σ(E) = |V|²`,
+       - Exact `2 × 2` resolvent determinant factorization
+         `(E - E_0)(E - E_c + i η) - |V|² = (E - E_c + i η) · ((E - E_0) - Σ(E))`,
+       - Exact FGR width identity `Γ_Schur(E) = -2 Im Σ(E) = 2 π |V|² ρ_c(E) > 0`,
+       - Strict real-axis denominator lower bound `buCNormSq ((E - E_0) - Σ(E)) ≥ (Γ_Schur(E) / 2)²`
+         forcing `((E - E_0) - Σ(E)) ≠ 0` on the real axis in the broadened 2-channel model.
+    5. Exact Breit-Wigner Green's function inversion `((E - E_0) + i Γ / 2) · G_00(E) = 1` and
+       spectral-density identity `-(1 / π) Im G_00(E) = ρ_L(E)`.
+    (The literal infinite-lattice 4D `{3,4,3,4}` / Bethe-cavity continuum resolvent `G_c(E + i 0^+)`
+    and non-Markovian Dyson-Volterra survival curve are verified numerically in Rust Tier B.) -/
 theorem thm_bu_feshbach_resonance_width_positivity
     (vRe vIm rho E0 : ℝ) (hV : vRe ≠ 0 ∨ vIm ≠ 0) (hRho : 0 < rho) :
     let Γ := buFeshbachGamma vRe vIm rho
@@ -875,7 +1044,21 @@ theorem thm_bu_feshbach_resonance_width_positivity
      (∀ E : ℝ, buLorentzianDos E E0 Γ ≤ buLorentzianDos E0 E0 Γ) ∧
      (∀ E : ℝ, E ≠ E0 → buLorentzianDos E E0 Γ < buLorentzianDos E0 E0 Γ) ∧
      buLorentzianDos (E0 + Γ / 2) E0 Γ = (1 / 2) * buLorentzianDos E0 E0 Γ ∧
-     buLorentzianDos (E0 - Γ / 2) E0 Γ = (1 / 2) * buLorentzianDos E0 E0 Γ) := by
+     buLorentzianDos (E0 - Γ / 2) E0 Γ = (1 / 2) * buLorentzianDos E0 E0 Γ) ∧
+    (∀ (E Ec eta : ℝ), 0 < eta →
+      buCMul ⟨E - Ec, eta⟩ (buFeshbachSelfEnergy vRe vIm E Ec eta) =
+        ⟨vRe ^ 2 + vIm ^ 2, 0⟩ ∧
+      buCSub (buCMul ⟨E - E0, 0⟩ ⟨E - Ec, eta⟩) ⟨vRe ^ 2 + vIm ^ 2, 0⟩ =
+        buCMul ⟨E - Ec, eta⟩ (buFeshbachDenom vRe vIm E E0 Ec eta) ∧
+      buSchurGamma vRe vIm E Ec eta =
+        buFeshbachGamma vRe vIm (buContinuumDos E Ec eta) ∧
+      0 < buSchurGamma vRe vIm E Ec eta ∧
+      (buSchurGamma vRe vIm E Ec eta / 2) ^ 2 ≤
+        buCNormSq (buFeshbachDenom vRe vIm E E0 Ec eta) ∧
+      buFeshbachDenom vRe vIm E E0 Ec eta ≠ buCZero) ∧
+    (∀ E : ℝ,
+      buCMul ⟨E - E0, Γ / 2⟩ (buBreitWignerG E E0 Γ) = buCOne ∧
+      -(1 / Real.pi) * (buBreitWignerG E E0 Γ).im = buLorentzianDos E E0 Γ) := by
   dsimp only
   have hVSqPos : 0 < vRe ^ 2 + vIm ^ 2 := by
     rcases hV with hRe | hIm
@@ -910,7 +1093,7 @@ theorem thm_bu_feshbach_resonance_width_positivity
       rw [hCancel2, hMul]
     exact mul_right_cancel₀ h2PiNe hEq2
   refine ⟨⟨hGammaPos, div_pos (by norm_num) hGammaPos, ?_⟩,
-    ⟨?_, ?_, ?_, ?_⟩, ⟨?_, hPeak, ?_, ?_, ?_, ?_⟩⟩
+    ⟨?_, ?_, ?_, ?_⟩, ⟨?_, hPeak, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · unfold buLifetime
     exact mul_one_div_cancel hGammaNe
   · unfold buSurvivalProb
@@ -992,6 +1175,107 @@ theorem thm_bu_feshbach_resonance_width_positivity
           = ((Γ / (2 * Real.pi)) / (Γ / 2) ^ 2) * (Γ / 2) ^ 2 :=
             (div_mul_cancel₀ _ hDenNe).symm
       _ = 1 / 2 * (Γ / (2 * Real.pi) / (Γ / 2) ^ 2) * (2 * (Γ / 2) ^ 2) := by ring
+  · intro E Ec eta hEta
+    have hDenPos : 0 < (E - Ec) ^ 2 + eta ^ 2 := by positivity
+    have hDenNe : (E - Ec) ^ 2 + eta ^ 2 ≠ 0 := ne_of_gt hDenPos
+    have hSelfInv :
+        buCMul ⟨E - Ec, eta⟩ (buFeshbachSelfEnergy vRe vIm E Ec eta) =
+          ⟨vRe ^ 2 + vIm ^ 2, 0⟩ := by
+      apply buC_ext
+      · unfold buCMul buFeshbachSelfEnergy
+        dsimp only
+        have hAlg :
+            (E - Ec) * ((vRe ^ 2 + vIm ^ 2) * (E - Ec) / ((E - Ec) ^ 2 + eta ^ 2)) -
+              eta * (-((vRe ^ 2 + vIm ^ 2) * eta) / ((E - Ec) ^ 2 + eta ^ 2)) =
+              (vRe ^ 2 + vIm ^ 2) *
+                (((E - Ec) ^ 2 + eta ^ 2) / ((E - Ec) ^ 2 + eta ^ 2)) := by
+          ring
+        rw [hAlg, div_self hDenNe, mul_one]
+      · unfold buCMul buFeshbachSelfEnergy
+        dsimp only
+        ring
+    have hDetFac :
+        buCSub (buCMul ⟨E - E0, 0⟩ ⟨E - Ec, eta⟩) ⟨vRe ^ 2 + vIm ^ 2, 0⟩ =
+          buCMul ⟨E - Ec, eta⟩ (buFeshbachDenom vRe vIm E E0 Ec eta) := by
+      have hDist :
+          buCMul ⟨E - Ec, eta⟩ (buFeshbachDenom vRe vIm E E0 Ec eta) =
+            buCSub (buCMul ⟨E - E0, 0⟩ ⟨E - Ec, eta⟩)
+              (buCMul ⟨E - Ec, eta⟩ (buFeshbachSelfEnergy vRe vIm E Ec eta)) := by
+        unfold buFeshbachDenom
+        apply buC_ext <;> (unfold buCMul buCSub; dsimp only; ring)
+      rw [hDist, hSelfInv]
+    have hSchurEq :
+        buSchurGamma vRe vIm E Ec eta =
+          buFeshbachGamma vRe vIm (buContinuumDos E Ec eta) := by
+      unfold buSchurGamma buFeshbachSelfEnergy buFeshbachGamma buContinuumDos
+      dsimp only
+      have hPiCancel : Real.pi * (eta / Real.pi) = eta := mul_div_cancel₀ eta hPiNe
+      calc
+        -2 * (-((vRe ^ 2 + vIm ^ 2) * eta) / ((E - Ec) ^ 2 + eta ^ 2))
+            = 2 * (vRe ^ 2 + vIm ^ 2) * eta / ((E - Ec) ^ 2 + eta ^ 2) := by ring
+        _ = 2 * (vRe ^ 2 + vIm ^ 2) * (Real.pi * (eta / Real.pi)) /
+              ((E - Ec) ^ 2 + eta ^ 2) := by rw [hPiCancel]
+        _ = 2 * Real.pi * (vRe ^ 2 + vIm ^ 2) *
+              (eta / Real.pi / ((E - Ec) ^ 2 + eta ^ 2)) := by ring
+    have hContPos : 0 < buContinuumDos E Ec eta := by
+      unfold buContinuumDos
+      positivity
+    have hSchurPos : 0 < buSchurGamma vRe vIm E Ec eta := by
+      rw [hSchurEq]
+      unfold buFeshbachGamma
+      positivity
+    have hImEq :
+        (buFeshbachDenom vRe vIm E E0 Ec eta).im =
+          buSchurGamma vRe vIm E Ec eta / 2 := by
+      unfold buFeshbachDenom buCSub buSchurGamma
+      dsimp only
+      ring
+    have hNormGe :
+        (buSchurGamma vRe vIm E Ec eta / 2) ^ 2 ≤
+          buCNormSq (buFeshbachDenom vRe vIm E E0 Ec eta) := by
+      unfold buCNormSq
+      rw [hImEq]
+      nlinarith [sq_nonneg (buFeshbachDenom vRe vIm E E0 Ec eta).re]
+    have hDenomNe : buFeshbachDenom vRe vIm E E0 Ec eta ≠ buCZero := by
+      intro hZ
+      have hHalfPos : 0 < (buSchurGamma vRe vIm E Ec eta / 2) ^ 2 := by positivity
+      have hNormPos : 0 < buCNormSq (buFeshbachDenom vRe vIm E E0 Ec eta) := by linarith
+      rw [hZ] at hNormPos
+      unfold buCNormSq buCZero at hNormPos
+      dsimp only at hNormPos
+      norm_num at hNormPos
+    exact ⟨hSelfInv, hDetFac, hSchurEq, hSchurPos, hNormGe, hDenomNe⟩
+  · intro E
+    have hDenPos : 0 < (E - E0) ^ 2 + (Γ / 2) ^ 2 := by positivity
+    have hDenNe : (E - E0) ^ 2 + (Γ / 2) ^ 2 ≠ 0 := ne_of_gt hDenPos
+    have h2PiNe : 2 * Real.pi ≠ 0 := mul_ne_zero (by norm_num) hPiNe
+    refine ⟨?_, ?_⟩
+    · apply buC_ext
+      · unfold buCMul buBreitWignerG buCOne
+        dsimp only
+        have hAlg :
+            (E - E0) * ((E - E0) / ((E - E0) ^ 2 + (Γ / 2) ^ 2)) -
+              Γ / 2 * (-(Γ / 2) / ((E - E0) ^ 2 + (Γ / 2) ^ 2)) =
+              ((E - E0) ^ 2 + (Γ / 2) ^ 2) / ((E - E0) ^ 2 + (Γ / 2) ^ 2) := by
+          ring
+        rw [hAlg, div_self hDenNe]
+      · unfold buCMul buBreitWignerG buCOne
+        dsimp only
+        ring
+    · unfold buBreitWignerG buLorentzianDos
+      dsimp only
+      have hNum : (1 / Real.pi) * (Γ / 2) = Γ / (2 * Real.pi) := by
+        apply mul_right_cancel₀ h2PiNe
+        calc
+          (1 / Real.pi) * (Γ / 2) * (2 * Real.pi)
+              = ((1 / Real.pi) * Real.pi) * Γ := by ring
+          _ = 1 * Γ := by rw [div_mul_cancel₀ 1 hPiNe]
+          _ = Γ := one_mul Γ
+          _ = Γ / (2 * Real.pi) * (2 * Real.pi) := (div_mul_cancel₀ Γ h2PiNe).symm
+      calc
+        -(1 / Real.pi) * (-(Γ / 2) / ((E - E0) ^ 2 + (Γ / 2) ^ 2))
+            = ((1 / Real.pi) * (Γ / 2)) / ((E - E0) ^ 2 + (Γ / 2) ^ 2) := by ring
+        _ = (Γ / (2 * Real.pi)) / ((E - E0) ^ 2 + (Γ / 2) ^ 2) := by rw [hNum]
 
 /-! ## Section 5 (Headline 5): Minimal `GF(3)` (`ZMod 3`) Dynamical Link-Register Extension -/
 
@@ -1063,17 +1347,8 @@ private theorem bu_fin4_cases (v : Fin 4) : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 
         | zero => exact Or.inr (Or.inr (Or.inr rfl))
         | succ _ => omega
 
-private theorem bu_fin2_cases (i : Fin 2) : i = 0 ∨ i = 1 := by
-  rcases i with ⟨k, hk⟩
-  cases k with
-  | zero => exact Or.inl rfl
-  | succ k1 =>
-    cases k1 with
-    | zero => exact Or.inr rfl
-    | succ _ => omega
-
-/-- Headline 5 (Minimal `GF(3)` Dynamical Link-Register Extension: Unitarity, Exact Local Gauss
-    Invariance & Nonzero Single-Particle Transverse Plaquette Transport):
+/-- Headline 5 (Minimal Discrete `GF(3)` Dynamical Link-Register Extension: Unitarity, Exact Local
+    Gauss Invariance & Nonzero Single-Particle Transverse Plaquette Transport):
     1. Exact compact-plaquette divergence neutrality `∑_{v : Fin 4} (div E)_v = 0 (mod 3)`.
     2. Exact local `GF(3)` Gauss-law invariance at ALL 4 vertices `v : Fin 4` under EVERY covariant
        single-particle edge hop `(e, E) ↦ (nextVert e, shiftLink E e (-1))` AND under EVERY magnetic
@@ -1082,7 +1357,10 @@ private theorem bu_fin2_cases (i : Fin 2) : i = 0 ∨ i = 1 := by
     4. Exact physical Gauss-zero (`G_v = 0` at all 4 vertices) transverse corner transport
        `0 → 1 → 2` (horizontal edge `0`, then transverse edge `1`) from `E₀ = (0,0,0,0)` to
        `E₂ = (2,2,0,0)` with 2-step amplitude `(-i sin α)² = -sin² α` and strictly positive
-       transverse transition probability `sin⁴ α > 0` for every `0 < α < π` (`= 1 / 16` at `α = π / 6`). -/
+       transverse transition probability `sin⁴ α > 0` for every `0 < α < π` (`= 1 / 16` at `α = π / 6`).
+    (Scope distinction: a discrete `ℤ₃` gauge theory in 3+1D sits in a gapped topological or confined
+    phase; gapless linear spin-1 Maxwell dispersion `ω_T(q) = c₁ |q|` belongs to the separate
+    linearized continuous `U(1)` lattice Maxwell control in Rust Tier B.) -/
 theorem thm_bu_dynamical_link_minimal_extension :
     (∀ E : Fin 4 → ZMod 3, (∑ v : Fin 4, buVertexDiv E v) = 0) ∧
     (∀ (qBg : Fin 4 → ZMod 3) (e : Fin 4) (E : Fin 4 → ZMod 3) (v : Fin 4),

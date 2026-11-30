@@ -133,12 +133,13 @@ fn has_negative_zero_token(json: &str) -> bool {
 }
 
 // =================================================================================================
-// PART 1: {3,4,3,4} EXPONENTIAL-PLATEAU INFLATION: EXACT SLOW-ROLL + KLEIN-GORDON BACKGROUND ODE
+// PART 1: PHENOMENOLOGICAL STAROBINSKY / EXPONENTIAL-PLATEAU INFLATION: SLOW-ROLL + KLEIN-GORDON ODE
 // =================================================================================================
 //
 // Potential in reduced Planck units (M_Pl = 1):
 //   V(phi) = V_0 (1 - exp(-beta phi))^2,   beta = alpha_s * sqrt(2/3),
-// where alpha_s = 1 is canonical Starobinsky R + R^2 / {3,4,3,4} plateau inflation.
+// where alpha_s = 1 is canonical Starobinsky R + R^2 exponential-plateau inflation (phenomenological
+// benchmark; bare potential derivation from U remains open at Tier C).
 //
 // Exact Friedmann-Klein-Gordon background ODE in e-fold time N = ln(a / a_init):
 //   d(phi)/dN = v,
@@ -537,6 +538,9 @@ struct CmbFisherResult {
     phase_marginalized_95cl_upper: f64,
     null_control_a_hat: f64,
     null_control_delta_chi2: f64,
+    running_bias_control_alpha_s: f64,
+    running_bias_control_a_hat: f64,
+    running_bias_control_delta_chi2: f64,
     injected_a_true: f64,
     injected_phi_true: f64,
     injected_a_hat: f64,
@@ -605,9 +609,10 @@ fn run_cmb_fisher_forecast(
     let a_95cl_rayleigh = 5.991_464_5_f64.sqrt() * a_1sig_rms;
 
     // Exact phase-profile scan over phi in [0, 2 pi) using 3x3 Fisher matrix (ln A_s, n_s, A_log)
+    // and true Bayesian phase marginalization of L(A) = (1 / 2pi) int_0^{2pi} exp(-A^2 / (2 sigma(phi)^2)) dphi.
     let mut sig_min = f64::INFINITY;
     let mut sig_max = 0.0_f64;
-    let mut inv_sig2_sum = 0.0_f64;
+    let mut sigmas = Vec::with_capacity(n_phases);
     for j in 0..n_phases {
         let phi = (2.0 * PI) * (j as f64) / (n_phases as f64);
         let c_p = phi.cos();
@@ -634,12 +639,41 @@ fn run_cmb_fisher_forecast(
         let sig_a = cov3[2][2].sqrt();
         sig_min = sig_min.min(sig_a);
         sig_max = sig_max.max(sig_a);
-        inv_sig2_sum += 1.0 / (sig_a * sig_a);
+        sigmas.push(sig_a);
     }
     let z_95_1d = 1.959_963_984_54_f64;
-    // Phase-averaged effective 2D Rayleigh ceiling from marginalized precision
-    let sig_eff_phase = (1.0 / (inv_sig2_sum / (n_phases as f64))).sqrt();
-    let phase_marg_95cl = 5.991_464_5_f64.sqrt() * sig_eff_phase;
+    let eval_l = |a: f64| -> f64 {
+        let mut s = 0.0_f64;
+        for &sig in &sigmas {
+            let r = a / sig;
+            s += (-0.5 * r * r).exp();
+        }
+        s / (sigmas.len() as f64)
+    };
+    // Exact normalizing integral int_0^{inf} L(A) dA = sqrt(pi / 2) * mean(sigma(phi)) by Tonelli/Fubini
+    let mean_sig = sigmas.iter().sum::<f64>() / (sigmas.len() as f64);
+    let z_tot = (0.5 * PI).sqrt() * mean_sig;
+    let int_l = |a_hi: f64| -> f64 {
+        let n_a = 128usize;
+        let h = a_hi / (n_a as f64);
+        let mut sum = eval_l(0.0) + eval_l(a_hi);
+        for i in 1..n_a {
+            let w = if i % 2 == 1 { 4.0 } else { 2.0 };
+            sum += w * eval_l((i as f64) * h);
+        }
+        sum * h / 3.0
+    };
+    let mut lo = z_95_1d * sig_min * 0.999;
+    let mut hi = z_95_1d * sig_max * 1.001;
+    for _ in 0..56 {
+        let mid = 0.5 * (lo + hi);
+        if int_l(mid) / z_tot < 0.95 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let phase_marg_95cl = 0.5 * (lo + hi);
 
     // Exact 2x2 smooth baseline block inverse for marginalized Delta chi^2
     let det2 = f4[0][0] * f4[1][1] - f4[0][1] * f4[1][0];
@@ -690,7 +724,47 @@ fn run_cmb_fisher_forecast(
         (a_hat, phi_hat, dchi2)
     };
 
+    // Smooth non-oscillatory spectral-running bias control: d_l = 0.5 * alpha_s * x_k^2
+    let eval_running_bias = |alpha_s_run: f64| -> (f64, f64) {
+        let mut b4 = [0.0_f64; 4];
+        let mut s_dd = 0.0_f64;
+        for i in 0..x_cache.len() {
+            let x_k = x_cache[i];
+            let w_l = w_cache[i];
+            let d_l = 0.5 * alpha_s_run * x_k * x_k;
+            s_dd += w_l * d_l * d_l;
+            let basis = [
+                1.0,
+                x_k,
+                w_proj * (omega_log * x_k).cos(),
+                w_proj * (omega_log * x_k).sin(),
+            ];
+            for a in 0..4 {
+                b4[a] += w_l * basis[a] * d_l;
+            }
+        }
+        let mut th = [0.0_f64; 4];
+        for a in 0..4 {
+            for b in 0..4 {
+                th[a] += cov4[a][b] * b4[b];
+            }
+        }
+        let a_hat = (th[2] * th[2] + th[3] * th[3]).sqrt();
+        let th_null = [
+            inv2[0][0] * b4[0] + inv2[0][1] * b4[1],
+            inv2[1][0] * b4[0] + inv2[1][1] * b4[1],
+        ];
+        let fit_null = th_null[0] * b4[0] + th_null[1] * b4[1];
+        let fit_full = th[0] * b4[0] + th[1] * b4[1] + th[2] * b4[2] + th[3] * b4[3];
+        let chi2_null = (s_dd - fit_null).max(0.0);
+        let chi2_full = (s_dd - fit_full).max(0.0);
+        let dchi2 = (chi2_null - chi2_full).max(0.0);
+        (a_hat, dchi2)
+    };
+
     let (null_a_hat, _, null_dchi2) = eval_synthetic(0.0, 0.0);
+    let run_alpha_s = -6.4e-4_f64;
+    let (run_a_hat, run_dchi2) = eval_running_bias(run_alpha_s);
     let inj_a = 0.015_f64;
     let inj_phi = 0.70_f64;
     let (inj_a_hat, inj_phi_hat, inj_dchi2) = eval_synthetic(inj_a, inj_phi);
@@ -720,6 +794,9 @@ fn run_cmb_fisher_forecast(
         phase_marginalized_95cl_upper: phase_marg_95cl,
         null_control_a_hat: null_a_hat,
         null_control_delta_chi2: null_dchi2,
+        running_bias_control_alpha_s: run_alpha_s,
+        running_bias_control_a_hat: run_a_hat,
+        running_bias_control_delta_chi2: run_dchi2,
         injected_a_true: inj_a,
         injected_phi_true: inj_phi,
         injected_a_hat: inj_a_hat,
@@ -741,19 +818,25 @@ struct SmFermion {
     is_e_or_mu: bool,
 }
 
+// Synchronized to PDG 2026 summary table values in code/data/physical-constants.ts
+const M_TOP_GEV: f64 = 172.6036;
+const M_Z_GEV: f64 = 91.1879;
+const V_HIGGS_GEV: f64 = 246.21965;
+const M_NEUTRON_GEV: f64 = 0.939_565_42;
+
 const SM_FERMIONS: [SmFermion; 12] = [
-    SmFermion { mass_gev: 172.69,   nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 4.18,     nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 1.27,     nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 0.0934,   nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 0.00467,  nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 0.00216,  nc: 3.0, is_quark: true,  is_e_or_mu: false },
-    SmFermion { mass_gev: 1.77686,  nc: 1.0, is_quark: false, is_e_or_mu: false },
-    SmFermion { mass_gev: 0.105658, nc: 1.0, is_quark: false, is_e_or_mu: true  },
-    SmFermion { mass_gev: 0.000511, nc: 1.0, is_quark: false, is_e_or_mu: true  },
-    SmFermion { mass_gev: 0.0,      nc: 1.0, is_quark: false, is_e_or_mu: false },
-    SmFermion { mass_gev: 0.0,      nc: 1.0, is_quark: false, is_e_or_mu: false },
-    SmFermion { mass_gev: 0.0,      nc: 1.0, is_quark: false, is_e_or_mu: false },
+    SmFermion { mass_gev: M_TOP_GEV,   nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 4.186,       nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 1.2729,      nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 0.0929,      nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 0.00470,     nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 0.00216,     nc: 3.0, is_quark: true,  is_e_or_mu: false },
+    SmFermion { mass_gev: 1.77693,     nc: 1.0, is_quark: false, is_e_or_mu: false },
+    SmFermion { mass_gev: 0.10565838,  nc: 1.0, is_quark: false, is_e_or_mu: true  },
+    SmFermion { mass_gev: 0.00051100,  nc: 1.0, is_quark: false, is_e_or_mu: true  },
+    SmFermion { mass_gev: 0.0,         nc: 1.0, is_quark: false, is_e_or_mu: false },
+    SmFermion { mass_gev: 0.0,         nc: 1.0, is_quark: false, is_e_or_mu: false },
+    SmFermion { mass_gev: 0.0,         nc: 1.0, is_quark: false, is_e_or_mu: false },
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -807,8 +890,18 @@ impl DmCouplings {
     }
 }
 
-/// Scaled modified Bessel function exp(x) * K_2(x) via midpoint quadrature (~14-digit accuracy).
+/// Scaled modified Bessel function exp(x) * K_2(x) (~12-14 digit accuracy).
 fn exp_x_bessel_k2(x: f64) -> f64 {
+    if x >= 40.0 {
+        let ix = 1.0 / x;
+        let ix2 = ix * ix;
+        return (PI / (2.0 * x)).sqrt()
+            * (1.0
+                + 1.875 * ix
+                + (105.0 / 128.0) * ix2
+                - (315.0 / 1024.0) * ix2 * ix
+                + (10395.0 / 32768.0) * ix2 * ix2);
+    }
     let t_max = ((42.0 / x) + 1.0).acosh().max(1.5).min(6.0);
     let n_q = 48usize;
     let dt = t_max / (n_q as f64);
@@ -867,18 +960,17 @@ fn zprime_width_and_br(
     (gamma_tot, br_ee_mumu, br_inv)
 }
 
-fn sigma_v_rel_axial(
+fn sigma_v_rel_axial_with_gamma(
     m_dm: f64,
     s: f64,
     couplings: DmCouplings,
     lam_gev: f64,
-    n_fl: f64,
+    gamma_zprime: f64,
     use_mediator: bool,
 ) -> f64 {
     let m2 = lam_gev * lam_gev;
     let prop_inv2 = if use_mediator {
-        let (g, _, _) = zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, false);
-        1.0 / ((s - m2) * (s - m2) + m2 * g * g)
+        1.0 / ((s - m2) * (s - m2) + m2 * gamma_zprime * gamma_zprime)
     } else {
         1.0 / (m2 * m2)
     };
@@ -905,7 +997,7 @@ fn sigma_v_rel_axial(
     tot
 }
 
-fn sigma_v_rel_vector(
+fn sigma_v_rel_axial(
     m_dm: f64,
     s: f64,
     couplings: DmCouplings,
@@ -913,10 +1005,25 @@ fn sigma_v_rel_vector(
     n_fl: f64,
     use_mediator: bool,
 ) -> f64 {
+    let gamma = if use_mediator {
+        zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, false).0
+    } else {
+        0.0
+    };
+    sigma_v_rel_axial_with_gamma(m_dm, s, couplings, lam_gev, gamma, use_mediator)
+}
+
+fn sigma_v_rel_vector_with_gamma(
+    m_dm: f64,
+    s: f64,
+    couplings: DmCouplings,
+    lam_gev: f64,
+    gamma_zprime: f64,
+    use_mediator: bool,
+) -> f64 {
     let m2 = lam_gev * lam_gev;
     let prop_inv2 = if use_mediator {
-        let (g, _, _) = zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, true);
-        1.0 / ((s - m2) * (s - m2) + m2 * g * g)
+        1.0 / ((s - m2) * (s - m2) + m2 * gamma_zprime * gamma_zprime)
     } else {
         1.0 / (m2 * m2)
     };
@@ -939,6 +1046,8 @@ fn sigma_v_rel_vector(
     tot
 }
 
+/// Composite 4-point Gauss-Legendre thermal average with Breit-Wigner tangent substitution
+/// u = u_res + w_u tan(theta) across narrow s-channel resonances and u = t^2 near u = 0.
 fn thermal_avg_sigma_v(
     m_dm: f64,
     x: f64,
@@ -947,26 +1056,105 @@ fn thermal_avg_sigma_v(
     lam_gev: f64,
     n_fl: f64,
     use_mediator: bool,
-    n_q: usize,
+    n_panels: usize,
 ) -> f64 {
-    let u_max = 20.0_f64;
-    let du = u_max / (n_q as f64);
-    let mut num = 0.0_f64;
-    let mut den = 0.0_f64;
+    const GL4_X: [f64; 4] = [
+        -0.861_136_311_594_052_6,
+        -0.339_981_043_584_856_3,
+        0.339_981_043_584_856_3,
+        0.861_136_311_594_052_6,
+    ];
+    const GL4_W: [f64; 4] = [
+        0.347_854_845_137_453_8,
+        0.652_145_154_862_546_1,
+        0.652_145_154_862_546_1,
+        0.347_854_845_137_453_8,
+    ];
+
+    let u_max = 28.0_f64;
     let is_vec = portal_kind.is_vector();
-    for i in 0..n_q {
-        let u = (i as f64 + 0.5) * du;
-        let w = u.sqrt() * (-u).exp();
+    let gamma = if use_mediator {
+        zprime_width_and_br(lam_gev, m_dm, n_fl, couplings, is_vec).0
+    } else {
+        0.0
+    };
+    let u_res = x * ((lam_gev * lam_gev) / (4.0 * m_dm * m_dm) - 1.0);
+    let w_u = x * (lam_gev * gamma) / (4.0 * m_dm * m_dm);
+    let den_exact = 0.5 * PI.sqrt();
+
+    let eval_sv_u = |u: f64| -> f64 {
         let s = 4.0 * m_dm * m_dm * (1.0 + u / x);
-        let sv = if is_vec {
-            sigma_v_rel_vector(m_dm, s, couplings, lam_gev, n_fl, use_mediator)
+        if is_vec {
+            sigma_v_rel_vector_with_gamma(m_dm, s, couplings, lam_gev, gamma, use_mediator)
         } else {
-            sigma_v_rel_axial(m_dm, s, couplings, lam_gev, n_fl, use_mediator)
-        };
-        num += w * sv;
-        den += w;
-    }
-    num / den
+            sigma_v_rel_axial_with_gamma(m_dm, s, couplings, lam_gev, gamma, use_mediator)
+        }
+    };
+
+    let int_sqrt_gl4 = |u_lo: f64, u_hi: f64, panels: usize| -> f64 {
+        if u_hi <= u_lo {
+            return 0.0;
+        }
+        let t_lo = u_lo.sqrt();
+        let t_hi = u_hi.sqrt();
+        let dt = (t_hi - t_lo) / (panels as f64);
+        let mut sum = 0.0_f64;
+        for p in 0..panels {
+            let a = t_lo + (p as f64) * dt;
+            let mid = a + 0.5 * dt;
+            let half = 0.5 * dt;
+            for k in 0..4 {
+                let t = mid + half * GL4_X[k];
+                let u = t * t;
+                sum += half * GL4_W[k] * (2.0 * t * t * (-u).exp() * eval_sv_u(u));
+            }
+        }
+        sum
+    };
+
+    let int_bw_gl4 = |u_lo: f64, u_hi: f64, panels: usize| -> f64 {
+        if u_hi <= u_lo {
+            return 0.0;
+        }
+        let th_lo = ((u_lo - u_res) / w_u).atan();
+        let th_hi = ((u_hi - u_res) / w_u).atan();
+        let dth = (th_hi - th_lo) / (panels as f64);
+        let mut sum = 0.0_f64;
+        for p in 0..panels {
+            let a = th_lo + (p as f64) * dth;
+            let mid = a + 0.5 * dth;
+            let half = 0.5 * dth;
+            for k in 0..4 {
+                let th = mid + half * GL4_X[k];
+                let tan_th = th.tan();
+                let u = u_res + w_u * tan_th;
+                if u <= 0.0 {
+                    continue;
+                }
+                let jac = w_u * (1.0 + tan_th * tan_th);
+                sum += half * GL4_W[k] * (u.sqrt() * (-u).exp() * eval_sv_u(u) * jac);
+            }
+        }
+        sum
+    };
+
+    let num = if use_mediator && w_u > 0.0 && u_res + 4.0 * w_u > 0.0 && u_res - 4.0 * w_u < u_max {
+        let u_a = (u_res - 4.0 * w_u).max(0.0);
+        let u_b = (u_res + 4.0 * w_u).min(u_max);
+        let p_side = (n_panels / 2).max(4);
+        let mut acc = 0.0_f64;
+        if u_a > 0.0 {
+            acc += int_sqrt_gl4(0.0, u_a, p_side);
+        }
+        acc += int_bw_gl4(u_a, u_b, n_panels);
+        if u_b < u_max {
+            acc += int_sqrt_gl4(u_b, u_max, p_side);
+        }
+        acc
+    } else {
+        int_sqrt_gl4(0.0, u_max, n_panels)
+    };
+    num / den_exact
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -978,7 +1166,9 @@ struct BoltzmannOutcome {
     sigma_v_xf_cm3_s: f64,
 }
 
-/// Exact stiff-safe Lee-Weinberg / Griest-Seckel BDF2 thermal Boltzmann freeze-out ODE solver.
+/// Stiff-safe Lee-Weinberg / Griest-Seckel variable-step implicit BDF2 Boltzmann freeze-out ODE
+/// integrated in log-yield W(x) = ln Y(x) on a dense piecewise x-grid (uniform on [2, 60] across
+/// freeze-out, log-spaced on [60, 600]) with log-linear interpolation of ln <sigma v>(ln x).
 fn solve_boltzmann_ode(
     m_dm: f64,
     n_fl: f64,
@@ -1023,76 +1213,155 @@ fn solve_boltzmann_ode(
         }
     };
 
-    let y_tot_eq_fn = |x: f64| -> f64 {
-        if x > 700.0 {
-            return 0.0;
-        }
+    let w_tot_eq_fn = |x: f64| -> f64 {
         let (g_eff, _) = gs_weights(x);
-        (45.0 / (4.0 * PI * PI * PI * PI))
+        let pref = (45.0 / (4.0 * PI * PI * PI * PI))
             * (g_eff / g_star_s)
             * x
             * x
-            * exp_x_bessel_k2(x)
-            * (-x).exp()
+            * exp_x_bessel_k2(x);
+        pref.ln() - x
     };
 
     let u_min = 2.0_f64.ln();
     let u_max = 600.0_f64.ln();
-    const N_SV_TAB: usize = 32;
+    const N_SV_TAB: usize = 128;
     let du_tab = (u_max - u_min) / ((N_SV_TAB - 1) as f64);
     let mut sv_tab = [0.0_f64; N_SV_TAB];
+    let mut ln_sv_tab = [f64::NEG_INFINITY; N_SV_TAB];
     for i in 0..N_SV_TAB {
         let x_i = (u_min + (i as f64) * du_tab).exp();
-        sv_tab[i] =
-            thermal_avg_sigma_v(m_dm, x_i, portal_kind, couplings, lam_gev, n_fl, use_mediator, 40);
+        let sv = thermal_avg_sigma_v(
+            m_dm,
+            x_i,
+            portal_kind,
+            couplings,
+            lam_gev,
+            n_fl,
+            use_mediator,
+            12,
+        );
+        sv_tab[i] = sv;
+        if sv > 0.0 {
+            ln_sv_tab[i] = sv.ln();
+        }
     }
-    let eval_sv = |u: f64| -> f64 {
+    let eval_sv = |x: f64| -> f64 {
+        let u = x.ln();
         let t = ((u - u_min) / du_tab).clamp(0.0, (N_SV_TAB - 1) as f64);
         let idx = (t.floor() as usize).min(N_SV_TAB - 2);
         let f = t - (idx as f64);
-        sv_tab[idx] + f * (sv_tab[idx + 1] - sv_tab[idx])
+        if sv_tab[idx] > 0.0 && sv_tab[idx + 1] > 0.0 {
+            (ln_sv_tab[idx] + f * (ln_sv_tab[idx + 1] - ln_sv_tab[idx])).exp()
+        } else {
+            sv_tab[idx] + f * (sv_tab[idx + 1] - sv_tab[idx])
+        }
     };
 
-    let du = (u_max - u_min) / (n_steps as f64);
-    let mut y_prev = y_tot_eq_fn(2.0);
-    let mut y_cur = y_prev;
+    // Piecewise x-grid: 80% uniform steps on x in [2, 60] across freeze-out, 20% log-spaced on [60, 600]
+    let n_lin = ((4 * n_steps) / 5).max(40);
+    let n_log = n_steps.saturating_sub(n_lin).max(10);
+    let mut xs = Vec::with_capacity(n_lin + n_log + 1);
+    for i in 0..=n_lin {
+        xs.push(2.0 + 58.0 * (i as f64) / (n_lin as f64));
+    }
+    let log_span = (600.0_f64 / 60.0_f64).ln();
+    for j in 1..=n_log {
+        xs.push(60.0 * (log_span * (j as f64) / (n_log as f64)).exp());
+    }
+
+    let mut w_prev = w_tot_eq_fn(2.0);
+    let mut w_cur = w_prev;
+    let mut h_prev = xs[1] - xs[0];
     let mut x_freeze = 25.0_f64;
     let mut froze = false;
     let mut sv_xf = 0.0_f64;
+    let ln_freeze_thresh = 2.5_f64.ln();
 
-    for step in 1..=n_steps {
-        let u = u_min + (step as f64) * du;
-        let x = u.exp();
-        let sv_pair = eval_sv(u);
+    for step in 1..xs.len() {
+        let x = xs[step];
+        let h = x - xs[step - 1];
+        let sv_pair = eval_sv(x);
         let (_, co_fac) = gs_weights(x);
-        let sv_eff = co_fac * sv_pair;
-        let a_coeff = du * pref_ode * sv_eff / x;
-        let y_eq = y_tot_eq_fn(x);
-        let y_eq2 = y_eq * y_eq;
+        let k_coeff = h * pref_ode * (co_fac * sv_pair) / (x * x);
+        let w_eq = w_tot_eq_fn(x);
 
-        let y_next = if step >= 2 {
-            let b2 = 2.0 * y_cur - 0.5 * y_prev + a_coeff * y_eq2;
-            if b2 > 0.0 {
-                (2.0 * b2) / (1.5 + (2.25 + 4.0 * a_coeff * b2).sqrt())
-            } else {
-                let b1 = y_cur + a_coeff * y_eq2;
-                (2.0 * b1) / (1.0 + (1.0 + 4.0 * a_coeff * b1).sqrt())
-            }
+        let (a0, rhs) = if step >= 2 {
+            let rho = h / h_prev;
+            let alpha0 = (1.0 + 2.0 * rho) / (1.0 + rho);
+            let alpha1 = 1.0 + rho;
+            let alpha2 = (rho * rho) / (1.0 + rho);
+            (alpha0, alpha1 * w_cur - alpha2 * w_prev)
         } else {
-            let b1 = y_cur + a_coeff * y_eq2;
-            (2.0 * b1) / (1.0 + (1.0 + 4.0 * a_coeff * b1).sqrt())
+            (1.0, w_cur)
         };
 
-        if !froze && y_eq > 0.0 && y_next > 2.5 * y_eq {
+        // Solve F(w) = a0 * w - rhs + k_coeff * (e^w - e^{2 w_eq - w}) = 0.
+        // Root is strictly bracketed in [min(w_eq, rhs/a0), max(w_eq, rhs/a0)] with F'(w) > a0 > 0.
+        let w_b = rhs / a0;
+        let w_a = w_eq;
+        let mut w_lo = w_a.min(w_b);
+        let mut w_hi = w_a.max(w_b);
+
+        let w_next = if (w_b - w_a).abs() < 1e-15 {
+            w_a
+        } else {
+            let ka = 2.0 * k_coeff * w_a.exp();
+            let mut w = if ka > 1e-100 && w_b > w_a {
+                let arg = (rhs - a0 * w_a) / ka;
+                if arg < 1e100 {
+                    (w_a + arg.asinh()).clamp(w_lo, w_hi)
+                } else {
+                    w_b
+                }
+            } else {
+                w_b
+            };
+            for _ in 0..40 {
+                let ew = w.exp();
+                let d = 2.0 * (w_a - w);
+                let (diff, sum) = if d < 40.0 {
+                    let em1 = d.exp_m1();
+                    (-ew * em1, ew * (2.0 + em1))
+                } else {
+                    let e2 = (2.0 * w_a - w).exp();
+                    (ew - e2, ew + e2)
+                };
+                let fv = a0 * w - rhs + k_coeff * diff;
+                if fv.abs() < 1e-13 * (1.0 + rhs.abs()) {
+                    break;
+                }
+                if fv > 0.0 {
+                    w_hi = w;
+                } else {
+                    w_lo = w;
+                }
+                let dfv = a0 + k_coeff * sum;
+                let mut wn = w - fv / dfv;
+                if !(wn > w_lo && wn < w_hi) {
+                    wn = 0.5 * (w_lo + w_hi);
+                }
+                if (wn - w).abs() < 1e-13 * (1.0 + w.abs()) {
+                    w = wn;
+                    break;
+                }
+                w = wn;
+            }
+            w
+        };
+
+        if !froze && (w_next - w_eq) > ln_freeze_thresh {
             x_freeze = x;
             sv_xf = sv_pair;
             froze = true;
         }
 
-        y_prev = y_cur;
-        y_cur = y_next;
+        w_prev = w_cur;
+        w_cur = w_next;
+        h_prev = h;
     }
 
+    let y_cur = w_cur.exp();
     let omega_dm_h2 = S0_OVER_RHOC_H2_GEV_INV * m_dm * y_cur;
     let sv_cm3_s = sv_xf * GEV_M2_TO_CM2 * (C_KM_S * 1e5);
 
@@ -1132,13 +1401,15 @@ fn log_interp_table(x: f64, pts: &[(f64, f64)]) -> f64 {
 
 /// Published LZ 2024 (arXiv:2410.17036, 4.2 tonne-yr) 90% CL SD neutron limit (cm^2).
 fn lz2024_sd_neutron_limit_cm2(m_dm: f64) -> f64 {
-    const PTS: [(f64, f64); 6] = [
-        (50.0, 1.0e-42),
-        (100.0, 1.1e-42),
-        (265.0, 2.1e-42),
-        (480.0, 3.5e-42),
-        (1000.0, 7.0e-42),
-        (2000.0, 1.4e-41),
+    const PTS: [(f64, f64); 8] = [
+        (30.0, 4.3e-43),
+        (46.0, 3.7e-43),
+        (50.0, 3.8e-43),
+        (100.0, 4.7e-43),
+        (265.0, 9.2e-43),
+        (1000.0, 3.1e-42),
+        (3000.0, 9.1e-42),
+        (5000.0, 1.5e-41),
     ];
     if m_dm >= PTS[PTS.len() - 1].0 {
         let last = PTS[PTS.len() - 1];
@@ -1281,26 +1552,26 @@ fn eval_lhc_run2_constraints(
 
 fn eval_sigma_sd_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> f64 {
     let sum_delta_q = 0.84 - 0.43 - 0.04;
-    let mu_n = (0.93957 * m_dm) / (0.93957 + m_dm);
+    let mu_n = (M_NEUTRON_GEV * m_dm) / (M_NEUTRON_GEV + m_dm);
     let fac = c_a / (lam_gev * lam_gev);
     (3.0 / PI) * mu_n * mu_n * fac * fac * sum_delta_q * sum_delta_q * GEV_M2_TO_CM2
 }
 
 fn eval_sigma_si_1loop_cm2(m_dm: f64, c_a: f64, lam_gev: f64) -> (f64, f64) {
-    let y_top = 2.0_f64.sqrt() * 172.69 / 246.22;
-    let c_v_top = ((3.0 * y_top * y_top) / (8.0 * PI * PI)) * c_a * (lam_gev / 91.1876).ln();
+    let y_top = 2.0_f64.sqrt() * M_TOP_GEV / V_HIGGS_GEV;
+    let c_v_top = ((3.0 * y_top * y_top) / (8.0 * PI * PI)) * c_a * (lam_gev / M_Z_GEV).ln();
     let f_nuc_xe = (54.0 * 0.0376 - 77.0 * 0.5) / 131.0;
-    let mu_n = (0.93957 * m_dm) / (0.93957 + m_dm);
+    let mu_n = (M_NEUTRON_GEV * m_dm) / (M_NEUTRON_GEV + m_dm);
     let fac = (c_v_top * f_nuc_xe) / (lam_gev * lam_gev);
     let sigma_vec = (1.0 / PI) * mu_n * mu_n * fac * fac * GEV_M2_TO_CM2;
     (1e-6 * sigma_vec, sigma_vec)
 }
 
 fn eval_sigma_si_vector_cm2(m_dm: f64, c_v: f64, lam_gev: f64) -> (f64, f64) {
-    let mu_n = (0.93957 * m_dm) / (0.93957 + m_dm);
+    let mu_n = (M_NEUTRON_GEV * m_dm) / (M_NEUTRON_GEV + m_dm);
     let f_n_tree = (3.0 * c_v) / (lam_gev * lam_gev);
     let sigma_tree = (1.0 / PI) * mu_n * mu_n * f_n_tree * f_n_tree * GEV_M2_TO_CM2;
-    let f_n_box = (c_v * c_v * 0.93957 * m_dm) / (16.0 * PI * PI * lam_gev.powi(4));
+    let f_n_box = (c_v * c_v * M_NEUTRON_GEV * m_dm) / (16.0 * PI * PI * lam_gev.powi(4));
     let sigma_box = (1.0 / PI) * mu_n * mu_n * f_n_box * f_n_box * GEV_M2_TO_CM2;
     (sigma_tree, sigma_box)
 }
@@ -1605,7 +1876,7 @@ fn scan_dm_multiplet_spectrum(is_full: bool, num_threads: usize) -> DmSpectrumGr
     } else {
         vec![0.0, 175.0, 500.0]
     };
-    let ode_steps = if is_full { 150 } else { 80 };
+    let ode_steps = if is_full { 800 } else { 400 };
 
     // Each task: (is_doublet, m_dm, m_med, dm_kev)
     let mut tasks: Vec<(bool, f64, f64, f64)> = Vec::new();
@@ -1750,8 +2021,10 @@ struct EntropyEpoch {
     hubble_gev: f64,
     horizon_entropy_sh: f64,
     log10_horizon_entropy: f64,
-    matter_radiation_entropy_in_patch: f64,
-    log10_matter_radiation_entropy: f64,
+    instantaneous_hubble_rad_entropy: f64,
+    log10_instantaneous_hubble_rad_entropy: f64,
+    present_comoving_patch_rad_entropy: f64,
+    log10_present_comoving_patch_rad_entropy: f64,
     bekenstein_saturation_err: f64,
 }
 
@@ -1777,7 +2050,7 @@ fn build_cosmic_entropy_trajectory(h_inf_gev: f64) -> (Vec<EntropyEpoch>, f64, f
     let s0_gev3 = (2.0 * PI * PI / 45.0) * g_star_s0 * t_cmb0_gev.powi(3);
     // Comoving Hubble volume today (4 pi / 3) (1 / H_0)^3
     let v_h0_gev_m3 = (4.0 * PI / 3.0) / h0_gev.powi(3);
-    let s_rad_comoving_patch = s0_gev3 * v_h0_gev_m3; // ~ 2.9e88
+    let s_rad_comoving_patch = s0_gev3 * v_h0_gev_m3; // ~ 3.14e88
 
     let h_rad_of_t = |t_gev: f64, g_star: f64| -> f64 {
         (PI * PI * g_star / 90.0).sqrt() * t_gev * t_gev / M_PL_RED_GEV
@@ -1785,6 +2058,10 @@ fn build_cosmic_entropy_trajectory(h_inf_gev: f64) -> (Vec<EntropyEpoch>, f64, f
     let s_th_hubble = |t_gev: f64, g_star_s: f64, h_gev: f64| -> f64 {
         let s_dens = (2.0 * PI * PI / 45.0) * g_star_s * t_gev.powi(3);
         s_dens * (4.0 * PI / 3.0) / h_gev.powi(3)
+    };
+    let s_comoving_at = |t_gev: f64, g_star_s: f64, a_val: f64| -> f64 {
+        let s_dens = (2.0 * PI * PI / 45.0) * g_star_s * t_gev.powi(3);
+        s_dens * a_val.powi(3) * v_h0_gev_m3
     };
 
     let t_rh_gev = 1.0e12_f64;
@@ -1810,22 +2087,67 @@ fn build_cosmic_entropy_trajectory(h_inf_gev: f64) -> (Vec<EntropyEpoch>, f64, f
         (g_star_s0 / g_s).cbrt() * (t_cmb0_gev / t_gev)
     };
     let a_rh = a_of_t(t_rh_gev, 106.75);
+    let a_ew = a_of_t(t_ew_gev, 106.75);
+    let a_bbn = a_of_t(t_bbn_gev, 10.75);
     let a_inf = a_rh * (-55.0_f64).exp(); // 55 e-folds prior to reheating
 
-    let raw_epochs: [(&'static str, f64, f64, f64, f64); 7] = [
-        ("inflation_starobinsky_n55", a_inf, 0.0, h_inf_gev, 0.0),
-        ("reheating_1e12_gev", a_rh, t_rh_gev, h_rh_gev, s_th_hubble(t_rh_gev, 106.75, h_rh_gev)),
-        ("electroweak_160_gev", a_of_t(t_ew_gev, 106.75), t_ew_gev, h_ew_gev, s_th_hubble(t_ew_gev, 106.75, h_ew_gev)),
-        ("bbn_1_mev", a_of_t(t_bbn_gev, 10.75), t_bbn_gev, h_bbn_gev, s_th_hubble(t_bbn_gev, 10.75, h_bbn_gev)),
-        ("cmb_recombination_z1090", a_cmb, t_cmb_gev, h_cmb_gev, s_rad_comoving_patch),
-        ("present_epoch_z0", 1.0, t_cmb0_gev, h0_gev, s_rad_comoving_patch),
-        ("future_de_sitter_horizon", 1.0e10, 0.0, h_ds_gev, s_rad_comoving_patch),
+    // Report BOTH instantaneous Hubble-sphere radiation entropy and present-comoving-patch
+    // radiation entropy explicitly across all 7 epochs (eliminating any mid-table volume switch).
+    let raw_epochs: [(&'static str, f64, f64, f64, f64, f64); 7] = [
+        ("inflation_starobinsky_n55", a_inf, 0.0, h_inf_gev, 0.0, 0.0),
+        (
+            "reheating_1e12_gev",
+            a_rh,
+            t_rh_gev,
+            h_rh_gev,
+            s_th_hubble(t_rh_gev, 106.75, h_rh_gev),
+            s_comoving_at(t_rh_gev, 106.75, a_rh),
+        ),
+        (
+            "electroweak_160_gev",
+            a_ew,
+            t_ew_gev,
+            h_ew_gev,
+            s_th_hubble(t_ew_gev, 106.75, h_ew_gev),
+            s_comoving_at(t_ew_gev, 106.75, a_ew),
+        ),
+        (
+            "bbn_1_mev",
+            a_bbn,
+            t_bbn_gev,
+            h_bbn_gev,
+            s_th_hubble(t_bbn_gev, 10.75, h_bbn_gev),
+            s_comoving_at(t_bbn_gev, 10.75, a_bbn),
+        ),
+        (
+            "cmb_recombination_z1090",
+            a_cmb,
+            t_cmb_gev,
+            h_cmb_gev,
+            s_th_hubble(t_cmb_gev, g_star_s0, h_cmb_gev),
+            s_comoving_at(t_cmb_gev, g_star_s0, a_cmb),
+        ),
+        (
+            "present_epoch_z0",
+            1.0,
+            t_cmb0_gev,
+            h0_gev,
+            s_th_hubble(t_cmb0_gev, g_star_s0, h0_gev),
+            s_rad_comoving_patch,
+        ),
+        (
+            "future_de_sitter_horizon",
+            1.0e10,
+            0.0,
+            h_ds_gev,
+            0.0,
+            s_rad_comoving_patch,
+        ),
     ];
 
     let mut epochs = Vec::with_capacity(7);
-    for (name, a_val, t_val, h_val, s_mat) in raw_epochs {
+    for (name, a_val, t_val, h_val, s_inst, s_comov) in raw_epochs {
         let (sh, bek_err) = horizon_entropy_sh(h_val);
-        let s_m = if s_mat > 0.0 { s_mat } else { 1.0 };
         epochs.push(EntropyEpoch {
             epoch: name,
             scale_factor_a: a_val,
@@ -1833,8 +2155,14 @@ fn build_cosmic_entropy_trajectory(h_inf_gev: f64) -> (Vec<EntropyEpoch>, f64, f
             hubble_gev: h_val,
             horizon_entropy_sh: sh,
             log10_horizon_entropy: sh.log10(),
-            matter_radiation_entropy_in_patch: s_mat,
-            log10_matter_radiation_entropy: if s_mat > 0.0 { s_m.log10() } else { 0.0 },
+            instantaneous_hubble_rad_entropy: s_inst,
+            log10_instantaneous_hubble_rad_entropy: if s_inst > 0.0 { s_inst.log10() } else { 0.0 },
+            present_comoving_patch_rad_entropy: s_comov,
+            log10_present_comoving_patch_rad_entropy: if s_comov > 0.0 {
+                s_comov.log10()
+            } else {
+                0.0
+            },
             bekenstein_saturation_err: bek_err,
         });
     }
@@ -1987,6 +2315,21 @@ fn push_cmb_fisher_json(buf: &mut String, indent: &str, r: &CmbFisherResult) {
         indent,
         fmt_e(r.null_control_delta_chi2, 6)
     ));
+    buf.push_str(&format!(
+        "{}\"running_bias_control_alpha_s\": {},\n",
+        indent,
+        fmt_e(r.running_bias_control_alpha_s, 6)
+    ));
+    buf.push_str(&format!(
+        "{}\"running_bias_control_a_hat\": {},\n",
+        indent,
+        fmt_f(r.running_bias_control_a_hat, 6)
+    ));
+    buf.push_str(&format!(
+        "{}\"running_bias_control_delta_chi2\": {},\n",
+        indent,
+        fmt_f(r.running_bias_control_delta_chi2, 6)
+    ));
     buf.push_str(&format!("{}\"injected_a_true\": {},\n", indent, fmt_f(r.injected_a_true, 6)));
     buf.push_str(&format!("{}\"injected_phi_true\": {},\n", indent, fmt_f(r.injected_phi_true, 6)));
     buf.push_str(&format!("{}\"injected_a_hat\": {},\n", indent, fmt_f(r.injected_a_hat, 6)));
@@ -2028,7 +2371,7 @@ fn push_dm_benchmark_json(buf: &mut String, indent: &str, b: &DmBenchmark) {
         indent,
         fmt_e(b.lz2024_sd_limit_cm2, 6)
     ));
-    buf.push_str(&format!("{}\"lz2024_sd_ratio\": {},\n", indent, fmt_f(b.lz2024_sd_ratio, 6)));
+    buf.push_str(&format!("{}\"lz2024_sd_ratio\": {},\n", indent, fmt_e(b.lz2024_sd_ratio, 6)));
     buf.push_str(&format!("{}\"sigma_si_eff_cm2\": {},\n", indent, fmt_e(b.sigma_si_eff_cm2, 6)));
     buf.push_str(&format!(
         "{}\"sigma_si_vec_scale_cm2\": {},\n",
@@ -2134,7 +2477,7 @@ fn main() {
     let total_t0 = Instant::now();
 
     // ---------------------------------------------------------------------------------------------
-    // PART 1: {3,4,3,4} EXPONENTIAL-PLATEAU INFLATION (EXACT SLOW-ROLL + KLEIN-GORDON ODE)
+    // PART 1: PHENOMENOLOGICAL STAROBINSKY / EXPONENTIAL-PLATEAU INFLATION (KLEIN-GORDON ODE)
     // ---------------------------------------------------------------------------------------------
     let inf_t0 = Instant::now();
     let ode_dn = if is_full { 0.005 } else { 0.01 };
@@ -2144,7 +2487,7 @@ fn main() {
         vec![50.0, 52.5, 55.0, 57.5, 60.0]
     };
 
-    // Canonical Starobinsky / {3,4,3,4} plateau sweep across N_e in [50, 60]
+    // Canonical Starobinsky exponential-plateau sweep across N_e in [50, 60]
     let starobinsky_sweep: Vec<InflationPoint> = n_efolds_grid
         .iter()
         .map(|&ne| {
@@ -2263,7 +2606,7 @@ fn main() {
     // PART 3: Z_3^{DM} x 2T_R DARK-MATTER MULTIPLET SPECTRUM, BOLTZMANN ODE, LHC, LZ-2024, XLZD
     // ---------------------------------------------------------------------------------------------
     let dm_t0 = Instant::now();
-    let ode_steps = if is_full { 260 } else { 120 };
+    let ode_steps = if is_full { 1450 } else { 600 };
     let lambda_ir_gev = PI * ln_lambda_3434 * M_PL_RED_GEV / N_13_EXACT; // 884.88 GeV
 
     // Self-check 1: Exact Proca longitudinal axial s-wave pole cancellation at s = 4 m_DM^2 = M_Z'^2
@@ -2277,7 +2620,8 @@ fn main() {
     )
     .abs();
 
-    // Self-check 2: Boltzmann BDF2 step-halving convergence
+    // Self-check 2: Boltzmann log-yield W = ln Y BDF2 step-halving convergence (n_base vs 2 * n_base)
+    let conv_n_base = if is_full { 800 } else { 600 };
     let fo_coarse = solve_boltzmann_ode(
         700.0,
         2.0,
@@ -2286,7 +2630,7 @@ fn main() {
         1600.0,
         500.0,
         true,
-        120,
+        conv_n_base,
     );
     let fo_fine = solve_boltzmann_ode(
         700.0,
@@ -2296,10 +2640,33 @@ fn main() {
         1600.0,
         500.0,
         true,
-        480,
+        2 * conv_n_base,
     );
     let boltzmann_step_conv_err =
         (fo_coarse.omega_dm_h2 - fo_fine.omega_dm_h2).abs() / fo_fine.omega_dm_h2;
+
+    // Self-check 3: Narrow s-channel Z' resonance thermal-average quadrature convergence
+    let sv_q12 = thermal_avg_sigma_v(
+        700.0,
+        25.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        DmCouplings::leptophobic(1.5, 0.10),
+        1600.0,
+        2.0,
+        true,
+        12,
+    );
+    let sv_q48 = thermal_avg_sigma_v(
+        700.0,
+        25.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        DmCouplings::leptophobic(1.5, 0.10),
+        1600.0,
+        2.0,
+        true,
+        48,
+    );
+    let thermal_quad_conv_err = (sv_q12 - sv_q48).abs() / sv_q48;
 
     // Viable 1_omega singlet + 2_omega doublet benchmarks solved to exact Planck Omega_DM h^2 = 0.1200
     let coup_1w_vec_2200 = DmCouplings::leptophobic(1.00, 0.11);
@@ -2678,6 +3045,10 @@ fn main() {
         "    \"boltzmann_bdf2_step_conv_rel_err\": {},\n",
         fmt_e(boltzmann_step_conv_err, 6)
     ));
+    json.push_str(&format!(
+        "    \"thermal_quadrature_conv_rel_err\": {},\n",
+        fmt_e(thermal_quad_conv_err, 6)
+    ));
     json.push_str(&format!("    \"unimodular_vac_shift_max_err\": {},\n", fmt_e(unimod_max_err, 6)));
     json.push_str(&format!(
         "    \"non_unimodular_gr_trace_shift_factor\": {},\n",
@@ -2724,7 +3095,7 @@ fn main() {
     json.push_str(&format!("    \"omega_log\": {},\n", fmt_f(omega_log_3434, 12)));
     json.push_str(&format!("    \"chi_star_mpc\": {},\n", fmt_f(chi_star_mpc, 3)));
     json.push_str(&format!("    \"phase_grid_count\": {},\n", n_phases));
-    json.push_str("    \"methodology_note\": \"4-parameter fixed-background CMB TT+EE Fisher forecast over (ln A_s, n_s, A_cos, A_sin) plus explicit phase-profile marginalization and null control (A_log = 0). Marginalizing full 6-parameter LambdaCDM acoustic degeneracies loosens the Planck 95% CL upper bound at omega_log = 2.1623 to O(0.02-0.04).\",\n");
+    json.push_str("    \"methodology_note\": \"4-parameter fixed-background CMB TT+EE Fisher forecast over (ln A_s, n_s, A_cos, A_sin) plus true Bayesian phase marginalization of L(A) = (1/2pi) int exp(-A^2 / (2 sigma(phi)^2)) dphi, exact zero-signal null control (A_log = 0), and smooth spectral-running bias control (alpha_s = -6.4e-4). Marginalizing full 6-parameter LambdaCDM acoustic degeneracies loosens the Planck 95% CL upper bound at omega_log = 2.1623 to O(0.02-0.04).\",\n");
     json.push_str("    \"planck_2018\": {\n");
     push_cmb_fisher_json(&mut json, "      ", &fisher_planck);
     json.push_str("    },\n");
@@ -2834,6 +3205,8 @@ fn main() {
         fmt_f(total_entropy_decades, 4)
     ));
     json.push_str(&format!("    \"unimodular_vac_shift_max_err\": {},\n", fmt_e(unimod_max_err, 6)));
+    json.push_str("    \"present_smbh_entropy_reference_log10\": 104.5000,\n");
+    json.push_str("    \"smbh_dominance_note\": \"At z = 0, supermassive black holes dominate the non-horizon matter entropy budget at S_SMBH ~ 3.1e104 (log10 ~ 104.5, Egan & Lineweaver 2010), ~16 decades above the CMB+neutrino radiation patch entropy (~3.1e88) and ~18 decades below the cosmic event horizon entropy (~2.3e122).\",\n");
     json.push_str("    \"epochs\": [\n");
     for (idx, ep) in entropy_epochs.iter().enumerate() {
         let comma = if idx + 1 < entropy_epochs.len() { "," } else { "" };
@@ -2851,12 +3224,20 @@ fn main() {
             fmt_f(ep.log10_horizon_entropy, 4)
         ));
         json.push_str(&format!(
-            "        \"matter_radiation_entropy_in_patch\": {},\n",
-            fmt_e(ep.matter_radiation_entropy_in_patch, 6)
+            "        \"instantaneous_hubble_rad_entropy\": {},\n",
+            fmt_e(ep.instantaneous_hubble_rad_entropy, 6)
         ));
         json.push_str(&format!(
-            "        \"log10_matter_radiation_entropy\": {},\n",
-            fmt_f(ep.log10_matter_radiation_entropy, 4)
+            "        \"log10_instantaneous_hubble_rad_entropy\": {},\n",
+            fmt_f(ep.log10_instantaneous_hubble_rad_entropy, 4)
+        ));
+        json.push_str(&format!(
+            "        \"present_comoving_patch_rad_entropy\": {},\n",
+            fmt_e(ep.present_comoving_patch_rad_entropy, 6)
+        ));
+        json.push_str(&format!(
+            "        \"log10_present_comoving_patch_rad_entropy\": {},\n",
+            fmt_f(ep.log10_present_comoving_patch_rad_entropy, 4)
         ));
         json.push_str(&format!(
             "        \"bekenstein_saturation_err\": {}\n",
@@ -2870,10 +3251,10 @@ fn main() {
     // Honest Tier A / B / C epistemic ledger
     json.push_str("  \"epistemic_verdict\": {\n");
     json.push_str(&format!(
-        "    \"tier_a_exact\": \"Exact algebraic plateau slow-roll bounds (n_s in [0.96, 0.967], r < 0.036 for N_e in [50, 60]), Steinberg omega_log = {} in (2.162, 2.163) primordial positivity and Fisher mode-count scaling, Z_3^DM x 2T_R (|2T_R| = 24) all-order neutral-decay prohibition, narrow-width Breit-Wigner enhancement and Bullet Cluster bound (< 0.1 cm^2/g), unimodular trace-free vacuum decoupling, and Gibbons-Hawking/Bekenstein horizon entropy monotonicity.\",\n",
+        "    \"tier_a_exact\": \"Exact Mathlib HasDerivAt derivatives and algebraic slow-roll bounds for phenomenological Starobinsky/exponential-plateau inflation (n_s in [0.96, 0.967], r < 0.036 for N_e in [50, 60]), Steinberg omega_log = {} in (2.162, 2.163) primordial positivity and Fisher mode-count scaling, Z_3^DM x 2T_R (|2T_R| = 24) all-order neutral-decay prohibition, massive-phase-space narrow-width Breit-Wigner enhancement and Bullet Cluster bound (< 0.1 cm^2/g), unimodular trace-free vacuum decoupling, and Gibbons-Hawking/Bekenstein horizon entropy monotonicity.\",\n",
         fmt_f(omega_log_3434, 6)
     ));
-    json.push_str("    \"tier_b_numerical_and_observational\": \"Exact Klein-Gordon plateau ODE matches Planck 2018 and clears BK18 while remaining above 3 sigma for LiteBIRD (with chaotic m^2 phi^2 decisively excluded); CMB-S4 (l=2..4000) strictly tightens Steinberg omega_log Fisher bounds over Planck (l=2..2500) with zero null-control bias; 8 viable 1_omega/2_omega leptophobic narrow-width Proca Z' benchmarks hit Planck Omega_DM h^2 = 0.1200 +/- 0.0012 while clearing LHC Run-2 monojet/dijet/dilepton, LZ-2024, and Bullet Cluster (with 5 explicit excluded negative controls); 7-epoch cosmic entropy rises monotonically from ~10^12 (inflation) through ~10^88 (CMB radiation) to ~10^122 (future de Sitter).\",\n");
+    json.push_str("    \"tier_b_numerical_and_observational\": \"Exact Klein-Gordon phenomenological plateau ODE matches Planck 2018 and clears BK18 while remaining above 3 sigma for LiteBIRD (with chaotic m^2 phi^2 decisively excluded); CMB-S4 (l=2..4000) strictly tightens Steinberg omega_log Fisher and Bayesian phase-marginalized bounds over Planck (l=2..2500) with zero null-control bias and sub-ceiling smooth spectral-running bias; 8 viable 1_omega/2_omega leptophobic narrow-width Proca Z' benchmarks hit Planck Omega_DM h^2 = 0.1200 +/- 0.0012 via converged log-yield BDF2 freeze-out while clearing LHC Run-2 monojet/dijet/dilepton, true LZ-2024 (4.2 tonne-yr), and Bullet Cluster (with 5 explicit excluded negative controls); 7-epoch cosmic entropy rises monotonically from ~10^12 (inflation) through ~10^88 (CMB radiation, with SMBH dominating matter at ~10^104 at z=0) to ~10^122 (future de Sitter).\",\n");
     json.push_str("    \"tier_c_open_frontiers\": \"Slow-roll fits, CMB Fisher ceilings, unimodular decoupling, and Z_3 x 2T_R relic windows do NOT yet derive the bare inflaton potential V(phi), the numerical value of Lambda_int, the microscopic primordial amplitude A_log at omega_log = 2.1623, or the low-entropy Past Hypothesis initial condition directly from bare U on {3,4,3,4}.\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");
@@ -2977,8 +3358,15 @@ mod tests {
         assert_eq!(fp.n_modes_full_sky, 6_254_997);
         assert_eq!(fs.n_modes_full_sky, 16_007_997);
         assert!(fs.a_log_95cl_rayleigh_upper < fp.a_log_95cl_rayleigh_upper);
+        assert!(fp.phase_marginalized_95cl_upper >= fp.phase_profile_95cl_min);
+        assert!(fp.phase_marginalized_95cl_upper <= fp.phase_profile_95cl_max);
+        assert!(fs.phase_marginalized_95cl_upper >= fs.phase_profile_95cl_min);
+        assert!(fs.phase_marginalized_95cl_upper <= fs.phase_profile_95cl_max);
+        assert!(fs.phase_marginalized_95cl_upper < fp.phase_marginalized_95cl_upper);
         assert!(fp.null_control_a_hat == 0.0 && fp.null_control_delta_chi2 == 0.0);
         assert!(fs.null_control_a_hat == 0.0 && fs.null_control_delta_chi2 == 0.0);
+        assert!(fp.running_bias_control_a_hat < 0.25 * fp.phase_marginalized_95cl_upper);
+        assert!(fs.running_bias_control_a_hat < 0.25 * fs.phase_marginalized_95cl_upper);
         assert!((fp.injected_a_hat - fp.injected_a_true).abs() < 1e-10);
         assert!(fs.injected_delta_chi2 > fp.injected_delta_chi2);
     }
@@ -3000,7 +3388,70 @@ mod tests {
     }
 
     #[test]
+    fn test_boltzmann_bdf2_step_convergence_and_quadrature() {
+        let coup = DmCouplings::leptophobic(1.50, 0.10);
+        let fo_600 = solve_boltzmann_ode(
+            700.0,
+            2.0,
+            DmPortalKind::AxialOffDiagDoublet,
+            coup,
+            1600.0,
+            500.0,
+            true,
+            600,
+        );
+        let fo_1200 = solve_boltzmann_ode(
+            700.0,
+            2.0,
+            DmPortalKind::AxialOffDiagDoublet,
+            coup,
+            1600.0,
+            500.0,
+            true,
+            1200,
+        );
+        let boltzmann_bdf2_step_conv_rel_err =
+            (fo_600.omega_dm_h2 - fo_1200.omega_dm_h2).abs() / fo_1200.omega_dm_h2;
+        assert!(
+            boltzmann_bdf2_step_conv_rel_err < 1e-3,
+            "Boltzmann BDF2 step convergence failed: rel err = {}",
+            boltzmann_bdf2_step_conv_rel_err
+        );
+
+        let sv_12 = thermal_avg_sigma_v(
+            700.0,
+            25.0,
+            DmPortalKind::AxialOffDiagDoublet,
+            coup,
+            1600.0,
+            2.0,
+            true,
+            12,
+        );
+        let sv_48 = thermal_avg_sigma_v(
+            700.0,
+            25.0,
+            DmPortalKind::AxialOffDiagDoublet,
+            coup,
+            1600.0,
+            2.0,
+            true,
+            48,
+        );
+        let quad_rel_err = (sv_12 - sv_48).abs() / sv_48;
+        assert!(
+            quad_rel_err < 1e-4,
+            "Narrow-resonance thermal quadrature failed convergence: rel err = {}",
+            quad_rel_err
+        );
+    }
+
+    #[test]
     fn test_boltzmann_freezeout_lhc_lz_bullet_and_negctrl() {
+        // Verify updated LZ-2024 (arXiv:2410.17036) 4.2 tonne-yr SD neutron anchors
+        assert!((lz2024_sd_neutron_limit_cm2(46.0) - 3.7e-43).abs() < 1e-45);
+        assert!((lz2024_sd_neutron_limit_cm2(265.0) - 9.2e-43).abs() < 1e-45);
+
         let coup = DmCouplings::leptophobic(1.50, 0.10);
         let m_sol = solve_mass_for_relic_ode(
             450.0,
@@ -3011,7 +3462,7 @@ mod tests {
             1600.0,
             500.0,
             true,
-            100,
+            600,
         );
         let bm = build_dm_benchmark(
             "test_2w_1600",
@@ -3023,7 +3474,7 @@ mod tests {
             1600.0,
             500.0,
             true,
-            100,
+            600,
         );
         assert!((bm.omega_dm_h2 - PLANCK_OMEGA_C_H2).abs() < 0.0012);
         assert!(bm.collider_and_dm_viable && bm.lz2024_safe && bm.bullet_safe);
@@ -3041,7 +3492,7 @@ mod tests {
             1000.0,
             500.0,
             true,
-            80,
+            400,
         );
         assert!(mono_neg.lhc.lhc_dilepton_safe && mono_neg.lhc.lhc_dijet_safe);
         assert!(!mono_neg.lhc.lhc_monojet_safe && !mono_neg.collider_and_dm_viable);
@@ -3056,7 +3507,9 @@ mod tests {
             assert!(w[0].horizon_entropy_sh < w[1].horizon_entropy_sh);
         }
         assert!(epochs[0].log10_horizon_entropy > 11.0 && epochs[0].log10_horizon_entropy < 14.0);
-        assert!(epochs[4].log10_matter_radiation_entropy > 87.0 && epochs[4].log10_matter_radiation_entropy < 90.0);
+        assert!(epochs[4].log10_present_comoving_patch_rad_entropy > 87.0 && epochs[4].log10_present_comoving_patch_rad_entropy < 90.0);
+        assert!(epochs[4].instantaneous_hubble_rad_entropy > 0.0 && epochs[4].instantaneous_hubble_rad_entropy < epochs[5].instantaneous_hubble_rad_entropy);
+        assert!((epochs[5].instantaneous_hubble_rad_entropy - epochs[5].present_comoving_patch_rad_entropy).abs() / epochs[5].present_comoving_patch_rad_entropy < 1e-12);
         assert!(epochs[6].log10_horizon_entropy > 121.0 && epochs[6].log10_horizon_entropy < 124.0);
         assert!(unimod_err < 1e-14);
         assert!((non_unimod - 4.0).abs() < 1e-12);
@@ -3068,9 +3521,23 @@ mod tests {
         assert_eq!(fmt_f(-0.0, 4), "0.0000");
         assert_eq!(fmt_f(-0.000661, 6), "-0.000661");
         assert_eq!(fmt_e(-0.0, 6), "0.000000e0");
+        assert_eq!(fmt_e(1e-16, 6), "1.000000e-16");
+        assert_eq!(fmt_e(-1e-16, 6), "-1.000000e-16");
         assert!(has_negative_zero_token("{\"a\": -0.000000}"));
         assert!(has_negative_zero_token("{\"a\": -0.0}"));
         assert!(!has_negative_zero_token("{\"a\": -0.000661}"));
         assert!(!has_negative_zero_token("{\"a\": 0.000000}"));
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f_panics_on_nan() {
+        let _ = fmt_f(f64::NAN, 6);
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_e_panics_on_infinity() {
+        let _ = fmt_e(f64::INFINITY, 6);
     }
 }

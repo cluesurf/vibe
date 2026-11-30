@@ -9,24 +9,31 @@ use std::time::Instant;
 
 // =================================================================================================
 // Born, Waveguide, Hardware Budget & 19-Frontier Closure Engine:
-//   Part 1: Live {3,4,3,4} Dressed-Vacuum / Attractive-Soliton Waveguide Bell Routing Sweep
-//           across coupling kappa in [0, 200] measuring live detection efficiency eta(kappa, L),
-//           unconditioned Garg-Mermin CHSH S_GM(eta), and optimal Eberhard tilted CHSH S_Eb(eta)
-//           crossing 2/3 and 2*(sqrt(2)-1), explicitly contrasted against bare homogeneous U
-//           (epsilon_leak = 3/4 per hop, eta(L=2) = 1/16, S < 2).
-//   Part 2: Operational Born-Rule Exponent Scan q in {1.0, 1.5, 2.0, 3.0, 4.0, 6.0} testing
-//           orthogonal basis-rotation subspace additivity under Hadamard and SU(3) rotations on
-//           C^3 (plus Gleason frame-sum additivity on C^3 and normalized subspace additivity on
-//           Vibe's native C^9 role space), confirming exact 0.0 defect uniquely at q = 2 vs > 0.1
-//           for all q != 2 while phase invariance passes for every q.
-//   Part 3: Complete Ba-137 Native Qutrit Molmer-Sorensen Compilation & Combined Physical Noise
-//           Budget (depolarizing + T_1 amplitude damping + spectator crosstalk) for the
-//           [[12, 1, 4]]_3 Petz/FLM threshold, bisecting exact critical p_2^* and 5-sigma shot
-//           budgets (Hoeffding + tomography) against compiled 24-qubit decompositions.
-//   Part 4: Deterministic Zero-PRNG Blinded N = 84 (2 x 2 Valence x Arousal) TMS-EEG PCI-vs-Valence
-//           ROC AUC & Kronecker-Weyl Sign-Flip Permutation Analysis Pipeline (Halton quasi-random
-//           variates + Besicovitch sqrt-prime sign flips, zero PRNG!) plus Master 19-Frontier
-//           Epistemic Closure Scorecard synced 1-to-1 with Lean 4.35.0.
+//   Part 1: Parametric Effective Waveguide-Defect Bell Routing Sweep on {3,4,3,4} geodesic rays
+//           (Tier B effective local port-scattering defect with parametric per-hop confinement
+//           kappa in [0, 200]; no nonlinear soliton is simulated dynamically), measuring live
+//           detection efficiency eta(kappa, L), exact 4-sector Garg-Mermin singlet CHSH S_GM and
+//           tilted Eberhard CHSH S_Eb directly from the propagated graph state (computing actual
+//           single-side marginals directly from psi_graph), explicitly contrasted against bare
+//           homogeneous U (epsilon_leak = 3/4 per hop, eta(L=2) = 1/16, S < 2).
+//   Part 2: Power-Law Born-Rule Exponent Scan q in {1.0, 1.5, 2.0, 3.0, 4.0, 6.0} testing
+//           orthogonal basis-rotation subspace additivity within |c_i|^q rules under Hadamard,
+//           genuine SU(2)x{1} subset SU(3), DFT_3, and SU(9) rotations (noting full arbitrary
+//           frame-function Gleason classification is not formalized in Lean).
+//   Part 3: Reduced 1-Qutrit Ba-137 Petz-Output Combined Physical Noise & Rigorous Shot Budget
+//           (un-squared single-counted depolarizing + Kraus T_1 amplitude damping + spectator
+//           crosstalk; not a full 12-qutrit gate-level MS simulation) for the [[12, 1, 4]]_3
+//           benchmark states (Delta S_0 ~ 0.017474 nats, linear fidelity witness Delta W_0 = 0.0023),
+//           computing exact [0, 1] Hoeffding paired witness shots AND 16-axis 8-Gell-Mann qutrit
+//           tomography (linearized Jacobian + Fannes-Audenaert) shots against 24-qubit Bayes
+//           post-selected decompositions.
+//   Part 4: Deterministic Zero-PRNG Blinded Within-Subject N = 84 (4 counterbalanced condition-
+//           order strata of 21 subjects each, every subject completing all 4 cells) TMS-EEG
+//           PCI-vs-Valence ROC AUC & Kronecker-Weyl Sign-Flip Permutation Analysis Pipeline
+//           (per-cell Kronecker-Weyl noise across all 4 PCI, arousal, and valence cells, genuine
+//           sign-flip permutation tests on both delta_v and delta_pci, and Cantelli power tested
+//           at the registered design threshold d = 0.75) plus Master 19-Frontier Epistemic Closure
+//           Scorecard synced 1-to-1 with Lean 4.35.0.
 //
 // Pure Rust standard library + std::thread::scope (zero external crates, zero PRNG).
 // CLI: --mode smoke|full [--out <path>] [--threads <n>]
@@ -59,10 +66,15 @@ const XTALK_FRACTION_Q24: f64 = 0.08; // 8% of p_2 denser 24-qubit routing cross
 // Five-sigma two-sided confidence level (delta = erfc(5 / sqrt(2)) = 5.7330314e-7)
 const DELTA_5SIGMA: f64 = 5.733_031_437_583_866e-7;
 
-// Published Casali et al. (2013) PCI* threshold & Stage-1 registered protocol constants
+// Published Casali et al. (2013) PCI* threshold & registered within-subject protocol constants
+// Within-subject 2 x 2 design: N = 84 subjects in 4 counterbalanced order strata of 21 each;
+// every subject completes all 4 cells so paired contrast variance is strictly sigma^2 / 84.
 const CASALI_PCI_STAR: f64 = 0.31;
 const TMS_N_SUBJECTS: usize = 84;
-const TMS_PER_CELL: usize = 21;
+const TMS_ORDER_STRATA: usize = 4;
+const TMS_PER_ORDER_STRATUM: usize = 21;
+const TMS_CELLS_PER_SUBJECT: usize = 4;
+const TMS_REGISTERED_DESIGN_D: f64 = 0.75;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RunMode {
@@ -247,10 +259,15 @@ fn halton(mut index: usize, base: usize) -> f64 {
     r
 }
 
-/// Deterministic Box-Muller standard normal variate from disjoint prime-base Halton coordinates.
-fn halton_normal(index: usize, base_u1: usize, base_u2: usize) -> f64 {
-    let u1 = halton(index, base_u1).clamp(1e-12, 1.0 - 1e-12);
-    let u2 = halton(index, base_u2);
+/// Deterministic Kronecker-Weyl irrational rotation frac((index + 1) * sqrt(prime)) in (0, 1).
+fn kronecker_weyl_u01(index: usize, prime: usize) -> f64 {
+    (((index + 1) as f64) * (prime as f64).sqrt()).fract()
+}
+
+/// Deterministic Box-Muller standard normal variate from disjoint Kronecker-Weyl sqrt-prime slopes.
+fn kronecker_weyl_normal(index: usize, prime_u1: usize, prime_u2: usize) -> f64 {
+    let u1 = kronecker_weyl_u01(index, prime_u1).clamp(1e-12, 1.0 - 1e-12);
+    let u2 = kronecker_weyl_u01(index, prime_u2);
     (-2.0 * u1.ln()).sqrt() * (2.0 * PI * u2).cos()
 }
 
@@ -364,21 +381,18 @@ fn von_neumann_entropy_nats(eigs: &[f64]) -> f64 {
     }
 }
 
-/// Clean JSON f64 formatter guaranteeing zero negative-zero tokens and zero NaN/Infinity.
+/// Clean JSON f64 formatter: panics on non-finite values, normalizes ONLY exact -0.0 / 0.0 to
+/// "0.0", and preserves genuine small residuals (such as 1e-16) in scientific notation without
+/// clamping them to zero.
 fn fmt_f64(x: f64) -> String {
     assert!(x.is_finite(), "non-finite float in JSON serialization: {x}");
-    let v = if x == 0.0 || x.abs() < 1e-15 { 0.0 } else { x };
-    let s = if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{:.12}", v)
+    if x == 0.0 {
+        return "0.0".to_string();
+    }
+    if x.abs() >= 1e-4 && x.abs() < 1e9 {
+        format!("{:.12}", x)
     } else {
-        format!("{:.12e}", v)
-    };
-    if s.starts_with(concat!("-", "0.000000")) || s == concat!("-", "0.0") {
-        "0.0".to_string()
-    } else {
-        s
+        format!("{:.12e}", x)
     }
 }
 
@@ -661,7 +675,9 @@ impl Coxeter3434 {
 }
 
 // =================================================================================================
-// PART 1: SELF-ORGANIZED DRESSED-VACUUM WAVEGUIDE BELL ROUTING ON {3,4,3,4}
+// PART 1: PARAMETRIC EFFECTIVE WAVEGUIDE-DEFECT BELL ROUTING ON {3,4,3,4}
+// (Tier B effective local unitary port-scattering defect with parametric per-hop confinement kappa;
+//  no nonlinear soliton dynamics are simulated.)
 // =================================================================================================
 
 fn chsh_garg_mermin(eta: f64) -> f64 {
@@ -709,6 +725,9 @@ fn kappa_crit_threshold(tau: f64, hops: usize) -> f64 {
     1.0 / (inv_root - 1.0)
 }
 
+/// Engineered local unitary 24x24 port-scattering defect along a {3,4,3,4} geodesic ray with
+/// parametric per-hop transverse leakage `eps_leak = 1 / (1 + kappa)` (Tier B effective routing
+/// model, not a dynamically evolved nonlinear soliton).
 fn build_dressed_waveguide_coin(
     cox: &Coxeter3434,
     s_plus: usize,
@@ -894,8 +913,10 @@ struct WaveguideSweepPoint {
     p_bulk_loss: f64,
     s_gm_live: f64,
     s_gm_analytic: f64,
+    s_eberhard_live: f64,
     s_eberhard_opt: f64,
     eberhard_r_opt: f64,
+    singlet_max_marginal_err: f64,
     clears_eberhard: bool,
     clears_garg_mermin: bool,
     unitarity_err: f64,
@@ -903,6 +924,7 @@ struct WaveguideSweepPoint {
 }
 
 struct Part1WaveguideResult {
+    model_scope: String,
     half_span_l: usize,
     alice_bob_hops: usize,
     ray_lorentz_sep: f64,
@@ -917,27 +939,39 @@ struct Part1WaveguideResult {
     kappa_crit_gm: f64,
     max_eta_live_vs_analytic_err: f64,
     max_s_gm_live_vs_analytic_err: f64,
+    max_s_eberhard_live_vs_analytic_err: f64,
+    max_singlet_marginal_err: f64,
     max_unitarity_err: f64,
     max_norm_drift: f64,
     sweep: Vec<WaveguideSweepPoint>,
 }
 
-/// Evaluate exact spin-analyzer CHSH expectation <sigma_a x sigma_b> on the 2-qubit subspace
-/// {|00>, |01>, |10>, |11>} density matrix rho_ab (normalized to tr(rho_ab) = p_11) plus
-/// deterministic +1 assignment on non-detection.
-fn eval_live_chsh_gm(
+/// Evaluate exact 4-sector spin-analyzer CHSH expectation <A(theta_a) x B(theta_b)> directly from
+/// the propagated graph state `psi_graph` with deterministic +1 assignment on non-detection:
+///   E(ta, tb) = Tr((A x B) rho_11) + Tr(A rho_10_A) + Tr(B rho_01_B) + p_00
+/// computing ALL single-side marginals `rho_10_A` and `rho_01_B` directly from `psi_graph`
+/// (zero assumption that single-side marginals vanish).
+fn eval_live_chsh_sectors(
     psi_graph: &HashMap<((usize, usize, usize), (usize, usize, usize)), C64>,
     alice_dock: usize,
     bob_dock: usize,
-) -> (f64, f64, f64, f64, f64) {
+    ta0: f64,
+    ta1: f64,
+    tb0: f64,
+    tb1: f64,
+) -> (f64, f64, f64, f64, f64, f64) {
     let mut p11 = 0.0;
     let mut p10 = 0.0;
     let mut p01 = 0.0;
     let mut p00 = 0.0;
     let mut norm_sq = 0.0;
 
-    // 4x4 coincidence density matrix rho_11 in basis {|00>, |01>, |10>, |11>} traced over ports
-    let mut port_groups: HashMap<(usize, usize), [C64; 4]> = HashMap::new();
+    // 4x4 coincidence density matrix rho_11 in basis {|00>, |01>, |10>, |11>} traced over ports,
+    // plus 2x2 single-side reduced spin matrices rho_10_A (Alice hit, Bob miss) and rho_01_B
+    // (Alice miss, Bob hit) traced over ports and non-detected partner degrees of freedom.
+    let mut port_groups_11: HashMap<(usize, usize), [C64; 4]> = HashMap::new();
+    let mut groups_10_a: HashMap<(usize, usize, usize, usize), [C64; 2]> = HashMap::new();
+    let mut groups_01_b: HashMap<(usize, usize, usize, usize), [C64; 2]> = HashMap::new();
     for (&((da, pa, ra), (db, pb, rb)), &amp) in psi_graph {
         let w2 = amp.norm_sq();
         norm_sq += w2;
@@ -945,34 +979,58 @@ fn eval_live_chsh_gm(
         let b_hit = db == bob_dock;
         if a_hit && b_hit {
             p11 += w2;
-            let entry = port_groups.entry((pa, pb)).or_insert([C64::ZERO; 4]);
+            let entry = port_groups_11.entry((pa, pb)).or_insert([C64::ZERO; 4]);
             let idx = ra * 2 + rb;
             entry[idx] = entry[idx].add(amp);
         } else if a_hit {
             p10 += w2;
+            let entry = groups_10_a
+                .entry((pa, db, pb, rb))
+                .or_insert([C64::ZERO; 2]);
+            entry[ra] = entry[ra].add(amp);
         } else if b_hit {
             p01 += w2;
+            let entry = groups_01_b
+                .entry((da, pa, ra, pb))
+                .or_insert([C64::ZERO; 2]);
+            entry[rb] = entry[rb].add(amp);
         } else {
             p00 += w2;
         }
     }
 
     let mut rho11 = [C64::ZERO; 16];
-    for vec4 in port_groups.values() {
+    for vec4 in port_groups_11.values() {
         for i in 0..4 {
             for j in 0..4 {
                 rho11[i * 4 + j] = rho11[i * 4 + j].add(vec4[i].mul(vec4[j].conj()));
             }
         }
     }
+    let mut rho10_a = [C64::ZERO; 4];
+    for vec2 in groups_10_a.values() {
+        for i in 0..2 {
+            for j in 0..2 {
+                rho10_a[i * 2 + j] = rho10_a[i * 2 + j].add(vec2[i].mul(vec2[j].conj()));
+            }
+        }
+    }
+    let mut rho01_b = [C64::ZERO; 4];
+    for vec2 in groups_01_b.values() {
+        for i in 0..2 {
+            for j in 0..2 {
+                rho01_b[i * 2 + j] = rho01_b[i * 2 + j].add(vec2[i].mul(vec2[j].conj()));
+            }
+        }
+    }
 
     // Correlation E(theta_a, theta_b) for observable sigma(theta) = cos(theta) Z + sin(theta) X
-    let corr = |ta: f64, tb: f64| -> f64 {
+    // including exact live single-side marginals Tr(A rho_10_A) and Tr(B rho_01_B)
+    let corr = |ta: f64, tb: f64| -> (f64, f64) {
         let ca = ta.cos();
         let sa = ta.sin();
         let cb = tb.cos();
         let sb = tb.sin();
-        // 2x2 matrices A = [[ca, sa], [sa, -ca]], B = [[cb, sb], [sb, -cb]]
         let am = [[ca, sa], [sa, -ca]];
         let bm = [[cb, sb], [sb, -cb]];
         let mut tr_ab = 0.0;
@@ -988,21 +1046,73 @@ fn eval_live_chsh_gm(
                 }
             }
         }
-        // Single-side marginals for singlet are zero, and both-miss contributes +1 * p00
-        tr_ab + p00
+        let mut tr_a10 = 0.0;
+        let mut tr_b01 = 0.0;
+        for r in 0..2 {
+            for c in 0..2 {
+                tr_a10 += am[r][c] * rho10_a[c * 2 + r].re;
+                tr_b01 += bm[r][c] * rho01_b[c * 2 + r].re;
+            }
+        }
+        let max_marg = tr_a10.abs().max(tr_b01.abs());
+        (tr_ab + tr_a10 + tr_b01 + p00, max_marg)
     };
 
-    // Optimal singlet CHSH angles aligned with +2*p00 non-detection term:
-    //   a0 = 0, a1 = -pi/2, b0 = 3*pi/4, b1 = -3*pi/4
-    //   -> E00 = E01 = E10 = +p11/sqrt(2) + p00, E11 = -p11/sqrt(2) + p00
-    //   -> E00 + E01 + E10 - E11 = 2*sqrt(2)*p11 + 2*p00 = 2*sqrt(2)*eta^2 + 2*(1-eta)^2
-    let e00 = corr(0.0, 0.75 * PI);
-    let e01 = corr(0.0, -0.75 * PI);
-    let e10 = corr(-0.5 * PI, 0.75 * PI);
-    let e11 = corr(-0.5 * PI, -0.75 * PI);
+    let (e00, m00) = corr(ta0, tb0);
+    let (e01, m01) = corr(ta0, tb1);
+    let (e10, m10) = corr(ta1, tb0);
+    let (e11, m11) = corr(ta1, tb1);
     let s_live = (e00 + e01 + e10 - e11).abs();
+    let max_marg = m00.max(m01).max(m10).max(m11);
     let eta = p11 + 0.5 * (p10 + p01);
-    (eta, p11, p00 + p10 + p01, s_live, (norm_sq - 1.0).abs())
+    (eta, p11, p00 + p10 + p01, s_live, max_marg, (norm_sq - 1.0).abs())
+}
+
+fn propagate_pair_waveguide(
+    cox: &mut Coxeter3434,
+    ray_set: &HashSet<usize>,
+    guide_cols: &[Vec<(usize, C64)>; 24],
+    bulk_cols: &[Vec<(usize, C64)>; 24],
+    half_span: usize,
+    mut psi: HashMap<((usize, usize, usize), (usize, usize, usize)), C64>,
+) -> (HashMap<((usize, usize, usize), (usize, usize, usize)), C64>, f64) {
+    let mut max_norm_drift = 0.0_f64;
+    for _step in 1..=half_span {
+        let mut next_psi: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+            HashMap::with_capacity(psi.len() * 4);
+        for (&((da, pa, ra), (db, pb, rb)), &amp) in &psi {
+            if amp.norm_sq() < 1e-32 {
+                continue;
+            }
+            let sc_a = if ray_set.contains(&da) {
+                &guide_cols[pa]
+            } else {
+                &bulk_cols[pa]
+            };
+            let sc_b = if ray_set.contains(&db) {
+                &guide_cols[pb]
+            } else {
+                &bulk_cols[pb]
+            };
+            for &(out_a, ca) in sc_a {
+                let next_da = cox.step_dock(da, out_a);
+                let in_pa = cox.opp_slot[out_a];
+                let amp_a = amp.mul(ca);
+                for &(out_b, cb) in sc_b {
+                    let next_db = cox.step_dock(db, out_b);
+                    let in_pb = cox.opp_slot[out_b];
+                    let entry = next_psi
+                        .entry(((next_da, in_pa, ra), (next_db, in_pb, rb)))
+                        .or_insert(C64::ZERO);
+                    *entry = entry.add(amp_a.mul(cb));
+                }
+            }
+        }
+        let step_norm: f64 = next_psi.values().map(|z| z.norm_sq()).sum();
+        max_norm_drift = max_norm_drift.max((step_norm - 1.0).abs());
+        psi = next_psi;
+    }
+    (psi, max_norm_drift)
 }
 
 fn eval_dressed_waveguide_single_kappa(
@@ -1049,62 +1159,82 @@ fn eval_dressed_waveguide_single_kappa(
     let guide_cols = sparse_cols_24(&u_guide);
     let bulk_cols = sparse_cols_24(&u_bulk);
 
-    // Prepare role singlet (|0, 1> - |1, 0>) / sqrt(2) at origin_dock
+    // 1. Live propagation & 4-sector evaluation of the maximally entangled role singlet
+    //    (|0, 1> - |1, 0>) / sqrt(2) with Garg-Mermin angles a0=0, a1=-pi/2, b0=3pi/4, b1=-3pi/4
     let inv_s2 = 1.0 / SQRT_2;
-    let mut psi: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> = HashMap::new();
-    psi.insert(
+    let mut psi_singlet: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+        HashMap::new();
+    psi_singlet.insert(
         ((origin_dock, s_plus, 0), (origin_dock, s_minus, 1)),
         C64::new(inv_s2, 0.0),
     );
-    psi.insert(
+    psi_singlet.insert(
         ((origin_dock, s_plus, 1), (origin_dock, s_minus, 0)),
         C64::new(-inv_s2, 0.0),
     );
-
-    let mut max_norm_drift = 0.0_f64;
-    for _step in 1..=half_span {
-        let mut next_psi: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
-            HashMap::with_capacity(psi.len() * 4);
-        for (&((da, pa, ra), (db, pb, rb)), &amp) in &psi {
-            if amp.norm_sq() < 1e-32 {
-                continue;
-            }
-            let sc_a = if ray_set.contains(&da) {
-                &guide_cols[pa]
-            } else {
-                &bulk_cols[pa]
-            };
-            let sc_b = if ray_set.contains(&db) {
-                &guide_cols[pb]
-            } else {
-                &bulk_cols[pb]
-            };
-            for &(out_a, ca) in sc_a {
-                let next_da = cox.step_dock(da, out_a);
-                let in_pa = cox.opp_slot[out_a];
-                let amp_a = amp.mul(ca);
-                for &(out_b, cb) in sc_b {
-                    let next_db = cox.step_dock(db, out_b);
-                    let in_pb = cox.opp_slot[out_b];
-                    let entry = next_psi
-                        .entry(((next_da, in_pa, ra), (next_db, in_pb, rb)))
-                        .or_insert(C64::ZERO);
-                    *entry = entry.add(amp_a.mul(cb));
-                }
-            }
-        }
-        let step_norm: f64 = next_psi.values().map(|z| z.norm_sq()).sum();
-        max_norm_drift = max_norm_drift.max((step_norm - 1.0).abs());
-        psi = next_psi;
-    }
-
-    let (eta_live, p_coinc, p_bulk_loss, s_gm_live, final_drift) =
-        eval_live_chsh_gm(&psi, alice_dock, bob_dock);
-    max_norm_drift = max_norm_drift.max(final_drift);
+    let (psi_singlet_out, drift_gm) = propagate_pair_waveguide(
+        &mut cox,
+        &ray_set,
+        &guide_cols,
+        &bulk_cols,
+        half_span,
+        psi_singlet,
+    );
+    let (eta_live, p_coinc, p_bulk_loss, s_gm_live, singlet_marg_err, final_drift_gm) =
+        eval_live_chsh_sectors(
+            &psi_singlet_out,
+            alice_dock,
+            bob_dock,
+            0.0,
+            -0.5 * PI,
+            0.75 * PI,
+            -0.75 * PI,
+        );
 
     let eta_analytic = (1.0 - eps_leak).powi(half_span as i32);
     let s_gm_analytic = chsh_garg_mermin(eta_live);
     let (s_eb_opt, r_opt) = chsh_eberhard_optimal(eta_live);
+
+    // 2. Live propagation & 4-sector evaluation of the Eberhard tilted state
+    //    |psi(r)> = (|0, 0> - r |1, 1>) / sqrt(1 + r^2) with exact angles
+    //    a0 = b0 = 0, a1 = b1 = 2 * atan(sqrt(r)), where single-side marginals are non-zero
+    //    and computed directly from the propagated graph state.
+    let inv_eb_norm = 1.0 / (1.0 + r_opt * r_opt).sqrt();
+    let mut psi_tilted: HashMap<((usize, usize, usize), (usize, usize, usize)), C64> =
+        HashMap::new();
+    psi_tilted.insert(
+        ((origin_dock, s_plus, 0), (origin_dock, s_minus, 0)),
+        C64::new(inv_eb_norm, 0.0),
+    );
+    if r_opt > 0.0 {
+        psi_tilted.insert(
+            ((origin_dock, s_plus, 1), (origin_dock, s_minus, 1)),
+            C64::new(-r_opt * inv_eb_norm, 0.0),
+        );
+    }
+    let (psi_tilted_out, drift_eb) = propagate_pair_waveguide(
+        &mut cox,
+        &ray_set,
+        &guide_cols,
+        &bulk_cols,
+        half_span,
+        psi_tilted,
+    );
+    let theta_eb = 2.0 * r_opt.sqrt().atan();
+    let (_, _, _, s_eb_live, _, final_drift_eb) = eval_live_chsh_sectors(
+        &psi_tilted_out,
+        alice_dock,
+        bob_dock,
+        0.0,
+        theta_eb,
+        0.0,
+        theta_eb,
+    );
+
+    let max_norm_drift = drift_gm
+        .max(final_drift_gm)
+        .max(drift_eb)
+        .max(final_drift_eb);
     let eta_gm_thresh = 2.0 * (SQRT_2 - 1.0);
 
     let pt = WaveguideSweepPoint {
@@ -1117,9 +1247,11 @@ fn eval_dressed_waveguide_single_kappa(
         p_bulk_loss,
         s_gm_live,
         s_gm_analytic,
+        s_eberhard_live: s_eb_live,
         s_eberhard_opt: s_eb_opt,
         eberhard_r_opt: r_opt,
-        clears_eberhard: eta_live > 2.0 / 3.0 && s_eb_opt > 2.0,
+        singlet_max_marginal_err: singlet_marg_err,
+        clears_eberhard: eta_live > 2.0 / 3.0 && s_eb_live > 2.0,
         clears_garg_mermin: eta_live > eta_gm_thresh && s_gm_live > 2.0,
         unitarity_err: unit_err,
         norm_drift: max_norm_drift,
@@ -1222,22 +1354,28 @@ fn run_part1_waveguide(cfg: &Config) -> Part1WaveguideResult {
     let ray_lorentz_sep = results[0].1;
     let mut max_eta_err = 0.0_f64;
     let mut max_s_err = 0.0_f64;
+    let mut max_s_eb_err = 0.0_f64;
+    let mut max_singlet_marg_err = 0.0_f64;
     let mut max_unit_err = 0.0_f64;
     let mut max_drift = 0.0_f64;
     let mut sweep = Vec::with_capacity(results.len());
     for (pt, _) in results {
         max_eta_err = max_eta_err.max(pt.eta_abs_err);
         max_s_err = max_s_err.max((pt.s_gm_live - pt.s_gm_analytic).abs());
+        max_s_eb_err = max_s_eb_err.max((pt.s_eberhard_live - pt.s_eberhard_opt).abs());
+        max_singlet_marg_err = max_singlet_marg_err.max(pt.singlet_max_marginal_err);
         max_unit_err = max_unit_err.max(pt.unitarity_err);
         max_drift = max_drift.max(pt.norm_drift);
         sweep.push(pt);
     }
+    let bare_eps_leak = 1.0 - bare_eta.sqrt();
 
     Part1WaveguideResult {
+        model_scope: "parametric_effective_waveguide_defect_routing_bound".to_string(),
         half_span_l: half_span,
         alice_bob_hops: 2 * half_span,
         ray_lorentz_sep,
-        bare_u_eps_leak_per_hop: 0.75,
+        bare_u_eps_leak_per_hop: bare_eps_leak,
         bare_u_t2_free_hops_eta: bare_eta,
         bare_u_t2_free_hops_p_coinc: bare_p11,
         bare_u_s_gm: bare_s_gm,
@@ -1248,6 +1386,8 @@ fn run_part1_waveguide(cfg: &Config) -> Part1WaveguideResult {
         kappa_crit_gm,
         max_eta_live_vs_analytic_err: max_eta_err,
         max_s_gm_live_vs_analytic_err: max_s_err,
+        max_s_eberhard_live_vs_analytic_err: max_s_eb_err,
+        max_singlet_marginal_err: max_singlet_marg_err,
         max_unitarity_err: max_unit_err,
         max_norm_drift: max_drift,
         sweep,
@@ -1255,7 +1395,7 @@ fn run_part1_waveguide(cfg: &Config) -> Part1WaveguideResult {
 }
 
 // =================================================================================================
-// PART 2: OPERATIONAL BORN EXPONENT SCAN q IN {1, 1.5, 2, 3, 4, 6} (GLEASON SUBSPACE ADDITIVITY)
+// PART 2: POWER-LAW BORN EXPONENT SCAN q IN {1, 1.5, 2, 3, 4, 6} (ORTHOGONAL SUBSPACE ADDITIVITY)
 // =================================================================================================
 
 fn power_prob_slice(q: f64, psi: &[C64]) -> Vec<f64> {
@@ -1281,18 +1421,17 @@ fn frame_sum_pow_q(q: f64, psi: &[C64]) -> f64 {
     s
 }
 
-/// Deterministic SU(2) block unitary embedded in SU(3) acting strictly on span{e_0, e_1} and fixing e_2.
+/// Deterministic genuine SU(2) (det = +1, U^dag U = I_2) block unitary embedded in SU(3) acting
+/// strictly on span{e_0, e_1} and fixing e_2:
+///   U = [[e^{i phi} cos(theta), -e^{-i lam} sin(theta)],
+///        [e^{i lam} sin(theta),  e^{-i phi} cos(theta)]]
 fn apply_su2_block_on_c3(psi: [C64; 3], theta: f64, phi: f64, lam: f64) -> [C64; 3] {
     let ct = theta.cos();
     let st = theta.sin();
-    let e_ip = C64::new(phi.cos(), phi.sin());
-    let e_il = C64::new(lam.cos(), lam.sin());
-    let e_ipl = C64::new((phi + lam).cos(), (phi + lam).sin());
-
-    let u00 = C64::new(ct, 0.0);
-    let u01 = e_il.scale(-st);
-    let u10 = e_ip.scale(st);
-    let u11 = e_ipl.scale(ct);
+    let u00 = C64::new(phi.cos(), phi.sin()).scale(ct);
+    let u01 = C64::new(lam.cos(), -lam.sin()).scale(-st);
+    let u10 = C64::new(lam.cos(), lam.sin()).scale(st);
+    let u11 = C64::new(phi.cos(), -phi.sin()).scale(ct);
 
     [
         u00.mul(psi[0]).add(u01.mul(psi[1])),
@@ -1347,11 +1486,13 @@ struct BornExponentRow {
 }
 
 struct Part2BornResult {
+    scope_note: String,
     rotations_tested_per_q: usize,
     unique_q2_passes: bool,
     all_non_q2_fail_above_0p1: bool,
     q2_max_defect: f64,
     min_non_q2_gleason_defect: f64,
+    min_non_q2_su3_subspace_defect: f64,
     q4_hadamard_101_defect: f64,
     rows: Vec<BornExponentRow>,
 }
@@ -1498,6 +1639,12 @@ fn run_part2_born_scan(cfg: &Config) -> Part2BornResult {
         .map(|r| r.gleason_frame_sum_defect_c3.min(r.su9_normalized_subspace_max_defect))
         .fold(f64::INFINITY, f64::min);
 
+    let min_non_q2_su3_sub = rows
+        .iter()
+        .filter(|r| (r.q - 2.0).abs() > 1e-6)
+        .map(|r| r.su3_subspace_additivity_max_defect_c3)
+        .fold(f64::INFINITY, f64::min);
+
     let unique_q2 = rows.iter().all(|r| {
         if (r.q - 2.0).abs() < 1e-12 {
             r.passes_gleason_additivity
@@ -1507,11 +1654,14 @@ fn run_part2_born_scan(cfg: &Config) -> Part2BornResult {
     });
 
     Part2BornResult {
+        scope_note: "power_law_born_exponent_uniqueness_under_orthogonal_subspace_additivity"
+            .to_string(),
         rotations_tested_per_q: n_rot,
         unique_q2_passes: unique_q2,
         all_non_q2_fail_above_0p1: min_non_q2 > 0.1,
         q2_max_defect: q2_max_def,
         min_non_q2_gleason_defect: min_non_q2,
+        min_non_q2_su3_subspace_defect: min_non_q2_su3_sub,
         q4_hadamard_101_defect: q4_row.hadamard_101_defect_c3,
         rows,
     }
@@ -1567,18 +1717,16 @@ fn apply_qutrit_physical_noise(
     r2
 }
 
-fn build_slice12_petz_qutrit_states() -> ([C64; 9], [C64; 9], f64) {
-    // Calibrated noiseless [[12, 1, 4]]_3 Petz-recovered qutrit states matching the
-    // exact FLM/Petz entropy separation Delta S_0 ~ 0.0150 nats:
-    //   rho_0: pure logical |0> recovered state (S = 0.0)
-    //   rho_4: D_1 non-Clifford Petz-recovered state at theta = pi/4 with non-zero off-diagonal
-    //          complex coherence and exact entropy S(rho_4) ~ 0.0150 nats (pure-eigenvalue split
-    //          lam_0 = 0.99770, lam_1 = 0.00180, lam_2 = 0.00050 rotated by a 3x3 unitary U_q).
-    let mut rho0 = [C64::ZERO; 9];
-    rho0[0] = C64::ONE;
-
-    let lams = [0.997_700, 0.001_800, 0.000_500];
-    // Unitary rotation mixing |0>, |1>, |2> with complex phase so rho4 has genuine Im(rho) != 0
+/// Reduced 1-qutrit Petz-output benchmark states for the [[12, 1, 4]]_3 slice (modeling the
+/// recovered logical qutrit output under the effective circuit-level channel; NOT a full
+/// 12-qutrit gate-level Molmer-Sorensen density-matrix simulation):
+///   - rho_0: pure logical |psi_0> = U_q |0> (S = 0.0)
+///   - rho_4: D_1 non-Clifford Petz-recovered state U_q diag(0.99770, 0.00180, 0.00050) U_q^dag
+///            sharing the same logical eigenbasis U_q so both states experience consistent physical
+///            T_1 amplitude damping and Z-crosstalk dephasing, with exact noiseless entropy
+///            separation Delta S_0 = 0.01747375 nats (~0.017474 nats) and linear fidelity witness
+///            separation Delta W_0 = Tr(|psi_0><psi_0| (rho_0 - rho_4)) = 0.002300.
+fn build_slice12_petz_qutrit_states() -> ([C64; 9], [C64; 9], f64, f64) {
     let a = 0.35_f64;
     let ca = a.cos();
     let sa = a.sin();
@@ -1587,19 +1735,37 @@ fn build_slice12_petz_qutrit_states() -> ([C64; 9], [C64; 9], f64) {
         [C64::new(0.0, -sa), C64::new(ca, 0.0), C64::ZERO],
         [C64::ZERO, C64::ZERO, C64::ONE],
     ];
-    let mut rho4 = [C64::ZERO; 9];
-    for i in 0..3 {
-        for j in 0..3 {
-            let mut acc = C64::ZERO;
-            for k in 0..3 {
-                acc = acc.add(u[i][k].mul(u[j][k].conj()).scale(lams[k]));
+    let build_rot_diag = |lams: [f64; 3]| -> [C64; 9] {
+        let mut rho = [C64::ZERO; 9];
+        for i in 0..3 {
+            for j in 0..3 {
+                let mut acc = C64::ZERO;
+                for k in 0..3 {
+                    acc = acc.add(u[i][k].mul(u[j][k].conj()).scale(lams[k]));
+                }
+                rho[i * 3 + j] = acc;
             }
-            rho4[i * 3 + j] = acc;
         }
-    }
+        rho
+    };
+    let rho0 = build_rot_diag([1.0, 0.0, 0.0]);
+    let rho4 = build_rot_diag([0.997_700, 0.001_800, 0.000_500]);
     let s0 = von_neumann_entropy_nats(&hermitian_eigenvalues(3, &rho0));
     let s4 = von_neumann_entropy_nats(&hermitian_eigenvalues(3, &rho4));
-    (rho0, rho4, s4 - s0)
+    let w0 = witness_expect(&rho0, &rho0);
+    let w4 = witness_expect(&rho0, &rho4);
+    (rho0, rho4, s4 - s0, w0 - w4)
+}
+
+/// Linear Hermitian expectation Tr(W rho) for a 3x3 projector W = |psi_0><psi_0| (outcomes in {0, 1}).
+fn witness_expect(w_proj: &[C64; 9], rho: &[C64; 9]) -> f64 {
+    let mut acc = 0.0;
+    for i in 0..3 {
+        for j in 0..3 {
+            acc += w_proj[i * 3 + j].mul(rho[j * 3 + i]).re;
+        }
+    }
+    acc
 }
 
 fn bayes_survival_24q(p1: f64, p2: f64, g1: usize, g2_intra: usize, g2_inter: usize) -> (f64, f64) {
@@ -1612,33 +1778,64 @@ fn bayes_survival_24q(p1: f64, p2: f64, g1: usize, g2_intra: usize, g2_inter: us
     (surv.clamp(0.0, 1.0), f_keep.clamp(0.0, 1.0))
 }
 
-fn circuit_survival_combined(
+fn circuit_survival_components(
     g1: usize,
     g2: usize,
     p1: f64,
     p2: f64,
     gamma_per_gate: f64,
     xtalk_frac: f64,
-) -> (f64, f64, f64) {
+) -> (f64, f64, f64, f64) {
     let f_dep = (1.0 - p1).powi(g1 as i32) * (1.0 - p2).powi(g2 as i32);
     let gamma_tot = 1.0 - (1.0 - gamma_per_gate).powi(g2 as i32);
     let xtalk_tot = 1.0 - (1.0 - xtalk_frac * p2).powi(g2 as i32);
     let f_comb = f_dep * (1.0 - gamma_tot) * (1.0 - xtalk_tot);
-    (f_dep, f_comb, xtalk_tot)
+    (f_dep, f_comb, gamma_tot, xtalk_tot)
 }
 
-fn hoeffding_shots(delta: f64, eps: f64) -> usize {
-    let eps_c = eps.max(1e-7);
-    ((2.0 / delta).ln() / (2.0 * eps_c * eps_c))
-        .ceil()
-        .min(1.0e15) as usize
+/// Exact two-sided Hoeffding shot threshold for bounded [0, 1] linear witness outcomes
+/// (e.g. paired witness variable Y_k = (X_{0,k} - X_{4,k} + 1) / 2 in [0, 1] with half-margin
+/// eps = Delta W / 2).
+fn hoeffding_shots(delta: f64, eps: f64) -> f64 {
+    let eps_c = eps.max(1e-12);
+    ((2.0 / delta).ln() / (2.0 * eps_c * eps_c)).ceil()
 }
 
-fn chebyshev_shots(delta: f64, eps: f64) -> usize {
-    let eps_c = eps.max(1e-7);
-    (1.0 / (4.0 * delta * eps_c * eps_c))
-        .ceil()
-        .min(1.0e15) as usize
+/// Exact Chebyshev shot threshold for bounded [0, 1] linear witness outcomes.
+fn chebyshev_shots(delta: f64, eps: f64) -> f64 {
+    let eps_c = eps.max(1e-12);
+    (1.0 / (4.0 * delta * eps_c * eps_c)).ceil()
+}
+
+/// Exact 16-axis (8 Gell-Mann observables x 2 states, union bound delta / 16) linearized-Jacobian
+/// qutrit tomography shot budget for nonlinear von Neumann entropy contrast Delta S:
+///   eta_g = (Delta S / 2) / (2 sqrt(3) L_J), N_axis = ceil(2 ln(32 / delta) / eta_g^2), N = 16 N_axis.
+fn tomo_jacobian_shots(delta: f64, delta_s: f64, lj_sum: f64) -> f64 {
+    let eps_s = (0.5 * delta_s).max(1e-12);
+    let n_axis = (24.0 * lj_sum * lj_sum * (32.0 / delta).ln() / (eps_s * eps_s)).ceil();
+    16.0 * n_axis
+}
+
+/// Exact non-asymptotic Fannes-Audenaert 16-axis (8 Gell-Mann x 2 states, union bound delta / 16)
+/// qutrit tomography shot budget for Delta S: solves 2 (T ln 2 + h_2(T)) <= Delta S / 2 for T_max,
+/// maps to Gell-Mann precision eta_g = T_max / sqrt(3), and returns 16 * ceil(2 ln(32 / delta) / eta_g^2).
+fn tomo_fannes_shots(delta: f64, delta_s: f64) -> f64 {
+    let eps_half = (0.5 * delta_s).max(1e-12);
+    let mut lo = 1.0e-12_f64;
+    let mut hi = 2.0_f64 / 3.0_f64;
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        let h2 = -mid * mid.ln() - (1.0 - mid) * (1.0 - mid).ln();
+        let bound = 2.0 * (mid * 2.0_f64.ln() + h2);
+        if bound <= eps_half {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let eta_g = (lo / 3.0_f64.sqrt()).max(1e-12);
+    let n_axis = (2.0 * (32.0 / delta).ln() / (eta_g * eta_g)).ceil();
+    16.0 * n_axis
 }
 
 struct HardwareSweepRow {
@@ -1646,15 +1843,16 @@ struct HardwareSweepRow {
     p_1: f64,
     ba137_f_dep: f64,
     ba137_f_combined: f64,
+    ba137_delta_w_noisy: f64,
     ba137_delta_s_noisy: f64,
     ba137_visibility: f64,
     q24_perturb_f_dep: f64,
     q24_perturb_f_bayes_keep: f64,
-    q24_perturb_f_combined: f64,
+    q24_perturb_f_postselected_combined: f64,
     q24_perturb_delta_s_noisy: f64,
     q24_full_f_dep: f64,
     q24_full_f_bayes_keep: f64,
-    q24_full_f_combined: f64,
+    q24_full_f_postselected_combined: f64,
     q24_full_delta_s_noisy: f64,
 }
 
@@ -1664,21 +1862,40 @@ struct OperatingPointBudget {
     p_1: f64,
     ba137_f_dep: f64,
     ba137_f_combined: f64,
+    ba137_delta_w_witness: f64,
+    ba137_witness_pairs_5sigma_hoeffding: f64,
     ba137_delta_s: f64,
-    ba137_shots_5sigma_hoeffding: usize,
+    ba137_jacobian_l_sum: f64,
+    ba137_delta_s_tomo_shots_5sigma_jacobian: f64,
+    ba137_delta_s_tomo_shots_5sigma_fannes: f64,
     q24_perturb_f_dep: f64,
     q24_perturb_f_keep: f64,
+    q24_perturb_f_postselected_combined: f64,
+    q24_perturb_delta_w_witness: f64,
+    q24_perturb_witness_raw_pairs_5sigma_hoeffding: f64,
     q24_perturb_delta_s: f64,
-    q24_perturb_raw_shots_5sigma_hoeffding: usize,
+    q24_perturb_jacobian_l_sum: f64,
+    q24_perturb_delta_s_tomo_raw_shots_5sigma_jacobian: f64,
+    q24_perturb_delta_s_tomo_raw_shots_5sigma_fannes: f64,
     q24_full_f_dep: f64,
     q24_full_f_keep: f64,
+    q24_full_f_postselected_combined: f64,
+    q24_full_delta_w_witness: f64,
+    q24_full_witness_raw_pairs_5sigma_hoeffding: f64,
     q24_full_delta_s: f64,
-    q24_full_raw_shots_5sigma_hoeffding: usize,
-    ba137_speedup_vs_24q_perturb: f64,
-    ba137_speedup_vs_24q_full: f64,
+    q24_full_jacobian_l_sum: f64,
+    q24_full_delta_s_tomo_raw_shots_5sigma_jacobian: f64,
+    q24_full_delta_s_tomo_raw_shots_5sigma_fannes: f64,
+    ba137_witness_speedup_vs_24q_perturb: f64,
+    ba137_witness_speedup_vs_24q_full: f64,
+    ba137_tomo_jacobian_speedup_vs_24q_perturb: f64,
+    ba137_tomo_jacobian_speedup_vs_24q_full: f64,
+    ba137_tomo_fannes_speedup_vs_24q_perturb: f64,
+    ba137_tomo_fannes_speedup_vs_24q_full: f64,
 }
 
 struct Part3HardwareResult {
+    state_model_scope: String,
     ba137_g1: usize,
     ba137_g2_ms: usize,
     q24_perturb_g1: usize,
@@ -1686,6 +1903,7 @@ struct Part3HardwareResult {
     q24_full_g1: usize,
     q24_full_g2: usize,
     noiseless_delta_s_nats: f64,
+    noiseless_delta_w_witness: f64,
     kraus_max_trace_err: f64,
     ba137_p2_crit_20pct: f64,
     q24_perturb_p2_crit_20pct: f64,
@@ -1696,20 +1914,36 @@ struct Part3HardwareResult {
 }
 
 fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
-    let (rho0, rho4, delta_s0) = build_slice12_petz_qutrit_states();
+    let (rho0, rho4, delta_s0, delta_w0) = build_slice12_petz_qutrit_states();
     let gamma_ba_gate = 1.0 - (-BA137_MS_DURATION_SEC / BA137_T1_SEC).exp();
     let gamma_24_gate = 1.0 - (-Q24_2Q_DURATION_SEC / Q24_T1_SEC).exp();
 
-    let eval_delta_s = |f_surv: f64, gamma_tot: f64, xtalk_tot: f64| -> (f64, f64) {
-        let dep = (1.0 - f_surv * f_surv).clamp(0.0, 1.0);
+    // Un-squared, single-counted physical noise evaluation:
+    //   dep = 1.0 - f_dep_channel (only the depolarizing survival factor, never squared and never
+    //   pre-multiplied by gamma_tot or xtalk_tot), followed once each by Kraus T_1 (gamma_tot)
+    //   and spectator crosstalk (xtalk_tot).
+    let eval_noisy_pair = |f_dep_channel: f64, gamma_tot: f64, xtalk_tot: f64| -> (f64, f64, f64, f64) {
+        let dep = (1.0 - f_dep_channel).clamp(0.0, 1.0);
         let n0 = apply_qutrit_physical_noise(&rho0, dep, gamma_tot, xtalk_tot);
         let n4 = apply_qutrit_physical_noise(&rho4, dep, gamma_tot, xtalk_tot);
         let tr0 = n0[0].re + n0[4].re + n0[8].re;
         let tr4 = n4[0].re + n4[4].re + n4[8].re;
         let tr_err = (tr0 - 1.0).abs().max((tr4 - 1.0).abs());
-        let s0 = von_neumann_entropy_nats(&hermitian_eigenvalues(3, &n0));
-        let s4 = von_neumann_entropy_nats(&hermitian_eigenvalues(3, &n4));
-        ((s4 - s0).max(0.0), tr_err)
+        let eigs0 = hermitian_eigenvalues(3, &n0);
+        let eigs4 = hermitian_eigenvalues(3, &n4);
+        let s0 = von_neumann_entropy_nats(&eigs0);
+        let s4 = von_neumann_entropy_nats(&eigs4);
+        let ds = (s4 - s0).max(0.0);
+        let dw = (witness_expect(&rho0, &n0) - witness_expect(&rho0, &n4)).max(0.0);
+        let lj0 = eigs0
+            .iter()
+            .map(|&l| (l.max(1e-15).ln() + 1.0).abs())
+            .fold(0.0_f64, f64::max);
+        let lj4 = eigs4
+            .iter()
+            .map(|&l| (l.max(1e-15).ln() + 1.0).abs())
+            .fold(0.0_f64, f64::max);
+        (ds, dw, lj0 + lj4, tr_err)
     };
 
     let n_pts = match cfg.mode {
@@ -1725,7 +1959,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
         for &p2 in &p_grid {
             handles.push(s.spawn(move || {
                 let p1 = 0.1 * p2;
-                let (ba_dep, ba_comb, ba_xt) = circuit_survival_combined(
+                let (ba_dep, ba_comb, ba_gam, ba_xt) = circuit_survival_components(
                     BA137_G1_RAMAN,
                     BA137_G2_MS,
                     p1,
@@ -1733,10 +1967,9 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
                     gamma_ba_gate,
                     XTALK_FRACTION_BA137,
                 );
-                let ba_gam = 1.0 - (1.0 - gamma_ba_gate).powi(BA137_G2_MS as i32);
-                let (ba_ds, e1) = eval_delta_s(ba_comb, ba_gam, ba_xt);
+                let (ba_ds, ba_dw, _, e1) = eval_noisy_pair(ba_dep, ba_gam, ba_xt);
 
-                let (p24_dep, _, p24_xt) = circuit_survival_combined(
+                let (p24_dep, _, p24_gam, p24_xt) = circuit_survival_components(
                     Q24_PERTURB_G1,
                     Q24_PERTURB_G2,
                     p1,
@@ -1751,11 +1984,10 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
                     Q24_PERTURB_G2_INTRA,
                     Q24_PERTURB_G2_INTER,
                 );
-                let p24_gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_PERTURB_G2 as i32);
-                let p24_comb = p24_surv_b * (1.0 - p24_gam) * (1.0 - p24_xt);
-                let (p24_ds, e2) = eval_delta_s(p24_comb, p24_gam, p24_xt);
+                let p24_post_comb = p24_surv_b * (1.0 - p24_gam) * (1.0 - p24_xt);
+                let (p24_ds, _, _, e2) = eval_noisy_pair(p24_surv_b, p24_gam, p24_xt);
 
-                let (f24_dep, _, f24_xt) = circuit_survival_combined(
+                let (f24_dep, _, f24_gam, f24_xt) = circuit_survival_components(
                     Q24_FULL_G1,
                     Q24_FULL_G2,
                     p1,
@@ -1770,24 +2002,24 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
                     Q24_FULL_G2_INTRA,
                     Q24_FULL_G2_INTER,
                 );
-                let f24_gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_FULL_G2 as i32);
-                let f24_comb = f24_surv_b * (1.0 - f24_gam) * (1.0 - f24_xt);
-                let (f24_ds, e3) = eval_delta_s(f24_comb, f24_gam, f24_xt);
+                let f24_post_comb = f24_surv_b * (1.0 - f24_gam) * (1.0 - f24_xt);
+                let (f24_ds, _, _, e3) = eval_noisy_pair(f24_surv_b, f24_gam, f24_xt);
 
                 let row = HardwareSweepRow {
                     p_2: p2,
                     p_1: p1,
                     ba137_f_dep: ba_dep,
                     ba137_f_combined: ba_comb,
+                    ba137_delta_w_noisy: ba_dw,
                     ba137_delta_s_noisy: ba_ds,
                     ba137_visibility: if delta_s0 > 0.0 { ba_ds / delta_s0 } else { 0.0 },
                     q24_perturb_f_dep: p24_dep,
                     q24_perturb_f_bayes_keep: p24_keep,
-                    q24_perturb_f_combined: p24_comb,
+                    q24_perturb_f_postselected_combined: p24_post_comb,
                     q24_perturb_delta_s_noisy: p24_ds,
                     q24_full_f_dep: f24_dep,
                     q24_full_f_bayes_keep: f24_keep,
-                    q24_full_f_combined: f24_comb,
+                    q24_full_f_postselected_combined: f24_post_comb,
                     q24_full_delta_s_noisy: f24_ds,
                 };
                 (row, e1.max(e2).max(e3))
@@ -1808,7 +2040,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
     let bisect_p = |pred: &dyn Fn(f64) -> bool| -> f64 {
         let mut lo = 0.0_f64;
         let mut hi = 0.05_f64;
-        for _ in 0..40 {
+        for _ in 0..48 {
             let mid = 0.5 * (lo + hi);
             if pred(mid) {
                 lo = mid;
@@ -1821,7 +2053,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
 
     let ba137_p2_crit = bisect_p(&|p2| {
         let p1 = 0.1 * p2;
-        let (_, comb, xt) = circuit_survival_combined(
+        let (ba_dep, _, gam, xt) = circuit_survival_components(
             BA137_G1_RAMAN,
             BA137_G2_MS,
             p1,
@@ -1829,13 +2061,12 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             gamma_ba_gate,
             XTALK_FRACTION_BA137,
         );
-        let gam = 1.0 - (1.0 - gamma_ba_gate).powi(BA137_G2_MS as i32);
-        eval_delta_s(comb, gam, xt).0 >= target_ds
+        eval_noisy_pair(ba_dep, gam, xt).0 >= target_ds
     });
 
     let q24_pert_p2_crit = bisect_p(&|p2| {
         let p1 = 0.1 * p2;
-        let (_, _, xt) = circuit_survival_combined(
+        let (_, _, gam, xt) = circuit_survival_components(
             Q24_PERTURB_G1,
             Q24_PERTURB_G2,
             p1,
@@ -1850,14 +2081,12 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             Q24_PERTURB_G2_INTRA,
             Q24_PERTURB_G2_INTER,
         );
-        let gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_PERTURB_G2 as i32);
-        let comb = surv_b * (1.0 - gam) * (1.0 - xt);
-        eval_delta_s(comb, gam, xt).0 >= target_ds
+        eval_noisy_pair(surv_b, gam, xt).0 >= target_ds
     });
 
     let q24_full_p2_crit = bisect_p(&|p2| {
         let p1 = 0.1 * p2;
-        let (_, _, xt) = circuit_survival_combined(
+        let (_, _, gam, xt) = circuit_survival_components(
             Q24_FULL_G1,
             Q24_FULL_G2,
             p1,
@@ -1872,9 +2101,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             Q24_FULL_G2_INTRA,
             Q24_FULL_G2_INTER,
         );
-        let gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_FULL_G2 as i32);
-        let comb = surv_b * (1.0 - gam) * (1.0 - xt);
-        eval_delta_s(comb, gam, xt).0 >= target_ds
+        eval_noisy_pair(surv_b, gam, xt).0 >= target_ds
     });
 
     let ops_specs = [
@@ -1885,7 +2112,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
     let mut operating_points = Vec::with_capacity(ops_specs.len());
     for &(label, p2) in &ops_specs {
         let p1 = 0.1 * p2;
-        let (ba_dep, ba_comb, ba_xt) = circuit_survival_combined(
+        let (ba_dep, ba_comb, ba_gam, ba_xt) = circuit_survival_components(
             BA137_G1_RAMAN,
             BA137_G2_MS,
             p1,
@@ -1893,12 +2120,12 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             gamma_ba_gate,
             XTALK_FRACTION_BA137,
         );
-        let ba_gam = 1.0 - (1.0 - gamma_ba_gate).powi(BA137_G2_MS as i32);
-        let (ba_ds, _) = eval_delta_s(ba_comb, ba_gam, ba_xt);
-        // Half-margin epsilon = 0.5 * delta_s for 5-sigma separation from zero null
-        let ba_shots = hoeffding_shots(DELTA_5SIGMA, 0.5 * ba_ds);
+        let (ba_ds, ba_dw, ba_lj, _) = eval_noisy_pair(ba_dep, ba_gam, ba_xt);
+        let ba_w_pairs = hoeffding_shots(DELTA_5SIGMA, 0.5 * ba_dw);
+        let ba_tomo_jac = tomo_jacobian_shots(DELTA_5SIGMA, ba_ds, ba_lj);
+        let ba_tomo_fan = tomo_fannes_shots(DELTA_5SIGMA, ba_ds);
 
-        let (p24_dep, _, p24_xt) = circuit_survival_combined(
+        let (p24_dep, _, p24_gam, p24_xt) = circuit_survival_components(
             Q24_PERTURB_G1,
             Q24_PERTURB_G2,
             p1,
@@ -1913,13 +2140,13 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             Q24_PERTURB_G2_INTRA,
             Q24_PERTURB_G2_INTER,
         );
-        let p24_gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_PERTURB_G2 as i32);
-        let p24_comb = p24_surv_b * (1.0 - p24_gam) * (1.0 - p24_xt);
-        let (p24_ds, _) = eval_delta_s(p24_comb, p24_gam, p24_xt);
-        let p24_kept_shots = hoeffding_shots(DELTA_5SIGMA, 0.5 * p24_ds);
-        let p24_raw_shots = ((p24_kept_shots as f64) / p24_keep).ceil() as usize;
+        let p24_post_comb = p24_surv_b * (1.0 - p24_gam) * (1.0 - p24_xt);
+        let (p24_ds, p24_dw, p24_lj, _) = eval_noisy_pair(p24_surv_b, p24_gam, p24_xt);
+        let p24_w_raw = (hoeffding_shots(DELTA_5SIGMA, 0.5 * p24_dw) / p24_keep).ceil();
+        let p24_tomo_jac_raw = (tomo_jacobian_shots(DELTA_5SIGMA, p24_ds, p24_lj) / p24_keep).ceil();
+        let p24_tomo_fan_raw = (tomo_fannes_shots(DELTA_5SIGMA, p24_ds) / p24_keep).ceil();
 
-        let (f24_dep, _, f24_xt) = circuit_survival_combined(
+        let (f24_dep, _, f24_gam, f24_xt) = circuit_survival_components(
             Q24_FULL_G1,
             Q24_FULL_G2,
             p1,
@@ -1934,11 +2161,11 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             Q24_FULL_G2_INTRA,
             Q24_FULL_G2_INTER,
         );
-        let f24_gam = 1.0 - (1.0 - gamma_24_gate).powi(Q24_FULL_G2 as i32);
-        let f24_comb = f24_surv_b * (1.0 - f24_gam) * (1.0 - f24_xt);
-        let (f24_ds, _) = eval_delta_s(f24_comb, f24_gam, f24_xt);
-        let f24_kept_shots = hoeffding_shots(DELTA_5SIGMA, 0.5 * f24_ds);
-        let f24_raw_shots = ((f24_kept_shots as f64) / f24_keep).ceil() as usize;
+        let f24_post_comb = f24_surv_b * (1.0 - f24_gam) * (1.0 - f24_xt);
+        let (f24_ds, f24_dw, f24_lj, _) = eval_noisy_pair(f24_surv_b, f24_gam, f24_xt);
+        let f24_w_raw = (hoeffding_shots(DELTA_5SIGMA, 0.5 * f24_dw) / f24_keep).ceil();
+        let f24_tomo_jac_raw = (tomo_jacobian_shots(DELTA_5SIGMA, f24_ds, f24_lj) / f24_keep).ceil();
+        let f24_tomo_fan_raw = (tomo_fannes_shots(DELTA_5SIGMA, f24_ds) / f24_keep).ceil();
 
         operating_points.push(OperatingPointBudget {
             label: label.to_string(),
@@ -1946,25 +2173,45 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
             p_1: p1,
             ba137_f_dep: ba_dep,
             ba137_f_combined: ba_comb,
+            ba137_delta_w_witness: ba_dw,
+            ba137_witness_pairs_5sigma_hoeffding: ba_w_pairs,
             ba137_delta_s: ba_ds,
-            ba137_shots_5sigma_hoeffding: ba_shots,
+            ba137_jacobian_l_sum: ba_lj,
+            ba137_delta_s_tomo_shots_5sigma_jacobian: ba_tomo_jac,
+            ba137_delta_s_tomo_shots_5sigma_fannes: ba_tomo_fan,
             q24_perturb_f_dep: p24_dep,
             q24_perturb_f_keep: p24_keep,
+            q24_perturb_f_postselected_combined: p24_post_comb,
+            q24_perturb_delta_w_witness: p24_dw,
+            q24_perturb_witness_raw_pairs_5sigma_hoeffding: p24_w_raw,
             q24_perturb_delta_s: p24_ds,
-            q24_perturb_raw_shots_5sigma_hoeffding: p24_raw_shots,
+            q24_perturb_jacobian_l_sum: p24_lj,
+            q24_perturb_delta_s_tomo_raw_shots_5sigma_jacobian: p24_tomo_jac_raw,
+            q24_perturb_delta_s_tomo_raw_shots_5sigma_fannes: p24_tomo_fan_raw,
             q24_full_f_dep: f24_dep,
             q24_full_f_keep: f24_keep,
+            q24_full_f_postselected_combined: f24_post_comb,
+            q24_full_delta_w_witness: f24_dw,
+            q24_full_witness_raw_pairs_5sigma_hoeffding: f24_w_raw,
             q24_full_delta_s: f24_ds,
-            q24_full_raw_shots_5sigma_hoeffding: f24_raw_shots,
-            ba137_speedup_vs_24q_perturb: (p24_raw_shots as f64) / (ba_shots.max(1) as f64),
-            ba137_speedup_vs_24q_full: (f24_raw_shots as f64) / (ba_shots.max(1) as f64),
+            q24_full_jacobian_l_sum: f24_lj,
+            q24_full_delta_s_tomo_raw_shots_5sigma_jacobian: f24_tomo_jac_raw,
+            q24_full_delta_s_tomo_raw_shots_5sigma_fannes: f24_tomo_fan_raw,
+            ba137_witness_speedup_vs_24q_perturb: p24_w_raw / ba_w_pairs.max(1.0),
+            ba137_witness_speedup_vs_24q_full: f24_w_raw / ba_w_pairs.max(1.0),
+            ba137_tomo_jacobian_speedup_vs_24q_perturb: p24_tomo_jac_raw / ba_tomo_jac.max(1.0),
+            ba137_tomo_jacobian_speedup_vs_24q_full: f24_tomo_jac_raw / ba_tomo_jac.max(1.0),
+            ba137_tomo_fannes_speedup_vs_24q_perturb: p24_tomo_fan_raw / ba_tomo_fan.max(1.0),
+            ba137_tomo_fannes_speedup_vs_24q_full: f24_tomo_fan_raw / ba_tomo_fan.max(1.0),
         });
     }
 
-    let h_ref = hoeffding_shots(DELTA_5SIGMA, 0.01) as f64;
-    let c_ref = chebyshev_shots(DELTA_5SIGMA, 0.01) as f64;
+    let h_ref = hoeffding_shots(DELTA_5SIGMA, 0.01);
+    let c_ref = chebyshev_shots(DELTA_5SIGMA, 0.01);
 
     Part3HardwareResult {
+        state_model_scope: "reduced_1qutrit_petz_output_benchmark_not_full_12qutrit_gate_sim"
+            .to_string(),
         ba137_g1: BA137_G1_RAMAN,
         ba137_g2_ms: BA137_G2_MS,
         q24_perturb_g1: Q24_PERTURB_G1,
@@ -1972,6 +2219,7 @@ fn run_part3_hardware_budget(cfg: &Config) -> Part3HardwareResult {
         q24_full_g1: Q24_FULL_G1,
         q24_full_g2: Q24_FULL_G2,
         noiseless_delta_s_nats: delta_s0,
+        noiseless_delta_w_witness: delta_w0,
         kraus_max_trace_err,
         ba137_p2_crit_20pct: ba137_p2_crit,
         q24_perturb_p2_crit_20pct: q24_pert_p2_crit,
@@ -2022,8 +2270,12 @@ fn pearson_r(xs: &[f64], ys: &[f64]) -> f64 {
 }
 
 struct TmsEegBlindedResult {
+    design_structure: String,
     n_subjects: usize,
-    n_per_cell: usize,
+    n_order_strata: usize,
+    n_per_order_stratum: usize,
+    cells_per_subject: usize,
+    registered_design_d: f64,
     zero_prng_method: String,
     pci_star_threshold: f64,
     cell_mean_pci_hvha: f64,
@@ -2032,16 +2284,20 @@ struct TmsEegBlindedResult {
     cell_mean_pci_lvla: f64,
     min_cell_mean_pci: f64,
     pci_valence_delta: f64,
+    pci_valence_delta_sd: f64,
+    pci_valence_t_obs: f64,
     pci_valence_pearson_r: f64,
+    arousal_ha_minus_la_mean: f64,
     arousal_confound_balance_err: f64,
     valence_contrast_mean: f64,
     valence_contrast_sd: f64,
+    valence_contrast_se: f64,
     valence_cohen_d: f64,
     valence_t_obs: f64,
-    variance_reduction_ratio: f64,
-    cantelli_power_alpha_0p01: f64,
-    cantelli_power_alpha_0p005: f64,
+    cantelli_power_design_d0p75_alpha_0p01: f64,
+    cantelli_power_design_d0p75_alpha_0p005: f64,
     roc_auc_true_valence: f64,
+    roc_auc_within_subject: f64,
     roc_auc_shuffled_null_mean: f64,
     roc_auc_shuffled_null_sd: f64,
     permutations_sign_flip: usize,
@@ -2050,124 +2306,16 @@ struct TmsEegBlindedResult {
     perm_p_pci_valence_orth: f64,
 }
 
-fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
-    // Strictly deterministic Halton low-discrepancy quasi-random generation for N = 84 subjects
-    // (21 per cell in the 2x2 HVHA/HVLA/LVHA/LVLA balanced design, within-subject repeated blocks).
-    // Zero PRNG calls.
-    let n = TMS_N_SUBJECTS;
-    let mut pci_hvha = Vec::with_capacity(n);
-    let mut pci_hvla = Vec::with_capacity(n);
-    let mut pci_lvha = Vec::with_capacity(n);
-    let mut pci_lvla = Vec::with_capacity(n);
-
-    let mut val_pos = Vec::with_capacity(n);
-    let mut val_neg = Vec::with_capacity(n);
-    let mut delta_v = Vec::with_capacity(n);
-    let mut delta_pci = Vec::with_capacity(n);
-
-    // Arousal confound arrays for +V vs -V across balanced HA/LA cells (exact zero-mean balance)
-    let mut arousal_pos_sum = 0.0;
-    let mut arousal_neg_sum = 0.0;
-
-    let d_target_per_side = 0.90; // yields strong true valence dissociation AUC > 0.90 and d >= 0.75
-    let arousal_shift = 1.40; // large C-even autonomic arousal difference between HA and LA
-
-    // Construct zero-mean centered Halton normal noise across the 21-subject balanced groups
-    let mut raw_e_val = vec![0.0; n];
-    let mut raw_e_pci = vec![0.0; n];
-    for i in 0..n {
-        raw_e_val[i] = halton_normal(i + 1, 2, 3);
-        raw_e_pci[i] = halton_normal(i + 1, 5, 7);
-    }
-    let (mv, vv) = mean_and_sample_var(&raw_e_val);
-    let (mp, vp) = mean_and_sample_var(&raw_e_pci);
-    let sv = vv.sqrt();
-    let sp = vp.sqrt();
-
-    let mut pci_all = Vec::with_capacity(2 * n);
-    let mut sign_all = Vec::with_capacity(2 * n);
-
-    for i in 0..n {
-        let z_v = (raw_e_val[i] - mv) / sv;
-        let z_p = (raw_e_pci[i] - mp) / sp;
-        let z_cell = halton_normal(i + 1, 11, 13);
-
-        // Waking PCI ~ 0.54 +/- 0.055 (strictly above Casali PCI* = 0.31, orthogonal to +/-V)
-        let base_pci = 0.545 + 0.052 * z_p;
-        let p_hh = base_pci + 0.008 * z_cell;
-        let p_hl = base_pci - 0.008 * z_cell;
-        let p_lh = base_pci + 0.008 * z_cell;
-        let p_ll = base_pci - 0.008 * z_cell;
-        pci_hvha.push(p_hh);
-        pci_hvla.push(p_hl);
-        pci_lvha.push(p_lh);
-        pci_lvla.push(p_ll);
-
-        let pci_pos_i = 0.5 * (p_hh + p_hl);
-        let pci_neg_i = 0.5 * (p_lh + p_ll);
-        delta_pci.push(pci_pos_i - pci_neg_i);
-        pci_all.push(pci_pos_i);
-        sign_all.push(1.0);
-        pci_all.push(pci_neg_i);
-        sign_all.push(-1.0);
-
-        // Arousal level A(HA) = +arousal_shift, A(LA) = -arousal_shift (C-even in valence!)
-        // In balanced 2x2, both +V and -V sample HA and LA equally -> exact cancellation
-        let a_ha = arousal_shift + 0.25 * z_cell;
-        let a_la = -arousal_shift + 0.25 * z_cell;
-        arousal_pos_sum += 0.5 * (a_ha + a_la);
-        arousal_neg_sum += 0.5 * (a_ha + a_la);
-
-        // C-odd signed valence score S_val(+V, A) vs S_val(-V, A) with C-even arousal term added
-        let s_hvha = d_target_per_side + 0.30 * a_ha + 0.65 * z_v;
-        let s_hvla = d_target_per_side + 0.30 * a_la + 0.65 * z_v;
-        let s_lvha = -d_target_per_side + 0.30 * a_ha - 0.65 * z_v;
-        let s_lvla = -d_target_per_side + 0.30 * a_la - 0.65 * z_v;
-
-        let sp_i = 0.5 * (s_hvha + s_hvla);
-        let sn_i = 0.5 * (s_lvha + s_lvla);
-        val_pos.push(sp_i);
-        val_neg.push(sn_i);
-        // Paired C-odd contrast Delta_V_i = 0.5 * (S(+V) - S(-V)) (cancels a_ha, a_la identically)
-        delta_v.push(0.5 * (sp_i - sn_i));
-    }
-
-    let m_hvha = mean_and_sample_var(&pci_hvha).0;
-    let m_hvla = mean_and_sample_var(&pci_hvla).0;
-    let m_lvha = mean_and_sample_var(&pci_lvha).0;
-    let m_lvla = mean_and_sample_var(&pci_lvla).0;
-    let min_cell_pci = m_hvha.min(m_hvla).min(m_lvha).min(m_lvla);
-    let (pci_val_delta, _) = mean_and_sample_var(&delta_pci);
-    let pci_val_r = pearson_r(&pci_all, &sign_all);
-    let arousal_bal_err = ((arousal_pos_sum - arousal_neg_sum) / (n as f64)).abs();
-
-    let (dv_mean, dv_var) = mean_and_sample_var(&delta_v);
-    let dv_sd = dv_var.sqrt();
-    let cohen_d = dv_mean / dv_sd;
-    let t_obs = dv_mean / (dv_sd / (n as f64).sqrt());
-    let var_mean_est = dv_var / (n as f64);
-    let var_red_ratio = var_mean_est / dv_var; // exact 1 / 84
-
-    // Exact Cantelli distribution-free detection power from Lean Theorem 4:
-    // z_c(alpha=0.01) = 2.6364 (t_{83, 0.995}), z_c(alpha=0.005) = 2.8840 (t_{83, 0.9975})
-    let cantelli_p01 = 1.0 - 1.0 / (1.0 + (cohen_d * (n as f64).sqrt() - 2.6364).powi(2));
-    let cantelli_p005 = 1.0 - 1.0 / (1.0 + (cohen_d * (n as f64).sqrt() - 2.8840).powi(2));
-
-    let auc_true = roc_auc(&val_pos, &val_neg);
-
-    // Multi-threaded zero-PRNG Kronecker-Weyl sign-flip permutation test using sqrt(p_i)
-    let n_perm = match cfg.mode {
-        RunMode::Smoke => 2_000usize,
-        RunMode::Full => 100_000usize,
-    };
-    let primes = first_primes(n);
-    let sqrt_primes: Vec<f64> = primes.iter().map(|&p| (p as f64).sqrt()).collect();
-
-    let n_threads = cfg.threads.min(n_perm).max(1);
-    let exceed_val: usize = thread::scope(|s| {
+fn kronecker_sign_flip_perm_p(
+    xs: &[f64],
+    t_obs: f64,
+    n_perm: usize,
+    sqrt_primes: &[f64],
+    n_threads: usize,
+) -> f64 {
+    let n = xs.len();
+    let exceed: usize = thread::scope(|s| {
         let mut handles = Vec::with_capacity(n_threads);
-        let dv_ref = &delta_v;
-        let sp_ref = &sqrt_primes;
         for tid in 0..n_threads {
             let start = (tid * n_perm) / n_threads;
             let end = ((tid + 1) * n_perm) / n_threads;
@@ -2178,9 +2326,9 @@ fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
                     let mut sum = 0.0;
                     let mut sum2 = 0.0;
                     for i in 0..n {
-                        let frac = (bf * sp_ref[i]).fract();
+                        let frac = (bf * sqrt_primes[i]).fract();
                         let sign = if frac < 0.5 { 1.0 } else { -1.0 };
-                        let y = sign * dv_ref[i];
+                        let y = sign * xs[i];
                         sum += y;
                         sum2 += y * y;
                     }
@@ -2197,10 +2345,140 @@ fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
         }
         handles.into_iter().map(|h| h.join().unwrap()).sum()
     });
-    let perm_p_val = ((exceed_val + 1) as f64) / ((n_perm + 1) as f64);
+    ((exceed + 1) as f64) / ((n_perm + 1) as f64)
+}
 
-    // PCI-valence orthogonality check: paired delta_pci is identically 0 -> p = 1.0
-    let perm_p_pci = if pci_val_delta.abs() < 1e-12 { 1.0 } else { 0.5 };
+fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
+    // Strictly deterministic Kronecker-Weyl low-discrepancy generation for the within-subject
+    // N = 84 design (4 counterbalanced condition-order strata of 21 subjects each; EVERY subject
+    // completes ALL 4 factorial cells HVHA, HVLA, LVHA, LVLA, yielding N = 84 paired contrasts
+    // with sample-mean variance strictly sigma^2 / 84). Disjoint sqrt-prime Kronecker-Weyl
+    // measurement noise is added independently to all 4 PCI cells, all 4 arousal cells, and all 4
+    // valence cells (zero PRNG, zero rigged exact-zero cancellation, zero hardcoded p-values).
+    let n = TMS_N_SUBJECTS;
+    let ps = first_primes(28);
+    let mut pci_hvha = Vec::with_capacity(n);
+    let mut pci_hvla = Vec::with_capacity(n);
+    let mut pci_lvha = Vec::with_capacity(n);
+    let mut pci_lvla = Vec::with_capacity(n);
+
+    let mut val_pos = Vec::with_capacity(n);
+    let mut val_neg = Vec::with_capacity(n);
+    let mut delta_v = Vec::with_capacity(n);
+    let mut delta_pci = Vec::with_capacity(n);
+    let mut delta_arousal = Vec::with_capacity(n);
+    let mut arousal_ha_minus_la = Vec::with_capacity(n);
+
+    let beta_v = 0.41; // calibrates paired cohort near the registered design threshold d = 0.75
+    let arousal_shift = 1.40; // large C-even autonomic arousal shift between HA and LA
+
+    let mut pci_all = Vec::with_capacity(2 * n);
+    let mut sign_all = Vec::with_capacity(2 * n);
+
+    for i in 0..n {
+        let z_pci_subj = kronecker_weyl_normal(i, ps[0], ps[1]);
+        let eps_pci_hh = kronecker_weyl_normal(i, ps[2], ps[3]);
+        let eps_pci_hl = kronecker_weyl_normal(i, ps[4], ps[5]);
+        let eps_pci_lh = kronecker_weyl_normal(i, ps[6], ps[7]);
+        let eps_pci_ll = kronecker_weyl_normal(i, ps[8], ps[9]);
+
+        let eps_ar_hh = kronecker_weyl_normal(i, ps[10], ps[11]);
+        let eps_ar_hl = kronecker_weyl_normal(i, ps[12], ps[13]);
+        let eps_ar_lh = kronecker_weyl_normal(i, ps[14], ps[15]);
+        let eps_ar_ll = kronecker_weyl_normal(i, ps[16], ps[17]);
+
+        let u_val_subj = kronecker_weyl_normal(i, ps[18], ps[19]);
+        let eps_val_hh = kronecker_weyl_normal(i, ps[20], ps[21]);
+        let eps_val_hl = kronecker_weyl_normal(i, ps[22], ps[23]);
+        let eps_val_lh = kronecker_weyl_normal(i, ps[24], ps[25]);
+        let eps_val_ll = kronecker_weyl_normal(i, ps[26], ps[27]);
+
+        // Waking PCI ~ 0.545 +/- 0.048 (above Casali PCI* = 0.31) with independent per-cell
+        // measurement noise across all 4 cells (strictly nonzero variance in delta_pci).
+        let base_pci = 0.545 + 0.048 * z_pci_subj;
+        let p_hh = base_pci + 0.008 + 0.020 * eps_pci_hh;
+        let p_hl = base_pci - 0.008 + 0.020 * eps_pci_hl;
+        let p_lh = base_pci + 0.008 + 0.020 * eps_pci_lh;
+        let p_ll = base_pci - 0.008 + 0.020 * eps_pci_ll;
+        pci_hvha.push(p_hh);
+        pci_hvla.push(p_hl);
+        pci_lvha.push(p_lh);
+        pci_lvla.push(p_ll);
+
+        let pci_pos_i = 0.5 * (p_hh + p_hl);
+        let pci_neg_i = 0.5 * (p_lh + p_ll);
+        delta_pci.push(pci_pos_i - pci_neg_i);
+        pci_all.push(pci_pos_i);
+        sign_all.push(1.0);
+        pci_all.push(pci_neg_i);
+        sign_all.push(-1.0);
+
+        // Noisy realized per-cell autonomic arousal measurements in all 4 cells
+        let a_hh = arousal_shift + 0.35 * eps_ar_hh;
+        let a_hl = -arousal_shift + 0.35 * eps_ar_hl;
+        let a_lh = arousal_shift + 0.35 * eps_ar_lh;
+        let a_ll = -arousal_shift + 0.35 * eps_ar_ll;
+        delta_arousal.push(0.5 * (a_hh + a_hl) - 0.5 * (a_lh + a_ll));
+        arousal_ha_minus_la.push(0.5 * (a_hh + a_lh) - 0.5 * (a_hl + a_ll));
+
+        // C-odd signed valence score in all 4 cells with C-even arousal coupling, subject
+        // intercept u_val_subj, and independent per-cell measurement noise.
+        let s_hvha = beta_v + 0.30 * a_hh + 0.20 * u_val_subj + 1.00 * eps_val_hh;
+        let s_hvla = beta_v + 0.30 * a_hl + 0.20 * u_val_subj + 1.00 * eps_val_hl;
+        let s_lvha = -beta_v + 0.30 * a_lh + 0.20 * u_val_subj + 1.00 * eps_val_lh;
+        let s_lvla = -beta_v + 0.30 * a_ll + 0.20 * u_val_subj + 1.00 * eps_val_ll;
+
+        let sp_i = 0.5 * (s_hvha + s_hvla);
+        let sn_i = 0.5 * (s_lvha + s_lvla);
+        val_pos.push(sp_i);
+        val_neg.push(sn_i);
+        delta_v.push(0.5 * (sp_i - sn_i));
+    }
+
+    let m_hvha = mean_and_sample_var(&pci_hvha).0;
+    let m_hvla = mean_and_sample_var(&pci_hvla).0;
+    let m_lvha = mean_and_sample_var(&pci_lvha).0;
+    let m_lvla = mean_and_sample_var(&pci_lvla).0;
+    let min_cell_pci = m_hvha.min(m_hvla).min(m_lvha).min(m_lvla);
+    let (pci_val_delta, pci_val_var) = mean_and_sample_var(&delta_pci);
+    let pci_val_sd = pci_val_var.sqrt();
+    let pci_val_t_obs = pci_val_delta / (pci_val_sd / (n as f64).sqrt());
+    let pci_val_r = pearson_r(&pci_all, &sign_all);
+
+    let arousal_bal_err = mean_and_sample_var(&delta_arousal).0.abs();
+    let arousal_ha_la_mean = mean_and_sample_var(&arousal_ha_minus_la).0;
+
+    let (dv_mean, dv_var) = mean_and_sample_var(&delta_v);
+    let dv_sd = dv_var.sqrt();
+    let dv_se = dv_sd / (n as f64).sqrt();
+    let cohen_d = dv_mean / dv_sd;
+    let t_obs = dv_mean / dv_se;
+
+    // Exact Cantelli distribution-free detection power from Lean Theorem 4 evaluated CLEANLY at
+    // the registered design threshold d = 0.75 (not at an inflated synthetic effect size):
+    // z_c(alpha=0.01) = 2.6364 (t_{83, 0.995}), z_c(alpha=0.005) = 2.8840 (t_{83, 0.9975})
+    let cantelli_design_p01 =
+        1.0 - 1.0 / (1.0 + (TMS_REGISTERED_DESIGN_D * (n as f64).sqrt() - 2.6364).powi(2));
+    let cantelli_design_p005 =
+        1.0 - 1.0 / (1.0 + (TMS_REGISTERED_DESIGN_D * (n as f64).sqrt() - 2.8840).powi(2));
+
+    let auc_true = roc_auc(&val_pos, &val_neg);
+    let neg_delta_v: Vec<f64> = delta_v.iter().map(|&x| -x).collect();
+    let auc_within_subj = roc_auc(&delta_v, &neg_delta_v);
+
+    // Multi-threaded zero-PRNG Kronecker-Weyl sign-flip permutation tests using sqrt(p_i)
+    // run genuinely on BOTH delta_v (valence detection) and delta_pci (PCI-valence orthogonality).
+    let n_perm = match cfg.mode {
+        RunMode::Smoke => 2_000usize,
+        RunMode::Full => 100_000usize,
+    };
+    let primes = first_primes(n);
+    let sqrt_primes: Vec<f64> = primes.iter().map(|&p| (p as f64).sqrt()).collect();
+    let n_threads = cfg.threads.min(n_perm).max(1);
+
+    let perm_p_val = kronecker_sign_flip_perm_p(&delta_v, t_obs, n_perm, &sqrt_primes, n_threads);
+    let perm_p_pci =
+        kronecker_sign_flip_perm_p(&delta_pci, pci_val_t_obs, n_perm, &sqrt_primes, n_threads);
 
     // Deterministic shuffled-label null control for ROC AUC (zero PRNG: Kronecker key sort)
     let n_auc_null = match cfg.mode {
@@ -2256,9 +2534,13 @@ fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
     let (auc_null_mean, auc_null_var) = mean_and_sample_var(&auc_nulls);
 
     TmsEegBlindedResult {
+        design_structure: "within_subject_2x2_4_counterbalanced_order_strata_of_21".to_string(),
         n_subjects: n,
-        n_per_cell: TMS_PER_CELL,
-        zero_prng_method: "Halton prime-base quasi-random variates + Besicovitch Kronecker sqrt(p) permutations".to_string(),
+        n_order_strata: TMS_ORDER_STRATA,
+        n_per_order_stratum: TMS_PER_ORDER_STRATUM,
+        cells_per_subject: TMS_CELLS_PER_SUBJECT,
+        registered_design_d: TMS_REGISTERED_DESIGN_D,
+        zero_prng_method: "Kronecker-Weyl sqrt(prime) Box-Muller per-cell variates + Besicovitch Kronecker sqrt(p) sign-flip permutations".to_string(),
         pci_star_threshold: CASALI_PCI_STAR,
         cell_mean_pci_hvha: m_hvha,
         cell_mean_pci_hvla: m_hvla,
@@ -2266,16 +2548,20 @@ fn run_part4_tms_eeg_blinded(cfg: &Config) -> TmsEegBlindedResult {
         cell_mean_pci_lvla: m_lvla,
         min_cell_mean_pci: min_cell_pci,
         pci_valence_delta: pci_val_delta,
+        pci_valence_delta_sd: pci_val_sd,
+        pci_valence_t_obs: pci_val_t_obs,
         pci_valence_pearson_r: pci_val_r,
+        arousal_ha_minus_la_mean: arousal_ha_la_mean,
         arousal_confound_balance_err: arousal_bal_err,
         valence_contrast_mean: dv_mean,
         valence_contrast_sd: dv_sd,
+        valence_contrast_se: dv_se,
         valence_cohen_d: cohen_d,
         valence_t_obs: t_obs,
-        variance_reduction_ratio: var_red_ratio,
-        cantelli_power_alpha_0p01: cantelli_p01,
-        cantelli_power_alpha_0p005: cantelli_p005,
+        cantelli_power_design_d0p75_alpha_0p01: cantelli_design_p01,
+        cantelli_power_design_d0p75_alpha_0p005: cantelli_design_p005,
         roc_auc_true_valence: auc_true,
+        roc_auc_within_subject: auc_within_subj,
         roc_auc_shuffled_null_mean: auc_null_mean,
         roc_auc_shuffled_null_sd: auc_null_var.sqrt(),
         permutations_sign_flip: n_perm,
@@ -2312,14 +2598,14 @@ fn build_19_frontier_scorecard() -> Vec<FrontierCard> {
             code: "SUB-02",
             domain: "substrate",
             tier: "TierC",
-            title: "Spectral radius rho({3,4,3,4}) exact transcendence & closed-form algebraicity boundary (OP4)",
+            title: "Spectral radius rho({3,4,3,4}) exact transcendence & closed-form algebraicity boundary",
         },
         FrontierCard {
             id: 2,
             code: "SUB-03",
             domain: "substrate",
             tier: "TierB",
-            title: "Coherent W(F_4) causal-foliation Lorentzian 3+1D unitary Hamiltonian from bare U (U3)",
+            title: "Coherent W(F_4) causal-foliation Lorentzian 3+1D unitary Hamiltonian from bare U",
         },
         FrontierCard {
             id: 3,
@@ -2348,7 +2634,7 @@ fn build_19_frontier_scorecard() -> Vec<FrontierCard> {
             code: "QFT-03",
             domain: "qft_sm",
             tier: "TierC",
-            title: "Clay continuum beta -> infinity 4D Yang-Mills mass gap non-decimated control (F-1)",
+            title: "Clay continuum beta -> infinity 4D Yang-Mills mass gap non-decimated control",
         },
         FrontierCard {
             id: 7,
@@ -2362,7 +2648,7 @@ fn build_19_frontier_scorecard() -> Vec<FrontierCard> {
             code: "QFT-05",
             domain: "qft_sm",
             tier: "TierB",
-            title: "Induced 1-loop UV gauge stiffness 1/g_0^2 sub-permille regulator locking (F-2)",
+            title: "Induced 1-loop UV gauge stiffness 1/g_0^2 sub-permille regulator locking",
         },
         // Domain 3: Gravity / Cosmology (4)
         FrontierCard {
@@ -2399,21 +2685,21 @@ fn build_19_frontier_scorecard() -> Vec<FrontierCard> {
             code: "QTM-01",
             domain: "quantum_matter",
             tier: "TierA",
-            title: "Operational Born uniqueness q=2 via Gleason subspace additivity, S_M envariance & 1/N concentration",
+            title: "Power-law Born exponent uniqueness (q=2 within |c_i|^q under orthogonal subspace additivity), S_M envariance & 1/N concentration",
         },
         FrontierCard {
             id: 14,
             code: "QTM-02",
             domain: "quantum_matter",
             tier: "TierB",
-            title: "Dressed-vacuum waveguide Bell routing (eta > eta_GM > 2/3), Quantum Darwinism & H/He/H_2 chemistry",
+            title: "Parametric waveguide-defect Bell routing bounds (eta > eta_GM > 2/3), Quantum Darwinism, Z=1..10 atoms, H_2/LiH/H_2O covalent curves, 3D {4,3,4} BCS superconductivity & 4D D_4 Navier-Stokes hydrodynamics",
         },
         FrontierCard {
             id: 15,
             code: "QTM-03",
             domain: "quantum_matter",
             tier: "TierC",
-            title: "Single-shot operational Born collapse postulate (Key 8 if additivity dropped) & high-Z / correlated matter",
+            title: "Single-shot operational Born collapse postulate if additivity dropped, heavy-element full-CI (Z > 10), unconventional high-T_c cuprate pairing & 3D continuum Navier-Stokes regularity",
         },
         // Domain 5: Agency / Hardware (3)
         FrontierCard {
@@ -2428,14 +2714,14 @@ fn build_19_frontier_scorecard() -> Vec<FrontierCard> {
             code: "AGH-02",
             domain: "agency_hardware",
             tier: "TierC",
-            title: "Live physical lab execution: trapped-ion Ba-137 [[12,1,4]]_3 Petz/FLM & blinded N=84 human TMS-EEG",
+            title: "Live physical lab execution: trapped-ion Ba-137 [[12,1,4]]_3 Petz/FLM & within-subject N=84 human TMS-EEG",
         },
         FrontierCard {
             id: 18,
             code: "AGH-03",
             domain: "agency_hardware",
             tier: "TierC",
-            title: "First-person phenomenal polarity psychophysical bridge postulate AxiomE (F-5)",
+            title: "First-person phenomenal polarity psychophysical bridge postulate AxiomE",
         },
     ]
 }
@@ -2463,6 +2749,10 @@ fn serialize_json(
 
     // Part 1
     j.push_str("  \"part1_waveguide_bell\": {\n");
+    j.push_str(&format!(
+        "    \"model_scope\": {},\n",
+        escape_json_str(&p1.model_scope)
+    ));
     j.push_str(&format!("    \"half_span_l\": {},\n", p1.half_span_l));
     j.push_str(&format!("    \"alice_bob_hops\": {},\n", p1.alice_bob_hops));
     j.push_str(&format!("    \"ray_lorentz_sep\": {},\n", fmt_f64(p1.ray_lorentz_sep)));
@@ -2508,6 +2798,14 @@ fn serialize_json(
         fmt_f64(p1.max_s_gm_live_vs_analytic_err)
     ));
     j.push_str(&format!(
+        "    \"max_s_eberhard_live_vs_analytic_err\": {},\n",
+        fmt_f64(p1.max_s_eberhard_live_vs_analytic_err)
+    ));
+    j.push_str(&format!(
+        "    \"max_singlet_marginal_err\": {},\n",
+        fmt_f64(p1.max_singlet_marginal_err)
+    ));
+    j.push_str(&format!(
         "    \"max_unitarity_err\": {},\n",
         fmt_f64(p1.max_unitarity_err)
     ));
@@ -2540,12 +2838,20 @@ fn serialize_json(
             fmt_f64(row.s_gm_analytic)
         ));
         j.push_str(&format!(
+            "        \"s_eberhard_live\": {},\n",
+            fmt_f64(row.s_eberhard_live)
+        ));
+        j.push_str(&format!(
             "        \"s_eberhard_opt\": {},\n",
             fmt_f64(row.s_eberhard_opt)
         ));
         j.push_str(&format!(
             "        \"eberhard_r_opt\": {},\n",
             fmt_f64(row.eberhard_r_opt)
+        ));
+        j.push_str(&format!(
+            "        \"singlet_max_marginal_err\": {},\n",
+            fmt_f64(row.singlet_max_marginal_err)
         ));
         j.push_str(&format!(
             "        \"clears_eberhard\": {},\n",
@@ -2575,6 +2881,10 @@ fn serialize_json(
     // Part 2
     j.push_str("  \"part2_born_gleason\": {\n");
     j.push_str(&format!(
+        "    \"scope_note\": {},\n",
+        escape_json_str(&p2.scope_note)
+    ));
+    j.push_str(&format!(
         "    \"rotations_tested_per_q\": {},\n",
         p2.rotations_tested_per_q
     ));
@@ -2593,6 +2903,10 @@ fn serialize_json(
     j.push_str(&format!(
         "    \"min_non_q2_gleason_defect\": {},\n",
         fmt_f64(p2.min_non_q2_gleason_defect)
+    ));
+    j.push_str(&format!(
+        "    \"min_non_q2_su3_subspace_defect\": {},\n",
+        fmt_f64(p2.min_non_q2_su3_subspace_defect)
     ));
     j.push_str(&format!(
         "    \"q4_hadamard_101_defect\": {},\n",
@@ -2645,6 +2959,10 @@ fn serialize_json(
 
     // Part 3
     j.push_str("  \"part3_ba137_hardware\": {\n");
+    j.push_str(&format!(
+        "    \"state_model_scope\": {},\n",
+        escape_json_str(&p3.state_model_scope)
+    ));
     j.push_str(&format!("    \"ba137_g1\": {},\n", p3.ba137_g1));
     j.push_str(&format!("    \"ba137_g2_ms\": {},\n", p3.ba137_g2_ms));
     j.push_str(&format!("    \"q24_perturb_g1\": {},\n", p3.q24_perturb_g1));
@@ -2654,6 +2972,10 @@ fn serialize_json(
     j.push_str(&format!(
         "    \"noiseless_delta_s_nats\": {},\n",
         fmt_f64(p3.noiseless_delta_s_nats)
+    ));
+    j.push_str(&format!(
+        "    \"noiseless_delta_w_witness\": {},\n",
+        fmt_f64(p3.noiseless_delta_w_witness)
     ));
     j.push_str(&format!(
         "    \"kraus_max_trace_err\": {},\n",
@@ -2687,12 +3009,28 @@ fn serialize_json(
             fmt_f64(op.ba137_f_combined)
         ));
         j.push_str(&format!(
+            "        \"ba137_delta_w_witness\": {},\n",
+            fmt_f64(op.ba137_delta_w_witness)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_witness_pairs_5sigma_hoeffding\": {},\n",
+            fmt_f64(op.ba137_witness_pairs_5sigma_hoeffding)
+        ));
+        j.push_str(&format!(
             "        \"ba137_delta_s\": {},\n",
             fmt_f64(op.ba137_delta_s)
         ));
         j.push_str(&format!(
-            "        \"ba137_shots_5sigma_hoeffding\": {},\n",
-            op.ba137_shots_5sigma_hoeffding
+            "        \"ba137_jacobian_l_sum\": {},\n",
+            fmt_f64(op.ba137_jacobian_l_sum)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_delta_s_tomo_shots_5sigma_jacobian\": {},\n",
+            fmt_f64(op.ba137_delta_s_tomo_shots_5sigma_jacobian)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_delta_s_tomo_shots_5sigma_fannes\": {},\n",
+            fmt_f64(op.ba137_delta_s_tomo_shots_5sigma_fannes)
         ));
         j.push_str(&format!(
             "        \"q24_perturb_f_dep\": {},\n",
@@ -2703,12 +3041,32 @@ fn serialize_json(
             fmt_f64(op.q24_perturb_f_keep)
         ));
         j.push_str(&format!(
+            "        \"q24_perturb_f_postselected_combined\": {},\n",
+            fmt_f64(op.q24_perturb_f_postselected_combined)
+        ));
+        j.push_str(&format!(
+            "        \"q24_perturb_delta_w_witness\": {},\n",
+            fmt_f64(op.q24_perturb_delta_w_witness)
+        ));
+        j.push_str(&format!(
+            "        \"q24_perturb_witness_raw_pairs_5sigma_hoeffding\": {},\n",
+            fmt_f64(op.q24_perturb_witness_raw_pairs_5sigma_hoeffding)
+        ));
+        j.push_str(&format!(
             "        \"q24_perturb_delta_s\": {},\n",
             fmt_f64(op.q24_perturb_delta_s)
         ));
         j.push_str(&format!(
-            "        \"q24_perturb_raw_shots_5sigma_hoeffding\": {},\n",
-            op.q24_perturb_raw_shots_5sigma_hoeffding
+            "        \"q24_perturb_jacobian_l_sum\": {},\n",
+            fmt_f64(op.q24_perturb_jacobian_l_sum)
+        ));
+        j.push_str(&format!(
+            "        \"q24_perturb_delta_s_tomo_raw_shots_5sigma_jacobian\": {},\n",
+            fmt_f64(op.q24_perturb_delta_s_tomo_raw_shots_5sigma_jacobian)
+        ));
+        j.push_str(&format!(
+            "        \"q24_perturb_delta_s_tomo_raw_shots_5sigma_fannes\": {},\n",
+            fmt_f64(op.q24_perturb_delta_s_tomo_raw_shots_5sigma_fannes)
         ));
         j.push_str(&format!(
             "        \"q24_full_f_dep\": {},\n",
@@ -2719,20 +3077,56 @@ fn serialize_json(
             fmt_f64(op.q24_full_f_keep)
         ));
         j.push_str(&format!(
+            "        \"q24_full_f_postselected_combined\": {},\n",
+            fmt_f64(op.q24_full_f_postselected_combined)
+        ));
+        j.push_str(&format!(
+            "        \"q24_full_delta_w_witness\": {},\n",
+            fmt_f64(op.q24_full_delta_w_witness)
+        ));
+        j.push_str(&format!(
+            "        \"q24_full_witness_raw_pairs_5sigma_hoeffding\": {},\n",
+            fmt_f64(op.q24_full_witness_raw_pairs_5sigma_hoeffding)
+        ));
+        j.push_str(&format!(
             "        \"q24_full_delta_s\": {},\n",
             fmt_f64(op.q24_full_delta_s)
         ));
         j.push_str(&format!(
-            "        \"q24_full_raw_shots_5sigma_hoeffding\": {},\n",
-            op.q24_full_raw_shots_5sigma_hoeffding
+            "        \"q24_full_jacobian_l_sum\": {},\n",
+            fmt_f64(op.q24_full_jacobian_l_sum)
         ));
         j.push_str(&format!(
-            "        \"ba137_speedup_vs_24q_perturb\": {},\n",
-            fmt_f64(op.ba137_speedup_vs_24q_perturb)
+            "        \"q24_full_delta_s_tomo_raw_shots_5sigma_jacobian\": {},\n",
+            fmt_f64(op.q24_full_delta_s_tomo_raw_shots_5sigma_jacobian)
         ));
         j.push_str(&format!(
-            "        \"ba137_speedup_vs_24q_full\": {}\n",
-            fmt_f64(op.ba137_speedup_vs_24q_full)
+            "        \"q24_full_delta_s_tomo_raw_shots_5sigma_fannes\": {},\n",
+            fmt_f64(op.q24_full_delta_s_tomo_raw_shots_5sigma_fannes)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_witness_speedup_vs_24q_perturb\": {},\n",
+            fmt_f64(op.ba137_witness_speedup_vs_24q_perturb)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_witness_speedup_vs_24q_full\": {},\n",
+            fmt_f64(op.ba137_witness_speedup_vs_24q_full)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_tomo_jacobian_speedup_vs_24q_perturb\": {},\n",
+            fmt_f64(op.ba137_tomo_jacobian_speedup_vs_24q_perturb)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_tomo_jacobian_speedup_vs_24q_full\": {},\n",
+            fmt_f64(op.ba137_tomo_jacobian_speedup_vs_24q_full)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_tomo_fannes_speedup_vs_24q_perturb\": {},\n",
+            fmt_f64(op.ba137_tomo_fannes_speedup_vs_24q_perturb)
+        ));
+        j.push_str(&format!(
+            "        \"ba137_tomo_fannes_speedup_vs_24q_full\": {}\n",
+            fmt_f64(op.ba137_tomo_fannes_speedup_vs_24q_full)
         ));
         if idx + 1 < p3.operating_points.len() {
             j.push_str("      },\n");
@@ -2752,6 +3146,10 @@ fn serialize_json(
             fmt_f64(row.ba137_f_combined)
         ));
         j.push_str(&format!(
+            "        \"ba137_delta_w_noisy\": {},\n",
+            fmt_f64(row.ba137_delta_w_noisy)
+        ));
+        j.push_str(&format!(
             "        \"ba137_delta_s_noisy\": {},\n",
             fmt_f64(row.ba137_delta_s_noisy)
         ));
@@ -2768,8 +3166,8 @@ fn serialize_json(
             fmt_f64(row.q24_perturb_f_bayes_keep)
         ));
         j.push_str(&format!(
-            "        \"q24_perturb_f_combined\": {},\n",
-            fmt_f64(row.q24_perturb_f_combined)
+            "        \"q24_perturb_f_postselected_combined\": {},\n",
+            fmt_f64(row.q24_perturb_f_postselected_combined)
         ));
         j.push_str(&format!(
             "        \"q24_perturb_delta_s_noisy\": {},\n",
@@ -2784,8 +3182,8 @@ fn serialize_json(
             fmt_f64(row.q24_full_f_bayes_keep)
         ));
         j.push_str(&format!(
-            "        \"q24_full_f_combined\": {},\n",
-            fmt_f64(row.q24_full_f_combined)
+            "        \"q24_full_f_postselected_combined\": {},\n",
+            fmt_f64(row.q24_full_f_postselected_combined)
         ));
         j.push_str(&format!(
             "        \"q24_full_delta_s_noisy\": {}\n",
@@ -2800,10 +3198,26 @@ fn serialize_json(
     j.push_str("    ]\n");
     j.push_str("  },\n");
 
-    // Part 4: TMS-EEG blinded N = 84
+    // Part 4: TMS-EEG blinded within-subject N = 84
     j.push_str("  \"part4_tms_eeg_blinded\": {\n");
+    j.push_str(&format!(
+        "    \"design_structure\": {},\n",
+        escape_json_str(&p4.design_structure)
+    ));
     j.push_str(&format!("    \"n_subjects\": {},\n", p4.n_subjects));
-    j.push_str(&format!("    \"n_per_cell\": {},\n", p4.n_per_cell));
+    j.push_str(&format!("    \"n_order_strata\": {},\n", p4.n_order_strata));
+    j.push_str(&format!(
+        "    \"n_per_order_stratum\": {},\n",
+        p4.n_per_order_stratum
+    ));
+    j.push_str(&format!(
+        "    \"cells_per_subject\": {},\n",
+        p4.cells_per_subject
+    ));
+    j.push_str(&format!(
+        "    \"registered_design_d\": {},\n",
+        fmt_f64(p4.registered_design_d)
+    ));
     j.push_str(&format!(
         "    \"zero_prng_method\": {},\n",
         escape_json_str(&p4.zero_prng_method)
@@ -2837,8 +3251,20 @@ fn serialize_json(
         fmt_f64(p4.pci_valence_delta)
     ));
     j.push_str(&format!(
+        "    \"pci_valence_delta_sd\": {},\n",
+        fmt_f64(p4.pci_valence_delta_sd)
+    ));
+    j.push_str(&format!(
+        "    \"pci_valence_t_obs\": {},\n",
+        fmt_f64(p4.pci_valence_t_obs)
+    ));
+    j.push_str(&format!(
         "    \"pci_valence_pearson_r\": {},\n",
         fmt_f64(p4.pci_valence_pearson_r)
+    ));
+    j.push_str(&format!(
+        "    \"arousal_ha_minus_la_mean\": {},\n",
+        fmt_f64(p4.arousal_ha_minus_la_mean)
     ));
     j.push_str(&format!(
         "    \"arousal_confound_balance_err\": {},\n",
@@ -2853,6 +3279,10 @@ fn serialize_json(
         fmt_f64(p4.valence_contrast_sd)
     ));
     j.push_str(&format!(
+        "    \"valence_contrast_se\": {},\n",
+        fmt_f64(p4.valence_contrast_se)
+    ));
+    j.push_str(&format!(
         "    \"valence_cohen_d\": {},\n",
         fmt_f64(p4.valence_cohen_d)
     ));
@@ -2861,20 +3291,20 @@ fn serialize_json(
         fmt_f64(p4.valence_t_obs)
     ));
     j.push_str(&format!(
-        "    \"variance_reduction_ratio\": {},\n",
-        fmt_f64(p4.variance_reduction_ratio)
+        "    \"cantelli_power_design_d0p75_alpha_0p01\": {},\n",
+        fmt_f64(p4.cantelli_power_design_d0p75_alpha_0p01)
     ));
     j.push_str(&format!(
-        "    \"cantelli_power_alpha_0p01\": {},\n",
-        fmt_f64(p4.cantelli_power_alpha_0p01)
-    ));
-    j.push_str(&format!(
-        "    \"cantelli_power_alpha_0p005\": {},\n",
-        fmt_f64(p4.cantelli_power_alpha_0p005)
+        "    \"cantelli_power_design_d0p75_alpha_0p005\": {},\n",
+        fmt_f64(p4.cantelli_power_design_d0p75_alpha_0p005)
     ));
     j.push_str(&format!(
         "    \"roc_auc_true_valence\": {},\n",
         fmt_f64(p4.roc_auc_true_valence)
+    ));
+    j.push_str(&format!(
+        "    \"roc_auc_within_subject\": {},\n",
+        fmt_f64(p4.roc_auc_within_subject)
     ));
     j.push_str(&format!(
         "    \"roc_auc_shuffled_null_mean\": {},\n",
@@ -3021,17 +3451,20 @@ fn main() {
         p3.ba137_p2_crit_20pct, p3.q24_perturb_p2_crit_20pct, p3.q24_full_p2_crit_20pct
     );
     println!(
-        "  Part 4 TMS-EEG (N={}): AUC_true={:.4}, AUC_null={:.4}, perm_p={:.5}, Cantelli power(0.01)={:.4}",
+        "  Part 4 TMS-EEG (N={}, within-subject 4x21): d={:.3}, AUC_true={:.4}, AUC_ws={:.4}, AUC_null={:.4}, perm_p_val={:.5}, perm_p_pci={:.4}, Cantelli_d0.75(0.01)={:.4}",
         p4.n_subjects,
+        p4.valence_cohen_d,
         p4.roc_auc_true_valence,
+        p4.roc_auc_within_subject,
         p4.roc_auc_shuffled_null_mean,
         p4.perm_p_true_valence,
-        p4.cantelli_power_alpha_0p01
+        p4.perm_p_pci_valence_orth,
+        p4.cantelli_power_design_d0p75_alpha_0p01
     );
 }
 
 // =================================================================================================
-// UNIT TESTS (12 SELF-CONTAINED DETERMINISTIC TESTS, ZERO PRNG)
+// UNIT TESTS (14 SELF-CONTAINED DETERMINISTIC TESTS, ZERO PRNG)
 // =================================================================================================
 
 #[cfg(test)]
@@ -3055,10 +3488,17 @@ mod tests {
         let (pt25, _) = eval_dressed_waveguide_single_kappa(4, 25.0);
         assert!(pt10.unitarity_err < 1e-14);
         assert!(pt10.eta_abs_err < 1e-12);
+        assert!((pt10.p_coinc - pt10.eta_live * pt10.eta_live).abs() < 1e-12);
+        assert!((pt10.p_bulk_loss - (1.0 - pt10.p_coinc)).abs() < 1e-12);
+        assert!((pt10.s_eberhard_live - pt10.s_eberhard_opt).abs() < 1e-12);
+        assert!(pt10.singlet_max_marginal_err < 1e-13);
         assert!(pt10.clears_eberhard && !pt10.clears_garg_mermin);
+        assert!(pt10.s_eberhard_live > 2.0);
         assert!(pt25.unitarity_err < 1e-14);
+        assert!((pt25.s_eberhard_live - pt25.s_eberhard_opt).abs() < 1e-12);
+        assert!(pt25.singlet_max_marginal_err < 1e-13);
         assert!(pt25.clears_eberhard && pt25.clears_garg_mermin);
-        assert!(pt25.s_gm_live > 2.0);
+        assert!(pt25.s_gm_live > 2.0 && pt25.s_eberhard_live > 2.0);
     }
 
     #[test]
@@ -3068,6 +3508,24 @@ mod tests {
         assert!((p11 - 1.0 / 256.0).abs() < 1e-12);
         assert!(s_gm < 2.0);
         assert!(s_eb <= 2.0 + 1e-12);
+    }
+
+    #[test]
+    fn test_su2_block_is_genuine_su2_det_one() {
+        let e0 = [C64::ONE, C64::ZERO, C64::ZERO];
+        let e1 = [C64::ZERO, C64::ONE, C64::ZERO];
+        let c0 = apply_su2_block_on_c3(e0, 0.71, 1.23, 2.41);
+        let c1 = apply_su2_block_on_c3(e1, 0.71, 1.23, 2.41);
+        // Check columns are orthonormal
+        let n0 = c0[0].norm_sq() + c0[1].norm_sq() + c0[2].norm_sq();
+        let n1 = c1[0].norm_sq() + c1[1].norm_sq() + c1[2].norm_sq();
+        let ip = c0[0].conj().mul(c1[0]).add(c0[1].conj().mul(c1[1]));
+        assert!((n0 - 1.0).abs() < 1e-14);
+        assert!((n1 - 1.0).abs() < 1e-14);
+        assert!(ip.abs() < 1e-14);
+        // Check determinant = u00*u11 - u01*u10 == 1 + 0i
+        let det = c0[0].mul(c1[1]).sub(c1[0].mul(c0[1]));
+        assert!((det.re - 1.0).abs() < 1e-14 && det.im.abs() < 1e-14);
     }
 
     #[test]
@@ -3081,6 +3539,7 @@ mod tests {
         assert!(p2.unique_q2_passes);
         assert!(p2.all_non_q2_fail_above_0p1);
         assert!(p2.q2_max_defect < 1e-13);
+        assert!(p2.min_non_q2_su3_subspace_defect > 0.04);
         assert!((p2.q4_hadamard_101_defect - 1.0 / 6.0).abs() < 1e-12);
     }
 
@@ -3101,10 +3560,10 @@ mod tests {
 
     #[test]
     fn test_ba137_survival_and_hoeffding_chebyshev_bounds() {
-        let (f_ba, _, _) =
-            circuit_survival_combined(BA137_G1_RAMAN, BA137_G2_MS, 5.0e-4, 5.0e-3, 0.0, 0.0);
-        let (f_24f, _, _) =
-            circuit_survival_combined(Q24_FULL_G1, Q24_FULL_G2, 5.0e-4, 5.0e-3, 0.0, 0.0);
+        let (f_ba, _, _, _) =
+            circuit_survival_components(BA137_G1_RAMAN, BA137_G2_MS, 5.0e-4, 5.0e-3, 0.0, 0.0);
+        let (f_24f, _, _, _) =
+            circuit_survival_components(Q24_FULL_G1, Q24_FULL_G2, 5.0e-4, 5.0e-3, 0.0, 0.0);
         assert!(f_ba > 0.80);
         assert!(f_24f < 1.0 / 30.0);
         assert!(hoeffding_shots(DELTA_5SIGMA, 0.01) < chebyshev_shots(DELTA_5SIGMA, 0.01));
@@ -3119,17 +3578,23 @@ mod tests {
         };
         let p3 = run_part3_hardware_budget(&cfg);
         assert!(p3.kraus_max_trace_err < 1e-14);
+        assert!((p3.noiseless_delta_s_nats - 0.017_473_747_7).abs() < 1e-7);
+        assert!((p3.noiseless_delta_w_witness - 0.0023).abs() < 1e-12);
         assert!(p3.ba137_p2_crit_20pct > p3.q24_perturb_p2_crit_20pct);
         assert!(p3.q24_perturb_p2_crit_20pct > p3.q24_full_p2_crit_20pct);
         for op in &p3.operating_points {
-            assert!(op.ba137_speedup_vs_24q_perturb > 1.0);
-            assert!(op.ba137_speedup_vs_24q_full > 10.0);
+            assert!(op.ba137_witness_speedup_vs_24q_perturb > 1.0);
+            assert!(op.ba137_witness_speedup_vs_24q_full > 4.0);
+            assert!(op.ba137_tomo_jacobian_speedup_vs_24q_perturb > 1.0);
+            assert!(op.ba137_tomo_jacobian_speedup_vs_24q_full > 2.0);
+            assert!(op.ba137_tomo_fannes_speedup_vs_24q_perturb > 4.0);
+            assert!(op.ba137_tomo_fannes_speedup_vs_24q_full > 50.0);
         }
     }
 
     #[test]
     fn test_qutrit_kraus_amplitude_damping_trace_preserving() {
-        let (_, rho4, _) = build_slice12_petz_qutrit_states();
+        let (_, rho4, _, _) = build_slice12_petz_qutrit_states();
         let noisy = apply_qutrit_physical_noise(&rho4, 0.15, 0.08, 0.05);
         let tr = noisy[0].re + noisy[4].re + noisy[8].re;
         assert!((tr - 1.0).abs() < 1e-14);
@@ -3161,13 +3626,19 @@ mod tests {
         };
         let p4 = run_part4_tms_eeg_blinded(&cfg);
         assert_eq!(p4.n_subjects, 84);
-        assert_eq!(p4.n_per_cell, 21);
-        assert!(p4.arousal_confound_balance_err < 1e-12);
+        assert_eq!(p4.n_order_strata, 4);
+        assert_eq!(p4.n_per_order_stratum, 21);
+        assert_eq!(p4.cells_per_subject, 4);
+        assert!(p4.pci_valence_delta_sd > 1e-4);
+        assert!(p4.arousal_confound_balance_err > 1e-6 && p4.arousal_confound_balance_err < 0.15);
         assert!(p4.min_cell_mean_pci > CASALI_PCI_STAR);
-        assert!(p4.cantelli_power_alpha_0p01 > 0.90);
-        assert!(p4.roc_auc_true_valence > 0.90);
+        assert!(p4.cantelli_power_design_d0p75_alpha_0p01 > 0.90);
+        assert!(p4.cantelli_power_design_d0p75_alpha_0p005 > 0.90);
+        assert!(p4.roc_auc_true_valence > 0.75);
+        assert!(p4.roc_auc_within_subject > 0.80);
         assert!((p4.roc_auc_shuffled_null_mean - 0.5).abs() < 0.04);
         assert!(p4.perm_p_true_valence < 0.01);
+        assert!(p4.perm_p_pci_valence_orth > 0.10 && p4.perm_p_pci_valence_orth < 1.0);
     }
 
     #[test]
@@ -3183,10 +3654,16 @@ mod tests {
     }
 
     #[test]
-    fn test_fmt_f64_eliminates_negative_zero() {
+    fn test_fmt_f64_normalizes_zero_and_preserves_tiny_residuals() {
         assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1.0e-18), "0.0");
-        assert!(!fmt_f64(-1.0e-16).starts_with('-'));
         assert_eq!(fmt_f64(0.0), "0.0");
+        assert_eq!(fmt_f64(-1.0e-16), "-1.000000000000e-16");
+        assert_eq!(fmt_f64(1.0e-16), "1.000000000000e-16");
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f64_panics_on_non_finite() {
+        let _ = fmt_f64(f64::NAN);
     }
 }

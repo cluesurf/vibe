@@ -1,14 +1,16 @@
 // =================================================================================================
-// 3+1D LORENTZIAN FOLIATION, CURVED {3,4,3,4} INTERACTING QFT & INDUCED UV STIFFNESS ENGINE:
-//   Part 1: Multi-step Coherent W(F_4) Causal-Foliation Propagator, 4x4 Minkowski so(3,1) &
-//           Rapidity Closure, and D_4 O(k^6) vs Z^4 O(k^4) Dispersion Anisotropy Scaling
-//   Part 2: Live Interacting phi^4 Self-Consistent Hartree/Schwinger-Dyson 2-Point & Connected
-//           4-Point Correlators + GF(3) QLM C_4 Plaquette Correlators & 4-Point Ward-Takahashi
-//           Decoupling on Exact {3,4,3,4} O^+(4,1; Z[sqrt(2)]) Coxeter Balls (B_2=481, B_3=8,857)
-//           vs Flat 4D D_4 (L=6, L=8)
+// 4D D_4 DISPERSION ISOTROPY, CONTINUUM so(3,1) TARGET, CURVED {3,4,3,4} INTERACTING QFT & INDUCED
+// UV STIFFNESS ENGINE:
+//   Part 1: Scalar Yoshida-Cayley Unitary Phase-Integrator Check on the 4D D_4 Dispersion Symbol,
+//           Continuum Target 4x4 Minkowski so(3,1) & Rapidity Closure, and 4D D_4 O(k^6) vs Z^4
+//           O(k^4) Dispersion Anisotropy Scaling
+//   Part 2: Interacting phi^4 Uniform-m_eff Dirichlet-Ball Hartree/Schwinger-Dyson 2-Point &
+//           Scalar Zero-Momentum RPA 4-Point Correlators on Exact {3,4,3,4} O^+(4,1; Z[sqrt(2)])
+//           Coxeter Balls (B_2=481, B_3=8,857) vs Flat 4D D_4 (L=6, L=8), plus Isolated Single-
+//           and Two-C_4 Plaquette GF(3) QLM Gauss-Law & Discrete Cochain Decoupling Checks
 //   Part 3: Exact 4D D_4 Brillouin-Zone 1-Loop Induced Yang-Mills Gauge Stiffness 1/g_0^2(M a)
-//           for Wilson-Dirac Fermions + Scalar Control, Pinpointing Exact M a Crossing 5.016 and
-//           Quantifying Sub-Permille 5-Sigma Regulator Sensitivity
+//           for Wilson-Dirac Fermions + Scalar Control with 3-Mass O(m) IR Extrapolation,
+//           Pinpointing Exact M a Crossing 5.016 and Quantifying Sub-Permille 5-Sigma Sensitivity
 //
 // Pure Rust standard library only (zero external crates), 100% deterministic (zero PRNG),
 // multi-threaded via std::thread::scope.
@@ -145,7 +147,7 @@ fn clean_f64(x: f64) -> f64 {
     if !x.is_finite() {
         panic!("non-finite float ({x}) encountered during JSON serialization");
     }
-    if x == 0.0 || x.abs() < 1e-18 {
+    if x == 0.0 || x.abs() < 1e-300 {
         0.0
     } else {
         x
@@ -218,6 +220,14 @@ impl C64 {
         Self {
             re: self.re * o.re - self.im * o.im,
             im: self.re * o.im + self.im * o.re,
+        }
+    }
+
+    #[inline]
+    fn conj(self) -> Self {
+        Self {
+            re: self.re,
+            im: -self.im,
         }
     }
 
@@ -354,7 +364,7 @@ fn sym_jacobi_eigen(a_in: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>) {
 }
 
 // =================================================================================================
-// 1. PART 1: COHERENT W(F_4) CAUSAL-FOLIATION PROPAGATOR, so(3,1) & O(k^6) vs O(k^4) DISPERSION
+// 1. PART 1: 4D D_4 DISPERSION ANISOTROPY, SCALAR YOSHIDA-CAYLEY PHASE INTEGRATOR & CONTINUUM so(3,1)
 // =================================================================================================
 
 const D4_ROOTS_I32: [[i32; 4]; 24] = [
@@ -725,8 +735,25 @@ fn run_part1_lorentz_foliation(cfg: &Config) -> Part1Result {
         }
     }
 
-    // Z^4 4th-moment anisotropy defect: sum_{e in +-e_mu} e_0^4 = 2 vs isotropic 3 * sum e_0^2 e_1^2 = 0
-    let z4_tensor4_aniso_defect = (2.0_f64 - 0.0_f64).abs();
+    // Z^4 4th-moment anisotropy defect computed directly over the 8 +-e_mu hypercubic neighbors:
+    // |sum e_0^4 - 3 * sum e_0^2 e_1^2| = |2 - 0| = 2.0 (vanishes for an SO(4)-isotropic 4th tensor)
+    let z4_neighbors: [[f64; 4]; 8] = [
+        [1.0, 0.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, -1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, -1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 0.0, -1.0],
+    ];
+    let mut z4_t4_0000 = 0.0_f64;
+    let mut z4_t4_0011 = 0.0_f64;
+    for e in &z4_neighbors {
+        z4_t4_0000 += e[0] * e[0] * e[0] * e[0];
+        z4_t4_0011 += e[0] * e[0] * e[1] * e[1];
+    }
+    let z4_tensor4_aniso_defect = (z4_t4_0000 - 3.0 * z4_t4_0011).abs();
 
     // Collins-Perez T_CP(n) = 4 n_mu n_nu - ||n||^2 delta_{mu nu}
     let mut single_slice_tcp_frob_sq = 0.0;
@@ -863,20 +890,42 @@ fn run_part1_lorentz_foliation(cfg: &Config) -> Part1Result {
         let d4_vp_aniso = (d4_max - d4_min) / ((d4_max.sqrt() + d4_min.sqrt()) * km);
         let z4_vp_aniso = (z4_body - z4_axis).abs() / ((z4_body.sqrt() + z4_axis.sqrt()) * km);
 
-        // Multi-step coherent W(F_4)-averaged propagator along axis and face diagonal
+        // Scalar unitary Yoshida-Cayley phase-integrator check on the 4D D_4 dispersion symbol
+        // (not a 3+1D lattice propagator): unwrap phase dynamically from the iterated state u_pow
+        // step-by-step and compare directly against the exact scalar phase exp(-i w T).
         let w_axis = d4_axis.sqrt();
         let w_face = d4_face.sqrt();
         let u_step_axis = yoshida4_cayley_step(coherent_dt, w_axis);
         let u_step_face = yoshida4_cayley_step(coherent_dt, w_face);
         let mut u_pow_axis = C64::ONE;
         let mut u_pow_face = C64::ONE;
-        let mut phase_accum_axis = 0.0;
-        let mut phase_accum_face = 0.0;
+        let mut prev_arg_axis = 0.0_f64;
+        let mut prev_arg_face = 0.0_f64;
+        let mut phase_accum_axis = 0.0_f64;
+        let mut phase_accum_face = 0.0_f64;
         for _ in 0..coherent_steps {
             u_pow_axis = u_pow_axis.mul(u_step_axis);
             u_pow_face = u_pow_face.mul(u_step_face);
-            phase_accum_axis += (-u_step_axis.im).atan2(u_step_axis.re);
-            phase_accum_face += (-u_step_face.im).atan2(u_step_face.re);
+
+            let cur_arg_axis = (-u_pow_axis.im).atan2(u_pow_axis.re);
+            let mut dphi_axis = cur_arg_axis - prev_arg_axis;
+            if dphi_axis <= -PI {
+                dphi_axis += 2.0 * PI;
+            } else if dphi_axis > PI {
+                dphi_axis -= 2.0 * PI;
+            }
+            phase_accum_axis += dphi_axis;
+            prev_arg_axis = cur_arg_axis;
+
+            let cur_arg_face = (-u_pow_face.im).atan2(u_pow_face.re);
+            let mut dphi_face = cur_arg_face - prev_arg_face;
+            if dphi_face <= -PI {
+                dphi_face += 2.0 * PI;
+            } else if dphi_face > PI {
+                dphi_face -= 2.0 * PI;
+            }
+            phase_accum_face += dphi_face;
+            prev_arg_face = cur_arg_face;
         }
         coherent_propagator_unitarity_err = coherent_propagator_unitarity_err
             .max((u_pow_axis.norm_sq() - 1.0).abs())
@@ -885,9 +934,15 @@ fn run_part1_lorentz_foliation(cfg: &Config) -> Part1Result {
         let t_total = (coherent_steps as f64) * coherent_dt;
         let w_eff_axis = phase_accum_axis / t_total;
         let w_eff_face = phase_accum_face / t_total;
+        let rel_axis = u_pow_axis.mul(C64::exp_i(-w_axis * t_total).conj());
+        let rel_face = u_pow_face.mul(C64::exp_i(-w_face * t_total).conj());
+        let direct_phase_err_axis = (-rel_axis.im).atan2(rel_axis.re).abs() / t_total;
+        let direct_phase_err_face = (-rel_face.im).atan2(rel_face.re).abs() / t_total;
         coherent_dispersion_phase_err = coherent_dispersion_phase_err
             .max((w_eff_axis - w_axis).abs())
-            .max((w_eff_face - w_face).abs());
+            .max((w_eff_face - w_face).abs())
+            .max(direct_phase_err_axis)
+            .max(direct_phase_err_face);
 
         let coh_prop_omega_aniso = (w_eff_face - w_eff_axis).abs();
         let suppression_ratio = z4_lap_aniso / d4_lap_aniso.max(1e-30);
@@ -1480,6 +1535,14 @@ fn solve_cg_propagator(g: &LatticeGraph, m_eff_sq: f64, b: &[f64]) -> (Vec<f64>,
     (x, res_sq.sqrt() / b_norm)
 }
 
+// Uniform-m_eff Dirichlet-ball Hartree / Schwinger-Dyson solver + scalar zero-momentum RPA 4-pt:
+// Approximations disclosed explicitly:
+//   (1) Uniform-m_eff Dirichlet-ball approximation: m_eff^2 is determined self-consistently from
+//       the origin tadpole G_00(m_eff^2) and applied uniformly across B_R (neglecting site-by-site
+//       variation of G_uu near the Dirichlet boundary shell dB_R).
+//   (2) Scalar zero-momentum RPA bubble approximation: lambda_eff = lambda / (1 + (lambda/2) B_tot)
+//       uses the global origin bubble sum B_tot = sum_u G(0, u)^2 rather than inverting the full
+//       site-resolved Bethe-Salpeter matrix G_{uv}^2 on the finite ball.
 fn solve_phi4_hartree_sd(
     g: &LatticeGraph,
     m0_sq: f64,
@@ -1489,7 +1552,7 @@ fn solve_phi4_hartree_sd(
     let mut e0 = vec![0.0; g.n_sites];
     e0[0] = 1.0;
 
-    // Solve monotone self-consistent Schwinger-Dyson equation:
+    // Solve monotone self-consistent uniform-m_eff Hartree Schwinger-Dyson equation at origin 0:
     //   f(m_eff^2) = m_eff^2 - m0_sq - (lambda / 2) * G_00(m_eff^2) = 0
     // Strictly increasing in m_eff^2 since G_00(m^2) decreases strictly with m^2.
     let m_eff_sq = if lambda == 0.0 {
@@ -1537,7 +1600,7 @@ fn solve_phi4_hartree_sd(
         }
     }
 
-    // Exact RPA-screened connected 4-point correlator:
+    // Scalar zero-momentum RPA bubble-chain approximation for connected 4-point correlator:
     //   G^(4)_conn(0, 0, 0, x) = -lambda_eff * sum_u G(0, u)^3 G(u, x)
     //   where (L_G + m_eff^2 I) w = G(0, .)^3  and  lambda_eff = lambda / (1 + (lambda/2) B_tot)
     let lambda_eff = lambda / (1.0 + 0.5 * lambda * b_tot);
@@ -1630,8 +1693,11 @@ struct QlmC4Result {
     beta_sweep: Vec<QlmBetaPoint>,
 }
 
+// Isolated single-C_4 and adjacent two-C_4 GF(3) QLM Gauss-law closure & discrete C_4 cochain
+// longitudinal decoupling audit (matching the 96 minimal C_4 plaquettes per site of {3,4,3,4};
+// not a multi-plaquette curved {3,4,3,4} lattice QLM 4-point Ward derivation).
 fn run_qlm_c4_plaquette_audit() -> QlmC4Result {
-    // 1. Exhaustive GF(3)^4 C_4 link-state & pure-gauge orbit verification
+    // 1. Exhaustive isolated C_4 plaquette GF(3)^4 link-state & pure-gauge orbit verification
     let mut hol_counts = [0usize; 3];
     for idx in 0..81usize {
         let a0 = idx % 3;
@@ -1717,7 +1783,8 @@ fn run_qlm_c4_plaquette_audit() -> QlmC4Result {
         }
     }
 
-    // 3. Exact C_4 discrete 4-point Ward-Takahashi identity & gauge-parameter xi decoupling
+    // 3. Discrete C_4 cochain longitudinal decoupling (d^2 = 0: c_loop . D alpha = 0) &
+    //    gauge-parameter xi-independence on the isolated C_4 factorized transverse vertex model
     let d_mat: Mat4 = [
         [-1.0, 1.0, 0.0, 0.0],
         [0.0, -1.0, 1.0, 0.0],
@@ -1809,7 +1876,7 @@ fn run_qlm_c4_plaquette_audit() -> QlmC4Result {
             xi_4pt_invariance_max_err.max((c4 - base_c4).abs() / base_c4_scale);
     }
 
-    // 4. Beta sweep on single C_4 (3x3 Gauss-free q=0 sector) & adjacent two-C_4 cluster (9x9)
+    // 4. Beta sweep on isolated single-C_4 (3x3 Gauss-free q=0) & adjacent two-C_4 cluster (9x9)
     let betas = [0.25_f64, 0.50, 1.00, 2.00, 4.00];
     let mut unitarity_max_err = 0.0_f64;
     let mut beta_sweep = Vec::with_capacity(betas.len());
@@ -2657,6 +2724,7 @@ struct SpeciesCrossing {
 struct Part3Result {
     bz_grid_n: usize,
     bz_grid_fine_n: usize,
+    ir_match_mass: f64,
     target_inv_g0_sq_canonical: f64,
     target_inv_g0_sq_wilson_vol1: f64,
     five_sigma_half_width_inv_g0_sq: f64,
@@ -2665,6 +2733,8 @@ struct Part3Result {
     max_scalar_ward_k0_err: f64,
     fermion_vp_fd_rel_err: f64,
     c_fermion_d4_vol1: f64,
+    c1_fermion_wilson_o1_vol1: f64,
+    c2_fermion_wilson_o2_vol1: f64,
     c0_scalar_d4_vol1: f64,
     c0_scalar_celmaster_ref: f64,
     c0_scalar_abs_err: f64,
@@ -2676,13 +2746,16 @@ struct Part3Result {
 
 fn run_part3_induced_uv(cfg: &Config) -> Part3Result {
     let t0 = Instant::now();
-    let (bz_grid_n, bz_grid_fine_n) = match cfg.mode {
-        RunMode::Smoke => (12usize, 12usize),
-        RunMode::Full => (32usize, 48usize),
+    // Use one consistent fine Brillouin-zone grid across the mass curve, IR fit, and live
+    // crossing bisection so there is zero grid-mismatch discontinuity at m_match.
+    let bz_grid_fine_n = match cfg.mode {
+        RunMode::Smoke => 12usize,
+        RunMode::Full => 48usize,
     };
+    let bz_grid_n = bz_grid_fine_n;
 
-    let masses: [f64; 11] = [
-        0.15, 0.20, 0.30, 0.40, 0.50, 0.75, 1.0, SQRT_2, 2.0, 2.5, PI,
+    let masses: [f64; 12] = [
+        0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.75, 1.0, SQRT_2, 2.0, 2.5, PI,
     ];
 
     let ferm = eval_d4_wilson_fermion_vp(bz_grid_fine_n, &masses, cfg.threads);
@@ -2723,30 +2796,52 @@ fn run_part3_induced_uv(cfg: &Config) -> Part3Result {
     let i_ferm_fd = cross_check_fermion_vp_fd(n_fd, 1.0);
     let fermion_vp_fd_rel_err = (i_ferm_an - i_ferm_fd).abs() / i_ferm_an.abs().max(1e-15);
 
-    // Exact IR-matched lattice constants C_0(D_4, vol=1) and C_fermion(D_4, vol=1)
-    let probe_ma = if bz_grid_fine_n >= 32 { 0.15 } else { 0.25 };
+    // Scalar Celmaster / Hasenfratz-Hasenfratz control C_0(D_4, vol=1) via Z^4 subtraction
+    let probe_idx = if bz_grid_fine_n >= 32 { 0usize } else { 2usize };
+    let probe_ma = masses[probe_idx];
     let m2_coord = (probe_ma * probe_ma) / SQRT_2;
-    let i_d4_probe = eval_d4_scalar_control(bz_grid_fine_n, &[probe_ma], cfg.threads)[0].0;
-    let i_ferm_probe = eval_d4_wilson_fermion_vp(bz_grid_fine_n, &[probe_ma], cfg.threads)[0].0;
+    let i_d4_probe = scal[probe_idx].0;
     let i_z4_probe = eval_z4_scalar_bubble(bz_grid_fine_n, m2_coord, cfg.threads);
-
     let c0_scalar_d4_vol1 = C0_Z4_REF + 0.5 * LN_2 + (i_d4_probe - i_z4_probe);
     let c0_scalar_abs_err = (c0_scalar_d4_vol1 - C0_D4_VOL1_REF).abs();
-    let c_fermion_d4_vol1 = C0_D4_VOL1_REF + (i_ferm_probe - i_d4_probe);
 
-    // IR-matched continuous evaluation of I_fermion(D_4, ma) matching live BZ VP for ma >= m_match
-    let m_match = 0.25_f64;
-    let i_match = eval_d4_wilson_fermion_vp(bz_grid_fine_n, &[m_match], cfg.threads)[0].0;
-    let c2_match = (i_match - (-2.0 * m_match.ln() + c_fermion_d4_vol1)) / (m_match * m_match);
+    // 3-mass Wilson-Dirac small-mass expansion on {0.15, 0.20, 0.25} at unified bz_grid_fine_n:
+    //   I_ferm(m) + 2 ln(m) = C_ferm + c_1 m + c_2 m^2 + O(m^2 ln m, m^3)
+    // Explicitly resolves the r_W = 1 chiral-breaking linear O(m) term (c_1 m) instead of
+    // absorbing it into C_ferm, and matches I_ferm(m_match) identically at m_match = 0.15.
+    let (x0, x1, x2) = (masses[0], masses[1], masses[2]);
+    let y0 = ferm[0].0 + 2.0 * x0.ln();
+    let y1 = ferm[1].0 + 2.0 * x1.ln();
+    let y2 = ferm[2].0 + 2.0 * x2.ln();
+    let l0 = y0 / ((x0 - x1) * (x0 - x2));
+    let l1 = y1 / ((x1 - x0) * (x1 - x2));
+    let l2 = y2 / ((x2 - x0) * (x2 - x1));
+    let c_fermion_d4_vol1 = l0 * x1 * x2 + l1 * x0 * x2 + l2 * x0 * x1;
+    let c1_fermion_wilson_o1_vol1 = -(l0 * (x1 + x2) + l1 * (x0 + x2) + l2 * (x0 + x1));
+    let c2_fermion_wilson_o2_vol1 = l0 + l1 + l2;
+
+    // Continuous IR-matched evaluation of I_fermion(D_4, ma):
+    //   - ma < 0.15:  -2 ln(ma) + C_ferm + c_1 ma + c_2 ma^2
+    //   - ma >= 0.15: live 4D D_4 Brillouin-zone integral on bz_grid_fine_n (zero jump at 0.15)
+    let m_match = x0;
+    let i_match = ferm[0].0;
+    let eval_i_ir = |m: f64| -> f64 {
+        -2.0 * m.ln()
+            + c_fermion_d4_vol1
+            + c1_fermion_wilson_o1_vol1 * m
+            + c2_fermion_wilson_o2_vol1 * m * m
+    };
     let eval_i_smooth = |m: f64| -> f64 {
         if m < m_match {
-            -2.0 * m.ln() + c_fermion_d4_vol1 + c2_match * m * m
+            eval_i_ir(m)
         } else {
-            eval_d4_wilson_fermion_vp(bz_grid_n, &[m], cfg.threads)[0].0
+            eval_d4_wilson_fermion_vp(bz_grid_fine_n, &[m], cfg.threads)[0].0
         }
     };
 
-    // Pinpoint exact M a crossing 1/g_0^2 = 5.016 across canonical SO(10) heavy species
+    // Pinpoint exact M a crossing 1/g_0^2 = 5.016 across canonical SO(10) heavy species.
+    // In full mode (N=48), 80_SO10_Dirac16_live_bz crosses above m_match = 0.15 and runs
+    // the live bz_grid_fine_n Brillouin-zone integral directly during bisection and differentiation.
     let species: [(&str, f64); 5] = [
         ("3_SO10_Weyl16", 3.0),
         ("48_SO10_Weyl16", 48.0),
@@ -2758,26 +2853,60 @@ fn run_part3_induced_uv(cfg: &Config) -> Part3Result {
     let mut crossings = Vec::with_capacity(species.len());
     for &(label, t_tot) in &species {
         let target_i = TARGET_INV_G0_SQ_CANONICAL * (12.0 * PI * PI) / t_tot;
-        let mut lo_ln = if target_i > i_match { -350.0_f64 } else { m_match.ln() };
-        let mut hi_ln = if target_i > i_match { m_match.ln() } else { 4.0_f64 };
-        for _ in 0..72 {
-            let mid_ln = 0.5 * (lo_ln + hi_ln);
-            let m = mid_ln.exp();
-            let val = eval_i_smooth(m);
-            if val > target_i {
-                lo_ln = mid_ln;
-            } else {
-                hi_ln = mid_ln;
+        let ma_cross = if target_i > i_match {
+            let mut lo_ln = -350.0_f64;
+            let mut hi_ln = m_match.ln();
+            for _ in 0..72 {
+                let mid_ln = 0.5 * (lo_ln + hi_ln);
+                let val = eval_i_ir(mid_ln.exp());
+                if val > target_i {
+                    lo_ln = mid_ln;
+                } else {
+                    hi_ln = mid_ln;
+                }
             }
-        }
-        let ma_cross = (0.5 * (lo_ln + hi_ln)).exp();
-        let inv_g0_sq_at_cross = (t_tot * inv_12pi2) * eval_i_smooth(ma_cross);
-        let crossing_residual = (inv_g0_sq_at_cross - TARGET_INV_G0_SQ_CANONICAL).abs();
+            (0.5 * (lo_ln + hi_ln)).exp()
+        } else {
+            let mut lo_ln = m_match.ln();
+            let mut hi_ln = 4.0_f64;
+            for j in 0..(masses.len() - 1) {
+                if ferm[j].0 >= target_i && target_i >= ferm[j + 1].0 {
+                    lo_ln = masses[j].ln();
+                    hi_ln = masses[j + 1].ln();
+                    break;
+                }
+            }
+            for _ in 0..52 {
+                let mid_ln = 0.5 * (lo_ln + hi_ln);
+                let val = eval_d4_wilson_fermion_vp(bz_grid_fine_n, &[mid_ln.exp()], cfg.threads)[0].0;
+                if val > target_i {
+                    lo_ln = mid_ln;
+                } else {
+                    hi_ln = mid_ln;
+                }
+                if (hi_ln - lo_ln) < 1e-12 {
+                    break;
+                }
+            }
+            (0.5 * (lo_ln + hi_ln)).exp()
+        };
 
         // Centered finite-difference derivative d(1/g_0^2) / d(ln M a) at crossing
         let eps = 1e-4_f64;
-        let g_p = (t_tot * inv_12pi2) * eval_i_smooth(ma_cross * eps.exp());
-        let g_m = (t_tot * inv_12pi2) * eval_i_smooth(ma_cross * (-eps).exp());
+        let m_p = ma_cross * eps.exp();
+        let m_m = ma_cross * (-eps).exp();
+        let (i_cross, i_p, i_m) = if m_m >= m_match {
+            let live_vals =
+                eval_d4_wilson_fermion_vp(bz_grid_fine_n, &[ma_cross, m_p, m_m], cfg.threads);
+            (live_vals[0].0, live_vals[1].0, live_vals[2].0)
+        } else {
+            (eval_i_smooth(ma_cross), eval_i_smooth(m_p), eval_i_smooth(m_m))
+        };
+
+        let inv_g0_sq_at_cross = (t_tot * inv_12pi2) * i_cross;
+        let crossing_residual = (inv_g0_sq_at_cross - TARGET_INV_G0_SQ_CANONICAL).abs();
+        let g_p = (t_tot * inv_12pi2) * i_p;
+        let g_m = (t_tot * inv_12pi2) * i_m;
         let d_num = (g_p - g_m) / (2.0 * eps);
         let d_ana = -t_tot / (6.0 * PI * PI);
         let five_sigma_rel_ma_tol = FIVE_SIGMA_INV_G0_HALF_WIDTH / d_num.abs().max(1e-30);
@@ -2796,11 +2925,12 @@ fn run_part3_induced_uv(cfg: &Config) -> Part3Result {
         });
     }
 
-    let tier_c_disclosure = "Tier C boundary: (i) discrete uniform synchronous beats violate continuous Lorentz boosts unless foliation-averaged over W(F_4), (ii) finite-radius {3,4,3,4} shells (B_2/B_3) do not construct infinite-volume curved continuum QFT, and (iii) 1/g_0^2 = 5.016 remains 1 UV regulator input unless M a is locked to sub-permille (< 1e-3) precision.".to_string();
+    let tier_c_disclosure = "Tier C boundary & systematics: (i) discrete uniform synchronous beats violate continuous Lorentz boosts unless foliation-averaged over W(F_4); (ii) finite-radius {3,4,3,4} Dirichlet balls (B_2/B_3) with uniform-m_eff Hartree and scalar zero-momentum RPA plus isolated C_4/2-C_4 QLM checks do not construct infinite-volume curved continuum QFT; (iii) 1/g_0^2 = 5.016 remains 1 UV regulator input unless M a is locked to sub-permille (< 1e-3) precision, and the r_W = 1 Wilson-Dirac action carries a linear O(m) chiral-breaking IR shift fitted as C_ferm + c_1 m + c_2 m^2 over m in {0.15, 0.20, 0.25} on the unified fine BZ grid.".to_string();
 
     Part3Result {
         bz_grid_n,
         bz_grid_fine_n,
+        ir_match_mass: m_match,
         target_inv_g0_sq_canonical: TARGET_INV_G0_SQ_CANONICAL,
         target_inv_g0_sq_wilson_vol1: TARGET_INV_G0_SQ_WILSON_VOL1,
         five_sigma_half_width_inv_g0_sq: FIVE_SIGMA_INV_G0_HALF_WIDTH,
@@ -2809,6 +2939,8 @@ fn run_part3_induced_uv(cfg: &Config) -> Part3Result {
         max_scalar_ward_k0_err,
         fermion_vp_fd_rel_err,
         c_fermion_d4_vol1,
+        c1_fermion_wilson_o1_vol1,
+        c2_fermion_wilson_o2_vol1,
         c0_scalar_d4_vol1,
         c0_scalar_celmaster_ref: C0_D4_VOL1_REF,
         c0_scalar_abs_err,
@@ -3080,6 +3212,10 @@ fn serialize_json(
     s.push_str(&format!("    \"bz_grid_n\": {},\n", p3.bz_grid_n));
     s.push_str(&format!("    \"bz_grid_fine_n\": {},\n", p3.bz_grid_fine_n));
     s.push_str(&format!(
+        "    \"ir_match_mass\": {},\n",
+        fmt_f64(p3.ir_match_mass)
+    ));
+    s.push_str(&format!(
         "    \"target_inv_g0_sq_canonical\": {},\n",
         fmt_f64(p3.target_inv_g0_sq_canonical)
     ));
@@ -3110,6 +3246,14 @@ fn serialize_json(
     s.push_str(&format!(
         "    \"c_fermion_d4_vol1\": {},\n",
         fmt_f64(p3.c_fermion_d4_vol1)
+    ));
+    s.push_str(&format!(
+        "    \"c1_fermion_wilson_o1_vol1\": {},\n",
+        fmt_f64(p3.c1_fermion_wilson_o1_vol1)
+    ));
+    s.push_str(&format!(
+        "    \"c2_fermion_wilson_o2_vol1\": {},\n",
+        fmt_f64(p3.c2_fermion_wilson_o2_vol1)
     ));
     s.push_str(&format!(
         "    \"c0_scalar_d4_vol1\": {},\n",
@@ -3208,7 +3352,8 @@ mod tests {
     fn test_fmt_f64_zero_negative_zero() {
         assert_eq!(fmt_f64(-0.0), "0.0");
         assert_eq!(fmt_f64(0.0), "0.0");
-        assert_eq!(fmt_f64(-1.0e-20), "0.0");
+        assert_eq!(fmt_f64(-1.0e-310), "0.0");
+        assert_eq!(fmt_f64(1.37e-43), "1.370000000000e-43");
         let neg_small = fmt_f64(-1.0e-15);
         assert!(!neg_small.contains("-0.000000"));
         assert!(neg_small.starts_with("-1.0"));
@@ -3334,6 +3479,19 @@ mod tests {
             );
         }
 
+        assert!((p3.ir_match_mass - 0.15).abs() < 1e-12);
+        assert!(p3.c1_fermion_wilson_o1_vol1.is_finite());
+        assert!(p3.c2_fermion_wilson_o2_vol1.is_finite());
+
+        let sp3 = p3
+            .species_crossings_5016
+            .iter()
+            .find(|s| s.label == "3_SO10_Weyl16")
+            .unwrap();
+        assert!(sp3.ma_crossing_5016 > 0.0 && sp3.ma_crossing_5016 < 1e-20);
+        assert_ne!(fmt_f64(sp3.ma_crossing_5016), "0.0");
+        assert!(!sp3.physical_sub_cutoff);
+
         let d48 = p3
             .species_crossings_5016
             .iter()
@@ -3343,5 +3501,14 @@ mod tests {
         assert!(d48.physical_sub_cutoff);
         assert!(d48.five_sigma_rel_ma_tol < 1e-3);
         assert!(d48.sub_permille_locked);
+
+        let d80 = p3
+            .species_crossings_5016
+            .iter()
+            .find(|s| s.label == "80_SO10_Dirac16_live_bz")
+            .unwrap();
+        assert!(d80.crossing_residual < 1e-9);
+        assert!(d80.physical_sub_cutoff);
+        assert!(d80.sub_permille_locked);
     }
 }

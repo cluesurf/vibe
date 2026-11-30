@@ -22,7 +22,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Dynamical Baryogenesis, Modular `A₄` Neutrinos, `D₄` QCD Finite-Volume Scaling & Chiral Gauge-SMG
+# Vibe Theory: Dynamical Baryogenesis, Modular `A₄` Neutrinos, 3D FCC / `D₄` Finite-Volume Scaling & Perturbative `Spin(7)` SMG
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BreakthroughAlgebra`,
 `Vibe.Frontier10ModularFlavorHiggs`, and `Vibe.Frontier10DynSMGAndQCD` with six machine-checked
@@ -36,11 +36,14 @@ verifier (`test/verify/baryogenesis-neutrino-smg.ts`).
   postulates, zero kernel-bypass tactics, zero classical-open pollution):**
   1. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_sakharov_boltzmann_quench_positivity`:
      Exact 1-step recurrence and `k`-step closed-form solution
-     `Y_k = (eps_CP * d_neq / w) * (1 - (1 - w)^k)` for the linear Boltzmann washout-source equation
-     `Y_{t+1} = (1 - w) Y_t + eps_CP * d_neq` (`0 < w < 1`, `Y_0 = 0`): proves exact Sakharov triple
-     necessity (vanishing under `eps_CP = 0`, `d_neq = 0`, or baryon-violation switch `b_viol = 0`),
-     strict positivity `Y_t > 0` for all `t ≥ 1`, explicit washout ceiling `Y_t < eps_CP * d_neq / w`,
-     strict monotone approach `Y_t < Y_{t+1}`, and exact fixed-point equilibrium.
+     `Y_k = (eps_CP * d_neq / w) * (1 - (1 - w)^k)` for the constant-rate linear washout-source
+     recurrence `Y_{t+1} = (1 - w) Y_t + eps_CP * d_neq` (`0 < w < 1`, `Y_0 = 0`), its
+     3-factor constant-rate form `bnsBoltzmannSeq3`, strict positivity `Y_t > 0` for all `t ≥ 1`,
+     explicit washout ceiling `Y_t < eps_CP * d_neq / w`, strict monotone approach
+     `Y_t < Y_{t+1}`, exact fixed-point equilibrium, AND direct operator-level invocation of
+     finite-dimensional unitary quantum Sakharov negative controls (`C`-symmetry vanishing,
+     stationary-state equilibrium vanishing, and global charge conservation via
+     `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls`).
   2. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_local_domain_asymmetry_with_global_q0`:
      Proves unconditionally that on a partitioned bipartite domain `D_+ ⊔ D_-`, arbitrary-dimension
      global-`Q`-conserving unitary evolution preserves `Q(D_+) + Q(D_-) = 0` at every step `t`, AND
@@ -53,42 +56,55 @@ verifier (`test/verify/baryogenesis-neutrino-smg.ts`).
      inverse-scale law `M_ν(c M_R) = c⁻¹ M_ν(M_R)`, exact Eisenstein `τ = ω` modular `A₄` bridge,
      exact Normal Ordering vs Inverted Ordering mass-squared splitting identities and mass-sum lower
      bounds (`∑ m_i(NO) ≥ √Δm²_sol + √Δm²_atm`), strict separation `∑ m_ν(NO) < ∑ m_ν(IO)` for all
-     `m_0 ≥ 0` when `2 Δm²_sol < Δm²_atm`, and exact NuFIT/PDG 2026 + DESI DR2 rational brackets
-     (`0.058 < ∑ m_ν(NO, 0) < 0.060 < 0.072 < 0.098 < ∑ m_ν(IO, m_0)`).
+     `m_0 ≥ 0` when `2 Δm²_sol < Δm²_atm`, and exact NuFIT 6.0 / PDG 2026 + DESI DR1 (`0.072 eV`)
+     and DESI DR2 `ΛCDM` (`0.064 eV`, relaxing to `0.163 eV` in `w₀w_aCDM`) rational brackets
+     (`0.058 < ∑ m_ν(NO, 0) < 0.060 < 0.064 < 0.072 < 0.098 < ∑ m_ν(IO, m_0)` using NuFIT 6.0 IO
+     `Δm²_atm = 2.484 × 10⁻³ eV²`).
   4. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_neutrinoless_double_beta_mbb_bounds`:
      Proves exact complex triangle-inequality upper and lower bounds on the effective Majorana mass
      `|m_{ββ}| = |c₁₂² c₁₃² m₁ + s₁₂² c₁₃² m₂ e^{iα} + s₁₃² m₃ e^{iβ}|`, exact phase attainment at
      `(α, β) = (0, 0)`, strictly positive degenerate inverted-ordering floor
      `|m_{ββ}^{IO}| ≥ c₁₃² (c₁₂² - s₁₂²) m_min > 0` for `c₁₂² > s₁₂²`, universal non-degenerate
-     NuFIT/PDG 2026 IO floor `|m_{ββ}^{IO}| > 0.017 eV` for EVERY `m₃ ≥ 0` (`> 0.018 eV` at `m₃ = 0`),
-     contrasted with exact Normal Ordering Majorana cancellation `|m_{ββ}| = 0` at `(α, β) = (π, 0)`.
+     NuFIT 6.0 / PDG 2026 IO floor `|m_{ββ}^{IO}| > 0.017 eV` for EVERY `m₃ ≥ 0` (`> 0.018 eV` at
+     `m₃ = 0`, using IO `Δm²_atm = 2.484 × 10⁻³ eV²`), contrasted with exact Normal Ordering
+     Majorana cancellation `|m_{ββ}| = 0` at `(α, β) = (π, 0)`.
   5. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_d4_qcd_finite_volume_and_smg_gap`:
      Proves strict volume-decay monotonicity `L₁ < L₂ → B(L₂) < B(L₁)`, exponential ratio
      suppression `B(L₂) / B(L₁) < exp(-m_π (L₂ - L₁))`, and asymptotic vanishing `B(L) → 0` for the
      Lüscher finite-volume pion mass shift envelope `B(L) = C exp(-m_π L) / (m_π L)^{3/2}`, paired
-     with exact `Spin(7)` Cayley-4-form mirror-fermion gap stability
-     `Δ_mirror(g) = Δ₀ - c_g g² > 0 ↔ g² < Δ₀ / c_g` anchored to the machine-checked `Δ₀ = 14`
-     zero-condensate spectrum of `Vibe.BreakthroughAlgebra`.
+     with the exact perturbative `Spin(7)` parity-channel gap bound
+     `Δ_mirror(g) = Δ₀ - c_g g² > 0 ↔ g² < Δ₀ / c_g` for `H_eff(g) = H_SMG - c_g g² P_odd`
+     (machine-checking `[H_SMG, P_odd] = 0` directly on `Vibe.BreakthroughAlgebra.smgHam` anchored
+     to `Δ₀ = 14` and `28 / 28` vanishing Majorana bilinears; explicitly a perturbative channel-shift
+     model and NOT a dynamical 4D `SU(2)_L` Monte Carlo measurement).
   6. `Vibe.BaryogenesisNeutrinoSMG.thm_bns_tier_c_flavor_higgs_and_smg_boundary`:
-     Formal honest Tier-C boundary separating dynamical Boltzmann baryogenesis and modular `A₄`
-     neutrino phenomenology from deriving the absolute Yukawa scale `v_EW` (`3 × 3` scale invariance),
-     Higgs electroweak naturalness (`HasDerivAt` Barbieri-Giudice bound `Δ_BG ≥ 1 / (2 ξ)`),
-     `L ≥ 48` physical-pion continuum QCD (proving `L ≤ 10` still obeys `m_π L_phys < 9 / 10 < 4`),
-     global `ΔB ≠ 0` sphaleron conversion from bare `U`, and a sign-problem-free continuum 4D chiral
+     Formal honest Tier-C boundary separating dynamical Boltzmann baryogenesis, modular `A₄`
+     neutrino phenomenology, 3D FCC free-scalar scaling, and the perturbative `Spin(7)` channel-shift
+     gap bound from deriving the absolute Yukawa scale `v_EW` (`3 × 3` scale invariance), Higgs
+     electroweak naturalness (`HasDerivAt` Barbieri-Giudice bound `Δ_BG ≥ 1 / (2 ξ)`), `L ≥ 48`
+     physical-pion continuum QCD (proving `L ≤ 10` still obeys `m_π L_phys < 9 / 10 < 4`), global
+     `ΔB ≠ 0` sphaleron conversion from bare `U`, and a sign-problem-free continuum 4D chiral
      gauge-SMG proof.
 
 - **Tier B (Deterministic Multi-Core Rust Engine & Independent TS Verification):**
-  - Live GL-IRK4 nonequilibrium Boltzmann leptogenesis (`z ∈ [0.1, 100]`), all 3 Sakharov negative
-    controls, global-`Q = 0` 2-domain unitary separation witness, modular `Γ₃ = A₄` (`τ = ω` and
-    near-`ω` scan) Type-I seesaw NO/IO fits + `m_{ββ}` LEGEND-1000 / nEXO bands, `D₄` finite-volume
-    pion/Cornell scaling (`L = 4, 6, 8` smoke; `4, 6, 8, 10` full), and deterministic quenched
-    `SU(2)_L` `Spin(7)` mirror-gap `β`-scan live in `code/compute/frontiers/baryo-neutrino-smg-rust/`
-    and are independently audited in `test/verify/baryogenesis-neutrino-smg.ts`.
+  - Live GL-IRK4 nonequilibrium Boltzmann leptogenesis (`z ∈ [0.1, 100]`, Casas-Ibarra root-finding
+    existence witnesses at DESI-DR2-safe `m₁ = 0.002 eV`, `∑ m_ν ≈ 0.061 eV < 0.064 eV`), all 3
+    dynamical Sakharov negative controls (including equilibrium-pinned ODE RHS, high-`K` washout
+    suppression, and `a_sph = 0` sphaleron-off conversion), global-`Q = 0` 2-domain unitary
+    separation witness, full fundamental-domain (`Re(τ) ∈ [-0.5, +0.5]`) modular `Γ₃ = A₄` Type-I
+    seesaw NO & IO fits (with IO honestly flagged model-excluded by NuFIT + DESI) + `m_{ββ}`
+    KamLAND-Zen 800 / LEGEND-1000 / nEXO bands, 3D FCC free-scalar lattice Green's-function
+    finite-volume Lüscher/Cornell scaling benchmark paired with 4D `D₄` torus geometry counts
+    (`L = 4, 6, 8` smoke; `4, 6, 8, 10` full), and perturbative `Spin(7)` parity-channel gap scan +
+    deterministic smooth `SU(2)_L` background gauge test & exact chiral block-diagonal symmetry
+    check live in `code/compute/frontiers/baryo-neutrino-smg-rust/` and are independently audited
+    in `test/verify/baryogenesis-neutrino-smg.ts`.
 
 - **Tier C (Explicitly Open Frontiers: Zero Overclaims):**
-  - Deriving `v_EW`, Higgs naturalness, `L ≥ 48` physical-pion `N_f = 2 + 1 + 1` continuum QCD,
-    bare-`U` global `ΔB ≠ 0` sphaleron conversion, and sign-problem-free continuum 4D chiral
-    gauge-SMG directly from bare `U` remain open research frontiers.
+  - Deriving `v_EW`, Higgs naturalness, dynamical 4D `D₄` QCD Wilson loops/pion correlators and
+    `L ≥ 48` physical-pion `N_f = 2 + 1 + 1` continuum QCD, bare-`U` global `ΔB ≠ 0` sphaleron
+    conversion, and a sign-problem-free dynamical 4D `SU(2)_L` continuum chiral gauge-SMG proof
+    directly from bare `U` remain open research frontiers.
 -/
 
 set_option autoImplicit false
@@ -254,16 +270,18 @@ private theorem bns_sqrt_lt_of_lt_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (
   nlinarith
 
 
-/-! ## Section 1 (Headline 1): Linear Boltzmann Washout-Source Equation & Sakharov Triple Necessity -/
+/-! ## Section 1 (Headline 1): Constant-Rate Linear Washout Recurrence & Unitary Quantum Sakharov Controls -/
 
-/-- Exact discrete linear Boltzmann washout-source sequence solving
+/-- Exact discrete constant-rate linear washout-source recurrence solving
     `Y_0 = 0`, `Y_{t+1} = (1 - w) Y_t + eps_CP * d_neq`. -/
 def bnsBoltzmannSeq (w epsCP dNeq : ℝ) : ℕ → ℝ
   | 0 => 0
   | t + 1 => (1 - w) * bnsBoltzmannSeq w epsCP dNeq t + epsCP * dNeq
 
-/-- Three-factor Sakharov Boltzmann sequence with explicit baryon-violation switch `bViol`:
-    `Y_{t+1} = (1 - w) Y_t + (bViol * eps_CP) * d_neq`. -/
+/-- Three-factor constant-rate linear washout recurrence with explicit scalar baryon-violation
+    coupling `bViol`: `Y_{t+1} = (1 - w) Y_t + (bViol * eps_CP) * d_neq`.
+    Paired below with the genuine operator-level unitary quantum Sakharov negative controls
+    from `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls`. -/
 def bnsBoltzmannSeq3 (w bViol epsCP dNeq : ℝ) (t : ℕ) : ℝ :=
   bnsBoltzmannSeq w (bViol * epsCP) dNeq t
 
@@ -279,17 +297,26 @@ private theorem bns_boltzmann_closed_form (w epsCP dNeq : ℝ) (hw : w ≠ 0) :
     field_simp [hw]
     ring
 
-/-- Headline 1 (Exact 1-Step & `k`-Step Linear Boltzmann Quench Positivity and Sakharov Triple Necessity):
-    For the linear Boltzmann washout-source recurrence `Y_{t+1} = (1 - w) Y_t + eps_CP * d_neq` (`Y_0 = 0`):
-    1. **Exact 1-Step Recurrence & `k`-Step Closed Form:** For all `w ≠ 0` and every `k : ℕ`,
-       `Y_k = (eps_CP * d_neq / w) * (1 - (1 - w)^k)`, with exact washout fixed point
+/-- Headline 1 (Constant-Rate Linear Washout-Source Positivity & Operator-Level Unitary Quantum Sakharov Controls):
+    1. **Exact 1-Step Recurrence & `k`-Step Closed Form:** For the constant-rate linear washout
+       recurrence `Y_{t+1} = (1 - w) Y_t + eps_CP * d_neq` (`Y_0 = 0`), proves for all `w ≠ 0` and
+       every `k : ℕ`, `Y_k = (eps_CP * d_neq / w) * (1 - (1 - w)^k)` with exact fixed point
        `(1 - w) * (eps_CP * d_neq / w) + eps_CP * d_neq = eps_CP * d_neq / w`.
-    2. **Exact Sakharov Triple Necessity:** If `eps_CP = 0` OR `d_neq = 0`, then `Y_t = 0` for
-       every `t : ℕ`; and in the 3-factor baryon-violation form `bnsBoltzmannSeq3 w bViol epsCP dNeq`,
-       if ANY ONE of `bViol = 0`, `eps_CP = 0`, or `d_neq = 0` holds, then `Y_t = 0` for all `t : ℕ`.
+    2. **Constant-Rate Recurrence Zeroing:** If `eps_CP = 0` OR `d_neq = 0`, then `Y_t = 0` for
+       every `t : ℕ`; and in `bnsBoltzmannSeq3 w bViol epsCP dNeq`, if ANY ONE of `bViol = 0`,
+       `eps_CP = 0`, or `d_neq = 0` holds, then `Y_t = 0` for all `t : ℕ`.
     3. **Strict Positivity, Washout Ceiling & Strict Monotonicity:** Whenever `0 < w < 1`,
        `0 < eps_CP`, and `0 < d_neq`, every beat `t ≥ 1` has `0 < Y_t < eps_CP * d_neq / w`,
-       every `t : ℕ` satisfies `Y_t ≤ eps_CP * d_neq / w`, and `Y_t < Y_{t+1}` strictly. -/
+       every `t : ℕ` satisfies `Y_t ≤ eps_CP * d_neq / w`, and `Y_t < Y_{t+1}` strictly.
+    4. **Operator-Level Finite-Dimensional Unitary Quantum Sakharov Negative Controls:** Invokes
+       `Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls` directly on arbitrary
+       `Matrix (Fin n) (Fin n) ℂ` for every `n, t : ℕ`:
+       (a) `C`-symmetry control (`C² = 1, [U, C] = 0, [U†, C] = 0, C ρ₀ C = ρ₀, C O_C C = -O_C`
+           forces `Tr(U^t ρ₀ (U†)^t O_C) = 0`),
+       (b) Equilibrium / stationary-state control (`U U† = 1, [U, ρ₀] = 0, Tr(ρ₀ O_C) = 0` forces
+           `U^t ρ₀ (U†)^t = ρ₀` and `Tr(U^t ρ₀ (U†)^t O_C) = 0`),
+       (c) Global charge conservation (`U† U = 1, [U, Q] = 0` forces
+           `Tr(U^t ρ₀ (U†)^t Q) = Tr(ρ₀ Q)`). -/
 theorem thm_bns_sakharov_boltzmann_quench_positivity :
     (∀ (w epsCP dNeq : ℝ) (t : ℕ),
       bnsBoltzmannSeq w epsCP dNeq 0 = 0 ∧
@@ -306,7 +333,24 @@ theorem thm_bns_sakharov_boltzmann_quench_positivity :
       (∀ t : ℕ, 0 < t → 0 < bnsBoltzmannSeq w epsCP dNeq t) ∧
       (∀ t : ℕ, bnsBoltzmannSeq w epsCP dNeq t < epsCP * dNeq / w ∧
         bnsBoltzmannSeq w epsCP dNeq t ≤ epsCP * dNeq / w) ∧
-      (∀ t : ℕ, bnsBoltzmannSeq w epsCP dNeq t < bnsBoltzmannSeq w epsCP dNeq (t + 1))) := by
+      (∀ t : ℕ, bnsBoltzmannSeq w epsCP dNeq t < bnsBoltzmannSeq w epsCP dNeq (t + 1))) ∧
+    ((∀ (n t : ℕ) (U Udag C rho0 OC : Matrix (Fin n) (Fin n) ℂ),
+        C * C = 1 →
+        U * C = C * U →
+        Udag * C = C * Udag →
+        C * rho0 * C = rho0 →
+        C * OC * C = -OC →
+        Matrix.trace (U ^ t * rho0 * Udag ^ t * OC) = 0) ∧
+      (∀ (n t : ℕ) (U Udag rho0 OC : Matrix (Fin n) (Fin n) ℂ),
+        U * Udag = 1 →
+        U * rho0 = rho0 * U →
+        Matrix.trace (rho0 * OC) = 0 →
+        U ^ t * rho0 * Udag ^ t = rho0 ∧
+        Matrix.trace (U ^ t * rho0 * Udag ^ t * OC) = 0) ∧
+      (∀ (n t : ℕ) (U Udag rho0 Q : Matrix (Fin n) (Fin n) ℂ),
+        Udag * U = 1 →
+        U * Q = Q * U →
+        Matrix.trace (U ^ t * rho0 * Udag ^ t * Q) = Matrix.trace (rho0 * Q))) := by
   have hZero2 : ∀ (w epsCP dNeq : ℝ), (epsCP = 0 ∨ dNeq = 0) →
       ∀ t : ℕ, bnsBoltzmannSeq w epsCP dNeq t = 0 := by
     intro w epsCP dNeq hOr t
@@ -315,7 +359,8 @@ theorem thm_bns_sakharov_boltzmann_quench_positivity :
     | succ m ih =>
       simp only [bnsBoltzmannSeq, ih]
       rcases hOr with rfl | rfl <;> ring
-  refine ⟨?_, ?_, hZero2, ?_, ?_⟩
+  have hUnitarySakharov := Vibe.Frontier10.thm_f10_mf_sakharov_unitary_negative_controls
+  refine ⟨?_, ?_, hZero2, ?_, ?_, ⟨hUnitarySakharov.1, hUnitarySakharov.2.1, hUnitarySakharov.2.2.2⟩⟩
   · intro w epsCP dNeq t
     exact ⟨rfl, rfl⟩
   · intro w epsCP dNeq hw
@@ -726,10 +771,12 @@ noncomputable def bnsNeutrinoSumIO (m0 dmSol dmAtm : ℝ) : ℝ :=
        - IO satisfies `m₂² - m₁² = Δm²_sol > 0`, `m₂² - m₀² = Δm²_atm > 0`, and
          `√(Δm²_atm - Δm²_sol) + √Δm²_atm ≤ ∑ m_ν(IO)`.
        - Strict separation holds for EVERY `m₀ ≥ 0`: `∑ m_ν(NO) < ∑ m_ν(IO)`.
-    4. **NuFIT / PDG 2026 & DESI DR2 Cosmological Brackets (`∑ m_ν < 0.072 eV`):**
-       At `(Δm²_sol = 7.49 × 10⁻⁵, Δm²_atm = 2.513 × 10⁻³ eV²)`, proves
-       `0.058 < ∑ m_ν(NO, 0) < 0.060 < 0.072` (NO safe) while EVERY `m₀ ≥ 0` in IO satisfies
-       `0.098 < ∑ m_ν(IO, m₀)` (strictly above DESI DR2 `0.072 eV`). -/
+    4. **NuFIT 6.0 / PDG 2026 & DESI DR1 / DR2 `ΛCDM` Cosmological Brackets:**
+       At `(Δm²_sol = 7.49 × 10⁻⁵, Δm²_atm(NO) = 2.513 × 10⁻³, Δm²_atm(IO) = 2.484 × 10⁻³ eV²)`,
+       proves `0.058 < ∑ m_ν(NO, 0) < 0.060 < 0.064 < 0.072` (NO floor `≈ 0.0588 eV` clears BOTH
+       DESI DR2 2025 `ΛCDM` `0.064 eV` and DESI DR1 2024 `0.072 eV`; `w₀w_aCDM` relaxes to
+       `0.163 eV`) while EVERY `m₀ ≥ 0` in IO satisfies `0.098 < ∑ m_ν(IO, m₀)` (strictly above
+       both DESI DR2 `ΛCDM` `0.064 eV` and DESI DR1 `0.072 eV`). -/
 theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
     (∀ (n : ℕ) (MD MR MRinv : Matrix (Fin n) (Fin n) ℂ),
       MRᵀ = MR →
@@ -752,9 +799,10 @@ theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
       bnsNeutrinoSumNO m0 dmSol dmAtm < bnsNeutrinoSumIO m0 dmSol dmAtm) ∧
     ((58 / 1000 : ℝ) < bnsNeutrinoSumNO 0 (749 / 10000000) (2513 / 1000000) ∧
       bnsNeutrinoSumNO 0 (749 / 10000000) (2513 / 1000000) < (60 / 1000 : ℝ) ∧
-      (60 / 1000 : ℝ) < (72 / 1000 : ℝ) ∧
+      (60 / 1000 : ℝ) < (64 / 1000 : ℝ) ∧
+      (64 / 1000 : ℝ) < (72 / 1000 : ℝ) ∧
       ∀ m0 : ℝ, 0 ≤ m0 →
-        (98 / 1000 : ℝ) < bnsNeutrinoSumIO m0 (749 / 10000000) (2513 / 1000000)) := by
+        (98 / 1000 : ℝ) < bnsNeutrinoSumIO m0 (749 / 10000000) (2484 / 1000000)) := by
   have hSeesaw : ∀ (n : ℕ) (MD MR MRinv : Matrix (Fin n) (Fin n) ℂ),
       MRᵀ = MR →
       MR * MRinv = 1 →
@@ -824,15 +872,18 @@ theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
     bns_lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
   have hAtmHi : Real.sqrt (2513 / 1000000) < (502 / 10000 : ℝ) :=
     bns_sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
-  have hDiffLo : (493 / 10000 : ℝ) < Real.sqrt ((2513 / 1000000 : ℝ) - 749 / 10000000) :=
+  have hAtmIOLo : (498 / 10000 : ℝ) < Real.sqrt (2484 / 1000000) :=
+    bns_lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
+  have hDiffIOLo : (490 / 10000 : ℝ) < Real.sqrt ((2484 / 1000000 : ℝ) - 749 / 10000000) :=
     bns_lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
   have hBrackets :
       (58 / 1000 : ℝ) < bnsNeutrinoSumNO 0 (749 / 10000000) (2513 / 1000000) ∧
       bnsNeutrinoSumNO 0 (749 / 10000000) (2513 / 1000000) < (60 / 1000 : ℝ) ∧
-      (60 / 1000 : ℝ) < (72 / 1000 : ℝ) ∧
+      (60 / 1000 : ℝ) < (64 / 1000 : ℝ) ∧
+      (64 / 1000 : ℝ) < (72 / 1000 : ℝ) ∧
       ∀ m0 : ℝ, 0 ≤ m0 →
-        (98 / 1000 : ℝ) < bnsNeutrinoSumIO m0 (749 / 10000000) (2513 / 1000000) := by
-    refine ⟨?_, ?_, by norm_num, ?_⟩
+        (98 / 1000 : ℝ) < bnsNeutrinoSumIO m0 (749 / 10000000) (2484 / 1000000) := by
+    refine ⟨?_, ?_, by norm_num, by norm_num, ?_⟩
     · unfold bnsNeutrinoSumNO bnsNeutrinoM2NO bnsNeutrinoM3NO
       have h0 : (0 : ℝ) ^ 2 + (749 / 10000000 : ℝ) = 749 / 10000000 := by ring
       have h1 : (0 : ℝ) ^ 2 + (2513 / 1000000 : ℝ) = 2513 / 1000000 := by ring
@@ -844,7 +895,7 @@ theorem thm_bns_modular_a4_seesaw_neutrino_ordering :
       rw [h0, h1]
       linarith
     · intro m0 hm0
-      have hIOGe := (hOrder m0 (749 / 10000000) (2513 / 1000000) hm0 (by norm_num) (by norm_num)).2.1.2.2
+      have hIOGe := (hOrder m0 (749 / 10000000) (2484 / 1000000) hm0 (by norm_num) (by norm_num)).2.1.2.2
       linarith
   exact ⟨hSeesaw, hModBridge, hOrder, hBrackets⟩
 
@@ -866,10 +917,10 @@ noncomputable def bnsMbbComplex (c12Sq s12Sq c13Sq s13Sq m1 m2 m3 alpha beta : �
     2. **Strictly Positive Inverted-Ordering Floor:** When `c₁₂² > s₁₂² ≥ 0`, `c₁₃² > 0`, and
        `m_min > 0` (`m₃ = 0, m₁ = m₂ = m_min`), proves
        `0 < c₁₃² (c₁₂² - s₁₂²) m_min ≤ |m_{ββ}^{IO}|` for EVERY `α, β : ℝ`.
-    3. **Non-Degenerate NuFIT / PDG 2026 IO Discovery Floor:** At `(s₁₂² = 0.307, c₁₂² = 0.693,
-       s₁₃² = 0.02215, c₁₃² = 0.97785, Δm²_sol = 7.49 × 10⁻⁵, Δm²_atm = 2.513 × 10⁻³ eV²)`, proves
-       `0.017 eV < |m_{ββ}^{IO}|` for EVERY `m₃ ≥ 0` and EVERY `(α, β)` (and `0.018 eV < |m_{ββ}^{IO}|`
-       at `m₃ = 0`), strictly inside LEGEND-1000 / nEXO discovery reach.
+    3. **Non-Degenerate NuFIT 6.0 / PDG 2026 IO Discovery Floor:** At `(s₁₂² = 0.307, c₁₂² = 0.693,
+       s₁₃² = 0.02215, c₁₃² = 0.97785, Δm²_sol = 7.49 × 10⁻⁵, Δm²_atm(IO) = 2.484 × 10⁻³ eV²)`,
+       proves `0.017 eV < |m_{ββ}^{IO}|` for EVERY `m₃ ≥ 0` and EVERY `(α, β)` (and
+       `0.018 eV < |m_{ββ}^{IO}|` at `m₃ = 0`), strictly inside LEGEND-1000 / nEXO discovery reach.
     4. **Normal-Ordering Cancellation Contrast:** Whenever `c₁₂² c₁₃² m₁ + s₁₃² m₃ = s₁₂² c₁₃² m₂`,
        choosing `(α, β) = (π, 0)` gives exact destructive interference `|m_{ββ}| = 0`. -/
 theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
@@ -890,8 +941,8 @@ theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
       c13Sq * (c12Sq - s12Sq) * mMin ≤
         bnsCAbs (bnsMbbComplex c12Sq s12Sq c13Sq s13Sq mMin mMin 0 alpha beta)) ∧
     (∀ (m3 alpha beta : ℝ), 0 ≤ m3 →
-      let m1 := bnsNeutrinoM1IO m3 (749 / 10000000) (2513 / 1000000)
-      let m2 := bnsNeutrinoM2IO m3 (2513 / 1000000)
+      let m1 := bnsNeutrinoM1IO m3 (749 / 10000000) (2484 / 1000000)
+      let m2 := bnsNeutrinoM2IO m3 (2484 / 1000000)
       (17 / 1000 : ℝ) <
         bnsCAbs (bnsMbbComplex (693 / 1000) (307 / 1000) (97785 / 100000) (2215 / 100000)
           m1 m2 m3 alpha beta) ∧
@@ -970,8 +1021,8 @@ theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
     refine ⟨hPos, ?_⟩
     linarith
   have hNonDegIO : ∀ (m3 alpha beta : ℝ), 0 ≤ m3 →
-      let m1 := bnsNeutrinoM1IO m3 (749 / 10000000) (2513 / 1000000)
-      let m2 := bnsNeutrinoM2IO m3 (2513 / 1000000)
+      let m1 := bnsNeutrinoM1IO m3 (749 / 10000000) (2484 / 1000000)
+      let m2 := bnsNeutrinoM2IO m3 (2484 / 1000000)
       (17 / 1000 : ℝ) <
         bnsCAbs (bnsMbbComplex (693 / 1000) (307 / 1000) (97785 / 100000) (2215 / 100000)
           m1 m2 m3 alpha beta) ∧
@@ -982,11 +1033,11 @@ theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
     intro m3 alpha beta hm3 m1 m2
     have hm1Nonneg : 0 ≤ m1 := Real.sqrt_nonneg _
     have hm2Nonneg : 0 ≤ m2 := Real.sqrt_nonneg _
-    have hm1Sq : m1 ^ 2 = m3 ^ 2 + ((2513 / 1000000 : ℝ) - 749 / 10000000) :=
+    have hm1Sq : m1 ^ 2 = m3 ^ 2 + ((2484 / 1000000 : ℝ) - 749 / 10000000) :=
       Real.sq_sqrt (by nlinarith [sq_nonneg m3])
-    have hm2Sq : m2 ^ 2 = m3 ^ 2 + (2513 / 1000000 : ℝ) :=
+    have hm2Sq : m2 ^ 2 = m3 ^ 2 + (2484 / 1000000 : ℝ) :=
       Real.sq_sqrt (by nlinarith [sq_nonneg m3])
-    have hm1Lo : (493 / 10000 : ℝ) < m1 :=
+    have hm1Lo : (490 / 10000 : ℝ) < m1 :=
       bns_lt_sqrt_of_sq_lt (by nlinarith [sq_nonneg m3]) (by nlinarith [sq_nonneg m3])
     have hm2GeM1 : m1 ≤ m2 := Real.sqrt_le_sqrt (by linarith)
     have hm3LeM1 : m3 ≤ m1 := by
@@ -994,12 +1045,12 @@ theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
       by_contra hNot
       have hGt : m1 < m3 := not_le.mp hNot
       nlinarith
-    have hDiffLe : m2 - m1 < (76 / 100000 : ℝ) := by
+    have hDiffLe : m2 - m1 < (77 / 100000 : ℝ) := by
       have hProd : (m2 - m1) * (m2 + m1) = (749 / 10000000 : ℝ) := by
         linear_combination hm2Sq - hm1Sq
-      have hSumLo : (986 / 10000 : ℝ) < m2 + m1 := by linarith
+      have hSumLo : (980 / 10000 : ℝ) < m2 + m1 := by linarith
       by_contra hNot
-      have hGe : (76 / 100000 : ℝ) ≤ m2 - m1 := not_lt.mp hNot
+      have hGe : (77 / 100000 : ℝ) ≤ m2 - m1 := not_lt.mp hNot
       nlinarith
     have hLb := (hTri (693 / 1000) (307 / 1000) (97785 / 100000) (2215 / 100000)
       m1 m2 m3 alpha beta (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -1025,30 +1076,40 @@ theorem thm_bns_neutrinoless_double_beta_mbb_bounds :
   exact ⟨hTri, hDegIO, hNonDegIO, hCancelNO⟩
 
 
-/-! ## Section 5 (Headline 5): `D₄` QCD Lüscher Finite-Volume Pion Shift & `Spin(7)` SMG Gap Stability -/
+/-! ## Section 5 (Headline 5): Finite-Volume Lüscher Envelope & Perturbative `Spin(7)` Parity-Channel SMG Gap Bound -/
 
 /-- Exact Lüscher finite-volume pion mass shift envelope
     `C exp(-m_π L) / (m_π L)^{3/2}` written via `(m_π L) √(m_π L)`. -/
 noncomputable def bnsLuscherShiftBound (C mPi L : ℝ) : ℝ :=
   C * Real.exp (-(mPi * L)) / ((mPi * L) * Real.sqrt (mPi * L))
 
-/-- Perturbative `Spin(7)` mirror-fermion gap `Δ_mirror(g) = Δ₀ - c_g g²`. -/
+/-- Odd fermion-parity projector `P_odd` on the 16-dimensional 4-Weyl-mode `Spin(7)` Fock space. -/
+def bnsOddParityProj (r c : Fin 16) : Int :=
+  if r = c ∧ pop4 r.val % 2 = 1 then 1 else 0
+
+/-- Perturbative `Spin(7)` parity-channel gap bound `Δ_mirror(g) = Δ₀ - c_g g²` for the
+    parity-commuting effective channel-shift model `H_eff(g) = H_SMG - c_g g² P_odd`
+    (`[H_SMG, P_odd] = 0`); explicitly a perturbative channel-shift model and NOT a dynamical
+    4D `SU(2)_L` Monte Carlo measurement. -/
 def bnsSmgGap (delta0 cg g : ℝ) : ℝ :=
   delta0 - cg * g ^ 2
 
-/-- Headline 5 (`D₄` QCD Finite-Volume Lüscher Monotonicity & `Spin(7)` SMG Gap Stability):
+/-- Headline 5 (Finite-Volume Lüscher Monotonicity & Perturbative `Spin(7)` Parity-Channel SMG Gap Bound):
     1. **Exact Lüscher Finite-Volume Pion Shift Envelope:** For all `C > 0`, `m_π > 0`, `0 < L₁ < L₂`:
        - Exact `(m_π L)^{3/2}` square identity `((m_π L) √(m_π L))² = (m_π L)³`,
        - Strict positivity and strict decay `B(L₂) < B(L₁)` (so any `|Δm_π| ≤ B(L₂)` obeys `|Δm_π| < B(L₁)`),
        - Strict exponential ratio bound `B(L₂) / B(L₁) < exp(-m_π (L₂ - L₁))`,
        - Asymptotic vanishing `∀ ε > 0, ∃ L₀ > 0, ∀ L ≥ L₀, B(L) < ε`.
-    2. **Exact `Spin(7)` Mirror-Fermion Gap Stability (`Δ₀ = 14`):**
+    2. **Exact Perturbative `Spin(7)` Parity-Channel Gap Bound (`H_eff(g) = H_SMG - c_g g² P_odd`, `Δ₀ = 14`):**
        - Bridges directly to `Vibe.BreakthroughAlgebra` (`H_SMG |Ω_SMG⟩ = -14 |Ω_SMG⟩`,
-         `xᵀ (H_SMG + 14 I) x ≥ 0`, and `28 / 28` vanishing Majorana bilinear condensates & traces),
+         `xᵀ (H_SMG + 14 I) x ≥ 0`, `28 / 28` vanishing Majorana bilinear condensates & traces,
+         and exact odd-parity vanishing / commutation `[H_SMG, P_odd] = 0`),
        - Proves `Δ_mirror(g) = Δ₀ - c_g g² > 0 ↔ g² < Δ₀ / c_g` (`0 < c_g`),
        - Proves strict coupling monotonicity `|g₁| < |g₂| → Δ_mirror(g₂) < Δ_mirror(g₁)`,
        - Specializes at `Δ₀ = 14`: `0 < bnsSmgGap 14 c_g g ↔ g² < 14 / c_g` and
-         `g² ≤ 7 / c_g → 7 ≤ bnsSmgGap 14 c_g g`. -/
+         `g² ≤ 7 / c_g → 7 ≤ bnsSmgGap 14 c_g g`.
+       Note: Because `[H_SMG, P_odd] = 0`, `Δ = 14 - c_g g²` is an exact perturbative channel-shift
+       model rather than a dynamical 4D `SU(2)_L` Monte Carlo measurement. -/
 theorem thm_bns_d4_qcd_finite_volume_and_smg_gap :
     (∀ (C mPi L1 L2 : ℝ), 0 < C → 0 < mPi → 0 < L1 → L1 < L2 →
       ((mPi * L1) * Real.sqrt (mPi * L1)) ^ 2 = (mPi * L1) ^ 3 ∧
@@ -1070,7 +1131,10 @@ theorem thm_bns_d4_qcd_finite_volume_and_smg_gap :
     ((∀ r : Fin 16, sumFin (fun c => smgHam r c * smgGroundState c) = -14 * smgGroundState r) ∧
       (∀ x : Fin 16 → Int, 0 ≤ quadFormFin smgHamShift14 x) ∧
       (∀ a b : Fin 8, a.val < b.val →
-        smgBilinearTrace a b = 0 ∧ smgBilinearCondensate a b = 0)) := by
+        smgBilinearTrace a b = 0 ∧ smgBilinearCondensate a b = 0) ∧
+      (∀ r c : Fin 16, (pop4 r.val % 2 = 1 ∨ pop4 c.val % 2 = 1) → smgHam r c = 0) ∧
+      (∀ r c : Fin 16,
+        smgMatMul smgHam bnsOddParityProj r c = smgMatMul bnsOddParityProj smgHam r c)) := by
   have hLuscherMono : ∀ (C mPi L1 L2 : ℝ), 0 < C → 0 < mPi → 0 < L1 → L1 < L2 →
       ((mPi * L1) * Real.sqrt (mPi * L1)) ^ 2 = (mPi * L1) ^ 3 ∧
       0 < bnsLuscherShiftBound C mPi L2 ∧
@@ -1196,14 +1260,32 @@ theorem thm_bns_d4_qcd_finite_volume_and_smg_gap :
     rw [le_div_iff₀ hCg] at hLe
     unfold bnsSmgGap
     linarith
+  have hOddZero : ∀ r c : Fin 16,
+      (pop4 r.val % 2 = 1 ∨ pop4 c.val % 2 = 1) → smgHam r c = 0 := by
+    intro r c hOdd
+    rw [thm_bt4a_cayley_14_terms_and_closed_form.2.2.1 r c]
+    revert r c hOdd
+    decide
+  have hCommPOdd : ∀ r c : Fin 16,
+      smgMatMul smgHam bnsOddParityProj r c = smgMatMul bnsOddParityProj smgHam r c := by
+    have hEq : smgHam = smgHamClosed := by
+      funext r c
+      exact thm_bt4a_cayley_14_terms_and_closed_form.2.2.1 r c
+    rw [hEq]
+    decide
   have hBtBridge :
       (∀ r : Fin 16, sumFin (fun c => smgHam r c * smgGroundState c) = -14 * smgGroundState r) ∧
       (∀ x : Fin 16 → Int, 0 ≤ quadFormFin smgHamShift14 x) ∧
       (∀ a b : Fin 8, a.val < b.val →
-        smgBilinearTrace a b = 0 ∧ smgBilinearCondensate a b = 0) :=
+        smgBilinearTrace a b = 0 ∧ smgBilinearCondensate a b = 0) ∧
+      (∀ r c : Fin 16, (pop4 r.val % 2 = 1 ∨ pop4 c.val % 2 = 1) → smgHam r c = 0) ∧
+      (∀ r c : Fin 16,
+        smgMatMul smgHam bnsOddParityProj r c = smgMatMul bnsOddParityProj smgHam r c) :=
     ⟨thm_bt4a_smg_ground_state_and_frustration_free.2.2.1,
      fun x => (thm_bt4a_smg_sos_positivity_and_unique_ground_state x).2.1,
-     thm_bt4a_smg_zero_bilinear_contamination_and_condensate⟩
+     thm_bt4a_smg_zero_bilinear_contamination_and_condensate,
+     hOddZero,
+     hCommPOdd⟩
   exact ⟨hLuscherMono, hLuscherVanish, hSmgIff, hSmgMono, hSmg14, hBtBridge⟩
 
 
@@ -1211,8 +1293,9 @@ theorem thm_bns_d4_qcd_finite_volume_and_smg_gap :
 
 /-- Headline 6 (Honest Tier-C Epistemic Boundary):
     Cleanly separates certified Tier A / Tier B results (dynamical Boltzmann baryogenesis,
-    modular `A₄` neutrino phenomenology, `L ≤ 10` `D₄` scaling, and perturbative `Spin(7)` SMG
-    gap stability) from four genuine Tier-C open obstructions:
+    modular `A₄` neutrino phenomenology, 3D FCC free-scalar `L ≤ 10` finite-volume scaling, and
+    the perturbative `Spin(7)` parity-channel gap bound `H_eff(g) = H_SMG - c_g g² P_odd`) from
+    four genuine Tier-C open obstructions:
     1. **Absolute Yukawa / Electroweak Scale `v_EW` Underdetermination:** Any `3 × 3` Yukawa
        rescaling `M ↦ c • M` (`c > 0, c ≠ 1`) preserves every dimensionless mass ratio and
        diagonalizing mixing matrix `U` identically while shifting every physical mass `c² λ_i ≠ λ_i`.
@@ -1224,9 +1307,10 @@ theorem thm_bns_d4_qcd_finite_volume_and_smg_gap :
        EVERY lattice up to `L ≤ 10` still obeys `m_π L_phys < 9 / 10 < 4`.
     4. **Global `ΔB ≠ 0` Sphaleron & Continuum Chiral Gauge-SMG Boundary:** Charge-conserving
        unitary dynamics keeps `Tr(ρ_t Q) = 0` for all `t`, separating local domain separation from
-       bare-`U` global `ΔB ≠ 0` conversion, while `Spin(7)` mirror-gap stability is certified on
-       `g² < 14 / c_g` (`Δ₀ = 14`), leaving a sign-problem-free 4D continuum chiral gauge-SMG proof
-       honestly Tier C open. -/
+       bare-`U` global `ΔB ≠ 0` conversion, while the perturbative `Spin(7)` parity-channel gap
+       bound holds on `g² < 14 / c_g` (`Δ₀ = 14`, `[H_SMG, P_odd] = 0`), leaving a dynamical 4D
+       `SU(2)_L` Monte Carlo / sign-problem-free continuum chiral gauge-SMG proof honestly Tier C
+       open. -/
 theorem thm_bns_tier_c_flavor_higgs_and_smg_boundary :
     (∀ (M U : Matrix (Fin 3) (Fin 3) ℂ) (lam : Fin 3 → ℝ) (c : ℝ),
       0 < c →

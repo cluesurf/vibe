@@ -47,7 +47,7 @@
 //     open research frontiers.
 // =================================================================================================
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -176,9 +176,9 @@ type AtomRecord = {
   readonly lsda_scf_delta_ha: number
   readonly lsda_iterations: number
   readonly exact_nonrel_ha: number
-  readonly exact_hf_ha: number
+  readonly exact_rohf_ha: number
   readonly nist_ie1_ev: number
-  readonly hf_rel_err_vs_exact_hf: number
+  readonly hf_rel_err_vs_exact_rohf: number
   readonly lsda_rel_err_vs_exact: number
   readonly hf_variational_margin_ha: number
 }
@@ -188,7 +188,7 @@ type Part1Atoms = {
   readonly ie1_hf_pearson_r: number
   readonly shell_jumps_lsda_verified: boolean
   readonly shell_jumps_hf_verified: boolean
-  readonly max_hf_rel_err_vs_exact_hf: number
+  readonly max_hf_rel_err_vs_exact_rohf: number
   readonly max_lsda_rel_err_vs_exact: number
   readonly all_hf_variational_bound_ok: boolean
   readonly atoms: readonly AtomRecord[]
@@ -253,7 +253,9 @@ type Part3Bcs = {
   readonly wedge_vs_full_bz_err: number
   readonly bcs_universal_ratio_ref: number
   readonly repulsive_u_minus2_delta: number
+  readonly repulsive_u_minus2_min_denom: number
   readonly repulsive_u_minus3_5_delta: number
+  readonly repulsive_u_minus3_5_min_denom: number
   readonly coupling_sweep: readonly BcsCouplingPoint[]
   readonly temp_sweep_u: number
   readonly temp_sweep_tc: number
@@ -281,6 +283,9 @@ type TaylorGreenRun = {
   readonly max_momentum_abs_drift: number
   readonly ekin_t1: number
   readonly ekin_t2: number
+  readonly t1: number
+  readonly t2: number
+  readonly k_sq: number
 }
 
 type HypercubeRun = {
@@ -291,6 +296,11 @@ type HypercubeRun = {
   readonly max_momentum_abs_drift: number
   readonly amp_t1: number
   readonly amp_t2: number
+  readonly t1: number
+  readonly t2: number
+  readonly k_sq: number
+  readonly k_vec: readonly number[]
+  readonly e_pol: readonly number[]
 }
 
 type Part4Hydro = {
@@ -322,10 +332,24 @@ type RustArtifact = {
   readonly part4_d4_navier_stokes_hydro: Part4Hydro
 }
 
+function assertRegularFile(filePath: string, description: string): void {
+  assert(existsSync(filePath), `Missing required ${description}: ${filePath}`)
+  const st = statSync(filePath)
+  assert(
+    st.isFile(),
+    `Expected regular file for ${description}, got non-file path (e.g. directory): ${filePath}`,
+  )
+}
+
 function loadRustArtifactFailClosed(opts: CliOptions): RustArtifact {
   assert(
     existsSync(opts.rustJsonPath),
     `Missing required Rust artifact: ${opts.rustJsonPath}. Run many-electron-bcs-hydro-rust (--mode full) or pass --json <path> --allow-smoke.`,
+  )
+  const st = statSync(opts.rustJsonPath)
+  assert(
+    st.isFile(),
+    `Rust artifact path is not a regular file (found directory or special path): ${opts.rustJsonPath}. Pass a JSON file via --json <path>.`,
   )
   const raw = readFileSync(opts.rustJsonPath, 'utf8')
   assert(raw.trim().length > 0, `Rust artifact is empty: ${opts.rustJsonPath}`)
@@ -357,6 +381,71 @@ function loadRustArtifactFailClosed(opts: CliOptions): RustArtifact {
 // GATE 1: MANY-ELECTRON ATOMS Z = 1..10 (RADIAL LSDA + HARTREE-FOCK VS NIST ASD & EXACT NONREL)
 // =================================================================================================
 
+// Independent NIST ASD IE1 & nonrelativistic / exact numerical ROHF atomic reference table (Z = 1..10).
+// Note: open-shell UHF spin polarization lowers E_UHF slightly below exact_rohf_ha on Li, B, C, N, O, F
+// while strictly preserving E_UHF >= exact_nonrel_ha across all ten elements.
+type AtomicRef = {
+  readonly z: number
+  readonly symbol: string
+  readonly valence: number
+  readonly unpaired: number
+  readonly exact_nonrel_ha: number
+  readonly exact_rohf_ha: number
+  readonly nist_ie1_ev: number
+}
+
+const ATOMIC_REF_Z1_TO_10: readonly AtomicRef[] = [
+  { z: 1, symbol: 'H', valence: 1, unpaired: 1, exact_nonrel_ha: -0.500_000, exact_rohf_ha: -0.500_000, nist_ie1_ev: 13.5984 },
+  { z: 2, symbol: 'He', valence: 2, unpaired: 0, exact_nonrel_ha: -2.903_724, exact_rohf_ha: -2.861_680, nist_ie1_ev: 24.5874 },
+  { z: 3, symbol: 'Li', valence: 1, unpaired: 1, exact_nonrel_ha: -7.478_060, exact_rohf_ha: -7.432_727, nist_ie1_ev: 5.3917 },
+  { z: 4, symbol: 'Be', valence: 2, unpaired: 0, exact_nonrel_ha: -14.667_360, exact_rohf_ha: -14.573_023, nist_ie1_ev: 9.3227 },
+  { z: 5, symbol: 'B', valence: 3, unpaired: 1, exact_nonrel_ha: -24.653_910, exact_rohf_ha: -24.529_061, nist_ie1_ev: 8.2980 },
+  { z: 6, symbol: 'C', valence: 4, unpaired: 2, exact_nonrel_ha: -37.845_000, exact_rohf_ha: -37.688_619, nist_ie1_ev: 11.2603 },
+  { z: 7, symbol: 'N', valence: 5, unpaired: 3, exact_nonrel_ha: -54.589_200, exact_rohf_ha: -54.400_934, nist_ie1_ev: 14.5341 },
+  { z: 8, symbol: 'O', valence: 6, unpaired: 2, exact_nonrel_ha: -75.067_300, exact_rohf_ha: -74.809_398, nist_ie1_ev: 13.6181 },
+  { z: 9, symbol: 'F', valence: 7, unpaired: 1, exact_nonrel_ha: -99.733_900, exact_rohf_ha: -99.409_349, nist_ie1_ev: 17.4228 },
+  { z: 10, symbol: 'Ne', valence: 8, unpaired: 0, exact_nonrel_ha: -128.937_600, exact_rohf_ha: -128.547_098, nist_ie1_ev: 21.5645 },
+]
+
+function pearsonR(xs: readonly number[], ys: readonly number[]): number {
+  assert(xs.length === ys.length && xs.length >= 2, 'pearsonR requires equal lengths >= 2')
+  const n = xs.length
+  let sx = 0
+  let sy = 0
+  for (let i = 0; i < n; i++) {
+    sx += xs[i]!
+    sy += ys[i]!
+  }
+  const mx = sx / n
+  const my = sy / n
+  let num = 0
+  let dx2 = 0
+  let dy2 = 0
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i]! - mx
+    const dy = ys[i]! - my
+    num += dx * dy
+    dx2 += dx * dx
+    dy2 += dy * dy
+  }
+  assert(dx2 > 0 && dy2 > 0, 'pearsonR degenerate variance')
+  return num / Math.sqrt(dx2 * dy2)
+}
+
+function checkPeriodicShellJumps(ies: readonly number[]): boolean {
+  assert(ies.length === 10, 'shell jump check requires 10 elements Z=1..10')
+  return (
+    ies[1]! > ies[0]! &&
+    ies[2]! < 0.35 * ies[1]! &&
+    ies[3]! > ies[2]! &&
+    ies[4]! < ies[3]! &&
+    ies[6]! > ies[5]! &&
+    ies[7]! < ies[6]! &&
+    ies[8]! > ies[7]! &&
+    ies[9]! > ies[8]!
+  )
+}
+
 function gate1ManyElectronAtoms(art: RustArtifact): void {
   const t0 = performance.now()
   const p1 = art.part1_many_electron_atoms
@@ -375,31 +464,120 @@ function gate1ManyElectronAtoms(art: RustArtifact): void {
     assert(Math.abs(eSing - eTrip - 2 * k) < 1e-14, 'Slater-Condon 2K splitting failed')
   }
 
-  const expectedSymbols = ['H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne'] as const
-  const expectedValence = [1, 2, 1, 2, 3, 4, 5, 6, 7, 8] as const
-  const expectedUnpaired = [1, 0, 1, 0, 1, 2, 3, 2, 1, 0] as const
   assert(p1.atoms.length === 10, `expected 10 atoms Z=1..10, got ${p1.atoms.length}`)
+
+  const recomputedIeHf: number[] = []
+  const recomputedIeLsda: number[] = []
+  const refNistIes: number[] = []
+  let recomputedMaxHfErr = 0
+  let recomputedMaxLsdaErr = 0
+  let recomputedAllVarOk = true
+  let maxHfIters = 0
+  let maxLsdaIters = 0
 
   for (let i = 0; i < 10; i++) {
     const a = p1.atoms[i]!
-    const z = i + 1
+    const ref = ATOMIC_REF_Z1_TO_10[i]!
+    const z = ref.z
     assert(a.z === z, `atom index ${i} expected Z=${z}, got ${a.z}`)
-    assert(a.symbol === expectedSymbols[i], `Z=${z} symbol mismatch: ${a.symbol}`)
-    assert(a.valence_electrons === expectedValence[i], `Z=${z} valence count mismatch`)
-    assert(a.unpaired_spins === expectedUnpaired[i], `Z=${z} Hund unpaired spin count mismatch`)
+    assert(a.symbol === ref.symbol, `Z=${z} symbol mismatch: ${a.symbol}`)
+    assert(a.valence_electrons === ref.valence, `Z=${z} valence count mismatch`)
+    assert(a.unpaired_spins === ref.unpaired, `Z=${z} Hund unpaired spin count mismatch`)
 
     assertFinite(a.e_hf_ha, `${a.symbol}.e_hf_ha`)
-    assertFinite(a.e_lsda_ha, `${a.symbol}.e_lsda_ha`)
+    assertFinite(a.e_hf_ev, `${a.symbol}.e_hf_ev`)
+    assertFinite(a.e_hf_cation_ha, `${a.symbol}.e_hf_cation_ha`)
     assertFinite(a.ie1_hf_ev, `${a.symbol}.ie1_hf_ev`)
+    assertFinite(a.hf_virial_ratio, `${a.symbol}.hf_virial_ratio`)
+    assertFinite(a.hf_scf_delta_ha, `${a.symbol}.hf_scf_delta_ha`)
+    assertFinite(a.hf_iterations, `${a.symbol}.hf_iterations`)
+    assertFinite(a.e_lsda_ha, `${a.symbol}.e_lsda_ha`)
+    assertFinite(a.e_lsda_ev, `${a.symbol}.e_lsda_ev`)
+    assertFinite(a.e_lsda_cation_ha, `${a.symbol}.e_lsda_cation_ha`)
     assertFinite(a.ie1_lsda_ev, `${a.symbol}.ie1_lsda_ev`)
+    assertFinite(a.lsda_scf_delta_ha, `${a.symbol}.lsda_scf_delta_ha`)
+    assertFinite(a.lsda_iterations, `${a.symbol}.lsda_iterations`)
+    assertFinite(a.exact_nonrel_ha, `${a.symbol}.exact_nonrel_ha`)
+    assertFinite(a.exact_rohf_ha, `${a.symbol}.exact_rohf_ha`)
+    assertFinite(a.nist_ie1_ev, `${a.symbol}.nist_ie1_ev`)
+    assertFinite(a.hf_rel_err_vs_exact_rohf, `${a.symbol}.hf_rel_err_vs_exact_rohf`)
+    assertFinite(a.lsda_rel_err_vs_exact, `${a.symbol}.lsda_rel_err_vs_exact`)
+    assertFinite(a.hf_variational_margin_ha, `${a.symbol}.hf_variational_margin_ha`)
+
+    // Cross-check embedded reference tables against independent TS reference constants
+    assert(
+      Math.abs(a.exact_nonrel_ha - ref.exact_nonrel_ha) < 1e-9,
+      `${a.symbol} exact_nonrel_ha mismatch vs TS reference`,
+    )
+    assert(
+      Math.abs(a.exact_rohf_ha - ref.exact_rohf_ha) < 1e-9,
+      `${a.symbol} exact_rohf_ha mismatch vs TS reference`,
+    )
+    assert(
+      Math.abs(a.nist_ie1_ev - ref.nist_ie1_ev) < 1e-9,
+      `${a.symbol} nist_ie1_ev mismatch vs TS reference`,
+    )
+
+    // Independent TS recomputation of all derived atomic energies, IE1s, errors, and variational margins
+    const expEHfEv = a.e_hf_ha * CODATA_HARTREE_EV
+    const expELsdaEv = a.e_lsda_ha * CODATA_HARTREE_EV
+    const expIe1HfEv = (a.e_hf_cation_ha - a.e_hf_ha) * CODATA_HARTREE_EV
+    const expIe1LsdaEv = (a.e_lsda_cation_ha - a.e_lsda_ha) * CODATA_HARTREE_EV
+    const expHfRelErr = Math.abs(a.e_hf_ha - ref.exact_rohf_ha) / Math.abs(ref.exact_rohf_ha)
+    const expLsdaRelErr = Math.abs(a.e_lsda_ha - ref.exact_nonrel_ha) / Math.abs(ref.exact_nonrel_ha)
+    const expVarMargin = a.e_hf_ha - ref.exact_nonrel_ha
+
+    assert(Math.abs(a.e_hf_ev - expEHfEv) < 1e-8, `${a.symbol} e_hf_ev recomputation mismatch`)
+    assert(Math.abs(a.e_lsda_ev - expELsdaEv) < 1e-8, `${a.symbol} e_lsda_ev recomputation mismatch`)
+    assert(Math.abs(a.ie1_hf_ev - expIe1HfEv) < 1e-8, `${a.symbol} ie1_hf_ev recomputation mismatch`)
+    assert(Math.abs(a.ie1_lsda_ev - expIe1LsdaEv) < 1e-8, `${a.symbol} ie1_lsda_ev recomputation mismatch`)
+    assert(
+      Math.abs(a.hf_rel_err_vs_exact_rohf - expHfRelErr) < 1e-10,
+      `${a.symbol} hf_rel_err_vs_exact_rohf recomputation mismatch`,
+    )
+    assert(
+      Math.abs(a.lsda_rel_err_vs_exact - expLsdaRelErr) < 1e-10,
+      `${a.symbol} lsda_rel_err_vs_exact recomputation mismatch`,
+    )
+    assert(
+      Math.abs(a.hf_variational_margin_ha - expVarMargin) < 1e-9,
+      `${a.symbol} hf_variational_margin_ha recomputation mismatch`,
+    )
+
+    recomputedIeHf.push(expIe1HfEv)
+    recomputedIeLsda.push(expIe1LsdaEv)
+    refNistIes.push(ref.nist_ie1_ev)
+    recomputedMaxHfErr = Math.max(recomputedMaxHfErr, expHfRelErr)
+    recomputedMaxLsdaErr = Math.max(recomputedMaxLsdaErr, expLsdaRelErr)
+    if (expVarMargin < -1e-6) recomputedAllVarOk = false
+    maxHfIters = Math.max(maxHfIters, a.hf_iterations)
+    maxLsdaIters = Math.max(maxLsdaIters, a.lsda_iterations)
+
+    // Genuine SCF convergence well before iteration cap
+    assert(
+      Number.isInteger(a.hf_iterations) && a.hf_iterations >= 1 && a.hf_iterations < 300,
+      `${a.symbol} HF SCF hit or violated iteration cap: ${a.hf_iterations}`,
+    )
+    assert(
+      Number.isInteger(a.lsda_iterations) && a.lsda_iterations >= 1 && a.lsda_iterations < 300,
+      `${a.symbol} LSDA SCF hit or violated iteration cap: ${a.lsda_iterations}`,
+    )
+
     assert(a.e_hf_ha < 0 && a.e_lsda_ha < 0, `${a.symbol} bound ground state must be negative`)
-    assert(a.ie1_hf_ev > 3.0 && a.ie1_lsda_ev > 3.0, `${a.symbol} IE1 must be positive`)
+    assert(expIe1HfEv > 3.0 && expIe1LsdaEv > 3.0, `${a.symbol} IE1 must be positive`)
     assert(a.hf_scf_delta_ha < 1e-7, `${a.symbol} HF SCF unconverged: ${a.hf_scf_delta_ha}`)
     assert(a.lsda_scf_delta_ha < 1e-7, `${a.symbol} LSDA SCF unconverged: ${a.lsda_scf_delta_ha}`)
     assert(
-      a.hf_variational_margin_ha >= -1e-5,
-      `${a.symbol} HF variational bound violated: margin=${a.hf_variational_margin_ha}`,
+      expVarMargin >= -1e-5,
+      `${a.symbol} UHF variational bound vs exact nonrelativistic energy violated: margin=${expVarMargin}`,
     )
+    if (ref.unpaired === 0) {
+      // For closed-shell atoms (He, Be, Ne), UHF reduces to RHF and bounds exact_rohf_ha from above
+      assert(
+        a.e_hf_ha >= ref.exact_rohf_ha - 1e-5,
+        `${a.symbol} closed-shell HF energy dipped below exact ROHF limit`,
+      )
+    }
     assert(
       Math.abs(a.hf_virial_ratio - 2.0) < 0.02,
       `${a.symbol} HF virial ratio -V/T=${a.hf_virial_ratio} deviated from 2.0`,
@@ -407,13 +585,13 @@ function gate1ManyElectronAtoms(art: RustArtifact): void {
 
     const hfTol = isFull ? 0.0015 : 0.004
     assert(
-      a.hf_rel_err_vs_exact_hf < hfTol,
-      `${a.symbol} HF rel err ${a.hf_rel_err_vs_exact_hf} exceeded ${hfTol}`,
+      expHfRelErr < hfTol,
+      `${a.symbol} UHF rel err vs exact ROHF ${expHfRelErr} exceeded ${hfTol}`,
     )
     const lsdaTol = z === 1 ? 0.05 : 0.03
     assert(
-      a.lsda_rel_err_vs_exact < lsdaTol,
-      `${a.symbol} LSDA rel err ${a.lsda_rel_err_vs_exact} exceeded ${lsdaTol}`,
+      expLsdaRelErr < lsdaTol,
+      `${a.symbol} LSDA rel err ${expLsdaRelErr} exceeded ${lsdaTol}`,
     )
   }
 
@@ -428,19 +606,40 @@ function gate1ManyElectronAtoms(art: RustArtifact): void {
   )
   assert(neAtom.lsda_rel_err_vs_exact < 0.01, `Ne LSDA rel err=${neAtom.lsda_rel_err_vs_exact}`)
 
-  // Periodic-table shell closures (He->Li, Be->B, N->O, O<F<Ne) and NIST ASD correlation
-  assert(p1.all_hf_variational_bound_ok === true, 'HF variational upper bound must hold for all Z=1..10')
-  assert(p1.shell_jumps_lsda_verified === true, 'LSDA failed periodic-table shell/Hund ionization jumps')
-  assert(p1.shell_jumps_hf_verified === true, 'HF failed periodic-table shell/Hund ionization jumps')
-  assert(p1.ie1_lsda_pearson_r > 0.985, `LSDA IE1 Pearson r=${p1.ie1_lsda_pearson_r} < 0.985`)
-  assert(p1.ie1_hf_pearson_r > 0.98, `HF IE1 Pearson r=${p1.ie1_hf_pearson_r} < 0.98`)
+  // Independently recomputed periodic-table shell closures (He->Li, Be->B, N->O, O<F<Ne) & NIST Pearson r
+  const expLsdaPearsonR = pearsonR(recomputedIeLsda, refNistIes)
+  const expHfPearsonR = pearsonR(recomputedIeHf, refNistIes)
+  const expShellJumpsLsda = checkPeriodicShellJumps(recomputedIeLsda)
+  const expShellJumpsHf = checkPeriodicShellJumps(recomputedIeHf)
+
+  assert(
+    Math.abs(p1.max_hf_rel_err_vs_exact_rohf - recomputedMaxHfErr) < 1e-10,
+    'max_hf_rel_err_vs_exact_rohf aggregate mismatch',
+  )
+  assert(
+    Math.abs(p1.max_lsda_rel_err_vs_exact - recomputedMaxLsdaErr) < 1e-10,
+    'max_lsda_rel_err_vs_exact aggregate mismatch',
+  )
+  assert(
+    Math.abs(p1.ie1_lsda_pearson_r - expLsdaPearsonR) < 1e-9,
+    `ie1_lsda_pearson_r mismatch: reported=${p1.ie1_lsda_pearson_r}, recomputed=${expLsdaPearsonR}`,
+  )
+  assert(
+    Math.abs(p1.ie1_hf_pearson_r - expHfPearsonR) < 1e-9,
+    `ie1_hf_pearson_r mismatch: reported=${p1.ie1_hf_pearson_r}, recomputed=${expHfPearsonR}`,
+  )
+  assert(recomputedAllVarOk && p1.all_hf_variational_bound_ok === true, 'HF variational upper bound must hold for all Z=1..10')
+  assert(expShellJumpsLsda && p1.shell_jumps_lsda_verified === true, 'LSDA failed periodic-table shell/Hund ionization jumps')
+  assert(expShellJumpsHf && p1.shell_jumps_hf_verified === true, 'HF failed periodic-table shell/Hund ionization jumps')
+  assert(expLsdaPearsonR > 0.985, `LSDA IE1 Pearson r=${expLsdaPearsonR} < 0.985`)
+  assert(expHfPearsonR > 0.98, `HF IE1 Pearson r=${expHfPearsonR} < 0.98`)
 
   recordGate(
     'MBH-G1',
     'Tier A/B',
-    'Many-electron atoms Z=1..10 radial LSDA + exact STO Roothaan-HF vs NIST ASD & nonrelativistic refs',
+    'Many-electron atoms Z=1..10 radial LSDA + exact STO Roothaan-UHF vs NIST ASD & ROHF/nonrelativistic refs',
     true,
-    `10/10 atoms converged (H HF=${hAtom.e_hf_ha.toFixed(6)} Ha, He HF=${heAtom.e_hf_ha.toFixed(5)} Ha, Ne HF=${neAtom.e_hf_ha.toFixed(4)} Ha / LSDA=${neAtom.e_lsda_ha.toFixed(4)} Ha), max HF err=${(100 * p1.max_hf_rel_err_vs_exact_hf).toFixed(4)}%, IE1 NIST Pearson r(LSDA)=${p1.ie1_lsda_pearson_r.toFixed(4)}, r(HF)=${p1.ie1_hf_pearson_r.toFixed(4)}, all He/Be/N/Ne shell & Hund jumps verified`,
+    `10/10 atoms genuinely converged (max HF iters=${maxHfIters}<300, max LSDA iters=${maxLsdaIters}<300; H HF=${hAtom.e_hf_ha.toFixed(6)} Ha, He HF=${heAtom.e_hf_ha.toFixed(5)} Ha, Ne HF=${neAtom.e_hf_ha.toFixed(4)} Ha / LSDA=${neAtom.e_lsda_ha.toFixed(4)} Ha), max UHF vs ROHF diff=${(100 * recomputedMaxHfErr).toFixed(4)}%, IE1 NIST Pearson r(LSDA)=${expLsdaPearsonR.toFixed(4)}, r(UHF)=${expHfPearsonR.toFixed(4)}, all He/Be/N/Ne shell & Hund jumps independently verified`,
     t0,
   )
 }
@@ -455,10 +654,15 @@ function auditMolecule(
   dEBoundsEv: readonly [number, number],
 ): void {
   assertFinite(mol.r_eq_a0, `${mol.name}.r_eq_a0`)
+  assertFinite(mol.r_eq_angstrom, `${mol.name}.r_eq_angstrom`)
+  assertFinite(mol.e_min_ha, `${mol.name}.e_min_ha`)
+  assertFinite(mol.e_dissoc_ha, `${mol.name}.e_dissoc_ha`)
+  assertFinite(mol.d_e_ha, `${mol.name}.d_e_ha`)
   assertFinite(mol.d_e_ev, `${mol.name}.d_e_ev`)
   assertFinite(mol.morse_a_inv_a0, `${mol.name}.morse_a_inv_a0`)
   assertFinite(mol.k_harmonic_ha_a0_m2, `${mol.name}.k_harmonic_ha_a0_m2`)
   assertFinite(mol.morse_r2, `${mol.name}.morse_r2`)
+  assertFinite(mol.morse_rms_ha, `${mol.name}.morse_rms_ha`)
 
   assert(
     mol.r_eq_a0 >= rEqBoundsA0[0] && mol.r_eq_a0 <= rEqBoundsA0[1],
@@ -468,14 +672,19 @@ function auditMolecule(
     Math.abs(mol.r_eq_angstrom - mol.r_eq_a0 * CODATA_A0_ANGSTROM) < 1e-9,
     `${mol.name} Angstrom conversion mismatch`,
   )
-  assert(
-    mol.d_e_ev >= dEBoundsEv[0] && mol.d_e_ev <= dEBoundsEv[1],
-    `${mol.name} D_e=${mol.d_e_ev} eV outside [${dEBoundsEv[0]}, ${dEBoundsEv[1]}]`,
-  )
   assert(mol.e_min_ha < mol.e_dissoc_ha, `${mol.name} must form a bound well below dissociation`)
   assert(
     Math.abs(mol.d_e_ha - (mol.e_dissoc_ha - mol.e_min_ha)) < 1e-9,
     `${mol.name} D_e consistency mismatch`,
+  )
+  const expDeEv = mol.d_e_ha * CODATA_HARTREE_EV
+  assert(
+    Math.abs(mol.d_e_ev - expDeEv) < 1e-8,
+    `${mol.name} d_e_ev=${mol.d_e_ev} != d_e_ha*CODATA_HARTREE_EV=${expDeEv}`,
+  )
+  assert(
+    expDeEv >= dEBoundsEv[0] && expDeEv <= dEBoundsEv[1],
+    `${mol.name} D_e=${expDeEv} eV outside [${dEBoundsEv[0]}, ${dEBoundsEv[1]}]`,
   )
   assert(
     Math.abs(mol.k_harmonic_ha_a0_m2 - 2 * mol.d_e_ha * mol.morse_a_inv_a0 * mol.morse_a_inv_a0) <
@@ -483,8 +692,41 @@ function auditMolecule(
     `${mol.name} Morse curvature k_e = 2 D_e a^2 mismatch`,
   )
   assert(mol.k_harmonic_ha_a0_m2 > 0, `${mol.name} harmonic curvature must be positive`)
-  assert(mol.morse_r2 > 0.985, `${mol.name} Morse fit R^2=${mol.morse_r2} < 0.985`)
   assert(mol.curve.length >= 10, `${mol.name} curve too short: ${mol.curve.length}`)
+
+  // Independently recompute Morse R^2 and RMS directly from mol.curve (r >= 0.72 * R_eq)
+  const fitPts = mol.curve.filter((pt) => pt.r_a0 >= 0.72 * mol.r_eq_a0)
+  assert(fitPts.length >= 6, `${mol.name} too few Morse fit points: ${fitPts.length}`)
+  let sse = 0
+  let sumE = 0
+  for (const pt of fitPts) {
+    assertFinite(pt.r_a0, `${mol.name}.curve.r_a0`)
+    assertFinite(pt.e_ci_ha, `${mol.name}.curve.e_ci_ha`)
+    const u = 1 - Math.exp(-mol.morse_a_inv_a0 * (pt.r_a0 - mol.r_eq_a0))
+    const pred = mol.e_min_ha + mol.d_e_ha * u * u
+    const diff = pred - pt.e_ci_ha
+    sse += diff * diff
+    sumE += pt.e_ci_ha
+  }
+  const meanE = sumE / fitPts.length
+  let sst = 0
+  for (const pt of fitPts) {
+    const d = pt.e_ci_ha - meanE
+    sst += d * d
+  }
+  assert(sst > 1e-12, `${mol.name} degenerate curve variance`)
+  const recomputedR2 = 1 - sse / sst
+  const recomputedRms = Math.sqrt(sse / fitPts.length)
+  assert(
+    Math.abs(mol.morse_r2 - recomputedR2) < 1e-9,
+    `${mol.name} Morse R^2 mismatch: reported=${mol.morse_r2}, recomputed=${recomputedR2}`,
+  )
+  assert(
+    Math.abs(mol.morse_rms_ha - recomputedRms) < 1e-9,
+    `${mol.name} Morse RMS mismatch: reported=${mol.morse_rms_ha}, recomputed=${recomputedRms}`,
+  )
+  assert(recomputedR2 > 0.985, `${mol.name} Morse fit R^2=${recomputedR2} < 0.985`)
+  assert(recomputedRms >= 0 && recomputedRms < 0.05, `${mol.name} Morse RMS=${recomputedRms} out of bounds`)
 
   const first = mol.curve[0]!
   const last = mol.curve[mol.curve.length - 1]!
@@ -534,16 +776,31 @@ function gate2CovalentBondingAndMorse(art: RustArtifact): void {
   auditMolecule(p2.lih, [2.75, 3.30], [1.6, 3.2])
   auditMolecule(p2.h2o_sym, [1.70, 2.05], [6.5, 11.5])
 
-  // H_2 triplet strictly repulsive negative control
+  // H_2 triplet strictly repulsive negative control (independently recomputed from curve)
   assert(p2.h2_triplet_strictly_repulsive === true, 'H2 triplet negative control must be strictly repulsive')
-  assert(
-    p2.h2_triplet_min_above_dissoc_ha > 0,
-    `H2 triplet dipped below dissociation: gap=${p2.h2_triplet_min_above_dissoc_ha}`,
-  )
-  for (const pt of p2.h2.curve) {
+  let recomputedMinTripGap = Infinity
+  for (let i = 0; i < p2.h2.curve.length; i++) {
+    const pt = p2.h2.curve[i]!
     assert(pt.e_triplet_ha !== undefined, 'H2 curve missing triplet control energy')
+    assertFinite(pt.e_triplet_ha, `H2.curve[${i}].e_triplet_ha`)
     assert(pt.e_ci_ha < pt.e_triplet_ha, `H2 singlet must lie below triplet at R=${pt.r_a0}`)
+    recomputedMinTripGap = Math.min(recomputedMinTripGap, pt.e_triplet_ha - p2.h2.e_dissoc_ha)
+    if (i > 0) {
+      const prev = p2.h2.curve[i - 1]!
+      assert(
+        pt.e_triplet_ha < prev.e_triplet_ha!,
+        `H2 triplet curve must decay strictly monotonically at R=${pt.r_a0}`,
+      )
+    }
   }
+  assert(
+    Math.abs(p2.h2_triplet_min_above_dissoc_ha - recomputedMinTripGap) < 1e-9,
+    'H2 triplet minimum gap above dissociation mismatch',
+  )
+  assert(
+    recomputedMinTripGap > 0,
+    `H2 triplet dipped below dissociation: gap=${recomputedMinTripGap}`,
+  )
 
   recordGate(
     'MBH-G2',
@@ -593,6 +850,12 @@ function gate3BcsSuperconductivity(art: RustArtifact): void {
       Math.abs(cp.two_delta_over_tc - (2 * cp.delta_0) / cp.t_c) < 1e-9,
       `U=${cp.u_over_t} ratio mismatch`,
     )
+    const expRelUniversal =
+      Math.abs(cp.two_delta_over_tc - BCS_UNIVERSAL_RATIO) / BCS_UNIVERSAL_RATIO
+    assert(
+      Math.abs(cp.rel_err_vs_universal_3528 - expRelUniversal) < 1e-9,
+      `U=${cp.u_over_t} rel_err_vs_universal_3528 recomputation mismatch`,
+    )
     if (i > 0) {
       const prev = p3.coupling_sweep[i - 1]!
       assert(cp.delta_0 > prev.delta_0, `Delta_0 must increase with U/t at U=${cp.u_over_t}`)
@@ -608,12 +871,28 @@ function gate3BcsSuperconductivity(art: RustArtifact): void {
     `weak-coupling 2 Delta(0)/T_c=${weakPt.two_delta_over_tc} too far from ${BCS_UNIVERSAL_RATIO}`,
   )
 
-  // Temperature sweep monotonicity and exact vanishing for T >= T_c
+  // Temperature sweep monotonicity, ratio recomputation, and exact vanishing for T >= T_c
+  assertFinite(p3.temp_sweep_tc, 'temp_sweep_tc')
+  assertFinite(p3.temp_sweep_delta0, 'temp_sweep_delta0')
+  assert(p3.temp_sweep_tc > 0 && p3.temp_sweep_delta0 > 0, 'temp_sweep T_c and Delta_0 must be positive')
   assert(p3.temp_sweep.length >= 10, `too few T/T_c points: ${p3.temp_sweep.length}`)
   for (let i = 0; i < p3.temp_sweep.length; i++) {
     const tp = p3.temp_sweep[i]!
+    assertFinite(tp.t_over_tc, `temp_sweep[${i}].t_over_tc`)
+    assertFinite(tp.temp, `temp_sweep[${i}].temp`)
+    assertFinite(tp.delta_t, `temp_sweep[${i}].delta_t`)
+    assertFinite(tp.delta_over_delta0, `temp_sweep[${i}].delta_over_delta0`)
+    assert(
+      Math.abs(tp.temp - tp.t_over_tc * p3.temp_sweep_tc) < 1e-9,
+      `temp_sweep[${i}] temp != t_over_tc * temp_sweep_tc`,
+    )
+    const expDeltaRatio = tp.delta_t / p3.temp_sweep_delta0
+    assert(
+      Math.abs(tp.delta_over_delta0 - expDeltaRatio) < 1e-9,
+      `temp_sweep[${i}] delta_over_delta0=${tp.delta_over_delta0} != delta_t/temp_sweep_delta0=${expDeltaRatio}`,
+    )
     if (tp.t_over_tc === 0) {
-      assert(Math.abs(tp.delta_over_delta0 - 1.0) < 1e-10, 'Delta(0)/Delta_0 must equal 1')
+      assert(Math.abs(expDeltaRatio - 1.0) < 1e-10, 'Delta(0)/Delta_0 must equal 1')
     } else if (tp.t_over_tc < 1.0) {
       assert(tp.delta_t > 0, `Delta(T) must be positive below T_c at T/T_c=${tp.t_over_tc}`)
       assert(
@@ -625,7 +904,17 @@ function gate3BcsSuperconductivity(art: RustArtifact): void {
     }
   }
 
-  // Repulsive-U negative controls
+  // Repulsive-U spectral negative controls (1 - V * K(Delta) > 1 everywhere -> unique root Delta = 0)
+  assertFinite(p3.repulsive_u_minus2_min_denom, 'repulsive_u_minus2_min_denom')
+  assertFinite(p3.repulsive_u_minus3_5_min_denom, 'repulsive_u_minus3_5_min_denom')
+  assert(
+    p3.repulsive_u_minus2_min_denom > 1.0,
+    `repulsive U=-2 spectral min denom must exceed 1.0, got ${p3.repulsive_u_minus2_min_denom}`,
+  )
+  assert(
+    p3.repulsive_u_minus3_5_min_denom > 1.0,
+    `repulsive U=-3.5 spectral min denom must exceed 1.0, got ${p3.repulsive_u_minus3_5_min_denom}`,
+  )
   assert(p3.repulsive_u_minus2_delta === 0, `repulsive U=-2 must give Delta=0, got ${p3.repulsive_u_minus2_delta}`)
   assert(
     p3.repulsive_u_minus3_5_delta === 0,
@@ -702,46 +991,148 @@ function gate4D4IsotropicHydrodynamics(art: RustArtifact): void {
 
   // Audit Rust stencil tensors
   assert(p4.d4_rank2_max_err < 1e-14 && p4.d4_rank4_max_err < 1e-14, 'Rust D4Q25 tensor moments failed')
-  assert(p4.d4_tensor_viscosity_anisotropy === 0, `D_4 viscosity tensor anisotropy must be 0.0, got ${p4.d4_tensor_viscosity_anisotropy}`)
+  assert(
+    p4.d4_tensor_viscosity_anisotropy >= 0 && p4.d4_tensor_viscosity_anisotropy < 1e-14,
+    `D_4 viscosity tensor anisotropy must be < 1e-14, got ${p4.d4_tensor_viscosity_anisotropy}`,
+  )
   assert(p4.z4_rank4_max_err > 0.01, `Z^4 must exhibit nonzero rank-4 error, got ${p4.z4_rank4_max_err}`)
   assert(p4.z4_tensor_viscosity_anisotropy > 0.99, `Z^4 must exhibit ~100% viscosity anisotropy, got ${p4.z4_tensor_viscosity_anisotropy}`)
 
-  // Audit live D_4 tau sweep (axial & 45 deg diagonal shear-wave decay)
+  // Audit live D_4 tau sweep (axial & 45 deg diagonal shear-wave decay) with full TS recomputation
   assert(p4.d4_tau_sweep.length >= 4, 'expected at least 4 tau values in D_4 sweep')
   const nuTol = isFull ? 0.012 : 0.025
   const anisoTol = isFull ? 0.01 : 0.025
   let maxDriftM = 0
   let maxDriftP = 0
   for (const pt of p4.d4_tau_sweep) {
+    assertFinite(pt.tau, 'd4_tau_sweep.tau')
+    assertFinite(pt.nu_exact, 'd4_tau_sweep.nu_exact')
+    assertFinite(pt.d4_nu_axial, 'd4_tau_sweep.d4_nu_axial')
+    assertFinite(pt.d4_nu_diag45, 'd4_tau_sweep.d4_nu_diag45')
+    assertFinite(pt.d4_axial_rel_err, 'd4_tau_sweep.d4_axial_rel_err')
+    assertFinite(pt.d4_diag45_rel_err, 'd4_tau_sweep.d4_diag45_rel_err')
+    assertFinite(pt.d4_sim_anisotropy, 'd4_tau_sweep.d4_sim_anisotropy')
+    assertFinite(pt.max_mass_rel_drift, 'd4_tau_sweep.max_mass_rel_drift')
+    assertFinite(pt.max_momentum_abs_drift, 'd4_tau_sweep.max_momentum_abs_drift')
+
     const exactNu = (1 / 3) * (pt.tau - 0.5)
     assert(Math.abs(pt.nu_exact - exactNu) < 1e-12, `D_4 nu_exact mismatch at tau=${pt.tau}`)
-    assert(pt.d4_axial_rel_err < nuTol, `D_4 axial viscosity rel err=${pt.d4_axial_rel_err} at tau=${pt.tau}`)
-    assert(pt.d4_diag45_rel_err < nuTol, `D_4 diag45 viscosity rel err=${pt.d4_diag45_rel_err} at tau=${pt.tau}`)
-    assert(pt.d4_sim_anisotropy < anisoTol, `D_4 simulated anisotropy=${pt.d4_sim_anisotropy} at tau=${pt.tau}`)
+    const expAxRel = Math.abs(pt.d4_nu_axial - exactNu) / exactNu
+    const expDgRel = Math.abs(pt.d4_nu_diag45 - exactNu) / exactNu
+    const expSimAniso = Math.abs(pt.d4_nu_axial - pt.d4_nu_diag45) / exactNu
+    assert(
+      Math.abs(pt.d4_axial_rel_err - expAxRel) < 1e-10,
+      `D_4 axial rel err recomputation mismatch at tau=${pt.tau}`,
+    )
+    assert(
+      Math.abs(pt.d4_diag45_rel_err - expDgRel) < 1e-10,
+      `D_4 diag45 rel err recomputation mismatch at tau=${pt.tau}`,
+    )
+    assert(
+      Math.abs(pt.d4_sim_anisotropy - expSimAniso) < 1e-10,
+      `D_4 sim anisotropy recomputation mismatch at tau=${pt.tau}`,
+    )
+    assert(expAxRel < nuTol, `D_4 axial viscosity rel err=${expAxRel} at tau=${pt.tau}`)
+    assert(expDgRel < nuTol, `D_4 diag45 viscosity rel err=${expDgRel} at tau=${pt.tau}`)
+    assert(expSimAniso < anisoTol, `D_4 simulated anisotropy=${expSimAniso} at tau=${pt.tau}`)
     assert(pt.max_mass_rel_drift < 1e-13, `D_4 mass drift=${pt.max_mass_rel_drift} at tau=${pt.tau}`)
     assert(pt.max_momentum_abs_drift < 1e-13, `D_4 momentum drift=${pt.max_momentum_abs_drift} at tau=${pt.tau}`)
     maxDriftM = Math.max(maxDriftM, pt.max_mass_rel_drift)
     maxDriftP = Math.max(maxDriftP, pt.max_momentum_abs_drift)
   }
 
-  // Audit Z^4 live negative control (zero axial shear viscosity vs large diagonal viscosity)
-  assert(p4.z4_control_nu_axial < 1e-6, `Z^4 axial shear viscosity should vanish, got ${p4.z4_control_nu_axial}`)
+  // Audit Z^4 live negative control (vanishing axial shear viscosity vs large diagonal viscosity)
+  assertFinite(p4.z4_control_nu_axial, 'z4_control_nu_axial')
+  assertFinite(p4.z4_control_nu_diag45, 'z4_control_nu_diag45')
+  assertFinite(p4.z4_control_sim_anisotropy, 'z4_control_sim_anisotropy')
+  assert(
+    Math.abs(p4.z4_control_nu_axial) < 1e-6,
+    `Z^4 |axial shear viscosity| should vanish, got ${p4.z4_control_nu_axial}`,
+  )
   assert(p4.z4_control_nu_diag45 > 0.08, `Z^4 diagonal shear viscosity should be nonzero, got ${p4.z4_control_nu_diag45}`)
-  assert(p4.z4_control_sim_anisotropy > 0.99, `Z^4 simulated anisotropy=${p4.z4_control_sim_anisotropy}`)
+  const z4Denom = Math.max(p4.z4_control_nu_axial, p4.z4_control_nu_diag45, 1e-12)
+  const expZ4SimAniso = Math.abs(p4.z4_control_nu_diag45 - p4.z4_control_nu_axial) / z4Denom
+  assert(
+    Math.abs(p4.z4_control_sim_anisotropy - expZ4SimAniso) < 1e-9,
+    'Z^4 simulated anisotropy recomputation mismatch',
+  )
+  assert(expZ4SimAniso > 0.99, `Z^4 simulated anisotropy=${expZ4SimAniso}`)
 
-  // Audit Taylor-Green vortex and 4D hypercube shear wave
+  // Audit Taylor-Green vortex with independent TS viscosity recomputation from ekin_t1/ekin_t2
   const tg = p4.d4_taylor_green
+  assertFinite(tg.nu_exact, 'tg.nu_exact')
+  assertFinite(tg.nu_measured, 'tg.nu_measured')
+  assertFinite(tg.rel_err, 'tg.rel_err')
+  assertFinite(tg.ekin_t1, 'tg.ekin_t1')
+  assertFinite(tg.ekin_t2, 'tg.ekin_t2')
+  assertFinite(tg.t1, 'tg.t1')
+  assertFinite(tg.t2, 'tg.t2')
+  assertFinite(tg.k_sq, 'tg.k_sq')
+  assert(tg.t2 > tg.t1 && tg.t1 >= 1, `Taylor-Green invalid window t1=${tg.t1}, t2=${tg.t2}`)
+  const expTgKSq = Math.pow((2 * Math.PI) / p4.l_plane, 2)
+  assert(
+    Math.abs(tg.k_sq - expTgKSq) < 1e-11,
+    `Taylor-Green k_sq=${tg.k_sq} mismatch vs (2*pi/L)^2=${expTgKSq}`,
+  )
   assert(tg.ekin_t2 < tg.ekin_t1 && tg.ekin_t2 > 0, 'Taylor-Green kinetic energy must decay cleanly')
-  assert(tg.rel_err < nuTol, `Taylor-Green viscosity rel err=${tg.rel_err}`)
+  const recomputedTgNu = -Math.log(tg.ekin_t2 / tg.ekin_t1) / (4 * tg.k_sq * (tg.t2 - tg.t1))
+  const recomputedTgRelErr = Math.abs(recomputedTgNu - tg.nu_exact) / tg.nu_exact
+  assert(
+    Math.abs(tg.nu_measured - recomputedTgNu) < 1e-10,
+    `Taylor-Green nu_measured mismatch: reported=${tg.nu_measured}, recomputed=${recomputedTgNu}`,
+  )
+  assert(
+    Math.abs(tg.rel_err - recomputedTgRelErr) < 1e-10,
+    `Taylor-Green rel_err mismatch: reported=${tg.rel_err}, recomputed=${recomputedTgRelErr}`,
+  )
+  assert(recomputedTgRelErr < nuTol, `Taylor-Green viscosity rel err=${recomputedTgRelErr}`)
   assert(tg.max_mass_rel_drift < 1e-13, `Taylor-Green mass drift=${tg.max_mass_rel_drift}`)
   assert(tg.max_momentum_abs_drift < 1e-13, `Taylor-Green momentum drift=${tg.max_momentum_abs_drift}`)
   maxDriftM = Math.max(maxDriftM, tg.max_mass_rel_drift)
   maxDriftP = Math.max(maxDriftP, tg.max_momentum_abs_drift)
 
+  // Audit genuinely 4D hypercube shear wave with independent TS viscosity recomputation from amp_t1/amp_t2
   const hyp = p4.d4_hypercube_4d
-  const hypTol = isFull ? 0.16 : 0.30
+  const hypTol = isFull ? 0.05 : 0.15
+  assertFinite(hyp.nu_exact, 'hyp.nu_exact')
+  assertFinite(hyp.nu_measured, 'hyp.nu_measured')
+  assertFinite(hyp.rel_err, 'hyp.rel_err')
+  assertFinite(hyp.amp_t1, 'hyp.amp_t1')
+  assertFinite(hyp.amp_t2, 'hyp.amp_t2')
+  assertFinite(hyp.t1, 'hyp.t1')
+  assertFinite(hyp.t2, 'hyp.t2')
+  assertFinite(hyp.k_sq, 'hyp.k_sq')
+  assert(hyp.t2 > hyp.t1 && hyp.t1 >= 1, `4D hypercube invalid window t1=${hyp.t1}, t2=${hyp.t2}`)
+  assert(hyp.k_vec.length === 4 && hyp.e_pol.length === 4, '4D hypercube k_vec and e_pol must be 4D vectors')
+  let hypKSqSum = 0
+  let hypKDotE = 0
+  let hypENormSq = 0
+  for (let mu = 0; mu < 4; mu++) {
+    const km = assertFinite(hyp.k_vec[mu], `hyp.k_vec[${mu}]`)
+    const em = assertFinite(hyp.e_pol[mu], `hyp.e_pol[${mu}]`)
+    hypKSqSum += km * km
+    hypKDotE += km * em
+    hypENormSq += em * em
+    assert(
+      Math.abs(km) > 1e-9 || Math.abs(em) > 1e-9,
+      `4D hypercube axis ${mu} inactive (must exercise all 4 axes)`,
+    )
+  }
+  assert(Math.abs(hypKDotE) < 1e-12, `4D hypercube shear wave not transverse: k.e=${hypKDotE}`)
+  assert(Math.abs(hypENormSq - 1.0) < 1e-12, `4D hypercube polarization not unit: |e|^2=${hypENormSq}`)
+  assert(Math.abs(hyp.k_sq - hypKSqSum) < 1e-11, `4D hypercube k_sq mismatch`)
   assert(hyp.amp_t2 < hyp.amp_t1 && hyp.amp_t2 > 0 && hyp.nu_measured > 0, '4D hypercube shear wave must decay')
-  assert(hyp.rel_err < hypTol, `4D hypercube viscosity rel err=${hyp.rel_err} exceeded ${hypTol}`)
+  const recomputedHypNu = -Math.log(hyp.amp_t2 / hyp.amp_t1) / (hyp.k_sq * (hyp.t2 - hyp.t1))
+  const recomputedHypRelErr = Math.abs(recomputedHypNu - hyp.nu_exact) / hyp.nu_exact
+  assert(
+    Math.abs(hyp.nu_measured - recomputedHypNu) < 1e-10,
+    `4D hypercube nu_measured mismatch: reported=${hyp.nu_measured}, recomputed=${recomputedHypNu}`,
+  )
+  assert(
+    Math.abs(hyp.rel_err - recomputedHypRelErr) < 1e-10,
+    `4D hypercube rel_err mismatch: reported=${hyp.rel_err}, recomputed=${recomputedHypRelErr}`,
+  )
+  assert(recomputedHypRelErr < hypTol, `4D hypercube viscosity rel err=${recomputedHypRelErr} exceeded ${hypTol}`)
   assert(hyp.max_mass_rel_drift < 1e-13, `4D hypercube mass drift=${hyp.max_mass_rel_drift}`)
   assert(hyp.max_momentum_abs_drift < 1e-13, `4D hypercube momentum drift=${hyp.max_momentum_abs_drift}`)
   maxDriftM = Math.max(maxDriftM, hyp.max_mass_rel_drift)
@@ -752,7 +1143,7 @@ function gate4D4IsotropicHydrodynamics(art: RustArtifact): void {
     'Tier A/B',
     '4D D_4 (D4Q25) vs Z^4 (D4Q9) isotropic O(a^4) Navier-Stokes lattice-Boltzmann hydrodynamics',
     true,
-    `D4 tensor aniso=0.0 vs Z4=1.0; live L=${p4.l_plane} tau-sweep matched nu=(tau-1/2)/3 (TG err=${(100 * tg.rel_err).toFixed(3)}%, Z4 axial nu=${p4.z4_control_nu_axial.toExponential(1)} vs diag=${p4.z4_control_nu_diag45.toFixed(4)}), 4D ${p4.l_hypercube}^4 decay verified, max mass=${maxDriftM.toExponential(1)} mom=${maxDriftP.toExponential(1)} (<1e-13)`,
+    `D4 tensor aniso=${p4.d4_tensor_viscosity_anisotropy.toExponential(1)} vs Z4=${p4.z4_tensor_viscosity_anisotropy.toFixed(3)}; live L=${p4.l_plane} tau-sweep matched nu=(tau-1/2)/3 (TG err=${(100 * recomputedTgRelErr).toFixed(3)}%, Z4 axial nu=${p4.z4_control_nu_axial.toExponential(1)} vs diag=${p4.z4_control_nu_diag45.toFixed(4)}), 4D ${p4.l_hypercube}^4 decay err=${(100 * recomputedHypRelErr).toFixed(2)}% (<${(100 * hypTol).toFixed(0)}%), max mass=${maxDriftM.toExponential(1)} mom=${maxDriftP.toExponential(1)} (<1e-13)`,
     t0,
   )
 }
@@ -792,7 +1183,7 @@ function stripLeanComments(src: string): string {
 
 function gate5LeanHygiene(): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  assertRegularFile(LEAN_MODULE_PATH, 'Lean module')
   const raw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const code = stripLeanComments(raw)
 
@@ -854,9 +1245,10 @@ function gate5LeanHygiene(): void {
 
 function gate6OpenSourceHygieneAndResources(): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean source: ${LEAN_MODULE_PATH}`)
-  assert(existsSync(RUST_CARGO_PATH), `Missing Rust Cargo.toml: ${RUST_CARGO_PATH}`)
-  assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
+  assertRegularFile(LEAN_MODULE_PATH, 'Lean source')
+  assertRegularFile(RUST_CARGO_PATH, 'Rust Cargo.toml')
+  assertRegularFile(RUST_SOURCE_PATH, 'Rust source')
+  assertRegularFile(VERIFIER_SOURCE_PATH, 'verifier source')
 
   const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
@@ -875,6 +1267,14 @@ function gate6OpenSourceHygieneAndResources(): void {
     ['forbidden-cwd', new RegExp('process\\.' + 'cwd')],
     ['forbidden-js-prng', new RegExp('Math\\.' + 'random')],
     ['forbidden-rust-prng', new RegExp('Split' + 'Mix64|Xor' + 'Shift', 'i')],
+    ['timeless-frontier-tag', new RegExp('front' + 'ier' + '11', 'i')],
+    ['timeless-phase-short', new RegExp('-p' + '11-', 'i')],
+    ['timeless-f-short', new RegExp('\\b' + 'f' + '11\\b', 'i')],
+    ['timeless-phase-tag', new RegExp('Pha' + 'se\\s*' + '11', 'i')],
+    ['timeless-track-tag', new RegExp('Tra' + 'ck\\s*' + '11', 'i')],
+    ['timeless-workpkg-tag', new RegExp('\\b' + 'W' + 'P-', 'i')],
+    ['timeless-subtrack-tag', new RegExp('\\b' + '1' + '1[A-H]\\b')],
+    ['all-caps-brand', new RegExp('\\b' + 'VI' + 'BE\\b')],
   ]
   const scannedFiles: readonly (readonly [string, string])[] = [
     ['ManyElectronBCSHydro.lean', leanRaw],

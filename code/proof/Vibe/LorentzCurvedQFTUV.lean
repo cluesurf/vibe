@@ -25,7 +25,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: 3+1D Lorentzian Foliation and Curved `{3,4,3,4}` Interacting QFT with Induced UV Stiffness
+# Vibe Theory: 4D `D_4` Dispersion Isotropy, Curved `{3,4,3,4}` Interacting QFT, and Induced UV Stiffness
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule`,
 `Vibe.CuspGrowth`, and `Vibe.FrontierLorentzYMCC` with six machine-checked headline theorems
@@ -37,33 +37,37 @@ standalone fail-closed verifier (`test/verify/lorentz-curved-qft-uv.ts`).
 - **Tier A (Unconditional Machine-Checked Theorems Below; `0 sorry`, `0 axiom`, `0 native_decide`,
   `0 open Classical`, `0 unsafe`, `0 implemented_by`):**
   1. `Vibe.LorentzCurvedQFTUV.thm_lqu_coherent_wf4_foliation_dispersion_o6`:
-     Exact `W(F_4)` 24-root isotropic averaging kills both `O(k^2)` and `O(k^4)` anisotropic
-     lattice tensor invariants on `D_4` (`∑_{r ∈ D_4} r_μ r_ν = 12 δ_{μν}`,
+     4D Euclidean `D_4` 24-root isotropic averaging kills both `O(k^2)` and `O(k^4)` anisotropic
+     lattice tensor invariants (`∑_{r ∈ D_4} r_μ r_ν = 12 δ_{μν}`,
      `∑_{r ∈ D_4} r_μ r_ν r_ρ r_σ = 4 (δ_{μν} δ_{ρσ} + δ_{μρ} δ_{νσ} + δ_{μσ} δ_{νρ})`),
-     proving exact `SO(4)` isotropy of `∑ (r·k)^2 = 12 |k|^2` and `∑ (r·k)^4 = 12 |k|^4`,
-     isolating leading dispersion anisotropy strictly at `O(k^6 a^4)` for every `a > 0`, and
-     contrasting sharply against hypercubic `ℤ^4` where `O(k^4 a^2)` anisotropy survives with
-     explicit splitting `(a^2 / 24) q^4`.
+     proving exact 4D `SO(4)` isotropy of `∑ (r·k)^2 = 12 |k|^2` and `∑ (r·k)^4 = 12 |k|^4`,
+     isolating leading Euclidean `D_4` dispersion anisotropy strictly at `O(k^6 a^4)` for every
+     `a > 0`, and contrasting sharply against hypercubic `ℤ^4` where `O(k^4 a^2)` anisotropy
+     survives with explicit splitting `(a^2 / 24) q^4`.
   2. `Vibe.LorentzCurvedQFTUV.thm_lqu_minkowski_boost_commutator_closure`:
-     Exact `4 × 4` Minkowski metric `η = diag(-1, 1, 1, 1)` preservation (`G^T η + η G = 0`),
-     exact `so(3,1)` Lie-algebra commutator closure `[K_i, K_j] = -ε_{ijk} J_k`,
-     `[J_i, K_j] = ε_{ijk} K_k`, `[J_i, J_j] = ε_{ijk} J_k`, `[J_i, K_i] = 0`, plus exact finite
-     Minkowski metric preservation `Λ(u, η)^T η Λ(u, η) = η` and continuous rapidity group
-     composition `Λ(u, η_1) Λ(u, η_2) = Λ(u, η_1 + η_2)` over `ℝ`.
+     Formalizes the continuum target `4 × 4` Minkowski metric `η = diag(-1, 1, 1, 1)` preservation
+     (`G^T η + η G = 0`), exact `so(3,1)` Lie-algebra commutator closure
+     `[K_i, K_j] = -ε_{ijk} J_k`, `[J_i, K_j] = ε_{ijk} K_k`, `[J_i, J_j] = ε_{ijk} J_k`,
+     `[J_i, K_i] = 0`, finite Minkowski metric preservation `Λ(u, η)^T η Λ(u, η) = η`, and
+     continuous rapidity group composition `Λ(u, η_1) Λ(u, η_2) = Λ(u, η_1 + η_2)` over `ℝ`,
+     paired alongside Headline 6's discrete synchronous-beat Lorentz obstruction.
   3. `Vibe.LorentzCurvedQFTUV.thm_lqu_curved_phi4_cluster_correlation_decay`:
-     Exact interacting `φ^4` Hartree / Schwinger-Dyson effective-mass positivity
-     (`m_eff^2 = m_0^2 + (λ/2) ⟨φ^2⟩ ≥ m_0^2 > 0` for `λ ≥ 0`), monotone propagator screening,
-     ghost-free RPA connected 4-point vertex `-λ / (1 + (λ/2) B) < 0`, exact `{3,4,3,4}` shell
-     growth `|∂B_r| ≥ 18^r`, and exponential cluster decay `|G(r)| ≤ C exp(-m_hyp r)` with
-     hyperbolic screening shift `m_hyp ≥ ln(18) / 2 > 0` strictly beating flat `D_4` `1 / r^2`
-     algebraic decay for every `r ≥ 1` and asymptotically for arbitrary prefactors.
+     Conditional `ℓ^2`-shell-to-pointwise exponential-decay amplification theorem on `{3,4,3,4}`
+     (using exact Coxeter shell growth `ballShell r ≥ 18^r` to add the hyperbolic screening shift
+     `m_hyp ≥ ln(18) / 2 > 0` to any shell-`ℓ^2`-bounded radial correlator, strictly beating flat
+     `1 / r^2` algebraic decay for every `r ≥ 1` and asymptotically for arbitrary prefactors),
+     together with algebraic positivity of the Hartree mass shift
+     `m_eff^2 = m_0^2 + (λ/2) φ^2 ≥ m_0^2 > 0`, monotone propagator screening, and positivity of
+     the RPA vertex denominator `1 + (λ/2) B ≥ 1` (this is not an independent Lean existence proof
+     of the Schwinger-Dyson fixed point, which is solved numerically in Tier B).
   4. `Vibe.LorentzCurvedQFTUV.thm_lqu_curved_qlm_four_point_ward_identity`:
-     Exact `GF(3)` (`ZMod 3`) gauge algebra and Gauss-law invariance on the curved `{3,4,3,4}`
-     4-cycle plaquette `C_4` (`81` link states, `27`-state pure-gauge orbits, `6,561 → 81`
-     Gauss-invariant matter-gauge sector, charge neutrality `q_0 + q_1 + q_2 + q_3 = 0`), paired
-     with exact real 4-point connected vertex Ward-Takahashi transversality and gauge-parameter
-     `ξ` independence proving longitudinal modes decouple identically from physical 2-point and
-     4-point correlators.
+     Isolated `C_4` plaquette `GF(3)` (`ZMod 3`) QLM gauge algebra and Gauss-law closure
+     (matching the `96` minimal `C_4` 4-cycles per site of `{3,4,3,4}`: `81` link states,
+     `27`-state pure-gauge orbits, `6,561 → 81` Gauss-free matter-gauge sector, charge neutrality
+     `q_0 + q_1 + q_2 + q_3 = 0`), paired with discrete `C_4` cochain longitudinal decoupling
+     (`d^2 = 0`, `c_loop ⬝ᵥ (D α) = 0`) and `ξ`-independence of conserved-current contractions on
+     the single-`C_4` cochain vertex model (not a multi-plaquette curved `{3,4,3,4}` QLM 4-point
+     Ward derivation).
   5. `Vibe.LorentzCurvedQFTUV.thm_lqu_d4_induced_stiffness_regulator_map`:
      Exact 1-loop induced gauge stiffness `1/g_0^2 = c_0 + (T_tot / (6 π^2)) ln(Λ_UV / M)`
      monotonicity, exact inverse regulator bijection `M a = exp(-6 π^2 (1/g_0^2 - c_0) / T_tot)`,
@@ -79,17 +83,20 @@ standalone fail-closed verifier (`test/verify/lorentz-curved-qft-uv.ts`).
      sub-permille precision (`|ln(ma' / ma*)| < 10^{-3}`).
 
 - **Tier B (Pure-Rust Multi-Core Numerical Evidence):**
-  `code/compute/frontiers/lorentz-curved-qft-uv-rust/` measures live `O(k^6)` vs `O(k^4)`
-  dispersion anisotropy scaling and multi-step coherent `W(F_4)` propagators, live interacting
-  `φ^4` Schwinger-Dyson 2-point and connected 4-point correlators + `GF(3)` QLM `C_4` plaquette
-  correlators on exact `{3,4,3,4}` `O^+(4,1; ℤ[√2])` Coxeter balls (`B_2 = 481`, `B_3 = 8,857`)
-  versus flat `D_4` (`L = 6`, `L = 8`), and exact 4D `D_4` Brillouin-zone 1-loop Wilson-Dirac
-  fermion + scalar induced gauge stiffness crossing `1/g_0^2 = 5.016`.
+  `code/compute/frontiers/lorentz-curved-qft-uv-rust/` measures live 4D Euclidean `D_4` `O(k^6)`
+  vs `ℤ^4` `O(k^4)` dispersion anisotropy scaling and a scalar Yoshida-Cayley unitary
+  phase-integrator check on the 4D `D_4` dispersion symbol, uniform-`m_eff` Dirichlet-ball
+  interacting `φ^4` Hartree/Schwinger-Dyson 2-point & scalar zero-momentum RPA 4-point correlators
+  on exact `{3,4,3,4}` `O^+(4,1; ℤ[√2])` Coxeter balls (`B_2 = 481`, `B_3 = 8,857`) versus flat
+  `D_4` (`L = 6`, `L = 8`), isolated single- and two-`C_4` plaquette `GF(3)` QLM checks with
+  discrete `C_4` cochain decoupling, and 4D `D_4` Brillouin-zone 1-loop Wilson-Dirac fermion +
+  scalar induced gauge stiffness crossing `1/g_0^2 = 5.016` with 3-mass `O(m)` IR extrapolation.
 
 - **Tier C (Honest Open Frontiers):**
   Continuous Lorentz invariance on a single discrete synchronous foliation (`U3`), infinite-volume
-  interacting continuum QFT directly on curved `{3,4,3,4}` (`Key 6`), and sub-permille UV
-  regulator locking of `M a` fixing `1/g_0^2 = 5.016` (`F-2`) remain open frontiers.
+  interacting continuum QFT and multi-plaquette curved QLM Ward identities directly on `{3,4,3,4}`
+  (`Key 6`), and sub-permille UV regulator locking of `M a` fixing `1/g_0^2 = 5.016` (`F-2`)
+  remain open frontiers.
 -/
 
 set_option autoImplicit false
@@ -400,20 +407,22 @@ private theorem lqu_d4_poly4_real (k : Fin 4 → ℝ) :
   rw [hSplit, hTerm1, hTerm2, hTerm3]
   ring
 
-/-- Headline 1 (`U3` — Coherent `W(F_4)` Foliation Averaging & `O(k^6 a^4)` Dispersion):
-    1. Exact `D_4` 24-root 2nd-moment isotropic tensor identity:
+/-- Headline 1 (`U3`, 4D Euclidean `D_4` `O(k^6 a^4)` Dispersion Isotropy):
+    Proves 4D Euclidean `D_4` dispersion isotropy through `O(k^4 a^2)` (contrasted with Headline 6's
+    single-slice discrete synchronous-beat Lorentz obstruction):
+    1. Exact 4D Euclidean `D_4` 24-root 2nd-moment isotropic tensor identity:
        `∑_{r ∈ D_4} r_μ r_ν = 12 δ_{μν}` (over `ℤ` and `ℝ`).
-    2. Exact `D_4` 24-root 4th-moment isotropic tensor identity:
+    2. Exact 4D Euclidean `D_4` 24-root 4th-moment isotropic tensor identity:
        `∑_{r ∈ D_4} r_μ r_ν r_ρ r_σ = 4 (δ_{μν} δ_{ρσ} + δ_{μρ} δ_{νσ} + δ_{μσ} δ_{νρ})`.
-    3. Exact `SO(4)` polynomial isotropy of both `O(k^2)` (`= 12 |k|^2`) and `O(k^4)` (`= 12 |k|^4`)
-       sums, and unconditional real-analytic `O(k^6 a^4)` dispersion remainder bound
+    3. Exact 4D `SO(4)` polynomial isotropy of both `O(k^2)` (`= 12 |k|^2`) and `O(k^4)` (`= 12 |k|^4`)
+       sums, and unconditional real-analytic 4D Euclidean `O(k^6 a^4)` dispersion remainder bound
        `0 ≤ L_{D_4}(a; k) - (|k|^2 - (a^2 / 12) |k|^4) ≤ (a^4 / 4320) ∑ (r · k)^6` for ALL
        `a > 0` and ALL `k : Fin 4 → ℝ`.
     4. Sharp contrast with hypercubic `ℤ^4`: `ℤ^4` breaks 4th-moment isotropy (`∑ e_0^4 = 2`,
        `∑ e_0^2 e_1^2 = 0`), leaving a nonzero `O(k^4 a^2)` directional splitting
        `Q_{ℤ^4}(a; (q/√2, q/√2, 0, 0)) - Q_{ℤ^4}(a; (q, 0, 0, 0)) = (a^2 / 24) q^4 > 0`, whereas
-       `D_4`'s `O(k^4 a^2)` splitting vanishes identically (`= 0`) and its leading anisotropy sits
-       strictly at `O(k^6 a^4)` (`144 ≠ 12 * 8`). -/
+       4D Euclidean `D_4`'s `O(k^4 a^2)` splitting vanishes identically (`= 0`) and its leading
+       anisotropy sits strictly at `O(k^6 a^4)` (`144 ≠ 12 * 8`). -/
 theorem thm_lqu_coherent_wf4_foliation_dispersion_o6 :
     (∀ μ ν : Fin 4,
       (∑ r : Fin 24, uvD4Root r μ * uvD4Root r ν) = 12 * lquDeltaZ μ ν) ∧
@@ -540,7 +549,7 @@ theorem thm_lqu_coherent_wf4_foliation_dispersion_o6 :
     positivity
 
 
-/-! ## Section 2: Exact `4 × 4` Minkowski `so(3,1)` Closure & Continuous Rapidity Composition -/
+/-! ## Section 2: Continuum Target `4 × 4` Minkowski `so(3,1)` Closure & Rapidity Composition -/
 
 /-- Integer entries of the `4 × 4` Minkowski metric `η = diag(-1, 1, 1, 1)`. -/
 def lquEtaZ (i j : Fin 4) : ℤ :=
@@ -769,7 +778,10 @@ private theorem lqu_boost_rapidity_zero (u : Fin 3 → ℝ) :
   rw [lqu_cosh_zero, lqu_sinh_zero]
   exact lqu_boostDir_one u
 
-/-- Headline 2 (`U3` — Exact Minkowski `so(3,1)` Commutator Closure & Rapidity Composition):
+/-- Headline 2 (`U3`, Continuum Target `so(3,1)` Commutator Closure & Rapidity Group Structure):
+    Formalizes the exact continuum target `so(3,1)` Lie-algebra and continuous rapidity boost group
+    structure over `ℝ`, serving as the continuum symmetry benchmark alongside Headline 6's discrete
+    synchronous-beat Lorentz obstruction (`Λ(η) e_0 ≠ e_0` for `η ≠ 0`):
     1. Exact `4 × 4` Minkowski metric preservation `G^T η + η G = 0` for all rotation and boost
        generators `J_a, K_a` (`a ∈ Fin 3`).
     2. Exact `so(3,1)` commutator closure: `[K_i, K_j] = -ε_{ijk} J_k`,
@@ -850,7 +862,7 @@ theorem thm_lqu_minkowski_boost_commutator_closure :
   rw [lqu_boost_rapidity_compose u η1 (-η1) hU, add_neg_cancel, lqu_boost_rapidity_zero u]
 
 
-/-! ## Section 3: Interacting `φ^4` Schwinger-Dyson Positivity & Hyperbolic Cluster Decay (`Key 6`) -/
+/-! ## Section 3: Algebraic Hartree/RPA Positivity & Conditional `{3,4,3,4}` `ℓ^2`-Shell Decay Amplification (`Key 6`) -/
 
 /-- Self-consistent interacting `φ^4` Hartree / Schwinger-Dyson effective squared mass
     `m_eff^2 = m_0^2 + (λ / 2) ⟨φ^2⟩`. -/
@@ -944,17 +956,22 @@ private theorem lqu_pow5_le_pow18_ge2 : ∀ r : ℕ, 2 ≤ r → r ^ 5 ≤ 18 ^ 
       ring
     omega
 
-/-- Headline 3 (`Key 6` — Interacting `φ^4` Schwinger-Dyson Positivity & Hyperbolic Cluster Decay):
-    1. Exact interacting `φ^4` Schwinger-Dyson effective-mass positivity:
-       `m_eff^2 = m_0^2 + (λ / 2) ⟨φ^2⟩ ≥ m_0^2 > 0` for all `m_0^2 > 0`, `λ ≥ 0`, `⟨φ^2⟩ ≥ 0`,
-       strict increase with `λ`, propagator screening `1 / (E + m_eff^2) ≤ 1 / (E + m_0^2)` for
-       all `E ≥ 0`, and ghost-free repulsive RPA connected 4-point vertex
-       `Γ_4,eff = -λ / (1 + (λ / 2) B) < 0` with `|Γ_4,eff| ≤ λ`.
-    2. Exact `{3,4,3,4}` shell growth `|∂B_r| ≥ 18^r` for every `r : ℕ`, giving strictly positive
-       hyperbolic screening mass `m_hyp,0 = ln(18) / 2 > 0`.
-    3. Exponential cluster decay on curved `{3,4,3,4}` shells: any shell-`L^2`-bounded radial
-       correlator `G : ℕ → ℝ` (`|∂B_r| G(r)^2 ≤ C^2 exp(-2 m_bare r)`) satisfies
-       `|G(r)| ≤ C exp(-m_hyp r)` for all `r : ℕ` with `m_hyp = ln(18) / 2 + m_bare ≥ ln(18) / 2`.
+/-- Headline 3 (`Key 6`, Conditional `ℓ^2`-Shell-to-Pointwise Exponential-Decay Amplification on
+    `{3,4,3,4}` & Algebraic Hartree/RPA Positivity):
+    Scoped honestly as an algebraic positivity and conditional `ℓ^2`-shell amplification theorem
+    (not an independent Lean existence/uniqueness proof of the interacting Schwinger-Dyson fixed
+    point, which is solved numerically on finite `{3,4,3,4}` Coxeter balls in Tier B):
+    1. Algebraic positivity of the Hartree mass shift `m_eff^2 = m_0^2 + (λ / 2) φ^2 ≥ m_0^2 > 0`
+       for all `m_0^2 > 0`, `λ ≥ 0`, `φ^2 ≥ 0`, monotone propagator screening
+       `1 / (E + m_eff^2) ≤ 1 / (E + m_0^2)` for all `E ≥ 0`, and positivity of the RPA vertex
+       denominator `1 + (λ / 2) B ≥ 1` giving `-λ / (1 + (λ / 2) B) < 0` with `|Γ_4,eff| ≤ λ`.
+    2. Exact `{3,4,3,4}` Coxeter shell growth `ballShell r ≥ 18^r` for every `r : ℕ`, giving the
+       strictly positive geometric hyperbolic screening shift `m_hyp,0 = ln(18) / 2 > 0`.
+    3. Conditional `ℓ^2`-shell-to-pointwise exponential-decay amplification on `{3,4,3,4}`: given
+       any radial correlator `G : ℕ → ℝ` obeying the shell-`ℓ^2` hypothesis
+       `ballShell r * G(r)^2 ≤ C^2 exp(-2 m_bare r)`, pointwise exponential decay
+       `|G(r)| ≤ C exp(-m_hyp r)` follows for all `r : ℕ` with
+       `m_hyp = ln(18) / 2 + m_bare ≥ ln(18) / 2`.
     4. Sharp contrast with flat `D_4` `1 / r^2` decay: for every `r ≥ 1`, `C > 0`, and
        `m_hyp ≥ ln(18) / 2`, `C exp(-m_hyp r) < C / r^2`; and for arbitrary positive prefactors
        `C, C_flat > 0`, exponential hyperbolic screening strictly beats `C_flat / r^2` for all
@@ -1134,7 +1151,7 @@ theorem thm_lqu_curved_phi4_cluster_correlation_decay :
     linarith
 
 
-/-! ## Section 4: Curved `{3,4,3,4}` `C_4` Plaquette `GF(3)` Gauge Algebra & 4-Point Ward Identity -/
+/-! ## Section 4: Isolated `C_4` Plaquette `GF(3)` QLM Gauss-Law Closure & Discrete Cochain Decoupling -/
 
 /-- Oriented 4-cycle plaquette `C_4` magnetic holonomy `Φ_4(A) = A_0 + A_1 + A_2 + A_3 ∈ ZMod 3`. -/
 def lquPlaq4Holonomy (A : Fin 4 → ZMod 3) : ZMod 3 :=
@@ -1150,7 +1167,8 @@ def lquPlaq4GaugeShift (v : Fin 4) (α : ZMod 3) (A : Fin 4 → ZMod 3) : Fin 4 
   | 2 => ![A 0, A 1 - α, A 2 + α, A 3]
   | _ => ![A 0, A 1, A 2 - α, A 3 + α]
 
-/-- Unified matter-gauge state `(E, q)` on a curved `{3,4,3,4}` 4-cycle plaquette `C_4`. -/
+/-- Unified matter-gauge state `(E, q)` on an isolated 4-cycle plaquette `C_4` (matching the
+    minimal cycle type of `{3,4,3,4}`, `96` per site). -/
 abbrev LquPlaq4State := (Fin 4 → ZMod 3) × (Fin 4 → ZMod 3)
 
 /-- Vertex `Z_3` Gauss-law defect `G_v(E, q) = E_v - E_{(v+3)%4} - q_v` on a `C_4` plaquette. -/
@@ -1199,7 +1217,7 @@ def lquPlaq4Grad : Matrix (Fin 4) (Fin 4) ℝ :=
 def lquPlaq4Loop : Fin 4 → ℝ :=
   fun _ => 1
 
-/-- Gauge-invariant `C_4` connected 4-point vertex `Γ_4(e_1, e_2, e_3, e_4) = g_4 c_1 c_2 c_3 c_4`. -/
+/-- Transverse factorized `C_4` 4-leg cochain vertex `Γ_4(e_1, e_2, e_3, e_4) = g_4 c_1 c_2 c_3 c_4`. -/
 def lquPlaq4ConnVertex (g4 : ℝ) (e1 e2 e3 e4 : Fin 4) : ℝ :=
   g4 * lquPlaq4Loop e1 * lquPlaq4Loop e2 * lquPlaq4Loop e3 * lquPlaq4Loop e4
 
@@ -1208,7 +1226,7 @@ def lquGaugeFixedProp (Gphys Mlong : Matrix (Fin 4) (Fin 4) ℝ) (ξ : ℝ) :
     Matrix (Fin 4) (Fin 4) ℝ :=
   Gphys + ξ • (lquPlaq4Grad * Mlong * lquPlaq4Gradᵀ)
 
-/-- 4-point physical correlator contraction `∑_{a,b,c,d} Γ_4(a,b,c,d) v_1(a) v_2(b) v_3(c) v_4(d)`. -/
+/-- 4-leg cochain contraction `∑_{a,b,c,d} Γ_4(a,b,c,d) v_1(a) v_2(b) v_3(c) v_4(d)`. -/
 def lquContract4Pt (Γ4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℝ)
     (v1 v2 v3 v4 : Fin 4 → ℝ) : ℝ :=
   ∑ a : Fin 4, ∑ b : Fin 4, ∑ c : Fin 4, ∑ d : Fin 4,
@@ -1220,22 +1238,24 @@ private theorem lqu_plaq4_loop_orth_grad (α : Fin 4 → ℝ) :
   simp [lquPlaq4Loop, lquPlaq4Grad]
   ring
 
-/-- Headline 4 (`Key 6` — Curved `{3,4,3,4}` `C_4` Plaquette `GF(3)` Gauge Algebra & 4-Point Ward
-    Identity):
-    1. Exact `GF(3)` `C_4` magnetic holonomy gauge invariance: vertex gauge shifts commute, compose
-       additively, and leave `Φ_4(A) = A_0 + A_1 + A_2 + A_3` identically invariant across all
-       `3^4 = 81` link states.
-    2. Exact `GF(3)` `C_4` Gauss-law sector: both closed-loop plaquette electric shifts and
+/-- Headline 4 (`Key 6`, Isolated `C_4` Plaquette `GF(3)` QLM Gauss-Law Closure & Discrete `C_4`
+    Cochain Decoupling):
+    Honestly scoped to an isolated `C_4` plaquette (matching the `96` minimal `C_4` plaquettes per
+    site of `{3,4,3,4}`) plus discrete `C_4` cochain longitudinal decoupling (`d^2 = 0`); this is
+    not a multi-plaquette curved `{3,4,3,4}` QLM 4-point Ward derivation:
+    1. Isolated `C_4` `GF(3)` magnetic holonomy gauge invariance: vertex gauge shifts commute and
+       leave `Φ_4(A) = A_0 + A_1 + A_2 + A_3` identically invariant across all `3^4 = 81` link
+       states.
+    2. Isolated `C_4` `GF(3)` QLM Gauss-law closure: both closed-loop plaquette electric shifts and
        gauge-covariant matter-gauge hops preserve all `4` vertex Gauss charges `G_v(E, q)`,
        defining the exact `81`-state Gauss-free subspace inside `3^8 = 6,561` total states with
        exact charge neutrality `q_0 + q_1 + q_2 + q_3 = 0`.
-    3. Exact discrete cochain nilpotency `c_loop ⬝ᵥ (D α) = 0` and exact connected 4-point
-       Ward-Takahashi identity: contracting ANY of the 4 legs of `Γ_4` with a longitudinal mode
-       `D α` vanishes identically, and shifting any external link vector by `D α` leaves the
-       4-point contraction invariant.
-    4. Exact gauge-parameter `ξ` decoupling: for ANY conserved physical currents `J_k`
-       (`Dᵀ J_k = 0`) and ANY longitudinal matrix `M_long`, `G_ξ J_k = G_phys J_k`, so both
-       physical 2-point correlators `J_1 ⬝ᵥ G_ξ J_2` and physical 4-point connected correlators
+    3. Discrete `C_4` cochain nilpotency (`d^2 = 0`: `c_loop ⬝ᵥ (D α) = 0`): contracting the first
+       leg of the factorized transverse `C_4` vertex `Γ_4` with a longitudinal mode `D α` vanishes
+       identically, and shifting an external link vector by `D α` leaves the contraction invariant.
+    4. Longitudinal `ξ`-decoupling on the `C_4` cochain model: for any conserved currents `J_k`
+       (`Dᵀ J_k = 0`) and any longitudinal matrix `M_long`, `G_ξ J_k = G_phys J_k`, so both
+       bilinear contractions `J_1 ⬝ᵥ G_ξ J_2` and 4-leg contractions
        `lquContract4Pt Γ4 (G_ξ J_1) ... (G_ξ J_4)` are identically independent of `ξ`. -/
 theorem thm_lqu_curved_qlm_four_point_ward_identity :
     (Fintype.card (Fin 4 → ZMod 3) = 81 ∧
@@ -1683,8 +1703,9 @@ private theorem lqu_pow18_ge_lin : ∀ n : ℕ, 18 ^ n ≥ 1 + 17 * n := by
     3. **(`F-2`) `1 / g_0^2 = 5.016` UV regulator input boundary:** For every heavy sector
        `T_tot ≥ 80` (including `48` `SO(10)` Dirac `16`s, `T_tot = 96`) and finite lattice
        constant `c_0 : ℝ`, there is a unique regulator crossing `ma* > 0` hitting `5016 / 1000`,
-       and staying within the Phase 9 `5 σ` window `±134 / 100000` forces sub-permille precision
-       `|ln(ma' / ma*)| < 1 / 1000` (conversely `|ln(ma' / ma*)| ≥ 1 / 1000` breaks `5 σ`). -/
+       and staying within the `5 σ` `α_EM^{-1}(M_Z)` window `±134 / 100000` forces sub-permille
+       precision `|ln(ma' / ma*)| < 1 / 1000` (conversely `|ln(ma' / ma*)| ≥ 1 / 1000` breaks
+       `5 σ`). -/
 theorem thm_lqu_tier_c_lorentz_curved_qft_uv_boundary :
     ((∀ η : ℝ, η ≠ 0 →
         ((lquBoostRapidity ![1, 0, 0] η).mulVec ![1, 0, 0, 0]) 1 ≠ 0 ∧

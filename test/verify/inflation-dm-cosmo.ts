@@ -1,7 +1,7 @@
 // =================================================================================================
 // INFLATION, DARK MATTER & COSMOLOGY VERIFICATION SUITE:
-//   {3,4,3,4} Plateau Inflation, Steinberg omega_log CMB Forecast, Z_3 x 2T_R Dark Matter &
-//   Unimodular Lambda_int / Past Hypothesis Entropy Arrow
+//   Phenomenological Starobinsky Plateau Inflation, Steinberg omega_log CMB Forecast,
+//   Z_3 x 2T_R Dark Matter & Unimodular Lambda_int / Past Hypothesis Entropy Arrow
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -24,7 +24,7 @@
 //   npx tsx test/verify/inflation-dm-cosmo.ts --rust-json <path> [--allow-smoke]
 // =================================================================================================
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -54,6 +54,8 @@ const M_PL_RED_GEV = 2.435_323_20e18
 const M_PL_GEV = 1.220_890e19
 const GEV_M2_TO_CM2 = 0.389_379_372e-27
 const GEV_TO_GRAM = 1.782_661_92e-24
+const S0_OVER_RHOC_H2_GEV_INV = 2.7437e8
+const M_NEUTRON_GEV = 0.939_565_42
 const PLANCK_OMEGA_C_H2 = 0.1200
 const PLANCK_OMEGA_C_SIGMA = 0.0012
 const PLANCK_A_S = 2.100e-9
@@ -193,6 +195,9 @@ interface CmbFisherRecord {
   readonly phase_marginalized_95cl_upper: number
   readonly null_control_a_hat: number
   readonly null_control_delta_chi2: number
+  readonly running_bias_control_alpha_s: number
+  readonly running_bias_control_a_hat: number
+  readonly running_bias_control_delta_chi2: number
   readonly injected_a_true: number
   readonly injected_phi_true: number
   readonly injected_a_hat: number
@@ -253,8 +258,10 @@ interface EntropyEpochRecord {
   readonly hubble_gev: number
   readonly horizon_entropy_sh: number
   readonly log10_horizon_entropy: number
-  readonly matter_radiation_entropy_in_patch: number
-  readonly log10_matter_radiation_entropy: number
+  readonly instantaneous_hubble_rad_entropy: number
+  readonly log10_instantaneous_hubble_rad_entropy: number
+  readonly present_comoving_patch_rad_entropy: number
+  readonly log10_present_comoving_patch_rad_entropy: number
   readonly bekenstein_saturation_err: number
 }
 
@@ -278,6 +285,7 @@ interface RustArtifact {
     readonly cmb_null_control_max_dchi2: number
     readonly proca_swave_pole_cancellation_err: number
     readonly boltzmann_bdf2_step_conv_rel_err: number
+    readonly thermal_quadrature_conv_rel_err: number
     readonly unimodular_vac_shift_max_err: number
     readonly non_unimodular_gr_trace_shift_factor: number
     readonly bekenstein_hubble_saturation_max_err: number
@@ -336,6 +344,8 @@ interface RustArtifact {
     readonly strictly_monotone_horizon_entropy: boolean
     readonly total_horizon_entropy_growth_decades: number
     readonly unimodular_vac_shift_max_err: number
+    readonly present_smbh_entropy_reference_log10: number
+    readonly smbh_dominance_note: string
     readonly epochs: readonly EntropyEpochRecord[]
   }
   readonly epistemic_verdict: {
@@ -455,23 +465,18 @@ function solveStarobinskyOdeTs(nEfolds: number): {
   return { ns, r, alphaS, hStarGev }
 }
 
-function invert4x4Ts(m: readonly (readonly number[])[]): number[][] {
-  const aug: number[][] = Array.from({ length: 4 }, (_, i) => {
+function invertNxNTs(m: readonly (readonly number[])[]): number[][] {
+  const n = m.length
+  const aug: number[][] = Array.from({ length: n }, (_, i) => {
     const row = mustAt(m, i, 'm row')
-    return [
-      mustAt(row, 0, 'm0'),
-      mustAt(row, 1, 'm1'),
-      mustAt(row, 2, 'm2'),
-      mustAt(row, 3, 'm3'),
-      i === 0 ? 1 : 0,
-      i === 1 ? 1 : 0,
-      i === 2 ? 1 : 0,
-      i === 3 ? 1 : 0,
-    ]
+    const out: number[] = []
+    for (let j = 0; j < n; j += 1) out.push(mustAt(row, j, 'm cell'))
+    for (let j = 0; j < n; j += 1) out.push(i === j ? 1 : 0)
+    return out
   })
-  for (let col = 0; col < 4; col += 1) {
+  for (let col = 0; col < n; col += 1) {
     let piv = col
-    for (let r = col + 1; r < 4; r += 1) {
+    for (let r = col + 1; r < n; r += 1) {
       if (Math.abs(mustAt(mustAt(aug, r, 'r'), col, 'c')) > Math.abs(mustAt(mustAt(aug, piv, 'p'), col, 'c'))) {
         piv = r
       }
@@ -481,21 +486,21 @@ function invert4x4Ts(m: readonly (readonly number[])[]): number[][] {
     aug[piv] = tmp
     const pvRow = mustAt(aug, col, 'pvRow')
     const pv = mustAt(pvRow, col, 'pv')
-    assert(Math.abs(pv) > 1e-24, 'TS 4x4 Fisher matrix singular')
-    for (let j = 0; j < 8; j += 1) pvRow[j] = mustAt(pvRow, j, 'pvj') / pv
-    for (let r = 0; r < 4; r += 1) {
+    assert(Math.abs(pv) > 1e-24, 'TS Fisher matrix singular')
+    for (let j = 0; j < 2 * n; j += 1) pvRow[j] = mustAt(pvRow, j, 'pvj') / pv
+    for (let r = 0; r < n; r += 1) {
       if (r === col) continue
       const rowR = mustAt(aug, r, 'rowR')
       const f = mustAt(rowR, col, 'f')
-      for (let j = 0; j < 8; j += 1) {
+      for (let j = 0; j < 2 * n; j += 1) {
         rowR[j] = mustAt(rowR, j, 'rj') - f * mustAt(pvRow, j, 'pj')
       }
     }
   }
-  return aug.map((row) => row.slice(4, 8))
+  return aug.map((row) => row.slice(n, 2 * n))
 }
 
-function computeCmbFisher95ClTs(
+function computeCmbFisherMetricsTs(
   omegaLog: number,
   chiStarMpc: number,
   lMin: number,
@@ -504,7 +509,13 @@ function computeCmbFisher95ClTs(
   sigmaTUkArcmin: number,
   thetaFwhmArcmin: number,
   polFac: number,
-): number {
+  nPhases: number,
+  runningAlphaS: number,
+): {
+  readonly a95Rayleigh: number
+  readonly phaseMarg95Cl: number
+  readonly runningBiasAHat: number
+} {
   const kPivot = 0.05
   const arcminRad = PI / (180 * 60)
   const thetaB = (thetaFwhmArcmin * arcminRad) / Math.sqrt(8 * Math.LN2)
@@ -512,6 +523,7 @@ function computeCmbFisher95ClTs(
   const n0 = sigmaRad * sigmaRad
   const wProj = 1 / Math.sqrt(1 + (omegaLog / 18) ** 2)
   const f4: number[][] = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+  const b4Run: number[] = [0, 0, 0, 0]
 
   for (let l = lMin; l <= lMax; l += 1) {
     const xK = Math.log(l / (chiStarMpc * kPivot))
@@ -522,22 +534,476 @@ function computeCmbFisher95ClTs(
     const snr = cL / (cL + nL)
     const wL = polFac * 0.5 * (2 * l + 1) * fSky * snr * snr
     const b = [1, xK, wProj * Math.cos(omegaLog * xK), wProj * Math.sin(omegaLog * xK)]
+    const dRun = 0.5 * runningAlphaS * xK * xK
     for (let a = 0; a < 4; a += 1) {
       const rowA = mustAt(f4, a, 'f4a')
       const ba = mustAt(b, a, 'ba')
+      b4Run[a] = mustAt(b4Run, a, 'b4Run') + wL * ba * dRun
       for (let c = 0; c < 4; c += 1) {
         rowA[c] = mustAt(rowA, c, 'f4ac') + wL * ba * mustAt(b, c, 'bc')
       }
     }
   }
-  const cov = invert4x4Ts(f4)
-  const sigRms = Math.sqrt(0.5 * (mustAt(mustAt(cov, 2, 'c2'), 2, 'c22') + mustAt(mustAt(cov, 3, 'c3'), 3, 'c33')))
-  return Math.sqrt(5.991_464_5) * sigRms
+  const cov4 = invertNxNTs(f4)
+  const sigRms = Math.sqrt(
+    0.5 * (mustAt(mustAt(cov4, 2, 'c2'), 2, 'c22') + mustAt(mustAt(cov4, 3, 'c3'), 3, 'c33')),
+  )
+  const a95Rayleigh = Math.sqrt(5.991_464_5) * sigRms
+
+  // Running bias estimator A_hat
+  let th2 = 0
+  let th3 = 0
+  const covRow2 = mustAt(cov4, 2, 'covRow2')
+  const covRow3 = mustAt(cov4, 3, 'covRow3')
+  for (let b = 0; b < 4; b += 1) {
+    const bv = mustAt(b4Run, b, 'b4RunB')
+    th2 += mustAt(covRow2, b, 'c2b') * bv
+    th3 += mustAt(covRow3, b, 'c3b') * bv
+  }
+  const runningBiasAHat = Math.hypot(th2, th3)
+
+  // True Bayesian phase marginalization of L(A) = (1 / 2pi) int exp(-A^2 / (2 sigma(phi)^2)) dphi
+  const sigmas: number[] = []
+  let sigMin = Number.POSITIVE_INFINITY
+  let sigMax = 0
+  for (let j = 0; j < nPhases; j += 1) {
+    const phi = (2 * PI * j) / nPhases
+    const proj: readonly (readonly number[])[] = [
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+      [0, 0, Math.cos(phi), -Math.sin(phi)],
+    ]
+    const f3: number[][] = Array.from({ length: 3 }, () => [0, 0, 0])
+    for (let a = 0; a < 3; a += 1) {
+      const f3Row = mustAt(f3, a, 'f3Row')
+      const pRowA = mustAt(proj, a, 'pRowA')
+      for (let b = 0; b < 3; b += 1) {
+        const pRowB = mustAt(proj, b, 'pRowB')
+        let sum = 0
+        for (let p = 0; p < 4; p += 1) {
+          const f4P = mustAt(f4, p, 'f4P')
+          const pap = mustAt(pRowA, p, 'pap')
+          for (let q = 0; q < 4; q += 1) {
+            sum += pap * mustAt(f4P, q, 'f4pq') * mustAt(pRowB, q, 'pbq')
+          }
+        }
+        f3Row[b] = sum
+      }
+    }
+    const cov3 = invertNxNTs(f3)
+    const sigA = Math.sqrt(mustAt(mustAt(cov3, 2, 'cov3_2'), 2, 'cov3_22'))
+    sigmas.push(sigA)
+    sigMin = Math.min(sigMin, sigA)
+    sigMax = Math.max(sigMax, sigA)
+  }
+  const evalL = (amp: number): number => {
+    let s = 0
+    for (const sig of sigmas) {
+      const r = amp / sig
+      s += Math.exp(-0.5 * r * r)
+    }
+    return s / sigmas.length
+  }
+  let sigSum = 0
+  for (const sig of sigmas) sigSum += sig
+  const zTot = Math.sqrt(0.5 * PI) * (sigSum / sigmas.length)
+  const intL = (aHi: number): number => {
+    const nA = 128
+    const h = aHi / nA
+    let sum = evalL(0) + evalL(aHi)
+    for (let i = 1; i < nA; i += 1) {
+      sum += (i % 2 === 1 ? 4 : 2) * evalL(i * h)
+    }
+    return (sum * h) / 3
+  }
+  const z95 = 1.959_963_984_54
+  let lo = z95 * sigMin * 0.999
+  let hi = z95 * sigMax * 1.001
+  for (let it = 0; it < 52; it += 1) {
+    const mid = 0.5 * (lo + hi)
+    if (intL(mid) / zTot < 0.95) lo = mid
+    else hi = mid
+  }
+  return {
+    a95Rayleigh,
+    phaseMarg95Cl: 0.5 * (lo + hi),
+    runningBiasAHat,
+  }
+}
+
+interface SmFermionTs {
+  readonly massGev: number
+  readonly nc: number
+  readonly isQuark: boolean
+}
+
+// Synchronized to PDG 2026 summary table values in code/data/physical-constants.ts
+const SM_FERMIONS_TS: readonly SmFermionTs[] = [
+  { massGev: 172.6036, nc: 3, isQuark: true },
+  { massGev: 4.186, nc: 3, isQuark: true },
+  { massGev: 1.2729, nc: 3, isQuark: true },
+  { massGev: 0.0929, nc: 3, isQuark: true },
+  { massGev: 0.00470, nc: 3, isQuark: true },
+  { massGev: 0.00216, nc: 3, isQuark: true },
+  { massGev: 1.77693, nc: 1, isQuark: false },
+  { massGev: 0.10565838, nc: 1, isQuark: false },
+  { massGev: 0.00051100, nc: 1, isQuark: false },
+  { massGev: 0.0, nc: 1, isQuark: false },
+  { massGev: 0.0, nc: 1, isQuark: false },
+  { massGev: 0.0, nc: 1, isQuark: false },
+]
+
+function evalZprimeGammaOverMTs(
+  mMed: number,
+  mDm: number,
+  nFl: number,
+  gChi: number,
+  gQ: number,
+  gL: number,
+  isVector: boolean,
+): number {
+  let gammaTot = 0
+  for (const f of SM_FERMIONS_TS) {
+    const gf = f.isQuark ? gQ : gL
+    if (gf === 0) continue
+    const r = (4 * f.massGev * f.massGev) / (mMed * mMed)
+    if (r < 1) {
+      const phase = isVector ? (1 + 0.5 * r) * Math.sqrt(1 - r) : (1 - r) ** 1.5
+      gammaTot += f.nc * ((gf * gf * mMed) / (12 * PI)) * phase
+    }
+  }
+  const rDm = (4 * mDm * mDm) / (mMed * mMed)
+  if (rDm < 1) {
+    const phase = isVector ? (1 + 0.5 * rDm) * Math.sqrt(1 - rDm) : (1 - rDm) ** 1.5
+    gammaTot += nFl * ((gChi * gChi * mMed) / (12 * PI)) * phase
+  }
+  return gammaTot / mMed
+}
+
+function evalLz2024SdNeutronLimitCm2Ts(mDm: number): number {
+  const pts: readonly (readonly [number, number])[] = [
+    [30.0, 4.3e-43],
+    [46.0, 3.7e-43],
+    [50.0, 3.8e-43],
+    [100.0, 4.7e-43],
+    [265.0, 9.2e-43],
+    [1000.0, 3.1e-42],
+    [3000.0, 9.1e-42],
+    [5000.0, 1.5e-41],
+  ]
+  const first = mustAt(pts, 0, 'lz24 first')
+  const last = mustAt(pts, pts.length - 1, 'lz24 last')
+  if (mDm <= first[0]) return first[1]
+  if (mDm >= last[0]) return last[1] * (mDm / last[0])
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = mustAt(pts, i, 'lz24 p0')
+    const p1 = mustAt(pts, i + 1, 'lz24 p1')
+    if (mDm >= p0[0] && mDm <= p1[0]) {
+      const t = (Math.log(mDm) - Math.log(p0[0])) / (Math.log(p1[0]) - Math.log(p0[0]))
+      return Math.exp(Math.log(p0[1]) + t * (Math.log(p1[1]) - Math.log(p0[1])))
+    }
+  }
+  return last[1]
+}
+
+function evalInelasticEtaXe131Ts(mDm: number, deltaMKev: number): number {
+  if (deltaMKev <= 0) return 1.0
+  const mXe = 131.0 * 0.931494
+  const muXe = (mDm * mXe) / (mDm + mXe)
+  const v0 = 220.0 / C_KM_S
+  const vE = 232.0 / C_KM_S
+  const vEsc = 544.0 / C_KM_S
+  const vMax = vEsc + vE
+  const vMinStar = Math.sqrt((2 * (deltaMKev * 1e-6)) / muXe)
+  if (vMinStar >= vMax) return 0.0
+
+  const evalG = (vMin: number): number => {
+    if (vMin >= vMax) return 0.0
+    const nV = 120
+    const dv = vEsc / nV
+    let num = 0
+    let norm = 0
+    for (let i = 0; i < nV; i += 1) {
+      const vg = (i + 0.5) * dv
+      const fg = vg * vg * Math.exp(-((vg / v0) ** 2))
+      norm += fg * dv
+      const vLo = Math.abs(vg - vE)
+      const vHi = vg + vE
+      if (vHi > vMin) {
+        const a = Math.max(vMin, vLo)
+        num += fg * ((vHi - a) / (2 * vg * vE)) * dv
+      }
+    }
+    return num / Math.max(norm, 1e-30)
+  }
+
+  const nEr = 96
+  const erLo = 3.0
+  const erHi = 300.0
+  const der = (erHi - erLo) / nEr
+  let rateInel = 0
+  let rateEl = 0
+  for (let i = 0; i < nEr; i += 1) {
+    const erGev = (erLo + (i + 0.5) * der) * 1e-6
+    const vEl = Math.sqrt((mXe * erGev) / (2 * muXe * muXe))
+    const vIn = (1 / Math.sqrt(2 * mXe * erGev)) * ((mXe * erGev) / muXe + deltaMKev * 1e-6)
+    rateEl += evalG(vEl) * der
+    rateInel += evalG(vIn) * der
+  }
+  return Math.max(0, Math.min(1, rateInel / Math.max(rateEl, 1e-30)))
+}
+
+function solveBoltzmannOdeTs(bm: DmBenchmarkRecord): number {
+  const isVec = bm.portal_kind.includes('vector')
+  const isOffDiag = bm.portal_kind.includes('offdiag')
+  const mDm = bm.m_dm_gev
+  const mMed = bm.m_med_gev
+  const nFl = bm.n_fl
+  const gamma = bm.use_s_channel_mediator
+    ? evalZprimeGammaOverMTs(mMed, mDm, nFl, bm.g_chi, bm.g_q, bm.g_l, isVec) * mMed
+    : 0
+  const m2 = mMed * mMed
+
+  const sigmaVRelTs = (s: number): number => {
+    const prop = bm.use_s_channel_mediator
+      ? 1 / ((s - m2) ** 2 + m2 * gamma * gamma)
+      : 1 / (m2 * m2)
+    let tot = 0
+    for (const f of SM_FERMIONS_TS) {
+      const gf = f.isQuark ? bm.g_q : bm.g_l
+      if (gf === 0) continue
+      const mf2 = f.massGev * f.massGev
+      if (s <= 4 * mf2) continue
+      const betaF = Math.sqrt(1 - (4 * mf2) / s)
+      let msq: number
+      if (isVec) {
+        msq = (1 / 3) * (s + 2 * mDm * mDm) * (s + 2 * mf2)
+      } else {
+        msq = (s * s) / 3 - (4 / 3) * s * (mDm * mDm + mf2) + (28 / 3) * mDm * mDm * mf2
+        if (bm.use_s_channel_mediator) {
+          msq += 4 * mDm * mDm * mf2 * ((1 - s / m2) ** 2 - 1)
+        }
+        msq = Math.max(0, msq)
+      }
+      const ce = bm.g_chi * gf
+      tot += f.nc * ((ce * ce * prop) / (2 * PI * s)) * betaF * msq
+    }
+    return tot
+  }
+
+  const gl4X: readonly number[] = [
+    -0.861_136_311_594_052_6,
+    -0.339_981_043_584_856_3,
+    0.339_981_043_584_856_3,
+    0.861_136_311_594_052_6,
+  ]
+  const gl4W: readonly number[] = [
+    0.347_854_845_137_453_8,
+    0.652_145_154_862_546_1,
+    0.652_145_154_862_546_1,
+    0.347_854_845_137_453_8,
+  ]
+
+  const thermalAvgTs = (x: number): number => {
+    const uMax = 28.0
+    const uRes = x * (m2 / (4 * mDm * mDm) - 1)
+    const wU = (x * mMed * gamma) / (4 * mDm * mDm)
+    const denExact = 0.5 * Math.sqrt(PI)
+    const evalU = (u: number): number => sigmaVRelTs(4 * mDm * mDm * (1 + u / x))
+
+    const intSqrt = (uLo: number, uHi: number, panels: number): number => {
+      if (uHi <= uLo) return 0
+      const tLo = Math.sqrt(uLo)
+      const tHi = Math.sqrt(uHi)
+      const dt = (tHi - tLo) / panels
+      let sum = 0
+      for (let p = 0; p < panels; p += 1) {
+        const mid = tLo + (p + 0.5) * dt
+        const half = 0.5 * dt
+        for (let k = 0; k < 4; k += 1) {
+          const t = mid + half * mustAt(gl4X, k, 'gl4X')
+          const u = t * t
+          sum += half * mustAt(gl4W, k, 'gl4W') * (2 * t * t * Math.exp(-u) * evalU(u))
+        }
+      }
+      return sum
+    }
+
+    const intBw = (uLo: number, uHi: number, panels: number): number => {
+      if (uHi <= uLo) return 0
+      const thLo = Math.atan((uLo - uRes) / wU)
+      const thHi = Math.atan((uHi - uRes) / wU)
+      const dth = (thHi - thLo) / panels
+      let sum = 0
+      for (let p = 0; p < panels; p += 1) {
+        const mid = thLo + (p + 0.5) * dth
+        const half = 0.5 * dth
+        for (let k = 0; k < 4; k += 1) {
+          const th = mid + half * mustAt(gl4X, k, 'gl4X')
+          const tanTh = Math.tan(th)
+          const u = uRes + wU * tanTh
+          if (u <= 0) continue
+          const jac = wU * (1 + tanTh * tanTh)
+          sum += half * mustAt(gl4W, k, 'gl4W') * (Math.sqrt(u) * Math.exp(-u) * evalU(u) * jac)
+        }
+      }
+      return sum
+    }
+
+    if (bm.use_s_channel_mediator && wU > 0 && uRes + 4 * wU > 0 && uRes - 4 * wU < uMax) {
+      const uA = Math.max(0, uRes - 4 * wU)
+      const uB = Math.min(uMax, uRes + 4 * wU)
+      let num = 0
+      if (uA > 0) num += intSqrt(0, uA, 6)
+      num += intBw(uA, uB, 12)
+      if (uB < uMax) num += intSqrt(uB, uMax, 6)
+      return num / denExact
+    }
+    return intSqrt(0, uMax, 12) / denExact
+  }
+
+  const expXBesselK2Ts = (x: number): number => {
+    if (x >= 40) {
+      const ix = 1 / x
+      const ix2 = ix * ix
+      return (
+        Math.sqrt(PI / (2 * x)) *
+        (1 + 1.875 * ix + (105 / 128) * ix2 - (315 / 1024) * ix2 * ix + (10395 / 32768) * ix2 * ix2)
+      )
+    }
+    const tMax = Math.min(6.0, Math.max(1.5, Math.acosh(42 / x + 1)))
+    const dt = tMax / 48
+    let sum = 0
+    for (let i = 0; i < 48; i += 1) {
+      const t = (i + 0.5) * dt
+      const expo = -x * (Math.cosh(t) - 1)
+      if (expo > -60) sum += Math.exp(expo) * Math.cosh(2 * t)
+    }
+    return sum * dt
+  }
+
+  const gStar = 106.75
+  const prefOde = Math.sqrt(PI / 45) * (gStar / Math.sqrt(gStar)) * M_PL_GEV * mDm
+  const deltaFrac = Math.max(0, bm.delta_m_kev * 1e-6) / mDm
+  const gsWeights = (x: number): readonly [number, number] => {
+    const r2 = deltaFrac > 0 ? (1 + deltaFrac) ** 1.5 * Math.exp(-x * deltaFrac) : 1
+    if (isVec) return [2 * (1 + r2), (2 * r2) / (1 + r2) ** 2]
+    if (isOffDiag) return [4 * (1 + r2), r2 / (1 + r2) ** 2]
+    if (Math.abs(nFl - 1) < 1e-9 && deltaFrac > 0) {
+      return [2 * (1 + r2), (1 + r2 * r2) / (1 + r2) ** 2]
+    }
+    return [4 * nFl, 1 / (2 * nFl)]
+  }
+  const wEqFn = (x: number): number => {
+    const [gEff] = gsWeights(x)
+    const pref = (45 / (4 * PI ** 4)) * (gEff / gStar) * x * x * expXBesselK2Ts(x)
+    return Math.log(pref) - x
+  }
+
+  const nTab = 128
+  const uMin = Math.log(2)
+  const uMax = Math.log(600)
+  const duTab = (uMax - uMin) / (nTab - 1)
+  const svTab: number[] = []
+  const lnSvTab: number[] = []
+  for (let i = 0; i < nTab; i += 1) {
+    const sv = thermalAvgTs(Math.exp(uMin + i * duTab))
+    svTab.push(sv)
+    lnSvTab.push(sv > 0 ? Math.log(sv) : Number.NEGATIVE_INFINITY)
+  }
+  const evalSv = (x: number): number => {
+    const t = Math.max(0, Math.min(nTab - 1, (Math.log(x) - uMin) / duTab))
+    const idx = Math.min(nTab - 2, Math.floor(t))
+    const f = t - idx
+    const s0 = mustAt(svTab, idx, 'svTab0')
+    const s1 = mustAt(svTab, idx + 1, 'svTab1')
+    if (s0 > 0 && s1 > 0) {
+      const l0 = mustAt(lnSvTab, idx, 'lnSv0')
+      const l1 = mustAt(lnSvTab, idx + 1, 'lnSv1')
+      return Math.exp(l0 + f * (l1 - l0))
+    }
+    return s0 + f * (s1 - s0)
+  }
+
+  // Independent TS piecewise grid (nLin = 480 on [2, 60], nLog = 120 on [60, 600])
+  const nLin = 480
+  const nLog = 120
+  const xs: number[] = []
+  for (let i = 0; i <= nLin; i += 1) xs.push(2.0 + (58.0 * i) / nLin)
+  const logSpan = Math.log(600 / 60)
+  for (let j = 1; j <= nLog; j += 1) xs.push(60.0 * Math.exp((logSpan * j) / nLog))
+
+  let wPrev = wEqFn(2.0)
+  let wCur = wPrev
+  let hPrev = mustAt(xs, 1, 'xs1') - mustAt(xs, 0, 'xs0')
+  for (let step = 1; step < xs.length; step += 1) {
+    const x = mustAt(xs, step, 'xsStep')
+    const h = x - mustAt(xs, step - 1, 'xsPrev')
+    const [, coFac] = gsWeights(x)
+    const kCoeff = (h * prefOde * (coFac * evalSv(x))) / (x * x)
+    const wEq = wEqFn(x)
+
+    let a0: number
+    let rhs: number
+    if (step >= 2) {
+      const rho = h / hPrev
+      a0 = (1 + 2 * rho) / (1 + rho)
+      rhs = (1 + rho) * wCur - ((rho * rho) / (1 + rho)) * wPrev
+    } else {
+      a0 = 1.0
+      rhs = wCur
+    }
+
+    const wb = rhs / a0
+    const wa = wEq
+    let wLo = Math.min(wa, wb)
+    let wHi = Math.max(wa, wb)
+    let w = wb
+    if (Math.abs(wb - wa) < 1e-15) {
+      w = wa
+    } else {
+      const ka = 2 * kCoeff * Math.exp(wa)
+      if (ka > 1e-100 && wb > wa) {
+        const arg = (rhs - a0 * wa) / ka
+        w = arg < 1e100 ? Math.max(wLo, Math.min(wHi, wa + Math.asinh(arg))) : wb
+      }
+      for (let it = 0; it < 40; it += 1) {
+        const ew = Math.exp(w)
+        const d = 2 * (wa - w)
+        let diff: number
+        let sum: number
+        if (d < 40) {
+          const em1 = Math.expm1(d)
+          diff = -ew * em1
+          sum = ew * (2 + em1)
+        } else {
+          const e2 = Math.exp(2 * wa - w)
+          diff = ew - e2
+          sum = ew + e2
+        }
+        const fv = a0 * w - rhs + kCoeff * diff
+        if (Math.abs(fv) < 1e-13 * (1 + Math.abs(rhs))) break
+        if (fv > 0) wHi = w
+        else wLo = w
+        let wn = w - fv / (a0 + kCoeff * sum)
+        if (!(wn > wLo && wn < wHi)) wn = 0.5 * (wLo + wHi)
+        if (Math.abs(wn - w) < 1e-13 * (1 + Math.abs(w))) {
+          w = wn
+          break
+        }
+        w = wn
+      }
+    }
+    wPrev = wCur
+    wCur = w
+    hPrev = h
+  }
+  return S0_OVER_RHOC_H2_GEV_INV * mDm * Math.exp(wCur)
 }
 
 function evalSigmaSdCm2(mDm: number, cA: number, lamGev: number): number {
   const sumDeltaQ = 0.84 - 0.43 - 0.04
-  const muN = (0.93957 * mDm) / (0.93957 + mDm)
+  const muN = (M_NEUTRON_GEV * mDm) / (M_NEUTRON_GEV + mDm)
   const fac = cA / (lamGev * lamGev)
   return (3 / PI) * muN * muN * fac * fac * sumDeltaQ * sumDeltaQ * GEV_M2_TO_CM2
 }
@@ -611,7 +1077,7 @@ function runGate1Inflation(rust: RustArtifact): void {
   recordGate(
     'G1',
     'Tier A/B',
-    '{3,4,3,4} exponential-plateau slow-roll bounds, Klein-Gordon ODE cross-check & chaotic control',
+    'Phenomenological Starobinsky exponential-plateau slow-roll bounds, Klein-Gordon ODE cross-check & chaotic control',
     algOk && sweepOk && odeMatchOk && familyOk && negOk,
     `N=55 Starobinsky ODE: n_s=${pt55.ns_ode.toFixed(5)} (|TS-Rust|=${nsErr.toExponential(1)}), r=${pt55.r_ode.toFixed(5)} (<0.036 BK18, LiteBIRD ${pt55.litebird_snr.toFixed(2)}s, CMB-S4 ${pt55.cmbs4_snr.toFixed(2)}s), alpha_s=${pt55.alpha_s_ode.toFixed(6)}; chaotic m^2 phi^2 r=${neg.r_ode.toFixed(4)} EXCLUDED`,
   )
@@ -660,7 +1126,7 @@ function runGate2SteinbergCmbFisher(rust: RustArtifact): void {
     s4.n_modes_full_sky === 4001 ** 2 - 4 &&
     s4.n_modes_full_sky > 2 * pl.n_modes_full_sky
 
-  const pl95Ts = computeCmbFisher95ClTs(
+  const plTs = computeCmbFisherMetricsTs(
     omegaTs,
     cmb.chi_star_mpc,
     pl.l_min,
@@ -669,8 +1135,10 @@ function runGate2SteinbergCmbFisher(rust: RustArtifact): void {
     pl.sigma_t_uk_arcmin,
     pl.theta_fwhm_arcmin,
     pl.pol_fac,
+    cmb.phase_grid_count,
+    pl.running_bias_control_alpha_s,
   )
-  const s495Ts = computeCmbFisher95ClTs(
+  const s4Ts = computeCmbFisherMetricsTs(
     omegaTs,
     cmb.chi_star_mpc,
     s4.l_min,
@@ -679,31 +1147,55 @@ function runGate2SteinbergCmbFisher(rust: RustArtifact): void {
     s4.sigma_t_uk_arcmin,
     s4.theta_fwhm_arcmin,
     s4.pol_fac,
+    cmb.phase_grid_count,
+    s4.running_bias_control_alpha_s,
   )
-  const plErrAbs = Math.abs(pl95Ts - pl.a_log_95cl_rayleigh_upper)
-  const s4ErrAbs = Math.abs(s495Ts - s4.a_log_95cl_rayleigh_upper)
-  const plErrRel = plErrAbs / pl95Ts
-  const s4ErrRel = s4ErrAbs / s495Ts
+  const plErrAbs = Math.abs(plTs.a95Rayleigh - pl.a_log_95cl_rayleigh_upper)
+  const s4ErrAbs = Math.abs(s4Ts.a95Rayleigh - s4.a_log_95cl_rayleigh_upper)
+  const plErrRel = plErrAbs / plTs.a95Rayleigh
+  const s4ErrRel = s4ErrAbs / s4Ts.a95Rayleigh
+  const plBayesErr = Math.abs(plTs.phaseMarg95Cl - pl.phase_marginalized_95cl_upper)
+  const s4BayesErr = Math.abs(s4Ts.phaseMarg95Cl - s4.phase_marginalized_95cl_upper)
+  const plRunErr = Math.abs(plTs.runningBiasAHat - pl.running_bias_control_a_hat)
+  const s4RunErr = Math.abs(s4Ts.runningBiasAHat - s4.running_bias_control_a_hat)
 
   const hierarchyOk =
     plErrAbs < 1e-6 &&
     s4ErrAbs < 1e-6 &&
     plErrRel < 2.5e-4 &&
     s4ErrRel < 2.5e-4 &&
+    plBayesErr < 2e-5 &&
+    s4BayesErr < 2e-5 &&
+    plRunErr < 1e-5 &&
+    s4RunErr < 1e-5 &&
     cvl.a_log_95cl_rayleigh_upper < s4.a_log_95cl_rayleigh_upper &&
     s4.a_log_95cl_rayleigh_upper < pl.a_log_95cl_rayleigh_upper &&
     cmb.cmbs4_vs_planck_improvement_factor > 1.5 &&
+    cvl.phase_marginalized_95cl_upper < s4.phase_marginalized_95cl_upper &&
     s4.phase_marginalized_95cl_upper < pl.phase_marginalized_95cl_upper &&
-    pl.phase_profile_95cl_min <= pl.phase_profile_95cl_max &&
-    s4.phase_profile_95cl_min <= s4.phase_profile_95cl_max &&
+    pl.phase_profile_95cl_min <= pl.phase_marginalized_95cl_upper &&
+    pl.phase_marginalized_95cl_upper <= pl.phase_profile_95cl_max &&
+    pl.phase_marginalized_95cl_upper < pl.a_log_95cl_rayleigh_upper &&
+    s4.phase_profile_95cl_min <= s4.phase_marginalized_95cl_upper &&
+    s4.phase_marginalized_95cl_upper <= s4.phase_profile_95cl_max &&
+    s4.phase_marginalized_95cl_upper < s4.a_log_95cl_rayleigh_upper &&
+    cvl.phase_profile_95cl_min <= cvl.phase_marginalized_95cl_upper &&
+    cvl.phase_marginalized_95cl_upper <= cvl.phase_profile_95cl_max &&
     cmb.omega_frequency_scan.length >= 4
 
-  // Exact null control (A_log = 0 -> zero bias & Delta chi^2 = 0) and injected signal recovery
+  // Exact null control (A_log = 0 -> zero bias & Delta chi^2 = 0), smooth spectral-running bias
+  // control (alpha_s = -6.4e-4 -> A_hat well below 95% CL), and injected signal recovery
   const nullAndInjOk =
     pl.null_control_a_hat === 0 &&
     pl.null_control_delta_chi2 === 0 &&
     s4.null_control_a_hat === 0 &&
     s4.null_control_delta_chi2 === 0 &&
+    Math.abs(pl.running_bias_control_alpha_s - -6.4e-4) < 1e-8 &&
+    Math.abs(s4.running_bias_control_alpha_s - -6.4e-4) < 1e-8 &&
+    pl.running_bias_control_a_hat > 0 &&
+    pl.running_bias_control_a_hat < 0.25 * pl.phase_marginalized_95cl_upper &&
+    s4.running_bias_control_a_hat > 0 &&
+    s4.running_bias_control_a_hat < 0.25 * s4.phase_marginalized_95cl_upper &&
     Math.abs(pl.injected_a_hat - pl.injected_a_true) < 1e-5 &&
     Math.abs(s4.injected_a_hat - s4.injected_a_true) < 1e-5 &&
     Math.abs(pl.injected_phi_hat - pl.injected_phi_true) < 1e-5 &&
@@ -713,9 +1205,9 @@ function runGate2SteinbergCmbFisher(rust: RustArtifact): void {
   recordGate(
     'G2',
     'Tier A/B',
-    'Steinberg omega_log CMB Fisher forecast (Planck 2..2500 vs CMB-S4 2..4000), phase marginalization & null control',
+    'Steinberg omega_log CMB Fisher forecast (Planck 2..2500 vs CMB-S4 2..4000), Bayesian phase marginalization, null & running-bias controls',
     rootOk && modPosOk && modesOk && hierarchyOk && nullAndInjOk,
-    `omega_log=${omegaTs.toFixed(6)}; Planck 95%CL=${pl.a_log_95cl_rayleigh_upper.toFixed(5)} (rel err=${plErrRel.toExponential(1)}), CMB-S4 95%CL=${s4.a_log_95cl_rayleigh_upper.toFixed(5)} (${cmb.cmbs4_vs_planck_improvement_factor.toFixed(2)}x tighter); null dChi2=0, injected dChi2 Planck=${pl.injected_delta_chi2.toFixed(1)} -> S4=${s4.injected_delta_chi2.toFixed(1)}`,
+    `omega_log=${omegaTs.toFixed(6)}; Planck Bayes 95%CL=${pl.phase_marginalized_95cl_upper.toFixed(5)} (Ray=${pl.a_log_95cl_rayleigh_upper.toFixed(5)}), CMB-S4 Bayes 95%CL=${s4.phase_marginalized_95cl_upper.toFixed(5)} (${cmb.cmbs4_vs_planck_improvement_factor.toFixed(2)}x tighter); null dChi2=0, running bias A_hat=${pl.running_bias_control_a_hat.toFixed(5)}/${s4.running_bias_control_a_hat.toFixed(5)}`,
   )
 }
 
@@ -749,7 +1241,7 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   for (const mDm of [400, 800, 1500]) {
     const mMed = 2 * mDm
     const s = 4 * mDm * mDm
-    for (const mf of [172.69, 4.18, 1.27]) {
+    for (const mf of [172.6036, 4.186, 1.2729]) {
       const mSqContact = (s * s) / 3 - (4 / 3) * s * (mDm * mDm + mf * mf) + (28 / 3) * mDm * mDm * mf * mf
       const mSqProca = mSqContact + 4 * mDm * mDm * mf * mf * ((1 - s / (mMed * mMed)) ** 2 - 1)
       procaErr = Math.max(procaErr, Math.abs(mSqProca) / (s * s))
@@ -763,7 +1255,9 @@ function runGate3DarkMatter(rust: RustArtifact): void {
     if (0.5 * mu * vMax * vMax * 1e6 >= 500) amgmOk = false
   }
 
-  // 3. Audit all viable 1_omega singlet and 2_omega doublet benchmarks
+  // 3. Audit all viable 1_omega singlet and 2_omega doublet benchmarks with independent TS
+  //    recomputation of (a) Boltzmann freeze-out ODE, (b) Gamma/M width ratio, (c) inelastic_eta,
+  //    and (d) updated LZ-2024 (arXiv:2410.17036) 4.2 tonne-yr SD neutron limit curve.
   assert(dm.viable_benchmarks.length >= 8, 'Expected at least 8 viable DM benchmarks')
   let singletCount = 0
   let doubletCount = 0
@@ -771,6 +1265,9 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   let zeroRecoilCount = 0
   let allViableOk = true
   let maxBullet = 0
+  let maxGammaErr = 0
+  let maxEtaErr = 0
+  let maxLz24Err = 0
 
   for (const bm of dm.viable_benchmarks) {
     if (bm.multiplet === '1_omega_singlet') singletCount += 1
@@ -783,6 +1280,35 @@ function runGate3DarkMatter(rust: RustArtifact): void {
       bm.bullet_sigma_over_m_cm2_g < 1e-12 &&
       bm.bullet_safe === true
 
+    const isVec = bm.portal_kind.includes('vector')
+    const gammaOverMTs = evalZprimeGammaOverMTs(
+      bm.m_med_gev,
+      bm.m_dm_gev,
+      bm.n_fl,
+      bm.g_chi,
+      bm.g_q,
+      bm.g_l,
+      isVec,
+    )
+    const gammaErr = Math.abs(gammaOverMTs - bm.gamma_over_m_zprime) / Math.max(gammaOverMTs, 1e-12)
+    maxGammaErr = Math.max(maxGammaErr, gammaErr)
+
+    const etaTs = bm.inelastic_suppressed
+      ? evalInelasticEtaXe131Ts(bm.m_dm_gev, bm.delta_m_kev)
+      : 1.0
+    const etaErr = Math.abs(etaTs - bm.inelastic_eta)
+    maxEtaErr = Math.max(maxEtaErr, etaErr)
+
+    const lzSdTs = evalLz2024SdNeutronLimitCm2Ts(bm.m_dm_gev)
+    const lzSdErr = Math.abs(lzSdTs - bm.lz2024_sd_limit_cm2) / lzSdTs
+    maxLz24Err = Math.max(maxLz24Err, lzSdErr)
+
+    // Verify coverage by Lean Headline 4 narrow-width hypothesis (massless g_chi <= 1.5 OR
+    // resonant axial g_chi <= 2.5 with 4 m_DM^2 / M^2 >= 3/5)
+    const rDm = (4 * bm.m_dm_gev * bm.m_dm_gev) / (bm.m_med_gev * bm.m_med_gev)
+    const leanWidthCovered =
+      bm.g_q <= 0.18 && bm.n_fl <= 2 && (bm.g_chi <= 1.5 || (!isVec && bm.g_chi <= 2.5 && rDm >= 0.6))
+
     const lhcOk =
       bm.use_s_channel_mediator === true &&
       bm.lhc_dilepton_safe &&
@@ -791,12 +1317,25 @@ function runGate3DarkMatter(rust: RustArtifact): void {
       bm.narrow_width_safe &&
       bm.gamma_over_m_zprime > 0 &&
       bm.gamma_over_m_zprime < 0.15 &&
+      gammaErr < 2e-4 &&
+      leanWidthCovered &&
       bm.lhc_all_safe
 
-    const lzOk = bm.lz2024_safe === true && bm.lz2024_sd_ratio < 1.0 && bm.lz2024_si_ratio < 1.0
-    if (!bm.portal_kind.includes('vector')) {
+    const lzOk =
+      bm.lz2024_safe === true &&
+      bm.lz2024_sd_ratio < 1.0 &&
+      bm.lz2024_si_ratio < 1.0 &&
+      lzSdErr < 2e-4 &&
+      etaErr < 1e-3
+
+    if (!isVec) {
       const sdTs = evalSigmaSdCm2(bm.m_dm_gev, bm.c_a, bm.m_med_gev)
       if (Math.abs(sdTs - bm.sigma_sd_elastic_cm2) / sdTs > 1e-3) allViableOk = false
+      const sdEffTs = sdTs * etaTs
+      const ratioTs = sdEffTs / lzSdTs
+      if (sdEffTs > 0 && Math.abs(ratioTs - bm.lz2024_sd_ratio) > Math.max(2e-6, 2e-3 * ratioTs)) {
+        allViableOk = false
+      }
     }
     if (!relicOk || !bulletMatch || !lhcOk || !lzOk || !bm.collider_and_dm_viable) {
       allViableOk = false
@@ -806,6 +1345,17 @@ function runGate3DarkMatter(rust: RustArtifact): void {
       zeroRecoilCount += 1
     }
   }
+
+  // Independent TS Boltzmann freeze-out ODE recomputation on both axial doublet and vector singlet benchmarks
+  const bmBoltzAx = dm.viable_benchmarks.find((b) => b.label.includes('2w_doublet_tau1_inelastic_Zprime_1600GeV'))
+  const bmBoltzVec = dm.viable_benchmarks.find((b) => b.label.includes('1w_singlet_vector_inelastic_Zprime_2200GeV'))
+  assert(bmBoltzAx !== undefined, 'Missing axial doublet benchmark for TS Boltzmann cross-check')
+  assert(bmBoltzVec !== undefined, 'Missing vector singlet benchmark for TS Boltzmann cross-check')
+  const omegaAxTs = solveBoltzmannOdeTs(bmBoltzAx)
+  const omegaVecTs = solveBoltzmannOdeTs(bmBoltzVec)
+  const boltzAxRelErr = Math.abs(omegaAxTs - bmBoltzAx.omega_dm_h2) / bmBoltzAx.omega_dm_h2
+  const boltzVecRelErr = Math.abs(omegaVecTs - bmBoltzVec.omega_dm_h2) / bmBoltzVec.omega_dm_h2
+  const boltzTsOk = boltzAxRelErr < 1e-2 && boltzVecRelErr < 1e-2
 
   // 4. Audit all 5 excluded negative controls
   const negs = dm.negative_controls_excluded
@@ -817,11 +1367,35 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   const negMono = negs.find((b) => b.label.includes('monojet_excluded'))
 
   const lam13Ts = (PI * Math.log(solveSteinbergLambdaTs()) * M_PL_RED_GEV) / N_13_EXACT
+  const negBaseLzTs = evalLz2024SdNeutronLimitCm2Ts(265.0)
+  const negBaseRatioTs = evalSigmaSdCm2(265.0, 1 / 3, lam13Ts) / negBaseLzTs
+  let negGammaOk = true
+  for (const nb of negs) {
+    if (nb.use_s_channel_mediator) {
+      const gTs = evalZprimeGammaOverMTs(
+        nb.m_med_gev,
+        nb.m_dm_gev,
+        nb.n_fl,
+        nb.g_chi,
+        nb.g_q,
+        nb.g_l,
+        nb.portal_kind.includes('vector'),
+      )
+      if (Math.abs(gTs - nb.gamma_over_m_zprime) / Math.max(gTs, 1e-12) > 2e-4) {
+        negGammaOk = false
+      }
+    }
+    const lzTs = evalLz2024SdNeutronLimitCm2Ts(nb.m_dm_gev)
+    if (Math.abs(lzTs - nb.lz2024_sd_limit_cm2) / lzTs > 2e-4) negGammaOk = false
+  }
   const negOk =
+    negGammaOk &&
     Math.abs(dm.lambda_ir_cusp_d13_gev - lam13Ts) < 1e-2 &&
     negBase !== undefined &&
-    negBase.lz2024_sd_ratio > 3.8 &&
-    negBase.lz2024_sd_ratio < 3.9 &&
+    Math.abs(negBase.lz2024_sd_limit_cm2 - 9.2e-43) / 9.2e-43 < 1e-5 &&
+    negBase.lz2024_sd_ratio > 8.6 &&
+    negBase.lz2024_sd_ratio < 9.0 &&
+    Math.abs(negBase.lz2024_sd_ratio - negBaseRatioTs) < 2e-3 &&
     negBase.lz2024_safe === false &&
     negBase.collider_and_dm_viable === false &&
     neg1wAx !== undefined &&
@@ -857,19 +1431,20 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   recordGate(
     'G3',
     'Tier A/B',
-    'Z_3 x 2T_R stability, Lee-Weinberg Boltzmann ODE, LHC Run-2 monojet/dijet, LZ-2024, XLZD & Bullet Cluster',
+    'Z_3 x 2T_R stability, independent TS Boltzmann ODE, Gamma/M, inelastic_eta, LHC Run-2, LZ-2024, XLZD & Bullet Cluster',
     groupOk &&
       z3Ok &&
       procaErr < 1e-14 &&
       amgmOk &&
       allViableOk &&
+      boltzTsOk &&
       singletCount >= 3 &&
       doubletCount >= 5 &&
       xlzdCount >= 3 &&
       zeroRecoilCount >= 3 &&
       negOk &&
       gridOk,
-    `|2T_R|=24, Proca err=${procaErr.toExponential(1)}; ${dm.viable_benchmarks.length} viable (${singletCount} 1_w, ${doubletCount} 2_w, ${xlzdCount} XLZD, ${zeroRecoilCount} zero-recoil) all |Omega h^2 - 0.1200| <= 0.0012; 5/5 neg controls excluded (incl. pure monojet); grid=${grid.lhc_and_lz2024_safe_planck_points}/${grid.planck_band_points} safe; max Bullet=${maxBullet.toExponential(1)} cm^2/g`,
+    `|2T_R|=24; TS-Rust Boltz err=${Math.max(boltzAxRelErr, boltzVecRelErr).toExponential(1)}, Gamma/M err=${maxGammaErr.toExponential(1)}, eta err=${maxEtaErr.toExponential(1)}, LZ24 err=${maxLz24Err.toExponential(1)}; ${dm.viable_benchmarks.length} viable (${singletCount} 1_w, ${doubletCount} 2_w, ${xlzdCount} XLZD, ${zeroRecoilCount} zero-recoil); 5/5 neg controls excluded (base 885GeV LZ24=${negBase?.lz2024_sd_ratio.toFixed(2)}x); max Bullet=${maxBullet.toExponential(1)} cm^2/g`,
   )
 }
 
@@ -931,13 +1506,53 @@ function runGate4EntropyAndUnimodular(rust: RustArtifact): void {
 
   const epInf = mustAt(epochs, 0, 'inflation')
   const epCmb = mustAt(epochs, 4, 'cmb')
+  const epNow = mustAt(epochs, 5, 'present_z0')
   const epDs = mustAt(epochs, 6, 'future_ds')
+
+  // Verify explicit dual-volume radiation entropy reporting (no silent mid-table volume switch)
+  let radDualOk =
+    epInf.instantaneous_hubble_rad_entropy === 0 &&
+    epInf.present_comoving_patch_rad_entropy === 0 &&
+    epDs.instantaneous_hubble_rad_entropy === 0
+  for (let i = 1; i <= 5; i += 1) {
+    const ep = mustAt(epochs, i, `epoch ${i}`)
+    if (!(ep.instantaneous_hubble_rad_entropy > 0 && ep.present_comoving_patch_rad_entropy > 0)) {
+      radDualOk = false
+    }
+    if (i >= 2) {
+      const prev = mustAt(epochs, i - 1, `epoch ${i - 1}`)
+      if (!(ep.instantaneous_hubble_rad_entropy > prev.instantaneous_hubble_rad_entropy)) {
+        radDualOk = false
+      }
+    }
+    if (
+      Math.abs(ep.present_comoving_patch_rad_entropy - epNow.present_comoving_patch_rad_entropy) /
+        epNow.present_comoving_patch_rad_entropy >
+      1e-5
+    ) {
+      radDualOk = false
+    }
+  }
+  if (
+    Math.abs(epNow.instantaneous_hubble_rad_entropy - epNow.present_comoving_patch_rad_entropy) /
+      epNow.present_comoving_patch_rad_entropy >
+    1e-5
+  ) {
+    radDualOk = false
+  }
+  const smbhNoteOk =
+    ent.present_smbh_entropy_reference_log10 > 103.0 &&
+    ent.present_smbh_entropy_reference_log10 < 106.0 &&
+    ent.smbh_dominance_note.includes('104')
+
   const scalesOk =
     ent.strictly_monotone_horizon_entropy === true &&
     epInf.log10_horizon_entropy > 11.0 &&
     epInf.log10_horizon_entropy < 14.0 &&
-    epCmb.log10_matter_radiation_entropy > 87.0 &&
-    epCmb.log10_matter_radiation_entropy < 90.0 &&
+    epCmb.log10_present_comoving_patch_rad_entropy > 87.0 &&
+    epCmb.log10_present_comoving_patch_rad_entropy < 90.0 &&
+    epCmb.log10_instantaneous_hubble_rad_entropy > 81.0 &&
+    epCmb.log10_instantaneous_hubble_rad_entropy < 86.0 &&
     epDs.log10_horizon_entropy > 121.0 &&
     epDs.log10_horizon_entropy < 124.0 &&
     ent.total_horizon_entropy_growth_decades > 110.0
@@ -945,9 +1560,9 @@ function runGate4EntropyAndUnimodular(rust: RustArtifact): void {
   recordGate(
     'G4',
     'Tier A/B',
-    'Unimodular Lambda_int invariance & 7-epoch cosmic entropy trajectory (10^12 -> 10^88 -> 10^122)',
-    unimodErrTs < 1e-14 && nonUnimodOk && shMatchErr < 1e-5 && monotoneOk && scalesOk,
-    `unimodular err=${unimodErrTs.toExponential(1)} (GR shift=4x); S_H: inf=10^${epInf.log10_horizon_entropy.toFixed(2)} -> CMB S_rad=10^${epCmb.log10_matter_radiation_entropy.toFixed(2)} -> dS=10^${epDs.log10_horizon_entropy.toFixed(2)} (+${ent.total_horizon_entropy_growth_decades.toFixed(2)} decades, monotone=${String(monotoneOk)})`,
+    'Unimodular Lambda_int invariance & 7-epoch cosmic entropy trajectory (dual radiation volumes + SMBH z=0 dominance)',
+    unimodErrTs < 1e-14 && nonUnimodOk && shMatchErr < 1e-5 && monotoneOk && radDualOk && smbhNoteOk && scalesOk,
+    `unimodular err=${unimodErrTs.toExponential(1)} (GR shift=4x); S_H: inf=10^${epInf.log10_horizon_entropy.toFixed(2)} -> CMB S_rad(patch/H)=10^${epCmb.log10_present_comoving_patch_rad_entropy.toFixed(2)}/10^${epCmb.log10_instantaneous_hubble_rad_entropy.toFixed(2)} -> SMBH=10^${ent.present_smbh_entropy_reference_log10.toFixed(1)} -> dS=10^${epDs.log10_horizon_entropy.toFixed(2)} (+${ent.total_horizon_entropy_growth_decades.toFixed(2)} decades)`,
   )
 }
 
@@ -971,7 +1586,8 @@ function runGate5FailClosedAndTierC(rust: RustArtifact, allowSmoke: boolean): vo
     st.cmb_fisher_4x4_inv_max_err < 1e-12 &&
     st.cmb_null_control_max_dchi2 === 0 &&
     st.proca_swave_pole_cancellation_err < 1e-14 &&
-    st.boltzmann_bdf2_step_conv_rel_err < 5e-3 &&
+    st.boltzmann_bdf2_step_conv_rel_err < 1e-3 &&
+    st.thermal_quadrature_conv_rel_err < 1e-4 &&
     st.unimodular_vac_shift_max_err < 1e-14 &&
     Math.abs(st.non_unimodular_gr_trace_shift_factor - 4.0) < 1e-3 &&
     st.bekenstein_hubble_saturation_max_err < 1e-14
@@ -998,7 +1614,7 @@ function runGate5FailClosedAndTierC(rust: RustArtifact, allowSmoke: boolean): vo
     'Tier A/C',
     `Fail-closed mode check (mode=${rust.mode}, allowSmoke=${String(allowSmoke)}), self-tests & Tier-C honesty`,
     modeOk && selfTestsOk && citationsOk && tierCOk,
-    `10/10 Rust self-tests pass (ODE conv=${st.inflation_ode_step_conv_err.toExponential(1)}, BDF2 conv=${st.boltzmann_bdf2_step_conv_rel_err.toExponential(1)}, Fisher inv=${st.cmb_fisher_4x4_inv_max_err.toExponential(1)}); Tier-C explicitly marks V(phi), Lambda_int, A_log, Past Hypothesis open`,
+    `11/11 Rust self-tests pass (ODE conv=${st.inflation_ode_step_conv_err.toExponential(1)}, BDF2 conv=${st.boltzmann_bdf2_step_conv_rel_err.toExponential(1)}, quad conv=${st.thermal_quadrature_conv_rel_err.toExponential(1)}, Fisher inv=${st.cmb_fisher_4x4_inv_max_err.toExponential(1)}); Tier-C explicitly marks V(phi), Lambda_int, A_log, Past Hypothesis open`,
   )
 }
 
@@ -1033,7 +1649,7 @@ function stripLeanComments(src: string): string {
   return out
 }
 
-function runGate6LeanHygieneAndResources(): void {
+function runGate6LeanHygieneAndResources(rawJson: string): void {
   assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
   const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
@@ -1081,7 +1697,8 @@ function runGate6LeanHygieneAndResources(): void {
   )
   assert(/Tier C/.test(leanRaw), 'Missing explicit Tier C honesty boundary in Lean header')
 
-  // Open-source hygiene scan across Lean, Rust, and TS sources (split regexes avoid self-match)
+  // Open-source & timeless-naming hygiene scan across Lean, Rust, TS, and JSON artifact
+  // (split regexes avoid self-matching inside this source file)
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
   const privatePatterns: readonly (readonly [string, RegExp])[] = [
@@ -1095,11 +1712,20 @@ function runGate6LeanHygieneAndResources(): void {
     ['dev-host', new RegExp('\\b' + 'lap' + 'top\\b', 'i')],
     ['cwd-call', new RegExp('proc' + 'ess\\.' + 'cwd')],
     ['prng-call', new RegExp('Ma' + 'th\\.' + 'ran' + 'dom')],
+    ['timeless-frontier', new RegExp('fron' + 'tier11', 'i')],
+    ['timeless-p-tag', new RegExp('-p' + '11-', 'i')],
+    ['timeless-f-tag', new RegExp('\\bf' + '11\\b', 'i')],
+    ['timeless-phase', new RegExp('Pha' + 'se\\s+11\\b', 'i')],
+    ['timeless-track', new RegExp('Tra' + 'ck\\s+11', 'i')],
+    ['timeless-wp', new RegExp('\\bW' + 'P-\\d', 'i')],
+    ['timeless-subtrack', new RegExp('\\b11' + '[A-H]\\b')],
+    ['allcaps-vibe', new RegExp('\\bVI' + 'BE\\b')],
   ]
   const scanned: readonly (readonly [string, string])[] = [
     ['InflationDarkMatterCosmo.lean', leanRaw],
     ['inflation-dm-cosmo-rust/src/main.rs', rustRaw],
     ['test/verify/inflation-dm-cosmo.ts', verifierRaw],
+    ['results-json', rawJson],
   ]
   for (const [fileLabel, content] of scanned) {
     for (const [ruleLabel, re] of privatePatterns) {
@@ -1116,15 +1742,19 @@ function runGate6LeanHygieneAndResources(): void {
   recordGate(
     'G6',
     'Tier A',
-    'Lean 4.35.0 hygiene (6 theorems), open-source token audit across Lean/Rust/TS & resource budget',
+    'Lean 4.35.0 hygiene (6 theorems), open-source & timeless-naming audit across Lean/Rust/TS/JSON & resource budget',
     true,
-    `6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs, 0 private-token/PRNG/cwd leaks across Lean+Rust+TS, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs, 0 private-token/timeless/allcaps/PRNG/cwd leaks across Lean+Rust+TS+JSON, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
   )
 }
 
 function main(): void {
   const cli = parseCli()
   assert(existsSync(cli.jsonPath), `Missing Rust JSON artifact: ${cli.jsonPath}`)
+  assert(
+    statSync(cli.jsonPath).isFile(),
+    `Rust JSON artifact path must be a regular file (got directory or non-file): ${cli.jsonPath}`,
+  )
   const raw = readFileSync(cli.jsonPath, 'utf8')
 
   // Strict raw JSON checks for negative zero (-0.0 / -0.000000) and non-finite tokens (NaN / Infinity)
@@ -1141,7 +1771,7 @@ function main(): void {
   runGate3DarkMatter(rust)
   runGate4EntropyAndUnimodular(rust)
   runGate5FailClosedAndTierC(rust, cli.allowSmoke)
-  runGate6LeanHygieneAndResources()
+  runGate6LeanHygieneAndResources(raw)
 
   const totalMs = performance.now() - START_MS
   const rssMb = process.memoryUsage().rss / (1024 * 1024)

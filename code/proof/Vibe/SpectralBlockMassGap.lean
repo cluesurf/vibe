@@ -36,14 +36,15 @@ algebraicity Tier-C boundaries.
      polynomials `P(x) = a_4 x^4 + a_3 x^3 + a_2 x^2 + a_1 x + a_0` on any rational bracket
      `[L, U]` (`L ≤ U : ℚ`), instantiated on shifted degree-2, degree-3, and degree-4 algebraic
      candidates strictly excluded from `[11.441928, 11.443219]`.
-  2. `Vibe.SpectralBlockMassGap.thm_sbm_depth8_schur_and_rayleigh_contraction`:
+  2. `Vibe.SpectralBlockMassGap.thm_sbm_nested_schur_and_rayleigh_contraction`:
      Exact nested Cartier-Foata quotient lumpability Schur pullback (`U_{k+1} ≤ U_k`), nested
      finite-support Rayleigh-Ritz lower-bound monotonicity (`L_k ≤ L_{k+1} ≤ ρ`), strict bracket
      contraction (`U' - L' < U - L`), and exact `λ_gap = 1 - ρ / 24` interval translation,
      instantiated on the `{3,4,3,4}` Depth-3 -> Depth-6 -> Depth-7 / 3-step ladder.
   3. `Vibe.SpectralBlockMassGap.thm_sbm_two_plaquette_block_dobrushin_lift`:
      General multi-link block Dobrushin uniqueness, `n`-step matrix-power geometric decay
-     `c_n ≤ α_block^n`, uniform finite-horizon susceptibility bound `< 1 / (1 - α_block)`,
+     `c_n ≤ α_block^n`, internal block-gap Poincaré floor `0 < 1 / λ_B B ≤ 1 / λ_min`, uniform
+     finite-horizon block susceptibility bound `(1 / λ_B B) * ∑_{k=0}^{N-1} α_block^k < (1 / λ_min) / (1 - α_block)`,
      weighted block contraction lift, and exact physical mass gap
      `m_block = -ln(α_block) / R_block > 0` satisfying `α_block^n = exp(-m_block * n * R_block)`.
   4. `Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement`:
@@ -51,14 +52,16 @@ algebraicity Tier-C boundaries.
      has zero direct cross-triangle coupling (`s_1 · s_2 = -1`, `|z_1 - z_2|^2 = 6 ≠ 2`), reducing
      1D-axial leading-order external valence from `4 + 4√7` (`Vibe.D4MassGap.mgLambda11`) strictly
      down to exact integer `12`, together with exact rational contraction certificates (`≤ 995/1000 < 1`)
-     strictly past `SU(2) > 0.277274` (at `β = 285/1000`, `> 3× β_BE`) and `SU(3) > 0.546000`
-     (at `β = 5635/10000`, `> 2.65× β_BE`).
+     strictly past `SU(2) > 0.277274` (at `β = 285/1000`, `α_13 ≤ 7/200`, `> 3× β_BE`) and
+     `SU(3) > 0.546000` (at `β = 5635/10000`, `α_13 ≤ 41/1000 = 0.041`, `> 2.65× β_BE`).
   5. `Vibe.SpectralBlockMassGap.thm_sbm_nonplaquette_peierls_loop_envelope`:
      Root-derived 4D `D_4` minimal planar 4-link loop (`16` rhombuses + `6` squares = `22` / edge,
-     `66` incidences) and minimal planar `A_2` 6-link hexagon (`8` / edge, `40` incidences) counts,
-     general quantitative Dobrushin stability radius `ε_* = (1 - α_0) / (K_4 + K_6) > 0` and
-     Peierls surface-tension survival criterion under non-plaquette perturbations `|c_4| ≤ ε_4, |c_6| ≤ ε_6`,
-     instantiated explicitly for `SU(2)` and `SU(3)` diamond margins.
+     `66` incidences = `4` internal to the diamond + `62` external) and minimal planar `A_2` 6-link
+     hexagon (`8` / edge, `40` incidences = `0/1` internal + `40/39` external) counts, exact
+     non-symmetric Collatz-Wielandt Perron weight-ratio (`w_max / w_min`) matrix perturbation bound,
+     general quantitative Dobrushin stability radius `ε_* = (1 - α_0) / (K_4 + K_6) > 0` and Peierls
+     surface-tension survival criterion under non-plaquette perturbations `|c_4| ≤ ε_4, |c_6| ≤ ε_6`,
+     instantiated explicitly at `B_amp = 14/10` for `SU(2)` and `SU(3)` diamond margins.
   6. `Vibe.SpectralBlockMassGap.thm_sbm_tier_c_clay_continuum_and_rho_boundary`:
      Formal Tier-C boundary proving (i) every finite-`β` Dobrushin/polymer threshold `β_* < ∞`
      keeps asymptotic-freedom spacing `a_RG(β) = Λ^{-1} exp(-β / (2 b_0))` strictly bounded away
@@ -67,17 +70,37 @@ algebraicity Tier-C boundaries.
      infinitely many quadratic irrationals, and witnesses from any pair of dense complementary subsets
      of `ℝ`, never deciding exact algebraicity vs transcendence of `ρ({3,4,3,4})`.
 
-- **Tier B (External Multi-Core Exact-Arithmetic Rust Engine):**
-  Depth-7 Nagnibeda-Schur (`10,483,005` states), 3-step Cartier-Foata Rayleigh-Ritz (`557,197` quad
-  orbits), height-bounded degree `≤ 4` census, `SU(2)` global chordal `W_1` interval proof, and
-  `SU(3)` `K = 2` Peter-Weyl Schur-complement Cholesky certification are computed deterministically
-  in `code/compute/frontiers/spectral-block-massgap-rust/` and independently audited in
+- **Tier B (External Multi-Core Rust Engine & Outward-Rounded IEEE-754 Verification):**
+  Depth-7 Nagnibeda-Schur (`10,483,005` states) and 3-step Cartier-Foata Rayleigh-Ritz (`557,197`
+  quad orbits) exact BigUint certificates, height-bounded degree `≤ 4` algebraic root census,
+  outward-rounded IEEE-754 floating-point `SU(2)` global chordal `W_1` interval certification and
+  `SU(3)` `K = 2` Peter-Weyl Schur-complement Cholesky certification, and the perturbed `11 × 11`
+  diamond-block Collatz-Wielandt audit are computed deterministically in
+  `code/compute/frontiers/spectral-block-massgap-rust/` and independently audited in
   `test/verify/spectral-block-massgap.ts`.
 
 - **Tier C (Honest Open Boundary):**
   (i) Unconditional continuum scaling limit `β → ∞` (`a → 0⁺`) of 4D `SU(N)` Yang-Mills mass gap
   (Clay Millennium problem) remains open; (ii) exact closed-form algebraicity vs transcendence of
   `ρ({3,4,3,4})` remains open.
+
+## External Analytic / Measure-Theoretic Bridges Not Formalized in Lean
+
+Mirroring `Vibe.D4MassGap`, the following continuum, measure-theoretic, and operator-theoretic
+bridges lie outside the Lean kernel above and are NOT claimed as machine-checked inside Lean:
+- Compact Lie groups `SU(2)` and `SU(3)`, Haar measure integration, and continuous-spin lattice
+  Gibbs conditional kernels on infinite 4D `D_4`;
+- Osterwalder-Seiler measure-theoretic reflection positivity and transfer-matrix / Hilbert-space
+  spectral reconstruction of the physical mass gap;
+- The infinite-lattice block Dobrushin `W_1` uniqueness and covariance-decay theorem converting the
+  finite-block contraction matrix `C_off` and internal block Poincaré bounds `λ_B ≥ λ_min > 0` into
+  exponential decay of correlations for local observables;
+- Continuous-domain `SU(2)` 3-region global chordal `W_1` integral inequalities and `SU(3)` `K = 2`
+  Peter-Weyl Witten-Laplacian Schur-complement, Rouché-tail, and Cholesky spectral-gap bounds
+  (verified externally in outward-rounded IEEE-754 interval arithmetic in Tier B);
+- Infinite-volume `ℓ^2(W(Γ_24))` operator-norm equivalence between finite Cartier-Foata
+  Nagnibeda-Schur quotient weights and `‖T_{Γ_24}‖_{2→2}`, and the continuum `β → ∞` (`a → 0⁺`)
+  4D Yang-Mills scaling limit (Tier C).
 -/
 
 set_option autoImplicit false
@@ -417,7 +440,7 @@ noncomputable def spectralGap24 (ρ : ℝ) : ℝ :=
        Depth-6 (`[11.441928, 11.443219]`) -> Depth-7/3-step (`[11.442239, 11.443100]`) strictly
        nests and shrinks width (`0.014981 > 0.001291 > 0.000861`), certifying
        `0.523204 < spectralGap24 ρ < 0.523241` for every `ρ ∈ [11.442239, 11.443100]`. -/
-theorem thm_sbm_depth8_schur_and_rayleigh_contraction :
+theorem thm_sbm_nested_schur_and_rayleigh_contraction :
     (∀ {n m : Nat} (M_c : Fin n → Fin n → ℝ) (M_f : Fin m → Fin m → ℝ)
       (π : Fin m → Fin n) (w : Fin n → ℝ) (U_k : ℝ),
       (∀ i : Fin m, ∀ c : Fin n,
@@ -537,6 +560,17 @@ private theorem sbm_geomPartialSum_mul (q : ℝ) (N : Nat) :
     rw [add_mul, ih]
     ring
 
+private theorem sbm_geomPartialSum_nonneg {q : ℝ} (hq : 0 ≤ q) (N : Nat) :
+    0 ≤ geomPartialSumReal q N := by
+  induction N with
+  | zero =>
+    unfold geomPartialSumReal
+    exact le_refl 0
+  | succ k ih =>
+    unfold geomPartialSumReal
+    have hPow : 0 ≤ q ^ k := pow_nonneg hq k
+    linarith
+
 private theorem sbm_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
     (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (_hwNN : ∀ i, 0 ≤ w i)
     (α : ℝ) (hαNN : 0 ≤ α)
@@ -585,15 +619,16 @@ private theorem sbm_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
         _ = α ^ (k + 1) * w i := by ring
 
 /-- **Headline Theorem 3 (General Multi-Link Block Dobrushin Uniqueness & Mass-Gap Lift):**
-    For ANY finite block partition `Fin M` (`M : Nat`), internal spectral gaps `λ_B > 0`,
+    For ANY finite block partition `Fin M` (`M : Nat`), internal spectral gaps `λ_B B ≥ λ_min > 0`,
     nonnegative inter-block interaction matrix `C : Fin M → Fin M → ℝ`, spatial block interaction
     radius `R_block > 0`, and strict Dobrushin contraction constant `0 < α_block < 1`:
     1. **Unweighted Block Dobrushin Contraction & Exponential Decay:** If
        `∀ B, ∑_{B' ≠ B} C(B, B') ≤ α_block < 1`, then `1 - α_block > 0`, every block admits a
-       finite internal Poincaré constant `0 < 1 / λ_B B`, every `n`-step power of `blockOffDiag C`
-       is nonnegative with row-sum and entrywise geometric decay
-       `c_n(B, B') ≤ ∑_{B''} c_n(B, B'') ≤ α_block ^ n`, the finite-horizon susceptibility
-       satisfies `geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) < 1 / (1 - α_block)`,
+       uniformly bounded internal Poincaré constant `0 < 1 / λ_B B ≤ 1 / λ_min`, every `n`-step
+       power of `blockOffDiag C` is nonnegative with row-sum and entrywise geometric decay
+       `c_n(B, B') ≤ ∑_{B''} c_n(B, B'') ≤ α_block ^ n`, the finite-horizon block susceptibility
+       satisfies `geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) < 1 / (1 - α_block)`
+       and `(1 / λ_B B) * geomPartialSumReal α_block N < (1 / λ_min) / (1 - α_block)`,
        and the physical mass gap `m_block = -Real.log α_block / R_block` satisfies `0 < m_block`
        with exact exponential decay `c_n(B, B') ≤ Real.exp (-m_block * (n * R_block))`.
     2. **Weighted Block Dobrushin Contraction:** For any strictly positive weight vector
@@ -601,15 +636,16 @@ private theorem sbm_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
        every `n`-step matrix power obeys `∑_{B'} C_off^n(B, B') w B' ≤ α_block^n * w B` and
        entrywise `C_off^n(B, B') ≤ (w B / w B') * Real.exp (-m_block * (n * R_block))`. -/
 theorem thm_sbm_two_plaquette_block_dobrushin_lift :
-    (∀ {M : Nat} (C : Fin M → Fin M → ℝ) (lamB : Fin M → ℝ) (α_block R_block : ℝ),
+    (∀ {M : Nat} (C : Fin M → Fin M → ℝ) (lamB : Fin M → ℝ) (lam_min α_block R_block : ℝ),
       0 < R_block →
-      (∀ B : Fin M, 0 < lamB B) →
+      0 < lam_min →
+      (∀ B : Fin M, lam_min ≤ lamB B) →
       (∀ B B' : Fin M, 0 ≤ C B B') →
       0 < α_block → α_block < 1 →
       (∀ B : Fin M, (∑ B' : Fin M, blockOffDiag C B B') ≤ α_block) →
       let m_block : ℝ := -Real.log α_block / R_block
       0 < 1 - α_block ∧
-      (∀ B : Fin M, 0 < 1 / lamB B) ∧
+      (∀ B : Fin M, 0 < 1 / lamB B ∧ 1 / lamB B ≤ 1 / lam_min) ∧
       0 < m_block ∧
       (∀ (n : Nat) (B : Fin M),
         (∀ B' : Fin M, 0 ≤ blockMatPow (blockOffDiag C) n B B') ∧
@@ -617,9 +653,10 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
         (∀ B' : Fin M, blockMatPow (blockOffDiag C) n B B' ≤ α_block ^ n) ∧
         (∀ B' : Fin M, blockMatPow (blockOffDiag C) n B B' ≤
           Real.exp (-m_block * ((n : ℝ) * R_block)))) ∧
-      (∀ N : Nat,
+      (∀ (N : Nat) (B : Fin M),
         geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) ∧
-        geomPartialSumReal α_block N < 1 / (1 - α_block))) ∧
+        geomPartialSumReal α_block N < 1 / (1 - α_block) ∧
+        (1 / lamB B) * geomPartialSumReal α_block N < (1 / lam_min) / (1 - α_block))) ∧
     (∀ {M : Nat} (C : Fin M → Fin M → ℝ) (w : Fin M → ℝ) (α_block R_block : ℝ),
       0 < R_block →
       (∀ B : Fin M, 0 < w B) →
@@ -640,9 +677,18 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
     · simp only [h, ↓reduceIte]; norm_num
     · simp only [h, ↓reduceIte]; exact hC B B'
   refine ⟨?_, ?_⟩
-  · intro M C lamB α_block R_block hR hLam hC hαPos hαLt1 hRow m_block
+  · intro M C lamB lam_min α_block R_block hR hLamMin hLam hC hαPos hαLt1 hRow m_block
     have h1mPos : 0 < 1 - α_block := by linarith
     have h1mNe : 1 - α_block ≠ 0 := ne_of_gt h1mPos
+    have hLamBPos : ∀ B : Fin M, 0 < lamB B := fun B => lt_of_lt_of_le hLamMin (hLam B)
+    have hInvLamMinPos : 0 < 1 / lam_min := div_pos one_pos hLamMin
+    have hInvLe : ∀ B : Fin M, 1 / lamB B ≤ 1 / lam_min := by
+      intro B
+      rw [le_div_iff₀ hLamMin]
+      have h1 : (1 / lamB B) * lamB B = 1 := by field_simp [ne_of_gt (hLamBPos B)]
+      have h2 : (1 / lamB B) * lam_min ≤ (1 / lamB B) * lamB B :=
+        mul_le_mul_of_nonneg_left (hLam B) (le_of_lt (div_pos one_pos (hLamBPos B)))
+      linarith
     have hLogNeg : Real.log α_block < 0 := sbm_log_neg_of_pos_lt_one hαPos hαLt1
     have hmPos : 0 < m_block := div_pos (by linarith) hR
     have hPowExp := sbm_pow_eq_exp_neg_mass hαPos hR
@@ -652,7 +698,7 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
       exact hRow B
     have hW := sbm_blockMatPow_weighted (blockOffDiag C) (hOffNN C hC) (fun _ => 1)
       (fun _ => by norm_num) α_block (le_of_lt hαPos) hRowW
-    refine ⟨h1mPos, fun B => div_pos one_pos (hLam B), hmPos, ?_, ?_⟩
+    refine ⟨h1mPos, fun B => ⟨div_pos one_pos (hLamBPos B), hInvLe B⟩, hmPos, ?_, ?_⟩
     · intro n B
       have hNB := hW n B
       have hSumLe : (∑ B' : Fin M, blockMatPow (blockOffDiag C) n B B') ≤ α_block ^ n := by
@@ -673,7 +719,7 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
         rw [← hArg]
         exact hE
       linarith [hEntryLe B']
-    · intro N
+    · intro N B
       have hForm : geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) := by
         have hMul := sbm_geomPartialSum_mul α_block N
         exact (eq_div_iff h1mNe).mpr hMul
@@ -682,7 +728,19 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
         have hPowPos : 0 < α_block ^ N := pow_pos hαPos N
         have hCancel : (1 / (1 - α_block)) * (1 - α_block) = 1 := by field_simp [h1mNe]
         linarith
-      exact ⟨hForm, hStrict⟩
+      have hGeomNN : 0 ≤ geomPartialSumReal α_block N :=
+        sbm_geomPartialSum_nonneg (le_of_lt hαPos) N
+      have hStep1 : (1 / lamB B) * geomPartialSumReal α_block N ≤
+          (1 / lam_min) * geomPartialSumReal α_block N := by
+        rw [mul_comm (1 / lamB B) (geomPartialSumReal α_block N),
+            mul_comm (1 / lam_min) (geomPartialSumReal α_block N)]
+        exact mul_le_mul_of_nonneg_left (hInvLe B) hGeomNN
+      have hStep2 : (1 / lam_min) * geomPartialSumReal α_block N <
+          (1 / lam_min) * (1 / (1 - α_block)) :=
+        mul_lt_mul_of_pos_left hStrict hInvLamMinPos
+      have hRhsEq : (1 / lam_min) * (1 / (1 - α_block)) = (1 / lam_min) / (1 - α_block) := by
+        ring
+      exact ⟨hForm, hStrict, by linarith⟩
   · intro M C w α_block R_block hR hw hC hαPos hαLt1 hRow m_block
     have hLogNeg : Real.log α_block < 0 := sbm_log_neg_of_pos_lt_one hαPos hαLt1
     have hmPos : 0 < m_block := div_pos (by linarith) hR
@@ -783,7 +841,7 @@ private theorem sbm_su2_diamond_cert :
 
 private theorem sbm_su3_diamond_cert :
     let c : ℚ := 709 / 10000
-    let a13 : ℚ := 1 / 25
+    let a13 : ℚ := 41 / 1000
     0 < 1 - c * c ∧ 0 < diamDelta0 c a13 ∧ 0 < diamDenomR0 c a13 ∧ 0 < diamDeltaP c a13 ∧
     diamGUU c a13 * 108 + diamGUR c a13 * 100 ≤ (995 / 1000 : ℚ) * 108 ∧
     diamGRU c a13 * 108 + diamGRR c a13 * 100 ≤ (995 / 1000 : ℚ) * 100 := by
@@ -802,10 +860,10 @@ private theorem sbm_su3_diamond_cert :
        with `(w_U, w_R) = (107, 100)` contracts strictly below `995/1000 < 1`, certifying
        `0.277274 < 0.285` and `0.285 > 3 * (1 / (4 √7))` (`> 3.01× β_BE^{SU(2)}`).
     3. **Exact Rational `SU(3)` Contraction Strictly Past `0.546000`:** At
-       `β_SU3 = 5635/10000 = 0.5635` (`c = 709/10000`, `α_13 ≤ 1/25 = 0.040`), the weighted
-       2-plaquette diamond matrix with `(w_U, w_R) = (108, 100)` contracts strictly below
-       `995/1000 < 1`, certifying `0.546000 < 0.5635` and
-       `0.5635 > (265/100) * (9 / (16 √7))` (`> 2.65× β_BE^{SU(3)}`). -/
+       `β_SU3 = 5635/10000 = 0.5635` (`c = 709/10000`, `α_13 ≤ 41/1000 = 0.041`, strictly above
+       the certified anchor upper bound `0.04054743`), the weighted 2-plaquette diamond matrix with
+       `(w_U, w_R) = (108, 100)` contracts strictly below `995/1000 < 1`, certifying
+       `0.546000 < 0.5635` and `0.5635 > (265/100) * (9 / (16 √7))` (`> 2.65× β_BE^{SU(3)}`). -/
 theorem thm_sbm_su2_su3_block_threshold_improvement :
     (d4Roots.all (fun r =>
       (d4Roots.filter (fun s1 => dot4 r s1 == 1)).length == 8 &&
@@ -829,9 +887,9 @@ theorem thm_sbm_su2_su3_block_threshold_improvement :
         (995 / 1000 : ℚ) * 100 ∧
       (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < (285 / 1000 : ℝ)) ∧
     ((546000 / 1000000 : ℚ) < (5635 / 10000 : ℚ) ∧
-      diamGUU (709 / 10000) (1 / 25) * 108 + diamGUR (709 / 10000) (1 / 25) * 100 ≤
+      diamGUU (709 / 10000) (41 / 1000) * 108 + diamGUR (709 / 10000) (41 / 1000) * 100 ≤
         (995 / 1000 : ℚ) * 108 ∧
-      diamGRU (709 / 10000) (1 / 25) * 108 + diamGRR (709 / 10000) (1 / 25) * 100 ≤
+      diamGRU (709 / 10000) (41 / 1000) * 108 + diamGRR (709 / 10000) (41 / 1000) * 100 ≤
         (995 / 1000 : ℚ) * 100 ∧
       (265 / 100 : ℝ) * (9 / (16 * Real.sqrt 7)) < (5635 / 10000 : ℝ)) := by
   have hS7Pos : 0 < Real.sqrt 7 := Real.sqrt_pos.mpr (by norm_num)
@@ -873,41 +931,60 @@ theorem thm_sbm_su2_su3_block_threshold_improvement :
 /-- Root-derived minimal non-plaquette loop counts on 4D `D_4` per edge `r_0 = (1, 1, 0, 0)`:
     `8` roots `s` with `r_0 · s = 1` (`16` planar 60/120 rhombuses + `8` planar `A_2` hexagons) and
     `6` roots `s` with `r_0 · s = 0` (`6` orthogonal squares), giving `22` minimal planar 4-loops
-    (`66` other-link incidences) and `8` minimal planar 6-link hexagons (`40` other-link incidences). -/
+    (`66` other-link incidences = `4` internal diamond incidences + `62` external) and `8` minimal
+    planar 6-link hexagons (`40` other-link incidences = `1` internal perimeter incidence + `39` external). -/
 private theorem sbm_d4_nonplaquette_loop_counts :
     let r0 : Vec4 := (1, 1, 0, 0)
     d4Roots.contains r0 = true ∧
     (d4Roots.filter (fun s => dot4 r0 s == 1)).length = 8 ∧
     (d4Roots.filter (fun s => dot4 r0 s == 0)).length = 6 ∧
-    2 * 8 + 6 = 22 ∧ 3 * 22 = 66 ∧ 5 * 8 = 40 := by
+    2 * 8 + 6 = 22 ∧ 3 * 22 = 66 ∧ 5 * 8 = 40 ∧
+    66 - 4 = 62 ∧ 40 - 1 = 39 := by
   decide
 
 /-- **Headline Theorem 5 (Non-Plaquette 4-Link & 6-Link Wilson-Loop Peierls / Dobrushin Envelope):**
     1. **Exact `D_4` Non-Plaquette Loop Incidences:** Directly from `d4Roots`, every `D_4` edge
        lies in `16` planar 60°/120° rhombuses and `6` orthogonal squares (`22` minimal planar
-       4-link loops, `66` other-link incidences) plus `8` minimal planar `A_2` 6-link hexagons
-       (`40` other-link incidences).
-    2. **Quantitative Dobrushin Stability Disk:** Given unperturbed block contraction `0 < α_0 < 1`,
-       effective 4-link and 6-link sensitivity constants `K_4 > 0, K_6 > 0`, and spatial range
-       `R_eff > 0`, the stability radius `ε_* = (1 - α_0) / (K_4 + K_6)` is strictly positive, and
-       for EVERY non-plaquette perturbation `(c_4, c_6)` with `|c_4| ≤ ε_4`, `|c_6| ≤ ε_6`,
+       4-link loops, `66` other-link incidences = `4` internal to the 2-plaquette diamond + `62`
+       external) plus `8` minimal planar `A_2` 6-link hexagons (`40` other-link incidences = `1`
+       internal perimeter incidence + `39` external).
+    2. **Non-Symmetric Collatz-Wielandt Weight-Ratio Perturbation Lemma:** For ANY finite `M`,
+       unperturbed matrix `G_0` certified by positive Perron weights `0 < w_min ≤ w i ≤ w_max`
+       (`∑_j G_0 i j w j ≤ α_0 w i`), and nonnegative perturbation `ΔG` with row sums `≤ δ`, the
+       perturbed matrix `G_0 + ΔG` satisfies the sound weighted contraction
+       `∑_j (G_0 i j + ΔG i j) w j ≤ (α_0 + (w_max / w_min) * δ) w i`.
+    3. **Quantitative Dobrushin Stability Disk:** Given unperturbed block contraction `0 < α_0 < 1`,
+       effective 4-link and 6-link sensitivity constants `K_4 > 0, K_6 > 0` (incorporating
+       `w_max / w_min` and internal diamond amplification), and spatial range `R_eff > 0`, the
+       stability radius `ε_* = (1 - α_0) / (K_4 + K_6)` is strictly positive, and for EVERY
+       non-plaquette perturbation `(c_4, c_6)` with `|c_4| ≤ ε_4`, `|c_6| ≤ ε_6`,
        `K_4 ε_4 + K_6 ε_6 < 1 - α_0` (in particular, any `|c_4|, |c_6| < ε_*`), the perturbed
        contraction `α_pert = α_0 + K_4 |c_4| + K_6 |c_6|` satisfies `0 < α_pert < 1` and yields
        a strictly positive perturbed mass gap `m_pert = -Real.log α_pert / R_eff > 0` with exact
        geometric decay `α_pert^n = Real.exp (-m_pert * (n * R_eff))`.
-    3. **Quantitative Peierls / Polymer Surface-Tension Survival:** Whenever unperturbed surface
+    4. **Quantitative Peierls / Polymer Surface-Tension Survival:** Whenever unperturbed surface
        tension satisfies `σ_0 > Real.log C_ent` (`C_ent > 1`) and non-plaquette shifts satisfy
        `|δ_4| ≤ B_4 ε_4`, `|δ_6| ≤ B_6 ε_6`, `B_4 ε_4 + B_6 ε_6 < σ_0 - Real.log C_ent`, the
        effective surface tension `σ_eff = σ_0 + δ_4 + δ_6` preserves `q_eff = C_ent exp(-σ_eff) < 1`
        and positive Peierls gap `Δ_eff = σ_eff - Real.log C_ent > 0`.
-    4. **Concrete `D_4` Diamond-Margin Stability Radii:** At `α_0 = 995/1000`, `B_amp = 13/10`,
-       `ε_*^{SU(2)} = 1 / 6890 > 1 / 7000 > 0` and `ε_*^{SU(3)} = 3 / 13780 > 1 / 5000 > 0`. -/
+    5. **Concrete `D_4` Diamond-Margin Stability Radii (with Perron weight ratio `w_max / w_min`):**
+       At `α_0 = 995/1000`, `B_amp = 14/10` (strictly exceeding `amp_block * (w_max / w_min) < 1.395`),
+       `ε_*^{SU(2)} = 1 / 7420 > 1 / 7500 > 0` and `ε_*^{SU(3)} = 3 / 14840 > 1 / 5000 > 0`. -/
 theorem thm_sbm_nonplaquette_peierls_loop_envelope :
     (let r0 : Vec4 := (1, 1, 0, 0);
       d4Roots.contains r0 = true ∧
       (d4Roots.filter (fun s => dot4 r0 s == 1)).length = 8 ∧
       (d4Roots.filter (fun s => dot4 r0 s == 0)).length = 6 ∧
-      2 * 8 + 6 = 22 ∧ 3 * 22 = 66 ∧ 5 * 8 = 40) ∧
+      2 * 8 + 6 = 22 ∧ 3 * 22 = 66 ∧ 5 * 8 = 40 ∧
+      66 - 4 = 62 ∧ 40 - 1 = 39) ∧
+    (∀ {M : Nat} (G0 ΔG : Fin M → Fin M → ℝ) (w : Fin M → ℝ) (w_min w_max α0 δ : ℝ),
+      0 < w_min → w_min ≤ w_max →
+      (∀ i : Fin M, w_min ≤ w i ∧ w i ≤ w_max) →
+      (∀ i j : Fin M, 0 ≤ ΔG i j) →
+      (∀ i : Fin M, (∑ j : Fin M, G0 i j * w j) ≤ α0 * w i) →
+      (∀ i : Fin M, (∑ j : Fin M, ΔG i j) ≤ δ) →
+      ∀ i : Fin M,
+        (∑ j : Fin M, (G0 i j + ΔG i j) * w j) ≤ (α0 + (w_max / w_min) * δ) * w i) ∧
     (∀ α0 K4 K6 R_eff : ℝ,
       0 < α0 → α0 < 1 → 0 < K4 → 0 < K6 → 0 < R_eff →
       let ε_star : ℝ := (1 - α0) / (K4 + K6)
@@ -928,13 +1005,47 @@ theorem thm_sbm_nonplaquette_peierls_loop_envelope :
       let Δ_eff : ℝ := σ_eff - Real.log C_ent
       let q_eff : ℝ := C_ent * Real.exp (-σ_eff)
       0 < Δ_eff ∧ 0 < q_eff ∧ q_eff < 1 ∧ q_eff = Real.exp (-Δ_eff)) ∧
-    ((1 - (995 / 1000 : ℝ)) / ((13 / 10 : ℝ) * 66 * (1 / 4) + (13 / 10 : ℝ) * 40 * (1 / 4)) =
-        1 / 6890 ∧
-      (1 / 7000 : ℝ) < 1 / 6890 ∧
-      (1 - (995 / 1000 : ℝ)) / ((13 / 10 : ℝ) * 66 * (1 / 6) + (13 / 10 : ℝ) * 40 * (1 / 6)) =
-        3 / 13780 ∧
-      (1 / 5000 : ℝ) < 3 / 13780) := by
-  refine ⟨sbm_d4_nonplaquette_loop_counts, ?_, ?_, ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
+    ((1 - (995 / 1000 : ℝ)) / ((14 / 10 : ℝ) * 66 * (1 / 4) + (14 / 10 : ℝ) * 40 * (1 / 4)) =
+        1 / 7420 ∧
+      (1 / 7500 : ℝ) < 1 / 7420 ∧
+      (1 - (995 / 1000 : ℝ)) / ((14 / 10 : ℝ) * 66 * (1 / 6) + (14 / 10 : ℝ) * 40 * (1 / 6)) =
+        3 / 14840 ∧
+      (1 / 5000 : ℝ) < 3 / 14840) := by
+  refine ⟨sbm_d4_nonplaquette_loop_counts, ?_, ?_, ?_,
+    ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
+  · intro M G0 ΔG w w_min w_max α0 δ hwMin hwLe hwBd hΔNN hG0 hΔSum i
+    have hSplit :
+        (∑ j : Fin M, (G0 i j + ΔG i j) * w j) =
+        (∑ j : Fin M, G0 i j * w j) + (∑ j : Fin M, ΔG i j * w j) := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ => add_mul (G0 i j) (ΔG i j) (w j)
+    have hΔLe1 : (∑ j : Fin M, ΔG i j * w j) ≤ ∑ j : Fin M, ΔG i j * w_max :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hwBd j).2 (hΔNN i j)
+    have hΔEq : (∑ j : Fin M, ΔG i j * w_max) = (∑ j : Fin M, ΔG i j) * w_max :=
+      (Finset.sum_mul ..).symm
+    have hwMaxNN : 0 ≤ w_max := by linarith
+    have hΔLe2 : (∑ j : Fin M, ΔG i j) * w_max ≤ δ * w_max := by
+      rw [mul_comm (∑ j : Fin M, ΔG i j) w_max, mul_comm δ w_max]
+      exact mul_le_mul_of_nonneg_left (hΔSum i) hwMaxNN
+    have hδNN : 0 ≤ δ := by
+      have h0 : (0 : ℝ) ≤ ∑ j : Fin M, ΔG i j := Finset.sum_nonneg fun j _ => hΔNN i j
+      linarith [hΔSum i]
+    have hRatioLe : w_max ≤ (w_max / w_min) * w i := by
+      have hId : (w_max / w_min) * w_min = w_max := by field_simp [ne_of_gt hwMin]
+      have hRatioNN : 0 ≤ w_max / w_min := div_nonneg hwMaxNN (le_of_lt hwMin)
+      have hMul : (w_max / w_min) * w_min ≤ (w_max / w_min) * w i :=
+        mul_le_mul_of_nonneg_left (hwBd i).1 hRatioNN
+      linarith
+    have hΔLe3 : δ * w_max ≤ ((w_max / w_min) * δ) * w i := by
+      have h1 : δ * w_max ≤ δ * ((w_max / w_min) * w i) :=
+        mul_le_mul_of_nonneg_left hRatioLe hδNN
+      have hAssoc : δ * ((w_max / w_min) * w i) = ((w_max / w_min) * δ) * w i := by ring
+      linarith
+    have hG0i := hG0 i
+    have hExpand : (α0 + (w_max / w_min) * δ) * w i = α0 * w i + ((w_max / w_min) * δ) * w i := by
+      ring
+    rw [hSplit, hExpand]
+    linarith
   · intro α0 K4 K6 R_eff hα0Pos hα0Lt1 hK4 hK6 hR ε_star
     have hKsumPos : 0 < K4 + K6 := by linarith
     have hEpsPos : 0 < ε_star := div_pos (by linarith) hKsumPos

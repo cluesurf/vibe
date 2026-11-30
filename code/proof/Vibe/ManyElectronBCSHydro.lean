@@ -20,7 +20,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Many-Electron Atoms (`Z = 1..10`), Covalent Bonding, `D₄` BCS Superconductivity, and Isotropic Navier-Stokes Hydrodynamics
+# Vibe Theory: Many-Electron Atoms (`Z = 1..10`), Covalent Bonding, 3D `{4,3,4}` BCS Superconductivity, and 4D `D₄` Isotropic Navier-Stokes Hydrodynamics
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization providing six machine-checked headline theorems
 accompanying the pure-Rust multi-core engine
@@ -44,8 +44,9 @@ accompanying the pure-Rust multi-core engine
      Exact antisymmetric two-fermion Slater determinant vanishing (`ψ(x, x) = 0`, `det(φ, φ) = 0`,
      linear-dependence collapse), exact general shell capacity law `∑_{l < n} 2(2 l + 1) = 2 n²`
      specializing to `n = 1, 2` capacities `2, 8` (`2 + 8 = 10` noble-gas Neon closure), and exact
-     aufbau `(1s, 2s, 2p)` occupancies, valence counts, and Hund unpaired spin counts across all
-     ten elements `Z = 1..10` (`H` through `Ne`).
+     combinatorial Pauli-capacity conservation and Hund-rule spin counting for the `(1s, 2s, 2p)`
+     subshells across all ten elements `Z = 1..10` (`H` through `Ne`; first-principles energetic
+     shell ordering and periodic ionization jumps are verified numerically in Tier B).
   3. `Vibe.ManyElectronBCSHydro.thm_mbh_covalent_dissociation_morse_stability`:
      Exact Mathlib `HasDerivAt` first and second derivatives of the Morse covalent potential
      `V(R) = D_e (1 - exp(-a (R - R_e)))² - D_e` for all `D_e > 0, a > 0, R_e ∈ ℝ`, global lower
@@ -341,23 +342,24 @@ def mbhSubshellCap (l : ℕ) : ℕ :=
 def mbhShellCap (n : ℕ) : ℕ :=
   ∑ l ∈ Finset.range n, mbhSubshellCap l
 
-/-- Ground-state `1s` orbital occupancy for atomic number `Z ∈ [1, 10]`. -/
+/-- Combinatorial `1s` subshell occupancy (capacity `2`) for atomic number `Z ∈ [1, 10]`. -/
 def mbhOcc1s (Z : ℕ) : ℕ :=
   min Z 2
 
-/-- Ground-state `2s` orbital occupancy for atomic number `Z ∈ [1, 10]`. -/
+/-- Combinatorial `2s` subshell occupancy (capacity `2`) for atomic number `Z ∈ [1, 10]`. -/
 def mbhOcc2s (Z : ℕ) : ℕ :=
   min (Z - 2) 2
 
-/-- Ground-state `2p` orbital occupancy for atomic number `Z ∈ [1, 10]`. -/
+/-- Combinatorial `2p` subshell occupancy (capacity `6`) for atomic number `Z ∈ [1, 10]`. -/
 def mbhOcc2p (Z : ℕ) : ℕ :=
   min (Z - 4) 6
 
-/-- Outermost-shell valence electron count for `Z ∈ [1, 10]`. -/
+/-- Combinatorial outermost-shell valence electron count for `(1s, 2s, 2p)` across `Z ∈ [1, 10]`. -/
 def mbhValence (Z : ℕ) : ℕ :=
   if Z ≤ 2 then mbhOcc1s Z else mbhOcc2s Z + mbhOcc2p Z
 
-/-- Hund's first-rule ground-state unpaired electron count `2 S` for `Z ∈ [1, 10]`. -/
+/-- Combinatorial Hund's first-rule unpaired electron count `2 S` for `(1s, 2s, 2p)` across
+    `Z ∈ [1, 10]` (given the energetic `(1s, 2s, 2p)` ordering verified numerically in Tier B). -/
 def mbhUnpairedSpins (Z : ℕ) : ℕ :=
   if Z ≤ 2 then (if Z = 1 then 1 else 0)
   else if Z ≤ 4 then (if Z = 3 then 1 else 0)
@@ -398,9 +400,12 @@ private theorem mbh_z1_to_10_aufbau_table :
        `det(φ, φ) = 0`, and vanishing under orbital collinearity `φ₂ = c • φ₁`.
     2. Exact general principal-shell capacity formula `∑_{l < n} 2 (2 l + 1) = 2 n²` for ALL `n`,
        certifying `n = 1` (`2`), `n = 2` (`8 = 2 + 6`), and noble-gas Neon closure `2 + 8 = 10`.
-    3. Exact particle conservation, Pauli subshell limits, outermost valence counts
-       `(1, 2, 1, 2, 3, 4, 5, 6, 7, 8)`, and Hund unpaired spin counts
-       `(1, 0, 1, 0, 1, 2, 3, 2, 1, 0)` across all ten elements `Z = 1..10` (`H..Ne`). -/
+    3. Exact combinatorial Pauli-capacity conservation (`occ_1s + occ_2s + occ_2p = Z`,
+       `occ_1s ≤ 2`, `occ_2s ≤ 2`, `occ_2p ≤ 6`), outermost valence counts
+       `(1, 2, 1, 2, 3, 4, 5, 6, 7, 8)`, and Hund-rule unpaired spin counting
+       `(1, 0, 1, 0, 1, 2, 3, 2, 1, 0)` for the `(1s, 2s, 2p)` subshells across `Z = 1..10`
+       (`H..Ne`), while first-principles energetic shell ordering and periodic ionization jumps
+       are verified numerically in Tier B. -/
 theorem thm_mbh_pauli_exclusion_shell_filling_z1_to_10 :
     (∀ (X : Type) (phi1 phi2 : X → ℝ) (x1 x2 x : X) (c : ℝ),
       mbhSlaterDet2 phi1 phi2 x2 x1 = -mbhSlaterDet2 phi1 phi2 x1 x2 ∧

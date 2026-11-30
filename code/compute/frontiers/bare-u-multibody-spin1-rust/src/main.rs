@@ -14,8 +14,10 @@ use std::time::Instant;
 //           Cross-Line Scattering Defect, Survival Decay, Dyson-Volterra Match & Feshbach Width
 //   Part 2: Exact k = 3 (Sym^3 Trion Z[omega][1/7] vs Alt^3 Control, Q = +1 Vector Current) and
 //           k = 4 (Q = 0_V Neutral, All 4 Chiral Phi_odd 4-Line Classes, Sym^4 BIC Separation)
-//   Part 3: Finite-Density k = 2, 3, 4 Bare-U Transverse Current-Current Response Pi_T(q -> 0)
-//           (W_T(0) = 0, v_T = 0) vs Minimal GF(3) Link-Register Transverse Spin-1 Control
+//   Part 3: Coupled Multi-Line D_4 Star Transverse Response Pi_T(q) (W_T(0) = 0, v_T = 0) &
+//           1D Finite-Ring Longitudinal P-Odd Current Audits vs Two Distinct Positive Controls:
+//           (i) Discrete GF(3) (Z_3) Covariant Plaquette QCA (gapped/confined in 3+1D, P_T > 0)
+//           and (ii) Linearized Continuous U(1) 3D Lattice Maxwell Curl-Curl Control (omega_T = c_1 |q|)
 //
 // Pure Rust standard library + std::thread::scope (zero external crates, zero PRNG).
 // Strictly deterministic exact integer O^+(4,1; Z[sqrt(2)]) + verified Float64 spectral algebra.
@@ -120,7 +122,7 @@ fn fmt_f64(x: f64) -> String {
             std::panic::Location::caller()
         );
     }
-    if x.abs() < 1e-15 {
+    if x == 0.0 {
         return "0.0".to_string();
     }
     let s = if x.abs() >= 1e-4 && x.abs() < 1e9 {
@@ -1797,23 +1799,44 @@ fn run_part1(geom: &D4Geometry, mode: RunMode, threads: usize) -> Part1Result {
     let mut bethe_sum_rule = 0.0;
     let mut feshbach_peak_e = 0.0;
     let mut feshbach_peak_rho = 0.0;
+    let mut peak_idx = 0usize;
     for i in 0..bethe_ne_grid {
         bethe_sum_rule += (rho_grid[i] * 2.0 * PI) / (bethe_ne_grid as f64);
         if e_grid[i] > 0.0 && rho_grid[i] > feshbach_peak_rho {
             feshbach_peak_rho = rho_grid[i];
             feshbach_peak_e = e_grid[i];
+            peak_idx = i;
         }
     }
+    let half_max = 0.5 * feshbach_peak_rho;
+    // Linearly interpolate left half-maximum crossing rho[i] < half_max <= rho[i + 1]
     let mut fwhm_lo = feshbach_peak_e;
-    let mut fwhm_hi = feshbach_peak_e;
-    for i in 0..bethe_ne_grid {
-        if e_grid[i] > 1.5 && e_grid[i] < feshbach_peak_e && rho_grid[i] < 0.5 * feshbach_peak_rho {
-            fwhm_lo = e_grid[i];
+    for i in (0..peak_idx).rev() {
+        if rho_grid[i] < half_max {
+            let r0 = rho_grid[i];
+            let r1 = rho_grid[i + 1];
+            let frac = if (r1 - r0).abs() > 1e-15 {
+                (half_max - r0) / (r1 - r0)
+            } else {
+                0.5
+            };
+            fwhm_lo = e_grid[i] + frac * (e_grid[i + 1] - e_grid[i]);
+            break;
         }
     }
-    for i in (0..bethe_ne_grid).rev() {
-        if e_grid[i] > feshbach_peak_e && e_grid[i] < 2.0 && rho_grid[i] < 0.5 * feshbach_peak_rho {
-            fwhm_hi = e_grid[i];
+    // Linearly interpolate right half-maximum crossing rho[i - 1] >= half_max > rho[i]
+    let mut fwhm_hi = feshbach_peak_e;
+    for i in (peak_idx + 1)..bethe_ne_grid {
+        if rho_grid[i] < half_max {
+            let r0 = rho_grid[i - 1];
+            let r1 = rho_grid[i];
+            let frac = if (r0 - r1).abs() > 1e-15 {
+                (r0 - half_max) / (r0 - r1)
+            } else {
+                0.5
+            };
+            fwhm_hi = e_grid[i - 1] + frac * (e_grid[i] - e_grid[i - 1]);
+            break;
         }
     }
     let feshbach_gamma_fwhm = (fwhm_hi - fwhm_lo).max(1e-9);
@@ -2296,6 +2319,7 @@ fn build_alt3_even(m_sites: usize) -> CMat {
     u
 }
 
+// 1D finite-ring longitudinal P-odd current audit for k = 3 Q = +1 (+, +, -)
 struct K3Q1Row {
     l: usize,
     dim: usize,
@@ -2304,7 +2328,7 @@ struct K3Q1Row {
     w_j_0: f64,
     min_abs_e_j: f64,
     quad_scale_l2_e: f64,
-    pi_t_static: f64,
+    pi_long_static: f64,
 }
 
 fn run_k3_q1(l_ring: usize, p: f64) -> K3Q1Row {
@@ -2433,7 +2457,7 @@ fn run_k3_q1(l_ring: usize, p: f64) -> K3Q1Row {
     let i_b = idx_map[&key_of(1, 0, 0, l_ring - 1, 1)];
     let mut w_j_0 = 0.0;
     let mut min_abs_e_j = f64::INFINITY;
-    let mut pi_t_static = 0.0;
+    let mut pi_long_static = 0.0;
     for col in 0..dim {
         let e = eig.phases[col];
         let ov_r = FRAC_1_SQRT_2 * (eig.vecs.re[i_a * dim + col] - eig.vecs.re[i_b * dim + col]);
@@ -2444,7 +2468,7 @@ fn run_k3_q1(l_ring: usize, p: f64) -> K3Q1Row {
         } else {
             let denom = 2.0 * (1.0 - e.cos());
             if denom > 1e-12 {
-                pi_t_static += wt / denom;
+                pi_long_static += wt / denom;
             }
             if wt > 1e-4 && e.abs() < min_abs_e_j {
                 min_abs_e_j = e.abs();
@@ -2459,10 +2483,11 @@ fn run_k3_q1(l_ring: usize, p: f64) -> K3Q1Row {
         w_j_0,
         min_abs_e_j,
         quad_scale_l2_e: ((l_ring * l_ring) as f64) * min_abs_e_j,
-        pi_t_static,
+        pi_long_static,
     }
 }
 
+// 1D finite-ring longitudinal P-odd current audit for k = 4 Q = 0_V (+, +, -, -)
 struct K4NeutralRow {
     l: usize,
     dim: usize,
@@ -2471,7 +2496,7 @@ struct K4NeutralRow {
     w_j_0: f64,
     min_abs_e_j: f64,
     max_ipr: f64,
-    pi_t_static: f64,
+    pi_long_static: f64,
 }
 
 fn run_k4_neutral(l_ring: usize, p: f64) -> K4NeutralRow {
@@ -2609,7 +2634,7 @@ fn run_k4_neutral(l_ring: usize, p: f64) -> K4NeutralRow {
     let mut w_j_0 = 0.0;
     let mut min_abs_e_j = f64::INFINITY;
     let mut max_ipr: f64 = 0.0;
-    let mut pi_t_static = 0.0;
+    let mut pi_long_static = 0.0;
     for col in 0..dim {
         let e = eig.phases[col];
         let mut ipr = 0.0;
@@ -2628,7 +2653,7 @@ fn run_k4_neutral(l_ring: usize, p: f64) -> K4NeutralRow {
         } else {
             let denom = 2.0 * (1.0 - e.cos());
             if denom > 1e-12 {
-                pi_t_static += wt / denom;
+                pi_long_static += wt / denom;
             }
             if wt > 1e-4 && e.abs() < min_abs_e_j {
                 min_abs_e_j = e.abs();
@@ -2643,7 +2668,7 @@ fn run_k4_neutral(l_ring: usize, p: f64) -> K4NeutralRow {
         w_j_0,
         min_abs_e_j,
         max_ipr,
-        pi_t_static,
+        pi_long_static,
     }
 }
 
@@ -2682,6 +2707,10 @@ struct Part2Result {
     k4_q0_l5_p1: K4NeutralRow,
     chiral_max_unitarity_err: f64,
     chiral_4line_classes: Vec<Chiral4LineClassResult>,
+    c4_t_sum_base: usize,
+    c4_t_sum_ref: usize,
+    c4_min_det_abs_tref: f64,
+    c4_min_det_trunc_delta: f64,
     k4_q0_rho_j0_eps1e3: f64,
     k4_q0_rho_j0_eps1e4: f64,
     k4_q0_rho_j0_off: f64,
@@ -2695,6 +2724,50 @@ struct Part2Result {
     k4_sym4_bic_res: f64,
     k4_sym4_bic_ipr: f64,
     elapsed_ms: f64,
+}
+
+fn build_g4_at_e_trunc(
+    gd_re: &[f64],
+    gd_im: &[f64],
+    go_re: &[f64],
+    go_im: &[f64],
+    e: f64,
+    eps: f64,
+    t_lim: usize,
+) -> CMat {
+    let mut ch_re = [0.0; 5];
+    let mut ch_im = [0.0; 5];
+    let mut t = 2usize;
+    while t <= t_lim {
+        let z_pow = if eps > 0.0 {
+            C::exp_i(-e * (t as f64)).scale((-eps * (t as f64)).exp())
+        } else {
+            C::exp_i(-e * (t as f64))
+        };
+        let d = C::new(gd_re[t], gd_im[t]);
+        let o = C::new(go_re[t], go_im[t]);
+        for h in 0..=4 {
+            let mut p = z_pow;
+            for _ in 0..(4 - h) {
+                p = p.mul(d);
+            }
+            for _ in 0..h {
+                p = p.mul(o);
+            }
+            ch_re[h] += p.re;
+            ch_im[h] += p.im;
+        }
+        t += 2;
+    }
+    let mut g0 = CMat::zero(16);
+    for r in 0..16usize {
+        for c in 0..16usize {
+            let h = (r ^ c).count_ones() as usize;
+            g0.re[r * 16 + c] = ch_re[h];
+            g0.im[r * 16 + c] = ch_im[h];
+        }
+    }
+    g0
 }
 
 fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
@@ -2780,7 +2853,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         alt3_max_iprs.push(m_ipr);
     }
 
-    // k = 3 Q = +1 (+, +, -) vector-current audit on odd L
+    // 1D finite-ring longitudinal P-odd current audit for k = 3 Q = +1 (+, +, -) on odd L
     let q1_ls: Vec<usize> = match mode {
         RunMode::Smoke => vec![5, 7],
         RunMode::Full => vec![5, 7, 9],
@@ -2791,7 +2864,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         k3_q1_rows.push(run_k3_q1(l_ring, (2.0 * PI) / (l_ring as f64)));
     }
 
-    // k = 4 Q = 0_V (+, +, -, -) on L = 5 at P = 0 and P = 2pi/5
+    // 1D finite-ring longitudinal P-odd current audit for k = 4 Q = 0_V (+, +, -, -) on L = 5
     let k4_q0_l5_p0 = run_k4_neutral(5, 0.0);
     let k4_q0_l5_p1 = run_k4_neutral(5, (2.0 * PI) / 5.0);
 
@@ -2800,12 +2873,16 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         RunMode::Smoke => 180usize,
         RunMode::Full => 300usize,
     };
-    let mut gd_re = vec![0.0; t_sum + 1];
-    let mut gd_im = vec![0.0; t_sum + 1];
-    let mut go_re = vec![0.0; t_sum + 1];
-    let mut go_im = vec![0.0; t_sum + 1];
+    let t_sum_ref = match mode {
+        RunMode::Smoke => 360usize,
+        RunMode::Full => 600usize,
+    };
+    let mut gd_re = vec![0.0; t_sum_ref + 1];
+    let mut gd_im = vec![0.0; t_sum_ref + 1];
+    let mut go_re = vec![0.0; t_sum_ref + 1];
+    let mut go_im = vec![0.0; t_sum_ref + 1];
     {
-        let half = t_sum + 2;
+        let half = t_sum_ref + 2;
         let len = 2 * half + 1;
         let mut r0 = vec![0.0; len];
         let mut i0 = vec![0.0; len];
@@ -2815,7 +2892,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         gd_re[0] = 1.0;
         let ck = c_keep();
         let cc = c_cross();
-        for t in 1..=t_sum {
+        for t in 1..=t_sum_ref {
             let mut nr0 = vec![0.0; len];
             let mut ni0 = vec![0.0; len];
             let mut nr1 = vec![0.0; len];
@@ -2875,39 +2952,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
     }
 
     let build_g4_at_e = |e: f64, eps: f64| -> CMat {
-        let mut ch_re = [0.0; 5];
-        let mut ch_im = [0.0; 5];
-        let mut t = 2usize;
-        while t <= t_sum {
-            let z_pow = if eps > 0.0 {
-                C::exp_i(-e * (t as f64)).scale((-eps * (t as f64)).exp())
-            } else {
-                C::exp_i(-e * (t as f64))
-            };
-            let d = C::new(gd_re[t], gd_im[t]);
-            let o = C::new(go_re[t], go_im[t]);
-            for h in 0..=4 {
-                let mut p = z_pow;
-                for _ in 0..(4 - h) {
-                    p = p.mul(d);
-                }
-                for _ in 0..h {
-                    p = p.mul(o);
-                }
-                ch_re[h] += p.re;
-                ch_im[h] += p.im;
-            }
-            t += 2;
-        }
-        let mut g0 = CMat::zero(16);
-        for r in 0..16usize {
-            for c in 0..16usize {
-                let h = (r ^ c).count_ones() as usize;
-                g0.re[r * 16 + c] = ch_re[h];
-                g0.im[r * 16 + c] = ch_im[h];
-            }
-        }
-        g0
+        build_g4_at_e_trunc(&gd_re, &gd_im, &go_re, &go_im, e, eps, t_sum)
     };
 
     let n_e_grid = match mode {
@@ -3077,6 +3122,33 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         .map(|c| c.unitarity_err)
         .fold(0.0_f64, f64::max);
 
+    // C4 min_det_abs stability check at 2x longer return-series cutoff t_sum_ref (360 smoke / 600 full)
+    let mut cache_c4: HashMap<u32, i32> = HashMap::new();
+    let (m_c4, _, _) = build_m_chiral(specs[3].1, specs[3].2, 1, &mut cache_c4);
+    let mut v_c4 = m_c4.clone();
+    for i in 0..16 {
+        v_c4.re[i * 16 + i] -= 1.0;
+    }
+    let c4_base_min_e = chiral_4line_classes[3].min_det_e;
+    let c4_base_min_det = chiral_4line_classes[3].min_det_abs;
+    let step_c4 = (2.0 * PI) / (n_e_grid as f64);
+    let mut c4_min_det_abs_tref = f64::INFINITY;
+    for k in -12..=12 {
+        let e = c4_base_min_e + (step_c4 * (k as f64)) / 12.0;
+        let g0 = build_g4_at_e_trunc(&gd_re, &gd_im, &go_re, &go_im, e, 0.0, t_sum_ref);
+        let gv = g0.mul(&v_c4);
+        let mut a = CMat::zero(16);
+        for idx in 0..256 {
+            a.re[idx] = -gv.re[idx];
+            a.im[idx] = -gv.im[idx];
+        }
+        for i in 0..16 {
+            a.re[i * 16 + i] += 1.0;
+        }
+        c4_min_det_abs_tref = c4_min_det_abs_tref.min(det_complex(&a).abs());
+    }
+    let c4_min_det_trunc_delta = (c4_min_det_abs_tref - c4_base_min_det).abs();
+
     // Q = 0_V vector-current spectral density rho_J(0) and P-mirror splitting
     let lines_q0 = [0usize, 1, 6, 10];
     let tones_q0 = [1i32, 1, -1, -1];
@@ -3175,6 +3247,10 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
         k4_q0_l5_p1,
         chiral_max_unitarity_err,
         chiral_4line_classes,
+        c4_t_sum_base: t_sum,
+        c4_t_sum_ref: t_sum_ref,
+        c4_min_det_abs_tref,
+        c4_min_det_trunc_delta,
         k4_q0_rho_j0_eps1e3,
         k4_q0_rho_j0_eps1e4,
         k4_q0_rho_j0_off,
@@ -3192,7 +3268,8 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
 }
 
 // =================================================================================================
-// PART 3: FINITE-DENSITY TRANSVERSE RESPONSE Pi_T(q -> 0) vs MINIMAL GF(3) LINK-REGISTER CONTROL
+// PART 3: COUPLED MULTI-LINE D_4 TRANSVERSE RESPONSE Pi_T(q), 1D FINITE-RING LONGITUDINAL AUDITS
+//         & SEPARATE GF(3) PLAQUETTE QCA vs LINEARIZED CONTINUOUS U(1) 3D LATTICE MAXWELL CONTROLS
 // =================================================================================================
 
 #[derive(Clone, Copy)]
@@ -3200,6 +3277,32 @@ enum StarMode {
     BareNeutralK,
     BareIdenticalMPair,
     FreeControl,
+}
+
+fn step_mat_vec(m: &CMat, vr: &[f64], vi: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let n = m.n;
+    let mut or = vec![0.0; n];
+    let mut oi = vec![0.0; n];
+    for r in 0..n {
+        let mut sr = 0.0;
+        let mut si = 0.0;
+        for c in 0..n {
+            sr += m.re[r * n + c] * vr[c] - m.im[r * n + c] * vi[c];
+            si += m.re[r * n + c] * vi[c] + m.im[r * n + c] * vr[c];
+        }
+        or[r] = sr;
+        oi[r] = si;
+    }
+    (or, oi)
+}
+
+fn mat_max_diff(a: &CMat, b: &CMat) -> f64 {
+    assert_eq!(a.n, b.n);
+    let mut max_d: f64 = 0.0;
+    for i in 0..(a.n * a.n) {
+        max_d = max_d.max((a.re[i] - b.re[i]).hypot(a.im[i] - b.im[i]));
+    }
+    max_d
 }
 
 fn build_coupled_star_u2(
@@ -3311,14 +3414,28 @@ fn build_coupled_star_u2(
     s_mat.mul(&l_mat)
 }
 
+// Multi-line coupled 12-line D_4 star transverse current-current response Pi_T(q) at small q
 struct BarePiTRow {
     sector: String,
+    l_star: usize,
     q: f64,
     w_t_0: f64,
     pi_t_static: f64,
-    min_gap_e: f64,
+    min_active_e: f64,
 }
 
+// 1D finite-ring longitudinal P-odd current audit (W_J(0) = 0 with finite-size 1/L^2 spacing)
+struct LongitudinalRingRow {
+    sector: String,
+    l: usize,
+    p_long: f64,
+    w_j_0: f64,
+    pi_long_static: f64,
+    finite_size_min_e: f64,
+    l2_scaled_e: f64,
+}
+
+// Discrete GF(3) (Z_3) covariant plaquette QCA control (gapped topological/confined phase in 3+1D)
 struct Gf3PlaquetteAudit {
     dim: usize,
     unitarity_err: f64,
@@ -3568,6 +3685,9 @@ fn run_gf3_plaquette_control(rev_steps: usize) -> Gf3PlaquetteAudit {
     }
 }
 
+// Linearized continuous U(1) 3D lattice Maxwell curl-curl operator
+// K(q) = |q_hat|^2 I_3 - q_hat q_hat^dag (distinct from the discrete GF(3) plaquette QCA above,
+// whose 3+1D bulk lies in a gapped topological or confined phase).
 fn maxwell_curl_curl(qx: f64, qy: f64, qz: f64) -> (CMat, [C; 3], f64) {
     let q_hat = [
         C::ONE.sub(C::exp_i(-qx)),
@@ -3596,15 +3716,16 @@ struct Part3Result {
     bare_4d_d4_w_t_0_max: f64,
     bare_4d_d4_min_gap_pole: f64,
     bare_pi_t_response: Vec<BarePiTRow>,
+    bare_1d_longitudinal_ring_audits: Vec<LongitudinalRingRow>,
     gf3_plaquette: Gf3PlaquetteAudit,
-    gf3_maxwell_bz_n: usize,
-    gf3_maxwell_max_long_eig: f64,
-    gf3_maxwell_max_div_curl_err: f64,
-    gf3_maxwell_max_trans_split: f64,
-    gf3_maxwell_c_1_100: f64,
-    gf3_maxwell_c_1_110: f64,
-    gf3_maxwell_c_1_111: f64,
-    gf3_maxwell_linear_dispersion_rel_err: f64,
+    u1_maxwell_bz_n: usize,
+    u1_maxwell_max_long_eig: f64,
+    u1_maxwell_max_div_curl_err: f64,
+    u1_maxwell_max_trans_split: f64,
+    u1_maxwell_c_1_100: f64,
+    u1_maxwell_c_1_110: f64,
+    u1_maxwell_c_1_111: f64,
+    u1_maxwell_linear_dispersion_rel_err: f64,
     tier_c_disclosure: String,
     elapsed_ms: f64,
 }
@@ -3617,7 +3738,7 @@ fn run_part3(
 ) -> Part3Result {
     let t0 = Instant::now();
 
-    // 3A-1: Exact k = 2 1^{--} K-cancellation, zero transverse dispersion drift, and W_T(0) = 0
+    // 3A-1: Exact 1-line k = 2 1^{--} K-cancellation, flat inter-band W(2pi/3), and W_J(0) = 0
     let l_k2_list: Vec<usize> = match mode {
         RunMode::Smoke => vec![5, 7, 11],
         RunMode::Full => vec![3, 5, 7, 9, 11, 13],
@@ -3626,51 +3747,24 @@ fn run_part3(
     let mut bare_k2_transverse_disp_drift_max: f64 = 0.0;
     let mut bare_k2_w_t_0_max: f64 = 0.0;
     let mut bare_k2_w_2pi3_l11 = 0.0;
-    let mut bare_k2_pi_t_l11 = 0.0;
-    let mut bare_k2_min_gap_l11 = f64::INFINITY;
+    let mut bare_k2_pi_long_l11 = 0.0;
+    let mut bare_k2_min_e_l11 = f64::INFINITY;
 
     for &l_ring in &l_k2_list {
-        let q0 = [0.0_f64, 0.0, 0.0];
-        let qx = [(2.0 * PI) / (l_ring as f64), 0.0, 0.0];
-        let e_y = [0.0_f64, 1.0, 0.0];
-        let p_y_q0 = q0[0] * e_y[0] + q0[1] * e_y[1] + q0[2] * e_y[2];
-        let p_y_qx = qx[0] * e_y[0] + qx[1] * e_y[1] + qx[2] * e_y[2];
-        let u_bare_q0 = build_coupled_star_u2(1, l_ring, &[p_y_q0], StarMode::BareNeutralK);
-        // Transverse q_x != 0 projects to q . e_y = 0 along the y-line (zero transverse dispersion)
-        let u_bare_qx = build_coupled_star_u2(1, l_ring, &[p_y_qx], StarMode::BareNeutralK);
-        let u_free = build_coupled_star_u2(1, l_ring, &[p_y_q0], StarMode::FreeControl);
+        let u_bare_q0 = build_coupled_star_u2(1, l_ring, &[0.0], StarMode::BareNeutralK);
+        let u_free = build_coupled_star_u2(1, l_ring, &[0.0], StarMode::FreeControl);
         let dim = u_bare_q0.n;
-        for i in 0..(dim * dim) {
-            bare_k2_transverse_disp_drift_max = bare_k2_transverse_disp_drift_max
-                .max((u_bare_q0.re[i] - u_bare_qx.re[i]).hypot(u_bare_q0.im[i] - u_bare_qx.im[i]));
-        }
         let mut v_br = vec![0.0; dim];
         let mut v_bi = vec![0.0; dim];
         v_br[0] = FRAC_1_SQRT_2;
         v_br[1] = -FRAC_1_SQRT_2;
         let mut v_fr = v_br.clone();
         let mut v_fi = v_bi.clone();
-        let step_v = |m: &CMat, vr: &[f64], vi: &[f64]| -> (Vec<f64>, Vec<f64>) {
-            let n = m.n;
-            let mut or = vec![0.0; n];
-            let mut oi = vec![0.0; n];
-            for r in 0..n {
-                let mut sr = 0.0;
-                let mut si = 0.0;
-                for c in 0..n {
-                    sr += m.re[r * n + c] * vr[c] - m.im[r * n + c] * vi[c];
-                    si += m.re[r * n + c] * vi[c] + m.im[r * n + c] * vr[c];
-                }
-                or[r] = sr;
-                oi[r] = si;
-            }
-            (or, oi)
-        };
         for _ in 0..6 {
-            let nb = step_v(&u_bare_q0, &v_br, &v_bi);
+            let nb = step_mat_vec(&u_bare_q0, &v_br, &v_bi);
             v_br = nb.0;
             v_bi = nb.1;
-            let nf = step_v(&u_free, &v_fr, &v_fi);
+            let nf = step_mat_vec(&u_free, &v_fr, &v_fi);
             v_fr = nf.0;
             v_fi = nf.1;
             for i in 0..dim {
@@ -3707,12 +3801,14 @@ fn run_part3(
         bare_k2_w_t_0_max = bare_k2_w_t_0_max.max(w0);
         if l_ring == 11 {
             bare_k2_w_2pi3_l11 = w_2pi3;
-            bare_k2_pi_t_l11 = pi_s;
-            bare_k2_min_gap_l11 = min_e;
+            bare_k2_pi_long_l11 = pi_s;
+            bare_k2_min_e_l11 = min_e;
         }
     }
 
-    // 3A-2: Odd-L 3D 3-line star and 4D D_4 12-line coupled M_pair(zeta_18) stars
+    // 3A-2: Genuine multi-line coupled star transverse dispersion drift (q = 0 vs q = (2*pi/L, 0, ...))
+    // across BOTH 3D 3-line star (d_lines = 3) and 4D D_4 12-line star (d_lines = 12), for BOTH
+    // BareNeutralK and BareIdenticalMPair (with non-tautological operator-difference assertion).
     let mut bare_3d_star_unitarity_err: f64 = 0.0;
     let l3_list: Vec<usize> = match mode {
         RunMode::Smoke => vec![3, 5],
@@ -3720,8 +3816,45 @@ fn run_part3(
     };
     for &l_ring in &l3_list {
         let qx = (2.0 * PI) / (l_ring as f64);
-        let u3 = build_coupled_star_u2(3, l_ring, &[qx, 0.0, 0.0], StarMode::BareIdenticalMPair);
-        bare_3d_star_unitarity_err = bare_3d_star_unitarity_err.max(u3.unitary_err());
+        let per_line = 4 * l_ring - 2;
+        for &star_mode in &[StarMode::BareNeutralK, StarMode::BareIdenticalMPair] {
+            let u_q0 = build_coupled_star_u2(3, l_ring, &[0.0, 0.0, 0.0], star_mode);
+            let u_qx = build_coupled_star_u2(3, l_ring, &[qx, 0.0, 0.0], star_mode);
+            bare_3d_star_unitarity_err = bare_3d_star_unitarity_err
+                .max(u_q0.unitary_err())
+                .max(u_qx.unitary_err());
+            assert!(
+                mat_max_diff(&u_q0, &u_qx) > 0.1,
+                "3-line coupled star U(q=0) vs U(q=qx) must genuinely differ"
+            );
+            let dim = u_q0.n;
+            let mut v0r = vec![0.0; dim];
+            let mut v0i = vec![0.0; dim];
+            // Transverse P-odd (1^{--}) vector current supported on transverse lines l = 1, 2
+            for l in 1..3 {
+                v0r[l * per_line] = 0.5;
+                v0r[l * per_line + 1] = -0.5;
+            }
+            let mut vxr = v0r.clone();
+            let mut vxi = v0i.clone();
+            for _ in 0..6 {
+                let n0 = step_mat_vec(&u_q0, &v0r, &v0i);
+                v0r = n0.0;
+                v0i = n0.1;
+                let nx = step_mat_vec(&u_qx, &vxr, &vxi);
+                vxr = nx.0;
+                vxi = nx.1;
+                for i in 0..dim {
+                    bare_k2_transverse_disp_drift_max = bare_k2_transverse_disp_drift_max
+                        .max((v0r[i] - vxr[i]).hypot(v0i[i] - vxi[i]));
+                }
+                // Longitudinal line l = 0 must receive zero leakage from transverse P-odd current
+                for i in 0..per_line {
+                    bare_k2_transverse_disp_drift_max =
+                        bare_k2_transverse_disp_drift_max.max(vxr[i].hypot(vxi[i]));
+                }
+            }
+        }
     }
 
     let d4_transverse_lines: Vec<usize> = geom
@@ -3730,7 +3863,14 @@ fn run_part3(
         .enumerate()
         .filter_map(|(i, r)| if r[0] == 0 { Some(i) } else { None })
         .collect();
+    let d4_longitudinal_lines: Vec<usize> = geom
+        .pos_roots
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| if r[0] != 0 { Some(i) } else { None })
+        .collect();
     assert_eq!(d4_transverse_lines.len(), 6);
+    assert_eq!(d4_longitudinal_lines.len(), 6);
 
     let l4_list: Vec<usize> = match mode {
         RunMode::Smoke => vec![3],
@@ -3743,14 +3883,55 @@ fn run_part3(
 
     for &l_ring in &l4_list {
         let q0 = (2.0 * PI) / (l_ring as f64);
+        let line_p_zero = [0.0_f64; 12];
         let line_p: Vec<f64> = geom.pos_roots.iter().map(|r| q0 * (r[0] as f64)).collect();
+        let per_line = 4 * l_ring - 2;
+        let amp = 1.0 / (12.0_f64).sqrt();
+
+        // Check genuine 12-line D_4 transverse dispersion drift for BOTH BareNeutralK and BareIdenticalMPair
+        for &star_mode in &[StarMode::BareNeutralK, StarMode::BareIdenticalMPair] {
+            let u4_q0 = build_coupled_star_u2(12, l_ring, &line_p_zero, star_mode);
+            let u4_qx = build_coupled_star_u2(12, l_ring, &line_p, star_mode);
+            assert!(
+                mat_max_diff(&u4_q0, &u4_qx) > 0.1,
+                "12-line D_4 star U(q=0) vs U(q=q0) must genuinely differ"
+            );
+            let dim = u4_q0.n;
+            let mut v0r = vec![0.0; dim];
+            let mut v0i = vec![0.0; dim];
+            for &l in &d4_transverse_lines {
+                v0r[l * per_line] = amp;
+                v0r[l * per_line + 1] = -amp;
+            }
+            let mut vxr = v0r.clone();
+            let mut vxi = v0i.clone();
+            for _ in 0..6 {
+                let n0 = step_mat_vec(&u4_q0, &v0r, &v0i);
+                v0r = n0.0;
+                v0i = n0.1;
+                let nx = step_mat_vec(&u4_qx, &vxr, &vxi);
+                vxr = nx.0;
+                vxi = nx.1;
+                for i in 0..dim {
+                    bare_k2_transverse_disp_drift_max = bare_k2_transverse_disp_drift_max
+                        .max((v0r[i] - vxr[i]).hypot(v0i[i] - vxi[i]));
+                }
+                for &ll in &d4_longitudinal_lines {
+                    let base = ll * per_line;
+                    for off in 0..per_line {
+                        bare_k2_transverse_disp_drift_max = bare_k2_transverse_disp_drift_max
+                            .max(vxr[base + off].hypot(vxi[base + off]));
+                    }
+                }
+            }
+        }
+
+        // Coupled 12-line D_4 M_pair(zeta_18) star spectral audit at q = (2*pi/L, 0, 0, 0)
         let u4 = build_coupled_star_u2(12, l_ring, &line_p, StarMode::BareIdenticalMPair);
         bare_4d_d4_star_unitarity_err = bare_4d_d4_star_unitarity_err.max(u4.unitary_err());
         let eig4 = unitary_eigen(&u4);
         assert!(eig4.max_res < 1e-10, "4D D_4 coupled star eigen residual too large");
-        let per_line = 4 * l_ring - 2;
         let dim = u4.n;
-        let amp = 1.0 / (12.0_f64).sqrt();
         let mut p_r = vec![0.0; dim];
         for &l in &d4_transverse_lines {
             p_r[l * per_line] = amp;
@@ -3783,45 +3964,121 @@ fn run_part3(
         bare_4d_d4_min_gap_pole = bare_4d_d4_min_nonzero_e;
     }
 
-    // Assemble finite-density / multi-particle bare-U transverse current response table
+    // 3A-3: Direct multi-line coupled 12-line D_4 star transverse current response Pi_T(q)
+    // evaluated at small transverse momenta q = (q_val, 0, 0, 0) approaching q -> 0
+    let l_star = *l4_list.last().expect("l4_list non-empty");
+    let per_line_star = 4 * l_star - 2;
+    let amp_star = 1.0 / (12.0_f64).sqrt();
+    let q_probes: [(&str, f64); 3] = [
+        ("d4_12line_k2_transverse_q005", 0.05),
+        ("d4_12line_k2_transverse_q015", 0.15),
+        (
+            "d4_12line_k2_transverse_q2pi_l",
+            (2.0 * PI) / (l_star as f64),
+        ),
+    ];
+    let mut bare_pi_t_response = Vec::with_capacity(q_probes.len());
+    for &(sector, q_val) in &q_probes {
+        let line_p: Vec<f64> = geom.pos_roots.iter().map(|r| q_val * (r[0] as f64)).collect();
+        let u4 = build_coupled_star_u2(12, l_star, &line_p, StarMode::BareIdenticalMPair);
+        bare_4d_d4_star_unitarity_err = bare_4d_d4_star_unitarity_err.max(u4.unitary_err());
+        let eig4 = unitary_eigen(&u4);
+        assert!(
+            eig4.max_res < 1e-10,
+            "4D D_4 star Pi_T(q) eigen residual too large"
+        );
+        let dim = u4.n;
+        let mut j_t = vec![0.0; dim];
+        for &l in &d4_transverse_lines {
+            j_t[l * per_line_star] = amp_star;
+            j_t[l * per_line_star + 1] = -amp_star;
+        }
+        let mut w_t_0 = 0.0;
+        let mut pi_t_static = 0.0;
+        let mut min_active_e = f64::INFINITY;
+        for col in 0..dim {
+            let e = eig4.phases[col];
+            let mut sr = 0.0;
+            let mut si = 0.0;
+            for r in 0..dim {
+                if j_t[r] != 0.0 {
+                    sr += eig4.vecs.re[r * dim + col] * j_t[r];
+                    si -= eig4.vecs.im[r * dim + col] * j_t[r];
+                }
+            }
+            let wt = sr * sr + si * si;
+            if e.abs() < 1e-4 {
+                w_t_0 += wt;
+            } else {
+                let denom = 2.0 * (1.0 - e.cos());
+                if denom > 1e-12 {
+                    pi_t_static += wt / denom;
+                }
+                if wt > 1e-5 && e.abs() < min_active_e {
+                    min_active_e = e.abs();
+                }
+            }
+        }
+        bare_pi_t_response.push(BarePiTRow {
+            sector: sector.to_string(),
+            l_star,
+            q: q_val,
+            w_t_0,
+            pi_t_static,
+            min_active_e,
+        });
+    }
+
+    // Separate table for 1D finite-ring longitudinal P-odd current audits (reporting W_J(0) = 0
+    // and finite-size 1/L^2 spacing, NOT transverse response or thermodynamic gaps)
     let k3_last = part2.k3_q1_rows.last().expect("k3_q1_rows non-empty");
-    let bare_pi_t_response = vec![
-        BarePiTRow {
-            sector: "k2_neutral_1mm".to_string(),
-            q: 0.0,
-            w_t_0: bare_k2_w_t_0_max,
-            pi_t_static: bare_k2_pi_t_l11,
-            min_gap_e: bare_k2_min_gap_l11,
+    let k4_l = part2.k4_q0_l5_p1.l;
+    let bare_1d_longitudinal_ring_audits = vec![
+        LongitudinalRingRow {
+            sector: "k2_1d_ring_1mm".to_string(),
+            l: 11,
+            p_long: 0.0,
+            w_j_0: bare_k2_w_t_0_max,
+            pi_long_static: bare_k2_pi_long_l11,
+            finite_size_min_e: bare_k2_min_e_l11,
+            l2_scaled_e: 121.0 * bare_k2_min_e_l11,
         },
-        BarePiTRow {
-            sector: "k3_q1".to_string(),
-            q: k3_last.p,
-            w_t_0: k3_last.w_j_0,
-            pi_t_static: k3_last.pi_t_static,
-            min_gap_e: k3_last.min_abs_e_j,
+        LongitudinalRingRow {
+            sector: "k3_1d_ring_q1".to_string(),
+            l: k3_last.l,
+            p_long: k3_last.p,
+            w_j_0: k3_last.w_j_0,
+            pi_long_static: k3_last.pi_long_static,
+            finite_size_min_e: k3_last.min_abs_e_j,
+            l2_scaled_e: k3_last.quad_scale_l2_e,
         },
-        BarePiTRow {
-            sector: "k4_q0_v".to_string(),
-            q: part2.k4_q0_l5_p1.p,
-            w_t_0: part2.k4_q0_l5_p1.w_j_0,
-            pi_t_static: part2.k4_q0_l5_p1.pi_t_static,
-            min_gap_e: part2.k4_q0_l5_p1.min_abs_e_j,
+        LongitudinalRingRow {
+            sector: "k4_1d_ring_q0_v".to_string(),
+            l: k4_l,
+            p_long: part2.k4_q0_l5_p1.p,
+            w_j_0: part2.k4_q0_l5_p1.w_j_0,
+            pi_long_static: part2.k4_q0_l5_p1.pi_long_static,
+            finite_size_min_e: part2.k4_q0_l5_p1.min_abs_e_j,
+            l2_scaled_e: ((k4_l * k4_l) as f64) * part2.k4_q0_l5_p1.min_abs_e_j,
         },
     ];
 
-    // 3B-1: Minimal GF(3) 4-vertex plaquette dynamical link-register control
+    // 3B-1: Discrete GF(3) (Z_3) 4-vertex covariant plaquette QCA control
+    // (dim = 648, exact local Gauss law, nonzero single-particle transverse transport P_T > 0;
+    // discrete Z_3 gauge theory sits in a gapped topological or confined phase in 3+1D).
     let rev_steps = match mode {
         RunMode::Smoke => 10usize,
         RunMode::Full => 20usize,
     };
     let gf3_plaquette = run_gf3_plaquette_control(rev_steps);
 
-    // 3B-2: Parallel 3D Maxwell link-register spin-1 dispersion audit (omega_T(q) ~ c_1 |q|)
-    let gf3_maxwell_bz_n = match mode {
+    // 3B-2: Separate linearized continuous U(1) 3D lattice Maxwell curl-curl dispersion control
+    // (omega_T(q) = c_1 |q|, zero longitudinal mode).
+    let u1_maxwell_bz_n = match mode {
         RunMode::Smoke => 8usize,
         RunMode::Full => 12usize,
     };
-    let n_bz = gf3_maxwell_bz_n;
+    let n_bz = u1_maxwell_bz_n;
     let n_w = threads.min(n_bz).max(1);
     let chunk_x = (n_bz + n_w - 1) / n_w;
     let mut max_long_eig: f64 = 0.0;
@@ -3888,13 +4145,13 @@ fn run_part3(
         let omega = 4.0 * (0.5 * (0.25 * eig.values[1]).sqrt()).asin();
         omega / q_probe
     };
-    let gf3_maxwell_c_1_100 = speed_along(1.0, 0.0, 0.0);
-    let gf3_maxwell_c_1_110 = speed_along(FRAC_1_SQRT_2, FRAC_1_SQRT_2, 0.0);
-    let gf3_maxwell_c_1_111 = speed_along(1.0 / SQRT3, 1.0 / SQRT3, 1.0 / SQRT3);
-    let gf3_maxwell_linear_dispersion_rel_err = (gf3_maxwell_c_1_100 - 1.0)
+    let u1_maxwell_c_1_100 = speed_along(1.0, 0.0, 0.0);
+    let u1_maxwell_c_1_110 = speed_along(FRAC_1_SQRT_2, FRAC_1_SQRT_2, 0.0);
+    let u1_maxwell_c_1_111 = speed_along(1.0 / SQRT3, 1.0 / SQRT3, 1.0 / SQRT3);
+    let u1_maxwell_linear_dispersion_rel_err = (u1_maxwell_c_1_100 - 1.0)
         .abs()
-        .max((gf3_maxwell_c_1_110 - 1.0).abs())
-        .max((gf3_maxwell_c_1_111 - 1.0).abs());
+        .max((u1_maxwell_c_1_110 - 1.0).abs())
+        .max((u1_maxwell_c_1_111 - 1.0).abs());
 
     Part3Result {
         bare_k2_1mm_free_diff_max,
@@ -3906,15 +4163,16 @@ fn run_part3(
         bare_4d_d4_w_t_0_max,
         bare_4d_d4_min_gap_pole,
         bare_pi_t_response,
+        bare_1d_longitudinal_ring_audits,
         gf3_plaquette,
-        gf3_maxwell_bz_n,
-        gf3_maxwell_max_long_eig: max_long_eig,
-        gf3_maxwell_max_div_curl_err: max_div_curl_err,
-        gf3_maxwell_max_trans_split: max_trans_split,
-        gf3_maxwell_c_1_100,
-        gf3_maxwell_c_1_110,
-        gf3_maxwell_c_1_111,
-        gf3_maxwell_linear_dispersion_rel_err,
+        u1_maxwell_bz_n,
+        u1_maxwell_max_long_eig: max_long_eig,
+        u1_maxwell_max_div_curl_err: max_div_curl_err,
+        u1_maxwell_max_trans_split: max_trans_split,
+        u1_maxwell_c_1_100,
+        u1_maxwell_c_1_110,
+        u1_maxwell_c_1_111,
+        u1_maxwell_linear_dispersion_rel_err,
         tier_c_disclosure: "Tier C boundary: finite-ball B_r and fixed-k (k <= 4) spectral tests cannot unconditionally rule out arbitrary finite-density thermodynamic string-net or dipole-condensate phases without an infinite-volume no-go theorem.".to_string(),
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
@@ -4164,6 +4422,23 @@ fn serialize_json(
     s.push_str("    ],\n");
 
     s.push_str(&format!(
+        "    \"c4_t_sum_base\": {},\n",
+        p2.c4_t_sum_base
+    ));
+    s.push_str(&format!(
+        "    \"c4_t_sum_ref\": {},\n",
+        p2.c4_t_sum_ref
+    ));
+    s.push_str(&format!(
+        "    \"c4_min_det_abs_tref\": {},\n",
+        fmt_f64(p2.c4_min_det_abs_tref)
+    ));
+    s.push_str(&format!(
+        "    \"c4_min_det_trunc_delta\": {},\n",
+        fmt_f64(p2.c4_min_det_trunc_delta)
+    ));
+
+    s.push_str(&format!(
         "    \"k4_q0_rho_j0_eps1e3\": {},\n",
         fmt_f64(p2.k4_q0_rho_j0_eps1e3)
     ));
@@ -4254,12 +4529,33 @@ fn serialize_json(
             ""
         };
         s.push_str(&format!(
-            "      {{\"sector\": \"{}\", \"q\": {}, \"w_t_0\": {}, \"pi_t_static\": {}, \"min_gap_e\": {}}}{comma}\n",
+            "      {{\"sector\": \"{}\", \"l_star\": {}, \"q\": {}, \"w_t_0\": {}, \"pi_t_static\": {}, \"min_active_e\": {}}}{comma}\n",
             row.sector,
+            row.l_star,
             fmt_f64(row.q),
             fmt_f64(row.w_t_0),
             fmt_f64(row.pi_t_static),
-            fmt_f64(row.min_gap_e)
+            fmt_f64(row.min_active_e)
+        ));
+    }
+    s.push_str("    ],\n");
+
+    s.push_str("    \"bare_1d_longitudinal_ring_audits\": [\n");
+    for (idx, row) in p3.bare_1d_longitudinal_ring_audits.iter().enumerate() {
+        let comma = if idx + 1 < p3.bare_1d_longitudinal_ring_audits.len() {
+            ","
+        } else {
+            ""
+        };
+        s.push_str(&format!(
+            "      {{\"sector\": \"{}\", \"l\": {}, \"p_long\": {}, \"w_j_0\": {}, \"pi_long_static\": {}, \"finite_size_min_e\": {}, \"l2_scaled_e\": {}}}{comma}\n",
+            row.sector,
+            row.l,
+            fmt_f64(row.p_long),
+            fmt_f64(row.w_j_0),
+            fmt_f64(row.pi_long_static),
+            fmt_f64(row.finite_size_min_e),
+            fmt_f64(row.l2_scaled_e)
         ));
     }
     s.push_str("    ],\n");
@@ -4293,36 +4589,36 @@ fn serialize_json(
         fmt_f64(p3.gf3_plaquette.transverse_prob_max)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_bz_n\": {},\n",
-        p3.gf3_maxwell_bz_n
+        "    \"u1_maxwell_bz_n\": {},\n",
+        p3.u1_maxwell_bz_n
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_max_long_eig\": {},\n",
-        fmt_f64(p3.gf3_maxwell_max_long_eig)
+        "    \"u1_maxwell_max_long_eig\": {},\n",
+        fmt_f64(p3.u1_maxwell_max_long_eig)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_max_div_curl_err\": {},\n",
-        fmt_f64(p3.gf3_maxwell_max_div_curl_err)
+        "    \"u1_maxwell_max_div_curl_err\": {},\n",
+        fmt_f64(p3.u1_maxwell_max_div_curl_err)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_max_trans_split\": {},\n",
-        fmt_f64(p3.gf3_maxwell_max_trans_split)
+        "    \"u1_maxwell_max_trans_split\": {},\n",
+        fmt_f64(p3.u1_maxwell_max_trans_split)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_c_1_100\": {},\n",
-        fmt_f64(p3.gf3_maxwell_c_1_100)
+        "    \"u1_maxwell_c_1_100\": {},\n",
+        fmt_f64(p3.u1_maxwell_c_1_100)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_c_1_110\": {},\n",
-        fmt_f64(p3.gf3_maxwell_c_1_110)
+        "    \"u1_maxwell_c_1_110\": {},\n",
+        fmt_f64(p3.u1_maxwell_c_1_110)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_c_1_111\": {},\n",
-        fmt_f64(p3.gf3_maxwell_c_1_111)
+        "    \"u1_maxwell_c_1_111\": {},\n",
+        fmt_f64(p3.u1_maxwell_c_1_111)
     ));
     s.push_str(&format!(
-        "    \"gf3_maxwell_linear_dispersion_rel_err\": {},\n",
-        fmt_f64(p3.gf3_maxwell_linear_dispersion_rel_err)
+        "    \"u1_maxwell_linear_dispersion_rel_err\": {},\n",
+        fmt_f64(p3.u1_maxwell_linear_dispersion_rel_err)
     ));
     s.push_str(&format!(
         "    \"tier_c_disclosure\": \"{}\",\n",
@@ -4374,12 +4670,52 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_fmt_f64_eliminates_negative_zero() {
+    fn test_fmt_f64_eliminates_negative_zero_and_preserves_tiny_residuals() {
         assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-16), "0.0");
         assert_eq!(fmt_f64(0.0), "0.0");
-        assert!(!fmt_f64(-1e-20).starts_with('-'));
+        assert_eq!(fmt_f64(1e-16), "1.000000000000e-16");
+        assert_eq!(fmt_f64(-1e-16), "-1.000000000000e-16");
         assert_eq!(fmt_f64(0.5), "0.500000000000");
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_fmt_f64_panics_on_non_finite() {
+        let _ = fmt_f64(f64::NAN);
+    }
+
+    #[test]
+    fn test_coupled_multiline_star_transverse_drift_nontautological() {
+        let l_ring = 3usize;
+        let qx = (2.0 * PI) / (l_ring as f64);
+        let per_line = 4 * l_ring - 2;
+        for &star_mode in &[StarMode::BareNeutralK, StarMode::BareIdenticalMPair] {
+            let u_q0 = build_coupled_star_u2(3, l_ring, &[0.0, 0.0, 0.0], star_mode);
+            let u_qx = build_coupled_star_u2(3, l_ring, &[qx, 0.0, 0.0], star_mode);
+            assert!(mat_max_diff(&u_q0, &u_qx) > 0.1);
+            let dim = u_q0.n;
+            let mut v0r = vec![0.0; dim];
+            let mut v0i = vec![0.0; dim];
+            for l in 1..3 {
+                v0r[l * per_line] = 0.5;
+                v0r[l * per_line + 1] = -0.5;
+            }
+            let mut vxr = v0r.clone();
+            let mut vxi = v0i.clone();
+            let mut max_drift: f64 = 0.0;
+            for _ in 0..4 {
+                let n0 = step_mat_vec(&u_q0, &v0r, &v0i);
+                v0r = n0.0;
+                v0i = n0.1;
+                let nx = step_mat_vec(&u_qx, &vxr, &vxi);
+                vxr = nx.0;
+                vxi = nx.1;
+                for i in 0..dim {
+                    max_drift = max_drift.max((v0r[i] - vxr[i]).hypot(v0i[i] - vxi[i]));
+                }
+            }
+            assert!(max_drift < 1e-13);
+        }
     }
 
     #[test]
