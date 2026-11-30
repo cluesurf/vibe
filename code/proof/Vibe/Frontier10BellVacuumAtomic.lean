@@ -188,7 +188,6 @@ theorem thm_f10_bv_eberhard_garg_mermin_thresholds :
       ring
     have hThresh : 2 * (1 + r) / (3 + r) < η ↔ 2 < η * (3 + r) / (1 + r) := by
       rw [div_lt_iff₀ h3pr, lt_div_iff₀ h1pr]
-      constructor <;> intro h <;> linarith
     rw [hThresh]
     constructor
     · intro hGt
@@ -799,7 +798,9 @@ private theorem f10_bv_pow_antitone {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {m
   | succ r ih =>
     rw [← Nat.add_assoc, pow_succ]
     have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    nlinarith
+    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
+    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
+    linarith
 
 /-- Headline 4 (`B-17` Quantum Darwinism Redundancy Monotonicity & Einselection Suppression):
     1. **Global Pure-State Complementarity**: when `|Ψ_{SE}⟩` is pure (`S(S F) = S(Fᶜ)` and

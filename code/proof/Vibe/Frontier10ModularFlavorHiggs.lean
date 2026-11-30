@@ -246,7 +246,7 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
     rw [pow_two]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10ModS, Matrix.mul_apply, Matrix.neg_apply, Matrix.one_apply, Fin.sum_univ_two]
+      simp [f10ModS, Matrix.mul_apply, Matrix.neg_apply, Fin.sum_univ_two]
   have hS4 : f10ModS ^ 4 = 1 := by
     rw [show (4 : ℕ) = 2 + 2 from rfl, pow_add, hS2]
     simp
@@ -255,10 +255,10 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
   have hST3 : f10ModST ^ 3 = -1 := by
-    rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, pow_two, hST2, hSTMat]
+    rw [pow_succ, pow_two, hST2, hSTMat]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Matrix.neg_apply, Matrix.one_apply, Fin.sum_univ_two]
+      simp [Matrix.mul_apply, Matrix.neg_apply, Fin.sum_univ_two]
   have hST6 : f10ModST ^ 6 = 1 := by
     rw [show (6 : ℕ) = 3 + 3 from rfl, pow_add, hST3]
     simp
@@ -266,12 +266,12 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
     intro h
     have h0 := congrArg (fun M => M 0 0) h
     rw [hSTMat] at h0
-    simp [Matrix.one_apply] at h0
+    simp at h0
   have hSTNeNeg1 : f10ModST ≠ -1 := by
     intro h
     have h0 := congrArg (fun M => M 0 0) h
     rw [hSTMat] at h0
-    simp [Matrix.neg_apply, Matrix.one_apply] at h0
+    simp [Matrix.neg_apply] at h0
   have hImPos : 0 < mlOmegaC.im := by
     simp only [mlOmegaC]
     exact div_pos (Real.sqrt_pos.mpr (by norm_num)) (by norm_num)
@@ -292,24 +292,23 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
   have hRhoS2 : f10RhoS * f10RhoS = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoS, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_three] <;> norm_num
+      simp [f10RhoS, Matrix.mul_apply, Fin.sum_univ_three] <;> norm_num
   have hW2Cube : mlOmegaC2 ^ 3 = 1 := by
     rw [← hW2]
     calc (mlOmegaC ^ 2) ^ 3 = (mlOmegaC ^ 3) ^ 2 := by ring
       _ = 1 ^ 2 := by rw [hW3]
       _ = 1 := by norm_num
   have hRhoT3 : f10RhoT ^ 3 = 1 := by
-    rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, pow_two]
+    rw [pow_succ, pow_two]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, Matrix.one_apply, Fin.sum_univ_three]
+      simp [f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, Fin.sum_univ_three]
     · linear_combination hW3
     · linear_combination hW2Cube
   have hTInvT : f10RhoTInv * f10RhoT = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoTInv, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, Matrix.one_apply,
-        Fin.sum_univ_three, hW2Eq]
+      simp [f10RhoTInv, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, hW2Eq]
     · linear_combination -hQuad
     · linear_combination -hQuad
   have hRhoSTMat : f10RhoS * f10RhoT =
@@ -318,7 +317,7 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
          (2 : ℂ) / 3, (2 : ℂ) / 3 * mlOmegaC, -(1 : ℂ) / 3 * mlOmegaC2] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoS, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, Fin.sum_univ_three] <;> ring
+      simp [f10RhoS, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply] <;> ring
   have hRhoSTSq : (f10RhoS * f10RhoT) * (f10RhoS * f10RhoT) = f10RhoTInv * f10RhoS := by
     rw [hRhoSTMat]
     ext i j
@@ -336,7 +335,7 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
   have hRhoST3 : (f10RhoS * f10RhoT) ^ 3 = 1 := by
     calc (f10RhoS * f10RhoT) ^ 3
         = ((f10RhoS * f10RhoT) * (f10RhoS * f10RhoT)) * (f10RhoS * f10RhoT) := by
-            rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, pow_two]
+            rw [pow_succ, pow_two]
       _ = (f10RhoTInv * f10RhoS) * (f10RhoS * f10RhoT) := by rw [hRhoSTSq]
       _ = f10RhoTInv * (f10RhoS * f10RhoS) * f10RhoT := by simp only [mul_assoc]
       _ = f10RhoTInv * f10RhoT := by rw [hRhoS2, mul_one]
@@ -474,7 +473,7 @@ theorem thm_f10_mf_zero_mode_overlap_and_mdl_elimination :
 /-! ## Section 3: Coleman-Weinberg / Radion Mexican-Hat Stability & PDG 2026 Higgs Ratio -/
 
 /-- Canonical Mexican-hat Higgs potential `V(h) = -(1/2) (λ v²) h² + (1/4) λ h⁴`. -/
-def f10MexicanHatV (lam v h : ℝ) : ℝ :=
+noncomputable def f10MexicanHatV (lam v h : ℝ) : ℝ :=
   -(1 / 2) * (lam * v ^ 2) * h ^ 2 + (1 / 4) * lam * h ^ 4
 
 /-- Exact first derivative `V'(h) = -(λ v²) h + λ h³` of `f10MexicanHatV`. -/
@@ -622,7 +621,7 @@ noncomputable def f10NbDeltaTheta2L (yB phi9 lx : ℝ) : ℝ :=
 
 /-- Standard chiral-perturbation neutron EDM relation `|d_n| = 1.5 × 10⁻¹⁶ |θ̄| e·cm`
     written as an exact rational multiple `(15 / 10¹⁷) * θ̄`. -/
-def f10NeutronEdm (thetaBar : ℝ) : ℝ :=
+noncomputable def f10NeutronEdm (thetaBar : ℝ) : ℝ :=
   ((15 : ℝ) / (10 : ℝ) ^ 17) * thetaBar
 
 /-- Headline 4 (`WP-5`: Nelson-Barr Tree `θ̄ = 0` & Radiative 1-Loop + 2-Loop Neutron EDM Bound):

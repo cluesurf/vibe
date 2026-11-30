@@ -127,7 +127,7 @@ private theorem f10iq_bernoulli_add (t : ℝ) (ht : 0 ≤ t) (n : ℕ) :
       mul_le_mul_of_nonneg_right ih (by linarith)
     nlinarith [mul_nonneg hm (sq_nonneg t)]
 
-private theorem f10iq_bernoulli_sub (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (n : ℕ) :
+private theorem f10iq_bernoulli_sub (p : ℝ) (_hp0 : 0 ≤ p) (hp1 : p ≤ 1) (n : ℕ) :
     1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
   induction n with
   | zero =>
@@ -177,7 +177,7 @@ private theorem f10iq_pow_lt_pow_of_lt {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) 
     rw [hEq, pow_succ, pow_succ]
     have hbPos : 0 < b := by linarith
     have hbPow : 0 < b ^ (1 + k) := pow_pos hbPos (1 + k)
-    have h1 : a ^ (1 + k) * a ≤ b ^ (1 + k) * a := mul_le_mul_of_nonneg_right (le_of_lt ih) ha
+    have h1 : a ^ (1 + k) * a ≤ b ^ (1 + k) * a := mul_le_mul_of_nonneg_right (le_of_lt (ih (by omega))) ha
     have h2 : b ^ (1 + k) * a < b ^ (1 + k) * b := mul_lt_mul_of_pos_left hab hbPow
     linarith
 
@@ -190,7 +190,9 @@ private theorem f10iq_pow_antitone_exp {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
   | succ r ih =>
     rw [← Nat.add_assoc, pow_succ]
     have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    nlinarith
+    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
+    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
+    linarith
 
 private theorem f10iq_pow_strict_anti_exp {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {m n : ℕ}
     (hmn : m < n) : c ^ n < c ^ m := by
@@ -997,7 +999,8 @@ theorem thm_f10_iq_slice12_petz_flm_threshold :
     have hDenPos : 0 < 1 - rLeak * p := by nlinarith
     constructor
     · rw [lt_div_iff₀ hDenPos]
-      nlinarith
+      have hProd : 0 < (1 - p) * (rLeak * p) := mul_pos (by linarith) (mul_pos hr0 hp0)
+      linarith
     · rw [div_lt_iff₀ hDenPos]
       nlinarith
   · intro p hp0 hp1
@@ -1054,7 +1057,8 @@ theorem thm_f10_iq_slice12_petz_flm_threshold :
     have hLow : (1 / 2 : ℝ) < 1 - ((456 : ℕ) : ℝ) * (1 / 1000 : ℝ) := by norm_num
     have hExp : (1 - (1 / 1000 : ℝ)) ^ (2 * 228) = (1 - (1 / 1000 : ℝ)) ^ 456 := by
       rw [show 2 * 228 = 456 by norm_num]
-    linarith
+    rw [hExp]
+    exact lt_of_lt_of_le hLow hB
   · have hB := f10iq_bernoulli_add (1 / 99 : ℝ) (by norm_num) 114
     have h1Eq : (1 + (1 / 99 : ℝ)) = 1 / (99 / 100 : ℝ) := by norm_num
     rw [h1Eq] at hB
@@ -1073,6 +1077,7 @@ theorem thm_f10_iq_slice12_petz_flm_threshold :
       rw [← pow_mul, show (1 - (1 / 100 : ℝ)) = (99 / 100 : ℝ) by norm_num,
         show 114 * 4 = 2 * 228 by norm_num]
     have hFourLt : (10 / 21 : ℝ) ^ 4 < (1 / 15 : ℝ) := by norm_num
+    rw [hSub]
     linarith
 
 /-! ## Section 6: Unified Synthesis of Irreducible Tier-C Boundaries (`F-1, F-2, U3, F-5, WP-11`) -/

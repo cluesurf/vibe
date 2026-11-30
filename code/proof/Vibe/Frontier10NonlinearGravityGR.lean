@@ -133,11 +133,9 @@ theorem thm_f10_gr_d4_regge_diffeo_and_curved_scaling :
       have hTri :
           |S α ε - S₀ α| ≤
             |S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2| + |(1 / 2 : ℝ) * H α * ε ^ 2| := by
-        calc |S α ε - S₀ α|
-            = |(S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2) + (1 / 2 : ℝ) * H α * ε ^ 2| := by
-                rw [hSplit]
-          _ ≤ |S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2| + |(1 / 2 : ℝ) * H α * ε ^ 2| :=
-                abs_add_le _ _
+        have h := abs_add_le (S α ε - S₀ α - (1 / 2 : ℝ) * H α * ε ^ 2) ((1 / 2 : ℝ) * H α * ε ^ 2)
+        rw [← hSplit] at h
+        exact h
       have hEpsSqLe : ε ^ 2 ≤ 1 := by
         have hAbsSq : |ε| ^ 2 ≤ 1 ^ 2 := by nlinarith [abs_nonneg ε]
         rw [sq_abs] at hAbsSq
