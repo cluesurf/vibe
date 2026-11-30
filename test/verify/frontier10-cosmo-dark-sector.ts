@@ -1137,14 +1137,17 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
     base.lz2024_sd_ratio < 3.9 &&
     base.lz2024_safe === false
 
-  // 4. Audit explicit excluded negative controls (10D-C1 N_fl=1 axial elastic + 10D-M2 LHC-excluded Z')
-  assert(dm.negative_controls_excluded.length >= 4, 'Expected at least 4 excluded DM negative controls')
+  // 4. Audit explicit excluded negative controls (10D-C1 N_fl=1 axial elastic + 10D-M2 LHC-excluded Z' + 10D-R2-M1 contact-EFT breakdown)
+  assert(dm.negative_controls_excluded.length >= 5, 'Expected at least 5 excluded DM negative controls')
   const negNfl1Axial = dm.negative_controls_excluded.find((b) =>
     b.label.includes('Nfl1_pseudoDirac_axial'),
   )
   const negDem1600 = dm.negative_controls_excluded.find((b) => b.label.includes('democratic_Zprime_1600'))
   const negDem2000 = dm.negative_controls_excluded.find((b) => b.label.includes('democratic_Zprime_2000'))
   const negDmwg2000 = dm.negative_controls_excluded.find((b) => b.label.includes('gq025_dijet_excluded'))
+  const negContactEft885 = dm.negative_controls_excluded.find((b) =>
+    b.label.includes('contact_eft_885GeV_democratic_breakdown'),
+  )
   const negControlsOk =
     negNfl1Axial !== undefined &&
     negNfl1Axial.n_fl === 1 &&
@@ -1165,7 +1168,16 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
     negDmwg2000 !== undefined &&
     negDmwg2000.lhc_dilepton_safe === true &&
     negDmwg2000.lhc_dijet_safe === false &&
-    negDmwg2000.collider_and_dm_viable === false
+    negDmwg2000.collider_and_dm_viable === false &&
+    negContactEft885 !== undefined &&
+    negContactEft885.use_s_channel_mediator === false &&
+    2 * negContactEft885.m_dm_gev >= 0.5 * negContactEft885.lam_gev &&
+    negContactEft885.lhc_dilepton_safe === false &&
+    negContactEft885.lhc_dijet_safe === false &&
+    negContactEft885.lhc_monojet_safe === false &&
+    negContactEft885.narrow_width_safe === false &&
+    negContactEft885.lhc_all_safe === false &&
+    negContactEft885.collider_and_dm_viable === false
 
   // 5. Audit all genuinely viable resolutions (valid inelastic portals + LHC-safe narrow-width Proca Z')
   let zeroRecoilCount = 0
@@ -1202,16 +1214,18 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
       xsecMatch = Math.abs(sdTs - res.sigma_sd_elastic_cm2) / sdTs < 1e-3
     }
 
-    const colliderOk = res.use_s_channel_mediator
-      ? res.lhc_dilepton_safe &&
-        res.lhc_dijet_safe &&
-        res.lhc_monojet_safe &&
-        res.narrow_width_safe &&
-        res.gamma_over_m_zprime > 0 &&
-        res.gamma_over_m_zprime < 0.15 &&
-        res.lhc_all_safe
-      : res.lhc_all_safe
-    if (res.use_s_channel_mediator && colliderOk) {
+    // Every viable resolution MUST use an explicit narrow-width s-channel mediator checked against LHC Run 2
+    // (no contact-EFT bypass allowed on collider_and_dm_viable resolutions).
+    const colliderOk =
+      res.use_s_channel_mediator === true &&
+      res.lhc_dilepton_safe &&
+      res.lhc_dijet_safe &&
+      res.lhc_monojet_safe &&
+      res.narrow_width_safe &&
+      res.gamma_over_m_zprime > 0 &&
+      res.gamma_over_m_zprime < 0.15 &&
+      res.lhc_all_safe
+    if (colliderOk) {
       colliderSafeZprimeCount += 1
     }
 
@@ -1276,10 +1290,11 @@ function runGate3DarkMatterAndEarlyUniverse(rust: RustArtifact): void {
       hasVectorPseudoDirac &&
       zeroRecoilCount >= 2 &&
       xlzdReachCount >= 2 &&
-      colliderSafeZprimeCount >= 4 &&
+      colliderSafeZprimeCount === dm.resolutions.length &&
+      colliderSafeZprimeCount >= 8 &&
       gridOk &&
       earlyOk,
-    `Proca pole err=${procaMaxErr.toExponential(1)}; baseline=${base.lz2024_sd_ratio.toFixed(2)}x LZ2024; negctrl N_fl=1 axial elastic=${negNfl1Axial ? negNfl1Axial.lz2024_sd_ratio.toFixed(2) : 'missing'}x excluded & LHC-excluded Z' verified (4/4); ${dm.resolutions.length} viable Planck solutions (${zeroRecoilCount} exact zero-recoil, ${colliderSafeZprimeCount} LHC-safe Z', ${xlzdReachCount} XLZD); grid=${gs.lhc_and_lz2024_safe_planck_points}/${gs.planck_band_points} LHC+LZ safe; max Bullet=${gs.max_bullet_sigma_over_m_cm2_g.toExponential(1)} cm^2/g`,
+    `Proca pole err=${procaMaxErr.toExponential(1)}; baseline=${base.lz2024_sd_ratio.toFixed(2)}x LZ2024; negctrl N_fl=1 axial elastic=${negNfl1Axial ? negNfl1Axial.lz2024_sd_ratio.toFixed(2) : 'missing'}x excluded & LHC/contact-EFT exclusions verified (5/5); ${dm.resolutions.length} viable Planck solutions (${zeroRecoilCount} exact zero-recoil, ${colliderSafeZprimeCount}/${dm.resolutions.length} LHC-safe Z', ${xlzdReachCount} XLZD); grid=${gs.lhc_and_lz2024_safe_planck_points}/${gs.planck_band_points} LHC+LZ safe; max Bullet=${gs.max_bullet_sigma_over_m_cm2_g.toExponential(1)} cm^2/g`,
   )
 }
 
@@ -1534,7 +1549,7 @@ function main(): void {
     `DESI DR2 + Planck 2018: LCDM=${c.m0_flat_lcdm.chi2_total.toFixed(2)}, HDE Delta=+${c.m1_hde_3434_cheeger.delta_chi2_vs_lcdm.toFixed(2)} (falsified), Interact wall-pinned dAIC=+${c.m3_interacting_bulk_husk.delta_aic_vs_lcdm.toFixed(2)} / Interact(+SN) dAIC=+${c.m3b_interacting_with_sn_prior.delta_aic_with_prior_vs_lcdm.toFixed(2)} (disfavored), CPL Delta=${c.m4_free_cpl.delta_chi2_vs_lcdm.toFixed(2)}`,
   )
   console.log(
-    `DM LZ-2024 & LHC: baseline ${rust.dark_matter_and_early_universe.baseline_excluded.lz2024_sd_ratio.toFixed(2)}x excluded, 4/4 negative controls excluded -> ${rust.dark_matter_and_early_universe.resolutions.length} collider+LZ+Bullet-safe Planck solutions`,
+    `DM LZ-2024 & LHC: baseline ${rust.dark_matter_and_early_universe.baseline_excluded.lz2024_sd_ratio.toFixed(2)}x excluded, ${rust.dark_matter_and_early_universe.negative_controls_excluded.length}/${rust.dark_matter_and_early_universe.negative_controls_excluded.length} negative controls excluded -> ${rust.dark_matter_and_early_universe.resolutions.length} collider+LZ+Bullet-safe Planck solutions`,
   )
   console.log(
     `{3,4,3,4} Signature: omega_log=${rust.omega_log_signature.omega_log.toFixed(6)}, 4-param fixed-bg Planck |A_log| < ${mustAt(rust.omega_log_signature.cmb_fisher_bounds, 0, 'Planck').a_log_95cl_upper.toFixed(5)} (full marginalized O(0.02-0.04)); Tier C open: inflaton, Lambda_int, Past Hypothesis`,

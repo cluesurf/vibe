@@ -1572,16 +1572,42 @@ fn eval_lhc_run2_constraints(
     use_mediator: bool,
 ) -> LhcRun2Check {
     if !use_mediator {
+        // Contact dim-6 EFT: enforce BOTH freeze-out kinematic validity (2 m_dm < 0.5 Lambda_eff,
+        // avoiding s-channel UV-pole breakdown) AND published ATLAS/CMS Run 2 4-fermion contact
+        // interaction & monojet EFT bounds (no unconditional bypass!).
+        let c_q = couplings.c_quark().max(1e-12);
+        let eft_kinematic_valid = 2.0 * m_dm < 0.5 * m_med;
+        let lhc_dilepton_safe = if couplings.g_l <= 0.0 || couplings.g_q <= 0.0 {
+            true
+        } else {
+            let lambda_ci_gev = (4.0 * PI / (couplings.g_q * couplings.g_l)).sqrt() * m_med;
+            lambda_ci_gev >= 25_000.0
+        };
+        let lhc_dijet_safe = if couplings.g_q <= 0.0 {
+            true
+        } else {
+            let lambda_qq_gev = (4.0 * PI / (couplings.g_q * couplings.g_q)).sqrt() * m_med;
+            lambda_qq_gev >= 16_000.0
+        };
+        let m_star_mono_gev = m_med / c_q.sqrt();
+        let m_star_min = if m_dm < 500.0 { 2_200.0 } else { 1_500.0 };
+        let lhc_monojet_safe = m_star_mono_gev >= m_star_min;
+        let lhc_all_safe =
+            eft_kinematic_valid && lhc_dilepton_safe && lhc_dijet_safe && lhc_monojet_safe;
         return LhcRun2Check {
-            lhc_regime: "contact_eft_uv_completion_dependent",
+            lhc_regime: if eft_kinematic_valid {
+                "contact_eft_run2_checked"
+            } else {
+                "contact_eft_breakdown_and_lhc_checked"
+            },
             gamma_zprime_gev: 0.0,
             gamma_over_m_zprime: 0.0,
             lhc_dijet_gq_max: 0.0,
-            lhc_dilepton_safe: true,
-            lhc_dijet_safe: true,
-            lhc_monojet_safe: true,
-            narrow_width_safe: true,
-            lhc_all_safe: true,
+            lhc_dilepton_safe,
+            lhc_dijet_safe,
+            lhc_monojet_safe,
+            narrow_width_safe: eft_kinematic_valid,
+            lhc_all_safe,
         };
     }
 
@@ -2929,10 +2955,10 @@ fn main() {
         ode_steps,
     );
 
-    // PHYSICALLY VALID, LZ-2024-SAFE, BULLET-SAFE, COLLIDER-SAFE RESOLUTIONS:
-    // Resolution 1a: N_fl = 2 2T_R Dirac doublet with flavor-off-diagonal tau_1/tau_2 axial portal
-    // (bar(Psi) gamma^mu gamma_5 tau_1 Psi), delta_m = 160 keV -> Boltzmann-suppressed inelastic cleanly inside XLZD reach!
-    let m_planck_n2_tau1 = solve_mass_for_relic_ode(
+    // Negative control 5 (10D-R2-M1): Naive dim-6 contact EFT at Lambda_IR = 884.88 GeV with democratic
+    // couplings (g_chi = g_q = g_l = 1/sqrt(3)) fails BOTH freeze-out EFT validity (2 m_dm / Lambda = 0.985)
+    // AND ATLAS/CMS Run 2 dilepton/dijet/monojet contact limits (Lambda_CI = 5.43 TeV << 25 TeV).
+    let m_neg_contact_eft = solve_mass_for_relic_ode(
         300.0,
         700.0,
         2.0,
@@ -2941,67 +2967,96 @@ fn main() {
         lambda_ir_gev,
         160.0,
         false,
+        ode_steps,
+    );
+    let dm_negctrl_contact_eft_885 = build_dm_benchmark(
+        "negctrl_contact_eft_885GeV_democratic_breakdown_lhc_excluded",
+        m_neg_contact_eft,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_c13_dem,
+        lambda_ir_gev,
+        160.0,
+        false,
+        ode_steps,
+    );
+
+    // PHYSICALLY VALID, LZ-2024-SAFE, BULLET-SAFE, COLLIDER-SAFE RESOLUTIONS (ALL EXPLICIT S-CHANNEL PROCA Z'):
+    // Resolution 1a: N_fl = 2 2T_R Dirac doublet with flavor-off-diagonal tau_1/tau_2 axial leptophobic Z'
+    // (g_l = 0, g_q = 0.105, g_chi = 2.40, M_{Z'} = 1.55 TeV), delta_m = 40 keV -> Boltzmann-suppressed inelastic inside XLZD reach!
+    let coup_res1a_1550 = DmCouplings::leptophobic(2.40, 0.105);
+    let m_planck_n2_tau1 = solve_mass_for_relic_ode(
+        420.0,
+        770.0,
+        2.0,
+        DmPortalKind::AxialOffDiagDoublet,
+        coup_res1a_1550,
+        1550.0,
+        40.0,
+        true,
         ode_steps,
     );
     let dm_res1a_tau1_160 = build_dm_benchmark(
-        "res1a_Nfl2_tau1_axial_doublet_160keV_XLZD",
+        "res1a_Nfl2_tau1_axial_doublet_Zprime_1550GeV_40keV_XLZD",
         m_planck_n2_tau1,
         2.0,
         DmPortalKind::AxialOffDiagDoublet,
-        coup_c13_dem,
-        lambda_ir_gev,
-        160.0,
-        false,
+        coup_res1a_1550,
+        1550.0,
+        40.0,
+        true,
         ode_steps,
     );
 
-    // Resolution 1b: N_fl = 2 2T_R Dirac doublet with tau_1/tau_2 off-diagonal axial portal,
-    // delta_m = 500 keV > dm_crit(Xe-131) -> EXACT ZERO tree-level recoil!
+    // Resolution 1b: N_fl = 2 2T_R Dirac doublet with tau_1/tau_2 off-diagonal axial leptophobic Z'
+    // (g_l = 0, g_q = 0.10, g_chi = 1.50, M_{Z'} = 1.60 TeV), delta_m = 500 keV > dm_crit(Xe-131) -> EXACT ZERO tree-level recoil!
+    let coup_res1b_1600 = DmCouplings::leptophobic(1.50, 0.10);
     let m_planck_n2_tau1_500 = solve_mass_for_relic_ode(
-        300.0,
-        700.0,
+        450.0,
+        795.0,
         2.0,
         DmPortalKind::AxialOffDiagDoublet,
-        coup_c13_dem,
-        lambda_ir_gev,
+        coup_res1b_1600,
+        1600.0,
         500.0,
-        false,
+        true,
         ode_steps,
     );
     let dm_res1b_tau1_500 = build_dm_benchmark(
-        "res1b_Nfl2_tau1_axial_doublet_500keV_kinematic_zero",
+        "res1b_Nfl2_tau1_axial_doublet_Zprime_1600GeV_500keV_kinematic_zero",
         m_planck_n2_tau1_500,
         2.0,
         DmPortalKind::AxialOffDiagDoublet,
-        coup_c13_dem,
-        lambda_ir_gev,
+        coup_res1b_1600,
+        1600.0,
         500.0,
-        false,
+        true,
         ode_steps,
     );
 
-    // Resolution 1c: N_fl = 1 pseudo-Dirac VECTOR portal (bar(chi) gamma^mu chi = i bar(chi_1) gamma^mu chi_2),
-    // true vector annihilation cross section & vector SI elastic baseline, delta_m = 350 keV > dm_crit -> EXACT ZERO tree recoil!
+    // Resolution 1c: N_fl = 1 pseudo-Dirac VECTOR portal with leptophobic s-channel Z'
+    // (g_l = 0, g_q = 0.11, g_chi = 1.00, M_{Z'} = 2.20 TeV), delta_m = 450 keV > dm_crit -> EXACT ZERO tree recoil!
+    let coup_res1c_2200 = DmCouplings::leptophobic(1.00, 0.11);
     let m_planck_n1_vec = solve_mass_for_relic_ode(
-        20.0,
-        180.0,
+        400.0,
+        1095.0,
         1.0,
         DmPortalKind::VectorPseudoDirac,
-        coup_c13_dem,
-        lambda_ir_gev,
-        350.0,
-        false,
+        coup_res1c_2200,
+        2200.0,
+        450.0,
+        true,
         ode_steps,
     );
     let dm_res1c_vec_350 = build_dm_benchmark(
-        "res1c_Nfl1_pseudoDirac_vector_350keV_kinematic_zero",
+        "res1c_Nfl1_pseudoDirac_vector_Zprime_2200GeV_450keV_kinematic_zero",
         m_planck_n1_vec,
         1.0,
         DmPortalKind::VectorPseudoDirac,
-        coup_c13_dem,
-        lambda_ir_gev,
-        350.0,
-        false,
+        coup_res1c_2200,
+        2200.0,
+        450.0,
+        true,
         ode_steps,
     );
 
@@ -3401,6 +3456,7 @@ fn main() {
         &dm_negctrl_dem_1600,
         &dm_negctrl_dem_2000,
         &dm_negctrl_dmwg_2000,
+        &dm_negctrl_contact_eft_885,
     ];
     for (idx, b) in neg_list.iter().enumerate() {
         let comma = if idx + 1 < neg_list.len() { "," } else { "" };
@@ -3538,7 +3594,7 @@ fn main() {
     json.push_str("  },\n");
 
     let tier_b_verdict = format!(
-        "On live Cobaya DESI DR2 + Planck 2018, fixed {{3,4,3,4}} Cheeger future-horizon HDE explodes (Delta chi^2 > +95, decisively falsified), canonical thawing quintessence matches flat LambdaCDM (and exhibits w_a < 0 on thawing trajectories), and non-phantom interacting bulk-husk contact exchange Q = xi H rho_m rho_de / (rho_m + rho_de) (w_de >= -1) yields ghost-free effective phantom crossing but is STATISTICALLY DISFAVORED vs flat LambdaCDM on AIC/BIC (unconstrained fit hits_omega_m_box_wall={}, omega_m={:.4}, Delta_AIC={:+.2}, Delta_BIC={:+.2}; with late-time Pantheon+/DES prior Omega_m = 0.315 +/- 0.015, omega_m={:.4}, Delta_chi2_with_prior={:+.2}, Delta_AIC_with_prior={:+.2}, Delta_BIC_with_prior={:+.2}). Naive stationary Sorkin Everpresent Lambda faces >40 sigma tension between BBN/CMB bounds and today's Omega_Lambda = 0.685. For Z_3^{{DM}} x 2T_R dark matter, the baseline c_A = 1/3, Lambda = 884.88 GeV Dirac doublet is confirmed 3.85x excluded by LZ 2024 SD neutron limits; critically, splitting N_fl = 1 Dirac into Majorana eigenstates with an axial-vector portal remains 100% diagonal elastic (excluded negative control, {:.2}x LZ 2024), and democratic 1.1-2.0 TeV s-channel Z' mediators (g_l = 0.577) as well as leptophobic g_q = 0.25 at 2.0 TeV are excluded by LHC Run 2 dilepton/dijet searches. Genuine viable Planck-relic, LZ-2024 SD+SI safe, Bullet-safe, and collider-safe resolutions require either (a) off-diagonal inelastic portals (N_fl = 2 tau_1/tau_2 axial doublet or N_fl = 1 pseudo-Dirac vector portal with delta_m >= 160-500 keV) or (b) leptophobic (g_l = 0, g_q in [0.10, 0.18], M_Z' = 1.45-4.5 TeV) or heavy (M_Z' = 5.6 TeV) narrow-width Proca s-channel Z' mediators. Simplified 4-parameter fixed-background CMB TT+EE Fisher sensitivity estimates (Tier B) yield tighter nominal |A_log| bounds than full 6-parameter marginalized Planck analyses, which loosen to O(0.02-0.04) at omega_log = 2.1623; BBN (Delta N_eff < 0.05) and leptogenesis reheating window (5e10 < T_rh < 5.7e15 GeV) are satisfied.",
+        "On live Cobaya DESI DR2 + Planck 2018, fixed {{3,4,3,4}} Cheeger future-horizon HDE explodes (Delta chi^2 > +95, decisively falsified), canonical thawing quintessence matches flat LambdaCDM (and exhibits w_a < 0 on thawing trajectories), and non-phantom interacting bulk-husk contact exchange Q = xi H rho_m rho_de / (rho_m + rho_de) (w_de >= -1) yields ghost-free effective phantom crossing but is STATISTICALLY DISFAVORED vs flat LambdaCDM on AIC/BIC (unconstrained fit hits_omega_m_box_wall={}, omega_m={:.4}, Delta_AIC={:+.2}, Delta_BIC={:+.2}; with late-time Pantheon+/DES prior Omega_m = 0.315 +/- 0.015, omega_m={:.4}, Delta_chi2_with_prior={:+.2}, Delta_AIC_with_prior={:+.2}, Delta_BIC_with_prior={:+.2}). Naive stationary Sorkin Everpresent Lambda faces >40 sigma tension between BBN/CMB bounds and today's Omega_Lambda = 0.685. For Z_3^{{DM}} x 2T_R dark matter, the baseline c_A = 1/3, Lambda = 884.88 GeV Dirac doublet is confirmed 3.85x excluded by LZ 2024 SD neutron limits; critically, splitting N_fl = 1 Dirac into Majorana eigenstates with an axial-vector portal remains 100% diagonal elastic (excluded negative control, {:.2}x LZ 2024), democratic 1.1-2.0 TeV s-channel Z' mediators (g_l = 0.577) and leptophobic g_q = 0.25 at 2.0 TeV are excluded by LHC Run 2 dilepton/dijet searches, and the naive 884.88 GeV democratic dim-6 contact EFT fails both freeze-out kinematic validity (2 m_dm / Lambda = 0.985) and LHC Run 2 contact-interaction bounds (Lambda_CI = 5.43 TeV << 25 TeV). Genuine viable Planck-relic, LZ-2024 SD+SI safe, Bullet-safe, and collider-safe resolutions all use explicit narrow-width Proca s-channel Z' mediators: either (a) off-diagonal inelastic leptophobic Z' portals (N_fl = 2 tau_1/tau_2 axial doublet at M_Z' = 1.55-1.60 TeV with delta_m = 40-500 keV, or N_fl = 1 pseudo-Dirac vector portal at M_Z' = 2.20 TeV with delta_m = 450 keV) or (b) elastic leptophobic (g_l = 0, g_q in [0.10, 0.18], M_Z' = 1.45-4.5 TeV) or heavy democratic (M_Z' = 5.6 TeV) Z' mediators. Simplified 4-parameter fixed-background CMB TT+EE Fisher sensitivity estimates (Tier B) yield tighter nominal |A_log| bounds than full 6-parameter marginalized Planck analyses, which loosen to O(0.02-0.04) at omega_log = 2.1623; BBN (Delta N_eff < 0.05) and leptogenesis reheating window (5e10 < T_rh < 5.7e15 GeV) are satisfied.",
         m3_hits_box_wall,
         m3_interacting.omega_m,
         m3_delta_aic,
