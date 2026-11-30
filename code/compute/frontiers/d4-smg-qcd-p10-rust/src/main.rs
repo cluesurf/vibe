@@ -3089,10 +3089,10 @@ fn measure_hadrons_on_config(
                 let mut t_mat = [[C64::zero(); 4]; 4];
                 let mut tr_d = C64::zero();
                 for &(u, m1, g1) in &GAMMA_PAIRS {
-                    for &(m2, m3, g2) in &GAMMA_PAIRS {
+                    for &(m2, g_col, g2) in &GAMMA_PAIRS {
                         let s_aa = sx[m2 * 3 + a][m1 * 3 + ap].scale(g1 * g2);
                         for v in 0..4 {
-                            t_mat[u][v] = t_mat[u][v].add(s_aa.mul(sx[m3 * 3 + b][v * 3 + bp]));
+                            t_mat[u][v] = t_mat[u][v].add(s_aa.mul(sx[g_col * 3 + b][v * 3 + bp]));
                         }
                     }
                     tr_d = tr_d.add(t_mat[u][u]);
