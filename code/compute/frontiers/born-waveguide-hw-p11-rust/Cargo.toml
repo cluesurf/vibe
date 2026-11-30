@@ -1,0 +1,10 @@
+[package]
+name = "born-waveguide-hw-p11-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 11 Track 11H: Self-organized {3,4,3,4} Bell waveguides, operational Born q=2 Gleason uniqueness, Ba-137 native MS-gate hardware budget, deterministic blinded N=84 TMS-EEG PCI-vs-valence analysis, and Master 19-frontier epistemic closure"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
