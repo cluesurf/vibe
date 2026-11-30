@@ -71,6 +71,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/challenge5b-mpair-and-fock9-audit.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/open-line-bell-zeno-born-counting.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/external-oracle-cross-check.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/frontier10-curved-honeycomb-bridge.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/frontier10-bell-vacuum-atomic.ts', strictStandalone: true },
   // Universality, spectral bounds & bare-U computability
   { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: false },
   { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: false },
@@ -85,6 +87,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'universality', relPath: 'test/verify/hyperbolic-associative-memory-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/compute-models-and-optimizations-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/paper0020-op3-4-and-open-models-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/frontier10-spectral-algebraicity.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
   { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
   { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
@@ -106,6 +109,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/frontier8-discrete-flavor-ckm.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/frontier9-d4-perturbation-coupling.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/frontier9-yukawa-hierarchy.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/frontier10-dyn-smg-qcd.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/frontier10-modular-flavor-higgs.ts', strictStandalone: true },
   // Gravity, Plebanski BF, holography, hardware slice, condensate & dark sector
   { group: 'gravity', relPath: 'test/verify/null-cone-bf-holography-hardware.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/condensate-flux-dark-sector.ts', strictStandalone: true },
@@ -118,6 +123,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/frontier9-lorentz-poincare.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/frontier9-ym-continuum-scaling.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/frontier9-cosmo-backreaction-desi.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier10-nonlinear-gravity-gr.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/frontier10-cosmo-dark-sector.ts', strictStandalone: true },
   // Agency, valence geometry, discrete synergy & empirical protocols
   { group: 'agency', relPath: 'test/verify/agency-valence-synergy-protocol.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/empirical-affect-tms-power-pipeline.ts', strictStandalone: true },
@@ -125,6 +132,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/bare-u-multibody-4d-persistence.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier8-empirical-valence-protocol.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/frontier9-empirical-benchmark.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/frontier10-induced-uv-tomboulis.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

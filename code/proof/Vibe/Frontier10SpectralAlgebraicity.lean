@@ -54,8 +54,12 @@ Cayley graph `Cay(W(Γ_24), S)`):
    operator-norm bound (`|⟨x, M x⟩| ≤ U ⟨x, x⟩` and `|λ| ≤ U` for every eigenpair of symmetric
    nonnegative `M`), the all-power `k : ℕ` non-symmetric Collatz-Wielandt matrix-vector bound
    `0 ≤ M^k w ≤ U^k w` for arbitrary nonnegative finite quotient matrices `M`, and the direct bridge
-   to `Vibe.SpectralAndContours.thm_sc_rat_reciprocal_schur_bound` and Depth-3 ceiling
-   `1004723003981 / 87717000000`.
+   to `Vibe.SpectralAndContours.thm_sc_rat_reciprocal_schur_bound` and the **Depth-3 Lean-kernel
+   Nagnibeda ceiling** (`169` states, `≤ 1004723003981 / 87717000000`). Deeper upper bounds up to
+   **Depth 7** (`10,483,005` states, `≤ 789343379044279 / 68979860000000`) and multi-step
+   Cartier-Foata lower bounds are external **exact-arithmetic Rust certificates** (computed outside
+   the Lean kernel by `spectral-depth8-p10-rust` and audited via exact BigInt cross-multiplication),
+   justified analytically by the general operator-norm and Rayleigh-Ritz theorems proved here.
 5. **`Vibe.Frontier10.thm_f10_sp_quadratic_survivor_exclusion_criterion`:**
    Certifies exact algebraic arithmetic for the `H = 5` shifted quadratic survivor
    `4 y^2 + 5 y - 3 = 0` (`y = ρ - 11`, discriminant `5^2 + 4 * 4 * 3 = 73`, `73` non-square in `ℤ`),
@@ -64,12 +68,19 @@ Cayley graph `Cay(W(Γ_24), S)`):
    containment/exclusion sign criteria for arbitrary `[L, U]` (`11 ≤ L ≤ U`), and exact integer
    cross-multiplication equivalence.
 6. **`Vibe.Frontier10.thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary`:**
-   Proves the formal Tier-A vs Tier-C boundary theorem separating finite-depth rational bracketing
-   from analytic algebraicity/transcendence proofs: constructively proves `√2 ∉ ℚ`, proves every
-   non-degenerate rational interval `(L, U)` (`L < U`) contains infinitely many distinct rationals
-   AND infinitely many distinct quadratic irrationals, proves finite-depth brackets unconditionally
-   certify Tier-A refutation (`ρ ≠ x_0`) when `x_0 ∉ [L, U]`, and proves no predicate depending only
-   on `ρ ∈ [L, U]` (`L < U`) can deduce `ρ = x_0`, rationality, or transcendence of `ρ`.
+   Proves the formal finite-bracket non-deducibility boundary for any strict open rational bracket
+   `(L, U)` (`L < U : ℚ`): constructively proves `√2 ∉ ℚ`, proves every `(L, U)` contains infinitely
+   many pairwise distinct rationals AND infinitely many pairwise distinct quadratic irrationals
+   (explicit affine translates/scalings of `√2`), proves finite-depth brackets unconditionally
+   certify Tier-A refutation (`ρ ≠ x_0`) whenever `x_0 ∉ [L, U]`, and proves no predicate implied
+   solely by `ρ ∈ [L, U]` (`L < U`) can deduce a point value `ρ = x_0` or deduce rationality vs
+   irrationality of `ρ`. Note: this theorem uses explicit rational and `√2`-derived irrational
+   witnesses and does NOT construct a formal Mathlib `Transcendental` witness.
+
+Certificate provenance boundary: concrete Lean-kernel Nagnibeda upper certification in this
+formalization is at **Depth 3** (`169` states, `1004723003981 / 87717000000`, imported from
+`Vibe.SpectralAndContours`), distinct from the external **Depth-7 exact-arithmetic Rust
+certificates** (`10,483,005` states) verified outside the Lean kernel.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero `unsafe`, zero `implemented_by`,
 zero `open Classical`.
@@ -737,8 +748,11 @@ private theorem f10_matPowVecRat_bound {n : Nat} (M : Fin n → Fin n → ℚ)
     3. All-power non-symmetric Collatz-Wielandt contraction over `ℚ`: for ANY (not necessarily
        symmetric) nonnegative finite quotient matrix `M` with `∀ i, ∑_j M_{ij} w_j ≤ U w_i` (`U ≥ 0`,
        `w_i ≥ 0`), `0 ≤ (M^k w)_i ≤ U^k w_i` for ALL `k : Nat`;
-    4. Direct bridge to `Vibe.SpectralAndContours`'s kernel-certified Depth-3 Nagnibeda ceiling
-       `∀ u : Fin 169, scD3RowSumRat u ≤ 1004723003981 / 87717000000`. -/
+    4. Direct bridge to `Vibe.SpectralAndContours`'s **Depth-3 Lean-kernel-certified** Nagnibeda
+       ceiling (`169` states, `∀ u : Fin 169, scD3RowSumRat u ≤ 1004723003981 / 87717000000`).
+       Deeper upper certificates up to **Depth 7** (`10,483,005` states) are external
+       exact-arithmetic Rust certificates checked outside the Lean kernel rather than by `decide`
+       inside Lean. -/
 theorem thm_f10_sp_weighted_schur_nagnibeda_upper_certificate :
     (∀ {n : Nat} (M : Fin n → Fin n → ℚ),
       (∀ i j, M i j = M j i) → (∀ i j, 0 ≤ M i j) →
@@ -939,7 +953,7 @@ theorem thm_f10_sp_quadratic_survivor_exclusion_criterion :
 
 
 /-! ============================================================================================
-    SECTION 6: Tier-C Transcendence & Algebraicity Boundary Theorem (Finite Bracket Separation)
+    SECTION 6: Finite-Bracket Boundary Theorem (Point-Value & Rationality Non-Deducibility)
     ============================================================================================ -/
 
 /-- A real number `x` is rational iff it equals the cast of some `q : ℚ`. -/
@@ -1031,22 +1045,28 @@ private theorem f10_sqrt2_bounds : (1 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < (2 
   have h2 : (2 : ℝ) < (2 : ℝ) ^ 2 := by norm_num
   exact ⟨(Real.lt_sqrt (by norm_num)).mpr h1, (Real.sqrt_lt' (by norm_num)).mpr h2⟩
 
-/-- **Headline Theorem 6 (Tier-C Transcendence & Algebraicity Boundary Theorem):**
-    Separates unconditionally what finite-depth rational brackets `[L, U]` (`L < U`, Tier A) CAN
-    and CANNOT certify regarding `ρ({3,4,3,4})`:
-    1. Constructive irrationality `¬ isRationalReal (Real.sqrt 2)`;
-    2. For EVERY non-degenerate rational bracket `L < U : ℚ`:
-       - infinitely many pairwise distinct rationals `bracketRatWitness L U n` (`n : Nat`) lie
-         strictly inside `((L : ℝ), (U : ℝ))`;
-       - infinitely many pairwise distinct quadratic irrationals `bracketQuadIrrWitness L U n`
-         (`n : Nat`) lie strictly inside `((L : ℝ), (U : ℝ))` and satisfy `¬ isRationalReal`;
+/-- **Headline Theorem 6 (Finite-Bracket Point-Value & Rationality Non-Deducibility Boundary):**
+    Proves strictly what finite-depth rational brackets `[L, U]` (`L < U : ℚ`) CAN and CANNOT deduce
+    about `ρ({3,4,3,4})`:
+    1. Constructive irrationality `¬ isRationalReal (Real.sqrt 2)` (via infinite descent);
+    2. For EVERY strict open rational bracket `(L, U)` (`L < U : ℚ`):
+       - infinitely many pairwise distinct rational witnesses `bracketRatWitness L U n` (`n : Nat`)
+         lie strictly inside `((L : ℝ), (U : ℝ))` and satisfy `isRationalReal`;
+       - infinitely many pairwise distinct quadratic-irrational (`√2`-derived) witnesses
+         `bracketQuadIrrWitness L U n` (`n : Nat`) lie strictly inside `((L : ℝ), (U : ℝ))` and
+         satisfy `¬ isRationalReal`;
     3. Tier-A Refutation Power: if `x_0 < (L : ℝ) ∨ (U : ℝ) < x_0`, then every `ρ ∈ [(L : ℝ), (U : ℝ)]`
        unconditionally satisfies `ρ ≠ x_0`;
-    4. Tier-C Formal Boundary: for ANY property `P : ℝ → Prop` that is compatible with every real in
-       `[(L : ℝ), (U : ℝ)]` (i.e., implied solely by `(L : ℝ) ≤ x ∧ x ≤ (U : ℝ)`), `P` CANNOT distinguish
-       rational from irrational values (both a rational and an irrational inside `(L, U)` satisfy `P`),
-       and NO single candidate `x_0 : ℝ` is uniquely pinned by `(L : ℝ) ≤ x ∧ x ≤ (U : ℝ)` alone
-       (there always exists `y ∈ ((L : ℝ), (U : ℝ))` with `y ≠ x_0`). -/
+    4. Point-Value & Rationality Non-Deducibility: for ANY predicate `P : ℝ → Prop` implied solely by
+       bracket membership `(L : ℝ) ≤ x ∧ x ≤ (U : ℝ)`, BOTH a rational witness (`bracketRatWitness L U 0`)
+       and an irrational `√2`-derived witness (`bracketQuadIrrWitness L U 0`) inside `(L, U)` satisfy
+       `P` (so `[L, U]` alone cannot deduce rationality or irrationality), and for every candidate
+       `x_0 : ℝ` there exists `y ∈ ((L : ℝ), (U : ℝ))` with `y ≠ x_0` (so `[L, U]` alone cannot
+       uniquely pin `ρ = x_0`).
+    Scope note: the theorem retains its identifier `thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary`
+    for interface stability; it proves point-value and rationality non-deducibility via explicit
+    rational and `√2`-derived irrational witnesses and does NOT construct a formal Mathlib
+    `Transcendental` witness. -/
 theorem thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary :
     (¬ isRationalReal (Real.sqrt 2)) ∧
     (∀ L U : ℚ, L < U →

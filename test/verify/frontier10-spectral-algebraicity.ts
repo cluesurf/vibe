@@ -8,6 +8,15 @@
 // strict TypeScript (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
 // fast (< 5 s, < 128 MB RSS), fail-closed assertions, ending with `export {}`.
 //
+// Certificate provenance boundary:
+//   - Depth-3 Lean-kernel certificate: `Vibe.SpectralAndContours` / `Vibe.Frontier10` formally
+//     proves the Depth-3 Nagnibeda ceiling (169 states, <= 1004723003981 / 87717000000) inside
+//     the Lean kernel, alongside the general variational Rayleigh-Ritz and Schur lift theorems.
+//   - Depth-7 exact-arithmetic Rust certificates: `spectral-depth8-p10-rust` computes exact
+//     zero-float `u128`/`BigUint` certificates outside the Lean kernel up to Depth 7 (10,483,005
+//     states) plus finite-support Rayleigh-Ritz lower witnesses, audited fail-closed here via
+//     exact BigInt cross-multiplication in Gate F10-SP-4.
+//
 // CLI flags:
 //   (default)               Ingests code/compute/frontiers/spectral-depth8-p10-rust/results-full.json
 //                           (resolved via import.meta.url, strictly requiring mode === "full").
@@ -418,6 +427,92 @@ function formatBigRatCeil(num: bigint, den: bigint, digits: number): string {
 function quadIntEval(a: bigint, b: bigint): bigint {
   const yNum = a - 11n * b
   return 4n * yNum * yNum + 5n * yNum * b - 3n * b * b
+}
+
+type QuadSurvivorVerdict =
+  | 'EXCLUDED_ABOVE_BY_TIER_A_UPPER'
+  | 'EXCLUDED_BELOW_BY_TIER_A_LOWER'
+  | 'EXCLUDED_BELOW_BY_TIER_B_LOWER'
+  | 'SURVIVES_BRACKET'
+
+/**
+ * Standardized verdict classification for `4 (x - 11)^2 + 5 (x - 11) - 3 = 0` (strictly
+ * increasing on `[11, inf)`), aligned identically in enum vocabulary and branch precedence with
+ * `code/compute/frontiers/spectral-depth8-p10-rust/src/main.rs`:
+ *   1. `root > tierAUpper` (`pAtTierAHi < 0n`) -> `EXCLUDED_ABOVE_BY_TIER_A_UPPER`
+ *   2. `root < tierALower` (`pAtTierALo > 0n`) -> `EXCLUDED_BELOW_BY_TIER_A_LOWER`
+ *   3. `root < tierBLower` (`pAtTierBLo > 0n`) -> `EXCLUDED_BELOW_BY_TIER_B_LOWER`
+ *   4. Otherwise                               -> `SURVIVES_BRACKET`
+ */
+function classifyQuadSurvivorVerdict(
+  pAtTierAHi: bigint,
+  pAtTierALo: bigint,
+  pAtTierBLo: bigint,
+): QuadSurvivorVerdict {
+  if (pAtTierAHi < 0n) {
+    return 'EXCLUDED_ABOVE_BY_TIER_A_UPPER'
+  }
+  if (pAtTierALo > 0n) {
+    return 'EXCLUDED_BELOW_BY_TIER_A_LOWER'
+  }
+  if (pAtTierBLo > 0n) {
+    return 'EXCLUDED_BELOW_BY_TIER_B_LOWER'
+  }
+  return 'SURVIVES_BRACKET'
+}
+
+/**
+ * Explicit unit self-check exercising all 4 verdict branches, precedence tie-break boundaries,
+ * exact-endpoint (sign === 0n) boundaries, and 12-digit exact rational brackets flanking x_*.
+ */
+function verifyQuadSurvivorVerdictBranches(): number {
+  const signCases: readonly (readonly [bigint, bigint, bigint, QuadSurvivorVerdict, string])[] = [
+    // 4 standard verdict branches
+    [-1n, -1n, -1n, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', 'branch 1: root > tierAUpper'],
+    [1n, 1n, 1n, 'EXCLUDED_BELOW_BY_TIER_A_LOWER', 'branch 2: root < tierALower <= tierBLower'],
+    [1n, -1n, 1n, 'EXCLUDED_BELOW_BY_TIER_B_LOWER', 'branch 3: tierALower < root < tierBLower'],
+    [1n, -1n, -1n, 'SURVIVES_BRACKET', 'branch 4: tierALower <= tierBLower < root < tierAUpper'],
+    // Precedence boundaries: branch 1 (Tier-A upper) takes priority over branch 2 and branch 3
+    [-1n, 1n, 1n, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', 'precedence: Tier-A upper over Tier-A and Tier-B lower'],
+    [-1n, 1n, -1n, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', 'precedence: Tier-A upper over Tier-A lower'],
+    [-1n, -1n, 1n, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', 'precedence: Tier-A upper over Tier-B lower'],
+    // Precedence boundary: branch 2 (Tier-A lower) takes priority over branch 3 (Tier-B lower)
+    [1n, 1n, -1n, 'EXCLUDED_BELOW_BY_TIER_A_LOWER', 'precedence: Tier-A lower over Tier-B lower'],
+    // Exact-endpoint sign === 0n boundaries (root on endpoint is not strictly outside bracket)
+    [0n, -1n, -1n, 'SURVIVES_BRACKET', 'boundary: root == tierAUpper survives'],
+    [1n, 0n, 0n, 'SURVIVES_BRACKET', 'boundary: root == tierALower == tierBLower survives'],
+    [1n, 0n, 1n, 'EXCLUDED_BELOW_BY_TIER_B_LOWER', 'boundary: root == tierALower < tierBLower excluded by Tier-B'],
+    [0n, 0n, 0n, 'SURVIVES_BRACKET', 'boundary: degenerate exact-root bracket survives'],
+    [-1n, 0n, 0n, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', 'boundary: Tier-A upper overrides zero lower endpoints'],
+    [0n, 1n, 1n, 'EXCLUDED_BELOW_BY_TIER_A_LOWER', 'boundary: Tier-A lower exclusion when root == tierAUpper'],
+  ]
+  for (const [hi, loA, loB, expected, label] of signCases) {
+    const got = classifyQuadSurvivorVerdict(hi, loA, loB)
+    assert(got === expected, `Verdict self-check failed (${label}): got ${got}, expected ${expected}`)
+  }
+
+  // Concrete 12-digit exact rational brackets around x_* (1144300046816/10^11 < x_* < 1144300046817/10^11)
+  const den11 = 100000000000n
+  const pBelow2 = quadIntEval(1144300046815n, den11)
+  const pBelow1 = quadIntEval(1144300046816n, den11)
+  const pAbove1 = quadIntEval(1144300046817n, den11)
+  const pAbove2 = quadIntEval(1144300046818n, den11)
+  assert(
+    pBelow2 < 0n && pBelow1 < 0n && pAbove1 > 0n && pAbove2 > 0n,
+    '12-digit flanking rational signs around x_* failed',
+  )
+  const ratCases: readonly (readonly [bigint, bigint, bigint, QuadSurvivorVerdict, string])[] = [
+    [pBelow1, pBelow2, pBelow2, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', '12-digit rational above Tier-A upper'],
+    [pAbove2, pAbove1, pAbove2, 'EXCLUDED_BELOW_BY_TIER_A_LOWER', '12-digit rational below Tier-A lower'],
+    [pAbove2, pBelow1, pAbove1, 'EXCLUDED_BELOW_BY_TIER_B_LOWER', '12-digit rational below Tier-B lower'],
+    [pAbove1, pBelow2, pBelow1, 'SURVIVES_BRACKET', '12-digit rational survives bracket'],
+    [pBelow1, pAbove1, pAbove2, 'EXCLUDED_ABOVE_BY_TIER_A_UPPER', '12-digit inverted precedence: Tier-A upper wins'],
+  ]
+  for (const [hi, loA, loB, expected, label] of ratCases) {
+    const got = classifyQuadSurvivorVerdict(hi, loA, loB)
+    assert(got === expected, `12-digit verdict self-check failed (${label}): got ${got}, expected ${expected}`)
+  }
+  return signCases.length + ratCases.length
 }
 
 function polyIntEvalShifted(coeffs: readonly number[], a: bigint, b: bigint): bigint {
@@ -1177,7 +1272,9 @@ function main(): void {
     prevUDen = uDen
   }
 
-  // Exact Depth 1..4 reference ceilings
+  // Exact Depth 1..4 reference ceilings (note: Depth 3 is also Lean-kernel certified in
+  // Vibe.SpectralAndContours <= 1004723003981/87717000000; Depth 4..7 are external
+  // exact-arithmetic Rust certificates audited below via BigInt cross-multiplication)
   const d1Num = parseBigIntStrict(ladder[0]!.cert_num, 'D1.cert_num')
   const d1Den = parseBigIntStrict(ladder[0]!.cert_den, 'D1.cert_den')
   const d2Num = parseBigIntStrict(ladder[1]!.cert_num, 'D2.cert_num')
@@ -1277,14 +1374,16 @@ function main(): void {
   recordGate(
     'F10-SP-4',
     'Tier A',
-    `Fail-closed Rust JSON audit (mode=${data.mode}, D1..D${ladder.length}, B1..B${balls.length}, exact BigInt certificates)`,
+    `Fail-closed exact-arithmetic Rust certificate audit outside Lean kernel (mode=${data.mode}, D1..D${ladder.length}, B1..B${balls.length}; Depth-3 also Lean-kernel certified)`,
     selfChecksOk && upperMonotoneOk && refCeilingsOk && ballsMonotoneOk && bracketConsistent,
-    `Tier-A=[${br.tier_a_concrete_lower_str}, ${br.tier_a_upper_str}] (w=${br.tier_a_width.toFixed(6)}), Tier-B=[${br.tier_b_asymptotic_lower_f64.toFixed(6)}, ${br.tier_a_upper_str}] (w=${br.tier_b_width.toFixed(6)}), D4 parity=${sc.d4_parallel_parity_err.toExponential(2)}`,
+    `Rust exact-arithmetic Tier-A=[${br.tier_a_concrete_lower_str}, ${br.tier_a_upper_str}] (D${ladder.length}, w=${br.tier_a_width.toFixed(6)}), Tier-B=[${br.tier_b_asymptotic_lower_f64.toFixed(6)}, ${br.tier_a_upper_str}] (w=${br.tier_b_width.toFixed(6)}), D4 parity=${sc.d4_parallel_parity_err.toExponential(2)}`,
   )
 
   // -----------------------------------------------------------------------------------------------
   // GATE F10-SP-5: Exact BigInt Verdict for 4 y^2 + 5 y - 3 = 0, Algebraic Scan & Tier-C Boundary
   // -----------------------------------------------------------------------------------------------
+  const verdictUnitCases = verifyQuadSurvivorVerdictBranches()
+
   const qs = data.quadratic_survivor_4y2_5y_m3
   const disc = 5 * 5 + 4 * 4 * 3
   assert(disc === 73 && qs.discriminant === 73, `Expected discriminant 73, got ${qs.discriminant}`)
@@ -1295,26 +1394,26 @@ function main(): void {
   const xHi12Ok = quadIntEval(1144300046817n, scale11) > 0n
   assert(xLo12Ok && xHi12Ok, 'Exact 12-digit BigInt bracket for x_* failed')
 
-  // Independent exact BigInt verdict against Tier-A [bestL, bestU]
+  // Independent exact BigInt verdict against Tier-A [bestL, bestU] and 10^9-floored Tier-B lower
   const pAtTierALo = quadIntEval(bestLNum, bestLDen)
   const pAtTierAHi = quadIntEval(bestUNum, bestUDen)
+  const loBNum = BigInt(Math.floor(br.tier_b_asymptotic_lower_f64 * 1e9))
+  const loBDen = 1000000000n
+  const pAtTierBLo = quadIntEval(loBNum, loBDen)
   const indSurvivesTierA = pAtTierALo <= 0n && pAtTierAHi >= 0n
   const indExcludedTierA = pAtTierALo > 0n || pAtTierAHi < 0n
 
   const yStarRef = (-5 + Math.sqrt(73)) / 8
   const xStarRef = 11 + yStarRef
-  const indSurvivesTierB =
-    br.tier_b_asymptotic_lower_f64 <= xStarRef && xStarRef <= br.tier_a_upper_f64
+  const indSurvivesTierB = pAtTierBLo <= 0n && pAtTierAHi >= 0n
   const indExcludedTierB = !indSurvivesTierB
+  assert(
+    indSurvivesTierB ===
+      (br.tier_b_asymptotic_lower_f64 <= xStarRef && xStarRef <= br.tier_a_upper_f64),
+    'Exact 10^9 floored Tier-B sign check disagrees with IEEE-754 Tier-B containment',
+  )
 
-  let expectedVerdict = 'SURVIVES_BRACKET'
-  if (pAtTierALo > 0n) {
-    expectedVerdict = 'EXCLUDED_BELOW_BY_TIER_A_LOWER'
-  } else if (pAtTierAHi < 0n) {
-    expectedVerdict = 'EXCLUDED_ABOVE_BY_TIER_A_UPPER'
-  } else if (br.tier_b_asymptotic_lower_f64 > xStarRef) {
-    expectedVerdict = 'EXCLUDED_BELOW_BY_TIER_B_LOWER'
-  }
+  const expectedVerdict = classifyQuadSurvivorVerdict(pAtTierAHi, pAtTierALo, pAtTierBLo)
 
   const qsVerdictOk =
     Math.abs(qs.y_star - yStarRef) < 1e-12 &&
@@ -1403,9 +1502,9 @@ function main(): void {
   recordGate(
     'F10-SP-5',
     'Tier A/B/C',
-    'Exact BigInt 4y^2+5y-3=0 verdict, low-height algebraic scan cross-check & Tier-C epistemic boundary',
-    qsVerdictOk && scanMatchOk && epistemicOk,
-    `4y^2+5y-3=0 verdict=${qs.verdict} (x_*=${xStarRef.toFixed(9)}, margins TierA=+${cleanZero(qs.margin_above_tier_a_lower).toFixed(6)}/upper=+${cleanZero(qs.margin_below_upper).toFixed(6)}), H<=5 deg(1,2)=(${tsDeg1H5},${tsDeg2H5}), scan(H<=25) deg1..4=(${scan.counts_by_degree.deg1},${scan.counts_by_degree.deg2},${scan.counts_by_degree.deg3},${scan.counts_by_degree.deg4})`,
+    'Exact BigInt 4y^2+5y-3=0 verdict, 4-branch precedence unit self-check, algebraic scan & Tier-C boundary',
+    verdictUnitCases === 19 && qsVerdictOk && scanMatchOk && epistemicOk,
+    `4y^2+5y-3=0 verdict=${qs.verdict} (verdict-branch self-checks=${verdictUnitCases}/19, x_*=${xStarRef.toFixed(9)}, margins TierA=+${cleanZero(qs.margin_above_tier_a_lower).toFixed(6)}/upper=+${cleanZero(qs.margin_below_upper).toFixed(6)}), H<=5 deg(1,2)=(${tsDeg1H5},${tsDeg2H5}), scan(H<=25) deg1..4=(${scan.counts_by_degree.deg1},${scan.counts_by_degree.deg2},${scan.counts_by_degree.deg3},${scan.counts_by_degree.deg4})`,
   )
 
   // -----------------------------------------------------------------------------------------------

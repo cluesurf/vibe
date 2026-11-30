@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 951
+const MIN_HEADLINE_THEOREM_COUNT = 999
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1092,6 +1092,62 @@ const REQUIRED_THEOREMS = [
   'thm_f9_qi_hard_problem_independence_theorem',
   'thm_f9_qi_bridge_axiom_uniqueness_under_calibration',
   'thm_f9_qi_empirical_pci_valence_orthogonality',
+  // Vibe.Frontier10SpectralAlgebraicity (6 headline: OP4 {3,4,3,4} RACG commutation, Cartier-Foata normal form, Rayleigh subgraph lift, Nagnibeda Schur upper cert, quadratic survivor exclusion, transcendence/algebraicity boundary)
+  'thm_f10_sp_gamma24_racg_commutation_structure',
+  'thm_f10_sp_tits_cartier_foata_normal_form_step',
+  'thm_f10_sp_variational_finite_subgraph_rayleigh_lift',
+  'thm_f10_sp_weighted_schur_nagnibeda_upper_certificate',
+  'thm_f10_sp_quadratic_survivor_exclusion_criterion',
+  'thm_f10_sp_tier_c_transcendence_and_algebraicity_boundary',
+  // Vibe.Frontier10CurvedHoneycombBridge (6 headline: curved honeycomb shells & O+(4,1) norm, flat D4 vs curved {3,4,3,4} divergence, hyperbolic boundary dominance, tree-MPS SVD truncation & W(F4) invariance, WP-1 unified GF(3) Gauss commutation, curved continuum QFT boundary)
+  'thm_f10_curved_honeycomb_shells_and_o41_norm',
+  'thm_f10_flat_d4_vs_curved_3434_key6_divergence',
+  'thm_f10_hyperbolic_boundary_dominance_and_escape',
+  'thm_f10_tree_mps_svd_truncation_and_wf4_invariance',
+  'thm_f10_wp1_unified_gf3_gauss_commutation',
+  'thm_f10_curved_continuum_qft_tier_c_honest_boundary',
+  // Vibe.Frontier10NonlinearGravityGR (6 headline: D4 Regge diffeo & curved scaling, Bahr-Dittrich Pachner RG contraction, 1-loop Ward mass protection, 1PN/GW/Buchdahl bounds, Hawking & Sen 106/45 entropy, Page unitarity & Tier-C boundary)
+  'thm_f10_gr_d4_regge_diffeo_and_curved_scaling',
+  'thm_f10_gr_bahr_dittrich_rg_contraction',
+  'thm_f10_gr_one_loop_ward_mass_protection',
+  'thm_f10_gr_1pn_gw_and_buchdahl_bounds',
+  'thm_f10_gr_hawking_and_sen_106_45_entropy',
+  'thm_f10_gr_page_unitarity_and_tier_c_boundary',
+  // Vibe.Frontier10CosmoDarkSector (6 headline: thawing quintessence sign, interacting conservation & phantom crossing, inelastic DM recoil threshold, thermal freezeout & Bullet bound, omega_log Steinberg bracket, Tier-C cosmo boundary)
+  'thm_f10_thawing_quintessence_sign',
+  'thm_f10_interacting_conservation_and_phantom_crossing',
+  'thm_f10_inelastic_dm_recoil_threshold',
+  'thm_f10_thermal_freezeout_and_bullet_bound',
+  'thm_f10_omega_log_steinberg_bracket',
+  'thm_f10_tier_c_cosmo_boundary',
+  // Vibe.Frontier10DynSMGAndQCD (6 headline: Spin(7) SMG SU(2)_L gauge invariance & zero condensates, HMC symplectic reversibility & detailed balance, staggered Dirac positivity & CG uniqueness, GMOR & Luscher scaling, deuteron coupled-channel binding vs dineutron, Tier-C continuum QCD & nuclei boundary)
+  'thm_f10_sq_smg_su2_gauge_invariance_and_zero_condensate',
+  'thm_f10_sq_hmc_symplectic_reversibility_and_detailed_balance',
+  'thm_f10_sq_staggered_dirac_positivity_and_cg_uniqueness',
+  'thm_f10_sq_gmor_and_luscher_string_scaling',
+  'thm_f10_sq_deuteron_coupled_channel_binding_vs_dineutron',
+  'thm_f10_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary',
+  // Vibe.Frontier10ModularFlavorHiggs (6 headline: Eisenstein modular fixed point, zero-mode overlap & MDL elimination, CW radion Mexican-hat stability, Nelson-Barr det & radiative EDM bound, Sakharov unitary negative controls, Tier-C boundary)
+  'thm_f10_mf_eisenstein_modular_fixed_point',
+  'thm_f10_mf_zero_mode_overlap_and_mdl_elimination',
+  'thm_f10_mf_cw_radion_mexican_hat_stability',
+  'thm_f10_mf_nelson_barr_det_and_radiative_edm_bound',
+  'thm_f10_mf_sakharov_unitary_negative_controls',
+  'thm_f10_mf_tier_c_honest_boundary',
+  // Vibe.Frontier10BellVacuumAtomic (6 headline: Eberhard & Garg-Mermin thresholds, local-unitary no-signaling, vacuum entanglement & area law, Quantum Darwinism redundancy, hydrogen virial/fine-structure & H2 exchange, posited Born & many-electron Tier-C boundary)
+  'thm_f10_bv_eberhard_garg_mermin_thresholds',
+  'thm_f10_bv_no_signaling_local_unitaries',
+  'thm_f10_bv_vacuum_entanglement_and_area_law',
+  'thm_f10_bv_quantum_darwinism_redundancy',
+  'thm_f10_bv_hydrogen_virial_fine_structure_and_h2_exchange',
+  'thm_f10_bv_born_posited_and_many_electron_tier_c_boundary',
+  // Vibe.Frontier10InducedUVAndQualia (6 headline: induced UV stiffness & regulator sensitivity, coherent W(F4) CP cancellation & zero variance, Tomboulis MK decimation monotonicity, Z_9 qualia orthogonal decomposition, slice12 Petz/FLM threshold, Tier-C irreducible synthesis boundary)
+  'thm_f10_iq_induced_uv_stiffness_and_regulator_sensitivity',
+  'thm_f10_iq_wf4_coherent_cp_cancellation_and_zero_variance',
+  'thm_f10_iq_tomboulis_mk_decimation_monotonicity',
+  'thm_f10_iq_z9_qualia_orthogonal_decomposition',
+  'thm_f10_iq_slice12_petz_flm_threshold',
+  'thm_f10_iq_tier_c_irreducible_boundaries_synthesis',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

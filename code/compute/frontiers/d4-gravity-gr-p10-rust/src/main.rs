@@ -8,13 +8,21 @@ use std::time::Instant;
 
 // =================================================================================================
 // Phase 10 Track 10C (WP-7 & WP-8):
-//   Part 1: Bahr-Dittrich Pachner / Subdivision Classical RG Flow on Curved 4D Regge Stars
-//   Part 2: 1-Loop Flat-D_4 Graviton + Faddeev-Popov Ghost Self-Energy & Zero Mass Protection
-//   Part 3: Discrete 4D D_4 Precision Classical GR Benchmarks (Light Deflection, Shapiro, 1PN
-//           Mercury Perihelion + D_4 O(a^4) vs Z^4 O(a^2), Lense-Thirring / GP-B, Binary GW
-//           Quadrupole + Zero Monopole/Dipole, TOV Neutron-Star Stability & Buchdahl 8/9 Bound)
-//   Part 4: IR 1-Loop Hawking Temperature & Christensen-Duff / Sen +(106/45) ln A Entropy
-//   Part 5: Code-Preserving [[24, 1, 8]]_3 Holographic Page Curve on {3,4,3,4} vs Bare-U Breaking
+//   Part 1: Genuine Multi-DOF 4D Regge Simplex/Star Hessian & Schur-Complement Coarse-Graining
+//           (16-cell star, 1-5 Pachner-subdivided 80-simplex star with 68 full 4D coordinate DOFs,
+//            coupled 2-shell 80-simplex star with 36 full 4D coordinate DOFs; multi-level arbitrary-
+//            volume 4D Pachner RG honestly classified as Tier C open frontier)
+//   Part 2: Unprojected 1-Loop 4D D_4 Local Lattice Scalar + Pauli-Villars Graviton Self-Energy
+//           (exact local D_4 link-weight vertices V^(1), V^(2), genuine bubble + tadpole + 1-pt CC
+//            cancellation at k = 0, unprojected Ward identity, directly extracted Barnes-Rivers
+//            c_0/c_2 ratios, and D_4 O(a^4) vs Z^4 O(a^2) isotropy spread)
+//   Part 3: Genuine 3D Static-D_4 vs 3D Z^3 / FCC Lattice Poisson Solver + Tier-B Continuum GR ODE
+//           Reference Benchmarks (1PN light deflection, Shapiro delay, Mercury perihelion, fixed
+//           Lense-Thirring f'' + f' - 6 f = 0 ODE / GP-B, binary quadrupole GWs, TOV & Buchdahl 8/9)
+//   Part 4: Algebraic & Matrix-Trace Verification of Hawking Conical Regularity and Sen's Continuum
+//           1-Loop +(106/45) ln A Schwarzschild Entropy Formula
+//   Part 5: [[24, 1, 8]]_3 Stabilizer Contrast vs Bare U & Honest 8-Qutrit Toy Logical-Subspace
+//           Unitary Scrambling Page Curve (progressive 1-qutrit emission n_rad = 0..8)
 //
 // Pure Rust standard library + std::thread (zero external crates).
 // CLI accepts ONLY: --mode smoke|full --out <path>
@@ -40,8 +48,8 @@ struct Config {
     out_path: Option<String>,
     threads: usize,
     bz_ns: Vec<usize>,
+    poisson_l: usize,
     radial_nrs: Vec<usize>,
-    rg_max_level: usize,
 }
 
 fn parse_args() -> Config {
@@ -97,12 +105,12 @@ fn parse_args() -> Config {
         .map(|n| n.get())
         .unwrap_or(4);
 
-    let (bz_ns, radial_nrs, rg_max_level) = match mode {
-        RunMode::Smoke => (vec![8usize, 12usize], vec![64usize, 128usize, 256usize], 3usize),
+    let (bz_ns, poisson_l, radial_nrs) = match mode {
+        RunMode::Smoke => (vec![12usize, 16usize], 128usize, vec![64usize, 128usize, 256usize]),
         RunMode::Full => (
             vec![16usize, 24usize, 32usize],
+            192usize,
             vec![128usize, 256usize, 512usize],
-            3usize,
         ),
     };
 
@@ -111,8 +119,8 @@ fn parse_args() -> Config {
         out_path,
         threads,
         bz_ns,
+        poisson_l,
         radial_nrs,
-        rg_max_level,
     }
 }
 

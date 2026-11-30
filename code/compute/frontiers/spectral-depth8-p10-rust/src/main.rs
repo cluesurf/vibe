@@ -14,6 +14,15 @@ use std::time::Instant;
 // Zero external crates, strictly deterministic (ZERO PRNG / ZERO randomness), multi-core via
 // std::thread::scope, exact arbitrary-precision BigUint / u128 / U256 certificates.
 //
+// Certificate provenance boundary:
+//   - Depth-3 Lean-kernel certificate: `Vibe.SpectralAndContours` / `Vibe.Frontier10` formally
+//     checks the Depth-3 Nagnibeda ceiling (169 states, <= 1004723003981 / 87717000000) directly
+//     inside the Lean kernel.
+//   - Depth-7 exact-arithmetic Rust certificates (this engine): computes zero-float exact rational
+//     certificates outside the Lean kernel up to Depth 7 (10,483,005 states) together with exact
+//     finite-ball and Cartier-Foata Rayleigh-Ritz lower witnesses, audited fail-closed via exact
+//     BigInt cross-multiplication in `test/verify/frontier10-spectral-algebraicity.ts`.
+//
 // CLI:
 //   --mode smoke|full         (required)
 //   --out <path>              (optional JSON output file)
@@ -524,6 +533,47 @@ fn poly_sign_at_rat_big(coeffs: &[i64], num: &BigUint, den: &BigUint) -> i32 {
 fn quad_survivor_sign_at_rat(num: &BigUint, den: &BigUint) -> i32 {
     // 4 (x - 11)^2 + 5 (x - 11) - 3 = 4 x^2 - 83 x + 426
     poly_sign_at_rat_big(&[4, -83, 426], num, den)
+}
+
+/// Standardized verdict classification for `4 (x - 11)^2 + 5 (x - 11) - 3 = 0`
+/// (strictly increasing on `[11, inf)`), aligned identically in enum vocabulary and branch
+/// precedence with `test/verify/frontier10-spectral-algebraicity.ts`:
+///   1. `root > tierAUpper` (`sign_at_hi < 0`)   -> `"EXCLUDED_ABOVE_BY_TIER_A_UPPER"`
+///   2. `root < tierALower` (`sign_at_lo_a > 0`) -> `"EXCLUDED_BELOW_BY_TIER_A_LOWER"`
+///   3. `root < tierBLower` (`sign_at_lo_b > 0`) -> `"EXCLUDED_BELOW_BY_TIER_B_LOWER"`
+///   4. Otherwise                                -> `"SURVIVES_BRACKET"`
+fn classify_quad_survivor_verdict(
+    sign_at_hi: i32,
+    sign_at_lo_a: i32,
+    sign_at_lo_b: i32,
+) -> &'static str {
+    if sign_at_hi < 0 {
+        "EXCLUDED_ABOVE_BY_TIER_A_UPPER"
+    } else if sign_at_lo_a > 0 {
+        "EXCLUDED_BELOW_BY_TIER_A_LOWER"
+    } else if sign_at_lo_b > 0 {
+        "EXCLUDED_BELOW_BY_TIER_B_LOWER"
+    } else {
+        "SURVIVES_BRACKET"
+    }
+}
+
+fn verify_quad_survivor_verdict_branches() {
+    // All 4 standard branches
+    assert_eq!(classify_quad_survivor_verdict(-1, -1, -1), "EXCLUDED_ABOVE_BY_TIER_A_UPPER");
+    assert_eq!(classify_quad_survivor_verdict(1, 1, 1), "EXCLUDED_BELOW_BY_TIER_A_LOWER");
+    assert_eq!(classify_quad_survivor_verdict(1, -1, 1), "EXCLUDED_BELOW_BY_TIER_B_LOWER");
+    assert_eq!(classify_quad_survivor_verdict(1, -1, -1), "SURVIVES_BRACKET");
+    // Precedence boundaries: Tier-A upper overrides Tier-A lower and Tier-B lower
+    assert_eq!(classify_quad_survivor_verdict(-1, 1, 1), "EXCLUDED_ABOVE_BY_TIER_A_UPPER");
+    assert_eq!(classify_quad_survivor_verdict(-1, 1, -1), "EXCLUDED_ABOVE_BY_TIER_A_UPPER");
+    assert_eq!(classify_quad_survivor_verdict(-1, -1, 1), "EXCLUDED_ABOVE_BY_TIER_A_UPPER");
+    // Precedence boundary: Tier-A lower overrides Tier-B lower
+    assert_eq!(classify_quad_survivor_verdict(1, 1, -1), "EXCLUDED_BELOW_BY_TIER_A_LOWER");
+    // Exact-endpoint sign == 0 boundaries (root on endpoint is not strictly excluded)
+    assert_eq!(classify_quad_survivor_verdict(0, -1, -1), "SURVIVES_BRACKET");
+    assert_eq!(classify_quad_survivor_verdict(1, 0, 0), "SURVIVES_BRACKET");
+    assert_eq!(classify_quad_survivor_verdict(1, 0, 1), "EXCLUDED_BELOW_BY_TIER_B_LOWER");
 }
 
 // =================================================================================================
@@ -5981,15 +6031,8 @@ fn main() {
     let survives_tier_b = sign_at_lo_b <= 0 && sign_at_hi >= 0;
     let excluded_tier_b = !survives_tier_b;
 
-    let quad_verdict = if sign_at_hi < 0 {
-        "RULED_OUT_ABOVE_UPPER_TIER_A"
-    } else if sign_at_lo_a > 0 {
-        "RULED_OUT_BELOW_LOWER_TIER_A"
-    } else if sign_at_lo_b > 0 {
-        "RULED_OUT_BELOW_LOWER_TIER_B"
-    } else {
-        "SURVIVES_BRACKET"
-    };
+    verify_quad_survivor_verdict_branches();
+    let quad_verdict = classify_quad_survivor_verdict(sign_at_hi, sign_at_lo_a, sign_at_lo_b);
 
     // 6. Exhaustive low-height algebraic number scan (degree <= 4, height <= 25) inside final bracket
     let scan = scan_low_height_algebraics(tier_b_lo_f64, tier_a_hi_f64, 25, n_threads);
@@ -6216,7 +6259,7 @@ fn main() {
 
     json.push_str("  \"epistemic_verdict\": {\n");
     json.push_str(&format!(
-        "    \"tier_a_certified\": \"Exact zero-float rational Nagnibeda-Schur upper bound at Depth {} (<= {}) and exact zero-sqrt finite-support Rayleigh-Ritz lower bound (>= {}), plus exact finite-ball Dirichlet lower bounds on B_1..B_{} and exact Steinberg shell / return-walk moment verification.\",\n",
+        "    \"tier_a_certified\": \"Exact-arithmetic Rust (outside Lean kernel) zero-float rational Nagnibeda-Schur upper certificate at Depth {} (<= {}; distinct from the Depth-3 Lean-kernel certificate <= 1004723003981/87717000000) and exact zero-sqrt finite-support Rayleigh-Ritz lower certificate (>= {}), plus exact finite-ball Dirichlet lower bounds on B_1..B_{} and exact Steinberg shell / return-walk moment verification.\",\n",
         best_up.depth, tier_a_hi_str, tier_a_lo_str, max_ball_r
     ));
     json.push_str(&format!(

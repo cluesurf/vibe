@@ -646,14 +646,16 @@ private theorem f10Sq_iter_reversible {α : Type} (R Φ : α → α)
 
 private theorem f10SqFlip_invol {n : ℕ} (s : (Fin n → ℝ) × (Fin n → ℝ)) :
     f10SqFlip (f10SqFlip s) = s := by
-  apply Prod.ext rfl
-  funext i; unfold f10SqFlip; dsimp only; ring
+  apply Prod.ext
+  · rfl
+  · funext i; unfold f10SqFlip; dsimp only; ring
 
 private theorem f10SqFlip_kick {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (h : ℝ)
     (s : (Fin n → ℝ) × (Fin n → ℝ)) :
     f10SqFlip (f10SqKick F h s) = f10SqKick F (-h) (f10SqFlip s) := by
-  apply Prod.ext rfl
-  funext i; unfold f10SqFlip f10SqKick; dsimp only; ring
+  apply Prod.ext
+  · rfl
+  · funext i; unfold f10SqFlip f10SqKick; dsimp only; ring
 
 private theorem f10SqFlip_drift {n : ℕ} (h : ℝ) (s : (Fin n → ℝ) × (Fin n → ℝ)) :
     f10SqFlip (f10SqDrift h s) = f10SqDrift (-h) (f10SqFlip s) := by
@@ -664,8 +666,9 @@ private theorem f10SqFlip_drift {n : ℕ} (h : ℝ) (s : (Fin n → ℝ) × (Fin
 private theorem f10SqKick_inv {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (h : ℝ)
     (s : (Fin n → ℝ) × (Fin n → ℝ)) :
     f10SqKick F (-h) (f10SqKick F h s) = s := by
-  apply Prod.ext rfl
-  funext i; unfold f10SqKick; dsimp only; ring
+  apply Prod.ext
+  · rfl
+  · funext i; unfold f10SqKick; dsimp only; ring
 
 private theorem f10SqDrift_inv {n : ℕ} (h : ℝ) (s : (Fin n → ℝ) × (Fin n → ℝ)) :
     f10SqDrift (-h) (f10SqDrift h s) = s := by
@@ -736,10 +739,10 @@ theorem thm_f10_sq_hmc_symplectic_reversibility_and_detailed_balance :
       intro h; unfold f10Mat2Det f10DriftJac; ring
     have hDetLF : f10Mat2Det (f10LeapfrogJac dt j1 j2) = 1 := by
       unfold f10LeapfrogJac
-      rw [hDetMul, hDetMul, hDetK, hDetD, hDetK]; ring
+      simp only [hDetMul, hDetK, hDetD]; ring
     have hDetOm : f10Mat2Det (f10OmelyanJac lam dt j1 j2 j3) = 1 := by
       unfold f10OmelyanJac
-      rw [hDetMul, hDetMul, hDetMul, hDetMul, hDetK, hDetD, hDetK, hDetD, hDetK]; ring
+      simp only [hDetMul, hDetK, hDetD]; ring
     refine ⟨hDetLF, hDetOm, ?_, ?_⟩
     · rw [hSymp, hDetLF, one_mul]
     · rw [hSymp, hDetOm, one_mul]
@@ -775,27 +778,28 @@ def f10SqMassiveDirac {n : ℕ} (D : Fin n → Fin n → F10C) (m : ℝ) (i j : 
   f10CAdd (D i j) (f10CScale m (f10CDelta i j))
 
 /-- Conjugate-gradient quadratic objective `φ(x) = (1/2) Re ⟨x, A x⟩ - Re ⟨b, x⟩`. -/
-def f10SqQuadObj {n : ℕ} (A : Fin n → Fin n → F10C) (b x : Fin n → F10C) : ℝ :=
+noncomputable def f10SqQuadObj {n : ℕ} (A : Fin n → Fin n → F10C) (b x : Fin n → F10C) : ℝ :=
   (1 / 2 : ℝ) * (f10CInner x (f10CMatVec A x)).1 - (f10CInner b x).1
 
 private theorem f10SqGramOp_hermitian {n : ℕ} (D : Fin n → Fin n → F10C) (m : ℝ) (i j : Fin n) :
     f10CMatDag (f10SqGramOp D m) i j = f10SqGramOp D m i j := by
-  unfold f10CMatDag f10SqGramOp f10CMatMul f10CSum f10CAdd f10CScale f10CDelta f10CConj f10CMul
+  unfold f10SqGramOp
+  unfold f10CMatDag f10CMatMul f10CSum f10CAdd f10CScale f10CDelta f10CConj f10CMul
   apply Prod.ext
   · dsimp only
     by_cases h : i = j
     · subst h; rfl
     · have hSym : j ≠ i := fun hEq => h hEq.symm
-      simp [h, hSym, f10CZero]
+      simp only [h, hSym, f10CZero, ↓reduceIte, mul_zero, add_zero]
       refine Finset.sum_congr rfl fun k _ => by ring
   · dsimp only
     by_cases h : i = j
     · subst h
-      simp [f10COne]
+      simp only [f10COne, ↓reduceIte, mul_zero, add_zero]
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun k _ => by ring
     · have hSym : j ≠ i := fun hEq => h hEq.symm
-      simp [h, hSym, f10CZero]
+      simp only [h, hSym, f10CZero, ↓reduceIte, mul_zero, add_zero]
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun k _ => by ring
 
@@ -806,7 +810,7 @@ private theorem f10SqGramOp_quad {n : ℕ} (D : Fin n → Fin n → F10C) (m : �
       f10CMatVec (f10SqGramOp D m) v i =
         f10CAdd (f10CMatVec (f10CMatMul (f10CMatDag D) D) v i) (f10CScale (m * m) (v i)) := by
     intro i
-    unfold f10CMatVec f10SqGramOp f10CSum f10CAdd f10CScale
+    unfold f10CMatVec f10SqGramOp f10CSum
     apply Prod.ext
     · dsimp only
       have hSum :
@@ -817,12 +821,13 @@ private theorem f10SqGramOp_quad {n : ℕ} (D : Fin n → Fin n → F10C) (m : �
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ => by unfold f10CMul f10CAdd f10CScale; dsimp only; ring
       rw [hSum]
+      unfold f10CAdd f10CScale; dsimp only
       congr 1
       rw [Finset.sum_eq_single i]
-      · unfold f10CDelta f10COne f10CScale f10CMul; simp; ring
+      · unfold f10CDelta f10COne f10CMul; simp
       · intro j _ hj
         have hNe : i ≠ j := fun h => hj h.symm
-        unfold f10CDelta f10CZero f10CScale f10CMul; simp [hNe]
+        unfold f10CDelta f10CZero f10CMul; simp [hNe]
       · intro h; exact absurd (Finset.mem_univ i) h
     · dsimp only
       have hSum :
@@ -833,12 +838,13 @@ private theorem f10SqGramOp_quad {n : ℕ} (D : Fin n → Fin n → F10C) (m : �
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ => by unfold f10CMul f10CAdd f10CScale; dsimp only; ring
       rw [hSum]
+      unfold f10CAdd f10CScale; dsimp only
       congr 1
       rw [Finset.sum_eq_single i]
-      · unfold f10CDelta f10COne f10CScale f10CMul; simp; ring
+      · unfold f10CDelta f10COne f10CMul; simp
       · intro j _ hj
         have hNe : i ≠ j := fun h => hj h.symm
-        unfold f10CDelta f10CZero f10CScale f10CMul; simp [hNe]
+        unfold f10CDelta f10CZero f10CMul; simp [hNe]
       · intro h; exact absurd (Finset.mem_univ i) h
   have hDD : f10CInner v (f10CMatVec (f10CMatMul (f10CMatDag D) D) v) =
       (f10CVecNormSq (f10CMatVec D v), 0) := by
@@ -892,7 +898,8 @@ private theorem f10SqMassiveDirac_gram_eq {n : ℕ} (D : Fin n → Fin n → F10
       · subst h; simp [f10COne]
       · have hSym : c ≠ r := fun hEq => h hEq.symm
         simp [h, hSym, f10CZero]
-  unfold f10CMatMul f10SqGramOp f10CSum f10CAdd f10CScale
+  unfold f10SqGramOp
+  unfold f10CMatMul f10CSum f10CAdd f10CScale
   apply Prod.ext
   · dsimp only
     have hExp :
@@ -915,7 +922,7 @@ private theorem f10SqMassiveDirac_gram_eq {n : ℕ} (D : Fin n → Fin n → F10
     have hCross2 : (∑ k : Fin n, (f10CMul (f10CScale m (f10CDelta i k)) (D k j)).1) =
         m * (D i j).1 := by
       rw [Finset.sum_eq_single i]
-      · unfold f10CDelta f10COne f10CScale f10CMul; simp; ring
+      · unfold f10CDelta f10COne f10CScale f10CMul; simp
       · intro k _ hk
         have hNe : i ≠ k := fun h => hk h.symm
         unfold f10CDelta f10CZero f10CScale f10CMul; simp [hNe]
@@ -925,7 +932,7 @@ private theorem f10SqMassiveDirac_gram_eq {n : ℕ} (D : Fin n → Fin n → F10
       rw [Finset.sum_eq_single i]
       · unfold f10CDelta f10COne f10CZero f10CScale f10CMul
         by_cases h : i = j
-        · subst h; simp; ring
+        · subst h; simp
         · simp [h]
       · intro k _ hk
         have hNe : i ≠ k := fun h => hk h.symm
@@ -956,7 +963,7 @@ private theorem f10SqMassiveDirac_gram_eq {n : ℕ} (D : Fin n → Fin n → F10
     have hCross2 : (∑ k : Fin n, (f10CMul (f10CScale m (f10CDelta i k)) (D k j)).2) =
         m * (D i j).2 := by
       rw [Finset.sum_eq_single i]
-      · unfold f10CDelta f10COne f10CScale f10CMul; simp; ring
+      · unfold f10CDelta f10COne f10CScale f10CMul; simp
       · intro k _ hk
         have hNe : i ≠ k := fun h => hk h.symm
         unfold f10CDelta f10CZero f10CScale f10CMul; simp [hNe]
@@ -1026,7 +1033,7 @@ theorem thm_f10_sq_staggered_dirac_positivity_and_cg_uniqueness :
     have hVPos : 0 < f10CVecNormSq v := lt_of_le_of_ne hVNonneg (Ne.symm hVNe)
     have hDNonneg : 0 ≤ f10CVecNormSq (f10CMatVec D v) := f10CVecNormSq_nonneg _
     nlinarith
-  refine ⟨f10SqGramOp_hermitian, ?_, hStrictPos, ?_, f10SqMassiveDirac_gram_eq, ?_⟩
+  refine ⟨fun _ => f10SqGramOp_hermitian, ?_, hStrictPos, ?_, fun _ => f10SqMassiveDirac_gram_eq, ?_⟩
   · intro n D m v
     have hQ := f10SqGramOp_quad D m v
     have h1 := congrArg Prod.fst hQ
@@ -1222,7 +1229,6 @@ theorem thm_f10_sq_gmor_and_luscher_string_scaling :
     have hSigNe : sigmaChiral ≠ 0 := ne_of_gt hSig
     have hF2 : fPi ^ 2 ≠ 0 := pow_ne_zero 2 hf
     field_simp [hm1Ne, hm1Sum, hSigNe, hF2]
-    ring
   · refine ⟨?_, by linarith, by linarith⟩
     unfold f10SqLuscherCoeff; ring
   · intro V0 sigma cL R1 R2 R3 hSig hC hR1 h12 h23
@@ -1342,9 +1348,9 @@ theorem thm_f10_sq_deuteron_coupled_channel_binding_vs_dineutron :
       have hsSq : s ^ 2 = normSq := Real.sq_sqrt (le_of_lt hNormPos)
       refine ⟨-V_SD / s, E_S / s, ?_, ?_, ?_⟩
       · have hNum : (-V_SD / s) ^ 2 + (E_S / s) ^ 2 = normSq / s ^ 2 := by
-          dsimp only [normSq]; field_simp [hsNe]; ring
+          dsimp only [normSq]; field_simp [hsNe]
         rw [hNum, hsSq, div_self (ne_of_gt hNormPos)]
-      · exact div_pos (sq_pos_of_pos hES) (sq_pos_of_pos hsPos)
+      · exact sq_pos_of_pos (div_pos hES hsPos)
       · have hE : f10SqCoupledEnergy E_S E_D V_SD (-V_SD / s) (E_S / s) =
             (E_S * (E_S * E_D - V_SD ^ 2)) / s ^ 2 := by
           unfold f10SqCoupledEnergy

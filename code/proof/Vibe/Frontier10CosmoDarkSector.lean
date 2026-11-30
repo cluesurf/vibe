@@ -45,9 +45,9 @@ Big Bang Past Hypothesis from bare `U`.
      exchange rate `Q`), exact effective dark-energy equation of state
      `w_eff(r) = w_de + (ξ / 3) r / (1 + r)` for bulk-husk contact exchange
      `Q = ξ H ρ_m ρ_de / (ρ_m + ρ_de)`, exact ghost-free phantom crossing (`w_de > -1`,
-     `w_de + ξ / 3 < -1`) at `r_* = -3 (1 + w_de) / (ξ + 3 (1 + w_de)) > 0`, and strictly negative
-     effective CPL slope `w_a^{eff} < 0` (matching both non-linear contact exchange and linear
-     `Q = ξ H ρ_de` slope `w_de * ξ < 0`).
+     `w_de + ξ / 3 < -1`) at `r_* = -3 (1 + w_de) / (ξ + 3 (1 + w_de)) > 0`, strictly negative
+     effective CPL slope `w_a^{eff} < 0`, and contrast with linear exchange `Q = ξ H ρ_de` whose
+     effective EoS `w_de + ξ / 3` is strictly constant (independent of `r = ρ_m / ρ_de`).
   3. `Vibe.Frontier10.thm_f10_inelastic_dm_recoil_threshold`:
      First-principles AM-GM proof of the exact minimum halo speed squared
      `v_min(E_R, δm)² = (m_N E_R / μ + δm)² / (2 m_N E_R) ≥ 2 δm / μ` (unique equality at
@@ -69,10 +69,13 @@ Big Bang Past Hypothesis from bare `U`.
      ringdown echo delay identity `2 ln λ = 4π / ω_log ∈ (5.811, 5.812)`.
   6. `Vibe.Frontier10.thm_f10_tier_c_cosmo_boundary`:
      Explicit Tier A / Tier B / Tier C synthesis combining the certified theorems and consistency
-     windows (Bullet Cluster, BBN `ΔN_eff`, leptogenesis reheating window) with exact algebraic
-     underdetermination proofs showing that unimodular traceless projection leaves `Λ_int ∈ ℝ`
-     completely free and scale-free slow-roll ratios leave the inflaton potential height `V₀` and
-     the Big Bang Past Hypothesis (`S_init ≪ S_max`) open at Tier C.
+     windows (Bullet Cluster, BBN `ΔN_eff`, leptogenesis reheating window) with substantive
+     underdetermination and hierarchy proofs showing: (i) unimodular traceless projection leaves
+     `Λ_int ∈ ℝ` completely free, (ii) exact slow-roll potential-amplitude rescaling invariance
+     leaves `ε_V, η_V, n_s, r` identically invariant under `V ↦ c V` (`c > 0`) while `H² ∝ c V`
+     scales linearly with `c`, and (iii) Gibbons-Hawking de Sitter horizon entropy
+     `S_dS(G, H) = π / (G H²)` strictly decreases with `H` with exact ratio `(H_inf / H_0)²`,
+     enforcing a `≥ 10^{110}` entropy hierarchy whenever `H_inf / H_0 ≥ 10^{55}`.
 
 - **Tier B (Observational Fits & Phenomenological Inputs):**
   - Cobaya DESI DR2 (13 pts) + Planck 2018 (3 pts) likelihood fits, LZ 2024 / XLZD direct-detection
@@ -201,7 +204,7 @@ noncomputable def f10ContactWaEff (w_de ξ r0 : ℝ) : ℝ :=
 /-- Headline 2 (`Phase 10 Track 10D` Interacting Conservation & Phantom Crossing):
     1. **Exact Total Energy Conservation:** For EVERY `H, ρ_m, ρ_de, w_de, Q : ℝ`,
        `f10MatterFluxRate H ρ_m Q + f10DeFluxRate H ρ_de w_de Q = -3 H (ρ_m + (1 + w_de) ρ_de)`
-       (independent of `Q`), and covariant divergence cancellation `Q + (-Q) = 0`;
+       (independent of `Q`);
     2. **Exact Contact-Exchange Effective EoS Identity:** For `ρ_m > 0, ρ_de > 0` with `r = ρ_m / ρ_de`,
        `f10DeFluxRate H ρ_de w_de (ξ H (ρ_m ρ_de / (ρ_m + ρ_de))) = -3 H (1 + f10ContactEffEoS w_de ξ r) ρ_de`;
     3. **Exact Ghost-Free Phantom Crossing (`w_de > -1` crossing `w_eff = -1`):** Whenever
@@ -210,13 +213,13 @@ noncomputable def f10ContactWaEff (w_de ξ r0 : ℝ) : ℝ :=
        `f10ContactEffEoS w_de ξ r_* = -1`, yields quintessence `w_eff > -1` for `0 < r < r_*`,
        yields effective phantom `w_eff < -1` for `r > r_*`, and has strictly negative CPL slope
        `f10ContactWaEff w_de ξ r₀ < 0`;
-    4. **Linear Exchange Slope Sign:** For linear exchange `Q = ξ H ρ_de` with `w_de < 0` and
-       `ξ > 0`, the effective slope `w_de * ξ` is strictly negative (`< 0`). -/
+    4. **Linear Exchange Contrast:** For linear exchange `Q = ξ H ρ_de`, the effective dark-energy
+       equation of state is strictly constant `w_eff = w_de + ξ / 3` (independent of `ρ_m / ρ_de`),
+       explaining why non-linear contact exchange is required for a dynamical crossing of `-1`. -/
 theorem thm_f10_interacting_conservation_and_phantom_crossing :
     (∀ (H ρ_m ρ_de w_de Q : ℝ),
       f10MatterFluxRate H ρ_m Q + f10DeFluxRate H ρ_de w_de Q =
-        -3 * H * (ρ_m + (1 + w_de) * ρ_de) ∧
-      Q + (-Q) = 0) ∧
+        -3 * H * (ρ_m + (1 + w_de) * ρ_de)) ∧
     (∀ (H ρ_m ρ_de w_de ξ : ℝ), 0 < ρ_m → 0 < ρ_de →
       let Q := ξ * H * (ρ_m * ρ_de / (ρ_m + ρ_de))
       f10DeFluxRate H ρ_de w_de Q =
@@ -228,11 +231,13 @@ theorem thm_f10_interacting_conservation_and_phantom_crossing :
       (∀ (r : ℝ), 0 < r → r < rStar → -(1 : ℝ) < f10ContactEffEoS w_de ξ r) ∧
       (∀ (r : ℝ), rStar < r → f10ContactEffEoS w_de ξ r < -(1 : ℝ)) ∧
       f10ContactWaEff w_de ξ r0 < 0) ∧
-    (∀ (w_de ξ : ℝ), w_de < 0 → 0 < ξ → w_de * ξ < 0) := by
+    (∀ (H ρ_de w_de ξ : ℝ),
+      f10DeFluxRate H ρ_de w_de (ξ * H * ρ_de) =
+        -3 * H * (1 + (w_de + ξ / 3)) * ρ_de) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro H ρ_m ρ_de w_de Q
     unfold f10MatterFluxRate f10DeFluxRate
-    exact ⟨by ring, by ring⟩
+    ring
   · intro H ρ_m ρ_de w_de ξ hRm hRde
     dsimp only
     have hSumPos : 0 < ρ_m + ρ_de := by linarith
@@ -290,8 +295,9 @@ theorem thm_f10_interacting_conservation_and_phantom_crossing :
       have h := hMono ((-3 * (1 + w_de)) / (ξ + 3 * (1 + w_de))) r
         (by linarith) (by linarith) hrGt
       linarith [h, hCross]
-  · intro w_de ξ hw hxi
-    nlinarith
+  · intro H ρ_de w_de ξ
+    unfold f10DeFluxRate
+    ring
 
 
 /-! ## Section 3: Exact Inelastic Dark-Matter Kinematic Recoil Exclusion Threshold -/
@@ -643,24 +649,53 @@ theorem thm_f10_omega_log_steinberg_bracket :
 
 /-! ## Section 6: Honest Tier A / Tier B / Tier C Connected-Cosmology Boundary -/
 
+/-- First potential slow-roll parameter `ε_V = (M_Pl² / 2) * (V' / V)²`. -/
+noncomputable def f10SlowRollEps (M_Pl V V' : ℝ) : ℝ :=
+  (M_Pl ^ 2 / 2) * (V' / V) ^ 2
+
+/-- Second potential slow-roll parameter `η_V = M_Pl² * (V'' / V)`. -/
+noncomputable def f10SlowRollEta (M_Pl V V'' : ℝ) : ℝ :=
+  M_Pl ^ 2 * (V'' / V)
+
+/-- Slow-roll scalar spectral tilt `n_s = 1 - 6 ε_V + 2 η_V`. -/
+noncomputable def f10SpectralTilt (M_Pl V V' V'' : ℝ) : ℝ :=
+  1 - 6 * f10SlowRollEps M_Pl V V' + 2 * f10SlowRollEta M_Pl V V''
+
+/-- Slow-roll tensor-to-scalar ratio `r = 16 ε_V`. -/
+noncomputable def f10TensorToScalar (M_Pl V V' : ℝ) : ℝ :=
+  16 * f10SlowRollEps M_Pl V V'
+
+/-- Slow-roll Friedmann Hubble rate squared `H²(V) = V / (3 M_Pl²)`. -/
+noncomputable def f10SlowRollHubbleSq (M_Pl V : ℝ) : ℝ :=
+  V / (3 * M_Pl ^ 2)
+
+/-- Gibbons-Hawking de Sitter horizon entropy `S_dS(G, H) = π / (G H²)`. -/
+noncomputable def f10DeSitterEntropy (G H : ℝ) : ℝ :=
+  Real.pi / (G * H ^ 2)
+
 /-- Headline 6 (`Phase 10 Track 10D` Honest Tier-C Connected-Cosmology Boundary):
     Cleanly separates what is machine-proved (Tier A) and phenomenologically viable (Tier B) from
     what remains explicitly open (Tier C, zero overclaims):
     1. **Tier A Certified Core:** Canonical thawing slope `w_a < 0` opposes `{3,4,3,4}` Cheeger HDE
-       `w_a > 1/5`, interacting dark-sector exchange conserves total energy identically, inelastic
-       splitting `δm > (1/2) μ v_max²` excludes nuclear recoil for all `E_R > 0`, and the unique
-       `{3,4,3,4}` Steinberg root satisfies `ω_log ∈ (2.162, 2.163)`;
-    2. **Tier B Phenomenological Consistency Windows:** Bullet Cluster `σ/m < 10^{-12} < 0.1 cm²/g`,
-       BBN decoupled-scalar `ΔN_eff` cube-power bound `(4/7)³ (1075/10675)⁴ < (5/100)³` (`ΔN_eff < 0.05`),
-       and a `> 5`-decade leptogenesis-to-BK18 reheating window (`5 × 10^{10} * 10^5 < 5.7 × 10^{15}`);
-    3. **Tier C Explicit Open-Frontier Underdetermination:**
+       `w_a > 1/5`, and the unique `{3,4,3,4}` Steinberg root satisfies `ω_log ∈ (2.162, 2.163)`;
+    2. **Tier B Phenomenological Consistency Windows:** BBN decoupled-scalar `ΔN_eff` cube-power
+       bound `(4/7)³ (1075/10675)⁴ < (5/100)³` (`ΔN_eff < 0.05`), a `> 5`-decade leptogenesis-to-BK18
+       reheating window (`5 × 10^{10} * 10^5 < 5.7 × 10^{15}`), and Starobinsky `r(56) < 0.036`;
+    3. **Tier C Explicit Open-Frontier Underdetermination & Holographic Entropy Hierarchy:**
        - **Unimodular `Λ_int` Underdetermination:** For ANY two distinct cosmological constants
          `Λ₁ ≠ Λ₂`, `frUnimodCov g gInv (Λ₁ • g + T_rad + T_mat) = frUnimodCov g gInv (Λ₂ • g + T_rad + T_mat)`
          identically, proving unimodular projection alone does not fix `Λ_int`;
-       - **Inflaton Scale & Past Hypothesis Underdetermination:** Slow-roll plateau observables
-         `r(N_e) = 12 / N_e²` and `n_s(N_e) = 1 - 2 / N_e` are invariant under arbitrary positive
-         potential height rescalings `V₀ ↦ s * V₀` (`s > 0`), leaving the inflaton potential, `Λ_int`,
-         and the low-entropy Big Bang Past Hypothesis (`0 ≤ S_init < S_max`) explicitly open at Tier C. -/
+       - **Exact Slow-Roll Potential-Amplitude Rescaling Invariance:** For ANY `M_Pl > 0`, `V > 0`,
+         arbitrary derivatives `(V', V'')`, and ANY positive amplitude rescaling `c > 0`,
+         `ε_V(c V, c V') = ε_V(V, V')`, `η_V(c V, c V'') = η_V(V, V'')`,
+         `n_s(c V, c V', c V'') = n_s(V, V', V'')`, and `r(c V, c V') = r(V, V')`, while the
+         inflationary energy scale `H²(c V) = c * H²(V)` scales linearly with `c` (proving dimensionless
+         shape observables alone underdetermine the inflationary energy scale);
+       - **Gibbons-Hawking Holographic Entropy Hierarchy:** For ANY `G > 0` and `0 < H_0 < H_inf`,
+         `0 < S_dS(G, H_inf) < S_dS(G, H_0)` with exact ratio
+         `S_dS(G, H_0) / S_dS(G, H_inf) = (H_inf / H_0)²`, so `H_inf / H_0 ≥ 10^{55}` enforces
+         `S_dS(G, H_0) / S_dS(G, H_inf) ≥ 10^{110}` (leaving the low-entropy Big Bang Past Hypothesis
+         explicitly open at Tier C). -/
 theorem thm_f10_tier_c_cosmo_boundary :
     (∀ (h_R w0 : ℝ), (17 : ℝ) / 18 < h_R → h_R ≤ 1 → -(1 : ℝ) < w0 → w0 < -(1 / 3 : ℝ) →
       f10ThawingWa w0 < 0 ∧ 0 < f9HdeWa ((685 : ℝ) / 1000) (Real.sqrt h_R)) ∧
@@ -675,10 +710,19 @@ theorem thm_f10_tier_c_cosmo_boundary :
       gInv * g = 1 →
       frUnimodCov g gInv (Λ1 • g + T_rad + T_mat) =
         frUnimodCov g gInv (Λ2 • g + T_rad + T_mat)) ∧
-    (∀ (V1 V2 N_e S_init S_max : ℝ), 0 < V1 → 0 < V2 → 0 < N_e → 0 ≤ S_init → S_init < S_max →
-      (V1 / V1) * (12 / N_e ^ 2) = (V2 / V2) * (12 / N_e ^ 2) ∧
-      0 < S_max - S_init) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    (∀ (M_Pl V V' V'' c : ℝ), 0 < M_Pl → 0 < V → 0 < c →
+      f10SlowRollEps M_Pl (c * V) (c * V') = f10SlowRollEps M_Pl V V' ∧
+      f10SlowRollEta M_Pl (c * V) (c * V'') = f10SlowRollEta M_Pl V V'' ∧
+      f10SpectralTilt M_Pl (c * V) (c * V') (c * V'') = f10SpectralTilt M_Pl V V' V'' ∧
+      f10TensorToScalar M_Pl (c * V) (c * V') = f10TensorToScalar M_Pl V V' ∧
+      f10SlowRollHubbleSq M_Pl (c * V) = c * f10SlowRollHubbleSq M_Pl V) ∧
+    (∀ (G H_0 H_inf : ℝ), 0 < G → 0 < H_0 → H_0 < H_inf →
+      0 < f10DeSitterEntropy G H_inf ∧
+      f10DeSitterEntropy G H_inf < f10DeSitterEntropy G H_0 ∧
+      f10DeSitterEntropy G H_0 / f10DeSitterEntropy G H_inf = (H_inf / H_0) ^ 2 ∧
+      ((10 : ℝ) ^ 55 * H_0 ≤ H_inf →
+        (10 : ℝ) ^ 110 ≤ f10DeSitterEntropy G H_0 / f10DeSitterEntropy G H_inf)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h_R w0 hRLo hRHi hwLo hwHi
     have h := thm_f10_thawing_quintessence_sign.2.2 h_R w0 hRLo hRHi hwLo hwHi
     exact ⟨h.1, h.2.1⟩
@@ -688,9 +732,82 @@ theorem thm_f10_tier_c_cosmo_boundary :
     have h1 := (thm_f9_cc_unimodular_covariant_conservation_split.1 g gInv T_rad T_mat Λ1 hInv).2
     have h2 := (thm_f9_cc_unimodular_covariant_conservation_split.1 g gInv T_rad T_mat Λ2 hInv).2
     rw [h1, h2]
-  · intro V1 V2 N_e S_init S_max hV1 hV2 _ _ hS
-    refine ⟨?_, by linarith⟩
-    rw [div_self (ne_of_gt hV1), div_self (ne_of_gt hV2)]
+  · intro M_Pl V V' V'' c hM hV hc
+    have hVne : V ≠ 0 := ne_of_gt hV
+    have hcne : c ≠ 0 := ne_of_gt hc
+    have hDenHPos : 0 < 3 * M_Pl ^ 2 := by positivity
+    have hDenHNe : 3 * M_Pl ^ 2 ≠ 0 := ne_of_gt hDenHPos
+    have hDiv : ∀ (a : ℝ), (c * a) / (c * V) = a / V := by
+      intro a
+      rw [div_eq_iff (mul_ne_zero hcne hVne)]
+      calc
+        c * a = c * ((a / V) * V) := by rw [div_mul_cancel₀ a hVne]
+        _ = (a / V) * (c * V) := by ring
+    have hEps : f10SlowRollEps M_Pl (c * V) (c * V') = f10SlowRollEps M_Pl V V' := by
+      unfold f10SlowRollEps
+      rw [hDiv V']
+    have hEta : f10SlowRollEta M_Pl (c * V) (c * V'') = f10SlowRollEta M_Pl V V'' := by
+      unfold f10SlowRollEta
+      rw [hDiv V'']
+    have hNs : f10SpectralTilt M_Pl (c * V) (c * V') (c * V'') = f10SpectralTilt M_Pl V V' V'' := by
+      unfold f10SpectralTilt
+      rw [hEps, hEta]
+    have hR : f10TensorToScalar M_Pl (c * V) (c * V') = f10TensorToScalar M_Pl V V' := by
+      unfold f10TensorToScalar
+      rw [hEps]
+    have hH : f10SlowRollHubbleSq M_Pl (c * V) = c * f10SlowRollHubbleSq M_Pl V := by
+      unfold f10SlowRollHubbleSq
+      rw [div_eq_iff hDenHNe]
+      calc
+        c * V = c * (V / (3 * M_Pl ^ 2) * (3 * M_Pl ^ 2)) := by rw [div_mul_cancel₀ V hDenHNe]
+        _ = c * (V / (3 * M_Pl ^ 2)) * (3 * M_Pl ^ 2) := by ring
+    exact ⟨hEps, hEta, hNs, hR, hH⟩
+  · intro G H_0 H_inf hG hH0 hHlt
+    have hHinf : 0 < H_inf := lt_trans hH0 hHlt
+    have hPiPos : (0 : ℝ) < Real.pi := by linarith [Real.pi_gt_d6]
+    have hDen0 : 0 < G * H_0 ^ 2 := by positivity
+    have hDenInf : 0 < G * H_inf ^ 2 := by positivity
+    have hSInfPos : 0 < f10DeSitterEntropy G H_inf := by
+      unfold f10DeSitterEntropy
+      exact div_pos hPiPos hDenInf
+    have hSLt : f10DeSitterEntropy G H_inf < f10DeSitterEntropy G H_0 := by
+      unfold f10DeSitterEntropy
+      rw [div_lt_div_iff₀ hDenInf hDen0]
+      have hSqLt : H_0 ^ 2 < H_inf ^ 2 := by nlinarith
+      have hGLt : G * H_0 ^ 2 < G * H_inf ^ 2 := mul_lt_mul_of_pos_left hSqLt hG
+      exact mul_lt_mul_of_pos_left hGLt hPiPos
+    have hRatio : f10DeSitterEntropy G H_0 / f10DeSitterEntropy G H_inf = (H_inf / H_0) ^ 2 := by
+      unfold f10DeSitterEntropy
+      have hH0Ne : H_0 ≠ 0 := ne_of_gt hH0
+      have hDen0Ne : G * H_0 ^ 2 ≠ 0 := ne_of_gt hDen0
+      have hDenInfNe : G * H_inf ^ 2 ≠ 0 := ne_of_gt hDenInf
+      have hSInfNe : Real.pi / (G * H_inf ^ 2) ≠ 0 := div_ne_zero (ne_of_gt hPiPos) hDenInfNe
+      have hSqCancel : (H_inf / H_0) ^ 2 * H_0 ^ 2 = H_inf ^ 2 := by
+        calc
+          (H_inf / H_0) ^ 2 * H_0 ^ 2 = (H_inf / H_0 * H_0) * (H_inf / H_0 * H_0) := by ring
+          _ = H_inf * H_inf := by rw [div_mul_cancel₀ H_inf hH0Ne]
+          _ = H_inf ^ 2 := by ring
+      rw [div_eq_iff hSInfNe, div_eq_iff hDen0Ne]
+      calc
+        Real.pi = Real.pi / (G * H_inf ^ 2) * (G * H_inf ^ 2) :=
+          (div_mul_cancel₀ Real.pi hDenInfNe).symm
+        _ = Real.pi / (G * H_inf ^ 2) * (G * ((H_inf / H_0) ^ 2 * H_0 ^ 2)) := by
+          rw [hSqCancel]
+        _ = (H_inf / H_0) ^ 2 * (Real.pi / (G * H_inf ^ 2)) * (G * H_0 ^ 2) := by ring
+    refine ⟨hSInfPos, hSLt, hRatio, ?_⟩
+    intro hGap
+    have hRatGe : (10 : ℝ) ^ 55 ≤ H_inf / H_0 := by
+      rw [le_div_iff₀ hH0]
+      exact hGap
+    have h10Nonneg : (0 : ℝ) ≤ (10 : ℝ) ^ 55 := by positivity
+    have hRatNonneg : (0 : ℝ) ≤ H_inf / H_0 := le_trans h10Nonneg hRatGe
+    have hSqGe : ((10 : ℝ) ^ 55) ^ 2 ≤ (H_inf / H_0) ^ 2 := by
+      rw [sq, sq]
+      exact mul_le_mul hRatGe hRatGe h10Nonneg hRatNonneg
+    have h110 : ((10 : ℝ) ^ 55) ^ 2 = (10 : ℝ) ^ 110 := by
+      rw [← pow_mul]
+    rw [hRatio, ← h110]
+    exact hSqGe
 
 end Frontier10
 end Vibe

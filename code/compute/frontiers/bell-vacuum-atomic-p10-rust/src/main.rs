@@ -4796,6 +4796,9 @@ fn run_part3_ab_initio_atomic_h2(cfg: &Config) -> Part3Result {
         let mut handles = Vec::new();
         for tid in 0..nt {
             let start = tid * chunk;
+            if start >= r_grid.len() {
+                break;
+            }
             let end = (start + chunk).min(r_grid.len());
             let r_slice = &r_grid[start..end];
             handles.push(scope.spawn(move || {

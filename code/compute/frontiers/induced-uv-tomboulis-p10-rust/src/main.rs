@@ -635,9 +635,12 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         }
     }
 
-    // Extract C_0(D_4, vol=1) via exact IR-subtracted Celmaster difference against Z^4 on the same grid:
-    //   B_D4_vol1(m; N) - B_Z4(m; N) -> (C_0(D_4, vol=1) - C_0(Z^4)) / (16 pi^2) + O(m^2, 1/N^4)
+    // Extract C_0(D_4, vol=1) via exact IR-matched Celmaster difference against Z^4 at the
+    // SAME coordinate mass m_c^2 = m^2 / sqrt(2) so finite-N 1/(p^2 + m_c^2)^2 peak errors
+    // cancel pointwise between D_4 and Z^4, plus exact vol=1 rescaling +0.5 * ln(2):
+    //   C_0(D_4, vol=1) = C_0(Z^4) + 0.5 * ln(2) + (I_{D_4, coord}(m_c) - I_{Z^4}(m_c))
     let c0_probe_m = if n_finest >= 32 { 0.08 } else { 0.15 };
+    let m2_coord = (c0_probe_m * c0_probe_m) / SQRT_2;
     let i_d4_probe = eval_d4_bz_mass_batch(n_finest, &[c0_probe_m], cfg.threads)[0].0;
     let i_z4_probe = {
         let step_z4 = (2.0 * PI) / (n_finest as f64);
@@ -645,7 +648,6 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         let cos_z: Vec<f64> = (0..n_finest)
             .map(|i| (((i as f64) + 0.5) * step_z4).cos())
             .collect();
-        let m2 = c0_probe_m * c0_probe_m;
         let mut s_z4 = 0.0;
         for i0 in 0..n_finest {
             let l0 = 2.0 * (1.0 - cos_z[i0]);
@@ -655,7 +657,7 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
                     let l012 = l01 + 2.0 * (1.0 - cos_z[i2]);
                     for i3 in 0..n_finest {
                         let l_z4 = l012 + 2.0 * (1.0 - cos_z[i3]);
-                        let g = 1.0 / (l_z4 + m2);
+                        let g = 1.0 / (l_z4 + m2_coord);
                         s_z4 += g * g;
                     }
                 }
@@ -663,7 +665,7 @@ fn run_part1_induced_uv(cfg: &Config) -> Part1Result {
         }
         16.0 * PI * PI * inv_n4 * s_z4
     };
-    let c0_d4_vol1_extracted = C0_Z4_REF + (i_d4_probe - i_z4_probe);
+    let c0_d4_vol1_extracted = C0_Z4_REF + 0.5 * LN_2 + (i_d4_probe - i_z4_probe);
     let c0_d4_vol1_abs_err = (c0_d4_vol1_extracted - C0_D4_VOL1_REF).abs();
 
     // Value of I_D4(m=1.0) on finest grid
