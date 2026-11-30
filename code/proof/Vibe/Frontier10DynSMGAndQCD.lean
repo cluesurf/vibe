@@ -195,7 +195,8 @@ private theorem f10CInner_self {n : ℕ} (v : Fin n → F10C) :
     f10CInner v v = (f10CVecNormSq v, 0) := by
   unfold f10CInner f10CSum f10CVecNormSq f10CMul f10CConj f10CNormSq
   apply Prod.ext
-  · refine Finset.sum_congr rfl fun i _ => ?_
+  · dsimp only
+    refine Finset.sum_congr rfl fun i _ => ?_
     ring
   · have hZero : (∑ i : Fin n, ((v i).1 * (v i).2 + -(v i).2 * (v i).1)) = ∑ _i : Fin n, (0 : ℝ) := by
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -208,13 +209,13 @@ private theorem f10CMatVec_matMul {n : ℕ}
   unfold f10CMatVec f10CMatMul f10CSum f10CMul
   apply Prod.ext
   · dsimp only
-    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ => ?_
     refine Finset.sum_congr rfl fun j _ => ?_
     ring
   · dsimp only
-    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    simp only [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ => ?_
     refine Finset.sum_congr rfl fun j _ => ?_
@@ -226,15 +227,13 @@ private theorem f10CInner_matDag {n : ℕ}
   unfold f10CInner f10CMatVec f10CMatDag f10CSum f10CMul f10CConj
   apply Prod.ext
   · dsimp only
-    simp only [← Finset.sum_neg_distrib, Finset.mul_sum, Finset.sum_mul,
-      ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    simp only [← Finset.sum_neg_distrib, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
   · dsimp only
-    simp only [← Finset.sum_neg_distrib, Finset.mul_sum, Finset.sum_mul,
-      ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    simp only [← Finset.sum_neg_distrib, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -256,7 +255,7 @@ def f10SqOmegaVec (i : Fin 16) : F10C :=
   ((smgGroundState i : ℝ), 0)
 
 /-- Exact rank-1 normalized ground-state projector `P_Ω = (1 / 2) |Ω_SMG⟩ ⟨Ω_SMG|`. -/
-def f10SqOmegaProjC (r c : Fin 16) : F10C :=
+noncomputable def f10SqOmegaProjC (r c : Fin 16) : F10C :=
   (((smgGroundState r : ℝ) * (smgGroundState c : ℝ)) / 2, 0)
 
 /-- Continuous `SU(2)_L` action on the 2-particle singlet `|Ω_SMG⟩ = (c₁† c₂† - c₀† c₃†)|0⟩`
@@ -293,10 +292,12 @@ private theorem f10SqSmgHamC_decomp (r c : Fin 16) :
   apply Prod.ext
   · rw [hReal]
     by_cases h : r = c ∧ pop4 r.val % 2 = 0
-    · simp [h]; ring
+    · rcases h with ⟨rfl, hp⟩
+      simp [hp]; ring
     · simp [h]; ring
   · by_cases h : r = c ∧ pop4 r.val % 2 = 0
-    · simp [h]
+    · rcases h with ⟨rfl, hp⟩
+      simp [hp]
     · simp [h]
 
 private theorem f10Sq_unitary_conj_evenProj
@@ -313,14 +314,16 @@ private theorem f10Sq_unitary_conj_evenProj
     by_cases hk : pop4 k.val % 2 = 0
     · simp only [hk, ↓reduceIte]
       apply Prod.ext
-      · rw [Finset.sum_eq_single k]
-        · simp [hk, f10CMul, f10COne]; ring
+      · dsimp only
+        rw [Finset.sum_eq_single k]
+        · simp [hk, f10CMul, f10COne]
         · intro m _ hm
           have hNe : ¬ (m = k ∧ pop4 m.val % 2 = 0) := fun h => hm h.1
           simp [hNe, f10CMul, f10CZero]
         · intro h; exact absurd (Finset.mem_univ k) h
-      · rw [Finset.sum_eq_single k]
-        · simp [hk, f10CMul, f10COne]; ring
+      · dsimp only
+        rw [Finset.sum_eq_single k]
+        · simp [hk, f10CMul, f10COne]
         · intro m _ hm
           have hNe : ¬ (m = k ∧ pop4 m.val % 2 = 0) := fun h => hm h.1
           simp [hNe, f10CMul, f10CZero]
@@ -355,12 +358,12 @@ private theorem f10Sq_unitary_conj_evenProj
         f10CSum (fun k => f10CMul (U r k) (f10CMatDag U k c))
       unfold f10CSum
       apply Prod.ext
-      · refine Finset.sum_congr rfl fun k _ => by rw [hEqU k]
-      · refine Finset.sum_congr rfl fun k _ => by rw [hEqU k]
+      · dsimp only; refine Finset.sum_congr rfl fun k _ => by rw [hEqU k]
+      · dsimp only; refine Finset.sum_congr rfl fun k _ => by rw [hEqU k]
     rw [hProd, hUnit r c]
     unfold f10CDelta f10SqEvenProjC
     by_cases hrc : r = c
-    · simp [hrc, hr]
+    · subst hrc; simp [hr]
     · simp [hrc]
   · have hAllZ : ∀ k : Fin 16, f10CMatMul U f10SqEvenProjC r k = f10CZero := by
       intro k
@@ -447,7 +450,7 @@ private theorem f10Sq_unitary_conj_omegaProj
       rw [hFact, hImR]; ring
   change f10CSum (fun k => f10CMul (f10CMatMul U f10SqOmegaProjC r k) (f10CMatDag U k c)) =
     f10SqOmegaProjC r c
-  unfold f10CMatDag f10CSum f10CMul f10CConj f10SqOmegaProjC
+  unfold f10CMatDag f10CSum f10CMul f10CConj
   apply Prod.ext
   · dsimp only
     have hFact :
@@ -458,7 +461,7 @@ private theorem f10Sq_unitary_conj_omegaProj
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [hStep1 k]; dsimp only; ring
-    rw [hFact, hReC]; ring
+    rw [hFact, hReC]; unfold f10SqOmegaProjC; dsimp only; ring
   · dsimp only
     have hFact :
         (∑ k : Fin 16,
@@ -468,7 +471,7 @@ private theorem f10Sq_unitary_conj_omegaProj
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [hStep1 k]; dsimp only; ring
-    rw [hFact, hImC]; ring
+    rw [hFact, hImC]; unfold f10SqOmegaProjC; dsimp only; ring
 
 /-- Headline 1 (`WP-2`): Exact `Spin(7)` Cayley-4-form local `SU(2)_L` gauge invariance and
     vanishing bilinear chiral condensates with strict positive mirror gap `Δ_mirror = 14 > 0`.
@@ -576,12 +579,12 @@ def f10SqDrift {n : ℕ} (h : ℝ)
   (fun i => s.1 i + h * s.2 i, s.2)
 
 /-- 3-stage Velocity-Verlet Leapfrog step `K(dt/2) ∘ D(dt) ∘ K(dt/2)`. -/
-def f10SqLeapfrog {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (dt : ℝ)
+noncomputable def f10SqLeapfrog {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (dt : ℝ)
     (s : (Fin n → ℝ) × (Fin n → ℝ)) : (Fin n → ℝ) × (Fin n → ℝ) :=
   f10SqKick F (dt / 2) (f10SqDrift dt (f10SqKick F (dt / 2) s))
 
 /-- 5-stage Omelyan-2MN symplectic integrator step `K(λ dt) ∘ D(dt/2) ∘ K((1-2λ) dt) ∘ D(dt/2) ∘ K(λ dt)`. -/
-def f10SqOmelyan2MN {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (lam dt : ℝ)
+noncomputable def f10SqOmelyan2MN {n : ℕ} (F : (Fin n → ℝ) → (Fin n → ℝ)) (lam dt : ℝ)
     (s : (Fin n → ℝ) × (Fin n → ℝ)) : (Fin n → ℝ) × (Fin n → ℝ) :=
   f10SqKick F (lam * dt)
     (f10SqDrift (dt / 2)
@@ -609,11 +612,11 @@ def f10KickJac (h jF : ℝ) : F10Mat2 := ((1, 0), (h * jF, 1))
 def f10DriftJac (h : ℝ) : F10Mat2 := ((1, h), (0, 1))
 
 /-- Full 3-stage Leapfrog tangent-space Jacobian for arbitrary force derivatives `j1, j2`. -/
-def f10LeapfrogJac (dt j1 j2 : ℝ) : F10Mat2 :=
+noncomputable def f10LeapfrogJac (dt j1 j2 : ℝ) : F10Mat2 :=
   f10Mat2Mul (f10KickJac (dt / 2) j2) (f10Mat2Mul (f10DriftJac dt) (f10KickJac (dt / 2) j1))
 
 /-- Full 5-stage Omelyan-2MN tangent-space Jacobian for arbitrary force derivatives `j1, j2, j3`. -/
-def f10OmelyanJac (lam dt j1 j2 j3 : ℝ) : F10Mat2 :=
+noncomputable def f10OmelyanJac (lam dt j1 j2 j3 : ℝ) : F10Mat2 :=
   f10Mat2Mul (f10KickJac (lam * dt) j3)
     (f10Mat2Mul (f10DriftJac (dt / 2))
       (f10Mat2Mul (f10KickJac ((1 - 2 * lam) * dt) j2)

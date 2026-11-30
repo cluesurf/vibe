@@ -302,7 +302,7 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
     rw [pow_succ, pow_two]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply, Fin.sum_univ_three]
+      simp [f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply]
     · linear_combination hW3
     · linear_combination hW2Cube
   have hTInvT : f10RhoTInv * f10RhoT = 1 := by
@@ -317,7 +317,7 @@ theorem thm_f10_mf_eisenstein_modular_fixed_point :
          (2 : ℂ) / 3, (2 : ℂ) / 3 * mlOmegaC, -(1 : ℂ) / 3 * mlOmegaC2] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [f10RhoS, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply] <;> ring
+      simp [f10RhoS, f10RhoT, Matrix.mul_apply, Matrix.diagonal_apply]
   have hRhoSTSq : (f10RhoS * f10RhoT) * (f10RhoS * f10RhoT) = f10RhoTInv * f10RhoS := by
     rw [hRhoSTMat]
     ext i j
