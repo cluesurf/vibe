@@ -109,6 +109,7 @@ import Vibe.Frontier10DynSMGAndQCD
 import Vibe.Frontier10ModularFlavorHiggs
 import Vibe.Frontier10BellVacuumAtomic
 import Vibe.Frontier10InducedUVAndQualia
+import Vibe.MultiscaleHierarchies
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -191,6 +192,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.Frontier10ModularFlavorHiggs`: `Γ_3` Eisenstein modular fixed point, zero-mode overlap & MDL elimination, Coleman-Weinberg radion stability, Nelson-Barr determinant & 2-loop radiative EDM bound, Sakharov unitary negative controls, and Tier-C flavor/Higgs boundary
 - `Vibe.Frontier10BellVacuumAtomic`: Eberhard & Garg-Mermin detection-efficiency thresholds, local-unitary no-signaling, vacuum entanglement & area law, Quantum Darwinism redundancy, hydrogen virial/fine-structure & `H_2` exchange, and posited Born rule / many-electron Tier-C boundary
 - `Vibe.Frontier10InducedUVAndQualia`: Induced UV stiffness & regulator sensitivity, coherent `W(F_4)` CP cancellation & zero variance, Tomboulis Migdal-Kadanoff decimation monotonicity, `ℤ_9` qualia orthogonal decomposition, 12-qutrit Petz/FLM threshold, and irreducible Tier-C synthesis boundary
+- `Vibe.MultiscaleHierarchies`: Multiscale RG tower commutation error composition (`dyadicRGTower` & `ExactRGBlock`), Causal Emergence 2.0 scale apportioning & reversible-embedded 3-scale witness, Markov-blanket `ChannelBlanket` conditional independence & open-sink Landauer autopoietic viability, `singleGateHoist`/`projCompose` non-associativity vs `EscrowChannel` & commuting-interface invariant-subspace closure, `{3,4,3,4}` `O(log N)` hyperbolic binding vs `d`-dim Euclidean `N^(1/d)` horizon & cubic crossover, 24-slot degree cap forcing polycentric hyperbolic federation over monolithic hubs, Ashby/pigeonhole + conservation/light-cone maximal-architecture bounds with a 7-tier witness, and Tier A/B/C epistemic separation with phenomenal/theological quarantine
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

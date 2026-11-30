@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 999
+const MIN_HEADLINE_THEOREM_COUNT = 1007
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1148,6 +1148,15 @@ const REQUIRED_THEOREMS = [
   'thm_f10_iq_z9_qualia_orthogonal_decomposition',
   'thm_f10_iq_slice12_petz_flm_threshold',
   'thm_f10_iq_tier_c_irreducible_boundaries_synthesis',
+  // Vibe.MultiscaleHierarchies (8 headline: dyadicRGTower error composition & exact RG block closure, Causal Emergence 2.0 scale apportioning & reversible-embedded witness, ChannelBlanket Markov blanket & open-sink autopoietic viability, singleGateHoist/projCompose non-associativity vs EscrowChannel & commuting closure, hyperbolic O(log N) binding vs Euclidean N^(1/d) horizon, 24-slot degree cap forcing polycentric federation, maximal architecture bounds & 7-tier witness, Tier A/B/C epistemic separation & qualia/theological quarantine)
+  'thm_ms_rg_tower_error_composition',
+  'thm_ms_causal_emergence_and_downward_compatibilism',
+  'thm_ms_autopoietic_markov_blanket_open_sink',
+  'thm_ms_encapsulated_hoisting_nonassoc_and_escrow',
+  'thm_ms_hyperbolic_binding_vs_euclidean_horizon',
+  'thm_ms_bandwidth_cap_forces_polycentric_federation',
+  'thm_ms_maximal_architecture_bounds',
+  'thm_ms_epistemic_tier_and_qualia_quarantine',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

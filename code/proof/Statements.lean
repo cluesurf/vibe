@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `879` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `111` library modules
-(`113` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,007` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `132` library modules
+(`134` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1460,7 +1460,19 @@ private def manifest_Frontier10InducedUVAndQualia : List Unit := [
   checkHeadline (@Vibe.Frontier10.thm_f10_iq_tier_c_irreducible_boundaries_synthesis)
 ]
 
-/-- Complete `999`-theorem manifest aggregator summing ALL `111` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.MultiscaleHierarchies` (8 headline theorems). -/
+private def manifest_MultiscaleHierarchies : List Unit := [
+  checkHeadline (@Vibe.Multiscale.thm_ms_rg_tower_error_composition),
+  checkHeadline (@Vibe.Multiscale.thm_ms_causal_emergence_and_downward_compatibilism),
+  checkHeadline (@Vibe.Multiscale.thm_ms_autopoietic_markov_blanket_open_sink),
+  checkHeadline (@Vibe.Multiscale.thm_ms_encapsulated_hoisting_nonassoc_and_escrow),
+  checkHeadline (@Vibe.Multiscale.thm_ms_hyperbolic_binding_vs_euclidean_horizon),
+  checkHeadline (@Vibe.Multiscale.thm_ms_bandwidth_cap_forces_polycentric_federation),
+  checkHeadline (@Vibe.Multiscale.thm_ms_maximal_architecture_bounds),
+  checkHeadline (@Vibe.Multiscale.thm_ms_epistemic_tier_and_qualia_quarantine)
+]
+
+/-- Complete `1,007`-theorem manifest aggregator summing ALL `112` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1572,4 +1584,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_Frontier10DynSMGAndQCD.length +
   manifest_Frontier10ModularFlavorHiggs.length +
   manifest_Frontier10BellVacuumAtomic.length +
-  manifest_Frontier10InducedUVAndQualia.length
+  manifest_Frontier10InducedUVAndQualia.length +
+  manifest_MultiscaleHierarchies.length

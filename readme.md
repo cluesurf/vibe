@@ -101,17 +101,17 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`133`
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`134`
   `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
   `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
   `Vibe/Frontier8*.lean`, `Vibe/Frontier9*.lean`,
-  `Vibe/Frontier10*.lean`,
+  `Vibe/Frontier10*.lean`, `Vibe/MultiscaleHierarchies.lean`,
   `Vibe/StandardModelMathlib.lean` built on Mathlib `v4.35.0`, root
-  `Vibe.lean`, and `Statements.lean`, `999` substantive headline /
-  `1,747` public theorems, `0` `sorry`, `0` `axiom`, `0`
+  `Vibe.lean`, and `Statements.lean`, `1,007` substantive headline /
+  `1,755` public theorems, `0` `sorry`, `0` `axiom`, `0`
   `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `107` deterministic verification
-  scripts (`104` standalone plus `3` importing `@/code/`), with `63` gated suites
+- [`test/verify/`](test/verify/): `108` deterministic verification
+  scripts (`105` standalone plus `3` importing `@/code/`), with `64` gated suites
   and `10` automated in-memory mutant negative controls under
   `pnpm check:verify` (plus `6` external-oracle mutants under
   `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
@@ -140,7 +140,10 @@ A/B/C runs above.
   ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
   external-oracle cross-verification against NIST CODATA 2022, PDG 2026
   SQLite, Cobaya DESI DR1/DR2, Pantheon+ SH0ES, and `Physlib`,
-  Plebanski BF gravity and hardware QASM noise sweeps, and
+  Plebanski BF gravity and hardware QASM noise sweeps, multiscale RG
+  towers, conservative AMR and balanced-ternary HashLife, Causal
+  Emergence 2.0, Markov blankets, escrow/commuting hoisting, and
+  polycentric hyperbolic federation, and
   agency, valence, and experiential boundary dynamics
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
@@ -186,7 +189,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`133` files, `999` headline / `1,747` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`134` files, `1,007` headline / `1,755` public theorems, `0` warnings, standard axioms only) |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -216,13 +219,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 63 gated verification suites + 10 in-memory mutant controls
+# Run all 64 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (133 files, 999 headline / 1,747 public theorems)
+# Verify the Lean 4.35.0 proof suite (134 files, 1,007 headline / 1,755 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -246,7 +249,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `63` gated verification suites.
+   `pnpm check:verify` for the `64` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.
