@@ -1,0 +1,10 @@
+[package]
+name = "d4-gravity-gr-p10-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 10 Track 10C: Bahr-Dittrich 4D Regge RG, 1-loop D_4 graviton Ward/mass protection, precision 1PN GR & GW/TOV benchmarks, Christensen-Duff/Sen 106/45 black-hole entropy, and code-preserving [[24,1,8]]_3 Page curve"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

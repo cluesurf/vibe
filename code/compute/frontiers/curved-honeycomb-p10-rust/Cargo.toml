@@ -1,0 +1,12 @@
+[package]
+name = "curved-honeycomb-p10-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact O^+(4,1; Z[sqrt(2)]) {3,4,3,4} honeycomb engine: flat D_4 vs curved horosphere transfer (Key 6), hyperbolic Tree-MPS contraction, 6-family 4D bare-U soliton search (B-19), and Reading-R2 GF(3) edge-dual QLM unified vacuum check (WP-1)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
