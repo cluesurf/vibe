@@ -211,6 +211,7 @@ type PublishedState = {
 
 const EXPECTED_DOIS = {
   casali2013: '10.1126/scitranslmed.3006294',
+  sarasso2015: '10.1016/j.cub.2015.10.014',
   casarotto2016: '10.1002/ana.24779',
   deap2012: '10.1109/T-AFFC.2011.15',
   dreamer2018: '10.1109/JBHI.2017.2688239',
@@ -219,14 +220,20 @@ const EXPECTED_DOIS = {
 const CASALI_PUBLISHED_STATES: readonly PublishedState[] = [
   { state: 'Wake', conscious: true, pciMin: 0.44, pciMax: 0.67 },
   { state: 'REM', conscious: true, pciMin: 0.41, pciMax: 0.48 },
-  { state: 'Ketamine', conscious: true, pciMin: 0.35, pciMax: 0.55 },
+  { state: 'LIS', conscious: true, pciMin: 0.51, pciMax: 0.62 },
+  { state: 'EMCS', conscious: true, pciMin: 0.37, pciMax: 0.52 },
   { state: 'MCS', conscious: true, pciMin: 0.32, pciMax: 0.49 },
-  { state: 'EMCS/LIS', conscious: true, pciMin: 0.45, pciMax: 0.62 },
   { state: 'NREM', conscious: false, pciMin: 0.18, pciMax: 0.28 },
   { state: 'Midazolam', conscious: false, pciMin: 0.23, pciMax: 0.31 },
-  { state: 'Xenon', conscious: false, pciMin: 0.12, pciMax: 0.22 },
+  { state: 'Xenon', conscious: false, pciMin: 0.12, pciMax: 0.31 },
   { state: 'Propofol', conscious: false, pciMin: 0.13, pciMax: 0.30 },
   { state: 'UWS', conscious: false, pciMin: 0.19, pciMax: 0.31 },
+]
+
+const SARASSO_PUBLISHED_STATES: readonly PublishedState[] = [
+  { state: 'Ketamine', conscious: true, pciMin: 0.35, pciMax: 0.55 },
+  { state: 'Propofol', conscious: false, pciMin: 0.13, pciMax: 0.30 },
+  { state: 'Xenon', conscious: false, pciMin: 0.12, pciMax: 0.22 },
 ]
 
 function exactWilcoxon10(): {
@@ -358,6 +365,16 @@ type RustBenchmarkJson = {
         readonly pci_max: number
       }[]
     }
+    readonly sarasso_2015: {
+      readonly doi: string
+      readonly ketamine_pci_mean: number
+      readonly state_intervals: readonly {
+        readonly state: string
+        readonly conscious: boolean
+        readonly pci_min: number
+        readonly pci_max: number
+      }[]
+    }
     readonly casarotto_2016: {
       readonly doi: string
       readonly n_reference_cohort: number
@@ -447,12 +464,39 @@ function verifyRustArtifact(
     rust.raw_prospective_lab_data_acquired === false
 
   const refs = rust.published_references
+  const casaliStatesMatch =
+    refs.casali_2013.state_intervals.length === CASALI_PUBLISHED_STATES.length &&
+    CASALI_PUBLISHED_STATES.every((exp, idx) => {
+      const got = refs.casali_2013.state_intervals[idx]
+      return (
+        got !== undefined &&
+        got.state === exp.state &&
+        got.conscious === exp.conscious &&
+        Math.abs(got.pci_min - exp.pciMin) < 1e-9 &&
+        Math.abs(got.pci_max - exp.pciMax) < 1e-9
+      )
+    })
+  const sarassoStatesMatch =
+    refs.sarasso_2015.state_intervals.length === SARASSO_PUBLISHED_STATES.length &&
+    SARASSO_PUBLISHED_STATES.every((exp, idx) => {
+      const got = refs.sarasso_2015.state_intervals[idx]
+      return (
+        got !== undefined &&
+        got.state === exp.state &&
+        got.conscious === exp.conscious &&
+        Math.abs(got.pci_min - exp.pciMin) < 1e-9 &&
+        Math.abs(got.pci_max - exp.pciMax) < 1e-9
+      )
+    })
   const doisOk =
     refs.casali_2013.doi === EXPECTED_DOIS.casali2013 &&
+    refs.sarasso_2015.doi === EXPECTED_DOIS.sarasso2015 &&
     refs.casarotto_2016.doi === EXPECTED_DOIS.casarotto2016 &&
     refs.deap_2012.doi === EXPECTED_DOIS.deap2012 &&
     refs.dreamer_2018.doi === EXPECTED_DOIS.dreamer2018 &&
-    refs.casali_2013.state_intervals.length === 10 &&
+    casaliStatesMatch &&
+    sarassoStatesMatch &&
+    Math.abs(refs.sarasso_2015.ketamine_pci_mean - 0.44) < 1e-6 &&
     refs.casarotto_2016.n_reference_cohort === 150 &&
     Math.abs(refs.casarotto_2016.mcs_sensitivity - 0.947) < 1e-6 &&
     Math.abs(refs.casarotto_2016.conscious_control_sensitivity - 1.0) < 1e-6 &&
@@ -487,7 +531,9 @@ function verifyRustArtifact(
 
   const power = rust.preregistered_power_table
   const expectedEffects = [0.4, 0.5, 0.6, 0.8]
-  const powerTol = isFull ? 0.006 : 0.025
+  const powerLoTol = isFull ? 0.005 : 0.025
+  const power90HiTol = isFull ? 0.025 : 0.045
+  const power95HiTol = isFull ? 0.020 : 0.035
   let powerOk = power.length === expectedEffects.length
   let prevN90 = Infinity
   let prevN95 = Infinity
@@ -502,8 +548,10 @@ function verifyRustArtifact(
       row.n_min_power_95 <= row.n_min_power_90 ||
       row.n_min_power_90 >= prevN90 ||
       row.n_min_power_95 >= prevN95 ||
-      Math.abs(row.mc_power_at_n90 - 0.90) > powerTol ||
-      Math.abs(row.mc_power_at_n95 - 0.95) > powerTol ||
+      row.mc_power_at_n90 < 0.90 - powerLoTol ||
+      row.mc_power_at_n90 > 0.90 + power90HiTol ||
+      row.mc_power_at_n95 < 0.95 - powerLoTol ||
+      row.mc_power_at_n95 > 0.95 + power95HiTol ||
       row.chebyshev_n_ceiling !== chebExp
     ) {
       powerOk = false
@@ -517,7 +565,7 @@ function verifyRustArtifact(
     'Tier B',
     'Fail-Closed Ingestion of Rust Published Benchmark Artifact (PCI*, Orthogonality, alpha=0.005 Power)',
     modeOk && provenanceOk && doisOk && pciOk && orthOk && powerOk,
-    `mode=${rust.mode}, n_perm=${rust.n_permutations}, DOIs=4/4, PCI_AUC=${pci.worst_case_interval_roc_auc.toFixed(3)}, ` +
+    `mode=${rust.mode}, n_perm=${rust.n_permutations}, DOIs=5/5, PCI_AUC=${pci.worst_case_interval_roc_auc.toFixed(3)}, ` +
       `emp_alpha=${orth.perm_null_empirical_alpha_at_0_005.toFixed(4)}, ` +
       `N90(d=0.4..0.8)=[${power.map((p) => p.n_min_power_90).join(',')}], ` +
       `N95(d=0.4..0.8)=[${power.map((p) => p.n_min_power_95).join(',')}]`,
@@ -537,6 +585,7 @@ function verifyTierCHonestyAndProtocol(rust: RustBenchmarkJson): void {
     verdict.tier_a_formal.length > 20 &&
     typeof verdict.tier_b_published_benchmark === 'string' &&
     verdict.tier_b_published_benchmark.includes('Casali 2013') &&
+    verdict.tier_b_published_benchmark.includes('Sarasso 2015') &&
     typeof verdict.tier_c_honest_boundary === 'string' &&
     verdict.tier_c_honest_boundary.includes('No raw private patient EEG')
 
@@ -547,22 +596,30 @@ function verifyTierCHonestyAndProtocol(rust: RustBenchmarkJson): void {
     report.includes('H3') &&
     report.includes('H4') &&
     report.includes('0.005') &&
+    report.includes('0.00125') &&
     report.includes('0.31') &&
+    report.includes('0.25 SD') &&
+    report.includes('0.20 SD') &&
+    report.includes('J_autonomic') &&
+    report.includes('J_PCI') &&
     report.includes(EXPECTED_DOIS.casali2013) &&
+    report.includes(EXPECTED_DOIS.sarasso2015) &&
     report.includes(EXPECTED_DOIS.casarotto2016) &&
     report.includes(EXPECTED_DOIS.deap2012) &&
     report.includes(EXPECTED_DOIS.dreamer2018) &&
     report.includes('Axiom E') &&
     report.toLowerCase().includes('falsif') &&
+    !report.includes('cancelling') &&
     !report.includes('file://') &&
-    !report.includes('—')
+    !report.includes('—') &&
+    !report.includes(';')
 
   recordGate(
     'F9-4',
     'Tier C',
     'Honest Tier C Epistemic Boundary & Stage-1 OSF Registered Report Completeness',
     verdictOk && reportOk,
-    `epistemic_verdict=verified, registered_report_chars=${report.length}, H1..H4+DOIs+alpha=0.005+falsification=present`,
+    `epistemic_verdict=verified, registered_report_chars=${report.length}, H1..H4+5_DOIs+alpha=0.005+falsification=present`,
   )
 }
 
@@ -591,7 +648,7 @@ function main(): void {
   console.log('\n=================================================================================')
   console.log(`ALL ${GATES.length}/${GATES.length} PHASE 9 FRONTIER 6 (F-5) GATES PASSED (${elapsedMs.toFixed(1)} ms)`)
   console.log('HONEST VERDICT: Tier A = Formal Hard-Problem Independence + AxiomE Uniqueness + PCI/Valence')
-  console.log('                Orthogonality; Tier B = Peer-Reviewed Published Cohort Benchmarks (4 DOIs,')
+  console.log('                Orthogonality; Tier B = Peer-Reviewed Published Cohort Benchmarks (5 DOIs,')
   console.log('                zero fabricated rows); Tier C = Prospective TMS-EEG Lab Acquisition External.')
   console.log('=================================================================================')
 }

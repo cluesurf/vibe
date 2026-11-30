@@ -16,6 +16,11 @@ use std::time::Instant;
 const CASALI_2013_DOI: &str = "10.1126/scitranslmed.3006294";
 const CASALI_2013_PCI_STAR: f64 = 0.31;
 
+// Sarasso et al. (2015), Current Biology 25(23):3099-3105
+// DOI: 10.1016/j.cub.2015.10.014
+const SARASSO_2015_DOI: &str = "10.1016/j.cub.2015.10.014";
+const SARASSO_2015_KETAMINE_MEAN: f64 = 0.44;
+
 // Casarotto et al. (2016), Annals of Neurology 80(5):718-726
 // DOI: 10.1002/ana.24779
 const CASAROTTO_2016_DOI: &str = "10.1002/ana.24779";
@@ -54,14 +59,21 @@ struct PublishedPciState {
 const CASALI_STATES: [PublishedPciState; 10] = [
     PublishedPciState { label: "Wake", conscious: true, pci_min: 0.44, pci_max: 0.67 },
     PublishedPciState { label: "REM", conscious: true, pci_min: 0.41, pci_max: 0.48 },
-    PublishedPciState { label: "Ketamine", conscious: true, pci_min: 0.35, pci_max: 0.55 },
+    PublishedPciState { label: "LIS", conscious: true, pci_min: 0.51, pci_max: 0.62 },
+    PublishedPciState { label: "EMCS", conscious: true, pci_min: 0.37, pci_max: 0.52 },
     PublishedPciState { label: "MCS", conscious: true, pci_min: 0.32, pci_max: 0.49 },
-    PublishedPciState { label: "EMCS/LIS", conscious: true, pci_min: 0.45, pci_max: 0.62 },
     PublishedPciState { label: "NREM", conscious: false, pci_min: 0.18, pci_max: 0.28 },
     PublishedPciState { label: "Midazolam", conscious: false, pci_min: 0.23, pci_max: 0.31 },
-    PublishedPciState { label: "Xenon", conscious: false, pci_min: 0.12, pci_max: 0.22 },
+    PublishedPciState { label: "Xenon", conscious: false, pci_min: 0.12, pci_max: 0.31 },
     PublishedPciState { label: "Propofol", conscious: false, pci_min: 0.13, pci_max: 0.30 },
     PublishedPciState { label: "UWS", conscious: false, pci_min: 0.19, pci_max: 0.31 },
+];
+
+// Published anesthesia PCI intervals from Sarasso et al. (2015), Current Biology 25(23):3099-3105
+const SARASSO_STATES: [PublishedPciState; 3] = [
+    PublishedPciState { label: "Ketamine", conscious: true, pci_min: 0.35, pci_max: 0.55 },
+    PublishedPciState { label: "Propofol", conscious: false, pci_min: 0.13, pci_max: 0.30 },
+    PublishedPciState { label: "Xenon", conscious: false, pci_min: 0.12, pci_max: 0.22 },
 ];
 
 // =================================================================================================
@@ -867,6 +879,21 @@ fn main() {
     }
     json.push_str("      ]\n");
     json.push_str("    },\n");
+    json.push_str("    \"sarasso_2015\": {\n");
+    json.push_str("      \"citation\": \"Sarasso et al. (2015), Current Biology 25(23):3099-3105\",\n");
+    json.push_str(&format!("      \"doi\": \"{}\",\n", SARASSO_2015_DOI));
+    json.push_str("      \"note\": \"Dream-like consciousness under ketamine anesthesia (PCI mean 0.44, range 0.35-0.55) dissociated from unconscious propofol (0.13-0.30) and xenon (0.12-0.22) anesthesia\",\n");
+    json.push_str(&format!("      \"ketamine_pci_mean\": {:.2},\n", SARASSO_2015_KETAMINE_MEAN));
+    json.push_str("      \"state_intervals\": [\n");
+    for (i, st) in SARASSO_STATES.iter().enumerate() {
+        let comma = if i + 1 < SARASSO_STATES.len() { "," } else { "" };
+        json.push_str(&format!(
+            "        {{\"state\": \"{}\", \"conscious\": {}, \"pci_min\": {:.2}, \"pci_max\": {:.2}}}{}\n",
+            st.label, st.conscious, st.pci_min, st.pci_max, comma
+        ));
+    }
+    json.push_str("      ]\n");
+    json.push_str("    },\n");
     json.push_str("    \"casarotto_2016\": {\n");
     json.push_str("      \"citation\": \"Casarotto et al. (2016), Annals of Neurology 80(5):718-726\",\n");
     json.push_str(&format!("      \"doi\": \"{}\",\n", CASAROTTO_2016_DOI));
@@ -946,7 +973,7 @@ fn main() {
 
     json.push_str("  \"epistemic_verdict\": {\n");
     json.push_str("    \"tier_a_formal\": \"Hard-problem model-theoretic independence, AxiomE uniqueness under C-odd calibration, and exact 2D (PCI, Valence) threshold separability plus balanced zero-correlation orthogonality are formally proved in Lean 4.35.0.\",\n");
-    json.push_str("    \"tier_b_published_benchmark\": \"All embedded numbers are peer-reviewed published summary-level cohort benchmarks (Casali 2013, Casarotto 2016, DEAP 2012, DREAMER 2018) evaluated with exact Wilcoxon combinatorics, C-odd confound cancellation, and strict alpha=0.005 power calibration.\",\n");
+    json.push_str("    \"tier_b_published_benchmark\": \"All embedded numbers are peer-reviewed published summary-level cohort benchmarks (Casali 2013, Sarasso 2015, Casarotto 2016, DEAP 2012, DREAMER 2018) evaluated with exact Wilcoxon combinatorics, C-odd confound cancellation, and strict alpha=0.005 power calibration.\",\n");
     json.push_str("    \"tier_c_honest_boundary\": \"No raw private patient EEG files are embedded or fabricated; prospective human 2x2 arousal-matched TMS-EEG PCI plus signed valence acquisition remains an external laboratory test governed by the Stage-1 registered report protocol.\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");

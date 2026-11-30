@@ -1,13 +1,18 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Vibe.CoxeterTransport
 public import Vibe.FrontierUVFlavorExperience
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -17,18 +22,20 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Phase 9 Frontier 5 (`F-4`) — Hyperbolic `{3,4,3,4}` Geodesic Overlap Yukawa Hierarchy, Georgi-Jarlskog `SO(10)` Mass Relations, Koide Invariance & Type-I Seesaw
+# Vibe Theory: Phase 9 Frontier 5 (`F-4`): Hyperbolic `{3,4,3,4}` Geodesic Overlap Yukawa Hierarchy, Georgi-Jarlskog `SO(10)` Mass Relations, Koide Invariance & Type-I Seesaw
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.FrontierUVFlavorExperience`
-and `Vibe.Frontier8DiscreteFlavor` without duplicating prior theorems.
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.CoxeterTransport`,
+`Vibe.FrontierUVFlavorExperience`, and `Vibe.Frontier8DiscreteFlavor` without duplicating prior
+theorems.
 
 Headline theorems (`0 sorry`, `0 axiom`, `0 native_decide`, `0 open Classical`):
 1. `Vibe.Frontier9.thm_f9_fl_hyperbolic_geodesic_suppression`:
-   - Exact `{3,4,3,4}` hyperbolic honeycomb step identity `(2 + √3)^2 - 1 = 6 + 4 √3 > 0`
-     (`sinh^2 ℓ` for `cosh ℓ = 2 + √3`), exact hyperbolic reciprocal
-     `(cosh ℓ + sinh ℓ)(cosh ℓ - sinh ℓ) = 1`, exact geometric overlap brackets
-     `13/100 < exp(-ℓ) < 14/100` and `36/100 < exp(-ℓ/2) < 37/100`, and strict exponential
-     Yukawa hierarchy `0 < ε^{n_3} < ε^{n_2} < ε^{n_1} < 1` for all `0 < ε < 1` and
+   - Exact `{3,4,3,4}` 24-cell-to-24-cell hyperbolic geodesic step bridged directly to
+     `Vibe.CoxeterTransport` (`2 B(c_0, c_0) = -2`, `2 B(k_a c_0, c_0) = -6` for all `a : Fin 24`),
+     giving `cosh ℓ = 6 / 2 = 3`, `sinh^2 ℓ = 3^2 - 1 = 8`, `sinh ℓ = 2 √2`, exact reciprocal
+     `(3 + 2 √2)(3 - 2 √2) = 1`, exact overlap factors `ε_step = exp(-ℓ) = 3 - 2 √2 ∈ (17/100, 18/100)`
+     and `ε_half = exp(-ℓ/2) = √2 - 1 ∈ (41/100, 42/100)` with `(√2 - 1)^2 = 3 - 2 √2`, and strict
+     exponential Yukawa hierarchy `0 < ε^{n_3} < ε^{n_2} < ε^{n_1} < 1` for all `0 < ε < 1` and
      `0 < n_1 < n_2 < n_3`.
 2. `Vibe.Frontier9.thm_f9_fl_georgi_jarlskog_gut_ratios`:
    - Exact `3 × 3` Georgi-Jarlskog `SO(10)` GUT-scale down-quark and charged-lepton Yukawa
@@ -55,18 +62,22 @@ Headline theorems (`0 sorry`, `0 axiom`, `0 native_decide`, `0 open Classical`):
      `ε^{q_1 - q_2} ε^{q_2 - q_3} = ε^{q_1 - q_3}`, exact `O(ε^6)` Jarlskog scaling, and exact
      PDG bracket `39/100 < |V_ub| / (|V_us| |V_cb|) < 40/100`.
 6. `Vibe.Frontier9.thm_f9_fl_parameter_compression_honest_accounting`:
-   - Exact parameter-count accounting arithmetic (`19 = 12 + 4 + 3`, bridged to
-     `Vibe.Frontier.smFlavorObs.total`, with `12 = 9 + 3`), progressive mass-sector compression
-     under `3` exact Georgi-Jarlskog relations (`9 → 6`) and Koide (`6 → 5`, `12 → 8`), and
-     the formal Tier C boundary theorem certifying that every residual unconstrained continuous
-     `O(1)` Yukawa prefactor remains an empirical Tier C input unless dynamically derived.
+   - Exact parameter-count ledger reconciled directly with `Vibe.Frontier.smFlavorObs`:
+     `19 = 11` measured mass observables (`9` charged + `2` neutrino splittings) `+ 8` mixing/CP
+     (`4` CKM + `4` PMNS), and `20 = 12` full Dirac masses (`9` charged + `3` Dirac neutrinos)
+     `+ 8` mixing/CP `= smFlavorObs.total + 1`, progressive mass-sector compression under `3` GJ
+     and `1` Koide relation (`9 → 6 → 5`, `11 → 7`, `12 → 8`), and a quantitative log-mass SSE
+     lower bound `yukawaLogMassSSE c = ∑ i, (ln (c i))^2` proving `SSE = 0 ↔ ∀ i, c i = 1`,
+     `0 < SSE` whenever any positive prefactor deviates from unity, and `δ^2 ≤ SSE` whenever
+     `|ln (c i)| ≥ δ`.
 
 **Honest Epistemic Scope:** All six theorems below are exact Tier A algebraic/analytic theorems
 in Lean `4.35.0`. Full 2-loop SM gauge + Yukawa RGE running (`M_GUT = 2e16 GeV → M_Z → 2 GeV`
-with 3-loop QCD), discrete `{3,4,3,4}` Froggatt-Nielsen charge scans, and symmetric `100,000`-trial
-blind look-elsewhere controls live at Tier B in `code/compute/frontiers/yukawa-hierarchy-p9-rust/`
-and `test/verify/frontier9-yukawa-hierarchy.ts`. Dynamically fixing the residual `O(1)` continuous
-Yukawa prefactors from bare `U` remains Tier C open.
+with 3-loop QCD), discrete `{3,4,3,4}` Froggatt-Nielsen charge scans, MDL-penalized BIC audits,
+and symmetric `100,000`-trial blind look-elsewhere controls live at Tier B in
+`code/compute/frontiers/yukawa-hierarchy-p9-rust/` and `test/verify/frontier9-yukawa-hierarchy.ts`.
+Dynamically fixing the discrete charge assignment and residual `O(1)` continuous Yukawa prefactors
+from bare `U` remains Tier C open.
 -/
 
 set_option autoImplicit false
@@ -80,24 +91,25 @@ open Matrix
 
 /-! ## Section 1: Hyperbolic `{3,4,3,4}` Geodesic Step & Exponential Yukawa Hierarchy -/
 
-/-- Exact `{3,4,3,4}` hyperbolic honeycomb step `cosh(ℓ_{3,4,3,4}) = 2 + √3`. -/
+/-- Exact `{3,4,3,4}` 24-cell-to-24-cell hyperbolic honeycomb step
+    `cosh(ℓ_{3,4,3,4}) = (-2 B(k_a c_0, c_0)) / (-2 B(c_0, c_0)) = 6 / 2 = 3`. -/
 noncomputable def cosh3434 : ℝ :=
-  2 + Real.sqrt 3
+  3
 
-/-- Exact squared hyperbolic sine `sinh^2(ℓ_{3,4,3,4}) = cosh^2(ℓ_{3,4,3,4}) - 1`. -/
+/-- Exact squared hyperbolic sine `sinh^2(ℓ_{3,4,3,4}) = cosh^2(ℓ_{3,4,3,4}) - 1 = 8`. -/
 noncomputable def sinhSq3434 : ℝ :=
   cosh3434 ^ 2 - 1
 
-/-- Exact exponential geodesic factor `exp(ℓ_{3,4,3,4}) = cosh(ℓ) + sinh(ℓ)`. -/
+/-- Exact exponential geodesic factor `exp(ℓ_{3,4,3,4}) = cosh(ℓ) + sinh(ℓ) = 3 + 2 √2`. -/
 noncomputable def expEll3434 : ℝ :=
   cosh3434 + Real.sqrt sinhSq3434
 
-/-- Exact full-step geodesic overlap parameter `ε_cabibbo = exp(-ℓ_{3,4,3,4}) ≈ 0.1365`. -/
-noncomputable def epsCabibbo3434 : ℝ :=
+/-- Exact full-step geodesic overlap parameter `ε_step = exp(-ℓ_{3,4,3,4}) = 3 - 2 √2 ≈ 0.171573`. -/
+noncomputable def epsStep3434 : ℝ :=
   1 / expEll3434
 
-/-- Exact half-step geodesic overlap parameter `ε_geo = exp(-ℓ_{3,4,3,4} / 2) ≈ 0.3694`. -/
-noncomputable def epsGeo3434 : ℝ :=
+/-- Exact half-step geodesic overlap parameter `ε_half = exp(-ℓ_{3,4,3,4} / 2) = √2 - 1 ≈ 0.414214`. -/
+noncomputable def epsHalf3434 : ℝ :=
   1 / Real.sqrt expEll3434
 
 private theorem pow_lt_one_of_pos_of_lt_one (eps : ℝ) (hPos : 0 < eps) (hLt : eps < 1) :
@@ -122,78 +134,119 @@ private theorem pow_lt_pow_of_lt_one (eps : ℝ) (hPos : 0 < eps) (hLt : eps < 1
   rw [hEq, pow_add]
   nlinarith
 
-/-- Headline 1 (`F-4` — Hyperbolic `{3,4,3,4}` Geodesic Suppression & Exponential Hierarchy):
-    1. Exact `{3,4,3,4}` hyperbolic honeycomb step identity:
-       `(2 + √3)^2 - 1 = 6 + 4 √3` and `0 < (2 + √3)^2 - 1`.
-    2. Exact hyperbolic reciprocal and half-step identities:
-       `expEll3434 * (cosh3434 - √sinhSq3434) = 1`,
-       `epsCabibbo3434 = cosh3434 - √sinhSq3434`, and `epsGeo3434 ^ 2 = epsCabibbo3434`.
+/-- Headline 1 (`F-4`: Hyperbolic `{3,4,3,4}` Geodesic Suppression & Exponential Hierarchy):
+    1. Direct bridge to `Vibe.CoxeterTransport`: `2 B(c_0, c_0) = -2` and
+       `2 B(k_a c_0, c_0) = -6` across all `24` facets, yielding exact adjacent-cell step
+       `cosh(ℓ_{3,4,3,4}) = 6 / 2 = 3`, `sinh^2(ℓ_{3,4,3,4}) = 8`, and `sinh(ℓ_{3,4,3,4}) = 2 √2`.
+    2. Exact hyperbolic exponential, reciprocal, and half-step identities:
+       `expEll3434 = 3 + 2 √2`, `(3 + 2 √2)(3 - 2 √2) = 1`,
+       `expEll3434 * (cosh3434 - √sinhSq3434) = 1`, `epsStep3434 = 3 - 2 √2`,
+       `epsHalf3434 = √2 - 1`, `(√2 - 1)^2 = 3 - 2 √2`, and `epsHalf3434 ^ 2 = epsStep3434`.
     3. Exact analytic brackets on the `{3,4,3,4}` overlap factors:
-       `13/100 < epsCabibbo3434 < 14/100` and `36/100 < epsGeo3434 < 37/100`
+       `17/100 < epsStep3434 < 18/100` and `41/100 < epsHalf3434 < 42/100`
        (in particular both lie strictly in `(0, 1)`).
     4. Exact strict exponential Yukawa hierarchy: for ALL `0 < eps < 1` and ALL integers
        `0 < n1 < n2 < n3`, `0 < eps ^ n3 < eps ^ n2 < eps ^ n1 < 1`. -/
 theorem thm_f9_fl_hyperbolic_geodesic_suppression :
-    ((2 + Real.sqrt 3) ^ 2 - 1 = 6 + 4 * Real.sqrt 3 ∧
-     0 < (2 + Real.sqrt 3) ^ 2 - 1) ∧
-    (expEll3434 * (cosh3434 - Real.sqrt sinhSq3434) = 1 ∧
-     epsCabibbo3434 = cosh3434 - Real.sqrt sinhSq3434 ∧
-     epsGeo3434 ^ 2 = epsCabibbo3434) ∧
-    ((13 / 100 : ℝ) < epsCabibbo3434 ∧ epsCabibbo3434 < (14 / 100 : ℝ) ∧
-     (36 / 100 : ℝ) < epsGeo3434 ∧ epsGeo3434 < (37 / 100 : ℝ)) ∧
+    (Vibe.twiceForm Vibe.baseCenter Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-2) ∧
+     (∀ a : Fin 24,
+       Vibe.twiceForm (Vibe.mat5Vec (Vibe.transport a) Vibe.baseCenter) Vibe.baseCenter =
+         Vibe.ZSqrt2.ofInt (-6)) ∧
+     (6 : ℝ) / 2 = cosh3434 ∧
+     sinhSq3434 = 8 ∧
+     Real.sqrt sinhSq3434 = 2 * Real.sqrt 2) ∧
+    (expEll3434 = 3 + 2 * Real.sqrt 2 ∧
+     (3 + 2 * Real.sqrt 2) * (3 - 2 * Real.sqrt 2) = 1 ∧
+     expEll3434 * (cosh3434 - Real.sqrt sinhSq3434) = 1 ∧
+     epsStep3434 = 3 - 2 * Real.sqrt 2 ∧
+     epsHalf3434 = Real.sqrt 2 - 1 ∧
+     (Real.sqrt 2 - 1) ^ 2 = 3 - 2 * Real.sqrt 2 ∧
+     epsHalf3434 ^ 2 = epsStep3434) ∧
+    ((17 / 100 : ℝ) < epsStep3434 ∧ epsStep3434 < (18 / 100 : ℝ) ∧
+     (41 / 100 : ℝ) < epsHalf3434 ∧ epsHalf3434 < (42 / 100 : ℝ)) ∧
     (∀ (eps : ℝ) (n1 n2 n3 : ℕ), 0 < eps → eps < 1 → 0 < n1 → n1 < n2 → n2 < n3 →
       0 < eps ^ n3 ∧ eps ^ n3 < eps ^ n2 ∧ eps ^ n2 < eps ^ n1 ∧ eps ^ n1 < 1) := by
-  have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hNn3 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
-  have hSinhSqEq : (2 + Real.sqrt 3) ^ 2 - 1 = 6 + 4 * Real.sqrt 3 := by
-    linear_combination hSq3
-  have hSinhSqPos : 0 < sinhSq3434 := by
+  have hCenter : Vibe.twiceForm Vibe.baseCenter Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-2) :=
+    Vibe.thm_coxeter_gram_and_center.2.2.1
+  have hStep : ∀ a : Fin 24,
+      Vibe.twiceForm (Vibe.mat5Vec (Vibe.transport a) Vibe.baseCenter) Vibe.baseCenter =
+        Vibe.ZSqrt2.ofInt (-6) :=
+    Vibe.thm_coxeter_transport_preserves_lorentz.2
+  have hCoshVal : (6 : ℝ) / 2 = cosh3434 := by
+    unfold cosh3434
+    norm_num
+  have hSinhSqVal : sinhSq3434 = 8 := by
     unfold sinhSq3434 cosh3434
-    rw [hSinhSqEq]
-    linarith
-  have hSqrt3Lo : (173 / 100 : ℝ) < Real.sqrt 3 := by nlinarith
-  have hSqrt3Hi : Real.sqrt 3 < (174 / 100 : ℝ) := by nlinarith
-  have hSqS : Real.sqrt sinhSq3434 ^ 2 = sinhSq3434 := Real.sq_sqrt (le_of_lt hSinhSqPos)
-  have hNnS : 0 ≤ Real.sqrt sinhSq3434 := Real.sqrt_nonneg sinhSq3434
-  have hSinhDef : sinhSq3434 = 6 + 4 * Real.sqrt 3 := hSinhSqEq
-  have hSinhSqLo : (1292 / 100 : ℝ) < sinhSq3434 := by linarith
-  have hSinhSqHi : sinhSq3434 < (1296 / 100 : ℝ) := by linarith
-  have hSinhLo : (359 / 100 : ℝ) < Real.sqrt sinhSq3434 := by nlinarith
-  have hSinhHi : Real.sqrt sinhSq3434 < (360 / 100 : ℝ) := by nlinarith
-  have hExpLo : (732 / 100 : ℝ) < expEll3434 := by
+    norm_num
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hNn2 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt8Sq : Real.sqrt sinhSq3434 ^ 2 = 8 := by
+    rw [hSinhSqVal]
+    exact Real.sq_sqrt (by norm_num)
+  have hSqrt8Nn : 0 ≤ Real.sqrt sinhSq3434 := Real.sqrt_nonneg sinhSq3434
+  have hTwoSqrt2Sq : (2 * Real.sqrt 2) ^ 2 = 8 := by
+    linear_combination 4 * hSq2
+  have hProd8 :
+      (Real.sqrt sinhSq3434 - 2 * Real.sqrt 2) * (Real.sqrt sinhSq3434 + 2 * Real.sqrt 2) = 0 := by
+    linear_combination hSqrt8Sq - hTwoSqrt2Sq
+  have hSqrt8 : Real.sqrt sinhSq3434 = 2 * Real.sqrt 2 := by
+    rcases mul_eq_zero.mp hProd8 with hSub | hAdd
+    · linarith
+    · linarith
+  have hExpEq : expEll3434 = 3 + 2 * Real.sqrt 2 := by
     unfold expEll3434 cosh3434
-    linarith
-  have hExpHi : expEll3434 < (734 / 100 : ℝ) := by
-    unfold expEll3434 cosh3434
-    linarith
-  have hExpPos : 0 < expEll3434 := by linarith
-  have hExpNe : expEll3434 ≠ 0 := ne_of_gt hExpPos
+    rw [hSqrt8]
+  have hConj : (3 + 2 * Real.sqrt 2) * (3 - 2 * Real.sqrt 2) = 1 := by
+    linear_combination -4 * hSq2
   have hRecip : expEll3434 * (cosh3434 - Real.sqrt sinhSq3434) = 1 := by
-    unfold expEll3434
-    have hDef : sinhSq3434 = cosh3434 ^ 2 - 1 := rfl
-    linear_combination -hSqS - hDef
-  have hCabEq : epsCabibbo3434 = cosh3434 - Real.sqrt sinhSq3434 := by
+    rw [hExpEq, hSqrt8]
+    unfold cosh3434
+    exact hConj
+  have hExpPos : 0 < expEll3434 := by
+    rw [hExpEq]
+    linarith
+  have hExpNe : expEll3434 ≠ 0 := ne_of_gt hExpPos
+  have hStepEq : epsStep3434 = 3 - 2 * Real.sqrt 2 := by
     apply mul_right_cancel₀ hExpNe
-    calc epsCabibbo3434 * expEll3434
+    calc epsStep3434 * expEll3434
         = (1 / expEll3434) * expEll3434 := rfl
       _ = 1 := div_mul_cancel₀ 1 hExpNe
-      _ = expEll3434 * (cosh3434 - Real.sqrt sinhSq3434) := hRecip.symm
-      _ = (cosh3434 - Real.sqrt sinhSq3434) * expEll3434 := mul_comm _ _
-  have hGeoSq : epsGeo3434 ^ 2 = epsCabibbo3434 := by
-    unfold epsGeo3434 epsCabibbo3434
+      _ = (3 + 2 * Real.sqrt 2) * (3 - 2 * Real.sqrt 2) := hConj.symm
+      _ = (3 - 2 * Real.sqrt 2) * expEll3434 := by rw [hExpEq]; ring
+  have hHalfSqExact : (Real.sqrt 2 - 1) ^ 2 = 3 - 2 * Real.sqrt 2 := by
+    linear_combination hSq2
+  have hHalfSq : epsHalf3434 ^ 2 = epsStep3434 := by
+    unfold epsHalf3434 epsStep3434
     rw [div_pow, one_pow, Real.sq_sqrt (le_of_lt hExpPos)]
-  have hCabMul : epsCabibbo3434 * expEll3434 = 1 := div_mul_cancel₀ 1 hExpNe
-  have hCabPos : 0 < epsCabibbo3434 := div_pos (by norm_num) hExpPos
-  have hCabLo : (13 / 100 : ℝ) < epsCabibbo3434 := by nlinarith
-  have hCabHi : epsCabibbo3434 < (14 / 100 : ℝ) := by nlinarith
-  have hGeoNn : 0 ≤ epsGeo3434 :=
+  have hSqrt2Lo : (14142 / 10000 : ℝ) < Real.sqrt 2 := by nlinarith
+  have hSqrt2Hi : Real.sqrt 2 < (14143 / 10000 : ℝ) := by nlinarith
+  have hHalfNn : 0 ≤ epsHalf3434 :=
     div_nonneg (by norm_num) (Real.sqrt_nonneg expEll3434)
-  have hCabLoTight : (36 / 100 : ℝ) ^ 2 < epsCabibbo3434 := by nlinarith
-  have hCabHiTight : epsCabibbo3434 < (37 / 100 : ℝ) ^ 2 := by nlinarith
-  have hGeoLo : (36 / 100 : ℝ) < epsGeo3434 := by nlinarith
-  have hGeoHi : epsGeo3434 < (37 / 100 : ℝ) := by nlinarith
-  refine ⟨⟨hSinhSqEq, hSinhSqPos⟩, ⟨hRecip, hCabEq, hGeoSq⟩,
-    ⟨hCabLo, hCabHi, hGeoLo, hGeoHi⟩, ?_⟩
+  have hHalfEqSq : epsHalf3434 ^ 2 = (Real.sqrt 2 - 1) ^ 2 := by
+    rw [hHalfSq, hStepEq, hHalfSqExact]
+  have hProdHalf :
+      (epsHalf3434 - (Real.sqrt 2 - 1)) * (epsHalf3434 + (Real.sqrt 2 - 1)) = 0 := by
+    linear_combination hHalfEqSq
+  have hHalfEq : epsHalf3434 = Real.sqrt 2 - 1 := by
+    rcases mul_eq_zero.mp hProdHalf with hSub | hAdd
+    · linarith
+    · linarith
+  have hStepLo : (17 / 100 : ℝ) < epsStep3434 := by
+    rw [hStepEq]
+    linarith
+  have hStepHi : epsStep3434 < (18 / 100 : ℝ) := by
+    rw [hStepEq]
+    linarith
+  have hHalfLo : (41 / 100 : ℝ) < epsHalf3434 := by
+    rw [hHalfEq]
+    linarith
+  have hHalfHi : epsHalf3434 < (42 / 100 : ℝ) := by
+    rw [hHalfEq]
+    linarith
+  refine ⟨⟨hCenter, hStep, hCoshVal, hSinhSqVal, hSqrt8⟩,
+    ⟨hExpEq, hConj, hRecip, hStepEq, hHalfEq, hHalfSqExact, hHalfSq⟩,
+    ⟨hStepLo, hStepHi, hHalfLo, hHalfHi⟩, ?_⟩
   intro eps n1 n2 n3 hPos hLt h01 h12 h23
   exact ⟨pow_pos hPos n3,
     pow_lt_pow_of_lt_one eps hPos hLt h23,
@@ -233,7 +286,7 @@ noncomputable def gjLepLight (A B : ℝ) : ℝ :=
 noncomputable def gjLepMid (A B : ℝ) : ℝ :=
   (Real.sqrt ((3 * B) ^ 2 + 4 * A ^ 2) + 3 * B) / 2
 
-/-- Headline 2 (`F-4` — Exact `SO(10)` Georgi-Jarlskog GUT Mass Relations & Determinant Invariance):
+/-- Headline 2 (`F-4`: Exact `SO(10)` Georgi-Jarlskog GUT Mass Relations & Determinant Invariance):
     1. For ALL `A B C : ℝ`, the `3 × 3` Georgi-Jarlskog Yukawa matrices satisfy exact third-generation
        unification `gjMatDown A B C 2 2 = C = gjMatLep A B C 2 2` and exact determinant invariance
        `(gjMatDown A B C).det = -(A ^ 2 * C) = (gjMatLep A B C).det`.
@@ -266,10 +319,10 @@ theorem thm_f9_fl_georgi_jarlskog_gut_ratios :
   refine ⟨?_, ?_, ?_⟩
   · intro A B C
     have hDetD : (gjMatDown A B C).det = -(A ^ 2 * C) := by
-      simp [gjMatDown, Matrix.det_fin_three]
+      conv_lhs => simp [gjMatDown, Matrix.det_fin_three]
       ring
     have hDetL : (gjMatLep A B C).det = -(A ^ 2 * C) := by
-      simp [gjMatLep, Matrix.det_fin_three]
+      conv_lhs => simp [gjMatLep, Matrix.det_fin_three]
       ring
     exact ⟨rfl, rfl, hDetD, hDetL, hDetD.trans hDetL.symm⟩
   · intro A B C hA hB _hC
@@ -332,7 +385,7 @@ private theorem f9_sin_four_pi_div_three : Real.sin (4 * Real.pi / 3) = -(Real.s
   have h1 : (4 * Real.pi / 3 : ℝ) = Real.pi / 3 + Real.pi := by ring
   rw [h1, Real.sin_add_pi, Real.sin_pi_div_three]
 
-/-- Headline 3 (`F-4` — Exact Algebraic Koide Invariant `Q = 2/3` & Cauchy-Schwarz Bounds):
+/-- Headline 3 (`F-4`: Exact Algebraic Koide Invariant `Q = 2/3` & Cauchy-Schwarz Bounds):
     1. Exact `Z_3` trigonometric sum identities for ALL `δ : ℝ`:
        `cos δ + cos(δ + 2π/3) + cos(δ + 4π/3) = 0` and
        `cos^2 δ + cos^2(δ + 2π/3) + cos^2(δ + 4π/3) = 3 / 2`.
@@ -481,7 +534,7 @@ noncomputable def seesawLight (mD MR : ℝ) : ℝ :=
 noncomputable def seesawHeavy (mD MR : ℝ) : ℝ :=
   (seesawDisc mD MR + MR) / 2
 
-/-- Headline 4 (`F-4` — Exact `2 × 2` & `3`-Generation Type-I Seesaw Neutrino Suppression):
+/-- Headline 4 (`F-4`: Exact `2 × 2` & `3`-Generation Type-I Seesaw Neutrino Suppression):
     1. Exact matrix invariants of `[[0, m_D], [m_D, M_R]]`: `Tr = M_R` and `det = -m_D^2`.
     2. For ALL `M_R > 0` and `m_D ≠ 0`:
        - `0 < m_light`, `M_R < m_heavy`, `m_light < m_heavy`,
@@ -548,9 +601,9 @@ theorem thm_f9_fl_type1_seesaw_suppression :
       unfold seesawLight seesawHeavy
       ring
     have hCharL : (-seesawLight mD MR) ^ 2 - MR * (-seesawLight mD MR) - mD ^ 2 = 0 := by
-      linear_combination -hProd - seesawLight mD MR * hDiff
+      linear_combination hProd - seesawLight mD MR * hDiff
     have hCharH : seesawHeavy mD MR ^ 2 - MR * seesawHeavy mD MR - mD ^ 2 = 0 := by
-      linear_combination -hProd + seesawHeavy mD MR * hDiff
+      linear_combination hProd + seesawHeavy mD MR * hDiff
     have hStrict : seesawLight mD MR < mD ^ 2 / MR := by
       have hMRNe : MR ≠ 0 := ne_of_gt hMR
       have hGap :
@@ -587,14 +640,12 @@ theorem thm_f9_fl_type1_seesaw_suppression :
             0, 0, seesawLight (mD 2) (MR 2)] : Matrix (Fin 3) (Fin 3) ℝ).det =
           seesawLight (mD 0) (MR 0) * seesawLight (mD 1) (MR 1) * seesawLight (mD 2) (MR 2) := by
       simp [Matrix.det_fin_three]
-      ring
     have hDetH :
         (!![seesawHeavy (mD 0) (MR 0), 0, 0;
             0, seesawHeavy (mD 1) (MR 1), 0;
             0, 0, seesawHeavy (mD 2) (MR 2)] : Matrix (Fin 3) (Fin 3) ℝ).det =
           seesawHeavy (mD 0) (MR 0) * seesawHeavy (mD 1) (MR 1) * seesawHeavy (mD 2) (MR 2) := by
       simp [Matrix.det_fin_three]
-      ring
     rw [hDetL, hDetH]
     calc
       (seesawLight (mD 0) (MR 0) * seesawLight (mD 1) (MR 1) * seesawLight (mD 2) (MR 2)) *
@@ -617,7 +668,7 @@ def fnVcb (c23 eps : ℝ) : ℝ := c23 * eps ^ 2
 /-- Leading Froggatt-Nielsen `(1,3)` CKM entry `V_ub = c_13 ε^3`. -/
 def fnVub (c13 eps : ℝ) : ℝ := c13 * eps ^ 3
 
-/-- Headline 5 (`F-4` — Froggatt-Nielsen CKM Scaling Identities & `ε`-Independence):
+/-- Headline 5 (`F-4`: Froggatt-Nielsen CKM Scaling Identities & `ε`-Independence):
     1. Exact `ε`-independence of the `O(1)` CKM triple ratio: for ALL `c12 ≠ 0, c23 ≠ 0, eps ≠ 0`,
        `fnVub c13 eps / (fnVus c12 eps * fnVcb c23 eps) = c13 / (c12 * c23)`.
     2. Exact geodesic charge-difference additivity along ordered integer vertex-shell charges
@@ -643,7 +694,6 @@ theorem thm_f9_fl_froggatt_nielsen_scaling_identities :
   · intro c12 c23 c13 eps h12 h23 hEps
     unfold fnVus fnVcb fnVub
     field_simp [h12, h23, hEps]
-    ring
   · intro eps q1 q2 q3 h32 h21
     rw [← pow_add]
     congr 1
@@ -655,66 +705,148 @@ theorem thm_f9_fl_froggatt_nielsen_scaling_identities :
     exact ⟨by norm_num, by norm_num⟩
 
 
-/-! ## Section 6: Parameter-Compression Ledger & Honest Tier C Continuous-Prefactor Boundary -/
+/-! ## Section 6: Parameter-Compression Ledger & Quantitative Tier C Log-Mass SSE Lower Bound -/
 
-/-- Explicit SM flavor and Yukawa parameter-accounting ledger splitting the `19` flavor
-    observables into `12` fermion masses (`9` charged + `3` neutrinos), `4` CKM parameters,
-    and `3` PMNS mixing angles, together with exact discrete/GUT constraint counts. -/
+/-- Explicit SM flavor and Yukawa parameter-accounting ledger reconciled directly with
+    `Vibe.Frontier.smFlavorObs`:
+    - Measured SM flavor observables (`19`): `11` mass (`9` charged + `2` neutrino splittings)
+      `+ 8` mixing and CP (`4` CKM + `4` PMNS).
+    - Full Dirac flavor parameters (`20 = smFlavorObs.total + 1`): `12` full masses
+      (`9` charged + `3` Dirac neutrino masses, adding the `1` absolute neutrino scale `m_1`)
+      `+ 8` mixing and CP. -/
 structure YukawaParameterLedger where
-  nFlavorTotal : ℕ
-  nMasses : ℕ
-  nCkm : ℕ
-  nPmnsAngles : ℕ
+  nFlavorObs19 : ℕ
+  nMassObs11 : ℕ
+  nMixObs8 : ℕ
   nChargedMasses : ℕ
-  nNeutrinoMasses : ℕ
+  nNeutrinoSplittings : ℕ
+  nNeutrinoFullMasses : ℕ
+  nMassFull12 : ℕ
+  nFlavorFull20 : ℕ
+  nCkm : ℕ
+  nPmns : ℕ
   rGeorgiJarlskog : ℕ
   rKoide : ℕ
   kDiscreteExponentsCont : ℕ
 
 /-- Vibe `{3,4,3,4}` Froggatt-Nielsen + Georgi-Jarlskog `SO(10)` + Koide accounting ledger. -/
 def vibeYukawaLedger : YukawaParameterLedger :=
-  ⟨19, 12, 4, 3, 9, 3, 3, 1, 0⟩
+  ⟨19, 11, 8, 9, 2, 3, 12, 20, 4, 4, 3, 1, 0⟩
 
-/-- Headline 6 (`F-4` — Parameter-Compression Accounting & Honest Tier C Prefactor Boundary):
-    1. Exact SM flavor decomposition `19 = 12 + 4 + 3` (`12` masses + `4` CKM + `3` PMNS angles),
-       bridged directly to `Vibe.Frontier.smFlavorObs.total = 19`, and `12 = 9 + 3` (`9` charged
-       fermions + `3` active neutrinos).
-    2. Exact progressive mass-sector compression:
+/-- Total squared log-mass residual `∑_{i : Fin 9} (ln c_i)^2` of a `9`-component residual
+    charged-fermion Yukawa prefactor vector `c : Fin 9 → ℝ`. -/
+noncomputable def yukawaLogMassSSE (c : Fin 9 → ℝ) : ℝ :=
+  ∑ i : Fin 9, (Real.log (c i)) ^ 2
+
+/-- Headline 6 (`F-4`: Parameter-Compression Ledger & Quantitative Log-Mass SSE Lower Bound):
+    1. Exact measured SM flavor decomposition reconciled directly with `Vibe.Frontier.smFlavorObs`:
+       `19 = 11` mass (`9` charged + `2` neutrino splittings) `+ 8` mixing/CP (`4` CKM + `4` PMNS).
+    2. Exact full Dirac flavor decomposition: `20 = 12` full masses (`9` charged + `3` Dirac
+       neutrino masses) `+ 8` mixing/CP `= smFlavorObs.total + 1`.
+    3. Exact progressive mass-sector compression:
        - Discrete integer geodesic exponents add `0` continuous parameters.
        - `3` exact Georgi-Jarlskog `SO(10)` GUT relations reduce `9` charged masses to `6`
          (`9 - 3 = 6`).
-       - Adding the exact Koide relation `Q = 2/3` reduces `9` charged masses to `5` (`9 - 4 = 5`)
-         and `12` total fermion masses to `8` (`12 - 4 = 8`).
-    3. Formal Tier C continuous-prefactor boundary:
-       - For ANY `rExact < nMass`, strictly `0 < nMass - rExact` continuous moduli remain open
-         Tier C inputs (in particular `0 < 12 - 4 = 8` continuous mass-sector scales / `O(1)`
-         Yukawa prefactors remain unfixed by exact symmetry relations alone).
-       - For ANY `9`-component residual `O(1)` Yukawa prefactor vector `c : Fin 9 → ℝ`, if any
-         prefactor deviates from unity (`∃ i, c i ≠ 1`), then `∃ i, 0 < |c i - 1|`, certifying a
-         genuine non-trivial Tier C continuous input rather than an exact parameter-free identity. -/
+       - Adding the exact Koide relation `Q = 2/3` reduces `9` charged masses to `5` (`9 - 4 = 5`),
+         `11` measured mass observables to `7` (`11 - 4 = 7`), and `12` full Dirac fermion masses
+         to `8` (`12 - 4 = 8`).
+    4. Quantitative Tier C log-mass SSE lower bound: for ANY `9`-component positive residual
+       Yukawa prefactor vector `c : Fin 9 → ℝ` (`∀ j, 0 < c j`):
+       - `0 ≤ yukawaLogMassSSE c` and `(ln (c i))^2 ≤ yukawaLogMassSSE c` for every `i : Fin 9`,
+       - `yukawaLogMassSSE c = 0 ↔ ∀ i, c i = 1`,
+       - if any prefactor deviates from unity (`∃ i, c i ≠ 1`), then strictly
+         `0 < ∑ i : Fin 9, (Real.log (c i)) ^ 2`,
+       - any single-fermion deviation `|ln (c i)| ≥ δ ≥ 0` forces `δ^2 ≤ yukawaLogMassSSE c`. -/
 theorem thm_f9_fl_parameter_compression_honest_accounting :
-    (vibeYukawaLedger.nFlavorTotal = 19 ∧
-     vibeYukawaLedger.nFlavorTotal = Vibe.Frontier.smFlavorObs.total ∧
-     vibeYukawaLedger.nFlavorTotal =
-       vibeYukawaLedger.nMasses + vibeYukawaLedger.nCkm + vibeYukawaLedger.nPmnsAngles ∧
-     vibeYukawaLedger.nMasses =
-       vibeYukawaLedger.nChargedMasses + vibeYukawaLedger.nNeutrinoMasses) ∧
+    (vibeYukawaLedger.nFlavorObs19 = 19 ∧
+     vibeYukawaLedger.nFlavorObs19 = Vibe.Frontier.smFlavorObs.total ∧
+     vibeYukawaLedger.nMassObs11 = Vibe.Frontier.smFlavorObs.nMass ∧
+     vibeYukawaLedger.nMixObs8 = Vibe.Frontier.smFlavorObs.nMix ∧
+     vibeYukawaLedger.nFlavorObs19 =
+       vibeYukawaLedger.nMassObs11 + vibeYukawaLedger.nMixObs8 ∧
+     vibeYukawaLedger.nMassObs11 =
+       vibeYukawaLedger.nChargedMasses + vibeYukawaLedger.nNeutrinoSplittings ∧
+     vibeYukawaLedger.nMixObs8 =
+       vibeYukawaLedger.nCkm + vibeYukawaLedger.nPmns) ∧
+    (vibeYukawaLedger.nMassFull12 =
+       vibeYukawaLedger.nChargedMasses + vibeYukawaLedger.nNeutrinoFullMasses ∧
+     vibeYukawaLedger.nMassFull12 = vibeYukawaLedger.nMassObs11 + 1 ∧
+     vibeYukawaLedger.nFlavorFull20 =
+       vibeYukawaLedger.nMassFull12 + vibeYukawaLedger.nMixObs8 ∧
+     vibeYukawaLedger.nFlavorFull20 = Vibe.Frontier.smFlavorObs.total + 1) ∧
     (vibeYukawaLedger.kDiscreteExponentsCont = 0 ∧
      vibeYukawaLedger.nChargedMasses - vibeYukawaLedger.rGeorgiJarlskog = 6 ∧
      vibeYukawaLedger.nChargedMasses -
        (vibeYukawaLedger.rGeorgiJarlskog + vibeYukawaLedger.rKoide) = 5 ∧
-     vibeYukawaLedger.nMasses -
+     vibeYukawaLedger.nMassObs11 -
+       (vibeYukawaLedger.rGeorgiJarlskog + vibeYukawaLedger.rKoide) = 7 ∧
+     vibeYukawaLedger.nMassFull12 -
        (vibeYukawaLedger.rGeorgiJarlskog + vibeYukawaLedger.rKoide) = 8) ∧
-    (∀ nMass rExact : ℕ, rExact < nMass → 0 < nMass - rExact) ∧
-    (∀ c : Fin 9 → ℝ, (∃ i : Fin 9, c i ≠ 1) → ∃ i : Fin 9, 0 < |c i - 1|) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+    ((∀ c : Fin 9 → ℝ, 0 ≤ yukawaLogMassSSE c) ∧
+     (∀ (c : Fin 9 → ℝ) (i : Fin 9), (Real.log (c i)) ^ 2 ≤ yukawaLogMassSSE c) ∧
+     (∀ c : Fin 9 → ℝ, (∀ j : Fin 9, 0 < c j) →
+       (yukawaLogMassSSE c = 0 ↔ ∀ i : Fin 9, c i = 1)) ∧
+     (∀ c : Fin 9 → ℝ, (∀ j : Fin 9, 0 < c j) →
+       (∃ i : Fin 9, c i ≠ 1) → 0 < yukawaLogMassSSE c) ∧
+     (∀ (c : Fin 9 → ℝ) (i : Fin 9) (δ : ℝ),
+       0 ≤ δ → δ ≤ |Real.log (c i)| → δ ^ 2 ≤ yukawaLogMassSSE c)) := by
+  have hSseNn : ∀ c : Fin 9 → ℝ, 0 ≤ yukawaLogMassSSE c := by
+    intro c
+    unfold yukawaLogMassSSE
+    exact Finset.sum_nonneg (fun i _ => sq_nonneg (Real.log (c i)))
+  have hSingleLe : ∀ (c : Fin 9 → ℝ) (i : Fin 9), (Real.log (c i)) ^ 2 ≤ yukawaLogMassSSE c := by
+    intro c i
+    unfold yukawaLogMassSSE
+    exact Finset.single_le_sum (f := fun j : Fin 9 => (Real.log (c j)) ^ 2)
+      (fun j _ => sq_nonneg (Real.log (c j))) (Finset.mem_univ i)
+  have hZeroIff : ∀ c : Fin 9 → ℝ, (∀ j : Fin 9, 0 < c j) →
+      (yukawaLogMassSSE c = 0 ↔ ∀ i : Fin 9, c i = 1) := by
+    intro c hPos
+    constructor
+    · intro hZero i
+      have hLe : (Real.log (c i)) ^ 2 ≤ 0 := by
+        have h1 := hSingleLe c i
+        linarith
+      have hNn : 0 ≤ (Real.log (c i)) ^ 2 := sq_nonneg (Real.log (c i))
+      have hSqZero : (Real.log (c i)) ^ 2 = 0 := le_antisymm hLe hNn
+      have hLogZero : Real.log (c i) = 0 := sq_eq_zero_iff.mp hSqZero
+      calc c i = Real.exp (Real.log (c i)) := (Real.exp_log (hPos i)).symm
+        _ = Real.exp 0 := by rw [hLogZero]
+        _ = 1 := Real.exp_zero
+    · intro hAll
+      unfold yukawaLogMassSSE
+      refine Finset.sum_eq_zero ?_
+      intro i _
+      rw [hAll i, Real.log_one]
+      norm_num
+  have hStrictPos : ∀ c : Fin 9 → ℝ, (∀ j : Fin 9, 0 < c j) →
+      (∃ i : Fin 9, c i ≠ 1) → 0 < yukawaLogMassSSE c := by
+    intro c hPos ⟨i, hi⟩
+    have hLogNe : Real.log (c i) ≠ 0 := by
+      intro hZero
+      have hEq : c i = 1 := by
+        calc c i = Real.exp (Real.log (c i)) := (Real.exp_log (hPos i)).symm
+          _ = Real.exp 0 := by rw [hZero]
+          _ = 1 := Real.exp_zero
+      exact hi hEq
+    have hSqPos : 0 < (Real.log (c i)) ^ 2 := sq_pos_of_ne_zero hLogNe
+    exact lt_of_lt_of_le hSqPos (hSingleLe c i)
+  have hThresh : ∀ (c : Fin 9 → ℝ) (i : Fin 9) (δ : ℝ),
+      0 ≤ δ → δ ≤ |Real.log (c i)| → δ ^ 2 ≤ yukawaLogMassSSE c := by
+    intro c i δ hδ hAbs
+    have hAbsSq : |Real.log (c i)| ^ 2 = (Real.log (c i)) ^ 2 := sq_abs (Real.log (c i))
+    have hFact :
+        (Real.log (c i)) ^ 2 - δ ^ 2 =
+          (|Real.log (c i)| - δ) * (|Real.log (c i)| + δ) := by
+      linear_combination -hAbsSq
+    have hProdNn : 0 ≤ (|Real.log (c i)| - δ) * (|Real.log (c i)| + δ) :=
+      mul_nonneg (sub_nonneg.mpr hAbs) (add_nonneg (abs_nonneg (Real.log (c i))) hδ)
+    have hSqLe : δ ^ 2 ≤ (Real.log (c i)) ^ 2 := by linarith
+    exact le_trans hSqLe (hSingleLe c i)
+  refine ⟨?_, ?_, ?_, ⟨hSseNn, hSingleLe, hZeroIff, hStrictPos, hThresh⟩⟩
+  · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
   · exact ⟨by decide, by decide, by decide, by decide⟩
-  · exact ⟨by decide, by decide, by decide, by decide⟩
-  · intro nMass rExact hLt
-    exact Nat.sub_pos_of_lt hLt
-  · intro c hEx
-    rcases hEx with ⟨i, hi⟩
-    refine ⟨i, abs_pos.mpr (sub_ne_zero.mpr hi)⟩
+  · exact ⟨by decide, by decide, by decide, by decide, by decide⟩
 
 end Frontier9
 end Vibe

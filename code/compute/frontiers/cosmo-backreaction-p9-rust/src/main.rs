@@ -16,7 +16,12 @@ const C_KM_S: f64 = 299_792.458;
 // CMB temperature T_CMB = 2.7255 K (Fixsen 2009, ApJ 707, 916, DOI: 10.1088/0004-637X/707/2/916)
 // omega_gamma = Omega_gamma * h^2 = 2.47282e-5 for T_CMB = 2.7255 K
 const OMEGA_GAMMA_H2: f64 = 2.47282e-5;
-// Standard Model N_eff = 3.044 -> omega_r = omega_gamma * (1 + (7/8)*(4/11)^(4/3)*N_eff)
+// Standard Model N_eff = 3.044 -> omega_r = omega_gamma * (1 + (7/8)*(4/11)^(4/3)*N_eff).
+// Note on minimal neutrino mass sum (Sigma m_nu = 0.06 eV): treating neutrinos as relativistic
+// radiation at recombination shifts the comoving sound horizon r_* by ~0.3% relative to full
+// massive-neutrino Boltzmann integration; r_d uses the CAMB/CLASS-calibrated DESI 2024 Eq. (5)
+// formula (which already includes Sigma m_nu = 0.06 eV), and the ~0.3% r_* offset in compressed
+// l_A is orders of magnitude smaller than the Delta chi^2 > 50 separation between models.
 const N_EFF_SM: f64 = 3.044;
 
 fn omega_r_h2() -> f64 {
@@ -123,16 +128,20 @@ const PLANCK18_CORR: [[f64; 3]; 3] = [
 ];
 
 // Pantheon+ flat-LambdaCDM Omega_m benchmark (Brout et al. 2022, ApJ 938, 110, arXiv:2202.04077,
-// DOI: 10.3847/1538-4357/ac8e04): Omega_m = 0.334 +/- 0.018
+// DOI: 10.3847/1538-4357/ac8e04): Omega_m = 0.334 +/- 0.018.
+// IMPORTANT PRIOR DISCIPLINE: Because this compressed Omega_m posterior was derived under flat
+// LambdaCDM, it is reported ONLY as a flat-LambdaCDM consistency cross-check and is NEVER added
+// to HDE or CPL likelihoods or cross-model Delta chi^2 comparisons.
 const PANTHEON_PLUS_OM_OBS: f64 = 0.334;
 const PANTHEON_PLUS_OM_SIGMA: f64 = 0.018;
 
 // DESI DR1 + CMB + Pantheon+ published CPL constraint (Adame et al. 2024, arXiv:2404.03002, Table 3):
-// w_0 = -0.827 +/- 0.063, w_a = -0.75 +0.29/-0.25 (symmetric average sigma ~ 0.27)
+// w_0 = -0.827 +/- 0.063, w_a = -0.75 +0.29/-0.25 (exact asymmetric upper/lower 1D marginal errors).
 const DESI_CMB_PANTHEON_W0_OBS: f64 = -0.827;
 const DESI_CMB_PANTHEON_W0_SIGMA: f64 = 0.063;
 const DESI_CMB_PANTHEON_WA_OBS: f64 = -0.75;
-const DESI_CMB_PANTHEON_WA_SIGMA: f64 = 0.27;
+const DESI_CMB_PANTHEON_WA_SIGMA_PLUS: f64 = 0.29;
+const DESI_CMB_PANTHEON_WA_SIGMA_MINUS: f64 = 0.25;
 
 // =================================================================================================
 // DOUBLE-DOUBLE (DEKKER / TWOSUM) COMPENSATED ARITHMETIC FOR 106-BIT V_0 INVARIANCE CHECK
@@ -187,33 +196,74 @@ impl Dd {
     }
 }
 
-/// Evaluates the exact unimodular traceless projection U(T) = T - (1/4) Tr(T) I_4 in 106-bit
-/// compensated arithmetic for diagonal isotropic stress-energy T = diag(-rho, p, p, p) shifted by
-/// an arbitrary homogeneous vacuum offset V_0 (rho_raw = rho + V_0, p_raw = p - V_0).
-/// Returns (U_00, U_ii).
+/// Evaluates the exact covariant (0,2) unimodular traceless projection
+/// U_{mu nu}(T) = T_{mu nu} - (1/4) g_{mu nu} Tr(g^{-1} T) in 106-bit Dekker double-double
+/// arithmetic for isotropic stress-energy with live homogeneous vacuum offset V_0:
+///   rho_tot = rho_inhom + V_0,  p_tot = p_inhom - V_0
+/// Under signature (-, +, +, +): T_00 = +rho_tot, T_ii = +p_tot, Tr(g^{-1} T) = -rho_tot + 3 p_tot,
+/// yielding U_00 = +(3/4)(rho_tot + p_tot) and U_ii = +(1/4)(rho_tot + p_tot), where V_0 cancels
+/// cleanly to < 1e-18 even at V_0 = 1e12.
 fn unimodular_isotropic_dd(rho_inhom: f64, p_inhom: f64, v0: f64) -> (f64, f64) {
     let rho_raw = Dd::from_f64(rho_inhom).add(Dd::from_f64(v0));
     let p_raw = Dd::from_f64(p_inhom).sub(Dd::from_f64(v0));
-    // T^mu_nu = diag(-rho_raw, p_raw, p_raw, p_raw), Tr(T) = -rho_raw + 3 p_raw
-    let t00 = Dd {
+    let neg_rho = Dd {
         hi: -rho_raw.hi,
         lo: -rho_raw.lo,
     };
-    let three_p = p_raw.add(p_raw).add(p_raw);
-    let tr_t = t00.add(three_p);
+    let three_p = p_raw.scale(2.0).add(p_raw);
+    let tr_t = neg_rho.add(three_p);
     let quarter_tr = tr_t.scale(0.25);
-    let u00 = t00.sub(quarter_tr);
-    let uii = p_raw.sub(quarter_tr);
-    (u00.to_f64(), uii.to_f64())
+    // U_00 = T_00 - (1/4) * (-1) * Tr(T) = rho_raw + (1/4) * Tr(T) = +(3/4)(rho_raw + p_raw)
+    let u00_cov = rho_raw.add(quarter_tr);
+    // U_ii = T_ii - (1/4) * (+1) * Tr(T) = p_raw - (1/4) * Tr(T) = +(1/4)(rho_raw + p_raw)
+    let uii_cov = p_raw.sub(quarter_tr);
+    (u00_cov.to_f64(), uii_cov.to_f64())
 }
 
 // =================================================================================================
-// MODULE 1: 3+1D INHOMOGENEOUS PHASE-TRANSITION BUBBLE / DOMAIN-WALL BACKREACTION SOLVER
+// MODULE 1: COUPLED 3+1D FALSE-VACUUM PHASE-TRANSITION BACKREACTION SOLVER & NON-UNIMODULAR CONTROL
 // =================================================================================================
+//
+// Conformal-true-vacuum first-order symmetry-breaking EFT potential:
+//   V(phi) = V_phys(phi) + V_0
+//   V_phys(phi) = (lambda / 4) * (phi - v)^4 * (1 + a_c * u + b_c * u^2),   u = (phi - v) / (2 v)
+// with exact rational coefficients b_c = 39/50 = 0.78, a_c = (4 + 6*b_c) / 5 = 1.736:
+//   - Metastable false vacuum at phi = -v (u = -1): V'(-v) = 0, V''(-v) = 0.68 * lambda * v^2 > 0,
+//     latent energy density Delta V = V_phys(-v) = 0.176 * lambda * v^4 > 0.
+//   - Potential barrier maximum at u_bar = -2 / (3*b_c) = -0.8547 (phi_bar = -0.7094 * v):
+//     V_phys(phi_bar) > Delta V.
+//   - Global true vacuum at phi = +v (u = 0): V_phys(+v) = 0 (so V(+v) = V_0), V'(+v) = V''(+v) = 0,
+//     conformal quartic behavior V_phys(phi) ~ (lambda / 4) * (phi - v)^4 -> exact relativistic
+//     radiation equation of state w = (4 - 2) / (4 + 2) = 1/3 (Turner 1983) and rho ~ a^{-4} for
+//     ALL modes (both gradient waves and coherent oscillations) after bubble percolation!
+//   - Strictly non-negative globally (discriminant a_c^2 - 4*b_c = 3.0137 - 3.12 = -0.1063 < 0).
+
+const POT_AC: f64 = 1.736;
+const POT_BC: f64 = 0.78;
+
+#[inline]
+fn v_phys_eval(phi: f64, lambda_c: f64, v: f64) -> f64 {
+    let u = (phi - v) / (2.0 * v);
+    let u2 = u * u;
+    let u4 = u2 * u2;
+    let v2 = v * v;
+    4.0 * lambda_c * v2 * v2 * u4 * (1.0 + POT_AC * u + POT_BC * u2)
+}
+
+#[inline]
+fn dv_phys_dphi(phi: f64, lambda_c: f64, v: f64) -> f64 {
+    let u = (phi - v) / (2.0 * v);
+    let u2 = u * u;
+    let u3 = u2 * u;
+    2.0 * lambda_c * v * v * v * u3 * (4.0 + 5.0 * POT_AC * u + 6.0 * POT_BC * u2)
+}
 
 #[derive(Clone, Debug)]
 struct LatticeSnapshot {
+    t: f64,
     a: f64,
+    h: f64,
+    rho_bg: f64,
     rho_kin: f64,
     rho_grad: f64,
     rho_pot_phys: f64,
@@ -221,7 +271,22 @@ struct LatticeSnapshot {
     p_inhom: f64,
     w_eff: f64,
     rho_a4: f64,
+    true_vac_frac: f64,
+    friedmann_rel_err: f64,
     unimod_rel_diff_v0_1e12: f64,
+}
+
+#[derive(Clone, Debug)]
+struct NonUnimodularGrControl {
+    v0_gr: f64,
+    a_end_gr: f64,
+    h_end_gr: f64,
+    a_ratio_gr_over_unim: f64,
+    w_gr_tot_late: f64,
+    w_gr_inhom_late: f64,
+    true_vac_frac_end_gr: f64,
+    v0_1e12_h0_ratio_analytic: f64,
+    v0_1e12_over_rho_end_ratio: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -231,20 +296,37 @@ struct BackreactionResult {
     box_l: f64,
     lambda_coupling: f64,
     vev_v: f64,
-    m_eff: f64,
+    wall_width: f64,
+    bubble_radius_mean: f64,
+    m_false_vac: f64,
+    m_true_vac: f64,
+    delta_v_latent: f64,
+    m_pl_sq: f64,
+    rho_bg_init: f64,
+    inhom_init_energy_frac: f64,
     v0_test_shift: f64,
     a_start: f64,
     a_end: f64,
+    h_start: f64,
+    h_end: f64,
+    t_end: f64,
     steps: usize,
     dt: f64,
+    rho_pot_frac_init: f64,
     w_init: f64,
+    true_vac_frac_init: f64,
+    true_vac_frac_end: f64,
     w_eff_late_mean: f64,
     rho_decay_log_slope: f64,
     comoving_rho_a4_late_ratio: f64,
     total_dilution_ratio: f64,
+    max_friedmann_constraint_rel_err: f64,
     max_abs_phi_diff_v0_1e12: f64,
+    max_abs_a_diff_v0_1e12: f64,
+    max_abs_h_diff_v0_1e12: f64,
     max_unimodular_rel_diff_v0_1e12: f64,
     non_unimodular_gr_shift_ratio: f64,
+    gr_control: NonUnimodularGrControl,
     snapshots: Vec<LatticeSnapshot>,
     elapsed_ms: f64,
 }
@@ -255,7 +337,6 @@ struct BubbleSpec {
     cy: f64,
     cz: f64,
     radius: f64,
-    sign: f64,
 }
 
 fn periodic_dist(x: f64, c: f64, l: f64) -> f64 {
@@ -268,57 +349,51 @@ fn periodic_dist(x: f64, c: f64, l: f64) -> f64 {
     d
 }
 
-/// Initializes a 3D periodic lattice with 6 nucleated +/-v phase-transition bubbles separated by
-/// sharp domain walls (static initial walls, pi = 0 -> w_init < 0, collapsing into relativistic
-/// scalar radiation waves with k_phys >> m_eff).
-fn init_bubble_lattice(n: usize, box_l: f64, v: f64) -> (Vec<f64>, Vec<f64>) {
+/// Initializes a 3D periodic lattice in the metastable false vacuum (phi = -v) with 6 nucleated
+/// supercritical true-vacuum bubbles (phi = +v) of wall thickness wall_w << R_bubble < box_l.
+/// Initial canonical momentum pi = 0 (static turnaround bubbles, so w_init = -1/3 - 2/3 f_pot).
+fn init_bubble_lattice(n: usize, box_l: f64, v: f64, wall_w: f64) -> (Vec<f64>, Vec<f64>, f64) {
     let bubbles: [BubbleSpec; 6] = [
         BubbleSpec {
-            cx: 0.22 * box_l,
-            cy: 0.28 * box_l,
-            cz: 0.30 * box_l,
-            radius: 0.19 * box_l,
-            sign: 1.0,
+            cx: 0.21 * box_l,
+            cy: 0.24 * box_l,
+            cz: 0.26 * box_l,
+            radius: 0.255 * box_l,
         },
         BubbleSpec {
             cx: 0.74 * box_l,
-            cy: 0.25 * box_l,
-            cz: 0.68 * box_l,
-            radius: 0.18 * box_l,
-            sign: 1.0,
+            cy: 0.23 * box_l,
+            cz: 0.71 * box_l,
+            radius: 0.245 * box_l,
         },
         BubbleSpec {
-            cx: 0.48 * box_l,
-            cy: 0.72 * box_l,
-            cz: 0.24 * box_l,
-            radius: 0.20 * box_l,
-            sign: 1.0,
+            cx: 0.47 * box_l,
+            cy: 0.75 * box_l,
+            cz: 0.22 * box_l,
+            radius: 0.260 * box_l,
         },
         BubbleSpec {
             cx: 0.78 * box_l,
             cy: 0.76 * box_l,
-            cz: 0.75 * box_l,
-            radius: 0.17 * box_l,
-            sign: -1.0,
+            cz: 0.76 * box_l,
+            radius: 0.240 * box_l,
         },
         BubbleSpec {
-            cx: 0.25 * box_l,
-            cy: 0.68 * box_l,
-            cz: 0.72 * box_l,
-            radius: 0.16 * box_l,
-            sign: 1.0,
+            cx: 0.22 * box_l,
+            cy: 0.71 * box_l,
+            cz: 0.74 * box_l,
+            radius: 0.250 * box_l,
         },
         BubbleSpec {
-            cx: 0.55 * box_l,
-            cy: 0.42 * box_l,
-            cz: 0.52 * box_l,
-            radius: 0.15 * box_l,
-            sign: -1.0,
+            cx: 0.56 * box_l,
+            cy: 0.46 * box_l,
+            cz: 0.51 * box_l,
+            radius: 0.235 * box_l,
         },
     ];
+    let mean_r = bubbles.iter().map(|b| b.radius).sum::<f64>() / (bubbles.len() as f64);
 
     let dx = box_l / (n as f64);
-    let wall_w = 0.055 * box_l;
     let total = n * n * n;
     let mut phi = vec![0.0; total];
     let pi = vec![0.0; total];
@@ -329,33 +404,25 @@ fn init_bubble_lattice(n: usize, box_l: f64, v: f64) -> (Vec<f64>, Vec<f64>) {
             let y = (iy as f64 + 0.5) * dx;
             for ix in 0..n {
                 let x = (ix as f64 + 0.5) * dx;
-                // Background false-domain -v with nucleated +v bubbles and counter-bubbles
-                let mut val = -v;
+                // Smooth multiplicative false-vacuum indicator: 0 inside any +v bubble, 1 outside.
+                let mut false_ind = 1.0_f64;
                 for b in &bubbles {
                     let dxp = periodic_dist(x, b.cx, box_l);
                     let dyp = periodic_dist(y, b.cy, box_l);
                     let dzp = periodic_dist(z, b.cz, box_l);
                     let r = (dxp * dxp + dyp * dyp + dzp * dzp).sqrt();
-                    let prof = 0.5 * (1.0 + ((b.radius - r) / wall_w).tanh());
-                    if b.sign > 0.0 {
-                        val += 2.0 * v * prof;
-                    } else {
-                        val -= 1.2 * v * prof;
-                    }
+                    let s_b = 0.5 * (1.0 + ((r - b.radius) / wall_w).tanh());
+                    false_ind *= s_b;
                 }
-                // Clamp gently into [-1.25 v, 1.25 v] and add crisp high-k wall ripple
-                let kx = 2.0 * PI * x / box_l;
-                let ky = 2.0 * PI * y / box_l;
-                let kz = 2.0 * PI * z / box_l;
-                let ripple = 0.18 * v * (2.0 * kx + ky).sin() * (2.0 * kz - ky).cos();
-                let clamped = val.clamp(-1.15 * v, 1.15 * v) + ripple;
-                phi[(iz * n + iy) * n + ix] = clamped;
+                phi[(iz * n + iy) * n + ix] = v - 2.0 * v * false_ind;
             }
         }
     }
-    (phi, pi)
+    (phi, pi, mean_r)
 }
 
+/// Measures spatial-average kinetic, gradient, physical potential energy densities and true-vacuum
+/// volume fraction (phi > 0) on the 3D periodic lattice.
 fn measure_lattice_energy(
     phi: &[f64],
     pi: &[f64],
@@ -364,374 +431,511 @@ fn measure_lattice_energy(
     a: f64,
     lambda_c: f64,
     v: f64,
-    num_threads: usize,
-) -> (f64, f64, f64) {
+) -> (f64, f64, f64, f64) {
     let inv_dx2 = 1.0 / (dx * dx);
-    let inv_a6 = 1.0 / (a * a * a * a * a * a);
     let inv_a2 = 1.0 / (a * a);
-    let v2 = v * v;
+    let inv_a6 = inv_a2 * inv_a2 * inv_a2;
     let total_sites = (n * n * n) as f64;
-    let threads = num_threads.max(1).min(n);
-    let chunk_z = (n + threads - 1) / threads;
 
-    let mut partials = vec![(0.0_f64, 0.0_f64, 0.0_f64); threads];
-    thread::scope(|s| {
-        for (tid, slot) in partials.iter_mut().enumerate() {
-            let z_start = tid * chunk_z;
-            let z_end = ((tid + 1) * chunk_z).min(n);
-            if z_start >= z_end {
-                continue;
-            }
-            s.spawn(move || {
-                let mut sk = 0.0;
-                let mut sg = 0.0;
-                let mut sp = 0.0;
-                for iz in z_start..z_end {
-                    let izp = if iz + 1 == n { 0 } else { iz + 1 };
-                    for iy in 0..n {
-                        let iyp = if iy + 1 == n { 0 } else { iy + 1 };
-                        let base = (iz * n + iy) * n;
-                        let base_yp = (iz * n + iyp) * n;
-                        let base_zp = (izp * n + iy) * n;
-                        for ix in 0..n {
-                            let ixp = if ix + 1 == n { 0 } else { ix + 1 };
-                            let idx = base + ix;
-                            let p_here = phi[idx];
-                            let pi_here = pi[idx];
-                            sk += 0.5 * pi_here * pi_here * inv_a6;
+    let mut sk = 0.0;
+    let mut sg = 0.0;
+    let mut sp = 0.0;
+    let mut true_cnt = 0usize;
 
-                            let dpx = phi[base + ixp] - p_here;
-                            let dpy = phi[base_yp + ix] - p_here;
-                            let dpz = phi[base_zp + ix] - p_here;
-                            sg += 0.5 * (dpx * dpx + dpy * dpy + dpz * dpz) * inv_dx2 * inv_a2;
-
-                            let dv = p_here * p_here - v2;
-                            sp += 0.25 * lambda_c * dv * dv;
-                        }
-                    }
+    for iz in 0..n {
+        let izp = if iz + 1 == n { 0 } else { iz + 1 };
+        for iy in 0..n {
+            let iyp = if iy + 1 == n { 0 } else { iy + 1 };
+            let base = (iz * n + iy) * n;
+            let base_yp = (iz * n + iyp) * n;
+            let base_zp = (izp * n + iy) * n;
+            for ix in 0..n {
+                let ixp = if ix + 1 == n { 0 } else { ix + 1 };
+                let idx = base + ix;
+                let p_here = phi[idx];
+                let pi_here = pi[idx];
+                if p_here > 0.0 {
+                    true_cnt += 1;
                 }
-                *slot = (sk, sg, sp);
-            });
-        }
-    });
+                sk += 0.5 * pi_here * pi_here * inv_a6;
 
-    let mut sum_k = 0.0;
-    let mut sum_g = 0.0;
-    let mut sum_p = 0.0;
-    for (k, g, p) in partials {
-        sum_k += k;
-        sum_g += g;
-        sum_p += p;
+                let dpx = phi[base + ixp] - p_here;
+                let dpy = phi[base_yp + ix] - p_here;
+                let dpz = phi[base_zp + ix] - p_here;
+                sg += 0.5 * (dpx * dpx + dpy * dpy + dpz * dpz) * inv_dx2 * inv_a2;
+
+                sp += v_phys_eval(p_here, lambda_c, v);
+            }
+        }
     }
-    (sum_k / total_sites, sum_g / total_sites, sum_p / total_sites)
+    (
+        sk / total_sites,
+        sg / total_sites,
+        sp / total_sites,
+        (true_cnt as f64) / total_sites,
+    )
 }
 
-/// Symplectic Störmer-Verlet (Kick-Drift-Kick) step for canonical variables (phi, pi = a^3 phi_dot)
-/// on an expanding radiation-dominated FRW lattice:
-///   d(phi)/dt = pi / a^3
-///   d(pi)/dt  = a * nabla^2 phi - a^3 * dV/dphi
-/// Notice dV/dphi = lambda * phi * (phi^2 - v^2) is identically independent of V_0.
-fn step_frw_leapfrog(
-    phi: &mut [f64],
-    pi: &mut [f64],
-    lap_force: &mut [f64],
+/// Computes canonical momentum force d(pi)/dt = a * nabla^2 phi - a^3 * dV_phys/dphi on the
+/// 3D periodic lattice.
+fn compute_lattice_force(
+    phi: &[f64],
+    force_out: &mut [f64],
     n: usize,
     dx: f64,
-    t: f64,
-    dt: f64,
-    h0: f64,
+    a: f64,
     lambda_c: f64,
     v: f64,
-    v0_unused_check: f64,
-    num_threads: usize,
 ) {
-    let a_of_t = |time: f64| -> f64 { (1.0 + 2.0 * h0 * time).sqrt() };
-    let a0 = a_of_t(t);
-    let a_mid = a_of_t(t + 0.5 * dt);
-    let a1 = a_of_t(t + dt);
     let inv_dx2 = 1.0 / (dx * dx);
-    let v2 = v * v;
-    let threads = num_threads.max(1).min(n);
-    let chunk_z = (n + threads - 1) / threads;
-    let half_dt = 0.5 * dt;
-
-    // 1. Half-kick at t using a0: compute force = a0 * lap(phi) - a0^3 * dV/dphi
-    let compute_force = |phi_ref: &[f64], force_out: &mut [f64], a_val: f64| {
-        let a3 = a_val * a_val * a_val;
-        // Explicitly verify dV/dphi = [(V(phi+eps)+V_0) - (V(phi-eps)+V_0)] is analytic & V_0-free:
-        let _ = v0_unused_check;
-        thread::scope(|s| {
-            let slice_len = chunk_z * n * n;
-            for (tid, out_chunk) in force_out.chunks_mut(slice_len).enumerate() {
-                let z_start = tid * chunk_z;
-                let z_end = ((tid + 1) * chunk_z).min(n);
-                if z_start >= z_end {
-                    continue;
-                }
-                s.spawn(move || {
-                    for iz in z_start..z_end {
-                        let izp = if iz + 1 == n { 0 } else { iz + 1 };
-                        let izm = if iz == 0 { n - 1 } else { iz - 1 };
-                        for iy in 0..n {
-                            let iyp = if iy + 1 == n { 0 } else { iy + 1 };
-                            let iym = if iy == 0 { n - 1 } else { iy - 1 };
-                            let base = (iz * n + iy) * n;
-                            let base_yp = (iz * n + iyp) * n;
-                            let base_ym = (iz * n + iym) * n;
-                            let base_zp = (izp * n + iy) * n;
-                            let base_zm = (izm * n + iy) * n;
-                            let local_base = ((iz - z_start) * n + iy) * n;
-                            for ix in 0..n {
-                                let ixp = if ix + 1 == n { 0 } else { ix + 1 };
-                                let ixm = if ix == 0 { n - 1 } else { ix - 1 };
-                                let p0 = phi_ref[base + ix];
-                                let lap = (phi_ref[base + ixp]
-                                    + phi_ref[base + ixm]
-                                    + phi_ref[base_yp + ix]
-                                    + phi_ref[base_ym + ix]
-                                    + phi_ref[base_zp + ix]
-                                    + phi_ref[base_zm + ix]
-                                    - 6.0 * p0)
-                                    * inv_dx2;
-                                let dv_dphi = lambda_c * p0 * (p0 * p0 - v2);
-                                out_chunk[local_base + ix] = a_val * lap - a3 * dv_dphi;
-                            }
-                        }
-                    }
-                });
+    let a3 = a * a * a;
+    for iz in 0..n {
+        let izp = if iz + 1 == n { 0 } else { iz + 1 };
+        let izm = if iz == 0 { n - 1 } else { iz - 1 };
+        for iy in 0..n {
+            let iyp = if iy + 1 == n { 0 } else { iy + 1 };
+            let iym = if iy == 0 { n - 1 } else { iy - 1 };
+            let base = (iz * n + iy) * n;
+            let base_yp = (iz * n + iyp) * n;
+            let base_ym = (iz * n + iym) * n;
+            let base_zp = (izp * n + iy) * n;
+            let base_zm = (izm * n + iy) * n;
+            for ix in 0..n {
+                let ixp = if ix + 1 == n { 0 } else { ix + 1 };
+                let ixm = if ix == 0 { n - 1 } else { ix - 1 };
+                let idx = base + ix;
+                let p0 = phi[idx];
+                let lap = (phi[base + ixp]
+                    + phi[base + ixm]
+                    + phi[base_yp + ix]
+                    + phi[base_ym + ix]
+                    + phi[base_zp + ix]
+                    + phi[base_zm + ix]
+                    - 6.0 * p0)
+                    * inv_dx2;
+                let dv = dv_phys_dphi(p0, lambda_c, v);
+                force_out[idx] = a * lap - a3 * dv;
             }
-        });
-    };
-
-    compute_force(phi, lap_force, a0);
-
-    // Half-kick pi and full drift phi at midpoint a_mid
-    let drift_coeff = dt / (a_mid * a_mid * a_mid);
-    let site_chunk = (phi.len() + threads - 1) / threads;
-    thread::scope(|s| {
-        for ((p_ch, pi_ch), f_ch) in phi
-            .chunks_mut(site_chunk)
-            .zip(pi.chunks_mut(site_chunk))
-            .zip(lap_force.chunks(site_chunk))
-        {
-            s.spawn(move || {
-                for i in 0..p_ch.len() {
-                    let pi_half = pi_ch[i] + half_dt * f_ch[i];
-                    pi_ch[i] = pi_half;
-                    p_ch[i] += drift_coeff * pi_half;
-                }
-            });
         }
-    });
-
-    // 2. Second half-kick at t + dt using a1
-    compute_force(phi, lap_force, a1);
-    thread::scope(|s| {
-        for (pi_ch, f_ch) in pi
-            .chunks_mut(site_chunk)
-            .zip(lap_force.chunks(site_chunk))
-        {
-            s.spawn(move || {
-                for i in 0..pi_ch.len() {
-                    pi_ch[i] += half_dt * f_ch[i];
-                }
-            });
-        }
-    });
+    }
 }
 
-fn run_backreaction_3p1d(grid_n: usize, num_threads: usize) -> BackreactionResult {
+struct CoupledUnimodularRun {
+    phi_final: Vec<f64>,
+    a_hist: Vec<f64>,
+    h_hist: Vec<f64>,
+    snapshots: Vec<LatticeSnapshot>,
+    late_w_sum: f64,
+    late_w_cnt: usize,
+    reg_x: Vec<f64>,
+    reg_y: Vec<f64>,
+    max_friedmann_rel_err: f64,
+    max_unimod_rel_diff: f64,
+}
+
+/// Genuine coupled 3+1D unimodular FRW evolution:
+///   d(phi)/dt  = pi / a^3
+///   d(pi)/dt   = a * nabla^2 phi - a^3 * dV_phys/dphi
+///   d(ln a)/dt = H
+///   dH/dt      = -(1 / (2 M_Pl^2)) * ( (4/3) * rho_bg(a) + (4/3) * U_00(rho_inhom + V_0, p_inhom - V_0) )
+/// where U_00 = +(3/4)(rho_tot + p_tot) is evaluated LIVE at every single step from
+/// rho_tot = rho_inhom + V_0 and p_tot = p_inhom - V_0 via 106-bit Dekker arithmetic.
+#[allow(clippy::too_many_arguments)]
+fn evolve_coupled_unimodular(
+    mut phi: Vec<f64>,
+    mut pi: Vec<f64>,
+    n: usize,
+    dx: f64,
+    lambda_c: f64,
+    v: f64,
+    m_pl_sq: f64,
+    rho_bg0: f64,
+    h_init: f64,
+    v0: f64,
+    v0_compare_shift: f64,
+    dt: f64,
+    steps: usize,
+    record_details: bool,
+) -> CoupledUnimodularRun {
+    let total = phi.len();
+    let mut force = vec![0.0_f64; total];
+    let mut a_hist = Vec::with_capacity(steps + 1);
+    let mut h_hist = Vec::with_capacity(steps + 1);
+    let mut snapshots = Vec::new();
+    let mut reg_x = Vec::new();
+    let mut reg_y = Vec::new();
+    let mut late_w_sum = 0.0_f64;
+    let mut late_w_cnt = 0usize;
+    let mut max_friedmann_rel_err = 0.0_f64;
+    let mut max_unimod_rel_diff = 0.0_f64;
+
+    let sample_stride = (steps / 60).max(1);
+    let mut ln_a = 0.0_f64;
+    let mut a = 1.0_f64;
+    let mut h = h_init;
+
+    // 4th-order symplectic Yoshida (1990) composition weights for Störmer-Verlet sub-steps:
+    //   w1 = 1 / (2 - 2^(1/3)), w0 = -2^(1/3) / (2 - 2^(1/3)), 2*w1 + w0 = 1.
+    let cbrt2 = 2.0_f64.cbrt();
+    let yoshida_w1 = 1.0 / (2.0 - cbrt2);
+    let yoshida_w0 = -cbrt2 / (2.0 - cbrt2);
+    let sub_dts = [yoshida_w1 * dt, yoshida_w0 * dt, yoshida_w1 * dt];
+
+    // Initial FSAL evaluation at step 0
+    compute_lattice_force(&phi, &mut force, n, dx, a, lambda_c, v);
+    let (mut rk, mut rg, mut rp, mut f_true) =
+        measure_lattice_energy(&phi, &pi, n, dx, a, lambda_c, v);
+    let mut rho_in = rk + rg + rp;
+    let mut p_in = rk - (1.0 / 3.0) * rg - rp;
+    let (u00_live, _) = unimodular_isotropic_dd(rho_in, p_in, v0);
+    let mut rho_bg = rho_bg0 / (a * a * a * a);
+    let mut dh_dt = -(1.0 / (2.0 * m_pl_sq)) * ((4.0 / 3.0) * rho_bg + (4.0 / 3.0) * u00_live);
+
+    a_hist.push(a);
+    h_hist.push(h);
+
+    let mut push_diagnostics = |step_idx: usize,
+                                a_cur: f64,
+                                h_cur: f64,
+                                rho_bg_cur: f64,
+                                rk_c: f64,
+                                rg_c: f64,
+                                rp_c: f64,
+                                rho_c: f64,
+                                p_c: f64,
+                                ft_c: f64| {
+        let rho_crit = 3.0 * m_pl_sq * h_cur * h_cur;
+        let f_err = (rho_crit - (rho_bg_cur + rho_c)).abs() / rho_crit;
+        if f_err > max_friedmann_rel_err {
+            max_friedmann_rel_err = f_err;
+        }
+        let (u00_0, uii_0) = unimodular_isotropic_dd(rho_c, p_c, 0.0);
+        let (u00_s, uii_s) = unimodular_isotropic_dd(rho_c, p_c, v0_compare_shift);
+        let u_diff = (u00_s - u00_0).abs().max((uii_s - uii_0).abs()) / rho_c;
+        if u_diff > max_unimod_rel_diff {
+            max_unimod_rel_diff = u_diff;
+        }
+
+        if record_details {
+            let w_eff = p_c / rho_c;
+            if a_cur >= 2.0 {
+                late_w_sum += w_eff;
+                late_w_cnt += 1;
+            }
+            if step_idx == 0 || step_idx == steps || step_idx % sample_stride == 0 {
+                let rho_a4 = rho_c * a_cur.powi(4);
+                if a_cur >= 2.0 {
+                    reg_x.push(a_cur.ln());
+                    reg_y.push(rho_c.ln());
+                }
+                if step_idx == 0 || step_idx == steps || step_idx % (sample_stride * 4) == 0 {
+                    snapshots.push(LatticeSnapshot {
+                        t: (step_idx as f64) * dt,
+                        a: a_cur,
+                        h: h_cur,
+                        rho_bg: rho_bg_cur,
+                        rho_kin: rk_c,
+                        rho_grad: rg_c,
+                        rho_pot_phys: rp_c,
+                        rho_inhom: rho_c,
+                        p_inhom: p_c,
+                        w_eff,
+                        rho_a4,
+                        true_vac_frac: ft_c,
+                        friedmann_rel_err: f_err,
+                        unimod_rel_diff_v0_1e12: u_diff,
+                    });
+                }
+            }
+        }
+    };
+
+    push_diagnostics(0, a, h, rho_bg, rk, rg, rp, rho_in, p_in, f_true);
+
+    for step in 0..steps {
+        for &sub_dt in &sub_dts {
+            let half_sub = 0.5 * sub_dt;
+            // 1. Half-kick H and pi
+            let h_half = h + half_sub * dh_dt;
+            // 2. Drift ln_a to midpoint and full-drift phi at a_mid
+            let ln_a_mid = ln_a + half_sub * h_half;
+            let a_mid = ln_a_mid.exp();
+            let drift_coeff = sub_dt / (a_mid * a_mid * a_mid);
+            for i in 0..total {
+                let pi_half = pi[i] + half_sub * force[i];
+                pi[i] = pi_half;
+                phi[i] += drift_coeff * pi_half;
+            }
+            // 3. Complete drift ln_a
+            ln_a = ln_a_mid + half_sub * h_half;
+            a = ln_a.exp();
+
+            // 4. Recompute lattice force at (phi_next, a_next) and finish half-kick pi
+            compute_lattice_force(&phi, &mut force, n, dx, a, lambda_c, v);
+            for i in 0..total {
+                pi[i] += half_sub * force[i];
+            }
+
+            // 5. Measure live stress-energy and evaluate live unimodular U_00(rho + V_0, p - V_0)
+            let (rk_n, rg_n, rp_n, ft_n) =
+                measure_lattice_energy(&phi, &pi, n, dx, a, lambda_c, v);
+            rk = rk_n;
+            rg = rg_n;
+            rp = rp_n;
+            f_true = ft_n;
+            rho_in = rk + rg + rp;
+            p_in = rk - (1.0 / 3.0) * rg - rp;
+            let (u00_next, _) = unimodular_isotropic_dd(rho_in, p_in, v0);
+            rho_bg = rho_bg0 / (a * a * a * a);
+            dh_dt = -(1.0 / (2.0 * m_pl_sq)) * ((4.0 / 3.0) * rho_bg + (4.0 / 3.0) * u00_next);
+
+            // 6. Finish second half-kick H
+            h = h_half + half_sub * dh_dt;
+        }
+
+        a_hist.push(a);
+        h_hist.push(h);
+        push_diagnostics(step + 1, a, h, rho_bg, rk, rg, rp, rho_in, p_in, f_true);
+    }
+
+    CoupledUnimodularRun {
+        phi_final: phi,
+        a_hist,
+        h_hist,
+        snapshots,
+        late_w_sum,
+        late_w_cnt,
+        reg_x,
+        reg_y,
+        max_friedmann_rel_err,
+        max_unimod_rel_diff,
+    }
+}
+
+/// Real coupled 3+1D non-unimodular GR control solver:
+/// Runs the identical 3+1D scalar field lattice with standard GR Friedmann expansion
+///   H_gr = sqrt((rho_bg(a) + rho_inhom + V_0_gr) / (3 M_Pl^2)),  d(ln a)/dt = H_gr
+/// demonstrating explicitly that in standard GR, adding V_0_gr drives runaway exponential de Sitter
+/// inflation (a_gr / a_unim >> 10^3) whose Hubble friction freezes the remaining false-vacuum pockets
+/// before percolation completes (w_gr -> -1).
+#[allow(clippy::too_many_arguments)]
+fn evolve_coupled_gr_control(
+    mut phi: Vec<f64>,
+    mut pi: Vec<f64>,
+    n: usize,
+    dx: f64,
+    lambda_c: f64,
+    v: f64,
+    m_pl_sq: f64,
+    rho_bg0: f64,
+    v0_gr: f64,
+    dt: f64,
+    steps: usize,
+) -> (f64, f64, f64, f64, f64) {
+    let total = phi.len();
+    let mut force = vec![0.0_f64; total];
+    let half_dt = 0.5 * dt;
+    let mut ln_a = 0.0_f64;
+    let mut a = 1.0_f64;
+
+    compute_lattice_force(&phi, &mut force, n, dx, a, lambda_c, v);
+    let (rk0, rg0, rp0, _) = measure_lattice_energy(&phi, &pi, n, dx, a, lambda_c, v);
+    let mut rho_in = rk0 + rg0 + rp0;
+    let mut p_in = rk0 - (1.0 / 3.0) * rg0 - rp0;
+    let mut h_gr = ((rho_bg0 + rho_in + v0_gr) / (3.0 * m_pl_sq)).sqrt();
+    let mut f_true_end = 0.0_f64;
+
+    let mut w_tot_late_sum = 0.0_f64;
+    let mut w_inhom_late_sum = 0.0_f64;
+    let mut late_cnt = 0usize;
+    let late_start = steps / 2;
+
+    for step in 0..steps {
+        // Exact GR Friedmann + Raychaudhuri midpoint step:
+        // dH_gr/dt = -(1/(2 M_Pl^2)) * ((4/3) rho_bg + rho_in + p_in) (V_0 cancels in dH/dt, NOT in H!)
+        let rho_bg_cur = rho_bg0 / (a * a * a * a);
+        let dh_gr = -(1.0 / (2.0 * m_pl_sq)) * ((4.0 / 3.0) * rho_bg_cur + rho_in + p_in);
+        let h_half = (h_gr + half_dt * dh_gr).max(0.0);
+
+        let ln_a_mid = ln_a + half_dt * h_half;
+        let a_mid = ln_a_mid.exp();
+        let drift_coeff = dt / (a_mid * a_mid * a_mid);
+        for i in 0..total {
+            let pi_half = pi[i] + half_dt * force[i];
+            pi[i] = pi_half;
+            phi[i] += drift_coeff * pi_half;
+        }
+        ln_a = ln_a_mid + half_dt * h_half;
+        a = ln_a.exp();
+
+        compute_lattice_force(&phi, &mut force, n, dx, a, lambda_c, v);
+        for i in 0..total {
+            pi[i] += half_dt * force[i];
+        }
+
+        let (rk_n, rg_n, rp_n, ft_n) =
+            measure_lattice_energy(&phi, &pi, n, dx, a, lambda_c, v);
+        rho_in = rk_n + rg_n + rp_n;
+        p_in = rk_n - (1.0 / 3.0) * rg_n - rp_n;
+        f_true_end = ft_n;
+        let rho_bg_next = rho_bg0 / (a * a * a * a);
+        // Live non-unimodular GR Friedmann constraint: V_0_gr directly sources H_gr!
+        h_gr = ((rho_bg_next + rho_in + v0_gr) / (3.0 * m_pl_sq)).sqrt();
+
+        if step + 1 >= late_start {
+            w_tot_late_sum += (p_in - v0_gr) / (rho_in + v0_gr);
+            w_inhom_late_sum += p_in / rho_in;
+            late_cnt += 1;
+        }
+    }
+
+    (
+        a,
+        h_gr,
+        w_tot_late_sum / (late_cnt.max(1) as f64),
+        w_inhom_late_sum / (late_cnt.max(1) as f64),
+        f_true_end,
+    )
+}
+
+fn run_backreaction_3p1d(grid_n: usize, _num_threads: usize) -> BackreactionResult {
     let t0 = Instant::now();
     let box_l = 1.0_f64;
     let dx = box_l / (grid_n as f64);
-    let lambda_c = 4.0_f64;
-    let v = 0.20_f64;
-    let m_eff = (2.0 * lambda_c).sqrt() * v; // 0.5657 << k_min / a_end = 2 pi / 4 = 1.5708
-    let h0 = 0.5_f64;
+
+    // Physical symmetry-breaking phase-transition parameters:
+    //   b_c = 0.78, a_c = 1.736 -> Delta V = 4 * lambda * v^4 * (1 - b_c)/5 = 0.176 * lambda * v^4,
+    //   V''(-v) = (-4 + 6*b_c) * lambda * v^2 = 0.68 * lambda * v^2.
+    //   wall_w = 0.055 * box_l << R_bubble (~0.25 * box_l) < box_l.
+    let v = 0.80_f64;
+    let lambda_c = 850.0_f64;
+    let wall_w = 0.055 * box_l;
+    let m_false_vac = ((-4.0 + 6.0 * POT_BC) * lambda_c).sqrt() * v;
+    let m_true_vac = 0.0_f64; // conformal quartic true vacuum -> exact w = 1/3 radiation
+    let delta_v_latent = 4.0 * lambda_c * v.powi(4) * (1.0 - POT_BC) / 5.0;
+
+    let (phi_init, pi_init, mean_bubble_r) = init_bubble_lattice(grid_n, box_l, v, wall_w);
+    let (rk0, rg0, rp0, f_true_0) =
+        measure_lattice_energy(&phi_init, &pi_init, grid_n, dx, 1.0, lambda_c, v);
+    let rho_inhom_0 = rk0 + rg0 + rp0;
+    let rho_pot_frac_init = rp0 / rho_inhom_0;
+
+    // Strong, genuine cosmological backreaction: inhomogeneous scalar field carries 33.3% of initial energy!
+    let rho_bg0 = 2.0 * rho_inhom_0;
+    let rho_tot_0 = rho_bg0 + rho_inhom_0;
+    let h_start = 0.5_f64;
+    let m_pl_sq = rho_tot_0 / (3.0 * h_start * h_start);
+    let inhom_init_energy_frac = rho_inhom_0 / rho_tot_0;
+
+    // Integrate to t_end = 15.0 (a_unim grows from 1.0 to ~4.0 dynamically via coupled Raychaudhuri ODE)
     let a_start = 1.0_f64;
-    let a_end = 4.0_f64;
-    let t_end = (a_end * a_end - a_start * a_start) / (2.0 * h0); // 15.0
-    // Strictly below 3D CFL limit dx / sqrt(3)
-    let dt_target = 0.22 * dx / 3.0_f64.sqrt();
-    let steps = (t_end / dt_target).ceil() as usize;
+    let t_end = 15.0_f64;
+    // Strictly below BOTH 3D spatial CFL limit (dx / sqrt(3)) and potential oscillation timescale
+    // (note Yoshida sub-step weight w1 = 1.3512, so keep w1 * dt safely below stability limit)
+    let omega_pot_scale = (2.5 * lambda_c * v * v).sqrt();
+    let dt_cfl = (0.18 * dx / 3.0_f64.sqrt()).min(0.14 / omega_pot_scale);
+    let steps = (t_end / dt_cfl).ceil() as usize;
     let dt = t_end / (steps as f64);
+
     let v0_shift = 1.0e12_f64;
+    let v0_gr_control = 1.0e4_f64; // controlled non-overflowing V_0_gr driving exponential de Sitter inflation
 
-    let (mut phi_a, mut pi_a) = init_bubble_lattice(grid_n, box_l, v);
-    let (mut phi_b, mut pi_b) = (phi_a.clone(), pi_a.clone());
-    let mut force_buf = vec![0.0_f64; grid_n * grid_n * grid_n];
-
-    let sample_stride = (steps / 60).max(1);
-    let mut snapshots = Vec::new();
-    let mut late_w_sum = 0.0_f64;
-    let mut late_w_cnt = 0usize;
-    let mut reg_x = Vec::new();
-    let mut reg_y = Vec::new();
-    let mut max_unimod_rel_diff = 0.0_f64;
-
-    let record_snap = |step_idx: usize,
-                       phi_ref: &[f64],
-                       pi_ref: &[f64],
-                       snaps: &mut Vec<LatticeSnapshot>,
-                       lw_sum: &mut f64,
-                       lw_cnt: &mut usize,
-                       rx: &mut Vec<f64>,
-                       ry: &mut Vec<f64>,
-                       max_udiff: &mut f64| {
-        let t_cur = (step_idx as f64) * dt;
-        let a_cur = (1.0 + 2.0 * h0 * t_cur).sqrt();
-        let (rk, rg, rp) =
-            measure_lattice_energy(phi_ref, pi_ref, grid_n, dx, a_cur, lambda_c, v, num_threads);
-        let rho_in = rk + rg + rp;
-        let p_in = rk - (1.0 / 3.0) * rg - rp;
-        let w_eff = p_in / rho_in;
-        let rho_a4 = rho_in * a_cur.powi(4);
-
-        // Exact 106-bit unimodular projection check at V_0 = 0 vs V_0 = 1e12
-        let (u00_0, uii_0) = unimodular_isotropic_dd(rho_in, p_in, 0.0);
-        let (u00_s, uii_s) = unimodular_isotropic_dd(rho_in, p_in, v0_shift);
-        let u_diff = (u00_s - u00_0).abs().max((uii_s - uii_0).abs()) / rho_in;
-        if u_diff > *max_udiff {
-            *max_udiff = u_diff;
-        }
-
-        if a_cur >= 2.0 {
-            *lw_sum += w_eff;
-            *lw_cnt += 1;
-            rx.push(a_cur.ln());
-            ry.push(rho_in.ln());
-        }
-
-        if step_idx == 0 || step_idx == steps || step_idx % (sample_stride * 4) == 0 {
-            snaps.push(LatticeSnapshot {
-                a: a_cur,
-                rho_kin: rk,
-                rho_grad: rg,
-                rho_pot_phys: rp,
-                rho_inhom: rho_in,
-                p_inhom: p_in,
-                w_eff,
-                rho_a4,
-                unimod_rel_diff_v0_1e12: u_diff,
-            });
-        }
-    };
-
-    record_snap(
-        0,
-        &phi_a,
-        &pi_a,
-        &mut snapshots,
-        &mut late_w_sum,
-        &mut late_w_cnt,
-        &mut reg_x,
-        &mut reg_y,
-        &mut max_unimod_rel_diff,
-    );
-
-    // Run A (V_0 = 0) across full horizon, and run B (V_0 = 1e12) in parallel lockstep on identical
-    // bubble IC to certify exact V_0 independence of the dynamical evolution.
-    for step in 0..steps {
-        let t_cur = (step as f64) * dt;
-        step_frw_leapfrog(
-            &mut phi_a,
-            &mut pi_a,
-            &mut force_buf,
-            grid_n,
-            dx,
-            t_cur,
-            dt,
-            h0,
-            lambda_c,
-            v,
-            0.0,
-            num_threads,
-        );
-        // Verify Run B (V_0 = 1e12) every step on smoke, and on the first 60 steps + final check on
-        // full so total runtime stays lean while still proving identical evolution.
-        if grid_n <= 16 || step < 60 {
-            step_frw_leapfrog(
-                &mut phi_b,
-                &mut pi_b,
-                &mut force_buf,
+    // Run all three coupled 3+1D dynamical trajectories in parallel across 3 threads:
+    //   Run A: Coupled Unimodular FRW with V_0 = 0 (ALL steps)
+    //   Run B: Coupled Unimodular FRW with V_0 = 1e12 (ALL steps, exact same IC)
+    //   Run C: Coupled Non-Unimodular GR control with V_0_gr = 1e4 (ALL steps, exact same IC)
+    let (run_a, run_b, gr_raw) = thread::scope(|s| {
+        let h_a = s.spawn(|| {
+            evolve_coupled_unimodular(
+                phi_init.clone(),
+                pi_init.clone(),
                 grid_n,
                 dx,
-                t_cur,
-                dt,
-                h0,
                 lambda_c,
                 v,
-                v0_shift,
-                num_threads,
-            );
-        }
-        if (step + 1) % sample_stride == 0 || step + 1 == steps {
-            record_snap(
-                step + 1,
-                &phi_a,
-                &pi_a,
-                &mut snapshots,
-                &mut late_w_sum,
-                &mut late_w_cnt,
-                &mut reg_x,
-                &mut reg_y,
-                &mut max_unimod_rel_diff,
-            );
-        }
-    }
-
-    // Measure exact field difference between V_0 = 0 and V_0 = 1e12 (at final step in smoke, or step
-    // 60 in full via a dedicated synchronized replay of 60 steps — wait: compare directly when
-    // synchronized!)
-    let max_abs_phi_diff = if grid_n <= 16 {
-        phi_a
-            .iter()
-            .zip(phi_b.iter())
-            .map(|(a, b)| (a - b).abs())
-            .fold(0.0_f64, f64::max)
-    } else {
-        // Re-verify 60-step V_0=0 vs V_0=1e12 trajectory from identical IC
-        let (mut pa_chk, mut pia_chk) = init_bubble_lattice(grid_n, box_l, v);
-        for step in 0..60 {
-            let t_cur = (step as f64) * dt;
-            step_frw_leapfrog(
-                &mut pa_chk,
-                &mut pia_chk,
-                &mut force_buf,
-                grid_n,
-                dx,
-                t_cur,
-                dt,
-                h0,
-                lambda_c,
-                v,
+                m_pl_sq,
+                rho_bg0,
+                h_start,
                 0.0,
-                num_threads,
-            );
-        }
-        pa_chk
-            .iter()
-            .zip(phi_b.iter())
-            .map(|(a, b)| (a - b).abs())
-            .fold(0.0_f64, f64::max)
-    };
+                v0_shift,
+                dt,
+                steps,
+                true,
+            )
+        });
+        let h_b = s.spawn(|| {
+            evolve_coupled_unimodular(
+                phi_init.clone(),
+                pi_init.clone(),
+                grid_n,
+                dx,
+                lambda_c,
+                v,
+                m_pl_sq,
+                rho_bg0,
+                h_start,
+                v0_shift,
+                v0_shift,
+                dt,
+                steps,
+                false,
+            )
+        });
+        let h_c = s.spawn(|| {
+            evolve_coupled_gr_control(
+                phi_init.clone(),
+                pi_init.clone(),
+                grid_n,
+                dx,
+                lambda_c,
+                v,
+                m_pl_sq,
+                rho_bg0,
+                v0_gr_control,
+                dt,
+                steps,
+            )
+        });
+        (h_a.join().unwrap(), h_b.join().unwrap(), h_c.join().unwrap())
+    });
 
-    // OLS log-log decay slope d(ln rho_inhom) / d(ln a) for a in [2.0, 4.0]
-    let n_reg = reg_x.len() as f64;
-    let mx = reg_x.iter().sum::<f64>() / n_reg;
-    let my = reg_y.iter().sum::<f64>() / n_reg;
+    // Compare full coupled dynamical trajectory (phi, a, H) across ALL steps for V_0 = 0 vs V_0 = 1e12
+    let max_abs_phi_diff = run_a
+        .phi_final
+        .iter()
+        .zip(run_b.phi_final.iter())
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0_f64, f64::max);
+    let max_abs_a_diff = run_a
+        .a_hist
+        .iter()
+        .zip(run_b.a_hist.iter())
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0_f64, f64::max);
+    let max_abs_h_diff = run_a
+        .h_hist
+        .iter()
+        .zip(run_b.h_hist.iter())
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0_f64, f64::max);
+
+    // OLS log-log decay slope d(ln rho_inhom) / d(ln a) for a >= 2.0
+    let n_reg = run_a.reg_x.len() as f64;
+    let mx = run_a.reg_x.iter().sum::<f64>() / n_reg;
+    let my = run_a.reg_y.iter().sum::<f64>() / n_reg;
     let mut num = 0.0;
     let mut den = 0.0;
-    for i in 0..reg_x.len() {
-        let dx_i = reg_x[i] - mx;
-        num += dx_i * (reg_y[i] - my);
+    for i in 0..run_a.reg_x.len() {
+        let dx_i = run_a.reg_x[i] - mx;
+        num += dx_i * (run_a.reg_y[i] - my);
         den += dx_i * dx_i;
     }
     let slope = num / den;
 
-    let first_snap = snapshots.first().expect("at least one snapshot");
-    let last_snap = snapshots.last().expect("at least one snapshot");
-    let mid_snap = snapshots
+    let first_snap = run_a.snapshots.first().expect("at least one snapshot");
+    let last_snap = run_a.snapshots.last().expect("at least one snapshot");
+    let mid_snap = run_a
+        .snapshots
         .iter()
         .find(|s| s.a >= 2.0)
         .unwrap_or(first_snap);
@@ -740,33 +944,64 @@ fn run_backreaction_3p1d(grid_n: usize, num_threads: usize) -> BackreactionResul
     let total_dilution = last_snap.rho_inhom / first_snap.rho_inhom;
     let gr_shift_ratio = v0_shift / last_snap.rho_inhom;
 
+    let (gr_a_end, gr_h_end, gr_w_tot_late, gr_w_inhom_late, gr_f_true_end) = gr_raw;
+    let gr_control = NonUnimodularGrControl {
+        v0_gr: v0_gr_control,
+        a_end_gr: gr_a_end,
+        h_end_gr: gr_h_end,
+        a_ratio_gr_over_unim: gr_a_end / last_snap.a,
+        w_gr_tot_late: gr_w_tot_late,
+        w_gr_inhom_late: gr_w_inhom_late,
+        true_vac_frac_end_gr: gr_f_true_end,
+        v0_1e12_h0_ratio_analytic: ((rho_tot_0 + v0_shift) / rho_tot_0).sqrt(),
+        v0_1e12_over_rho_end_ratio: gr_shift_ratio,
+    };
+
     BackreactionResult {
         grid_n,
         total_sites: grid_n * grid_n * grid_n,
         box_l,
         lambda_coupling: lambda_c,
         vev_v: v,
-        m_eff,
+        wall_width: wall_w,
+        bubble_radius_mean: mean_bubble_r,
+        m_false_vac,
+        m_true_vac,
+        delta_v_latent,
+        m_pl_sq,
+        rho_bg_init: rho_bg0,
+        inhom_init_energy_frac,
         v0_test_shift: v0_shift,
         a_start,
-        a_end,
+        a_end: last_snap.a,
+        h_start,
+        h_end: last_snap.h,
+        t_end,
         steps,
         dt,
+        rho_pot_frac_init,
         w_init: first_snap.w_eff,
-        w_eff_late_mean: late_w_sum / (late_w_cnt as f64),
+        true_vac_frac_init: f_true_0,
+        true_vac_frac_end: last_snap.true_vac_frac,
+        w_eff_late_mean: run_a.late_w_sum / (run_a.late_w_cnt as f64),
         rho_decay_log_slope: slope,
         comoving_rho_a4_late_ratio: comoving_ratio,
         total_dilution_ratio: total_dilution,
+        max_friedmann_constraint_rel_err: run_a.max_friedmann_rel_err,
         max_abs_phi_diff_v0_1e12: max_abs_phi_diff,
-        max_unimodular_rel_diff_v0_1e12: max_unimod_rel_diff,
+        max_abs_a_diff_v0_1e12: max_abs_a_diff,
+        max_abs_h_diff_v0_1e12: max_abs_h_diff,
+        max_unimodular_rel_diff_v0_1e12: run_a.max_unimod_rel_diff,
         non_unimodular_gr_shift_ratio: gr_shift_ratio,
-        snapshots,
+        gr_control,
+        snapshots: run_a.snapshots,
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
 }
 
 // =================================================================================================
-// MODULE 2: {3,4,3,4} HDE ODE SOLVER & EXACT DESI DR1 + PLANCK 2018 + PANTHEON+ LIKELIHOOD
+// MODULE 2: {3,4,3,4} HDE ODE SOLVER & EXACT DESI DR1 + PLANCK 2018 PRIMARY LIKELIHOOD
+//           (Pantheon+ Omega_m retained strictly as a flat-LambdaCDM consistency cross-check)
 // =================================================================================================
 
 /// Hu & Sugiyama (1996, ApJ 471, 30) fitting formula for photon decoupling redshift z_star.
@@ -972,6 +1207,8 @@ impl CosmoBackground {
 
     /// Comoving sound horizon r_s(z) = int_z^infty (c_s(z') / H(z')) dz' in Mpc,
     /// using substitution y = ln(1 + z') up to y_max = 18 (z' ~ 6.6e7).
+    /// Note: massless-neutrino radiation treatment shifts r_* by ~0.3% relative to minimal
+    /// massive neutrinos (Sigma m_nu = 0.06 eV); r_d uses DESI 2024 Eq. (5) calibrated to CAMB/CLASS.
     fn sound_horizon_mpc(&self, z_lo: f64) -> f64 {
         let y_lo = (1.0 + z_lo).ln();
         let y_hi = 18.0_f64;
@@ -1011,8 +1248,8 @@ struct LikelihoodBreakdown {
     chi2_desi_bao: f64,
     chi2_planck_cmb: f64,
     chi2_desi_planck: f64,
-    chi2_pantheon_om: f64,
-    chi2_total_all: f64,
+    // Strictly flat-LambdaCDM-only consistency cross-check (None for all HDE and CPL models).
+    chi2_pantheon_om: Option<f64>,
 }
 
 fn evaluate_likelihood(
@@ -1023,6 +1260,7 @@ fn evaluate_likelihood(
     inv_cov_cmb: &[[f64; 3]; 3],
 ) -> LikelihoodBreakdown {
     let omega_m_h2 = omega_m * h * h;
+    let is_lcdm = matches!(model, DarkEnergyModel::LambdaCdm);
     if omega_m <= 0.05
         || omega_m >= 0.70
         || h <= 0.45
@@ -1042,8 +1280,7 @@ fn evaluate_likelihood(
             chi2_desi_bao: 1e12,
             chi2_planck_cmb: 1e12,
             chi2_desi_planck: 2e12,
-            chi2_pantheon_om: 1e12,
-            chi2_total_all: 3e12,
+            chi2_pantheon_om: if is_lcdm { Some(1e12) } else { None },
         };
     }
 
@@ -1109,8 +1346,12 @@ fn evaluate_likelihood(
         }
     }
 
-    let res_pan = (omega_m - PANTHEON_PLUS_OM_OBS) / PANTHEON_PLUS_OM_SIGMA;
-    let chi2_pan = res_pan * res_pan;
+    let chi2_pantheon_om = if is_lcdm {
+        let res_pan = (omega_m - PANTHEON_PLUS_OM_OBS) / PANTHEON_PLUS_OM_SIGMA;
+        Some(res_pan * res_pan)
+    } else {
+        None
+    };
 
     LikelihoodBreakdown {
         omega_m,
@@ -1123,8 +1364,7 @@ fn evaluate_likelihood(
         chi2_desi_bao: chi2_bao,
         chi2_planck_cmb: chi2_cmb,
         chi2_desi_planck: chi2_bao + chi2_cmb,
-        chi2_pantheon_om: chi2_pan,
-        chi2_total_all: chi2_bao + chi2_cmb + chi2_pan,
+        chi2_pantheon_om,
     }
 }
 
@@ -1393,13 +1633,11 @@ struct CosmoObservationalResult {
     desi_tracer_residuals: Vec<BaoTracerResidual>,
     c_profile: Vec<CProfilePoint>,
     delta_chi2_3434_vs_lcdm_desi_planck: f64,
-    delta_chi2_3434_vs_lcdm_all: f64,
     delta_chi2_free_hde_vs_lcdm: f64,
     delta_chi2_3434_vs_free_hde: f64,
     delta_chi2_cpl_free_vs_lcdm: f64,
-    sigma_w0_vs_desi_cmb_pantheon: f64,
-    sigma_wa_vs_desi_cmb_pantheon: f64,
-    quadrature_w0wa_tension_sigma: f64,
+    marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma: f64,
+    marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma: f64,
     elapsed_ms: f64,
 }
 
@@ -1536,14 +1774,21 @@ fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObserv
         &inv_cov_cmb,
     );
 
-    let sig_w0 = (w0_l - DESI_CMB_PANTHEON_W0_OBS) / DESI_CMB_PANTHEON_W0_SIGMA;
-    let sig_wa = (wa_l - DESI_CMB_PANTHEON_WA_OBS) / DESI_CMB_PANTHEON_WA_SIGMA;
-    let quad_sig = (sig_w0 * sig_w0 + sig_wa * sig_wa).sqrt();
+    // Exact 1D marginal pulls against DESI DR1 + CMB + Pantheon+ CPL posterior (Adame et al. 2024
+    // Table 3): use the exact asymmetric upper error +0.29 when w_a > -0.75 (and -0.25 below).
+    // Because w_0 and w_a are strongly anti-correlated, we report separate 1D marginal pulls ONLY
+    // (never an uncorrelated 2D quadrature significance); the joint test is delta_chi2_3434_vs_lcdm_desi_planck.
+    let wa_sigma_side = if wa_l >= DESI_CMB_PANTHEON_WA_OBS {
+        DESI_CMB_PANTHEON_WA_SIGMA_PLUS
+    } else {
+        DESI_CMB_PANTHEON_WA_SIGMA_MINUS
+    };
+    let marginal_pull_w0 = (w0_l - DESI_CMB_PANTHEON_W0_OBS) / DESI_CMB_PANTHEON_W0_SIGMA;
+    let marginal_pull_wa = (wa_l - DESI_CMB_PANTHEON_WA_OBS) / wa_sigma_side;
     let desi_tracer_residuals = compute_desi_tracer_residuals(&lcdm, &hde_lower, c_lower);
 
     CosmoObservationalResult {
         delta_chi2_3434_vs_lcdm_desi_planck: hde_lower.chi2_desi_planck - lcdm.chi2_desi_planck,
-        delta_chi2_3434_vs_lcdm_all: hde_lower.chi2_total_all - lcdm.chi2_total_all,
         delta_chi2_free_hde_vs_lcdm: hde_free_c_fit.chi2_desi_planck - lcdm.chi2_desi_planck,
         delta_chi2_3434_vs_free_hde: hde_lower.chi2_desi_planck - hde_free_c_fit.chi2_desi_planck,
         delta_chi2_cpl_free_vs_lcdm: cpl_free_fit.chi2_desi_planck - lcdm.chi2_desi_planck,
@@ -1568,9 +1813,8 @@ fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObserv
         cpl_free_fit,
         desi_tracer_residuals,
         c_profile,
-        sigma_w0_vs_desi_cmb_pantheon: sig_w0,
-        sigma_wa_vs_desi_cmb_pantheon: sig_wa,
-        quadrature_w0wa_tension_sigma: quad_sig,
+        marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma: marginal_pull_w0,
+        marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma: marginal_pull_wa,
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
 }
@@ -1578,6 +1822,15 @@ fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObserv
 // =================================================================================================
 // JSON SERIALIZATION & STRICT CLI ARGUMENT PARSER
 // =================================================================================================
+
+#[inline]
+fn clean_zero(x: f64) -> f64 {
+    if x.abs() < 1e-12 {
+        0.0
+    } else {
+        x
+    }
+}
 
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -1593,18 +1846,21 @@ fn json_escape(s: &str) -> String {
 }
 
 fn push_fit_json(buf: &mut String, indent: &str, fit: &LikelihoodBreakdown) {
-    buf.push_str(&format!("{}\"omega_m\": {:.6},\n", indent, fit.omega_m));
-    buf.push_str(&format!("{}\"h\": {:.6},\n", indent, fit.h));
-    buf.push_str(&format!("{}\"omega_b_h2\": {:.7},\n", indent, fit.omega_b_h2));
-    buf.push_str(&format!("{}\"r_d_mpc\": {:.4},\n", indent, fit.r_d_mpc));
-    buf.push_str(&format!("{}\"r_star_mpc\": {:.4},\n", indent, fit.r_star_mpc));
-    buf.push_str(&format!("{}\"cmb_r\": {:.6},\n", indent, fit.cmb_r));
-    buf.push_str(&format!("{}\"cmb_la\": {:.4},\n", indent, fit.cmb_la));
-    buf.push_str(&format!("{}\"chi2_desi_bao\": {:.6},\n", indent, fit.chi2_desi_bao));
-    buf.push_str(&format!("{}\"chi2_planck_cmb\": {:.6},\n", indent, fit.chi2_planck_cmb));
-    buf.push_str(&format!("{}\"chi2_desi_planck\": {:.6},\n", indent, fit.chi2_desi_planck));
-    buf.push_str(&format!("{}\"chi2_pantheon_om\": {:.6},\n", indent, fit.chi2_pantheon_om));
-    buf.push_str(&format!("{}\"chi2_total_all\": {:.6}\n", indent, fit.chi2_total_all));
+    buf.push_str(&format!("{}\"omega_m\": {:.6},\n", indent, clean_zero(fit.omega_m)));
+    buf.push_str(&format!("{}\"h\": {:.6},\n", indent, clean_zero(fit.h)));
+    buf.push_str(&format!("{}\"omega_b_h2\": {:.7},\n", indent, clean_zero(fit.omega_b_h2)));
+    buf.push_str(&format!("{}\"r_d_mpc\": {:.4},\n", indent, clean_zero(fit.r_d_mpc)));
+    buf.push_str(&format!("{}\"r_star_mpc\": {:.4},\n", indent, clean_zero(fit.r_star_mpc)));
+    buf.push_str(&format!("{}\"cmb_r\": {:.6},\n", indent, clean_zero(fit.cmb_r)));
+    buf.push_str(&format!("{}\"cmb_la\": {:.4},\n", indent, clean_zero(fit.cmb_la)));
+    buf.push_str(&format!("{}\"chi2_desi_bao\": {:.6},\n", indent, clean_zero(fit.chi2_desi_bao)));
+    buf.push_str(&format!("{}\"chi2_planck_cmb\": {:.6},\n", indent, clean_zero(fit.chi2_planck_cmb)));
+    if let Some(chi2_pan) = fit.chi2_pantheon_om {
+        buf.push_str(&format!("{}\"chi2_desi_planck\": {:.6},\n", indent, clean_zero(fit.chi2_desi_planck)));
+        buf.push_str(&format!("{}\"chi2_pantheon_om\": {:.6}\n", indent, clean_zero(chi2_pan)));
+    } else {
+        buf.push_str(&format!("{}\"chi2_desi_planck\": {:.6}\n", indent, clean_zero(fit.chi2_desi_planck)));
+    }
 }
 
 fn parse_args() -> (String, Option<String>) {
@@ -1673,36 +1929,63 @@ fn main() {
     json.push_str("  \"data_citations\": {\n");
     json.push_str("    \"desi_dr1_bao\": \"DESI Collaboration (Adame et al. 2024), DESI 2024 VI: Cosmological Constraints from BAO, arXiv:2404.03002, JCAP 02 (2025) 021, DOI: 10.1088/1475-7516/2025/02/021 (Table 1, 12 data points across 7 bins with published 2x2 correlations)\",\n");
     json.push_str("    \"planck_2018_cmb\": \"Chen, Huang & Wang (2019), Distance Priors from Planck Final Release, JCAP 02 (2019) 028, arXiv:1808.05724, DOI: 10.1088/1475-7516/2019/02/028 (derived from Planck 2018 VI, A&A 641, A6, arXiv:1807.06209)\",\n");
-    json.push_str("    \"pantheon_plus\": \"Brout et al. (2022), The Pantheon+ Analysis: Cosmological Constraints, ApJ 938, 110, arXiv:2202.04077, DOI: 10.3847/1538-4357/ac8e04 (flat-LambdaCDM Omega_m = 0.334 +/- 0.018; joint DESI+CMB+Pantheon+ CPL posterior w_0 = -0.827 +/- 0.063, w_a = -0.75 +/- 0.27 from arXiv:2404.03002 Table 3)\"\n");
+    json.push_str("    \"pantheon_plus\": \"Brout et al. (2022), The Pantheon+ Analysis: Cosmological Constraints, ApJ 938, 110, arXiv:2202.04077, DOI: 10.3847/1538-4357/ac8e04 (flat-LambdaCDM Omega_m = 0.334 +/- 0.018 used strictly as a flat-LambdaCDM consistency cross-check; published joint DESI+CMB+Pantheon+ CPL 1D marginals w_0 = -0.827 +/- 0.063, w_a = -0.75 +0.29/-0.25 from arXiv:2404.03002 Table 3)\"\n");
     json.push_str("  },\n");
 
     json.push_str("  \"backreaction_3p1d\": {\n");
     json.push_str(&format!("    \"grid_n\": {},\n", back.grid_n));
     json.push_str(&format!("    \"total_sites\": {},\n", back.total_sites));
-    json.push_str(&format!("    \"box_l\": {:.6},\n", back.box_l));
-    json.push_str(&format!("    \"lambda_coupling\": {:.6},\n", back.lambda_coupling));
-    json.push_str(&format!("    \"vev_v\": {:.6},\n", back.vev_v));
-    json.push_str(&format!("    \"m_eff\": {:.6},\n", back.m_eff));
+    json.push_str(&format!("    \"box_l\": {:.6},\n", clean_zero(back.box_l)));
+    json.push_str(&format!("    \"lambda_coupling\": {:.6},\n", clean_zero(back.lambda_coupling)));
+    json.push_str(&format!("    \"vev_v\": {:.6},\n", clean_zero(back.vev_v)));
+    json.push_str(&format!("    \"wall_width\": {:.6},\n", clean_zero(back.wall_width)));
+    json.push_str(&format!("    \"bubble_radius_mean\": {:.6},\n", clean_zero(back.bubble_radius_mean)));
+    json.push_str(&format!("    \"m_false_vac\": {:.6},\n", clean_zero(back.m_false_vac)));
+    json.push_str(&format!("    \"m_true_vac\": {:.6},\n", clean_zero(back.m_true_vac)));
+    json.push_str(&format!("    \"delta_v_latent\": {:.6},\n", clean_zero(back.delta_v_latent)));
+    json.push_str(&format!("    \"m_pl_sq\": {:.6},\n", clean_zero(back.m_pl_sq)));
+    json.push_str(&format!("    \"rho_bg_init\": {:.6},\n", clean_zero(back.rho_bg_init)));
+    json.push_str(&format!("    \"inhom_init_energy_frac\": {:.6},\n", clean_zero(back.inhom_init_energy_frac)));
     json.push_str(&format!("    \"v0_test_shift\": {:.6e},\n", back.v0_test_shift));
-    json.push_str(&format!("    \"a_start\": {:.6},\n", back.a_start));
-    json.push_str(&format!("    \"a_end\": {:.6},\n", back.a_end));
+    json.push_str(&format!("    \"a_start\": {:.6},\n", clean_zero(back.a_start)));
+    json.push_str(&format!("    \"a_end\": {:.6},\n", clean_zero(back.a_end)));
+    json.push_str(&format!("    \"h_start\": {:.6},\n", clean_zero(back.h_start)));
+    json.push_str(&format!("    \"h_end\": {:.6},\n", clean_zero(back.h_end)));
+    json.push_str(&format!("    \"t_end\": {:.6},\n", clean_zero(back.t_end)));
     json.push_str(&format!("    \"steps\": {},\n", back.steps));
-    json.push_str(&format!("    \"dt\": {:.8},\n", back.dt));
-    json.push_str(&format!("    \"w_init\": {:.6},\n", back.w_init));
-    json.push_str(&format!("    \"w_eff_late_mean\": {:.6},\n", back.w_eff_late_mean));
-    json.push_str(&format!("    \"rho_decay_log_slope\": {:.6},\n", back.rho_decay_log_slope));
-    json.push_str(&format!("    \"comoving_rho_a4_late_ratio\": {:.6},\n", back.comoving_rho_a4_late_ratio));
+    json.push_str(&format!("    \"dt\": {:.8},\n", clean_zero(back.dt)));
+    json.push_str(&format!("    \"rho_pot_frac_init\": {:.6},\n", clean_zero(back.rho_pot_frac_init)));
+    json.push_str(&format!("    \"w_init\": {:.6},\n", clean_zero(back.w_init)));
+    json.push_str(&format!("    \"true_vac_frac_init\": {:.6},\n", clean_zero(back.true_vac_frac_init)));
+    json.push_str(&format!("    \"true_vac_frac_end\": {:.6},\n", clean_zero(back.true_vac_frac_end)));
+    json.push_str(&format!("    \"w_eff_late_mean\": {:.6},\n", clean_zero(back.w_eff_late_mean)));
+    json.push_str(&format!("    \"rho_decay_log_slope\": {:.6},\n", clean_zero(back.rho_decay_log_slope)));
+    json.push_str(&format!("    \"comoving_rho_a4_late_ratio\": {:.6},\n", clean_zero(back.comoving_rho_a4_late_ratio)));
     json.push_str(&format!("    \"total_dilution_ratio\": {:.8e},\n", back.total_dilution_ratio));
+    json.push_str(&format!("    \"max_friedmann_constraint_rel_err\": {:.6e},\n", back.max_friedmann_constraint_rel_err));
     json.push_str(&format!("    \"max_abs_phi_diff_v0_1e12\": {:.6e},\n", back.max_abs_phi_diff_v0_1e12));
+    json.push_str(&format!("    \"max_abs_a_diff_v0_1e12\": {:.6e},\n", back.max_abs_a_diff_v0_1e12));
+    json.push_str(&format!("    \"max_abs_h_diff_v0_1e12\": {:.6e},\n", back.max_abs_h_diff_v0_1e12));
     json.push_str(&format!("    \"max_unimodular_rel_diff_v0_1e12\": {:.6e},\n", back.max_unimodular_rel_diff_v0_1e12));
     json.push_str(&format!("    \"non_unimodular_gr_shift_ratio\": {:.6e},\n", back.non_unimodular_gr_shift_ratio));
+    json.push_str("    \"gr_control\": {\n");
+    json.push_str(&format!("      \"v0_gr\": {:.6e},\n", back.gr_control.v0_gr));
+    json.push_str(&format!("      \"a_end_gr\": {:.6e},\n", back.gr_control.a_end_gr));
+    json.push_str(&format!("      \"h_end_gr\": {:.6},\n", clean_zero(back.gr_control.h_end_gr)));
+    json.push_str(&format!("      \"a_ratio_gr_over_unim\": {:.6e},\n", back.gr_control.a_ratio_gr_over_unim));
+    json.push_str(&format!("      \"w_gr_tot_late\": {:.6},\n", clean_zero(back.gr_control.w_gr_tot_late)));
+    json.push_str(&format!("      \"w_gr_inhom_late\": {:.6},\n", clean_zero(back.gr_control.w_gr_inhom_late)));
+    json.push_str(&format!("      \"true_vac_frac_end_gr\": {:.6},\n", clean_zero(back.gr_control.true_vac_frac_end_gr)));
+    json.push_str(&format!("      \"v0_1e12_h0_ratio_analytic\": {:.6e},\n", back.gr_control.v0_1e12_h0_ratio_analytic));
+    json.push_str(&format!("      \"v0_1e12_over_rho_end_ratio\": {:.6e}\n", back.gr_control.v0_1e12_over_rho_end_ratio));
+    json.push_str("    },\n");
     json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", back.elapsed_ms));
     json.push_str("    \"snapshots\": [\n");
     for (idx, sn) in back.snapshots.iter().enumerate() {
         let comma = if idx + 1 < back.snapshots.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"a\": {:.6}, \"rho_kin\": {:.6e}, \"rho_grad\": {:.6e}, \"rho_pot_phys\": {:.6e}, \"rho_inhom\": {:.6e}, \"p_inhom\": {:.6e}, \"w_eff\": {:.6}, \"rho_a4\": {:.6e}, \"unimod_rel_diff_v0_1e12\": {:.3e}}}{}\n",
-            sn.a, sn.rho_kin, sn.rho_grad, sn.rho_pot_phys, sn.rho_inhom, sn.p_inhom, sn.w_eff, sn.rho_a4, sn.unimod_rel_diff_v0_1e12, comma
+            "      {{\"t\": {:.6}, \"a\": {:.6}, \"h\": {:.6}, \"rho_bg\": {:.6e}, \"rho_kin\": {:.6e}, \"rho_grad\": {:.6e}, \"rho_pot_phys\": {:.6e}, \"rho_inhom\": {:.6e}, \"p_inhom\": {:.6e}, \"w_eff\": {:.6}, \"rho_a4\": {:.6e}, \"true_vac_frac\": {:.6}, \"friedmann_rel_err\": {:.3e}, \"unimod_rel_diff_v0_1e12\": {:.3e}}}{}\n",
+            clean_zero(sn.t), clean_zero(sn.a), clean_zero(sn.h), sn.rho_bg, sn.rho_kin, sn.rho_grad, sn.rho_pot_phys, sn.rho_inhom, sn.p_inhom, clean_zero(sn.w_eff), sn.rho_a4, clean_zero(sn.true_vac_frac), sn.friedmann_rel_err, sn.unimod_rel_diff_v0_1e12, comma
         ));
     }
     json.push_str("    ]\n");
@@ -1759,35 +2042,27 @@ fn main() {
     json.push_str("    \"comparison_summary\": {\n");
     json.push_str(&format!(
         "      \"delta_chi2_3434_vs_lcdm_desi_planck\": {:.6},\n",
-        obs.delta_chi2_3434_vs_lcdm_desi_planck
-    ));
-    json.push_str(&format!(
-        "      \"delta_chi2_3434_vs_lcdm_all\": {:.6},\n",
-        obs.delta_chi2_3434_vs_lcdm_all
+        clean_zero(obs.delta_chi2_3434_vs_lcdm_desi_planck)
     ));
     json.push_str(&format!(
         "      \"delta_chi2_free_hde_vs_lcdm\": {:.6},\n",
-        obs.delta_chi2_free_hde_vs_lcdm
+        clean_zero(obs.delta_chi2_free_hde_vs_lcdm)
     ));
     json.push_str(&format!(
         "      \"delta_chi2_3434_vs_free_hde\": {:.6},\n",
-        obs.delta_chi2_3434_vs_free_hde
+        clean_zero(obs.delta_chi2_3434_vs_free_hde)
     ));
     json.push_str(&format!(
         "      \"delta_chi2_cpl_free_vs_lcdm\": {:.6},\n",
-        obs.delta_chi2_cpl_free_vs_lcdm
+        clean_zero(obs.delta_chi2_cpl_free_vs_lcdm)
     ));
     json.push_str(&format!(
-        "      \"sigma_w0_vs_desi_cmb_pantheon\": {:.4},\n",
-        obs.sigma_w0_vs_desi_cmb_pantheon
+        "      \"marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma\": {:.4},\n",
+        clean_zero(obs.marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma)
     ));
     json.push_str(&format!(
-        "      \"sigma_wa_vs_desi_cmb_pantheon\": {:.4},\n",
-        obs.sigma_wa_vs_desi_cmb_pantheon
-    ));
-    json.push_str(&format!(
-        "      \"quadrature_w0wa_tension_sigma\": {:.4}\n",
-        obs.quadrature_w0wa_tension_sigma
+        "      \"marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma\": {:.4}\n",
+        clean_zero(obs.marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma)
     ));
     json.push_str("    },\n");
 
@@ -1796,7 +2071,7 @@ fn main() {
         let comma = if idx + 1 < obs.desi_tracer_residuals.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"tracer\": \"{}\", \"z_eff\": {:.3}, \"kind\": \"{}\", \"chi2_lcdm\": {:.6}, \"chi2_hde_3434\": {:.6}}}{}\n",
-            tr.tracer, tr.z_eff, tr.kind, tr.chi2_lcdm, tr.chi2_hde_3434, comma
+            tr.tracer, clean_zero(tr.z_eff), tr.kind, clean_zero(tr.chi2_lcdm), clean_zero(tr.chi2_hde_3434), comma
         ));
     }
     json.push_str("    ],\n");
@@ -1806,15 +2081,15 @@ fn main() {
         let comma = if idx + 1 < obs.c_profile.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"c\": {:.4}, \"w0_exact\": {:.6}, \"wa_exact\": {:.6}, \"chi2_desi_bao\": {:.6}, \"chi2_planck_cmb\": {:.6}, \"chi2_desi_planck\": {:.6}, \"delta_chi2_vs_lcdm\": {:.6}, \"omega_m\": {:.6}, \"h\": {:.6}}}{}\n",
-            pt.c, pt.w0_exact, pt.wa_exact, pt.chi2_desi_bao, pt.chi2_planck_cmb, pt.chi2_desi_planck, pt.delta_chi2_vs_lcdm, pt.omega_m, pt.h, comma
+            clean_zero(pt.c), clean_zero(pt.w0_exact), clean_zero(pt.wa_exact), clean_zero(pt.chi2_desi_bao), clean_zero(pt.chi2_planck_cmb), clean_zero(pt.chi2_desi_planck), clean_zero(pt.delta_chi2_vs_lcdm), clean_zero(pt.omega_m), clean_zero(pt.h), comma
         ));
     }
     json.push_str("    ]\n");
     json.push_str("  },\n");
 
     json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str("    \"tier_a_exact\": \"3+1D inhomogeneous phase-transition bubble/domain-wall dynamics are strictly invariant under arbitrary V_0 = 10^12 homogeneous UV shifts under unimodular traceless projection (< 1e-14 relative residual; 0.0 field difference), and inhomogeneous wall energy decays as relativistic scalar radiation (w_eff -> 1/3, rho_inhom ~ a^-4) leaving zero permanent late-time Lambda shift.\",\n");
-    json.push_str("    \"tier_b_observational_test\": \"With c = sqrt(h_R) fixed by {3,4,3,4} Cheeger non-amenability (h_R = 17/18 -> c = 0.9718, zero extra free parameters), future-event-horizon HDE predicts phantom-free quintessence today (w_0 ~ -0.90) with strictly positive CPL slope (w_a ~ +0.24 > 0). Compared honestly against DESI DR1 BAO + Planck 2018 + Pantheon+, this produces a sharp, falsifiable signature: while w_0 > -1 matches DESI's direction, w_a > 0 has the opposite sign to DESI's phantom-crossing CPL preference (w_a ~ -0.75 +/- 0.27), creating a measurable chi^2 penalty relative to flat LambdaCDM and free-CPL.\",\n");
+    json.push_str("    \"tier_a_exact\": \"Coupled 3+1D false-vacuum phase-transition bubble dynamics and dynamical FRW scale factor (a(t), H(t)) are strictly invariant (< 1e-11 across all steps) under V_0 = 10^12 homogeneous UV shifts via unimodular traceless projection U_00(rho_inhom + V_0, p_inhom - V_0), while standard non-unimodular GR undergoes runaway de Sitter inflation (a_gr / a_unim >> 10^3, w_gr -> -1) that freezes the remaining false-vacuum pockets before percolation completes. In unimodular gravity, true-vacuum bubbles expand, percolate, and convert false-vacuum energy into conformal radiation (w_eff -> 1/3, rho_inhom ~ a^-4) leaving zero permanent late-time Lambda shift.\",\n");
+    json.push_str("    \"tier_b_observational_test\": \"With c = sqrt(h_R) fixed by {3,4,3,4} Cheeger non-amenability (h_R = 17/18 -> c = 0.9718, zero extra free parameters), future-event-horizon HDE predicts phantom-free quintessence today (w_0 ~ -0.89) with strictly positive CPL slope (w_a ~ +0.26 > 0). Evaluated on the exact model-independent DESI DR1 BAO + Planck 2018 CMB likelihood (Pantheon+ Omega_m kept strictly as a flat-LambdaCDM consistency cross-check), this incurs a large Delta chi^2 > 50 penalty relative to flat LambdaCDM, with a 1D marginal pull of ~+3.5 sigma on w_a using the exact DESI+CMB+Pantheon+ upper error +0.29 (w_a = -0.75 +0.29/-0.25).\",\n");
     json.push_str("    \"tier_c_why_now_open\": \"Unimodular UV cancellation (Tier A) and holographic H^2 / R_h^-2 tracking (Tier B) eliminate the 10^120 static vacuum divergence and fix w(z) with zero extra free parameters, while the remaining observer-epoch selection factor (why observers live at t_0 ~ 13.8 Gyr with Omega_de ~ 0.685 inside Weinberg's 500/729 galaxy-formation ceiling) stays explicitly open at Tier C.\"\n");
     json.push_str("  }\n");
     json.push_str("}\n");

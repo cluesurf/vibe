@@ -42,11 +42,15 @@
 //              3D spatial D_4 (~8.4e-13 s), and > 1e38x below 10^-2 s Fermi-LAT/LHAASO bounds.
 //   - F9-U3-7: Fail-closed audit of the Rust benchmark artifact (results-full.json by default):
 //              mode, grid_l >= 48, steps >= 120, sprinkling_points >= 100000, dispersion slopes,
-//              live 3+1D moving-clock time dilation (< 2e-3 even at v = 0.85c), length contraction,
-//              Doppler shift, energy conservation (< 1e-6), Poincare commutator slope (4.0 vs 2.0),
-//              and 4D causal Poisson sprinkling invariance (0 causal flips, chi2/KS p > 0.05).
+//              stencil-vs-FFT equivalence (< 1e-12), live 3+1D moving-clock centroid velocity v_live,
+//              time dilation (< 2e-3 even at v = 0.85c), honest carrier_dispersion reference,
+//              final-state length & momentum contraction, non-circular bisection Doppler shift,
+//              Hamiltonian energy drift (< 1e-6), live U(1) Noether charge conservation (< 1e-12),
+//              Poincare commutator slope (4.0 vs 2.0), and 4D causal Poisson sprinkling invariance
+//              (0 causal flips, disjoint symmetric-difference count_z_score & z_vs_expected,
+//              chi2/KS p > 0.05).
 //
-// TIER C (Honest Open No-Go Boundary — Zero Overclaims):
+// TIER C (Honest Open No-Go Boundary, Zero Overclaims):
 //   - F9-U3-6: General null-vector contraction sweep proving no fixed discrete lattice with minimum
 //              nonzero Euclidean norm r_min > 0 (including D_4 with r_min^2 = 2 and Z^4 with
 //              r_min^2 = 1) can be mapped into itself by continuous Lorentz boosts Lambda_v(u, v)
@@ -467,11 +471,20 @@ function gate2PoincareAlgebraAndCommutator(): void {
   for (let i = 0; i < 3; i++) {
     maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(K[i]!), P[0]!), P[i + 1]!))
     maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(K[i]!), P[i + 1]!), P[0]!))
+    for (let j = 0; j < 3; j++) {
+      if (i !== j) {
+        maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(K[i]!), P[j + 1]!), zero5))
+      }
+    }
     maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[i]!), P[0]!), zero5))
+    maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[i]!), P[i + 1]!), zero5))
   }
   maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[0]!), P[2]!), P[3]!))
   maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[1]!), P[3]!), P[1]!))
   maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[2]!), P[1]!), P[2]!))
+  maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[0]!), P[3]!), matNegN(P[2]!)))
+  maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[1]!), P[1]!), matNegN(P[3]!)))
+  maxAlgErr = Math.max(maxAlgErr, matMaxDiffN(matCommN(embedAff(J[2]!), P[2]!), matNegN(P[1]!)))
 
   // Momentum-space boost commutator defect slopes: Symanzik D_4 O((ka)^4) vs Z^4 O((ka)^2)
   const halfGradSym = (k: Vec3): Vec3 => {
@@ -780,6 +793,7 @@ type RustP9Report = {
     readonly z4_aniso_slope: number
     readonly sym_d4_k4_cancellation_residual: number
     readonly sym_d4_pos_identity_max_diff: number
+    readonly stencil_fft_equivalence_err: number
     readonly sym_d4_c6_100: number
     readonly sym_d4_c6_110: number
     readonly sym_d4_c6_111: number
@@ -787,11 +801,13 @@ type RustP9Report = {
   readonly moving_clocks: readonly {
     readonly dir: string
     readonly v_target: number
+    readonly v_live: number
+    readonly v_live_err: number
     readonly gamma_exact: number
     readonly time_dilation_ratio: number
     readonly time_dilation_rel_err: number
-    readonly noether_time_dilation_ratio: number
-    readonly noether_time_dilation_rel_err: number
+    readonly carrier_dispersion_time_dilation_ratio: number
+    readonly carrier_dispersion_time_dilation_rel_err: number
     readonly length_contraction_ratio: number
     readonly length_contraction_rel_err: number
     readonly momentum_contraction_ratio: number
@@ -805,6 +821,8 @@ type RustP9Report = {
     readonly lab_omega_ratio: number
     readonly lab_omega_rel_err: number
     readonly energy_rel_drift: number
+    readonly noether_charge_rel_drift: number
+    readonly nyquist_boundary_power_ratio: number
   }[]
   readonly poincare_commutator: {
     readonly sym_d4_commutator_slope: number
@@ -826,8 +844,11 @@ type RustP9Report = {
     readonly max_interval_drift: number
     readonly unboosted_diamond_count: number
     readonly boosted_diamond_count: number
+    readonly n_only_unboosted: number
+    readonly n_only_boosted: number
     readonly expected_diamond_count: number
     readonly count_z_score: number
+    readonly z_vs_expected: number
     readonly chi2_bins: number
     readonly chi2_stat: number
     readonly chi2_p_value: number
@@ -882,33 +903,64 @@ function gate7AuditRustArtifact(opts: CliOptions): void {
     d.sym_d4_pos_identity_max_diff < 1e-15,
     `sym_d4_pos_identity_max_diff=${d.sym_d4_pos_identity_max_diff}`,
   )
+  assert(
+    d.stencil_fft_equivalence_err < 1e-12,
+    `stencil_fft_equivalence_err=${d.stencil_fft_equivalence_err}`,
+  )
 
   // 2. Live 3+1D moving clocks audit (5 velocities x 2 directions = 10 rows)
   assert(parsed.moving_clocks.length === 10, `expected 10 moving_clocks rows, got ${parsed.moving_clocks.length}`)
+  const vLiveTol = parsed.mode === 'full' ? 2e-3 : 5e-3
+  const nyquistTol = parsed.mode === 'full' ? 1e-12 : 1e-7
+  let maxVLiveErr = 0
   let maxTimeDilErr = 0
   let maxDopplerErr = 0
+  let maxLenContractErr = 0
   let maxMomContractErr = 0
   let maxEnergyDrift = 0
+  let maxNoetherQDrift = 0
   const byDir = new Map<string, number[]>()
 
   for (const row of parsed.moving_clocks) {
+    const vDiff = Math.abs(row.v_live - row.v_target)
+    assert(
+      Number.isFinite(row.v_live) && vDiff < vLiveTol,
+      `live centroid velocity mismatch: v_live=${row.v_live} vs v_target=${row.v_target} (tol=${vLiveTol})`,
+    )
+    assert(
+      Math.abs(row.v_live_err - vDiff) < 1e-11,
+      `v_live_err=${row.v_live_err} does not match |v_live - v_target|=${vDiff}`,
+    )
     assert(row.time_dilation_rel_err < 2e-3, `time_dilation_rel_err=${row.time_dilation_rel_err} at v=${row.v_target} dir=${row.dir}`)
-    assert(row.noether_time_dilation_rel_err < 2e-3, `noether_time_dilation_rel_err=${row.noether_time_dilation_rel_err}`)
+    assert(
+      row.carrier_dispersion_time_dilation_rel_err < 2e-3,
+      `carrier_dispersion_time_dilation_rel_err=${row.carrier_dispersion_time_dilation_rel_err}`,
+    )
     assert(row.lab_omega_rel_err < 2e-3, `lab_omega_rel_err=${row.lab_omega_rel_err}`)
     assert(row.doppler_approach_rel_err < 2e-3, `doppler_approach_rel_err=${row.doppler_approach_rel_err}`)
     assert(row.doppler_recede_rel_err < 2e-3, `doppler_recede_rel_err=${row.doppler_recede_rel_err}`)
+    assert(
+      Math.abs(row.doppler_approach_meas * row.doppler_recede_meas - 1) < 2e-3,
+      `Doppler reciprocity product=${row.doppler_approach_meas * row.doppler_recede_meas}`,
+    )
+    assert(
+      row.length_contraction_rel_err < 0.05,
+      `real-space length_contraction_rel_err=${row.length_contraction_rel_err} at v=${row.v_target} dir=${row.dir}`,
+    )
     assert(row.momentum_contraction_rel_err < 5e-3, `momentum_contraction_rel_err=${row.momentum_contraction_rel_err}`)
     assert(row.energy_rel_drift < 1e-6, `energy_rel_drift=${row.energy_rel_drift}`)
-    if (parsed.mode === 'full') {
-      assert(
-        row.length_contraction_rel_err < 0.12,
-        `full-mode real-space length_contraction_rel_err=${row.length_contraction_rel_err} at v=${row.v_target}`,
-      )
-    }
+    assert(row.noether_charge_rel_drift < 1e-12, `noether_charge_rel_drift=${row.noether_charge_rel_drift}`)
+    assert(
+      row.nyquist_boundary_power_ratio < nyquistTol,
+      `nyquist_boundary_power_ratio=${row.nyquist_boundary_power_ratio} >= ${nyquistTol}`,
+    )
+    maxVLiveErr = Math.max(maxVLiveErr, row.v_live_err)
     maxTimeDilErr = Math.max(maxTimeDilErr, row.time_dilation_rel_err)
     maxDopplerErr = Math.max(maxDopplerErr, row.doppler_approach_rel_err, row.doppler_recede_rel_err)
+    maxLenContractErr = Math.max(maxLenContractErr, row.length_contraction_rel_err)
     maxMomContractErr = Math.max(maxMomContractErr, row.momentum_contraction_rel_err)
     maxEnergyDrift = Math.max(maxEnergyDrift, row.energy_rel_drift)
+    maxNoetherQDrift = Math.max(maxNoetherQDrift, row.noether_charge_rel_drift)
     const list = byDir.get(row.dir) ?? []
     list.push(row.length_contraction_ratio)
     byDir.set(row.dir, list)
@@ -944,7 +996,31 @@ function gate7AuditRustArtifact(opts: CliOptions): void {
     `causal pair mismatch: ${s.causal_pairs_unboosted} vs ${s.causal_pairs_boosted}`,
   )
   assert(s.max_interval_drift < 1e-11, `max_interval_drift=${s.max_interval_drift}`)
+  assert(
+    s.n_only_boosted + s.n_only_unboosted > 0,
+    `disjoint symmetric difference must be nonempty: ${s.n_only_boosted}, ${s.n_only_unboosted}`,
+  )
+  assert(
+    s.boosted_diamond_count - s.unboosted_diamond_count ===
+      s.n_only_boosted - s.n_only_unboosted,
+    `disjoint difference count identity failed`,
+  )
+  const expectedDisjointZ =
+    Math.abs(s.n_only_boosted - s.n_only_unboosted) /
+    Math.sqrt(s.n_only_boosted + s.n_only_unboosted)
+  assert(
+    Math.abs(s.count_z_score - expectedDisjointZ) < 1e-11,
+    `count_z_score=${s.count_z_score} does not match disjoint-difference z=${expectedDisjointZ}`,
+  )
+  const expectedZVsMean =
+    (s.boosted_diamond_count - s.expected_diamond_count) /
+    Math.sqrt(s.expected_diamond_count)
+  assert(
+    Math.abs(s.z_vs_expected - expectedZVsMean) < 1e-11,
+    `z_vs_expected=${s.z_vs_expected} does not match (n_bst - E)/sqrt(E)=${expectedZVsMean}`,
+  )
   assert(s.count_z_score < 3.5, `count_z_score=${s.count_z_score}`)
+  assert(Math.abs(s.z_vs_expected) < 3.5, `z_vs_expected=${s.z_vs_expected}`)
   assert(s.chi2_p_value > 0.05, `chi2_p_value=${s.chi2_p_value} <= 0.05`)
   assert(s.ks_p_value > 0.05, `ks_p_value=${s.ks_p_value} <= 0.05`)
 
@@ -953,7 +1029,7 @@ function gate7AuditRustArtifact(opts: CliOptions): void {
     'Tier A/B',
     `Fail-closed audit of Rust benchmark artifact (mode=${parsed.mode}, L=${parsed.grid_l}, N=${parsed.sprinkling_points})`,
     true,
-    `slopes SymD4=${d.sym_d4_omega_err_slope.toFixed(3)}/D4=${d.d4_unimp_omega_err_slope.toFixed(3)}/Z4=${d.z4_omega_err_slope.toFixed(3)}/comm=${p.sym_d4_commutator_slope.toFixed(3)}; max_tdil_err=${maxTimeDilErr.toExponential(2)} (<2e-3), max_doppler_err=${maxDopplerErr.toExponential(2)}, max_mom_contract_err=${maxMomContractErr.toExponential(2)}, max_E_drift=${maxEnergyDrift.toExponential(2)} (<1e-6); sprinkling flips=${s.causal_relation_flips}, chi2_p=${s.chi2_p_value.toFixed(3)}, ks_p=${s.ks_p_value.toFixed(3)}`,
+    `slopes SymD4=${d.sym_d4_omega_err_slope.toFixed(3)}/D4=${d.d4_unimp_omega_err_slope.toFixed(3)}/Z4=${d.z4_omega_err_slope.toFixed(3)}/comm=${p.sym_d4_commutator_slope.toFixed(3)} stencil_fft_err=${d.stencil_fft_equivalence_err.toExponential(1)}; max_v_live_err=${maxVLiveErr.toExponential(2)}, max_tdil_err=${maxTimeDilErr.toExponential(2)} (<2e-3), max_doppler_err=${maxDopplerErr.toExponential(2)}, max_len_err=${maxLenContractErr.toExponential(2)}, max_mom_err=${maxMomContractErr.toExponential(2)}, max_E_drift=${maxEnergyDrift.toExponential(2)}, max_Q_drift=${maxNoetherQDrift.toExponential(2)} (<1e-12); sprinkling flips=${s.causal_relation_flips}, disjoint_z=${s.count_z_score.toFixed(3)}, z_exp=${s.z_vs_expected.toFixed(3)}, chi2_p=${s.chi2_p_value.toFixed(3)}, ks_p=${s.ks_p_value.toFixed(3)}`,
     t0,
   )
 }

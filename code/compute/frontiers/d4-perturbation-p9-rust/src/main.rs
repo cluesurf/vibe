@@ -604,8 +604,8 @@ struct BfEvalResult {
     pi_adj_raw: f64,
     b_lat_k: f64,
     pi_adj_ir_sub: f64, // pi_adj_raw + (11/3) * b_lat_k
-    c_adj_from_f0: f64, // exact 1-loop adjoint coefficient c_adj(L) (in coordinate units)
-    c_wilson_n_coeff: f64, // k_p/2 + c_adj_from_f0 (in coordinate units)
+    c_adj_from_c0: f64, // exact 1-loop adjoint coefficient c_adj(L) (in coordinate units, from C_0 = F_0 - gamma_E)
+    c_wilson_n_coeff: f64, // k_p/2 + c_adj_from_c0 (in coordinate units)
     elapsed_ms: f64,
 }
 
@@ -619,7 +619,7 @@ fn integrate_bf_parallel(
     spec: &LatticeSpec,
     n: usize,
     kappa: f64,
-    f0_coord: f64,
+    c0_coord: f64,
     num_threads: usize,
 ) -> BfEvalResult {
     assert!(n >= 4 && n % 2 == 0);
@@ -691,18 +691,18 @@ fn integrate_bf_parallel(
     let b_lat_k = (tot_sb / n4) / spec.v_cell;
     // IR-finite combination:
     // pi_adj_ir_sub = Pi_lat^adj(k)/N + (11/3) * B_L^{coord}(k)
-    // As k -> 0:
+    // As k -> 0 (with C_0 = F_0 - gamma_E):
     //   Pi_lat^adj(k)/N = (11/(48 pi^2)) ln(k^2) - 67/(144 pi^2) - c_adj(L)
-    //   (11/3) B_L^{coord}(k) = (11/(48 pi^2)) (-ln(k^2) + F_0^{coord}(L) + 2)
+    //   (11/3) B_L^{coord}(k) = (11/(48 pi^2)) (-ln(k^2) + C_0^{coord}(L) + 2)
     // Sum:
-    //   pi_adj_ir_sub -> (11/(48 pi^2)) * (F_0^{coord}(L) + 2) - 67/(144 pi^2) - c_adj(L)
+    //   pi_adj_ir_sub -> (11/(48 pi^2)) * (C_0^{coord}(L) + 2) - 67/(144 pi^2) - c_adj(L)
     // Therefore:
-    //   c_adj(L) = (11/(48 pi^2)) * (F_0^{coord}(L) + 2) - 67/(144 pi^2) - pi_adj_ir_sub
+    //   c_adj(L) = (11/(48 pi^2)) * (C_0^{coord}(L) + 2) - 67/(144 pi^2) - pi_adj_ir_sub
     let pi_adj_ir_sub = pi_adj_raw + (11.0 / 3.0) * b_lat_k;
-    let c_adj_from_f0 = (11.0 / (48.0 * PI * PI)) * (f0_coord + 2.0)
+    let c_adj_from_c0 = (11.0 / (48.0 * PI * PI)) * (c0_coord + 2.0)
         - 67.0 / (144.0 * PI * PI)
         - pi_adj_ir_sub;
-    let c_wilson_n_coeff = 0.5 * spec.k_p_exact + c_adj_from_f0;
+    let c_wilson_n_coeff = 0.5 * spec.k_p_exact + c_adj_from_c0;
 
     BfEvalResult {
         n,
@@ -711,7 +711,7 @@ fn integrate_bf_parallel(
         pi_adj_raw,
         b_lat_k,
         pi_adj_ir_sub,
-        c_adj_from_f0,
+        c_adj_from_c0,
         c_wilson_n_coeff,
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
@@ -722,7 +722,7 @@ fn integrate_bf_parallel(
 ///   (gt - gb) - 2 (ght - ghb) == d^2/dp_0^2 [ ln det M_0(p) - 2 ln G_0(p) ]
 /// must hold pointwise to machine/stencil precision (and its BZ integral vanishes identically
 /// in the continuum / for any IR-regulated mass m^2 > 0).
-fn check_k0_gauge_invariance(spec: &LatticeSpec, _n: usize, _num_threads: usize) -> f64 {
+fn check_k0_gauge_invariance(spec: &LatticeSpec) -> f64 {
     let bg = precompute_bg(spec, [0.0; 4]);
     let test_ps = [
         [0.41, -0.73, 1.17, 0.49],
@@ -795,7 +795,7 @@ fn check_bf_symmetry_direct(spec: &LatticeSpec, n: usize, kappa: f64) -> f64 {
         }
     }
     let direct_pi = 0.5 * (sum_dw / (n as f64).powi(4)) / bg.c_cl;
-    let sym = integrate_bf_parallel(spec, n, kappa, F0_Z4_REF, 2);
+    let sym = integrate_bf_parallel(spec, n, kappa, C0_Z4_REF, 2);
     (direct_pi - sym.pi_adj_raw).abs()
 }
 
@@ -1343,7 +1343,8 @@ fn parse_args() -> Result<(String, Option<String>), String> {
             }
         }
     }
-    let resolved_mode = mode.unwrap_or_else(|| "smoke".to_string());
+    let resolved_mode =
+        mode.ok_or_else(|| "missing required --mode <smoke|full> flag".to_string())?;
     Ok((resolved_mode, out_path))
 }
 
@@ -1375,8 +1376,8 @@ fn main() {
         d4_equip_err
     );
 
-    let k0_err_z4 = check_k0_gauge_invariance(&z4, 8, threads);
-    let k0_err_d4 = check_k0_gauge_invariance(&d4, 8, threads);
+    let k0_err_z4 = check_k0_gauge_invariance(&z4);
+    let k0_err_d4 = check_k0_gauge_invariance(&d4);
     assert!(
         k0_err_z4 < 1e-8 && k0_err_d4 < 1e-8,
         "k=0 Ward gauge invariance failed: z4={}, d4={}",
@@ -1480,8 +1481,8 @@ fn main() {
                     integrate_bf_parallel(&d4, n, kap, c0_d4_coord, threads),
                 )
             };
-            z_n_pts.push((1.0 / ((n * n) as f64), rz.c_adj_from_f0));
-            d_n_pts.push((1.0 / ((n * n) as f64), rd.c_adj_from_f0));
+            z_n_pts.push((1.0 / ((n * n) as f64), rz.c_adj_from_c0));
+            d_n_pts.push((1.0 / ((n * n) as f64), rd.c_adj_from_c0));
             last_z = Some(rz);
             last_d = Some(rd);
         }
@@ -1492,10 +1493,10 @@ fn main() {
         d4_kappa_pts.push((kap * kap, c_adj_d_ninf));
 
         let mut rz_fin = last_z.unwrap();
-        rz_fin.c_adj_from_f0 = c_adj_z_ninf;
+        rz_fin.c_adj_from_c0 = c_adj_z_ninf;
         rz_fin.c_wilson_n_coeff = 0.5 * z4.k_p_exact + c_adj_z_ninf;
         let mut rd_fin = last_d.unwrap();
-        rd_fin.c_adj_from_f0 = c_adj_d_ninf;
+        rd_fin.c_adj_from_c0 = c_adj_d_ninf;
         rd_fin.c_wilson_n_coeff = 0.5 * d4.k_p_exact + c_adj_d_ninf;
         z4_kappa_rows.push(rz_fin);
         d4_kappa_rows.push(rd_fin);
@@ -1509,9 +1510,9 @@ fn main() {
     // Under a_L -> lambda * a_L: Lambda_MS / Lambda_L -> lambda * (Lambda_MS / Lambda_L),
     // so c_1 -> c_1 + 2 b_0 ln(lambda) = c_1 + (11 N / (24 pi^2)) ln(lambda).
     // For V_cell = 1: lambda = 2^{1/4} => shift in c_adj is +(11 / (96 pi^2)) ln(2).
-    // Wait: check carefully! Since c_adj_from_f0 = +(11/(48 pi^2)) F_0^{coord} - ...,
-    // and F_0^{vol=1} = F_0^{coord} + (1/2) ln(2), shifting a_coord -> a_vol1 shifts
-    // c_adj by +(11/(96 pi^2)) ln(2)!
+    // Since c_adj_from_c0 = +(11/(48 pi^2)) (C_0^{coord} + 2) - ... where C_0 = F_0 - gamma_E,
+    // and C_0^{vol=1} = C_0^{coord} + (1/2) ln(2), shifting a_coord -> a_vol1 shifts
+    // c_adj by +(11/(96 pi^2)) ln(2).
     let shift_coord_to_vol1 = (11.0 / (96.0 * PI * PI)) * LN_2;
     let c_adj_d4_vol1_extrap = c_adj_d4_coord_extrap + shift_coord_to_vol1;
 
@@ -1785,7 +1786,7 @@ fn main() {
         let comma = if i + 1 < z4_grid_sweep.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"n\": {}, \"kappa\": {:.6}, \"c_cl\": {:.10}, \"pi_adj_raw\": {:.10}, \"b_lat_k\": {:.10}, \"pi_adj_ir_sub\": {:.10}, \"c_adj\": {:.10}, \"c_n_wilson\": {:.10}, \"elapsed_ms\": {:.3}}}{}\n",
-            r.n, r.kappa, r.c_cl, r.pi_adj_raw, r.b_lat_k, r.pi_adj_ir_sub, r.c_adj_from_f0, r.c_wilson_n_coeff, r.elapsed_ms, comma
+            r.n, r.kappa, r.c_cl, r.pi_adj_raw, r.b_lat_k, r.pi_adj_ir_sub, r.c_adj_from_c0, r.c_wilson_n_coeff, r.elapsed_ms, comma
         ));
     }
     json.push_str("    ],\n");
@@ -1794,7 +1795,7 @@ fn main() {
         let comma = if i + 1 < d4_grid_sweep.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"n\": {}, \"kappa\": {:.6}, \"c_cl\": {:.10}, \"pi_adj_raw\": {:.10}, \"b_lat_k\": {:.10}, \"pi_adj_ir_sub\": {:.10}, \"c_adj_coord\": {:.10}, \"c_n_wilson_coord\": {:.10}, \"elapsed_ms\": {:.3}}}{}\n",
-            r.n, r.kappa, r.c_cl, r.pi_adj_raw, r.b_lat_k, r.pi_adj_ir_sub, r.c_adj_from_f0, r.c_wilson_n_coeff, r.elapsed_ms, comma
+            r.n, r.kappa, r.c_cl, r.pi_adj_raw, r.b_lat_k, r.pi_adj_ir_sub, r.c_adj_from_c0, r.c_wilson_n_coeff, r.elapsed_ms, comma
         ));
     }
     json.push_str("    ]\n");
@@ -1807,7 +1808,7 @@ fn main() {
         let comma = if i + 1 < z4_kappa_rows.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"kappa\": {:.6}, \"c_adj\": {:.10}, \"c_n_wilson\": {:.10}}}{}\n",
-            r.kappa, r.c_adj_from_f0, r.c_wilson_n_coeff, comma
+            r.kappa, r.c_adj_from_c0, r.c_wilson_n_coeff, comma
         ));
     }
     json.push_str("    ],\n");
@@ -1816,7 +1817,7 @@ fn main() {
         let comma = if i + 1 < d4_kappa_rows.len() { "," } else { "" };
         json.push_str(&format!(
             "      {{\"kappa\": {:.6}, \"c_adj_coord\": {:.10}, \"c_n_wilson_coord\": {:.10}}}{}\n",
-            r.kappa, r.c_adj_from_f0, r.c_wilson_n_coeff, comma
+            r.kappa, r.c_adj_from_c0, r.c_wilson_n_coeff, comma
         ));
     }
     json.push_str("    ],\n");

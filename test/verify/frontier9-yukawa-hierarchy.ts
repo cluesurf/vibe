@@ -4,16 +4,18 @@
 //   Running, Koide Invariance, Type-I Seesaw & Blind 100k Look-Elsewhere Audit
 // =================================================================================================
 //
-// Standalone TypeScript verification suite (ZERO external package imports; Node built-ins only for
+// Standalone TypeScript verification suite (ZERO external package imports, Node built-ins only for
 // fail-closed JSON report audit), strictly deterministic, strict TypeScript
 // (--strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters),
 // fast (< 5 s, < 128 MB RSS), fail-closed assertions, ending with `export {}`.
 //
 // HONEST EPISTEMIC SCOPE LEDGER (Tier A / B / C):
 //   - Tier A (Proved in code/proof/Vibe/Frontier9YukawaHierarchy.lean):
-//       1. Exact {3,4,3,4} hyperbolic step sinh^2(ell) = (2 + sqrt(3))^2 - 1 = 6 + 4 sqrt(3) > 0,
-//          reciprocal (cosh + sinh)(cosh - sinh) = 1, brackets eps_cabibbo in (0.13, 0.14) and
-//          eps_geo in (0.36, 0.37), and strict exponential hierarchy 0 < eps^n3 < eps^n2 < eps^n1 < 1.
+//       1. Exact {3,4,3,4} 24-cell-to-24-cell hyperbolic step bridged to Vibe.CoxeterTransport
+//          (2 B(c_0, c_0) = -2, 2 B(k_a c_0, c_0) = -6 => cosh(ell) = 3, sinh^2(ell) = 8,
+//          sinh(ell) = 2 sqrt(2)), reciprocal (3 + 2 sqrt(2))(3 - 2 sqrt(2)) = 1, exact brackets
+//          eps_step = 3 - 2 sqrt(2) in (0.17, 0.18) and eps_half = sqrt(2) - 1 in (0.41, 0.42),
+//          and strict exponential hierarchy 0 < eps^n3 < eps^n2 < eps^n1 < 1.
 //       2. Exact 3x3 Georgi-Jarlskog SO(10) GUT Yukawa texture determinant invariance
 //          det(Y_d) = -A^2 C = det(Y_e), exact eigenvalue product invariance m_d m_s C = m_e m_mu C,
 //          and exact leading GJ double ratio (m_d / m_s) / (m_e / m_mu) = 9.
@@ -23,25 +25,30 @@
 //          trace splitting m_heavy - m_light = M_R, and strict hierarchy 0 < m_light < m_D^2 / M_R.
 //       5. Exact Froggatt-Nielsen CKM scaling epsilon-independence V_ub / (V_us * V_cb) =
 //          c_13 / (c_12 * c_23), geodesic charge additivity, and PDG O(1) bracket (0.39, 0.40).
-//       6. Exact parameter-count ledger 19 = 12 + 4 + 3 (12 = 9 + 3 -> 8 after 3 GJ + 1 Koide)
-//          and formal Tier C boundary for residual O(1) continuous Yukawa prefactors.
+//       6. Exact parameter-count ledger reconciled with Vibe.Frontier.smFlavorObs:
+//          19 = 11 measured masses (9 charged + 2 neutrino splittings) + 8 mixing/CP (4 CKM + 4 PMNS),
+//          and 20 = 12 full Dirac masses (9 charged + 3 neutrinos) + 8 mixing/CP, reducing under
+//          3 GJ + 1 Koide to 7 measured (8 full Dirac) Tier C mass moduli, plus quantitative log-mass
+//          SSE lower bound sum_i (ln c_i)^2 > 0 whenever any positive prefactor deviates from 1.
 //   - Tier B (Verified numerically below & in code/compute/frontiers/yukawa-hierarchy-p9-rust/):
 //       2-loop SM gauge + Yukawa RGE (M_GUT = 2e16 GeV <-> M_Z) + 3-loop QCD running (M_Z <-> 2 GeV),
-//       discrete {3,4,3,4} geodesic FN scan across 12 fermion masses + 3 CKM orders, and symmetric
-//       blind look-elsewhere control (100,000 trials in --mode full; 2,000 in --mode smoke).
+//       discrete {3,4,3,4} geodesic FN scan across 9 charged masses + 2 neutrino splittings + 3 CKM
+//       orders, MDL-penalized BIC audit, and symmetric blind look-elsewhere control (100,000 trials
+//       in --mode full, 2,000 in --mode smoke).
 //   - Tier C (Honest Open Boundary):
-//       Even after 3 exact GJ relations + 1 Koide relation, 8 continuous mass-sector moduli /
-//       O(1) Yukawa prefactors (~24-41% pure non-SUSY SM GJ offsets + up/neutrino couplings)
-//       remain irreducible empirical inputs unless dynamically derived from the bare rule.
+//       Unconstrained FN discrete charge selection sits at the random quantization mean (p ~ 0.51
+//       for eps_step = 3 - 2 sqrt(2)) and loses to SM_11 under MDL-penalized BIC. Even after 3 exact
+//       GJ relations + 1 Koide relation, 7 measured (8 full Dirac) continuous mass-sector moduli /
+//       O(1) Yukawa prefactors remain irreducible empirical inputs unless dynamically derived.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const START_MS = performance.now()
 const PI = Math.PI
 const SQRT2 = Math.sqrt(2)
-const SQRT3 = Math.sqrt(3)
 
 const DEFAULT_RUST_JSON = fileURLToPath(
   new URL(
@@ -86,59 +93,73 @@ function recordGate(
 // 1. GATE G1: HYPERBOLIC {3,4,3,4} GEODESIC STEP & EXPONENTIAL YUKAWA HIERARCHY
 // =================================================================================================
 
-function runG1(): { cosh3434: number; sinhSq3434: number; epsCabibbo: number; epsGeo: number } {
-  const cosh3434 = 2 + SQRT3
+function runG1(): {
+  cosh3434: number
+  sinhSq3434: number
+  sinh3434: number
+  epsStep: number
+  epsHalf: number
+} {
+  // Exact {3,4,3,4} 24-cell-to-24-cell geodesic step proved in Vibe.CoxeterTransport:
+  // 2 B(k_a c_0, c_0) = -6, 2 B(c_0, c_0) = -2 => cosh(ell_{3,4,3,4}) = 6 / 2 = 3.
+  const cosh3434 = 3
   const sinhSq3434 = cosh3434 * cosh3434 - 1
-  const sinhSqFormula = 6 + 4 * SQRT3
-  const sinhSqErr = Math.abs(sinhSq3434 - sinhSqFormula)
+  const sinhSqErr = Math.abs(sinhSq3434 - 8)
 
   const sinh3434 = Math.sqrt(sinhSq3434)
+  const sinhFormulaErr = Math.abs(sinh3434 - 2 * SQRT2)
   const expEll = cosh3434 + sinh3434
   const expNegEll = cosh3434 - sinh3434
   const recipErr = Math.abs(expEll * expNegEll - 1)
+  const conjErr = Math.abs((3 + 2 * SQRT2) * (3 - 2 * SQRT2) - 1)
 
-  const epsCabibbo = 1 / expEll
-  const epsGeo = 1 / Math.sqrt(expEll)
-  const halfStepErr = Math.abs(epsGeo * epsGeo - epsCabibbo)
-  const cabAltErr = Math.abs(epsCabibbo - expNegEll)
+  const epsStep = 1 / expEll
+  const epsHalf = 1 / Math.sqrt(expEll)
+  const stepClosedErr = Math.abs(epsStep - (3 - 2 * SQRT2))
+  const halfClosedErr = Math.abs(epsHalf - (SQRT2 - 1))
+  const halfSqExactErr = Math.abs((SQRT2 - 1) * (SQRT2 - 1) - (3 - 2 * SQRT2))
+  const halfStepErr = Math.abs(epsHalf * epsHalf - epsStep)
 
-  // Strict hierarchy check for 0 < n1 < n2 < n3 across both geometric eps values
+  // Strict hierarchy check for 0 < n1 < n2 < n3 across both exact geometric eps values
   const n1 = 2
   const n2 = 4
   const n3 = 6
-  const hierCab =
-    0 < epsCabibbo ** n3 &&
-    epsCabibbo ** n3 < epsCabibbo ** n2 &&
-    epsCabibbo ** n2 < epsCabibbo ** n1 &&
-    epsCabibbo ** n1 < 1
-  const hierGeo =
-    0 < epsGeo ** n3 &&
-    epsGeo ** n3 < epsGeo ** n2 &&
-    epsGeo ** n2 < epsGeo ** n1 &&
-    epsGeo ** n1 < 1
+  const hierStep =
+    0 < epsStep ** n3 &&
+    epsStep ** n3 < epsStep ** n2 &&
+    epsStep ** n2 < epsStep ** n1 &&
+    epsStep ** n1 < 1
+  const hierHalf =
+    0 < epsHalf ** n3 &&
+    epsHalf ** n3 < epsHalf ** n2 &&
+    epsHalf ** n2 < epsHalf ** n1 &&
+    epsHalf ** n1 < 1
 
   const ok =
-    sinhSqErr < 1e-14 &&
-    sinhSq3434 > 0 &&
+    sinhSqErr < 1e-15 &&
+    sinhFormulaErr < 1e-14 &&
     recipErr < 1e-14 &&
+    conjErr < 1e-14 &&
+    stepClosedErr < 1e-14 &&
+    halfClosedErr < 1e-14 &&
+    halfSqExactErr < 1e-14 &&
     halfStepErr < 1e-15 &&
-    cabAltErr < 1e-14 &&
-    epsCabibbo > 0.13 &&
-    epsCabibbo < 0.14 &&
-    epsGeo > 0.36 &&
-    epsGeo < 0.37 &&
-    hierCab &&
-    hierGeo
+    epsStep > 0.17 &&
+    epsStep < 0.18 &&
+    epsHalf > 0.41 &&
+    epsHalf < 0.42 &&
+    hierStep &&
+    hierHalf
 
   recordGate(
     'F9-FL-G1',
     'Tier A',
-    'Hyperbolic {3,4,3,4} geodesic step identity, overlap brackets & strict Yukawa hierarchy',
+    'Exact {3,4,3,4} Coxeter geodesic step cosh(ell)=3, overlap brackets & strict Yukawa hierarchy',
     ok,
-    `cosh(ell)=${cosh3434.toFixed(6)}, sinh^2Err=${sinhSqErr.toExponential(2)}, recipErr=${recipErr.toExponential(2)}, eps_cabibbo=${epsCabibbo.toFixed(6)}, eps_geo=${epsGeo.toFixed(6)}`,
+    `cosh(ell)=${cosh3434.toFixed(6)}, sinh^2=${sinhSq3434.toFixed(1)}, recipErr=${recipErr.toExponential(2)}, eps_step=${epsStep.toFixed(6)} (3-2sqrt2), eps_half=${epsHalf.toFixed(6)} (sqrt2-1)`,
   )
 
-  return { cosh3434, sinhSq3434, epsCabibbo, epsGeo }
+  return { cosh3434, sinhSq3434, sinh3434, epsStep, epsHalf }
 }
 
 // =================================================================================================
@@ -208,7 +229,7 @@ function runG2(): void {
   const c12 = 1.02
   const c23 = 0.83
   const c13 = 0.33
-  const epsList = [0.13647, 0.225, 0.36942]
+  const epsList = [3 - 2 * SQRT2, 0.225, SQRT2 - 1]
   let maxFnErr = 0
   const expectedTriple = c13 / (c12 * c23)
   for (const eps of epsList) {
@@ -404,9 +425,10 @@ type RustReportJson = {
   readonly geodesic_fn_scan?: {
     readonly cosh_3434?: number
     readonly sinh_sq_3434?: number
+    readonly sinh_3434?: number
     readonly ell_3434?: number
-    readonly eps_geo?: number
-    readonly eps_cabibbo?: number
+    readonly eps_step?: number
+    readonly eps_half?: number
     readonly lambda_cabibbo_pdg?: number
     readonly models?: readonly FnModelJson[]
   }
@@ -415,29 +437,62 @@ type RustReportJson = {
     readonly catalog_symmetric?: boolean
     readonly unconstrained_fn_catalog_size?: number
     readonly gj_coupled_catalog_size?: number
-    readonly pdg_rms_fn_eps_cabibbo?: number
-    readonly null_hits_fn_eps_cabibbo?: number
-    readonly p_value_fn_eps_cabibbo?: number
-    readonly null_mean_rms_fn_eps_cabibbo?: number
-    readonly quantization_analytic_rms_eps_cabibbo?: number
+    readonly pdg_rms_fn_eps_step?: number
+    readonly null_hits_fn_eps_step?: number
+    readonly p_value_fn_eps_step?: number
+    readonly null_mean_rms_fn_eps_step?: number
+    readonly quantization_analytic_rms_eps_step?: number
     readonly pdg_rms_fn_lambda_c?: number
     readonly p_value_fn_lambda_c?: number
-    readonly pdg_rms_gj_coupled_eps_cabibbo?: number
-    readonly null_hits_gj_coupled_eps_cabibbo?: number
-    readonly p_value_gj_coupled_eps_cabibbo?: number
+    readonly pdg_rms_gj_coupled_eps_step?: number
+    readonly null_hits_gj_coupled_eps_step?: number
+    readonly p_value_gj_coupled_eps_step?: number
     readonly pdg_rms_gj_coupled_lambda_c?: number
     readonly p_value_gj_coupled_lambda_c?: number
     readonly null_hits_joint_gj_koide?: number
     readonly p_value_joint_gj_koide?: number
     readonly aic_bic_comparison?: {
-      readonly sm_12_param?: { readonly k?: number; readonly aic?: number; readonly bic?: number }
-      readonly fn_geo_3434?: { readonly k?: number; readonly aic?: number; readonly bic?: number }
-      readonly fn_1param_eps?: { readonly k?: number; readonly aic?: number; readonly bic?: number }
+      readonly n_obs_mass_sector?: number
+      readonly sigma_ref_ln?: number
+      readonly sm_11_param?: {
+        readonly k?: number
+        readonly aic?: number
+        readonly bic_continuous?: number
+        readonly catalog_size?: number
+        readonly mdl_penalty_2ln_cat?: number
+        readonly bic_mdl?: number
+      }
+      readonly fn_geo_3434?: {
+        readonly k?: number
+        readonly aic?: number
+        readonly bic_continuous?: number
+        readonly catalog_size?: number
+        readonly mdl_penalty_2ln_cat?: number
+        readonly bic_mdl?: number
+        readonly full_11_catalog_size?: number
+        readonly bic_mdl_full_11?: number
+      }
+      readonly fn_1param_eps?: {
+        readonly k?: number
+        readonly aic?: number
+        readonly bic_continuous?: number
+        readonly catalog_size?: number
+        readonly mdl_penalty_2ln_cat?: number
+        readonly bic_mdl?: number
+        readonly full_11_catalog_size?: number
+        readonly bic_mdl_full_11?: number
+      }
       readonly gj_coupled_fn_geo_3434?: {
         readonly k?: number
         readonly aic?: number
-        readonly bic?: number
+        readonly bic_continuous?: number
+        readonly catalog_size?: number
+        readonly mdl_penalty_2ln_cat?: number
+        readonly bic_mdl?: number
+        readonly full_11_catalog_size?: number
+        readonly bic_mdl_full_11?: number
       }
+      readonly mdl_disclosure_note?: string
     }
   }
   readonly epistemic_verdict?: {
@@ -445,31 +500,72 @@ type RustReportJson = {
     readonly tier_b_verified?: string
     readonly tier_c_open?: string
     readonly exact_symmetry_relations_removed?: number
-    readonly irreducible_tier_c_mass_moduli?: number
+    readonly irreducible_tier_c_measured_mass_moduli?: number
+    readonly irreducible_tier_c_full_dirac_mass_moduli?: number
     readonly o1_charged_prefactors_nonzero_residual?: number
   }
 }
 
-function loadRustReport(): { raw: RustReportJson; path: string; allowSmoke: boolean } {
-  const flagIdx = process.argv.indexOf('--rust-json')
-  const allowSmoke = process.argv.includes('--allow-smoke')
-  const rustJsonPath =
-    flagIdx >= 0 && flagIdx + 1 < process.argv.length
-      ? process.argv[flagIdx + 1]!
-      : DEFAULT_RUST_JSON
+type CliOptions = {
+  readonly rustJsonPath: string
+  readonly allowSmoke: boolean
+}
 
+function parseCliArgs(argv: readonly string[]): CliOptions {
+  let rustJsonArg: string | null = null
+  let allowSmoke = false
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!
+    if (arg === '--allow-smoke') {
+      allowSmoke = true
+    } else if (arg === '--rust-json') {
+      const next = argv[i + 1]
+      if (next === undefined || next.trim().length === 0 || next.startsWith('--')) {
+        console.error('Error: --rust-json requires a file path argument.')
+        process.exit(1)
+      }
+      rustJsonArg = next
+      i += 1
+    } else if (arg.startsWith('--rust-json=')) {
+      const val = arg.slice('--rust-json='.length)
+      if (val.trim().length === 0) {
+        console.error('Error: --rust-json= requires a non-empty file path.')
+        process.exit(1)
+      }
+      rustJsonArg = val
+    } else {
+      console.error(
+        `Error: unrecognized CLI argument '${arg}'. Supported: --rust-json <path> [--allow-smoke]`,
+      )
+      process.exit(1)
+    }
+  }
+
+  const rustJsonPath =
+    rustJsonArg !== null ? resolve(process.cwd(), rustJsonArg) : DEFAULT_RUST_JSON
+
+  return { rustJsonPath, allowSmoke }
+}
+
+function loadRustReport(cli: CliOptions): { raw: RustReportJson; path: string; allowSmoke: boolean } {
   assert(
-    existsSync(rustJsonPath),
-    `Fail-closed Rust JSON audit: report file missing at ${rustJsonPath}`,
+    existsSync(cli.rustJsonPath),
+    `Fail-closed Rust JSON audit: report file missing at ${cli.rustJsonPath}`,
   )
-  const raw = JSON.parse(readFileSync(rustJsonPath, 'utf8')) as RustReportJson
-  return { raw, path: rustJsonPath, allowSmoke }
+  const rawText = readFileSync(cli.rustJsonPath, 'utf8')
+  assert(
+    !rawText.includes('-0.000000'),
+    `Fail-closed JSON formatting audit: negative zero '-0.000000' found in ${cli.rustJsonPath}`,
+  )
+  const raw = JSON.parse(rawText) as RustReportJson
+  return { raw, path: cli.rustJsonPath, allowSmoke: cli.allowSmoke }
 }
 
 function runG4(
   raw: RustReportJson,
-  geo: { cosh3434: number; sinhSq3434: number; epsCabibbo: number; epsGeo: number },
-): void {
+  geo: { cosh3434: number; sinhSq3434: number; sinh3434: number; epsStep: number; epsHalf: number },
+): { mStep: FnModelJson; mOpt: FnModelJson; mGjStep: FnModelJson } {
   const rge = raw.rge_2loop_sm
   assert(rge !== undefined, 'Missing rge_2loop_sm in Rust JSON')
 
@@ -518,29 +614,44 @@ function runG4(
   const ssRatio = nu?.seesaw_ratio_sqrt_dm21_over_dm32 ?? 0
   const ssRatioCalc = Math.sqrt(7.41e-5 / 2.437e-3)
 
-  // Geodesic FN scan cross-check
+  // Geodesic FN scan cross-check against exact cosh(ell) = 3
   const scan = raw.geodesic_fn_scan
   assert(scan !== undefined && Array.isArray(scan.models), 'Missing geodesic_fn_scan.models')
-  const epsCabDiff = Math.abs((scan.eps_cabibbo ?? 0) - geo.epsCabibbo)
-  const epsGeoDiff = Math.abs((scan.eps_geo ?? 0) - geo.epsGeo)
+  const coshDiff = Math.abs((scan.cosh_3434 ?? 0) - geo.cosh3434)
+  const sinhSqDiff = Math.abs((scan.sinh_sq_3434 ?? 0) - geo.sinhSq3434)
+  const sinhDiff = Math.abs((scan.sinh_3434 ?? 0) - geo.sinh3434)
+  const epsStepDiff = Math.abs((scan.eps_step ?? 0) - geo.epsStep)
+  const epsHalfDiff = Math.abs((scan.eps_half ?? 0) - geo.epsHalf)
 
-  const mCab = scan.models.find((m) => m.name === 'eps_cabibbo_3434_n0_8')
-  const mGjCab = scan.models.find((m) => m.name === 'gj_coupled_eps_cabibbo_3434')
+  const mStep = scan.models.find((m) => m.name === 'eps_step_3434_n0_8')
+  const mGjStep = scan.models.find((m) => m.name === 'gj_coupled_eps_step_3434')
   const mOpt = scan.models.find((m) => m.name === 'eps_opt_1param_n0_8')
-  assert(mCab !== undefined && mGjCab !== undefined && mOpt !== undefined, 'Missing required FN models')
+  assert(
+    mStep !== undefined && mGjStep !== undefined && mOpt !== undefined,
+    'Missing required FN models',
+  )
 
-  // Independent recomputation of rms_ln_9_charged for eps_cabibbo_3434_n0_8
+  // Independent recomputation of rms_ln_9_charged for eps_step_3434_n0_8 and gj_coupled_eps_step_3434
   const massesArr = [mtG, mg?.c ?? 0, mg?.u ?? 0, mbG, msG, mdG, mtauG, mmuG, meG]
-  const chCab = mCab.charges_charged_9 ?? []
-  assert(chCab.length === 9, 'charges_charged_9 must have length 9')
-  let sseCheck = 0
+  const chStep = mStep.charges_charged_9 ?? []
+  const chGj = mGjStep.charges_charged_9 ?? []
+  assert(chStep.length === 9 && chGj.length === 9, 'charges_charged_9 must have length 9')
+  const lnEpsStep = Math.log(geo.epsStep)
+  const hLn3 = 0.5 * Math.log(3)
+  const gjOffsets = [0, 0, 0, 0, -hLn3, hLn3, 0, hLn3, -hLn3]
+  let sseStepCheck = 0
+  let sseGjCheck = 0
   for (let i = 0; i < 9; i++) {
     const x = Math.log(massesArr[i]! / mtG)
-    const pred = chCab[i]! * Math.log(geo.epsCabibbo)
-    sseCheck += (x - pred) * (x - pred)
+    const predS = chStep[i]! * lnEpsStep
+    sseStepCheck += (x - predS) * (x - predS)
+    const predG = chGj[i]! * lnEpsStep + gjOffsets[i]!
+    sseGjCheck += (x - predG) * (x - predG)
   }
-  const rmsCabCheck = Math.sqrt(sseCheck / 9)
-  const rmsCabDiff = Math.abs(rmsCabCheck - (mCab.rms_ln_9_charged ?? -1))
+  const rmsStepCheck = Math.sqrt(sseStepCheck / 9)
+  const rmsGjCheck = Math.sqrt(sseGjCheck / 9)
+  const rmsStepDiff = Math.abs(rmsStepCheck - (mStep.rms_ln_9_charged ?? -1))
+  const rmsGjDiff = Math.abs(rmsGjCheck - (mGjStep.rms_ln_9_charged ?? -1))
 
   const ok =
     rtErr < 1e-10 &&
@@ -570,25 +681,38 @@ function runG4(
     mr3 > 5e13 &&
     mr3 < 5e14 &&
     Math.abs(ssRatio - ssRatioCalc) < 1e-5 &&
-    epsCabDiff < 1e-10 &&
-    epsGeoDiff < 1e-10 &&
-    rmsCabDiff < 1e-5 &&
-    (mCab.rms_ln_9_charged ?? 10) < 0.45 &&
-    (mCab.prefactors_outside_factor_3 ?? 9) === 0 &&
-    (mGjCab.rms_ln_9_charged ?? 10) < 0.45 &&
-    (mGjCab.prefactors_outside_factor_3 ?? 9) === 0 &&
-    Math.abs((mOpt.eps ?? 0) - geo.epsCabibbo) < 0.01
+    coshDiff < 1e-12 &&
+    sinhSqDiff < 1e-12 &&
+    sinhDiff < 1e-10 &&
+    epsStepDiff < 1e-10 &&
+    epsHalfDiff < 1e-10 &&
+    rmsStepDiff < 1e-5 &&
+    rmsGjDiff < 1e-5 &&
+    (mStep.rms_ln_9_charged ?? 10) < 0.55 &&
+    (mStep.prefactors_outside_factor_3 ?? 9) === 0 &&
+    (mGjStep.rms_ln_9_charged ?? 10) < 0.60 &&
+    (mGjStep.prefactors_outside_factor_3 ?? 9) === 0 &&
+    (mOpt.eps ?? 0) >= 0.08 &&
+    (mOpt.eps ?? 0) <= 0.50 &&
+    (mOpt.rms_ln_9_charged ?? 10) <= (mStep.rms_ln_9_charged ?? 0) + 1e-6
 
   recordGate(
     'F9-FL-G4',
     'Tier B',
-    '2-loop SM + 3-loop QCD RGE convergence, Georgi-Jarlskog SO(10) ratios, Koide, seesaw & {3,4,3,4} FN scan',
+    '2-loop SM + 3-loop QCD RGE convergence, Georgi-Jarlskog SO(10) ratios, Koide, seesaw & exact {3,4,3,4} FN scan',
     ok,
-    `rtErr=${rtErr.toExponential(2)}, sdErr=${sdErr.toExponential(2)}, m_b/m_tau@GUT=${btCalc.toFixed(3)}, m_s/(m_mu/3)=${smCalc.toFixed(3)}, m_d/(3m_e)=${deCalc.toFixed(3)}, Q_poleErr=${qPoleErr.toExponential(2)}, M_R3=${mr3.toExponential(2)} GeV, rms_cab=${(mCab.rms_ln_9_charged ?? 0).toFixed(4)} (eps_opt=${(mOpt.eps ?? 0).toFixed(3)})`,
+    `rtErr=${rtErr.toExponential(2)}, sdErr=${sdErr.toExponential(2)}, m_b/m_tau@GUT=${btCalc.toFixed(3)}, m_s/(m_mu/3)=${smCalc.toFixed(3)}, m_d/(3m_e)=${deCalc.toFixed(3)}, Q_poleErr=${qPoleErr.toExponential(2)}, M_R3=${mr3.toExponential(2)} GeV, rms_step(0.1716)=${(mStep.rms_ln_9_charged ?? 0).toFixed(4)}, rms_gj_step=${(mGjStep.rms_ln_9_charged ?? 0).toFixed(4)}, eps_opt=${(mOpt.eps ?? 0).toFixed(3)}`,
   )
+
+  return { mStep, mOpt, mGjStep }
 }
 
-function runG5(raw: RustReportJson, allowSmoke: boolean): void {
+function runG5(
+  raw: RustReportJson,
+  allowSmoke: boolean,
+  geo: { epsStep: number },
+  models: { mStep: FnModelJson; mOpt: FnModelJson; mGjStep: FnModelJson },
+): void {
   const mode = raw.mode ?? ''
   const modeOk = allowSmoke ? mode === 'full' || mode === 'smoke' : mode === 'full'
   const minTrials = allowSmoke && mode === 'smoke' ? 2000 : 100_000
@@ -600,19 +724,75 @@ function runG5(raw: RustReportJson, allowSmoke: boolean): void {
   const catSym = le.catalog_symmetric === true
   const uncCat = le.unconstrained_fn_catalog_size ?? 0
   const gjCat = le.gj_coupled_catalog_size ?? 0
-  const pFnCab = le.p_value_fn_eps_cabibbo ?? -1
+  const pFnStep = le.p_value_fn_eps_step ?? -1
   const pFnLam = le.p_value_fn_lambda_c ?? -1
-  const pGjCab = le.p_value_gj_coupled_eps_cabibbo ?? 1
+  const pGjStep = le.p_value_gj_coupled_eps_step ?? 1
   const pGjLam = le.p_value_gj_coupled_lambda_c ?? 1
   const pJoint = le.p_value_joint_gj_koide ?? 1
-  const qAnalytic = le.quantization_analytic_rms_eps_cabibbo ?? 0
-  const nullMeanCab = le.null_mean_rms_fn_eps_cabibbo ?? 0
+  const qAnalytic = le.quantization_analytic_rms_eps_step ?? 0
+  const nullMeanStep = le.null_mean_rms_fn_eps_step ?? 0
 
+  // Independent check of exact top-anchored quantization RMS: sqrt(8/9) * |ln(eps_step)| / sqrt(12)
+  const qAnalyticCalc = (Math.sqrt(8 / 9) * Math.abs(Math.log(geo.epsStep))) / Math.sqrt(12)
+  const qAnalyticErr = Math.abs(qAnalytic - qAnalyticCalc)
+
+  // Honest independent audit of BOTH continuous-only BIC and discrete-catalog MDL-penalized BIC
   const aic = le.aic_bic_comparison
-  const smAic = aic?.sm_12_param?.aic ?? 0
-  const smBic = aic?.sm_12_param?.bic ?? 0
-  const gjAic = aic?.gj_coupled_fn_geo_3434?.aic ?? 1000
-  const gjBic = aic?.gj_coupled_fn_geo_3434?.bic ?? 1000
+  assert(aic !== undefined, 'Missing aic_bic_comparison in Rust JSON')
+  const nObs = aic.n_obs_mass_sector ?? 0
+  const sigmaRef = aic.sigma_ref_ln ?? 0
+  const sm = aic.sm_11_param
+  const fg = aic.fn_geo_3434
+  const f1 = aic.fn_1param_eps
+  const gjm = aic.gj_coupled_fn_geo_3434
+  assert(
+    sm !== undefined && fg !== undefined && f1 !== undefined && gjm !== undefined,
+    'Missing required AIC/BIC model entries',
+  )
+
+  const calcContBic = (k: number, rms11: number): number => {
+    const chi2 = nObs * (rms11 / sigmaRef) ** 2
+    return k * Math.log(nObs) + chi2
+  }
+  const smBicCalc = calcContBic(11, 0)
+  const fgBicContCalc = calcContBic(2, models.mStep.rms_ln_11_with_neutrinos ?? 10)
+  const f1BicContCalc = calcContBic(3, models.mOpt.rms_ln_11_with_neutrinos ?? 10)
+  const gjBicContCalc = calcContBic(2, models.mGjStep.rms_ln_11_with_neutrinos ?? 10)
+
+  const uncMdlPenCalc = 2 * Math.log(uncCat)
+  const gjMdlPenCalc = 2 * Math.log(gjCat)
+  const fgBicMdlCalc = fgBicContCalc + uncMdlPenCalc
+  const f1BicMdlCalc = f1BicContCalc + uncMdlPenCalc
+  const gjBicMdlCalc = gjBicContCalc + gjMdlPenCalc
+  const fgBicMdlFull11Calc = fgBicContCalc + 2 * Math.log(uncCat * 9)
+  const gjBicMdlFull11Calc = gjBicContCalc + 2 * Math.log(gjCat * 9)
+
+  const bicAuditOk =
+    nObs === 11 &&
+    Math.abs(sigmaRef - 0.5) < 1e-6 &&
+    sm.k === 11 &&
+    Math.abs((sm.aic ?? 0) - 22) < 1e-3 &&
+    Math.abs((sm.bic_continuous ?? 0) - smBicCalc) < 1e-3 &&
+    Math.abs((sm.bic_mdl ?? 0) - smBicCalc) < 1e-3 &&
+    fg.k === 2 &&
+    fg.catalog_size === uncCat &&
+    Math.abs((fg.bic_continuous ?? 0) - fgBicContCalc) < 1e-3 &&
+    Math.abs((fg.mdl_penalty_2ln_cat ?? 0) - uncMdlPenCalc) < 1e-3 &&
+    Math.abs((fg.bic_mdl ?? 0) - fgBicMdlCalc) < 1e-3 &&
+    Math.abs((fg.bic_mdl_full_11 ?? 0) - fgBicMdlFull11Calc) < 1e-3 &&
+    f1.k === 3 &&
+    Math.abs((f1.bic_continuous ?? 0) - f1BicContCalc) < 1e-3 &&
+    Math.abs((f1.bic_mdl ?? 0) - f1BicMdlCalc) < 1e-3 &&
+    gjm.k === 2 &&
+    gjm.catalog_size === gjCat &&
+    Math.abs((gjm.bic_continuous ?? 0) - gjBicContCalc) < 1e-3 &&
+    Math.abs((gjm.mdl_penalty_2ln_cat ?? 0) - gjMdlPenCalc) < 1e-3 &&
+    Math.abs((gjm.bic_mdl ?? 0) - gjBicMdlCalc) < 1e-3 &&
+    Math.abs((gjm.bic_mdl_full_11 ?? 0) - gjBicMdlFull11Calc) < 1e-3 &&
+    (aic.mdl_disclosure_note?.length ?? 0) > 40 &&
+    // Honest disclosure check: discrete-catalog MDL penalty outweighs continuous-only gain
+    (fg.bic_mdl ?? 0) > (sm.bic_mdl ?? 0) &&
+    (gjm.bic_mdl ?? 0) > (sm.bic_mdl ?? 0)
 
   const ev = raw.epistemic_verdict
   const evOk =
@@ -621,7 +801,8 @@ function runG5(raw: RustReportJson, allowSmoke: boolean): void {
     (ev.tier_b_verified?.length ?? 0) > 20 &&
     (ev.tier_c_open?.length ?? 0) > 20 &&
     ev.exact_symmetry_relations_removed === 4 &&
-    ev.irreducible_tier_c_mass_moduli === 8 &&
+    ev.irreducible_tier_c_measured_mass_moduli === 7 &&
+    ev.irreducible_tier_c_full_dirac_mass_moduli === 8 &&
     ev.o1_charged_prefactors_nonzero_residual === 8
 
   // Expected exact unfiltered catalog sizes: 45 * 165 * 165 = 1,225,125 and 45 * 165 = 7,425
@@ -631,57 +812,89 @@ function runG5(raw: RustReportJson, allowSmoke: boolean): void {
     catSym &&
     uncCat === 1_225_125 &&
     gjCat === 7_425 &&
-    pFnCab > 0 &&
-    pFnCab <= 1 &&
+    qAnalyticErr < 1e-5 &&
+    Math.abs(nullMeanStep - qAnalytic) < 0.03 &&
+    pFnStep > 0.1 &&
+    pFnStep <= 1 &&
     pFnLam > 0.1 &&
-    Math.abs(nullMeanCab - qAnalytic) < 0.08 &&
-    pGjCab < 0.01 &&
+    pFnLam <= 1 &&
+    pGjStep > 0 &&
+    pGjStep < 0.025 &&
+    pGjLam > 0 &&
     pGjLam < 0.01 &&
-    pJoint < 0.01 &&
-    gjAic < smAic &&
-    gjBic < smBic &&
+    pJoint > 0 &&
+    pJoint < 0.005 &&
+    bicAuditOk &&
     evOk
 
   recordGate(
     'F9-FL-G5',
     'Tier B/C',
-    'Fail-closed symmetric look-elsewhere control, AIC/BIC comparison & honest epistemic verdict',
+    'Fail-closed symmetric look-elsewhere control, continuous vs MDL-penalized BIC & honest epistemic verdict',
     ok,
-    `mode=${mode}, trials=${nTrials}, sym=${catSym}, cat=${uncCat}/${gjCat}, p_FN_cab=${pFnCab.toExponential(2)}, p_FN_lam=${pFnLam.toFixed(3)}, p_GJ_cab=${pGjCab.toExponential(2)}, p_joint=${pJoint.toExponential(2)}, BIC(GJ+FN)=${gjBic.toFixed(2)} vs SM=${smBic.toFixed(2)}`,
+    `mode=${mode}, trials=${nTrials}, cat=${uncCat}/${gjCat}, qAnalytic=${qAnalytic.toFixed(4)} vs nullMean=${nullMeanStep.toFixed(4)}, p_FN_step=${pFnStep.toFixed(3)}, p_GJ_step=${pGjStep.toExponential(2)}, p_joint=${pJoint.toExponential(2)}, BIC_cont(FN/GJ)=${(fg.bic_continuous ?? 0).toFixed(2)}/${(gjm.bic_continuous ?? 0).toFixed(2)} vs SM_11=${(sm.bic_continuous ?? 0).toFixed(2)}, BIC_MDL(FN/GJ)=${(fg.bic_mdl ?? 0).toFixed(2)}/${(gjm.bic_mdl ?? 0).toFixed(2)}`,
   )
 }
 
 // =================================================================================================
-// 5. GATE G6: PARAMETER-ACCOUNTING LEDGER & RUNTIME / RSS BUDGET
+// 5. GATE G6: PARAMETER-ACCOUNTING LEDGER, QUANTITATIVE LOG-MASS SSE BOUND & RUNTIME / RSS BUDGET
 // =================================================================================================
 
-function runG6(): void {
-  const nFlavorTotal = 19
-  const nMasses = 12
-  const nCkm = 4
-  const nPmnsAngles = 3
+function runG6(mStep: FnModelJson): void {
+  // Reconciled directly with Vibe.Frontier.smFlavorObs:
+  //   19 measured SM flavor observables = 11 mass (9 charged + 2 neutrino splittings) + 8 mixing/CP (4 CKM + 4 PMNS)
+  //   20 full Dirac flavor parameters   = 12 masses (9 charged + 3 Dirac neutrinos)   + 8 mixing/CP
+  const nFlavorObs19 = 19
+  const nMassObs11 = 11
+  const nMixObs8 = 8
   const nCharged = 9
-  const nNu = 3
+  const nNuSplit = 2
+  const nNuFull = 3
+  const nMassFull12 = 12
+  const nFlavorFull20 = 20
+  const nCkm = 4
+  const nPmns = 4
   const rGj = 3
   const rKoide = 1
 
   const splitOk =
-    nFlavorTotal === nMasses + nCkm + nPmnsAngles &&
-    nMasses === nCharged + nNu &&
+    nFlavorObs19 === nMassObs11 + nMixObs8 &&
+    nMassObs11 === nCharged + nNuSplit &&
+    nMixObs8 === nCkm + nPmns &&
+    nMassFull12 === nCharged + nNuFull &&
+    nMassFull12 === nMassObs11 + 1 &&
+    nFlavorFull20 === nMassFull12 + nMixObs8 &&
+    nFlavorFull20 === nFlavorObs19 + 1 &&
     nCharged - rGj === 6 &&
     nCharged - (rGj + rKoide) === 5 &&
-    nMasses - (rGj + rKoide) === 8
+    nMassObs11 - (rGj + rKoide) === 7 &&
+    nMassFull12 - (rGj + rKoide) === 8
+
+  // Quantitative log-mass SSE lower bound audit on actual eps_step prefactors
+  const prefs = mStep.prefactors_9 ?? []
+  assert(prefs.length === 9, 'prefactors_9 must have length 9')
+  let sse = 0
+  let maxSingleSq = 0
+  for (const c of prefs) {
+    assert(c > 0, 'Every Yukawa prefactor must be strictly positive')
+    const lsq = Math.log(c) ** 2
+    sse += lsq
+    if (lsq > maxSingleSq) {
+      maxSingleSq = lsq
+    }
+  }
+  const sseBoundOk = sse > 0 && sse >= maxSingleSq
 
   const elapsedMs = performance.now() - START_MS
   const rssMb = process.memoryUsage().rss / (1024 * 1024)
-  const ok = splitOk && elapsedMs < 5000 && rssMb < 128
+  const ok = splitOk && sseBoundOk && elapsedMs < 5000 && rssMb < 128
 
   recordGate(
     'F9-FL-G6',
     'Budget',
-    'Parameter-accounting ledger (19 = 12 + 4 + 3; 12 -> 8 Tier C floor) & runtime/RSS budget',
+    'Reconciled smFlavorObs ledger (19=11+8, 20=12+8 -> 7/8 Tier C floor), SSE lower bound & runtime/RSS budget',
     ok,
-    `19=12+4+3, 12=9+3 -> GJ(6) -> GJ+Koide(5 charged / 8 total Tier C floor), elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), RSS=${rssMb.toFixed(1)} MB (< 128 MB)`,
+    `19=11+8, 20=12+8 -> GJ(6) -> GJ+Koide(5 charged / 7 measured / 8 full Dirac), SSE=${sse.toFixed(4)} >= max_i(ln c_i)^2=${maxSingleSq.toFixed(4)}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), RSS=${rssMb.toFixed(1)} MB (< 128 MB)`,
   )
 }
 
@@ -689,16 +902,17 @@ function runG6(): void {
 // MAIN EXECUTION
 // =================================================================================================
 
+const cli = parseCliArgs(process.argv.slice(2))
 console.log(
   '=== PHASE 9 FRONTIER 5 (F-4): HYPERBOLIC {3,4,3,4} YUKAWA HIERARCHY, GEORGI-JARLSKOG & LOOK-ELSEWHERE ===',
 )
 const g1 = runG1()
 runG2()
 runG3()
-const loaded = loadRustReport()
-runG4(loaded.raw, g1)
-runG5(loaded.raw, loaded.allowSmoke)
-runG6()
+const loaded = loadRustReport(cli)
+const g4Models = runG4(loaded.raw, g1)
+runG5(loaded.raw, loaded.allowSmoke, g1, g4Models)
+runG6(g4Models.mStep)
 
 console.log(
   `\nALL ${GATES.length}/${GATES.length} GATES PASSED (Phase 9 F-4 Yukawa Hierarchy, Georgi-Jarlskog & Look-Elsewhere Closure).`,

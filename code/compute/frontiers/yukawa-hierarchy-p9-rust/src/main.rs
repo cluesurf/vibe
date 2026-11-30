@@ -19,13 +19,14 @@ use std::time::Instant;
 //      (M_Z <-> m_b <-> m_c <-> 2 GeV MS-bar). Tests Georgi-Jarlskog SO(10) boundary relations
 //      (m_b = m_tau, m_s = m_mu / 3, m_d = 3 m_e), Type-I seesaw neutrino splittings, and Koide Q.
 //   2. Discrete {3,4,3,4} geodesic-overlap Froggatt-Nielsen texture scan comparing exact geometric
-//      eps_geo = exp(-ell/2), eps_cabibbo = exp(-ell), PDG Cabibbo lambda_C = 0.2250, and a
-//      1-parameter continuous eps across all 9 charged fermions, 2 neutrino splittings, and 3 CKM
-//      mixing orders, reporting exact log-mass RMS and residual O(1) Yukawa prefactor spreads.
-//   3. Multi-threaded blind symmetric look-elsewhere null control (2,000 trials in --mode smoke;
+//      eps_step = exp(-ell) = 3 - 2*sqrt(2), eps_half = exp(-ell/2) = sqrt(2) - 1 (from exact
+//      cosh(ell_{3,4,3,4}) = 3 proved in Vibe.CoxeterTransport), PDG Cabibbo lambda_C = 0.2250,
+//      and a 1-parameter continuous eps across all 9 charged fermions, 2 neutrino splittings, and
+//      3 CKM mixing orders, reporting exact log-mass RMS and residual O(1) Yukawa prefactor spreads.
+//   3. Multi-threaded blind symmetric look-elsewhere null control (2,000 trials in --mode smoke,
 //      100,000 trials in --mode full) evaluating PDG and random log-uniform hierarchical spectra
-//      on the EXACT SAME unfiltered candidate catalogs, plus AIC/BIC comparison against the
-//      unconstrained 12-parameter SM mass sector.
+//      on the EXACT SAME unfiltered candidate catalogs, plus continuous-only and discrete-catalog
+//      MDL-penalized AIC/BIC comparison against the unconstrained 11-parameter measured SM mass sector.
 // =================================================================================================
 
 const M_Z: f64 = 91.1876; // GeV (PDG 2024)
@@ -156,8 +157,11 @@ fn compute_low_scale_factors() -> LowScaleFactors {
     let (a_s_mb, a_em_mb, ln_u_mb, ln_d_mb) =
         run_qcd_qed_segment(a_s_mz, a_em_mz, 0.0, 0.0, M_Z, PDG_M_B_MB, 5.0, 500);
 
-    // 2-loop QCD threshold matching at mu = m_b (MS-bar: a_s^{(4)}(m_b) = a_s^{(5)}(m_b) * (1 - 11/72 * a_s^2))
-    let a_s_mb_4 = a_s_mb * (1.0 - (11.0 / 72.0) * a_s_mb * a_s_mb);
+    // 2-loop QCD threshold matching at mu = m_b(m_b) (Chetyrkin-Kniehl-Steinhauser 1997, PRL 79, 2184, Eq. 6):
+    // a_s^{(4)}(m_b) = a_s^{(5)}(m_b) * (1 + (11/72) * a_s^2).
+    // Note: the 2-loop light-quark mass decoupling factor zeta_m = 1 + (89/432) * a_s^2 (~0.1% at m_b)
+    // is omitted at the nf=5 -> nf=4 threshold.
+    let a_s_mb_4 = a_s_mb * (1.0 + (11.0 / 72.0) * a_s_mb * a_s_mb);
 
     // Segment 2: m_b -> 2 GeV (nf = 4)
     let (a_s_2, a_em_2, ln_u_2, ln_d_2) =
@@ -323,7 +327,7 @@ fn sm_2loop_beta(s: SmState) -> SmState {
             + 9.0 * g2_2 * g3_2;
         let bu2_self = ((223.0 / 80.0) * g1_2 + (135.0 / 16.0) * g2_2 + 16.0 * g3_2) * yu2
             + (-(43.0 / 80.0) * g1_2 + (9.0 / 16.0) * g2_2 - 16.0 * g3_2) * yd2;
-        let bu2_yuk = 1.5 * yu2 * yu2 - yu2 * yd2 - 0.25 * yd2 * yd2
+        let bu2_yuk = 1.5 * yu2 * yu2 - 1.25 * yu2 * yd2 + 2.75 * yd2 * yd2
             + (-(9.0 / 4.0) * yu2 + (5.0 / 4.0) * yd2) * t_yuk
             + trace_y4
             + trace_gauge
@@ -339,7 +343,7 @@ fn sm_2loop_beta(s: SmState) -> SmState {
             + 9.0 * g2_2 * g3_2;
         let bd2_self = ((187.0 / 80.0) * g1_2 + (135.0 / 16.0) * g2_2 + 16.0 * g3_2) * yd2
             + (-(79.0 / 80.0) * g1_2 + (9.0 / 16.0) * g2_2 - 16.0 * g3_2) * yu2;
-        let bd2_yuk = 1.5 * yd2 * yd2 - yu2 * yd2 - 0.25 * yu2 * yu2
+        let bd2_yuk = 1.5 * yd2 * yd2 - 1.25 * yu2 * yd2 + 2.75 * yu2 * yu2
             + (-(9.0 / 4.0) * yd2 + (5.0 / 4.0) * yu2) * t_yuk
             + trace_y4
             + trace_gauge
@@ -820,19 +824,23 @@ fn evaluate_fn_model(
 struct GeodesicFnReport {
     cosh_3434: f64,
     sinh_sq_3434: f64,
+    sinh_3434: f64,
     ell_3434: f64,
-    eps_geo: f64,
-    eps_cabibbo: f64,
+    eps_step: f64,
+    eps_half: f64,
     models: Vec<FnModelResult>,
 }
 
 fn run_module2_fn_scan(rge: &RgeReport) -> GeodesicFnReport {
-    let cosh_3434 = 2.0 + 3.0_f64.sqrt();
-    let sinh_sq_3434 = cosh_3434 * cosh_3434 - 1.0;
-    let exp_ell = cosh_3434 + sinh_sq_3434.sqrt();
-    let ell_3434 = exp_ell.ln();
-    let eps_cabibbo = 1.0 / exp_ell;
-    let eps_geo = 1.0 / exp_ell.sqrt();
+    // Exact {3,4,3,4} 24-cell-to-24-cell geodesic distance proved in Vibe.CoxeterTransport:
+    // 2 B(k_a c_0, c_0) = -6, 2 B(c_0, c_0) = -2 => cosh(ell_{3,4,3,4}) = 6 / 2 = 3.
+    let cosh_3434 = 3.0_f64;
+    let sinh_sq_3434 = cosh_3434 * cosh_3434 - 1.0; // 8.0
+    let sinh_3434 = sinh_sq_3434.sqrt(); // 2 * sqrt(2)
+    let exp_ell = cosh_3434 + sinh_3434; // 3 + 2 * sqrt(2)
+    let ell_3434 = exp_ell.ln(); // arccosh(3) = 2 ln(1 + sqrt(2))
+    let eps_step = 1.0 / exp_ell; // 3 - 2 * sqrt(2) = 0.171572875254...
+    let eps_half = 1.0 / exp_ell.sqrt(); // sqrt(2) - 1 = 0.414213562373...
 
     let mt = rge.masses_mgut[0];
     let mut x_charged = [0.0; 9];
@@ -855,24 +863,24 @@ fn run_module2_fn_scan(rge: &RgeReport) -> GeodesicFnReport {
 
     let models = vec![
         evaluate_fn_model(
-            "eps_cabibbo_3434_n0_8",
-            eps_cabibbo,
+            "eps_step_3434_n0_8",
+            eps_step,
             8,
             false,
             x_charged,
             nu_ratio_ln,
         ),
         evaluate_fn_model(
-            "eps_geo_3434_n0_8",
-            eps_geo,
+            "eps_half_3434_n0_8",
+            eps_half,
             8,
             false,
             x_charged,
             nu_ratio_ln,
         ),
         evaluate_fn_model(
-            "eps_geo_3434_chiral_n0_16",
-            eps_geo,
+            "eps_half_3434_chiral_n0_16",
+            eps_half,
             16,
             false,
             x_charged,
@@ -895,8 +903,8 @@ fn run_module2_fn_scan(rge: &RgeReport) -> GeodesicFnReport {
             nu_ratio_ln,
         ),
         evaluate_fn_model(
-            "gj_coupled_eps_cabibbo_3434",
-            eps_cabibbo,
+            "gj_coupled_eps_step_3434",
+            eps_step,
             8,
             true,
             x_charged,
@@ -915,9 +923,10 @@ fn run_module2_fn_scan(rge: &RgeReport) -> GeodesicFnReport {
     GeodesicFnReport {
         cosh_3434,
         sinh_sq_3434,
+        sinh_3434,
         ell_3434,
-        eps_geo,
-        eps_cabibbo,
+        eps_step,
+        eps_half,
         models,
     }
 }
@@ -998,17 +1007,17 @@ struct LookElsewhereReport {
     catalog_symmetric: bool,
     unconstrained_fn_catalog_size: usize,
     gj_coupled_catalog_size: usize,
-    pdg_rms_fn_eps_cabibbo: f64,
-    null_hits_fn_eps_cabibbo: usize,
-    p_value_fn_eps_cabibbo: f64,
-    null_mean_rms_fn_eps_cabibbo: f64,
-    quantization_analytic_rms_eps_cabibbo: f64,
+    pdg_rms_fn_eps_step: f64,
+    null_hits_fn_eps_step: usize,
+    p_value_fn_eps_step: f64,
+    null_mean_rms_fn_eps_step: f64,
+    quantization_analytic_rms_eps_step: f64,
     pdg_rms_fn_lambda_c: f64,
     null_hits_fn_lambda_c: usize,
     p_value_fn_lambda_c: f64,
-    pdg_rms_gj_coupled_eps_cabibbo: f64,
-    null_hits_gj_coupled_eps_cabibbo: usize,
-    p_value_gj_coupled_eps_cabibbo: f64,
+    pdg_rms_gj_coupled_eps_step: f64,
+    null_hits_gj_coupled_eps_step: usize,
+    p_value_gj_coupled_eps_step: f64,
     pdg_rms_gj_coupled_lambda_c: f64,
     null_hits_gj_coupled_lambda_c: usize,
     p_value_gj_coupled_lambda_c: f64,
@@ -1016,14 +1025,23 @@ struct LookElsewhereReport {
     null_hits_joint_gj_koide: usize,
     p_value_joint_gj_koide: f64,
     sigma_ref_ln: f64,
-    sm_12_aic: f64,
-    sm_12_bic: f64,
+    sm_11_aic: f64,
+    sm_11_bic: f64,
     fn_geo_aic: f64,
-    fn_geo_bic: f64,
+    fn_geo_bic_continuous: f64,
+    fn_geo_mdl_penalty: f64,
+    fn_geo_bic_mdl: f64,
+    fn_geo_bic_mdl_full_11: f64,
     fn_1param_aic: f64,
-    fn_1param_bic: f64,
+    fn_1param_bic_continuous: f64,
+    fn_1param_mdl_penalty: f64,
+    fn_1param_bic_mdl: f64,
+    fn_1param_bic_mdl_full_11: f64,
     gj_fn_geo_aic: f64,
-    gj_fn_geo_bic: f64,
+    gj_fn_geo_bic_continuous: f64,
+    gj_fn_geo_mdl_penalty: f64,
+    gj_fn_geo_bic_mdl: f64,
+    gj_fn_geo_bic_mdl_full_11: f64,
     elapsed_ms: f64,
 }
 
@@ -1039,7 +1057,7 @@ fn run_module3_look_elsewhere(
     let unconstrained_fn_catalog_size = up_triples.len() * all_triples.len() * all_triples.len();
     let gj_coupled_catalog_size = up_triples.len() * all_triples.len();
 
-    let ln_eps_cab = fn_rep.eps_cabibbo.ln();
+    let ln_eps_step = fn_rep.eps_step.ln();
     let ln_lam_c = PDG_V_US.ln();
 
     // Evaluate PDG 2024 M_GUT spectrum on the EXACT SAME catalogs as the null trials
@@ -1073,9 +1091,9 @@ fn run_module3_look_elsewhere(
         ((su + sde) / 9.0).sqrt()
     };
 
-    let pdg_rms_fn_eps_cabibbo = eval_unconstrained(x_u, x_d, x_e, ln_eps_cab, &up_triples, &all_triples);
+    let pdg_rms_fn_eps_step = eval_unconstrained(x_u, x_d, x_e, ln_eps_step, &up_triples, &all_triples);
     let pdg_rms_fn_lambda_c = eval_unconstrained(x_u, x_d, x_e, ln_lam_c, &up_triples, &all_triples);
-    let pdg_rms_gj_coupled_eps_cabibbo = eval_gj_coupled(x_u, x_d, x_e, ln_eps_cab, &up_triples, &all_triples);
+    let pdg_rms_gj_coupled_eps_step = eval_gj_coupled(x_u, x_d, x_e, ln_eps_step, &up_triples, &all_triples);
     let pdg_rms_gj_coupled_lambda_c = eval_gj_coupled(x_u, x_d, x_e, ln_lam_c, &up_triples, &all_triples);
     let pdg_koide_err = (koide_q_from_logs(x_e) - 2.0 / 3.0).abs();
 
@@ -1099,12 +1117,12 @@ fn run_module3_look_elsewhere(
 
         handles.push(thread::spawn(move || {
             let mut rng = SplitMix64::new(0x5649_4245_5039_0000u64 ^ ((tid as u64 + 1) * 0x9e37_79b9));
-            let mut hits_fn_cab = 0usize;
+            let mut hits_fn_step = 0usize;
             let mut hits_fn_lam = 0usize;
-            let mut hits_gj_cab = 0usize;
+            let mut hits_gj_step = 0usize;
             let mut hits_gj_lam = 0usize;
             let mut hits_joint_gj_koide = 0usize;
-            let mut sum_rms_cab = 0.0_f64;
+            let mut sum_rms_step = 0.0_f64;
 
             for _ in 0..count {
                 let ru = draw_up_triple(&mut rng, x_min);
@@ -1112,13 +1130,13 @@ fn run_module3_look_elsewhere(
                 let re = draw_sorted_triple(&mut rng, x_min);
 
                 // Symmetric evaluation on the EXACT SAME unfiltered catalogs
-                let (_, su_c) = best_sector_fit(ru, ln_eps_cab, &up_t);
-                let (_, sd_c) = best_sector_fit(rd, ln_eps_cab, &all_t);
-                let (_, se_c) = best_sector_fit(re, ln_eps_cab, &all_t);
-                let rms_fn_c = ((su_c + sd_c + se_c) / 9.0).sqrt();
-                sum_rms_cab += rms_fn_c;
-                if rms_fn_c <= pdg_rms_fn_eps_cabibbo {
-                    hits_fn_cab += 1;
+                let (_, su_s) = best_sector_fit(ru, ln_eps_step, &up_t);
+                let (_, sd_s) = best_sector_fit(rd, ln_eps_step, &all_t);
+                let (_, se_s) = best_sector_fit(re, ln_eps_step, &all_t);
+                let rms_fn_s = ((su_s + sd_s + se_s) / 9.0).sqrt();
+                sum_rms_step += rms_fn_s;
+                if rms_fn_s <= pdg_rms_fn_eps_step {
+                    hits_fn_step += 1;
                 }
 
                 let (_, su_l) = best_sector_fit(ru, ln_lam_c, &up_t);
@@ -1129,10 +1147,10 @@ fn run_module3_look_elsewhere(
                     hits_fn_lam += 1;
                 }
 
-                let (_, sde_gj_c) = best_gj_coupled_fit(rd, re, ln_eps_cab, &all_t);
-                let rms_gj_c = ((su_c + sde_gj_c) / 9.0).sqrt();
-                if rms_gj_c <= pdg_rms_gj_coupled_eps_cabibbo {
-                    hits_gj_cab += 1;
+                let (_, sde_gj_s) = best_gj_coupled_fit(rd, re, ln_eps_step, &all_t);
+                let rms_gj_s = ((su_s + sde_gj_s) / 9.0).sqrt();
+                if rms_gj_s <= pdg_rms_gj_coupled_eps_step {
+                    hits_gj_step += 1;
                 }
 
                 let (_, sde_gj_l) = best_gj_coupled_fit(rd, re, ln_lam_c, &all_t);
@@ -1142,51 +1160,59 @@ fn run_module3_look_elsewhere(
                 }
 
                 let q_err = (koide_q_from_logs(re) - 2.0 / 3.0).abs();
-                if rms_gj_c <= pdg_rms_gj_coupled_eps_cabibbo && q_err <= pdg_koide_err {
+                if rms_gj_s <= pdg_rms_gj_coupled_eps_step && q_err <= pdg_koide_err {
                     hits_joint_gj_koide += 1;
                 }
             }
             (
-                hits_fn_cab,
+                hits_fn_step,
                 hits_fn_lam,
-                hits_gj_cab,
+                hits_gj_step,
                 hits_gj_lam,
                 hits_joint_gj_koide,
-                sum_rms_cab,
+                sum_rms_step,
             )
         }));
     }
 
-    let mut null_hits_fn_eps_cabibbo = 0usize;
+    let mut null_hits_fn_eps_step = 0usize;
     let mut null_hits_fn_lambda_c = 0usize;
-    let mut null_hits_gj_coupled_eps_cabibbo = 0usize;
+    let mut null_hits_gj_coupled_eps_step = 0usize;
     let mut null_hits_gj_coupled_lambda_c = 0usize;
     let mut null_hits_joint_gj_koide = 0usize;
-    let mut total_rms_cab = 0.0_f64;
+    let mut total_rms_step = 0.0_f64;
 
     for h in handles {
         let (c1, c2, c3, c4, c5, sr) = h.join().expect("worker thread panicked");
-        null_hits_fn_eps_cabibbo += c1;
+        null_hits_fn_eps_step += c1;
         null_hits_fn_lambda_c += c2;
-        null_hits_gj_coupled_eps_cabibbo += c3;
+        null_hits_gj_coupled_eps_step += c3;
         null_hits_gj_coupled_lambda_c += c4;
         null_hits_joint_gj_koide += c5;
-        total_rms_cab += sr;
+        total_rms_step += sr;
     }
 
     let denom = (n_trials + 1) as f64;
-    let p_value_fn_eps_cabibbo = ((null_hits_fn_eps_cabibbo + 1) as f64) / denom;
+    let p_value_fn_eps_step = ((null_hits_fn_eps_step + 1) as f64) / denom;
     let p_value_fn_lambda_c = ((null_hits_fn_lambda_c + 1) as f64) / denom;
-    let p_value_gj_coupled_eps_cabibbo = ((null_hits_gj_coupled_eps_cabibbo + 1) as f64) / denom;
+    let p_value_gj_coupled_eps_step = ((null_hits_gj_coupled_eps_step + 1) as f64) / denom;
     let p_value_gj_coupled_lambda_c = ((null_hits_gj_coupled_lambda_c + 1) as f64) / denom;
     let p_value_joint_gj_koide = ((null_hits_joint_gj_koide + 1) as f64) / denom;
 
-    let null_mean_rms_fn_eps_cabibbo = total_rms_cab / (n_trials as f64);
-    let quantization_analytic_rms_eps_cabibbo = ln_eps_cab.abs() / 12.0_f64.sqrt();
+    let null_mean_rms_fn_eps_step = total_rms_step / (n_trials as f64);
+    // Exact top-anchored quantization RMS: 1 top anchor with 0 residual + 8 free fermions uniform
+    // on [-|ln(eps)|/2, +|ln(eps)|/2] => sqrt(8/9) * |ln(eps)| / sqrt(12).
+    let quantization_analytic_rms_eps_step =
+        (8.0_f64 / 9.0).sqrt() * ln_eps_step.abs() / 12.0_f64.sqrt();
 
-    // AIC / BIC model comparison over the n_obs = 11 mass-sector observables (9 charged + 2 neutrino splittings)
-    // using an explicit O(1) log-mass reference scale sigma_ref_ln = 0.50 (~ factor 1.65).
-    // AIC = 2 k + chi2, BIC = k ln(n_obs) + chi2, where chi2 = sum_i (delta_ln_i / sigma_ref_ln)^2.
+    // AIC / BIC + discrete-catalog MDL BIC comparison over the n_obs = 11 measured mass-sector
+    // observables (9 charged fermions + 2 neutrino mass-squared splittings, matching
+    // Vibe.Frontier.smFlavorObs.nMass = 11) using an explicit O(1) log-mass reference scale
+    // sigma_ref_ln = 0.50 (~ factor 1.65).
+    //   AIC = 2 k + chi2
+    //   BIC_continuous = k ln(n_obs) + chi2
+    //   BIC_MDL = BIC_continuous + 2 ln(catalog_size)
+    // where chi2 = sum_i (delta_ln_i / sigma_ref_ln)^2 = n_obs * (rms_11 / sigma_ref_ln)^2.
     let n_obs = 11.0_f64;
     let sigma_ref_ln = 0.50_f64;
     let aic_bic = |k: f64, rms_11: f64| -> (f64, f64) {
@@ -1194,32 +1220,50 @@ fn run_module3_look_elsewhere(
         (2.0 * k + chi2, k * n_obs.ln() + chi2)
     };
 
-    let (sm_12_aic, sm_12_bic) = aic_bic(12.0, 0.0);
+    // Unconstrained measured SM mass sector has exactly k = 11 parameters for n_obs = 11 observables.
+    let (sm_11_aic, sm_11_bic) = aic_bic(11.0, 0.0);
     let rms_11_fn_geo = fn_rep.models[0].rms_ln_11_with_neutrinos;
     let rms_11_fn_1param = fn_rep.models[4].rms_ln_11_with_neutrinos;
     let rms_11_gj_geo = fn_rep.models[5].rms_ln_11_with_neutrinos;
 
-    // Note: counting k = 2 scales (top mass + seesaw M_R3) for fixed geometric eps, k = 3 if eps is fitted
-    let (fn_geo_aic, fn_geo_bic) = aic_bic(2.0, rms_11_fn_geo);
-    let (fn_1param_aic, fn_1param_bic) = aic_bic(3.0, rms_11_fn_1param);
-    let (gj_fn_geo_aic, gj_fn_geo_bic) = aic_bic(2.0, rms_11_gj_geo);
+    // Continuous parameter count: k = 2 scales (top mass + seesaw M_R3) for fixed geometric eps,
+    // k = 3 if eps is fitted. Discrete-catalog MDL penalty: + 2 ln(catalog_size).
+    let (fn_geo_aic, fn_geo_bic_continuous) = aic_bic(2.0, rms_11_fn_geo);
+    let (fn_1param_aic, fn_1param_bic_continuous) = aic_bic(3.0, rms_11_fn_1param);
+    let (gj_fn_geo_aic, gj_fn_geo_bic_continuous) = aic_bic(2.0, rms_11_gj_geo);
+
+    let nu_charge_choices = 9usize; // n_nu2 in 0..=8
+    let fn_geo_mdl_penalty = 2.0 * (unconstrained_fn_catalog_size as f64).ln();
+    let fn_geo_bic_mdl = fn_geo_bic_continuous + fn_geo_mdl_penalty;
+    let fn_geo_bic_mdl_full_11 =
+        fn_geo_bic_continuous + 2.0 * ((unconstrained_fn_catalog_size * nu_charge_choices) as f64).ln();
+
+    let fn_1param_mdl_penalty = fn_geo_mdl_penalty;
+    let fn_1param_bic_mdl = fn_1param_bic_continuous + fn_1param_mdl_penalty;
+    let fn_1param_bic_mdl_full_11 =
+        fn_1param_bic_continuous + 2.0 * ((unconstrained_fn_catalog_size * nu_charge_choices) as f64).ln();
+
+    let gj_fn_geo_mdl_penalty = 2.0 * (gj_coupled_catalog_size as f64).ln();
+    let gj_fn_geo_bic_mdl = gj_fn_geo_bic_continuous + gj_fn_geo_mdl_penalty;
+    let gj_fn_geo_bic_mdl_full_11 =
+        gj_fn_geo_bic_continuous + 2.0 * ((gj_coupled_catalog_size * nu_charge_choices) as f64).ln();
 
     LookElsewhereReport {
         n_trials,
         catalog_symmetric: true,
         unconstrained_fn_catalog_size,
         gj_coupled_catalog_size,
-        pdg_rms_fn_eps_cabibbo,
-        null_hits_fn_eps_cabibbo,
-        p_value_fn_eps_cabibbo,
-        null_mean_rms_fn_eps_cabibbo,
-        quantization_analytic_rms_eps_cabibbo,
+        pdg_rms_fn_eps_step,
+        null_hits_fn_eps_step,
+        p_value_fn_eps_step,
+        null_mean_rms_fn_eps_step,
+        quantization_analytic_rms_eps_step,
         pdg_rms_fn_lambda_c,
         null_hits_fn_lambda_c,
         p_value_fn_lambda_c,
-        pdg_rms_gj_coupled_eps_cabibbo,
-        null_hits_gj_coupled_eps_cabibbo,
-        p_value_gj_coupled_eps_cabibbo,
+        pdg_rms_gj_coupled_eps_step,
+        null_hits_gj_coupled_eps_step,
+        p_value_gj_coupled_eps_step,
         pdg_rms_gj_coupled_lambda_c,
         null_hits_gj_coupled_lambda_c,
         p_value_gj_coupled_lambda_c,
@@ -1227,14 +1271,23 @@ fn run_module3_look_elsewhere(
         null_hits_joint_gj_koide,
         p_value_joint_gj_koide,
         sigma_ref_ln,
-        sm_12_aic,
-        sm_12_bic,
+        sm_11_aic,
+        sm_11_bic,
         fn_geo_aic,
-        fn_geo_bic,
+        fn_geo_bic_continuous,
+        fn_geo_mdl_penalty,
+        fn_geo_bic_mdl,
+        fn_geo_bic_mdl_full_11,
         fn_1param_aic,
-        fn_1param_bic,
+        fn_1param_bic_continuous,
+        fn_1param_mdl_penalty,
+        fn_1param_bic_mdl,
+        fn_1param_bic_mdl_full_11,
         gj_fn_geo_aic,
-        gj_fn_geo_bic,
+        gj_fn_geo_bic_continuous,
+        gj_fn_geo_mdl_penalty,
+        gj_fn_geo_bic_mdl,
+        gj_fn_geo_bic_mdl_full_11,
         elapsed_ms: t0.elapsed().as_secs_f64() * 1000.0,
     }
 }
@@ -1242,6 +1295,15 @@ fn run_module3_look_elsewhere(
 // =================================================================================================
 // JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
+
+#[inline]
+fn clean_fixed6(v: f64) -> f64 {
+    if v == 0.0 || (v < 0.0 && v > -5e-7) {
+        0.0
+    } else {
+        v
+    }
+}
 
 fn format_usize_arr<const N: usize>(a: &[usize; N]) -> String {
     a.iter()
@@ -1252,7 +1314,7 @@ fn format_usize_arr<const N: usize>(a: &[usize; N]) -> String {
 
 fn format_f64_arr<const N: usize>(a: &[f64; N]) -> String {
     a.iter()
-        .map(|v| format!("{v:.6}"))
+        .map(|&v| format!("{:.6}", clean_fixed6(v)))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -1339,14 +1401,14 @@ fn main() {
             gj = m.gj_coupled,
             c9 = format_usize_arr(&m.charges_charged_9),
             c2 = format_usize_arr(&m.charges_neutrino_2),
-            rms9 = m.rms_ln_9_charged,
-            rms10 = m.rms_log10_9_charged,
-            rms11 = m.rms_ln_11_with_neutrinos,
-            ckm = m.ckm_order_rms_ln,
+            rms9 = clean_fixed6(m.rms_ln_9_charged),
+            rms10 = clean_fixed6(m.rms_log10_9_charged),
+            rms11 = clean_fixed6(m.rms_ln_11_with_neutrinos),
+            ckm = clean_fixed6(m.ckm_order_rms_ln),
             p9 = format_f64_arr(&m.prefactors_9),
-            pmin = m.prefactor_min,
-            pmax = m.prefactor_max,
-            prat = m.prefactor_ratio_max_min,
+            pmin = clean_fixed6(m.prefactor_min),
+            pmax = clean_fixed6(m.prefactor_max),
+            prat = clean_fixed6(m.prefactor_ratio_max_min),
             out3 = m.prefactors_outside_factor_3,
             comma = comma,
         ));
@@ -1360,6 +1422,34 @@ fn main() {
     let a3_inv_gut = 4.0 * PI / (rge.state_mgut.g[2] * rge.state_mgut.g[2]);
 
     let q_exact = 2.0_f64 / 3.0_f64;
+    let sm_threshold_note = format!(
+        "Pure non-SUSY 2-loop SM running yields finite offsets from exact tree-level GJ ratios at 2e16 GeV (m_b/m_tau = {:.3}, m_s/(m_mu/3) = {:.3}, m_d/(3 m_e) = {:.3}, double ratio {:.2} vs 9.0), reflecting known GUT threshold and intermediate-scale corrections.",
+        rge.mb_over_mtau_mgut,
+        rge.ms_over_mmu_div3_mgut,
+        rge.md_over_3me_mgut,
+        rge.double_ratio_ds_over_emu_mgut,
+    );
+    let mdl_disclosure_note = format!(
+        "Unconstrained FN discrete charge selection adds 2 ln({unc}) = {pen_unc:.2} to continuous-only BIC (giving BIC_MDL = {bic_fn:.2} vs SM_11 BIC = {bic_sm:.2}), so unconstrained integer-charge search loses to SM once catalog MDL is counted. Coupled GJ+FN narrows the catalog to {gj} tuples (penalty 2 ln({gj}) = {pen_gj:.2}), giving BIC_MDL = {bic_gj:.2} (or {bic_gj_11:.2} including 9 discrete neutrino charges) vs SM_11 BIC = {bic_sm:.2}.",
+        unc = le.unconstrained_fn_catalog_size,
+        pen_unc = le.fn_geo_mdl_penalty,
+        bic_fn = le.fn_geo_bic_mdl,
+        bic_sm = le.sm_11_bic,
+        gj = le.gj_coupled_catalog_size,
+        pen_gj = le.gj_fn_geo_mdl_penalty,
+        bic_gj = le.gj_fn_geo_bic_mdl,
+        bic_gj_11 = le.gj_fn_geo_bic_mdl_full_11,
+    );
+    let tier_c_open_note = format!(
+        "On an unconstrained integer-charge FN lattice alone, top-anchored quantization RMS sqrt(8/9) * |ln(eps_step)| / sqrt(12) = {:.4} absorbs O(1) log-mass residuals for generic hierarchical spectra (unconstrained p = {:.3e} for eps_step = 3 - 2 sqrt(2) and p = {:.3e} for lambda_C on 1,225,125-tuple catalogs), and discrete-catalog MDL BIC exceeds SM_11 BIC ({:.2}) for both unconstrained FN ({:.2}) and GJ-coupled FN ({:.2}) unless the integer charges themselves are derived dynamically. Reconciling with Vibe.Frontier.smFlavorObs (19 = 11 measured masses + 8 mixing/CP, or 20 = 12 full Dirac masses + 8 mixing/CP), removing 3 exact GJ + 1 Koide relation leaves 7 irreducible Tier C measured mass moduli (8 including absolute neutrino scale m_1).",
+        le.quantization_analytic_rms_eps_step,
+        le.p_value_fn_eps_step,
+        le.p_value_fn_lambda_c,
+        le.sm_11_bic,
+        le.fn_geo_bic_mdl,
+        le.gj_fn_geo_bic_mdl,
+    );
+    let nu_charge_choices = 9usize;
     let json = format!(
         r#"{{
   "mode": "{mode}",
@@ -1433,7 +1523,7 @@ fn main() {
         "md_rel_err": {gj_md_e:.6},
         "rms_ln_err_gj_3masses": {gj_rms:.6}
       }},
-      "sm_nonsusy_threshold_note": "Pure non-SUSY 2-loop SM running yields ~24-41% finite offsets from exact tree-level GJ ratios (m_b/m_tau ~ 0.59, m_s/(m_mu/3) ~ 0.65, m_d/(3 m_e) ~ 0.76 at 2e16 GeV; double ratio 10.61 vs 9.0), reflecting known GUT threshold and/or intermediate-scale corrections."
+      "sm_nonsusy_threshold_note": "{sm_note}"
     }},
     "koide_charged_leptons": {{
       "q_exact_target": {q_ex:.16},
@@ -1462,9 +1552,10 @@ fn main() {
   "geodesic_fn_scan": {{
     "cosh_3434": {ch:.12},
     "sinh_sq_3434": {sh2:.12},
+    "sinh_3434": {sh:.12},
     "ell_3434": {ell:.12},
-    "eps_geo": {egeo:.12},
-    "eps_cabibbo": {ecab:.12},
+    "eps_step": {estep:.12},
+    "eps_half": {ehalf:.12},
     "lambda_cabibbo_pdg": {lamc:.6},
     "models": [
 {models_json}    ]
@@ -1474,17 +1565,17 @@ fn main() {
     "catalog_symmetric": {le_sym},
     "unconstrained_fn_catalog_size": {le_unc_cat},
     "gj_coupled_catalog_size": {le_gj_cat},
-    "pdg_rms_fn_eps_cabibbo": {le_pdg_c:.6},
-    "null_hits_fn_eps_cabibbo": {le_h_c},
-    "p_value_fn_eps_cabibbo": {le_p_c:.6e},
-    "null_mean_rms_fn_eps_cabibbo": {le_m_c:.6},
-    "quantization_analytic_rms_eps_cabibbo": {le_q_c:.6},
+    "pdg_rms_fn_eps_step": {le_pdg_s:.6},
+    "null_hits_fn_eps_step": {le_h_s},
+    "p_value_fn_eps_step": {le_p_s:.6e},
+    "null_mean_rms_fn_eps_step": {le_m_s:.6},
+    "quantization_analytic_rms_eps_step": {le_q_s:.6},
     "pdg_rms_fn_lambda_c": {le_pdg_l:.6},
     "null_hits_fn_lambda_c": {le_h_l},
     "p_value_fn_lambda_c": {le_p_l:.6e},
-    "pdg_rms_gj_coupled_eps_cabibbo": {le_pdg_gjc:.6},
-    "null_hits_gj_coupled_eps_cabibbo": {le_h_gjc},
-    "p_value_gj_coupled_eps_cabibbo": {le_p_gjc:.6e},
+    "pdg_rms_gj_coupled_eps_step": {le_pdg_gjs:.6},
+    "null_hits_gj_coupled_eps_step": {le_h_gjs},
+    "p_value_gj_coupled_eps_step": {le_p_gjs:.6e},
     "pdg_rms_gj_coupled_lambda_c": {le_pdg_gjl:.6},
     "null_hits_gj_coupled_lambda_c": {le_h_gjl},
     "p_value_gj_coupled_lambda_c": {le_p_gjl:.6e},
@@ -1494,19 +1585,55 @@ fn main() {
     "aic_bic_comparison": {{
       "n_obs_mass_sector": 11,
       "sigma_ref_ln": {sig_ref:.4},
-      "sm_12_param": {{ "k": 12, "aic": {sm_aic:.4}, "bic": {sm_bic:.4} }},
-      "fn_geo_3434": {{ "k": 2, "aic": {fg_aic:.4}, "bic": {fg_bic:.4} }},
-      "fn_1param_eps": {{ "k": 3, "aic": {f1_aic:.4}, "bic": {f1_bic:.4} }},
-      "gj_coupled_fn_geo_3434": {{ "k": 2, "aic": {gj_aic:.4}, "bic": {gj_bic:.4} }}
+      "sm_11_param": {{
+        "k": 11,
+        "aic": {sm_aic:.4},
+        "bic_continuous": {sm_bic:.4},
+        "catalog_size": 1,
+        "mdl_penalty_2ln_cat": 0.0000,
+        "bic_mdl": {sm_bic:.4}
+      }},
+      "fn_geo_3434": {{
+        "k": 2,
+        "aic": {fg_aic:.4},
+        "bic_continuous": {fg_bic:.4},
+        "catalog_size": {le_unc_cat},
+        "mdl_penalty_2ln_cat": {fg_pen:.4},
+        "bic_mdl": {fg_mdl:.4},
+        "full_11_catalog_size": {unc_full_11},
+        "bic_mdl_full_11": {fg_mdl_11:.4}
+      }},
+      "fn_1param_eps": {{
+        "k": 3,
+        "aic": {f1_aic:.4},
+        "bic_continuous": {f1_bic:.4},
+        "catalog_size": {le_unc_cat},
+        "mdl_penalty_2ln_cat": {f1_pen:.4},
+        "bic_mdl": {f1_mdl:.4},
+        "full_11_catalog_size": {unc_full_11},
+        "bic_mdl_full_11": {f1_mdl_11:.4}
+      }},
+      "gj_coupled_fn_geo_3434": {{
+        "k": 2,
+        "aic": {gj_aic:.4},
+        "bic_continuous": {gj_bic:.4},
+        "catalog_size": {le_gj_cat},
+        "mdl_penalty_2ln_cat": {gj_pen:.4},
+        "bic_mdl": {gj_mdl:.4},
+        "full_11_catalog_size": {gj_full_11},
+        "bic_mdl_full_11": {gj_mdl_11:.4}
+      }},
+      "mdl_disclosure_note": "{mdl_note}"
     }},
     "elapsed_ms": {le_ms:.2}
   }},
   "epistemic_verdict": {{
-    "tier_a_exact": "Exact {{3,4,3,4}} hyperbolic step sinh^2(ell) = 6 + 4 sqrt(3), exact 3x3 Georgi-Jarlskog SO(10) determinant invariance, exact algebraic Koide Q = 2/3, exact Type-I seesaw eigenvalue product m_light * m_heavy = m_D^2, and exact Froggatt-Nielsen CKM epsilon-independence are proved unconditionally.",
-    "tier_b_verified": "2-loop SM + 3-loop QCD running reproduces the 6-decade charged-fermion hierarchy with O(1) prefactors using integer vertex-shell charges and fixed {{3,4,3,4}} geodesic overlap eps_cabibbo = exp(-ell) ~ 0.1365 (or lambda_C = 0.2250), while coupled Georgi-Jarlskog SO(10) + Koide constraints strongly reject random log-uniform hierarchical spectra on symmetric catalogs.",
-    "tier_c_open": "On an unconstrained integer-charge FN lattice alone, quantization variance |ln(eps)| / sqrt(12) absorbs O(1) log-mass residuals for generic hierarchical spectra (e.g., p ~ 0.84 for lambda_C and p ~ 0.04 for eps_cabibbo on unconstrained 1.225M-tuple catalogs). Even after 3 exact GJ relations + 1 Koide relation (removing 4 of 12 mass parameters), 8 continuous mass-sector moduli / O(1) Yukawa prefactors (~24-41% in pure non-SUSY SM GJ running plus O(1) up/neutrino couplings) remain irreducible Tier C empirical inputs unless dynamically derived.",
+    "tier_a_exact": "Exact {{3,4,3,4}} 24-cell-to-24-cell geodesic step cosh(ell) = 3 (bridged directly to Vibe.CoxeterTransport 2 B(k_a c_0, c_0) = -6 and 2 B(c_0, c_0) = -2), sinh^2(ell) = 8, eps_step = 3 - 2 sqrt(2), eps_half = sqrt(2) - 1, exact 3x3 Georgi-Jarlskog SO(10) determinant invariance, exact algebraic Koide Q = 2/3, exact Type-I seesaw eigenvalue product m_light * m_heavy = m_D^2, and exact Froggatt-Nielsen CKM epsilon-independence are proved unconditionally.",
+    "tier_b_verified": "2-loop SM + 3-loop QCD running reproduces the 6-decade charged-fermion hierarchy with O(1) prefactors using integer vertex-shell charges and exact {{3,4,3,4}} geodesic overlap eps_step = exp(-ell) = 3 - 2 sqrt(2) = 0.171573 (or lambda_C = 0.2250), while coupled Georgi-Jarlskog SO(10) + Koide constraints strongly reject random log-uniform hierarchical spectra on symmetric catalogs.",
+    "tier_c_open": "{tc_note}",
     "exact_symmetry_relations_removed": 4,
-    "irreducible_tier_c_mass_moduli": 8,
+    "irreducible_tier_c_measured_mass_moduli": 7,
+    "irreducible_tier_c_full_dirac_mass_moduli": 8,
     "o1_charged_prefactors_nonzero_residual": 8
   }}
 }}
@@ -1560,14 +1687,15 @@ fn main() {
         gj_dr = rge.double_ratio_ds_over_emu_mgut,
         gj_mb_p = rge.gj_mb_pred_gev,
         gj_mb_d = PDG_M_B_MB,
-        gj_mb_e = rge.gj_mb_rel_err,
+        gj_mb_e = clean_fixed6(rge.gj_mb_rel_err),
         gj_ms_p = rge.gj_ms_pred_mev,
         gj_ms_d = PDG_M_S_2GEV * 1000.0,
-        gj_ms_e = rge.gj_ms_rel_err,
+        gj_ms_e = clean_fixed6(rge.gj_ms_rel_err),
         gj_md_p = rge.gj_md_pred_mev,
         gj_md_d = PDG_M_D_2GEV * 1000.0,
-        gj_md_e = rge.gj_md_rel_err,
-        gj_rms = rge.gj_rms_ln_3masses,
+        gj_md_e = clean_fixed6(rge.gj_md_rel_err),
+        gj_rms = clean_fixed6(rge.gj_rms_ln_3masses),
+        sm_note = sm_threshold_note,
         q_ex = q_exact,
         q_p = rge.q_pole,
         q_pe = (rge.q_pole - q_exact).abs(),
@@ -1589,41 +1717,55 @@ fn main() {
         ss_rat = rge.seesaw_sqrt_dm21_over_dm32,
         ch = fn_rep.cosh_3434,
         sh2 = fn_rep.sinh_sq_3434,
+        sh = fn_rep.sinh_3434,
         ell = fn_rep.ell_3434,
-        egeo = fn_rep.eps_geo,
-        ecab = fn_rep.eps_cabibbo,
+        estep = fn_rep.eps_step,
+        ehalf = fn_rep.eps_half,
         lamc = PDG_V_US,
         models_json = models_json,
         le_n = le.n_trials,
         le_sym = le.catalog_symmetric,
         le_unc_cat = le.unconstrained_fn_catalog_size,
         le_gj_cat = le.gj_coupled_catalog_size,
-        le_pdg_c = le.pdg_rms_fn_eps_cabibbo,
-        le_h_c = le.null_hits_fn_eps_cabibbo,
-        le_p_c = le.p_value_fn_eps_cabibbo,
-        le_m_c = le.null_mean_rms_fn_eps_cabibbo,
-        le_q_c = le.quantization_analytic_rms_eps_cabibbo,
-        le_pdg_l = le.pdg_rms_fn_lambda_c,
+        le_pdg_s = clean_fixed6(le.pdg_rms_fn_eps_step),
+        le_h_s = le.null_hits_fn_eps_step,
+        le_p_s = le.p_value_fn_eps_step,
+        le_m_s = clean_fixed6(le.null_mean_rms_fn_eps_step),
+        le_q_s = clean_fixed6(le.quantization_analytic_rms_eps_step),
+        le_pdg_l = clean_fixed6(le.pdg_rms_fn_lambda_c),
         le_h_l = le.null_hits_fn_lambda_c,
         le_p_l = le.p_value_fn_lambda_c,
-        le_pdg_gjc = le.pdg_rms_gj_coupled_eps_cabibbo,
-        le_h_gjc = le.null_hits_gj_coupled_eps_cabibbo,
-        le_p_gjc = le.p_value_gj_coupled_eps_cabibbo,
-        le_pdg_gjl = le.pdg_rms_gj_coupled_lambda_c,
+        le_pdg_gjs = clean_fixed6(le.pdg_rms_gj_coupled_eps_step),
+        le_h_gjs = le.null_hits_gj_coupled_eps_step,
+        le_p_gjs = le.p_value_gj_coupled_eps_step,
+        le_pdg_gjl = clean_fixed6(le.pdg_rms_gj_coupled_lambda_c),
         le_h_gjl = le.null_hits_gj_coupled_lambda_c,
         le_p_gjl = le.p_value_gj_coupled_lambda_c,
         le_k_err = le.pdg_joint_gj_koide_koide_err,
         le_h_jk = le.null_hits_joint_gj_koide,
         le_p_jk = le.p_value_joint_gj_koide,
         sig_ref = le.sigma_ref_ln,
-        sm_aic = le.sm_12_aic,
-        sm_bic = le.sm_12_bic,
+        sm_aic = le.sm_11_aic,
+        sm_bic = le.sm_11_bic,
         fg_aic = le.fn_geo_aic,
-        fg_bic = le.fn_geo_bic,
+        fg_bic = le.fn_geo_bic_continuous,
+        fg_pen = le.fn_geo_mdl_penalty,
+        fg_mdl = le.fn_geo_bic_mdl,
+        unc_full_11 = le.unconstrained_fn_catalog_size * nu_charge_choices,
+        fg_mdl_11 = le.fn_geo_bic_mdl_full_11,
         f1_aic = le.fn_1param_aic,
-        f1_bic = le.fn_1param_bic,
+        f1_bic = le.fn_1param_bic_continuous,
+        f1_pen = le.fn_1param_mdl_penalty,
+        f1_mdl = le.fn_1param_bic_mdl,
+        f1_mdl_11 = le.fn_1param_bic_mdl_full_11,
         gj_aic = le.gj_fn_geo_aic,
-        gj_bic = le.gj_fn_geo_bic,
+        gj_bic = le.gj_fn_geo_bic_continuous,
+        gj_pen = le.gj_fn_geo_mdl_penalty,
+        gj_mdl = le.gj_fn_geo_bic_mdl,
+        gj_full_11 = le.gj_coupled_catalog_size * nu_charge_choices,
+        gj_mdl_11 = le.gj_fn_geo_bic_mdl_full_11,
+        mdl_note = mdl_disclosure_note,
+        tc_note = tier_c_open_note,
         le_ms = le.elapsed_ms,
     );
 

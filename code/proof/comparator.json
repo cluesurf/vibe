@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 915,
+  "theoremCount": 951,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -3416,6 +3416,366 @@
       "name": "Vibe.Frontier8.thm_f8_ym_two_loop_asymptotic_scaling_and_rg_invariance",
       "module": "Vibe.Frontier8YMSymanzikMC",
       "signature": "(∀ (Nc : ℕ), Vibe.Frontier8.f8YmBeta0 Nc = Vibe.Frontier.frYmBeta0 Nc) ∧ (∀ Nc ≥ 1, 0 < Vibe.Frontier8.f8YmBeta0 Nc ∧ 0 < Vibe.Frontier8.f8YmBeta1 Nc ∧ Vibe.Frontier8.f8YmBeta1 Nc / (2 * Vibe.Frontier8.f8YmBeta0 Nc ^ 2) = 51 / 121) ∧ (∀ Nc ≥ 1, ∀ (gSq : ℝ), 0 < gSq → 0 < Vibe.Frontier8.f8YmAsympSpacing Nc gSq) ∧ (∀ Nc ≥ 1, ∀ (ε : ℝ), 0 < ε → ∃ δ, 0 < δ ∧ ∀ (gSq : ℝ), 0 < gSq → gSq < δ → Vibe.Frontier8.f8YmAsympSpacing Nc gSq < ε) ∧ ∀ (mPhys σPhys a lam : ℝ), 0 < σPhys → 0 < a → 0 < lam → a * mPhys / √(a ^ 2 * σPhys) = mPhys / √σPhys ∧ lam * a * mPhys / √((lam * a) ^ 2 * σPhys) = a * mPhys / √(a ^ 2 * σPhys)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_holographic_cheeger_eos",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (Ω_de c : ℝ), 0 < c → 0 < Ω_de → Ω_de ≤ 1 → Vibe.Frontier9.f9HdeEoS Ω_de c < -(1 / 3)) ∧\n  (∀ (Ω_de c : ℝ), 0 < c → 0 < Ω_de → Ω_de ≤ 1 → (-1 ≤ Vibe.Frontier9.f9HdeEoS Ω_de c ↔ √Ω_de ≤ c) ∧ (-1 < Vibe.Frontier9.f9HdeEoS Ω_de c ↔ √Ω_de < c)) ∧\n    (∀ (h_R : ℝ),\n        17 / 18 < h_R →\n          h_R ≤ 1 →\n            have c := √h_R;\n            have Ω_0 := 685 / 1000;\n            0 < c ∧ √Ω_0 < c ∧ -1 < Vibe.Frontier9.f9HdeEoS Ω_0 c ∧ -(91 / 100) < Vibe.Frontier9.f9HdeEoS Ω_0 c ∧ Vibe.Frontier9.f9HdeEoS Ω_0 c < -(87 / 100) ∧ 1 / 5 < Vibe.Frontier9.f9HdeWa Ω_0 c ∧ Vibe.Frontier9.f9HdeWa Ω_0 c < 3 / 10) ∧\n      ∀ (R : ℕ),\n        have hC := ↑(Vibe.cuspShell R) / ∑ r ∈ Finset.range (R + 1), ↑(Vibe.cuspShell r);\n        have hB := ↑(Vibe.ballShell R) / ∑ r ∈ Finset.range (R + 1), ↑(Vibe.ballShell r);\n        have Ω_0 := 685 / 1000;\n        -(91 / 100) < Vibe.Frontier9.f9HdeEoS Ω_0 √hC ∧ Vibe.Frontier9.f9HdeEoS Ω_0 √hC < -(87 / 100) ∧ 1 / 5 < Vibe.Frontier9.f9HdeWa Ω_0 √hC ∧ -(91 / 100) < Vibe.Frontier9.f9HdeEoS Ω_0 √hB ∧ Vibe.Frontier9.f9HdeEoS Ω_0 √hB < -(87 / 100) ∧ 1 / 5 < Vibe.Frontier9.f9HdeWa Ω_0 √hB",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_holographic_tracking_ratio",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (c M_Pl H : ℝ), 0 < M_Pl → 0 < H → Vibe.Frontier9.f9HubbleHdeDensity c M_Pl H / Vibe.Frontier9.f9RhoCrit M_Pl H = c ^ 2) ∧\n  (∀ (c M_Pl H_1 H_2 : ℝ), 0 < M_Pl → 0 < H_1 → 0 < H_2 → Vibe.Frontier9.f9HubbleHdeDensity c M_Pl H_1 / Vibe.Frontier9.f9RhoCrit M_Pl H_1 = Vibe.Frontier9.f9HubbleHdeDensity c M_Pl H_2 / Vibe.Frontier9.f9RhoCrit M_Pl H_2) ∧\n    (∀ (M_Pl H : ℝ), 0 < M_Pl → 0 < H → 10 ^ 60 ≤ M_Pl / H → 1 / 3 * 10 ^ 120 ≤ M_Pl ^ 4 / Vibe.Frontier9.f9RhoCrit M_Pl H) ∧\n      (∀ (h_R M_Pl H : ℝ), 17 / 18 < h_R → h_R ≤ 1 → 0 < M_Pl → 0 < H → 17 / 18 < Vibe.Frontier9.f9HubbleHdeDensity (√h_R) M_Pl H / Vibe.Frontier9.f9RhoCrit M_Pl H ∧ Vibe.Frontier9.f9HubbleHdeDensity (√h_R) M_Pl H / Vibe.Frontier9.f9RhoCrit M_Pl H ≤ 1) ∧\n        ∀ (c M_Pl H : ℝ),\n          0 < M_Pl →\n            0 < H →\n              0 < c →\n                c < 1 →\n                  have ρ_tot := Vibe.Frontier9.f9RhoCrit M_Pl H;\n                  have ρ_de := Vibe.Frontier9.f9HubbleHdeDensity c M_Pl H;\n                  have ρ_m := ρ_tot - ρ_de;\n                  0 < ρ_m ∧ ρ_de / ρ_m = c ^ 2 / (1 - c ^ 2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_inhomogeneous_radiation_decay",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (ρ_0 a_0 a_1 a_2 : ℝ), 0 < ρ_0 → 0 < a_0 → 0 < a_1 → a_1 < a_2 → 0 < Vibe.Frontier9.f9RadDensity ρ_0 a_0 a_2 ∧ Vibe.Frontier9.f9RadDensity ρ_0 a_0 a_2 < Vibe.Frontier9.f9RadDensity ρ_0 a_0 a_1) ∧ (∀ (ρ_0 a_0 a k : ℝ), 0 < a → 0 < k → Vibe.Frontier9.f9RadDensity ρ_0 a_0 a * a ^ 4 = ρ_0 * a_0 ^ 4 ∧ Vibe.Frontier9.f9RadDensity ρ_0 a_0 (k * a) = Vibe.Frontier9.f9RadDensity ρ_0 a_0 a / k ^ 4) ∧ (∀ (ρ_0 a_0 a eps : ℝ), 0 < ρ_0 → 0 < a_0 → 0 < eps → a_0 * Vibe.Frontier9.f9FourthRoot (1 / eps) ≤ a → Vibe.Frontier9.f9RadDensity ρ_0 a_0 a / ρ_0 ≤ eps) ∧ ∀ (ρ_0 a_0 a : ℝ), 0 < ρ_0 → 0 < a_0 → 0 < a → 10 ^ 10 ≤ a / a_0 → Vibe.Frontier9.f9RadDensity ρ_0 a_0 a / ρ_0 ≤ 1 / 10 ^ 40",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_unimodular_covariant_conservation_split",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (g gInv T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ), gInv * g = 1 → Vibe.Frontier.frUnimodCov g gInv (c • g) = 0 ∧ Vibe.Frontier.frUnimodCov g gInv (c • g + T_rad + T_mat) = Vibe.Frontier.frUnimodCov g gInv T_rad + Vibe.Frontier.frUnimodCov g gInv T_mat) ∧ (∀ (g gInv T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ), gInv * g = 1 → (gInv * T_rad).trace = 0 → Vibe.Frontier.frUnimodCov g gInv T_rad = T_rad ∧ Vibe.Frontier.frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + Vibe.Frontier.frUnimodCov g gInv T_mat) ∧ (∀ (g gInv T_rad T_mat T_shear : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ), gInv * g = 1 → (gInv * T_rad).trace = 0 → (gInv * T_mat).trace = -ρ_m → (gInv * T_shear).trace = 0 → Vibe.Frontier.frUnimodCov g gInv T_mat = T_mat + (ρ_m / 4) • g ∧ Vibe.Frontier.frUnimodCov g gInv (-(ρ_m / 4) • g + T_shear) = T_shear ∧ Vibe.Frontier.frUnimodCov g gInv (c • g + T_rad + (-(ρ_m / 4) • g + T_shear)) = T_rad + T_shear) ∧ (∀ (T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ), T_rad.trace = 0 → Vibe.Frontier.frUnimodU (c • 1 + T_rad + T_mat) = T_rad + Vibe.Frontier.frUnimodU T_mat) ∧ ∀ (T_rad T_shear : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ), (Vibe.Frontier.frMinkowskiMetric * T_rad).trace = 0 → (Vibe.Frontier.frMinkowskiMetric * T_shear).trace = 0 → (Vibe.Frontier.frMinkowskiMetric * Vibe.Frontier9.f9MinkowskiDust ρ_m).trace = -ρ_m ∧ Vibe.Frontier.frUnimodCov Vibe.Frontier.frMinkowskiMetric Vibe.Frontier.frMinkowskiMetric (c • Vibe.Frontier.frMinkowskiMetric + T_rad + (Vibe.Frontier9.f9MinkowskiDust ρ_m + T_shear)) = T_rad + Matrix.diagonal ![3 / 4 * ρ_m, 1 / 4 * ρ_m, 1 / 4 * ρ_m, 1 / 4 * ρ_m] + T_shear",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_weinberg_structure_bound",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (M ρ_Λ r : ℝ), 0 < M → 0 < ρ_Λ → 0 < r → 27 / 4 * M ^ 2 * ρ_Λ ≤ (M / r + ρ_Λ * r ^ 2) ^ 3 ∧ (27 / 4 * M ^ 2 * ρ_Λ = (M / r + ρ_Λ * r ^ 2) ^ 3 ↔ M = 2 * ρ_Λ * r ^ 3)) ∧\n  4 / 27 * (5 / 3) ^ 3 = 500 / 729 ∧\n    (∀ (ρ_Λ ρ_m0 ρ_crit0 z_turn : ℝ),\n        0 < ρ_m0 →\n          0 < ρ_crit0 →\n            -1 < z_turn →\n              have Ω_Λ := ρ_Λ / ρ_crit0;\n              have Ω_m := ρ_m0 / ρ_crit0;\n              (ρ_Λ ≤ 500 / 729 * Vibe.Frontier9.f9MatterAtRedshift ρ_m0 z_turn ↔ Ω_Λ / Ω_m ≤ 500 / 729 * (1 + z_turn) ^ 3) ∧ (500 / 729 * Vibe.Frontier9.f9MatterAtRedshift ρ_m0 z_turn < ρ_Λ ↔ 500 / 729 * (1 + z_turn) ^ 3 < Ω_Λ / Ω_m)) ∧\n      500 / 729 * (1 + 4) ^ 3 = 62500 / 729 ∧ 62500 / 729 < 100 ∧ 685 / 1000 / (315 / 1000) < 500 / 729 * (1 + 4) ^ 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_cc_why_now_honest_decomposition",
+      "module": "Vibe.Frontier9CosmoBackreaction",
+      "signature": "(∀ (g gInv T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ), gInv * g = 1 → (gInv * T_rad).trace = 0 → Vibe.Frontier.frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + Vibe.Frontier.frUnimodCov g gInv T_mat) ∧\n  (∀ (ρ_0 a_0 a : ℝ), 0 < ρ_0 → 0 < a_0 → 0 < a → 10 ^ 10 ≤ a / a_0 → Vibe.Frontier9.f9RadDensity ρ_0 a_0 a / ρ_0 ≤ 1 / 10 ^ 40) ∧\n    (∀ (h_R M_Pl H : ℝ),\n        17 / 18 < h_R →\n          h_R ≤ 1 →\n            0 < M_Pl →\n              0 < H →\n                have c := √h_R;\n                Vibe.Frontier9.f9HubbleHdeDensity c M_Pl H / Vibe.Frontier9.f9RhoCrit M_Pl H = h_R ∧ -(91 / 100) < Vibe.Frontier9.f9HdeEoS (685 / 1000) c ∧ Vibe.Frontier9.f9HdeEoS (685 / 1000) c < -(87 / 100) ∧ 1 / 5 < Vibe.Frontier9.f9HdeWa (685 / 1000) c) ∧\n      (∀ (Ω_de c : ℝ), 0 < c → 0 < Ω_de → Ω_de < 1 → 0 < Vibe.Frontier9.f9HdeOmegaPrime Ω_de c) ∧ 2 < 685 / 1000 / (315 / 1000) ∧ 685 / 1000 / (315 / 1000) < 3 ∧ 685 / 1000 / (315 / 1000) < 500 / 729 * (1 + 4) ^ 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_froggatt_nielsen_scaling_identities",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(∀ (c12 c23 c13 eps : ℝ), c12 ≠ 0 → c23 ≠ 0 → eps ≠ 0 → Vibe.Frontier9.fnVub c13 eps / (Vibe.Frontier9.fnVus c12 eps * Vibe.Frontier9.fnVcb c23 eps) = c13 / (c12 * c23)) ∧\n  (∀ (eps : ℝ) (q1 q2 q3 : ℕ), q3 ≤ q2 → q2 ≤ q1 → eps ^ (q1 - q2) * eps ^ (q2 - q3) = eps ^ (q1 - q3)) ∧\n    (∀ (c12 c23 c13 c22 eps : ℝ), Vibe.Frontier9.fnVus c12 eps * Vibe.Frontier9.fnVcb c23 eps * Vibe.Frontier9.fnVub c13 eps * c22 = c12 * c23 * c13 * c22 * eps ^ 6) ∧\n      have vUs := 225 / 1000;\n      have vCb := 4182 / 100000;\n      have vUb := 369 / 100000;\n      39 / 100 < vUb / (vUs * vCb) ∧ vUb / (vUs * vCb) < 40 / 100",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_georgi_jarlskog_gut_ratios",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(∀ (A B C : ℝ), Vibe.Frontier9.gjMatDown A B C 2 2 = C ∧ Vibe.Frontier9.gjMatLep A B C 2 2 = C ∧ (Vibe.Frontier9.gjMatDown A B C).det = -(A ^ 2 * C) ∧ (Vibe.Frontier9.gjMatLep A B C).det = -(A ^ 2 * C) ∧ (Vibe.Frontier9.gjMatDown A B C).det = (Vibe.Frontier9.gjMatLep A B C).det) ∧ (∀ (A B C : ℝ), A ≠ 0 → 0 < B → 0 < C → 0 < Vibe.Frontier9.gjDownLight A B ∧ 0 < Vibe.Frontier9.gjDownMid A B ∧ 0 < Vibe.Frontier9.gjLepLight A B ∧ 0 < Vibe.Frontier9.gjLepMid A B ∧ Vibe.Frontier9.gjDownLight A B * Vibe.Frontier9.gjDownMid A B = A ^ 2 ∧ Vibe.Frontier9.gjDownMid A B - Vibe.Frontier9.gjDownLight A B = B ∧ Vibe.Frontier9.gjLepLight A B * Vibe.Frontier9.gjLepMid A B = A ^ 2 ∧ Vibe.Frontier9.gjLepMid A B - Vibe.Frontier9.gjLepLight A B = 3 * B ∧ Vibe.Frontier9.gjDownLight A B * Vibe.Frontier9.gjDownMid A B * C = Vibe.Frontier9.gjLepLight A B * Vibe.Frontier9.gjLepMid A B * C) ∧ ∀ (me mmu mtau md ms mb : ℝ), mb = mtau → ms = mmu / 3 → md = 3 * me → md * ms * mb = me * mmu * mtau ∧ (me ≠ 0 → mmu ≠ 0 → md / ms / (me / mmu) = 9)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_hyperbolic_geodesic_suppression",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(Vibe.twiceForm Vibe.baseCenter Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-2) ∧ (∀ (a : Fin 24), Vibe.twiceForm (Vibe.mat5Vec (Vibe.transport a) Vibe.baseCenter) Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-6)) ∧ 6 / 2 = Vibe.Frontier9.cosh3434 ∧ Vibe.Frontier9.sinhSq3434 = 8 ∧ √Vibe.Frontier9.sinhSq3434 = 2 * √2) ∧ (Vibe.Frontier9.expEll3434 = 3 + 2 * √2 ∧ (3 + 2 * √2) * (3 - 2 * √2) = 1 ∧ Vibe.Frontier9.expEll3434 * (Vibe.Frontier9.cosh3434 - √Vibe.Frontier9.sinhSq3434) = 1 ∧ Vibe.Frontier9.epsStep3434 = 3 - 2 * √2 ∧ Vibe.Frontier9.epsHalf3434 = √2 - 1 ∧ (√2 - 1) ^ 2 = 3 - 2 * √2 ∧ Vibe.Frontier9.epsHalf3434 ^ 2 = Vibe.Frontier9.epsStep3434) ∧ (17 / 100 < Vibe.Frontier9.epsStep3434 ∧ Vibe.Frontier9.epsStep3434 < 18 / 100 ∧ 41 / 100 < Vibe.Frontier9.epsHalf3434 ∧ Vibe.Frontier9.epsHalf3434 < 42 / 100) ∧ ∀ (eps : ℝ) (n1 n2 n3 : ℕ), 0 < eps → eps < 1 → 0 < n1 → n1 < n2 → n2 < n3 → 0 < eps ^ n3 ∧ eps ^ n3 < eps ^ n2 ∧ eps ^ n2 < eps ^ n1 ∧ eps ^ n1 < 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_koide_invariant_exact",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(∀ (δ : ℝ), Real.cos δ + Real.cos (δ + 2 * Real.pi / 3) + Real.cos (δ + 4 * Real.pi / 3) = 0 ∧ Real.cos δ ^ 2 + Real.cos (δ + 2 * Real.pi / 3) ^ 2 + Real.cos (δ + 4 * Real.pi / 3) ^ 2 = 3 / 2) ∧\n  (∀ (M δ : ℝ),\n      0 < M →\n        have r0 := Vibe.Frontier9.koideRoot M δ 0;\n        have r1 := Vibe.Frontier9.koideRoot M δ 1;\n        have r2 := Vibe.Frontier9.koideRoot M δ 2;\n        r0 + r1 + r2 = 3 * M ∧ r0 ^ 2 + r1 ^ 2 + r2 ^ 2 = 6 * M ^ 2 ∧ Vibe.Frontier9.koideQ r0 r1 r2 = 2 / 3) ∧\n    ∀ (a b c : ℝ), a + b + c ≠ 0 → 1 / 3 ≤ Vibe.Frontier9.koideQ a b c ∧ (Vibe.Frontier9.koideQ a b c = 1 / 3 ↔ a = b ∧ b = c) ∧ (0 ≤ a → 0 ≤ b → 0 ≤ c → Vibe.Frontier9.koideQ a b c ≤ 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_parameter_compression_honest_accounting",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(Vibe.Frontier9.vibeYukawaLedger.nFlavorObs19 = 19 ∧ Vibe.Frontier9.vibeYukawaLedger.nFlavorObs19 = Vibe.Frontier.smFlavorObs.total ∧ Vibe.Frontier9.vibeYukawaLedger.nMassObs11 = Vibe.Frontier.smFlavorObs.nMass ∧ Vibe.Frontier9.vibeYukawaLedger.nMixObs8 = Vibe.Frontier.smFlavorObs.nMix ∧ Vibe.Frontier9.vibeYukawaLedger.nFlavorObs19 = Vibe.Frontier9.vibeYukawaLedger.nMassObs11 + Vibe.Frontier9.vibeYukawaLedger.nMixObs8 ∧ Vibe.Frontier9.vibeYukawaLedger.nMassObs11 = Vibe.Frontier9.vibeYukawaLedger.nChargedMasses + Vibe.Frontier9.vibeYukawaLedger.nNeutrinoSplittings ∧ Vibe.Frontier9.vibeYukawaLedger.nMixObs8 = Vibe.Frontier9.vibeYukawaLedger.nCkm + Vibe.Frontier9.vibeYukawaLedger.nPmns) ∧ (Vibe.Frontier9.vibeYukawaLedger.nMassFull12 = Vibe.Frontier9.vibeYukawaLedger.nChargedMasses + Vibe.Frontier9.vibeYukawaLedger.nNeutrinoFullMasses ∧ Vibe.Frontier9.vibeYukawaLedger.nMassFull12 = Vibe.Frontier9.vibeYukawaLedger.nMassObs11 + 1 ∧ Vibe.Frontier9.vibeYukawaLedger.nFlavorFull20 = Vibe.Frontier9.vibeYukawaLedger.nMassFull12 + Vibe.Frontier9.vibeYukawaLedger.nMixObs8 ∧ Vibe.Frontier9.vibeYukawaLedger.nFlavorFull20 = Vibe.Frontier.smFlavorObs.total + 1) ∧ (Vibe.Frontier9.vibeYukawaLedger.kDiscreteExponentsCont = 0 ∧ Vibe.Frontier9.vibeYukawaLedger.nChargedMasses - Vibe.Frontier9.vibeYukawaLedger.rGeorgiJarlskog = 6 ∧ Vibe.Frontier9.vibeYukawaLedger.nChargedMasses - (Vibe.Frontier9.vibeYukawaLedger.rGeorgiJarlskog + Vibe.Frontier9.vibeYukawaLedger.rKoide) = 5 ∧ Vibe.Frontier9.vibeYukawaLedger.nMassObs11 - (Vibe.Frontier9.vibeYukawaLedger.rGeorgiJarlskog + Vibe.Frontier9.vibeYukawaLedger.rKoide) = 7 ∧ Vibe.Frontier9.vibeYukawaLedger.nMassFull12 - (Vibe.Frontier9.vibeYukawaLedger.rGeorgiJarlskog + Vibe.Frontier9.vibeYukawaLedger.rKoide) = 8) ∧ (∀ (c : Fin 9 → ℝ), 0 ≤ Vibe.Frontier9.yukawaLogMassSSE c) ∧ (∀ (c : Fin 9 → ℝ) (i : Fin 9), Real.log (c i) ^ 2 ≤ Vibe.Frontier9.yukawaLogMassSSE c) ∧ (∀ (c : Fin 9 → ℝ), (∀ (j : Fin 9), 0 < c j) → (Vibe.Frontier9.yukawaLogMassSSE c = 0 ↔ ∀ (i : Fin 9), c i = 1)) ∧ (∀ (c : Fin 9 → ℝ), (∀ (j : Fin 9), 0 < c j) → (∃ i, c i ≠ 1) → 0 < Vibe.Frontier9.yukawaLogMassSSE c) ∧ ∀ (c : Fin 9 → ℝ) (i : Fin 9) (δ : ℝ), 0 ≤ δ → δ ≤ |Real.log (c i)| → δ ^ 2 ≤ Vibe.Frontier9.yukawaLogMassSSE c",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_fl_type1_seesaw_suppression",
+      "module": "Vibe.Frontier9YukawaHierarchy",
+      "signature": "(∀ (mD MR : ℝ), (Vibe.Frontier9.seesawMat mD MR).trace = MR ∧ (Vibe.Frontier9.seesawMat mD MR).det = -mD ^ 2) ∧ (∀ (mD MR : ℝ), 0 < MR → mD ≠ 0 → 0 < Vibe.Frontier9.seesawLight mD MR ∧ MR < Vibe.Frontier9.seesawHeavy mD MR ∧ Vibe.Frontier9.seesawLight mD MR < Vibe.Frontier9.seesawHeavy mD MR ∧ Vibe.Frontier9.seesawLight mD MR * Vibe.Frontier9.seesawHeavy mD MR = mD ^ 2 ∧ Vibe.Frontier9.seesawHeavy mD MR - Vibe.Frontier9.seesawLight mD MR = MR ∧ (-Vibe.Frontier9.seesawLight mD MR) ^ 2 - MR * -Vibe.Frontier9.seesawLight mD MR - mD ^ 2 = 0 ∧ Vibe.Frontier9.seesawHeavy mD MR ^ 2 - MR * Vibe.Frontier9.seesawHeavy mD MR - mD ^ 2 = 0 ∧ Vibe.Frontier9.seesawLight mD MR < mD ^ 2 / MR) ∧ ∀ (mD MR : Fin 3 → ℝ), (∀ (i : Fin 3), 0 < MR i ∧ mD i ≠ 0) → (∀ (i : Fin 3), Vibe.Frontier9.seesawLight (mD i) (MR i) * Vibe.Frontier9.seesawHeavy (mD i) (MR i) = mD i ^ 2 ∧ 0 < Vibe.Frontier9.seesawLight (mD i) (MR i) ∧ Vibe.Frontier9.seesawLight (mD i) (MR i) < mD i ^ 2 / MR i) ∧ !![Vibe.Frontier9.seesawLight (mD 0) (MR 0), 0, 0; 0, Vibe.Frontier9.seesawLight (mD 1) (MR 1), 0; 0, 0, Vibe.Frontier9.seesawLight (mD 2) (MR 2)].det * !![Vibe.Frontier9.seesawHeavy (mD 0) (MR 0), 0, 0; 0, Vibe.Frontier9.seesawHeavy (mD 1) (MR 1), 0; 0, 0, Vibe.Frontier9.seesawHeavy (mD 2) (MR 2)].det = (mD 0 * mD 1 * mD 2) ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_bridge_axiom_uniqueness_under_calibration",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "(∀ (phys : Vibe.Frontier9.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ), Vibe.Frontier9.AxiomE phys c_odd_obs Q₁ → Vibe.Frontier9.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧ (∀ (phys : Vibe.Frontier9.PhysicalSystem) (C : phys.State → phys.State) (c_odd_obs Q : phys.State → ℝ), (∀ (s : phys.State), c_odd_obs (C s) = -c_odd_obs s) → Vibe.Frontier9.AxiomE phys c_odd_obs Q → (∀ (s : phys.State), Q (C s) = -Q s) ∧ ∀ (s : phys.State), C s = s → Q s = 0) ∧ (∀ (phys : Vibe.Frontier9.PhysicalSystem) (c_odd_obs : phys.State → ℝ), (∃ s₀, c_odd_obs s₀ ≠ 0) → (¬Vibe.Frontier9.AxiomE phys c_odd_obs fun s ↦ -c_odd_obs s) ∧ ¬Vibe.Frontier9.AxiomE phys c_odd_obs fun x ↦ 0) ∧ Vibe.Frontier9.AxiomE Vibe.Frontier9.canonPhys Vibe.Frontier9.canonQPos Vibe.Frontier9.M_pos.Q ∧ ¬Vibe.Frontier9.AxiomE Vibe.Frontier9.canonPhys Vibe.Frontier9.canonQPos Vibe.Frontier9.M_inv.Q ∧ ¬Vibe.Frontier9.AxiomE Vibe.Frontier9.canonPhys Vibe.Frontier9.canonQPos Vibe.Frontier9.M_null.Q ∧ ∀ (Q : Vibe.Frontier9.canonPhys.State → ℝ), Vibe.Frontier9.AxiomE Vibe.Frontier9.canonPhys Vibe.Frontier9.canonQPos Q ↔ Q = Vibe.Frontier9.M_pos.Q",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_empirical_pci_valence_orthogonality",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "(∀ (tau_lo tau_hi : ℝ),\n    tau_lo < tau_hi →\n      have tau_star := Vibe.Frontier9.pciMidThreshold tau_lo tau_hi;\n      tau_lo < tau_star ∧ tau_star < tau_hi ∧ tau_star - tau_lo = (tau_hi - tau_lo) / 2 ∧ tau_hi - tau_star = (tau_hi - tau_lo) / 2 ∧ ∀ (pci_u pci_c : ℝ), pci_u ≤ tau_lo → tau_hi ≤ pci_c → pci_u < tau_star ∧ tau_star < pci_c ∧ pci_u < pci_c) ∧\n  (∀ {C_idx U_idx : Type} [inst : Fintype C_idx] [inst_1 : Fintype U_idx] (pci_c : C_idx → ℝ) (pci_u : U_idx → ℝ) (tau_lo tau_hi : ℝ),\n      tau_lo < tau_hi →\n        0 < Fintype.card C_idx →\n          0 < Fintype.card U_idx →\n            (∀ (c : C_idx), tau_hi ≤ pci_c c) →\n              (∀ (u : U_idx), pci_u u ≤ tau_lo) →\n                have concord := fun c u ↦ if pci_u u < pci_c c then 1 else 0;\n                (∀ (c : C_idx) (u : U_idx), concord c u = 1) ∧ ∑ c, ∑ u, concord c u = ↑(Fintype.card C_idx) * ↑(Fintype.card U_idx) ∧ (∑ c, ∑ u, concord c u) / (↑(Fintype.card C_idx) * ↑(Fintype.card U_idx)) = 1) ∧\n    (∀ {ι : Type} [inst : Fintype ι] (F : ι → ι) (pci val : ι → ℝ) (tau_lo tau_hi μ_pci : ℝ), (∀ (i : ι), F (F i) = i) → (∀ (i : ι), pci (F i) = pci i) → (∀ (i : ι), val (F i) = -val i) → ∑ i, val i = 0 ∧ ∑ i, pci i * val i = 0 ∧ ∑ i, (pci i - μ_pci) * val i = 0 ∧ (∀ (denom : ℝ), 0 < denom → (∑ i, (pci i - μ_pci) * val i) / denom = 0) ∧ ∀ (i : ι), Vibe.Frontier9.pciMidThreshold tau_lo tau_hi < pci (F i) ↔ Vibe.Frontier9.pciMidThreshold tau_lo tau_hi < pci i) ∧ Vibe.Frontier9.pciMidThreshold (31 / 100) (32 / 100) = 63 / 200 ∧ 31 / 100 < Vibe.Frontier9.pciMidThreshold (31 / 100) (32 / 100) ∧ Vibe.Frontier9.pciMidThreshold (31 / 100) (32 / 100) < 32 / 100 ∧ Vibe.Frontier9.pciMidThreshold (30 / 100) (35 / 100) = 65 / 200 ∧ 30 / 100 < Vibe.Frontier9.pciMidThreshold (30 / 100) (35 / 100) ∧ Vibe.Frontier9.pciMidThreshold (30 / 100) (35 / 100) < 35 / 100",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_hard_problem_independence_theorem",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "(∀ (P : Vibe.Frontier9.PhysicalSystem → Prop), (P Vibe.Frontier9.M_pos.phys ↔ P Vibe.Frontier9.M_inv.phys) ∧ (P Vibe.Frontier9.M_pos.phys ↔ P Vibe.Frontier9.M_null.phys) ∧ (P Vibe.Frontier9.M_inv.phys ↔ P Vibe.Frontier9.M_null.phys)) ∧ ∀ (Φ : Vibe.Frontier9.ExperientialModel → Prop), Vibe.Frontier9.IsThirdPersonPhysical Φ → (Φ Vibe.Frontier9.M_pos ↔ Φ Vibe.Frontier9.M_inv) ∧ (Φ Vibe.Frontier9.M_pos ↔ Φ Vibe.Frontier9.M_null) ∧ (Φ Vibe.Frontier9.M_pos → (¬∀ (Q : Vibe.Frontier9.canonPhys.State → ℝ), Φ { phys := Vibe.Frontier9.canonPhys, Q := Q } → Q = Vibe.Frontier9.canonQPos) ∧ (¬∀ (Q : Vibe.Frontier9.canonPhys.State → ℝ), Φ { phys := Vibe.Frontier9.canonPhys, Q := Q } → Q ≠ Vibe.Frontier9.canonQInv) ∧ (¬∀ (Q : Vibe.Frontier9.canonPhys.State → ℝ), Φ { phys := Vibe.Frontier9.canonPhys, Q := Q } → Q ≠ Vibe.Frontier9.canonQNull) ∧ ¬∀ (Q : Vibe.Frontier9.canonPhys.State → ℝ), Φ { phys := Vibe.Frontier9.canonPhys, Q := Q } → ∃ s, Q s ≠ 0)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_inverted_qualia_model_existence",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "Vibe.Frontier9.M_pos.phys = Vibe.Frontier9.canonPhys ∧ Vibe.Frontier9.M_inv.phys = Vibe.Frontier9.canonPhys ∧ Vibe.Frontier9.M_pos.phys = Vibe.Frontier9.M_inv.phys ∧ Function.Bijective Vibe.Frontier9.canonPhys.U ∧ (∀ (s : Fin 4), Vibe.Frontier9.canonPhys.U s ≠ s) ∧ (∀ (s : Fin 4), Vibe.Frontier9.canonPhys.stepN 4 s = s) ∧ (∀ (s : Fin 4), Vibe.Frontier9.canonPhys.O (Vibe.Frontier9.canonC s) = Vibe.Frontier9.canonPhys.O s) ∧ (∀ (s : Fin 4), Vibe.Frontier9.canonPhys.R (Vibe.Frontier9.canonC s) = Vibe.Frontier9.canonPhys.R s) ∧ (∀ (s : Fin 4), Vibe.Frontier9.M_inv.Q s = -Vibe.Frontier9.M_pos.Q s) ∧ Vibe.Frontier9.M_inv.Q ≠ Vibe.Frontier9.M_pos.Q ∧ ∀ (s : Fin 4), Vibe.Frontier9.M_pos.Q (Vibe.Frontier9.canonCAuto.toEquiv s) = Vibe.Frontier9.M_inv.Q s",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_structural_isomorphism_preserves_physics",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "∀ (A B : Vibe.Frontier9.PhysicalSystem) (φ : Vibe.Frontier9.PhysicalIso A B) (n : ℕ), (∀ (s : A.State), φ.toEquiv (A.stepN n s) = B.stepN n (φ.toEquiv s) ∧ B.O (B.stepN n (φ.toEquiv s)) = A.O (A.stepN n s) ∧ B.R (B.stepN n (φ.toEquiv s)) = A.R (A.stepN n s)) ∧ ∀ (t : B.State), φ.toEquiv.symm (B.stepN n t) = A.stepN n (φ.toEquiv.symm t) ∧ A.O (A.stepN n (φ.toEquiv.symm t)) = B.O (B.stepN n t) ∧ A.R (A.stepN n (φ.toEquiv.symm t)) = B.R (B.stepN n t)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_qi_zombie_model_existence",
+      "module": "Vibe.Frontier9QualiaIndependence",
+      "signature": "Vibe.Frontier9.M_null.phys = Vibe.Frontier9.canonPhys ∧ Vibe.Frontier9.M_null.phys = Vibe.Frontier9.M_pos.phys ∧ Vibe.Frontier9.M_null.phys = Vibe.Frontier9.M_inv.phys ∧ (∀ (s : Fin 4), Vibe.Frontier9.M_null.Q s = 0) ∧ Vibe.Frontier9.M_null.Q ≠ Vibe.Frontier9.M_pos.Q ∧ Vibe.Frontier9.M_null.Q ≠ Vibe.Frontier9.M_inv.Q ∧ Nonempty (Vibe.Frontier9.PhysicalIso Vibe.Frontier9.M_pos.phys Vibe.Frontier9.M_inv.phys) ∧ Nonempty (Vibe.Frontier9.PhysicalIso Vibe.Frontier9.M_pos.phys Vibe.Frontier9.M_null.phys) ∧ ∀ (n : ℕ) (s : Fin 4), Vibe.Frontier9.M_null.phys.stepN n s = Vibe.Frontier9.M_pos.phys.stepN n s ∧ Vibe.Frontier9.M_null.phys.O (Vibe.Frontier9.M_null.phys.stepN n s) = Vibe.Frontier9.M_pos.phys.O (Vibe.Frontier9.M_pos.phys.stepN n s) ∧ Vibe.Frontier9.M_null.phys.R (Vibe.Frontier9.M_null.phys.stepN n s) = Vibe.Frontier9.M_pos.phys.R (Vibe.Frontier9.M_pos.phys.stepN n s) ∧ Vibe.Frontier9.M_inv.phys.stepN n s = Vibe.Frontier9.M_pos.phys.stepN n s ∧ Vibe.Frontier9.M_inv.phys.O (Vibe.Frontier9.M_inv.phys.stepN n s) = Vibe.Frontier9.M_pos.phys.O (Vibe.Frontier9.M_pos.phys.stepN n s) ∧ Vibe.Frontier9.M_inv.phys.R (Vibe.Frontier9.M_inv.phys.stepN n s) = Vibe.Frontier9.M_pos.phys.R (Vibe.Frontier9.M_pos.phys.stepN n s)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_causal_poisson_sprinkling_isotropy",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "(∀ (ch sh : ℝ), ch ^ 2 - sh ^ 2 = 1 → (Vibe.Frontier9.f9Boost2D ch sh).det = 1) ∧\n  (∀ (u : Fin 3 → ℝ) (ch sh : ℝ), u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1 → ch ^ 2 - sh ^ 2 = 1 → (Vibe.Frontier9.f9BoostDir u ch sh).det = 1) ∧\n    (∀ (u : Fin 3 → ℝ) (ch sh : ℝ) (x : Fin 4 → ℝ), u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1 → ch ^ 2 - sh ^ 2 = 1 → Vibe.Frontier9.f9CausalInterval ((Vibe.Frontier9.f9BoostDir u ch sh).mulVec x) = Vibe.Frontier9.f9CausalInterval x) ∧\n      (∀ (u : Fin 3 → ℝ) (ch sh : ℝ) (x : Fin 4 → ℝ), u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1 → 0 < ch → ch ^ 2 - sh ^ 2 = 1 → 0 < x 0 → 0 < Vibe.Frontier9.f9CausalInterval x → 0 < (Vibe.Frontier9.f9BoostDir u ch sh).mulVec x 0 ∧ 0 < Vibe.Frontier9.f9CausalInterval ((Vibe.Frontier9.f9BoostDir u ch sh).mulVec x)) ∧\n        ∀ (u : Fin 3 → ℝ) (ch sh rho V : ℝ) (k : ℕ),\n          u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1 →\n            ch ^ 2 - sh ^ 2 = 1 →\n              0 < rho →\n                0 ≤ V →\n                  have V' := |(Vibe.Frontier9.f9BoostDir u ch sh).det| * V;\n                  V' = V ∧ Vibe.Frontier9.f9PoissonPMF rho V' k = Vibe.Frontier9.f9PoissonPMF rho V k ∧ rho * V' = rho * V ∧ 0 ≤ Vibe.Frontier9.f9PoissonPMF rho V k",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_discrete_poincare_algebra_closure",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "(Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9BoostGen 0) (Vibe.Frontier9.f9BoostGen 1) = -Vibe.Frontier9.f9RotGen 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9BoostGen 1) (Vibe.Frontier9.f9BoostGen 2) = -Vibe.Frontier9.f9RotGen 0 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9BoostGen 2) (Vibe.Frontier9.f9BoostGen 0) = -Vibe.Frontier9.f9RotGen 1 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 0) (Vibe.Frontier9.f9RotGen 1) = Vibe.Frontier9.f9RotGen 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 1) (Vibe.Frontier9.f9RotGen 2) = Vibe.Frontier9.f9RotGen 0 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 2) (Vibe.Frontier9.f9RotGen 0) = Vibe.Frontier9.f9RotGen 1 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 0) (Vibe.Frontier9.f9BoostGen 1) = Vibe.Frontier9.f9BoostGen 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 1) (Vibe.Frontier9.f9BoostGen 2) = Vibe.Frontier9.f9BoostGen 0 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 2) (Vibe.Frontier9.f9BoostGen 0) = Vibe.Frontier9.f9BoostGen 1 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 1) (Vibe.Frontier9.f9BoostGen 0) = -Vibe.Frontier9.f9BoostGen 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 2) (Vibe.Frontier9.f9BoostGen 1) = -Vibe.Frontier9.f9BoostGen 0 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen 0) (Vibe.Frontier9.f9BoostGen 2) = -Vibe.Frontier9.f9BoostGen 1 ∧ (∀ (i : Fin 3), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9RotGen i) (Vibe.Frontier9.f9BoostGen i) = 0) ∧ ∀ (i : Fin 3), (Vibe.Frontier9.f9RotGen i).transpose * Vibe.Frontier9.f9Eta + Vibe.Frontier9.f9Eta * Vibe.Frontier9.f9RotGen i = 0 ∧ (Vibe.Frontier9.f9BoostGen i).transpose * Vibe.Frontier9.f9Eta + Vibe.Frontier9.f9Eta * Vibe.Frontier9.f9BoostGen i = 0) ∧ ((∀ (μ ν : Fin 4), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffTrans μ) (Vibe.Frontier9.f9AffTrans ν) = 0) ∧ (∀ (i : Fin 3), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9BoostGen i)) (Vibe.Frontier9.f9AffTrans 0) = Vibe.Frontier9.f9AffTrans i.succ) ∧ (∀ (i : Fin 3), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9BoostGen i)) (Vibe.Frontier9.f9AffTrans i.succ) = Vibe.Frontier9.f9AffTrans 0) ∧ (∀ (i j : Fin 3), i ≠ j → Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9BoostGen i)) (Vibe.Frontier9.f9AffTrans j.succ) = 0) ∧ (∀ (i : Fin 3), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen i)) (Vibe.Frontier9.f9AffTrans 0) = 0) ∧ (∀ (i : Fin 3), Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen i)) (Vibe.Frontier9.f9AffTrans i.succ) = 0) ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 0)) (Vibe.Frontier9.f9AffTrans 2) = Vibe.Frontier9.f9AffTrans 3 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 1)) (Vibe.Frontier9.f9AffTrans 3) = Vibe.Frontier9.f9AffTrans 1 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 2)) (Vibe.Frontier9.f9AffTrans 1) = Vibe.Frontier9.f9AffTrans 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 0)) (Vibe.Frontier9.f9AffTrans 3) = -Vibe.Frontier9.f9AffTrans 2 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 1)) (Vibe.Frontier9.f9AffTrans 1) = -Vibe.Frontier9.f9AffTrans 3 ∧ Vibe.Frontier9.f9Comm (Vibe.Frontier9.f9AffLorentz (Vibe.Frontier9.f9RotGen 2)) (Vibe.Frontier9.f9AffTrans 2) = -Vibe.Frontier9.f9AffTrans 1) ∧ (∀ (j : Fin 3) (k : Fin 3 → ℝ), |Vibe.Frontier9.f9SymGradDefect j k| ≤ 1 / 360 * ∑ r, |↑(Vibe.uvD4Root r j.succ)| * |Vibe.Frontier9.f9D4SpatialDot r k| ^ 5) ∧ ∀ (q : ℝ), 0 < q → q ≤ 1 → |Vibe.Frontier9.f9SymGradDefect 0 ![q, 0, 0]| / q ≤ 1 / 30 * q ^ 4 ∧ 1 / 12 * q ^ 2 ≤ |Vibe.Frontier9.f9Z4GradDefect 0 ![q, 0, 0]| / q",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_grb_o6_suppression_bound",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "((∀ (k : ℝ), (k - k ^ 5 / 120) ^ 2 = k ^ 2 - 1 / 60 * k ^ 6 + 1 / 14400 * k ^ 10) ∧ (∀ (k : ℝ), HasDerivAt (fun s ↦ s - s ^ 5 / 120) (1 - 1 / 24 * k ^ 4) k) ∧ 1 / 36 < 11 / 324 ∧ 11 / 324 < 1 / 24) ∧ (Vibe.Frontier9.f9GrbDelay (1 / 24) (10 ^ 17) (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4 < 2 * 10 ^ (-41) ∧ Vibe.Frontier9.f9GrbDelay (1 / 24) (10 ^ 17) (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4 < 10 ^ (-40) ∧ Vibe.Frontier9.f9GrbDelay (1 / 72) (10 ^ 17) (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4 < 7 * 10 ^ (-42)) ∧ (∀ (D : ℝ), 0 < D → 2 * 10 ^ 28 < Vibe.Frontier9.f9GrbDelay (1 / 12) D (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 2 / Vibe.Frontier9.f9GrbDelay (1 / 24) D (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4 ∧ 4 * 10 ^ 28 < Vibe.Frontier9.f9GrbDelay (1 / 8) D (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 2 / Vibe.Frontier9.f9GrbDelay (1 / 24) D (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4) ∧ 10 ^ 38 < 10 ^ (-2) / Vibe.Frontier9.f9GrbDelay (1 / 24) (10 ^ 17) (10 ^ 5) Vibe.Frontier9.f9PlanckMassGeV 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_relativistic_clock_time_dilation_exact",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "∀ (v m T0 L0 : ℝ), -1 < v → v < 1 → 0 < m → 0 < T0 → 0 < L0 → (1 ≤ Vibe.Frontier9.f9Gamma v ∧ Vibe.Frontier9.f9Gamma v ^ 2 * (1 - v ^ 2) = 1 ∧ Vibe.Frontier9.f9Gamma v * (1 - v) * (Vibe.Frontier9.f9Gamma v * (1 + v)) = 1) ∧ (Vibe.Frontier9.f9Gamma v * (1 - v) = Vibe.Frontier9.f9DopplerRecede v ∧ Vibe.Frontier9.f9Gamma v * (1 + v) = Vibe.Frontier9.f9DopplerApproach v ∧ Vibe.Frontier9.f9DopplerRecede v * Vibe.Frontier9.f9DopplerApproach v = 1) ∧ (Vibe.Frontier9.f9LabOmega m v ^ 2 = m ^ 2 + Vibe.Frontier9.f9LabMom m v ^ 2 ∧ Vibe.Frontier9.f9LabMom m v / Vibe.Frontier9.f9LabOmega m v = v ∧ Vibe.Frontier9.f9InternalOmega m v = m / Vibe.Frontier9.f9Gamma v) ∧ T0 * (m / Vibe.Frontier9.f9InternalOmega m v) = Vibe.Frontier9.f9ClockPeriod T0 v ∧ Vibe.Frontier9.f9ContractedLen L0 v = L0 / Vibe.Frontier9.f9Gamma v ∧ Vibe.Frontier9.f9ClockPeriod T0 v * Vibe.Frontier9.f9ContractedLen L0 v = T0 * L0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_symanzik_nnn_isotropic_cancellation",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "((∀ (k2 : ℝ), 4 / 3 * (k2 - 1 / 12 * k2 ^ 2) - 1 / 3 * ((4 * k2 - 1 / 12 * (4 * k2) ^ 2) / 4) = k2) ∧ ∀ (p : Fin 4 → ℂ), (4 / 3 * Vibe.Frontier.frD4QuartC p - 1 / 12 * Vibe.Frontier.frD4QuartC fun μ ↦ 2 * p μ) = 0) ∧\n  (∀ (k : Fin 3 → ℝ),\n      have k2 := k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2;\n      0 ≤ Vibe.Frontier9.f9SymD4SpatialLap k ∧ -(1 / 810) * Vibe.Frontier9.f9D4Sum6 k ≤ Vibe.Frontier9.f9SymD4SpatialLap k - k2 ∧ Vibe.Frontier9.f9SymD4SpatialLap k - k2 ≤ 1 / 3240 * Vibe.Frontier9.f9D4Sum6 k ∧ |Vibe.Frontier9.f9SymD4SpatialLap k - k2| ≤ 1 / 810 * Vibe.Frontier9.f9D4Sum6 k) ∧\n    (∀ (q : ℝ), |Vibe.Frontier9.f9SymD4SpatialLap ![q, 0, 0] - q ^ 2| ≤ 2 / 135 * q ^ 6 ∧ |Vibe.Frontier9.f9SymD4SpatialLap ![q / √2, q / √2, 0] - q ^ 2| ≤ 1 / 45 * q ^ 6 ∧ |Vibe.Frontier9.f9SymD4SpatialLap ![q / √3, q / √3, q / √3] - q ^ 2| ≤ 22 / 1215 * q ^ 6) ∧ 4 / 3 * (1 / 360) - 1 / 12 * (64 / 360) = -(1 / 90) ∧ 4 / 3 * (1 / 240) - 1 / 12 * (64 / 240) = -(1 / 60) ∧ 4 / 3 * (11 / 3240) - 1 / 12 * (64 * 11 / 3240) = -(11 / 810) ∧ 5 / 2 * (1 / 90) = 1 / 36 ∧ 5 / 2 * (1 / 60) = 1 / 24 ∧ 5 / 2 * (11 / 810) = 11 / 324 ∧ 1 / 24 - 1 / 36 = 1 / 72 ∧ 11 / 324 - 1 / 36 = 1 / 162",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_u3_tier_c_fixed_lattice_nogo_boundary",
+      "module": "Vibe.Frontier9LorentzPoincare",
+      "signature": "(∀ (w : Fin 4 → ℝ) (v : ℝ),\n    0 < w 0 →\n      w 0 ^ 2 = w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 →\n        -1 < v →\n          v < 1 →\n            have u := ![w 1 / w 0, w 2 / w 0, w 3 / w 0];\n            ((Vibe.Frontier9.f9BoostVel u v).mulVec w = fun i ↦ Vibe.Frontier9.f9Gamma v * (1 - v) * w i) ∧ Vibe.Frontier9.f9EuclidNormSq ((Vibe.Frontier9.f9BoostVel u v).mulVec w) = (1 - v) / (1 + v) * (2 * w 0 ^ 2)) ∧\n  (∀ (L : Set (Fin 4 → ℝ)) (rMin : ℝ) (w : Fin 4 → ℝ),\n      0 < rMin →\n        (∀ x ∈ L, x ≠ 0 → rMin ^ 2 ≤ Vibe.Frontier9.f9EuclidNormSq x) →\n          w ∈ L →\n            0 < w 0 →\n              w 0 ^ 2 = w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 →\n                have u := ![w 1 / w 0, w 2 / w 0, w 3 / w 0];\n                ∃ v, 0 < v ∧ v < 1 ∧ (Vibe.Frontier9.f9BoostVel u v).mulVec w ≠ 0 ∧ Vibe.Frontier9.f9EuclidNormSq ((Vibe.Frontier9.f9BoostVel u v).mulVec w) < rMin ^ 2 ∧ (Vibe.Frontier9.f9BoostVel u v).mulVec w ∉ L) ∧\n    (∀ (L_D4 : Set (Fin 4 → ℝ)), (∀ x ∈ L_D4, x ≠ 0 → 2 ≤ Vibe.Frontier9.f9EuclidNormSq x) → ![1, 1, 0, 0] ∈ L_D4 → ∃ v, 0 < v ∧ v < 1 ∧ (Vibe.Frontier9.f9BoostVel ![1, 0, 0] v).mulVec ![1, 1, 0, 0] ∉ L_D4) ∧ ∀ (L_Z4 : Set (Fin 4 → ℝ)), (∀ x ∈ L_Z4, x ≠ 0 → 1 ≤ Vibe.Frontier9.f9EuclidNormSq x) → ![1, 1, 0, 0] ∈ L_Z4 → ∃ v, 0 < v ∧ v < 1 ∧ (Vibe.Frontier9.f9BoostVel ![1, 0, 0] v).mulVec ![1, 1, 0, 0] ∉ L_Z4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_heat_kernel_seeley_dewitt_ratio",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "∑ i, ∑ μ, Vibe.Frontier9.d4Root i μ ^ 2 = 48 ∧ ∑ j, ∑ μ, Vibe.Frontier9.z4Neighbor j μ ^ 2 = 8 ∧ (24 / 8 = 3 ∧ 48 / 8 = 6) ∧ (∀ (μ ν : Fin 4), ∑ i, Vibe.Frontier9.d4Root i μ * Vibe.Frontier9.d4Root i ν = if μ = ν then 12 else 0) ∧ (∀ (μ ν : Fin 4), ∑ j, Vibe.Frontier9.z4Neighbor j μ * Vibe.Frontier9.z4Neighbor j ν = if μ = ν then 2 else 0) ∧ 12 / 2 = 6 ∧ 12 / 2 / (2 / 1) = 3 ∧ 2 / 12 * 24 = 4 ∧ 2 / 2 * 8 = 8 ∧ 2 / 12 * 24 / (2 / 2 * 8) = 1 / 2 ∧ (2 / 12) ^ 2 * (24 ^ 2 + 24) / ((2 / 2) ^ 2 * (8 ^ 2 + 8)) = 25 / 108",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_irreducible_coupling_parameter_theorem",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "(4 * Real.pi * (Vibe.Frontier9.smBeta2 / (2 * Real.pi)) - 4 * Real.pi * (Vibe.Frontier9.smBeta1 / (2 * Real.pi)) = -218 / 15 ∧ 4 * Real.pi * (Vibe.Frontier9.smBeta3 / (2 * Real.pi)) - 4 * Real.pi * (Vibe.Frontier9.smBeta2 / (2 * Real.pi)) = -23 / 3 ∧ 4 * Real.pi * (Vibe.Frontier9.smBeta3 / (2 * Real.pi)) - 4 * Real.pi * (Vibe.Frontier9.smBeta1 / (2 * Real.pi)) = -111 / 5) ∧ (∀ (cMatch d1 d2 d3 x1 t1 x2 t2 : ℝ), (∀ (i : Fin 3), Vibe.Frontier9.gutRgMap Vibe.Frontier9.smBeta1 Vibe.Frontier9.smBeta2 Vibe.Frontier9.smBeta3 cMatch d1 d2 d3 x1 t1 i = Vibe.Frontier9.gutRgMap Vibe.Frontier9.smBeta1 Vibe.Frontier9.smBeta2 Vibe.Frontier9.smBeta3 cMatch d1 d2 d3 x2 t2 i) → x1 = x2 ∧ t1 = t2) ∧ (∀ (cMatch d1 d2 d3 x t : ℝ), (Vibe.Frontier9.smBeta2 - Vibe.Frontier9.smBeta3) * (Vibe.Frontier9.gutRgMap Vibe.Frontier9.smBeta1 Vibe.Frontier9.smBeta2 Vibe.Frontier9.smBeta3 cMatch d1 d2 d3 x t 0 - d1) + (Vibe.Frontier9.smBeta3 - Vibe.Frontier9.smBeta1) * (Vibe.Frontier9.gutRgMap Vibe.Frontier9.smBeta1 Vibe.Frontier9.smBeta2 Vibe.Frontier9.smBeta3 cMatch d1 d2 d3 x t 1 - d2) + (Vibe.Frontier9.smBeta1 - Vibe.Frontier9.smBeta2) * (Vibe.Frontier9.gutRgMap Vibe.Frontier9.smBeta1 Vibe.Frontier9.smBeta2 Vibe.Frontier9.smBeta3 cMatch d1 d2 d3 x t 2 - d3) = 0) ∧ ∀ (m : ℕ) (cand : Fin m → ℝ) (xReq c1RG c2RG : ℝ), Vibe.Frontier9.alphaEmInvFromUV xReq c1RG c2RG = 127951 / 1000 → (∀ (j : Fin m), 14 / 10000 ≤ |cand j - xReq|) → (∀ (j : Fin m), 5 * (9 / 1000) < |Vibe.Frontier9.alphaEmInvFromUV (cand j) c1RG c2RG - 127951 / 1000|) ∧ ∀ (x1 x2 : ℝ), Vibe.Frontier9.alphaEmInvFromUV x1 c1RG c2RG = Vibe.Frontier9.alphaEmInvFromUV x2 c1RG c2RG → x1 = x2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_one_loop_lambda_decomposition",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "(∀ (N : ℝ), N ≠ 0 → Vibe.Frontier9.suNCasimirF N = N / 2 - 1 / (2 * N) ∧ 2 * N * Vibe.Frontier9.suNCasimirF N = N ^ 2 - 1) ∧ (Vibe.Frontier9.suNCasimirF 2 = 3 / 4 ∧ Vibe.Frontier9.suNCasimirF 3 = 4 / 3 ∧ Vibe.Frontier9.suNCasimirF 5 = 12 / 5) ∧ (∀ (N : ℝ), 0 < N → 0 < Vibe.Frontier9.ymBeta0 N ∧ 2 * Vibe.Frontier9.ymBeta0 N = 11 * N / (24 * Real.pi ^ 2)) ∧ (∀ (invGLat cTad cMeasure cVertex b0 mu a : ℝ), b0 ≠ 0 → 0 < mu → 0 < a → Vibe.Frontier9.lambdaScalePos mu (Vibe.Frontier9.invGSqMSPos invGLat (Vibe.Frontier9.c1Decomp cTad cMeasure cVertex) b0 mu a) b0 = 1 / a * Real.exp (-(invGLat - Vibe.Frontier9.c1Decomp cTad cMeasure cVertex) / (2 * b0)) ∧ Vibe.Frontier9.lambdaScalePos mu (Vibe.Frontier9.invGSqMSPos invGLat (Vibe.Frontier9.c1Decomp cTad cMeasure cVertex) b0 mu a) b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGLat b0 = Real.exp (Vibe.Frontier9.c1Decomp cTad cMeasure cVertex / (2 * b0)) ∧ Real.exp (Vibe.Frontier9.c1Decomp cTad cMeasure cVertex / (2 * b0)) = Real.exp (cTad / (2 * b0)) * Real.exp (cMeasure / (2 * b0)) * Real.exp (cVertex / (2 * b0))) ∧ ∀ (N kp cAdj : ℝ), N ≠ 0 → kp * Vibe.Frontier9.suNCasimirF N + N * cAdj = -(kp / (2 * N)) + N * (kp / 2 + cAdj)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_scheme_transformation_covariance",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "(∀ (invGA invGB deltaAB b0 a : ℝ), b0 ≠ 0 → 0 < a → (invGB = invGA + deltaAB ↔ Vibe.Frontier9.lambdaScalePos (1 / a) invGA b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGB b0 = Real.exp (deltaAB / (2 * b0)))) ∧ (∀ (invGA invGB c1A c1B deltaAB b0 mu a : ℝ), b0 ≠ 0 → 0 < mu → 0 < a → invGB = invGA + deltaAB → c1B = c1A + deltaAB → Vibe.Frontier9.invGSqMSPos invGA c1A b0 mu a = Vibe.Frontier9.invGSqMSPos invGB c1B b0 mu a ∧ Vibe.Frontier9.lambdaScalePos mu (Vibe.Frontier9.invGSqMSPos invGA c1A b0 mu a) b0 = Vibe.Frontier9.lambdaScalePos mu (Vibe.Frontier9.invGSqMSPos invGB c1B b0 mu a) b0 ∧ Vibe.Frontier9.lambdaScalePos (1 / a) invGA b0 * Real.exp (c1A / (2 * b0)) = Vibe.Frontier9.lambdaScalePos (1 / a) invGB b0 * Real.exp (c1B / (2 * b0))) ∧ ∀ (invGA invGB invGC deltaAB deltaBC b0 a : ℝ), b0 ≠ 0 → 0 < a → invGB = invGA + deltaAB → invGC = invGB + deltaBC → Vibe.Frontier9.lambdaScalePos (1 / a) invGA b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGB b0 * (Vibe.Frontier9.lambdaScalePos (1 / a) invGB b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGC b0) = Vibe.Frontier9.lambdaScalePos (1 / a) invGA b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGC b0 ∧ Vibe.Frontier9.lambdaScalePos (1 / a) invGA b0 / Vibe.Frontier9.lambdaScalePos (1 / a) invGC b0 = Real.exp ((deltaAB + deltaBC) / (2 * b0))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_two_loop_alpha_em_sensitivity",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "(∀ (x dx c1RG c2RG : ℝ), dx ≠ 0 → (Vibe.Frontier9.alpha1InvFromUV (x + dx) c1RG - Vibe.Frontier9.alpha1InvFromUV x c1RG) / dx = 4 * Real.pi ∧ (Vibe.Frontier9.alpha2InvFromUV (x + dx) c2RG - Vibe.Frontier9.alpha2InvFromUV x c2RG) / dx = 4 * Real.pi) ∧ (∀ (x dx c1RG c2RG : ℝ), Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG = 32 / 3 * Real.pi * x + 5 / 3 * c1RG + c2RG ∧ Vibe.Frontier9.alphaEmInvFromUV (x + dx) c1RG c2RG - Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG = 32 / 3 * Real.pi * dx ∧ (dx ≠ 0 → (Vibe.Frontier9.alphaEmInvFromUV (x + dx) c1RG c2RG - Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG) / dx = 32 / 3 * Real.pi)) ∧ (335 / 10 < 32 / 3 * Real.pi ∧ 32 / 3 * Real.pi < 336 / 10) ∧ ∀ (c1RG c2RG : ℝ), 16 / 10 < Vibe.Frontier9.alphaEmInvFromUV (5 + 5 / 100) c1RG c2RG - Vibe.Frontier9.alphaEmInvFromUV 5 c1RG c2RG ∧ 175 < (Vibe.Frontier9.alphaEmInvFromUV (5 + 5 / 100) c1RG c2RG - Vibe.Frontier9.alphaEmInvFromUV 5 c1RG c2RG) / (9 / 1000)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_uv_zero_parameter_falsification_criterion",
+      "module": "Vibe.Frontier9D4PerturbationCoupling",
+      "signature": "(13 / 10000 < Vibe.Frontier9.fiveSigmaHalfWidth ∧ Vibe.Frontier9.fiveSigmaHalfWidth < 14 / 10000) ∧ (∀ (x xReq c1RG c2RG : ℝ), Vibe.Frontier9.alphaEmInvFromUV xReq c1RG c2RG = 127951 / 1000 → (|Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG - 127951 / 1000| ≤ 5 * (9 / 1000) ↔ |x - xReq| ≤ Vibe.Frontier9.fiveSigmaHalfWidth)) ∧ (∀ (x xReq c1RG c2RG : ℝ), Vibe.Frontier9.alphaEmInvFromUV xReq c1RG c2RG = 127951 / 1000 → |Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG - 127951 / 1000| ≤ 5 * (9 / 1000) → |x - xReq| < 14 / 10000) ∧ ∀ (x xReq c1RG c2RG : ℝ), Vibe.Frontier9.alphaEmInvFromUV xReq c1RG c2RG = 127951 / 1000 → 14 / 10000 ≤ |x - xReq| → 5 * (9 / 1000) < |Vibe.Frontier9.alphaEmInvFromUV x c1RG c2RG - 127951 / 1000|",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_clay_millennium_honest_boundary",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(∀ (m : ℝ), 0 < m → (∀ (a : ℝ), 0 < a → 0 < Vibe.Frontier9.f9DeltaBad a ∧ 0 < Vibe.Frontier9.f9DeltaGood m a ∧ Vibe.Frontier9.f9DeltaGood m a / a = m) ∧ ∀ (ε : ℝ), 0 < ε → ∃ δ, 0 < δ ∧ ∀ (a : ℝ), 0 < a → a < δ → Vibe.Frontier9.f9DeltaBad a / a < ε) ∧\n  (∀ (m : ℝ),\n      0 < m →\n        have a := fun n ↦ 1 / (↑n + 1);\n        (∀ (n : ℕ), 0 < a n ∧ 0 < Vibe.Frontier9.f9DeltaBad (a n) ∧ 0 < Vibe.Frontier9.f9DeltaGood m (a n) ∧ Vibe.Frontier9.f9DeltaGood m (a n) / a n = m) ∧ ∀ (ε : ℝ), 0 < ε → ∃ N, ∀ n ≥ N, a n < ε ∧ Vibe.Frontier9.f9DeltaBad (a n) / a n < ε) ∧\n    ((∀ (Δ : ℝ → ℝ) (m a0 : ℝ), 0 < m → 0 < a0 → (∀ (a : ℝ), 0 < a → a ≤ a0 → m * a ≤ Δ a) → ∀ (a : ℝ), 0 < a → a ≤ a0 → m ≤ Δ a / a) ∧ ∀ (sigmaEff : ℝ → ℝ) (sigmaPhys a0 : ℝ), 0 < sigmaPhys → 0 < a0 → (∀ (a : ℝ), 0 < a → a ≤ a0 → sigmaPhys * a ^ 2 ≤ sigmaEff a) → ∀ (a : ℝ), 0 < a → a ≤ a0 → sigmaPhys ≤ sigmaEff a / a ^ 2) ∧\n      (have sigma0Bad := fun a ↦ Real.log 24 + a ^ 2;\n        (∀ (a : ℝ), 0 < a → Real.log 24 < sigma0Bad a ∧ 0 < Vibe.Frontier9.f9ElectricFluxMassGap 24 (sigma0Bad a)) ∧ ∀ (ε : ℝ), 0 < ε → ∃ δ, 0 < δ ∧ ∀ (a : ℝ), 0 < a → a < δ → Vibe.Frontier9.f9ElectricFluxMassGap 24 (sigma0Bad a) / a < ε) ∧\n        ∀ (c : ℝ), 0 < c → ∃ a1, 0 < a1 ∧ (∀ (a : ℝ), 0 < a → a < a1 → Real.log 24 < c / a) ∧ ∀ (ε : ℝ), 0 < ε → ∃ δ, 0 < δ ∧ ∀ (a : ℝ), 0 < a → a < δ → Vibe.Frontier9.f9DeltaBad a / a < ε ∧ a ^ 3 / a ^ 2 < ε",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_continuum_extrapolation_error_bound",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(∀ (y0 c2 c4 a : ℝ), |Vibe.Frontier9.f9ObsO2 y0 c2 (a / 2) - y0| = |Vibe.Frontier9.f9ObsO2 y0 c2 a - y0| / 4 ∧ |Vibe.Frontier9.f9ObsO4 y0 c4 (a / 2) - y0| = |Vibe.Frontier9.f9ObsO4 y0 c4 a - y0| / 16) ∧ (∀ (y0 c2 c4 a1 a2 : ℝ), 0 < a1 → 0 < a2 → a1 ≠ a2 → Vibe.Frontier9.f9RichO2 (Vibe.Frontier9.f9ObsO2 y0 c2) a1 a2 = y0 ∧ Vibe.Frontier9.f9RichO4 (Vibe.Frontier9.f9ObsO4 y0 c4) a1 a2 = y0) ∧ ∀ (y0 c2 c4 c6 a : ℝ), a ≠ 0 → Vibe.Frontier9.f9RichO2 (fun x ↦ y0 + c2 * x ^ 2 + c4 * x ^ 4) a (a / 2) - y0 = -(c4 * a ^ 4) / 4 ∧ Vibe.Frontier9.f9RichO4 (fun x ↦ y0 + c4 * x ^ 4 + c6 * x ^ 6) a (a / 2) - y0 = -(c6 * a ^ 6) / 20",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_d4_reflection_positivity",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(Vibe.d4Roots.length = 24 ∧ Vibe.d4Roots.Nodup ∧ (∀ (v : Vibe.Vec4), Vibe.Frontier9.f9TimeReflect (Vibe.Frontier9.f9TimeReflect v) = v) ∧ (Vibe.d4Roots.all fun r ↦ Vibe.d4Roots.contains (Vibe.Frontier9.f9TimeReflect r)) = true) ∧\n  (Vibe.Frontier9.f9D4RootTriples.length = 96 ∧\n      Vibe.Frontier9.f9D4RootTriples.Nodup ∧\n        (Vibe.Frontier9.f9D4RootTriples.all fun t ↦\n            have t' := Vibe.Frontier9.f9ReflectTriple t;\n            Vibe.Frontier9.f9D4RootTriples.contains t' && Vibe.Frontier9.f9ReflectTriple t' == t && Vibe.d4Roots.contains t'.2.2) =\n          true) ∧\n    (∀ (v0 v1 v2 : Vibe.Vec4), Vibe.sub4 v1 v0 ∈ Vibe.d4Roots → Vibe.sub4 v2 v0 ∈ Vibe.d4Roots → Vibe.sub4 v2 v1 ∈ Vibe.d4Roots → v0.1 ≥ 0 ∧ v1.1 ≥ 0 ∧ v2.1 ≥ 0 ∨ v0.1 ≤ 0 ∧ v1.1 ≤ 0 ∧ v2.1 ≤ 0) ∧ (∀ (n0 nH : ℕ) (S0 : Fin n0 → ℝ) (Sp F : Fin n0 → Fin nH → ℝ), ∑ u0, ∑ up, ∑ um, Real.exp (-(S0 u0 + Sp u0 up + Sp u0 um)) * F u0 um * F u0 up = ∑ u0, Real.exp (-S0 u0) * (∑ up, Real.exp (-Sp u0 up) * F u0 up) ^ 2 ∧ 0 ≤ ∑ u0, ∑ up, ∑ um, Real.exp (-(S0 u0 + Sp u0 up + Sp u0 um)) * F u0 um * F u0 up) ∧ (∀ (n0 nH : ℕ) (S0 : Fin n0 → ℝ) (Sp : Fin n0 → Fin nH → ℝ) (G : Fin n0 → Fin nH → ℂ), ∑ u0, ∑ up, ∑ um, Real.exp (-(S0 u0 + Sp u0 up + Sp u0 um)) * (Vibe.Frontier9.f9ComplexConj (G u0 um) * G u0 up).re = ∑ u0, Real.exp (-S0 u0) * ((∑ up, Real.exp (-Sp u0 up) * (G u0 up).re) ^ 2 + (∑ up, Real.exp (-Sp u0 up) * (G u0 up).im) ^ 2) ∧ 0 ≤ ∑ u0, ∑ up, ∑ um, Real.exp (-(S0 u0 + Sp u0 up + Sp u0 um)) * (Vibe.Frontier9.f9ComplexConj (G u0 um) * G u0 up).re) ∧ ∀ (n : ℕ) (lam c : Fin n → ℝ), (∀ (i : Fin n), 0 ≤ lam i) → 0 ≤ ∑ i, lam i * c i ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_d4_symanzik_tree_rotational_cancellation",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 0, 0, 0) = 12 ∧ Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 1, 0, 0) = 48 ∧ Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 1, 1, 1) = 192 ∧ 16 * Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 0, 0, 0) = 4 * Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 1, 0, 0) ∧ 4 * Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 1, 0, 0) = Vibe.Frontier9.f9Tensor4Int Vibe.d4Roots (1, 1, 1, 1)) ∧\n  (Vibe.Frontier9.f9Tensor4Int Vibe.z4Roots (1, 0, 0, 0) = 2 ∧ Vibe.Frontier9.f9Tensor4Int Vibe.z4Roots (1, 1, 0, 0) = 4 ∧ Vibe.Frontier9.f9Tensor4Int Vibe.z4Roots (1, 1, 1, 1) = 8 ∧ 16 * Vibe.Frontier9.f9Tensor4Int Vibe.z4Roots (1, 0, 0, 0) = 4 * Vibe.Frontier9.f9Tensor4Int Vibe.z4Roots (1, 1, 1, 1)) ∧\n    (∀ (v : Fin 4 → ℝ), Vibe.Frontier9.f9Tensor4R Vibe.d4Roots v = 12 * (v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2) ^ 2 ∧ Vibe.Frontier9.f9Tensor4R Vibe.z4Roots v = 2 * (v 0 ^ 4 + v 1 ^ 4 + v 2 ^ 4 + v 3 ^ 4)) ∧\n      have vAxis := ![1, 0, 0, 0];\n      have vFace := ![1 / √2, 1 / √2, 0, 0];\n      have vBody := ![1 / 2, 1 / 2, 1 / 2, 1 / 2];\n      Vibe.Frontier9.f9Tensor4R Vibe.d4Roots vAxis = 12 ∧ Vibe.Frontier9.f9Tensor4R Vibe.d4Roots vFace = 12 ∧ Vibe.Frontier9.f9Tensor4R Vibe.d4Roots vBody = 12 ∧ Vibe.Frontier9.f9Tensor4R Vibe.z4Roots vAxis = 2 ∧ Vibe.Frontier9.f9Tensor4R Vibe.z4Roots vFace = 1 ∧ Vibe.Frontier9.f9Tensor4R Vibe.z4Roots vBody = 1 / 2 ∧ Vibe.Frontier9.f9Tensor4R Vibe.z4Roots vAxis / Vibe.Frontier9.f9Tensor4R Vibe.z4Roots vBody = 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_tomboulis_peierls_vortex_mass_gap_propagation",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(Vibe.d4Roots.length = 24 ∧ 0 < Real.log 24) ∧\n  (∀ (sigma0 : ℝ),\n      Real.log 24 < sigma0 →\n        have q := Vibe.Frontier9.f9ElectricPeierlsWeight 24 sigma0;\n        have Δ := Vibe.Frontier9.f9ElectricFluxMassGap 24 sigma0;\n        0 < q ∧ q < 1 ∧ q = Real.exp (-Δ) ∧ 0 < Δ ∧ 0 < q / (1 - q) ∧ (∀ (L N : ℕ), N ≤ L ^ 4 → Vibe.Frontier9.f9GeomPartialSum q N = q * (1 - q ^ N) / (1 - q) ∧ Vibe.Frontier9.f9GeomPartialSum q N ≤ Vibe.Frontier9.f9GeomPartialSum q (L ^ 4) ∧ Vibe.Frontier9.f9GeomPartialSum q (L ^ 4) < q / (1 - q)) ∧ ∀ (A : ℝ), 0 < A → Real.exp (-Δ * A) < 1) ∧\n    (∀ (c sigmaPhys : ℝ), 0 < c → 0 < sigmaPhys → (∀ (L : ℝ), 0 < L → 0 < Vibe.Frontier9.f9ThickVortexFreeEnergy c sigmaPhys L ∧ Vibe.Frontier9.f9ThickVortexFreeEnergy c sigmaPhys L < c) ∧ (∀ (L1 L2 : ℝ), 0 ≤ L1 → L1 < L2 → Vibe.Frontier9.f9ThickVortexFreeEnergy c sigmaPhys L2 < Vibe.Frontier9.f9ThickVortexFreeEnergy c sigmaPhys L1) ∧ ∀ (ε : ℝ), 0 < ε → ∃ L0, 0 < L0 ∧ ∀ (L : ℝ), L0 ≤ L → Vibe.Frontier9.f9ThickVortexFreeEnergy c sigmaPhys L < ε) ∧ ∀ (cz : ℝ), 0 < cz → ∃ beta0, 0 < beta0 ∧ ∀ (beta : ℝ), beta0 < beta → Real.log 24 < cz * beta",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.Frontier9.thm_f9_ym_wilson_flow_monotonicity_and_scale",
+      "module": "Vibe.Frontier9YMContinuumReduction",
+      "signature": "(∀ (mPhys t0Phys a lam : ℝ), 0 < t0Phys → 0 < a → 0 < lam → Vibe.Frontier9.f9FlowMassProduct (a * mPhys) (t0Phys / a ^ 2) = mPhys * √t0Phys ∧ Vibe.Frontier9.f9FlowMassProduct (lam * a * mPhys) (t0Phys / (lam * a) ^ 2) = Vibe.Frontier9.f9FlowMassProduct (a * mPhys) (t0Phys / a ^ 2)) ∧ ((∀ Nc ≥ 2, 0 < Vibe.Frontier9.f9LuscherTreeCoeff Nc) ∧ Vibe.Frontier9.f9LuscherTreeCoeff 2 = 9 / (128 * Real.pi ^ 2) ∧ Vibe.Frontier9.f9LuscherTreeCoeff 3 = 3 / (16 * Real.pi ^ 2)) ∧ (∀ (E0 t1 t2 : ℝ), 0 < E0 → 0 ≤ t1 → t1 < t2 → (0 < t1 → 0 < t1 ^ 2 * E0) ∧ t1 ^ 2 * E0 < t2 ^ 2 * E0) ∧ ∀ (Nc : ℕ) (b0 Λ t1 t2 : ℝ), Nc ≥ 2 → 0 < b0 → 0 < Λ → 0 < t1 → t1 < t2 → t2 * Λ ^ 2 < 1 → 0 < Vibe.Frontier9.f9LuscherFlowDensity Nc b0 Λ t1 ∧ Vibe.Frontier9.f9LuscherFlowDensity Nc b0 Λ t1 < Vibe.Frontier9.f9LuscherFlowDensity Nc b0 Λ t2",
       "axioms": [
         "Classical.choice",
         "propext",

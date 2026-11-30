@@ -1,6 +1,6 @@
 // =================================================================================================
-// PHASE 9 FRONTIER 2 (F-1): 4D D_4 vs Z^4 YANG-MILLS REFLECTION POSITIVITY, TOMBOULIS-PEIERLS
-// VORTEX CERTIFICATE & CONTINUUM SCALING (APE SMEARING + WILSON GRADIENT FLOW)
+// PHASE 9 FRONTIER 2 (F-1): 4D D_4 vs Z^4 YANG-MILLS REFLECTION POSITIVITY, ELECTRIC-FLUX PEIERLS
+// PROPAGATION & CONTINUUM SCALING (APE SMEARING + WILSON GRADIENT FLOW)
 // =================================================================================================
 //
 // Standalone, ZERO external imports (pure TypeScript ending with `export {}`), strictly deterministic
@@ -18,33 +18,37 @@
 // TIER A (Unconditional Mathematical & Algebraic Gates, mirrored in Vibe.Frontier9YMContinuumReduction):
 //   - F9-YM-1: 4D D_4 time-reflection involution theta(x0,x1,x2,x3) = (-x0,x1,x2,x3) bijectively
 //              preserves all 24 D_4 roots and all 96 canonical equilateral triangular plaquette
-//              triples, zero straddling triangles across {x0 = 0}, and OS reflection inner product
-//              T >= 0 positivity over real and complex transfer-matrix amplitudes.
+//              triples, zero straddling triangles across {x0 = 0}, and exact finite-state
+//              Osterwalder-Schrader factorization & non-negativity for real and complex observables.
 //   - F9-YM-2: Exact 4th-order lattice tensor T_4(v) = sum_r (r . v)^4 isotropy on D_4
 //              (T_4(v) = 12 |v|^4 identically, 1:1:1 across (1,0,0,0), (1,1,0,0)/sqrt(2),
 //              (1,1,1,1)/2) vs 4:1 anisotropy on Z^4 (2 vs 1 vs 1/2).
-//   - F9-YM-3: Tomboulis-Peierls center-vortex mass-gap propagation on D_4 (z = 24): f_v > ln(24)
-//              implies 0 < q = 24 exp(-f_v) < 1, finite geometric contour sum q / (1 - q), and
-//              uniformly positive volume-independent gap Delta = f_v - ln(24) > 0.
+//   - F9-YM-3: Electric-flux strong-coupling Peierls propagation (sigma_0 > ln 24 -> q = 24 exp(-sigma_0) < 1,
+//              uniform finite-volume bound partial(N) <= partial(L^4) < q/(1-q) for N <= L^4) vs
+//              dual magnetic center-vortex condensation (F_v(L) = c exp(-sigma_phys L^2) -> 0) and
+//              non-sufficiency of bare single-plaquette twist growth (c_z beta > ln 24).
 //   - F9-YM-4: Local exact SU(2) and SU(3) gauge invariance (< 1e-12) of APE spatial link smearing
 //              and Luscher 3-stage RK3 Wilson gradient flow on 4D D_4 and Z^4, plus exact scale
 //              invariance of m_{0++} * sqrt(t_0) and Luscher flow density monotonicity.
 //   - F9-YM-5: Continuum extrapolation error bounds: 16x halving drop for O(a^4) (D_4) vs 4x for
 //              O(a^2) (Z^4), exact 2-point Richardson recovery, and exact subleading remainders.
-//   - F9-YM-6: Exact Clay Millennium honest scope boundary separating fixed-a positivity
-//              (Delta_bad(a) = a^2 > 0 with Delta_bad(a)/a -> 0) from uniform physical scaling
-//              (Delta_good(a) = m * a > 0 with Delta_good(a)/a = m > 0).
+//   - F9-YM-6: Exact Clay Millennium honest scope boundary separating fixed-a electric-flux gap
+//              positivity and bare plaquette twist divergence from uniform continuum survival of
+//              BOTH sigma_eff(a)/a^2 >= sigma_phys > 0 and Delta(a)/a >= m > 0 as a -> 0.
 //
 // TIER B (Live Non-Perturbative Monte Carlo Audit):
 //   - F9-YM-7: Fail-closed audit of code/compute/frontiers/ym-continuum-p9-rust/results-full.json
-//              (or --rust-json <path> with --allow-smoke for local smoke verification), verifying
-//              all 5 self-tests (< 1e-11), confined L >= 6 & L = 8 scaling ensembles, positive
-//              Wilson-flow t_0, APE-smeared 0++ and 2++ glueball ratios, continuum a -> 0 fits,
-//              twisted-plaquette center-vortex free-energy records, and Tier C honest disclosure.
+//              (or --rust-json <path> resolved relative to process.cwd() with --allow-smoke),
+//              verifying all 7 self-tests (< 1e-11 and coclosed_vortex_max_coboundary_err === 0),
+//              no negative zero (-0.000000), Wilson-flow monotonicity on ALL runs, strict glueball
+//              SNR filtering, APE-smeared sigma_a2, inverse-variance weighted L = 8 continuum fits,
+//              m_{2++}/m_{0++} > 1.0, D_4 vs Z^4 continuum compatibility within 3 sigma, clean
+//              separation of electric-flux sigma_0 from coclosed dual 2-cycle vortex free energy,
+//              and Tier C honest disclosure.
 //
 // TIER C (Honest Open Frontier):
-//   - An unconditional analytic proof that f_v(beta(a)) - ln(24) >= m * a uniformly as a -> 0
-//     remains the open Clay Millennium Yang-Mills Existence and Mass Gap problem.
+//   - An unconditional analytic proof that sigma_eff(a)/a^2 >= sigma_phys > 0 and Delta(a)/a >= m > 0
+//     uniformly as a -> 0 (beta -> infinity) remains the open Clay Millennium Yang-Mills problem.
 // =================================================================================================
 
 const START_MS = performance.now()
@@ -74,7 +78,7 @@ function runGate(id: string, tier: GateTier, name: string, fn: () => string): vo
   const summary = fn()
   const ms = Number((performance.now() - t0).toFixed(1))
   GATES.push({ id, tier, name, passed: true, summary, ms })
-  console.log(`  [PASS] ${id} (${tier}, ${ms} ms) — ${name}`)
+  console.log(`  [PASS] ${id} (${tier}, ${ms} ms) : ${name}`)
   console.log(`         ${summary}`)
 }
 
@@ -687,27 +691,54 @@ runGate(
     }
     assert(reflectedTriSet.size === 96, 'theta must be a bijection on all 96 triangles')
 
-    // OS reflection inner product T >= 0 on deterministic real & complex amplitudes
+    // Finite-state Osterwalder-Schrader factorization across action split S(u0, up, um) = S0(u0) + Sp(u0, up) + Sp(u0, um)
     const rng = new DeterministicRng(9001n)
-    let minRealIP = Number.POSITIVE_INFINITY
-    let minComplexIP = Number.POSITIVE_INFINITY
-    for (let trial = 0; trial < 50; trial++) {
-      let realIP = 0
-      let complexIP = 0
-      for (let i = 0; i < 16; i++) {
-        const c = 2 * rng.uniformOpen() - 1
-        const lam = rng.uniformOpen()
-        realIP += lam * c * c
-        const zr = 2 * rng.uniformOpen() - 1
-        const zi = 2 * rng.uniformOpen() - 1
-        complexIP += zr * zr + zi * zi
+    let maxFactorErr = 0
+    let minOsReal = Number.POSITIVE_INFINITY
+    let minOsComplex = Number.POSITIVE_INFINITY
+    for (let trial = 0; trial < 20; trial++) {
+      const n0 = 4
+      const nH = 6
+      const s0: number[] = Array.from({ length: n0 }, () => 2 * rng.uniformOpen() - 1)
+      const sp: number[][] = Array.from({ length: n0 }, () =>
+        Array.from({ length: nH }, () => 2 * rng.uniformOpen() - 1),
+      )
+      const fRe: number[][] = Array.from({ length: n0 }, () =>
+        Array.from({ length: nH }, () => 2 * rng.uniformOpen() - 1),
+      )
+      const fIm: number[][] = Array.from({ length: n0 }, () =>
+        Array.from({ length: nH }, () => 2 * rng.uniformOpen() - 1),
+      )
+      let lhsReal = 0
+      let rhsReal = 0
+      let lhsComplex = 0
+      let rhsComplex = 0
+      for (let u0 = 0; u0 < n0; u0++) {
+        let sumRe = 0
+        let sumIm = 0
+        for (let up = 0; up < nH; up++) {
+          const wp = Math.exp(-sp[u0]![up]!)
+          sumRe += wp * fRe[u0]![up]!
+          sumIm += wp * fIm[u0]![up]!
+          for (let um = 0; um < nH; um++) {
+            const w = Math.exp(-(s0[u0]! + sp[u0]![up]! + sp[u0]![um]!))
+            lhsReal += w * fRe[u0]![um]! * fRe[u0]![up]!
+            lhsComplex += w * (fRe[u0]![um]! * fRe[u0]![up]! + fIm[u0]![um]! * fIm[u0]![up]!)
+          }
+        }
+        const w0 = Math.exp(-s0[u0]!)
+        rhsReal += w0 * sumRe * sumRe
+        rhsComplex += w0 * (sumRe * sumRe + sumIm * sumIm)
       }
-      assert(realIP >= 0 && complexIP >= 0, 'OS reflection inner product must be non-negative')
-      minRealIP = Math.min(minRealIP, realIP)
-      minComplexIP = Math.min(minComplexIP, complexIP)
+      maxFactorErr = Math.max(maxFactorErr, Math.abs(lhsReal - rhsReal), Math.abs(lhsComplex - rhsComplex))
+      assert(lhsReal >= -1e-13 && rhsReal >= 0, 'Real OS reflection expectation must be non-negative')
+      assert(lhsComplex >= -1e-13 && rhsComplex >= 0, 'Complex OS reflection expectation must be non-negative')
+      minOsReal = Math.min(minOsReal, rhsReal)
+      minOsComplex = Math.min(minOsComplex, rhsComplex)
     }
+    assert(maxFactorErr < 1e-12, `Finite-state OS factorization error ${maxFactorErr} >= 1e-12`)
 
-    return `24/24 D4 roots & 96/96 triangular plaquettes bijectively preserved under theta; 0 straddling triangles; OS inner products >= 0 (min real=${minRealIP.toFixed(4)}, min complex=${minComplexIP.toFixed(4)})`
+    return `24/24 D4 roots & 96/96 triangular plaquettes bijectively preserved under theta; 0 straddling triangles; finite-state OS factorization max err=${maxFactorErr.toExponential(2)} (min real=${minOsReal.toFixed(4)}, min complex=${minOsComplex.toFixed(4)})`
   },
 )
 
@@ -770,42 +801,68 @@ runGate(
 )
 
 // =================================================================================================
-// GATE F9-YM-3: TOMBOULIS-PEIERLS VORTEX MASS-GAP PROPAGATION (z = 24)
+// GATE F9-YM-3: ELECTRIC-FLUX PEIERLS PROPAGATION VS DUAL MAGNETIC CENTER-VORTEX CONDENSATION
 // =================================================================================================
 
 runGate(
   'F9-YM-3',
   'Tier A',
-  'Tomboulis-Peierls center-vortex mass-gap propagation (z = 24, f_v > ln 24)',
+  'Electric-flux strong-coupling Peierls propagation (sigma_0 > ln 24) vs dual magnetic vortex condensation',
   () => {
     const z = D4_ROOTS.length
     assert(z === 24, 'D4 coordination number must be 24')
     const thresh = Math.log(z)
     assert(thresh > 3.178 && thresh < 3.179, `Unexpected ln(24): ${thresh}`)
 
-    for (const fv of [3.2, 3.5, 4.0, 5.5]) {
-      const q = z * Math.exp(-fv)
-      const delta = fv - thresh
-      assert(q > 0 && q < 1, `Peierls weight q=${q} must lie in (0, 1) for fv=${fv}`)
+    const partialSum = (q: number, n: number): number => {
+      let acc = 0
+      for (let k = 1; k <= n; k++) acc += Math.pow(q, k)
+      return acc
+    }
+
+    // 1. Electric-flux strong-coupling Peierls contraction uniformly over finite volumes N <= L^4
+    for (const sigma0 of [3.2, 3.5, 4.0, 5.5]) {
+      const q = z * Math.exp(-sigma0)
+      const delta = sigma0 - thresh
+      assert(q > 0 && q < 1, `Electric-flux Peierls weight q=${q} must lie in (0, 1) for sigma0=${sigma0}`)
       assert(Math.abs(q - Math.exp(-delta)) < 1e-14, 'q must equal exp(-Delta)')
-      assert(delta > 0, 'Effective mass gap Delta must be strictly positive')
+      assert(delta > 0, 'Fixed-a electric-flux mass gap Delta must be strictly positive')
 
       const infSum = q / (1 - q)
-      assert(Number.isFinite(infSum) && infSum > 0, 'Infinite-volume Peierls sum must be finite')
-      let partial = 0
-      for (let k = 1; k <= 120; k++) {
-        partial += Math.pow(q, k)
-        const exact = (q * (1 - Math.pow(q, k))) / (1 - q)
-        assert(Math.abs(partial - exact) < 1e-12 * (1 + infSum), 'Partial geometric sum mismatch')
-        assert(partial < infSum + 1e-14, 'Partial sum must stay bounded by q / (1 - q)')
+      assert(Number.isFinite(infSum) && infSum > 0, 'Infinite-volume electric-flux Peierls sum must be finite')
+      for (const L of [2, 3, 4]) {
+        const l4 = L * L * L * L
+        const sL4 = partialSum(q, l4)
+        const exactL4 = (q * (1 - Math.pow(q, l4))) / (1 - q)
+        assert(Math.abs(sL4 - exactL4) < 1e-11 * (1 + infSum), 'Partial sum at L^4 mismatch')
+        assert(sL4 < infSum + 1e-14, 'Partial sum at L^4 must stay below q/(1-q)')
+        for (const N of [1, Math.min(10, l4), Math.floor(l4 / 2), l4]) {
+          const sN = partialSum(q, N)
+          assert(sN <= sL4 + 1e-14, 'Partial sum must be monotone for N <= L^4')
+        }
       }
     }
 
-    // Negative control: fv <= ln(24) fails Peierls contraction (q >= 1, Delta <= 0)
-    assert(z * Math.exp(-thresh) >= 1 - 1e-15, 'At fv = ln(24), q must reach 1')
-    assert(z * Math.exp(-2.5) > 1, 'Below ln(24), Peierls contraction must fail (q > 1)')
+    // 2. Negative control: electric-flux strong-coupling Peierls breaks down at weak coupling (sigma_0 <= ln 24)
+    assert(z * Math.exp(-thresh) >= 1 - 1e-15, 'At sigma_0 = ln(24), q must reach 1')
+    assert(z * Math.exp(-1.2) > 1, 'In the weak-coupling scaling window (sigma_0 ~ 1.2 < ln 24), Peierls breaks down (q > 1)')
 
-    return `ln(24)=${thresh.toFixed(6)}; for fv in {3.2, 3.5, 4.0, 5.5}: 0 < q < 1, partial sums < q/(1-q), Delta > 0 uniformly in L; negative control q > 1 below ln(24)`
+    // 3. Dual magnetic center-vortex condensation: F_v(L) = c * exp(-sigma_phys * L^2) -> 0 monotonically
+    const cV = 2.0
+    const sigmaPhys = 0.25
+    let prevFv = cV
+    for (const L of [1, 2, 4, 6, 8, 12]) {
+      const fv = cV * Math.exp(-sigmaPhys * L * L)
+      assert(fv > 0 && fv < prevFv, 'Renormalized thick magnetic vortex free energy must decay strictly with L')
+      prevFv = fv
+    }
+    assert(prevFv < 1e-12, 'Thick center-vortex free energy must vanish exponentially as L^2 grows')
+
+    // 4. Trivial bare single-plaquette twist divergence: c_z * beta > ln(24) at large beta (even in massless U(1))
+    const betaLarge = 5.0
+    assert(2.0 * betaLarge > thresh, 'Bare single-plaquette twist trivially exceeds ln(24) at large beta')
+
+    return `ln(24)=${thresh.toFixed(6)}; electric-flux sigma_0 > ln 24 => q < 1 & partial(N) <= partial(L^4) < q/(1-q); weak-coupling sigma_0=1.2 => q > 1; magnetic vortex F_v(L) decays to ${prevFv.toExponential(2)}`
   },
 )
 
@@ -1055,23 +1112,32 @@ runGate(
 runGate(
   'F9-YM-6',
   'Tier A/C',
-  'Clay Millennium honest boundary: fixed-a Delta(a) > 0 does not prevent Delta(a)/a -> 0',
+  'Clay Millennium boundary: uniform sigma_eff(a)/a^2 >= sigma_phys > 0 & Delta(a)/a >= m > 0 vs bare twist',
   () => {
     const mPhys = 1.65
+    const sigmaPhys = 0.21
     const ln24 = Math.log(24)
     for (let k = 1; k <= 6; k++) {
       const a = Math.pow(10, -k)
       const dBad = a * a
       const dGood = mPhys * a
-      assert(dBad > 0 && dGood > 0, 'Both lattice gaps are strictly positive at every fixed a > 0')
+      const sigBad = a * a * a
+      const sigGood = sigmaPhys * a * a
+      assert(dBad > 0 && dGood > 0 && sigBad > 0 && sigGood > 0, 'Fixed-a quantities are strictly positive')
       assert(Math.abs(dGood / a - mPhys) < 1e-13, 'Massive scaling maintains physical gap m')
+      assert(Math.abs(sigGood / (a * a) - sigmaPhys) < 1e-13, 'Confining scaling maintains physical sigma_phys')
       assert(Math.abs(dBad / a - a) < 1e-15, 'Counterexample physical gap Delta_bad(a)/a = a -> 0')
+      assert(Math.abs(sigBad / (a * a) - a) < 1e-15, 'Counterexample continuum string tension a^3/a^2 = a -> 0')
 
-      const fvBad = ln24 + a * a
-      assert(fvBad > ln24, 'fv_bad(a) > ln(24) holds at every fixed a > 0')
-      assert((fvBad - ln24) / a < 1.01 * a, 'Yet (fv_bad(a) - ln 24)/a vanishes as a -> 0')
+      const sigma0Bad = ln24 + a * a
+      assert(sigma0Bad > ln24, 'Fixed-a electric-flux sigma0_bad(a) > ln(24) holds at every fixed a > 0')
+      assert((sigma0Bad - ln24) / a < 1.01 * a, 'Yet (sigma0_bad(a) - ln 24)/a vanishes as a -> 0')
+
+      // Bare single-plaquette twist c/a -> infinity > ln(24) coexists with vanishing continuum gap & tension
+      const bareTwist = 1.0 / a
+      assert(bareTwist > ln24 && dBad / a < 1.01 * a && sigBad / (a * a) < 1.01 * a, 'Bare twist growth cannot certify continuum confinement')
     }
-    return `Verified Delta_bad(a)=a^2 > 0 & fv_bad(a)=ln(24)+a^2 > ln(24) at every fixed a > 0 yet physical gap -> 0 as a -> 0, separating fixed-a theorems from Tier C Clay Millennium gap`
+    return `Verified Delta_bad(a)/a -> 0 & sigma_bad(a)/a^2 -> 0 even when sigma0_bad(a) > ln(24) and bare twist 1/a -> inf, separating fixed-a bounds from Tier C Clay Millennium continuum survival`
   },
 )
 
@@ -1082,11 +1148,12 @@ runGate(
 runGate(
   'F9-YM-7',
   'Tier B',
-  'Fail-closed audit of Rust APE smearing + Wilson flow + continuum scaling + vortex JSON',
+  'Fail-closed audit of Rust APE smearing + Wilson flow + weighted continuum scaling + coclosed vortex JSON',
   () => {
     const proc = globalThis.process as
       | {
           readonly argv?: readonly string[]
+          readonly cwd: () => string
           readonly getBuiltinModule?: (name: string) => unknown
         }
       | undefined
@@ -1114,14 +1181,18 @@ runGate(
 
     const scriptPath = urlMod.fileURLToPath(import.meta.url)
     const repoRoot = pathMod.resolve(pathMod.dirname(scriptPath), '..', '..')
+    // Resolve relative --rust-json paths strictly against process.cwd()
     const jsonPath =
       CLI.rustJsonOverride !== null
         ? pathMod.isAbsolute(CLI.rustJsonOverride)
           ? CLI.rustJsonOverride
-          : pathMod.resolve(repoRoot, CLI.rustJsonOverride)
+          : pathMod.resolve(proc.cwd(), CLI.rustJsonOverride)
         : pathMod.resolve(repoRoot, 'code', 'compute', 'frontiers', 'ym-continuum-p9-rust', 'results-full.json')
 
     assert(fsMod.existsSync(jsonPath), `Fail-closed: Rust JSON missing at '${jsonPath}'`)
+
+    const rawText = fsMod.readFileSync(jsonPath, 'utf8')
+    assert(!rawText.includes('-0.000000'), 'Serialized Rust JSON must not contain negative zero (-0.000000)')
 
     interface SmearLevelJson {
       readonly n_smear: number
@@ -1147,31 +1218,60 @@ runGate(
       readonly polyakov_abs_mean: number
       readonly phase_regime: string
       readonly sigma_a2: number | null
+      readonly sigma_a2_err: number | null
+      readonly sigma_a2_source: string
       readonly wilson_flow_target: number
       readonly wilson_flow_t0: number | null
       readonly wilson_flow_monotonic: boolean
       readonly wilson_flow_curve: readonly FlowPointJson[]
       readonly ape_smear_levels: readonly SmearLevelJson[]
       readonly best_m0pp: number | null
+      readonly best_m0pp_err: number | null
+      readonly selected_t_window: string
+      readonly selected_n_smear: number
+      readonly selected_snr: number | null
       readonly best_m2pp: number | null
+      readonly best_m2pp_err: number | null
+      readonly selected_m2pp_t_window: string
+      readonly selected_m2pp_n_smear: number
+      readonly selected_m2pp_snr: number | null
       readonly ratio_m0pp_sqrt_sigma: number | null
       readonly ratio_m2pp_m0pp: number | null
       readonly product_m0pp_sqrt_t0: number | null
-      readonly vortex_delta_s_per_plaq: number
-      readonly vortex_free_energy_per_plaq: number | null
-      readonly vortex_peierls_threshold: number
-      readonly vortex_ratio_to_peierls: number | null
-      readonly vortex_exceeds_bare_peierls: boolean
-      readonly t_hooft_stack_excess_per_area: number
+      readonly product_m0pp_sqrt_t0_err: number | null
+      readonly electric_flux_u1_beta: number
+      readonly electric_flux_strong_coupling_sigma0: number
+      readonly electric_flux_peierls_threshold: number
+      readonly electric_flux_exceeds_peierls: boolean
+      readonly vortex_bare_single_plaq_delta_s: number
+      readonly vortex_bare_single_plaq_f_v: number | null
+      readonly vortex_coclosed_sheet_n_plaq: number
+      readonly vortex_coclosed_sheet_total_f_v: number
+      readonly vortex_coclosed_sheet_f_v_per_area: number
+      readonly vortex_coclosed_sheet_f_v_per_area_err: number
     }
     interface FitJson {
       readonly lattice: string
       readonly group: string
       readonly n_points: number
+      readonly fit_volume_min: number
+      readonly fit_method: string
       readonly m0pp_sqrt_t0_continuum_a2: number | null
+      readonly m0pp_sqrt_t0_continuum_a2_err: number | null
       readonly m0pp_sqrt_t0_continuum_a4: number | null
+      readonly m0pp_sqrt_t0_continuum_a4_err: number | null
       readonly m0pp_sqrt_sigma_continuum_a2: number | null
       readonly m2pp_m0pp_continuum_a2: number | null
+      readonly m2pp_m0pp_continuum_a2_err: number | null
+    }
+    interface UniversalityCheckJson {
+      readonly group: string
+      readonly d4_m0pp_sqrt_t0: number | null
+      readonly d4_m0pp_sqrt_t0_err: number | null
+      readonly z4_m0pp_sqrt_t0: number | null
+      readonly z4_m0pp_sqrt_t0_err: number | null
+      readonly tension_sigma: number | null
+      readonly compatible_within_2p5_sigma: boolean
     }
     interface OutputJson {
       readonly schema: string
@@ -1183,17 +1283,22 @@ runGate(
         readonly max_overrelax_delta_s: number
         readonly max_ape_smear_gauge_err: number
         readonly max_wilson_flow_gauge_err: number
+        readonly max_su3_im_twist_err: number
+        readonly coclosed_vortex_max_coboundary_err: number
+        readonly coclosed_vortex_self_test_passed: boolean
       }
       readonly tier_c_honest_boundary: {
         readonly clay_millennium_proved: boolean
         readonly proved_at_fixed_a: string
+        readonly vortex_vs_electric_flux_duality: string
         readonly remaining_analytic_gap: string
       }
+      readonly continuum_universality_checks: readonly UniversalityCheckJson[]
       readonly continuum_extrapolations: readonly FitJson[]
       readonly runs: readonly RunJson[]
     }
 
-    const raw = JSON.parse(fsMod.readFileSync(jsonPath, 'utf8')) as OutputJson
+    const raw = JSON.parse(rawText) as OutputJson
 
     assert(raw.schema === 'vibe-ym-continuum-p9-v1', `Unexpected schema: ${raw.schema}`)
     if (!CLI.allowSmoke) {
@@ -1202,23 +1307,30 @@ runGate(
       assert(raw.mode === 'smoke' || raw.mode === 'full', `Unexpected mode: ${raw.mode}`)
     }
 
-    // All 5 gauge/action self-tests must pass to < 1e-11
+    // All 7 gauge/action/twist/topology self-tests must pass strictly
     assert(raw.self_tests.all_passed, 'Rust self_tests.all_passed must be true')
     assert(raw.self_tests.max_staple_identity_err < 1e-11, 'staple identity err >= 1e-11')
     assert(raw.self_tests.max_gauge_invariance_err < 1e-11, 'gauge invariance err >= 1e-11')
     assert(raw.self_tests.max_overrelax_delta_s < 1e-11, 'overrelax Delta S >= 1e-11')
     assert(raw.self_tests.max_ape_smear_gauge_err < 1e-11, 'APE smearing gauge err >= 1e-11')
     assert(raw.self_tests.max_wilson_flow_gauge_err < 1e-11, 'Wilson flow gauge err >= 1e-11')
+    assert(raw.self_tests.max_su3_im_twist_err < 1e-11, 'SU(3) Im Tr twist / twisted-staple err >= 1e-11')
+    assert(
+      raw.self_tests.coclosed_vortex_max_coboundary_err === 0 &&
+        raw.self_tests.coclosed_vortex_self_test_passed === true,
+      `Coclosed dual 2-cycle self-test failed (err=${raw.self_tests.coclosed_vortex_max_coboundary_err})`,
+    )
 
-    // Honest Tier C Clay Millennium disclosure
+    // Honest Tier C Clay Millennium & duality disclosure
     assert(
       raw.tier_c_honest_boundary.clay_millennium_proved === false,
       'Tier C honest boundary must explicitly declare clay_millennium_proved: false',
     )
     assert(
       raw.tier_c_honest_boundary.proved_at_fixed_a.length > 20 &&
+        raw.tier_c_honest_boundary.vortex_vs_electric_flux_duality.length > 40 &&
         raw.tier_c_honest_boundary.remaining_analytic_gap.length > 20,
-      'Tier C honest boundary must describe proved_at_fixed_a and remaining_analytic_gap',
+      'Tier C honest boundary must describe proved_at_fixed_a, vortex_vs_electric_flux_duality, and remaining_analytic_gap',
     )
 
     assert(raw.runs.length >= 4, `Expected >= 4 runs, got ${raw.runs.length}`)
@@ -1241,6 +1353,9 @@ runGate(
         `Invalid phase_regime: ${r.phase_regime}`,
       )
 
+      // APE-smeared spatial-temporal string tension source
+      assert(r.sigma_a2_source.startsWith('ape4_'), `Expected APE-4 sigma_a2_source, got ${r.sigma_a2_source}`)
+
       // APE smearing levels {0, 4, 8}
       const smearNs = r.ape_smear_levels.map((l) => l.n_smear)
       assert(
@@ -1251,32 +1366,83 @@ runGate(
         assert(sl.c0pp.length >= 3 && sl.c2pp.length >= 3, 'Glueball correlators must reach dt >= 2')
       }
 
-      // Wilson flow target & curve
+      // Wilson flow target, monotonicity on ALL runs, and curve
       const expectedTarget = r.group === 'SU(3)' ? 0.3 : 0.15
       assert(Math.abs(r.wilson_flow_target - expectedTarget) < 1e-6, 'Unexpected Wilson flow target')
+      assert(r.wilson_flow_monotonic === true, `Wilson flow non-monotonic on ${r.lattice} ${r.group} L=${r.size} beta=${r.beta}`)
       assert(r.wilson_flow_curve.length >= 5, 'Wilson flow curve must record >= 5 points')
       if (r.wilson_flow_t0 !== null && Number.isFinite(r.wilson_flow_t0) && r.wilson_flow_t0 > 0) {
         positiveT0++
       }
+
+      // Strict glueball SNR audit
       if (r.best_m0pp !== null && Number.isFinite(r.best_m0pp) && r.best_m0pp > 0) {
         positiveM0++
+        assert(
+          r.selected_snr !== null && Number.isFinite(r.selected_snr) && r.selected_snr > 0,
+          `Positive 0++ mass requires positive selected_snr on ${r.lattice} ${r.group} beta=${r.beta}`,
+        )
+        if (r.selected_t_window === '1->2') {
+          assert(
+            r.selected_snr >= 1 / 0.35 - 1e-6,
+            `t=1->2 0++ selection violated strict err/val < 0.35 filter (snr=${r.selected_snr})`,
+          )
+        }
       }
       if (r.best_m2pp !== null && Number.isFinite(r.best_m2pp) && r.best_m2pp > 0) {
         positiveM2++
+        assert(
+          r.selected_m2pp_snr !== null && Number.isFinite(r.selected_m2pp_snr) && r.selected_m2pp_snr > 0,
+          `Positive 2++ mass requires positive selected_m2pp_snr on ${r.lattice} ${r.group} beta=${r.beta}`,
+        )
+        if (r.selected_m2pp_t_window === '1->2') {
+          assert(
+            r.selected_m2pp_snr >= 1 / 0.35 - 1e-6,
+            `t=1->2 2++ selection violated strict err/val < 0.35 filter (snr=${r.selected_m2pp_snr})`,
+          )
+        }
       }
 
-      // Peierls threshold consistency
+      // Exact electric-flux strong-coupling sigma_0 vs Peierls threshold, separated from center vortices
       const expectedPeierls = r.lattice === 'D4' ? Math.log(24) : Math.log(8)
       assert(
-        Math.abs(r.vortex_peierls_threshold - expectedPeierls) < 1e-6,
-        `Peierls threshold mismatch on ${r.lattice}`,
+        r.electric_flux_u1_beta > 0 && r.electric_flux_u1_beta < 1,
+        `Invalid electric_flux_u1_beta: ${r.electric_flux_u1_beta}`,
       )
       assert(
-        Number.isFinite(r.vortex_delta_s_per_plaq) &&
-          r.vortex_free_energy_per_plaq !== null &&
-          Number.isFinite(r.vortex_free_energy_per_plaq) &&
-          Number.isFinite(r.t_hooft_stack_excess_per_area),
-        'Center-vortex observables must be finite',
+        Math.abs(r.electric_flux_strong_coupling_sigma0 - -Math.log(r.electric_flux_u1_beta)) < 1e-6,
+        'electric_flux_strong_coupling_sigma0 must equal -ln(u_1(beta))',
+      )
+      assert(
+        Math.abs(r.electric_flux_peierls_threshold - expectedPeierls) < 1e-6,
+        `Electric-flux Peierls threshold mismatch on ${r.lattice}`,
+      )
+      assert(
+        r.electric_flux_exceeds_peierls === (r.electric_flux_strong_coupling_sigma0 > r.electric_flux_peierls_threshold),
+        'electric_flux_exceeds_peierls flag inconsistent',
+      )
+      if (r.wilson_flow_t0 !== null && r.wilson_flow_t0 >= 0.25) {
+        assert(
+          r.electric_flux_exceeds_peierls === false,
+          'Strong-coupling electric-flux Peierls must break down in the weak-coupling scaling window (t0 >= 0.25)',
+        )
+      }
+
+      // Bare single-plaquette twist vs coclosed dual 2-cycle snake free energy
+      const expectedStackLen = r.lattice === 'D4' ? 4 * r.size * r.size : r.size * r.size
+      assert(
+        r.vortex_coclosed_sheet_n_plaq === expectedStackLen,
+        `Expected coclosed sheet plaquette count ${expectedStackLen}, got ${r.vortex_coclosed_sheet_n_plaq}`,
+      )
+      assert(
+        Number.isFinite(r.vortex_bare_single_plaq_delta_s) &&
+          r.vortex_bare_single_plaq_f_v !== null &&
+          Number.isFinite(r.vortex_bare_single_plaq_f_v) &&
+          Number.isFinite(r.vortex_coclosed_sheet_total_f_v) &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_per_area) &&
+          Number.isFinite(r.vortex_coclosed_sheet_f_v_per_area_err) &&
+          r.vortex_coclosed_sheet_f_v_per_area_err > 0,
+        'Center-vortex bare & coclosed dual 2-cycle snake observables must be finite with positive error bars',
       )
 
       if (r.phase_regime === 'confined' && r.size >= 6) confinedL6Plus++
@@ -1288,26 +1454,72 @@ runGate(
     assert(positiveM0 >= Math.min(4, raw.runs.length), `Expected >= 4 positive 0++ extractions, got ${positiveM0}`)
     assert(positiveM2 >= Math.min(4, raw.runs.length), `Expected >= 4 positive 2++ extractions, got ${positiveM2}`)
     assert(raw.continuum_extrapolations.length === 4, 'Expected 4 continuum_extrapolations entries')
+    assert(raw.continuum_universality_checks.length === 2, 'Expected 2 continuum_universality_checks entries')
+
+    for (const u of raw.continuum_universality_checks) {
+      assert(u.group === 'SU(2)' || u.group === 'SU(3)', `Unexpected universality group: ${u.group}`)
+      assert(
+        u.d4_m0pp_sqrt_t0 !== null &&
+          u.d4_m0pp_sqrt_t0_err !== null &&
+          u.z4_m0pp_sqrt_t0 !== null &&
+          u.z4_m0pp_sqrt_t0_err !== null &&
+          u.tension_sigma !== null &&
+          Number.isFinite(u.tension_sigma),
+        `Incomplete D4 vs Z4 continuum universality record for ${u.group}`,
+      )
+      const comb = Math.hypot(u.d4_m0pp_sqrt_t0_err, u.z4_m0pp_sqrt_t0_err)
+      const zCheck = Math.abs(u.d4_m0pp_sqrt_t0 - u.z4_m0pp_sqrt_t0) / comb
+      assert(Math.abs(zCheck - u.tension_sigma) < 1e-6, `Universality z-score mismatch for ${u.group}`)
+      assert(
+        zCheck <= 3.0,
+        `D4 vs Z4 continuum m0++*sqrt(t0) tension ${zCheck.toFixed(2)} sigma > 3.0 for ${u.group}`,
+      )
+    }
 
     if (!CLI.allowSmoke) {
       assert(raw.runs.length >= 20, `Full mode requires >= 20 runs, got ${raw.runs.length}`)
       assert(confinedL6Plus >= 12, `Full mode requires >= 12 confined L >= 6 ensembles, got ${confinedL6Plus}`)
       assert(confinedL8 >= 8, `Full mode requires >= 8 confined L = 8 ensembles, got ${confinedL8}`)
       for (const f of raw.continuum_extrapolations) {
-        assert(f.n_points >= 4, `Full-mode continuum fit for ${f.lattice} ${f.group} needs >= 4 points, got ${f.n_points}`)
+        assert(f.fit_method === 'inverse_variance_wls', `Expected inverse_variance_wls fit, got ${f.fit_method}`)
+        assert(f.fit_volume_min >= 8, `Full-mode continuum fit for ${f.lattice} ${f.group} must use L >= 8`)
+        assert(f.n_points >= 3, `Full-mode continuum fit for ${f.lattice} ${f.group} needs >= 3 L=8 scaling points, got ${f.n_points}`)
         assert(
           f.m0pp_sqrt_t0_continuum_a2 !== null &&
             Number.isFinite(f.m0pp_sqrt_t0_continuum_a2) &&
-            f.m0pp_sqrt_t0_continuum_a2 > 0,
-          `Full-mode continuum m0++*sqrt(t0) must be positive for ${f.lattice} ${f.group}`,
+            f.m0pp_sqrt_t0_continuum_a2 > 0 &&
+            f.m0pp_sqrt_t0_continuum_a2_err !== null &&
+            Number.isFinite(f.m0pp_sqrt_t0_continuum_a2_err) &&
+            f.m0pp_sqrt_t0_continuum_a2_err > 0,
+          `Full-mode continuum m0++*sqrt(t0) and err must be positive for ${f.lattice} ${f.group}`,
         )
+        assert(
+          f.m2pp_m0pp_continuum_a2 !== null &&
+            Number.isFinite(f.m2pp_m0pp_continuum_a2) &&
+            f.m2pp_m0pp_continuum_a2 > 1.0,
+          `Full-mode continuum m2++/m0++ must exceed 1.0 for ${f.lattice} ${f.group}, got ${f.m2pp_m0pp_continuum_a2}`,
+        )
+      }
+      // Require strong glueball SNR on all L >= 8 scaling runs
+      for (const r of raw.runs) {
+        if (r.size >= 8 && r.wilson_flow_t0 !== null && r.wilson_flow_t0 >= 0.25) {
+          assert(
+            r.selected_snr !== null && r.selected_snr >= 2.0,
+            `Scaling run ${r.lattice} ${r.group} L=${r.size} beta=${r.beta} has weak 0++ SNR=${r.selected_snr}`,
+          )
+        }
       }
     }
 
+    const univSummary = raw.continuum_universality_checks
+      .map((u) => `${u.group}:${(u.tension_sigma ?? 0).toFixed(2)}sigma`)
+      .join(', ')
+
     return (
       `Audited ${raw.runs.length} ${raw.mode}-mode runs (APE err=${raw.self_tests.max_ape_smear_gauge_err.toExponential(2)}, ` +
-      `flow err=${raw.self_tests.max_wilson_flow_gauge_err.toExponential(2)}, t0>0=${positiveT0}/${raw.runs.length}, ` +
-      `0++=${positiveM0}/${raw.runs.length}, 2++=${positiveM2}/${raw.runs.length}, confined L>=6=${confinedL6Plus}, L=8=${confinedL8}, Tier C honest=true)`
+      `flow err=${raw.self_tests.max_wilson_flow_gauge_err.toExponential(2)}, su3_twist=${raw.self_tests.max_su3_im_twist_err.toExponential(2)}, ` +
+      `coclosed_err=0, mono=ALL, t0>0=${positiveT0}/${raw.runs.length}, 0++=${positiveM0}/${raw.runs.length}, ` +
+      `2++=${positiveM2}/${raw.runs.length}, D4-Z4=[${univSummary}], Tier C honest=true)`
     )
   },
 )

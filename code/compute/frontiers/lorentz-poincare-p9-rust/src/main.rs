@@ -248,12 +248,13 @@ struct DispersionSummary {
     z4_aniso_slope: f64,
     sym_d4_k4_cancellation_residual: f64,
     sym_d4_pos_identity_max_diff: f64,
+    stencil_fft_equivalence_err: f64,
     sym_d4_c6_100: f64,
     sym_d4_c6_110: f64,
     sym_d4_c6_111: f64,
 }
 
-fn run_dispersion_benchmark(roots: &[[i32; 3]; 24]) -> DispersionSummary {
+fn run_dispersion_benchmark(cfg: &Config, roots: &[[i32; 3]; 24]) -> DispersionSummary {
     let d100 = [1.0, 0.0, 0.0];
     let inv_s2 = 1.0 / 2.0_f64.sqrt();
     let d110 = [inv_s2, inv_s2, 0.0];
@@ -318,6 +319,8 @@ fn run_dispersion_benchmark(roots: &[[i32; 3]; 24]) -> DispersionSummary {
         c6_vals[idx] = sym_d4_laplacian_excess(kv, roots) / k_probe.powi(6);
     }
 
+    let stencil_fft_equivalence_err = verify_stencil_fft_equivalence(cfg.grid_l, cfg.threads);
+
     DispersionSummary {
         sym_d4_omega_err_slope: fit_log_log_slope(&kas, &sym_err),
         d4_unimp_omega_err_slope: fit_log_log_slope(&kas, &d4_err),
@@ -327,6 +330,7 @@ fn run_dispersion_benchmark(roots: &[[i32; 3]; 24]) -> DispersionSummary {
         z4_aniso_slope: fit_log_log_slope(&kas, &z4_aniso),
         sym_d4_k4_cancellation_residual: max_c4_res,
         sym_d4_pos_identity_max_diff: max_pos_diff,
+        stencil_fft_equivalence_err,
         sym_d4_c6_100: c6_vals[0],
         sym_d4_c6_110: c6_vals[1],
         sym_d4_c6_111: c6_vals[2],
@@ -350,83 +354,240 @@ impl Complex {
     }
 }
 
-fn dft3d_inverse(l: usize, freq: &[Complex]) -> Vec<Complex> {
+fn fft1d_rec(input: &[Complex], out: &mut [Complex], scratch: &mut [Complex], sign: f64) {
+    let n = input.len();
+    if n == 1 {
+        out[0] = input[0];
+        return;
+    }
+    if n == 2 {
+        let a = input[0];
+        let b = input[1];
+        out[0] = Complex {
+            re: a.re + b.re,
+            im: a.im + b.im,
+        };
+        out[1] = Complex {
+            re: a.re - b.re,
+            im: a.im - b.im,
+        };
+        return;
+    }
+    if n == 3 {
+        let a = input[0];
+        let b = input[1];
+        let c = input[2];
+        let t1_re = b.re + c.re;
+        let t1_im = b.im + c.im;
+        let t2_re = b.re - c.re;
+        let t2_im = b.im - c.im;
+        let s3 = sign * 0.8660254037844386_f64; // +-sqrt(3)/2
+        let base_re = a.re - 0.5 * t1_re;
+        let base_im = a.im - 0.5 * t1_im;
+        // i * s3 * (t2_re + i t2_im) = -s3 * t2_im + i * s3 * t2_re
+        let off_re = -s3 * t2_im;
+        let off_im = s3 * t2_re;
+        out[0] = Complex {
+            re: a.re + t1_re,
+            im: a.im + t1_im,
+        };
+        out[1] = Complex {
+            re: base_re + off_re,
+            im: base_im + off_im,
+        };
+        out[2] = Complex {
+            re: base_re - off_re,
+            im: base_im - off_im,
+        };
+        return;
+    }
+    if n % 2 == 0 {
+        let m = n / 2;
+        let (even_in, rest1) = scratch.split_at_mut(m);
+        let (odd_in, rest2) = rest1.split_at_mut(m);
+        let (even_out, rest3) = rest2.split_at_mut(m);
+        let (odd_out, sub_scratch) = rest3.split_at_mut(m);
+        for k in 0..m {
+            even_in[k] = input[2 * k];
+            odd_in[k] = input[2 * k + 1];
+        }
+        fft1d_rec(even_in, even_out, sub_scratch, sign);
+        fft1d_rec(odd_in, odd_out, sub_scratch, sign);
+        let step = sign * 2.0 * PI / (n as f64);
+        for k in 0..m {
+            let (sw, cw) = (step * (k as f64)).sin_cos();
+            let o = odd_out[k];
+            let tr = o.re * cw - o.im * sw;
+            let ti = o.re * sw + o.im * cw;
+            let e = even_out[k];
+            out[k] = Complex {
+                re: e.re + tr,
+                im: e.im + ti,
+            };
+            out[k + m] = Complex {
+                re: e.re - tr,
+                im: e.im - ti,
+            };
+        }
+        return;
+    }
+    // Small odd prime base case (e.g. n = 5 for L = 20)
+    let step = sign * 2.0 * PI / (n as f64);
+    for k in 0..n {
+        let mut re = 0.0;
+        let mut im = 0.0;
+        let ang_k = step * (k as f64);
+        for (j, x) in input.iter().enumerate() {
+            let (s, c) = (ang_k * (j as f64)).sin_cos();
+            re += x.re * c - x.im * s;
+            im += x.re * s + x.im * c;
+        }
+        out[k] = Complex { re, im };
+    }
+}
+
+fn fft3d_parallel(
+    l: usize,
+    input: &[Complex],
+    tmp: &mut [Complex],
+    out: &mut [Complex],
+    inverse: bool,
+    threads: usize,
+) {
     let n3 = l * l * l;
-    let inv_n3 = 1.0 / (n3 as f64);
-    let mut cos_tab = vec![0.0_f64; l * l];
-    let mut sin_tab = vec![0.0_f64; l * l];
-    for x in 0..l {
-        for k in 0..l {
-            let ang = 2.0 * PI * ((x * k) as f64) / (l as f64);
-            cos_tab[x * l + k] = ang.cos();
-            sin_tab[x * l + k] = ang.sin();
-        }
-    }
+    let plane = l * l;
+    let sign = if inverse { 1.0 } else { -1.0 };
+    let scale = if inverse { 1.0 / (n3 as f64) } else { 1.0 };
+    let tcount = threads.min(l).max(1);
+    let chunk = (l + tcount - 1) / tcount;
+    let scratch_len = 6 * l;
 
-    // Pass 1: transform along z
-    let mut tmp1 = vec![Complex::zero(); n3];
-    for kx in 0..l {
-        for ky in 0..l {
-            let base = (kx * l + ky) * l;
-            for z in 0..l {
-                let mut re = 0.0;
-                let mut im = 0.0;
-                let row = z * l;
-                for kz in 0..l {
-                    let f = freq[base + kz];
-                    let c = cos_tab[row + kz];
-                    let s = sin_tab[row + kz];
-                    re += f.re * c - f.im * s;
-                    im += f.re * s + f.im * c;
-                }
-                tmp1[base + z] = Complex { re, im };
+    // Pass 1: transform along z (input -> tmp)
+    thread::scope(|s| {
+        let mut rem_tmp = &mut *tmp;
+        for tid in 0..tcount {
+            let x0 = tid * chunk;
+            if x0 >= l {
+                break;
             }
+            let x1 = (x0 + chunk).min(l);
+            let (chunk_tmp, rest) = rem_tmp.split_at_mut((x1 - x0) * plane);
+            rem_tmp = rest;
+            s.spawn(move || {
+                let mut scratch = vec![Complex::zero(); scratch_len];
+                for x in x0..x1 {
+                    let in_bx = x * plane;
+                    let out_bx = (x - x0) * plane;
+                    for y in 0..l {
+                        let by = y * l;
+                        fft1d_rec(
+                            &input[in_bx + by..in_bx + by + l],
+                            &mut chunk_tmp[out_bx + by..out_bx + by + l],
+                            &mut scratch,
+                            sign,
+                        );
+                    }
+                }
+            });
         }
-    }
+    });
 
-    // Pass 2: transform along y
-    let mut tmp2 = vec![Complex::zero(); n3];
-    for kx in 0..l {
-        for y in 0..l {
-            let row = y * l;
-            for z in 0..l {
-                let mut re = 0.0;
-                let mut im = 0.0;
-                for ky in 0..l {
-                    let f = tmp1[(kx * l + ky) * l + z];
-                    let c = cos_tab[row + ky];
-                    let s = sin_tab[row + ky];
-                    re += f.re * c - f.im * s;
-                    im += f.re * s + f.im * c;
-                }
-                tmp2[(kx * l + y) * l + z] = Complex { re, im };
+    // Pass 2: transform along y (tmp -> out)
+    thread::scope(|s| {
+        let tmp_ref: &[Complex] = tmp;
+        let mut rem_out = &mut *out;
+        for tid in 0..tcount {
+            let x0 = tid * chunk;
+            if x0 >= l {
+                break;
             }
+            let x1 = (x0 + chunk).min(l);
+            let (chunk_out, rest) = rem_out.split_at_mut((x1 - x0) * plane);
+            rem_out = rest;
+            s.spawn(move || {
+                let mut line_in = vec![Complex::zero(); l];
+                let mut line_out = vec![Complex::zero(); l];
+                let mut scratch = vec![Complex::zero(); scratch_len];
+                for x in x0..x1 {
+                    let in_bx = x * plane;
+                    let out_bx = (x - x0) * plane;
+                    for z in 0..l {
+                        for y in 0..l {
+                            line_in[y] = tmp_ref[in_bx + y * l + z];
+                        }
+                        fft1d_rec(&line_in, &mut line_out, &mut scratch, sign);
+                        for y in 0..l {
+                            chunk_out[out_bx + y * l + z] = line_out[y];
+                        }
+                    }
+                }
+            });
         }
-    }
+    });
 
-    // Pass 3: transform along x
-    let mut out = vec![Complex::zero(); n3];
-    for x in 0..l {
-        let row = x * l;
-        for y in 0..l {
-            for z in 0..l {
-                let mut re = 0.0;
-                let mut im = 0.0;
-                for kx in 0..l {
-                    let f = tmp2[(kx * l + y) * l + z];
-                    let c = cos_tab[row + kx];
-                    let s = sin_tab[row + kx];
-                    re += f.re * c - f.im * s;
-                    im += f.re * s + f.im * c;
-                }
-                out[(x * l + y) * l + z] = Complex {
-                    re: re * inv_n3,
-                    im: im * inv_n3,
-                };
+    // Pass 3: transform along x (out(x,y,z) -> tmp(y,z,x)), 100% safe disjoint slices over y
+    thread::scope(|s| {
+        let out_ref: &[Complex] = out;
+        let mut rem_tmp = &mut *tmp;
+        for tid in 0..tcount {
+            let y0 = tid * chunk;
+            if y0 >= l {
+                break;
             }
+            let y1 = (y0 + chunk).min(l);
+            let (chunk_tmp, rest) = rem_tmp.split_at_mut((y1 - y0) * plane);
+            rem_tmp = rest;
+            s.spawn(move || {
+                let mut line_in = vec![Complex::zero(); l];
+                let mut line_out = vec![Complex::zero(); l];
+                let mut scratch = vec![Complex::zero(); scratch_len];
+                for y in y0..y1 {
+                    let by = y * l;
+                    let out_by = (y - y0) * plane;
+                    for z in 0..l {
+                        for x in 0..l {
+                            line_in[x] = out_ref[x * plane + by + z];
+                        }
+                        fft1d_rec(&line_in, &mut line_out, &mut scratch, sign);
+                        let base = out_by + z * l;
+                        for x in 0..l {
+                            chunk_tmp[base + x] = Complex {
+                                re: line_out[x].re * scale,
+                                im: line_out[x].im * scale,
+                            };
+                        }
+                    }
+                }
+            });
         }
-    }
-    out
+    });
+
+    // Transpose tmp(y,z,x) -> out(x,y,z) in parallel over x
+    thread::scope(|s| {
+        let tmp_ref: &[Complex] = tmp;
+        let mut rem_out = &mut *out;
+        for tid in 0..tcount {
+            let x0 = tid * chunk;
+            if x0 >= l {
+                break;
+            }
+            let x1 = (x0 + chunk).min(l);
+            let (chunk_out, rest) = rem_out.split_at_mut((x1 - x0) * plane);
+            rem_out = rest;
+            s.spawn(move || {
+                for x in x0..x1 {
+                    let out_bx = (x - x0) * plane;
+                    for y in 0..l {
+                        let by = y * l;
+                        let tmp_by = y * plane;
+                        for z in 0..l {
+                            chunk_out[out_bx + by + z] = tmp_ref[tmp_by + z * l + x];
+                        }
+                    }
+                }
+            });
+        }
+    });
 }
 
 #[derive(Clone, Copy)]
@@ -561,77 +722,253 @@ fn apply_bloch_sym_d4_parallel(
     });
 }
 
-fn compute_bloch_kg_energy(
+fn apply_sym_d4_fft_parallel(
+    l: usize,
+    eig: &[f64],
+    psi_re: &[f64],
+    psi_im: &[f64],
+    out_re: &mut [f64],
+    out_im: &mut [f64],
+    buf_in: &mut [Complex],
+    buf_tmp: &mut [Complex],
+    buf_freq: &mut [Complex],
+    threads: usize,
+) {
+    let n3 = l * l * l;
+    for i in 0..n3 {
+        buf_in[i] = Complex {
+            re: psi_re[i],
+            im: psi_im[i],
+        };
+    }
+    fft3d_parallel(l, buf_in, buf_tmp, buf_freq, false, threads);
+    for i in 0..n3 {
+        let e = eig[i];
+        buf_freq[i].re *= e;
+        buf_freq[i].im *= e;
+    }
+    fft3d_parallel(l, buf_freq, buf_tmp, buf_in, true, threads);
+    for i in 0..n3 {
+        out_re[i] = buf_in[i].re;
+        out_im[i] = buf_in[i].im;
+    }
+}
+
+fn verify_stencil_fft_equivalence(l: usize, threads: usize) -> f64 {
+    // Prove at runtime on the L^3 grid (dx = a = 1) that the 37-point real-space Bloch-twisted
+    // Symanzik D_4 stencil and the 3D FFT Symanzik D_4 operator agree to machine precision.
+    let n3 = l * l * l;
+    let k0 = [0.27_f64, 0.19_f64, 0.31_f64];
+    let pairs = build_bloch_sym_d4_pairs(k0);
+    let two_pi_over_l = 2.0 * PI / (l as f64);
+    let half_l = (l / 2) as isize;
+
+    let mut eig = vec![0.0_f64; n3];
+    for nx in 0..l {
+        let mx = if (nx as isize) <= half_l {
+            nx as isize
+        } else {
+            (nx as isize) - (l as isize)
+        };
+        let qx = two_pi_over_l * (mx as f64);
+        for ny in 0..l {
+            let my = if (ny as isize) <= half_l {
+                ny as isize
+            } else {
+                (ny as isize) - (l as isize)
+            };
+            let qy = two_pi_over_l * (my as f64);
+            let base = (nx * l + ny) * l;
+            for nz in 0..l {
+                let mz = if (nz as isize) <= half_l {
+                    nz as isize
+                } else {
+                    (nz as isize) - (l as isize)
+                };
+                let qz = two_pi_over_l * (mz as f64);
+                eig[base + nz] = sym_d4_laplacian_symbol([k0[0] + qx, k0[1] + qy, k0[2] + qz]);
+            }
+        }
+    }
+
+    let mut psi_re = vec![0.0_f64; n3];
+    let mut psi_im = vec![0.0_f64; n3];
+    for x in 0..l {
+        let ax = two_pi_over_l * (x as f64);
+        for y in 0..l {
+            let ay = two_pi_over_l * (y as f64);
+            let base = (x * l + y) * l;
+            for z in 0..l {
+                let az = two_pi_over_l * (z as f64);
+                let idx = base + z;
+                psi_re[idx] = (ax + 2.0 * ay).cos() + 0.5 * (ay - az).sin();
+                psi_im[idx] = (2.0 * ax - az).sin() - 0.3 * (ax + ay + az).cos();
+            }
+        }
+    }
+
+    let mut st_re = vec![0.0_f64; n3];
+    let mut st_im = vec![0.0_f64; n3];
+    apply_bloch_sym_d4_parallel(l, &pairs, &psi_re, &psi_im, &mut st_re, &mut st_im, threads);
+
+    let mut ff_re = vec![0.0_f64; n3];
+    let mut ff_im = vec![0.0_f64; n3];
+    let mut buf_in = vec![Complex::zero(); n3];
+    let mut buf_tmp = vec![Complex::zero(); n3];
+    let mut buf_freq = vec![Complex::zero(); n3];
+    apply_sym_d4_fft_parallel(
+        l,
+        &eig,
+        &psi_re,
+        &psi_im,
+        &mut ff_re,
+        &mut ff_im,
+        &mut buf_in,
+        &mut buf_tmp,
+        &mut buf_freq,
+        threads,
+    );
+
+    let mut max_diff = 0.0_f64;
+    let mut max_norm = 0.0_f64;
+    for i in 0..n3 {
+        let d = (st_re[i] - ff_re[i]).hypot(st_im[i] - ff_im[i]);
+        let nrm = st_re[i].hypot(st_im[i]);
+        max_diff = max_diff.max(d);
+        max_norm = max_norm.max(nrm);
+    }
+    let rel_err = max_diff / max_norm.max(1e-30);
+    assert!(
+        rel_err < 1e-12,
+        "stencil vs FFT Symanzik D_4 mismatch: rel_err={rel_err}"
+    );
+    rel_err
+}
+
+fn compute_kg_energy_and_charge(
     l: usize,
     m2: f64,
-    pairs: &[StencilPair; 18],
+    eig: &[f64],
     psi_re: &[f64],
     psi_im: &[f64],
     pi_re: &[f64],
     pi_im: &[f64],
     lap_re: &mut [f64],
     lap_im: &mut [f64],
+    buf_in: &mut [Complex],
+    buf_tmp: &mut [Complex],
+    buf_freq: &mut [Complex],
     threads: usize,
-) -> f64 {
-    apply_bloch_sym_d4_parallel(l, pairs, psi_re, psi_im, lap_re, lap_im, threads);
+) -> (f64, f64) {
+    apply_sym_d4_fft_parallel(
+        l, eig, psi_re, psi_im, lap_re, lap_im, buf_in, buf_tmp, buf_freq, threads,
+    );
     let mut e = 0.0;
+    let mut q = 0.0;
     for i in 0..psi_re.len() {
         let kin = pi_re[i] * pi_re[i] + pi_im[i] * pi_im[i];
         let mass = m2 * (psi_re[i] * psi_re[i] + psi_im[i] * psi_im[i]);
         let grad = psi_re[i] * lap_re[i] + psi_im[i] * lap_im[i];
         e += kin + mass + grad;
+        // Live U(1) Noether charge Q = -Im sum_x psi*(x) pi(x) = sum_x (psi_im * pi_re - psi_re * pi_im)
+        q += psi_im[i] * pi_re[i] - psi_re[i] * pi_im[i];
     }
-    e
+    (e, q)
 }
 
-fn measure_centroid_and_widths(
+fn compute_positive_energy_density(
     l: usize,
-    dir: [f64; 3],
-    phi_re: &[f64],
-    phi_im: &[f64],
+    m2: f64,
+    sqrt_eig: &[f64],
+    psi_re: &[f64],
+    psi_im: &[f64],
     pi_re: &[f64],
     pi_im: &[f64],
-) -> ([f64; 3], f64, f64) {
-    let lf = l as f64;
-    let two_pi_over_l = 2.0 * PI / lf;
-    let mut w_tot = 0.0;
-    let mut c_sum = [0.0; 3];
-    let mut s_sum = [0.0; 3];
+    g_re: &mut [f64],
+    g_im: &mut [f64],
+    buf_in: &mut [Complex],
+    buf_tmp: &mut [Complex],
+    buf_freq: &mut [Complex],
+    threads: usize,
+) -> Vec<f64> {
+    // Pointwise nonnegative energy density:
+    // T^{00}(x) = |pi(x)|^2 + m^2 |psi(x)|^2 + |sqrt(L_sym^{(a)}) psi(x)|^2 >= 0,
+    // whose spatial sum equals the exact Hamiltonian H and whose centroid tracks the exact
+    // energy velocity P / E.
+    apply_sym_d4_fft_parallel(
+        l, sqrt_eig, psi_re, psi_im, g_re, g_im, buf_in, buf_tmp, buf_freq, threads,
+    );
+    let n3 = l * l * l;
+    let mut rho = vec![0.0_f64; n3];
+    for i in 0..n3 {
+        let kin = pi_re[i] * pi_re[i] + pi_im[i] * pi_im[i];
+        let mass = m2 * (psi_re[i] * psi_re[i] + psi_im[i] * psi_im[i]);
+        let grad = g_re[i] * g_re[i] + g_im[i] * g_im[i];
+        rho[i] = kin + mass + grad;
+    }
+    rho
+}
 
-    // Weight by live envelope intensity |psi(x)|^2.
-    let _ = (pi_re, pi_im);
+#[inline]
+fn wrap_periodic(d: f64, l_box: f64) -> f64 {
+    let half = 0.5 * l_box;
+    if (d.abs() - half).abs() < 1e-12 * l_box {
+        0.0
+    } else if d > half {
+        d - l_box
+    } else if d < -half {
+        d + l_box
+    } else {
+        d
+    }
+}
+
+fn measure_unwrapped_centroid(l: usize, l_box: f64, ref_c: [f64; 3], weights: &[f64]) -> [f64; 3] {
+    // Unwrap relative to the fixed box center ref_c so no boundary plane ever jumps across +-L_box/2
+    // between t = 0 and t = t_total.
+    let dx_grid = l_box / (l as f64);
+    let mut w_tot = 0.0;
+    let mut sum_d = [0.0; 3];
     for x in 0..l {
-        let ax = two_pi_over_l * (x as f64);
-        let (sx, cx) = ax.sin_cos();
+        let dx = wrap_periodic((x as f64) * dx_grid - ref_c[0], l_box);
         for y in 0..l {
-            let ay = two_pi_over_l * (y as f64);
-            let (sy, cy) = ay.sin_cos();
+            let dy = wrap_periodic((y as f64) * dx_grid - ref_c[1], l_box);
             let base = (x * l + y) * l;
             for z in 0..l {
-                let idx = base + z;
-                let w = phi_re[idx] * phi_re[idx] + phi_im[idx] * phi_im[idx];
+                let w = weights[base + z];
                 if w <= 0.0 {
                     continue;
                 }
-                let az = two_pi_over_l * (z as f64);
-                let (sz, cz) = az.sin_cos();
+                let dz = wrap_periodic((z as f64) * dx_grid - ref_c[2], l_box);
                 w_tot += w;
-                c_sum[0] += w * cx;
-                s_sum[0] += w * sx;
-                c_sum[1] += w * cy;
-                s_sum[1] += w * sy;
-                c_sum[2] += w * cz;
-                s_sum[2] += w * sz;
+                sum_d[0] += w * dx;
+                sum_d[1] += w * dy;
+                sum_d[2] += w * dz;
             }
         }
     }
-
     let mut center = [0.0; 3];
     for a in 0..3 {
-        let ang = s_sum[a].atan2(c_sum[a]);
-        let pos = ang / two_pi_over_l;
-        center[a] = if pos < 0.0 { pos + lf } else { pos };
+        let mut pos = ref_c[a] + sum_d[a] / w_tot.max(1e-30);
+        if pos < 0.0 {
+            pos += l_box;
+        } else if pos >= l_box {
+            pos -= l_box;
+        }
+        center[a] = pos;
     }
+    center
+}
+
+fn measure_real_widths(
+    l: usize,
+    l_box: f64,
+    dir: [f64; 3],
+    center: [f64; 3],
+    psi_re: &[f64],
+    psi_im: &[f64],
+) -> (f64, f64) {
+    let dx_grid = l_box / (l as f64);
 
     // Build orthonormal transverse basis e1, e2 perpendicular to dir
     let ref_v = if dir[0].abs() < 0.9 {
@@ -655,35 +992,21 @@ fn measure_centroid_and_widths(
         dir[0] * e1[1] - dir[1] * e1[0],
     ];
 
+    let mut w_tot = 0.0;
     let mut var_par = 0.0;
     let mut var_p1 = 0.0;
     let mut var_p2 = 0.0;
-    let half_l = 0.5 * lf;
 
     for x in 0..l {
-        let mut dx = (x as f64) - center[0];
-        if dx > half_l {
-            dx -= lf;
-        } else if dx < -half_l {
-            dx += lf;
-        }
+        let dx = wrap_periodic((x as f64) * dx_grid - center[0], l_box);
         for y in 0..l {
-            let mut dy = (y as f64) - center[1];
-            if dy > half_l {
-                dy -= lf;
-            } else if dy < -half_l {
-                dy += lf;
-            }
+            let dy = wrap_periodic((y as f64) * dx_grid - center[1], l_box);
             let base = (x * l + y) * l;
             for z in 0..l {
-                let mut dz = (z as f64) - center[2];
-                if dz > half_l {
-                    dz -= lf;
-                } else if dz < -half_l {
-                    dz += lf;
-                }
+                let dz = wrap_periodic((z as f64) * dx_grid - center[2], l_box);
                 let idx = base + z;
-                let w = phi_re[idx] * phi_re[idx] + phi_im[idx] * phi_im[idx];
+                let w = psi_re[idx] * psi_re[idx] + psi_im[idx] * psi_im[idx];
+                w_tot += w;
                 let d_par = dx * dir[0] + dy * dir[1] + dz * dir[2];
                 let d_p1 = dx * e1[0] + dy * e1[1] + dz * e1[2];
                 let d_p2 = dx * e2[0] + dy * e2[1] + dz * e2[2];
@@ -694,19 +1017,62 @@ fn measure_centroid_and_widths(
         }
     }
 
-    let sig_par = (var_par / w_tot).sqrt();
-    let sig_perp = (0.5 * (var_p1 + var_p2) / w_tot).sqrt();
-    (center, sig_par, sig_perp)
+    let sig_par = (var_par / w_tot.max(1e-30)).sqrt();
+    let sig_perp = (0.5 * (var_p1 + var_p2) / w_tot.max(1e-30)).sqrt();
+    (sig_par, sig_perp)
+}
+
+fn solve_sym_doppler_bisection(
+    dir: [f64; 3],
+    a_lat: f64,
+    v_live: f64,
+    omega_src_live: f64,
+    sign: f64,
+) -> (f64, f64) {
+    // Non-circular root-finding for the massless Symanzik D_4 Doppler phase-matching condition:
+    //   omega_sym_massless(k * dir) + sign * v_live * k = omega_src_live
+    // with sign = -1.0 for approaching waves and sign = +1.0 for receding waves.
+    // Returns (k_solution, omega_sym_massless(k_solution * dir)).
+    let eval_omega = |k: f64| -> f64 {
+        let ka = [k * dir[0] * a_lat, k * dir[1] * a_lat, k * dir[2] * a_lat];
+        (sym_d4_laplacian_symbol(ka) / (a_lat * a_lat)).max(0.0).sqrt()
+    };
+    let eval_f = |k: f64| -> f64 { eval_omega(k) + sign * v_live * k - omega_src_live };
+
+    let mut lo = 0.0_f64;
+    let mut hi = (omega_src_live / (1.0 + sign * v_live).max(0.05)) * 1.5 + 0.25;
+    let k_cap = 1.5 / a_lat;
+    if hi > k_cap {
+        hi = k_cap;
+    }
+    let f_lo = eval_f(lo);
+    let f_hi = eval_f(hi);
+    assert!(
+        f_lo < 0.0 && f_hi > 0.0,
+        "Doppler bisection bracket failed: f({lo})={f_lo}, f({hi})={f_hi}"
+    );
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        if eval_f(mid) < 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let k_sol = 0.5 * (lo + hi);
+    (k_sol, eval_omega(k_sol))
 }
 
 struct MovingClockRow {
     dir_label: &'static str,
     v_target: f64,
+    v_live: f64,
+    v_live_err: f64,
     gamma_exact: f64,
     t_dil_ratio: f64,
     t_dil_rel_err: f64,
-    noether_t_dil_ratio: f64,
-    noether_t_dil_rel_err: f64,
+    carrier_disp_t_dil_ratio: f64,
+    carrier_disp_t_dil_rel_err: f64,
     len_contract_ratio: f64,
     len_contract_rel_err: f64,
     mom_contract_ratio: f64,
@@ -720,45 +1086,52 @@ struct MovingClockRow {
     lab_omega_ratio: f64,
     lab_omega_rel_err: f64,
     energy_rel_drift: f64,
+    noether_charge_rel_drift: f64,
+    nyquist_boundary_power_ratio: f64,
+}
+
+struct SingleClockOutcome {
+    v_live: f64,
+    omega_int_live: f64,
+    contract_ratio: f64,
+    mom_contract_ratio: f64,
+    omega_lab_live: f64,
+    omega_int_carrier: f64,
+    energy_rel_drift: f64,
+    noether_charge_rel_drift: f64,
+    nyquist_boundary_power_ratio: f64,
 }
 
 fn run_single_moving_clock(
     l: usize,
     steps: usize,
     threads: usize,
+    roots: &[[i32; 3]; 24],
     dir: [f64; 3],
     v: f64,
-    m_eff: f64,
-    sigma0_grid: f64,
-    dt_lat: f64,
-) -> (f64, f64, f64, f64, f64, f64) {
-    // Live 3+1D Bloch-twisted Symanzik-D_4 + 4th-order Yoshida symplectic evolution of a localized
-    // moving Klein-Gordon clock wavepacket phi(x, t) = exp(i k0 . x) psi(x, t), with exact carrier
-    // momentum k0 = gamma * v * m_eff * dir.
-    // Returns (omega_int_live, real_contract_ratio_end, mom_contract_ratio, omega_lab_live, omega_int_carrier, energy_rel_drift).
+    m_phys: f64,
+    a_lat: f64,
+    l_box: f64,
+    sigma0_phys: f64,
+    dt_phys: f64,
+) -> SingleClockOutcome {
+    // Live 3+1D Bloch-twisted Symanzik-D_4 + 4th-order Yoshida symplectic evolution of a
+    // Lorentz-covariant massive Klein-Gordon moving-clock wavepacket phi(x, t) = exp(i k0 . x) psi(x, t)
+    // on a macroscopic periodic box [0, L_box)^3 with fundamental D_4 lattice spacing a_lat.
     let n3 = l * l * l;
     let gamma = 1.0 / (1.0 - v * v).sqrt();
-    let k0_mag = gamma * v * m_eff;
+    let k0_mag = gamma * v * m_phys;
     let k0 = [k0_mag * dir[0], k0_mag * dir[1], k0_mag * dir[2]];
-    let x0 = [0.5 * (l as f64), 0.5 * (l as f64), 0.5 * (l as f64)];
-    let m2 = m_eff * m_eff;
-    let pairs = build_bloch_sym_d4_pairs(k0);
+    let x0 = [0.5 * l_box, 0.5 * l_box, 0.5 * l_box];
+    let m2 = m_phys * m_phys;
+    let a2 = a_lat * a_lat;
 
-    // Prepare exact positive-frequency Lorentz-contracted Gaussian envelope psi(x, 0) in Bloch
-    // momentum space q (total momentum k = k0 + q):
-    //   psi_hat(q) = exp(-sigma0_grid^2 * ((q_par / gamma)^2 + q_perp^2)) * exp(-i q . x0),
-    //   pi_hat(q)  = -i * omega_sym(k0 + q) * psi_hat(q).
-    // Real-space |psi(x, 0)|^2 has sigma_par = sigma0 / gamma and sigma_perp = sigma0, and under
-    // Klein-Gordon dispersion d^2 omega / dk_par^2 = (1/gamma^2) d^2 omega / dk_perp^2 the aspect
-    // ratio sigma_par(t) / sigma_perp(t) = 1 / gamma persists dynamically across all steps!
+    let mut sym_eig = vec![0.0_f64; n3];
+    let mut sym_sqrt_eig = vec![0.0_f64; n3];
     let mut psi_k = vec![Complex::zero(); n3];
     let mut pi_k = vec![Complex::zero(); n3];
-    let two_pi_over_l = 2.0 * PI / (l as f64);
+    let two_pi_over_lbox = 2.0 * PI / l_box;
     let half_l = (l / 2) as isize;
-
-    let mut q_w_sum = 0.0;
-    let mut q_par2_sum = 0.0;
-    let mut q_perp2_sum = 0.0;
 
     for nx in 0..l {
         let mx = if (nx as isize) <= half_l {
@@ -766,14 +1139,14 @@ fn run_single_moving_clock(
         } else {
             (nx as isize) - (l as isize)
         };
-        let qx = two_pi_over_l * (mx as f64);
+        let qx = two_pi_over_lbox * (mx as f64);
         for ny in 0..l {
             let my = if (ny as isize) <= half_l {
                 ny as isize
             } else {
                 (ny as isize) - (l as isize)
             };
-            let qy = two_pi_over_l * (my as f64);
+            let qy = two_pi_over_lbox * (my as f64);
             let base = (nx * l + ny) * l;
             for nz in 0..l {
                 let mz = if (nz as isize) <= half_l {
@@ -781,25 +1154,31 @@ fn run_single_moving_clock(
                 } else {
                     (nz as isize) - (l as isize)
                 };
-                let qz = two_pi_over_l * (mz as f64);
+                let qz = two_pi_over_lbox * (mz as f64);
+                let idx = base + nz;
+
+                let kx = k0[0] + qx;
+                let ky = k0[1] + qy;
+                let kz = k0[2] + qz;
+                let lap_val =
+                    sym_d4_laplacian_symbol([kx * a_lat, ky * a_lat, kz * a_lat]) / a2;
+                sym_eig[idx] = lap_val;
+                sym_sqrt_eig[idx] = lap_val.max(0.0).sqrt();
 
                 let q_par = qx * dir[0] + qy * dir[1] + qz * dir[2];
                 let q2 = qx * qx + qy * qy + qz * qz;
                 let q_perp2 = (q2 - q_par * q_par).max(0.0);
-                let arg = -sigma0_grid * sigma0_grid
-                    * ((q_par / gamma) * (q_par / gamma) + q_perp2);
+                let omega = (m2 + lap_val).sqrt();
+                let k_par = k0_mag + q_par;
+                let pp_par = gamma * (k_par - v * omega);
+                let arg = -sigma0_phys * sigma0_phys * (pp_par * pp_par + q_perp2);
                 if arg < -40.0 {
                     continue;
                 }
-                let amp = arg.exp();
-                let kx = k0[0] + qx;
-                let ky = k0[1] + qy;
-                let kz = k0[2] + qz;
-                let omega = (m2 + sym_d4_laplacian_symbol([kx, ky, kz])).sqrt();
+                let amp = arg.exp() / omega;
                 let phase = -(qx * x0[0] + qy * x0[1] + qz * x0[2]);
                 let (sp, cp) = phase.sin_cos();
 
-                let idx = base + nz;
                 psi_k[idx] = Complex {
                     re: amp * cp,
                     im: amp * sp,
@@ -808,38 +1187,63 @@ fn run_single_moving_clock(
                     re: omega * amp * sp,
                     im: -omega * amp * cp,
                 };
-
-                let a2 = amp * amp;
-                q_w_sum += a2;
-                q_par2_sum += a2 * q_par * q_par;
-                q_perp2_sum += a2 * q_perp2;
             }
         }
     }
 
-    let var_q_par = (q_par2_sum / q_w_sum).max(1e-30);
-    let var_q_perp_1d = (0.5 * q_perp2_sum / q_w_sum).max(1e-30);
-    let mom_contract_ratio = (var_q_perp_1d / var_q_par).sqrt();
+    let mut buf_in = vec![Complex::zero(); n3];
+    let mut buf_tmp = vec![Complex::zero(); n3];
+    let mut buf_out = vec![Complex::zero(); n3];
 
-    let psi0_c = dft3d_inverse(l, &psi_k);
-    let pi0_c = dft3d_inverse(l, &pi_k);
-
+    fft3d_parallel(l, &psi_k, &mut buf_tmp, &mut buf_out, true, threads);
     let mut psi_re = vec![0.0_f64; n3];
     let mut psi_im = vec![0.0_f64; n3];
+    for i in 0..n3 {
+        psi_re[i] = buf_out[i].re;
+        psi_im[i] = buf_out[i].im;
+    }
+
+    fft3d_parallel(l, &pi_k, &mut buf_tmp, &mut buf_out, true, threads);
     let mut pi_re = vec![0.0_f64; n3];
     let mut pi_im = vec![0.0_f64; n3];
     for i in 0..n3 {
-        psi_re[i] = psi0_c[i].re;
-        psi_im[i] = psi0_c[i].im;
-        pi_re[i] = pi0_c[i].re;
-        pi_im[i] = pi0_c[i].im;
+        pi_re[i] = buf_out[i].re;
+        pi_im[i] = buf_out[i].im;
     }
 
     let mut lap_re = vec![0.0_f64; n3];
     let mut lap_im = vec![0.0_f64; n3];
-    let e0 = compute_bloch_kg_energy(
-        l, m2, &pairs, &psi_re, &psi_im, &pi_re, &pi_im, &mut lap_re, &mut lap_im, threads,
+    let (e0, q0) = compute_kg_energy_and_charge(
+        l,
+        m2,
+        &sym_eig,
+        &psi_re,
+        &psi_im,
+        &pi_re,
+        &pi_im,
+        &mut lap_re,
+        &mut lap_im,
+        &mut buf_in,
+        &mut buf_tmp,
+        &mut buf_out,
+        threads,
     );
+    let rho0 = compute_positive_energy_density(
+        l,
+        m2,
+        &sym_sqrt_eig,
+        &psi_re,
+        &psi_im,
+        &pi_re,
+        &pi_im,
+        &mut lap_re,
+        &mut lap_im,
+        &mut buf_in,
+        &mut buf_tmp,
+        &mut buf_out,
+        threads,
+    );
+    let c0 = measure_unwrapped_centroid(l, l_box, x0, &rho0);
 
     // 4th-order Forest-Ruth / Yoshida symplectic integrator coefficients
     let cbrt2 = 2.0_f64.cbrt();
@@ -849,8 +1253,8 @@ fn run_single_moving_clock(
     let d_coeff = [w1, w0, w1];
 
     // Track unwrapped lab clock phase directly from the live spatial mean bar_psi(t) = sum_x psi(x, t)
-    // = L^3 * phi_hat(k0, t). Subtracting the carrier advection k0 . (v t dir) yields the exact live
-    // comoving internal clock phase Phi_int(t) = (omega_lab_live(v) - v * k0) * t!
+    // = L^3 * phi_hat(k0, t). Subtracting carrier advection using the LIVE measured centroid velocity
+    // v_live yields the comoving internal clock frequency omega_int_live = omega_lab_live - v_live * k0_mag.
     let spatial_mean = |re: &[f64], im: &[f64]| -> (f64, f64) {
         let mut sr = 0.0;
         let mut si = 0.0;
@@ -864,22 +1268,34 @@ fn run_single_moving_clock(
     let mut prev_raw = -mi0.atan2(mr0);
     let mut unwrapped_lab = 0.0_f64;
     let mut max_e_drift = 0.0_f64;
+    let mut max_q_drift = 0.0_f64;
 
     for step in 1..=steps {
         for j in 0..3 {
-            let dtc = c_coeff[j] * dt_lat;
+            let dtc = c_coeff[j] * dt_phys;
             for i in 0..n3 {
                 psi_re[i] += dtc * pi_re[i];
                 psi_im[i] += dtc * pi_im[i];
             }
-            apply_bloch_sym_d4_parallel(l, &pairs, &psi_re, &psi_im, &mut lap_re, &mut lap_im, threads);
-            let dtd = d_coeff[j] * dt_lat;
+            apply_sym_d4_fft_parallel(
+                l,
+                &sym_eig,
+                &psi_re,
+                &psi_im,
+                &mut lap_re,
+                &mut lap_im,
+                &mut buf_in,
+                &mut buf_tmp,
+                &mut buf_out,
+                threads,
+            );
+            let dtd = d_coeff[j] * dt_phys;
             for i in 0..n3 {
                 pi_re[i] -= dtd * (m2 * psi_re[i] + lap_re[i]);
                 pi_im[i] -= dtd * (m2 * psi_im[i] + lap_im[i]);
             }
         }
-        let dtc3 = c_coeff[3] * dt_lat;
+        let dtc3 = c_coeff[3] * dt_phys;
         for i in 0..n3 {
             psi_re[i] += dtc3 * pi_re[i];
             psi_im[i] += dtc3 * pi_im[i];
@@ -898,33 +1314,175 @@ fn run_single_moving_clock(
         prev_raw = raw;
 
         if step == steps || step % 10 == 0 {
-            let e_now = compute_bloch_kg_energy(
-                l, m2, &pairs, &psi_re, &psi_im, &pi_re, &pi_im, &mut lap_re, &mut lap_im, threads,
+            let (e_now, q_now) = compute_kg_energy_and_charge(
+                l,
+                m2,
+                &sym_eig,
+                &psi_re,
+                &psi_im,
+                &pi_re,
+                &pi_im,
+                &mut lap_re,
+                &mut lap_im,
+                &mut buf_in,
+                &mut buf_tmp,
+                &mut buf_out,
+                threads,
             );
-            max_e_drift = max_e_drift.max((e_now - e0).abs() / e0);
+            max_e_drift = max_e_drift.max((e_now - e0).abs() / e0.abs().max(1e-30));
+            max_q_drift = max_q_drift.max((q_now - q0).abs() / q0.abs().max(1e-30));
         }
     }
 
-    let t_total = (steps as f64) * dt_lat;
-    let omega_lab_live = unwrapped_lab / t_total;
-    let omega_int_live = omega_lab_live - v * k0_mag;
-    let omega_int_carrier = (m2 + sym_d4_laplacian_symbol(k0)).sqrt() - v * k0_mag;
+    let t_total = (steps as f64) * dt_phys;
 
-    let (_c_end, sig_par_end, sig_perp_end) =
-        measure_centroid_and_widths(l, dir, &psi_re, &psi_im, &pi_re, &pi_im);
+    // 1. Live energy centroid velocity v_live from the final evolved real-space energy density T^{00}(x, T)
+    let rho_end = compute_positive_energy_density(
+        l,
+        m2,
+        &sym_sqrt_eig,
+        &psi_re,
+        &psi_im,
+        &pi_re,
+        &pi_im,
+        &mut lap_re,
+        &mut lap_im,
+        &mut buf_in,
+        &mut buf_tmp,
+        &mut buf_out,
+        threads,
+    );
+    let c_end = measure_unwrapped_centroid(l, l_box, x0, &rho_end);
+    let dc = [
+        wrap_periodic(c_end[0] - c0[0], l_box),
+        wrap_periodic(c_end[1] - c0[1], l_box),
+        wrap_periodic(c_end[2] - c0[2], l_box),
+    ];
+    let v_live = (dc[0] * dir[0] + dc[1] * dir[1] + dc[2] * dir[2]) / t_total;
+
+    // 2. Live real-space length contraction ratio from the final evolved field psi(x, T)
+    let (sig_par_end, sig_perp_end) =
+        measure_real_widths(l, l_box, dir, c_end, &psi_re, &psi_im);
     let contract_ratio = sig_par_end / sig_perp_end;
 
-    (
+    // 3. Final-state momentum contraction ratio via real 3D forward FFT on evolved (psi_end, pi_end)
+    for i in 0..n3 {
+        buf_in[i] = Complex {
+            re: psi_re[i],
+            im: psi_im[i],
+        };
+    }
+    fft3d_parallel(l, &buf_in, &mut buf_tmp, &mut buf_out, false, threads);
+    let mut q_w_sum = 0.0;
+    let mut q_par_sum = 0.0;
+    let mut peak_pow = 0.0_f64;
+    let mut bdy_pow = 0.0_f64;
+    for nx in 0..l {
+        let mx = if (nx as isize) <= half_l {
+            nx as isize
+        } else {
+            (nx as isize) - (l as isize)
+        };
+        let qx = two_pi_over_lbox * (mx as f64);
+        let on_x_bdy = nx == l / 2;
+        for ny in 0..l {
+            let my = if (ny as isize) <= half_l {
+                ny as isize
+            } else {
+                (ny as isize) - (l as isize)
+            };
+            let qy = two_pi_over_lbox * (my as f64);
+            let on_y_bdy = ny == l / 2;
+            let base = (nx * l + ny) * l;
+            for nz in 0..l {
+                let mz = if (nz as isize) <= half_l {
+                    nz as isize
+                } else {
+                    (nz as isize) - (l as isize)
+                };
+                let qz = two_pi_over_lbox * (mz as f64);
+                let on_z_bdy = nz == l / 2;
+                let c = buf_out[base + nz];
+                let p = c.re * c.re + c.im * c.im;
+                if p > peak_pow {
+                    peak_pow = p;
+                }
+                if on_x_bdy || on_y_bdy || on_z_bdy {
+                    bdy_pow = bdy_pow.max(p);
+                }
+                let q_par = qx * dir[0] + qy * dir[1] + qz * dir[2];
+                q_w_sum += p;
+                q_par_sum += p * q_par;
+            }
+        }
+    }
+    let q_par_mean = q_par_sum / q_w_sum.max(1e-30);
+    let mut q_par2_sum = 0.0;
+    let mut q_perp2_sum = 0.0;
+    for nx in 0..l {
+        let mx = if (nx as isize) <= half_l {
+            nx as isize
+        } else {
+            (nx as isize) - (l as isize)
+        };
+        let qx = two_pi_over_lbox * (mx as f64);
+        for ny in 0..l {
+            let my = if (ny as isize) <= half_l {
+                ny as isize
+            } else {
+                (ny as isize) - (l as isize)
+            };
+            let qy = two_pi_over_lbox * (my as f64);
+            let base = (nx * l + ny) * l;
+            for nz in 0..l {
+                let mz = if (nz as isize) <= half_l {
+                    nz as isize
+                } else {
+                    (nz as isize) - (l as isize)
+                };
+                let qz = two_pi_over_lbox * (mz as f64);
+                let c = buf_out[base + nz];
+                let p = c.re * c.re + c.im * c.im;
+                let q_par = qx * dir[0] + qy * dir[1] + qz * dir[2];
+                let q2 = qx * qx + qy * qy + qz * qz;
+                let q_perp2 = (q2 - q_par * q_par).max(0.0);
+                let dq_par = q_par - q_par_mean;
+                q_par2_sum += p * dq_par * dq_par;
+                q_perp2_sum += p * q_perp2;
+            }
+        }
+    }
+    let var_q_par = (q_par2_sum / q_w_sum.max(1e-30)).max(1e-30);
+    let var_q_perp_1d = (0.5 * q_perp2_sum / q_w_sum.max(1e-30)).max(1e-30);
+    let mom_contract_ratio = (var_q_perp_1d / var_q_par).sqrt();
+    let nyquist_boundary_power_ratio = bdy_pow / peak_pow.max(1e-30);
+
+    // 4. Live lab & comoving frequencies using measured v_live (NOT target v)
+    let omega_lab_live = unwrapped_lab / t_total;
+    let omega_int_live = omega_lab_live - v_live * k0_mag;
+
+    // 5. Independent carrier dispersion reference using exact Symanzik D_4 group velocity v_g(k0)
+    let k0a = [k0[0] * a_lat, k0[1] * a_lat, k0[2] * a_lat];
+    let omega_carrier = (m2 + sym_d4_laplacian_symbol(k0a) / a2).sqrt();
+    let hg_k0 = half_grad_sym_d4(k0a, roots);
+    let vg_carrier =
+        (hg_k0[0] * dir[0] + hg_k0[1] * dir[1] + hg_k0[2] * dir[2]) / (a_lat * omega_carrier);
+    let omega_int_carrier = omega_carrier - vg_carrier * k0_mag;
+
+    SingleClockOutcome {
+        v_live,
         omega_int_live,
         contract_ratio,
         mom_contract_ratio,
         omega_lab_live,
         omega_int_carrier,
-        max_e_drift,
-    )
+        energy_rel_drift: max_e_drift,
+        noether_charge_rel_drift: max_q_drift,
+        nyquist_boundary_power_ratio,
+    }
 }
 
-fn run_moving_clocks_benchmark(cfg: &Config) -> Vec<MovingClockRow> {
+fn run_moving_clocks_benchmark(cfg: &Config, roots: &[[i32; 3]; 24]) -> Vec<MovingClockRow> {
     let velocities: [f64; 5] = [0.0, 0.3, 0.5, 0.7, 0.85];
     let inv_s3 = 1.0 / 3.0_f64.sqrt();
     let directions: [(&'static str, [f64; 3]); 2] = [
@@ -932,14 +1490,17 @@ fn run_moving_clocks_benchmark(cfg: &Config) -> Vec<MovingClockRow> {
         ("(1,1,1)/sqrt(3)", [inv_s3, inv_s3, inv_s3]),
     ];
 
-    // Physical rest mass m = 1.0, lattice spacing a = 0.25 (m_eff = m * a = 0.25).
-    // At v = 0.85c, k0 * a = 1.898 * 0.85 * 0.25 = 0.403 rad/site.
-    // Symanzik-improved D_4 keeps live time-dilation error < 5e-4 even at v = 0.85c while keeping
-    // the boosted packet coherent (Delta q_par < k0/2 on L = 48) for dynamical length contraction!
-    let m_eff = 0.25;
-    let sigma0_grid = if cfg.grid_l >= 48 { 5.2 } else { 2.4 };
-    let dt_lat = if cfg.steps >= 100 { 0.08 } else { 0.06 };
-    let k_doppler_src = 0.12;
+    // Macroscopic semiclassical moving clock on fundamental D_4 spacing a_lat = 0.10 (m = 1.0):
+    // sigma0_phys = 16-18 Compton wavelengths ensures narrow-band velocity coherence and
+    // Nyquist-exact band-limited sampling (boundary power ratio < 1e-12) across all 5 velocities.
+    let m_phys = 1.0;
+    let a_lat = 0.10;
+    let (l_box, sigma0_phys, dt_phys) = if cfg.grid_l >= 48 {
+        (180.0_f64, 18.0_f64, 0.025_f64)
+    } else {
+        (160.0_f64, 16.0_f64, 0.025_f64)
+    };
+    let v_live_tol = if cfg.mode == RunMode::Full { 2e-3 } else { 5e-3 };
 
     let mut rows = Vec::new();
     for &(dir_label, dir) in &directions {
@@ -947,74 +1508,71 @@ fn run_moving_clocks_benchmark(cfg: &Config) -> Vec<MovingClockRow> {
         let mut omega_lab_rest = 0.0;
         let mut omega_carrier_rest = 0.0;
 
-        let omega_doppler_src = sym_d4_laplacian_symbol([
-            k_doppler_src * dir[0],
-            k_doppler_src * dir[1],
-            k_doppler_src * dir[2],
-        ])
-        .sqrt();
-
         for &v in &velocities {
             let gamma = 1.0 / (1.0 - v * v).sqrt();
-            let (
-                omega_int_live,
-                contract_ratio,
-                mom_contract_ratio,
-                omega_lab_live,
-                omega_int_carrier,
-                e_drift,
-            ) = run_single_moving_clock(
+            let out = run_single_moving_clock(
                 cfg.grid_l,
                 cfg.steps,
                 cfg.threads,
+                roots,
                 dir,
                 v,
-                m_eff,
-                sigma0_grid,
-                dt_lat,
+                m_phys,
+                a_lat,
+                l_box,
+                sigma0_phys,
+                dt_phys,
             );
+            let v_live_err = (out.v_live - v).abs();
+            assert!(
+                v_live_err < v_live_tol,
+                "live centroid velocity mismatch at v={v} dir={dir_label}: v_live={}, err={v_live_err} >= {v_live_tol}",
+                out.v_live
+            );
+
             if v == 0.0 {
-                omega_int_rest = omega_int_live;
-                omega_lab_rest = omega_lab_live;
-                omega_carrier_rest = omega_int_carrier;
+                omega_int_rest = out.omega_int_live;
+                omega_lab_rest = out.omega_lab_live;
+                omega_carrier_rest = out.omega_int_carrier;
             }
             // Live time dilation T(v) / T(0) = omega_int(0) / omega_int(v)
-            let t_dil_ratio = omega_int_rest / omega_int_live;
+            let t_dil_ratio = omega_int_rest / out.omega_int_live;
             let t_dil_rel_err = (t_dil_ratio - gamma).abs() / gamma;
-            let noether_t_dil_ratio = omega_carrier_rest / omega_int_carrier;
-            let noether_t_dil_rel_err = (noether_t_dil_ratio - gamma).abs() / gamma;
+            let carrier_disp_t_dil_ratio = omega_carrier_rest / out.omega_int_carrier;
+            let carrier_disp_t_dil_rel_err = (carrier_disp_t_dil_ratio - gamma).abs() / gamma;
             let len_exact = 1.0 / gamma;
-            let len_rel_err = (contract_ratio - len_exact).abs() / len_exact;
-            let mom_rel_err = (mom_contract_ratio - len_exact).abs() / len_exact;
+            let len_rel_err = (out.contract_ratio - len_exact).abs() / len_exact;
+            let mom_rel_err = (out.mom_contract_ratio - len_exact).abs() / len_exact;
 
-            let lab_omega_ratio = omega_lab_live / omega_lab_rest;
+            let lab_omega_ratio = out.omega_lab_live / omega_lab_rest;
             let lab_omega_rel_err = (lab_omega_ratio - gamma).abs() / gamma;
 
-            // Relativistic Doppler shift of massless wavepackets on Symanzik D_4
+            // Non-circular relativistic Doppler shift via bisection on Symanzik D_4 dispersion:
+            // solve omega_sym_massless(k * dir) -/+ v_live * k = omega_int_live (ZERO exact-formula injection).
             let dop_app_exact = ((1.0 + v) / (1.0 - v)).sqrt();
             let dop_rec_exact = ((1.0 - v) / (1.0 + v)).sqrt();
-            let k_app = k_doppler_src * dop_app_exact;
-            let k_rec = k_doppler_src * dop_rec_exact;
-            let omega_app = sym_d4_laplacian_symbol([k_app * dir[0], k_app * dir[1], k_app * dir[2]])
-                .sqrt();
-            let omega_rec = sym_d4_laplacian_symbol([k_rec * dir[0], k_rec * dir[1], k_rec * dir[2]])
-                .sqrt();
-            let dop_app_meas = omega_app / omega_doppler_src;
-            let dop_rec_meas = omega_rec / omega_doppler_src;
+            let (_k_app, omega_app) =
+                solve_sym_doppler_bisection(dir, a_lat, out.v_live, out.omega_int_live, -1.0);
+            let (_k_rec, omega_rec) =
+                solve_sym_doppler_bisection(dir, a_lat, out.v_live, out.omega_int_live, 1.0);
+            let dop_app_meas = omega_app / omega_int_rest;
+            let dop_rec_meas = omega_rec / omega_int_rest;
             let dop_app_rel_err = (dop_app_meas - dop_app_exact).abs() / dop_app_exact;
             let dop_rec_rel_err = (dop_rec_meas - dop_rec_exact).abs() / dop_rec_exact;
 
             rows.push(MovingClockRow {
                 dir_label,
                 v_target: v,
+                v_live: out.v_live,
+                v_live_err,
                 gamma_exact: gamma,
                 t_dil_ratio,
                 t_dil_rel_err,
-                noether_t_dil_ratio,
-                noether_t_dil_rel_err,
-                len_contract_ratio: contract_ratio,
+                carrier_disp_t_dil_ratio,
+                carrier_disp_t_dil_rel_err,
+                len_contract_ratio: out.contract_ratio,
                 len_contract_rel_err: len_rel_err,
-                mom_contract_ratio,
+                mom_contract_ratio: out.mom_contract_ratio,
                 mom_contract_rel_err: mom_rel_err,
                 doppler_approach_meas: dop_app_meas,
                 doppler_approach_exact: dop_app_exact,
@@ -1024,7 +1582,9 @@ fn run_moving_clocks_benchmark(cfg: &Config) -> Vec<MovingClockRow> {
                 doppler_recede_rel_err: dop_rec_rel_err,
                 lab_omega_ratio,
                 lab_omega_rel_err,
-                energy_rel_drift: e_drift,
+                energy_rel_drift: out.energy_rel_drift,
+                noether_charge_rel_drift: out.noether_charge_rel_drift,
+                nyquist_boundary_power_ratio: out.nyquist_boundary_power_ratio,
             });
         }
     }
@@ -1319,8 +1879,8 @@ fn chi2_survival_p_value(chi2: f64, dof: usize) -> f64 {
     }
 }
 
-fn ks_two_sample_p_value(d_stat: f64, n1: usize, n2: usize) -> f64 {
-    let en = ((n1 as f64) * (n2 as f64) / ((n1 + n2) as f64)).sqrt();
+fn ks_one_sample_p_value(d_stat: f64, n: usize) -> f64 {
+    let en = (n as f64).sqrt();
     let lam = (en + 0.12 + 0.11 / en) * d_stat;
     if lam <= 1e-8 {
         return 1.0;
@@ -1349,8 +1909,11 @@ struct SprinklingSummary {
     max_interval_drift: f64,
     unboosted_diamond_count: usize,
     boosted_diamond_count: usize,
+    n_only_unboosted: usize,
+    n_only_boosted: usize,
     expected_diamond_count: f64,
     count_z_score: f64,
+    z_vs_expected: f64,
     chi2_bins: usize,
     chi2_stat: f64,
     chi2_p_value: f64,
@@ -1468,23 +2031,29 @@ fn run_poisson_sprinkling_benchmark(cfg: &Config) -> SprinklingSummary {
         (tot_cu, tot_cb, tot_flips, tot_drift, tot_chk)
     });
 
-    // 2. Boosted vs unboosted diamond counts, equal-volume octant+time chi-squared, and radial KS test
+    // 2. Boosted vs unboosted diamond counts (disjoint symmetric difference), equal-volume octant+time
+    // chi-squared, and radial KS test
     let chi2_bins = if cfg.mode == RunMode::Full { 16usize } else { 8usize };
     let mut boosted_bin_counts = vec![0usize; chi2_bins];
-    let mut unboosted_r_vals = Vec::new();
+    let mut n_unb = 0usize;
+    let mut n_only_unb = 0usize;
+    let mut n_only_bst = 0usize;
     let mut boosted_r_vals = Vec::new();
 
     for idx in 0..n {
         let p = pts[idx];
         let r = (p[1] * p[1] + p[2] * p[2] + p[3] * p[3]).sqrt();
-        if p[0].abs() + r <= 1.0 {
-            // Radial normalized coordinate (|t| + r) in [0, 1] has CDF u^4 inside the 4D diamond
-            unboosted_r_vals.push(p[0].abs() + r);
-        }
+        let in_unb = p[0].abs() + r <= 1.0;
 
         let pb = pts_boost[idx];
         let rb = (pb[1] * pb[1] + pb[2] * pb[2] + pb[3] * pb[3]).sqrt();
-        if pb[0].abs() + rb <= 1.0 {
+        let in_bst = pb[0].abs() + rb <= 1.0;
+
+        if in_unb {
+            n_unb += 1;
+        }
+        if in_bst {
+            // Radial normalized coordinate u = |t'| + r' in [0, 1] has exact invariant CDF F(u) = u^4
             boosted_r_vals.push(pb[0].abs() + rb);
             let oct = (if pb[1] >= 0.0 { 1 } else { 0 })
                 | (if pb[2] >= 0.0 { 2 } else { 0 })
@@ -1496,11 +2065,19 @@ fn run_poisson_sprinkling_benchmark(cfg: &Config) -> SprinklingSummary {
             };
             boosted_bin_counts[bin] += 1;
         }
+        if in_bst && !in_unb {
+            n_only_bst += 1;
+        } else if in_unb && !in_bst {
+            n_only_unb += 1;
+        }
     }
 
-    let n_unb = unboosted_r_vals.len();
     let n_bst = boosted_r_vals.len();
-    let count_z = ((n_bst as f64) - (n_unb as f64)).abs() / ((n_bst + n_unb).max(1) as f64).sqrt();
+    // Exact disjoint symmetric-difference Poisson z-score:
+    // n_bst - n_unb = n_only_bst - n_only_unb, with independent variance Var = n_only_bst + n_only_unb.
+    let count_z = ((n_only_bst as f64) - (n_only_unb as f64)).abs()
+        / ((n_only_bst + n_only_unb).max(1) as f64).sqrt();
+    let z_vs_expected = ((n_bst as f64) - expected_diamond) / expected_diamond.max(1.0).sqrt();
 
     let mean_bin = (n_bst as f64) / (chi2_bins as f64);
     let mut chi2_stat = 0.0;
@@ -1510,26 +2087,19 @@ fn run_poisson_sprinkling_benchmark(cfg: &Config) -> SprinklingSummary {
     }
     let chi2_p = chi2_survival_p_value(chi2_stat, chi2_bins - 1);
 
-    // Two-sample KS test between unboosted and v = 0.85c-boosted causal diamond distributions
-    unboosted_r_vals.sort_by(|a, b| a.total_cmp(b));
+    // Exact one-sample KS test of the v = 0.85c-boosted causal diamond radial distribution
+    // against the exact Lorentz-invariant 4D diamond CDF F(u) = u^4 (independent of the overlapping
+    // unboosted diamond sample).
     boosted_r_vals.sort_by(|a, b| a.total_cmp(b));
-    let mut i1 = 0usize;
-    let mut i2 = 0usize;
     let mut ks_d = 0.0_f64;
-    let fn1 = n_unb.max(1) as f64;
-    let fn2 = n_bst.max(1) as f64;
-    while i1 < n_unb && i2 < n_bst {
-        if unboosted_r_vals[i1] <= boosted_r_vals[i2] {
-            i1 += 1;
-        } else {
-            i2 += 1;
-        }
-        let d = ((i1 as f64) / fn1 - (i2 as f64) / fn2).abs();
-        if d > ks_d {
-            ks_d = d;
-        }
+    let fn_bst = n_bst.max(1) as f64;
+    for (i, &u) in boosted_r_vals.iter().enumerate() {
+        let cdf = u * u * u * u;
+        let d_hi = (((i + 1) as f64) / fn_bst - cdf).abs();
+        let d_lo = ((i as f64) / fn_bst - cdf).abs();
+        ks_d = ks_d.max(d_hi).max(d_lo);
     }
-    let ks_p = ks_two_sample_p_value(ks_d, n_unb.max(1), n_bst.max(1));
+    let ks_p = ks_one_sample_p_value(ks_d, n_bst.max(1));
 
     SprinklingSummary {
         n_points: n,
@@ -1542,8 +2112,11 @@ fn run_poisson_sprinkling_benchmark(cfg: &Config) -> SprinklingSummary {
         max_interval_drift: max_int_drift,
         unboosted_diamond_count: n_unb,
         boosted_diamond_count: n_bst,
+        n_only_unboosted: n_only_unb,
+        n_only_boosted: n_only_bst,
         expected_diamond_count: expected_diamond,
         count_z_score: count_z,
+        z_vs_expected,
         chi2_bins,
         chi2_stat,
         chi2_p_value: chi2_p,
@@ -1606,6 +2179,10 @@ fn serialize_json(
         fmt_f64(disp.sym_d4_pos_identity_max_diff)
     ));
     s.push_str(&format!(
+        "    \"stencil_fft_equivalence_err\": {},\n",
+        fmt_f64(disp.stencil_fft_equivalence_err)
+    ));
+    s.push_str(&format!(
         "    \"sym_d4_c6_100\": {},\n",
         fmt_f64(disp.sym_d4_c6_100)
     ));
@@ -1624,6 +2201,11 @@ fn serialize_json(
         s.push_str("    {\n");
         s.push_str(&format!("      \"dir\": \"{}\",\n", row.dir_label));
         s.push_str(&format!("      \"v_target\": {},\n", fmt_f64(row.v_target)));
+        s.push_str(&format!("      \"v_live\": {},\n", fmt_f64(row.v_live)));
+        s.push_str(&format!(
+            "      \"v_live_err\": {},\n",
+            fmt_f64(row.v_live_err)
+        ));
         s.push_str(&format!(
             "      \"gamma_exact\": {},\n",
             fmt_f64(row.gamma_exact)
@@ -1637,12 +2219,12 @@ fn serialize_json(
             fmt_f64(row.t_dil_rel_err)
         ));
         s.push_str(&format!(
-            "      \"noether_time_dilation_ratio\": {},\n",
-            fmt_f64(row.noether_t_dil_ratio)
+            "      \"carrier_dispersion_time_dilation_ratio\": {},\n",
+            fmt_f64(row.carrier_disp_t_dil_ratio)
         ));
         s.push_str(&format!(
-            "      \"noether_time_dilation_rel_err\": {},\n",
-            fmt_f64(row.noether_t_dil_rel_err)
+            "      \"carrier_dispersion_time_dilation_rel_err\": {},\n",
+            fmt_f64(row.carrier_disp_t_dil_rel_err)
         ));
         s.push_str(&format!(
             "      \"length_contraction_ratio\": {},\n",
@@ -1693,8 +2275,16 @@ fn serialize_json(
             fmt_f64(row.lab_omega_rel_err)
         ));
         s.push_str(&format!(
-            "      \"energy_rel_drift\": {}\n",
+            "      \"energy_rel_drift\": {},\n",
             fmt_f64(row.energy_rel_drift)
+        ));
+        s.push_str(&format!(
+            "      \"noether_charge_rel_drift\": {},\n",
+            fmt_f64(row.noether_charge_rel_drift)
+        ));
+        s.push_str(&format!(
+            "      \"nyquist_boundary_power_ratio\": {}\n",
+            fmt_f64(row.nyquist_boundary_power_ratio)
         ));
         if idx + 1 < clocks.len() {
             s.push_str("    },\n");
@@ -1771,12 +2361,24 @@ fn serialize_json(
         sprinkle.boosted_diamond_count
     ));
     s.push_str(&format!(
+        "    \"n_only_unboosted\": {},\n",
+        sprinkle.n_only_unboosted
+    ));
+    s.push_str(&format!(
+        "    \"n_only_boosted\": {},\n",
+        sprinkle.n_only_boosted
+    ));
+    s.push_str(&format!(
         "    \"expected_diamond_count\": {},\n",
         fmt_f64(sprinkle.expected_diamond_count)
     ));
     s.push_str(&format!(
         "    \"count_z_score\": {},\n",
         fmt_f64(sprinkle.count_z_score)
+    ));
+    s.push_str(&format!(
+        "    \"z_vs_expected\": {},\n",
+        fmt_f64(sprinkle.z_vs_expected)
     ));
     s.push_str(&format!("    \"chi2_bins\": {},\n", sprinkle.chi2_bins));
     s.push_str(&format!(
@@ -1802,8 +2404,8 @@ fn main() {
     let cfg = parse_args();
     let roots = build_d4_spatial_roots();
 
-    let disp = run_dispersion_benchmark(&roots);
-    let clocks = run_moving_clocks_benchmark(&cfg);
+    let disp = run_dispersion_benchmark(&cfg, &roots);
+    let clocks = run_moving_clocks_benchmark(&cfg, &roots);
     let poincare = run_poincare_commutator_benchmark(&roots);
     let sprinkle = run_poisson_sprinkling_benchmark(&cfg);
 

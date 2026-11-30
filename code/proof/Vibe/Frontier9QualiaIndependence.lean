@@ -11,7 +11,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
-# Vibe Theory: Phase 9 Frontier 6 (`F-5`) — Hard-Problem Model-Theoretic Independence & Empirical PCI-Valence Orthogonality
+# Vibe Theory: Phase 9 Frontier 6 (`F-5`): Hard-Problem Model-Theoretic Independence & Empirical PCI-Valence Orthogonality
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization establishing six self-contained theorems governing
 the model-theoretic independence of first-person qualia from third-person physics, the uniqueness
@@ -55,7 +55,7 @@ plus zero-correlation orthogonality for 2D `(PCI, Valence)` empirical human benc
      Mann-Whitney `AUC = 1` concordance across conscious (`PCI ≥ τ_hi`) vs unconscious
      (`PCI ≤ τ_lo < τ_hi`) strata, exact zero sample covariance and zero Pearson correlation under
      balanced `±V` valence flips within the conscious stratum, classification invariance under
-     valence flips, and exact Casali (2013) threshold calibration witnesses.
+     valence flips, and exact Casali (2013) and Sarasso (2015) threshold calibration witnesses.
 - **Tier B (Published Peer-Reviewed Summary-Level Empirical Benchmarks):**
   Cohort summary evaluation and 100,000-trial permutation/power analysis against published human
   PCI and EEG valence/arousal benchmarks in `code/compute/frontiers/empirical-valence-p9-rust/`.
@@ -124,7 +124,7 @@ def PhysicalIso.symm {A B : PhysicalSystem} (φ : PhysicalIso A B) : PhysicalIso
     rw [φ.toEquiv.apply_symm_apply] at h
     exact h.symm
 
-/-- Headline 1 (`F-5` — Structural Isomorphism Preserves All Third-Person Physics):
+/-- Headline 1 (`F-5`: Structural Isomorphism Preserves All Third-Person Physics):
     For ANY two physical systems `A, B` and ANY structural isomorphism `φ : PhysicalIso A B`,
     both `φ` and its inverse `φ.symm` preserve EVERY `n`-step dynamical trajectory, physical
     observable trace, and third-person behavioral report identically for all `n : ℕ`. -/
@@ -232,18 +232,6 @@ private theorem canonUInv_canonU (s : Fin 4) : canonUInv (canonU s) = s := by
   dsimp only [canonU, canonUInv]
   omega
 
-private theorem canonC_invol (s : Fin 4) : canonC (canonC s) = s := by
-  have := s.isLt
-  ext
-  dsimp only [canonC]
-  omega
-
-private theorem canonC_comm_canonU (s : Fin 4) : canonC (canonU s) = canonU (canonC s) := by
-  have := s.isLt
-  ext
-  dsimp only [canonC, canonU]
-  omega
-
 private theorem canonO_canonC (s : Fin 4) : canonO (canonC s) = canonO s := by
   unfold canonO canonC
   dsimp only
@@ -275,12 +263,33 @@ private theorem canonQPos_canonC (s : Fin 4) : canonQPos (canonC s) = -canonQPos
 /-- Non-trivial physical automorphism of `canonPhys` induced by the charge-conjugation involution
     `canonC` (`0 ↔ 2`, `1 ↔ 3`). -/
 def canonCAuto : PhysicalIso canonPhys canonPhys where
-  toEquiv := ⟨canonC, canonC, canonC_invol, canonC_invol⟩
-  comm_U := canonC_comm_canonU
-  pres_O := canonO_canonC
-  pres_R := canonR_canonC
+  toEquiv := ⟨canonC, canonC,
+    fun (s : Fin 4) => by
+      change canonC (canonC s) = s
+      have := s.isLt
+      exact Fin.ext (by dsimp only [canonC]; omega),
+    fun (s : Fin 4) => by
+      change canonC (canonC s) = s
+      have := s.isLt
+      exact Fin.ext (by dsimp only [canonC]; omega)⟩
+  comm_U := fun (s : Fin 4) => by
+    change canonC (canonU s) = canonU (canonC s)
+    have := s.isLt
+    exact Fin.ext (by dsimp only [canonC, canonU]; omega)
+  pres_O := fun (s : Fin 4) => by
+    change canonO (canonC s) = canonO s
+    unfold canonO canonC
+    dsimp only
+    have hMod : (s.val + 2) % 4 % 2 = s.val % 2 := by omega
+    rw [hMod]
+  pres_R := fun (s : Fin 4) => by
+    change canonR (canonC s) = canonR s
+    unfold canonR canonC
+    dsimp only
+    have hMod : (s.val + 2) % 4 % 2 = s.val % 2 := by omega
+    rw [hMod]
 
-/-- Headline 2 (`F-5` — Explicit Inverted-Qualia Model Existence):
+/-- Headline 2 (`F-5`: Explicit Inverted-Qualia Model Existence):
     `M_pos` and `M_inv` share the exact same `Fin 4` physical system `canonPhys` (bijective cyclic
     order-4 unitary step with no fixed points, non-constant `C`-even observable `O`, and `C`-even
     behavioral report `R`), yet carry strictly inverted and distinct qualia assignments
@@ -301,9 +310,9 @@ theorem thm_f9_qi_inverted_qualia_model_existence :
   have hBij : Function.Bijective canonPhys.U := by
     refine ⟨?_, ?_⟩
     · intro a b h
+      change canonU a = canonU b at h
       have hInv := congrArg canonUInv h
-      rw [canonUInv_canonU, canonUInv_canonU] at hInv
-      exact hInv
+      exact (canonUInv_canonU a).symm.trans (hInv.trans (canonUInv_canonU b))
     · intro b
       exact ⟨canonUInv b, canonU_canonUInv b⟩
   have hNoFix : ∀ s : Fin 4, canonPhys.U s ≠ s := by
@@ -315,8 +324,9 @@ theorem thm_f9_qi_inverted_qualia_model_existence :
   have hOrd4 : ∀ s : Fin 4, canonPhys.stepN 4 s = s := by
     intro s
     have := s.isLt
-    ext
-    dsimp only [PhysicalSystem.stepN, canonPhys, canonU]
+    change canonU (canonU (canonU (canonU s))) = s
+    apply Fin.ext
+    dsimp only [canonU]
     omega
   have hNe : M_inv.Q ≠ M_pos.Q := by
     intro hEq
@@ -327,7 +337,7 @@ theorem thm_f9_qi_inverted_qualia_model_existence :
   refine ⟨rfl, rfl, rfl, hBij, hNoFix, hOrd4, canonO_canonC, canonR_canonC,
     fun _ => rfl, hNe, canonQPos_canonC⟩
 
-/-- Headline 3 (`F-5` — Explicit Zombie Model Existence & Three-Way Physical Indistinguishability):
+/-- Headline 3 (`F-5`: Explicit Zombie Model Existence & Three-Way Physical Indistinguishability):
     `M_null` lives on the exact same `PhysicalSystem` (`canonPhys`) with identically zero qualia
     (`∀ s, M_null.Q s = 0`), is strictly distinct from both `M_pos` and `M_inv`
     (`M_null.Q ≠ M_pos.Q` and `M_null.Q ≠ M_inv.Q`), and produces identical `n`-step trajectories,
@@ -373,7 +383,7 @@ theorem thm_f9_qi_zombie_model_existence :
 def IsThirdPersonPhysical (Φ : ExperientialModel → Prop) : Prop :=
   ∀ M₁ M₂ : ExperientialModel, Nonempty (PhysicalIso M₁.phys M₂.phys) → (Φ M₁ ↔ Φ M₂)
 
-/-- Headline 4 (`F-5` — Model-Theoretic Hard-Problem Independence Theorem):
+/-- Headline 4 (`F-5`: Model-Theoretic Hard-Problem Independence Theorem):
     1. For ANY third-person physical predicate `P : PhysicalSystem → Prop`,
        `P M_pos.phys ↔ P M_inv.phys`, `P M_pos.phys ↔ P M_null.phys`, and
        `P M_inv.phys ↔ P M_null.phys`.
@@ -428,7 +438,7 @@ theorem thm_f9_qi_hard_problem_independence_theorem :
 def AxiomE (phys : PhysicalSystem) (c_odd_obs : phys.State → ℝ) (Q : phys.State → ℝ) : Prop :=
   ∀ s : phys.State, Q s = c_odd_obs s
 
-/-- Headline 5 (`F-5` — Bridge Axiom Uniqueness Under Calibrated `C`-Odd Matching):
+/-- Headline 5 (`F-5`: Bridge Axiom Uniqueness Under Calibrated `C`-Odd Matching):
     1. **Global Uniqueness:** For ANY physical system `phys`, ANY calibrated observable
        `c_odd_obs`, and ANY two qualia assignments `Q₁, Q₂`, satisfying `AxiomE` forces `Q₁ = Q₂`.
     2. **Inherited `C`-Odd Symmetry & Neutral Fixed Points:** Whenever `c_odd_obs` is `C`-odd under
@@ -506,18 +516,20 @@ theorem thm_f9_qi_bridge_axiom_uniqueness_under_calibration :
 /-! ## Section 5: 2D `(PCI, Valence)` Empirical Separability & Balanced Orthogonality -/
 
 /-- Exact symmetric midpoint threshold `τ* = (τ_lo + τ_hi) / 2`. -/
-def pciMidThreshold (tau_lo tau_hi : ℝ) : ℝ :=
+noncomputable def pciMidThreshold (tau_lo tau_hi : ℝ) : ℝ :=
   (tau_lo + tau_hi) / 2
 
-/-- Headline 6 (`F-5` — Exact 2D `(PCI, Valence)` Separability & Zero-Correlation Orthogonality):
+/-- Headline 6 (`F-5`: Exact 2D `(PCI, Valence)` Separability & Zero-Correlation Orthogonality):
     1. **Exact 100% Linear Separation & Symmetric Margin:**
        For ANY `τ_lo < τ_hi`, the midpoint threshold `τ* = (τ_lo + τ_hi) / 2` satisfies
        `τ_lo < τ* < τ_hi` with exact symmetric margin `(τ_hi - τ_lo) / 2 > 0`, separating EVERY
        conscious observation (`PCI ≥ τ_hi`) from EVERY unconscious observation (`PCI ≤ τ_lo`).
     2. **Exact Finite-Cohort Wilcoxon / Mann-Whitney Dominance (`AUC = 1`):**
        For ANY finite nonempty conscious stratum `C_idx` (`PCI ≥ τ_hi`) and unconscious stratum
-       `U_idx` (`PCI ≤ τ_lo`), every pair `(c, u)` satisfies `pci_u u < pci_c c`, so the pairwise
-       concordance sum equals `|C_idx| · |U_idx|` and normalized `AUC = 1`.
+       `U_idx` (`PCI ≤ τ_lo`), the concrete pairwise concordance indicator
+       `concord c u := if pci_u u < pci_c c then 1 else 0` evaluates to `1` on every pair `(c, u)`
+       (since `pci_u u ≤ τ_lo < τ_hi ≤ pci_c c`), so the concordance sum equals
+       `|C_idx| · |U_idx|` and normalized `AUC = 1`.
     3. **Exact Zero Covariance, Zero Correlation, & Classification Invariance Under Balanced `±V`
        Valence Flips Within the Conscious Stratum:**
        For ANY finite conscious stratum `ι` equipped with a valence-flip involution `F`
@@ -525,11 +537,14 @@ def pciMidThreshold (tau_lo tau_hi : ℝ) : ℝ :=
        - mean valence vanishes (`∑ i, val i = 0`),
        - centered PCI-Valence sample covariance vanishes identically for ANY centering `μ_pci`
          (`∑ i, (pci i - μ_pci) * val i = 0`),
-       - Pearson correlation `(∑ (pci i - μ_pci) * val i) / denom = 0` for any `denom`,
+       - Pearson correlation `(∑ (pci i - μ_pci) * val i) / denom = 0` for every non-degenerate
+         denominator `0 < denom`,
        - `E`-axis threshold classification `τ* < pci i` is strictly invariant under `F`.
-    4. **Concrete Casali (2013) Calibration Witnesses:**
-       - UWS (`≤ 0.31`) vs MCS (`≥ 0.32`) midpoint `τ* = 0.315`,
-       - Anesthesia (`≤ 0.30`) vs Ketamine/REM/Wake (`≥ 0.35`) midpoint `τ* = 0.325`. -/
+    4. **Concrete Casali (2013) & Sarasso (2015) Calibration Witnesses:**
+       - Casali et al. (2013) unconscious ceiling (NREM/Midazolam/Xenon/Propofol/UWS `≤ 0.31`)
+         vs conscious floor (MCS/EMCS/REM/LIS/Wake `≥ 0.32`), midpoint `τ* = 0.315`,
+       - Sarasso et al. (2015) Propofol/Xenon anesthesia (`≤ 0.30`) vs Ketamine dream-like
+         consciousness (`0.35-0.55`, `≥ 0.35`), midpoint `τ* = 0.325`. -/
 theorem thm_f9_qi_empirical_pci_valence_orthogonality :
     (∀ tau_lo tau_hi : ℝ, tau_lo < tau_hi →
       let tau_star := pciMidThreshold tau_lo tau_hi
@@ -539,26 +554,27 @@ theorem thm_f9_qi_empirical_pci_valence_orthogonality :
       (∀ pci_u pci_c : ℝ, pci_u ≤ tau_lo → tau_hi ≤ pci_c →
         pci_u < tau_star ∧ tau_star < pci_c ∧ pci_u < pci_c)) ∧
     (∀ {C_idx U_idx : Type} [Fintype C_idx] [Fintype U_idx]
-      (pci_c : C_idx → ℝ) (pci_u : U_idx → ℝ) (concord : C_idx → U_idx → ℝ)
+      (pci_c : C_idx → ℝ) (pci_u : U_idx → ℝ)
       (tau_lo tau_hi : ℝ),
       tau_lo < tau_hi →
       0 < Fintype.card C_idx →
       0 < Fintype.card U_idx →
       (∀ c : C_idx, tau_hi ≤ pci_c c) →
       (∀ u : U_idx, pci_u u ≤ tau_lo) →
-      (∀ c : C_idx, ∀ u : U_idx, pci_u u < pci_c c → concord c u = 1) →
+      let concord : C_idx → U_idx → ℝ := fun c u => if pci_u u < pci_c c then (1 : ℝ) else 0
+      (∀ c : C_idx, ∀ u : U_idx, concord c u = 1) ∧
       (∑ c : C_idx, ∑ u : U_idx, concord c u) =
         (Fintype.card C_idx : ℝ) * (Fintype.card U_idx : ℝ) ∧
       (∑ c : C_idx, ∑ u : U_idx, concord c u) /
         ((Fintype.card C_idx : ℝ) * (Fintype.card U_idx : ℝ)) = 1) ∧
-    (∀ {ι : Type} [Fintype ι] (F : ι → ι) (pci val : ι → ℝ) (tau_lo tau_hi μ_pci denom : ℝ),
+    (∀ {ι : Type} [Fintype ι] (F : ι → ι) (pci val : ι → ℝ) (tau_lo tau_hi μ_pci : ℝ),
       (∀ i : ι, F (F i) = i) →
       (∀ i : ι, pci (F i) = pci i) →
       (∀ i : ι, val (F i) = -val i) →
       (∑ i : ι, val i = 0) ∧
       (∑ i : ι, pci i * val i = 0) ∧
       (∑ i : ι, (pci i - μ_pci) * val i = 0) ∧
-      ((∑ i : ι, (pci i - μ_pci) * val i) / denom = 0) ∧
+      (∀ denom : ℝ, 0 < denom → (∑ i : ι, (pci i - μ_pci) * val i) / denom = 0) ∧
       (∀ i : ι, pciMidThreshold tau_lo tau_hi < pci (F i) ↔
         pciMidThreshold tau_lo tau_hi < pci i)) ∧
     (pciMidThreshold (31 / 100) (32 / 100) = 63 / 200 ∧
@@ -577,9 +593,12 @@ theorem thm_f9_qi_empirical_pci_valence_orthogonality :
     · intro pci_u pci_c hU hC
       dsimp only [tau_star, pciMidThreshold]
       exact ⟨by linarith, by linarith, by linarith⟩
-  · intro C_idx U_idx _ _ pci_c pci_u concord tau_lo tau_hi hLt hCne hUne hC hU hConc
-    have hOne : ∀ c : C_idx, ∀ u : U_idx, concord c u = 1 :=
-      fun c u => hConc c u (by linarith [hC c, hU u])
+  · intro C_idx U_idx _ _ pci_c pci_u tau_lo tau_hi hLt hCne hUne hC hU concord
+    have hOne : ∀ c : C_idx, ∀ u : U_idx, concord c u = 1 := by
+      intro c u
+      have hPair : pci_u u < pci_c c := by linarith [hC c, hU u]
+      dsimp only [concord]
+      simp only [hPair, ↓reduceIte]
     have hSum : ∑ c : C_idx, ∑ u : U_idx, concord c u =
         (Fintype.card C_idx : ℝ) * (Fintype.card U_idx : ℝ) := by
       calc ∑ c : C_idx, ∑ u : U_idx, concord c u
@@ -594,9 +613,9 @@ theorem thm_f9_qi_empirical_pci_valence_orthogonality :
     have hUpos : (0 : ℝ) < (Fintype.card U_idx : ℝ) := by exact_mod_cast hUne
     have hDenNe : (Fintype.card C_idx : ℝ) * (Fintype.card U_idx : ℝ) ≠ 0 :=
       ne_of_gt (mul_pos hCpos hUpos)
-    refine ⟨hSum, ?_⟩
+    refine ⟨hOne, hSum, ?_⟩
     rw [hSum, div_self hDenNe]
-  · intro ι _ F pci val _tau_lo _tau_hi μ_pci _denom hInv hEven hOdd
+  · intro ι _ F pci val _tau_lo _tau_hi μ_pci hInv hEven hOdd
     let eF : ι ≃ ι := ⟨F, F, hInv, hInv⟩
     have hSumVal : ∑ i : ι, val i = 0 := by
       have hShift : ∑ i : ι, val (F i) = ∑ i : ι, val i := Equiv.sum_comp eF val
@@ -621,7 +640,10 @@ theorem thm_f9_qi_empirical_pci_valence_orthogonality :
       rw [hExpand, hSumProd, hSumVal]
       ring
     refine ⟨hSumVal, hSumProd, hSumCov, ?_, ?_⟩
-    · rw [hSumCov, zero_div]
+    · intro denom hDenPos
+      have hDenNe : denom ≠ 0 := ne_of_gt hDenPos
+      rw [div_eq_iff hDenNe, zero_mul]
+      exact hSumCov
     · intro i
       rw [hEven i]
   · unfold pciMidThreshold

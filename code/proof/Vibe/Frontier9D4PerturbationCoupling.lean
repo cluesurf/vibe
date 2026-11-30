@@ -7,13 +7,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Phase 9 Frontier 3 (`F-2`) — Exact 1-Loop 4D `D_4` Yang-Mills Lattice Perturbation Theory & Zero-Parameter UV Coupling Audit
+# Vibe Theory: Phase 9 Frontier 3 (`F-2`): Exact 1-Loop 4D `D_4` Yang-Mills Lattice Perturbation Theory & Zero-Parameter UV Coupling Audit
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization establishing six exact theorems for Phase 9
 Frontier `F-2` (exact 1-loop 4D `D_4` lattice perturbation theory and zero-parameter UV coupling
@@ -25,9 +24,10 @@ falsification):
    `C_F = (N^2 - 1) / (2 N)`, exact `b_0 = 11 N / (48 π^2)`, exact `μ`-independence of `Λ_MSbar`,
    and exact abelian-tadpole vs adjoint split `k_p C_F + N c_adj = -k_p / (2 N) + N (k_p / 2 + c_adj)`.
 2. **`Vibe.Frontier9.thm_f9_uv_two_loop_alpha_em_sensitivity`:**
-   Exact linear propagation from the UV unified coupling `1 / g_0^2` to low-energy
-   `α_EM⁻¹(M_Z) = (5/3) α_1⁻¹(M_Z) + α_2⁻¹(M_Z)` with exact slope
-   `d(α_EM⁻¹(M_Z)) / d(1/g_0^2) = (32 / 3) π ∈ (33.5, 33.6)`, proving that a `1%` shift in
+   Exact leading linear propagation slope from the UV unified coupling `1 / g_0^2` to low-energy
+   `α_EM⁻¹(M_Z) = (5/3) α_1⁻¹(M_Z) + α_2⁻¹(M_Z)`, proving
+   `d(α_EM⁻¹(M_Z)) / d(1/g_0^2) = (32 / 3) π ∈ (33.5, 33.6)` (distinct from the full coupled
+   2-loop RK4 numerical slope `32.40` audited in `F9-UV3`), and proving that a `1%` shift in
    `1 / g_0^2 = 5` shifts `α_EM⁻¹(M_Z)` by `> 1.6` (`> 175 σ` vs `σ_exp = 0.009`).
 3. **`Vibe.Frontier9.thm_f9_uv_scheme_transformation_covariance`:**
    Exact 1-loop scheme invariance: equivalence between `1 / g_B^2 = 1 / g_A^2 + Δ_{AB}` and
@@ -37,8 +37,9 @@ falsification):
    Exact 24-cell `D_4` vs hypercubic `ℤ^4` discrete Laplacian trace moments
    (`∑_{r ∈ D_4} |r|^2 = 48`, `∑_{r ∈ ℤ^4} |r|^2 = 8`, degree ratio `24 / 8 = 3`), exact
    isotropic kinetic normalization tensors (`c_kin(D_4) = 12` vs `c_kin(ℤ^4) = 2`), and exact
-   Seeley-DeWitt short-time heat-kernel ratios (`a_1(D_4) / a_1(ℤ^4) = 1 / 2`,
-   `a_2(D_4) / a_2(ℤ^4) = 25 / 108`).
+   discrete-Laplacian short-time heat-kernel moments `<x|(-Δ_L)^k|x>` (`a_1(D_4) = 4`,
+   `a_2(D_4) = 50 / 3`, not flat-space continuum curvature invariants) with exact ratios
+   `a_1(D_4) / a_1(ℤ^4) = 1 / 2` and `a_2(D_4) / a_2(ℤ^4) = 25 / 108`.
 5. **`Vibe.Frontier9.thm_f9_uv_zero_parameter_falsification_criterion`:**
    Exact `5 σ` precision bar proving that ANY zero-parameter UV prediction `x = 1 / g_0^2`
    matching `α_EM⁻¹(M_Z) = 127.951 ± 0.009` at `5 σ` MUST fall inside a strict interval of
@@ -86,7 +87,7 @@ noncomputable def invGSqMSPos (invGLat c1 b0 mu a : ℝ) : ℝ :=
 noncomputable def lambdaScalePos (mu invGSq b0 : ℝ) : ℝ :=
   mu * Real.exp (-invGSq / (2 * b0))
 
-/-- Headline 1 (`F-2` — Exact 1-Loop `Λ_MSbar / Λ_L` Decomposition & `SU(N)` Casimir Identities):
+/-- Headline 1 (`F-2`: Exact 1-Loop `Λ_MSbar / Λ_L` Decomposition & `SU(N)` Casimir Identities):
     1. Exact `SU(N)` Casimir identities: for `N ≠ 0`, `C_F(N) = N / 2 - 1 / (2 N)` and
        `2 N C_F(N) = N^2 - 1`, with exact benchmark values `C_F(2) = 3/4`, `C_F(3) = 4/3`,
        `C_F(5) = 12/5`.
@@ -200,11 +201,14 @@ noncomputable def alpha2InvFromUV (invG0Sq c2RG : ℝ) : ℝ :=
 noncomputable def alphaEmInvFromUV (invG0Sq c1RG c2RG : ℝ) : ℝ :=
   (5 / 3 : ℝ) * alpha1InvFromUV invG0Sq c1RG + alpha2InvFromUV invG0Sq c2RG
 
-/-- Headline 2 (`F-2` — Exact UV-to-`α_EM⁻¹(M_Z)` Linear Sensitivity & `1%` Shift Bound):
-    1. Exact individual slopes `d(α_1⁻¹)/d(1/g_0^2) = d(α_2⁻¹)/d(1/g_0^2) = 4 π`.
-    2. Exact linear propagation formula
+/-- Headline 2 (`F-2`: Exact Leading Linear UV-to-`α_EM⁻¹(M_Z)` Sensitivity & `1%` Shift Bound):
+    1. Exact individual leading linear slopes `d(α_1⁻¹)/d(1/g_0^2) = d(α_2⁻¹)/d(1/g_0^2) = 4 π`.
+    2. Exact leading linear propagation formula
        `α_EM⁻¹(M_Z) = (32 / 3) π (1 / g_0^2) + (5 / 3) c_1RG + c_2RG`
-       with exact slope `d(α_EM⁻¹(M_Z)) / d(1/g_0^2) = (32 / 3) π ∈ (33.5, 33.6)`.
+       with exact leading linear slope `d(α_EM⁻¹(M_Z)) / d(1/g_0^2) = (32 / 3) π ∈ (33.5, 33.6)`.
+       Note on scope: `(32 / 3) π` is the exact leading linear propagation slope (distinct from the
+       full coupled 2-loop RK4 numerical slope `32.40` audited in TS gate `F9-UV3`, while the
+       theorem identifier is retained for API stability).
     3. Exact `1%` perturbation bound at `1/g_0^2 = 5` (`δ = 5 / 100`):
        `Δ α_EM⁻¹(M_Z) > 1.6`, exceeding `175 σ` relative to experimental `σ_exp = 0.009`. -/
 theorem thm_f9_uv_two_loop_alpha_em_sensitivity :
@@ -254,7 +258,7 @@ theorem thm_f9_uv_two_loop_alpha_em_sensitivity :
 
 /-! ## Section 3: Exact 1-Loop Scheme Transformation Covariance & `Λ_MSbar` Invariance -/
 
-/-- Headline 3 (`F-2` — Exact 1-Loop Scheme Transformation Covariance):
+/-- Headline 3 (`F-2`: Exact 1-Loop Scheme Transformation Covariance):
     1. Exact equivalence between bare-coupling shift `1/g_B^2 = 1/g_A^2 + Δ_{AB}` and lattice scale
        ratio `Λ_A / Λ_B = exp(Δ_{AB} / (2 b_0))` for any `b_0 ≠ 0, a > 0`.
     2. Exact physical scale invariance: whenever two lattice actions `A` and `B` satisfy
@@ -341,9 +345,9 @@ theorem thm_f9_uv_scheme_transformation_covariance :
 
 /-! ## Section 4: Exact 24-Cell `D_4` vs Hypercubic `ℤ^4` Heat-Kernel & Seeley-DeWitt Ratios -/
 
-/-- The 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of the 4D `D_4` lattice. -/
-def d4PosRoot (i : Fin 12) (μ : Fin 4) : ℝ :=
-  match i.val, μ.val with
+/-- Raw integer coordinates of the 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of `D_4`. -/
+def d4PosRootCoord (k m : ℕ) : ℤ :=
+  match k, m with
   | 0, 0 => 1 | 0, 1 => 1
   | 1, 0 => 1 | 1, 1 => -1
   | 2, 0 => 1 | 2, 2 => 1
@@ -358,20 +362,17 @@ def d4PosRoot (i : Fin 12) (μ : Fin 4) : ℝ :=
   | 11, 2 => 1 | 11, 3 => -1
   | _, _ => 0
 
-/-- All 24 nearest-neighbor roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D_4` lattice (vertices of the 24-cell). -/
-def d4Root (i : Fin 24) (μ : Fin 4) : ℝ :=
-  match i.val with
-  | 0 => d4PosRoot 0 μ   | 1 => d4PosRoot 1 μ   | 2 => d4PosRoot 2 μ
-  | 3 => d4PosRoot 3 μ   | 4 => d4PosRoot 4 μ   | 5 => d4PosRoot 5 μ
-  | 6 => d4PosRoot 6 μ   | 7 => d4PosRoot 7 μ   | 8 => d4PosRoot 8 μ
-  | 9 => d4PosRoot 9 μ   | 10 => d4PosRoot 10 μ | 11 => d4PosRoot 11 μ
-  | 12 => -d4PosRoot 0 μ | 13 => -d4PosRoot 1 μ | 14 => -d4PosRoot 2 μ
-  | 15 => -d4PosRoot 3 μ | 16 => -d4PosRoot 4 μ | 17 => -d4PosRoot 5 μ
-  | 18 => -d4PosRoot 6 μ | 19 => -d4PosRoot 7 μ | 20 => -d4PosRoot 8 μ
-  | 21 => -d4PosRoot 9 μ | 22 => -d4PosRoot 10 μ | _ => -d4PosRoot 11 μ
+/-- Integer-valued 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of the 4D `D_4` lattice. -/
+def d4PosRootInt (i : Fin 12) (μ : Fin 4) : ℤ :=
+  d4PosRootCoord i.val μ.val
 
-/-- All 8 nearest-neighbor unit vectors `±e_μ` (`μ ∈ Fin 4`) of the 4D hypercubic `ℤ^4` lattice. -/
-def z4Neighbor (j : Fin 8) (μ : Fin 4) : ℝ :=
+/-- Integer-valued 24 nearest-neighbor roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D_4` lattice. -/
+def d4RootInt (i : Fin 24) (μ : Fin 4) : ℤ :=
+  if i.val < 12 then d4PosRootCoord i.val μ.val
+  else -d4PosRootCoord (i.val - 12) μ.val
+
+/-- Integer-valued 8 nearest-neighbor unit vectors `±e_μ` (`μ ∈ Fin 4`) of the 4D `ℤ^4` lattice. -/
+def z4NeighborInt (j : Fin 8) (μ : Fin 4) : ℤ :=
   match j.val, μ.val with
   | 0, 0 => 1  | 1, 0 => -1
   | 2, 1 => 1  | 3, 1 => -1
@@ -379,25 +380,28 @@ def z4Neighbor (j : Fin 8) (μ : Fin 4) : ℝ :=
   | 6, 3 => 1  | 7, 3 => -1
   | _, _ => 0
 
-private lemma sum_fin8 (f : Fin 8 → ℝ) :
-    ∑ i : Fin 8, f i =
-      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
-  rw [Fin.sum_univ_def]
-  change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (f 7 + 0))))))) = _
-  ring
+/-- The 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of the 4D `D_4` lattice. -/
+def d4PosRoot (i : Fin 12) (μ : Fin 4) : ℝ :=
+  (d4PosRootInt i μ : ℝ)
 
-private lemma sum_fin24 (f : Fin 24 → ℝ) :
-    ∑ i : Fin 24, f i =
-      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 +
-      f 8 + f 9 + f 10 + f 11 + f 12 + f 13 + f 14 + f 15 +
-      f 16 + f 17 + f 18 + f 19 + f 20 + f 21 + f 22 + f 23 := by
-  rw [Fin.sum_univ_def]
-  change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (f 7 +
-    (f 8 + (f 9 + (f 10 + (f 11 + (f 12 + (f 13 + (f 14 + (f 15 +
-    (f 16 + (f 17 + (f 18 + (f 19 + (f 20 + (f 21 + (f 22 + (f 23 + 0))))))))))))))))))))))) = _
-  ring
+/-- All 24 nearest-neighbor roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D_4` lattice (vertices of the 24-cell). -/
+def d4Root (i : Fin 24) (μ : Fin 4) : ℝ :=
+  (d4RootInt i μ : ℝ)
 
-/-- Headline 4 (`F-2` — Exact 24-Cell `D_4` vs Hypercubic `ℤ^4` Heat-Kernel & Seeley-DeWitt Ratios):
+/-- All 8 nearest-neighbor unit vectors `±e_μ` (`μ ∈ Fin 4`) of the 4D hypercubic `ℤ^4` lattice. -/
+def z4Neighbor (j : Fin 8) (μ : Fin 4) : ℝ :=
+  (z4NeighborInt j μ : ℝ)
+
+private theorem d4_z4_int_moments :
+    (∑ i : Fin 24, (∑ μ : Fin 4, (d4RootInt i μ) ^ 2)) = 48 ∧
+    (∑ j : Fin 8, (∑ μ : Fin 4, (z4NeighborInt j μ) ^ 2)) = 8 ∧
+    (∀ μ ν : Fin 4,
+      ∑ i : Fin 24, d4RootInt i μ * d4RootInt i ν = if μ = ν then (12 : ℤ) else 0) ∧
+    (∀ μ ν : Fin 4,
+      ∑ j : Fin 8, z4NeighborInt j μ * z4NeighborInt j ν = if μ = ν then (2 : ℤ) else 0) := by
+  decide
+
+/-- Headline 4 (`F-2`: Exact 24-Cell `D_4` vs Hypercubic `ℤ^4` Discrete Heat-Kernel Moment Ratios):
     1. Exact discrete Laplacian squared-norm trace moments:
        `∑_{r ∈ D_4} |r|^2 = 48` (`24` roots of length `√2`) and
        `∑_{e ∈ ℤ^4} |e|^2 = 8` (`8` neighbors of length `1`), with exact degree ratio `24 / 8 = 3`
@@ -406,7 +410,8 @@ private lemma sum_fin24 (f : Fin 24 → ℝ) :
        `∑_{r ∈ D_4} r_μ r_ν = 12 δ_{μν}` (`c_kin(D_4) = 12`) and
        `∑_{e ∈ ℤ^4} e_μ e_ν = 2 δ_{μν}` (`c_kin(ℤ^4) = 2`), with exact kinetic ratio `12 / 2 = 6`
        and cell-volume-normalized ratio `(12 / 2) / (2 / 1) = 3`.
-    3. Exact continuum-normalized short-time Seeley-DeWitt heat-kernel coefficients:
+    3. Exact discrete-Laplacian short-time heat-kernel moments `<x|(-Δ_L)^k|x>` (these are
+       discrete lattice operator moments rather than flat-space continuum curvature invariants):
        `a_1(D_4) = (2 / 12) * 24 = 4` vs `a_1(ℤ^4) = (2 / 2) * 8 = 8` (exact ratio `1 / 2`), and
        `a_2(D_4) = (2 / 12)^2 * (24^2 + 24) = 50 / 3` vs `a_2(ℤ^4) = (2 / 2)^2 * (8^2 + 8) = 72`
        (exact ratio `25 / 108`). -/
@@ -425,16 +430,30 @@ theorem thm_f9_uv_heat_kernel_seeley_dewitt_ratio :
       (((2 : ℝ) / 12) * 24) / (((2 : ℝ) / 2) * 8) = 1 / 2 ∧
       (((2 : ℝ) / 12) ^ 2 * (24 ^ 2 + 24)) / (((2 : ℝ) / 2) ^ 2 * (8 ^ 2 + 8)) = 25 / 108) := by
   refine ⟨?_, ?_, by norm_num, ?_, ?_, by norm_num⟩
-  · rw [sum_fin24]
-    simp only [Fin.sum_univ_four]
-    simp [d4Root, d4PosRoot] <;> norm_num
-  · rw [sum_fin8]
-    simp only [Fin.sum_univ_four]
-    simp [z4Neighbor] <;> norm_num
+  · have hS := congrArg (Int.cast : ℤ → ℝ) d4_z4_int_moments.1
+    simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hS
+    unfold d4Root
+    exact hS
+  · have hS := congrArg (Int.cast : ℤ → ℝ) d4_z4_int_moments.2.1
+    simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hS
+    unfold z4Neighbor
+    exact hS
   · intro μ ν
-    fin_cases μ <;> fin_cases ν <;> rw [sum_fin24] <;> simp [d4Root, d4PosRoot] <;> norm_num
+    have hM := congrArg (Int.cast : ℤ → ℝ) (d4_z4_int_moments.2.2.1 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul] at hM
+    unfold d4Root
+    rw [hM]
+    by_cases h : μ = ν
+    · simp only [h, ↓reduceIte, Int.cast_ofNat]
+    · simp only [h, ↓reduceIte, Int.cast_zero]
   · intro μ ν
-    fin_cases μ <;> fin_cases ν <;> rw [sum_fin8] <;> simp [z4Neighbor] <;> norm_num
+    have hM := congrArg (Int.cast : ℤ → ℝ) (d4_z4_int_moments.2.2.2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul] at hM
+    unfold z4Neighbor
+    rw [hM]
+    by_cases h : μ = ν
+    · simp only [h, ↓reduceIte, Int.cast_ofNat]
+    · simp only [h, ↓reduceIte, Int.cast_zero]
 
 /-! ## Section 5: Exact `5 σ` Zero-Parameter UV Falsification Criterion -/
 
@@ -442,7 +461,7 @@ theorem thm_f9_uv_heat_kernel_seeley_dewitt_ratio :
 noncomputable def fiveSigmaHalfWidth : ℝ :=
   (45 / 1000 : ℝ) / ((32 / 3 : ℝ) * Real.pi)
 
-/-- Headline 5 (`F-2` — Exact `5 σ` Zero-Parameter UV Falsification Criterion):
+/-- Headline 5 (`F-2`: Exact `5 σ` Zero-Parameter UV Falsification Criterion):
     1. Exact precision bracket: `0.0013 < fiveSigmaHalfWidth < 0.0014`.
     2. Exact equivalence: given the exact required UV value `xReq` satisfying
        `α_EM⁻¹(xReq) = 127.951`, a zero-parameter prediction `x = 1 / g_0^2` matches
@@ -507,8 +526,8 @@ theorem thm_f9_uv_zero_parameter_falsification_criterion :
 /-! ## Section 6: Exact UV Parameter-Reduction & Irreducible Coupling Scale Closure -/
 
 /-- One-loop Standard Model gauge beta coefficients `(b_1, b_2, b_3)`. -/
-def smBeta1 : ℝ := 41 / 10
-def smBeta2 : ℝ := -19 / 6
+noncomputable def smBeta1 : ℝ := 41 / 10
+noncomputable def smBeta2 : ℝ := -19 / 6
 def smBeta3 : ℝ := -7
 
 /-- GUT-to-`M_Z` gauge coupling map `(1/g_0^2, t) ↦ (α_1⁻¹(M_Z), α_2⁻¹(M_Z), α_3⁻¹(M_Z))`
@@ -519,7 +538,19 @@ noncomputable def gutRgMap (b1 b2 b3 cMatch d1 d2 d3 x t : ℝ) (i : Fin 3) : �
   | 1 => 4 * Real.pi * (x - cMatch) + (b2 / (2 * Real.pi)) * t + d2
   | _ => 4 * Real.pi * (x - cMatch) + (b3 / (2 * Real.pi)) * t + d3
 
-/-- Headline 6 (`F-2` — Exact UV Parameter-Reduction & Irreducible Coupling Parameter Theorem):
+private theorem gutRgMap_zero (b1 b2 b3 cMatch d1 d2 d3 x t : ℝ) :
+    gutRgMap b1 b2 b3 cMatch d1 d2 d3 x t 0 =
+      4 * Real.pi * (x - cMatch) + (b1 / (2 * Real.pi)) * t + d1 := rfl
+
+private theorem gutRgMap_one (b1 b2 b3 cMatch d1 d2 d3 x t : ℝ) :
+    gutRgMap b1 b2 b3 cMatch d1 d2 d3 x t 1 =
+      4 * Real.pi * (x - cMatch) + (b2 / (2 * Real.pi)) * t + d2 := rfl
+
+private theorem gutRgMap_two (b1 b2 b3 cMatch d1 d2 d3 x t : ℝ) :
+    gutRgMap b1 b2 b3 cMatch d1 d2 d3 x t 2 =
+      4 * Real.pi * (x - cMatch) + (b3 / (2 * Real.pi)) * t + d3 := rfl
+
+/-- Headline 6 (`F-2`: Exact UV Parameter-Reduction & Irreducible Coupling Parameter Theorem):
     1. Exact `2 × 2` Jacobian minors of `∂(α_1⁻¹, α_2⁻¹, α_3⁻¹) / ∂(1/g_0^2, t)` for the Standard
        Model beta coefficients `(b_1, b_2, b_3) = (41/10, -19/6, -7)`:
        `det J_{12} = -218 / 15 ≠ 0`, `det J_{23} = -23 / 3 ≠ 0`, `det J_{13} = -111 / 5 ≠ 0`
@@ -562,7 +593,8 @@ theorem thm_f9_uv_irreducible_coupling_parameter_theorem :
   · intro cMatch d1 d2 _d3 x1 t1 x2 t2 hEq
     have h0 := hEq 0
     have h1 := hEq 1
-    dsimp [gutRgMap] at h0 h1
+    simp only [gutRgMap_zero] at h0
+    simp only [gutRgMap_one] at h1
     have hSub : ((smBeta1 - smBeta2) / (2 * Real.pi)) * (t1 - t2) = 0 := by
       have hLin : (smBeta1 / (2 * Real.pi)) * t1 - (smBeta2 / (2 * Real.pi)) * t1 =
           (smBeta1 / (2 * Real.pi)) * t2 - (smBeta2 / (2 * Real.pi)) * t2 := by linarith
@@ -590,7 +622,8 @@ theorem thm_f9_uv_irreducible_coupling_parameter_theorem :
       · linarith
     exact ⟨hxEq, htEq⟩
   · intro cMatch d1 d2 d3 x t
-    dsimp [gutRgMap]
+    rw [gutRgMap_zero, gutRgMap_one, gutRgMap_two]
+    simp only [div_eq_mul_inv]
     ring
   · intro m cand xReq c1RG c2RG hReq hAllFar
     refine ⟨?_, ?_⟩

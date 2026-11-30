@@ -23,16 +23,17 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Phase 9 Frontier 4 (`F-3`) — Inhomogeneous Phase-Transition Backreaction & `{3,4,3,4}` Holographic Dark Energy `w(z)`
+# Vibe Theory: Phase 9 Frontier 4 (`F-3`): Inhomogeneous Phase-Transition Backreaction & `{3,4,3,4}` Holographic Dark Energy `w(z)`
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.FrontierLorentzYMCC` and
 `Vibe.CuspGrowth` with six machine-checked theorems on relativistic radiation dilution of
-inhomogeneous phase-transition bubble/domain-wall energy, covariant unimodular stress-energy
-conservation splitting (`c g + T_rad + T_mat`), exact future-event-horizon holographic dark energy
-equation of state `w(Ω_de, c)` instantiated on the `{3,4,3,4}` Cheeger bound `c = √h_R`,
-scale-invariant Hubble-horizon holographic tracking (together with its Hsu `w = 0` no-go),
-Weinberg's exact `500 / 729` spherical-collapse structure-formation ceiling, and the honest
-Tier A / Tier B / Tier C decomposition of the "Why-Now" coincidence boundary.
+inhomogeneous phase-transition bubble/domain-wall energy, the algebraic unimodular traceless
+projection split (`c g + T_rad + T_mat`) underlying covariant stress-energy conservation in
+unimodular gravity, exact future-event-horizon holographic dark energy equation of state
+`w(Ω_de, c)` instantiated on the `{3,4,3,4}` Cheeger bound `c = √h_R`, scale-invariant
+Hubble-horizon holographic tracking (together with its Hsu `w = 0` no-go), Weinberg's exact
+`500 / 729` spherical-collapse structure-formation ceiling, and the honest Tier A / Tier B /
+Tier C decomposition of the "Why-Now" coincidence boundary.
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -44,12 +45,14 @@ Tier A / Tier B / Tier C decomposition of the "Why-Now" coincidence boundary.
      scale-factor suppression (`a / a_0 ≥ 10^10 ⇒ ρ_rad / ρ_0 ≤ 10^{-40}`), proving that
      inhomogeneous bubble/domain-wall radiation leaves zero permanent late-time `Λ` shift.
   2. `Vibe.Frontier9.thm_f9_cc_unimodular_covariant_conservation_split`:
-     Exact algebraic decomposition of `T = c · g + T_rad + T_mat` under covariant `(0,2)`
-     unimodular traceless projection `U_g(T) = T - (1/4) Tr(g⁻¹ T) g`: the homogeneous constant
-     `c · g` vanishes identically, traceless inhomogeneous radiation (`Tr(g⁻¹ T_rad) = 0`) passes
-     through with 100% fidelity (`U_g(T_rad) = T_rad`), and dust matter (`Tr(g⁻¹ T_mat) = -ρ_m`)
-     retains exact traceless shear/anisotropy (`U_g(T_mat) = T_mat + (ρ_m / 4) g`), together with
-     its mixed `(1,1)` counterpart and explicit Minkowski dust + traceless-shear witness.
+     Exact algebraic decomposition of `T = c · g + T_rad + T_mat` under the covariant `(0,2)`
+     unimodular traceless projection `U_g(T) = T - (1/4) Tr(g⁻¹ T) g` (the algebraic core used
+     alongside covariant conservation `∇_μ T^{μν} = 0` and the Bianchi identity in unimodular
+     gravity): the homogeneous constant `c · g` vanishes identically, traceless inhomogeneous
+     radiation (`Tr(g⁻¹ T_rad) = 0`) passes through with 100% fidelity (`U_g(T_rad) = T_rad`),
+     and dust matter (`Tr(g⁻¹ T_mat) = -ρ_m`) retains exact traceless shear/anisotropy
+     (`U_g(T_mat) = T_mat + (ρ_m / 4) g`), together with its mixed `(1,1)` counterpart and
+     explicit Minkowski dust + traceless-shear witness.
   3. `Vibe.Frontier9.thm_f9_cc_holographic_cheeger_eos`:
      Exact future-event-horizon holographic dark energy equation of state
      `w(Ω_de, c) = -1/3 - (2 / (3 c)) √Ω_de`: strictly below the acceleration threshold `-1/3`,
@@ -69,9 +72,11 @@ Tier A / Tier B / Tier C decomposition of the "Why-Now" coincidence boundary.
      First-principles algebraic proof of the spherical-collapse cubic turnaround extremum
      `(27 / 4) M^2 ρ_Λ ≤ (M / r + ρ_Λ r^2)^3` (via `(x - 2 y)^2 (4 x + y) ≥ 0`, with unique
      equality at `M = 2 ρ_Λ r^3`), exact factorization `(4 / 27) (5 / 3)^3 = 500 / 729`, exact
-     equivalence of Weinberg's galaxy-collapse bound `ρ_Λ ≤ (500 / 729) ρ_m(z_turn)` with
-     `Ω_Λ / Ω_m ≤ (500 / 729) (1 + z_turn)^3`, and concrete `z_turn = 4` ceiling (`62500 / 729 < 100`)
-     comfortably satisfied by observed `Ω_Λ / Ω_m = 685 / 315`.
+     equivalence of the turnaround bound `ρ_Λ ≤ (500 / 729) ρ_m(z_turn)` with
+     `Ω_Λ / Ω_m ≤ (500 / 729) (1 + z_turn)^3` (noting Weinberg 1987 evaluates at `δ_lin(z_nl) = 1`,
+     where `ρ_m(z_nl) = [(3/5)(3π/4)^{2/3}]^3 ρ_m(z_turn) ≈ 1.20 ρ_m(z_turn)`, so evaluating at
+     `z_turn` gives a conservative `1.20x` stricter ceiling), and concrete `z_turn = 4` ceiling
+     (`62500 / 729 < 100`) comfortably satisfied by observed `Ω_Λ / Ω_m = 685 / 315`.
   6. `Vibe.Frontier9.thm_f9_cc_why_now_honest_decomposition`:
      Explicit Tier A / Tier B / Tier C synthesis separating unimodular UV cancellation + `a^{-4}`
      radiation dilution (Tier A) and holographic `H^2` tracking + `{3,4,3,4}` Cheeger prediction
@@ -85,9 +90,10 @@ Tier A / Tier B / Tier C decomposition of the "Why-Now" coincidence boundary.
     `ρ_de = 3 c^2 M_Pl^2 / R_h^2` is an external holographic input (Li 2004).
   - Because `{3,4,3,4}` future-horizon HDE predicts `w_0 ≈ -0.90` AND `w_a ≈ +0.24 > 0` (opposite
     to the phantom-crossing `w_a < 0` trend preferred by DESI DR1 + CMB + Pantheon+), the model is
-    sharply falsifiable against DESI DR1 BAO + Planck 2018 + Pantheon+.
+    sharply falsifiable against DESI DR1 BAO + Planck 2018 (with Pantheon+ used as a flat-ΛCDM
+    consistency cross-check and published joint CPL marginal reference).
 
-- **Tier C (Explicitly Open Boundary — Zero Overclaims):**
+- **Tier C (Explicitly Open Boundary: Zero Overclaims):**
   - Even with UV constant vacuum offsets canceled (Tier A) and holographic `H^2` / `R_h^{-2}`
     scaling set (Tier B), selecting why observers live at `t_0 ≈ 13.8 Gyr` during the matter-to-DE
     transition (`Ω_de ≈ 0.685`) rather than an earlier or later cosmic epoch remains a Tier C
@@ -341,14 +347,18 @@ theorem thm_f9_cc_inhomogeneous_radiation_decay :
     linarith
 
 
-/-! ## Section 2: Unimodular Covariant Stress-Energy Conservation Split -/
+/-! ## Section 2: Unimodular Algebraic Traceless Projection Split -/
 
 /-- Exact covariant `(0,2)` Minkowski dust stress-energy tensor `diag(ρ_m, 0, 0, 0)` (yielding
     `Tr(η T_mat) = -ρ_m` under signature `(-, +, +, +)`). -/
 def f9MinkowskiDust (ρ_m : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.diagonal ![ρ_m, 0, 0, 0]
 
-/-- Headline 2 (`Phase 9 Frontier 4` Unimodular Covariant Conservation Split):
+/-- Headline 2 (`Phase 9 Frontier 4` Unimodular Covariant Algebraic Traceless Projection Split):
+    This theorem proves the exact algebraic traceless projection splitting of
+    `T = c • g + T_rad + T_mat` under `frUnimodCov g gInv`; covariant conservation
+    `∇_μ T^{μν} = 0` and the contracted Bianchi identity recovering `Λ_int` as an integration
+    constant supply the surrounding GR/unimodular differential-geometric dynamical context.
     For ANY invertible metric `gInv * g = 1` and ANY decomposition `T = c • g + T_rad + T_mat`:
     1. Exact linearity and homogeneous vacuum annihilation:
        `frUnimodCov g gInv (c • g) = 0` and
@@ -358,15 +368,16 @@ def f9MinkowskiDust (ρ_m : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
        `frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + frUnimodCov g gInv T_mat`;
     3. Exact dust matter + traceless shear preservation: when `(gInv * T_mat).trace = -ρ_m`,
        `frUnimodCov g gInv T_mat = T_mat + (ρ_m / 4) • g`; and decomposing
-       `T_mat = -(ρ_m / 4) • g + Σ` with traceless shear `(gInv * Σ).trace = 0` yields
-       `frUnimodCov g gInv T_mat = Σ` and `frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + Σ`;
+       `T_mat = -(ρ_m / 4) • g + T_shear` with traceless shear `(gInv * T_shear).trace = 0` yields
+       `frUnimodCov g gInv T_mat = T_shear` and
+       `frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + T_shear`;
     4. Exact mixed `(1,1)` unimodular split `frUnimodU (c • 1 + T_rad + T_mat) = T_rad + frUnimodU T_mat`
        whenever `T_rad.trace = 0`;
-    5. Concrete Minkowski witness `T_mat = f9MinkowskiDust ρ_m + Σ` (`(η * Σ).trace = 0`):
+    5. Concrete Minkowski witness `T_mat = f9MinkowskiDust ρ_m + T_shear` (`(η * T_shear).trace = 0`):
        `(η * f9MinkowskiDust ρ_m).trace = -ρ_m`,
-       `frUnimodCov η η (c • η + T_rad + f9MinkowskiDust ρ_m + Σ) =
-        T_rad + Matrix.diagonal ![(3 / 4) ρ_m, (1 / 4) ρ_m, (1 / 4) ρ_m, (1 / 4) ρ_m] + Σ`,
-       which is strictly nonzero for every `ρ_m ≠ 0` when `T_rad = 0, Σ = 0`. -/
+       `frUnimodCov η η (c • η + T_rad + f9MinkowskiDust ρ_m + T_shear) =
+        T_rad + Matrix.diagonal ![(3 / 4) ρ_m, (1 / 4) ρ_m, (1 / 4) ρ_m, (1 / 4) ρ_m] + T_shear`,
+       which is strictly nonzero for every `ρ_m ≠ 0` when `T_rad = 0, T_shear = 0`. -/
 theorem thm_f9_cc_unimodular_covariant_conservation_split :
     (∀ (g gInv T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ),
       gInv * g = 1 →
@@ -377,24 +388,24 @@ theorem thm_f9_cc_unimodular_covariant_conservation_split :
       gInv * g = 1 → (gInv * T_rad).trace = 0 →
       frUnimodCov g gInv T_rad = T_rad ∧
       frUnimodCov g gInv (c • g + T_rad + T_mat) = T_rad + frUnimodCov g gInv T_mat) ∧
-    (∀ (g gInv T_rad T_mat Σ : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ),
+    (∀ (g gInv T_rad T_mat T_shear : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ),
       gInv * g = 1 → (gInv * T_rad).trace = 0 →
-      (gInv * T_mat).trace = -ρ_m → (gInv * Σ).trace = 0 →
+      (gInv * T_mat).trace = -ρ_m → (gInv * T_shear).trace = 0 →
       frUnimodCov g gInv T_mat = T_mat + (ρ_m / 4) • g ∧
-      frUnimodCov g gInv ((-(ρ_m / 4)) • g + Σ) = Σ ∧
-      frUnimodCov g gInv (c • g + T_rad + ((-(ρ_m / 4)) • g + Σ)) = T_rad + Σ) ∧
+      frUnimodCov g gInv ((-(ρ_m / 4)) • g + T_shear) = T_shear ∧
+      frUnimodCov g gInv (c • g + T_rad + ((-(ρ_m / 4)) • g + T_shear)) = T_rad + T_shear) ∧
     (∀ (T_rad T_mat : Matrix (Fin 4) (Fin 4) ℝ) (c : ℝ),
       T_rad.trace = 0 →
       frUnimodU (c • (1 : Matrix (Fin 4) (Fin 4) ℝ) + T_rad + T_mat) =
         T_rad + frUnimodU T_mat) ∧
-    (∀ (T_rad Σ : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ),
+    (∀ (T_rad T_shear : Matrix (Fin 4) (Fin 4) ℝ) (c ρ_m : ℝ),
       (frMinkowskiMetric * T_rad).trace = 0 →
-      (frMinkowskiMetric * Σ).trace = 0 →
+      (frMinkowskiMetric * T_shear).trace = 0 →
       (frMinkowskiMetric * f9MinkowskiDust ρ_m).trace = -ρ_m ∧
       frUnimodCov frMinkowskiMetric frMinkowskiMetric
-        (c • frMinkowskiMetric + T_rad + (f9MinkowskiDust ρ_m + Σ)) =
+        (c • frMinkowskiMetric + T_rad + (f9MinkowskiDust ρ_m + T_shear)) =
         T_rad + Matrix.diagonal ![(3 / 4 : ℝ) * ρ_m, (1 / 4 : ℝ) * ρ_m,
-          (1 / 4 : ℝ) * ρ_m, (1 / 4 : ℝ) * ρ_m] + Σ) := by
+          (1 / 4 : ℝ) * ρ_m, (1 / 4 : ℝ) * ρ_m] + T_shear) := by
   have hTr1 : (1 : Matrix (Fin 4) (Fin 4) ℝ).trace = 4 := by
     simp [Matrix.trace_one]
   have hCovAdd : ∀ (g gInv A B : Matrix (Fin 4) (Fin 4) ℝ),
@@ -414,7 +425,6 @@ theorem thm_f9_cc_unimodular_covariant_conservation_split :
   have hCovTraceless : ∀ (g gInv A : Matrix (Fin 4) (Fin 4) ℝ),
       (gInv * A).trace = 0 → frUnimodCov g gInv A = A := by
     intro g gInv A hTr
-    ext i j
     simp only [frUnimodCov, hTr, zero_div, zero_smul, sub_zero]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro g gInv T_rad T_mat c hInv
@@ -426,10 +436,10 @@ theorem thm_f9_cc_unimodular_covariant_conservation_split :
     have hR := hCovTraceless g gInv T_rad hRad
     refine ⟨hR, ?_⟩
     rw [hCovAdd, hCovAdd, h0, zero_add, hR]
-  · intro g gInv T_rad T_mat Σ c ρ_m hInv hRad hMat hSig
+  · intro g gInv T_rad T_mat T_shear c ρ_m hInv hRad hMat hSig
     have h0 := hCovZeroG g gInv c hInv
     have hR := hCovTraceless g gInv T_rad hRad
-    have hS := hCovTraceless g gInv Σ hSig
+    have hS := hCovTraceless g gInv T_shear hSig
     have hNeg : frUnimodCov g gInv ((-(ρ_m / 4)) • g) = 0 :=
       hCovZeroG g gInv (-(ρ_m / 4)) hInv
     refine ⟨?_, ?_, ?_⟩
@@ -444,7 +454,7 @@ theorem thm_f9_cc_unimodular_covariant_conservation_split :
     simp only [frUnimodU, Matrix.trace_add, Matrix.trace_smul, hTr1, hRad, smul_eq_mul,
       Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply]
     ring
-  · intro T_rad Σ c ρ_m hRad hSig
+  · intro T_rad T_shear c ρ_m hRad hSig
     have hEtaInv : frMinkowskiMetric * frMinkowskiMetric = 1 :=
       thm_f3_unimodular_24cell_ewsb_cc_decoupling.2.2.1.2.1
     have hDustTr : (frMinkowskiMetric * f9MinkowskiDust ρ_m).trace = -ρ_m := by
@@ -453,13 +463,15 @@ theorem thm_f9_cc_unimodular_covariant_conservation_split :
     have hDustProj : frUnimodCov frMinkowskiMetric frMinkowskiMetric (f9MinkowskiDust ρ_m) =
         Matrix.diagonal ![(3 / 4 : ℝ) * ρ_m, (1 / 4 : ℝ) * ρ_m,
           (1 / 4 : ℝ) * ρ_m, (1 / 4 : ℝ) * ρ_m] := by
+      unfold frUnimodCov
+      rw [hDustTr]
       ext i j
       fin_cases i <;> fin_cases j <;>
-        (simp [frUnimodCov, frMinkowskiMetric, f9MinkowskiDust, hDustTr]; try ring)
+        simp [frMinkowskiMetric, f9MinkowskiDust] <;> ring
     refine ⟨hDustTr, ?_⟩
     rw [hCovAdd, hCovAdd, hCovAdd, hCovZeroG frMinkowskiMetric frMinkowskiMetric c hEtaInv,
       zero_add, hCovTraceless frMinkowskiMetric frMinkowskiMetric T_rad hRad,
-      hDustProj, hCovTraceless frMinkowskiMetric frMinkowskiMetric Σ hSig, add_assoc]
+      hDustProj, hCovTraceless frMinkowskiMetric frMinkowskiMetric T_shear hSig, ← add_assoc]
 
 
 /-! ## Section 3: `{3,4,3,4}` Future-Event-Horizon Holographic Dark Energy Equation of State -/
@@ -512,7 +524,7 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     (∀ (R : ℕ),
       let hC : ℝ := (cuspShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ))
       let hB : ℝ := (ballShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ))
-      let Ω_0 : ℝ := (685 : ℝ) / 1000
+      let Ω_0 : ℝ := (685 : ℝ) / 1000;
       -(91 / 100 : ℝ) < f9HdeEoS Ω_0 (Real.sqrt hC) ∧
       f9HdeEoS Ω_0 (Real.sqrt hC) < -(87 / 100 : ℝ) ∧
       (1 / 5 : ℝ) < f9HdeWa Ω_0 (Real.sqrt hC) ∧
@@ -534,7 +546,8 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     have hhPos : 0 < h_R := by linarith
     have hcPos : 0 < Real.sqrt h_R := f9_sqrt_pos_of_pos hhPos
     have hcLo : (97 / 100 : ℝ) < Real.sqrt h_R :=
-      f9_lt_sqrt_of_sq_lt (le_of_lt hhPos) (by linarith)
+      f9_lt_sqrt_of_sq_lt (le_of_lt hhPos)
+        (lt_trans (by norm_num : (97 / 100 : ℝ) ^ 2 < (17 : ℝ) / 18) hLo)
     have hOmPos : (0 : ℝ) < (685 : ℝ) / 1000 := by norm_num
     have hSqOmHi : Real.sqrt ((685 : ℝ) / 1000) < (83 / 100 : ℝ) :=
       f9_sqrt_lt_of_lt_sq (by norm_num) (le_of_lt hOmPos) (by norm_num)
@@ -551,17 +564,27 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     have hRatLo : (161 / 200 : ℝ) < Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R := by
       have hSqGt : ((161 / 200 : ℝ)) ^ 2 < ((685 : ℝ) / 1000) / h_R := by
         rw [lt_div_iff₀ hhPos]
+        have hNum : ((161 / 200 : ℝ)) ^ 2 = 25921 / 40000 := by norm_num
+        rw [hNum]
         linarith
       by_contra hNot
       have hLe : Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R ≤ 161 / 200 := not_lt.mp hNot
-      nlinarith [hRatioSq, hSqGt, hRatioPos, hLe]
+      have hSqLe : (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) ^ 2 ≤ ((161 / 200 : ℝ)) ^ 2 := by
+        rw [sq, sq]
+        exact mul_le_mul hLe hLe (le_of_lt hRatioPos) (by norm_num)
+      linarith [hRatioSq, hSqGt, hSqLe]
     have hRatHi : Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R < (173 / 200 : ℝ) := by
       have hSqLt : ((685 : ℝ) / 1000) / h_R < ((173 / 200 : ℝ)) ^ 2 := by
         rw [div_lt_iff₀ hhPos]
+        have hNum : ((173 / 200 : ℝ)) ^ 2 = 29929 / 40000 := by norm_num
+        rw [hNum]
         linarith
       by_contra hNot
       have hGe : (173 / 200 : ℝ) ≤ Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R := not_lt.mp hNot
-      nlinarith [hRatioSq, hSqLt, hRatioPos, hGe]
+      have hSqGe : ((173 / 200 : ℝ)) ^ 2 ≤ (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) ^ 2 := by
+        rw [sq, sq]
+        exact mul_le_mul hGe hGe (by norm_num) (le_of_lt hRatioPos)
+      linarith [hRatioSq, hSqLt, hSqGe]
     have hEoSEq : f9HdeEoS ((685 : ℝ) / 1000) (Real.sqrt h_R) =
         -(1 / 3 : ℝ) - (2 / 3 : ℝ) * (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) := by
       unfold f9HdeEoS
@@ -574,18 +597,37 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     have hWGtNeg1 : -(1 : ℝ) < f9HdeEoS ((685 : ℝ) / 1000) (Real.sqrt h_R) := by linarith
     -- Bounds on w_a = (1/3) * (√Ω / c) * (1 - Ω) * (1 + 2 * (√Ω / c))
     have hWaEq : f9HdeWa ((685 : ℝ) / 1000) (Real.sqrt h_R) =
-        (315 / 3000 : ℝ) * (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) *
-          (1 + 2 * (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R)) := by
+        (315 / 3000 : ℝ) * ((Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) *
+          (1 + 2 * (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R))) := by
       unfold f9HdeWa
       have hcNe : Real.sqrt h_R ≠ 0 := ne_of_gt hcPos
       field_simp [hcNe]
       ring
     have hWaLo : (1 / 5 : ℝ) < f9HdeWa ((685 : ℝ) / 1000) (Real.sqrt h_R) := by
       rw [hWaEq]
-      nlinarith
+      let r : ℝ := Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R
+      have hrLo : (161 / 200 : ℝ) < r := hRatLo
+      have hDiffPos : 0 < (r - 161 / 200) * (1 + 2 * r + 2 * (161 / 200)) :=
+        mul_pos (by linarith [hrLo]) (by linarith [hrLo])
+      have hProdGt : (42021 / 20000 : ℝ) < r * (1 + 2 * r) := by
+        have hId : r * (1 + 2 * r) - (42021 / 20000 : ℝ) =
+            (r - 161 / 200) * (1 + 2 * r + 2 * (161 / 200)) := by ring
+        linarith [hDiffPos, hId]
+      change (1 / 5 : ℝ) < (315 / 3000 : ℝ) * (r * (1 + 2 * r))
+      linarith [hProdGt]
     have hWaHi : f9HdeWa ((685 : ℝ) / 1000) (Real.sqrt h_R) < (3 / 10 : ℝ) := by
       rw [hWaEq]
-      nlinarith
+      let r : ℝ := Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R
+      have hrPos : 0 < r := hRatioPos
+      have hrHi : r < (173 / 200 : ℝ) := hRatHi
+      have hDiffPos : 0 < (173 / 200 - r) * (1 + 2 * r + 2 * (173 / 200)) :=
+        mul_pos (by linarith [hrHi]) (by linarith [hrPos])
+      have hProdLt : r * (1 + 2 * r) < (47229 / 20000 : ℝ) := by
+        have hId : (47229 / 20000 : ℝ) - r * (1 + 2 * r) =
+            (173 / 200 - r) * (1 + 2 * r + 2 * (173 / 200)) := by ring
+        linarith [hDiffPos, hId]
+      change (315 / 3000 : ℝ) * (r * (1 + 2 * r)) < (3 / 10 : ℝ)
+      linarith [hProdLt]
     exact ⟨hcPos, hSqLtC, hWGtNeg1, hWLo, hWHi, hWaLo, hWaHi⟩
   refine ⟨?_, ?_, hCheegerWindow, ?_⟩
   · intro Ω_de c hc hOm _
@@ -604,8 +646,12 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     · constructor
       · intro hGe
         have hProd : 0 ≤ (2 / (3 * c)) * (c - Real.sqrt Ω_de) := by linarith
-        have hSub : 0 ≤ c - Real.sqrt Ω_de := nonneg_of_mul_nonneg_right hProd hFacPos
-        linarith
+        by_contra hNot
+        have hLt : c < Real.sqrt Ω_de := not_le.mp hNot
+        have hNeg : 0 < (2 / (3 * c)) * (Real.sqrt Ω_de - c) := mul_pos hFacPos (by linarith [hLt])
+        have hOpp : (2 / (3 * c)) * (Real.sqrt Ω_de - c) =
+            -((2 / (3 * c)) * (c - Real.sqrt Ω_de)) := by ring
+        linarith [hProd, hNeg, hOpp]
       · intro hLe
         have hProd : 0 ≤ (2 / (3 * c)) * (c - Real.sqrt Ω_de) :=
           mul_nonneg (le_of_lt hFacPos) (by linarith)
@@ -613,17 +659,24 @@ theorem thm_f9_cc_holographic_cheeger_eos :
     · constructor
       · intro hGt
         have hProd : 0 < (2 / (3 * c)) * (c - Real.sqrt Ω_de) := by linarith
-        have hSub : 0 < c - Real.sqrt Ω_de := pos_of_mul_pos_right hProd (le_of_lt hFacPos)
-        linarith
+        by_contra hNot
+        have hGe : c ≤ Real.sqrt Ω_de := not_lt.mp hNot
+        have hNonneg : 0 ≤ (2 / (3 * c)) * (Real.sqrt Ω_de - c) :=
+          mul_nonneg (le_of_lt hFacPos) (by linarith [hGe])
+        have hOpp : (2 / (3 * c)) * (Real.sqrt Ω_de - c) =
+            -((2 / (3 * c)) * (c - Real.sqrt Ω_de)) := by ring
+        linarith [hProd, hNonneg, hOpp]
       · intro hLt
         have hProd : 0 < (2 / (3 * c)) * (c - Real.sqrt Ω_de) :=
           mul_pos hFacPos (by linarith)
         linarith
   · intro R
+    dsimp only
     have hC := f9_cusp_cheeger_bounds R
     have hB := f9_ball_cheeger_bounds R
     have hCW := hCheegerWindow _ hC.1 hC.2
     have hBW := hCheegerWindow _ hB.1 hB.2
+    dsimp only at hCW hBW
     exact ⟨hCW.2.2.2.1, hCW.2.2.2.2.1, hCW.2.2.2.2.2.1,
       hBW.2.2.2.1, hBW.2.2.2.2.1, hBW.2.2.2.2.2.1⟩
 
@@ -705,7 +758,6 @@ theorem thm_f9_cc_holographic_tracking_ratio :
     have hOneSubNe : 1 - c ^ 2 ≠ 0 := ne_of_gt hOneSubPos
     unfold f9HubbleHdeDensity f9RhoCrit at *
     field_simp [hCritNe, hOneSubNe]
-    ring
 
 
 /-! ## Section 5: Weinberg's Exact `500 / 729` Spherical-Collapse Structure Bound -/
@@ -723,15 +775,21 @@ def f9MatterAtRedshift (ρ_m0 z : ℝ) : ℝ :=
     2. **Exact Weinberg Coefficient `(4 / 27) * (5 / 3)^3 = 500 / 729`:** Combining the `4 / 27`
        cubic turnaround barrier with the `(5 / 3)^3` growing-mode linear-to-curvature factor yields
        Weinberg's (1987) exact rational constant `500 / 729`;
-    3. **Exact Galaxy-Collapse Density Equivalence:** For `ρ_crit0 > 0`, `ρ_m0 > 0`, `z_turn > -1`,
-       with `Ω_Λ = ρ_Λ / ρ_crit0` and `Ω_m = ρ_m0 / ρ_crit0`:
+    3. **Exact Galaxy-Collapse Density Equivalence (`z_turn` vs Weinberg `z_nl`):** For `ρ_crit0 > 0`,
+       `ρ_m0 > 0`, `z_turn > -1`, with `Ω_Λ = ρ_Λ / ρ_crit0` and `Ω_m = ρ_m0 / ρ_crit0`:
        - No turnaround occurs whenever `ρ_Λ > (500 / 729) ρ_m(z_turn)`
          (`⇔ Ω_Λ / Ω_m > (500 / 729) (1 + z_turn)^3`);
        - Galaxy collapse is permitted (`ρ_Λ ≤ (500 / 729) ρ_m(z_turn)`) if and only if
-         `Ω_Λ / Ω_m ≤ (500 / 729) (1 + z_turn)^3`;
+         `Ω_Λ / Ω_m ≤ (500 / 729) (1 + z_turn)^3`.
+       Note on reference epoch: Weinberg (1987) evaluates the reference background density at the
+       nonlinearity epoch `z_nl` where linear overdensity `δ_lin(z_nl) = 1`. In an Einstein-de Sitter
+       background, turnaround occurs at `δ_lin(z_turn) = (3/5)(3π/4)^{2/3} ≈ 1.0624`, so
+       `ρ_m(z_nl) = 1.0624^3 ρ_m(z_turn) ≈ 1.20 ρ_m(z_turn)`. Evaluating `(500 / 729) ρ_m(z_turn)`
+       at `z_turn` therefore gives a conservative `1.20x` stricter ceiling than `(500 / 729) ρ_m(z_nl)`;
     4. **Concrete `z_turn = 4` Structure Ceiling Witness:** At `z_turn = 4`,
-       `(500 / 729) (1 + 4)^3 = 62500 / 729 < 100`, and observed `Ω_Λ / Ω_m = (685/1000) / (315/1000)`
-       lies strictly inside Weinberg's galaxy-formation window (`< 62500 / 729`). -/
+       `(500 / 729) (1 + 4)^3 = 62500 / 729 < 100` (corresponding to `≈ 103` at `z_nl`), and
+       observed `Ω_Λ / Ω_m = (685/1000) / (315/1000)` lies strictly inside Weinberg's
+       galaxy-formation window (`< 62500 / 729`). -/
 theorem thm_f9_cc_weinberg_structure_bound :
     (∀ (M ρ_Λ r : ℝ), 0 < M → 0 < ρ_Λ → 0 < r →
       (27 / 4 : ℝ) * M ^ 2 * ρ_Λ ≤ (M / r + ρ_Λ * r ^ 2) ^ 3 ∧
@@ -847,6 +905,7 @@ theorem thm_f9_cc_why_now_honest_decomposition :
     have hTrack := thm_f9_cc_holographic_tracking_ratio.1 (Real.sqrt h_R) M_Pl H hM hH
     rw [Real.sq_sqrt (by linarith)] at hTrack
     have hEos := thm_f9_cc_holographic_cheeger_eos.2.2.1 h_R hLo hHi
+    dsimp only at hEos
     exact ⟨hTrack, hEos.2.2.2.1, hEos.2.2.2.2.1, hEos.2.2.2.2.2.1⟩
   · intro Ω_de c hc hOm0 hOm1
     unfold f9HdeOmegaPrime

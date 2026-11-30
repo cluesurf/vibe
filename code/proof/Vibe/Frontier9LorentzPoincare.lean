@@ -24,7 +24,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Phase 9 Frontier 1 (`U3`) — 3+1D Symanzik-Improved `D_4` Poincare Algebra,
+# Vibe Theory: Phase 9 Frontier 1 (`U3`): 3+1D Symanzik-Improved `D_4` Poincare Algebra,
 # Moving-Clock Time Dilation, Causal Poisson Sprinkling & Fixed-Lattice No-Go Boundary
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization building directly on `Vibe.CanonicalUVRule` and
@@ -77,9 +77,10 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization building directly on `Vibe.Canon
      (`w_0 > 0, w_0^2 = w_1^2 + w_2^2 + w_3^2`) that velocity boosts `Λ(u, v)` (`v ∈ (0, 1)`)
      scale `w` uniformly by `γ(v)(1 - v)` with squared Euclidean norm `((1 - v)/(1 + v)) (2 w_0^2)`,
      hence NO fixed discrete lattice `L ⊆ ℝ⁴` with minimum nonzero Euclidean norm `r_min > 0`
-     containing any nonzero null vector — including `D_4` (`r_min^2 = 2`) and `ℤ⁴` (`r_min^2 = 1`) —
-     can be invariant under continuous Lorentz boosts `Λ(u, v)` for arbitrary `v ∈ (0, 1)`.
-- **Tier C (Explicitly Open Boundaries — Zero Overclaims):**
+     containing any nonzero null vector (including `D_4` with `r_min^2 = 2` and `ℤ⁴` with
+     `r_min^2 = 1`) can be invariant under continuous Lorentz boosts `Λ(u, v)` for arbitrary
+     `v ∈ (0, 1)`.
+- **Tier C (Explicitly Open Boundaries, Zero Overclaims):**
   - Exact continuous UV `SO^+(3,1)` invariance is impossible on any fixed discrete lattice
     (Theorem 6). Exact continuous boost invariance is achieved by random Poisson causal sprinkling
     (Theorem 4), while fixed-lattice `D_4` Symanzik improvement restores Poincare symmetry to
@@ -151,23 +152,38 @@ private theorem f9_d4_spatial_rem6 (k : Fin 3 → ℝ) :
 
 private theorem f9_sym_d4_nonneg (k : Fin 3 → ℝ) :
     0 ≤ f9SymD4SpatialLap k := by
-  have hDotEq : ∀ (r : Fin 24) (w : Fin 3 → ℝ),
-      (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * (![0, w 0, w 1, w 2] : Fin 4 → ℝ) μ) =
-        f9D4SpatialDot r w := by
-    intro r w
+  have hLap1 :
+      f9D4SpatialLap k = (1 / 6 : ℝ) * ∑ r : Fin 24, (1 - Real.cos (f9D4SpatialDot r k)) := by
+    unfold f9D4SpatialLap Vibe.Frontier.frD4LaplacianR
+    refine congrArg ((1 / 6 : ℝ) * ·) (Finset.sum_congr rfl fun r _ => ?_)
+    refine congrArg (fun x => 1 - Real.cos x) ?_
     rw [Fin.sum_univ_four]
     unfold f9D4SpatialDot
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     ring
-  have hDot2 : ∀ r : Fin 24, f9D4SpatialDot r (fun i => 2 * k i) = 2 * f9D4SpatialDot r k := by
-    intro r; unfold f9D4SpatialDot; ring
+  have hLap2 :
+      f9D4SpatialLap (fun i => 2 * k i) =
+        (1 / 6 : ℝ) * ∑ r : Fin 24, (1 - Real.cos (2 * f9D4SpatialDot r k)) := by
+    unfold f9D4SpatialLap Vibe.Frontier.frD4LaplacianR
+    refine congrArg ((1 / 6 : ℝ) * ·) (Finset.sum_congr rfl fun r _ => ?_)
+    refine congrArg (fun x => 1 - Real.cos x) ?_
+    rw [Fin.sum_univ_four]
+    unfold f9D4SpatialDot
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    ring
   have hRewrite : f9SymD4SpatialLap k =
       (1 / 6 : ℝ) * ∑ r : Fin 24,
         ((4 / 3 : ℝ) * (1 - Real.cos (f9D4SpatialDot r k)) -
           (1 / 12 : ℝ) * (1 - Real.cos (2 * f9D4SpatialDot r k))) := by
-    unfold f9SymD4SpatialLap f9D4SpatialLap Vibe.Frontier.frD4LaplacianR
-    simp_rw [hDotEq, hDot2]
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    have hRhs :
+        ∑ r : Fin 24,
+          ((4 / 3 : ℝ) * (1 - Real.cos (f9D4SpatialDot r k)) -
+            (1 / 12 : ℝ) * (1 - Real.cos (2 * f9D4SpatialDot r k))) =
+        (4 / 3 : ℝ) * ∑ r : Fin 24, (1 - Real.cos (f9D4SpatialDot r k)) -
+          (1 / 12 : ℝ) * ∑ r : Fin 24, (1 - Real.cos (2 * f9D4SpatialDot r k)) := by
+      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    unfold f9SymD4SpatialLap
+    rw [hLap1, hLap2, hRhs]
     ring
   rw [hRewrite]
   refine mul_nonneg (by norm_num) ?_
@@ -364,37 +380,52 @@ theorem thm_f9_u3_symanzik_nnn_isotropic_cancellation :
 
 /-! ## Section 2: Exact Poincare Lie Algebra Closure & `O((ak)⁴)` vs `O((ak)²)` Commutator Scaling -/
 
+/-- Integer entries of the Minkowski metric `η = diag(-1, 1, 1, 1)`. -/
+def f9EtaZ (i j : Fin 4) : ℤ :=
+  match i.val, j.val with
+  | 0, 0 => -1
+  | 1, 1 => 1
+  | 2, 2 => 1
+  | 3, 3 => 1
+  | _, _ => 0
+
 /-- Minkowski metric `η = diag(-1, 1, 1, 1)` on `ℝ⁴`. -/
 def f9Eta : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 =>
-    match i.val, j.val with
-    | 0, 0 => -1
-    | 1, 1 => 1
-    | 2, 2 => 1
-    | 3, 3 => 1
-    | _, _ => 0
+  Matrix.of fun i j : Fin 4 => (f9EtaZ i j : ℝ)
 
 /-- Matrix commutator `[A, B] = A * B - B * A`. -/
 def f9Comm {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   A * B - B * A
 
+/-- Integer entries of the spatial rotation generators `J₁, J₂, J₃`. -/
+def f9RotGenZ (axis : Fin 3) (i j : Fin 4) : ℤ :=
+  match axis.val, i.val, j.val with
+  | 0, 2, 3 => -1 | 0, 3, 2 => 1
+  | 1, 3, 1 => -1 | 1, 1, 3 => 1
+  | 2, 1, 2 => -1 | 2, 2, 1 => 1
+  | _, _, _ => 0
+
 /-- Spatial rotation generators `J₁, J₂, J₃` in the 4-vector representation of `so(3,1)`. -/
 def f9RotGen (axis : Fin 3) : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 =>
-    match axis.val, i.val, j.val with
-    | 0, 2, 3 => -1 | 0, 3, 2 => 1
-    | 1, 3, 1 => -1 | 1, 1, 3 => 1
-    | 2, 1, 2 => -1 | 2, 2, 1 => 1
-    | _, _, _ => 0
+  Matrix.of fun i j : Fin 4 => (f9RotGenZ axis i j : ℝ)
+
+/-- Integer entries of the Lorentz boost generators `K₁, K₂, K₃`. -/
+def f9BoostGenZ (axis : Fin 3) (i j : Fin 4) : ℤ :=
+  match axis.val, i.val, j.val with
+  | 0, 0, 1 => 1 | 0, 1, 0 => 1
+  | 1, 0, 2 => 1 | 1, 2, 0 => 1
+  | 2, 0, 3 => 1 | 2, 3, 0 => 1
+  | _, _, _ => 0
 
 /-- Lorentz boost generators `K₁, K₂, K₃` in the 4-vector representation of `so(3,1)`. -/
 def f9BoostGen (axis : Fin 3) : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 =>
-    match axis.val, i.val, j.val with
-    | 0, 0, 1 => 1 | 0, 1, 0 => 1
-    | 1, 0, 2 => 1 | 1, 2, 0 => 1
-    | 2, 0, 3 => 1 | 2, 3, 0 => 1
-    | _, _, _ => 0
+  Matrix.of fun i j : Fin 4 => (f9BoostGenZ axis i j : ℝ)
+
+/-- Integer entries of the `5 × 5` affine Lorentz embedding. -/
+def f9AffLorentzZ (M : Fin 4 → Fin 4 → ℤ) (i j : Fin 5) : ℤ :=
+  if hi : i.val < 4 then
+    if hj : j.val < 4 then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+  else 0
 
 /-- Embed a `4 × 4` Lorentz generator `M ∈ so(3,1)` into the `5 × 5` affine Poincare algebra. -/
 def f9AffLorentz (M : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
@@ -403,10 +434,13 @@ def f9AffLorentz (M : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 5) (Fin 5) ℝ :
       if hj : j.val < 4 then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
     else 0
 
+/-- Integer entries of the spacetime translation generators `P_μ` (`μ ∈ Fin 4`). -/
+def f9AffTransZ (μ : Fin 4) (i j : Fin 5) : ℤ :=
+  if i.val = μ.val ∧ j.val = 4 then 1 else 0
+
 /-- Spacetime translation generators `P_μ` (`μ ∈ Fin 4`) in the `5 × 5` affine Poincare algebra. -/
 def f9AffTrans (μ : Fin 4) : Matrix (Fin 5) (Fin 5) ℝ :=
-  Matrix.of fun i j : Fin 5 =>
-    if i.val = μ.val ∧ j.val = 4 then 1 else 0
+  Matrix.of fun i j : Fin 5 => (f9AffTransZ μ i j : ℝ)
 
 /-- Exact momentum-space boost-commutator gradient defect `(1/2) ∂_{k_j} L_sym(k) - k_j` for
     Symanzik-improved 3D spatial `D_4`. -/
@@ -553,7 +587,12 @@ private theorem f9_sin_cubic_lower_unit (q : ℝ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1
           (by simp) hD2
           (fun r _ => by linarith [(f9_one_sub_cos_le_half_sq r).2])
           t ht0
-      have ht3 : t ^ 3 ≤ t := by nlinarith
+      have ht2 : t ^ 2 ≤ t := by
+        have h : t * t ≤ t * 1 := mul_le_mul_of_nonneg_left ht1 ht0
+        linarith [show t * t = t ^ 2 by ring]
+      have ht3 : t ^ 3 ≤ t := by
+        have h : t * t ^ 2 ≤ t * 1 := mul_le_mul_of_nonneg_left (le_trans ht2 ht1) ht0
+        linarith [show t * t ^ 2 = t ^ 3 by ring]
       linarith
     have hRes : 0 ≤ (1 - Real.cos u) - u ^ 2 / 4 :=
       image_le_of_deriv_right_le_deriv_boundary
@@ -597,6 +636,97 @@ private theorem f9_d4_spatial_mom2_int :
     (∑ r : Fin 24, |(uvD4Root r 1)| * (uvD4Root r 1) ^ 4) = 12 := by
   decide
 
+private theorem f9_d4_root1_cases :
+    ∀ r : Fin 24, uvD4Root r 1 = -1 ∨ uvD4Root r 1 = 0 ∨ uvD4Root r 1 = 1 := by
+  decide
+
+private def f9CommZ {n : ℕ} (A B : Fin n → Fin n → ℤ) (i j : Fin n) : ℤ :=
+  (∑ k : Fin n, A i k * B k j) - (∑ k : Fin n, B i k * A k j)
+
+private def f9SkewZ (A B : Fin 4 → Fin 4 → ℤ) (i j : Fin 4) : ℤ :=
+  (∑ k : Fin 4, A k i * B k j) + (∑ k : Fin 4, B i k * A k j)
+
+private theorem f9_comm_eq_of_int {n : ℕ}
+    (A B C : Matrix (Fin n) (Fin n) ℝ)
+    (AZ BZ CZ : Fin n → Fin n → ℤ)
+    (hA : ∀ i j, A i j = (AZ i j : ℝ))
+    (hB : ∀ i j, B i j = (BZ i j : ℝ))
+    (hC : ∀ i j, C i j = (CZ i j : ℝ))
+    (hZ : ∀ i j, f9CommZ AZ BZ i j = CZ i j) :
+    f9Comm A B = C := by
+  ext i j
+  simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, hA, hB, hC]
+  have hz := congrArg (Int.cast : ℤ → ℝ) (hZ i j)
+  simp only [f9CommZ, Int.cast_sub, Int.cast_sum, Int.cast_mul] at hz
+  exact hz
+
+private theorem f9_skew_eq_zero_of_int
+    (A B : Matrix (Fin 4) (Fin 4) ℝ)
+    (AZ BZ : Fin 4 → Fin 4 → ℤ)
+    (hA : ∀ i j, A i j = (AZ i j : ℝ))
+    (hB : ∀ i j, B i j = (BZ i j : ℝ))
+    (hZ : ∀ i j, f9SkewZ AZ BZ i j = 0) :
+    Aᵀ * B + B * A = 0 := by
+  ext i j
+  simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply, hA, hB]
+  have hz := congrArg (Int.cast : ℤ → ℝ) (hZ i j)
+  simp only [f9SkewZ, Int.cast_add, Int.cast_sum, Int.cast_mul, Int.cast_zero] at hz
+  exact hz
+
+private theorem f9_affLorentz_eq_cast (M : Matrix (Fin 4) (Fin 4) ℝ) (MZ : Fin 4 → Fin 4 → ℤ)
+    (hM : ∀ i j, M i j = (MZ i j : ℝ)) (i j : Fin 5) :
+    f9AffLorentz M i j = (f9AffLorentzZ MZ i j : ℝ) := by
+  unfold f9AffLorentz f9AffLorentzZ
+  simp only [Matrix.of_apply]
+  by_cases hi : i.val < 4
+  · by_cases hj : j.val < 4
+    · simp only [hi, hj, ↓reduceDIte, hM]
+    · simp only [hi, hj, ↓reduceDIte, Int.cast_zero]
+  · simp only [hi, ↓reduceDIte, Int.cast_zero]
+
+private theorem f9_so31_commutators_int :
+    (∀ i j : Fin 4, f9CommZ (f9BoostGenZ 0) (f9BoostGenZ 1) i j = -f9RotGenZ 2 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9BoostGenZ 1) (f9BoostGenZ 2) i j = -f9RotGenZ 0 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9BoostGenZ 2) (f9BoostGenZ 0) i j = -f9RotGenZ 1 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 0) (f9RotGenZ 1) i j = f9RotGenZ 2 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 1) (f9RotGenZ 2) i j = f9RotGenZ 0 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 2) (f9RotGenZ 0) i j = f9RotGenZ 1 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 0) (f9BoostGenZ 1) i j = f9BoostGenZ 2 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 1) (f9BoostGenZ 2) i j = f9BoostGenZ 0 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 2) (f9BoostGenZ 0) i j = f9BoostGenZ 1 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 1) (f9BoostGenZ 0) i j = -f9BoostGenZ 2 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 2) (f9BoostGenZ 1) i j = -f9BoostGenZ 0 i j) ∧
+    (∀ i j : Fin 4, f9CommZ (f9RotGenZ 0) (f9BoostGenZ 2) i j = -f9BoostGenZ 1 i j) ∧
+    (∀ (a : Fin 3) (i j : Fin 4), f9CommZ (f9RotGenZ a) (f9BoostGenZ a) i j = 0) ∧
+    (∀ (a : Fin 3) (i j : Fin 4),
+      f9SkewZ (f9RotGenZ a) f9EtaZ i j = 0 ∧ f9SkewZ (f9BoostGenZ a) f9EtaZ i j = 0) := by
+  decide
+
+private theorem f9_iso31_trans_commutators_int :
+    (∀ (a : Fin 3) (i j : Fin 5),
+      f9CommZ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ 0) i j = f9AffTransZ a.succ i j) ∧
+    (∀ (a : Fin 3) (i j : Fin 5),
+      f9CommZ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ a.succ) i j = f9AffTransZ 0 i j) ∧
+    (∀ (a b : Fin 3), a ≠ b → ∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ b.succ) i j = 0) ∧
+    (∀ (a : Fin 3) (i j : Fin 5),
+      f9CommZ (f9AffLorentzZ (f9RotGenZ a)) (f9AffTransZ 0) i j = 0) ∧
+    (∀ (a : Fin 3) (i j : Fin 5),
+      f9CommZ (f9AffLorentzZ (f9RotGenZ a)) (f9AffTransZ a.succ) i j = 0) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 0)) (f9AffTransZ 2) i j = f9AffTransZ 3 i j) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 1)) (f9AffTransZ 3) i j = f9AffTransZ 1 i j) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 2)) (f9AffTransZ 1) i j = f9AffTransZ 2 i j) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 0)) (f9AffTransZ 3) i j = -f9AffTransZ 2 i j) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 1)) (f9AffTransZ 1) i j = -f9AffTransZ 3 i j) ∧
+    (∀ i j : Fin 5,
+      f9CommZ (f9AffLorentzZ (f9RotGenZ 2)) (f9AffTransZ 2) i j = -f9AffTransZ 1 i j) := by
+  decide
+
 private theorem f9_so31_commutators :
     f9Comm (f9BoostGen 0) (f9BoostGen 1) = -f9RotGen 2 ∧
     f9Comm (f9BoostGen 1) (f9BoostGen 2) = -f9RotGen 0 ∧
@@ -614,80 +744,115 @@ private theorem f9_so31_commutators :
     (∀ i : Fin 3,
       (f9RotGen i)ᵀ * f9Eta + f9Eta * f9RotGen i = 0 ∧
       (f9BoostGen i)ᵀ * f9Eta + f9Eta * f9BoostGen i = 0) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.neg_apply,
-      Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen]
-  · intro a; fin_cases a <;>
-      (ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.zero_apply,
-        Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;> simp [f9BoostGen, f9RotGen])
-  · intro a; fin_cases a <;> constructor <;>
-      (ext i j; simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply,
-        Matrix.zero_apply, Fin.sum_univ_four]; fin_cases i <;> fin_cases j <;>
-        simp [f9BoostGen, f9RotGen, f9Eta])
+  have hB : ∀ a i j, f9BoostGen a i j = (f9BoostGenZ a i j : ℝ) :=
+    fun a i j => by simp only [f9BoostGen, Matrix.of_apply]
+  have hR : ∀ a i j, f9RotGen a i j = (f9RotGenZ a i j : ℝ) :=
+    fun a i j => by simp only [f9RotGen, Matrix.of_apply]
+  have hNR : ∀ a i j, (-f9RotGen a) i j = ((-f9RotGenZ a i j : ℤ) : ℝ) :=
+    fun a i j => by simp only [Matrix.neg_apply, f9RotGen, Matrix.of_apply, Int.cast_neg]
+  have hNB : ∀ a i j, (-f9BoostGen a) i j = ((-f9BoostGenZ a i j : ℤ) : ℝ) :=
+    fun a i j => by simp only [Matrix.neg_apply, f9BoostGen, Matrix.of_apply, Int.cast_neg]
+  have hE : ∀ i j, f9Eta i j = (f9EtaZ i j : ℝ) :=
+    fun i j => by simp only [f9Eta, Matrix.of_apply]
+  have h0 : ∀ i j, (0 : Matrix (Fin 4) (Fin 4) ℝ) i j = ((0 : ℤ) : ℝ) :=
+    fun i j => by simp only [Matrix.zero_apply, Int.cast_zero]
+  rcases f9_so31_commutators_int with
+    ⟨hK01, hK12, hK20, hJ01, hJ12, hJ20, hJK01, hJK12, hJK20, hJK10, hJK21, hJK02, hJKdiag, hSkew⟩
+  refine ⟨
+    f9_comm_eq_of_int _ _ _ (f9BoostGenZ 0) (f9BoostGenZ 1) (fun i j => -f9RotGenZ 2 i j)
+      (hB 0) (hB 1) (hNR 2) hK01,
+    f9_comm_eq_of_int _ _ _ (f9BoostGenZ 1) (f9BoostGenZ 2) (fun i j => -f9RotGenZ 0 i j)
+      (hB 1) (hB 2) (hNR 0) hK12,
+    f9_comm_eq_of_int _ _ _ (f9BoostGenZ 2) (f9BoostGenZ 0) (fun i j => -f9RotGenZ 1 i j)
+      (hB 2) (hB 0) (hNR 1) hK20,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 0) (f9RotGenZ 1) (f9RotGenZ 2)
+      (hR 0) (hR 1) (hR 2) hJ01,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 1) (f9RotGenZ 2) (f9RotGenZ 0)
+      (hR 1) (hR 2) (hR 0) hJ12,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 2) (f9RotGenZ 0) (f9RotGenZ 1)
+      (hR 2) (hR 0) (hR 1) hJ20,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 0) (f9BoostGenZ 1) (f9BoostGenZ 2)
+      (hR 0) (hB 1) (hB 2) hJK01,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 1) (f9BoostGenZ 2) (f9BoostGenZ 0)
+      (hR 1) (hB 2) (hB 0) hJK12,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 2) (f9BoostGenZ 0) (f9BoostGenZ 1)
+      (hR 2) (hB 0) (hB 1) hJK20,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 1) (f9BoostGenZ 0) (fun i j => -f9BoostGenZ 2 i j)
+      (hR 1) (hB 0) (hNB 2) hJK10,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 2) (f9BoostGenZ 1) (fun i j => -f9BoostGenZ 0 i j)
+      (hR 2) (hB 1) (hNB 0) hJK21,
+    f9_comm_eq_of_int _ _ _ (f9RotGenZ 0) (f9BoostGenZ 2) (fun i j => -f9BoostGenZ 1 i j)
+      (hR 0) (hB 2) (hNB 1) hJK02,
+    fun a => f9_comm_eq_of_int _ _ _ (f9RotGenZ a) (f9BoostGenZ a) (fun _ _ => 0)
+      (hR a) (hB a) h0 (hJKdiag a),
+    fun a => ⟨
+      f9_skew_eq_zero_of_int _ _ (f9RotGenZ a) f9EtaZ (hR a) hE (fun i j => (hSkew a i j).1),
+      f9_skew_eq_zero_of_int _ _ (f9BoostGenZ a) f9EtaZ (hB a) hE (fun i j => (hSkew a i j).2)⟩⟩
 
 private theorem f9_iso31_trans_commutators :
     (∀ μ ν : Fin 4, f9Comm (f9AffTrans μ) (f9AffTrans ν) = 0) ∧
     (∀ i : Fin 3, f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans 0) = f9AffTrans i.succ) ∧
     (∀ i : Fin 3, f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans i.succ) = f9AffTrans 0) ∧
+    (∀ i j : Fin 3, i ≠ j → f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans j.succ) = 0) ∧
     (∀ i : Fin 3, f9Comm (f9AffLorentz (f9RotGen i)) (f9AffTrans 0) = 0) ∧
+    (∀ i : Fin 3, f9Comm (f9AffLorentz (f9RotGen i)) (f9AffTrans i.succ) = 0) ∧
     f9Comm (f9AffLorentz (f9RotGen 0)) (f9AffTrans 2) = f9AffTrans 3 ∧
     f9Comm (f9AffLorentz (f9RotGen 1)) (f9AffTrans 3) = f9AffTrans 1 ∧
-    f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 1) = f9AffTrans 2 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro μ ν
-    have hMulZero : ∀ a b : Fin 4, f9AffTrans a * f9AffTrans b = 0 := by
-      intro a b
-      ext i j
-      simp only [Matrix.mul_apply, Matrix.zero_apply, f9AffTrans, Matrix.of_apply]
-      refine Finset.sum_eq_zero fun k _ => ?_
-      have hb : b.val < 4 := b.isLt
-      by_cases h1 : i.val = a.val ∧ k.val = 4
-      · have h2 : ¬(k.val = b.val ∧ j.val = 4) := fun h => by omega
-        simp [h1, h2]
-      · simp [h1]
-    unfold f9Comm
-    rw [hMulZero μ ν, hMulZero ν μ, sub_self]
-  · intro a
-    fin_cases a <;>
-      (ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_five];
-        fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9BoostGen])
-  · intro a
-    fin_cases a <;>
-      (ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_five];
-        fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9BoostGen])
-  · intro a
-    fin_cases a <;>
-      (ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Matrix.zero_apply,
-        Fin.sum_univ_five];
-        fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9RotGen])
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_five]
-    fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_five]
-    fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9RotGen]
-  · ext i j; simp only [f9Comm, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_five]
-    fin_cases i <;> fin_cases j <;> simp [f9AffLorentz, f9AffTrans, f9RotGen]
+    f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 1) = f9AffTrans 2 ∧
+    f9Comm (f9AffLorentz (f9RotGen 0)) (f9AffTrans 3) = -f9AffTrans 2 ∧
+    f9Comm (f9AffLorentz (f9RotGen 1)) (f9AffTrans 1) = -f9AffTrans 3 ∧
+    f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 2) = -f9AffTrans 1 := by
+  have hB : ∀ a i j, f9AffLorentz (f9BoostGen a) i j = (f9AffLorentzZ (f9BoostGenZ a) i j : ℝ) :=
+    fun a => f9_affLorentz_eq_cast (f9BoostGen a) (f9BoostGenZ a)
+      (fun i j => by simp only [f9BoostGen, Matrix.of_apply])
+  have hR : ∀ a i j, f9AffLorentz (f9RotGen a) i j = (f9AffLorentzZ (f9RotGenZ a) i j : ℝ) :=
+    fun a => f9_affLorentz_eq_cast (f9RotGen a) (f9RotGenZ a)
+      (fun i j => by simp only [f9RotGen, Matrix.of_apply])
+  have hT : ∀ μ i j, f9AffTrans μ i j = (f9AffTransZ μ i j : ℝ) :=
+    fun μ i j => by simp only [f9AffTrans, Matrix.of_apply]
+  have hNT : ∀ μ i j, (-f9AffTrans μ) i j = ((-f9AffTransZ μ i j : ℤ) : ℝ) :=
+    fun μ i j => by simp only [Matrix.neg_apply, f9AffTrans, Matrix.of_apply, Int.cast_neg]
+  have h0 : ∀ i j, (0 : Matrix (Fin 5) (Fin 5) ℝ) i j = ((0 : ℤ) : ℝ) :=
+    fun i j => by simp only [Matrix.zero_apply, Int.cast_zero]
+  rcases f9_iso31_trans_commutators_int with
+    ⟨hK0, hKa, hKoff, hJ0, hJdiag, hJ02, hJ13, hJ21, hJ03, hJ11, hJ22⟩
+  refine ⟨?_,
+    fun a => f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ 0)
+      (f9AffTransZ a.succ) (hB a) (hT 0) (hT a.succ) (hK0 a),
+    fun a => f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ a.succ)
+      (f9AffTransZ 0) (hB a) (hT a.succ) (hT 0) (hKa a),
+    fun a b hab => f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9BoostGenZ a)) (f9AffTransZ b.succ)
+      (fun _ _ => 0) (hB a) (hT b.succ) h0 (hKoff a b hab),
+    fun a => f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ a)) (f9AffTransZ 0)
+      (fun _ _ => 0) (hR a) (hT 0) h0 (hJ0 a),
+    fun a => f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ a)) (f9AffTransZ a.succ)
+      (fun _ _ => 0) (hR a) (hT a.succ) h0 (hJdiag a),
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 0)) (f9AffTransZ 2) (f9AffTransZ 3)
+      (hR 0) (hT 2) (hT 3) hJ02,
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 1)) (f9AffTransZ 3) (f9AffTransZ 1)
+      (hR 1) (hT 3) (hT 1) hJ13,
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 2)) (f9AffTransZ 1) (f9AffTransZ 2)
+      (hR 2) (hT 1) (hT 2) hJ21,
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 0)) (f9AffTransZ 3)
+      (fun i j => -f9AffTransZ 2 i j) (hR 0) (hT 3) (hNT 2) hJ03,
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 1)) (f9AffTransZ 1)
+      (fun i j => -f9AffTransZ 3 i j) (hR 1) (hT 1) (hNT 3) hJ11,
+    f9_comm_eq_of_int _ _ _ (f9AffLorentzZ (f9RotGenZ 2)) (f9AffTransZ 2)
+      (fun i j => -f9AffTransZ 1 i j) (hR 2) (hT 2) (hNT 1) hJ22⟩
+  intro μ ν
+  have hMulZero : ∀ a b : Fin 4, f9AffTrans a * f9AffTrans b = 0 := by
+    intro a b
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.zero_apply, f9AffTrans, f9AffTransZ, Matrix.of_apply]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    have hb : b.val < 4 := b.isLt
+    split_ifs with h1 h2
+    · omega
+    · simp only [Int.cast_zero, mul_zero]
+    · simp only [Int.cast_zero, zero_mul]
+    · simp only [Int.cast_zero, zero_mul]
+  unfold f9Comm
+  rw [hMulZero μ ν, hMulZero ν μ, sub_self]
 
 /-- Headline 2 (`Phase 9 Frontier 1 / U3`):
     Exact Poincare Lie-algebra closure (`so(3,1)` and affine `iso(3,1)`) paired with exact
@@ -695,8 +860,9 @@ private theorem f9_iso31_trans_commutators :
     1. Exact 4×4 `so(3,1)` commutators `[K_1, K_2] = -J_3`, `[K_2, K_3] = -J_1`,
        `[K_3, K_1] = -J_2`, `[J_i, J_j] = ε_{ijk} J_k`, `[J_i, K_j] = ε_{ijk} K_k`,
        `[J_i, K_i] = 0`, and metric skew-symmetry `Xᵀ η + η X = 0`;
-    2. Exact 5×5 affine Poincare `iso(3,1)` translation commutators `[P_μ, P_ν] = 0`,
-       `[K_i, P_0] = P_i`, `[K_i, P_i] = P_0`, `[J_i, P_0] = 0`, `[J_i, P_j] = ε_{ijk} P_k`;
+    2. Exact 5×5 affine Poincare `iso(3,1)` translation commutators: `[P_μ, P_ν] = 0`,
+       `[K_i, P_0] = P_i`, all 9 `[K_i, P_j] = δ_{ij} P_0`, `[J_i, P_0] = 0`, and all 9
+       `[J_i, P_j] = ε_{ijk} P_k`;
     3. Unconditional `O(|k|⁵)` absolute (`O(|k|⁴)` relative) momentum-space boost-commutator defect
        bound for Symanzik-improved 3D spatial `D_4` across ALL `k : Fin 3 → ℝ`;
     4. Exact `O((ak)⁴)` vs `Θ((ak)²)` scaling separation along `(1,0,0)`: for every `0 < q ≤ 1`,
@@ -723,10 +889,15 @@ theorem thm_f9_u3_discrete_poincare_algebra_closure :
     ((∀ μ ν : Fin 4, f9Comm (f9AffTrans μ) (f9AffTrans ν) = 0) ∧
       (∀ i : Fin 3, f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans 0) = f9AffTrans i.succ) ∧
       (∀ i : Fin 3, f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans i.succ) = f9AffTrans 0) ∧
+      (∀ i j : Fin 3, i ≠ j → f9Comm (f9AffLorentz (f9BoostGen i)) (f9AffTrans j.succ) = 0) ∧
       (∀ i : Fin 3, f9Comm (f9AffLorentz (f9RotGen i)) (f9AffTrans 0) = 0) ∧
+      (∀ i : Fin 3, f9Comm (f9AffLorentz (f9RotGen i)) (f9AffTrans i.succ) = 0) ∧
       f9Comm (f9AffLorentz (f9RotGen 0)) (f9AffTrans 2) = f9AffTrans 3 ∧
       f9Comm (f9AffLorentz (f9RotGen 1)) (f9AffTrans 3) = f9AffTrans 1 ∧
-      f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 1) = f9AffTrans 2) ∧
+      f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 1) = f9AffTrans 2 ∧
+      f9Comm (f9AffLorentz (f9RotGen 0)) (f9AffTrans 3) = -f9AffTrans 2 ∧
+      f9Comm (f9AffLorentz (f9RotGen 1)) (f9AffTrans 1) = -f9AffTrans 3 ∧
+      f9Comm (f9AffLorentz (f9RotGen 2)) (f9AffTrans 2) = -f9AffTrans 1) ∧
     (∀ (j : Fin 3) (k : Fin 3 → ℝ),
       |f9SymGradDefect j k| ≤
         (1 / 360 : ℝ) * ∑ r : Fin 24, |(uvD4Root r j.succ : ℝ)| * |f9D4SpatialDot r k| ^ 5) ∧
@@ -811,14 +982,12 @@ theorem thm_f9_u3_discrete_poincare_algebra_closure :
           _ = |(uvD4Root r 1 : ℝ)| * ((uvD4Root r 1 : ℝ) ^ 2) ^ 2 * |(uvD4Root r 1 : ℝ)| := by
                 rw [hSq]
         have hRootSq : |(uvD4Root r 1 : ℝ)| * |(uvD4Root r 1 : ℝ)| = |(uvD4Root r 1 : ℝ)| := by
-          have hCases : uvD4Root r 1 = -1 ∨ uvD4Root r 1 = 0 ∨ uvD4Root r 1 = 1 := by
-            revert r; decide
-          rcases hCases with h | h | h <;> simp [h]
+          rcases f9_d4_root1_cases r with h | h | h <;> simp [h]
         have hEq : |(uvD4Root r 1 : ℝ)| * |(uvD4Root r 1 : ℝ)| ^ 5 =
             |(uvD4Root r 1 : ℝ)| * (uvD4Root r 1 : ℝ) ^ 4 := by
           calc |(uvD4Root r 1 : ℝ)| * |(uvD4Root r 1 : ℝ)| ^ 5
             = (|(uvD4Root r 1 : ℝ)| * |(uvD4Root r 1 : ℝ)|) * ((uvD4Root r 1 : ℝ) ^ 2) ^ 2 := by
-                linarith [hPow]
+                rw [hPow]; ring
           _ = |(uvD4Root r 1 : ℝ)| * ((uvD4Root r 1 : ℝ) ^ 2) ^ 2 := by rw [hRootSq]
           _ = |(uvD4Root r 1 : ℝ)| * (uvD4Root r 1 : ℝ) ^ 4 := by ring
         rw [show |(uvD4Root r 1 : ℝ)| * (|(uvD4Root r 1 : ℝ)| ^ 5 * q ^ 5) =
@@ -1092,7 +1261,8 @@ theorem thm_f9_u3_causal_poisson_sprinkling_isotropy :
       f9PoissonPMF rho V' k = f9PoissonPMF rho V k ∧
       rho * V' = rho * V ∧
       0 ≤ f9PoissonPMF rho V k) := by
-  refine ⟨?_, f9_boostDir_det, f9_boostDir_preserves_interval, ?_, ?_⟩
+  refine ⟨?_, f9_boostDir_det,
+    fun u ch sh x hU hH => f9_boostDir_preserves_interval u ch sh hU hH x, ?_, ?_⟩
   · intro ch sh hH
     rw [Matrix.det_fin_two]
     simp only [f9Boost2D, Matrix.of_apply, Fin.val_zero, Fin.val_one]
@@ -1111,7 +1281,7 @@ theorem thm_f9_u3_causal_poisson_sprinkling_isotropy :
           (u 0 * x 2 - u 1 * x 1) ^ 2 + (u 0 * x 3 - u 2 * x 1) ^ 2 +
           (u 1 * x 3 - u 2 * x 2) ^ 2 := by
         dsimp only [d]; ring
-      nlinarith [sq_nonneg (u 0 * x 2 - u 1 * x 1), sq_nonneg (u 0 * x 3 - u 2 * x 1),
+      linarith [hLag, sq_nonneg (u 0 * x 2 - u 1 * x 1), sq_nonneg (u 0 * x 3 - u 2 * x 1),
         sq_nonneg (u 1 * x 3 - u 2 * x 2)]
     rw [hU, one_mul] at hCS
     unfold f9CausalInterval at hInt
@@ -1122,12 +1292,17 @@ theorem thm_f9_u3_causal_poisson_sprinkling_isotropy :
         mul_le_mul_of_nonneg_left (le_of_lt hd2Lt) (sq_nonneg sh)
       have h2 : sh ^ 2 * x 0 ^ 2 < ch ^ 2 * x 0 ^ 2 :=
         mul_lt_mul_of_pos_right hShSqLt (sq_pos_of_pos hx0)
-      nlinarith
+      rw [mul_pow, mul_pow]
+      exact lt_of_le_of_lt h1 h2
     have hChX0Pos : 0 < ch * x 0 := mul_pos hChPos hx0
     have hLt : sh * d < ch * x 0 := by
       by_contra h
       have hGe : ch * x 0 ≤ sh * d := le_of_not_gt h
-      nlinarith
+      have hSdPos : 0 < sh * d := lt_of_lt_of_le hChX0Pos hGe
+      have hMulGe : (ch * x 0) * (ch * x 0) ≤ (sh * d) * (sh * d) :=
+        mul_le_mul hGe hGe (le_of_lt hChX0Pos) (le_of_lt hSdPos)
+      linarith [show (ch * x 0) ^ 2 = (ch * x 0) * (ch * x 0) by ring,
+        show (sh * d) ^ 2 = (sh * d) * (sh * d) by ring]
     linarith
   · intro u ch sh rho V k hU hH hRho hV
     dsimp only
@@ -1138,8 +1313,8 @@ theorem thm_f9_u3_causal_poisson_sprinkling_isotropy :
     unfold f9PoissonPMF
     have hExpPos : 0 < Real.exp (-(rho * V)) := Real.exp_pos _
     have hFactPos : (0 : ℝ) < (f9Fact k : ℝ) := Nat.cast_pos.mpr (f9_fact_pos k)
-    have hRVNonneg : 0 ≤ rho * V := by positivity
-    positivity
+    have hRVNonneg : 0 ≤ rho * V := mul_nonneg (le_of_lt hRho) hV
+    exact div_nonneg (mul_nonneg (le_of_lt hExpPos) (pow_nonneg hRVNonneg k)) (le_of_lt hFactPos)
 
 
 /-! ## Section 5: Exact Astrophysical GRB `O(E⁴ / M_P⁴)` Delay Bound on Symanzik 3D `D_4` -/
@@ -1216,7 +1391,7 @@ theorem thm_f9_u3_grb_o6_suppression_bound :
       norm_num
 
 
-/-! ## Section 6: Honest Tier C No-Go Boundary — Fixed Discrete Lattice Continuous-Boost Obstruction -/
+/-! ## Section 6: Honest Tier C No-Go Boundary (Fixed Discrete Lattice Continuous-Boost Obstruction) -/
 
 /-- Squared Euclidean norm `‖x‖_E² = x₀² + x₁² + x₂² + x₃²` on `ℝ⁴`. -/
 def f9EuclidNormSq (x : Fin 4 → ℝ) : ℝ :=
@@ -1254,7 +1429,7 @@ private theorem f9_boostVel_null_action (w : Fin 4 → ℝ) (v : ℝ)
     linear_combination
       ((f9Gamma v - 1) * (w 3 / w 0)) * hDot + (f9Gamma v - 1 - v * f9Gamma v) * hMul
 
-/-- Headline 6 (`Phase 9 Frontier 1 / U3` — Honest Tier C No-Go Boundary):
+/-- Headline 6 (`Phase 9 Frontier 1 / U3`, Honest Tier C No-Go Boundary):
     Exact finite-spacing obstruction proving that NO fixed discrete lattice `L ⊆ ℝ⁴` with nonzero
     minimum Euclidean norm `r_min > 0` containing ANY nonzero null vector `w ∈ L`
     (`w₀ > 0, w₀² = w₁² + w₂² + w₃²`) can be mapped into itself by continuous Lorentz boosts
