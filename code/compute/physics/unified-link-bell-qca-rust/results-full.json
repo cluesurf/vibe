@@ -1,0 +1,84 @@
+{
+  "mode": "full",
+  "wall_ms": 136.945500000000,
+  "part1_exact_cyclotomic_link_beat": {
+    "beats_tested": 12,
+    "omega_equals_zeta9_cubed": true,
+    "exact_norm_preserved_all_beats": true,
+    "exact_reversal_zero_drift": true,
+    "max_float_norm_err": 0.0,
+    "max_float_reversal_err": 0.0,
+    "nonsinglet_probe_g1_norm": 1.732050807569,
+    "nonsinglet_probe_g2_norm": 1.732050807569,
+    "nonsinglet_gauss_comm_exact_zero": true,
+    "nonsinglet_gauss_comm_float_err": 0.0,
+    "covariant_hop_prob_t1": 0.250000000000,
+    "zero_link_frozen_hop_prob": 0.0,
+    "delta27_xz_equals_omega_zx_exact": true,
+    "mat12_unitarity_err": 5.551115123126e-17,
+    "mat12_gauss0_comm_err": 0.0,
+    "mat12_gauss1_comm_err": 0.0,
+    "mat12_bare_control_gauss0_violation": 1.288435374475,
+    "mat12_nonsinglet_hop_prob": 0.415016428550
+  },
+  "part2_dynamical_flux_channeling_bell": {
+    "arm_verts": 7,
+    "arm_edges": 8,
+    "arm_plaquettes": 2,
+    "arm_gauss_dim": 63,
+    "t_arrival_ballistic": 2.221441469079,
+    "beta_magnetic": 0.400000000000,
+    "chiral_phase_rad": 0.350000000000,
+    "nonsinglet_min_probe_norm": 1.732050807569,
+    "nonsinglet_cov_gauss_comm_err": 0.0,
+    "nonsinglet_bare_gauss_violation": 3.464101615138,
+    "garg_mermin_threshold": 0.828427124746,
+    "eberhard_threshold": 0.666666666667,
+    "bare_u_control_eta": 0.062500000000,
+    "bare_u_control_s_uncond": 1.768861043456,
+    "bare_u_control_j_eberhard_r025": -0.006755514706,
+    "sweep": [
+      {"g_sq": 0.0, "eta_single_arm": 0.129569026887, "eta_joint_pair": 0.016788132729, "transverse_leak_prob": 0.545973914910, "visibility_dyn": 0.004909281061, "s_uncond_chsh": 1.539158719075, "j_eberhard_r025": -0.013933660233, "j_eberhard_r005": -0.000600193709, "rho_trace_err": 4.241051954068e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 2.220446049250e-16, "jacobi_resid": 2.352520411854e-15, "eig_unitarity_err": 1.887379141863e-14},
+      {"g_sq": 2.000000000000, "eta_single_arm": 0.199156422236, "eta_joint_pair": 0.039620636801, "transverse_leak_prob": 0.490077408604, "visibility_dyn": 0.808428019133, "s_uncond_chsh": 1.380120187452, "j_eberhard_r025": -0.017942038221, "j_eberhard_r005": -0.000740631934, "rho_trace_err": 5.018208071306e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 2.220446049250e-16, "jacobi_resid": 6.661338147751e-15, "eig_unitarity_err": 1.709743457923e-14},
+      {"g_sq": 8.000000000000, "eta_single_arm": 0.821390050117, "eta_joint_pair": 0.674681555456, "transverse_leak_prob": 0.148068719928, "visibility_dyn": 0.997416762225, "s_uncond_chsh": 1.969483485612, "j_eberhard_r025": 0.006421239969, "j_eberhard_r005": 0.000782662154, "rho_trace_err": 6.261657858886e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 5.551115123126e-17, "jacobi_resid": 4.980931184949e-14, "eig_unitarity_err": 1.842970220878e-14},
+      {"g_sq": 20.000000000000, "eta_single_arm": 0.974574639730, "eta_joint_pair": 0.949795724080, "transverse_leak_prob": 0.021406379509, "visibility_dyn": 0.999624086796, "s_uncond_chsh": 2.687254472550, "j_eberhard_r025": 0.030580152411, "j_eberhard_r005": 0.002017789187, "rho_trace_err": 7.238654120556e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625e-16, "jacobi_resid": 6.434853512702e-14, "eig_unitarity_err": 2.109423746788e-14},
+      {"g_sq": 50.000000000000, "eta_single_arm": 0.996087945507, "eta_joint_pair": 0.992191195176, "transverse_leak_prob": 0.003363026505, "visibility_dyn": 0.999874307756, "s_uncond_chsh": 2.806192916557, "j_eberhard_r025": 0.034550681570, "j_eberhard_r005": 0.002218646041, "rho_trace_err": 8.859579736509e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625e-16, "jacobi_resid": 2.562406285589e-13, "eig_unitarity_err": 2.464695114668e-14}
+    ],
+    "l4_arm_gauss_dim": 72,
+    "l4_t_arrival": 2.541601846158,
+    "l4_sweep": [
+      {"g_sq": 0.0, "eta_single_arm": 0.127201211991, "transverse_leak_prob": 0.521876048754, "s_uncond_chsh": 1.557427445956, "j_eberhard_r025": -0.013123399164},
+      {"g_sq": 8.000000000000, "eta_single_arm": 0.706924458282, "transverse_leak_prob": 0.062431236785, "s_uncond_chsh": 1.584496683917, "j_eberhard_r025": -0.006759986929},
+      {"g_sq": 20.000000000000, "eta_single_arm": 0.873758883399, "transverse_leak_prob": 0.002676291292, "s_uncond_chsh": 2.191155462665, "j_eberhard_r025": 0.013964361644},
+      {"g_sq": 50.000000000000, "eta_single_arm": 0.900747942609, "transverse_leak_prob": 0.000271247863, "s_uncond_chsh": 2.314515874816, "j_eberhard_r025": 0.018116868956}
+    ]
+  },
+  "part3_nonabelian_q8_delta27_upgrade": {
+    "q8_group_order": 8,
+    "q8_comm_ij_frob_sq": 8.000000000000,
+    "q8_nonsinglet_min_probe_norm": 1.414213562373,
+    "q8_max_cov_intertwine_err": 0.0,
+    "q8_max_plaq_trace_inv_err": 0.0,
+    "delta27_group_order": 27,
+    "delta27_comm_xz_frob_sq": 9.000000000000,
+    "delta27_xz_minus_omega_zx_err": 7.301351988546e-16,
+    "delta27_nonsinglet_min_probe_norm": 0.774596669241,
+    "delta27_max_cov_intertwine_err": 1.110223024625e-16,
+    "delta27_max_plaq_trace_inv_err": 0.0,
+    "c2_su2_fund": 0.750000000000,
+    "c2_su3_fund": 1.333333333333,
+    "unconfined_side_eig_weight": 0.250000000000,
+    "junction_sweep": [
+      {"g_sq": 0.0, "delta_e_su2": 0.0, "a_side_sq_su2": 0.250000000000, "schur_bound_su2": 1.000000000000, "delta_e_su3": 0.0, "a_side_sq_su3": 0.250000000000, "schur_bound_su3": 1.000000000000, "rabi_side_peak_su2": 0.500000000000, "rabi_side_peak_su3": 0.500000000000},
+      {"g_sq": 2.000000000000, "delta_e_su2": 0.750000000000, "a_side_sq_su2": 0.185923175671, "schur_bound_su2": 0.640000000000, "delta_e_su3": 1.333333333333, "a_side_sq_su3": 0.143399641822, "schur_bound_su3": 0.360000000000, "rabi_side_peak_su2": 0.467153284672, "rabi_side_peak_su3": 0.409090909091},
+      {"g_sq": 8.000000000000, "delta_e_su2": 3.000000000000, "a_side_sq_su2": 0.068098281223, "schur_bound_su2": 0.100000000000, "delta_e_su3": 5.333333333333, "a_side_sq_su3": 0.029136947850, "schur_bound_su3": 0.033962264151, "rabi_side_peak_su2": 0.235294117647, "rabi_side_peak_su3": 0.109756097561},
+      {"g_sq": 20.000000000000, "delta_e_su2": 7.500000000000, "a_side_sq_su2": 0.016081426918, "schur_bound_su2": 0.017467248908, "delta_e_su3": 13.333333333333, "a_side_sq_su3": 0.005442005978, "schur_bound_su3": 0.005593536358, "rabi_side_peak_su2": 0.062256809339, "rabi_side_peak_su3": 0.021531100478},
+      {"g_sq": 50.000000000000, "delta_e_su2": 18.750000000000, "a_side_sq_su2": 0.002796801858, "schur_bound_su2": 0.002836376529, "delta_e_su3": 33.333333333333, "a_side_sq_su3": 0.000895168977, "schur_bound_su3": 0.000899190728, "rabi_side_peak_su2": 0.011124630627, "rabi_side_peak_su3": 0.003574265290}
+    ]
+  },
+  "epistemic_scope": {
+    "tier_a_lean_module": "code/proof/Vibe/UnifiedLinkBeatAndBellTransport.lean",
+    "tier_b_rust_engine": "code/compute/physics/unified-link-bell-qca-rust/src/main.rs",
+    "tier_c_open_boundary": "Finite-lattice GF(3), Q_8, and Delta(27) quantum-link beats are strictly separated from 0-link bare U (d_link = 1, Z_2^216 frozen) and from infinite-dimensional continuum L^2(SU(3)) 4D Yang-Mills scaling; formal adoption of a link register into the minimal base rule remains an explicit architectural boundary."
+  }
+}
