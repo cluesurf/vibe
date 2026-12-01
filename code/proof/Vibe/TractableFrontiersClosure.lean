@@ -1051,11 +1051,7 @@ private theorem tfc_gst_2x2_diag (m_d m_s : ℝ) (hmd : 0 < m_d) (hms : 0 < m_s)
   have hLhsPos : 0 < ct * st := mul_pos hctPos hstPos
   have hRhsPos : 0 < b / (m_d + m_s) := div_pos hbPos hSumPos
   have hcsSq : (ct * st) ^ 2 = (b / (m_d + m_s)) ^ 2 := by
-    have h1 : (ct * st) ^ 2 = ct ^ 2 * st ^ 2 := by ring
-    rw [h1, hctSq, hstSq]
-    have h2 : m_s / (m_d + m_s) * (m_d / (m_d + m_s)) = (m_d * m_s) / (m_d + m_s) ^ 2 := by ring
-    rw [h2, ← hbSq]
-    ring
+    rw [mul_pow, hctSq, hstSq, div_mul_div_comm, ← sq, mul_comm m_s m_d, ← hbSq, div_pow]
   have hcs : ct * st = b / (m_d + m_s) := le_antisymm (by nlinarith) (by nlinarith)
   have hOrthSq : ct ^ 2 + st ^ 2 = 1 := by
     rw [hctSq, hstSq, ← add_div, add_comm m_s m_d, div_self hSumNe]

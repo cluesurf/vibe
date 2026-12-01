@@ -912,7 +912,7 @@ fn solve_pseudo_dirac_relic_zprime(
     };
     let f_co = |x: f64| -> f64 {
         let r2 = (1.0 + delta).powf(1.5) * (-x * delta).exp();
-        4.0 * r2 / ((1.0 + r2) * (1.0 + r2))
+        2.0 * r2 / ((1.0 + r2) * (1.0 + r2))
     };
 
     let x_start = 12.0_f64;

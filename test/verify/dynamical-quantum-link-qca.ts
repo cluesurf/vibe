@@ -36,7 +36,7 @@
 //             directly from H(g^2) = H_hop + (g^2/2)(E_1^2 + E_2^2) with C_2 = 3/4, 9-dim
 //             two-qutrit unconditioned CHSH & Eberhard Bell evaluation, and full cross-check of
 //             all 35 (L, sigma/J) rows and 5 fixed-beat controls of the effective pre-existing 1D
-//             electric flux-tube detuning channel (sigma = g^2 C_2).
+//             electric flux-tube detuning channel (sigma = (g^2 / 2) C_2).
 //   - DQL-G5: Independent Tier-C Peter-Weyl Casimir ceiling verification separating 0-link bare U
 //             (d=1), finite SU(2)/Q_8 quantum links (d=4, d=8), and infinite-dim continuum
 //             Kogut-Susskind L^2(SU(2)).
@@ -951,7 +951,7 @@ function gate4FluxTubeBellConfinement(rust: RustArtifact): void {
   for (const row of sweep.rows) {
     const s = assertFinite(row.sigma_over_j, 'sigma_over_j')
     const gSqMap = assertFinite(row.g_sq_from_su2_c2, 'g_sq_from_su2_c2')
-    assert(Math.abs(gSqMap - s / 0.75) < 1e-10, `g_sq_from_su2_c2 mismatch at sigma/J=${s}`)
+    assert(Math.abs(gSqMap - (2 * s) / 0.75) < 1e-10, `g_sq_from_su2_c2 mismatch at sigma/J=${s}`)
     const L = row.hops
     const pLeak = 4 / (s * s + 4)
     const etaExpected = Math.pow(1 - pLeak, L)

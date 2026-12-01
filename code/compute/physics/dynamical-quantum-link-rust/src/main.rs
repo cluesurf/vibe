@@ -855,7 +855,7 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
     assert!(pure_gauge_e_sq_max > 0.5);
     assert!((pure_gauge_plaq_max - pure_gauge_plaq_min) > 0.5);
 
-    // 3B: Exact 18-dim Gauss-singlet coupled quark + antiquark + 3 SU(2) links
+    // 3B: Exact 21-dim Gauss-singlet coupled quark + antiquark + 3 SU(2) links
     // Microscopic space: (vq in 0..3, aq in 0..2, vqb in 0..3, bqb in 0..2, l0, l1, l2 in 0..5)
     // dim = 3 * 2 * 3 * 2 * 125 = 4500
     let micro_dim = 4500usize;
@@ -951,7 +951,7 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
         basis.push(st);
         is_separated.push(false);
     }
-    // 6..12: 6 short-string separated mesons (vq != vqb)
+    // 9..15: 6 short-string separated mesons (vq != vqb)
     let ordered_pairs = [(0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)];
     for &(vq, vqb) in &ordered_pairs {
         let mut st = Vec::new();
@@ -994,7 +994,7 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
         basis.push(st);
         is_separated.push(true);
     }
-    // 12..18: 6 long-string separated mesons (vq != vqb via the 2-edge complement path)
+    // 15..21: 6 long-string separated mesons (vq != vqb via the 2-edge complement path)
     for &(vq, vqb) in &ordered_pairs {
         let mut st = Vec::new();
         let amp = C64::from_re(1.0 / 8.0_f64.sqrt());
@@ -1695,7 +1695,7 @@ fn run_octahedron_q8_gauge() -> OctahedronQ8Report {
 //      proving that increasing g^2 suppresses transverse off-string branching
 //      via the SU(2) spin-1/2 Casimir gap C_2 = 3/4 with exact Gauss invariance.
 //   5B models an effective pre-existing 1D electric flux-tube detuning channel
-//      whose transverse branching penalty sigma = g^2 C_2 comes from the
+//      whose transverse branching penalty sigma = (g^2 / 2) C_2 comes from the
 //      off-tube electric-string creation energy. Full multi-hop dynamical
 //      SU(2)/Q_8 gauge-QCA Bell propagation without pre-existing flux-tube
 //      geometry remains explicitly open in Tier C.
@@ -2167,7 +2167,7 @@ fn run_flux_tube_bell_sweep() -> (Vec<BellSweepRow>, Vec<FixedBeatRow>) {
             rows.push(BellSweepRow {
                 hops,
                 sigma_over_j: sigma,
-                g_sq_from_su2_c2: sigma / 0.75,
+                g_sq_from_su2_c2: (2.0 * sigma) / 0.75,
                 step_unitarity_err,
                 eta_sim,
                 eta_analytic,

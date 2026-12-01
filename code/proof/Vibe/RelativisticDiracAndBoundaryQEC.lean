@@ -539,8 +539,8 @@ noncomputable def rdqPlanckEnergyGeV : ℝ :=
     5. Exact group-velocity derivative `HasDerivAt (fun e => e - e^3 / 24) (1 - (1/8) e^2) e`
        (exact `3x` group-vs-phase factor `ξ_2 = 1/8`), paired with Planck-2018 flat `ΛCDM`
        Jacob-Piran (2008) arrival-time clearance for LHAASO GRB 221009A
-       (`z = 0.151`, `E = 18 TeV`, `κ_1 = 7.16 × 10^{16} s`, `κ_2 = 7.71 × 10^{16} s`,
-       `κ_4 = 8.97 × 10^{16} s`: `Δt_1 = 0`, group-velocity `Δt_2 < 3 × 10^{-14} s`, quartic
+       (`z = 0.151`, `E = 18 TeV`, `κ_1 ≥ 7.15 × 10^{16} s`, `κ_2 ≤ 7.71 × 10^{16} s`,
+       `κ_4 ≤ 8.97 × 10^{16} s`: `Δt_1 = 0`, group-velocity `Δt_2 < 3 × 10^{-14} s`, quartic
        directional anisotropy `ξ_4^{aniso} = 1/72` giving `Δt_4 < 10^{-44} s < 10^{-25} s`, vs
        bare non-palindromic `ξ_1 = 0.717` giving `> 75 s`) and Fermi-LAT GRB 090510
        (`z = 0.903`, `E = 31 GeV`, `κ_1 = 4.58 × 10^{17} s`, `κ_2 = 6.69 × 10^{17} s`:
@@ -571,7 +571,7 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
         (10 : ℝ) ^ (-44 : ℤ) ∧
       rdqGrbDelay (1 / 72) ((897 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 4 <
         (10 : ℝ) ^ (-25 : ℤ) ∧
-      (75 : ℝ) < rdqGrbDelay (717 / 1000) ((716 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ)
+      (75 : ℝ) < rdqGrbDelay (717 / 1000) ((715 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ)
         rdqPlanckEnergyGeV 1 ∧
       rdqGrbDelay (1 / 8) ((669 / 100 : ℝ) * (10 : ℝ) ^ 17) (31 : ℝ) rdqPlanckEnergyGeV 2 <
         (10 : ℝ) ^ (-18 : ℤ) ∧

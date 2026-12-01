@@ -25,7 +25,7 @@ import Mathlib.Tactic.Ring
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems governing dynamical non-Abelian `SU(2)` / `Q_8 < 2T` quantum-link algebra,
 matter-to-gauge electric-flux backreaction, and an effective pre-existing 1D electric flux-tube
-detuning channel whose transverse branching penalty `σ = g^2 C_2` suppresses leakage past both
+detuning channel whose transverse branching penalty `σ = (g^2 / 2) C_2` suppresses leakage past both
 the Eberhard and Garg-Mermin Bell detection-efficiency thresholds (while explicitly retaining full
 multi-hop dynamical gauge-QCA Bell propagation without pre-existing flux-tube geometry and
 infinite-dimensional continuum Kogut-Susskind Yang-Mills in Tier C):
@@ -72,7 +72,7 @@ infinite-dimensional continuum Kogut-Susskind Yang-Mills in Tier C):
 5. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_emergent_confinement_eberhard_garg_mermin`**:
    Effective pre-existing 1D electric flux-tube detuning channel with `L`-hop survival efficiency
    `η(J, σ, L) = (1 - 4 J^2 / (σ^2 + 4 J^2))^L = (σ^2 / (σ^2 + 4 J^2))^L` (derived from `L`
-   worst-case steps of `dqlBranchUnitary` with off-tube penalty `σ = g^2 C_2`, while full multi-hop
+   worst-case steps of `dqlBranchUnitary` with off-tube penalty `σ = (g^2 / 2) C_2`, while full multi-hop
    dynamical gauge-QCA Bell propagation without pre-existing flux-tube geometry remains in Tier C),
    bridged directly to `Vibe.BellVacuumAtomic`: proves via Bernoulli's inequality that
    `σ^2 ≥ 12 L J^2` guarantees `η > 2 / 3` and strictly positive Eberhard Bell violation
@@ -716,7 +716,7 @@ noncomputable def dqlElecProj : Matrix (Fin 4) (Fin 4) ℂ :=
     | 2, 2 => 1
     | _, _ => 0
 
-/-- Matter-only line-parity operator `(-1)^{N_u} = diag(-1, 1, -1, 1)` conserved by bare `U`. -/
+/-- Matter-only line-parity operator `(-1)^{N_u} = diag(-1, 1, -1, 1)`. -/
 noncomputable def dqlMatterParity : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -757,6 +757,34 @@ noncomputable def dqlStaticUnitary (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
 noncomputable def dqlFluxProb (U : Matrix (Fin 4) (Fin 4) ℂ) : ℝ :=
   Complex.normSq (U 1 0) + Complex.normSq (U 2 0)
 
+private theorem dql_hop_unitary_unit : ∀ θ : ℝ,
+    (dqlHopUnitary θ)ᴴ * dqlHopUnitary θ = 1 ∧ dqlHopUnitary θ * (dqlHopUnitary θ)ᴴ = 1 := by
+  intro θ
+  have hsc := Real.cos_sq_add_sin_sq θ
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+      simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+        -Complex.ofReal_cos, -Complex.ofReal_sin]
+    all_goals nlinarith [hsc]
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+      simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+        -Complex.ofReal_cos, -Complex.ofReal_sin]
+    all_goals nlinarith [hsc]
+
+private theorem dql_static_unitary_props : ∀ θ : ℝ,
+    dqlStaticUnitary θ * dqlElecProj = dqlElecProj * dqlStaticUnitary θ ∧
+    dqlFluxProb (dqlStaticUnitary θ) = 0 := by
+  intro θ
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;> simp [dqlStaticUnitary, dqlElecProj]
+  · simp [dqlFluxProb, dqlStaticUnitary]
+
 /-- Headline Theorem 3 (Minimal Abelian `U(1)` Matter-to-Gauge Backreaction & Gauss Separation):
     1. Exact unitarity `(dqlHopUnitary θ)ᴴ * dqlHopUnitary θ = 1` and
        `dqlHopUnitary θ * (dqlHopUnitary θ)ᴴ = 1` for all `θ : ℝ`.
@@ -790,23 +818,7 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
       dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ ∧
       Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 ∧
       0 < Complex.normSq (dqlHopUnitary θ 1 0)) := by
-  have hUnit : ∀ θ : ℝ,
-      (dqlHopUnitary θ)ᴴ * dqlHopUnitary θ = 1 ∧ dqlHopUnitary θ * (dqlHopUnitary θ)ᴴ = 1 := by
-    intro θ
-    have hsc := Real.cos_sq_add_sin_sq θ
-    constructor
-    · ext i j
-      rw [Matrix.mul_apply, Fin.sum_univ_four]
-      fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-        simp [dqlHopUnitary, Matrix.conjTranspose_apply,
-          -Complex.ofReal_cos, -Complex.ofReal_sin]
-      all_goals nlinarith [hsc]
-    · ext i j
-      rw [Matrix.mul_apply, Fin.sum_univ_four]
-      fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-        simp [dqlHopUnitary, Matrix.conjTranspose_apply,
-          -Complex.ofReal_cos, -Complex.ofReal_sin]
-      all_goals nlinarith [hsc]
+  have hUnit := dql_hop_unitary_unit
   have hGaussNonScalar : dqlGaussOp 2 2 ≠ dqlGaussOp 0 0 := by
     simp [dqlGaussOp]
   have hGaussComm : ∀ θ : ℝ, dqlGaussOp * dqlHopUnitary θ = dqlHopUnitary θ * dqlGaussOp := by
@@ -832,15 +844,7 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
     rw [hArg, Real.cos_pi_div_two] at hCos2
     have hsc := Real.cos_sq_add_sin_sq (Real.pi / 4)
     linarith
-  have hStatic : ∀ θ : ℝ,
-      dqlStaticUnitary θ * dqlElecProj = dqlElecProj * dqlStaticUnitary θ ∧
-      dqlFluxProb (dqlStaticUnitary θ) = 0 := by
-    intro θ
-    constructor
-    · ext i j
-      rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four]
-      fin_cases i <;> fin_cases j <;> simp [dqlStaticUnitary, dqlElecProj]
-    · simp [dqlFluxProb, dqlStaticUnitary]
+  have hStatic := dql_static_unitary_props
   have hStaticBreaksGauss : ∀ θ : ℝ, Real.sin θ ≠ 0 →
       dqlGaussOp * dqlStaticUnitary θ ≠ dqlStaticUnitary θ * dqlGaussOp := by
     intro θ hSin hEq
@@ -1233,7 +1237,7 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
 
 /-- Exact `L`-hop survival efficiency `η(J, σ, L) = (1 - p_leak(J, σ))^L` for an effective
     pre-existing 1D electric flux-tube detuning channel whose transverse off-tube branching penalty
-    `σ = g^2 C_2` arises from electric-string creation energy. -/
+    `σ = (g^2 / 2) C_2` arises from electric-string creation energy. -/
 noncomputable def dqlTubeEta (J σ : ℝ) (L : ℕ) : ℝ :=
   (1 - dqlRabiLeakMax J σ) ^ L
 
@@ -1257,7 +1261,7 @@ private theorem dql_half_pow_le_one : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1
 
 /-- Headline Theorem 5 (Effective Pre-Existing Flux-Tube Detuning Channel Clearing Eberhard & Garg-Mermin):
     For an effective pre-existing 1D electric flux-tube channel whose transverse off-tube branching
-    incurs detuning penalty `σ = g^2 C_2` (with full multi-hop dynamical gauge-QCA Bell propagation
+    incurs detuning penalty `σ = (g^2 / 2) C_2` (with full multi-hop dynamical gauge-QCA Bell propagation
     without pre-existing flux-tube geometry explicitly retained in Tier C), the `L`-hop survival
     efficiency `dqlTubeEta J σ L` satisfies:
     1. Exact closed form `dqlTubeEta J σ L = (σ^2 / (σ^2 + 4 J^2))^L` for all `J > 0`.
