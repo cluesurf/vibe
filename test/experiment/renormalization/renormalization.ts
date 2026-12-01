@@ -180,7 +180,7 @@ export default experiment({
   title:
     'the effective field parameters measured on a small slice match those of a much larger field',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L3',
   paper: true,
   run() {

@@ -120,7 +120,7 @@ export default experiment({
   title:
     "the working rule's held cluster sources a lump's 1/r, pass: with the drift cost and the fermion sign and the cluster placed in one frame (E-SPN-0104), its 3 units stay within R90 3 over 64 beats under the working split meeting and under the keep meeting alike, the rule's energy excess equals the ring form's to 4e-16 with the vacuum untouched, and E-GRV-0090's static depth of that source reads 0.95 to 1.00 of the same-energy point lump's at r = 2 .. 6, k 0.03072 against 0.03241, core 2; E-GRV-0110's spreading source is refused again (0.37 to 0.90, k 0.0151); the held source equals the stand-in's packet to five places, so this closes the chain on the working rule rather than adding an independent source",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

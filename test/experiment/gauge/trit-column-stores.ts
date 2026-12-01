@@ -267,7 +267,7 @@ export default experiment({
   title:
     "whether the cold weave's integer stores can be column sums of trits: their range fits a small column, but they live on bulk slots, whose depth fiber belongs to other docks, and reading them as stacks of the column's own vibes breaks charge or the energy count",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

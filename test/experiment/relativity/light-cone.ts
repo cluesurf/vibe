@@ -9,7 +9,7 @@ export default experiment({
   code: 'E-RLT-0014',
   title: 'Ballistic z = 1 light cone on the cubic cusp',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

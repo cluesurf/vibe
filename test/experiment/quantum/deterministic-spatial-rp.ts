@@ -99,7 +99,7 @@ export default experiment({
   title:
     'the deterministic field is long-range and reflection-positive',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

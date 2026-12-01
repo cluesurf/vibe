@@ -92,7 +92,7 @@ export default experiment({
   title:
     'genuine Poisson statistics give V^-0.5, adopted scaling matches the observed order of magnitude',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

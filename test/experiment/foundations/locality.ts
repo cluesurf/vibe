@@ -91,7 +91,7 @@ export default experiment({
   title:
     'the Pauli locality profile of a reversible Hamiltonian, validated by a provable control',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

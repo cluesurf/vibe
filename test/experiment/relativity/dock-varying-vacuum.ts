@@ -211,7 +211,7 @@ export default experiment({
   title:
     "a living vacuum that breaks W(F4) dock by dock and forces isotropic husk transport exists, fail on its wake: only the full 12 lines are a 4-design, so isotropy needs every line equally; no forcing group lets every dock store a line (every one of the 48 found holds -1 and a vector-free order-3 element, whose image fixes a dock of every periodic cell); the least cell is 16 docks and carries the HUB pattern (a line on every midpoint of the doubled lattice, (Z) by pairs, line pattern kept by all 1,152); no translation-invariant orientation keeps Q8 and no lift of W(F4) orients it, but an orientation of period 4 D4 keeps 576 elements (the short reflections, no long one), which force the husk scalars through k^4 and the shear at leading order; it runs with period 6 and no veto, its cell-averaged transport is 4.00, 4.09, 4.02 and 2.02, but a lone love wakes 8,896 trits per period on side 8 against the one-line vacuum's 210, since every hub holds 24 vacuum vibes at beat 1; no such vacuum fits the battery's odd boxes except the full one, which melts",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

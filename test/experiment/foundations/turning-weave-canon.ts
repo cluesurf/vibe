@@ -42,7 +42,7 @@ export default experiment({
   title:
     'the canon carries to the palindromic turning weave: the offset-slab response to one, two and three separated defects is exactly proportional (the counting-weight, step-not-weight law of the substrate detector), and the Sakharov mechanism holds with the total tone sum exactly zero at every beat of every quench, every per-line charge quantized in whole side-cubed sheets, and a persistent settled asymmetry generated from the exactly symmetric empty state, now spread across lines on the schedule rather than confined to one fixed couple, the universality of the interaction made visible in the baryogenesis channel',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

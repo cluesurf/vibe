@@ -89,7 +89,7 @@ export default experiment({
   title:
     'more goal-directed effort gives a better determined outcome and zero effort a worse one, so it does not happen anyway',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

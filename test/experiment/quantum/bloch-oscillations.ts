@@ -42,7 +42,7 @@ export default experiment({
   title:
     'Bloch oscillations from the coined Dirac walk model: a constant force makes the centroid oscillate at the Bloch frequency omega_B = F (measured ratio within six percent of one across forces 0.05 to 0.3) with amplitude times force a constant band width, while a zero force shows no oscillation',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

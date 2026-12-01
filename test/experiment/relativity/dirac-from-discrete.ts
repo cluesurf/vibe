@@ -70,7 +70,7 @@ export default experiment({
   title:
     'the discrete walk dispersion measured by DFT, massless light cone and massive Dirac',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

@@ -146,7 +146,7 @@ export default experiment({
   title:
     "the fear beat read in each token's own frame, U' = T (SWAP U) T^dagger with T the displacements to the two tokens' own points: gauge covariant with no phase, equal to the model's beat wherever the points coincide, and on live links it keeps the role's fermion number at every meeting while still making and spending fear, so an exactly conserved fermion number costs one choice, a meeting read in the tokens' own frames",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

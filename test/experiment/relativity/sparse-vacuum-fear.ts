@@ -255,7 +255,7 @@ export default experiment({
   title:
     "fear in the sparse living vacuum, pass: on the one-line vacuum every vacuum token stays on its line and the state repeats every 6 beats (0 of 1,296 meetings off the line), so a unit's own two tokens meet 160 times in 480 beats through 3 wholes with no fear (the love-fear kernel squared each period, cube the identity), but two NEIGHBORING units' tokens (sharing a dock one beat after the making) meet once a period through a conjugated kernel, still 3 wholes, and already carry fear (share 0.271); the ring of the two units' four tokens meets 480 times through 320 distinct wholes, stays pure, and holds a steady fear share of 0.43 from the first 48 beats (0.429 to 0.432 in every window; none with the fear beat off); a passing lone love gives dock 0's own pair fear (share up to 0.306) and breaks its cycle (11 meetings in 480 beats)",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

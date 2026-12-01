@@ -114,7 +114,7 @@ export default experiment({
   title:
     'the bullet-cluster separation mechanism on the gas: a single directed cloud is exactly collisionless (beam survival 1, the momentum knit never self-scatters a co-moving stream), counter-launched clouds lose beam monotonically with density (0.83 at four percent fill down to 0.61 at ninety, the diffuse-halo versus shocked-gas regimes, saturation by re-rotation reported), so a two-density object separates in a crossing exactly as the bullet cluster shows, with the dark matter identity and the rotation curves still the open half of the row',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

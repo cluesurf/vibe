@@ -104,7 +104,7 @@ export default experiment({
   title:
     'the wire-polarization law: the palindrome pairing sets which wall orientations a traveller couples to, measured on all four axes for the cross-plane knit (responses 102 and 88 at the two axes inside its wire plane, support EXACTLY one at every beat at the two axes outside it while crossing those walls repeatedly), so wake-free transmission and selective detection coexist in one knit for the first time with a perfect one-against-a-hundred orientation contrast plus offset selectivity inside the coupled orientation (160 against 102), the canonical same-plane pairing is the degenerate everything-coupled case that made the family look rigid, and the polarized knit keeps exact echo, superposition, and its CPT conjugation, leaving in-flight phase rotation as the one unsupplied ingredient',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -67,7 +67,7 @@ export default experiment({
   title:
     "the fear beat ported to the cold quaternion knit, a meeting being a move that changes a footprint holding exactly two vibes, fail at the default integer link start (E-MTH-0027), and pass on 11 of 17 starts of E-MTH-0028's family: 0 sign flips, pure, under a third fear, exact reversal, interference 1/3, 1/3, 1, CHSH 2.55 on every start; each of the 6 failing starts is one where the searched love-fear pair makes no fear, so the frame gate's control (the swap phase at love-fear meetings) reads 0 and the frame gate fails, uninformative rather than a failure; at the default start the storage gate also fails because the grower found is a love-fear pair (charge 0), a search artifact: the like pair (1, 17) stores with 0 mismatches there",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

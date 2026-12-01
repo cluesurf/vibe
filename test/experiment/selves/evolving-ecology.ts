@@ -151,7 +151,7 @@ export default experiment({
   title:
     'a population of planning agents evolves better problem-solving and adapts its foresight',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

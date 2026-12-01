@@ -165,7 +165,7 @@ export default experiment({
   title:
     "clean emission into the massless quantum light: a STAND-IN atom beside a closed strip of 512 husk squares, run by the two-quantum restriction of the atom-light rule, decays exponentially at the golden-rule rate, where the open ladder's cutoff leaves the same atom no channel at all",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

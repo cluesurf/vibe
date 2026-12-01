@@ -79,7 +79,7 @@ export default experiment({
   title:
     'a density bump in the momentum-conserving gas radiates a ballistic pulse with one well-defined sound speed near 1/sqrt(2), while the pinning pair table leaves the bump frozen',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

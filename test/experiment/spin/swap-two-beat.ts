@@ -328,7 +328,7 @@ export default experiment({
   title:
     'no covariant two-beat schedule (of any period) closes the flat-band channel for a light composite, fail (F3, F4): the cycle is exactly T G2 T^dag G1, so the band sum keeps a constant term and every projector rest phase is free, but the singlet partner D rests in the irreducible vector Pi4, pinning three transverse states at D rest in every covariant schedule, and by the 4-design identity their only first-order partner Pi9 carries them at most sqrt(2/3) of the longitudinal speed, so S + transverse reaches the threshold (proved for far sectors and for one common speed, 8,192 of 8,192 continuum cluster points and 314 of 314 R-keeping lattice schedules at m 0.190126 open); the exact candidate (ring mixer, then mixer plus odd-octet phase, Z[w][1/42]) keeps gamma to 1e-11, R = tan m/m to 1e-12, isotropy to 1e-12, every speed under c* and the vacuum exact, and lifts 7 flats into the safe window while 14 stay at D rest; the one-beat schedule reproduces E-SPN-0143 bit for bit; the next escape is a spinor (Clifford) partner space, which an ideal Dirac multiplet shows passes the census',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

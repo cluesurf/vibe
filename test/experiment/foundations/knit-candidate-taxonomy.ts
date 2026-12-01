@@ -266,7 +266,7 @@ export default experiment({
   title:
     'the knit-candidate taxonomy from the thousand-rule hunt: the jewel (the committed charge table everywhere plus one swap clause) is a clean orbiting quasiparticle with exact echo, exact unions, support at most 2 at exactly sqrt 3, for which a one-beat-offset domain is a MIRROR (bounces, support at most 4, phases unchanged) and a two-beat-offset domain a DETECTOR (amplifies past sixty cells), while the park rule remains the only measured TRANSMITTER whose recoherent phase rotates by one clock unit on crossing, so motion, recoherence, mirrors, detectors and rotation all exist exactly and no rule yet unites transmission-with-rotation and wake-freedom',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

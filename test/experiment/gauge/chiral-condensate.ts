@@ -120,7 +120,7 @@ export default experiment({
   title:
     'quenched SU(3) breaks chiral symmetry below T_c (the condensate survives the chiral limit) and restores it above T_c at the same coupling (the condensate goes to zero with the quark mass)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

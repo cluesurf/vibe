@@ -96,7 +96,7 @@ export default experiment({
   title:
     'run from a seed, the rule preserves a seed-anchored spacelike correlation but manufactures none from a local seed, the superdeterminism picture from the actual dynamics',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

@@ -53,7 +53,7 @@ export default experiment({
   title:
     'the single measurement outcome is determinism (a one-sided drain settles a definite reproducible record), but SELECTION among symmetric alternatives is not provided by the reversible rule (symmetric drains hold the pointer at exactly zero, on the homogeneous ensemble and on a structured dynamically mirror-symmetric state, and a microscopic seed is not amplified), the same no-spontaneous-breaking obstruction as the three generations',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: true,
   run() {

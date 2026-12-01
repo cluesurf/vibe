@@ -51,7 +51,7 @@ export default experiment({
   title:
     'net-positive DETERMINISTIC birth gives emergent expansion (static control at q=0)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L3',
   paper: true,
   scales: true,

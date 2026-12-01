@@ -103,7 +103,7 @@ export default experiment({
   title:
     "charge is counted in whole vibes on every beat, locally, on the husk: the trit light with the hop gas keeps Gauss and the husk continuity dQ + div J = 0 on every beat of 17 starts, the adopted pair creation (the returned-neutral store) keeps every dock's charge through every collision and moves charge only across husk links on all 17 link starts, and the flux-store string keeps Gauss mod 3 on every register state, so the rishon charge (love - fear) / 3 is whole exactly on regions whose boundary carries no center flux, while the center flux cannot see three loves; every planted defect is caught",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

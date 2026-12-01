@@ -82,7 +82,7 @@ export default experiment({
   title:
     'Derrick scaling needs a Skyrme term in 3D and only a direction field carries winding',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

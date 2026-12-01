@@ -40,7 +40,7 @@ export default experiment({
   title:
     'on a genuine {7,3} hyperbolic tessellation the shared past is exponential in bulk distance and the bulk distance is logarithmic in physical distance, composing to a power law in physical distance, so E-QTM-0034 is not a tree artifact',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

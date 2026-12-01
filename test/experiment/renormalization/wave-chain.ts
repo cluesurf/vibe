@@ -108,7 +108,7 @@ export default experiment({
   title:
     'the wave equation commutes up the coarse-graining tower with an invariant speed',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

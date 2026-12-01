@@ -268,7 +268,7 @@ export default experiment({
   title:
     'the drift cost alone, with no contact at a full dock, binds a love-fear meson that widens as N^(1/3) and whose inertia goes to its energy, fail on the trio route and on the lightest meson: the meson (no meeting, string only) is held at every D 3 to 30 at n = 1, its mean span 0.679 to 1.484 with ln-ln slope 0.361 against the 1/3 derived, and R = (m*/E_rest)/(tan m/m) falls 1.186 to 1.018; at fine n = 2 it is held at D 20 and 30 with R 1.010 and 1.008, at n = 4 at no D up to 30; the string-only trio (contact unit 4, exactly free fermions, a Slater check to 6e-15) is held at D 4 and 5 but not 3 (tail 2.2e-2), its span 2.33 to 2.48 set by Pauli, R 1.123 to 1.078; E-SPN-0111 reproduced, and with no cost nothing is held',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

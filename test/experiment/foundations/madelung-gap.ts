@@ -239,7 +239,7 @@ export default experiment({
   title:
     'the Madelung gap of the rule, measured: the coined walk obeys the quantum current-phase law (chirality current tracks rho times the phase gradient with coefficient 1/tan mass, r squared above 0.9, norm exact), while the growing charge-rule gas holds a nonzero phase difference across its clock-domain wall with the coarse density exactly static, phase gradients with zero current, so the coupling a Madelung (Chronoflux-style) quantum needs is the exact thing the five base things do not supply',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

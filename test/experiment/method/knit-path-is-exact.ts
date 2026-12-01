@@ -140,7 +140,7 @@ export default experiment({
   title:
     "the committed knit's path, construction and starts included, holds no continuity: the D4 roots and box in integers (half-integers doubled, the basis inverted by its integer adjugate), an integer Weyl start of the grid moves, the divisions as integer quotients, and the E-MTH-0025 scanner finds 0 offenses on the path with a planted control",
   category: 'method',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

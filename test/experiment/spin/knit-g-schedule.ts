@@ -216,7 +216,7 @@ export default experiment({
   title:
     "g = 2 on the knit's own schedule, fail as predicted (not derived): the adopted knit copies all 24 roots in one permutation per beat, steered by the slot, so its copies commute and T = 0 holds trivially, but the spin never enters the band (spectator symbols commute with sigma exactly) and a lone vibe keeps its slot on 294,912 of 294,912 docks (no coin: a massless line mover whose census word is a bowl in no plane); a spin-steered copy cannot be simultaneous (the locked generators anticommute), and read with its order averaged the one-beat x, y, z copy is the Dirac square root at period one (T = 0, g = 2) while all 6 sequential orders are saddles; the role decides which vacuum member a lone vibe meets (up to 6 histories from 9 role points) but never its line, on 17 of 17 starts; the lazy root token also copies in one permutation, so laziness does not change T",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

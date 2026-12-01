@@ -154,7 +154,7 @@ export default experiment({
   title:
     'dynamical quarks break the string: with quarks the Polyakov loop is real, nonzero and independent of the volume, and the quark determinant weights the center sectors of SU(3) unequally, where the pure gauge theory gives zero and exact degeneracy',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -17,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: (``, `Keys 7–8`, `Atoms/H₂`): Loophole-Free Open-Line Bell Routing, Dressed Vacuum Area-Law Entanglement, Quantum Darwinism, and Ab Initio Atomic / `H₂` Chemistry
@@ -771,45 +772,6 @@ private theorem bv_abs_prod_le_pow (c : ℝ) (hc : 0 ≤ c) :
     have hComm : c * c ^ m = c ^ m * c := by ring
     linarith
 
-private theorem bv_bernoulli (t : ℝ) (ht : 0 ≤ t) (n : ℕ) :
-    1 + (n : ℝ) * t ≤ (1 + t) ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    push_cast
-    rw [pow_succ]
-    have hm : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hMul : (1 + (m : ℝ) * t) * (1 + t) ≤ (1 + t) ^ m * (1 + t) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    nlinarith [mul_nonneg hm (sq_nonneg t)]
-
-private theorem bv_inv_mul_pow (q : ℝ) (hq : q ≠ 0) (n : ℕ) :
-    (1 / q) ^ n * q ^ n = 1 := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    rw [pow_succ, pow_succ]
-    have hqInv : (1 / q) * q = 1 := one_div_mul_cancel hq
-    calc
-      (1 / q) ^ m * (1 / q) * (q ^ m * q) = ((1 / q) ^ m * q ^ m) * ((1 / q) * q) := by ring
-      _ = 1 * 1 := by rw [ih, hqInv]
-      _ = 1 := by ring
-
-private theorem bv_pow_antitone {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {m n : ℕ} (hmn : m ≤ n) :
-    q ^ n ≤ q ^ m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  induction k with
-  | zero =>
-    simp
-  | succ r ih =>
-    rw [← Nat.add_assoc, pow_succ]
-    have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
-    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
-    linarith
-
 /-- Headline 4 (`B-17` Quantum Darwinism Redundancy Monotonicity & Einselection Suppression):
  1. **Global Pure-State Complementarity**: when `|Ψ_{SE}⟩` is pure (`S(S F) = S(Fᶜ)` and
  `S(S Fᶜ) = S(F)`), `I(S : F) + I(S : Fᶜ) = 2 H(S)`.
@@ -882,9 +844,9 @@ theorem thm_bv_quantum_darwinism_redundancy :
           nlinarith
         have hBern : 1 + (N : ℝ) * t ≤ (1 / c) ^ N := by
           rw [← h1pt]
-          exact bv_bernoulli t (le_of_lt htPos) N
+          exact Vibe.Base.LA.bernoulli_add_real t (by linarith) N
         have hCnPos : 0 < c ^ N := pow_pos hcPos N
-        have hProd : (1 / c) ^ N * c ^ N = 1 := bv_inv_mul_pow c hcNe N
+        have hProd : (1 / c) ^ N * c ^ N = 1 := Vibe.Base.LA.inv_mul_pow_real c hcNe N
         have hHalfLt : (1 / 2 : ℝ) < ε * (1 / c) ^ N := by nlinarith
         have hMul := mul_lt_mul_of_pos_left hHalfLt hCnPos
         have hRhs : c ^ N * (ε * (1 / c) ^ N) = ε := by
@@ -895,7 +857,7 @@ theorem thm_bv_quantum_darwinism_redundancy :
         have hLhs : c ^ N * (1 / 2 : ℝ) = (1 / 2 : ℝ) * c ^ N := by ring
         linarith
       · refine ⟨1, fun N hN => ?_⟩
-        have hPow : c ^ N ≤ c ^ 1 := bv_pow_antitone hc0 (le_of_lt hc1) hN
+        have hPow : c ^ N ≤ c ^ 1 := Vibe.Base.LA.pow_antitone_exp_real hc0 (le_of_lt hc1) hN
         have hC1 : c ^ 1 = 0 := by rw [← hcZero]; ring
         have hCn0 : c ^ N = 0 := le_antisymm (hC1 ▸ hPow) (pow_nonneg hc0 N)
         rw [hCn0, mul_zero]

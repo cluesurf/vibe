@@ -166,7 +166,7 @@ export default experiment({
   title:
     'small wounds heal, whole-cell flips persist, body stays intact',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

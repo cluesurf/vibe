@@ -116,7 +116,7 @@ export default experiment({
   title:
     'triples on a triangle, spin: the whole turn of a triple on its triangle lifts through the 2T torsor to +1 on all 32 triangles, the -1 appears only on the turns that also carry the triangle to its antitriangle, the SO(4) lifts split by the orthogonal angle, and no knit keeps any triangle turn as a symmetry, so a triple carries no double cover',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

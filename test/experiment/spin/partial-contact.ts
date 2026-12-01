@@ -87,7 +87,7 @@ export default experiment({
   title:
     "a partial contact that never turns a vacuum line keeps the vacuum and quiets matter at every density, but takes away all reach across lines, pass: on two full-key paths (side 16, 64 beats) it leaves the vacuum's history exactly as 'pass' does (0 trits over 24 beats), no momentum break on any run, 8, 16, 32 and 64 pairs hold wakes of about 141, 282, 495 and 1,120 (about 18 a pair) where 'pass' scrambles 32 pairs to about 495,000, and 0 lines off the seeds for every seed where 'pass' takes the 6+8 pair to 10; so the reach across lines under 'pass' was K turning the vacuum's own lines; the old key reproduces the probe (717, 2, 486,238)",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

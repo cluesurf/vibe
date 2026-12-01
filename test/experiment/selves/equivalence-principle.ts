@@ -32,7 +32,7 @@ export default experiment({
   title:
     'a self sources gravity in proportion to its mass and falls universally, the equivalence principle on the substrate',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -106,7 +106,7 @@ export default experiment({
   title:
     'field to particle and particle to composite rungs commute as the kind of variable changes',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

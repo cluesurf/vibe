@@ -312,7 +312,7 @@ export default experiment({
   title:
     "a unit of energy line dragged by every vibe the stream takes keeps Gauss's law for the rule's energy exact on every dock and beat with nothing placed after beat 0, but nothing bounds the lines, fail on E2: 0 off on sides 8 and 16 (a store counted once is off 1.4 and 11.6 million times), the runs are the registered keyed path bit for bit and reverse exactly with their lines, and the vacuum's lines stay a trit and return to zero every few beats (husk flux 16 and 32 in both halves), but a seeded love+fear pair's lines reach 13 on side 8 in 512 beats and 8 on side 16 in 256, growing as about t^0.45, because Gauss fixes only their divergence: the pair's wake winds 4.4 to 9.9 units around its mesh lines, a circulation the coin walks and nothing in the rule returns",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

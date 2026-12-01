@@ -39,7 +39,7 @@ export default experiment({
   title:
     'the committed reversible knit rule on the {3,4,3,4} 24-cell is computationally universal',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

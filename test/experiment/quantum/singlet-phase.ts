@@ -209,7 +209,7 @@ export default experiment({
   title:
     'the color-respecting gate for a love meeting a fear is the singlet phase: in whole thirds, with fears, it keeps love minus fear of the two role points in every configuration where the swap phase does not, and a love-fear whole needs no fear at all; no color-respecting meeting of any angle can make or unmake a whole, of two roles or of three, and only the holonomy of the links between meetings can',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

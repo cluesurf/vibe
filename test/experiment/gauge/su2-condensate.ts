@@ -51,7 +51,7 @@ export default experiment({
   title:
     'a chiral condensate in a non-abelian SU(2) gauge field with an antiperiodic fermion: the free overlap has no near-zero mode, and the near-zero density exceeds it with the field',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

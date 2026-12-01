@@ -110,7 +110,7 @@ export default experiment({
   title:
     'the spinor g-factor is measured as 2 from the Dirac Landau spectrum, not assumed',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

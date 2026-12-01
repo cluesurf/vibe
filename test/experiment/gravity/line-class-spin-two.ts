@@ -645,7 +645,7 @@ export default experiment({
   title:
     "one depth per line class carries spin 2 at the symbol level, pass at L1 with two assumptions: the 12 class spans fix all 6 h_ij (rank 6; the 6 extras are 3 depth tilts, e_i + e4 against e_i - e4, and 3 axis-diagonal mismatches), and linearized general relativity on them (central symbol sin p, range 2, Hamiltonian and momentum constraints held, extras held) has exactly 2 TT modes at omega / c k 0.9996 .. 0.9999 at k = 0.05, the c^2 limit equal along axis, face and body to 2e-9, vector and longitudinal modes exact gauge zeros, the trace mode at c only off the constraint surface, and a static source with gamma 1 to 2e-14, one span on all 12 classes and Psi within 6e-4 of the scalar depth; the per-class husk operator alone fails S2 (4 non-TT metric modes and 6 extras at c), the husk operator in place of |q|^2 breaks the gauge identity at p^4 (a vector mode at 0.025 c, no consistent static field), unheld extras add 6 modes at c, and the husk is not simplicial (both diagonals on every face), so this is not Regge's action",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L1',
   paper: false,
   run() {

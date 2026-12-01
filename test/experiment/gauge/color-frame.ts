@@ -55,7 +55,7 @@ export default experiment({
   title:
     'geometric color has one global frame and no local one: rotating the color of half the box is invisible on the triality weave vacuum and a visible wall on the committed rule vacuum, and visible for every rule on a dense background, and the cells a color triality fixes are a thin sheet',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

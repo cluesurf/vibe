@@ -917,7 +917,7 @@ export default experiment({
   title:
     "light in the knit's U(1) link sector: the leapfrog of Z_8192 angles and integer flux carries a massless transverse wave on the D4 box (the bulk substrate, not physical space), 3 polarizations in the bulk substrate with the longitudinal one pinned by Gauss's law, at the speed the renormalized coupling predicts and isotropic through order k^4, a Coulomb phase whose Wilson loops are the free photon's, lost at a beta = K N / (2 pi T) shared across K and N, and a static love and fear whose flux relaxes to the Coulomb field of the four-dimensional bulk substrate, not a string",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

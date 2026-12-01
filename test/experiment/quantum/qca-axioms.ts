@@ -254,7 +254,7 @@ export default experiment({
   title:
     'explores whether the superposed rule is a quantum cellular automaton, pass on the flat D4 box: exactly unitary on 5,907 starts, a strict cone of one dock a beat, homogeneous and isotropic under all of W(F4) on trivial links; on the committed link field only covariant (52 of 52), with no gauge carrying the field onto any of its 52 images',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

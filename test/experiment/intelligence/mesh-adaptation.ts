@@ -727,7 +727,7 @@ export default experiment({
   title:
     'intelligence level 6, slice 2: selection with two-trit scores on the line, the selector census on matched coset tilings, and whether a selected content can steer a later proposal (adaptation to past grades) per cell class, with the alphabet bound, the pinned-content lemma, the select-or-steer lemma for species cells and independent replays',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

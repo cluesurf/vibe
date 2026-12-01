@@ -200,7 +200,7 @@ export default experiment({
   title:
     "the frame mixer G lifted to a frame's whole occupation (the knit's fermion statistics), fail on two mis-stated clauses (L4, L5), the substance as derived: Gamma(G) = (-1)^(N_u), on n vibes keep (4 - n)/4 or one vibe to one empty frame slot with -1/4 and the fermion sign, every exterior power of G (38,607 minors), an involution, covariant under the signed W(F4) action on 2,325 dock occupations (the unsigned action fails on 1,151 elements); it keeps charge, count, C and the stores; it is unitary and covariant only on frames of one content (with a love and a fear: carrying the content is not unitary, largest overlap 2/16; a love and a fear field put 3/32 on one slot; by rank unitary but not covariant), so the vacuum's love-and-fear frames are left alone; of the 180 line-mixing ring unitaries 0 fix a full line, any frame of 1 to 7 vibes, or a love-and-fear line pair: no mixer leaves the vacuum untouched and still mixes",
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

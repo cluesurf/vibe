@@ -50,7 +50,7 @@ export default experiment({
   code: 'E-FRC-0322',
   title: 'Cold-vacuum T = 0 quantum unitary Z_3-center confinement in Sigma(648)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

@@ -39,7 +39,7 @@ export default experiment({
   title:
     "zitterbewegung from the coined Dirac walk model: a massive walk's chirality trembles at exactly twice the mass (the frequency measured off the walk is within three percent of 2 mass at every mass and doubles when the mass doubles), while a massless walk does not tremble at all",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

@@ -53,7 +53,7 @@ export default experiment({
   title:
     'the measured shared past sets a critical separation for the quantum value, smaller on the curved substrate, and the violation is contingent on settings aligned with the shared past',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

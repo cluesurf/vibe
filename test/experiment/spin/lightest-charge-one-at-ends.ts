@@ -477,7 +477,7 @@ export default experiment({
   title:
     "the lightest bound charge-one state with the string held at its ends, a STAND-IN on locked tokens on a husk line, fail: with each token's own column as its reel and nothing read past one link, three loves stay the lightest charge-one state and the line sector stays closed (N = 3, 2 pi sign -1), but the reel is a flavor that lifts Pauli's lock on the role, three loves share a dock, and the lightest level is not the natural spin one half (E-SPN-0077's result is lost), and it travels slower",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

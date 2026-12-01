@@ -217,7 +217,7 @@ export default experiment({
   title:
     'the E . B wall pump of the register rule is quantized, pass: member number moves +4 per loop on one wall and -4 on the other under five deformations that keep the bulk gap open (a Wilson unit with rest mass 0.48 in place of 0.76, flux 1/9 in place of 1/15, another loop through the magnetic zone, depth 16 in place of 12, the wall moved off center), each count certified complete with eigen residuals at most 5.9e-12, and it drops to 0 on both walls when the Wilson unit is moved past the exact ring unit where the bulk gap closes at rest, so the count is an index of the bulk and changes only where the gap closes; it is one-body and not yet a Hall conductance',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

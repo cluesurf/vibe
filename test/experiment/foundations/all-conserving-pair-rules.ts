@@ -55,7 +55,7 @@ export default experiment({
   title:
     'all 24 reversible charge-conserving per-line pair rules, enumerated: exactly 8 have a period-3 vacuum and every one of those cancels in the Z_3 amplitude, the 16 with period-2 or fixed vacuums never cancel, every clocked rule admits a tone birth only in its one empty beat, and the committed charge rule is one of the eight, so the cancelling vacuum clock is equivalent to the charge-zero class being a 3-cycle and the one-phase birth restriction is universal in the rule class',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

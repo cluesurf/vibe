@@ -82,7 +82,7 @@ export default experiment({
   title:
     "the frame change of four batteries fixed to carry the comoving own points, partial (the swap-phase control): at four frames the fixed and old frame changes agree on every gate and every non-frame metric (32 runs), and every frame gate holds under both (0 matter and vacuum mismatches, so E-RLT-0082's 3,670 was specific to its golden start); the fix moves only the control, 465 -> 0 at the battery's own frame on E-RLT-0075, 0079 and 0082, while at the other frames it reads 1,767 (twice) or 0 under both: the control is start-sensitive, and the three experiments go fail -> partial on their control gate alone",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

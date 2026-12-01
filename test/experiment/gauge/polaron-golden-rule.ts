@@ -91,7 +91,7 @@ export default experiment({
   title:
     'clean emission into the massless light in the polaron frame: a STAND-IN atom beside a closed strip of 512 husk squares, two-quantum restriction in the Silbey-Harris frame, decays exponentially at the Debye-Waller-corrected golden rule with its norm held; and the split, the coupling and the column depth tie in alpha = 1 / (2 N sqrt rho), with coupling times Planck capacity the same at every depth',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

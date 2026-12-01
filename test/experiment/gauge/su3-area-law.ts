@@ -109,7 +109,7 @@ export default experiment({
   title:
     '4D SU(3) gluons confine: the Creutz ratio levels off into a string tension at beta 5.7, while the U(1) photon and weakly coupled SU(3) in the same box fall off like a Coulomb force',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

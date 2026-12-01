@@ -38,7 +38,7 @@ export default experiment({
   title:
     'mass is zitterbewegung: the dressed species bare-slot band rides within twenty percent of light speed at every wavevector while the same species composite transport drifts at twenty-seven percent of it, so the bare quantum always moves on the cone and effective mass is the dressing cloud continually redirecting it, with the massless control reading exactly light speed at share one point zero zero (the clean-instrument proof) and the heavy species honestly reported as showing no single clean core band at this resolution',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

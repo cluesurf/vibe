@@ -51,7 +51,7 @@ export default experiment({
   title:
     'the Maxwell operator is derived from the Wilson gauge action in the small-field limit',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

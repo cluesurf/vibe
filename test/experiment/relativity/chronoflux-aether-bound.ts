@@ -28,7 +28,7 @@ export default experiment({
   title:
     "the gravitational-wave speed bound applied to the withdrawn Chronoflux action through its Einstein-aether correspondence: the spin-2 speed 1/(1 - alpha_1) with the GW170817 bound |s - 1| < 3e-15 pins |alpha_1| below 6e-15, excluding the order-one values the corpus's flow sector uses by fifteen orders of magnitude, with the alpha_1 = 0 limit exact as the control",
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

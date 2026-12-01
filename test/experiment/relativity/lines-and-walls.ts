@@ -67,7 +67,7 @@ export default experiment({
   title:
     "line components and walls on the hub vacuum under the bounce collisions, fail on walls as predicted: keeping the lone wake FORCES 12 vacuum line components (a theorem: every dock with full lines and at most one single keeps its lines under L and B, 0 of 53,248 exhaustive occupations cross, K 48,960; the vacuum never holds a single, 0 of 98,304 dock-beats; one seed touches 0 trits off its line against K's 2,223,551), while matter-matter meetings already reconnect the lines under L (160 of 264 two-seed pairs reach other lines, 1 component), so no rule change is needed there and the one-seed gate cannot see it; walls do not form under L, B or K alike (excitation 39,000 to 42,000 trits on 68 to 79 percent of docks, no period, four anchors), and the gate is unpassable on this vacuum by any vacuum-keeping rule because the ideal wall itself is not whole sheets (23,328 to 31,104 trits)",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

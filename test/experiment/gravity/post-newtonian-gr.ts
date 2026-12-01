@@ -27,7 +27,7 @@ export default experiment({
   title:
     'Post-Newtonian General Relativity on the {3,4,3,4} 1/N_D^2 warped cusp metric: gravitational redshift, Eddington 2x light bending (null rays + live 2D unitary optical wavepacket), Shapiro delay, and relativistic perihelion precession',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

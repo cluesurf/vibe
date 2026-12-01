@@ -188,7 +188,7 @@ export default experiment({
   title:
     "the working vacuum with G does not set a depth by content, it scrambles: fail on P1, P2 and P4: a lump of 1, 3 or 24 open vibes placed in E-SPN-0095's vacuum (side 8, Born path, read over beats 48 .. 143, 17 starts that agree bit for bit) knocks the whole box off its 12-beat orbit and holds 3,105, 3,103 and 3,129 more occupied slots than the control (of 19,712), the same for every content; the shell profile about the lump (about 15, 3, 7.4, 5.3, 6.6, 6.0, 4.5 at r = 0 .. 6) moves more when the lump moves between the eight parity classes (39 to 45 at r = 0, 1.0 to 16 beyond) than its own size, so it is the vacuum's layout, not a field of the lump; a + k/r gives k = -3.22 (shallower near content) with residual 9.2 against flat 14.3, power 5.2, Yukawa 4.7; made and unmade balance; love and fear agree within the spread (charge-blind); with G off a lone vibe changes only its lines' 8 columns, but three in one dock reach 39 columns off their lines and 24 scramble the box as G does; the implied depth per unit content (-2.61, -0.93, -0.134, falling as 1 / M) is no coupling, against the radion's needed 172 and 344 times 1 / (24 pi) for Newton's 1 and general relativity's 2",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

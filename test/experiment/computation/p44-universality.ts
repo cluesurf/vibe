@@ -197,7 +197,7 @@ export default experiment({
   title:
     'the rule is functionally complete and runs gates on the live dynamics',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -124,7 +124,7 @@ export default experiment({
   title:
     'the acoustic-peak mechanism on the gas: density perturbations of every wavenumber ring as standing waves whose null times give omega = c_s k with the fitted speed within ten percent of the measured 1 over root 2 mode by mode (the k c_s t = n pi peak condition), the rebound weakens monotonically with k (the Silk damping analog that caps high peaks), and the free-streaming control wraps at fitted speed one half instead (the ringing is collisional sound, not kinematics), so the standing-wave and damping ingredients of the CMB peak structure exist on the model with the gravitational potentials and a decoupling epoch still open',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

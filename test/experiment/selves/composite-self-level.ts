@@ -42,7 +42,7 @@ export default experiment({
   title:
     'a captured composite has the metastable slow mode the self-level needs, a dispersing packet does not',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

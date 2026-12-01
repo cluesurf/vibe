@@ -259,7 +259,7 @@ export default experiment({
   title:
     "a Coulomb-bound pair driven by the light, fail on the first-order threshold gate: E-SPN-0155's heavy love-fear pair, the coupling the shift of its relative momentum, ionizes at first order above its binding energy with the rate growing as the field's intensity (doubling A0 gives 3.99), but at 0.8 E_b it also loses norm at first order, 0.06 of the above-threshold rate, which the derivation did not allow (it counted only the continuum; the bound-bound lines at (1 - 1/n^2) E_b are the candidate); a static stand-in pair in a uniform field",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

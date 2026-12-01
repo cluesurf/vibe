@@ -277,7 +277,7 @@ export default experiment({
   title:
     "the folded round robin fails the acceptance battery: it keeps reversal, charge, CPT, superposition, walls and local color, but a lone tone's disturbance grows from about 100 slots to 15,000 on side 7 in four periods (the committed knit 1,204, the color turn weave 319) and its line graph splits into 3 and 4 components; steering then fills the box, lone steering loses CPT on a full box with the flux evolving, and line steering keeps it but loses superposition",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

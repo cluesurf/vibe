@@ -237,7 +237,7 @@ export default experiment({
   title:
     "explores whether the light register pair's extra quartic fades as the pair grows at fixed member mass (m 0.284, a_B 12 to 16), against pre-registered laws for a lattice artifact (1 / a_B, 1 / a_B^2) and a persistent excess: pending, the run is on the work droplet",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

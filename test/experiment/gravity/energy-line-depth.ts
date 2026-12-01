@@ -110,7 +110,7 @@ export default experiment({
   title:
     "the rule's own dragged energy lines do not carry a lump's depth, fail on D2 and D3: around a seeded love+fear pair (side 16, four full-key paths of 512 beats) husk Gauss holds exactly (0 off), but 99.7 percent of the time-averaged flux is circulation, and its divergence-fixed part gives a depth 0.24 to 0.57 of the placed lump's at r = 2 .. 6 (1/r fit k 0.0100 against 0.0203) and the WRONG sign at the lump (-0.039 against +0.102), missing the placed field by 3.0 times its size, because the pair does not stay where it was put: it takes energy away from its own column (time-averaged Delta e -1.18 there, +0.16 a column at r = 1) and its 2 units are spread over the box; the control (a placed lump moved 4 columns) misses by 0.62, so the gate could tell",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

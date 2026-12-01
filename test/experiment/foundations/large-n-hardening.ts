@@ -138,7 +138,7 @@ export default experiment({
   title:
     'the sampled dimension estimator matches exact and sharpens at large N',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

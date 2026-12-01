@@ -691,7 +691,7 @@ export default experiment({
   title:
     "the working vacuum's like pair never runs one of the 108 words that reach Tsirelson's bound exactly, fail as predicted: over 17 starts and sides 4 and 8 (64 beats) its link moves between meetings alternate between two, 67 distinct three-meeting windows in all, and 0 match E-QTM-0133's list or its conjugate (the rule's meeting is w U^dagger), 0 reach Schmidt (1/2, 1/2, 0) from any of 144 stabilizer products, and the rule's knot, matched exactly by the word at 1,428 free beats, is never at (1/2, 1/2, 0), coming to 2.828403 on 5 of 34 runs; so the reach is approached, not run",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

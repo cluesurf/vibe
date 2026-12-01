@@ -1002,7 +1002,7 @@ export default experiment({
   title:
     "the conserved pleasure-pain count stays the favored pointer as C*'s environment grows to three holes, but the gap closes and superselection is not structural, partial: the count's superposition loses 1.28 to 4.33 times what a role superposition loses a beat over 14 cases (L = 2 and 4, 1 to 3 environment holes); in an environment spread over three role frames the ratio falls 1.59, 1.42, 1.28 on L = 2 as holes are added (1.63, 1.54 on L = 4), while an environment in one frame keeps it at 2.5 to 4.3 and dephases that frame's role basis most; a pleasure-to-pain superposition that also changes role keeps its coherence exactly when the environment's roles leave both kernels idle; one environment hole's roles hold 0.10 bit of the count's record, against 0.06 of log2 3 for the best role basis, a plateau on L = 4 but not on L = 2; the tone-blind control keeps the tone to 1.7e-13, the fear beat off moves nothing",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -123,7 +123,7 @@ export default experiment({
   title:
     "which groups can force an isotropic viscosity, and a cold knit on the best frozen-free group, fail at the default integer link start (E-MTH-0027) and on every one of E-MTH-0028's 17 starts: the bound holds exhaustively (of the 277 subgroups of W(F4) containing one of its 16 Sylow 3-subgroups, 5 force an isotropic viscosity, orders 288, 576 (three) and 1,152, and every one keeps all 12 line momenta once local color is exact, so a symmetry-forced isotropic viscosity moves no momentum between lines and viscosity isotropy on a color-local knit can only be emergent); the 15 frozen-free least-rank groups (orders 16 to 64) force rank-2 isotropy and no viscosity (commutant 5 to 13); the cold knit on the chosen group (order 16, 24 quads, 6 rotations) keeps its symmetry, CPT, reversal, every exact law and zero dressing, but its husk is not hydrodynamic (three shear orientations never decay), its cold vacuum stays still (no walls, 9 husk components against the committed knit's 1), and E-RLT-0055's quantum gates cannot be evaluated: no love-fear pair meets on its cold vacuum, on any start",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

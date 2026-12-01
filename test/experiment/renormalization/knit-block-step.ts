@@ -253,7 +253,7 @@ export default experiment({
   title:
     'one block step of the scatter weave: its block sums keep exactly charge, P and the line sum and not the count (which moves by 4,490 and has no block memory), and the coarse rule they follow, the block propagator of the equilibrium fluctuations under tau = b^2, is predicted by the knit lattice Boltzmann equation to 2 to 5 percent, but not to the knit own precision at b = 2: there the knit blocks forget faster than molecular chaos allows (self share 0.0836 against 0.0869 for P0, 0.1408 against 0.1484 for P3, the same sign in two independent runs, the gap 3.5 times the replicate spread), a closure error that is within noise by b = 3 and 4; the predicted kernel halves its distance to the diffusive fixed point from b = 2 to 4',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

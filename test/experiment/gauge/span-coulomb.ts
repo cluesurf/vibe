@@ -84,7 +84,7 @@ export default experiment({
   title:
     "Coulomb on the spanned light keeps E-FRC-0241's shape and falls by q, so alpha becomes sqrt(3) / (24 q), pass: on uniform depths 4, 16, 32 the lattice Coulomb field of a +1, -1 pair is a static solution of the spanned rule (to 6.3e-4, 1.1e-7, 1.5e-9; Gauss exact, no wraps, reversed), the angle a test charge reads grows at E / Q (to 3.2e-5, 2.5e-8, 3.8e-10), 32.9995 and 65.0001 times slower than the unspanned light's (q = 33, 65; the unspanned light hot at D 4), and the invariant the spanned rule keeps weights E^2 by 1 / Q (a strung pair held to 1.1e-10 at D 32, the unspanned weight drifting 0.46 to 0.66), so the pair energy is (G(0) - G(r)) / q; with E-FRC-0242's hbar the drift share s falls to 1 / q and alpha = s / (12 N c) = alpha_old / sqrt(q): 1/457 against 1/79.6 at D 16, 1/901 against 1/112 at D 32, a rescaling of a closed form in the depth (q^-1/2 to q^-1), not a break",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -542,7 +542,7 @@ export default experiment({
   title:
     "the kept branch of a like meeting interferes in the working vacuum, and only Tsirelson's reached bound needs it, pass: E-RLT-0105's like pair meets again every 3 beats on side 4 and every 6 on side 8 (the line's wrap), on 17 of 17 starts, and the rule adds terms whose meeting outcomes differ (42 to 140 merges by beat 47); its knot passes the one-meeting ceiling sqrt 7 on 17 and 16 of 17 (up to 2.8284, Schmidt 0.503, 0.497), where with every meeting but the last dephased no member exceeds sqrt 7; of the 13 held rows only Tsirelson's 'reached' needs the interference (E-QTM-0133's 18 words at (1/2, 1/2, 0) on, 0 off), and E-QTM-0100's clause (1/4, 3/4, 1 on, 1/4, 3/8, 7/16 off)",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -448,7 +448,7 @@ export default experiment({
   title:
     "PBR's reading is not a Clifford reading, pass: over every Lagrangian basis (a Clifford map and a computational readout) and every non-orthogonal pair of stabilizer states, 0 of 2,160 qutrit cases and 0 of 180 qubit cases exclude a preparation with every outcome, while PBR's own entangled qubit basis does and is not a stabilizer basis; so in the Clifford knit PBR can bite only through a non-Clifford reading, the fear beat, as Gross's non-negative Wigner model requires for qutrits",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

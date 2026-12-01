@@ -8,9 +8,10 @@
 // Reports only. pnpm check:coverage exits 1 on any mismatch.
 
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = process.cwd()
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const note = readFileSync(
   join(root, 'note', 'experiment', 'quantum-coverage.md'),
   'utf8',

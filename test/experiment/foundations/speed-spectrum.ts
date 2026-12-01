@@ -28,7 +28,7 @@ export default experiment({
   title:
     'the twenty-four direction effective-speed spectrum of the adopted rule is a mass hierarchy: exactly three directions massless at exactly light speed and support one, exactly four at rest at exactly zero displacement and support one, and seventeen interacting species at species-dependent intermediate fractions of light speed with visible clusterings, one rule producing the mass-hierarchy shape from scheduling geometry alone, with the coarse effective-speed caveat and the pinned deterministic values stated',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

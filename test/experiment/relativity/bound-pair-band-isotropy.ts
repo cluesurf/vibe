@@ -430,7 +430,7 @@ export default experiment({
   title:
     "explores whether the bound register pair's band has one curvature in every husk direction at small K, read line by line, open (gates fixed before the run): on the axis, the face and body diagonals and the off-line (2, 1, 0) the pair moves as one line (residual and still share below the line-branch controls at K 0.12 and 0.16) with M = 1 / (2A) of 27.46, 27.41, 27.48 and 27.44, a spread of 0.13% against the 2% gate, every shift above 0; but the registered precision gate fails on three of four (the S 2,048 lag check cannot resolve satellite lines near the main one at K 0.16), and the generic (1, 2, 3) direction and its cubic images were not run",
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

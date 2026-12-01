@@ -56,7 +56,7 @@ export default experiment({
   code: 'E-CSM-0019',
   title: 'expanding geometry gives an expanding causal order',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

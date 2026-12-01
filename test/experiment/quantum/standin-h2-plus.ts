@@ -296,7 +296,7 @@ export default experiment({
   title:
     'the covalent bond with stand-ins: one stand-in electron (the charged fear walk) shared by two fixed stand-in nuclei in the husk lattice Coulomb potential binds and its antibonding state does not, but at a0 = 4 husk spacings the bond is 21 percent short and 26 percent deep of the continuum H2+ values 1.997 a0 and 0.2053 Ry from the husk lattice core, while a reported follow-up at a0 = 8 reads 1.972 a0 and 0.2027 Ry, within 1.2 percent',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

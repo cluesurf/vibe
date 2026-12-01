@@ -153,7 +153,7 @@ export default experiment({
   title:
     'the goal-directed builder reaches and holds several arbitrary balanced targets',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

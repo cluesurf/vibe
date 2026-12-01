@@ -69,7 +69,7 @@ export default experiment({
   title:
     'the entanglement entropy of a cubic region of a free-fermion ground state on a 3D torus scales with the region area, not its volume',
   category: 'holography',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

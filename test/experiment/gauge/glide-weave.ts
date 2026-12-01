@@ -165,7 +165,7 @@ export default experiment({
   title:
     'a pair rule that keeps a color triality as a glide in time, sigma U_t = U_(t+2) sigma, with no four-line vertex: it reverses exactly, conserves charge, moves a single tone from a color line onto one orbit line, which no rule symmetric beat by beat can do, and connects all twelve lines',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

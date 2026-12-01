@@ -246,7 +246,7 @@ export default experiment({
   title:
     "Bell violation does not fall with distance on the rule, fail for the argued falloff (OPEN-QTM-20): the like pair's knot reads CHSH sqrt 7 exactly at every beat between its first and second meeting on boxes of side 4, 8, 16, 32 (30 readings, separations up to 16 links, 15 beats with both parts in the vacuum's store), one environment class at every reading, and the same knot carried with no vacuum reads the same; the reading sees later meetings move it (2.7117) and the same fit finds E-QTM-0042's model falloff, whose exponent is 1.056 today, not 1.38; the argued falloff is a measurement-dependence bound on a tree, not a dynamics of the rule's pairs",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box', 'other'],
   depth: 'L2',
   paper: false,
   run() {

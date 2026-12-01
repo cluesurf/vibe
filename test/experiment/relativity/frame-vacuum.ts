@@ -135,7 +135,7 @@ export default experiment({
   title:
     "the frame vacuum (four orthogonal stored lines on every dock, the least set with an irreducible stabilizer, W(B4)), partial on an instrument clause: it runs the exact living cycle on every box and its husk transport is isotropic at rank two only (charge 2.03, trace 2.14, sound 2.03, shear 0.15), the same with its store signs averaged, so the orientation does not reach the linear transport and only the stored lines do; but a lone love's wake fills the side-9 box (78,559 trits in the first period, committed 33), growing with the stored orthogonal lines as 266, 4,436, 63,402 and 78,559 for one to four; the registered instrument gate asked 24 symmetries that need charge conjugation to commute as bare coin maps (0.17, with charge conjugation 5e-13)",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

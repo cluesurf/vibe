@@ -201,7 +201,7 @@ export default experiment({
   title:
     'the momentum weave, the committed rule with the hop removed and the palindromic exchange widened to a lone tone against a calm or paired line, conserves particle momentum and each of the twelve line momenta exactly and keeps color an exact local law, and does at least as well as the committed rule on every structural acceptance item (reversal, charge, CPT, the vacuum period, one line-graph component on the vacuum and on a dense background against the committed 3 and 1, superposition, walls) with more directions travelling (20 of 24 against 12), at the price of a dressing that spreads the disturbance of a lone tone over most of the box (1,725 slots in the first period and 108,080 of 157,464 in the fourth, against the committed 33 and 1,508)',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

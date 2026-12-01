@@ -75,7 +75,7 @@ export default experiment({
   title:
     'a sweep of 2D hyperbolic regular tilings, all give 1D physical space, the most degenerate',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L1',
   paper: false,
   run() {

@@ -677,7 +677,7 @@ export default experiment({
   title:
     "the hot vacuum's orientation reaches a gas's collisions (vibe rows at the three-body rho^2, store rows at order 1, the wake) but not its husk transport at leading order at any density from 1/64 to 0.7: every husk anisotropy tracks the isotropic control and falls with k, fail on the two hypotheses that predicted the slope range and a leak",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

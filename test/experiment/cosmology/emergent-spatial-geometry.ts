@@ -122,7 +122,7 @@ export default experiment({
   code: 'E-CSM-0015',
   title: 'slice dimension below spacetime, rising by ~1 (d-1 trend)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

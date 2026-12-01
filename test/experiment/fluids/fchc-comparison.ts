@@ -187,7 +187,7 @@ export default experiment({
   title:
     "is the rule's collision an FCHC collision? fail as predicted, on momentum and never on mass, at the coin and not at the knit's collision: the knit's collision (pair move and dock permutation, all four kinds) keeps mass and momentum on every two-body, three-body and full table (0 breaks over all 2^24 occupations) and has exactly FCHC's 5 invariants from three bodies up, but its two-body table is the identity (0 of 1,128 contents move, 24 invariants: the deterministic -1 never turns a head-on pair), while its coin changes the momentum on 63,552 of 63,808 moving transitions and coin with collision keeps the mass alone; on the register rule the pair piece itself breaks it (two-body commutator^2 128 in both sectors, 328,392 of 331,776 slot-pair transitions change the pair's momentum), as do the mixers (8) and the swap coin, which reverses it; controls: FCHC's isometric collision keeps both with exactly 5 invariants at two and three bodies, FHP gives 4 and 3, a slot-diagonal pair piece commutes",
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

@@ -240,7 +240,7 @@ export default experiment({
   title:
     'clean multi-level hierarchy to one top, rule holds every level',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

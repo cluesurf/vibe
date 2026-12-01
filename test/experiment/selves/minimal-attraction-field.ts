@@ -34,7 +34,7 @@ export default experiment({
   title:
     'the attraction needs only a few bounded bits, not arbitrary integers: ternary is too coarse, about four bits repair a self',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

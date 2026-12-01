@@ -160,7 +160,7 @@ export default experiment({
   title:
     'the Z_3 amplitude of the charge rule interferes between defects made in different beats of the vacuum clock: a hole made in the (+1,-1) beat carries the negated, one-beat-offset phase cycle of a tone made in the empty beat (relative phase 60 or 300 degrees, cross term half of maximal), a flipped slot reaches relative phase 120 degrees with a negative cross term, amplitudes add exactly and the cross term is 2|A||B| cos of the relative phase at every beat, while under the momentum rule, which has no clock, every relative phase is one constant for all time',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

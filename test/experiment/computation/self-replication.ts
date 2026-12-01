@@ -17,7 +17,7 @@ export default experiment({
   title:
     'a deterministic constructor makes a growing population of bit-identical copies, while a lossy one breaks heredity',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

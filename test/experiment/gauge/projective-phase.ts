@@ -413,7 +413,7 @@ export default experiment({
   code: 'E-FRC-0313',
   title: 'explores whether the lift-free rule, with each reflected walker turned by i F as R*s mirror forces, could keep the E -> -E mirror at fixed momentum, time reversal and moving colour-neutral clusters',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

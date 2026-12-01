@@ -209,7 +209,7 @@ export default experiment({
   title:
     "plaquette stores leave the vacuum's knots as rings along single lines, so its entanglement is still a volume law and its eta still grows with bulk depth, fail on K1 to K4 with the instrument exact: the knot network run on the plaquette rule (occupation equal to the rule's on 48 of 48 beats, normed, reversed) has 0 components on two mesh lines in 48 beats (largest 4 tokens) and every region's S equal to the line vacuum's exactly (area rms 916 against volume 579, eta_1 8.435, 12.65, 16.87 on sides 8, 12, 16); a 6+8 pair's disturbance over 24 full-key paths keeps the line rule's core (241.6 at r = 0, 21.5 at 1) with a tail 2 to 3 times higher, best exponential range 1 against 0.5, and no 1/r (rms 2.34 against 2.21)",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

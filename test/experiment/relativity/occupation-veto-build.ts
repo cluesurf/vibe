@@ -589,7 +589,7 @@ export default experiment({
   title:
     'a veto the exchange cannot see, pass: the like meeting keeps the occupation, the unordered pair of points and U = w P_sym + P_anti (162 of 162 exhaustive cases) and no single point; the occupation veto (the pair move acts only in a neutral dock) reads no point, so every term of the all-open rule holds one occupation history (keep, Born and exchange paths agree on 17 of 17 starts, one history across starts) and no single exchange changes the occupation (0 of 480, against 480 of 480 under the point veto); the pairing veto (a dock acts only when its love and fear points agree as multisets) is kept by an exchange at its own dock but not along a history (480 of 480 single exchanges change the occupation); the 216 grid moves are 2-transitive on the points (72 of 72 ordered pairs), so a line-level Phi pairing is the old veto; both vetoes are involutions with a two-point store and are the old knit bit for bit with no open vibe (17 of 17), but differ from it on every beat of a run holding one charged vibe (768 of 768)',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

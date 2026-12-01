@@ -268,7 +268,7 @@ export default experiment({
   title:
     "the line's paid string with pairs born in both orientations: does it sample the mod-3 measure E-FRC-0188 solved, and does the rule's own static residual between two static mesons (stand-ins for nucleons) come out as the exact one-meson exchange",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

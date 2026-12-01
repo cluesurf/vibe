@@ -55,7 +55,7 @@ export default experiment({
   title:
     'any reversible rule that respects a color triality, pairs chosen from the data included, can move tones between a color line and its orbit only in threes: checked on all 531,441 triality-fixed cell states through every beat of the triality weave, with the lone-tone images listed exhaustively',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

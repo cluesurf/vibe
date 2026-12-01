@@ -53,7 +53,7 @@ export default experiment({
   title:
     'the Schwinger chiral condensate signal with an antiperiodic fermion: the free overlap has no near-zero mode, and the near-zero density rises above it with gauge disorder',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

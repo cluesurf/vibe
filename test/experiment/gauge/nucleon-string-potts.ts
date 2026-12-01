@@ -140,7 +140,7 @@ export default experiment({
   title:
     'what the history of the string predicts for color singlets (stand-ins for nucleons): the paid Z3 string is the 3-state Potts model (exact on a D4 patch), any number of singlets binds with exactly zero energy, partner exchange adds no entropy, and the counted singlet levels predict the meson size the dynamics shows',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

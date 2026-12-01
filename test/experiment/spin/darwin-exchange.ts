@@ -504,7 +504,7 @@ export default experiment({
   title:
     "the model's own light coupled to the register member supplies the Darwin inertia, partial: the Peierls coupling is register-blind, exact, gauge covariant and reads the member's group velocity as its current; the husk light's transverse and Coulomb kernels are one Maxwell Lagrangian at its own speed (transverse lambda / k^2 = 2/3, the velocity-averaged ratio X -> 1 isotropically, X = 1 - k^2 / 18 + ...), so a bound pair's transverse exchange lowers its inertia by (8/3) S E_b (c_m / c_l)^2 with S -> 1 as the state grows; on E-SPN-0155's bound heavy state that removes most of the static excess and leaves R at the member's own tan m / m to second order; the two-member quantum dynamics is not run",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

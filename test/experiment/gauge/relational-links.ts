@@ -104,7 +104,7 @@ export default experiment({
   title:
     "links as vibe-vibe relations, the algebra: a relation of the two slots of an edge is a covariant link only if each slot holds a frame on which the gauged group acts freely, so role and tilt carry the 9 translations of the 216 and no more, the turn between an edge's two slots is the same central -1 for all 24 directions, and the center cannot ride the role points' relation with a flux history under any of the 6,561 sections; the relation of slots is not pure gauge (on the knit's own role points a triangle is trivial 0.110 of the time against 1/9, with one point per dock always), but in the knit, where both slots of an edge are the two contents crossing it, the relation carries each role point onto its partner's and no role point ever leaves its dock",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

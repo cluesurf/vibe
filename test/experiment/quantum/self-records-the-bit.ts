@@ -132,7 +132,7 @@ export default experiment({
   title:
     'the measurement assembled: a system bit clamped as a source during the interaction is recorded by the self into a definite held pointer that tracks the bit (plus settles left of minus, robust across size) and holds still after release, so the two pointer states are inherited from the measured system through the interaction, the arrow amplifying and the self holding, a single self alone being monostable',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

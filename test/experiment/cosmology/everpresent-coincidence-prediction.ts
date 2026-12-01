@@ -67,7 +67,7 @@ export default experiment({
   title:
     'the everpresent-Lambda mechanism predicts dark energy tracks H^2 so Omega_Lambda is of order one at all epochs, resolving the cosmic coincidence and keeping dark energy present at high redshift where LambdaCDM predicts it negligible (0.03 at z=3), a deterministic falsifiable difference DESI-class w(z) surveys probe',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

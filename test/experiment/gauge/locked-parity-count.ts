@@ -329,7 +329,7 @@ export default experiment({
   title:
     "a parity-odd count on the husk reads zero for the doublet-locked knit, pass: the helicity J . curl J of the husk vibe current, number and charge, summed over 48 beats, cancels exactly between each start and its husk inversion (both bulk lifts) for the old knit, the locked exchange path and the locked superposed state on 17 of 17 starts, while one run alone reads up to 5,418; a planted chiral twist reads a nonzero ensemble sum on 17 of 17 (-6,838 to 4,836), its mirror exactly the negative, and an achiral fixed turn exactly 0; the lock's own helicity reads the same in the world and its mirror (the label along the motion is the vibe count, its axial reading the charge count, and every love-fear meeting, 7,409 to 11,981 a run, has a fear of one label), and the two bulk lifts read the same on every husk count, toys included",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

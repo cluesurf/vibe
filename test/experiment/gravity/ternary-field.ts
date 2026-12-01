@@ -132,7 +132,7 @@ export default experiment({
   title:
     'the gravity field as a stack of tones, three balanced-ternary trits bind, a single trit is too coarse',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -36,7 +36,7 @@ export default experiment({
   title:
     'a reversible breather (bound oscillating state) exists on the D4 coin, but it is pinned, no moving breather',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

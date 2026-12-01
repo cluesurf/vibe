@@ -48,7 +48,7 @@ export default experiment({
   title:
     'through the bulk shortcut the quantum value (Tsirelson, the 85 percent win) is reachable out to an exponentially larger physical distance than on the flat substrate, the Bell violation recreated at a large physical separation with no action at a distance',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L1',
   paper: true,
   run() {

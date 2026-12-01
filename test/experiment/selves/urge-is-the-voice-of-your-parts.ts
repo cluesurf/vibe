@@ -112,7 +112,7 @@ export default experiment({
   title:
     'the urge is the aggregate of a self parts, the parts are real causes, and the self not the urge resolves the choice',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

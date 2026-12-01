@@ -24,7 +24,7 @@ export default experiment({
   title:
     'the Standard Model algebra does not fit in D4 = so(8) but does fit in D5 = so(10)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

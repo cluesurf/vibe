@@ -67,7 +67,7 @@ export default experiment({
   title:
     'the {7,3} heptagrid is 2D hyperbolic with exponential shell growth and degree 7',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: true,
   run() {

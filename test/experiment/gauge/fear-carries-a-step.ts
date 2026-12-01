@@ -207,7 +207,7 @@ export default experiment({
   title:
     'a non-classical step moves loves and fears by an exact signed kernel with whole-number fractions that conserves weight, where a classical step only permutes them: the swap phase and T each turn one vibe into several, loves and fears, which is what pair creation from calm does',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

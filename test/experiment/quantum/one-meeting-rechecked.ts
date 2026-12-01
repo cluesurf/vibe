@@ -263,7 +263,7 @@ export default experiment({
   title:
     "one meeting rechecked under the corrected links, fail on one clause: one like meeting on any product gives e2 = (3/16)(1 - |c|^2)^2, e3 = 0, at most sqrt 7 (E-QTM-0131 stands), and one love-fear meeting gives e2 = g, e3 = g^3 in its Phi-overlap g, both exact on every stabilizer start and own-point pair through fear-weave's kernels with three values each; but the love-fear maximum over all products is 2.6429 at g = 0.2940, not (2 + 4 sqrt 2) / 3 at the maximally entangled g = 1/3 as gated (still below sqrt 7); Tsirelson is still reached exactly, 108 words on the fixed-frame beat with the witness's link now at grid index 207 (126 in the transposed convention, which now gives CHSH 2), and 2,916 = 81 x 36 on the comoving beat, which reads the translation part of every link away",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

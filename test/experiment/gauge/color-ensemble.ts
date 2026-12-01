@@ -723,7 +723,7 @@ export default experiment({
   title:
     "explores whether Sigma(648) colour with the Wilson triangle action on R*'s own D4 lattice has a first-order freezing point beta_f, the coupling a recorded decision candidate (b) lets the rule fix, and stores the ensemble on both branches for the colour gates",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

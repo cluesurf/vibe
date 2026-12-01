@@ -95,7 +95,7 @@ export default experiment({
   title:
     'a deterministic sunflower substrate is as Lorentz-safe as the random sprinkle',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

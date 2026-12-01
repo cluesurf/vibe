@@ -145,7 +145,7 @@ export default experiment({
   title:
     'a ballistic light cone, 24-direction isotropy, the Dirac dispersion, and a rising arrow on {3,4,3,4}',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

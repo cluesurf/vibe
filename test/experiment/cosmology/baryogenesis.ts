@@ -164,7 +164,7 @@ export default experiment({
   title:
     'emergent asymmetry, all three Sakharov conditions necessary, freeze-out peak at intermediate washout',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

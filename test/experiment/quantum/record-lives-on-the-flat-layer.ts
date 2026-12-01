@@ -89,7 +89,7 @@ export default experiment({
   title:
     'the measurement record must live on the flat layer: a compact charge blob disperses on the raw hyperbolic {3,4,3,4} bulk (exponential volume dilutes it to a small fraction) while it persists on the flat D4 lattice (polynomial volume holds it), so curvature disperses records rather than binding them, locating the holder on the emergent flat horosphere',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box', 'other'],
   depth: 'L2',
   paper: true,
   run() {

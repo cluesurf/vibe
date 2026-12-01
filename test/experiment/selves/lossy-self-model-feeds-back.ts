@@ -147,7 +147,7 @@ export default experiment({
   title:
     'detail a self cannot see in its coarse model still feeds back into its determined choice',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

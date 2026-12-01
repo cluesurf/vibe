@@ -83,7 +83,7 @@ export default experiment({
   title:
     'the same deterministic life steered versus unsteered ends in a different place, and that gap is the impact',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

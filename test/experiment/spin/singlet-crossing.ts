@@ -84,7 +84,7 @@ export default experiment({
   title:
     'does binding make three like-tone register members cross one link together (candidate A\'): the register-symmetric (color singlet) contact start on the register rule, its bound fraction and the same-slot crossing share of its bound level, against 0080\'s color error on R*\'s hash',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

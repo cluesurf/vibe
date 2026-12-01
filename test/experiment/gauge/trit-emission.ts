@@ -467,7 +467,7 @@ export default experiment({
   title:
     "emission on trits: in the trit-column light a stand-in dimer decays at the husk dipole rate at every depth, the stand-in hydrogen at the coupling the depth sets (alpha about 1/77 at D = 16) sits deep in the dipole regime, its full-current rate (1 + alpha^2 / 16)^-4 of the dipole rate, a moving trit charge radiates the linear light's coherent field, and stimulated emission goes as n + 1",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

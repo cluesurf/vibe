@@ -177,7 +177,7 @@ export default experiment({
   title:
     "the U(1) link sector read on the husk, the cubic horosphere of the {3,4,3,4} cusp: summing the bulk links over each column of the depth keeps Gauss's law on the husk with the column charge at every dock and beat, turns a bulk frame change into a husk frame change, and is run by an exact 3D rule on fields constant along the depth, while restricting to one sheet breaks Gauss's law; of the bulk's 3 photon polarizations it keeps 2 and kills the one odd under the depth reflection",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

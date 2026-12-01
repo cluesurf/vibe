@@ -147,7 +147,7 @@ export default experiment({
   title:
     'the static 2I pair on a husk strip of 3 to 5 triangles at the kept coupling, truncated near the identity and calibrated: pending the gate run',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

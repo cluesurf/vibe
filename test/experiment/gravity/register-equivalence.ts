@@ -170,7 +170,7 @@ export default experiment({
   title:
     "the equivalence principle under the register count, pass (as derived, the principle fails): every hole state's weights in the two stages' sectors sum to 1 (to 8e-11 over 24 momenta), so the charge E-GRV-0146 read is exactly 1/2 a beat, one hole a cycle, at every momentum and at every rest gap (s = 1 at M 0.1 to 2), a NUMBER, while the passive charge is the scalar density dE/dM (1 at rest, 0.447 at k 1.6, on the closed band to 8e-11) and the inertia is the band's curvature 4 tan(M/2) = 0.7698 against a rest energy 0.3803: no unit makes charge, response and mass one number; E-GRV-0146's 0.524 is an odd window (16-beat means 0.505 and 0.494); and the piece is two fields, not one: a hole feels only the count in its own band's sector, so on the slab (side 40, r 10, sigma 3, 8 cycles) a hole falls toward a source of its own band (2.174e-2, the two bands equal to 2e-14) and hardly at all toward the other band's (at most 0.082 of that, swinging in sign), though both bands have one mass; only a band-mixed source pulls both alike; the fall follows the local rest gap M + 0.2867 k (1.21 of that prediction, 0.59 of the bare one), and the members' image is pushed away; the tones agree by construction",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

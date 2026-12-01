@@ -140,7 +140,7 @@ export default experiment({
   title:
     'the manifold phase wins the sum over histories above a finite coupling',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

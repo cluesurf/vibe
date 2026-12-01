@@ -227,7 +227,7 @@ export default experiment({
   title:
     'the depth a trit column needs: the leapfrog is stable from D = 4, the wave form reads light within 1e-4 whenever the seam at 2D clears the peak field plus a dither under 18, a wrap is the only saturation that keeps the bijection, and the depth sets the coupling 2 / (2D + 1), the speed of light and alpha together',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

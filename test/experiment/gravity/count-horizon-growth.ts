@@ -151,7 +151,7 @@ export default experiment({
   title:
     "a horizon that presents only the count of lines through it stays exact and slip free, but each tear jolts the field and the horizon runs away, fail on H2 and H3 (partial: the held rule's two orders agree, so H3 could not refuse): E-GRV-0112's M = 1600 accreted lump with the count spread evenly over the horizon's verticals and the torn steps kept unread runs 4,223 beats with 0 wraps, curl 0, Gauss and the count's Gauss 0 off, energy to 2.5e-8 and exact reversal (the rule that erases the torn steps does not reverse); but the horizon grows through the settle to 2,154 docks at radius 11.2 (sweep order 2,119 at 15.1) against the placed lump's 779 at 5.83, so r = 8 .. 11 is inside it and the forces there are 283 percent off the placed lump's and 65 percent apart between orders",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

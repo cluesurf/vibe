@@ -223,7 +223,7 @@ export default experiment({
   title:
     'one link and the fear beat on two roles make a word of infinite order, exactly: (X x 1) U has an eigenvalue that is not a root of unity (its norm polynomial keeps the factor x^12 + 11/4 x^9 + 249/64 x^6 + 11/4 x^3 + 1, not integral), as do 16 of the 17 words of length 2 and 2,522 of the 2,700 fear-beat words to length 4, where 0 of 4,680 link-only words and 0 of 7,380 words with SWAP in place of the fear beat are',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

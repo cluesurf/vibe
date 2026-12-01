@@ -65,7 +65,7 @@ export default experiment({
   title:
     'honest negative: there is no intermediate recoverability horizon, a difference hidden inside a coarse block surfaces in the coarse trajectory within one beat at every scale short of the degenerate whole-system one',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -449,7 +449,7 @@ export default experiment({
   title:
     'exclusion in the dynamics is the slot: a slot is one trit, so no start of the cold weave ever puts two vibes in one slot and nothing in the knit has to act, and the fear walk extended to two vibes under that rule keeps its norm only when the exchanged history enters with -1 (norm |1 - 3 chi|^2 / 16 at a shared dock, exact on all 91 ring starts for 1 to 4 beats and on generic coins, never on a classical permutation coin, which accepts every phase), so the slot plus a free coin forces Fermi statistics, and the fear beat keeps the antisymmetric role pair antisymmetric',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -106,7 +106,7 @@ export default experiment({
   title:
     'one battery across the whole regular hyperbolic catalog: matter propagates on every one, the spinor coin is exactly the 24-cell-faceted few',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

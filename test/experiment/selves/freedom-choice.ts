@@ -293,7 +293,7 @@ export default experiment({
   code: 'E-SLF-0051',
   title: 'a choice is determined yet self-authored and irreducible',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

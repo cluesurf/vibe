@@ -393,7 +393,7 @@ export default experiment({
   title:
     "the swap coin and ring mixer as a rule keep one limiting speed c/2 once holes interact, but bind nothing, fail (X4): the rule's one-hole matrix is E-SPN-0143's float model to 4.9e-15 (m 0.046778, R 1.000730, c_eff 0.499818 c, 22 flat bands, top 0.488 c, the box run equal to the sparse sum at 3,768 branches), the love sea stays one branch with amplitude F^cells for 128 beats and nothing collides; a lone hole's support front moves at c on a 0.083-a-beat straight path while its weight beyond (c/2) t + c falls to 7.3e-5 and its 1e-3 front sits at 0.33 c; two holes interact only at contact (the empty line's meeting phase, the contact K on 168 of 276 pairs, the mixer's hop sign), which releases 0.05 to 0.66 of the frozen lineon weight as free holes, while what stays is frozen at arg(+-c^2) and moves at most 0.022 c; the empty-line pair is a decaying resonance; a fear is unmade into a static store and two holes that the swap coin brings back, so it walks one root per completed two-beat cycle (c/2 at most); no contact class keeps more weight than two free holes, since flat links carry no string; the hole's Born weight equals the empty-mesh love's exactly, the charge register is kept dock by dock, and E-GRV-0141's slide carried at c/2 ties the graviton to c/2",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

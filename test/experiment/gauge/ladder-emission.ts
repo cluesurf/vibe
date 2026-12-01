@@ -79,7 +79,7 @@ export default experiment({
   title:
     'spontaneous emission into a propagating quantum light, a STAND-IN atom on the plaquette ladder: the pure excited atom gives its quantum to the ladder where the force-off light cannot take it, the exact rule follows the linear single-excitation light on a six-square box, and that light on a long ladder decays at the golden-rule rate',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

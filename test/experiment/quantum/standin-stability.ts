@@ -106,7 +106,7 @@ export default experiment({
   title:
     'stability of matter with stand-ins: N stand-in electrons and N fixed stand-in nuclei on the husk, as fermions and as bosons, the two differing only in how many stand-ins one orbital holds, read for how the least energy grows with N',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

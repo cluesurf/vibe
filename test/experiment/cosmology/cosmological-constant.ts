@@ -37,7 +37,7 @@ export default experiment({
   title:
     'the action fluctuation scales as the square root of volume, the everpresent-Lambda law',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

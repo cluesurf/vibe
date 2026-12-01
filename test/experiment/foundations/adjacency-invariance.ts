@@ -63,7 +63,7 @@ export default experiment({
   title:
     'the discrete balance law is the same on three different complexes (degree 4, 6 and 24), so it is not an artefact of one adjacency, while momentum conservation is rule-selective, which shows the battery can tell conservation structures apart',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: true,
   run() {

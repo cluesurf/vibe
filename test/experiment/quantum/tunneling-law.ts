@@ -55,7 +55,7 @@ export default experiment({
   title:
     'sub-gap transmission decays exponentially with the exact walk rate arccosh(cos omega / cos mass), rejecting the continuum Dirac rate by seventeen percent at the same parameters while converging to it in the continuum limit, the discrete tunneling law as a hardware-testable prediction',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

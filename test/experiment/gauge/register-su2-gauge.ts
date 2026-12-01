@@ -131,7 +131,7 @@ export default experiment({
   title:
     'the SU(2)+ gauge field on the register rule gives Gauss\'s law exactly and reads isospin, but joins no halves and selects no breaking sea, fail as derived: 2T acting on half + by right multiplication is an exact homomorphism commuting with every piece, the electric and magnetic pieces are class functions, so every local 2T move is a symmetry; a half + member carries two doublets and a half - member none; Gauss makes a triplet pair emit flux (the least a triangle loop) while a singlet needs none, so the field reads isospin with the sign that favors the symmetric sea; the field commutes with J, so no channel joins the halves; the breaking sea is not stationary in a curved field and lies in each dock\'s Gauss sector with weight exactly 1/6 + (2/3) 2^-24, its order parameter averaging to 0 there (Elitzur)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

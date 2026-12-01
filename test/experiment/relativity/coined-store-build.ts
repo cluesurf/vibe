@@ -545,7 +545,7 @@ export default experiment({
   title:
     'the covariant coin composed with the no-veto two-point store under the pass contact, as a rule, pass: exact and reversible per dock (0 of 25,088 docks a start) and globally (17 of 17), covariant under all 1,152 coin maps and C (0 off over about 8,900 distinct docks), the no-veto store bit for bit where no vibe is open (0 mismatches over 96 beats, superposed and on every path), and different exactly where the predicted condition holds (0 against the iff); the vacuum makes 0 coin crosses on every path since no vacuum vibe is alone on its line, while a lone open love splits at once (105 to 124 occupations by beat 16)',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

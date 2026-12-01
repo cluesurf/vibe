@@ -9,20 +9,34 @@
 //   L0 = circular, the answer put in by hand, kept only as an honest consistency note.
 // The full rubric is in note/experimental-methodology.md and the package readme.
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { allExperiments } from '@/test/scaffold/suite'
 import '@/test/experiment/all'
 
-const header = 'code,test,category,depth,paper,substrates,title'
+const header = 'code,test,category,depth,paper,substrates,mesh,title'
+
+// Map each experiment code to its mesh-reach kind from test/mesh.csv.
+const meshByCode = new Map<string, string>()
+for (const line of readFileSync('test/mesh.csv', 'utf8')
+  .trim()
+  .split('\n')
+  .slice(1)) {
+  const [code, mesh] = line.split(',')
+  if (code && mesh) {
+    meshByCode.set(code, mesh)
+  }
+}
 
 // Sort by the experiment code in the first column (E-<arena>-<number>), so the catalog groups by arena
 // then by number. Codeless experiments sort last, falling back to id for a stable order.
 const substratesOf = (experiment: {
-  substrates: 'any' | string[]
+  substrates: 'any' | 'none' | string[]
 }): string =>
-  experiment.substrates === 'any'
-    ? 'any'
-    : experiment.substrates.join('|')
+  experiment.substrates === 'any' || experiment.substrates === 'none'
+    ? experiment.substrates
+    : experiment.substrates.length > 0
+      ? experiment.substrates.join('|')
+      : 'none'
 
 const codeOf = (experiment: { code?: string }): string =>
   experiment.code ?? ''
@@ -52,8 +66,9 @@ const rows = allExperiments()
     const substrates = substratesOf(experiment)
     const title = experiment.title.replace(/"/g, '""')
     const code = experiment.code ?? ''
+    const mesh = meshByCode.get(code) ?? 'none'
 
-    return `${code},${experiment.id},${experiment.category},${experiment.depth},${experiment.paper},${substrates},"${title}"`
+    return `${code},${experiment.id},${experiment.category},${experiment.depth},${experiment.paper},${substrates},${mesh},"${title}"`
   })
 
 const csv = [header, ...rows].join('\n') + '\n'

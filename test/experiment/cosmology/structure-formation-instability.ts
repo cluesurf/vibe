@@ -146,7 +146,7 @@ export default experiment({
   title:
     'structure formation as gravitational instability on the closed loop (bodies source the softened well, bodies fall down it): a seed clump amplifies the block-density contrast by more than a factor of three and saturates at the excluded-volume halo at two lattice sizes, the flat-potential control does not move one body bit for bit, and the seedless background also amplifies onto its own irregularities (the instability amplifies any inhomogeneity, the reason tiny primordial seeds sufficed), with the self-force pinning of an unsoftened kernel the found-and-reported discrete analog of simulation softening',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

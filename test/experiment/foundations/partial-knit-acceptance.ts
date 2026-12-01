@@ -125,7 +125,7 @@ export default experiment({
   title:
     'the acceptance battery verdict: the full palindrome fails the wall sector (seams radiate into a steady thirty-percent blend) and the cross-plane pairing is anisotropic (no wire contains x, so x-walls cannot form), which forces the balanced partial knit (a plane-balanced pairing, swap on one couple, clock on five) under which every pillar survives: the clean ballistic traveller with the polarization law at its predicted planes, selectivity with the exact commensurability null (93, 115, 1 at offsets one, two, three), free-streaming ghost species at exact support one, exact echo, superposition and CPT, walls bounded at a third of the full palindrome and localized to boundary rows, and the measured trade law (wall content runs higher in exactly the swap-wire planes that bought the matter sector)',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -117,7 +117,7 @@ export default experiment({
   title:
     "a symmetry-adapted reader of the exact periodic husk transport, pass: the side-4 periodic box's 18 slow invariants in closed form (6 physical, 12 staggered e^(i pi w . x)(w . r_d) over the 12 lines of D4*, kept to 1.7e-12), the Bloch effective operator in their coordinates, and the vacuum's 576 elements block diagonal on them (2e-11); the physical block reads the isometric hub at its forced exponents (charge 4.00, trace 4.10, sound 4.03, shear 2.02) and the lone bounce hub at 4.00, 4.10, 4.03, 2.02, where the eigenvalue reader of E-RLT-0085 reads shear -0.27 and -0.26 on the same solves; symmetry does not separate the families (<chi_P, chi_S> = 1) and the medium couples them at 0.05 to 0.08 k^2, so the physical block is the physical densities' transport with the staggered channel projected out; the whole 18-mode trace reads 4.13",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

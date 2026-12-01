@@ -171,7 +171,7 @@ export default experiment({
   title:
     'the ladder toward T: words of Sigma(648) moves on two roles with m cube-root swap phases, searched level by level, give how close each number of fear beats comes to the qutrit T gate on one role and to the identity, and what grain each finer step costs',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

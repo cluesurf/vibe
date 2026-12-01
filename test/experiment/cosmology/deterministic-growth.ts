@@ -149,7 +149,7 @@ export default experiment({
   title:
     'resumable, append-only, faithful, geometry emerges (golden ratio)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

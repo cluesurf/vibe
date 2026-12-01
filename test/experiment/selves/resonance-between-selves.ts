@@ -114,7 +114,7 @@ export default experiment({
   title:
     'two aligned selves lock into resonance while two anti-aligned selves frustrate each other',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -152,7 +152,7 @@ export default experiment({
   title:
     "explores whether the register pair's 1s-2s clock, read at the first contact-well-removed point where both levels are clean single lines, ticks slower when it moves as relativity says",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -93,7 +93,7 @@ export default experiment({
   title:
     'the vibe cannot be an axis of the color grid: a line cannot hold (vibe, flow) because the pair clock fixes 2 states where a grid map fixes 0, 1, 3 or 9, charge conservation leaves 18 of the 216 color maps and none of the 24 turns, and a flow obeying flow <- flow + vibe adds only its own 3 shifts as symmetries of the committed or triality rule',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

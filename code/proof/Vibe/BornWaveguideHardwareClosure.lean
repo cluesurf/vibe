@@ -17,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Parametric Bell Waveguide Bounds, Power-Law Born Uniqueness, `Ba-137` Hardware Budget & Master global epistemic Closure
@@ -142,103 +143,6 @@ private theorem bwh_log_two_pos : (0 : ℝ) < Real.log 2 := by
     rw [Real.exp_zero, Real.exp_log (by norm_num)]
     norm_num
   exact Real.exp_lt_exp.mp hExp
-
-private theorem bwh_bernoulli_add (t : ℝ) (ht : 0 ≤ t) (n : ℕ) :
-    1 + (n : ℝ) * t ≤ (1 + t) ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    push_cast
-    rw [pow_succ]
-    have hm : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hMul : (1 + (m : ℝ) * t) * (1 + t) ≤ (1 + t) ^ m * (1 + t) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    nlinarith [mul_nonneg hm (sq_nonneg t)]
-
-private theorem bwh_bernoulli_sub (p : ℝ) (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    push_cast
-    rw [pow_succ]
-    have hm : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hMul : (1 - (m : ℝ) * p) * (1 - p) ≤ (1 - p) ^ m * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    nlinarith [mul_nonneg hm (sq_nonneg p)]
-
-private theorem bwh_pow_lt_pow_of_lt {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
-    ∀ n : ℕ, 1 ≤ n → a ^ n < b ^ n := by
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-  induction m with
-  | zero =>
-    simpa using hab
-  | succ k ih =>
-    have hEq : 1 + (k + 1) = (1 + k) + 1 := by omega
-    rw [hEq, pow_succ, pow_succ]
-    have hbPos : 0 < b := by linarith
-    have hbPow : 0 < b ^ (1 + k) := pow_pos hbPos (1 + k)
-    have h1 : a ^ (1 + k) * a ≤ b ^ (1 + k) * a :=
-      mul_le_mul_of_nonneg_right (le_of_lt (ih (by omega))) ha
-    have h2 : b ^ (1 + k) * a < b ^ (1 + k) * b := mul_lt_mul_of_pos_left hab hbPow
-    linarith
-
-private theorem bwh_pow_mono_base {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (n : ℕ) :
-    x ^ n ≤ y ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    have hy0 : 0 ≤ y := by linarith
-    have h1 : x ^ k * x ≤ y ^ k * x := mul_le_mul_of_nonneg_right ih hx
-    have h2 : y ^ k * x ≤ y ^ k * y := mul_le_mul_of_nonneg_left hxy (pow_nonneg hy0 k)
-    linarith
-
-private theorem bwh_pow_antitone_exp {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {m n : ℕ}
-    (hmn : m ≤ n) : q ^ n ≤ q ^ m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  induction k with
-  | zero =>
-    simp
-  | succ r ih =>
-    rw [← Nat.add_assoc, pow_succ]
-    have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
-    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
-    linarith
-
-private theorem bwh_pow_strict_anti_exp {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {m n : ℕ}
-    (hmn : m < n) : c ^ n < c ^ m := by
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hmn)
-  have hSplit : n = m + (k + 1) := by omega
-  rw [hSplit, pow_add]
-  have hcm : 0 < c ^ m := pow_pos hc0 m
-  have hckLe : c ^ k ≤ 1 := by
-    have h := bwh_pow_antitone_exp (le_of_lt hc0) (le_of_lt hc1) (Nat.zero_le k)
-    simpa using h
-  have hck1 : c ^ (k + 1) < 1 := by
-    rw [pow_succ]
-    have h1 : c ^ k * c ≤ 1 * c := mul_le_mul_of_nonneg_right hckLe (le_of_lt hc0)
-    linarith
-  have h2 : c ^ m * c ^ (k + 1) < c ^ m * 1 := mul_lt_mul_of_pos_left hck1 hcm
-  linarith
-
-private theorem bwh_inv_mul_pow (q : ℝ) (hq : q ≠ 0) (n : ℕ) :
-    (1 / q) ^ n * q ^ n = 1 := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    rw [pow_succ, pow_succ]
-    have hqInv : (1 / q) * q = 1 := one_div_mul_cancel hq
-    calc
-      (1 / q) ^ m * (1 / q) * (q ^ m * q) = ((1 / q) ^ m * q ^ m) * ((1 / q) * q) := by ring
-      _ = 1 * 1 := by rw [ih, hqInv]
-      _ = 1 := by ring
 
 
 /-! ## Section 1: Parametric Effective Waveguide-Defect Bell Routing Confinement Threshold -/
@@ -383,7 +287,7 @@ theorem thm_bwh_dressed_waveguide_eberhard_threshold :
       nlinarith
     unfold bwhWaveguideEta
     rw [bwh_one_sub_leak hκ1, bwh_one_sub_leak hκ2]
-    exact bwh_pow_lt_pow_of_lt (le_of_lt (div_pos hκ1 h1p1)) hFracLt L hL
+    exact Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt (div_pos hκ1 h1p1)) hFracLt (by omega)
   · intro τ κ L hτ0 hτ1 hL hκ
     have hGt1 : 1 < bwhInvRoot τ L := bwh_inv_root_gt_one hτ0 hτ1 hL
     exact ⟨div_pos one_pos (by linarith), bwh_waveguide_threshold_iff hτ0 hτ1 hL hκ⟩
@@ -894,9 +798,9 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     have hPosB : 0 < bwhCircuitSurvival g1b g2b p1 p2 :=
       mul_pos (pow_pos h1mp1Pos g1b) (pow_pos h1mp2Pos g2b)
     have hLe1 : (1 - p1) ^ g1b ≤ (1 - p1) ^ g1a :=
-      bwh_pow_antitone_exp (le_of_lt h1mp1Pos) h1mp1Le1 hg1
+      Vibe.Base.LA.pow_antitone_exp_real (le_of_lt h1mp1Pos) h1mp1Le1 hg1
     have hLt2 : (1 - p2) ^ g2b < (1 - p2) ^ g2a :=
-      bwh_pow_strict_anti_exp h1mp2Pos h1mp2Lt1 hg2
+      Vibe.Base.LA.pow_lt_pow_of_lt_one_real h1mp2Pos h1mp2Lt1 hg2
     have hLt : bwhCircuitSurvival g1b g2b p1 p2 < bwhCircuitSurvival g1a g2a p1 p2 := by
       unfold bwhCircuitSurvival
       have hStep1 : (1 - p1) ^ g1b * (1 - p2) ^ g2b ≤ (1 - p1) ^ g1a * (1 - p2) ^ g2b :=
@@ -913,8 +817,8 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
         rw [← pow_add, Nat.add_sub_of_le hg1]
       have hPow2 : (1 - p2) ^ g2b = (1 - p2) ^ g2a * (1 - p2) ^ (g2b - g2a) := by
         rw [← pow_add, Nat.add_sub_of_le (le_of_lt hg2)]
-      have hInv1 := bwh_inv_mul_pow (1 - p1) (ne_of_gt h1mp1Pos) (g1b - g1a)
-      have hInv2 := bwh_inv_mul_pow (1 - p2) (ne_of_gt h1mp2Pos) (g2b - g2a)
+      have hInv1 := Vibe.Base.LA.inv_mul_pow_real (1 - p1) (ne_of_gt h1mp1Pos) (g1b - g1a)
+      have hInv2 := Vibe.Base.LA.inv_mul_pow_real (1 - p2) (ne_of_gt h1mp2Pos) (g2b - g2a)
       rw [hPow1, hPow2]
       calc
         (1 - p1) ^ g1a * (1 - p2) ^ g2a
@@ -1011,12 +915,12 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
       intro p1 p2 _hp2Lo hp2Hi _hp1Lo hp1Hi
       unfold bwhCircuitSurvival
       have h1 : (976 / 1000 : ℝ) ≤ (1 - p1) ^ 48 := by
-        have hB := bwh_bernoulli_sub p1 (by linarith only [hp2Hi, hp1Hi]) 48
+        have hB := Vibe.Base.LA.bernoulli_sub_real p1 (by linarith only [hp2Hi, hp1Hi]) 48
         have hLin : (976 / 1000 : ℝ) ≤ 1 - ((48 : ℕ) : ℝ) * p1 := by
           push_cast; linarith only [hp2Hi, hp1Hi]
         exact le_trans hLin hB
       have h2 : (855 / 1000 : ℝ) ≤ (1 - p2) ^ 29 := by
-        have hB := bwh_bernoulli_sub p2 (by linarith only [hp2Hi]) 29
+        have hB := Vibe.Base.LA.bernoulli_sub_real p2 (by linarith only [hp2Hi]) 29
         have hLin : (855 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * p2 := by
           push_cast; linarith only [hp2Hi]
         exact le_trans hLin hB
@@ -1026,8 +930,8 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
       exact lt_of_lt_of_le hNum hMul
     have hBa1e3 : (96 / 100 : ℝ) < bwhCircuitSurvival 48 29 (1 / 10000 : ℝ) (1 / 1000 : ℝ) := by
       unfold bwhCircuitSurvival
-      have h1 := bwh_bernoulli_sub (1 / 10000 : ℝ) (by norm_num) 48
-      have h2 := bwh_bernoulli_sub (1 / 1000 : ℝ) (by norm_num) 29
+      have h1 := Vibe.Base.LA.bernoulli_sub_real (1 / 10000 : ℝ) (by norm_num) 48
+      have h2 := Vibe.Base.LA.bernoulli_sub_real (1 / 1000 : ℝ) (by norm_num) 29
       have h1Low : (9952 / 10000 : ℝ) ≤ 1 - ((48 : ℕ) : ℝ) * (1 / 10000 : ℝ) := by norm_num
       have h2Low : (971 / 1000 : ℝ) ≤ 1 - ((29 : ℕ) : ℝ) * (1 / 1000 : ℝ) := by norm_num
       have h1n : (9952 / 10000 : ℝ) ≤ (1 - (1 / 10000 : ℝ)) ^ 48 := le_trans h1Low h1
@@ -1040,17 +944,18 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     have h24Full1e3 : bwhCircuitSurvival 1024 758 (1 / 10000 : ℝ) (1 / 1000 : ℝ) < (1 / 2 : ℝ) := by
       unfold bwhCircuitSurvival
       have hP1Le1 : (1 - (1 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
-        have h := bwh_pow_antitone_exp (q := 1 - (1 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        have h := Vibe.Base.LA.pow_antitone_exp_real (q := 1 - (1 / 10000 : ℝ))
+          (by norm_num) (by norm_num) (Nat.zero_le 1024)
         rwa [pow_zero] at h
       have hP2Le756 : (1 - (1 / 1000 : ℝ)) ^ 758 ≤ (1 - (1 / 1000 : ℝ)) ^ 756 :=
-        bwh_pow_antitone_exp (by norm_num) (by norm_num) (by omega)
-      have hB := bwh_bernoulli_add (1 / 999 : ℝ) (by norm_num) 126
+        Vibe.Base.LA.pow_antitone_exp_real (by norm_num) (by norm_num) (by omega)
+      have hB := Vibe.Base.LA.bernoulli_add_real (1 / 999 : ℝ) (by norm_num) 126
       have h1Eq : 1 + (1 / 999 : ℝ) = 1 / (999 / 1000 : ℝ) := by norm_num
       rw [h1Eq] at hB
       have hNum : (125 / 111 : ℝ) ≤ 1 + ((126 : ℕ) : ℝ) * (1 / 999 : ℝ) := by norm_num
       have hGt : (125 / 111 : ℝ) ≤ (1 / (999 / 1000 : ℝ)) ^ 126 := le_trans hNum hB
       have hPowPos : 0 < (999 / 1000 : ℝ) ^ 126 := pow_pos (by norm_num) 126
-      have hProd := bwh_inv_mul_pow (999 / 1000 : ℝ) (by norm_num) 126
+      have hProd := Vibe.Base.LA.inv_mul_pow_real (999 / 1000 : ℝ) (by norm_num) 126
       have hMul := mul_le_mul_of_nonneg_right hGt (le_of_lt hPowPos)
       rw [hProd] at hMul
       have hStep126 : (999 / 1000 : ℝ) ^ 126 ≤ (111 / 125 : ℝ) := by
@@ -1058,7 +963,7 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
         rw [← mul_assoc, show (111 / 125 : ℝ) * (125 / 111 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
         exact h
       have hStep6 : ((999 / 1000 : ℝ) ^ 126) ^ 6 ≤ (111 / 125 : ℝ) ^ 6 :=
-        bwh_pow_mono_base (le_of_lt hPowPos) hStep126 6
+        Vibe.Base.LA.pow_mono_base_real (le_of_lt hPowPos) hStep126 6
       have hSub : (1 - (1 / 1000 : ℝ)) ^ 756 = ((999 / 1000 : ℝ) ^ 126) ^ 6 := by
         rw [← pow_mul, show (1 - (1 / 1000 : ℝ)) = (999 / 1000 : ℝ) by norm_num,
           show 126 * 6 = 756 by norm_num]
@@ -1073,15 +978,16 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     have h24Pert5e3 : bwhCircuitSurvival 384 228 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (2 / 5 : ℝ) := by
       unfold bwhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 384 ≤ 1 := by
-        have h := bwh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 384)
+        have h := Vibe.Base.LA.pow_antitone_exp_real (q := 1 - (5 / 10000 : ℝ))
+          (by norm_num) (by norm_num) (Nat.zero_le 384)
         rwa [pow_zero] at h
-      have hB := bwh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 38
+      have hB := Vibe.Base.LA.bernoulli_add_real (1 / 199 : ℝ) (by norm_num) 38
       have h1Eq : 1 + (1 / 199 : ℝ) = 1 / (199 / 200 : ℝ) := by norm_num
       rw [h1Eq] at hB
       have hNum : (119 / 100 : ℝ) < 1 + ((38 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
       have hGt : (119 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 38 := lt_of_lt_of_le hNum hB
       have hPowPos : 0 < (199 / 200 : ℝ) ^ 38 := pow_pos (by norm_num) 38
-      have hProd := bwh_inv_mul_pow (199 / 200 : ℝ) (by norm_num) 38
+      have hProd := Vibe.Base.LA.inv_mul_pow_real (199 / 200 : ℝ) (by norm_num) 38
       have hMul := mul_lt_mul_of_pos_right hGt hPowPos
       rw [hProd] at hMul
       have hStep38 : (199 / 200 : ℝ) ^ 38 < (100 / 119 : ℝ) := by
@@ -1089,7 +995,7 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
         rw [← mul_assoc, show (100 / 119 : ℝ) * (119 / 100 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
         exact h
       have hStep6 : ((199 / 200 : ℝ) ^ 38) ^ 6 < (100 / 119 : ℝ) ^ 6 :=
-        bwh_pow_lt_pow_of_lt (le_of_lt hPowPos) hStep38 6 (by omega)
+        Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hPowPos) hStep38 (by omega)
       have hSub : (1 - (5 / 1000 : ℝ)) ^ 228 = ((199 / 200 : ℝ) ^ 38) ^ 6 := by
         rw [← pow_mul, show (1 - (5 / 1000 : ℝ)) = (199 / 200 : ℝ) by norm_num,
           show 38 * 6 = 228 by norm_num]
@@ -1104,17 +1010,18 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     have h24Full5e3 : bwhCircuitSurvival 1024 758 (5 / 10000 : ℝ) (5 / 1000 : ℝ) < (1 / 30 : ℝ) := by
       unfold bwhCircuitSurvival
       have hP1Le1 : (1 - (5 / 10000 : ℝ)) ^ 1024 ≤ 1 := by
-        have h := bwh_pow_antitone_exp (q := 1 - (5 / 10000 : ℝ)) (by norm_num) (by norm_num) (Nat.zero_le 1024)
+        have h := Vibe.Base.LA.pow_antitone_exp_real (q := 1 - (5 / 10000 : ℝ))
+          (by norm_num) (by norm_num) (Nat.zero_le 1024)
         rwa [pow_zero] at h
       have hP2Le756 : (1 - (5 / 1000 : ℝ)) ^ 758 ≤ (1 - (5 / 1000 : ℝ)) ^ 756 :=
-        bwh_pow_antitone_exp (by norm_num) (by norm_num) (by omega)
-      have hB := bwh_bernoulli_add (1 / 199 : ℝ) (by norm_num) 42
+        Vibe.Base.LA.pow_antitone_exp_real (by norm_num) (by norm_num) (by omega)
+      have hB := Vibe.Base.LA.bernoulli_add_real (1 / 199 : ℝ) (by norm_num) 42
       have h1Eq : 1 + (1 / 199 : ℝ) = 1 / (199 / 200 : ℝ) := by norm_num
       rw [h1Eq] at hB
       have hNum : (121 / 100 : ℝ) < 1 + ((42 : ℕ) : ℝ) * (1 / 199 : ℝ) := by norm_num
       have hGt : (121 / 100 : ℝ) < (1 / (199 / 200 : ℝ)) ^ 42 := lt_of_lt_of_le hNum hB
       have hPowPos : 0 < (199 / 200 : ℝ) ^ 42 := pow_pos (by norm_num) 42
-      have hProd := bwh_inv_mul_pow (199 / 200 : ℝ) (by norm_num) 42
+      have hProd := Vibe.Base.LA.inv_mul_pow_real (199 / 200 : ℝ) (by norm_num) 42
       have hMul := mul_lt_mul_of_pos_right hGt hPowPos
       rw [hProd] at hMul
       have hStep42 : (199 / 200 : ℝ) ^ 42 < (100 / 121 : ℝ) := by
@@ -1122,7 +1029,7 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
         rw [← mul_assoc, show (100 / 121 : ℝ) * (121 / 100 : ℝ) = 1 by norm_num, one_mul, mul_one] at h
         exact h
       have hStep18 : ((199 / 200 : ℝ) ^ 42) ^ 18 < (100 / 121 : ℝ) ^ 18 :=
-        bwh_pow_lt_pow_of_lt (le_of_lt hPowPos) hStep42 18 (by omega)
+        Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hPowPos) hStep42 (by omega)
       have hSub : (1 - (5 / 1000 : ℝ)) ^ 756 = ((199 / 200 : ℝ) ^ 42) ^ 18 := by
         rw [← pow_mul, show (1 - (5 / 1000 : ℝ)) = (199 / 200 : ℝ) by norm_num,
           show 42 * 18 = 756 by norm_num]
@@ -1147,9 +1054,9 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
     intro p1 p2 hp2Lo hp2Hi hp1Lo hp1Hi
     have hDom1 : bwhCircuitSurvival 384 228 p1 p2 < bwhCircuitSurvival 48 29 p1 p2 := by
       unfold bwhCircuitSurvival
-      have hLe1 := bwh_pow_antitone_exp (q := 1 - p1)
+      have hLe1 := Vibe.Base.LA.pow_antitone_exp_real (q := 1 - p1)
         (by linarith only [hp2Hi, hp1Hi]) (by linarith only [hp1Lo]) (by omega : 48 ≤ 384)
-      have hLt2 := bwh_pow_strict_anti_exp (c := 1 - p2)
+      have hLt2 := Vibe.Base.LA.pow_lt_pow_of_lt_one_real (x := 1 - p2)
         (by linarith only [hp2Hi]) (by linarith only [hp2Lo]) (by omega : 29 < 228)
       have hStep1 := mul_le_mul_of_nonneg_right hLe1
         (le_of_lt (pow_pos (by linarith only [hp2Hi] : 0 < 1 - p2) 228))
@@ -1158,9 +1065,9 @@ theorem thm_bwh_ba137_slice12_native_ms_gate_budget :
       exact lt_of_le_of_lt hStep1 hStep2
     have hDom2 : bwhCircuitSurvival 1024 758 p1 p2 < bwhCircuitSurvival 384 228 p1 p2 := by
       unfold bwhCircuitSurvival
-      have hLe1 := bwh_pow_antitone_exp (q := 1 - p1)
+      have hLe1 := Vibe.Base.LA.pow_antitone_exp_real (q := 1 - p1)
         (by linarith only [hp2Hi, hp1Hi]) (by linarith only [hp1Lo]) (by omega : 384 ≤ 1024)
-      have hLt2 := bwh_pow_strict_anti_exp (c := 1 - p2)
+      have hLt2 := Vibe.Base.LA.pow_lt_pow_of_lt_one_real (x := 1 - p2)
         (by linarith only [hp2Hi]) (by linarith only [hp2Lo]) (by omega : 228 < 758)
       have hStep1 := mul_le_mul_of_nonneg_right hLe1
         (le_of_lt (pow_pos (by linarith only [hp2Hi] : 0 < 1 - p2) 758))

@@ -120,7 +120,7 @@ export default experiment({
   title:
     'a winding-1 defect persists under relaxation while a winding-0 bump decays',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

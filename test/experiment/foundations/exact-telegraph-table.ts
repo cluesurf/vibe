@@ -40,7 +40,7 @@ export default experiment({
   title:
     'the converged telegraph table on the exact unwrapped instrument: masslessness exact at zero flips over ten schedule periods (the old lap dips were the instrument, not physics), the charge-conjugate pair exactly degenerate on a third independent instrument, the interacting mass near-universal (band about one point three, the interaction universality expressed in the mass sector), and the pre-committed falsifier FIRED, the converged band sitting decisively below the one point seven six the joint lepton factorization required, closing that account with the model own data while the zitterbewegung mechanism itself stands',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

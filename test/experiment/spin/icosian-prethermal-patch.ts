@@ -299,7 +299,7 @@ export default experiment({
   title:
     'a small-angle 2I beat keeps the ordered vacuum of a husk tetrahedron prethermally, partial (one Floquet residual 1.3e-8 against its 1e-8 gate): on the exact register (1,728,000 gauge-fixed values, 29,288 Gauss states, 1,589 symmetric) with integer electric and magnetic exponents and exact small-angle ring units of Z[w][1/7], at the coupling whose plaquette is 0.856 (r 8), the prepared ground state is lost in one beat for 1/delta up to 12, survives 3, 10, 40, 40 beats at 1/delta 16, 24, 32, 49 (ln tau = 0.35 + 0.078/delta, worst miss 0.83, slope inside the predicted 0.018 to 0.157), and is kept from 1/delta 64 (leak 0.096, then 1e-3 to 1e-4), where delta times one term bandwidth is near pi, far above the whole-patch fold 1/delta 107; the strong beat heats to infinite temperature (0.999), the commuting beat keeps to 1e-13, the trivial group is exactly 1; the link-by-link beat matches the sector to 2e-15 with Gauss to 1e-16, and on the unfixed Q8 register Gauss holds at every dock to 2e-17; the smaller patches are kept from larger delta (triangle 12, rhombus 24); the string needs separations the tetrahedron lacks (a 6-loop strip has 5.0e10 Gauss states)',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

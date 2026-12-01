@@ -68,7 +68,7 @@ export default experiment({
   title:
     "g of the light wall pair from its Landau zero level: E-FRC-0267's chiral slab at L = 8 to 20 in a uniform field in the tangent (0, 1) plane (qa 48, 64, 96), the half gap of the wall-A/wall-B zero-level pair read against the leak delta, testing whether the Pauli coupling kappa_P falls with the leak (chirally protected, a_w second order in delta / Lambda) or tends to a constant (first order)",
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

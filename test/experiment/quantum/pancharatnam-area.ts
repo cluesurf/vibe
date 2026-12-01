@@ -198,7 +198,7 @@ export default experiment({
   title:
     "the discrete Pancharatnam phase on the role is the symplectic area count with an orientation sign, pass: on all 648 ordered triples of stabilizer states with three different directions the Bargmann invariant is exactly 3^(-3/2) i chi omega^A, A the area of the triangle of their lines in the role's 9-point phase space and chi = +-1 the orientation of the directions, so concurrent triples read +-i and the literal omega^A fails on them; the 1,080 degenerate triples give 0 or |<a|c>|^2; Clifford covariance leaves 4 orbits, so the content is the ratio omega^A; the strange state and a wrong area are read as off the law; after one like or love-fear meeting 2,795,956 of 9,784,236 reached-state triples leave the twelve-point ladder, so the area count stops at the stabilizer states",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

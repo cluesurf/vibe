@@ -98,7 +98,7 @@ export default experiment({
   title:
     'the definite outcome and its Born weight are separate mechanisms: the emergent holder settles every run to a definite branch (the collapse works) but the fraction settling to A is a STEP in the bias (flat on each side of the midpoint, jumping across it), not the proportional or squared Born weight, so |amplitude|^2 is not microstate counting on the holder and must come from the conserved norm',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

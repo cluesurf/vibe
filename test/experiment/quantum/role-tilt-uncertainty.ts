@@ -159,7 +159,7 @@ export default experiment({
   title:
     'entropic uncertainty for role and tilt on every state the six Bell histories reach: H(role) + H(tilt) >= log 3, and >= log 3 + S, hold on every token, with the partner as memory the bound falls to log 3 + S(A|B) and holds, the knit saturates it only on stabilizer states, and a classical grid point breaks it',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

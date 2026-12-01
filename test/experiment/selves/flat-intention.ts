@@ -122,7 +122,7 @@ export default experiment({
   code: 'E-SLF-0050',
   title: 'directed intention works on the flat layer',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

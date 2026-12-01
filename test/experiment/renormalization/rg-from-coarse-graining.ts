@@ -42,7 +42,7 @@ export default experiment({
   title:
     'the 1D decimation RG shows a coupling flows with a beta function under coarse-graining',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -217,7 +217,7 @@ export default experiment({
   title:
     "contextuality on the knots is the fear: the only noncontextual value assignments of two roles' displacements are the 81 phase points, so a knot is contextual for the model's own readings exactly when it holds a fear, and the 40-context inequality S_u >= 4 reads S_u = 36 W(u) + 4 exactly on every knot the knit makes, violated only at fears, never with the fear beat off from stabilizer starts, and changing only at meetings; one role is never contextual for its own readings",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

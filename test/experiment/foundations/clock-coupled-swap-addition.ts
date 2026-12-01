@@ -97,7 +97,7 @@ export default experiment({
   title:
     'the minimal clock-transport addition, built and measured: the clock-coupled swap (a line swaps its slots when its partner wire reads the clock marker) composes with the charge rule into an exactly reversible conserving rule that DOES move a defect out of the wall region in one beat where the bare rule is exactly static, and AMPLIFIES in the bulk (a lone defect grows several-fold instead of keeping sqrt 3), so the simplest coupling of phase to transport destroys the particle it transports and the sixth-thing specification gains an exact clause: move the density along phase gradients while preserving the coarse magnitude',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

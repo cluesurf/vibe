@@ -40,7 +40,7 @@ export default experiment({
   title:
     'the projective wall converts phase into number for dressed packets, the interferometer half of the Born mechanism: seeded adjacent to the offset-two slab, the heavy species transmits one excitation when prepared as the particle and three to four when prepared as the antiparticle at every readout beat, with the no-slab null exactly zero and the split identical at two seed positions, the middleweight species shows the same ordering with its imperfect natural-drift null reported, and the charge asymmetry of the port is the interacting sector C violation expressed as number splitting, so what remains of the Born derivation is the quantitative form of the conversion rather than its existence',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

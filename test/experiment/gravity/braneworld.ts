@@ -129,7 +129,7 @@ export default experiment({
   title:
     '3D substrate inverse-square at all scales, 4D bulk deviates to -3 at short range',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

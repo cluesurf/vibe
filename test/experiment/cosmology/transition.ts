@@ -63,7 +63,7 @@ export default experiment({
   title:
     'the manifold phase is a stable basin under the smeared action and decays under the sharp action',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

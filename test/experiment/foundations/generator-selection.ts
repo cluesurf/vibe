@@ -59,7 +59,7 @@ export default experiment({
   title:
     'D4 is the unique simple root system with triality, which forces the {3,4,3,4} dock',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

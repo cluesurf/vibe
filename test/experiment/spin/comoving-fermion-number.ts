@@ -151,7 +151,7 @@ export default experiment({
   title:
     "a fermion number about each token's own role point: every link keeps it exactly, the like-vibe fear beat keeps the sum of two tokens' numbers and the love-fear beat keeps their difference (a love a fermion, a fear an antifermion, pair annihilation at chance up to 2/3), but only where the two tokens' points coincide; on live links that is a minority of meetings and the number breaks at the rest, on pure-gauge links it is every meeting and the number is exact, so the color field's holonomy is what breaks it",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

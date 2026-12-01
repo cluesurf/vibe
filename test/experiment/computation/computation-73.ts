@@ -79,7 +79,7 @@ export default experiment({
   title:
     'COMPARATIVE ({7,3}): the heptagrid carries the railway prerequisites (canonical substrate is {3,4,3,4})',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

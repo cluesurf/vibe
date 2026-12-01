@@ -31,7 +31,7 @@ export default experiment({
   title:
     'the vacuum Casimir pressure drives two mobile plates together (capture), the inert vacuum leaves them fixed',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

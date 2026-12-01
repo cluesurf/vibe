@@ -207,7 +207,7 @@ export default experiment({
   title:
     'the conserved charge has a gapless hydrodynamic mode but it is diffusive not relativistic',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

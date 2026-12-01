@@ -31,7 +31,7 @@ export default experiment({
   title:
     "vibe's 24-direction coin carries the order-1152 F4 symmetry of the 24-cell that the FCHC lattice gas needs for isotropy (Margolus), where the naive cubic coins do not",
   category: 'geometry',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

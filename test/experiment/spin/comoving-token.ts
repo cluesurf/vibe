@@ -544,7 +544,7 @@ export default experiment({
   title:
     "the chosen g = 2 token with its spin inside the role about its own point, a STAND-IN: no husk-covariant stream can copy the role's boson line, so a covariant token is in the spinor doublet by force; streamed in its own frame through a live color field it keeps the fermion number, the charge and g = 2 together, where the same token streamed in a fixed frame leaks into the line",
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

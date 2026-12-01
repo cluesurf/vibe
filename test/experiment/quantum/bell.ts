@@ -19,7 +19,7 @@ export default experiment({
   title:
     'an engineered superdeterministic model climbs CHSH past 2 as setting-state correlation rises',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

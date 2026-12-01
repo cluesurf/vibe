@@ -69,7 +69,7 @@ export default experiment({
   title:
     "shells with stand-in electrons that carry the doublet label, at a0 = 8: two per orbital from the doublet's count, filled in their own mean field in one husk Coulomb well, against the n^2 shells, the Madelung order and the closures at 2, 10 and 18",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

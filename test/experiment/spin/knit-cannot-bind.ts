@@ -87,7 +87,7 @@ export default experiment({
   title:
     'the lone-bounce hub knit does not bind two vibes, partial by its own gates: the energy of two seeded vibes exceeds the vacuum by exactly 2 at every beat and gap on 17 of 17 starts (nothing conserved sees a separation); head on along a bare line they separate ballistically, but on 4 of 17 starts the pair move unmakes the love-fear pair into the store at the meeting for one beat and remakes it, which the separation gate did not allow for (G2 fails); one love on the stored line spreads into 23 to 27 units of absolute charge along its line, so it is no localized particle; the binding gate read true on 10 starts only because it compared line-wide disturbances (pair dipole 4.1 to 13.5, above the 4 that any two point charges can reach), not a bound pair',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

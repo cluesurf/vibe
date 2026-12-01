@@ -114,7 +114,7 @@ export default experiment({
   title:
     'the 3D Dirac sea energy of a texture soliton, probed for an interior minimum, the Skyrme sign',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

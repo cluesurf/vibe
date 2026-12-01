@@ -79,7 +79,7 @@ export default experiment({
   title:
     'charge is exactly preserved at every level and the effective parameter is a fixed point across the tower',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

@@ -865,7 +865,7 @@ export default experiment({
   title:
     "which contact rules a full line of two like vibes allows in the coined doublet-locked knit: one Eisenstein unit u, the same on all twelve lines, every one of the six covariant (1,152 W(F4), C, T, charge, momentum, reversal); two are slot permutations, the bounce (-1, the knit's B) and the pass (+1), the only other rule with no new number; pass is a collision of the knit and makes the like contact cost the meeting's w alone",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

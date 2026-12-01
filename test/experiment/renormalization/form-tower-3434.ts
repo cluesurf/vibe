@@ -92,7 +92,7 @@ export default experiment({
   title:
     'coarse-grained form-persistence rises with scale and beats a spatial-shuffle null on the 3D cusp',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

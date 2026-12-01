@@ -44,7 +44,7 @@ export default experiment({
   title:
     'scanning reversible rules for a local bounded-below Hamiltonian',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

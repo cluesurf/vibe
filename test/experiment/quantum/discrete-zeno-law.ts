@@ -497,7 +497,7 @@ export default experiment({
   title:
     "no discrete-time Zeno law from the fear beat: on the vacuum pair's role transfer (17 starts, 48 beats, exact over Q(w)) a meeting every k-th beat with a partner from the frame-invariant vacuum is the depolarizing channel (lambda 2/3 love-fear, 1/4 like, 18 of 18 matrix units), so it reads no basis and pulls the time-mean survival to 0.126 to 0.135 and 0.120 to 0.122 at k = 1 against 0.114 to 0.356 with none, partial: a rise above no meeting only on the 5 and 3 starts whose transfer had already taken survival below that, no curve non-increasing in k; the ideal reading saturates at one reading per drive interval (k = 1, 2, 3 equal on 17 of 17) and never freezes",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

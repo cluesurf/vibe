@@ -183,7 +183,7 @@ export default experiment({
   title:
     "two holes of the full sea started on one dock on two different lines lift the knit's line law on the many-body register rule, pass (the OPEN-FND-03 reruns this engine can read; no ledger row moves, since it is two holes on the 4d torus): the rule keeps the exchange sign exactly (the other sector below 2e-30 for 64 cycles, while a rule that treats the members differently puts 0.145 there), so the rule's own exchange is +1 or -1, and with L(e_01)^2 = -1 a two-member composite turns and exchanges as a boson; under the member mixers a distinguishable pair reaches one mode (8.8e-3) and an antisymmetric pair never does (4e-33), so Pauli acts across lines; the pair pieces move up to 2.1e-3 of the pair's weight between relative momenta, which the free rule never does (1.2e-13: one-body, the register rule cannot equilibrate); and member 1's line weights differ by up to 1.0e-2 with member 2 interacting rather than free, where the knit's integration across lines is 0; with the mixers off every one-slot weight is exactly 0 (the line law), and a member held in the flats is changed by 1.8e-15",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

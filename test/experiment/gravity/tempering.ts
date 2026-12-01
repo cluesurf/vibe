@@ -23,7 +23,7 @@ export default experiment({
   title:
     'parallel tempering finds a susceptibility peak and order-parameter coexistence in the causal-set action',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

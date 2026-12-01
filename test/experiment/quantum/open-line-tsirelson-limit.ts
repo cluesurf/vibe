@@ -29,7 +29,7 @@ export default experiment({
   title:
     'Open-line two-love FULL CHSH convergence toward 2 sqrt 2 without a wrap and constructive Z[w][1/6] ring observable bound',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

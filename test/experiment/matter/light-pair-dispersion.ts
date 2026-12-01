@@ -277,7 +277,7 @@ export default experiment({
   title:
     "explores whether binding repairs or inherits the members' lattice dispersion: the light register pair (m 0.284, a_B 12, contact well removed) read by the sector eigensolver at K 0.2, 0.35, 0.5, 1.0, its quartic as a fraction of relativity's against its members' 1.77: fail on the instrument gates, and the fitted fraction 2.21 +- 0.05 lies outside both hypotheses, so binding neither repairs nor simply inherits the members' band",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

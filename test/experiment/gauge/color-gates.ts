@@ -203,7 +203,7 @@ export default experiment({
   title:
     'explores whether one harness reads the two colour gates of a recorded decision (walls W, caging C) and the plaquette P on any static Sigma(648) field, checked on identity links, on the rule\'s own lifted hash and on its gauge transform',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -86,7 +86,7 @@ export default experiment({
   title:
     'the Z_3 coarse amplitude of the charge rule: the flashing vacuum sums to exactly zero over its period, a defect keeps magnitude sqrt 3 with a phase locked to the vacuum clock (30, 30, 150 degrees, period three), and two defects have relative phase zero at every beat so their intensities add without interference, while the momentum rule shows neither the cancellation nor the clock',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

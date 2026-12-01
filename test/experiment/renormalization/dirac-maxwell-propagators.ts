@@ -87,7 +87,7 @@ export default experiment({
   title:
     'the continuum limit is Dirac plus Maxwell, the fermion and photon propagator poles and the conserved-current vertex match QED, broken by an anisotropic rule',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: true,
   run() {

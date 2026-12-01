@@ -226,7 +226,7 @@ export default experiment({
   title:
     "tunneling and Zeno on the rule's lone vibe along a line, partial: the rule puts no resting barrier on a line (closed vibes stream every beat, a wall of W stored pairs holds W - 2m at beat 2m and is gone at beat W, exact on 3 of 4 walls on the 16-dock ring, where the wall's own vibes meet round the ring, and on 4 of 4 on 32 docks; only the edgeless line vacuum rests, and it reads the vibe, purity 0.25 by beat 16), so tunneling stays a stand-in; the discrete Zeno law holds on the walk, Gamma(k) = k Var(W) within 1e-5 and rising with the reading interval, floor Gamma(1) 16 sigma^2 = 0.997 to 1.000 at one reading a beat; the rule's slot transition (exact, survival 1/4 per reading unless k is a multiple of 3, then 1) has no Zeno regime; readings are ideal stand-ins, though a closed fear meeting the vibe is stored with it and reads its position (purity 0.40), a like vibe does not",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

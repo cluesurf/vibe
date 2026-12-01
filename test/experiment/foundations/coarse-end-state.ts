@@ -242,7 +242,7 @@ export default experiment({
   title:
     "the end state, read on the husk, pass: on the adopted knit at sides 8, 12 and 16 (3 starts each, 400 beats) the coarse entropy rises to its ceiling ln B within 4 beats and stays at the equilibrium fluctuation floor predicted from the blocks' own Fano factor (1.016 to 1.143 of it), so a fixed box ends in a coarse heat death with fluctuations and exact recurrence and never a fine one; on a growing mesh the ceiling rises without bound, so there is no coarse end state (argued from the fixed-box readings, not run on a growing mesh)",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run: coarseEndRun,

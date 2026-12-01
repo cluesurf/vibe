@@ -129,7 +129,7 @@ export default experiment({
   title:
     'exclusion in the base, twice: on the role phase space the fermion pair needs fear and the boson pair none, and every fear sits where the two fermions coincide (18 fears in 54 units on the 9 coincident points of 81, the three-fermion singlet the same 72 loves and 18 fears E-FRC-0120 found), with a zero probability of two fermions in one role; and under the committed rule a charge-biased slot gas relaxes toward the one-tone-per-slot law p(love) p(fear) = p(calm)^2 in its interacting directions while the two protected directions keep their fill exactly',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

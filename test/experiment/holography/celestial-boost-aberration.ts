@@ -87,7 +87,7 @@ export default experiment({
   title:
     'the substrate emergent boost acts on the celestial sphere by exactly the conformal map the celestial seeds measured, joining the dynamics and kinematics suites',
   category: 'holography',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

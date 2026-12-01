@@ -399,7 +399,7 @@ export default experiment({
   title:
     "the color weave's vibes, the turning weave with the hop removed, against the acceptance battery the committed rule was adopted by, each item run on both tables by the same code: reversal, charge, CPT, the vacuum, universality, interference, walls and dressing, with travel and protected species reported",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

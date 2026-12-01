@@ -86,7 +86,7 @@ export default experiment({
   title:
     'a goal-directed search solves in K steps while an un-goaled one fails',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

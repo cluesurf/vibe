@@ -65,7 +65,7 @@ export default experiment({
   title:
     "the definite outcome persists while quantum coherence is destroyed, so vibe reaches Orch-OR's destination with no coherence bill (Hameroff bridge)",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

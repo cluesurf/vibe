@@ -225,7 +225,7 @@ export default experiment({
   title:
     "a charged knot's content reaches out through the husk light but nothing in it is charge-blind, fail on J3 alone: on the trit light (side 12, D 4, 48 beats) a point knot of charge +4, -4 or +1 gives a test vibe a Coulomb energy that matches the lattice form to 3.5e-15 and is linear in the knot's charge to 6.2e-15 (charge 4 against a love test vibe 6.14e-2, 2.51e-2, 1.25e-2, 7.14e-3, 4.76e-3 at r = 1 to 5), while its charge-blind part is at most 1.4e-14, the quadratic Coulomb form's odd cross term; a neutral four-vibe lump is invisible to the husk light on 480 of 480 beats, since the light reads column sums; the hop that moves matter reads no light on 48 of 48 steps, so the field acts on no test vibe's motion; Gauss and the Coulomb energy exact on every beat",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -184,7 +184,7 @@ export default experiment({
   title:
     'steering a charge onto or off its string, and letting each charge carry its own store of energy, keep every local law of the reflecting slots exact: reversal, charge, energy to the unit, Gauss, no demon or store below zero, local color with the sign carried, and a change of frame in every cell',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

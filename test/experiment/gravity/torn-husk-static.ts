@@ -377,7 +377,7 @@ export default experiment({
   title:
     "tearing the husk where its lines are full, so a dense lump's flux leaves down into the shrinking bulk, gives a horizon with no wrap, pass on its gates: E-GRV-0090's lumps of 400 and 1600 units (which wrap 23,487 and 117,315 times untorn) run with 0 wraps, curl 0 through the vertical links, energy kept to 4e-8 and exact reversal, the husk's step at most 1.34 and the vertical's 30.2 under the derived 36; the horizon's radius 1.00, 1.73, 2.24, 3.32, 4.69 for M = 100 .. 1600 sits within 0.28 dock of where the free field's step reaches the window and grows as M^0.54 (predicted 0.45), the sqrt(M) of a bound on the field and not a Schwarzschild M; the far pull is the untorn lump's to 0.7 percent at r = 24 .. 40 on a side-96 stack, but only 0.29 .. 0.93 of it at r = 5 .. 11, and the M = 100 lump still wraps 1,126 times because a 10-unit dock left beside the tear swings past the trit from rest",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

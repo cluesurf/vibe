@@ -155,7 +155,7 @@ export default experiment({
   title:
     "sound on the husk: the 24 roots' shadows on the cubic husk (axes twice at speed 1, face diagonals once at speed sqrt 2) have second moment 12 I, so the husk sound speed is exactly 1 / sqrt 2, isotropic, equal to the bulk's, c_s = v_rms / sqrt 3 for the two-speed husk gas, and the flip weave's waves along the husk axis, face diagonal and body diagonal extrapolate to it, not to the 0.816 of a one-speed 3D gas",
   category: 'method',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

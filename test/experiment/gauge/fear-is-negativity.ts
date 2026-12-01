@@ -142,7 +142,7 @@ export default experiment({
   title:
     'the singlet can be written exactly as whole numbers of loves and fears on the grid of three roles, and needs fears, while the whole of three equal roles and a plain classical state need none: the signed weight color lacks is the vibe, with fear as the negativity',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

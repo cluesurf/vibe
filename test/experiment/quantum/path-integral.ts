@@ -34,7 +34,7 @@ export default experiment({
   title:
     'a 2D Lorentzian causal-set path integral recovers a mean dimension near two',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

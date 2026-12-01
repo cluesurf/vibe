@@ -445,7 +445,7 @@ export default experiment({
   title:
     'the cube-root swap phase as a beat on whole loves and fears: an exact, reversible, charge-conserving integer step whose fears come from calm as pairs, exact for exactly as many steps as the whole has grain, and the gate set it completes checked universal, its closure containing SU(9)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

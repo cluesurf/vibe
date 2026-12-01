@@ -146,7 +146,7 @@ export default experiment({
   title:
     'three holes of the register sea relax, and not to infinite temperature, pass: the free rule keeps every momentum and band exactly (3.8e-13), while under the pair pieces the momenta spread over the L = 4 torus (5.57 of 6 from the start) and forget their start inside an energy shell (two disjoint starts end 0.51 apart, a start and its band mirror 0.10), the band content stays where it began (0.932 in the upper band from up starts, 0.065 from the other, no drift, where infinite temperature gives 0.5), and a start in another shell relaxes elsewhere (1.27); the register member is a massive Dirac band, so while three holes cannot wrap the cycle phase their band energy is conserved, sharply across the gap and roughly within a band',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

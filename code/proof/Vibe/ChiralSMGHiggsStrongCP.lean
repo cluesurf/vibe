@@ -1,3 +1,5 @@
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.Spin10
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -119,22 +121,22 @@ noncomputable def cshGammaHat {n : ℕ} (Γ D : Matrix (Fin n) (Fin n) ℂ) (a :
 /-- Standard positive-chirality projector `P_+ = (1 + Γ) / 2`. -/
 noncomputable def cshProjPlus {n : ℕ} (Γ : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
-  ((1 / 2 : ℝ) : ℂ) • ((1 : Matrix (Fin n) (Fin n) ℂ) + Γ)
+  Vibe.Base.LA.invProjPlus Γ
 
 /-- Standard negative-chirality projector `P_- = (1 - Γ) / 2`. -/
 noncomputable def cshProjMinus {n : ℕ} (Γ : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
-  ((1 / 2 : ℝ) : ℂ) • ((1 : Matrix (Fin n) (Fin n) ℂ) - Γ)
+  Vibe.Base.LA.invProjMinus Γ
 
 /-- Lüscher modified positive-chirality projector `P_hat_+ = (1 + Γ_hat) / 2`. -/
 noncomputable def cshProjHatPlus {n : ℕ} (Γ D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) :
     Matrix (Fin n) (Fin n) ℂ :=
-  ((1 / 2 : ℝ) : ℂ) • ((1 : Matrix (Fin n) (Fin n) ℂ) + cshGammaHat Γ D a)
+  Vibe.Base.LA.invProjPlus (cshGammaHat Γ D a)
 
 /-- Lüscher modified negative-chirality projector `P_hat_- = (1 - Γ_hat) / 2`. -/
 noncomputable def cshProjHatMinus {n : ℕ} (Γ D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) :
     Matrix (Fin n) (Fin n) ℂ :=
-  ((1 / 2 : ℝ) : ℂ) • ((1 : Matrix (Fin n) (Fin n) ℂ) - cshGammaHat Γ D a)
+  Vibe.Base.LA.invProjMinus (cshGammaHat Γ D a)
 
 private theorem csh_conjTranspose_real_smul {n : ℕ} (a : ℝ) (A : Matrix (Fin n) (Fin n) ℂ) :
     ((a : ℂ) • A)ᴴ = (a : ℂ) • Aᴴ := by
@@ -149,65 +151,6 @@ private theorem csh_real_smul_eq_zero {n : ℕ} {a : ℝ} (ha : a ≠ 0)
   have hij := congrArg (fun M => M i j) h
   simp only [Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul] at hij
   exact (mul_eq_zero.mp hij).resolve_left haC
-
-private theorem csh_trace_smul {n : ℕ} (c : ℂ) (A : Matrix (Fin n) (Fin n) ℂ) :
-    Matrix.trace (c • A) = c * Matrix.trace A := by
-  unfold Matrix.trace Matrix.diag
-  simp only [Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-
-private theorem csh_involution_proj_plus_sq {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ)
-    (hSq : G * G = 1) :
-    cshProjPlus G * cshProjPlus G = cshProjPlus G := by
-  unfold cshProjPlus
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 + G) = (2 : ℂ) • (1 + G) := by
-    have hMul : (((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 + G)) = 1 + G + G + G * G := by
-      rw [mul_add, Matrix.mul_one, add_mul, Matrix.one_mul]
-      abel
-    rw [hMul, hSq]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  rw [hExp, smul_smul]
-  congr 1
-  push_cast
-  ring
-
-private theorem csh_involution_proj_minus_sq {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ)
-    (hSq : G * G = 1) :
-    cshProjMinus G * cshProjMinus G = cshProjMinus G := by
-  unfold cshProjMinus
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) - G) * (1 - G) = (2 : ℂ) • (1 - G) := by
-    have hMul : (((1 : Matrix (Fin n) (Fin n) ℂ) - G) * (1 - G)) = 1 - G - G + G * G := by
-      rw [mul_sub, Matrix.mul_one, sub_mul, Matrix.one_mul]
-      abel
-    rw [hMul, hSq]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  rw [hExp, smul_smul]
-  congr 1
-  push_cast
-  ring
-
-private theorem csh_involution_proj_orth {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ)
-    (hSq : G * G = 1) :
-    cshProjPlus G * cshProjMinus G = 0 := by
-  unfold cshProjPlus cshProjMinus
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 - G) = 0 := by
-    rw [mul_sub, Matrix.mul_one, add_mul, Matrix.one_mul, hSq]
-    abel
-  rw [hExp, smul_zero]
-
-private theorem csh_involution_proj_sum {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ) :
-    cshProjPlus G + cshProjMinus G = 1 := by
-  unfold cshProjPlus cshProjMinus
-  ext i j
-  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-  push_cast
-  ring
 
 /-- Explicit `4 × 4` chiral matrix `γ_5 = diag(1, 1, -1, -1)` over `ℂ`. -/
 def cshGamma4 : Matrix (Fin 4) (Fin 4) ℂ :=
@@ -378,36 +321,37 @@ theorem thm_csh_ginsparg_wilson_and_luscher_chiral_index :
         ← Matrix.mul_assoc D Γ D, ← hGW]
       abel
     have hPHatPlusSq : cshProjHatPlus Γ D a * cshProjHatPlus Γ D a = cshProjHatPlus Γ D a :=
-      csh_involution_proj_plus_sq (cshGammaHat Γ D a) hGHatSq
+      Vibe.Base.LA.invProjPlus_sq (cshGammaHat Γ D a) hGHatSq
     have hPHatMinusSq : cshProjHatMinus Γ D a * cshProjHatMinus Γ D a = cshProjHatMinus Γ D a :=
-      csh_involution_proj_minus_sq (cshGammaHat Γ D a) hGHatSq
+      Vibe.Base.LA.invProjMinus_sq (cshGammaHat Γ D a) hGHatSq
     have hPHatOrth : cshProjHatPlus Γ D a * cshProjHatMinus Γ D a = 0 :=
-      csh_involution_proj_orth (cshGammaHat Γ D a) hGHatSq
+      Vibe.Base.LA.invProj_orth (cshGammaHat Γ D a) hGHatSq
     have hPHatSum : cshProjHatPlus Γ D a + cshProjHatMinus Γ D a = 1 :=
-      csh_involution_proj_sum (cshGammaHat Γ D a)
+      Vibe.Base.LA.invProj_sum (cshGammaHat Γ D a)
+    have hHalfC : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by
+      simp only [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
     have hPHatPlusHerm : (cshProjHatPlus Γ D a)ᴴ = cshProjHatPlus Γ D a := by
-      unfold cshProjHatPlus
-      rw [csh_conjTranspose_real_smul, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
+      unfold cshProjHatPlus Vibe.Base.LA.invProjPlus
+      rw [hHalfC, csh_conjTranspose_real_smul, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
         hGHatHerm]
     have hFactor1 : D * cshProjHatPlus Γ D a = cshProjMinus Γ * D := by
-      unfold cshProjHatPlus cshProjMinus
+      unfold cshProjHatPlus cshProjMinus Vibe.Base.LA.invProjPlus Vibe.Base.LA.invProjMinus
       rw [Matrix.mul_smul, Matrix.smul_mul, mul_add, sub_mul, Matrix.mul_one, Matrix.one_mul,
         hDGHat, sub_eq_add_neg]
     have hFactor2 : cshProjPlus Γ * D = D * cshProjHatMinus Γ D a := by
-      unfold cshProjPlus cshProjHatMinus
+      unfold cshProjPlus cshProjHatMinus Vibe.Base.LA.invProjPlus Vibe.Base.LA.invProjMinus
       rw [Matrix.smul_mul, Matrix.mul_smul, add_mul, mul_sub, Matrix.one_mul, Matrix.mul_one,
         hDGHat, sub_neg_eq_add]
     have hDiffMat : cshProjHatPlus Γ D a - cshProjPlus Γ =
         (-((a : ℂ) / 2)) • (Γ * D) := by
-      unfold cshProjHatPlus cshProjPlus cshGammaHat
+      unfold cshProjHatPlus cshProjPlus Vibe.Base.LA.invProjPlus cshGammaHat
       rw [mul_sub, Matrix.mul_one, Matrix.mul_smul]
       ext i j
       simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-      push_cast
       ring
     have hIdx : Matrix.trace (cshProjHatPlus Γ D a - cshProjPlus Γ) =
         -((a : ℂ) / 2) * Matrix.trace (Γ * D) := by
-      rw [hDiffMat, csh_trace_smul]
+      rw [hDiffMat, Vibe.Base.LA.trace_smul]
     exact ⟨hΓHermD, hGW, hGHatSq, hGHatHerm, hDGHat, hPHatPlusSq, hPHatMinusSq, hPHatOrth,
       hPHatSum, hPHatPlusHerm, hFactor1, hFactor2, hIdx⟩
   have hΓ4Sq : cshGamma4 * cshGamma4 = 1 := by
@@ -503,15 +447,15 @@ def cshNetAnomaly {nP nZ : ℕ} (qP : Fin nP → ℤ) (qZ : Fin nZ → ℤ) : �
     `6 × Q_L (+1)`, `3 × u_R^c (-4)`, `3 × d_R^c (+2)`, `2 × L_L (-3)`, `1 × e_R^c (+6)`,
     `1 × ν_R^c (0)`. -/
 def cshSpin10Y6 : Fin 16 → ℤ :=
-  ![1, 1, 1, 1, 1, 1, -4, -4, -4, 2, 2, 2, -3, -3, 6, 0]
+  Vibe.Base.Spin10.y6
 
 /-- Exact `SU(2)_L` doublet indicator (`1` for `Q_L` and `L_L` components, `0` for singlets). -/
 def cshSpin10Su2Weight : Fin 16 → ℤ :=
-  ![1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0]
+  Vibe.Base.Spin10.su2Weight
 
 /-- Exact `SU(3)_c` quadratic Dynkin weight (`2 T(3) = 2 T(3bar) = 1` for quarks, `0` for leptons). -/
 def cshSpin10Su3Weight : Fin 16 → ℤ :=
-  ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+  Vibe.Base.Spin10.su3Weight
 
 /-- Anomalous `15`-state incomplete multiplet obtained by deleting `e_R^c` (`6Y = +6`) from the
     `Spin(10)` `16`-spinor. -/
@@ -586,11 +530,14 @@ theorem thm_csh_luttinger_zero_anomaly_matching_and_spin10_smg :
         rw [← hJump, hEq, sub_self]
       omega
     exact ⟨hMatch, hFree, hJump, hObst⟩
-  have hY3 : cshCubicSum cshSpin10Y6 = 0 := by decide
-  have hSu2Y : (∑ i : Fin 16, cshSpin10Su2Weight i * cshSpin10Y6 i) = 0 := by decide
-  have hSu3Y : (∑ i : Fin 16, cshSpin10Su3Weight i * cshSpin10Y6 i) = 0 := by decide
-  have hGravY : (∑ i : Fin 16, cshSpin10Y6 i) = 0 := by decide
-  have hWittenCnt : (∑ i : Fin 16, cshSpin10Su2Weight i) = 8 := by decide
+  have hY3 : cshCubicSum cshSpin10Y6 = 0 := Vibe.Base.Spin10.anomaly_u1_cubic
+  have hSu2Y : (∑ i : Fin 16, cshSpin10Su2Weight i * cshSpin10Y6 i) = 0 :=
+    Vibe.Base.Spin10.anomaly_su2_u1
+  have hSu3Y : (∑ i : Fin 16, cshSpin10Su3Weight i * cshSpin10Y6 i) = 0 :=
+    Vibe.Base.Spin10.anomaly_su3_u1
+  have hGravY : (∑ i : Fin 16, cshSpin10Y6 i) = 0 := Vibe.Base.Spin10.anomaly_grav_u1
+  have hWittenCnt : (∑ i : Fin 16, cshSpin10Su2Weight i) = 8 :=
+    Vibe.Base.Spin10.witten_su2_doublets
   have hWittenMod : ((∑ i : Fin 16, cshSpin10Su2Weight i) / 2) % 2 = 0 := by
     rw [hWittenCnt]
     norm_num
@@ -846,22 +793,6 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
 
 /-! ## Section 4: Complex Block-Triangular Nelson-Barr Determinant and CKM Jarlskog Witness -/
 
-private theorem csh_det_fin4_eq_sum {R : Type*} [CommRing R] (M : Matrix (Fin 4) (Fin 4) R) :
-    M.det =
-      M 0 0 * (M 1 1 * (M 2 2 * M 3 3 - M 2 3 * M 3 2) - M 1 2 * (M 2 1 * M 3 3 - M 2 3 * M 3 1) +
-        M 1 3 * (M 2 1 * M 3 2 - M 2 2 * M 3 1)) -
-      M 0 1 * (M 1 0 * (M 2 2 * M 3 3 - M 2 3 * M 3 2) - M 1 2 * (M 2 0 * M 3 3 - M 2 3 * M 3 0) +
-        M 1 3 * (M 2 0 * M 3 2 - M 2 2 * M 3 0)) +
-      M 0 2 * (M 1 0 * (M 2 1 * M 3 3 - M 2 3 * M 3 1) - M 1 1 * (M 2 0 * M 3 3 - M 2 3 * M 3 0) +
-        M 1 3 * (M 2 0 * M 3 1 - M 2 1 * M 3 0)) -
-      M 0 3 * (M 1 0 * (M 2 1 * M 3 2 - M 2 2 * M 3 1) - M 1 1 * (M 2 0 * M 3 2 - M 2 2 * M 3 0) +
-        M 1 2 * (M 2 0 * M 3 1 - M 2 1 * M 3 0)) := by
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
-  simp only [Matrix.submatrix_apply, Matrix.det_fin_three, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-    Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, Fin.succAbove]
-  norm_num
-  ring
-
 /-- General `2 × 2` complex block-triangular Nelson-Barr matrix `[[a, 0], [b, d]]`. -/
 noncomputable def cshNbMat2 (a d : ℝ) (b : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(a : ℂ), 0;
@@ -963,7 +894,7 @@ theorem thm_csh_nelson_barr_real_determinant_and_cp_witness :
       ((cshNbMat4 A B D).det).im = 0 := by
     intro A B D
     have hDet : (cshNbMat4 A B D).det = ((A.det * D : ℝ) : ℂ) := by
-      rw [csh_det_fin4_eq_sum, Matrix.det_fin_three A]
+      rw [Vibe.Base.LA.det_fin4_eq_sum, Matrix.det_fin_three A]
       simp [cshNbMat4]
       ring
     exact ⟨hDet, by rw [hDet, Complex.ofReal_re], by rw [hDet, Complex.ofReal_im]⟩
@@ -1013,7 +944,7 @@ theorem thm_csh_nelson_barr_real_determinant_and_cp_witness :
   have hBrokenDet :
       (cshNbBroken4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] ![Complex.I, 0, 0] 1).det =
         (1 : ℂ) - Complex.I := by
-    rw [csh_det_fin4_eq_sum]
+    rw [Vibe.Base.LA.det_fin4_eq_sum]
     simp [cshNbBroken4]
   have hBrokenIm :
       ((cshNbBroken4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] ![Complex.I, 0, 0] 1).det).im =
@@ -1025,22 +956,6 @@ theorem thm_csh_nelson_barr_real_determinant_and_cp_witness :
     ⟨hBrokenDet, hBrokenIm, by rw [hBrokenIm]; norm_num⟩⟩
 
 /-! ## Section 5: Discrete Gauge `Z_n` Peccei-Quinn Axion Quality Bound -/
-
-private theorem csh_pow_lt_pow_of_lt_one {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    ∀ {m n : ℕ}, m < n → r ^ n < r ^ m := by
-  intro m n hmn
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = m + (k + 1) := ⟨n - m - 1, by omega⟩
-  rw [pow_add]
-  have hrmPos : 0 < r ^ m := pow_pos hr0 m
-  have hrkLt1 : r ^ (k + 1) < 1 := by
-    clear hmn
-    induction k with
-    | zero => simpa using hr1
-    | succ j ih =>
-      rw [pow_succ]
-      have hPos : 0 < r ^ (j + 1) := pow_pos hr0 (j + 1)
-      nlinarith
-  nlinarith
 
 private theorem csh_two_pow_lt : ∀ {a b : ℕ}, a < b → 2 ^ a < 2 ^ b := by
   intro a b hab
@@ -1128,7 +1043,7 @@ theorem thm_csh_discrete_zn_axion_quality_bound :
     have hrPos : 0 < fA / mPl := div_pos hfA hmPlPos
     have hrLt1 : fA / mPl < 1 := (div_lt_one hmPlPos).mpr hLt
     have hPowLt : (fA / mPl) ^ n2 < (fA / mPl) ^ n1 :=
-      csh_pow_lt_pow_of_lt_one hrPos hrLt1 h12
+      Vibe.Base.LA.pow_lt_pow_of_lt_one_real hrPos hrLt1 h12
     have hRatioPos : 0 < mPl ^ 4 / lQcd ^ 4 := by positivity
     exact mul_lt_mul_of_pos_right hPowLt hRatioPos
   have hPlanckSupp : ∀ (fA m1 m2 lQcd : ℝ) (n : ℕ),
@@ -1137,20 +1052,13 @@ theorem thm_csh_discrete_zn_axion_quality_bound :
     intro fA m1 m2 lQcd n hfA hm1 hm12 hlQcd hn5
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = 4 + (k + 1) := ⟨n - 5, by omega⟩
     have hm2 : 0 < m2 := lt_trans hm1 hm12
-    have hInv1Pos : 0 < m1⁻¹ := inv_pos.mpr hm1
     have hInv2Pos : 0 < m2⁻¹ := inv_pos.mpr hm2
     have hInvLt : m2⁻¹ < m1⁻¹ := by
       have h1 : m1 * m1⁻¹ = 1 := mul_inv_cancel₀ (ne_of_gt hm1)
       have h2 : m2 * m2⁻¹ = 1 := mul_inv_cancel₀ (ne_of_gt hm2)
       nlinarith
-    have hPowLt : (m2⁻¹) ^ (k + 1) < (m1⁻¹) ^ (k + 1) := by
-      clear hn5
-      induction k with
-      | zero => simpa using hInvLt
-      | succ j ih =>
-        rw [pow_succ (m2⁻¹) (j + 1), pow_succ (m1⁻¹) (j + 1)]
-        have hPos2 : 0 < (m2⁻¹) ^ (j + 1) := pow_pos hInv2Pos (j + 1)
-        nlinarith
+    have hPowLt : (m2⁻¹) ^ (k + 1) < (m1⁻¹) ^ (k + 1) :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hInv2Pos) hInvLt (Nat.succ_ne_zero k)
     have hRewrite : ∀ m : ℝ, 0 < m →
         cshAxionDeltaTheta fA m lQcd (4 + (k + 1)) =
           (fA ^ (4 + (k + 1)) / lQcd ^ 4) * (m⁻¹) ^ (k + 1) := by

@@ -343,7 +343,7 @@ export default experiment({
   title:
     "PBR's reading is made exactly by the rule's own fear-beat words, pass: for two roles prepared in |0> or |+> (overlap 1/3), checked exactly in Z[w] over every element of the rule's group with at most 3 meetings, none with 0 or 1 meeting is a reading (best 8 of 9), 4 of 2,896,992 configurations with 2 meetings and 1,352 of 2,503,001,088 with 3 are, the first the like meeting, one link move on role 2, then the rule's meeting w U^dag, read in a product stabilizer basis; E-QTM-0180's words miss it because they never hold U^dag; controls: PBR's qubit reading and PBR's two-copy reading for these states (an orthogonal matrix over Z[1/2]) pass the same zero test, and every local Clifford pair fails it",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

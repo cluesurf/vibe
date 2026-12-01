@@ -74,7 +74,7 @@ export default experiment({
   title:
     'a non-abelian SO(3) Wilson loop is gauge invariant, curved, and order-dependent',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

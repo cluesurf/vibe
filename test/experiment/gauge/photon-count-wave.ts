@@ -65,7 +65,7 @@ export default experiment({
   title:
     "light by threshold counting, wave-shaped: each plaquette's carried error fed back through the leapfrog's own operator with the spatial term paid by a second counter instead of rounded, kappa = 1/16, compact angles mod 8192, so the shadow field is linear light to a carried remainder of 2^-16 with no rounding and no real number in the rule, tested on the light battery",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

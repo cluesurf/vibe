@@ -62,7 +62,7 @@ export default experiment({
   title:
     'a reversible cellular automaton gives a permutation Hamiltonian bounded below',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

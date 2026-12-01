@@ -114,7 +114,7 @@ export default experiment({
   title:
     "does matter shape the field: under the rule where links feel the matter, static source lines pull their links into carrying their color (0.81 of the time on the melted field, 0.48 on the cold one, against 1/9 by chance) at an energy cost in the triangles round them, and a meson's link follows it as it moves, but the effect stays on the links the matter touches: no string between separated lines, the pair bound by contact only, the role-point string read only on the cold field, and the gate that the cold field's links respond more than half the time fails",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

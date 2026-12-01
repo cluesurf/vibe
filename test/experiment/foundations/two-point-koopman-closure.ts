@@ -211,7 +211,7 @@ export default experiment({
   title:
     'the amplitude is not in the two-point sector: on the exact 6561-state ring the Koopman compression of the charge rule onto constants, tones and pair products leaks 48 percent of the worst basis norm per beat, keeps 7 conserved quadratic observables against the closed stream sector with 13, and carries ZERO period-three eigenmodes for every rule tried, so the vacuum clock lives in trajectories and coarse sums, never as a two-point spectral phase',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

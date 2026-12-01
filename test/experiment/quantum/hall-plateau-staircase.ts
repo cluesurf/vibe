@@ -47,7 +47,7 @@ export default experiment({
   title:
     'the quantum Hall staircase on the chiral walk: sweeping the coin angle continuously across a topological transition, the measured invariant sits within 0.05 of the integer 0 on one side and 2 on the other at every sweep point (the plateau, an observable pinned at an integer against a continuous knob), steps only at the gap-closing angle where the critical point reads the midpoint 1.0, and the trivial-coin control shows no structure over the same sweep, which with the protection and edge-state results is the integer quantum Hall phenomenology on the model',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

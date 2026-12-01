@@ -428,7 +428,7 @@ export default experiment({
   title:
     "the light's split by its ratio alone: the ladder's quantum light is one operator per split ratio, so its Planck departure depends on rho alone; its split-to-split spread against the separation of the worst-register and average readings, on boxes of 2 and 3 squares, and the N at which the two would separate",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -226,7 +226,7 @@ export default experiment({
   title:
     "Tsirelson's bound reached exactly by a finite history: from |0>|+>, three like meetings with one link move before the third take the knot to Schmidt weights (1/2, 1/2, 0) and CHSH = 2 sqrt 2, in exact Eisenstein arithmetic and in the model's own grid weights and kernels; no word with one or two meetings does, and the love-fear singlet phase never does",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

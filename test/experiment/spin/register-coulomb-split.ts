@@ -1088,7 +1088,7 @@ export default experiment({
   title:
     'splitting the Coulomb pull around the stream leaves the held register pair 9 to 13 times too heavy, fail (H1, H3, H4, H5, H6): the first-order [V, K] error E-SPN-0173 blamed is exactly a similarity (its cycle is the pull-after-free cycle conjugated by P_SS, to 1e-15), so it never moved R, and a Strang split V_h K V_h (every piece at half the phase in steps of the square-root unit, witnessed piece by piece against the full 192 x 192 rule to 1e-16, W (x) W exact) can change only the pull pieces\' own commutators: it moves R by -11%, +5% and -2% at a_B 3, 3.5 and 5 (12.98 to 11.55, 10.25 to 10.79, 15.31 to 15.05, against formulas of 1.15 to 1.31), the change falling with the commutator (2e-2 to 9e-4); the D content\'s charge centroid is exactly its label (7e-18), so the pull at its true dock differs only at the core and reads 11.92; the excess is second order and lives at the core (a power a_B^-4.8), and R = tan m / m is not reached at any coupling this engine holds',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

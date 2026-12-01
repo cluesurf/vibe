@@ -271,7 +271,7 @@ export default experiment({
   title:
     "does the paid string on the E-FRC-0129 line, with demons that can pay for a pair, sample its own exact measure: the vacuum's charge density, paid fraction and meson profile against the transfer matrix at the demons' temperature",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

@@ -68,7 +68,7 @@ export default experiment({
   code: 'E-GRV-0029',
   title: '3D static potential is Newtonian (1/r is the best fit)',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

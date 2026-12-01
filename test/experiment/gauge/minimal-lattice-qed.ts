@@ -426,7 +426,7 @@ export default experiment({
   title:
     'minimal lattice QED on husk squares, exact over the cyclotomic integers: with STAND-IN matter (a static charge and one hopping electron whose crossings the flow records), Z_N links, the electric and plaquette terms as exact unitaries, Gauss holds in every history, the run reverses exactly, and the Clifford (fear-off) limit is the classical integer light mod N point for point',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

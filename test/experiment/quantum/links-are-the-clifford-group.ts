@@ -176,7 +176,7 @@ export default experiment({
   title:
     "the links are the qutrit Clifford group: Sigma(648) is the determinant-1 lift of the single-qutrit Clifford group, every element maps each Weyl-Heisenberg displacement to a phase times a displacement, its quotient by the 3 central scalars is the model's 216 grid moves exactly, and those are ASL(2, 3) acting on the role grid as qutrit phase space, with 432 isomorphisms, every one a relabeling of the nine points",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

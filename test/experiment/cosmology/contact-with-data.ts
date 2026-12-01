@@ -54,7 +54,7 @@ export default experiment({
   title:
     'adopted everpresent scaling lands at the observed dark-energy order of magnitude, no linear Lorentz violation',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

@@ -171,7 +171,7 @@ export default experiment({
   title:
     'pair creation keeps the isotropic husk law: the exact 72-index linearization of the pair-making isometric knit commutes with all 1,152 coin maps (defect 2e-13, the sampled check 0.008), keeps exactly 6 invariants (charge, energy E = count + 2 sum |tau|, momentum; the count is not one), and gives husk exponents 3.84 (charge diffusion), 4.05 (trace), 4.08 (sound) and 1.99 (shear), against 3.99, 3.98, 3.96, 2.01 without the move, while the same move on the first-mirror knit stays anisotropic at leading order (charge 0.01); the stored pairs slow the sound from 0.72 to 0.41 per beat, raise the charge diffusion from 0.45 to 0.60 and the shear rate from 0.63 to 1.25',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

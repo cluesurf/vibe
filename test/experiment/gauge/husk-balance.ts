@@ -399,7 +399,7 @@ export default experiment({
   title:
     "the husk light's 3D balance split, measured, partial as derived: by exact equipartition the bulk light's registers balance at exactly 3/8 with every link and triangle alike, while the husk light read with its own column weights balances at about 0.4614, none of the carried-over 3/8, the bare husk count 9/20, 3/5 or 9/32, and no single split fills every husk register class alike; alpha at that balance gives no depth near 137.036",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

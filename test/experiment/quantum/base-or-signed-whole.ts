@@ -221,7 +221,7 @@ export default experiment({
   title:
     "explores whether option B's two register-layer requirements hold on the fear beat: a non-negative hidden-configuration model for the states and readings it makes, and a basis in which its step is a permutation",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

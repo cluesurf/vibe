@@ -39,7 +39,7 @@ export default experiment({
   title:
     'with hbar derived from the unit-kick law (one kick event is one lattice action unit shifting phase by exactly two pi over three, so hbar equals three over two pi) the momentum-conserving gas has a viscosity-to-entropy ratio about eight times the KSS quantum bound: above the bound, so the conjectured inequality is respected, and within one order of it, the near-perfect-fluid band the graphene Dirac fluid occupies while classical fluids sit orders higher, with the identification predicting as its falsifiable companion that the period-six breather carries exactly one half lattice energy unit',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

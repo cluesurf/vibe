@@ -255,7 +255,7 @@ export default experiment({
   code: 'E-QTM-0028',
   title: 'the beat-autocorrelation Hankel is PSD within noise',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

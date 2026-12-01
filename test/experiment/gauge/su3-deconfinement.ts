@@ -126,7 +126,7 @@ export default experiment({
   title:
     'SU(3) at finite temperature deconfines near beta 5.09 on N_t = 2, the Polyakov loop vanishing like 1 / sqrt(V) below and settling in one of three equivalent center sectors above',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {
@@ -254,7 +254,7 @@ experiment({
   title:
     'the SU(3) deconfinement temperature in physical units: on N_t = 4 the transition sits at the published beta 5.69, and with the Sommer scale T_c r0 comes out at the published 0.75, near 300 MeV',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

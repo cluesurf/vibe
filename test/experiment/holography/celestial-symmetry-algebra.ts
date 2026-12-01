@@ -40,7 +40,7 @@ export default experiment({
   title:
     'the boundary conformal symmetry closes into so(4,1), the algebraic seed of the celestial symmetry algebra',
   category: 'holography',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

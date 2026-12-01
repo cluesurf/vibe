@@ -118,7 +118,7 @@ export default experiment({
   title:
     'an exact {4,4} square horosphere of {4,4,3} validates the flat-self idealization',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

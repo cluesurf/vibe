@@ -94,7 +94,7 @@ export default experiment({
   title:
     'the wave dispersion is real linear and massless so spatial reflection positivity is positive',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -63,7 +63,7 @@ export default experiment({
   title:
     'where the carried-remainder noise goes, through the symbol: the heating each noise transfer function leaves on the photon and massive branches, time shaping of order 1 to 3 against the wave form 1 - (2 - kappa M) z + z^2, which vanishes on every shell, and why no curl kick can put noise into the gauge',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

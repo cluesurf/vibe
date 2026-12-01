@@ -19,7 +19,7 @@ export default experiment({
   title:
     'an aligned shared past violates CHSH while a generic one does not',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {
@@ -53,7 +53,7 @@ experiment({
   code: 'E-FND-0154',
   title: 'the CHSH violation decays with measurement separation',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

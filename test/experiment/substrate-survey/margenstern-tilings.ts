@@ -91,7 +91,7 @@ export default experiment({
   title:
     'all the Margenstern {p,4} and {p,3} tilings are Lorentz-safe with exponential reach',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

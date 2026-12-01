@@ -264,7 +264,7 @@ export default experiment({
   title:
     "pair creation that keeps W(F4) exists, and needs an oriented store: no W(F4)-covariant rule makes a pair from the symmetric vacuum with any store W(F4) fixes (1 orbit on slots and on lines, so the calm dock is a fixed point); with one trit per line read in the line's orientation, the pair move (love on side sigma and fear opposite with store 0, against a calm line with store sigma) around the isometric coin map, P K P, is an exact involution keeping charge, momentum and E = count + 2 sum |tau| (0 failures on 22,304 docks, count changed on 5,578), commutes with all 1,152 coin maps and charge conjugation, and on the side-3 box reverses exactly with motion reversal and CPT (0 failures); the cold vacuum is still and a lone vibe stays bare, the hot vacuum (store +1 everywhere) clocks with period 2 in its store with its pairs inside the collision, a lone love on it carries a bounded dressing (largest 82 trits per 24 beats, 55 at rest, no avalanche), and a dense gas makes 7,034 and unmakes 7,041 pairs in 48 beats; extra reading: the isometric and pair-making knits keep all 48 fixed-point-free order-3 elements of W(F4), the binary-tetrahedral knit keeps the 8 left cube roots L_u and no color triality, and an L_u-invariant start stays invariant with the charge lock on every beat",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

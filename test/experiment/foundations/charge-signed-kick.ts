@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the kick generator is charge-signed, the abelian gauge coupling measured directly: the same wall steps the particle phase down one clock unit (one hundred fifty to thirty, clean at support one) and the antiparticle phase up one (minus one hundred fifty to minus thirty, read at the amplitude level through a small stable dressing with the amplitude locked at root three), while Z three closure by composition stays honestly open with its three measured obstructions recorded (mutual domain reshaping, configuration-global regimes, self-wake dressing of the Wilson loop)',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

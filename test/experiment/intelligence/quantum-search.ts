@@ -486,7 +486,7 @@ export default experiment({
   title:
     'Q7, what the intelligence lab gains from a quantum walk: the exact Grover walk of Q5 as an isolated candidate solver on every instance of benchmark family A, graded by the same outside evaluator and resource ledger as the breadth-first, A*, IDA* and greedy baselines, its quantum ledger (beats, exact success probability, amplitude storage, repeats) checked by a judge that recomputes the walk, reported as a profile with wins, losses and ties per task and geometry and flat against degree-matched hyperbolic',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

@@ -57,7 +57,7 @@ export default experiment({
   title:
     'Wang-Landau measures the entropy gap and a roughly N-independent crossing beta-star in the causal-set action',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

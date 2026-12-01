@@ -282,7 +282,7 @@ export default experiment({
   title:
     "three flavors with the trimaximal mixing on the Clifford register do not break C and CP together, fail as derived: a flavor index W(F4) does not touch keeps every one-body property of E-FRC-0258 exactly (three copies of E-SPN-0160 at three exact light masses, gamma = 0, c/4, R = tan m/m, isotropy, every census closed, mixed flavors at 2 min M), but mixing on one half is removed by a change of basis, and no piece that keeps E-SPN-0160's Dirac pairing can couple the halves, since its register operators are the right multiplications of Cl+(4) and the volume element is central (rank-exact commutant, with rotations only the chiral masses remain); the one covariant coupling, a phase on the volume blade, makes the trimaximal phase physical (an exact rational T-odd asymmetry, odd in V, rephasing invariant, det[H+, H-] = -2iJ prod dc^2) at the cost of the Dirac band and CPT; so C and CP together, and baryon-number violation, need a many-body interaction between the halves, and the mirror half meets this one only through depth and that interaction",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -38,7 +38,7 @@ export default experiment({
   title:
     'a growth quench on the committed rule generates a matter-sector charge asymmetry from the exactly C-symmetric empty state, satisfying all three Sakharov conditions measurably: the charge lands only in the interacting couple (C violation localized), the incommensurate fronts generate it while the commensurate front generates exactly zero at every beat (the out-of-equilibrium condition with its own null control), and the total tone sum stays exactly zero throughout while matter and wire sectors charge oppositely (sector pumping under an exact conservation law, the B plus L versus B minus L structure), with every sample quantized in whole multiples of side cubed',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

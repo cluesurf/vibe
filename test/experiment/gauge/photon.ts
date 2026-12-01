@@ -66,7 +66,7 @@ export default experiment({
   title:
     'the free U(1) gauge field is massless and gauge-invariant with about a third gauge zero modes',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

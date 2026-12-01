@@ -266,7 +266,7 @@ export default experiment({
   title:
     "links in the signed whole: each history carries its own flow and the link's conjugate angle; the flow update is a permutation that kicks the vibe by the angle, Gauss holds history by history for any Gauss-conserving coupling on one modulus, the smallest non-Clifford such coupling is w^(v^2 a), and a nonlinear per-history light leaves the state space",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

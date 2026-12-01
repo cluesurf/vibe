@@ -228,7 +228,7 @@ export default experiment({
   title:
     "smooth hops: the integer light's heating after a charge's hop is its last carry's remainder pushing the shadow angle, and with the carries shaped level after level (the wave form applied to its own spatial term, three levels, 7 counters of D trits per husk triangle) a trit charge hopping on one link radiates the linear light's field, coherent gain 1 and energy within a tenth of a percent at D = 16",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

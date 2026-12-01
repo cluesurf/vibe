@@ -73,7 +73,7 @@ export default experiment({
   title:
     'an absorbing boundary is a bath (the burst radiates away and relaxes), the torus is not (it recurs)',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -145,7 +145,7 @@ export default experiment({
   title:
     "CKW on the knit's three-role knots decided reading by reading: E-QTM-0153's 480 readings regenerated, each two-role concurrence roof bounded above by an optimized decomposition and below by Chen-Albeverio-Fei and Mintert-Buchleitner",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

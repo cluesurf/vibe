@@ -88,7 +88,7 @@ export default experiment({
   code: 'E-CSM-0017',
   title: 'grows without bound, stays Lorentz-safe, model always runs',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

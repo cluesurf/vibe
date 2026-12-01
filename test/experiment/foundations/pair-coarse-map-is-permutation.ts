@@ -66,7 +66,7 @@ export default experiment({
   title:
     'the induced map of the momentum rule on two-tone pairs at one cell is a permutation: all 1104 two-tone states land on 1104 distinct images (the head-on rotation swaps two lines and fixes everything else), so a pair is as classical as a single tone, while the irreversible sorting collision merges the same states',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: true,
   run() {

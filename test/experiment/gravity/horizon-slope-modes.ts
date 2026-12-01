@@ -181,7 +181,7 @@ export default experiment({
   title:
     "the clock horizon's radius slope is the stack's massive modes plus a box that costs more than the reference's distance, fail on S1 and S2b: on the linear statics of 1, 2, 3 layer stacks under one clock and the lapse (l = 1.10 .. 7.10) and husks of side 32 .. 96, the measured slope sits 0.068 .. 0.094 under the derived [g(r_h) - rho g(r_ref)] / [1 + sum beta_n (1 + x_n) e^(-x_n)] at every point (gate 0.03), by an amount nearly the same for every stack at a fixed box (0.068 .. 0.074 on side 96), so the modes' part holds and the box's is about 1.5 rho, not rho; the slope rises as l falls (0.744 .. 0.790 on side 96) but at the largest r_h / l reached (19.2) it is 0.621 (gate 0.95), and the formula puts 0.95 on husks of side 149 .. 767; the field criterion stays at 0.495; finer layering lowers the lightest mass",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

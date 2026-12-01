@@ -84,7 +84,7 @@ export default experiment({
   title:
     "on a window fixed in advance by the headroom light's own speed, E-GRV-0126's slab bends light by 2.0069, pass: ceil(3600 C / k0) + 64 = 5,241 beats (C 243, k0 169; the -x half wraps to the far detector only at 6,536), the slab's packet reaches x = 120 at 4,006, delayed 607.8 beats against the eikonal 605.4, bending 2.00693 with matter's measured clock (gate 2 within 1 percent); the kept energy drifts 2.9e-14 (gate 1e-8) against the control's 3.8393 percent, E-GRV-0093's own medium reproduced to every digit, the unweighted form 5.4 percent; both runs reverse bit for bit with 0 wraps and 0 Gauss violations; E-GRV-0126's gates unchanged",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

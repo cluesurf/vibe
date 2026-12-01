@@ -142,7 +142,7 @@ export default experiment({
   code: 'E-QTM-0027',
   title: 'diverged-but-related subsystems correlate without a link',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -83,7 +83,7 @@ export default experiment({
   title:
     'two graviton polarizations measured from the derived operator spectrum',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

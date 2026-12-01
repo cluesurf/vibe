@@ -155,7 +155,7 @@ export default experiment({
   title:
     "the Tsirelson bound as a gate on every Bell experiment of the fear beat: every knot the six histories reach is positive and under 2 sqrt 2, the readings are sqrt 7 from Schmidt weights (3/4, 1/4, 0) and (2 + 4 sqrt 2)/3 from (1/3, 1/3, 1/3), both Z[omega] norms, and a weight array with the knot's own purity count but one negative eigenvalue breaks the bound",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

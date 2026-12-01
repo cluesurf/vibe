@@ -72,7 +72,7 @@ export default experiment({
   title:
     '4D smeared kernel tames the fluctuation (toward everpresent Lambda)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

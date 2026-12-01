@@ -98,7 +98,7 @@ export default experiment({
   title:
     "the wall-launched carrier couples to matter, locally: the joint run of the mode and a pinned defect matches the no-coupling union prediction slot for slot until the mode's measured one-column-per-three-beats front reaches the defect's line neighbourhood, the interaction then persists for the rest of the run with the joint run holding fewer excited slots than the two singles combined (absorption, not pass-through), and the same defect placed out of the mode's unidirectional path never produces one mismatched slot, so the committed rule's carrier both transports and interacts, the two halves of a gauge carrier, with the coupling constant and the emission vertex the named next measurements",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

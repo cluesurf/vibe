@@ -53,7 +53,7 @@ export default experiment({
   title:
     'the discrete continuity law holds exactly over partitions that carry no geometry (single cells, interleaved, scrambled, digit-parity), so conservation reads only orientation and adjacency, never a metric',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

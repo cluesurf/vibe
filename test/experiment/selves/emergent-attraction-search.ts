@@ -73,7 +73,7 @@ export default experiment({
   title:
     'the bare reversible rule has no emergent attraction, two separated charges obey exact superposition',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

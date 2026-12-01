@@ -292,7 +292,7 @@ export default experiment({
   code: 'E-SLF-0035',
   title: 'integration wins on total order and recurs into a tower',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

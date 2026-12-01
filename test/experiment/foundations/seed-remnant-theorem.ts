@@ -41,7 +41,7 @@ export default experiment({
   title:
     'the seed-remnant texture theorem over the full species table: fourteen keepers and ten leavers under the registered union-window instrument (the massless all leave, and the classification splits exact-mass-degenerate line partners, a texture quantum number finer than mass), all ninety-one keeper-keeper pairs share the seed cell exactly, one hundred seventy-seven of one hundred eighty-five leaver-involving pairs overlap at exactly zero with the eight small off-origin exceptions pinned, so which flavor couplings exist is a derived classification while magnitudes remain free',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

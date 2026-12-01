@@ -101,7 +101,7 @@ export default experiment({
   title:
     'slow-roll derived (w ~ -1, e-folds = phi0^2/4 computed, graceful exit emerges)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

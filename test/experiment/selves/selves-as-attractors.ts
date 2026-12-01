@@ -164,7 +164,7 @@ export default experiment({
   code: 'E-SLF-0118',
   title: 'stable basin, persistent identity, capacity grows with size',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

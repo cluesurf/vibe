@@ -467,7 +467,7 @@ export default experiment({
   title:
     'the husk anisotropy of the committed and combined knits does not fall with wavelength: from their exact linear lattice Boltzmann equations (the linearized collision counted exactly over the layers, 0 mismatches against the knits), the husk anisotropy of the charge diffusion, the momentum sector and the husk shear has exponent 0.00 to 0.01 (+- 0.00) over k_c / 4 to k_c / 64, holding at 1.84 (committed charge, D 11.9, 19.1, 0.27 on the husk axes) and 1.05 to 3.09 (combined), with an exact slab mode frozen along one husk axis, while the same matrices averaged over W(F4) give exponents 3.99 (charge) and 4.05 (trace) but 1.99 (shear) and over the husk cubic group 1.99 (charge) and 0.01 (shear): the fork stands physically, at leading order',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

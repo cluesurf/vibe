@@ -44,7 +44,9 @@ export type Experiment = {
   code?: string
   title: string
   category: Category
-  substrates: string[] | 'any'
+  // '3434' = true {3,4,3,4} hyperbolic honeycomb, 'd4-box' = flat periodic D4 box stand-in,
+  // 'none' = pure algebra / closed form with no mesh, 'any' = substrate-agnostic across meshes
+  substrates: string[] | 'any' | 'none'
   depth: Depth
   paper: boolean
   // true when run() multiplies its lattice sizes by context.scale, so the perturbation check can rerun it

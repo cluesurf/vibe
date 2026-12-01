@@ -130,7 +130,7 @@ export default experiment({
   title:
     'the deeper a self must deliberate, the more its determined outcome hides from a cheap predictor',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

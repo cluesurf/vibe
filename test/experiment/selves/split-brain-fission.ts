@@ -71,7 +71,7 @@ export default experiment({
   title:
     'cutting the commissure splits one self into exactly two coherent loci while a same-size random lesion shatters it, the discrete model of split-brain',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

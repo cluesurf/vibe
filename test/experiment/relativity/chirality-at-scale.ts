@@ -112,7 +112,7 @@ export default experiment({
   title:
     "the committed rule's handedness does not survive coarse-graining: the lone-love response at the lattice scale is 4.1 times more self-dual than anti-self-dual, but the long-wave current response at k = 2 pi / L for L = 9, 13, 17 splits within a factor of 1.5 on the dense background and on the vacuum, with no stable sign, while its antisymmetric part shrinks from 0.45 to 0.19 of the isotropic part; partial, because the mirror control swaps the halves to 2 percent at side 9 but reproduces their size only to about 25 percent at side 13, so the long-wave split is bounded well below the lattice-scale 4.1, not resolved to 10 percent",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

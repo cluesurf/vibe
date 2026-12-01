@@ -151,7 +151,7 @@ export default experiment({
   title:
     'monopole absence is exactness: div B is zero to the last digit for every link potential at two lattice sizes (the lattice Bianchi identity, no dynamics involved), the hand-made monopole field has nonzero closed-surface flux so no potential can realize it, and the Dirac-string potential that is monopole-free in the non-compact reading shows exactly the +1 and -1 DeGrand-Toussaint pair under compact (mod 2 pi) reduction, so lattice monopoles require a wrapping connection and the model prediction is exact absence of free monopoles',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

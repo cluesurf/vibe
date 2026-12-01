@@ -76,7 +76,7 @@ export default experiment({
   title:
     'explores whether the weak doublet could be the tone-flipping Hodge star of the one-walker reading: how R*\'s colour links act on the fear tone, star from love Lambda^k to fear Lambda^(3-k) as an exact Sigma(648) intertwiner, the commutant census of the 16 internal states, and the conserved numbers of the pair piece P_+ + w P_-',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

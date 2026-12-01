@@ -37,7 +37,7 @@ export default experiment({
   title:
     'the arrow binds a body but seals radiation, the momentum rule radiates but will not bind, binding and radiation are disjoint',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

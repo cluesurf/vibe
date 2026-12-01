@@ -101,7 +101,7 @@ export default experiment({
   title:
     "the headroom light keeps its energy across E-GRV-0093's depth steps, but the gated bending read a cut window, fail on D3: on the radion's slab placed as rooms (C 243, reference 169 at D0, rooms 130 .. 143 on the path, 4 steps between the detectors) the kept energy of the rate-weighted leapfrog drifts 2.9e-14 over 3,600 beats against the control's 3.8393 percent (E-GRV-0093's own medium, reproduced to every digit), the unweighted form drifts 5.4 percent, both runs reverse bit for bit with 0 wraps; the bending read 0.644 because the slower reference light reached the far detector in the window's last 7 beats; a post reading over the scaled window, gating nothing, gives delay 607.8 against the eikonal 605.4 and bending 2.0069",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

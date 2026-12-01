@@ -30,7 +30,7 @@ export default experiment({
   title:
     'the pairwise-overlap matrix of settled species has measured texture zeros: the massless species and the heavy species overlap every partner at exactly zero shared cells while allowed pairs share exactly one or two cells at overlaps near a tenth, the mechanism (corrected in the notes after a pre-registered falsification of the plane reading) being seed-remnant persistence, so the coupling TEXTURE of the flavor sector is derivable from species dynamics while the magnitudes stay free, splitting the flavor puzzle exactly along the line the programme converged mass verdicts drew',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

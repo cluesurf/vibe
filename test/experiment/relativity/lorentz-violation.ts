@@ -24,7 +24,7 @@ export default experiment({
   title:
     'a lattice violates Lorentz invariance while a sprinkling is Lorentz-safe',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

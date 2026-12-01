@@ -1,3 +1,5 @@
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.Q8
 import Vibe.BellVacuumAtomic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -103,52 +105,19 @@ open scoped Matrix
 
 /-! ## Section 1: Exact Gaussian-Integer Matrix Helpers and `SU(2)` Spin-1/2 Rishon Link Algebra -/
 
-private def dqlGAdd (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 + y.1, x.2 + y.2)
-private def dqlGSub (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 - y.1, x.2 - y.2)
-private def dqlGMul (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
-private def dqlGConj (x : ℤ × ℤ) : ℤ × ℤ := (x.1, -x.2)
-private def dqlGMulI (x : ℤ × ℤ) : ℤ × ℤ := (-x.2, x.1)
-private def dqlGScale (k : ℤ) (x : ℤ × ℤ) : ℤ × ℤ := (k * x.1, k * x.2)
-
-private noncomputable def dqlGC (z : ℤ × ℤ) : ℂ :=
-  (z.1 : ℂ) + (z.2 : ℂ) * Complex.I
-
-private theorem dqlGC_add (x y : ℤ × ℤ) : dqlGC (dqlGAdd x y) = dqlGC x + dqlGC y := by
-  simp only [dqlGC, dqlGAdd, Int.cast_add]
-  ring
-
-private theorem dqlGC_sub (x y : ℤ × ℤ) : dqlGC (dqlGSub x y) = dqlGC x - dqlGC y := by
-  simp only [dqlGC, dqlGSub, Int.cast_sub]
-  ring
-
-private theorem dqlGC_mul (x y : ℤ × ℤ) : dqlGC (dqlGMul x y) = dqlGC x * dqlGC y := by
-  simp only [dqlGC, dqlGMul, Int.cast_sub, Int.cast_add, Int.cast_mul]
-  linear_combination -(x.2 : ℂ) * (y.2 : ℂ) * Complex.I_sq
-
-private theorem dqlGC_conj (x : ℤ × ℤ) : dqlGC (dqlGConj x) = star (dqlGC x) := by
-  rw [Complex.star_def]
-  apply Complex.ext <;> simp [dqlGC, dqlGConj]
-
-private theorem dqlGC_mulI (x : ℤ × ℤ) : dqlGC (dqlGMulI x) = Complex.I * dqlGC x := by
-  apply Complex.ext <;> simp [dqlGC, dqlGMulI]
-
-private theorem dqlGC_scale (k : ℤ) (x : ℤ × ℤ) : dqlGC (dqlGScale k x) = (k : ℂ) * dqlGC x := by
-  simp only [dqlGC, dqlGScale, Int.cast_mul]
-  ring
-
 private def dqlMat4GAdd (A B : Fin 4 → Fin 4 → ℤ × ℤ) (i j : Fin 4) : ℤ × ℤ :=
-  dqlGAdd (A i j) (B i j)
+  Vibe.Base.Q8.gAdd (A i j) (B i j)
 
 private def dqlMat4GSub (A B : Fin 4 → Fin 4 → ℤ × ℤ) (i j : Fin 4) : ℤ × ℤ :=
-  dqlGSub (A i j) (B i j)
+  Vibe.Base.Q8.gSub (A i j) (B i j)
 
 private def dqlMat4GMul (A B : Fin 4 → Fin 4 → ℤ × ℤ) (i j : Fin 4) : ℤ × ℤ :=
-  dqlGAdd
-    (dqlGAdd (dqlGMul (A i 0) (B 0 j)) (dqlGMul (A i 1) (B 1 j)))
-    (dqlGAdd (dqlGMul (A i 2) (B 2 j)) (dqlGMul (A i 3) (B 3 j)))
+  Vibe.Base.Q8.gAdd
+    (Vibe.Base.Q8.gAdd (Vibe.Base.Q8.gMul (A i 0) (B 0 j)) (Vibe.Base.Q8.gMul (A i 1) (B 1 j)))
+    (Vibe.Base.Q8.gAdd (Vibe.Base.Q8.gMul (A i 2) (B 2 j)) (Vibe.Base.Q8.gMul (A i 3) (B 3 j)))
 
 private def dqlMat4GAdj (A : Fin 4 → Fin 4 → ℤ × ℤ) (i j : Fin 4) : ℤ × ℤ :=
-  dqlGConj (A j i)
+  Vibe.Base.Q8.gConj (A j i)
 
 private def dqlMat4GOne (i j : Fin 4) : ℤ × ℤ :=
   if i = j then (1, 0) else (0, 0)
@@ -160,52 +129,52 @@ private def dqlMat4GComm (A B : Fin 4 → Fin 4 → ℤ × ℤ) : Fin 4 → Fin 
 
 private noncomputable def dqlMat4FromInt (A : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     Matrix (Fin 4) (Fin 4) ℂ :=
-  Matrix.of fun i j => (s : ℂ) * dqlGC (A i j)
+  Matrix.of fun i j => (s : ℂ) * Vibe.Base.Q8.gToC (A i j)
 
 private theorem dqlMat4FromInt_add (A B : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     dqlMat4FromInt A s + dqlMat4FromInt B s = dqlMat4FromInt (dqlMat4GAdd A B) s := by
   ext i j
-  simp only [dqlMat4FromInt, dqlMat4GAdd, Matrix.add_apply, Matrix.of_apply, dqlGC_add]
+  simp only [dqlMat4FromInt, dqlMat4GAdd, Matrix.add_apply, Matrix.of_apply, Vibe.Base.Q8.gToC_add]
   ring
 
 private theorem dqlMat4FromInt_sub (A B : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     dqlMat4FromInt A s - dqlMat4FromInt B s = dqlMat4FromInt (dqlMat4GSub A B) s := by
   ext i j
-  simp only [dqlMat4FromInt, dqlMat4GSub, Matrix.sub_apply, Matrix.of_apply, dqlGC_sub]
+  simp only [dqlMat4FromInt, dqlMat4GSub, Matrix.sub_apply, Matrix.of_apply, Vibe.Base.Q8.gToC_sub]
   ring
 
 private theorem dqlMat4FromInt_mul (A B : Fin 4 → Fin 4 → ℤ × ℤ) (s t : ℝ) :
     dqlMat4FromInt A s * dqlMat4FromInt B t = dqlMat4FromInt (dqlMat4GMul A B) (s * t) := by
   ext i j
   rw [Matrix.mul_apply, Fin.sum_univ_four]
-  simp only [dqlMat4FromInt, Matrix.of_apply, dqlMat4GMul, dqlGC_add, dqlGC_mul,
-    Complex.ofReal_mul]
+  simp only [dqlMat4FromInt, Matrix.of_apply, dqlMat4GMul, Vibe.Base.Q8.gToC_add,
+    Vibe.Base.Q8.gToC_mul, Complex.ofReal_mul]
   ring
 
 private theorem dqlMat4FromInt_conjTranspose (A : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     (dqlMat4FromInt A s)ᴴ = dqlMat4FromInt (dqlMat4GAdj A) s := by
   ext i j
   simp only [Matrix.conjTranspose_apply, dqlMat4FromInt, Matrix.of_apply, dqlMat4GAdj]
-  rw [Complex.star_def, map_mul, Complex.conj_ofReal, ← Complex.star_def, ← dqlGC_conj]
+  rw [Complex.star_def, map_mul, Complex.conj_ofReal, ← Complex.star_def, ← Vibe.Base.Q8.gToC_conj]
 
 private theorem dqlMat4FromInt_one (s : ℝ) :
     dqlMat4FromInt dqlMat4GOne s = (s : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
   ext i j
   simp only [dqlMat4FromInt, dqlMat4GOne, Matrix.of_apply, Matrix.smul_apply,
     Matrix.one_apply, smul_eq_mul]
-  by_cases h : i = j <;> simp [h, dqlGC]
+  by_cases h : i = j <;> simp [h, Vibe.Base.Q8.gToC]
 
 private theorem dqlMat4FromInt_zero (s : ℝ) :
     dqlMat4FromInt dqlMat4GZero s = (0 : Matrix (Fin 4) (Fin 4) ℂ) := by
   ext i j
-  simp [dqlMat4FromInt, dqlMat4GZero, dqlGC]
+  simp [dqlMat4FromInt, dqlMat4GZero, Vibe.Base.Q8.gToC]
 
 private theorem dqlMat4FromInt_twoI (A : Fin 4 → Fin 4 → ℤ × ℤ) :
-    dqlMat4FromInt (fun i j => dqlGScale 2 (dqlGMulI (A i j))) (1 / 4) =
+    dqlMat4FromInt (fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (A i j))) (1 / 4) =
       Complex.I • dqlMat4FromInt A (1 / 2) := by
   ext i j
   simp only [dqlMat4FromInt, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul,
-    dqlGC_scale, dqlGC_mulI]
+    Vibe.Base.Q8.gToC_scale, Vibe.Base.Q8.gToC_mulI]
   push_cast
   ring
 
@@ -268,32 +237,32 @@ noncomputable def dqlLinkSwap : Matrix (Fin 4) (Fin 4) ℂ :=
 
 private theorem dql_L12_int :
     dqlMat4GComm (dqlPauli4Int 0) (dqlPauli4Int 1) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 2 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 2 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_L23_int :
     dqlMat4GComm (dqlPauli4Int 1) (dqlPauli4Int 2) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 0 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 0 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_L31_int :
     dqlMat4GComm (dqlPauli4Int 2) (dqlPauli4Int 0) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 1 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 1 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_R12_int :
     dqlMat4GComm (dqlPauli4Int 3) (dqlPauli4Int 4) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 5 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 5 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_R23_int :
     dqlMat4GComm (dqlPauli4Int 4) (dqlPauli4Int 5) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 3 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 3 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_R31_int :
     dqlMat4GComm (dqlPauli4Int 5) (dqlPauli4Int 3) =
-      fun i j => dqlGScale 2 (dqlGMulI (dqlPauli4Int 4 i j)) := by
+      fun i j => Vibe.Base.Q8.gScale 2 (Vibe.Base.Q8.gMulI (dqlPauli4Int 4 i j)) := by
   funext i j; revert i j; decide
 
 private theorem dql_LR_comm_int : ∀ a b : Fin 3,
@@ -310,7 +279,7 @@ private theorem dql_L_casimir_int :
       (dqlMat4GAdd (dqlMat4GMul (dqlPauli4Int 0) (dqlPauli4Int 0))
                    (dqlMat4GMul (dqlPauli4Int 1) (dqlPauli4Int 1)))
       (dqlMat4GMul (dqlPauli4Int 2) (dqlPauli4Int 2)) =
-    fun i j => dqlGScale 3 (dqlMat4GOne i j) := by
+    fun i j => Vibe.Base.Q8.gScale 3 (dqlMat4GOne i j) := by
   funext i j; revert i j; decide
 
 private theorem dql_R_casimir_int :
@@ -318,7 +287,7 @@ private theorem dql_R_casimir_int :
       (dqlMat4GAdd (dqlMat4GMul (dqlPauli4Int 3) (dqlPauli4Int 3))
                    (dqlMat4GMul (dqlPauli4Int 4) (dqlPauli4Int 4)))
       (dqlMat4GMul (dqlPauli4Int 5) (dqlPauli4Int 5)) =
-    fun i j => dqlGScale 3 (dqlMat4GOne i j) := by
+    fun i j => Vibe.Base.Q8.gScale 3 (dqlMat4GOne i j) := by
   funext i j; revert i j; decide
 
 private theorem dql_swap_herm_int : dqlMat4GAdj dqlSwap4Int = dqlSwap4Int := by
@@ -341,7 +310,7 @@ private theorem dql_total_casimir_int :
                      (dqlMat4GAdd (dqlPauli4Int 1) (dqlPauli4Int 4))))
       (dqlMat4GMul (dqlMat4GAdd (dqlPauli4Int 2) (dqlPauli4Int 5))
                    (dqlMat4GAdd (dqlPauli4Int 2) (dqlPauli4Int 5))) =
-    fun i j => dqlGScale 4 (dqlMat4GAdd dqlMat4GOne dqlSwap4Int i j) := by
+    fun i j => Vibe.Base.Q8.gScale 4 (dqlMat4GAdd dqlMat4GOne dqlSwap4Int i j) := by
   funext i j; revert i j; decide
 
 /-- Headline Theorem 1 (`SU(2)_L x SU(2)_R` Spin-1/2 Rishon Quantum-Link Algebra & Covariance):
@@ -424,15 +393,15 @@ theorem thm_dql_su2_rishon_algebra_and_covariance :
       rw [dqlMat4FromInt_conjTranspose, dql_pauli_herm_int]
     · unfold dqlRight
       rw [dqlMat4FromInt_conjTranspose, dql_pauli_herm_int]
-  have hScale3 : dqlMat4FromInt (fun i j => dqlGScale 3 (dqlMat4GOne i j)) (1 / 4) =
+  have hScale3 : dqlMat4FromInt (fun i j => Vibe.Base.Q8.gScale 3 (dqlMat4GOne i j)) (1 / 4) =
       (3 / 4 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
     ext i j
     simp only [dqlMat4FromInt, dqlMat4GOne, Matrix.of_apply, Matrix.smul_apply,
-      Matrix.one_apply, smul_eq_mul, dqlGC_scale]
+      Matrix.one_apply, smul_eq_mul, Vibe.Base.Q8.gToC_scale]
     by_cases h : i = j
-    · simp [h, dqlGC]
+    · simp [h, Vibe.Base.Q8.gToC]
       ring
-    · simp [h, dqlGC]
+    · simp [h, Vibe.Base.Q8.gToC]
   have hCasL : dqlLeft 0 ^ 2 + dqlLeft 1 ^ 2 + dqlLeft 2 ^ 2 =
       (3 / 4 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
     simp only [pow_two]
@@ -495,8 +464,8 @@ theorem thm_dql_su2_rishon_algebra_and_covariance :
     rw [dql_total_casimir_int]
     ext i j
     simp only [dqlMat4FromInt, dqlLinkSwap, dqlMat4GAdd, dqlMat4GOne, Matrix.of_apply,
-      Matrix.add_apply, Matrix.one_apply, dqlGC_scale, dqlGC_add]
-    by_cases h : i = j <;> simp [h, dqlGC]
+      Matrix.add_apply, Matrix.one_apply, Vibe.Base.Q8.gToC_scale, Vibe.Base.Q8.gToC_add]
+    by_cases h : i = j <;> simp [h, Vibe.Base.Q8.gToC]
   exact ⟨⟨hL12, hL23, hL31, hR12, hR23, hR31⟩, hLR, hHerm, ⟨hCasL, hCasR⟩,
     ⟨⟨hSwapHerm, hSwapUnit⟩, hIntertwine, hTotCas⟩⟩
 
@@ -504,100 +473,15 @@ theorem thm_dql_su2_rishon_algebra_and_covariance :
 
 /-- Exact `Q_8 = {+1, -1, +i, -i, +j, -j, +k, -k}` multiplication table on `Fin 8`. -/
 def dqlQ8Mul (g h : Fin 8) : Fin 8 :=
-  let sg := g.val % 2
-  let sh := h.val % 2
-  let ag := g.val / 2
-  let ah := h.val / 2
-  let pair : ℕ × ℕ :=
-    match ag, ah with
-    | 0, b => (0, b)
-    | a, 0 => (0, a)
-    | 1, 1 => (1, 0)
-    | 2, 2 => (1, 0)
-    | 3, 3 => (1, 0)
-    | 1, 2 => (0, 3)
-    | 2, 3 => (0, 1)
-    | 3, 1 => (0, 2)
-    | 2, 1 => (1, 3)
-    | 3, 2 => (1, 1)
-    | _, _ => (1, 2)
-  let s := (sg + sh + pair.1) % 2
-  ⟨(2 * pair.2 + s) % 8, Nat.mod_lt _ (by decide)⟩
+  Vibe.Base.Q8.mul g h
 
 /-- Exact inverse map on `Q_8` (`±1` self-inverse, `(±i)⁻¹ = ∓i`, `(±j)⁻¹ = ∓j`, `(±k)⁻¹ = ∓k`). -/
 def dqlQ8Inv (g : Fin 8) : Fin 8 :=
-  match g.val with
-  | 0 => ⟨0, by decide⟩
-  | 1 => ⟨1, by decide⟩
-  | 2 => ⟨3, by decide⟩
-  | 3 => ⟨2, by decide⟩
-  | 4 => ⟨5, by decide⟩
-  | 5 => ⟨4, by decide⟩
-  | 6 => ⟨7, by decide⟩
-  | _ => ⟨6, by decide⟩
-
-/-- Gaussian-integer `2 x 2` tables for the faithful `SU(2)` representation of `Q_8 < 2T`. -/
-private def dqlQ8Int (g : Fin 8) (i j : Fin 2) : ℤ × ℤ :=
-  match g.val, i.val, j.val with
-  | 0, 0, 0 => (1, 0)
-  | 0, 1, 1 => (1, 0)
-  | 1, 0, 0 => (-1, 0)
-  | 1, 1, 1 => (-1, 0)
-  | 2, 0, 0 => (0, 1)
-  | 2, 1, 1 => (0, -1)
-  | 3, 0, 0 => (0, -1)
-  | 3, 1, 1 => (0, 1)
-  | 4, 0, 1 => (1, 0)
-  | 4, 1, 0 => (-1, 0)
-  | 5, 0, 1 => (-1, 0)
-  | 5, 1, 0 => (1, 0)
-  | 6, 0, 1 => (0, 1)
-  | 6, 1, 0 => (0, 1)
-  | 7, 0, 1 => (0, -1)
-  | 7, 1, 0 => (0, -1)
-  | _, _, _ => (0, 0)
+  Vibe.Base.Q8.inv g
 
 /-- Faithful unitary `2 x 2` complex matrix representation of `Q_8 < 2T < SU(2)`. -/
 noncomputable def dqlQ8Mat (g : Fin 8) : Matrix (Fin 2) (Fin 2) ℂ :=
-  Matrix.of fun i j => dqlGC (dqlQ8Int g i j)
-
-private theorem dqlQ8Int_mul : ∀ (g h : Fin 8) (i j : Fin 2),
-    dqlGAdd (dqlGMul (dqlQ8Int g i 0) (dqlQ8Int h 0 j))
-            (dqlGMul (dqlQ8Int g i 1) (dqlQ8Int h 1 j)) =
-      dqlQ8Int (dqlQ8Mul g h) i j := by
-  decide
-
-private theorem dqlQ8Int_adj : ∀ (g : Fin 8) (i j : Fin 2),
-    dqlGConj (dqlQ8Int g j i) = dqlQ8Int (dqlQ8Inv g) i j := by
-  decide
-
-private theorem dqlQ8Int_inv_left : ∀ g : Fin 8, dqlQ8Mul (dqlQ8Inv g) g = 0 := by
-  decide
-
-private theorem dqlQ8Int_inv_right : ∀ g : Fin 8, dqlQ8Mul g (dqlQ8Inv g) = 0 := by
-  decide
-
-private theorem dqlQ8Mat_zero : dqlQ8Mat 0 = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [dqlQ8Mat, dqlQ8Int, dqlGC]
-
-private theorem dqlQ8Mat_mul (g h : Fin 8) :
-    dqlQ8Mat (dqlQ8Mul g h) = dqlQ8Mat g * dqlQ8Mat h := by
-  ext i j
-  rw [Matrix.mul_apply, Fin.sum_univ_two]
-  simp only [dqlQ8Mat, Matrix.of_apply, ← dqlGC_mul, ← dqlGC_add, dqlQ8Int_mul]
-
-private theorem dqlQ8Mat_conjTranspose (g : Fin 8) :
-    (dqlQ8Mat g)ᴴ = dqlQ8Mat (dqlQ8Inv g) := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, dqlQ8Mat, Matrix.of_apply]
-  rw [← dqlGC_conj, dqlQ8Int_adj]
-
-private theorem dqlQ8Mat_unit_left (g : Fin 8) : (dqlQ8Mat g)ᴴ * dqlQ8Mat g = 1 := by
-  rw [dqlQ8Mat_conjTranspose, ← dqlQ8Mat_mul, dqlQ8Int_inv_left, dqlQ8Mat_zero]
-
-private theorem dqlQ8Mat_unit_right (g : Fin 8) : dqlQ8Mat g * (dqlQ8Mat g)ᴴ = 1 := by
-  rw [dqlQ8Mat_conjTranspose, ← dqlQ8Mat_mul, dqlQ8Int_inv_right, dqlQ8Mat_zero]
+  Vibe.Base.Q8.mat g
 
 /-- Reference matter doublet `|↑⟩ = (1, 0)^T` as a `2 x 1` complex column vector. -/
 noncomputable def dqlSpinUpCol : Matrix (Fin 2) (Fin 1) ℂ :=
@@ -631,69 +515,26 @@ theorem thm_dql_nonabelian_q8_gauss_covariance :
         psiUᴴ * Ue * psiV) ∧
     ((dqlQ8Mat 2 * dqlSpinUpCol)ᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * (dqlQ8Mat 0 * dqlSpinUpCol) ≠
       dqlSpinUpColᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * dqlSpinUpCol) := by
-  have hNonAb : dqlQ8Mat 2 * dqlQ8Mat 4 ≠ dqlQ8Mat 4 * dqlQ8Mat 2 := by
-    intro hEq
-    rw [← dqlQ8Mat_mul, ← dqlQ8Mat_mul] at hEq
-    have hEntry := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 1).im) hEq
-    have hMul24 : dqlQ8Mul 2 4 = 6 := by decide
-    have hMul42 : dqlQ8Mul 4 2 = 7 := by decide
-    rw [hMul24, hMul42] at hEntry
-    simp [dqlQ8Mat, dqlQ8Int, dqlGC] at hEntry
-    norm_num at hEntry
-  have hPlaq : ∀ (g h k : Fin 8) (U1 U2 U3 : Matrix (Fin 2) (Fin 2) ℂ),
-      Matrix.trace
-        ((dqlQ8Mat g * U1 * (dqlQ8Mat h)ᴴ) *
-         (dqlQ8Mat h * U2 * (dqlQ8Mat k)ᴴ) *
-         (dqlQ8Mat k * U3 * (dqlQ8Mat g)ᴴ)) =
-      Matrix.trace (U1 * U2 * U3) := by
-    intro g h k U1 U2 U3
-    have hProd :
-        (dqlQ8Mat g * U1 * (dqlQ8Mat h)ᴴ) *
-        (dqlQ8Mat h * U2 * (dqlQ8Mat k)ᴴ) *
-        (dqlQ8Mat k * U3 * (dqlQ8Mat g)ᴴ) =
-        dqlQ8Mat g * (U1 * U2 * U3) * (dqlQ8Mat g)ᴴ := by
-      calc (dqlQ8Mat g * U1 * (dqlQ8Mat h)ᴴ) *
-           (dqlQ8Mat h * U2 * (dqlQ8Mat k)ᴴ) *
-           (dqlQ8Mat k * U3 * (dqlQ8Mat g)ᴴ)
-          = dqlQ8Mat g * U1 * ((dqlQ8Mat h)ᴴ * dqlQ8Mat h) * U2 *
-            ((dqlQ8Mat k)ᴴ * dqlQ8Mat k) * U3 * (dqlQ8Mat g)ᴴ := by
-              simp only [Matrix.mul_assoc]
-        _ = dqlQ8Mat g * U1 * 1 * U2 * 1 * U3 * (dqlQ8Mat g)ᴴ := by
-              rw [dqlQ8Mat_unit_left h, dqlQ8Mat_unit_left k]
-        _ = dqlQ8Mat g * (U1 * U2 * U3) * (dqlQ8Mat g)ᴴ := by
-              simp only [Matrix.mul_one, Matrix.mul_assoc]
-    rw [hProd, Matrix.trace_mul_comm]
-    calc Matrix.trace ((dqlQ8Mat g)ᴴ * (dqlQ8Mat g * (U1 * U2 * U3)))
-        = Matrix.trace (((dqlQ8Mat g)ᴴ * dqlQ8Mat g) * (U1 * U2 * U3)) := by
-            simp only [Matrix.mul_assoc]
-      _ = Matrix.trace (1 * (U1 * U2 * U3)) := by rw [dqlQ8Mat_unit_left g]
-      _ = Matrix.trace (U1 * U2 * U3) := by rw [Matrix.one_mul]
-  have hCov : ∀ (gu gv : Fin 8) (Ue : Matrix (Fin 2) (Fin 2) ℂ)
-      (psiU psiV : Matrix (Fin 2) (Fin 1) ℂ),
-      (dqlQ8Mat gu * psiU)ᴴ * (dqlQ8Mat gu * Ue * (dqlQ8Mat gv)ᴴ) * (dqlQ8Mat gv * psiV) =
-        psiUᴴ * Ue * psiV := by
-    intro gu gv Ue psiU psiV
-    rw [Matrix.conjTranspose_mul]
-    calc psiUᴴ * (dqlQ8Mat gu)ᴴ * (dqlQ8Mat gu * Ue * (dqlQ8Mat gv)ᴴ) * (dqlQ8Mat gv * psiV)
-        = psiUᴴ * ((dqlQ8Mat gu)ᴴ * dqlQ8Mat gu) * Ue * ((dqlQ8Mat gv)ᴴ * dqlQ8Mat gv) * psiV := by
-            simp only [Matrix.mul_assoc]
-      _ = psiUᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * Ue * (1 : Matrix (Fin 2) (Fin 2) ℂ) * psiV := by
-            rw [dqlQ8Mat_unit_left gu, dqlQ8Mat_unit_left gv]
-      _ = psiUᴴ * Ue * psiV := by simp only [Matrix.mul_one]
   have hBad :
       (dqlQ8Mat 2 * dqlSpinUpCol)ᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * (dqlQ8Mat 0 * dqlSpinUpCol) ≠
         dqlSpinUpColᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * dqlSpinUpCol := by
     intro hEq
+    unfold dqlQ8Mat at hEq
     have h00 := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℂ => (M 0 0).re) hEq
-    rw [Matrix.mul_one, Matrix.mul_one, dqlQ8Mat_zero, Matrix.one_mul, Matrix.conjTranspose_mul,
-      dqlQ8Mat_conjTranspose] at h00
-    have hInv2 : dqlQ8Inv 2 = 3 := by decide
+    rw [Matrix.mul_one, Matrix.mul_one, Vibe.Base.Q8.mat_zero, Matrix.one_mul,
+      Matrix.conjTranspose_mul, Vibe.Base.Q8.mat_conjTranspose] at h00
+    have hInv2 : Vibe.Base.Q8.inv 2 = 3 := by decide
     rw [hInv2] at h00
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
-      dqlSpinUpCol, dqlQ8Mat, dqlQ8Int, dqlGC, Matrix.of_apply, Complex.star_def] at h00
+      dqlSpinUpCol, Vibe.Base.Q8.mat, Vibe.Base.Q8.matInt, Vibe.Base.Q8.gToC,
+      Matrix.of_apply, Complex.star_def] at h00
     simp at h00
-  exact ⟨hNonAb, dqlQ8Mat_mul, fun g => ⟨dqlQ8Mat_unit_left g, dqlQ8Mat_unit_right g⟩,
-    hPlaq, hCov, hBad⟩
+  exact ⟨Vibe.Base.Q8.mat_nonabelian,
+    Vibe.Base.Q8.mat_mul,
+    fun g => ⟨Vibe.Base.Q8.mat_unit_left g, Vibe.Base.Q8.mat_unit_right g⟩,
+    Vibe.Base.Q8.plaq3_trace_inv,
+    Vibe.Base.Q8.matter_link_cov,
+    hBad⟩
 
 /-! ## Section 3: Minimal Abelian `U(1)` Matter-to-Gauge Backreaction Kernel and Gauss Separation -/
 
@@ -1241,24 +1082,6 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
 noncomputable def dqlTubeEta (J σ : ℝ) (L : ℕ) : ℝ :=
   (1 - dqlRabiLeakMax J σ) ^ L
 
-private theorem dql_bernoulli_sub (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    ∀ L : ℕ, 1 - (L : ℝ) * x ≤ (1 - x) ^ L
-  | 0 => by simp
-  | L + 1 => by
-      have ih := dql_bernoulli_sub x hx0 hx1 L
-      rw [pow_succ, Nat.cast_succ]
-      have hStep : (1 - (L : ℝ) * x) * (1 - x) ≤ (1 - x) ^ L * (1 - x) :=
-        mul_le_mul_of_nonneg_right ih (by linarith)
-      have hQuad : 0 ≤ (L : ℝ) * x ^ 2 := by positivity
-      nlinarith
-
-private theorem dql_half_pow_le_one : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1
-  | 0 => by norm_num
-  | k + 1 => by
-      have ih := dql_half_pow_le_one k
-      rw [pow_succ]
-      nlinarith
-
 /-- Headline Theorem 5 (Effective Pre-Existing Flux-Tube Detuning Channel Clearing Eberhard & Garg-Mermin):
     For an effective pre-existing 1D electric flux-tube channel whose transverse off-tube branching
     incurs detuning penalty `σ = (g^2 / 2) C_2` (with full multi-hop dynamical gauge-QCA Bell propagation
@@ -1310,12 +1133,10 @@ theorem thm_dql_emergent_confinement_eberhard_garg_mermin :
     intro J σ L hJ
     unfold dqlTubeEta
     rw [hOneSub J σ hJ]
-  have hLeakBounds : ∀ J σ : ℝ, 0 < J →
-      0 ≤ dqlRabiLeakMax J σ ∧ dqlRabiLeakMax J σ ≤ 1 := by
+  have hLeakLe1 : ∀ J σ : ℝ, 0 < J → dqlRabiLeakMax J σ ≤ 1 := by
     intro J σ hJ
     have hDenPos : 0 < σ ^ 2 + 4 * J ^ 2 := by positivity
     unfold dqlRabiLeakMax
-    refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ hDenPos]
     nlinarith [sq_nonneg σ]
   have hEb : ∀ (J σ : ℝ) (L : ℕ), 1 ≤ L → 0 < J → 12 * (L : ℝ) * J ^ 2 ≤ σ ^ 2 →
@@ -1324,8 +1145,7 @@ theorem thm_dql_emergent_confinement_eberhard_garg_mermin :
     intro J σ L _hL hJ hSig
     have hDenPos : 0 < σ ^ 2 + 4 * J ^ 2 := by positivity
     have hJ2Pos : 0 < J ^ 2 := sq_pos_of_pos hJ
-    have ⟨hx0, hx1⟩ := hLeakBounds J σ hJ
-    have hBern := dql_bernoulli_sub (dqlRabiLeakMax J σ) hx0 hx1 L
+    have hBern := Vibe.Base.LA.bernoulli_sub_real (dqlRabiLeakMax J σ) (hLeakLe1 J σ hJ) L
     have hLx : (L : ℝ) * dqlRabiLeakMax J σ < 1 / 3 := by
       unfold dqlRabiLeakMax
       have hEq : (L : ℝ) * (4 * J ^ 2 / (σ ^ 2 + 4 * J ^ 2)) =
@@ -1343,8 +1163,7 @@ theorem thm_dql_emergent_confinement_eberhard_garg_mermin :
     intro J σ L _hL hJ hSig
     have hDenPos : 0 < σ ^ 2 + 4 * J ^ 2 := by positivity
     have hJ2Pos : 0 < J ^ 2 := sq_pos_of_pos hJ
-    have ⟨hx0, hx1⟩ := hLeakBounds J σ hJ
-    have hBern := dql_bernoulli_sub (dqlRabiLeakMax J σ) hx0 hx1 L
+    have hBern := Vibe.Base.LA.bernoulli_sub_real (dqlRabiLeakMax J σ) (hLeakLe1 J σ hJ) L
     have hLx : (L : ℝ) * dqlRabiLeakMax J σ < 1 / 6 := by
       unfold dqlRabiLeakMax
       have hEq : (L : ℝ) * (4 * J ^ 2 / (σ ^ 2 + 4 * J ^ 2)) =
@@ -1391,10 +1210,10 @@ theorem thm_dql_emergent_confinement_eberhard_garg_mermin :
       positivity
     have hEtaHalfLe : dqlTubeEta J (2 * J) L ≤ 1 / 2 := by
       rw [hEtaHalfPow]
-      have hSub : L = (L - 1) + 1 := by omega
-      rw [hSub, pow_succ]
-      have hLe1 := dql_half_pow_le_one (L - 1)
-      nlinarith
+      have hPow := Vibe.Base.LA.pow_antitone_exp_real (q := (1 / 2 : ℝ))
+        (by norm_num) (by norm_num) hL
+      rw [pow_one] at hPow
+      exact hPow
     have hSqrt2Pos : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
     have hSqrt2Lt : Real.sqrt 2 < 3 / 2 := by
       have hSq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)

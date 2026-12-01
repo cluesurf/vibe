@@ -65,7 +65,7 @@ export default experiment({
   title:
     'naive lattice fermions double to 2^d species whose chiralities cancel and a Wilson term leaves one',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L0',
   paper: false,
   run() {

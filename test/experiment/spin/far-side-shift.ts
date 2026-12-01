@@ -164,7 +164,7 @@ export default experiment({
   title:
     'the Wilson far-side resonance closed by moving the far walk off zero, keeping the wall chirality and its flow, but the node moves and the rigidity gate failed, fail: the far walk width is the inversion itself, so no partner narrows it; a phase on the far sector in both beats with the member units compensated moves the far walk and the flats to 2 arg w, clearing the resonance by 1.15 in the bulk and leaving no far-far crossing on the slab at depths 6 and 8, with chirality +-2 and a flow of +-4 kept, for a light member only (2 a + e_max 2.30 against 3.99 heavy); the cost is the wall Weyl node displaced to -0.058, since the partner return at the other zeros carries w squared; the shift is rigid to 6.3e-6, not the 1e-9 pre-registered, and the depth-momentum channels remain',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

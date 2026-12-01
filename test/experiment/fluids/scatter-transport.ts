@@ -193,7 +193,7 @@ export default experiment({
   title:
     'the scatter weave transports momentum between directions where its base cannot: a shear of the particle momentum relaxes at about 0.005 per beat (exponential, r2 near 0.98) where the head-on turn weave alone freezes it (its perpendicular-line invariant exact), but the rate barely depends on wavelength over k = 0.39 to 1.05, so the gas is kinetic, not viscous, at every size run: its mean free time of about 200 beats puts the k squared regime beyond the mesh; the fast part moves at one dock per beat (free streaming, no sound slower than light), the relaxation depends on orientation (a factor of six between the slowest and fastest of five), and a lone love dresses no more than under the committed rule (a lone fear 33 against 27 in the first period)',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

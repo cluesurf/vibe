@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Logic.Equiv.Defs
+public import Vibe.Base.D4Roots
 
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: (`F-1` / `F-2` / `U3` / `F-5` / ``): Induced UV Gauge Stiffness, Coherent `W(F₄)` Causal-Foliation Averaging, Tomboulis `D₄` Decimation, `ℝ[𝔽₃²]` Qualia Geometry, and `[[12, 1, 4]]₃` Hardware Thresholds
@@ -100,13 +102,6 @@ namespace Vibe
 namespace InducedUVAndQualia
 /-! ## Elementary Constructive Real & Natural Helpers -/
 
-private theorem f10iq_log_neg_of_lt_one {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :
-    Real.log c < 0 := by
-  have hExp : Real.exp (Real.log c) < Real.exp 0 := by
-    rw [Real.exp_log hc0, Real.exp_zero]
-    exact hc1
-  exact Real.exp_lt_exp.mp hExp
-
 private theorem f10iq_log_pow {c : ℝ} (hc : 0 < c) (m : ℕ) :
     Real.log (c ^ m) = (m : ℝ) * Real.log c := by
   induction m with
@@ -116,102 +111,6 @@ private theorem f10iq_log_pow {c : ℝ} (hc : 0 < c) (m : ℕ) :
     rw [pow_succ, Real.log_mul (ne_of_gt (pow_pos hc k)) (ne_of_gt hc), ih]
     push_cast
     ring
-
-private theorem f10iq_bernoulli_add (t : ℝ) (ht : 0 ≤ t) (n : ℕ) :
-    1 + (n : ℝ) * t ≤ (1 + t) ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    push_cast
-    rw [pow_succ]
-    have hm : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hMul : (1 + (m : ℝ) * t) * (1 + t) ≤ (1 + t) ^ m * (1 + t) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    nlinarith [mul_nonneg hm (sq_nonneg t)]
-
-private theorem f10iq_bernoulli_sub (p : ℝ) (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    push_cast
-    rw [pow_succ]
-    have hm : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    have hMul : (1 - (m : ℝ) * p) * (1 - p) ≤ (1 - p) ^ m * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    nlinarith [mul_nonneg hm (sq_nonneg p)]
-
-private theorem f10iq_inv_mul_pow (q : ℝ) (hq : q ≠ 0) (n : ℕ) :
-    (1 / q) ^ n * q ^ n = 1 := by
-  induction n with
-  | zero =>
-    simp
-  | succ m ih =>
-    rw [pow_succ, pow_succ]
-    have hqInv : (1 / q) * q = 1 := one_div_mul_cancel hq
-    calc
-      (1 / q) ^ m * (1 / q) * (q ^ m * q) = ((1 / q) ^ m * q ^ m) * ((1 / q) * q) := by ring
-      _ = 1 * 1 := by rw [ih, hqInv]
-      _ = 1 := by ring
-
-private theorem f10iq_pow_mono_base {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (n : ℕ) :
-    x ^ n ≤ y ^ n := by
-  induction n with
-  | zero =>
-    simp
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    have hy0 : 0 ≤ y := by linarith
-    have h1 : x ^ k * x ≤ y ^ k * x := mul_le_mul_of_nonneg_right ih hx
-    have h2 : y ^ k * x ≤ y ^ k * y := mul_le_mul_of_nonneg_left hxy (pow_nonneg hy0 k)
-    linarith
-
-private theorem f10iq_pow_lt_pow_of_lt {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
-    ∀ n : ℕ, 1 ≤ n → a ^ n < b ^ n := by
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-  induction m with
-  | zero =>
-    simpa using hab
-  | succ k ih =>
-    have hEq : 1 + (k + 1) = (1 + k) + 1 := by omega
-    rw [hEq, pow_succ, pow_succ]
-    have hbPos : 0 < b := by linarith
-    have hbPow : 0 < b ^ (1 + k) := pow_pos hbPos (1 + k)
-    have h1 : a ^ (1 + k) * a ≤ b ^ (1 + k) * a := mul_le_mul_of_nonneg_right (le_of_lt (ih (by omega))) ha
-    have h2 : b ^ (1 + k) * a < b ^ (1 + k) * b := mul_lt_mul_of_pos_left hab hbPow
-    linarith
-
-private theorem f10iq_pow_antitone_exp {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {m n : ℕ}
-    (hmn : m ≤ n) : q ^ n ≤ q ^ m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  induction k with
-  | zero =>
-    simp
-  | succ r ih =>
-    rw [← Nat.add_assoc, pow_succ]
-    have hNonneg : 0 ≤ q ^ (m + r) := pow_nonneg hq0 (m + r)
-    have hIh : q ^ (m + r) ≤ q ^ m := ih (Nat.le_add_right m r)
-    have hStep : q ^ (m + r) * q ≤ q ^ (m + r) * 1 := mul_le_mul_of_nonneg_left hq1 hNonneg
-    linarith
-
-private theorem f10iq_pow_strict_anti_exp {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {m n : ℕ}
-    (hmn : m < n) : c ^ n < c ^ m := by
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hmn)
-  have hSplit : n = m + (k + 1) := by omega
-  rw [hSplit, pow_add]
-  have hcm : 0 < c ^ m := pow_pos hc0 m
-  have hckLe : c ^ k ≤ 1 := by
-    have h := f10iq_pow_antitone_exp (le_of_lt hc0) (le_of_lt hc1) (Nat.zero_le k)
-    simpa using h
-  have hck1 : c ^ (k + 1) < 1 := by
-    rw [pow_succ]
-    have h1 : c ^ k * c ≤ 1 * c := mul_le_mul_of_nonneg_right hckLe (le_of_lt hc0)
-    linarith
-  have h2 : c ^ m * c ^ (k + 1) < c ^ m * 1 := mul_lt_mul_of_pos_left hck1 hcm
-  linarith
 
 private theorem f10iq_nat_ge_pow_ge {b : ℕ} (hb : 2 ≤ b) (k : ℕ) :
     k + 1 ≤ b ^ k := by
@@ -383,27 +282,9 @@ theorem thm_iq_induced_uv_stiffness_and_regulator_sensitivity :
 
 /-! ## Section 2: Coherent `W(F₄)` Collins-Perez Cancellation & Zero-Variance Separation -/
 
-/-- Integer coordinates of the `12` positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of `D₄`. -/
-def iqD4PosRootCoord (k m : ℕ) : ℤ :=
-  match k, m with
-  | 0, 0 => 1 | 0, 1 => 1
-  | 1, 0 => 1 | 1, 1 => -1
-  | 2, 0 => 1 | 2, 2 => 1
-  | 3, 0 => 1 | 3, 2 => -1
-  | 4, 0 => 1 | 4, 3 => 1
-  | 5, 0 => 1 | 5, 3 => -1
-  | 6, 1 => 1 | 6, 2 => 1
-  | 7, 1 => 1 | 7, 2 => -1
-  | 8, 1 => 1 | 8, 3 => 1
-  | 9, 1 => 1 | 9, 3 => -1
-  | 10, 2 => 1 | 10, 3 => 1
-  | 11, 2 => 1 | 11, 3 => -1
-  | _, _ => 0
-
 /-- All `24` integer nearest-neighbor roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D₄` lattice. -/
 def iqD4RootInt (i : Fin 24) (μ : Fin 4) : ℤ :=
-  if i.val < 12 then iqD4PosRootCoord i.val μ.val
-  else -iqD4PosRootCoord (i.val - 12) μ.val
+  Vibe.Base.D4.root24PosNeg i μ
 
 /-- Real-valued `24` roots of `D₄`. -/
 def iqD4Root (i : Fin 24) (μ : Fin 4) : ℝ :=
@@ -411,11 +292,11 @@ def iqD4Root (i : Fin 24) (μ : Fin 4) : ℝ :=
 
 /-- Integer Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def iqDeltaInt (μ ν : Fin 4) : ℤ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaZ μ ν
 
 /-- Real Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def iqDelta (μ ν : Fin 4) : ℝ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaR μ ν
 
 /-- Integer Collins-Perez dim-4 traceless Lorentz-violation tensor `4 r_μ r_ν - ‖r‖² δ_{μν}`
  evaluated on root `i : Fin 24` of `D₄`. -/
@@ -437,11 +318,8 @@ noncomputable def iqIncoherentVar {m : ℕ} (O : Fin m → ℝ) : ℝ :=
   (1 / (m : ℝ)) * ∑ i : Fin m, (O i - iqUniformMean O) ^ 2
 
 private theorem f10iq_cast_delta (μ ν : Fin 4) :
-    (iqDeltaInt μ ν : ℝ) = iqDelta μ ν := by
-  unfold iqDeltaInt iqDelta
-  by_cases h : μ = ν
-  · simp only [h, ↓reduceIte, Int.cast_one]
-  · simp only [h, ↓reduceIte, Int.cast_zero]
+    (iqDeltaInt μ ν : ℝ) = iqDelta μ ν :=
+  Vibe.Base.D4.deltaZ_cast μ ν
 
 private theorem f10iq_cast_cp (i : Fin 24) (μ ν : Fin 4) :
     (iqD4CpTensorInt i μ ν : ℝ) = iqCpTensor (iqD4Root i) μ ν := by
@@ -455,7 +333,92 @@ private theorem f10iq_d4_cp_int_facts :
     (∀ i : Fin 24, (∑ μ : Fin 4, ∑ ν : Fin 4, (iqD4CpTensorInt i μ ν) ^ 2) = 48) ∧
     (∀ μ ν : Fin 4, (∑ i : Fin 24, iqD4CpTensorInt i μ ν) = 0) ∧
     ((∑ i : Fin 24, (iqD4CpTensorInt i 0 0) ^ 2) = 96) := by
-  decide
+  have hNorm : ∀ i : Fin 24, (∑ a : Fin 4, (iqD4RootInt i a) ^ 2) = 2 :=
+    Vibe.Base.D4.root24PosNeg_normSq
+  have hM2 : ∀ μ ν : Fin 4,
+      (∑ i : Fin 24, iqD4RootInt i μ * iqD4RootInt i ν) = 12 * iqDeltaInt μ ν :=
+    Vibe.Base.D4.root24PosNeg_moment2
+  have hCpSimp : ∀ (i : Fin 24) (μ ν : Fin 4),
+      iqD4CpTensorInt i μ ν = 4 * iqD4RootInt i μ * iqD4RootInt i ν - 2 * iqDeltaInt μ ν := by
+    intro i μ ν
+    unfold iqD4CpTensorInt
+    rw [hNorm i]
+  have hDeltaDiag : ∀ μ : Fin 4, iqDeltaInt μ μ = 1 := fun μ => by
+    simp [iqDeltaInt, Vibe.Base.D4.deltaZ]
+  refine ⟨hNorm, ?_, ?_, ?_, ?_⟩
+  · intro i
+    simp_rw [hCpSimp, hDeltaDiag]
+    rw [Finset.sum_sub_distrib]
+    have h1 : (∑ μ : Fin 4, 4 * iqD4RootInt i μ * iqD4RootInt i μ) =
+        4 * ∑ μ : Fin 4, iqD4RootInt i μ ^ 2 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun μ _ => by ring
+    rw [h1, hNorm i]
+    decide
+  · intro i
+    simp_rw [hCpSimp]
+    have hSplit :
+        (∑ μ : Fin 4, ∑ ν : Fin 4,
+          (4 * iqD4RootInt i μ * iqD4RootInt i ν - 2 * iqDeltaInt μ ν) ^ 2) =
+        (∑ μ : Fin 4, ∑ ν : Fin 4, 16 * (iqD4RootInt i μ ^ 2 * iqD4RootInt i ν ^ 2)) -
+        (∑ μ : Fin 4, ∑ ν : Fin 4, 16 * (iqDeltaInt μ ν * (iqD4RootInt i μ * iqD4RootInt i ν))) +
+        (∑ μ : Fin 4, ∑ ν : Fin 4, 4 * iqDeltaInt μ ν ^ 2) := by
+      simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun μ _ => Finset.sum_congr rfl fun ν _ => by ring
+    have hA :
+        (∑ μ : Fin 4, ∑ ν : Fin 4, 16 * (iqD4RootInt i μ ^ 2 * iqD4RootInt i ν ^ 2)) =
+          16 * ((∑ μ : Fin 4, iqD4RootInt i μ ^ 2) * (∑ ν : Fin 4, iqD4RootInt i ν ^ 2)) := by
+      rw [Finset.sum_mul, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun μ _ => ?_
+      rw [Finset.mul_sum, Finset.mul_sum]
+    have hB :
+        (∑ μ : Fin 4, ∑ ν : Fin 4, 16 * (iqDeltaInt μ ν * (iqD4RootInt i μ * iqD4RootInt i ν))) =
+          16 * ∑ μ : Fin 4, iqD4RootInt i μ ^ 2 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun μ _ => ?_
+      rw [Finset.sum_eq_single μ]
+      · rw [hDeltaDiag μ]
+        ring
+      · intro ν _ hNe
+        rw [show iqDeltaInt μ ν = 0 by simp [iqDeltaInt, Vibe.Base.D4.deltaZ, hNe.symm]]
+        ring
+      · intro hMem
+        exact absurd (Finset.mem_univ μ) hMem
+    have hC : (∑ μ : Fin 4, ∑ ν : Fin 4, 4 * iqDeltaInt μ ν ^ 2) = 16 := by decide
+    rw [hSplit, hA, hB, hC, hNorm i]
+    norm_num
+  · intro μ ν
+    simp_rw [hCpSimp]
+    rw [Finset.sum_sub_distrib]
+    have h1 : (∑ i : Fin 24, 4 * iqD4RootInt i μ * iqD4RootInt i ν) =
+        4 * ∑ i : Fin 24, iqD4RootInt i μ * iqD4RootInt i ν := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    rw [h1, hM2 μ ν, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      Nat.cast_ofNat]
+    ring
+  · simp_rw [hCpSimp, hDeltaDiag]
+    have hSplit :
+        (∑ i : Fin 24, (4 * iqD4RootInt i 0 * iqD4RootInt i 0 - 2 * 1) ^ 2) =
+        16 * (∑ i : Fin 24,
+          iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0) -
+        16 * (∑ i : Fin 24, iqD4RootInt i 0 * iqD4RootInt i 0) +
+        ∑ _i : Fin 24, (4 : ℤ) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    have hM40 :
+        (∑ i : Fin 24,
+          iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0) = 12 := by
+      have h := Vibe.Base.D4.root24PosNeg_moment4 0 0 0 0
+      change (∑ i : Fin 24,
+        iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0 * iqD4RootInt i 0) = _ at h
+      rw [h]
+      decide
+    have hM20 : (∑ i : Fin 24, iqD4RootInt i 0 * iqD4RootInt i 0) = 12 := by
+      rw [hM2 0 0]
+      decide
+    rw [hSplit, hM40, hM20]
+    decide
 
 private theorem f10iq_mean_sq_decomp {m : ℕ} (hm : 0 < m) (f : Fin m → ℝ) :
     (1 / (m : ℝ)) * (∑ i : Fin m, (f i) ^ 2) =
@@ -808,7 +771,7 @@ private theorem f10iq_weighted_jensen_pow4 {m : ℕ} (w f : Fin m → ℝ)
   have hLe4 : (∑ i : Fin m, w i * f i) ^ 4 ≤ ∑ i : Fin m, w i * (f i) ^ 4 := by
     have hSqLe :
         ((∑ i : Fin m, w i * f i) ^ 2) ^ 2 ≤ (∑ i : Fin m, w i * (f i) ^ 2) ^ 2 :=
-      f10iq_pow_mono_base (sq_nonneg _) h1.1 2
+      Vibe.Base.LA.pow_mono_base_real (sq_nonneg _) h1.1 2
     have hRewrite : ((∑ i : Fin m, w i * f i) ^ 2) ^ 2 = (∑ i : Fin m, w i * f i) ^ 4 := by
       ring
     rw [hRewrite] at hSqLe
@@ -819,7 +782,7 @@ private theorem f10iq_weighted_jensen_pow4 {m : ℕ} (w f : Fin m → ℝ)
     h1.2 hNonConst
   have hSqLt :
       ((∑ i : Fin m, w i * f i) ^ 2) ^ 2 < (∑ i : Fin m, w i * (f i) ^ 2) ^ 2 :=
-    f10iq_pow_lt_pow_of_lt (sq_nonneg _) hStrict1 2 (by omega)
+    Vibe.Base.LA.pow_lt_pow_of_lt_real (sq_nonneg _) hStrict1 (by norm_num)
   have hRewrite : ((∑ i : Fin m, w i * f i) ^ 2) ^ 2 = (∑ i : Fin m, w i * f i) ^ 4 := by
     ring
   rw [hRewrite] at hSqLt
@@ -878,8 +841,7 @@ theorem thm_iq_tomboulis_mk_decimation_monotonicity :
       unfold iqMkChar
       have hPowPos : 0 < b ^ k := Nat.pow_pos (by omega)
       refine ⟨pow_pos hc0 (b ^ k), ?_⟩
-      have h := f10iq_pow_strict_anti_exp hc0 hc1 hPowPos
-      simpa using h
+      exact Vibe.Base.LA.pow_lt_one_real (le_of_lt hc0) hc1 (Nat.ne_of_gt hPowPos)
     have hStrict : ∀ k : ℕ, iqMkChar b c (k + 1) < iqMkChar b c k := by
       intro k
       unfold iqMkChar
@@ -887,7 +849,7 @@ theorem thm_iq_tomboulis_mk_decimation_monotonicity :
       have hExpLt : b ^ k < b ^ (k + 1) := by
         rw [pow_succ]
         nlinarith
-      exact f10iq_pow_strict_anti_exp hc0 hc1 hExpLt
+      exact Vibe.Base.LA.pow_lt_pow_of_lt_one_real hc0 hc1 hExpLt
     have hConv : ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k : ℕ, K ≤ k → iqMkChar b c k < ε := by
       intro ε hε
       set t : ℝ := (1 - c) / c
@@ -912,10 +874,11 @@ theorem thm_iq_tomboulis_mk_decimation_monotonicity :
         nlinarith
       have hBern : 1 + ((b ^ k : ℕ) : ℝ) * t ≤ (1 / c) ^ (b ^ k) := by
         rw [← h1pt]
-        exact f10iq_bernoulli_add t (le_of_lt htPos) (b ^ k)
+        exact Vibe.Base.LA.bernoulli_add_real t (by linarith) (b ^ k)
       have hEpsMul : 1 < ε * (1 / c) ^ (b ^ k) := by nlinarith
       have hPowPos : 0 < c ^ (b ^ k) := pow_pos hc0 (b ^ k)
-      have hProd : (1 / c) ^ (b ^ k) * c ^ (b ^ k) = 1 := f10iq_inv_mul_pow c hcNe (b ^ k)
+      have hProd : (1 / c) ^ (b ^ k) * c ^ (b ^ k) = 1 :=
+        Vibe.Base.LA.inv_mul_pow_real c hcNe (b ^ k)
       have hMul := mul_lt_mul_of_pos_left hEpsMul hPowPos
       have hRhs : c ^ (b ^ k) * (ε * (1 / c) ^ (b ^ k)) = ε * ((1 / c) ^ (b ^ k) * c ^ (b ^ k)) := by
         ring
@@ -923,7 +886,7 @@ theorem thm_iq_tomboulis_mk_decimation_monotonicity :
       exact hMul
     exact ⟨h0, hRec, hBounds, hStrict, hConv⟩
   · intro b cLo cHi hb hcLo hLe
-    refine ⟨fun k => f10iq_pow_mono_base hcLo hLe (b ^ k), ?_⟩
+    refine ⟨fun k => Vibe.Base.LA.pow_mono_base_real hcLo hLe (b ^ k), ?_⟩
     intro k
     unfold iqMkChar
     have hPowPos : 0 < b ^ k := Nat.pow_pos (by omega)
@@ -931,7 +894,7 @@ theorem thm_iq_tomboulis_mk_decimation_monotonicity :
     rw [hm, pow_succ, mul_zero]
   · intro b c hb hc0 hc1
     have hNegLog : 0 < -Real.log c := by
-      have h := f10iq_log_neg_of_lt_one hc0 hc1
+      have h := Real.log_neg hc0 hc1
       linarith
     refine ⟨?_, ?_⟩
     · intro k
@@ -1262,7 +1225,7 @@ theorem thm_iq_slice12_petz_flm_threshold :
       unfold iqTwoCopyFidelity
       rw [hSub]
     have hPowLe : q ^ (2 * g) ≤ q ^ 1 :=
-      f10iq_pow_antitone_exp (le_of_lt hqPos) hqLe1 (by omega)
+      Vibe.Base.LA.pow_antitone_exp_real (le_of_lt hqPos) hqLe1 (by omega)
     rw [pow_one] at hPowLe
     have hProdLe : q ^ (2 * g) * (Δ0 + cMix) ≤ q * (Δ0 + cMix) :=
       mul_le_mul_of_nonneg_right hPowLe (le_of_lt hSumPos)
@@ -1288,7 +1251,7 @@ theorem thm_iq_slice12_petz_flm_threshold :
       intro p1 p2 hp12 hp2
       have hPow : iqTwoCopyFidelity g p2 < iqTwoCopyFidelity g p1 := by
         unfold iqTwoCopyFidelity
-        exact f10iq_pow_lt_pow_of_lt (by linarith) (by linarith) (2 * g) (by omega)
+        exact Vibe.Base.LA.pow_lt_pow_of_lt_real (by linarith) (by linarith) (by omega)
       have hMul := mul_lt_mul_of_pos_right hPow hSumPos
       have hId1 :
           iqConcaveEntropyMargin Δ0 cMix g p1 =
@@ -1308,22 +1271,23 @@ theorem thm_iq_slice12_petz_flm_threshold :
     linarith
   · intro p hp0 hp1
     unfold iqTwoCopyFidelity
-    exact f10iq_pow_strict_anti_exp (by linarith) (by linarith) (by omega : 2 * 29 < 2 * 228)
+    exact Vibe.Base.LA.pow_lt_pow_of_lt_one_real (by linarith) (by linarith)
+      (by omega : 2 * 29 < 2 * 228)
   · unfold iqTwoCopyFidelity
-    have hB := f10iq_bernoulli_sub (3 / 1000 : ℝ) (by norm_num) 58
+    have hB := Vibe.Base.LA.bernoulli_sub_real (3 / 1000 : ℝ) (by norm_num) 58
     have hLow : (4 / 5 : ℝ) < 1 - ((58 : ℕ) : ℝ) * (3 / 1000 : ℝ) := by norm_num
     have hExp : (1 - (3 / 1000 : ℝ)) ^ (2 * 29) = (1 - (3 / 1000 : ℝ)) ^ 58 := by
       rw [show 2 * 29 = 58 by norm_num]
     linarith
   · unfold iqTwoCopyFidelity
-    have hB := f10iq_bernoulli_sub (1 / 1000 : ℝ) (by norm_num) 456
+    have hB := Vibe.Base.LA.bernoulli_sub_real (1 / 1000 : ℝ) (by norm_num) 456
     have hLow : (1 / 2 : ℝ) < 1 - ((456 : ℕ) : ℝ) * (1 / 1000 : ℝ) := by norm_num
     have hExp : (1 - (1 / 1000 : ℝ)) ^ (2 * 228) = (1 - (1 / 1000 : ℝ)) ^ 456 := by
       rw [show 2 * 228 = 456 by norm_num]
     rw [hExp]
     exact lt_of_lt_of_le hLow hB
   · unfold iqTwoCopyFidelity
-    have hB := f10iq_bernoulli_add (1 / 99 : ℝ) (by norm_num) 114
+    have hB := Vibe.Base.LA.bernoulli_add_real (1 / 99 : ℝ) (by norm_num) 114
     have h1Eq : (1 + (1 / 99 : ℝ)) = 1 / (99 / 100 : ℝ) := by norm_num
     rw [h1Eq] at hB
     have hGt : (21 / 10 : ℝ) < (1 / (99 / 100 : ℝ)) ^ 114 := by
@@ -1331,12 +1295,12 @@ theorem thm_iq_slice12_petz_flm_threshold :
       linarith
     have hPowPos : 0 < (99 / 100 : ℝ) ^ 114 := pow_pos (by norm_num) 114
     have hProd : (1 / (99 / 100 : ℝ)) ^ 114 * (99 / 100 : ℝ) ^ 114 = 1 :=
-      f10iq_inv_mul_pow (99 / 100 : ℝ) (by norm_num) 114
+      Vibe.Base.LA.inv_mul_pow_real (99 / 100 : ℝ) (by norm_num) 114
     have hMul := mul_lt_mul_of_pos_right hGt hPowPos
     rw [hProd] at hMul
     have hStep114 : (99 / 100 : ℝ) ^ 114 < (10 / 21 : ℝ) := by linarith
     have hStep4 : ((99 / 100 : ℝ) ^ 114) ^ 4 < (10 / 21 : ℝ) ^ 4 :=
-      f10iq_pow_lt_pow_of_lt (le_of_lt hPowPos) hStep114 4 (by omega)
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hPowPos) hStep114 (by norm_num)
     have hSub : (1 - (1 / 100 : ℝ)) ^ (2 * 228) = ((99 / 100 : ℝ) ^ 114) ^ 4 := by
       rw [← pow_mul, show (1 - (1 / 100 : ℝ)) = (99 / 100 : ℝ) by norm_num,
         show 114 * 4 = 2 * 228 by norm_num]

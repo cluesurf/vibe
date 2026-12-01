@@ -507,7 +507,7 @@ export default experiment({
   title:
     "explores whether the bound register pair's band is isotropic at a second pair size (a_B 4.5, ball 21, against E-RLT-0119's 3.5), read from level-group centroids in five husk directions with the gates frozen in a file before the run: pending, the run is on the work droplet",
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

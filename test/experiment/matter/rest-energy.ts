@@ -126,7 +126,7 @@ export default experiment({
   title:
     "E = m c^2: a coin-phase mass mu on a band of massless speed c0 has rest energy m c_rest^2 with c_rest^2 = c0^2 mu cot(mu); the lazy root token (a STAND-IN, c0 the photon's) meets E = m c^2 with the photon's c for a light mass and has the Lorentz band, while the flux-string bound state of three locked loves (a STAND-IN) does not carry the photon's c",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Vibe.Base.D4Roots
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
@@ -344,40 +345,17 @@ theorem thm_d4p_scheme_transformation_covariance :
 
 /-! ## Section 4: Exact 24-Cell `D_4` vs Hypercubic `ℤ^4` Heat-Kernel & Seeley-DeWitt Ratios -/
 
-/-- Raw integer coordinates of the 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of `D_4`. -/
-def d4PosRootCoord (k m : ℕ) : ℤ :=
-  match k, m with
-  | 0, 0 => 1 | 0, 1 => 1
-  | 1, 0 => 1 | 1, 1 => -1
-  | 2, 0 => 1 | 2, 2 => 1
-  | 3, 0 => 1 | 3, 2 => -1
-  | 4, 0 => 1 | 4, 3 => 1
-  | 5, 0 => 1 | 5, 3 => -1
-  | 6, 1 => 1 | 6, 2 => 1
-  | 7, 1 => 1 | 7, 2 => -1
-  | 8, 1 => 1 | 8, 3 => 1
-  | 9, 1 => 1 | 9, 3 => -1
-  | 10, 2 => 1 | 10, 3 => 1
-  | 11, 2 => 1 | 11, 3 => -1
-  | _, _ => 0
-
 /-- Integer-valued 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of the 4D `D_4` lattice. -/
 def d4PosRootInt (i : Fin 12) (μ : Fin 4) : ℤ :=
-  d4PosRootCoord i.val μ.val
+  Vibe.Base.D4.posRoot i μ
 
 /-- Integer-valued 24 nearest-neighbor roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D_4` lattice. -/
 def d4RootInt (i : Fin 24) (μ : Fin 4) : ℤ :=
-  if i.val < 12 then d4PosRootCoord i.val μ.val
-  else -d4PosRootCoord (i.val - 12) μ.val
+  Vibe.Base.D4.root24PosNeg i μ
 
 /-- Integer-valued 8 nearest-neighbor unit vectors `±e_μ` (`μ ∈ Fin 4`) of the 4D `ℤ^4` lattice. -/
 def z4NeighborInt (j : Fin 8) (μ : Fin 4) : ℤ :=
-  match j.val, μ.val with
-  | 0, 0 => 1  | 1, 0 => -1
-  | 2, 1 => 1  | 3, 1 => -1
-  | 4, 2 => 1  | 5, 2 => -1
-  | 6, 3 => 1  | 7, 3 => -1
-  | _, _ => 0
+  Vibe.Base.D4.z4Neighbor j μ
 
 /-- The 12 positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of the 4D `D_4` lattice. -/
 def d4PosRoot (i : Fin 12) (μ : Fin 4) : ℝ :=
@@ -390,15 +368,6 @@ def d4Root (i : Fin 24) (μ : Fin 4) : ℝ :=
 /-- All 8 nearest-neighbor unit vectors `±e_μ` (`μ ∈ Fin 4`) of the 4D hypercubic `ℤ^4` lattice. -/
 def z4Neighbor (j : Fin 8) (μ : Fin 4) : ℝ :=
   (z4NeighborInt j μ : ℝ)
-
-private theorem d4_z4_int_moments :
-    (∑ i : Fin 24, (∑ μ : Fin 4, (d4RootInt i μ) ^ 2)) = 48 ∧
-    (∑ j : Fin 8, (∑ μ : Fin 4, (z4NeighborInt j μ) ^ 2)) = 8 ∧
-    (∀ μ ν : Fin 4,
-      ∑ i : Fin 24, d4RootInt i μ * d4RootInt i ν = if μ = ν then (12 : ℤ) else 0) ∧
-    (∀ μ ν : Fin 4,
-      ∑ j : Fin 8, z4NeighborInt j μ * z4NeighborInt j ν = if μ = ν then (2 : ℤ) else 0) := by
-  decide
 
 /-- Headline 4 (`F-2`: Exact 24-Cell `D_4` vs Hypercubic `ℤ^4` Discrete Heat-Kernel Moment Ratios):
  1. Exact discrete Laplacian squared-norm trace moments:
@@ -429,30 +398,40 @@ theorem thm_d4p_heat_kernel_seeley_dewitt_ratio :
       (((2 : ℝ) / 12) * 24) / (((2 : ℝ) / 2) * 8) = 1 / 2 ∧
       (((2 : ℝ) / 12) ^ 2 * (24 ^ 2 + 24)) / (((2 : ℝ) / 2) ^ 2 * (8 ^ 2 + 8)) = 25 / 108) := by
   refine ⟨?_, ?_, by norm_num, ?_, ?_, by norm_num⟩
-  · have hS := congrArg (Int.cast : ℤ → ℝ) d4_z4_int_moments.1
+  · have hSum : (∑ i : Fin 24, (∑ μ : Fin 4, Vibe.Base.D4.root24PosNeg i μ ^ 2)) = (48 : ℤ) := by
+      simp_rw [Vibe.Base.D4.root24PosNeg_normSq]
+      decide
+    have hS := congrArg (Int.cast : ℤ → ℝ) hSum
     simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hS
-    unfold d4Root
     exact hS
-  · have hS := congrArg (Int.cast : ℤ → ℝ) d4_z4_int_moments.2.1
+  · have hSum : (∑ j : Fin 8, (∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor j μ ^ 2)) = (8 : ℤ) := by
+      simp_rw [Vibe.Base.D4.z4Neighbor_normSq]
+      decide
+    have hS := congrArg (Int.cast : ℤ → ℝ) hSum
     simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hS
-    unfold z4Neighbor
     exact hS
   · intro μ ν
-    have hM := congrArg (Int.cast : ℤ → ℝ) (d4_z4_int_moments.2.2.1 μ ν)
-    simp only [Int.cast_sum, Int.cast_mul] at hM
-    unfold d4Root
+    have hM := congrArg (Int.cast : ℤ → ℝ) (Vibe.Base.D4.root24PosNeg_moment2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, Vibe.Base.D4.deltaZ_cast] at hM
+    change (∑ i : Fin 24,
+        (Vibe.Base.D4.root24PosNeg i μ : ℝ) * (Vibe.Base.D4.root24PosNeg i ν : ℝ)) =
+      if μ = ν then (12 : ℝ) else 0
     rw [hM]
+    unfold Vibe.Base.D4.deltaR
     by_cases h : μ = ν
-    · simp only [h, ↓reduceIte, Int.cast_ofNat]
-    · simp only [h, ↓reduceIte, Int.cast_zero]
+    · simp only [h, ↓reduceIte, mul_one]
+    · simp only [h, ↓reduceIte, mul_zero]
   · intro μ ν
-    have hM := congrArg (Int.cast : ℤ → ℝ) (d4_z4_int_moments.2.2.2 μ ν)
-    simp only [Int.cast_sum, Int.cast_mul] at hM
-    unfold z4Neighbor
+    have hM := congrArg (Int.cast : ℤ → ℝ) (Vibe.Base.D4.z4Neighbor_moment2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, Vibe.Base.D4.deltaZ_cast] at hM
+    change (∑ j : Fin 8,
+        (Vibe.Base.D4.z4Neighbor j μ : ℝ) * (Vibe.Base.D4.z4Neighbor j ν : ℝ)) =
+      if μ = ν then (2 : ℝ) else 0
     rw [hM]
+    unfold Vibe.Base.D4.deltaR
     by_cases h : μ = ν
-    · simp only [h, ↓reduceIte, Int.cast_ofNat]
-    · simp only [h, ↓reduceIte, Int.cast_zero]
+    · simp only [h, ↓reduceIte, mul_one]
+    · simp only [h, ↓reduceIte, mul_zero]
 
 /-! ## Section 5: Exact `5 σ` Zero-Parameter UV Falsification Criterion -/
 

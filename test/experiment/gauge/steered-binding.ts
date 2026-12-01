@@ -234,7 +234,7 @@ export default experiment({
   title:
     'a bound pair travels in the committed slot architecture once a charge can steer onto its string: the reflecting slots with steering against E-FRC-0131, a meson and a baryon over a scan of demon energies with a no-tension control, and the carried store that did not free it',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

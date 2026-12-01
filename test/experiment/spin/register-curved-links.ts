@@ -194,7 +194,7 @@ export default experiment({
   title:
     'a curved SU(2)+ link field keeps the register member light, where E-SPN-0161 made its member heavy: in any static field the register cycle obeys cos E = cos M - 2 cos^2(M/2) mu with mu the spectrum of the covariant Clifford hop C = Q_D V Q_S, a naive Dirac operator, so the member rests at a ZERO of C, the center of a chiral spectrum, which disorder fills, where 0161\'s member rests at the TOP of its averaged hop, an edge disorder pulls in; 2T acting on half + by right multiplication, exactly gauge covariant, keeps one branch, the flats, K blocked and chirality',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

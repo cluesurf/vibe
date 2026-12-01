@@ -69,7 +69,7 @@ export default experiment({
   title:
     'a boundary two-point function transforms as a celestial correlator under a substrate boost, the seed of celestial amplitudes',
   category: 'holography',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

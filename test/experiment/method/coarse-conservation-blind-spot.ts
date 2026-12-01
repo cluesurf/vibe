@@ -50,7 +50,7 @@ export default experiment({
   title:
     'a coarse conservation test has systematic blind spots: a charge-destroying rule reads as exactly balanced at many coarse scales, so coarse balance does not certify microscopic conservation',
   category: 'method',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

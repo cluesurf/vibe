@@ -136,7 +136,7 @@ export default experiment({
   title:
     "'t Hooft matching on both walls of the chiral slab with every input read from the register rule: the walls are 3+1d, face A reads hand +1 and face B -1, each an SU(2)+ doublet, the tones carry conjugate colour so only like-tone triples are singlets, R* keeps N+ = N_A + N_B and SU(2)+ exactly while the one-wall numbers are broken only by the inter-wall leak; on S4 = U(1)_Q x SU(2)_A x SU(2)_B x U(1)_V the charge-one (1/2, 1/2) doublet at index 1 per tone per wall matches every coefficient",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

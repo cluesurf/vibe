@@ -139,7 +139,7 @@ export default experiment({
   title:
     "a lump grown past saturation on the torn husk forms its horizon at the first full dock and grows it with the content, but is not clean while it grows, fail on G1 and G3: E-GRV-0090's M = 1600 lump added one unit every 2 beats tears at unit 18 and holds 21, 56, 154, 280, 452 docks to radius 1.73 .. 4.69, within 0.23 dock of the step window's radius, Gauss exact and every event and beat reversed bit for bit (untorn: 747,060 wraps), but edge docks carry the growing field on the husk until their 18th line lands, sit at 1.499 and wrap 346 times (curl 197, energy kept only to 1.6e-3), and the steps they tear at are held as sources, so the settled far force is 22 percent off the placed lump's at r = 8 .. 11 and 35 horizon verticals carry flux back up: the growth history comes back out through the tear",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

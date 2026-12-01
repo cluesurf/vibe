@@ -247,7 +247,7 @@ export default experiment({
   title:
     'relabelings that move calm give no knit a symmetry: a uniform one would make every beat keep the counts of fear, calm and love separately (rank 3 for all four), so calm could never make a pair; per-side ones (a map on first slots, another on second) do commute with the bind table (the Z3 shift (a, b) -> (a + 1, b - 1) and its square, 2 of the 36 pairs, which carry the pair clock one step on; the pair table admits none), but on the committed, color turn, head-on turn, scatter, orbit and quaternion knits the full ledger over 1152 coin maps, 36 pairs and every phase finds no entry with a calm-moving map, so the period groups do not grow (orders 1, 1, 2, 2, 24 and 8) and the orbit knit (period 16) gains no reversal',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

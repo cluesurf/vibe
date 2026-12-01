@@ -83,7 +83,7 @@ export default experiment({
   title:
     'a U(1) Wilson loop equals the enclosed flux and is gauge invariant, the Aharonov-Bohm phase',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

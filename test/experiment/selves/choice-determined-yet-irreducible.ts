@@ -111,7 +111,7 @@ export default experiment({
   title:
     'a choice replays exactly yet resists a one-step shortcut, and the self structure is what makes it irreducible',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

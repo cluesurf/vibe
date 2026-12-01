@@ -112,7 +112,7 @@ export default experiment({
   title:
     "explores whether the lighter register member's large remainder is a lattice artifact: m 0.284 at a_B 12, the same internal speed as m 0.427 at a_B 8, with the contact well removed",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

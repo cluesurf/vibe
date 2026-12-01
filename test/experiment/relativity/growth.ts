@@ -98,7 +98,7 @@ export default experiment({
   title:
     'an expanding hyperbolic mesh keeps exponential reach, isotropy, and navigability',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

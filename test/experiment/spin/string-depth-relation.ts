@@ -140,7 +140,7 @@ export default experiment({
   title:
     "the flux string gives no integer relation to the depth beyond its built-in range 2D, a pre-registered negative: the bound pair grows as N^(1/3) and its energy falls as N^(-2/3) (continuum Airy scaling of a slope pi / N), the three-love state's size is set by its meetings, and no size or energy at D = 16 passes the E-MTH-0010 null, so the string does not select D and alpha stays a chosen knob",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L1',
   paper: false,
   run() {

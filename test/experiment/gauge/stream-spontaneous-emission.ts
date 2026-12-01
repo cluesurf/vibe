@@ -325,7 +325,7 @@ export default experiment({
   title:
     'spontaneous emission from a light in the signed whole: a STAND-IN excited emitter meeting the registers the stream copies past it, through the fear beat, decays exactly as 4^-n from a pure 2p where the semiclassical rule gives 0, and the photon leaves with the magic; the rate is not the golden rule, the meeting is strong',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

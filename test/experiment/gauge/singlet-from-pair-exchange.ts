@@ -112,7 +112,7 @@ export default experiment({
   title:
     'pairwise color exchange with no three-body term binds the baryon: on an open chain of three triplets the unique ground state is the epsilon singlet (gap 1), a triplet and antitriplet bind into the meson singlet (gap 3), two triplets have no singlet at all, and singlets exist only at triality zero, while no classical state holds more than 1/6 of the baryon',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

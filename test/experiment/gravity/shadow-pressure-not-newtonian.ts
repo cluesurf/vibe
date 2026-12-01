@@ -25,7 +25,7 @@ export default experiment({
   title:
     'the bare shadow pressure is a distance-independent ballistic deficit, not a 1/r Newtonian tail',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

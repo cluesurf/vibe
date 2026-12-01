@@ -113,7 +113,7 @@ export default experiment({
   title:
     "a pointer basis is the environment's, never the rule's: the frame changes are a unitary 2-design, so a frame-invariant environment depolarizes (like 1/4, love-fear 2/3 per meeting), no meeting of the model premeasures any basis, and only a line environment can single out a class",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

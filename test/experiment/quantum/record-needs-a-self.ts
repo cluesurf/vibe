@@ -99,7 +99,7 @@ export default experiment({
   title:
     'the measurement record must be a self: with the arrow on the committed rule amplifies but never settles (the coarse record keeps changing), with the arrow off and a drain it settles but dies (drains to the empty vacuum), so the bare rule holds no live definite record, while an emergent self stays alive and holds a definite configuration, tying the definite outcome to the selves layer as an ingredient',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

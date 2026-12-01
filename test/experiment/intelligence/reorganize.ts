@@ -603,7 +603,7 @@ export default experiment({
   title:
     'intelligence level 5, slice 1: whether the level-4 mesh structures reorganize so that a held-out gain follows; the M4 register kept across a learning phase holds the level-2 value table, and a dynamics knockout, a frozen structure, an adjacent layout and a smuggler, all isolated candidates graded by the outside evaluator and replayed by a judge with the original rule, say what the mesh itself contributes; beside it the register is the identity on every valid layout and the M3-B wave obeys superposition, so its propagator ignores every earlier episode',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

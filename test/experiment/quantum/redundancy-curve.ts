@@ -434,7 +434,7 @@ export default experiment({
   title:
     "the redundancy curve of Wigner's friend on the rule's own gates, fail as gated (gates set before the run): copying the friend's record to k = 0 to 5 further loves by the same meeting makes the source's undo restore the memory with 1, 91/256, 199/1024, 631/4096, 2359/16384, 9271/65536 (strictly falling), but the best undo by any unitary on system and friend stays 39/64 for every k >= 1 (3/4 x 13/16: the friend holds the last copy's fresh point with 3/4 whatever came before), so the gated strict fall fails; no record turns redundant (R_0.1 = 1 at every k on the star, the friend's share of the system's information falls as 2 x 4^-k), and a chain of copies reaches R 2 only at k = 4 and 5; the schedule is arranged and the friend is one vibe's point",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

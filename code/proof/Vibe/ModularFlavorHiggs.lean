@@ -24,6 +24,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Frontier 10F (`F-4` & ``): Modular `ℤ[ω]` Flavor Fixed Point, Dynamical `D₄/3D₄` Zero Modes, CW Radion/Higgs Stability, Radiative Nelson-Barr EDM & Unitary Sakharov Controls
@@ -129,28 +130,6 @@ private theorem mf_log_pow (x : ℝ) (hx : 0 < x) :
     rw [pow_succ, Real.log_mul (ne_of_gt (pow_pos hx k)) (ne_of_gt hx), ih]
     push_cast
     ring
-
-private theorem mf_pow_lt_one {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    ∀ k : ℕ, 0 < k → r ^ k < 1 := by
-  intro k hk
-  induction k with
-  | zero => exact absurd hk (Nat.lt_irrefl 0)
-  | succ m ih =>
-    cases m with
-    | zero => simpa using hr1
-    | succ s =>
-      have hSub : r ^ (s + 1) < 1 := ih (Nat.succ_pos s)
-      rw [pow_succ]
-      nlinarith
-
-private theorem mf_pow_lt_pow {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
-    {a b : ℕ} (hab : a < b) : r ^ b < r ^ a := by
-  have hEq : b = a + (b - a) := (Nat.add_sub_cancel' (le_of_lt hab)).symm
-  have hDiffPos : 0 < b - a := Nat.sub_pos_of_lt hab
-  have hSub : r ^ (b - a) < 1 := mf_pow_lt_one hr0 hr1 (b - a) hDiffPos
-  have hPa : 0 < r ^ a := pow_pos hr0 a
-  rw [hEq, pow_add]
-  nlinarith
 
 private theorem mf_comm_pow {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ)
     (hAB : A * B = B * A) : ∀ t : ℕ, A ^ t * B = B * A ^ t := by
@@ -480,7 +459,8 @@ theorem thm_mf_zero_mode_overlap_and_mdl_elimination :
     intro c r q N hc hr0 hr1 hq
     have h2qPos : 0 < 2 * q := Nat.mul_pos (by decide) hq
     have huPos : 0 < r ^ (2 * q) := pow_pos hr0 (2 * q)
-    have huLt1 : r ^ (2 * q) < 1 := mf_pow_lt_one hr0 hr1 (2 * q) h2qPos
+    have huLt1 : r ^ (2 * q) < 1 :=
+      Vibe.Base.LA.pow_lt_one_real (le_of_lt hr0) hr1 (Nat.ne_of_gt h2qPos)
     have hDenPos : 0 < 1 - r ^ (2 * q) := by linarith
     have hDenNe : 1 - r ^ (2 * q) ≠ 0 := ne_of_gt hDenPos
     have hSum : ∀ M : ℕ, (∑ d ∈ Finset.range M, (mfZeroMode c r q d) ^ 2) =
@@ -526,11 +506,11 @@ theorem thm_mf_zero_mode_overlap_and_mdl_elimination :
     have hLt12 : mfZeroMode c r q1 d < mfZeroMode c r q2 d := by
       rw [hPowEq q1, hPowEq q2]
       exact mul_lt_mul_of_pos_left
-        (mf_pow_lt_pow hr0 hr1 (Nat.mul_lt_mul_of_pos_right h21 hd)) hc
+        (Vibe.Base.LA.pow_lt_pow_of_lt_one_real hr0 hr1 (Nat.mul_lt_mul_of_pos_right h21 hd)) hc
     have hLt23 : mfZeroMode c r q2 d < mfZeroMode c r q3 d := by
       rw [hPowEq q2, hPowEq q3]
       exact mul_lt_mul_of_pos_left
-        (mf_pow_lt_pow hr0 hr1 (Nat.mul_lt_mul_of_pos_right h32 hd)) hc
+        (Vibe.Base.LA.pow_lt_pow_of_lt_one_real hr0 hr1 (Nat.mul_lt_mul_of_pos_right h32 hd)) hc
     exact ⟨hPos1, hLt12, hLt23, by nlinarith, by nlinarith⟩
   have hEps := thm_yh_hyperbolic_geodesic_suppression.2.2.1
   have hEpsRange : 0 < epsStep3434 ∧ epsStep3434 < 1 := ⟨by linarith [hEps.1], by linarith [hEps.2.1]⟩

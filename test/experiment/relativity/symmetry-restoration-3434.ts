@@ -27,7 +27,7 @@ export default experiment({
   title:
     'discrete F4 restores to continuous rotational isotropy in the infrared on {3,4,3,4}',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

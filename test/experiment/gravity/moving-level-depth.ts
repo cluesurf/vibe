@@ -115,7 +115,7 @@ export default experiment({
   title:
     "E-SPN-0105's moving level sources the rest level's 1/r in its own frame, pass: a five-anchor packet of the held level at K = pi/4 and pi/2 (v 0.0238, 0.0297), run 64 beats by the working rule with both pieces and read co-moving at the stand-in's dE/dK, gives k 0.03052 and 0.02992 against the rest packet's 0.03058 (ratio 0.998, 0.978), the rest packet 0.95 to 1.00 of the point lump, E-GRV-0119's source reproduced exactly and E-GRV-0110's spreading source refused; no gamma: the source counts loves (3 units at every K) and gamma - 1 is 4e-4, while E(K)/E(0) rises 1.100, the band's rise; the 2 percent at pi/2 is the packet spreading faster there (width 1.87 against 1.71), not a contraction",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

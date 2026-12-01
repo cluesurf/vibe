@@ -159,7 +159,7 @@ export default experiment({
   title:
     'the closed perceive-plan-act loop crosses a sequence of barriers, beating reactive and one-shot',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

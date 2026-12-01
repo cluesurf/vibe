@@ -199,7 +199,7 @@ export default experiment({
   title:
     "a membrane horizon whose whole surface is one mixed-radix counter refuses exactly at total capacity and grows by the headroom criterion as an exact area law, pass (B2 bookkeeping): placed at r_h 3.5 .. 20.5 every start forms exactly when the BigInt witness says the infall's one number fits T_cut base-span digits (largest fitting 0.9999985, smallest refused 1.024), fills to capacity form and 1.25 and 2 times are refused, and the 3.5-dock ball that E-GRV-0131's nearest-dock rule refuses at every horizon forms from r_h 6.5 up (4.2 percent of capacity at 20.5); grown over 15 joins (r 3.5 .. 10.5, T_cut 882 .. 8010) with the old counter kept in the low digits and re-laid on the new cut links, each stage forms iff its own infall fits its new digits, 0 interior registers vary, S = T_cut ln(span) at every stage (R^2 1, exponent 2.014), every run reverses bit for bit through joins, beats and feeds, and the outside equals the unpushed run's on every tick; a noisy exterior stops the growth at r 8.5 (each shell 6.4 .. 8.2 times its area increase), and an infall's cost still depends on its depth (a shallow 2-dock ball costs the volume behind it)",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

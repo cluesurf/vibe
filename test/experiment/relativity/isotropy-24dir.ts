@@ -60,7 +60,7 @@ export default experiment({
   title:
     'the 24 D4 directions give a wave dispersion isotropic to order four, the cubic does not',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -190,7 +190,7 @@ export default experiment({
   title:
     'length contraction and the relativity of simultaneity for the candidate rule light member, read on the husk, pass: on the swap-coin singlet band (the rule dock matrix, K4 = 0) one Lorentz factor serves speed and energy, the longitudinal over transverse curvature is 1/gamma^2 (a moving packet stays the contracted Lorentz image of its rest packet) and phase speed times group speed is c*^2 (the rest frame now tilts by v dx/c*^2), each within 3.1e-4 up to 0.5 c* and 1.34e-2 at 0.9 c* at m 0.046778, alike on the husk axis, face and body diagonals (spread 3.2e-5), and every deviation scales as m^2 at fixed speed (ratio 9.53 to 9.57 for m 0.143348 against 9.39), so the member is exactly Lorentz covariant in the light limit; a heavy in-ring member and a Galilean band fail; the husk top speed is 0.977 c*; a lone excitation, not a moving bound body',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

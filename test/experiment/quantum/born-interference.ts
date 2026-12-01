@@ -85,7 +85,7 @@ export default experiment({
   title:
     'the unitary rule interferes and gives a genuine Born probability',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

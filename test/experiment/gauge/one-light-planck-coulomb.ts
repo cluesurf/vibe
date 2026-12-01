@@ -102,7 +102,7 @@ export default experiment({
   title:
     "Planck and Coulomb at kappa = 3/8, the coupling that gives c = 1/2, on the plaquette ladder's quantum light (a STAND-IN: the 3D husk light is unstable there, E-FRC-0250), fail on P1 and Q1: the static shift is still the drift's (pi s / N) E*, so alpha = s / (6N), 1 / (6 (2D + 1)) at s = 1 and never s / 32, but a hot box sits 2e-3 to 2e-2 below Planck at T = omega_min, four orders worse than at kappa = 2/N, converging in N; the s = 1 split's shift converges in N too (1.045 to 0.998)",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

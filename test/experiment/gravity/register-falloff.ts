@@ -124,7 +124,7 @@ export default experiment({
   title:
     "the pull's falloff under the register count, pass: one hole (a column packet on the slab, sides 40 and 48 by 2) in a static hole's sector field is pulled 4.09e-2, 2.65e-2, 1.76e-2, 1.22e-2, 8.90e-3, 6.72e-3 at r 3..8 after 6 cycles, following the kernel's own gradient (ratio flat to 3.3 percent on r 5..8, short near the source) with power -2.02 at side 48 against the gradient's -2.09 and Newton's -2, while a planar ramp read the same way gives a flat pull (spread 0.010): the dynamics shows the kernel's shape, and the kernel is 1/r to within its lattice drift (r^2 dk/dr 0.341 to 0.327) and a torus term of 1.9 percent; the husk solve failed on the sea's uniform count because its absolute stop cannot clear the rounding left in the singular Laplacian's null space, and counting from the sea before the solve bypasses it (the raw depth is exactly minus the hole's)",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

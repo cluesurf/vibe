@@ -150,7 +150,7 @@ export default experiment({
   title:
     "no signaling on every Bell experiment of the fear beat: over 144 starts and every beat, no setting of one party, a grid move or a meeting with its own ancilla, moves the other party's counts before the two tokens meet again, while a kernel acting across the gap does; at the model's own settings (grid move, then read the role) the reading states stay at CHSH 2, and later knots pass it only by their fears, up to 62/27 = 2.296 as a signed count",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

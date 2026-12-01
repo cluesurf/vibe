@@ -206,7 +206,7 @@ export default experiment({
   title:
     "the reconstruction axioms on the model's qutrit layer: causality, local tomography (K_AB = K_A^2 = 81) and irreducibly complex amplitudes hold exactly on the model's own moves and readings, purification holds only up to moves a single role does not have, and continuous reversibility fails as stated, the reversible moves being a finite group on one role and a countable dense group on two",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

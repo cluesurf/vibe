@@ -342,7 +342,7 @@ export default experiment({
   title:
     'explores whether the Sigma(648) Wilson ensemble on the rule\'s triangles holds its chiral walls and cages lone thirds at the rule-fixed freeze point beta_f, on either branch',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

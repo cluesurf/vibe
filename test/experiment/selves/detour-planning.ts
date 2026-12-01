@@ -180,7 +180,7 @@ export default experiment({
   title:
     'lookahead beats greedy on a barrier when the horizon spans it',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

@@ -1,3 +1,5 @@
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.Q8
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Analysis.Real.Sqrt
@@ -96,17 +98,13 @@ def msbKet0 : Fin 2 → ℂ :=
 def msbKet1 : Fin 2 → ℂ :=
   fun i => if i.val = 1 then 1 else 0
 
-/-- Opaque complex `1 / √2` constant preventing premature `simp` expansion before squaring. -/
-private noncomputable def msbInvSqrt2 : ℂ :=
-  ((1 / Real.sqrt 2 : ℝ) : ℂ)
-
 /-- Hadamard `|+⟩ = (1 / √2, 1 / √2)^T` ket on `Fin 2 → ℂ`. -/
 noncomputable def msbKetPlus : Fin 2 → ℂ :=
-  fun _ => msbInvSqrt2
+  fun _ => Vibe.Base.LA.invSqrt2C
 
 /-- Hadamard `|-⟩ = (1 / √2, -1 / √2)^T` ket on `Fin 2 → ℂ`. -/
 noncomputable def msbKetMinus : Fin 2 → ℂ :=
-  fun i => if i.val = 0 then msbInvSqrt2 else -msbInvSqrt2
+  fun i => if i.val = 0 then Vibe.Base.LA.invSqrt2C else -Vibe.Base.LA.invSqrt2C
 
 /-- General qubit superposition `a |0⟩ + b |1⟩` on `Fin 2 → ℂ`. -/
 def msbSup (a b : ℂ) : Fin 2 → ℂ :=
@@ -140,35 +138,6 @@ def msbNonlinearMap (ρ : Matrix (Fin 2) (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) �
     | 1, 1 => 1 - ρ 0 0 * ρ 0 0
     | _, _ => 0
 
-private theorem msb_star_ofReal (r : ℝ) : star (r : ℂ) = (r : ℂ) := by
-  rw [Complex.star_def, Complex.conj_ofReal]
-
-private theorem msb_inv_sqrt2_mul_self_real :
-    (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2 : ℝ) = 1 / 2 := by
-  have hSq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hPos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have h1 : (1 / Real.sqrt 2 : ℝ) * Real.sqrt 2 = 1 := div_mul_cancel₀ 1 (ne_of_gt hPos)
-  have h2 : (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2 : ℝ) * 2 = 1 := by
-    calc (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2) * 2
-        = (1 / Real.sqrt 2) * (1 / Real.sqrt 2) * (Real.sqrt 2 * Real.sqrt 2) := by
-            congr 1
-            exact hSq.symm
-      _ = ((1 / Real.sqrt 2) * Real.sqrt 2) * ((1 / Real.sqrt 2) * Real.sqrt 2) := by ring
-      _ = 1 * 1 := by rw [h1]
-      _ = 1 := by ring
-  linarith
-
-private theorem msb_star_invSqrt2 : star msbInvSqrt2 = msbInvSqrt2 := by
-  unfold msbInvSqrt2
-  exact msb_star_ofReal _
-
-private theorem msb_invSqrt2_mul_self :
-    msbInvSqrt2 * msbInvSqrt2 = (1 / 2 : ℂ) := by
-  unfold msbInvSqrt2
-  rw [← Complex.ofReal_mul, msb_inv_sqrt2_mul_self_real]
-  push_cast
-  ring
-
 private theorem msb_segre_tensor_zero (ψ φ : Fin 2 → ℂ) :
     msbSegreDet (msbTensor2 ψ φ) = 0 := by
   have h0 : msbTensor2 ψ φ 0 = ψ 0 * φ 0 := rfl
@@ -188,21 +157,27 @@ private theorem msb_sup_tensor_decomp (a b : ℂ) :
 private theorem msb_pureRho_plus_entry (i j : Fin 2) :
     msbPureRho msbKetPlus i j = (1 / 2 : ℂ) := by
   unfold msbPureRho msbKetPlus
-  simp only [Matrix.of_apply, msb_star_invSqrt2, msb_invSqrt2_mul_self]
+  simp only [Matrix.of_apply, Vibe.Base.LA.star_invSqrt2C, Vibe.Base.LA.invSqrt2C_mul_self]
 
 private theorem msb_pureRho_minus_entry (i j : Fin 2) :
     msbPureRho msbKetMinus i j = if i = j then (1 / 2 : ℂ) else -(1 / 2 : ℂ) := by
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   have h10 : (1 : Fin 2) ≠ 0 := by decide
   fin_cases i <;> fin_cases j
-  · change msbInvSqrt2 * star msbInvSqrt2 = if (0 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
-    rw [ite_eq_left rfl, msb_star_invSqrt2, msb_invSqrt2_mul_self]
-  · change msbInvSqrt2 * star (-msbInvSqrt2) = if (0 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
-    rw [ite_eq_right h01, star_neg, msb_star_invSqrt2, mul_neg, msb_invSqrt2_mul_self]
-  · change (-msbInvSqrt2) * star msbInvSqrt2 = if (1 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
-    rw [ite_eq_right h10, msb_star_invSqrt2, neg_mul, msb_invSqrt2_mul_self]
-  · change (-msbInvSqrt2) * star (-msbInvSqrt2) = if (1 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
-    rw [ite_eq_left rfl, star_neg, msb_star_invSqrt2, neg_mul, mul_neg, neg_neg, msb_invSqrt2_mul_self]
+  · change Vibe.Base.LA.invSqrt2C * star Vibe.Base.LA.invSqrt2C =
+      if (0 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_left rfl, Vibe.Base.LA.star_invSqrt2C, Vibe.Base.LA.invSqrt2C_mul_self]
+  · change Vibe.Base.LA.invSqrt2C * star (-Vibe.Base.LA.invSqrt2C) =
+      if (0 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_right h01, star_neg, Vibe.Base.LA.star_invSqrt2C, mul_neg,
+      Vibe.Base.LA.invSqrt2C_mul_self]
+  · change (-Vibe.Base.LA.invSqrt2C) * star Vibe.Base.LA.invSqrt2C =
+      if (1 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_right h10, Vibe.Base.LA.star_invSqrt2C, neg_mul, Vibe.Base.LA.invSqrt2C_mul_self]
+  · change (-Vibe.Base.LA.invSqrt2C) * star (-Vibe.Base.LA.invSqrt2C) =
+      if (1 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_left rfl, star_neg, Vibe.Base.LA.star_invSqrt2C, neg_mul, mul_neg, neg_neg,
+      Vibe.Base.LA.invSqrt2C_mul_self]
 
 private theorem msb_ensemble_z_eq_half_id :
     (1 / 2 : ℂ) • msbPureRho msbKet0 + (1 / 2 : ℂ) • msbPureRho msbKet1 =
@@ -791,120 +766,17 @@ theorem thm_msb_sphaleron_barrier_and_sakharov_necessity :
 
 /-! ## Section 5: 2D Closed-Plaquette Non-Abelian `Q_8 < SU(2)` Ladder Gauge Covariance -/
 
-private def msbGAdd (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 + y.1, x.2 + y.2)
-private def msbGMul (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
-private def msbGConj (x : ℤ × ℤ) : ℤ × ℤ := (x.1, -x.2)
-
-private noncomputable def msbGC (z : ℤ × ℤ) : ℂ :=
-  (z.1 : ℂ) + (z.2 : ℂ) * Complex.I
-
-private theorem msbGC_add (x y : ℤ × ℤ) : msbGC (msbGAdd x y) = msbGC x + msbGC y := by
-  simp only [msbGC, msbGAdd, Int.cast_add]
-  ring
-
-private theorem msbGC_mul (x y : ℤ × ℤ) : msbGC (msbGMul x y) = msbGC x * msbGC y := by
-  simp only [msbGC, msbGMul, Int.cast_sub, Int.cast_add, Int.cast_mul]
-  linear_combination -(x.2 : ℂ) * (y.2 : ℂ) * Complex.I_sq
-
-private theorem msbGC_conj (x : ℤ × ℤ) : msbGC (msbGConj x) = star (msbGC x) := by
-  rw [Complex.star_def]
-  apply Complex.ext <;> simp [msbGC, msbGConj]
-
 /-- Exact `Q_8 = {+1, -1, +i, -i, +j, -j, +k, -k}` multiplication table on `Fin 8`. -/
 def msbQ8Mul (g h : Fin 8) : Fin 8 :=
-  let sg := g.val % 2
-  let sh := h.val % 2
-  let ag := g.val / 2
-  let ah := h.val / 2
-  let pair : ℕ × ℕ :=
-    match ag, ah with
-    | 0, b => (0, b)
-    | a, 0 => (0, a)
-    | 1, 1 => (1, 0)
-    | 2, 2 => (1, 0)
-    | 3, 3 => (1, 0)
-    | 1, 2 => (0, 3)
-    | 2, 3 => (0, 1)
-    | 3, 1 => (0, 2)
-    | 2, 1 => (1, 3)
-    | 3, 2 => (1, 1)
-    | _, _ => (1, 2)
-  let s := (sg + sh + pair.1) % 2
-  ⟨(2 * pair.2 + s) % 8, Nat.mod_lt _ (by decide)⟩
+  Vibe.Base.Q8.mul g h
 
 /-- Exact inverse map on `Q_8` (`±1` self-inverse, `(±i)⁻¹ = ∓i`, `(±j)⁻¹ = ∓j`, `(±k)⁻¹ = ∓k`). -/
 def msbQ8Inv (g : Fin 8) : Fin 8 :=
-  match g.val with
-  | 0 => ⟨0, by decide⟩
-  | 1 => ⟨1, by decide⟩
-  | 2 => ⟨3, by decide⟩
-  | 3 => ⟨2, by decide⟩
-  | 4 => ⟨5, by decide⟩
-  | 5 => ⟨4, by decide⟩
-  | 6 => ⟨7, by decide⟩
-  | _ => ⟨6, by decide⟩
-
-private def msbQ8Int (g : Fin 8) (i j : Fin 2) : ℤ × ℤ :=
-  match g.val, i.val, j.val with
-  | 0, 0, 0 => (1, 0)
-  | 0, 1, 1 => (1, 0)
-  | 1, 0, 0 => (-1, 0)
-  | 1, 1, 1 => (-1, 0)
-  | 2, 0, 0 => (0, 1)
-  | 2, 1, 1 => (0, -1)
-  | 3, 0, 0 => (0, -1)
-  | 3, 1, 1 => (0, 1)
-  | 4, 0, 1 => (1, 0)
-  | 4, 1, 0 => (-1, 0)
-  | 5, 0, 1 => (-1, 0)
-  | 5, 1, 0 => (1, 0)
-  | 6, 0, 1 => (0, 1)
-  | 6, 1, 0 => (0, 1)
-  | 7, 0, 1 => (0, -1)
-  | 7, 1, 0 => (0, -1)
-  | _, _, _ => (0, 0)
+  Vibe.Base.Q8.inv g
 
 /-- Faithful unitary `2 x 2` complex matrix representation of `Q_8 < SU(2)`. -/
 noncomputable def msbQ8Mat (g : Fin 8) : Matrix (Fin 2) (Fin 2) ℂ :=
-  Matrix.of fun i j => msbGC (msbQ8Int g i j)
-
-private theorem msbQ8Int_mul : ∀ (g h : Fin 8) (i j : Fin 2),
-    msbGAdd (msbGMul (msbQ8Int g i 0) (msbQ8Int h 0 j))
-            (msbGMul (msbQ8Int g i 1) (msbQ8Int h 1 j)) =
-      msbQ8Int (msbQ8Mul g h) i j := by
-  decide
-
-private theorem msbQ8Int_adj : ∀ (g : Fin 8) (i j : Fin 2),
-    msbGConj (msbQ8Int g j i) = msbQ8Int (msbQ8Inv g) i j := by
-  decide
-
-private theorem msbQ8Int_inv_left : ∀ g : Fin 8, msbQ8Mul (msbQ8Inv g) g = 0 := by
-  decide
-
-private theorem msbQ8Int_inv_right : ∀ g : Fin 8, msbQ8Mul g (msbQ8Inv g) = 0 := by
-  decide
-
-private theorem msbQ8Mat_zero : msbQ8Mat 0 = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [msbQ8Mat, msbQ8Int, msbGC]
-
-private theorem msbQ8Mat_mul (g h : Fin 8) :
-    msbQ8Mat (msbQ8Mul g h) = msbQ8Mat g * msbQ8Mat h := by
-  ext i j
-  rw [Matrix.mul_apply, Fin.sum_univ_two]
-  simp only [msbQ8Mat, Matrix.of_apply, ← msbGC_mul, ← msbGC_add, msbQ8Int_mul]
-
-private theorem msbQ8Mat_conjTranspose (g : Fin 8) :
-    (msbQ8Mat g)ᴴ = msbQ8Mat (msbQ8Inv g) := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, msbQ8Mat, Matrix.of_apply]
-  rw [← msbGC_conj, msbQ8Int_adj]
-
-private theorem msbQ8Mat_unit_left (g : Fin 8) : (msbQ8Mat g)ᴴ * msbQ8Mat g = 1 := by
-  rw [msbQ8Mat_conjTranspose, ← msbQ8Mat_mul, msbQ8Int_inv_left, msbQ8Mat_zero]
-
-private theorem msbQ8Mat_unit_right (g : Fin 8) : msbQ8Mat g * (msbQ8Mat g)ᴴ = 1 := by
-  rw [msbQ8Mat_conjTranspose, ← msbQ8Mat_mul, msbQ8Int_inv_right, msbQ8Mat_zero]
+  Vibe.Base.Q8.mat g
 
 /-- Local vertex gauge transformation `U_{uv} ↦ G(u) U_{uv} G(v)ᴴ` on a directed link. -/
 noncomputable def msbGaugeLink (g : Fin 6 → Fin 8) (u v : Fin 6)
@@ -979,22 +851,6 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
        (msbGaugeLink g 1 2 I2) (msbGaugeLink g 2 5 I2)
        (msbGaugeLink g 5 4 I2) I2) ≠
        Matrix.trace (msbPlaq2 I2 I2 I2 I2)) := by
-  have hNonAb : msbQ8Mat 2 * msbQ8Mat 4 ≠ msbQ8Mat 4 * msbQ8Mat 2 := by
-    intro hEq
-    rw [← msbQ8Mat_mul, ← msbQ8Mat_mul] at hEq
-    have hEntry := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 1).im) hEq
-    have h24 : msbQ8Mul 2 4 = 6 := by decide
-    have h42 : msbQ8Mul 4 2 = 7 := by decide
-    have h6 : (msbQ8Mat 6 0 1).im = 1 := by
-      have hInt : msbQ8Int 6 0 1 = (0, 1) := rfl
-      simp only [msbQ8Mat, Matrix.of_apply, hInt, msbGC]
-      simp
-    have h7 : (msbQ8Mat 7 0 1).im = -1 := by
-      have hInt : msbQ8Int 7 0 1 = (0, -1) := rfl
-      simp only [msbQ8Mat, Matrix.of_apply, hInt, msbGC]
-      simp
-    rw [h24, h42, h6, h7] at hEntry
-    norm_num at hEntry
   have hGaugeInv : ∀ (g : Fin 6 → Fin 8) (U01 U14 U43 U30 U12 U25 U54 : Matrix (Fin 2) (Fin 2) ℂ),
       Matrix.trace (msbPlaq1
         (msbGaugeLink g 0 1 U01) (msbGaugeLink g 1 4 U14)
@@ -1010,90 +866,50 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
         (msbGaugeLink g 4 3 U43) (msbGaugeLink g 3 0 U30)) =
         Matrix.trace (msbOuterLoop U01 U12 U25 U54 U43 U30) := by
     intro g U01 U14 U43 U30 U12 U25 U54
-    have hW1 :
-        msbPlaq1 (msbGaugeLink g 0 1 U01) (msbGaugeLink g 1 4 U14)
-          (msbGaugeLink g 4 3 U43) (msbGaugeLink g 3 0 U30) =
-        msbQ8Mat (g 0) * msbPlaq1 U01 U14 U43 U30 * (msbQ8Mat (g 0))ᴴ := by
-      unfold msbPlaq1 msbGaugeLink
-      calc msbQ8Mat (g 0) * U01 * (msbQ8Mat (g 1))ᴴ *
-            (msbQ8Mat (g 1) * U14 * (msbQ8Mat (g 4))ᴴ) *
-            (msbQ8Mat (g 4) * U43 * (msbQ8Mat (g 3))ᴴ) *
-            (msbQ8Mat (g 3) * U30 * (msbQ8Mat (g 0))ᴴ)
-          = msbQ8Mat (g 0) * U01 * ((msbQ8Mat (g 1))ᴴ * msbQ8Mat (g 1)) * U14 *
-            ((msbQ8Mat (g 4))ᴴ * msbQ8Mat (g 4)) * U43 *
-            ((msbQ8Mat (g 3))ᴴ * msbQ8Mat (g 3)) * U30 * (msbQ8Mat (g 0))ᴴ := by
-              simp only [Matrix.mul_assoc]
-        _ = msbQ8Mat (g 0) * U01 * 1 * U14 * 1 * U43 * 1 * U30 * (msbQ8Mat (g 0))ᴴ := by
-              rw [msbQ8Mat_unit_left (g 1), msbQ8Mat_unit_left (g 4), msbQ8Mat_unit_left (g 3)]
-        _ = msbQ8Mat (g 0) * (U01 * U14 * U43 * U30) * (msbQ8Mat (g 0))ᴴ := by
-              simp only [Matrix.mul_one, Matrix.mul_assoc]
     have hTr1 :
         Matrix.trace (msbPlaq1 (msbGaugeLink g 0 1 U01) (msbGaugeLink g 1 4 U14)
           (msbGaugeLink g 4 3 U43) (msbGaugeLink g 3 0 U30)) =
-          Matrix.trace (msbPlaq1 U01 U14 U43 U30) := by
-      rw [hW1, Matrix.trace_mul_comm]
-      calc Matrix.trace ((msbQ8Mat (g 0))ᴴ * (msbQ8Mat (g 0) * msbPlaq1 U01 U14 U43 U30))
-          = Matrix.trace (((msbQ8Mat (g 0))ᴴ * msbQ8Mat (g 0)) * msbPlaq1 U01 U14 U43 U30) := by
-              simp only [Matrix.mul_assoc]
-        _ = Matrix.trace (1 * msbPlaq1 U01 U14 U43 U30) := by rw [msbQ8Mat_unit_left (g 0)]
-        _ = Matrix.trace (msbPlaq1 U01 U14 U43 U30) := by rw [Matrix.one_mul]
+          Matrix.trace (msbPlaq1 U01 U14 U43 U30) :=
+      Vibe.Base.Q8.plaq4_trace_inv (g 0) (g 1) (g 4) (g 3) U01 U14 U43 U30
     have hMidAdj :
-        (msbGaugeLink g 1 4 U14)ᴴ = msbQ8Mat (g 4) * U14ᴴ * (msbQ8Mat (g 1))ᴴ := by
-      unfold msbGaugeLink
+        (msbGaugeLink g 1 4 U14)ᴴ = Vibe.Base.Q8.mat (g 4) * U14ᴴ * (Vibe.Base.Q8.mat (g 1))ᴴ := by
+      unfold msbGaugeLink msbQ8Mat
       rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
       simp only [Matrix.mul_assoc]
-    have hW2 :
-        msbPlaq2 (msbGaugeLink g 1 2 U12) (msbGaugeLink g 2 5 U25)
-          (msbGaugeLink g 5 4 U54) (msbGaugeLink g 1 4 U14) =
-        msbQ8Mat (g 1) * msbPlaq2 U12 U25 U54 U14 * (msbQ8Mat (g 1))ᴴ := by
-      unfold msbPlaq2
-      rw [hMidAdj]
-      unfold msbGaugeLink
-      calc msbQ8Mat (g 1) * U12 * (msbQ8Mat (g 2))ᴴ *
-            (msbQ8Mat (g 2) * U25 * (msbQ8Mat (g 5))ᴴ) *
-            (msbQ8Mat (g 5) * U54 * (msbQ8Mat (g 4))ᴴ) *
-            (msbQ8Mat (g 4) * U14ᴴ * (msbQ8Mat (g 1))ᴴ)
-          = msbQ8Mat (g 1) * U12 * ((msbQ8Mat (g 2))ᴴ * msbQ8Mat (g 2)) * U25 *
-            ((msbQ8Mat (g 5))ᴴ * msbQ8Mat (g 5)) * U54 *
-            ((msbQ8Mat (g 4))ᴴ * msbQ8Mat (g 4)) * U14ᴴ * (msbQ8Mat (g 1))ᴴ := by
-              simp only [Matrix.mul_assoc]
-        _ = msbQ8Mat (g 1) * U12 * 1 * U25 * 1 * U54 * 1 * U14ᴴ * (msbQ8Mat (g 1))ᴴ := by
-              rw [msbQ8Mat_unit_left (g 2), msbQ8Mat_unit_left (g 5), msbQ8Mat_unit_left (g 4)]
-        _ = msbQ8Mat (g 1) * (U12 * U25 * U54 * U14ᴴ) * (msbQ8Mat (g 1))ᴴ := by
-              simp only [Matrix.mul_one, Matrix.mul_assoc]
     have hTr2 :
         Matrix.trace (msbPlaq2 (msbGaugeLink g 1 2 U12) (msbGaugeLink g 2 5 U25)
           (msbGaugeLink g 5 4 U54) (msbGaugeLink g 1 4 U14)) =
           Matrix.trace (msbPlaq2 U12 U25 U54 U14) := by
-      rw [hW2, Matrix.trace_mul_comm]
-      calc Matrix.trace ((msbQ8Mat (g 1))ᴴ * (msbQ8Mat (g 1) * msbPlaq2 U12 U25 U54 U14))
-          = Matrix.trace (((msbQ8Mat (g 1))ᴴ * msbQ8Mat (g 1)) * msbPlaq2 U12 U25 U54 U14) := by
-              simp only [Matrix.mul_assoc]
-        _ = Matrix.trace (1 * msbPlaq2 U12 U25 U54 U14) := by rw [msbQ8Mat_unit_left (g 1)]
-        _ = Matrix.trace (msbPlaq2 U12 U25 U54 U14) := by rw [Matrix.one_mul]
+      unfold msbPlaq2
+      rw [hMidAdj]
+      exact Vibe.Base.Q8.plaq4_trace_inv (g 1) (g 2) (g 5) (g 4) U12 U25 U54 U14ᴴ
     have hWOuter :
         msbOuterLoop (msbGaugeLink g 0 1 U01) (msbGaugeLink g 1 2 U12)
           (msbGaugeLink g 2 5 U25) (msbGaugeLink g 5 4 U54)
           (msbGaugeLink g 4 3 U43) (msbGaugeLink g 3 0 U30) =
-        msbQ8Mat (g 0) * msbOuterLoop U01 U12 U25 U54 U43 U30 * (msbQ8Mat (g 0))ᴴ := by
-      unfold msbOuterLoop msbGaugeLink
-      calc msbQ8Mat (g 0) * U01 * (msbQ8Mat (g 1))ᴴ *
-            (msbQ8Mat (g 1) * U12 * (msbQ8Mat (g 2))ᴴ) *
-            (msbQ8Mat (g 2) * U25 * (msbQ8Mat (g 5))ᴴ) *
-            (msbQ8Mat (g 5) * U54 * (msbQ8Mat (g 4))ᴴ) *
-            (msbQ8Mat (g 4) * U43 * (msbQ8Mat (g 3))ᴴ) *
-            (msbQ8Mat (g 3) * U30 * (msbQ8Mat (g 0))ᴴ)
-          = msbQ8Mat (g 0) * U01 * ((msbQ8Mat (g 1))ᴴ * msbQ8Mat (g 1)) * U12 *
-            ((msbQ8Mat (g 2))ᴴ * msbQ8Mat (g 2)) * U25 *
-            ((msbQ8Mat (g 5))ᴴ * msbQ8Mat (g 5)) * U54 *
-            ((msbQ8Mat (g 4))ᴴ * msbQ8Mat (g 4)) * U43 *
-            ((msbQ8Mat (g 3))ᴴ * msbQ8Mat (g 3)) * U30 * (msbQ8Mat (g 0))ᴴ := by
+        Vibe.Base.Q8.mat (g 0) * msbOuterLoop U01 U12 U25 U54 U43 U30 *
+          (Vibe.Base.Q8.mat (g 0))ᴴ := by
+      unfold msbOuterLoop msbGaugeLink msbQ8Mat
+      calc Vibe.Base.Q8.mat (g 0) * U01 * (Vibe.Base.Q8.mat (g 1))ᴴ *
+            (Vibe.Base.Q8.mat (g 1) * U12 * (Vibe.Base.Q8.mat (g 2))ᴴ) *
+            (Vibe.Base.Q8.mat (g 2) * U25 * (Vibe.Base.Q8.mat (g 5))ᴴ) *
+            (Vibe.Base.Q8.mat (g 5) * U54 * (Vibe.Base.Q8.mat (g 4))ᴴ) *
+            (Vibe.Base.Q8.mat (g 4) * U43 * (Vibe.Base.Q8.mat (g 3))ᴴ) *
+            (Vibe.Base.Q8.mat (g 3) * U30 * (Vibe.Base.Q8.mat (g 0))ᴴ)
+          = Vibe.Base.Q8.mat (g 0) * U01 * ((Vibe.Base.Q8.mat (g 1))ᴴ * Vibe.Base.Q8.mat (g 1)) * U12 *
+            ((Vibe.Base.Q8.mat (g 2))ᴴ * Vibe.Base.Q8.mat (g 2)) * U25 *
+            ((Vibe.Base.Q8.mat (g 5))ᴴ * Vibe.Base.Q8.mat (g 5)) * U54 *
+            ((Vibe.Base.Q8.mat (g 4))ᴴ * Vibe.Base.Q8.mat (g 4)) * U43 *
+            ((Vibe.Base.Q8.mat (g 3))ᴴ * Vibe.Base.Q8.mat (g 3)) * U30 *
+            (Vibe.Base.Q8.mat (g 0))ᴴ := by
               simp only [Matrix.mul_assoc]
-        _ = msbQ8Mat (g 0) * U01 * 1 * U12 * 1 * U25 * 1 * U54 * 1 * U43 * 1 * U30 *
-            (msbQ8Mat (g 0))ᴴ := by
-              rw [msbQ8Mat_unit_left (g 1), msbQ8Mat_unit_left (g 2), msbQ8Mat_unit_left (g 5),
-                msbQ8Mat_unit_left (g 4), msbQ8Mat_unit_left (g 3)]
-        _ = msbQ8Mat (g 0) * (U01 * U12 * U25 * U54 * U43 * U30) * (msbQ8Mat (g 0))ᴴ := by
+        _ = Vibe.Base.Q8.mat (g 0) * U01 * 1 * U12 * 1 * U25 * 1 * U54 * 1 * U43 * 1 * U30 *
+            (Vibe.Base.Q8.mat (g 0))ᴴ := by
+              rw [Vibe.Base.Q8.mat_unit_left (g 1), Vibe.Base.Q8.mat_unit_left (g 2),
+                Vibe.Base.Q8.mat_unit_left (g 5), Vibe.Base.Q8.mat_unit_left (g 4),
+                Vibe.Base.Q8.mat_unit_left (g 3)]
+        _ = Vibe.Base.Q8.mat (g 0) * (U01 * U12 * U25 * U54 * U43 * U30) *
+            (Vibe.Base.Q8.mat (g 0))ᴴ := by
               simp only [Matrix.mul_one, Matrix.mul_assoc]
     have hTrOuter :
         Matrix.trace (msbOuterLoop (msbGaugeLink g 0 1 U01) (msbGaugeLink g 1 2 U12)
@@ -1101,13 +917,13 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
           (msbGaugeLink g 4 3 U43) (msbGaugeLink g 3 0 U30)) =
           Matrix.trace (msbOuterLoop U01 U12 U25 U54 U43 U30) := by
       rw [hWOuter, Matrix.trace_mul_comm]
-      calc Matrix.trace ((msbQ8Mat (g 0))ᴴ *
-              (msbQ8Mat (g 0) * msbOuterLoop U01 U12 U25 U54 U43 U30))
-          = Matrix.trace (((msbQ8Mat (g 0))ᴴ * msbQ8Mat (g 0)) *
+      calc Matrix.trace ((Vibe.Base.Q8.mat (g 0))ᴴ *
+              (Vibe.Base.Q8.mat (g 0) * msbOuterLoop U01 U12 U25 U54 U43 U30))
+          = Matrix.trace (((Vibe.Base.Q8.mat (g 0))ᴴ * Vibe.Base.Q8.mat (g 0)) *
               msbOuterLoop U01 U12 U25 U54 U43 U30) := by
               simp only [Matrix.mul_assoc]
         _ = Matrix.trace (1 * msbOuterLoop U01 U12 U25 U54 U43 U30) := by
-              rw [msbQ8Mat_unit_left (g 0)]
+              rw [Vibe.Base.Q8.mat_unit_left (g 0)]
         _ = Matrix.trace (msbOuterLoop U01 U12 U25 U54 U43 U30) := by rw [Matrix.one_mul]
     exact ⟨hTr1, hTr2, hTrOuter⟩
   have hStokes : ∀ U01 U14 U43 U30 U12 U25 U54 : Matrix (Fin 2) (Fin 2) ℂ,
@@ -1148,30 +964,30 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
     have hTrI2 : Matrix.trace (1 : Matrix (Fin 2) (Fin 2) ℂ) = 2 := by
       simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, Matrix.one_apply_eq]
       ring
-    have hTr2 : Matrix.trace (msbQ8Mat 2) = 0 := by
-      simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, msbQ8Mat, Matrix.of_apply]
-      have h0 : msbQ8Int 2 0 0 = (0, 1) := rfl
-      have h1 : msbQ8Int 2 1 1 = (0, -1) := rfl
+    have hTr2 : Matrix.trace (Vibe.Base.Q8.mat 2) = 0 := by
+      simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, Vibe.Base.Q8.mat, Matrix.of_apply]
+      have h0 : Vibe.Base.Q8.matInt 2 0 0 = (0, 1) := rfl
+      have h1 : Vibe.Base.Q8.matInt 2 1 1 = (0, -1) := rfl
       rw [h0, h1]
-      simp only [msbGC]
+      simp only [Vibe.Base.Q8.gToC]
       push_cast
       ring
-    have hTr3 : Matrix.trace (msbQ8Mat 3) = 0 := by
-      simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, msbQ8Mat, Matrix.of_apply]
-      have h0 : msbQ8Int 3 0 0 = (0, -1) := rfl
-      have h1 : msbQ8Int 3 1 1 = (0, 1) := rfl
+    have hTr3 : Matrix.trace (Vibe.Base.Q8.mat 3) = 0 := by
+      simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, Vibe.Base.Q8.mat, Matrix.of_apply]
+      have h0 : Vibe.Base.Q8.matInt 3 0 0 = (0, -1) := rfl
+      have h1 : Vibe.Base.Q8.matInt 3 1 1 = (0, 1) := rfl
       rw [h0, h1]
-      simp only [msbGC]
+      simp only [Vibe.Base.Q8.gToC]
       push_cast
       ring
-    have hInv2 : msbQ8Inv 2 = 3 := by decide
+    have hInv2 : Vibe.Base.Q8.inv 2 = 3 := by decide
     constructor
     · have hEval :
           msbPlaq1 (msbGaugeLink msbBrokenMidGauge 0 1 1) 1
             (msbGaugeLink msbBrokenMidGauge 4 3 1) (msbGaugeLink msbBrokenMidGauge 3 0 1) =
-            msbQ8Mat 2 := by
-        unfold msbPlaq1 msbGaugeLink
-        rw [hg0, hg1, hg3, hg4, msbQ8Mat_zero]
+            Vibe.Base.Q8.mat 2 := by
+        unfold msbPlaq1 msbGaugeLink msbQ8Mat
+        rw [hg0, hg1, hg3, hg4, Vibe.Base.Q8.mat_zero]
         simp only [Matrix.conjTranspose_one, Matrix.mul_one, Matrix.one_mul]
       have hBase : msbPlaq1 (1 : Matrix (Fin 2) (Fin 2) ℂ) 1 1 1 = 1 := by
         unfold msbPlaq1
@@ -1182,9 +998,9 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
       exact one_ne_zero hOneZero
     · have hEval :
           msbPlaq2 (msbGaugeLink msbBrokenMidGauge 1 2 1) (msbGaugeLink msbBrokenMidGauge 2 5 1)
-            (msbGaugeLink msbBrokenMidGauge 5 4 1) 1 = msbQ8Mat 3 := by
-        unfold msbPlaq2 msbGaugeLink
-        rw [hg1, hg2, hg4, hg5, msbQ8Mat_zero, msbQ8Mat_conjTranspose, hInv2]
+            (msbGaugeLink msbBrokenMidGauge 5 4 1) 1 = Vibe.Base.Q8.mat 3 := by
+        unfold msbPlaq2 msbGaugeLink msbQ8Mat
+        rw [hg1, hg2, hg4, hg5, Vibe.Base.Q8.mat_zero, Vibe.Base.Q8.mat_conjTranspose, hInv2]
         simp only [Matrix.conjTranspose_one, Matrix.mul_one, Matrix.one_mul]
       have hBase : msbPlaq2 (1 : Matrix (Fin 2) (Fin 2) ℂ) 1 1 1 = 1 := by
         unfold msbPlaq2
@@ -1193,7 +1009,8 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
       intro hEq
       have hOneZero : (1 : ℂ) = 0 := by linear_combination -(1 / 2 : ℂ) * hEq
       exact one_ne_zero hOneZero
-  exact ⟨⟨hNonAb, msbQ8Mat_mul, fun g => ⟨msbQ8Mat_unit_left g, msbQ8Mat_unit_right g⟩⟩,
+  exact ⟨⟨Vibe.Base.Q8.mat_nonabelian, Vibe.Base.Q8.mat_mul,
+      fun g => ⟨Vibe.Base.Q8.mat_unit_left g, Vibe.Base.Q8.mat_unit_right g⟩⟩,
     hGaugeInv, hStokes, hBroken⟩
 
 /-! ## Section 6: Honest Tier-C Foundations, Leptogenesis, and 3+1D Continuum Sphaleron Boundary -/

@@ -145,7 +145,7 @@ export default experiment({
   title:
     'the perception rule as a reversible block CA is charge-conserving and ballistic',
   category: 'relativity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -182,7 +182,7 @@ export default experiment({
   title:
     'every conserved density of the working rule on two neighboring docks up to degree 2, by exact linear algebra split over the 16 characters of the coordinate reflections (the momentum density), partial (the vacuum family did not certify): on 74,083 one-dock and 207,360 two-dock probes the rule keeps exactly the love and fear counts, 0 in every non-trivial character, so no local momentum density at support two; the bare stream finds 951, the decay map 0',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

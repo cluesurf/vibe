@@ -118,7 +118,7 @@ export default experiment({
   title:
     'rays bend toward matter (lensing) scaling with mass, curvature sourced by matter',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

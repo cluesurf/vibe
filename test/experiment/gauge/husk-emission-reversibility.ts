@@ -94,7 +94,7 @@ export default experiment({
   title:
     'emission on the husk runs backward: a stand-in emitter coupled to the exactly linear husk leapfrog radiates its excitation away in 150 beats, and 150 beats run backward gather the light back and re-excite it to rounding, with Gauss law exact both ways and a small change at the turn carried rather than amplified',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

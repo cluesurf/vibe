@@ -159,7 +159,7 @@ export default experiment({
   title:
     'the most magic state of n roles: 5/3 for one role exactly, 25/9 for two by a 20,000-start deterministic search that nothing exceeds but not proven (the certified bound is 3), and the product formula (5/3)^n fails at three roles, where an entangled state reaches 4.7739 above 125/27, so the magic rate per role lies between 1.684 and sqrt 3 and the fear-share ceiling rises toward 1/2',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

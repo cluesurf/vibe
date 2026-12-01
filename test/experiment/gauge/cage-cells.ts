@@ -300,7 +300,7 @@ export default experiment({
   code: 'E-FRC-0303',
   title: 'explores whether a static centre field on a 2- or 3-dock cell, or a grid-move field, could stop a lone third exactly',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

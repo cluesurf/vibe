@@ -62,7 +62,7 @@ export default experiment({
   title:
     'the gap-resolved bulk-boundary correspondence: a chiral walk carries two independent topological invariants (one per quasienergy gap), and an interface binds 2|delta nu0| edge modes at the 0 gap and 2|delta nuPi| at the pi gap, so an interface can bind modes at one gap and none at the other (4,0) or (0,4), matched integer-for-integer to the bulk windings computed from the Bloch Hamiltonian',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -112,7 +112,7 @@ export default experiment({
   title:
     'mana moves only at the fear beat: along every knit history of a two-role whole, under the swap phase and under the color law, the weights are exactly permuted on every beat without a meeting whatever links are crossed, so mana, ln((love + fear) / (love - fear)) = -ln(1 - 2 x fear share), is constant there, and every change of magic happens at a meeting',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

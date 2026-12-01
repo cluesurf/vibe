@@ -169,7 +169,7 @@ export default experiment({
   title:
     'discrete graviton is gauge-invariant, massless, two polarizations verified as eigenmodes',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

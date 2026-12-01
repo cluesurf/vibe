@@ -129,7 +129,7 @@ export default experiment({
   title:
     'address arithmetic routes every signal exactly and efficiently on the heptagrid',
   category: 'addressing',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

@@ -30,7 +30,7 @@ export default experiment({
   title:
     'sin squared of the weak mixing angle is 3/8 at unification from the so(10) charges',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

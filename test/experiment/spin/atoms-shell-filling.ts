@@ -71,7 +71,7 @@ export default experiment({
   title:
     'fermions bound to a central well fill discrete shells in order with periodic magic numbers, where bosons all collapse to the lowest level',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

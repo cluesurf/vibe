@@ -180,7 +180,7 @@ export default experiment({
   title:
     'the first law dM = T dS on the membrane horizon holds up to one constant, partial (H1 fails, the kill does not fire): with M = CAP / profile(r_h), the same object in E-GRV-0123 and 0131, T the profile kappa / 2 pi in inverse docks and S = T_cut ln(span), T dS/dM reads 1.432 .. 1.502 over M 502 .. 2955 (spread 4.9 percent, from the profile T M; neighbour differences 1.40 .. 1.53), the S / A over 1/4G of E-GRV-0131 as derived; a cut link would need 12.48 nats (0.993 of 4 pi) against 18.18, or a unit of M 1.457 inverse docks; the headroom register C does not enter (the horizon is the same at C 243 and 1539); the held tear reads 5.2 .. 24.3 and A / 4G within 0.029 of 1',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

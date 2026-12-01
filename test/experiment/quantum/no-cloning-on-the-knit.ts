@@ -169,7 +169,7 @@ export default experiment({
   title:
     "no beat copies an unknown signed state: every kernel the knit uses is orthogonal up to its divisor and every link a permutation, so the overlap of two wholes is kept exactly on every beat of every history, and a copier would square it; none of 23,328 two-meeting words copies two non-orthogonal inputs, while the stream's own copy, SUM, copies the role trit of the 3 basis states and leaves each copy of a Strange role with 0 fears",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

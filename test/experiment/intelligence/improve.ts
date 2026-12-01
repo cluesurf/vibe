@@ -303,7 +303,7 @@ export default experiment({
   title:
     'intelligence level 3, the bounded improvement loop: a solver described by an inspectable genome (search, estimate, learner, macro library, budget) is improved by a deterministic meta-learner proposing one-field edits, graded by an evaluator outside the candidate on validation starts with held-out test starts, work in operator calls it meters (preprocessing and macro inner calls counted), harm constraints and per-environment measures; self-grading and environment-wrecking candidates are rejected',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

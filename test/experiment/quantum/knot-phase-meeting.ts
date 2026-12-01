@@ -48,7 +48,7 @@ export default experiment({
   title:
     'the knot phase, a non-Clifford meeting that commutes with every frame change on three loves, moves joint points only by diagonal shifts, keeps every pairwise difference, measures nothing exactly with apparatus on lines, and makes mana from stabilizer inputs at every angle but 0',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

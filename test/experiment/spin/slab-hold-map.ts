@@ -196,7 +196,7 @@ export default experiment({
   title:
     "a holding map for three holes on the slab over string tension (pi/3, pi/5, pi/7, pi/13 a link) and mixer rate (0, 1/64 to 1/4) does not follow the Klein-gap criterion N m(theta)^2 >= ln 1000 (m = pi/3 - theta/2, the lone hole's measured slab gap 2 pi/3 - theta), fail (M1, M2, B): the composite holds only with the mixer off (D 3 and D 6), the criterion is right on D 1 to 3 and wrong on all 5 D 6 points with the mixer on (least fidelity 0.90 to 0.0055, tail 0.06 to 0.70), and the weaker string does worse (tail at rate 1/64: 0.29, 0.077, 3.3e-3, 0.060 at D 1, 2, 3, 6), so the leak is not Zener passage; no joint path, no tensor; a bag (inside rate 1/16, outside the working 3) keeps the lone hole free bit for bit but holds nothing (D 3 fidelity 0.856, tail 0.020); E-SPN-0135's one-line and contact-bound levels reproduced exactly",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -307,7 +307,7 @@ export default experiment({
   title:
     "the one-line three-love cluster of the coined doublet-locked knit under PASSING like contact (E-SPN-0092's u = +1): whether the binding the bounce removed returns, whether it is the natural spin one half, whether it is the lightest husk-line charge-one level (a reason for three loves to share one bulk line), and whether it travels",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

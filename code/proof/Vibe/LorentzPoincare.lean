@@ -22,6 +22,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Frontier 1: 3+1D Symanzik-Improved `D_4` Poincare Algebra,
@@ -1196,26 +1197,10 @@ private theorem lp_fact_pos (k : ℕ) : 0 < lpFact k := by
 noncomputable def lpPoissonPMF (rho V : ℝ) (k : ℕ) : ℝ :=
   Real.exp (-(rho * V)) * (rho * V) ^ k / (lpFact k : ℝ)
 
-private theorem lp_det_fin4_eq_sum {R : Type*} [CommRing R] (M : Matrix (Fin 4) (Fin 4) R) :
-    M.det =
-      M 0 0 * (M 1 1 * (M 2 2 * M 3 3 - M 2 3 * M 3 2) - M 1 2 * (M 2 1 * M 3 3 - M 2 3 * M 3 1) +
-        M 1 3 * (M 2 1 * M 3 2 - M 2 2 * M 3 1)) -
-      M 0 1 * (M 1 0 * (M 2 2 * M 3 3 - M 2 3 * M 3 2) - M 1 2 * (M 2 0 * M 3 3 - M 2 3 * M 3 0) +
-        M 1 3 * (M 2 0 * M 3 2 - M 2 2 * M 3 0)) +
-      M 0 2 * (M 1 0 * (M 2 1 * M 3 3 - M 2 3 * M 3 1) - M 1 1 * (M 2 0 * M 3 3 - M 2 3 * M 3 0) +
-        M 1 3 * (M 2 0 * M 3 1 - M 2 1 * M 3 0)) -
-      M 0 3 * (M 1 0 * (M 2 1 * M 3 2 - M 2 2 * M 3 1) - M 1 1 * (M 2 0 * M 3 2 - M 2 2 * M 3 0) +
-        M 1 2 * (M 2 0 * M 3 1 - M 2 1 * M 3 0)) := by
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
-  simp only [Matrix.submatrix_apply, Matrix.det_fin_three, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-    Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, Fin.succAbove]
-  norm_num
-  ring
-
 private theorem lp_boostDir_det (u : Fin 3 → ℝ) (ch sh : ℝ)
     (hU : u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1) (hH : ch ^ 2 - sh ^ 2 = 1) :
     (lpBoostDir u ch sh).det = 1 := by
-  rw [lp_det_fin4_eq_sum]
+  rw [Vibe.Base.LA.det_fin4_eq_sum]
   simp [lpBoostDir]
   linear_combination (ch ^ 2 - ch - sh ^ 2) * hU + hH
 

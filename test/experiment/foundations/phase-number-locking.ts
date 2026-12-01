@@ -40,7 +40,7 @@ export default experiment({
   title:
     'phase and number are locked for the dressed species: the full slab-offset sweep finds exact blind regimes (identical to the no-slab baseline in number and amplitude), regimes that change both together, one that adds number at fixed phase, and NONE that moves phase at fixed number, with the modified amplitudes quantizing exactly to two root three, root thirty-nine, and two root twenty-one, so a dressed packet cannot be split into equal-number phase branches, single-quantum-style coherence between detector classes does not exist on the substrate in this regime, and the number-organized visibility floor stands as the programme committed falsifiable observable',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

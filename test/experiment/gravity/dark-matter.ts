@@ -98,7 +98,7 @@ export default experiment({
   title:
     'nonlocal gravity flattens the rotation curve (no dark particle)',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L0',
   paper: false,
   run() {

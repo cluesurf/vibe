@@ -493,7 +493,7 @@ export default experiment({
   title:
     "walls measured against the hub vacuum's own ideal, the coset wall gate, fail on all 17 starts: the vacuum's ground manifold is exact (3,072 ground states, 12 point cosets of the 576-element stabilizer times 256 translations; the old half-late vacuum is the vacuum two beats ahead), the vacuum alone reads 0 walls where the uniform ideal reads 248,832, the reader equals an independent brute force on six planted coset domains and reduces exactly to the old reading on a uniform vacuum; but no run matches its ideal: the four cosets that keep the hub lattice (C, g, gC, 2 r0) freeze into a one-dock-thick wall exactly at the ideal place (432 defect docks, none in the bulk, the same at every window and start), while the time coset (the old wall) and the r0 translation melt the box (16,848 and about 20,600 of 20,736 docks depart)",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

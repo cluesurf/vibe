@@ -784,7 +784,7 @@ export default experiment({
   title:
     'intelligence level 7, slice 1: whether a tie-breaking device develops from a primitive start; the capacity of all 64 preference functions of the word [taught, estimate change] on family A, every development of every primitive start of width at most 3 on the 56 quiet cells of the line to 6 rounds with the functions it realizes, the growth, bijection and wire theorems, and the selected developed device against its start undeveloped, the identity knockout, the best wire and level-1 A*, every round metered by the outside evaluator and recomputed by a judge',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

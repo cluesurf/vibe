@@ -80,7 +80,7 @@ export default experiment({
   title:
     'the 1D gauge force confines two opposite charges (bound at any energy), zero coupling lets them escape',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

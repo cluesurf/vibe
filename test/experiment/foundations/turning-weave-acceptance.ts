@@ -180,7 +180,7 @@ export default experiment({
   title:
     'the palindromic turning weave clears the acceptance battery: the vacuum is exactly periodic from birth with the empty state recurring at beat twenty-four (the commensurability quantum), a late-born slab either leaves the protected traveller exactly alone or kicks its phase by exactly one clock unit and never a fraction (the three-regime kick law, with the absorbing offsets stated), two-path interference is exact (a kicked branch at thirty against a free branch at one hundred fifty sums to exactly root three at ninety, additivity at the twelve-decimal level, with aligned beats at twice root three), the staggered-birth wall content is quantized in whole side-cubed sheets (not periodic, measured over seventy-two beats), and past a full schedule period the protected species stays at support one while the interacting species is a breathing dressed particle whose core returns to nearly bare with a slow radiation trail an order of magnitude below the committed rule radiating band',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

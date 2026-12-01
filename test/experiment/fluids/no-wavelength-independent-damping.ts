@@ -92,7 +92,7 @@ export default experiment({
   title:
     "the vibe gas has no wavelength-independent damping: the exact echo returns the microstate with Hamming distance zero, the k -> 0 intercept of the shear decay rate is bounded by 0.011 per beat with unstable sign across two sides (consistent with zero within the k-squared law's systematic) an order of magnitude under the smallest measured rate, and a deterministically leaky control gas shows the imposed positive intercept, while Chronoflux's damped Navier-Stokes limit requires a strictly positive intercept, so one measured number separates the frameworks",
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

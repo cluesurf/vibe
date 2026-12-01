@@ -257,7 +257,7 @@ export default experiment({
   title:
     'the adoption gate on the committed substrate, all 4,608 torus-acting conjugations tested for three knits on generic states: the charge knit has exact CPT on the d4 mesh (negation, full inversion, velocity reversal), lineHop keeps only the identity (not one exact reversal anywhere, so adopting it as-is adopts total discrete-symmetry violation including CPT), and the one-line palindrome repair (swap, clock, swap, linePalindrome) has exactly one nontrivial exact conjugation, the CPT reversal, with C and CP still violated, so the repaired candidate carries the weak-interaction symmetry pattern nature shows',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

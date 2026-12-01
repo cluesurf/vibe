@@ -74,7 +74,7 @@ export default experiment({
   title:
     'the Dirac dispersion is boost-invariant at small k with a massless light-speed mode',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L1',
   paper: false,
   run() {

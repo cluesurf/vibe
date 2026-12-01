@@ -1325,7 +1325,7 @@ export default experiment({
   title:
     "light measured against its exact answer: each hot-field estimator of E-FRC-0165 and E-FRC-0169 calibrated on the linear rule, a coherent plane wave through the cold vacuum at the derived symbol's frequency with 2 polarizations on the husk and a dead zone below which nothing moves, the exactly linear integer force shown unstable at every integer slope, and the love-fear field's residual traced to the rule rather than to its lattice reference",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

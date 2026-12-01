@@ -720,7 +720,7 @@ export default experiment({
   title:
     "the reconnection move: a closed string loop moves into its triangle's potential column through the thermometer front, the empty triangle paired with the loop whose sense the magnetic field names, keeping the husk flux on every link, so a circulating current runs lap after lap on string trits with Gauss exact, charge kept and the run reversible, while a thermal gas stays refused at the uniform-trit rate",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

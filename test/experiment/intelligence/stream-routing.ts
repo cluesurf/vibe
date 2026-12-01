@@ -881,7 +881,7 @@ export default experiment({
   title:
     'intelligence level 5, slice 2: whether a pair-rule structure that a stream of movers rewrites routes a later mover better on held-out inputs; a census over every quiet cell, static, stream and probe placement on the line, and the T5 counter on the vacuum as a router of A*, every run the evaluator\'s metered round, with a dynamics knockout, a frozen twin, a smuggler and a counter read, all isolated candidates recomputed by a judge with the original rule',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

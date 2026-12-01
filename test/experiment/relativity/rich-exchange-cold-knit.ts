@@ -691,7 +691,7 @@ export default experiment({
   title:
     "the cold quaternion knit with every exchange its laws allow, fail at the default integer link start (E-MTH-0027) and partial on 11 of 17 starts of E-MTH-0028's family: the rich exchange (40 quads, 6 rotations) keeps Q8 exactly (glide group order 8), CPT, reversal, every exact law and local color, and moves line momentum on 506 of 15,000 dense dock-beats (the lone exchange of E-RLT-0054: 4); no two-tone move can pay or refund a store and no lone tone can change on a cold vacuum (3,910 and 78,528 cases, 0 violations), so a lone tone stays one trit; but the husk is not hydrodynamic (no in-husk shear orientation obeys the diffusive law, two do not decay at all, husk sound 0.85 along axes against 0.59 on a diagonal) and the cold vacuum stays still, so there are no walls (9 husk vacuum components against the committed knit's 1); the quantum gates of E-RLT-0055 pass on 11 of 17 starts (CHSH 2.55), each failing start one where the love-fear pair makes no fear and the frame control reads 0",
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

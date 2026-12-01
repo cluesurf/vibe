@@ -447,7 +447,7 @@ export default experiment({
   title:
     "the closed line components of shared history are integrated and closed, pass: cutting a narrow component (four stored units meeting on one root line, 8 vibes on 4 husk columns at the largest distance of side 8) into two husk halves and removing one changes 79 to 86 percent of the other half's places over 24 beats on the working vacuum (92 to 94 percent on the old knit), 17 of 17 starts, while random groupings of the same size and spread read exactly 0 and leak 12 vibes into the components they were drawn from; a component's cut leaks 0 vibes outside it, so each is a world of its own: integration by the cut is real but it is the rule's line locality, four units on one line of the torus, not a new self",
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

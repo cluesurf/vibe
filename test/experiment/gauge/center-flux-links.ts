@@ -194,7 +194,7 @@ export default experiment({
   title:
     "the whole three-trit link: each link holds the grid move (priced with the hopping term) and the center flux (Gauss's law, a tension on E mod 3) together, every link, flux loop, role and hop move paid to a demon, reversing exactly, conserving the energy to the unit and love and fear, keeping Gauss's law at every cell and commuting with a change of role frame in every cell, where a hop that leaves its flux behind breaks Gauss's law, unpaid flux leaks energy and matter carried without the link breaks the frame change",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

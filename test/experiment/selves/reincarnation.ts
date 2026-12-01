@@ -112,7 +112,7 @@ export default experiment({
   title:
     'self persists through total turnover and reconstitutes from a seed',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

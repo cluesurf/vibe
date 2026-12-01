@@ -211,7 +211,7 @@ export default experiment({
   title:
     'one coupled rule conserves charge, stays gauge invariant, and back-reacts, lattice QED',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -104,7 +104,7 @@ export default experiment({
   title:
     'the swap dial mapped and the design laws extracted: wall content grows by one fixed quantum per swap-couple whose wire plane contains the wall axis and by nothing otherwise (the linear cost law), one swap gives an exactly period-twelve wall breath at BOTH sizes with the quantum exactly six times side cubed (whole cross-sectional sheets, so the wall fraction falls as one over side, a surface structure) while all-swaps runs away, boundedness claims need phase-locked sampling because the wall oscillates with a long period (a one-phase series fakes constancy, the sampling-phase rule), and the overlap-balanced pairing satisfies isotropy and detectability at once (wires cover every plane, every couple shares an axis), making the overlap-balanced partial knit at one swap the measured maximal candidate, with the traveller, polarization, selectivity and the exact commensurate null all verified under it',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

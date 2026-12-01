@@ -276,7 +276,7 @@ export default experiment({
   title:
     "explores whether the light register pair's excess inertia is its contact well, the lattice light's on-site pull four times its first shell's: fail at a_B 6 as pre-registered (the well alone is not it there), but a core flattened inside radius 2 cuts the excess 5.8 times and the well removed at a_B 8 cuts it 2.6 times",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

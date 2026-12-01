@@ -96,7 +96,7 @@ export default experiment({
   title:
     'the model passes the GRB Lorentz bound that excludes a lattice',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

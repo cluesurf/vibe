@@ -186,7 +186,7 @@ export default experiment({
   title:
     'three cyclic values per link under a deterministic reversible rule reproduce Z3 confinement at high energy and the first-order coexistence of its transition, and freeze at low energy, where the ordered phase needs a kinetic variable',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

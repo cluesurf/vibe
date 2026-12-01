@@ -1,0 +1,4041 @@
+{
+  "schemaVersion": 1,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "moduleCount": 153,
+  "leanModuleCount": 82,
+  "theoremCount": 1107,
+  "maxDepth": 9,
+  "allowedAxioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "layerOrder": [
+    "base",
+    "generated",
+    "core_substrate",
+    "compute_lab",
+    "effective_bridge",
+    "frontier_boundary"
+  ],
+  "layerCounts": {
+    "base": 5,
+    "generated": 16,
+    "core_substrate": 48,
+    "compute_lab": 36,
+    "effective_bridge": 39,
+    "frontier_boundary": 9
+  },
+  "layerTheoremCounts": {
+    "base": 0,
+    "generated": 0,
+    "core_substrate": 418,
+    "compute_lab": 340,
+    "effective_bridge": 291,
+    "frontier_boundary": 58
+  },
+  "rootModule": "Vibe",
+  "rootDirectImports": [
+    "Vibe.Algebra",
+    "Vibe.BallisticDoublon",
+    "Vibe.BareCoupling",
+    "Vibe.BareUMultiBodySpin1",
+    "Vibe.BaryogenesisNeutrinoSMG",
+    "Vibe.Base.D4Roots",
+    "Vibe.Base.LinearAlgebra",
+    "Vibe.Base.MathlibBridges",
+    "Vibe.Base.Q8",
+    "Vibe.Base.Spin10",
+    "Vibe.BellVacuumAtomic",
+    "Vibe.BornAndZeno",
+    "Vibe.BornWaveguideHardwareClosure",
+    "Vibe.BreakthroughAlgebra",
+    "Vibe.CanonicalUVRule",
+    "Vibe.CausalFoliation",
+    "Vibe.ChiralSMGHiggsStrongCP",
+    "Vibe.ChiralUniversality",
+    "Vibe.Chirality",
+    "Vibe.CompositeTrion",
+    "Vibe.Compute.Association",
+    "Vibe.Compute.Associative3434",
+    "Vibe.Compute.BeatLink",
+    "Vibe.Compute.BennettCounter3434",
+    "Vibe.Compute.Boundary",
+    "Vibe.Compute.Canon",
+    "Vibe.Compute.Charge",
+    "Vibe.Compute.CounterRay3434",
+    "Vibe.Compute.CounterUniversality3434",
+    "Vibe.Compute.CoverDistance",
+    "Vibe.Compute.Coxeter3434",
+    "Vibe.Compute.CoxeterOrbit3434",
+    "Vibe.Compute.Devices",
+    "Vibe.Compute.FiniteInteraction3434",
+    "Vibe.Compute.FiniteInteractionSpecies",
+    "Vibe.Compute.FiniteInteractionWire",
+    "Vibe.Compute.Frontier",
+    "Vibe.Compute.GateSetRank",
+    "Vibe.Compute.KleeneCertificates",
+    "Vibe.Compute.LineEmbedding3434",
+    "Vibe.Compute.LineScatteringExt",
+    "Vibe.Compute.LinesMeetOnce",
+    "Vibe.Compute.Lumpability",
+    "Vibe.Compute.MeshNoGo",
+    "Vibe.Compute.PairRuleLink",
+    "Vibe.Compute.QuantumCoarse",
+    "Vibe.Compute.QuantumWalk",
+    "Vibe.Compute.Resonance",
+    "Vibe.Compute.ReversibleCounter3434",
+    "Vibe.Compute.Round",
+    "Vibe.Compute.RuleCensus",
+    "Vibe.Compute.SecondOrderZ3",
+    "Vibe.Compute.SelectSteer",
+    "Vibe.Compute.Selection",
+    "Vibe.Compute.SpeciesTransport",
+    "Vibe.Compute.SpinOneQ2R",
+    "Vibe.CosmoBackreaction",
+    "Vibe.CosmoDarkSector",
+    "Vibe.Countermodels",
+    "Vibe.CoxeterTransport",
+    "Vibe.CurvedHoneycombBridge",
+    "Vibe.CuspGrowth",
+    "Vibe.D4MassGap",
+    "Vibe.D4MassGapExt",
+    "Vibe.D4PerturbationCoupling",
+    "Vibe.DiscreteFlavor",
+    "Vibe.DynSMGAndQCD",
+    "Vibe.DynamicalCC",
+    "Vibe.DynamicalHolography",
+    "Vibe.DynamicalQECAndGaugeClosure",
+    "Vibe.DynamicalQuantumLinkQCA",
+    "Vibe.EmpiricalValence",
+    "Vibe.ExperientialUnityBoundary",
+    "Vibe.FlavorAndHiggsClosure",
+    "Vibe.Fock.NineRoleState",
+    "Vibe.FockBeat",
+    "Vibe.FoundationalKernelClosure",
+    "Vibe.FullSymmetryAndMinState",
+    "Vibe.Gauge",
+    "Vibe.Geometry",
+    "Vibe.HolographicCode",
+    "Vibe.HolographicCodeExt",
+    "Vibe.HolographicCodes",
+    "Vibe.InducedUVAndQualia",
+    "Vibe.InflationDarkMatterCosmo",
+    "Vibe.Limits",
+    "Vibe.LineScattering",
+    "Vibe.LogicEmergence",
+    "Vibe.LorentzBoost",
+    "Vibe.LorentzCurvedQFTUV",
+    "Vibe.LorentzPoincare",
+    "Vibe.LorentzYMUnimodularCC",
+    "Vibe.ManyElectronBCSHydro",
+    "Vibe.MeasurementCollapseAndSphaleronBaryogenesis",
+    "Vibe.ModularFlavorHiggs",
+    "Vibe.MultiBodyPersistence3434",
+    "Vibe.MultiscaleHierarchies",
+    "Vibe.NoContraction",
+    "Vibe.NonlinearGravityGR",
+    "Vibe.NonlinearReggeEvaporation",
+    "Vibe.PairRules",
+    "Vibe.ParityUniqueness",
+    "Vibe.PartitionedStep",
+    "Vibe.PlebanskiDarkFlux",
+    "Vibe.QualiaIndependence",
+    "Vibe.Quantum",
+    "Vibe.QuantumBoundary",
+    "Vibe.QuantumGates",
+    "Vibe.QuantumGravityBlackHoleEvap",
+    "Vibe.QuantumMemory",
+    "Vibe.RelativisticDiracAndBoundaryQEC",
+    "Vibe.Rule",
+    "Vibe.SchurGap",
+    "Vibe.SimulationContract",
+    "Vibe.SpectralAlgebraicity",
+    "Vibe.SpectralAndContours",
+    "Vibe.SpectralBlockMassGap",
+    "Vibe.SpectralSharp",
+    "Vibe.SpectralSharpExt",
+    "Vibe.StandardModelCore",
+    "Vibe.StandardModelMathlib",
+    "Vibe.StandardModelPrecision",
+    "Vibe.Tone",
+    "Vibe.TracklessAndSpectralClosure",
+    "Vibe.TracklessEmergence",
+    "Vibe.TractableFrontiersClosure",
+    "Vibe.UVFlavorExperience",
+    "Vibe.Uniqueness4D",
+    "Vibe.UniversalityObstructions",
+    "Vibe.WireInvariant",
+    "Vibe.YMContinuumReduction",
+    "Vibe.YMSymanzikMC",
+    "Vibe.YukawaHierarchy"
+  ],
+  "modules": [
+    {
+      "module": "Vibe.Algebra",
+      "file": "Vibe/Algebra.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.BallisticDoublon",
+      "file": "Vibe/BallisticDoublon.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 12,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.BareCoupling",
+      "file": "Vibe/BareCoupling.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.UVFlavorExperience"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
+      ]
+    },
+    {
+      "module": "Vibe.BareUMultiBodySpin1",
+      "file": "Vibe/BareUMultiBodySpin1.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CompositeTrion",
+        "Vibe.Rule",
+        "Vibe.UniversalityObstructions"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.BaryogenesisNeutrinoSMG",
+      "file": "Vibe/BaryogenesisNeutrinoSMG.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BreakthroughAlgebra",
+        "Vibe.DynSMGAndQCD",
+        "Vibe.ModularFlavorHiggs"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BreakthroughAlgebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.DynSMGAndQCD",
+        "Vibe.FlavorAndHiggsClosure",
+        "Vibe.Gauge",
+        "Vibe.Geometry",
+        "Vibe.Limits",
+        "Vibe.ModularFlavorHiggs",
+        "Vibe.Rule",
+        "Vibe.StandardModelCore",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience",
+        "Vibe.YukawaHierarchy"
+      ]
+    },
+    {
+      "module": "Vibe.Base.D4Roots",
+      "file": "Vibe/Base/D4Roots.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.LinearAlgebra",
+      "file": "Vibe/Base/LinearAlgebra.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.MathlibBridges",
+      "file": "Vibe/Base/MathlibBridges.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8"
+      ]
+    },
+    {
+      "module": "Vibe.Base.Q8",
+      "file": "Vibe/Base/Q8.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.Spin10",
+      "file": "Vibe/Base/Spin10.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.BellVacuumAtomic",
+      "file": "Vibe/BellVacuumAtomic.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BornAndZeno"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BornAndZeno",
+        "Vibe.Quantum",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.BornAndZeno",
+      "file": "Vibe/BornAndZeno.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Quantum"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Quantum",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.BornWaveguideHardwareClosure",
+      "file": "Vibe/BornWaveguideHardwareClosure.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BellVacuumAtomic",
+        "Vibe.InducedUVAndQualia",
+        "Vibe.QualiaIndependence",
+        "Vibe.SpectralAlgebraicity"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.BellVacuumAtomic",
+        "Vibe.BornAndZeno",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.InducedUVAndQualia",
+        "Vibe.QualiaIndependence",
+        "Vibe.Quantum",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAlgebraicity",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.BreakthroughAlgebra",
+      "file": "Vibe/BreakthroughAlgebra.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 21,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry",
+        "Vibe.Limits",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Gauge",
+        "Vibe.Geometry",
+        "Vibe.Limits",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CanonicalUVRule",
+      "file": "Vibe/CanonicalUVRule.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CausalFoliation",
+      "file": "Vibe/CausalFoliation.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 11,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.FockBeat"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ChiralSMGHiggsStrongCP",
+      "file": "Vibe/ChiralSMGHiggsStrongCP.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10"
+      ]
+    },
+    {
+      "module": "Vibe.ChiralUniversality",
+      "file": "Vibe/ChiralUniversality.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Chirality",
+      "file": "Vibe/Chirality.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 17,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CompositeTrion",
+      "file": "Vibe/CompositeTrion.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CuspGrowth",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Association",
+      "file": "Vibe/Compute/Association.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Boundary"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.Boundary",
+        "Vibe.Compute.Round",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Associative3434",
+      "file": "Vibe/Compute/Associative3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.BeatLink",
+      "file": "Vibe/Compute/BeatLink.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.FockBeat",
+        "Vibe.Generated.BareBeat"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Generated.BareBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.BennettCounter3434",
+      "file": "Vibe/Compute/BennettCounter3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.CounterRay3434",
+        "Vibe.Generated.BennettController"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.CounterRay3434",
+        "Vibe.Compute.ReversibleCounter3434",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.BennettController",
+        "Vibe.Generated.CounterRay",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Boundary",
+      "file": "Vibe/Compute/Boundary.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.Round"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Canon",
+      "file": "Vibe/Compute/Canon.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 14,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.NoContraction",
+        "Vibe.PairRules",
+        "Vibe.PartitionedStep"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.NoContraction",
+        "Vibe.PairRules",
+        "Vibe.PartitionedStep",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Charge",
+      "file": "Vibe/Compute/Charge.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.CounterRay3434",
+      "file": "Vibe/Compute/CounterRay3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.ReversibleCounter3434"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.ReversibleCounter3434",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.CounterRay",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.CounterUniversality3434",
+      "file": "Vibe/Compute/CounterUniversality3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Compute.BennettCounter3434",
+        "Vibe.Generated.CounterCompiler"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.BennettCounter3434",
+        "Vibe.Compute.CounterRay3434",
+        "Vibe.Compute.ReversibleCounter3434",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.BennettController",
+        "Vibe.Generated.CounterCompiler",
+        "Vibe.Generated.CounterRay",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.CoverDistance",
+      "file": "Vibe/Compute/CoverDistance.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 15,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Compute.Coxeter3434",
+      "file": "Vibe/Compute/Coxeter3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.Coxeter3434"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Geometry",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.CoxeterOrbit3434",
+      "file": "Vibe/Compute/CoxeterOrbit3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Coxeter3434"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Geometry",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Devices",
+      "file": "Vibe/Compute/Devices.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 17,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Generated.Devices"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Generated.Devices",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.FiniteInteraction3434",
+      "file": "Vibe/Compute/FiniteInteraction3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.CoxeterOrbit3434",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.CoxeterOrbit3434",
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.Geometry",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.FiniteInteractionSpecies",
+      "file": "Vibe/Compute/FiniteInteractionSpecies.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.FiniteInteractionWire",
+      "file": "Vibe/Compute/FiniteInteractionWire.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Frontier",
+      "file": "Vibe/Compute/Frontier.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Compute.SecondOrderZ3"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.SecondOrderZ3"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.GateSetRank",
+      "file": "Vibe/Compute/GateSetRank.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Generated.CertificatesGateSet",
+        "Vibe.Generated.CertificatesKrylov"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Generated.CertificatesGateSet",
+        "Vibe.Generated.CertificatesKrylov"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.KleeneCertificates",
+      "file": "Vibe/Compute/KleeneCertificates.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Generated.Kleene"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Generated.Kleene",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.LineEmbedding3434",
+      "file": "Vibe/Compute/LineEmbedding3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.CoxeterOrbit3434",
+        "Vibe.Compute.KleeneCertificates"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.CoxeterOrbit3434",
+        "Vibe.Compute.KleeneCertificates",
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Generated.Kleene",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.Geometry",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.LineScatteringExt",
+      "file": "Vibe/Compute/LineScatteringExt.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 17,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.LineScattering",
+        "Vibe.UniversalityObstructions"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.LineScattering",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.LinesMeetOnce",
+      "file": "Vibe/Compute/LinesMeetOnce.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Generated.BeatSlots",
+        "Vibe.HolographicCode",
+        "Vibe.UniversalityObstructions"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Generated.BeatSlots",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Lumpability",
+      "file": "Vibe/Compute/Lumpability.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 14,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Generated.Lumpability",
+        "Vibe.Generated.PartitionedRing"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Generated.Lumpability",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.PartitionedRing",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.MeshNoGo",
+      "file": "Vibe/Compute/MeshNoGo.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.Charge",
+        "Vibe.Compute.SpeciesTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.Charge",
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.PairRuleLink",
+      "file": "Vibe/Compute/PairRuleLink.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 2,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.PairRules"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.QuantumCoarse",
+      "file": "Vibe/Compute/QuantumCoarse.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Compute.BeatLink",
+        "Vibe.Generated.QuantumCoarse",
+        "Vibe.QuantumBoundary"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.BeatLink",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Generated.BareBeat",
+        "Vibe.Generated.QuantumCoarse",
+        "Vibe.Geometry",
+        "Vibe.QuantumBoundary",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.QuantumWalk",
+      "file": "Vibe/Compute/QuantumWalk.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 24,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Compute.Resonance",
+      "file": "Vibe/Compute/Resonance.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Compute.SecondOrderZ3"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.SecondOrderZ3"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.ReversibleCounter3434",
+      "file": "Vibe/Compute/ReversibleCounter3434.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 11,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.CounterRay"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Generated.CounterRay",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Round",
+      "file": "Vibe/Compute/Round.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.PairRules"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.RuleCensus",
+      "file": "Vibe/Compute/RuleCensus.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 12,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.WireInvariant"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.SecondOrderZ3",
+      "file": "Vibe/Compute/SecondOrderZ3.lean",
+      "isLeanModule": true,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Compute.SelectSteer",
+      "file": "Vibe/Compute/SelectSteer.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 13,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Compute.SpeciesTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.Selection",
+      "file": "Vibe/Compute/Selection.lean",
+      "isLeanModule": true,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 16,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Compute.SpeciesTransport",
+      "file": "Vibe/Compute/SpeciesTransport.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.PairRules",
+        "Vibe.Tone",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.Compute.SpinOneQ2R",
+      "file": "Vibe/Compute/SpinOneQ2R.lean",
+      "isLeanModule": false,
+      "layer": "compute_lab",
+      "epistemicScope": "reversible_computation",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Generated.SpinOneQ2R"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Compute.Round",
+        "Vibe.Generated.SpinOneQ2R",
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CosmoBackreaction",
+      "file": "Vibe/CosmoBackreaction.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CosmoDarkSector",
+      "file": "Vibe/CosmoDarkSector.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.CosmoBackreaction",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CosmoBackreaction",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Countermodels",
+      "file": "Vibe/Countermodels.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 14,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.Geometry",
+        "Vibe.Tone",
+        "Vibe.Uniqueness4D"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone",
+        "Vibe.Uniqueness4D"
+      ]
+    },
+    {
+      "module": "Vibe.CoxeterTransport",
+      "file": "Vibe/CoxeterTransport.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 15,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.CurvedHoneycombBridge",
+      "file": "Vibe/CurvedHoneycombBridge.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CuspGrowth",
+      "file": "Vibe/CuspGrowth.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 17,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.D4MassGap",
+      "file": "Vibe/D4MassGap.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 13,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.D4MassGapExt",
+      "file": "Vibe/D4MassGapExt.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 11,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.D4MassGap",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.D4MassGap",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.D4PerturbationCoupling",
+      "file": "Vibe/D4PerturbationCoupling.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.DiscreteFlavor",
+      "file": "Vibe/DiscreteFlavor.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.StandardModelMathlib",
+        "Vibe.UVFlavorExperience"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
+      ]
+    },
+    {
+      "module": "Vibe.DynSMGAndQCD",
+      "file": "Vibe/DynSMGAndQCD.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.BreakthroughAlgebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BreakthroughAlgebra",
+        "Vibe.Gauge",
+        "Vibe.Geometry",
+        "Vibe.Limits",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalCC",
+      "file": "Vibe/DynamicalCC.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalHolography",
+      "file": "Vibe/DynamicalHolography.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "file": "Vibe/DynamicalQECAndGaugeClosure.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 9,
+      "directVibeImports": [
+        "Vibe.BareUMultiBodySpin1",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CausalFoliation",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.HolographicCode",
+        "Vibe.NonlinearReggeEvaporation",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.QuantumMemory",
+        "Vibe.Rule",
+        "Vibe.UniversalityObstructions"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.BareUMultiBodySpin1",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CausalFoliation",
+        "Vibe.Chirality",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.NonlinearReggeEvaporation",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.QuantumGates",
+        "Vibe.QuantumMemory",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalQuantumLinkQCA",
+      "file": "Vibe/DynamicalQuantumLinkQCA.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8",
+        "Vibe.BellVacuumAtomic"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8",
+        "Vibe.BellVacuumAtomic",
+        "Vibe.BornAndZeno",
+        "Vibe.Quantum",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.EmpiricalValence",
+      "file": "Vibe/EmpiricalValence.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
+      ]
+    },
+    {
+      "module": "Vibe.ExperientialUnityBoundary",
+      "file": "Vibe/ExperientialUnityBoundary.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CausalFoliation",
+        "Vibe.CuspGrowth",
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt",
+        "Vibe.MultiBodyPersistence3434",
+        "Vibe.QualiaIndependence",
+        "Vibe.QuantumMemory"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CausalFoliation",
+        "Vibe.Chirality",
+        "Vibe.Compute.Associative3434",
+        "Vibe.Compute.Boundary",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt",
+        "Vibe.MultiBodyPersistence3434",
+        "Vibe.NoContraction",
+        "Vibe.PairRules",
+        "Vibe.QualiaIndependence",
+        "Vibe.QuantumGates",
+        "Vibe.QuantumMemory",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.FlavorAndHiggsClosure",
+      "file": "Vibe/FlavorAndHiggsClosure.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.StandardModelCore",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.StandardModelCore",
+        "Vibe.StandardModelMathlib"
+      ]
+    },
+    {
+      "module": "Vibe.Fock.Beat",
+      "file": "Vibe/Fock/Beat.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Fock.Gates"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Fock.Gates",
+      "file": "Vibe/Fock/Gates.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Fock.State"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Fock.NineRoleState",
+      "file": "Vibe/Fock/NineRoleState.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.State"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Fock.Ring",
+      "file": "Vibe/Fock/Ring.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 1,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.Fock.State",
+      "file": "Vibe/Fock/State.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Ring",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Ring",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.FockBeat",
+      "file": "Vibe/FockBeat.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.FoundationalKernelClosure",
+      "file": "Vibe/FoundationalKernelClosure.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.CompositeTrion",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.GateSetRank",
+        "Vibe.Uniqueness4D"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.GateSetRank",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Generated.CertificatesGateSet",
+        "Vibe.Generated.CertificatesKrylov",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Geometry",
+        "Vibe.PairRules",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone",
+        "Vibe.Uniqueness4D"
+      ]
+    },
+    {
+      "module": "Vibe.FullSymmetryAndMinState",
+      "file": "Vibe/FullSymmetryAndMinState.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Gauge",
+      "file": "Vibe/Gauge.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 27,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.Generated.BareBeat",
+      "file": "Vibe/Generated/BareBeat.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.BeatSlots",
+      "file": "Vibe/Generated/BeatSlots.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.BennettController",
+      "file": "Vibe/Generated/BennettController.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.CertificatesGateSet",
+      "file": "Vibe/Generated/CertificatesGateSet.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.CertificatesKrylov",
+      "file": "Vibe/Generated/CertificatesKrylov.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.CounterCompiler",
+      "file": "Vibe/Generated/CounterCompiler.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.CounterRay",
+      "file": "Vibe/Generated/CounterRay.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.Coxeter3434",
+      "file": "Vibe/Generated/Coxeter3434.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.Devices",
+      "file": "Vibe/Generated/Devices.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.Kleene",
+      "file": "Vibe/Generated/Kleene.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.Lumpability",
+      "file": "Vibe/Generated/Lumpability.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.PairRuleTable",
+      "file": "Vibe/Generated/PairRuleTable.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.PartitionedRing",
+      "file": "Vibe/Generated/PartitionedRing.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.QuantumCoarse",
+      "file": "Vibe/Generated/QuantumCoarse.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.RuleCensus",
+      "file": "Vibe/Generated/RuleCensus.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Generated.SpinOneQ2R",
+      "file": "Vibe/Generated/SpinOneQ2R.lean",
+      "isLeanModule": false,
+      "layer": "generated",
+      "epistemicScope": "generated_certificate",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Geometry",
+      "file": "Vibe/Geometry.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 14,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.HolographicCode",
+      "file": "Vibe/HolographicCode.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Chirality"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.HolographicCodeExt",
+      "file": "Vibe/HolographicCodeExt.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.BallisticDoublon",
+        "Vibe.CuspGrowth",
+        "Vibe.HolographicCode"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.HolographicCodes",
+      "file": "Vibe/HolographicCodes.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.InducedUVAndQualia",
+      "file": "Vibe/InducedUVAndQualia.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra"
+      ]
+    },
+    {
+      "module": "Vibe.InflationDarkMatterCosmo",
+      "file": "Vibe/InflationDarkMatterCosmo.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.CosmoDarkSector",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CosmoBackreaction",
+        "Vibe.CosmoDarkSector",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Limits",
+      "file": "Vibe/Limits.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 15,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Gauge",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Gauge",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.LineScattering",
+      "file": "Vibe/LineScattering.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.LogicEmergence",
+      "file": "Vibe/LogicEmergence.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.StandardModelMathlib",
+        "Vibe.UniversalityObstructions"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.LorentzBoost",
+      "file": "Vibe/LorentzBoost.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.CanonicalUVRule",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.LorentzCurvedQFTUV",
+      "file": "Vibe/LorentzCurvedQFTUV.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CuspGrowth",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.LorentzPoincare",
+      "file": "Vibe/LorentzPoincare.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.LorentzYMUnimodularCC",
+      "file": "Vibe/LorentzYMUnimodularCC.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ManyElectronBCSHydro",
+      "file": "Vibe/ManyElectronBCSHydro.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra"
+      ]
+    },
+    {
+      "module": "Vibe.MeasurementCollapseAndSphaleronBaryogenesis",
+      "file": "Vibe/MeasurementCollapseAndSphaleronBaryogenesis.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8"
+      ]
+    },
+    {
+      "module": "Vibe.ModularFlavorHiggs",
+      "file": "Vibe/ModularFlavorHiggs.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.FlavorAndHiggsClosure",
+        "Vibe.StandardModelMathlib",
+        "Vibe.YukawaHierarchy"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.FlavorAndHiggsClosure",
+        "Vibe.Geometry",
+        "Vibe.StandardModelCore",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience",
+        "Vibe.YukawaHierarchy"
+      ]
+    },
+    {
+      "module": "Vibe.MultiBodyPersistence3434",
+      "file": "Vibe/MultiBodyPersistence3434.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.Compute.Associative3434",
+        "Vibe.Compute.Boundary",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.NoContraction"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Associative3434",
+        "Vibe.Compute.Boundary",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.NoContraction",
+        "Vibe.PairRules",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.MultiscaleHierarchies",
+      "file": "Vibe/MultiscaleHierarchies.lean",
+      "isLeanModule": false,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Compute.Associative3434",
+        "Vibe.Compute.Boundary",
+        "Vibe.Compute.Lumpability",
+        "Vibe.CuspGrowth",
+        "Vibe.FockBeat",
+        "Vibe.MultiBodyPersistence3434",
+        "Vibe.QualiaIndependence"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Compute.Associative3434",
+        "Vibe.Compute.Boundary",
+        "Vibe.Compute.Lumpability",
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.Round",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Generated.Lumpability",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.PartitionedRing",
+        "Vibe.Geometry",
+        "Vibe.MultiBodyPersistence3434",
+        "Vibe.NoContraction",
+        "Vibe.PairRules",
+        "Vibe.QualiaIndependence",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.NoContraction",
+      "file": "Vibe/NoContraction.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.NonlinearGravityGR",
+      "file": "Vibe/NonlinearGravityGR.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.HolographicCode",
+        "Vibe.PlebanskiDarkFlux"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.NonlinearReggeEvaporation",
+      "file": "Vibe/NonlinearReggeEvaporation.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.HolographicCode"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.PairRules",
+      "file": "Vibe/PairRules.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 10,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ParityUniqueness",
+      "file": "Vibe/ParityUniqueness.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 14,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Tone",
+        "Vibe.Uniqueness4D"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.Tone",
+        "Vibe.Uniqueness4D"
+      ]
+    },
+    {
+      "module": "Vibe.PartitionedStep",
+      "file": "Vibe/PartitionedStep.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 2,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.PairRules"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.PairRules",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.PlebanskiDarkFlux",
+      "file": "Vibe/PlebanskiDarkFlux.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.StandardModelMathlib"
+      ]
+    },
+    {
+      "module": "Vibe.QualiaIndependence",
+      "file": "Vibe/QualiaIndependence.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Quantum",
+      "file": "Vibe/Quantum.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 15,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.QuantumBoundary",
+      "file": "Vibe/QuantumBoundary.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 2,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Fock.Ring"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Fock.Ring"
+      ]
+    },
+    {
+      "module": "Vibe.QuantumGates",
+      "file": "Vibe/QuantumGates.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Fock.Ring"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Fock.Ring"
+      ]
+    },
+    {
+      "module": "Vibe.QuantumGravityBlackHoleEvap",
+      "file": "Vibe/QuantumGravityBlackHoleEvap.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.QuantumMemory",
+      "file": "Vibe/QuantumMemory.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 2,
+      "axiomUnion": [
+        "Quot.sound"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.HolographicCode",
+        "Vibe.QuantumGates"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Fock.Ring",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.QuantumGates",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.RelativisticDiracAndBoundaryQEC",
+      "file": "Vibe/RelativisticDiracAndBoundaryQEC.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Rule",
+      "file": "Vibe/Rule.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 29,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.SchurGap",
+      "file": "Vibe/SchurGap.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 15,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.SimulationContract",
+      "file": "Vibe/SimulationContract.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.SpectralAlgebraicity",
+      "file": "Vibe/SpectralAlgebraicity.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt"
+      ]
+    },
+    {
+      "module": "Vibe.SpectralAndContours",
+      "file": "Vibe/SpectralAndContours.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt"
+      ]
+    },
+    {
+      "module": "Vibe.SpectralBlockMassGap",
+      "file": "Vibe/SpectralBlockMassGap.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.D4MassGap",
+        "Vibe.Geometry",
+        "Vibe.SpectralAlgebraicity"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.Geometry",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAlgebraicity",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt"
+      ]
+    },
+    {
+      "module": "Vibe.SpectralSharp",
+      "file": "Vibe/SpectralSharp.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 12,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CuspGrowth",
+        "Vibe.SchurGap"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.SchurGap"
+      ]
+    },
+    {
+      "module": "Vibe.SpectralSharpExt",
+      "file": "Vibe/SpectralSharpExt.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 9,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CuspGrowth",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp"
+      ]
+    },
+    {
+      "module": "Vibe.StandardModelCore",
+      "file": "Vibe/StandardModelCore.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.StandardModelMathlib",
+      "file": "Vibe/StandardModelMathlib.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 12,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.StandardModelPrecision",
+      "file": "Vibe/StandardModelPrecision.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.Spin10",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.Spin10",
+        "Vibe.StandardModelMathlib"
+      ]
+    },
+    {
+      "module": "Vibe.Tone",
+      "file": "Vibe/Tone.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.TracklessAndSpectralClosure",
+      "file": "Vibe/TracklessAndSpectralClosure.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 9,
+      "directVibeImports": [
+        "Vibe.Compute.FiniteInteraction3434",
+        "Vibe.Compute.FiniteInteractionSpecies",
+        "Vibe.Compute.FiniteInteractionWire",
+        "Vibe.Compute.LineEmbedding3434",
+        "Vibe.Compute.QuantumCoarse",
+        "Vibe.DynamicalHolography",
+        "Vibe.FockBeat",
+        "Vibe.LineScattering",
+        "Vibe.QuantumBoundary",
+        "Vibe.QuantumMemory",
+        "Vibe.SimulationContract",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharpExt",
+        "Vibe.TracklessEmergence"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Chirality",
+        "Vibe.Compute.BeatLink",
+        "Vibe.Compute.Coxeter3434",
+        "Vibe.Compute.CoxeterOrbit3434",
+        "Vibe.Compute.FiniteInteraction3434",
+        "Vibe.Compute.FiniteInteractionSpecies",
+        "Vibe.Compute.FiniteInteractionWire",
+        "Vibe.Compute.KleeneCertificates",
+        "Vibe.Compute.LineEmbedding3434",
+        "Vibe.Compute.PairRuleLink",
+        "Vibe.Compute.QuantumCoarse",
+        "Vibe.Compute.Round",
+        "Vibe.Compute.RuleCensus",
+        "Vibe.Compute.SpeciesTransport",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.DynamicalHolography",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Generated.BareBeat",
+        "Vibe.Generated.Coxeter3434",
+        "Vibe.Generated.Kleene",
+        "Vibe.Generated.PairRuleTable",
+        "Vibe.Generated.QuantumCoarse",
+        "Vibe.Generated.RuleCensus",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt",
+        "Vibe.LineScattering",
+        "Vibe.PairRules",
+        "Vibe.QuantumBoundary",
+        "Vibe.QuantumGates",
+        "Vibe.QuantumMemory",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SimulationContract",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.Tone",
+        "Vibe.TracklessEmergence",
+        "Vibe.WireInvariant"
+      ]
+    },
+    {
+      "module": "Vibe.TracklessEmergence",
+      "file": "Vibe/TracklessEmergence.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.TractableFrontiersClosure",
+      "file": "Vibe/TractableFrontiersClosure.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 9,
+      "directVibeImports": [
+        "Vibe.CosmoBackreaction",
+        "Vibe.CosmoDarkSector",
+        "Vibe.D4MassGap",
+        "Vibe.Geometry",
+        "Vibe.SpectralBlockMassGap",
+        "Vibe.YukawaHierarchy"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CosmoBackreaction",
+        "Vibe.CosmoDarkSector",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAlgebraicity",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralBlockMassGap",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience",
+        "Vibe.YukawaHierarchy"
+      ]
+    },
+    {
+      "module": "Vibe.UVFlavorExperience",
+      "file": "Vibe/UVFlavorExperience.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Uniqueness4D",
+      "file": "Vibe/Uniqueness4D.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 17,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.UniversalityObstructions",
+      "file": "Vibe/UniversalityObstructions.lean",
+      "isLeanModule": true,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.FockBeat",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.WireInvariant",
+      "file": "Vibe/WireInvariant.lean",
+      "isLeanModule": false,
+      "layer": "core_substrate",
+      "epistemicScope": "discrete_substrate",
+      "headlineTheoremCount": 11,
+      "axiomUnion": [
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.YMContinuumReduction",
+      "file": "Vibe/YMContinuumReduction.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Geometry"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.YMSymanzikMC",
+      "file": "Vibe/YMSymanzikMC.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.StandardModelMathlib"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CanonicalUVRule",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.YukawaHierarchy",
+      "file": "Vibe/YukawaHierarchy.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.UVFlavorExperience"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
+      ]
+    }
+  ]
+}

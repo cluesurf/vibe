@@ -676,7 +676,7 @@ export default experiment({
   title:
     'intelligence level 3: a deterministic discoverer proposes macros, recurring runs of steps on verified A* paths over the maze and obstacle fields of the four degree-matched geometry pairs; the outside evaluator composes every macro over its metered primitives, keeps a macro only when it cuts validation primitive work by more than its share of the whole generation discovery cost, charges discovery and selection to every solve that uses the library, and measures reuse, transfer to the degree-matched control both ways, gains on starts far from any taught path, and the learning rate over three generations',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

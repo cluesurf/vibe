@@ -69,7 +69,7 @@ export default experiment({
   title:
     'the emergent-mesh Hamiltonian (graph Laplacian) is local and bounded below at once',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

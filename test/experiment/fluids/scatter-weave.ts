@@ -502,7 +502,7 @@ export default experiment({
   title:
     'a four-line binary scattering block (two lone tones on u and v leave on w and x when e_u + e_v = e_w + e_x, an involution on a fixed 24-beat schedule placed around the CPT mirror phase) makes the twelve line momenta exchange while charge, P, reversal, Gauss, local color, the frame change and CPT stay exact; local color leaves one more invariant than P, the sum of the twelve line momenta, since a dock counts its calm slots by side and every binary scattering that changes that sum changes it by 2, not a multiple of 3, so the 144 color-keeping scatterings of the 216 leave five free invariants where all 216 leave four; on the head-on turn weave (the color turn schedule with the FHP rotation of a like head-on pair as its exchange), the one momentum-keeping base a search of 2,690 finds that the block carries through every committed acceptance gate, a lone love dressing no more than the committed rule, the block joining the three dense line components the base leaves into one',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

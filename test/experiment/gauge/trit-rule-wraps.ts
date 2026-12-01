@@ -320,7 +320,7 @@ export default experiment({
   title:
     "the trit rule's own wraps, run hot: only the plaquette wrap is a seam (angle wraps change nothing, a potential wrap is timed by a kernel part of U no reading sees, the flux has no window), every bulk trit is a function of its column and fills by its depth position, so the rule's wraps cannot choose the light's split and 3/8's premise of bulk registers filling alike is false in the rule",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

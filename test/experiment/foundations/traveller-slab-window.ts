@@ -135,7 +135,7 @@ export default experiment({
   title:
     "the traveller knit's transmission was a window artifact: the first pass through the one-beat-offset slab is exactly transparent (support one, free phase only, no per-crossing rotation, so the offset domain is not a Wilson line), the crossing plants a delayed wake that erupts at a geometry-dependent beat (23 at side 11, 11 at side 13) and grows without saturating (98 by beat 35, 149 by beat 32), side 11 stays under the old bound of seven exactly through the old 26-beat window, and the free particle stays clean at every size, so lineHop supplies free flight and detection but not wake-free transmission, correcting E-FND-0095",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -228,7 +228,7 @@ export default experiment({
   title:
     'dynamical color triplets on the deterministic Sigma(648) automaton break the center: with matter that hops, is made from calm in pairs and pays a gauge-invariant hopping term from the demons, the Polyakov loop is nonzero and the rule favors one center sector on every configuration, while pure gauge and center-blind matter keep it at zero, every run reversing exactly with energy and charge conserved',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

@@ -1157,7 +1157,7 @@ export default experiment({
   title:
     'intelligence level 8, slice 1: whether many entities together grow in problem-solving capacity; (A) three external solvers per environment of family A on the four degree-matched pairs, each discovering and selecting macros on its own starts, against the same solvers sharing their kept operators (union), only the others\' operators, one pooled selection and the union across a matched pair, with family H harm violations and per-entity gains kept apart from net; (B) two mesh devices on the line, each holding one input of level 7\'s tie-break word, run together and apart, the census of the preference functions each realizes on the 56 quiet cells, and the selected collective against the same devices apart, its identity knockout, the best wire and level-1 A*, every round metered by the outside evaluator and recomputed by a judge',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

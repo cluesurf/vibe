@@ -48,7 +48,7 @@ export default experiment({
   title:
     'running b-tau unification down gives the observed mass ratio and determinant relation',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

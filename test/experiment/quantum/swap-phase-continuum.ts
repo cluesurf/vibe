@@ -477,7 +477,7 @@ export default experiment({
   title:
     'the cube-root swap phase supplies the non-classical element the continuum floor needs in the closure, not in one step: with only the link values a lattice of roles carries, Sigma(648) on each role, it generates a group whose Lie algebra is all of su(9), but one swap phase between classical words gives no step finer than the classical color group and no closer approach to the qutrit T gate, while two give the first finer step, sqrt(1/6) against 0.650, at two fear beats of grain',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

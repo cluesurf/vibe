@@ -85,7 +85,7 @@ export default experiment({
   title:
     'the walk weight is vibes counted by role phase: every Eisenstein weight is one knot-free count of vibes in take, hold and free, unique up to knots, and the walk becomes a rule of additions and knot removal that equals the Eisenstein walk at every slot, drops knots only where the swap phase turns roles, reverses exactly and keeps 2^t loves in take as its charge',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -103,7 +103,7 @@ export default experiment({
   title:
     "binding needs pair creation, derived: the paid Z3 string whose vacuum makes pairs is the 3-state Potts model in a magnetic field (exact on a D4 patch), so without pairs two static color singlets (stand-ins for nucleons) are exactly unjoined on the line and with pairs they attract at the dressed meson's own mass, the line's static baryon is inert, and the leading-order D4 profile gives the predicted meson mass",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

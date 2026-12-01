@@ -67,7 +67,7 @@ export default experiment({
   title:
     'from integer generator data a deterministic automaton grows a Lorentz-safe substrate the model runs on',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

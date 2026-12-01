@@ -50,7 +50,7 @@ export default experiment({
   title:
     'the smeared Benincasa-Dowker action approaches the 2D reference in a manifold window as the smearing rises',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

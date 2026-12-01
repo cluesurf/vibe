@@ -95,7 +95,7 @@ export default experiment({
   title:
     "holding the gauge field's resolution fixed and letting only the metric divisors read depth makes alpha flat in local units, pass (a consistency result): with the angle windows and Peierls root at D0 = 16 and the kick's and span's divisors at metric depths 8 .. 32 (q_m 17 .. 65), alpha_local reads 1/443.4 at every metric depth, flat to 2.8e-8, sqrt(3) / (48 D0) to 2.9e-8, hbar in the light's units D0 / pi = 5.093 throughout, so k_alpha = 7e-9 where the unfixed light (resolution tied to the metric) reads 1/221.7 .. 1/886.8 = 1/D_m and k_alpha = 2.07; the light's Coulomb growth is the unfixed light's value for value in 15 of 15 runs (the rule reads the resolution only at a window crossing, and none occurs), every run reversed with Gauss exact and 0 wraps, and a gauge map that crosses 2,120 windows on the radion's slab is covariant on 256 of 256 beats, where the unfixed light over the same slab is covariant on 0 (its wraps move a boundary triangle's field by 4 D_l, not a multiple of its 4 D_P); the counters and remainders are then registers of the metric, not columns of the bulk",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -126,7 +126,7 @@ export default experiment({
   title:
     "a role turned round a closed loop by the rule's link group Sigma(648) picks up the spin-1/2 geometric phase, pass: the 24 links fixing a point turn the 4 roles through it as the tetrahedral rotations of a spin-1/2 (A4, kernel parity), and on 9,828 of 9,828 loops of length 2 to 6 through one point gamma = -Omega/2 exactly (a tetrahedron face pi/2, never the spin-1 pi or 1.168), loops that enclose nothing read 0 (4,428 of 4,428), geodesic refinement moves nothing (9e-16), and on 432 of 432 triangles not through one point the phase gains +2 pi A/3, the symplectic area's flux of the translations; every phase of 599,508 loops an exact multiple of pi/6",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

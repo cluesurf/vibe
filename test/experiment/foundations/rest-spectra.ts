@@ -27,7 +27,7 @@ export default experiment({
   title:
     'the breather ladder survives the adopted rule: two of the four at-rest species are exact ladder states, their temporal spectra carrying power at precisely the harmonic ladder of one half lattice energy unit with machine-zero power off the ladder and the same weights the static-weave breather showed, while the other two rest species are broadband non-oscillator states, the sharp two-class split measured under one instrument with the broadband pair as the control',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

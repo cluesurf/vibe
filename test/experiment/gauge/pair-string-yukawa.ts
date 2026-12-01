@@ -142,7 +142,7 @@ export default experiment({
   title:
     "the Yukawa test with a pair-making vacuum: the residual between compact color singlets (stand-ins for nucleons) of the paid Z3 string on the D4 box, whose demons pay for pairs, against mixed events, on the husk and in the bulk, against the meson rate and E-FRC-0188's one-meson prediction",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

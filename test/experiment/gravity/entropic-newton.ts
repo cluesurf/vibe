@@ -44,7 +44,7 @@ export default experiment({
   title:
     'the static Newtonian 1/r force from the measured area law, the Verlinde route, no new field',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the Kac telegraph instrument yields the model first numerical masses: the bare quantum velocity is a telegraph process (always exactly the light speed, only the sign flips), Kac identifies mass with hbar times the flip rate over c squared, and counting flips over forty-seven steps gives the massless control zero (its only flips are the entry and exit of isolated lap-spaced wrap dips), the middleweight zero point one zero and the heavy zero point one four lattice units in the right order, with the telegraph sign fraction reproducing the independently measured composite speeds within fifteen percent of light speed',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

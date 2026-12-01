@@ -8,7 +8,7 @@
 //    - balanced namespace / section / end pairs
 //    - separates substantive public headline theorems, exported cross-module helpers (`-- [helper]`),
 //      and module-internal `private theorem` helpers
-//    - verifies `Statements.lean` references all 400 headline theorems without declaring new ones
+//    - verifies `Statements.lean` references all headline theorems without declaring new ones
 // 2. Runs real `lake build` against the installed Lean 4.35.0 toolchain with strict exit-code
 //    and zero-warning verification across `Vibe` and `Statements`.
 // 3. Runs a real `#print axioms` kernel audit over EVERY public theorem via
@@ -17,7 +17,9 @@
 //    Lean 4.35.0 kernel (`Lean.collectAxioms` + `Meta.ppExpr`) and either writes
 //    `code/proof/comparator.json` (`--update-freeze`) or FAILS CLOSED on any missing theorem,
 //    altered signature, changed module, or unexpected axiom.
-// 5. Runs E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (Theorems 1..6).
+// 5. Verifies the machine-checked assumption & epistemic layer dependency DAG against
+//    `code/proof/assumption-dag.json` (`0` cycles, `0` layer violations, 100% reachability).
+// 6. Runs E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (Theorems 1..6).
 //
 //   pnpm run check:lean
 //   pnpm run check:lean -- --update-freeze
@@ -28,6 +30,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
+import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
 const MIN_HEADLINE_THEOREM_COUNT = 1107
@@ -2176,6 +2179,14 @@ function main(): void {
       )
       process.exit(1)
     }
+  }
+
+  // Verify the machine-checked assumption & epistemic layer dependency DAG (`code/proof/assumption-dag.json`)
+  try {
+    checkAssumptionDag({ commit: updateFreeze })
+  } catch (err) {
+    console.error(`  FAIL  ${err instanceof Error ? err.message : String(err)}`)
+    process.exit(1)
   }
 
   // Run E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (T1..T6)

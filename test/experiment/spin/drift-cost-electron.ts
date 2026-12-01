@@ -240,7 +240,7 @@ export default experiment({
   title:
     "the lightest charge-one state under the drift's cost alone, with no store, a STAND-IN on locked tokens: three loves bound by the string's phase ramp of pi / N per link, the line sector closed (N = 3, 2 pi sign -1), the lightest level the natural spin one half, compact on boxes past the wrap l = 2N, and travelling",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

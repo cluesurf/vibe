@@ -102,7 +102,7 @@ export default experiment({
   title:
     'the {3,4,3,4} D4 lattice is flat: polynomial r^4 growth, linear metric, near-zero curvature',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: true,
   run() {

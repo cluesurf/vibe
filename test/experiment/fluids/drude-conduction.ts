@@ -146,7 +146,7 @@ export default experiment({
   title:
     "Ohm's law as Drude relaxation on the momentum gas: with no impurities the drift current is conserved to the exact integer for sixty beats at two box sides (the perfect conductor), fixed bounce-back scatterer cells make it decay with a rate linear in the impurity fraction (2 to 4 percent doubles the rate within five percent, Matthiessen's rule, resistivity proportional to impurity density), and the 8 percent rate's departure from the dilute law is reported, so resistance is a property of broken translation symmetry and not of the rule",
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

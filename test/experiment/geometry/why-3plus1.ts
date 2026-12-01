@@ -45,7 +45,7 @@ export default experiment({
   title:
     'the {4,3,4} cusp reads spectral dimension ~3, so spacetime is 3 space plus 1 beat',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: true,
   run() {

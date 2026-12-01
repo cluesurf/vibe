@@ -100,7 +100,7 @@ export default experiment({
   title:
     'emergent dimension, flat grids unbiased (2/3/4), curved meshes exponential',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

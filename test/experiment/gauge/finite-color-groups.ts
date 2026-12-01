@@ -285,7 +285,7 @@ export default experiment({
   title:
     'the classical color group Sigma(648), whose links are three tones and a coin direction, freezes under the Wilson action long before the couplings where hadrons are measured, but with a Re Tr U^2 term it stays unfrozen, deconfines at N_t = 4, and there gives the same Creutz ratios as SU(3) at its N_t = 4 transition, so at that spacing SU(3) needs no golden-ratio element',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

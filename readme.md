@@ -109,10 +109,12 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (`< 0.2 s`)
 - [`code/proof/`](code/proof/): Lean `4.35.0` proof suite built on
-  Mathlib `v4.35.0` (`150` `.lean` files, `1,107` substantive headline /
-  `1,855` public theorems, `0` `sorry`, `0` `axiom`, `0` `native_decide`,
-  root `Vibe.lean`, `Statements.lean`, and fail-closed `comparator.json`
-  freeze under `pnpm check:lean`)
+  Mathlib `v4.35.0` (`155` `.lean` files including shared `Vibe/Base/`
+  algebra and Mathlib structural bridges, `1,107` substantive headline /
+  `1,947` public theorems, `0` `sorry`, `0` `axiom`, `0` `native_decide`,
+  root `Vibe.lean`, `Statements.lean`, fail-closed `comparator.json`
+  freeze, and machine-checked epistemic dependency DAG
+  `assumption-dag.json` under `pnpm check:lean`)
 - [`test/verify/`](test/verify/): `124` deterministic verification
   scripts (`121` standalone plus `3` importing `@/code/`), with `80`
   gated suites and `10` automated in-memory mutant negative controls
@@ -173,7 +175,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`150` files, `1,107` headline / `1,855` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`155` files, `1,107` headline / `1,947` public theorems, `0` warnings, standard axioms only), including native `RootPairing`/`IsRootSystem`/`IsReduced`/`IsCrystallographic` for `D_4`, `QuaternionGroup 2 ->* Matrix.specialUnitaryGroup`, `Matrix.det_fromBlocks_zero₁₂`, and Sylvester `Matrix.PosDef` |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -210,9 +212,10 @@ pnpm check:verify
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (150 files, 1,107 headline / 1,855 public theorems)
+# Verify the Lean 4.35.0 proof suite (155 files, 1,107 headline / 1,947 public theorems)
 pnpm check:lean
-pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
+pnpm check:lean -- --no-build   # structural + assumption DAG + BigInt audit without Lean installed
+pnpm check:dag                  # verify code/proof/assumption-dag.json (6 epistemic layers, 0 cycles)
 
 # Catalog, model table, build, and formatting
 pnpm check:labels
@@ -233,8 +236,8 @@ Typical dev workflow:
    `pnpm test` to confirm `tsc --noEmit` and core tests stay clean.
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
-   axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `80` gated verification suites.
+   axioms`, the `comparator.json` freeze, and `assumption-dag.json`, and
+   run `pnpm check:verify` for the `80` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.

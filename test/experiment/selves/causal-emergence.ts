@@ -163,7 +163,7 @@ export default experiment({
   title:
     'a coarse-grained macro has more effective information than the degenerate micro',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

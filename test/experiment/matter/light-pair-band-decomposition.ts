@@ -593,7 +593,7 @@ export default experiment({
   title:
     "explores whether the light register pair's extra quartic is its members' lattice band carried by the bound state, read as level-group centroids of the saved correlations, and whether its fitted continuum limit is relativity's 1: fail, rho 2.192 +- 0.009, 3.241 +- 0.018 and 4.49 +- 0.11 at m 0.284 a_B 12, m 0.380 a_B 10 and m 0.427 a_B 7.5 against the carried band's 1.74, 2.39, 2.80, so binding adds 18 to 42 percent beyond K^2, growing with the lattice term; a line in that term leaves rho_inf 1.071 +- 0.021 and is rejected by chi^2 7.4",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

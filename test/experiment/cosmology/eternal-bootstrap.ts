@@ -184,7 +184,7 @@ export default experiment({
   title:
     'the reversible rule churns forever from a generic state and is exactly reversible, an irreversible rule decays',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

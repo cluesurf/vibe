@@ -83,7 +83,7 @@ export default experiment({
   title:
     "the even field is the husk light sourced by content, and like sources of it REPEL, pass (the repulsion was the prediction): the light's own rule with div S set to each column's content (love plus fear) instead of its charge, compensated at a far sink since a closed husk cannot hold a never-negative source, keeps Gauss against the content on every beat of every run, reverses bit for bit, is gauge covariant on 48 of 48 beats, and is identical for a lump and its charge flip while the light's differ; its static field is the light's (source-sink energies equal (pi/D)(G(0) - G(r)) to 1.6e-16, so 1/(24 pi r) + A/r^5 with no 1/r^3, E-FRC-0241), and two even sources have W(r) = -0.00790, -0.00903, -0.00939, -0.00948 at r = 1 .. 4, rising as they approach: a sum-of-squares field energy makes every pair of one sign repel, and an even source has one sign, so a copy of the light repels where gravity attracts; a love and a fear source repel identically, while the light's own love and fear pair attracts with exactly the opposite energy",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

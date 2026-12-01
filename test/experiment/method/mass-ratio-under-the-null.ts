@@ -57,7 +57,7 @@ export default experiment({
   title:
     'm_p / m_e against the powers of the {3,4,3,4} growth rate under the pre-registered null: lambda^3, lambda^(5/2), 3 lambda^2 and 3 lambda^(5/2), the stand-in structures named in advance, miss 1836.15 by 22 to 233 percent and none is identified, while the budget refuses 6 pi^5 (its null rate 1 at its own gap, though its bare named chance is 2e-4) and a fitted lambda^(31/12)',
   category: 'method',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

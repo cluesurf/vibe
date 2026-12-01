@@ -47,7 +47,7 @@ export default experiment({
   title:
     'the content-addressable memory recalls every stored word exactly on every buildable regular hyperbolic tessellation',
   category: 'associative',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

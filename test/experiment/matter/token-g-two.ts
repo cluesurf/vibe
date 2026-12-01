@@ -115,7 +115,7 @@ export default experiment({
   title:
     'what gives the spinor token g = 2 exactly, a STAND-IN: g = 2 exactly when the band is a perfect square (rank-one M), which one x and one y stream never are (g >= 2 sec(phi/2), 4 at the model coin, 2 only when massless or in the light-coin limit), while a Strang-symmetric schedule whose mirrored copies share a coin frame is; the model coin allows it because C^3 = 1 returns the frame every three beats, so x, y, z, x and a 16-beat nested palindrome read g = 2 exactly, isotropically, with an exact zero mode at every field',
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

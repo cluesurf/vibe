@@ -249,7 +249,7 @@ export default experiment({
   title:
     "HashLife on the knit: memoized space-time blocks on the D4 lattice gas, keyed by the schedule's phase, equal the dense lattice gas and the difference engine bit for bit on both knits, carry a travelling vibe exactly to beat 2^40 - 1 in a root 2^41 docks on a side, and pay off where space-time repeats (the vacuum, a crystal) while a dense disturbance defeats the memo",
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

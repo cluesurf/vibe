@@ -69,7 +69,7 @@ export default experiment({
   title:
     'so(10) breaks to su(5) to the Standard Model with the 16-spinor carrying a singlet',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

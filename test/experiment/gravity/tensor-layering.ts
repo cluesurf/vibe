@@ -192,7 +192,7 @@ export default experiment({
   title:
     "Randall-Sundrum's short-range correction with the spin-2 field in the layered bulk reaches RS's 2/(3k^2), fail on CM only (a control's 1e-12 gate on a least-squares fit): on E-GRV-0137's stack the transverse traceless block of the Fierz-Pauli form is the scalar depth's operator times the Gram matrix to 2.2e-16, and the block-admittance tensor kernel equals the scalar's times G^-1 to 6.7e-16 at every L, so the tensor tower's masses and brane wavefunctions are the scalar's; the static exchange factor is exactly 1/2 for the massless 4d graviton and 2/3 for every massive Fierz-Pauli one (exact over two primes at m/p = 1/30 .. 30, equal to the 5d massless form at k_5 = m), ratio 4/3; reweighted, c_2 over RS is 0.115 .. 0.857 at L = 1 .. 16 and extrapolates to 0.971 (kernel 0.998, gate within 0.05), with G unchanged to 6.8e-6; the scalar reproduces E-GRV-0137's 0.7282 and a detuned mass term gives 0 or 1/2; the 4d kernel is E-GRV-0141's exactly, but the massive modes' 1/3 is Einstein-Hilbert's in five dimensions, which no slide experiment has shown the depth direction to carry, and the zero mode's 1/2 needs brane bending that is not computed (the naive 5d zero mode reads 2/3)",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

@@ -107,7 +107,7 @@ export default experiment({
   title:
     'a sweep of 3D hyperbolic honeycombs, compact ones are non-crystallographic, crystallographic ones are paracompact',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L1',
   paper: false,
   run() {

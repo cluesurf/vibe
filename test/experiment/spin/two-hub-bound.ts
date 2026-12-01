@@ -161,7 +161,7 @@ export default experiment({
   title:
     "a bound two-hub composite does not move as a unit, fail (Q1): the drift cost is a phase diagonal in the configuration, so it moves no vibe and every term of the rule runs as without it at every tension; a Z3-neutral set (loves on (1,0,1,0) and (1,1,0,0) at X, fears on (1,1,0,0) and (0,1,1,0) at Y = X + (1,1,0,0)) keeps a wake of 50 to 200 readings on its two stars until two hub firings coincide (trigger at beats 20 to 94 on 16 of 16 terms), then the K-cascade fills 4,091 to 4,096 of 4,096 docks by beat 128 (side 12: 20,727 of 20,736), while the string's costly links grow with the wake to 32,552, a fast-winding phase on every runaway term and no confinement on any; the stars of X and Y cross at exactly the 8 derived common neighbors, the unbound control reproduces E-SPN-0119's 39,184 readings, the one-hub trio stays pinned, the vacuum fires K 0 times; Q2 reads true only through the cascade's K centroid, not a drifting particle; whether interference in the superposed rule could favor the runaway-free histories (always and never exchange never trigger) is not computed, since the working vacuum holds 7,680 unequal-point like meetings a beat",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

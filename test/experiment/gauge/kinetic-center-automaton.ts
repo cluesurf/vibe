@@ -217,7 +217,7 @@ export default experiment({
   title:
     'a kinetic tone per link (a streaming, exchanging demon) turns the frozen reversible Z3 automaton into one that reproduces the canonical phase diagram, confined, coexisting and ordered, with no random number in the dynamics',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

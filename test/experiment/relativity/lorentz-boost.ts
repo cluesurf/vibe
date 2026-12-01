@@ -128,7 +128,7 @@ export default experiment({
   title:
     'sprinkle rapidity is flat and boost-covariant while a lattice peaks at a rest frame',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

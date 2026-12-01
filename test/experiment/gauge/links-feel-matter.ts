@@ -181,7 +181,7 @@ export default experiment({
   title:
     "links that feel the matter: the moving links of E-FRC-0128 with a matter term (a link joining two vibes lowers the energy by kappa when it carries the one's role point onto the other's, the hopping term) in their energy, every link, role and hop move paid to a demon, reversing exactly, conserving the energy to the unit and love and fear, and commuting with a change of role frame in every cell, where a link move priced without the matter term leaks energy and matter coupled without the link breaks the frame change",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

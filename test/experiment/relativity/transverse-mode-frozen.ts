@@ -74,7 +74,7 @@ export default experiment({
   title:
     'the bare knit propagates the spin-0 mode but freezes the transverse spin-2 graviton, so the graviton is emergent',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

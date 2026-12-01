@@ -72,7 +72,7 @@ export default experiment({
   title:
     "the husk light through the radion's own depth bends by Newton's count, not general relativity's 2, partial on L3 (the lump's measured pull, not the light) and fail on L4: through the slab at count coupling b = a the light is delayed 34.474 beats against its eikonal 34.431, and against a slow lump's measured fall in the same field that is 1.19 of Newton's count, next to the clock-only control's 1.23 and far from the equal-time-and-space control's 2.75 (closed values 1.058 and 2.243 on this staircase; with the closed pull the light reads 1.060); the control fails its own 5 percent gate because the lumps fall at only 0.89 and 0.85 of the ray law, but the two controls still differ by a factor 2.24; a point lens was out of reach, since a lump of 28 deepens under one column against a Fresnel scale of 17.9 docks",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

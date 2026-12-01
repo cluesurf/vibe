@@ -150,7 +150,7 @@ export default experiment({
   title:
     'relativistic collisions of the candidate rule light members, read on the husk, pass: translation invariance and the fixed two-body beat conserve total quasimomentum and quasienergy exactly, and far inside the zone that is the band own energy and momentum; the outgoing shell of every collision is the boosted CM sphere (the Lorentz-contracted ellipsoid) to 7.3e-4 of the energy at boosts up to 0.83 at m 0.046778, and the defect scales as m^2 (ratio 9.3 to 9.4 at m 0.143348), so four-momentum conservation with the rule own E(p) holds exactly in the light limit; a heavy member and a Galilean band fail; where on the shell the pair goes (the contact amplitude) is not computed',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

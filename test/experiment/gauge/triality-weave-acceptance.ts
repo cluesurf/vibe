@@ -165,7 +165,7 @@ export default experiment({
   title:
     "the triality weave passes the rest of the acceptance battery asked in a form that does not assume a protected species: its vacuum recurs exactly from birth, separated disturbances superpose exactly, walls are sheet-quantized, and its dressing grows no faster than the committed turning weave's, while its wall is not localized: the defect against the piecewise vacuum fills the box at sides 9, 13 and 17 (by beat 57 at side 17, where the committed rule fills it by beat 6)",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

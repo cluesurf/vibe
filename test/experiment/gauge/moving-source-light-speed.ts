@@ -163,7 +163,7 @@ export default experiment({
   title:
     'light from a moving source, open: a sheet emitter on the husk light (D 16) moving at 0.124 to 0.622 c sends its front behind at 0.989, 0.988, 0.984, 1.021 c (rest 0.986 c) where light leaving at c - v would give 0.751, 0.503, 0.171, 0 c, and its period behind reads 108.3 to 158.2 beats within 0.3 to 1.6 percent of the mesh Doppler P (1 + v / c) against the slow-photon 111.9, 143.5, 329.0, none: a negative for the slow-photon rule, with the pre-registered 0.02 c and 1 percent tolerances missed at the fastest source',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

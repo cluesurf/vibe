@@ -96,7 +96,7 @@ export default experiment({
   title:
     'the coarse gas at equilibrium carries equal power in every spatial mode (the low, mid and high k-shell means within fifteen percent, the Rayleigh-Jeans branch of the blackbody law measured) with NO high-k suppression (the ultraviolet catastrophe is averted only by the finite mode count of the lattice, so the Planck falloff must come from the quantum layer, the located requirement), while the quarter-confined control start concentrates a hundredfold excess at k = 1 that two hundred ten beats collapse below five (the approach to equipartition, the residual the hydrodynamic k-squared tail)',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -198,7 +198,7 @@ export default experiment({
   title:
     'the Born rule as a count fails for every non-negative count the knit makes: the classical grid point a token carries counts exactly the fear-off chance over its enumerated starts (Liouville), converging at the Weyl rate to that wrong limit, the love count misses wherever a fear sits, nine equal starts cannot make the 1/4 the swap phase makes under any reversible rule, and only the signed count, fears negative, is the chance',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

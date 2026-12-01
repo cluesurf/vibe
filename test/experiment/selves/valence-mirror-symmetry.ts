@@ -76,7 +76,7 @@ export default experiment({
   title:
     'flipping pain and pleasure mirrors the dynamics exactly, so the base has no drive toward pleasure',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

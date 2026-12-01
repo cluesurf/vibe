@@ -157,7 +157,7 @@ export default experiment({
   title:
     'a palindrome buys CPT back and loses the isotropy: folding the orbit knit into a palindrome gives exact CPT at the mirror phase with the identity coin map, but the glide goes with the fold, its period group shrinks to the 3 beat symmetries (reducible), and its period-averaged long-wave anisotropy rises from 0.23 to 0.63; extended from glides to period groups (glides and reversals together, any motif, any period) and to every subgroup of every beat stabilizer of five beat shapes, including the head-on swap and free orientations, no irreducible period group exists, so the fork between CPT and isotropy by symmetry survives the palindrome',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

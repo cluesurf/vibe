@@ -518,7 +518,7 @@ export default experiment({
   title:
     "matter hops on string trits: a vibe crossing a bulk link swaps the two docks and flips the link's string trit by the charge carried, refused when the trit is full, and with the trit-column light Gauss's law holds exactly in bulk and husk at every beat, charge is kept, the run reverses trit for trit and the column-summed current obeys the continuity equation; the refusal caps the net charge through a bulk link at one unit for all time, not the rate",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

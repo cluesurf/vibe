@@ -104,7 +104,7 @@ export default experiment({
   code: 'E-CSM-0033',
   title: 'growth gives a monotone arrow of time and a finite dimension',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

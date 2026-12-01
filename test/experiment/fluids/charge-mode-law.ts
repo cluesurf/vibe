@@ -258,7 +258,7 @@ export default experiment({
   title:
     'the committed rule conserves charge exactly and its long-wavelength charge modes obey a law nothing typed in: the propagating half moves at exactly one cell per beat (omega = k) and the mode relaxes at a rate that does not depend on wavelength (Gamma about 0.0015 per beat, exponent near 0 over k = 0.57 to 2.79 at two sizes), neither diffusive (2) nor a damped front (1), at each of four background densities (Gamma 0.0011 to 0.0022 rising with the empty fraction), a nearly collisionless gas whose diffusive regime lies beyond every mesh run here, while pure streaming relaxes nothing. The rate spread across k is the sampling scatter of one background, and the rate depends on direction (1.8 times faster along axis 1 than axis 0)',
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

@@ -217,7 +217,7 @@ export default experiment({
   title:
     'one charge-conserving reversible ballistic isotropic wave rule on the {5,3,4}',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

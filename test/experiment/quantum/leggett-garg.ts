@@ -17,7 +17,7 @@ export default experiment({
   title:
     'a coherent qubit reaches the Leggett-Garg value 3/2, violating the macrorealist bound 1',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -176,7 +176,7 @@ export default experiment({
   title:
     "emission does not choose the light's split, fail as derived: at fixed kappa the coupled split is the same change of units as the free light's, carrying a coupling through E or through A along with its strength rescaled (conjugated runs agree to 2.3e-13), so a STAND-IN emitter on the side-12 husk light emits a share that follows rho1 / rho2 = 1.1127 as the vacuum's does, up to an O(g^2) strength term (1.2e-4 at g = 0.025 for the ladder-like E coupling, 6.0e-6 for the Peierls-like A coupling, a quarter per halving); couplings written in the rescaled units depart by 8e-13 and a gap that moves with the split by 5.7e-2; only a coupling through both fields with split-free weights keeps a first-order departure, 2e-3 in its bound near field; the emitted light balances at a split set by the gap (0.493 at delta 0.5, 0.385 at 1.0), the same at both splits, meeting 0.4614 at delta 0.76 and 0.4146 at 0.91",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -143,7 +143,7 @@ export default experiment({
   title:
     'the coupled Sigma(648) rule cannot hold the confined point of the modified action: its drain stalls 4.4 to 9.7 units per link above the lowest level, and releasing them carries beta0 to 7 to 9 from the ordered starts (Polyakov 0.56 to 0.63, chi(2,2) 0.030 +- 0.042) and to 3.8 from the disordered one (confined, loops at the noise), so no confining string tension can be read',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

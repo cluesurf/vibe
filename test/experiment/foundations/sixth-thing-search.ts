@@ -183,7 +183,7 @@ export default experiment({
   title:
     'the sixth-thing rule search: in the 13824-rule wire-conditioned family the harness finds 8704 clocked vacuums and 2804 compact movers with a hard ceiling (exact magnitude, distance 2, two phases, none ballistic, re-verified here on the identity-on-empty slice), the wanderer candidate holds exactly sqrt 3 for 24 beats while roaming to distance 3, and the park rule outside the family travels ballistically to distance 7 by beat 6 with the difference recohering to exactly sqrt 3 at two of every three beats, so transport without amplification exists and only the phase rotation along the path is still unsupplied, all as candidate dynamics against the committed rule whose defect never leaves its own line neighbourhood',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

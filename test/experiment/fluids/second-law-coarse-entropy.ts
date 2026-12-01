@@ -126,7 +126,7 @@ export default experiment({
   title:
     "the second law is coarse, not microscopic: the pair gas ordered into the left quarter of the box climbs from coarse entropy ln 3 to over ninety-five percent of the ln 12 maximum at two box sides under the reversible momentum-conserving collision, the beats where the coarse entropy drops are counted and reported (the reversible rule's mandatory fluctuations), the inverse run then recovers the ordered microstate with Hamming distance zero (Loschmidt's objection confirmed at the microlevel and dissolved at the coarse level), and the bounce-back control (reversible but transport-free) leaves the same ordered start breathing one column at the quarter boundary, its coarse entropy peak under a quarter of the dynamical rise",
   category: 'fluids',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

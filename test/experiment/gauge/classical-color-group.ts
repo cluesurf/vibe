@@ -121,7 +121,7 @@ export default experiment({
   title:
     'the largest crystal subgroup of SU(3) that acts classically is the Hessian group Sigma(648): all 648 elements permute the nine points of the qutrit phase space, through 9 translations times the 24 elements of SL(2, 3), and the 24 D4 coin directions form exactly SL(2, 3), so this color group is labelled by three tones and one direction, while the golden-ratio groups act classically on almost nothing',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

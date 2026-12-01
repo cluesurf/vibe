@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
+public import Vibe.Base.D4Roots
 public import Vibe.CanonicalUVRule
 public import Vibe.CuspGrowth
 public import Vibe.LorentzYMUnimodularCC
@@ -112,44 +113,19 @@ open Matrix
 
 /-- Integer Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def lquDeltaZ (μ ν : Fin 4) : ℤ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaZ μ ν
 
 /-- Real Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def lquDelta (μ ν : Fin 4) : ℝ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaR μ ν
 
 /-- Direct integer lookup table for the `24` `D_4` roots `(±1, ±1, 0, 0)` matching `uvD4Root`. -/
 def lquD4RootZ (r : Fin 24) (μ : Fin 4) : ℤ :=
-  match r.val, μ.val with
-  | 0, 0 => 1  | 0, 1 => 1
-  | 1, 0 => 1  | 1, 1 => -1
-  | 2, 0 => -1 | 2, 1 => 1
-  | 3, 0 => -1 | 3, 1 => -1
-  | 4, 0 => 1  | 4, 2 => 1
-  | 5, 0 => 1  | 5, 2 => -1
-  | 6, 0 => -1 | 6, 2 => 1
-  | 7, 0 => -1 | 7, 2 => -1
-  | 8, 0 => 1  | 8, 3 => 1
-  | 9, 0 => 1  | 9, 3 => -1
-  | 10, 0 => -1 | 10, 3 => 1
-  | 11, 0 => -1 | 11, 3 => -1
-  | 12, 1 => 1  | 12, 2 => 1
-  | 13, 1 => 1  | 13, 2 => -1
-  | 14, 1 => -1 | 14, 2 => 1
-  | 15, 1 => -1 | 15, 2 => -1
-  | 16, 1 => 1  | 16, 3 => 1
-  | 17, 1 => 1  | 17, 3 => -1
-  | 18, 1 => -1 | 18, 3 => 1
-  | 19, 1 => -1 | 19, 3 => -1
-  | 20, 2 => 1  | 20, 3 => 1
-  | 21, 2 => 1  | 21, 3 => -1
-  | 22, 2 => -1 | 22, 3 => 1
-  | 23, 2 => -1 | 23, 3 => -1
-  | _, _ => 0
+  Vibe.Base.D4.root24 r μ
 
 /-- Hypercubic `ℤ^4` 8-neighbor unit vectors `±e_μ` (`Fin 8 → Fin 4 → ℤ`). -/
 def lquZ4NeighborZ (i : Fin 8) (μ : Fin 4) : ℤ :=
-  if i.val / 2 = μ.val then (if i.val % 2 = 0 then 1 else -1) else 0
+  Vibe.Base.D4.z4Neighbor i μ
 
 /-- 4D `D_4` lattice Laplacian at spacing `a > 0`:
     `L_{D_4}(a; k) = (1 / (6 a^2)) ∑_{r ∈ D_4} (1 - cos(a (r · k)))`. -/
@@ -167,52 +143,31 @@ noncomputable def lquD4QuartSym (a : ℝ) (k : Fin 4 → ℝ) : ℝ :=
   -(a ^ 2 / 12) * (∑ μ : Fin 4, (k μ) ^ 2) ^ 2
 
 private theorem lqu_cast_delta (μ ν : Fin 4) :
-    (lquDeltaZ μ ν : ℝ) = lquDelta μ ν := by
-  unfold lquDeltaZ lquDelta
-  by_cases h : μ = ν
-  · simp only [h, ↓reduceIte, Int.cast_one]
-  · simp only [h, ↓reduceIte, Int.cast_zero]
+    (lquDeltaZ μ ν : ℝ) = lquDelta μ ν :=
+  Vibe.Base.D4.deltaZ_cast μ ν
 
 private theorem lqu_uvD4Root_eq (r : Fin 24) (μ : Fin 4) :
-    uvD4Root r μ = lquD4RootZ r μ := by
+    uvD4Root r μ = Vibe.Base.D4.root24 r μ := by
   revert r μ
   decide
-
-private theorem lqu_d4_tensor2_int_raw :
-    ∀ μ ν : Fin 4,
-      (∑ r : Fin 24, lquD4RootZ r μ * lquD4RootZ r ν) = 12 * lquDeltaZ μ ν := by
-  decide
-
-private theorem lqu_d4_tensor4_int_raw :
-    ∀ μ ν ρ σ : Fin 4,
-      (∑ r : Fin 24,
-          lquD4RootZ r μ * lquD4RootZ r ν * lquD4RootZ r ρ * lquD4RootZ r σ) =
-        4 * (lquDeltaZ μ ν * lquDeltaZ ρ σ +
-             lquDeltaZ μ ρ * lquDeltaZ ν σ +
-             lquDeltaZ μ σ * lquDeltaZ ν ρ) := by
-  intro μ
-  fin_cases μ <;> decide
 
 private theorem lqu_z4_tensor4_defect_int :
     (∑ i : Fin 8, lquZ4NeighborZ i 0 * lquZ4NeighborZ i 0 *
         lquZ4NeighborZ i 0 * lquZ4NeighborZ i 0) = 2 ∧
     (∑ i : Fin 8, lquZ4NeighborZ i 0 * lquZ4NeighborZ i 0 *
         lquZ4NeighborZ i 1 * lquZ4NeighborZ i 1) = 0 := by
-  decide
-
-private theorem lqu_sum_delta_mul (f : Fin 4 → ℝ) (i : Fin 4) :
-    (∑ j : Fin 4, lquDelta i j * f j) = f i := by
-  rw [Finset.sum_eq_single i]
-  · simp [lquDelta]
-  · intro j _ hji
-    simp [lquDelta, Ne.symm hji]
-  · intro h
-    exact absurd (Finset.mem_univ i) h
+  refine ⟨?_, ?_⟩
+  · unfold lquZ4NeighborZ
+    rw [Vibe.Base.D4.z4Neighbor_moment4 0 0 0 0]
+    decide
+  · unfold lquZ4NeighborZ
+    rw [Vibe.Base.D4.z4Neighbor_moment4 0 0 1 1]
+    decide
 
 private theorem lqu_d4_tensor2_int (μ ν : Fin 4) :
     (∑ r : Fin 24, uvD4Root r μ * uvD4Root r ν) = 12 * lquDeltaZ μ ν := by
   simp_rw [lqu_uvD4Root_eq]
-  exact lqu_d4_tensor2_int_raw μ ν
+  exact Vibe.Base.D4.root24_moment2 μ ν
 
 private theorem lqu_d4_tensor4_int (μ ν ρ σ : Fin 4) :
     (∑ r : Fin 24,
@@ -221,191 +176,19 @@ private theorem lqu_d4_tensor4_int (μ ν ρ σ : Fin 4) :
            lquDeltaZ μ ρ * lquDeltaZ ν σ +
            lquDeltaZ μ σ * lquDeltaZ ν ρ) := by
   simp_rw [lqu_uvD4Root_eq]
-  exact lqu_d4_tensor4_int_raw μ ν ρ σ
+  exact Vibe.Base.D4.root24_moment4 μ ν ρ σ
 
 private theorem lqu_d4_poly2_real (k : Fin 4 → ℝ) :
     (∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 2) =
       12 * ∑ μ : Fin 4, (k μ) ^ 2 := by
-  have hExpand : ∀ r : Fin 24,
-      (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 2 =
-        ∑ μ : Fin 4, ∑ ν : Fin 4,
-          ((uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ)) * (k μ * k ν) := by
-    intro r
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun ν _ => by ring
-  simp_rw [hExpand]
-  rw [Finset.sum_comm]
-  have hSwap2 :
-      (∑ μ : Fin 4, ∑ r : Fin 24, ∑ ν : Fin 4,
-          ((uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ)) * (k μ * k ν)) =
-      ∑ μ : Fin 4, ∑ ν : Fin 4,
-        (∑ r : Fin 24, (uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ)) * (k μ * k ν) := by
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun ν _ => by rw [Finset.sum_mul]
-  rw [hSwap2]
-  have hT2 : ∀ μ ν : Fin 4,
-      (∑ r : Fin 24, (uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ)) = 12 * lquDelta μ ν := by
-    intro μ ν
-    have hz := congrArg (Int.cast : ℤ → ℝ) (lqu_d4_tensor2_int μ ν)
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, lqu_cast_delta] at hz
-    exact hz
-  simp_rw [hT2]
-  have hInner : ∀ μ : Fin 4,
-      (∑ ν : Fin 4, (12 * lquDelta μ ν) * (k μ * k ν)) = 12 * (k μ) ^ 2 := by
-    intro μ
-    have hFac : (∑ ν : Fin 4, (12 * lquDelta μ ν) * (k μ * k ν)) =
-        12 * (k μ * ∑ ν : Fin 4, lquDelta μ ν * k ν) := by
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun ν _ => by ring
-    rw [hFac, lqu_sum_delta_mul k μ]
-    ring
-  simp_rw [hInner, ← Finset.mul_sum]
+  simp_rw [lqu_uvD4Root_eq]
+  exact Vibe.Base.D4.root24_sum_dot_sq k
 
 private theorem lqu_d4_poly4_real (k : Fin 4 → ℝ) :
     (∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 4) =
       12 * (∑ μ : Fin 4, (k μ) ^ 2) ^ 2 := by
-  have hSq : ∀ r : Fin 24,
-      (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 2 =
-        ∑ μ : Fin 4, ∑ ν : Fin 4,
-          ((uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ)) * (k μ * k ν) := by
-    intro r
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun ν _ => by ring
-  have hExpand : ∀ r : Fin 24,
-      (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 4 =
-        ∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-          ((uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ) *
-            (uvD4Root r ρ : ℝ) * (uvD4Root r σ : ℝ)) *
-          (k μ * k ν * k ρ * k σ) := by
-    intro r
-    have h4 : (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 4 =
-        ((∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 2) *
-        ((∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 2) := by ring
-    rw [h4, hSq r, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun ν _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun ρ _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _ => by ring
-  simp_rw [hExpand]
-  rw [Finset.sum_comm]
-  have hSwap :
-      (∑ μ : Fin 4, ∑ r : Fin 24, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-          ((uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ) *
-            (uvD4Root r ρ : ℝ) * (uvD4Root r σ : ℝ)) *
-          (k μ * k ν * k ρ * k σ)) =
-      ∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-        (∑ r : Fin 24,
-          (uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ) *
-            (uvD4Root r ρ : ℝ) * (uvD4Root r σ : ℝ)) *
-        (k μ * k ν * k ρ * k σ) := by
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun ν _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun ρ _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun σ _ => by rw [Finset.sum_mul]
-  rw [hSwap]
-  have hT4 : ∀ μ ν ρ σ : Fin 4,
-      (∑ r : Fin 24,
-          (uvD4Root r μ : ℝ) * (uvD4Root r ν : ℝ) *
-            (uvD4Root r ρ : ℝ) * (uvD4Root r σ : ℝ)) =
-        4 * (lquDelta μ ν * lquDelta ρ σ +
-             lquDelta μ ρ * lquDelta ν σ +
-             lquDelta μ σ * lquDelta ν ρ) := by
-    intro μ ν ρ σ
-    have hz := congrArg (Int.cast : ℤ → ℝ) (lqu_d4_tensor4_int μ ν ρ σ)
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_ofNat, lqu_cast_delta] at hz
-    exact hz
-  simp_rw [hT4]
-  have hPair : (∑ a : Fin 4, ∑ b : Fin 4, lquDelta a b * (k a * k b)) =
-      ∑ a : Fin 4, (k a) ^ 2 := by
-    refine Finset.sum_congr rfl fun a _ => ?_
-    have hFac : (∑ b : Fin 4, lquDelta a b * (k a * k b)) =
-        k a * ∑ b : Fin 4, lquDelta a b * k b := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun b _ => by ring
-    rw [hFac, lqu_sum_delta_mul k a, sq]
-  have hTerm1 :
-      (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-        (lquDelta μ ν * lquDelta ρ σ) * (k μ * k ν * k ρ * k σ)) =
-      (∑ a : Fin 4, (k a) ^ 2) ^ 2 := by
-    have hFactor :
-        (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-          (lquDelta μ ν * lquDelta ρ σ) * (k μ * k ν * k ρ * k σ)) =
-        (∑ μ : Fin 4, ∑ ν : Fin 4, lquDelta μ ν * (k μ * k ν)) *
-        (∑ ρ : Fin 4, ∑ σ : Fin 4, lquDelta ρ σ * (k ρ * k σ)) := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun μ _ => ?_
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun ν _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun ρ _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun σ _ => by ring
-    rw [hFactor, hPair, sq]
-  have hTerm2 :
-      (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-        (lquDelta μ ρ * lquDelta ν σ) * (k μ * k ν * k ρ * k σ)) =
-      (∑ a : Fin 4, (k a) ^ 2) ^ 2 := by
-    have hSwapNR :
-        (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-          (lquDelta μ ρ * lquDelta ν σ) * (k μ * k ν * k ρ * k σ)) =
-        ∑ μ : Fin 4, ∑ ρ : Fin 4, ∑ ν : Fin 4, ∑ σ : Fin 4,
-          (lquDelta μ ρ * lquDelta ν σ) * (k μ * k ρ * k ν * k σ) := by
-      refine Finset.sum_congr rfl fun μ _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun ρ _ => Finset.sum_congr rfl fun ν _ =>
-        Finset.sum_congr rfl fun σ _ => by ring
-    rw [hSwapNR]
-    exact hTerm1
-  have hTerm3 :
-      (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-        (lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ)) =
-      (∑ a : Fin 4, (k a) ^ 2) ^ 2 := by
-    have hSwapNS :
-        (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-          (lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ)) =
-        ∑ μ : Fin 4, ∑ σ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4,
-          (lquDelta μ σ * lquDelta ν ρ) * (k μ * k σ * k ν * k ρ) := by
-      refine Finset.sum_congr rfl fun μ _ => ?_
-      have h1 :
-          (∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-            (lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ)) =
-          ∑ ν : Fin 4, ∑ σ : Fin 4, ∑ ρ : Fin 4,
-            (lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ) :=
-        Finset.sum_congr rfl fun ν _ => Finset.sum_comm
-      rw [h1, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun ν _ =>
-        Finset.sum_congr rfl fun ρ _ => by ring
-    rw [hSwapNS]
-    exact hTerm1
-  have hSplit :
-      (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-        4 * (lquDelta μ ν * lquDelta ρ σ +
-             lquDelta μ ρ * lquDelta ν σ +
-             lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ)) =
-      4 * ((∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-              (lquDelta μ ν * lquDelta ρ σ) * (k μ * k ν * k ρ * k σ)) +
-           (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-              (lquDelta μ ρ * lquDelta ν σ) * (k μ * k ν * k ρ * k σ)) +
-           (∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4,
-              (lquDelta μ σ * lquDelta ν ρ) * (k μ * k ν * k ρ * k σ))) := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun μ _ =>
-      Finset.sum_congr rfl fun ν _ =>
-        Finset.sum_congr rfl fun ρ _ =>
-          Finset.sum_congr rfl fun σ _ => by ring
-  rw [hSplit, hTerm1, hTerm2, hTerm3]
-  ring
+  simp_rw [lqu_uvD4Root_eq]
+  exact Vibe.Base.D4.root24_sum_dot_pow4 k
 
 /-- Headline 1 (`U3`, 4D Euclidean `D_4` `O(k^6 a^4)` Dispersion Isotropy):
     Proves 4D Euclidean `D_4` dispersion isotropy through `O(k^4 a^2)` (contrasted with Headline 6's
@@ -1748,8 +1531,8 @@ theorem thm_lqu_tier_c_lorentz_curved_qft_uv_boundary :
     have hNorm : ∀ r : Fin 24, (∑ a : Fin 4, (uvD4Root r a : ℝ) ^ 2) = 2 := by
       intro r
       have hz : (∑ a : Fin 4, (uvD4Root r a) ^ 2) = 2 := by
-        revert r
-        decide
+        simp_rw [lqu_uvD4Root_eq]
+        exact Vibe.Base.D4.root24_normSq r
       have hr := congrArg (Int.cast : ℤ → ℝ) hz
       simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hr
       exact hr

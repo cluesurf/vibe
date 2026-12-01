@@ -142,7 +142,7 @@ export default experiment({
   code: 'E-GRV-0019',
   title: 'graviton operator derived from the action, not typed in',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

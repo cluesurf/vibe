@@ -245,7 +245,7 @@ export default experiment({
   title:
     'a cohesive hop roughly doubles imprint memory versus the churning rule',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

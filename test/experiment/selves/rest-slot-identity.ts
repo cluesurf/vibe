@@ -40,7 +40,7 @@ export default experiment({
   title:
     'a rest slot gives a persistent bound identity that radiates free disturbances (0C), self-repair still needs attraction',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

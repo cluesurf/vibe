@@ -860,7 +860,7 @@ export default experiment({
   title:
     "attraction in a bath (research brief B1): E-SPN-0093's bound one-line cluster, held by the working knit's line sector with E-SPN-0103's two pieces on flat links, placed among k lone loves on its own husk line (charge 0 mod 3): how long it keeps its shape against the bath's density, and whether any share is kept independent of density",
   category: 'selves',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

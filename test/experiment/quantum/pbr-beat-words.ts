@@ -338,7 +338,7 @@ export default experiment({
   title:
     "PBR as stated cannot be posed exactly in the model's own readings to length 7, fail as the route words it: over 5,030,434 words of the links' Clifford letters and the swap phase U on two roles prepared in |0> or |+> (overlap 1/3), with a computational readout, none excludes a preparation with every outcome, though such a reading exists for this overlap; the best words exclude 8 of 9, and the least largest leftover probability falls 0.111, 0.083, 0.063, 0.028, 0.021 as the words lengthen, so the dense beat group approaches PBR's reading without reaching it; the same zero test reads PBR's embedded qubit basis as a reading",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

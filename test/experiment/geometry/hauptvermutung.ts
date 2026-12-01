@@ -43,7 +43,7 @@ export default experiment({
   title:
     'the recovered dimension is stable (near 3, low spread) across random sprinklings',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

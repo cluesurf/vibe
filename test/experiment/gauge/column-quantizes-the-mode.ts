@@ -132,7 +132,7 @@ export default experiment({
   title:
     "why the depth column quantizes a mode of light: a column of 2D + 1 values is one Weyl pair with a Planck cell of 2D + 1 phase points, its quarter turn is exactly an oscillator's cut at 2D + 1 rungs, and the rule's one-mode light holds the oscillator rungs that fit inside the column's phase square, pi/4 of 2D + 1 when kappa's split between drift and force is balanced and only about sqrt(2D + 1) with the classical light's split; the column's own spectrum is Planck's, the same points read classically are Rayleigh-Jeans",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

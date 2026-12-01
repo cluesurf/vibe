@@ -125,7 +125,7 @@ export default experiment({
   title:
     "the links and every one-role image of the fear beat generate exactly Sigma(648) in SU(3), not a dense group: the links' 216 grid moves lift to Sigma(648) (648 elements, center Z3, irreducible on C^3 and on su(3)), the singlet phase's Clifford-frame slices, the swap phase on the color antitriplet and the clean meetings with a classical partner each close with it at 648, and by the classification of finite subgroups of SU(3) any group holding Sigma(648) is either Sigma(648) or dense; the qutrit T gate passes the 3,240 cap as the dense control",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

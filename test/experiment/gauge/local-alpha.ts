@@ -120,7 +120,7 @@ export default experiment({
   title:
     "alpha read in local units on the spanned light is not flat, it falls as 1 / D, fail on A1 (the prediction): with the local clock a span lump's rest rate (q^-0.5007), the local ruler its Compton length (q^-0.5007 docks; q^-0.0011 beside the unchanged light), the action quantum one radian of matter phase and c the light's speed on those (1.002 to 1.006), the Coulomb energy of a +1, -1 pair read as the matter frequency of its Peierls phase (D 4 .. 32, r = 2 .. 4, Gauss exact, no wraps, reversed) gives alpha_local = 1/110.9, 1/221.7, 1/443.4, 1/886.8 at D 4, 8, 16, 32, sqrt(3) / (48 D) to 5.4e-6, equal to the coordinate alpha to 4.4e-16 because local units cancel from a dimensionless number; the roadmap's product (energy on the local clock times separation on the local ruler) is flat (0.01152 to 0.01155), but hbar in the light's energy unit is D / pi (the Peierls root zeta_(4D)); the unchanged light reads sqrt(q) / (4D) to 1.4e-4 from D 8; so alpha couples to the potential with k = 2.10 (1.07 unchanged), against atomic-clock bounds of order 1e-6",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

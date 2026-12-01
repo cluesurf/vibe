@@ -232,7 +232,7 @@ export default experiment({
   title:
     "shaking or string breaking for three holes on the slab under the frame mixer, partial (antisymmetry 2.3e-12 against 1e-12; neither mechanism supported: T1 and T3 fail, T2 holds): no threshold tracks the one-line binding gap (D 3 holds only at rate 1/512, 3.0 deg, and fails at 1/1024; D 6, with the larger gap 0.42 against 0.35, holds nowhere down to 1.8 deg; the loss's slope on the rate is 0.49 and 1.13, not 1); the rule keeps three holes three holes over 512 beats (0 fears, 0 stores, register 3), so no pair is made from the sea; the leaked weight is the same three holes bent off the line (compact off-line 70 to 92 percent of it), the fidelity beats rather than decays, and the mixer's first-order push lands on bent compact levels 0.02 to 0.06 rad from the line level: the line level dissolves into the 2d composite's multiplet; a sea-aware register window (radius 4) holds at D 3 to rate 1/512 but not at 1/64 (4.6e-3) or anywhere at D 6 (1e-2 to 5e-2), where weight escapes the w 12 window",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

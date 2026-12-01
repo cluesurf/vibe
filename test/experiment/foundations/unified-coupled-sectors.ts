@@ -21,7 +21,7 @@ export default experiment({
   title:
     'Unified live 4D unitary simulation coupling {3,4,3,4} 1/N_D^2 warped gravity, Z[zeta_9][1/6] chiral cusp domain wall, exact Z_3-center Gauss-law gauge transport, and two-body M_pair(zeta_18) + ODD interference inside one reversible state vector',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

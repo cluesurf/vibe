@@ -372,7 +372,7 @@ export default experiment({
   title:
     "the drift-cost binding carried off one line onto the doublet-locked knit's own loves, on the 3D husk over columns of depth 4 and 8: whether the lightest charge-one cluster of three loves, held only by the light's drift phase per flux link with Gauss exact, is the natural spin one half, N = 3 with 2 pi sign -1, compact and travelling, over the 17-start family",
   category: 'spin',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

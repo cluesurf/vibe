@@ -265,7 +265,7 @@ export default experiment({
   title:
     "no distributed self as a bounded component of shared history, fail: with a meeting read as the rule reads it (every vibe in a slot of one dock at one collision, and a stored unit with the slot vibes of its line), the relation of which vibes met is one component holding all 24,576 vibes from beat 1, on every start of the working vacuum (the coined no-veto store under the pass) and of the old knit, spread over 384 of 512 husk columns and 4 or 5 hops across, so 0 of 17 starts hold a bounded, persistent, spread component; read narrowly (vibes meeting on one line of one dock) it is 3,072 closed components of exactly 8 vibes (four stored units) from beat 1 through beat 96, each on 4 husk columns at the box's largest distance, which is the rule's line locality, not a self; the vibe numbers are carried by the rule's own open bit (0 breaks on 34 runs) and the reader passes a known meeting",
   category: 'selves',
-  substrates: 'any',
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

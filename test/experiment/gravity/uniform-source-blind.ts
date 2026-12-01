@@ -139,7 +139,7 @@ export default experiment({
   title:
     "a uniform source on a closed husk box moves only the depth's zero and tilts nothing, exact, pass: on E-GRV-0090's bounded depth field (side 16, 1,024 beats) the lines cannot hold a uniform content (every line field's divergence sums to 0), and a uniform source of 1, -2 or 50 units a dock given directly leaves every step, rest and found depth bit for bit the departure's alone, with zero or a dipole beneath it, while the rate of every dock gains the same 2 c 297^2 a beat (wrapping up to 471,040 times unseen); sources of the same total that are not uniform tilt it (a planar pair's averaged contrast 0.674 against the static 2/3); below one content unit a uniform source changes steps on a structured field by up to 8.6e-6 of a step, the carried rest's rounding",
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

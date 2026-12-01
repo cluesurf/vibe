@@ -277,7 +277,7 @@ export default experiment({
   title:
     "the balanced split lives in the column, not in the mode: the virial theorem makes every mode fill its link columns and its square columns in the ratio f / s alone, so one integer split, f / s = links per square, balances every mode at once, and with it a hot box of the plaquette ladder's quantum light reaches Planck where E-FRC-0232's drift-carried split fell short",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

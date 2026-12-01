@@ -1,15 +1,18 @@
 // Sync test/catalog.csv with test/registry.csv and the registered experiment definitions:
-// builds the exact 1-to-1 catalog table (code, test, category, depth, paper, substrates, title)
-// directly from the live Experiment objects in test/experiment/all.ts in registry.csv order.
+// builds the exact 1-to-1 catalog table (code, test, category, depth, paper, substrates, mesh, title)
+// directly from the live Experiment objects in test/experiment/all.ts in registry.csv order,
+// with the exact `mesh` column from task/mesh-reach.ts (matching test/mesh.csv).
 // Reports diffs by default; rewrites test/catalog.csv on --commit.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { allExperiments } from '@/test/scaffold/suite'
+import { MeshReader } from './mesh-reach'
 import '@/test/experiment/all'
 
 const root = new URL('..', import.meta.url).pathname
 const registryPath = join(root, 'test', 'registry.csv')
 const catalogPath = join(root, 'test', 'catalog.csv')
+const meshReader = new MeshReader(root)
 
 function parseCsvLine(line: string): string[] {
   const fields: string[] = []
@@ -51,11 +54,13 @@ const regLines = readFileSync(registryPath, 'utf8')
   .split('\n')
   .slice(1)
 
-const outLines: string[] = ['code,test,category,depth,paper,substrates,title']
+const outLines: string[] = ['code,test,category,depth,paper,substrates,mesh,title']
 const missing: string[] = []
 
 for (const line of regLines) {
-  const [code, _arena, _num, testId, category, regTitle] = parseCsvLine(line)
+  const cols = parseCsvLine(line)
+  const [code, _arena, _num, testId, category, regTitle] = cols
+  const relFile = cols[cols.length - 1]?.trim() ?? ''
   if (!code || !testId) continue
   const exp = byCode.get(code) ?? byId.get(testId)
   if (!exp) {
@@ -63,17 +68,19 @@ for (const line of regLines) {
     continue
   }
   const substrates =
-    exp.substrates === 'any'
-      ? 'any'
+    exp.substrates === 'any' || exp.substrates === 'none'
+      ? exp.substrates
       : exp.substrates.length > 0
         ? exp.substrates.join('|')
         : 'none'
+  const reach = relFile ? meshReader.read(relFile) : { meshes: ['none'] }
+  const mesh = reach.meshes.join(' ')
   const title = (exp.title || regTitle || '')
     .replace(/\s+/g, ' ')
     .replace(/"/g, "'")
     .trim()
   outLines.push(
-    `${code},${exp.id},${exp.category || category},${exp.depth},${exp.paper ? 'true' : 'false'},${substrates},"${title}"`,
+    `${code},${exp.id},${exp.category || category},${exp.depth},${exp.paper ? 'true' : 'false'},${substrates},${mesh},"${title}"`,
   )
 }
 
