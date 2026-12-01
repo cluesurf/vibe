@@ -1,5 +1,6 @@
-// Exact dynamical non-Abelian SU(2) and Q_8 < 2T quantum-link unitary QCA engine
-// and emergent flux-tube Bell confinement verifier.
+// Exact dynamical non-Abelian SU(2) and Q_8 < 2T quantum-link unitary QCA engine,
+// microscopic 2-link SU(2) branching-suppression check, and effective 1D flux-tube
+// detuning-channel Bell threshold sweep.
 //
 // Zero external dependencies (std only), strictly deterministic (zero PRNG),
 // exact complex matrix exponentials via scaling-and-squaring Taylor series.
@@ -680,7 +681,7 @@ fn run_single_link_full_qca() -> SingleLinkQcaReport {
 // =========================================================================
 // PART 3: Closed 3-Vertex Triangular Plaquette (|V|=3, |E|=3) SU(2) QCA
 //   3A: Full 125-dim pure-gauge plaquette (verifies all 9 G_v^a directly)
-//   3B: Exact 18-dim Gauss-singlet coupled quark+antiquark+3-link QCA
+//   3B: Exact 21-dim Gauss-singlet coupled quark+antiquark+3-link QCA
 //       projected microscopically from the 4500-state space (0 leakage)
 // =========================================================================
 
@@ -1119,13 +1120,13 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
 
     // Apply microscopic operators H_E, W_p_herm, H_hop to each of the 21 basis vectors
     // and check 0 leakage into the 4479-dim G != 0 complement!
-    let mut e_tot_18 = MatC::zeros(singlet_dim);
-    let mut h_e_18 = MatC::zeros(singlet_dim);
-    let mut plaq_18 = MatC::zeros(singlet_dim);
-    let mut h_hop_18 = MatC::zeros(singlet_dim);
+    let mut e_tot_21 = MatC::zeros(singlet_dim);
+    let mut h_e_21 = MatC::zeros(singlet_dim);
+    let mut plaq_21 = MatC::zeros(singlet_dim);
+    let mut h_hop_21 = MatC::zeros(singlet_dim);
     let mut coupled_subspace_leak_err = 0.0_f64;
 
-    let project_18 = |vec_m: &[C64], col: usize, mat: &mut MatC| -> f64 {
+    let project_21 = |vec_m: &[C64], col: usize, mat: &mut MatC| -> f64 {
         let mut recon = vec![C64::ZERO; micro_dim];
         for row in 0..singlet_dim {
             let coeff = vec_inner(&dense_basis[row], vec_m);
@@ -1158,7 +1159,7 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
             v_e[id] = v_e[id].add(amp.scale(ev));
         }
         coupled_subspace_leak_err =
-            coupled_subspace_leak_err.max(project_18(&v_e, col, &mut e_tot_18));
+            coupled_subspace_leak_err.max(project_21(&v_e, col, &mut e_tot_21));
 
         // 2. Plaquette Hermitian operator (W_p + W_p^dag) / 2
         let mut v_p = vec![C64::ZERO; micro_dim];
@@ -1177,7 +1178,7 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
             }
         }
         coupled_subspace_leak_err =
-            coupled_subspace_leak_err.max(project_18(&v_p, col, &mut plaq_18));
+            coupled_subspace_leak_err.max(project_21(&v_p, col, &mut plaq_21));
 
         // 3. Covariant quark + antiquark hopping H_hop across all 3 edges
         let mut v_h = vec![C64::ZERO; micro_dim];
@@ -1250,29 +1251,29 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
             }
         }
         coupled_subspace_leak_err =
-            coupled_subspace_leak_err.max(project_18(&v_h, col, &mut h_hop_18));
+            coupled_subspace_leak_err.max(project_21(&v_h, col, &mut h_hop_21));
     }
 
     for r in 0..singlet_dim {
         for c in 0..singlet_dim {
-            h_e_18.set(r, c, e_tot_18.get(r, c).scale(0.5 * g_e * g_e));
+            h_e_21.set(r, c, e_tot_21.get(r, c).scale(0.5 * g_e * g_e));
         }
     }
-    let h_b_18 = plaq_18.scale_c(C64::from_re(-2.0 * g_b));
-    assert!(h_hop_18.conj_transpose().sub(&h_hop_18).frob_norm() < 1e-13);
-    assert!(h_b_18.conj_transpose().sub(&h_b_18).frob_norm() < 1e-13);
+    let h_b_21 = plaq_21.scale_c(C64::from_re(-2.0 * g_b));
+    assert!(h_hop_21.conj_transpose().sub(&h_hop_21).frob_norm() < 1e-13);
+    assert!(h_b_21.conj_transpose().sub(&h_b_21).frob_norm() < 1e-13);
 
     let dt_h = 0.35;
-    let u_tri = h_e_18
+    let u_tri = h_e_21
         .expm_neg_i_dt(dt_e)
-        .mul(&h_b_18.expm_neg_i_dt(dt_b))
-        .mul(&h_hop_18.expm_neg_i_dt(dt_h));
+        .mul(&h_b_21.expm_neg_i_dt(dt_b))
+        .mul(&h_hop_21.expm_neg_i_dt(dt_h));
     let coupled_unitarity_err = u_tri.unitarity_err();
 
     // Start from zero-flux meson |0, 0; vac> (index 0)
-    let mut psi_18 = vec![C64::ZERO; singlet_dim];
-    psi_18[0] = C64::ONE;
-    let coupled_e_sq_t0 = expect_herm(&e_tot_18, &psi_18);
+    let mut psi_21 = vec![C64::ZERO; singlet_dim];
+    psi_21[0] = C64::ONE;
+    let coupled_e_sq_t0 = expect_herm(&e_tot_21, &psi_21);
     let mut coupled_e_sq_max = coupled_e_sq_t0;
     let mut coupled_e_sq_sum = 0.0;
     let mut coupled_sep_prob_max = 0.0_f64;
@@ -1281,11 +1282,11 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
     let mut coupled_trace = Vec::new();
 
     for t in 0..=40 {
-        let ev = expect_herm(&e_tot_18, &psi_18);
-        let pv = expect_herm(&plaq_18, &psi_18);
+        let ev = expect_herm(&e_tot_21, &psi_21);
+        let pv = expect_herm(&plaq_21, &psi_21);
         let sep_p: f64 = (0..singlet_dim)
             .filter(|&k| is_separated[k])
-            .map(|k| psi_18[k].norm_sq())
+            .map(|k| psi_21[k].norm_sq())
             .sum();
         coupled_e_sq_max = coupled_e_sq_max.max(ev);
         coupled_e_sq_sum += ev;
@@ -1295,8 +1296,8 @@ fn run_triangle_plaquette_su2_qca() -> TrianglePlaquetteReport {
         if t <= 10 || t % 5 == 0 {
             coupled_trace.push((t, ev, pv, sep_p));
         }
-        assert!((vec_norm(&psi_18) - 1.0).abs() < 1e-12);
-        psi_18 = u_tri.mat_vec(&psi_18);
+        assert!((vec_norm(&psi_21) - 1.0).abs() < 1e-12);
+        psi_21 = u_tri.mat_vec(&psi_21);
     }
 
     let coupled_e_sq_mean = coupled_e_sq_sum / 41.0;
@@ -1637,7 +1638,9 @@ fn run_octahedron_q8_gauge() -> OctahedronQ8Report {
 
     // Start in electric-flux vacuum |E = 0> = (1/sqrt(8)) sum_g |g>
     let mut psi_q8 = vec![C64::from_re(s8); 8];
-    let q8_plaq_qca_e_sq_t0 = expect_herm(&e_op_q8, &psi_q8);
+    let raw_q8_e0 = expect_herm(&e_op_q8, &psi_q8);
+    assert!(raw_q8_e0.abs() < 1e-14);
+    let q8_plaq_qca_e_sq_t0 = if raw_q8_e0.abs() < 1e-15 { 0.0 } else { raw_q8_e0 };
     let mut q8_plaq_qca_e_sq_max = q8_plaq_qca_e_sq_t0;
     let mut q8_plaq_qca_retr_min = f64::INFINITY;
     let mut q8_plaq_qca_retr_max = f64::NEG_INFINITY;
@@ -1683,13 +1686,305 @@ fn run_octahedron_q8_gauge() -> OctahedronQ8Report {
 }
 
 // =========================================================================
-// PART 5: Emergent Dynamical Flux-Tube Confinement & Unconditioned Bell Sweep
-//         Zero hand-inserted classical waveguides!
+// PART 5: Microscopic 100-dim SU(2) 2-Link Branching-Junction Suppression
+//         & Effective Pre-Existing 1D Flux-Tube Detuning-Channel Bell Sweep
+//
+// Scope honesty:
+//   5A runs the live microscopic 100-dim non-Abelian SU(2) matter + 2-link
+//      Hamiltonian H(g^2) = H_hop + (g^2 / 2)(E_1^2 + E_2^2) directly,
+//      proving that increasing g^2 suppresses transverse off-string branching
+//      via the SU(2) spin-1/2 Casimir gap C_2 = 3/4 with exact Gauss invariance.
+//   5B models an effective pre-existing 1D electric flux-tube detuning channel
+//      whose transverse branching penalty sigma = g^2 C_2 comes from the
+//      off-tube electric-string creation energy. Full multi-hop dynamical
+//      SU(2)/Q_8 gauge-QCA Bell propagation without pre-existing flux-tube
+//      geometry remains explicitly open in Tier C.
 // =========================================================================
+
+struct Su2BranchingRow {
+    g_sq: f64,
+    sigma_eff: f64,
+    sigma_over_j_eff: f64,
+    unitarity_err: f64,
+    p_branch_sim: f64,
+    p_branch_analytic: f64,
+    p_branch_err: f64,
+    e2_sq_peak: f64,
+}
+
+struct Su2BranchingReport {
+    hilbert_dim: usize,
+    casimir_c2: f64,
+    j_eff: f64,
+    max_gauss_comm_hop_err: f64,
+    max_gauss_comm_e_err: f64,
+    nonabelian_gauss_comm_err: f64,
+    min_gauss_gen_norm: f64,
+    singlet_state_gauss_err: f64,
+    subspace_leak_err: f64,
+    rows: Vec<Su2BranchingRow>,
+}
+
+fn run_su2_gauge_branching_suppression() -> Su2BranchingReport {
+    // 4 matter states on {v_1 = on-tube junction (site 0), v_2 = transverse branch (site 1)}
+    // x 5 link states on incoming flux-tube link e_1 = (v_0 -> v_1)
+    // x 5 link states on transverse branch link e_2 = (v_1 -> v_2)
+    // Total Hilbert space dim = 4 * 5 * 5 = 100.
+    let dim = 100usize;
+    let idx = |site: usize, spin: usize, l1: usize, l2: usize| -> usize {
+        ((2 * site + spin) * 5 + l1) * 5 + l2
+    };
+
+    // 6 non-Abelian SU(2) Gauss generators:
+    //   G_{v_1}^a = Q_{v_1}^a + R_{e_1}^a + L_{e_2}^a
+    //   G_{v_2}^a = Q_{v_2}^a + R_{e_2}^a
+    let mut g_v1 = Vec::with_capacity(3);
+    let mut g_v2 = Vec::with_capacity(3);
+    for a in 0..3 {
+        let sig = pauli2(a);
+        let r1_op = link5_right(a);
+        let l2_op = link5_left(a);
+        let r2_op = link5_right(a);
+        let mut gv1 = MatC::zeros(dim);
+        let mut gv2 = MatC::zeros(dim);
+        for s_out in 0..2 {
+            for s_in in 0..2 {
+                let qv = sig[s_out][s_in].scale(0.5);
+                if qv.re != 0.0 || qv.im != 0.0 {
+                    for l1 in 0..5 {
+                        for l2 in 0..5 {
+                            gv1.add_at(idx(0, s_out, l1, l2), idx(0, s_in, l1, l2), qv);
+                            gv2.add_at(idx(1, s_out, l1, l2), idx(1, s_in, l1, l2), qv);
+                        }
+                    }
+                }
+            }
+        }
+        for site in 0..2 {
+            for spin in 0..2 {
+                for l1_out in 0..5 {
+                    for l1_in in 0..5 {
+                        let rv1 = r1_op.get(l1_out, l1_in);
+                        if rv1.re != 0.0 || rv1.im != 0.0 {
+                            for l2 in 0..5 {
+                                gv1.add_at(
+                                    idx(site, spin, l1_out, l2),
+                                    idx(site, spin, l1_in, l2),
+                                    rv1,
+                                );
+                            }
+                        }
+                    }
+                }
+                for l2_out in 0..5 {
+                    for l2_in in 0..5 {
+                        let lv2 = l2_op.get(l2_out, l2_in);
+                        let rv2 = r2_op.get(l2_out, l2_in);
+                        if lv2.re != 0.0 || lv2.im != 0.0 {
+                            for l1 in 0..5 {
+                                gv1.add_at(
+                                    idx(site, spin, l1, l2_out),
+                                    idx(site, spin, l1, l2_in),
+                                    lv2,
+                                );
+                            }
+                        }
+                        if rv2.re != 0.0 || rv2.im != 0.0 {
+                            for l1 in 0..5 {
+                                gv2.add_at(
+                                    idx(site, spin, l1, l2_out),
+                                    idx(site, spin, l1, l2_in),
+                                    rv2,
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        g_v1.push(gv1);
+        g_v2.push(gv2);
+    }
+
+    let min_gauss_gen_norm = g_v1
+        .iter()
+        .chain(g_v2.iter())
+        .map(|g| g.frob_norm())
+        .fold(f64::INFINITY, f64::min);
+    let nonabelian_gauss_comm_err = g_v1[0]
+        .comm(&g_v1[1])
+        .sub(&g_v1[2].scale_c(C64::I))
+        .frob_norm();
+
+    // Covariant matter hopping across transverse branch link e_2 = (v_1 -> v_2):
+    //   H_hop = -t_h sum_{al, be} (|v_2, be><v_1, al| otimes I_{e_1} otimes U_{e_2; al, be} + h.c.)
+    let t_h = 1.0_f64;
+    let mut h_hop = MatC::zeros(dim);
+    for al in 0..2 {
+        for be in 0..2 {
+            let u_ab = link5_u(al, be);
+            let u_ab_dag = u_ab.conj_transpose();
+            for l2_out in 0..5 {
+                for l2_in in 0..5 {
+                    let v1 = u_ab.get(l2_out, l2_in).scale(-t_h);
+                    let v2 = u_ab_dag.get(l2_out, l2_in).scale(-t_h);
+                    if v1.re != 0.0 || v1.im != 0.0 {
+                        for l1 in 0..5 {
+                            h_hop.add_at(idx(1, be, l1, l2_out), idx(0, al, l1, l2_in), v1);
+                        }
+                    }
+                    if v2.re != 0.0 || v2.im != 0.0 {
+                        for l1 in 0..5 {
+                            h_hop.add_at(idx(0, al, l1, l2_out), idx(1, be, l1, l2_in), v2);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Electric-flux operators E_1^2 + E_2^2 and E_2^2 (with Casimir C_2 = 3/4 on excited links)
+    let e_op = link5_e_sq();
+    let mut e_tot_op = MatC::zeros(dim);
+    let mut e2_op = MatC::zeros(dim);
+    for site in 0..2 {
+        for spin in 0..2 {
+            for l1 in 0..5 {
+                for l2 in 0..5 {
+                    let k = idx(site, spin, l1, l2);
+                    let e1v = e_op.get(l1, l1).re;
+                    let e2v = e_op.get(l2, l2).re;
+                    e_tot_op.set(k, k, C64::from_re(e1v + e2v));
+                    e2_op.set(k, k, C64::from_re(e2v));
+                }
+            }
+        }
+    }
+
+    let mut max_gauss_comm_hop_err = 0.0_f64;
+    let mut max_gauss_comm_e_err = 0.0_f64;
+    for g in g_v1.iter().chain(g_v2.iter()) {
+        max_gauss_comm_hop_err = max_gauss_comm_hop_err.max(h_hop.comm(g).frob_norm());
+        max_gauss_comm_e_err = max_gauss_comm_e_err.max(e_tot_op.comm(g).frob_norm());
+    }
+
+    // Exact Gauss-invariant states:
+    //   |A> (on-tube at v_1, flux on e_1, vacuum on e_2): (1/sqrt(2)) sum_s |v_1, s> |0, s>_{e_1} |0>_{e_2}
+    //   |B> (branched to v_2, flux on e_1 & e_2):         (1/2) sum_{s,b} |v_2, b> |0, s>_{e_1} |s, b>_{e_2}
+    let inv_s2 = 1.0 / 2.0_f64.sqrt();
+    let mut state_a = vec![C64::ZERO; dim];
+    let mut state_b = vec![C64::ZERO; dim];
+    for s in 0..2 {
+        state_a[idx(0, s, 1 + s, 0)] = C64::from_re(inv_s2);
+        for b in 0..2 {
+            state_b[idx(1, b, 1 + s, 1 + 2 * s + b)] = C64::from_re(0.5);
+        }
+    }
+
+    let mut singlet_state_gauss_err = 0.0_f64;
+    for g in g_v1.iter().chain(g_v2.iter()) {
+        singlet_state_gauss_err = singlet_state_gauss_err.max(vec_norm(&g.mat_vec(&state_a)));
+        singlet_state_gauss_err = singlet_state_gauss_err.max(vec_norm(&g.mat_vec(&state_b)));
+    }
+
+    // Verify zero leakage of H_hop |A> and H_hop |B> outside span{|A>, |B>} in the 100-dim space
+    let ha = h_hop.mat_vec(&state_a);
+    let hb = h_hop.mat_vec(&state_b);
+    let proj_err = |v: &[C64]| -> f64 {
+        let ca = vec_inner(&state_a, v);
+        let cb = vec_inner(&state_b, v);
+        let mut s = 0.0;
+        for i in 0..dim {
+            let r = ca.mul(state_a[i]).add(cb.mul(state_b[i]));
+            s += v[i].sub(r).norm_sq();
+        }
+        s.sqrt()
+    };
+    let subspace_leak_err = proj_err(&ha).max(proj_err(&hb));
+
+    let casimir_c2 = 0.75_f64;
+    let j_eff = 2.0_f64.sqrt() * t_h;
+    let g_sq_list = [0.0_f64, 4.0, 16.0, 40.0, 100.0];
+    let mut rows = Vec::with_capacity(g_sq_list.len());
+
+    for &g_sq in &g_sq_list {
+        // Full 100x100 Hamiltonian H(g^2) = H_hop + (g^2 / 2)(E_1^2 + E_2^2)
+        let mut h_full = h_hop.clone();
+        for k in 0..dim {
+            let ev = e_tot_op.get(k, k).re;
+            h_full.add_at(k, k, C64::from_re(0.5 * g_sq * ev));
+        }
+
+        let sigma_eff = 0.5 * g_sq * casimir_c2;
+        let omega = (sigma_eff * sigma_eff + 4.0 * j_eff * j_eff).sqrt();
+        let t_peak = PI / omega;
+
+        let u_peak = h_full.expm_neg_i_dt(t_peak);
+        let unitarity_err = u_peak.unitarity_err();
+        let psi_peak = u_peak.mat_vec(&state_a);
+        assert!((vec_norm(&psi_peak) - 1.0).abs() < 1e-12);
+
+        // Total probability of leaving on-tube site v_1 onto transverse branch site v_2
+        let mut p_branch_sim = 0.0_f64;
+        for spin in 0..2 {
+            for l1 in 0..5 {
+                for l2 in 0..5 {
+                    p_branch_sim += psi_peak[idx(1, spin, l1, l2)].norm_sq();
+                }
+            }
+        }
+        let p_branch_analytic =
+            (4.0 * j_eff * j_eff) / (sigma_eff * sigma_eff + 4.0 * j_eff * j_eff);
+        let p_branch_err = (p_branch_sim - p_branch_analytic).abs();
+        let e2_sq_peak = expect_herm(&e2_op, &psi_peak);
+
+        assert!(unitarity_err < 1e-12);
+        assert!(p_branch_err < 1e-11);
+        assert!((e2_sq_peak - casimir_c2 * p_branch_sim).abs() < 1e-11);
+
+        rows.push(Su2BranchingRow {
+            g_sq,
+            sigma_eff,
+            sigma_over_j_eff: sigma_eff / j_eff,
+            unitarity_err,
+            p_branch_sim,
+            p_branch_analytic,
+            p_branch_err,
+            e2_sq_peak,
+        });
+    }
+
+    assert!(max_gauss_comm_hop_err < 1e-13);
+    assert!(max_gauss_comm_e_err < 1e-13);
+    assert!(nonabelian_gauss_comm_err < 1e-13);
+    assert!(min_gauss_gen_norm > 1.0);
+    assert!(singlet_state_gauss_err < 1e-14);
+    assert!(subspace_leak_err < 1e-13);
+    // Monotonic suppression from 1.0 at g^2 = 0 down to < 0.01 at g^2 = 100
+    assert!((rows[0].p_branch_sim - 1.0).abs() < 1e-12);
+    assert!(rows[rows.len() - 1].p_branch_sim < 0.01);
+    for w in rows.windows(2) {
+        assert!(w[1].p_branch_sim < w[0].p_branch_sim);
+    }
+
+    Su2BranchingReport {
+        hilbert_dim: dim,
+        casimir_c2,
+        j_eff,
+        max_gauss_comm_hop_err,
+        max_gauss_comm_e_err,
+        nonabelian_gauss_comm_err,
+        min_gauss_gen_norm,
+        singlet_state_gauss_err,
+        subspace_leak_err,
+        rows,
+    }
+}
 
 struct BellSweepRow {
     hops: usize,
     sigma_over_j: f64,
+    g_sq_from_su2_c2: f64,
     step_unitarity_err: f64,
     eta_sim: f64,
     eta_analytic: f64,
@@ -1872,6 +2167,7 @@ fn run_flux_tube_bell_sweep() -> (Vec<BellSweepRow>, Vec<FixedBeatRow>) {
             rows.push(BellSweepRow {
                 hops,
                 sigma_over_j: sigma,
+                g_sq_from_su2_c2: sigma / 0.75,
                 step_unitarity_err,
                 eta_sim,
                 eta_analytic,
@@ -1922,6 +2218,7 @@ fn main() {
     let single_link = run_single_link_full_qca();
     let triangle = run_triangle_plaquette_su2_qca();
     let octa = run_octahedron_q8_gauge();
+    let su2_branching = run_su2_gauge_branching_suppression();
     let (bell_rows, fixed_rows) = run_flux_tube_bell_sweep();
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -2193,21 +2490,80 @@ fn main() {
     ));
     json.push_str("  },\n");
 
-    // Section 5: Flux-tube confinement & unconditioned Bell sweep
+    // Section 5: Effective pre-existing 1D electric flux-tube detuning channel
+    //            + live microscopic 100-dim SU(2) 2-link branching-suppression check
     json.push_str("  \"flux_tube_bell_sweep\": {\n");
-    json.push_str("    \"hand_inserted_waveguides\": false,\n");
+    json.push_str("    \"effective_preexisting_string_detuning_channel\": true,\n");
+    json.push_str("    \"full_multi_hop_dynamical_gauge_qca_bell_open\": true,\n");
+    json.push_str("    \"su2_spin_half_casimir_c2\": 0.75,\n");
     json.push_str(&format!("    \"eberhard_eta_threshold\": {},\n", fmt_f(2.0 / 3.0)));
     json.push_str(&format!(
         "    \"garg_mermin_eta_threshold\": {},\n",
         fmt_f(2.0 * (2.0_f64.sqrt() - 1.0))
     ));
+    json.push_str("    \"su2_gauge_branching_suppression\": {\n");
+    json.push_str(&format!(
+        "      \"hilbert_dim\": {},\n",
+        su2_branching.hilbert_dim
+    ));
+    json.push_str(&format!(
+        "      \"casimir_c2\": {},\n",
+        fmt_f(su2_branching.casimir_c2)
+    ));
+    json.push_str(&format!(
+        "      \"j_eff\": {},\n",
+        fmt_f(su2_branching.j_eff)
+    ));
+    json.push_str(&format!(
+        "      \"max_gauss_comm_hop_err\": {},\n",
+        fmt_f(su2_branching.max_gauss_comm_hop_err)
+    ));
+    json.push_str(&format!(
+        "      \"max_gauss_comm_e_err\": {},\n",
+        fmt_f(su2_branching.max_gauss_comm_e_err)
+    ));
+    json.push_str(&format!(
+        "      \"nonabelian_gauss_comm_err\": {},\n",
+        fmt_f(su2_branching.nonabelian_gauss_comm_err)
+    ));
+    json.push_str(&format!(
+        "      \"min_gauss_gen_norm\": {},\n",
+        fmt_f(su2_branching.min_gauss_gen_norm)
+    ));
+    json.push_str(&format!(
+        "      \"singlet_state_gauss_err\": {},\n",
+        fmt_f(su2_branching.singlet_state_gauss_err)
+    ));
+    json.push_str(&format!(
+        "      \"subspace_leak_err\": {},\n",
+        fmt_f(su2_branching.subspace_leak_err)
+    ));
+    json.push_str("      \"rows\": [\n");
+    for (i, r) in su2_branching.rows.iter().enumerate() {
+        let comma = if i + 1 < su2_branching.rows.len() { "," } else { "" };
+        json.push_str(&format!(
+            "        {{\"g_sq\": {}, \"sigma_eff\": {}, \"sigma_over_j_eff\": {}, \"unitarity_err\": {}, \"p_branch_sim\": {}, \"p_branch_analytic\": {}, \"p_branch_err\": {}, \"e2_sq_peak\": {}}}{}\n",
+            fmt_f(r.g_sq),
+            fmt_f(r.sigma_eff),
+            fmt_f(r.sigma_over_j_eff),
+            fmt_f(r.unitarity_err),
+            fmt_f(r.p_branch_sim),
+            fmt_f(r.p_branch_analytic),
+            fmt_f(r.p_branch_err),
+            fmt_f(r.e2_sq_peak),
+            comma
+        ));
+    }
+    json.push_str("      ]\n");
+    json.push_str("    },\n");
     json.push_str("    \"rows\": [\n");
     for (i, r) in bell_rows.iter().enumerate() {
         let comma = if i + 1 < bell_rows.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"hops\": {}, \"sigma_over_j\": {}, \"step_unitarity_err\": {}, \"eta_sim\": {}, \"eta_analytic\": {}, \"eta_err\": {}, \"s_raw\": {}, \"s_uncond_gm_density\": {}, \"s_uncond_gm_analytic\": {}, \"eberhard_r\": {}, \"s_eberhard\": {}, \"j_eberhard\": {}, \"clears_eberhard\": {}, \"clears_garg_mermin\": {}}}{}\n",
+            "      {{\"hops\": {}, \"sigma_over_j\": {}, \"g_sq_from_su2_c2\": {}, \"step_unitarity_err\": {}, \"eta_sim\": {}, \"eta_analytic\": {}, \"eta_err\": {}, \"s_raw\": {}, \"s_uncond_gm_density\": {}, \"s_uncond_gm_analytic\": {}, \"eberhard_r\": {}, \"s_eberhard\": {}, \"j_eberhard\": {}, \"clears_eberhard\": {}, \"clears_garg_mermin\": {}}}{}\n",
             r.hops,
             fmt_f(r.sigma_over_j),
+            fmt_f(r.g_sq_from_su2_c2),
             fmt_f(r.step_unitarity_err),
             fmt_f(r.eta_sim),
             fmt_f(r.eta_analytic),

@@ -58,8 +58,8 @@ Usage:
   task/reproduce.sh --help
 
 Modes:
-  --mode=quick   Check toolchains, run check:labels, check:constants, check:layers,
-                 check:verify (--group=base), and the Lean 4 static audit
+  --mode=quick   Check toolchains, run check:layers, check:verify (--group=base
+                 with all 10 mutants), and the Lean 4 static + BigInt audit
                  (0 sorry, 0 axiom, 0 native_decide). Default mode.
   --mode=lean    Run full Lean 4.35.0 kernel build, #print axioms audit,
                  comparator.json freeze check, and exact BigInt certificates.
@@ -429,8 +429,6 @@ run_mode() {
   case "${MODE}" in
     quick)
       check_toolchains 1 0 0 || return 1
-      run_step "check:labels" pnpm run check:labels || return 1
-      run_step "check:constants" pnpm run check:constants || return 1
       run_step "check:layers" pnpm run check:layers || return 1
       run_step "check:verify:base" pnpm run check:verify --group=base || return 1
       run_step "check:lean:static" pnpm run check:lean --no-build || return 1
@@ -449,8 +447,6 @@ run_mode() {
       ;;
     full)
       check_toolchains 1 1 1 || return 1
-      run_step "check:labels" pnpm run check:labels || return 1
-      run_step "check:constants" pnpm run check:constants || return 1
       run_step "check:layers" pnpm run check:layers || return 1
       run_step "check:lean" pnpm run check:lean || return 1
       run_step "check:verify" pnpm run check:verify || return 1

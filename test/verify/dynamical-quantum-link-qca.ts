@@ -1,5 +1,5 @@
 // =================================================================================================
-// DYNAMICAL NON-ABELIAN QUANTUM-LINK QCA AND EMERGENT FLUX-TUBE BELL CONFINEMENT VERIFIER
+// DYNAMICAL NON-ABELIAN QUANTUM-LINK QCA AND FLUX-TUBE CONFINEMENT BELL VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -19,21 +19,24 @@
 // TIER A (Exact Mathematical Identities, Independent Algebraic Cross-Checks & Lean 4.35.0 Theorems):
 //   - DQL-G1: Independent 4x4 Chandrasekharan-Wiese SU(2)_L x SU(2)_R spin-1/2 rishon algebra
 //             ([L_a, L_b] = i eps_{abc} L_c, [R_a, R_b] = i eps_{abc} R_c, [L_a, R_b] = 0,
-//             Hermiticity, Casimir 3/4 * I_4, U_swap unitarity & intertwining, (L+R)^2 = I + U_swap).
+//             Hermiticity, Casimir 3/4 * I_4, rishon-exchange intertwiner P_swap unitarity &
+//             intertwining, (L+R)^2 = I + P_swap).
 //   - DQL-G2: Independent Q_8 < 2T non-Abelian group closure (64/64), unitarity (8/8),
 //             non-commutativity (i*j != j*i), 6-vertex 24-cell octahedron (|V|=6, |E|=12, |F|=8)
 //             plaquette trace invariance, covariant matter-link bilinear invariance, non-covariant
 //             negative control failure, and exact closed S^2 vs open 7-face Bianchi closure.
-//   - DQL-G3: Independent 4x4 dynamical matter-link split-step backreaction & parity-lift check,
+//   - DQL-G3: Independent 4x4 minimal Abelian U(1) matter-link backreaction kernel proving sharp
+//             Gauss-law separation from the static control ([G, U_static] != 0 while [G, U_hop] = 0),
 //             plus fail-closed validation of Rust 20d full-space single-link SU(2) QCA, 125d
 //             full-space closed-triangle pure-gauge QCA, 21d exact Gauss-singlet coupled
 //             quark+antiquark+3-link QCA (0 leakage from 4500-dim space), 8d Q_8 plaquette QCA,
 //             and static background-field negative controls (<E^2(t)> = 0).
-//   - DQL-G4: Independent 2x2 off-resonant Rabi confinement bound, 9-dim two-qutrit unconditioned
-//             CHSH & Eberhard Bell evaluation, Bernoulli threshold verification, and full
-//             cross-check of all 35 (L, sigma/J) sweep rows and 5 fixed-beat controls showing
-//             unconfined negative controls failing S < 2 and emergent confinement clearing both
-//             Eberhard (2/3) and Garg-Mermin (2*(sqrt(2)-1)) with zero hand-inserted waveguides.
+//   - DQL-G4: Independent 2x2 Rodrigues unitary time-evolution check U_branch(J, sigma, t), live
+//             100-dim microscopic coupled SU(2) 2-link branching-junction suppression verification
+//             directly from H(g^2) = H_hop + (g^2/2)(E_1^2 + E_2^2) with C_2 = 3/4, 9-dim
+//             two-qutrit unconditioned CHSH & Eberhard Bell evaluation, and full cross-check of
+//             all 35 (L, sigma/J) rows and 5 fixed-beat controls of the effective pre-existing 1D
+//             electric flux-tube detuning channel (sigma = g^2 C_2).
 //   - DQL-G5: Independent Tier-C Peter-Weyl Casimir ceiling verification separating 0-link bare U
 //             (d=1), finite SU(2)/Q_8 quantum links (d=4, d=8), and infinite-dim continuum
 //             Kogut-Susskind L^2(SU(2)).
@@ -42,12 +45,15 @@
 //             zero-em-dash hygiene scan across all 5 owned artifacts, and wall/RSS budgets.
 //
 // TIER B (Pure-Rust Zero-PRNG Numerical Verification):
-//   - Exact scaling-and-squaring complex matrix exponential QCA evolution in Rust across 20d, 125d,
-//     21d coupled singlet, 8d Q_8 plaquette, and 2*(L+1)-dim flux-tube Bell propagation.
+//   - Exact scaling-and-squaring complex matrix exponential QCA evolution in Rust across 20d, 100d
+//     2-link branching junction, 125d pure-gauge triangle, 21d coupled singlet, 8d Q_8 plaquette,
+//     and 2*(L+1)-dim effective pre-existing 1D flux-tube detuning channel.
 //
-// TIER C (Irreducible Continuum Boundary):
+// TIER C (Irreducible Continuum & Multi-Hop Dynamical Gauge-QCA Bell Boundaries):
 //   - Finite-dimensional quantum-link spaces carry a strict Casimir ceiling (d_link - 1)/4,
 //     strictly distinct from infinite-dimensional continuum Kogut-Susskind L^2(SU(2)) Yang-Mills.
+//   - Full multi-hop dynamical SU(2)/Q_8 gauge-QCA Bell propagation without pre-existing flux-tube
+//     geometry remains explicitly open in Tier C.
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -356,12 +362,36 @@ interface RustArtifact {
     readonly q8_plaq_qca_retr_max: number
   }
   readonly flux_tube_bell_sweep: {
-    readonly hand_inserted_waveguides: boolean
+    readonly effective_preexisting_string_detuning_channel: boolean
+    readonly full_multi_hop_dynamical_gauge_qca_bell_open: boolean
+    readonly su2_spin_half_casimir_c2: number
     readonly eberhard_eta_threshold: number
     readonly garg_mermin_eta_threshold: number
+    readonly su2_gauge_branching_suppression: {
+      readonly hilbert_dim: number
+      readonly casimir_c2: number
+      readonly j_eff: number
+      readonly max_gauss_comm_hop_err: number
+      readonly max_gauss_comm_e_err: number
+      readonly nonabelian_gauss_comm_err: number
+      readonly min_gauss_gen_norm: number
+      readonly singlet_state_gauss_err: number
+      readonly subspace_leak_err: number
+      readonly rows: ReadonlyArray<{
+        readonly g_sq: number
+        readonly sigma_eff: number
+        readonly sigma_over_j_eff: number
+        readonly unitarity_err: number
+        readonly p_branch_sim: number
+        readonly p_branch_analytic: number
+        readonly p_branch_err: number
+        readonly e2_sq_peak: number
+      }>
+    }
     readonly rows: ReadonlyArray<{
       readonly hops: number
       readonly sigma_over_j: number
+      readonly g_sq_from_su2_c2: number
       readonly step_unitarity_err: number
       readonly eta_sim: number
       readonly eta_analytic: number
@@ -518,9 +548,9 @@ function gate1Su2RishonAlgebra(rust: RustArtifact): void {
   recordGate(
     'DQL-G1',
     'Tier A/B',
-    'Chandrasekharan-Wiese 4x4 SU(2)_L x SU(2)_R spin-1/2 rishon algebra & covariance',
+    'Chandrasekharan-Wiese 4x4 SU(2)_L x SU(2)_R spin-1/2 rishon algebra & P_swap intertwining',
     true,
-    `independent TS max_err=${maxErr.toExponential(2)} (<1e-14), Rust max_err=0, Casimir=3/4, (L+R)^2=I+U_swap`,
+    `independent TS max_err=${maxErr.toExponential(2)} (<1e-14), Rust max_err=0, Casimir=3/4, (L+R)^2=I+P_swap`,
     t0,
   )
 }
@@ -701,7 +731,7 @@ function gate2NonAbelianQ8Octahedron(rust: RustArtifact): void {
 function gate3BackreactionAndLiveQca(rust: RustArtifact): void {
   const t0 = performance.now()
 
-  // Independent TS check of the 4x4 dynamical hopping split-step U_hop(theta)
+  // Independent TS check of the 4x4 minimal Abelian U(1) matter-link kernel vs static control
   const gaussOp = matZeros(4)
   matSet(gaussOp, 0, 0, c(1))
   matSet(gaussOp, 1, 1, c(1))
@@ -720,12 +750,27 @@ function gate3BackreactionAndLiveQca(rust: RustArtifact): void {
     matSet(u, 1, 0, c(0, -Math.sin(th)))
     matSet(u, 1, 1, c(Math.cos(th)))
 
+    const uStatic = matEye(4)
+    matSet(uStatic, 0, 0, c(Math.cos(th)))
+    matSet(uStatic, 0, 3, c(0, -Math.sin(th)))
+    matSet(uStatic, 3, 0, c(0, -Math.sin(th)))
+    matSet(uStatic, 3, 3, c(Math.cos(th)))
+
     assert(matFrob(matSub(matMul(matDag(u), u), matEye(4))) < 1e-14, 'U_hop unitarity failed')
     assert(matFrob(matComm(u, gaussOp)) < 1e-14, 'U_hop Gauss commutation failed')
-    assert(matFrob(matComm(u, parityOp)) > 0.1, 'U_hop must lift bare-U matter-only parity lock')
+    assert(matFrob(matComm(u, parityOp)) > 0.1, 'U_hop must not conserve matter-only parity alone')
     const pFlux = cNormSq(matGet(u, 1, 0)) + cNormSq(matGet(u, 2, 0))
     const target = Math.sin(th) * Math.sin(th)
     assert(Math.abs(pFlux - target) < 1e-14 && pFlux > 0, 'U_hop backreaction probability mismatch')
+
+    // Sharp separation: static control violates joint matter+link Gauss law AND has zero flux
+    assert(matFrob(matSub(matMul(matDag(uStatic), uStatic), matEye(4))) < 1e-14, 'U_static unitarity failed')
+    assert(
+      matFrob(matComm(gaussOp, uStatic)) > 0.1,
+      'U_static must violate joint matter+link Gauss law G = Q_u + E',
+    )
+    const pFluxStatic = cNormSq(matGet(uStatic, 1, 0)) + cNormSq(matGet(uStatic, 2, 0))
+    assert(pFluxStatic === 0, 'U_static must create zero electric flux')
   }
 
   // Validate Rust 20d full-space single-link QCA
@@ -782,7 +827,10 @@ function gate3BackreactionAndLiveQca(rust: RustArtifact): void {
   // Validate Rust 8x8 dynamical Q_8 plaquette QCA on L^2(Q_8)
   const o = rust.octahedron_q8_gauge
   assert(assertFinite(o.q8_plaq_qca_unitarity_err, 'q8.unit') < 1e-13, '8d Q_8 QCA unitarity err')
-  assert(Math.abs(assertFinite(o.q8_plaq_qca_e_sq_t0, 'q8.e0')) < 1e-13, '8d Q_8 E^2(0) must be 0')
+  assert(
+    assertFinite(o.q8_plaq_qca_e_sq_t0, 'q8.e0') === 0,
+    `8d Q_8 E^2(0) must serialize cleanly as 0, got ${o.q8_plaq_qca_e_sq_t0}`,
+  )
   assert(assertFinite(o.q8_plaq_qca_e_sq_max, 'q8.emax') > 0.3, '8d Q_8 E^2 max too small')
   assert(
     assertFinite(o.q8_plaq_qca_retr_max, 'q8.rmax') - assertFinite(o.q8_plaq_qca_retr_min, 'q8.rmin') >
@@ -801,17 +849,99 @@ function gate3BackreactionAndLiveQca(rust: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE DQL-G4: Dynamical Flux-Tube Confinement & Unconditioned Bell CHSH Threshold Sweep
+// GATE DQL-G4: Microscopic 100d SU(2) Branching Suppression & Effective 1D Flux-Tube Bell Sweep
 // =================================================================================================
 
 function gate4FluxTubeBellConfinement(rust: RustArtifact): void {
   const t0 = performance.now()
   const sweep = rust.flux_tube_bell_sweep
   assert(
-    sweep.hand_inserted_waveguides === false,
-    'Flux-tube Bell sweep must use zero hand-inserted waveguides',
+    sweep.effective_preexisting_string_detuning_channel === true,
+    'Part 5 must declare effective_preexisting_string_detuning_channel: true',
+  )
+  assert(
+    sweep.full_multi_hop_dynamical_gauge_qca_bell_open === true,
+    'Part 5 must declare full_multi_hop_dynamical_gauge_qca_bell_open: true (Tier C open boundary)',
+  )
+  assert(
+    Math.abs(assertFinite(sweep.su2_spin_half_casimir_c2, 'su2_spin_half_casimir_c2') - 0.75) < 1e-14,
+    'Expected SU(2) spin-1/2 Casimir C_2 = 0.75',
   )
 
+  // 1. Independent TS check of exact 2x2 Rodrigues unitary U_branch(J, sigma, t) (Theorem 4)
+  const testCases: readonly (readonly [number, number, number])[] = [
+    [1.0, 0.0, 0.7],
+    [1.0, 4.0, 0.5],
+    [1.5, 10.0, 1.3],
+    [Math.SQRT2, 15.0, Math.PI / Math.sqrt(15 * 15 + 8)],
+  ]
+  for (const [jVal, sigVal, tVal] of testCases) {
+    const om = Math.sqrt(sigVal * sigVal + 4 * jVal * jVal)
+    const halfOmT = 0.5 * om * tVal
+    const phArg = -0.5 * sigVal * tVal
+    const phase = c(Math.cos(phArg), Math.sin(phArg))
+    const cosH = Math.cos(halfOmT)
+    const sinNorm = Math.sin(halfOmT) / om
+    const u = matZeros(2)
+    matSet(u, 0, 0, cMul(phase, c(cosH, sigVal * sinNorm)))
+    matSet(u, 0, 1, cMul(phase, c(0, -2 * jVal * sinNorm)))
+    matSet(u, 1, 0, cMul(phase, c(0, -2 * jVal * sinNorm)))
+    matSet(u, 1, 1, cMul(phase, c(cosH, -sigVal * sinNorm)))
+
+    const h = matZeros(2)
+    matSet(h, 0, 1, c(jVal))
+    matSet(h, 1, 0, c(jVal))
+    matSet(h, 1, 1, c(sigVal))
+
+    assert(matFrob(matSub(matMul(matDag(u), u), matEye(2))) < 1e-14, '2x2 U_branch unitarity failed')
+    assert(matFrob(matComm(h, u)) < 1e-13, '2x2 [H_branch, U_branch] != 0')
+    const pTrans = cNormSq(matGet(u, 1, 0))
+    const rabiMax = (4 * jVal * jVal) / (sigVal * sigVal + 4 * jVal * jVal)
+    const pExp = rabiMax * Math.sin(halfOmT) * Math.sin(halfOmT)
+    assert(Math.abs(pTrans - pExp) < 1e-14, '2x2 U_branch transition probability mismatch')
+    assert(pTrans <= rabiMax + 1e-14, '2x2 U_branch exceeded Rabi envelope')
+  }
+
+  // 2. Validate live microscopic 100-dim coupled 2-link SU(2) branching-junction suppression
+  const br = sweep.su2_gauge_branching_suppression
+  assert(br.hilbert_dim === 100, `Expected 100d SU(2) branching Hilbert space, got ${br.hilbert_dim}`)
+  assert(Math.abs(assertFinite(br.casimir_c2, 'br.casimir_c2') - 0.75) < 1e-14, 'br.casimir_c2 != 0.75')
+  assert(Math.abs(assertFinite(br.j_eff, 'br.j_eff') - Math.SQRT2) < 1e-11, 'br.j_eff != sqrt(2)')
+  assert(assertFinite(br.max_gauss_comm_hop_err, 'br.g_hop') < 1e-13, '100d [H_hop, G] failed')
+  assert(assertFinite(br.max_gauss_comm_e_err, 'br.g_e') < 1e-13, '100d [H_E, G] failed')
+  assert(assertFinite(br.nonabelian_gauss_comm_err, 'br.g_na') < 1e-13, '100d non-Abelian Gauss su(2) failed')
+  assert(assertFinite(br.min_gauss_gen_norm, 'br.g_norm') > 1.0, '100d Gauss generator norm too small')
+  assert(assertFinite(br.singlet_state_gauss_err, 'br.singlet') < 1e-13, '100d singlet Gauss err')
+  assert(assertFinite(br.subspace_leak_err, 'br.leak') < 1e-13, '100d subspace leak err')
+  assert(br.rows.length === 5, `Expected 5 g^2 branching rows, got ${br.rows.length}`)
+
+  for (let idx = 0; idx < br.rows.length; idx++) {
+    const r = br.rows[idx]!
+    const gSq = assertFinite(r.g_sq, 'br.g_sq')
+    const sigEff = 0.5 * gSq * 0.75
+    const pExp = 8.0 / (sigEff * sigEff + 8.0)
+    assert(Math.abs(assertFinite(r.sigma_eff, 'br.sigma_eff') - sigEff) < 1e-11, 'br.sigma_eff mismatch')
+    assert(
+      Math.abs(assertFinite(r.sigma_over_j_eff, 'br.sigma_over_j_eff') - sigEff / Math.SQRT2) < 1e-11,
+      'br.sigma_over_j_eff mismatch',
+    )
+    assert(assertFinite(r.unitarity_err, 'br.unitarity_err') < 1e-12, '100d branching unitarity err')
+    assert(Math.abs(assertFinite(r.p_branch_sim, 'br.p_sim') - pExp) < 1e-11, '100d p_branch_sim mismatch')
+    assert(Math.abs(assertFinite(r.p_branch_analytic, 'br.p_an') - pExp) < 1e-11, '100d p_branch_analytic mismatch')
+    assert(assertFinite(r.p_branch_err, 'br.p_err') < 1e-11, '100d p_branch_err too large')
+    assert(
+      Math.abs(assertFinite(r.e2_sq_peak, 'br.e2_sq') - 0.75 * r.p_branch_sim) < 1e-11,
+      '100d E_2^2 peak must equal C_2 * p_branch',
+    )
+    if (idx > 0) {
+      assert(r.p_branch_sim < br.rows[idx - 1]!.p_branch_sim, '100d branching must strictly decrease with g^2')
+    }
+  }
+  assert(Math.abs(br.rows[0]!.p_branch_sim - 1.0) < 1e-11, '100d g^2=0 must be unconfined (p_branch=1)')
+  const brMaxG = br.rows[br.rows.length - 1]!
+  assert(brMaxG.p_branch_sim < 0.01, `100d g^2=${brMaxG.g_sq} must suppress branching below 0.01`)
+
+  // 3. Validate effective pre-existing 1D electric flux-tube detuning channel (35 rows + 5 fixed beat)
   const etaEb = 2 / 3
   const etaGm = 2 * (Math.SQRT2 - 1)
   assert(Math.abs(sweep.eberhard_eta_threshold - etaEb) < 1e-11, 'Eberhard threshold mismatch')
@@ -820,6 +950,8 @@ function gate4FluxTubeBellConfinement(rust: RustArtifact): void {
 
   for (const row of sweep.rows) {
     const s = assertFinite(row.sigma_over_j, 'sigma_over_j')
+    const gSqMap = assertFinite(row.g_sq_from_su2_c2, 'g_sq_from_su2_c2')
+    assert(Math.abs(gSqMap - s / 0.75) < 1e-10, `g_sq_from_su2_c2 mismatch at sigma/J=${s}`)
     const L = row.hops
     const pLeak = 4 / (s * s + 4)
     const etaExpected = Math.pow(1 - pLeak, L)
@@ -914,9 +1046,9 @@ function gate4FluxTubeBellConfinement(rust: RustArtifact): void {
   recordGate(
     'DQL-G4',
     'Tier A/B',
-    'Emergent dynamical flux-tube confinement clearing Eberhard & Garg-Mermin without waveguides',
+    'Microscopic 100d SU(2) branching suppression & effective 1D flux-tube detuning-channel Bell sweep',
     true,
-    `35/35 sweep rows + 5/5 fixed-beat verified, sigma=0 fails (eta=0, S_raw=0), L=8 sigma/J=20 eta=${rL8S20.eta_sim.toFixed(4)} S_uncond=${rL8S20.s_uncond_gm_density.toFixed(4)}, L=12 sigma/J=40 S_uncond=${rL12S40.s_uncond_gm_density.toFixed(4)}`,
+    `100d SU(2) p_branch: 1.000 (g^2=0) -> ${brMaxG.p_branch_sim.toFixed(4)} (g^2=${brMaxG.g_sq}, leak=${br.subspace_leak_err.toExponential(1)}); effective 1D channel 35/35 + 5/5 verified (L=8 sigma/J=20 S_uncond=${rL8S20.s_uncond_gm_density.toFixed(4)})`,
     t0,
   )
 }
@@ -1117,6 +1249,9 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   for (const thm of requiredTheorems) {
     assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
   }
+  assert(/\bdef\s+dqlBranchUnitary\b/.test(leanCode), 'Missing dqlBranchUnitary definition in Lean module')
+  assert(/\bdef\s+dqlBranchHC\b/.test(leanCode), 'Missing dqlBranchHC definition in Lean module')
+  assert(/\bdef\s+dqlStaticUnitary\b/.test(leanCode), 'Missing dqlStaticUnitary definition in Lean module')
 
   const forbiddenLean: readonly (readonly [string, RegExp])[] = [
     ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
@@ -1172,6 +1307,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
     ['timeless-phase-tag', new RegExp('phase\\s*' + '1[12]\\b', 'i')],
     ['timeless-workpkg-tag', new RegExp('\\bW' + 'P-\\d+', 'i')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
+    ['misleading-waveguide-flag', new RegExp('hand_inserted_' + 'waveguides')],
     ['em-dash', new RegExp(String.fromCharCode(0x2014))],
   ]
   const scannedFiles: readonly (readonly [string, string])[] = [

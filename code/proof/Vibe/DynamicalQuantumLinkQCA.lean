@@ -20,23 +20,27 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Dynamical Non-Abelian Quantum-Link QCA and Emergent Flux-Tube Bell Confinement
+# Vibe Theory: Dynamical Non-Abelian Quantum-Link QCA and Flux-Tube Detuning Confinement
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
-headline theorems governing dynamical non-Abelian `SU(2)` / `Q_8 < 2T` quantum-link cellular
-automata with live matter-to-gauge backreaction and emergent dynamical flux-tube confinement
-clearing both the Eberhard and Garg-Mermin unconditioned Bell detection-efficiency thresholds
-without hand-inserted waveguides:
+headline theorems governing dynamical non-Abelian `SU(2)` / `Q_8 < 2T` quantum-link algebra,
+matter-to-gauge electric-flux backreaction, and an effective pre-existing 1D electric flux-tube
+detuning channel whose transverse branching penalty `σ = g^2 C_2` suppresses leakage past both
+the Eberhard and Garg-Mermin Bell detection-efficiency thresholds (while explicitly retaining full
+multi-hop dynamical gauge-QCA Bell propagation without pre-existing flux-tube geometry and
+infinite-dimensional continuum Kogut-Susskind Yang-Mills in Tier C):
 
 1. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_su2_rishon_algebra_and_covariance`**:
    Explicit `4 x 4` complex matrix construction over `Matrix (Fin 4) (Fin 4) ℂ` of the
    Chandrasekharan-Wiese `SU(2)` spin-1/2 rishon quantum link (`L^a = (1/2) (σ^a ⊗ I_2)`,
-   `R^a = (1/2) (I_2 ⊗ σ^a)`) and unitary rishon-exchange link operator `U_link`: proves exact
-   `su(2)_L x su(2)_R` commutation relations, mutual commutativity `[L^a, R^b] = 0`, exact
-   Hermiticity `L_aᴴ = L_a` and `R_aᴴ = R_a`, exact Casimir eigenvalue identities
-   `L_1^2 + L_2^2 + L_3^2 = (3/4) • 1` and `R_1^2 + R_2^2 + R_3^2 = (3/4) • 1`, exact
-   intertwining covariance `U_link L^a U_linkᴴ = R^a`, and the exact total-flux singlet/triplet
-   Casimir identity `(L_1 + R_1)^2 + (L_2 + R_2)^2 + (L_3 + R_3)^2 = 1 + U_link`.
+   `R^a = (1/2) (I_2 ⊗ σ^a)`) and the unitary rishon-exchange intertwining operator `P_swap`
+   (`dqlLinkSwap`, distinct from the 5-dimensional `j ∈ {0, 1/2}` parallel transporter `U_{αβ}`
+   simulated in the companion Rust engine): proves exact `su(2)_L x su(2)_R` commutation relations,
+   mutual commutativity `[L^a, R^b] = 0`, exact Hermiticity `L_aᴴ = L_a` and `R_aᴴ = R_a`, exact
+   Casimir eigenvalue identities `L_1^2 + L_2^2 + L_3^2 = (3/4) • 1` and
+   `R_1^2 + R_2^2 + R_3^2 = (3/4) • 1`, exact intertwining covariance `P_swap L^a P_swapᴴ = R^a`,
+   and the exact total-flux singlet/triplet Casimir identity
+   `(L_1 + R_1)^2 + (L_2 + R_2)^2 + (L_3 + R_3)^2 = 1 + P_swap`.
 2. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_nonabelian_q8_gauss_covariance`**:
    Explicit `8`-element non-Abelian quaternion gauge subgroup `Q_8 = {±1, ±i, ±j, ±k} < 2T`
    realized as faithful unitary `2 x 2` complex matrices `dqlQ8Mat : Fin 8 → Matrix (Fin 2) (Fin 2) ℂ`:
@@ -45,25 +49,32 @@ without hand-inserted waveguides:
    transformations `g, h, k : Fin 8`, exact local `Q_8` Gauss-law invariance of the covariant
    matter-link hopping bilinear `ψ_uᴴ U_e ψ_v`, and failure of non-covariant bare hopping.
 3. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_matter_to_gauge_backreaction_and_parity_lift`**:
-   Explicit `4 x 4` complex unitary matter-link split-step `dqlHopUnitary θ` over the full
-   matter+link state space `{|u, E=0⟩, |v, E=1⟩, |u, E=1⟩, |v, E=0⟩}`: proves exact unitarity
-   for all `θ : ℝ`, exact commutation with the non-scalar Gauss-law operator
-   `G = Q_u + E_link = diag(1, 1, 2, 0)`, strict nonzero matter-to-gauge electric-flux backreaction
-   `P_flux(θ) = sin² θ > 0` whenever `sin θ ≠ 0` (with `P_flux(π/4) = 1/2 > 0`), directly
-   contrasted against static background-field dynamics (`P_static(θ) = 0` identically), and lifting
-   of the bare-`U` matter-only line-parity lock via link-assisted odd-parity transfer.
+   Minimal 4-state Abelian `U(1)` matter-link backreaction kernel `dqlHopUnitary θ` over
+   `{|u, E=0⟩, |v, E=1⟩, |u, E=1⟩, |v, E=0⟩}` (complemented by full non-Abelian `SU(2)` 20d, 125d,
+   and 21d singlet QCA evolution in the Tier B Rust engine): proves exact unitarity for all `θ : ℝ`,
+   exact commutation with the non-scalar Gauss-law operator `G = Q_u + E_link = diag(1, 1, 2, 0)`,
+   strict nonzero electric-flux backreaction `P_flux(θ) = sin² θ > 0` whenever `sin θ ≠ 0`
+   (with `P_flux(π/4) = 1/2 > 0`), sharp dynamical-vs-static Gauss separation proving that static
+   background-field hopping `dqlStaticUnitary θ` both yields zero backreaction (`P_static(θ) = 0`)
+   and strictly VIOLATES joint Gauss law (`G U_static(θ) ≠ U_static(θ) G` whenever `sin θ ≠ 0`),
+   and shows that matter-only parity is not conserved separately when dynamical link charge changes.
 4. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_dynamical_flux_tube_confinement_bound`**:
-   Exact `2 x 2` transverse-branching Hamiltonian `H(J, σ) = [[0, J], [J, σ]]` with dynamical
-   electric-flux string tension `σ` and transverse hopping `J > 0`: proves its exact Cayley-Hamilton
-   equation and eigenvalue splitting `(λ_+ - λ_-)^2 = σ^2 + 4 J^2`, derives the exact Rabi
-   transverse leakage ceiling `dqlRabiLeakMax J σ = 4 J^2 / (σ^2 + 4 J^2) ≤ 4 (J / σ)^2`, proves
-   strict confinement `< 1` and strict monotonicity in `σ`, certifies `< 1 / 100` leakage for
-   `σ ≥ 20 J`, and separates dynamical confinement from unconfined `σ = 0` (`p_leak = 1`) and
-   bare homogeneous `U` isotropic scatter (`3 / 4`).
+   Exact `2 x 2` transverse-branching Hamiltonian `H(J, σ) = [[0, J], [J, σ]]` with electric-string
+   detuning penalty `σ` and transverse hopping `J > 0`, paired with its exact `2 x 2` complex
+   unitary time-evolution operator `dqlBranchUnitary J σ t = exp(-i t H(J, σ))`: proves Cayley-
+   Hamilton `H^2 - σ H - J^2 I = 0`, eigen-splitting `(λ_+ - λ_-)^2 = σ^2 + 4 J^2`, exact
+   1-parameter unitary group laws (`Uᴴ U = U Uᴴ = 1`, `U(0) = 1`, `U(t₁ + t₂) = U(t₁) U(t₂)`),
+   exact Hamiltonian commutation `H U = U H`, exact transition probability
+   `|U_{1,0}(t)|^2 = p_leak(J, σ) sin²(Ω t / 2) ≤ p_leak(J, σ)` attained at `t = π / Ω`,
+   quadratic suppression `p_leak(J, σ) = 4 J^2 / (σ^2 + 4 J^2) ≤ 4 (J / σ)^2 < 1`, monotonicity
+   in `σ`, `< 1 / 100` leakage for `σ ≥ 20 J`, and separation from unconfined `σ = 0` (`p_leak = 1`)
+   and isotropic bare-`U` scatter (`3 / 4`).
 5. **`Vibe.DynamicalQuantumLinkQCA.thm_dql_emergent_confinement_eberhard_garg_mermin`**:
-   Exact `L`-hop dynamical flux-tube survival efficiency
-   `η(J, σ, L) = (1 - 4 J^2 / (σ^2 + 4 J^2))^L = (σ^2 / (σ^2 + 4 J^2))^L` with zero hand-inserted
-   waveguides, bridged directly to `Vibe.BellVacuumAtomic`: proves via Bernoulli's inequality that
+   Effective pre-existing 1D electric flux-tube detuning channel with `L`-hop survival efficiency
+   `η(J, σ, L) = (1 - 4 J^2 / (σ^2 + 4 J^2))^L = (σ^2 / (σ^2 + 4 J^2))^L` (derived from `L`
+   worst-case steps of `dqlBranchUnitary` with off-tube penalty `σ = g^2 C_2`, while full multi-hop
+   dynamical gauge-QCA Bell propagation without pre-existing flux-tube geometry remains in Tier C),
+   bridged directly to `Vibe.BellVacuumAtomic`: proves via Bernoulli's inequality that
    `σ^2 ≥ 12 L J^2` guarantees `η > 2 / 3` and strictly positive Eberhard Bell violation
    `∃ r > 0, S_Eb(r, η) > 2`, and `σ^2 ≥ 24 L J^2` guarantees `η > 5 / 6 > 2 (√2 - 1)` and
    strictly positive Garg-Mermin unconditioned CHSH violation `S_GM(η) > 2`, contrasted against
@@ -75,7 +86,9 @@ without hand-inserted waveguides:
    inside a `d_link`-dimensional quantum link, sharply separating `0`-link bare `U` (`d_link = 1`,
    `C_max = 0`), spin-1/2 `SU(2)` quantum links (`d_link = 4`, `C_2 = 3/4`) and finite `Q_8`
    regular links (`|Q_8| = 8 = 1 + 1 + 1 + 1 + 2^2`), and infinite-dimensional continuum
-   Kogut-Susskind `L^2(SU(2))` Yang-Mills (`∀ M, ∃ twoJ, M < C_2(twoJ)`).
+   Kogut-Susskind `L^2(SU(2))` Yang-Mills (`∀ M, ∃ twoJ, M < C_2(twoJ)`), while explicitly noting
+   that full multi-hop dynamical `SU(2)`/`Q_8` gauge-QCA Bell propagation without pre-existing
+   flux-tube geometry also remains an open Tier-C frontier.
 
 Zero unproved placeholders, zero custom postulates, zero kernel-bypass tactics, zero classical-open
 imports.
@@ -231,7 +244,7 @@ private def dqlPauli4Int (k : Fin 6) (i j : Fin 4) : ℤ × ℤ :=
   | 5, 3, 3 => (-1, 0)
   | _, _, _ => (0, 0)
 
-/-- Integer table for the unitary rishon-exchange link operator `U_link |a, b⟩ = |b, a⟩`. -/
+/-- Integer table for the unitary rishon-exchange intertwining operator `P_swap |a, b⟩ = |b, a⟩`. -/
 private def dqlSwap4Int (i j : Fin 4) : ℤ × ℤ :=
   match i.val, j.val with
   | 0, 0 => (1, 0)
@@ -248,7 +261,8 @@ noncomputable def dqlLeft (a : Fin 3) : Matrix (Fin 4) (Fin 4) ℂ :=
 noncomputable def dqlRight (a : Fin 3) : Matrix (Fin 4) (Fin 4) ℂ :=
   dqlMat4FromInt (dqlPauli4Int ⟨a.val + 3, by omega⟩) (1 / 2)
 
-/-- Unitary gauge-covariant rishon-exchange link matrix `U_link` intertwining `L^a` and `R^a`. -/
+/-- Unitary rishon-exchange intertwining operator `P_swap` mapping `L^a` to `R^a` (distinct from
+    the 5-dimensional `j ∈ {0, 1/2}` parallel transporter `U_{αβ}` in the companion Rust engine). -/
 noncomputable def dqlLinkSwap : Matrix (Fin 4) (Fin 4) ℂ :=
   dqlMat4FromInt dqlSwap4Int 1
 
@@ -333,16 +347,16 @@ private theorem dql_total_casimir_int :
 /-- Headline Theorem 1 (`SU(2)_L x SU(2)_R` Spin-1/2 Rishon Quantum-Link Algebra & Covariance):
     Over `Matrix (Fin 4) (Fin 4) ℂ`, the explicit Chandrasekharan-Wiese left and right electric
     generators `dqlLeft a` (`L^a = (1/2)(σ^a ⊗ I_2)`), `dqlRight a` (`R^a = (1/2)(I_2 ⊗ σ^a)`),
-    and rishon-exchange link matrix `dqlLinkSwap` satisfy:
+    and rishon-exchange intertwining operator `P_swap` (`dqlLinkSwap`) satisfy:
     1. Exact `su(2)_L` and `su(2)_R` commutation relations `[L^a, L^b] = i ε_{abc} L^c` and
        `[R^a, R^b] = i ε_{abc} R^c`.
     2. Exact left-right mutual commutativity `[L^a, R^b] = 0` for all `a, b : Fin 3`.
     3. Exact Hermiticity `(L^a)ᴴ = L^a` and `(R^a)ᴴ = R^a` for all `a : Fin 3`.
     4. Exact spin-1/2 Casimir identities `L_1^2 + L_2^2 + L_3^2 = (3/4) • 1` and
        `R_1^2 + R_2^2 + R_3^2 = (3/4) • 1`.
-    5. Exact unitarity and Hermiticity of `dqlLinkSwap`, left-right intertwining covariance
-       `U_link L^a U_linkᴴ = R^a`, and the exact singlet/triplet total-flux Casimir identity
-       `(L_1 + R_1)^2 + (L_2 + R_2)^2 + (L_3 + R_3)^2 = 1 + U_link`. -/
+    5. Exact unitarity and Hermiticity of `P_swap`, left-right intertwining covariance
+       `P_swap L^a P_swapᴴ = R^a`, and the exact singlet/triplet total-flux Casimir identity
+       `(L_1 + R_1)^2 + (L_2 + R_2)^2 + (L_3 + R_3)^2 = 1 + P_swap`. -/
 theorem thm_dql_su2_rishon_algebra_and_covariance :
     ((dqlLeft 0 * dqlLeft 1 - dqlLeft 1 * dqlLeft 0 = Complex.I • dqlLeft 2) ∧
      (dqlLeft 1 * dqlLeft 2 - dqlLeft 2 * dqlLeft 1 = Complex.I • dqlLeft 0) ∧
@@ -681,10 +695,11 @@ theorem thm_dql_nonabelian_q8_gauss_covariance :
   exact ⟨hNonAb, dqlQ8Mat_mul, fun g => ⟨dqlQ8Mat_unit_left g, dqlQ8Mat_unit_right g⟩,
     hPlaq, hCov, hBad⟩
 
-/-! ## Section 3: Dynamical Matter-to-Gauge Backreaction and Bare-`U` Line-Parity Lift -/
+/-! ## Section 3: Minimal Abelian `U(1)` Matter-to-Gauge Backreaction Kernel and Gauss Separation -/
 
-/-- Full 4-state matter+link Gauss-law operator `G = Q_u + E_link = diag(1, 1, 2, 0)` on the
-    basis `{|u, E=0⟩, |v, E=1⟩, |u, E=1⟩, |v, E=0⟩}`. -/
+/-- Full 4-state Abelian `U(1)` matter+link Gauss-law operator `G = Q_u + E_link = diag(1, 1, 2, 0)`
+    on `{|u, E=0⟩, |v, E=1⟩, |u, E=1⟩, |v, E=0⟩}`. Full non-Abelian `SU(2)` 20d, 125d, and 21d
+    singlet QCA dynamics are verified in the companion Rust engine. -/
 noncomputable def dqlGaussOp : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -711,8 +726,8 @@ noncomputable def dqlMatterParity : Matrix (Fin 4) (Fin 4) ℂ :=
     | 3, 3 => 1
     | _, _ => 0
 
-/-- Exact unitary dynamical matter-link hopping split-step `U_hop(θ)` acting on the `G = 1`
-    Gauss-invariant sector `{|u, E=0⟩, |v, E=1⟩}`. -/
+/-- Exact unitary Abelian `U(1)` dynamical matter-link hopping split-step `U_hop(θ)` acting on the
+    `G = 1` Gauss-invariant sector `{|u, E=0⟩, |v, E=1⟩}`. -/
 noncomputable def dqlHopUnitary (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -725,7 +740,8 @@ noncomputable def dqlHopUnitary (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
     | _, _ => 0
 
 /-- Static background-field negative-control hopping `U_static(θ)` acting only on matter within
-    fixed `E = 0` (`{|u, E=0⟩, |v, E=0⟩}`), producing zero electric-flux backreaction. -/
+    fixed `E = 0` (`{|u, E=0⟩, |v, E=0⟩}`), producing zero electric-flux backreaction and violating
+    the joint matter+link Gauss law `G = Q_u + E_link`. -/
 noncomputable def dqlStaticUnitary (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -741,20 +757,23 @@ noncomputable def dqlStaticUnitary (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
 noncomputable def dqlFluxProb (U : Matrix (Fin 4) (Fin 4) ℂ) : ℝ :=
   Complex.normSq (U 1 0) + Complex.normSq (U 2 0)
 
-/-- Headline Theorem 3 (Matter-to-Gauge Electric-Flux Backreaction and Parity Lift):
+/-- Headline Theorem 3 (Minimal Abelian `U(1)` Matter-to-Gauge Backreaction & Gauss Separation):
     1. Exact unitarity `(dqlHopUnitary θ)ᴴ * dqlHopUnitary θ = 1` and
        `dqlHopUnitary θ * (dqlHopUnitary θ)ᴴ = 1` for all `θ : ℝ`.
-    2. Exact non-trivial Gauss-law conservation `dqlGaussOp * dqlHopUnitary θ = dqlHopUnitary θ * dqlGaussOp`
+    2. Exact non-trivial joint Gauss-law conservation
+       `dqlGaussOp * dqlHopUnitary θ = dqlHopUnitary θ * dqlGaussOp`
        (with non-scalar `dqlGaussOp 2 2 ≠ dqlGaussOp 0 0`).
     3. Strict nonzero matter-to-gauge electric-flux backreaction from `|u, E=0⟩`:
        `dqlFluxProb (dqlHopUnitary θ) = Real.sin θ ^ 2`, strictly `> 0` whenever `Real.sin θ ≠ 0`,
-       and exact `dqlFluxProb (dqlHopUnitary (Real.pi / 4)) = 1 / 2 > 0`, contrasted against
-       static background-field hopping where `[dqlStaticUnitary θ, dqlElecProj] = 0` and
-       `dqlFluxProb (dqlStaticUnitary θ) = 0` identically for all `θ : ℝ`.
-    4. Lifting of the bare-`U` matter-only line-parity lock: whenever `Real.sin θ ≠ 0`,
-       `dqlHopUnitary θ` breaks matter-only parity (`dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ`)
-       while strictly conserving joint Gauss charge `G = Q_u + E_link`, transferring matter from
-       `u` to `v` with link-assisted probability `Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 > 0`. -/
+       and exact `dqlFluxProb (dqlHopUnitary (Real.pi / 4)) = 1 / 2 > 0`, contrasted sharply against
+       static background-field hopping `dqlStaticUnitary θ` which BOTH yields zero backreaction
+       (`[dqlStaticUnitary θ, dqlElecProj] = 0`, `dqlFluxProb (dqlStaticUnitary θ) = 0`) AND
+       strictly violates the joint matter+link Gauss law
+       (`dqlGaussOp * dqlStaticUnitary θ ≠ dqlStaticUnitary θ * dqlGaussOp` whenever `sin θ ≠ 0`).
+    4. Matter-only parity is not conserved separately once dynamical link charge changes: whenever
+       `Real.sin θ ≠ 0`, `dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ`
+       while joint Gauss charge `G = Q_u + E_link` remains strictly conserved, transferring matter
+       from `u` to `v` with link-assisted probability `Real.sin θ ^ 2 > 0`. -/
 theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
     (∀ θ : ℝ, (dqlHopUnitary θ)ᴴ * dqlHopUnitary θ = 1 ∧ dqlHopUnitary θ * (dqlHopUnitary θ)ᴴ = 1) ∧
     (dqlGaussOp 2 2 ≠ dqlGaussOp 0 0 ∧
@@ -764,7 +783,9 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
      (dqlFluxProb (dqlHopUnitary (Real.pi / 4)) = 1 / 2 ∧
        0 < dqlFluxProb (dqlHopUnitary (Real.pi / 4))) ∧
      (∀ θ : ℝ, dqlStaticUnitary θ * dqlElecProj = dqlElecProj * dqlStaticUnitary θ ∧
-       dqlFluxProb (dqlStaticUnitary θ) = 0)) ∧
+       dqlFluxProb (dqlStaticUnitary θ) = 0) ∧
+     (∀ θ : ℝ, Real.sin θ ≠ 0 →
+       dqlGaussOp * dqlStaticUnitary θ ≠ dqlStaticUnitary θ * dqlGaussOp)) ∧
     (∀ θ : ℝ, Real.sin θ ≠ 0 →
       dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ ∧
       Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 ∧
@@ -776,18 +797,16 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
     constructor
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_four]
-      fin_cases i <;> fin_cases j <;>
-        (apply Complex.ext <;>
-          simp [dqlHopUnitary, Matrix.conjTranspose_apply,
-            -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
-          nlinarith [hsc])
+      fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+        simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+          -Complex.ofReal_cos, -Complex.ofReal_sin]
+      all_goals nlinarith [hsc]
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_four]
-      fin_cases i <;> fin_cases j <;>
-        (apply Complex.ext <;>
-          simp [dqlHopUnitary, Matrix.conjTranspose_apply,
-            -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
-          nlinarith [hsc])
+      fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+        simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+          -Complex.ofReal_cos, -Complex.ofReal_sin]
+      all_goals nlinarith [hsc]
   have hGaussNonScalar : dqlGaussOp 2 2 ≠ dqlGaussOp 0 0 := by
     simp [dqlGaussOp]
   have hGaussComm : ∀ θ : ℝ, dqlGaussOp * dqlHopUnitary θ = dqlHopUnitary θ * dqlGaussOp := by
@@ -822,6 +841,13 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
       rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four]
       fin_cases i <;> fin_cases j <;> simp [dqlStaticUnitary, dqlElecProj]
     · simp [dqlFluxProb, dqlStaticUnitary]
+  have hStaticBreaksGauss : ∀ θ : ℝ, Real.sin θ ≠ 0 →
+      dqlGaussOp * dqlStaticUnitary θ ≠ dqlStaticUnitary θ * dqlGaussOp := by
+    intro θ hSin hEq
+    have h03 := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ => (M 0 3).im) hEq
+    rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four] at h03
+    simp [dqlGaussOp, dqlStaticUnitary, -Complex.ofReal_sin] at h03
+    exact hSin (by linarith)
   have hParityLift : ∀ θ : ℝ, Real.sin θ ≠ 0 →
       dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ ∧
       Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 ∧
@@ -836,17 +862,17 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
       exact hSin (by linarith)
     exact ⟨hBreak, hEntry10, by rw [hEntry10]; positivity⟩
   refine ⟨hUnit, ⟨hGaussNonScalar, hGaussComm⟩, ?_, hParityLift⟩
-  refine ⟨hFluxEq, ?_, ?_, hStatic⟩
+  refine ⟨hFluxEq, ?_, ?_, hStatic, hStaticBreaksGauss⟩
   · intro θ hSin
     rw [hFluxEq θ]
     positivity
   · rw [hFluxEq (Real.pi / 4), hSinPi4Sq]
     exact ⟨rfl, by norm_num⟩
 
-/-! ## Section 4: Dynamical Electric-Flux Confinement Bound (Off-Resonant Transverse Branching) -/
+/-! ## Section 4: Exact Unitary Time Evolution and Off-Resonant Transverse-Branching Confinement -/
 
 /-- Exact `2 x 2` transverse-branching Hamiltonian `H(J, σ) = [[0, J], [J, σ]]` coupling the
-    flux-tube mode to an off-tube branch penalized by dynamical electric-flux string tension `σ`. -/
+    flux-tube mode to an off-tube branch penalized by electric-string detuning `σ`. -/
 def dqlBranchH (J σ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -855,16 +881,138 @@ def dqlBranchH (J σ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     | 1, 0 => J
     | _, _ => σ
 
+/-- Complex embedding of `dqlBranchH J σ` into `Matrix (Fin 2) (Fin 2) ℂ`. -/
+noncomputable def dqlBranchHC (J σ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  Matrix.of fun i j => (dqlBranchH J σ i j : ℂ)
+
+/-- Exact Rabi oscillation frequency `Ω(J, σ) = √(σ^2 + 4 J^2)` of `dqlBranchH J σ`. -/
+noncomputable def dqlBranchOmega (J σ : ℝ) : ℝ :=
+  Real.sqrt (σ ^ 2 + 4 * J ^ 2)
+
+/-- Unit-modulus complex phase `exp(i φ) = cos φ + i sin φ`. -/
+noncomputable def dqlPhaseC (φ : ℝ) : ℂ :=
+  (Real.cos φ : ℂ) + (Real.sin φ : ℂ) * Complex.I
+
+/-- Generic `SU(2)` Rodrigues matrix `M(c, s, a, b) = [[c + i a s, -i b s], [-i b s, c - i a s]]`. -/
+private noncomputable def dqlRodriguesSU2 (c s a b : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => (c : ℂ) + ((a * s : ℝ) : ℂ) * Complex.I
+    | 0, 1 => -((b * s : ℝ) : ℂ) * Complex.I
+    | 1, 0 => -((b * s : ℝ) : ℂ) * Complex.I
+    | _, _ => (c : ℂ) - ((a * s : ℝ) : ℂ) * Complex.I
+
+/-- Exact `2 x 2` unitary time-evolution operator
+    `U(J, σ, t) = exp(-i t H(J, σ)) = exp(-i t σ / 2) [cos(Ω t / 2) I - i (sin(Ω t / 2) / Ω) (2 H - σ I)]`
+    for `H(J, σ) = [[0, J], [J, σ]]` and `Ω = dqlBranchOmega J σ`. -/
+noncomputable def dqlBranchUnitary (J σ t : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  dqlPhaseC (-t * σ / 2) •
+    dqlRodriguesSU2 (Real.cos (dqlBranchOmega J σ * t / 2))
+      (Real.sin (dqlBranchOmega J σ * t / 2))
+      (σ / dqlBranchOmega J σ) (2 * J / dqlBranchOmega J σ)
+
 /-- Exact maximum Rabi transverse-branching leakage probability
     `p_leak(J, σ) = 4 J^2 / (σ^2 + 4 J^2)` for `H(J, σ) = [[0, J], [J, σ]]`. -/
 noncomputable def dqlRabiLeakMax (J σ : ℝ) : ℝ :=
   4 * J ^ 2 / (σ ^ 2 + 4 * J ^ 2)
 
-/-- Headline Theorem 4 (Dynamical Flux-Tube Confinement Bound):
+private theorem dqlPhaseC_zero : dqlPhaseC 0 = 1 := by
+  apply Complex.ext <;> simp [dqlPhaseC]
+
+private theorem dqlPhaseC_normSq (φ : ℝ) : Complex.normSq (dqlPhaseC φ) = 1 := by
+  rw [dqlPhaseC, Complex.normSq_apply]
+  simp [-Complex.ofReal_cos, -Complex.ofReal_sin]
+  nlinarith [Real.cos_sq_add_sin_sq φ]
+
+private theorem dqlPhaseC_conj_mul (φ : ℝ) : star (dqlPhaseC φ) * dqlPhaseC φ = 1 := by
+  rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, dqlPhaseC_normSq, Complex.ofReal_one]
+
+private theorem dqlPhaseC_mul_conj (φ : ℝ) : dqlPhaseC φ * star (dqlPhaseC φ) = 1 := by
+  rw [mul_comm, dqlPhaseC_conj_mul]
+
+private theorem dqlPhaseC_add (φ₁ φ₂ : ℝ) :
+    dqlPhaseC (φ₁ + φ₂) = dqlPhaseC φ₁ * dqlPhaseC φ₂ := by
+  apply Complex.ext
+  · simp [dqlPhaseC, -Complex.ofReal_cos, -Complex.ofReal_sin]
+    linear_combination Real.cos_add φ₁ φ₂
+  · simp [dqlPhaseC, -Complex.ofReal_cos, -Complex.ofReal_sin]
+    linear_combination Real.sin_add φ₁ φ₂
+
+private theorem dql_normSq_neg_mul_I (r : ℝ) :
+    Complex.normSq (-(r : ℂ) * Complex.I) = r ^ 2 := by
+  rw [Complex.normSq_apply]
+  simp
+  ring
+
+private theorem dqlRodriguesSU2_entry_10 (c s a b : ℝ) :
+    dqlRodriguesSU2 c s a b 1 0 = -((b * s : ℝ) : ℂ) * Complex.I := by
+  simp [dqlRodriguesSU2]
+
+private theorem dqlRodriguesSU2_conjTranspose (c s a b : ℝ) :
+    (dqlRodriguesSU2 c s a b)ᴴ = dqlRodriguesSU2 c (-s) a b := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [dqlRodriguesSU2, Matrix.conjTranspose_apply]
+
+private theorem dqlRodriguesSU2_mul (c1 s1 c2 s2 a b : ℝ) (hab : a ^ 2 + b ^ 2 = 1) :
+    dqlRodriguesSU2 c1 s1 a b * dqlRodriguesSU2 c2 s2 a b =
+      dqlRodriguesSU2 (c1 * c2 - s1 * s2) (s1 * c2 + c1 * s2) a b := by
+  have habC : (a : ℂ) ^ 2 + (b : ℂ) ^ 2 = 1 := by exact_mod_cast hab
+  ext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j
+  · simp [dqlRodriguesSU2]
+    linear_combination (s1 : ℂ) * (s2 : ℂ) * ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) * Complex.I_sq -
+      (s1 : ℂ) * (s2 : ℂ) * habC
+  · simp [dqlRodriguesSU2]
+    ring
+  · simp [dqlRodriguesSU2]
+    ring
+  · simp [dqlRodriguesSU2]
+    linear_combination (s1 : ℂ) * (s2 : ℂ) * ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) * Complex.I_sq -
+      (s1 : ℂ) * (s2 : ℂ) * habC
+
+private theorem dqlRodriguesSU2_unitary (c s a b : ℝ)
+    (hcs : c ^ 2 + s ^ 2 = 1) (hab : a ^ 2 + b ^ 2 = 1) :
+    (dqlRodriguesSU2 c s a b)ᴴ * dqlRodriguesSU2 c s a b = 1 ∧
+    dqlRodriguesSU2 c s a b * (dqlRodriguesSU2 c s a b)ᴴ = 1 := by
+  have hId : dqlRodriguesSU2 1 0 a b = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [dqlRodriguesSU2]
+  constructor
+  · rw [dqlRodriguesSU2_conjTranspose, dqlRodriguesSU2_mul _ _ _ _ _ _ hab]
+    have h1 : c * c - -s * s = 1 := by linear_combination hcs
+    have h2 : -s * c + c * s = 0 := by ring
+    rw [h1, h2, hId]
+  · rw [dqlRodriguesSU2_conjTranspose, dqlRodriguesSU2_mul _ _ _ _ _ _ hab]
+    have h1 : c * c - s * -s = 1 := by linear_combination hcs
+    have h2 : s * c + c * -s = 0 := by ring
+    rw [h1, h2, hId]
+
+private theorem dqlRodriguesSU2_comm_H (J σ c s a b : ℝ) (hrel : 2 * J * a = σ * b) :
+    dqlBranchHC J σ * dqlRodriguesSU2 c s a b = dqlRodriguesSU2 c s a b * dqlBranchHC J σ := by
+  have hrelC : (2 : ℂ) * (J : ℂ) * (a : ℂ) = (σ : ℂ) * (b : ℂ) := by exact_mod_cast hrel
+  ext i j
+  rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j
+  · simp [dqlBranchHC, dqlBranchH, dqlRodriguesSU2]
+    ring
+  · simp [dqlBranchHC, dqlBranchH, dqlRodriguesSU2]
+    linear_combination -(s : ℂ) * Complex.I * hrelC
+  · simp [dqlBranchHC, dqlBranchH, dqlRodriguesSU2]
+    linear_combination (s : ℂ) * Complex.I * hrelC
+  · simp [dqlBranchHC, dqlBranchH, dqlRodriguesSU2]
+    ring
+
+/-- Headline Theorem 4 (Exact Unitary Time-Evolution & Off-Resonant Transverse Confinement Bound):
     1. Exact matrix Cayley-Hamilton identity `H^2 - σ H - J^2 I = 0`, trace `Tr(H) = σ`, and
-       exact eigen-splitting `(λ_+ - λ_-)^2 = σ^2 + 4 J^2` for `λ_± = (σ ± √(σ^2 + 4 J^2)) / 2`.
-    2. Exact time-dependent Rabi envelope: for all `J > 0, σ ≥ 0, t : ℝ`,
-       `0 ≤ p_leak(J, σ) sin² t ≤ p_leak(J, σ)`, attained at `t = π / 2`.
+       exact eigen-splitting `(λ_+ - λ_-)^2 = σ^2 + 4 J^2` for `λ_± = (σ ± Ω) / 2`.
+    2. Exact `2 x 2` complex unitary time evolution `U(t) = dqlBranchUnitary J σ t` generated by
+       `dqlBranchHC J σ`: for all `J > 0, σ ≥ 0` and all `t, t₁, t₂ : ℝ`, proves
+       `U(t)ᴴ * U(t) = 1`, `U(t) * U(t)ᴴ = 1`, `U(0) = 1`, `U(t₁ + t₂) = U(t₁) * U(t₂)`,
+       `H_ℂ * U(t) = U(t) * H_ℂ`, exact transition probability
+       `Complex.normSq (U(t) 1 0) = dqlRabiLeakMax J σ * Real.sin (Ω * t / 2) ^ 2 ≤ dqlRabiLeakMax J σ`,
+       and exact peak attainment `Complex.normSq (U(π / Ω) 1 0) = dqlRabiLeakMax J σ`.
     3. Strict confinement and quadratic suppression: for all `J > 0, σ > 0`,
        `0 < p_leak(J, σ) < 1` and `p_leak(J, σ) ≤ 4 (J / σ)^2`.
     4. Strict monotonicity in string tension: `0 ≤ σ₁ < σ₂ → p_leak(J, σ₂) < p_leak(J, σ₁)`.
@@ -876,14 +1024,23 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
       dqlBranchH J σ * dqlBranchH J σ - σ • dqlBranchH J σ -
         (J ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) = 0 ∧
       Matrix.trace (dqlBranchH J σ) = σ ∧
-      let Ω := Real.sqrt (σ ^ 2 + 4 * J ^ 2)
+      let Ω := dqlBranchOmega J σ
       let lamP := (σ + Ω) / 2
       let lamM := (σ - Ω) / 2
       lamP + lamM = σ ∧ lamP * lamM = -(J ^ 2) ∧ (lamP - lamM) ^ 2 = σ ^ 2 + 4 * J ^ 2) ∧
-    (∀ J σ t : ℝ, 0 < J → 0 ≤ σ →
-      0 ≤ dqlRabiLeakMax J σ * Real.sin t ^ 2 ∧
-      dqlRabiLeakMax J σ * Real.sin t ^ 2 ≤ dqlRabiLeakMax J σ ∧
-      dqlRabiLeakMax J σ * Real.sin (Real.pi / 2) ^ 2 = dqlRabiLeakMax J σ) ∧
+    (∀ J σ : ℝ, 0 < J → 0 ≤ σ →
+      dqlBranchUnitary J σ 0 = 1 ∧
+      (∀ t₁ t₂ : ℝ, dqlBranchUnitary J σ (t₁ + t₂) =
+        dqlBranchUnitary J σ t₁ * dqlBranchUnitary J σ t₂) ∧
+      (∀ t : ℝ,
+        (dqlBranchUnitary J σ t)ᴴ * dqlBranchUnitary J σ t = 1 ∧
+        dqlBranchUnitary J σ t * (dqlBranchUnitary J σ t)ᴴ = 1 ∧
+        dqlBranchHC J σ * dqlBranchUnitary J σ t = dqlBranchUnitary J σ t * dqlBranchHC J σ ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) =
+          dqlRabiLeakMax J σ * Real.sin (dqlBranchOmega J σ * t / 2) ^ 2 ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) ≤ dqlRabiLeakMax J σ) ∧
+      Complex.normSq (dqlBranchUnitary J σ (Real.pi / dqlBranchOmega J σ) 1 0) =
+        dqlRabiLeakMax J σ) ∧
     (∀ J σ : ℝ, 0 < J → 0 < σ →
       0 < dqlRabiLeakMax J σ ∧
       dqlRabiLeakMax J σ < 1 ∧
@@ -899,7 +1056,7 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
       dqlBranchH J σ * dqlBranchH J σ - σ • dqlBranchH J σ -
         (J ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) = 0 ∧
       Matrix.trace (dqlBranchH J σ) = σ ∧
-      let Ω := Real.sqrt (σ ^ 2 + 4 * J ^ 2)
+      let Ω := dqlBranchOmega J σ
       let lamP := (σ + Ω) / 2
       let lamM := (σ - Ω) / 2
       lamP + lamM = σ ∧ lamP * lamM = -(J ^ 2) ∧ (lamP - lamM) ^ 2 = σ ^ 2 + 4 * J ^ 2 := by
@@ -913,25 +1070,98 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
     have hTr : Matrix.trace (dqlBranchH J σ) = σ := by
       simp [Matrix.trace, Matrix.diag, Fin.sum_univ_two, dqlBranchH]
     have hNonneg : 0 ≤ σ ^ 2 + 4 * J ^ 2 := by positivity
-    have hSq : Real.sqrt (σ ^ 2 + 4 * J ^ 2) ^ 2 = σ ^ 2 + 4 * J ^ 2 := Real.sq_sqrt hNonneg
+    have hSq : dqlBranchOmega J σ ^ 2 = σ ^ 2 + 4 * J ^ 2 := Real.sq_sqrt hNonneg
     refine ⟨hCH, hTr, by ring, ?_, ?_⟩
     · linear_combination -(1 / 4 : ℝ) * hSq
     · linear_combination hSq
-  have hTime : ∀ J σ t : ℝ, 0 < J → 0 ≤ σ →
-      0 ≤ dqlRabiLeakMax J σ * Real.sin t ^ 2 ∧
-      dqlRabiLeakMax J σ * Real.sin t ^ 2 ≤ dqlRabiLeakMax J σ ∧
-      dqlRabiLeakMax J σ * Real.sin (Real.pi / 2) ^ 2 = dqlRabiLeakMax J σ := by
-    intro J σ t hJ _hσ
-    have hMaxNonneg : 0 ≤ dqlRabiLeakMax J σ := by
+  have hEvol : ∀ J σ : ℝ, 0 < J → 0 ≤ σ →
+      dqlBranchUnitary J σ 0 = 1 ∧
+      (∀ t₁ t₂ : ℝ, dqlBranchUnitary J σ (t₁ + t₂) =
+        dqlBranchUnitary J σ t₁ * dqlBranchUnitary J σ t₂) ∧
+      (∀ t : ℝ,
+        (dqlBranchUnitary J σ t)ᴴ * dqlBranchUnitary J σ t = 1 ∧
+        dqlBranchUnitary J σ t * (dqlBranchUnitary J σ t)ᴴ = 1 ∧
+        dqlBranchHC J σ * dqlBranchUnitary J σ t = dqlBranchUnitary J σ t * dqlBranchHC J σ ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) =
+          dqlRabiLeakMax J σ * Real.sin (dqlBranchOmega J σ * t / 2) ^ 2 ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) ≤ dqlRabiLeakMax J σ) ∧
+      Complex.normSq (dqlBranchUnitary J σ (Real.pi / dqlBranchOmega J σ) 1 0) =
+        dqlRabiLeakMax J σ := by
+    intro J σ hJ _hσ
+    have hDenPos : 0 < σ ^ 2 + 4 * J ^ 2 := by positivity
+    have hOmPos : 0 < dqlBranchOmega J σ := Real.sqrt_pos.mpr hDenPos
+    have hOmSq : dqlBranchOmega J σ ^ 2 = σ ^ 2 + 4 * J ^ 2 := Real.sq_sqrt (le_of_lt hDenPos)
+    have hab : (σ / dqlBranchOmega J σ) ^ 2 + (2 * J / dqlBranchOmega J σ) ^ 2 = 1 := by
+      rw [div_pow, div_pow, ← add_div, div_eq_iff (ne_of_gt (sq_pos_of_pos hOmPos))]
+      linear_combination -hOmSq
+    have hrel : 2 * J * (σ / dqlBranchOmega J σ) = σ * (2 * J / dqlBranchOmega J σ) := by ring
+    have hAtZero : dqlBranchUnitary J σ 0 = 1 := by
+      simp [dqlBranchUnitary, dqlPhaseC_zero]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [dqlRodriguesSU2]
+    have hGroup : ∀ t₁ t₂ : ℝ,
+        dqlBranchUnitary J σ (t₁ + t₂) = dqlBranchUnitary J σ t₁ * dqlBranchUnitary J σ t₂ := by
+      intro t₁ t₂
+      unfold dqlBranchUnitary
+      have hPhi : -(t₁ + t₂) * σ / 2 = -t₁ * σ / 2 + -t₂ * σ / 2 := by ring
+      have hArg : dqlBranchOmega J σ * (t₁ + t₂) / 2 =
+          dqlBranchOmega J σ * t₁ / 2 + dqlBranchOmega J σ * t₂ / 2 := by ring
+      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+        dqlRodriguesSU2_mul _ _ _ _ _ _ hab,
+        ← dqlPhaseC_add, ← Real.cos_add, ← Real.sin_add, ← hPhi, ← hArg]
+    have hProb : ∀ t : ℝ,
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) =
+          dqlRabiLeakMax J σ * Real.sin (dqlBranchOmega J σ * t / 2) ^ 2 := by
+      intro t
+      rw [dqlBranchUnitary, Matrix.smul_apply, smul_eq_mul, dqlRodriguesSU2_entry_10,
+        Complex.normSq_mul, dqlPhaseC_normSq, one_mul, dql_normSq_neg_mul_I]
       unfold dqlRabiLeakMax
-      exact div_nonneg (by positivity) (by positivity)
-    have hSinSqLe : Real.sin t ^ 2 ≤ 1 := by
-      have hsc := Real.cos_sq_add_sin_sq t
-      nlinarith [sq_nonneg (Real.cos t)]
-    refine ⟨mul_nonneg hMaxNonneg (sq_nonneg _), ?_, ?_⟩
-    · nlinarith
-    · rw [Real.sin_pi_div_two]
+      rw [← hOmSq, mul_pow, div_pow]
       ring
+    have hAllT : ∀ t : ℝ,
+        (dqlBranchUnitary J σ t)ᴴ * dqlBranchUnitary J σ t = 1 ∧
+        dqlBranchUnitary J σ t * (dqlBranchUnitary J σ t)ᴴ = 1 ∧
+        dqlBranchHC J σ * dqlBranchUnitary J σ t = dqlBranchUnitary J σ t * dqlBranchHC J σ ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) =
+          dqlRabiLeakMax J σ * Real.sin (dqlBranchOmega J σ * t / 2) ^ 2 ∧
+        Complex.normSq (dqlBranchUnitary J σ t 1 0) ≤ dqlRabiLeakMax J σ := by
+      intro t
+      have hRodUnit := dqlRodriguesSU2_unitary (Real.cos (dqlBranchOmega J σ * t / 2))
+        (Real.sin (dqlBranchOmega J σ * t / 2)) (σ / dqlBranchOmega J σ) (2 * J / dqlBranchOmega J σ)
+        (Real.cos_sq_add_sin_sq _) hab
+      have hRodComm := dqlRodriguesSU2_comm_H J σ (Real.cos (dqlBranchOmega J σ * t / 2))
+        (Real.sin (dqlBranchOmega J σ * t / 2)) (σ / dqlBranchOmega J σ) (2 * J / dqlBranchOmega J σ)
+        hrel
+      have hUnitL : (dqlBranchUnitary J σ t)ᴴ * dqlBranchUnitary J σ t = 1 := by
+        unfold dqlBranchUnitary
+        rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+          dqlPhaseC_conj_mul, one_smul, hRodUnit.1]
+      have hUnitR : dqlBranchUnitary J σ t * (dqlBranchUnitary J σ t)ᴴ = 1 := by
+        unfold dqlBranchUnitary
+        rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+          dqlPhaseC_mul_conj, one_smul, hRodUnit.2]
+      have hCommH : dqlBranchHC J σ * dqlBranchUnitary J σ t =
+          dqlBranchUnitary J σ t * dqlBranchHC J σ := by
+        unfold dqlBranchUnitary
+        rw [Matrix.mul_smul, Matrix.smul_mul, hRodComm]
+      have hLe : Complex.normSq (dqlBranchUnitary J σ t 1 0) ≤ dqlRabiLeakMax J σ := by
+        rw [hProb t]
+        have hMaxNonneg : 0 ≤ dqlRabiLeakMax J σ := by
+          unfold dqlRabiLeakMax
+          exact div_nonneg (by positivity) (by positivity)
+        have hSinSqLe : Real.sin (dqlBranchOmega J σ * t / 2) ^ 2 ≤ 1 := by
+          have hsc := Real.cos_sq_add_sin_sq (dqlBranchOmega J σ * t / 2)
+          nlinarith [sq_nonneg (Real.cos (dqlBranchOmega J σ * t / 2))]
+        nlinarith
+      exact ⟨hUnitL, hUnitR, hCommH, hProb t, hLe⟩
+    have hAtPi : Complex.normSq (dqlBranchUnitary J σ (Real.pi / dqlBranchOmega J σ) 1 0) =
+        dqlRabiLeakMax J σ := by
+      rw [hProb (Real.pi / dqlBranchOmega J σ)]
+      have hPiArg : dqlBranchOmega J σ * (Real.pi / dqlBranchOmega J σ) / 2 = Real.pi / 2 := by
+        rw [mul_div_cancel₀ Real.pi (ne_of_gt hOmPos)]
+      rw [hPiArg, Real.sin_pi_div_two]
+      ring
+    exact ⟨hAtZero, hGroup, hAllT, hAtPi⟩
   have hBounds : ∀ J σ : ℝ, 0 < J → 0 < σ →
       0 < dqlRabiLeakMax J σ ∧
       dqlRabiLeakMax J σ < 1 ∧
@@ -997,12 +1227,13 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
       rw [div_le_iff₀ hDenPos]
       nlinarith
     exact ⟨hLeHalf, by linarith⟩
-  exact ⟨hSpec, hTime, hBounds, hMono, hOnePct, hSep⟩
+  exact ⟨hSpec, hEvol, hBounds, hMono, hOnePct, hSep⟩
 
-/-! ## Section 5: Emergent Flux-Tube Confinement Clearing Eberhard and Garg-Mermin Thresholds -/
+/-! ## Section 5: Effective Pre-Existing Flux-Tube Detuning Channel Clearing Eberhard and Garg-Mermin -/
 
-/-- Exact `L`-hop dynamical flux-tube survival efficiency
-    `η(J, σ, L) = (1 - p_leak(J, σ))^L` with zero hand-inserted waveguides. -/
+/-- Exact `L`-hop survival efficiency `η(J, σ, L) = (1 - p_leak(J, σ))^L` for an effective
+    pre-existing 1D electric flux-tube detuning channel whose transverse off-tube branching penalty
+    `σ = g^2 C_2` arises from electric-string creation energy. -/
 noncomputable def dqlTubeEta (J σ : ℝ) (L : ℕ) : ℝ :=
   (1 - dqlRabiLeakMax J σ) ^ L
 
@@ -1024,8 +1255,10 @@ private theorem dql_half_pow_le_one : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1
       rw [pow_succ]
       nlinarith
 
-/-- Headline Theorem 5 (Emergent Dynamical Flux-Tube Confinement Clearing Eberhard & Garg-Mermin):
-    Without any hand-inserted classical waveguide, the `L`-hop dynamical flux-tube survival
+/-- Headline Theorem 5 (Effective Pre-Existing Flux-Tube Detuning Channel Clearing Eberhard & Garg-Mermin):
+    For an effective pre-existing 1D electric flux-tube channel whose transverse off-tube branching
+    incurs detuning penalty `σ = g^2 C_2` (with full multi-hop dynamical gauge-QCA Bell propagation
+    without pre-existing flux-tube geometry explicitly retained in Tier C), the `L`-hop survival
     efficiency `dqlTubeEta J σ L` satisfies:
     1. Exact closed form `dqlTubeEta J σ L = (σ^2 / (σ^2 + 4 J^2))^L` for all `J > 0`.
     2. Eberhard clearance: for all `L ≥ 1, J > 0` with `σ^2 ≥ 12 L J^2`,
@@ -1192,7 +1425,7 @@ noncomputable def dqlSu2Casimir (twoJ : ℕ) : ℝ :=
 def dqlSu2IrrepBlockDim (twoJ : ℕ) : ℕ :=
   (twoJ + 1) ^ 2
 
-/-- Headline Theorem 6 (Honest Tier-C Finite Quantum-Link vs Continuum Kogut-Susskind Boundary):
+/-- Headline Theorem 6 (Honest Tier-C Continuum Kogut-Susskind & Multi-Hop Dynamical Bell Boundary):
     1. Exact Casimir-dimension identity `C_2(twoJ) = ((twoJ + 1)^2 - 1) / 4`.
     2. Universal finite-dimensional Casimir ceiling: every `SU(2)` irrep block fitting inside a
        finite quantum-link space of dimension `dLink` (`(twoJ + 1)^2 ≤ dLink`) obeys
@@ -1206,7 +1439,8 @@ def dqlSu2IrrepBlockDim (twoJ : ℕ) : ℕ :=
     4. Unbounded continuum Kogut-Susskind `L^2(SU(2))` Yang-Mills tower: for every finite `dLink`,
        there is an excluded higher-spin irrep (`twoJ = dLink`) with `(twoJ + 1)^2 > dLink` and
        `C_2(twoJ) > (dLink - 1) / 4`, and for every real ceiling `M : ℝ`, there exists `twoJ : ℕ`
-       with `M < C_2(twoJ)`. -/
+       with `M < C_2(twoJ)`. Full multi-hop dynamical `SU(2)`/`Q_8` gauge-QCA Bell propagation
+       without pre-existing flux-tube geometry likewise remains an open Tier-C frontier. -/
 theorem thm_dql_tier_c_continuum_ks_boundary :
     (∀ twoJ : ℕ, dqlSu2Casimir twoJ = ((dqlSu2IrrepBlockDim twoJ : ℝ) - 1) / 4) ∧
     (∀ dLink twoJ : ℕ, dqlSu2IrrepBlockDim twoJ ≤ dLink →

@@ -1,5 +1,5 @@
 # Multi-arch reproducibility capsule for Vibe Theory (linux/amd64 and linux/arm64).
-# Bakes Node.js 22, pnpm, Rust stable, Lean 4.35.0 (via elan), and prebuilt Mathlib4 oleans.
+# Bakes Node.js 24, pnpm, Rust stable, Lean 4.35.0 (via elan), and prebuilt Mathlib4 oleans.
 
 FROM ubuntu:24.04
 
@@ -28,8 +28,8 @@ RUN apt-get update \
       zstd \
     && rm -rf /var/lib/apt/lists/*
 
-# Node.js 22.x (multi-arch via NodeSource) and pnpm via corepack
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+# Node.js 24.x (multi-arch via NodeSource) and pnpm via corepack
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/* \
     && corepack enable \

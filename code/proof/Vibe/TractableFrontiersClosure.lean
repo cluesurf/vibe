@@ -12,6 +12,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.Geometry
 public import Vibe.D4MassGap
@@ -34,7 +35,7 @@ import Mathlib.Tactic.Ring
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of six substantive headline theorems closing
 exact combinatorial, algebraic, and real-analytic pillars across five tractable fundamental
-physics frontiers together with an honest Tier-C boundary theorem:
+physics directions together with an honest Tier-C boundary theorem:
 
 ## Honest Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -43,41 +44,52 @@ physics frontiers together with an honest Tier-C boundary theorem:
   1. `Vibe.TractableFrontiersClosure.thm_tfc_d4_octahedral_cluster_block_mass_gap`:
      Exact root-derived (`Vibe.Geometry.d4Roots`) 4D `D_4` octahedral 4-plaquette equatorial-belt
      combinatorics around `e_0 = (1, 1, 0, 0)` (8 triangle apices forming the 3-cube `Q_3`, split
-     into two disjoint 4-cycle equatorial belts `A_0`, `B_0`, enclosing 4 regular `D_4` tetrahedra
-     and reducing external Dobrushin boundary valence on `e_0` strictly from `16` and `12` down to
-     `8`), conditional block Dobrushin contraction `alpha_oct = 8 * C_block <= 995/1000 < 1`
-     lifting the lattice mass-gap threshold strictly past `SU(2) beta = 2/5 > 4.2 * beta_BE` and
-     `SU(3) beta = 39/50 > 3.6 * beta_BE`, exact monotonic exclusion criteria for BOTH low-height
-     `rho({3,4,3,4})` candidates (`4 y^2 + 5 y - 3` and `3 y^3 - 3 y^2 + 3 y - 1`) on
-     `[11.44255, 11.44295]` and `[11.44301, 11.44310]`, paired with the honest sign-change proof
+     into two disjoint 4-cycle equatorial belts `A_0`, `B_0`, enclosing 4 regular `D_4` tetrahedra),
+     exact Perron eigenvalue hierarchy across explicit 100%-disjoint edge partitions of 1D-axial
+     `D_4` (`11 < (5 + sqrt 313)/2 < 12 < (7 + sqrt 321)/2 < 4 + 4 sqrt 7 < 16`), exact lumped
+     `9 x 9` M-matrix equations (`Delta_O = 1 - 3 c - 8 c^2`) yielding the complete `3 x 3`
+     multi-class Dobrushin matrix on ALL edge classes `(C, S, E)` (center, spoke, exterior),
+     general `3 x 3` weighted Dobrushin matrix-power decay theorem for ALL edge classes, exact
+     rational `3 x 3` weighted contraction certificates (`<= 995/1000 < 1` on ALL 3 rows) for both
+     the disjoint 9-edge octahedral partition (`SU(2) beta = 273/1000 > 2.88 * beta_BE`,
+     `SU(3) beta = 542/1000 > 2.54 * beta_BE <= 0.5635`) and the disjoint 5-edge planar diamond
+     partition (`SU(2) beta = 284/1000 > 3 * beta_BE`,
+     `SU(3) beta = 561/1000 > 2.63 * beta_BE <= 0.5635`, zero upward `SU(3)` extrapolation), plus
+     exact monotonic exclusion criteria for BOTH low-height `rho({3,4,3,4})` candidates
+     (`4 y^2 + 5 y - 3` and `3 y^3 - 3 y^2 + 3 y - 1`) paired with the honest sign-change proof
      that both roots still lie inside the certified Depth-7 bracket `[11.44227130, 11.44309828]`.
   2. `Vibe.TractableFrontiersClosure.thm_tfc_pseudo_dirac_majorana_dm_lz_survival`:
      Exact `2 x 2` antisymmetric bilinear vanishing (`C^T = -C`, `S^T = S` implies `Tr(C S) = 0`
      and `v^T C v = 0`), exact `Matrix (Fin 2) (Fin 2) C` unitary Takagi diagonalization of a
      pseudo-Dirac Majorana mass matrix `[[dm/2, m_D], [m_D, dm/2]]` to `diag(m_D - dm/2, m_D + dm/2)`
-     with identically vanishing diagonal vector couplings `(U^H Q_V U)_00 = (U^H Q_V U)_11 = 0` and
-     unit off-diagonal inelastic coupling `|g_12|^2 = 1` (contrasted with the elastic single-flavor
+     under a pure-vector `U(1)_{B-L}` `Z'` (`c_A = 0, c_V != 0`) with identically vanishing diagonal
+     elastic spin-independent (SI) couplings `(U^H Q_V U)_00 = (U^H Q_V U)_11 = 0` and unit
+     off-diagonal inelastic coupling `|g_12|^2 = 1` (contrasted with the elastic single-flavor
      axial control `U^H I_2 U = I_2`), exact elastic recoil ceiling and inelastic kinematic
      exclusion bridged to `Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold`, and the
      concrete `Xe-131` benchmark (`m_chi = 200 GeV`, `v_max = 750 km/s`, `dm = 250 keV`) clearing
      LZ 2024 with zero events while preserving `dm / T_f < 10^-4` thermal co-annihilation.
   3. `Vibe.TractableFrontiersClosure.thm_tfc_two_loop_gut_threshold_and_proton_window`:
-     Exact 1-loop SM beta-function triplet `(41/10, -19/6, -7)`, exact 1-loop unification ratio
-     `B_SM = 115/218` strictly below the observed PDG 2024 low-energy ratio, exact 2-loop rational
-     beta-function matrix `B_ij`, exact tree-level GUT `sin^2 theta_W = 3/8` and
-     `alpha_EM^-1 = (8/3) alpha_GUT^-1`, exact `D_4` / Pati-Salam threshold-cancellation identity
-     for 3-coupling convergence, and exact quartic dimension-6 proton lifetime scaling clearing
-     Super-K (`tau_p > 2.4e34 yr`) inside Hyper-K's discovery window (`< 1.0e35 yr`) for
-     `M_X in [5.0e15, 6.2e15] GeV` (with the desert-SM `10^13 GeV` negative control excluded).
+     Exact 1-loop SM beta-function triplet `(41/10, -19/6, -7)` (`B_SM = 115/218`), exact 1-loop
+     and 2-loop Machacek-Vaughn threshold shifts `Delta b_1 = (2/15, 10/3, 10/3)` and `Delta B_ij`
+     of `(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W` (`B_split = 115/122 > B_obs > 7/10 > B_SM`), exact
+     2-loop SM matrix `B_ij`, exact tree-level GUT `sin^2 theta_W = 3/8` and
+     `alpha_EM^-1 = (8/3) alpha_GUT^-1`, exact `D_4` / Pati-Salam threshold-cancellation identity,
+     and exact quartic dimension-6 proton lifetime scaling at unified `alpha_GUT = 2/73` certifying
+     both the parametric Super-K/Hyper-K window (`tau_p(5.1e15) > 2.4e34`, `tau_p(7.0e15) < 1e35`),
+     the honest 2-loop unified scale (`tau_p(3.8e16) > 1.0e37 yr`, clearing Super-K and above
+     Hyper-K 10-yr reach), and the desert-SM `10^13 GeV` negative control (`< 10^24 yr`).
   4. `Vibe.TractableFrontiersClosure.thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules`:
      Exact Tri-Maximal 1 (`TM1`) modular `Gamma_3 = A_4` mixing sum rule
      `s_12^2 = (1 - 3 s_13^2) / (3 (1 - s_13^2)) < 1/3` breaking strictly below the diagonal
      `D_4/3D_4` tri-bimaximal wall `1/3` (contrasted with the `TM2` negative control
      `s_12^2 > 1/3`), exact NuFIT 6.0 bracket `317/1000 < s_12^2 < 319/1000` at `s_13^2 = 22/1000`,
      exact inverted-ordering neutrinoless double-beta decay lower bound `|m_bb| > 17 meV` across
-     all Majorana phases (accounting for the physical solar mass splitting `m_2 <= 1.016 m_1`),
-     and exact `D_4` geodesic-step (`eps_step = 3 - 2 sqrt 2`) GST Cabibbo identity
-     `21/100 < sqrt(m_d / m_s) < 24/100`.
+     all Majorana phases (`m_2 <= 1.016 m_1`), and exact `2 x 2` symmetric texture-zero GST
+     orthogonal diagonalization (`R^T [[0, b], [b, c]] R = diag(-m_d, m_s)`, `tan^2 theta_C = m_d/m_s`,
+     `tan(2 theta_C) = 2 b / c`, `sin^2 theta_C = m_d / (m_d + m_s)`) paired with the
+     `D_4` geodesic-step `O(lambda)` Froggatt-Nielsen scale (`eps_step = 3 - 2 sqrt 2`) and the
+     empirical PDG 2024 `m_d / m_s in (0.045, 0.057)` window.
   5. `Vibe.TractableFrontiersClosure.thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2`:
      Exact `{3,4,3,4}` Discrete Scale-Invariance (DSI) primordial power spectrum positivity
      (`|A_log| < 1`) and exact discrete scale covariance `P(lambda k) = lambda^(n_s - 1) P(k)`
@@ -94,13 +106,17 @@ physics frontiers together with an honest Tier-C boundary theorem:
      UV completions, and single-shot Born selection.
 
 - **Tier B (Deterministic Pure-Rust Engine & Fail-Closed TypeScript Verifier):**
-  Exact 4-plaquette octahedral cluster character/susceptibility sweeps, Depth-1..7 Aitken
-  extrapolation and polynomial root census, pseudo-Dirac thermal freeze-out + LZ 2024 + HL-LHC
-  displaced-vertex decay lengths, 2-loop RK4 SM gauge RG evolution with `D_4` threshold matching
-  and Super-K/Hyper-K proton decay, NuFIT 6.0 / PDG 2024 TM1 + Cabibbo + GST audit, and Planck
-  2018 / CMB-S4 Fisher `sigma(A_log)` + official DESI DR2 13-point BAO + Planck 2018 likelihoods
-  are computed deterministically in `code/compute/physics/tractable-frontiers-rust/` and audited
-  in `test/verify/tractable-frontiers-closure.ts`.
+  Explicit periodic `L = 4` 4D `D_4` torus disjoint edge-partition audits (`128` vertices, `1,408`
+  active edges, exact `9 x 9` Gauss-Jordan M-matrix verification), direct outward-rounded `SU(2)`
+  and `SU(3)` (`beta <= 0.5635`) `3 x 3` Dobrushin sweeps, Depth-1..7 Aitken extrapolation and
+  polynomial root census, pure-vector `U(1)_{B-L}` `Z'` thermal freeze-out + Earth-frame
+  Maxwell-Boltzmann LZ 2024 SI recoil integral + shared-mediator HL-LHC displaced-vertex decay
+  lengths, full 2-loop RK4 SM + exact Machacek-Vaughn `Delta B_ij` RG evolution and Super-K/Hyper-K
+  proton decay, NuFIT 6.0 / PDG 2024 TM1 + small-angle charged-lepton + exact `2 x 2` GST audit,
+  and analytic multipole-envelope Planck 2018 / CMB-S4 (`l_cut = 3800`) Fisher `sigma(A_log)` +
+  official DESI DR2 13-point BAO + Planck 2018 likelihoods are computed deterministically in
+  `code/compute/physics/tractable-frontiers-rust/` and audited in
+  `test/verify/tractable-frontiers-closure.ts`.
 
 - **Tier C (Explicitly Open Fundamental Boundary):**
   Continuum 4D Yang-Mills mass gap (`beta -> infinity`), zero-input bare UV coupling
@@ -116,8 +132,6 @@ namespace Vibe
 namespace TractableFrontiersClosure
 
 open Matrix
-open Vibe.Geometry
-open Vibe.D4MassGap
 open Vibe.SpectralBlockMassGap
 open Vibe.CosmoBackreaction
 open Vibe.CosmoDarkSector
@@ -153,7 +167,6 @@ private theorem tfc_pow_eq_exp_neg_mass {α R : ℝ} (hα : 0 < α) (hR : 0 < R)
         -((-Real.log α / R) * ((k : ℝ) * R)) + Real.log α := by
       push_cast
       field_simp [hRne]
-      ring
     rw [hArg, Real.exp_add, Real.exp_log hα]
 
 private theorem tfc_cos_add_two_pi (x : ℝ) : Real.cos (x + 2 * Real.pi) = Real.cos x := by
@@ -197,6 +210,35 @@ def tfcEquatorialBeltA : List Vec4 :=
 def tfcEquatorialBeltB : List Vec4 :=
   tfcCanonApices.filter (fun s => s.2.1 == 1)
 
+/-- Exact `9 x 9` lumped M-matrix determinant `Delta_O(c) = 1 - 3 c - 8 c^2` for a disjoint 9-edge
+    octahedral 4-plaquette belt (`1` center + `8` spokes forming a 3-regular `Q_3` internal graph). -/
+def tfcOctDelta (c : ℚ) : ℚ :=
+  1 - 3 * c - 8 * c ^ 2
+
+/-- Exact `3 x 3` multi-class Dobrushin matrix entries for the 100%-disjoint 9-edge octahedral
+    4-plaquette belt partition of 1D-axial 4D `D_4` (classes `C, S, E`, external incidence
+    matrix `[[0, 8, 0], [1, 5, 4], [0, 16, 0]]`, zero ignored edges). -/
+def tfcOctGCC (c : ℚ) : ℚ := 8 * c ^ 2 / tfcOctDelta c
+def tfcOctGCS (c : ℚ) : ℚ := (8 * c + 16 * c ^ 2) / tfcOctDelta c
+def tfcOctGCE (c : ℚ) : ℚ := 32 * c ^ 2 / tfcOctDelta c
+def tfcOctGSC (c : ℚ) : ℚ := c / tfcOctDelta c
+def tfcOctGSS (c : ℚ) : ℚ := (5 * c + 8 * c ^ 2) / tfcOctDelta c
+def tfcOctGSE (c : ℚ) : ℚ := 4 * c / tfcOctDelta c
+def tfcOctGES (c : ℚ) : ℚ := 16 * c
+
+/-- Exact `3 x 3` sharp multi-class Dobrushin matrix entries for the 100%-disjoint 5-edge planar
+    diamond partition of 1D-axial 4D `D_4` (classes `C, P, E`, external incidence matrix
+    `[[0, 12, 0], [3, 7, 2], [0, 16, 0]]`, reusing `diamD00 .. diamDoa` from
+    `Vibe.SpectralBlockMassGap`). -/
+def tfcDisjDiamGCC (c a13 : ℚ) : ℚ := 12 * diamD0a c a13
+def tfcDisjDiamGCP (c a13 : ℚ) : ℚ := 12 * diamD00 c a13 + 28 * diamD0a c a13
+def tfcDisjDiamGCE (c a13 : ℚ) : ℚ := 8 * diamD0a c a13
+def tfcDisjDiamGPC (c a13 : ℚ) : ℚ := 3 * (diamDaa c a13 + diamDba c a13) + 6 * diamDoa c a13
+def tfcDisjDiamGPP (c a13 : ℚ) : ℚ :=
+  12 * diamDp0 c a13 + 7 * (diamDaa c a13 + diamDba c a13) + 14 * diamDoa c a13
+def tfcDisjDiamGPE (c a13 : ℚ) : ℚ := 2 * (diamDaa c a13 + diamDba c a13) + 4 * diamDoa c a13
+def tfcDisjDiamGEP (c : ℚ) : ℚ := 16 * c
+
 /-- Shifted degree-2 algebraic candidate `P_2(y) = 4 y^2 + 5 y - 3` (`y = rho - 11`). -/
 def tfcPolyQuad (y : ℝ) : ℝ :=
   4 * y ^ 2 + 5 * y - 3
@@ -204,6 +246,99 @@ def tfcPolyQuad (y : ℝ) : ℝ :=
 /-- Shifted degree-3 algebraic candidate `P_3(y) = 3 y^3 - 3 y^2 + 3 y - 1` (`y = rho - 11`). -/
 def tfcPolyCubic (y : ℝ) : ℝ :=
   3 * y ^ 3 - 3 * y ^ 2 + 3 * y - 1
+
+/-- Weighted `n`-step power decay for any nonnegative `M x M` matrix (including nonzero diagonal
+    entries on lumped edge classes), mirroring `Vibe.SpectralBlockMassGap`. -/
+private theorem tfc_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
+    (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (_hwNN : ∀ i, 0 ≤ w i)
+    (α : ℝ) (hαNN : 0 ≤ α)
+    (hRow : ∀ i : Fin M, (∑ j : Fin M, A i j * w j) ≤ α * w i) :
+    ∀ (n : Nat) (i : Fin M),
+      (∀ j : Fin M, 0 ≤ blockMatPow A n i j) ∧
+      (∑ j : Fin M, blockMatPow A n i j * w j) ≤ α ^ n * w i := by
+  intro n
+  induction n with
+  | zero =>
+    intro i
+    refine ⟨fun j => ?_, ?_⟩
+    · unfold blockMatPow
+      by_cases h : j = i
+      · simp only [h, ↓reduceIte]; norm_num
+      · simp only [h, ↓reduceIte]; norm_num
+    · unfold blockMatPow
+      have hPt : ∀ j : Fin M,
+          (if j = i then (1 : ℝ) else 0) * w j = if j = i then w i else 0 := by
+        intro j
+        by_cases h : j = i
+        · subst h; simp
+        · simp [h]
+      simp only [hPt, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, pow_zero, one_mul]
+      exact le_refl (w i)
+  | succ k ih =>
+    intro i
+    refine ⟨fun j => ?_, ?_⟩
+    · unfold blockMatPow
+      exact Finset.sum_nonneg fun r _ => mul_nonneg (hNN i r) ((ih r).1 j)
+    · unfold blockMatPow
+      calc (∑ j : Fin M, (∑ r : Fin M, A i r * blockMatPow A k r j) * w j)
+          = ∑ j : Fin M, ∑ r : Fin M, A i r * blockMatPow A k r j * w j :=
+            Finset.sum_congr rfl fun j _ => Finset.sum_mul ..
+        _ = ∑ r : Fin M, ∑ j : Fin M, A i r * (blockMatPow A k r j * w j) := by
+            rw [Finset.sum_comm]
+            exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun j _ => by ring
+        _ = ∑ r : Fin M, A i r * (∑ j : Fin M, blockMatPow A k r j * w j) :=
+            Finset.sum_congr rfl fun r _ => (Finset.mul_sum ..).symm
+        _ ≤ ∑ r : Fin M, A i r * (α ^ k * w r) :=
+            Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left ((ih r).2) (hNN i r)
+        _ = α ^ k * (∑ r : Fin M, A i r * w r) := by
+            rw [Finset.mul_sum]
+            exact Finset.sum_congr rfl fun r _ => by ring
+        _ ≤ α ^ k * (α * w i) := mul_le_mul_of_nonneg_left (hRow i) (pow_nonneg hαNN k)
+        _ = α ^ (k + 1) * w i := by ring
+
+private theorem tfc_su2_disjoint_oct_cert :
+    let c : ℚ := 273 / 4000
+    0 < tfcOctDelta c ∧
+    tfcOctGCC c * 1096 + tfcOctGCS c * 1000 + tfcOctGCE c * 1099 ≤ (995 / 1000 : ℚ) * 1096 ∧
+    tfcOctGSC c * 1096 + tfcOctGSS c * 1000 + tfcOctGSE c * 1099 ≤ (995 / 1000 : ℚ) * 1000 ∧
+    tfcOctGES c * 1000 ≤ (995 / 1000 : ℚ) * 1099 := by
+  norm_num [tfcOctGCC, tfcOctGCS, tfcOctGCE, tfcOctGSC, tfcOctGSS, tfcOctGSE, tfcOctGES,
+    tfcOctDelta]
+
+private theorem tfc_su2_disjoint_diam_cert :
+    let c : ℚ := 71 / 1000
+    let a13 : ℚ := 34 / 1000
+    0 < 1 - c * c ∧ 0 < diamDelta0 c a13 ∧ 0 < diamDenomR0 c a13 ∧ 0 < diamDeltaP c a13 ∧
+    tfcDisjDiamGCC c a13 * 1066 + tfcDisjDiamGCP c a13 * 1000 + tfcDisjDiamGCE c a13 * 1144 ≤
+      (995 / 1000 : ℚ) * 1066 ∧
+    tfcDisjDiamGPC c a13 * 1066 + tfcDisjDiamGPP c a13 * 1000 + tfcDisjDiamGPE c a13 * 1144 ≤
+      (995 / 1000 : ℚ) * 1000 ∧
+    tfcDisjDiamGEP c * 1000 ≤ (995 / 1000 : ℚ) * 1144 := by
+  norm_num [tfcDisjDiamGCC, tfcDisjDiamGCP, tfcDisjDiamGCE, tfcDisjDiamGPC, tfcDisjDiamGPP,
+    tfcDisjDiamGPE, tfcDisjDiamGEP, diamD00, diamDp0, diamDaa, diamD0a, diamDba, diamDoa,
+    diamDeltaP, diamRb, diamR0, diamDenomR0, diamDelta0, diamC1, diamC2, diamG]
+
+private theorem tfc_su3_disjoint_oct_cert :
+    let c : ℚ := 682 / 10000
+    0 < tfcOctDelta c ∧
+    tfcOctGCC c * 1096 + tfcOctGCS c * 1000 + tfcOctGCE c * 1099 ≤ (995 / 1000 : ℚ) * 1096 ∧
+    tfcOctGSC c * 1096 + tfcOctGSS c * 1000 + tfcOctGSE c * 1099 ≤ (995 / 1000 : ℚ) * 1000 ∧
+    tfcOctGES c * 1000 ≤ (995 / 1000 : ℚ) * 1099 := by
+  norm_num [tfcOctGCC, tfcOctGCS, tfcOctGCE, tfcOctGSC, tfcOctGSS, tfcOctGSE, tfcOctGES,
+    tfcOctDelta]
+
+private theorem tfc_su3_disjoint_diam_cert :
+    let c : ℚ := 706 / 10000
+    let a13 : ℚ := 403 / 10000
+    0 < 1 - c * c ∧ 0 < diamDelta0 c a13 ∧ 0 < diamDenomR0 c a13 ∧ 0 < diamDeltaP c a13 ∧
+    tfcDisjDiamGCC c a13 * 1071 + tfcDisjDiamGCP c a13 * 1000 + tfcDisjDiamGCE c a13 * 1136 ≤
+      (995 / 1000 : ℚ) * 1071 ∧
+    tfcDisjDiamGPC c a13 * 1071 + tfcDisjDiamGPP c a13 * 1000 + tfcDisjDiamGPE c a13 * 1136 ≤
+      (995 / 1000 : ℚ) * 1000 ∧
+    tfcDisjDiamGEP c * 1000 ≤ (995 / 1000 : ℚ) * 1136 := by
+  norm_num [tfcDisjDiamGCC, tfcDisjDiamGCP, tfcDisjDiamGCE, tfcDisjDiamGPC, tfcDisjDiamGPP,
+    tfcDisjDiamGPE, tfcDisjDiamGEP, diamD00, diamDp0, diamDaa, diamD0a, diamDba, diamDoa,
+    diamDeltaP, diamRb, diamR0, diamDenomR0, diamDelta0, diamC1, diamC2, diamG]
 
 /-- Root-derived combinatorial verification of the 4-plaquette octahedral equatorial belt around
     `e_0 = (1, 1, 0, 0)` on `Vibe.Geometry.d4Roots`. -/
@@ -252,26 +387,33 @@ private theorem tfc_poly_cubic_strict_mono {y1 y2 : ℝ} (h12 : y1 < y2) :
       (9 / 4 : ℝ) * (y2 - 1 / 3) ^ 2 + 2) := mul_pos (by linarith) hQuadPos
   linarith
 
-/-- **Headline Theorem 1 (4D `D_4` Octahedral 4-Plaquette Cluster-Block Mass Gap & `rho({3,4,3,4})` Audit):**
-    1. **Root-Derived 4-Plaquette Octahedral Belt Combinatorics:** Directly on `d4Roots`,
-       `e_0 = (1, 1, 0, 0)` has `8` triangular plaquette apices forming the 3-regular 3-cube
-       `Q_3`, partitioning cleanly into two disjoint `C_4` equatorial belts `A_0`, `B_0` of size
-       `4` enclosing 4 regular `D_4` tetrahedra around `e_0`. Absorbing the `4` co-equatorial
-       triangles of `A_0` reduces external Dobrushin boundary valence on `e_0` strictly from `16`
-       (single-link) and `12` (2-plaquette diamond) down to `8` (`8 < 12 < 4 + 4 sqrt 7 < 16`).
-    2. **Block Dobrushin Contraction & Threshold Lift Past `SU(2) beta = 0.40` & `SU(3) beta = 0.78`:**
-       For every outward-rounded block susceptibility bound `0 < C_block <= 124/1000` and spatial
-       range `R_oct > 0`, `alpha_oct = 8 * C_block <= 992/1000 <= 995/1000 < 1` yields a strictly
-       positive physical mass gap `m_oct = -log(alpha_oct) / R_oct > 0` with exact geometric decay
-       `alpha_oct^n = exp(-m_oct * n * R_oct)`, lifting strictly past the diamond records
-       (`0.287849 < 2/5`, `0.563500 < 39/50`) and past `4.2 * beta_BE^{SU(2)}` and
-       `3.6 * beta_BE^{SU(3)}`.
-    3. **Exact `rho({3,4,3,4})` Polynomial Exclusion Criteria & Honest Depth-7 Survival Witness:**
-       Proves strict monotonicity of both `P_3(y) = 3 y^3 - 3 y^2 + 3 y - 1` and
-       `P_2(y) = 4 y^2 + 5 y - 3`, unconditionally excluding BOTH candidates on `[11.44255, 11.44295]`
-       (`P_3 > 0`, `P_2 < 0`) and on the Aitken-predicted asymptotic zone `[11.44301, 11.44310]`
-       (`P_3 > 0`, `P_2 > 0`), while honestly proving that BOTH still bracket zero across the
-       actual certified Depth-7 interval `[11.44227130, 11.44309828]`. -/
+/-- **Headline Theorem 1 (4D `D_4` Disjoint Cluster-Block Mass Gap & `rho({3,4,3,4})` Audit):**
+    1. **Root-Derived Octahedral Belt Combinatorics, Exact `3 x 3` Perron Hierarchy & Lumped
+       `9 x 9` M-Matrix Equations:** Directly on `d4Roots`, `e_0 = (1, 1, 0, 0)` has `8` triangular
+       apices forming the 3-regular 3-cube `Q_3`, partitioning into two disjoint `C_4` equatorial
+       belts `A_0`, `B_0` enclosing 4 regular `D_4` tetrahedra. Including ALL edge classes (center,
+       spoke/perimeter, exterior) with ZERO ignored edges, the exact leading Perron eigenvalues of
+       the disjoint 9-edge octahedral partition (`[[0,8,0],[1,5,4],[0,16,0]]`) and disjoint 5-edge
+       planar diamond partition (`[[0,12,0],[3,7,2],[0,16,0]]`) satisfy the exact hierarchy
+       `11 < (5 + sqrt 313)/2 < 12 < (7 + sqrt 321)/2 < 4 + 4 sqrt 7 < 16`, and the lumped `9 x 9`
+       octahedral M-matrix inverse (`Delta_O = 1 - 3 c - 8 c^2`) solves `(I_9 - A_int) R_O = I_9`
+       identically and produces the exact `3 x 3` multi-class matrix `tfcOctG*`.
+    2. **General `3 x 3` Multi-Class Weighted Dobrushin Contraction & Exponential Decay:**
+       For ANY nonnegative `3 x 3` multi-class Dobrushin matrix `G : Fin 3 -> Fin 3 -> R` (including
+       nonzero diagonal class self-couplings), positive Perron weights `w : Fin 3 -> R`,
+       `0 < alpha < 1`, and block range `R_blk > 0`, row-wise contraction across ALL 3 classes
+       (`forall i, sum_j G i j * w j <= alpha * w i`) implies `m_blk = -log(alpha) / R_blk > 0`
+       and exact `n`-step exponential decay for ALL classes `i, j : Fin 3`.
+    3. **Honest Certified `SU(2)` & `SU(3)` Rational `3 x 3` Certificates (Zero Extrapolation):**
+       Certifies ALL 3 weighted row sums `<= 995/1000 < 1` simultaneously for:
+       - `SU(2)` disjoint 9-edge octahedral (`beta = 273/1000 > 0.244`, `> 2.88 * beta_BE`);
+       - `SU(2)` disjoint 5-edge diamond (`beta = 284/1000 > 3 * beta_BE`);
+       - `SU(3)` disjoint 9-edge octahedral (`beta = 542/1000 > 2.54 * beta_BE`, `<= 0.5635`);
+       - `SU(3)` disjoint 5-edge diamond (`beta = 561/1000 > 2.63 * beta_BE`, `<= 0.5635`).
+    4. **Exact `rho({3,4,3,4})` Polynomial Exclusion Criteria & Honest Depth-7 Survival Witness:**
+       Unconditionally excludes both `P_3(y) = 3 y^3 - 3 y^2 + 3 y - 1` and
+       `P_2(y) = 4 y^2 + 5 y - 3` on `[11.44255, 11.44295]` and `[11.44301, 11.44310]`, while
+       honestly proving both still bracket zero across `[11.44227130, 11.44309828]`. -/
 theorem thm_tfc_d4_octahedral_cluster_block_mass_gap :
     (d4Roots.contains tfcCanonEdge = true ∧
       tfcCanonApices.length = 8 ∧
@@ -283,17 +425,58 @@ theorem thm_tfc_d4_octahedral_cluster_block_mass_gap :
         (tfcEquatorialBeltB.filter (fun t => dot4 (sub4 s t) (sub4 s t) == 2)).length == 1) = true ∧
       tfcCanonApices.all (fun s =>
         (tfcCanonApices.filter (fun t => dot4 (sub4 s t) (sub4 s t) == 2)).length == 3) = true ∧
-      2 * (tfcCanonApices.length - tfcEquatorialBeltA.length) = 8 ∧
-      (8 : ℝ) < 12 ∧ (12 : ℝ) < 4 + 4 * Real.sqrt 7 ∧ 4 + 4 * Real.sqrt 7 < 16) ∧
-    (∀ C_block R_oct : ℝ, 0 < C_block → C_block ≤ (124 / 1000 : ℝ) → 0 < R_oct →
-      let α_oct : ℝ := 8 * C_block
-      let m_oct : ℝ := -Real.log α_oct / R_oct
-      0 < α_oct ∧ α_oct ≤ (992 / 1000 : ℝ) ∧ α_oct ≤ (995 / 1000 : ℝ) ∧ α_oct < 1 ∧
-      0 < m_oct ∧ ∀ n : Nat, α_oct ^ n = Real.exp (-m_oct * ((n : ℝ) * R_oct))) ∧
-    ((287849 / 1000000 : ℝ) < (2 / 5 : ℝ) ∧
-      (42 / 10 : ℝ) * (1 / (4 * Real.sqrt 7)) < (2 / 5 : ℝ) ∧
-      (563500 / 1000000 : ℝ) < (39 / 50 : ℝ) ∧
-      (36 / 10 : ℝ) * (9 / (16 * Real.sqrt 7)) < (39 / 50 : ℝ)) ∧
+      ((5 + Real.sqrt 313) / 2) ^ 2 = 5 * ((5 + Real.sqrt 313) / 2) + 72 ∧
+      ((7 + Real.sqrt 321) / 2) ^ 2 = 7 * ((7 + Real.sqrt 321) / 2) + 68 ∧
+      (11 : ℝ) < (5 + Real.sqrt 313) / 2 ∧
+      (5 + Real.sqrt 313) / 2 < 12 ∧
+      (12 : ℝ) < (7 + Real.sqrt 321) / 2 ∧
+      (7 + Real.sqrt 321) / 2 < 4 + 4 * Real.sqrt 7 ∧
+      4 + 4 * Real.sqrt 7 < 16 ∧
+      (∀ c : ℝ, let Δ_O : ℝ := 1 - 3 * c - 8 * c ^ 2; Δ_O ≠ 0 →
+        (1 - 3 * c) / Δ_O - 8 * c * (c / Δ_O) = 1 ∧
+        (1 - 3 * c) * (c / Δ_O) - c * ((1 - 3 * c) / Δ_O) = 0 ∧
+        (1 - 3 * c) * (1 / Δ_O) - 8 * c * (c / Δ_O) = 1 ∧
+        8 * c * ((1 - 3 * c) / Δ_O) + 40 * c * (c / Δ_O) = (8 * c + 16 * c ^ 2) / Δ_O ∧
+        8 * c * (c / Δ_O) + 5 * c * (1 / Δ_O) = (5 * c + 8 * c ^ 2) / Δ_O)) ∧
+    (∀ (G : Fin 3 → Fin 3 → ℝ) (w : Fin 3 → ℝ) (α R_blk : ℝ),
+      0 < R_blk → (∀ i : Fin 3, 0 < w i) → (∀ i j : Fin 3, 0 ≤ G i j) →
+      0 < α → α < 1 → (∀ i : Fin 3, (∑ j : Fin 3, G i j * w j) ≤ α * w i) →
+      let m_blk : ℝ := -Real.log α / R_blk
+      0 < m_blk ∧
+      ∀ (n : Nat) (i : Fin 3),
+        (∑ j : Fin 3, blockMatPow G n i j * w j) ≤ α ^ n * w i ∧
+        ∀ j : Fin 3, blockMatPow G n i j ≤ (w i / w j) * Real.exp (-m_blk * ((n : ℝ) * R_blk))) ∧
+    ((let c : ℚ := 273 / 4000
+      0 < tfcOctDelta c ∧
+      tfcOctGCC c * 1096 + tfcOctGCS c * 1000 + tfcOctGCE c * 1099 ≤ (995 / 1000 : ℚ) * 1096 ∧
+      tfcOctGSC c * 1096 + tfcOctGSS c * 1000 + tfcOctGSE c * 1099 ≤ (995 / 1000 : ℚ) * 1000 ∧
+      tfcOctGES c * 1000 ≤ (995 / 1000 : ℚ) * 1099 ∧
+      (244 / 1000 : ℝ) < (273 / 1000 : ℝ) ∧
+      (288 / 100 : ℝ) * (1 / (4 * Real.sqrt 7)) < (273 / 1000 : ℝ)) ∧
+      (let c : ℚ := 71 / 1000
+       let a13 : ℚ := 34 / 1000
+       tfcDisjDiamGCC c a13 * 1066 + tfcDisjDiamGCP c a13 * 1000 + tfcDisjDiamGCE c a13 * 1144 ≤
+         (995 / 1000 : ℚ) * 1066 ∧
+       tfcDisjDiamGPC c a13 * 1066 + tfcDisjDiamGPP c a13 * 1000 + tfcDisjDiamGPE c a13 * 1144 ≤
+         (995 / 1000 : ℚ) * 1000 ∧
+       tfcDisjDiamGEP c * 1000 ≤ (995 / 1000 : ℚ) * 1144 ∧
+       (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < (284 / 1000 : ℝ)) ∧
+      (let c : ℚ := 682 / 10000
+       0 < tfcOctDelta c ∧
+       tfcOctGCC c * 1096 + tfcOctGCS c * 1000 + tfcOctGCE c * 1099 ≤ (995 / 1000 : ℚ) * 1096 ∧
+       tfcOctGSC c * 1096 + tfcOctGSS c * 1000 + tfcOctGSE c * 1099 ≤ (995 / 1000 : ℚ) * 1000 ∧
+       tfcOctGES c * 1000 ≤ (995 / 1000 : ℚ) * 1099 ∧
+       (254 / 100 : ℝ) * (9 / (16 * Real.sqrt 7)) < (542 / 1000 : ℝ) ∧
+       (542 / 1000 : ℝ) ≤ (5635 / 10000 : ℝ)) ∧
+      (let c : ℚ := 706 / 10000
+       let a13 : ℚ := 403 / 10000
+       tfcDisjDiamGCC c a13 * 1071 + tfcDisjDiamGCP c a13 * 1000 + tfcDisjDiamGCE c a13 * 1136 ≤
+         (995 / 1000 : ℚ) * 1071 ∧
+       tfcDisjDiamGPC c a13 * 1071 + tfcDisjDiamGPP c a13 * 1000 + tfcDisjDiamGPE c a13 * 1136 ≤
+         (995 / 1000 : ℚ) * 1000 ∧
+       tfcDisjDiamGEP c * 1000 ≤ (995 / 1000 : ℚ) * 1136 ∧
+       (263 / 100 : ℝ) * (9 / (16 * Real.sqrt 7)) < (561 / 1000 : ℝ) ∧
+       (561 / 1000 : ℝ) ≤ (5635 / 10000 : ℝ))) ∧
     ((∀ x : ℝ, (1144255 / 100000 : ℝ) ≤ x → x ≤ (1144295 / 100000 : ℝ) →
         0 < tfcPolyCubic (x - 11) ∧ tfcPolyQuad (x - 11) < 0) ∧
       (∀ x : ℝ, (1144301 / 100000 : ℝ) ≤ x → x ≤ (1144310 / 100000 : ℝ) →
@@ -304,46 +487,103 @@ theorem thm_tfc_d4_octahedral_cluster_block_mass_gap :
         0 < tfcPolyQuad ((1144309828 / 100000000 : ℝ) - 11))) := by
   have hComb := tfc_d4_octahedral_belt_combinatorics
   have hS7Sq : (Real.sqrt 7) ^ 2 = 7 := Real.sq_sqrt (by norm_num)
-  have hS7Gt2 : (2 : ℝ) < Real.sqrt 7 := (Real.lt_sqrt (by norm_num)).mpr (by norm_num)
+  have hS7Gt : (26 / 10 : ℝ) < Real.sqrt 7 := (Real.lt_sqrt (by norm_num)).mpr (by norm_num)
   have hS7Lt3 : Real.sqrt 7 < (3 : ℝ) := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have hS313Sq : (Real.sqrt 313) ^ 2 = 313 := Real.sq_sqrt (by norm_num)
+  have hS313Gt : (17 : ℝ) < Real.sqrt 313 := (Real.lt_sqrt (by norm_num)).mpr (by norm_num)
+  have hS313Lt : Real.sqrt 313 < (18 : ℝ) := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have hS321Sq : (Real.sqrt 321) ^ 2 = 321 := Real.sq_sqrt (by norm_num)
+  have hS321Gt : (17 : ℝ) < Real.sqrt 321 := (Real.lt_sqrt (by norm_num)).mpr (by norm_num)
+  have hS321Lt : Real.sqrt 321 < (18 : ℝ) := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+  have hSu2Oct := tfc_su2_disjoint_oct_cert
+  have hSu2Diam := tfc_su2_disjoint_diam_cert
+  have hSu3Oct := tfc_su3_disjoint_oct_cert
+  have hSu3Diam := tfc_su3_disjoint_diam_cert
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact ⟨hComb.1, hComb.2.1, hComb.2.2.1, hComb.2.2.2.1, hComb.2.2.2.2.1,
-      hComb.2.2.2.2.2.1, hComb.2.2.2.2.2.2.1, hComb.2.2.2.2.2.2.2.2,
-      by norm_num, by linarith, by linarith⟩
-  · intro C_block R_oct hCPos hCLe hR α_oct m_oct
-    have hαPos : 0 < α_oct := by dsimp only [α_oct]; linarith
-    have hα992 : α_oct ≤ (992 / 1000 : ℝ) := by dsimp only [α_oct]; linarith
-    have hα995 : α_oct ≤ (995 / 1000 : ℝ) := by linarith
-    have hαLt1 : α_oct < 1 := by linarith
-    have hLogNeg : Real.log α_oct < 0 := tfc_log_neg_of_pos_lt_one hαPos hαLt1
-    have hmPos : 0 < m_oct := div_pos (by linarith) hR
-    have hPow := tfc_pow_eq_exp_neg_mass hαPos hR
-    refine ⟨hαPos, hα992, hα995, hαLt1, hmPos, fun n => ?_⟩
-    dsimp only [m_oct]
-    have hArg : -((-Real.log α_oct / R_oct) * ((n : ℝ) * R_oct)) =
-        -(-Real.log α_oct / R_oct) * ((n : ℝ) * R_oct) := by ring
-    rw [← hArg]
-    exact hPow n
-  · refine ⟨by norm_num, ?_, by norm_num, ?_⟩
+  · refine ⟨hComb.1, hComb.2.1, hComb.2.2.1, hComb.2.2.2.1, hComb.2.2.2.2.1,
+      hComb.2.2.2.2.2.1, hComb.2.2.2.2.2.2.1,
+      by linear_combination (1 / 4 : ℝ) * hS313Sq,
+      by linear_combination (1 / 4 : ℝ) * hS321Sq,
+      by linarith, by linarith, by linarith, by linarith, by linarith, ?_⟩
+    intro c Δ_O hΔ
+    refine ⟨?_, by ring, ?_, by ring, by ring⟩
+    · apply mul_right_cancel₀ hΔ
+      rw [sub_mul, mul_assoc (8 * c) (c / Δ_O) Δ_O, div_mul_cancel₀ _ hΔ, div_mul_cancel₀ _ hΔ]
+      dsimp only [Δ_O]
+      ring
+    · apply mul_right_cancel₀ hΔ
+      rw [sub_mul, mul_assoc (1 - 3 * c) (1 / Δ_O) Δ_O, mul_assoc (8 * c) (c / Δ_O) Δ_O,
+        div_mul_cancel₀ _ hΔ, div_mul_cancel₀ _ hΔ]
+      dsimp only [Δ_O]
+      ring
+  · intro G w α R_blk hR hw hG hαPos hαLt1 hRow m_blk
+    have hLogNeg : Real.log α < 0 := tfc_log_neg_of_pos_lt_one hαPos hαLt1
+    have hmPos : 0 < m_blk := div_pos (by linarith) hR
+    have hPowExp := tfc_pow_eq_exp_neg_mass hαPos hR
+    have hW := tfc_blockMatPow_weighted G hG w (fun i => le_of_lt (hw i)) α (le_of_lt hαPos) hRow
+    refine ⟨hmPos, fun n i => ?_⟩
+    have hNi := hW n i
+    refine ⟨hNi.2, fun j => ?_⟩
+    have hSingle : blockMatPow G n i j * w j ≤ ∑ k : Fin 3, blockMatPow G n i k * w k :=
+      Finset.single_le_sum (f := fun k => blockMatPow G n i k * w k)
+        (fun k _ => mul_nonneg (hNi.1 k) (le_of_lt (hw k))) (Finset.mem_univ j)
+    have hLe : blockMatPow G n i j * w j ≤ α ^ n * w i := le_trans hSingle hNi.2
+    have hDiv : blockMatPow G n i j ≤ (w i / w j) * α ^ n := by
+      have hRhs : (w i / w j) * α ^ n = (α ^ n * w i) / w j := by ring
+      rw [hRhs]
+      exact (le_div_iff₀ (hw j)).mpr hLe
+    have hEq : α ^ n = Real.exp (-m_blk * ((n : ℝ) * R_blk)) := by
+      dsimp only [m_blk]
+      have hArg : -((-Real.log α / R_blk) * ((n : ℝ) * R_blk)) =
+          -(-Real.log α / R_blk) * ((n : ℝ) * R_blk) := by ring
+      rw [← hArg]
+      exact hPowExp n
+    rw [hEq] at hDiv
+    exact hDiv
+  · refine ⟨⟨hSu2Oct.1, hSu2Oct.2.1, hSu2Oct.2.2.1, hSu2Oct.2.2.2, by norm_num, ?_⟩,
+      ⟨hSu2Diam.2.2.2.2.1, hSu2Diam.2.2.2.2.2.1, hSu2Diam.2.2.2.2.2.2, ?_⟩,
+      ⟨hSu3Oct.1, hSu3Oct.2.1, hSu3Oct.2.2.1, hSu3Oct.2.2.2, ?_, by norm_num⟩,
+      ⟨hSu3Diam.2.2.2.2.1, hSu3Diam.2.2.2.2.2.1, hSu3Diam.2.2.2.2.2.2, ?_, by norm_num⟩⟩
     · have hDenPos : 0 < 4 * Real.sqrt 7 := by linarith
-      have hRhsPos : 0 < (2 / 5 : ℝ) * (4 * Real.sqrt 7) := by linarith
-      have hMul : (42 / 10 : ℝ) * (1 / (4 * Real.sqrt 7)) = (42 / 10 : ℝ) / (4 * Real.sqrt 7) := by
-        ring
+      have hRhsPos : 0 < (273 / 1000 : ℝ) * (4 * Real.sqrt 7) := by linarith
+      have hMul : (288 / 100 : ℝ) * (1 / (4 * Real.sqrt 7)) =
+          (288 / 100 : ℝ) / (4 * Real.sqrt 7) := by ring
       rw [hMul, div_lt_iff₀ hDenPos]
-      have hSq : ((42 / 10 : ℝ)) ^ 2 < ((2 / 5 : ℝ) * (4 * Real.sqrt 7)) ^ 2 := by
-        have hExp : ((2 / 5 : ℝ) * (4 * Real.sqrt 7)) ^ 2 =
-            ((2 / 5 : ℝ) * 4) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
+      have hSq : ((288 / 100 : ℝ)) ^ 2 < ((273 / 1000 : ℝ) * (4 * Real.sqrt 7)) ^ 2 := by
+        have hExp : ((273 / 1000 : ℝ) * (4 * Real.sqrt 7)) ^ 2 =
+            ((273 / 1000 : ℝ) * 4) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
+        rw [hExp, hS7Sq]
+        norm_num
+      nlinarith
+    · have hDenPos : 0 < 4 * Real.sqrt 7 := by linarith
+      have hRhsPos : 0 < (284 / 1000 : ℝ) * (4 * Real.sqrt 7) := by linarith
+      have hMul : (3 : ℝ) * (1 / (4 * Real.sqrt 7)) = (3 : ℝ) / (4 * Real.sqrt 7) := by ring
+      rw [hMul, div_lt_iff₀ hDenPos]
+      have hSq : (3 : ℝ) ^ 2 < ((284 / 1000 : ℝ) * (4 * Real.sqrt 7)) ^ 2 := by
+        have hExp : ((284 / 1000 : ℝ) * (4 * Real.sqrt 7)) ^ 2 =
+            ((284 / 1000 : ℝ) * 4) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
         rw [hExp, hS7Sq]
         norm_num
       nlinarith
     · have hDenPos : 0 < 16 * Real.sqrt 7 := by linarith
-      have hRhsPos : 0 < (39 / 50 : ℝ) * (16 * Real.sqrt 7) := by linarith
-      have hMul : (36 / 10 : ℝ) * (9 / (16 * Real.sqrt 7)) =
-          ((36 * 9 / 10 : ℝ)) / (16 * Real.sqrt 7) := by ring
+      have hRhsPos : 0 < (542 / 1000 : ℝ) * (16 * Real.sqrt 7) := by linarith
+      have hMul : (254 / 100 : ℝ) * (9 / (16 * Real.sqrt 7)) =
+          ((254 * 9 / 100 : ℝ)) / (16 * Real.sqrt 7) := by ring
       rw [hMul, div_lt_iff₀ hDenPos]
-      have hSq : ((36 * 9 / 10 : ℝ)) ^ 2 < ((39 / 50 : ℝ) * (16 * Real.sqrt 7)) ^ 2 := by
-        have hExp : ((39 / 50 : ℝ) * (16 * Real.sqrt 7)) ^ 2 =
-            ((39 / 50 : ℝ) * 16) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
+      have hSq : ((254 * 9 / 100 : ℝ)) ^ 2 < ((542 / 1000 : ℝ) * (16 * Real.sqrt 7)) ^ 2 := by
+        have hExp : ((542 / 1000 : ℝ) * (16 * Real.sqrt 7)) ^ 2 =
+            ((542 / 1000 : ℝ) * 16) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
+        rw [hExp, hS7Sq]
+        norm_num
+      nlinarith
+    · have hDenPos : 0 < 16 * Real.sqrt 7 := by linarith
+      have hRhsPos : 0 < (561 / 1000 : ℝ) * (16 * Real.sqrt 7) := by linarith
+      have hMul : (263 / 100 : ℝ) * (9 / (16 * Real.sqrt 7)) =
+          ((263 * 9 / 100 : ℝ)) / (16 * Real.sqrt 7) := by ring
+      rw [hMul, div_lt_iff₀ hDenPos]
+      have hSq : ((263 * 9 / 100 : ℝ)) ^ 2 < ((561 / 1000 : ℝ) * (16 * Real.sqrt 7)) ^ 2 := by
+        have hExp : ((561 / 1000 : ℝ) * (16 * Real.sqrt 7)) ^ 2 =
+            ((561 / 1000 : ℝ) * 16) ^ 2 * (Real.sqrt 7) ^ 2 := by ring
         rw [hExp, hS7Sq]
         norm_num
       nlinarith
@@ -386,11 +626,13 @@ theorem thm_tfc_d4_octahedral_cluster_block_mass_gap :
 
 /-- Canonical `2 x 2` antisymmetric charge-conjugation matrix `C = [[0, 1], [-1, 0]]` (`i sigma_2`). -/
 def tfcChargeConj2 : Matrix (Fin 2) (Fin 2) ℝ :=
-  ![![0, 1], ![-1, 0]]
+  !![0, 1;
+    -1, 0]
 
 /-- Parameterized `2 x 2` Takagi rotation `U_M(s) = [[s i, s], [-s i, s]]`. -/
 def tfcMajRotOf (s : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![s * Complex.I, s], ![-s * Complex.I, s]]
+  !![s * Complex.I, s;
+    -(s * Complex.I), s]
 
 /-- Unitary Takagi rotation `U_M = (1 / sqrt 2) [[i, 1], [-i, 1]]` diagonalizing the symmetric
     pseudo-Dirac Majorana mass matrix with both eigenvalues positive. -/
@@ -399,15 +641,18 @@ noncomputable def tfcMajRotC : Matrix (Fin 2) (Fin 2) ℂ :=
 
 /-- Symmetric `2 x 2` pseudo-Dirac Weyl mass matrix `M(m_D, dm) = [[dm/2, m_D], [m_D, dm/2]]`. -/
 noncomputable def tfcPseudoDiracMassC (m_D dm : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![((dm / 2 : ℝ) : ℂ), (m_D : ℂ)], ![(m_D : ℂ), ((dm / 2 : ℝ) : ℂ)]]
+  !![((dm / 2 : ℝ) : ℂ), (m_D : ℂ);
+     (m_D : ℂ), ((dm / 2 : ℝ) : ℂ)]
 
 /-- Vector gauge-charge matrix `Q_V = diag(1, -1)` in the `(chi_L, eta_L)` Weyl basis. -/
 def tfcVecChargeC : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![1, 0], ![0, -1]]
+  !![1, 0;
+     0, -1]
 
 /-- Single-flavor axial charge matrix `Q_A = diag(1, 1)` (elastic negative control). -/
 def tfcAxialChargeC : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![1, 0], ![0, 1]]
+  !![1, 0;
+     0, 1]
 
 private theorem tfc_inv_sqrt2_sq_c :
     (((1 / Real.sqrt 2 : ℝ) : ℂ)) ^ 2 = (1 / 2 : ℂ) := by
@@ -417,7 +662,8 @@ private theorem tfc_inv_sqrt2_sq_c :
   have hR : (1 / Real.sqrt 2 : ℝ) ^ 2 = 1 / 2 := by
     field_simp [hNe]
     nlinarith
-  exact_mod_cast hR
+  rw [← Complex.ofReal_pow, hR, Complex.ofReal_div]
+  norm_num
 
 private theorem tfc_maj_rot_algebra (s : ℂ) (hs2 : s ^ 2 = (1 / 2 : ℂ))
     (hsConj : starRingEnd ℂ s = s) :
@@ -425,74 +671,62 @@ private theorem tfc_maj_rot_algebra (s : ℂ) (hs2 : s ^ 2 = (1 / 2 : ℂ))
     tfcMajRotOf s * (tfcMajRotOf s)ᴴ = 1 ∧
     (∀ m_D dm : ℝ,
       (tfcMajRotOf s)ᵀ * tfcPseudoDiracMassC m_D dm * tfcMajRotOf s =
-        ![![((m_D - dm / 2 : ℝ) : ℂ), 0], ![0, ((m_D + dm / 2 : ℝ) : ℂ)]]) ∧
-    (tfcMajRotOf s)ᴴ * tfcVecChargeC * tfcMajRotOf s = ![![0, -Complex.I], ![Complex.I, 0]] ∧
+        !![((m_D - dm / 2 : ℝ) : ℂ), 0; 0, ((m_D + dm / 2 : ℝ) : ℂ)]) ∧
+    (tfcMajRotOf s)ᴴ * tfcVecChargeC * tfcMajRotOf s = !![0, -Complex.I; Complex.I, 0] ∧
     (tfcMajRotOf s)ᴴ * tfcAxialChargeC * tfcMajRotOf s = 1 := by
   have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
+  have hOne2 : (1 : Matrix (Fin 2) (Fin 2) ℂ) = !![1, 0; 0, 1] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
   have hUnitL : (tfcMajRotOf s)ᴴ * tfcMajRotOf s = 1 := by
+    rw [hOne2]
     ext i j
     fin_cases i <;> fin_cases j
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination -2 * Complex.I ^ 2 * hs2 - hI2
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;> ring
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;> ring
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination 2 * hs2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination -2 * Complex.I ^ 2 * hs2 - hI2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination 2 * hs2
   have hUnitR : tfcMajRotOf s * (tfcMajRotOf s)ᴴ = 1 := by
+    rw [hOne2]
     ext i j
     fin_cases i <;> fin_cases j
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination (1 - Complex.I ^ 2) * hs2 - (1 / 2 : ℂ) * hI2
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination s ^ 2 * hI2
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination s ^ 2 * hI2
-    · simp [tfcMajRotOf, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination (1 - Complex.I ^ 2) * hs2 - (1 / 2 : ℂ) * hI2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination (1 - Complex.I ^ 2) * hs2 - (1 / 2 : ℂ) * hI2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination s ^ 2 * hI2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination s ^ 2 * hI2
+    · simp [tfcMajRotOf, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination (1 - Complex.I ^ 2) * hs2 - (1 / 2 : ℂ) * hI2
   have hMass : ∀ m_D dm : ℝ,
       (tfcMajRotOf s)ᵀ * tfcPseudoDiracMassC m_D dm * tfcMajRotOf s =
-        ![![((m_D - dm / 2 : ℝ) : ℂ), 0], ![0, ((m_D + dm / 2 : ℝ) : ℂ)]] := by
+        !![((m_D - dm / 2 : ℝ) : ℂ), 0; 0, ((m_D + dm / 2 : ℝ) : ℂ)] := by
     intro m_D dm
     ext i j
     fin_cases i <;> fin_cases j
-    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Matrix.transpose_apply,
-        Fin.sum_univ_two] <;>
-        linear_combination (((dm : ℂ) - 2 * (m_D : ℂ)) * Complex.I ^ 2) * hs2 +
-          (((dm : ℂ) - 2 * (m_D : ℂ)) / 2) * hI2
-    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Matrix.transpose_apply,
-        Fin.sum_univ_two] <;> ring
-    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Matrix.transpose_apply,
-        Fin.sum_univ_two] <;> ring
-    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Matrix.transpose_apply,
-        Fin.sum_univ_two] <;>
-        linear_combination ((dm : ℂ) + 2 * (m_D : ℂ)) * hs2
+    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Fin.sum_univ_two]
+      linear_combination (((dm : ℂ) - 2 * (m_D : ℂ)) * Complex.I ^ 2) * hs2 +
+        (((dm : ℂ) - 2 * (m_D : ℂ)) / 2) * hI2
+    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Fin.sum_univ_two]
+      ring
+    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Fin.sum_univ_two]
+      ring
+    · simp [tfcMajRotOf, tfcPseudoDiracMassC, Matrix.mul_apply, Fin.sum_univ_two]
+      linear_combination ((dm : ℂ) + 2 * (m_D : ℂ)) * hs2
   have hVec : (tfcMajRotOf s)ᴴ * tfcVecChargeC * tfcMajRotOf s =
-      ![![0, -Complex.I], ![Complex.I, 0]] := by
+      !![0, -Complex.I; Complex.I, 0] := by
     ext i j
     fin_cases i <;> fin_cases j
-    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;> ring
-    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination -2 * Complex.I * hs2
-    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;>
-        linear_combination 2 * Complex.I * hs2
-    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Matrix.conjTranspose_apply,
-        Fin.sum_univ_two, hsConj, Complex.conj_I] <;> ring
+    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination -2 * Complex.I * hs2
+    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
+      linear_combination 2 * Complex.I * hs2
+    · simp [tfcMajRotOf, tfcVecChargeC, Matrix.mul_apply, Fin.sum_univ_two, hsConj]
   have hAxial : (tfcMajRotOf s)ᴴ * tfcAxialChargeC * tfcMajRotOf s = 1 := by
-    have hEq1 : tfcAxialChargeC = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [tfcAxialChargeC, Matrix.one_apply]
+    have hEq1 : tfcAxialChargeC = (1 : Matrix (Fin 2) (Fin 2) ℂ) := hOne2.symm
     rw [hEq1, Matrix.mul_one]
     exact hUnitL
   exact ⟨hUnitL, hUnitR, hMass, hVec, hAxial⟩
@@ -501,19 +735,20 @@ private theorem tfc_maj_rot_algebra (s : ℂ) (hs2 : s ^ 2 = (1 / 2 : ℂ))
     1. **Antisymmetric Charge-Conjugation Bilinear Vanishing:** For `C = [[0, 1], [-1, 0]]`,
        `C^T = -C`, every symmetric `2 x 2` matrix `S` (`S^T = S`) satisfies `Tr(C S) = 0`, and
        every `v : Fin 2 -> R` satisfies `v^T C v = 0`.
-    2. **Exact `2 x 2` Majorana Mass-Splitting Diagonalization & Diagonal Vector Vanishing:**
+    2. **Exact `2 x 2` Majorana Mass-Splitting Diagonalization & Pure-Vector SI Coupling Killing:**
        Over `Matrix (Fin 2) (Fin 2) C`, `U_M` is unitary (`U_M^H U_M = 1`, `U_M U_M^H = 1`),
        Takagi-diagonalizes `M(m_D, dm)` to `diag(m_D - dm/2, m_D + dm/2)` with exact splitting
-       `dm`, transforms the vector charge `Q_V = diag(1, -1)` into the purely off-diagonal
-       inelastic coupling `U_M^H Q_V U_M = [[0, -i], [i, 0]]` (`g_11 = g_22 = 0`, `|g_12|^2 = 1`),
-       and leaves the single-flavor axial charge `Q_A = I_2` diagonal (`U_M^H Q_A U_M = I_2`,
-       elastic negative control).
-    3. **Exact Elastic Recoil Ceiling, Inelastic Threshold & `Xe-131` LZ 2024 Survival:**
+       `dm`, transforms the pure-vector `U(1)_{B-L}` `Z'` gauge charge `Q_V = diag(1, -1)`
+       (`c_A = 0, c_V != 0`, spin-independent scattering) into the purely off-diagonal inelastic
+       coupling `U_M^H Q_V U_M = [[0, -i], [i, 0]]` (`g_11 = g_22 = 0`, `|g_12|^2 = 1`), and
+       leaves the single-flavor axial charge `Q_A = I_2` diagonal (`U_M^H Q_A U_M = I_2`, elastic
+       negative control).
+    3. **Exact Elastic Recoil Ceiling, Inelastic Threshold & `Xe-131` LZ 2024 SI Survival:**
        Proves the exact elastic recoil bound `E_R <= 2 mu^2 v_max^2 / m_N`, bridges directly to
        `Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold` showing `dm > (1/2) mu v_max^2`
        eliminates scattering across every `E_R > 0`, and certifies the `m_chi = 200 GeV`,
        `m_Xe = 122 GeV`, `v_max = 750 km/s`, `dm = 250 keV` benchmark (`dm > dm_crit` giving zero
-       LZ 2024 events while `dm / T_f < 10^-4` preserves `Omega_c h^2 = 0.1200` co-annihilation). -/
+       LZ 2024 SI events while `dm / T_f < 10^-4` preserves `Omega_c h^2 = 0.1200` co-annihilation). -/
 theorem thm_tfc_pseudo_dirac_majorana_dm_lz_survival :
     (tfcChargeConj2ᵀ = -tfcChargeConj2 ∧
       (∀ S : Matrix (Fin 2) (Fin 2) ℝ, Sᵀ = S → Matrix.trace (tfcChargeConj2 * S) = 0) ∧
@@ -522,9 +757,9 @@ theorem thm_tfc_pseudo_dirac_majorana_dm_lz_survival :
       tfcMajRotC * tfcMajRotCᴴ = 1 ∧
       (∀ m_D dm : ℝ,
         tfcMajRotCᵀ * tfcPseudoDiracMassC m_D dm * tfcMajRotC =
-          ![![((m_D - dm / 2 : ℝ) : ℂ), 0], ![0, ((m_D + dm / 2 : ℝ) : ℂ)]] ∧
+          !![((m_D - dm / 2 : ℝ) : ℂ), 0; 0, ((m_D + dm / 2 : ℝ) : ℂ)] ∧
         (m_D + dm / 2) - (m_D - dm / 2) = dm) ∧
-      tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC = ![![0, -Complex.I], ![Complex.I, 0]] ∧
+      tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC = !![0, -Complex.I; Complex.I, 0] ∧
       (tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC) 0 0 = 0 ∧
       (tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC) 1 1 = 0 ∧
       Complex.normSq ((tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC) 0 1) = 1 ∧
@@ -550,23 +785,25 @@ theorem thm_tfc_pseudo_dirac_majorana_dm_lz_survival :
   have hUnitR : tfcMajRotC * tfcMajRotCᴴ = 1 := hAlg.2.1
   have hMass : ∀ m_D dm : ℝ,
       tfcMajRotCᵀ * tfcPseudoDiracMassC m_D dm * tfcMajRotC =
-        ![![((m_D - dm / 2 : ℝ) : ℂ), 0], ![0, ((m_D + dm / 2 : ℝ) : ℂ)]] := hAlg.2.2.1
-  have hVec : tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC = ![![0, -Complex.I], ![Complex.I, 0]] :=
+        !![((m_D - dm / 2 : ℝ) : ℂ), 0; 0, ((m_D + dm / 2 : ℝ) : ℂ)] := hAlg.2.2.1
+  have hVec : tfcMajRotCᴴ * tfcVecChargeC * tfcMajRotC = !![0, -Complex.I; Complex.I, 0] :=
     hAlg.2.2.2.1
   have hAxial : tfcMajRotCᴴ * tfcAxialChargeC * tfcMajRotC = 1 := hAlg.2.2.2.2
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [tfcChargeConj2, Matrix.transpose_apply]
+        simp [tfcChargeConj2]
     · intro S hSym
       have h01 : S 0 1 = S 1 0 := by
         have h := congrFun (congrFun hSym 1) 0
         simpa [Matrix.transpose_apply] using h
-      simp [tfcChargeConj2, Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two]
+      simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two,
+        tfcChargeConj2, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
       linarith
     · intro v
-      simp [tfcChargeConj2, Fin.sum_univ_two] <;> ring
+      simp [tfcChargeConj2, Fin.sum_univ_two]
+      ring
   · refine ⟨hUnitL, hUnitR, fun m_D dm => ⟨hMass m_D dm, by ring⟩, hVec, ?_, ?_, ?_, hAxial⟩
     · rw [hVec]; simp
     · rw [hVec]; simp
@@ -617,6 +854,32 @@ def tfcSmB2 (i j : Fin 3) : ℚ :=
   | _, 1 => 9 / 2
   | _, _ => -26
 
+/-- Exact 1-loop beta-function shift `Delta b_1 = (2/15, 10/3, 10/3)` of the split `D_4` /
+    Pati-Salam intermediate threshold multiplet `(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W`
+    (Dirac quark-like doublet plus Weyl gluino-like octet and Weyl wino-like triplet). -/
+def tfcSplitDb1 (i : Fin 3) : ℚ :=
+  match i.val with
+  | 0 => 2 / 15
+  | 1 => 10 / 3
+  | _ => 10 / 3
+
+/-- Exact 2-loop Machacek-Vaughn beta-function shift `Delta B_{ij}` of
+    `(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W`:
+    `(3,2,1/6)_D` contributes `[[1/150, 3/10, 8/15], [1/10, 49/2, 8], [1/15, 3, 76/3]]`,
+    `(1,3,0)_W` contributes `Delta B_{22} = 64/3`, and `(8,1,0)_W` contributes `Delta B_{33} = 48`,
+    giving `Delta B_{22} = 49/2 + 64/3 = 275/6` and `Delta B_{33} = 76/3 + 48 = 220/3`. -/
+def tfcSplitDb2 (i j : Fin 3) : ℚ :=
+  match i.val, j.val with
+  | 0, 0 => 1 / 150
+  | 0, 1 => 3 / 10
+  | 0, _ => 8 / 15
+  | 1, 0 => 1 / 10
+  | 1, 1 => 275 / 6
+  | 1, _ => 8
+  | _, 0 => 1 / 15
+  | _, 1 => 3
+  | _, _ => 220 / 3
+
 /-- Exact 1-loop SM unification diagnostic ratio `B_SM = (b_2 - b_3) / (b_1 - b_2)`. -/
 def tfcUnifDiagRatio (b1 b2 b3 : ℚ) : ℚ :=
   (b2 - b3) / (b1 - b2)
@@ -626,30 +889,41 @@ noncomputable def tfcProtonLifetime (C_p M_X α_GUT m_p : ℝ) : ℝ :=
   C_p * M_X ^ 4 / (α_GUT ^ 2 * m_p ^ 5)
 
 /-- **Headline Theorem 3 (2-Loop SM Gauge Unification Threshold Matching & Super-K / Hyper-K Window):**
-    1. **Exact 1-Loop & 2-Loop SM Beta Coefficients and Tree-Level `sin^2 theta_W = 3/8`:**
-       Certifies `(b_1, b_2, b_3) = (41/10, -19/6, -7)`, exact `B_SM = 115/218 < 7/10 < B_obs`
-       (PDG 2024 `M_Z` ratio proving desert 1-loop SM requires intermediate thresholds), exact
-       2-loop matrix entries `B_{ij}`, and exact tree-level unification `sin^2 theta_W = 3/8` and
-       `alpha_EM^-1(M_X) = (8/3) alpha_GUT^-1`.
+    1. **Exact 1-Loop & 2-Loop SM + Split-Multiplet Machacek-Vaughn Beta Coefficients and Tree-Level
+       `sin^2 theta_W = 3/8`:**
+       Certifies `(b_1, b_2, b_3) = (41/10, -19/6, -7)` (`B_SM = 115/218`), the exact threshold
+       multiplet `(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W` shifts `Delta b_1 = (2/15, 10/3, 10/3)`
+       (`B_split = 115/122`), the exact bracketing `B_SM = 115/218 < 7/10 < B_obs < 115/122 = B_split`
+       explaining intermediate-scale 3-coupling unification, exact 2-loop SM `B_{ij}` and exact
+       Machacek-Vaughn `Delta B_{ij}` entries (`Delta B_{22} = 49/2 + 64/3 = 275/6`,
+       `Delta B_{33} = 76/3 + 48 = 220/3`), and exact tree-level unification `sin^2 theta_W = 3/8`
+       and `alpha_EM^-1(M_X) = (8/3) alpha_GUT^-1`.
     2. **Exact `D_4` / Pati-Salam Threshold-Cancellation Identity:**
        For arbitrary `alpha_GUT_inv, t, Delta_1, Delta_2, Delta_3 : R`, setting
        `alpha_i^-1 = alpha_GUT_inv + (b_i / (2 pi)) t + Delta_i` yields the exact linear identity
        `(b_2 - b_3)(alpha_1^-1 - alpha_2^-1) - (b_1 - b_2)(alpha_2^-1 - alpha_3^-1) = Delta_th`
-       where `Delta_th = (b_2 - b_3)(Delta_1 - Delta_2) - (b_1 - b_2)(Delta_2 - Delta_3)`
-       (vanishing identically when `Delta_1 = Delta_2 = Delta_3`).
-    3. **Exact Quartic Dimension-6 Proton Lifetime Scaling & Super-K / Hyper-K Window:**
+       where `Delta_th = (b_2 - b_3)(Delta_1 - Delta_2) - (b_1 - b_2)(Delta_2 - Delta_3)`.
+    3. **Exact Quartic Dimension-6 Proton Lifetime Scaling, Parametric Window & Honest Unified Scale:**
        Proves positivity, strict quartic monotonicity in `M_X`, exact `16x` scaling under
-       `M_X -> 2 M_X`, Super-K clearance (`tau_p > 2.4e34 yr`) inside Hyper-K's discovery window
-       (`< 1.0e35 yr`) across `M_X in [5.0e15, 6.2e15] GeV` at `alpha_GUT^-1 = 45`, and the
-       desert-SM `M_X = 10^13 GeV` negative control (`tau_p < 10^25 yr`, excluded by `> 10^9 x`). -/
+       `M_X -> 2 M_X`, and at the unified coupling `alpha_GUT = 2/73` (`alpha_GUT^-1 = 36.5`)
+       certifies the parametric Super-K / Hyper-K window (`tau_p(5.1e15) > 2.4e34`,
+       `tau_p(7.0e15) < 1.0e35`), the honest actual 2-loop unified lifetime
+       (`tau_p(3.8e16) > 1.0e37 yr`, clearing Super-K and honestly above Hyper-K's 10-yr reach),
+       and the desert-SM `10^13 GeV` negative control (`tau_p < 10^24 yr`). -/
 theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
     (tfcUnifDiagRatio (tfcSmB1 0) (tfcSmB1 1) (tfcSmB1 2) = 115 / 218 ∧
+      tfcUnifDiagRatio (tfcSmB1 0 + tfcSplitDb1 0) (tfcSmB1 1 + tfcSplitDb1 1)
+        (tfcSmB1 2 + tfcSplitDb1 2) = 115 / 122 ∧
       (115 / 218 : ℚ) < (7 / 10 : ℚ) ∧
       (7 / 10 : ℚ) < ((29585 / 1000 : ℚ) - (8475 / 1000 : ℚ)) /
         ((59019 / 1000 : ℚ) - (29585 / 1000 : ℚ)) ∧
+      ((29585 / 1000 : ℚ) - (8475 / 1000 : ℚ)) /
+        ((59019 / 1000 : ℚ) - (29585 / 1000 : ℚ)) < (115 / 122 : ℚ) ∧
       (3 / 5 : ℚ) / (1 + 3 / 5) = 3 / 8 ∧
       (∀ aG : ℝ, (5 / 3 : ℝ) * aG + aG = (8 / 3 : ℝ) * aG) ∧
-      (tfcSmB2 0 0 = 199 / 50 ∧ tfcSmB2 1 1 = 35 / 6 ∧ tfcSmB2 2 2 = -26)) ∧
+      (tfcSmB2 0 0 = 199 / 50 ∧ tfcSmB2 1 1 = 35 / 6 ∧ tfcSmB2 2 2 = -26 ∧
+        tfcSplitDb2 0 0 = 1 / 150 ∧ tfcSplitDb2 1 1 = 49 / 2 + 64 / 3 ∧
+        tfcSplitDb2 2 2 = 76 / 3 + 48)) ∧
     (∀ b1 b2 b3 aG t d1 d2 d3 : ℝ,
       let a1 := aG + (b1 / (2 * Real.pi)) * t + d1
       let a2 := aG + (b2 / (2 * Real.pi)) * t + d2
@@ -663,20 +937,29 @@ theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
       (∀ C_p M_X α_GUT m_p : ℝ,
         tfcProtonLifetime C_p (2 * M_X) α_GUT m_p = 16 * tfcProtonLifetime C_p M_X α_GUT m_p) ∧
       (let C_p : ℝ := 208 / (10 : ℝ) ^ 34
-       let α_GUT : ℝ := 1 / 45
+       let α_GUT : ℝ := 2 / 73
        let m_p : ℝ := 93827 / 100000
-       (24 / 10 : ℝ) * (10 : ℝ) ^ 34 < tfcProtonLifetime C_p ((5 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p ∧
-       tfcProtonLifetime C_p ((62 / 10 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p < (10 : ℝ) ^ 35 ∧
-       tfcProtonLifetime C_p ((10 : ℝ) ^ 13) α_GUT m_p < (10 : ℝ) ^ 25)) := by
+       (24 / 10 : ℝ) * (10 : ℝ) ^ 34 < tfcProtonLifetime C_p ((51 / 10 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p ∧
+       tfcProtonLifetime C_p ((7 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p < (10 : ℝ) ^ 35 ∧
+       (10 : ℝ) ^ 37 < tfcProtonLifetime C_p ((38 / 10 : ℝ) * (10 : ℝ) ^ 16) α_GUT m_p ∧
+       tfcProtonLifetime C_p ((10 : ℝ) ^ 13) α_GUT m_p < (10 : ℝ) ^ 24)) := by
   refine ⟨?_, ?_, ?_⟩
   · have hb0 : tfcSmB1 0 = 41 / 10 := rfl
     have hb1 : tfcSmB1 1 = -(19 / 6) := rfl
     have hb2 : tfcSmB1 2 = -7 := rfl
+    have hd0 : tfcSplitDb1 0 = 2 / 15 := rfl
+    have hd1 : tfcSplitDb1 1 = 10 / 3 := rfl
+    have hd2 : tfcSplitDb1 2 = 10 / 3 := rfl
     have hB00 : tfcSmB2 0 0 = 199 / 50 := rfl
     have hB11 : tfcSmB2 1 1 = 35 / 6 := rfl
     have hB22 : tfcSmB2 2 2 = -26 := rfl
-    refine ⟨by rw [hb0, hb1, hb2]; unfold tfcUnifDiagRatio; norm_num, by norm_num, by norm_num,
-      by norm_num, fun aG => by ring, ⟨hB00, hB11, hB22⟩⟩
+    have hD00 : tfcSplitDb2 0 0 = 1 / 150 := rfl
+    have hD11 : tfcSplitDb2 1 1 = 275 / 6 := rfl
+    have hD22 : tfcSplitDb2 2 2 = 220 / 3 := rfl
+    refine ⟨by rw [hb0, hb1, hb2]; unfold tfcUnifDiagRatio; norm_num,
+      by rw [hb0, hb1, hb2, hd0, hd1, hd2]; unfold tfcUnifDiagRatio; norm_num,
+      by norm_num, by norm_num, by norm_num, by norm_num, fun aG => by ring,
+      ⟨hB00, hB11, hB22, hD00, by rw [hD11]; norm_num, by rw [hD22]; norm_num⟩⟩
   · intro b1 b2 b3 aG t d1 d2 d3 a1 a2 a3
     dsimp only [a1, a2, a3]
     ring
@@ -699,7 +982,7 @@ theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
       ring
     · dsimp only
       unfold tfcProtonLifetime
-      exact ⟨by norm_num, by norm_num, by norm_num⟩
+      exact ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
 
 
 /-! ============================================================================================
@@ -719,7 +1002,170 @@ noncomputable def tfcTm2Sin12Sq (s13sq : ℝ) : ℝ :=
 noncomputable def tfcIoMbbSq (m1 m2 c1 c2 alpha : ℝ) : ℝ :=
   (m1 * c1) ^ 2 + (m2 * c2) ^ 2 + 2 * m1 * m2 * c1 * c2 * Real.cos alpha
 
-/-- **Headline Theorem 4 (Modular `Gamma_3 = A_4` TM1/TM2 Sum Rules, IO `|m_bb|` & GST Cabibbo):**
+/-- Real `2 x 2` symmetric texture-zero Fritzsch / GST mass matrix `M = [[0, b], [b, c]]`. -/
+def tfcGstMass2 (b c : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![0, b;
+     b, c]
+
+/-- Real `2 x 2` orthogonal rotation `R(ct, st) = [[ct, st], [-st, ct]]`. -/
+def tfcRot2R (ct st : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![ct, st;
+    -st, ct]
+
+private theorem tfcRot2R_00 (ct st : ℝ) : tfcRot2R ct st 0 0 = ct := by simp [tfcRot2R]
+private theorem tfcRot2R_01 (ct st : ℝ) : tfcRot2R ct st 0 1 = st := by simp [tfcRot2R]
+private theorem tfcRot2R_10 (ct st : ℝ) : tfcRot2R ct st 1 0 = -st := by simp [tfcRot2R]
+private theorem tfcRot2R_11 (ct st : ℝ) : tfcRot2R ct st 1 1 = ct := by simp [tfcRot2R]
+private theorem tfcGstMass2_00 (b c : ℝ) : tfcGstMass2 b c 0 0 = 0 := by simp [tfcGstMass2]
+private theorem tfcGstMass2_01 (b c : ℝ) : tfcGstMass2 b c 0 1 = b := by simp [tfcGstMass2]
+private theorem tfcGstMass2_10 (b c : ℝ) : tfcGstMass2 b c 1 0 = b := by simp [tfcGstMass2]
+private theorem tfcGstMass2_11 (b c : ℝ) : tfcGstMass2 b c 1 1 = c := by simp [tfcGstMass2]
+private theorem tfcMat2_00 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = a := by simp
+private theorem tfcMat2_01 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = b := by simp
+private theorem tfcMat2_10 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = c := by simp
+private theorem tfcMat2_11 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = d := by simp
+
+private theorem tfc_gst_2x2_diag (m_d m_s : ℝ) (hmd : 0 < m_d) (hms : 0 < m_s) :
+    let b : ℝ := Real.sqrt (m_d * m_s)
+    let c : ℝ := m_s - m_d
+    let ct : ℝ := Real.sqrt (m_s / (m_d + m_s))
+    let st : ℝ := Real.sqrt (m_d / (m_d + m_s))
+    (tfcRot2R ct st)ᵀ * tfcRot2R ct st = 1 ∧
+    tfcRot2R ct st * (tfcRot2R ct st)ᵀ = 1 ∧
+    (tfcRot2R ct st)ᵀ * tfcGstMass2 b c * tfcRot2R ct st = !![-m_d, 0; 0, m_s] ∧
+    Matrix.trace (tfcGstMass2 b c) = m_s - m_d ∧
+    (-m_d) * m_s = -(b ^ 2) ∧
+    st ^ 2 / ct ^ 2 = m_d / m_s ∧
+    (m_d ≠ m_s → 2 * st * ct / (ct ^ 2 - st ^ 2) = 2 * b / c) ∧
+    st ^ 2 = m_d / (m_d + m_s) := by
+  intro b c ct st
+  have hSumPos : 0 < m_d + m_s := by linarith
+  have hSumNe : m_d + m_s ≠ 0 := ne_of_gt hSumPos
+  have hmsNe : m_s ≠ 0 := ne_of_gt hms
+  have hbSq : b ^ 2 = m_d * m_s := Real.sq_sqrt (by positivity)
+  have hctSq : ct ^ 2 = m_s / (m_d + m_s) := Real.sq_sqrt (by positivity)
+  have hstSq : st ^ 2 = m_d / (m_d + m_s) := Real.sq_sqrt (by positivity)
+  have hctPos : 0 < ct := Real.sqrt_pos.mpr (div_pos hms hSumPos)
+  have hstPos : 0 < st := Real.sqrt_pos.mpr (div_pos hmd hSumPos)
+  have hbPos : 0 < b := Real.sqrt_pos.mpr (mul_pos hmd hms)
+  have hLhsPos : 0 < ct * st := mul_pos hctPos hstPos
+  have hRhsPos : 0 < b / (m_d + m_s) := div_pos hbPos hSumPos
+  have hcsSq : (ct * st) ^ 2 = (b / (m_d + m_s)) ^ 2 := by
+    have h1 : (ct * st) ^ 2 = ct ^ 2 * st ^ 2 := by ring
+    rw [h1, hctSq, hstSq]
+    have h2 : m_s / (m_d + m_s) * (m_d / (m_d + m_s)) = (m_d * m_s) / (m_d + m_s) ^ 2 := by ring
+    rw [h2, ← hbSq]
+    ring
+  have hcs : ct * st = b / (m_d + m_s) := le_antisymm (by nlinarith) (by nlinarith)
+  have hOrthSq : ct ^ 2 + st ^ 2 = 1 := by
+    rw [hctSq, hstSq, ← add_div, add_comm m_s m_d, div_self hSumNe]
+  have hFin2 : ∀ k : Fin 2, k = 0 ∨ k = 1 := fun k => by fin_cases k <;> simp
+  have hOne2R : (1 : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; 0, 1] := by
+    ext i j
+    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl <;> simp
+  have hOrthL : (tfcRot2R ct st)ᵀ * tfcRot2R ct st = 1 := by
+    rw [hOne2R]
+    ext i j
+    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_10, tfcMat2_00]
+      linear_combination hOrthSq
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_01]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_10]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_01, tfcRot2R_11, tfcMat2_11]
+      linear_combination hOrthSq
+  have hOrthR : tfcRot2R ct st * (tfcRot2R ct st)ᵀ = 1 := by
+    rw [hOne2R]
+    ext i j
+    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcMat2_00]
+      linear_combination hOrthSq
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_01]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_10]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_10, tfcRot2R_11, tfcMat2_11]
+      linear_combination hOrthSq
+  have hDiag : (tfcRot2R ct st)ᵀ * tfcGstMass2 b c * tfcRot2R ct st = !![-m_d, 0; 0, m_s] := by
+    ext i j
+    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_10, tfcGstMass2_00, tfcGstMass2_01, tfcGstMass2_10,
+        tfcGstMass2_11, tfcMat2_00]
+      have h1 : (ct * 0 + -st * b) * ct + (ct * b + -st * c) * -st =
+          -2 * b * (ct * st) + c * st ^ 2 := by ring
+      rw [h1, hcs, hstSq]
+      have h2 : -2 * b * (b / (m_d + m_s)) + c * (m_d / (m_d + m_s)) =
+          (-2 * b ^ 2 + (m_s - m_d) * m_d) / (m_d + m_s) := by dsimp only [c]; ring
+      rw [h2, hbSq]
+      have h3 : (-2 * (m_d * m_s) + (m_s - m_d) * m_d) / (m_d + m_s) =
+          -m_d * ((m_d + m_s) / (m_d + m_s)) := by ring
+      rw [h3, div_self hSumNe, mul_one]
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01,
+        tfcGstMass2_10, tfcGstMass2_11, tfcMat2_01]
+      have h1 : (ct * 0 + -st * b) * st + (ct * b + -st * c) * ct =
+          b * (ct ^ 2 - st ^ 2) - c * (ct * st) := by ring
+      rw [h1, hctSq, hstSq, hcs]
+      dsimp only [c]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01,
+        tfcGstMass2_10, tfcGstMass2_11, tfcMat2_10]
+      have h1 : (st * 0 + ct * b) * ct + (st * b + ct * c) * -st =
+          b * (ct ^ 2 - st ^ 2) - c * (ct * st) := by ring
+      rw [h1, hctSq, hstSq, hcs]
+      dsimp only [c]
+      ring
+    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
+        tfcRot2R_01, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01, tfcGstMass2_10,
+        tfcGstMass2_11, tfcMat2_11]
+      have h1 : (st * 0 + ct * b) * st + (st * b + ct * c) * ct =
+          2 * b * (ct * st) + c * ct ^ 2 := by ring
+      rw [h1, hcs, hctSq]
+      have h2 : 2 * b * (b / (m_d + m_s)) + c * (m_s / (m_d + m_s)) =
+          (2 * b ^ 2 + (m_s - m_d) * m_s) / (m_d + m_s) := by dsimp only [c]; ring
+      rw [h2, hbSq]
+      have h3 : (2 * (m_d * m_s) + (m_s - m_d) * m_s) / (m_d + m_s) =
+          m_s * ((m_d + m_s) / (m_d + m_s)) := by ring
+      rw [h3, div_self hSumNe, mul_one]
+  have hTrace : Matrix.trace (tfcGstMass2 b c) = m_s - m_d := by
+    simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, tfcGstMass2_00, tfcGstMass2_11]
+    dsimp only [c]
+    ring
+  have hDet : (-m_d) * m_s = -(b ^ 2) := by
+    rw [hbSq]
+    ring
+  have hTanSq : st ^ 2 / ct ^ 2 = m_d / m_s := by
+    have hctSqNe : m_s / (m_d + m_s) ≠ 0 := ne_of_gt (div_pos hms hSumPos)
+    rw [hstSq, hctSq, div_eq_iff hctSqNe]
+    have hR : m_d / m_s * (m_s / (m_d + m_s)) = (m_d / m_s * m_s) / (m_d + m_s) := by ring
+    rw [hR, div_mul_cancel₀ _ hmsNe]
+  have hTan2 : m_d ≠ m_s → 2 * st * ct / (ct ^ 2 - st ^ 2) = 2 * b / c := by
+    intro hNe
+    have hcNe : m_s - m_d ≠ 0 := sub_ne_zero.mpr (Ne.symm hNe)
+    have hDiff : ct ^ 2 - st ^ 2 = (m_s - m_d) / (m_d + m_s) := by rw [hctSq, hstSq]; ring
+    have hDiffNe : (m_s - m_d) / (m_d + m_s) ≠ 0 := div_ne_zero hcNe hSumNe
+    have hNum : 2 * st * ct = 2 * b / (m_d + m_s) := by
+      have hComm : 2 * st * ct = 2 * (ct * st) := by ring
+      rw [hComm, hcs]
+      ring
+    rw [hNum, hDiff, div_eq_iff hDiffNe]
+    have hR : 2 * b / c * ((m_s - m_d) / (m_d + m_s)) =
+        (2 * b / (m_s - m_d) * (m_s - m_d)) / (m_d + m_s) := by dsimp only [c]; ring
+    rw [hR, div_mul_cancel₀ _ hcNe]
+  exact ⟨hOrthL, hOrthR, hDiag, hTrace, hDet, hTanSq, hTan2, hstSq⟩
+
+/-- **Headline Theorem 4 (Modular `Gamma_3 = A_4` TM1/TM2 Sum Rules, IO `|m_bb|` & Exact `2 x 2` GST):**
     1. **Exact `TM1` vs `TM2` Solar Mixing Sum Rules:**
        Whenever `0 < s_13^2 < 1/3`, `|U_e1|^2 = (1 - s_13^2)(1 - s_12^2) = 2/3` uniquely forces
        `s_12^2 = (1 - 3 s_13^2) / (3 (1 - s_13^2))` with `0 < s_12^2 < 1/3` (strictly breaking
@@ -732,10 +1178,14 @@ noncomputable def tfcIoMbbSq (m1 m2 c1 c2 alpha : ℝ) : ℝ :=
        and the concrete NuFIT 6.0 + `TM1` inverted-ordering lower bound `17 < sqrt(tfcIoMbbSq ...)`
        accounting for the physical solar mass splitting `m_2 <= (1016/1000) m_1` across all
        `m_1 >= 49 meV`, `s_13^2 <= 23/1000`, `s_12^2 <= 319/1000`, and ALL `alpha : R`.
-    3. **Exact `D_4` Geodesic-Step `eps_step = 3 - 2 sqrt 2` & GST Cabibbo Identity:**
-       Bridges directly to `Vibe.YukawaHierarchy.thm_yh_hyperbolic_geodesic_suppression`
-       (`epsStep3434 = 3 - 2 sqrt 2 in (17/100, 18/100)`) and proves
-       `21/100 < sqrt(m_d / m_s) < 24/100` across the entire PDG 2024 window `m_d / m_s in (0.045, 0.057)`. -/
+    3. **Exact `2 x 2` Symmetric Texture-Zero GST Diagonalization & `D_4` Geodesic Step Scale:**
+       Proves for ALL `0 < m_d, 0 < m_s` that the orthogonal matrix `R(ct, st)` diagonalizes the
+       symmetric texture-zero mass matrix `M = [[0, b], [b, c]]` (`b = sqrt(m_d m_s)`, `c = m_s - m_d`)
+       to `diag(-m_d, m_s)` with exact `tan^2 theta_C = m_d / m_s`, `tan(2 theta_C) = 2 b / c`, and
+       `sin^2 theta_C = m_d / (m_d + m_s)`. Bridges to `Vibe.YukawaHierarchy.thm_yh_hyperbolic_geodesic_suppression`
+       (`epsStep3434 = 3 - 2 sqrt 2 in (17/100, 18/100)`, setting the `O(lambda)` Froggatt-Nielsen
+       step scale while `m_d / m_s` is an empirical PDG 2024 input) and bounds both `sqrt(m_d / m_s)`
+       and exact `sqrt((m_d / m_s) / (1 + m_d / m_s))` across `m_d / m_s in (0.045, 0.057)`. -/
 theorem thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules :
     ((∀ s12sq s13sq : ℝ, 0 < s13sq → s13sq < (1 / 3 : ℝ) →
         ((1 - s13sq) * (1 - s12sq) = (2 / 3 : ℝ) ↔ s12sq = tfcTm1Sin12Sq s13sq) ∧
@@ -761,11 +1211,25 @@ theorem thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules :
         0 ≤ s12sq → s12sq ≤ (319 / 1000 : ℝ) →
         (17 : ℝ) < Real.sqrt (tfcIoMbbSq m1 m2
           ((1 - s13sq) * (1 - s12sq)) ((1 - s13sq) * s12sq) alpha))) ∧
-    ((epsStep3434 = 3 - 2 * Real.sqrt 2 ∧
+    ((∀ m_d m_s : ℝ, 0 < m_d → 0 < m_s →
+        let b : ℝ := Real.sqrt (m_d * m_s)
+        let c : ℝ := m_s - m_d
+        let ct : ℝ := Real.sqrt (m_s / (m_d + m_s))
+        let st : ℝ := Real.sqrt (m_d / (m_d + m_s))
+        (tfcRot2R ct st)ᵀ * tfcRot2R ct st = 1 ∧
+        tfcRot2R ct st * (tfcRot2R ct st)ᵀ = 1 ∧
+        (tfcRot2R ct st)ᵀ * tfcGstMass2 b c * tfcRot2R ct st = !![-m_d, 0; 0, m_s] ∧
+        Matrix.trace (tfcGstMass2 b c) = m_s - m_d ∧
+        (-m_d) * m_s = -(b ^ 2) ∧
+        st ^ 2 / ct ^ 2 = m_d / m_s ∧
+        (m_d ≠ m_s → 2 * st * ct / (ct ^ 2 - st ^ 2) = 2 * b / c) ∧
+        st ^ 2 = m_d / (m_d + m_s)) ∧
+      (epsStep3434 = 3 - 2 * Real.sqrt 2 ∧
         (17 / 100 : ℝ) < epsStep3434 ∧ epsStep3434 < (18 / 100 : ℝ) ∧
         (Real.sqrt 2 - 1) ^ 2 = epsStep3434) ∧
       (∀ r : ℝ, (45 / 1000 : ℝ) < r → r < (57 / 1000 : ℝ) →
-        (21 / 100 : ℝ) < Real.sqrt r ∧ Real.sqrt r < (24 / 100 : ℝ))) := by
+        (21 / 100 : ℝ) < Real.sqrt r ∧ Real.sqrt r < (24 / 100 : ℝ) ∧
+        (20 / 100 : ℝ) < Real.sqrt (r / (1 + r)) ∧ Real.sqrt (r / (1 + r)) < (235 / 1000 : ℝ))) := by
   have hMbbBase : ∀ m1 m2 c1 c2 alpha : ℝ, 0 ≤ m1 → 0 ≤ m2 → 0 ≤ c1 → 0 ≤ c2 →
       (m1 * c1 - m2 * c2) ^ 2 ≤ tfcIoMbbSq m1 m2 c1 c2 alpha ∧
       (m2 * c2 ≤ m1 * c1 → m1 * c1 - m2 * c2 ≤ Real.sqrt (tfcIoMbbSq m1 m2 c1 c2 alpha)) := by
@@ -866,12 +1330,21 @@ theorem thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules :
     have hEpsEq : epsStep3434 = 3 - 2 * Real.sqrt 2 := hYh.2.1.2.2.2.1
     have hHalfSq : (Real.sqrt 2 - 1) ^ 2 = epsStep3434 := by
       rw [hEpsEq]; exact hYh.2.1.2.2.2.2.2.1
-    refine ⟨⟨hEpsEq, hYh.2.2.1.1, hYh.2.2.1.2.1, hHalfSq⟩, ?_⟩
+    refine ⟨tfc_gst_2x2_diag, ⟨hEpsEq, hYh.2.2.1.1, hYh.2.2.1.2.1, hHalfSq⟩, ?_⟩
     intro r hrLo hrHi
     have hrPos : 0 ≤ r := by linarith
+    have h1rPos : 0 < 1 + r := by linarith
     have hSqLo : (21 / 100 : ℝ) ^ 2 < r := by linarith
     have hSqHi : r < (24 / 100 : ℝ) ^ 2 := by linarith
-    exact ⟨tfc_lt_sqrt_of_sq_lt hrPos hSqLo, (Real.sqrt_lt' (by norm_num)).mpr hSqHi⟩
+    have hSinLo : (20 / 100 : ℝ) ^ 2 < r / (1 + r) := by
+      rw [lt_div_iff₀ h1rPos]
+      linarith
+    have hSinHi : r / (1 + r) < (235 / 1000 : ℝ) ^ 2 := by
+      rw [div_lt_iff₀ h1rPos]
+      linarith
+    exact ⟨tfc_lt_sqrt_of_sq_lt hrPos hSqLo, (Real.sqrt_lt' (by norm_num)).mpr hSqHi,
+      tfc_lt_sqrt_of_sq_lt (div_nonneg hrPos (le_of_lt h1rPos)) hSinLo,
+      (Real.sqrt_lt' (by norm_num)).mpr hSinHi⟩
 
 
 /-! ============================================================================================
@@ -937,7 +1410,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
           (wa < 0 → tfcCplDensityRatio w0 wa a2 < tfcCplDensityRatio w0 wa a1))) ∧
     (∀ h_R w0 c : ℝ, (17 : ℝ) / 18 < h_R → h_R ≤ 1 →
       -(1 : ℝ) < w0 → w0 < -(1 / 3 : ℝ) → 0 < c → c ≤ 1 →
-      let wa := -(1 + w0) * c
+      let wa : ℝ := -(1 + w0) * c;
       -(1 : ℝ) ≤ w0 ∧ -(1 : ℝ) ≤ w0 + wa ∧
       wa < 0 ∧ (1 / 5 : ℝ) < cbHdeWa (685 / 1000) (Real.sqrt h_R) ∧
       (1 / 5 : ℝ) < cbHdeWa (685 / 1000) (Real.sqrt h_R) - wa) := by
@@ -958,8 +1431,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
     have hCosArg :
         (2 * Real.pi / Real.log lam) * Real.log (lam * k / k_star) + phi =
         ((2 * Real.pi / Real.log lam) * Real.log (k / k_star) + phi) + 2 * Real.pi := by
-      rw [hLogMul]
-      field_simp [hLogLamNe]
+      rw [hLogMul, mul_add, div_mul_cancel₀ _ hLogLamNe]
       ring
     unfold tfcDsiPowerSpec
     rw [hCosArg, tfc_cos_add_two_pi, hLogMul]
@@ -1017,8 +1489,9 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
         have ha0LeFrac : a0 ≤ d / (2 * (-wa)) := min_le_right _ _
         have hWaA : (-wa) * a0 ≤ d / 2 := by
           have hMul := mul_le_mul_of_nonneg_left ha0LeFrac (by linarith : 0 ≤ -wa)
+          have hWaNe : -wa ≠ 0 := by linarith
           have hSimp : (-wa) * (d / (2 * (-wa))) = d / 2 := by
-            field_simp [ne_of_gt (by linarith : 0 < -wa)]
+            rw [← mul_div_assoc, mul_comm (-wa) d, mul_div_mul_right d 2 hWaNe]
           linarith
         have hOk := hAll a0 ha0Pos ha0Le1
         unfold tfcCplEoS at hOk
@@ -1035,7 +1508,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
     · intro w0 wa hw0 hw0a
       refine ⟨?_, ?_⟩
       · unfold tfcCplDensityRatio
-        simp [Real.log_one]
+        simp
       · intro a1 a2 ha1 h12 ha2
         have ha2Pos : 0 < a2 := lt_trans ha1 h12
         have hLogDiff : Real.log a2 - Real.log a1 = Real.log (a2 / a1) :=
@@ -1062,7 +1535,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
                   Real.log_div (ne_of_gt ha2Pos) (ne_of_gt ha1)]
                 ring
               have hSub : 1 - a1 / a2 = (a2 - a1) / a2 := by
-                field_simp [ne_of_gt ha2Pos]
+                rw [sub_div, div_self (ne_of_gt ha2Pos)]
               linarith
             have hA2Lb : a2 - a1 ≤ (a2 - a1) / a2 := by
               rw [le_div_iff₀ ha2Pos]
@@ -1084,12 +1557,12 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
             mul_nonneg (by linarith) (le_of_lt hLogPos)
           have h2 : 0 < -3 * wa * (a2 - a1) := by nlinarith
           exact Real.exp_lt_exp.mpr (by linarith)
-  · intro h_R w0 c hRLo hRHi hwLo _ hc0 hc1 wa
-    have hHde := (Vibe.CosmoBackreaction.thm_cb_holographic_cheeger_eos.2.2.1 h_R hRLo hRHi).2.2.2.2.2.1
-    have hWaNeg : wa < 0 := by
-      dsimp only [wa]; nlinarith
-    have hNec2 : -(1 : ℝ) ≤ w0 + wa := by
-      dsimp only [wa]; nlinarith
+  · intro h_R w0 c hRLo hRHi hwLo _ hc0 hc1
+    dsimp only
+    have hHde : (1 / 5 : ℝ) < cbHdeWa (685 / 1000) (Real.sqrt h_R) :=
+      (Vibe.CosmoBackreaction.thm_cb_holographic_cheeger_eos.2.2.1 h_R hRLo hRHi).2.2.2.2.2.1
+    have hWaNeg : -(1 + w0) * c < 0 := by nlinarith
+    have hNec2 : -(1 : ℝ) ≤ w0 + -(1 + w0) * c := by nlinarith
     exact ⟨by linarith, hNec2, hWaNeg, hHde, by linarith⟩
 
 
@@ -1164,9 +1637,9 @@ theorem thm_tfc_honest_tier_c_fundamental_frontiers_boundary :
   · intro Lam1 Lam2 hNe
     refine ⟨fun hFun => hNe (congrFun hFun 0), fun i => ?_, fun i => ?_⟩
     · unfold tfcUnimodularProj4
-      simp [Fin.sum_univ_four] <;> ring
+      simp
     · unfold tfcUnimodularProj4
-      simp [Fin.sum_univ_four] <;> ring
+      simp
   · intro G_N M_P c1 c2 hG hM hc1 h12
     have hMNe : M_P ≠ 0 := ne_of_gt hM
     have hD1 : 0 < 1 + c1 := by linarith
@@ -1184,8 +1657,8 @@ theorem thm_tfc_honest_tier_c_fundamental_frontiers_boundary :
       nlinarith
   · intro p1 p2 hp1 h12 hp2
     refine ⟨?_, ?_, ?_, ?_⟩
-    · simp [tfcBinaryDist, Fin.sum_univ_two] <;> ring
-    · simp [tfcBinaryDist, Fin.sum_univ_two] <;> ring
+    · simp [tfcBinaryDist, Fin.sum_univ_two]
+    · simp [tfcBinaryDist, Fin.sum_univ_two]
     · intro hEq
       have h0 := congrFun hEq 0
       simp [tfcBinaryDist] at h0

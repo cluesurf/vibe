@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 // =================================================================================================
-// Relativistic 4D D_4 Dirac Quantum Walk, Open-Bath 4D Peierls QEC & Gaussian SSA EEG Estimator
+// Local 4D D_4 Grover-Shift Quantum Walk, Open-Bath 4D Peierls QEC & Gaussian SSA EEG Estimator
 //
 // Zero external crate dependencies (std only), strictly deterministic (zero PRNG calls).
 //
@@ -31,11 +31,17 @@ const D4_POS_ROOTS: [[f64; 4]; 12] = [
     [0.0, 0.0, 1.0, -1.0],
 ];
 
+// Planck 2018 flat LambdaCDM cosmological constants for Jacob-Piran (2008) LIV integrals
 const PLANCK_ENERGY_GEV: f64 = 1.22089e19;
-const MPC_TO_LIGHT_SEC: f64 = 3.085677581491367e22 / 2.99792458e8;
+const H0_KM_S_MPC: f64 = 67.4;
+const MPC_KM: f64 = 3.085677581491367e19;
+const INV_H0_SEC: f64 = MPC_KM / H0_KM_S_MPC;
+const OMEGA_M: f64 = 0.315;
+const OMEGA_L: f64 = 0.685;
+const SEC_PER_GYR: f64 = 365.25 * 86400.0 * 1.0e9;
 
 // =================================================================================================
-// Complex 4x4 Matrix Algebra (Exact Euclidean Dirac Matrices & Unitary Bloch-Floquet Verification)
+// Complex Linear Algebra (Exact 24x24 & 48x48 Local Unitary Quantum Walk Operators)
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug)]
@@ -47,10 +53,16 @@ struct C64 {
 impl C64 {
     const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
     const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
 
     fn new(re: f64, im: f64) -> Self {
         Self { re, im }
+    }
+
+    fn exp_i(theta: f64) -> Self {
+        Self {
+            re: theta.cos(),
+            im: theta.sin(),
+        }
     }
 
     fn conj(self) -> Self {
@@ -86,56 +98,36 @@ impl C64 {
     }
 }
 
-type Mat4 = [[C64; 4]; 4];
-
-fn mat4_zero() -> Mat4 {
-    [[C64::ZERO; 4]; 4]
+fn cmat_zero(n: usize) -> Vec<Vec<C64>> {
+    vec![vec![C64::ZERO; n]; n]
 }
 
-fn mat4_id() -> Mat4 {
-    let mut m = mat4_zero();
-    for i in 0..4 {
+fn cmat_id(n: usize) -> Vec<Vec<C64>> {
+    let mut m = cmat_zero(n);
+    for i in 0..n {
         m[i][i] = C64::ONE;
     }
     m
 }
 
-fn mat4_add(a: &Mat4, b: &Mat4) -> Mat4 {
-    let mut out = mat4_zero();
-    for i in 0..4 {
-        for j in 0..4 {
-            out[i][j] = a[i][j].add(b[i][j]);
+fn cmat_dag(a: &[Vec<C64>]) -> Vec<Vec<C64>> {
+    let n = a.len();
+    let mut out = cmat_zero(n);
+    for i in 0..n {
+        for j in 0..n {
+            out[i][j] = a[j][i].conj();
         }
     }
     out
 }
 
-fn mat4_sub(a: &Mat4, b: &Mat4) -> Mat4 {
-    let mut out = mat4_zero();
-    for i in 0..4 {
-        for j in 0..4 {
-            out[i][j] = a[i][j].sub(b[i][j]);
-        }
-    }
-    out
-}
-
-fn mat4_scale(a: &Mat4, s: C64) -> Mat4 {
-    let mut out = mat4_zero();
-    for i in 0..4 {
-        for j in 0..4 {
-            out[i][j] = a[i][j].mul(s);
-        }
-    }
-    out
-}
-
-fn mat4_mul(a: &Mat4, b: &Mat4) -> Mat4 {
-    let mut out = mat4_zero();
-    for i in 0..4 {
-        for j in 0..4 {
+fn cmat_mul(a: &[Vec<C64>], b: &[Vec<C64>]) -> Vec<Vec<C64>> {
+    let n = a.len();
+    let mut out = cmat_zero(n);
+    for i in 0..n {
+        for j in 0..n {
             let mut acc = C64::ZERO;
-            for k in 0..4 {
+            for k in 0..n {
                 acc = acc.add(a[i][k].mul(b[k][j]));
             }
             out[i][j] = acc;
@@ -144,71 +136,37 @@ fn mat4_mul(a: &Mat4, b: &Mat4) -> Mat4 {
     out
 }
 
-fn mat4_dag(a: &Mat4) -> Mat4 {
-    let mut out = mat4_zero();
-    for i in 0..4 {
-        for j in 0..4 {
-            out[i][j] = a[j][i].conj();
-        }
-    }
-    out
-}
-
-fn mat4_frob_norm(a: &Mat4) -> f64 {
+fn cmat_sub_frob(a: &[Vec<C64>], b: &[Vec<C64>]) -> f64 {
+    let n = a.len();
     let mut acc = 0.0;
-    for row in a.iter() {
-        for v in row.iter() {
-            acc += v.norm_sq();
+    for i in 0..n {
+        for j in 0..n {
+            acc += a[i][j].sub(b[i][j]).norm_sq();
         }
     }
     acc.sqrt()
 }
 
-fn mat4_trace(a: &Mat4) -> C64 {
-    let mut acc = C64::ZERO;
-    for i in 0..4 {
-        acc = acc.add(a[i][i]);
+fn cmat_vec_mul(a: &[Vec<C64>], v: &[C64]) -> Vec<C64> {
+    let n = a.len();
+    let mut out = vec![C64::ZERO; n];
+    for i in 0..n {
+        let mut acc = C64::ZERO;
+        for j in 0..n {
+            acc = acc.add(a[i][j].mul(v[j]));
+        }
+        out[i] = acc;
     }
-    acc
+    out
 }
 
-/// Five pairwise-anticommuting Hermitian 4x4 Euclidean Dirac matrices (gamma_0..gamma_3, gamma_5).
-fn euclidean_dirac_gammas() -> [Mat4; 5] {
-    let mut g0 = mat4_zero();
-    g0[0][2] = C64::ONE;
-    g0[1][3] = C64::ONE;
-    g0[2][0] = C64::ONE;
-    g0[3][1] = C64::ONE;
-
-    let mut g1 = mat4_zero();
-    g1[0][3] = C64::new(0.0, -1.0);
-    g1[1][2] = C64::new(0.0, -1.0);
-    g1[2][1] = C64::I;
-    g1[3][0] = C64::I;
-
-    let mut g2 = mat4_zero();
-    g2[0][3] = C64::new(-1.0, 0.0);
-    g2[1][2] = C64::ONE;
-    g2[2][1] = C64::ONE;
-    g2[3][0] = C64::new(-1.0, 0.0);
-
-    let mut g3 = mat4_zero();
-    g3[0][2] = C64::new(0.0, -1.0);
-    g3[1][3] = C64::I;
-    g3[2][0] = C64::I;
-    g3[3][1] = C64::new(0.0, -1.0);
-
-    let mut g5 = mat4_zero();
-    g5[0][0] = C64::ONE;
-    g5[1][1] = C64::ONE;
-    g5[2][2] = C64::new(-1.0, 0.0);
-    g5[3][3] = C64::new(-1.0, 0.0);
-
-    [g0, g1, g2, g3, g5]
+fn cvec_norm(v: &[C64]) -> f64 {
+    v.iter().map(|z| z.norm_sq()).sum::<f64>().sqrt()
 }
 
 // =================================================================================================
-// Part 1: Palindromic 4D D_4 Relativistic Dirac Quantum Walk & GRB LIV Audit
+// Part 1: 100% Local 24-Component & 48-Component Coined Grover-Shift Walk on 4D D_4
+//         + 3+1D Spatial Slice + Exact Group-Velocity Jacob-Piran (2008) GRB LIV Audit
 // =================================================================================================
 
 fn dot4(a: &[f64; 4], b: &[f64; 4]) -> f64 {
@@ -219,42 +177,126 @@ fn norm4(k: &[f64; 4]) -> f64 {
     dot4(k, k).sqrt()
 }
 
-fn d4_unit_kinetic(k: &[f64; 4]) -> f64 {
-    let inv_sqrt2 = std::f64::consts::FRAC_1_SQRT_2;
+/// All 24 integer D_4 roots ordered as 12 antipodal pairs: a in 0..12 is +r_a, a+12 is -r_a.
+fn d4_root_24(idx: usize) -> [f64; 4] {
+    if idx < 12 {
+        D4_POS_ROOTS[idx]
+    } else {
+        let r = D4_POS_ROOTS[idx - 12];
+        [-r[0], -r[1], -r[2], -r[3]]
+    }
+}
+
+/// Site-local antipodal flip F_24 swapping slot a <-> a + 12 (r_a <-> -r_a).
+fn d4_flip_24() -> Vec<Vec<C64>> {
+    let mut f = cmat_zero(24);
+    for a in 0..12 {
+        f[a][a + 12] = C64::ONE;
+        f[a + 12][a] = C64::ONE;
+    }
+    f
+}
+
+/// W(F_4)-invariant 24x24 Grover diffusion coin G_24 = 2 |u><u| - I_24.
+fn d4_grover_coin_24() -> Vec<Vec<C64>> {
+    let mut g = cmat_zero(24);
+    for i in 0..24 {
+        for j in 0..24 {
+            let v = if i == j { 2.0 / 24.0 - 1.0 } else { 2.0 / 24.0 };
+            g[i][j] = C64::new(v, 0.0);
+        }
+    }
+    g
+}
+
+/// Exact 1-hop local trigonometric-polynomial shift S_24(k) = diag(exp(i r_a . k)) on 4D D_4.
+/// Manifestly periodic on the dual lattice D_4^* (every r_a . G in 2 pi Z).
+fn d4_shift_24(k: &[f64; 4]) -> Vec<Vec<C64>> {
+    let mut s = cmat_zero(24);
+    for a in 0..24 {
+        let r = d4_root_24(a);
+        s[a][a] = C64::exp_i(dot4(&r, k));
+    }
+    s
+}
+
+/// Genuine 100% local 24-component coined Grover-shift (Szegedy) unitary walk on 4D D_4:
+/// W_24(k) = F_24 * S_24(k) * G_24.
+/// Pure trigonometric polynomial in exp(+- i r_a . k), zero k/|k|, zero square roots.
+fn d4_local_walk_24(k: &[f64; 4]) -> Vec<Vec<C64>> {
+    let f = d4_flip_24();
+    let s = d4_shift_24(k);
+    let g = d4_grover_coin_24();
+    cmat_mul(&cmat_mul(&f, &s), &g)
+}
+
+/// Exact massive 48-component (24-slot x 2-spinor) 1-hop local palindromic walk on 4D D_4:
+/// W_48(k, theta) = C_mass(theta/2) * (W_24(k) (x) |0><0| + W_24(k)^H (x) |1><1|) * C_mass(theta/2),
+/// where C_mass(phi) = I_24 (x) (cos phi I_2 + i sin phi sigma_x) and m = sin(theta / 2).
+/// Its propagating eigenphases satisfy cos E(k, theta) = cos(theta) cos E_0(k), i.e.,
+/// sin^2(E(k, m)/2) = m^2 + (1 - 2 m^2) S_D4(k).
+fn d4_local_massive_walk_48(k: &[f64; 4], m: f64) -> Vec<Vec<C64>> {
+    let w24 = d4_local_walk_24(k);
+    let w24_dag = cmat_dag(&w24);
+    let theta = 2.0 * m.clamp(-1.0, 1.0).asin();
+    let half = 0.5 * theta;
+    let c = C64::new(half.cos(), 0.0);
+    let is = C64::new(0.0, half.sin());
+
+    let mut step = cmat_zero(48);
+    for a in 0..24 {
+        for b in 0..24 {
+            step[2 * a][2 * b] = w24[a][b];
+            step[2 * a + 1][2 * b + 1] = w24_dag[a][b];
+        }
+    }
+    let mut cmass = cmat_zero(48);
+    for a in 0..24 {
+        cmass[2 * a][2 * a] = c;
+        cmass[2 * a][2 * a + 1] = is;
+        cmass[2 * a + 1][2 * a] = is;
+        cmass[2 * a + 1][2 * a + 1] = c;
+    }
+    cmat_mul(&cmat_mul(&cmass, &step), &cmass)
+}
+
+/// Exact dispersive symbol S_D4(k) = sin^2(E_0(k)/2) = (1/12) sum_{d=0}^{11} sin^2((r_d . k)/2)
+/// of the 24-component local Grover-shift walk W_24(k).
+fn d4_walk_sin_sq(k: &[f64; 4]) -> f64 {
     let mut sum = 0.0;
     for r in D4_POS_ROOTS.iter() {
-        let s = (dot4(r, k) * inv_sqrt2).sin();
+        let s = (0.5 * dot4(r, k)).sin();
         sum += s * s;
     }
     sum / 12.0
 }
 
-fn d4_dispersion_s(k: &[f64; 4], m: f64) -> f64 {
+/// Massive local walk symbol sin^2(E(k, m)/2) = m^2 + (1 - 2 m^2) S_D4(k) for m = sin(theta / 2).
+fn d4_massive_disp_s(k: &[f64; 4], m: f64) -> f64 {
     let m2 = m * m;
-    m2 + (1.0 - m2) * d4_unit_kinetic(k)
+    m2 + (1.0 - 2.0 * m2) * d4_walk_sin_sq(k)
 }
 
-fn d4_energy(k: &[f64; 4], m: f64) -> f64 {
-    let s = d4_dispersion_s(k, m).clamp(0.0, 1.0);
+fn d4_walk_energy(k: &[f64; 4], m: f64) -> f64 {
+    let s = d4_massive_disp_s(k, m).clamp(0.0, 1.0);
     2.0 * s.sqrt().asin()
 }
 
-fn d4_group_velocity_norm(k: &[f64; 4], m: f64) -> f64 {
-    let s = d4_dispersion_s(k, m).clamp(0.0, 1.0);
+/// Exact analytical group velocity |grad_k E(k)| of the local 4D D_4 Grover-shift walk.
+/// At small |k|, |grad_k E_0(k)| = c_0 (1 - (1/8) E_0^2 + O(E_0^4)) with c_0 = 1 / sqrt(2).
+fn d4_walk_group_velocity(k: &[f64; 4], m: f64) -> f64 {
+    let s = d4_massive_disp_s(k, m).clamp(0.0, 1.0);
     if s <= 1e-30 || (1.0 - s) <= 1e-30 {
-        return 1.0;
+        return std::f64::consts::FRAC_1_SQRT_2;
     }
-    let inv_sqrt2 = std::f64::consts::FRAC_1_SQRT_2;
-    let factor = (1.0 - m * m) / 12.0;
+    let factor = (1.0 - 2.0 * m * m) / 24.0;
     let mut grad_s = [0.0; 4];
     for r in D4_POS_ROOTS.iter() {
-        let u = dot4(r, k) * inv_sqrt2;
-        let coeff = factor * (2.0 * u).sin() * inv_sqrt2;
+        let coeff = factor * dot4(r, k).sin();
         for mu in 0..4 {
             grad_s[mu] += coeff * r[mu];
         }
     }
-    // dE/dk = d(2 arcsin(sqrt(S)))/dS * grad_S = grad_S / sqrt(S * (1 - S))
     let denom = (s * (1.0 - s)).sqrt();
     let mut g2 = 0.0;
     for mu in 0..4 {
@@ -264,42 +306,154 @@ fn d4_group_velocity_norm(k: &[f64; 4], m: f64) -> f64 {
     g2.sqrt()
 }
 
-fn d4_bloch_unitary(k: &[f64; 4], m: f64, gammas: &[Mat4; 5]) -> Mat4 {
-    let kin = d4_unit_kinetic(k).clamp(0.0, 1.0);
-    let s = (m * m + (1.0 - m * m) * kin).clamp(0.0, 1.0);
-    let kn = norm4(k);
-    let dir = if kn > 1e-15 {
-        [k[0] / kn, k[1] / kn, k[2] / kn, k[3] / kn]
-    } else {
-        [1.0, 0.0, 0.0, 0.0]
-    };
-    let kin_amp = ((1.0 - m * m) * kin).max(0.0).sqrt();
-    let mut h_dir = mat4_scale(&gammas[4], C64::new(m, 0.0));
-    for mu in 0..4 {
-        h_dir = mat4_add(&h_dir, &mat4_scale(&gammas[mu], C64::new(kin_amp * dir[mu], 0.0)));
+/// Exact eigenvector residual ||W_24(k) |psi_+> - exp(i E_0(k)) |psi_+>|| inside the 2D invariant
+/// Szegedy subspace span{|u>, F S_24(k) |u>}.
+fn d4_walk24_eigenpair_err(k: &[f64; 4], w24: &[Vec<C64>]) -> f64 {
+    let inv_s24 = 1.0 / 24.0_f64.sqrt();
+    let u = vec![C64::new(inv_s24, 0.0); 24];
+    let f = d4_flip_24();
+    let s = d4_shift_24(k);
+    let v = cmat_vec_mul(&cmat_mul(&f, &s), &u);
+
+    let e0 = d4_walk_energy(k, 0.0);
+    let lam = C64::exp_i(e0);
+    // W_24 |u> = |v>, W_24 |v> = 2 cos(E_0) |v> - |u>
+    // => |psi_+> = |v> - exp(-i E_0) |u> satisfies W_24 |psi_+> = exp(i E_0) |psi_+>
+    let em = C64::exp_i(-e0);
+    let mut psi = vec![C64::ZERO; 24];
+    for a in 0..24 {
+        psi[a] = v[a].sub(em.mul(u[a]));
     }
-    // W(k, m) = (1 - 2 S) I + 2 i sqrt(1 - S) H_dir, unitary with eigenvalues exp(+- i E(k))
-    let cos_e = 1.0 - 2.0 * s;
-    let pref = C64::new(0.0, 2.0 * (1.0 - s).max(0.0).sqrt());
-    mat4_add(&mat4_scale(&mat4_id(), C64::new(cos_e, 0.0)), &mat4_scale(&h_dir, pref))
+    let norm = cvec_norm(&psi);
+    if norm < 1e-14 {
+        return 0.0;
+    }
+    for z in psi.iter_mut() {
+        *z = C64::new(z.re / norm, z.im / norm);
+    }
+    let wpsi = cmat_vec_mul(w24, &psi);
+    let mut err_sq = 0.0;
+    for a in 0..24 {
+        err_sq += wpsi[a].sub(lam.mul(psi[a])).norm_sq();
+    }
+    err_sq.sqrt()
 }
 
-fn z4_dispersion_s(k: &[f64; 4], m: f64) -> f64 {
-    let m2 = m * m;
+/// Exact eigenvector residual of the massive 48-component local walk W_48(k, m).
+fn d4_walk48_eigenpair_err(k: &[f64; 4], m: f64, w48: &[Vec<C64>]) -> f64 {
+    let inv_s24 = 1.0 / 24.0_f64.sqrt();
+    let u = vec![C64::new(inv_s24, 0.0); 24];
+    let f = d4_flip_24();
+    let s = d4_shift_24(k);
+    let v = cmat_vec_mul(&cmat_mul(&f, &s), &u);
+    let e0 = d4_walk_energy(k, 0.0);
+    let em = C64::exp_i(-e0);
+    let mut psi = vec![C64::ZERO; 24];
+    for a in 0..24 {
+        psi[a] = v[a].sub(em.mul(u[a]));
+    }
+    let norm = cvec_norm(&psi);
+    if norm < 1e-14 {
+        // k = 0: |u> is fixed by W_24 with E_0 = 0, so W_48 acts as exp(i theta sigma_x) on |u> (x) C^2
+        let mut phi = vec![C64::ZERO; 48];
+        let s2 = std::f64::consts::FRAC_1_SQRT_2;
+        for a in 0..24 {
+            phi[2 * a] = C64::new(u[a].re * s2, 0.0);
+            phi[2 * a + 1] = C64::new(u[a].re * s2, 0.0);
+        }
+        let emass = d4_walk_energy(k, m);
+        let lam = C64::exp_i(emass);
+        let wphi = cmat_vec_mul(w48, &phi);
+        let mut err_sq = 0.0;
+        for a in 0..48 {
+            err_sq += wphi[a].sub(lam.mul(phi[a])).norm_sq();
+        }
+        return err_sq.sqrt();
+    }
+    for z in psi.iter_mut() {
+        *z = C64::new(z.re / norm, z.im / norm);
+    }
+    // On |psi_+> (x) C^2, W_48 acts as cos(E) I + i (cos(E_0) sin(theta) sigma_x + sin(E_0) sigma_z)
+    let theta = 2.0 * m.asin();
+    let emass = d4_walk_energy(k, m);
+    let nx = e0.cos() * theta.sin();
+    let nz = e0.sin();
+    let r = (nx * nx + nz * nz).sqrt();
+    // +1 eigenvector of (nx sigma_x + nz sigma_z) / r:
+    let (a0, a1) = if nz >= 0.0 {
+        let c0 = ((r + nz) / (2.0 * r)).sqrt();
+        let c1 = if c0 > 1e-15 { nx / (2.0 * r * c0) } else { 1.0 };
+        (c0, c1)
+    } else {
+        let c1 = ((r - nz) / (2.0 * r)).sqrt();
+        let c0 = if c1 > 1e-15 { nx / (2.0 * r * c1) } else { 1.0 };
+        (c0, c1)
+    };
+    let mut phi = vec![C64::ZERO; 48];
+    for a in 0..24 {
+        phi[2 * a] = C64::new(psi[a].re * a0, psi[a].im * a0);
+        phi[2 * a + 1] = C64::new(psi[a].re * a1, psi[a].im * a1);
+    }
+    let lam = C64::exp_i(emass);
+    let wphi = cmat_vec_mul(w48, &phi);
+    let mut err_sq = 0.0;
+    for a in 0..48 {
+        err_sq += wphi[a].sub(lam.mul(phi[a])).norm_sq();
+    }
+    err_sq.sqrt()
+}
+
+/// Hypercubic Z^4 local 8-component Grover-shift walk dispersion control:
+/// sin^2(E_{Z^4}(k)/2) = (1/4) sum_{mu=0}^3 sin^2(k_mu / 2), IR speed c_0^{Z^4} = 1/2.
+fn z4_walk_sin_sq(k: &[f64; 4]) -> f64 {
     let mut sum = 0.0;
     for mu in 0..4 {
-        let s = k[mu].sin();
+        let s = (0.5 * k[mu]).sin();
         sum += s * s;
     }
-    m2 + (1.0 - m2) * (sum / 4.0)
+    sum / 4.0
 }
 
-fn z4_energy(k: &[f64; 4], m: f64) -> f64 {
-    let s = z4_dispersion_s(k, m).clamp(0.0, 1.0);
-    2.0 * s.sqrt().asin()
+fn z4_walk_energy(k: &[f64; 4]) -> f64 {
+    2.0 * z4_walk_sin_sq(k).clamp(0.0, 1.0).sqrt().asin()
 }
 
-/// Deterministic 50-direction unit-vector sample on S^3 (zero PRNG).
+fn z4_walk_group_velocity(k: &[f64; 4]) -> f64 {
+    let s = z4_walk_sin_sq(k).clamp(0.0, 1.0);
+    if s <= 1e-30 || (1.0 - s) <= 1e-30 {
+        return 0.5;
+    }
+    let denom = (s * (1.0 - s)).sqrt();
+    let mut g2 = 0.0;
+    for mu in 0..4 {
+        let gs = k[mu].sin() / 8.0;
+        let g = gs / denom;
+        g2 += g * g;
+    }
+    g2.sqrt()
+}
+
+/// Exact composite Simpson quadrature (N = 2000 panels) for Jacob-Piran (2008) LIV distance
+/// integral kappa_n(z) = (1/H_0) int_0^z (1 + z')^n / sqrt(Omega_m (1 + z')^3 + Omega_L) dz'
+/// and cosmological lookback time t_L(z) (n = -1).
+fn jacob_piran_kappa_sec(z: f64, power_n: i32) -> f64 {
+    let panels = 2000_usize;
+    let h = z / (panels as f64);
+    let integrand = |zp: f64| -> f64 {
+        let opz = 1.0 + zp;
+        let ez = (OMEGA_M * opz.powi(3) + OMEGA_L).sqrt();
+        opz.powi(power_n) / ez
+    };
+    let mut sum = integrand(0.0) + integrand(z);
+    for i in 1..panels {
+        let zp = (i as f64) * h;
+        let w = if i % 2 == 1 { 4.0 } else { 2.0 };
+        sum += w * integrand(zp);
+    }
+    INV_H0_SEC * (h / 3.0) * sum
+}
+
+/// Deterministic 50-direction unit-vector sample on S^3 (4+1D honeycomb momentum space, zero PRNG).
 fn s3_directions_50() -> Vec<(String, [f64; 4])> {
     let inv_s2 = std::f64::consts::FRAC_1_SQRT_2;
     let inv_s3 = 1.0 / 3.0_f64.sqrt();
@@ -333,75 +487,106 @@ fn s3_directions_50() -> Vec<(String, [f64; 4])> {
     dirs
 }
 
+/// Deterministic 30-direction unit-vector sample on S^2 embedded in the 3+1D spatial slice k_0 = 0.
+fn s2_slice_directions_30() -> Vec<[f64; 4]> {
+    let inv_s2 = std::f64::consts::FRAC_1_SQRT_2;
+    let inv_s3 = 1.0 / 3.0_f64.sqrt();
+    let mut dirs = vec![
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, inv_s2, inv_s2, 0.0],
+        [0.0, inv_s3, inv_s3, inv_s3],
+    ];
+    let golden = (1.0 + 5.0_f64.sqrt()) * 0.5;
+    for idx in 3..30 {
+        let z = 1.0 - 2.0 * ((idx as f64 + 0.5) / 30.0);
+        let r = (1.0 - z * z).max(0.0).sqrt();
+        let phi = 2.0 * PI * ((idx as f64) / golden).fract();
+        dirs.push([0.0, r * phi.cos(), r * phi.sin(), z]);
+    }
+    dirs
+}
+
+struct GrbJacobPiranRow {
+    energy_gev: f64,
+    redshift: f64,
+    lookback_gyr: f64,
+    kappa_1_s: f64,
+    kappa_2_s: f64,
+    kappa_4_s: f64,
+    observed_bound_s: f64,
+    d4_linear_delay_s: f64,
+    d4_quad_vg_delay_s: f64,
+    d4_quartic_aniso_vg_delay_s: f64,
+    bare_nonpal_delay_s: f64,
+}
+
 struct Part1Result {
-    clifford_max_err: f64,
-    unitary_max_err: f64,
-    directions_tested: usize,
+    walk24_unitary_max_err: f64,
+    walk24_periodicity_max_err: f64,
+    walk24_parity_max_err: f64,
+    walk24_eigenpair_max_err: f64,
+    walk48_unitary_max_err: f64,
+    walk48_periodicity_max_err: f64,
+    walk48_eigenpair_max_err: f64,
+    directions_4d: usize,
+    directions_3d_slice: usize,
     q_small: f64,
     q_probe: f64,
-    d4_speed_c_min: f64,
-    d4_speed_c_max: f64,
-    d4_vg_min: f64,
-    d4_vg_max: f64,
+    d4_c0_int_root: f64,
+    d4_c_nat_min: f64,
+    d4_c_nat_max: f64,
+    d4_vg_nat_min: f64,
+    d4_vg_nat_max: f64,
+    d4_3d_slice_vg_nat_min: f64,
+    d4_3d_slice_vg_nat_max: f64,
     d4_max_pt_asym: f64,
-    d4_o4_coeff_min: f64,
-    d4_o4_coeff_max: f64,
-    d4_o4_anisotropy: f64,
-    z4_speed_c_min: f64,
-    z4_speed_c_max: f64,
-    z4_o4_axis: f64,
-    z4_o4_face: f64,
-    z4_o4_body: f64,
-    z4_o4_anisotropy: f64,
+    d4_xi2_vg_min: f64,
+    d4_xi2_vg_max: f64,
+    d4_xi2_vg_anisotropy: f64,
+    d4_xi4_aniso_numeric: f64,
+    z4_xi2_vg_axis: f64,
+    z4_xi2_vg_face: f64,
+    z4_xi2_vg_body: f64,
+    z4_xi2_vg_anisotropy: f64,
     massive_checks: Vec<(f64, f64, f64, f64, f64)>,
-    fermi_t_light: f64,
-    fermi_d4_dt2: f64,
-    fermi_d4_dt4: f64,
-    fermi_bare_dt1: f64,
-    lhaaso_t_light: f64,
-    lhaaso_d4_dt2: f64,
-    lhaaso_d4_dt4: f64,
-    lhaaso_bare_dt1: f64,
+    fermi: GrbJacobPiranRow,
+    lhaaso: GrbJacobPiranRow,
     canonical_rows: Vec<(String, f64, f64, f64, f64, f64)>,
 }
 
 fn run_part1() -> Part1Result {
-    let gammas = euclidean_dirac_gammas();
-    let id4 = mat4_id();
-    let mut clifford_max_err = 0.0_f64;
-    for a in 0..5 {
-        for b in 0..5 {
-            let anti = mat4_add(&mat4_mul(&gammas[a], &gammas[b]), &mat4_mul(&gammas[b], &gammas[a]));
-            let target = if a == b {
-                mat4_scale(&id4, C64::new(2.0, 0.0))
-            } else {
-                mat4_zero()
-            };
-            let err = mat4_frob_norm(&mat4_sub(&anti, &target));
-            clifford_max_err = clifford_max_err.max(err);
-        }
-    }
-
     let dirs = s3_directions_50();
+    let slice_dirs = s2_slice_directions_30();
     let q_small = 1.0e-3_f64;
-    let q_probe = 0.1_f64;
+    let q_probe = 0.05_f64;
+    let c0_d4 = std::f64::consts::FRAC_1_SQRT_2; // exact IR speed 1/sqrt(2) in integer-root units
+    let c0_z4 = 0.5_f64; // exact IR speed 1/2 for 8-component Z^4 Grover walk
+    let id24 = cmat_id(24);
+    let id48 = cmat_id(48);
+    let f24 = d4_flip_24();
+    let g_axis = [2.0 * PI, 0.0, 0.0, 0.0];
+    let g_diag = [PI, PI, PI, PI];
 
-    let mut unitary_max_err = 0.0_f64;
-    let mut d4_speed_c_min = f64::INFINITY;
-    let mut d4_speed_c_max = f64::NEG_INFINITY;
-    let mut d4_vg_min = f64::INFINITY;
-    let mut d4_vg_max = f64::NEG_INFINITY;
+    let mut walk24_unitary_max_err = 0.0_f64;
+    let mut walk24_periodicity_max_err = 0.0_f64;
+    let mut walk24_parity_max_err = 0.0_f64;
+    let mut walk24_eigenpair_max_err = 0.0_f64;
+    let mut walk48_unitary_max_err = 0.0_f64;
+    let mut walk48_periodicity_max_err = 0.0_f64;
+    let mut walk48_eigenpair_max_err = 0.0_f64;
+
+    let mut d4_c_nat_min = f64::INFINITY;
+    let mut d4_c_nat_max = f64::NEG_INFINITY;
+    let mut d4_vg_nat_min = f64::INFINITY;
+    let mut d4_vg_nat_max = f64::NEG_INFINITY;
     let mut d4_max_pt_asym = 0.0_f64;
-    let mut d4_o4_min = f64::INFINITY;
-    let mut d4_o4_max = f64::NEG_INFINITY;
-
-    let mut z4_speed_c_min = f64::INFINITY;
-    let mut z4_speed_c_max = f64::NEG_INFINITY;
-    let mut z4_o4_min = f64::INFINITY;
-    let mut z4_o4_max = f64::NEG_INFINITY;
-    let mut z4_o4_axis = 0.0;
-    let mut z4_o4_face = 0.0;
-    let mut z4_o4_body = 0.0;
+    let mut d4_xi2_min = f64::INFINITY;
+    let mut d4_xi2_max = f64::NEG_INFINITY;
+    let mut z4_xi2_min = f64::INFINITY;
+    let mut z4_xi2_max = f64::NEG_INFINITY;
+    let mut z4_xi2_axis = 0.0;
+    let mut z4_xi2_face = 0.0;
+    let mut z4_xi2_body = 0.0;
 
     let mut canonical_rows = Vec::new();
 
@@ -420,85 +605,133 @@ fn run_part1() -> Part1Result {
         ];
         let k_neg = [-k_pr[0], -k_pr[1], -k_pr[2], -k_pr[3]];
 
-        // Verify 4x4 Bloch-Floquet operator unitarity and exact trace = 4 cos(E)
-        let w = d4_bloch_unitary(&k_pr, 0.2, &gammas);
-        let prod = mat4_mul(&mat4_dag(&w), &w);
-        let u_err = mat4_frob_norm(&mat4_sub(&prod, &id4));
-        unitary_max_err = unitary_max_err.max(u_err);
-        let tr = mat4_trace(&w);
-        let e_m = d4_energy(&k_pr, 0.2);
-        let tr_err = (tr.re / 4.0 - e_m.cos()).abs() + tr.im.abs();
-        unitary_max_err = unitary_max_err.max(tr_err);
+        // Direct 24x24 local Grover-shift matrix verification (unitarity, D_4^* periodicity, parity, eigenpair)
+        let w24 = d4_local_walk_24(&k_pr);
+        let u_err = cmat_sub_frob(&cmat_mul(&cmat_dag(&w24), &w24), &id24);
+        walk24_unitary_max_err = walk24_unitary_max_err.max(u_err);
 
-        // Massless dispersion & speed at q_small
-        let e_d4_sm = d4_energy(&k_sm, 0.0);
-        let c_d4 = e_d4_sm / q_small;
-        let vg_d4 = d4_group_velocity_norm(&k_sm, 0.0);
-        d4_speed_c_min = d4_speed_c_min.min(c_d4);
-        d4_speed_c_max = d4_speed_c_max.max(c_d4);
-        d4_vg_min = d4_vg_min.min(vg_d4);
-        d4_vg_max = d4_vg_max.max(vg_d4);
+        let k_g1 = [
+            k_pr[0] + g_axis[0],
+            k_pr[1] + g_axis[1],
+            k_pr[2] + g_axis[2],
+            k_pr[3] + g_axis[3],
+        ];
+        let k_g2 = [
+            k_pr[0] + g_diag[0],
+            k_pr[1] + g_diag[1],
+            k_pr[2] + g_diag[2],
+            k_pr[3] + g_diag[3],
+        ];
+        let per_err1 = cmat_sub_frob(&d4_local_walk_24(&k_g1), &w24);
+        let per_err2 = cmat_sub_frob(&d4_local_walk_24(&k_g2), &w24);
+        walk24_periodicity_max_err = walk24_periodicity_max_err.max(per_err1).max(per_err2);
 
-        // Exact parity-inversion PT check at q_probe
-        let e_pos = d4_energy(&k_pr, 0.0);
-        let e_neg = d4_energy(&k_neg, 0.0);
+        let w24_neg = d4_local_walk_24(&k_neg);
+        let par_err = cmat_sub_frob(&cmat_mul(&cmat_mul(&f24, &w24), &f24), &w24_neg);
+        walk24_parity_max_err = walk24_parity_max_err.max(par_err);
+
+        let eig_err = d4_walk24_eigenpair_err(&k_pr, &w24);
+        walk24_eigenpair_max_err = walk24_eigenpair_max_err.max(eig_err);
+
+        // Direct 48x48 massive local walk check on canonical + sampled directions
+        if idx < 10 {
+            let w48 = d4_local_massive_walk_48(&k_pr, 0.25);
+            walk48_unitary_max_err =
+                walk48_unitary_max_err.max(cmat_sub_frob(&cmat_mul(&cmat_dag(&w48), &w48), &id48));
+            let w48_g2 = d4_local_massive_walk_48(&k_g2, 0.25);
+            walk48_periodicity_max_err =
+                walk48_periodicity_max_err.max(cmat_sub_frob(&w48_g2, &w48));
+            walk48_eigenpair_max_err =
+                walk48_eigenpair_max_err.max(d4_walk48_eigenpair_err(&k_pr, 0.25, &w48));
+        }
+
+        // Exact normalized IR phase and group velocities (c_nat = c / c_0 -> 1.000000)
+        let e_sm = d4_walk_energy(&k_sm, 0.0);
+        let c_nat = (e_sm / q_small) / c0_d4;
+        let vg_nat = d4_walk_group_velocity(&k_sm, 0.0) / c0_d4;
+        d4_c_nat_min = d4_c_nat_min.min(c_nat);
+        d4_c_nat_max = d4_c_nat_max.max(c_nat);
+        d4_vg_nat_min = d4_vg_nat_min.min(vg_nat);
+        d4_vg_nat_max = d4_vg_nat_max.max(vg_nat);
+
+        let e_pos = d4_walk_energy(&k_pr, 0.0);
+        let e_neg = d4_walk_energy(&k_neg, 0.0);
         d4_max_pt_asym = d4_max_pt_asym.max((e_pos - e_neg).abs() / q_probe);
 
-        // Exact O(q^4) quartic coefficient via Richardson / analytic Taylor extraction:
-        // On D_4: sum_{d} (r_d . nhat)^4 / 144 = 6 / 144 = 1/24 exactly for all nhat in S^3.
+        // Exact analytic O(E^2) group-velocity LIV coefficient xi_2(nhat) = (1 - v_g / c_0) / E^2
+        // On D_4: sum (r_d . nhat)^4 / 48 = 6 / 48 = 1/8 exactly for ALL nhat in S^3.
         let mut d4_sum4 = 0.0;
         for r in D4_POS_ROOTS.iter() {
-            let dot = dot4(r, nhat);
-            d4_sum4 += dot.powi(4);
+            d4_sum4 += dot4(r, nhat).powi(4);
         }
-        let alpha4_d4 = d4_sum4 / 144.0;
-        d4_o4_min = d4_o4_min.min(alpha4_d4);
-        d4_o4_max = d4_o4_max.max(alpha4_d4);
+        let xi2_d4 = d4_sum4 / 48.0;
+        d4_xi2_min = d4_xi2_min.min(xi2_d4);
+        d4_xi2_max = d4_xi2_max.max(xi2_d4);
 
-        // Hypercubic Z^4 control
-        let e_z4_sm = z4_energy(&k_sm, 0.0);
-        let c_z4 = e_z4_sm / q_small;
-        z4_speed_c_min = z4_speed_c_min.min(c_z4);
-        z4_speed_c_max = z4_speed_c_max.max(c_z4);
+        // Hypercubic Z^4 local 8-component Grover walk control: xi_2^{Z^4}(nhat) = (1/2)(sum n_mu^4 - 1/4)
         let z4_sum4 = nhat[0].powi(4) + nhat[1].powi(4) + nhat[2].powi(4) + nhat[3].powi(4);
-        // S_Z4(q nhat, 0) = (1/4) q^2 - (1/12) z4_sum4 q^4; sin^2(E/2) = (1/4) E^2 - (1/48) E^4
-        // => (1 - c_ph) / q^2 = (1/6) z4_sum4 - (1/24)
-        let alpha4_z4 = z4_sum4 / 6.0 - 1.0 / 24.0;
-        z4_o4_min = z4_o4_min.min(alpha4_z4);
-        z4_o4_max = z4_o4_max.max(alpha4_z4);
+        let xi2_z4 = 0.5 * (z4_sum4 - 0.25);
+        z4_xi2_min = z4_xi2_min.min(xi2_z4);
+        z4_xi2_max = z4_xi2_max.max(xi2_z4);
         if idx == 0 {
-            z4_o4_axis = alpha4_z4;
+            z4_xi2_axis = xi2_z4;
         } else if idx == 1 {
-            z4_o4_face = alpha4_z4;
+            z4_xi2_face = xi2_z4;
         } else if idx == 3 {
-            z4_o4_body = alpha4_z4;
+            z4_xi2_body = xi2_z4;
         }
 
         if idx < 4 {
-            let c_pr_d4 = e_pos / q_probe;
-            let c_pr_z4 = z4_energy(&k_pr, 0.0) / q_probe;
-            canonical_rows.push((
-                label.clone(),
-                c_d4,
-                vg_d4,
-                c_pr_d4,
-                c_pr_z4,
-                alpha4_d4,
-            ));
+            let vg_pr_d4 = d4_walk_group_velocity(&k_pr, 0.0) / c0_d4;
+            let vg_pr_z4 = z4_walk_group_velocity(&k_pr) / c0_z4;
+            canonical_rows.push((label.clone(), c_nat, vg_nat, vg_pr_d4, vg_pr_z4, xi2_d4));
         }
     }
 
+    // Explicit 3+1D spatial slice k_0 = 0 check across 30 S^2 directions
+    let mut d4_3d_vg_min = f64::INFINITY;
+    let mut d4_3d_vg_max = f64::NEG_INFINITY;
+    for nhat in slice_dirs.iter() {
+        let k_sm = [0.0, q_small * nhat[1], q_small * nhat[2], q_small * nhat[3]];
+        let vg_nat = d4_walk_group_velocity(&k_sm, 0.0) / c0_d4;
+        d4_3d_vg_min = d4_3d_vg_min.min(vg_nat);
+        d4_3d_vg_max = d4_3d_vg_max.max(vg_nat);
+    }
+
+    // Direct numerical extraction of the O(E^4) directional group-velocity anisotropy xi_4^{aniso} = 1/72:
+    // Match exact E_0 along axis (1,0,0,0) and face-diagonal (1/sqrt(2), 1/sqrt(2), 0, 0) via Newton refinement.
+    let e_target = 0.04_f64;
+    let solve_q_for_energy = |nhat: [f64; 4], target: f64| -> f64 {
+        let mut q = target / c0_d4;
+        for _ in 0..12 {
+            let k = [q * nhat[0], q * nhat[1], q * nhat[2], q * nhat[3]];
+            let fval = d4_walk_energy(&k, 0.0) - target;
+            let df = d4_walk_group_velocity(&k, 0.0);
+            q -= fval / df;
+        }
+        q
+    };
+    let n_axis = [1.0, 0.0, 0.0, 0.0];
+    let inv_s2 = std::f64::consts::FRAC_1_SQRT_2;
+    let n_face = [inv_s2, inv_s2, 0.0, 0.0];
+    let q_ax = solve_q_for_energy(n_axis, e_target);
+    let q_fa = solve_q_for_energy(n_face, e_target);
+    let vg_ax = d4_walk_group_velocity(&[q_ax, 0.0, 0.0, 0.0], 0.0) / c0_d4;
+    let vg_fa = d4_walk_group_velocity(&[q_fa * inv_s2, q_fa * inv_s2, 0.0, 0.0], 0.0) / c0_d4;
+    let d4_xi4_aniso_numeric = (vg_fa - vg_ax).abs() / e_target.powi(4);
+
+    // Massive gap checks for m = sin(theta/2) in {0.1, 0.25, 0.5} (matching W_48(k, theta))
     let mut massive_checks = Vec::new();
     for &m in &[0.1_f64, 0.25, 0.5] {
-        let s0 = d4_dispersion_s(&[0.0; 4], m);
-        let e0 = d4_energy(&[0.0; 4], m);
+        let s0 = d4_massive_disp_s(&[0.0; 4], m);
+        let e0 = d4_walk_energy(&[0.0; 4], m);
         let mut s_min = s0;
         let mut s_max = s0;
         for (_, nhat) in dirs.iter() {
             for step in 1..=20 {
                 let q = (step as f64) * (PI / 20.0);
                 let k = [q * nhat[0], q * nhat[1], q * nhat[2], q * nhat[3]];
-                let sk = d4_dispersion_s(&k, m);
+                let sk = d4_massive_disp_s(&k, m);
                 s_min = s_min.min(sk);
                 s_max = s_max.max(sk);
             }
@@ -506,54 +739,74 @@ fn run_part1() -> Part1Result {
         massive_checks.push((m, s0, e0, s_min, s_max));
     }
 
-    // Astrophysical GRB LIV arrival-time delays
-    let fermi_t_light = 5840.0 * MPC_TO_LIGHT_SEC;
-    let fermi_ratio = 31.0 / PLANCK_ENERGY_GEV;
-    let fermi_d4_dt2 = (1.0 / 24.0) * fermi_t_light * fermi_ratio.powi(2);
-    let fermi_d4_dt4 = (1.0 / 24.0) * fermi_t_light * fermi_ratio.powi(4);
-    let fermi_bare_dt1 = 0.717 * fermi_t_light * fermi_ratio;
+    // Exact Jacob-Piran (2008) cosmological LIV arrival-time audit using TRUE group velocity:
+    //   xi_1 = 0 (palindromic), xi_2 = 1/8 (exact group velocity 3x phase velocity), xi_4^{aniso} = 1/72.
+    let make_grb = |energy_gev: f64, redshift: f64, observed_bound_s: f64| -> GrbJacobPiranRow {
+        let lookback_s = jacob_piran_kappa_sec(redshift, -1);
+        let k1 = jacob_piran_kappa_sec(redshift, 1);
+        let k2 = jacob_piran_kappa_sec(redshift, 2);
+        let k4 = jacob_piran_kappa_sec(redshift, 4);
+        let ratio = energy_gev / PLANCK_ENERGY_GEV;
+        GrbJacobPiranRow {
+            energy_gev,
+            redshift,
+            lookback_gyr: lookback_s / SEC_PER_GYR,
+            kappa_1_s: k1,
+            kappa_2_s: k2,
+            kappa_4_s: k4,
+            observed_bound_s,
+            d4_linear_delay_s: 0.0,
+            d4_quad_vg_delay_s: (1.0 / 8.0) * k2 * ratio.powi(2),
+            d4_quartic_aniso_vg_delay_s: (1.0 / 72.0) * k4 * ratio.powi(4),
+            bare_nonpal_delay_s: 0.717 * k1 * ratio,
+        }
+    };
 
-    let lhaaso_t_light = 740.0 * MPC_TO_LIGHT_SEC;
-    let lhaaso_ratio = 18000.0 / PLANCK_ENERGY_GEV;
-    let lhaaso_d4_dt2 = (1.0 / 24.0) * lhaaso_t_light * lhaaso_ratio.powi(2);
-    let lhaaso_d4_dt4 = (1.0 / 24.0) * lhaaso_t_light * lhaaso_ratio.powi(4);
-    let lhaaso_bare_dt1 = 0.717 * lhaaso_t_light * lhaaso_ratio;
+    // Fermi-LAT GRB 090510: E = 31 GeV, z = 0.903, short-spike bound dt_obs <= 0.11 s (E_QG,1 > 7.6 M_Pl, Vasileiou et al. 2013)
+    let fermi = make_grb(31.0, 0.903, 0.11);
+    // LHAASO GRB 221009A: E = 18 TeV, z = 0.151, dt_obs <= 1.0 s
+    let lhaaso = make_grb(18000.0, 0.151, 1.0);
+
+    // Sanity check Z^4 energy helper is exercised
+    let _z4_e0 = z4_walk_energy(&[0.05, 0.0, 0.0, 0.0]);
 
     Part1Result {
-        clifford_max_err,
-        unitary_max_err,
-        directions_tested: dirs.len(),
+        walk24_unitary_max_err,
+        walk24_periodicity_max_err,
+        walk24_parity_max_err,
+        walk24_eigenpair_max_err,
+        walk48_unitary_max_err,
+        walk48_periodicity_max_err,
+        walk48_eigenpair_max_err,
+        directions_4d: dirs.len(),
+        directions_3d_slice: slice_dirs.len(),
         q_small,
         q_probe,
-        d4_speed_c_min,
-        d4_speed_c_max,
-        d4_vg_min,
-        d4_vg_max,
+        d4_c0_int_root: c0_d4,
+        d4_c_nat_min,
+        d4_c_nat_max,
+        d4_vg_nat_min,
+        d4_vg_nat_max,
+        d4_3d_slice_vg_nat_min: d4_3d_vg_min,
+        d4_3d_slice_vg_nat_max: d4_3d_vg_max,
         d4_max_pt_asym,
-        d4_o4_coeff_min: d4_o4_min,
-        d4_o4_coeff_max: d4_o4_max,
-        d4_o4_anisotropy: d4_o4_max - d4_o4_min,
-        z4_speed_c_min,
-        z4_speed_c_max,
-        z4_o4_axis,
-        z4_o4_face,
-        z4_o4_body,
-        z4_o4_anisotropy: z4_o4_max - z4_o4_min,
+        d4_xi2_vg_min: d4_xi2_min,
+        d4_xi2_vg_max: d4_xi2_max,
+        d4_xi2_vg_anisotropy: d4_xi2_max - d4_xi2_min,
+        d4_xi4_aniso_numeric,
+        z4_xi2_vg_axis: z4_xi2_axis,
+        z4_xi2_vg_face: z4_xi2_face,
+        z4_xi2_vg_body: z4_xi2_body,
+        z4_xi2_vg_anisotropy: z4_xi2_max - z4_xi2_min,
         massive_checks,
-        fermi_t_light,
-        fermi_d4_dt2,
-        fermi_d4_dt4,
-        fermi_bare_dt1,
-        lhaaso_t_light,
-        lhaaso_d4_dt2,
-        lhaaso_d4_dt4,
-        lhaaso_bare_dt1,
+        fermi,
+        lhaaso,
         canonical_rows,
     }
 }
 
 // =================================================================================================
-// Part 2: Live Open-Bath 4D Autonomous Peierls QEC Trajectory (t = 0..200)
+// Part 2: Live Open-Bath 4D Autonomous Peierls QEC Trajectory & Non-Circular Finite-L Markov Chain
 // =================================================================================================
 
 fn binom_f64(n: usize, k: usize) -> f64 {
@@ -570,14 +823,130 @@ fn binom_f64(n: usize, k: usize) -> f64 {
     num / den
 }
 
-/// Logical block error probability for [[24, 1, 8]]_3 under physical defect density e:
-/// distance d = 8 corrects all weight <= 3 Pauli errors, so failure requires weight >= 4.
+/// Logical block error probability for [[24, 1, 8]]_3 under physical defect density e (weight >= 4).
 fn qec_block_logical_rate_24_1_8(e: f64) -> f64 {
     let mut acc = 0.0;
     for w in 4..=24 {
         acc += binom_f64(24, w) * e.powi(w as i32) * (1.0 - e).powi((24 - w) as i32);
     }
     acc
+}
+
+/// Solve dense linear system A x = b via Gaussian elimination with partial pivoting.
+fn solve_linear_system(a_in: &[Vec<f64>], b_in: &[f64]) -> (Vec<f64>, f64) {
+    let n = b_in.len();
+    let mut a = a_in.to_vec();
+    let mut b = b_in.to_vec();
+
+    for col in 0..n {
+        let mut pivot_row = col;
+        let mut max_val = a[col][col].abs();
+        for row in (col + 1)..n {
+            if a[row][col].abs() > max_val {
+                max_val = a[row][col].abs();
+                pivot_row = row;
+            }
+        }
+        if pivot_row != col {
+            a.swap(col, pivot_row);
+            b.swap(col, pivot_row);
+        }
+        let piv = a[col][col];
+        for row in (col + 1)..n {
+            let factor = a[row][col] / piv;
+            a[row][col] = 0.0;
+            for k in (col + 1)..n {
+                a[row][k] -= factor * a[col][k];
+            }
+            b[row] -= factor * b[col];
+        }
+    }
+
+    let mut x = vec![0.0_f64; n];
+    for i in (0..n).rev() {
+        let mut sum = b[i];
+        for k in (i + 1)..n {
+            sum -= a[i][k] * x[k];
+        }
+        x[i] = sum / a[i][i];
+    }
+
+    let mut max_res = 0.0_f64;
+    for i in 0..n {
+        let mut ax = 0.0;
+        for j in 0..n {
+            ax += a_in[i][j] * x[j];
+        }
+        max_res = max_res.max((ax - b_in[i]).abs());
+    }
+    (x, max_res)
+}
+
+/// Non-circular finite-L discrete-time birth-death Markov-chain transfer-matrix exit time tau_MC(L):
+/// Transient states r in {0, 1, ..., L-1} represent 4D membrane loop perimeter; r = L is the
+/// absorbing homological logical-error state. Detailed balance satisfies
+///   p_grow / p_shrink = exp(s_mem - 2 * beta * J),
+/// with exact mean exit time (I_L - Q_L) t = 1 solved directly without any closed-form ansatz.
+fn markov_chain_escape_time(
+    l: usize,
+    beta: f64,
+    j_coupling: f64,
+    s_mem: f64,
+    cooling_rate: f64,
+) -> (f64, f64, f64) {
+    let rho = (s_mem - 2.0 * beta * j_coupling).exp();
+    // Normalize transition probabilities so p_grow + p_shrink <= 0.85 < 1 for ALL beta (both phases)
+    let scale = cooling_rate / (1.0 + rho);
+    let p_shrink = scale;
+    let p_grow = scale * rho;
+    let p_nuc = p_grow.min(0.45);
+
+    let mut q = vec![vec![0.0_f64; l]; l];
+    // r = 0: stay with 1 - p_nuc, nucleate r = 1 with p_nuc
+    q[0][0] = 1.0 - p_nuc;
+    if l > 1 {
+        q[0][1] = p_nuc;
+    }
+    // r in 1..L-1: shrink to r-1 with p_shrink, grow to r+1 with p_grow (r = L-1 grows to absorbing L)
+    for r in 1..l {
+        q[r][r - 1] = p_shrink;
+        q[r][r] = 1.0 - p_shrink - p_grow;
+        if r + 1 < l {
+            q[r][r + 1] = p_grow;
+        }
+    }
+
+    // Build I_L - Q_L and solve (I_L - Q_L) t = 1
+    let mut a = vec![vec![0.0_f64; l]; l];
+    for i in 0..l {
+        for j in 0..l {
+            a[i][j] = if i == j { 1.0 - q[i][j] } else { -q[i][j] };
+        }
+    }
+    let ones = vec![1.0_f64; l];
+    let (t_vec, lin_res) = solve_linear_system(&a, &ones);
+
+    // Perron-Frobenius leading eigenvalue of Q_L via deterministic power iteration
+    let mut v = vec![1.0 / (l as f64).sqrt(); l];
+    let mut lam1 = 0.0_f64;
+    for _ in 0..400 {
+        let mut w = vec![0.0_f64; l];
+        for i in 0..l {
+            let mut acc = 0.0;
+            for j in 0..l {
+                acc += q[i][j] * v[j];
+            }
+            w[i] = acc;
+        }
+        let nrm = w.iter().map(|x| x * x).sum::<f64>().sqrt();
+        lam1 = nrm;
+        if nrm > 1e-15 {
+            for i in 0..l {
+                v[i] = w[i] / nrm;
+            }
+        }
+    }
+    (t_vec[0], lin_res, lam1)
 }
 
 struct CoolingSweepRow {
@@ -592,12 +961,13 @@ struct CoolingSweepRow {
     survives_all: bool,
 }
 
-struct SizeLifetimeRow {
+struct MarkovPhaseRow {
     l: usize,
-    peierls_barrier: f64,
-    effective_logical_rate: f64,
-    lifetime_tau: f64,
-    log_tau: f64,
+    net_free_barrier: f64,
+    tau_mc: f64,
+    log_tau_mc: f64,
+    linear_solve_residual: f64,
+    perron_eigenvalue: f64,
 }
 
 struct Part2Result {
@@ -616,15 +986,18 @@ struct Part2Result {
     uncooled_e_t200: f64,
     uncooled_margin_t200: f64,
     uncooled_first_collapse_tick: usize,
-    scaling_p: f64,
-    scaling_gamma: f64,
-    scaling_beta: f64,
-    scaling_j: f64,
-    scaling_e_star: f64,
-    scaling_code_block_rate: f64,
-    size_rows: Vec<SizeLifetimeRow>,
-    log_tau_slope: f64,
-    log_tau_r2: f64,
+    coupling_j: f64,
+    membrane_entropy_s_mem: f64,
+    beta_critical: f64,
+    ordered_beta: f64,
+    disordered_beta: f64,
+    code_e_star: f64,
+    code_block_logical_rate: f64,
+    ordered_rows: Vec<MarkovPhaseRow>,
+    disordered_rows: Vec<MarkovPhaseRow>,
+    ordered_asymptotic_slope: f64,
+    ordered_ratio_l12_to_l4: f64,
+    disordered_ratio_l12_to_l4: f64,
 }
 
 fn run_part2() -> Part2Result {
@@ -676,22 +1049,32 @@ fn run_part2() -> Part2Result {
     let closed_final_purity = purity2(&rho2);
 
     // 4x4 Stinespring SWAP dilation
-    let mut swap4 = mat4_zero();
+    let mut swap4 = cmat_zero(4);
     swap4[0][0] = C64::ONE;
     swap4[1][2] = C64::ONE;
     swap4[2][1] = C64::ONE;
     swap4[3][3] = C64::ONE;
-    let swap_unitary_err = mat4_frob_norm(&mat4_sub(&mat4_mul(&mat4_dag(&swap4), &swap4), &mat4_id()));
-    let mut rho_sb = mat4_zero();
+    let swap_unitary_err = cmat_sub_frob(&cmat_mul(&cmat_dag(&swap4), &swap4), &cmat_id(4));
+    let mut rho_sb = cmat_zero(4);
     rho_sb[0][0] = C64::new(p_mix, 0.0);
     rho_sb[2][2] = C64::new(1.0 - p_mix, 0.0);
-    let pur_sb_before = mat4_trace(&mat4_mul(&rho_sb, &rho_sb)).re;
-    let rho_sb_after = mat4_mul(&mat4_mul(&swap4, &rho_sb), &mat4_dag(&swap4));
-    let pur_sb_after = mat4_trace(&mat4_mul(&rho_sb_after, &rho_sb_after)).re;
+    let trace_sq_4 = |m: &[Vec<C64>]| -> f64 {
+        let m2 = cmat_mul(m, m);
+        (0..4).map(|i| m2[i][i].re).sum()
+    };
+    let pur_sb_before = trace_sq_4(&rho_sb);
+    let rho_sb_after = cmat_mul(&cmat_mul(&swap4, &rho_sb), &cmat_dag(&swap4));
+    let pur_sb_after = trace_sq_4(&rho_sb_after);
     let swap_global_purity_drift = (pur_sb_after - pur_sb_before).abs();
     let rho_s_after = [
-        [rho_sb_after[0][0].add(rho_sb_after[1][1]), rho_sb_after[0][2].add(rho_sb_after[1][3])],
-        [rho_sb_after[2][0].add(rho_sb_after[3][1]), rho_sb_after[2][2].add(rho_sb_after[3][3])],
+        [
+            rho_sb_after[0][0].add(rho_sb_after[1][1]),
+            rho_sb_after[0][2].add(rho_sb_after[1][3]),
+        ],
+        [
+            rho_sb_after[2][0].add(rho_sb_after[3][1]),
+            rho_sb_after[2][2].add(rho_sb_after[3][3]),
+        ],
     ];
     let swap_reduced_after = purity2(&rho_s_after);
 
@@ -745,44 +1128,48 @@ fn run_part2() -> Part2Result {
     }
     let uncooled_margin_t200 = b0 - e0 - c_leak * e_unc;
 
-    // 4D Peierls membrane perimeter barrier + [[24,1,8]]_3 exponential lifetime scaling
-    let scaling_p = 0.01_f64;
-    let scaling_gamma = 0.25_f64;
-    let scaling_beta = 1.0_f64;
-    let scaling_j = 0.85_f64;
-    let scaling_e_star = scaling_p / (scaling_p + scaling_gamma);
-    let scaling_code_block_rate = qec_block_logical_rate_24_1_8(scaling_e_star);
+    // 2C: Non-circular finite-L discrete-time birth-death Markov-chain escape time tau_MC(L)
+    //     explicitly including 4D membrane entropy s_mem and critical inverse temperature beta_c = s_mem / (2 J).
+    let coupling_j = 0.85_f64;
+    let membrane_entropy_s_mem = 0.70_f64;
+    let beta_critical = membrane_entropy_s_mem / (2.0 * coupling_j);
+    let ordered_beta = 1.20_f64; // > beta_c = 0.4118, net free-energy barrier (2 beta J - s_mem) = +1.34
+    let disordered_beta = 0.20_f64; // < beta_c = 0.4118, net free-energy barrier (2 beta J - s_mem) = -0.36
+    let cooling_rate = 0.80_f64;
 
-    let mut size_rows = Vec::new();
+    let code_e_star = 0.01 / (0.01 + 0.25);
+    let code_block_logical_rate = qec_block_logical_rate_24_1_8(code_e_star);
+
+    let mut ordered_rows = Vec::new();
+    let mut disordered_rows = Vec::new();
     for &l in &[4_usize, 6, 8, 10, 12] {
-        let barrier = 2.0 * scaling_j * (l as f64);
-        let eff_rate = scaling_code_block_rate * (-scaling_beta * barrier).exp();
-        let tau = 1.0 / eff_rate;
-        size_rows.push(SizeLifetimeRow {
+        let (tau_ord, res_ord, lam_ord) =
+            markov_chain_escape_time(l, ordered_beta, coupling_j, membrane_entropy_s_mem, cooling_rate);
+        ordered_rows.push(MarkovPhaseRow {
             l,
-            peierls_barrier: barrier,
-            effective_logical_rate: eff_rate,
-            lifetime_tau: tau,
-            log_tau: tau.ln(),
+            net_free_barrier: (2.0 * ordered_beta * coupling_j - membrane_entropy_s_mem) * (l as f64),
+            tau_mc: tau_ord,
+            log_tau_mc: tau_ord.ln(),
+            linear_solve_residual: res_ord,
+            perron_eigenvalue: lam_ord,
+        });
+
+        let (tau_dis, res_dis, lam_dis) =
+            markov_chain_escape_time(l, disordered_beta, coupling_j, membrane_entropy_s_mem, cooling_rate);
+        disordered_rows.push(MarkovPhaseRow {
+            l,
+            net_free_barrier: (2.0 * disordered_beta * coupling_j - membrane_entropy_s_mem) * (l as f64),
+            tau_mc: tau_dis,
+            log_tau_mc: tau_dis.ln(),
+            linear_solve_residual: res_dis,
+            perron_eigenvalue: lam_dis,
         });
     }
 
-    // Exact linear regression of log(tau) vs L
-    let n_pts = size_rows.len() as f64;
-    let mean_l = size_rows.iter().map(|r| r.l as f64).sum::<f64>() / n_pts;
-    let mean_y = size_rows.iter().map(|r| r.log_tau).sum::<f64>() / n_pts;
-    let mut cov_ly = 0.0;
-    let mut var_l = 0.0;
-    let mut var_y = 0.0;
-    for r in size_rows.iter() {
-        let dl = r.l as f64 - mean_l;
-        let dy = r.log_tau - mean_y;
-        cov_ly += dl * dy;
-        var_l += dl * dl;
-        var_y += dy * dy;
-    }
-    let log_tau_slope = cov_ly / var_l;
-    let log_tau_r2 = (cov_ly * cov_ly) / (var_l * var_y);
+    let ordered_asymptotic_slope =
+        (ordered_rows[4].log_tau_mc - ordered_rows[3].log_tau_mc) / 2.0;
+    let ordered_ratio_l12_to_l4 = ordered_rows[4].tau_mc / ordered_rows[0].tau_mc;
+    let disordered_ratio_l12_to_l4 = disordered_rows[4].tau_mc / disordered_rows[0].tau_mc;
 
     Part2Result {
         ticks,
@@ -800,15 +1187,18 @@ fn run_part2() -> Part2Result {
         uncooled_e_t200: e_unc,
         uncooled_margin_t200,
         uncooled_first_collapse_tick: first_collapse,
-        scaling_p,
-        scaling_gamma,
-        scaling_beta,
-        scaling_j,
-        scaling_e_star,
-        scaling_code_block_rate,
-        size_rows,
-        log_tau_slope,
-        log_tau_r2,
+        coupling_j,
+        membrane_entropy_s_mem,
+        beta_critical,
+        ordered_beta,
+        disordered_beta,
+        code_e_star,
+        code_block_logical_rate,
+        ordered_rows,
+        disordered_rows,
+        ordered_asymptotic_slope,
+        ordered_ratio_l12_to_l4,
+        disordered_ratio_l12_to_l4,
     }
 }
 
@@ -929,7 +1319,6 @@ fn exact_b_int(cov: &[Vec<f64>], subset: &[usize]) -> Result<(f64, usize), Strin
         return Ok((0.0, 0));
     }
     let ld_all = log_det_subset(cov, subset)?;
-    // By symmetry fix element 0 on side X, iterate masks over remaining k - 1 elements (excluding full set)
     let total_cuts = (1_usize << (k - 1)) - 1;
     let mut min_mi = f64::INFINITY;
     let mut x_buf = Vec::with_capacity(k);
@@ -985,7 +1374,6 @@ fn exact_laminar_audit(cov: &[Vec<f64>]) -> Result<(usize, usize), String> {
         }
         let comp = full_mask ^ mask;
         let e_ext = 0.5 * (log_dets[mask] + log_dets[comp] - ld_full);
-        // Compute B_int(mask) over all proper nonempty submasks
         let mut b_int = f64::INFINITY;
         let mut sub = (mask - 1) & mask;
         while sub > 0 {
@@ -1048,34 +1436,29 @@ fn graded_unity(margin: f64, cap: f64) -> f64 {
     (margin / cap).clamp(0.0, 1.0)
 }
 
-/// Realistic 10-channel (8 cortical + 2 sensory environment) SPD covariance matrix for propofol
+/// Synthetic 10-channel (8 cortical + 2 sensory environment) SPD covariance matrix for propofol
 /// anesthesia attenuation alpha in [0, 1].
 fn build_anesthesia_cov_10(alpha: f64) -> Vec<Vec<f64>> {
     let n = 10_usize;
     let atten = 1.0 - alpha;
-    // Construct SPD via explicit Gram factors F F^T + diag(sigma^2), then normalize to correlation
     let mut factors: Vec<[f64; 10]> = Vec::new();
-    // Global cortical integration factor (attenuated by propofol)
     let w_glob = 1.15 * atten;
     factors.push([
         w_glob, w_glob, w_glob, w_glob, w_glob, w_glob, w_glob, w_glob, 0.0, 0.0,
     ]);
-    // Left and right hemispheric factors
     let w_hemi = 0.75 * atten;
     factors.push([w_hemi, w_hemi, w_hemi, w_hemi, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     factors.push([0.0, 0.0, 0.0, 0.0, w_hemi, w_hemi, w_hemi, w_hemi, 0.0, 0.0]);
-    // Local cortical spatial factors
     let w_loc = 0.55 * atten;
     factors.push([w_loc, w_loc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     factors.push([0.0, 0.0, w_loc, w_loc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
     factors.push([0.0, 0.0, 0.0, 0.0, w_loc, w_loc, 0.0, 0.0, 0.0, 0.0]);
     factors.push([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, w_loc, w_loc, 0.0, 0.0]);
-    // Persistent weak sensory-environment coupling
     factors.push([0.24, 0.0, 0.0, 0.0, 0.24, 0.0, 0.0, 0.0, 0.70, 0.70]);
 
     let mut raw = vec![vec![0.0_f64; n]; n];
     for i in 0..n {
-        raw[i][i] = 0.35; // independent intrinsic variance
+        raw[i][i] = 0.35;
     }
     for f in factors.iter() {
         for i in 0..n {
@@ -1084,7 +1467,6 @@ fn build_anesthesia_cov_10(alpha: f64) -> Vec<Vec<f64>> {
             }
         }
     }
-    // Normalize to exact unit-variance correlation matrix (preserving strict SPD)
     let mut corr = vec![vec![0.0_f64; n]; n];
     for i in 0..n {
         for j in 0..n {
@@ -1094,18 +1476,19 @@ fn build_anesthesia_cov_10(alpha: f64) -> Vec<Vec<f64>> {
     corr
 }
 
-/// Realistic 16-channel cortical macro-network SPD covariance matrix for propofol anesthesia.
-fn build_anesthesia_cov_16(alpha: f64) -> Vec<Vec<f64>> {
-    let n = 16_usize;
+/// Synthetic 18-channel (16 cortical + 2 sensory environment) SPD covariance matrix for propofol
+/// anesthesia so E_ext(cortex16) is computed directly from the covariance matrix (zero hardcoded floor).
+fn build_anesthesia_cov_18(alpha: f64) -> Vec<Vec<f64>> {
+    let n = 18_usize;
     let atten = 1.0 - alpha;
     let mut raw = vec![vec![0.0_f64; n]; n];
     for i in 0..n {
         raw[i][i] = 0.40;
     }
-    // Global factor
+    // Global cortical integration factor on channels 0..16
     let w_g = 1.05 * atten;
-    for i in 0..n {
-        for j in 0..n {
+    for i in 0..16 {
+        for j in 0..16 {
             raw[i][j] += w_g * w_g;
         }
     }
@@ -1127,6 +1510,17 @@ fn build_anesthesia_cov_16(alpha: f64) -> Vec<Vec<f64>> {
             }
         }
     }
+    // Explicit sensory environment factor coupling primary sensory sites {0, 8} to env {16, 17}
+    let mut env_f = [0.0_f64; 18];
+    env_f[0] = 0.25;
+    env_f[8] = 0.25;
+    env_f[16] = 0.72;
+    env_f[17] = 0.72;
+    for i in 0..n {
+        for j in 0..n {
+            raw[i][j] += env_f[i] * env_f[j];
+        }
+    }
     let mut corr = vec![vec![0.0_f64; n]; n];
     for i in 0..n {
         for j in 0..n {
@@ -1136,8 +1530,7 @@ fn build_anesthesia_cov_16(alpha: f64) -> Vec<Vec<f64>> {
     corr
 }
 
-/// Exact 10-channel (4 Left + 4 Right + 2 Env) symmetric split-brain callosotomy covariance matrix
-/// with strictly invariant hemisphere marginals Sigma_L = Sigma_R across all r_cc.
+/// Exact 10-channel (4 Left + 4 Right + 2 Env) symmetric split-brain callosotomy covariance matrix.
 fn build_callosotomy_cov_10(r_int: f64, r_cc: f64, r_env: f64) -> Vec<Vec<f64>> {
     let n = 10_usize;
     let mut cov = vec![vec![0.0_f64; n]; n];
@@ -1449,10 +1842,11 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     let log_det = cholesky_log_det(&input.covariance)?;
     let (min_cmi, max_cmi) = min_triple_ssa_cmi(&input.covariance)?;
     let all_idx: Vec<usize> = (0..n).collect();
-    let (b_int_whole, cuts_checked) = if n <= 16 {
+    let b_int_exact = n <= 16;
+    let (b_int_whole, cuts_checked) = if b_int_exact {
         exact_b_int(&input.covariance, &all_idx)?
     } else {
-        // For N > 16, evaluate all singleton cuts plus hemisphere cut if provided
+        // Upper bound via all singleton cuts plus hemisphere cut if provided (flagged b_int_exact: false)
         let mut min_mi = f64::INFINITY;
         let mut count = 0_usize;
         for i in 0..n {
@@ -1472,10 +1866,11 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         }
         (min_mi.max(0.0), count)
     };
-    let (auto_count, laminar_overlaps) = if n <= 12 {
-        exact_laminar_audit(&input.covariance)?
+    let (auto_str, overlaps_str) = if n <= 12 {
+        let (a, o) = exact_laminar_audit(&input.covariance)?;
+        (a.to_string(), o.to_string())
     } else {
-        (0, 0)
+        ("null".to_string(), "null".to_string())
     };
     let hemi_mi = if !input.hemisphere_left.is_empty() && !input.hemisphere_right.is_empty() {
         gaussian_mi_nats(
@@ -1488,7 +1883,7 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     };
     let petz_lb = (-max_cmi / 2.0).exp();
     Ok(format!(
-        "{{\n  \"label\": \"{}\",\n  \"channels\": {},\n  \"channel_names\": [{}],\n  \"log_det_cov\": {:.12},\n  \"min_ssa_cmi_nats\": {:.12e},\n  \"max_ssa_cmi_nats\": {:.12},\n  \"petz_fidelity_lower_bound\": {:.12},\n  \"b_int_whole_nats\": {:.12},\n  \"bipartitions_evaluated\": {},\n  \"interhemispheric_mi_nats\": {:.12},\n  \"autonomous_family_count\": {},\n  \"laminar_overlaps\": {}\n}}\n",
+        "{{\n  \"label\": \"{}\",\n  \"channels\": {},\n  \"channel_names\": [{}],\n  \"log_det_cov\": {:.12},\n  \"min_ssa_cmi_nats\": {:.12e},\n  \"max_ssa_cmi_nats\": {:.12},\n  \"petz_fidelity_lower_bound\": {:.12},\n  \"b_int_whole_nats\": {:.12},\n  \"b_int_exact\": {},\n  \"bipartitions_evaluated\": {},\n  \"interhemispheric_mi_nats\": {:.12},\n  \"autonomous_family_count\": {},\n  \"laminar_overlaps\": {}\n}}\n",
         json_escape(&input.label),
         n,
         input
@@ -1502,25 +1897,27 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         max_cmi,
         petz_lb,
         b_int_whole,
+        b_int_exact,
         cuts_checked,
         hemi_mi,
-        auto_count,
-        laminar_overlaps,
+        auto_str,
+        overlaps_str,
     ))
 }
 
 struct AnesthesiaStageRow {
     stage: &'static str,
     alpha: f64,
-    min_ssa_cmi: f64,
-    max_ssa_cmi: f64,
+    min_ssa_cmi_cortex: f64,
+    max_ssa_cmi_cortex: f64,
+    min_ssa_cmi_full: f64,
     b_int_whole: f64,
     e_ext_whole: f64,
     margin_whole: f64,
     graded_unity_whole: f64,
     autonomous_count: usize,
     laminar_overlaps: usize,
-    petz_lb: f64,
+    petz_lb_cortex: f64,
 }
 
 struct CallosotomyRow {
@@ -1540,19 +1937,25 @@ struct CallosotomyRow {
 }
 
 struct Part3Result {
+    markov_schur_num: f64,
     markov_partial_corr: f64,
     markov_cmi: f64,
+    markov_cmi_identity_err: f64,
     markov_schur_res: f64,
     markov_petz_lb: f64,
+    non_markov_schur_num: f64,
     non_markov_partial_corr: f64,
     non_markov_cmi: f64,
+    non_markov_cmi_identity_err: f64,
     non_markov_schur_res: f64,
     non_markov_petz_lb: f64,
     anesthesia_8ch: Vec<AnesthesiaStageRow>,
     anesthesia_16ch_cuts: usize,
     anesthesia_16ch_awake_b_int: f64,
+    anesthesia_16ch_awake_e_ext: f64,
     anesthesia_16ch_awake_u: f64,
     anesthesia_16ch_deep_b_int: f64,
+    anesthesia_16ch_deep_e_ext: f64,
     anesthesia_16ch_deep_u: f64,
     anesthesia_16ch_min_cmi_awake: f64,
     anesthesia_16ch_min_cmi_deep: f64,
@@ -1566,21 +1969,29 @@ struct Part3Result {
     shuffled_u: f64,
     shuffled_auto: usize,
     parser_roundtrip_ok: bool,
+    parser_large_n_null_ok: bool,
 }
 
 fn run_part3() -> Result<Part3Result, String> {
-    // 3A: Exact 3-channel Markov vs non-Markov Hadamard-Fischer SSA & Petz witness
+    // 3A: Exact 3-channel Markov vs non-Markov Hadamard-Fischer SSA, true partial correlation
+    //     rho_{XZ|Y} = (b z - x y) / sqrt((a b - x^2)(b c - y^2)), and I_G = -0.5 ln(1 - rho^2).
     let (a, b, c, x, y) = (1.5_f64, 2.0_f64, 1.8_f64, 0.9_f64, 0.8_f64);
-    let z_markov = (x * y) / b; // b z - x y = 0 exactly
+    let denom_pcorr = ((a * b - x * x) * (b * c - y * y)).sqrt();
+
+    let z_markov = (x * y) / b;
     let cov_markov = vec![
         vec![a, x, z_markov],
         vec![x, b, y],
         vec![z_markov, y, c],
     ];
     let det_m = a * b * c + 2.0 * x * y * z_markov - a * y * y - b * z_markov * z_markov - c * x * x;
-    let markov_partial_corr = b * z_markov - x * y;
-    let markov_schur_res = ((a * b - x * x) * (b * c - y * y) - b * det_m - markov_partial_corr.powi(2)).abs();
+    let markov_schur_num = b * z_markov - x * y;
+    let markov_partial_corr = markov_schur_num / denom_pcorr;
+    let markov_schur_res =
+        ((a * b - x * x) * (b * c - y * y) - b * det_m - markov_schur_num.powi(2)).abs();
     let markov_cmi = gaussian_cmi_nats(&cov_markov, &[0], &[2], &[1])?;
+    let markov_cmi_from_rho = -0.5 * (1.0 - markov_partial_corr.powi(2)).ln();
+    let markov_cmi_identity_err = (markov_cmi - markov_cmi_from_rho).abs();
     let markov_petz_lb = (-markov_cmi.max(0.0) / 2.0).exp();
 
     let z_non = z_markov + 0.45;
@@ -1590,12 +2001,22 @@ fn run_part3() -> Result<Part3Result, String> {
         vec![z_non, y, c],
     ];
     let det_n = a * b * c + 2.0 * x * y * z_non - a * y * y - b * z_non * z_non - c * x * x;
-    let non_markov_partial_corr = b * z_non - x * y;
-    let non_markov_schur_res = ((a * b - x * x) * (b * c - y * y) - b * det_n - non_markov_partial_corr.powi(2)).abs();
+    let non_markov_schur_num = b * z_non - x * y;
+    let non_markov_partial_corr = non_markov_schur_num / denom_pcorr;
+    let non_markov_schur_res =
+        ((a * b - x * x) * (b * c - y * y) - b * det_n - non_markov_schur_num.powi(2)).abs();
     let non_markov_cmi = gaussian_cmi_nats(&cov_non, &[0], &[2], &[1])?;
+    let non_markov_cmi_from_rho = -0.5 * (1.0 - non_markov_partial_corr.powi(2)).ln();
+    let non_markov_cmi_identity_err = (non_markov_cmi - non_markov_cmi_from_rho).abs();
     let non_markov_petz_lb = (-non_markov_cmi / 2.0).exp();
 
-    // 3B: 8-channel cortical + 2-channel env propofol anesthesia ladder
+    if markov_cmi_identity_err > 1e-13 || non_markov_cmi_identity_err > 1e-13 {
+        return Err("partial-correlation Gaussian CMI identity failed".to_string());
+    }
+
+    // 3B: Synthetic 8-channel cortical + 2-channel env propofol anesthesia ladder
+    //     Separate cortex8 triple-CMI from full 10-channel laminar audit so env channels do not
+    //     pollute cortical CMI across moderate -> deep.
     let cortex8: Vec<usize> = (0..8).collect();
     let env2: Vec<usize> = vec![8, 9];
     let stages: [(&'static str, f64); 5] = [
@@ -1612,41 +2033,47 @@ fn run_part3() -> Result<Part3Result, String> {
     let mut anesthesia_8ch = Vec::new();
     for &(stage, alpha) in stages.iter() {
         let cov = build_anesthesia_cov_10(alpha);
-        let (min_cmi, max_cmi) = min_triple_ssa_cmi(&cov)?;
+        let cov_cortex8 = submatrix(&cov, &cortex8);
+        let (min_cmi_cort, max_cmi_cort) = min_triple_ssa_cmi(&cov_cortex8)?;
+        let (min_cmi_full, _) = min_triple_ssa_cmi(&cov)?;
         let (b_int, _) = exact_b_int(&cov, &cortex8)?;
         let e_ext = gaussian_mi_nats(&cov, &cortex8, &env2)?;
         let margin = b_int - e_ext;
         let u = graded_unity(margin, cap_anesth);
         let (auto_cnt, overlaps) = exact_laminar_audit(&cov)?;
-        let petz_lb = (-max_cmi / 2.0).exp();
+        let petz_lb_cortex = (-max_cmi_cort / 2.0).exp();
         anesthesia_8ch.push(AnesthesiaStageRow {
             stage,
             alpha,
-            min_ssa_cmi: min_cmi,
-            max_ssa_cmi: max_cmi,
+            min_ssa_cmi_cortex: min_cmi_cort,
+            max_ssa_cmi_cortex: max_cmi_cort,
+            min_ssa_cmi_full: min_cmi_full,
             b_int_whole: b_int,
             e_ext_whole: e_ext,
             margin_whole: margin,
             graded_unity_whole: u,
             autonomous_count: auto_cnt,
             laminar_overlaps: overlaps,
-            petz_lb,
+            petz_lb_cortex,
         });
     }
 
-    // 3C: 16-channel exhaustive bipartition (32,767 cuts) propofol check
-    let idx16: Vec<usize> = (0..16).collect();
-    let cov16_awake = build_anesthesia_cov_16(0.0);
-    let cov16_deep = build_anesthesia_cov_16(0.95);
-    let (b16_awake, cuts16) = exact_b_int(&cov16_awake, &idx16)?;
-    let (b16_deep, _) = exact_b_int(&cov16_deep, &idx16)?;
-    let (min_cmi16_awake, _) = min_triple_ssa_cmi(&cov16_awake)?;
-    let (min_cmi16_deep, _) = min_triple_ssa_cmi(&cov16_deep)?;
-    let env_floor_16 = 0.05;
-    let u16_awake = graded_unity(b16_awake - env_floor_16, b16_awake);
-    let u16_deep = graded_unity(b16_deep - env_floor_16, b16_awake);
+    // 3C: Synthetic 18-channel (16 cortical + 2 explicit sensory env) propofol benchmark
+    //     All 32,767 bipartitions of cortex16 + direct covariance-derived E_ext (zero hardcoded floor).
+    let cortex16: Vec<usize> = (0..16).collect();
+    let env2_18: Vec<usize> = vec![16, 17];
+    let cov18_awake = build_anesthesia_cov_18(0.0);
+    let cov18_deep = build_anesthesia_cov_18(0.95);
+    let (b16_awake, cuts16) = exact_b_int(&cov18_awake, &cortex16)?;
+    let e16_awake = gaussian_mi_nats(&cov18_awake, &cortex16, &env2_18)?;
+    let (b16_deep, _) = exact_b_int(&cov18_deep, &cortex16)?;
+    let e16_deep = gaussian_mi_nats(&cov18_deep, &cortex16, &env2_18)?;
+    let (min_cmi16_awake, _) = min_triple_ssa_cmi(&submatrix(&cov18_awake, &cortex16))?;
+    let (min_cmi16_deep, _) = min_triple_ssa_cmi(&submatrix(&cov18_deep, &cortex16))?;
+    let u16_awake = graded_unity(b16_awake - e16_awake, b16_awake);
+    let u16_deep = graded_unity(b16_deep - e16_deep, b16_awake);
 
-    // 3D: 8-channel cortical + 2-channel env split-brain corpus callosotomy sweep
+    // 3D: Synthetic 8-channel cortical + 2-channel env split-brain corpus callosotomy sweep
     let r_int = 0.72_f64;
     let r_env = 0.08_f64;
     let left4: Vec<usize> = vec![0, 1, 2, 3];
@@ -1712,7 +2139,7 @@ fn run_part3() -> Result<Part3Result, String> {
     let sh_u = graded_unity(sh_b_int - sh_e_ext, cap_anesth);
     let (sh_auto, _) = exact_laminar_audit(&cov_shuf)?;
 
-    // 3F: In-memory round-trip verification of the --eeg-cov JSON parser
+    // 3F: In-memory round-trip verification of --eeg-cov JSON parser for both n=4 (exact) and n=18 (b_int_exact: false, null laminar fields)
     let sample_json = r#"{
       "label": "self-test-4ch",
       "channels": ["F3", "P3", "F4", "P4"],
@@ -1727,23 +2154,42 @@ fn run_part3() -> Result<Part3Result, String> {
     }"#;
     let parsed = parse_eeg_cov_json(sample_json)?;
     let analyzed = analyze_external_eeg_cov(&parsed)?;
-    let parser_roundtrip_ok =
-        analyzed.contains("\"label\": \"self-test-4ch\"") && analyzed.contains("\"laminar_overlaps\": 0");
+    let parser_roundtrip_ok = analyzed.contains("\"label\": \"self-test-4ch\"")
+        && analyzed.contains("\"b_int_exact\": true")
+        && analyzed.contains("\"laminar_overlaps\": 0");
+
+    let large_input = EegCovInput {
+        label: "self-test-18ch".to_string(),
+        channels: (0..18).map(|i| format!("E{i}")).collect(),
+        covariance: cov18_awake,
+        hemisphere_left: (0..8).collect(),
+        hemisphere_right: (8..16).collect(),
+    };
+    let analyzed_large = analyze_external_eeg_cov(&large_input)?;
+    let parser_large_n_null_ok = analyzed_large.contains("\"b_int_exact\": false")
+        && analyzed_large.contains("\"autonomous_family_count\": null")
+        && analyzed_large.contains("\"laminar_overlaps\": null");
 
     Ok(Part3Result {
+        markov_schur_num,
         markov_partial_corr,
         markov_cmi,
+        markov_cmi_identity_err,
         markov_schur_res,
         markov_petz_lb,
+        non_markov_schur_num,
         non_markov_partial_corr,
         non_markov_cmi,
+        non_markov_cmi_identity_err,
         non_markov_schur_res,
         non_markov_petz_lb,
         anesthesia_8ch,
         anesthesia_16ch_cuts: cuts16,
         anesthesia_16ch_awake_b_int: b16_awake,
+        anesthesia_16ch_awake_e_ext: e16_awake,
         anesthesia_16ch_awake_u: u16_awake,
         anesthesia_16ch_deep_b_int: b16_deep,
+        anesthesia_16ch_deep_e_ext: e16_deep,
         anesthesia_16ch_deep_u: u16_deep,
         anesthesia_16ch_min_cmi_awake: min_cmi16_awake,
         anesthesia_16ch_min_cmi_deep: min_cmi16_deep,
@@ -1757,6 +2203,7 @@ fn run_part3() -> Result<Part3Result, String> {
         shuffled_u: sh_u,
         shuffled_auto: sh_auto,
         parser_roundtrip_ok,
+        parser_large_n_null_ok,
     })
 }
 
@@ -1779,8 +2226,27 @@ fn json_escape(s: &str) -> String {
     out
 }
 
+fn format_grb_json(g: &GrbJacobPiranRow) -> String {
+    format!(
+        "{{\n        \"energy_gev\": {:.1},\n        \"redshift\": {:.3},\n        \"lookback_time_gyr\": {:.6},\n        \"jacob_piran_kappa_1_s\": {:.6e},\n        \"jacob_piran_kappa_2_s\": {:.6e},\n        \"jacob_piran_kappa_4_s\": {:.6e},\n        \"observed_bound_s\": {:.3},\n        \"d4_linear_delay_s\": {:.1},\n        \"d4_quadratic_vg_delay_s\": {:.6e},\n        \"d4_quartic_aniso_vg_delay_s\": {:.6e},\n        \"d4_clears_bound\": {},\n        \"bare_nonpalindromic_delay_s\": {:.6},\n        \"bare_nonpalindromic_violates\": {}\n      }}",
+        g.energy_gev,
+        g.redshift,
+        g.lookback_gyr,
+        g.kappa_1_s,
+        g.kappa_2_s,
+        g.kappa_4_s,
+        g.observed_bound_s,
+        g.d4_linear_delay_s,
+        g.d4_quad_vg_delay_s,
+        g.d4_quartic_aniso_vg_delay_s,
+        g.d4_quad_vg_delay_s < g.observed_bound_s,
+        g.bare_nonpal_delay_s,
+        g.bare_nonpal_delay_s > g.observed_bound_s,
+    )
+}
+
 fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
-    let mut s = String::with_capacity(16384);
+    let mut s = String::with_capacity(20480);
     s.push_str("{\n");
     s.push_str("  \"engine\": \"relativistic-dirac-qec-rust\",\n");
     s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
@@ -1788,40 +2254,70 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
 
     // Part 1
     s.push_str("  \"part1_palindromic_d4_dirac\": {\n");
+    s.push_str("    \"walk_model\": \"local_24_component_grover_shift_szegedy_W24_and_massive_W48\",\n");
+    s.push_str("    \"spacetime_dimensions\": \"4+1D honeycomb walk with explicit 3+1D k_0=0 spatial slice\",\n");
     s.push_str("    \"d4_positive_root_count\": 12,\n");
+    s.push_str("    \"d4_total_root_count\": 24,\n");
+    s.push_str(&format!("    \"walk24_unitary_max_err\": {:.6e},\n", p1.walk24_unitary_max_err));
     s.push_str(&format!(
-        "    \"clifford_anticommutator_max_err\": {:.6e},\n",
-        p1.clifford_max_err
+        "    \"walk24_d4_dual_periodicity_max_err\": {:.6e},\n",
+        p1.walk24_periodicity_max_err
+    ));
+    s.push_str(&format!("    \"walk24_parity_max_err\": {:.6e},\n", p1.walk24_parity_max_err));
+    s.push_str(&format!(
+        "    \"walk24_eigenpair_max_err\": {:.6e},\n",
+        p1.walk24_eigenpair_max_err
+    ));
+    s.push_str(&format!("    \"walk48_unitary_max_err\": {:.6e},\n", p1.walk48_unitary_max_err));
+    s.push_str(&format!(
+        "    \"walk48_d4_dual_periodicity_max_err\": {:.6e},\n",
+        p1.walk48_periodicity_max_err
     ));
     s.push_str(&format!(
-        "    \"unitary_max_err_50_dirs\": {:.6e},\n",
-        p1.unitary_max_err
+        "    \"walk48_eigenpair_max_err\": {:.6e},\n",
+        p1.walk48_eigenpair_max_err
     ));
-    s.push_str(&format!("    \"directions_tested\": {},\n", p1.directions_tested));
+    s.push_str(&format!("    \"directions_tested_4d\": {},\n", p1.directions_4d));
+    s.push_str(&format!(
+        "    \"directions_tested_3d_slice\": {},\n",
+        p1.directions_3d_slice
+    ));
     s.push_str(&format!("    \"q_small\": {:.6e},\n", p1.q_small));
     s.push_str(&format!("    \"q_probe\": {:.6},\n", p1.q_probe));
-    s.push_str(&format!("    \"d4_speed_c_min\": {:.12},\n", p1.d4_speed_c_min));
-    s.push_str(&format!("    \"d4_speed_c_max\": {:.12},\n", p1.d4_speed_c_max));
-    s.push_str(&format!("    \"d4_group_velocity_min\": {:.12},\n", p1.d4_vg_min));
-    s.push_str(&format!("    \"d4_group_velocity_max\": {:.12},\n", p1.d4_vg_max));
+    s.push_str(&format!("    \"d4_c0_integer_root_units\": {:.12},\n", p1.d4_c0_int_root));
+    s.push_str(&format!("    \"d4_speed_c_nat_min\": {:.12},\n", p1.d4_c_nat_min));
+    s.push_str(&format!("    \"d4_speed_c_nat_max\": {:.12},\n", p1.d4_c_nat_max));
+    s.push_str(&format!("    \"d4_group_velocity_nat_min\": {:.12},\n", p1.d4_vg_nat_min));
+    s.push_str(&format!("    \"d4_group_velocity_nat_max\": {:.12},\n", p1.d4_vg_nat_max));
+    s.push_str(&format!(
+        "    \"d4_3d_slice_group_velocity_nat_min\": {:.12},\n",
+        p1.d4_3d_slice_vg_nat_min
+    ));
+    s.push_str(&format!(
+        "    \"d4_3d_slice_group_velocity_nat_max\": {:.12},\n",
+        p1.d4_3d_slice_vg_nat_max
+    ));
     s.push_str(&format!(
         "    \"d4_max_pt_asymmetry_k_cp\": {:.6e},\n",
         p1.d4_max_pt_asym
     ));
-    s.push_str(&format!("    \"d4_o4_coeff_min\": {:.15},\n", p1.d4_o4_coeff_min));
-    s.push_str(&format!("    \"d4_o4_coeff_max\": {:.15},\n", p1.d4_o4_coeff_max));
+    s.push_str(&format!("    \"d4_xi2_vg_min\": {:.15},\n", p1.d4_xi2_vg_min));
+    s.push_str(&format!("    \"d4_xi2_vg_max\": {:.15},\n", p1.d4_xi2_vg_max));
     s.push_str(&format!(
-        "    \"d4_o4_rotational_anisotropy\": {:.6e},\n",
-        p1.d4_o4_anisotropy
+        "    \"d4_xi2_vg_rotational_anisotropy\": {:.6e},\n",
+        p1.d4_xi2_vg_anisotropy
     ));
-    s.push_str(&format!("    \"z4_speed_c_min\": {:.12},\n", p1.z4_speed_c_min));
-    s.push_str(&format!("    \"z4_speed_c_max\": {:.12},\n", p1.z4_speed_c_max));
-    s.push_str(&format!("    \"z4_o4_coeff_axis\": {:.15},\n", p1.z4_o4_axis));
-    s.push_str(&format!("    \"z4_o4_coeff_face_diag\": {:.15},\n", p1.z4_o4_face));
-    s.push_str(&format!("    \"z4_o4_coeff_body_diag\": {:.15},\n", p1.z4_o4_body));
+    s.push_str("    \"d4_xi4_aniso_exact\": 0.013888888888889,\n");
     s.push_str(&format!(
-        "    \"z4_o4_rotational_anisotropy\": {:.15},\n",
-        p1.z4_o4_anisotropy
+        "    \"d4_xi4_aniso_numeric\": {:.12},\n",
+        p1.d4_xi4_aniso_numeric
+    ));
+    s.push_str(&format!("    \"z4_xi2_vg_axis\": {:.15},\n", p1.z4_xi2_vg_axis));
+    s.push_str(&format!("    \"z4_xi2_vg_face_diag\": {:.15},\n", p1.z4_xi2_vg_face));
+    s.push_str(&format!("    \"z4_xi2_vg_body_diag\": {:.15},\n", p1.z4_xi2_vg_body));
+    s.push_str(&format!(
+        "    \"z4_xi2_vg_rotational_anisotropy\": {:.15},\n",
+        p1.z4_xi2_vg_anisotropy
     ));
     s.push_str("    \"z4_quartic_sum_axis\": 1.0,\n");
     s.push_str("    \"z4_quartic_sum_face_diag\": 0.5,\n");
@@ -1834,7 +2330,7 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
         0.9869 / 0.0213
     ));
     s.push_str(&format!(
-        "      \"speed_gap_vs_c_dirac\": {:.6},\n",
+        "      \"speed_gap_vs_c_nat\": {:.6},\n",
         1.0 / 0.0213
     ));
     s.push_str("      \"k_cp_linear_liv\": 0.717\n");
@@ -1849,52 +2345,28 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
     }
     s.push_str("    ],\n");
     s.push_str("    \"grb_liv_audit\": {\n");
+    s.push_str("      \"cosmology\": \"Planck2018 flat LambdaCDM Jacob-Piran (2008) exact Simpson integral\",\n");
+    s.push_str(&format!("      \"h0_km_s_mpc\": {:.1},\n", H0_KM_S_MPC));
+    s.push_str(&format!("      \"omega_m\": {:.3},\n", OMEGA_M));
+    s.push_str(&format!("      \"omega_lambda\": {:.3},\n", OMEGA_L));
     s.push_str(&format!("      \"planck_energy_gev\": {:.6e},\n", PLANCK_ENERGY_GEV));
-    s.push_str("      \"fermi_lat_grb_090510\": {\n");
-    s.push_str("        \"energy_gev\": 31.0,\n");
-    s.push_str("        \"redshift\": 0.903,\n");
-    s.push_str("        \"distance_mpc\": 5840.0,\n");
-    s.push_str(&format!("        \"light_travel_s\": {:.6e},\n", p1.fermi_t_light));
-    s.push_str("        \"observed_bound_s\": 0.859,\n");
-    s.push_str("        \"d4_linear_delay_s\": 0.0,\n");
-    s.push_str(&format!("        \"d4_quadratic_iso_delay_s\": {:.6e},\n", p1.fermi_d4_dt2));
-    s.push_str(&format!("        \"d4_quartic_aniso_delay_s\": {:.6e},\n", p1.fermi_d4_dt4));
+    s.push_str("      \"group_velocity_xi2\": 0.125,\n");
+    s.push_str("      \"group_velocity_xi4_aniso\": 0.013888888888889,\n");
     s.push_str(&format!(
-        "        \"d4_clears_bound\": {},\n",
-        p1.fermi_d4_dt2 < 0.859
+        "      \"fermi_lat_grb_090510\": {},\n",
+        format_grb_json(&p1.fermi)
     ));
-    s.push_str(&format!("        \"bare_nonpalindromic_delay_s\": {:.6},\n", p1.fermi_bare_dt1));
     s.push_str(&format!(
-        "        \"bare_nonpalindromic_violates\": {}\n",
-        p1.fermi_bare_dt1 > 0.859
+        "      \"lhaaso_grb_221009a\": {}\n",
+        format_grb_json(&p1.lhaaso)
     ));
-    s.push_str("      },\n");
-    s.push_str("      \"lhaaso_grb_221009a\": {\n");
-    s.push_str("        \"energy_gev\": 18000.0,\n");
-    s.push_str("        \"redshift\": 0.151,\n");
-    s.push_str("        \"distance_mpc\": 740.0,\n");
-    s.push_str(&format!("        \"light_travel_s\": {:.6e},\n", p1.lhaaso_t_light));
-    s.push_str("        \"observed_bound_s\": 1.0,\n");
-    s.push_str("        \"d4_linear_delay_s\": 0.0,\n");
-    s.push_str(&format!("        \"d4_quadratic_iso_delay_s\": {:.6e},\n", p1.lhaaso_d4_dt2));
-    s.push_str(&format!("        \"d4_quartic_aniso_delay_s\": {:.6e},\n", p1.lhaaso_d4_dt4));
-    s.push_str(&format!(
-        "        \"d4_clears_bound\": {},\n",
-        p1.lhaaso_d4_dt2 < 1.0
-    ));
-    s.push_str(&format!("        \"bare_nonpalindromic_delay_s\": {:.6},\n", p1.lhaaso_bare_dt1));
-    s.push_str(&format!(
-        "        \"bare_nonpalindromic_violates\": {}\n",
-        p1.lhaaso_bare_dt1 > 1.0
-    ));
-    s.push_str("      }\n");
     s.push_str("    },\n");
     s.push_str("    \"canonical_directions\": [\n");
-    for (idx, (lbl, c_sm, vg_sm, c_pr_d4, c_pr_z4, a4)) in p1.canonical_rows.iter().enumerate() {
+    for (idx, (lbl, c_sm, vg_sm, vg_pr_d4, vg_pr_z4, xi2)) in p1.canonical_rows.iter().enumerate() {
         let comma = if idx + 1 < p1.canonical_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"direction\": \"{lbl}\", \"c_small\": {:.12}, \"vg_small\": {:.12}, \"c_probe_d4\": {:.12}, \"c_probe_z4\": {:.12}, \"d4_o4_coeff\": {:.15} }}{comma}\n",
-            c_sm, vg_sm, c_pr_d4, c_pr_z4, a4
+            "      {{ \"direction\": \"{lbl}\", \"c_nat_small\": {:.12}, \"vg_nat_small\": {:.12}, \"vg_nat_probe_d4\": {:.12}, \"vg_nat_probe_z4\": {:.12}, \"d4_xi2_vg\": {:.15} }}{comma}\n",
+            c_sm, vg_sm, vg_pr_d4, vg_pr_z4, xi2
         ));
     }
     s.push_str("    ]\n");
@@ -1952,43 +2424,82 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
         p2.uncooled_first_collapse_tick > 0 && p2.uncooled_margin_t200 < 0.0
     ));
     s.push_str("    },\n");
-    s.push_str("    \"peierls_code_lifetime_scaling\": {\n");
-    s.push_str(&format!("      \"p\": {:.4},\n", p2.scaling_p));
-    s.push_str(&format!("      \"gamma\": {:.4},\n", p2.scaling_gamma));
-    s.push_str(&format!("      \"beta\": {:.4},\n", p2.scaling_beta));
-    s.push_str(&format!("      \"coupling_j\": {:.4},\n", p2.scaling_j));
+    s.push_str("    \"peierls_markov_escape_scaling\": {\n");
+    s.push_str("      \"method\": \"exact_finite_L_birth_death_transfer_matrix_solve_(I-Q)t=1\",\n");
     s.push_str("      \"code_label\": \"[[24,1,8]]_3\",\n");
-    s.push_str(&format!("      \"e_star\": {:.12},\n", p2.scaling_e_star));
+    s.push_str(&format!("      \"code_e_star\": {:.12},\n", p2.code_e_star));
     s.push_str(&format!(
         "      \"code_block_logical_err_rate\": {:.6e},\n",
-        p2.scaling_code_block_rate
+        p2.code_block_logical_rate
     ));
-    s.push_str("      \"sizes\": [\n");
-    for (idx, r) in p2.size_rows.iter().enumerate() {
-        let comma = if idx + 1 < p2.size_rows.len() { "," } else { "" };
+    s.push_str(&format!("      \"coupling_j\": {:.4},\n", p2.coupling_j));
+    s.push_str(&format!(
+        "      \"membrane_entropy_s_mem\": {:.4},\n",
+        p2.membrane_entropy_s_mem
+    ));
+    s.push_str(&format!("      \"beta_critical\": {:.12},\n", p2.beta_critical));
+    s.push_str(&format!("      \"ordered_beta\": {:.4},\n", p2.ordered_beta));
+    s.push_str(&format!("      \"disordered_beta\": {:.4},\n", p2.disordered_beta));
+    s.push_str("      \"ordered_phase_sizes\": [\n");
+    for (idx, r) in p2.ordered_rows.iter().enumerate() {
+        let comma = if idx + 1 < p2.ordered_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "        {{ \"l\": {}, \"peierls_barrier\": {:.6}, \"effective_logical_rate\": {:.6e}, \"lifetime_tau\": {:.6e}, \"log_tau\": {:.12} }}{comma}\n",
-            r.l, r.peierls_barrier, r.effective_logical_rate, r.lifetime_tau, r.log_tau
+            "        {{ \"l\": {}, \"net_free_barrier\": {:.6}, \"tau_mc\": {:.6e}, \"log_tau_mc\": {:.12}, \"linear_solve_residual\": {:.6e}, \"perron_eigenvalue\": {:.12} }}{comma}\n",
+            r.l, r.net_free_barrier, r.tau_mc, r.log_tau_mc, r.linear_solve_residual, r.perron_eigenvalue
         ));
     }
     s.push_str("      ],\n");
-    s.push_str(&format!("      \"log_tau_slope_per_l\": {:.12},\n", p2.log_tau_slope));
-    s.push_str(&format!("      \"log_tau_linear_r2\": {:.15}\n", p2.log_tau_r2));
+    s.push_str("      \"disordered_control_sizes\": [\n");
+    for (idx, r) in p2.disordered_rows.iter().enumerate() {
+        let comma = if idx + 1 < p2.disordered_rows.len() { "," } else { "" };
+        s.push_str(&format!(
+            "        {{ \"l\": {}, \"net_free_barrier\": {:.6}, \"tau_mc\": {:.6e}, \"log_tau_mc\": {:.12}, \"linear_solve_residual\": {:.6e}, \"perron_eigenvalue\": {:.12} }}{comma}\n",
+            r.l, r.net_free_barrier, r.tau_mc, r.log_tau_mc, r.linear_solve_residual, r.perron_eigenvalue
+        ));
+    }
+    s.push_str("      ],\n");
+    s.push_str(&format!(
+        "      \"ordered_asymptotic_log_tau_slope\": {:.12},\n",
+        p2.ordered_asymptotic_slope
+    ));
+    s.push_str(&format!(
+        "      \"ordered_tau_ratio_l12_to_l4\": {:.6e},\n",
+        p2.ordered_ratio_l12_to_l4
+    ));
+    s.push_str(&format!(
+        "      \"disordered_tau_ratio_l12_to_l4\": {:.6}\n",
+        p2.disordered_ratio_l12_to_l4
+    ));
     s.push_str("    }\n");
     s.push_str("  },\n");
 
     // Part 3
     s.push_str("  \"part3_gaussian_ssa_eeg_estimator\": {\n");
+    s.push_str("    \"synthetic_benchmark\": true,\n");
+    s.push_str("    \"clinical_eeg_analyzed\": false,\n");
     s.push_str("    \"markov_blanket_3ch_audit\": {\n");
+    s.push_str(&format!("      \"markov_schur_num\": {:.6e},\n", p3.markov_schur_num));
     s.push_str(&format!("      \"markov_partial_corr\": {:.6e},\n", p3.markov_partial_corr));
     s.push_str(&format!("      \"markov_cmi_nats\": {:.6e},\n", p3.markov_cmi));
+    s.push_str(&format!(
+        "      \"markov_cmi_identity_err\": {:.6e},\n",
+        p3.markov_cmi_identity_err
+    ));
     s.push_str(&format!("      \"markov_schur_residual\": {:.6e},\n", p3.markov_schur_res));
     s.push_str(&format!("      \"markov_petz_fidelity_lb\": {:.12},\n", p3.markov_petz_lb));
+    s.push_str(&format!(
+        "      \"non_markov_schur_num\": {:.12},\n",
+        p3.non_markov_schur_num
+    ));
     s.push_str(&format!(
         "      \"non_markov_partial_corr\": {:.12},\n",
         p3.non_markov_partial_corr
     ));
     s.push_str(&format!("      \"non_markov_cmi_nats\": {:.12},\n", p3.non_markov_cmi));
+    s.push_str(&format!(
+        "      \"non_markov_cmi_identity_err\": {:.6e},\n",
+        p3.non_markov_cmi_identity_err
+    ));
     s.push_str(&format!(
         "      \"non_markov_schur_residual\": {:.6e},\n",
         p3.non_markov_schur_res
@@ -2002,13 +2513,15 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
     for (idx, r) in p3.anesthesia_8ch.iter().enumerate() {
         let comma = if idx + 1 < p3.anesthesia_8ch.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"stage\": \"{}\", \"alpha\": {:.4}, \"channels\": 8, \"min_ssa_cmi_nats\": {:.6e}, \"max_ssa_cmi_nats\": {:.12}, \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"margin_whole\": {:.12}, \"graded_unity_whole\": {:.12}, \"autonomous_count\": {}, \"laminar_overlaps\": {}, \"petz_fidelity_lb_max_cmi\": {:.12} }}{comma}\n",
-            r.stage, r.alpha, r.min_ssa_cmi, r.max_ssa_cmi, r.b_int_whole, r.e_ext_whole, r.margin_whole, r.graded_unity_whole, r.autonomous_count, r.laminar_overlaps, r.petz_lb
+            "      {{ \"stage\": \"{}\", \"alpha\": {:.4}, \"channels\": 8, \"min_ssa_cmi_cortex_nats\": {:.6e}, \"max_ssa_cmi_cortex_nats\": {:.12}, \"min_ssa_cmi_full_nats\": {:.6e}, \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"margin_whole\": {:.12}, \"graded_unity_whole\": {:.12}, \"autonomous_count\": {}, \"laminar_overlaps\": {}, \"petz_fidelity_lb_max_cmi_cortex\": {:.12} }}{comma}\n",
+            r.stage, r.alpha, r.min_ssa_cmi_cortex, r.max_ssa_cmi_cortex, r.min_ssa_cmi_full, r.b_int_whole, r.e_ext_whole, r.margin_whole, r.graded_unity_whole, r.autonomous_count, r.laminar_overlaps, r.petz_lb_cortex
         ));
     }
     s.push_str("    ],\n");
     s.push_str("    \"propofol_anesthesia_16ch\": {\n");
     s.push_str("      \"channels\": 16,\n");
+    s.push_str("      \"env_channels\": 2,\n");
+    s.push_str("      \"e_ext_derived_from_covariance\": true,\n");
     s.push_str(&format!(
         "      \"bipartitions_evaluated\": {},\n",
         p3.anesthesia_16ch_cuts
@@ -2017,10 +2530,18 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
         "      \"awake_b_int\": {:.12},\n",
         p3.anesthesia_16ch_awake_b_int
     ));
+    s.push_str(&format!(
+        "      \"awake_e_ext\": {:.12},\n",
+        p3.anesthesia_16ch_awake_e_ext
+    ));
     s.push_str(&format!("      \"awake_unity\": {:.12},\n", p3.anesthesia_16ch_awake_u));
     s.push_str(&format!(
         "      \"deep_b_int\": {:.12},\n",
         p3.anesthesia_16ch_deep_b_int
+    ));
+    s.push_str(&format!(
+        "      \"deep_e_ext\": {:.12},\n",
+        p3.anesthesia_16ch_deep_e_ext
     ));
     s.push_str(&format!("      \"deep_unity\": {:.12},\n", p3.anesthesia_16ch_deep_u));
     s.push_str(&format!(
@@ -2054,6 +2575,10 @@ fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Re
     s.push_str(&format!(
         "    \"eeg_cov_cli_parser_roundtrip_ok\": {},\n",
         p3.parser_roundtrip_ok
+    ));
+    s.push_str(&format!(
+        "    \"eeg_cov_cli_large_n_honest_null_ok\": {},\n",
+        p3.parser_large_n_null_ok
     ));
     s.push_str("    \"clinical_dataset_targets\": [\n");
     s.push_str("      \"Cambridge Apollo 10.17863/CAM.68959\",\n");
@@ -2181,16 +2706,17 @@ fn main() {
     }
 
     println!(
-        "relativistic-dirac-qec-rust ({mode}): c_Dirac=[{:.6}, {:.6}] |k_CP|={:.2e} D4_O4_aniso={:.2e} Z4_O4_aniso={:.6} QEC_sweeps={}/{} Peierls_R2={:.6} EEG_16ch_cuts={} wrote {}",
-        p1.d4_speed_c_min,
-        p1.d4_speed_c_max,
-        p1.d4_max_pt_asym,
-        p1.d4_o4_anisotropy,
-        p1.z4_o4_anisotropy,
-        p2.sweeps.iter().filter(|r| r.survives_all).count(),
-        p2.sweeps.len(),
-        p2.log_tau_r2,
-        p3.anesthesia_16ch_cuts,
+        "relativistic-dirac-qec-rust ({mode}): W24_u_err={:.2e} per_err={:.2e} eig_err={:.2e} vg_nat=[{:.6}, {:.6}] xi2_aniso={:.2e} xi4_aniso={:.6} MC_ord_ratio={:.2e} MC_dis_ratio={:.2} rho_xz_y={:.6} wrote {}",
+        p1.walk24_unitary_max_err,
+        p1.walk24_periodicity_max_err,
+        p1.walk24_eigenpair_max_err,
+        p1.d4_vg_nat_min,
+        p1.d4_vg_nat_max,
+        p1.d4_xi2_vg_anisotropy,
+        p1.d4_xi4_aniso_numeric,
+        p2.ordered_ratio_l12_to_l4,
+        p2.disordered_ratio_l12_to_l4,
+        p3.non_markov_partial_corr,
         target.display()
     );
 }

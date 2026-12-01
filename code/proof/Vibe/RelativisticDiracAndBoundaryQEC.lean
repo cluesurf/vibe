@@ -4,6 +4,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -24,7 +25,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Palindromic 4D `D_4` Relativistic Dirac Quantum Walk, Open-Bath 4D Boundary QEC, and Gaussian SSA Unity-Boundary Estimator
+# Vibe Theory: Local 4D `D_4` Coined Grover-Shift Quantum Walk, Open-Bath 4D Boundary QEC, and Gaussian SSA Unity-Boundary Estimator
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule` and
 `Vibe.LorentzYMUnimodularCC` with six machine-checked headline theorems:
@@ -34,27 +35,28 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule` 
 - **Tier A (Unconditional Machine-Checked Theorems Below; `0 sorry`, `0 axiom`, `0 native_decide`,
   `0 unsafe`, `0 implemented_by`, `0 open Classical`):**
   1. **`Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_palindromic_d4_dirac_speed_lock`**:
-     Exact 4D `D_4` 12-positive-root Laplacian symbol `L_{D_4}^+(k)` and palindromic split-step
-     relativistic Dirac quantum-walk dispersion
-     `S_{D_4}(k, m) = m^2 + (1 - m^2) (1/12) ∑_{r ∈ D_4^+} sin^2((r · k) / √2)` over `ℝ`:
-     proves unconditional bounded unitarity `m^2 ≤ S_{D_4}(k, m) ≤ 1` (`0 ≤ S_{D_4}(k, m) ≤ 1`)
-     for ALL `k : Fin 4 → ℝ` and `m^2 ≤ 1`, proves the exact massless quadratic form
-     `∑_{r ∈ D_4^+} (r · k)^2 = 6 |k|^2` (`(1/6) ∑ (r · k)^2 = |k|^2`, matching
-     `sin^2(E/2) = (1/4) E^2 + O(E^4) = (1/4) |k|^2 + O(|k|^4)` for exact isotropic speed
-     `c_Dirac^2 = 1`, closing the `46.4x` speed gap between bare cusp `c_eff = 0.0213` and
-     `c_u = 0.9869` / `c_Dirac = 1`), and proves exact `k = 0` mass gap `S_{D_4}(0, m) = m^2 > 0`
-     for every `m ≠ 0`.
+     Exact 1-hop local `24`-component Grover-shift (Szegedy) quantum-walk dispersion on the `4+1D`
+     `D_4` honeycomb (and its `3+1D` `k_0 = 0` spatial slice),
+     `S_{D_4}(k) = (1/12) ∑_{r ∈ D_4^+} sin^2((r · k) / 2)`, together with its exact `48`-component
+     local massive palindromic lift `S_{D_4}(k, m) = m^2 + (1 - 2 m^2) S_{D_4}(k)` (`m = sin(θ/2)`):
+     proves unconditional bounded unitarity `0 ≤ S_{D_4}(k, m) ≤ 1` for ALL `k : Fin 4 → ℝ` and
+     `m^2 ≤ 1`, proves exact dual-lattice `D_4^*` Brillouin-zone periodicity under both generators
+     `(2π, 0, 0, 0)` and `(π, π, π, π)`, proves exact `4+1D` and `3+1D` (`k_0 = 0`) massless
+     quadratic forms locking isotropic speed `c_0^2 = 1/2` in integer-root units (`c_nat = 1` in
+     natural light-cone units `a_0 = √2 c Δt`, closing the `46.3x` bare cusp speed gap), and
+     proves exact `k = 0` mass gap `S_{D_4}(0, m) = m^2 > 0` for every `m ≠ 0`.
   2. **`Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance`**:
      Exact palindromic parity-inversion symmetry `S_{D_4}(-k, m) = S_{D_4}(k, m)` for ALL
-     `k : Fin 4 → ℝ`, killing every odd momentum power (`|k_CP| = 0`, linear LIV parameter
-     `ξ_1 = 0`), exact fourth-order `SO(4)` rotational isotropy on the 12 positive `D_4` roots
-     `∑_{r ∈ D_4^+} (r · k)^4 = 6 |k|^4` (`-(1/72) ∑ (r · k)^4 = -(1/12) |k|^4`), unconditional
-     real-analytic `O(|k|^6)` Taylor remainder envelope for ALL `k : Fin 4 → ℝ`, sharp `2:1`
-     rotational-breaking contrast on hypercubic `ℤ^4` (`(1,0,0,0)` gives `1` vs
-     `(1/√2, 1/√2, 0, 0)` giving `1/2`), exact quadratic phase-velocity shift bracket
-     `(1/24) u ≤ 1 - √(1 - (1/12) u) ≤ (1/12) u` on `0 ≤ u ≤ 1`, and astrophysical arrival-time
-     delay clearance for Fermi-LAT GRB 090510 (`E = 31 GeV`) and LHAASO GRB 221009A (`E = 18 TeV`)
-     contrasted with the non-palindromic bare-`U` control (`ξ_1 = 0.717`) violating both.
+     `k : Fin 4 → ℝ` (`|k_CP| = 0`, linear LIV parameter `ξ_1 = 0`), exact fourth-order `SO(4)`
+     rotational isotropy on `4+1D` `D_4^+` and `SO(3)` isotropy on the `3+1D` `k_0 = 0` spatial
+     slice (`∑_{r ∈ D_4^+} (r · k)^4 = 6 |k|^4`, `-(1/72) ∑ (r · k)^4 = -(1/12) |k|^4`),
+     unconditional real-analytic `O(|k|^6)` remainder envelope for ALL `k : Fin 4 → ℝ`, sharp
+     `2:1` quartic rotational-breaking contrast on hypercubic `ℤ^4`, exact group-velocity
+     derivative `HasDerivAt (fun e => e - e^3 / 24) (1 - (1/8) e^2) e` (`ξ_2 = 1/8`, exact `3x`
+     group-vs-phase factor), and Planck-2018 Jacob-Piran (2008) cosmological LIV arrival-time
+     clearance for LHAASO GRB 221009A (`Δt_1 = 0`, `Δt_2 < 3 × 10^{-14} s`, quartic directional
+     anisotropy `Δt_4^{aniso} < 10^{-44} s < 10^{-25} s`) and Fermi-LAT GRB 090510
+     (`Δt_2 < 10^{-18} s`), contrasted with bare non-palindromic `ξ_1 = 0.717` violating both.
   3. **`Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_unitary_purity_conservation_and_sink_necessity`**:
      Over `Matrix (Fin n) (Fin n) ℂ` for ANY unitary `U` (`Uᴴ * U = 1`, `U * Uᴴ = 1`) and any
      density matrix `ρ`, proves exact 1-step and all-time (`∀ t : ℕ`) purity conservation
@@ -68,8 +70,9 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule` 
      `|e_t - e_*| = (1 - p - γ)^t |e_0 - e_*|` for ALL `t : ℕ`, proving unconditional all-time
      strict boundary survival `M(t) = B_0 - E_0 - C_leak e_t ≥ Δ_* > 0` whenever
      `e_0 ≤ e_*` and `p < γ (B_0 - E_0) / (C_leak + B_0 - E_0)`, paired with the explicit `γ = 0`
-     uncooled negative control crossing `M(t) ≤ 0` in finite time and linear 4D Peierls membrane
-     barrier `E_mem(L) = 2 J L` yielding unbounded exponential logical lifetime `exp(2 β J L)`.
+     uncooled negative control crossing `M(t) ≤ 0` in finite time and the 4D Peierls energy-entropy
+     phase transition `E_free(L) = (2 β J - s_mem) L` separating ordered exponential protection
+     (`β > s_mem / (2 J)`) from high-temperature suppression failure (`β < s_mem / (2 J)`).
   5. **`Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_gaussian_ssa_and_anesthesia_fission_estimator`**:
      Exact `3 × 3` real SPD covariance block-Schur determinant identity
      `(a b - x^2)(b c - y^2) - b det(Σ) = (b z - x y)^2 ≥ 0`, proving unconditional Gaussian
@@ -79,18 +82,21 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule` 
      transition (`r_cc → 0`) forcing `B_int(whole) → 0`, constant `B_int(L) = B_int(R) > 0`, and
      strict split-brain unity lift `u_L + u_R > u_whole = 0`.
   6. **`Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_tier_c_lorentz_bath_and_empirical_boundary`**:
-     Honest Tier-C scope boundary separating palindromic relativistic Dirac walk extensions and
-     open-bath Stinespring QEC cooling from unextended closed-system bare `U`, and explicitly
-     recording that clinical human EEG/ECoG dataset acquisition (Cambridge Apollo
-     `10.17863/CAM.68959`, OpenNeuro `ds005620`, OpenNeuro `ds004370`) lies outside the Lean
-     kernel as external empirical input to the estimator pipeline.
+     Substantive mathematical obstruction and scope boundary separating (i) non-palindromic
+     odd-momentum dispersion (`-2 ξ_1 ≠ 0` parity breaking for every `ξ_1 ≠ 0`) from the
+     palindromic local `D_4` walk extension, (ii) closed-unitary purity conservation forbidding
+     `diag(3/5, 2/5) ↦ |0⟩⟨0|` under every `2 × 2` unitary `U^t` vs 1-step Stinespring `SWAP`
+     purification, (iii) active cooling plus ordered Peierls (`β > β_c`) vs uncooled collapse plus
+     high-temperature disorder (`β < β_c`), and (iv) formal Gaussian SSA estimator theorems on
+     arbitrary SPD matrices vs external clinical human EEG/ECoG dataset acquisition (Cambridge
+     Apollo `10.17863/CAM.68959`, OpenNeuro `ds005620`, OpenNeuro `ds004370`).
 
 - **Tier B (Deterministic Pure-Rust Engine):**
   `code/compute/physics/relativistic-dirac-qec-rust/` (zero external crates, zero PRNG).
 - **Tier C (Explicitly Open Boundaries):**
-  Single-rule bare-`U` emergence of palindromic relativistic Dirac speed without spinor-walk
-  extension, closed-system autonomous cooling without ancilla bath dilation, and empirical human
-  EEG/ECoG clinical dataset acquisition.
+  Single-rule bare-`U` emergence of palindromic light speed without local coined-walk extension,
+  closed-system autonomous cooling without ancilla bath dilation, and empirical human EEG/ECoG
+  clinical dataset acquisition.
 -/
 
 set_option autoImplicit false
@@ -101,7 +107,7 @@ namespace RelativisticDiracAndBoundaryQEC
 
 open scoped Matrix
 
-/-! ## Section 1: Palindromic 4D `D_4` Relativistic Dirac Quantum Walk & Speed Lock -/
+/-! ## Section 1: Local 4D `D_4` Coined Grover-Shift Quantum Walk & Speed Lock -/
 
 /-- Exact integer coordinates of the 12 positive `D_4^+` roots (`e_μ ± e_ν`, `0 ≤ μ < ν ≤ 3`). -/
 def rdqD4PosRoot (d : Fin 12) (μ : Fin 4) : ℤ :=
@@ -119,16 +125,18 @@ def rdqNormSq4 (k : Fin 4 → ℝ) : ℝ :=
 noncomputable def rdqD4PosLap (k : Fin 4 → ℝ) : ℝ :=
   (1 / 3 : ℝ) * ∑ d : Fin 12, (1 - Real.cos (rdqD4PosDot d k))
 
-/-- Unit-root `D_4^+` Dirac kinetic symbol `(1/12) ∑_{r ∈ D_4^+} sin^2((r · k) / √2)`,
-    where `r / √2` are the 12 unit-length positive `D_4` displacement vectors. -/
-noncomputable def rdqD4UnitDiracSinSq (k : Fin 4 → ℝ) : ℝ :=
-  (1 / 12 : ℝ) * ∑ d : Fin 12, Real.sin (rdqD4PosDot d k / Real.sqrt 2) ^ 2
+/-- Exact propagating dispersion symbol `S_{D_4}(k) = sin^2(E_0(k) / 2) =
+    (1/12) ∑_{r ∈ D_4^+} sin^2((r · k) / 2)` of the 1-hop local `24`-component coined
+    Grover-shift (Szegedy) unitary walk `W_24(k) = F_24 S_24(k) G_24` on the 4D `D_4` honeycomb
+    (manifestly periodic on the dual Brillouin zone `D_4^*`). -/
+noncomputable def rdqD4WalkSinSq (k : Fin 4 → ℝ) : ℝ :=
+  (1 / 12 : ℝ) * ∑ d : Fin 12, Real.sin (rdqD4PosDot d k / 2) ^ 2
 
-/-- Palindromic split-step 4D `D_4` relativistic Dirac quantum-walk dispersion symbol
-    `S_{D_4}(k, m) = m^2 + (1 - m^2) (1/12) ∑_{r ∈ D_4^+} sin^2((r · k) / √2)`,
-    encoding `sin^2(E(k) / 2) = S_{D_4}(k, m)` for mass parameter `m ∈ [-1, 1]`. -/
+/-- Exact massive local `48`-component (`24`-slot `⊗` `2`-spinor) palindromic walk dispersion
+    symbol `S_{D_4}(k, m) = m^2 + (1 - 2 m^2) S_{D_4}(k) = (1 - (1 - 2 m^2) cos E_0(k)) / 2`,
+    where `m = sin(θ / 2) ∈ [-1, 1]` parameterizes the site-local mass coin `exp(i (θ/2) σ_x)`. -/
 noncomputable def rdqPalindromicDiracDisp (k : Fin 4 → ℝ) (m : ℝ) : ℝ :=
-  m ^ 2 + (1 - m ^ 2) * rdqD4UnitDiracSinSq k
+  m ^ 2 + (1 - 2 * m ^ 2) * rdqD4WalkSinSq k
 
 private def rdqD4PosMom2 (i j : Fin 4) : ℤ :=
   ∑ d : Fin 12, rdqD4PosRoot d i * rdqD4PosRoot d j
@@ -145,6 +153,20 @@ private theorem rdq_d4_pos_moments :
              (if i = b then 1 else 0) * (if j = a then 1 else 0))) := by
   decide
 
+private theorem rdq_d4_axis_int :
+    ∀ d : Fin 12, rdqD4PosRoot d 0 = 0 ∨ rdqD4PosRoot d 0 = 1 := by
+  decide
+
+private theorem rdq_d4_diag_int :
+    ∀ d : Fin 12,
+      (rdqD4PosRoot d 0 + rdqD4PosRoot d 1 + rdqD4PosRoot d 2 + rdqD4PosRoot d 3) = 0 ∨
+      (rdqD4PosRoot d 0 + rdqD4PosRoot d 1 + rdqD4PosRoot d 2 + rdqD4PosRoot d 3) = 2 := by
+  decide
+
+private theorem rdq_cos_add_two_pi (x : ℝ) : Real.cos (x + 2 * Real.pi) = Real.cos x := by
+  have h : x + 2 * Real.pi = x + Real.pi + Real.pi := by ring
+  rw [h, Real.cos_add_pi, Real.cos_add_pi, neg_neg]
+
 private theorem rdq_sin_sq_bounds (x : ℝ) :
     0 ≤ Real.sin x ^ 2 ∧ Real.sin x ^ 2 ≤ 1 := by
   have h1 := Real.sin_sq_add_cos_sq x
@@ -156,6 +178,79 @@ private theorem rdq_sin_sq_eq_half_one_sub_cos_two (x : ℝ) :
   have h1 := Real.cos_two_mul x
   have h2 := Real.sin_sq_add_cos_sq x
   linarith
+
+private theorem rdq_walk_sinSq_eq_eighth_lap (k : Fin 4 → ℝ) :
+    rdqD4WalkSinSq k = (1 / 8 : ℝ) * Vibe.LorentzYMUnimodularCC.frD4LaplacianR k := by
+  rw [Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1]
+  unfold rdqD4WalkSinSq Vibe.LorentzYMUnimodularCC.frD4LaplacianPosR
+  have hTerm : ∀ d : Fin 12,
+      Real.sin (rdqD4PosDot d k / 2) ^ 2 =
+        (1 - Real.cos (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * k μ)) / 2 := by
+    intro d
+    rw [rdq_sin_sq_eq_half_one_sub_cos_two]
+    have hArg : 2 * (rdqD4PosDot d k / 2) =
+        ∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * k μ := by
+      unfold rdqD4PosDot rdqD4PosRoot
+      ring
+    rw [hArg]
+  simp_rw [hTerm, ← Finset.sum_div]
+  ring
+
+private theorem rdq_walk_periodic_axis (k : Fin 4 → ℝ) :
+    rdqD4WalkSinSq (fun μ => k μ + (![2 * Real.pi, 0, 0, 0] : Fin 4 → ℝ) μ) = rdqD4WalkSinSq k := by
+  rw [rdq_walk_sinSq_eq_eighth_lap, rdq_walk_sinSq_eq_eighth_lap,
+    Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1,
+    Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1]
+  unfold Vibe.LorentzYMUnimodularCC.frD4LaplacianPosR
+  refine congrArg (fun s => (1 / 8 : ℝ) * ((1 / 3 : ℝ) * s)) (Finset.sum_congr rfl fun d _ => ?_)
+  have hDot :
+      (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) *
+        (k μ + (![2 * Real.pi, 0, 0, 0] : Fin 4 → ℝ) μ)) =
+      (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * k μ) +
+        (rdqD4PosRoot d 0 : ℝ) * (2 * Real.pi) := by
+    rw [Fin.sum_univ_four, Fin.sum_univ_four]
+    change (rdqD4PosRoot d 0 : ℝ) * (k 0 + 2 * Real.pi) +
+        (rdqD4PosRoot d 1 : ℝ) * (k 1 + 0) +
+        (rdqD4PosRoot d 2 : ℝ) * (k 2 + 0) +
+        (rdqD4PosRoot d 3 : ℝ) * (k 3 + 0) =
+      ((rdqD4PosRoot d 0 : ℝ) * k 0 + (rdqD4PosRoot d 1 : ℝ) * k 1 +
+        (rdqD4PosRoot d 2 : ℝ) * k 2 + (rdqD4PosRoot d 3 : ℝ) * k 3) +
+        (rdqD4PosRoot d 0 : ℝ) * (2 * Real.pi)
+    ring
+  rw [hDot]
+  rcases rdq_d4_axis_int d with h0 | h1
+  · rw [h0, Int.cast_zero, zero_mul, add_zero]
+  · rw [h1, Int.cast_one, one_mul, rdq_cos_add_two_pi]
+
+private theorem rdq_walk_periodic_diag (k : Fin 4 → ℝ) :
+    rdqD4WalkSinSq (fun μ => k μ + (![Real.pi, Real.pi, Real.pi, Real.pi] : Fin 4 → ℝ) μ) =
+      rdqD4WalkSinSq k := by
+  rw [rdq_walk_sinSq_eq_eighth_lap, rdq_walk_sinSq_eq_eighth_lap,
+    Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1,
+    Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1]
+  unfold Vibe.LorentzYMUnimodularCC.frD4LaplacianPosR
+  refine congrArg (fun s => (1 / 8 : ℝ) * ((1 / 3 : ℝ) * s)) (Finset.sum_congr rfl fun d _ => ?_)
+  have hDot :
+      (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) *
+        (k μ + (![Real.pi, Real.pi, Real.pi, Real.pi] : Fin 4 → ℝ) μ)) =
+      (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * k μ) +
+        ((rdqD4PosRoot d 0 + rdqD4PosRoot d 1 + rdqD4PosRoot d 2 + rdqD4PosRoot d 3 : ℤ) : ℝ) *
+          Real.pi := by
+    rw [Fin.sum_univ_four, Fin.sum_univ_four]
+    simp only [Int.cast_add]
+    change (rdqD4PosRoot d 0 : ℝ) * (k 0 + Real.pi) +
+        (rdqD4PosRoot d 1 : ℝ) * (k 1 + Real.pi) +
+        (rdqD4PosRoot d 2 : ℝ) * (k 2 + Real.pi) +
+        (rdqD4PosRoot d 3 : ℝ) * (k 3 + Real.pi) =
+      ((rdqD4PosRoot d 0 : ℝ) * k 0 + (rdqD4PosRoot d 1 : ℝ) * k 1 +
+        (rdqD4PosRoot d 2 : ℝ) * k 2 + (rdqD4PosRoot d 3 : ℝ) * k 3) +
+        ((rdqD4PosRoot d 0 : ℝ) + (rdqD4PosRoot d 1 : ℝ) +
+          (rdqD4PosRoot d 2 : ℝ) + (rdqD4PosRoot d 3 : ℝ)) * Real.pi
+    ring
+  rw [hDot]
+  rcases rdq_d4_diag_int d with h0 | h2
+  · rw [h0, Int.cast_zero, zero_mul, add_zero]
+  · rw [h2, Int.cast_ofNat, rdq_cos_add_two_pi]
 
 private theorem rdq_d4_pos_sum_pow2 (k : Fin 4 → ℝ) :
     (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = 6 * rdqNormSq4 k := by
@@ -313,39 +408,48 @@ private theorem rdq_d4_pos_sum_pow4 (k : Fin 4 → ℝ) :
   unfold rdqNormSq4
   ring
 
-private theorem rdq_unit_dirac_bounds (k : Fin 4 → ℝ) :
-    0 ≤ rdqD4UnitDiracSinSq k ∧ rdqD4UnitDiracSinSq k ≤ 1 := by
-  unfold rdqD4UnitDiracSinSq
+private theorem rdq_walk_sinSq_bounds (k : Fin 4 → ℝ) :
+    0 ≤ rdqD4WalkSinSq k ∧ rdqD4WalkSinSq k ≤ 1 := by
+  unfold rdqD4WalkSinSq
   constructor
   · exact mul_nonneg (by norm_num)
-      (Finset.sum_nonneg fun d _ => (rdq_sin_sq_bounds (rdqD4PosDot d k / Real.sqrt 2)).1)
-  · have hSum : (∑ d : Fin 12, Real.sin (rdqD4PosDot d k / Real.sqrt 2) ^ 2) ≤
+      (Finset.sum_nonneg fun d _ => (rdq_sin_sq_bounds (rdqD4PosDot d k / 2)).1)
+  · have hSum : (∑ d : Fin 12, Real.sin (rdqD4PosDot d k / 2) ^ 2) ≤
         ∑ _d : Fin 12, (1 : ℝ) :=
-      Finset.sum_le_sum fun d _ => (rdq_sin_sq_bounds (rdqD4PosDot d k / Real.sqrt 2)).2
+      Finset.sum_le_sum fun d _ => (rdq_sin_sq_bounds (rdqD4PosDot d k / 2)).2
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hSum
     norm_num at hSum
     linarith
 
-/-- Headline Theorem 1 (Palindromic 4D `D_4` Relativistic Dirac Quantum-Walk Speed Lock):
+/-- Headline Theorem 1 (Local 4D `D_4` Coined Grover-Shift Walk Speed Lock & `D_4^*` Periodicity):
     1. Unconditional bounded unitarity across all `k : Fin 4 → ℝ` and `m^2 ≤ 1`:
-       `0 ≤ m^2 ≤ S_{D_4}(k, m) ≤ 1`, guaranteeing real Bloch-Floquet quasi-energy
-       `E(k) = 2 arcsin(√(S_{D_4}(k, m))) ∈ [0, π]` everywhere in the 4D Brillouin zone.
-    2. Exact massless quadratic form and isotropic speed lock `c_Dirac^2 = 1`:
+       `0 ≤ S_{D_4}(k, m) ≤ 1` (and `m^2 ≤ S_{D_4}(k, m)` for `2 m^2 ≤ 1`), guaranteeing real
+       Bloch-Floquet quasi-energy `E(k, m) = 2 arcsin(√(S_{D_4}(k, m))) ∈ [0, π]` everywhere.
+    2. Exact dual-lattice `D_4^*` Brillouin-zone periodicity under both generators
+       `(2π, 0, 0, 0)` and `(π, π, π, π)`.
+    3. Exact `4+1D` honeycomb and `3+1D` (`k_0 = 0`) spatial-slice massless quadratic forms:
        `∑_{r ∈ D_4^+} (r · k)^2 = 6 |k|^2`, `(1/6) ∑ (r · k)^2 = |k|^2`, and
-       `(1/12) ∑ ((r · k) / √2)^2 = (1/4) |k|^2` (matching `sin^2(E/2) = (1/4) E^2 + O(E^4)`).
-    3. Exact `k = 0` mass gap: `S_{D_4}(0, m) = m^2` (`> 0` whenever `m ≠ 0`).
-    4. Exact closure of the `46.4x` cusp-Dirac speed gap between bare cusp `c_eff = 213/10000`
-       and universal / relativistic light speed `c_u = 9869/10000`, `c_Dirac = 1`. -/
+       `(1/12) ∑ ((r · k) / 2)^2 = (1/8) |k|^2` (matching `sin^2(E_0/2) = (1/4) E_0^2` with exact
+       isotropic IR speed `c_0 = 1 / √2` in integer-root units, `c_nat = 1` in natural light-cone
+       units `a_0 = √2 c Δt`).
+    4. Exact `k = 0` mass gap `S_{D_4}(0, m) = m^2 > 0` for `m ≠ 0` and exact `46.3x` / `46.9x`
+       bare cusp-Dirac speed-gap closure. -/
 theorem thm_rdq_palindromic_d4_dirac_speed_lock :
     (∀ (k : Fin 4 → ℝ) (m : ℝ), m ^ 2 ≤ 1 →
       0 ≤ rdqPalindromicDiracDisp k m ∧
-      m ^ 2 ≤ rdqPalindromicDiracDisp k m ∧
-      rdqPalindromicDiracDisp k m ≤ 1) ∧
-    (∀ k : Fin 4 → ℝ,
-      (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = 6 * rdqNormSq4 k ∧
-      (1 / 6 : ℝ) * (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = rdqNormSq4 k ∧
-      (1 / 12 : ℝ) * (∑ d : Fin 12, (rdqD4PosDot d k / Real.sqrt 2) ^ 2) =
-        (1 / 4 : ℝ) * rdqNormSq4 k) ∧
+      rdqPalindromicDiracDisp k m ≤ 1 ∧
+      (2 * m ^ 2 ≤ 1 → m ^ 2 ≤ rdqPalindromicDiracDisp k m)) ∧
+    (∀ (k : Fin 4 → ℝ) (m : ℝ),
+      rdqPalindromicDiracDisp (fun μ => k μ + (![2 * Real.pi, 0, 0, 0] : Fin 4 → ℝ) μ) m =
+        rdqPalindromicDiracDisp k m ∧
+      rdqPalindromicDiracDisp (fun μ => k μ + (![Real.pi, Real.pi, Real.pi, Real.pi] : Fin 4 → ℝ) μ) m =
+        rdqPalindromicDiracDisp k m) ∧
+    ((∀ k : Fin 4 → ℝ,
+        (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = 6 * rdqNormSq4 k ∧
+        (1 / 6 : ℝ) * (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = rdqNormSq4 k ∧
+        (1 / 12 : ℝ) * (∑ d : Fin 12, (rdqD4PosDot d k / 2) ^ 2) = (1 / 8 : ℝ) * rdqNormSq4 k) ∧
+      (∀ k1 k2 k3 : ℝ,
+        (∑ d : Fin 12, rdqD4PosDot d ![0, k1, k2, k3] ^ 2) = 6 * (k1 ^ 2 + k2 ^ 2 + k3 ^ 2))) ∧
     (∀ m : ℝ,
       rdqPalindromicDiracDisp (fun _ => 0) m = m ^ 2 ∧
       (m ≠ 0 → 0 < rdqPalindromicDiracDisp (fun _ => 0) m)) ∧
@@ -353,124 +457,127 @@ theorem thm_rdq_palindromic_d4_dirac_speed_lock :
       (9869 / 10000 : ℝ) / (213 / 10000 : ℝ) < 47 ∧
       (46 : ℝ) < (1 : ℝ) / (213 / 10000 : ℝ) ∧
       (1 : ℝ) / (213 / 10000 : ℝ) < 47) := by
-  refine ⟨?_, ?_, ?_, by norm_num⟩
+  refine ⟨?_, ?_, ⟨?_, ?_⟩, ?_, by norm_num⟩
   · intro k m hm
     unfold rdqPalindromicDiracDisp
-    have hKin := rdq_unit_dirac_bounds k
+    have hKin := rdq_walk_sinSq_bounds k
+    have hConv :
+        m ^ 2 + (1 - 2 * m ^ 2) * rdqD4WalkSinSq k =
+          (1 - rdqD4WalkSinSq k) * m ^ 2 + rdqD4WalkSinSq k * (1 - m ^ 2) := by
+      ring
+    have hm0 : 0 ≤ m ^ 2 := sq_nonneg m
     have h1m : 0 ≤ 1 - m ^ 2 := by linarith
-    have hm2 : 0 ≤ m ^ 2 := sq_nonneg m
-    have hProd0 : 0 ≤ (1 - m ^ 2) * rdqD4UnitDiracSinSq k := mul_nonneg h1m hKin.1
-    have hProd1 : (1 - m ^ 2) * rdqD4UnitDiracSinSq k ≤ 1 - m ^ 2 := by nlinarith
-    exact ⟨by linarith, by linarith, by linarith⟩
+    have h1s : 0 ≤ 1 - rdqD4WalkSinSq k := by linarith
+    have hLo : 0 ≤ (1 - rdqD4WalkSinSq k) * m ^ 2 + rdqD4WalkSinSq k * (1 - m ^ 2) :=
+      add_nonneg (mul_nonneg h1s hm0) (mul_nonneg hKin.1 h1m)
+    have hComp : 0 ≤ (1 - rdqD4WalkSinSq k) * (1 - m ^ 2) + rdqD4WalkSinSq k * m ^ 2 :=
+      add_nonneg (mul_nonneg h1s h1m) (mul_nonneg hKin.1 hm0)
+    have hSumOne :
+        ((1 - rdqD4WalkSinSq k) * m ^ 2 + rdqD4WalkSinSq k * (1 - m ^ 2)) +
+          ((1 - rdqD4WalkSinSq k) * (1 - m ^ 2) + rdqD4WalkSinSq k * m ^ 2) = 1 := by
+      ring
+    have hHi : (1 - rdqD4WalkSinSq k) * m ^ 2 + rdqD4WalkSinSq k * (1 - m ^ 2) ≤ 1 := by
+      linarith
+    refine ⟨by linarith, by linarith, fun hHalf => ?_⟩
+    have h12m : 0 ≤ 1 - 2 * m ^ 2 := by linarith
+    have hProd : 0 ≤ (1 - 2 * m ^ 2) * rdqD4WalkSinSq k := mul_nonneg h12m hKin.1
+    linarith
+  · intro k m
+    unfold rdqPalindromicDiracDisp
+    rw [rdq_walk_periodic_axis, rdq_walk_periodic_diag]
+    exact ⟨rfl, rfl⟩
   · intro k
     have hSum2 := rdq_d4_pos_sum_pow2 k
-    have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hDiv : (∑ d : Fin 12, (rdqD4PosDot d k / Real.sqrt 2) ^ 2) =
-        (∑ d : Fin 12, rdqD4PosDot d k ^ 2) / 2 := by
+    have hDiv : (∑ d : Fin 12, (rdqD4PosDot d k / 2) ^ 2) =
+        (∑ d : Fin 12, rdqD4PosDot d k ^ 2) / 4 := by
       rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [div_pow, hSq2]
+      refine Finset.sum_congr rfl fun d _ => by ring
     refine ⟨hSum2, by rw [hSum2]; ring, ?_⟩
     rw [hDiv, hSum2]
     ring
+  · intro k1 k2 k3
+    rw [rdq_d4_pos_sum_pow2]
+    have hNorm : rdqNormSq4 ![0, k1, k2, k3] = k1 ^ 2 + k2 ^ 2 + k3 ^ 2 := by
+      change (0 : ℝ) ^ 2 + k1 ^ 2 + k2 ^ 2 + k3 ^ 2 = k1 ^ 2 + k2 ^ 2 + k3 ^ 2
+      ring
+    rw [hNorm]
   · intro m
-    have hZero : rdqD4UnitDiracSinSq (fun _ => 0) = 0 := by
-      simp [rdqD4UnitDiracSinSq, rdqD4PosDot]
+    have hZero : rdqD4WalkSinSq (fun _ => 0) = 0 := by
+      simp [rdqD4WalkSinSq, rdqD4PosDot]
     unfold rdqPalindromicDiracDisp
     rw [hZero, mul_zero, add_zero]
     exact ⟨rfl, fun hne => sq_pos_of_ne_zero hne⟩
 
 
-/-! ## Section 2: Palindromic `PT` Symmetry, 4th-Order `D_4` Isotropy & GRB Lorentz Clearance -/
+/-! ## Section 2: Palindromic `PT` Symmetry, 4th-Order `D_4` Isotropy & Jacob-Piran GRB Clearance -/
 
 /-- Hypercubic `ℤ⁴` fourth-order directional sum `∑_{μ=0}^3 k_μ^4` (negative control). -/
 def rdqZ4QuartSum (k : Fin 4 → ℝ) : ℝ :=
   k 0 ^ 4 + k 1 ^ 4 + k 2 ^ 4 + k 3 ^ 4
 
-/-- Astrophysical photon arrival-time delay `Δt_n = ξ_n · t_light · (E / E_Pl)^n`. -/
-noncomputable def rdqGrbDelay (xi tLight E EPl : ℝ) (n : ℕ) : ℝ :=
-  xi * tLight * (E / EPl) ^ n
+/-- Astrophysical photon arrival-time delay `Δt_n = ξ_n · κ_n(z) · (E_obs / E_Pl)^n` using
+    Jacob-Piran (2008) cosmological LIV distance integrals `κ_n(z)` and true group velocity. -/
+noncomputable def rdqGrbDelay (xi kappaN E EPl : ℝ) (n : ℕ) : ℝ :=
+  xi * kappaN * (E / EPl) ^ n
 
-/-- Planck energy scale `E_Pl = 1.22 × 10^{19} GeV`. -/
+/-- Planck energy scale `E_Pl = 1.22089 × 10^{19} GeV`. -/
 noncomputable def rdqPlanckEnergyGeV : ℝ :=
-  (122 / 100 : ℝ) * (10 : ℝ) ^ 19
+  (122089 / 100000 : ℝ) * (10 : ℝ) ^ 19
 
-private theorem rdq_unit_dirac_eq_eighth_lap (k : Fin 4 → ℝ) :
-    rdqD4UnitDiracSinSq k =
-      (1 / 8 : ℝ) * Vibe.LorentzYMUnimodularCC.frD4LaplacianR (fun μ => Real.sqrt 2 * k μ) := by
-  rw [Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.1]
-  unfold rdqD4UnitDiracSinSq Vibe.LorentzYMUnimodularCC.frD4LaplacianPosR
-  have hSq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hSqrt2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
-  have hTerm : ∀ d : Fin 12,
-      Real.sin (rdqD4PosDot d k / Real.sqrt 2) ^ 2 =
-        (1 - Real.cos (∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * (Real.sqrt 2 * k μ))) / 2 := by
-    intro d
-    rw [rdq_sin_sq_eq_half_one_sub_cos_two]
-    have hArg : 2 * (rdqD4PosDot d k / Real.sqrt 2) =
-        ∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * (Real.sqrt 2 * k μ) := by
-      have hMul : 2 * (rdqD4PosDot d k / Real.sqrt 2) = Real.sqrt 2 * rdqD4PosDot d k := by
-        calc 2 * (rdqD4PosDot d k / Real.sqrt 2)
-            = (Real.sqrt 2 * Real.sqrt 2) * (rdqD4PosDot d k / Real.sqrt 2) := by rw [hSq2]
-          _ = Real.sqrt 2 * ((rdqD4PosDot d k / Real.sqrt 2) * Real.sqrt 2) := by ring
-          _ = Real.sqrt 2 * rdqD4PosDot d k := by rw [div_mul_cancel₀ _ hSqrt2Ne]
-      rw [hMul]
-      unfold rdqD4PosDot rdqD4PosRoot
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun μ _ => by ring
-    rw [hArg]
-  simp_rw [hTerm, ← Finset.sum_div]
-  ring
-
-/-- Headline Theorem 2 (Palindromic `PT` Symmetry, 4th-Order `D_4` Isotropy & GRB Clearance):
+/-- Headline Theorem 2 (Palindromic `PT` Symmetry, 4th-Order `D_4` Isotropy & Jacob-Piran GRB
+    Group-Velocity Clearance):
     1. Exact palindromic parity-inversion symmetry `S_{D_4}(-k, m) = S_{D_4}(k, m)` and
        `L_{D_4}^+(-k) = L_{D_4}^+(k)` for ALL `k : Fin 4 → ℝ`, killing all odd momentum powers
        (`|k_CP| = 0`, linear LIV parameter `ξ_1 = 0`).
-    2. Exact fourth-order `SO(4)` rotational isotropy on the 12 positive `D_4` roots:
-       `∑_{r ∈ D_4^+} (r · k)^4 = 6 |k|^4` and `-(1/72) ∑ (r · k)^4 = -(1/12) |k|^4`, with zero
-       directional `O(a^2)` Lorentz anisotropy.
+    2. Exact fourth-order `SO(4)` rotational isotropy on `4+1D` `D_4^+` and `SO(3)` isotropy on
+       the `3+1D` `k_0 = 0` spatial slice: `∑_{r ∈ D_4^+} (r · k)^4 = 6 |k|^4` and
+       `-(1/72) ∑ (r · k)^4 = -(1/12) |k|^4`, with zero directional `O(a^2)` Lorentz anisotropy.
     3. Unconditional real-analytic `O(|k|^6)` remainder envelope for ALL `k : Fin 4 → ℝ`:
-       `0 ≤ S_{D_4}(k, 0) - ((1/4) |k|^2 - (1/24) |k|^4) ≤ (1/4320) ∑_{r ∈ D_4} (r · k)^6`.
+       `0 ≤ S_{D_4}(k) - ((1/8) |k|^2 - (1/96) |k|^4) ≤ (1/34560) ∑_{r ∈ D_4} (r · k)^6`.
     4. Sharp `2:1` quartic rotational-breaking contrast on hypercubic `ℤ⁴` between unit vectors
        `(1,0,0,0)` (`∑ k_μ^4 = 1`) and `(1/√2, 1/√2, 0, 0)` (`∑ k_μ^4 = 1/2`).
-    5. Exact dispersion phase-velocity shift bracket `(1/24) u ≤ 1 - √(1 - (1/12) u) ≤ (1/12) u`
-       on `0 ≤ u ≤ 1`, and astrophysical arrival-time clearance for LHAASO GRB 221009A
-       (`E = 18 TeV`, `t_light = 7.62 × 10^{16} s`: `Δt_1 = 0`, `Δt_2 < 10^{-14} s`, quartic
-       anisotropy `Δt_4 < 10^{-43} s < 10^{-25} s`, vs non-palindromic `ξ_1 = 0.717` giving
-       `> 80 s`) and Fermi-LAT GRB 090510 (`E = 31 GeV`, `t_light = 6.0 × 10^{17} s`:
-       `Δt_2 < 2 × 10^{-19} s`, vs non-palindromic `ξ_1 = 0.717` giving `> 0.86 s`). -/
+    5. Exact group-velocity derivative `HasDerivAt (fun e => e - e^3 / 24) (1 - (1/8) e^2) e`
+       (exact `3x` group-vs-phase factor `ξ_2 = 1/8`), paired with Planck-2018 flat `ΛCDM`
+       Jacob-Piran (2008) arrival-time clearance for LHAASO GRB 221009A
+       (`z = 0.151`, `E = 18 TeV`, `κ_1 = 7.16 × 10^{16} s`, `κ_2 = 7.71 × 10^{16} s`,
+       `κ_4 = 8.97 × 10^{16} s`: `Δt_1 = 0`, group-velocity `Δt_2 < 3 × 10^{-14} s`, quartic
+       directional anisotropy `ξ_4^{aniso} = 1/72` giving `Δt_4 < 10^{-44} s < 10^{-25} s`, vs
+       bare non-palindromic `ξ_1 = 0.717` giving `> 75 s`) and Fermi-LAT GRB 090510
+       (`z = 0.903`, `E = 31 GeV`, `κ_1 = 4.58 × 10^{17} s`, `κ_2 = 6.69 × 10^{17} s`:
+       group-velocity `Δt_2 < 10^{-18} s`, vs bare non-palindromic `ξ_1 = 0.717` giving
+       `> 0.11 s`, violating `E_QG,1 > 7.6 M_Pl`). -/
 theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
     (∀ (k : Fin 4 → ℝ) (m : ℝ),
       rdqPalindromicDiracDisp (fun μ => -k μ) m = rdqPalindromicDiracDisp k m ∧
       rdqD4PosLap (fun μ => -k μ) = rdqD4PosLap k) ∧
+    ((∀ k : Fin 4 → ℝ,
+        (∑ d : Fin 12, rdqD4PosDot d k ^ 4) = 6 * rdqNormSq4 k ^ 2 ∧
+        -(1 / 72 : ℝ) * (∑ d : Fin 12, rdqD4PosDot d k ^ 4) = -(1 / 12 : ℝ) * rdqNormSq4 k ^ 2) ∧
+      (∀ k1 k2 k3 : ℝ,
+        (∑ d : Fin 12, rdqD4PosDot d ![0, k1, k2, k3] ^ 4) = 6 * (k1 ^ 2 + k2 ^ 2 + k3 ^ 2) ^ 2)) ∧
     (∀ k : Fin 4 → ℝ,
-      (∑ d : Fin 12, rdqD4PosDot d k ^ 4) = 6 * rdqNormSq4 k ^ 2 ∧
-      -(1 / 72 : ℝ) * (∑ d : Fin 12, rdqD4PosDot d k ^ 4) = -(1 / 12 : ℝ) * rdqNormSq4 k ^ 2) ∧
-    (∀ k : Fin 4 → ℝ,
-      0 ≤ rdqD4UnitDiracSinSq k - ((1 / 4 : ℝ) * rdqNormSq4 k - (1 / 24 : ℝ) * rdqNormSq4 k ^ 2) ∧
-      rdqD4UnitDiracSinSq k - ((1 / 4 : ℝ) * rdqNormSq4 k - (1 / 24 : ℝ) * rdqNormSq4 k ^ 2) ≤
-        (1 / 4320 : ℝ) * ∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 6) ∧
+      0 ≤ rdqD4WalkSinSq k - ((1 / 8 : ℝ) * rdqNormSq4 k - (1 / 96 : ℝ) * rdqNormSq4 k ^ 2) ∧
+      rdqD4WalkSinSq k - ((1 / 8 : ℝ) * rdqNormSq4 k - (1 / 96 : ℝ) * rdqNormSq4 k ^ 2) ≤
+        (1 / 34560 : ℝ) * ∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 6) ∧
     (rdqNormSq4 ![1, 0, 0, 0] = 1 ∧
       rdqNormSq4 ![1 / Real.sqrt 2, 1 / Real.sqrt 2, 0, 0] = 1 ∧
       rdqZ4QuartSum ![1, 0, 0, 0] = 1 ∧
       rdqZ4QuartSum ![1 / Real.sqrt 2, 1 / Real.sqrt 2, 0, 0] = 1 / 2) ∧
-    ((∀ u : ℝ, 0 ≤ u → u ≤ 1 →
-        (1 / 24 : ℝ) * u ≤ 1 - Real.sqrt (1 - (1 / 12 : ℝ) * u) ∧
-        1 - Real.sqrt (1 - (1 / 12 : ℝ) * u) ≤ (1 / 12 : ℝ) * u) ∧
-      rdqGrbDelay 0 ((762 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 1 = 0 ∧
-      rdqGrbDelay (1 / 24) ((762 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 2 <
-        (10 : ℝ) ^ (-14 : ℤ) ∧
-      rdqGrbDelay (1 / 24) ((762 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 4 <
-        (10 : ℝ) ^ (-43 : ℤ) ∧
-      rdqGrbDelay (1 / 24) ((762 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 4 <
+    ((∀ e : ℝ, HasDerivAt (fun s : ℝ => s - s ^ 3 / 24) (1 - (1 / 8 : ℝ) * e ^ 2) e) ∧
+      rdqGrbDelay 0 ((716 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 1 = 0 ∧
+      rdqGrbDelay (1 / 8) ((771 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 2 <
+        3 * (10 : ℝ) ^ (-14 : ℤ) ∧
+      rdqGrbDelay (1 / 72) ((897 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 4 <
+        (10 : ℝ) ^ (-44 : ℤ) ∧
+      rdqGrbDelay (1 / 72) ((897 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ) rdqPlanckEnergyGeV 4 <
         (10 : ℝ) ^ (-25 : ℤ) ∧
-      (80 : ℝ) < rdqGrbDelay (717 / 1000) ((762 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ)
+      (75 : ℝ) < rdqGrbDelay (717 / 1000) ((716 / 100 : ℝ) * (10 : ℝ) ^ 16) (18000 : ℝ)
         rdqPlanckEnergyGeV 1 ∧
-      rdqGrbDelay (1 / 24) (6 * (10 : ℝ) ^ 17) (31 : ℝ) rdqPlanckEnergyGeV 2 <
-        2 * (10 : ℝ) ^ (-19 : ℤ) ∧
-      (86 / 100 : ℝ) < rdqGrbDelay (717 / 1000) (6 * (10 : ℝ) ^ 17) (31 : ℝ)
+      rdqGrbDelay (1 / 8) ((669 / 100 : ℝ) * (10 : ℝ) ^ 17) (31 : ℝ) rdqPlanckEnergyGeV 2 <
+        (10 : ℝ) ^ (-18 : ℤ) ∧
+      (11 / 100 : ℝ) < rdqGrbDelay (717 / 1000) ((458 / 100 : ℝ) * (10 : ℝ) ^ 17) (31 : ℝ)
         rdqPlanckEnergyGeV 1) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · intro k m
     have hNegDot : ∀ d : Fin 12, rdqD4PosDot d (fun μ => -k μ) = -rdqD4PosDot d k := by
       intro d
@@ -478,8 +585,8 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun μ _ => by ring
     constructor
-    · have hKinNeg : rdqD4UnitDiracSinSq (fun μ => -k μ) = rdqD4UnitDiracSinSq k := by
-        unfold rdqD4UnitDiracSinSq
+    · have hKinNeg : rdqD4WalkSinSq (fun μ => -k μ) = rdqD4WalkSinSq k := by
+        unfold rdqD4WalkSinSq
         refine congrArg ((1 / 12 : ℝ) * ·) (Finset.sum_congr rfl fun d _ => ?_)
         rw [hNegDot d, neg_div, Real.sin_neg]
         ring
@@ -491,45 +598,25 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
   · intro k
     have h4 := rdq_d4_pos_sum_pow4 k
     exact ⟨h4, by rw [h4]; ring⟩
-  · intro k
-    have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hPow6 : Real.sqrt 2 ^ 6 = 8 := by
-      calc Real.sqrt 2 ^ 6 = (Real.sqrt 2 ^ 2) ^ 3 := by ring
-        _ = (2 : ℝ) ^ 3 := by rw [hSq2]
-        _ = 8 := by norm_num
-    have hBase :=
-      Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.1
-        (fun μ => Real.sqrt 2 * k μ)
-    dsimp only at hBase
-    have hp2 :
-        (Real.sqrt 2 * k 0) ^ 2 + (Real.sqrt 2 * k 1) ^ 2 +
-          (Real.sqrt 2 * k 2) ^ 2 + (Real.sqrt 2 * k 3) ^ 2 = 2 * rdqNormSq4 k := by
-      unfold rdqNormSq4
-      have h0 : (Real.sqrt 2 * k 0) ^ 2 = 2 * k 0 ^ 2 := by rw [mul_pow, hSq2]
-      have h1 : (Real.sqrt 2 * k 1) ^ 2 = 2 * k 1 ^ 2 := by rw [mul_pow, hSq2]
-      have h2 : (Real.sqrt 2 * k 2) ^ 2 = 2 * k 2 ^ 2 := by rw [mul_pow, hSq2]
-      have h3 : (Real.sqrt 2 * k 3) ^ 2 = 2 * k 3 ^ 2 := by rw [mul_pow, hSq2]
-      rw [h0, h1, h2, h3]
+  · intro k1 k2 k3
+    rw [rdq_d4_pos_sum_pow4]
+    have hNorm : rdqNormSq4 ![0, k1, k2, k3] = k1 ^ 2 + k2 ^ 2 + k3 ^ 2 := by
+      change (0 : ℝ) ^ 2 + k1 ^ 2 + k2 ^ 2 + k3 ^ 2 = k1 ^ 2 + k2 ^ 2 + k3 ^ 2
       ring
-    have hSum6 :
-        (∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * (Real.sqrt 2 * k μ)) ^ 6) =
-          8 * ∑ r : Fin 24, (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ) ^ 6 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      have hFactor :
-          (∑ μ : Fin 4, (uvD4Root r μ : ℝ) * (Real.sqrt 2 * k μ)) =
-            Real.sqrt 2 * ∑ μ : Fin 4, (uvD4Root r μ : ℝ) * k μ := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun μ _ => by ring
-      rw [hFactor, mul_pow, hPow6]
-    rw [hp2, hSum6] at hBase
-    rw [rdq_unit_dirac_eq_eighth_lap]
+    rw [hNorm]
+  · intro k
+    have hBase :=
+      Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion.2.2.1 k
+    dsimp only at hBase
+    rw [rdq_walk_sinSq_eq_eighth_lap]
     have hShift :
-        (1 / 8 : ℝ) * Vibe.LorentzYMUnimodularCC.frD4LaplacianR (fun μ => Real.sqrt 2 * k μ) -
-            ((1 / 4 : ℝ) * rdqNormSq4 k - (1 / 24 : ℝ) * rdqNormSq4 k ^ 2) =
+        (1 / 8 : ℝ) * Vibe.LorentzYMUnimodularCC.frD4LaplacianR k -
+            ((1 / 8 : ℝ) * rdqNormSq4 k - (1 / 96 : ℝ) * rdqNormSq4 k ^ 2) =
           (1 / 8 : ℝ) *
-            (Vibe.LorentzYMUnimodularCC.frD4LaplacianR (fun μ => Real.sqrt 2 * k μ) -
-              (2 * rdqNormSq4 k - (1 / 12 : ℝ) * (2 * rdqNormSq4 k) ^ 2)) := by
+            (Vibe.LorentzYMUnimodularCC.frD4LaplacianR k -
+              (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2 + k 3 ^ 2 -
+                (1 / 12 : ℝ) * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2 + k 3 ^ 2) ^ 2)) := by
+      unfold rdqNormSq4
       ring
     rw [hShift]
     constructor
@@ -561,18 +648,11 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
       by unfold rdqGrbDelay rdqPlanckEnergyGeV; norm_num,
       by unfold rdqGrbDelay rdqPlanckEnergyGeV; norm_num,
       by unfold rdqGrbDelay rdqPlanckEnergyGeV; norm_num⟩
-    intro u hu0 hu1
-    set s : ℝ := Real.sqrt (1 - (1 / 12 : ℝ) * u)
-    have hArg : 0 ≤ 1 - (1 / 12 : ℝ) * u := by linarith
-    have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-    have hsSq : s ^ 2 = 1 - (1 / 12 : ℝ) * u := Real.sq_sqrt hArg
-    have hLowSq : (1 - (1 / 12 : ℝ) * u) ^ 2 ≤ s ^ 2 := by nlinarith
-    have hLowSum : 0 < s + (1 - (1 / 12 : ℝ) * u) := by linarith
-    have hLow : 1 - (1 / 12 : ℝ) * u ≤ s := by nlinarith
-    have hHighSq : s ^ 2 ≤ (1 - (1 / 24 : ℝ) * u) ^ 2 := by nlinarith
-    have hHighSum : 0 < s + (1 - (1 / 24 : ℝ) * u) := by linarith
-    have hHigh : s ≤ 1 - (1 / 24 : ℝ) * u := by nlinarith
-    exact ⟨by linarith, by linarith⟩
+    intro e
+    have h := (hasDerivAt_id e).sub ((hasDerivAt_pow 3 e).div_const 24)
+    refine h.congr_deriv ?_
+    simp only [Nat.cast_ofNat, Nat.reduceSub]
+    ring
 
 
 /-! ## Section 3: Unitary Purity Conservation & Open-Bath Stinespring Sink Necessity -/
@@ -716,7 +796,7 @@ theorem thm_rdq_unitary_purity_conservation_and_sink_necessity :
       nlinarith
 
 
-/-! ## Section 4: Autonomous 4D Peierls QEC Survival & Uncooled Collapse Control -/
+/-! ## Section 4: Autonomous 4D Peierls QEC Survival, Entropy Threshold & Uncooled Collapse -/
 
 /-- Discrete-time defect density recurrence `e_{t+1} = (1 - γ) e_t + p (1 - e_t)` under thermal
     error rate `p` and local syndrome cooling rate `γ`. -/
@@ -732,9 +812,10 @@ noncomputable def rdqFixedDefect (p γ : ℝ) : ℝ :=
 def rdqBoundaryMargin (B₀ E₀ C_leak e : ℝ) : ℝ :=
   B₀ - E₀ - C_leak * e
 
-/-- 4D membrane Peierls perimeter energy barrier `E_mem(L) = 2 J L`. -/
-def rdqPeierlsBarrier (J L : ℝ) : ℝ :=
-  2 * J * L
+/-- 4D membrane Peierls free-energy barrier `E_free(L) = (2 β J - s_mem) L` including membrane
+    entropy per unit perimeter `s_mem > 0` (critical inverse temperature `β_c = s_mem / (2 J)`). -/
+def rdqPeierlsFreeEnergy (β J s_mem L : ℝ) : ℝ :=
+  (2 * β * J - s_mem) * L
 
 private theorem rdq_defect_step_contract (p γ e : ℝ) (hSum : p + γ ≠ 0) :
     ((1 - γ) * e + p * (1 - e)) - rdqFixedDefect p γ =
@@ -775,7 +856,7 @@ private theorem rdq_bernoulli_ge (x : ℝ) (hx : 0 ≤ x) :
       have hnx : 0 ≤ (n : ℝ) * x ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg x)
       nlinarith
 
-/-- Headline Theorem 4 (Autonomous 4D Peierls Syndrome-Cooling QEC Survival):
+/-- Headline Theorem 4 (Autonomous 4D Peierls Syndrome-Cooling QEC Survival & Phase Transition):
     1. Exact closed-form geometric contraction onto `e_* = p / (p + γ)` for ALL `t : ℕ`:
        `e_t - e_* = (1 - p - γ)^t (e_0 - e_*)` and `|e_t - e_*| = (1 - p - γ)^t |e_0 - e_*|`
        whenever `0 < p`, `0 < γ`, and `p + γ ≤ 1`.
@@ -785,8 +866,12 @@ private theorem rdq_bernoulli_ge (x : ℝ) (hx : 0 ≤ x) :
     3. Explicit `γ = 0` negative control: without syndrome cooling, `e_t = 1 - (1 - p)^t (1 - e_0)`
        and whenever `0 < B_0 - E_0 < C_leak`, there exists finite `T : ℕ` such that `M(t) ≤ 0` for
        every `t ≥ T`.
-    4. Exact 4D Peierls membrane perimeter barrier `E_mem(L) = 2 J L`: strictly increasing in `L`
-       with unbounded exponential logical lifetime `exp(β · 2 J L)`. -/
+    4. Exact 4D Peierls energy-entropy phase transition with membrane entropy `s_mem > 0`:
+       - Ordered phase (`β > s_mem / (2 J)`): `2 β J - s_mem > 0`, `exp((2 β J - s_mem) L)` grows
+         strictly and without bound in `L`.
+       - High-temperature disordered negative control (`β < s_mem / (2 J)`): `2 β J - s_mem < 0`,
+         `exp((2 β J - s_mem) L) < 1` for every `L > 0` and decays strictly with `L` (suppression
+         fails). -/
 theorem thm_rdq_autonomous_4d_peierls_qec_survival :
     (∀ (p γ e₀ : ℝ), 0 < p → 0 < γ → p + γ ≤ 1 →
       ∀ t : ℕ,
@@ -807,12 +892,19 @@ theorem thm_rdq_autonomous_4d_peierls_qec_survival :
       (∀ t : ℕ, rdqDefectTraj p 0 e₀ t = 1 - (1 - p) ^ t * (1 - e₀)) ∧
       ∃ T : ℕ, ∀ t : ℕ, T ≤ t →
         rdqBoundaryMargin B₀ E₀ C_leak (rdqDefectTraj p 0 e₀ t) ≤ 0) ∧
-    (∀ (β J : ℝ), 0 < β → 0 < J →
-      (∀ L₁ L₂ : ℝ, L₁ < L₂ →
-        rdqPeierlsBarrier J L₁ < rdqPeierlsBarrier J L₂ ∧
-        Real.exp (β * rdqPeierlsBarrier J L₁) < Real.exp (β * rdqPeierlsBarrier J L₂)) ∧
-      (∀ K : ℝ, ∃ L : ℝ, 0 < L ∧ K < Real.exp (β * rdqPeierlsBarrier J L))) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+    ((∀ (β J s_mem : ℝ), 0 < β → 0 < J → 0 < s_mem → s_mem / (2 * J) < β →
+        0 < 2 * β * J - s_mem ∧
+        (∀ L₁ L₂ : ℝ, L₁ < L₂ →
+          Real.exp (rdqPeierlsFreeEnergy β J s_mem L₁) <
+            Real.exp (rdqPeierlsFreeEnergy β J s_mem L₂)) ∧
+        (∀ K : ℝ, ∃ L : ℝ, 0 < L ∧ K < Real.exp (rdqPeierlsFreeEnergy β J s_mem L))) ∧
+      (∀ (β J s_mem : ℝ), 0 < β → 0 < J → 0 < s_mem → β < s_mem / (2 * J) →
+        2 * β * J - s_mem < 0 ∧
+        (∀ L : ℝ, 0 < L → Real.exp (rdqPeierlsFreeEnergy β J s_mem L) < 1) ∧
+        (∀ L₁ L₂ : ℝ, L₁ < L₂ →
+          Real.exp (rdqPeierlsFreeEnergy β J s_mem L₂) <
+            Real.exp (rdqPeierlsFreeEnergy β J s_mem L₁)))) := by
+  refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩⟩
   · intro p γ e₀ hp hγ hSumLe t
     have hSumNe : p + γ ≠ 0 := by linarith
     have hEq := rdq_defect_closed_form p γ e₀ hSumNe t
@@ -885,24 +977,34 @@ theorem thm_rdq_autonomous_4d_peierls_qec_survival :
       linarith
     unfold rdqBoundaryMargin
     linarith
-  · intro β J hβ hJ
-    refine ⟨fun L₁ L₂ hL => ?_, fun K => ?_⟩
-    · unfold rdqPeierlsBarrier
-      have hBar : 2 * J * L₁ < 2 * J * L₂ := by nlinarith
-      exact ⟨hBar, Real.exp_lt_exp.mpr (by nlinarith)⟩
-    · let L : ℝ := max 1 ((|K| + 1) / (2 * β * J))
-      have hLPos : 0 < L := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
-      have h2βJ : 0 < 2 * β * J := by positivity
-      have hLGe : (|K| + 1) / (2 * β * J) ≤ L := le_max_right _ _
-      have hArg : |K| + 1 ≤ β * rdqPeierlsBarrier J L := by
-        unfold rdqPeierlsBarrier
-        have hMul := mul_le_mul_of_nonneg_left hLGe (le_of_lt h2βJ)
-        have hCancel : (2 * β * J) * ((|K| + 1) / (2 * β * J)) = |K| + 1 := by
-          field_simp [ne_of_gt h2βJ]
-        linarith
-      have hExp := Real.add_one_le_exp (β * rdqPeierlsBarrier J L)
-      have hKLe : K ≤ |K| := le_abs_self K
-      exact ⟨L, hLPos, by linarith⟩
+  · intro β J s_mem _hβ hJ _hs hOrd
+    have h2J : 0 < 2 * J := by linarith
+    have hNet : 0 < 2 * β * J - s_mem := by
+      have h := (div_lt_iff₀ h2J).mp hOrd
+      linarith
+    refine ⟨hNet, fun L₁ L₂ hL => Real.exp_lt_exp.mpr (by unfold rdqPeierlsFreeEnergy; nlinarith),
+      fun K => ?_⟩
+    let L : ℝ := max 1 ((|K| + 1) / (2 * β * J - s_mem))
+    have hLPos : 0 < L := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
+    have hLGe : (|K| + 1) / (2 * β * J - s_mem) ≤ L := le_max_right _ _
+    have hArg : |K| + 1 ≤ rdqPeierlsFreeEnergy β J s_mem L := by
+      unfold rdqPeierlsFreeEnergy
+      have hMul := mul_le_mul_of_nonneg_left hLGe (le_of_lt hNet)
+      have hCancel : (2 * β * J - s_mem) * ((|K| + 1) / (2 * β * J - s_mem)) = |K| + 1 := by
+        field_simp [ne_of_gt hNet]
+      linarith
+    have hExp := Real.add_one_le_exp (rdqPeierlsFreeEnergy β J s_mem L)
+    have hKLe : K ≤ |K| := le_abs_self K
+    exact ⟨L, hLPos, by linarith⟩
+  · intro β J s_mem _hβ hJ _hs hDis
+    have h2J : 0 < 2 * J := by linarith
+    have hNetNeg : 2 * β * J - s_mem < 0 := by
+      have h := (lt_div_iff₀ h2J).mp hDis
+      linarith
+    refine ⟨hNetNeg, fun L hL => ?_,
+      fun L₁ L₂ hL => Real.exp_lt_exp.mpr (by unfold rdqPeierlsFreeEnergy; nlinarith)⟩
+    rw [← Real.exp_zero]
+    exact Real.exp_lt_exp.mpr (by unfold rdqPeierlsFreeEnergy; nlinarith)
 
 
 /-! ## Section 5: Gaussian Differential-Entropy SSA, Anesthesia Collapse & Split-Brain Fission -/
@@ -1097,58 +1199,87 @@ theorem thm_rdq_gaussian_ssa_and_anesthesia_fission_estimator :
     linarith [Real.log_lt_log hRatio1Pos hRatioLt]
 
 
-/-! ## Section 6: Honest Tier-C Scope Boundary (Extensions & Empirical EEG Acquisition) -/
+/-! ## Section 6: Substantive Tier-C Obstructions & Empirical EEG Acquisition Boundary -/
 
-/-- Epistemic status tier for relativistic Dirac, open-bath QEC, and empirical EEG claims. -/
-inductive RdqEpistemicTier
-  | tierATheorem
-  | tierBNumeric
-  | tierCBoundary
+/-- Non-palindromic dispersion perturbation `S_{D_4}(k) + ξ_1 k_0` carrying an explicit
+    odd-momentum linear LIV term. -/
+noncomputable def rdqNonPalindromicDisp (k : Fin 4 → ℝ) (ξ₁ : ℝ) : ℝ :=
+  rdqD4WalkSinSq k + ξ₁ * k 0
+
+/-- External clinical human EEG/ECoG datasets targeted by the `--eeg-cov` estimator CLI
+    (explicitly external to the Lean kernel). -/
+inductive RdqClinicalDataset
+  | cambridgeApolloPropofol
+  | openNeuroDs005620
+  | openNeuroDs004370
   deriving DecidableEq, Repr
 
-/-- The three explicit Tier-C boundary domains separating proved extensions from open empirical
-    or unextended single-rule claims. -/
-inductive RdqBoundaryDomain
-  | palindromicDiracExtension
-  | openBathQecExtension
-  | clinicalEegAcquisition
-  deriving DecidableEq, Repr
+/-- Honest kernel-scope indicator: clinical EEG acquisition is empirical external data, never
+    assumed as an axiom or proven inside the Lean kernel. -/
+def rdqDatasetKernelProven : RdqClinicalDataset → Bool
+  | .cambridgeApolloPropofol => false
+  | .openNeuroDs005620 => false
+  | .openNeuroDs004370 => false
 
-/-- Honest epistemic classification of the three boundary domains. -/
-def rdqDomainTier : RdqBoundaryDomain → RdqEpistemicTier
-  | .palindromicDiracExtension => .tierCBoundary
-  | .openBathQecExtension => .tierCBoundary
-  | .clinicalEegAcquisition => .tierCBoundary
-
-/-- Headline Theorem 6 (Honest Tier-C Scope Boundary):
-    1. Every external boundary domain (palindromic Dirac spinor-walk extension vs unextended
-       single-rule bare `U`, open-bath Stinespring QEC cooling vs closed unitary bare `U`, and
-       clinical human EEG/ECoG acquisition for Cambridge Apollo `10.17863/CAM.68959`, OpenNeuro
-       `ds005620`, and OpenNeuro `ds004370`) is explicitly classified as `.tierCBoundary`, not
-       `.tierATheorem`, with all three domains pairwise distinct.
-    2. Quantitative separation between bare cusp dispersion (`c_eff = 213/10000`, `|k_CP| = 717/1000`)
-       and the palindromic `D_4` relativistic Dirac walk (`c_Dirac = 1`, `|k_CP| = 0`).
-    3. Concrete cooled-survival vs uncooled-collapse witness (`p = 1/100`, `γ = 1/4`, `B_0 = 6`,
-       `E_0 = 1`, `C_leak = 12`, `e_0 = 0`): active open-bath cooling satisfies the threshold of
-       Theorem 4 with all-time positive margin `Δ_* = 59 / 13 > 0`, while uncooled `γ = 0` exceeds
-       `e_crit = 5/12` and collapses in finite time. -/
+/-- Headline Theorem 6 (Substantive Tier-C Obstructions & Empirical EEG Acquisition Boundary):
+    1. Non-palindromic odd-momentum obstruction: for EVERY `ξ_1 ≠ 0`, `rdqNonPalindromicDisp`
+       breaks parity-inversion symmetry at `k = (1, 0, 0, 0)` with exact asymmetry `-2 ξ_1 ≠ 0`,
+       contrasted with the palindromic local `D_4` walk (`S_{D_4}(-k, m) = S_{D_4}(k, m)`).
+    2. Closed-unitary purity obstruction vs Stinespring open-bath cooling: NO `2 × 2` closed
+       unitary `U^t` can map the mixed state `diag(3/5, 2/5)` (purity `13/25 < 1`) to pure
+       `|0⟩⟨0|`, whereas the `4 × 4` Stinespring `SWAP` dilation purifies it in one step.
+    3. Cooled-survival plus ordered Peierls (`β = 6/5 > β_c = 7/17`) vs uncooled `γ = 0` collapse
+       plus high-temperature Peierls disorder (`β = 1/5 < β_c = 7/17` where `exp(E_free(L)) < 1`
+       for every `L > 0`).
+    4. Empirical clinical EEG boundary: formal Gaussian SSA theorems hold on arbitrary SPD
+       covariance matrices, while clinical datasets (`Cambridge Apollo 10.17863/CAM.68959`,
+       `OpenNeuro ds005620`, `OpenNeuro ds004370`) sit outside the Lean kernel. -/
 theorem thm_rdq_tier_c_lorentz_bath_and_empirical_boundary :
-    (∀ d : RdqBoundaryDomain,
-      rdqDomainTier d = RdqEpistemicTier.tierCBoundary ∧
-      rdqDomainTier d ≠ RdqEpistemicTier.tierATheorem) ∧
-    (RdqBoundaryDomain.palindromicDiracExtension ≠ RdqBoundaryDomain.openBathQecExtension ∧
-      RdqBoundaryDomain.palindromicDiracExtension ≠ RdqBoundaryDomain.clinicalEegAcquisition ∧
-      RdqBoundaryDomain.openBathQecExtension ≠ RdqBoundaryDomain.clinicalEegAcquisition) ∧
-    ((213 / 10000 : ℝ) < 1 ∧ (0 : ℝ) < 717 / 1000) ∧
+    (∀ ξ₁ : ℝ, ξ₁ ≠ 0 →
+      rdqNonPalindromicDisp (fun μ => -((![1, 0, 0, 0] : Fin 4 → ℝ) μ)) ξ₁ -
+          rdqNonPalindromicDisp ![1, 0, 0, 0] ξ₁ = -(2 * ξ₁) ∧
+      rdqNonPalindromicDisp (fun μ => -((![1, 0, 0, 0] : Fin 4 → ℝ) μ)) ξ₁ ≠
+        rdqNonPalindromicDisp ![1, 0, 0, 0] ξ₁) ∧
+    ((∀ (U : Matrix (Fin 2) (Fin 2) ℂ), Uᴴ * U = 1 → U * Uᴴ = 1 →
+        ∀ t : ℕ, rdqUnitaryEvol U t (rdqDiag2 (3 / 5) (2 / 5)) ≠ rdqPureZero2) ∧
+      rdqPartialTraceBath (rdqSwap4 * rdqSysBathInit (3 / 5) * rdqSwap4ᴴ) = rdqPureZero2) ∧
     ((1 / 100 : ℝ) < (1 / 4 : ℝ) * (6 - 1) / (12 + (6 - 1)) ∧
       rdqBoundaryMargin 6 1 12 (rdqFixedDefect (1 / 100) (1 / 4)) = 59 / 13 ∧
-      (0 : ℝ) < rdqBoundaryMargin 6 1 12 (rdqFixedDefect (1 / 100) (1 / 4)) ∧
       (∀ t : ℕ, (59 / 13 : ℝ) ≤ rdqBoundaryMargin 6 1 12 (rdqDefectTraj (1 / 100) (1 / 4) 0 t)) ∧
       (∃ T : ℕ, ∀ t : ℕ, T ≤ t →
-        rdqBoundaryMargin 6 1 12 (rdqDefectTraj (1 / 100) 0 0 t) ≤ 0)) := by
-  refine ⟨?_, by decide, by norm_num, ?_⟩
-  · intro d
-    cases d <;> decide
+        rdqBoundaryMargin 6 1 12 (rdqDefectTraj (1 / 100) 0 0 t) ≤ 0) ∧
+      (∀ K : ℝ, ∃ L : ℝ, 0 < L ∧ K < Real.exp (rdqPeierlsFreeEnergy (6 / 5) (17 / 20) (7 / 10) L)) ∧
+      (∀ L : ℝ, 0 < L → Real.exp (rdqPeierlsFreeEnergy (1 / 5) (17 / 20) (7 / 10) L) < 1)) ∧
+    (∀ d : RdqClinicalDataset, rdqDatasetKernelProven d = false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro ξ₁ hξ
+    have hSym : rdqD4WalkSinSq (fun μ => -((![1, 0, 0, 0] : Fin 4 → ℝ) μ)) =
+        rdqD4WalkSinSq ![1, 0, 0, 0] := by
+      have h := (thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance.1 ![1, 0, 0, 0] 0).1
+      unfold rdqPalindromicDiracDisp at h
+      have h0 : (0 : ℝ) ^ 2 = 0 := by norm_num
+      rw [h0] at h
+      linarith
+    have hDiff :
+        rdqNonPalindromicDisp (fun μ => -((![1, 0, 0, 0] : Fin 4 → ℝ) μ)) ξ₁ -
+          rdqNonPalindromicDisp ![1, 0, 0, 0] ξ₁ = -(2 * ξ₁) := by
+      unfold rdqNonPalindromicDisp
+      rw [hSym]
+      change rdqD4WalkSinSq ![1, 0, 0, 0] + ξ₁ * (-(1 : ℝ)) -
+          (rdqD4WalkSinSq ![1, 0, 0, 0] + ξ₁ * 1) = -(2 * ξ₁)
+      ring
+    refine ⟨hDiff, ?_⟩
+    intro hEq
+    have hZero : -(2 * ξ₁) = 0 := by linarith
+    have : ξ₁ = 0 := by linarith
+    exact hξ this
+  · refine ⟨fun U hU1 hU2 t => ?_, ?_⟩
+    · refine thm_rdq_unitary_purity_conservation_and_sink_necessity.2.2.1
+        U (rdqDiag2 (3 / 5) (2 / 5)) rdqPureZero2 hU1 hU2 ?_ t
+      rw [rdq_purity_diag2_re (3 / 5) (2 / 5), rdqPureZero2, rdq_purity_diag2_re 1 0]
+      norm_num
+    · exact (thm_rdq_unitary_purity_conservation_and_sink_necessity.2.2.2.2.2
+        (3 / 5) (by norm_num) (by norm_num)).2.1
   · have hThr : (1 / 100 : ℝ) < (1 / 4 : ℝ) * (6 - 1) / (12 + (6 - 1)) := by norm_num
     have hVal : rdqBoundaryMargin 6 1 12 (rdqFixedDefect (1 / 100) (1 / 4)) = 59 / 13 := by
       unfold rdqBoundaryMargin rdqFixedDefect
@@ -1160,10 +1291,16 @@ theorem thm_rdq_tier_c_lorentz_bath_and_empirical_boundary :
     have hFail := (thm_rdq_autonomous_4d_peierls_qec_survival.2.2.1
       (1 / 100) 0 6 1 12
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2
-    refine ⟨hThr, hVal, by rw [hVal]; norm_num, ?_, hFail⟩
+    have hOrd := (thm_rdq_autonomous_4d_peierls_qec_survival.2.2.2.1
+      (6 / 5) (17 / 20) (7 / 10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.2
+    have hDis := (thm_rdq_autonomous_4d_peierls_qec_survival.2.2.2.2
+      (1 / 5) (17 / 20) (7 / 10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).2.1
+    refine ⟨hThr, hVal, ?_, hFail, hOrd, hDis⟩
     intro t
     have ht := hSurv.2 t
     rwa [hVal] at ht
+  · intro d
+    cases d <;> decide
 
 end RelativisticDiracAndBoundaryQEC
 
