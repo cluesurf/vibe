@@ -151,7 +151,7 @@ export default experiment({
   title:
     'the natural line width on the husk: a stand-in emitter in the exactly linear husk light decays at the golden-rule rate A and leaves a Lorentzian line of full width A, in the quantum single-excitation dynamics over every photon mode of a husk torus and in a semiclassical real-space run with Gauss law exact',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

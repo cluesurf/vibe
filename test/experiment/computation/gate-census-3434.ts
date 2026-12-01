@@ -1123,7 +1123,7 @@ export default experiment({
   title:
     'the exact gate census on {3,4,3,4} under the full generator schedule: every layout of two (and, at scale 2, three) tiles whose tones meet, enumerated by the orbit algebra of the round, read for the 27 unary tables, the binary tables and the Kleene connectives (a bounded search: first meeting within M rounds, read up to round M + 2, held 3; no constant in a depth-2 binary layout), against the flat D4 lattice, with a planted Kleene positive control',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['3434'],
   depth: 'L1',
   paper: false,
   run(context) {

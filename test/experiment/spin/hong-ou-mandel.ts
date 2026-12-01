@@ -93,7 +93,7 @@ export default experiment({
   title:
     'Hong-Ou-Mandel on the fear walk, partial: the swap phase at one husk dock is a 1 : 3 beam splitter, so two identical vibes coincide at 1/4 as bosons, 1 as fermions and 5/8 as distinguishable, exactly as 5/8 -+ (3/8) I^2 at every delay (visibility 3/5, never a full dip), while the slot, which has no configuration for two vibes in one slot, forces the pair phase to -1 and makes identical vibes antibunch as fermions',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

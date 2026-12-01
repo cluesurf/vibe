@@ -63,7 +63,7 @@ export default experiment({
   title:
     'topological protection of the edge-mode count: the number of interface edge modes between two gapped phases of different winding (W=+2 next to W=-2) is invariant (exactly 8) under a sharp step, smooth interfaces of width 2/3/4, and a deterministic ripple on the coin angles, while the trivial phase carrying the same ripple binds exactly zero, so the count cannot be removed by any smooth gap-preserving deformation',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

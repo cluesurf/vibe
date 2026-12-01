@@ -18,7 +18,7 @@ export default experiment({
   title:
     'Exact SU(2) gate-group density (C with Sigma(648) phase P_w), abstract 2-mode beamsplitter permanent balance vs word length, and exact 6x6 unitary 3-step path+role 50:50 split',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

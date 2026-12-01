@@ -335,7 +335,7 @@ export default experiment({
   title:
     "the coset-union hub vacuum, partial as predicted: the hub pattern's three empty norm-4 classes are its own hub class translated, so the union of the four translates by L' / 2 D4 (every L' dock a hub, every root dock storing its frame's four lines, oriented under 2T and one element, 72 kept) fills every dock and runs as four independent hub vacua (0 mismatches, 0 shared slots); on all 17 starts the husk is ONE causal component with every column descending from the seed by beat 10, pairs are made and unmade (393,216 over 96 beats), and a lone wake is 15 to 16 trits per period on side 8 (22 on side 12) with 0 off its line; but the seed's dependence cone is 61 of 512 husk docks, exactly the free star, as line locality forces under L on any vacuum; K fills the cone (512) with a wake of 40,214",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

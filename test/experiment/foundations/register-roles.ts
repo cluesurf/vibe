@@ -607,7 +607,7 @@ export default experiment({
   title:
     "roles, a tone, flat Sigma(648) links and the fear beat put on the many-body register rule (C*) keep one branch, the frozen flats, K blocked and chirality, and an unlike pair meeting through the sector entangles its roles, pass: the role is a qutrit (the grid's 9 points are its phase space; the central grid move fixes 0 of 8 nonzero points while -1 acts on the register with trace +-8, so the grid is not the register's 8 parts), the tone a species (a love-sea hole is fear-tone), the fear-tone role in 3-bar (forced by the singlet), and Sigma(648) acts on the role as exactly the 216 grid moves; the fear beat as a sector contact keeps the flats within 6e-14 while the knit-literal placement releases 0.115, K stays blocked (least occupancy 46 of 48) and 24 Q_S, 48 Q_D commute with J and all 1,152 W(F4) elements; an unlike pair's traced role state is fixed by one overlap g (|g| 0.57 to 0.92) and reaches CHSH 2.060 from |0>|+> and 2.159 from |0>|0>, never past 2 sqrt 2, and is contextual for the model's readings (least context sum 3.615), none of it with the fear beat off; the mirrored pair agrees to 3e-13; the kernels read no isospin and join no halves",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

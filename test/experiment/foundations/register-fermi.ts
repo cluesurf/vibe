@@ -52,7 +52,7 @@ export default experiment({
   title:
     'the Fermi half of the register sea\'s statistics on a thin level, open (unreachable by the exact engine): over 26 tori with sides from 6 (sides may differ) and a 3-hole store under 8 GB, no extreme band level is one momentum class; the bottom level is never under 8 classes and the top never under 4, so three holes fill the thinnest extreme to at most 0.19, under the 0.5 a Fermi-Dirac read needs; the stand-in frame equals the real one to the bit and reproduces E-FND-0165\'s L = 6 level table',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

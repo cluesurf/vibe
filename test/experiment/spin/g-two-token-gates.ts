@@ -136,7 +136,7 @@ export default experiment({
   title:
     "the two g = 2 schedules of E-MTR-0017 through E-SPN-0053's token gates, a STAND-IN: the 16-beat nested palindrome and x, y, z, x against rest mass, per-beat covariance under the 12 husk turns, the 2 pi sign, mass isotropy, exact continuity and Gauss's law, the speed of the E-FRC-0179 photon and g = 2 in every plane",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

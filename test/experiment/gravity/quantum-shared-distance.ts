@@ -260,7 +260,7 @@ export default experiment({
   title:
     "no distance from shared information on the quantum state of the working vacuum either, fail on C3 and C4: the von Neumann mutual information of husk columns, read on the coined no-veto store's own superposed state (reader calibrated on the like knot, 1.622556 bits = 2 h(1/4)), is exactly 0 on the vacuum as run, which is one term at every one of 48 beats (side 8, 17 starts); the all-open vacuum (2^480 terms after one beat on side 4, too large to hold, read exactly through its product of 480 met pairs) correlates each pair only at its own separation, mesh distance 2, with 0 bits at axis 1; a lone love in superposition (16 to 130 terms) correlates only the 4 to 8 columns of its own line, about 1e-3 bits that do not fall from axis 1 to axis 4 and exactly 0 on every body diagonal; so neither form of emergent distance gives back the mesh distance",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

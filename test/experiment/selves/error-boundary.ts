@@ -350,7 +350,7 @@ export default experiment({
   title:
     "a boundary that hands only errors outward: an opt-in exactly reversible piece that hands a love with no other love within 8 docks to the passing vacuum, around B1's self on the 32-dock quotient line under bath arrivals, against a plain swap, no boundary and a copy-out (controlled shift mod 3) variant, read for retention at 80, 200 and 1000 beats, outflow against arrivals and interior change",
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

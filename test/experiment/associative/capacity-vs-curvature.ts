@@ -109,7 +109,7 @@ export default experiment({
   title:
     'associative capacity rises and search latency falls with curvature across the tessellation catalog, the flat cubic lattice being the worst on both',
   category: 'associative',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L3',
   paper: true,
   scales: true,

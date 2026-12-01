@@ -500,7 +500,7 @@ export default experiment({
   title:
     "Laue's theorem for the light register pair, fail as predicted: the excess inertia is not stress. A tracked level is stationary, so its integrated stress is 0 exactly (its second moment moves under 1.2e-5 a cycle), yet R - 1 is 1.72 (a_B 6) and 0.53 (a_B 8); the binding's stress alone has the right sign and is 0.030, 0.015 and 0.006 of E (a_B 6, 8, 12), 58 and 36 times too small, and Laue would need a stress 42 and 27 times the binding; the reference control on the 1/r identity fails at large a_B (the count's floor)",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

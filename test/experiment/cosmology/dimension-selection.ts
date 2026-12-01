@@ -73,7 +73,7 @@ export default experiment({
   title:
     'only d=3 gives stable closed orbits (d=2 precesses, d>=4 unstable)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

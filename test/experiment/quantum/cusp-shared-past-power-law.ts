@@ -37,7 +37,7 @@ export default experiment({
   title:
     'the Bell shared past is exponential in bulk distance but only a power law in physical cusp distance, inheriting the holographic shortcut, while the flat control has no shortcut',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

@@ -189,7 +189,7 @@ export default experiment({
   title:
     'the perception dynamics conserve charge, create life, and hold a dynamic balance at scale',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

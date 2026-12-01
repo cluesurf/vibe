@@ -238,7 +238,7 @@ export default experiment({
   title:
     'the scatter weave reaches hydrodynamics when a lone tone may also scatter against a pair member whose partner line holds a lone tone and every beat tries 36 scatterings: a shear of the particle momentum decays as nu k^2 with one viscosity (nu about 0.47, constant to within 10 percent from L = 12 to 24, exponent near 2), with the vacuum period, CPT, reversal, charge, P and local color exact; but no member measured reaches both a constant viscosity and the committed dressing, the dressing growing with every step toward hydrodynamics',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -86,7 +86,7 @@ export default experiment({
   title:
     'parameter-free modular base is Lorentz-safe, continued-fraction addressed, golden-ratio central',
   category: 'geometry',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

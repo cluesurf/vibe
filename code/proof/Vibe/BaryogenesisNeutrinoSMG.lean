@@ -20,6 +20,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Dynamical Baryogenesis, Modular `A₄` Neutrinos, 3D FCC / `D₄` Finite-Volume Scaling & Perturbative `Spin(7)` SMG
@@ -117,19 +118,6 @@ namespace BaryogenesisNeutrinoSMG
 open Matrix
 
 /-! ## Section 0: Elementary Power, Complex Phase, Modulus & Matrix Helpers -/
-
-private theorem bns_pow_lt_one {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    ∀ k : ℕ, 0 < k → r ^ k < 1 := by
-  intro k hk
-  induction k with
-  | zero => exact absurd hk (Nat.lt_irrefl 0)
-  | succ m ih =>
-    cases m with
-    | zero => simpa using hr1
-    | succ s =>
-      have hSub : r ^ (s + 1) < 1 := ih (Nat.succ_pos s)
-      rw [pow_succ]
-      nlinarith
 
 private theorem bns_transpose_neg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     (-A)ᵀ = -(Aᵀ) := by
@@ -382,7 +370,8 @@ theorem thm_bns_sakharov_boltzmann_quench_positivity :
     refine ⟨?_, ?_, ?_⟩
     · intro t ht
       rw [bns_boltzmann_closed_form w epsCP dNeq hwNe t]
-      have hPowLt : (1 - w) ^ t < 1 := bns_pow_lt_one h1mw0 h1mw1 t ht
+      have hPowLt : (1 - w) ^ t < 1 :=
+        Vibe.Base.LA.pow_lt_one_real (le_of_lt h1mw0) h1mw1 (Nat.ne_of_gt ht)
       exact mul_pos hCeilPos (by linarith)
     · intro t
       rw [bns_boltzmann_closed_form w epsCP dNeq hwNe t]

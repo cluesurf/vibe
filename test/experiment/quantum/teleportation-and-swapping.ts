@@ -150,7 +150,7 @@ export default experiment({
   title:
     'teleportation and entanglement swapping on the knit: the pair a love and a fear make at one meeting from a common role point is maximally entangled and a stabilizer state, and with it, a reading of two roles on a Lagrangian coset (two classical trits, each outcome at chance 1/9) and one link move per outcome, every input reaches the receiving role exactly on all 17 link starts, fears included, and half of a fear-carrying knot swaps onto a role that never met its partner; with the fear beat off the pair is a product, and a like pair, an ebit at best, teleports no qutrit',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

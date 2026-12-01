@@ -110,7 +110,7 @@ export default experiment({
   title:
     'coarse-graining the committed rule restores no tone symmetry: the four relabellings that move the vacuum tone stay broken at the whole-mesh scale at about 86 percent of their single-cell size, and charge conjugation falls to a volume-independent floor instead of to zero, so no S3 (the Weyl skeleton of SU(3)) emerges at long distance',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

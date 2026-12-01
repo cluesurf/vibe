@@ -56,7 +56,7 @@ export default experiment({
   title:
     'stand-in hydrogen on the husk, the ground state: bounded below exactly by the source potential since the fear band is non-negative, lattice-bound on the source dock at small Bohr radius, and converging to -Ry and to radius 1.5 a as the lattice refines, where the 18-slot husk token has no bottom',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

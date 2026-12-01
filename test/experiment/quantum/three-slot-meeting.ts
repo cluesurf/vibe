@@ -67,7 +67,7 @@ export default experiment({
   title:
     "the three-slot meeting in the knit: the reflection through the frame direction, applied to three vibes of one dock that are not a knot, keeps every dock's weight and color content, leaves the vibes and the flow of the color weave untouched, reverses exactly and commutes with a frame change in every dock, where SUM breaks the color content and the frame",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

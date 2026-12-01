@@ -9,11 +9,15 @@
 // holds only when the experiment builds a ball, a cusp or a quotient of the honeycomb. A D4 import, the D4 roots or a
 // rule module no longer count, because the flat D4 box has the same 24 directions and passed as the honeycomb.
 //
-// Reports by default. Rewrites the contradicted labels to 'any' only with --commit.
+// Reports by default. Rewrites contradicted `3434` labels to their actual `mesh-reach` substrate
+// (`['d4-box']`, `['cubic']`, `['ring']`, `['other']`, or `'none'` for pure algebra with no mesh)
+// only with --commit. Pass --normalize-any with --commit to replace vague `'any'` labels with their
+// exact non-honeycomb mesh or `'none'`.
 //
-//   pnpm check:labels            report
-//   pnpm check:labels --commit   rewrite
-//   pnpm check:labels --all      also list the experiments whose label is consistent
+//   pnpm check:labels                      report
+//   pnpm check:labels --commit             rewrite contradicted 3434 labels
+//   pnpm check:labels --normalize-any      report vague 'any' labels
+//   pnpm check:labels --all                also list the experiments whose label is consistent
 
 import {
   readdirSync,
@@ -21,15 +25,27 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { MeshReader } from './mesh-reach'
 
 //   pnpm check:labels --strict   exit 1 while any contradicted label remains
 
-const root = process.cwd()
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const commit = process.argv.includes('--commit')
 const showAll = process.argv.includes('--all')
 const strict = process.argv.includes('--strict')
+const normalizeAny = process.argv.includes('--normalize-any')
+
+function targetLabelForMeshes(meshes: readonly string[]): string {
+  const concrete = meshes.filter(
+    m => m !== 'none' && !m.startsWith('honeycomb-'),
+  )
+  if (concrete.length === 0) {
+    return "substrates: 'none'"
+  }
+  return `substrates: [${concrete.map(m => `'${m}'`).join(', ')}]`
+}
 
 // modules that build or run a substrate, a rule, or the coin's algebra
 const SUBSTRATE_MODULES =
@@ -138,13 +154,14 @@ let checked = 0
 let contradicted = 0
 let boxClaims = 0
 let review = 0
+let vagueAny = 0
 let rewritten = 0
 
 for (const file of files) {
   const source = readFileSync(file, 'utf8')
   const body = codeOnly(source)
   // the label is read from the raw source (the stripped body has no strings left)
-  const labels = [...source.matchAll(/substrates: (\[[^\]]*\]|'any')/g)]
+  const labels = [...source.matchAll(/substrates: (\[[^\]]*\]|'any'|'none')/g)]
 
   if (labels.length === 0) {
     continue
@@ -155,6 +172,28 @@ for (const file of files) {
   const claims3434 = labels.some(label => label[1]!.includes('3434'))
 
   if (!claims3434) {
+    const hasAny = labels.some(label => label[1] === "'any'")
+    if (normalizeAny && hasAny) {
+      const reach = meshReader.read(relative(root, file))
+      const honeycomb = reach.meshes.filter(m => m.startsWith('honeycomb-'))
+      if (honeycomb.length === 0) {
+        const replacement = targetLabelForMeshes(reach.meshes)
+        vagueAny++
+        if (showAll) {
+          console.log(
+            `  any       ${relative(root, file)}  'any' -> ${replacement.replace('substrates: ', '')} (${reach.meshes.join(' ')})`,
+          )
+        }
+        if (commit) {
+          const fixed = source.replace(/substrates: 'any'/g, replacement)
+          if (fixed !== source) {
+            writeFileSync(file, fixed)
+            rewritten++
+          }
+        }
+        continue
+      }
+    }
     if (showAll) {
       console.log(
         `  ok        ${relative(root, file)}  (no 3434 claim)`,
@@ -180,6 +219,8 @@ for (const file of files) {
     continue
   }
 
+  const replacement = targetLabelForMeshes(reach.meshes)
+
   // a box run that claims 3434 is the case this check exists for, and is never held for review
   if (reach.meshes.includes('d4-box')) {
     contradicted++
@@ -190,8 +231,8 @@ for (const file of files) {
 
     if (commit) {
       const fixed = source.replace(
-        /substrates: \['3434'\]/g,
-        "substrates: 'any'",
+        /substrates: \[[^\]]*'3434'[^\]]*\]/g,
+        replacement,
       )
 
       if (fixed !== source) {
@@ -212,6 +253,18 @@ for (const file of files) {
     console.log(
       `  false     ${relative(root, file)}  declares 3434, builds ${reach.meshes.join(' ')} (imports ${inline ? 'inline D4 tokens' : evidence.slice(0, 2).join(' ')}, no honeycomb)`,
     )
+
+    if (commit) {
+      const fixed = source.replace(
+        /substrates: \[[^\]]*'3434'[^\]]*\]/g,
+        replacement,
+      )
+
+      if (fixed !== source) {
+        writeFileSync(file, fixed)
+        rewritten++
+      }
+    }
 
     continue
   }
@@ -236,8 +289,8 @@ for (const file of files) {
 
   if (commit) {
     const fixed = source.replace(
-      /substrates: \['3434'\]/g,
-      "substrates: 'any'",
+      /substrates: \[[^\]]*'3434'[^\]]*\]/g,
+      replacement,
     )
 
     if (fixed !== source) {
@@ -276,7 +329,7 @@ for (const row of registryRows) {
 }
 
 console.log(
-  `\ncheck:labels  ${checked} labeled experiments, ${contradicted} contradicted 3434 labels (${boxClaims} of them box runs), ${review} held for review, ${unimported} registry rows not in the barrel${commit ? `, ${rewritten} rewritten to 'any'` : ' (pass --commit to rewrite the contradicted ones)'}`,
+  `\ncheck:labels  ${checked} labeled experiments, ${contradicted} contradicted 3434 labels (${boxClaims} of them box runs), ${review} held for review${normalizeAny ? `, ${vagueAny} vague 'any' labels` : ''}, ${unimported} registry rows not in the barrel${commit ? `, ${rewritten} rewritten` : ' (pass --commit to rewrite)'}`,
 )
 
 if (unimported > 0) {

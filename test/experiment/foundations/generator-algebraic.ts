@@ -42,7 +42,7 @@ export default experiment({
   title:
     'the 24 Hurwitz quaternions are the group 2T with a genuine spinor (nonsplit double cover)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {
@@ -85,7 +85,7 @@ experiment({
   title:
     'reflecting the four F4 simple roots rebuilds the 24-cell dock and its dual (48 roots)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {
@@ -134,7 +134,7 @@ experiment({
   title:
     'octonion (SO(8)) triality splits the dock into 8v + 8s + 8c, a vector and two spinors',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

@@ -159,7 +159,7 @@ export default experiment({
   title:
     'the hot vacuum breaks W(F4) and hides it, fail on one hypothesis: every calm dock with any of the 3^12 stores returns calm with the store negated (0 failures), so the vacua are chosen dock by dock (19.02 bits per dock) and a one-trit store change is an exact still zero mode (a flat band, no Goldstone mode, no stiffness); the uniform hot vacuum keeps the diagram S3 (order 6, orbit 192, 24 with the half-period shift and charge conjugation), which forces no transport isotropic, yet the rule stays covariant on it (0 failures), a lone vibe goes straight at its root (48 of 48, second moment (T^2/2) I exactly), and the one- and two-body collisions on it keep all 1,152 elements (predicted a proper subgroup: the H3 that fails), so binary transport on the hot vacuum is forced isotropic as on the symmetric background; the orientation shows only from three vibes in a dock on',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

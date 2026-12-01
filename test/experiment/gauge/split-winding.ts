@@ -113,7 +113,7 @@ export default experiment({
   title:
     "no integer of the husk light singles out a split, fail as derived: at fixed coupling kappa = s f the split rho = f / s is a constant change of units, x = sqrt(s) a and e = b / sqrt(s), so the beat at 0.4614 equals the beat at 0.4146 conjugated by one fixed matrix (to 8.9e-16 at 64 momenta) and every band invariant is the same at both; the Chern number of the positive-frequency bundle of the beat's own eigenvectors, read by the link method on six slices avoiding k = 0 at two couplings and two grids, is 0 at both splits and at rho = 1 (72 readings within 4.3e-16 of 0), as the gauge line's trivial section and time reversal require; the photon pair touches the next band on every slice, so it has no Chern number of its own; control: the same instrument reads the Qi-Wu-Zhang band as +1, -1 and 0; what the split does change is the e / x energy share of a mode, by exactly rho1 / rho2 = 1.1127",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

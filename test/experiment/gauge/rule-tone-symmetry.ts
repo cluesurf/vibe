@@ -102,7 +102,7 @@ export default experiment({
   title:
     'the committed rule keeps only the charge U(1) and the overall phase of the three-valued tone, 2 of the 9 generators of U(3), under every way a line can carry a triplet, and no tone relabelling of the SU(3) Weyl group, so it carries no SU(3) color on the tone',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

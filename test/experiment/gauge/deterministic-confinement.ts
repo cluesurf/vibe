@@ -253,7 +253,7 @@ export default experiment({
   title:
     'the classical color group confines under a rule with no random number: on the kinetic demon automaton of Sigma(648), at two energies in the melted phase a static color pair pays a string tension (Creutz ratio chi(2, 2) above zero, matching the heatbath) and the fundamental Polyakov loop vanishes (the center, the vibe phase, unbroken, so a lone color has infinite free energy), while on the ordered branch the loop is nonzero and a lone color is freed',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

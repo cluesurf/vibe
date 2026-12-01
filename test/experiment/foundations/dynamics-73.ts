@@ -175,7 +175,7 @@ export default experiment({
   title:
     'the directional rule on the {7,3} cell graph conserves charge exactly and gives a z=1 light cone',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

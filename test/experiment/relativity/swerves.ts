@@ -20,7 +20,7 @@ export default experiment({
   title:
     'momentum diffusion from discreteness, variance grows with proper time',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

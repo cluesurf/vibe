@@ -71,7 +71,7 @@ export default experiment({
   title:
     "the color fork of pair creation closes: with open tokens, the neutral pair move on own points plus a store that keeps the unmade pair's two tokens and hands them back (love on the side the store names) never flips a sign (0 in 308,765 meetings) and keeps frame covariance (0 whole and 0 classical mismatches over 7 open pairs x 480 beats with 24 love-fear meetings and 46 store passages, the swap-phase control 72,762), the held color (0 of 3,888 dock-beats, 1,994 pairs made), the fermion number (126 of 126 meetings), W(F4) (0 failures, 1,152 coin maps on docks and box), exact reversal, motion reversal and CPT (0), and states (0 non-states of 3,360 wholes); the neutral move with tokens left on the slots flips 3,226 signs and breaks covariance (90,298 mismatches, all on pairs whose tokens flipped), and the store return without the veto keeps covariance but moves the held color into the store (1,436 dock-beats held, 0 held plus stored): the return fixes covariance, the veto fixes color",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

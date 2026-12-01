@@ -204,7 +204,7 @@ export default experiment({
   title:
     "the lapse carried inside the link weights as well as the clock, built as an exact rule (a layer-k step stored 2^k times finer, one division by Q 4^k, no new register), solves its lapsed statics to 7.1e-5 and keeps the pull's front at 1.003 c, but its long-range k is 0.726 of the husk alone's against the zero mode's 256/341 = 0.751, 3.28 percent under against a 3 percent gate, fail on L2 and L3: the smooth layer model sits about 3 percent over the lattice stack here as it did for the one-clock and warped stacks (0.549 against 0.566), and that level error swamps the correction, which reads 0.20, 0.13, 0.04 at r = 1, 2, 4 against the prediction's 0.24, 0.15, 0.07 and turns negative from r = 7; RS II's 2/(3 k^2 r^2) is 18 times the predicted correction at r = 4, and the same profile in 32 slabs a doubling still reaches only a quarter of it there because k r is near 1; exact and bounded, reversal bit for bit",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

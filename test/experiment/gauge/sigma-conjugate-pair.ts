@@ -225,7 +225,7 @@ export default experiment({
   title:
     "the center phase and the flux as a conjugate pair: every change of a link's flux twists the link by the center element to that change, in flux loops and in hops, so the phase is E mod 3 relative to the link's untwisted part, reversing exactly, conserving energy to the unit, love and fear, keeping Gauss's law and commuting with a frame change by all 648 elements, with the untwisted part of every link fixed whenever the links do not reflect, where the uncoupled rule breaks that lock, a non-central twist breaks the frame change and an unpaid twist leaks energy",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

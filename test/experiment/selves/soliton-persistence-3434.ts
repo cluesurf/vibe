@@ -184,7 +184,7 @@ export default experiment({
   title:
     'a reversible conserving box-ball rule produces persistent solitons that survive collisions',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

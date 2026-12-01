@@ -99,7 +99,7 @@ export default experiment({
   title:
     'the measurement holder is derived from the committed rule, not modeled: the committed conserving rule keeps a compact charge structure bound at about nine tenths of its initial cluster indefinitely on the flat layer with no added cohesion (stable from beat 400 to 800), while curvature disperses it, so the self-maintaining holder E-QTM-0086/0087 modeled with the self-kit emerges from the base rule itself',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'other'],
   depth: 'L2',
   paper: true,
   run() {

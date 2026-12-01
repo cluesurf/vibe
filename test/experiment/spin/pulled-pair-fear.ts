@@ -373,7 +373,7 @@ export default experiment({
   title:
     "a register pair pulled from its knot still comes back with roles and the fear beat on (C*, E-FND-0160), pass: a love-fear pair's role space splits into the singlet, where the fear beat adds a phase at V = 0, and its complement, which is E-SPN-0178's run to the last digit; on the singlet channel the pair pulled to 8 or 10 swings back into the knot region (late means 0.187 and 0.095, against 0.230 and 0.102 without the fear beat) and stays held (norm to 4e-10, 8e-6 past V0 + 10), while the same pull with no string leaves (norm 0.387 and 0.392, late 0.019 and 0.020); the returning pair's roles grow entangled and contextual as it keeps meeting (|g| to 0.850, CHSH 2.023, least context sum 3.849)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

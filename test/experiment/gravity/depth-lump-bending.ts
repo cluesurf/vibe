@@ -57,7 +57,7 @@ export default experiment({
   title:
     "no bending of the husk light by a neutral depth lump, fail on E2 and E3: on the trit light (side 16, D 4) a front passing a neutral lump of 2, 4 or 12 vibes at impact b = 1 to 4 is deflected by exactly 0, delayed by 0 and differs from the no-lump front at 0 husk entries on every beat, flipped or not, so nothing grows with the depth content or falls as 1/b; the same vibes with nonzero column sums shift the front's centroid by whole columns (N = 12: +1.43, +0.46, -0.57, -1.48 at b = 1 to 4, flipped +1.49, +0.59, -0.48, -1.52), away from the lump near it and toward where its strings run beyond, and bring it 1 to 11 beats early: the strings' radiated light, not a potential",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

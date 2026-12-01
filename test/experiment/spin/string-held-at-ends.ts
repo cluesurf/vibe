@@ -922,7 +922,7 @@ export default experiment({
   title:
     "where the string's store can live, a STAND-IN on locked tokens on a husk line: no bound on a link's own registers confines at a range (Gauss makes every string show the same windows), the port store's bounce reads the string's far end in the same beat, so a husk-local count must sit on the charges: each token's own column is its reel, the tokens crossing a link pay its change in equal half-links, and the rule is local, reversible, integer, Gauss exact and confines at a range set by the ends' columns (the pair 2 floor(D / 2), three loves floor(3D / 2), the gate's formula missed the pair); read after the runs, every local placement pays: on the tokens the count is a flavor (E-SPN-0082), at the end ports it pins the centre, between them it needs a stream of its own; the knit's own vibe is not a locked token (its positions are classical), and the lock is the unique covariant way to make it one",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L1',
   paper: false,
   run() {

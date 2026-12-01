@@ -42,7 +42,7 @@ export default experiment({
   code: 'E-CSM-0009',
   title: 'the 4D action fluctuation scaling is measured',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

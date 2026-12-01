@@ -40,7 +40,7 @@ export default experiment({
   title:
     'the conjugate keeping ladder: the pre-registered universal CPT mirror is falsified as written and replaced by a measured four-rung ladder at side thirteen (saturated, exactly mirrored about beat nine for one pair, balanced without symmetry, violated in exact three-beat clock quanta), whose one size-robust rung is the saturation law, the exact-ladder CPT bound-state pair keeps its origin at every birth beat at both tested sizes, so the model cleanest quantum objects never forget where they were born while the rest of the ladder is finite-size and the thermodynamic-limit fate is the posed frontier',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

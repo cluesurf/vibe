@@ -63,7 +63,7 @@ export default experiment({
   title:
     'gravity from entropy forces a non-negative cosmological constant: the relative entropy between the geometry and matter metrics is >= 0 by Klein inequality and zero only when they match, so the emergent Lambda is positive for any mismatch and vanishes in the matched control, deriving the observed sign',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

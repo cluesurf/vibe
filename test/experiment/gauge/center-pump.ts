@@ -499,7 +499,7 @@ export default experiment({
   title:
     'explores whether the fully frustrated Z3 centre flux cf0 keeps chiral wall members that its bulk levels only pushed out of the window: a Laughlin pump of one colour-singlet flux quantum and a closed x2 twist counts the wall levels crossing pi, an index no box size can fake',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

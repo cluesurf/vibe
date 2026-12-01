@@ -53,7 +53,7 @@ export default experiment({
   title:
     'the exact Bethe bulk-mediated boundary correlator is a clean universal 1/r^2',
   category: 'holography',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

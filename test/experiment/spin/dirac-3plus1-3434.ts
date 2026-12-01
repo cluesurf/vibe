@@ -25,7 +25,7 @@ export default experiment({
   title:
     'the full 3+1D Dirac equation, the Clifford algebra and the relativistic dispersion',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

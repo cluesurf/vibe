@@ -33,7 +33,7 @@ export default experiment({
   title:
     'the reversible even-odd rule is local with a bounded interaction radius',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

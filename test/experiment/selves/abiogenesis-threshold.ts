@@ -18,7 +18,7 @@ export default experiment({
   title:
     'a self-maintaining region nucleates above a critical seed size and dies below it, the abiogenesis transition',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

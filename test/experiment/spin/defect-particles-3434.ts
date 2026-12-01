@@ -88,7 +88,7 @@ export default experiment({
   title:
     'topological defects annihilate in opposite-charge pairs and persist as like charges',
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -204,7 +204,7 @@ export default experiment({
   title:
     "one plaquette move on the held trio's energy lines keeps Gauss exactly and relaxes their curl, but as a reversible wave it reaches the depth only slowly, fail on P2 (and on P1 and P4 through the pair control's window): on E-GRV-0127's source with kappa 14/63 the trio's arms keep div E equal to the bare drag's on every dock and beat, never wrap and run back bit for bit, and the curl near the source falls to 0.033 of the tube's; the 64-beat field drops from 98.8 to 22.3 percent divergence free, but its summed depth gives k 0.0062 against 0.0307 (0.19 of the lines' own Poisson k 0.0325; 0.74 over 128 beats), because the wave moves its curl around the torus without losing it; the drift string carried mod 3 gives no monopole (k -0.0014, the trio is Z3 neutral); the move spreads a string instead of bending it (on-line share 1.00 to 0.03, no line over 0.81 off the line); the bare arm reproduces k -0.2364 and the spreading pair misses (0.321), but its husk lines reach 8 and wrap the 9-line window, which breaks Gauss on that control's arm",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

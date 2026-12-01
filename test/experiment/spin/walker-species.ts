@@ -165,7 +165,7 @@ export default experiment({
   title:
     'explores whether the one-walker state space keeps the register rule\'s statistics species by species: on 0002\'s exact box, every walker species (grades 0 to 3, both tones, the link acting as Lambda^k of a non-monomial det-1 colour) keeps minors over walker modes reversible, composing, covariant, with the full sea one branch and one walker a mode, while permanents fail; the exchange sign is -1 and the 2 pi turn of the one register a walker carries is -1 on every grade; R*\'s member pair piece on co-located members lifts to 1 + (e^(i j k phi) - 1) Q_A Q_B on all 16 (j, k), with self-phase C(k, 2) phi(0)',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

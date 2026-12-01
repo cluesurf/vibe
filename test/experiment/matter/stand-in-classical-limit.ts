@@ -134,7 +134,7 @@ export default experiment({
   title:
     'the classical limit of the stand-in: the fear-walk token under a uniform force follows its band classically through a full Bloch oscillation with Newton mass sqrt 3 at the start, the husk band stand-in follows its classical path isotropically where the cubic control drifts sideways, and the stand-in atom level spacings approach the Kepler frequency',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

@@ -62,7 +62,7 @@ export default experiment({
   code: 'E-CSM-0035',
   title: 'scale-free Poisson density contrast, exponent -1/2',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

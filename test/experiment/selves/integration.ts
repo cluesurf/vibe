@@ -40,7 +40,7 @@ export default experiment({
   title:
     'a configuration has a Markov-blanket score and an integration proxy',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L0',
   paper: false,
   run() {

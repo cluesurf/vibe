@@ -229,7 +229,7 @@ export default experiment({
   title:
     'multi-step lookahead through the forward model solves a detour the reactive agent cannot',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

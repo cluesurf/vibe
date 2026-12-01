@@ -59,7 +59,7 @@ export default experiment({
   title:
     'bulk curvature disperses, it does not bind: hyperbolic shells grow exponentially, the flat cusp polynomially',
   category: 'selves',
-  substrates: ['bethe', '3434'],
+  substrates: ['bethe'],
   depth: 'L2',
   paper: true,
   run() {

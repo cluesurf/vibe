@@ -161,7 +161,7 @@ export default experiment({
   title:
     "no redundant record in the coset-union vacuum: counted exactly over 17 starts, a knot's environment of vacuum tokens holds no record of any class under the fear beat and no class decoheres apart, while a stand-in SUM reader in the knot's own frame makes the role class a pointer basis on the same instrument",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -189,7 +189,7 @@ export default experiment({
   title:
     "keeping a full dock's contact at w while a lone love takes the fine coin does not hold a light trio, fail on F1: the full-dock correction D = (w zeta^(-1))^F (F the lines holding two open loves, one whole wrap of the fine count per full line) is exact, diagonal, unitary and reversible, the identity at n = 1 (the working rule bit for bit) and on a lone love (bit for bit at n = 2, 4, 8), and keeps the exact window equal to the ring form (2e-17) with nothing leaked or outside the cone; n = 1 is E-SPN-0105's level (m* 24.1164, E_rest 3.4716, m*/E_rest 6.947 against tan m/m 1.654, R 4.2000, top speed 0.0297), but at n = 2, 4, 8 no level is held in the box-12 stand-in (least tail 0.187, 0.197, 0.050, against 0.223, 0.189, 0.094 without the correction), and the least tail grows with the box (to 0.24, 0.58, 0.59 at box 20): restoring the contact's phase does not restore the turn, since a split love turns round only with sin(pi/(3n)) and the drift cost, a diagonal phase, cannot turn it; the unbound unit holds nothing at any n",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

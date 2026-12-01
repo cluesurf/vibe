@@ -34,7 +34,7 @@ export default experiment({
   title:
     'single-particle outcomes are deterministic per vacuum phase and distributed over the phase ensemble: the same packet prepared at four different beats of the schedule transmits pinned different numbers through the same port (at least three distinct outcomes per charge), each exactly reproducible at its beat, so Born randomness in this model is epistemic ignorance of the vacuum clock phase with the outcome histogram a measurement rather than an axiom, the hidden-variable account and its superdeterminism-adjacent Bell posture stated plainly, and the exactly balanced full-period charge sums found at side twenty-five held as measured-once with the window caveat recorded',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

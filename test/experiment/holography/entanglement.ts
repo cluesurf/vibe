@@ -85,7 +85,7 @@ export default experiment({
   title:
     'free-fermion entanglement follows a 1D conformal log law and a 2D area law',
   category: 'holography',
-  substrates: 'any',
+  substrates: ['cubic', 'ring'],
   depth: 'L2',
   paper: true,
   run() {

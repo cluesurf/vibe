@@ -116,7 +116,7 @@ export default experiment({
   title:
     'the magnetic moment of the spinor token, a STAND-IN: in a uniform husk field its Landau levels are read one k_y block at a time, and g is read off the two lowest levels, against a spectator-spin control that must read 0',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

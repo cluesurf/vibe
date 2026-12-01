@@ -446,7 +446,7 @@ export default experiment({
   title:
     "the living-pair knit through E-FRC-0159's battery, partial at the default integer start since the frame fix (E-RLT-0088; fail before it): with the comoving own points carried by the frame change, the swap-phase control reads 0 at the battery's own frame, so the X1 instrument gate fails and the verdict on the knit is not reached (partial marks an instrument that could not fire, not a knit that came closer); all 14 quantum gates pass (the vacuum pair is a line of dock 0's store tokens meeting every 3 beats, CHSH 2.552, H's value) and the husk transport stays isotropic (charge 4.00, trace 4.11, sound 4.04 over the three longest rungs, shear 2.03), but against the combined knit H 6 gates newly fail (the four dressing gates, superposition, walls): the hot vacuum is full on every beat between making and unmaking, one lone vibe breaks its timing and the wake multiplies beat by beat (19, 36, 60, 127, 344, 1,637 trits over the first six) until the box melts (179,854 trits in the first period on side 9, committed 33)",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

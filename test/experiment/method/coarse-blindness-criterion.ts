@@ -66,7 +66,7 @@ export default experiment({
   title:
     'a coarse conservation test is blind exactly when the block tiles whole periods of the destroyed quantity AND that quantity sums to zero over a period, which refutes the simpler commensurability guess',
   category: 'method',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

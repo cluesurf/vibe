@@ -203,7 +203,7 @@ export default experiment({
   title:
     "E-SPN-0093's bound one-line cluster does not stay put in the working vacuum, fail on B1 and B3: placed on the side-16 axis line and run by the working vacuum's own superposed rule, the vacuum is never touched (exact windows on sides 8 and 12: norm and reversal exact, 0 branches disturbed, 0 leak, the ring form equal to the rule to 2e-16), but the rule itself does not bind the three loves: the 90% radius goes from 1 to 7 of the ring's 8 by beat 12 (about half a dock a beat, not the band's 0.03), the fidelity with the level falls to 0.36 after one beat and 0.03 to 0.07 from beat 16, the share to 0.71, the energy reads 2.76 against 0.33; the stand-in's own packet holds (fidelity 1, share 0.98236, energy 0.33002); dropping its drift cost alone already costs fidelity (0.74), dropping the fermion sign (0.20), and the mesh's links split the points; the unbound control (the bounce's unit) is refused",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

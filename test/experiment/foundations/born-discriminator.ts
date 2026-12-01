@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the substrate detector is exactly phase-blind counting, measured with phase-controlled configurations on the adopted rule: conjugate-phase defect pairs whose net clock amplitude is verifiably smaller than the aligned pairs (three against twice root three, six against six point nine at four defects) produce EXACTLY the same slab response as the aligned ones (ten and twenty, exact multiples of the solo baseline), so the Born weight is not quadratic at the substrate and the coarse-bridge programme inherits its boundary condition: the observed squared-amplitude rule must emerge from coarse dynamics and statistics or not at all, never from detection',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

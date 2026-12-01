@@ -1,3 +1,5 @@
+import Vibe.Base.D4Roots
+import Vibe.Base.LinearAlgebra
 import Vibe.CanonicalUVRule
 import Vibe.LorentzYMUnimodularCC
 import Mathlib.Algebra.BigOperators.Field
@@ -138,19 +140,9 @@ noncomputable def rdqD4WalkSinSq (k : Fin 4 → ℝ) : ℝ :=
 noncomputable def rdqPalindromicDiracDisp (k : Fin 4 → ℝ) (m : ℝ) : ℝ :=
   m ^ 2 + (1 - 2 * m ^ 2) * rdqD4WalkSinSq k
 
-private def rdqD4PosMom2 (i j : Fin 4) : ℤ :=
-  ∑ d : Fin 12, rdqD4PosRoot d i * rdqD4PosRoot d j
-
-private def rdqD4PosMom4 (i j a b : Fin 4) : ℤ :=
-  ∑ d : Fin 12, rdqD4PosRoot d i * rdqD4PosRoot d j * rdqD4PosRoot d a * rdqD4PosRoot d b
-
-private theorem rdq_d4_pos_moments :
-    (∀ i j : Fin 4, rdqD4PosMom2 i j = if i = j then 6 else 0) ∧
-    (∀ i j a b : Fin 4,
-      rdqD4PosMom4 i j a b =
-        2 * ((if i = j then 1 else 0) * (if a = b then 1 else 0) +
-             (if i = a then 1 else 0) * (if j = b then 1 else 0) +
-             (if i = b then 1 else 0) * (if j = a then 1 else 0))) := by
+private theorem rdq_posRoot_eq (d : Fin 12) (μ : Fin 4) :
+    rdqD4PosRoot d μ = Vibe.Base.D4.posRoot d μ := by
+  revert d μ
   decide
 
 private theorem rdq_d4_axis_int :
@@ -254,159 +246,15 @@ private theorem rdq_walk_periodic_diag (k : Fin 4 → ℝ) :
 
 private theorem rdq_d4_pos_sum_pow2 (k : Fin 4 → ℝ) :
     (∑ d : Fin 12, rdqD4PosDot d k ^ 2) = 6 * rdqNormSq4 k := by
-  have hPow2 : ∀ d : Fin 12,
-      rdqD4PosDot d k ^ 2 =
-        ∑ i : Fin 4, ∑ j : Fin 4,
-          ((rdqD4PosRoot d i * rdqD4PosRoot d j : ℤ) : ℝ) * (k i * k j) := by
-    intro d
-    unfold rdqD4PosDot
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    push_cast; ring
-  simp_rw [hPow2]
-  rw [Finset.sum_comm]
-  have hSwap :
-      (∑ i : Fin 4, ∑ d : Fin 12, ∑ j : Fin 4,
-        ((rdqD4PosRoot d i * rdqD4PosRoot d j : ℤ) : ℝ) * (k i * k j)) =
-      ∑ i : Fin 4, ∑ j : Fin 4,
-        ((rdqD4PosMom2 i j : ℤ) : ℝ) * (k i * k j) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_mul, ← Int.cast_sum]
-    rfl
-  rw [hSwap]
-  have hEach : ∀ i j : Fin 4,
-      ((rdqD4PosMom2 i j : ℤ) : ℝ) * (k i * k j) =
-        if i = j then 6 * (k i * k j) else 0 := by
-    intro i j
-    rw [rdq_d4_pos_moments.1 i j]
-    split_ifs <;> simp
-  simp_rw [hEach, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Fin.sum_univ_four]
-  unfold rdqNormSq4
-  ring
+  unfold rdqD4PosDot rdqNormSq4
+  simp_rw [rdq_posRoot_eq]
+  rw [Vibe.Base.D4.posRoot_sum_dot_sq k, Fin.sum_univ_four]
 
 private theorem rdq_d4_pos_sum_pow4 (k : Fin 4 → ℝ) :
     (∑ d : Fin 12, rdqD4PosDot d k ^ 4) = 6 * rdqNormSq4 k ^ 2 := by
-  have hSqSum : ∀ f : Fin 4 → ℝ,
-      (∑ μ : Fin 4, f μ) ^ 2 = ∑ i : Fin 4, ∑ j : Fin 4, f i * f j := by
-    intro f
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => Finset.mul_sum ..
-  have hPow4 : ∀ d : Fin 12,
-      rdqD4PosDot d k ^ 4 =
-        ∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-          ((rdqD4PosRoot d i * rdqD4PosRoot d j * rdqD4PosRoot d a * rdqD4PosRoot d b : ℤ) : ℝ) *
-            (k i * k j * k a * k b) := by
-    intro d
-    unfold rdqD4PosDot
-    have h4 : (∑ μ : Fin 4, (rdqD4PosRoot d μ : ℝ) * k μ) ^ 4 =
-        ((∑ μ : Fin 4, (rdqD4PosRoot d μ : ℝ) * k μ) ^ 2) *
-          ((∑ μ : Fin 4, (rdqD4PosRoot d μ : ℝ) * k μ) ^ 2) := by ring
-    rw [h4, hSqSum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    push_cast; ring
-  simp_rw [hPow4]
-  rw [Finset.sum_comm]
-  have hSwap :
-      (∑ i : Fin 4, ∑ d : Fin 12, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-        ((rdqD4PosRoot d i * rdqD4PosRoot d j * rdqD4PosRoot d a * rdqD4PosRoot d b : ℤ) : ℝ) *
-          (k i * k j * k a * k b)) =
-      ∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-        ((rdqD4PosMom4 i j a b : ℤ) : ℝ) * (k i * k j * k a * k b) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← Finset.sum_mul, ← Int.cast_sum]
-    rfl
-  rw [hSwap]
-  have hSplit : ∀ i j a b : Fin 4,
-      ((rdqD4PosMom4 i j a b : ℤ) : ℝ) * (k i * k j * k a * k b) =
-        2 * ((if i = j then (if a = b then k i * k j * k a * k b else 0) else 0) +
-             (if i = a then (if j = b then k i * k j * k a * k b else 0) else 0) +
-             (if i = b then (if j = a then k i * k j * k a * k b else 0) else 0)) := by
-    intro i j a b
-    rw [rdq_d4_pos_moments.2 i j a b]
-    push_cast
-    have hIte : ∀ (P Q : Prop) [Decidable P] [Decidable Q] (x : ℝ),
-        (if P then (1 : ℝ) else 0) * (if Q then (1 : ℝ) else 0) * x =
-          if P then (if Q then x else 0) else 0 := by
-      intro P Q _ _ x
-      split_ifs <;> simp
-    have hDist :
-        (2 : ℝ) * ((if i = j then (1 : ℝ) else 0) * (if a = b then (1 : ℝ) else 0) +
-                   (if i = a then (1 : ℝ) else 0) * (if j = b then (1 : ℝ) else 0) +
-                   (if i = b then (1 : ℝ) else 0) * (if j = a then (1 : ℝ) else 0)) *
-          (k i * k j * k a * k b) =
-        2 * (((if i = j then (1 : ℝ) else 0) * (if a = b then (1 : ℝ) else 0) * (k i * k j * k a * k b)) +
-             ((if i = a then (1 : ℝ) else 0) * (if j = b then (1 : ℝ) else 0) * (k i * k j * k a * k b)) +
-             ((if i = b then (1 : ℝ) else 0) * (if j = a then (1 : ℝ) else 0) * (k i * k j * k a * k b))) := by
-      ring
-    rw [hDist, hIte, hIte, hIte]
-  simp_rw [hSplit, ← Finset.mul_sum, Finset.sum_add_distrib]
-  have hT1 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = j then (if a = b then k i * k j * k a * k b else 0) else 0) =
-      (∑ i : Fin 4, k i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = j then (if a = b then k i * k j * k a * k b else 0) else 0) =
-        if i = j then k i * k j * ∑ a : Fin 4, k a ^ 2 else 0 := by
-      intro i j
-      by_cases hij : i = j
-      · subst hij
-        simp only [↓reduceIte, Finset.sum_ite_eq, Finset.mem_univ, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => by ring
-      · simp [hij]
-    simp_rw [hInner, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Finset.sum_mul, sq]
-  have hT2 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = a then (if j = b then k i * k j * k a * k b else 0) else 0) =
-      (∑ i : Fin 4, k i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = a then (if j = b then k i * k j * k a * k b else 0) else 0) =
-        k i ^ 2 * k j ^ 2 := by
-      intro i j
-      have hStep : (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = a then (if j = b then k i * k j * k a * k b else 0) else 0) =
-          ∑ a : Fin 4, if i = a then k i * k j * k a * k j else 0 := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        by_cases hia : i = a <;> simp [hia]
-      rw [hStep]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      ring
-    simp_rw [hInner, ← Finset.mul_sum, ← Finset.sum_mul, sq]
-  have hT3 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = b then (if j = a then k i * k j * k a * k b else 0) else 0) =
-      (∑ i : Fin 4, k i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = b then (if j = a then k i * k j * k a * k b else 0) else 0) =
-        k i ^ 2 * k j ^ 2 := by
-      intro i j
-      have hStep : (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = b then (if j = a then k i * k j * k a * k b else 0) else 0) =
-          ∑ a : Fin 4, if j = a then k i * k j * k a * k i else 0 := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      rw [hStep]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      ring
-    simp_rw [hInner, ← Finset.mul_sum, ← Finset.sum_mul, sq]
-  rw [hT1, hT2, hT3, Fin.sum_univ_four]
-  unfold rdqNormSq4
-  ring
+  unfold rdqD4PosDot rdqNormSq4
+  simp_rw [rdq_posRoot_eq]
+  rw [Vibe.Base.D4.posRoot_sum_dot_pow4 k, Fin.sum_univ_four]
 
 private theorem rdq_walk_sinSq_bounds (k : Fin 4 → ℝ) :
     0 ≤ rdqD4WalkSinSq k ∧ rdqD4WalkSinSq k ≤ 1 := by
@@ -623,12 +471,8 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
     · exact mul_nonneg (by norm_num) hBase.1
     · have hMul := mul_le_mul_of_nonneg_left hBase.2 (by norm_num : (0 : ℝ) ≤ 1 / 8)
       linarith
-  · have hHalf : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
-      rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-    have hQuarter : (1 / Real.sqrt 2) ^ 4 = 1 / 4 := by
-      calc (1 / Real.sqrt 2) ^ 4 = ((1 / Real.sqrt 2) ^ 2) ^ 2 := by ring
-        _ = (1 / 2 : ℝ) ^ 2 := by rw [hHalf]
-        _ = 1 / 4 := by norm_num
+  · have hHalf : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := Vibe.Base.LA.invSqrt2R_sq
+    have hQuarter : (1 / Real.sqrt 2) ^ 4 = 1 / 4 := Vibe.Base.LA.invSqrt2R_pow4
     refine ⟨?_, ?_, ?_, ?_⟩
     · change (1 : ℝ) ^ 2 + 0 ^ 2 + 0 ^ 2 + 0 ^ 2 = 1
       norm_num
@@ -844,18 +688,6 @@ private theorem rdq_uncooled_closed_form (p e₀ : ℝ) :
       rw [ih, pow_succ]
       ring
 
-private theorem rdq_bernoulli_ge (x : ℝ) (hx : 0 ≤ x) :
-    ∀ n : ℕ, 1 + (n : ℝ) * x ≤ (1 + x) ^ n
-  | 0 => by simp
-  | n + 1 => by
-      have ih := rdq_bernoulli_ge x hx n
-      have h1x : 0 ≤ 1 + x := by linarith
-      have hMul : (1 + (n : ℝ) * x) * (1 + x) ≤ (1 + x) ^ n * (1 + x) :=
-        mul_le_mul_of_nonneg_right ih h1x
-      rw [pow_succ, Nat.cast_add, Nat.cast_one]
-      have hnx : 0 ≤ (n : ℝ) * x ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg x)
-      nlinarith
-
 /-- Headline Theorem 4 (Autonomous 4D Peierls Syndrome-Cooling QEC Survival & Phase Transition):
     1. Exact closed-form geometric contraction onto `e_* = p / (p + γ)` for ALL `t : ℕ`:
        `e_t - e_* = (1 - p - γ)^t (e_0 - e_*)` and `|e_t - e_*| = (1 - p - γ)^t |e_0 - e_*|`
@@ -948,7 +780,7 @@ theorem thm_rdq_autonomous_4d_peierls_qec_survival :
     obtain ⟨T, hT⟩ := exists_nat_gt (1 / (x * ε))
     refine ⟨T, fun t ht => ?_⟩
     rw [rdq_uncooled_closed_form p e₀ t]
-    have hBern := rdq_bernoulli_ge x (le_of_lt hxPos) t
+    have hBern := Vibe.Base.LA.bernoulli_add_real x (by linarith) t
     rw [h1px, one_div_pow] at hBern
     have hPowPos : 0 < (1 - p) ^ t := pow_pos h1mpPos t
     have hProdLe1 : (1 + (t : ℝ) * x) * (1 - p) ^ t ≤ 1 := by

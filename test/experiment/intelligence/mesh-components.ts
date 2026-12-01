@@ -488,7 +488,7 @@ export default experiment({
   title:
     'intelligence level 4, slice 1: a solver whose frontier is the M3-B Z3 wave on the configuration graph it discovers and whose visited memory is an M4 static register (id.CBA.id, spacing 2), every decision kept as candidate code and classified by the M5 occupancy lemma, run on all of benchmark family A under the level-1 evaluator, with a judge that recomputes every wall instance with the original rule and a component provenance table',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

@@ -1,0 +1,649 @@
+module
+
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.GroupTheory.SpecificGroups.Quaternion
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.LinearAlgebra.RootSystem.Defs
+public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
+public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Vibe.Base.D4Roots
+public import Vibe.Base.LinearAlgebra
+public import Vibe.Base.Q8
+
+import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+
+/-!
+# Vibe Theory: Canonical Mathlib Structural Bridges
+
+Leaf bridge module connecting the shared base constructions in `Vibe.Base` directly to Mathlib's
+native algebraic, group-theoretic, and matrix-analysis structures:
+1. **`d4RootPairing`**: genuine Mathlib `RootPairing (Fin 24) ℚ (Fin 4 → ℚ) (Fin 4 → ℚ)` built
+   directly from `Vibe.Base.D4.root24`, certified with `IsRootSystem`, `IsReduced`, and
+   `IsCrystallographic`.
+2. **`q8Mat_mem_specialUnitaryGroup` & `q8ToQuatGroup` / `quatGroupToQ8` / `quatGroupToSU2`**:
+   membership of every `Vibe.Base.Q8.mat g` in Mathlib's `Matrix.specialUnitaryGroup (Fin 2) ℂ`,
+   explicit bijective multiplication-preserving isomorphism with Mathlib's `QuaternionGroup 2`,
+   and injective group homomorphism `QuaternionGroup 2 →* Matrix.specialUnitaryGroup (Fin 2) ℂ`.
+3. **`det_block_lower_triangular_real`**: generic `(m + n) × (m + n)` block-triangular
+   Nelson-Barr real-determinant theorem via `Matrix.det_fromBlocks_zero₁₂`.
+4. **`posDef_fromBlocks11`, `posDef_fin2_sylvester`, `posDef_fin3_sylvester`**: reusable block
+   Schur-complement and `2 × 2` / `3 × 3` Hermitian Sylvester criteria yielding genuine Mathlib
+   `Matrix.PosDef` via `Matrix.PosDef.fromBlocks₁₁`.
+-/
+
+set_option autoImplicit false
+
+@[expose] public section
+
+namespace Vibe
+namespace Base
+namespace MathlibBridges
+
+open scoped Matrix
+
+/-! ## Section 1: Mathlib `RootPairing` for `D_4` (`IsRootSystem`, `IsReduced`, `IsCrystallographic`) -/
+
+/-- Standard Euclidean dot-product bilinear pairing on `ℚ^4`. -/
+def d4Bilin : (Fin 4 → ℚ) →ₗ[ℚ] (Fin 4 → ℚ) →ₗ[ℚ] ℚ where
+  toFun v :=
+    { toFun := fun w => ∑ μ : Fin 4, v μ * w μ
+      map_add' := fun w1 w2 => by
+        simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
+      map_smul' := fun c w => by
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun μ _ => by ring }
+  map_add' v1 v2 := by
+    apply LinearMap.ext
+    intro w
+    change (∑ μ : Fin 4, (v1 μ + v2 μ) * w μ) =
+      (∑ μ : Fin 4, v1 μ * w μ) + ∑ μ : Fin 4, v2 μ * w μ
+    simp only [add_mul, Finset.sum_add_distrib]
+  map_smul' c v := by
+    apply LinearMap.ext
+    intro w
+    change (∑ μ : Fin 4, (c * v μ) * w μ) = c * ∑ μ : Fin 4, v μ * w μ
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun μ _ => by ring
+
+private theorem d4Bilin_flip : d4Bilin.flip = d4Bilin := by
+  apply LinearMap.ext
+  intro v
+  apply LinearMap.ext
+  intro w
+  change (∑ μ : Fin 4, w μ * v μ) = ∑ μ : Fin 4, v μ * w μ
+  refine Finset.sum_congr rfl fun μ _ => mul_comm _ _
+
+private theorem d4Bilin_bijective : Function.Bijective d4Bilin := by
+  rw [Function.bijective_iff_has_inverse]
+  refine ⟨fun f μ => f (Pi.single μ (1 : ℚ)), ?_, ?_⟩
+  · intro v
+    funext μ
+    change (∑ ν : Fin 4, v ν * (Pi.single μ (1 : ℚ) : Fin 4 → ℚ) ν) = v μ
+    rw [Finset.sum_eq_single μ]
+    · simp only [Pi.single_eq_same, mul_one]
+    · intro ν _ hν
+      simp only [Pi.single_eq_of_ne hν, mul_zero]
+    · intro h
+      exact absurd (Finset.mem_univ μ) h
+  · intro f
+    apply LinearMap.ext
+    intro w
+    have hw : w = ∑ μ : Fin 4, w μ • (Pi.single μ (1 : ℚ) : Fin 4 → ℚ) := by
+      funext ν
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [Finset.sum_eq_single ν]
+      · simp only [Pi.single_eq_same, mul_one]
+      · intro μ _ hμ
+        simp only [Pi.single_eq_of_ne (Ne.symm hμ), mul_zero]
+      · intro h
+        exact absurd (Finset.mem_univ ν) h
+    change (∑ μ : Fin 4, f (Pi.single μ (1 : ℚ)) * w μ) = f w
+    conv_rhs => rw [hw]
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun μ _ => ?_
+    rw [map_smul, smul_eq_mul, mul_comm]
+
+private theorem d4Bilin_isPerfPair : d4Bilin.IsPerfPair where
+  bijective_left := d4Bilin_bijective
+  bijective_right := by
+    rw [d4Bilin_flip]
+    exact d4Bilin_bijective
+
+private theorem d4_root24_inj :
+    ∀ i j : Fin 24,
+      (∀ μ : Fin 4, Vibe.Base.D4.root24 i μ = Vibe.Base.D4.root24 j μ) → i = j := by
+  decide
+
+/-- Embedding of the `24` `D_4` roots from `Vibe.Base.D4.root24` into `ℚ^4`. -/
+def d4RootEmb : Fin 24 ↪ (Fin 4 → ℚ) where
+  toFun i μ := (Vibe.Base.D4.root24 i μ : ℚ)
+  inj' i j h := by
+    apply d4_root24_inj i j
+    intro μ
+    have hμ : (Vibe.Base.D4.root24 i μ : ℚ) = (Vibe.Base.D4.root24 j μ : ℚ) := congrFun h μ
+    exact Int.cast_inj.mp hμ
+
+/-- Exact lookup table mapping integer `D_4` root coordinates back to `Fin 24`. -/
+def d4RootIndex (v0 v1 v2 v3 : ℤ) : Fin 24 :=
+  match v0, v1, v2, v3 with
+  |  1,  1,  0,  0 => ⟨0, by decide⟩
+  |  1, -1,  0,  0 => ⟨1, by decide⟩
+  | -1,  1,  0,  0 => ⟨2, by decide⟩
+  | -1, -1,  0,  0 => ⟨3, by decide⟩
+  |  1,  0,  1,  0 => ⟨4, by decide⟩
+  |  1,  0, -1,  0 => ⟨5, by decide⟩
+  | -1,  0,  1,  0 => ⟨6, by decide⟩
+  | -1,  0, -1,  0 => ⟨7, by decide⟩
+  |  1,  0,  0,  1 => ⟨8, by decide⟩
+  |  1,  0,  0, -1 => ⟨9, by decide⟩
+  | -1,  0,  0,  1 => ⟨10, by decide⟩
+  | -1,  0,  0, -1 => ⟨11, by decide⟩
+  |  0,  1,  1,  0 => ⟨12, by decide⟩
+  |  0,  1, -1,  0 => ⟨13, by decide⟩
+  |  0, -1,  1,  0 => ⟨14, by decide⟩
+  |  0, -1, -1,  0 => ⟨15, by decide⟩
+  |  0,  1,  0,  1 => ⟨16, by decide⟩
+  |  0,  1,  0, -1 => ⟨17, by decide⟩
+  |  0, -1,  0,  1 => ⟨18, by decide⟩
+  |  0, -1,  0, -1 => ⟨19, by decide⟩
+  |  0,  0,  1,  1 => ⟨20, by decide⟩
+  |  0,  0,  1, -1 => ⟨21, by decide⟩
+  |  0,  0, -1,  1 => ⟨22, by decide⟩
+  |  0,  0, -1, -1 => ⟨23, by decide⟩
+  | _, _, _, _ => ⟨0, by decide⟩
+
+/-- Exact integer inner product between two `D_4` roots. -/
+def d4DotZ (i j : Fin 24) : ℤ :=
+  Vibe.Base.D4.root24 i 0 * Vibe.Base.D4.root24 j 0 +
+  Vibe.Base.D4.root24 i 1 * Vibe.Base.D4.root24 j 1 +
+  Vibe.Base.D4.root24 i 2 * Vibe.Base.D4.root24 j 2 +
+  Vibe.Base.D4.root24 i 3 * Vibe.Base.D4.root24 j 3
+
+/-- Exact Weyl reflection index `s_i(j)` on the `24` roots of `D_4`. -/
+def d4ReflectIdx (i j : Fin 24) : Fin 24 :=
+  let d := d4DotZ j i
+  d4RootIndex
+    (Vibe.Base.D4.root24 j 0 - d * Vibe.Base.D4.root24 i 0)
+    (Vibe.Base.D4.root24 j 1 - d * Vibe.Base.D4.root24 i 1)
+    (Vibe.Base.D4.root24 j 2 - d * Vibe.Base.D4.root24 i 2)
+    (Vibe.Base.D4.root24 j 3 - d * Vibe.Base.D4.root24 i 3)
+
+private theorem d4Bilin_root (i j : Fin 24) :
+    d4Bilin (d4RootEmb i) (d4RootEmb j) = (d4DotZ i j : ℚ) := by
+  change (∑ μ : Fin 4, (Vibe.Base.D4.root24 i μ : ℚ) * (Vibe.Base.D4.root24 j μ : ℚ)) =
+    (d4DotZ i j : ℚ)
+  rw [Fin.sum_univ_four]
+  unfold d4DotZ
+  simp only [Int.cast_add, Int.cast_mul]
+
+private theorem d4_dotZ_self : ∀ i : Fin 24, d4DotZ i i = 2 := by
+  decide
+
+private theorem d4_reflectIdx_invol : ∀ i j : Fin 24, d4ReflectIdx i (d4ReflectIdx i j) = j := by
+  intro i
+  fin_cases i <;> decide
+
+private theorem d4_reflectIdx_spec :
+    ∀ (i j : Fin 24) (μ : Fin 4),
+      Vibe.Base.D4.root24 j μ - d4DotZ j i * Vibe.Base.D4.root24 i μ =
+        Vibe.Base.D4.root24 (d4ReflectIdx i j) μ := by
+  intro i
+  fin_cases i <;> decide
+
+private theorem d4_dotZ_eq_two : ∀ i j : Fin 24, d4DotZ i j = 2 → i = j := by
+  decide
+
+private theorem d4_dotZ_eq_neg_two :
+    ∀ (i j : Fin 24) (μ : Fin 4), d4DotZ i j = -2 →
+      Vibe.Base.D4.root24 i μ = -Vibe.Base.D4.root24 j μ := by
+  intro i
+  fin_cases i <;> decide
+
+/-- Canonical Mathlib `RootPairing` for the simply-laced `24`-root `D_4` root system over `ℚ^4`. -/
+noncomputable def d4RootPairing : RootPairing (Fin 24) ℚ (Fin 4 → ℚ) (Fin 4 → ℚ) where
+  toLinearMap := d4Bilin
+  isPerfPair_toLinearMap := by exact d4Bilin_isPerfPair
+  root := d4RootEmb
+  coroot := d4RootEmb
+  root_coroot_two i := by
+    rw [d4Bilin_root, d4_dotZ_self i]
+    simp only [Int.cast_ofNat]
+  reflectionPerm i :=
+    { toFun := d4ReflectIdx i
+      invFun := d4ReflectIdx i
+      left_inv := by exact d4_reflectIdx_invol i
+      right_inv := by exact d4_reflectIdx_invol i }
+  reflectionPerm_root i j := by
+    funext μ
+    rw [d4Bilin_root]
+    change (Vibe.Base.D4.root24 j μ : ℚ) - (d4DotZ j i : ℚ) * (Vibe.Base.D4.root24 i μ : ℚ) =
+      (Vibe.Base.D4.root24 (d4ReflectIdx i j) μ : ℚ)
+    have hZ := congrArg (Int.cast : ℤ → ℚ) (d4_reflectIdx_spec i j μ)
+    simpa only [Int.cast_sub, Int.cast_mul] using hZ
+  reflectionPerm_coroot i j := by
+    funext μ
+    have hSym : d4Bilin (d4RootEmb i) (d4RootEmb j) = (d4DotZ j i : ℚ) := by
+      rw [d4Bilin_root]
+      have hZ : d4DotZ i j = d4DotZ j i := by
+        unfold d4DotZ
+        ring
+      rw [hZ]
+    rw [hSym]
+    change (Vibe.Base.D4.root24 j μ : ℚ) - (d4DotZ j i : ℚ) * (Vibe.Base.D4.root24 i μ : ℚ) =
+      (Vibe.Base.D4.root24 (d4ReflectIdx i j) μ : ℚ)
+    have hZ := congrArg (Int.cast : ℤ → ℚ) (d4_reflectIdx_spec i j μ)
+    simpa only [Int.cast_sub, Int.cast_mul] using hZ
+
+/-- `d4RootPairing` spans `ℚ^4` on both root and coroot sides (`RootPairing.IsRootSystem`). -/
+-- [helper]
+theorem d4RootPairing_isRootSystem : d4RootPairing.IsRootSystem := by
+  have hSpan : Submodule.span ℚ (Set.range d4RootPairing.root) = ⊤ := by
+    rw [Submodule.eq_top_iff']
+    intro v
+    have hr0 : d4RootPairing.root ⟨0, by decide⟩ ∈
+        Submodule.span ℚ (Set.range d4RootPairing.root) :=
+      Submodule.subset_span ⟨⟨0, by decide⟩, rfl⟩
+    have hr1 : d4RootPairing.root ⟨1, by decide⟩ ∈
+        Submodule.span ℚ (Set.range d4RootPairing.root) :=
+      Submodule.subset_span ⟨⟨1, by decide⟩, rfl⟩
+    have hr4 : d4RootPairing.root ⟨4, by decide⟩ ∈
+        Submodule.span ℚ (Set.range d4RootPairing.root) :=
+      Submodule.subset_span ⟨⟨4, by decide⟩, rfl⟩
+    have hr8 : d4RootPairing.root ⟨8, by decide⟩ ∈
+        Submodule.span ℚ (Set.range d4RootPairing.root) :=
+      Submodule.subset_span ⟨⟨8, by decide⟩, rfl⟩
+    have hComb :
+        v = ((v 0 + v 1 - v 2 - v 3) / 2 : ℚ) • d4RootPairing.root ⟨0, by decide⟩ +
+            ((v 0 - v 1 - v 2 - v 3) / 2 : ℚ) • d4RootPairing.root ⟨1, by decide⟩ +
+            v 2 • d4RootPairing.root ⟨4, by decide⟩ +
+            v 3 • d4RootPairing.root ⟨8, by decide⟩ := by
+      funext μ
+      fin_cases μ
+      · change v 0 =
+          ((v 0 + v 1 - v 2 - v 3) / 2 : ℚ) * ((1 : ℤ) : ℚ) +
+          ((v 0 - v 1 - v 2 - v 3) / 2 : ℚ) * ((1 : ℤ) : ℚ) +
+          v 2 * ((1 : ℤ) : ℚ) + v 3 * ((1 : ℤ) : ℚ)
+        simp only [Int.cast_one]
+        ring
+      · change v 1 =
+          ((v 0 + v 1 - v 2 - v 3) / 2 : ℚ) * ((1 : ℤ) : ℚ) +
+          ((v 0 - v 1 - v 2 - v 3) / 2 : ℚ) * ((-1 : ℤ) : ℚ) +
+          v 2 * ((0 : ℤ) : ℚ) + v 3 * ((0 : ℤ) : ℚ)
+        simp only [Int.cast_one, Int.cast_neg, Int.cast_zero]
+        ring
+      · change v 2 =
+          ((v 0 + v 1 - v 2 - v 3) / 2 : ℚ) * ((0 : ℤ) : ℚ) +
+          ((v 0 - v 1 - v 2 - v 3) / 2 : ℚ) * ((0 : ℤ) : ℚ) +
+          v 2 * ((1 : ℤ) : ℚ) + v 3 * ((0 : ℤ) : ℚ)
+        simp only [Int.cast_one, Int.cast_zero]
+        ring
+      · change v 3 =
+          ((v 0 + v 1 - v 2 - v 3) / 2 : ℚ) * ((0 : ℤ) : ℚ) +
+          ((v 0 - v 1 - v 2 - v 3) / 2 : ℚ) * ((0 : ℤ) : ℚ) +
+          v 2 * ((0 : ℤ) : ℚ) + v 3 * ((1 : ℤ) : ℚ)
+        simp only [Int.cast_one, Int.cast_zero]
+        ring
+    rw [hComb]
+    exact Submodule.add_mem _
+      (Submodule.add_mem _
+        (Submodule.add_mem _ (Submodule.smul_mem _ _ hr0) (Submodule.smul_mem _ _ hr1))
+        (Submodule.smul_mem _ _ hr4))
+      (Submodule.smul_mem _ _ hr8)
+  exact ⟨hSpan, hSpan⟩
+
+/-- `d4RootPairing` is a reduced root pairing (`RootPairing.IsReduced`). -/
+-- [helper]
+theorem d4RootPairing_isReduced : d4RootPairing.IsReduced := by
+  refine ⟨fun i j hNotInd => ?_⟩
+  obtain ⟨g, hSum, k, hk⟩ := Fintype.not_linearIndependent_iff.mp hNotInd
+  rw [Fin.sum_univ_two] at hSum
+  have hLin : g 0 • d4RootEmb i + g 1 • d4RootEmb j = 0 := hSum
+  have hEqI : g 0 * 2 + g 1 * (d4DotZ j i : ℚ) = 0 := by
+    have h := congrArg (fun v => d4Bilin v (d4RootEmb i)) hLin
+    simp only [map_add, map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.zero_apply, smul_eq_mul, d4Bilin_root, d4_dotZ_self, Int.cast_ofNat] at h
+    exact h
+  have hEqJ : g 0 * (d4DotZ i j : ℚ) + g 1 * 2 = 0 := by
+    have h := congrArg (fun v => d4Bilin v (d4RootEmb j)) hLin
+    simp only [map_add, map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.zero_apply, smul_eq_mul, d4Bilin_root, d4_dotZ_self, Int.cast_ofNat] at h
+    exact h
+  have hSym : d4DotZ j i = d4DotZ i j := by
+    unfold d4DotZ
+    ring
+  rw [hSym] at hEqI
+  have hDetQ : (4 : ℚ) - (d4DotZ i j : ℚ) ^ 2 = 0 := by
+    have h0 : g 0 * ((4 : ℚ) - (d4DotZ i j : ℚ) ^ 2) = 0 := by
+      linear_combination 2 * hEqI - (d4DotZ i j : ℚ) * hEqJ
+    have h1 : g 1 * ((4 : ℚ) - (d4DotZ i j : ℚ) ^ 2) = 0 := by
+      linear_combination -(d4DotZ i j : ℚ) * hEqI + 2 * hEqJ
+    fin_cases k
+    · exact (mul_eq_zero.mp h0).resolve_left hk
+    · exact (mul_eq_zero.mp h1).resolve_left hk
+  have hDetZ : (d4DotZ i j) ^ 2 = 4 := by
+    have hQ : ((d4DotZ i j ^ 2 : ℤ) : ℚ) = ((4 : ℤ) : ℚ) := by
+      simp only [Int.cast_pow, Int.cast_ofNat]
+      linarith
+    exact Int.cast_inj.mp hQ
+  have hCases : d4DotZ i j = 2 ∨ d4DotZ i j = -2 := by
+    have hFac : (d4DotZ i j - 2) * (d4DotZ i j + 2) = 0 := by linarith
+    rcases mul_eq_zero.mp hFac with hPos | hNeg
+    · exact Or.inl (by linarith)
+    · exact Or.inr (by linarith)
+  rcases hCases with hPos | hNeg
+  · exact Or.inl (congrArg d4RootPairing.root (d4_dotZ_eq_two i j hPos))
+  · refine Or.inr ?_
+    funext μ
+    change (Vibe.Base.D4.root24 i μ : ℚ) = -(Vibe.Base.D4.root24 j μ : ℚ)
+    have hZ := congrArg (Int.cast : ℤ → ℚ) (d4_dotZ_eq_neg_two i j μ hNeg)
+    simpa only [Int.cast_neg] using hZ
+
+/-- `d4RootPairing` is crystallographic (`RootPairing.IsCrystallographic`). -/
+-- [helper]
+theorem d4RootPairing_isCrystallographic : d4RootPairing.IsCrystallographic := by
+  refine ⟨fun i j => ⟨d4DotZ i j, ?_⟩⟩
+  rw [eq_intCast]
+  exact (d4Bilin_root i j).symm
+
+/-! ## Section 2: `Q_8` Membership in `Matrix.specialUnitaryGroup` & `QuaternionGroup 2` Isomorphism -/
+
+private theorem q8_det_int : ∀ g : Fin 8,
+    Vibe.Base.Q8.gSub
+      (Vibe.Base.Q8.gMul (Vibe.Base.Q8.matInt g 0 0) (Vibe.Base.Q8.matInt g 1 1))
+      (Vibe.Base.Q8.gMul (Vibe.Base.Q8.matInt g 0 1) (Vibe.Base.Q8.matInt g 1 0)) =
+    (1, 0) := by
+  decide
+
+/-- Every element of `Vibe.Base.Q8.mat` lies in Mathlib's `Matrix.specialUnitaryGroup (Fin 2) ℂ`. -/
+-- [helper]
+theorem q8Mat_mem_specialUnitaryGroup (g : Fin 8) :
+    Vibe.Base.Q8.mat g ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
+  rw [Matrix.mem_specialUnitaryGroup_iff]
+  refine ⟨Matrix.mem_unitaryGroup_iff'.mpr ?_, ?_⟩
+  · rw [Matrix.star_eq_conjTranspose]
+    exact Vibe.Base.Q8.mat_unit_left g
+  · rw [Matrix.det_fin_two]
+    simp only [Vibe.Base.Q8.mat, Matrix.of_apply]
+    rw [← Vibe.Base.Q8.gToC_mul, ← Vibe.Base.Q8.gToC_mul, ← Vibe.Base.Q8.gToC_sub, q8_det_int g]
+    simp [Vibe.Base.Q8.gToC]
+
+/-- Forward isomorphism `Fin 8 → QuaternionGroup 2` (`i ↦ a 1`, `j ↦ xa 0`, `k ↦ xa 3`). -/
+def q8ToQuatGroup (g : Fin 8) : QuaternionGroup 2 :=
+  match g.val with
+  | 0 => QuaternionGroup.a 0
+  | 1 => QuaternionGroup.a 2
+  | 2 => QuaternionGroup.a 1
+  | 3 => QuaternionGroup.a 3
+  | 4 => QuaternionGroup.xa 0
+  | 5 => QuaternionGroup.xa 2
+  | 6 => QuaternionGroup.xa 3
+  | _ => QuaternionGroup.xa 1
+
+/-- Inverse isomorphism `QuaternionGroup 2 → Fin 8`. -/
+def quatGroupToQ8 : QuaternionGroup 2 → Fin 8
+  | QuaternionGroup.a k =>
+    match k.val with
+    | 0 => ⟨0, by decide⟩
+    | 1 => ⟨2, by decide⟩
+    | 2 => ⟨1, by decide⟩
+    | _ => ⟨3, by decide⟩
+  | QuaternionGroup.xa k =>
+    match k.val with
+    | 0 => ⟨4, by decide⟩
+    | 1 => ⟨7, by decide⟩
+    | 2 => ⟨5, by decide⟩
+    | _ => ⟨6, by decide⟩
+
+/-- Left inverse `quatGroupToQ8 (q8ToQuatGroup g) = g`. -/
+-- [helper]
+theorem q8ToQuatGroup_left_inv (g : Fin 8) : quatGroupToQ8 (q8ToQuatGroup g) = g := by
+  fin_cases g <;> rfl
+
+/-- Right inverse `q8ToQuatGroup (quatGroupToQ8 x) = x`. -/
+-- [helper]
+theorem q8ToQuatGroup_right_inv (x : QuaternionGroup 2) :
+    q8ToQuatGroup (quatGroupToQ8 x) = x := by
+  cases x with
+  | a k => fin_cases k <;> rfl
+  | xa k => fin_cases k <;> rfl
+
+/-- Forward multiplication preservation `q8ToQuatGroup (Q8.mul g h) = q8ToQuatGroup g * q8ToQuatGroup h`. -/
+-- [helper]
+theorem q8ToQuatGroup_mul (g h : Fin 8) :
+    q8ToQuatGroup (Vibe.Base.Q8.mul g h) = q8ToQuatGroup g * q8ToQuatGroup h := by
+  revert g h
+  decide
+
+/-- Inverse multiplication preservation `quatGroupToQ8 (x * y) = Q8.mul (quatGroupToQ8 x) (quatGroupToQ8 y)`. -/
+-- [helper]
+theorem quatGroupToQ8_mul (x y : QuaternionGroup 2) :
+    quatGroupToQ8 (x * y) = Vibe.Base.Q8.mul (quatGroupToQ8 x) (quatGroupToQ8 y) := by
+  have h := congrArg quatGroupToQ8 (q8ToQuatGroup_mul (quatGroupToQ8 x) (quatGroupToQ8 y))
+  rw [q8ToQuatGroup_left_inv, q8ToQuatGroup_right_inv, q8ToQuatGroup_right_inv] at h
+  exact h.symm
+
+/-- Faithful group homomorphism embedding Mathlib's `QuaternionGroup 2` into
+    `Matrix.specialUnitaryGroup (Fin 2) ℂ` via `Vibe.Base.Q8.mat`. -/
+noncomputable def quatGroupToSU2 : QuaternionGroup 2 →* Matrix.specialUnitaryGroup (Fin 2) ℂ where
+  toFun x := ⟨Vibe.Base.Q8.mat (quatGroupToQ8 x), q8Mat_mem_specialUnitaryGroup (quatGroupToQ8 x)⟩
+  map_one' := Subtype.ext Vibe.Base.Q8.mat_zero
+  map_mul' x y := Subtype.ext (by
+    change Vibe.Base.Q8.mat (quatGroupToQ8 (x * y)) =
+      Vibe.Base.Q8.mat (quatGroupToQ8 x) * Vibe.Base.Q8.mat (quatGroupToQ8 y)
+    rw [quatGroupToQ8_mul, Vibe.Base.Q8.mat_mul])
+
+private theorem q8_matInt_inj :
+    ∀ g h : Fin 8,
+      (∀ i j : Fin 2, Vibe.Base.Q8.matInt g i j = Vibe.Base.Q8.matInt h i j) → g = h := by
+  decide
+
+private theorem gToC_inj {x y : ℤ × ℤ} (h : Vibe.Base.Q8.gToC x = Vibe.Base.Q8.gToC y) :
+    x = y := by
+  have hRe : (x.1 : ℝ) = (y.1 : ℝ) := by
+    have h1 := congrArg Complex.re h
+    simpa [Vibe.Base.Q8.gToC] using h1
+  have hIm : (x.2 : ℝ) = (y.2 : ℝ) := by
+    have h2 := congrArg Complex.im h
+    simpa [Vibe.Base.Q8.gToC] using h2
+  exact Prod.ext (Int.cast_inj.mp hRe) (Int.cast_inj.mp hIm)
+
+/-- Faithfulness (injectivity) of `quatGroupToSU2`. -/
+-- [helper]
+theorem quatGroupToSU2_injective : Function.Injective quatGroupToSU2 := by
+  intro x y hxy
+  have hMat : Vibe.Base.Q8.mat (quatGroupToQ8 x) = Vibe.Base.Q8.mat (quatGroupToQ8 y) :=
+    congrArg Subtype.val hxy
+  have hQ8 : quatGroupToQ8 x = quatGroupToQ8 y := by
+    apply q8_matInt_inj
+    intro i j
+    have hij := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M i j) hMat
+    exact gToC_inj hij
+  have hEq := congrArg q8ToQuatGroup hQ8
+  rwa [q8ToQuatGroup_right_inv, q8ToQuatGroup_right_inv] at hEq
+
+/-! ## Section 3: Generic `(m + n) × (m + n)` Block-Triangular Nelson-Barr Real Determinant -/
+
+/-- Generic `(m + n) × (m + n)` lower-block-triangular complex Nelson-Barr real-determinant theorem:
+    for ANY real blocks `A ∈ M_m(ℝ)`, `D ∈ M_n(ℝ)` and ANY complex CP-violating block
+    `C ∈ M_{n × m}(ℂ)`, the determinant of `fromBlocks (A.map ofReal) 0 C (D.map ofReal)` equals
+    `((A.det * D.det : ℝ) : ℂ)` and has zero imaginary part. -/
+-- [helper]
+theorem det_block_lower_triangular_real {m n : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+    (A : Matrix m m ℝ) (C : Matrix n m ℂ) (D : Matrix n n ℝ) :
+    (Matrix.fromBlocks (A.map Complex.ofReal) (0 : Matrix m n ℂ) C (D.map Complex.ofReal)).det =
+      ((A.det * D.det : ℝ) : ℂ) ∧
+    ((Matrix.fromBlocks (A.map Complex.ofReal) (0 : Matrix m n ℂ) C (D.map Complex.ofReal)).det).im =
+      0 := by
+  have hDet :
+      (Matrix.fromBlocks (A.map Complex.ofReal) (0 : Matrix m n ℂ) C (D.map Complex.ofReal)).det =
+        ((A.det * D.det : ℝ) : ℂ) := by
+    rw [Matrix.det_fromBlocks_zero₁₂]
+    have hA : (A.map Complex.ofReal).det = (A.det : ℂ) :=
+      (Complex.ofRealHom.map_det A).symm
+    have hD : (D.map Complex.ofReal).det = (D.det : ℂ) :=
+      (Complex.ofRealHom.map_det D).symm
+    rw [hA, hD, Complex.ofReal_mul]
+  exact ⟨hDet, by rw [hDet, Complex.ofReal_im]⟩
+
+/-! ## Section 4: Hermitian Schur-Complement & `2 × 2` / `3 × 3` Sylvester `Matrix.PosDef` Criteria -/
+
+private theorem inv_pos_of_starOrdered {K : Type*}
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
+    {a : K} (ha : 0 < a) : 0 < a⁻¹ := by
+  have haNe : a ≠ 0 := ne_of_gt ha
+  have hStar : star a = a := ha.le.star_eq
+  have hStarInv : star a⁻¹ = a⁻¹ := by rw [star_inv₀, hStar]
+  have hEq : star a⁻¹ * a * a⁻¹ = a⁻¹ := by
+    rw [hStarInv, inv_mul_cancel₀ haNe, one_mul]
+  have hNonneg : 0 ≤ a⁻¹ := by
+    rw [← hEq]
+    exact star_left_conjugate_nonneg ha.le a⁻¹
+  exact lt_of_le_of_ne hNonneg (Ne.symm (inv_ne_zero haNe))
+
+private theorem posDef_fin1 {K : Type*}
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
+    (A : Matrix (Fin 1) (Fin 1) K) (h : 0 < A 0 0) : A.PosDef := by
+  have hEq : A = Matrix.diagonal (fun _ : Fin 1 => A 0 0) := by
+    ext i j
+    fin_cases i
+    fin_cases j
+    simp [Matrix.diagonal]
+  rw [hEq, Matrix.posDef_diagonal_iff]
+  intro _
+  exact h
+
+/-- Block Schur-complement positive-definiteness bridge built on Mathlib's
+    `Matrix.PosDef.fromBlocks₁₁`, `Matrix.det_fromBlocks₁₁`, and
+    `Matrix.PosSemidef.posDef_iff_det_ne_zero`. -/
+-- [helper]
+theorem posDef_fromBlocks11 {m n K : Type*}
+    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
+    {A : Matrix m m K} (B : Matrix m n K) (D : Matrix n n K)
+    (hA : A.PosDef) (hS : (D - Bᴴ * A⁻¹ * B).PosDef) :
+    (Matrix.fromBlocks A B Bᴴ D).PosDef := by
+  let _ : Invertible A := hA.isUnit.invertible
+  have hPSD : (Matrix.fromBlocks A B Bᴴ D).PosSemidef :=
+    (hA.fromBlocks₁₁ B D).mpr hS.posSemidef
+  have hADet : A.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det A).mp hA.isUnit).ne_zero
+  have hSDet : (D - Bᴴ * A⁻¹ * B).det ≠ 0 :=
+    ((Matrix.isUnit_iff_isUnit_det _).mp hS.isUnit).ne_zero
+  have hDet : (Matrix.fromBlocks A B Bᴴ D).det ≠ 0 := by
+    rw [Matrix.det_fromBlocks₁₁, Matrix.invOf_eq_nonsing_inv]
+    exact mul_ne_zero hADet hSDet
+  exact hPSD.posDef_iff_det_ne_zero.mpr hDet
+
+/-- Reusable `2 × 2` Hermitian Sylvester criterion yielding genuine Mathlib `Matrix.PosDef`
+    (instantiates immediately over `ℝ` and over `ℂ` under `ComplexOrder`). -/
+-- [helper]
+theorem posDef_fin2_sylvester {K : Type*}
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K] [PosMulStrictMono K]
+    (M : Matrix (Fin 2) (Fin 2) K)
+    (hHerm : M.IsHermitian)
+    (h1 : 0 < M 0 0)
+    (h2 : 0 < M.det) :
+    M.PosDef := by
+  let e : Fin 1 ⊕ Fin 1 ≃ Fin 2 :=
+    { toFun := Sum.elim (fun _ => 0) (fun _ => 1)
+      invFun := fun i => if i = 0 then Sum.inl 0 else Sum.inr 0
+      left_inv := fun x => by
+        rcases x with i | i
+        · rw [Fin.eq_zero i]; rfl
+        · rw [Fin.eq_zero i]; rfl
+      right_inv := fun i => by fin_cases i <;> rfl }
+  let A : Matrix (Fin 1) (Fin 1) K := Matrix.of fun _ _ => M 0 0
+  let B : Matrix (Fin 1) (Fin 1) K := Matrix.of fun _ _ => M 0 1
+  let D : Matrix (Fin 1) (Fin 1) K := Matrix.of fun _ _ => M 1 1
+  have hSub : M.submatrix e e = Matrix.fromBlocks A B Bᴴ D := by
+    ext x y
+    rcases x with i | i <;> rcases y with j | j
+    · rfl
+    · rfl
+    · change M 1 0 = star (M 0 1)
+      exact (hHerm.apply 1 0).symm
+    · rfl
+  have hA : A.PosDef := posDef_fin1 A h1
+  let _ : Invertible A := hA.isUnit.invertible
+  have hADet : A.det = M 0 0 := Matrix.det_fin_one A
+  have hMulEq : M.det = M 0 0 * (D - Bᴴ * A⁻¹ * B) 0 0 := by
+    have hDetBlock := Matrix.det_fromBlocks₁₁ A B Bᴴ D
+    rw [← hSub, Matrix.det_submatrix_equiv_self, hADet, Matrix.invOf_eq_nonsing_inv,
+      Matrix.det_fin_one] at hDetBlock
+    exact hDetBlock
+  have hM00Ne : M 0 0 ≠ 0 := ne_of_gt h1
+  have hSEq : (D - Bᴴ * A⁻¹ * B) 0 0 = (M 0 0)⁻¹ * M.det := by
+    rw [hMulEq, ← mul_assoc, inv_mul_cancel₀ hM00Ne, one_mul]
+  have hS : (D - Bᴴ * A⁻¹ * B).PosDef :=
+    posDef_fin1 _ (by rw [hSEq]; exact mul_pos (inv_pos_of_starOrdered h1) h2)
+  have hSubPD : (M.submatrix e e).PosDef := by
+    rw [hSub]
+    exact posDef_fromBlocks11 B D hA hS
+  simpa only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] using
+    hSubPD.submatrix e.symm.injective
+
+/-- Reusable `3 × 3` Hermitian Sylvester criterion yielding genuine Mathlib `Matrix.PosDef`
+    from strict positivity of the three leading principal minors (`M 0 0`,
+    `M 0 0 * M 1 1 - M 0 1 * M 1 0`, and `M.det`). -/
+-- [helper]
+theorem posDef_fin3_sylvester {K : Type*}
+    [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K] [PosMulStrictMono K]
+    (M : Matrix (Fin 3) (Fin 3) K)
+    (hHerm : M.IsHermitian)
+    (h1 : 0 < M 0 0)
+    (h2 : 0 < M 0 0 * M 1 1 - M 0 1 * M 1 0)
+    (h3 : 0 < M.det) :
+    M.PosDef := by
+  let e : Fin 2 ⊕ Fin 1 ≃ Fin 3 :=
+    { toFun := Sum.elim Fin.castSucc (fun _ => 2)
+      invFun := fun i => if h : i.val < 2 then Sum.inl ⟨i.val, h⟩ else Sum.inr 0
+      left_inv := fun x => by
+        rcases x with i | i
+        · fin_cases i <;> rfl
+        · rw [Fin.eq_zero i]; rfl
+      right_inv := fun i => by fin_cases i <;> rfl }
+  let A : Matrix (Fin 2) (Fin 2) K := M.submatrix Fin.castSucc Fin.castSucc
+  let B : Matrix (Fin 2) (Fin 1) K := Matrix.of fun i _ => M i.castSucc 2
+  let D : Matrix (Fin 1) (Fin 1) K := Matrix.of fun _ _ => M 2 2
+  have hSub : M.submatrix e e = Matrix.fromBlocks A B Bᴴ D := by
+    ext x y
+    rcases x with i | i <;> rcases y with j | j
+    · rfl
+    · rfl
+    · change M 2 j.castSucc = star (M j.castSucc 2)
+      exact (hHerm.apply 2 j.castSucc).symm
+    · rfl
+  have hADetEq : A.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 := by
+    rw [Matrix.det_fin_two]
+    rfl
+  have hADetPos : 0 < A.det := by
+    rw [hADetEq]
+    exact h2
+  have hA : A.PosDef := posDef_fin2_sylvester A (hHerm.submatrix Fin.castSucc) h1 hADetPos
+  let _ : Invertible A := hA.isUnit.invertible
+  have hMulEq : M.det = A.det * (D - Bᴴ * A⁻¹ * B) 0 0 := by
+    have hDetBlock := Matrix.det_fromBlocks₁₁ A B Bᴴ D
+    rw [← hSub, Matrix.det_submatrix_equiv_self, Matrix.invOf_eq_nonsing_inv,
+      Matrix.det_fin_one] at hDetBlock
+    exact hDetBlock
+  have hADetNe : A.det ≠ 0 := ne_of_gt hADetPos
+  have hSEq : (D - Bᴴ * A⁻¹ * B) 0 0 = (A.det)⁻¹ * M.det := by
+    rw [hMulEq, ← mul_assoc, inv_mul_cancel₀ hADetNe, one_mul]
+  have hS : (D - Bᴴ * A⁻¹ * B).PosDef :=
+    posDef_fin1 _ (by rw [hSEq]; exact mul_pos (inv_pos_of_starOrdered hADetPos) h3)
+  have hSubPD : (M.submatrix e e).PosDef := by
+    rw [hSub]
+    exact posDef_fromBlocks11 B D hA hS
+  simpa only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] using
+    hSubPD.submatrix e.symm.injective
+
+end MathlibBridges
+end Base
+end Vibe

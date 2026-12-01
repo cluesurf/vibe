@@ -46,7 +46,7 @@ export default experiment({
   title:
     "both structural redundancies of Chronoflux's withdrawn 2022 action verified numerically: the flow potential's field-equation term vanishes on every constrained configuration (below 1e-12, and never below 1e-4 off the constraint), and the non-minimal gauge factor is a constant the coupling absorbs (the on-shell field of a charge equals the rescaled-charge field to machine precision, while a constraint-violating flow makes it position-dependent), and the rebuilt 2026 action carries neither structure",
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

@@ -715,7 +715,7 @@ export default experiment({
   title:
     "vacuum pairs that live across beats, fail on one gate (the vacuum pair carries no fear): the pair move applied once per beat, alternately before and after the coin map, keeps W(F4) (0 failures over 1,152 coin maps on both collisions and 1,152 box automorphisms), charge conjugation, exact reversal, the motion reversal T = S R (0 failures; the one-phase schedule fails 6 of 6), CPT, charge, momentum and energy, the held color and every token's sign; its hot vacuum runs exactly as derived on sides 3 to 9 (period 6, each dock making, refusing and unmaking 12 pairs in turn), every vacuum pair streams two beats and meets its own partner again (7,776 partner and 7,776 cross meetings in 24 beats, 0 stray) where the palindrome's vacuum meets 0 times, and dock 0's pair meets 160 times in 480 beats; but it meets only its partner with net identity transport, so the love-fear kernel (I + (omega - 1) P, P on the correlated state sum_j |j, j>) cycles it through 3 wholes from an equal-digit start, leaves the other 6 basis starts untouched, and never makes a fear",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

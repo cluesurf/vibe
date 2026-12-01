@@ -94,7 +94,7 @@ export default experiment({
   code: 'E-CSM-0038',
   title: 'discreteness caps the curvature (finite, density-set)',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

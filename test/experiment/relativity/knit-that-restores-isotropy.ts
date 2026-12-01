@@ -200,7 +200,7 @@ export default experiment({
   title:
     "no schedule of the committed architecture can restore rotation symmetry, since only one non-central coin map (minus a reflection) leaves any of its beats invariant, so every glide group is abelian and reducible, as measured for the committed, color turn, momentum and round-robin knits; letting each line carry its own orientation and the swap run on an orbit of couples admits 24 irreducible glide groups of order 24, each of complex type with one invariant two-form of one handedness (chirality allowed beside isotropy), none with a CPT partner; the orbit knit built from one keeps reversal, charge and a periodic vacuum and its glide-averaged long-wave response is isotropic within the noise where the committed knit's is not, but it has no CPT and can couple at most 54 of the 66 line pairs, so isotropy by symmetry pulls against both CPT and the round robin",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -57,7 +57,7 @@ export default experiment({
   title:
     "what sets the U(1) coupling: on the husk the link sector gives alpha = 1 / (12 N D c) per vibe, the Coulomb coefficient 1 / (24 pi D) read off the D4 column Green's function (the husk coupling is the bulk one divided by the column depth D) and c = sqrt(2 kappa / 3) off the photon, so alpha^-1 = 12 D sqrt(4 pi K N / 3) / e^2 is a free function of the chosen K, N, charge e and box depth, 238,580 at the committed rule on the side-12 husk box, and nothing in the knit fixes it",
   category: 'method',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

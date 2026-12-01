@@ -473,7 +473,7 @@ export default experiment({
   title:
     "where the light's split comes from and what it does to one speed and to alpha, partial as derived: the split is fixed by the virial balance (link columns over plaquette columns, a Planck criterion, not a symmetry; 3/8 or 9/20 on the 3D husk, 3 on the ladder); exact one speed at a balanced split needs the balance to be 3 times a rational square, so on the husk the two cannot both hold under any count; the balance meets one speed as a limit of the register, the Pell splits missing it by 1/(2 q^2); alpha = sqrt(3 / (2 rho)) / (12 N) is free of kappa, so one speed leaves alpha unchanged, and no depth gives 137.036 at either split",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

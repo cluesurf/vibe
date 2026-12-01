@@ -97,7 +97,7 @@ export default experiment({
   title:
     'crystal is indistinguishable from foam inside, tree-like, unlike a flat lattice',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

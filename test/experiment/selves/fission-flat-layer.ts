@@ -286,7 +286,7 @@ export default experiment({
   title:
     'a self divides on the flat layer where the hyperbolic bulk cannot',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

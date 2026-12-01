@@ -139,7 +139,7 @@ export default experiment({
   title:
     'spontaneous emission into the flow light: in exact lattice QED on two husk squares, a STAND-IN atom meeting fresh plaquette registers (STAND-IN for the light leaving) decays toward its ground state and cools from the maximally mixed state only when the register has its plaquette step (memory, flow turned to angle between two reads); the record light (plaquette step off) is exactly unital, the mean-field rule keeps the atom pure, and short collisions follow the first-order (golden-rule) transfer',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

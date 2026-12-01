@@ -154,7 +154,7 @@ export default experiment({
   title:
     "Faraday induction is exactness on the photon sector: sixty leapfrog steps of the free Maxwell dynamics swing the plaquette flux by order one while the loop EMF equals minus the flux rate to fourteen decimals at every step, for a single plaquette and a three-by-three loop at two lattice sizes, and an electric field that is no potential's time derivative violates the loop law by the measured order-one circulation, so the homogeneous Maxwell pair (with E-FRC-0076) comes free with a potential-derived connection and only the sourced pair still needs the carrier",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

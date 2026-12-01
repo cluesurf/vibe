@@ -116,7 +116,7 @@ export default experiment({
   title:
     "explores whether a clock of the register pair's 1s-like and 2s-like levels, the contact well removed at a_B 7, ticks slower when it moves as relativity says",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

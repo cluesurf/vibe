@@ -24,7 +24,8 @@
 //   pnpm check:model-table --registry <path>       read the registry from another file (planted-failure tests)
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const MODEL_COUNT = 227
 
@@ -171,7 +172,7 @@ const CITE_TOKEN = /\bcite:([a-z0-9-]+)/g
 const BASE_TOKEN = /\bbase:([a-z_]+)/g
 const PART_FILE = /^models-(\d{3})-(\d{3})\.csv$/
 
-const root = process.cwd()
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const allowMissing = args.includes('--allow-missing')
 const dirFlag = args.indexOf('--dir')

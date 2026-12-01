@@ -224,7 +224,7 @@ export default experiment({
   title:
     "one Sigma(648) element per link: the rule of E-FRC-0144 with each link's grid move replaced by the full element of the classical color group, priced on Re Tr so the field feels the center, the grid move its quotient (a homomorphism with kernel exactly the 3 center elements), reversing exactly, conserving energy to the unit, love and fear, keeping Gauss's law and commuting with a frame change by all 648 elements, while identifying the link's center phase with E mod 3 would break Gauss's law under a center frame change",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

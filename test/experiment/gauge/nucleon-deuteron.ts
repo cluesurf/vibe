@@ -124,7 +124,7 @@ export default experiment({
   title:
     'no deuteron for color singlets (stand-ins for nucleons) of the paid-string rule: zero bound levels in energy by theorem, and two mesons in contact 1.01 times as often as an ideal gas of the same singlets at two fills (zero free energy within error), with saturation unreadable',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

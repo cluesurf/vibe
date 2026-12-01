@@ -186,7 +186,7 @@ export default experiment({
   title:
     'three independent measures confirm life is a rare, thin, threshold-gated tail of matter',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L3',
   paper: true,
   run() {

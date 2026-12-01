@@ -54,7 +54,7 @@ export default experiment({
   title:
     'a half-integer disclination is a persistent topological defect carrying the spinor minus sign',
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

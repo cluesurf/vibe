@@ -141,7 +141,7 @@ export default experiment({
   title:
     'three like-tone register holes (charge one, spin one half) bind at contact and the bound triple moves in every tested 3d direction, pass on the register rule (provisional): on the L = 4 torus the rule keeps a late contact share of 0.712 against 0.118 free, its bound line holds 0.565 of the contact start, and boosted to |K| = pi/4 along (1,0,0), (1,1,0), (1,1,1), (1,2,3) by a boundary twist its group velocity lies 0, 0, 0 and 4.0 degrees off the requested line with the bound weight kept (f 1.004 to 1.006); but it is heavy, with a band mass of 268 and a kinetic energy 0.8 percent of its binding gap, a massive bound state, which is all that E-FRC-0289 still allows',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

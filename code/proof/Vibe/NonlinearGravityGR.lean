@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Vibe.Base.D4Roots
 public import Vibe.HolographicCode
 public import Vibe.PlebanskiDarkFlux
 
@@ -104,30 +105,11 @@ namespace NonlinearGravityGR
 
 /-- Real Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def grDelta (μ ν : Fin 4) : ℝ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaR μ ν
 
 /-- Squared Euclidean norm `‖k‖² = ∑_a k_a²` on `Fin 4 → ℝ`. -/
 def grNormSq (k : Fin 4 → ℝ) : ℝ :=
   ∑ a : Fin 4, k a ^ 2
-
-private theorem gr_fin4_cases (P : Fin 4 → Prop)
-    (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (i : Fin 4) : P i := by
-  rcases i with ⟨v, hv⟩
-  match v, hv with
-  | 0, _ => exact h0
-  | 1, _ => exact h1
-  | 2, _ => exact h2
-  | 3, _ => exact h3
-  | n + 4, hv => exact absurd hv (Nat.not_lt.mpr (Nat.le_add_left 4 n))
-
-private theorem gr_sum_fin12 {M : Type} [AddCommMonoid M] (f : Fin 12 → M) :
-    (∑ i : Fin 12, f i) =
-      (f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩ + f ⟨3, by decide⟩ +
-       f ⟨4, by decide⟩ + f ⟨5, by decide⟩ + f ⟨6, by decide⟩ + f ⟨7, by decide⟩) +
-      (f ⟨8, by decide⟩ + f ⟨9, by decide⟩ + f ⟨10, by decide⟩ + f ⟨11, by decide⟩) := by
-  have h1 := Fin.sum_univ_add (a := 8) (b := 4) f
-  rw [h1, Fin.sum_univ_eight, Fin.sum_univ_four]
-  rfl
 
 /-! ## Section 1: Concrete 4D Regge Geometry, Schläfli Variation & Curved `S⁴(L)` Scaling -/
 
@@ -607,20 +589,7 @@ noncomputable def grMassOp (μ ν ρ σ : Fin 4) : ℝ :=
 
 /-- The 12 positive `D_4` root vectors `(±e_a ± e_b)` matching the local lattice scalar action. -/
 def grD4PosRoot (a : Fin 12) (μ : Fin 4) : ℝ :=
-  match a.val, μ.val with
-  | 0, 0 => 1  | 0, 1 => 1  | 0, _ => 0
-  | 1, 0 => 1  | 1, 1 => -1 | 1, _ => 0
-  | 2, 0 => 1  | 2, 2 => 1  | 2, _ => 0
-  | 3, 0 => 1  | 3, 2 => -1 | 3, _ => 0
-  | 4, 0 => 1  | 4, 3 => 1  | 4, _ => 0
-  | 5, 0 => 1  | 5, 3 => -1 | 5, _ => 0
-  | 6, 1 => 1  | 6, 2 => 1  | 6, _ => 0
-  | 7, 1 => 1  | 7, 2 => -1 | 7, _ => 0
-  | 8, 1 => 1  | 8, 3 => 1  | 8, _ => 0
-  | 9, 1 => 1  | 9, 3 => -1 | 9, _ => 0
-  | 10, 2 => 1 | 10, 3 => 1 | 10, _ => 0
-  | 11, 2 => 1 | 11, 3 => -1 | 11, _ => 0
-  | _, _ => 0
+  (Vibe.Base.D4.posRoot a μ : ℝ)
 
 /-- Exact local `D_4` metric link weight
  `w_a(M) = (1/4) r_aᵀ M r_a - (1/12) Tr(M)` reconstructing `M = √g g⁻¹` to all orders in `h`. -/
@@ -632,9 +601,9 @@ noncomputable def grD4LinkWeight (M : Fin 4 → Fin 4 → ℝ) (a : Fin 12) : �
 private theorem gr_sum_k_delta (k : Fin 4 → ℝ) (α : Fin 4) :
     (∑ μ : Fin 4, k μ * grDelta μ α) = k α := by
   rw [Finset.sum_eq_single α]
-  · simp [grDelta]
+  · simp [grDelta, Vibe.Base.D4.deltaR]
   · intro μ _ hNe
-    simp [grDelta, hNe]
+    simp [grDelta, Vibe.Base.D4.deltaR, hNe]
   · intro hMem
     exact absurd (Finset.mem_univ α) hMem
 
@@ -668,7 +637,7 @@ private theorem gr_tr_theta (k : Fin 4 → ℝ) (hk : grNormSq k ≠ 0) :
     unfold grTheta
     ring
   have h1 : (∑ μ : Fin 4, grDelta μ μ) = 4 := by
-    have hOne : ∀ μ : Fin 4, grDelta μ μ = 1 := fun μ => by simp [grDelta]
+    have hOne : ∀ μ : Fin 4, grDelta μ μ = 1 := fun μ => by simp [grDelta, Vibe.Base.D4.deltaR]
     simp only [hOne, Fin.sum_univ_four]
     norm_num
   have h2 : (∑ μ : Fin 4, k μ ^ 2 / grNormSq k) = 1 := by
@@ -692,9 +661,9 @@ private theorem gr_idem_theta (k : Fin 4 → ℝ) (hk : grNormSq k ≠ 0) (ρ σ
     ring
   have hFirst : (∑ μ : Fin 4, grDelta μ ρ * grTheta k μ σ) = grTheta k ρ σ := by
     rw [Finset.sum_eq_single ρ]
-    · simp [grDelta]
+    · simp [grDelta, Vibe.Base.D4.deltaR]
     · intro μ _ hNe
-      simp [grDelta, hNe]
+      simp [grDelta, Vibe.Base.D4.deltaR, hNe]
     · intro hMem
       exact absurd (Finset.mem_univ ρ) hMem
   rw [hSplit, hFirst, gr_sum_k_theta k hk σ]
@@ -738,227 +707,119 @@ private theorem gr_sum_add_shift {G : Type} [AddCommGroup G] [Fintype G]
         rw [sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero] }
   exact Fintype.sum_equiv e (fun p => f (p + s)) f (fun _ => rfl)
 
-private theorem gr_d4_weight_eval (a : Fin 12) (r0 r1 r2 r3 : ℝ)
-    (h0 : grD4PosRoot a 0 = r0) (h1 : grD4PosRoot a 1 = r1)
-    (h2 : grD4PosRoot a 2 = r2) (h3 : grD4PosRoot a 3 = r3)
-    (M : Fin 4 → Fin 4 → ℝ) :
-    grD4LinkWeight M a =
-      (1 / 4 : ℝ) *
-        (r0 * (r0 * M 0 0 + r1 * M 0 1 + r2 * M 0 2 + r3 * M 0 3) +
-         r1 * (r0 * M 1 0 + r1 * M 1 1 + r2 * M 1 2 + r3 * M 1 3) +
-         r2 * (r0 * M 2 0 + r1 * M 2 1 + r2 * M 2 2 + r3 * M 2 3) +
-         r3 * (r0 * M 3 0 + r1 * M 3 1 + r2 * M 3 2 + r3 * M 3 3)) -
-      (1 / 12 : ℝ) * (M 0 0 + M 1 1 + M 2 2 + M 3 3) := by
-  simp only [grD4LinkWeight, Fin.sum_univ_four, h0, h1, h2, h3]
-  ring
-
-private theorem gr_d4_sum_eval (g : Fin 12 → ℝ) (c : Fin 4)
-    (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 : ℝ)
-    (h0 : grD4PosRoot ⟨0, by decide⟩ c = v0)
-    (h1 : grD4PosRoot ⟨1, by decide⟩ c = v1)
-    (h2 : grD4PosRoot ⟨2, by decide⟩ c = v2)
-    (h3 : grD4PosRoot ⟨3, by decide⟩ c = v3)
-    (h4 : grD4PosRoot ⟨4, by decide⟩ c = v4)
-    (h5 : grD4PosRoot ⟨5, by decide⟩ c = v5)
-    (h6 : grD4PosRoot ⟨6, by decide⟩ c = v6)
-    (h7 : grD4PosRoot ⟨7, by decide⟩ c = v7)
-    (h8 : grD4PosRoot ⟨8, by decide⟩ c = v8)
-    (h9 : grD4PosRoot ⟨9, by decide⟩ c = v9)
-    (h10 : grD4PosRoot ⟨10, by decide⟩ c = v10)
-    (h11 : grD4PosRoot ⟨11, by decide⟩ c = v11) :
-    (∑ a : Fin 12, g a * grD4PosRoot a c) =
-      (g ⟨0, by decide⟩ * v0 + g ⟨1, by decide⟩ * v1 +
-       g ⟨2, by decide⟩ * v2 + g ⟨3, by decide⟩ * v3 +
-       g ⟨4, by decide⟩ * v4 + g ⟨5, by decide⟩ * v5 +
-       g ⟨6, by decide⟩ * v6 + g ⟨7, by decide⟩ * v7) +
-      (g ⟨8, by decide⟩ * v8 + g ⟨9, by decide⟩ * v9 +
-       g ⟨10, by decide⟩ * v10 + g ⟨11, by decide⟩ * v11) := by
-  rw [gr_sum_fin12, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
-
-private theorem gr_d4_sum_col0 (g : Fin 12 → ℝ) :
-    (∑ a : Fin 12, g a * grD4PosRoot a 0) =
-      g ⟨0, by decide⟩ + g ⟨1, by decide⟩ + g ⟨2, by decide⟩ +
-      g ⟨3, by decide⟩ + g ⟨4, by decide⟩ + g ⟨5, by decide⟩ := by
-  rw [gr_d4_sum_eval g 0 1 1 1 1 1 1 0 0 0 0 0 0 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
-  ring
-
-private theorem gr_d4_sum_col1 (g : Fin 12 → ℝ) :
-    (∑ a : Fin 12, g a * grD4PosRoot a 1) =
-      g ⟨0, by decide⟩ - g ⟨1, by decide⟩ + g ⟨6, by decide⟩ +
-      g ⟨7, by decide⟩ + g ⟨8, by decide⟩ + g ⟨9, by decide⟩ := by
-  rw [gr_d4_sum_eval g 1 1 (-1) 0 0 0 0 1 1 1 1 0 0 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
-  ring
-
-private theorem gr_d4_sum_col2 (g : Fin 12 → ℝ) :
-    (∑ a : Fin 12, g a * grD4PosRoot a 2) =
-      g ⟨2, by decide⟩ - g ⟨3, by decide⟩ + g ⟨6, by decide⟩ -
-      g ⟨7, by decide⟩ + g ⟨10, by decide⟩ + g ⟨11, by decide⟩ := by
-  rw [gr_d4_sum_eval g 2 0 0 1 (-1) 0 0 1 (-1) 0 0 1 1 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
-  ring
-
-private theorem gr_d4_sum_col3 (g : Fin 12 → ℝ) :
-    (∑ a : Fin 12, g a * grD4PosRoot a 3) =
-      g ⟨4, by decide⟩ - g ⟨5, by decide⟩ + g ⟨8, by decide⟩ -
-      g ⟨9, by decide⟩ + g ⟨10, by decide⟩ - g ⟨11, by decide⟩ := by
-  rw [gr_d4_sum_eval g 3 0 0 0 0 1 (-1) 0 0 1 (-1) 1 (-1) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl]
-  ring
-
 private theorem gr_d4_metric_reconstruction (M : Fin 4 → Fin 4 → ℝ)
     (hSym : ∀ p q, M p q = M q p) (μ ν : Fin 4) :
     (∑ a : Fin 12, grD4LinkWeight M a * grD4PosRoot a μ * grD4PosRoot a ν) = M μ ν := by
-  have h10 := hSym 1 0
-  have h20 := hSym 2 0
-  have h30 := hSym 3 0
-  have h21 := hSym 2 1
-  have h31 := hSym 3 1
-  have h32 := hSym 3 2
-  have w0 := gr_d4_weight_eval ⟨0, by decide⟩ 1 1 0 0 rfl rfl rfl rfl M
-  have w1 := gr_d4_weight_eval ⟨1, by decide⟩ 1 (-1) 0 0 rfl rfl rfl rfl M
-  have w2 := gr_d4_weight_eval ⟨2, by decide⟩ 1 0 1 0 rfl rfl rfl rfl M
-  have w3 := gr_d4_weight_eval ⟨3, by decide⟩ 1 0 (-1) 0 rfl rfl rfl rfl M
-  have w4 := gr_d4_weight_eval ⟨4, by decide⟩ 1 0 0 1 rfl rfl rfl rfl M
-  have w5 := gr_d4_weight_eval ⟨5, by decide⟩ 1 0 0 (-1) rfl rfl rfl rfl M
-  have w6 := gr_d4_weight_eval ⟨6, by decide⟩ 0 1 1 0 rfl rfl rfl rfl M
-  have w7 := gr_d4_weight_eval ⟨7, by decide⟩ 0 1 (-1) 0 rfl rfl rfl rfl M
-  have w8 := gr_d4_weight_eval ⟨8, by decide⟩ 0 1 0 1 rfl rfl rfl rfl M
-  have w9 := gr_d4_weight_eval ⟨9, by decide⟩ 0 1 0 (-1) rfl rfl rfl rfl M
-  have w10 := gr_d4_weight_eval ⟨10, by decide⟩ 0 0 1 1 rfl rfl rfl rfl M
-  have w11 := gr_d4_weight_eval ⟨11, by decide⟩ 0 0 1 (-1) rfl rfl rfl rfl M
-  refine gr_fin4_cases (fun ν' =>
-      (∑ a : Fin 12, grD4LinkWeight M a * grD4PosRoot a μ * grD4PosRoot a ν') = M μ ν')
-    ?_ ?_ ?_ ?_ ν
-  · rw [gr_d4_sum_col0 (fun a => grD4LinkWeight M a * grD4PosRoot a μ)]
-    refine gr_fin4_cases (fun μ' =>
-        grD4LinkWeight M ⟨0, by decide⟩ * grD4PosRoot ⟨0, by decide⟩ μ' +
-        grD4LinkWeight M ⟨1, by decide⟩ * grD4PosRoot ⟨1, by decide⟩ μ' +
-        grD4LinkWeight M ⟨2, by decide⟩ * grD4PosRoot ⟨2, by decide⟩ μ' +
-        grD4LinkWeight M ⟨3, by decide⟩ * grD4PosRoot ⟨3, by decide⟩ μ' +
-        grD4LinkWeight M ⟨4, by decide⟩ * grD4PosRoot ⟨4, by decide⟩ μ' +
-        grD4LinkWeight M ⟨5, by decide⟩ * grD4PosRoot ⟨5, by decide⟩ μ' = M μ' 0)
-      ?_ ?_ ?_ ?_ μ
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨2, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨4, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 0 = 1 from rfl, w0, w1, w2, w3, w4, w5]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 1 = -1 from rfl,
-          show grD4PosRoot ⟨2, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨4, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 1 = 0 from rfl, w0, w1, h10]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨2, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 2 = -1 from rfl,
-          show grD4PosRoot ⟨4, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 2 = 0 from rfl, w2, w3, h20]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨2, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨4, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 3 = -1 from rfl, w4, w5, h30]; ring
-  · rw [gr_d4_sum_col1 (fun a => grD4LinkWeight M a * grD4PosRoot a μ)]
-    refine gr_fin4_cases (fun μ' =>
-        grD4LinkWeight M ⟨0, by decide⟩ * grD4PosRoot ⟨0, by decide⟩ μ' -
-        grD4LinkWeight M ⟨1, by decide⟩ * grD4PosRoot ⟨1, by decide⟩ μ' +
-        grD4LinkWeight M ⟨6, by decide⟩ * grD4PosRoot ⟨6, by decide⟩ μ' +
-        grD4LinkWeight M ⟨7, by decide⟩ * grD4PosRoot ⟨7, by decide⟩ μ' +
-        grD4LinkWeight M ⟨8, by decide⟩ * grD4PosRoot ⟨8, by decide⟩ μ' +
-        grD4LinkWeight M ⟨9, by decide⟩ * grD4PosRoot ⟨9, by decide⟩ μ' = M μ' 1)
-      ?_ ?_ ?_ ?_ μ
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 0 = 0 from rfl, w0, w1, h10]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 1 = -1 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 1 = 1 from rfl, w0, w1, w6, w7, w8, w9]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 2 = -1 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 2 = 0 from rfl, w6, w7, h21]; ring
-    · rw [show grD4PosRoot ⟨0, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨1, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 3 = -1 from rfl, w8, w9, h31]; ring
-  · rw [gr_d4_sum_col2 (fun a => grD4LinkWeight M a * grD4PosRoot a μ)]
-    refine gr_fin4_cases (fun μ' =>
-        grD4LinkWeight M ⟨2, by decide⟩ * grD4PosRoot ⟨2, by decide⟩ μ' -
-        grD4LinkWeight M ⟨3, by decide⟩ * grD4PosRoot ⟨3, by decide⟩ μ' +
-        grD4LinkWeight M ⟨6, by decide⟩ * grD4PosRoot ⟨6, by decide⟩ μ' -
-        grD4LinkWeight M ⟨7, by decide⟩ * grD4PosRoot ⟨7, by decide⟩ μ' +
-        grD4LinkWeight M ⟨10, by decide⟩ * grD4PosRoot ⟨10, by decide⟩ μ' +
-        grD4LinkWeight M ⟨11, by decide⟩ * grD4PosRoot ⟨11, by decide⟩ μ' = M μ' 2)
-      ?_ ?_ ?_ ?_ μ
-    · rw [show grD4PosRoot ⟨2, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 0 = 0 from rfl, w2, w3, h20]; ring
-    · rw [show grD4PosRoot ⟨2, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 1 = 0 from rfl, w6, w7, h21]; ring
-    · rw [show grD4PosRoot ⟨2, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 2 = -1 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 2 = -1 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 2 = 1 from rfl, w2, w3, w6, w7, w10, w11]; ring
-    · rw [show grD4PosRoot ⟨2, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨3, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨6, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨7, by decide⟩ 3 = 0 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 3 = -1 from rfl, w10, w11, h32]; ring
-  · rw [gr_d4_sum_col3 (fun a => grD4LinkWeight M a * grD4PosRoot a μ)]
-    refine gr_fin4_cases (fun μ' =>
-        grD4LinkWeight M ⟨4, by decide⟩ * grD4PosRoot ⟨4, by decide⟩ μ' -
-        grD4LinkWeight M ⟨5, by decide⟩ * grD4PosRoot ⟨5, by decide⟩ μ' +
-        grD4LinkWeight M ⟨8, by decide⟩ * grD4PosRoot ⟨8, by decide⟩ μ' -
-        grD4LinkWeight M ⟨9, by decide⟩ * grD4PosRoot ⟨9, by decide⟩ μ' +
-        grD4LinkWeight M ⟨10, by decide⟩ * grD4PosRoot ⟨10, by decide⟩ μ' -
-        grD4LinkWeight M ⟨11, by decide⟩ * grD4PosRoot ⟨11, by decide⟩ μ' = M μ' 3)
-      ?_ ?_ ?_ ?_ μ
-    · rw [show grD4PosRoot ⟨4, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 0 = 1 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 0 = 0 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 0 = 0 from rfl, w4, w5, h30]; ring
-    · rw [show grD4PosRoot ⟨4, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 1 = 1 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 1 = 0 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 1 = 0 from rfl, w8, w9, h31]; ring
-    · rw [show grD4PosRoot ⟨4, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 2 = 0 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 2 = 1 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 2 = 1 from rfl, w10, w11, h32]; ring
-    · rw [show grD4PosRoot ⟨4, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨5, by decide⟩ 3 = -1 from rfl,
-          show grD4PosRoot ⟨8, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨9, by decide⟩ 3 = -1 from rfl,
-          show grD4PosRoot ⟨10, by decide⟩ 3 = 1 from rfl,
-          show grD4PosRoot ⟨11, by decide⟩ 3 = -1 from rfl, w4, w5, w8, w9, w10, w11]; ring
+  have hMom2 :
+      (∑ a : Fin 12, grD4PosRoot a μ * grD4PosRoot a ν) = 6 * grDelta μ ν := by
+    have hCast := congrArg (Int.cast : ℤ → ℝ) (Vibe.Base.D4.posRoot_moment2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, Vibe.Base.D4.deltaZ_cast] at hCast
+    exact hCast
+  have hMom4 : ∀ p q : Fin 4,
+      (∑ a : Fin 12, grD4PosRoot a p * grD4PosRoot a q * grD4PosRoot a μ * grD4PosRoot a ν) =
+        2 * (grDelta p q * grDelta μ ν +
+             grDelta p μ * grDelta q ν +
+             grDelta p ν * grDelta q μ) := by
+    intro p q
+    have hCast := congrArg (Int.cast : ℤ → ℝ) (Vibe.Base.D4.posRoot_moment4 p q μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_ofNat,
+      Vibe.Base.D4.deltaZ_cast] at hCast
+    exact hCast
+  have hSplit :
+      (∑ a : Fin 12, grD4LinkWeight M a * grD4PosRoot a μ * grD4PosRoot a ν) =
+        (1 / 4 : ℝ) * (∑ p : Fin 4, ∑ q : Fin 4,
+          (∑ a : Fin 12, grD4PosRoot a p * grD4PosRoot a q * grD4PosRoot a μ * grD4PosRoot a ν) *
+            M p q) -
+        (1 / 12 : ℝ) * (∑ p : Fin 4, M p p) *
+          (∑ a : Fin 12, grD4PosRoot a μ * grD4PosRoot a ν) := by
+    have hTerm : ∀ a : Fin 12,
+        grD4LinkWeight M a * grD4PosRoot a μ * grD4PosRoot a ν =
+          (1 / 4 : ℝ) * (∑ p : Fin 4, ∑ q : Fin 4,
+            (grD4PosRoot a p * grD4PosRoot a q * grD4PosRoot a μ * grD4PosRoot a ν) * M p q) -
+          ((1 / 12 : ℝ) * (∑ p : Fin 4, M p p)) * (grD4PosRoot a μ * grD4PosRoot a ν) := by
+      intro a
+      unfold grD4LinkWeight
+      have hPull :
+          ((1 / 4 : ℝ) * (∑ p : Fin 4, ∑ q : Fin 4, grD4PosRoot a p * grD4PosRoot a q * M p q)) *
+              grD4PosRoot a μ * grD4PosRoot a ν =
+            (1 / 4 : ℝ) * (∑ p : Fin 4, ∑ q : Fin 4,
+              (grD4PosRoot a p * grD4PosRoot a q * grD4PosRoot a μ * grD4PosRoot a ν) * M p q) := by
+        have hAssoc :
+            ((1 / 4 : ℝ) * (∑ p : Fin 4, ∑ q : Fin 4, grD4PosRoot a p * grD4PosRoot a q * M p q)) *
+                grD4PosRoot a μ * grD4PosRoot a ν =
+              (1 / 4 : ℝ) * ((∑ p : Fin 4, ∑ q : Fin 4, grD4PosRoot a p * grD4PosRoot a q * M p q) *
+                (grD4PosRoot a μ * grD4PosRoot a ν)) := by ring
+        rw [hAssoc]
+        congr 1
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun q _ => by ring
+      rw [sub_mul, sub_mul, hPull]
+      ring
+    simp_rw [hTerm]
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    congr 1
+    congr 1
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [Finset.sum_mul]
+  have hT1 :
+      (∑ p : Fin 4, ∑ q : Fin 4, (grDelta p q * grDelta μ ν) * M p q) =
+        (∑ p : Fin 4, M p p) * grDelta μ ν := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [Finset.sum_eq_single p]
+    · rw [show grDelta p p = 1 by simp [grDelta, Vibe.Base.D4.deltaR]]
+      ring
+    · intro q _ hNe
+      rw [show grDelta p q = 0 by simp [grDelta, Vibe.Base.D4.deltaR, hNe.symm]]
+      ring
+    · intro hMem
+      exact absurd (Finset.mem_univ p) hMem
+  have hPair : ∀ α β : Fin 4,
+      (∑ p : Fin 4, ∑ q : Fin 4, (grDelta p α * grDelta q β) * M p q) = M α β := by
+    intro α β
+    rw [Finset.sum_eq_single α]
+    · rw [Finset.sum_eq_single β]
+      · rw [show grDelta α α = 1 by simp [grDelta, Vibe.Base.D4.deltaR],
+            show grDelta β β = 1 by simp [grDelta, Vibe.Base.D4.deltaR]]
+        ring
+      · intro q _ hNe
+        rw [show grDelta q β = 0 by simp [grDelta, Vibe.Base.D4.deltaR, hNe]]
+        ring
+      · intro hMem
+        exact absurd (Finset.mem_univ β) hMem
+    · intro p _ hNe
+      refine Finset.sum_eq_zero fun q _ => ?_
+      rw [show grDelta p α = 0 by simp [grDelta, Vibe.Base.D4.deltaR, hNe]]
+      ring
+    · intro hMem
+      exact absurd (Finset.mem_univ α) hMem
+  have hCombine :
+      (∑ p : Fin 4, ∑ q : Fin 4,
+        (2 * (grDelta p q * grDelta μ ν +
+              grDelta p μ * grDelta q ν +
+              grDelta p ν * grDelta q μ)) * M p q) =
+      2 * ((∑ p : Fin 4, ∑ q : Fin 4, (grDelta p q * grDelta μ ν) * M p q) +
+           (∑ p : Fin 4, ∑ q : Fin 4, (grDelta p μ * grDelta q ν) * M p q) +
+           (∑ p : Fin 4, ∑ q : Fin 4, (grDelta p ν * grDelta q μ) * M p q)) := by
+    have hDist : ∀ p q : Fin 4,
+        (2 * (grDelta p q * grDelta μ ν +
+              grDelta p μ * grDelta q ν +
+              grDelta p ν * grDelta q μ)) * M p q =
+        2 * ((grDelta p q * grDelta μ ν) * M p q +
+             (grDelta p μ * grDelta q ν) * M p q +
+             (grDelta p ν * grDelta q μ) * M p q) := by
+      intro p q
+      ring
+    simp_rw [hDist, ← Finset.mul_sum, Finset.sum_add_distrib]
+  rw [hSplit, hMom2]
+  simp_rw [hMom4]
+  rw [hCombine, hT1, hPair μ ν, hPair ν μ, hSym ν μ]
+  ring
 
 /-- Headline 3: Exact 1-loop graviton Ward structure, periodic 4D lattice momentum-shift
  cancellation, exact all-orders local `D_4` metric reconstruction, and Symanzik kernel positivity.
@@ -1040,7 +901,7 @@ theorem thm_gr_one_loop_ward_mass_protection :
       have hMassVal : (∑ μ : Fin 4, k0 μ * grMassOp μ 0 1 1) = -1 := by
         rw [Finset.sum_eq_single (0 : Fin 4)]
         · have h01 : (0 : Fin 4) ≠ (1 : Fin 4) := by decide
-          simp [k0, grMassOp, grDelta, h01]
+          simp [k0, grMassOp, grDelta, Vibe.Base.D4.deltaR, h01]
         · intro μ _ hNe
           simp [k0, hNe]
         · intro hMem

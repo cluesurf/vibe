@@ -116,7 +116,7 @@ export default experiment({
   title:
     "vibe's substrate closes Herbert's consistency matrix: one committed assignment passes conservation, reversibility, isotropy, and continuity at once, while perturbing either shared lever breaks a whole cluster",
   category: 'method',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: true,
   run() {

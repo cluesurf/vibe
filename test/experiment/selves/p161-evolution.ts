@@ -191,7 +191,7 @@ export default experiment({
   title:
     'selection raises fitness, drift does not, and the population re-adapts to a new environment',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

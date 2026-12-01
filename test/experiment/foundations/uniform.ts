@@ -18,7 +18,7 @@ export default experiment({
   title:
     'the uniform-measure sampler reproduces the exact manifold fraction at small size',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

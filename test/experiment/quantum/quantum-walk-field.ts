@@ -103,7 +103,7 @@ export default experiment({
   title:
     'the unitary completion is relativistic and reflection-positive',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

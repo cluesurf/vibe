@@ -175,7 +175,7 @@ export default experiment({
   title:
     'the wall launches a carrier the bulk cannot host: a defect poked onto the one-beat clock wall propagates unidirectionally into the elder domain at one column per three beats (one hop per vacuum period, the clock paces the transport), stays thin (support at most thirteen while crossing eleven columns), recoheres to exactly root three at the new phase 90 degrees at least five times before wrapping, repeats at a second position along the wall, and the identical poke in the bulk stays pinned within its line neighbourhood (support never above two), so slow coherent phase-carrying transport exists at clock walls with no base or knit change',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

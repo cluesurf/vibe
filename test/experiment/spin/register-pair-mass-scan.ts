@@ -202,7 +202,7 @@ export default experiment({
   title:
     "explores whether the light register pair's remaining excess inertia scales as its internal speed: the member's mass varied at fixed a_B 8 with the contact well removed: fail, the remainder 0.533, 0.143, 0.191 at m 0.284, 0.427, 0.474 is not one power of the speed",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

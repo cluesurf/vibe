@@ -309,7 +309,7 @@ export default experiment({
   title:
     'the candidate knit keeps the isotropic husk law with its store places, partial (the charge fit straddles the rounding floor): the 648 one-body indices split into a 72-index singlet that carries every husk scalar for any link field, whose exact linearization (unmake allowed where two uniform points agree, 1/9) matches the full collision with tokens and places to 0.009, commutes with all 1,152 coin maps and keeps exactly charge, energy and momentum; husk trace 3.96, sound 4.00, shear 1.96, charge k^4 to three digits over the resolved rungs (five-rung fit 3.29 +- 0.37); the veto lowers the charge diffusion from 0.602 to 0.468, the shear rate from 1.249 to 0.931 and the sound from 0.408 to 0.342',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

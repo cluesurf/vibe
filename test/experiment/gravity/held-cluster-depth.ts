@@ -111,7 +111,7 @@ export default experiment({
   title:
     "the working vacuum's rule does not hold E-SPN-0093's cluster, so its energy sources a line's depth and not a lump's, fail on D1: averaged over 64 beats the cluster's 3 units lie 0.16 to 0.25 on every column of its husk line (the rule's expected energy excess equals the ring form's love density to 4e-16, the vacuum untouched), and E-GRV-0090's static field of that source reads 0.37 to 0.90 of the same-energy point lump's at r = 1 .. 6, k 0.0151 against 0.0324; the stand-in's own held packet gives the lump's 1/r (0.95 to 1.00 at r = 2 .. 6, k 0.0307, core 2), so the chain holds where the source holds; the core gate passes only vacuously (the source fills the ring)",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

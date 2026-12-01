@@ -122,7 +122,7 @@ export default experiment({
   title:
     'intelligence level 6, slice 1: whether the selection step of an improve loop runs as mesh dynamics with the evaluator outside; a census over all 56 quiet pair-rule cells on the line of layouts that route the better candidate\'s content to a read cell from two separately written scores, with the one-score lemma, the pinned-content lemma for T0, T3, T4 and T5, a two-level positive control and an independent replay',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

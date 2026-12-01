@@ -126,7 +126,7 @@ export default experiment({
   title:
     'the bare committed rule does not navigate: a structured body beside a charge-rich resource shows no consistent centroid drift toward it in either orientation, while the selves-layer valence machinery (the declared added lean) shows a large approach differential, so goal-directed movement is not base-emergent and lives at the emergent selves layer',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

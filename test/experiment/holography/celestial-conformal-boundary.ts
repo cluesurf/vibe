@@ -45,7 +45,7 @@ export default experiment({
   title:
     'the substrate isometries act conformally on the ideal boundary, the discrete seed of the celestial sphere',
   category: 'holography',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

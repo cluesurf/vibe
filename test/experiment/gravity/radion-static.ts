@@ -90,7 +90,7 @@ export default experiment({
   title:
     "an even-spin depth field makes like sources attract with positive wave energy, fail on S3's tolerance only: the husk column's depth given its own integer wave rule (a STAND-IN, added by hand; phi carried in three levels as the shaped light carries its remainder, kappa = 2 / (9 (2D + 1)) so its waves run at the light's c(D)) has static pair energy W(r) = 0.1266 .. 0.1587 at r = 1 .. 7 on the side-16 husk, rising with r (like sources attract, the sign derived from the source entering the energy linearly, not put in), equal to the torus Green's to 1.3e-10 and fitting k = 0.04182 against sa sb / (24 D) = 0.04167, where the vector even field of E-GRV-0074 gives exactly minus it and repels; love and fear source it identically (by construction); kappa lambda_max = 0.2155 < 4 so the wave energy is positive, a free bump keeps it to 2.0e-7 and every run reverses bit for bit, but a standing lump's energy wanders by 1.9e-5 of its static energy against a gate of 1e-6 (not heating: both signs; one level climbs 34 fold of it; the wander falls by about Q = 297 per level, 9.2e-8 at four)",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

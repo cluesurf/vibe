@@ -329,7 +329,7 @@ export default experiment({
   code: 'E-FRC-0301',
   title: 'explores whether the centre field cf0 could stop a lone third for ever, or only slows it, from its Bloch band velocities',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

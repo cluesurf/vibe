@@ -162,7 +162,7 @@ export default experiment({
   title:
     'the lattice dynamics count 8 gluons, 3 colors and the three-quark invariant of SU(3), against 3 and 1 fields and no invariant for SU(2) and U(1)',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

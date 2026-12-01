@@ -251,7 +251,7 @@ export default experiment({
   title:
     "Zeno with the rule's own readings, a stream of closed fears at spacing k on the lone vibe's line, partial: the stream reads the vibe (up to 121 environments, purity down to 0.05) while a like stream leaves it unread at every k, but it does not follow the ideal law (slot-state survival over 24 beats 0.00, 0.26, 0.37, 0.34, 0.39, 0.33 for k = 1, 2, 3, 4, 6, 12 against 0, 0, 1, 0.0002, 1, 1) and gives no Zeno regime in the state on rings of 12 and 16 (mean fidelity 0.003 to 0.258, all below the free 0.5 and the like stream); a fear on every dock holds the vibe in a store at its dock (stay chance 1 for 12 beats on ring 12, 16 on ring 16), a freeze by trapping, and the stay chance falls with k on ring 16 (1.000, 0.137, 0.128, 0.115, 0.111, free 0.099) but not on ring 12",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

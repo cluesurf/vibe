@@ -236,7 +236,7 @@ export default experiment({
   title:
     "a color-local rule passes every acceptance gate of the committed rule, dressing included: the color turn weave, the hop-free table with a different turn of the couples and swap order, keeps reversal, charge, CPT, the vacuum's period, fewer line-graph components, superposition and sheet-quantized walls, and a lone love and a lone fear dress no more than under the committed rule in every period at sides 7, 9 and 11, with color exact cell by cell",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

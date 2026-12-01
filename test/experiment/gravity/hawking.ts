@@ -148,7 +148,7 @@ export default experiment({
   title:
     'thermal spectrum derived from the Unruh response, T = kappa/2pi, Page curve turns over',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

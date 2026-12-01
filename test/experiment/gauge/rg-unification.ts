@@ -67,7 +67,7 @@ export default experiment({
   title:
     'running the measured couplings up unifies in the MSSM but misses in the bare Standard Model',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

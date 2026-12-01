@@ -182,7 +182,7 @@ export default experiment({
   title:
     'the fear beat is the magic gate: both its forms are outside the two-qutrit Clifford group; the singlet phase a love and a fear feel is Clifford-equivalent to diag(omega, 1, ..., 1), a controlled-controlled phase at level 4 of the Clifford hierarchy; the swap phase two like vibes feel is Clifford-equivalent to no diagonal gate, its omega-eigenspace carrying nine fears; and each, with Sigma(648) on each role, generates all of su(9)',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

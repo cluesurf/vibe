@@ -161,7 +161,7 @@ export default experiment({
   title:
     "the committed rule breaks the particle momentum in exactly two places, the hop of a lone tone on a wire (a reversal, 2 roots per act, 96 percent of the broken momentum on a dense state) and the palindromic exchange (a turn of a lone tone between the couple's lines), while the create, flip and annihilate of the pair clock move no particle momentum and all of the charge current; no residue of either momentum survives (the Smith form of every possible change leaves only charge parity), and removing the hop leaves one exact line invariant, the sum of the twelve line momenta",
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

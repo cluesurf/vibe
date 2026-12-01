@@ -163,7 +163,7 @@ export default experiment({
   title:
     "plaquette stores (two lines of one frame stored as one unit) are a reversible, covariant, lawful rule whose vacuum is the working vacuum relabeled, pass on the fixed gates but not the joining the change was for: exact reversal on 5 of 5 starts over 96 beats, charge, count and every dock's momentum kept across the collision, C, and 0 of 28,410 distinct unit docks x 1,152 coin maps off; the vacuum keeps its 12-beat cycle on the keep, Born and exchange paths with 4,608 units made and released a period, and read as their two line stores it is the line vacuum on 96 of 96 beats; a lone love or fear has the line rule's wake bit for bit (15); V4 holds only because two lone vibes in one dock take the pass contact's K across lines, which the line rule does too (tone broken on 40 lines for a 6+8 pair against 12, all 6,144 for 8 pairs under both): an involutive store gives each vibe back to the slot it took it from, so units add timing (the pair's wake 241 against 59), never a new line",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

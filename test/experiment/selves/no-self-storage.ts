@@ -192,7 +192,7 @@ export default experiment({
   title:
     'lossless self-record needs the whole, lossy regress converges, no infinite mirror',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

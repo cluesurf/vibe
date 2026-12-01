@@ -194,7 +194,7 @@ export default experiment({
   title:
     "warping the bulk's clock with its scale leaves the static pull exactly as it was, so the short-range correction keeps hyperbolic 4-space's shape and not Randall-Sundrum II's, fail on W3RS as derived: a static field has no rate, so it solves the link weights' Laplacian whatever divides the rate, and the warped stack's force equals the one-clock stack's to 5.0e-5 and the linear solve's to 1.2e-4; exact and bounded (Gauss 0 off, no line off the husk, curl 0, 0 wraps, every remainder in its window, reversal bit for bit); k is 0.549 of the husk alone's against the prediction's 0.566 (2.9 percent, gate 3); the correction is positive, 0.34 and 0.15 at r = 4 and 8 (within 24 percent of the prediction), log slope 1.16 against RS's 1.87 and 0.27 to 0.54 of RS's size; RS's shape needs the lapse inside the link weights as well (theory: slope 1.51)",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

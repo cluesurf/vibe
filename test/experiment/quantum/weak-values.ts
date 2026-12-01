@@ -130,7 +130,7 @@ export default experiment({
   title:
     "weak values on the rule, partial: the lone vibe's two histories to one end at beat 3 have shares -1/2 and 3/2 on 17 of 17 starts, outside [0, 1]; on the rule's gates a two-coin interferometer has (Pi_L)_w = 3/2 and non-real weak values -w, 1 + w; a pointer love present on the arm with amplitude k^n reads, post-selected, 9/13 at full strength, then 36/25, 144/73 ... -> |(Pi_L)_w|^2 = 9/4 > 1 exchanges per unit as n grows, while disturbing the love's statistics by 9/4 4^-n; unconditioned it reads the arm probability 3/4 and with the arms dephased at most 9/10; the schedule arranged",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

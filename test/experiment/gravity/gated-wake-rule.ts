@@ -84,7 +84,7 @@ export default experiment({
   title:
     "growth never enters the husk dynamics, and the simplest occupancy-gated wake keeps every law where occupancy is uniform, pass: the adopted knit's stream is a permutation of the closed box (side 16, 3 starts) and runs a crowd 12 beats forward and back to the bit, so no beat reads a dock's birth; the knit cannot run unchanged on a growing region, whose edge has 24, 360, 1560, 4200, 8856, 16104, 26520, 40680 slots taking from unborn docks at beats 0 to 7; the rule (a born dock opens onto its unborn neighbors 1 + max(0, E - 32) beats after its birth) equals the plain wake on the vacuum (dock energy at most 24), runs at exactly 17 beats a shell at full occupancy, gives the same birth at every dock for a crowd and its charge flip, and delays births in and near a crowd by up to 17 beats; growth happens only at the open edge and the knit beats every born dock alike, so the gate can shift a dock's birth and cannot change its clock rate",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

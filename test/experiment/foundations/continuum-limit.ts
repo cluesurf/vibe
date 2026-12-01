@@ -73,7 +73,7 @@ export default experiment({
   title:
     'the dimension estimate agrees with the continuum value at all N',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

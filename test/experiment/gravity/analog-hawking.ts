@@ -128,7 +128,7 @@ export default experiment({
   title:
     'ray redshift gives surface gravity, detector thermal at T_H = kappa/2pi',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

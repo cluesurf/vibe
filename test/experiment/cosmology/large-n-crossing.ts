@@ -181,7 +181,7 @@ export default experiment({
   code: 'E-CSM-0030',
   title: 'cluster move traverses heights, single-pair stuck',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

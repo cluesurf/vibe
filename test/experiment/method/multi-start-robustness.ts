@@ -161,7 +161,7 @@ export default experiment({
   title:
     'verdicts over a family of link starts: the eight experiments the integer start flipped, rerun unedited over 17 deterministic starts (16 phases of the integer Weyl start and the retired golden start, rebuilt exactly), with per-gate pass fractions, the paired comparison of each adopted rule against its base on the same start, and a planted control',
   category: 'method',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

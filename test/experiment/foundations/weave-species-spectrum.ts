@@ -40,7 +40,7 @@ export default experiment({
   title:
     'the exhaustive single-excitation census of the committed rule is a clean three-band spectrum: ten ballistic matter directions at support one and exactly one D4 step per beat (speed root two, the light cone), ten clock-wire breathers whose whole difference field recurs with exact period six (a massive particle at rest, oscillating at twice the vacuum clock frequency), and the swap couple as the interacting band, two clean directions and two chirally placed radiating ones whose linear wake stays entirely inside the swap couple with zero leakage into any free sector',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

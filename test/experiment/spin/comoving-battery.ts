@@ -1309,7 +1309,7 @@ export default experiment({
   title:
     "the comoving fear beat through E-FRC-0159's battery on the combined knit, gate for gate, fail at the default integer link start (E-MTH-0027) on its frame control alone, and pass on 11 of 17 starts of E-MTH-0028's family: 0 of 42 quantum gates fail and 0 change verdict against the model's beat on H, HF and HFL (CHSH 2.55 on all three at the default start); each of the 6 failing starts is one where the vacuum pair makes no fear and the frame control (the swap phase at love-fear meetings) reads 0 in both paired columns, uninformative rather than a failure; paired on the same start, the comoving beat adds a quantum-gate failure against the fear-off column on 0 of 17 and against the fixed-frame beat on 0 of 17, and gains CHSH above 2 on HF and HFL at 4; the classical layer takes no kernel (Gauss's law on 3,888 of 3,888 dock-beats), and the fermion number is kept at 831 of 831 meetings where the model's beat breaks it at 197",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -140,7 +140,7 @@ export default experiment({
   title:
     'the dark matter candidate measured structurally: the one-beat clock wall is exactly one slot per boundary cell at every sampled beat, confined within two columns of the boundary, breathing with exact period six between two pinned configurations (persistent localized energy neither vacuum accounts for), the traveller crosses the same wall class with support exactly one and no phase change through the whole crossing window (transparent to matter per crossing, the delayed-wake caveat of E-FND-0096 cited), while the two-beat wall invades its neighbour (a detector, not dark) and the three-beat offset makes no wall at all, so the model holds a persistent energy-bearing matter-transparent object class with only its coupling into the emergent potential (rotation curves, lensing mass) still unmeasured',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

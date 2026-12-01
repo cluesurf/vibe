@@ -56,7 +56,7 @@ export default experiment({
   title:
     "the linear light on the circle: E-FRC-0185's wave-shaped light with the branch of its sawtooth read on the shadow's own flux (no new part) is compact U(1) exactly, E~_t - E~_(t-1) = -kappa C^T [C A~_t]_N to its 1/(2q) rounding, an exact integer bijection with Gauss exact, and its shadow tracks the float Villain leapfrog over the 17-member start family where E-FRC-0185 departs at the seam",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -166,7 +166,7 @@ export default experiment({
   title:
     'the string tension on the confined side of the D4 field: at the registered point (beta0 5.88, Polyakov under 0.011) the coupled field shows an area law, chi(2,2) = 0.386 +- 0.016 across three starts, and on the confined branch at the transition coupling (beta0 7.09) 16 chi(2,2) = 4.4 against about 6.0 for SU(3), while the field-borne potential of twisted strings rises (86, 116, 165) some 50 times steeper than chi, and the meson is frozen',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

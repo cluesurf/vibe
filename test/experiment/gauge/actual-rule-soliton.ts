@@ -51,7 +51,7 @@ export default experiment({
   title:
     'a 1D fermion sea does not settle the 3D Skyrme stabilizing sign, an honest open gate',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

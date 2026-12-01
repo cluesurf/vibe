@@ -83,7 +83,7 @@ export default experiment({
   title:
     "the fear walk solved in momentum space: its symbol, read off the walk, has eigenvalues e^(i pi/3 +- i W(k)) with cos W = cos(k) / 2, a Chebyshev closed form gives every weight exactly at any beat and distance (bit for bit with the walk, and at t = 10^5 where the walk would take 10^10 updates), and stationary phase on the symbol gives the chance to 1e-5, so a lone vibe's quantum motion is a free particle of rest mass sqrt 3 and top speed 1/2",
   category: 'computation',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

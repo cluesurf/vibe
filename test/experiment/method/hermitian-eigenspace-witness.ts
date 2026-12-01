@@ -530,7 +530,7 @@ export default experiment({
   title:
     'a witness for the Hermitian eigensolver built on matrices whose eigenspaces are known in advance: every degenerate eigenspace, threefold and fourfold, complex and real, is spanned by orthonormal eigenvectors, and the Newton matrix sign squares to the identity and agrees with the eigenvector sign, where the pre-fix solver fails the same checks on most degenerate matrices',
   category: 'method',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -105,7 +105,7 @@ export default experiment({
   title:
     'the peaked spectrum at decoupling: at beat 17 the transfer spectrum alternates ten to one (even modes at extrema, odd modes at nulls, the first null where the measured sound speed puts k c_s t = pi over 2 within a few percent), by beat 34 the alternation is gone and the beat-17 null at k = 3 has become a peak (0.11 to 0.53), which only phase-coherent common-start oscillation can do (the standard coherence argument for the real CMB peaks, run as an experiment), with the Silk decline capping the tail, so the peak positions and their coherent motion are measured and only the peak heights await the coupled potentials',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

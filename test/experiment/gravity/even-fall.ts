@@ -114,7 +114,7 @@ export default experiment({
   title:
     "with the even field's static energy counted negative, a light and a heavy lump fall alike and radiation stays positive, but the integer light heats and the pull acts at a distance at once, fail on F3 (as predicted): at r = 4 from a neutral source of content 4 on the side-16 husk, a lump of 1 love and a lump of 3 fear accelerate toward it at -6.41986e-4 per unit content each (alike to 5e-12, 1.5 percent from the closed form -6.52e-4; inertia taken as content, a stand-in, so this is the universality of the pull per unit content, not an equivalence of inertial mass), the unmodified field pushes them away by the same, and the light pulls the same two lumps from a charged source with opposite signs; a plane packet carries U_L = 0 and H' = I > 0 and moves at 1.00035 c; on 4096 beats of a standing lump the negative part does not move and the positive part stays positive, but grows 52.9 fold with 8 million field wraps (1.83 fold at D 64), and a post run shows the integer rule heats even a clean packet (4.57 to 57.7 in 490 beats, 0 wraps) while the linear leapfrog keeps it exactly, so the growth is the integer light's and not the sign's; and when the source hops one dock the proposal's pull changes at once at every distance (E_L by 1.4e-2 to 3.1e-4 at d = 2 .. 7) while the rule's own flux arrives at beats 5 to 30, about c: the sign breaks the cancellation that keeps the light's pull causal",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

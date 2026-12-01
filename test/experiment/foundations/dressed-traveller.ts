@@ -220,7 +220,7 @@ export default experiment({
   title:
     "the dressed traveller dissolves the wake worry: in a periodic wall lattice (the dense-tiling physical vacuum the model's own growth produces) the candidate knit's particle sits at its exact free-flight position at all seventy-one checked beats at both sizes while its medium response saturates into a finite co-moving dressing (non-positive late slope at both sizes, plateau scaling roughly as side squared) whose total is SUB-ADDITIVE in the walls (three walls cost no more than one, 174 against 177 slots), so dense tilings regularize the response per wall, the model's quasiparticle is the bare traveller plus its dressing, and the coarse bridge's target object is identified",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

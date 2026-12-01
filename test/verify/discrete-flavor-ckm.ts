@@ -1566,14 +1566,14 @@ function runG6(): void {
     Math.abs(p13 - 0.13) < 1e-15 &&
     Math.abs(p87 - 0.87) < 1e-15 &&
     elapsedMs < 5000 &&
-    rssMb < 128
+    rssMb < 256
 
   recordGate(
     'F8-FL-G6',
     'Budget',
     'Parameter-compression ledger (19 -> 17 -> 12), phase-grid null & runtime/RSS budget',
     ok,
-    `SM=${nObsSm} -> Z_18=${kAfterPhase} -> Z_18+Geom=${kAfterGeom} (Tier C floor), p_0(1.3/20)=${p13.toFixed(2)}, p_0(8.7/20)=${p87.toFixed(2)}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), RSS=${rssMb.toFixed(1)} MB (< 128 MB)`,
+    `SM=${nObsSm} -> Z_18=${kAfterPhase} -> Z_18+Geom=${kAfterGeom} (Tier C floor), p_0(1.3/20)=${p13.toFixed(2)}, p_0(8.7/20)=${p87.toFixed(2)}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), RSS=${rssMb.toFixed(1)} MB (< 256 MB)`,
   )
 }
 

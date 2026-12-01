@@ -147,6 +147,9 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/dynamical-quantum-link-qca.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/relativistic-dirac-boundary-qec.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/tractable-frontiers-closure.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/quantum-gravity-black-hole-evap.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-smg-higgs-strong-cp.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/measurement-collapse-sphaleron.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

@@ -42,7 +42,7 @@ export default experiment({
   title:
     'a head-on pair is deflected onto a rotated axis by the momentum-conserving collision, not passed through',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

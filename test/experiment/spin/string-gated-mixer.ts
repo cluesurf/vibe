@@ -209,7 +209,7 @@ export default experiment({
   title:
     "a line mixer gated on a dock's one single dragging string keeps the vacuum exactly but cascades, fail (S1b): M = (1 + w)/2 I + (1 - w)/2 G on the single's frame (the coin's phases on E-SPN-0094's frame mixer, move rate 21/64), gated on one single, a lone frame and string on the frame's eight links, is exact, unitary and an involution on every keyed path (0 slots off in two passes), and gates 0 vacuum docks, so the vacuum and vacuum-only boxes of side 4 and 8 run bit for bit; but every piece but the stream keeps each dock's single count exactly, while the stream leaves a vacuum vibe unpaired wherever matter blocks the vacuum's pairs, and the gate cannot tell such a vibe from the love (at rate 0 a lone love's run makes 22 single changes in 24 beats, all on its line; at rate 3, 942, net 938); the love-fear meson fills 4,089 to 4,096 of 4,096 docks by beat 128 on 16 of 16 terms (half the box at beats 26 to 32), as do a lone love (4,095 against 6 at rate 0), the trio, the two-hub start, rate 1 (theta pi/3), the string clause dropped and side 12 (20,732 of 20,736), with 4,738 of 6,144 mesh lines off the vacuum's tone; in a vacuum-free stand-in (E-SPN-0115's meson with the mixer, the register held link by link) the window of registers up to 6 links (407,601 classes) keeps 0.035 of the weight at beat 24 with the string and 0.065 without it, so the string does not hold the mixed pair there, though a hold past 13 links cannot be read and S2, S3, S4 stay undecided; rate 0 reproduces E-SPN-0115 (E 0.3188654375, m*/E_rest 1.79308) and E-SPN-0119 bit for bit",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L1',
   paper: false,
   run() {

@@ -167,7 +167,7 @@ export default experiment({
   title:
     "why the hop-free color weave dresses more, and a search that finds color-local rules that do not: a lone tone's dressing is pair creation from calm, exactly one plus twice the pairs left, and the committed rule's lower count needs its line reflection, the move that breaks color, while varying the hop-free schedule one freedom at a time finds none that passes every gate and varying the turn and the swap order together finds several",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

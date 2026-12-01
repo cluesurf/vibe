@@ -93,7 +93,7 @@ export default experiment({
   title:
     "one disturbed dock in the working vacuum: the rule is not linear over Z3 and its footprint is bounded, fail on both as predicted: superposition mod 3 fails at every beat for two disturbances on one slot (up to 31 trits), one dock line (30) and one mesh line (35), while two disturbances that never share a dock add exactly and the bare stream adds exactly; a lone love's footprint grows to 15 docks by beat 23 and stays at 10 to 15 through beat 48, so its space-time count grows as t; the log-log slope over beats 8 to 48 reads 1.65, a crossover into the plateau and not a fractal dimension, whatever its nearness to Pascal's log 6 / log 3; the linear rule with the mesh's 24 neighbors fills 868,752 docks by beat 26 with dimension 4.24",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

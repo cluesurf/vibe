@@ -139,7 +139,7 @@ export default experiment({
   title:
     'what one history records under net records: with the fear beat on, a classical member of the knot is a signed spread after its first meeting, and at in-model settings it often records a spread of outcomes or a negative count on its own; every Bell violation needs such members, so net records give definite outcome statistics for the ensemble, not a definite outcome for each history',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

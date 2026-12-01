@@ -27,7 +27,7 @@ export default experiment({
   title:
     'a shear recurs on the reversible bulk but dissipates on the open mesh, so viscosity is bath-driven',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -142,7 +142,7 @@ export default experiment({
   title:
     "the fear clock's vacuum fluctuates where the classical cold vacuum stands still (tone-count variance 2.1 to 4.3 on rings of 3 to 6 docks against exactly 0 for the committed flash, the two slots of a line anticorrelated, pair density 0.65 to 0.69 per dock beside the flash's 2/3, depending on the ring size), but these are not fluctuations of a cold vacuum: the quantum step makes pairs from calm at no cost (the first beat is a full flash) and keeps no energy, and a step that keeps an exact energy leaves the empty vacuum, that energy's only zero state, where it is, so no cold vacuum in this configuration model can fluctuate",
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

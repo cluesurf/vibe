@@ -1,3 +1,4 @@
+import Vibe.Base.LinearAlgebra
 import Vibe.CuspGrowth
 import Vibe.HolographicCode
 import Vibe.HolographicCodeExt
@@ -115,14 +116,6 @@ private theorem eub_exp_le_exp {a b : ℝ} (h : a ≤ b) : Real.exp a ≤ Real.e
 private theorem eub_nat_cast_pow (b : ℕ) : ∀ k : ℕ, ((b ^ k : ℕ) : ℝ) = (b : ℝ) ^ k
   | 0 => by rw [Nat.pow_zero, pow_zero, Nat.cast_one]
   | k + 1 => by rw [Nat.pow_succ, pow_succ, Nat.cast_mul, eub_nat_cast_pow b k]
-
-private theorem eub_sum_eq_zero_of_nonneg {ι : Type*} [Fintype ι] (f : ι → ℝ)
-    (hf : ∀ i : ι, 0 ≤ f i) (hSum : ∑ i : ι, f i = 0) : ∀ i : ι, f i = 0 := by
-  intro i
-  have hLe : f i ≤ ∑ j : ι, f j :=
-    Finset.single_le_sum (fun j _ => hf j) (Finset.mem_univ i)
-  have hGe : 0 ≤ f i := hf i
-  linarith
 
 private theorem eub_union_assoc_comm_3 {α : Type*} [DecidableEq α] (A B C : Finset α) :
     B ∪ C ∪ A = A ∪ B ∪ C := by
@@ -928,39 +921,16 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
 /-! ## Section 6: Unitary Commutant Escape Identity & Linear `T`-Beat Frobenius Drift Bound -/
 
 /-- Squared Frobenius norm `‖A‖_F² = ∑_{i, j} |A_{ij}|²` of a complex `n × n` matrix. -/
-def frobSq {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=
-  ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (A i j)
+noncomputable def frobSq {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=
+  Vibe.Base.LA.frobSqC A
 
 /-- Frobenius norm `‖A‖_F = √(‖A‖_F²)` of a complex `n × n` matrix. -/
 noncomputable def frobNorm {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=
   Real.sqrt (frobSq A)
 
-private theorem eub_frobSq_zero {n : ℕ} : frobSq (0 : Matrix (Fin n) (Fin n) ℂ) = 0 := by
-  unfold frobSq
-  simp only [Matrix.zero_apply, Complex.normSq_zero, Finset.sum_const_zero]
-
-private theorem eub_frobSq_nonneg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) : 0 ≤ frobSq A :=
-  Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => Complex.normSq_nonneg (A i j)
-
-private theorem eub_frobSq_eq_zero_iff {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
-    frobSq A = 0 ↔ A = 0 := by
-  constructor
-  · intro h0
-    have hRow : ∀ i : Fin n, ∑ j : Fin n, Complex.normSq (A i j) = 0 :=
-      eub_sum_eq_zero_of_nonneg (fun i => ∑ j : Fin n, Complex.normSq (A i j))
-        (fun i => Finset.sum_nonneg fun j _ => Complex.normSq_nonneg (A i j)) h0
-    ext i j
-    have hEntry : Complex.normSq (A i j) = 0 :=
-      eub_sum_eq_zero_of_nonneg (fun k => Complex.normSq (A i k))
-        (fun k => Complex.normSq_nonneg (A i k)) (hRow i) j
-    exact Complex.normSq_eq_zero.mp hEntry
-  · intro h0
-    rw [h0]
-    exact eub_frobSq_zero
-
 private theorem eub_trace_conjTranspose_mul_self {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     (Aᴴ * A).trace = (frobSq A : ℂ) := by
-  unfold Matrix.trace Matrix.diag frobSq
+  unfold Matrix.trace Matrix.diag frobSq Vibe.Base.LA.frobSqC
   rw [Complex.ofReal_sum]
   calc ∑ j : Fin n, (Aᴴ * A) j j
       = ∑ j : Fin n, ∑ i : Fin n, star (A i j) * A i j := by
@@ -969,39 +939,14 @@ private theorem eub_trace_conjTranspose_mul_self {n : ℕ} (A : Matrix (Fin n) (
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [Matrix.conjTranspose_apply]
     _ = ∑ i : Fin n, ∑ j : Fin n, star (A i j) * A i j := Finset.sum_comm
-    _ = ∑ i : Fin n, ((∑ j : Fin n, Complex.normSq (A i j) : ℝ) : ℂ) := by
+    _ = ∑ i : Fin n, ((∑ j : Fin n, ((A i j).re ^ 2 + (A i j).im ^ 2) : ℝ) : ℂ) := by
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [Complex.ofReal_sum]
           refine Finset.sum_congr rfl fun j _ => ?_
-          rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self]
-
-private theorem eub_frobSq_mul_left_unitary {n : ℕ} (U A : Matrix (Fin n) (Fin n) ℂ)
-    (hU : Uᴴ * U = 1) : frobSq (U * A) = frobSq A := by
-  have hC : ((frobSq (U * A) : ℝ) : ℂ) = ((frobSq A : ℝ) : ℂ) := by
-    rw [← eub_trace_conjTranspose_mul_self, ← eub_trace_conjTranspose_mul_self,
-      Matrix.conjTranspose_mul]
-    have hProd : Aᴴ * Uᴴ * (U * A) = Aᴴ * A := by
-      calc Aᴴ * Uᴴ * (U * A)
-          = Aᴴ * ((Uᴴ * U) * A) := by simp only [Matrix.mul_assoc]
-        _ = Aᴴ * (1 * A) := by rw [hU]
-        _ = Aᴴ * A := by rw [Matrix.one_mul]
-    rw [hProd]
-  have hRe := congrArg Complex.re hC
-  simpa only [Complex.ofReal_re] using hRe
-
-private theorem eub_frobSq_mul_right_unitary {n : ℕ} (A U : Matrix (Fin n) (Fin n) ℂ)
-    (hU : U * Uᴴ = 1) : frobSq (A * U) = frobSq A := by
-  have hC : ((frobSq (A * U) : ℝ) : ℂ) = ((frobSq A : ℝ) : ℂ) := by
-    rw [← eub_trace_conjTranspose_mul_self, ← eub_trace_conjTranspose_mul_self,
-      Matrix.conjTranspose_mul]
-    calc (Uᴴ * Aᴴ * (A * U)).trace
-        = (Uᴴ * (Aᴴ * A * U)).trace := by simp only [Matrix.mul_assoc]
-      _ = ((Aᴴ * A * U) * Uᴴ).trace := Matrix.trace_mul_comm _ _
-      _ = (Aᴴ * A * (U * Uᴴ)).trace := by simp only [Matrix.mul_assoc]
-      _ = (Aᴴ * A * 1).trace := by rw [hU]
-      _ = (Aᴴ * A).trace := by rw [Matrix.mul_one]
-  have hRe := congrArg Complex.re hC
-  simpa only [Complex.ofReal_re] using hRe
+          have hNorm : (A i j).re ^ 2 + (A i j).im ^ 2 = Complex.normSq (A i j) := by
+            rw [Complex.normSq_apply]
+            ring
+          rw [hNorm, Complex.star_def, ← Complex.normSq_eq_conj_mul_self]
 
 private theorem eub_unitary_pow_right {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ)
     (hU : U * Uᴴ = 1) : ∀ T : ℕ, U ^ T * (U ^ T)ᴴ = 1
@@ -1022,32 +967,31 @@ private theorem eub_frobNorm_add_le {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ)
   let b : ℝ := Real.sqrt (frobSq B)
   have ha0 : 0 ≤ a := Real.sqrt_nonneg _
   have hb0 : 0 ≤ b := Real.sqrt_nonneg _
-  have haSq : a ^ 2 = frobSq A := Real.sq_sqrt (eub_frobSq_nonneg A)
-  have hbSq : b ^ 2 = frobSq B := Real.sq_sqrt (eub_frobSq_nonneg B)
+  have haSq : a ^ 2 = frobSq A := Real.sq_sqrt (Vibe.Base.LA.frobSqC_nonneg A)
+  have hbSq : b ^ 2 = frobSq B := Real.sq_sqrt (Vibe.Base.LA.frobSqC_nonneg B)
   let inner : ℝ := ∑ i : Fin n, ∑ j : Fin n, ((A i j).re * (B i j).re + (A i j).im * (B i j).im)
   have hExpand : frobSq (A + B) = frobSq A + frobSq B + 2 * inner := by
-    unfold frobSq
+    unfold frobSq Vibe.Base.LA.frobSqC
     have hTerm : ∀ i j : Fin n,
-        Complex.normSq ((A + B) i j) =
-          Complex.normSq (A i j) + Complex.normSq (B i j) +
+        ((A + B) i j).re ^ 2 + ((A + B) i j).im ^ 2 =
+          ((A i j).re ^ 2 + (A i j).im ^ 2) + ((B i j).re ^ 2 + (B i j).im ^ 2) +
             2 * ((A i j).re * (B i j).re + (A i j).im * (B i j).im) := by
       intro i j
-      rw [Matrix.add_apply, Complex.normSq_apply, Complex.normSq_apply, Complex.normSq_apply,
-        Complex.add_re, Complex.add_im]
+      rw [Matrix.add_apply, Complex.add_re, Complex.add_im]
       ring
-    calc ∑ i : Fin n, ∑ j : Fin n, Complex.normSq ((A + B) i j)
+    calc ∑ i : Fin n, ∑ j : Fin n, (((A + B) i j).re ^ 2 + ((A + B) i j).im ^ 2)
         = ∑ i : Fin n, ∑ j : Fin n,
-            (Complex.normSq (A i j) + Complex.normSq (B i j) +
+            (((A i j).re ^ 2 + (A i j).im ^ 2) + ((B i j).re ^ 2 + (B i j).im ^ 2) +
               2 * ((A i j).re * (B i j).re + (A i j).im * (B i j).im)) :=
           Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hTerm i j
-      _ = (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (A i j)) +
-          (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (B i j)) +
+      _ = (∑ i : Fin n, ∑ j : Fin n, ((A i j).re ^ 2 + (A i j).im ^ 2)) +
+          (∑ i : Fin n, ∑ j : Fin n, ((B i j).re ^ 2 + (B i j).im ^ 2)) +
           2 * inner := by
           simp only [Finset.sum_add_distrib, ← Finset.mul_sum, inner]
   have hCS : inner ≤ a * b := by
     rcases eq_or_lt_of_le ha0 with haEq | haPos
     · have hA0 : frobSq A = 0 := by rw [← haSq, ← haEq]; ring
-      have hAZero : A = 0 := (eub_frobSq_eq_zero_iff A).mp hA0
+      have hAZero : A = 0 := (Vibe.Base.LA.frobSqC_eq_zero_iff A).mp hA0
       have hIn0 : inner = 0 := by
         dsimp only [inner]
         rw [hAZero]
@@ -1056,7 +1000,7 @@ private theorem eub_frobNorm_add_le {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ)
       rw [hIn0, ← haEq, zero_mul]
     · rcases eq_or_lt_of_le hb0 with hbEq | hbPos
       · have hB0 : frobSq B = 0 := by rw [← hbSq, ← hbEq]; ring
-        have hBZero : B = 0 := (eub_frobSq_eq_zero_iff B).mp hB0
+        have hBZero : B = 0 := (Vibe.Base.LA.frobSqC_eq_zero_iff B).mp hB0
         have hIn0 : inner = 0 := by
           dsimp only [inner]
           rw [hBZero]
@@ -1074,19 +1018,20 @@ private theorem eub_frobNorm_add_le {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ)
             b ^ 2 * frobSq A + a ^ 2 * frobSq B - 2 * a * b * inner := by
           have hPt : ∀ i j : Fin n,
               (b * (A i j).re - a * (B i j).re) ^ 2 + (b * (A i j).im - a * (B i j).im) ^ 2 =
-                b ^ 2 * Complex.normSq (A i j) + a ^ 2 * Complex.normSq (B i j) -
+                b ^ 2 * ((A i j).re ^ 2 + (A i j).im ^ 2) +
+                  a ^ 2 * ((B i j).re ^ 2 + (B i j).im ^ 2) -
                   (2 * a * b) * ((A i j).re * (B i j).re + (A i j).im * (B i j).im) := by
             intro i j
-            rw [Complex.normSq_apply, Complex.normSq_apply]
             ring
           calc ∑ i : Fin n, ∑ j : Fin n,
                 ((b * (A i j).re - a * (B i j).re) ^ 2 + (b * (A i j).im - a * (B i j).im) ^ 2)
               = ∑ i : Fin n, ∑ j : Fin n,
-                  (b ^ 2 * Complex.normSq (A i j) + a ^ 2 * Complex.normSq (B i j) -
+                  (b ^ 2 * ((A i j).re ^ 2 + (A i j).im ^ 2) +
+                    a ^ 2 * ((B i j).re ^ 2 + (B i j).im ^ 2) -
                     (2 * a * b) * ((A i j).re * (B i j).re + (A i j).im * (B i j).im)) :=
                 Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hPt i j
             _ = b ^ 2 * frobSq A + a ^ 2 * frobSq B - 2 * a * b * inner := by
-                unfold frobSq
+                unfold frobSq Vibe.Base.LA.frobSqC
                 simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, inner]
         rw [hQuadEq, ← haSq, ← hbSq] at hQuadNonneg
         have hFactor : 0 ≤ (2 * a * b) * (a * b - inner) := by nlinarith
@@ -1167,7 +1112,7 @@ theorem thm_eub_unitary_commutant_escape_and_persistence {n : ℕ}
     rw [hComp, Matrix.trace_sub]
   have hTrFrob := eub_trace_conjTranspose_mul_self (U * P - P * U)
   have hFrobZero : frobSq (U * P - P * U) = 0 ↔ U * P = P * U :=
-    (eub_frobSq_eq_zero_iff (U * P - P * U)).trans sub_eq_zero
+    (Vibe.Base.LA.frobSqC_eq_zero_iff (U * P - P * U)).trans sub_eq_zero
   have hTrZero : ((U * P - P * U)ᴴ * (U * P - P * U)).trace = 0 ↔ U * P = P * U := by
     rw [hTrFrob, Complex.ofReal_eq_zero]
     exact hFrobZero
@@ -1183,17 +1128,17 @@ theorem thm_eub_unitary_commutant_escape_and_persistence {n : ℕ}
     induction T with
     | zero =>
       rw [pow_zero, Matrix.one_mul, Matrix.mul_one, sub_self, Nat.cast_zero, zero_mul]
-      unfold frobNorm
-      rw [eub_frobSq_zero, Real.sqrt_zero]
+      unfold frobNorm frobSq
+      rw [Vibe.Base.LA.frobSqC_zero, Real.sqrt_zero]
     | succ k ih =>
       rw [hTel k, Nat.cast_succ]
       have hTri := eub_frobNorm_add_le (U * (U ^ k * P - P * U ^ k)) ((U * P - P * U) * U ^ k)
       have hLeft : frobNorm (U * (U ^ k * P - P * U ^ k)) = frobNorm (U ^ k * P - P * U ^ k) := by
-        unfold frobNorm
-        rw [eub_frobSq_mul_left_unitary U _ hU2]
+        unfold frobNorm frobSq
+        rw [Vibe.Base.LA.frobSqC_mul_left_unitary U _ hU2]
       have hRight : frobNorm ((U * P - P * U) * U ^ k) = frobNorm (U * P - P * U) := by
-        unfold frobNorm
-        rw [eub_frobSq_mul_right_unitary _ (U ^ k) (eub_unitary_pow_right U hU1 k)]
+        unfold frobNorm frobSq
+        rw [Vibe.Base.LA.frobSqC_mul_right_unitary _ (U ^ k) (eub_unitary_pow_right U hU1 k)]
       rw [hLeft, hRight] at hTri
       linarith
   exact ⟨⟨hTrComm, hCompTr, hTrFrob⟩, ⟨hTrZero, hFrobZero⟩, ⟨hTel, hDrift⟩⟩

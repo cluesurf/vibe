@@ -36,7 +36,7 @@ export default experiment({
   title:
     'the exact interaction map of the committed rule: clock-couple matter passes through a true head-on collision with zero deviation at every beat (free by measurement and by construction), swap-couple matter genuinely scatters (zero deviation before the crossing, then a growing mismatch), two defects in different couples at the same cell are exactly decoupled (the six couples are independent subsystems sharing only the active-cell geometry), and matter plus wire of the swap couple at one cell is a contact vertex interacting from the first beat',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

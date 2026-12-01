@@ -150,7 +150,7 @@ export default experiment({
   title:
     'a search nobody ran: every coin symmetry, combined with every tone relabelling and every shift in time, against the committed turning weave and the triality weave, for a color triality hidden as a combined or time-shifted symmetry',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

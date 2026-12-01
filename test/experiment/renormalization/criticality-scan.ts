@@ -95,7 +95,7 @@ export default experiment({
   title:
     'an absorbing critical point at arrow zero with mean-field exponent beta near one half',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

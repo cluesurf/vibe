@@ -20,6 +20,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Frontier 5: Hyperbolic `{3,4,3,4}` Geodesic Overlap Yukawa Hierarchy, Georgi-Jarlskog `SO(10)` Mass Relations, Koide Invariance & Type-I Seesaw
@@ -110,28 +111,6 @@ noncomputable def epsStep3434 : ℝ :=
 /-- Exact half-step geodesic overlap parameter `ε_half = exp(-ℓ_{3,4,3,4} / 2) = √2 - 1 ≈ 0.414214`. -/
 noncomputable def epsHalf3434 : ℝ :=
   1 / Real.sqrt expEll3434
-
-private theorem pow_lt_one_of_pos_of_lt_one (eps : ℝ) (hPos : 0 < eps) (hLt : eps < 1) :
-    ∀ k : ℕ, 0 < k → eps ^ k < 1 := by
-  intro k hk
-  induction k with
-  | zero => exact absurd hk (Nat.lt_irrefl 0)
-  | succ m ih =>
-    cases m with
-    | zero => simpa using hLt
-    | succ r =>
-      have hSub : eps ^ (r + 1) < 1 := ih (Nat.succ_pos r)
-      rw [pow_succ]
-      nlinarith
-
-private theorem pow_lt_pow_of_lt_one (eps : ℝ) (hPos : 0 < eps) (hLt : eps < 1)
-    {a b : ℕ} (hab : a < b) : eps ^ b < eps ^ a := by
-  have hEq : b = a + (b - a) := (Nat.add_sub_cancel' (le_of_lt hab)).symm
-  have hDiffPos : 0 < b - a := Nat.sub_pos_of_lt hab
-  have hSub : eps ^ (b - a) < 1 := pow_lt_one_of_pos_of_lt_one eps hPos hLt (b - a) hDiffPos
-  have hPa : 0 < eps ^ a := pow_pos hPos a
-  rw [hEq, pow_add]
-  nlinarith
 
 /-- Headline 1 (`F-4`: Hyperbolic `{3,4,3,4}` Geodesic Suppression & Exponential Hierarchy):
  1. Direct bridge to `Vibe.CoxeterTransport`: `2 B(c_0, c_0) = -2` and
@@ -248,9 +227,9 @@ theorem thm_yh_hyperbolic_geodesic_suppression :
     ⟨hStepLo, hStepHi, hHalfLo, hHalfHi⟩, ?_⟩
   intro eps n1 n2 n3 hPos hLt h01 h12 h23
   exact ⟨pow_pos hPos n3,
-    pow_lt_pow_of_lt_one eps hPos hLt h23,
-    pow_lt_pow_of_lt_one eps hPos hLt h12,
-    pow_lt_one_of_pos_of_lt_one eps hPos hLt n1 h01⟩
+    Vibe.Base.LA.pow_lt_pow_of_lt_one_real hPos hLt h23,
+    Vibe.Base.LA.pow_lt_pow_of_lt_one_real hPos hLt h12,
+    Vibe.Base.LA.pow_lt_one_real (le_of_lt hPos) hLt (Nat.ne_of_gt h01)⟩
 
 
 /-! ## Section 2: Exact `3 × 3` Georgi-Jarlskog `SO(10)` GUT Mass Texture & Determinant Invariance -/

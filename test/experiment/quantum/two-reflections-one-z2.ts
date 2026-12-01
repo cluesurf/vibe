@@ -104,7 +104,7 @@ export default experiment({
   title:
     "the two 3 = 2 + 1 reflections are not one Z2: the depth reflection has character +1 on the bulk's 3 photons and the 2 pi turn has character -1 on a role's 3 states, so no linear map carries one onto the other, even up to the role group's phases; a map carries the turn onto minus the depth reflection",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

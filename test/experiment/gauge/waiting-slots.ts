@@ -279,7 +279,7 @@ export default experiment({
   title:
     'the waiting-slot rule built as the path argued it (two waiting slots per cell, a returning orientation, local color, a paid clock and a paid move) is exact in every structural gate, but a charge that cannot pay cannot wait: in a cell where no direction can be paid, 12 of the 13 places a lone charge can be in must cross unpaid, for any number of waiting slots, so its demons go into debt',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

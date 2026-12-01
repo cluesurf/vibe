@@ -491,7 +491,7 @@ export default experiment({
   title:
     "the polaron frame of the atom-light rule: the charge's coupling is a displacement of the light re-made every beat, whose fixed point beta = alpha / (e^(i omega) - 1) is the charge's static field; displacing the light by it is an exact Weyl frame in which the per-beat kick vanishes and the coupling moves into a dressed hop, and the exact register rule's vacuum survival under a frozen charge follows the static field",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

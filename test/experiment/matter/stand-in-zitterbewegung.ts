@@ -123,7 +123,7 @@ export default experiment({
   title:
     'the fear-walk token trembles at 2 arccos(cos k / 2), 2 pi / 3 at rest on the line and on the 18-slot husk token alike, twice its rest energy pi / 3, whose chord 2 sin(pi / 3) = |1 - omega| = sqrt 3 is its rest mass, and a start in one band does not tremble',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

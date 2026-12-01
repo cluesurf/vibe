@@ -40,7 +40,7 @@ export default experiment({
   title:
     'attraction from the active vacuum (no new field): depletion repairs range 2, a dedicated emission field range 3',
   category: 'selves',
-  substrates: ['3434-rest'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -43,6 +43,9 @@ DEFAULT_RUST_CRATES=(
   "dynamical-quantum-link-rust"
   "relativistic-dirac-qec-rust"
   "tractable-frontiers-rust"
+  "quantum-gravity-bh-rust"
+  "chiral-smg-higgs-cp-rust"
+  "measurement-sphaleron-rust"
 )
 
 MODE=""

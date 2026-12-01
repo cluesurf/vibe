@@ -326,7 +326,7 @@ export default experiment({
   title:
     'intelligence level 2: a deterministic learner observes verified A* experiences on the maze and obstacle fields of the twelve lab geometries and learns an exact cost-to-go table with one-ring lower bounds; A* over it solves held-out starts, fixed before learning, optimally (checked against breadth-first search), and the headline is the cut in measured search on the held-out starts outside the table, while the outside evaluator meters and charges all the learning itself and rejects every learner or solver that hides it',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

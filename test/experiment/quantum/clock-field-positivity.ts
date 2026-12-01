@@ -197,7 +197,7 @@ export default experiment({
   title:
     "reflection positivity measured where it must hold and fail: the beating vacuum's clock-field Toeplitz matrix is positive semidefinite to machine precision and the thermal gas positive with a large margin (the Osterwalder-Schrader analog for the free and thermal sectors, on an estimator that is not automatically positive), while the traveller wake's amplifying support series violates positivity by three orders of magnitude (an amplifier is not a stationary field), with the whole-period estimator window the method correction that separates truncation artifacts from physics",
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

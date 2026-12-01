@@ -251,7 +251,7 @@ export default experiment({
   title:
     "the Lorentz force and the first atom on trits: a heavy trit charge with a stand-in inertia circles in a uniform husk magnetic field at the rule's cyclotron frequency, the magnetic turn taken one crossing at a time from the swept plaquette, but a love and a fear set on a circular orbit about each other do not stay bound: every crossing creates more energy than the orbit's binding",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -185,7 +185,7 @@ export default experiment({
   title:
     'the coupling grows with distance at a rate proportional to the gluon color charge C_A, the same per unit C_A in SU(2), SU(3) and SU(4), and the same for adjoint and fundamental sources, on top of the color-blind U(1) lattice artifact',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

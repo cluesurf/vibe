@@ -111,7 +111,7 @@ export default experiment({
   title:
     "composite light on the doublet-locked walk, a STAND-IN on one husk line: the love-fear pair's only massless feature is the edge of a continuum (slope exactly the token's top group velocity 1/2, edge 2 arcsin(sin(K/2)/2)), and any binding that depends on separation, the drift phase included, turns the exact comoving rest state into a MASSIVE branch (zero slope at K = 0, a quadratic band), so a bound composite photon cannot be massless",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

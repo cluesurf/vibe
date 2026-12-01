@@ -134,7 +134,7 @@ export default experiment({
   title:
     "g on the forced schedule, and what the Dirac square root adds beyond second order, a STAND-IN: the 16-beat nested palindrome's Landau zero mode is measured at the rest energy at every field in all three planes, and the prediction that every ordering-free (T = 0) schedule's zero mode is exact while a T != 0 schedule with second-order g = 2 misses at finite field is tested on E-SPN-0079's 14-beat classes",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

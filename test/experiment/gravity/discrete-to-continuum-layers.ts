@@ -47,7 +47,7 @@ export default experiment({
   title:
     'the discrete-to-continuum transfer splits in two: the continuity law is exact at every finite scale with no limit, while the smooth field is a finite-resolution reading whose quantum is exactly one over the block volume',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

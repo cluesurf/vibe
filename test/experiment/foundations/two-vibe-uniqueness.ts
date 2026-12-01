@@ -577,7 +577,7 @@ export default experiment({
   title:
     "do the hard constraints leave one rule? the two-vibe dock, partial (the lifted Grover mixer is unitary only on like fermions, so the instrument and control gates fail on the unsigned and love-fear sectors, a defect of the derivation), and on the physical sector the answer is no: on two like fermions of one dock the W(F4) commutant has dimension 122 (13 irreducible pieces, not multiplicity-free), and the product of the lifted Grover mixer and the contact phase w on full lines, both covariant ring unitaries, has tr(W^3) = (273 - 54w)/2 outside Z[w], so an eigenvalue that is not a root of unity: covariance, reversibility and Eisenstein coefficients admit infinitely many two-vibe dock rules, while one vibe's 216 stay finite; one rule stays decision 4",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

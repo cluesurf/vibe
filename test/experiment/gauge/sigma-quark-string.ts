@@ -179,7 +179,7 @@ export default experiment({
   title:
     'the quark string with one Sigma(648) element per link: the string between a static love line and a fear line stays taut on both branches (excess under 0.61 melted, under 0.012 cold), the melted meson binds while it moves (gap 1.43 against 65.6), and the full element keeps its center unbroken (|<P>| 0.0001), but no Creutz ratio can be read (loops past 1 x 1 at the noise) and the cold meson is frozen, so two gates fail',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

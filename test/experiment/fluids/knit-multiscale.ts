@@ -486,7 +486,7 @@ export default experiment({
   title:
     'the knit, its lattice Boltzmann equation and the hydrodynamics that equation implies agree flow by flow: a shear, a Taylor-Green vortex and a sound wave on the exact knit at L = 16 to 24 are followed beat for beat by the equation from the knit start own coarse field to within 0.005 to 0.029 of the start amplitude, and on flows up to L = 384 the Navier-Stokes level read off the equation slow modes follows the equation with an error falling as L^-2 (0.036 to 0.00016 for the shear, 0.116 to 0.0018 for sound); a P2 wave along axis 3 keeps 0.80 of itself forever through the slab invariant, which both coarse levels carry',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

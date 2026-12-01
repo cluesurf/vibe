@@ -68,7 +68,7 @@ export default experiment({
   title:
     'the definite outcome survives thermal noise (the warm prong of the Tegmark objection), a Hameroff bridge companion to decoherence-immunity',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

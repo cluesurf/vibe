@@ -57,7 +57,7 @@ export default experiment({
   title:
     'the deterministic {3,4,3,4} substrate passes the GRB Lorentz bound by D4 symmetry (xi1 = 0, anisotropy order >= 4), with no random sprinkling',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L3',
   paper: true,
   run() {

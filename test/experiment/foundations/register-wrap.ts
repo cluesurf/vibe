@@ -161,7 +161,7 @@ export default experiment({
   title:
     'four holes of the register sea can wrap the cycle phase and still do not heat, pass: at L = 4, 4 E_max = 3.251 > pi, and only the two corners (every hole at the top two levels, all in one band or all in the other) meet across 2 pi; a corner start and its band mirror keep a band memory U - U\' of 0.415 and 0.474 over cycles 25 to 48 (full mixing gives 0), their sum stays 1.003 and 0.993, the memory holds from the late window\'s first half to its second (0.986 and 0.963, the non-wrapping comparator 0.965), and the weight with every hole flipped stays 0.017 to 0.021 and falls; the corners are dressed more than a non-wrapping start (memory 0.68 and 0.78 of its), as an independent-hole dressing predicts, a static admixture rather than a flow; the free rule keeps the band to 4.9e-15',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

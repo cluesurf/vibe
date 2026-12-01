@@ -182,7 +182,7 @@ export default experiment({
   title:
     "what holds the moving electron's two components as slots of their own: the two bulk links over one husk link, picked by the chirality -i Gamma_x Gamma_y Gamma_z, tested with stand-ins for covariance, Pauli's exclusion on massive schedules, and against the husk reading",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

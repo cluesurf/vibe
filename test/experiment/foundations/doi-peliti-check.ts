@@ -158,7 +158,7 @@ export default experiment({
   title:
     'the rule is a spin-1 charge-conserving reversible exchange model',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

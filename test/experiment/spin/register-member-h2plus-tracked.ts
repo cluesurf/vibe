@@ -581,7 +581,7 @@ export default experiment({
   title:
     'H2+ with one register member, the bonding level tracked by its overlap with a fixed start, fail on the tracking gate at a_B 2.5: at a_B 3 every separation held (overlap 0.24 to 0.55, core lines under 0.03) and the total energy has its minimum at 1.958 a_B with depth 0.179 of the atom read (continuum 1.997 and 0.205), but at a_B 2.5 the largest overlap fell to 0.17 at two of six separations, and the atom reads are band centroids 3 to 5 percent off their main lines, so the depth and the trend with a_B are not read',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

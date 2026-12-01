@@ -17,7 +17,7 @@ export default experiment({
   title:
     'an activator-inhibitor rule self-organizes a regular striped pattern whose wavelength is set by the rule, not the seed',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

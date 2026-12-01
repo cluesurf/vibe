@@ -119,7 +119,7 @@ export default experiment({
   title:
     'no scale-free avalanches at any background, perturbations spread ballistically to a fixed size',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

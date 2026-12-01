@@ -98,7 +98,7 @@ export default experiment({
   title:
     'deterministic reversible SU(3) gauge dynamics from a fixed pattern, with no random number anywhere, thermalizes to the canonical ensemble at the coupling its own kinetic temperature predicts, while an abelian start never spreads into color',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

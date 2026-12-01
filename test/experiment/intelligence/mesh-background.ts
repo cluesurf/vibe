@@ -135,7 +135,7 @@ export default experiment({
   title:
     "the evaluator's metered mesh round on a declared background tone (0, +1, -1): every reactive pair-rule cell on +1 and -1 run through the sandbox, certified cell for cell against lineBrickRun, with the vacuum default unchanged and wrong backgrounds refused",
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

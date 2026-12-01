@@ -16,7 +16,7 @@
 //   pnpm check:constants
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
@@ -918,7 +918,7 @@ function walk(dir: string, found: string[] = []): string[] {
 }
 
 function main(): void {
-  const root = process.cwd()
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const files = walk(join(root, 'test', 'experiment'))
 
   let sites = 0

@@ -186,7 +186,7 @@ export default experiment({
   title:
     'light from a moving source, pass with a period reader that cannot skip (gates fixed before the run): the E-FRC-0315 emitter at 0.124 to 0.622 c sends its front within 0.0072 c of the rest front both ways (the slow-photon rule needs 0.751 to 0 c behind) and its period behind reads 107.98, 119.95, 135.84, 155.84 beats against the mesh Doppler 107.94, 119.88, 135.80, 155.70 (within 0.091 percent), every rise spacing within 0.982 to 1.007 of its median, a negative for light leaving its source at c - v',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

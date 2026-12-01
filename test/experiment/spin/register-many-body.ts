@@ -315,7 +315,7 @@ export default experiment({
   title:
     "the many-body rule with registers is Gaussian, keeps the full sea exactly and makes one hole a member, and a covariant two-body vertex makes the trimaximal phase physical and lets number move between the halves, partial (C and CP still do not break together): every piece of the register rule is one-body, so the fermionic rule is its second quantization (minors, Cauchy-Binet, exact on the register Fock space), the full sea stays one branch with a unit amplitude every beat and exactly 1 per cycle (det X = +1, u^8 conj(u)^8 = 1), and by Jacobi one hole moves with the member's own band (c/4, gamma = 0, R = tan m/m); no Dirac-class piece of any order changes a member's chirality (the commutant R (x) R commutes with J), but a contact vertex, the register exchange (covariant under all 1,152, exact, integer-valued, T-even and P-even), turns a (+, -) pair into (-, +) flavor-diagonally and makes the trimaximal phase physical (an exact T-odd asymmetry, odd in V, zero for real mixing, rephasing invariant); it is C-even (particle-hole maps it to itself up to 12 - 4N), so C is kept; and a covariant pair table can make one + member and one - member (the rotations keep exactly one pair state in H+ (x) H-), moving number between the halves with no net direction while C holds",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

@@ -351,7 +351,7 @@ export default experiment({
   title:
     'the string-bound love-fear meson on the joint path D = 2 D(n), with D(n) derived from the gap leak exp(-pi m^2/sigma) <= 1e-3 (N >= 6.30 n^2: D 3, 13, 50, 202, 806 at n = 1, 2, 4, 8, 16), partial and failing: its total m*/E_rest falls 1.793, 1.112, 1.024, 1.006, 1.003 (R 1.084, 1.009, 1.000, 1.000, 1.001, size 0.86 to 18.9 docks), but at n >= 4 no level is held, since the tail is small from D(n) on while the band followed in fixed K steps of pi/64 loses overlap (0.987 at n 4, 0.83 at n 16 on the path, and another level crosses at D(n) itself), so the held-band and top-velocity gates fail; E-SPN-0112 reproduced, no cost holds nothing, and the box control at n = 8, D 202 fails (2.6e-8, the not-held level)',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

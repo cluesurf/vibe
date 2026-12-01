@@ -44,7 +44,7 @@ export default experiment({
   title:
     'tone minus one is the exact antiparticle of the committed rule where the field is free (the antiparticle run is the exact slotwise negation of the particle run at every beat, clock amplitudes exact conjugates at plus and minus one hundred fifty degrees) and charge conjugation is violated exactly where the field interacts (the radiating swap-wire wake differs from its conjugate in dozens of slots), while a separated particle-antiparticle pair carries net amplitude exactly three at one hundred eighty degrees, the complex sum of the conjugate amplitudes',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

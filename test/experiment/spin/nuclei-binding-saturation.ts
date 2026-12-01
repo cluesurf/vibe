@@ -90,7 +90,7 @@ export default experiment({
   title:
     'several bound fermions form a composite with a saturating binding energy (a nucleus), where bosons collapse instead',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L1',
   paper: true,
   run() {

@@ -34,7 +34,7 @@ export default experiment({
   title:
     'keeping is epochal: the seed-remnant classification is a function of birth beat, with intrinsic leavers and intrinsic keepers at the extremes and the split-line directions flipping deterministically, the split CPT pairs carrying mutually reversed patterns so exactly one of a conjugate pair keeps at any single birth beat while ensemble charge symmetry restores, which places the growth-writes-phase principle in command of the flavor texture and runs the origin-is-conserved theme unbroken from cosmology through measurement into flavor',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

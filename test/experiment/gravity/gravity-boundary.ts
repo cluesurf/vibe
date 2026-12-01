@@ -64,7 +64,7 @@ export default experiment({
   title:
     'the flat cusp Poisson Green function falls as 1/r in three dimensions and as log r in two, the dimension-correct Newton potentials',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

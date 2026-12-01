@@ -92,7 +92,7 @@ export default experiment({
   title:
     "explores whether the register pair's reference formula (static inertia plus the Darwin exchange) misses a term first order in the coupling: the member's exact band averaged over each recorded level, against R_full at a_B 8 and 12",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

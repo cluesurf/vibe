@@ -44,7 +44,7 @@ export default experiment({
   title:
     'B4 is the maximal symmetry of ANY collision law, proven by exhaustive stabilizer scan: over all 10395 laws the maximum stabilizer in F4 is exactly the B4 image (order 192), attained by exactly THREE laws, the knit and its two triality images, one per generation frame, while the forcing window falls 10395 to (75, 3) to 1 at B4 to ZERO at F4, so B4 is the forced sweet spot and choosing the knit is choosing a generation frame',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -67,7 +67,7 @@ export default experiment({
   title:
     'the multipole kinematics of an unequal-mass binary in its centre-of-mass frame: the monopole is constant and the mass dipole vanishes from momentum conservation (not input symmetry, the masses are 2 and 1), while the quadrupole oscillates at twice the orbital frequency, so given the standard multipole radiation rule (stated, not derived here) the wave comes out at 2 f_orb, the cos(2 phi) LIGO signature that E-GRV-0016 hardcoded',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

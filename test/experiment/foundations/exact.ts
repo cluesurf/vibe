@@ -19,7 +19,7 @@ export default experiment({
   title:
     'exact Boltzmann averages over every causal set on six elements',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

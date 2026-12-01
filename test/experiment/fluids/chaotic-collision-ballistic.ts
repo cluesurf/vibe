@@ -33,7 +33,7 @@ export default experiment({
   title:
     'a configuration-controlled (chaotic) reversible collision is still ballistic, deterministic chaos does not give viscosity',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

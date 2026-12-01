@@ -25,7 +25,7 @@ export default experiment({
   title:
     'a spinor on the 24-cell coin gains a minus sign at 2pi, returning only at 4pi',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

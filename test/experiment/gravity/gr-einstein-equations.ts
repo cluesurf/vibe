@@ -161,7 +161,7 @@ export default experiment({
   title:
     'the measured area law forces the Einstein equation as an equation of state, with a measured 1/r limit',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic', 'ring'],
   depth: 'L2',
   paper: true,
   run() {

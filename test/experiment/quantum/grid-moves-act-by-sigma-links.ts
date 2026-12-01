@@ -88,7 +88,7 @@ export default experiment({
   title:
     "one convention for the grid moves a whole feels: with the phase point (a, b) read as the grid point x = a, y = b (sigma-links toGrid), the move fear-weave applies for every one of the 648 elements of Sigma(648) is that element's phase-space action, where the transposed reading used before 2026-09-26 applied a different Clifford move on most links",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

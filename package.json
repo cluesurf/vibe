@@ -27,7 +27,8 @@
   "type": "module",
   "scripts": {
     "make": "rm -rf host && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
-    "test": "npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/run.ts",
+    "test": "npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/universe.ts && npx tsx --no-warnings=ExperimentalWarning test/conformance.ts",
+    "test:archive": "npx tsx --no-warnings=ExperimentalWarning test/run.ts",
     "check:labels": "npx tsx --no-warnings=ExperimentalWarning task/check-labels.ts",
     "check:constants": "npx tsx --no-warnings=ExperimentalWarning task/check-constants.ts",
     "check:coverage": "npx tsx --no-warnings=ExperimentalWarning task/check-coverage.ts",
@@ -41,6 +42,7 @@
     "format": "bash task/format.sh",
     "check:perturbation": "npx tsx --no-warnings=ExperimentalWarning task/check-perturbation.ts",
     "check:lean": "npx tsx --no-warnings=ExperimentalWarning task/check-lean.ts",
+    "check:dag": "npx tsx --no-warnings=ExperimentalWarning task/check-assumption-dag.ts",
     "check:layers": "npx tsx --no-warnings=ExperimentalWarning task/check-layers.ts",
     "check:model-table": "npx tsx --no-warnings=ExperimentalWarning task/check-model-table.ts",
     "check:verify": "npx tsx --no-warnings=ExperimentalWarning task/check-verify.ts --group=all",

@@ -87,7 +87,7 @@ export default experiment({
   title:
     'carrying quantum steps with whole loves and fears costs grain, not fear: over rounds of the cube-root swap phase and classical moves every state is written exactly by whole loves and fears, the units grow each round while the negativity stays under its bound, so a finite number of vibes gives quantum steps at a finite resolution',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

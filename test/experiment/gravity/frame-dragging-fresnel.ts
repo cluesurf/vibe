@@ -45,7 +45,7 @@ export default experiment({
   title:
     'frame dragging from Fresnel drag on the rotating clock-rate well: the static well is mirror-symmetric to the last digit, rotation switches on a prograde-retrograde deflection asymmetry that is linear in the spin to a tenth of a percent, reverses exactly under spin reversal, and falls off faster with impact parameter than the static deflection (the gravitomagnetic near-field), so the Lense-Thirring signature is moving-medium optics on the emergent metric with nothing about rotation typed in',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

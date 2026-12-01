@@ -100,7 +100,7 @@ export default experiment({
   title:
     'the 4D bulk D4 spinor structure projects to 3D Pauli spinors on the cusp',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

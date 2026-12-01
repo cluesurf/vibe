@@ -141,7 +141,7 @@ export default experiment({
   title:
     "does a knot bind when triality is kept: every triple on every zero-sum triangle, and the unmixed triples on the color plane's copies, followed exactly on the unbounded bulk lattice under the triality weave, its aligned form and the committed knit, asking whether three loves (love minus fear 3, one whole charge) travel as one object, read in the bulk and on the husk",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

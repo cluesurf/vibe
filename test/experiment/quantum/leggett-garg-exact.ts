@@ -551,7 +551,7 @@ export default experiment({
   title:
     "Leggett-Garg K3 = C12 + C23 - C13 enumerated exactly, partial: on the lone vibe it never passes 1 (best 23/32 over 440 triples to beat 12, the registered falsifier met), while the role read by the lock's slot reading reaches 1 + sqrt 6 / 4 = 1.6124, above the Luders bound 3/2, on 9,216 of 46,656 schedules (1.4714, a root of 8 x^3 - 18 x + 1, under Luders readings); every classical control stays at or below 1. Reported after the first run: the other three Leggett-Garg forms reach 19/16 on the vibe and 7/4 on the role",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

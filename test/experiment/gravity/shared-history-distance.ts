@@ -444,7 +444,7 @@ export default experiment({
   title:
     "no distance from shared history on the working vacuum, fail on C2, C3 and C4: labeling every vibe through the rule's own stream, coin permutation and pair move (the labeled beat equals the rule's on every beat of 10 runs, side 16) and counting meetings in a 12-beat window between the columns the met vibes now sit in, the relation reaches the whole side-16 torus in one window and does not fall with separation (axis 1 79, axis 2 70, axis 4 89, axis 8 80, body 8 at mesh 12 144, face 2 12, the same at T = 12, 24, 36, 48 and on all 5 starts), so the power, log and hop forms all miss the mesh distance (power rms 0.59) and it is not translation invariant (every calibration class 0 at some origin); the old knit control is the opposite, a relation that stops dead at mesh 3 (256, 128, then 0); the vacuum is a crystal in time, and a crystal's meeting pattern is not a metric",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

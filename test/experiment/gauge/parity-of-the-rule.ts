@@ -103,7 +103,7 @@ export default experiment({
   title:
     "the committed rule tells left from right: its only symmetries are the identity and the charge-conjugated reversal whose spatial part is the point inversion (a rotation in four dimensions), none of 1152 x 6 x 24 forward or reversal candidates reverses orientation where the pair rule keeps 12 that do, its turn is a chiral rotation (left and right factors turning 90 and 180 degrees), and a lone love's current response has a self-dual half 4.1 and 4.7 times its anti-self-dual half at sides 9 and 13, swapped exactly by the mirrored rule, where the reflection-symmetric pair rule gives equal halves exactly",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

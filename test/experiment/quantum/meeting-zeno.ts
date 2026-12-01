@@ -96,7 +96,7 @@ export default experiment({
   title:
     "quantum Zeno on the fear weave: an ideal role record never freezes the vacuum pair's transfer below the stochastic 7/16, because a meeting moves a finite quarter of the chance at once, while the model's own record, a fear-beat meeting with a fresh ancilla, suppresses the transfer by resetting the pair to the ancilla's role, not by freezing it",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -66,7 +66,7 @@ export default experiment({
   title:
     'the smeared causal-set action drives the order parameter toward a 2D manifold reference',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

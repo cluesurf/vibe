@@ -155,7 +155,7 @@ export default experiment({
   title:
     "the Meissner effect from the London bridge on the model's own operator: dissipationless flow (measured on the gas) plus minimal coupling makes the field operator massive, the current sheet's field is then expelled with a fitted decay rate matching the exact lattice penetration 2 asinh(m/2) to under one percent at two London masses (halving the mass doubles the depth), the near-massless control penetrates sixty percent deep (the normal medium), and the one-dimensional solve matches the full three-dimensional curl-curl operator pointwise, leaving the pairing mechanism (dissipationless despite impurities, a transition temperature) as the row's open half",
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

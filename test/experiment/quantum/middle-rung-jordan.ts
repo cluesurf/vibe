@@ -234,7 +234,7 @@ export default experiment({
   title:
     "the love-fear middle rung's true CHSH maximum is the aligned value (8 + 2 sqrt 21 + 2 sqrt 35 - 2 sqrt 15) / 9 = 2.36126, by Jordan's lemma, pass: a root of 6561 x^4 - 23328 x^3 - 14904 x^2 + 123840 x - 106160, in Q(sqrt 15, sqrt 21) and so outside the knot's own field Q(sqrt 15); an independent search over exact Jordan pairs and every see-saw in the package at 1,500 starts reach it to 5e-15 and never pass it, so the recorded 2.3848 is not a value this knot can give",
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

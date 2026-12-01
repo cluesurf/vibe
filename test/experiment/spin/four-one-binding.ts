@@ -284,7 +284,7 @@ export default experiment({
   title:
     'nothing in the knit binds four loves and a fear: the paid string charges a set only for being no knot, so on the E-FRC-0129 line every knot but the minimal three costs exactly the sum of its parts (binding 0), the minimal knots are confined at slope 1, and in the dynamics the (4, 1) block lives as a bound triple and a bound meson whose distance wanders freely',
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

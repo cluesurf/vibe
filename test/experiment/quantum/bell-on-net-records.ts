@@ -120,7 +120,7 @@ export default experiment({
   title:
     "Bell on net records: the net record counts of the two parties' in-model apparatus are non-negative counts at every setting pair, local and non-signaling, with no setting dependence, and they violate CHSH up to 2.5298 on the comoving beat (62/27 on four histories), while the fear-off runs never pass 2: the violation is carried by signed hidden joint points under non-negative outcome statistics, the known negative-probability loophole",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

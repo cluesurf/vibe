@@ -89,7 +89,7 @@ export default experiment({
   title:
     "which coin a line of the doublet-locked knit allows: every symmetry the knit keeps, computed on a line's slot space (e0, e1, o), acts by permutation except the lattice momentum, so the doublet is reducible (1 + sign) under W(F4)'s line stabilizer, the comoving frame, C and T, and a coin alpha P+ + beta P- mixing e0 and e1 is covariant, integer in Z[w] and T-symmetric; the momentum U(1) alone makes the doublet irreducible and forbids it, so a mass costs exact lattice-momentum conservation and nothing else",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

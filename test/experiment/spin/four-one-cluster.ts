@@ -110,7 +110,7 @@ export default experiment({
   title:
     'the four-role one-antirole cluster, Q = 1: its translation-neutral space of 27 holds the natural spin one half doublet exactly twice, beside twisted doublets and bosons, and both natural doublets are orthogonal to every split into a neutral triple and a meson, so the spin one half cannot fall apart at rest; it is the smallest charged cluster with a natural doublet, and its four roles cannot be antisymmetric in the role, so their exchange sign must sit in the slots',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

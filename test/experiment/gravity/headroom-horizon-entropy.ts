@@ -148,7 +148,7 @@ export default experiment({
   title:
     "the headroom horizon hides exactly its torn registers, and their count goes as the horizon's dock count but not as its husk area, fail on E1b: at r_h = 3.5 .. 20.5 (M 502 .. 2955) the count rule, asked from a generic state, leaves every other register equal for 48 beats when every torn step and interior line is changed, sees a surface line, a live step and a horizon rate on beat 1, and sees the same change with no horizon; a full headroom register holds one value and hides nothing, so S = 9 |H| ln(3 span) + T_cut (ln span - ln 3) / 2 exactly, R^2 0.99989 against |H| (181 nats a dock, limit 173.5) but 43.8 .. 215.4 nats per cut link (gate 10 percent), exponents in r_h 2.89 (S), 2.99 (|H|), 1.99 (cut); a no-horizon ball's full count spreads the same 3.93, so the area test cannot tell this horizon from a volume; per 4 pi r_h^2 the count is 3.5 .. 17.2 times 1/4G = cap / 2 k_u = 72, so no single G or C fits S = A / 4G",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

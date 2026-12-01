@@ -41,7 +41,7 @@ export default experiment({
   title:
     'canon under the weave, part one: cross-species two-path interference is exact on the committed rule (a kicked x-coupled branch at 30 degrees against a free x-blind branch of another species at 150 gives the joint amplitude exactly root three at 90 at co-recoherence beats and exactly two root three at 150 when aligned, additivity at machine precision), the counting-weight law carries unchanged (wall response to one, two, three defects in exact ratios 2.000 and 3.000), and the recorded geometry lesson is that the polarization law makes committed-rule interference naturally cross-species, since every same-couple traveller sees the same walls',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

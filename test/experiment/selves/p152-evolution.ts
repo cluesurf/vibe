@@ -181,7 +181,7 @@ export default experiment({
   title:
     'heredity plus variation plus selection drives mean fitness up, beating drift',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

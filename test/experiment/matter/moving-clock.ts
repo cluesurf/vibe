@@ -61,7 +61,7 @@ export default experiment({
   title:
     "time dilation: a clock made of the lazy root token's two light mass levels (a STAND-IN) ticks slower by the Lorentz factor with the photon's c, and the beat between the flux-string bound state's two lowest levels (a STAND-IN on locked tokens) is tested against the same factor",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -61,7 +61,7 @@ export default experiment({
   title:
     'a charge with a direction streams ballistically while a memoryless scalar diffuses',
   category: 'spin',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -36,7 +36,7 @@ export default experiment({
   title:
     'local greedy descent in hyperbolic coordinates routes with 100 percent success and unit stretch (the exact walkway a self can follow with only local information) while a scrambled-coordinate map stalls in local minima',
   category: 'addressing',
-  substrates: ['3434'],
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

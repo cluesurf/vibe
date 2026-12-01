@@ -27,7 +27,7 @@ export default experiment({
   title:
     'a compact region on {3,4,3,4} individuates (internal integration exceeds external coupling, Hearst Phi>C_ext) while no region on a degree-matched scramble does',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

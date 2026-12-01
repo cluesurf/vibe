@@ -107,7 +107,7 @@ export default experiment({
   code: 'E-RLT-0027',
   title: 'the ternary rule carries a causal light-cone at finite speed',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

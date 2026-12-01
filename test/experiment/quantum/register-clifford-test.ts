@@ -108,7 +108,7 @@ export default experiment({
   title:
     "explores whether the superposed rule's beat is a qutrit Clifford circuit: the links are, every piece that superposes is not",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

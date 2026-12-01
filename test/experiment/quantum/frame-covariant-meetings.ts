@@ -214,7 +214,7 @@ export default experiment({
   title:
     "frame-covariant meetings of three tokens: the Clifford meetings that commute with every change of frame are A (x) 1 with A orthogonal for the tokens' signs and fixed on the all-ones vector, whose norm is the vibe charge; on a knot of three (LLL) they are only the 6 permutations, and on a love-love-fear triple they add the reflection through the frame direction, the one covariant meeting that is not a permutation",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

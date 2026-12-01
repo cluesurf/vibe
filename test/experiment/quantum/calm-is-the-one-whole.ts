@@ -142,7 +142,7 @@ export default experiment({
   title:
     "calm is the one whole, pass at the default integer link start (E-MTH-0027), and on 8 of 17 starts of E-MTH-0028's family: stored as its departure from the fully mixed state, every knot of the fear weave holds exactly as many loves as fears, the departure moves by the same kernel because every step fixes calm, and nothing measured changes (chances 1/4, 3/4, 1, exact reversal, purity, CHSH sqrt 7 = 2.6458 at the default start, the top rung of one meeting's ladder), at a grain cost of exactly 3^k units per knot of k roles; it fails its sqrt 7 gate on the 8 starts whose reading lands on the middle rung 4 / sqrt 3 (the retired golden start among them), and at integer+9 on its refusal clause alone, where the grower pair at grain 9 x 16 never refuses in 480 beats (knot and departure agree, 0 and 0), so the clause cannot fire; charge conjugation stays a symmetry but the literal swap of love and fear does not",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

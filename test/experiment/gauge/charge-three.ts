@@ -783,7 +783,7 @@ export default experiment({
   title:
     "explores whether the one-walker electron (the colour-blind Lambda^3 walker, det R = 1) keeps its chiral wall at its own charge 3: R*'s domain-wall slab under a U(1) probe with every phase tripled, read for the Laughlin pump and wall index, the Landau g and the leak, against the same reads at charge 1",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

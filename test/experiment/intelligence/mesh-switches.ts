@@ -674,7 +674,7 @@ export default experiment({
   title:
     'intelligence level 4, slice 2: the lit test and the expand gate of the level-4 solver run as M5 switch layouts of the occupancy-blind exchange swap.ABC.swap on the line, certified cell for cell against lineBrickRun, on all of benchmark family A under the level-1 evaluator, with the register write, stop test and read-back kept external by the M5 occupancy lemma and the M6 no-feedback lemma, and the provenance table before and after',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

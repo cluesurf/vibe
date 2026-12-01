@@ -110,7 +110,7 @@ export default experiment({
   title:
     'the three triplet copies in the coin, measured as generations: under the triality weave every lone tone and its triality image travel, dress and mix identically, so the copies are exactly degenerate with a circulant transition table between them, while the committed turning weave splits them on the same instrument',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

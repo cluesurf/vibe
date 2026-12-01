@@ -105,7 +105,7 @@ export default experiment({
   code: 'E-QTM-0001',
   title: 'aligned bits, not bits, buy a CHSH violation',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

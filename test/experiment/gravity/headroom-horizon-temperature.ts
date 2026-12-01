@@ -203,7 +203,7 @@ export default experiment({
   title:
     "a lapse set by the metric register's remaining room traps light and keeps the weak field, but the dock ends its exponential redshift after 1.5 .. 2.3 e-folds, fail on H2 and H3: with the light's two metric parts running at h = (CAP - e) / CAP (f = h, matter's clock sqrt(h), G = k_u / 2 CAP, r_h = 2 G M) on the box-free profile at r_h = 6.5 .. 48.5 (M = 942 .. 6990), no packet crosses a full register, the light slows to 0.010 .. 0.053 c on the first live dock and finds the horizon to 0.2 dock; its largest redshift is ln z 1.47, 1.73, 2.04, 2.29, the staircase's 1.30 .. 2.20 plus 0.1, growing as ln(M) / 2, so the near zone spans 0 .. 1.24 e-folds (gate 2) at slope 0.75 .. 0.86 of kappa; T_light M spreads 0.127 (gate 0.1) where the profile's is flat to 1.5 percent; bending 1.9985, alpha flat to 8e-10, the room light equal value for value to the minimal-coupling light at q0 C / k; E-GRV-0120's rule lets light out and reads 0.045 e-folds; exact, reversed bit for bit",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

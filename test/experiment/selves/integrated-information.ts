@@ -188,7 +188,7 @@ export default experiment({
   title:
     'selves are tone-integration local maxima and the measure reads the dynamics',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L3',
   paper: true,
   scales: true,

@@ -59,7 +59,7 @@ export default experiment({
   title:
     "the bare carrier-matter coupling is unity: the wall mode's downstream content past one pinned defect is exactly zero at every sampled late beat at two defect positions (total absorption per single encounter, measured against the matter-alone run so the defect's footprint cancels) while the free mode's downstream content is nonzero and the matter's own zone survives the encounter, so the model has no small coupling knob at the base and the physical fine-structure constant must come entirely from coarse structure (how rarely carrier and matter meet), relocating the alpha question from the base to the coarse theory",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

@@ -36,7 +36,7 @@ export default experiment({
   title:
     'positive control: rest slot plus an (explicit, cheat) attraction give a full self (identity, self-repair, radiation)',
   category: 'selves',
-  substrates: ['3434-rest'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -70,7 +70,7 @@ export default experiment({
   title:
     'many parts bound into one occasion on {3,4,3,4} are more individuated than the parts alone (Whitehead concrescence, the many become one and are increased), a jump a scramble does not show',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

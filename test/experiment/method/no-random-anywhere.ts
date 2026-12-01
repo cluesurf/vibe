@@ -64,7 +64,7 @@ export default experiment({
   title:
     'no file in code, test or research calls Math.random, imports the retired seeded generator or hash, or carries a pseudo-random generator constant, and the lint enforces the same rule',
   category: 'method',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -29,7 +29,7 @@ export default experiment({
   title:
     "Herbert's recoverability functional R = accessible / total unifies horizons, decoherence, and conservation on vibe's reversible substrate, with a lossy control losing it globally",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

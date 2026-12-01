@@ -202,7 +202,7 @@ export default experiment({
   title:
     'the assumed general-relativistic waveform formulas are internally self-consistent',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: false,
   run() {

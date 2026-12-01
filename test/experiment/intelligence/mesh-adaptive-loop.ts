@@ -880,7 +880,7 @@ export default experiment({
   title:
     'intelligence level 6, slice 4: the carrier between selection and steering in a reactive cell and an improve loop whose proposer hears only the mesh: a three-level selector whose ties read one candidate wholesale (none holds ties for the incumbent, Lemma T) and a mux in the first reactive cell that has both, one metered adaptive step per child (32 select runs, the read tag carried into 5 mux runs that read the next lead), every run on the cell background and recomputed by a judge; held-out Q against the same cell select-only with the fixed order, the same loop decided outside the mesh under five tie patterns (the external win-stay arm), the fixed-order loop with external selection, the frozen seeds and E-CMP-0078, with smuggled, forged, step-forged and knockout controls',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

@@ -72,7 +72,7 @@ export default experiment({
   title:
     'strong CP dissolved on the clock: the Z_3 vacuum manifold is three exact points (wrapped link differences take exactly three values to machine precision and every closed-loop winding is an exact integer across five constructed sectors, while the continuous-phase control takes a continuum and fractional windings), and the committed charge knit is exactly T-reversible on generic states (re-measured, Hamming zero), so a CP-odd vacuum angle has neither a continuum to live in nor a T-violating sector to act through, theta is exactly zero rather than mysteriously small, and the vacuum-angle contribution to the neutron electric dipole moment is predicted to be exactly zero',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

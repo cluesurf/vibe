@@ -42,7 +42,7 @@ export default experiment({
   title:
     'helium ground-state energy from the screened two-electron variational treatment, within 2 percent of observed, the no-repulsion energy the control',
   category: 'spin',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

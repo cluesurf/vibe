@@ -75,7 +75,7 @@ export default experiment({
   title:
     "the wave-shaped carried remainder: each plaquette's quantization error fed back through 1 - (2 - kappa M) z + z^2, second order in time and spread to the plaquettes sharing its links, so the integer field is the exactly linear photon field plus a bounded dither that does no dynamics, an exact integer bijection with Gauss exact, tested on the light battery",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

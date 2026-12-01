@@ -118,7 +118,7 @@ export default experiment({
   title:
     'freeze-out, the BBN mechanism, on the instrumented gas: the confined cloud reacts forever at a steady rate (no freeze-out without expansion), opening the region at one radius cell per 4 beats, per 2 beats, and instantly makes the total reaction count fall strictly monotonically (the faster the expansion the earlier the Gamma-versus-H race is lost), and the k = 4 per-window rate collapses to under thirty percent of its start while the confined rate holds above eighty percent, so the relic-abundance mechanism exists on the model with the nuclear network the open half',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

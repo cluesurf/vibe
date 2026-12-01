@@ -46,7 +46,7 @@ export default experiment({
   title:
     'what changes when the knit changes: the color turn weave chosen by E-FRC-0148, and its runner-up, beside the committed turning weave through the CPT search of E-FND-0117, the battery of E-FND-0118 with the kick law and protected species, the travel survey of E-FRC-0111, the vacuum line sectors, the symmetry ledger of E-FRC-0113 and E-FRC-0142, the handedness of E-FRC-0142, the spin lift of E-SPN-0044 and the generation copies of E-FRC-0141',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -558,7 +558,7 @@ export default experiment({
   title:
     "a register pair pulled from its knot comes back under the weak string and leaves without it, pass: with E-SPN-0174's string (tau 0.0936, cap 24, held exactly) a pair set at rest at string length 8 or 10 swings back into the knot region V <= 5 (knot weight from 3e-17 and 6e-46 to late means 0.23 and 0.10 over cycles 65 to 128) and keeps its norm to 4e-10 with nothing past V0 + 10, while the same pull with no string leaves through an absorbing layer (norm 0.38 and 0.39, late knot weight 0.03 and 0.02), on a radius-32 ball run exactly on its signed-permutation sector; E-SPN-0177's free pair stayed because its ball's edge reflects; the return is the pair's swing in the rising string, not the bound level (|c_b|^2 7e-3), and a fixed string returns a part only from a finite distance (about 26 here) before its cap or the D D ladder",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

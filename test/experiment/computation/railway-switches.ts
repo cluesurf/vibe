@@ -253,7 +253,7 @@ export default experiment({
   title:
     "Margenstern's railway at the switch level: fixed, flip-flop and memory switches wired into register machines compute add, double, parity and multiply, equal to direct evaluation on every input tried",
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

@@ -333,7 +333,7 @@ export default experiment({
   title:
     'quantum statistics in the cold vacuum, read on the husk, fail as gated: from a low-discrepancy fill the cold weave brings every husk mode (a column of bulk slots, g = 14 or 7) to the Fermi-Dirac Fano factor 1 - n / g within 0.008 (0.503 against 0.511 and 0.509), 0.5 from Maxwell-Boltzmann and 1.0 from Bose-Einstein, but a depth-uniform start never relaxes, because the knit commutes with the depth translation: it stays at 3.53 to 3.55, the Fermi value with every vibe counted 7 times, so the husk statistics are Fermi-Dirac of the depth-varying bulk, not of the husk alone',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

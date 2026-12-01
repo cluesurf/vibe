@@ -179,7 +179,7 @@ export default experiment({
   title:
     "where CP violation lives, measured with the corrected half-step reversal on three generic states: the momentum knit is textbook (C, P, CP exact symmetries, all four T combinations exact reversals), the committed charge knit is exactly T-reversible yet violates C, P and CP on every state (its clock runs matter and antimatter differently, Sakharov's C violation in the base rule) with no tested CPT-type conjugation exact, the traveller knit holds exactly the PT reversal while violating C and CP, and the naive reversal convention of E-FND-0011 is shown to pass only on its linear special state, so CP violation is measured and located in the clock-coupled sector",
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

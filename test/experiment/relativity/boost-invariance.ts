@@ -146,7 +146,7 @@ export default experiment({
   title:
     'the massless mode has an exact boost-invariant lightcone with massive modes invariant in the IR window',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

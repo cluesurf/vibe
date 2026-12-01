@@ -56,7 +56,7 @@ export default experiment({
   title:
     'the 24-cell emerges from integer arithmetic: the ternary tone on four slots gives 81 words partitioned exactly 1+8+24+32+16, among the stepping shells only the 24 spans a self-dual polytope (corners equal faces, DERIVED by facet enumeration, the 16-cell and tesseract fail), and the 24 vertices form the binary tetrahedral group 2T carrying the belt-trick spinor, while the tesseract carries no spinor, the control',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

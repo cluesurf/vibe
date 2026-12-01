@@ -23,7 +23,7 @@ export default experiment({
   title:
     "the cell's 24 directions form the binary tetrahedral double cover, so a 2-pi turn negates a spinor and leaves a vector fixed (spin one-half realized on the coin)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

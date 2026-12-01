@@ -148,7 +148,7 @@ export default experiment({
   title:
     "the string paid by the light's drift alone, with no store, a STAND-IN on locked tokens: husk-local, reversible, exact over Z[zeta_K] and Gauss exact by construction; the cost keeps K and reads only relative positions, so nothing is pinned; its phase returns at l = 2N, so past contact the pair's relative beat is 2N-periodic and the far pair carries narrow bands (the broken string); a linear phase ramp freezes a string's length (Bloch oscillation), binds the pair at contact in a compact level that no box past the wrap moves, and lets it travel",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

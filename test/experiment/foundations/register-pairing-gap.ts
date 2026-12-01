@@ -182,7 +182,7 @@ export default experiment({
   title:
     "a BCS mean field on the register rule's band, with the rule's contact phases as the pair potential, pairs at all three fillings, partial (the gap gate's normal-state reference fails at filling 0.625, where the number equation moves mu into the Dirac gap and the normal state is already gapped, 0.335 against 0.333): beat 1's contact repels in S and beat 2's conjugate attracts in D (g = +-2.668 on the principal branch), the D channel pairs at strong coupling (|Delta_D| 1.54, 1.81, 1.59 at fillings 0.625, 0.75, 0.875, Omega lowered by 0.28 to 0.91, BdG gap 0.672 against 0.046 normal at 0.75, mu outside the band at 0.625 and 0.875: the Bose side), the repulsive S contact alone gives 0 (6.6e-12, as concavity demands), and the other branch pairs in S instead; a first-order reading of a cycle whose contact phase is not small, and the pairs' mobility is not read",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

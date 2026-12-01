@@ -149,7 +149,7 @@ export default experiment({
   title:
     'waking is pinned to one veridical memory while dreaming roams the landscape',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

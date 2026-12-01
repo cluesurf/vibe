@@ -75,7 +75,7 @@ export default experiment({
   title:
     'content does not set its column depth in the model as it is, fail on S2: every depth parameter of the trit light (q = 2D + 1, h = D, N_B = 4D, the angle and potential windows) is fixed when the bulk is built and reads no state, and on the trit light (side 16, D 4, 36 beats) a pulse crossing neutral lumps of 2, 4 and 12 vibes follows the fixed-depth husk rule on 7 of 7 configurations and the content-deepened candidate (each column at D + its vibe count, up to D 8) on none of 6 lumps, though the candidate departs from the fixed rule by beat 6 to 10; lump and flip leave the light identical to the empty run at every entry, so there is no deeper patch and no deficit to fall as 1/r; the smallest change that would (q_P = 2 (D + k_P) + 1) needs new trits per column and is contact local, so it gives a sharp patch with no 1/r tail; a 1/r deficit needs a second, even field',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

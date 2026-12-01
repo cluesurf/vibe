@@ -509,7 +509,7 @@ export default experiment({
   title:
     "H2+ with one register member on two fixed husk-Coulomb sources, fail on the tracking rule: the atom binds at 1.171 E_b at a_B 3 and the field-free cycle is the member cycle to 7e-16, but the bonding line, at |modulus - 1| up to 1e-4, fell outside the genuine cut at 7 of 16 separations and the read jumped to the two cores' deep lines (weight under 0.02), so no bond curve was read",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

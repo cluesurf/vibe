@@ -168,7 +168,7 @@ export default experiment({
   title:
     "explores whether the light register pair at a_B 12, with the light's contact well removed, has inertia equal to its energy (R_full within 0.05 of tan m / m) and a clock that dilates as relativity says: fail, R_full 1.173 against 1.066, the well now only 0.36 of the excess",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

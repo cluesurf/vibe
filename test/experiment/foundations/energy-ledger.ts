@@ -203,7 +203,7 @@ export default experiment({
   title:
     "an energy ledger native to the register rule, the exponent of its one prime unit in a sea's eigenvalue (an integer, read by Hellmann-Feynman, no branch cut), does not select the SU(2)+-breaking sea, fail as derived: the breaking sea is an exact eigenstate at 0, the full sea's value, from exact integer traces; any one-body ledger puts it at the exact midpoint of two symmetric seas, the flats read 0 in every count, and the whole ledger is ruled by the sector string's singlet-minus-partner imbalance, E = E1 + (n_S - n_D)(4W - 6), so the two symmetric band seas straddle the breaking sea exactly, by thousands a dock, and move out with the box; the breaking sea is also diagonal in the halves, so it could not give the face's doublets a mass; selection needs a neutral string, a sector piece that reads the isospin (B's sector Casimir is 2), and for the mass a channel joining the halves",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

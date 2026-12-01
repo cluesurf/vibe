@@ -30,7 +30,7 @@ export default experiment({
   title:
     'the hypercharge is traceless over the 16, giving the GUT determinant mass relation',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

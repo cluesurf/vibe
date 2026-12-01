@@ -135,7 +135,7 @@ export default experiment({
   title:
     'a measured block-spin coupling matches the decimation recursion and flows to the fixed point',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

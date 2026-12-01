@@ -21,7 +21,7 @@ export default experiment({
   title:
     'the 24-cell dock is the norm-2 shell of {-1,0,+1}^4, the geometry is the tone',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {
@@ -66,7 +66,7 @@ experiment({
   title:
     'the even-weight binary code gives the D4 lattice (Construction A) whose minimal vectors are the dock',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

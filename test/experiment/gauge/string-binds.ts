@@ -183,7 +183,7 @@ export default experiment({
   title:
     'a part is bound and a whole is free under a rule with no random number: with the triality flux as an energy that a charge must pay to move, a love and a fear stay a few cells apart while their pair travels, three loves hold together, and a baryon and an antibaryon, each a whole, separate freely, where with no tension the love and fear wander over the ring',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

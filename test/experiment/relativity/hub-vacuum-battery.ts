@@ -205,7 +205,7 @@ export default experiment({
   title:
     "the living-pair knit on the oriented hub vacuum through E-FRC-0159's battery at sides divisible by 4, partial at the default integer start since the frame fix (E-RLT-0088; fail before it): with the comoving own points carried by the frame change, the swap-phase control reads 0 at the battery's own frame, so the X1 instrument gate fails and the verdict on the knit is not reached (partial marks an instrument that could not fire, not a knit that came closer); its first-order husk transport is isotropic (charge 4.00, trace 4.09, sound 4.02, shear 2.02) and 14 of 14 quantum gates pass (CHSH 2.552), but against H at the same sides 3 gates newly fail: superposition, walls (44,637 trits, not whole sheets) and the side-16 love dressing (140,272 trits in the first period, committed 29); the wake fills every box (8,930, 44,684, 140,272 trits in the first period on sides 8, 12, 16); the matter pair's frame-covariance failure first registered here (3,670 mismatches on side 4) was specific to the retired golden start and reads 0 at the default integer start under either frame change (E-RLT-0088)",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

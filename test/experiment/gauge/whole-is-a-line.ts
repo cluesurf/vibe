@@ -80,7 +80,7 @@ export default experiment({
   title:
     'a whole without amplitudes: role points whose vibe-signed sum is zero stay whole under every change of frame exactly when love minus fear is a multiple of 3, the same pattern as the quantum singlets of SU(3) and of Sigma(648), and three loves are whole exactly when they lie on a line of the role grid, the rule of SET',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

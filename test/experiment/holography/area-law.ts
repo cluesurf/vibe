@@ -132,7 +132,7 @@ export default experiment({
   title:
     'the emergent field ground state is area-law while a thermal state is volume-law',
   category: 'holography',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

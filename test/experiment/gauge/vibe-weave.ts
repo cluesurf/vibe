@@ -59,7 +59,7 @@ export default experiment({
   title:
     "the vibe weave as one rule, with a flow on every link: charge exact, reversal exact with the flows, Gauss's law exact at every cell on every beat, and a change of role frame in every cell commuting with it, with the color made at pair creation and the string a lone love leaves measured",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

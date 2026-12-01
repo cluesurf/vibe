@@ -54,7 +54,7 @@ export default experiment({
   title:
     'a role point carried round a loop of links survives exactly as often as the adjoint Wilson loop says, since the points a color element fixes number |Tr U|^2, so the classical role sees the gluon string and not the quark string, whose center phase the vibe carries',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

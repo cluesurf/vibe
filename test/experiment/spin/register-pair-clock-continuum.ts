@@ -416,7 +416,7 @@ export default experiment({
   title:
     "explores whether the register pair's 1s-2s clock dilates as relativity says once its levels' lattice remainders are extrapolated to the continuum, each level read as its level group's centroid, at m 0.284 a_B 12, m 0.380 a_B 10 and m 0.427 a_B 7.5: fail, the clock runs fast at all three (-2.6, -4.8, -3.8 times relativity's); 8/3 of its error is the instantaneous pull's level-dependent inertia at any size, and with the Darwin exchange restored the extrapolated clock, 0.25 +- 1.65 of relativity's, is not resolved",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

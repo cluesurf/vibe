@@ -54,7 +54,7 @@ export default experiment({
   title:
     'a coherent self reaches its goal while a fragmented self of the same parts cannot, so integration amplifies agency',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

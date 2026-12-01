@@ -150,7 +150,7 @@ export default experiment({
   title:
     "are the doublet's two components the two ends of a link: stand-in electrons on the husk and the role qutrit, the ends read as the link's two slots, for covariance, the comoving fermion number, Pauli's exclusion and a mass",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

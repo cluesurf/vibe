@@ -43,7 +43,7 @@ export default experiment({
   title:
     'the free-space 3D lattice Green function is exactly 1/(4 pi r), the clean 1/r Newton law',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

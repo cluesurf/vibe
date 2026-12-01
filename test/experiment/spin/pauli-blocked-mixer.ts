@@ -195,7 +195,7 @@ export default experiment({
   title:
     "a fermionic frame mixer is Pauli-blocked on full frames, but no sea of the working beat lets it turn a hole, fail (SW): M = exp(i theta N_u) at theta 2 pi/3 is exact in Z[w]/8, unitary and reversible on one-content frames (0 entries off, equal to (1 + w)/2 + (1 - w)/2 liftBranch on 3,840 of 3,840), w on a full frame and 1 on an empty one, while unsigned it fails on 2 to 7 vibes (10,248 entries) and with two contents too (373,856); the working vacuum is partly filled (side 8, 128 beats: frames holding 2, 4, 6 vibes on 246,528 of 1,572,864 frame-beats, 3,171 of one content) and the piece cascades it (4,094 of 4,096 docks, K 247,501 firings, the meson 4,096 on 4 of 4 paths); the working beat keeps three full-or-empty seas (the empty mesh, a neutral sea with every store full returning at beat 2, a love sea staying full) and the piece leaves each bit for bit, but a hole in a full sea sits in a frame of several contents (love and fear, or loves whose points the links split: no point field fits, 10,820 to 10,870 defects per frame component) on all but 1 or 2 of 128 beats and stays a lineon (1 mesh line); with flat links, the minimal change, the love sea is stationary bit for bit and exactly (one branch of amplitude 1), a hole touches 30 to 39 mesh lines as a vibe on the empty mesh does, a hole and a fear stay within 4 readings, and the edge's mean inverse mass tensor is -0.288675 I in 4d (a quarter of one line's), its branches spread over 2 to 4 lines along directions of rank 3 (0 at theta 0); a string-bound composite is not decided",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

@@ -138,7 +138,7 @@ export default experiment({
   title:
     'the measurement amplifier is the arrow: with the value direction on, the active committed rule scrambles a single-cell seed into a macroscopically different definite history (sensitive dependence, robust across size), so a microscopic seed selects a macroscopic branch, while the same rule at dead peace (arrow off) keeps the seed microscopic, tying the amplifier the reversible rule lacks (E-QTM-0084) to the fifth base thing',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

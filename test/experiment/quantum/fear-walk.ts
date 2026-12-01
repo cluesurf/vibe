@@ -234,7 +234,7 @@ export default experiment({
   title:
     'quantum motion from the one-third turn: the swap phase on which slot a lone vibe holds is carried exactly as Eisenstein integers, reverses exactly, spreads in proportion to time where its phase-free stand-in diffuses as the square root, interferes between two paths round a ring with visibility 9/17 where the stand-in shows none, and cannot be carried as real loves and fears, since streaming is a permutation of the Wigner grid only on a ring of three cells',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

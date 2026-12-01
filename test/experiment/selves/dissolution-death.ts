@@ -24,7 +24,7 @@ export default experiment({
   title:
     'a self is a gathering, not its cells: holding the cell count and scattering them drops the binding margin through the death threshold, the gathering loosening while the field remains',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

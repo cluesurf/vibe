@@ -246,7 +246,7 @@ export default experiment({
   code: 'E-SLF-0132',
   title: 'deep layer steers the surface and reasserts after disorder',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

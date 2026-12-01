@@ -187,7 +187,7 @@ export default experiment({
   title:
     "a light walk built from the same parts restores a lone love's inertia to its energy, pass on W1 and W2, but no bound trio survives it: the fine coin (the coin's phase w taken as its n-th part, zeta = e^(2 pi i/(3n)), carried exactly by a count in Z_n that wraps into w) gives a lone love half-gap pi/(3n), m*/E_rest 1.6540, 1.1027, 1.0235, 1.0058 at n = 1, 2, 4, 8 (tan m/m to 4e-5) and top speed 0.500, 0.866, 0.966, 0.991 (cos m), exact, unitary and reversible on the side-8 window (ring form to 1e-16, 0 leak, 0 mesh lines broken, t docks at beat t), n = 1 the working rule bit for bit; the slow coin (the working coin every n-th beat) keeps 1.654 and 1/2 at every n, the same walk on docks n times larger; n is (pi/3) times the Compton wavelength in docks, a new free input; at n = 2, 4, 8 no three-love level is held in the stand-in's box (least tail beyond N 0.22, 0.19, 0.09 against 6e-4 at n = 1), since the fine coin also turns a full dock's det C from w to zeta, the contact that held the level",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

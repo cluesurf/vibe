@@ -208,7 +208,7 @@ export default experiment({
   title:
     'the g of the spinor token, a STAND-IN, read by spin sector: at k_z = 0 the walk conserves S = tau_x sigma_z, the spin along the field, so its Landau ladders separate exactly, and g is read from where each ladder starts against the rest energy, beside a light-coin Dirac walk that must read 2 and a spectator walk that must read 0',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

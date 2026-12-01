@@ -111,7 +111,7 @@ export default experiment({
   title:
     'the Planck spectrum from exact counting on the measured dispersion: the gas rings harmonically (omega proportional to k, re-measured at three wavenumbers), occupancy vectors of 210 discrete modes are counted exactly by dynamic programming, the temperature is read from the entropy slope, and the mean occupancies match the Planck form within five percent at every sampled frequency at two energies, deep tail included, while the classical equipartition branch (the one the coarse gas actually has, E-FLD-0018) overshoots the tail by factors up to seven, so quantized occupancy plus counting cures the ultraviolet catastrophe and the blackbody law lives at the quantum layer exactly as located',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

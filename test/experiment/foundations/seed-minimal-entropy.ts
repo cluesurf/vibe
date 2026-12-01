@@ -454,7 +454,7 @@ export default experiment({
   title:
     "the seed's low entropy is a tie and the frontier renews nothing beyond the seed's light cone, partial (one control missed): on E-FND-0146's coarse map (side-4 box, 8 husk blocks) all 82,944 starts that differ from the empty mesh on one dock read coarse entropy exactly 0, the seed among them, so none is lower and the seed is not singled out (two docks read 0 or ln 2 by block); on the coset-union vacuum a one-dock start's entropy depends only on its energy change and is least for the full dock on one of 64 store-free docks, so the full origin dock (+40) is not minimal there; under register growth with chi empty the born shells' occupation entropy depends on birth beat (spread 2.67 or more from row 3) and the newest shell is least while the region grows, but the grown run equals a full seed in an already-born empty region one beat later to 5e-15; the control that the newest shell can lose its place after growth held at L = 4 and not at L = 6 in 10 rows",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

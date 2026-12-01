@@ -194,7 +194,7 @@ export default experiment({
   title:
     'the stochastic rule conserves only the U(1) charge with no spontaneous order',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

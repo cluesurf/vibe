@@ -100,7 +100,7 @@ export default experiment({
   title:
     'the love-fear middle rung violates the qutrit Bell inequality CGLMP, pass: over projective readings, two a party, a deterministic search reaches 2.312116 against the local bound 2 (its CHSH maximum is 2.36126), and the knot cut to its two largest weights reaches 2.274824, so the third Schmidt weight adds 0.0373; the standard Fourier readings see no violation (1.25589, 1.13499, 1.59511 over the three placements, closed forms), so the readings must be fitted to the knot; the instrument reads 2.8729 and 1 + sqrt(11/3) on its reference states and 2 on separable ones; a reached value, not a proven maximum',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

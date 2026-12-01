@@ -269,7 +269,7 @@ export default experiment({
   title:
     "with the bulk's clock warped every layer and the zero mode run at c in the derivation, and the pull's front on the husk reads 1.14 c (first 10 percent) and 1.23 c (first 25 percent), fail on D2, but the husk alone with no bulk reads 1.17 c and 1.40 c by the same method on nearly the same beats, so the excess is the front method's near-field bias and not a path through the bulk (E-GRV-0101's 1.26 and 1.40 c sit on it too); nothing changes on the next beat and the first change stays inside the link cone; 15 hops over 4,096 beats keep Gauss, curl 0, 0 wraps, every remainder in its window and reverse bit for bit, the largest husk step 0.85 .. 0.89; lumps fall alike to 2.2e-11 at -5.04e-4 per unit content, the one-clock stack's value; energy drifts 8.0e-6 of the static at three digits",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

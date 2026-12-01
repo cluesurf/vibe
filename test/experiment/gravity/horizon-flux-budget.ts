@@ -170,7 +170,7 @@ export default experiment({
   title:
     "the held horizon's 32 percent gap from the placed lump is flux sent into the bulk, and its exterior is fixed by M plus one number, fail on G3 only (a Gauss gate set on a still-ringing field): E-GRV-0112's grown lump sends 924 of its 1600 units out through held rim steps and 676 down, where the placed lump sends all 1600 down; at r = 8 the gap is partition +36 percent, horizon size -2.8, waves -0.03; the settled force equals x_placed + beta (x_free - x_placed), beta the measured rim flux over the free lump's (0.84, 0.89, 0.80), to 1.6, 1.8 and 0.6 percent on accretion, outside-in and M = 1200, 0 wraps, while the placed lump (22 to 34 percent) and the free lump (5 to 7 percent) each refuse; grown and placed differ only in massive modes the side-24 box cannot outrun",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

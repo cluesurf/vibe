@@ -1272,7 +1272,7 @@ export default experiment({
   title:
     "the combined knit through every battery with the fear beat off and on and with and without the fold, fail at the default integer link start (E-MTH-0027) on its frame control alone, and pass on 5 of 9 starts of E-MTH-0028's family: on all 9 no gate fails only with the fear beat on and every quantum gate passes with it on (CHSH 2.55 on H, HF and HFL at the default start), so the fear beat works with the knit by the registered rule; each of the 4 failing starts is one where the vacuum pair makes no fear and the frame control (the swap phase at love-fear meetings) reads 0 in both the on and off columns, uninformative rather than a failure of the fear beat; on every start the base's own gates fail on a lone fear's first-period dressing (33 against 27), on the fold (5 vacuum line components, dressing 22,722 at side 9, vacuum period 72) and on lone steering (momentum drift 35), and the kick law stays lost",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

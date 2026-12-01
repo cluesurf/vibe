@@ -159,7 +159,7 @@ export default experiment({
   title:
     'a knit with W(F4) as its exact symmetry exists and keeps CPT: the isometric knit (each dock applies the one coin map that is -1 on the mirrors holding its momentum, the covariant FCHC isometric collision) is kept by all 1,152 coin maps (rule table exhaustively, exact linearization to 0), is an exact involution keeping charge, count and momentum (0 failures on 21,152 docks), has CPT, C and PT, acts on 57.5 percent of dock states and touches all 24 directions; its exact linear equation gives husk exponents 3.99 (charge diffusion), 3.98 (momentum-sector trace) and 3.96 (sound) and 2.01 (shear), where the first-mirror control with the same conservation and CPT gives 0.00 (charge anisotropy 0.68 at leading order); it gives up exact local color (the side sum changes on 5,273 docks, and under W(F4) exact color would freeze all 12 line momenta) and the clocking vacuum (count is kept, so the calm vacuum is still and a lone vibe stays lone, dressing 1, 24 of 24 travelling)',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -523,7 +523,7 @@ export default experiment({
   title:
     "the living-pair knit on the one-line living vacuum through E-FRC-0159's battery, partial at the default integer start since the frame fix (E-RLT-0088; fail before it): with the comoving own points carried by the frame change, the swap-phase control reads 0 at the battery's own frame, so the X1 instrument gate fails and the verdict on the knit is not reached (partial marks an instrument that could not fire, not a knit that came closer); all 14 quantum gates pass (CHSH 2.552) and superposition returns, but against the combined knit H 6 gates newly fail (the four dressing gates, walls, and vacuum line components 4 against 3), and at a background oriented like the vacuum the husk transport is uniaxial at leading order (charge and trace anisotropy exponents 0.02, sound 0.70, shear 0.18; charge anisotropy flat at 4.1e-3), where the maximum-entropy background, which does not see the vacuum, keeps 4.00, 4.11, 4.04 and 2.03",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

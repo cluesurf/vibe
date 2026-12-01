@@ -117,7 +117,7 @@ export default experiment({
   title:
     'the register rule keeps an SU(2) on each chiral half exactly and its vacuum keeps it too, fail as derived (SU(2) is not broken by the knit, and not by the vacuum either): every piece commutes with the right multiplications of Cl+(4) = H + H, so SU(2)+ x SU(2)- acts on the two register halves, commutes with the spinor rotation, and is internal; the full sea is invariant, since every generator is traceless; on the chiral slab every light level of a face lies in the Wilson half, as SU(2)+ doublets of one hand, and since no one-body piece can join the halves their mass needs a many-body condensate that carries SU(2)+ charge, a vacuum the rule allows and nothing yet selects',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

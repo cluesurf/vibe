@@ -199,7 +199,7 @@ export default experiment({
   title:
     'the small-angle 2I beat on a 4-loop husk patch (3,460,496 Gauss orbits), run matrix free: pending the gate run',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

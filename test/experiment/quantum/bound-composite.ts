@@ -138,7 +138,7 @@ export default experiment({
   title:
     'two attracting particles form a true bound state with discrete levels',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

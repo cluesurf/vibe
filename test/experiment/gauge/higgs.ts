@@ -66,7 +66,7 @@ export default experiment({
   title:
     'symmetry breaking gives a nonzero vacuum value and a massive photon while the symmetric phase stays massless',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L0',
   paper: false,
   run() {

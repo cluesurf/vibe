@@ -146,7 +146,7 @@ export default experiment({
   title:
     'a register pair pulled apart does not show a part coming back, fail (R3, the free control): with E-SPN-0162 singlet-pair string a pair set at rest at string length 5 or 6 keeps its norm (1.0001, 1.0024) and its knot-region weight rises from 8.4e-3 and 2.4e-8 to late means 0.25 and 0.08, but with no string the same pull also stays in the radius-8 ball for 64 cycles (norm 0.9999) and fills the knot region more (0.30, 0.31), because a light register member is slow over most of its narrow band; the string at this strength Wannier-Stark localizes the pair at its pulled length rather than pulling it in, so the test cannot tell a part that comes back from one that has not left, and needs the weak string on a ball a free pair can leave',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

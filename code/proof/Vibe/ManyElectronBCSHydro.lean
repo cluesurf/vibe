@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Vibe.Base.D4Roots
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -18,6 +19,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Many-Electron Atoms (`Z = 1..10`), Covalent Bonding, 3D `{4,3,4}` BCS Superconductivity, and 4D `D₄` Isotropic Navier-Stokes Hydrodynamics
@@ -881,27 +883,9 @@ theorem thm_mbh_bcs_bogoliubov_gap_and_cooper_pairing :
 
 /-! ## Section 5: 24-Root `D₄` (`D4Q25`) vs `ℤ⁴` Isotropic Lattice-Boltzmann Navier-Stokes Tensor -/
 
-/-- Integer coordinates of the `12` positive roots `e_μ ± e_ν` (`0 ≤ μ < ν ≤ 3`) of `D₄`. -/
-def mbhD4PosRootCoord (k m : ℕ) : ℤ :=
-  match k, m with
-  | 0, 0 => 1 | 0, 1 => 1
-  | 1, 0 => 1 | 1, 1 => -1
-  | 2, 0 => 1 | 2, 2 => 1
-  | 3, 0 => 1 | 3, 2 => -1
-  | 4, 0 => 1 | 4, 3 => 1
-  | 5, 0 => 1 | 5, 3 => -1
-  | 6, 1 => 1 | 6, 2 => 1
-  | 7, 1 => 1 | 7, 2 => -1
-  | 8, 1 => 1 | 8, 3 => 1
-  | 9, 1 => 1 | 9, 3 => -1
-  | 10, 2 => 1 | 10, 3 => 1
-  | 11, 2 => 1 | 11, 3 => -1
-  | _, _ => 0
-
 /-- All `24` integer roots `±e_μ ± e_ν` (`μ < ν`) of the 4D `D₄` lattice. -/
 def mbhD4RootInt (a : Fin 24) (μ : Fin 4) : ℤ :=
-  if a.val < 12 then mbhD4PosRootCoord a.val μ.val
-  else -mbhD4PosRootCoord (a.val - 12) μ.val
+  Vibe.Base.D4.root24PosNeg a μ
 
 /-- Real-valued `24` roots of `D₄`. -/
 def mbhD4Root (a : Fin 24) (μ : Fin 4) : ℝ :=
@@ -909,7 +893,7 @@ def mbhD4Root (a : Fin 24) (μ : Fin 4) : ℝ :=
 
 /-- The `8` integer axial vectors `±e_μ` (`μ ∈ Fin 4`) of the hypercubic `ℤ⁴` stencil. -/
 def mbhZ4VecInt (a : Fin 8) (μ : Fin 4) : ℤ :=
-  if a.val / 2 = μ.val then (if a.val % 2 = 0 then 1 else -1) else 0
+  Vibe.Base.D4.z4Neighbor a μ
 
 /-- Real-valued `8` axial vectors of `ℤ⁴`. -/
 def mbhZ4Vec (a : Fin 8) (μ : Fin 4) : ℝ :=
@@ -917,11 +901,11 @@ def mbhZ4Vec (a : Fin 8) (μ : Fin 4) : ℝ :=
 
 /-- Integer Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def mbhDeltaInt (μ ν : Fin 4) : ℤ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaZ μ ν
 
 /-- Real Kronecker delta `δ_{μν}` on `Fin 4`. -/
 def mbhDelta (μ ν : Fin 4) : ℝ :=
-  if μ = ν then 1 else 0
+  Vibe.Base.D4.deltaR μ ν
 
 /-- Exact `D4Q25` equilibrium weights: `w_0 = 1 / 3` on the rest velocity and `w_a = 1 / 36` on each
     of the `24` `D₄` roots, matching `c_s² = 1 / 3` and `c_s⁴ = 1 / 9`. -/
@@ -937,199 +921,6 @@ def mbhD4Q25Vec (q : Fin 25) (μ : Fin 4) : ℝ :=
 /-- Exact Chapman-Enskog lattice-Boltzmann shear viscosity `ν = c_s² (τ - 1 / 2)`. -/
 noncomputable def mbhLbmNu (csSq tau : ℝ) : ℝ :=
   csSq * (tau - 1 / 2)
-
-private theorem mbh_cast_delta (μ ν : Fin 4) :
-    (mbhDeltaInt μ ν : ℝ) = mbhDelta μ ν := by
-  unfold mbhDeltaInt mbhDelta
-  by_cases h : μ = ν
-  · simp only [h, ↓reduceIte, Int.cast_one]
-  · simp only [h, ↓reduceIte, Int.cast_zero]
-
-private theorem mbh_d4_root_neg_pair (k : Fin 12) (μ : Fin 4) :
-    mbhD4RootInt (Fin.castAdd 12 k) μ = mbhD4PosRootCoord k.val μ.val ∧
-    mbhD4RootInt (Fin.natAdd 12 k) μ = -mbhD4PosRootCoord k.val μ.val := by
-  constructor
-  · unfold mbhD4RootInt
-    have hk : k.val < 12 := k.isLt
-    simp only [Fin.val_castAdd, hk, ↓reduceIte]
-  · unfold mbhD4RootInt
-    have hGe : ¬ (Fin.natAdd 12 k).val < 12 := by
-      simp only [Fin.val_natAdd]
-      omega
-    have hSub : (Fin.natAdd 12 k).val - 12 = k.val := by
-      simp only [Fin.val_natAdd]
-      omega
-    simp only [hGe, ↓reduceIte, hSub]
-
-private theorem mbh_d4_pos12_r2_norm :
-    (∀ k : Fin 12, (∑ μ : Fin 4, mbhD4PosRootCoord k.val μ.val ^ 2) = 2) ∧
-    (∀ μ ν : Fin 4,
-      (∑ k : Fin 12, mbhD4PosRootCoord k.val μ.val * mbhD4PosRootCoord k.val ν.val) =
-        6 * mbhDeltaInt μ ν) := by
-  decide
-
-private theorem mbh_d4_pos12_r4_mu0 :
-    ∀ ν ρ σ : Fin 4,
-      (∑ k : Fin 12,
-        mbhD4PosRootCoord k.val 0 * mbhD4PosRootCoord k.val ν.val *
-          mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-      2 * (mbhDeltaInt 0 ν * mbhDeltaInt ρ σ +
-           mbhDeltaInt 0 ρ * mbhDeltaInt ν σ +
-           mbhDeltaInt 0 σ * mbhDeltaInt ν ρ) := by
-  decide
-
-private theorem mbh_d4_pos12_r4_mu1 :
-    ∀ ν ρ σ : Fin 4,
-      (∑ k : Fin 12,
-        mbhD4PosRootCoord k.val 1 * mbhD4PosRootCoord k.val ν.val *
-          mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-      2 * (mbhDeltaInt 1 ν * mbhDeltaInt ρ σ +
-           mbhDeltaInt 1 ρ * mbhDeltaInt ν σ +
-           mbhDeltaInt 1 σ * mbhDeltaInt ν ρ) := by
-  decide
-
-private theorem mbh_d4_pos12_r4_mu2 :
-    ∀ ν ρ σ : Fin 4,
-      (∑ k : Fin 12,
-        mbhD4PosRootCoord k.val 2 * mbhD4PosRootCoord k.val ν.val *
-          mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-      2 * (mbhDeltaInt 2 ν * mbhDeltaInt ρ σ +
-           mbhDeltaInt 2 ρ * mbhDeltaInt ν σ +
-           mbhDeltaInt 2 σ * mbhDeltaInt ν ρ) := by
-  decide
-
-private theorem mbh_d4_pos12_r4_mu3 :
-    ∀ ν ρ σ : Fin 4,
-      (∑ k : Fin 12,
-        mbhD4PosRootCoord k.val 3 * mbhD4PosRootCoord k.val ν.val *
-          mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-      2 * (mbhDeltaInt 3 ν * mbhDeltaInt ρ σ +
-           mbhDeltaInt 3 ρ * mbhDeltaInt ν σ +
-           mbhDeltaInt 3 σ * mbhDeltaInt ν ρ) := by
-  decide
-
-private theorem mbh_fin4_cases (P : Fin 4 → Prop)
-    (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (μ : Fin 4) : P μ := by
-  rcases μ with ⟨v, hv⟩
-  match v, hv with
-  | 0, _ => exact h0
-  | 1, _ => exact h1
-  | 2, _ => exact h2
-  | 3, _ => exact h3
-
-private theorem mbh_d4_int_moments :
-    (∀ a : Fin 24, (∑ μ : Fin 4, mbhD4RootInt a μ ^ 2) = 2) ∧
-    (∀ μ : Fin 4, (∑ a : Fin 24, mbhD4RootInt a μ) = 0) ∧
-    (∀ μ ν : Fin 4, (∑ a : Fin 24, mbhD4RootInt a μ * mbhD4RootInt a ν) =
-      12 * mbhDeltaInt μ ν) ∧
-    (∀ μ ν ρ : Fin 4,
-      (∑ a : Fin 24, mbhD4RootInt a μ * mbhD4RootInt a ν * mbhD4RootInt a ρ) = 0) ∧
-    (∀ μ ν ρ σ : Fin 4,
-      (∑ a : Fin 24,
-        mbhD4RootInt a μ * mbhD4RootInt a ν * mbhD4RootInt a ρ * mbhD4RootInt a σ) =
-      4 * (mbhDeltaInt μ ν * mbhDeltaInt ρ σ +
-           mbhDeltaInt μ ρ * mbhDeltaInt ν σ +
-           mbhDeltaInt μ σ * mbhDeltaInt ν ρ)) := by
-  obtain ⟨hNorm12, hR2_12⟩ := mbh_d4_pos12_r2_norm
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro a
-    by_cases hLt : a.val < 12
-    · let k : Fin 12 := ⟨a.val, hLt⟩
-      have hEq :
-          (∑ μ : Fin 4, mbhD4RootInt a μ ^ 2) =
-            ∑ μ : Fin 4, mbhD4PosRootCoord k.val μ.val ^ 2 := by
-        refine Finset.sum_congr rfl fun μ _ => ?_
-        unfold mbhD4RootInt
-        simp only [hLt, ↓reduceIte, k]
-      rw [hEq]
-      exact hNorm12 k
-    · let k : Fin 12 := ⟨a.val - 12, by omega⟩
-      have hEq :
-          (∑ μ : Fin 4, mbhD4RootInt a μ ^ 2) =
-            ∑ μ : Fin 4, mbhD4PosRootCoord k.val μ.val ^ 2 := by
-        refine Finset.sum_congr rfl fun μ _ => ?_
-        unfold mbhD4RootInt
-        simp only [hLt, ↓reduceIte, neg_sq, k]
-      rw [hEq]
-      exact hNorm12 k
-  · intro μ
-    rw [Fin.sum_univ_add (a := 12) (b := 12)]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    obtain ⟨h1, h2⟩ := mbh_d4_root_neg_pair k μ
-    rw [h1, h2]
-    ring
-  · intro μ ν
-    rw [Fin.sum_univ_add (a := 12) (b := 12), ← Finset.sum_add_distrib]
-    have hPair :
-        (∑ k : Fin 12,
-          (mbhD4RootInt (Fin.castAdd 12 k) μ * mbhD4RootInt (Fin.castAdd 12 k) ν +
-           mbhD4RootInt (Fin.natAdd 12 k) μ * mbhD4RootInt (Fin.natAdd 12 k) ν)) =
-        2 * (∑ k : Fin 12,
-          mbhD4PosRootCoord k.val μ.val * mbhD4PosRootCoord k.val ν.val) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      obtain ⟨hμ1, hμ2⟩ := mbh_d4_root_neg_pair k μ
-      obtain ⟨hν1, hν2⟩ := mbh_d4_root_neg_pair k ν
-      rw [hμ1, hμ2, hν1, hν2]
-      ring
-    rw [hPair, hR2_12 μ ν]
-    ring
-  · intro μ ν ρ
-    rw [Fin.sum_univ_add (a := 12) (b := 12), ← Finset.sum_add_distrib]
-    refine Finset.sum_eq_zero fun k _ => ?_
-    obtain ⟨hμ1, hμ2⟩ := mbh_d4_root_neg_pair k μ
-    obtain ⟨hν1, hν2⟩ := mbh_d4_root_neg_pair k ν
-    obtain ⟨hρ1, hρ2⟩ := mbh_d4_root_neg_pair k ρ
-    rw [hμ1, hμ2, hν1, hν2, hρ1, hρ2]
-    ring
-  · intro μ ν ρ σ
-    rw [Fin.sum_univ_add (a := 12) (b := 12), ← Finset.sum_add_distrib]
-    have hPair :
-        (∑ k : Fin 12,
-          (mbhD4RootInt (Fin.castAdd 12 k) μ * mbhD4RootInt (Fin.castAdd 12 k) ν *
-             mbhD4RootInt (Fin.castAdd 12 k) ρ * mbhD4RootInt (Fin.castAdd 12 k) σ +
-           mbhD4RootInt (Fin.natAdd 12 k) μ * mbhD4RootInt (Fin.natAdd 12 k) ν *
-             mbhD4RootInt (Fin.natAdd 12 k) ρ * mbhD4RootInt (Fin.natAdd 12 k) σ)) =
-        2 * (∑ k : Fin 12,
-          mbhD4PosRootCoord k.val μ.val * mbhD4PosRootCoord k.val ν.val *
-            mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      obtain ⟨hμ1, hμ2⟩ := mbh_d4_root_neg_pair k μ
-      obtain ⟨hν1, hν2⟩ := mbh_d4_root_neg_pair k ν
-      obtain ⟨hρ1, hρ2⟩ := mbh_d4_root_neg_pair k ρ
-      obtain ⟨hσ1, hσ2⟩ := mbh_d4_root_neg_pair k σ
-      rw [hμ1, hμ2, hν1, hν2, hρ1, hρ2, hσ1, hσ2]
-      ring
-    rw [hPair]
-    have h12 :
-        (∑ k : Fin 12,
-          mbhD4PosRootCoord k.val μ.val * mbhD4PosRootCoord k.val ν.val *
-            mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-        2 * (mbhDeltaInt μ ν * mbhDeltaInt ρ σ +
-             mbhDeltaInt μ ρ * mbhDeltaInt ν σ +
-             mbhDeltaInt μ σ * mbhDeltaInt ν ρ) := by
-      refine mbh_fin4_cases (fun m =>
-        (∑ k : Fin 12,
-          mbhD4PosRootCoord k.val m.val * mbhD4PosRootCoord k.val ν.val *
-            mbhD4PosRootCoord k.val ρ.val * mbhD4PosRootCoord k.val σ.val) =
-        2 * (mbhDeltaInt m ν * mbhDeltaInt ρ σ +
-             mbhDeltaInt m ρ * mbhDeltaInt ν σ +
-             mbhDeltaInt m σ * mbhDeltaInt ν ρ)) ?_ ?_ ?_ ?_ μ
-      · exact mbh_d4_pos12_r4_mu0 ν ρ σ
-      · exact mbh_d4_pos12_r4_mu1 ν ρ σ
-      · exact mbh_d4_pos12_r4_mu2 ν ρ σ
-      · exact mbh_d4_pos12_r4_mu3 ν ρ σ
-    rw [h12]
-    ring
-
-private theorem mbh_z4_int_moments :
-    (∀ μ ν : Fin 4, (∑ a : Fin 8, mbhZ4VecInt a μ * mbhZ4VecInt a ν) =
-      2 * mbhDeltaInt μ ν) ∧
-    ((∑ a : Fin 8, mbhZ4VecInt a 0 ^ 2 * mbhZ4VecInt a 1 ^ 2) = 0) ∧
-    ((∑ a : Fin 8, mbhZ4VecInt a 0 ^ 4) = 2) := by
-  decide
 
 private theorem mbh_sum_fin25_succ (f : Fin 25 → ℝ) :
     (∑ q : Fin 25, f q) = f 0 + ∑ a : Fin 24, f a.succ :=
@@ -1181,14 +972,12 @@ theorem thm_mbh_d4_isotropic_navier_stokes_stress_o4 :
       (∑ a : Fin 24, mbhD4Root a 0 ^ 2 * mbhD4Root a 1 ^ 2) =
         (∑ a : Fin 24, mbhD4Root a 0 ^ 4) / 3) ∧
     (∀ csSq tau : ℝ, 0 < csSq → (0 < mbhLbmNu csSq tau ↔ (1 / 2 : ℝ) < tau)) := by
-  obtain ⟨hNormI, hR1I, hR2I, hR3I, hR4I⟩ := mbh_d4_int_moments
-  obtain ⟨hZ2I, hZxyI, hZx4I⟩ := mbh_z4_int_moments
   have hD4R2 : ∀ μ ν : Fin 4,
       (∑ a : Fin 24, mbhD4Root a μ * mbhD4Root a ν) = 12 * mbhDelta μ ν := by
     intro μ ν
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hR2I μ ν)
-    simpa only [mbhD4Root, Int.cast_sum, Int.cast_mul, Int.cast_ofNat, mbh_cast_delta] using
-      hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.root24PosNeg_moment2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, Vibe.Base.D4.deltaZ_cast] at hCast
+    exact hCast
   have hD4R4 : ∀ μ ν ρ σ : Fin 4,
       (∑ a : Fin 24,
         mbhD4Root a μ * mbhD4Root a ν * mbhD4Root a ρ * mbhD4Root a σ) =
@@ -1196,15 +985,38 @@ theorem thm_mbh_d4_isotropic_navier_stokes_stress_o4 :
            mbhDelta μ ρ * mbhDelta ν σ +
            mbhDelta μ σ * mbhDelta ν ρ) := by
     intro μ ν ρ σ
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hR4I μ ν ρ σ)
-    simpa only [mbhD4Root, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_ofNat,
-      mbh_cast_delta] using hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.root24PosNeg_moment4 μ ν ρ σ)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_ofNat,
+      Vibe.Base.D4.deltaZ_cast] at hCast
+    exact hCast
   have hZxy : (∑ a : Fin 8, mbhZ4Vec a 0 ^ 2 * mbhZ4Vec a 1 ^ 2) = 0 := by
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) hZxyI
-    simpa only [mbhZ4Vec, Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_zero] using hCast
+    have hI :
+        (∑ a : Fin 8, Vibe.Base.D4.z4Neighbor a 0 * Vibe.Base.D4.z4Neighbor a 0 *
+          Vibe.Base.D4.z4Neighbor a 1 * Vibe.Base.D4.z4Neighbor a 1) = 0 := by
+      rw [Vibe.Base.D4.z4Neighbor_moment4 0 0 1 1]
+      decide
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) hI
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at hCast
+    have hEq :
+        (∑ a : Fin 8, mbhZ4Vec a 0 ^ 2 * mbhZ4Vec a 1 ^ 2) =
+          ∑ a : Fin 8, (Vibe.Base.D4.z4Neighbor a 0 : ℝ) * (Vibe.Base.D4.z4Neighbor a 0 : ℝ) *
+            (Vibe.Base.D4.z4Neighbor a 1 : ℝ) * (Vibe.Base.D4.z4Neighbor a 1 : ℝ) :=
+      Finset.sum_congr rfl fun a _ => by unfold mbhZ4Vec mbhZ4VecInt; ring
+    rw [hEq, hCast]
   have hZx4 : (∑ a : Fin 8, mbhZ4Vec a 0 ^ 4) = 2 := by
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) hZx4I
-    simpa only [mbhZ4Vec, Int.cast_sum, Int.cast_pow, Int.cast_ofNat] using hCast
+    have hI :
+        (∑ a : Fin 8, Vibe.Base.D4.z4Neighbor a 0 * Vibe.Base.D4.z4Neighbor a 0 *
+          Vibe.Base.D4.z4Neighbor a 0 * Vibe.Base.D4.z4Neighbor a 0) = 2 := by
+      rw [Vibe.Base.D4.z4Neighbor_moment4 0 0 0 0]
+      decide
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) hI
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat] at hCast
+    have hEq :
+        (∑ a : Fin 8, mbhZ4Vec a 0 ^ 4) =
+          ∑ a : Fin 8, (Vibe.Base.D4.z4Neighbor a 0 : ℝ) * (Vibe.Base.D4.z4Neighbor a 0 : ℝ) *
+            (Vibe.Base.D4.z4Neighbor a 0 : ℝ) * (Vibe.Base.D4.z4Neighbor a 0 : ℝ) :=
+      Finset.sum_congr rfl fun a _ => by unfold mbhZ4Vec mbhZ4VecInt; ring
+    rw [hEq, hCast]
   have hSuccVec : ∀ (a : Fin 24) (μ : Fin 4), mbhD4Q25Vec a.succ μ = mbhD4Root a μ := by
     intro a μ
     rfl
@@ -1221,14 +1033,17 @@ theorem thm_mbh_d4_isotropic_navier_stokes_stress_o4 :
     simp only [Fin.val_zero, ↓reduceIte]
   refine ⟨?_, ?_, hD4R2, ?_, hD4R4, ⟨?_, ?_, ?_⟩, ⟨?_, hZxy, hZx4, ?_, ?_⟩, ?_⟩
   · intro a
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hNormI a)
-    simpa only [mbhD4Root, Int.cast_sum, Int.cast_pow, Int.cast_ofNat] using hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.root24PosNeg_normSq a)
+    simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hCast
+    exact hCast
   · intro μ
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hR1I μ)
-    simpa only [mbhD4Root, Int.cast_sum, Int.cast_zero] using hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.root24PosNeg_moment1 μ)
+    simp only [Int.cast_sum, Int.cast_zero] at hCast
+    exact hCast
   · intro μ ν ρ
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hR3I μ ν ρ)
-    simpa only [mbhD4Root, Int.cast_sum, Int.cast_mul, Int.cast_zero] using hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.root24PosNeg_moment3 μ ν ρ)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at hCast
+    exact hCast
   · rw [mbh_sum_fin25_succ, hZeroW]
     simp_rw [hSuccW]
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -1261,19 +1076,19 @@ theorem thm_mbh_d4_isotropic_navier_stokes_stress_o4 :
     rw [hEq, hD4R4 μ ν ρ σ]
     ring
   · intro μ ν
-    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (hZ2I μ ν)
-    simpa only [mbhZ4Vec, Int.cast_sum, Int.cast_mul, Int.cast_ofNat, mbh_cast_delta] using
-      hCast
+    have hCast := congrArg (fun z : ℤ => (z : ℝ)) (Vibe.Base.D4.z4Neighbor_moment2 μ ν)
+    simp only [Int.cast_sum, Int.cast_mul, Int.cast_ofNat, Vibe.Base.D4.deltaZ_cast] at hCast
+    exact hCast
   · rw [hZxy, hZx4]
     norm_num
   · have hD00 : mbhDelta 0 0 = 1 := by
-      unfold mbhDelta
+      unfold mbhDelta Vibe.Base.D4.deltaR
       simp only [↓reduceIte]
     have hD11 : mbhDelta 1 1 = 1 := by
-      unfold mbhDelta
+      unfold mbhDelta Vibe.Base.D4.deltaR
       simp only [↓reduceIte]
     have hD01 : mbhDelta 0 1 = 0 := by
-      unfold mbhDelta
+      unfold mbhDelta Vibe.Base.D4.deltaR
       have hNe : (0 : Fin 4) ≠ 1 := by decide
       simp only [hNe, ↓reduceIte]
     have hD4xy : (∑ a : Fin 24, mbhD4Root a 0 ^ 2 * mbhD4Root a 1 ^ 2) = 4 := by
@@ -1339,21 +1154,12 @@ private theorem mbh_exp_pow (a : ℝ) (n : ℕ) : Real.exp a ^ n = Real.exp ((n 
       congr 1
       ring
 
-private theorem mbh_pow_le_pow {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    ∀ n : ℕ, a ^ n ≤ b ^ n
-  | 0 => by simp
-  | k + 1 => by
-      have ih := mbh_pow_le_pow ha hab k
-      have hb : 0 ≤ b := le_trans ha hab
-      rw [pow_succ, pow_succ]
-      exact mul_le_mul ih hab ha (pow_nonneg hb k)
-
 private theorem mbh_two_exp_neg2_lt : 2 * Real.exp (-2) < (3 / 10 : ℝ) := by
   have hStep : (11 / 10 : ℝ) ≤ Real.exp (1 / 10 : ℝ) := by
     have h := Real.add_one_le_exp (1 / 10 : ℝ)
     linarith
   have hPow : (11 / 10 : ℝ) ^ 20 ≤ Real.exp (1 / 10 : ℝ) ^ 20 :=
-    mbh_pow_le_pow (by norm_num) hStep 20
+    Vibe.Base.LA.pow_mono_base_real (by norm_num) hStep 20
   have hExp2 : Real.exp (1 / 10 : ℝ) ^ 20 = Real.exp 2 := by
     rw [mbh_exp_pow]
     congr 1

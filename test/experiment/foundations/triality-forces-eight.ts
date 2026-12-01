@@ -47,7 +47,7 @@ export default experiment({
   title:
     'triality forces the dimension floor at eight independently of maximal differentiation: among the D_n family only D4 (so(8), vector dimension eight) carries the order-three triality that the three generations need, while every other D_n and the A-series have only a Z2, so eight is pinched from both ends by theorems (the reversibility ceiling above, the triality floor below)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

@@ -16,7 +16,7 @@ export default experiment({
   title:
     'deterministic variation plus persistence-selection adapts a population toward its environment, with no randomness',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

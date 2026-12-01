@@ -569,7 +569,7 @@ export default experiment({
   code: 'E-FRC-0302',
   title: 'explores whether centre phases that change with the half-beat could stop a lone third exactly where cf0 only slows it',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

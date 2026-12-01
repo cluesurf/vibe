@@ -181,7 +181,7 @@ export default experiment({
   title:
     'the field is generically massive on flat too, the rule not geometry',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

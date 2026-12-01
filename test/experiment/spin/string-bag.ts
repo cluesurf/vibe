@@ -205,7 +205,7 @@ export default experiment({
   title:
     "the string setting the coin does not hold a light trio, fail: the coin read from a dock's own two flux trits is exact, unitary and reversible (a controlled unitary on untouched positions and cut trit; windows equal the ring form to 2e-17, reversed, 0 leak, 0 vacuum disturbed, in the cone), but by Gauss every occupied dock touches flux, so reading 'touch' makes every love heavy: the working rule bit for bit at n = 2, 4, 8, E-SPN-0105's level held (E 0.330019, m* 24.116, top speed 0.0297 at every n), m*/E_rest 6.95, 12.69, 21.62, 33.37 rising, and a lone love heavy; reading 'inside' (both links carry flux) keeps a lone love the fine walk bit for bit, but a trio's end love reads its links as a lone love does, so the ends stay light and no level is held at n = 2, 4, 8 (least tail 0.29, 0.44, 0.42, looser than the drift cost alone); the mirror 'rim' holds a heavy, narrow level at n = 4, 8 (m* 10.8, 152) with a heavy lone love; no local flux reading can make a lone love light and a trio's ends heavy",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

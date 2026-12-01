@@ -212,7 +212,7 @@ export default experiment({
   title:
     "frozen coset walls on the coset-union vacuum, pass: planted against the vacuum and its image run in lockstep (B', departure only on docks beside the interface and never growing), the four lattice-keeping cosets C, g, gC and 2 r0 freeze on all 17 starts into cores of 1,728, 1,458, 1,728 and 1,728 docks (for C, gC and 2 r0 the hub's 432 four times over, one per independent part) that hold neither side's history, the same at all 20 windows, 0 of 1,728 husk columns departing outside; the translation r0 melts (13,824 docks on 1,152 columns outside); the reader reproduces E-RLT-0092 on the hub vacuum (C and 2 r0 cores of 432, r0 melting) and fails a lone love planted three layers deep (8 docks outside)",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

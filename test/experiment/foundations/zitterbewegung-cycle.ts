@@ -29,7 +29,7 @@ export default experiment({
   title:
     'the zitterbewegung cycle is exact: the interacting species front advances or retreats by exactly one light-step every beat with speed never intermediate and only the direction flipping, at species-specific schedule beats (the middleweight first reverses at beat seven, the heavy at beat four, both pinned), while the massless control never flips, so mass in this model is a duty cycle of exact cone segments and the mass formula reduces to the schedule reversal statistics',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -117,7 +117,7 @@ export default experiment({
   title:
     'the edge fills gate transport like the magnitude of a Wilson line and carry no phase: on the fill-gated sweep the conducting walk reaches its horizon and an insulating fill at any position inside it truncates the maximum reach at exactly its own position, exhaustively (the blocking law of a connection), every tone change over two thousand beats is edge-paired with the pair sum conserved (an exact per-edge continuity), and the Hebbian fill dynamics turns the vacuum insulating, so the fills supply the magnitude half of a gauge connection and nothing supplies the phase half',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

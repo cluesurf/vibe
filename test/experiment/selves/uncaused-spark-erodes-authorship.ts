@@ -97,7 +97,7 @@ export default experiment({
   title:
     'an uncaused spark lowers self-coherence, so the deterministic self is the most self-authored',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

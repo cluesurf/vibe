@@ -60,7 +60,7 @@ export default experiment({
   title:
     'attraction plus a bath captures (inspiral and settle), removing either one prevents capture',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -73,7 +73,7 @@ export default experiment({
   code: 'E-GMT-0005',
   title: 'one machine yields all the tessellations, all Lorentz-safe',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

@@ -620,7 +620,7 @@ export default experiment({
   title:
     "the light's split by spectral flow from the identity: each level of the ladder's quantum light followed from U(0) = 1 with the trace identity gated at every step, the exact continuation as the cyclic lift, whether it is an energy, and whether its Planck-optimal split separates the worst register from the average",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

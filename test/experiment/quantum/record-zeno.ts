@@ -118,7 +118,7 @@ export default experiment({
   title:
     'no Zeno from repeated copying: a record commutes with every meeting against the frame-invariant environment, so a knot recorded every beat in the coset-union vacuum still loses exactly 3/4 (like) or 1/3 (love-fear) of its class label at its first meeting',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

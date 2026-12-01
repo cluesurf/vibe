@@ -211,7 +211,7 @@ export default experiment({
   title:
     'decoherence of a fear-weave pair in the cold vacuum, read as mana: isolated, the pair stays pure; in a gas of lone vibes (the collision model) mana is made at every gas kernel and lost at every trace, links never touch it, it settles at 0.19 to 0.25 and never dies, the purity does not follow the meeting rate, and no pointer basis is selected, because the fear beat replaces a token instead of dephasing it',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

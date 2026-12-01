@@ -404,7 +404,7 @@ export default experiment({
   title:
     'the classical color group Sigma(648) runs under a deterministic reversible rule with no random number: with an integer-valued plaquette action the kinetic demon rule conserves energy to the unit, reverses to the bit, and reproduces the heatbath plaquette of the same action at the coupling its demons read',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

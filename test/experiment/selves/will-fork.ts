@@ -134,7 +134,7 @@ export default experiment({
   title:
     'delays gratification with willpower, relapses when depleted, field overrides, sharp threshold',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

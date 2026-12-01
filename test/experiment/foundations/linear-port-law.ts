@@ -34,7 +34,7 @@ export default experiment({
   title:
     'the port law is exactly linear: with per-quantum transmission coefficients from the pure runs (one unit per particle, four per antiparticle), every mixed composition of a four-quantum packet transmits exactly the linear sum, five compositions of five to the slot with no cross-quantum term, which is quantum mechanics own prediction for number states, so the substrate now reproduces quantum measurement statistics exactly for every preparation it can express, and the single-quantum class superposition it cannot express is the models stated falsifiable frontier rather than an evasion',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

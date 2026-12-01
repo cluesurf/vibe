@@ -39,7 +39,7 @@ export default experiment({
   title:
     'a pair move that never flips a sign, by a latent sign on every token, fail on the held color as predicted: no flip in 148,611 meetings (the plain move 31,798), frame covariance 0 mismatches (plain 130,910, swap-phase control 116,970), fermion number 108 of 108, W(F4) and CPT 0 failures, 0 non-states, but pairs made from calm tokens with different points change the held color on 1,286 of 3,888 dock-beats; with the neutral veto added every gate holds (0 held-color changes, 334 pairs made, 0 mismatches)',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -103,7 +103,7 @@ export default experiment({
   title:
     'the three-trit slot as one rule: vibes move by the committed rule, role points ride the links and swap where vibes meet, and the whole conserves charge, reverses exactly, and is exactly invariant under an independent change of role frame in every cell, which neither links-free transport nor a fixed move per direction is',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

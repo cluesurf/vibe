@@ -42,7 +42,7 @@ export default experiment({
   title:
     'the full self on legitimate ingredients: a discrete gravity field (at the cusp) binds and self-repairs while disturbances radiate',
   category: 'selves',
-  substrates: ['3434-rest'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

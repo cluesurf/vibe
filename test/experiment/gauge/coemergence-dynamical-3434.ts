@@ -107,7 +107,7 @@ export default experiment({
   title:
     'one coupled rule binds the photon and fermion sectors both ways, and decoupling kills both together',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -149,7 +149,7 @@ export default experiment({
   title:
     'dynamical color triplets on the deterministic Sigma(648) automaton screen a static color pair: the Polyakov correlator levels off at |<P>|^2 instead of falling to zero, its connected part vanishing by R = 3, while pure gauge and a quenched heavy mass fall to zero, and at the same demon temperature the matter orders the gauge field (the plaquette rises) where at the same total energy it heats it',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

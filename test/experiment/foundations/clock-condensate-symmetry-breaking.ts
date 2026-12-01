@@ -102,7 +102,7 @@ export default experiment({
   title:
     'symmetry breaking as clock condensation with a commensurability law: every grown region picks a definite Z_3 phase (per-column coherence above 0.15 everywhere and 1.0 in the uniform control, the condensate), a growth quench at one column per k beats writes phase k x mod 3 so incommensurate speeds (k = 1, 2) force a domain-wall network denser than one half while commensurate speeds (k = 3, 6) realign to zero walls exactly, and the all-at-once birth control is the uniform condensate at coherence 1, the deterministic Kibble-Zurek statement for the electroweak-analog condensate with the doublet and boson masses still needing the carrier',
   category: 'foundations',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

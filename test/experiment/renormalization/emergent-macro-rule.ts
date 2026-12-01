@@ -133,7 +133,7 @@ export default experiment({
   title:
     'a renormalized macro-rule emerges on tone-independent blocks in the ordered regime and fails when frustrated',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L3',
   paper: true,
   run() {

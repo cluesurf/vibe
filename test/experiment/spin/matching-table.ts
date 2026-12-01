@@ -134,7 +134,7 @@ export default experiment({
   title:
     "R and g as one matching table: the register member's NRQED coefficients M1 = m, M2 = tan m, (M2 / M4)^3 = (32/3) tan^2 m + cos 2m / cos^2 m and c_F from its Landau levels, read at five masses, predict a bound pair's excess R - tan m / m with no free parameter (Kronfeld's first-order kinetic mass), compared with E-SPN-0183's measured R at a_B 8 and 12",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

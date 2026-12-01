@@ -69,7 +69,7 @@ export default experiment({
   title:
     'a self lives only while repair keeps pace with decay, and dies below that threshold',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

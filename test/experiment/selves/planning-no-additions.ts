@@ -126,7 +126,7 @@ export default experiment({
   title:
     'a planner built only from the arrow, the rule, and the will crosses a barrier greedy cannot',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

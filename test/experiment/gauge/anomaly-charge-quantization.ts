@@ -146,7 +146,7 @@ export default experiment({
   title:
     'anomaly cancellation forces the Standard Model hypercharges and quantized electric charges',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L0',
   paper: true,
   run() {

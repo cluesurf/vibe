@@ -73,7 +73,7 @@ export default experiment({
   title:
     'noise shaping in time for the carried-remainder force: second- and third-order sigma-delta and the best reversible notch 1 - c z + z^2 on each plaquette, still an exact integer bijection with Gauss exact, tested on the light battery (coherent husk waves at |B| 1 to 1024, the hot-field estimators, the love-fear floor, heating) against the symbol prediction that (1 - z)^L cannot halve the heating because the massive band fills a third of the Nyquist range',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

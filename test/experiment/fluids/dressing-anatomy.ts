@@ -257,7 +257,7 @@ export default experiment({
   title:
     "the viscous scatter weave's large dressing is pair creation, not transport: in the committed knit, the kinetic and the viscous scatter weaves alike every slot where a lone love's run differs is a tone the plain run lacks (made equals the support and the extra tone count, none taken, none turned), so the support is one plus twice the pairs the love sets off (E-FRC-0137's mechanism); in the viscous weave the pairs avalanche, the support growing as t^3.6 to t^4.1 behind a front at the tone speed sqrt 2 until a third of the box is new pairs, while the love's own momentum is one unit throughout; so the conflict E-FLD-0026 found is between a fluid and a vacuum that does not answer a lone tone with a pair avalanche, and the dressing gate measures the vacuum's stability, not the fluid's transport",
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

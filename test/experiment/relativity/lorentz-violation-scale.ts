@@ -23,7 +23,7 @@ export default experiment({
   title:
     'the D4 substrate suppresses Lorentz violation to a higher order in momentum than a hypercubic substrate',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

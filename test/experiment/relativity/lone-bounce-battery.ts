@@ -229,7 +229,7 @@ export default experiment({
   title:
     "the lone bounce knit on the oriented hub vacuum through E-FRC-0159's battery at sides divisible by 4, against H remeasured there, partial (the swap-phase control reads 0 once the own points are carried): all 14 quantum gates pass (CHSH 2.552), and the wake is bounded by the committed dressing at every side (13 to 28 trits per period on sides 8 to 16, committed up to 1,830), so the dressing gates newly pass on 5 counts; 2 gates newly fail, both structural: the vacuum's 12 lines stay 12 line components (committed 3), because the collision that keeps a lone vibe from scattering the vacuum also keeps it on its own line, and walls do not quantize (44,691 trits); the exact periodic husk transport keeps the charge and sound isotropic through k^4 (exponents 4.00, 4.01) but the trace and shear read 0.06 and -0.26, as do the isometric hub's (-0.06, -0.82), where the point group forces isotropy: the reader does not resolve them",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -24,7 +24,7 @@ export default experiment({
   title:
     'L1 10-qubit brickwork scrambler Page-curve benchmark, bosonic Bogoliubov two-mode-squeezer thermal-consistency check, and L1 Z[w][1/2] SU(2) MITM gate-synthesis benchmark on a prepared Bell singlet',
   category: 'quantum',
-  substrates: ['none'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

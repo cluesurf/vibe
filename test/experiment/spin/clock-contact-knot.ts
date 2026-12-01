@@ -67,7 +67,7 @@ export default experiment({
   title:
     'the bound clock ticks faster when it moves because its lower level is a contact knot: three locked loves (a STAND-IN) held mostly on one dock by the meeting move about three times more heavily per unit energy than the string-held level above, and with the meeting off the knot and the wrong sign both go',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

@@ -637,7 +637,7 @@ export default experiment({
   title:
     'a love and a fear bound by the husk Coulomb law on the swap-coin rule (the static stand-in), partial on the instrument (the Green table 8e-11 against 1e-11): heavy members bind into an exactly held, isotropic level that moves (R 1.41 to 1.44 against tan m / m 1.347), the tightest point collapses onto contact, and the light member leaks through the flat-band channel open at infinity',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

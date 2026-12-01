@@ -179,7 +179,7 @@ export default experiment({
   title:
     'the exchange phase on the husk, partial: two identical vibes on the 3D husk fear walk, one per slot, keep their norm on every start of two tori only when the exchanged history enters with -1, so the model gives -1 at every dock and axis and the 3D rule holds; the fear beat meeting is a cube root of the exchange (return chances 3/4, 1/4, 0, 1/4, 3/4, 1, exactly the pure exchange at three meetings), not an exchange itself; and the -1 does not tie to the double cover, whose 2 pi turn nets +1 on the knit',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

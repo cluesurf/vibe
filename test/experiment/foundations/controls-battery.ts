@@ -204,7 +204,7 @@ export default experiment({
   title:
     'a negative-control battery, each property test catches a deliberately broken rule',
   category: 'foundations',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

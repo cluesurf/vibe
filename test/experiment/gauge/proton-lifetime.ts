@@ -32,7 +32,7 @@ export default experiment({
   title:
     'the proton lifetime is fixed by the GUT scale at about 1e36 years, above the bound and falsifiable',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

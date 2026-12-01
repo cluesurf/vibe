@@ -98,7 +98,7 @@ export default experiment({
   title:
     'a finite cubic cusp chunk becomes continuum-like (dim 3, settled gravity) within a few dozen cells',
   category: 'geometry',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

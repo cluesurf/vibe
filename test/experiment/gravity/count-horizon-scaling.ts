@@ -111,7 +111,7 @@ export default experiment({
   title:
     "the clock horizon's radius law moves toward M as the box grows, but slowly, pass on the derived direction: on the statics of the no-hair rule the volume-radius slope for compressed M = 600 .. 1600 is 0.670, 0.699, 0.738 on sides 24, 32, 48 (reference 20.8, 27.7, 41.6 docks away) while the field criterion stays at 0.495; the box correction alone would give 0.80 .. 0.89 and the infinite stack gives 0.88, so the stack's massive modes hold the rest of the gap; the no-hair spread joins exactly the held statics' docks",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L1',
   paper: false,
   run() {

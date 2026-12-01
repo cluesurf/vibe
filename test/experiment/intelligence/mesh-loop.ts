@@ -430,7 +430,7 @@ export default experiment({
   title:
     'intelligence level 6, slice 3: the bounded improvement loop with its selection made by the mesh and metered by the evaluator: the fixed-order proposer, the evaluator grading each candidate alone and quantizing the grade to three levels, a tournament of E-CMP-0068 T1 selector runs (id.CBA.id on the vacuum) over 31-trit genome contents asked of the evaluator, the read trits written out as the next incumbent; held-out Q against the fixed-order loop with external selection and the frozen seeds, with smuggled, forged and knockout controls',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['d4-box', 'cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

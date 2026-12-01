@@ -63,7 +63,7 @@ export default experiment({
   title:
     'over several beats the committed rule does produce three-tone joint effects, but only around a tone pair that already interacts, and never with the third tone that closes a zero-sum triangle, so the multi-beat coupling is generic re-scattering and not a triangle (A2) vertex',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

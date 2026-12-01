@@ -93,7 +93,7 @@ export default experiment({
   title:
     'an aligned self has low internal conflict and a decisive urge, a fragmented self is in conflict and torn',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

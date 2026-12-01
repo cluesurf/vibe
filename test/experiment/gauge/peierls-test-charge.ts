@@ -316,7 +316,7 @@ export default experiment({
   title:
     "matter reads the light, pass: a test vibe whose hop carries the Peierls phase zeta_128^(-q A) of the shaped husk light's integer angle (D 32, side 24, exact over Z[zeta_1024], 512 beats) is pushed by a +4 source: the love moves away and the fear toward at every r = 4 .. 8, electric move 0.568, 0.435, 0.317, 0.205, 0.121 docks at 1.056, 1.124, 1.173, 1.108, 0.959 of the same walk in the static lattice Coulomb field; Gauss exact, the light and the walks reverse exactly, norms exact, and a gauge map moves the light's angles and the walker's phases exactly (0 entries off); the integer angle carries the field in its time mean, not in each beat; a test vibe does not source the light and hops on one husk line (stand-ins)",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

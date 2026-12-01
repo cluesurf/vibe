@@ -238,7 +238,7 @@ export default experiment({
   title:
     "a SUM record: the qutrit SUM, read off its own Wigner kernel as a symplectic permutation of the joint grid, copies a role into a fresh token exactly, leaves the role distribution and the partner untouched, erases the tilt, agrees with a second record, and reads any line class when conjugated; the knit's own flow update is SUM on the vibe, but no frame-covariant meeting can read a role",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

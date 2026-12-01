@@ -171,7 +171,7 @@ export default experiment({
   title:
     "which covariant maps on a dock's slots let a vibe leave its line: three linear classes (inner product 1, 0, -1), none a permutation; in the rule's ring Z[w][1/2] the unitaries reduce to 216, whose line mixing is only to the orthogonal lines of the vibe's frame, a sixth root on each frame's uniform vector, and the one real involution G = I - 2Q (the Grover diffusion on each frame) is the canonical mixer, fixed by the algebra",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

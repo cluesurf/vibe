@@ -107,7 +107,7 @@ export default experiment({
   title:
     "a meeting of two holes on R* shares one hole's L(s) spin at one rate for every axis, pass: on the L = 6 torus with A at class 0 and B at (0, 0, 0, 1), whose 24 fixing rotations are a unitary 2-design on the member doublet (F2 = 2), B's class picks up A's polarization 0.707 by cycle 16 (free rule 1.3e-14) while A keeps 0.185, the same to 3e-15 along x, y, z and the diagonal; the Sigma(648) numbers 1/4 and 2/3 belong to the C*-deferred qutrit and are not expected; 4d bulk torus, no ledger row held",
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

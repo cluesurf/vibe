@@ -1688,11 +1688,11 @@ E-QTM-0186,d4-box,box-specific,other,,d4-box:d4Steps,bijective
 E-QTM-0184,d4-box,box-specific,working,,d4-box:makeColorWeave(side),bijective
 E-QTM-0190,d4-box,box-specific,working,,d4-box:lockedFresh(side),bijective
 E-QTM-0189,d4-box,box-specific,other,,d4-box:d4Mesh,bijective
-E-GMT-0040,d4-box honeycomb-ball,box-specific honeycomb,none,,d4-box:buildD4Torus honeycomb-ball:buildExactBall honeycomb-ball:buildHyperbolicBall,static
+E-GMT-0040,d4-box honeycomb-ball,box-specific honeycomb,none,,d4-box:buildD4Torus honeycomb-ball:buildExactBall honeycomb-ball:buildHyperbolicBall honeycomb-ball:exactCell,static
 E-SLF-0182,ring,stand-in,other,,ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
-E-GMT-0041,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,box-store,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
-E-GMT-0042,honeycomb-quotient,periodic,working,box-store,honeycomb-quotient:buildQuotient3434 honeycomb-quotient:cuspTorus honeycomb-quotient:quotientOrders honeycomb-quotient:quotientSystole,bijective
-E-GMT-0043,honeycomb-quotient,periodic,working,box-store,honeycomb-quotient:enumerateFrames honeycomb-quotient:enumerateLayered honeycomb-quotient:quotientMesh,bijective
+E-GMT-0041,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,box-store,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
+E-GMT-0042,honeycomb-ball honeycomb-quotient,unread periodic,working,box-store,honeycomb-ball:exactCell honeycomb-quotient:buildQuotient3434 honeycomb-quotient:cuspTorus honeycomb-quotient:quotientOrders honeycomb-quotient:quotientSystole,bijective
+E-GMT-0043,honeycomb-ball honeycomb-quotient,unread periodic,working,box-store,honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames honeycomb-quotient:enumerateLayered honeycomb-quotient:levelRing honeycomb-quotient:quotientMesh honeycomb-quotient:reduceToLevel,bijective
 E-RLT-0121,honeycomb-ball,mirrored,working,box-store,honeycomb-ball:exactBallMesh,lossy
 E-FND-0178,d4-box honeycomb-ball honeycomb-quotient,box-specific honeycomb periodic,working,,d4-box:lockedFresh(side) honeycomb-ball:exactBallMesh honeycomb-quotient:enumerateFrames honeycomb-quotient:quotientMesh,bijective
 E-FND-0179,d4-box honeycomb-ball honeycomb-quotient,box-specific honeycomb periodic,working,,d4-box:lockedFresh(side) honeycomb-ball:exactBallMesh honeycomb-quotient:enumerateFrames honeycomb-quotient:quotientMesh,bijective
@@ -1720,32 +1720,32 @@ E-FRC-0319,honeycomb-ball honeycomb-cusp,unread periodic,other,,honeycomb-ball:b
 E-QTM-0199,d4-box honeycomb-ball,box-specific honeycomb,working,,d4-box:lockedFresh(side) d4-box:makeColorWeave(side) honeycomb-ball:exactBallMesh,bijective
 E-QTM-0200,d4-box,box-specific,working,,d4-box:lockedFresh(side),bijective
 E-QTM-0201,d4-box,box-specific,working,,d4-box:lockedFresh(side),bijective
-E-FRC-0320,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
-E-FRC-0321,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
+E-FRC-0320,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
+E-FRC-0321,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
 E-SLF-0187,honeycomb-ball honeycomb-line ring,honeycomb honeycomb stand-in,working,,honeycomb-ball:exactBallMesh honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
-E-SLF-0188,honeycomb-quotient honeycomb-line ring,periodic honeycomb stand-in,other,,honeycomb-line:lineEngine honeycomb-quotient:enumerateFrames ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,bijective
-E-SLF-0189,honeycomb-ball honeycomb-cusp honeycomb-line ring,honeycomb periodic honeycomb stand-in,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-cusp:cuspTranslations honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
-E-SLF-0190,honeycomb-ball honeycomb-cusp honeycomb-line ring,honeycomb periodic honeycomb stand-in,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-cusp:cuspTranslations honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
+E-SLF-0188,honeycomb-ball honeycomb-quotient honeycomb-line ring,unread periodic honeycomb stand-in,other,,honeycomb-ball:exactCell honeycomb-line:lineEngine honeycomb-quotient:enumerateFrames honeycomb-quotient:levelRing honeycomb-quotient:reduceToLevel ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,bijective
+E-SLF-0189,honeycomb-ball honeycomb-cusp honeycomb-line ring,honeycomb periodic honeycomb stand-in,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:cuspTranslations honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
+E-SLF-0190,honeycomb-ball honeycomb-cusp honeycomb-line ring,honeycomb periodic honeycomb stand-in,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:cuspTranslations honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
 E-SLF-0191,honeycomb-ball honeycomb-line ring,honeycomb honeycomb stand-in,working,,honeycomb-ball:exactBallMesh honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
 E-SLF-0192,honeycomb-ball honeycomb-quotient ring,honeycomb periodic stand-in,working,,honeycomb-ball:exactBallMesh honeycomb-quotient:enumerateFrames ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder,bijective
 E-GRV-0154,honeycomb-ball honeycomb-cusp,honeycomb periodic,none,,honeycomb-ball:buildLabelledRegion honeycomb-ball:labelTransports honeycomb-cusp:buildCuspQuotient honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspLayer,static
 E-GRV-0155,honeycomb-ball honeycomb-cusp,honeycomb periodic,none,,honeycomb-ball:buildLabelledRegion honeycomb-ball:labelTransports honeycomb-cusp:buildCuspQuotient honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspLayer,static
-E-GMT-0044,honeycomb-cusp honeycomb-quotient,periodic periodic,other,,honeycomb-cusp:buildExactCusp honeycomb-quotient:enumerateFrames,bijective
-E-SLF-0193,honeycomb-quotient honeycomb-line ring,periodic honeycomb stand-in,other,,honeycomb-line:lineEngine honeycomb-quotient:enumerateFrames ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,bijective
+E-GMT-0044,honeycomb-ball honeycomb-cusp honeycomb-quotient,unread periodic periodic,other,,honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-quotient:enumerateFrames,bijective
+E-SLF-0193,honeycomb-ball honeycomb-quotient honeycomb-line ring,unread periodic honeycomb stand-in,other,,honeycomb-ball:exactCell honeycomb-line:lineEngine honeycomb-quotient:enumerateFrames honeycomb-quotient:levelRing honeycomb-quotient:reduceToLevel ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,bijective
 E-SLF-0194,honeycomb-line ring,honeycomb stand-in,other,,honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
 E-SLF-0195,honeycomb-ball ring,honeycomb stand-in,working,,honeycomb-ball:exactBallMesh ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder,bijective
-E-SLF-0196,ring,stand-in,other,,ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,lossy
+E-SLF-0196,honeycomb-ball honeycomb-quotient ring,unread periodic stand-in,other,,honeycomb-ball:exactCell honeycomb-quotient:levelRing honeycomb-quotient:reduceToLevel ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing ring:lineEngine,lossy
 E-SLF-0197,honeycomb-ball honeycomb-line ring,honeycomb honeycomb stand-in,working,,honeycomb-ball:exactBallMesh honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
 E-SPN-0220,honeycomb-ball,honeycomb,working,,honeycomb-ball:exactBallMesh,bijective
 E-QTM-0202,none,no-mesh,none,,,static
 E-RLT-0122,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp,bijective
-E-GMT-0045,honeycomb-ball,honeycomb,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh,bijective
+E-GMT-0045,honeycomb-ball,honeycomb,working,,honeycomb-ball:buildExactBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell,bijective
 E-HLG-0043,honeycomb-cusp,periodic,working,,honeycomb-cusp:buildExactCusp,bijective
 E-FND-0181,honeycomb-ball,honeycomb,working,,honeycomb-ball:exactBallMesh,bijective
 E-QTM-0203,d4-box honeycomb-ball,box-specific honeycomb,working,,d4-box:lockedFresh(side) honeycomb-ball:exactBallMesh,bijective
 E-QTM-0204,none,no-mesh,none,,,static
 E-QTM-0205,honeycomb-ball,honeycomb,working,,honeycomb-ball:exactBallMesh,bijective
-E-GMT-0046,honeycomb-ball,honeycomb,none,,honeycomb-ball:buildExactBall,static
+E-GMT-0046,honeycomb-ball,honeycomb,none,,honeycomb-ball:buildExactBall honeycomb-ball:exactCell,static
 E-FND-0182,honeycomb-ball,mirrored,working,,honeycomb-ball:exactBallMesh,lossy
 E-SLF-0199,honeycomb-ball,honeycomb,working,,honeycomb-ball:exactBallMesh,bijective
 E-FND-0183,d4-box honeycomb-ball,box-specific honeycomb,working,,d4-box:lockedFresh(side) honeycomb-ball:exactBallMesh,bijective
@@ -1753,13 +1753,13 @@ E-QTM-0206,none,no-mesh,none,,,static
 E-GRV-0156,honeycomb-cusp,periodic,none,,honeycomb-cusp:buildExactCusp,static
 E-FND-0184,honeycomb-ball,honeycomb,working,,honeycomb-ball:exactBallMesh,bijective
 E-SPN-0221,none,no-mesh,none,,,static
-E-SLF-0198,honeycomb-line ring,unread stand-in,working,,honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
+E-SLF-0198,honeycomb-ball honeycomb-line ring,unread unread stand-in,working,,honeycomb-ball:exactCell honeycomb-line:code/measure/cone-line ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,bijective
 E-SLF-0200,honeycomb-ball ring,honeycomb stand-in,working,,honeycomb-ball:exactBallMesh ring:code/measure/drift-cost-bloch ring:code/measure/flux-store-bloch ring:code/measure/quantum-ladder ring:fitRing,lossy
-E-RLT-0123,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
+E-RLT-0123,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
 E-GRV-0157,none,no-mesh,none,,,static
 E-SPN-0222,none,no-mesh,none,,,static
 E-FRC-0322,none,no-mesh,none,,,static
-E-RLT-0124,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:exactBallMesh honeycomb-cusp:cuspTranslations,bijective
+E-RLT-0124,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:cuspTranslations,bijective
 E-CSM-0064,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp,bijective
 E-RLT-0125,none,no-mesh,none,,,static
 E-GRV-0158,none,no-mesh,none,,,static
@@ -1772,75 +1772,75 @@ E-FRC-0324,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-GRV-0160,none,no-mesh,none,,,static
 E-FRC-0325,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-FRC-0326,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
-E-FND-0187,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp,bijective
+E-FND-0187,honeycomb-ball honeycomb-cusp,honeycomb periodic,working,,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp,bijective
 E-QTM-0207,none,no-mesh,none,,,static
 E-GRV-0161,none,no-mesh,none,,,static
 E-FRC-0327,none,no-mesh,none,,,static
 E-FRC-0328,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-FRC-0329,d4-box honeycomb-cusp,box-specific periodic,none,,d4-box:bloch proveD4QuarticIsotropy honeycomb-cusp:cuspTranslations,static
-E-GRV-0162,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp,lossy
+E-GRV-0162,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:coverBall honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp,lossy
 E-CSM-0066,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-FRC-0331,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-CSM-0067,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
-E-FND-0188,d4-box honeycomb-ball honeycomb-cusp,box-specific honeycomb periodic,other,,d4-box:bloch proveD4QuarticIsotropy d4-box:bloch runPart1CBlockSpinRg honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
+E-FND-0188,d4-box honeycomb-ball honeycomb-cusp,box-specific honeycomb periodic,other,,d4-box:bloch proveD4QuarticIsotropy d4-box:bloch runPart1CBlockSpinRg honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp honeycomb-cusp:cuspTranslations,bijective
 E-FRC-0330,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-CSM-0068,honeycomb-cusp,periodic,none,,honeycomb-cusp:cuspTranslations,static
 E-FND-0189,d4-box honeycomb-cusp,box-specific periodic,none,,d4-box:bloch proveD4QuarticIsotropy d4-box:inline runPart3BalabanBlocking honeycomb-cusp:cuspTranslations,static
-E-GRV-0163,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:exactBallMesh honeycomb-cusp:buildExactCusp,bijective
+E-GRV-0163,honeycomb-ball honeycomb-cusp,honeycomb periodic,other,,honeycomb-ball:exactBallMesh honeycomb-ball:exactCell honeycomb-cusp:buildExactCusp,bijective
 E-FRC-0332,d4-box honeycomb-cusp,box-specific periodic,none,,d4-box:bloch proveD4QuarticIsotropy honeycomb-cusp:cuspTranslations,static
-E-FND-0190,honeycomb-ball,honeycomb,none,,honeycomb-ball:buildExactBall honeycomb-ball:code/substrate/mesh-unfolding,static
-E-CMP-0023,d4-box honeycomb-ball cubic,box-specific unread stand-in,none,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph,static
-E-CMP-0024,d4-box honeycomb-ball honeycomb-quotient,box-specific unread periodic,other,,d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-quotient:enumerateFrames,bijective
+E-FND-0190,honeycomb-ball,honeycomb,none,,honeycomb-ball:buildExactBall honeycomb-ball:code/substrate/mesh-unfolding honeycomb-ball:exactCell,static
+E-CMP-0023,d4-box honeycomb-ball cubic,box-specific unread stand-in,none,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:tilingSystem,static
+E-CMP-0024,d4-box honeycomb-ball honeycomb-quotient,box-specific unread periodic,other,,d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:exactCell honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem honeycomb-quotient:enumerateFrames,bijective
 E-CMP-0025,cubic,stand-in,other,,cubic:torusGrid,bijective
-E-CMP-0026,d4-box honeycomb-ball cubic,box-specific unread stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph,bijective
-E-CMP-0027,d4-box honeycomb-ball honeycomb-quotient cubic,box-specific unread periodic stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-quotient:enumerateFrames,bijective
-E-CMP-0028,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0029,d4-box honeycomb-ball cubic,box-specific unread stand-in,none,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:buildExactBall,static
-E-CMP-0030,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0031,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0032,d4-box honeycomb-ball cubic,box-specific unread stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph,bijective
+E-CMP-0026,d4-box honeycomb-ball cubic,box-specific unread stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:tilingSystem,bijective
+E-CMP-0027,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice d4-box:latticeSpace honeycomb-ball:buildCellGraph honeycomb-ball:exactCell honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem honeycomb-quotient:enumerateFrames other:cosetSpace,bijective
+E-CMP-0028,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0029,d4-box honeycomb-ball cubic,box-specific unread stand-in,none,,cubic:torusGrid d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:buildExactBall honeycomb-ball:exactCell honeycomb-ball:tilingSystem,static
+E-CMP-0030,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0031,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0032,d4-box honeycomb-ball cubic other,box-specific unread stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice d4-box:latticeBall d4-box:latticeSpace honeycomb-ball:buildCellGraph honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:cosetSpace,bijective
 E-CMP-0033,none,no-mesh,other,,,bijective
 E-CMP-0034,none,no-mesh,other,,,bijective
-E-CMP-0035,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice other:buildCellGraph,bijective
+E-CMP-0035,d4-box honeycomb-ball cubic other,box-specific unread stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice d4-box:latticeSpace honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:buildCellGraph other:cosetSpace other:tilingSystem,bijective
 E-CMP-0036,none,no-mesh,other,,,bijective
 E-CMP-0037,none,no-mesh,other,,,bijective
 E-CMP-0038,none,no-mesh,other,,,bijective
-E-CMP-0039,d4-box honeycomb-ball honeycomb-quotient cubic,box-specific unread periodic stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-quotient:enumerateFrames,lossy
+E-CMP-0039,d4-box honeycomb-ball honeycomb-quotient cubic,box-specific unread periodic stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-ball:exactCell honeycomb-ball:tilingSystem honeycomb-quotient:enumerateFrames,lossy
 E-CMP-0040,none,no-mesh,other,,,bijective
-E-CMP-0041,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
-E-CMP-0042,d4-box honeycomb-quotient,box-specific periodic,other,,d4-box:buildD4Torus honeycomb-quotient:enumerateFrames,bijective
-E-CMP-0044,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
+E-CMP-0041,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0042,d4-box honeycomb-ball honeycomb-quotient,box-specific unread periodic,other,,d4-box:buildD4Torus honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames,bijective
+E-CMP-0044,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
 E-CMP-0045,none,no-mesh,other,,,bijective
-E-CMP-0046,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
-E-CMP-0043,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
+E-CMP-0046,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0043,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice d4-box:latticeSpace honeycomb-ball:exactCell honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem honeycomb-quotient:enumerateFrames other:buildCellGraph other:cosetSpace,bijective
 E-CMP-0049,none,no-mesh,other,,,bijective
-E-CMP-0051,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
-E-CMP-0052,d4-box honeycomb-ball honeycomb-quotient cubic,box-specific unread periodic stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:buildCellGraph honeycomb-quotient:enumerateFrames,bijective
-E-CMP-0047,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0050,none,no-mesh,other,,,bijective
-E-CMP-0053,none,no-mesh,other,,,bijective
-E-CMP-0048,d4-box honeycomb-quotient other,box-specific periodic stand-in,other,,d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
-E-CMP-0055,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
+E-CMP-0051,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph other:cosetSpace,bijective
+E-CMP-0052,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice d4-box:latticeSpace honeycomb-ball:buildCellGraph honeycomb-ball:exactCell honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem honeycomb-quotient:enumerateFrames other:cosetSpace,bijective
+E-CMP-0047,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0050,d4-box honeycomb-ball other,box-specific unread stand-in,other,,d4-box:latticeSpace honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:cosetSpace,bijective
+E-CMP-0053,other,stand-in,other,,other:cosetSpace,bijective
+E-CMP-0048,d4-box honeycomb-ball honeycomb-quotient other,box-specific unread periodic stand-in,other,,d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
+E-CMP-0055,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph other:cosetSpace,bijective
 E-CMP-0054,none,no-mesh,other,,,bijective
-E-CMP-0056,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0057,none,no-mesh,other,,,bijective
+E-CMP-0056,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0057,other,stand-in,other,,other:cosetSpace,bijective
 E-CMP-0058,none,no-mesh,other,,,bijective
-E-CMP-0059,none,no-mesh,other,,,bijective
-E-CMP-0060,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0064,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0061,none,no-mesh,other,,,bijective
+E-CMP-0059,other,stand-in,other,,other:cosetSpace,bijective
+E-CMP-0060,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0064,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0061,d4-box honeycomb-ball other,box-specific unread stand-in,other,,d4-box:latticeSpace honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:cosetSpace,bijective
 E-CMP-0066,none,no-mesh,other,,,bijective
 E-CMP-0068,none,no-mesh,other,,,bijective
 E-CMP-0069,none,no-mesh,other,,,bijective
-E-CMP-0076,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0075,none,no-mesh,other,,,bijective
+E-CMP-0076,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0075,other,stand-in,other,,other:cosetSpace,bijective
 E-CMP-0084,none,no-mesh,other,,,bijective
-E-CMP-0078,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0090,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0067,d4-box honeycomb-quotient cubic other,box-specific periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-quotient:enumerateFrames other:buildCellGraph,bijective
-E-CMP-0096,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0097,none,no-mesh,other,,,bijective
-E-CMP-0098,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph,bijective
-E-CMP-0099,none,no-mesh,other,,,bijective
-E-CMP-0100,none,no-mesh,none,,,static
-E-CMP-0101,none,no-mesh,other,,,bijective
+E-CMP-0078,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0090,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0067,d4-box honeycomb-ball honeycomb-quotient cubic other,box-specific unread periodic stand-in stand-in,other,,cubic:torusGrid d4-box:buildD4Torus d4-box:buildEuclideanLattice honeycomb-ball:exactCell honeycomb-quotient:enumerateFrames other:buildCellGraph other:cosetSpace,bijective
+E-CMP-0096,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0097,d4-box honeycomb-ball other,box-specific unread stand-in,other,,d4-box:latticeSpace honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:cosetSpace,bijective
+E-CMP-0098,d4-box cubic other,box-specific stand-in stand-in,other,,cubic:torusGrid d4-box:buildEuclideanLattice other:buildCellGraph other:tilingSystem,bijective
+E-CMP-0099,d4-box honeycomb-ball honeycomb-quotient other,box-specific unread periodic stand-in,other,,d4-box:latticeSpace honeycomb-ball:exactCell honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem honeycomb-quotient:levelRing honeycomb-quotient:reduceToLevel other:cosetSpace,bijective
+E-CMP-0100,honeycomb-line,unread,none,,honeycomb-line:code/compute/counter-ray,static
+E-CMP-0101,d4-box honeycomb-ball other,box-specific unread stand-in,other,,d4-box:latticeSpace honeycomb-ball:rightAngledSpace honeycomb-ball:tilingSystem other:cosetSpace,bijective

@@ -85,7 +85,7 @@ export default experiment({
   title:
     "roles on moving links: the color weave's roles carried by links that move by reflection through a triangle's staple, reversing exactly, conserving the links' energy to the unit, commuting with a change of role frame in every cell, and keeping charge, Gauss's law and every cell's color exact, where the index-order step of E-FRC-0110 on the same links breaks the frame change",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

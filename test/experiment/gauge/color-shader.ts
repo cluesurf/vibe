@@ -112,7 +112,7 @@ export default experiment({
   title:
     'a color qutrit on three exactly preserved excitations of the committed rule, with the color-symmetric unitary U(phi) at each of their 15 encounters, makes which excitation ends holding which color a continuous function of phi, a permutation at phi = 0 and pi and fractional between, differing from the matched classical random swap by interference between orders of encounters, while every tone observable, the color content, the Casimir weight and the singlet weight stay fixed',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

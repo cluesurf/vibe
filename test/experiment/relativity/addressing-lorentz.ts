@@ -51,7 +51,7 @@ export default experiment({
   title:
     'a regular lattice singles out a frame, a Minkowski sprinkling does not',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

@@ -3,7 +3,7 @@
 // tessellations, see `note/cross-tessellation-experiments.md`. In short: write the per-substrate measure
 // once in `code/measure/`, wire it into `measureTessellation` (`@/code/measure/tessellation-battery`) so
 // every tessellation gets it, then loop `TESSELLATIONS` (`@/code/substrate/tessellation-catalog`) in a thin
-// `substrates: 'any'` experiment. `coxeter-engine.ts` is the companion "build any tessellation" example.
+// `substrates: ['other']` experiment. `coxeter-engine.ts` is the companion "build any tessellation" example.
 //
 // P6: does the 2D path integral land on 2-dimensional orders?
 // P6 is the 2D specialisation of P2, and the P2 machinery (the 2D smeared action,
@@ -34,7 +34,7 @@ export default experiment({
   title:
     'the 2D smeared path integral stays on near-2-dimensional causal orders',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

@@ -42,7 +42,7 @@ export default experiment({
   title:
     'on the committed coin confinement and radiation conflict, no rule gives a confined body that radiates to the bath',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

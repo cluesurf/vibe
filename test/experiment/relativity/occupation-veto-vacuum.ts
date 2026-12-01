@@ -588,7 +588,7 @@ export default experiment({
   title:
     'the coset-union vacuum under the two exchange-blind vetoes, fail: the occupation veto keeps the vacuum on every term (one occupation history on the keep, Born and exchange paths, pairs made = unmade = 393,216, 0 free vibes, frozen C walls, laws, reversal, C and one causal component, 51 of 51) but a single charged vibe melts it (the lone wake grows 12, 16, 97, 126 trits in four beats to about 41,000, 1.4e8 off its line, on every path and start), because a lone vibe charges its dock, the frozen pair move leaves an unmatched vibe, and that charges the next dock; the pairing veto melts the vacuum on the Born and exchange paths as the old one did (13,409 made against 1,165 unmade) and melts on a lone vibe too; the quantum readings split: the like knot is sqrt 7 and the rule exact under both, but under the occupation veto positions carry no amplitude (1 occupation, 17 of 17, the price the autonomy theorem names) while the keep term still interferes (1/16 after three meetings against the dephased 1/64), and under the pairing veto positions carry amplitude (up to 6,917 occupations) but the keep term reads exactly the dephased (1/4)^m',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

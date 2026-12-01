@@ -367,7 +367,7 @@ export default experiment({
   title:
     'the trit rule light is in the Coulomb phase by monopole count, partial: exact cube counts on its harmonic vacuum, side 8 to 16 husk, read 0.0156 monopoles per cube at D = 4 (0.021 of random flux, under the 0.03 line), 0.0029 at D = 5, 0.0007 at D = 6 and none in 32,768 cubes at D = 12 and 16, while random flux reads 0.725 and a smooth field wound round its windows 0; but the square-face coupling beta_eff = 0.56 at D = 4 is below the Villain transition 0.643 (crossing at D = 4.5), and at twice the vacuum variance D = 4 reads past the confining line',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

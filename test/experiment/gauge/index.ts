@@ -15,7 +15,7 @@ export default experiment({
   title:
     'the overlap fermion zero-mode count equals the gauge topological charge, the lattice index theorem',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -76,7 +76,7 @@ export default experiment({
   title:
     'the addressing-versus-Lorentz fork, can one substrate have reach, isotropy, and navigability at once',
   category: 'addressing',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: false,
   run() {

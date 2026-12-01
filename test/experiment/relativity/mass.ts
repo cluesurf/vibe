@@ -58,7 +58,7 @@ export default experiment({
   code: 'E-RLT-0024',
   title: 'mass gives a gap = m and a relativistic dispersion b ~ m^2',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L0',
   paper: false,
   run() {

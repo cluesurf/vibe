@@ -59,7 +59,7 @@ export default experiment({
   title:
     "no stable husk light moves at the locked token's top speed: c = sqrt(2 kappa / 3) is set by kappa = s f alone, so c = 1/2 is kappa = 3/8, which the trit column light cannot reach at any depth (16 p = 3 (2D + 1), even against odd) and the quantum loop light reaches at every depth (m = 4j, c r = 6 j^2), but the husk curl-curl's top eigenvalue 16 makes every husk light with kappa > 1/4 unstable, so c <= 1/sqrt 6 < 1/2 and the locked token outruns every stable husk light's long-wave speed",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

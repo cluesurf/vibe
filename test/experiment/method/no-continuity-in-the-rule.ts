@@ -77,7 +77,7 @@ export default experiment({
   title:
     'no continuity and no rounding at the base: no rule file, and no code a rule imports, calls trig, a transcendental function or a rounding, holds a fractional literal, a float array or a real angle, divides into a real, or imports measurement code; the counted light rule is clean and the committed knit path is audited',
   category: 'method',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

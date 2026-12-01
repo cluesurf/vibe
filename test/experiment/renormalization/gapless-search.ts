@@ -164,7 +164,7 @@ export default experiment({
   title:
     'no static gapless critical point over the arrow-share plane, the conserved-exchange field is robustly massive',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

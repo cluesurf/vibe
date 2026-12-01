@@ -211,7 +211,7 @@ export default experiment({
   code: 'E-SLF-0082',
   title: 'the flat-cusp form-tower against a pure-diffusion control',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

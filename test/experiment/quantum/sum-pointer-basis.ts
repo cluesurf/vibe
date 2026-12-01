@@ -362,7 +362,7 @@ export default experiment({
   title:
     'a pointer basis from SUM: a token read by a gas of SUM records in the cold vacuum dephases in the role basis only, all or nothing at each meeting, the role starts stay pure while every other start ends at purity 1/3, and SUM makes no mana; which basis is read is set by the orientation of the SUM, and live links rotate it',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

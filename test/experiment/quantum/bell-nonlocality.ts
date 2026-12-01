@@ -52,7 +52,7 @@ export default experiment({
   title:
     'the local CHSH bound is 2 and the quantum value is 2 sqrt 2, a restated gap',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -613,7 +613,7 @@ export default experiment({
   title:
     'the working vacuum with the covariant coin on, partial: the no-veto two-point store under the pass (no C walls, the gate dropped by the no-walls choice) holds every vacuum gate (laws, reversal, C, one causal component, made = unmade = 466,944, a lone wake of at most 16 trits a period on its line, 51 of 51; the like knot sqrt 7 and the rule exact, 17 of 17), because no vacuum vibe is ever alone on its line and the coin crosses 0 times on every path; positions carry amplitude only for a vibe alone on its line (a lone love: 105 to 124 occupations by beat 16, 17 of 17; the like pair: 1 occupation, 0 of 17), and the keep term does not interfere (the lone love reads the dephased 1/4, 1/16, 1/64 on 17 of 17; the like pair 2 of 17)',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

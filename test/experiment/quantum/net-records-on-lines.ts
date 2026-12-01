@@ -107,7 +107,7 @@ export default experiment({
   title:
     "net records on lines: with the model's own covariant record and in-model settings, the net count of each outcome line is a non-negative count equal to the Born rule on every state, but the record is a permutation of joint points, so every fear survives it intact in some outcome cell: the cancellation that makes the count non-negative happens in the sum over the cell, not in the dynamics",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -288,7 +288,7 @@ export default experiment({
   title:
     'a local Z3 link-flux string on the swap-coin rule cannot close the flipped-member leak (Gauss sees charge, not the member band) and binds no light composite, fail (L3, L4): the register records the path, so the pair walks on the 24-regular tree, where a tied member sits above the Kesten floor pi/2 - arcsin(rho cos m0) (measured 1.2170, 1.1688, 1.1636, 1.1604 at m0 0.524, 0.190, 0.143, 0.047); on the word box of length 4 the light level loses 0.499 in 256 beats (0.255 with no string) and its K^2 coefficient is negative (R -150), isotropic to 5e-7; the vacuum is exact with no flux, Gauss exact on every word, and the nonlocal E-SPN-0146 level reproduces bit for bit',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

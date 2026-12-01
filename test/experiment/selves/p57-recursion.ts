@@ -342,7 +342,7 @@ export default experiment({
   title:
     'higher vibes are aggregate views (no stored layer), self-similar, inherited-stable, towering',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: true,
   run() {

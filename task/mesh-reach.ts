@@ -80,6 +80,7 @@ const NAMED_BUILDERS: readonly [string, string, MeshKind][] = [
   ['code/substrate/coxeter/label-transport', 'labelTransports', 'honeycomb-ball'],
   ['code/substrate/coxeter/label-transport', 'bulkDistance', 'honeycomb-ball'],
   ['code/substrate/coxeter/exact-3434', 'buildExactBall', 'honeycomb-ball'],
+  ['code/substrate/coxeter/exact-3434', 'exactCell', 'honeycomb-ball'],
   ['code/substrate/coxeter/exact-ball-mesh', 'exactBallMesh', 'honeycomb-ball'],
   ['code/substrate/coxeter/labelled-region', 'buildLabelledRegion', 'honeycomb-ball'],
   ['code/substrate/coxeter/exact-cusp', 'coverBall', 'honeycomb-ball'],
@@ -100,6 +101,8 @@ const NAMED_BUILDERS: readonly [string, string, MeshKind][] = [
   ['code/substrate/coxeter/congruence-3434', 'enumerateFrames', 'honeycomb-quotient'],
   ['code/substrate/coxeter/congruence-3434', 'enumerateLayered', 'honeycomb-quotient'],
   ['code/substrate/coxeter/congruence-3434', 'quotientMesh', 'honeycomb-quotient'],
+  ['code/substrate/coxeter/congruence-3434', 'levelRing', 'honeycomb-quotient'],
+  ['code/substrate/coxeter/congruence-3434', 'reduceToLevel', 'honeycomb-quotient'],
   // hypercubic grids
   ['code/substrate/cubic-lattice', 'cubicLattice', 'cubic'],
   ['code/tool/mesh', 'cubicMesh', 'cubic'],
@@ -145,6 +148,7 @@ const NAMED_BUILDERS: readonly [string, string, MeshKind][] = [
   ['code/substrate/margenstern/grid', 'buildMargensternGrid', 'other'],
   ['code/measure/hurwitz-gauge', 'triangleLattice', 'other'],
   ['code/measure/color-ensemble', 'triangleLattice', 'other'],
+  ['code/compute/lab/lazy-space', 'cosetSpace', 'other'],
 ]
 
 // whole modules whose every export builds one kind of mesh
@@ -175,6 +179,7 @@ const MODULE_BUILDERS: readonly [string, MeshKind][] = [
   ['code/substrate/mesh-unfolding', 'honeycomb-ball'],
   // the light-cone store of B1's line rule: an open line only, long enough that no love reaches an end
   ['code/measure/cone-line', 'honeycomb-line'],
+  ['code/compute/counter-ray', 'honeycomb-line'],
   ['code/substrate/coxeter/cell-scale', 'other'],
   ['code/substrate/lattice', 'cubic'],
   ['code/dynamics/quantum-walk', 'ring'],
@@ -241,6 +246,9 @@ const CALLSITE: readonly [string, string, Decide][] = [
       ['code/substrate/coxeter', 'coxeterMeshGraph'],
       ['code/substrate/coxeter', 'coxeterTessellation'],
       ['code/substrate/coxeter/lazy-tiling', 'makeLazyTiling'],
+      ['code/compute/lab/lazy-space', 'rightAngledSpace'],
+      ['code/substrate/coxeter/chamber-tiling', 'tilingSystem'],
+      ['code/substrate/coxeter/right-angled-tiling', 'RightAngledTiling'],
     ] as const
   ).map(
     ([module, name]) =>
@@ -274,6 +282,24 @@ const CALLSITE: readonly [string, string, Decide][] = [
     'code/substrate/lattice-ball',
     'latticeBall',
     (text: string): MeshKind => (/D4|d4/.test(text) ? 'd4-box' : 'cubic'),
+  ],
+  [
+    'code/compute/lab/lazy-space',
+    'latticeSpace',
+    (text: string): MeshKind =>
+      /D4|d4|3,\s*4,\s*3,\s*3|3433/.test(text) ? 'd4-box' : 'other',
+  ],
+  [
+    'code/substrate/coxeter/lazy-lattice',
+    'LazyLattice',
+    (text: string): MeshKind =>
+      /D4|d4|3,\s*4,\s*3,\s*3|3433/.test(text) ? 'd4-box' : 'other',
+  ],
+  [
+    'code/substrate/coxeter/lazy-lattice',
+    'latticeBall',
+    (text: string): MeshKind =>
+      /D4|d4|3,\s*4,\s*3,\s*3|3433/.test(text) ? 'd4-box' : 'other',
   ],
 ]
 

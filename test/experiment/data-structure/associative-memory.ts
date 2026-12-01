@@ -15,7 +15,7 @@ export default experiment({
   title:
     'DS10: associative-memory capacity scales with dimension, exponential in the bulk radius',
   category: 'data-structure',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

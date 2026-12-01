@@ -36,7 +36,7 @@ export default experiment({
   title:
     'a soft (gapless) sound mode emerges from discrete ternary tones: period grows linearly with wavelength, no real numbers',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

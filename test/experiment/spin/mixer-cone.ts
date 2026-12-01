@@ -187,7 +187,7 @@ export default experiment({
   title:
     "the frame mixer keeps the light cone but confines a lone hole to its frame's cone, fail (F2): the exact walk of the rule's own dock matrix (equal to its superposed run at every branch) reaches exactly t in t beats, never more, and along every husk direction exactly t times the frame's cone bound; the front's weight falls 0.41 a beat, and the amplitude's box-step front is the working lineon's 2 4 6 8 exactly, so E-SPN-0134's 0.5 is the weight of one keyed draw measured in a metric that counts r_B double, not a halved reach; by Hellmann-Feynman the group velocity is a convex mix of the frame's eight roots, and as the coin's mass goes to 0 the top speed saturates that cone: 0.707 c on the husk axes, 0.90 to 1.00 c on the hole's own root, 0.4999 c on e13 and e23 (other frames' roots) at every theta, spread 1.8 to 2.0, so no mixer angle and no mass gives an isotropic c; at the working coin the top speed is 0.50 to 0.65 c, and theta 0 reproduces the lineon (cos(pi/3n), 0.9999 c at n = 64)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

@@ -39,7 +39,7 @@ export default experiment({
   title:
     'a lone color cannot return to its partner under the committed orientation: color-local moves keep a lone vibe in its sign class, and the committed class of 12 directions lies in an open half-space, so it drifts one way forever, while some of the 4,096 orientations of the lines hold closed walks and would let a part come back',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

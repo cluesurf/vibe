@@ -24,7 +24,7 @@ export default experiment({
   title:
     'the long-wavelength wavefront is nearly isotropic on both a random mesh and a lattice',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

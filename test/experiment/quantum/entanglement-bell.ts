@@ -96,7 +96,7 @@ export default experiment({
   code: 'E-QTM-0011',
   title: 'the exchange dynamics violates CHSH at the Tsirelson bound',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

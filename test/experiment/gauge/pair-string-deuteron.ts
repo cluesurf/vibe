@@ -71,7 +71,7 @@ export default experiment({
   title:
     'a deuteron once the vacuum makes pairs: two compact color singlets (stand-ins for nucleons) of the paid Z3 string on the D4 box at contact, against mixed events, with pair making on and off',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

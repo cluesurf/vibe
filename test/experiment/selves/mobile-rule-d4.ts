@@ -43,7 +43,7 @@ export default experiment({
   title:
     'a momentum-conserving reversible collision makes a particle travel on the D4 coin, the pair table pins it',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

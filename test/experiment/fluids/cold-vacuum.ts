@@ -443,7 +443,7 @@ export default experiment({
   title:
     'a cold vacuum with a kinetic threshold has energy, a quiet vacuum, sound and a viscosity on one rule: tones carry kinetic stores, two tones head on make a real pair only when each brings a unit (0 of 576 collisions below, 288 of 576 above), the empty vacuum never changes and a lone love never makes anything, and a gas below threshold rings at 0.694 extrapolated to k = 0 (2 percent under c / 2) and relaxes a shear as nu k^2 with nu = 0.56 constant to 7 percent from L = 12 to 24 (exponent 1.95), with energy, P, the energy current, charge, local color, reversal and CPT exact; the viscosity is anisotropic by 12',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

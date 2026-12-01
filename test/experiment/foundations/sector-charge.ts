@@ -208,7 +208,7 @@ export default experiment({
   title:
     "the sector imbalance n_S - n_D that E-FND-0159's ledger, E-GRV-0147's two gravity fields and E-FRC-0273's join all turn on is not a charge the rule could gauge, fail as derived: it is Dirac's scalar density, kept by the mixers and broken by the stream's Clifford hop C = Q_D V Q_S, with ||[U, O2]||_F = 8 |sin E| sqrt(1 - g^2 - p^2) (0 only at rest); its spectrum is +-sqrt(1 - g^2), not quantized, and the integer one-frame Q_S - Q_D keeps no U(1) and no Z_n for n 2 to 12; on the L = 4 torus a hole's total n_S - n_D swings over cycles while a start at rest holds it at 1; the capped string's direct term is W (n_S^2 - n_D^2), odd in the charge and without S-D cross terms, so it is not a gauge field in axial gauge, and neutral seas are already extensive without one; a field sourced by n_S - n_D makes a band-B hole push every hole away, and the combination both bands share, n_S + n_D, is blocked as a one-stage pair piece by the same hop ([Q_D, V Q_S V] = 16 g^2 (1 - g^2)); one slab tolerance also missed (the band mirror of the push, 2.6e-9 relative at cycle 1 where the push is 5.4e-6)",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L1',
   paper: false,
   run() {

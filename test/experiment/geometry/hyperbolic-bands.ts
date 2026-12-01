@@ -72,7 +72,7 @@ export default experiment({
   title:
     'the PSL(2,7) Cayley-graph spectrum decomposes into irrep bands of dimension 1, 6, 7, 8',
   category: 'geometry',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: true,
   run() {

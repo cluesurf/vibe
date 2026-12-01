@@ -99,7 +99,7 @@ export default experiment({
   title:
     'opposed tones resolve toward peace while agreeing tones persist, so the base valence arrow points at the center, not the pleasure pole',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

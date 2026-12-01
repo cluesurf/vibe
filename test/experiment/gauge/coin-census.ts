@@ -2281,7 +2281,7 @@ export default experiment({
   code: 'E-FRC-0309',
   title: 'explores whether any constant-free coin from R*s slot-harmonic and Clifford projectors could give a cageable front',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run(): Verdict {

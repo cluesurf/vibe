@@ -315,7 +315,7 @@ export default experiment({
   title:
     "the husk light at the register's one speed, partial: in D4 coordinates per beat the register's c / 4 is sqrt 2 / 4 and the husk light's speed is sqrt(2 kappa / 3), so one speed is kappa = 3/16, stable (kappa lambda at most 3) and isotropic on the husk; the trit column light never reaches it (32 p = 3 (2D + 1), even against odd), the quantum loop light reaches it at every depth (m = 4j, c r = 3 j^2) with the ladder's balance rho = 3 but never with the husk's 3D balance rho = 3/8, whose speed 4t / m is rational; the register's speed sits under the stable cap 1/sqrt 6, so the old refusal of one speed does not apply to the register rule",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

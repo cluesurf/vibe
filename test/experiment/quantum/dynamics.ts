@@ -21,7 +21,7 @@ export default experiment({
   title:
     'in a natural mesh the CHSH violation decays with separation, unlike flat quantum violation',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

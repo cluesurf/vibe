@@ -549,7 +549,7 @@ export default experiment({
   title:
     "Gauss's law on the warped column fixes no depth, fail as derived: with E-FRC-0177's layer weights lambda^(-s j) (s = 1/3 and 1, two-sided and one-sided, charge weighted or not) on E-FRC-0207's trit column, the husk's Gauss's law fails at every D = 2 .. 64 (0 exact, 0 in the cusp window 5 .. 12; 62 to 64 of 64 husk docks off, relative residual 0.16 to 0.58 with no trend) and holds only at D = 1, a column of one layer where every weight is 1; no link stays in a column and the levels form one chain, so only a constant weighting keeps Gauss's law, while the flat sum and the warp carried inside the rule keep it at every D (5.3e-16): Gauss's law is a column sum of bulk constraints and the depth does not enter it",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run,

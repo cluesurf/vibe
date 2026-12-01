@@ -131,7 +131,7 @@ export default experiment({
   title:
     'ShortLex normal forms give exact finite group orders and exact cell facet counts',
   category: 'addressing',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

@@ -67,7 +67,7 @@ export default experiment({
   title:
     'stand-in hydrogen on the husk: a fear-walk stand-in charge in the husk lattice Coulomb field, its levels against -Ry / n^2 with Ry, the Bohr radius and the first lattice shift predicted from the fear walk mass sqrt 3 before solving',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

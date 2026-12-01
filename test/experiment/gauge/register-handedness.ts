@@ -143,7 +143,7 @@ export default experiment({
   title:
     'the register rule tells left from right at long wavelength, and keeps rotation, spin one half, charge and CPT while it does: with the Wilson mixers on one register half (E-SPN-0168) the net Weyl chirality at k = 0 is +2 on face A and -2 on face B, and the husk parity that keeps the depth maps the rule to the one with the Wilson half swapped, which reads -2 and +2 on the same faces, where the symmetric slab reads 0 and 0; the chiral pieces commute exactly with the 576 rotations of W(F4) and with no reflection; every piece commutes with the right multiplications of Cl+(4), so beside the lattice rotation by minors (integer spin) the untwisted rotation L(s) = rho(g) R(s) is an exact symmetry, and a turn by pi lifts to e_01 with L(e_01)^2 = -1: a full turn negates a member; each half keeps its member number and CPT holds half by half',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

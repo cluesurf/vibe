@@ -282,7 +282,7 @@ export default experiment({
   title:
     "color charge is an exact local law in the three-trit model if and only if the line table has no hop: of the 16 sum-keeping tables that create pairs from calm, only the hop-free ones admit it, with a calm slot's role point counted as color signed by its side, and the color weave built on one conserves every cell's color on every beat with charge, Gauss's law, reversal and frame change exact",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: false,
   run() {

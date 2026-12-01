@@ -164,7 +164,7 @@ export default experiment({
   title:
     "no Zeno freeze from a true record: SUM records of the vacuum pair every beat give exactly the ideal record's 1/4, 3/8, 7/16, change no reading, and never push the third-meeting transfer below 7/16, because a fear-beat meeting is a finite step; a stand-in fear beat split into m steps does freeze, as pi^2 / (12 m), and the flow, a SUM record of the vibe, never acts back on the vibes",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -169,7 +169,7 @@ export default experiment({
   title:
     'one discrete directional rule conserves charge and momentum exactly, is exactly reversible, and coarse-grains smooth',
   category: 'computation',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

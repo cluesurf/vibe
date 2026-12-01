@@ -151,7 +151,7 @@ export default experiment({
   title:
     "under the Clifford register the graviton shares matter's one light speed, now c/4: every one of a member's 192 bands is the Dirac band (at most c/4, reaching c/4 massless) or flat, so the rule's largest group speed is c/4 and the full slide carried at c/4 ties the cross polarization to c/4 on both primes; the capture of a partner with no transverse state is 1/4 on the even register (8) and the whole algebra (16) alike, so no register keeps c/2 with a closed census, and the slot rule's c/2 is the slot rule's, not a second speed; the tie read at the wrong speed fails",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

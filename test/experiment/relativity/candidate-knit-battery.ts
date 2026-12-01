@@ -459,7 +459,7 @@ export default experiment({
   title:
     "the candidate knit through E-FRC-0159's battery, partial (the controls had too few meetings to read): against the combined knit H it newly fails 10 gates and newly passes none; 6 quantum gates cannot be evaluated because the hot vacuum holds no meeting (its pairs live inside one collision), the matter pair's CHSH reads 2.361 against the stand-in's 2.000, the hot-vacuum wake dresses a bare lone vibe with 82 store trits (committed 33 in the first period), every lone vibe travels straight at full speed (24 of 24), the rule keeps all 576 orientation-reversing coin maps (no handedness), and the wake splits the three copies on 15 of 16 A2 planes on the hot vacuum and 0 on the cold",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -29,7 +29,7 @@ export default experiment({
   title:
     'a quantum walk is ballistic while a classical walk is diffusive',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

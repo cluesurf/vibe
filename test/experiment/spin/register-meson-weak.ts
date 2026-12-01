@@ -712,7 +712,7 @@ export default experiment({
   title:
     "the register meson's inertia falls with the string, fail (H4, and H2 at the middle string): at string angles 0.2807, 0.1871 and 0.0936 a unit of V, with the well depth held at 2.245, the light register meson (m 0.190126) reads R = 34.65, 13.47 and 1.433, a monotone fall (E-SPN-0162 reproduced bit for bit at the first), against the continuum NR model's 0.69, 0.73 and 0.79; the weakest level holds (norm kept to 5e-10, fidelity 0.9991) and moves isotropically (6e-8), witnessed against the full rule at 1e-16, with every channel closed; a static string reaches R = 1 only by passing through it at one tuned coupling (a fit gives tau 0.067), not as a law",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

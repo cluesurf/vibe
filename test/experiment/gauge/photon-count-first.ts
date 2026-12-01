@@ -63,7 +63,7 @@ export default experiment({
   title:
     'light by threshold counting: the compact U(1) sector with a force linear in the loop sum, kappa = 1/16 paid by a counter mod 16 per plaquette whose wraps are the kick, no sine, no rounding and no real number in the rule, the leapfrog and Fredkin second-order forms compared bit for bit, tested on the light battery',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

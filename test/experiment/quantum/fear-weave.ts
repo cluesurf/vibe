@@ -127,7 +127,7 @@ export default experiment({
   title:
     'the fear beat inside the lattice: the cube-root swap phase acts where two vibes of a whole meet on a line of the committed turning weave, the classical steps carry the loves and fears by permuting role points, and the rule is the color weave exactly with the fear beat off, reverses exactly, keeps love minus fear, keeps the whole pure in integers so fear stays under a third, and commutes with a change of role frame in every cell; the grain a whole spends depends on the links it crosses, bounded for a pair made together in the vacuum',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

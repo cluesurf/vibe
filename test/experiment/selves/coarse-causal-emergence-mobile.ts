@@ -94,7 +94,7 @@ export default experiment({
   title:
     'mobility alone yields no causal-emergent self-level, the mobile gas has no metastable coarse mode (honest negative)',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the Kac mass table over every direction shows mass respecting the schedule residual symmetry (the exact-ladder rest pair, which is a line of charge-conjugate opposites, returns identical telegraph records to the integer, and moving species pair near-degenerately with their mirror partners, the one-flipped-coordinate directions), an exact massless floor after lap-dip accounting (exactly three isolated wrap dips each and nothing else), and a genuine hierarchy with the heaviest well-measured species more than twice the lightest, the model mass spectrum from flip counting with one rule and one measured constant',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

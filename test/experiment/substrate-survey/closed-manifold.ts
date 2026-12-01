@@ -75,7 +75,7 @@ export default experiment({
   title:
     'a boundary-free closed hyperbolic lattice, the Cayley graph of PSL(2,7), removes the all-boundary confound',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L1',
   paper: false,
   run() {

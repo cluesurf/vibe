@@ -108,7 +108,7 @@ export default experiment({
   title:
     'the Koide amplitude b/a = sqrt(2) reduces exactly to a Z3 mass-coupling of 1/sqrt(2) = cos(45 degrees), and that 45 degrees is the long-short root angle of the two-length (non-simply-laced) root families generally (B2 also has it, the cross control), with F4 being the theory instance (the long-long angle is 60 degrees, the control), locating the Koide sqrt(2) at the two-length root angle rather than as a free parameter',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

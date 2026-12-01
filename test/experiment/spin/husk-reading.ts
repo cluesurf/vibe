@@ -257,7 +257,7 @@ export default experiment({
   title:
     "the register results read on the husk, not in the bulk, partial (P violation does not survive on the quotient): on the flat mesh the physical husk reading is the shadow along the cusp, and on the thinnest column it is exactly the bulk band on the slice K = (q, 0), where the depth slope of the band vanishes, so the member band, c* = sqrt 2 / 4 husk docks a beat (c/4 is a bulk label: the stream's own husk front runs 1 to sqrt 2), R = tan m/m, isotropy, the census B* = 2M (also on a column with conserved depth momentum) and the graviton's speed all survive exactly, and C_b and CP at rest survive; but two W(F4) elements invert the husk, -I (keeping the chiral halves) and the depth-keeping reflection (swapping them), and on the quotient the rule keeps -I, so the husk sees an exact parity and E-FRC-0258's P violation needs an oriented depth (the cusp or a slab face); read: with depth momentum not conserved the census still closes but B* falls to 3M - Smax",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

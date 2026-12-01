@@ -535,7 +535,7 @@ export default experiment({
   title:
     'temporal CHSH values are not on the spatial ladder, fail as predicted: over every Clifford schedule the role reaches 20 distinct values above 2 (Luders 2.2485 and 2.4714 = 1 + 1.4714, the Luders K3 maximum of E-QTM-0164; slot readings up to 11/4), none of them 4 / sqrt 3 or sqrt 7 by exact test, and 2 itself on many schedules; the lone vibe never exceeds 2 (best 407/256 over 3,960 time quadruples, rational, so it could meet no rung above 2)',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -8,6 +8,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Vibe.Base.Spin10
 public import Vibe.StandardModelMathlib
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -389,29 +390,14 @@ def SMPWeylState.sixQ (s : SMPWeylState) : ℤ :=
 
 /-- Exact 16-Weyl-fermion one-generation table (`Q_L(6), u_R^c(3), d_R^c(3), L_L(2), e_R^c(1), ν_R^c(1)`). -/
 def smpWeyl16 (i : Fin 16) : SMPWeylState :=
-  match i.val with
-  | 0  => ⟨ 1,  1, 1, 1⟩
-  | 1  => ⟨ 1,  1, 1, 1⟩
-  | 2  => ⟨ 1,  1, 1, 1⟩
-  | 3  => ⟨ 1, -1, 1, 1⟩
-  | 4  => ⟨ 1, -1, 1, 1⟩
-  | 5  => ⟨ 1, -1, 1, 1⟩
-  | 6  => ⟨-4,  0, 2, 0⟩
-  | 7  => ⟨-4,  0, 2, 0⟩
-  | 8  => ⟨-4,  0, 2, 0⟩
-  | 9  => ⟨ 2,  0, 2, 0⟩
-  | 10 => ⟨ 2,  0, 2, 0⟩
-  | 11 => ⟨ 2,  0, 2, 0⟩
-  | 12 => ⟨-3,  1, 0, 1⟩
-  | 13 => ⟨-3, -1, 0, 1⟩
-  | 14 => ⟨ 6,  0, 0, 0⟩
-  | _  => ⟨ 0,  0, 0, 0⟩
+  let s := Vibe.Base.Spin10.weyl16 i
+  ⟨s.sixY, s.twoT3, s.triality, s.isDoublet⟩
 
 /-- Rational electric charge `Q_f = (6 Q_f) / 6` on `Fin 16`. -/
-def smpWeylQ (i : Fin 16) : ℚ := ((smpWeyl16 i).sixQ : ℚ) / 6
+def smpWeylQ (i : Fin 16) : ℚ := Vibe.Base.Spin10.chargeQ i
 
 /-- Rational weak isospin `T_{3,f} = (2 T_{3,f}) / 2` on `Fin 16`. -/
-def smpWeylT3 (i : Fin 16) : ℚ := ((smpWeyl16 i).twoT3 : ℚ) / 2
+def smpWeylT3 (i : Fin 16) : ℚ := Vibe.Base.Spin10.weakT3 i
 
 /-- Headline Theorem 2 (Tier A: Discrete `D_4` Lattice Ward-Takahashi Identity & 16-Weyl Charge Sum Rules):
     1. On ANY finite Abelian lattice `G` with 24 link shifts `δ` (and specifically on the ambient
@@ -527,43 +513,14 @@ theorem thm_smp_qed_ward_and_charge_quantization :
       (∑ x : Fin 4 → ZMod (L + 1), smpBwdDiv (smpD4TorusShift L) J x) = 0 := by
     intro L J
     exact (hWardGen (Fin 4 → ZMod (L + 1)) (smpD4TorusShift L) J (fun _ => 0)).1
-  have hSumQ1Int : (∑ f : Fin 16, (smpWeyl16 f).sixQ) = 0 := by decide
-  have hSumQ3Int : (∑ f : Fin 16, (smpWeyl16 f).sixQ ^ 3) = 0 := by decide
-  have hSumQ2Int : (∑ f : Fin 16, (smpWeyl16 f).sixQ ^ 2) = 192 := by decide
-  have hSumT3Int : (∑ f : Fin 16, (smpWeyl16 f).twoT3 ^ 2) = 8 := by decide
-  have hQ1 : (∑ f : Fin 16, smpWeylQ f) = 0 := by
-    calc (∑ f : Fin 16, smpWeylQ f)
-        = ∑ f : Fin 16, (((smpWeyl16 f).sixQ : ℤ) : ℚ) * (1 / 6) :=
-            Finset.sum_congr rfl fun f _ => by unfold smpWeylQ; ring
-      _ = (∑ f : Fin 16, (((smpWeyl16 f).sixQ : ℤ) : ℚ)) * (1 / 6) := by rw [← Finset.sum_mul]
-      _ = ((∑ f : Fin 16, (smpWeyl16 f).sixQ : ℤ) : ℚ) * (1 / 6) := by rw [← Int.cast_sum]
-      _ = 0 := by rw [hSumQ1Int]; norm_num
-  have hQ3 : (∑ f : Fin 16, (smpWeylQ f) ^ 3) = 0 := by
-    calc (∑ f : Fin 16, (smpWeylQ f) ^ 3)
-        = ∑ f : Fin 16, (((smpWeyl16 f).sixQ ^ 3 : ℤ) : ℚ) * (1 / 216) :=
-            Finset.sum_congr rfl fun f _ => by unfold smpWeylQ; rw [Int.cast_pow]; ring
-      _ = (∑ f : Fin 16, (((smpWeyl16 f).sixQ ^ 3 : ℤ) : ℚ)) * (1 / 216) := by rw [← Finset.sum_mul]
-      _ = ((∑ f : Fin 16, (smpWeyl16 f).sixQ ^ 3 : ℤ) : ℚ) * (1 / 216) := by rw [← Int.cast_sum]
-      _ = 0 := by rw [hSumQ3Int]; norm_num
-  have hQ2 : (∑ f : Fin 16, (smpWeylQ f) ^ 2) = 16 / 3 := by
-    calc (∑ f : Fin 16, (smpWeylQ f) ^ 2)
-        = ∑ f : Fin 16, (((smpWeyl16 f).sixQ ^ 2 : ℤ) : ℚ) * (1 / 36) :=
-            Finset.sum_congr rfl fun f _ => by unfold smpWeylQ; rw [Int.cast_pow]; ring
-      _ = (∑ f : Fin 16, (((smpWeyl16 f).sixQ ^ 2 : ℤ) : ℚ)) * (1 / 36) := by rw [← Finset.sum_mul]
-      _ = ((∑ f : Fin 16, (smpWeyl16 f).sixQ ^ 2 : ℤ) : ℚ) * (1 / 36) := by rw [← Int.cast_sum]
-      _ = 16 / 3 := by rw [hSumQ2Int]; norm_num
-  have hT3 : (∑ f : Fin 16, (smpWeylT3 f) ^ 2) = 2 := by
-    calc (∑ f : Fin 16, (smpWeylT3 f) ^ 2)
-        = ∑ f : Fin 16, (((smpWeyl16 f).twoT3 ^ 2 : ℤ) : ℚ) * (1 / 4) :=
-            Finset.sum_congr rfl fun f _ => by unfold smpWeylT3; rw [Int.cast_pow]; ring
-      _ = (∑ f : Fin 16, (((smpWeyl16 f).twoT3 ^ 2 : ℤ) : ℚ)) * (1 / 4) := by rw [← Finset.sum_mul]
-      _ = ((∑ f : Fin 16, (smpWeyl16 f).twoT3 ^ 2 : ℤ) : ℚ) * (1 / 4) := by rw [← Int.cast_sum]
-      _ = 2 := by rw [hSumT3Int]; norm_num
-  refine ⟨hWardGen, hCov, hTorus, ⟨by decide, by decide, by decide⟩,
-    ⟨hQ1, hQ3, hQ2, ?_, hT3, ?_, ?_⟩⟩
+  have hQ2 : (∑ f : Fin 16, (smpWeylQ f) ^ 2) = 16 / 3 := Vibe.Base.Spin10.sum_chargeQ_sq
+  have hT3 : (∑ f : Fin 16, (smpWeylT3 f) ^ 2) = 2 := Vibe.Base.Spin10.sum_weakT3_sq
+  refine ⟨hWardGen, hCov, hTorus,
+    ⟨Vibe.Base.Spin10.z6_center_congruence, by decide, by decide⟩,
+    ⟨Vibe.Base.Spin10.sum_chargeQ, Vibe.Base.Spin10.sum_chargeQ_cubed, hQ2, ?_, hT3, ?_,
+      Vibe.Base.Spin10.weinberg_three_eighths⟩⟩
   · rw [hQ2]; norm_num
   · rw [hT3]; norm_num
-  · rw [hT3, hQ2]; norm_num
 
 
 /-! ## Section 3: Electroweak Sirlin `Δr`, `Z`-Pole Couplings & `D_* = 13` KK Decoupling -/

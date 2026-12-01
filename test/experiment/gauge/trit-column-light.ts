@@ -464,7 +464,7 @@ export default experiment({
   title:
     "light held as column sums of trits: every bulk link and triangle of the D4 bulk holds trits, the husk's angle, flux and force counters are the sums of columns of them down the depth, and the husk integer leapfrog runs on them bit for bit, reversible, Gauss exact in bulk and husk, with coupling 2 / (2D + 1), the inverse depth",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -214,7 +214,7 @@ export default experiment({
   title:
     'a relational record: the reflection through the frame direction, the one covariant three-body meeting that is not a permutation, measures a role exactly along the axis of a love-fear apparatus opened on one line, on every state the knit reaches; the apparatus is a knot and the triple is not, and the meeting keeps loves, fears and the color content',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

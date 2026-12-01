@@ -122,7 +122,7 @@ export default experiment({
   title:
     'every hyperbolic substrate is Lorentz-safe while the flat lattice is not',
   category: 'substrate-survey',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L3',
   paper: true,
   scales: true,

@@ -65,7 +65,7 @@ export default experiment({
   title:
     'a shear dissipates on the rich 24-direction coin but barely on the impoverished cubic coin, coin richness makes the fluid',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: true,
   run() {

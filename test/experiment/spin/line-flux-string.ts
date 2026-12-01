@@ -210,7 +210,7 @@ export default experiment({
   title:
     'on one line the local Z3 link-flux string is the instantaneous separation cost bit for bit (Gauss leaves the flux no freedom; 6,516 columns and 32 beats equal, Gauss on every branch), so candidate (ii) has no separate existence in 1d, pass: on the continuum path the meson R_total - 1 falls as n^-2.08 (the lattice mass tan m/m, 1.0016 at n = 16), binding with E_b/m up to 0.4 moves R by at most 1.4e-3 while the positive-branch potential model stays 1.6 to 3% low, and the large strong-string excursions (R 0.35 to 1.03) are Klein crossings; the missing inertia of an instantaneous string in d > 1 is derived to be the string transverse inertia (2 - 2/d) T',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

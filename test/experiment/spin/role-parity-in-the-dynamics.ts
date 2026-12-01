@@ -114,7 +114,7 @@ export default experiment({
   title:
     "the role parity in the dynamics: the lift of the 2 pi turn in the link group Sigma(648) is -P, the group has no central -1, only the 24 point-fixing turns keep P while every translation carries it to the parity about the moved point, all 648 links are exactly covariant, and both fear-beat forms keep only the whole's sign P (x) P, trading it between the roles",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

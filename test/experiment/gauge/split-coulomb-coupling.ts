@@ -68,7 +68,7 @@ export default experiment({
   title:
     "the coupling of a charge to the husk light in closed form: C = s kappa / 24 with s the drift's share of kappa, so alpha = (s / 24) sqrt(3 kappa / 2), sqrt(3 / (2D + 1)) / 24 with the classical light's split and kappa sqrt(3 / (2 rho)) / 24 with a balanced split f / s = rho (1 / (6 (2D + 1)) at the trit bulk's register count rho = 3/8); on the quantum light's own rule a static charge shifts the ground by exactly the drift times the Coulomb form when the force carries its share (to 5e-9 at N = 25), while the classical split's integer registers add an excess that falls with column depth (0.17 to 0.045 over N = 13 to 25), fail on that one clause, whose registered premise (a depth-independent excess) was wrong",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'ring'],
   depth: 'L2',
   paper: false,
   run() {

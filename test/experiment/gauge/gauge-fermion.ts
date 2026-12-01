@@ -54,7 +54,7 @@ export default experiment({
   title:
     'a covariant Kahler-Dirac fermion in a relaxed U(1) gauge background has a clean spectrum',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

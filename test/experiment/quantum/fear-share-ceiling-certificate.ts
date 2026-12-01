@@ -169,7 +169,7 @@ export default experiment({
   title:
     'the 8/25 fear-share ceiling of two roles certified exactly on the states invariant under a joint quarter turn of both role grids (2 x 2^21 sign patterns, exact over Z[omega]), with no state above it from 20,000 new search starts; the ceiling over all states stays unproven',
   category: 'quantum',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

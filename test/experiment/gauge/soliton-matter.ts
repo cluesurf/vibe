@@ -139,7 +139,7 @@ export default experiment({
   title:
     'two solitons bind in the attractive channel at a finite separation and the rest mass is additive in topological charge',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

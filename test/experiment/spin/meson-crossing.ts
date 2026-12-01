@@ -581,7 +581,7 @@ export default experiment({
   title:
     "the level that breaks the string-bound love-fear meson's band on the joint path (E-SPN-0114) is the Klein channel, one token in each branch of the walk at |d| = (E + 2m)/sigma, and read diabatically through it the meson is one particle to relativistic momenta, pass: love-fear exchange commutes with the beat (1.9e-13), so the Klein level's X = -1 twin crosses exactly (coupling 2e-17) while the X = +1 partner makes an avoided crossing of gap 3.2e-5, 8.4e-6, 3.1e-6 at n = 4, 8, 16 (2.1e-3 to 3.2e-3 of sigma, open at every n, width in K under 1% of a step); the band followed by largest overlap in its own sector holds to E_rest at every n (least overlap 0.99897), c_eff 0.9874, 0.9969, 0.9992 against cos m 0.9659, 0.9914, 0.9979, and the top group velocity to pi 0.9493, 0.9872, 0.9968; the partner's own |d| at the break reads mixed (38.5 against 43.0 predicted), E-SPN-0114 and its break reproduced, no cost holds nothing",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

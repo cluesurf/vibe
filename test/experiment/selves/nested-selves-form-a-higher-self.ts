@@ -84,7 +84,7 @@ export default experiment({
   title:
     'coupled sub-selves bind into one higher self that repairs its own parts, the upward step on the ladder',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

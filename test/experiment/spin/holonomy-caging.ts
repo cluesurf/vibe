@@ -138,7 +138,7 @@ export default experiment({
   title:
     "the link holonomy cages a register member carried as a Sigma(648) role triplet, pass narrowly: on side 20 in E-SPN-0132's frozen working links the triplet's rms spread grows 0.0468 a beat over beats 16 to 64 against the trivial carriage's 0.1558 (ratio 0.300, pass at 1/3), sub-diffusively (rms ~ beat^0.40 against 0.81), the same under a second Z3 centre section (0.299), with the flat triplet equal to the trivial run exactly and every one of the 648 lifts keeping the delta and epsilon singlets exactly; the brief's side-8 box saturates the free member by beat 24 and reads 2.56",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

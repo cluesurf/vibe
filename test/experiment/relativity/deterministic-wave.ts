@@ -230,7 +230,7 @@ export default experiment({
   title:
     'a deterministic reversible rule propagates ballistically so momentum emerges',
   category: 'relativity',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L3',
   paper: true,
   scales: true,

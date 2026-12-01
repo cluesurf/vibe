@@ -117,7 +117,7 @@ export default experiment({
   title:
     "the long-time fear share of the knit's two-role wholes, over all 441 products of the 21 one-role pure states as starts and every meeting pair of a dock, against the Haar-typical two-qutrit state computed from deterministic directions: does the fear beat scramble a pair of roles to a typical state",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

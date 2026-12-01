@@ -8,7 +8,7 @@
 //    - balanced namespace / section / end pairs
 //    - separates substantive public headline theorems, exported cross-module helpers (`-- [helper]`),
 //      and module-internal `private theorem` helpers
-//    - verifies `Statements.lean` references all 400 headline theorems without declaring new ones
+//    - verifies `Statements.lean` references all headline theorems without declaring new ones
 // 2. Runs real `lake build` against the installed Lean 4.35.0 toolchain with strict exit-code
 //    and zero-warning verification across `Vibe` and `Statements`.
 // 3. Runs a real `#print axioms` kernel audit over EVERY public theorem via
@@ -17,7 +17,9 @@
 //    Lean 4.35.0 kernel (`Lean.collectAxioms` + `Meta.ppExpr`) and either writes
 //    `code/proof/comparator.json` (`--update-freeze`) or FAILS CLOSED on any missing theorem,
 //    altered signature, changed module, or unexpected axiom.
-// 5. Runs E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (Theorems 1..6).
+// 5. Verifies the machine-checked assumption & epistemic layer dependency DAG against
+//    `code/proof/assumption-dag.json` (`0` cycles, `0` layer violations, 100% reachability).
+// 6. Runs E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (Theorems 1..6).
 //
 //   pnpm run check:lean
 //   pnpm run check:lean -- --update-freeze
@@ -28,9 +30,10 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
+import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1089
+const MIN_HEADLINE_THEOREM_COUNT = 1107
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1252,6 +1255,27 @@ const REQUIRED_THEOREMS = [
   'thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules',
   'thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2',
   'thm_tfc_honest_tier_c_fundamental_frontiers_boundary',
+  // Vibe.QuantumGravityBlackHoleEvap (6 headline: 4-simplex/S^4 Plebanski bivector closure, flat vs curved 4D Regge diffeomorphism zero modes, holonomy FLRW & Hayward BH bounce, QES island Page curve transition, Hayden-Preskill decoupling bound, perturbative 4D QG Tier-C boundary)
+  'thm_qgb_four_simplex_bivector_closure_and_euler',
+  'thm_qgb_flat_regge_diffeomorphism_zero_modes',
+  'thm_qgb_holonomy_regularized_cosmological_and_bh_bounce',
+  'thm_qgb_qes_island_page_curve_phase_transition',
+  'thm_qgb_hayden_preskill_petz_decoupling_bound',
+  'thm_qgb_continuum_quantum_gravity_tier_c_boundary',
+  // Vibe.ChiralSMGHiggsStrongCP (6 headline: Ginsparg-Wilson & Luscher chiral index, Luttinger pole-minus-zero Spin(10) SMG anomaly matching, SO(5)/SO(4) composite Higgs potential & tuning, 4x4 Nelson-Barr real determinant & Jarlskog witness, discrete Z_18 axion quality bound, Tier-C SM frontier underdetermination)
+  'thm_csh_ginsparg_wilson_and_luscher_chiral_index',
+  'thm_csh_luttinger_zero_anomaly_matching_and_spin10_smg',
+  'thm_csh_composite_so5_higgs_potential_and_tuning',
+  'thm_csh_nelson_barr_real_determinant_and_cp_witness',
+  'thm_csh_discrete_zn_axion_quality_bound',
+  'thm_csh_sm_frontier_tier_c_underdetermination',
+  // Vibe.MeasurementCollapseAndSphaleronBaryogenesis (6 headline: Wigner-von Neumann linearity no-go & Gisin-Polchinski no-signaling, CSL vs unitary discriminator, Harvey-Turner 28/79 sphaleron equilibrium, Manton sphaleron barrier & Sakharov necessity, 2D 2-plaquette Q_8 < SU(2) local Gauss covariance, Tier-C foundations/baryogenesis boundary)
+  'thm_msb_linear_unitary_no_single_outcome_and_nosignaling',
+  'thm_msb_csl_vs_unitary_experimental_discriminator',
+  'thm_msb_harvey_turner_sphaleron_28_over_79',
+  'thm_msb_sphaleron_barrier_and_sakharov_necessity',
+  'thm_msb_2d_closed_plaquette_su2_gauss_covariance',
+  'thm_msb_foundations_and_baryogenesis_tier_c_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -2155,6 +2179,14 @@ function main(): void {
       )
       process.exit(1)
     }
+  }
+
+  // Verify the machine-checked assumption & epistemic layer dependency DAG (`code/proof/assumption-dag.json`)
+  try {
+    checkAssumptionDag({ commit: updateFreeze })
+  } catch (err) {
+    console.error(`  FAIL  ${err instanceof Error ? err.message : String(err)}`)
+    process.exit(1)
   }
 
   // Run E-FND-0185's exact zero-float BigInt algebraic proof-certificate suite (T1..T6)

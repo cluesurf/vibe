@@ -60,7 +60,7 @@ export default experiment({
   title:
     'CMB large-angle power suppression from a finite substrate, measured on the real deterministic {7,3} vibe tiling: a strictly positive spectral gap caps the largest-scale power (low-multipole suppression) and recedes as the substrate grows, a generic finite-size effect (the hyperbolic-persistence conjecture is falsified), with a flat control',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['cubic', 'other'],
   depth: 'L2',
   paper: true,
   run() {

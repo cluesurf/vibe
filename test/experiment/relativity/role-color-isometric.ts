@@ -843,7 +843,7 @@ export default experiment({
   title:
     "color from the roles on the isometric knit, fail on one control clause as registered: with tokens riding the isometric coin map and the comoving fear beat at head-on meetings, the frame change commutes with the run (0 mismatches; the 48-beat test met no love-fear pair, so its swap-phase control read 0, and over 480 beats, added after the first run, 0 mismatches against the control's 48,825), the fermion number is kept at 54 of 54 meetings (fixed-frame beat breaks 26), reversal, purity and love minus fear exact, and the collision keeps the held slots' color on 3,888 of 3,888 dock-beats while the side sum moves on 2,030; the side sum matters only with pair creation: the plain covariant pair move makes color from nothing on 1,530 dock-beats and breaks frame covariance where a token unmade into the store is remade with the other sign (5,928 mismatches, all on the pair whose tokens flipped), while a neutral pair move (only between equal role points) keeps the held color exactly (0) and still makes 749 pairs",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

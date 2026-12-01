@@ -152,7 +152,7 @@ export default experiment({
   title:
     'unfitted geometric spacing gives a multi-decade exponential mass hierarchy beating a power law',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L3',
   paper: true,
   scales: true,

@@ -255,7 +255,7 @@ export default experiment({
   title:
     'the first inter-layer transform enriches the alphabet and conserves charge',
   category: 'renormalization',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

@@ -166,7 +166,7 @@ export default experiment({
   title:
     'one knit carrying the head-on turn base, the four-line scatter block, the folded round robin with lone steering, and the fear beat in color mode: each piece switched on alone reproduces the rule of the experiment that owns it bit for bit, the classical layer is the same whether or not tokens are open, and with everything on the rule reverses exactly with the whole',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

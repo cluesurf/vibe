@@ -50,7 +50,7 @@ export default experiment({
   title:
     'on a real 3D texture the exchange energy grows with size and the Skyrme energy falls, the Derrick scaling',
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

@@ -169,7 +169,7 @@ export default experiment({
   title:
     'nuclei on the confined point of the D4 field, read through Polyakov lines: two static color singlets (stand-ins for nucleons) on the coupled Sigma(648) rule at fill 0.08 show no residual at any of 14 separations (under 5e-4 of their weight), the quark-antiquark pair is a 7-error signal only at the closest separation, the static baryon and the saturation readings are at noise, a substrate reading',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

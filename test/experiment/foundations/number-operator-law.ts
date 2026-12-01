@@ -30,7 +30,7 @@ export default experiment({
   title:
     'the substrate detector is the number operator: N co-moving defects produce a slab response of exactly five N at every occupancy from two to ten, identically for all-aligned and phase-balanced preparations whose net amplitudes verifiably differ (root three N against three halves N), so detection is exactly linear in number and exactly blind to phase, the same character as a laboratory photon counter, and the coarse-bridge question sharpens to whether the dressed sector converts phase differences into number differences the way an interferometer port does, which is now the single load-bearing derivation between the model and the Born rule',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

@@ -92,7 +92,7 @@ export default experiment({
   title:
     'the gravitational-wave quadrupole prefactor 2 factorises as (16 pi)(1/4 pi)(1/2), with the 16 pi written as algebra from the linearised Einstein coupling, the Green-function coefficient 1/(4 pi) measured in-file on the lattice in k-space, and the tensor virial 1/2 computed in-file from conservation, so the assembled product matches 2 within the measurement tolerance and omitting the virial factor gives 4 (the control)',
   category: 'gravity',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: true,
   run() {

@@ -447,7 +447,7 @@ export default experiment({
   title:
     'a controller compiled from every 3-counter program of at most 4 instructions (and six structured programs, Bennett among them), reusing only the INC and DEC macros and the local zero test of the Bennett controller, runs the program on the reversible counter rule of {3,4,3,4} exactly as a direct interpreter does, counters at most 6',
   category: 'computation',
-  substrates: 'any',
+  substrates: ['3434'],
   depth: 'L1',
   paper: false,
   run() {

@@ -216,7 +216,7 @@ export default experiment({
   title:
     "two quiet clusters interact with no fall with distance on 'pass' and not at all on 'bounce', and the density at which pairs scramble the vacuum falls as the box grows, pass: on two full-key paths (side 16, 64 beats) non-additive slot-beats are 3.7 and 8.9 million at r = 1 (the box scrambles), 464 to 19,818 at r = 2 to 7 with no trend (far over near 0.98 and 0.86, where 1/r would give 0.46), and 0 at every r on 'bounce' with each cluster on its own 2 lines; the cluster is not one object (B touches 3, 11 or 12 lines by where it sits); 1 to 8 pairs level off (about 94 to 131 trits a pair) and 16, 32 and 64 scramble on three paths (16 pairs 517,922 to 576,000, where the registered key's run was only turning); on side 24, 40 pairs (the density of 8 on side 16) scramble (about 2 million) and 20 run away late on one path (13,638 and 93,677 at beat 64); the old key reproduces 3,706, 714 and 583,789",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

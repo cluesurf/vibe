@@ -86,7 +86,7 @@ export default experiment({
   title:
     'a rule with one four-line vertex, a charge on a color line turning into three identical charges on a triality orbit, plus the committed swap made triality-symmetric, keeps the color-selecting triality, reverses exactly, conserves charge, is CPT exact and connects all twelve lines on the vacuum and on a dense background, which E-FRC-0107 showed no pairwise rule can do',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

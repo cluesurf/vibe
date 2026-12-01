@@ -130,7 +130,7 @@ export default experiment({
   title:
     'the Yukawa test for two color singlets (stand-ins for nucleons) of the paid-string rule on the D4 box: the meson profile and the residual between compact singlets, fitted on the husk and in the bulk, against the prediction that the residual carries twice the meson mass',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

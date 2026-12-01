@@ -85,7 +85,7 @@ export default experiment({
   title:
     'a self keeps its identity by repair through total substance turnover, while a structureless self dies',
   category: 'selves',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

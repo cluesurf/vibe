@@ -88,7 +88,7 @@ export default experiment({
   title:
     "E-GRV-0077's F3 passes on the carried light: its failure was the one-level light's known heating, not the sign, pass: the standing lump (content 4, side 8, 4096 beats) on the three-level shaped light keeps its transverse energy to 1.0001 fold at D 16 and 1.0000 at D 64, against 52.88 and 1.83 fold on the one-level light that E-GRV-0077 stepped (its recorded 9.2694 to 490.17 reproduced exactly), with Gauss 0 on every beat and exact reversal; so the negative static energy passes every gate it was given, and only the pull acting at once (E-GRV-0077 R) stands against it",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

@@ -211,7 +211,7 @@ export default experiment({
   title:
     "the traveller's wake characterized as radiation behind an intact particle: at every sampled beat through and past the eruption a difference slot sits at the particle's exact free-flight position (read from the no-slab control, at two sizes, the particle never stops or dissolves), the wake's growth is honestly detector-sized (support reaching the same order as the offset-2 response in the same geometry, decelerating, under two slots per cell), so growth does not separate emission from detection, and what does is the intact particle plus the recoherence, the total amplitude recoheres to exactly root three on a fifth to a third of post-eruption beats (partial coherence pure decoherence cannot give), and the eruption beat is deterministic per geometry with no simple law across sides (recorded), so the crossing is transparent for the particle while the medium responds at detector scale around it, emission-with-survival rather than absorption, and whether the response carries or records is the named next measurement",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

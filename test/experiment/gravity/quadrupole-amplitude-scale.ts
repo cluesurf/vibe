@@ -117,7 +117,7 @@ export default experiment({
   title:
     'the standard quadrupole strain formula h = (2G/r) Qddot is internally consistent: numerical exponent extraction on the stated formula recovers G^1 r^-1 omega^2 a^2 mu^1 exactly (a dimensional-analysis check of the formula, not a measurement of substrate radiation), and the same extraction on a dipole formula h = (2G/r) Ddot gives omega^1 a^1, so the extraction machinery discriminates quadrupole from dipole scaling',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

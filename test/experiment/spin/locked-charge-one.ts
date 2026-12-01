@@ -179,7 +179,7 @@ export default experiment({
   title:
     "three locked loves do not bind as three, a STAND-IN: the lock makes the loves two-component fermions (the doublet is the slot), so the fear beat is exactly a contact phase omega on antisymmetric pairs, it holds a diquark and a free love and nothing larger (the two-component Gaudin-Yang result), and a fear is exactly free under the knit's meeting; every Q = 1 state is spinorial with fermion number 3, but the fear beat binds no Q = 1 state",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['ring'],
   depth: 'L2',
   paper: false,
   run() {

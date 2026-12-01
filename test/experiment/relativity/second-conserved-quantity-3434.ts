@@ -34,7 +34,7 @@ export default experiment({
   title:
     'the momentum-conserving knit has a second conserved current (momentum) deterministically, the pair table does not',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: true,
   run() {

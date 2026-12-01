@@ -110,7 +110,7 @@ export default experiment({
   title:
     "the working vacuum's response to a placed lump has no front, it fills the box at once, fail on F2 (F2 was predicted to hold): a content-3 lump in E-SPN-0095's vacuum with G (side 12, Born path, 17 starts that agree bit for bit) is felt first at r = 1 .. 9 on beats 1, 2, 3, 4, 7, 8, 11, 12, 17, inside the cone (a leading edge at 0.625 mesh steps a beat), but the occupied count reaches half its plateau at beats 24, 24, 24, 24, 28 on r = 2 .. 6, nearly together: the linear fit gives 1.25 of the cone (6.2 times the radion's c(16)) with rms 1.13 beats, worse than the diffusive fit's 0.99; the difference stays under 1.4 a column for 20 beats while the scramble grows, then every shell jumps to 20 to 30 a column between beats 23 and 30 and the plateau is flat in r, so what spreads is a chaotic scramble of the whole box, not a field with a speed; without G it stops at r = 6 with under 0.02 a column beyond r = 1",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

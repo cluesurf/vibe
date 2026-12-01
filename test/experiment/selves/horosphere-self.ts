@@ -179,7 +179,7 @@ export default experiment({
   title:
     'selves are compact-possible and far more persistent on the flat horosphere than in the bulk',
   category: 'selves',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L3',
   paper: true,
   scales: true,

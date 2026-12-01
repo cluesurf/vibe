@@ -81,7 +81,7 @@ export default experiment({
   title:
     "the admissible miss for a number-only identification of alpha and m_p / m_e under the pre-registered null: none exists, since the E-MTH-0010 budget null is 0.12 and 0.94 at the targets' own CODATA precision, so only a value named in advance and matching exactly, which no measured route (critical coupling 3.3 percent, Coulomb coefficient 4e-4) approaches, could carry either constant",
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

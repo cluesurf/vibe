@@ -47,7 +47,7 @@ export default experiment({
   title:
     'the manifold and layered phases coexist with a wide gap that persists as size grows',
   category: 'cosmology',
-  substrates: 'any',
+  substrates: ['other'],
   depth: 'L2',
   paper: false,
   run() {

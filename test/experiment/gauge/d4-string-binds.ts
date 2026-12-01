@@ -166,7 +166,7 @@ export default experiment({
   title:
     'moving binding on the D4 lattice, and its melting: with a paid hop, a meson stays about 1.7 apart while it travels and a baryon holds together while it moves when the demons are cold, and the string melts as they warm, the deconfinement a string with 23 ways to turn predicts, every run exact and reversible',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

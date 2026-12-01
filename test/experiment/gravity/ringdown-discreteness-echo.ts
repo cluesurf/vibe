@@ -30,7 +30,7 @@ export default experiment({
   title:
     'the {3,4,3,4} geometry sustains a coherent ringdown after a pulse (energy keeps returning to the source) while a degree-matched scramble dephases and dies, the discrete form of an elastic-spacetime ringdown',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

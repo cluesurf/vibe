@@ -266,7 +266,7 @@ export default experiment({
   title:
     "a U(1) link sector for the knit, compact U(1) as Z_8192 with each link's angle beside its integer flux: as a leapfrog of two shears it reverses exactly, keeps Gauss's law with the vibes as sources at every dock and beat, commutes with a Z_N frame change in every dock and drags a hopping charge's flux, with its shadow energy bounded but slowly heated by the rounding of the force, and as demon-paid involutions it does the same with the energy conserved to the unit",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

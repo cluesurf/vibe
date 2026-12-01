@@ -115,7 +115,7 @@ export default experiment({
   title:
     "delayed choice and the eraser on the rule's own gates, partial: a meeting on one arm marks it (visibility^2 9/25 -> 9/100 on reading R, 1 -> 1/4 on L); a second meeting of the two AFTER the love's direction is read erases the mark, both marker readings back to the full visibility^2 as a fringe and an anti-fringe, the love's own probabilities exactly unchanged by the later choice; the marker gate is a cube root of the identity, (w U)^3 = I; gates read bit for bit on 17 of 17 starts, the schedule arranged",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

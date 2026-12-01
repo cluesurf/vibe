@@ -27,7 +27,7 @@ export default experiment({
   title:
     "Snell's law from the clock-rate step: the eikonal ray crossing a planar slow-clock boundary satisfies n1 sin theta1 = n2 sin theta2 at four incidence angles to under a hundredth of a degree with nothing about angles typed in, the dense-to-rare ray turns back at the bisected critical angle matching asin(n1/n2) to under a tenth of a degree (total internal reflection), and the flat-index control does not bend, so a clock-rate domain refracts exactly like a dielectric and lensing is the same mechanism at a different profile",
   category: 'gauge',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

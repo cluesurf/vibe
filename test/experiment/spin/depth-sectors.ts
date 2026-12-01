@@ -149,7 +149,7 @@ export default experiment({
   title:
     'the husk is a closed depth sector, fail as gated on one threshold (the equilibrium share of slots off their depth image is 49 percent, the gate asked for more than half): the cold weave commutes exactly with the depth step, so on the side-9 box the gas splits into one closed sector per divisor of 9 (depth period 1, 3, 9), a period-m fill relaxes inside its sector to (9 / m) times the Fermi-Dirac Fano factor, and a single flipped slot, which has content at every depth momentum, takes the depth-uniform fill out of the husk sector to the full Fermi-Dirac value',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

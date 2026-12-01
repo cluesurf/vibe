@@ -89,7 +89,7 @@ export default experiment({
   code: 'E-QTM-0022',
   title: 'unitarity, the Born rule, and interference of amplitudes',
   category: 'quantum',
-  substrates: 'any',
+  substrates: ['ring'],
   depth: 'L2',
   paper: true,
   run() {

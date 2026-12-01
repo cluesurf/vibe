@@ -251,7 +251,7 @@ export default experiment({
   title:
     'explores whether a coherent Z3 centre flux, the most frustrated periodic pattern, could cage lone thirds by interference while keeping the chiral walls',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

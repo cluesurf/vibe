@@ -59,7 +59,7 @@ export default experiment({
   title:
     'the finite-state limit of counted light: no rule with a bounded integer state carries a photon as exactly linear light at kappa = 1/Q, because an exact orbit in a lattice forces kappa lambda to be an algebraic integer and at Q = lambda_max = 16 only the gauge (lambda = 0) and the top of the band (lambda = 16, period 6) qualify; measured in exact rationals, and the carried remainder falls as 16 per digit',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L3',
   paper: false,
   run() {

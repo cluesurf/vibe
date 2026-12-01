@@ -139,7 +139,7 @@ export default experiment({
   title:
     'a(t) integrated forward, power laws emerge, deceleration to acceleration transition',
   category: 'gravity',
-  substrates: 'any',
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

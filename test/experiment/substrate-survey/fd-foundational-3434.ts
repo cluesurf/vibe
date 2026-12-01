@@ -127,7 +127,7 @@ export default experiment({
   title:
     'the D4 lattice-gas rule closes on 24 neighbours and is exactly reversible, conserving count and momentum',
   category: 'substrate-survey',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L1',
   paper: true,
   run() {

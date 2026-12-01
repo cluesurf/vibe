@@ -486,7 +486,7 @@ export default experiment({
   title:
     "explores whether the rule's own light, exchanged at its finite speed, supplies the velocity-dependent (Breit) exchange the register pair lacks, fail as registered on a control's bit-for-bit clause (1 ulp), the physics gates holding: the engine's pull is the light's Coulomb kernel and its transverse kernel the same Maxwell Lagrangian at the light's speed, so the bound levels' Breit strength is S = 0.992 to 0.999 (a lattice contact term) against the light's speed and S (c_m / c_l)^2 against the member's, 1 on the loop light at kappa 3/16 and 1.03 on the trit column at D = 5; E-SPN-0217's clock re-read with it is still 0.25 +- 1.65 of relativity's (unresolved), and the exchange raises E-MTR-0033's quartic fraction (2.19 to 2.29, 3.24 to 3.37, 4.49 to 4.72) instead of removing its excess",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box', 'cubic'],
   depth: 'L2',
   paper: false,
   run() {

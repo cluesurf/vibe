@@ -257,7 +257,7 @@ export default experiment({
   title:
     'in quenched SU(3) the pion mass goes like the square root of the quark mass (a Goldstone boson of broken chiral symmetry), while the same code with the gluons off gives a pion mass proportional to the quark mass',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {
@@ -332,7 +332,7 @@ experiment({
   title:
     'three quarks bound by SU(3) gluons into a nucleon weigh many times three free quarks, and the nucleon stays heavy as the quark mass goes to zero while the pion becomes light',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {
@@ -590,7 +590,7 @@ experiment({
   title:
     'the quenched rho stays heavy as the pion becomes light, the J parameter maps onto the published quenched world value including its known miss of experiment, and m_N / m_rho is carried to the physical point along an eight-mass Edinburgh plot and reported against the quenched continuum values, not gated',
   category: 'gauge',
-  substrates: 'any',
+  substrates: ['cubic'],
   depth: 'L2',
   paper: false,
   run() {

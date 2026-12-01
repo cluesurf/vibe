@@ -445,7 +445,7 @@ export default experiment({
   title:
     'the statistics of the slot at equilibrium in the cold vacuum: husk modes are binomial (independent exclusive slots), not Poisson or Bose-Einstein, the slot is Gibbs with one vibe of any store level, pair making sets mu_love + mu_fear = 0 through the rest energy, and without the threshold move there is no temperature',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {

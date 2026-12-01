@@ -217,7 +217,7 @@ export default experiment({
   title:
     "One member dressed by one husk photon: explores whether the R* member's one-photon self-energy at a_B 8 and 12's couplings moves its M2 / M1 far enough from tan m / m to reach an earlier step's kill",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: ['d4-box'],
   depth: 'L2',
   paper: false,
   run() {
