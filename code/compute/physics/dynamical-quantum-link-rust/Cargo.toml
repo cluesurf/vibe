@@ -1,0 +1,10 @@
+[package]
+name = "dynamical-quantum-link-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact dynamical SU(2) and Q_8 non-Abelian quantum-link unitary QCA with live matter-to-gauge backreaction and effective pre-existing 1D flux-tube detuning channel"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

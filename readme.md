@@ -109,7 +109,7 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`144`
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`147`
   `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
   `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
   `Vibe/BareUMultiBodySpin1.lean`, `Vibe/SpectralBlockMassGap.lean`,
@@ -117,12 +117,14 @@ A/B/C runs above.
   `Vibe/BaryogenesisNeutrinoSMG.lean`, `Vibe/InflationDarkMatterCosmo.lean`,
   `Vibe/ManyElectronBCSHydro.lean`, `Vibe/BornWaveguideHardwareClosure.lean`,
   `Vibe/MultiscaleHierarchies.lean`, `Vibe/ExperientialUnityBoundary.lean`,
-  `Vibe/DynamicalQECAndGaugeClosure.lean`, `Vibe/StandardModelMathlib.lean`
+  `Vibe/DynamicalQECAndGaugeClosure.lean`, `Vibe/DynamicalQuantumLinkQCA.lean`,
+  `Vibe/RelativisticDiracAndBoundaryQEC.lean`, `Vibe/TractableFrontiersClosure.lean`,
+  `Vibe/StandardModelMathlib.lean`
   built on Mathlib `v4.35.0`, root `Vibe.lean`, and `Statements.lean`,
-  `1,071` substantive headline / `1,819` public theorems, `0` `sorry`,
+  `1,089` substantive headline / `1,837` public theorems, `0` `sorry`,
   `0` `axiom`, `0` `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `118` deterministic verification
-  scripts (`115` standalone plus `3` importing `@/code/`), with `74` gated suites
+- [`test/verify/`](test/verify/): `121` deterministic verification
+  scripts (`118` standalone plus `3` importing `@/code/`), with `77` gated suites
   and `10` automated in-memory mutant negative controls under
   `pnpm check:verify` (plus `6` external-oracle mutants under
   `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
@@ -209,7 +211,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`144` files, `1,071` headline / `1,819` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`147` files, `1,089` headline / `1,837` public theorems, `0` warnings, standard axioms only) |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -239,13 +241,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 74 gated verification suites + 10 in-memory mutant controls
+# Run all 77 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (144 files, 1,071 headline / 1,819 public theorems)
+# Verify the Lean 4.35.0 proof suite (147 files, 1,089 headline / 1,837 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -269,10 +271,42 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `74` gated verification suites.
+   `pnpm check:verify` for the `77` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.
+
+## Reproducing in Docker
+
+[`Dockerfile`](Dockerfile) builds a self-contained `ubuntu:24.04` image
+for `linux/amd64` and `linux/arm64` with Node.js 24, `pnpm`, Rust
+stable, Lean `4.35.0`, and cached Mathlib4 `.olean` files. Every mode
+runs through [`task/reproduce.sh`](task/reproduce.sh).
+
+```sh
+docker build -t vibe-reproduce .
+docker run --rm vibe-reproduce --mode=full
+```
+
+Targeted runs and Devcontainer support:
+
+- `--mode=quick` (default): checks toolchains, runs `check:layers`,
+  `check:verify --group=base` (with all 10 mutants), and the Lean 4
+  static + `BigInt` audit (`0 sorry`, `0 axiom`, `0 native_decide`).
+- `--mode=lean`: runs `pnpm run check:lean` (`lake build`, `#print
+  axioms`, `comparator.json` freeze, and exact `BigInt` certificates).
+- `--mode=verify`: runs `pnpm run check:verify` (all `77` gated
+  verification suites and `10` in-memory mutant controls).
+- `--mode=rust`: builds, unit-tests, and runs release smoke checks on
+  the zero-dependency Rust physics crates (pass `--crate=<name>` to run
+  one crate).
+- `--mode=full`: runs `check:layers`, `check:model-table`,
+  `test/universe.ts`, `check:lean`, `check:verify`, and all Rust crates
+  end-to-end.
+- Compose and IDE: run `docker compose run --rm reproduce --mode=full`
+  via [`docker-compose.yml`](docker-compose.yml) to write summary JSON
+  and Rust smoke outputs to `out/reproduce/`, or open the repository in
+  a Devcontainer using [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
 
 ## License
 

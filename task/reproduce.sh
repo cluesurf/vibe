@@ -1,0 +1,475 @@
+#!/usr/bin/env bash
+# Single-command referee reproducibility runner for Vibe Theory.
+# Works inside the Docker reproducibility capsule or directly on a host checkout.
+
+set -euo pipefail
+
+# Allow interactive shells and Devcontainer keepalive when invoked as Docker ENTRYPOINT.
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    bash|/bin/bash|sh|/bin/sh|sleep)
+      exec "$@"
+      ;;
+  esac
+fi
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${ROOT_DIR}"
+
+# Put standard elan and cargo bin directories on PATH when installed.
+if [ -n "${ELAN_HOME:-}" ] && [ -d "${ELAN_HOME}/bin" ]; then
+  PATH="${ELAN_HOME}/bin:${PATH}"
+elif [ -d "${HOME:-}/.elan/bin" ]; then
+  PATH="${HOME}/.elan/bin:${PATH}"
+fi
+if [ -n "${CARGO_HOME:-}" ] && [ -d "${CARGO_HOME}/bin" ]; then
+  PATH="${CARGO_HOME}/bin:${PATH}"
+elif [ -d "${HOME:-}/.cargo/bin" ]; then
+  PATH="${HOME}/.cargo/bin:${PATH}"
+fi
+export PATH
+
+DEFAULT_RUST_CRATES=(
+  "dynamical-qec-gauge-rust"
+  "experiential-unity-boundary-rust"
+  "bare-u-multibody-spin1-rust"
+  "spectral-block-massgap-rust"
+  "lorentz-curved-qft-uv-rust"
+  "nonlinear-regge-evap-rust"
+  "baryo-neutrino-smg-rust"
+  "inflation-dm-cosmo-rust"
+  "many-electron-bcs-hydro-rust"
+  "born-waveguide-hw-rust"
+  "dynamical-quantum-link-rust"
+  "relativistic-dirac-qec-rust"
+  "tractable-frontiers-rust"
+)
+
+MODE=""
+CRATE_FILTER=""
+OUT_DIR="${ROOT_DIR}/out/reproduce"
+
+print_usage() {
+  cat <<'EOF'
+Vibe Theory reproducibility runner
+
+Usage:
+  task/reproduce.sh [--mode=quick|lean|verify|rust|full] [--crate=<name>] [--out-dir=<dir>]
+  task/reproduce.sh --help
+
+Modes:
+  --mode=quick   Check toolchains, run check:layers, check:verify (--group=base
+                 with all 10 mutants), and the Lean 4 static + BigInt audit
+                 (0 sorry, 0 axiom, 0 native_decide). Default mode.
+  --mode=lean    Run full Lean 4.35.0 kernel build, #print axioms audit,
+                 comparator.json freeze check, and exact BigInt certificates.
+  --mode=verify  Run all gated verification suites and in-memory mutant controls.
+  --mode=rust    Build, unit-test, and run release smoke checks on the key
+                 zero-dependency Rust physics crates (or one crate via --crate=<name>).
+  --mode=full    Run check:layers, check:model-table, test/universe.ts, lean,
+                 verify, and rust end-to-end with a human summary and JSON report.
+
+Options:
+  --crate=<name>   Run a specific crate under code/compute/physics/<name>.
+                   Implies --mode=rust when --mode is omitted.
+  --out-dir=<dir>  Directory for reproduce-summary.json and Rust smoke artifacts
+                   (default: ./out/reproduce).
+  -h, --help       Show this help text and exit.
+
+Docker examples:
+  docker build -t vibe-reproduce .
+  docker run --rm vibe-reproduce --mode=quick
+  docker run --rm vibe-reproduce --mode=lean
+  docker run --rm vibe-reproduce --mode=verify
+  docker run --rm vibe-reproduce --mode=rust --crate=dynamical-qec-gauge-rust
+  docker run --rm vibe-reproduce --mode=full
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --mode=*)
+      MODE="${1#--mode=}"
+      ;;
+    --mode)
+      if [ "$#" -lt 2 ]; then
+        echo "error: --mode requires a value (quick|lean|verify|rust|full)" >&2
+        exit 2
+      fi
+      shift
+      MODE="$1"
+      ;;
+    --crate=*)
+      CRATE_FILTER="${1#--crate=}"
+      ;;
+    --crate)
+      if [ "$#" -lt 2 ]; then
+        echo "error: --crate requires a crate name under code/compute/physics/" >&2
+        exit 2
+      fi
+      shift
+      CRATE_FILTER="$1"
+      ;;
+    --out-dir=*)
+      OUT_DIR="${1#--out-dir=}"
+      ;;
+    --out-dir)
+      if [ "$#" -lt 2 ]; then
+        echo "error: --out-dir requires a directory path" >&2
+        exit 2
+      fi
+      shift
+      OUT_DIR="$1"
+      ;;
+    -h|--help)
+      print_usage
+      exit 0
+      ;;
+    *)
+      echo "error: unknown argument '$1'" >&2
+      echo "" >&2
+      print_usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if [ -z "${MODE}" ]; then
+  if [ -n "${CRATE_FILTER}" ]; then
+    MODE="rust"
+  else
+    MODE="quick"
+  fi
+fi
+
+case "${MODE}" in
+  quick|lean|verify|rust|full)
+    ;;
+  *)
+    echo "error: invalid mode '${MODE}' (expected quick, lean, verify, rust, or full)" >&2
+    exit 2
+    ;;
+esac
+
+RUN_START_EPOCH="$(date +%s)"
+RUN_START_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+STEP_NAMES=()
+STEP_STATUSES=()
+STEP_CODES=()
+STEP_SECONDS=()
+OVERALL_OK=1
+
+NODE_VERSION="missing"
+PNPM_VERSION="missing"
+RUSTC_VERSION="missing"
+CARGO_VERSION="missing"
+LEAN_VERSION="missing"
+LAKE_VERSION="missing"
+
+json_escape() {
+  local raw="$1"
+  raw="${raw//\\/\\\\}"
+  raw="${raw//\"/\\\"}"
+  raw="${raw//$'\n'/\\n}"
+  raw="${raw//$'\r'/\\r}"
+  raw="${raw//$'\t'/\\t}"
+  printf '%s' "${raw}"
+}
+
+record_step() {
+  local name="$1"
+  local status="$2"
+  local code="$3"
+  local secs="$4"
+  STEP_NAMES+=("${name}")
+  STEP_STATUSES+=("${status}")
+  STEP_CODES+=("${code}")
+  STEP_SECONDS+=("${secs}")
+  if [ "${status}" != "PASS" ]; then
+    OVERALL_OK=0
+  fi
+}
+
+run_step() {
+  local name="$1"
+  shift
+  echo ""
+  echo "================================================================================"
+  echo "[STEP] ${name}"
+  echo "  cmd: $*"
+  echo "================================================================================"
+  local t0
+  t0="$(date +%s)"
+  local rc=0
+  set +e
+  "$@"
+  rc=$?
+  set -e
+  local t1
+  t1="$(date +%s)"
+  local elapsed=$((t1 - t0))
+  if [ "${rc}" -eq 0 ]; then
+    echo "[PASS] ${name} (${elapsed}s)"
+    record_step "${name}" "PASS" 0 "${elapsed}"
+    return 0
+  else
+    echo "[FAIL] ${name} (exit=${rc}, ${elapsed}s)" >&2
+    record_step "${name}" "FAIL" "${rc}" "${elapsed}"
+    return "${rc}"
+  fi
+}
+
+probe_version() {
+  local bin="$1"
+  if command -v "${bin}" >/dev/null 2>&1; then
+    "${bin}" --version 2>&1 | head -n 1 | tr -d '\r'
+  else
+    printf 'missing'
+  fi
+}
+
+check_toolchains() {
+  local require_node="$1"
+  local require_rust="$2"
+  local require_lean="$3"
+
+  echo ""
+  echo "================================================================================"
+  echo "[STEP] toolchains"
+  echo "================================================================================"
+
+  local t0
+  t0="$(date +%s)"
+  local rc=0
+
+  NODE_VERSION="$(probe_version node)"
+  PNPM_VERSION="$(probe_version pnpm)"
+  RUSTC_VERSION="$(probe_version rustc)"
+  CARGO_VERSION="$(probe_version cargo)"
+  LEAN_VERSION="$(probe_version lean)"
+  LAKE_VERSION="$(probe_version lake)"
+
+  echo "  node:  ${NODE_VERSION}"
+  echo "  pnpm:  ${PNPM_VERSION}"
+  echo "  rustc: ${RUSTC_VERSION}"
+  echo "  cargo: ${CARGO_VERSION}"
+  echo "  lean:  ${LEAN_VERSION}"
+  echo "  lake:  ${LAKE_VERSION}"
+
+  if [ "${require_node}" -eq 1 ]; then
+    if [ "${NODE_VERSION}" = "missing" ] || [ "${PNPM_VERSION}" = "missing" ]; then
+      echo "  FAIL: node and pnpm are required for --mode=${MODE}" >&2
+      rc=1
+    fi
+  fi
+  if [ "${require_rust}" -eq 1 ]; then
+    if [ "${RUSTC_VERSION}" = "missing" ] || [ "${CARGO_VERSION}" = "missing" ]; then
+      echo "  FAIL: rustc and cargo are required for --mode=${MODE}" >&2
+      rc=1
+    fi
+  fi
+  if [ "${require_lean}" -eq 1 ]; then
+    if [ "${LEAN_VERSION}" = "missing" ] || [ "${LAKE_VERSION}" = "missing" ]; then
+      echo "  FAIL: lean and lake are required for --mode=${MODE}" >&2
+      rc=1
+    fi
+  fi
+
+  local t1
+  t1="$(date +%s)"
+  local elapsed=$((t1 - t0))
+  if [ "${rc}" -eq 0 ]; then
+    echo "[PASS] toolchains (${elapsed}s)"
+    record_step "toolchains" "PASS" 0 "${elapsed}"
+    return 0
+  else
+    echo "[FAIL] toolchains (${elapsed}s)" >&2
+    record_step "toolchains" "FAIL" "${rc}" "${elapsed}"
+    return "${rc}"
+  fi
+}
+
+run_single_rust_crate() {
+  local raw_name="$1"
+  local crate_name="${raw_name#code/compute/physics/}"
+  crate_name="${crate_name%/}"
+  local crate_dir="${ROOT_DIR}/code/compute/physics/${crate_name}"
+  local manifest="${crate_dir}/Cargo.toml"
+
+  if [ ! -f "${manifest}" ]; then
+    echo "error: Rust crate not found at code/compute/physics/${crate_name}" >&2
+    echo "available crates:" >&2
+    ls -1 "${ROOT_DIR}/code/compute/physics" >&2
+    return 1
+  fi
+
+  local pkg_name
+  pkg_name="$(awk -F'"' '/^name[[:space:]]*=[[:space:]]*"/ { print $2; exit }' "${manifest}")"
+  if [ -z "${pkg_name}" ]; then
+    pkg_name="${crate_name}"
+  fi
+
+  echo "  -> cargo test --release (${crate_name})"
+  cargo test --release --manifest-path "${manifest}"
+
+  echo "  -> cargo build --release (${crate_name})"
+  cargo build --release --manifest-path "${manifest}"
+
+  local bin_path="${crate_dir}/target/release/${pkg_name}"
+  if [ ! -x "${bin_path}" ]; then
+    echo "error: expected release binary missing at ${bin_path}" >&2
+    return 1
+  fi
+
+  local main_rs="${crate_dir}/src/main.rs"
+  if [ -f "${main_rs}" ] && grep -q -- '--mode' "${main_rs}"; then
+    local rust_out_dir="${OUT_DIR}/rust"
+    mkdir -p "${rust_out_dir}"
+    local out_json="${rust_out_dir}/${crate_name}-smoke.json"
+    echo "  -> ${pkg_name} --mode smoke --out ${out_json}"
+    "${bin_path}" --mode smoke --out "${out_json}"
+    if [ ! -s "${out_json}" ]; then
+      echo "error: smoke output JSON is missing or empty at ${out_json}" >&2
+      return 1
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -m json.tool "${out_json}" >/dev/null
+    fi
+    echo "  -> verified smoke JSON (${out_json})"
+  else
+    echo "  -> crate compiled and passed unit tests (no --mode smoke CLI flag)"
+  fi
+}
+
+run_rust_stage() {
+  local crates=()
+  if [ -n "${CRATE_FILTER}" ]; then
+    crates=("${CRATE_FILTER}")
+  else
+    crates=("${DEFAULT_RUST_CRATES[@]}")
+  fi
+
+  local crate
+  for crate in "${crates[@]}"; do
+    run_step "rust:${crate}" run_single_rust_crate "${crate}" || return 1
+  done
+}
+
+write_and_print_summary() {
+  local run_end_epoch
+  run_end_epoch="$(date +%s)"
+  local total_seconds=$((run_end_epoch - RUN_START_EPOCH))
+  local overall_str="PASS"
+  local overall_bool="true"
+  if [ "${OVERALL_OK}" -ne 1 ]; then
+    overall_str="FAIL"
+    overall_bool="false"
+  fi
+
+  echo ""
+  echo "================================================================================"
+  echo "Vibe Theory Reproducibility Summary (mode=${MODE}, status=${overall_str}, elapsed=${total_seconds}s)"
+  echo "================================================================================"
+  local count="${#STEP_NAMES[@]}"
+  local i=0
+  while [ "${i}" -lt "${count}" ]; do
+    printf "  [%-4s] %-42s exit=%-3s %4ss\n" \
+      "${STEP_STATUSES[$i]}" \
+      "${STEP_NAMES[$i]}" \
+      "${STEP_CODES[$i]}" \
+      "${STEP_SECONDS[$i]}"
+    i=$((i + 1))
+  done
+
+  local nl=$'\n'
+  local json="{${nl}"
+  json="${json}  \"mode\": \"$(json_escape "${MODE}")\",${nl}"
+  json="${json}  \"status\": \"${overall_str}\",${nl}"
+  json="${json}  \"ok\": ${overall_bool},${nl}"
+  json="${json}  \"startedAtUtc\": \"${RUN_START_ISO}\",${nl}"
+  json="${json}  \"elapsedSeconds\": ${total_seconds},${nl}"
+  json="${json}  \"toolchains\": {${nl}"
+  json="${json}    \"node\": \"$(json_escape "${NODE_VERSION}")\",${nl}"
+  json="${json}    \"pnpm\": \"$(json_escape "${PNPM_VERSION}")\",${nl}"
+  json="${json}    \"rustc\": \"$(json_escape "${RUSTC_VERSION}")\",${nl}"
+  json="${json}    \"cargo\": \"$(json_escape "${CARGO_VERSION}")\",${nl}"
+  json="${json}    \"lean\": \"$(json_escape "${LEAN_VERSION}")\",${nl}"
+  json="${json}    \"lake\": \"$(json_escape "${LAKE_VERSION}")\"${nl}"
+  json="${json}  },${nl}"
+  json="${json}  \"steps\": [${nl}"
+
+  i=0
+  while [ "${i}" -lt "${count}" ]; do
+    local comma=","
+    if [ $((i + 1)) -eq "${count}" ]; then
+      comma=""
+    fi
+    json="${json}    {\"name\": \"$(json_escape "${STEP_NAMES[$i]}")\", \"status\": \"${STEP_STATUSES[$i]}\", \"exitCode\": ${STEP_CODES[$i]}, \"elapsedSeconds\": ${STEP_SECONDS[$i]}}${comma}${nl}"
+    i=$((i + 1))
+  done
+
+  json="${json}  ]${nl}"
+  json="${json}}${nl}"
+
+  if mkdir -p "${OUT_DIR}" 2>/dev/null; then
+    printf '%s' "${json}" > "${OUT_DIR}/reproduce-summary.json"
+    echo ""
+    echo "Summary JSON written to: ${OUT_DIR}/reproduce-summary.json"
+  fi
+
+  echo ""
+  echo "REPRODUCE_SUMMARY_JSON_BEGIN"
+  printf '%s' "${json}"
+  echo "REPRODUCE_SUMMARY_JSON_END"
+}
+
+run_mode() {
+  case "${MODE}" in
+    quick)
+      check_toolchains 1 0 0 || return 1
+      run_step "check:layers" pnpm run check:layers || return 1
+      run_step "check:verify:base" pnpm run check:verify --group=base || return 1
+      run_step "check:lean:static" pnpm run check:lean --no-build || return 1
+      ;;
+    lean)
+      check_toolchains 1 0 1 || return 1
+      run_step "check:lean" pnpm run check:lean || return 1
+      ;;
+    verify)
+      check_toolchains 1 0 0 || return 1
+      run_step "check:verify" pnpm run check:verify || return 1
+      ;;
+    rust)
+      check_toolchains 0 1 0 || return 1
+      run_rust_stage || return 1
+      ;;
+    full)
+      check_toolchains 1 1 1 || return 1
+      run_step "check:layers" pnpm run check:layers || return 1
+      run_step "check:model-table" pnpm run check:model-table || return 1
+      run_step "test:universe" npx tsx --no-warnings=ExperimentalWarning test/universe.ts || return 1
+      run_step "check:lean" pnpm run check:lean || return 1
+      run_step "check:verify" pnpm run check:verify || return 1
+      run_rust_stage || return 1
+      ;;
+  esac
+}
+
+FINAL_RC=0
+set +e
+run_mode
+FINAL_RC=$?
+set -e
+
+if [ "${FINAL_RC}" -ne 0 ]; then
+  OVERALL_OK=0
+fi
+
+write_and_print_summary
+
+if [ "${OVERALL_OK}" -ne 1 ]; then
+  exit 1
+fi
+exit 0
