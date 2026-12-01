@@ -142,6 +142,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/inflation-dm-cosmo.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/many-electron-bcs-hydro.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/born-waveguide-hardware.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/experiential-unity-boundary.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/dynamical-qec-gauge.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

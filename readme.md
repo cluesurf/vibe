@@ -32,6 +32,14 @@ continuum EFT benchmarks.
   (Nov 26, 2026)
 - [**A Reversible Ternary Quantum Cellular Automaton on the 4D `{3,4,3,4}` Honeycomb**](https://zenodo.org/records/24503628)
   (Nov 24, 2026)
+- [**Master Closure Ledger**](note/master-closure-ledger.md) and
+  [**Open Physics Problems Registry (`physics-problems.json`)**](note/data/physics-problems.json):
+  full zero-duplicate audit separating 6 base-geometry/rule structural
+  results, 21 explicitly scoped extension-layer results, 14 open
+  fundamental physics frontiers, and 5 model-specific gaps
+- [**Experiential Unity Boundary Formalism**](note/experiential-unity-boundary.md):
+  observer-independent SSA quantum laminarity, Petz recovery bounds,
+  branch-resolved Darwinism, and graded split-brain bifurcation
 
 ## 5-Second Quick Start
 
@@ -101,19 +109,20 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (Prettier- and
   ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`142`
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`144`
   `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
   `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
   `Vibe/BareUMultiBodySpin1.lean`, `Vibe/SpectralBlockMassGap.lean`,
   `Vibe/LorentzCurvedQFTUV.lean`, `Vibe/NonlinearReggeEvaporation.lean`,
   `Vibe/BaryogenesisNeutrinoSMG.lean`, `Vibe/InflationDarkMatterCosmo.lean`,
   `Vibe/ManyElectronBCSHydro.lean`, `Vibe/BornWaveguideHardwareClosure.lean`,
-  `Vibe/MultiscaleHierarchies.lean`, `Vibe/StandardModelMathlib.lean`
+  `Vibe/MultiscaleHierarchies.lean`, `Vibe/ExperientialUnityBoundary.lean`,
+  `Vibe/DynamicalQECAndGaugeClosure.lean`, `Vibe/StandardModelMathlib.lean`
   built on Mathlib `v4.35.0`, root `Vibe.lean`, and `Statements.lean`,
-  `1,055` substantive headline / `1,803` public theorems, `0` `sorry`,
+  `1,071` substantive headline / `1,819` public theorems, `0` `sorry`,
   `0` `axiom`, `0` `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `116` deterministic verification
-  scripts (`113` standalone plus `3` importing `@/code/`), with `72` gated suites
+- [`test/verify/`](test/verify/): `118` deterministic verification
+  scripts (`115` standalone plus `3` importing `@/code/`), with `74` gated suites
   and `10` automated in-memory mutant negative controls under
   `pnpm check:verify` (plus `6` external-oracle mutants under
   `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
@@ -150,7 +159,12 @@ A/B/C runs above.
   towers, conservative AMR and balanced-ternary HashLife, Causal
   Emergence 2.0, Markov blankets, escrow/commuting hoisting, polycentric
   hyperbolic federation, and agency, valence, and experiential boundary
-  dynamics
+  dynamics, SSA quantum laminarity and Petz recovery boundaries
+  ([`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)),
+  and the full 8-layer stabilizer, `GF(3)` plaquette, 16-cell Regge
+  backreaction, and 41-item master closure partition
+  ([`note/master-closure-ledger.md`](note/master-closure-ledger.md),
+  [`note/data/physics-problems.json`](note/data/physics-problems.json))
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
   `emerges_with_structure`, `26` `excluded`, `0` `open`;
@@ -195,7 +209,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`142` files, `1,055` headline / `1,803` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`144` files, `1,071` headline / `1,819` public theorems, `0` warnings, standard axioms only) |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -225,13 +239,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 72 gated verification suites + 10 in-memory mutant controls
+# Run all 74 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (142 files, 1,055 headline / 1,803 public theorems)
+# Verify the Lean 4.35.0 proof suite (144 files, 1,071 headline / 1,819 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -255,7 +269,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `72` gated verification suites.
+   `pnpm check:verify` for the `74` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.

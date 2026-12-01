@@ -1,0 +1,10 @@
+[package]
+name = "experiential-unity-boundary-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact quantum linear-algebra, Petz recovery, branch-relative Darwinism, graded split-brain, hyperbolic cusp QEC, and bare-U persistence benchmarks for experiential unity boundaries"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

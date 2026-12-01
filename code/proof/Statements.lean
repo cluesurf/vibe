@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,055` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `140` library modules
-(`142` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,071` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `142` library modules
+(`144` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1552,7 +1552,31 @@ private def manifest_BornWaveguideHardwareClosure : List Unit := [
   checkHeadline (@Vibe.BornWaveguideHardwareClosure.thm_bwh_tier_c_irreducible_scientific_boundaries)
 ]
 
-/-- Complete `1,055`-theorem manifest aggregator summing ALL `120` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ExperientialUnityBoundary` (8 headline theorems). -/
+private def manifest_ExperientialUnityBoundary : List Unit := [
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_laminarity_from_ssa.{0}),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.{0, 0, 0}),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_branch_resolved_unity_and_darwinism),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_graded_unity_split_brain_and_nesting),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_hyperbolic_boundary_dominance_and_escape),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_unitary_commutant_escape_and_persistence),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_bare_u_dynamical_dichotomy),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary.{0, 0})
+]
+
+/-- `Vibe.DynamicalQECAndGaugeClosure` (8 headline theorems). -/
+private def manifest_DynamicalQECAndGaugeClosure : List Unit := [
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_full_8layer_stabilizer_classification),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_symplectic_code_cycle),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_calculus),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_three_tier_gauge_dichotomy),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_primitive_flux_vacuum_selection),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_coupled_4d_regge_matter_backreaction),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_master_open_problem_completeness)
+]
+
+/-- Complete `1,071`-theorem manifest aggregator summing ALL `122` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1673,4 +1697,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_BaryogenesisNeutrinoSMG.length +
   manifest_InflationDarkMatterCosmo.length +
   manifest_ManyElectronBCSHydro.length +
-  manifest_BornWaveguideHardwareClosure.length
+  manifest_BornWaveguideHardwareClosure.length +
+  manifest_ExperientialUnityBoundary.length +
+  manifest_DynamicalQECAndGaugeClosure.length
