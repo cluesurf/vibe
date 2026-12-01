@@ -1,6 +1,6 @@
 // =================================================================================================
-// DYNAMICAL QEC AUTOMORPHISM CYCLE, FINITE-DENSITY OBSTRUCTION, 24-CELL OCTAHEDRON GF(3) GAUGE QCA,
-// PRIMITIVE FLUX SELECTION, CURVED 4D REGGE BACKREACTION & MASTER 41-ITEM CLOSURE VERIFIER
+// DYNAMICAL QEC AUTOMORPHISM CYCLE, FINITE-DENSITY OBSTRUCTION, 24-CELL OCTAHEDRON GF(3) GAUGE
+// CALCULUS, PRIMITIVE FLUX SELECTION, CURVED 4D REGGE BACKREACTION & MASTER 41-ITEM CLOSURE VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -28,9 +28,9 @@
 //   - DQG-G2: Exact 24-cell octahedron GF(3) gauge complex (|V|=6, |E|=12, |F|=8, 1-skeleton cycle
 //             rank 7, closed-complex H_1(S^2)=0, rank d1=5, rank d2=7, discrete Bianchi sum 0 mod 3,
 //             open 7-face negative control, 0 Gauss violations under plaquette shifts & covariant
-//             hops, non-covariant hop negative control), genuine 6-vertex gauge-covariant unitary
-//             QCA U_oct(A) with dynamical AB interference & pure-gauge control, P_T(pi/6)=1/16,
-//             static AB phase 2*pi/3, and minimal magnetic plaquette holonomy gap Z_N -> U(1).
+//             hops, non-covariant hop negative control), genuine 6-vertex static background-field
+//             gauge-covariant unitary QCA U_oct(A) with AB interference & pure-gauge control,
+//             P_T(pi/6)=1/16, static AB phase 2*pi/3, and minimal plaquette holonomy gap Z_N -> U(1).
 //   - DQG-G3: Unique minimum-action primitive n = +/-1 Kahler flux selection over Witten-odd
 //             integers (gap 3^2 - 1^2 = 8 in c_0 units, exact orbifold twisted index 2n^2 + 1 = 3),
 //             plus negative controls at n in {0, 2, 3} and Witten Q_8 odd-doublet exclusion on
@@ -49,8 +49,8 @@
 //
 // TIER B (Pure-Rust Zero-PRNG Numerical Verification):
 //   - Multi-thread exact Rust verification of 6-layer stabilizer action, finite-density k >= 3
-//     obstruction, octahedron GF(3) QCA U_oct(A), Z_N gap scaling sweep, primitive flux action
-//     landscape, and curved 4D edge-length Regge backreaction.
+//     obstruction, static background-field octahedron GF(3) QCA U_oct(A), Z_N gap scaling sweep,
+//     primitive flux action landscape, and curved 4D edge-length Regge backreaction.
 //
 // TIER C (Irreducible Physics Frontiers & Explicit Postulates):
 //   - 10 irreducible continuous, non-perturbative, or single-rule unification physics frontiers
@@ -80,6 +80,7 @@ const CARGO_TOML_PATH = resolve(
   'code/compute/physics/dynamical-qec-gauge-rust/Cargo.toml',
 )
 const MASTER_LEDGER_PATH = resolve(REPO_ROOT, 'note/master-closure-ledger.md')
+const PHYSICS_PROBLEMS_JSON_PATH = resolve(REPO_ROOT, 'note/data/physics-problems.json')
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
@@ -833,7 +834,7 @@ function gate1Qec8LayerAndAutomorphismCycle(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE DQG-G2: 24-CELL OCTAHEDRON MULTI-PLAQUETTE GF(3) GAUGE QCA & 3-TIER DICHOTOMY
+// GATE DQG-G2: 24-CELL OCTAHEDRON MULTI-PLAQUETTE GF(3) GAUGE CALCULUS & 3-TIER DICHOTOMY
 // =================================================================================================
 
 function mod3(x: number): number {
@@ -1248,7 +1249,7 @@ function gate2OctahedronGf3GaugeAndDichotomy(art: RustArtifact): void {
   recordGate(
     'DQG-G2',
     'Tier A/B',
-    '24-cell octahedron GF(3) gauge complex, 6-vertex QCA U_oct(A) & Z_N holonomy gap dichotomy',
+    '24-cell octahedron GF(3) gauge complex, static background-field 6-vertex QCA U_oct(A) & Z_N dichotomy',
     true,
     `|V|=${numV}, |E|=${numE}, |F|=${numF}, chi=${eulerChi}, 1-skel rank=${oneSkeletonCycleRank}, H_1(S^2)=${rH1}; Bianchi=0 (open-7 neg=${rOpen7Neg}), Gauss=0/0 (non-cov neg=${rNonCovNeg}); U_oct unit=${rQcaUnitErr.toExponential(1)}, cov=${rQcaCovErr.toExponential(1)}, AB_L1=${rQcaAbProb.toFixed(4)}, pure_gauge=${rQcaPureGauge.toExponential(1)}; P_T=${rCornerProb.toFixed(4)}, Z_N 9/9 exact`,
     t0,
@@ -1841,12 +1842,146 @@ function gate5MasterLedgerPartition(art: RustArtifact): void {
     `Expected >= 50 relative file links in master-closure-ledger.md, found ${relativeLinksChecked}`,
   )
 
+  // Verify note/data/physics-problems.json 1-to-1 against the 41-item partition & frontier catalog.
+  assert(
+    existsSync(PHYSICS_PROBLEMS_JSON_PATH) && statSync(PHYSICS_PROBLEMS_JSON_PATH).isFile(),
+    `Missing physics-problems.json registry: ${PHYSICS_PROBLEMS_JSON_PATH}`,
+  )
+  const ppRaw = readFileSync(PHYSICS_PROBLEMS_JSON_PATH, 'utf8')
+  const ppJson = assertObject(JSON.parse(ppRaw) as unknown, 'physics-problems.json')
+  const ppSummary = assertObject(ppJson.summary, 'physics-problems.json summary')
+  assert(
+    assertInt(ppSummary.audited_ledger_total, 'pp.summary.audited_ledger_total') === 41,
+    'physics-problems.json audited_ledger_total must equal 41',
+  )
+  const ppPart = assertObject(
+    ppSummary.audited_ledger_partition,
+    'pp.summary.audited_ledger_partition',
+  )
+  assert(assertInt(ppPart.closed_bare_rule, 'pp.closed_bare_rule') === 6, 'pp bare count != 6')
+  assert(
+    assertInt(ppPart.closed_added_extensions, 'pp.closed_added_extensions') === 21,
+    'pp ext count != 21',
+  )
+  assert(
+    assertInt(ppPart.ledger_open_frontiers, 'pp.ledger_open_frontiers') === 10,
+    'pp open count != 10',
+  )
+  assert(
+    assertInt(ppPart.postulates_and_lab_boundaries, 'pp.postulates_and_lab_boundaries') === 4,
+    'pp postulate/lab count != 4',
+  )
+  const ppCat = assertObject(
+    ppSummary.exhaustive_open_frontiers_catalog,
+    'pp.summary.exhaustive_open_frontiers_catalog',
+  )
+  assert(
+    assertInt(ppCat.fundamental_physics_frontiers, 'pp.fundamental_physics_frontiers') === 14,
+    'pp fundamental frontiers != 14',
+  )
+  assert(
+    assertInt(
+      ppCat.discrete_qca_and_bare_rule_bridges,
+      'pp.discrete_qca_and_bare_rule_bridges',
+    ) === 5,
+    'pp discrete QCA bridges != 5',
+  )
+  assert(
+    assertInt(
+      ppCat.combined_fundamental_and_model_open_frontiers,
+      'pp.combined_fundamental_and_model_open_frontiers',
+    ) === 19,
+    'pp combined frontiers != 19',
+  )
+  assert(
+    assertInt(ppCat.macroscopic_emergent_out_of_scope, 'pp.macroscopic_emergent_out_of_scope') ===
+      5,
+    'pp macroscopic out-of-scope != 5',
+  )
+
+  assert(
+    Array.isArray(ppJson.open_frontier_physics_problems),
+    'pp.open_frontier_physics_problems must be array',
+  )
+  const ppFrontiers = ppJson.open_frontier_physics_problems as readonly unknown[]
+  assert(
+    ppFrontiers.length === 19,
+    `Expected 19 open_frontier_physics_problems (14+5), got ${ppFrontiers.length}`,
+  )
+  const ppFrontierIds = new Set<string>()
+  let ppFundCount = 0
+  let ppBridgeCount = 0
+  for (let i = 0; i < ppFrontiers.length; i++) {
+    const fObj = assertObject(at(ppFrontiers, i, 'ppFrontiers'), `ppFrontiers[${i}]`)
+    const fId = String(fObj.id ?? '')
+    const fTier = String(fObj.tier ?? '')
+    assert(fId.length > 0 && !ppFrontierIds.has(fId), `Duplicate or empty frontier id: ${fId}`)
+    ppFrontierIds.add(fId)
+    if (fTier === 'fundamental_physics') ppFundCount++
+    else if (fTier === 'discrete_qca_unification') ppBridgeCount++
+    else assert(false, `Unexpected frontier tier '${fTier}' on ${fId}`)
+  }
+  assert(ppFundCount === 14 && ppBridgeCount === 5, `Expected 14+5 tiers, got ${ppFundCount}+${ppBridgeCount}`)
+
+  assert(
+    Array.isArray(ppJson.macroscopic_emergent_frontiers_out_of_scope),
+    'pp.macroscopic_emergent_frontiers_out_of_scope must be array',
+  )
+  assert(
+    (ppJson.macroscopic_emergent_frontiers_out_of_scope as readonly unknown[]).length === 5,
+    'Expected 5 macroscopic_emergent_frontiers_out_of_scope entries',
+  )
+
+  const PP_CLASS_TO_BUCKET: Readonly<Record<string, ClosureBucket>> = {
+    closed_bare_rule: 'closed_bare_rule',
+    closed_added_extensions: 'closed_minimal_extensions',
+    open_frontier: 'irreducible_physics_frontiers',
+    postulates_and_lab_boundaries: 'postulates_or_lab_execution',
+  }
+  assert(
+    Array.isArray(ppJson.audited_41_item_ledger),
+    'pp.audited_41_item_ledger must be array',
+  )
+  const ppLedger = ppJson.audited_41_item_ledger as readonly unknown[]
+  assert(ppLedger.length === 41, `Expected 41 audited_41_item_ledger rows, got ${ppLedger.length}`)
+  const ppSeenSlugs = new Set<string>()
+  for (let i = 0; i < ppLedger.length; i++) {
+    const rowObj = assertObject(at(ppLedger, i, 'ppLedger'), `ppLedger[${i}]`)
+    const rowNum = assertInt(rowObj.row, `ppLedger[${i}].row`)
+    assert(rowNum === i + 1, `ppLedger[${i}] row index mismatch: ${rowNum} vs ${i + 1}`)
+    const slug = String(rowObj.slug ?? '')
+    const domain = String(rowObj.domain ?? '')
+    const cls = String(rowObj.closure_class ?? '')
+    const mappedBucket = PP_CLASS_TO_BUCKET[cls]
+    assert(mappedBucket !== undefined, `Unknown closure_class '${cls}' in physics-problems.json row ${rowNum}`)
+    assert(!ppSeenSlugs.has(slug), `Duplicate slug '${slug}' in physics-problems.json`)
+    ppSeenSlugs.add(slug)
+    const canonical = canonicalBySlug.get(slug)
+    assert(canonical !== undefined, `Unknown slug '${slug}' in physics-problems.json`)
+    assert(
+      canonical.domain === domain,
+      `physics-problems.json domain mismatch for '${slug}': '${domain}' vs '${canonical.domain}'`,
+    )
+    assert(
+      canonical.bucket === mappedBucket,
+      `physics-problems.json bucket mismatch for '${slug}': '${mappedBucket}' vs '${canonical.bucket}'`,
+    )
+    if (rowObj.frontier_ref !== undefined) {
+      const fRef = String(rowObj.frontier_ref)
+      assert(
+        ppFrontierIds.has(fRef),
+        `Invalid frontier_ref '${fRef}' on physics-problems.json row ${rowNum} (${slug})`,
+      )
+    }
+  }
+  assert(ppSeenSlugs.size === 41, `Expected 41 unique slugs in physics-problems.json, got ${ppSeenSlugs.size}`)
+
   recordGate(
     'DQG-G5',
     'Tier A/C',
-    'Master 41-item completeness partition (6+21+10+4=41), Markdown row parser & link resolution',
+    'Master 41-item completeness partition (6+21+10+4=41), Markdown + JSON registry & link checks',
     true,
-    `41/41 items partitioned (${bare} bare + ${ext} minimal-ext + ${frontiers} frontiers + ${postLab} postulate/lab = ${total}); 41/41 Markdown table rows + 8/8 cross-tab rows 1-to-1 verified (0 duplicates), ${relativeLinksChecked} relative links resolved on disk`,
+    `41/41 items partitioned (${bare} bare + ${ext} minimal-ext + ${frontiers} frontiers + ${postLab} postulate/lab = ${total}); 41/41 Markdown + 41/41 physics-problems.json rows (14+5 frontiers, 5 macro) + 8/8 cross-tab rows 1-to-1 verified, ${relativeLinksChecked} relative links resolved`,
     t0,
   )
 }
@@ -2009,6 +2144,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
   const ledgerRaw = readFileSync(MASTER_LEDGER_PATH, 'utf8')
+  const physicsProblemsRaw = readFileSync(PHYSICS_PROBLEMS_JSON_PATH, 'utf8')
 
   assertCargoZeroExternalDeps(cargoRaw)
 
@@ -2025,7 +2161,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
     assert(!re.test(rustRaw), `Forbidden PRNG token (${label}) found in Rust engine`)
   }
 
-  // 3. Open-source private-token, timeless-naming & brand-case scan across all 6 artifacts
+  // 3. Open-source private-token, timeless-naming & brand-case scan across all 7 artifacts
   const hygienePatterns: readonly (readonly [string, RegExp])[] = [
     ['private-host-tag', new RegExp('\\b' + 'M' + '3' + '\\b')],
     ['private-host-mb', new RegExp('Mac' + 'Book', 'i')],
@@ -2059,6 +2195,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
     ['dynamical-qec-gauge-rust/Cargo.toml', cargoRaw],
     ['test/verify/dynamical-qec-gauge.ts', verifierRaw],
     ['note/master-closure-ledger.md', ledgerRaw],
+    ['note/data/physics-problems.json', physicsProblemsRaw],
     [artifactPath, rawArtifact],
   ]
   for (const [fileLabel, content] of scannedFiles) {
@@ -2082,7 +2219,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
     'Tier A/C',
     'Static Lean 4.35.0 audit (8 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `8/8 headline theorems verified, 0 forbidden Lean tokens, 0 external Cargo deps, 0 PRNG in Rust, 0 hygiene leaks across 6 artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `8/8 headline theorems verified, 0 forbidden Lean tokens, 0 external Cargo deps, 0 PRNG in Rust, 0 hygiene leaks across 7 artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

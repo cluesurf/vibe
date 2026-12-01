@@ -829,7 +829,7 @@ fn petz_recover_tripartite(
 /// Universal rotated Petz recovery map (Junge-Renner-Sutter-Wilde-Winter 2018):
 ///   R_rot(X) = integral_{-inf}^{inf} dt beta_0(t) R^{[t]}(X),
 ///   beta_0(t) = (pi / 2) / (cosh(pi t) + 1),
-/// integrated deterministically on [-10, 10] with N = 128 midpoint nodes (h = 5/32).
+/// integrated deterministically on [-12, 12] with N = 160 midpoint nodes (h = 3/20).
 /// Returns (sigma_rot, trace_err) after verifying CPTP trace preservation to < 1e-11.
 fn petz_recover_tripartite_rotated(
     d_i: usize,

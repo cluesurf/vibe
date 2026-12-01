@@ -86,9 +86,12 @@ time-dependent Peters-Mathews quadrupole radiation, and the complete 41-item nam
    Direct bridge to `Vibe.NonlinearReggeEvaporation.thm_nre_discrete_regge_bianchi_and_einstein`
    (real edge-length Regge variation `∑_h (∂A_h/∂l_e) ε_h = 8 π G T_e` under Schläfli collapse,
    rigid 4D translation invariance, off-shell linearized Bianchi `∑_e J_{e,μ} E_e(δl) = 0` forcing
-   stress-energy conservation `∑_e J_{e,μ} T_e = 0`), explicit 4D Ricci-flat Weyl vacuum curvature
-   witness (`dqgWeylVacDeficit ≠ 0` solving `∑_h (∂A_h/∂l_e) ε_Weyl h = 0`, contrasting with flat
-   `ε = 0`), plus symmetric traceless quadrupole luminosity positivity and exact constant
+   stress-energy conservation `∑_e J_{e,μ} T_e = 0`), exact right-isosceles `(1, 1, √2)` Heron
+   area derivatives, concrete 32-edge / 24-hinge 16-cell star Regge Hessian `starReggeHessRad`
+   instantiating `hBianchi`, and explicit 32-edge tidal 4D Ricci-flat Weyl vacuum perturbation
+   `starWeylBdyPert ε` (`starLinDeficit (starWeylBdyPert ε) ≠ 0`, `∑ δ_h^2 = 512 ε^2 > 0`, solving
+   all 32 vacuum equations `∑_h (∂A_h/∂l_e) δ_h = 0`, contrasting with flat `ε = 0`), plus
+   symmetric traceless quadrupole luminosity positivity and exact constant
    Peters-Mathews power `(32/5) (G/c^5) μ^2 r^4 ω^6 > 0` on the time-dependent circular binary
    `Q'''(t)` for ALL `t : ℝ`.
 8. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_master_open_problem_completeness`**:
@@ -1065,8 +1068,8 @@ private theorem oct_bianchi_identity (A : Fin 12 → ZMod 3) :
 
 /-- Headline 4: Octahedral `GF(3)` discrete gauge exterior calculus and exact `H_1(S^2; ZMod 3) = 0`
     homology on the closed 24-cell octahedral facet complex (`|V| = 6`, `|E| = 12`, `|F| = 8`;
-    genuine 6-vertex gauge-covariant unitary QCA evolution `U_oct(A)` with dynamical Aharonov-Bohm
-    interference is verified numerically in Rust Part 2):
+    genuine 6-vertex static background-field gauge-covariant unitary QCA evolution `U_oct(A)` with
+    Aharonov-Bohm interference is verified numerically in Rust Part 2):
     (a) Exact topology & `ZMod 3` chain-complex homology: `|V| = 6, |E| = 12, |F| = 8`, Euler
         characteristic `6 - 12 + 8 = 2`, 1-skeleton cycle rank `b_1(K^(1)) = dim Z_1 = 7`
         (`rank(∂_2) = 7`, `rank(∂_1) = 5`), constructive exactness `ker(∂_1) = im(∂_2)` proving

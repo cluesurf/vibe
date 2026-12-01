@@ -549,6 +549,7 @@ type Benchmark2PetzQmb = {
 
 type BranchSweepPoint = {
   readonly p: number
+  readonly shannon_h_bits: number
   readonly entropy_additivity_err: number
   readonly unconditioned_margin: number
   readonly weighted_branch_margin: number

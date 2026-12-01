@@ -23,8 +23,8 @@ use std::thread;
 //           1-skeleton cycle rank 7, closed-complex H_1(S^2) = 0, rank d1 = 5, rank d2 = 7),
 //           deterministic multithreaded GF(3)^{12} Bianchi & gauge-invariance sweep, deterministic
 //           sampled Gauss checks across all 8 plaquette shifts and 12 covariant hops plus negative
-//           controls, genuine 6-vertex 4-matching gauge-covariant unitary QCA U_oct(A) with
-//           dynamical Aharonov-Bohm interference & pure-gauge null control, buCovHop2(pi/6)
+//           controls, genuine 6-vertex 4-matching static background-field gauge-covariant unitary
+//           QCA U_oct(A) with Aharonov-Bohm interference & pure-gauge null control, buCovHop2(pi/6)
 //           corner transport (1/16), and Z_n minimal magnetic plaquette holonomy gap scaling.
 //   Part 3: Witten-odd primitive flux selection E_flux(n) = n^2 over n in [0..5] linked to the
 //           T^4_{D_4} / Z_3 orbifold index (unique minimizer |n| = 1, gap 8.0 to n = 3, 3 families,
@@ -1607,8 +1607,8 @@ fn apply_oct_gauge_map(oct: &OctahedronComplex, a: &[u8; 12], chi: &[u8; 6]) -> 
     out
 }
 
-// Genuine 6-vertex gauge-covariant unitary QCA U_oct(A) built from 4 edge-disjoint perfect
-// matchings of the octahedron with Peierls link phases exp(+-i 2 pi A_e / 3).
+// Genuine 6-vertex static background-field gauge-covariant unitary QCA U_oct(A) built from 4
+// edge-disjoint perfect matchings of the octahedron with Peierls link phases exp(+-i 2 pi A_e / 3).
 fn build_oct_qca_unitary(oct: &OctahedronComplex, a: &[u8; 12], alpha: f64) -> [[C64; 6]; 6] {
     const MATCHINGS: [[(usize, usize); 3]; 4] = [
         [(0, 2), (1, 4), (3, 5)],
@@ -1871,10 +1871,10 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
         "non-covariant matter hop must fail Gauss law at both endpoints of all 12 edges x 2 charges"
     );
 
-    // Genuine 6-vertex gauge-covariant unitary QCA U_oct(A) on the octahedron at alpha = pi/6:
-    // verify exact unitarity, exact local gauge covariance across all 3^6 = 729 vertex gauge maps
-    // chi, dynamical Aharonov-Bohm interference shift between A = 0 and A_0 = 1, gauge invariance
-    // of AB probabilities, and pure-gauge null control.
+    // Genuine 6-vertex static background-field gauge-covariant unitary QCA U_oct(A) on the
+    // octahedron at alpha = pi/6: verify exact unitarity, exact local gauge covariance across all
+    // 3^6 = 729 vertex gauge maps chi, Aharonov-Bohm interference shift between A = 0 and A_0 = 1,
+    // gauge invariance of AB probabilities, and pure-gauge null control.
     let alpha = PI / 6.0;
     let a_zero = [0u8; 12];
     let mut a_flux = [0u8; 12];
