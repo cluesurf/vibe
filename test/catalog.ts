@@ -41,6 +41,11 @@ const substratesOf = (experiment: {
 const codeOf = (experiment: { code?: string }): string =>
   experiment.code ?? ''
 
+const csvCell = (value: string): string =>
+  value.includes(',') || value.includes('"') || value.includes('\n')
+    ? `"${value.replace(/"/g, '""')}"`
+    : value
+
 const rows = allExperiments()
   .slice()
   .sort((left, right) => {
@@ -68,7 +73,7 @@ const rows = allExperiments()
     const code = experiment.code ?? ''
     const mesh = meshByCode.get(code) ?? 'none'
 
-    return `${code},${experiment.id},${experiment.category},${experiment.depth},${experiment.paper},${substrates},${mesh},"${title}"`
+    return `${code},${experiment.id},${experiment.category},${experiment.depth},${experiment.paper},${csvCell(substrates)},${csvCell(mesh)},"${title}"`
   })
 
 const csv = [header, ...rows].join('\n') + '\n'

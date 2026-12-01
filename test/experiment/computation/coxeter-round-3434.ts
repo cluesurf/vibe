@@ -529,7 +529,7 @@ export default experiment({
   title:
     'the generator round on {3,4,3,4} is right multiplication by a Coxeter element of infinite order: every orientation-blind lone tone is frozen or moves x -> x w, and two translated tones meet only at conjugates of the round mirrors, against the flat D4 lattice (a translation) and the level-4 quotient (w of finite order)',
   category: 'computation',
-  substrates: 'none',
+  substrates: ['3434'],
   depth: 'L1',
   paper: false,
   run() {

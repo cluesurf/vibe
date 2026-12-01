@@ -54,6 +54,13 @@ const regLines = readFileSync(registryPath, 'utf8')
   .split('\n')
   .slice(1)
 
+function csvCell(value: string): string {
+  if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+    return `"${value.replace(/"/g, '""')}"`
+  }
+  return value
+}
+
 const outLines: string[] = ['code,test,category,depth,paper,substrates,mesh,title']
 const missing: string[] = []
 
@@ -80,7 +87,7 @@ for (const line of regLines) {
     .replace(/"/g, "'")
     .trim()
   outLines.push(
-    `${code},${exp.id},${exp.category || category},${exp.depth},${exp.paper ? 'true' : 'false'},${substrates},${mesh},"${title}"`,
+    `${code},${exp.id},${exp.category || category},${exp.depth},${exp.paper ? 'true' : 'false'},${csvCell(substrates)},${csvCell(mesh)},"${title}"`,
   )
 }
 

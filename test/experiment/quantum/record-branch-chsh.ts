@@ -18,7 +18,7 @@ export default experiment({
   title:
     'L1 multi-qubit partial-trace decoherence (1/2^k), Quantum Darwinism redundancy (R_0.01 = 4), and (2+8)-qubit record-branch CHSH (> 2.80 vs dephased control <= 2)',
   category: 'quantum',
-  substrates: ['none'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {
