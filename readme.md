@@ -26,6 +26,12 @@ check, and negative control stays in git under a strict three-tier
 boundary separating bare QCA runs from background-field bridges and
 continuum EFT benchmarks.
 
+- **Interactive site:** [clue.surf/vibe](https://clue.surf/vibe) ·
+  [Live WebGPU simulation](https://clue.surf/vibe/simulation) ·
+  [62-decade multiscale viewer](https://clue.surf/vibe/multiscale) ·
+  [Physics ledger](https://clue.surf/vibe/ledger) ·
+  [Break-it challenges](https://clue.surf/vibe/challenges) ·
+  [Foundations](https://clue.surf/vibe/base)
 - [**Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb**](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf)
   (Nov 28, 2026)
 - [**Quantum Dynamics on the Fixed 4D `{3,4,3,4}` Hyperbolic Honeycomb**](https://zenodo.org/records/24568984)
@@ -43,10 +49,33 @@ continuum EFT benchmarks.
 
 ## 5-Second Quick Start
 
+Run the standalone zero-import `BigInt` kernel directly with zero package
+installs (finishes in under `0.2 s`):
+
 ```sh
 git clone https://github.com/cluesurf/vibe.git && cd vibe
 npx tsx test/universe.ts
+```
+
+Observed output:
+
+```text
+Core Tier A Microscopic QCA (zero-import, pure BigInt, Z[zeta_9][1/6] on {3,4,3,4})
+  D_4 rank-4 SO(4) isotropy : sum r0^4=12 = 3*sum r0^2 r1^2=3*4 (defect=0n)
+  {3,4,3,4} O^+(4,1;Z[s2])  : shells=[1, 24, 456], det(T_s)=-1 (24/24), parity=det(frame) (481/481), inconsistentSteps=0
+  V1 neutral quiescent mesh : U|V1> = |V1> exact (diff=0, normErr=0n)
+  1-vibe (T=4 fwd + 4 back) : 8 branches, 5 docks, max -2B=1154 (r=4 > R=3 max 198), normErr=0n, revDiff=0
+  2-vibe pair (T=4 + back)  : 576 branches, 481 docks, M_pair 12-line scatter, max -2B=1154 (r=4 > R=3), normErr=0n, revDiff=0
+  W(F_4)^+ covariance       : 4 proper generators (|G|=576), 7 states, covDiff=0
+  Discrete T, CP, CPT, C, P : tDiff=0, cpDiff=0, cptDiff=0, C-viol(mixed/X1)=12/8, P-viol(mixed/X1)=12/8
+  elapsed                   : 75 ms  ALL CHECKS PASSED
+```
+
+Full test and Lean 4 verification:
+
+```sh
 pnpm install
+pnpm check:verify
 pnpm check:lean
 ```
 
@@ -127,46 +156,34 @@ A/B/C runs above.
   scripts (`118` standalone plus `3` importing `@/code/`), with `77` gated suites
   and `10` automated in-memory mutant negative controls under
   `pnpm check:verify` (plus `6` external-oracle mutants under
-  `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
-  (`[11.442271, 11.443099]` and Depth-7 Cartier-Foata Schur bounds),
-  unconditional zero-truncation 4D `D_4` mass gap (`SU(2): 0.287849`,
-  `SU(3): 0.563500`), all-radius `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY
-  holography (`d = 8 -> 40 -> >= 98`), ballistic no-compacton and
-  `Z[omega][1/7]` `k = 3` trion, multi-body bare-`U` scattering and
-  spin-1 response, `28`-gate Turing universality and trackless emergent
-  universality, associative computing and hyperbolic memory, 1-hop
-  horizon, finite-range chiral wall, Cayley-4-form SMG, Nelson-Barr CP,
-  relational gauge and fermions, native three generations, lattice QCD
-  and coupled 2-RHN leptogenesis, modular `A_4` neutrinos and `0vbb`
-  bounds, precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
-  227-model computation classification, Lorentz/Poincare kinematics,
-  curved `{3,4,3,4}` bridges and unified `GF(3)` Gauss confinement,
-  `D_4` Yang-Mills continuum scaling and Wilson flow, dynamical
-  `N_f = 2+1` `D_4` QCD HMC and Tier-B deuteron EFT, 1-loop `D_4`
-  perturbation theory, multi-level 4D simplicial Regge RG and 1D
-  variational Schwarzschild/FLRW minisuperspace convergence, Sen `106/45`
-  entropy and unitary logical-qutrit Page curve, coupled 3+1D unimodular
-  cosmological backreaction, DESI DR1/DR2 BAO, phenomenological plateau
-  inflation, relativistic Gondolo-Gelmini s-channel dark matter under
-  LZ-2024, modular flavor/Higgs and 2-loop Nelson-Barr EDM, many-electron
-  `Z = 1..10` UHF/LSDA atoms, covalent bonding, 3D `{4,3,4}` BCS, 4D
-  `D_4` LBM hydrodynamics, waveguide-defect Bell nonlocality, einselection,
-  power-law Born uniqueness, induced UV dynamics, coherent `W(F_4)`
-  transport, Tomboulis `SU(2)/SU(3)` crossover, `1+8` qualia separation,
-  `Ba-137` hardware shot budgets, registered empirical valence/PCI
-  benchmarks ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
-  external-oracle cross-verification against NIST CODATA 2022, PDG 2026
-  SQLite, Cobaya DESI DR1/DR2, Pantheon+ SH0ES, and `Physlib`,
-  Plebanski BF gravity and hardware QASM noise sweeps, multiscale RG
-  towers, conservative AMR and balanced-ternary HashLife, Causal
-  Emergence 2.0, Markov blankets, escrow/commuting hoisting, polycentric
-  hyperbolic federation, and agency, valence, and experiential boundary
-  dynamics, SSA quantum laminarity and Petz recovery boundaries
-  ([`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)),
-  and the full 8-layer stabilizer, `GF(3)` plaquette, 16-cell Regge
-  backreaction, and 41-item master closure partition
-  ([`note/master-closure-ledger.md`](note/master-closure-ledger.md),
-  [`note/data/physics-problems.json`](note/data/physics-problems.json))
+  `pnpm check:oracles`). Scope is strictly partitioned into three tiers
+  in [`note/master-closure-ledger.md`](note/master-closure-ledger.md) and
+  [`note/data/physics-problems.json`](note/data/physics-problems.json):
+
+| Tier | Scope | Selected Verified Suites (`test/verify/` and `code/proof/`) |
+| --- | --- | --- |
+| **Tier A: Base QCA and Formal Structure** | Exact properties of the bare `{3,4,3,4}` honeycomb and unitary beat `U` with zero bolted-on fields | `D_4` isotropy, `W(F_4)^+` covariance, exact `T`/`CP`/`CPT` with `C`/`P` breaking, spectral collapse `[11.442271, 11.443099]`, all-radius `[[24, 1, 8]]_3` ternary HaPPY QEC (`d = 8 -> 40 -> >= 98`), `28`-gate and trackless reversible Turing universality, associative hyperbolic memory, `227`-model classification (`201` emergent / `26` excluded), and ballistic no-compacton bounds |
+| **Tier B: Scoped Bridges and EFT Benchmarks** | Continuum, gauge, gravity, cosmology, chemistry, and mind models requiring explicitly stated extensions or background structures | Unconditional `D_4` Yang-Mills mass gap (`SU(2): 0.287849`, `SU(3): 0.563500`), dynamical `N_f = 2+1` QCD and Wilson flow, Cayley-4-form SMG, Nelson-Barr CP, `A_4` modular neutrinos, 4D simplicial Regge RG and Sen `106/45` Page curve, unimodular cosmology vs DESI DR1/DR2 and Pantheon+, `Z = 1..10` UHF/LSDA atoms and BCS, `D_4` LBM hydrodynamics, waveguide Bell nonlocality, multiscale RG towers, and SSA/Petz experiential unity boundaries ([`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)) |
+| **Tier C: Negative Controls and Open Frontiers** | Deliberately broken mutants, empirical baselines, and unsolved physics or model-specific gaps kept public | `10` in-memory mutant negative controls (`pnpm check:verify`), `6` external-oracle mutants against NIST CODATA 2022, PDG 2026, DESI, Pantheon+, and `Physlib` (`pnpm check:oracles`), registered empirical PCI/valence benchmarks ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)), `14` open fundamental physics frontiers, and `5` model-specific gaps |
+
+## Inspect or Falsify
+
+Evaluating the whole archive is not required. Any single claim can be
+tested in isolation in under a minute:
+
+1. **Kernel mechanics (`< 0.2 s`):** Run `npx tsx test/universe.ts` and
+   check that zero floating-point operations or PRNG calls appear in
+   [`test/universe.ts`](test/universe.ts).
+2. **Formal proofs:** Inspect any standalone file in
+   [`code/proof/`](code/proof/) (`0 sorry`, `0 axiom`, `0 native_decide`)
+   or run `pnpm check:lean -- --no-build` for the static and `BigInt` audit.
+3. **Mutant controls and oracles:** Run `pnpm check:verify` (`10` mutant
+   controls) or `pnpm check:oracles` (`6` external dataset cross-checks).
+4. **Open challenges:** Review the active falsification challenges at
+   [clue.surf/vibe/challenges](https://clue.surf/vibe/challenges) and
+   [clue.surf/vibe/objections](https://clue.surf/vibe/objections), and open
+   an issue if you find a circular hypothesis, hidden assumption, or
+   numerical discrepancy.
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
   `emerges_with_structure`, `26` `excluded`, `0` `open`;
@@ -316,4 +333,5 @@ shared under CC-BY-4.0 (attribution).
 
 ## ClueSurf
 
-Made by [ClueSurf](https://clue.surf), meditating on the universe.
+Made by [ClueSurf](https://clue.surf) · Interactive explorer at
+[clue.surf/vibe](https://clue.surf/vibe).
