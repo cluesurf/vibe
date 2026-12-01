@@ -10,6 +10,7 @@ out/
 tmp/
 code/kernel/crate/target/
 code/compute/frontiers/*/target/
+code/compute/physics/*/target/
 kernel/
 test/site/build/
 test/site/node_modules/
