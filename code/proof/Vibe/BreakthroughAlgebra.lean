@@ -8,6 +8,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import Vibe.Base.Fin24
 
 /-!
 # Vibe Theory: Breakthrough Algebra — 4D `D_4` Mass Gap, `L_7` Catalyst & Molecule, `Spin(7)` SMG & `ℤ[ζ_9]` Nelson-Barr
@@ -121,19 +122,6 @@ private theorem quadFormFin_matAdd {n : Nat} (A B : Fin n → Fin n → Int) (v 
 private theorem quadFormFin_matScale {n : Nat} (c : Int) (A : Fin n → Fin n → Int) (v : Fin n → Int) :
     quadFormFin (matScale c A) v = c * quadFormFin A v :=
   quadFormFin_scale c A v
-
-private def btNodupBool {α : Type} [DecidableEq α] : List α → Bool
-  | [] => true
-  | x :: xs => !(xs.any (fun y => decide (y = x))) && btNodupBool xs
-
-private theorem bt_nodup_of_nodupBool {α : Type} [DecidableEq α] :
-    ∀ l : List α, btNodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [btNodupBool, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false] at h
-    refine List.nodup_cons.mpr ⟨fun hx => ?_, bt_nodup_of_nodupBool xs h.2⟩
-    have hne := h.1 x hx
-    simp at hne
 
 /-! ## Section 1 (Breakthrough 2): 4D `D_4` Mass Gap Algebra (`A_24 + 4 I ≥ 0`, CT SOS, Bivector Ratio `2`) -/
 
@@ -355,14 +343,8 @@ private theorem cell24Tris_valid :
       dot4 (d4RootAt t.1) (d4RootAt t.2.1) = 1 ∧
       dot4 (d4RootAt t.1) (d4RootAt t.2.2) = 1 ∧
       dot4 (d4RootAt t.2.1) (d4RootAt t.2.2) = 1) := by
-  refine ⟨by decide, by decide, bt_nodup_of_nodupBool cell24Tris (by decide), ?_⟩
-  have hAll : cell24Tris.all (fun t =>
-      decide (t.1.val < t.2.1.val ∧ t.2.1.val < t.2.2.val ∧
-        dot4 (d4RootAt t.1) (d4RootAt t.2.1) = 1 ∧
-        dot4 (d4RootAt t.1) (d4RootAt t.2.2) = 1 ∧
-        dot4 (d4RootAt t.2.1) (d4RootAt t.2.2) = 1)) = true := by decide
-  intro t ht
-  exact of_decide_eq_true (List.all_eq_true.mp hAll t ht)
+  refine ⟨by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool cell24Tris (by decide),
+    Vibe.Base.Fin24.forall_mem_of_all cell24Tris (by decide)⟩
 
 private theorem cell24Tris_distinct :
     ∀ t ∈ cell24Tris, t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 := by

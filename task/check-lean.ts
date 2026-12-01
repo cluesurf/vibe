@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1107
+const MIN_HEADLINE_THEOREM_COUNT = 1125
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1276,6 +1276,27 @@ const REQUIRED_THEOREMS = [
   'thm_msb_sphaleron_barrier_and_sakharov_necessity',
   'thm_msb_2d_closed_plaquette_su2_gauss_covariance',
   'thm_msb_foundations_and_baryogenesis_tier_c_boundary',
+  // Vibe.DynamicalGauge3D4DSU3 (6 headline: 3D cube Q_8 non-Abelian Bianchi & Gauss, 4D 5-cell K_5 spin-network dim 140, su(3) Gell-Mann algebra & C_2=4/3, SU(3) rishon & baryon singlet, native Z[omega] Delta(27) < SU(3) plaquettes, Tier-C continuum SU(3) boundary)
+  'thm_g34_3d_cube_nonabelian_bianchi_and_gauss',
+  'thm_g34_4d_five_cell_spin_network_dimension',
+  'thm_g34_su3_gell_mann_algebra_and_casimir',
+  'thm_g34_su3_rishon_link_and_baryon_singlet',
+  'thm_g34_delta27_su3_eisenstein_plaquette_qca',
+  'thm_g34_tier_c_continuum_su3_boundary',
+  // Vibe.CurvedHoneycombDiracWalk (6 headline: Cl(4) & exact {3,4,3,4} Spin(4,1) Z[sqrt(2)] boost, curved Spin(4) edge-connection walk unitarity & covariance, curved C_4 spin holonomy defect & double-cover, H^4 Lichnerowicz scalar vs Dirac gap dichotomy, O(kappa^2) flat-limit Dirac convergence, Tier-C bare curvature-scale boundary)
+  'thm_chd_clifford4_and_spin41_exact_zsqrt2_boost',
+  'thm_chd_curved_spin_connection_walk_unitarity',
+  'thm_chd_curved_c4_spin_holonomy_curvature',
+  'thm_chd_lichnerowicz_dirac_vs_scalar_h4_dichotomy',
+  'thm_chd_flat_limit_dirac_convergence_rate',
+  'thm_chd_tier_c_bare_curvature_scale_boundary',
+  // Vibe.DynamicalFermionGaugeBinding (6 headline: Jordan-Wigner CAR & covariant Gauss commutation, Sylvester strict dynamical meson binding, dynamical string-breaking threshold & avoided crossing, Q_8 < SU(2) meson & diquark baryon invariance, Segre matter-gauge entanglement vs static control, Tier-C bare-U contact vs continuum QCD boundary)
+  'thm_dfb_fermion_car_and_covariant_gauss_commutation',
+  'thm_dfb_dynamical_meson_strict_binding_sylvester',
+  'thm_dfb_dynamical_string_breaking_threshold',
+  'thm_dfb_su2_color_singlet_meson_and_diquark_baryon',
+  'thm_dfb_matter_gauge_entanglement_vs_static_control',
+  'thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

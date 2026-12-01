@@ -5,6 +5,7 @@ public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.Data.Rat.Defs
 public import Vibe.StandardModelMathlib
 
+import Vibe.Base.BinaryTetrahedral
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -161,26 +162,39 @@ dark-sector stability/portal theorems below are proved unconditionally inside Le
 /-- Exact `Z_3^{DM}` dark-matter charge `Q_{DM}(q, F) = q - F (mod 3)`. -/
 def darkChargeZ3 (q F : ZMod 3) : ZMod 3 := q - F
 
-private def darkChar2TCoeff (i : Fin 7) : Fin 7 → ℤ × ℤ :=
-  match i.val with
-  | 0 => ![(1, 0), (1, 0),  (1, 0),  (1, 0),   (1, 0),   (1, 0),   (1, 0)]
-  | 1 => ![(1, 0), (1, 0),  (1, 0),  (0, 1),   (-1, -1), (-1, -1), (0, 1)]
-  | 2 => ![(1, 0), (1, 0),  (1, 0),  (-1, -1), (0, 1),   (0, 1),   (-1, -1)]
-  | 3 => ![(3, 0), (3, 0),  (-1, 0), (0, 0),   (0, 0),   (0, 0),   (0, 0)]
-  | 4 => ![(2, 0), (-2, 0), (0, 0),  (-1, 0),  (-1, 0),  (1, 0),   (1, 0)]
-  | 5 => ![(2, 0), (-2, 0), (0, 0),  (0, -1),  (1, 1),   (-1, -1), (0, 1)]
-  | _ => ![(2, 0), (-2, 0), (0, 0),  (1, 1),   (0, -1),  (0, 1),   (-1, -1)]
+private def darkChiV1Coeff (c : Fin 7) : ℤ × ℤ :=
+  Vibe.Base.BinaryTetrahedral.eisAdd
+    (Vibe.Base.BinaryTetrahedral.char2TCoeff 0 c)
+    (Vibe.Base.BinaryTetrahedral.char2TCoeff 6 c)
 
-private def darkEisAdd (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 + y.1, x.2 + y.2)
-private def darkEisConj (z : ℤ × ℤ) : ℤ × ℤ := (z.1 - z.2, -z.2)
-private def darkEisMul (x y : ℤ × ℤ) : ℤ × ℤ :=
-  (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1 - x.2 * y.2)
-private def darkEisScale (n : ℕ) (z : ℤ × ℤ) : ℤ × ℤ := ((n : ℤ) * z.1, (n : ℤ) * z.2)
-private def darkEisSum7 (f : Fin 7 → ℤ × ℤ) : ℤ × ℤ :=
-  (∑ k : Fin 7, (f k).1, ∑ k : Fin 7, (f k).2)
+private def darkChiV2Coeff (c : Fin 7) : ℤ × ℤ :=
+  Vibe.Base.BinaryTetrahedral.eisAdd
+    (Vibe.Base.BinaryTetrahedral.char2TCoeff 1 c)
+    (Vibe.Base.BinaryTetrahedral.char2TCoeff 4 c)
 
-private def darkChiV1Coeff (c : Fin 7) : ℤ × ℤ := darkEisAdd (darkChar2TCoeff 0 c) (darkChar2TCoeff 6 c)
-private def darkChiV2Coeff (c : Fin 7) : ℤ × ℤ := darkEisAdd (darkChar2TCoeff 1 c) (darkChar2TCoeff 4 c)
+private def darkEisInner0 (f : Fin 7 → ℤ × ℤ) : ℤ × ℤ :=
+  Vibe.Base.BinaryTetrahedral.eisSum7 fun c =>
+    Vibe.Base.BinaryTetrahedral.eisMul
+      (Vibe.Base.BinaryTetrahedral.eisScale (mlClassSize2T c : ℤ)
+        (Vibe.Base.BinaryTetrahedral.eisConj (f c)))
+      (Vibe.Base.BinaryTetrahedral.char2TCoeff 0 c)
+
+private theorem dark_char2T_eq_eis (i c : Fin 7) :
+    mlChar2T i c = Vibe.Base.BinaryTetrahedral.eisToC (Vibe.Base.BinaryTetrahedral.char2TCoeff i c) := by
+  have hEq : mlChar2T i c = Vibe.Base.BinaryTetrahedral.char2T i c := by
+    fin_cases i <;> fin_cases c <;> rfl
+  rw [hEq]
+  exact Vibe.Base.BinaryTetrahedral.char2T_eq_eisToC i c
+
+private theorem dark_inner0_eq (f : Fin 7 → ℤ × ℤ) (z : ℤ × ℤ) (h : darkEisInner0 f = z) :
+    mlCharInner2T (fun c => Vibe.Base.BinaryTetrahedral.eisToC (f c)) (mlChar2T 0) =
+      (1 / 24 : ℂ) * Vibe.Base.BinaryTetrahedral.eisToC z := by
+  simp only [mlCharInner2T, dark_char2T_eq_eis,
+    ← Vibe.Base.BinaryTetrahedral.eisToC_conj,
+    ← Vibe.Base.BinaryTetrahedral.eisToC_scale_nat,
+    ← Vibe.Base.BinaryTetrahedral.eisToC_mul,
+    ← Vibe.Base.BinaryTetrahedral.eisToC_sum7]
+  exact congrArg (fun w => (1 / 24 : ℂ) * Vibe.Base.BinaryTetrahedral.eisToC w) h
 
 /-- Headline 2: Exact `Z_3^{DM} × 2T_R` Dark-Sector Stability Theorem.
     Reuses `mlChar2T`, `mlCharInner2T`, `mlChiV1`, and `mlChiV2` directly from
@@ -215,102 +229,35 @@ theorem thm_vq2_dark_sector_stability :
         (mlChar2T 0) = 7 ∧
       mlCharInner2T (fun c => star (mlChiV2 c) * mlChiV2 c) (mlChar2T 0) = 2) := by
   have h2T := thm_ml_2tr_character_table_and_rank1_origin
-  have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := h2T.2.1.2.1
-  have hWSum : mlOmegaC + mlOmegaC2 + 1 = 0 := h2T.2.1.2.2
-  have hV1Decomp : ∀ c : Fin 7, mlChiV1 c = mlChar2T 0 c + mlChar2T 6 c := h2T.2.2.2.2.1.2.1
-  have hV2Decomp : ∀ c : Fin 7, mlChiV2 c = mlChar2T 1 c + mlChar2T 4 c := h2T.2.2.2.2.1.2.2.1
-  have hW2Eq : mlOmegaC2 = -1 - mlOmegaC := by linear_combination hWSum
-  have hWSqLin : mlOmegaC ^ 2 = -1 - mlOmegaC := by rw [hW2, hW2Eq]
-  have hConjW : starRingEnd ℂ mlOmegaC = -1 - mlOmegaC := by
-    apply Complex.ext
-    · simp [mlOmegaC]; norm_num
-    · simp [mlOmegaC]
-  let eisC : ℤ × ℤ → ℂ := fun z => (z.1 : ℂ) + (z.2 : ℂ) * mlOmegaC
-  have hEisAdd : ∀ x y : ℤ × ℤ, eisC x + eisC y = eisC (darkEisAdd x y) := by
-    intro ⟨a, b⟩ ⟨c, d⟩
-    simp only [eisC, darkEisAdd, Int.cast_add]
-    ring
-  have hEisConj : ∀ z : ℤ × ℤ, star (eisC z) = eisC (darkEisConj z) := by
-    intro ⟨a, b⟩
-    simp only [eisC, darkEisConj, star_add, star_mul', Complex.star_def,
-      map_intCast, hConjW, Int.cast_sub, Int.cast_neg]
-    ring
-  have hEisMul : ∀ x y : ℤ × ℤ, eisC x * eisC y = eisC (darkEisMul x y) := by
-    intro ⟨a, b⟩ ⟨c, d⟩
-    simp only [eisC, darkEisMul, Int.cast_sub, Int.cast_add, Int.cast_mul]
-    linear_combination (b : ℂ) * (d : ℂ) * hWSqLin
-  have hEisScale : ∀ (n : ℕ) (z : ℤ × ℤ), (n : ℂ) * eisC z = eisC (darkEisScale n z) := by
-    intro n ⟨a, b⟩
-    simp only [eisC, darkEisScale, Int.cast_mul, Int.cast_natCast]
-    ring
-  have hEisSum : ∀ f : Fin 7 → ℤ × ℤ, (∑ k : Fin 7, eisC (f k)) = eisC (darkEisSum7 f) := by
-    intro f
-    simp only [eisC, darkEisSum7, Finset.sum_add_distrib, ← Finset.sum_mul, Int.cast_sum]
-  have hCharCoeff : ∀ i c : Fin 7, mlChar2T i c = eisC (darkChar2TCoeff i c) := by
-    intro i c
-    fin_cases i <;> fin_cases c <;>
-      simp [mlChar2T, darkChar2TCoeff, eisC, hW2Eq] <;> ring
-  have hV1Coeff : ∀ c : Fin 7, mlChiV1 c = eisC (darkChiV1Coeff c) := by
+  have hV1Coeff : ∀ c : Fin 7, mlChiV1 c = Vibe.Base.BinaryTetrahedral.eisToC (darkChiV1Coeff c) := by
     intro c
-    rw [hV1Decomp c]
-    simp only [darkChiV1Coeff, hCharCoeff, hEisAdd]
-  have hV2Coeff : ∀ c : Fin 7, mlChiV2 c = eisC (darkChiV2Coeff c) := by
+    rw [h2T.2.2.2.2.1.2.1 c]
+    simp only [darkChiV1Coeff, dark_char2T_eq_eis, Vibe.Base.BinaryTetrahedral.eisToC_add]
+  have hV2Coeff : ∀ c : Fin 7, mlChiV2 c = Vibe.Base.BinaryTetrahedral.eisToC (darkChiV2Coeff c) := by
     intro c
-    rw [hV2Decomp c]
-    simp only [darkChiV2Coeff, hCharCoeff, hEisAdd]
-  have hDiracInt :
-      darkEisSum7 (fun c =>
-        darkEisMul (darkEisScale (mlClassSize2T c)
-          (darkEisConj (darkEisMul (darkEisConj (darkChiV1Coeff c)) (darkChiV2Coeff c))))
-          (darkChar2TCoeff 0 c)) = (0, 0) := by
-    decide
-  have hMajInt :
-      darkEisSum7 (fun c =>
-        darkEisMul (darkEisScale (mlClassSize2T c)
-          (darkEisConj (darkEisMul (darkChiV1Coeff c) (darkChiV2Coeff c))))
-          (darkChar2TCoeff 0 c)) = (0, 0) := by
-    decide
-  have hDecay3Int :
-      darkEisSum7 (fun c =>
-        darkEisMul (darkEisScale (mlClassSize2T c)
-          (darkEisConj (darkEisMul
-            (darkEisMul (darkEisMul (darkEisConj (darkChar2TCoeff 1 c)) (darkEisConj (darkChiV1Coeff c)))
-              (darkEisConj (darkChiV1Coeff c)))
-            (darkChiV1Coeff c))))
-          (darkChar2TCoeff 0 c)) = (0, 0) := by
-    decide
-  have hPortalInt :
-      darkEisSum7 (fun c =>
-        darkEisMul (darkEisScale (mlClassSize2T c)
-          (darkEisConj (darkEisMul
-            (darkEisMul (darkEisMul (darkEisConj (darkChiV2Coeff c)) (darkChiV2Coeff c))
-              (darkEisConj (darkChiV1Coeff c)))
-            (darkChiV1Coeff c))))
-          (darkChar2TCoeff 0 c)) = (168, 0) := by
-    decide
-  have hSelfInt :
-      darkEisSum7 (fun c =>
-        darkEisMul (darkEisScale (mlClassSize2T c)
-          (darkEisConj (darkEisMul (darkEisConj (darkChiV2Coeff c)) (darkChiV2Coeff c))))
-          (darkChar2TCoeff 0 c)) = (48, 0) := by
-    decide
+    rw [h2T.2.2.2.2.1.2.2.1 c]
+    simp only [darkChiV2Coeff, dark_char2T_eq_eis, Vibe.Base.BinaryTetrahedral.eisToC_add]
   refine ⟨by decide, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [mlCharInner2T, hV1Coeff, hV2Coeff, hCharCoeff, hEisConj, hEisMul, hEisScale,
-      hEisSum, hDiracInt]
-    simp [eisC]
-  · simp only [mlCharInner2T, hV1Coeff, hV2Coeff, hCharCoeff, hEisConj, hEisMul, hEisScale,
-      hEisSum, hMajInt]
-    simp [eisC]
-  · simp only [mlCharInner2T, hV1Coeff, hCharCoeff, hEisConj, hEisMul, hEisScale,
-      hEisSum, hDecay3Int]
-    simp [eisC]
-  · simp only [mlCharInner2T, hV1Coeff, hV2Coeff, hCharCoeff, hEisConj, hEisMul, hEisScale,
-      hEisSum, hPortalInt]
-    simp [eisC]
+  · simp only [hV1Coeff, hV2Coeff, ← Vibe.Base.BinaryTetrahedral.eisToC_conj,
+      ← Vibe.Base.BinaryTetrahedral.eisToC_mul]
+    rw [dark_inner0_eq _ (0, 0) (by decide)]
+    simp [Vibe.Base.BinaryTetrahedral.eisToC]
+  · simp only [hV1Coeff, hV2Coeff, ← Vibe.Base.BinaryTetrahedral.eisToC_mul]
+    rw [dark_inner0_eq _ (0, 0) (by decide)]
+    simp [Vibe.Base.BinaryTetrahedral.eisToC]
+  · simp only [hV1Coeff, dark_char2T_eq_eis, ← Vibe.Base.BinaryTetrahedral.eisToC_conj,
+      ← Vibe.Base.BinaryTetrahedral.eisToC_mul]
+    rw [dark_inner0_eq _ (0, 0) (by decide)]
+    simp [Vibe.Base.BinaryTetrahedral.eisToC]
+  · simp only [hV1Coeff, hV2Coeff, ← Vibe.Base.BinaryTetrahedral.eisToC_conj,
+      ← Vibe.Base.BinaryTetrahedral.eisToC_mul]
+    rw [dark_inner0_eq _ (168, 0) (by decide)]
+    simp [Vibe.Base.BinaryTetrahedral.eisToC]
     norm_num
-  · simp only [mlCharInner2T, hV2Coeff, hCharCoeff, hEisConj, hEisMul, hEisScale,
-      hEisSum, hSelfInt]
-    simp [eisC]
+  · simp only [hV2Coeff, ← Vibe.Base.BinaryTetrahedral.eisToC_conj,
+      ← Vibe.Base.BinaryTetrahedral.eisToC_mul]
+    rw [dark_inner0_eq _ (48, 0) (by decide)]
+    simp [Vibe.Base.BinaryTetrahedral.eisToC]
     norm_num
 
 /-! ### 3. Exact 24-Cell Plebanski BF Simplicity, Closure & True 192-Simplex Wedge Pairing -/

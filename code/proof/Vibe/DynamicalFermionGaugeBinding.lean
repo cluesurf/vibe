@@ -46,14 +46,16 @@ contact composites, finite-lattice quantum-link models, and continuum 3+1D QCD:
   2. **`Vibe.DynamicalFermionGaugeBinding.thm_dfb_dynamical_meson_strict_binding_sylvester`**:
      Exact `3 x 3` real symmetric Gauss-invariant dynamical-meson Hamiltonian `H_meson(m, t, σ)`
      on `{|r=0, E=0⟩, |r=1, E=1⟩, |r=2, E=2⟩}` with zero static background field (`t > 0, σ > 0`):
-     proves strict negative binding energy below BOTH the separated `r = 1` string threshold
-     `2m + σ` and the bare threshold `2m` via an explicit trial vector `ψ = (σ, t, 0)` showing
-     `¬ (H_meson - (2m + σ) I).PosSemidef` and `¬ (H_meson - 2m I).PosSemidef`, proves the exact
-     certified ground-state lower bound `(H_meson - (2m - √2 t) I).PosDef` (and its `2 x 2`
-     principal block) via genuine Mathlib `Matrix.PosDef` through
-     `Vibe.Base.MathlibBridges.posDef_fin2_sylvester` and `posDef_fin3_sylvester`, and contrasts
-     against the decoupled `t = 0` control (`E_0 = 2m`, zero binding) and tensionless `σ = 0`
-     control (`E_0 = 2m - √2 t`, delocalized eigenstate `(1, √2, 1)`).
+     proves via genuine Mathlib `Matrix.PosDef` through
+     `Vibe.Base.MathlibBridges.posDef_fin2_sylvester` and `posDef_fin3_sylvester` that confining
+     flux-tube tension `σ > 0` strictly RAISES the ground state above the free `σ = 0` delocalized
+     floor (`2m - √2 t < E_0(m, t, σ)` for all nonzero vectors `x`), while an explicit compact
+     trial vector `ψ = (σ, t, 0)` proves `E_0(m, t, σ) < 2m < 2m + σ` (`¬ (H_meson - (2m + σ) I).PosSemidef`
+     and `¬ (H_meson - 2m I).PosSemidef`), certifies that the confining flux-tube binding margin
+     `(2m + σ) - E_trial(σ) = σ + σ t^2 / (σ^2 + t^2) > σ` and short-distance `r = 0` trial
+     localization weight `σ^2 / (σ^2 + t^2)` both grow strictly monotonically with `σ`, and
+     contrasts against the decoupled `t = 0` control (`E_0 = 2m`) and tensionless `σ = 0` control
+     (`E_0 = 2m - √2 t`, delocalized eigenstate `(1, √2, 1)`).
   3. **`Vibe.DynamicalFermionGaugeBinding.thm_dfb_dynamical_string_breaking_threshold`**:
      Exact dynamical string-breaking threshold `r_sb = 2m / σ` (`2m + σ r > 4m ↔ r > 2m / σ`) and
      exact `2 x 2` string-vs-two-meson avoided level crossing `H_sb = [[E_str, V_sb], [V_sb, E_2M]]`
@@ -68,12 +70,14 @@ contact composites, finite-lattice quantum-link models, and continuum 3+1D QCD:
      contrasted against an unpaired single quark and a frozen-link (`U = I_2`) control that both
      break invariance under `g = +i ∈ Q_8`.
   5. **`Vibe.DynamicalFermionGaugeBinding.thm_dfb_matter_gauge_entanglement_vs_static_control`**:
-     Exact `4 x 4` unitary dynamical gauge-covariant hopping gate generating the matter-link state
-     `|ψ(θ)⟩ = cos(θ) |0, 0⟩ + sin(θ) |1, 1⟩` from separable `|0, 0⟩`: proves via the Segre
-     determinant that `|Segre(ψ(θ))| = |cos θ sin θ| = |sin(2 θ)| / 2 > 0` whenever
-     `sin(2 θ) ≠ 0` (strictly non-separable, attaining `1/2` at `θ = π/4`), whereas ANY
-     static-background product evolution `(U_mat ⊗ I_link)` preserves separability and keeps
-     `Segre = 0` identically.
+     Bridges directly to the restricted `N_f = 1` hopping block `K = (dfbHDyn 1).submatrix dfbSubIdx dfbSubIdx`
+     of Theorem 1 (`K^H = K`, `K^3 = K`) and its exact unitary exponential
+     `exp(-i θ K) = I + (cos θ - 1) K^2 - i sin θ K`, proving exact diagonal-unitary equivalence
+     `dfbDynHopGate θ = dfbPhaseDiag * dfbDynExpGate θ * dfbPhaseDiag^H`, strict unitarity,
+     generation of `|ψ(θ)⟩ = cos(θ) |0, 0⟩ + sin(θ) |1, 1⟩` from separable `|0, 0⟩`, and Segre
+     determinant `|Segre(ψ(θ))| = |cos θ sin θ| = |sin(2 θ)| / 2 > 0` whenever `sin(2 θ) ≠ 0`
+     (strictly non-separable, attaining `1/2` at `θ = π/4`), whereas ANY static-background product
+     evolution `(U_mat ⊗ I_link)` preserves separability and keeps `Segre = 0` identically.
   6. **`Vibe.DynamicalFermionGaugeBinding.thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd`**:
      Direct bridge to `Vibe.BareUMultiBodySpin1` (`thm_bu_line_parity_transverse_obstruction` and
      `thm_bu_tier_c_spin1_and_bound_state_boundary`) and `Vibe.CompositeTrion`
@@ -136,7 +140,7 @@ private theorem dfb_fermionC_conjTranspose (s : Fin 2) :
     (dfbFermionC s)ᴴ = dfbMat4IntToC (dfbFermionCDagInt s) := by
   ext i j
   simp only [Matrix.conjTranspose_apply, dfbFermionC, dfbMat4IntToC, dfbFermionCDagInt,
-    Matrix.of_apply, Complex.star_def, Complex.conj_intCast]
+    Matrix.of_apply, Complex.star_def, map_intCast]
 
 private theorem dfb_car_anticomm_dag_int :
     ∀ (s1 s2 : Fin 2) (i j : Fin 4),
@@ -260,11 +264,11 @@ private theorem dfb_hstatic_eq_smul_int (t : ℂ) :
     Matrix.of_apply, Matrix.one_apply, Int.cast_add, Int.cast_mul]
   by_cases hmod : a.val % 2 = b.val % 2
   · have hFin : (⟨a.val % 2, by omega⟩ : Fin 2) = ⟨b.val % 2, by omega⟩ := Fin.ext hmod
-    rw [if_pos hFin, if_pos hmod]
+    rw [ite_eq_left hFin, ite_eq_left hmod]
     simp
   · have hFin : (⟨a.val % 2, by omega⟩ : Fin 2) ≠ ⟨b.val % 2, by omega⟩ := fun h =>
       hmod (congrArg Fin.val h)
-    rw [if_neg hFin, if_neg hmod]
+    rw [ite_eq_right hFin, ite_eq_right hmod]
     simp
 
 private theorem dfb_hdyn_comm_g0_int :
@@ -321,12 +325,13 @@ theorem thm_dfb_fermion_car_and_covariant_gauss_commutation :
     simp only [Matrix.add_apply, dfbMat4IntToC, Matrix.of_apply, ← Int.cast_add,
       dfb_car_anticomm_dag_int s1 s2 i j]
     by_cases hs : s1 = s2
-    · rw [if_pos hs, if_pos hs]
+    · rw [ite_eq_left hs, ite_eq_left hs]
       unfold dfbMat4IntId
       by_cases hij : i = j
-      · rw [if_pos hij, Matrix.one_apply_eq hij]; simp
-      · rw [if_neg hij, Matrix.one_apply_ne hij]; simp
-    · rw [if_neg hs, if_neg hs]; simp
+      · simp only [ite_eq_left hij, Int.cast_one, Matrix.one_apply]
+      · simp only [ite_eq_right hij, Int.cast_zero, Matrix.one_apply]
+    · rw [ite_eq_right hs, ite_eq_right hs]
+      simp
   · intro s1 s2
     change dfbMat4IntToC (dfbFermionCInt s1) * dfbMat4IntToC (dfbFermionCInt s2) +
            dfbMat4IntToC (dfbFermionCInt s2) * dfbMat4IntToC (dfbFermionCInt s1) = 0
@@ -454,23 +459,29 @@ private theorem dfb_hmeson2_shift_herm (m t σ E : ℝ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [dfbHMeson2]
 
-/-- Headline Theorem 2 (Exact `3 x 3` Dynamical Meson Strict Binding & Sylvester `Matrix.PosDef`
-    Ground-State Lower Bound):
+/-- Headline Theorem 2 (Exact `3 x 3` Dynamical Meson Flux-Tube Binding, Localization & Sylvester
+    `Matrix.PosDef` Spectral Bracket):
     For EVERY `m, t, σ : ℝ` with `t > 0` and `σ > 0` (zero static background field):
-    1. **Strict Negative Binding Energy Below Both `2m + σ` and `2m`:**
-       The explicit trial vector `ψ = (σ, t, 0)` satisfies `‖ψ‖^2 = σ^2 + t^2 > 0` and
+    1. **Confining Flux-Tube Binding Below `E_sep(r=1) = 2m + σ` and `2m`:**
+       The explicit compact trial vector `ψ = (σ, t, 0)` satisfies `‖ψ‖^2 = σ^2 + t^2 > 0` and
        `⟨ψ, H_meson ψ⟩ = 2m ‖ψ‖^2 - σ t^2 < 2m ‖ψ‖^2 < (2m + σ) ‖ψ‖^2`, proving BOTH
        `¬ (H_meson - (2m + σ) I).PosSemidef` and `¬ (H_meson - 2m I).PosSemidef`.
-    2. **Certified Mathlib `Matrix.PosDef` Lower Bound via Sylvester Criteria:**
+    2. **Certified Mathlib `Matrix.PosDef` Free-Floor Lift via Sylvester Criteria:**
        Both the `2 x 2` leading block `H_meson2 - (2m - √2 t) I_2` (via
        `Vibe.Base.MathlibBridges.posDef_fin2_sylvester`) and the full `3 x 3` shifted Hamiltonian
        `H_meson - (2m - √2 t) I_3` (via `Vibe.Base.MathlibBridges.posDef_fin3_sylvester`) are
-       strictly `Matrix.PosDef`, certifying the strict spectral bracket
+       strictly `Matrix.PosDef`, certifying honestly that confining tension `σ > 0` RAISES the
+       ground state strictly above the free `σ = 0` delocalized floor `2m - √2 t`:
        `2m - √2 t < E_0(m, t, σ) ≤ 2m - σ t^2 / (σ^2 + t^2) < 2m < 2m + σ`.
     3. **Decoupled (`t = 0`) and Tensionless (`σ = 0`) Controls:**
-       At `t = 0`, `H_meson(m, 0, σ) e_0 = (2m) e_0` and `H_meson(m, 0, σ) - 2m I` IS `PosSemidef`
-       (zero binding below `2m`). At `σ = 0`, `H_meson(m, t, 0)` attains exact delocalized
-       eigenvalue `2m - √2 t` on `(1, √2, 1)` with vanishing shifted determinant `det = 0`. -/
+       At `t = 0`, `H_meson(m, 0, σ) e_0 = (2m) e_0` and `H_meson(m, 0, σ) - 2m I` IS `PosSemidef`.
+       At `σ = 0`, `H_meson(m, t, 0)` attains the free delocalized floor `2m - √2 t` on
+       `(1, √2, 1)` with vanishing shifted determinant `det = 0`.
+    4. **Monotone Flux-Tube Binding Margin & Short-Distance Localization in `σ`:**
+       Every nonzero vector `x` satisfies `(2m - √2 t) ‖x‖^2 < ⟨x, H_meson x⟩`, while both the
+       confining flux-tube binding margin below `2m + σ` (`σ + σ t^2 / (σ^2 + t^2) > σ`) and the
+       short-distance `r = 0` trial localization weight (`σ^2 / (σ^2 + t^2)`) increase strictly
+       monotonically with `σ`. -/
 theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 < t) (hσ : 0 < σ) :
     (0 < dfbMesonTrial t σ ⬝ᵥ dfbMesonTrial t σ ∧
      dfbMesonTrial t σ ⬝ᵥ (dfbHMeson m t σ *ᵥ dfbMesonTrial t σ) =
@@ -486,11 +497,18 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
     (dfbHMeson m 0 σ *ᵥ dfbMesonBasis0 = (2 * m) • dfbMesonBasis0 ∧
      (dfbHMeson m 0 σ - (2 * m) • (1 : Matrix (Fin 3) (Fin 3) ℝ)).PosSemidef) ∧
     (dfbHMeson m t 0 *ᵥ dfbMesonDelocVec = (2 * m - Real.sqrt 2 * t) • dfbMesonDelocVec ∧
-     (dfbHMeson m t 0 - (2 * m - Real.sqrt 2 * t) • (1 : Matrix (Fin 3) (Fin 3) ℝ)).det = 0) := by
+     (dfbHMeson m t 0 - (2 * m - Real.sqrt 2 * t) • (1 : Matrix (Fin 3) (Fin 3) ℝ)).det = 0) ∧
+    ((∀ x : Fin 3 → ℝ, x ≠ 0 →
+        (2 * m - Real.sqrt 2 * t) * (x ⬝ᵥ x) < x ⬝ᵥ (dfbHMeson m t σ *ᵥ x)) ∧
+     (∀ σ1 σ2 : ℝ, 0 < σ1 → σ1 < σ2 →
+        σ1 + σ1 * t ^ 2 / (σ1 ^ 2 + t ^ 2) < σ2 + σ2 * t ^ 2 / (σ2 ^ 2 + t ^ 2)) ∧
+     (∀ σ1 σ2 : ℝ, 0 < σ1 → σ1 < σ2 →
+        σ1 ^ 2 / (σ1 ^ 2 + t ^ 2) < σ2 ^ 2 / (σ2 ^ 2 + t ^ 2))) := by
   have hSqrt2Pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
   have hSqrt2Sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hTrialNorm : dfbMesonTrial t σ ⬝ᵥ dfbMesonTrial t σ = σ ^ 2 + t ^ 2 := by
-    simp only [dotProduct, Fin.sum_univ_three, dfbMesonTrial]
+    simp only [dotProduct, Fin.sum_univ_three, dfbMesonTrial, Fin.val_zero, Fin.val_one,
+      Fin.val_two]
     ring
   have hTrialNormPos : 0 < dfbMesonTrial t σ ⬝ᵥ dfbMesonTrial t σ := by
     rw [hTrialNorm]
@@ -500,7 +518,7 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
         2 * m * (dfbMesonTrial t σ ⬝ᵥ dfbMesonTrial t σ) - σ * t ^ 2 := by
     rw [hTrialNorm]
     simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_three, dfbHMeson, dfbMesonTrial,
-      Matrix.of_apply]
+      Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two]
     ring
   have hShift2m :
       dfbMesonTrial t σ ⬝ᵥ
@@ -542,7 +560,7 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
     dfbHMeson m t σ - (2 * m - Real.sqrt 2 * t) • (1 : Matrix (Fin 3) (Fin 3) ℝ)
   have hM2_00 : M2 0 0 = Real.sqrt 2 * t := by
     simp only [M2, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, dfbHMeson2, Matrix.of_apply,
-      Matrix.one_apply_eq]
+      Matrix.one_apply_eq, Fin.val_zero]
     ring
   have hM2_det : M2.det = t ^ 2 + Real.sqrt 2 * t * σ := by
     rw [Matrix.det_fin_two]
@@ -557,7 +575,7 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
     · rw [hM2_det]; positivity
   have hM3_00 : M3 0 0 = Real.sqrt 2 * t := by
     simp only [M3, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, dfbHMeson, Matrix.of_apply,
-      Matrix.one_apply_eq]
+      Matrix.one_apply_eq, Fin.val_zero]
     ring
   have hM3_minor2 : M3 0 0 * M3 1 1 - M3 0 1 * M3 1 0 = t ^ 2 + Real.sqrt 2 * t * σ := by
     simp only [M3, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, dfbHMeson, Matrix.of_apply,
@@ -577,7 +595,7 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
     · rw [hM3_minor2]; positivity
     · rw [hM3_det]; positivity
   refine ⟨⟨hTrialNormPos, hTrialRay, ?_, ?_, hNotPsdThresh, hNotPsd2m⟩,
-          ⟨hM2PosDef, hM3PosDef⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+          ⟨hM2PosDef, hM3PosDef⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
   · rw [hTrialRay]
     have hPos : 0 < σ * t ^ 2 := by positivity
     linarith
@@ -587,39 +605,96 @@ theorem thm_dfb_dynamical_meson_strict_binding_sylvester (m t σ : ℝ) (ht : 0 
     linarith
   · funext i
     fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, dfbHMeson, dfbMesonBasis0]
+      simp [Matrix.mulVec, dotProduct, dfbHMeson, dfbMesonBasis0]
   · refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (dfb_hmeson_shift_herm m 0 σ (2 * m)) ?_
     intro x
     simp only [star_trivial, dotProduct, Matrix.mulVec, Fin.sum_univ_three, Matrix.sub_apply,
       Matrix.smul_apply, smul_eq_mul, dfbHMeson, Matrix.of_apply, Matrix.one_apply]
     norm_num
-    have hQuad :
-        x 0 * ((2 * m - 2 * m) * x 0) +
-        x 1 * ((2 * m + σ - 2 * m) * x 1) +
-        x 2 * ((2 * m + 2 * σ - 2 * m) * x 2) =
-        σ * x 1 ^ 2 + 2 * σ * x 2 ^ 2 := by ring
-    have hRhs :
-        x 0 * (0 * x 0 + 0 * x 1 + 0 * x 2) +
-        x 1 * (0 * x 0 + (2 * m + σ - 2 * m) * x 1 + 0 * x 2) +
-        x 2 * (0 * x 0 + 0 * x 1 + (2 * m + 2 * σ - 2 * m) * x 2) =
-        σ * x 1 ^ 2 + 2 * σ * x 2 ^ 2 := by ring
     nlinarith [sq_nonneg (x 1), sq_nonneg (x 2)]
   · funext i
     fin_cases i
     · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, dfbHMeson, dfbMesonDelocVec,
-        Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+        Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two]
       ring
     · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, dfbHMeson, dfbMesonDelocVec,
-        Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+        Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two]
       linear_combination t * hSqrt2Sq
     · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, dfbHMeson, dfbMesonDelocVec,
-        Matrix.of_apply, Pi.smul_apply, smul_eq_mul]
+        Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two]
       ring
   · rw [Matrix.det_fin_three]
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, dfbHMeson, Matrix.of_apply,
       Matrix.one_apply]
     norm_num
     linear_combination Real.sqrt 2 * t ^ 3 * hSqrt2Sq
+  · intro x hx
+    have hPos := hM3PosDef.dotProduct_mulVec_pos hx
+    simp only [star_trivial, M3, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+      dotProduct_sub, dotProduct_smul, smul_eq_mul] at hPos
+    linarith
+  · intro σ1 σ2 hσ1 hlt
+    have hσ2 : 0 < σ2 := lt_trans hσ1 hlt
+    have hd1 : 0 < σ1 ^ 2 + t ^ 2 := by positivity
+    have hd2 : 0 < σ2 ^ 2 + t ^ 2 := by positivity
+    have hd12 : 0 < (σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2) := mul_pos hd1 hd2
+    have hL :
+        (σ1 + σ1 * t ^ 2 / (σ1 ^ 2 + t ^ 2)) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) =
+        σ1 * (σ1 ^ 2 + 2 * t ^ 2) * (σ2 ^ 2 + t ^ 2) := by
+      have hCancel : σ1 * t ^ 2 / (σ1 ^ 2 + t ^ 2) * (σ1 ^ 2 + t ^ 2) = σ1 * t ^ 2 :=
+        div_mul_cancel₀ _ (ne_of_gt hd1)
+      linear_combination (σ2 ^ 2 + t ^ 2) * hCancel
+    have hR :
+        (σ2 + σ2 * t ^ 2 / (σ2 ^ 2 + t ^ 2)) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) =
+        σ2 * (σ2 ^ 2 + 2 * t ^ 2) * (σ1 ^ 2 + t ^ 2) := by
+      have hCancel : σ2 * t ^ 2 / (σ2 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2) = σ2 * t ^ 2 :=
+        div_mul_cancel₀ _ (ne_of_gt hd2)
+      linear_combination (σ1 ^ 2 + t ^ 2) * hCancel
+    have hDiff :
+        σ2 * (σ2 ^ 2 + 2 * t ^ 2) * (σ1 ^ 2 + t ^ 2) -
+        σ1 * (σ1 ^ 2 + 2 * t ^ 2) * (σ2 ^ 2 + t ^ 2) =
+        (σ2 - σ1) * (σ1 ^ 2 * σ2 ^ 2 + t ^ 2 * ((σ2 - σ1) ^ 2 + σ1 * σ2) + 2 * t ^ 4) := by
+      ring
+    have hSubPos : 0 < σ2 - σ1 := sub_pos.mpr hlt
+    have hFacPos :
+        0 < σ1 ^ 2 * σ2 ^ 2 + t ^ 2 * ((σ2 - σ1) ^ 2 + σ1 * σ2) + 2 * t ^ 4 := by
+      positivity
+    have hProdPos :
+        0 < (σ2 - σ1) * (σ1 ^ 2 * σ2 ^ 2 + t ^ 2 * ((σ2 - σ1) ^ 2 + σ1 * σ2) + 2 * t ^ 4) :=
+      mul_pos hSubPos hFacPos
+    have hMulLt :
+        (σ1 + σ1 * t ^ 2 / (σ1 ^ 2 + t ^ 2)) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) <
+        (σ2 + σ2 * t ^ 2 / (σ2 ^ 2 + t ^ 2)) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) := by
+      linarith
+    exact lt_of_mul_lt_mul_right hMulLt (le_of_lt hd12)
+  · intro σ1 σ2 hσ1 hlt
+    have hσ2 : 0 < σ2 := lt_trans hσ1 hlt
+    have hd1 : 0 < σ1 ^ 2 + t ^ 2 := by positivity
+    have hd2 : 0 < σ2 ^ 2 + t ^ 2 := by positivity
+    have hd12 : 0 < (σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2) := mul_pos hd1 hd2
+    have hL :
+        σ1 ^ 2 / (σ1 ^ 2 + t ^ 2) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) =
+        σ1 ^ 2 * (σ2 ^ 2 + t ^ 2) := by
+      have hCancel : σ1 ^ 2 / (σ1 ^ 2 + t ^ 2) * (σ1 ^ 2 + t ^ 2) = σ1 ^ 2 :=
+        div_mul_cancel₀ _ (ne_of_gt hd1)
+      linear_combination (σ2 ^ 2 + t ^ 2) * hCancel
+    have hR :
+        σ2 ^ 2 / (σ2 ^ 2 + t ^ 2) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) =
+        σ2 ^ 2 * (σ1 ^ 2 + t ^ 2) := by
+      have hCancel : σ2 ^ 2 / (σ2 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2) = σ2 ^ 2 :=
+        div_mul_cancel₀ _ (ne_of_gt hd2)
+      linear_combination (σ1 ^ 2 + t ^ 2) * hCancel
+    have hDiff :
+        σ2 ^ 2 * (σ1 ^ 2 + t ^ 2) - σ1 ^ 2 * (σ2 ^ 2 + t ^ 2) =
+        t ^ 2 * (σ2 - σ1) * (σ2 + σ1) := by
+      ring
+    have hSubPos : 0 < σ2 - σ1 := sub_pos.mpr hlt
+    have hProdPos : 0 < t ^ 2 * (σ2 - σ1) * (σ2 + σ1) := by positivity
+    have hMulLt :
+        σ1 ^ 2 / (σ1 ^ 2 + t ^ 2) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) <
+        σ2 ^ 2 / (σ2 ^ 2 + t ^ 2) * ((σ1 ^ 2 + t ^ 2) * (σ2 ^ 2 + t ^ 2)) := by
+      linarith
+    exact lt_of_mul_lt_mul_right hMulLt (le_of_lt hd12)
 
 /-! ## Section 3: Dynamical String-Breaking Threshold & Avoided Level Crossing -/
 
@@ -698,7 +773,7 @@ theorem thm_dfb_dynamical_string_breaking_threshold :
     have hD2 := hDiscSq E_str E_2M V_sb
     have hDet : (dfbSbHam E_str E_2M V_sb).det = E_str * E_2M - V_sb ^ 2 := by
       rw [Matrix.det_fin_two]
-      simp only [dfbSbHam, Matrix.of_apply]
+      simp only [dfbSbHam, Matrix.of_apply, Fin.val_zero, Fin.val_one]
       ring
     refine ⟨by unfold dfbSbEPlus dfbSbEMinus; ring, ?_, ?_, ?_⟩
     · rw [hDet]
@@ -742,7 +817,11 @@ theorem thm_dfb_dynamical_string_breaking_threshold :
       rw [← Real.sqrt_sq (by positivity : 0 ≤ 2 * |V_sb|), hEq]
       exact Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (E_str - E_2M)])
     have hGapCross : dfbSbEPlus E_str E_str V_sb - dfbSbEMinus E_str E_str V_sb = 2 * |V_sb| := by
-      rw [hGapEq]
+      have hSub : dfbSbEPlus E_str E_str V_sb - dfbSbEMinus E_str E_str V_sb =
+          dfbSbDisc E_str E_str V_sb := by
+        unfold dfbSbEPlus dfbSbEMinus
+        ring
+      rw [hSub]
       unfold dfbSbDisc
       have hArg : (E_str - E_str) ^ 2 + 4 * V_sb ^ 2 = (2 * |V_sb|) ^ 2 := by
         rw [mul_pow, sq_abs]
@@ -909,7 +988,114 @@ noncomputable def dfbEntangledState (θ : ℝ) (m l : Fin 2) : ℂ :=
 def dfbKet00 : Fin 4 → ℂ :=
   fun k => if k = 0 then 1 else 0
 
-/-- Headline Theorem 5 (Genuine Matter-Gauge Entanglement vs Static-Background Product Control):
+/-- Injection `Fin 4 → Fin 8` selecting the 1-fermion (`N_f = 1`) 2-qubit matter-link subspace
+    `{|01, E=0⟩, |01, E=1⟩, |10, E=0⟩, |10, E=1⟩}` (`idx = 2, 3, 4, 5`) inside `Fin 8`. -/
+def dfbSubIdx (k : Fin 4) : Fin 8 :=
+  ⟨k.val + 2, by omega⟩
+
+/-- Exact `4 x 4` restricted dynamical hopping block `K = (dfbHDyn 1)|_{N_f = 1}` from Theorem 1. -/
+noncomputable def dfbHDynSub : Matrix (Fin 4) (Fin 4) ℂ :=
+  (dfbHDyn 1).submatrix dfbSubIdx dfbSubIdx
+
+/-- Exact `4 x 4` diagonal unitary gauge-phase intertwiner `diag(1, 1, 1, i)` relating
+    `exp(-i θ K)` generated by `K = dfbHDynSub` to the real-rotation gate `dfbDynHopGate θ`. -/
+noncomputable def dfbPhaseDiag : Matrix (Fin 4) (Fin 4) ℂ :=
+  Matrix.of fun i j =>
+    if i = j then (if i.val = 3 then Complex.I else 1) else 0
+
+/-- Exact 1-parameter unitary exponential `exp(-i θ K) = I + (cos θ - 1) K^2 - i sin θ K`
+    generated directly by the restricted Theorem-1 hopping block `K = dfbHDynSub`. -/
+noncomputable def dfbDynExpGate (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
+  (1 : Matrix (Fin 4) (Fin 4) ℂ) +
+  ((Real.cos θ : ℂ) - 1) • (dfbHDynSub * dfbHDynSub) -
+  (Complex.I * (Real.sin θ : ℂ)) • dfbHDynSub
+
+private def dfbHDynSubInt (i j : Fin 4) : ℤ :=
+  if (i.val = 0 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 0) then 1 else 0
+
+private def dfbHDynSubSqInt (i j : Fin 4) : ℤ :=
+  if (i.val = 0 ∧ j.val = 0) ∨ (i.val = 3 ∧ j.val = 3) then 1 else 0
+
+private theorem dfb_hdynSub_int_eq :
+    ∀ i j : Fin 4, dfbHDynUnitInt (dfbSubIdx i) (dfbSubIdx j) = dfbHDynSubInt i j := by
+  decide
+
+private theorem dfb_hdynSub_sq_int :
+    ∀ i j : Fin 4, dfbMat4IntMul dfbHDynSubInt dfbHDynSubInt i j = dfbHDynSubSqInt i j := by
+  decide
+
+private theorem dfb_hdynSub_cube_int :
+    ∀ i j : Fin 4, dfbMat4IntMul dfbHDynSubSqInt dfbHDynSubInt i j = dfbHDynSubInt i j := by
+  decide
+
+private theorem dfb_hdynSub_eq :
+    dfbHDynSub = dfbMat4IntToC dfbHDynSubInt := by
+  unfold dfbHDynSub
+  rw [dfb_hdyn_eq_smul_int 1, one_smul]
+  ext i j
+  simp only [Matrix.submatrix_apply, dfbMat8IntToC, dfbMat4IntToC, Matrix.of_apply,
+    dfb_hdynSub_int_eq]
+
+private theorem dfb_hdynSub_herm : dfbHDynSubᴴ = dfbHDynSub := by
+  rw [dfb_hdynSub_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.conjTranspose_apply, dfbMat4IntToC, dfbHDynSubInt]
+
+private theorem dfb_hdynSub_sq :
+    dfbHDynSub * dfbHDynSub = dfbMat4IntToC dfbHDynSubSqInt := by
+  rw [dfb_hdynSub_eq, dfb_mat4_mul_lift]
+  ext i j
+  simp only [dfbMat4IntToC, Matrix.of_apply, dfb_hdynSub_sq_int]
+
+private theorem dfb_hdynSub_cube :
+    dfbHDynSub * dfbHDynSub * dfbHDynSub = dfbHDynSub := by
+  rw [dfb_hdynSub_sq, dfb_hdynSub_eq, dfb_mat4_mul_lift]
+  ext i j
+  simp only [dfbMat4IntToC, Matrix.of_apply, dfb_hdynSub_cube_int]
+
+private theorem dfb_dynExpGate_eq (θ : ℝ) :
+    dfbDynExpGate θ =
+      Matrix.of fun i j =>
+        match i.val, j.val with
+        | 0, 0 => (Real.cos θ : ℂ)
+        | 0, 3 => -(Complex.I * (Real.sin θ : ℂ))
+        | 1, 1 => 1
+        | 2, 2 => 1
+        | 3, 0 => -(Complex.I * (Real.sin θ : ℂ))
+        | 3, 3 => (Real.cos θ : ℂ)
+        | _, _ => 0 := by
+  unfold dfbDynExpGate
+  rw [dfb_hdynSub_sq, dfb_hdynSub_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [dfbMat4IntToC, dfbHDynSubInt, dfbHDynSubSqInt]
+
+private theorem dfb_phaseDiag_unitary :
+    dfbPhaseDiagᴴ * dfbPhaseDiag = 1 ∧ dfbPhaseDiag * dfbPhaseDiagᴴ = 1 := by
+  constructor <;>
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;>
+      simp [dfbPhaseDiag, Matrix.conjTranspose_apply]
+
+private theorem dfb_I_mul_mul_I (z : ℂ) : Complex.I * z * Complex.I = -z := by
+  rw [mul_right_comm, Complex.I_mul_I, neg_one_mul]
+
+private theorem dfb_I_mul_I_mul (z : ℂ) : Complex.I * (Complex.I * z) = -z := by
+  rw [← mul_assoc, Complex.I_mul_I, neg_one_mul]
+
+private theorem dfb_dynHopGate_eq_conj_dynExpGate (θ : ℝ) :
+    dfbDynHopGate θ = dfbPhaseDiag * dfbDynExpGate θ * dfbPhaseDiagᴴ := by
+  rw [dfb_dynExpGate_eq θ]
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_four]
+  fin_cases i <;> fin_cases j <;>
+    simp [dfbDynHopGate, dfbPhaseDiag, Matrix.conjTranspose_apply, dfb_I_mul_mul_I,
+      dfb_I_mul_I_mul]
+
+/-- Headline Theorem 5 (Genuine Matter-Gauge Entanglement vs Static-Background Product Control,
+    Bridged Directly to Theorem 1's `dfbHDyn`):
     1. The dynamical hopping gate `dfbDynHopGate θ` is strictly unitary (`U^H U = U U^H = 1`) for
        ALL `θ : ℝ`, and acting on the separable state `|0, 0⟩` produces
        `|ψ(θ)⟩ = cos(θ) |0, 0⟩ + sin(θ) |1, 1⟩`.
@@ -919,7 +1105,11 @@ def dfbKet00 : Fin 4 → ℂ :=
        (attaining maximal 2-qubit value `1/2` at `θ = π / 4`).
     3. Static-background negative control: ANY product evolution `(U_mat ⊗ I_link)` applied to ANY
        separable state `|φ_mat⟩ ⊗ |χ_link⟩` produces `|U_mat φ_mat⟩ ⊗ |χ_link⟩` with identically
-       vanishing Segre determinant `Segre = 0`. -/
+       vanishing Segre determinant `Segre = 0`.
+    4. **Direct Generator Bridge to Theorem 1 (`dfbHDyn`):**
+       The restricted `N_f = 1` block `K = (dfbHDyn 1).submatrix dfbSubIdx dfbSubIdx` is Hermitian
+       with `K^3 = K`, and `dfbDynHopGate θ = dfbPhaseDiag * (I + (cos θ - 1) K^2 - i sin θ K) * dfbPhaseDiag^H`
+       for unitary diagonal `dfbPhaseDiag = diag(1, 1, 1, i)` and ALL `θ : ℝ`. -/
 theorem thm_dfb_matter_gauge_entanglement_vs_static_control :
     (∀ θ : ℝ,
       (dfbDynHopGate θ)ᴴ * dfbDynHopGate θ = 1 ∧
@@ -937,7 +1127,12 @@ theorem thm_dfb_matter_gauge_entanglement_vs_static_control :
     (|Real.cos (Real.pi / 4) * Real.sin (Real.pi / 4)| = 1 / 2) ∧
     (∀ (U_mat : Matrix (Fin 2) (Fin 2) ℂ) (φ χ : Fin 2 → ℂ),
       dfbProductEvolve U_mat (dfbSeparable φ χ) = dfbSeparable (U_mat *ᵥ φ) χ ∧
-      dfbSegre (dfbProductEvolve U_mat (dfbSeparable φ χ)) = 0) := by
+      dfbSegre (dfbProductEvolve U_mat (dfbSeparable φ χ)) = 0) ∧
+    (dfbHDynSubᴴ = dfbHDynSub ∧
+     dfbHDynSub * dfbHDynSub * dfbHDynSub = dfbHDynSub ∧
+     dfbPhaseDiagᴴ * dfbPhaseDiag = 1 ∧
+     dfbPhaseDiag * dfbPhaseDiagᴴ = 1 ∧
+     ∀ θ : ℝ, dfbDynHopGate θ = dfbPhaseDiag * dfbDynExpGate θ * dfbPhaseDiagᴴ) := by
   have hTrigC : ∀ θ : ℝ,
       (Real.cos θ : ℂ) * (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * (Real.sin θ : ℂ) = 1 := by
     intro θ
@@ -961,31 +1156,40 @@ theorem thm_dfb_matter_gauge_entanglement_vs_static_control :
     have h2 : Real.sin (2 * θ) = 2 * (Real.cos θ * Real.sin θ) := by
       rw [Real.sin_two_mul]
       ring
-    rw [h2, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    rw [h2, abs_mul 2, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     ring
-  refine ⟨?_, fun θ => ⟨hSegreEq θ, hHalfSin θ⟩, ?_, ?_, ?_⟩
+  refine ⟨?_, fun θ => ⟨hSegreEq θ, hHalfSin θ⟩, ?_, ?_, ?_,
+    ⟨dfb_hdynSub_herm, dfb_hdynSub_cube, dfb_phaseDiag_unitary.1, dfb_phaseDiag_unitary.2,
+      dfb_dynHopGate_eq_conj_dynExpGate⟩⟩
   · intro θ
+    have hCosConj : (starRingEnd ℂ) (Complex.cos (θ : ℂ)) = Complex.cos (θ : ℂ) := by
+      rw [← Complex.ofReal_cos, Complex.conj_ofReal]
+    have hSinConj : (starRingEnd ℂ) (Complex.sin (θ : ℂ)) = Complex.sin (θ : ℂ) := by
+      rw [← Complex.ofReal_sin, Complex.conj_ofReal]
+    have hTrigComp : Complex.cos (θ : ℂ) * Complex.cos (θ : ℂ) +
+        Complex.sin (θ : ℂ) * Complex.sin (θ : ℂ) = 1 := by
+      rw [← Complex.ofReal_cos, ← Complex.ofReal_sin]
+      exact hTrigC θ
     refine ⟨?_, ?_, ?_⟩
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_four]
       fin_cases i <;> fin_cases j <;>
-        simp [dfbDynHopGate, Matrix.conjTranspose_apply, Complex.star_def]
-      · exact hTrigC θ
+        simp [dfbDynHopGate, Matrix.conjTranspose_apply, hCosConj, hSinConj]
+      · exact hTrigComp
       · ring
       · ring
-      · exact hTrigC θ
+      · rw [add_comm]; exact hTrigComp
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_four]
       fin_cases i <;> fin_cases j <;>
-        simp [dfbDynHopGate, Matrix.conjTranspose_apply, Complex.star_def]
-      · exact hTrigC θ
+        simp [dfbDynHopGate, Matrix.conjTranspose_apply, hCosConj, hSinConj]
+      · exact hTrigComp
       · ring
       · ring
-      · exact hTrigC θ
+      · rw [add_comm]; exact hTrigComp
     · intro m l
       fin_cases m <;> fin_cases l <;>
-        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, dfbDynHopGate, dfbKet00,
-          dfbEntangledState]
+        simp [Matrix.mulVec, dotProduct, dfbDynHopGate, dfbKet00, dfbEntangledState]
   · intro θ hSin2
     have hPos : 0 < |Real.cos θ * Real.sin θ| := by
       rw [hHalfSin θ]
@@ -1031,9 +1235,10 @@ noncomputable def dfbSu2Casimir (twoJ : ℕ) : ℝ :=
        unit modulus (`normSq = 49`), spatial decay `|r|^2 = 7/49 < 1`, and contact probability `6/7`.
     2. **Finite-Lattice Dynamical Quantum-Link Anchor:**
        Adding a dynamical link register restores exact local Gauss-law commutation
-       (`[H_dyn, G_0] = 0`, `[H_dyn, G_1] = 0`), strict dynamical meson binding below `2m`
-       (`¬ (H_meson - 2m I).PosSemidef`, certified lower bound `(H_meson - (2m - √2 t) I).PosDef`),
-       and avoided-crossing string breaking (`Δ_sb = 2 |V_sb| > 0` at `r_sb = 2m / σ`).
+       (`[H_dyn, G_0] = 0`, `[H_dyn, G_1] = 0`), confining flux-tube binding below `2m + σ` and
+       `2m` (`¬ (H_meson - 2m I).PosSemidef`) lifted strictly above the free `σ = 0` floor
+       (`(H_meson - (2m - √2 t) I).PosDef`), and avoided-crossing string breaking
+       (`Δ_sb = 2 |V_sb| > 0` at `r_sb = 2m / σ`).
     3. **Continuum 3+1D Non-Perturbative QCD Frontier (Tier C):**
        Bridged to `thm_bu_tier_c_spin1_and_bound_state_boundary`, NO finite-volume spectrum up to
        `R_max` can unconditionally certify an infinite-volume gap or rule out a gapless limit,

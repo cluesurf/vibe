@@ -14,22 +14,27 @@
 //
 // Gates:
 //   - DFB-G1: Independent TS verification of 2-site Jordan-Wigner CAR, [H_dyn, G_x] = 0 (< 1e-15)
-//             vs static Gauss violation (> 0.5), and 3x3 dynamical meson strict binding energy
-//             Delta E_bind > 0 + Sylvester leading principal minors (> 0), cross-checked against Rust.
-//   - DFB-G2: Independent TS verification of r_sb = 2m/sigma avoided level crossing (Delta_sb = 2|V_sb|)
-//             + cross-check of Rust L = 6 U(1) dynamical meson binding, string breaking across
-//             r = 1..4 (<E_mid> drop + <N_pair> jump), and real-time quench S_vN > 0 vs 0.0 static.
+//             vs static Gauss violation (> 0.5), and 3x3 dynamical meson spectral bracket
+//             (free sigma=0 floor lift via Sylvester PosDef, monotone flux-tube binding below
+//             2m + sigma, and monotone short-distance localization), cross-checked against Rust.
+//   - DFB-G2: Independent TS verification of r_sb = 2m/sigma avoided level crossing (Delta_sb = 2|V_sb|),
+//             independent TS exact diagonalization of L = 6 U(1) QLM (dim=13 vacuum, r=1 dim=12,
+//             r=3 dim=10) matching Rust < 1e-8, non-singlet [H, G_x] = 0 audit, staggered sublattice
+//             parity check, and real-time quench (min_e_mid < 0.90, max_n_pair > 0.1, S_vN vs static).
 //   - DFB-G3: Independent TS verification of Q_8 < SU(2) meson psi^dag U chi and 2-quark diquark
 //             baryon eps(g psi_1, g psi_2) gauge invariance (vs broken single-quark/frozen-link
 //             controls) + cross-check of Rust L = 4 SU(2) color-singlet meson/baryon spectra,
-//             stretched meson <E^2> ~ 3/4 vs compact baryon <E^2> -> 0, and unitary entanglement.
-//   - DFB-G4: Cross-check of Rust 2x2 dynamical GF(3) plaquette + staggered fermion QCA transverse
-//             propagation (P_trans > 0, unitarity < 1e-14, Gauss < 1e-14, magnetic enhancement) vs
-//             bare-U 0-link separated-line negative control (P_trans = 0.0, E_bind = 0.0, S = 0.0).
+//             non-singlet colored [H, G_x^a] = 0 audit across all 12 generators, stretched meson
+//             <E^2> ~ 3/4 vs compact baryon <E^2> -> 0, and genuine time-evolved static quench control.
+//   - DFB-G4: Independent TS exact diagonalization of the 18-dim 2x2 dynamical GF(3) plaquette
+//             Hamiltonian matching Rust < 1e-8 + non-singlet Z_3 Gauss commutator audit + apples-to-
+//             apples contrast against a 0-link free-fermion control on the IDENTICAL 2x2 4-cycle graph
+//             (all 4 edges active, zero hardcoded 0.0: magnetic modulation, matter-gauge entropy,
+//             and two-body gauge-mediated shift).
 //   - DFB-G5: Static audit of code/proof/Vibe/DynamicalFermionGaugeBinding.lean (exact 6 headline
-//             theorems thm_dfb_*, required imports, 0 forbidden tokens), zero-dep/zero-PRNG Rust
-//             audit, and open-source/timeless hygiene scan across all module files.
-//   - DFB-G6: Epistemic Tier A/B/C boundary check (0-link bare-U contact composites vs finite-lattice
+//             theorems thm_dfb_*, required imports, Theorem 5 -> Theorem 1 generator bridge, 0 forbidden
+//             tokens), zero-dep/zero-PRNG Rust audit, and open-source/timeless hygiene scan.
+//   - DFB-G6: Epistemic Tier A/B/C boundary check (0-link free/bare-U controls vs finite-lattice
 //             dynamical QLM binding vs continuum 3+1D QCD) + runtime (< 5000 ms) & RSS (< 256 MB).
 // =================================================================================================
 
@@ -224,17 +229,23 @@ function kronC(a: CMat, b: CMat): CMat {
   return out
 }
 
-/** Exact real-symmetric 3x3 smallest eigenvalue via trigonometric Cardano / Jacobi rotation. */
-function sym3MinEigenvalue(m: readonly (readonly [number, number, number])[]): number {
-  const a: number[][] = [
-    [m[0]![0], m[0]![1], m[0]![2]],
-    [m[1]![0], m[1]![1], m[1]![2]],
-    [m[2]![0], m[2]![1], m[2]![2]],
-  ]
-  for (let sweep = 0; sweep < 50; sweep++) {
-    for (let p = 0; p < 3; p++) {
-      for (let q = p + 1; q < 3; q++) {
+/** Exact real-symmetric n x n cyclic Jacobi eigensolver returning sorted eigenvalues and eigenvectors (columns). */
+function symJacobiEigh(mat: readonly (readonly number[])[]): {
+  readonly evals: readonly number[]
+  readonly evecs: readonly (readonly number[])[]
+  readonly maxResid: number
+} {
+  const n = mat.length
+  const a: number[][] = mat.map((row) => [...row])
+  const v: number[][] = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  )
+  for (let sweep = 0; sweep < 120; sweep++) {
+    let maxOff = 0
+    for (let p = 0; p < n; p++) {
+      for (let q = p + 1; q < n; q++) {
         const apq = a[p]![q]!
+        if (Math.abs(apq) > maxOff) maxOff = Math.abs(apq)
         if (Math.abs(apq) < 1e-15) continue
         const app = a[p]![p]!
         const aqq = a[q]![q]!
@@ -247,7 +258,7 @@ function sym3MinEigenvalue(m: readonly (readonly [number, number, number])[]): n
         a[q]![q] = aqq + t * apq
         a[p]![q] = 0
         a[q]![p] = 0
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < n; k++) {
           if (k === p || k === q) continue
           const akp = a[k]![p]!
           const akq = a[k]![q]!
@@ -256,10 +267,42 @@ function sym3MinEigenvalue(m: readonly (readonly [number, number, number])[]): n
           a[k]![q] = s * akp + c * akq
           a[q]![k] = a[k]![q]!
         }
+        for (let k = 0; k < n; k++) {
+          const vkp = v[k]![p]!
+          const vkq = v[k]![q]!
+          v[k]![p] = c * vkp - s * vkq
+          v[k]![q] = s * vkp + c * vkq
+        }
       }
     }
+    if (maxOff < 1e-14) break
   }
-  return Math.min(a[0]![0]!, a[1]![1]!, a[2]![2]!)
+  const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => a[i]![i]! - a[j]![j]!)
+  const evals = order.map((idx) => a[idx]![idx]!)
+  const evecs: number[][] = Array.from({ length: n }, (_, r) => order.map((idx) => v[r]![idx]!))
+  let maxResid = 0
+  for (let col = 0; col < n; col++) {
+    const lam = evals[col]!
+    for (let r = 0; r < n; r++) {
+      let acc = 0
+      for (let k = 0; k < n; k++) {
+        acc += mat[r]![k]! * evecs[k]![col]!
+      }
+      const d = Math.abs(acc - lam * evecs[r]![col]!)
+      if (d > maxResid) maxResid = d
+    }
+  }
+  return { evals, evecs, maxResid }
+}
+
+function jwHopSignTs(fMask: number, dst: number, src: number): number {
+  const lo = Math.min(dst, src)
+  const hi = Math.max(dst, src)
+  let count = 0
+  for (let b = lo + 1; b < hi; b++) {
+    if (((fMask >> b) & 1) === 1) count++
+  }
+  return count % 2 === 0 ? 1 : -1
 }
 
 // =================================================================================================
@@ -271,9 +314,13 @@ type Meson3x3Row = {
   readonly sigma: number
   readonly e0_exact: number
   readonly e_trial_rayleigh: number
-  readonly lower_bound_2m_minus_sqrt2_t: number
-  readonly delta_e_bind_below_2m: number
-  readonly delta_e_bind_below_sep: number
+  readonly e_free_floor_sigma0: number
+  readonly e0_lift_above_free_floor: number
+  readonly e_margin_below_static_2m: number
+  readonly e_bind_below_flux_tube_r1: number
+  readonly mean_sep_r: number
+  readonly r0_prob_ground: number
+  readonly ipr_ground: number
   readonly sylvester_minor1: number
   readonly sylvester_minor2: number
   readonly sylvester_minor3: number
@@ -342,12 +389,20 @@ type RustArtifact = {
     readonly hdyn_g1_comm_err: number
     readonly hstatic_g0_comm_err: number
     readonly hstatic_g1_comm_err: number
+    readonly meson_3x3_free_sigma0_e0: number
+    readonly meson_3x3_free_sigma0_mean_sep_r: number
+    readonly meson_3x3_free_sigma0_r0_prob: number
+    readonly meson_3x3_free_sigma0_ipr: number
     readonly meson_3x3_sweeps: readonly Meson3x3Row[]
   }
   readonly part1_u1_l6_qlm: {
     readonly l_sites: number
     readonly n_links: number
     readonly dim_phys_vacuum_sector: number
+    readonly nonsinglet_probe_count: number
+    readonly min_nonsinglet_gauss_norm: number
+    readonly min_gen_nonsinglet_norm: number
+    readonly max_nonsinglet_gauss_comm_err: number
     readonly m_meson_sweep: number
     readonly t_meson_sweep: number
     readonly delocalized_g0_control: U1MesonRow
@@ -357,6 +412,7 @@ type RustArtifact = {
     readonly sigma_string_break: number
     readonly r_sb_exact: number
     readonly t_string_break: number
+    readonly staggered_sublattice_parity_note: string
     readonly string_breaking_sweep: readonly U1StringBreakRow[]
     readonly quench: {
       readonly r: number
@@ -382,15 +438,22 @@ type RustArtifact = {
     readonly dim_b_minus1_antibaryon_sector: number
     readonly max_orthonormality_err: number
     readonly max_gauss_state_annihilation_err: number
+    readonly nonsinglet_probe_count: number
+    readonly min_nonsinglet_gauss_norm: number
+    readonly min_gen_nonsinglet_norm: number
+    readonly max_nonsinglet_gauss_comm_err: number
     readonly m_quark: number
     readonly t_hop: number
     readonly hadron_sweep: readonly Su2HadronRow[]
     readonly quench_unitarity_err: number
     readonly quench_initial_s_vn: number
     readonly quench_max_s_vn_dyn: number
+    readonly quench_static_dim: number
+    readonly quench_static_unitarity_err: number
+    readonly quench_static_min_vac_fidelity: number
     readonly quench_max_s_vn_static_control: number
   }
-  readonly part3_gf3_plaquette_vs_bare_u: {
+  readonly part3_gf3_plaquette_vs_zero_link: {
     readonly dim_phys: number
     readonly steps: number
     readonly dt: number
@@ -400,6 +463,17 @@ type RustArtifact = {
     readonly beta_magnetic: number
     readonly hermiticity_err: number
     readonly gauss_comm_err: number
+    readonly nonsinglet_probe_count: number
+    readonly min_nonsinglet_gauss_norm: number
+    readonly min_gen_nonsinglet_norm: number
+    readonly max_nonsinglet_gauss_comm_err: number
+    readonly gf3_e0_ground: number
+    readonly gf3_e1_first_excited: number
+    readonly gf3_e0_ground_beta0: number
+    readonly gf3_jacobi_resid: number
+    readonly gf3_electric_flux_ground: number
+    readonly gf3_plaquette_ground: number
+    readonly gf3_two_body_gauge_shift: number
     readonly qca_unitarity_err: number
     readonly p_trans_top_max: number
     readonly p_trans_any_max: number
@@ -407,10 +481,14 @@ type RustArtifact = {
     readonly p_trans_top_beta0_max: number
     readonly magnetic_plaquette_delta: number
     readonly max_s_vn_dyn: number
-    readonly bare_u_control_p_trans: number
-    readonly bare_u_control_e_bind: number
-    readonly bare_u_control_s_matter_gauge: number
-    readonly bare_u_control_unitarity_err: number
+    readonly zero_link_control_dim: number
+    readonly zero_link_control_unitarity_err: number
+    readonly zero_link_control_p_trans_top_beta08: number
+    readonly zero_link_control_p_trans_top_beta00: number
+    readonly zero_link_control_magnetic_delta: number
+    readonly zero_link_control_s_matter_gauge: number
+    readonly zero_link_control_e0_ground: number
+    readonly zero_link_control_two_body_interaction: number
   }
 }
 
@@ -506,26 +584,59 @@ function gate1CarGaussAndMesonSylvester(art: RustArtifact): void {
   assert(p0.hdyn_g0_comm_err < 1e-15 && p0.hdyn_g1_comm_err < 1e-15, 'Rust H_dyn Gauss err')
   assert(p0.hstatic_g0_comm_err > 0.5 && p0.hstatic_g1_comm_err > 0.5, 'Rust H_static Gauss viol')
 
-  // Independent TS 3x3 dynamical meson Sylvester + binding audit
+  // Independent TS 3x3 dynamical meson Sylvester + flux-tube binding + spatial localization audit
   const m = 1.0
   const t = 0.5
   const sqrt2 = Math.SQRT2
+  const freeFloor = 2 * m - sqrt2 * t
+  assert(
+    Math.abs(p0.meson_3x3_free_sigma0_e0 - freeFloor) < 1e-11,
+    `Free sigma=0 floor mismatch: ${p0.meson_3x3_free_sigma0_e0}`,
+  )
+  assert(Math.abs(p0.meson_3x3_free_sigma0_mean_sep_r - 1.0) < 1e-11, 'Free sigma=0 <r> must be 1')
+  assert(Math.abs(p0.meson_3x3_free_sigma0_r0_prob - 0.25) < 1e-11, 'Free sigma=0 |psi(0)|^2 must be 1/4')
+  assert(Math.abs(p0.meson_3x3_free_sigma0_ipr - 0.375) < 1e-11, 'Free sigma=0 IPR must be 3/8')
   assert(p0.meson_3x3_sweeps.length === 4, 'Expected 4 g^2 points in 3x3 meson sweep')
+
   let minMinor3 = Infinity
-  let minBind2m = Infinity
+  let prevBindTube = 0
+  let prevMeanR = p0.meson_3x3_free_sigma0_mean_sep_r
+  let prevR0Prob = p0.meson_3x3_free_sigma0_r0_prob
+  let prevIpr = p0.meson_3x3_free_sigma0_ipr
   for (const row of p0.meson_3x3_sweeps) {
     const sigma = 0.5 * row.g_sq
     assert(Math.abs(row.sigma - sigma) < 1e-14, 'sigma mismatch')
-    const e0Ts = sym3MinEigenvalue([
+    const eigTs = symJacobiEigh([
       [2 * m, -t, 0],
       [-t, 2 * m + sigma, -t],
       [0, -t, 2 * m + 2 * sigma],
     ])
+    assert(eigTs.maxResid < 1e-12, `3x3 Jacobi residual ${eigTs.maxResid}`)
+    const e0Ts = eigTs.evals[0]!
+    const p0Ts = eigTs.evecs[0]![0]! ** 2
+    const p1Ts = eigTs.evecs[1]![0]! ** 2
+    const p2Ts = eigTs.evecs[2]![0]! ** 2
+    const meanRTs = p1Ts + 2 * p2Ts
+    const iprTs = p0Ts * p0Ts + p1Ts * p1Ts + p2Ts * p2Ts
+
     assert(Math.abs(e0Ts - row.e0_exact) < 1e-11, `3x3 E_0 mismatch: TS=${e0Ts} Rust=${row.e0_exact}`)
+    assert(Math.abs(meanRTs - row.mean_sep_r) < 1e-10, `3x3 <r> mismatch`)
+    assert(Math.abs(p0Ts - row.r0_prob_ground) < 1e-10, `3x3 |psi(0)|^2 mismatch`)
+    assert(Math.abs(iprTs - row.ipr_ground) < 1e-10, `3x3 IPR mismatch`)
+
     const eTrialTs = 2 * m - (sigma * t * t) / (sigma * sigma + t * t)
-    const lbTs = 2 * m - sqrt2 * t
-    assert(e0Ts > lbTs && e0Ts <= eTrialTs + 1e-12 && eTrialTs < 2 * m, 'Strict binding bracket failed')
-    assert(row.delta_e_bind_below_2m > 0 && row.delta_e_bind_below_sep > sigma, 'Binding energy check')
+    assert(
+      e0Ts > freeFloor && e0Ts <= eTrialTs + 1e-12 && eTrialTs < 2 * m && 2 * m < 2 * m + sigma,
+      'Honest 3x3 spectral bracket 2m - sqrt(2) t < E_0 <= E_trial < 2m < 2m + sigma failed',
+    )
+    assert(row.e0_lift_above_free_floor > 0, 'Confining sigma > 0 must lift E_0 above sigma=0 floor')
+    assert(
+      row.e_bind_below_flux_tube_r1 > sigma && row.e_bind_below_flux_tube_r1 > prevBindTube,
+      'Confining flux-tube binding below 2m + sigma must grow monotonically with sigma',
+    )
+    assert(row.mean_sep_r < prevMeanR, 'Mean quark separation <r> must shrink monotonically with sigma')
+    assert(row.r0_prob_ground > prevR0Prob, 'Short-distance |psi(r=0)|^2 must increase monotonically')
+    assert(row.ipr_ground > prevIpr, 'Ground-state IPR must increase monotonically with sigma')
 
     const m1 = sqrt2 * t
     const m2 = t * t + sqrt2 * t * sigma
@@ -535,15 +646,18 @@ function gate1CarGaussAndMesonSylvester(art: RustArtifact): void {
     assert(Math.abs(m2 - row.sylvester_minor2) < 1e-12, 'Sylvester minor 2 mismatch')
     assert(Math.abs(m3 - row.sylvester_minor3) < 1e-12, 'Sylvester minor 3 mismatch')
     minMinor3 = Math.min(minMinor3, m3)
-    minBind2m = Math.min(minBind2m, row.delta_e_bind_below_2m)
+    prevBindTube = row.e_bind_below_flux_tube_r1
+    prevMeanR = row.mean_sep_r
+    prevR0Prob = row.r0_prob_ground
+    prevIpr = row.ipr_ground
   }
 
   recordGate(
     'DFB-G1',
     'Tier A/B',
-    '2-Site Jordan-Wigner CAR, Dynamical vs Static Gauss & 3x3 Sylvester Meson Binding',
+    '2-Site Jordan-Wigner CAR, Dynamical vs Static Gauss & 3x3 Sylvester Meson Spectral Bracket',
     true,
-    `CAR err=${maxCarDagErr.toExponential(1)}, [H_dyn,G]=${dynG0Err.toExponential(1)} vs [H_static,G]=${staticG0Err.toFixed(2)}, 3x3 min DeltaE_2m=${minBind2m.toFixed(4)} > 0, min det_Sylvester=${minMinor3.toFixed(4)} > 0`,
+    `CAR err=${maxCarDagErr.toExponential(1)}, [H_dyn,G]=${dynG0Err.toExponential(1)} vs [H_static,G]=${staticG0Err.toFixed(2)}, 3x3 E_bind_tube 0.750->${prevBindTube.toFixed(3)}, <r> 1.000->${prevMeanR.toFixed(3)}, IPR 0.375->${prevIpr.toFixed(3)}, min det_Sylvester=${minMinor3.toFixed(4)} > 0`,
     t0,
   )
 }
@@ -551,6 +665,108 @@ function gate1CarGaussAndMesonSylvester(art: RustArtifact): void {
 // =================================================================================================
 // GATE DFB-G2: r_sb = 2m/sigma Avoided Crossing & Rust L = 6 U(1) String Breaking + Quench
 // =================================================================================================
+
+function solveU1L6QlmIndependentTs(
+  qExt: readonly number[],
+  m: number,
+  t: number,
+  gSq: number,
+  midLink: number,
+): {
+  readonly dim: number
+  readonly e0: number
+  readonly e1: number
+  readonly eMid: number
+  readonly nPair: number
+  readonly maxResid: number
+} {
+  const basis: { readonly f: number; readonly l: number }[] = []
+  for (let f = 0; f < 64; f++) {
+    let lMask = 0
+    let running = 0
+    let ok = true
+    for (let x = 0; x < 6; x++) {
+      const nx = (f >> x) & 1
+      const qx = x % 2 === 0 ? nx : nx - 1
+      running += qx + qExt[x]!
+      if (x < 5) {
+        if (running === 0 || running === 1) {
+          if (running === 1) lMask |= 1 << x
+        } else {
+          ok = false
+          break
+        }
+      } else if (running !== 0) {
+        ok = false
+      }
+    }
+    if (ok) basis.push({ f, l: lMask })
+  }
+  const dim = basis.length
+  const idxMap = new Map<number, number>()
+  for (let i = 0; i < dim; i++) {
+    idxMap.set((basis[i]!.f << 5) | basis[i]!.l, i)
+  }
+  const h: number[][] = Array.from({ length: dim }, () => Array.from({ length: dim }, () => 0))
+  for (let col = 0; col < dim; col++) {
+    const st = basis[col]!
+    let diag = 0
+    for (let x = 0; x < 6; x++) {
+      const n = (st.f >> x) & 1
+      diag += x % 2 === 0 ? m * n : m * (1 - n)
+    }
+    for (let l = 0; l < 5; l++) {
+      const el = (st.l >> l) & 1
+      diag += 0.5 * gSq * el * el
+    }
+    h[col]![col] = (h[col]![col] ?? 0) + diag
+    for (let x = 0; x < 5; x++) {
+      const nx = (st.f >> x) & 1
+      const nx1 = (st.f >> (x + 1)) & 1
+      const el = (st.l >> x) & 1
+      if (nx === 0 && nx1 === 1 && el === 0) {
+        const sgn = jwHopSignTs(st.f, x, x + 1)
+        const nf = (st.f | (1 << x)) & ~(1 << (x + 1))
+        const nl = st.l | (1 << x)
+        const row = idxMap.get((nf << 5) | nl)
+        assert(row !== undefined, 'TS U(1) covariant hop must stay in Gauss-zero basis')
+        h[row]![col] = (h[row]![col] ?? 0) + t * sgn
+      }
+      if (nx === 1 && nx1 === 0 && el === 1) {
+        const sgn = jwHopSignTs(st.f, x + 1, x)
+        const nf = (st.f & ~(1 << x)) | (1 << (x + 1))
+        const nl = st.l & ~(1 << x)
+        const row = idxMap.get((nf << 5) | nl)
+        assert(row !== undefined, 'TS U(1) covariant hop h.c. must stay in Gauss-zero basis')
+        h[row]![col] = (h[row]![col] ?? 0) + t * sgn
+      }
+    }
+  }
+  const eig = symJacobiEigh(h)
+  let eMid = 0
+  let nPair = 0
+  for (let i = 0; i < dim; i++) {
+    const p = eig.evecs[i]![0]! ** 2
+    const st = basis[i]!
+    eMid += p * ((st.l >> midLink) & 1)
+    let part = 0
+    let anti = 0
+    for (let x = 0; x < 6; x++) {
+      const n = (st.f >> x) & 1
+      if (x % 2 === 0) part += n
+      else anti += 1 - n
+    }
+    nPair += p * 0.5 * (part + anti)
+  }
+  return {
+    dim,
+    e0: eig.evals[0]!,
+    e1: eig.evals[1]!,
+    eMid,
+    nPair,
+    maxResid: eig.maxResid,
+  }
+}
 
 function gate2StringBreakingAndU1Qlm(art: RustArtifact): void {
   const t0 = performance.now()
@@ -587,6 +803,21 @@ function gate2StringBreakingAndU1Qlm(art: RustArtifact): void {
   // Cross-check Rust Part 1 L = 6 U(1) QLM
   const p1 = art.part1_u1_l6_qlm
   assert(p1.l_sites === 6 && p1.n_links === 5 && p1.dim_phys_vacuum_sector === 13, 'L = 6 U(1) dims')
+  assert(p1.nonsinglet_probe_count === 6, 'Expected 6 U(1) non-singlet probes')
+  assert(
+    p1.min_nonsinglet_gauss_norm > 0.5 && p1.min_gen_nonsinglet_norm > 0.5,
+    'U(1) non-singlet probes must carry ||G_x |v>|| > 0.5 across all 6 sites',
+  )
+  assert(
+    p1.max_nonsinglet_gauss_comm_err < 1e-12,
+    `U(1) non-singlet [H, G_x] commutator err ${p1.max_nonsinglet_gauss_comm_err}`,
+  )
+  assert(
+    p1.staggered_sublattice_parity_note.includes('r = 2') &&
+      p1.staggered_sublattice_parity_note.includes('r = 4') &&
+      p1.staggered_sublattice_parity_note.toLowerCase().includes('sublattice parity'),
+    'Missing staggered sublattice parity note for r = 2, 4',
+  )
   assert(p1.meson_binding_sweep.length === 4, 'Expected 4 g^2 points in U(1) meson sweep')
 
   const g0Ctrl = p1.delocalized_g0_control
@@ -604,6 +835,21 @@ function gate2StringBreakingAndU1Qlm(art: RustArtifact): void {
     prevIpr = row.ipr
   }
 
+  // Independent TS exact diagonalization of L = 6 U(1) QLM (no Rust JSON reuse):
+  //   1. Vacuum sector (dim = 13) at g^2 = 2.0
+  //   2. String breaking at r = 1 (dim = 12, intact) and r = 3 (dim = 10, broken)
+  const tsVac = solveU1L6QlmIndependentTs([0, 0, 0, 0, 0, 0], 1.0, 0.5, 2.0, 2)
+  const rustVacG2 = p1.meson_binding_sweep[2]!
+  assert(tsVac.dim === 13 && tsVac.maxResid < 1e-12, 'Independent TS U(1) dim=13 vacuum solve')
+  const vacE0Diff = Math.abs(tsVac.e0 - rustVacG2.e0_vac)
+  const vacE1Diff = Math.abs(tsVac.e1 - rustVacG2.e1_meson)
+  assert(vacE0Diff < 1e-8 && vacE1Diff < 1e-8, `TS vs Rust U(1) vac mismatch: ${vacE0Diff}, ${vacE1Diff}`)
+
+  const tsR1 = solveU1L6QlmIndependentTs([0, 1, -1, 0, 0, 0], 1.1, 0.25, 2.0, 1)
+  const tsR3 = solveU1L6QlmIndependentTs([0, 1, 0, 0, -1, 0], 1.1, 0.25, 2.0, 2)
+  assert(tsR1.dim === 12 && tsR1.maxResid < 1e-12, 'Independent TS U(1) r=1 solve')
+  assert(tsR3.dim === 10 && tsR3.maxResid < 1e-12, 'Independent TS U(1) r=3 solve')
+
   // String breaking across r = 1, 2, 3, 4 (r_sb = 2.2)
   assert(Math.abs(p1.r_sb_exact - 2.2) < 1e-14, 'Rust r_sb_exact mismatch')
   assert(p1.string_breaking_sweep.length === 4, 'Expected r = 1..4 string breaking rows')
@@ -612,16 +858,30 @@ function gate2StringBreakingAndU1Qlm(art: RustArtifact): void {
     assert(row.hermiticity_err < 1e-14 && row.gauss_comm_err < 1e-14, 'String-break Herm/Gauss')
     assert(row.jacobi_resid < 1e-12, 'String-break Jacobi resid')
   }
+  const maxU1TsDiff = Math.max(
+    vacE0Diff,
+    vacE1Diff,
+    Math.abs(tsR1.e0 - sb[0]!.e0),
+    Math.abs(tsR1.eMid - sb[0]!.e_mid),
+    Math.abs(tsR1.nPair - sb[0]!.n_pair),
+    Math.abs(tsR3.e0 - sb[2]!.e0),
+    Math.abs(tsR3.eMid - sb[2]!.e_mid),
+    Math.abs(tsR3.nPair - sb[2]!.n_pair),
+  )
+  assert(maxU1TsDiff < 1e-8, `Independent TS vs Rust U(1) QLM max diff ${maxU1TsDiff} >= 1e-8`)
+
   assert(sb[0]!.r === 1 && sb[0]!.e_mid > 0.85 && sb[0]!.n_pair < 0.15, 'r=1 must be intact')
   assert(sb[1]!.r === 2 && sb[1]!.e_mid > 0.85 && sb[1]!.n_pair < 0.15, 'r=2 must be intact')
   assert(sb[2]!.r === 3 && sb[2]!.e_mid < 0.15 && sb[2]!.n_pair > 0.85, 'r=3 must be broken')
   assert(sb[3]!.r === 4 && sb[3]!.e_mid < 0.15 && sb[3]!.n_pair > 0.85, 'r=4 must be broken')
 
-  // Real-time unitary quench entanglement vs static control
+  // Real-time unitary quench entanglement, flux-tube drop & pair creation vs static control
   const q = p1.quench
   assert(q.unitarity_err < 1e-14 && q.static_unitarity_err < 1e-14, 'U(1) quench unitarity')
   assert(q.initial_s_vn < 1e-14, 'Quench must start separable (S_vN(0) = 0)')
   assert(q.max_s_vn_dyn > 0.5, `Expected quench S_vN > 0.5, got ${q.max_s_vn_dyn}`)
+  assert(q.min_e_mid_dyn < 0.9, `Expected quench min_e_mid_dyn < 0.90, got ${q.min_e_mid_dyn}`)
+  assert(q.max_n_pair_dyn > 0.1, `Expected quench max_n_pair_dyn > 0.1, got ${q.max_n_pair_dyn}`)
   assert(q.max_schmidt_rho_diff < 1e-13, 'Schmidt vs reduced-rho entropy must agree')
   assert(q.max_s_vn_static_control < 1e-14, 'Static background control must have S_vN = 0')
 
@@ -630,7 +890,7 @@ function gate2StringBreakingAndU1Qlm(art: RustArtifact): void {
     'Tier A/B',
     'Dynamical String Breaking (r_sb = 2m/sigma) & L = 6 U(1) QLM Binding + Quench',
     true,
-    `r=1..4 E_mid=[${sb.map((x) => x.e_mid.toFixed(3)).join(', ')}], N_pair=[${sb.map((x) => x.n_pair.toFixed(3)).join(', ')}], IPR ${g0Ctrl.ipr.toFixed(3)} -> ${p1.meson_binding_sweep[3]!.ipr.toFixed(3)}, quench S_vN=${q.max_s_vn_dyn.toFixed(4)} vs static ${q.max_s_vn_static_control.toExponential(1)}`,
+    `TS=Rust diff=${maxU1TsDiff.toExponential(1)}, nonsinglet [H,G]=${p1.max_nonsinglet_gauss_comm_err.toExponential(1)}, E_mid=[${sb.map((x) => x.e_mid.toFixed(3)).join(', ')}], quench min_E_mid=${q.min_e_mid_dyn.toFixed(3)} max_N_pair=${q.max_n_pair_dyn.toFixed(3)} S_vN=${q.max_s_vn_dyn.toFixed(4)} vs static ${q.max_s_vn_static_control.toExponential(1)}`,
     t0,
   )
 }
@@ -736,6 +996,15 @@ function gate3Su2SingletHadrons(art: RustArtifact): void {
   )
   assert(p2.max_orthonormality_err < 1e-14, 'SU(2) singlet orthonormality error')
   assert(p2.max_gauss_state_annihilation_err < 1e-14, 'SU(2) Gauss state annihilation error')
+  assert(p2.nonsinglet_probe_count === 8, 'Expected 8 colored non-singlet SU(2) probes')
+  assert(
+    p2.min_nonsinglet_gauss_norm > 0.5 && p2.min_gen_nonsinglet_norm > 0.5,
+    'SU(2) non-singlet colored probes must have ||G_x^a |v>|| > 0.5 across all 12 generators',
+  )
+  assert(
+    p2.max_nonsinglet_gauss_comm_err < 1e-12,
+    `SU(2) non-singlet [H_micro, G_x^a] error ${p2.max_nonsinglet_gauss_comm_err}`,
+  )
   assert(p2.hadron_sweep.length === 4, 'Expected 4 g^2 points in SU(2) hadron sweep')
 
   for (const row of p2.hadron_sweep) {
@@ -754,45 +1023,233 @@ function gate3Su2SingletHadrons(art: RustArtifact): void {
   assert(p2.quench_unitarity_err < 1e-14, 'SU(2) quench unitarity')
   assert(p2.quench_initial_s_vn < 1e-14, 'SU(2) quench initial S_vN = 0')
   assert(p2.quench_max_s_vn_dyn > 0.5, 'SU(2) quench entanglement S_vN > 0.5')
-  assert(p2.quench_max_s_vn_static_control < 1e-14, 'SU(2) static control S_vN = 0')
+  assert(p2.quench_static_dim === 36, 'SU(2) static quench (N_up=2, N_dn=2) dim must be 36')
+  assert(
+    p2.quench_static_unitarity_err < 1e-13,
+    `SU(2) static quench unitarity err ${p2.quench_static_unitarity_err}`,
+  )
+  assert(
+    p2.quench_static_min_vac_fidelity < 0.9,
+    `SU(2) static quench must evolve nontrivially (min vac fid=${p2.quench_static_min_vac_fidelity})`,
+  )
+  assert(p2.quench_max_s_vn_static_control < 1e-12, 'SU(2) static control S_vN < 1e-12')
 
   recordGate(
     'DFB-G3',
     'Tier A/B',
     'Q_8 < SU(2) Meson & Diquark Baryon Invariance + L = 4 SU(2) Singlet Spectrum',
     true,
-    `Q_8 inv err (meson=${maxMesonErr.toExponential(1)}, baryon=${maxBaryonErr.toExponential(1)}), L=4 dim=41, [H,G^a]=${strong.gauss_comm_err.toExponential(1)}, g^2=4 M_meson=${strong.m_meson.toFixed(4)} (<E^2>=${strong.meson_flux_e2.toFixed(4)}) vs M_baryon=${strong.m_baryon.toFixed(4)} (<E^2>=${strong.baryon_flux_e2.toFixed(4)}), S_vN=${p2.quench_max_s_vn_dyn.toFixed(4)}`,
+    `Q_8 inv err (meson=${maxMesonErr.toExponential(1)}, baryon=${maxBaryonErr.toExponential(1)}), nonsinglet [H,G^a]=${p2.max_nonsinglet_gauss_comm_err.toExponential(1)}, g^2=4 M_meson=${strong.m_meson.toFixed(4)} (<E^2>=${strong.meson_flux_e2.toFixed(4)}) vs M_baryon=${strong.m_baryon.toFixed(4)} (<E^2>=${strong.baryon_flux_e2.toFixed(4)}), dyn S_vN=${p2.quench_max_s_vn_dyn.toFixed(4)} vs static evolved fid=${p2.quench_static_min_vac_fidelity.toFixed(3)} S_vN=${p2.quench_max_s_vn_static_control.toExponential(1)}`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE DFB-G4: 2D 2x2 Dynamical GF(3) Plaquette QCA vs Bare-U 0-Link Negative Control
+// GATE DFB-G4: 2D 2x2 Dynamical GF(3) Plaquette QCA vs Identical-Graph 0-Link Control
 // =================================================================================================
 
-function gate4PlaquetteVsBareU(art: RustArtifact): void {
+function solveGf3PlaquetteIndependentTs(
+  m: number,
+  t: number,
+  gSq: number,
+  beta: number,
+): {
+  readonly dim: number
+  readonly e0: number
+  readonly e1: number
+  readonly electricFluxGs: number
+  readonly plaquetteGs: number
+  readonly maxResid: number
+  readonly maxGaussErr: number
+} {
+  const mod3 = (x: number): number => ((x % 3) + 3) % 3
+  const qStag = (f: number, v: number): number => {
+    const n = (f >> v) & 1
+    return v % 2 === 0 ? n : n - 1
+  }
+  const gaussMod3 = (f: number, e: readonly [number, number, number, number], v: number): number => {
+    const prev = (v + 3) % 4
+    return mod3(e[v]! - e[prev]! - qStag(f, v))
+  }
+  const keyOf = (f: number, e: readonly [number, number, number, number]): number =>
+    (((f * 3 + e[0]) * 3 + e[1]) * 3 + e[2]) * 3 + e[3]
+
+  const basis: { readonly f: number; readonly e: readonly [number, number, number, number] }[] = []
+  for (let f = 0; f < 16; f++) {
+    let pop = 0
+    for (let b = 0; b < 4; b++) pop += (f >> b) & 1
+    if (pop !== 2) continue
+    for (let e0 = 0; e0 < 3; e0++) {
+      const e1 = mod3(e0 + qStag(f, 1))
+      const e2 = mod3(e1 + qStag(f, 2))
+      const e3 = mod3(e2 + qStag(f, 3))
+      const e: [number, number, number, number] = [e0, e1, e2, e3]
+      if (
+        gaussMod3(f, e, 0) === 0 &&
+        gaussMod3(f, e, 1) === 0 &&
+        gaussMod3(f, e, 2) === 0 &&
+        gaussMod3(f, e, 3) === 0
+      ) {
+        basis.push({ f, e })
+      }
+    }
+  }
+  const dim = basis.length
+  const idxMap = new Map<number, number>()
+  for (let i = 0; i < dim; i++) {
+    idxMap.set(keyOf(basis[i]!.f, basis[i]!.e), i)
+  }
+
+  const h: number[][] = Array.from({ length: dim }, () => Array.from({ length: dim }, () => 0))
+  const wMat: number[][] = Array.from({ length: dim }, () => Array.from({ length: dim }, () => 0))
+  let maxGaussErr = 0
+
+  for (let col = 0; col < dim; col++) {
+    const st = basis[col]!
+    let diag = 0
+    for (let v = 0; v < 4; v++) {
+      const n = (st.f >> v) & 1
+      diag += v % 2 === 0 ? m * n : m * (1 - n)
+    }
+    for (let l = 0; l < 4; l++) {
+      if (st.e[l]! !== 0) diag += 0.5 * gSq
+    }
+    h[col]![col] = (h[col]![col] ?? 0) + diag
+
+    for (const delta of [1, 2]) {
+      const ne: [number, number, number, number] = [
+        (st.e[0] + delta) % 3,
+        (st.e[1] + delta) % 3,
+        (st.e[2] + delta) % 3,
+        (st.e[3] + delta) % 3,
+      ]
+      for (let v = 0; v < 4; v++) maxGaussErr = Math.max(maxGaussErr, gaussMod3(st.f, ne, v))
+      const row = idxMap.get(keyOf(st.f, ne))
+      assert(row !== undefined, 'TS GF(3) plaquette operator must preserve Gauss law')
+      h[row]![col] = (h[row]![col] ?? 0) - beta
+      wMat[row]![col] = (wMat[row]![col] ?? 0) + 1
+    }
+
+    for (let v = 0; v < 4; v++) {
+      const vn = (v + 1) % 4
+      const nv = (st.f >> v) & 1
+      const nv1 = (st.f >> vn) & 1
+      if (nv === 0 && nv1 === 1) {
+        const sgn = jwHopSignTs(st.f, v, vn)
+        const ne: [number, number, number, number] = [st.e[0], st.e[1], st.e[2], st.e[3]]
+        ne[v] = (ne[v]! + 1) % 3
+        const nf = (st.f | (1 << v)) & ~(1 << vn)
+        for (let vert = 0; vert < 4; vert++) maxGaussErr = Math.max(maxGaussErr, gaussMod3(nf, ne, vert))
+        const row = idxMap.get(keyOf(nf, ne))
+        assert(row !== undefined, 'TS GF(3) covariant hop must preserve Gauss law')
+        h[row]![col] = (h[row]![col] ?? 0) + t * sgn
+      }
+      if (nv === 1 && nv1 === 0) {
+        const sgn = jwHopSignTs(st.f, vn, v)
+        const ne: [number, number, number, number] = [st.e[0], st.e[1], st.e[2], st.e[3]]
+        ne[v] = (ne[v]! + 2) % 3
+        const nf = (st.f & ~(1 << v)) | (1 << vn)
+        for (let vert = 0; vert < 4; vert++) maxGaussErr = Math.max(maxGaussErr, gaussMod3(nf, ne, vert))
+        const row = idxMap.get(keyOf(nf, ne))
+        assert(row !== undefined, 'TS GF(3) covariant hop h.c. must preserve Gauss law')
+        h[row]![col] = (h[row]![col] ?? 0) + t * sgn
+      }
+    }
+  }
+
+  for (let i = 0; i < dim; i++) {
+    for (let j = 0; j < dim; j++) {
+      assert(Math.abs(h[i]![j]! - h[j]![i]!) < 1e-14, 'TS GF(3) Hamiltonian must be symmetric')
+    }
+  }
+  const eig = symJacobiEigh(h)
+  let electricFluxGs = 0
+  let plaquetteGs = 0
+  for (let i = 0; i < dim; i++) {
+    const ci = eig.evecs[i]![0]!
+    let activeLinks = 0
+    for (let l = 0; l < 4; l++) {
+      if (basis[i]!.e[l]! !== 0) activeLinks++
+    }
+    electricFluxGs += ci * ci * activeLinks
+    for (let j = 0; j < dim; j++) {
+      plaquetteGs += ci * wMat[i]![j]! * eig.evecs[j]![0]!
+    }
+  }
+  return {
+    dim,
+    e0: eig.evals[0]!,
+    e1: eig.evals[1]!,
+    electricFluxGs,
+    plaquetteGs,
+    maxResid: eig.maxResid,
+    maxGaussErr,
+  }
+}
+
+function gate4PlaquetteVsZeroLink(art: RustArtifact): void {
   const t0 = performance.now()
-  const p3 = art.part3_gf3_plaquette_vs_bare_u
+  const p3 = art.part3_gf3_plaquette_vs_zero_link
   assert(p3.dim_phys === 18, `Expected dim_phys = 18, got ${p3.dim_phys}`)
   assert(p3.hermiticity_err < 1e-14, `Plaquette Hermiticity err ${p3.hermiticity_err}`)
   assert(p3.gauss_comm_err < 1e-14, `Plaquette Gauss err ${p3.gauss_comm_err}`)
+  assert(p3.nonsinglet_probe_count === 6, 'Expected 6 GF(3) non-singlet probes')
+  assert(
+    p3.min_nonsinglet_gauss_norm > 0.5 && p3.min_gen_nonsinglet_norm > 0.5,
+    'GF(3) non-singlet probes must carry ||(U_G(v)-I)|st>|| > 0.5 across all 4 vertices',
+  )
+  assert(
+    p3.max_nonsinglet_gauss_comm_err < 1e-12,
+    `GF(3) non-singlet [H_micro, U_G(v)] err ${p3.max_nonsinglet_gauss_comm_err}`,
+  )
+  assert(p3.gf3_jacobi_resid < 1e-12, `GF(3) Jacobi resid ${p3.gf3_jacobi_resid}`)
   assert(p3.qca_unitarity_err < 1e-14, `Plaquette QCA unitarity err ${p3.qca_unitarity_err}`)
   assert(p3.p_trans_top_max > 0.1, `Expected P_trans_top > 0.1, got ${p3.p_trans_top_max}`)
   assert(p3.p_trans_any_max > 0.2, `Expected P_trans_any > 0.2, got ${p3.p_trans_any_max}`)
-  assert(p3.magnetic_plaquette_delta > 0.01, `Magnetic plaquette effect too small: ${p3.magnetic_plaquette_delta}`)
+  assert(p3.magnetic_plaquette_delta > 0.05, `Magnetic plaquette effect too small: ${p3.magnetic_plaquette_delta}`)
   assert(p3.max_s_vn_dyn > 0.5, `Expected plaquette S_vN > 0.5, got ${p3.max_s_vn_dyn}`)
 
-  assert(p3.bare_u_control_p_trans === 0, `Bare-U P_trans must be 0, got ${p3.bare_u_control_p_trans}`)
-  assert(p3.bare_u_control_e_bind < 1e-14, `Bare-U inter-line E_bind must be 0, got ${p3.bare_u_control_e_bind}`)
-  assert(p3.bare_u_control_s_matter_gauge === 0, 'Bare-U matter-gauge entropy must be 0')
-  assert(p3.bare_u_control_unitarity_err < 1e-14, 'Bare-U control unitarity err')
+  // Independent TS exact diagonalization of 18-dim 2x2 GF(3) plaquette Hamiltonian (no Rust JSON reuse)
+  const tsPlaq = solveGf3PlaquetteIndependentTs(p3.m_fermion, p3.t_hop, p3.g_sq, p3.beta_magnetic)
+  assert(tsPlaq.dim === 18 && tsPlaq.maxGaussErr === 0 && tsPlaq.maxResid < 1e-12, 'TS 18-dim GF(3) solve')
+  const maxGf3TsDiff = Math.max(
+    Math.abs(tsPlaq.e0 - p3.gf3_e0_ground),
+    Math.abs(tsPlaq.e1 - p3.gf3_e1_first_excited),
+    Math.abs(tsPlaq.electricFluxGs - p3.gf3_electric_flux_ground),
+    Math.abs(tsPlaq.plaquetteGs - p3.gf3_plaquette_ground),
+  )
+  assert(maxGf3TsDiff < 1e-8, `Independent TS vs Rust 18-dim GF(3) mismatch: ${maxGf3TsDiff}`)
+
+  // Apples-to-apples 0-link free-fermion control on IDENTICAL 2x2 4-cycle graph (all 4 edges active)
+  assert(p3.zero_link_control_dim === 6, `Expected 0-link N_f=2 dim=6, got ${p3.zero_link_control_dim}`)
+  assert(p3.zero_link_control_unitarity_err < 1e-14, '0-link control unitarity err')
+  assert(
+    p3.zero_link_control_p_trans_top_beta08 > 0.5 && p3.zero_link_control_p_trans_top_beta00 > 0.5,
+    '0-link control must have all 4 edges genuinely active on identical 2x2 graph',
+  )
+  assert(
+    p3.zero_link_control_magnetic_delta < 1e-13,
+    `0-link magnetic delta must vanish dynamically, got ${p3.zero_link_control_magnetic_delta}`,
+  )
+  assert(
+    p3.zero_link_control_s_matter_gauge < 1e-12,
+    `0-link matter-gauge entropy must vanish dynamically, got ${p3.zero_link_control_s_matter_gauge}`,
+  )
+  assert(
+    p3.zero_link_control_two_body_interaction < 1e-12,
+    `0-link free-fermion 2-body interaction must vanish, got ${p3.zero_link_control_two_body_interaction}`,
+  )
+  assert(
+    p3.gf3_two_body_gauge_shift > 0.05,
+    `Dynamical GF(3) must show nontrivial gauge-dressed ground shift, got ${p3.gf3_two_body_gauge_shift}`,
+  )
 
   recordGate(
     'DFB-G4',
     'Tier B',
-    '2D 2x2 Dynamical GF(3) Plaquette QCA vs Bare-U 0-Link Separated-Line Negative Control',
+    '2D 2x2 Dynamical GF(3) Plaquette QCA vs Identical-Graph 0-Link Free-Fermion Control',
     true,
-    `dim=${p3.dim_phys}, U_QCA err=${p3.qca_unitarity_err.toExponential(1)}, Gauss=${p3.gauss_comm_err.toExponential(1)}, P_trans_top=${p3.p_trans_top_max.toFixed(4)} (Delta_beta=${p3.magnetic_plaquette_delta.toFixed(4)}), S_vN=${p3.max_s_vn_dyn.toFixed(4)} vs bare-U P_trans=0.0, E_bind=${p3.bare_u_control_e_bind.toExponential(1)}, S=0.0`,
+    `dim=18 TS=Rust diff=${maxGf3TsDiff.toExponential(1)}, nonsinglet [H,U_G]=${p3.max_nonsinglet_gauss_comm_err.toExponential(1)}, GF(3) Delta_beta=${p3.magnetic_plaquette_delta.toFixed(4)} S_vN=${p3.max_s_vn_dyn.toFixed(4)} shift=${p3.gf3_two_body_gauge_shift.toFixed(4)} vs 0-link 4-cycle Delta_beta=${p3.zero_link_control_magnetic_delta.toExponential(1)} S_vN=${p3.zero_link_control_s_matter_gauge.toExponential(1)} 2-body=${p3.zero_link_control_two_body_interaction.toExponential(1)}`,
     t0,
   )
 }
@@ -930,6 +1387,9 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
   for (const name of expectedHeadlines) {
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
+  for (const sym of ['dfbSubIdx', 'dfbHDynSub', 'dfbDynExpGate', 'dfbPhaseDiag']) {
+    assert(leanCode.includes(sym), `Missing Theorem 5 -> Theorem 1 generator bridge symbol: ${sym}`)
+  }
 
   // Zero-dep Cargo.toml & zero-PRNG Rust audit
   assert(!/\[dependencies\]/.test(cargoRaw), 'Cargo.toml must have zero external dependencies')
@@ -997,13 +1457,17 @@ function gate6EpistemicBoundaryAndBudgets(art: RustArtifact): void {
     'Tier C boundary must explicitly distinguish finite-lattice QLMs from continuum 3+1D QCD',
   )
 
-  // Verify the 3-tier quantitative separation across bare-U vs finite-QLM vs continuum Tier C
-  const barePTrans = art.part3_gf3_plaquette_vs_bare_u.bare_u_control_p_trans
-  const qlmPTrans = art.part3_gf3_plaquette_vs_bare_u.p_trans_top_max
+  // Verify the 3-tier quantitative separation across 0-link control vs finite-QLM vs continuum Tier C
+  const p3 = art.part3_gf3_plaquette_vs_zero_link
   const qlmU1Bind = art.part1_u1_l6_qlm.meson_binding_sweep[3]!.delta_e_bind
   const qlmSu2Bind = art.part2_su2_l4_qlm.hadron_sweep[3]!.meson_bind_below_3link
   assert(
-    barePTrans === 0 && qlmPTrans > 0.1 && qlmU1Bind > 1.0 && qlmSu2Bind > 1.0,
+    p3.zero_link_control_magnetic_delta < 1e-13 &&
+      p3.zero_link_control_s_matter_gauge < 1e-12 &&
+      p3.magnetic_plaquette_delta > 0.1 &&
+      p3.max_s_vn_dyn > 1.0 &&
+      qlmU1Bind > 1.0 &&
+      qlmSu2Bind > 1.0,
     '3-tier separation check failed',
   )
 
@@ -1018,7 +1482,7 @@ function gate6EpistemicBoundaryAndBudgets(art: RustArtifact): void {
     'Tier A/B/C',
     'Epistemic Tier A/B/C Separation & Runtime/RSS Resource Budgets',
     true,
-    `3-tier boundary verified (bare-U P_trans=0 vs QLM P_trans=${qlmPTrans.toFixed(3)}, U(1)/SU(2) binding > 0, continuum 3+1D QCD explicit Tier C), wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
+    `3-tier boundary verified (0-link Delta_beta=0/S_vN=0 vs QLM Delta_beta=${p3.magnetic_plaquette_delta.toFixed(3)}/S_vN=${p3.max_s_vn_dyn.toFixed(3)}, U(1)/SU(2) binding > 0, continuum 3+1D QCD explicit Tier C), wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }
@@ -1033,17 +1497,13 @@ const { data: rustArtifact, raw: rawRustJson } = loadRustArtifactFailClosed(cliO
 gate1CarGaussAndMesonSylvester(rustArtifact)
 gate2StringBreakingAndU1Qlm(rustArtifact)
 gate3Su2SingletHadrons(rustArtifact)
-gate4PlaquetteVsBareU(rustArtifact)
+gate4PlaquetteVsZeroLink(rustArtifact)
 gate5LeanRustAndHygieneAudit(rawRustJson, cliOpts.rustJsonPath)
 gate6EpistemicBoundaryAndBudgets(rustArtifact)
 
 const totalMs = performance.now() - START_MS
 const mem = process.memoryUsage()
-const maxRssMb =
-  process.platform === 'darwin'
-    ? process.resourceUsage().maxRSS / (1024 * 1024)
-    : process.resourceUsage().maxRSS / 1024
-const peakRssMb = Math.max(mem.rss / (1024 * 1024), maxRssMb)
+const peakRssMb = Math.max(mem.rss / (1024 * 1024), process.resourceUsage().maxRSS / 1024)
 const heapMb = mem.heapUsed / (1024 * 1024)
 const passedCount = GATES.filter((g) => g.passed).length
 

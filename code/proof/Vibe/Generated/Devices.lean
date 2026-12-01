@@ -10,7 +10,7 @@ SHA-256: c56cadfe531864f4aa1a882be4385d55c3559084c976f70783714a71fe3dcd8a
 Source: code/intelligence/solver/develop/develop-router.ts
 SHA-256: edd2b16f00f9d2b2008c5040546c314ca37813cb411dd05e65895f4cee29343e
 Source: test/experiment/intelligence/develop.ts
-SHA-256: 99b17b33f6dae1ac0bec4816917405ca7dddf2ee45573d375f98c2347ed96dfd
+SHA-256: f077b1ac5c0bcb97ab100e4323ad66945da859f3f63bf4b70ee2f68a8555a6b7
 
 Exports id.ABC.id's table, wordIndex on the six words, and the identity census of level 7 (D3):
 windows of width 2 and 3 on backgrounds -1, 0, +1 at both parities, every input pair,

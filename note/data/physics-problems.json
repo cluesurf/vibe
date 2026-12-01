@@ -476,15 +476,18 @@
           "Vibe.DynamicalQECAndGaugeClosure",
           "Vibe.DynSMGAndQCD",
           "Vibe.DynamicalQuantumLinkQCA",
-          "Vibe.MeasurementCollapseAndSphaleronBaryogenesis"
+          "Vibe.MeasurementCollapseAndSphaleronBaryogenesis",
+          "Vibe.DynamicalGauge3D4DSU3",
+          "Vibe.DynamicalFermionGaugeBinding"
         ],
         "verified_results": [
           "Machine-checked no-go theorem on 0-link bare U: all 216 line-tone-role parities (Z_2^{216}) are conserved at arbitrary finite density and M_pair freezes identically for occupancy k >= 3.",
           "Octahedral GF(3) discrete gauge exterior calculus + 6-vertex background-field QCA U_oct(A), plus 2+1 flavor D_4 lattice QCD HMC.",
           "4x4 Chandrasekharan-Wiese SU(2)_L x SU(2)_R rishon algebra and P_swap intertwining, faithful Q_8 < 2T plus closed S^2 octahedron non-Abelian Bianchi identity (0.0 vs open-7 2.828), minimal 4-state Abelian U(1) backreaction kernel proving [G, U_static] != 0 vs [G, U_hop] = 0, and full non-Abelian SU(2) 20d/125d/21d singlet dynamical quantum-link QCA (leak = 8.88e-16).",
-          "Genuine 2D 2-plaquette non-Abelian Q_8 < SU(2) ladder gauge invariance and Stokes merging (broken shared-rung negative control destroys both plaquettes) plus 64-dim maximal-tree dynamical QCA (unitarity err 2.77e-15, exact Gauss commutation 0.0, vacuum magnetic oscillation, and inter-plaquette entanglement S = 0.6126 bits vs decoupled control 1.86e-14)."
+          "Genuine 2D 2-plaquette non-Abelian Q_8 < SU(2) ladder gauge invariance and Stokes merging (broken shared-rung negative control destroys both plaquettes) plus 64-dim maximal-tree dynamical QCA (unitarity err 2.77e-15, exact Gauss commutation 0.0, vacuum magnetic oscillation, and inter-plaquette entanglement S = 0.6126 bits vs decoupled control 1.86e-14).",
+          "3D closed-cube Q_8 < SU(2) path-ordered non-Abelian Bianchi identity (0.0 vs broken 2.0), 3D tetrahedron K_4 Q_8 512d QCA, 3D cube Q_3 (32d) and 4D 5-cell K_5 (140d, 4-valent intertwiners) SU(2) spin-network dynamical QCAs with S_5 symmetry (< 1.6e-15) and multi-face entanglement (2.1846 vs 0.0 decoupled), plus exact su(3) Gell-Mann algebra (C_2 = 4/3), 9x9 rishon links, baryon/meson color singlets, and 729d native Z[omega] Delta(27) < SU(3) 2-plaquette QCA (S_max = 1.6937 vs 0.0 decoupled)."
         ],
-        "scope_boundary": "The unmodified 0-link bare rule provably cannot host propagating single-particle transverse gauge bosons; 1D and 2D dynamical non-Abelian quantum-link QCAs resolve matter-gauge backreaction and magnetic plaquette entanglement on explicit link-bearing extensions rather than on 0-link bare U."
+        "scope_boundary": "The unmodified 0-link bare rule provably cannot host propagating single-particle transverse gauge bosons; 1D, 2D, 3D, and 4D finite-complex SU(2) and Delta(27) < SU(3) dynamical quantum-link QCAs resolve local Gauss invariance, Bianchi identities, and magnetic plaquette entanglement on explicit link-bearing extensions while continuum L^2(SU(3)) 4D Yang-Mills scaling remains open."
       },
       "why_it_is_hard": "Our own Lean 4 proof (thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction) proves strict impossibility on unmodified 0-link bare U, forcing link degrees of freedom into the minimal dynamical rule.",
       "external_sources": [
@@ -509,14 +512,16 @@
           "Vibe.LorentzPoincare",
           "Vibe.LorentzBoost",
           "Vibe.CanonicalUVRule",
-          "Vibe.RelativisticDiracAndBoundaryQEC"
+          "Vibe.RelativisticDiracAndBoundaryQEC",
+          "Vibe.CurvedHoneycombDiracWalk"
         ],
         "verified_results": [
           "Exact 4th-order D_4 Symanzik isotropy canceling O(k^2) anisotropy, all 10 Poincare commutators closing on the Symanzik slice, and 4D Euclidean W(F_4) canceling dim-4 and dim-6 Lorentz-violating tensors.",
           "Explicit proof that discrete-beat foliation retains an irreducible |k_CP| Lorentz-violating tensor.",
-          "Genuine 1-hop local 24x24 and 48x48 D_4 coined Grover-shift quantum walk (D_4^* periodic < 3.1e-15, closing the 46.4x speed gap), exact group velocity xi_2 = 1/8 and xi_4^{aniso} = 1/72, and Planck 2018 flat LambdaCDM Jacob-Piran cosmological timing bounds clearing Fermi-LAT and LHAASO (dt_2 = 2.09e-14 s, dt_4 = 5.88e-45 s)."
+          "Genuine 1-hop local 24x24 and 48x48 D_4 coined Grover-shift quantum walk (D_4^* periodic < 3.1e-15, closing the 46.4x speed gap), exact group velocity xi_2 = 1/8 and xi_4^{aniso} = 1/72, and Planck 2018 flat LambdaCDM Jacob-Piran cosmological timing bounds clearing Fermi-LAT and LHAASO (dt_2 = 2.09e-14 s, dt_4 = 5.88e-45 s).",
+          "Curved {3,4,3,4} Spin(4,1) Z[sqrt(2)] single-hop boost (cosh eta_0 = 3, sinh eta_0 = 2 sqrt(2)), Spin(4) edge-connection curved Dirac walk on exact B_2 (481 docks) and closed 512-vertex quotient Q_512 (unitarity <= 8.9e-14, Spin(4) covariance 3.5e-16 vs untwisted 1.304, 96 origin C_4 holonomies with defect 0.5 vs flat 0.0, Lichnerowicz scalar gap vs gapless Dirac zero mode), and O(kappa^2) curved-to-flat convergence sweep (log-log slope 2.00, c_eff(1/32) = 0.999939)."
         ],
-        "scope_boundary": "Coined D_4 Dirac walks close the speed gap and tree-level quadratic dispersion clears Fermi-LAT/LHAASO, while all-loop interacting QFT radiative suppression of dim-4 Lorentz violation remains open."
+        "scope_boundary": "Coined flat D_4 and curved {3,4,3,4} spin-connection Dirac walks close the speed gap and recover c = 1 at O(kappa^2) in the macroscopic R_H/a >> 1 hierarchy, while bare 1-cell curvature eta_0 = arccosh(3) > 1.7 and all-loop interacting QFT radiative suppression of dim-4 Lorentz violation remain open."
       },
       "why_it_is_hard": "Gamma-ray burst timing from Fermi-LAT (GRB 090510) and LHAASO 2024 (GRB 221009A up to 18 TeV) push linear quantum-gravity dispersion scales past E_QG,1 > 10 M_Pl, and Collins et al. (2004) showed that loop corrections in naive discrete-spacetime theories generically generate O(1) dim-4 Lorentz violation unless protected by an exact symmetry.",
       "external_sources": [
@@ -573,14 +578,16 @@
         "lean_modules": [
           "Vibe.BellVacuumAtomic",
           "Vibe.BornWaveguideHardwareClosure",
-          "Vibe.DynamicalQuantumLinkQCA"
+          "Vibe.DynamicalQuantumLinkQCA",
+          "Vibe.DynamicalFermionGaugeBinding"
         ],
         "verified_results": [
           "Parametric port-scattering waveguides clear Eberhard (2/3) and Garg-Mermin thresholds and achieve unconditioned S = 2.8284 across 12 hops.",
           "Explicit negative control proving bare U alone scatters into 24 ports (eta = 1/16, S < 2).",
-          "100d microscopic SU(2) 2-link branching suppression (p_branch: 1.0 -> 0.00566 at g^2 = 100), exact 2x2 Rodrigues unitary group law and Rabi bound, and an effective pre-existing 1D flux-tube detuning channel (sigma = (g^2 / 2) C_2, L = 8, sigma/J = 20 -> S_uncond = 2.4239)."
+          "100d microscopic SU(2) 2-link branching suppression (p_branch: 1.0 -> 0.00566 at g^2 = 100), exact 2x2 Rodrigues unitary group law and Rabi bound, and an effective pre-existing 1D flux-tube detuning channel (sigma = (g^2 / 2) C_2, L = 8, sigma/J = 20 -> S_uncond = 2.4239).",
+          "Dynamical fermion-gauge binding beyond static backgrounds: Jordan-Wigner CAR and [H_dyn, G_x] = 0 vs static Gauss violation, Mathlib Sylvester Matrix.PosDef strict meson binding and exact r_sb = 2m/sigma dynamical string breaking (L = 6 U(1) <E_mid> drop 0.964 -> 0.007 with pair jump 0.05 -> 1.01, L = 4 SU(2) color-singlet meson and diquark baryon spectra across 41d singlet sector with 12-generator Gauss = 0, and 2x2 GF(3) plaquette transverse meson transfer P_trans = 0.665 vs 0.0 bare-U 0-link control)."
         ],
-        "scope_boundary": "Parametric waveguides and effective pre-existing 1D flux-tube detuning channels demonstrate confinement mechanisms on link-bearing extensions; self-assembled unconditioned Bell transport from unmodified 0-link bare U remains open."
+        "scope_boundary": "Parametric waveguides and finite-lattice dynamical quantum-link extensions demonstrate confinement, string breaking, and gauge-mediated binding on link-bearing extensions; self-assembled unconditioned Bell transport from unmodified 0-link bare U remains open."
       },
       "why_it_is_hard": "In a 24-neighbor 4D honeycomb, free excitations spread across 24 directions per dock unless confined by an emergent channel or dynamical gauge interaction.",
       "external_sources": [

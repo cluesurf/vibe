@@ -5,6 +5,7 @@ import Vibe.Compute.Boundary
 import Vibe.MultiBodyPersistence3434
 import Vibe.FockBeat
 import Vibe.QualiaIndependence
+import Vibe.Base.RealAnalysis
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -102,48 +103,6 @@ namespace Multiscale
 
 /-! ## Elementary Shared Helpers -/
 
-private theorem ms_sum_range_telescope (f : ℕ → ℝ) (K : ℕ) :
-    (∑ k ∈ Finset.range K, (f (k + 1) - f k)) = f K - f 0 := by
-  induction K with
-  | zero =>
-    rw [Finset.sum_range_zero]
-    ring
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih]
-    ring
-
-private theorem ms_sum_range_const (c : ℝ) (T : ℕ) :
-    (∑ _t ∈ Finset.range T, c) = (T : ℝ) * c := by
-  induction T with
-  | zero =>
-    rw [Finset.sum_range_zero, Nat.cast_zero, zero_mul]
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih, Nat.cast_succ]
-    ring
-
-private theorem ms_log_pow (x : ℝ) (hx : 0 < x) (n : ℕ) :
-    Real.log (x ^ n) = (n : ℝ) * Real.log x := by
-  induction n with
-  | zero =>
-    rw [pow_zero, Real.log_one, Nat.cast_zero, zero_mul]
-  | succ m ih =>
-    rw [pow_succ, Real.log_mul (ne_of_gt (pow_pos hx m)) (ne_of_gt hx), ih, Nat.cast_succ]
-    ring
-
-private theorem ms_exp_le_exp {a b : ℝ} (h : a ≤ b) : Real.exp a ≤ Real.exp b := by
-  rcases lt_or_eq_of_le h with hlt | rfl
-  · exact le_of_lt (Real.exp_lt_exp.mpr hlt)
-  · exact le_refl _
-
-private theorem ms_exp_pow (a : ℝ) (n : ℕ) : Real.exp a ^ n = Real.exp ((n : ℝ) * a) := by
-  induction n with
-  | zero =>
-    rw [pow_zero, Nat.cast_zero, zero_mul, Real.exp_zero]
-  | succ m ih =>
-    rw [pow_succ, ih, ← Real.exp_add, Nat.cast_succ]
-    congr 1
-    ring
-
 private theorem ms_nat_cast_pow (b : ℕ) : ∀ k : ℕ, ((b ^ k : ℕ) : ℝ) = (b : ℝ) ^ k
   | 0 => by rw [Nat.pow_zero, pow_zero, Nat.cast_one]
   | k + 1 => by rw [Nat.pow_succ, pow_succ, Nat.cast_mul, ms_nat_cast_pow b k]
@@ -169,92 +128,11 @@ private theorem ms_mod_mul_mod (a n c : ℕ) : (a % (n * c)) % n = a % n := by
           (Nat.add_mul_mod_self_left (a % (n * c)) n (c * (a / (n * c)))).symm
     _ = a % n := by rw [hEq]
 
-private theorem ms_pow_le_one {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) : ∀ t : ℕ, a ^ t ≤ 1
-  | 0 => le_of_eq (pow_zero a)
-  | m + 1 => by
-    rw [pow_succ]
-    have ih := ms_pow_le_one ha0 ha1 m
-    have hStep : a ^ m * a ≤ a ^ m * 1 := mul_le_mul_of_nonneg_left ha1 (pow_nonneg ha0 m)
-    rw [mul_one] at hStep
-    exact le_trans hStep ih
-
-private theorem ms_sum_range_pow_le_nat {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (T : ℕ) :
-    (∑ t ∈ Finset.range T, a ^ t) ≤ (T : ℝ) := by
-  calc (∑ t ∈ Finset.range T, a ^ t)
-      ≤ ∑ _t ∈ Finset.range T, (1 : ℝ) := Finset.sum_le_sum fun t _ => ms_pow_le_one ha0 ha1 t
-    _ = (T : ℝ) * 1 := ms_sum_range_const 1 T
-    _ = (T : ℝ) := mul_one (T : ℝ)
-
-private theorem ms_geom_sum_step (s : ℝ) (m : ℕ) :
-    1 + s * (∑ t ∈ Finset.range m, s ^ t) = ∑ t ∈ Finset.range (m + 1), s ^ t := by
-  induction m with
-  | zero =>
-    rw [Finset.sum_range_zero, Finset.sum_range_succ, Finset.sum_range_zero, pow_zero]
-    ring
-  | succ k ih =>
-    calc 1 + s * (∑ t ∈ Finset.range (k + 1), s ^ t)
-        = 1 + s * ((∑ t ∈ Finset.range k, s ^ t) + s ^ k) := by rw [Finset.sum_range_succ]
-      _ = (1 + s * (∑ t ∈ Finset.range k, s ^ t)) + s * s ^ k := by ring
-      _ = (∑ t ∈ Finset.range (k + 1), s ^ t) + s ^ (k + 1) := by rw [ih, pow_succ]; ring
-      _ = ∑ t ∈ Finset.range (k + 2), s ^ t :=
-          (Finset.sum_range_succ (fun t => s ^ t) (k + 1)).symm
-
-private theorem ms_le_pow_nat (b : ℕ) (hb : 2 ≤ b) : ∀ n : ℕ, n < b ^ n := by
+private theorem ms_lt_two_pow : ∀ n : ℕ, n < 2 ^ n := by
   intro n
   induction n with
-  | zero =>
-    rw [Nat.pow_zero]
-    omega
-  | succ k ih =>
-    rw [Nat.pow_succ]
-    have hPos : 1 ≤ b ^ k := Nat.one_le_pow k b (by omega)
-    have h2 : 2 * b ^ k ≤ b ^ k * b := by
-      rw [Nat.mul_comm (b ^ k) b]
-      exact Nat.mul_le_mul_right (b ^ k) hb
-    omega
-
-private theorem ms_exists_log_radius_aux (b : ℕ) (hb : 2 ≤ b) (N : ℝ) (hN : 1 ≤ N) :
-    ∀ k : ℕ, N ≤ (b : ℝ) ^ k →
-      ∃ R : ℕ, R ≤ k ∧ N ≤ (b : ℝ) ^ R ∧ (R : ℝ) ≤ Real.log N / Real.log (b : ℝ) + 1 := by
-  have hbGt1 : (1 : ℝ) < (b : ℝ) := by exact_mod_cast (by omega : 1 < b)
-  have hbPos : (0 : ℝ) < (b : ℝ) := by linarith
-  have hLogBPos : 0 < Real.log (b : ℝ) := Real.log_pos hbGt1
-  intro k
-  induction k with
-  | zero =>
-    intro hLe
-    refine ⟨0, le_refl 0, hLe, ?_⟩
-    have h01 : (0 : ℝ) < 1 := by norm_num
-    have hLogN : 0 ≤ Real.log N := by
-      rw [← Real.log_one]
-      exact Real.log_le_log h01 hN
-    have hDivNn : 0 ≤ Real.log N / Real.log (b : ℝ) := div_nonneg hLogN (le_of_lt hLogBPos)
-    rw [Nat.cast_zero]
-    linarith
-  | succ m ih =>
-    intro hLe
-    rcases le_or_gt N ((b : ℝ) ^ m) with hSmall | hBig
-    · obtain ⟨R, hRm, hNR, hLogR⟩ := ih hSmall
-      exact ⟨R, Nat.le_succ_of_le hRm, hNR, hLogR⟩
-    · refine ⟨m + 1, le_refl (m + 1), hLe, ?_⟩
-      have hPowPos : 0 < (b : ℝ) ^ m := pow_pos hbPos m
-      have hLogLe : Real.log ((b : ℝ) ^ m) ≤ Real.log N :=
-        Real.log_le_log hPowPos (le_of_lt hBig)
-      rw [ms_log_pow (b : ℝ) hbPos m] at hLogLe
-      have hmLe : (m : ℝ) ≤ Real.log N / Real.log (b : ℝ) :=
-        (le_div_iff₀ hLogBPos).mpr hLogLe
-      rw [Nat.cast_succ]
-      linarith
-
-private theorem ms_exists_log_radius (b : ℕ) (hb : 2 ≤ b) (N : ℝ) (hN : 1 ≤ N) :
-    ∃ R : ℕ, N ≤ (b : ℝ) ^ R ∧ (R : ℝ) ≤ Real.log N / Real.log (b : ℝ) + 1 := by
-  obtain ⟨k, hk⟩ := exists_nat_gt N
-  have hKlt : k < b ^ k := ms_le_pow_nat b hb k
-  have hKltR : (k : ℝ) < ((b ^ k : ℕ) : ℝ) := by exact_mod_cast hKlt
-  rw [ms_nat_cast_pow] at hKltR
-  have hNLe : N ≤ (b : ℝ) ^ k := le_of_lt (lt_trans hk hKltR)
-  obtain ⟨R, _, hNR, hLogR⟩ := ms_exists_log_radius_aux b hb N hN k hNLe
-  exact ⟨R, hNR, hLogR⟩
+  | zero => rw [Nat.pow_zero]; omega
+  | succ k ih => rw [Nat.pow_succ]; omega
 
 
 /-! ## Section 1: Multiscale RG Tower Error Composition, Temporal Accumulation & Dyadic Closure -/
@@ -390,7 +268,7 @@ private theorem rgTower_temporal_error_bound (RGT : RGTower) (K : ℕ) :
           = (1 + RGT.stepLip K * (∑ t ∈ Finset.range m, (RGT.stepLip K) ^ t)) * RGT.cumDefect K := by
               ring
         _ = (∑ t ∈ Finset.range (m + 1), (RGT.stepLip K) ^ t) * RGT.cumDefect K := by
-              rw [ms_geom_sum_step (RGT.stepLip K) m]
+              rw [Vibe.Base.RealAnalysis.geom_sum_step (RGT.stepLip K) m]
     linarith
 
 private theorem rgTower_temporal_nonexpansive (RGT : RGTower) (K : ℕ)
@@ -399,7 +277,7 @@ private theorem rgTower_temporal_nonexpansive (RGT : RGTower) (K : ℕ)
       ((RGT.step K)^[T] (RGT.composeProj K x)) ≤
     (T : ℝ) * RGT.cumDefect K := by
   have h1 := rgTower_temporal_error_bound RGT K T x
-  have h2 := ms_sum_range_pow_le_nat (RGT.stepLip_nonneg K) hStepLip T
+  have h2 := Vibe.Base.RealAnalysis.sum_range_pow_le_nat (RGT.stepLip_nonneg K) hStepLip T
   have h3 : (∑ t ∈ Finset.range T, (RGT.stepLip K) ^ t) * RGT.cumDefect K ≤
       (T : ℝ) * RGT.cumDefect K :=
     mul_le_mul_of_nonneg_right h2 (rgTower_cumDefect_nonneg RGT K)
@@ -1085,7 +963,7 @@ private theorem ceMat4_effEntropy :
   have h34Ne : (3 / 4 : ℝ) ≠ 0 := by norm_num
   have h4Eq : (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
   have hLog4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-    rw [h4Eq, ms_log_pow 2 h2Pos 2, Nat.cast_ofNat]
+    rw [h4Eq, Vibe.Base.RealAnalysis.log_pow 2 h2Pos 2, Nat.cast_ofNat]
   have hLog14 : Real.log (1 / 4 : ℝ) = -(2 * Real.log 2) := by
     rw [one_div, Real.log_inv, hLog4]
   have hLog34 : Real.log (3 / 4 : ℝ) = Real.log 3 - 2 * Real.log 2 := by
@@ -1157,7 +1035,7 @@ private theorem ceMat4_cp_vals :
   have hCast4 : ((4 : ℕ) : ℝ) = 4 := by norm_num
   have h4Eq : (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
   have hLog4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-    rw [h4Eq, ms_log_pow 2 h2Pos 2, Nat.cast_ofNat]
+    rw [h4Eq, Vibe.Base.RealAnalysis.log_pow 2 h2Pos 2, Nat.cast_ofNat]
   have h38 : (3 / 4 : ℝ) * (2 : ℝ)⁻¹ = 3 / 8 := by norm_num
   have hSpec : specNorm ceMat4 = 1 - (3 / 8 : ℝ) * (Real.log 3 / Real.log 2) := by
     unfold specNorm
@@ -1298,8 +1176,8 @@ theorem thm_ms_causal_emergence_and_downward_compatibilism :
     have hNumNe : (3 : ℝ) ^ 21 ≠ 0 := ne_of_gt (pow_pos h3Pos 21)
     have hDenNe : (2 : ℝ) ^ 32 ≠ 0 := ne_of_gt (pow_pos h2Pos 32)
     have hRatio : Real.log ((3 : ℝ) ^ 21 / (2 : ℝ) ^ 32) = 21 * Real.log 3 - 32 * Real.log 2 := by
-      rw [Real.log_div hNumNe hDenNe, ms_log_pow 3 h3Pos 21, ms_log_pow 2 h2Pos 32,
-          Nat.cast_ofNat, Nat.cast_ofNat]
+      rw [Real.log_div hNumNe hDenNe, Vibe.Base.RealAnalysis.log_pow 3 h3Pos 21,
+          Vibe.Base.RealAnalysis.log_pow 2 h2Pos 32, Nat.cast_ofNat, Nat.cast_ofNat]
     rw [ceMat3_ei, ceMat4_ei, hRatio]
     ring
   have hMesoPos : 0 < effectiveInfo ceMat3 - effectiveInfo ceMat4 := by
@@ -1315,7 +1193,8 @@ theorem thm_ms_causal_emergence_and_downward_compatibilism :
     have h27 : (27 : ℝ) = (3 : ℝ) ^ 3 := by norm_num
     have hRatio : Real.log (32 / 27 : ℝ) = 5 * Real.log 2 - 3 * Real.log 3 := by
       rw [Real.log_div h32Ne h27Ne, h32, h27,
-          ms_log_pow 2 h2Pos 5, ms_log_pow 3 h3Pos 3, Nat.cast_ofNat, Nat.cast_ofNat]
+          Vibe.Base.RealAnalysis.log_pow 2 h2Pos 5, Vibe.Base.RealAnalysis.log_pow 3 h3Pos 3,
+          Nat.cast_ofNat, Nat.cast_ofNat]
     rw [ceMat2_ei, ceMat3_ei, hRatio]
     ring
   have hMacroPos : 0 < effectiveInfo ceMat2 - effectiveInfo ceMat3 := by
@@ -1329,7 +1208,8 @@ theorem thm_ms_causal_emergence_and_downward_compatibilism :
     have h27 : (27 : ℝ) = (3 : ℝ) ^ 3 := by norm_num
     have h16 : (16 : ℝ) = (2 : ℝ) ^ 4 := by norm_num
     rw [Real.log_div h27Ne h16Ne, h27, h16,
-        ms_log_pow 3 h3Pos 3, ms_log_pow 2 h2Pos 4, Nat.cast_ofNat, Nat.cast_ofNat]
+        Vibe.Base.RealAnalysis.log_pow 3 h3Pos 3, Vibe.Base.RealAnalysis.log_pow 2 h2Pos 4,
+        Nat.cast_ofNat, Nat.cast_ofNat]
   have hTotEq : effectiveInfo ceMat2 - effectiveInfo ceMat4 =
       (1 / 4 : ℝ) * Real.log (27 / 16 : ℝ) := by
     rw [ceMat2_ei, ceMat4_ei, hLog2716]
@@ -1385,7 +1265,7 @@ theorem thm_ms_causal_emergence_and_downward_compatibilism :
     rw [hCPTotEq]
     exact mul_pos hC38 (div_pos hLog3Pos hLog2Pos)
   refine ⟨fun _ => ⟨rfl, by unfold effectiveInfo channelDeterminism channelDegeneracy; ring, rfl⟩,
-    ⟨ms_sum_range_telescope, ?_⟩,
+    ⟨Vibe.Base.RealAnalysis.sum_range_telescope, ?_⟩,
     ⟨fun M π hM hS => coarseChannel_isRowStochastic M hM π hS,
      fun f g π hS hL => coarseChannel_det_of_lumpable f g π hS hL⟩,
     ⟨hBij, by decide,
@@ -1401,7 +1281,7 @@ theorem thm_ms_causal_emergence_and_downward_compatibilism :
         ∑ k ∈ Finset.range K, ((det (k + 1) + spec (k + 1)) - (det k + spec k)) :=
     Finset.sum_congr rfl fun _ _ => by ring
   rw [hRew]
-  exact ms_sum_range_telescope (fun k => det k + spec k) K
+  exact Vibe.Base.RealAnalysis.sum_range_telescope (fun k => det k + spec k) K
 
 
 /-! ## Section 3: Hammersley-Clifford Markov Blanket (`I(I; E | B) = 0`) & Derived Landauer Export -/
@@ -1559,7 +1439,7 @@ private theorem ms_cycle_exterior_entropy_eq {V : Type} [DecidableEq V]
   have h3Pos : (0 : ℝ) < 3 := by norm_num
   refine ⟨hExp, ?_⟩
   unfold cycleExteriorEntropy
-  rw [hExp, ms_nat_cast_pow, Nat.cast_ofNat, ms_log_pow 3 h3Pos k]
+  rw [hExp, ms_nat_cast_pow, Nat.cast_ofNat, Vibe.Base.RealAnalysis.log_pow 3 h3Pos k]
 
 private theorem ms_tcycle_landauer_export {V : Type} [DecidableEq V]
     (B : Set V) (T : ℕ)
@@ -1594,7 +1474,7 @@ private theorem ms_tcycle_landauer_export {V : Type} [DecidableEq V]
     intro δ hδ
     rw [hSum]
     have hSumK : (T : ℝ) * (δ : ℝ) ≤ ∑ t ∈ Finset.range T, (k t : ℝ) := by
-      rw [← ms_sum_range_const (δ : ℝ) T]
+      rw [← Vibe.Base.RealAnalysis.sum_range_const (δ : ℝ) T]
       refine Finset.sum_le_sum fun t ht => ?_
       exact_mod_cast hδ t (Finset.mem_range.mp ht)
     exact mul_le_mul_of_nonneg_right hSumK (le_of_lt hLog3Pos)
@@ -1633,7 +1513,7 @@ private theorem ms_tcycle_bath_capacity_export (n T : ℕ)
     have hLeR : ((3 ^ (k t) : ℕ) : ℝ) ≤ (m t : ℝ) := by exact_mod_cast hLe
     have hLogLe : Real.log ((3 ^ (k t) : ℕ) : ℝ) ≤ Real.log (m t : ℝ) :=
       Real.log_le_log hPowPosR hLeR
-    rw [ms_nat_cast_pow, Nat.cast_ofNat, ms_log_pow 3 h3Pos (k t)] at hLogLe
+    rw [ms_nat_cast_pow, Nat.cast_ofNat, Vibe.Base.RealAnalysis.log_pow 3 h3Pos (k t)] at hLogLe
     exact ⟨hLe, hLogLe⟩
   have hSumLe : (∑ t ∈ Finset.range T, (k t : ℝ)) * Real.log 3 ≤
       ∑ t ∈ Finset.range T, Real.log (m t : ℝ) := by
@@ -2029,7 +1909,7 @@ private theorem ms_pow18_le_ballCapacity (R : ℕ) : 18 ^ R ≤ ballCapacity R :
 private theorem realNthRoot_pow_eq (x : ℝ) (hx : 0 < x) (d : ℕ) (hd : 1 ≤ d) :
     realNthRoot x d ^ d = x := by
   unfold realNthRoot
-  rw [ms_exp_pow]
+  rw [Vibe.Base.RealAnalysis.exp_pow]
   have hdPos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
   have hdNe : (d : ℝ) ≠ 0 := ne_of_gt hdPos
   have hCancel : (d : ℝ) * (Real.log x / (d : ℝ)) = Real.log x :=
@@ -2059,7 +1939,7 @@ private theorem cube_le_pow9_of_pos : ∀ R : ℕ, 1 ≤ R → (R + 1) ^ 3 ≤ 9
 private theorem nat_cubic_crossover (C R : ℕ) (hR : C + 1 ≤ R) :
     C * (R + 1) ^ 3 < 18 ^ R := by
   have hCube : (R + 1) ^ 3 ≤ 9 ^ R := cube_le_pow9_of_pos R (by omega)
-  have hPow2 : R < 2 ^ R := ms_le_pow_nat 2 (by decide) R
+  have hPow2 : R < 2 ^ R := ms_lt_two_pow R
   have hC1 : C + 1 ≤ 2 ^ R := by omega
   have hPos3 : 1 ≤ (R + 1) ^ 3 := Nat.one_le_pow 3 (R + 1) (by omega)
   have hStep1 : C * (R + 1) ^ 3 + (R + 1) ^ 3 ≤ 2 ^ R * (R + 1) ^ 3 := by
@@ -2138,7 +2018,7 @@ theorem thm_ms_hyperbolic_binding_vs_euclidean_horizon :
       hBallInit, ?_⟩,
     ?_, ⟨?_, ?_, by decide⟩⟩
   · intro N hN
-    obtain ⟨R, hNR, hLogR⟩ := ms_exists_log_radius 18 (by decide) N hN
+    obtain ⟨R, hNR, hLogR⟩ := Vibe.Base.RealAnalysis.exists_log_radius 18 (by decide) N hN
     rw [Nat.cast_ofNat] at hNR hLogR
     have hCapNat : 18 ^ R ≤ Vibe.Compute.Associative3434.cuspBallCapacity R :=
       Nat.le_trans (thm_unconditional_cusp_shell_exp R) (ms_cuspShell_le_cuspBallCapacity R)
@@ -2156,7 +2036,7 @@ theorem thm_ms_hyperbolic_binding_vs_euclidean_horizon :
       rw [div_le_iff₀ hC, mul_comm]
       exact hVol
     have hLogLe : Real.log (N / C) ≤ (d : ℝ) * Real.log (R + 1) := by
-      rw [← ms_log_pow (R + 1) (by linarith) d]
+      rw [← Vibe.Base.RealAnalysis.log_pow (R + 1) (by linarith) d]
       exact Real.log_le_log hRatioPos hRatioLe
     have hdPos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
     have hDivLe : Real.log (N / C) / (d : ℝ) ≤ Real.log (R + 1) := by
@@ -2165,7 +2045,7 @@ theorem thm_ms_hyperbolic_binding_vs_euclidean_horizon :
     have hRootLe : realNthRoot (N / C) d ≤ R + 1 := by
       unfold realNthRoot
       calc Real.exp (Real.log (N / C) / (d : ℝ))
-          ≤ Real.exp (Real.log (R + 1)) := ms_exp_le_exp hDivLe
+          ≤ Real.exp (Real.log (R + 1)) := Vibe.Base.RealAnalysis.exp_le_exp hDivLe
         _ = R + 1 := Real.exp_log (by linarith)
     exact ⟨realNthRoot_pow_eq (N / C) hRatioPos d hd, by linarith, by linarith⟩
   · intro C R hR
@@ -2403,7 +2283,7 @@ theorem thm_ms_bandwidth_cap_forces_polycentric_federation :
       fedNodes_geom b hb2, ?_⟩
     intro N hN1
     have hN1R : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN1
-    obtain ⟨h, hLeR, hLogH⟩ := ms_exists_log_radius b hb2 (N : ℝ) hN1R
+    obtain ⟨h, hLeR, hLogH⟩ := Vibe.Base.RealAnalysis.exists_log_radius b hb2 (N : ℝ) hN1R
     have hLeNat : N ≤ fedLeaves b h := by
       unfold fedLeaves
       rw [← ms_nat_cast_pow] at hLeR

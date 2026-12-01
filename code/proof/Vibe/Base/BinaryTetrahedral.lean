@@ -879,7 +879,9 @@ theorem isHurwitz2T_iff_mem (q : Quat2) : isHurwitz2T q = true ↔ q ∈ hurwitz
         rcases hcCases with rfl | rfl <;>
         rcases hdCases with rfl | rfl <;> decide
   · intro h
-    exact forall_mem_hurwitz2T (by decide) q h
+    have hall : ∀ x ∈ hurwitz2TList, isHurwitz2T x = true :=
+      forall_mem_hurwitz2T (by decide)
+    exact hall q h
 
 /-- Identity `quat2One` belongs to `hurwitz2TList`. -/
 -- [helper]

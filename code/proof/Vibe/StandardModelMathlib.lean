@@ -6,6 +6,10 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Data.ZMod.Basic
+public import Vibe.Base.BinaryTetrahedral
+public import Vibe.Base.D4Roots
+import Vibe.Base.MathlibBridges
+import Vibe.Base.RealAnalysis
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -149,6 +153,10 @@ noncomputable def mlSo5Delta (θ : ℝ) (T : Matrix (Fin 5) (Fin 5) ℝ) : Matri
 def mlFrobSq5 (A : Matrix (Fin 5) (Fin 5) ℝ) : ℝ :=
   ∑ i : Fin 5, ∑ j : Fin 5, (A i j) ^ 2
 
+private theorem ml_cos_sub_one_sq_add_sin_sq (θ : ℝ) :
+    (Real.cos θ - 1) ^ 2 + Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2 := by
+  linear_combination Real.cos_sq_add_sin_sq θ + 2 * Vibe.Base.RealAnalysis.two_sin_sq_half θ
+
 /-- Headline 3: Genuine `5 × 5` real `SO(5)` Wilson-line orthogonality, exact massless photon,
     exact `5 × 5` Frobenius mass-squared norms, and exact custodial `ρ = 1` over `ℝ`. -/
 theorem thm_ml_so5_custodial_rho_eq_one_real (g g' θ : ℝ) :
@@ -168,21 +176,8 @@ theorem thm_ml_so5_custodial_rho_eq_one_real (g g' θ : ℝ) :
         ((mlFrobSq5 (mlSo5Delta θ TZ) / (g ^ 2 + g' ^ 2)) * (g ^ 2 / (g ^ 2 + g' ^ 2))) = 1) := by
   intro TW Tγ TZ
   have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-  have hHalf : (Real.cos θ - 1) ^ 2 + Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2 := by
-    have hcos : Real.cos θ = 1 - 2 * Real.sin (θ / 2) ^ 2 := by
-      have h1 := Real.cos_two_mul' (θ / 2)
-      have h2 : 2 * (θ / 2) = θ := by ring
-      rw [h2] at h1
-      have hsc2 := Real.cos_sq_add_sin_sq (θ / 2)
-      linarith
-    have hsin : Real.sin θ = 2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
-      have h1 := Real.sin_two_mul (θ / 2)
-      have h2 : 2 * (θ / 2) = θ := by ring
-      rw [h2] at h1
-      exact h1
-    have hsc2 := Real.cos_sq_add_sin_sq (θ / 2)
-    rw [hcos, hsin]
-    nlinarith
+  have hHalf : (Real.cos θ - 1) ^ 2 + Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2 :=
+    ml_cos_sub_one_sq_add_sin_sq θ
   have hW : mlFrobSq5 (mlSo5Delta θ TW) = 8 * g ^ 2 * Real.sin (θ / 2) ^ 2 := by
     simp only [TW, mlFrobSq5, mlSo5Delta, mlSo5Wilson, mlSo5L0, Fin.sum_univ_five,
       Matrix.sub_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.smul_apply,
@@ -309,29 +304,6 @@ theorem thm_ml_su3w_custodial_violation_real (θ : ℝ) :
     simp [trY, mlFrobSq3C, mlSu3Y6, Fin.sum_univ_three]
     norm_num
   have hsc : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-  have hHalf : (Real.cos θ - 1) ^ 2 + Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2 := by
-    have hcos : Real.cos θ = 1 - 2 * Real.sin (θ / 2) ^ 2 := by
-      have h1 := Real.cos_two_mul' (θ / 2)
-      have h2 : 2 * (θ / 2) = θ := by ring
-      rw [h2] at h1
-      have hsc2 := Real.cos_sq_add_sin_sq (θ / 2)
-      linarith
-    have hsin : Real.sin θ = 2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
-      have h1 := Real.sin_two_mul (θ / 2)
-      have h2 : 2 * (θ / 2) = θ := by ring
-      rw [h2] at h1
-      exact h1
-    have hsc2 := Real.cos_sq_add_sin_sq (θ / 2)
-    rw [hcos, hsin]
-    nlinarith
-  have hSinDouble : Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2 * Real.cos (θ / 2) ^ 2 := by
-    have hsin : Real.sin θ = 2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
-      have h1 := Real.sin_two_mul (θ / 2)
-      have h2 : 2 * (θ / 2) = θ := by ring
-      rw [h2] at h1
-      exact h1
-    rw [hsin]
-    ring
   have hGamMat : mlSu3Delta θ mlSu3Agam = 0 := by
     have hscC : (Real.cos θ : ℂ) ^ 2 + (Real.sin θ : ℂ) ^ 2 = 1 := by
       exact_mod_cast hsc
@@ -342,21 +314,7 @@ theorem thm_ml_su3w_custodial_violation_real (θ : ℝ) :
       first | linear_combination -hscC + (Real.sin θ : ℂ) ^ 2 * Complex.I_sq | ring
   have hW : ∀ φ : ℝ, mlFrobSq3C (mlSu3Delta φ mlSu3Lam1) = 8 * Real.sin (φ / 2) ^ 2 := by
     intro φ
-    have hHalfφ : (Real.cos φ - 1) ^ 2 + Real.sin φ ^ 2 = 4 * Real.sin (φ / 2) ^ 2 := by
-      have hcos : Real.cos φ = 1 - 2 * Real.sin (φ / 2) ^ 2 := by
-        have h1 := Real.cos_two_mul' (φ / 2)
-        have h2 : 2 * (φ / 2) = φ := by ring
-        rw [h2] at h1
-        have hsc2 := Real.cos_sq_add_sin_sq (φ / 2)
-        linarith
-      have hsin : Real.sin φ = 2 * Real.sin (φ / 2) * Real.cos (φ / 2) := by
-        have h1 := Real.sin_two_mul (φ / 2)
-        have h2 : 2 * (φ / 2) = φ := by ring
-        rw [h2] at h1
-        exact h1
-      have hsc2 := Real.cos_sq_add_sin_sq (φ / 2)
-      rw [hcos, hsin]
-      nlinarith
+    have hHalfφ := ml_cos_sub_one_sq_add_sin_sq φ
     simp only [mlFrobSq3C, mlSu3Delta, mlSu3Wilson, mlSu3Lam1, Fin.sum_univ_three,
       Matrix.sub_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
@@ -411,7 +369,11 @@ theorem thm_ml_su3w_unitary_and_zeta18_complex (θ : ℝ) :
     (∀ k : ℕ, 0 < k → k < 18 → (Complex.exp (Complex.I * (Real.pi : ℂ) / 9)) ^ k ≠ 1) := by
   have hsc : (Real.cos θ : ℂ) ^ 2 + (Real.sin θ : ℂ) ^ 2 = 1 := by
     exact_mod_cast Real.cos_sq_add_sin_sq θ
-  refine ⟨?_, ?_, ?_, ?_⟩
+  have hZeta18 : IsPrimitiveRoot (Complex.exp (Complex.I * (Real.pi : ℂ) / 9)) 18 := by
+    have hArg : Complex.I * (Real.pi : ℂ) / 9 = 2 * Real.pi * Complex.I / 18 := by ring
+    rw [hArg]
+    exact Vibe.Base.MathlibBridges.isPrimitiveRoot_zeta18_complex
+  refine ⟨?_, ?_, hZeta18.pow_eq_one, ?_⟩
   · rw [Matrix.mem_unitaryGroup_iff']
     ext i j
     fin_cases i <;> fin_cases j <;>
@@ -420,44 +382,10 @@ theorem thm_ml_su3w_unitary_and_zeta18_complex (θ : ℝ) :
       first | linear_combination hsc - (Real.sin θ : ℂ) ^ 2 * Complex.I_sq | ring
   · simp [mlSu3Wilson, Matrix.det_fin_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
     linear_combination hsc - (Real.sin θ : ℂ) ^ 2 * Complex.I_sq
-  · rw [← Complex.exp_nat_mul]
-    push_cast
-    have harg : (18 : ℂ) * (Complex.I * (Real.pi : ℂ) / 9) = 2 * (Real.pi : ℂ) * Complex.I := by
-      ring
-    rw [harg, Complex.exp_two_pi_mul_I]
   · intro k hk0 hk18 heq
-    rw [← Complex.exp_nat_mul] at heq
-    have harg : (k : ℂ) * (Complex.I * (Real.pi : ℂ) / 9) =
-        (((k : ℝ) * Real.pi / 9 : ℝ) : ℂ) * Complex.I := by
-      push_cast
-      ring
-    rw [harg, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin] at heq
-    have hIm := congrArg Complex.im heq
-    have hRe := congrArg Complex.re heq
-    simp only [Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.one_im, Complex.one_re, mul_one, mul_zero, add_zero, zero_add, sub_zero] at hIm hRe
-    have hpi : 0 < Real.pi := Real.pi_pos
-    by_cases hlt9 : k < 9
-    · have hk0r : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk0
-      have hk9r : (k : ℝ) < 9 := by exact_mod_cast hlt9
-      have hpos : 0 < (k : ℝ) * Real.pi / 9 := by nlinarith
-      have hlt : (k : ℝ) * Real.pi / 9 < Real.pi := by nlinarith
-      exact ne_of_gt (Real.sin_pos_of_pos_of_lt_pi hpos hlt) hIm
-    · by_cases heq9 : k = 9
-      · subst heq9
-        have h9 : ((9 : ℕ) : ℝ) * Real.pi / 9 = Real.pi := by norm_num
-        rw [h9, Real.cos_pi] at hRe
-        norm_num at hRe
-      · have hgt9 : 9 < k := by omega
-        have hk9r : (9 : ℝ) < (k : ℝ) := by exact_mod_cast hgt9
-        have hk18r : (k : ℝ) < 18 := by exact_mod_cast hk18
-        have hsub : (k : ℝ) * Real.pi / 9 = ((k : ℝ) - 9) * Real.pi / 9 + Real.pi := by ring
-        rw [hsub, Real.sin_add_pi] at hIm
-        have hpos : 0 < ((k : ℝ) - 9) * Real.pi / 9 := by nlinarith
-        have hlt : ((k : ℝ) - 9) * Real.pi / 9 < Real.pi := by nlinarith
-        have hsinPos := Real.sin_pos_of_pos_of_lt_pi hpos hlt
-        linarith
+    have hdvd : 18 ∣ k := hZeta18.dvd_of_pow_eq_one k heq
+    have hle : 18 ≤ k := Nat.le_of_dvd hk0 hdvd
+    omega
 
 /-- Headline 6: Exact `ZMod 6` Standard Model center quotient `2 t_C + 3 (2 j_L) + q_Y = 0`
     across all 6 SM Weyl multiplets, forbidden `(3,1,0)`/`(1,2,0)` rejection, AND genuine integer
@@ -494,22 +422,7 @@ theorem thm_ml_steinberg_cubic_and_zeta18_gap_real :
     ((18.2787 : ℝ) ^ 3 - 21 * (18.2787 : ℝ) ^ 2 + 51 * (18.2787 : ℝ) - 23 < 0) ∧
     (0 < (18.2788 : ℝ) ^ 3 - 21 * (18.2788 : ℝ) ^ 2 + 51 * (18.2788 : ℝ) - 23) ∧
     (∀ θ : ℝ, (Real.cos θ - 1) ^ 2 + Real.sin θ ^ 2 = 4 * Real.sin (θ / 2) ^ 2) := by
-  refine ⟨by norm_num, by norm_num, ?_⟩
-  intro θ
-  have hcos : Real.cos θ = 1 - 2 * Real.sin (θ / 2) ^ 2 := by
-    have h1 := Real.cos_two_mul' (θ / 2)
-    have h2 : 2 * (θ / 2) = θ := by ring
-    rw [h2] at h1
-    have hsc := Real.cos_sq_add_sin_sq (θ / 2)
-    linarith
-  have hsin : Real.sin θ = 2 * Real.sin (θ / 2) * Real.cos (θ / 2) := by
-    have h1 := Real.sin_two_mul (θ / 2)
-    have h2 : 2 * (θ / 2) = θ := by ring
-    rw [h2] at h1
-    exact h1
-  have hsc := Real.cos_sq_add_sin_sq (θ / 2)
-  rw [hcos, hsin]
-  nlinarith
+  refine ⟨by norm_num, by norm_num, ml_cos_sub_one_sq_add_sin_sq⟩
 
 /-- Exact unimodular `D_4` outer triality matrix `M_{D_4} ∈ SL(4, ℤ)` representing left
     Hurwitz quaternion multiplication `L(q_3)` with `q_3 = (-1 + i + j + k)/2 ∈ 2T < W(F_4)^+`. -/
@@ -553,31 +466,7 @@ theorem thm_ml_d4_outer_triality_fprim_det :
 
 /-- Explicit enumeration of all 24 `D_4` roots `(±1, ±1, 0, 0)` in `ℤ^4`. -/
 def mlD4Root (i : Fin 24) : Fin 4 → ℤ :=
-  match i.val with
-  | 0  => ![ 1,  1,  0,  0]
-  | 1  => ![ 1, -1,  0,  0]
-  | 2  => ![-1,  1,  0,  0]
-  | 3  => ![-1, -1,  0,  0]
-  | 4  => ![ 1,  0,  1,  0]
-  | 5  => ![ 1,  0, -1,  0]
-  | 6  => ![-1,  0,  1,  0]
-  | 7  => ![-1,  0, -1,  0]
-  | 8  => ![ 1,  0,  0,  1]
-  | 9  => ![ 1,  0,  0, -1]
-  | 10 => ![-1,  0,  0,  1]
-  | 11 => ![-1,  0,  0, -1]
-  | 12 => ![ 0,  1,  1,  0]
-  | 13 => ![ 0,  1, -1,  0]
-  | 14 => ![ 0, -1,  1,  0]
-  | 15 => ![ 0, -1, -1,  0]
-  | 16 => ![ 0,  1,  0,  1]
-  | 17 => ![ 0,  1,  0, -1]
-  | 18 => ![ 0, -1,  0,  1]
-  | 19 => ![ 0, -1,  0, -1]
-  | 20 => ![ 0,  0,  1,  1]
-  | 21 => ![ 0,  0,  1, -1]
-  | 22 => ![ 0,  0, -1,  1]
-  | _  => ![ 0,  0, -1, -1]
+  Vibe.Base.D4.root24 i
 
 /-- Euclidean inner product on `ℤ^4`. -/
 def mlDot4 (u v : Fin 4 → ℤ) : ℤ :=
@@ -909,23 +798,9 @@ noncomputable def mlChiV2 : Fin 7 → ℂ :=
 noncomputable def mlLefschetz2T : Fin 7 → ℂ :=
   ![6, -2, 2, Complex.I * (Real.sqrt 3 : ℂ), -(Complex.I * (Real.sqrt 3 : ℂ)), 1, 1]
 
-/-- Exact `ℤ[ω]` integer-coordinate table `(a, b) ↦ a + b ω` backing `mlChar2T`. -/
-private def mlChar2TCoeff (i : Fin 7) : Fin 7 → ℤ × ℤ :=
-  match i.val with
-  | 0 => ![(1, 0), (1, 0),  (1, 0),  (1, 0),   (1, 0),   (1, 0),   (1, 0)]
-  | 1 => ![(1, 0), (1, 0),  (1, 0),  (0, 1),   (-1, -1), (-1, -1), (0, 1)]
-  | 2 => ![(1, 0), (1, 0),  (1, 0),  (-1, -1), (0, 1),   (0, 1),   (-1, -1)]
-  | 3 => ![(3, 0), (3, 0),  (-1, 0), (0, 0),   (0, 0),   (0, 0),   (0, 0)]
-  | 4 => ![(2, 0), (-2, 0), (0, 0),  (-1, 0),  (-1, 0),  (1, 0),   (1, 0)]
-  | 5 => ![(2, 0), (-2, 0), (0, 0),  (0, -1),  (1, 1),   (-1, -1), (0, 1)]
-  | _ => ![(2, 0), (-2, 0), (0, 0),  (1, 1),   (0, -1),  (0, 1),   (-1, -1)]
-
-private def mlEisConj (z : ℤ × ℤ) : ℤ × ℤ := (z.1 - z.2, -z.2)
-private def mlEisMul (x y : ℤ × ℤ) : ℤ × ℤ :=
-  (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1 - x.2 * y.2)
-private def mlEisScale (n : ℕ) (z : ℤ × ℤ) : ℤ × ℤ := ((n : ℤ) * z.1, (n : ℤ) * z.2)
-private def mlEisSum7 (f : Fin 7 → ℤ × ℤ) : ℤ × ℤ :=
-  (∑ k : Fin 7, (f k).1, ∑ k : Fin 7, (f k).2)
+private theorem mlChar2T_eq_base : mlChar2T = Vibe.Base.BinaryTetrahedral.char2T := by
+  funext i c
+  fin_cases i <;> fin_cases c <;> rfl
 
 /-- Headline 10: Exact `2T_R = SL(2, 3)` 7-irrep character table, full row/column orthogonality,
     Atiyah-Segal-Singer Lefschetz decomposition `V_{q=1} = 1 ⊕ 2''` & `V_{q=2} = 1' ⊕ 2`,
@@ -961,71 +836,21 @@ theorem thm_ml_2tr_character_table_and_rank1_origin :
       (∀ i j : Fin 3, (i ≠ 0 ∨ j ≠ 0) → P₀ i j = 0) ∧
       P₀.det = 0 ∧
       P₀ * P₀ = P₀ 0 0 • P₀) := by
-  have hSq3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := by
-    apply Complex.ext <;> simp [mlOmegaC, mlOmegaC2, pow_two] <;> nlinarith [hSq3]
-  have hW3 : mlOmegaC ^ 3 = 1 := by
-    rw [pow_succ, hW2]
-    apply Complex.ext <;> simp [mlOmegaC, mlOmegaC2] <;> nlinarith [hSq3]
-  have hWSum : mlOmegaC + mlOmegaC2 + 1 = 0 := by
-    apply Complex.ext
-    · simp [mlOmegaC, mlOmegaC2]; norm_num
-    · simp [mlOmegaC, mlOmegaC2]
-  have hW2Eq : mlOmegaC2 = -1 - mlOmegaC := by linear_combination hWSum
-  have hWSqLin : mlOmegaC ^ 2 = -1 - mlOmegaC := by rw [hW2, hW2Eq]
-  have hConjW : starRingEnd ℂ mlOmegaC = -1 - mlOmegaC := by
-    apply Complex.ext
-    · simp [mlOmegaC]; norm_num
-    · simp [mlOmegaC]
+  have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := Vibe.Base.BinaryTetrahedral.omegaC_sq
+  have hW3 : mlOmegaC ^ 3 = 1 := Vibe.Base.BinaryTetrahedral.omegaC_cube
+  have hWSum : mlOmegaC + mlOmegaC2 + 1 = 0 := Vibe.Base.BinaryTetrahedral.omegaC_sum
   have hWSub : mlOmegaC - mlOmegaC2 = Complex.I * (Real.sqrt 3 : ℂ) := by
     apply Complex.ext <;> simp [mlOmegaC, mlOmegaC2]
-  let eisC : ℤ × ℤ → ℂ := fun z => (z.1 : ℂ) + (z.2 : ℂ) * mlOmegaC
-  have hEisConj : ∀ z : ℤ × ℤ, star (eisC z) = eisC (mlEisConj z) := by
-    intro ⟨a, b⟩
-    simp only [eisC, mlEisConj, star_add, star_mul', Complex.star_def,
-      map_intCast, hConjW, Int.cast_sub, Int.cast_neg]
-    ring
-  have hEisMul : ∀ x y : ℤ × ℤ, eisC x * eisC y = eisC (mlEisMul x y) := by
-    intro ⟨a, b⟩ ⟨c, d⟩
-    simp only [eisC, mlEisMul, Int.cast_sub, Int.cast_add, Int.cast_mul]
-    linear_combination (b : ℂ) * (d : ℂ) * hWSqLin
-  have hEisScale : ∀ (n : ℕ) (z : ℤ × ℤ), (n : ℂ) * eisC z = eisC (mlEisScale n z) := by
-    intro n ⟨a, b⟩
-    simp only [eisC, mlEisScale, Int.cast_mul, Int.cast_natCast]
-    ring
-  have hEisSum : ∀ f : Fin 7 → ℤ × ℤ, (∑ k : Fin 7, eisC (f k)) = eisC (mlEisSum7 f) := by
-    intro f
-    simp only [eisC, mlEisSum7, Finset.sum_add_distrib, ← Finset.sum_mul, Int.cast_sum]
-  have hCharCoeff : ∀ i c : Fin 7, mlChar2T i c = eisC (mlChar2TCoeff i c) := by
-    intro i c
-    fin_cases i <;> fin_cases c <;>
-      simp [mlChar2T, mlChar2TCoeff, eisC, hW2Eq] <;> ring
-  have hRowInt : ∀ i j : Fin 7,
-      mlEisSum7 (fun c =>
-        mlEisMul (mlEisScale (mlClassSize2T c) (mlEisConj (mlChar2TCoeff i c)))
-          (mlChar2TCoeff j c)) =
-      if i = j then (24, 0) else (0, 0) := by
-    decide
-  have hColInt : ∀ c₁ c₂ : Fin 7,
-      mlEisSum7 (fun i =>
-        mlEisMul (mlEisConj (mlChar2TCoeff i c₁)) (mlChar2TCoeff i c₂)) =
-      if c₁ = c₂ then (((24 / mlClassSize2T c₁ : ℕ) : ℤ), (0 : ℤ)) else (0, 0) := by
-    decide
   have hRowOrtho :
       ∀ i j : Fin 7, mlCharInner2T (mlChar2T i) (mlChar2T j) = if i = j then 1 else 0 := by
-    intro i j
-    simp only [mlCharInner2T, hCharCoeff, hEisConj, hEisScale, hEisMul, hEisSum, hRowInt]
-    split_ifs <;> simp [eisC]
+    rw [mlChar2T_eq_base]
+    exact Vibe.Base.BinaryTetrahedral.char2T_orthonormal
   have hColOrtho :
       ∀ c₁ c₂ : Fin 7,
         (∑ i : Fin 7, star (mlChar2T i c₁) * mlChar2T i c₂) =
           if c₁ = c₂ then (24 : ℂ) / (mlClassSize2T c₁ : ℂ) else 0 := by
-    intro c₁ c₂
-    simp only [hCharCoeff, hEisConj, hEisMul, hEisSum, hColInt]
-    split_ifs
-    · simp only [eisC, Int.cast_natCast, Int.cast_zero, zero_mul, add_zero]
-      fin_cases c₁ <;> simp [mlClassSize2T] <;> norm_num
-    · simp [eisC]
+    rw [mlChar2T_eq_base]
+    exact Vibe.Base.BinaryTetrahedral.char2T_col_orth
   have hV1Decomp : ∀ c : Fin 7, mlChiV1 c = mlChar2T 0 c + mlChar2T 6 c := by
     intro c
     fin_cases c <;> simp [mlChiV1, mlChar2T] <;> ring
@@ -1052,10 +877,9 @@ theorem thm_ml_2tr_character_table_and_rank1_origin :
     apply Finset.sum_congr rfl
     intro c _
     ring
-  refine ⟨⟨?_, ?_⟩, ⟨hW3, hW2, hWSum⟩, hRowOrtho, hColOrtho, ?_, ?_, ?_⟩
-  · decide
-  · simp [mlChar2T, Fin.sum_univ_seven]
-    norm_num
+  refine ⟨⟨Vibe.Base.BinaryTetrahedral.classSize2T_sum,
+      by rw [mlChar2T_eq_base]; exact Vibe.Base.BinaryTetrahedral.char2T_sum_dim_sq⟩,
+    ⟨hW3, hW2, hWSum⟩, hRowOrtho, hColOrtho, ?_, ?_, ?_⟩
   · refine ⟨⟨by simp [mlChiV1], by simp [mlChiV1], by simp [mlChiV1]⟩, hV1Decomp, hV2Decomp, hLefSum⟩
   · refine ⟨?_, ?_, ?_, ?_⟩
     · rw [hInnerV1 0, hRowOrtho 0 0, hRowOrtho 0 6]
@@ -1117,108 +941,53 @@ theorem thm_ml_2tr_character_table_and_rank1_origin :
 /-- The 8 matrices of the normal quaternion subgroup `Q_8 ◁ SL(2, 3)` over `ZMod 3`:
     `I, -I, I_Q, -I_Q, J_Q, -J_Q, K_Q, -K_Q`. -/
 def mlSL23Q8 (q : Fin 8) : Matrix (Fin 2) (Fin 2) (ZMod 3) :=
-  match q.val with
-  | 0 => !![1, 0; 0, 1]
-  | 1 => !![2, 0; 0, 2]
-  | 2 => !![0, 2; 1, 0]
-  | 3 => !![0, 1; 2, 0]
-  | 4 => !![1, 1; 1, 2]
-  | 5 => !![2, 2; 2, 1]
-  | 6 => !![2, 1; 1, 1]
-  | _ => !![1, 2; 2, 2]
+  Vibe.Base.BinaryTetrahedral.sl23Q8 q
 
 /-- Order-3 generator `T = [[1, 1], [0, 1]] ∈ SL(2, 3)` cycling `I_Q ↦ J_Q ↦ K_Q ↦ I_Q`. -/
-def mlSL23T : Matrix (Fin 2) (Fin 2) (ZMod 3) := !![1, 1; 0, 1]
+def mlSL23T : Matrix (Fin 2) (Fin 2) (ZMod 3) :=
+  Vibe.Base.BinaryTetrahedral.sl23T
 
 /-- Explicit enumeration of all 24 matrices of `SL(2, 3) = Q_8 ⋊ ⟨T⟩` over `ZMod 3`,
     indexed as `g = 8 * k + q ↦ Q_8[q] * T^k` (`k ∈ {0, 1, 2}`, `q ∈ {0..7}`). -/
 def mlSL23Mat (g : Fin 24) : Matrix (Fin 2) (Fin 2) (ZMod 3) :=
-  let q : Fin 8 := ⟨g.val % 8, Nat.mod_lt _ (by decide)⟩
-  match g.val / 8 with
-  | 0 => mlSL23Q8 q
-  | 1 => mlSL23Q8 q * mlSL23T
-  | _ => mlSL23Q8 q * (mlSL23T * mlSL23T)
+  Vibe.Base.BinaryTetrahedral.sl23Mat g
 
 /-- Explicit quaternion multiplication on `Q_8` indices `0..7` (`{±1, ±I, ±J, ±K}`). -/
 def mlQ8Mul (a b : ℕ) : ℕ :=
-  let sa := a % 2
-  let sb := b % 2
-  let ua := (a / 2) % 4
-  let ub := (b / 2) % 4
-  let (u, s) :=
-    match ua, ub with
-    | 0, x => (x, 0)
-    | x, 0 => (x, 0)
-    | 1, 1 => (0, 1)
-    | 2, 2 => (0, 1)
-    | 3, 3 => (0, 1)
-    | 1, 2 => (3, 0)
-    | 2, 1 => (3, 1)
-    | 2, 3 => (1, 0)
-    | 3, 2 => (1, 1)
-    | 3, 1 => (2, 0)
-    | _, _ => (2, 1)
-  2 * u + ((sa + sb + s) % 2)
+  Vibe.Base.BinaryTetrahedral.q8IdxMul a b
 
 /-- Conjugation action `T^k q T^{-k}` on `Q_8` cycling `I ↦ J ↦ K ↦ I`. -/
 def mlQ8ConjT (k q : ℕ) : ℕ :=
-  let s := q % 2
-  let u := (q / 2) % 4
-  if u = 0 then s
-  else
-    let u' :=
-      match k % 3 with
-      | 0 => u
-      | 1 => if u = 1 then 2 else if u = 2 then 3 else 1
-      | _ => if u = 1 then 3 else if u = 2 then 1 else 2
-    2 * u' + s
+  Vibe.Base.BinaryTetrahedral.q8IdxConjT k q
 
 /-- Inverse inside `Q_8` (`±1` fixed, `±I, ±J, ±K` negated). -/
 def mlQ8Inv (q : ℕ) : ℕ :=
-  if q < 2 then q else 2 * (q / 2) + (1 - q % 2)
+  Vibe.Base.BinaryTetrahedral.q8IdxInv q
 
 /-- Exact group multiplication on `Fin 24` implementing the semidirect product `Q_8 ⋊ ⟨T⟩ ≅ SL(2, 3)`
     (verified against exact `2 × 2` matrix multiplication over `ZMod 3` in
     `thm_ml_sl23_explicit_reps_and_character_table`). -/
 def mlSL23Mul (g h : Fin 24) : Fin 24 :=
-  let k1 := g.val / 8
-  let q1 := g.val % 8
-  let k2 := h.val / 8
-  let q2 := h.val % 8
-  let k := (k1 + k2) % 3
-  let q := mlQ8Mul q1 (mlQ8ConjT k1 q2)
-  ⟨(8 * k + q) % 24, Nat.mod_lt _ (by decide)⟩
+  Vibe.Base.BinaryTetrahedral.sl23Mul g h
 
 /-- Exact group inverse on `Fin 24` in `Q_8 ⋊ ⟨T⟩ ≅ SL(2, 3)`
     (verified against exact `2 × 2` matrix inversion over `ZMod 3`). -/
 def mlSL23Inv (g : Fin 24) : Fin 24 :=
-  let k := g.val / 8
-  let q := g.val % 8
-  let kInv := (3 - k) % 3
-  let qInv := mlQ8ConjT kInv (mlQ8Inv q)
-  ⟨(8 * kInv + qInv) % 24, Nat.mod_lt _ (by decide)⟩
+  Vibe.Base.BinaryTetrahedral.sl23Inv g
 
 /-- Conjugacy class of `rep : Fin 24` inside `SL(2, 3)`: `{h * rep * h⁻¹ | h ∈ SL(2, 3)}`. -/
 def mlSL23ConjClass (rep : Fin 24) : Finset (Fin 24) :=
-  ((List.finRange 24).map fun h => mlSL23Mul (mlSL23Mul h rep) (mlSL23Inv h)).toFinset
+  Vibe.Base.BinaryTetrahedral.sl23ConjClass rep
 
 /-- Exact representatives of the 7 conjugacy classes of `SL(2, 3)` matching `mlChar2T`'s columns:
     `I (1), -I (1), I_Q (6), T (4), T^2 (4), -T^2 (4), -T (4)`. -/
 def mlSL23ClassRep : Fin 7 → Fin 24 :=
-  ![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩,
-    ⟨8, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩, ⟨9, by decide⟩]
+  Vibe.Base.BinaryTetrahedral.sl23ClassRep
 
 /-- Map sending each element `g ∈ SL(2, 3)` to its unique conjugacy-class index `c : Fin 7`
     (verified to agree with membership in `mlSL23ConjClass (mlSL23ClassRep c)` for all `g, c`). -/
 def mlSL23ClassOf (g : Fin 24) : Fin 7 :=
-  match g.val with
-  | 0 => ⟨0, by decide⟩
-  | 1 => ⟨1, by decide⟩
-  | 2 | 3 | 4 | 5 | 6 | 7 => ⟨2, by decide⟩
-  | 8 | 11 | 13 | 15 => ⟨3, by decide⟩
-  | 16 | 18 | 20 | 22 => ⟨4, by decide⟩
-  | 17 | 19 | 21 | 23 => ⟨5, by decide⟩
-  | _ => ⟨6, by decide⟩
+  Vibe.Base.BinaryTetrahedral.sl23ClassOf g
 
 /-- Explicit 1D trivial representation `1 : SL(2, 3) → GL(1, ℂ)`. -/
 noncomputable def mlRep1 (_g : Fin 24) : Matrix (Fin 1) (Fin 1) ℂ := !![1]
@@ -1233,17 +1002,7 @@ noncomputable def mlRep1'' (g : Fin 24) : Matrix (Fin 1) (Fin 1) ℂ := !![mlOme
 /-- Explicit integer 3D representation `3 : SL(2, 3) → SO(3, ℤ)` (conjugation action on
     `{I_Q, J_Q, K_Q}`, realizing the tetrahedral quotient `SL(2, 3)/{±I} ≅ A_4`). -/
 def mlRep3Int (g : Fin 24) : Matrix (Fin 3) (Fin 3) ℤ :=
-  let qMat : Matrix (Fin 3) (Fin 3) ℤ :=
-    match g.val % 8 with
-    | 0 | 1 => !![1, 0, 0; 0, 1, 0; 0, 0, 1]
-    | 2 | 3 => !![1, 0, 0; 0, -1, 0; 0, 0, -1]
-    | 4 | 5 => !![-1, 0, 0; 0, 1, 0; 0, 0, -1]
-    | _     => !![-1, 0, 0; 0, -1, 0; 0, 0, 1]
-  let tMat : Matrix (Fin 3) (Fin 3) ℤ := !![0, 0, 1; 1, 0, 0; 0, 1, 0]
-  match g.val / 8 with
-  | 0 => qMat
-  | 1 => qMat * tMat
-  | _ => qMat * (tMat * tMat)
+  Vibe.Base.BinaryTetrahedral.rep3Int g
 
 /-- Complexified 3D representation `3 : SL(2, 3) → GL(3, ℂ)`. -/
 noncomputable def mlRep3 (g : Fin 24) : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -1252,31 +1011,7 @@ noncomputable def mlRep3 (g : Fin 24) : Matrix (Fin 3) (Fin 3) ℂ :=
 /-- Scaled faithful 2D Hurwitz / `SU(2)` representation `2 · ρ_2(g)` with Gaussian-integer
     entries `(a, b) ↦ a + b i ∈ ℤ[i]`. -/
 def mlRep2Int (g : Fin 24) : Fin 2 → Fin 2 → ℤ × ℤ :=
-  match g.val with
-  |  0 => ![![( 2,  0), ( 0,  0)], ![( 0,  0), ( 2,  0)]]
-  |  1 => ![![(-2,  0), ( 0,  0)], ![( 0,  0), (-2,  0)]]
-  |  2 => ![![( 0,  2), ( 0,  0)], ![( 0,  0), ( 0, -2)]]
-  |  3 => ![![( 0, -2), ( 0,  0)], ![( 0,  0), ( 0,  2)]]
-  |  4 => ![![( 0,  0), ( 2,  0)], ![(-2,  0), ( 0,  0)]]
-  |  5 => ![![( 0,  0), (-2,  0)], ![( 2,  0), ( 0,  0)]]
-  |  6 => ![![( 0,  0), ( 0,  2)], ![( 0,  2), ( 0,  0)]]
-  |  7 => ![![( 0,  0), ( 0, -2)], ![( 0, -2), ( 0,  0)]]
-  |  8 => ![![(-1, -1), (-1, -1)], ![( 1, -1), (-1,  1)]]
-  |  9 => ![![( 1,  1), ( 1,  1)], ![(-1,  1), ( 1, -1)]]
-  | 10 => ![![( 1, -1), ( 1, -1)], ![(-1, -1), ( 1,  1)]]
-  | 11 => ![![(-1,  1), (-1,  1)], ![( 1,  1), (-1, -1)]]
-  | 12 => ![![( 1, -1), (-1,  1)], ![( 1,  1), ( 1,  1)]]
-  | 13 => ![![(-1,  1), ( 1, -1)], ![(-1, -1), (-1, -1)]]
-  | 14 => ![![( 1,  1), (-1, -1)], ![( 1, -1), ( 1, -1)]]
-  | 15 => ![![(-1, -1), ( 1,  1)], ![(-1,  1), (-1,  1)]]
-  | 16 => ![![(-1,  1), ( 1,  1)], ![(-1,  1), (-1, -1)]]
-  | 17 => ![![( 1, -1), (-1, -1)], ![( 1, -1), ( 1,  1)]]
-  | 18 => ![![(-1, -1), (-1,  1)], ![( 1,  1), (-1,  1)]]
-  | 19 => ![![( 1,  1), ( 1, -1)], ![(-1, -1), ( 1, -1)]]
-  | 20 => ![![(-1,  1), (-1, -1)], ![( 1, -1), (-1, -1)]]
-  | 21 => ![![( 1, -1), ( 1,  1)], ![(-1,  1), ( 1,  1)]]
-  | 22 => ![![(-1, -1), ( 1, -1)], ![(-1, -1), (-1,  1)]]
-  | _  => ![![( 1,  1), (-1,  1)], ![( 1,  1), ( 1, -1)]]
+  Vibe.Base.BinaryTetrahedral.rep2Int g
 
 /-- Embedding of Gaussian integers `ℤ[i]` into `ℂ`. -/
 noncomputable def mlGaussC (z : ℤ × ℤ) : ℂ :=
@@ -1293,39 +1028,6 @@ noncomputable def mlRep2' (g : Fin 24) : Matrix (Fin 2) (Fin 2) ℂ :=
 /-- Explicit 2D conjugate twisted representation `2'' = 1'' ⊗ 2 : SL(2, 3) → GL(2, ℂ)`. -/
 noncomputable def mlRep2'' (g : Fin 24) : Matrix (Fin 2) (Fin 2) ℂ :=
   (mlOmegaC2 ^ (g.val / 8)) • mlRep2 g
-
-private def mlGaussAdd (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 + y.1, x.2 + y.2)
-private def mlGaussMul (x y : ℤ × ℤ) : ℤ × ℤ := (x.1 * y.1 - x.2 * y.2, x.1 * y.2 + x.2 * y.1)
-private def mlGaussConj (x : ℤ × ℤ) : ℤ × ℤ := (x.1, -x.2)
-
-private theorem mlSL23_mat_inj : ∀ g h : Fin 24, mlSL23Mat g = mlSL23Mat h → g = h := by decide
-private theorem mlSL23_mat_surj4 : ∀ a b c d : ZMod 3, a * d - b * c = 1 →
-    ∃ g : Fin 24, mlSL23Mat g = !![a, b; c, d] := by decide
-private theorem mlSL23_mat_mul : ∀ g h : Fin 24,
-    mlSL23Mat (mlSL23Mul g h) = mlSL23Mat g * mlSL23Mat h := by decide
-private theorem mlSL23_mat_inv : ∀ g : Fin 24,
-    mlSL23Mat (mlSL23Inv g) * mlSL23Mat g = 1 := by decide
-private theorem mlSL23_conj_card : ∀ c : Fin 7,
-    (mlSL23ConjClass (mlSL23ClassRep c)).card = mlClassSize2T c := by decide
-private theorem mlSL23_conj_disj : ∀ c₁ c₂ : Fin 7, c₁ ≠ c₂ →
-    Disjoint (mlSL23ConjClass (mlSL23ClassRep c₁)) (mlSL23ConjClass (mlSL23ClassRep c₂)) := by
-  intro c₁ c₂ hne
-  rw [Finset.disjoint_left]
-  revert c₁ c₂ hne
-  decide
-private theorem mlSL23_conj_mem : ∀ g : Fin 24, ∀ c : Fin 7,
-    g ∈ mlSL23ConjClass (mlSL23ClassRep c) ↔ mlSL23ClassOf g = c := by decide
-private theorem mlRep3Int_mul : ∀ g h : Fin 24,
-    mlRep3Int (mlSL23Mul g h) = mlRep3Int g * mlRep3Int h := by decide
-private theorem mlRep2Int_mul : ∀ (g h : Fin 24) (i j : Fin 2),
-    mlGaussAdd (mlGaussMul (mlRep2Int g i 0) (mlRep2Int h 0 j))
-               (mlGaussMul (mlRep2Int g i 1) (mlRep2Int h 1 j)) =
-    (2 * (mlRep2Int (mlSL23Mul g h) i j).1, 2 * (mlRep2Int (mlSL23Mul g h) i j).2) := by
-  intro g; fin_cases g <;> decide
-private theorem mlRep2Int_unit : ∀ (g : Fin 24) (i j : Fin 2),
-    mlGaussAdd (mlGaussMul (mlGaussConj (mlRep2Int g 0 i)) (mlRep2Int g 0 j))
-               (mlGaussMul (mlGaussConj (mlRep2Int g 1 i)) (mlRep2Int g 1 j)) =
-    if i = j then (4, 0) else (0, 0) := by decide
 
 /-- Headline 11: First-Principles Derivation of the `2T_R = SL(2, 3)` Conjugacy Classes & Character
     Table from Explicit `2 × 2` Matrices over `ZMod 3` and Explicit Matrix Representations:
@@ -1367,30 +1069,10 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
       Matrix.trace (mlRep2 g)   = mlChar2T 4 (mlSL23ClassOf g) ∧
       Matrix.trace (mlRep2' g)  = mlChar2T 5 (mlSL23ClassOf g) ∧
       Matrix.trace (mlRep2'' g) = mlChar2T 6 (mlSL23ClassOf g)) := by
-  have hInj : Function.Injective mlSL23Mat := fun g h hgh => mlSL23_mat_inj g h hgh
-  have hDet1 : ∀ g : Fin 24, (mlSL23Mat g).det = 1 := by
-    intro g
-    rw [Matrix.det_fin_two]
-    revert g
-    decide
-  have hSurj : ∀ M : Matrix (Fin 2) (Fin 2) (ZMod 3), M.det = 1 → ∃ g : Fin 24, mlSL23Mat g = M := by
-    intro M hM
-    rw [Matrix.det_fin_two] at hM
-    obtain ⟨g, hg⟩ := mlSL23_mat_surj4 (M 0 0) (M 0 1) (M 1 0) (M 1 1) hM
-    refine ⟨g, ?_⟩
-    rw [hg]
-    ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  have hId : mlSL23Mat 0 = 1 := by decide
-  have hMul := mlSL23_mat_mul
-  have hInv := mlSL23_mat_inv
-  have hClsCard := mlSL23_conj_card
-  have hClsDisj := mlSL23_conj_disj
-  have hClsMem := mlSL23_conj_mem
-  have hW3 : mlOmegaC ^ 3 = 1 := thm_ml_2tr_character_table_and_rank1_origin.2.1.1
-  have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := thm_ml_2tr_character_table_and_rank1_origin.2.1.2.1
-  have hW2Pow3 : mlOmegaC2 ^ 3 = 1 := by
-    rw [← hW2, ← pow_mul, show 2 * 3 = 3 * 2 by rfl, pow_mul, hW3, one_pow]
+  have hW3 : mlOmegaC ^ 3 = 1 := Vibe.Base.BinaryTetrahedral.omegaC_cube
+  have hW2 : mlOmegaC ^ 2 = mlOmegaC2 := Vibe.Base.BinaryTetrahedral.omegaC_sq
+  have hW2Pow3 : mlOmegaC2 ^ 3 = 1 := Vibe.Base.BinaryTetrahedral.omegaC2_cube
+  have hW2Sq : mlOmegaC2 ^ 2 = mlOmegaC := Vibe.Base.BinaryTetrahedral.omegaC2_sq
   have hAbMod3 : ∀ g h : Fin 24, (mlSL23Mul g h).val / 8 = ((g.val / 8) + (h.val / 8)) % 3 := by
     decide
   have hPowMod3 : ∀ (z : ℂ), z ^ 3 = 1 → ∀ n : ℕ, z ^ (n % 3) = z ^ n := by
@@ -1406,8 +1088,9 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     ext i j
     fin_cases i; fin_cases j
     simp [mlRep1'', Matrix.mul_apply, hAbMod3 g h, hPowMod3 mlOmegaC2 hW2Pow3, pow_add]
-  have hRep3IntId : mlRep3Int 0 = 1 := by decide
-  have hRep3IntMul := mlRep3Int_mul
+  have hRep3IntId : mlRep3Int 0 = 1 := Vibe.Base.BinaryTetrahedral.rep3Int_zero
+  have hRep3IntMul : ∀ g h : Fin 24, mlRep3Int (mlSL23Mul g h) = mlRep3Int g * mlRep3Int h :=
+    Vibe.Base.BinaryTetrahedral.rep3Int_mul
   have hRep3Id : mlRep3 0 = 1 := by
     rw [mlRep3, hRep3IntId]
     ext i j
@@ -1417,56 +1100,11 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     simp only [mlRep3, hRep3IntMul g h]
     ext i j
     simp [Matrix.mul_apply, Fin.sum_univ_three]
-  have hGaussAdd : ∀ x y : ℤ × ℤ, mlGaussC x + mlGaussC y = mlGaussC (mlGaussAdd x y) := by
-    intro ⟨a, b⟩ ⟨c, d⟩
-    simp only [mlGaussC, mlGaussAdd, Int.cast_add]
-    ring
-  have hGaussMul : ∀ x y : ℤ × ℤ, mlGaussC x * mlGaussC y = mlGaussC (mlGaussMul x y) := by
-    intro ⟨a, b⟩ ⟨c, d⟩
-    simp only [mlGaussC, mlGaussMul, Int.cast_sub, Int.cast_add, Int.cast_mul]
-    have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
-    linear_combination (b : ℂ) * (d : ℂ) * hI2
-  have hGaussConj : ∀ x : ℤ × ℤ, star (mlGaussC x) = mlGaussC (mlGaussConj x) := by
-    intro ⟨a, b⟩
-    simp only [mlGaussC, mlGaussConj, star_add, star_mul', Complex.star_def,
-      map_intCast, Complex.conj_I, Int.cast_neg]
-    ring
-  have hRep2IntMul := mlRep2Int_mul
-  have hRep2IntUnit := mlRep2Int_unit
-  have hRep2Id : mlRep2 0 = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [mlRep2, mlRep2Int, mlGaussC]
-  have hRep2Mul : ∀ g h : Fin 24, mlRep2 (mlSL23Mul g h) = mlRep2 g * mlRep2 h := by
-    intro g h
-    ext i j
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, mlRep2, Matrix.of_apply]
-    have hRHS :
-        (1 / 2 : ℂ) * mlGaussC (mlRep2Int g i 0) * ((1 / 2 : ℂ) * mlGaussC (mlRep2Int h 0 j)) +
-        (1 / 2 : ℂ) * mlGaussC (mlRep2Int g i 1) * ((1 / 2 : ℂ) * mlGaussC (mlRep2Int h 1 j)) =
-        (1 / 4 : ℂ) * mlGaussC (mlGaussAdd (mlGaussMul (mlRep2Int g i 0) (mlRep2Int h 0 j))
-          (mlGaussMul (mlRep2Int g i 1) (mlRep2Int h 1 j))) := by
-      rw [← hGaussAdd, ← hGaussMul, ← hGaussMul]
-      ring
-    rw [hRHS, hRep2IntMul g h i j]
-    simp only [mlGaussC, Int.cast_mul, Int.cast_ofNat]
-    ring
-  have hRep2Unit : ∀ g : Fin 24, mlRep2 g ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
-    intro g
-    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-    ext i j
-    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, mlRep2,
-      Matrix.of_apply, star_mul', star_div₀, star_one, star_ofNat]
-    have hRHS :
-        (1 / 2 : ℂ) * star (mlGaussC (mlRep2Int g 0 i)) * ((1 / 2 : ℂ) * mlGaussC (mlRep2Int g 0 j)) +
-        (1 / 2 : ℂ) * star (mlGaussC (mlRep2Int g 1 i)) * ((1 / 2 : ℂ) * mlGaussC (mlRep2Int g 1 j)) =
-        (1 / 4 : ℂ) * mlGaussC (mlGaussAdd (mlGaussMul (mlGaussConj (mlRep2Int g 0 i)) (mlRep2Int g 0 j))
-          (mlGaussMul (mlGaussConj (mlRep2Int g 1 i)) (mlRep2Int g 1 j))) := by
-      rw [← hGaussAdd, ← hGaussMul, ← hGaussMul, ← hGaussConj, ← hGaussConj]
-      ring
-    rw [hRHS, hRep2IntUnit g i j]
-    split_ifs with hij
-    · subst hij; simp [mlGaussC]
-    · simp [mlGaussC, hij]
+  have hRep2Id : mlRep2 0 = 1 := Vibe.Base.BinaryTetrahedral.rep2_zero
+  have hRep2Mul : ∀ g h : Fin 24, mlRep2 (mlSL23Mul g h) = mlRep2 g * mlRep2 h :=
+    Vibe.Base.BinaryTetrahedral.rep2_mul
+  have hRep2Unit : ∀ g : Fin 24, mlRep2 g ∈ Matrix.unitaryGroup (Fin 2) ℂ :=
+    Vibe.Base.BinaryTetrahedral.rep2_unitary
   have hRep2'Mul : ∀ g h : Fin 24, mlRep2' (mlSL23Mul g h) = mlRep2' g * mlRep2' h := by
     intro g h
     simp only [mlRep2', hAbMod3 g h, hPowMod3 mlOmegaC hW3, pow_add, hRep2Mul g h,
@@ -1488,16 +1126,6 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
         | 0 | 1 => 3
         | 2 => -1
         | _ => 0 := by decide
-  have hTr2Int : ∀ g : Fin 24,
-      mlGaussAdd (mlRep2Int g 0 0) (mlRep2Int g 1 1) =
-        match (mlSL23ClassOf g).val with
-        | 0 => (4, 0)
-        | 1 => (-4, 0)
-        | 2 => (0, 0)
-        | 3 | 4 => (-2, 0)
-        | _ => (2, 0) := by decide
-  have hW2Sq : mlOmegaC2 ^ 2 = mlOmegaC := by
-    rw [← hW2, ← pow_mul, show 2 * 2 = 3 + 1 by rfl, pow_add, hW3, one_mul, pow_one]
   have hTrAll : ∀ g : Fin 24,
       Matrix.trace (mlRep1 g)   = mlChar2T 0 (mlSL23ClassOf g) ∧
       Matrix.trace (mlRep1' g)  = mlChar2T 1 (mlSL23ClassOf g) ∧
@@ -1509,16 +1137,9 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     intro g
     have hAb := hAbClass g
     have hT3 := hTr3Int g
-    have hT2 := hTr2Int g
     have hTr2Eq : Matrix.trace (mlRep2 g) = mlChar2T 4 (mlSL23ClassOf g) := by
-      have hEval : Matrix.trace (mlRep2 g) =
-          (1 / 2 : ℂ) * mlGaussC (mlGaussAdd (mlRep2Int g 0 0) (mlRep2Int g 1 1)) := by
-        simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, mlRep2, Matrix.of_apply]
-        rw [← hGaussAdd]
-        ring
-      rw [hEval, hT2]
-      generalize mlSL23ClassOf g = c
-      fin_cases c <;> simp [mlChar2T, mlGaussC] <;> norm_num
+      rw [mlChar2T_eq_base]
+      exact Vibe.Base.BinaryTetrahedral.rep2_trace g
     refine ⟨?_, ?_, ?_, ?_, hTr2Eq, ?_, ?_⟩
     · simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_one, mlRep1, Matrix.of_apply,
         Matrix.cons_val', Matrix.cons_val_zero]
@@ -1544,7 +1165,15 @@ theorem thm_ml_sl23_explicit_reps_and_character_table :
     · rw [mlRep2'', Matrix.trace_smul, smul_eq_mul, hTr2Eq, hAb]
       generalize mlSL23ClassOf g = c
       fin_cases c <;> simp [mlChar2T, hW2Sq]
-  refine ⟨⟨hInj, hDet1, hSurj, hId, hMul, hInv⟩, ⟨hClsCard, hClsDisj, hClsMem⟩,
+  refine ⟨⟨Vibe.Base.BinaryTetrahedral.sl23Mat_inj,
+      Vibe.Base.BinaryTetrahedral.sl23Mat_det_one,
+      Vibe.Base.BinaryTetrahedral.sl23Mat_surj,
+      Vibe.Base.BinaryTetrahedral.sl23Mat_zero,
+      Vibe.Base.BinaryTetrahedral.sl23Mat_mul,
+      Vibe.Base.BinaryTetrahedral.sl23Mat_inv_left⟩,
+    ⟨Vibe.Base.BinaryTetrahedral.sl23ConjClass_card,
+      Vibe.Base.BinaryTetrahedral.sl23ConjClass_disjoint,
+      Vibe.Base.BinaryTetrahedral.sl23ConjClass_mem_iff⟩,
     ⟨⟨by ext i j; fin_cases i; fin_cases j; simp [mlRep1],
       fun _ _ => by ext i j; fin_cases i; fin_cases j; simp [mlRep1]⟩,
      ⟨by ext i j; fin_cases i; fin_cases j; simp [mlRep1'], hRep1'Mul⟩,

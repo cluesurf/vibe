@@ -22,6 +22,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 4 — Dynamical Cosmological Constant Cancellation & `{3,4,3,4}` Holographic Horizon Residual
@@ -251,23 +252,6 @@ theorem thm_dcc_multi_transition_radiative_sequestration :
 noncomputable def dccCknDensityCeiling (M_Pl L : ℝ) : ℝ :=
   M_Pl ^ 2 / L ^ 2
 
-private theorem dcc_pow4_le_pow4 {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : a ^ 4 ≤ b ^ 4 := by
-  have hb : 0 ≤ b := le_trans ha hab
-  have h2 : a ^ 2 ≤ b ^ 2 := by nlinarith
-  calc a ^ 4 = a ^ 2 * a ^ 2 := by ring
-    _ ≤ b ^ 2 * b ^ 2 := mul_le_mul h2 h2 (sq_nonneg a) (sq_nonneg b)
-    _ = b ^ 4 := by ring
-
-private theorem dcc_pow4_lt_pow4 {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) : a ^ 4 < b ^ 4 := by
-  have hb : 0 < b := lt_of_le_of_lt ha hab
-  have h2 : a ^ 2 < b ^ 2 := by nlinarith
-  have h4a : a ^ 4 = a ^ 2 * a ^ 2 := by ring
-  have h4b : b ^ 4 = b ^ 2 * b ^ 2 := by ring
-  have ha2 : 0 ≤ a ^ 2 := sq_nonneg a
-  have hb2 : 0 < b ^ 2 := by positivity
-  rw [h4a, h4b]
-  nlinarith
-
 /-- Headline 2 (`Frontier 4` Cohen-Kaplan-Nelson Holographic UV/IR Bound):
  Convention: **reduced Planck mass** `M_Pl = (8 π G)^{-1/2}` and reduced Planck length
  `l_P = 1 / M_Pl = √(8 π G)` (distinct from the unreduced Planck length `L_P = √G` used in
@@ -329,10 +313,12 @@ theorem thm_dcc_ckn_holographic_uv_ir_bound :
     · intro h4
       by_contra hNot
       have hLt : Real.sqrt (M_Pl / L) < Λ_UV := lt_of_not_ge hNot
-      have hLt4 : (Real.sqrt (M_Pl / L)) ^ 4 < Λ_UV ^ 4 := dcc_pow4_lt_pow4 hSqrtNonneg hLt
+      have hLt4 : (Real.sqrt (M_Pl / L)) ^ 4 < Λ_UV ^ 4 :=
+        Vibe.Base.RealAnalysis.pow4_lt_pow4 hSqrtNonneg hLt
       linarith
     · intro hLe
-      have hLe4 : Λ_UV ^ 4 ≤ (Real.sqrt (M_Pl / L)) ^ 4 := dcc_pow4_le_pow4 (le_of_lt hΛ) hLe
+      have hLe4 : Λ_UV ^ 4 ≤ (Real.sqrt (M_Pl / L)) ^ 4 :=
+        Vibe.Base.RealAnalysis.pow4_le_pow4 (le_of_lt hΛ) hLe
       linarith
   refine ⟨hDensIff, hSqrtIff, ?_, ?_, ?_⟩
   · intro L M_Pl Λ_UV hL hM hΛ
@@ -420,48 +406,24 @@ private theorem dcc_ballShell_growth_ge_18 (r : ℕ) : 18 * ballShell r ≤ ball
     have hB := (thm_cusp_and_ball_growth_rate_bounds.2.1 (m + 1) (by omega)).1
     omega
 
-private theorem dcc_cuspShell_pos (r : ℕ) : 0 < cuspShell r := by
+private theorem dcc_shell_pos (f : ℕ → ℕ) (h0 : 0 < f 0)
+    (hStep : ∀ m : ℕ, 18 * f m ≤ f (m + 1)) (r : ℕ) : 0 < f r := by
   induction r with
-  | zero =>
-    have h0 := thm_cusp_growth_ge_18.1
-    omega
+  | zero => exact h0
   | succ m ih =>
-    have hStep := thm_cusp_growth_ge_18.2 m
+    have hS := hStep m
     omega
 
-private theorem dcc_ballShell_pos (r : ℕ) : 0 < ballShell r := by
-  induction r with
-  | zero =>
-    have h0 := thm_foata_exact_initial_values.1.1
-    omega
-  | succ m ih =>
-    have hStep := dcc_ballShell_growth_ge_18 m
-    omega
-
-private theorem dcc_cusp_vol_lt_ratio (R : ℕ) : 17 * dccCuspBallVol R < 18 * cuspShell R := by
+private theorem dcc_shell_vol_lt_ratio (f : ℕ → ℕ) (h0 : 0 < f 0)
+    (hStep : ∀ m : ℕ, 18 * f m ≤ f (m + 1)) (R : ℕ) :
+    17 * (∑ r ∈ Finset.range (R + 1), f r) < 18 * f R := by
   induction R with
   | zero =>
-    unfold dccCuspBallVol
     rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-    have h0 := thm_cusp_growth_ge_18.1
     omega
   | succ m ih =>
-    unfold dccCuspBallVol at ih ⊢
     rw [Finset.sum_range_succ]
-    have hStep := thm_cusp_growth_ge_18.2 m
-    omega
-
-private theorem dcc_ball_vol_lt_ratio (R : ℕ) : 17 * dccBallVol3434 R < 18 * ballShell R := by
-  induction R with
-  | zero =>
-    unfold dccBallVol3434
-    rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-    have h0 := thm_foata_exact_initial_values.1.1
-    omega
-  | succ m ih =>
-    unfold dccBallVol3434 at ih ⊢
-    rw [Finset.sum_range_succ]
-    have hStep := dcc_ballShell_growth_ge_18 m
+    have hS := hStep m
     omega
 
 /-- Headline 3 (`Frontier 4` Padmanabhan Holographic Equipartition & `{3,4,3,4}` Scaling):
@@ -587,12 +549,20 @@ theorem thm_dcc_padmanabhan_equipartition_and_3434_scaling :
         (mul_eq_zero.mp hZero).resolve_left (ne_of_gt hLP2Pos)
       exact sub_eq_zero.mp hSub0
   · intro R
-    have hCPos : (0 : ℝ) < (cuspShell R : ℝ) := by exact_mod_cast dcc_cuspShell_pos R
-    have hBPos : (0 : ℝ) < (ballShell R : ℝ) := by exact_mod_cast dcc_ballShell_pos R
+    have hC0 : 0 < cuspShell 0 := by have h0 := thm_cusp_growth_ge_18.1; omega
+    have hCS : ∀ m : ℕ, 18 * cuspShell m ≤ cuspShell (m + 1) :=
+      fun m => by have hS := thm_cusp_growth_ge_18.2 m; omega
+    have hB0 : 0 < ballShell 0 := by have h0 := thm_foata_exact_initial_values.1.1; omega
+    have hCPos : (0 : ℝ) < (cuspShell R : ℝ) := by
+      exact_mod_cast dcc_shell_pos cuspShell hC0 hCS R
+    have hBPos : (0 : ℝ) < (ballShell R : ℝ) := by
+      exact_mod_cast dcc_shell_pos ballShell hB0 dcc_ballShell_growth_ge_18 R
     have hCIn : (17 : ℝ) * (dccCuspBallVol R : ℝ) < 18 * (cuspShell R : ℝ) := by
-      exact_mod_cast dcc_cusp_vol_lt_ratio R
+      unfold dccCuspBallVol
+      exact_mod_cast dcc_shell_vol_lt_ratio cuspShell hC0 hCS R
     have hBIn : (17 : ℝ) * (dccBallVol3434 R : ℝ) < 18 * (ballShell R : ℝ) := by
-      exact_mod_cast dcc_ball_vol_lt_ratio R
+      unfold dccBallVol3434
+      exact_mod_cast dcc_shell_vol_lt_ratio ballShell hB0 dcc_ballShell_growth_ge_18 R
     constructor
     · rw [div_lt_div_iff₀ hCPos (by norm_num : (0 : ℝ) < 17)]
       linarith
@@ -711,8 +681,10 @@ theorem thm_dcc_hyperbolic_cheeger_isoperimetric_residual :
         _ = M_Pl ^ 2 / R_H ^ 2 := one_mul _
   refine ⟨hGen, ?_, ?_⟩
   · intro R
-    have hC0 : (0 : ℝ) < (cuspShell 0 : ℝ) := by exact_mod_cast dcc_cuspShell_pos 0
-    have hB0 : (0 : ℝ) < (ballShell 0 : ℝ) := by exact_mod_cast dcc_ballShell_pos 0
+    have hC0 : (0 : ℝ) < (cuspShell 0 : ℝ) := by
+      exact_mod_cast (by have h0 := thm_cusp_growth_ge_18.1; omega : 0 < cuspShell 0)
+    have hB0 : (0 : ℝ) < (ballShell 0 : ℝ) := by
+      exact_mod_cast (by have h0 := thm_foata_exact_initial_values.1.1; omega : 0 < ballShell 0)
     have hCStep : ∀ r : ℕ, (18 : ℝ) * (cuspShell r : ℝ) ≤ (cuspShell (r + 1) : ℝ) := by
       intro r
       exact_mod_cast thm_cusp_growth_ge_18.2 r
@@ -826,7 +798,7 @@ theorem thm_dcc_horizon_entropy_and_hierarchy_bounds :
     have hRPos : 0 < M_EW / M_Pl := by positivity
     have hHPos : 0 < R_H / L_P := by positivity
     have hEW4 : (M_EW / M_Pl) ^ 4 ≤ (1 / (10 : ℝ) ^ 16) ^ 4 :=
-      dcc_pow4_le_pow4 (le_of_lt hRPos) hRatio
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (le_of_lt hRPos) hRatio
     have hHub2 : (R_H / L_P) ^ 2 ≤ ((10 : ℝ) ^ 60) ^ 2 := by nlinarith
     have hMul : (M_EW / M_Pl) ^ 4 * (R_H / L_P) ^ 2 ≤
         (1 / (10 : ℝ) ^ 16) ^ 4 * ((10 : ℝ) ^ 60) ^ 2 :=
@@ -842,14 +814,14 @@ theorem thm_dcc_horizon_entropy_and_hierarchy_bounds :
     have hRPos : 0 < M_EW / M_Pl := by positivity
     have hHPos : 0 < R_H / L_P := by positivity
     have hEWLo4 : (1 / (10 : ℝ) ^ 17) ^ 4 ≤ (M_EW / M_Pl) ^ 4 :=
-      dcc_pow4_le_pow4 (by positivity) hEWLo
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (by positivity) hEWLo
     have hHLo2 : ((10 : ℝ) ^ 60) ^ 2 ≤ (R_H / L_P) ^ 2 := by nlinarith
     have hLoMul : (1 / (10 : ℝ) ^ 17) ^ 4 * ((10 : ℝ) ^ 60) ^ 2 ≤
         (M_EW / M_Pl) ^ 4 * (R_H / L_P) ^ 2 :=
       mul_le_mul hEWLo4 hHLo2 (by positivity) (by positivity)
     have hLoNum : (1 / (10 : ℝ) ^ 17) ^ 4 * ((10 : ℝ) ^ 60) ^ 2 = (10 : ℝ) ^ 52 := by norm_num
     have hEWHi4 : (M_EW / M_Pl) ^ 4 ≤ (1 / (10 : ℝ) ^ 16) ^ 4 :=
-      dcc_pow4_le_pow4 (le_of_lt hRPos) hEWHi
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (le_of_lt hRPos) hEWHi
     have hHHi2 : (R_H / L_P) ^ 2 ≤ ((10 : ℝ) ^ 61) ^ 2 := by nlinarith
     have hHiMul : (M_EW / M_Pl) ^ 4 * (R_H / L_P) ^ 2 ≤
         (1 / (10 : ℝ) ^ 16) ^ 4 * ((10 : ℝ) ^ 61) ^ 2 :=

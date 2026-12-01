@@ -5,13 +5,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Vibe.Base.MathlibBridges
 public import Vibe.CanonicalUVRule
 public import Vibe.LorentzYMUnimodularCC
 
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
@@ -21,6 +21,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 1 — Live 3+1D Lorentz Boost, `D_4` vs `ℤ⁴` Anisotropy,
@@ -104,35 +105,12 @@ open Matrix
 
 /-- Minkowski metric `η = diag(-1, 1, 1, 1)` on `ℝ⁴`. -/
 def lbEta : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 =>
-    match i.val, j.val with
-    | 0, 0 => -1
-    | 1, 1 => 1
-    | 2, 2 => 1
-    | 3, 3 => 1
-    | _, _ => 0
+  Vibe.Base.MathlibBridges.eta4
 
 /-- General 3+1D Lorentz boost matrix `Λ(u, ch, sh)` along spatial unit vector `u : Fin 3 → ℝ`
  with hyperbolic parameters `(ch, sh)` satisfying `ch² - sh² = 1`. -/
 def lbBoostDir (u : Fin 3 → ℝ) (ch sh : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 =>
-    match i.val, j.val with
-    | 0, 0 => ch
-    | 0, 1 => -sh * u 0
-    | 0, 2 => -sh * u 1
-    | 0, 3 => -sh * u 2
-    | 1, 0 => -sh * u 0
-    | 2, 0 => -sh * u 1
-    | 3, 0 => -sh * u 2
-    | 1, 1 => 1 + (ch - 1) * u 0 * u 0
-    | 1, 2 => (ch - 1) * u 0 * u 1
-    | 1, 3 => (ch - 1) * u 0 * u 2
-    | 2, 1 => (ch - 1) * u 1 * u 0
-    | 2, 2 => 1 + (ch - 1) * u 1 * u 1
-    | 2, 3 => (ch - 1) * u 1 * u 2
-    | 3, 1 => (ch - 1) * u 2 * u 0
-    | 3, 2 => (ch - 1) * u 2 * u 1
-    | _, _ => 1 + (ch - 1) * u 2 * u 2
+  Vibe.Base.MathlibBridges.boostDirMat (u 0) (u 1) (u 2) ch sh
 
 /-- Axis-aligned Lorentz boost along `u = (1, 0, 0)`. -/
 def lbBoostX (ch sh : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -144,26 +122,8 @@ def lbDispInv (p : Fin 4 → ℝ) (m : ℝ) : ℝ :=
 
 private theorem lb_boost_preserves_eta (u : Fin 3 → ℝ) (ch sh : ℝ)
     (hU : u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1) (hH : ch ^ 2 - sh ^ 2 = 1) :
-    (lbBoostDir u ch sh)ᵀ * lbEta * lbBoostDir u ch sh = lbEta := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_four]
-  fin_cases i <;> fin_cases j <;> simp [lbBoostDir, lbEta]
-  · linear_combination sh ^ 2 * hU - hH
-  · linear_combination (-sh * (ch - 1) * u 0) * hU
-  · linear_combination (-sh * (ch - 1) * u 1) * hU
-  · linear_combination (-sh * (ch - 1) * u 2) * hU
-  · linear_combination (-sh * (ch - 1) * u 0) * hU
-  · linear_combination ((ch - 1) ^ 2 * u 0 ^ 2) * hU + (u 0 ^ 2) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 0 * u 1) * hU + (u 0 * u 1) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 0 * u 2) * hU + (u 0 * u 2) * hH
-  · linear_combination (-sh * (ch - 1) * u 1) * hU
-  · linear_combination ((ch - 1) ^ 2 * u 1 * u 0) * hU + (u 1 * u 0) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 1 ^ 2) * hU + (u 1 ^ 2) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 1 * u 2) * hU + (u 1 * u 2) * hH
-  · linear_combination (-sh * (ch - 1) * u 2) * hU
-  · linear_combination ((ch - 1) ^ 2 * u 2 * u 0) * hU + (u 2 * u 0) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 2 * u 1) * hU + (u 2 * u 1) * hH
-  · linear_combination ((ch - 1) ^ 2 * u 2 ^ 2) * hU + (u 2 ^ 2) * hH
+    (lbBoostDir u ch sh)ᵀ * lbEta * lbBoostDir u ch sh = lbEta :=
+  (Vibe.Base.MathlibBridges.boostDir_preserves_eta_and_det_one (u 0) (u 1) (u 2) ch sh hU hH).1
 
 private theorem lb_boost_compose (u : Fin 3 → ℝ) (ch1 sh1 ch2 sh2 : ℝ)
     (hU : u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1) :
@@ -171,7 +131,7 @@ private theorem lb_boost_compose (u : Fin 3 → ℝ) (ch1 sh1 ch2 sh2 : ℝ)
       lbBoostDir u (ch1 * ch2 + sh1 * sh2) (ch1 * sh2 + sh1 * ch2) := by
   ext i j
   simp only [Matrix.mul_apply, Fin.sum_univ_four]
-  fin_cases i <;> fin_cases j <;> simp [lbBoostDir]
+  fin_cases i <;> fin_cases j <;> simp [lbBoostDir, Vibe.Base.MathlibBridges.boostDirMat]
   · linear_combination (sh1 * sh2) * hU
   · linear_combination (-sh1 * (ch2 - 1) * u 0) * hU
   · linear_combination (-sh1 * (ch2 - 1) * u 1) * hU
@@ -192,7 +152,7 @@ private theorem lb_boost_compose (u : Fin 3 → ℝ) (ch1 sh1 ch2 sh2 : ℝ)
 private theorem lb_boost_one (u : Fin 3 → ℝ) :
     lbBoostDir u 1 0 = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [lbBoostDir]
+  fin_cases i <;> fin_cases j <;> simp [lbBoostDir, Vibe.Base.MathlibBridges.boostDirMat]
 
 private theorem lb_boost_preserves_disp (u : Fin 3 → ℝ) (ch sh : ℝ)
     (hU : u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 = 1) (hH : ch ^ 2 - sh ^ 2 = 1)
@@ -202,7 +162,7 @@ private theorem lb_boost_preserves_disp (u : Fin 3 → ℝ) (ch sh : ℝ)
       dotProduct q (lbEta.mulVec q) = -(q 0 ^ 2) + q 1 ^ 2 + q 2 ^ 2 + q 3 ^ 2 := by
     intro q
     simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_four]
-    simp [lbEta]
+    simp [lbEta, Vibe.Base.MathlibBridges.eta4]
     ring
   have hEta := lb_boost_preserves_eta u ch sh hU hH
   have hInv : dotProduct ((lbBoostDir u ch sh).mulVec p)
@@ -443,105 +403,6 @@ noncomputable def lbCayleyStep (dt E : ℝ) : ℂ :=
 noncomputable def lbCayleyOmega (dt E : ℝ) : ℝ :=
   (2 / dt) * Real.arctan ((dt / 2) * E)
 
-private theorem lb_nonneg_of_hasDerivAt_nonneg (g g' : ℝ → ℝ) (hg0 : g 0 = 0)
-    (hD : ∀ t : ℝ, HasDerivAt g (g' t) t) (hPos : ∀ t : ℝ, 0 ≤ t → 0 ≤ g' t) :
-    ∀ x : ℝ, 0 ≤ x → 0 ≤ g x := by
-  intro x hx
-  exact image_le_of_deriv_right_le_deriv_boundary
-    (f := fun _ : ℝ => (0 : ℝ)) (f' := fun _ : ℝ => (0 : ℝ))
-    (B := g) (B' := g') (a := 0) (b := x)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).continuousAt.continuousWithinAt)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).hasDerivWithinAt)
-    (by rw [hg0])
-    (fun t _ => (hD t).continuousAt.continuousWithinAt)
-    (fun t _ => (hD t).hasDerivWithinAt)
-    (fun t ht => hPos t ht.1)
-    ⟨hx, le_rfl⟩
-
-private theorem lb_cayley_unitary_scalar (x : ℝ) :
-    ((1 : ℂ) + (x : ℂ) * Complex.I) ≠ 0 ∧
-    (((1 : ℂ) - (x : ℂ) * Complex.I) / ((1 : ℂ) + (x : ℂ) * Complex.I)) *
-      starRingEnd ℂ (((1 : ℂ) - (x : ℂ) * Complex.I) / ((1 : ℂ) + (x : ℂ) * Complex.I)) = 1 := by
-  have hDen : (1 : ℂ) + (x : ℂ) * Complex.I ≠ 0 := by
-    intro h
-    have hre := congrArg Complex.re h
-    simp at hre
-  have hNum : (1 : ℂ) - (x : ℂ) * Complex.I ≠ 0 := by
-    intro h
-    have hre := congrArg Complex.re h
-    simp at hre
-  refine ⟨hDen, ?_⟩
-  have hConj : starRingEnd ℂ (((1 : ℂ) - (x : ℂ) * Complex.I) / ((1 : ℂ) + (x : ℂ) * Complex.I)) =
-      ((1 : ℂ) + (x : ℂ) * Complex.I) / ((1 : ℂ) - (x : ℂ) * Complex.I) := by
-    simp only [map_div₀, map_sub, map_add, map_mul, map_one, Complex.conj_ofReal, Complex.conj_I]
-    ring
-  rw [hConj]
-  field_simp [hDen, hNum]
-
-private theorem lb_arctan_cubic_bounds (x : ℝ) (hx : 0 ≤ x) :
-    0 ≤ x - Real.arctan x ∧ x - Real.arctan x ≤ x ^ 3 / 3 := by
-  have hLo : 0 ≤ x - Real.arctan x :=
-    lb_nonneg_of_hasDerivAt_nonneg
-      (fun t => t - Real.arctan t) (fun t => 1 - 1 / (1 + t ^ 2))
-      (by simp)
-      (fun t => (hasDerivAt_id t).sub (Real.hasDerivAt_arctan t))
-      (fun t _ => by
-        have hpos : (0 : ℝ) < 1 + t ^ 2 := by positivity
-        rw [sub_nonneg, div_le_one hpos]
-        linarith [sq_nonneg t])
-      x hx
-  have hHi : 0 ≤ x ^ 3 / 3 - (x - Real.arctan x) :=
-    lb_nonneg_of_hasDerivAt_nonneg
-      (fun t => t ^ 3 / 3 - (t - Real.arctan t))
-      (fun t => t ^ 2 - (1 - 1 / (1 + t ^ 2)))
-      (by simp)
-      (fun t => by
-        have h := ((hasDerivAt_pow 3 t).div_const 3).sub
-          ((hasDerivAt_id t).sub (Real.hasDerivAt_arctan t))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub]; ring)
-      (fun t _ => by
-        have hpos : (0 : ℝ) < 1 + t ^ 2 := by positivity
-        have hEq : t ^ 2 - (1 - 1 / (1 + t ^ 2)) = t ^ 4 / (1 + t ^ 2) := by
-          field_simp [ne_of_gt hpos]; ring
-        rw [hEq]
-        positivity)
-      x hx
-  exact ⟨hLo, by linarith⟩
-
-private theorem lb_arctan_cubic_lower_unit (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    x ^ 3 / 6 ≤ x - Real.arctan x := by
-  have hDiff : ∀ t : ℝ, HasDerivAt (fun s => (s - Real.arctan s) - s ^ 3 / 6)
-      (1 - 1 / (1 + t ^ 2) - t ^ 2 / 2) t := by
-    intro t
-    have h := ((hasDerivAt_id t).sub (Real.hasDerivAt_arctan t)).sub
-      ((hasDerivAt_pow 3 t).div_const 6)
-    refine h.congr_deriv ?_
-    simp only [Nat.cast_ofNat, Nat.reduceSub]; ring
-  have hRes : 0 ≤ (x - Real.arctan x) - x ^ 3 / 6 :=
-    image_le_of_deriv_right_le_deriv_boundary
-      (f := fun _ : ℝ => (0 : ℝ)) (f' := fun _ : ℝ => (0 : ℝ))
-      (B := fun s => (s - Real.arctan s) - s ^ 3 / 6)
-      (B' := fun s => 1 - 1 / (1 + s ^ 2) - s ^ 2 / 2)
-      (a := 0) (b := x)
-      (fun t _ => (hasDerivAt_const t (0 : ℝ)).continuousAt.continuousWithinAt)
-      (fun t _ => (hasDerivAt_const t (0 : ℝ)).hasDerivWithinAt)
-      (by simp)
-      (fun t _ => (hDiff t).continuousAt.continuousWithinAt)
-      (fun t _ => (hDiff t).hasDerivWithinAt)
-      (fun t ht => by
-        have ht0 : 0 ≤ t := ht.1
-        have ht1 : t ≤ 1 := le_trans (le_of_lt ht.2) hx1
-        have hpos : (0 : ℝ) < 1 + t ^ 2 := by positivity
-        have hEq : 1 - 1 / (1 + t ^ 2) - t ^ 2 / 2 =
-            t ^ 2 * (1 - t ^ 2) / (2 * (1 + t ^ 2)) := by
-          field_simp [ne_of_gt hpos]; ring
-        rw [hEq]
-        have h1mt : 0 ≤ 1 - t ^ 2 := by nlinarith
-        positivity)
-      ⟨hx0, le_rfl⟩
-  linarith
-
 /-- Headline 3 (`Frontier 1 / U3`):
  Exact discrete-time unitary Cayley dispersion bridge and `Θ(dt²)` temporal floor:
  1. Exact unitarity `U_C(dt, E) * U_C(dt, E)* = 1` for EVERY `dt, E : ℝ`;
@@ -562,7 +423,7 @@ theorem thm_lb_cayley_unitary_temporal_dispersion_bound :
       (dt ^ 2 / 24) * E ^ 3 ≤ E - lbCayleyOmega dt E) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro dt E
-    exact (lb_cayley_unitary_scalar (dt / 2 * E)).2
+    exact (Vibe.Base.RealAnalysis.cayley_unitary_scalar (dt / 2 * E)).2
   · intro dt E hdt
     unfold lbCayleyOmega
     have hArg : (2 / dt) * Real.arctan ((dt / 2) * E) * dt / 2 = Real.arctan ((dt / 2) * E) := by
@@ -572,7 +433,7 @@ theorem thm_lb_cayley_unitary_temporal_dispersion_bound :
     have hne : dt ≠ 0 := ne_of_gt hdt
     set x := (dt / 2) * E with hxDef
     have hx : 0 ≤ x := by positivity
-    have hB := lb_arctan_cubic_bounds x hx
+    have hB := Vibe.Base.RealAnalysis.arctan_cubic_bounds x hx
     have h2dtPos : 0 < 2 / dt := by positivity
     have hDiffEq : E - lbCayleyOmega dt E = (2 / dt) * (x - Real.arctan x) := by
       unfold lbCayleyOmega
@@ -593,7 +454,7 @@ theorem thm_lb_cayley_unitary_temporal_dispersion_bound :
     have hne : dt ≠ 0 := ne_of_gt hdt
     set x := (dt / 2) * E with hxDef
     have hx0 : 0 ≤ x := by positivity
-    have hLo := lb_arctan_cubic_lower_unit x hx0 hx1
+    have hLo := Vibe.Base.RealAnalysis.arctan_cubic_lower_unit x hx0 hx1
     have h2dtPos : 0 < 2 / dt := by positivity
     have hMul := mul_le_mul_of_nonneg_left hLo (le_of_lt h2dtPos)
     have hDiffEq : E - lbCayleyOmega dt E = (2 / dt) * (x - Real.arctan x) := by
@@ -663,9 +524,9 @@ private theorem lb_arctan_quintic_abs_bound (t : ℝ) :
       0 ≤ Real.arctan s - (s - s ^ 3 / 3) ∧
       Real.arctan s - (s - s ^ 3 / 3) ≤ s ^ 5 / 5 := by
     intro s hs
-    have h1 := (lb_arctan_cubic_bounds s hs).2
+    have h1 := (Vibe.Base.RealAnalysis.arctan_cubic_bounds s hs).2
     have h2 : 0 ≤ s ^ 5 / 5 - (Real.arctan s - (s - s ^ 3 / 3)) :=
-      lb_nonneg_of_hasDerivAt_nonneg
+      Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
         (fun u => u ^ 5 / 5 - (Real.arctan u - (u - u ^ 3 / 3)))
         (fun u => u ^ 4 - (1 / (1 + u ^ 2) - (1 - u ^ 2)))
         (by simp)
@@ -744,16 +605,16 @@ theorem thm_lb_yoshida_fourth_order_unitary_closure :
   · unfold lbYoshidaC1 lbYoshidaC2
     linarith [hW1Sum]
   · intro dt E
-    have h1 := (lb_cayley_unitary_scalar (lbYoshidaW1 * dt / 2 * E)).2
-    have h0 := (lb_cayley_unitary_scalar (lbYoshidaW0 * dt / 2 * E)).2
+    have h1 := (Vibe.Base.RealAnalysis.cayley_unitary_scalar (lbYoshidaW1 * dt / 2 * E)).2
+    have h0 := (Vibe.Base.RealAnalysis.cayley_unitary_scalar (lbYoshidaW0 * dt / 2 * E)).2
     have hRev : ∀ a : ℝ, lbCayleyStep (-a) E * lbCayleyStep a E = 1 := by
       intro a
       unfold lbCayleyStep
       set z : ℂ := ((a / 2 * E : ℝ) : ℂ)
       have hDenP : (1 : ℂ) + z * Complex.I ≠ 0 :=
-        (lb_cayley_unitary_scalar (a / 2 * E)).1
+        (Vibe.Base.RealAnalysis.cayley_unitary_scalar (a / 2 * E)).1
       have hDenM : (1 : ℂ) + ((-a / 2 * E : ℝ) : ℂ) * Complex.I ≠ 0 :=
-        (lb_cayley_unitary_scalar (-a / 2 * E)).1
+        (Vibe.Base.RealAnalysis.cayley_unitary_scalar (-a / 2 * E)).1
       have hCast : ((-a / 2 * E : ℝ) : ℂ) = -z := by
         dsimp [z]; push_cast; ring
       have hDenM' : (1 : ℂ) - z * Complex.I ≠ 0 := by
@@ -1013,7 +874,7 @@ private theorem lb_boostX_null_action (ch sh c : ℝ) :
     (lbBoostX ch sh).mulVec ![c, c, 0, 0] = ![(ch - sh) * c, (ch - sh) * c, 0, 0] := by
   ext i
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
-  fin_cases i <;> simp [lbBoostX, lbBoostDir] <;> ring
+  fin_cases i <;> simp [lbBoostX, lbBoostDir, Vibe.Base.MathlibBridges.boostDirMat] <;> ring
 
 /-- Headline 6 (`Frontier 1 / U3` — Honest Epistemic Boundary):
  Exact finite-spacing obstruction to continuous `SO⁺(3,1)` lattice invariance:

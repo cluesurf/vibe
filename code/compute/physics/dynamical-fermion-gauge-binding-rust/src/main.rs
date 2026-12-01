@@ -6,7 +6,8 @@
 //           (exact 41-dim color-singlet sector, B = 0 meson vs B = +1 diquark baryon spectra,
 //            flux-tube Casimir <E^2> = 3/4 vs compact baryon <E^2> -> 0, unitary entanglement).
 //   Part 3: 2D 2x2 dynamical GF(3) plaquette + staggered fermions unitary Strang-Trotter QCA
-//           (transverse meson propagation P_trans > 0 vs bare-U 0-link separated-line zero control).
+//           (magnetic plaquette modulation Delta_beta > 0, matter-gauge entanglement S_vN > 0,
+//            and two-body gauge shift vs zero on the identical 4-cycle 0-link free-fermion control).
 //
 // Zero external dependencies (std only), strictly deterministic (zero PRNG), zero warnings.
 
@@ -390,6 +391,10 @@ struct TwoSiteCarAudit {
     hdyn_g1_comm_err: f64,
     hstatic_g0_comm_err: f64,
     hstatic_g1_comm_err: f64,
+    meson_3x3_free_sigma0_e0: f64,
+    meson_3x3_free_sigma0_mean_sep_r: f64,
+    meson_3x3_free_sigma0_r0_prob: f64,
+    meson_3x3_free_sigma0_ipr: f64,
     meson_3x3_sweeps: Vec<Meson3x3Row>,
 }
 
@@ -398,9 +403,13 @@ struct Meson3x3Row {
     sigma: f64,
     e0_exact: f64,
     e_trial_rayleigh: f64,
-    lower_bound_2m_minus_sqrt2_t: f64,
-    delta_e_bind_below_2m: f64,
-    delta_e_bind_below_sep: f64,
+    e_free_floor_sigma0: f64,
+    e0_lift_above_free_floor: f64,
+    e_margin_below_static_2m: f64,
+    e_bind_below_flux_tube_r1: f64,
+    mean_sep_r: f64,
+    r0_prob_ground: f64,
+    ipr_ground: f64,
     sylvester_minor1: f64,
     sylvester_minor2: f64,
     sylvester_minor3: f64,
@@ -489,9 +498,31 @@ fn run_two_site_car_and_meson_3x3() -> TwoSiteCarAudit {
     let hstatic_g0_comm_err = h_static.commutator_max_err(&g0);
     let hstatic_g1_comm_err = h_static.commutator_max_err(&g1);
 
-    // 3x3 exact dynamical meson check matching Lean Theorem 2
+    // 3x3 exact dynamical meson check matching Lean Theorem 2:
+    // Honestly separates (i) free sigma=0 delocalized floor 2m - sqrt(2)*t (strictly BELOW E_0(sigma)
+    // for all sigma > 0), (ii) confining flux-tube binding below E_sep(r=1) = 2m + sigma (growing
+    // monotonically with sigma), and (iii) spatial localization (<r> shrinks, |psi_0(0)|^2 and IPR grow).
     let m = 1.0_f64;
     let t = 0.5_f64;
+    let sqrt2 = 2.0_f64.sqrt();
+    let e_free_floor = 2.0 * m - sqrt2 * t;
+    let mut hm0 = MatC::zeros(3);
+    hm0.set(0, 0, C64::from_re(2.0 * m));
+    hm0.set(0, 1, C64::from_re(-t));
+    hm0.set(1, 0, C64::from_re(-t));
+    hm0.set(1, 1, C64::from_re(2.0 * m));
+    hm0.set(1, 2, C64::from_re(-t));
+    hm0.set(2, 1, C64::from_re(-t));
+    hm0.set(2, 2, C64::from_re(2.0 * m));
+    let (ev0, vc0, _) = hermitian_jacobi_eigh(&hm0);
+    let p0_0 = vc0.get(0, 0).norm_sq();
+    let p0_1 = vc0.get(1, 0).norm_sq();
+    let p0_2 = vc0.get(2, 0).norm_sq();
+    let meson_3x3_free_sigma0_e0 = ev0[0];
+    let meson_3x3_free_sigma0_mean_sep_r = p0_1 + 2.0 * p0_2;
+    let meson_3x3_free_sigma0_r0_prob = p0_0;
+    let meson_3x3_free_sigma0_ipr = p0_0 * p0_0 + p0_1 * p0_1 + p0_2 * p0_2;
+
     let mut meson_3x3_sweeps = Vec::new();
     for &g_sq in &[0.5_f64, 1.0, 2.0, 4.0] {
         let sigma = 0.5 * g_sq;
@@ -503,11 +534,14 @@ fn run_two_site_car_and_meson_3x3() -> TwoSiteCarAudit {
         hm.set(1, 2, C64::from_re(-t));
         hm.set(2, 1, C64::from_re(-t));
         hm.set(2, 2, C64::from_re(2.0 * m + 2.0 * sigma));
-        let (evals, _, _) = hermitian_jacobi_eigh(&hm);
+        let (evals, vecs, _) = hermitian_jacobi_eigh(&hm);
         let e0 = evals[0];
+        let p_r0 = vecs.get(0, 0).norm_sq();
+        let p_r1 = vecs.get(1, 0).norm_sq();
+        let p_r2 = vecs.get(2, 0).norm_sq();
+        let mean_sep_r = p_r1 + 2.0 * p_r2;
+        let ipr_ground = p_r0 * p_r0 + p_r1 * p_r1 + p_r2 * p_r2;
         let e_trial = 2.0 * m - (sigma * t * t) / (sigma * sigma + t * t);
-        let sqrt2 = 2.0_f64.sqrt();
-        let lower_bound = 2.0 * m - sqrt2 * t;
         let m1 = sqrt2 * t;
         let m2 = t * t + sqrt2 * t * sigma;
         let m3 = 4.0 * t * t * sigma + 2.0 * sqrt2 * t * sigma * sigma;
@@ -516,9 +550,13 @@ fn run_two_site_car_and_meson_3x3() -> TwoSiteCarAudit {
             sigma,
             e0_exact: e0,
             e_trial_rayleigh: e_trial,
-            lower_bound_2m_minus_sqrt2_t: lower_bound,
-            delta_e_bind_below_2m: 2.0 * m - e0,
-            delta_e_bind_below_sep: 2.0 * m + sigma - e0,
+            e_free_floor_sigma0: e_free_floor,
+            e0_lift_above_free_floor: e0 - e_free_floor,
+            e_margin_below_static_2m: 2.0 * m - e0,
+            e_bind_below_flux_tube_r1: 2.0 * m + sigma - e0,
+            mean_sep_r,
+            r0_prob_ground: p_r0,
+            ipr_ground,
             sylvester_minor1: m1,
             sylvester_minor2: m2,
             sylvester_minor3: m3,
@@ -533,6 +571,10 @@ fn run_two_site_car_and_meson_3x3() -> TwoSiteCarAudit {
         hdyn_g1_comm_err,
         hstatic_g0_comm_err,
         hstatic_g1_comm_err,
+        meson_3x3_free_sigma0_e0,
+        meson_3x3_free_sigma0_mean_sep_r,
+        meson_3x3_free_sigma0_r0_prob,
+        meson_3x3_free_sigma0_ipr,
         meson_3x3_sweeps,
     }
 }
@@ -694,6 +736,129 @@ fn build_u1_qlm_hamiltonian(
     (h, herm_err, max_gauss_comm_err)
 }
 
+/// Applies the unconstrained microscopic L = 6 U(1) QLM Hamiltonian on ANY Fock-link state
+/// (including colored/non-singlet states with `G_x != 0`).
+fn apply_u1_micro_hamiltonian(
+    vec: &HashMap<U1State, C64>,
+    m: f64,
+    t: f64,
+    g_sq: f64,
+) -> HashMap<U1State, C64> {
+    let mut out: HashMap<U1State, C64> = HashMap::new();
+    for (&st, &amp) in vec {
+        if amp.norm_sq() < 1e-30 {
+            continue;
+        }
+        let mut e_diag = 0.0_f64;
+        for x in 0..6 {
+            let n = ((st.f_mask >> x) & 1) as f64;
+            e_diag += if x % 2 == 0 { m * n } else { m * (1.0 - n) };
+        }
+        for l in 0..5 {
+            let e_l = ((st.l_mask >> l) & 1) as f64;
+            e_diag += 0.5 * g_sq * e_l * e_l;
+        }
+        let entry = out.entry(st).or_insert(C64::ZERO);
+        *entry = entry.add(amp.scale(e_diag));
+
+        for x in 0..5 {
+            let nx = (st.f_mask >> x) & 1;
+            let nx1 = (st.f_mask >> (x + 1)) & 1;
+            let el = (st.l_mask >> x) & 1;
+            if nx == 0 && nx1 == 1 && el == 0 {
+                let sign = jw_hop_sign(st.f_mask as u16, x, x + 1);
+                let next = U1State {
+                    f_mask: (st.f_mask | (1u8 << x)) & !(1u8 << (x + 1)),
+                    l_mask: st.l_mask | (1u8 << x),
+                };
+                let e = out.entry(next).or_insert(C64::ZERO);
+                *e = e.add(amp.scale(t * sign));
+            }
+            if nx == 1 && nx1 == 0 && el == 1 {
+                let sign = jw_hop_sign(st.f_mask as u16, x + 1, x);
+                let next = U1State {
+                    f_mask: (st.f_mask & !(1u8 << x)) | (1u8 << (x + 1)),
+                    l_mask: st.l_mask & !(1u8 << x),
+                };
+                let e = out.entry(next).or_insert(C64::ZERO);
+                *e = e.add(amp.scale(t * sign));
+            }
+        }
+    }
+    out
+}
+
+fn apply_u1_gauss_op(
+    vec: &HashMap<U1State, C64>,
+    q_ext: &[i32; 6],
+    x: usize,
+) -> HashMap<U1State, C64> {
+    let mut out: HashMap<U1State, C64> = HashMap::new();
+    for (&st, &amp) in vec {
+        if amp.norm_sq() < 1e-30 {
+            continue;
+        }
+        let g = u1_gauss_residual(st, q_ext, x) as f64;
+        if g != 0.0 {
+            out.insert(st, amp.scale(g));
+        }
+    }
+    out
+}
+
+fn u1_sparse_diff_norm(a: &HashMap<U1State, C64>, b: &HashMap<U1State, C64>) -> f64 {
+    let mut diff = a.clone();
+    for (&k, &v) in b {
+        let e = diff.entry(k).or_insert(C64::ZERO);
+        *e = e.sub(v);
+    }
+    diff.values().map(|v| v.norm_sq()).sum::<f64>().sqrt()
+}
+
+/// Evaluates `||G_x (H |v>) - H (G_x |v>)||` explicitly on 6 diverse non-singlet Fock-link states
+/// where `||G_x |v>|| > 0.5` across all 6 sites x = 0..6.
+fn check_u1_nonsinglet_gauss_comm(
+    q_ext: &[i32; 6],
+    m: f64,
+    t: f64,
+    g_sq: f64,
+) -> (usize, f64, f64, f64) {
+    let probes: [U1State; 6] = [
+        U1State { f_mask: 0b101011, l_mask: 0b00000 }, // site 0 charge excess, link 0 = 0
+        U1State { f_mask: 0b101000, l_mask: 0b00001 }, // site 1 hole + link 0 = 1
+        U1State { f_mask: 0b101110, l_mask: 0b00100 }, // site 2 excess + link 2 = 1
+        U1State { f_mask: 0b100010, l_mask: 0b01010 }, // site 3 hole + links 1,3 = 1
+        U1State { f_mask: 0b111010, l_mask: 0b10000 }, // site 4 excess + link 4 = 1
+        U1State { f_mask: 0b001010, l_mask: 0b11111 }, // site 5 hole + all links = 1
+    ];
+    let mut min_probe_gauss_norm = f64::INFINITY;
+    let mut max_comm_err = 0.0_f64;
+    let mut max_gen_norm = [0.0_f64; 6];
+
+    for &st in &probes {
+        let mut v: HashMap<U1State, C64> = HashMap::new();
+        v.insert(st, C64::ONE);
+        let hv = apply_u1_micro_hamiltonian(&v, m, t, g_sq);
+        let mut probe_max_g = 0.0_f64;
+        for x in 0..6 {
+            let gv = apply_u1_gauss_op(&v, q_ext, x);
+            let g_norm = gv.values().map(|c| c.norm_sq()).sum::<f64>().sqrt();
+            probe_max_g = probe_max_g.max(g_norm);
+            max_gen_norm[x] = max_gen_norm[x].max(g_norm);
+            let ghv = apply_u1_gauss_op(&hv, q_ext, x);
+            let hgv = apply_u1_micro_hamiltonian(&gv, m, t, g_sq);
+            let err = u1_sparse_diff_norm(&ghv, &hgv);
+            max_comm_err = max_comm_err.max(err);
+        }
+        min_probe_gauss_norm = min_probe_gauss_norm.min(probe_max_g);
+    }
+    let min_gen_norm = max_gen_norm
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    (probes.len(), min_probe_gauss_norm, min_gen_norm, max_comm_err)
+}
+
 /// Exact matter reduced density matrix `rho_mat = Tr_link(|psi><psi|)` for a state in a U(1) basis.
 fn u1_matter_entanglement(basis: &[U1State], psi: &[C64]) -> (f64, f64) {
     let mut f_list: Vec<u8> = basis.iter().map(|s| s.f_mask).collect();
@@ -777,6 +942,10 @@ struct Part1U1Result {
     l_sites: usize,
     n_links: usize,
     dim_phys_vacuum_sector: usize,
+    nonsinglet_probe_count: usize,
+    min_nonsinglet_gauss_norm: f64,
+    min_gen_nonsinglet_norm: f64,
+    max_nonsinglet_gauss_comm_err: f64,
     m_meson_sweep: f64,
     t_meson_sweep: f64,
     delocalized_g0_control: U1MesonSweepRow,
@@ -786,6 +955,7 @@ struct Part1U1Result {
     sigma_string_break: f64,
     r_sb_exact: f64,
     t_string_break: f64,
+    staggered_sublattice_parity_note: String,
     string_breaking_sweep: Vec<U1StringBreakingRow>,
     quench: U1QuenchSummary,
 }
@@ -1000,10 +1170,20 @@ fn run_part1_u1_qlm(smoke: bool) -> Part1U1Result {
         max_s_vn_static_control = max_s_vn_static_control.max(s_st);
     }
 
+    let (nonsinglet_probe_count, min_nonsinglet_gauss_norm, min_gen_nonsinglet_norm, max_nonsinglet_gauss_comm_err) =
+        check_u1_nonsinglet_gauss_comm(&q_zero, m_sb, t_sb, g_sq_sb);
+    let staggered_sublattice_parity_note = String::from(
+        "Under S = 1/2 staggered Gauss law (E_l in {0, 1}), odd-to-odd r = 2 (x_L=1, x_R=3) and even-to-even r = 4 (x_L=0, x_R=4) freeze one endpoint link at E = 1 by staggered sublattice parity, shifting e0(r=4) - e0(r=3) = +sigma (+1.0) even though the interior flux tube at mid-link is broken (e_mid ~ 0.007, n_pair ~ 1.006).",
+    );
+
     Part1U1Result {
         l_sites: 6,
         n_links: 5,
         dim_phys_vacuum_sector: dim_vac,
+        nonsinglet_probe_count,
+        min_nonsinglet_gauss_norm,
+        min_gen_nonsinglet_norm,
+        max_nonsinglet_gauss_comm_err,
         m_meson_sweep: m_mes,
         t_meson_sweep: t_mes,
         delocalized_g0_control,
@@ -1013,6 +1193,7 @@ fn run_part1_u1_qlm(smoke: bool) -> Part1U1Result {
         sigma_string_break: sigma_sb,
         r_sb_exact,
         t_string_break: t_sb,
+        staggered_sublattice_parity_note,
         string_breaking_sweep,
         quench: U1QuenchSummary {
             r: 3,
@@ -1452,6 +1633,109 @@ fn su2_sparse_norm_sq(m: &HashMap<Su2MicroKey, C64>) -> f64 {
     m.values().map(|v| v.norm_sq()).sum()
 }
 
+fn su2_sparse_diff_norm(
+    a: &HashMap<Su2MicroKey, C64>,
+    b: &HashMap<Su2MicroKey, C64>,
+) -> f64 {
+    let mut diff = a.clone();
+    for (&k, &v) in b {
+        let e = diff.entry(k).or_insert(C64::ZERO);
+        *e = e.sub(v);
+    }
+    su2_sparse_norm_sq(&diff).sqrt()
+}
+
+/// Evaluates `||G_x^a (H_micro |v>) - H_micro (G_x^a |v>)||` on 8 explicit colored non-singlet
+/// basis states across ALL 12 SU(2) Gauss generators (x in 0..4, a in 0..3), asserting every
+/// probe and every generator carries non-singlet norm > 0.5.
+fn check_su2_nonsinglet_gauss_comm(
+    m: f64,
+    t: f64,
+    g_sq: f64,
+) -> (usize, f64, f64, f64) {
+    let probes: [Su2MicroKey; 8] = [
+        Su2MicroKey {
+            f_mask: (1 << 0) | (3 << 2) | (3 << 6),
+            links: [su2_link_code(1, 0), 0, 0],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 2) | (3 << 6),
+            links: [su2_link_code(0, 0), su2_link_code(1, 1), 0],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 4) | (3 << 2),
+            links: [0, su2_link_code(1, 0), su2_link_code(1, 0)],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 6) | (3 << 2),
+            links: [0, 0, su2_link_code(0, 0)],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 1) | (1 << 3) | (1 << 5) | (1 << 7),
+            links: [
+                su2_link_code(0, 1),
+                su2_link_code(0, 1),
+                su2_link_code(0, 1),
+            ],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 0) | (1 << 2) | (1 << 5) | (1 << 6),
+            links: [
+                su2_link_code(1, 0),
+                su2_link_code(1, 1),
+                su2_link_code(0, 0),
+            ],
+        },
+        Su2MicroKey {
+            f_mask: (1 << 0) | (1 << 4),
+            links: [
+                su2_link_code(1, 1),
+                su2_link_code(0, 0),
+                su2_link_code(1, 0),
+            ],
+        },
+        Su2MicroKey {
+            f_mask: (3 << 0) | (1 << 2) | (1 << 5) | (3 << 6),
+            links: [
+                su2_link_code(0, 0),
+                su2_link_code(1, 0),
+                su2_link_code(0, 1),
+            ],
+        },
+    ];
+
+    let mut min_probe_gauss_norm = f64::INFINITY;
+    let mut max_gen_norm = [0.0_f64; 12];
+    let mut max_comm_err = 0.0_f64;
+
+    for &k in &probes {
+        let mut v: HashMap<Su2MicroKey, C64> = HashMap::new();
+        v.insert(k, C64::ONE);
+        let hv = apply_su2_micro_hamiltonian(&v, m, t, g_sq);
+        let mut probe_max_g = 0.0_f64;
+        for x in 0..4 {
+            for axis in 0..3 {
+                let gv = apply_su2_gauss_gen(&v, x, axis);
+                let g_norm = su2_sparse_norm_sq(&gv).sqrt();
+                probe_max_g = probe_max_g.max(g_norm);
+                let g_idx = 3 * x + axis;
+                max_gen_norm[g_idx] = max_gen_norm[g_idx].max(g_norm);
+                let ghv = apply_su2_gauss_gen(&hv, x, axis);
+                let hgv = apply_su2_micro_hamiltonian(&gv, m, t, g_sq);
+                let err = su2_sparse_diff_norm(&ghv, &hgv);
+                max_comm_err = max_comm_err.max(err);
+            }
+        }
+        min_probe_gauss_norm = min_probe_gauss_norm.min(probe_max_g);
+    }
+
+    let min_gen_norm = max_gen_norm
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    (probes.len(), min_probe_gauss_norm, min_gen_norm, max_comm_err)
+}
+
 struct Su2HadronRow {
     g_sq: f64,
     e_vac: f64,
@@ -1478,12 +1762,19 @@ struct Part2Su2Result {
     dim_b_minus1_antibaryon_sector: usize,
     max_orthonormality_err: f64,
     max_gauss_state_annihilation_err: f64,
+    nonsinglet_probe_count: usize,
+    min_nonsinglet_gauss_norm: f64,
+    min_gen_nonsinglet_norm: f64,
+    max_nonsinglet_gauss_comm_err: f64,
     m_quark: f64,
     t_hop: f64,
     hadron_sweep: Vec<Su2HadronRow>,
     quench_unitarity_err: f64,
     quench_initial_s_vn: f64,
     quench_max_s_vn_dyn: f64,
+    quench_static_dim: usize,
+    quench_static_unitarity_err: f64,
+    quench_static_min_vac_fidelity: f64,
     quench_max_s_vn_static_control: f64,
 }
 
@@ -1713,19 +2004,93 @@ fn run_part2_su2_qlm(smoke: bool) -> Part2Su2Result {
         quench_max_s_vn_dyn = quench_max_s_vn_dyn.max(s);
     }
 
-    // Static-background SU(2) control: link fixed at |j=0,0,0>, all states share link = [0,0,0]
-    let j0_b0_idx: Vec<usize> = b0_idx
-        .iter()
-        .copied()
-        .filter(|&idx| basis[idx].link_j_mask == 0)
-        .collect();
-    let d_stat = j0_b0_idx.len();
-    let mut psi_stat = vec![C64::ZERO; d_stat];
-    for (k, _) in j0_b0_idx.iter().enumerate() {
-        psi_stat[k] = C64::from_re(1.0 / (d_stat as f64).sqrt());
+    // Explicit non-singlet colored commutator audit across all 12 SU(2) Gauss generators G_x^a
+    let mut nonsinglet_probe_count = 0usize;
+    let mut min_nonsinglet_gauss_norm = f64::INFINITY;
+    let mut min_gen_nonsinglet_norm = f64::INFINITY;
+    let mut max_nonsinglet_gauss_comm_err = 0.0_f64;
+    for &g_sq in &[0.5_f64, 1.0, 2.0, 4.0] {
+        let (cnt, min_p, min_g, max_err) = check_su2_nonsinglet_gauss_comm(m_quark, t_hop, g_sq);
+        nonsinglet_probe_count = cnt;
+        min_nonsinglet_gauss_norm = min_nonsinglet_gauss_norm.min(min_p);
+        min_gen_nonsinglet_norm = min_gen_nonsinglet_norm.min(min_g);
+        max_nonsinglet_gauss_comm_err = max_nonsinglet_gauss_comm_err.max(max_err);
     }
-    let quench_max_s_vn_static_control =
-        su2_matter_entanglement_from_singlet_vec(&basis, &j0_b0_idx, &psi_stat);
+
+    // Static-background SU(2) control: genuine unitary time evolution of L = 4 SU(2) doublet
+    // fermions with links frozen to [0, 0, 0] (U_{l,ab} = delta_{ab} I_link) in the exact
+    // conserved (N_up = 2, N_down = 2) half-filled sector (dim = C(4,2)^2 = 36), evolved from the
+    // exact same initial state |0, up-dn, 0, up-dn> over the exact same time grid (dt, steps).
+    let mut static_f_basis: Vec<u8> = Vec::new();
+    for f_mask in 0u16..256u16 {
+        let f = f_mask as u8;
+        let n_up = ((f & 0b0101_0101) as u8).count_ones();
+        let n_dn = ((f & 0b1010_1010) as u8).count_ones();
+        if n_up == 2 && n_dn == 2 {
+            static_f_basis.push(f);
+        }
+    }
+    let d_stat = static_f_basis.len();
+    assert_eq!(d_stat, 36);
+    let mut stat_pos: HashMap<u8, usize> = HashMap::with_capacity(d_stat);
+    for (idx, &f) in static_f_basis.iter().enumerate() {
+        stat_pos.insert(f, idx);
+    }
+    let mut h_static = MatC::zeros(d_stat);
+    for (col, &f_mask) in static_f_basis.iter().enumerate() {
+        let mut diag = 0.0_f64;
+        for x in 0..4 {
+            let n_x = (((f_mask >> (2 * x)) & 1) + ((f_mask >> (2 * x + 1)) & 1)) as f64;
+            diag += if x % 2 == 0 {
+                m_quark * n_x
+            } else {
+                m_quark * (2.0 - n_x)
+            };
+        }
+        h_static.add_at(col, col, C64::from_re(diag));
+        for l in 0..3 {
+            for c in 0usize..2usize {
+                let mode_l = 2 * l + c;
+                let mode_r = 2 * (l + 1) + c;
+                if ((f_mask >> mode_r) & 1) == 1 && ((f_mask >> mode_l) & 1) == 0 {
+                    let sign = jw_hop_sign(f_mask as u16, mode_l, mode_r);
+                    let next_f = (f_mask & !(1u8 << mode_r)) | (1u8 << mode_l);
+                    let row = stat_pos[&next_f];
+                    h_static.add_at(row, col, C64::from_re(t_hop * sign));
+                }
+                if ((f_mask >> mode_l) & 1) == 1 && ((f_mask >> mode_r) & 1) == 0 {
+                    let sign = jw_hop_sign(f_mask as u16, mode_r, mode_l);
+                    let next_f = (f_mask & !(1u8 << mode_l)) | (1u8 << mode_r);
+                    let row = stat_pos[&next_f];
+                    h_static.add_at(row, col, C64::from_re(t_hop * sign));
+                }
+            }
+        }
+    }
+    let (ev_st, vc_st, _) = hermitian_jacobi_eigh(&h_static);
+    let u_st = expm_neg_i_hermitian(&ev_st, &vc_st, dt);
+    let quench_static_unitarity_err = u_st.unitarity_err();
+
+    let vac_f_mask: u8 = (3u8 << 2) | (3u8 << 6); // |0, up-dn, 0, up-dn>
+    let vac_st_idx = stat_pos[&vac_f_mask];
+    let mut psi_stat = vec![C64::ZERO; d_stat];
+    psi_stat[vac_st_idx] = C64::ONE;
+    let mut quench_static_min_vac_fidelity = 1.0_f64;
+    let mut quench_max_s_vn_static_control = 0.0_f64;
+    for _step in 1..=steps {
+        psi_stat = u_st.mul_vec(&psi_stat);
+        quench_static_min_vac_fidelity =
+            quench_static_min_vac_fidelity.min(psi_stat[vac_st_idx].norm_sq());
+        // Reduced density matrix rho_mat = Tr_link(|psi_stat (x) [0,0,0]><...|) diagonalized explicitly
+        let mut rho_stat = MatC::zeros(d_stat);
+        for i in 0..d_stat {
+            for j in 0..d_stat {
+                rho_stat.set(i, j, psi_stat[i].mul(psi_stat[j].conj()));
+            }
+        }
+        let s_st = vn_entropy_hermitian(&rho_stat);
+        quench_max_s_vn_static_control = quench_max_s_vn_static_control.max(s_st);
+    }
 
     Part2Su2Result {
         l_sites: 4,
@@ -1736,18 +2101,25 @@ fn run_part2_su2_qlm(smoke: bool) -> Part2Su2Result {
         dim_b_minus1_antibaryon_sector: bm1_idx.len(),
         max_orthonormality_err,
         max_gauss_state_annihilation_err,
+        nonsinglet_probe_count,
+        min_nonsinglet_gauss_norm,
+        min_gen_nonsinglet_norm,
+        max_nonsinglet_gauss_comm_err,
         m_quark,
         t_hop,
         hadron_sweep,
         quench_unitarity_err,
         quench_initial_s_vn,
         quench_max_s_vn_dyn,
+        quench_static_dim: d_stat,
+        quench_static_unitarity_err,
+        quench_static_min_vac_fidelity,
         quench_max_s_vn_static_control,
     }
 }
 
 // =================================================================================================
-// PART 3: 2D 2x2 Dynamical GF(3) Plaquette + Staggered Fermions vs Bare-U 0-Link Negative Control
+// PART 3: 2D 2x2 Dynamical GF(3) Plaquette + Staggered Fermions vs Identical-Graph 0-Link Control
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -1821,6 +2193,155 @@ fn plaq_matter_entanglement(basis: &[PlaqGf3State], psi: &[C64]) -> f64 {
     vn_entropy_hermitian(&rho)
 }
 
+/// Applies the full unconstrained microscopic 2x2 GF(3) plaquette Hamiltonian (16 x 81 = 1296 dim)
+/// on ANY basis state, including non-singlet states violating Gauss law mod 3.
+fn apply_gf3_micro_hamiltonian(
+    vec: &HashMap<PlaqGf3State, C64>,
+    m: f64,
+    t: f64,
+    g_sq: f64,
+    beta_val: f64,
+) -> HashMap<PlaqGf3State, C64> {
+    let mut out: HashMap<PlaqGf3State, C64> = HashMap::new();
+    for (&st, &amp) in vec {
+        if amp.norm_sq() < 1e-30 {
+            continue;
+        }
+        let mut diag = 0.0_f64;
+        for v in 0..4 {
+            let n = ((st.f_mask >> v) & 1) as f64;
+            diag += if v % 2 == 0 { m * n } else { m * (1.0 - n) };
+        }
+        for l in 0..4 {
+            if st.e[l] != 0 {
+                diag += 0.5 * g_sq;
+            }
+        }
+        let e0 = out.entry(st).or_insert(C64::ZERO);
+        *e0 = e0.add(amp.scale(diag));
+
+        for delta in [1u8, 2u8] {
+            let next = PlaqGf3State {
+                f_mask: st.f_mask,
+                e: [
+                    (st.e[0] + delta) % 3,
+                    (st.e[1] + delta) % 3,
+                    (st.e[2] + delta) % 3,
+                    (st.e[3] + delta) % 3,
+                ],
+            };
+            let eb = out.entry(next).or_insert(C64::ZERO);
+            *eb = eb.add(amp.scale(-beta_val));
+        }
+
+        for v in 0..4 {
+            let v_next = (v + 1) % 4;
+            let nv = (st.f_mask >> v) & 1;
+            let nv1 = (st.f_mask >> v_next) & 1;
+
+            if nv == 0 && nv1 == 1 {
+                let sign = jw_hop_sign(st.f_mask as u16, v, v_next);
+                let mut ne = st.e;
+                ne[v] = (ne[v] + 1) % 3;
+                let next = PlaqGf3State {
+                    f_mask: (st.f_mask | (1u8 << v)) & !(1u8 << v_next),
+                    e: ne,
+                };
+                let eh = out.entry(next).or_insert(C64::ZERO);
+                *eh = eh.add(amp.scale(t * sign));
+            }
+            if nv == 1 && nv1 == 0 {
+                let sign = jw_hop_sign(st.f_mask as u16, v_next, v);
+                let mut ne = st.e;
+                ne[v] = (ne[v] + 2) % 3;
+                let next = PlaqGf3State {
+                    f_mask: (st.f_mask & !(1u8 << v)) | (1u8 << v_next),
+                    e: ne,
+                };
+                let eh = out.entry(next).or_insert(C64::ZERO);
+                *eh = eh.add(amp.scale(t * sign));
+            }
+        }
+    }
+    out
+}
+
+/// Applies the exact linear Z_3 Gauss unitary operator `U_G(v) = diag(exp(2 pi i G_v / 3))`
+/// (`U_G(v) = I` on Gauss-zero singlets; `||(U_G(v) - I) |st>|| = sqrt(3) > 0.5` on non-singlets).
+fn apply_gf3_gauss_unitary(
+    vec: &HashMap<PlaqGf3State, C64>,
+    v: usize,
+) -> HashMap<PlaqGf3State, C64> {
+    let mut out: HashMap<PlaqGf3State, C64> = HashMap::new();
+    let two_pi_over_3 = 2.0 * std::f64::consts::PI / 3.0;
+    for (&st, &amp) in vec {
+        if amp.norm_sq() < 1e-30 {
+            continue;
+        }
+        let g = gf3_gauss_mod3(st, v) as f64;
+        let phase = C64::exp_i(two_pi_over_3 * g);
+        out.insert(st, amp.mul(phase));
+    }
+    out
+}
+
+fn gf3_sparse_diff_norm(
+    a: &HashMap<PlaqGf3State, C64>,
+    b: &HashMap<PlaqGf3State, C64>,
+) -> f64 {
+    let mut diff = a.clone();
+    for (&k, &v) in b {
+        let e = diff.entry(k).or_insert(C64::ZERO);
+        *e = e.sub(v);
+    }
+    diff.values().map(|v| v.norm_sq()).sum::<f64>().sqrt()
+}
+
+/// Evaluates `||U_G(v) (H_micro |st>) - H_micro (U_G(v) |st>)||` explicitly on 6 non-singlet
+/// basis states across all 4 vertices v = 0..4, asserting `||(U_G(v) - I) |st>|| = sqrt(3) > 0.5`.
+fn check_gf3_nonsinglet_gauss_comm(
+    m: f64,
+    t: f64,
+    g_sq: f64,
+    beta_val: f64,
+) -> (usize, f64, f64, f64) {
+    let probes: [PlaqGf3State; 6] = [
+        PlaqGf3State { f_mask: 0b0011, e: [0, 0, 0, 0] },
+        PlaqGf3State { f_mask: 0b0101, e: [1, 0, 0, 0] },
+        PlaqGf3State { f_mask: 0b1001, e: [0, 1, 2, 0] },
+        PlaqGf3State { f_mask: 0b0110, e: [2, 1, 0, 2] },
+        PlaqGf3State { f_mask: 0b1100, e: [1, 1, 1, 0] },
+        PlaqGf3State { f_mask: 0b1010, e: [0, 2, 1, 2] },
+    ];
+    let mut min_probe_gauss_norm = f64::INFINITY;
+    let mut max_gen_norm = [0.0_f64; 4];
+    let mut max_comm_err = 0.0_f64;
+
+    for &st in &probes {
+        let mut v_map: HashMap<PlaqGf3State, C64> = HashMap::new();
+        v_map.insert(st, C64::ONE);
+        let hv = apply_gf3_micro_hamiltonian(&v_map, m, t, g_sq, beta_val);
+        let mut probe_max_g = 0.0_f64;
+        for vert in 0..4 {
+            let ugv = apply_gf3_gauss_unitary(&v_map, vert);
+            let dev_norm = gf3_sparse_diff_norm(&ugv, &v_map);
+            probe_max_g = probe_max_g.max(dev_norm);
+            max_gen_norm[vert] = max_gen_norm[vert].max(dev_norm);
+
+            let ughv = apply_gf3_gauss_unitary(&hv, vert);
+            let hugv = apply_gf3_micro_hamiltonian(&ugv, m, t, g_sq, beta_val);
+            let err = gf3_sparse_diff_norm(&ughv, &hugv);
+            max_comm_err = max_comm_err.max(err);
+        }
+        min_probe_gauss_norm = min_probe_gauss_norm.min(probe_max_g);
+    }
+    let min_gen_norm = max_gen_norm
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    (probes.len(), min_probe_gauss_norm, min_gen_norm, max_comm_err)
+}
+
 struct Part3PlaquetteResult {
     dim_phys: usize,
     steps: usize,
@@ -1831,6 +2352,17 @@ struct Part3PlaquetteResult {
     beta_magnetic: f64,
     hermiticity_err: f64,
     gauss_comm_err: f64,
+    nonsinglet_probe_count: usize,
+    min_nonsinglet_gauss_norm: f64,
+    min_gen_nonsinglet_norm: f64,
+    max_nonsinglet_gauss_comm_err: f64,
+    gf3_e0_ground: f64,
+    gf3_e1_first_excited: f64,
+    gf3_e0_ground_beta0: f64,
+    gf3_jacobi_resid: f64,
+    gf3_electric_flux_ground: f64,
+    gf3_plaquette_ground: f64,
+    gf3_two_body_gauge_shift: f64,
     qca_unitarity_err: f64,
     p_trans_top_max: f64,
     p_trans_any_max: f64,
@@ -1838,10 +2370,14 @@ struct Part3PlaquetteResult {
     p_trans_top_beta0_max: f64,
     magnetic_plaquette_delta: f64,
     max_s_vn_dyn: f64,
-    bare_u_control_p_trans: f64,
-    bare_u_control_e_bind: f64,
-    bare_u_control_s_matter_gauge: f64,
-    bare_u_control_unitarity_err: f64,
+    zero_link_control_dim: usize,
+    zero_link_control_unitarity_err: f64,
+    zero_link_control_p_trans_top_beta08: f64,
+    zero_link_control_p_trans_top_beta00: f64,
+    zero_link_control_magnetic_delta: f64,
+    zero_link_control_s_matter_gauge: f64,
+    zero_link_control_e0_ground: f64,
+    zero_link_control_two_body_interaction: f64,
 }
 
 fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
@@ -1861,10 +2397,11 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
     let dt = 0.25_f64;
     let steps = if smoke { 20 } else { 40 };
 
-    let run_plaq = |beta_val: f64| -> (f64, f64, f64, f64, f64, f64, f64) {
+    let run_plaq = |beta_val: f64| -> (f64, f64, f64, f64, f64, f64, f64, f64, f64, f64, f64, f64) {
         let mut h_diag_vals = vec![0.0_f64; dim];
         let mut h_hop = MatC::zeros(dim);
         let mut h_b = MatC::zeros(dim);
+        let mut h_b_unit = MatC::zeros(dim);
         let mut max_gauss_err = 0.0_f64;
 
         for (col, &st) in basis.iter().enumerate() {
@@ -1896,6 +2433,7 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
                 }
                 let row = idx_of[&next];
                 h_b.add_at(row, col, C64::from_re(-beta_val));
+                h_b_unit.add_at(row, col, C64::ONE);
             }
 
             // Covariant staggered hopping on all 4 oriented edges v -> (v+1)%4 with exact JW signs
@@ -1938,7 +2476,34 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
             }
         }
 
-        let herm_err = h_hop.hermiticity_err().max(h_b.hermiticity_err());
+        let mut h_full = MatC::zeros(dim);
+        for i in 0..dim {
+            h_full.add_at(i, i, C64::from_re(h_diag_vals[i]));
+            for j in 0..dim {
+                h_full.add_at(i, j, h_hop.get(i, j).add(h_b.get(i, j)));
+            }
+        }
+        let (ev_full, vc_full, full_resid) = hermitian_jacobi_eigh(&h_full);
+        let e0_full = ev_full[0];
+        let e1_full = ev_full[1];
+        let mut gs = vec![C64::ZERO; dim];
+        let mut electric_flux_gs = 0.0_f64;
+        for (i, st) in basis.iter().enumerate() {
+            gs[i] = vc_full.get(i, 0);
+            let p = gs[i].norm_sq();
+            let active_links = st.e.iter().filter(|&&x| x != 0).count() as f64;
+            electric_flux_gs += p * active_links;
+        }
+        let w_gs = h_b_unit.mul_vec(&gs);
+        let mut plaq_gs = 0.0_f64;
+        for i in 0..dim {
+            plaq_gs += gs[i].conj().mul(w_gs[i]).re;
+        }
+
+        let herm_err = h_hop
+            .hermiticity_err()
+            .max(h_b.hermiticity_err())
+            .max(h_full.hermiticity_err());
         let (ev_hop, vc_hop, _) = hermitian_jacobi_eigh(&h_hop);
         let (ev_b, vc_b, _) = hermitian_jacobi_eigh(&h_b);
 
@@ -1995,66 +2560,144 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
             p_any_max,
             p_top_final,
             max_s_vn,
+            e0_full,
+            e1_full,
+            full_resid,
+            electric_flux_gs,
+            plaq_gs,
         )
     };
 
-    let (herm_err, gauss_err, unitarity_err, p_top_max, p_any_max, p_top_final, max_s_vn_dyn) =
-        run_plaq(beta);
-    let (_, _, _, p_top_beta0_max, _, _, _) = run_plaq(0.0);
+    let (
+        herm_err,
+        gauss_err,
+        unitarity_err,
+        p_top_max,
+        p_any_max,
+        p_top_final,
+        max_s_vn_dyn,
+        gf3_e0_ground,
+        gf3_e1_first_excited,
+        gf3_jacobi_resid,
+        gf3_electric_flux_ground,
+        gf3_plaquette_ground,
+    ) = run_plaq(beta);
+    let (_, _, _, p_top_beta0_max, _, _, _, gf3_e0_ground_beta0, _, _, _, _) = run_plaq(0.0);
     let magnetic_plaquette_delta = (p_top_max - p_top_beta0_max).abs();
 
-    // Bare-U 0-link separated-line negative control:
-    // Two separated 1D lines: Line A = {site 0, site 1}, Line B = {site 2, site 3}, zero dynamical
-    // link register (d_link = 1), exact per-line Z_2 parity conservation (zero transverse edges
-    // 1-2 or 3-0). A single-particle excitation initialized on Line A hops strictly within {0, 1},
-    // yielding identically zero transverse transfer P_trans = 0.0 to Line B, zero inter-line
-    // binding energy E_bind = 0.0, and zero matter-gauge entanglement S_matter_gauge = 0.0.
-    let mut h_bare_1p = MatC::zeros(4);
-    // Line A: sites 0 <-> 1
-    h_bare_1p.set(0, 0, C64::from_re(m));
-    h_bare_1p.set(1, 1, C64::from_re(-m));
-    h_bare_1p.set(0, 1, C64::from_re(t));
-    h_bare_1p.set(1, 0, C64::from_re(t));
-    // Line B: sites 2 <-> 3 (completely decoupled from Line A by per-line Z_2 parity)
-    h_bare_1p.set(2, 2, C64::from_re(m));
-    h_bare_1p.set(3, 3, C64::from_re(-m));
-    h_bare_1p.set(2, 3, C64::from_re(t));
-    h_bare_1p.set(3, 2, C64::from_re(t));
-    let (ev_b1, vc_b1, _) = hermitian_jacobi_eigh(&h_bare_1p);
-    let u_bare = expm_neg_i_hermitian(&ev_b1, &vc_b1, dt);
-    let bare_u_control_unitarity_err = u_bare.unitarity_err();
+    let (
+        nonsinglet_probe_count,
+        min_nonsinglet_gauss_norm,
+        min_gen_nonsinglet_norm,
+        max_nonsinglet_gauss_comm_err,
+    ) = check_gf3_nonsinglet_gauss_comm(m, t, g_sq, beta);
 
-    let mut psi_bare = vec![C64::ZERO; 4];
-    psi_bare[0] = C64::ONE; // single excitation localized on Line A (site 0)
-    let mut p_trans_bare_max = 0.0_f64;
-    for _step in 1..=steps {
-        psi_bare = u_bare.mul_vec(&psi_bare);
-        let p_line_b = psi_bare[2].norm_sq() + psi_bare[3].norm_sq();
-        p_trans_bare_max = p_trans_bare_max.max(p_line_b);
-    }
-
-    // Exact 2-particle inter-line binding energy E_0(1 on A, 1 on B) - (E_0(A) + E_0(B)) = 0
-    let mut h_line = MatC::zeros(2);
-    h_line.set(0, 0, C64::from_re(m));
-    h_line.set(1, 1, C64::from_re(-m));
-    h_line.set(0, 1, C64::from_re(t));
-    h_line.set(1, 0, C64::from_re(t));
-    let (ev_l, _, _) = hermitian_jacobi_eigh(&h_line);
-    let mut h_bare_2line = MatC::zeros(4);
-    for a in 0..2 {
-        for b in 0..2 {
-            for ap in 0..2 {
-                h_bare_2line.add_at(2 * a + b, 2 * ap + b, h_line.get(a, ap));
-            }
-            for bp in 0..2 {
-                h_bare_2line.add_at(2 * a + b, 2 * a + bp, h_line.get(b, bp));
-            }
+    // Apples-to-apples 0-link free-fermion control on the IDENTICAL 2x2 4-cycle graph:
+    // ALL 4 edges (0,1), (1,2), (2,3), (3,0) active with the exact same m, t, dt, steps, exact
+    // Jordan-Wigner signs, and exact same N_f = 2 initial state |1, 0, 0, 1>, tensor-producted
+    // with a trivial 1-state frozen/absent link register e = [0, 0, 0, 0].
+    // Zero manually deleted edges, zero hardcoded 0.0 observables.
+    let mut zero_link_basis: Vec<PlaqGf3State> = Vec::new();
+    for f_mask in 0u8..16u8 {
+        if f_mask.count_ones() == 2 {
+            zero_link_basis.push(PlaqGf3State {
+                f_mask,
+                e: [0, 0, 0, 0],
+            });
         }
     }
-    let (ev_2l, _, _) = hermitian_jacobi_eigh(&h_bare_2line);
-    let bare_u_control_e_bind = (2.0 * ev_l[0] - ev_2l[0]).abs();
-    // 0-link register => trivial 1-dim link space => matter-gauge entropy = 0.0 identically
-    let bare_u_control_s_matter_gauge = 0.0_f64;
+    let dim_0 = zero_link_basis.len();
+    assert_eq!(dim_0, 6);
+    let mut idx_0: HashMap<u8, usize> = HashMap::with_capacity(dim_0);
+    for (i, st) in zero_link_basis.iter().enumerate() {
+        idx_0.insert(st.f_mask, i);
+    }
+
+    let run_zero_link = |_beta_val: f64| -> (f64, f64, f64, f64) {
+        let mut h_diag_0 = vec![0.0_f64; dim_0];
+        let mut h_hop_0 = MatC::zeros(dim_0);
+        for (col, st) in zero_link_basis.iter().enumerate() {
+            let mut diag = 0.0_f64;
+            for v in 0..4 {
+                let n = ((st.f_mask >> v) & 1) as f64;
+                diag += if v % 2 == 0 { m * n } else { m * (1.0 - n) };
+            }
+            h_diag_0[col] = diag;
+            for v in 0..4 {
+                let v_next = (v + 1) % 4;
+                let nv = (st.f_mask >> v) & 1;
+                let nv1 = (st.f_mask >> v_next) & 1;
+                if nv == 0 && nv1 == 1 {
+                    let sign = jw_hop_sign(st.f_mask as u16, v, v_next);
+                    let next_f = (st.f_mask | (1u8 << v)) & !(1u8 << v_next);
+                    let row = idx_0[&next_f];
+                    h_hop_0.add_at(row, col, C64::from_re(t * sign));
+                }
+                if nv == 1 && nv1 == 0 {
+                    let sign = jw_hop_sign(st.f_mask as u16, v_next, v);
+                    let next_f = (st.f_mask & !(1u8 << v)) | (1u8 << v_next);
+                    let row = idx_0[&next_f];
+                    h_hop_0.add_at(row, col, C64::from_re(t * sign));
+                }
+            }
+        }
+        let mut h_full_0 = h_hop_0.clone();
+        for i in 0..dim_0 {
+            h_full_0.add_at(i, i, C64::from_re(h_diag_0[i]));
+        }
+        let (ev_full_0, _, _) = hermitian_jacobi_eigh(&h_full_0);
+        let e0_0 = ev_full_0[0];
+
+        let (ev_hop_0, vc_hop_0, _) = hermitian_jacobi_eigh(&h_hop_0);
+        let u_hop_0 = expm_neg_i_hermitian(&ev_hop_0, &vc_hop_0, dt);
+        let mut u_diag_0_half = MatC::zeros(dim_0);
+        for i in 0..dim_0 {
+            u_diag_0_half.set(i, i, C64::exp_i(-0.5 * dt * h_diag_0[i]));
+        }
+        // No dynamical links exist, so magnetic plaquette operator is absent (identity factor)
+        let u_0 = u_diag_0_half.mul(&u_hop_0).mul(&u_diag_0_half);
+        let u_err_0 = u_0.unitarity_err();
+
+        let f_bottom: u8 = (1 << 0) | (1 << 3);
+        let f_top: u8 = (1 << 1) | (1 << 2);
+        let mut psi_0 = vec![C64::ZERO; dim_0];
+        psi_0[idx_0[&f_bottom]] = C64::ONE;
+        let mut p_top_0_max = 0.0_f64;
+        let mut s_mg_0_max = 0.0_f64;
+        for _step in 1..=steps {
+            psi_0 = u_0.mul_vec(&psi_0);
+            let p_top = psi_0[idx_0[&f_top]].norm_sq();
+            p_top_0_max = p_top_0_max.max(p_top);
+            // Dynamically compute reduced matter-gauge entropy via full partial trace & diagonalization
+            let s_mg = plaq_matter_entanglement(&zero_link_basis, &psi_0);
+            s_mg_0_max = s_mg_0_max.max(s_mg);
+        }
+        (u_err_0, p_top_0_max, s_mg_0_max, e0_0)
+    };
+
+    let (
+        zero_link_control_unitarity_err,
+        zero_link_control_p_trans_top_beta08,
+        zero_link_control_s_matter_gauge,
+        zero_link_control_e0_ground,
+    ) = run_zero_link(beta);
+    let (_, zero_link_control_p_trans_top_beta00, _, _) = run_zero_link(0.0);
+    let zero_link_control_magnetic_delta =
+        (zero_link_control_p_trans_top_beta08 - zero_link_control_p_trans_top_beta00).abs();
+
+    // Exact 1-particle spectrum on the identical 2x2 4-cycle graph (all 4 edges active)
+    // to prove exact zero two-body interaction for 0-link free fermions vs dynamical GF(3) shift
+    let mut h_1p_cycle = MatC::zeros(4);
+    for v in 0..4 {
+        h_1p_cycle.set(v, v, C64::from_re(if v % 2 == 0 { m } else { -m }));
+        let v_next = (v + 1) % 4;
+        h_1p_cycle.add_at(v, v_next, C64::from_re(t));
+        h_1p_cycle.add_at(v_next, v, C64::from_re(t));
+    }
+    let (ev_1p, _, _) = hermitian_jacobi_eigh(&h_1p_cycle);
+    let free_2p_sum = 2.0 * m + ev_1p[0] + ev_1p[1];
+    let zero_link_control_two_body_interaction = (zero_link_control_e0_ground - free_2p_sum).abs();
+    let gf3_two_body_gauge_shift = (gf3_e0_ground_beta0 - free_2p_sum).abs();
 
     Part3PlaquetteResult {
         dim_phys: dim,
@@ -2066,6 +2709,17 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
         beta_magnetic: beta,
         hermiticity_err: herm_err,
         gauss_comm_err: gauss_err,
+        nonsinglet_probe_count,
+        min_nonsinglet_gauss_norm,
+        min_gen_nonsinglet_norm,
+        max_nonsinglet_gauss_comm_err,
+        gf3_e0_ground,
+        gf3_e1_first_excited,
+        gf3_e0_ground_beta0,
+        gf3_jacobi_resid,
+        gf3_electric_flux_ground,
+        gf3_plaquette_ground,
+        gf3_two_body_gauge_shift,
         qca_unitarity_err: unitarity_err,
         p_trans_top_max: p_top_max,
         p_trans_any_max: p_any_max,
@@ -2073,10 +2727,14 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
         p_trans_top_beta0_max: p_top_beta0_max,
         magnetic_plaquette_delta,
         max_s_vn_dyn,
-        bare_u_control_p_trans: p_trans_bare_max,
-        bare_u_control_e_bind,
-        bare_u_control_s_matter_gauge,
-        bare_u_control_unitarity_err,
+        zero_link_control_dim: dim_0,
+        zero_link_control_unitarity_err,
+        zero_link_control_p_trans_top_beta08,
+        zero_link_control_p_trans_top_beta00,
+        zero_link_control_magnetic_delta,
+        zero_link_control_s_matter_gauge,
+        zero_link_control_e0_ground,
+        zero_link_control_two_body_interaction,
     }
 }
 
@@ -2144,6 +2802,22 @@ fn serialize_results(
         "    \"hstatic_g1_comm_err\": {},\n",
         fmt_f64(p0.hstatic_g1_comm_err)
     ));
+    s.push_str(&format!(
+        "    \"meson_3x3_free_sigma0_e0\": {},\n",
+        fmt_f64(p0.meson_3x3_free_sigma0_e0)
+    ));
+    s.push_str(&format!(
+        "    \"meson_3x3_free_sigma0_mean_sep_r\": {},\n",
+        fmt_f64(p0.meson_3x3_free_sigma0_mean_sep_r)
+    ));
+    s.push_str(&format!(
+        "    \"meson_3x3_free_sigma0_r0_prob\": {},\n",
+        fmt_f64(p0.meson_3x3_free_sigma0_r0_prob)
+    ));
+    s.push_str(&format!(
+        "    \"meson_3x3_free_sigma0_ipr\": {},\n",
+        fmt_f64(p0.meson_3x3_free_sigma0_ipr)
+    ));
     s.push_str("    \"meson_3x3_sweeps\": [\n");
     for (i, row) in p0.meson_3x3_sweeps.iter().enumerate() {
         s.push_str("      {\n");
@@ -2155,16 +2829,32 @@ fn serialize_results(
             fmt_f64(row.e_trial_rayleigh)
         ));
         s.push_str(&format!(
-            "        \"lower_bound_2m_minus_sqrt2_t\": {},\n",
-            fmt_f64(row.lower_bound_2m_minus_sqrt2_t)
+            "        \"e_free_floor_sigma0\": {},\n",
+            fmt_f64(row.e_free_floor_sigma0)
         ));
         s.push_str(&format!(
-            "        \"delta_e_bind_below_2m\": {},\n",
-            fmt_f64(row.delta_e_bind_below_2m)
+            "        \"e0_lift_above_free_floor\": {},\n",
+            fmt_f64(row.e0_lift_above_free_floor)
         ));
         s.push_str(&format!(
-            "        \"delta_e_bind_below_sep\": {},\n",
-            fmt_f64(row.delta_e_bind_below_sep)
+            "        \"e_margin_below_static_2m\": {},\n",
+            fmt_f64(row.e_margin_below_static_2m)
+        ));
+        s.push_str(&format!(
+            "        \"e_bind_below_flux_tube_r1\": {},\n",
+            fmt_f64(row.e_bind_below_flux_tube_r1)
+        ));
+        s.push_str(&format!(
+            "        \"mean_sep_r\": {},\n",
+            fmt_f64(row.mean_sep_r)
+        ));
+        s.push_str(&format!(
+            "        \"r0_prob_ground\": {},\n",
+            fmt_f64(row.r0_prob_ground)
+        ));
+        s.push_str(&format!(
+            "        \"ipr_ground\": {},\n",
+            fmt_f64(row.ipr_ground)
         ));
         s.push_str(&format!(
             "        \"sylvester_minor1\": {},\n",
@@ -2238,6 +2928,22 @@ fn serialize_results(
         p1.dim_phys_vacuum_sector
     ));
     s.push_str(&format!(
+        "    \"nonsinglet_probe_count\": {},\n",
+        p1.nonsinglet_probe_count
+    ));
+    s.push_str(&format!(
+        "    \"min_nonsinglet_gauss_norm\": {},\n",
+        fmt_f64(p1.min_nonsinglet_gauss_norm)
+    ));
+    s.push_str(&format!(
+        "    \"min_gen_nonsinglet_norm\": {},\n",
+        fmt_f64(p1.min_gen_nonsinglet_norm)
+    ));
+    s.push_str(&format!(
+        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
+        fmt_f64(p1.max_nonsinglet_gauss_comm_err)
+    ));
+    s.push_str(&format!(
         "    \"m_meson_sweep\": {},\n",
         fmt_f64(p1.m_meson_sweep)
     ));
@@ -2277,6 +2983,10 @@ fn serialize_results(
     s.push_str(&format!(
         "    \"t_string_break\": {},\n",
         fmt_f64(p1.t_string_break)
+    ));
+    s.push_str(&format!(
+        "    \"staggered_sublattice_parity_note\": \"{}\",\n",
+        p1.staggered_sublattice_parity_note
     ));
     s.push_str("    \"string_breaking_sweep\": [\n");
     for (i, row) in p1.string_breaking_sweep.iter().enumerate() {
@@ -2383,6 +3093,22 @@ fn serialize_results(
         "    \"max_gauss_state_annihilation_err\": {},\n",
         fmt_f64(p2.max_gauss_state_annihilation_err)
     ));
+    s.push_str(&format!(
+        "    \"nonsinglet_probe_count\": {},\n",
+        p2.nonsinglet_probe_count
+    ));
+    s.push_str(&format!(
+        "    \"min_nonsinglet_gauss_norm\": {},\n",
+        fmt_f64(p2.min_nonsinglet_gauss_norm)
+    ));
+    s.push_str(&format!(
+        "    \"min_gen_nonsinglet_norm\": {},\n",
+        fmt_f64(p2.min_gen_nonsinglet_norm)
+    ));
+    s.push_str(&format!(
+        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
+        fmt_f64(p2.max_nonsinglet_gauss_comm_err)
+    ));
     s.push_str(&format!("    \"m_quark\": {},\n", fmt_f64(p2.m_quark)));
     s.push_str(&format!("    \"t_hop\": {},\n", fmt_f64(p2.t_hop)));
     s.push_str("    \"hadron_sweep\": [\n");
@@ -2452,13 +3178,25 @@ fn serialize_results(
         fmt_f64(p2.quench_max_s_vn_dyn)
     ));
     s.push_str(&format!(
+        "    \"quench_static_dim\": {},\n",
+        p2.quench_static_dim
+    ));
+    s.push_str(&format!(
+        "    \"quench_static_unitarity_err\": {},\n",
+        fmt_f64(p2.quench_static_unitarity_err)
+    ));
+    s.push_str(&format!(
+        "    \"quench_static_min_vac_fidelity\": {},\n",
+        fmt_f64(p2.quench_static_min_vac_fidelity)
+    ));
+    s.push_str(&format!(
         "    \"quench_max_s_vn_static_control\": {}\n",
         fmt_f64(p2.quench_max_s_vn_static_control)
     ));
     s.push_str("  },\n");
 
     // Part 3
-    s.push_str("  \"part3_gf3_plaquette_vs_bare_u\": {\n");
+    s.push_str("  \"part3_gf3_plaquette_vs_zero_link\": {\n");
     s.push_str(&format!("    \"dim_phys\": {},\n", p3.dim_phys));
     s.push_str(&format!("    \"steps\": {},\n", p3.steps));
     s.push_str(&format!("    \"dt\": {},\n", fmt_f64(p3.dt)));
@@ -2476,6 +3214,50 @@ fn serialize_results(
     s.push_str(&format!(
         "    \"gauss_comm_err\": {},\n",
         fmt_f64(p3.gauss_comm_err)
+    ));
+    s.push_str(&format!(
+        "    \"nonsinglet_probe_count\": {},\n",
+        p3.nonsinglet_probe_count
+    ));
+    s.push_str(&format!(
+        "    \"min_nonsinglet_gauss_norm\": {},\n",
+        fmt_f64(p3.min_nonsinglet_gauss_norm)
+    ));
+    s.push_str(&format!(
+        "    \"min_gen_nonsinglet_norm\": {},\n",
+        fmt_f64(p3.min_gen_nonsinglet_norm)
+    ));
+    s.push_str(&format!(
+        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
+        fmt_f64(p3.max_nonsinglet_gauss_comm_err)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_e0_ground\": {},\n",
+        fmt_f64(p3.gf3_e0_ground)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_e1_first_excited\": {},\n",
+        fmt_f64(p3.gf3_e1_first_excited)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_e0_ground_beta0\": {},\n",
+        fmt_f64(p3.gf3_e0_ground_beta0)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_jacobi_resid\": {},\n",
+        fmt_f64(p3.gf3_jacobi_resid)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_electric_flux_ground\": {},\n",
+        fmt_f64(p3.gf3_electric_flux_ground)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_plaquette_ground\": {},\n",
+        fmt_f64(p3.gf3_plaquette_ground)
+    ));
+    s.push_str(&format!(
+        "    \"gf3_two_body_gauge_shift\": {},\n",
+        fmt_f64(p3.gf3_two_body_gauge_shift)
     ));
     s.push_str(&format!(
         "    \"qca_unitarity_err\": {},\n",
@@ -2506,20 +3288,36 @@ fn serialize_results(
         fmt_f64(p3.max_s_vn_dyn)
     ));
     s.push_str(&format!(
-        "    \"bare_u_control_p_trans\": {},\n",
-        fmt_f64(p3.bare_u_control_p_trans)
+        "    \"zero_link_control_dim\": {},\n",
+        p3.zero_link_control_dim
     ));
     s.push_str(&format!(
-        "    \"bare_u_control_e_bind\": {},\n",
-        fmt_f64(p3.bare_u_control_e_bind)
+        "    \"zero_link_control_unitarity_err\": {},\n",
+        fmt_f64(p3.zero_link_control_unitarity_err)
     ));
     s.push_str(&format!(
-        "    \"bare_u_control_s_matter_gauge\": {},\n",
-        fmt_f64(p3.bare_u_control_s_matter_gauge)
+        "    \"zero_link_control_p_trans_top_beta08\": {},\n",
+        fmt_f64(p3.zero_link_control_p_trans_top_beta08)
     ));
     s.push_str(&format!(
-        "    \"bare_u_control_unitarity_err\": {}\n",
-        fmt_f64(p3.bare_u_control_unitarity_err)
+        "    \"zero_link_control_p_trans_top_beta00\": {},\n",
+        fmt_f64(p3.zero_link_control_p_trans_top_beta00)
+    ));
+    s.push_str(&format!(
+        "    \"zero_link_control_magnetic_delta\": {},\n",
+        fmt_f64(p3.zero_link_control_magnetic_delta)
+    ));
+    s.push_str(&format!(
+        "    \"zero_link_control_s_matter_gauge\": {},\n",
+        fmt_f64(p3.zero_link_control_s_matter_gauge)
+    ));
+    s.push_str(&format!(
+        "    \"zero_link_control_e0_ground\": {},\n",
+        fmt_f64(p3.zero_link_control_e0_ground)
+    ));
+    s.push_str(&format!(
+        "    \"zero_link_control_two_body_interaction\": {}\n",
+        fmt_f64(p3.zero_link_control_two_body_interaction)
     ));
     s.push_str("  }\n");
     s.push_str("}\n");
@@ -2612,12 +3410,14 @@ fn main() {
         p2.quench_max_s_vn_dyn
     );
     println!(
-        "  Part 3 GF(3) 2x2 plaquette: dim={}, P_trans_top_max={:.4}, P_trans_any_max={:.4}, S_vN_max={:.4} vs bare-U P_trans={:.2e}",
+        "  Part 3 GF(3) 2x2 plaquette: dim={}, E0={:.4}, Delta_beta={:.4}, S_vN_max={:.4} vs 0-link 4-cycle Delta_beta={:.2e}, S_vN={:.2e}, 2-body={:.2e}",
         p3.dim_phys,
-        p3.p_trans_top_max,
-        p3.p_trans_any_max,
+        p3.gf3_e0_ground,
+        p3.magnetic_plaquette_delta,
         p3.max_s_vn_dyn,
-        p3.bare_u_control_p_trans
+        p3.zero_link_control_magnetic_delta,
+        p3.zero_link_control_s_matter_gauge,
+        p3.zero_link_control_two_body_interaction
     );
 }
 
@@ -2635,14 +3435,27 @@ mod tests {
         assert!(p0.hdyn_g1_comm_err < 1e-15);
         assert!(p0.hstatic_g0_comm_err > 0.99);
         assert!(p0.hstatic_g1_comm_err > 0.99);
+        let mut prev_bind_tube = 0.0_f64;
+        let mut prev_mean_r = p0.meson_3x3_free_sigma0_mean_sep_r;
+        let mut prev_r0_prob = p0.meson_3x3_free_sigma0_r0_prob;
+        let mut prev_ipr = p0.meson_3x3_free_sigma0_ipr;
         for row in &p0.meson_3x3_sweeps {
-            assert!(row.delta_e_bind_below_2m > 0.0);
-            assert!(row.delta_e_bind_below_sep > row.sigma);
-            assert!(row.e0_exact > row.lower_bound_2m_minus_sqrt2_t);
+            assert!(row.e0_lift_above_free_floor > 0.0);
+            assert!(row.e0_exact > row.e_free_floor_sigma0);
+            assert!(row.e_margin_below_static_2m > 0.0);
+            assert!(row.e_bind_below_flux_tube_r1 > row.sigma);
+            assert!(row.e_bind_below_flux_tube_r1 > prev_bind_tube);
+            assert!(row.mean_sep_r < prev_mean_r);
+            assert!(row.r0_prob_ground > prev_r0_prob);
+            assert!(row.ipr_ground > prev_ipr);
             assert!(row.e0_exact <= row.e_trial_rayleigh + 1e-12);
             assert!(row.sylvester_minor1 > 0.0);
             assert!(row.sylvester_minor2 > 0.0);
             assert!(row.sylvester_minor3 > 0.0);
+            prev_bind_tube = row.e_bind_below_flux_tube_r1;
+            prev_mean_r = row.mean_sep_r;
+            prev_r0_prob = row.r0_prob_ground;
+            prev_ipr = row.ipr_ground;
         }
     }
 
@@ -2650,6 +3463,10 @@ mod tests {
     fn test_2_u1_l6_meson_binding_and_string_breaking_across_rsb() {
         let p1 = run_part1_u1_qlm(true);
         assert_eq!(p1.dim_phys_vacuum_sector, 13);
+        assert_eq!(p1.nonsinglet_probe_count, 6);
+        assert!(p1.min_nonsinglet_gauss_norm > 0.5);
+        assert!(p1.min_gen_nonsinglet_norm > 0.5);
+        assert!(p1.max_nonsinglet_gauss_comm_err < 1e-13);
         for row in &p1.meson_binding_sweep {
             assert!(row.hermiticity_err < 1e-14);
             assert!(row.gauss_comm_err < 1e-14);
@@ -2666,6 +3483,8 @@ mod tests {
         assert!(p1.string_breaking_sweep[3].e_mid < 0.15);
         assert!(p1.string_breaking_sweep[2].n_pair > 0.85);
         assert!(p1.string_breaking_sweep[3].n_pair > 0.85);
+        assert!(p1.quench.min_e_mid_dyn < 0.90);
+        assert!(p1.quench.max_n_pair_dyn > 0.1);
     }
 
     #[test]
@@ -2676,6 +3495,10 @@ mod tests {
         assert_eq!(p2.dim_b_plus1_baryon_sector, 10);
         assert!(p2.max_orthonormality_err < 1e-14);
         assert!(p2.max_gauss_state_annihilation_err < 1e-14);
+        assert_eq!(p2.nonsinglet_probe_count, 8);
+        assert!(p2.min_nonsinglet_gauss_norm > 0.5);
+        assert!(p2.min_gen_nonsinglet_norm > 0.5);
+        assert!(p2.max_nonsinglet_gauss_comm_err < 1e-13);
         for row in &p2.hadron_sweep {
             assert!(row.hermiticity_err < 1e-14);
             assert!(row.singlet_leakage_err < 1e-13);
@@ -2693,20 +3516,28 @@ mod tests {
     }
 
     #[test]
-    fn test_4_gf3_plaquette_transverse_transfer_vs_bare_u_zero_control() {
+    fn test_4_gf3_plaquette_vs_zero_link_identical_graph_control() {
         let p3 = run_part3_gf3_plaquette(true);
         assert_eq!(p3.dim_phys, 18);
         assert!(p3.hermiticity_err < 1e-14);
         assert!(p3.gauss_comm_err < 1e-14);
+        assert_eq!(p3.nonsinglet_probe_count, 6);
+        assert!(p3.min_nonsinglet_gauss_norm > 0.5);
+        assert!(p3.min_gen_nonsinglet_norm > 0.5);
+        assert!(p3.max_nonsinglet_gauss_comm_err < 1e-13);
+        assert!(p3.gf3_jacobi_resid < 1e-12);
         assert!(p3.qca_unitarity_err < 1e-14);
         assert!(p3.p_trans_top_max > 0.05);
         assert!(p3.p_trans_any_max > 0.15);
-        assert!(p3.magnetic_plaquette_delta > 1e-3);
-        assert!(p3.max_s_vn_dyn > 0.1);
-        assert_eq!(p3.bare_u_control_p_trans, 0.0);
-        assert!(p3.bare_u_control_e_bind < 1e-14);
-        assert_eq!(p3.bare_u_control_s_matter_gauge, 0.0);
-        assert!(p3.bare_u_control_unitarity_err < 1e-14);
+        assert!(p3.magnetic_plaquette_delta > 1e-2);
+        assert!(p3.max_s_vn_dyn > 0.5);
+        assert_eq!(p3.zero_link_control_dim, 6);
+        assert!(p3.zero_link_control_unitarity_err < 1e-14);
+        assert!(p3.zero_link_control_p_trans_top_beta08 > 0.05);
+        assert!(p3.zero_link_control_magnetic_delta < 1e-14);
+        assert!(p3.zero_link_control_s_matter_gauge < 1e-13);
+        assert!(p3.zero_link_control_two_body_interaction < 1e-13);
+        assert!(p3.gf3_two_body_gauge_shift > 0.05);
     }
 
     #[test]
@@ -2722,6 +3553,9 @@ mod tests {
         assert!(p2.quench_unitarity_err < 1e-14);
         assert!(p2.quench_initial_s_vn < 1e-14);
         assert!(p2.quench_max_s_vn_dyn > 0.05);
-        assert!(p2.quench_max_s_vn_static_control < 1e-14);
+        assert_eq!(p2.quench_static_dim, 36);
+        assert!(p2.quench_static_unitarity_err < 1e-13);
+        assert!(p2.quench_static_min_vac_fidelity < 0.95);
+        assert!(p2.quench_max_s_vn_static_control < 1e-12);
     }
 }

@@ -11,6 +11,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.Fin24
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.Spectral
 
 /-!
 # Vibe Theory: Simplicial 4D Regge Gravity, Nonsingular Bounces, Unitary Evaporation, and Hayden-Preskill Mirroring
@@ -157,15 +160,6 @@ def qgbSimplex4Vert (a b c d : ℝ) (k : Fin 5) : Fin 4 → ℝ :=
 noncomputable def qgbSimplex4Vol (a b c d : ℝ) : ℝ :=
   a * b * c * d / 24
 
-private theorem qgb_fin4_cases (f : Fin 4) : f = 0 ∨ f = 1 ∨ f = 2 ∨ f = 3 := by
-  rcases f with ⟨v, hv⟩
-  match v, hv with
-  | 0, _ => left; rfl
-  | 1, _ => right; left; rfl
-  | 2, _ => right; right; left; rfl
-  | 3, _ => right; right; right; rfl
-  | _ + 4, hv => omega
-
 private theorem qgbTetFace_zero (p q r s : Fin 4 → ℝ) :
     qgbTetFace p q r s 0 = qgbTriBiv q r s := rfl
 
@@ -201,8 +195,8 @@ private theorem qgb_tetra_closure (p q r s : Fin 4 → ℝ) :
 
 private theorem qgb_tetra_simplicity (p q r s : Fin 4 → ℝ) (f1 f2 : Fin 4) :
     qgbPlebPair (qgbTetFace p q r s f1) (qgbTetFace p q r s f2) = 0 := by
-  rcases qgb_fin4_cases f1 with rfl | rfl | rfl | rfl <;>
-  rcases qgb_fin4_cases f2 with rfl | rfl | rfl | rfl <;>
+  rcases Vibe.Base.Fin24.fin4_cases f1 with rfl | rfl | rfl | rfl <;>
+  rcases Vibe.Base.Fin24.fin4_cases f2 with rfl | rfl | rfl | rfl <;>
     simp only [qgbTetFace_zero, qgbTetFace_one, qgbTetFace_two, qgbTetFace_three,
       qgbPlebPair, qgbTriBiv, qgbWedge, Matrix.of_apply] <;>
     ring
@@ -214,7 +208,7 @@ private theorem qgb_tetra_all_props (p q r s : Fin 4 → ℝ) :
     (∀ f1 f2 : Fin 4, qgbPlebPair (qgbTetFace p q r s f1) (qgbTetFace p q r s f2) = 0) := by
   refine ⟨?_, qgb_tetra_closure p q r s, qgb_tetra_simplicity p q r s⟩
   intro f
-  rcases qgb_fin4_cases f with rfl | rfl | rfl | rfl
+  rcases Vibe.Base.Fin24.fin4_cases f with rfl | rfl | rfl | rfl
   · rw [qgbTetFace_zero]; exact qgb_tri_antisym q r s
   · rw [qgbTetFace_one]; exact qgb_tri_antisym p s r
   · rw [qgbTetFace_two]; exact qgb_tri_antisym p q s
@@ -790,64 +784,6 @@ noncomputable def qgbHaarL2Sq (dR dBp dRout pB : ℝ) : ℝ :=
 noncomputable def qgbHpL1SqBound (d k nB nE dk : ℕ) : ℝ :=
   ((d : ℝ) ^ k * (d : ℝ) ^ (nB - dk)) * ((1 / (d : ℝ) ^ nE) / (d : ℝ) ^ (k + dk))
 
-private theorem qgb_l1_sq_le_dim_mul_l2_sq {D : ℕ} (lam : Fin D → ℝ) :
-    (∑ i : Fin D, |lam i|) ^ 2 ≤ (D : ℝ) * ∑ i : Fin D, lam i ^ 2 := by
-  have hNonneg :
-      0 ≤ ∑ i : Fin D, ∑ j : Fin D, (|lam i| - |lam j|) ^ 2 := by
-    refine Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_
-    exact sq_nonneg _
-  have hPt : ∀ i j : Fin D,
-      (|lam i| - |lam j|) ^ 2 = lam i ^ 2 - 2 * |lam i| * |lam j| + lam j ^ 2 := by
-    intro i j
-    have hi : |lam i| ^ 2 = lam i ^ 2 := sq_abs (lam i)
-    have hj : |lam j| ^ 2 = lam j ^ 2 := sq_abs (lam j)
-    linear_combination hi + hj
-  have hExpand :
-      (∑ i : Fin D, ∑ j : Fin D, (|lam i| - |lam j|) ^ 2) =
-        (∑ i : Fin D, ∑ _j : Fin D, lam i ^ 2) -
-        (∑ i : Fin D, ∑ j : Fin D, 2 * |lam i| * |lam j|) +
-        (∑ _i : Fin D, ∑ j : Fin D, lam j ^ 2) := by
-    calc
-      (∑ i : Fin D, ∑ j : Fin D, (|lam i| - |lam j|) ^ 2)
-          = ∑ i : Fin D, ∑ j : Fin D, (lam i ^ 2 - 2 * |lam i| * |lam j| + lam j ^ 2) := by
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hPt i j
-      _ = ∑ i : Fin D,
-            ((∑ _j : Fin D, lam i ^ 2) - (∑ j : Fin D, 2 * |lam i| * |lam j|) +
-              (∑ j : Fin D, lam j ^ 2)) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-      _ = (∑ i : Fin D, ∑ _j : Fin D, lam i ^ 2) -
-          (∑ i : Fin D, ∑ j : Fin D, 2 * |lam i| * |lam j|) +
-          (∑ _i : Fin D, ∑ j : Fin D, lam j ^ 2) := by
-            rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  have hTerm1 :
-      (∑ i : Fin D, ∑ _j : Fin D, lam i ^ 2) = (D : ℝ) * ∑ i : Fin D, lam i ^ 2 := by
-    calc
-      (∑ i : Fin D, ∑ _j : Fin D, lam i ^ 2)
-          = ∑ i : Fin D, (D : ℝ) * lam i ^ 2 := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      _ = (D : ℝ) * ∑ i : Fin D, lam i ^ 2 := by
-            rw [Finset.mul_sum]
-  have hTerm3 :
-      (∑ _i : Fin D, ∑ j : Fin D, lam j ^ 2) = (D : ℝ) * ∑ i : Fin D, lam i ^ 2 := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hTerm2 :
-      (∑ i : Fin D, ∑ j : Fin D, 2 * |lam i| * |lam j|) =
-        2 * (∑ i : Fin D, |lam i|) ^ 2 := by
-    calc
-      (∑ i : Fin D, ∑ j : Fin D, 2 * |lam i| * |lam j|)
-          = ∑ i : Fin D, (2 * |lam i|) * (∑ j : Fin D, |lam j|) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.mul_sum]
-      _ = (∑ i : Fin D, 2 * |lam i|) * (∑ j : Fin D, |lam j|) := by
-            rw [← Finset.sum_mul]
-      _ = (2 * ∑ i : Fin D, |lam i|) * (∑ j : Fin D, |lam j|) := by
-            rw [← Finset.mul_sum]
-      _ = 2 * (∑ i : Fin D, |lam i|) ^ 2 := by
-            ring
-  linarith [hNonneg, hExpand, hTerm1, hTerm2, hTerm3]
-
 private theorem qgb_weingarten_l2_bound (dR dBp dRout pB : ℝ)
     (hdR : 1 ≤ dR) (hdBp : 1 ≤ dBp) (hdRout : 1 ≤ dRout)
     (hdA : 1 < dBp * dRout) (hpB : 0 ≤ pB) :
@@ -930,30 +866,6 @@ private theorem qgb_pow_ge_base (x : ℝ) (hx : 1 ≤ x) :
     rw [pow_succ]
     nlinarith
 
-private theorem qgb_inv_pow_strict_anti (x : ℝ) (hx : 1 < x) (a b : ℕ) (hlt : a < b) :
-    (1 / x) ^ b < (1 / x) ^ a := by
-  have hxPos : 0 < x := by linarith
-  have hInvPos : 0 < 1 / x := div_pos one_pos hxPos
-  have hInvLt : 1 / x < 1 := (div_lt_one hxPos).mpr hx
-  have hStep : ∀ n : ℕ, (1 / x) ^ (n + 1) < (1 / x) ^ n := by
-    intro n
-    rw [pow_succ]
-    have hPowPos : 0 < (1 / x) ^ n := pow_pos hInvPos n
-    nlinarith
-  have hAdd : ∀ k : ℕ, (1 / x) ^ (a + k + 1) < (1 / x) ^ a := by
-    intro k
-    induction k with
-    | zero =>
-      rw [Nat.add_zero]
-      exact hStep a
-    | succ m ih =>
-      have hEq : a + (m + 1) + 1 = (a + m + 1) + 1 := by omega
-      rw [hEq]
-      exact lt_trans (hStep (a + m + 1)) ih
-  have hSub : b = a + (b - a - 1) + 1 := by omega
-  rw [hSub]
-  exact hAdd (b - a - 1)
-
 /-- Headline Theorem 5 (Hayden-Preskill Cauchy-Schwarz + Weingarten Decoupling & Pre-Page Obstruction):
     1. Exact finite-dimensional Cauchy-Schwarz L1-to-L2 identity
        `(sum_i |lam_i|)^2 <= D * sum_i lam_i^2` on `H_R otimes H_{B'}` (`D = d_R d_{B'}`).
@@ -986,7 +898,7 @@ theorem thm_qgb_hayden_preskill_petz_decoupling_bound :
      (1 / (2 : ℝ)) ^ 4 = 1 / 16) ∧
     (∀ d k nB nE dk : ℕ, 2 ≤ d → nE ≤ nB → 2 * dk < nB - nE →
       (d : ℝ) ≤ qgbHpL1SqBound d k nB nE dk ∧ 1 < qgbHpL1SqBound d k nB nE dk) := by
-  refine ⟨fun _ lam => qgb_l1_sq_le_dim_mul_l2_sq lam, qgb_weingarten_l2_bound,
+  refine ⟨fun _ lam => Vibe.Base.Spectral.cauchy_schwarz_fin_sq lam, qgb_weingarten_l2_bound,
     ?_, ?_, ?_, ?_⟩
   · intro d k nB dk hd hLe
     have hdGe2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
@@ -1009,8 +921,10 @@ theorem thm_qgb_hayden_preskill_petz_decoupling_bound :
     · field_simp [hPkNe, hPdkNe, hPsubNe]
   · intro d dk1 dk2 hd hlt
     have hdGe2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+    have hdPos : (0 : ℝ) < (d : ℝ) := by linarith
     have hdGt1 : (1 : ℝ) < (d : ℝ) := by linarith
-    exact qgb_inv_pow_strict_anti (d : ℝ) hdGt1 dk1 dk2 hlt
+    exact Vibe.Base.LA.pow_lt_pow_of_lt_one_real
+      (div_pos one_pos hdPos) ((div_lt_one hdPos).mpr hdGt1) hlt
   · refine ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
   · intro d k nB nE dk hd _hnE hGap
     have hdGe2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd

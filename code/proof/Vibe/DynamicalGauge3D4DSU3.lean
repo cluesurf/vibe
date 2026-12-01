@@ -38,7 +38,8 @@ boundary:
    proves exact local gauge invariance of all `6` square face Wilson traces under arbitrary vertex
    gauge transforms `g : Fin 8 → Fin 8`, the exact 3D path-ordered non-Abelian lattice Bianchi
    identity `B_0 B_1 B_2 B_3 B_4 B_5 = I_2` for every link assignment `U : Fin 12 → Fin 8`,
-   and a broken-face negative control yielding `≠ I_2`.
+   plus broken-face and non-Abelian face mis-ordering (`B_0 B_2 B_1 B_3 B_4 B_5 ≠ I_2`)
+   negative controls.
 2. **`Vibe.DynamicalGauge3D4DSU3.thm_g34_4d_five_cell_spin_network_dimension`**:
    On the 4D 5-cell `K_5` (`5` vertices, `10` edges, `10` triangular faces, `b_1 = 6`, every
    vertex 4-valent), proves exact local `Q_8` gauge invariance of all `10` triangular plaquettes
@@ -56,12 +57,16 @@ boundary:
    `[T_3, T_4] = (i/2)(T_2 + √3 T_7)`, and `[T_5, T_6] = (i/2)(-T_2 + √3 T_7)`, and the exact
    fundamental quadratic Casimir `∑ a, T^a * T^a = (4/3) • I_3`.
 4. **`Vibe.DynamicalGauge3D4DSU3.thm_g34_su3_rishon_link_and_baryon_singlet`**:
-   Constructs the exact `SU(3)` quantum-link rishon generators `L^a = T^a ⊗ I_3`, `R^a = I_3 ⊗ T^a`
-   and unitary link swap `P_swap` on `Fin 3 × Fin 3`: proves `[L^a, R^b] = 0`,
-   `P_swap * L^a * P_swapᴴ = R^a`, `∑ L^a * L^a = (4/3) • I = ∑ R^a * R^a`, exact `SU(3)` meson
-   `ψᴴ U χ` local gauge invariance, and exact 3-quark antisymmetric baryon singlet invariance
-   `ε(g v_1, g v_2, g v_3) = det(g) * ε(v_1, v_2, v_3)` (`= ε(v_1, v_2, v_3)` whenever `det g = 1`),
-   contrasted against a `det = -1` negative control.
+   Constructs the exact `SU(3)` quantum-link rishon generators `L^a = T^a ⊗ I_3`, anti-fundamental
+   `3bar` generators `-(T^a)ᵀ` and `L̄^a = (-(T^a)ᵀ) ⊗ I_3`, right generators `R^a = I_3 ⊗ T^a`,
+   unitary link swap `P_swap` on `Fin 3 × Fin 3`, and the 10-state single-link Fock lifts
+   `L̄_fock^a`, `R_fock^a`, and rishon bilinear `U_{αβ}`: proves `[L^a, R^b] = [L̄^a, R^b] = 0`,
+   `P_swap * L^a * P_swapᴴ = R^a`, `3bar` `su(3)` Lie-algebra closure, quadratic Casimirs
+   `∑ L^a L^a = ∑ L̄^a L̄^a = ∑ R^a R^a = (4/3) • I`, exact quantum-link bilinear covariance
+   `[L̄_fock^a, U_{αβ}] = -∑ γ, T^a_{αγ} • U_{γβ}` and `[R_fock^a, U_{αβ}] = +∑ γ, T^a_{γβ} • U_{αγ}`,
+   exact `SU(3)` meson `ψᴴ U χ` local gauge invariance, and exact 3-quark antisymmetric baryon
+   singlet invariance `ε(g v_1, g v_2, g v_3) = det(g) * ε(v_1, v_2, v_3)` (`= ε(v_1, v_2, v_3)`
+   whenever `det g = 1`), contrasted against a `det = -1` negative control.
 5. **`Vibe.DynamicalGauge3D4DSU3.thm_g34_delta27_su3_eisenstein_plaquette_qca`**:
    Realizes the 27-element non-Abelian subgroup `Δ(27) = ⟨X, Z, ω I_3⟩ < SU(3)` natively over
    `Vibe.Algebra.Eis` (`ℤ[ω]`) mapped into `Matrix (Fin 3) (Fin 3) ℂ`: proves exact group
@@ -158,6 +163,16 @@ noncomputable def g34CubeMatLinks (U : Fin 12 → Fin 8) (e : Fin 12) : Matrix (
 def g34CubeBrokenCtrlLinks (e : Fin 12) : Fin 8 :=
   if e.val = 2 then ⟨2, by decide⟩ else ⟨0, by decide⟩
 
+/-- Non-Abelian `Q_8` mis-ordering negative-control link assignment (`e7 = +i, e8 = +j, e10 = +k`,
+    all other 9 links `+1`), where all 6 faces satisfy Bianchi in canonical order (`= +I_2`) while
+    swapping faces `B_1` and `B_2` yields `-I_2 ≠ +I_2`. -/
+def g34CubeNonAbelianCtrlLinks (e : Fin 12) : Fin 8 :=
+  match e.val with
+  | 7 => ⟨2, by decide⟩
+  | 8 => ⟨4, by decide⟩
+  | 10 => ⟨6, by decide⟩
+  | _ => ⟨0, by decide⟩
+
 private theorem g34_q8_gauge_rev (gu gv : Fin 8) (M : Matrix (Fin 2) (Fin 2) ℂ) :
     (Vibe.Base.Q8.mat gu * M * (Vibe.Base.Q8.mat gv)ᴴ)ᴴ =
       Vibe.Base.Q8.mat gv * Mᴴ * (Vibe.Base.Q8.mat gu)ᴴ := by
@@ -171,6 +186,16 @@ private theorem g34_q8_mat_two_ne_one :
   have hInt : Vibe.Base.Q8.matInt ⟨2, by decide⟩ 0 0 = (0, 1) := rfl
   simp only [Vibe.Base.Q8.mat, Matrix.of_apply, hInt, Vibe.Base.Q8.gToC, Matrix.one_apply_eq] at hIm
   simp at hIm
+
+private theorem g34_q8_mat_one_ne_one :
+    Vibe.Base.Q8.mat ⟨1, by decide⟩ ≠ (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  intro hEq
+  have hRe := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 0).re) hEq
+  have hInt : Vibe.Base.Q8.matInt ⟨1, by decide⟩ 0 0 = (-1, 0) := rfl
+  simp only [Vibe.Base.Q8.mat, Matrix.of_apply, hInt, Vibe.Base.Q8.gToC, Matrix.one_apply_eq,
+    Int.cast_neg, Int.cast_one, Int.cast_zero, zero_mul, add_zero,
+    Complex.neg_re, Complex.one_re] at hRe
+  norm_num at hRe
 
 private theorem g34_cube_bianchi_q8 (U : Fin 12 → Fin 8) :
     let L := g34CubeMatLinks U
@@ -315,8 +340,10 @@ private theorem g34_cube_bianchi_q8 (U : Fin 12 → Fin 8) :
     3. Exact 3D path-ordered non-Abelian lattice Bianchi identity: for EVERY `Q_8` link assignment
        `U : Fin 12 → Fin 8`, the ordered product of all 6 parallel-transported square face
        holonomies equals `1 : Matrix (Fin 2) (Fin 2) ℂ`.
-    4. Broken-face negative control: omitting the 6th face on `g34CubeBrokenCtrlLinks` or inserting
-       a non-identity `Q_8` holonomy defect yields a product strictly `≠ 1`. -/
+    4. Negative controls: omitting the 6th face or inserting a non-identity `Q_8` holonomy defect
+       on `g34CubeBrokenCtrlLinks` yields a product `≠ 1`, and swapping faces `B_1, B_2` on the
+       non-commuting `Q_8` link configuration `g34CubeNonAbelianCtrlLinks` (`+i, +j, +k`) breaks
+       the Bianchi identity (`B_0 B_2 B_1 B_3 B_4 B_5 = -I_2 ≠ +I_2`) even with all 6 faces present. -/
 theorem thm_g34_3d_cube_nonabelian_bianchi_and_gauss :
     ((8 : ℤ) - 12 + 6 = 2 ∧ (12 : ℕ) - 8 + 1 = 5 ∧
       ∀ (U : Fin 12 → Fin 8) (e : Fin 12),
@@ -332,6 +359,7 @@ theorem thm_g34_3d_cube_nonabelian_bianchi_and_gauss :
       g34CubeBasedFace L ⟨4, by decide⟩ *
       g34CubeBasedFace L ⟨5, by decide⟩ = 1) ∧
     (let Lc := g34CubeMatLinks g34CubeBrokenCtrlLinks
+     let Ln := g34CubeMatLinks g34CubeNonAbelianCtrlLinks
      g34CubeBasedFace Lc ⟨0, by decide⟩ *
      g34CubeBasedFace Lc ⟨1, by decide⟩ *
      g34CubeBasedFace Lc ⟨2, by decide⟩ *
@@ -342,7 +370,13 @@ theorem thm_g34_3d_cube_nonabelian_bianchi_and_gauss :
      g34CubeBasedFace Lc ⟨2, by decide⟩ *
      g34CubeBasedFace Lc ⟨3, by decide⟩ *
      g34CubeBasedFace Lc ⟨4, by decide⟩ *
-     (Vibe.Base.Q8.mat ⟨2, by decide⟩ * g34CubeBasedFace Lc ⟨5, by decide⟩) ≠ 1) := by
+     (Vibe.Base.Q8.mat ⟨2, by decide⟩ * g34CubeBasedFace Lc ⟨5, by decide⟩) ≠ 1 ∧
+     g34CubeBasedFace Ln ⟨0, by decide⟩ *
+     g34CubeBasedFace Ln ⟨2, by decide⟩ *
+     g34CubeBasedFace Ln ⟨1, by decide⟩ *
+     g34CubeBasedFace Ln ⟨3, by decide⟩ *
+     g34CubeBasedFace Ln ⟨4, by decide⟩ *
+     g34CubeBasedFace Ln ⟨5, by decide⟩ ≠ 1) := by
   have hFaceInv :
       ∀ (g : Fin 8 → Fin 8) (L : Fin 12 → Matrix (Fin 2) (Fin 2) ℂ) (f : Fin 6),
         Matrix.trace (g34CubeFace (g34CubeGaugeLink g L) f) = Matrix.trace (g34CubeFace L f) := by
@@ -455,10 +489,80 @@ theorem thm_g34_3d_cube_nonabelian_bianchi_and_gauss :
       rw [hCtrlEval, hCtrlFace5, Vibe.Base.Q8.mat_unit_right ⟨2, by decide⟩, Matrix.mul_one]
     rw [hEq]
     exact g34_q8_mat_two_ne_one
+  have hMisorder :
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨0, by decide⟩ *
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨2, by decide⟩ *
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨1, by decide⟩ *
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨3, by decide⟩ *
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨4, by decide⟩ *
+      g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨5, by decide⟩ ≠ 1 := by
+    have hE0 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨0, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE1 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨1, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE2 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨2, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE3 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨3, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE4 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨4, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE5 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨5, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE6 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨6, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE7 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨7, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨2, by decide⟩ := rfl
+    have hE8 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨8, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨4, by decide⟩ := rfl
+    have hE9 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨9, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hE10 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨10, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨6, by decide⟩ := rfl
+    have hE11 : g34CubeMatLinks g34CubeNonAbelianCtrlLinks ⟨11, by decide⟩ = 1 := Vibe.Base.Q8.mat_zero
+    have hB0 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨0, by decide⟩ = 1 := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE0, hE1, hE2, hE3, Matrix.conjTranspose_one,
+        Matrix.mul_one]
+    have hB1 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨1, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨2, by decide⟩ := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE0, hE1, hE5, hE7, hE9, Matrix.conjTranspose_one,
+        Matrix.mul_one, Matrix.one_mul]
+    have hB2 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨2, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨5, by decide⟩ := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE0, hE4, hE5, hE8, Matrix.conjTranspose_one,
+        Matrix.mul_one, Matrix.one_mul]
+      rw [Vibe.Base.Q8.mat_conjTranspose]
+      rfl
+    have hB3 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨3, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨3, by decide⟩ := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE4, hE8, hE9, hE10, hE11, Matrix.conjTranspose_one,
+        Matrix.mul_one, Matrix.one_mul]
+      rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul]
+      have hM : Vibe.Base.Q8.mul ⟨4, by decide⟩ (Vibe.Base.Q8.inv ⟨6, by decide⟩) = ⟨3, by decide⟩ := by
+        decide
+      rw [hM]
+    have hB4 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨4, by decide⟩ = 1 := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE3, hE4, hE6, hE11, Matrix.conjTranspose_one,
+        Matrix.mul_one]
+    have hB5 : g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨5, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨5, by decide⟩ := by
+      simp only [g34CubeBasedFace, g34CubeFace, hE2, hE3, hE6, hE7, hE10, Matrix.conjTranspose_one,
+        Matrix.mul_one, Matrix.one_mul]
+      rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul]
+      have hM : Vibe.Base.Q8.mul ⟨6, by decide⟩ (Vibe.Base.Q8.inv ⟨2, by decide⟩) = ⟨5, by decide⟩ := by
+        decide
+      rw [hM]
+    have hProdEq :
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨0, by decide⟩ *
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨2, by decide⟩ *
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨1, by decide⟩ *
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨3, by decide⟩ *
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨4, by decide⟩ *
+        g34CubeBasedFace (g34CubeMatLinks g34CubeNonAbelianCtrlLinks) ⟨5, by decide⟩ =
+        Vibe.Base.Q8.mat ⟨1, by decide⟩ := by
+      rw [hB0, hB2, hB1, hB3, hB4, hB5, Matrix.one_mul, Matrix.mul_one,
+        ← Vibe.Base.Q8.mat_mul, ← Vibe.Base.Q8.mat_mul, ← Vibe.Base.Q8.mat_mul]
+      have hM : Vibe.Base.Q8.mul
+          (Vibe.Base.Q8.mul (Vibe.Base.Q8.mul ⟨5, by decide⟩ ⟨2, by decide⟩) ⟨3, by decide⟩)
+          ⟨5, by decide⟩ = ⟨1, by decide⟩ := by
+        decide
+      rw [hM]
+    rw [hProdEq]
+    exact g34_q8_mat_one_ne_one
   refine ⟨⟨by decide, by decide, fun U e =>
       Vibe.Base.MathlibBridges.q8Mat_mem_specialUnitaryGroup (U e)⟩,
-    hFaceInv, g34_cube_bianchi_q8, ?_, hDefect⟩
-  dsimp only
+    hFaceInv, g34_cube_bianchi_q8, ?_, hDefect, hMisorder⟩
   rw [hCtrlEval]
   exact g34_q8_mat_two_ne_one
 
@@ -683,6 +787,13 @@ private theorem g34_sumBoolTree_eq_sum : ∀ (n : ℕ) (f : (Fin n → Bool) →
     simp only [g34SumBoolTree]
     rw [ih, ih, g34_sum_finBool_succ]
 
+private theorem g34_sumBoolTree_step2 (n : ℕ) (f : (Fin (n + 2) → Bool) → ℕ) :
+    g34SumBoolTree (n + 2) f =
+      (g34SumBoolTree n (fun y => f (Fin.cons true (Fin.cons true y))) +
+       g34SumBoolTree n (fun y => f (Fin.cons true (Fin.cons false y)))) +
+      (g34SumBoolTree n (fun y => f (Fin.cons false (Fin.cons true y))) +
+       g34SumBoolTree n (fun y => f (Fin.cons false (Fin.cons false y)))) := rfl
+
 private theorem g34_k5_spin_dim_exact :
     g34SumBoolTree 10 g34K5SpinWeight = 140 := by
   have hTT : g34SumBoolTree 8 (fun y => g34K5SpinWeight (Fin.cons true (Fin.cons true y))) = 67 := by
@@ -693,8 +804,7 @@ private theorem g34_k5_spin_dim_exact :
     decide
   have hFF : g34SumBoolTree 8 (fun y => g34K5SpinWeight (Fin.cons false (Fin.cons false y))) = 21 := by
     decide
-  simp only [g34SumBoolTree]
-  rw [hTT, hTF, hFT, hFF]
+  rw [g34_sumBoolTree_step2, hTT, hTF, hFT, hFF]
 
 private theorem g34_k5_strata_exact :
     g34SumBoolTree 10 (g34K5StratumInd 5) = 1 ∧
@@ -708,45 +818,158 @@ private theorem g34_k5_strata_exact :
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 5 (Fin.cons true (Fin.cons false y))) = 0 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 5 (Fin.cons false (Fin.cons true y))) = 0 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 5 (Fin.cons false (Fin.cons false y))) = 0 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
   · have h1 : g34SumBoolTree 8 (fun y => g34K5StratumInd 4 (Fin.cons true (Fin.cons true y))) = 0 := by decide
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 4 (Fin.cons true (Fin.cons false y))) = 0 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 4 (Fin.cons false (Fin.cons true y))) = 0 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 4 (Fin.cons false (Fin.cons false y))) = 0 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
   · have h1 : g34SumBoolTree 8 (fun y => g34K5StratumInd 3 (Fin.cons true (Fin.cons true y))) = 0 := by decide
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 3 (Fin.cons true (Fin.cons false y))) = 0 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 3 (Fin.cons false (Fin.cons true y))) = 0 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 3 (Fin.cons false (Fin.cons false y))) = 0 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
   · have h1 : g34SumBoolTree 8 (fun y => g34K5StratumInd 2 (Fin.cons true (Fin.cons true y))) = 5 := by decide
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 2 (Fin.cons true (Fin.cons false y))) = 2 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 2 (Fin.cons false (Fin.cons true y))) = 2 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 2 (Fin.cons false (Fin.cons false y))) = 1 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
   · have h1 : g34SumBoolTree 8 (fun y => g34K5StratumInd 1 (Fin.cons true (Fin.cons true y))) = 5 := by decide
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 1 (Fin.cons true (Fin.cons false y))) = 4 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 1 (Fin.cons false (Fin.cons true y))) = 4 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 1 (Fin.cons false (Fin.cons false y))) = 2 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
   · have h1 : g34SumBoolTree 8 (fun y => g34K5StratumInd 0 (Fin.cons true (Fin.cons true y))) = 5 := by decide
     have h2 : g34SumBoolTree 8 (fun y => g34K5StratumInd 0 (Fin.cons true (Fin.cons false y))) = 10 := by decide
     have h3 : g34SumBoolTree 8 (fun y => g34K5StratumInd 0 (Fin.cons false (Fin.cons true y))) = 10 := by decide
     have h4 : g34SumBoolTree 8 (fun y => g34K5StratumInd 0 (Fin.cons false (Fin.cons false y))) = 13 := by decide
-    simp only [g34SumBoolTree]; rw [h1, h2, h3, h4]
+    rw [g34_sumBoolTree_step2, h1, h2, h3, h4]
 
-private theorem g34_q3_spin_dim_exact :
-    g34SumBoolTree 12 g34Q3SpinWeight = 32 := by
-  have h000 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons true (Fin.cons true (Fin.cons true y)))) = 4 := by decide
-  have h001 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons true (Fin.cons true (Fin.cons false y)))) = 4 := by decide
-  have h010 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons true (Fin.cons false (Fin.cons true y)))) = 4 := by decide
-  have h011 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons true (Fin.cons false (Fin.cons false y)))) = 4 := by decide
-  have h100 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons false (Fin.cons true (Fin.cons true y)))) = 4 := by decide
-  have h101 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons false (Fin.cons true (Fin.cons false y)))) = 4 := by decide
-  have h110 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons false (Fin.cons false (Fin.cons true y)))) = 4 := by decide
-  have h111 : g34SumBoolTree 9 (fun y => g34Q3SpinWeight (Fin.cons false (Fin.cons false (Fin.cons false y)))) = 4 := by decide
-  simp only [g34SumBoolTree]
-  rw [h000, h001, h010, h011, h100, h101, h110, h111]
+private def g34Q3Cycle (b : Fin 5 → Bool) : Fin 12 → Bool := fun e =>
+  match e.val with
+  | 0 => b ⟨0, by decide⟩
+  | 1 => b ⟨1, by decide⟩
+  | 2 => b ⟨2, by decide⟩
+  | 3 => b ⟨3, by decide⟩
+  | 4 => xor (b ⟨0, by decide⟩) (b ⟨3, by decide⟩)
+  | 5 => xor (b ⟨0, by decide⟩) (b ⟨1, by decide⟩)
+  | 6 => xor (b ⟨2, by decide⟩) (b ⟨3, by decide⟩)
+  | 7 => xor (b ⟨1, by decide⟩) (b ⟨2, by decide⟩)
+  | 8 => b ⟨4, by decide⟩
+  | 9 => xor (xor (b ⟨0, by decide⟩) (b ⟨1, by decide⟩)) (b ⟨4, by decide⟩)
+  | 10 => xor (xor (b ⟨0, by decide⟩) (b ⟨2, by decide⟩)) (b ⟨4, by decide⟩)
+  | _ => xor (xor (b ⟨0, by decide⟩) (b ⟨3, by decide⟩)) (b ⟨4, by decide⟩)
+
+private def g34Q3Proj (s : Fin 12 → Bool) : Fin 5 → Bool := fun i =>
+  match i.val with
+  | 0 => s ⟨0, by decide⟩
+  | 1 => s ⟨1, by decide⟩
+  | 2 => s ⟨2, by decide⟩
+  | 3 => s ⟨3, by decide⟩
+  | _ => s ⟨8, by decide⟩
+
+private theorem g34_q3_proj_cycle (b : Fin 5 → Bool) :
+    g34Q3Proj (g34Q3Cycle b) = b := by
+  funext i
+  fin_cases i <;> rfl
+
+private theorem g34_q3_cycle_inj : Function.Injective g34Q3Cycle := by
+  intro b1 b2 hEq
+  have h := congrArg g34Q3Proj hEq
+  simpa only [g34_q3_proj_cycle] using h
+
+private theorem g34_q3_weight_cycle (b : Fin 5 → Bool) :
+    g34Q3SpinWeight (g34Q3Cycle b) = 1 := by
+  have hBool : ∀ b0 b1 b2 b3 b4 : Bool,
+      g34IntertwinerDim (g34BoolNat b0 + g34BoolNat b3 + g34BoolNat (xor b0 b3)) *
+      g34IntertwinerDim (g34BoolNat b0 + g34BoolNat b1 + g34BoolNat (xor b0 b1)) *
+      g34IntertwinerDim (g34BoolNat b2 + g34BoolNat b3 + g34BoolNat (xor b2 b3)) *
+      g34IntertwinerDim (g34BoolNat b1 + g34BoolNat b2 + g34BoolNat (xor b1 b2)) *
+      g34IntertwinerDim (g34BoolNat (xor b0 b3) + g34BoolNat b4 + g34BoolNat (xor (xor b0 b3) b4)) *
+      g34IntertwinerDim (g34BoolNat (xor b0 b1) + g34BoolNat b4 + g34BoolNat (xor (xor b0 b1) b4)) *
+      g34IntertwinerDim (g34BoolNat (xor b2 b3) + g34BoolNat (xor (xor b0 b2) b4) +
+        g34BoolNat (xor (xor b0 b3) b4)) *
+      g34IntertwinerDim (g34BoolNat (xor b1 b2) + g34BoolNat (xor (xor b0 b1) b4) +
+        g34BoolNat (xor (xor b0 b2) b4)) = 1 := by
+    decide
+  exact hBool (b ⟨0, by decide⟩) (b ⟨1, by decide⟩) (b ⟨2, by decide⟩)
+    (b ⟨3, by decide⟩) (b ⟨4, by decide⟩)
+
+private theorem g34_q3_eq_cycle_of_ne_zero (s : Fin 12 → Bool)
+    (hNe : g34Q3SpinWeight s ≠ 0) :
+    s = g34Q3Cycle (g34Q3Proj s) := by
+  have hPar : ∀ a b c : Bool,
+      g34IntertwinerDim (g34BoolNat a + g34BoolNat b + g34BoolNat c) ≠ 0 →
+      c = xor a b := by
+    decide
+  have hParMid : ∀ a b c : Bool,
+      g34IntertwinerDim (g34BoolNat a + g34BoolNat b + g34BoolNat c) ≠ 0 →
+      b = xor a c := by
+    decide
+  have hXor10 : ∀ b0 b2 b3 b8 : Bool,
+      xor (xor b2 b3) (xor (xor b0 b3) b8) = xor (xor b0 b2) b8 := by
+    decide
+  unfold g34Q3SpinWeight at hNe
+  have h0123456 :
+      g34IntertwinerDim (g34Q3Deg s ⟨0, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨1, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨2, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨3, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨4, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨5, by decide⟩) *
+      g34IntertwinerDim (g34Q3Deg s ⟨6, by decide⟩) ≠ 0 := left_ne_zero_of_mul hNe
+  have h6 : g34IntertwinerDim (g34Q3Deg s ⟨6, by decide⟩) ≠ 0 := right_ne_zero_of_mul h0123456
+  have h012345 := left_ne_zero_of_mul h0123456
+  have h5 : g34IntertwinerDim (g34Q3Deg s ⟨5, by decide⟩) ≠ 0 := right_ne_zero_of_mul h012345
+  have h01234 := left_ne_zero_of_mul h012345
+  have h4 : g34IntertwinerDim (g34Q3Deg s ⟨4, by decide⟩) ≠ 0 := right_ne_zero_of_mul h01234
+  have h0123 := left_ne_zero_of_mul h01234
+  have h3 : g34IntertwinerDim (g34Q3Deg s ⟨3, by decide⟩) ≠ 0 := right_ne_zero_of_mul h0123
+  have h012 := left_ne_zero_of_mul h0123
+  have h2 : g34IntertwinerDim (g34Q3Deg s ⟨2, by decide⟩) ≠ 0 := right_ne_zero_of_mul h012
+  have h01 := left_ne_zero_of_mul h012
+  have h1 : g34IntertwinerDim (g34Q3Deg s ⟨1, by decide⟩) ≠ 0 := right_ne_zero_of_mul h01
+  have h0 : g34IntertwinerDim (g34Q3Deg s ⟨0, by decide⟩) ≠ 0 := left_ne_zero_of_mul h01
+  have hs4 : s ⟨4, by decide⟩ = xor (s ⟨0, by decide⟩) (s ⟨3, by decide⟩) := hPar _ _ _ h0
+  have hs5 : s ⟨5, by decide⟩ = xor (s ⟨0, by decide⟩) (s ⟨1, by decide⟩) := hPar _ _ _ h1
+  have hs6 : s ⟨6, by decide⟩ = xor (s ⟨2, by decide⟩) (s ⟨3, by decide⟩) := hPar _ _ _ h2
+  have hs7 : s ⟨7, by decide⟩ = xor (s ⟨1, by decide⟩) (s ⟨2, by decide⟩) := hPar _ _ _ h3
+  have hs11 : s ⟨11, by decide⟩ = xor (xor (s ⟨0, by decide⟩) (s ⟨3, by decide⟩)) (s ⟨8, by decide⟩) := by
+    rw [hPar _ _ _ h4, hs4]
+  have hs9 : s ⟨9, by decide⟩ = xor (xor (s ⟨0, by decide⟩) (s ⟨1, by decide⟩)) (s ⟨8, by decide⟩) := by
+    rw [hPar _ _ _ h5, hs5]
+  have hs10 : s ⟨10, by decide⟩ = xor (xor (s ⟨0, by decide⟩) (s ⟨2, by decide⟩)) (s ⟨8, by decide⟩) := by
+    rw [hParMid _ _ _ h6, hs6, hs11, hXor10]
+  funext e
+  fin_cases e
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · exact hs4
+  · exact hs5
+  · exact hs6
+  · exact hs7
+  · rfl
+  · exact hs9
+  · exact hs10
+  · exact hs11
+
+private theorem g34_q3_spin_dim_sum :
+    ∑ s : Fin 12 → Bool, g34Q3SpinWeight s = 32 := by
+  have hImg : ∑ s : Fin 12 → Bool, g34Q3SpinWeight s =
+      ∑ s ∈ Finset.univ.image g34Q3Cycle, g34Q3SpinWeight s := by
+    symm
+    refine Finset.sum_subset (Finset.subset_univ _) fun s _ hs => ?_
+    by_contra hNe
+    exact hs (Finset.mem_image.mpr
+      ⟨g34Q3Proj s, Finset.mem_univ _, (g34_q3_eq_cycle_of_ne_zero s hNe).symm⟩)
+  rw [hImg, Finset.sum_image (fun b1 _ b2 _ hEq => g34_q3_cycle_inj hEq)]
+  have hOne : ∑ b : Fin 5 → Bool, g34Q3SpinWeight (g34Q3Cycle b) =
+      ∑ _b : Fin 5 → Bool, (1 : ℕ) :=
+    Finset.sum_congr rfl fun b _ => g34_q3_weight_cycle b
+  rw [hOne, ← g34_sumBoolTree_eq_sum 5]
+  decide
 
 /-- Headline Theorem 2 (4D 5-Cell `K_5` Plaquette Covariance, 4-Valent `SU(2)` Intertwiner
     Multiplicity 2, and Exact `j ∈ {0, 1/2}` Spin-Network Dimension `140` vs 3D Cube `32`):
@@ -889,6 +1112,7 @@ theorem thm_g34_4d_five_cell_spin_network_dimension :
       ∑ a : Fin 2, ∑ b : Fin 2, ∑ c : Fin 2, ∑ d : Fin 2,
         star (g34Intertwiner0 a b c d) * g34Intertwiner1 a b c d = 0 := by
     simp [Fin.sum_univ_two, g34Intertwiner0, g34Intertwiner1, g34Eps2]
+    norm_num
   have hNorm0 :
       ∑ a : Fin 2, ∑ b : Fin 2, ∑ c : Fin 2, ∑ d : Fin 2,
         star (g34Intertwiner0 a b c d) * g34Intertwiner0 a b c d = 4 := by
@@ -904,12 +1128,12 @@ theorem thm_g34_4d_five_cell_spin_network_dimension :
         c0 = 0 ∧ c1 = 0 := by
     intro c0 c1 hZero
     have h0011 := hZero 0 0 1 1
-    simp only [g34Intertwiner0, g34Intertwiner1, g34Eps2] at h0011
+    simp only [g34Intertwiner0, g34Intertwiner1, g34Eps2, Fin.val_zero, Fin.val_one] at h0011
     have hc1 : c1 = 0 := by
       have h2c1 : (2 : ℂ) * c1 = 0 := by linear_combination h0011
       exact (mul_eq_zero.mp h2c1).resolve_left (by norm_num)
     have h0101 := hZero 0 1 0 1
-    simp only [g34Intertwiner0, g34Intertwiner1, g34Eps2, hc1] at h0101
+    simp only [g34Intertwiner0, g34Intertwiner1, g34Eps2, Fin.val_zero, Fin.val_one, hc1] at h0101
     have hc0 : c0 = 0 := by linear_combination h0101
     exact ⟨hc0, hc1⟩
   have hQ3Bound : ∀ (s : Fin 12 → Bool) (v : Fin 8),
@@ -938,9 +1162,7 @@ theorem thm_g34_4d_five_cell_spin_network_dimension :
     · rw [← g34_sumBoolTree_eq_sum 10]; exact hStrata.2.2.2.2.1
     · rw [← g34_sumBoolTree_eq_sum 10]; exact hStrata.2.2.2.2.2
     · rw [← g34_sumBoolTree_eq_sum 10]; exact g34_k5_spin_dim_exact
-  · refine ⟨hQ3Bound, ?_, by decide⟩
-    rw [← g34_sumBoolTree_eq_sum 12]
-    exact g34_q3_spin_dim_exact
+  · exact ⟨hQ3Bound, g34_q3_spin_dim_sum, by decide⟩
 
 /-! ## Section 3: Exact `SU(3)` Gell-Mann Algebra `T^a = λ^a / 2` and Fundamental Casimir `4/3` -/
 
@@ -1122,15 +1344,13 @@ private theorem g34_gm_casimir_int :
 
 private theorem g34_gm_herm (a : Fin 8) : (g34GellMann a)ᴴ = g34GellMann a := by
   have hSixth : star (1 / 6 : ℂ) = (1 / 6 : ℂ) := by
-    rw [Complex.star_def]
-    simp
+    rw [show (1 / 6 : ℂ) = ((1 / 6 : ℝ) : ℂ) by norm_num, Complex.star_def, Complex.conj_ofReal]
   ext i j
   simp only [Matrix.conjTranspose_apply, g34GellMann, Matrix.of_apply]
   rw [star_mul, mul_comm, ← g34_zis3ToC_conj, g34_gm_herm_int, hSixth]
 
 private theorem g34_gm_trace (a : Fin 8) : Matrix.trace (g34GellMann a) = 0 := by
-  rw [Matrix.trace, Matrix.diag, Fin.sum_univ_three]
-  simp only [g34GellMann, Matrix.of_apply]
+  simp only [Matrix.trace, Matrix.diag_apply, Fin.sum_univ_three, g34GellMann, Matrix.of_apply]
   have hFactor :
       (1 / 6 : ℂ) * g34ZIS3ToC (g34GellMannInt a 0 0) +
       (1 / 6 : ℂ) * g34ZIS3ToC (g34GellMannInt a 1 1) +
@@ -1149,8 +1369,7 @@ private theorem g34_gm_mul_entry (a b : Fin 8) (i j : Fin 3) :
 
 private theorem g34_gm_killing (a b : Fin 8) :
     Matrix.trace (g34GellMann a * g34GellMann b) = if a = b then (1 / 2 : ℂ) else 0 := by
-  rw [Matrix.trace, Matrix.diag, Fin.sum_univ_three]
-  simp only [g34_gm_mul_entry]
+  simp only [Matrix.trace, Matrix.diag_apply, Fin.sum_univ_three, g34_gm_mul_entry]
   have hFactor :
       (1 / 36 : ℂ) * g34ZIS3ToC (g34Mat3ZMul (g34GellMannInt a) (g34GellMannInt b) 0 0) +
       (1 / 36 : ℂ) * g34ZIS3ToC (g34Mat3ZMul (g34GellMannInt a) (g34GellMannInt b) 1 1) +
@@ -1225,8 +1444,8 @@ theorem thm_g34_su3_gell_mann_algebra_and_casimir :
     have h7 : g34Su3FInt 0 1 7 = zis3Zero := by decide
     ext i j
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, g34Su3F,
-      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero, g34ZIS3ToC,
-      Int.cast_ofNat, Int.cast_zero]
+      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero]
+    simp only [g34ZIS3ToC, Int.cast_ofNat, Int.cast_zero]
     ring
   have h34 : g34GellMann 3 * g34GellMann 4 - g34GellMann 4 * g34GellMann 3 =
       (Complex.I / 2) • (g34GellMann 2 + g34Sqrt3C • g34GellMann 7) := by
@@ -1241,8 +1460,8 @@ theorem thm_g34_su3_gell_mann_algebra_and_casimir :
     have h7 : g34Su3FInt 3 4 7 = ⟨0, 0, 1, 0⟩ := by decide
     ext i j
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, g34Su3F,
-      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero, g34ZIS3ToC,
-      Int.cast_one, Int.cast_zero]
+      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero]
+    simp only [g34ZIS3ToC, Int.cast_one, Int.cast_zero]
     ring
   have h56 : g34GellMann 5 * g34GellMann 6 - g34GellMann 6 * g34GellMann 5 =
       (Complex.I / 2) • (-g34GellMann 2 + g34Sqrt3C • g34GellMann 7) := by
@@ -1257,8 +1476,8 @@ theorem thm_g34_su3_gell_mann_algebra_and_casimir :
     have h7 : g34Su3FInt 5 6 7 = ⟨0, 0, 1, 0⟩ := by decide
     ext i j
     simp only [Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul, g34Su3F,
-      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero, g34ZIS3ToC,
-      Int.cast_neg, Int.cast_one, Int.cast_zero]
+      h0, h1, h2, h3, h4, h5, h6, h7, g34_zis3ToC_zero]
+    simp only [g34ZIS3ToC, Int.cast_neg, Int.cast_one, Int.cast_zero]
     ring
   exact ⟨fun a => ⟨g34_gm_herm a, g34_gm_trace a⟩, g34_gm_killing,
     ⟨g34_gm_comm_closure, h01, h34, h56⟩, g34_gm_casimir⟩
@@ -1381,9 +1600,9 @@ private theorem g34_su3_swap_herm : g34Su3Swapᴴ = g34Su3Swap := by
   simp only [Matrix.conjTranspose_apply, g34Su3Swap, Matrix.of_apply]
   by_cases h : i1 = j2 ∧ i2 = j1
   · have h' : j1 = i2 ∧ j2 = i1 := ⟨h.2.symm, h.1.symm⟩
-    simp [h, h']
+    rw [ite_eq_left h', ite_eq_left h, star_one]
   · have h' : ¬(j1 = i2 ∧ j2 = i1) := fun ⟨h1, h2⟩ => h ⟨h2.symm, h1.symm⟩
-    simp [h, h']
+    rw [ite_eq_right h', ite_eq_right h, star_zero]
 
 private theorem g34_su3_swap_sq : g34Su3Swap * g34Su3Swap = 1 := by
   ext ⟨i1, i2⟩ ⟨j1, j2⟩
@@ -1437,33 +1656,379 @@ private theorem g34_su3_swap_intertwine (a : Fin 8) :
     rw [hL, hR]
   rw [hComm, Matrix.mul_assoc, g34_su3_swap_herm, g34_su3_swap_sq, Matrix.mul_one]
 
+/-- Anti-fundamental `3bar` generators `-(T^a)ᵀ` of `su(3)` acting on the left rishon `r_L`. -/
+noncomputable def g34Su3AntiFund (a : Fin 8) : Matrix (Fin 3) (Fin 3) ℂ :=
+  -(g34GellMann a)ᵀ
+
+/-- Left anti-fundamental `3bar` rishon generator `L̄^a = (-(T^a)ᵀ) ⊗ I_3` on `Fin 3 × Fin 3`. -/
+noncomputable def g34Su3LeftBar (a : Fin 8) : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ :=
+  Matrix.of fun i j => if i.2 = j.2 then g34Su3AntiFund a i.1 j.1 else 0
+
+/-- Exact index embedding of a rishon pair `(i, j) : Fin 3 × Fin 3` into the 10-state single-link
+    Fock basis `Fin 10` (`0 = |vac⟩`, `1 + 3 i + j = |i, j⟩`). -/
+def g34FockIdx (i j : Fin 3) : Fin 10 :=
+  ⟨1 + 3 * i.val + j.val, by omega⟩
+
+/-- 10-state single-link Fock lift of the left anti-fundamental rishon generator `L̄^a`. -/
+noncomputable def g34FockLeftBar (a : Fin 8) : Matrix (Fin 10) (Fin 10) ℂ :=
+  Matrix.of fun p q =>
+    if p.val = 0 ∨ q.val = 0 then 0
+    else g34Su3LeftBar a
+      (⟨(p.val - 1) / 3, by omega⟩, ⟨(p.val - 1) % 3, by omega⟩)
+      (⟨(q.val - 1) / 3, by omega⟩, ⟨(q.val - 1) % 3, by omega⟩)
+
+/-- 10-state single-link Fock lift of the right fundamental rishon generator `R^a`. -/
+noncomputable def g34FockRight (a : Fin 8) : Matrix (Fin 10) (Fin 10) ℂ :=
+  Matrix.of fun p q =>
+    if p.val = 0 ∨ q.val = 0 then 0
+    else g34Su3Right a
+      (⟨(p.val - 1) / 3, by omega⟩, ⟨(p.val - 1) % 3, by omega⟩)
+      (⟨(q.val - 1) / 3, by omega⟩, ⟨(q.val - 1) % 3, by omega⟩)
+
+/-- Single-link `SU(3)` quantum-link rishon bilinear operator `U_{α β} = |α, β⟩⟨vac|` on `Fin 10`. -/
+noncomputable def g34RishonU (α β : Fin 3) : Matrix (Fin 10) (Fin 10) ℂ :=
+  Matrix.of fun p q => if p = g34FockIdx α β ∧ q = 0 then 1 else 0
+
+private theorem g34_su3_antifund_herm (a : Fin 8) :
+    (g34Su3AntiFund a)ᴴ = g34Su3AntiFund a := by
+  ext i j
+  simp only [Matrix.conjTranspose_apply, g34Su3AntiFund, Matrix.neg_apply,
+    Matrix.transpose_apply, star_neg]
+  have hH := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => M j i) (g34_gm_herm a)
+  simp only [Matrix.conjTranspose_apply] at hH
+  rw [hH]
+
+private theorem g34_su3_antifund_trace (a : Fin 8) :
+    Matrix.trace (g34Su3AntiFund a) = 0 := by
+  have hEq : Matrix.trace (g34Su3AntiFund a) = -Matrix.trace (g34GellMann a) := by
+    simp only [Matrix.trace, Matrix.diag_apply, g34Su3AntiFund, Matrix.neg_apply,
+      Matrix.transpose_apply, Finset.sum_neg_distrib]
+  rw [hEq, g34_gm_trace a, neg_zero]
+
+private theorem g34_su3_antifund_comm (a b : Fin 8) :
+    g34Su3AntiFund a * g34Su3AntiFund b - g34Su3AntiFund b * g34Su3AntiFund a =
+      ∑ c : Fin 8, (Complex.I * g34Su3F a b c) • g34Su3AntiFund c := by
+  ext i j
+  have hComm := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => M j i) (g34_gm_comm_closure a b)
+  simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.sum_apply, Matrix.smul_apply,
+    smul_eq_mul, Fin.sum_univ_three] at hComm ⊢
+  simp only [g34Su3AntiFund, Matrix.neg_apply, Matrix.transpose_apply, neg_mul, mul_neg, neg_neg,
+    Finset.sum_neg_distrib]
+  linear_combination -hComm
+
+private theorem g34_su3_antifund_casimir :
+    ∑ a : Fin 8, g34Su3AntiFund a * g34Su3AntiFund a =
+      (4 / 3 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
+  ext i j
+  have hCas := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => M j i) g34_gm_casimir
+  simp only [Matrix.sum_apply, Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply,
+    smul_eq_mul, Fin.sum_univ_three] at hCas ⊢
+  simp only [g34Su3AntiFund, Matrix.neg_apply, Matrix.transpose_apply, neg_mul, mul_neg, neg_neg]
+  have hEqSum :
+      (∑ a : Fin 8,
+        (g34GellMann a 0 i * g34GellMann a j 0 +
+         g34GellMann a 1 i * g34GellMann a j 1 +
+         g34GellMann a 2 i * g34GellMann a j 2)) =
+      (∑ a : Fin 8,
+        (g34GellMann a j 0 * g34GellMann a 0 i +
+         g34GellMann a j 1 * g34GellMann a 1 i +
+         g34GellMann a j 2 * g34GellMann a 2 i)) :=
+    Finset.sum_congr rfl fun a _ => by ring
+  rw [hEqSum, hCas]
+  by_cases h : i = j
+  · subst h; rfl
+  · have h' : j ≠ i := Ne.symm h
+    rw [ite_eq_right h, ite_eq_right h']
+
+private theorem g34_su3_leftBar_mul (a b : Fin 8) :
+    g34Su3LeftBar a * g34Su3LeftBar b =
+      Matrix.of fun i j => if i.2 = j.2 then (g34Su3AntiFund a * g34Su3AntiFund b) i.1 j.1 else 0 := by
+  ext ⟨i1, i2⟩ ⟨j1, j2⟩
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
+  simp only [g34Su3LeftBar, Matrix.of_apply]
+  by_cases h2 : i2 = j2
+  · subst h2
+    simp only [↓reduceIte, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun k1 _ => ?_
+    rw [Finset.sum_eq_single i2]
+    · simp
+    · intro k2 _ hk2; simp [hk2]
+    · intro hAbs; exact absurd (Finset.mem_univ i2) hAbs
+  · simp only [h2, ↓reduceIte]
+    refine Finset.sum_eq_zero fun k1 _ => Finset.sum_eq_zero fun k2 _ => ?_
+    by_cases hk : i2 = k2
+    · subst hk; simp [h2]
+    · simp [hk]
+
+private theorem g34_su3_leftBar_right_comm (a b : Fin 8) :
+    g34Su3LeftBar a * g34Su3Right b - g34Su3Right b * g34Su3LeftBar a = 0 := by
+  have hEq : g34Su3LeftBar a * g34Su3Right b = g34Su3Right b * g34Su3LeftBar a := by
+    ext ⟨i1, i2⟩ ⟨j1, j2⟩
+    rw [Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_prod_type, Fintype.sum_prod_type]
+    simp only [g34Su3LeftBar, g34Su3Right, Matrix.of_apply]
+    have hL :
+        (∑ k1 : Fin 3, ∑ k2 : Fin 3,
+          (if i2 = k2 then g34Su3AntiFund a i1 k1 else 0) *
+          (if k1 = j1 then g34GellMann b k2 j2 else 0)) =
+        g34Su3AntiFund a i1 j1 * g34GellMann b i2 j2 := by
+      rw [Finset.sum_eq_single j1]
+      · rw [Finset.sum_eq_single i2]
+        · simp
+        · intro k2 _ hk2; simp [Ne.symm hk2]
+        · intro hAbs; exact absurd (Finset.mem_univ i2) hAbs
+      · intro k1 _ hk1
+        refine Finset.sum_eq_zero fun k2 _ => by simp [hk1]
+      · intro hAbs; exact absurd (Finset.mem_univ j1) hAbs
+    have hR :
+        (∑ k1 : Fin 3, ∑ k2 : Fin 3,
+          (if i1 = k1 then g34GellMann b i2 k2 else 0) *
+          (if k2 = j2 then g34Su3AntiFund a k1 j1 else 0)) =
+        g34GellMann b i2 j2 * g34Su3AntiFund a i1 j1 := by
+      rw [Finset.sum_eq_single i1]
+      · rw [Finset.sum_eq_single j2]
+        · simp
+        · intro k2 _ hk2; simp [hk2]
+        · intro hAbs; exact absurd (Finset.mem_univ j2) hAbs
+      · intro k1 _ hk1
+        refine Finset.sum_eq_zero fun k2 _ => by simp [Ne.symm hk1]
+      · intro hAbs; exact absurd (Finset.mem_univ i1) hAbs
+    rw [hL, hR, mul_comm]
+  rw [hEq, sub_self]
+
+private theorem g34_fockIdx_val_ne_zero (α β : Fin 3) : (g34FockIdx α β).val ≠ 0 := by
+  simp only [g34FockIdx]
+  omega
+
+private theorem g34_fockIdx_div (α β : Fin 3) : ((g34FockIdx α β).val - 1) / 3 = α.val := by
+  simp only [g34FockIdx]
+  omega
+
+private theorem g34_fockIdx_mod (α β : Fin 3) : ((g34FockIdx α β).val - 1) % 3 = β.val := by
+  simp only [g34FockIdx]
+  omega
+
+private theorem g34_fockIdx_inj (α β γ δ : Fin 3) :
+    g34FockIdx α β = g34FockIdx γ δ ↔ α = γ ∧ β = δ := by
+  constructor
+  · intro h
+    have hv : (g34FockIdx α β).val = (g34FockIdx γ δ).val := congrArg Fin.val h
+    simp only [g34FockIdx] at hv
+    exact ⟨Fin.ext (by omega), Fin.ext (by omega)⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+private theorem g34_fockIdx_recover (p : Fin 10) (hp : p.val ≠ 0) :
+    g34FockIdx ⟨(p.val - 1) / 3, by omega⟩ ⟨(p.val - 1) % 3, by omega⟩ = p := by
+  exact Fin.ext (by simp only [g34FockIdx]; omega)
+
+private theorem g34_fock_leftBar_comm_u (a : Fin 8) (α β : Fin 3) :
+    g34FockLeftBar a * g34RishonU α β - g34RishonU α β * g34FockLeftBar a =
+      -(∑ γ : Fin 3, g34GellMann a α γ • g34RishonU γ β) := by
+  ext p q
+  rw [Matrix.sub_apply, Matrix.neg_apply, Matrix.sum_apply, Matrix.mul_apply, Matrix.mul_apply]
+  have hRL : (∑ r : Fin 10, g34RishonU α β p r * g34FockLeftBar a r q) = 0 := by
+    refine Finset.sum_eq_zero fun r _ => ?_
+    by_cases hr : r = 0
+    · subst hr
+      simp only [g34FockLeftBar, Matrix.of_apply]
+      have hCond : (0 : Fin 10).val = 0 ∨ q.val = 0 := Or.inl rfl
+      rw [ite_eq_left hCond, mul_zero]
+    · simp only [g34RishonU, Matrix.of_apply]
+      rw [ite_eq_right (fun h => hr h.2), zero_mul]
+  have hLR : (∑ r : Fin 10, g34FockLeftBar a p r * g34RishonU α β r q) =
+      if q = 0 then g34FockLeftBar a p (g34FockIdx α β) else 0 := by
+    rw [Finset.sum_eq_single (g34FockIdx α β)]
+    · simp only [g34RishonU, Matrix.of_apply]
+      by_cases hq : q = 0
+      · simp [hq]
+      · rw [ite_eq_right (fun h => hq h.2), ite_eq_right hq, mul_zero]
+    · intro r _ hr
+      simp only [g34RishonU, Matrix.of_apply]
+      rw [ite_eq_right (fun h => hr h.1), mul_zero]
+    · intro hAbs
+      exact absurd (Finset.mem_univ (g34FockIdx α β)) hAbs
+  rw [hLR, hRL, sub_zero]
+  by_cases hq : q = 0
+  · subst hq
+    rw [ite_eq_left (rfl : (0 : Fin 10) = 0)]
+    by_cases hp : p.val = 0
+    · have hp0 : p = 0 := Fin.ext hp
+      subst hp0
+      simp only [g34FockLeftBar, Matrix.of_apply]
+      have hCond : (0 : Fin 10).val = 0 ∨ (g34FockIdx α β).val = 0 := Or.inl rfl
+      rw [ite_eq_left hCond]
+      symm
+      rw [neg_eq_zero]
+      refine Finset.sum_eq_zero fun γ _ => ?_
+      simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+      have hNe : (0 : Fin 10) ≠ g34FockIdx γ β := by
+        intro hEq
+        have hv := congrArg Fin.val hEq
+        simp only [Fin.val_zero, g34FockIdx] at hv
+        omega
+      rw [ite_eq_right (fun h => hNe h.1), mul_zero]
+    · let k : Fin 3 := ⟨(p.val - 1) / 3, by omega⟩
+      let l : Fin 3 := ⟨(p.val - 1) % 3, by omega⟩
+      have hpEq : p = g34FockIdx k l := (g34_fockIdx_recover p hp).symm
+      have hQNe : (g34FockIdx α β).val ≠ 0 := g34_fockIdx_val_ne_zero α β
+      have hLHS : g34FockLeftBar a p (g34FockIdx α β) =
+          if l = β then -(g34GellMann a α k) else 0 := by
+        simp only [g34FockLeftBar, Matrix.of_apply]
+        rw [ite_eq_right (fun h => h.elim hp hQNe)]
+        simp only [g34Su3LeftBar, Matrix.of_apply, g34Su3AntiFund, Matrix.neg_apply,
+          Matrix.transpose_apply]
+        have hDiv : (⟨((g34FockIdx α β).val - 1) / 3, by omega⟩ : Fin 3) = α :=
+          Fin.ext (g34_fockIdx_div α β)
+        have hMod : (⟨((g34FockIdx α β).val - 1) % 3, by omega⟩ : Fin 3) = β :=
+          Fin.ext (g34_fockIdx_mod α β)
+        rw [hDiv, hMod]
+      have hRHS : (∑ γ : Fin 3, (g34GellMann a α γ • g34RishonU γ β) p 0) =
+          if l = β then g34GellMann a α k else 0 := by
+        rw [Finset.sum_eq_single k]
+        · simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+          by_cases hl : l = β
+          · simp [hpEq, hl]
+          · rw [ite_eq_right (fun h => hl (((g34_fockIdx_inj k l k β).mp (hpEq.symm.trans h.1)).2)),
+              ite_eq_right hl, mul_zero]
+        · intro γ _ hγ
+          simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+          rw [ite_eq_right (fun h => hγ (((g34_fockIdx_inj k l γ β).mp (hpEq.symm.trans h.1)).1).symm),
+            mul_zero]
+        · intro hAbs
+          exact absurd (Finset.mem_univ k) hAbs
+      rw [hLHS, hRHS]
+      by_cases hl : l = β
+      · rw [ite_eq_left hl, ite_eq_left hl]
+      · rw [ite_eq_right hl, ite_eq_right hl, neg_zero]
+  · rw [ite_eq_right hq]
+    symm
+    rw [neg_eq_zero]
+    refine Finset.sum_eq_zero fun γ _ => ?_
+    simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+    rw [ite_eq_right (fun h => hq h.2), mul_zero]
+
+private theorem g34_fock_right_comm_u (a : Fin 8) (α β : Fin 3) :
+    g34FockRight a * g34RishonU α β - g34RishonU α β * g34FockRight a =
+      ∑ γ : Fin 3, g34GellMann a γ β • g34RishonU α γ := by
+  ext p q
+  rw [Matrix.sub_apply, Matrix.sum_apply, Matrix.mul_apply, Matrix.mul_apply]
+  have hRL : (∑ r : Fin 10, g34RishonU α β p r * g34FockRight a r q) = 0 := by
+    refine Finset.sum_eq_zero fun r _ => ?_
+    by_cases hr : r = 0
+    · subst hr
+      simp only [g34FockRight, Matrix.of_apply]
+      have hCond : (0 : Fin 10).val = 0 ∨ q.val = 0 := Or.inl rfl
+      rw [ite_eq_left hCond, mul_zero]
+    · simp only [g34RishonU, Matrix.of_apply]
+      rw [ite_eq_right (fun h => hr h.2), zero_mul]
+  have hLR : (∑ r : Fin 10, g34FockRight a p r * g34RishonU α β r q) =
+      if q = 0 then g34FockRight a p (g34FockIdx α β) else 0 := by
+    rw [Finset.sum_eq_single (g34FockIdx α β)]
+    · simp only [g34RishonU, Matrix.of_apply]
+      by_cases hq : q = 0
+      · simp [hq]
+      · rw [ite_eq_right (fun h => hq h.2), ite_eq_right hq, mul_zero]
+    · intro r _ hr
+      simp only [g34RishonU, Matrix.of_apply]
+      rw [ite_eq_right (fun h => hr h.1), mul_zero]
+    · intro hAbs
+      exact absurd (Finset.mem_univ (g34FockIdx α β)) hAbs
+  rw [hLR, hRL, sub_zero]
+  by_cases hq : q = 0
+  · subst hq
+    rw [ite_eq_left (rfl : (0 : Fin 10) = 0)]
+    by_cases hp : p.val = 0
+    · have hp0 : p = 0 := Fin.ext hp
+      subst hp0
+      simp only [g34FockRight, Matrix.of_apply]
+      have hCond : (0 : Fin 10).val = 0 ∨ (g34FockIdx α β).val = 0 := Or.inl rfl
+      rw [ite_eq_left hCond]
+      symm
+      refine Finset.sum_eq_zero fun γ _ => ?_
+      simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+      have hNe : (0 : Fin 10) ≠ g34FockIdx α γ := by
+        intro hEq
+        have hv := congrArg Fin.val hEq
+        simp only [Fin.val_zero, g34FockIdx] at hv
+        omega
+      rw [ite_eq_right (fun h => hNe h.1), mul_zero]
+    · let k : Fin 3 := ⟨(p.val - 1) / 3, by omega⟩
+      let l : Fin 3 := ⟨(p.val - 1) % 3, by omega⟩
+      have hpEq : p = g34FockIdx k l := (g34_fockIdx_recover p hp).symm
+      have hQNe : (g34FockIdx α β).val ≠ 0 := g34_fockIdx_val_ne_zero α β
+      have hLHS : g34FockRight a p (g34FockIdx α β) =
+          if k = α then g34GellMann a l β else 0 := by
+        simp only [g34FockRight, Matrix.of_apply]
+        rw [ite_eq_right (fun h => h.elim hp hQNe)]
+        simp only [g34Su3Right, Matrix.of_apply]
+        have hDiv : (⟨((g34FockIdx α β).val - 1) / 3, by omega⟩ : Fin 3) = α :=
+          Fin.ext (g34_fockIdx_div α β)
+        have hMod : (⟨((g34FockIdx α β).val - 1) % 3, by omega⟩ : Fin 3) = β :=
+          Fin.ext (g34_fockIdx_mod α β)
+        rw [hDiv, hMod]
+      have hRHS : (∑ γ : Fin 3, (g34GellMann a γ β • g34RishonU α γ) p 0) =
+          if k = α then g34GellMann a l β else 0 := by
+        rw [Finset.sum_eq_single l]
+        · simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+          by_cases hk : k = α
+          · simp [hpEq, hk]
+          · rw [ite_eq_right (fun h => hk (((g34_fockIdx_inj k l α l).mp (hpEq.symm.trans h.1)).1)),
+              ite_eq_right hk, mul_zero]
+        · intro γ _ hγ
+          simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+          rw [ite_eq_right (fun h => hγ (((g34_fockIdx_inj k l α γ).mp (hpEq.symm.trans h.1)).2).symm),
+            mul_zero]
+        · intro hAbs
+          exact absurd (Finset.mem_univ l) hAbs
+      rw [hLHS, hRHS]
+  · rw [ite_eq_right hq]
+    symm
+    refine Finset.sum_eq_zero fun γ _ => ?_
+    simp only [Matrix.smul_apply, smul_eq_mul, g34RishonU, Matrix.of_apply]
+    rw [ite_eq_right (fun h => hq h.2), mul_zero]
+
 private theorem g34_colMat3_mulVec (g : Matrix (Fin 3) (Fin 3) ℂ) (v1 v2 v3 : Fin 3 → ℂ) :
     g34ColMat3 (g.mulVec v1) (g.mulVec v2) (g.mulVec v3) = g * g34ColMat3 v1 v2 v3 := by
   ext i j
   fin_cases j <;> simp [g34ColMat3, Matrix.mul_apply, Matrix.mulVec, dotProduct]
 
-/-- Headline Theorem 4 (`SU(3)` Quantum-Link Rishon Algebra, Meson Covariance & 3-Quark Baryon
-    Singlet Invariance):
-    1. Exact mutual commutativity `[L^a, R^b] = 0` for all `a, b : Fin 8`.
+/-- Headline Theorem 4 (`SU(3)` Quantum-Link Rishon Algebra, Anti-Fundamental `3bar` Covariance,
+    Meson Bilinear & 3-Quark Baryon Singlet Invariance):
+    1. Exact mutual commutativity `[L^a, R^b] = 0` and `[L̄^a, R^b] = 0` for all `a, b : Fin 8`.
     2. Exact unitarity and Hermiticity of `P_swap`, plus exact left-right intertwining
        `P_swap * L^a * P_swapᴴ = R^a` for all `a : Fin 8`.
-    3. Exact left and right fundamental quadratic Casimirs:
-       `∑ a, L^a * L^a = (4 / 3) • I` and `∑ a, R^a * R^a = (4 / 3) • I`.
-    4. Exact local `SU(3)` gauge invariance of the covariant meson hopping bilinear
+    3. Exact anti-fundamental `3bar` Lie algebra (`-(T^a)ᵀ` Hermitian, traceless, closed with
+       the same `su(3)` structure constants, Casimir `4/3`) and exact left/right/anti-fundamental
+       quadratic Casimirs `∑ L^a L^a = ∑ L̄^a L̄^a = ∑ R^a R^a = (4 / 3) • I_9`.
+    4. Exact quantum-link bilinear covariance algebra on the 10-state single-link rishon Fock
+       space: `[L̄_fock^a, U_{αβ}] = -∑ γ, T^a_{αγ} • U_{γβ}` and
+       `[R_fock^a, U_{αβ}] = +∑ γ, T^a_{γβ} • U_{αγ}` for all `a : Fin 8`, `α, β : Fin 3`.
+    5. Exact local `SU(3)` gauge invariance of the covariant meson hopping bilinear
        `(g_u ψ)ᴴ (g_u U g_vᴴ) (g_v χ) = ψᴴ U χ` for all unitary `g_u, g_v`.
-    5. Exact 3-quark antisymmetric baryon singlet invariance:
-       `g34BaryonForm (g.mulVec v_1) (g.mulVec v_2) (g.mulVec v_3) = g.det * g34BaryonForm v_1 v_2 v_3`
-       for ALL `3 x 3` matrices `g` (equaling `g34BaryonForm v_1 v_2 v_3` whenever `g.det = 1`),
-       explicit Levi-Civita expansion, antisymmetry under color exchange, unit RGB normalization
-       `g34BaryonForm e_0 e_1 e_2 = 1`, and a `det = -1` negative control flipping sign to `-1 ≠ 1`. -/
+    6. Exact 3-quark antisymmetric baryon singlet invariance `ε(g v_1, g v_2, g v_3) = det(g) ε(v_1, v_2, v_3)`
+       (equaling `ε(v_1, v_2, v_3)` whenever `g.det = 1`), explicit Levi-Civita expansion,
+       antisymmetry, unit RGB normalization `= 1`, and a `det = -1` negative control (`≠ 1`). -/
 theorem thm_g34_su3_rishon_link_and_baryon_singlet :
-    (∀ a b : Fin 8, g34Su3Left a * g34Su3Right b - g34Su3Right b * g34Su3Left a = 0) ∧
+    ((∀ a b : Fin 8, g34Su3Left a * g34Su3Right b - g34Su3Right b * g34Su3Left a = 0) ∧
+     (∀ a b : Fin 8, g34Su3LeftBar a * g34Su3Right b - g34Su3Right b * g34Su3LeftBar a = 0)) ∧
     ((g34Su3Swapᴴ = g34Su3Swap ∧ g34Su3Swapᴴ * g34Su3Swap = 1) ∧
      (∀ a : Fin 8, g34Su3Swap * g34Su3Left a * g34Su3Swapᴴ = g34Su3Right a)) ∧
-    ((∑ a : Fin 8, g34Su3Left a * g34Su3Left a =
+    (((∀ a : Fin 8, (g34Su3AntiFund a)ᴴ = g34Su3AntiFund a ∧ Matrix.trace (g34Su3AntiFund a) = 0) ∧
+      (∀ a b : Fin 8,
+         g34Su3AntiFund a * g34Su3AntiFund b - g34Su3AntiFund b * g34Su3AntiFund a =
+           ∑ c : Fin 8, (Complex.I * g34Su3F a b c) • g34Su3AntiFund c)) ∧
+     (∑ a : Fin 8, g34Su3Left a * g34Su3Left a =
+        (4 / 3 : ℂ) • (1 : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ)) ∧
+     (∑ a : Fin 8, g34Su3LeftBar a * g34Su3LeftBar a =
         (4 / 3 : ℂ) • (1 : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ)) ∧
      (∑ a : Fin 8, g34Su3Right a * g34Su3Right a =
         (4 / 3 : ℂ) • (1 : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ))) ∧
+    ((∀ (a : Fin 8) (α β : Fin 3),
+        g34FockLeftBar a * g34RishonU α β - g34RishonU α β * g34FockLeftBar a =
+          -(∑ γ : Fin 3, g34GellMann a α γ • g34RishonU γ β)) ∧
+     (∀ (a : Fin 8) (α β : Fin 3),
+        g34FockRight a * g34RishonU α β - g34RishonU α β * g34FockRight a =
+          ∑ γ : Fin 3, g34GellMann a γ β • g34RishonU α γ)) ∧
     (∀ (gu gv U : Matrix (Fin 3) (Fin 3) ℂ) (psi chi : Matrix (Fin 3) (Fin 1) ℂ),
       guᴴ * gu = 1 → gvᴴ * gv = 1 →
       (gu * psi)ᴴ * (gu * U * gvᴴ) * (gv * chi) = psiᴴ * U * chi) ∧
@@ -1493,6 +2058,18 @@ theorem thm_g34_su3_rishon_link_and_baryon_singlet :
       have hEntry := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => M i1 j1) g34_gm_casimir
       simpa only [Matrix.sum_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] using hEntry
     · simp [h2]
+  have hCasLBar :
+      ∑ a : Fin 8, g34Su3LeftBar a * g34Su3LeftBar a =
+        (4 / 3 : ℂ) • (1 : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ) := by
+    ext ⟨i1, i2⟩ ⟨j1, j2⟩
+    rw [Matrix.sum_apply]
+    simp_rw [g34_su3_leftBar_mul, Matrix.of_apply]
+    simp only [Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, smul_eq_mul]
+    by_cases h2 : i2 = j2
+    · simp only [h2, ↓reduceIte, and_true]
+      have hEntry := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => M i1 j1) g34_su3_antifund_casimir
+      simpa only [Matrix.sum_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] using hEntry
+    · simp [h2]
   have hCasR :
       ∑ a : Fin 8, g34Su3Right a * g34Su3Right a =
         (4 / 3 : ℂ) • (1 : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) ℂ) := by
@@ -1512,7 +2089,8 @@ theorem thm_g34_su3_rishon_link_and_baryon_singlet :
     rw [Matrix.conjTranspose_mul]
     calc psiᴴ * guᴴ * (gu * U * gvᴴ) * (gv * chi)
         = psiᴴ * (guᴴ * gu) * U * (gvᴴ * gv) * chi := by simp only [Matrix.mul_assoc]
-      _ = psiᴴ * 1 * U * 1 * chi := by rw [hgu, hgv]
+      _ = psiᴴ * (1 : Matrix (Fin 3) (Fin 3) ℂ) * U * (1 : Matrix (Fin 3) (Fin 3) ℂ) * chi := by
+          rw [hgu, hgv]
       _ = psiᴴ * U * chi := by simp only [Matrix.mul_one]
   have hBaryonDet : ∀ (g : Matrix (Fin 3) (Fin 3) ℂ) (v1 v2 v3 : Fin 3 → ℂ),
       g34BaryonForm (g.mulVec v1) (g.mulVec v2) (g.mulVec v3) =
@@ -1543,9 +2121,12 @@ theorem thm_g34_su3_rishon_link_and_baryon_singlet :
                     (((-1 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)).mulVec (g34ColorBasis 2)) ≠ 1 := by
     rw [hBaryonDet, hBaryonRGB, mul_one, Matrix.det_smul, Fintype.card_fin, Matrix.det_one]
     norm_num
-  refine ⟨g34_su3_lr_comm, ⟨⟨g34_su3_swap_herm, by rw [g34_su3_swap_herm, g34_su3_swap_sq]⟩,
-    g34_su3_swap_intertwine⟩, ⟨hCasL, hCasR⟩, hMeson, hBaryonDet, ?_, hBaryonLC, hBaryonAnti,
-    hBaryonRGB, hBaryonCtrl⟩
+  refine ⟨⟨g34_su3_lr_comm, g34_su3_leftBar_right_comm⟩,
+    ⟨⟨g34_su3_swap_herm, by rw [g34_su3_swap_herm, g34_su3_swap_sq]⟩, g34_su3_swap_intertwine⟩,
+    ⟨⟨fun a => ⟨g34_su3_antifund_herm a, g34_su3_antifund_trace a⟩, g34_su3_antifund_comm⟩,
+      hCasL, hCasLBar, hCasR⟩,
+    ⟨g34_fock_leftBar_comm_u, g34_fock_right_comm_u⟩,
+    hMeson, hBaryonDet, ?_, hBaryonLC, hBaryonAnti, hBaryonRGB, hBaryonCtrl⟩
   intro g v1 v2 v3 hDet
   rw [hBaryonDet, hDet, one_mul]
 
@@ -1566,8 +2147,15 @@ private theorem g34_omegaC_sq : g34OmegaC ^ 2 = -1 - g34OmegaC := by
   linear_combination (1 / 4 : ℂ) * g34Sqrt3C ^ 2 * hI0 - (1 / 4 : ℂ) * hS0
 
 private theorem g34_star_omegaC : star g34OmegaC = -1 - g34OmegaC := by
-  rw [Complex.star_def]
-  apply Complex.ext <;> simp [g34OmegaC, g34Sqrt3C] <;> ring
+  have hHalf : star (1 / 2 : ℂ) = (1 / 2 : ℂ) := by
+    rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, Complex.star_def, Complex.conj_ofReal]
+  have hNegHalf : star (-1 / 2 : ℂ) = (-1 / 2 : ℂ) := by
+    rw [show (-1 / 2 : ℂ) = ((-1 / 2 : ℝ) : ℂ) by norm_num, Complex.star_def, Complex.conj_ofReal]
+  have hSqrt3 : star g34Sqrt3C = g34Sqrt3C := by
+    rw [g34Sqrt3C, Complex.star_def, Complex.conj_ofReal]
+  unfold g34OmegaC
+  rw [star_add, star_mul, star_mul, hNegHalf, hHalf, hSqrt3, Complex.star_def, Complex.conj_I]
+  ring
 
 private theorem g34_eisToC_zero : g34EisToC Eis.zero = 0 := by
   simp [g34EisToC, Eis.zero]
@@ -1635,10 +2223,9 @@ def g34Delta27Inv (g : Fin 27) : Fin 27 :=
 
 /-- Native Eisenstein `3 x 3` matrix representation of `Δ(27) = ⟨X, Z, ω I_3⟩` over `Vibe.Eis`. -/
 def g34Delta27MatEis (g : Fin 27) (i j : Fin 3) : Eis :=
-  let a := g.val / 9
-  let b := (g.val / 3) % 3
-  let c := g.val % 3
-  if (i.val + a) % 3 = j.val then g34EisOmegaPow (c + b * j.val) else Eis.zero
+  if (i.val + g.val / 9) % 3 = j.val then
+    g34EisOmegaPow (g.val % 3 + (g.val / 3) % 3 * j.val)
+  else Eis.zero
 
 /-- Faithful unitary `3 x 3` complex matrix representation of `Δ(27) < SU(3)` obtained by
     embedding `g34Delta27MatEis` via `g34EisToC`. -/
@@ -1816,22 +2403,12 @@ private theorem g34_d27_mat_unit_right (g : Fin 27) :
   rw [g34_d27_mat_conjTranspose, ← g34_d27_mat_mul, g34_d27_inv_right, g34_d27_mat_zero]
 
 private theorem g34_d27_mat_det (g : Fin 27) : (g34Delta27Mat g).det = 1 := by
-  rw [Matrix.det_fin_three]
-  simp only [g34Delta27Mat, Matrix.of_apply]
-  have hLift :
-      g34EisToC (g34Delta27MatEis g 0 0) *
-        (g34EisToC (g34Delta27MatEis g 1 1) * g34EisToC (g34Delta27MatEis g 2 2) -
-         g34EisToC (g34Delta27MatEis g 1 2) * g34EisToC (g34Delta27MatEis g 2 1)) -
-      g34EisToC (g34Delta27MatEis g 0 1) *
-        (g34EisToC (g34Delta27MatEis g 1 0) * g34EisToC (g34Delta27MatEis g 2 2) -
-         g34EisToC (g34Delta27MatEis g 1 2) * g34EisToC (g34Delta27MatEis g 2 0)) +
-      g34EisToC (g34Delta27MatEis g 0 2) *
-        (g34EisToC (g34Delta27MatEis g 1 0) * g34EisToC (g34Delta27MatEis g 2 1) -
-         g34EisToC (g34Delta27MatEis g 1 1) * g34EisToC (g34Delta27MatEis g 2 0)) =
-      g34EisToC (g34Mat3EisDet (g34Delta27MatEis g)) := by
-    simp only [g34Mat3EisDet, g34_eisToC_sub, g34_eisToC_add, g34_eisToC_mul, g34_eisToC_zero]
+  have hDetEq : (g34Delta27Mat g).det = g34EisToC (g34Mat3EisDet (g34Delta27MatEis g)) := by
+    rw [Matrix.det_fin_three]
+    simp only [g34Delta27Mat, Matrix.of_apply, g34Mat3EisDet,
+      g34_eisToC_sub, g34_eisToC_add, g34_eisToC_mul, g34_eisToC_zero]
     ring
-  rw [hLift, g34_d27_det_eis g, g34_eisToC_one]
+  rw [hDetEq, g34_d27_det_eis g, g34_eisToC_one]
 
 private theorem g34_d27_mem_su3 (g : Fin 27) :
     g34Delta27Mat g ∈ Matrix.specialUnitaryGroup (Fin 3) ℂ := by
@@ -1968,14 +2545,15 @@ theorem thm_g34_delta27_su3_eisenstein_plaquette_qca :
       _ = Matrix.trace (U1 * U2 * U3 * U4) := by rw [Matrix.one_mul]
   have hTrX : Matrix.trace (g34Delta27Mat ⟨9, by decide⟩ *
       (1 : Matrix (Fin 3) (Fin 3) ℂ) * (1 : Matrix (Fin 3) (Fin 3) ℂ)) = 0 := by
-    rw [Matrix.mul_one, Matrix.mul_one, Matrix.trace, Matrix.diag, Fin.sum_univ_three]
     have h00 : g34Delta27MatEis ⟨9, by decide⟩ 0 0 = Eis.zero := by decide
     have h11 : g34Delta27MatEis ⟨9, by decide⟩ 1 1 = Eis.zero := by decide
     have h22 : g34Delta27MatEis ⟨9, by decide⟩ 2 2 = Eis.zero := by decide
-    simp only [g34Delta27Mat, Matrix.of_apply, h00, h11, h22, g34_eisToC_zero, add_zero]
+    rw [Matrix.mul_one, Matrix.mul_one]
+    simp only [Matrix.trace, Matrix.diag_apply, Fin.sum_univ_three, g34Delta27Mat, Matrix.of_apply,
+      h00, h11, h22, g34_eisToC_zero, add_zero]
   have hTr1 : Matrix.trace ((1 : Matrix (Fin 3) (Fin 3) ℂ) * 1 * 1) = 3 := by
-    rw [Matrix.mul_one, Matrix.mul_one, Matrix.trace, Matrix.diag, Fin.sum_univ_three]
-    simp
+    rw [Matrix.mul_one, Matrix.mul_one]
+    simp only [Matrix.trace, Matrix.diag_apply, Fin.sum_univ_three, Matrix.one_apply_eq]
     norm_num
   refine ⟨⟨g34_d27_mat_mul, fun g => ⟨g34_d27_mat_unit_left g, g34_d27_mat_unit_right g,
       g34_d27_mat_det g, g34_d27_mem_su3 g⟩⟩,
@@ -1994,6 +2572,136 @@ noncomputable def g34Su3Casimir (p q : ℕ) : ℝ :=
 def g34Su3IrrepDim (p q : ℕ) : ℕ :=
   (p + 1) * (q + 1) * (p + q + 2) / 2
 
+/-- Exact commutator `[g, h] = g * h * g⁻¹ * h⁻¹` in `Δ(27)`. -/
+def g34Delta27Comm (g h : Fin 27) : Fin 27 :=
+  g34Delta27Mul (g34Delta27Mul (g34Delta27Mul g h) (g34Delta27Inv g)) (g34Delta27Inv h)
+
+/-- Exact abelianization homomorphism `Δ(27) → Fin 3 × Fin 3` killing `[Δ(27), Δ(27)] = Z(Δ(27))`. -/
+def g34Delta27AbProj (g : Fin 27) : Fin 3 × Fin 3 :=
+  (⟨g.val / 9, by omega⟩, ⟨(g.val / 3) % 3, by omega⟩)
+
+/-- Exact commutator `[g, h] = g * h * g⁻¹ * h⁻¹` in `Q_8`. -/
+def g34Q8Comm (g h : Fin 8) : Fin 8 :=
+  Vibe.Base.Q8.mul (Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g h) (Vibe.Base.Q8.inv g))
+    (Vibe.Base.Q8.inv h)
+
+private theorem g34_d27_mul_val (g h : Fin 27) :
+    (g34Delta27Mul g h).val =
+      9 * ((g.val / 9 + h.val / 9) % 3) +
+      3 * (((g.val / 3) % 3 + (h.val / 3) % 3) % 3) +
+      (g.val % 3 + h.val % 3 + 2 * ((g.val / 3) % 3) * (h.val / 9)) % 3 := rfl
+
+private theorem g34_d27_center_iff (z : Fin 27) :
+    (∀ g : Fin 27, g34Delta27Mul z g = g34Delta27Mul g z) ↔ z.val < 3 := by
+  have hFwd : ∀ w : Fin 27,
+      g34Delta27Mul w ⟨9, by decide⟩ = g34Delta27Mul ⟨9, by decide⟩ w →
+      g34Delta27Mul w ⟨3, by decide⟩ = g34Delta27Mul ⟨3, by decide⟩ w →
+      w.val < 3 := by
+    decide
+  constructor
+  · intro hComm
+    exact hFwd z (hComm ⟨9, by decide⟩) (hComm ⟨3, by decide⟩)
+  · intro hz g
+    have hza : z.val / 9 = 0 := by omega
+    have hzb : (z.val / 3) % 3 = 0 := by omega
+    apply Fin.ext
+    rw [g34_d27_mul_val, g34_d27_mul_val, hza, hzb]
+    simp only [mul_zero, zero_mul]
+    omega
+
+private theorem g34_d27_abProj_hom (g h : Fin 27) :
+    g34Delta27AbProj (g34Delta27Mul g h) =
+      ((g34Delta27AbProj g).1 + (g34Delta27AbProj h).1,
+       (g34Delta27AbProj g).2 + (g34Delta27AbProj h).2) := by
+  have hA : (g34Delta27Mul g h).val / 9 = (g.val / 9 + h.val / 9) % 3 := by
+    rw [g34_d27_mul_val]; omega
+  have hB : ((g34Delta27Mul g h).val / 3) % 3 = ((g.val / 3) % 3 + (h.val / 3) % 3) % 3 := by
+    rw [g34_d27_mul_val]; omega
+  apply Prod.ext
+  · apply Fin.ext
+    change (g34Delta27Mul g h).val / 9 = (g.val / 9 + h.val / 9) % 3
+    exact hA
+  · apply Fin.ext
+    change ((g34Delta27Mul g h).val / 3) % 3 = ((g.val / 3) % 3 + (h.val / 3) % 3) % 3
+    exact hB
+
+private theorem g34_d27_abProj_ker (g : Fin 27) :
+    g34Delta27AbProj g = (0, 0) ↔ g.val < 3 := by
+  constructor
+  · intro h
+    have h1 : (g34Delta27AbProj g).1.val = 0 := congrArg (fun p => p.1.val) h
+    have h2 : (g34Delta27AbProj g).2.val = 0 := congrArg (fun p => p.2.val) h
+    simp only [g34Delta27AbProj] at h1 h2
+    omega
+  · intro hg
+    apply Prod.ext
+    · apply Fin.ext
+      change g.val / 9 = 0
+      omega
+    · apply Fin.ext
+      change (g.val / 3) % 3 = 0
+      omega
+
+private theorem g34_d27_abProj_surj (p : Fin 3 × Fin 3) :
+    ∃ g : Fin 27, g34Delta27AbProj g = p := by
+  rcases p with ⟨p1, p2⟩
+  refine ⟨⟨9 * p1.val + 3 * p2.val, by omega⟩, ?_⟩
+  apply Prod.ext
+  · apply Fin.ext
+    change (9 * p1.val + 3 * p2.val) / 9 = p1.val
+    omega
+  · apply Fin.ext
+    change ((9 * p1.val + 3 * p2.val) / 3) % 3 = p2.val
+    omega
+
+private theorem g34_d27_comm_subset_center (g h : Fin 27) :
+    (g34Delta27Comm g h).val < 3 := by
+  rw [← g34_d27_abProj_ker]
+  unfold g34Delta27Comm
+  rw [g34_d27_abProj_hom, g34_d27_abProj_hom, g34_d27_abProj_hom]
+  have hInvG : g34Delta27AbProj (g34Delta27Mul g (g34Delta27Inv g)) = (0, 0) := by
+    rw [g34_d27_inv_right g]; decide
+  have hInvH : g34Delta27AbProj (g34Delta27Mul h (g34Delta27Inv h)) = (0, 0) := by
+    rw [g34_d27_inv_right h]; decide
+  rw [g34_d27_abProj_hom] at hInvG hInvH
+  have hG1 : (g34Delta27AbProj g).1 + (g34Delta27AbProj (g34Delta27Inv g)).1 = 0 :=
+    congrArg Prod.fst hInvG
+  have hG2 : (g34Delta27AbProj g).2 + (g34Delta27AbProj (g34Delta27Inv g)).2 = 0 :=
+    congrArg Prod.snd hInvG
+  have hH1 : (g34Delta27AbProj h).1 + (g34Delta27AbProj (g34Delta27Inv h)).1 = 0 :=
+    congrArg Prod.fst hInvH
+  have hH2 : (g34Delta27AbProj h).2 + (g34Delta27AbProj (g34Delta27Inv h)).2 = 0 :=
+    congrArg Prod.snd hInvH
+  apply Prod.ext
+  · rw [add_right_comm (g34Delta27AbProj g).1 (g34Delta27AbProj h).1,
+      add_assoc ((g34Delta27AbProj g).1 + (g34Delta27AbProj (g34Delta27Inv g)).1),
+      hG1, hH1, add_zero]
+  · rw [add_right_comm (g34Delta27AbProj g).2 (g34Delta27AbProj h).2,
+      add_assoc ((g34Delta27AbProj g).2 + (g34Delta27AbProj (g34Delta27Inv g)).2),
+      hG2, hH2, add_zero]
+
+private theorem g34_d27_center_subset_comm (z : Fin 27) (hz : z.val < 3) :
+    ∃ g h : Fin 27, g34Delta27Comm g h = z := by
+  have hCases : z.val = 0 ∨ z.val = 1 ∨ z.val = 2 := by omega
+  rcases hCases with h | h | h
+  · refine ⟨⟨0, by decide⟩, ⟨0, by decide⟩, Fin.ext ?_⟩
+    have hVal : (g34Delta27Comm ⟨0, by decide⟩ ⟨0, by decide⟩).val = 0 := by decide
+    omega
+  · refine ⟨⟨9, by decide⟩, ⟨3, by decide⟩, Fin.ext ?_⟩
+    have hVal : (g34Delta27Comm ⟨9, by decide⟩ ⟨3, by decide⟩).val = 1 := by decide
+    omega
+  · refine ⟨⟨3, by decide⟩, ⟨9, by decide⟩, Fin.ext ?_⟩
+    have hVal : (g34Delta27Comm ⟨3, by decide⟩ ⟨9, by decide⟩).val = 2 := by decide
+    omega
+
+private theorem g34_q8_center_iff :
+    ∀ z : Fin 8, (∀ g : Fin 8, Vibe.Base.Q8.mul z g = Vibe.Base.Q8.mul g z) ↔ z.val < 2 := by
+  decide
+
+private theorem g34_q8_comm_subset_center :
+    ∀ g h : Fin 8, (g34Q8Comm g h).val < 2 := by
+  decide
+
 /-- Headline Theorem 6 (Tier-C Continuum `L^2(SU(3))` Boundary vs Finite Subgroup `Δ(27)` and `Q_8`):
     1. Exact fundamental, anti-fundamental, adjoint, symmetric sextet, and decuplet `SU(3)`
        dimensions and quadratic Casimirs (`(0,0) → 0`, `(1,0) → 4/3`, `(0,1) → 4/3`, `(1,1) → 3`,
@@ -2001,11 +2709,14 @@ def g34Su3IrrepDim (p q : ℕ) : ℕ :=
     2. Unbounded continuum `L^2(SU(3))` Peter-Weyl tower: for every real ceiling `M : ℝ`, there
        exists `p : ℕ` with `M < g34Su3Casimir p 0`, and for every finite link dimension `dLink : ℕ`,
        there exists `p : ℕ` whose Peter-Weyl block dimension `(dim(p, 0))^2` exceeds `dLink`.
-    3. Exact finite-group Burnside decompositions for `Δ(27)` (`27 = 9 * 1^2 + 2 * 3^2`, where
-       every divisor `d ∣ 27` with `1 < d` and `d^2 ≤ 18` equals `3`, proving no irrep of dimension
-       `> 3` exists in `Δ(27)`) and `Q_8` (`8 = 4 * 1^2 + 1 * 2^2`, where every divisor `d ∣ 8`
-       with `1 < d` and `d^2 ≤ 4` equals `2`), sharply separating `0`-link bare `U`, finite
-       subgroup links, and infinite-dimensional continuum 4D `SU(3)` Yang-Mills. -/
+    3. Exact group-theoretic commutator-subgroup and abelianization proof directly from `g34Delta27Mul`:
+       `[Δ(27), Δ(27)] = Z(Δ(27)) = ⟨ω I_3⟩` has exact order `3`, the abelianization
+       `Δ(27) / [Δ(27), Δ(27)] ≅ ℤ_3 × ℤ_3` has exact order `9` (giving `9` one-dimensional irreps
+       and residual dimension `27 - 9 = 18 = 2 * 3^2`), so every irrep dimension `d ∣ 27` with
+       `d^2 ≤ 27 - 9` satisfies `d = 1 ∨ d = 3` (hence `d ≤ 3`, admitting NO irrep of dimension `≥ 4`).
+    4. Exact `Q_8` center-commutator order `2` (`8 = 4 * 1^2 + 1 * 2^2`, every `d ∣ 8` with
+       `d^2 ≤ 8 - 4` satisfies `d = 1 ∨ d = 2`), strictly separated from Peter-Weyl `L^2(SU(3))`
+       irreps of dimensions `6, 8, 10, 15`. -/
 theorem thm_g34_tier_c_continuum_su3_boundary :
     ((g34Su3IrrepDim 0 0 = 1 ∧ g34Su3Casimir 0 0 = 0) ∧
      (g34Su3IrrepDim 1 0 = 3 ∧ g34Su3Casimir 1 0 = 4 / 3) ∧
@@ -2015,12 +2726,29 @@ theorem thm_g34_tier_c_continuum_su3_boundary :
      (g34Su3IrrepDim 3 0 = 10 ∧ g34Su3Casimir 3 0 = 6)) ∧
     ((∀ M : ℝ, ∃ p : ℕ, M < g34Su3Casimir p 0) ∧
      (∀ dLink : ℕ, ∃ p : ℕ, dLink < (g34Su3IrrepDim p 0) ^ 2)) ∧
-    ((9 * 1 ^ 2 + 2 * 3 ^ 2 = (27 : ℕ)) ∧
-     (∀ d : ℕ, d ∣ 27 → 1 < d → d ^ 2 ≤ 18 → d = 3) ∧
-     (∀ d : ℕ, 4 ≤ d → 18 < d ^ 2 → ¬(d ∣ 27 ∧ d ^ 2 ≤ 18))) ∧
-    ((4 * 1 ^ 2 + 1 * 2 ^ 2 = (8 : ℕ)) ∧
-     (∀ d : ℕ, d ∣ 8 → 1 < d → d ^ 2 ≤ 4 → d = 2) ∧
-     (3 < g34Su3IrrepDim 2 0 ∧ 3 < g34Su3IrrepDim 1 1 ∧ 3 < g34Su3IrrepDim 3 0)) := by
+    (((∀ z : Fin 27, (∀ g : Fin 27, g34Delta27Mul z g = g34Delta27Mul g z) ↔ z.val < 3) ∧
+      (∀ g h : Fin 27, (g34Delta27Comm g h).val < 3) ∧
+      (∀ z : Fin 27, z.val < 3 → ∃ g h : Fin 27, g34Delta27Comm g h = z) ∧
+      (Finset.card (Finset.univ.filter (fun z : Fin 27 => z.val < 3)) = 3) ∧
+      (∀ g h : Fin 27,
+        g34Delta27AbProj (g34Delta27Mul g h) =
+          ((g34Delta27AbProj g).1 + (g34Delta27AbProj h).1,
+           (g34Delta27AbProj g).2 + (g34Delta27AbProj h).2)) ∧
+      (∀ g : Fin 27, g34Delta27AbProj g = (0, 0) ↔ g.val < 3) ∧
+      (∀ p : Fin 3 × Fin 3, ∃ g : Fin 27, g34Delta27AbProj g = p) ∧
+      (Fintype.card (Fin 3 × Fin 3) = 9)) ∧
+     (9 * 1 ^ 2 + 2 * 3 ^ 2 = (27 : ℕ)) ∧
+     (∀ d : ℕ, d ∣ 27 → d ^ 2 ≤ 27 - Fintype.card (Fin 3 × Fin 3) → d = 1 ∨ d = 3) ∧
+     (∀ d : ℕ, d ∣ 27 → d ^ 2 ≤ 27 - Fintype.card (Fin 3 × Fin 3) → d ≤ 3)) ∧
+    (((∀ z : Fin 8, (∀ g : Fin 8, Vibe.Base.Q8.mul z g = Vibe.Base.Q8.mul g z) ↔ z.val < 2) ∧
+      (∀ g h : Fin 8, (g34Q8Comm g h).val < 2) ∧
+      (g34Q8Comm ⟨0, by decide⟩ ⟨0, by decide⟩ = ⟨0, by decide⟩ ∧
+       g34Q8Comm ⟨2, by decide⟩ ⟨4, by decide⟩ = ⟨1, by decide⟩) ∧
+      (Finset.card (Finset.univ.filter (fun z : Fin 8 => z.val < 2)) = 2)) ∧
+     (4 * 1 ^ 2 + 1 * 2 ^ 2 = (8 : ℕ)) ∧
+     (∀ d : ℕ, d ∣ 8 → d ^ 2 ≤ 8 - 4 → d = 1 ∨ d = 2) ∧
+     (3 < g34Su3IrrepDim 2 0 ∧ 3 < g34Su3IrrepDim 1 1 ∧
+      3 < g34Su3IrrepDim 3 0 ∧ 3 < g34Su3IrrepDim 2 1)) := by
   have hUnbCas : ∀ M : ℝ, ∃ p : ℕ, M < g34Su3Casimir p 0 := by
     intro M
     obtain ⟨n, hn⟩ := exists_nat_gt (max M 0 + 1)
@@ -2038,26 +2766,38 @@ theorem thm_g34_tier_c_continuum_su3_boundary :
       have hNum : 2 * (dLink + 1) ≤ (dLink + 1 + 1) * (0 + 1) * (dLink + 1 + 0 + 2) := by nlinarith
       omega
     nlinarith
-  have hD27Div : ∀ d : ℕ, d ∣ 27 → 1 < d → d ^ 2 ≤ 18 → d = 3 := by
-    intro d hDiv hGt hSq
+  have hAbCard : Fintype.card (Fin 3 × Fin 3) = 9 := by decide
+  have hD27Div : ∀ d : ℕ, d ∣ 27 → d ^ 2 ≤ 27 - Fintype.card (Fin 3 × Fin 3) → d = 1 ∨ d = 3 := by
+    intro d hDiv hSq
+    rw [hAbCard] at hSq
+    have hPos : 0 < d := Nat.pos_of_dvd_of_pos hDiv (by decide)
     have hLe : d ≤ 4 := by nlinarith
-    have hCases : d = 2 ∨ d = 3 ∨ d = 4 := by omega
-    rcases hCases with rfl | rfl | rfl
+    have hCases : d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 := by omega
+    rcases hCases with rfl | rfl | rfl | rfl
+    · exact Or.inl rfl
     · norm_num at hDiv
-    · rfl
+    · exact Or.inr rfl
     · norm_num at hDiv
-  have hQ8Div : ∀ d : ℕ, d ∣ 8 → 1 < d → d ^ 2 ≤ 4 → d = 2 := by
-    intro d _ hGt hSq
-    nlinarith
-  refine ⟨?_, ⟨hUnbCas, hUnbDim⟩, ⟨by decide, hD27Div, ?_⟩, ⟨by decide, hQ8Div, by decide⟩⟩
-  · refine ⟨⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
-      ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
-      ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
-      ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
-      ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
-      ⟨by decide, by unfold g34Su3Casimir; norm_num⟩⟩
-  · intro d _ hGt ⟨_, hLe⟩
+  have hD27Bound : ∀ d : ℕ, d ∣ 27 → d ^ 2 ≤ 27 - Fintype.card (Fin 3 × Fin 3) → d ≤ 3 := by
+    intro d hDiv hSq
+    rcases hD27Div d hDiv hSq with rfl | rfl <;> omega
+  have hQ8Div : ∀ d : ℕ, d ∣ 8 → d ^ 2 ≤ 8 - 4 → d = 1 ∨ d = 2 := by
+    intro d hDiv hSq
+    have hPos : 0 < d := Nat.pos_of_dvd_of_pos hDiv (by decide)
+    have hLe : d ≤ 2 := by nlinarith
     omega
+  refine ⟨?_, ⟨hUnbCas, hUnbDim⟩,
+    ⟨⟨g34_d27_center_iff, g34_d27_comm_subset_center, g34_d27_center_subset_comm,
+      by decide, g34_d27_abProj_hom, g34_d27_abProj_ker, g34_d27_abProj_surj, hAbCard⟩,
+      by decide, hD27Div, hD27Bound⟩,
+    ⟨⟨g34_q8_center_iff, g34_q8_comm_subset_center, by decide, by decide⟩,
+      by decide, hQ8Div, by decide⟩⟩
+  refine ⟨⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
+    ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
+    ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
+    ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
+    ⟨by decide, by unfold g34Su3Casimir; norm_num⟩,
+    ⟨by decide, by unfold g34Su3Casimir; norm_num⟩⟩
 
 end DynamicalGauge3D4DSU3
 end Vibe

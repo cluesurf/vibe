@@ -18,8 +18,6 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.FieldSimp
@@ -30,6 +28,8 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
+import Vibe.Base.D4Roots
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Six Frontiers Track A — Discrete-Beat Lorentz Escape (`Gate U3`), 4D `D_4` Yang-Mills Mass Gap, and Unimodular 24-Cell / Kaloper-Padilla Cosmological Constant Decoupling
@@ -444,19 +444,11 @@ private theorem fr_pair_equiv_checks :
     (∀ (d : Fin 12) (μ : Fin 4), uvD4Root (frLineAnti d) μ = -uvD4Root (uvLineRep d) μ) := by
   decide
 
-private def frD4Mom2 (i j : Fin 4) : ℤ :=
-  ∑ k : Fin 24, uvD4Root k i * uvD4Root k j
+private theorem fr_uvD4Root_eq_root24 :
+    ∀ (k : Fin 24) (μ : Fin 4), uvD4Root k μ = Vibe.Base.D4.root24 k μ := by
+  decide
 
-private def frD4Mom4 (i j a b : Fin 4) : ℤ :=
-  ∑ k : Fin 24, uvD4Root k i * uvD4Root k j * uvD4Root k a * uvD4Root k b
-
-private theorem fr_d4_moments_exact :
-    (∀ i j : Fin 4, frD4Mom2 i j = if i = j then 12 else 0) ∧
-    (∀ i j a b : Fin 4,
-      frD4Mom4 i j a b =
-        4 * ((if i = j then 1 else 0) * (if a = b then 1 else 0) +
-             (if i = a then 1 else 0) * (if j = b then 1 else 0) +
-             (if i = b then 1 else 0) * (if j = a then 1 else 0))) ∧
+private theorem fr_d4_pow6_checks :
     ((∑ k : Fin 24, (uvD4Root k 0) ^ 6) = 12) ∧
     ((∑ k : Fin 24, (uvD4Root k 0 + uvD4Root k 1) ^ 6) = 144) := by
   decide
@@ -464,241 +456,14 @@ private theorem fr_d4_moments_exact :
 private theorem fr_d4_sum_pow2 {R : Type*} [CommRing R] (p : Fin 4 → R) :
     (∑ k : Fin 24, (∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 2) =
       12 * (p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) := by
-  have hPow2 : ∀ k : Fin 24,
-      (∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 2 =
-        ∑ i : Fin 4, ∑ j : Fin 4, ((uvD4Root k i * uvD4Root k j : ℤ) : R) * (p i * p j) := by
-    intro k
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    push_cast; ring
-  simp_rw [hPow2]
-  rw [Finset.sum_comm]
-  have hSwap :
-      (∑ i : Fin 4, ∑ k : Fin 24, ∑ j : Fin 4,
-        ((uvD4Root k i * uvD4Root k j : ℤ) : R) * (p i * p j)) =
-      ∑ i : Fin 4, ∑ j : Fin 4,
-        ((frD4Mom2 i j : ℤ) : R) * (p i * p j) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_mul, ← Int.cast_sum]
-    rfl
-  rw [hSwap]
-  have hEach : ∀ i j : Fin 4,
-      ((frD4Mom2 i j : ℤ) : R) * (p i * p j) = if i = j then 12 * (p i * p j) else 0 := by
-    intro i j
-    rw [fr_d4_moments_exact.1 i j]
-    split_ifs <;> simp
-  simp_rw [hEach, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Fin.sum_univ_four]
-  ring
+  simp_rw [fr_uvD4Root_eq_root24]
+  rw [Vibe.Base.D4.root24_sum_dot_sq p, Fin.sum_univ_four]
 
 private theorem fr_d4_sum_pow4 {R : Type*} [CommRing R] (p : Fin 4 → R) :
     (∑ k : Fin 24, (∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 4) =
       12 * (p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) ^ 2 := by
-  have hPow2 : ∀ f : Fin 4 → R,
-      (∑ μ : Fin 4, f μ) ^ 2 = ∑ i : Fin 4, ∑ j : Fin 4, f i * f j := by
-    intro f
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => Finset.mul_sum ..
-  have hPow4 : ∀ k : Fin 24,
-      (∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 4 =
-        ∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-          ((uvD4Root k i * uvD4Root k j * uvD4Root k a * uvD4Root k b : ℤ) : R) *
-            (p i * p j * p a * p b) := by
-    intro k
-    have h4 : (∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 4 =
-        ((∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 2) *
-          ((∑ μ : Fin 4, (uvD4Root k μ : R) * p μ) ^ 2) := by ring
-    rw [h4, hPow2, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    push_cast; ring
-  simp_rw [hPow4]
-  rw [Finset.sum_comm]
-  have hSwap :
-      (∑ i : Fin 4, ∑ k : Fin 24, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-        ((uvD4Root k i * uvD4Root k j * uvD4Root k a * uvD4Root k b : ℤ) : R) *
-          (p i * p j * p a * p b)) =
-      ∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-        ((frD4Mom4 i j a b : ℤ) : R) * (p i * p j * p a * p b) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← Finset.sum_mul, ← Int.cast_sum]
-    rfl
-  rw [hSwap]
-  have hSplit : ∀ i j a b : Fin 4,
-      ((frD4Mom4 i j a b : ℤ) : R) * (p i * p j * p a * p b) =
-        4 * ((if i = j then (if a = b then p i * p j * p a * p b else 0) else 0) +
-             (if i = a then (if j = b then p i * p j * p a * p b else 0) else 0) +
-             (if i = b then (if j = a then p i * p j * p a * p b else 0) else 0)) := by
-    intro i j a b
-    rw [fr_d4_moments_exact.2.1 i j a b]
-    push_cast
-    have hIte : ∀ (P Q : Prop) [Decidable P] [Decidable Q] (x : R),
-        (if P then (1 : R) else 0) * (if Q then (1 : R) else 0) * x =
-          if P then (if Q then x else 0) else 0 := by
-      intro P Q _ _ x
-      split_ifs <;> simp
-    have hDist :
-        (4 : R) * ((if i = j then (1 : R) else 0) * (if a = b then (1 : R) else 0) +
-                   (if i = a then (1 : R) else 0) * (if j = b then (1 : R) else 0) +
-                   (if i = b then (1 : R) else 0) * (if j = a then (1 : R) else 0)) *
-          (p i * p j * p a * p b) =
-        4 * (((if i = j then (1 : R) else 0) * (if a = b then (1 : R) else 0) * (p i * p j * p a * p b)) +
-             ((if i = a then (1 : R) else 0) * (if j = b then (1 : R) else 0) * (p i * p j * p a * p b)) +
-             ((if i = b then (1 : R) else 0) * (if j = a then (1 : R) else 0) * (p i * p j * p a * p b))) := by
-      ring
-    rw [hDist, hIte, hIte, hIte]
-  simp_rw [hSplit, ← Finset.mul_sum, Finset.sum_add_distrib]
-  have hT1 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = j then (if a = b then p i * p j * p a * p b else 0) else 0) =
-      (∑ i : Fin 4, p i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = j then (if a = b then p i * p j * p a * p b else 0) else 0) =
-        if i = j then p i * p j * ∑ a : Fin 4, p a ^ 2 else 0 := by
-      intro i j
-      by_cases hij : i = j
-      · subst hij
-        simp only [↓reduceIte, Finset.sum_ite_eq, Finset.mem_univ, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun a _ => by ring
-      · simp [hij]
-    simp_rw [hInner, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Finset.sum_mul, sq]
-  have hT2 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = a then (if j = b then p i * p j * p a * p b else 0) else 0) =
-      (∑ i : Fin 4, p i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = a then (if j = b then p i * p j * p a * p b else 0) else 0) =
-        p i ^ 2 * p j ^ 2 := by
-      intro i j
-      have hStep : (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = a then (if j = b then p i * p j * p a * p b else 0) else 0) =
-          ∑ a : Fin 4, if i = a then p i * p j * p a * p j else 0 := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        by_cases hia : i = a <;> simp [hia]
-      rw [hStep]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      ring
-    simp_rw [hInner, ← Finset.mul_sum, ← Finset.sum_mul, sq]
-  have hT3 : (∑ i : Fin 4, ∑ j : Fin 4, ∑ a : Fin 4, ∑ b : Fin 4,
-      if i = b then (if j = a then p i * p j * p a * p b else 0) else 0) =
-      (∑ i : Fin 4, p i ^ 2) ^ 2 := by
-    have hInner : ∀ i j : Fin 4,
-        (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = b then (if j = a then p i * p j * p a * p b else 0) else 0) =
-        p i ^ 2 * p j ^ 2 := by
-      intro i j
-      have hStep : (∑ a : Fin 4, ∑ b : Fin 4,
-          if i = b then (if j = a then p i * p j * p a * p b else 0) else 0) =
-          ∑ a : Fin 4, if j = a then p i * p j * p a * p i else 0 := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      rw [hStep]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-      ring
-    simp_rw [hInner, ← Finset.mul_sum, ← Finset.sum_mul, sq]
-  rw [hT1, hT2, hT3, Fin.sum_univ_four]
-  ring
-
-private theorem fr_nonneg_of_hasDerivAt_nonneg (g g' : ℝ → ℝ) (hg0 : g 0 = 0)
-    (hD : ∀ t : ℝ, HasDerivAt g (g' t) t) (hPos : ∀ t : ℝ, 0 ≤ t → 0 ≤ g' t) :
-    ∀ x : ℝ, 0 ≤ x → 0 ≤ g x := by
-  intro x hx
-  exact image_le_of_deriv_right_le_deriv_boundary
-    (f := fun _ : ℝ => (0 : ℝ)) (f' := fun _ : ℝ => (0 : ℝ))
-    (B := g) (B' := g') (a := 0) (b := x)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).continuousAt.continuousWithinAt)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).hasDerivWithinAt)
-    (by rw [hg0])
-    (fun t _ => (hD t).continuousAt.continuousWithinAt)
-    (fun t _ => (hD t).hasDerivWithinAt)
-    (fun t ht => hPos t ht.1)
-    ⟨hx, le_rfl⟩
-
-private theorem fr_one_sub_cos_taylor4_bounds (x : ℝ) :
-    0 ≤ (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ∧
-    (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ≤ x ^ 6 / 720 := by
-  have hCosLe1 : ∀ t : ℝ, Real.cos t ≤ 1 := fun t => by
-    have h := Real.sin_sq_add_cos_sq t
-    nlinarith [sq_nonneg (Real.sin t)]
-  have hg1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t - Real.sin t :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => t - Real.sin t) (fun t => 1 - Real.cos t) (by simp)
-      (fun t => (hasDerivAt_id t).sub (Real.hasDerivAt_sin t))
-      (fun t _ => by linarith [hCosLe1 t])
-  have hg2 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t ^ 2 / 2 - (1 - Real.cos t) :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => t ^ 2 / 2 - (1 - Real.cos t)) (fun t => t - Real.sin t) (by simp)
-      (fun t => by
-        have h := ((hasDerivAt_pow 2 t).div_const 2).sub
-          ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg1
-  have hg3 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.sin t - t + t ^ 3 / 6 :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => Real.sin t - t + t ^ 3 / 6) (fun t => t ^ 2 / 2 - (1 - Real.cos t)) (by simp)
-      (fun t => by
-        have h := ((Real.hasDerivAt_sin t).sub (hasDerivAt_id t)).add
-          ((hasDerivAt_pow 3 t).div_const 6)
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub]; ring)
-      hg2
-  have hg4 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24) :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24))
-      (fun t => Real.sin t - t + t ^ 3 / 6) (by simp)
-      (fun t => by
-        have h := ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t)).sub
-          (((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg3
-  have hg5 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t)
-      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24)) (by simp)
-      (fun t => by
-        have h := (((hasDerivAt_id t).sub ((hasDerivAt_pow 3 t).div_const 6)).add
-          ((hasDerivAt_pow 5 t).div_const 120)).sub (Real.hasDerivAt_sin t)
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub]; ring)
-      hg4
-  have hg6 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t) :=
-    fr_nonneg_of_hasDerivAt_nonneg
-      (fun t => (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t))
-      (fun t => t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t) (by simp)
-      (fun t => by
-        have h := ((((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24)).add
-          ((hasDerivAt_pow 6 t).div_const 720)).sub
-          ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg5
-  rcases le_total 0 x with hx | hx
-  · exact ⟨hg4 x hx, by linarith [hg6 x hx]⟩
-  · have hnx : 0 ≤ -x := by linarith
-    have h4 := hg4 (-x) hnx
-    have h6 := hg6 (-x) hnx
-    have h2 : (-x) ^ 2 = x ^ 2 := by ring
-    have h4p : (-x) ^ 4 = x ^ 4 := by ring
-    have h6p : (-x) ^ 6 = x ^ 6 := by ring
-    rw [Real.cos_neg, h2, h4p] at h4
-    rw [Real.cos_neg, h2, h4p, h6p] at h6
-    exact ⟨by linarith, by linarith⟩
+  simp_rw [fr_uvD4Root_eq_root24]
+  rw [Vibe.Base.D4.root24_sum_dot_pow4 p, Fin.sum_univ_four]
 
 /-- Headline 2 (`Gate U3` Lorentz Escape #2):
  For the 4D Euclidean `D_4` lattice Laplacian
@@ -788,14 +553,14 @@ theorem thm_lyc_euclidean_os_wick_isotropic_dispersion :
     rw [hDiffEq]
     constructor
     · apply mul_nonneg (by norm_num)
-      exact Finset.sum_nonneg fun k _ => (fr_one_sub_cos_taylor4_bounds _).1
+      exact Finset.sum_nonneg fun k _ => (Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds _).1
     · have hSumLe :
           (∑ k : Fin 24,
             ((1 - Real.cos (∑ μ : Fin 4, (uvD4Root k μ : ℝ) * p μ)) -
               ((∑ μ : Fin 4, (uvD4Root k μ : ℝ) * p μ) ^ 2 / 2 -
                 (∑ μ : Fin 4, (uvD4Root k μ : ℝ) * p μ) ^ 4 / 24))) ≤
           ∑ k : Fin 24, (∑ μ : Fin 4, (uvD4Root k μ : ℝ) * p μ) ^ 6 / 720 :=
-        Finset.sum_le_sum fun k _ => (fr_one_sub_cos_taylor4_bounds _).2
+        Finset.sum_le_sum fun k _ => (Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds _).2
       rw [← Finset.sum_div] at hSumLe
       have hMul := mul_le_mul_of_nonneg_left hSumLe (by norm_num : (0 : ℝ) ≤ 1 / 6)
       linarith
@@ -836,7 +601,7 @@ theorem thm_lyc_euclidean_os_wick_isotropic_dispersion :
     simp [frZ4QuartC, Fin.sum_univ_four]
     norm_num
   exact ⟨hLapEq, hSyms, hRealBound, hWick,
-    ⟨fr_d4_moments_exact.2.2.1, fr_d4_moments_exact.2.2.2, by decide, hZ4Fail⟩⟩
+    ⟨fr_d4_pow6_checks.1, fr_d4_pow6_checks.2, by decide, hZ4Fail⟩⟩
 
 
 /-! ## Section 3: Frontier `F-1` — `D_4` Polymer Cluster Convergence & `O(a⁴)` Symanzik RG Scaling -/
@@ -1149,13 +914,6 @@ noncomputable def frStringTension (u : ℝ) : ℝ := -Real.log u
 noncomputable def frCanonD4TransferR : Matrix (Fin 3) (Fin 3) ℝ :=
   (1 / 16 : ℝ) • Matrix.of fun i j => (uvD4TransferT i j : ℝ)
 
-private theorem fr_exp_nat_mul (n : ℕ) (x : ℝ) : Real.exp ((n : ℝ) * x) = (Real.exp x) ^ n := by
-  induction n with
-  | zero => simp [Real.exp_zero]
-  | succ k ih =>
-    push_cast
-    rw [add_mul, one_mul, Real.exp_add, ih, pow_succ]
-
 private theorem fr_cauchy_schwarz_fin {n : ℕ} (u w : Fin n → ℝ) :
     (dotProduct u w) ^ 2 ≤ dotProduct u u * dotProduct w w := by
   have hNonneg : 0 ≤ ∑ i : Fin n, ∑ j : Fin n, (u i * w j - u j * w i) ^ 2 :=
@@ -1240,7 +998,7 @@ theorem thm_lyc_d4_string_tension_and_os_gap_positivity :
   have hArea : ∀ u : ℝ, 0 < u → ∀ A : ℕ, u ^ A = Real.exp (-(frStringTension u) * (A : ℝ)) := by
     intro u hu A
     unfold frStringTension
-    rw [neg_neg, mul_comm, fr_exp_nat_mul, Real.exp_log hu]
+    rw [neg_neg, mul_comm, ← Vibe.Base.RealAnalysis.exp_pow, Real.exp_log hu]
   have hLead : ∀ β dR u : ℝ, 0 < dR → 0 < β → β < 2 * dR → 0 < u → u ≤ β / (2 * dR) →
       0 < frStringTension (β / (2 * dR)) ∧ frStringTension (β / (2 * dR)) ≤ frStringTension u := by
     intro β dR u hdR hβ hβLt hu huLe
@@ -1311,7 +1069,7 @@ theorem thm_lyc_d4_string_tension_and_os_gap_positivity :
     have hRhsNonneg : 0 ≤ r ^ t * dotProduct v v := mul_nonneg (pow_nonneg (le_of_lt hr0) t) hVNonneg
     have hCorrLe : dotProduct v ((T ^ t).mulVec v) ≤ r ^ t * dotProduct v v := by nlinarith
     have hExpEq : Real.exp (-(-Real.log r) * (t : ℝ)) = r ^ t := by
-      rw [neg_neg, mul_comm, fr_exp_nat_mul, Real.exp_log hr0]
+      rw [neg_neg, mul_comm, ← Vibe.Base.RealAnalysis.exp_pow, Real.exp_log hr0]
     rwa [hExpEq]
   have hCanonEntry : ∀ i j : Fin 3,
       frCanonD4TransferR i j = if i = j then (6 / 16 : ℝ) else (5 / 16 : ℝ) := by

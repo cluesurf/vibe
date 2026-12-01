@@ -21,6 +21,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 4: Inhomogeneous Phase-Transition Backreaction & `{3,4,3,4}` Holographic Dark Energy `w(z)`
@@ -110,43 +111,6 @@ open Matrix
 open Vibe.LorentzYMUnimodularCC
 /-! ## Elementary Helpers (Zero External Unchecked Dependencies) -/
 
-private theorem cb_pow4_le_pow4 {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : a ^ 4 ≤ b ^ 4 := by
-  have h2 : a ^ 2 ≤ b ^ 2 := by nlinarith
-  calc a ^ 4 = a ^ 2 * a ^ 2 := by ring
-    _ ≤ b ^ 2 * b ^ 2 := mul_le_mul h2 h2 (sq_nonneg a) (sq_nonneg b)
-    _ = b ^ 4 := by ring
-
-private theorem cb_pow4_lt_pow4 {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) : a ^ 4 < b ^ 4 := by
-  have h2 : a ^ 2 < b ^ 2 := by nlinarith
-  have h4a : a ^ 4 = a ^ 2 * a ^ 2 := by ring
-  have h4b : b ^ 4 = b ^ 2 * b ^ 2 := by ring
-  have ha2 : 0 ≤ a ^ 2 := sq_nonneg a
-  have hb2 : 0 < b ^ 2 := by nlinarith
-  rw [h4a, h4b]
-  nlinarith
-
-private theorem cb_sqrt_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < Real.sqrt x := by
-  by_contra h
-  have hLe : Real.sqrt x ≤ 0 := not_lt.mp h
-  have h0 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
-  have hSq : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt (le_of_lt hx)
-  nlinarith
-
-private theorem cb_lt_sqrt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 < b) :
-    a < Real.sqrt b := by
-  by_contra hNot
-  have hLe : Real.sqrt b ≤ a := not_lt.mp hNot
-  have h0 : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
-
-private theorem cb_sqrt_lt_of_lt_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : b < a ^ 2) :
-    Real.sqrt b < a := by
-  by_contra hNot
-  have hLe : a ≤ Real.sqrt b := not_lt.mp hNot
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
-
 private theorem cb_ballShell_growth_ge_18 (r : ℕ) : 18 * ballShell r ≤ ballShell (r + 1) := by
   cases r with
   | zero =>
@@ -158,86 +122,39 @@ private theorem cb_ballShell_growth_ge_18 (r : ℕ) : 18 * ballShell r ≤ ballS
     have hB := (thm_cusp_and_ball_growth_rate_bounds.2.1 (m + 1) (by omega)).1
     omega
 
-private theorem cb_cuspShell_pos (r : ℕ) : 0 < cuspShell r := by
-  induction r with
-  | zero =>
-    have h0 := thm_cusp_growth_ge_18.1
-    omega
-  | succ m ih =>
-    have hStep := thm_cusp_growth_ge_18.2 m
-    omega
-
-private theorem cb_ballShell_pos (r : ℕ) : 0 < ballShell r := by
-  induction r with
-  | zero =>
-    have h0 := thm_foata_exact_initial_values.1.1
-    omega
-  | succ m ih =>
-    have hStep := cb_ballShell_growth_ge_18 m
-    omega
-
-private theorem cb_cusp_cheeger_bounds (R : ℕ) :
-    (17 : ℝ) / 18 < (cuspShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ)) ∧
-    (cuspShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ)) ≤ 1 := by
-  have hVolNat : 17 * (∑ r ∈ Finset.range (R + 1), cuspShell r) < 18 * cuspShell R := by
+private theorem cb_shell_cheeger_bounds (f : ℕ → ℕ) (hPos0 : 0 < f 0)
+    (hStep : ∀ m : ℕ, 18 * f m ≤ f (m + 1)) (R : ℕ) :
+    (17 : ℝ) / 18 < (f R : ℝ) / (∑ r ∈ Finset.range (R + 1), (f r : ℝ)) ∧
+    (f R : ℝ) / (∑ r ∈ Finset.range (R + 1), (f r : ℝ)) ≤ 1 := by
+  have hPos : ∀ r : ℕ, 0 < f r := by
+    intro r
+    induction r with
+    | zero => exact hPos0
+    | succ m ih =>
+      have hS := hStep m
+      omega
+  have hVolNat : 17 * (∑ r ∈ Finset.range (R + 1), f r) < 18 * f R := by
     induction R with
     | zero =>
       rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-      have h0 := thm_cusp_growth_ge_18.1
       omega
     | succ m ih =>
       rw [Finset.sum_range_succ]
-      have hStep := thm_cusp_growth_ge_18.2 m
+      have hS := hStep m
       omega
-  have hLeNat : cuspShell R ≤ ∑ r ∈ Finset.range (R + 1), cuspShell r := by
+  have hLeNat : f R ≤ ∑ r ∈ Finset.range (R + 1), f r := by
     rw [Finset.sum_range_succ]
     omega
-  have hPosR : (0 : ℝ) < (cuspShell R : ℝ) := by exact_mod_cast cb_cuspShell_pos R
-  have hSumEq : (∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ)) =
-      ((∑ r ∈ Finset.range (R + 1), cuspShell r : ℕ) : ℝ) := by
+  have hPosR : (0 : ℝ) < (f R : ℝ) := by exact_mod_cast hPos R
+  have hSumEq : (∑ r ∈ Finset.range (R + 1), (f r : ℝ)) =
+      ((∑ r ∈ Finset.range (R + 1), f r : ℕ) : ℝ) := by
     simp only [Nat.cast_sum]
-  have hLeR : (cuspShell R : ℝ) ≤ ∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ) := by
+  have hLeR : (f R : ℝ) ≤ ∑ r ∈ Finset.range (R + 1), (f r : ℝ) := by
     rw [hSumEq]
     exact_mod_cast hLeNat
-  have hVolPos : (0 : ℝ) < ∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ) :=
+  have hVolPos : (0 : ℝ) < ∑ r ∈ Finset.range (R + 1), (f r : ℝ) :=
     lt_of_lt_of_le hPosR hLeR
-  have hVolR : (17 : ℝ) * (∑ r ∈ Finset.range (R + 1), (cuspShell r : ℝ)) <
-      18 * (cuspShell R : ℝ) := by
-    rw [hSumEq]
-    exact_mod_cast hVolNat
-  constructor
-  · rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 18) hVolPos]
-    linarith
-  · rw [div_le_iff₀ hVolPos, one_mul]
-    exact hLeR
-
-private theorem cb_ball_cheeger_bounds (R : ℕ) :
-    (17 : ℝ) / 18 < (ballShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ)) ∧
-    (ballShell R : ℝ) / (∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ)) ≤ 1 := by
-  have hVolNat : 17 * (∑ r ∈ Finset.range (R + 1), ballShell r) < 18 * ballShell R := by
-    induction R with
-    | zero =>
-      rw [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-      have h0 := thm_foata_exact_initial_values.1.1
-      omega
-    | succ m ih =>
-      rw [Finset.sum_range_succ]
-      have hStep := cb_ballShell_growth_ge_18 m
-      omega
-  have hLeNat : ballShell R ≤ ∑ r ∈ Finset.range (R + 1), ballShell r := by
-    rw [Finset.sum_range_succ]
-    omega
-  have hPosR : (0 : ℝ) < (ballShell R : ℝ) := by exact_mod_cast cb_ballShell_pos R
-  have hSumEq : (∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ)) =
-      ((∑ r ∈ Finset.range (R + 1), ballShell r : ℕ) : ℝ) := by
-    simp only [Nat.cast_sum]
-  have hLeR : (ballShell R : ℝ) ≤ ∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ) := by
-    rw [hSumEq]
-    exact_mod_cast hLeNat
-  have hVolPos : (0 : ℝ) < ∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ) :=
-    lt_of_lt_of_le hPosR hLeR
-  have hVolR : (17 : ℝ) * (∑ r ∈ Finset.range (R + 1), (ballShell r : ℝ)) <
-      18 * (ballShell R : ℝ) := by
+  have hVolR : (17 : ℝ) * (∑ r ∈ Finset.range (R + 1), (f r : ℝ)) < 18 * (f R : ℝ) := by
     rw [hSumEq]
     exact_mod_cast hVolNat
   constructor
@@ -296,7 +213,8 @@ theorem thm_cb_inhomogeneous_radiation_decay :
     have hDivLt : a_0 / a_2 < a_0 / a_1 := by
       rw [div_lt_div_iff₀ ha2 ha1]
       nlinarith
-    have hPowLt : (a_0 / a_2) ^ 4 < (a_0 / a_1) ^ 4 := cb_pow4_lt_pow4 (le_of_lt hDivPos) hDivLt
+    have hPowLt : (a_0 / a_2) ^ 4 < (a_0 / a_1) ^ 4 :=
+      Vibe.Base.RealAnalysis.pow4_lt_pow4 (le_of_lt hDivPos) hDivLt
     unfold cbRadDensity
     exact ⟨by positivity, mul_lt_mul_of_pos_left hPowLt hρ⟩
   · intro ρ_0 a_0 a k ha hk
@@ -310,10 +228,11 @@ theorem thm_cb_inhomogeneous_radiation_decay :
     have hInvPos : 0 < 1 / eps := div_pos one_pos heps
     have hRootPos : 0 < cbFourthRoot (1 / eps) := by
       unfold cbFourthRoot
-      exact cb_sqrt_pos_of_pos (cb_sqrt_pos_of_pos hInvPos)
+      exact Vibe.Base.RealAnalysis.sqrt_pos_of_pos
+        (Vibe.Base.RealAnalysis.sqrt_pos_of_pos hInvPos)
     have haPos : 0 < a := lt_of_lt_of_le (mul_pos ha0 hRootPos) hGe
     have hPowGe : (a_0 * cbFourthRoot (1 / eps)) ^ 4 ≤ a ^ 4 :=
-      cb_pow4_le_pow4 (le_of_lt (mul_pos ha0 hRootPos)) hGe
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (le_of_lt (mul_pos ha0 hRootPos)) hGe
     have hRoot4 : (cbFourthRoot (1 / eps)) ^ 4 = 1 / eps := cbFourthRoot_pow4 (le_of_lt hInvPos)
     have hProd4 : (a_0 * cbFourthRoot (1 / eps)) ^ 4 = a_0 ^ 4 / eps := by
       rw [mul_pow, hRoot4]
@@ -335,7 +254,7 @@ theorem thm_cb_inhomogeneous_radiation_decay :
     have ha0ne : a_0 ≠ 0 := ne_of_gt ha0
     have hane : a ≠ 0 := ne_of_gt ha
     have hPowGe : ((10 : ℝ) ^ 10) ^ 4 ≤ (a / a_0) ^ 4 :=
-      cb_pow4_le_pow4 (by positivity) hRatio
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (by positivity) hRatio
     have hTen40 : ((10 : ℝ) ^ 10) ^ 4 = (10 : ℝ) ^ 40 := by norm_num
     rw [hTen40] at hPowGe
     unfold cbRadDensity
@@ -542,19 +461,19 @@ theorem thm_cb_holographic_cheeger_eos :
     intro h_R hLo hHi
     dsimp only
     have hhPos : 0 < h_R := by linarith
-    have hcPos : 0 < Real.sqrt h_R := cb_sqrt_pos_of_pos hhPos
+    have hcPos : 0 < Real.sqrt h_R := Vibe.Base.RealAnalysis.sqrt_pos_of_pos hhPos
     have hcLo : (97 / 100 : ℝ) < Real.sqrt h_R :=
-      cb_lt_sqrt_of_sq_lt (le_of_lt hhPos)
+      Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (le_of_lt hhPos)
         (lt_trans (by norm_num : (97 / 100 : ℝ) ^ 2 < (17 : ℝ) / 18) hLo)
     have hOmPos : (0 : ℝ) < (685 : ℝ) / 1000 := by norm_num
     have hSqOmHi : Real.sqrt ((685 : ℝ) / 1000) < (83 / 100 : ℝ) :=
-      cb_sqrt_lt_of_lt_sq (by norm_num) (le_of_lt hOmPos) (by norm_num)
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (le_of_lt hOmPos) (by norm_num)
     have hSqLtC : Real.sqrt ((685 : ℝ) / 1000) < Real.sqrt h_R := by linarith
     have hcSq : (Real.sqrt h_R) ^ 2 = h_R := Real.sq_sqrt (le_of_lt hhPos)
     have hOmSq : (Real.sqrt ((685 : ℝ) / 1000)) ^ 2 = (685 : ℝ) / 1000 :=
       Real.sq_sqrt (le_of_lt hOmPos)
     have hRatioPos : 0 < Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R :=
-      div_pos (cb_sqrt_pos_of_pos hOmPos) hcPos
+      div_pos (Vibe.Base.RealAnalysis.sqrt_pos_of_pos hOmPos) hcPos
     have hRatioSq : (Real.sqrt ((685 : ℝ) / 1000) / Real.sqrt h_R) ^ 2 =
         ((685 : ℝ) / 1000) / h_R := by
       rw [div_pow, hOmSq, hcSq]
@@ -629,7 +548,7 @@ theorem thm_cb_holographic_cheeger_eos :
     exact ⟨hcPos, hSqLtC, hWGtNeg1, hWLo, hWHi, hWaLo, hWaHi⟩
   refine ⟨?_, ?_, hCheegerWindow, ?_⟩
   · intro Ω_de c hc hOm _
-    have hSqPos : 0 < Real.sqrt Ω_de := cb_sqrt_pos_of_pos hOm
+    have hSqPos : 0 < Real.sqrt Ω_de := Vibe.Base.RealAnalysis.sqrt_pos_of_pos hOm
     have hTermPos : 0 < (2 / (3 * c)) * Real.sqrt Ω_de := by positivity
     unfold cbHdeEoS
     linarith
@@ -670,8 +589,12 @@ theorem thm_cb_holographic_cheeger_eos :
         linarith
   · intro R
     dsimp only
-    have hC := cb_cusp_cheeger_bounds R
-    have hB := cb_ball_cheeger_bounds R
+    have hC := cb_shell_cheeger_bounds cuspShell
+      (by have h0 := thm_cusp_growth_ge_18.1; omega)
+      (fun m => by have hS := thm_cusp_growth_ge_18.2 m; omega) R
+    have hB := cb_shell_cheeger_bounds ballShell
+      (by have h0 := thm_foata_exact_initial_values.1.1; omega)
+      cb_ballShell_growth_ge_18 R
     have hCW := hCheegerWindow _ hC.1 hC.2
     have hBW := hCheegerWindow _ hB.1 hB.2
     dsimp only at hCW hBW
@@ -907,7 +830,7 @@ theorem thm_cb_why_now_honest_decomposition :
     exact ⟨hTrack, hEos.2.2.2.1, hEos.2.2.2.2.1, hEos.2.2.2.2.2.1⟩
   · intro Ω_de c hc hOm0 hOm1
     unfold cbHdeOmegaPrime
-    have hSq : 0 < Real.sqrt Ω_de := cb_sqrt_pos_of_pos hOm0
+    have hSq : 0 < Real.sqrt Ω_de := Vibe.Base.RealAnalysis.sqrt_pos_of_pos hOm0
     have hOneSub : 0 < 1 - Ω_de := by linarith
     have hTerm : 0 < 1 + (2 / c) * Real.sqrt Ω_de := by positivity
     exact mul_pos (mul_pos hOm0 hOneSub) hTerm

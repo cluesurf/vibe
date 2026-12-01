@@ -46,6 +46,9 @@ DEFAULT_RUST_CRATES=(
   "quantum-gravity-bh-rust"
   "chiral-smg-higgs-cp-rust"
   "measurement-sphaleron-rust"
+  "gauge-3d4d-su3-qca-rust"
+  "curved-honeycomb-dirac-rust"
+  "dynamical-fermion-gauge-binding-rust"
 )
 
 MODE=""

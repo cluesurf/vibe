@@ -15,6 +15,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.Fin24
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: (`` & ``): Dynamical 4D `D₄` Chiral Gauge-SMG, Unquenched `N_f = 2 + 1` `D₄` Lattice QCD HMC, and Coupled-Channel Nuclear Binding
@@ -138,33 +140,6 @@ def sqCMatMul {n : ℕ} (A B : Fin n → Fin n → SqC) (i j : Fin n) : SqC :=
 /-- Hermitian adjoint `(A†)_{ij} = (A_{ji})^*`. -/
 def sqCMatDag {n : ℕ} (A : Fin n → Fin n → SqC) (i j : Fin n) : SqC :=
   sqCConj (A j i)
-
-private theorem sq_exp_le_exp {x y : ℝ} (h : x ≤ y) : Real.exp x ≤ Real.exp y := by
-  rcases lt_or_eq_of_le h with hLt | hEq
-  · exact le_of_lt (Real.exp_lt_exp.mpr hLt)
-  · rw [hEq]
-
-private theorem sq_min_eq_left {a b : ℝ} (h : a ≤ b) : min a b = a :=
-  le_antisymm (min_le_left a b) (le_min (le_refl a) h)
-
-private theorem sq_min_eq_right {a b : ℝ} (h : b ≤ a) : min a b = b :=
-  le_antisymm (min_le_right a b) (le_min h (le_refl b))
-
-private theorem sq_lt_min {c a b : ℝ} (ha : c < a) (hb : c < b) : c < min a b := by
-  rcases le_total a b with hab | hba
-  · rw [sq_min_eq_left hab]; exact ha
-  · rw [sq_min_eq_right hba]; exact hb
-
-private theorem sq_fin3_cases : ∀ i : Fin 3, i = 0 ∨ i = 1 ∨ i = 2 := by
-  decide
-
-private theorem sq_lt_sqrt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 < b) :
-    a < Real.sqrt b := by
-  by_contra hNot
-  have hLe : Real.sqrt b ≤ a := not_lt.mp hNot
-  have h0 : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
 
 private theorem sqCNormSq_nonneg (x : SqC) : 0 ≤ sqCNormSq x := by
   unfold sqCNormSq
@@ -798,23 +773,23 @@ theorem thm_sq_hmc_symplectic_reversibility_and_detailed_balance :
     · rw [hSymp, hDetLF, one_mul]
     · rw [hSymp, hDetOm, one_mul]
   · intro H1 H2
-    refine ⟨sq_lt_min (by norm_num) (Real.exp_pos _), min_le_left _ _, ?_, ?_⟩
+    refine ⟨lt_min (by norm_num) (Real.exp_pos _), min_le_left _ _, ?_, ?_⟩
     · unfold sqMetroAcc
       have h0 : -(H1 - H1) = 0 := by ring
-      rw [h0, Real.exp_zero, sq_min_eq_left (le_refl 1)]
+      rw [h0, Real.exp_zero, min_eq_left (le_refl 1)]
     · unfold sqMetroAcc
       rcases le_total H1 H2 with h12 | h21
       · have hLe1 : Real.exp (-(H2 - H1)) ≤ 1 := by
-          rw [← Real.exp_zero]; exact sq_exp_le_exp (by linarith)
+          rw [← Real.exp_zero]; exact Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
         have hGe1 : 1 ≤ Real.exp (-(H1 - H2)) := by
-          rw [← Real.exp_zero]; exact sq_exp_le_exp (by linarith)
-        rw [sq_min_eq_right hLe1, sq_min_eq_left hGe1, ← Real.exp_add, mul_one]
+          rw [← Real.exp_zero]; exact Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
+        rw [min_eq_right hLe1, min_eq_left hGe1, ← Real.exp_add, mul_one]
         congr 1; ring
       · have hGe1 : 1 ≤ Real.exp (-(H2 - H1)) := by
-          rw [← Real.exp_zero]; exact sq_exp_le_exp (by linarith)
+          rw [← Real.exp_zero]; exact Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
         have hLe1 : Real.exp (-(H1 - H2)) ≤ 1 := by
-          rw [← Real.exp_zero]; exact sq_exp_le_exp (by linarith)
-        rw [sq_min_eq_left hGe1, sq_min_eq_right hLe1, mul_one, ← Real.exp_add]
+          rw [← Real.exp_zero]; exact Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
+        rw [min_eq_left hGe1, min_eq_right hLe1, mul_one, ← Real.exp_add]
         congr 1; ring
 
 
@@ -1621,14 +1596,14 @@ theorem thm_sq_deuteron_coupled_channel_binding_vs_dineutron :
         nlinarith
       · intro hCrit
         have hSqLt : (E_S + E_D) ^ 2 < (E_S - E_D) ^ 2 + 4 * V_SD ^ 2 := by linarith
-        have hLtSqrt := sq_lt_sqrt_of_sq_lt hDiscNonneg hSqLt
+        have hLtSqrt := Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt hDiscNonneg hSqLt
         linarith
     exact ⟨hIff1, hIff2, hWitness⟩
   · intro E_S E_D a b hES hED hNorm
     unfold sqCoupledEnergy
     have hMinES : min E_S E_D ≤ E_S := min_le_left E_S E_D
     have hMinED : min E_S E_D ≤ E_D := min_le_right E_S E_D
-    have hMinPos : 0 < min E_S E_D := sq_lt_min hES hED
+    have hMinPos : 0 < min E_S E_D := lt_min hES hED
     have hBound : min E_S E_D ≤ E_S * a ^ 2 + 2 * 0 * a * b + E_D * b ^ 2 := by
       nlinarith [sq_nonneg a, sq_nonneg b]
     exact ⟨hBound, lt_of_lt_of_le hMinPos hBound⟩
@@ -1651,7 +1626,7 @@ theorem thm_sq_deuteron_coupled_channel_binding_vs_dineutron :
     · intro i
       rw [Fin.sum_univ_three]
       unfold sqTensorS12
-      rcases sq_fin3_cases i with rfl | rfl | rfl
+      rcases Vibe.Base.Fin24.fin3_cases i with rfl | rfl | rfl
       · simp; linear_combination -6 * r 0 * hUnit3
       · simp; linear_combination -6 * r 1 * hUnit3
       · simp; linear_combination -6 * r 2 * hUnit3
@@ -1660,15 +1635,15 @@ theorem thm_sq_deuteron_coupled_channel_binding_vs_dineutron :
         rw [Fin.sum_univ_three] at hOrth; exact hOrth
       rw [Fin.sum_univ_three]
       unfold sqTensorS12
-      rcases sq_fin3_cases i with rfl | rfl | rfl
+      rcases Vibe.Base.Fin24.fin3_cases i with rfl | rfl | rfl
       · simp; linear_combination -6 * r 0 * hOrth3
       · simp; linear_combination -6 * r 1 * hOrth3
       · simp; linear_combination -6 * r 2 * hOrth3
     · intro i j
       rw [Fin.sum_univ_three]
       unfold sqTensorS12
-      rcases sq_fin3_cases i with rfl | rfl | rfl <;>
-        rcases sq_fin3_cases j with rfl | rfl | rfl
+      rcases Vibe.Base.Fin24.fin3_cases i with rfl | rfl | rfl <;>
+        rcases Vibe.Base.Fin24.fin3_cases j with rfl | rfl | rfl
       · simp; linear_combination 36 * r 0 * r 0 * hUnit3
       · simp; linear_combination 36 * r 0 * r 1 * hUnit3
       · simp; linear_combination 36 * r 0 * r 2 * hUnit3

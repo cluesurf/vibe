@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
+public import Vibe.Base.RealAnalysis
 public import Vibe.Geometry
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Frontier 2: 4D `D_4` Yang-Mills Reflection Positivity, Electric-Flux Peierls Propagation, and Continuum Reduction
@@ -345,54 +347,32 @@ theorem thm_ymr_d4_symanzik_tree_rotational_cancellation :
     ⟨hInt.2.2.2.2.2.1, hInt.2.2.2.2.2.2.1, hInt.2.2.2.2.2.2.2.1, hInt.2.2.2.2.2.2.2.2⟩,
     hUniv, ?_⟩
   intro vAxis vFace vBody
-  have hs2 : (1 / Real.sqrt 2) ^ 2 = (1 / 2 : ℝ) := by
-    rw [div_pow, one_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  have hs4 : (1 / Real.sqrt 2) ^ 4 = (1 / 4 : ℝ) := by
-    have h4 : (1 / Real.sqrt 2) ^ 4 = ((1 / Real.sqrt 2) ^ 2) ^ 2 := by ring
-    rw [h4, hs2]
-    norm_num
+  have hs2 : (1 / Real.sqrt 2) ^ 2 = (1 / 2 : ℝ) := Vibe.Base.LA.invSqrt2R_sq
+  have hs4 : (1 / Real.sqrt 2) ^ 4 = (1 / 4 : ℝ) := Vibe.Base.LA.invSqrt2R_pow4
   have hD4Axis : ymrTensor4R d4Roots vAxis = 12 := by
     rw [(hUniv vAxis).1]
-    have h0 : vAxis 0 = 1 := rfl
-    have h1 : vAxis 1 = 0 := rfl
-    have h2 : vAxis 2 = 0 := rfl
-    have h3 : vAxis 3 = 0 := rfl
-    rw [h0, h1, h2, h3]; norm_num
+    change (12 : ℝ) * (1 ^ 2 + 0 ^ 2 + 0 ^ 2 + 0 ^ 2) ^ 2 = 12
+    norm_num
   have hD4Face : ymrTensor4R d4Roots vFace = 12 := by
     rw [(hUniv vFace).1]
-    have h0 : vFace 0 = 1 / Real.sqrt 2 := rfl
-    have h1 : vFace 1 = 1 / Real.sqrt 2 := rfl
-    have h2 : vFace 2 = 0 := rfl
-    have h3 : vFace 3 = 0 := rfl
-    rw [h0, h1, h2, h3, hs2]; norm_num
+    change (12 : ℝ) * ((1 / Real.sqrt 2) ^ 2 + (1 / Real.sqrt 2) ^ 2 + 0 ^ 2 + 0 ^ 2) ^ 2 = 12
+    rw [hs2]; norm_num
   have hD4Body : ymrTensor4R d4Roots vBody = 12 := by
     rw [(hUniv vBody).1]
-    have h0 : vBody 0 = 1 / 2 := rfl
-    have h1 : vBody 1 = 1 / 2 := rfl
-    have h2 : vBody 2 = 1 / 2 := rfl
-    have h3 : vBody 3 = 1 / 2 := rfl
-    rw [h0, h1, h2, h3]; norm_num
+    change (12 : ℝ) * ((1 / 2) ^ 2 + (1 / 2) ^ 2 + (1 / 2) ^ 2 + (1 / 2) ^ 2) ^ 2 = 12
+    norm_num
   have hZ4Axis : ymrTensor4R z4Roots vAxis = 2 := by
     rw [(hUniv vAxis).2]
-    have h0 : vAxis 0 = 1 := rfl
-    have h1 : vAxis 1 = 0 := rfl
-    have h2 : vAxis 2 = 0 := rfl
-    have h3 : vAxis 3 = 0 := rfl
-    rw [h0, h1, h2, h3]; norm_num
+    change (2 : ℝ) * (1 ^ 4 + 0 ^ 4 + 0 ^ 4 + 0 ^ 4) = 2
+    norm_num
   have hZ4Face : ymrTensor4R z4Roots vFace = 1 := by
     rw [(hUniv vFace).2]
-    have h0 : vFace 0 = 1 / Real.sqrt 2 := rfl
-    have h1 : vFace 1 = 1 / Real.sqrt 2 := rfl
-    have h2 : vFace 2 = 0 := rfl
-    have h3 : vFace 3 = 0 := rfl
-    rw [h0, h1, h2, h3, hs4]; norm_num
+    change (2 : ℝ) * ((1 / Real.sqrt 2) ^ 4 + (1 / Real.sqrt 2) ^ 4 + 0 ^ 4 + 0 ^ 4) = 1
+    rw [hs4]; norm_num
   have hZ4Body : ymrTensor4R z4Roots vBody = 1 / 2 := by
     rw [(hUniv vBody).2]
-    have h0 : vBody 0 = 1 / 2 := rfl
-    have h1 : vBody 1 = 1 / 2 := rfl
-    have h2 : vBody 2 = 1 / 2 := rfl
-    have h3 : vBody 3 = 1 / 2 := rfl
-    rw [h0, h1, h2, h3]; norm_num
+    change (2 : ℝ) * ((1 / 2) ^ 4 + (1 / 2) ^ 4 + (1 / 2) ^ 4 + (1 / 2) ^ 4) = 1 / 2
+    norm_num
   refine ⟨hD4Axis, hD4Face, hD4Body, hZ4Axis, hZ4Face, hZ4Body, ?_⟩
   rw [hZ4Axis, hZ4Body]; norm_num
 
@@ -416,19 +396,8 @@ noncomputable def ymrThickVortexFreeEnergy (c sigmaPhys L : ℝ) : ℝ :=
   c * Real.exp (-sigmaPhys * L ^ 2)
 
 /-- Finite-volume Peierls geometric partial sum `∑_{k=1}^{N} q^k`. -/
-def ymrGeomPartialSum (q : ℝ) : ℕ → ℝ
-  | 0 => 0
-  | n + 1 => ymrGeomPartialSum q n + q ^ (n + 1)
-
-private theorem ymr_geom_partial_sum_mul (q : ℝ) (N : ℕ) :
-    (1 - q) * ymrGeomPartialSum q N = q * (1 - q ^ N) := by
-  induction N with
-  | zero =>
-    simp [ymrGeomPartialSum]
-  | succ n ih =>
-    simp only [ymrGeomPartialSum]
-    rw [mul_add, ih, pow_succ]
-    ring
+def ymrGeomPartialSum (q : ℝ) (N : ℕ) : ℝ :=
+  q * Vibe.Base.RealAnalysis.geomPartialSumReal q N
 
 private theorem ymr_geom_partial_sum_add_ge {q : ℝ} (hq : 0 ≤ q) (N d : ℕ) :
     ymrGeomPartialSum q N ≤ ymrGeomPartialSum q (N + d) := by
@@ -438,24 +407,11 @@ private theorem ymr_geom_partial_sum_add_ge {q : ℝ} (hq : 0 ≤ q) (N d : ℕ)
   | succ k ih =>
     have hEq : N + (k + 1) = (N + k) + 1 := by omega
     rw [hEq]
-    simp only [ymrGeomPartialSum]
-    have hk : 0 ≤ q ^ (N + k + 1) := pow_nonneg hq (N + k + 1)
+    unfold ymrGeomPartialSum at ih ⊢
+    simp only [Vibe.Base.RealAnalysis.geomPartialSumReal]
+    rw [mul_add]
+    have hk : 0 ≤ q * q ^ (N + k) := mul_nonneg hq (pow_nonneg hq (N + k))
     linarith
-
-private theorem ymr_log_pos_of_one_lt {x : ℝ} (hx : 1 < x) : 0 < Real.log x := by
-  have hx0 : 0 < x := by linarith
-  have hExp : Real.exp 0 < Real.exp (Real.log x) := by
-    rw [Real.exp_zero, Real.exp_log hx0]
-    exact hx
-  exact Real.exp_lt_exp.mp hExp
-
-private theorem ymr_log_lt_log_of_pos {x y : ℝ} (hx : 0 < x) (hxy : x < y) :
-    Real.log x < Real.log y := by
-  have hy : 0 < y := by linarith
-  have hExp : Real.exp (Real.log x) < Real.exp (Real.log y) := by
-    rw [Real.exp_log hx, Real.exp_log hy]
-    exact hxy
-  exact Real.exp_lt_exp.mp hExp
 
 /-- Headline 3: Exact electric-flux Peierls propagation vs dual magnetic center-vortex condensation
  on 4D `D_4` (`z = 24`):
@@ -493,7 +449,7 @@ theorem thm_ymr_tomboulis_peierls_vortex_mass_gap_propagation :
         ymrThickVortexFreeEnergy c sigmaPhys L < ε)) ∧
     (∀ cz : ℝ, 0 < cz →
       ∃ beta0 : ℝ, 0 < beta0 ∧ ∀ beta : ℝ, beta0 < beta → Real.log (24 : ℝ) < cz * beta) := by
-  have hLog24 : 0 < Real.log (24 : ℝ) := ymr_log_pos_of_one_lt (by norm_num)
+  have hLog24 : 0 < Real.log (24 : ℝ) := Real.log_pos (by norm_num)
   refine ⟨⟨thm_d4_root_system.1, hLog24⟩, ?_, ?_, ?_⟩
   · intro sigma0 hSigma0 q Δ
     have hΔPos : 0 < Δ := by
@@ -516,9 +472,9 @@ theorem thm_ymr_tomboulis_peierls_vortex_mass_gap_propagation :
     have hSumPos : 0 < q / (1 - q) := div_pos hqPos h1mqPos
     have hFormAll : ∀ M : ℕ, ymrGeomPartialSum q M = q * (1 - q ^ M) / (1 - q) := by
       intro M
-      have hMul := ymr_geom_partial_sum_mul q M
-      field_simp [h1mqNe]
-      linarith
+      rw [eq_div_iff h1mqNe]
+      unfold ymrGeomPartialSum
+      rw [mul_assoc, Vibe.Base.RealAnalysis.geomPartialSum_mul]
     have hLtInfAll : ∀ M : ℕ, ymrGeomPartialSum q M < q / (1 - q) := by
       intro M
       rw [hFormAll M, div_lt_iff₀ h1mqPos]
@@ -694,9 +650,9 @@ theorem thm_ymr_wilson_flow_monotonicity_and_scale :
       have hEq : (1 / (t2 * Λ ^ 2)) * (t1 * Λ ^ 2) = (t1 * Λ ^ 2) / (t2 * Λ ^ 2) := by ring
       rw [hEq, div_lt_iff₀ hu2Pos]
       linarith
-    have hLog2Pos : 0 < Real.log (1 / (t2 * Λ ^ 2)) := ymr_log_pos_of_one_lt hInv2Gt1
+    have hLog2Pos : 0 < Real.log (1 / (t2 * Λ ^ 2)) := Real.log_pos hInv2Gt1
     have hLog2Lt1 : Real.log (1 / (t2 * Λ ^ 2)) < Real.log (1 / (t1 * Λ ^ 2)) :=
-      ymr_log_lt_log_of_pos (by linarith) hInv2Lt1
+      Vibe.Base.RealAnalysis.log_lt_log_of_pos (by linarith) hInv2Lt1
     have hLog1Pos : 0 < Real.log (1 / (t1 * Λ ^ 2)) := by linarith
     have hD1Pos : 0 < b0 * Real.log (1 / (t1 * Λ ^ 2)) := mul_pos hb0 hLog1Pos
     have hD2Pos : 0 < b0 * Real.log (1 / (t2 * Λ ^ 2)) := mul_pos hb0 hLog2Pos
@@ -848,7 +804,7 @@ theorem thm_ymr_clay_millennium_honest_boundary :
          (∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
            ∀ a : ℝ, 0 < a → a < δ →
              ymrDeltaBad a / a < ε ∧ a ^ 3 / a ^ 2 < ε))) := by
-  have hLog24 : 0 < Real.log (24 : ℝ) := ymr_log_pos_of_one_lt (by norm_num)
+  have hLog24 : 0 < Real.log (24 : ℝ) := Real.log_pos (by norm_num)
   have hBadDiv : ∀ a : ℝ, 0 < a → ymrDeltaBad a / a = a := by
     intro a ha
     unfold ymrDeltaBad
@@ -873,16 +829,16 @@ theorem thm_ymr_clay_millennium_honest_boundary :
     refine ⟨fun n => ⟨haPos n, sq_pos_of_pos (haPos n), mul_pos hm (haPos n),
       hGoodDiv m (a n) (haPos n)⟩, ?_⟩
     intro ε hε
-    rcases exists_nat_gt (1 / ε) with ⟨N, hN⟩
+    obtain ⟨N, hNPos, hNInv⟩ := Vibe.Base.RealAnalysis.archimedean_inv_lt ε hε
     refine ⟨N, fun n hn => ?_⟩
+    have hNPosR : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hNPos
     have hNLe : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
     have hDenPos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
     have haLt : a n < ε := by
+      have h1 : (1 : ℝ) < ε * (N : ℝ) := (div_lt_iff₀ hNPosR).mp hNInv
       dsimp only [a]
       rw [div_lt_iff₀ hDenPos]
-      have h1 : 1 / ε < (n : ℝ) + 1 := by linarith
-      have h2 : 1 < ((n : ℝ) + 1) * ε := (div_lt_iff₀ hε).mp h1
-      linarith
+      nlinarith
     exact ⟨haLt, by rw [hBadDiv (a n) (haPos n)]; exact haLt⟩
   · refine ⟨?_, ?_⟩
     · intro Δ m a0 _ _ hBd a ha haLe

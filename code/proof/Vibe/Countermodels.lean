@@ -7,6 +7,7 @@ public import Vibe.Uniqueness4D
 public import Vibe.Chirality
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
+import Vibe.Base.Fin24
 
 /-!
 # Vibe Theory: Foundational Obstructions, Octonion Non-Associativity & 12-Countermodel Separation
@@ -27,21 +28,6 @@ set_option autoImplicit false
 @[expose] public section
 
 namespace Vibe
-
-/-! ## Section 0: Fast `Bool` Nodup Helper -/
-
-private def cmNodupBool {α : Type} [DecidableEq α] : List α → Bool
-  | [] => true
-  | x :: xs => !(xs.any (fun y => decide (y = x))) && cmNodupBool xs
-
-private theorem cm_nodup_of_nodupBool {α : Type} [DecidableEq α] :
-    ∀ l : List α, cmNodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [cmNodupBool, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false] at h
-    refine List.nodup_cons.mpr ⟨fun hx => ?_, cm_nodup_of_nodupBool xs h.2⟩
-    have hne := h.1 x hx
-    simp at hne
 
 /-! ## Section 1: General Stabilizer Obstruction & Symmetric Totality -/
 
@@ -558,8 +544,8 @@ theorem thm_cm_countermodel_a4_and_b4_roots :
      b4Roots.all (fun a => b4Roots.all (fun b =>
        ((2 * dot4 a b) / dot4 a a) * dot4 a a == 2 * dot4 a b && b4Roots.contains (cmRefl4 a b))) = true) ∧
     (d4Roots.length = 24 ∧ d4Roots.Nodup ∧ d4Roots.all (fun r => dot4 r r == 2) = true) := by
-  refine ⟨⟨by decide, by decide, cm_nodup_of_nodupBool a4Roots (by decide), by decide, by decide⟩,
-          ⟨by decide, by decide, cm_nodup_of_nodupBool b4Roots (by decide), by decide, by decide, ?_, by decide⟩,
+  refine ⟨⟨by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool a4Roots (by decide), by decide, by decide⟩,
+          ⟨by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool b4Roots (by decide), by decide, by decide, ?_, by decide⟩,
           thm_d4_root_system⟩
   have hu : ((1, 0, 0, 0) : Vec4) ∈ b4Roots := by
     rcases List.any_eq_true.mp (by decide : b4Roots.any (fun r => decide (r = (1, 0, 0, 0))) = true) with ⟨r, hr, heq⟩
