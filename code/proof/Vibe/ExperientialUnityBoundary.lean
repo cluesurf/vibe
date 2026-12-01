@@ -328,12 +328,12 @@ theorem thm_eub_quantum_laminarity_from_ssa {α : Type*} [DecidableEq α] (S : F
         by_cases haB : a ∈ B
         · exact Or.inl ⟨haB, haA⟩
         · exact Or.inr ⟨haV, fun haU => by
-            rcases Finset.mem_union.mp haU with h1 | h2
+            rcases haU with h1 | h2
             · exact haA h1
             · exact haB h2⟩
       · rintro (⟨haB, haA⟩ | ⟨haV, haU⟩)
         · exact ⟨hB.1 haB, haA⟩
-        · exact ⟨haV, fun haA => haU (Finset.mem_union_left B haA)⟩
+        · exact ⟨haV, fun haA => haU (Or.inl haA)⟩
     have hVsB : V \ B = Y ∪ W := by
       ext a
       simp only [Y, W, Finset.mem_union, Finset.mem_sdiff]
@@ -342,12 +342,12 @@ theorem thm_eub_quantum_laminarity_from_ssa {α : Type*} [DecidableEq α] (S : F
         by_cases haA : a ∈ A
         · exact Or.inl ⟨haA, haB⟩
         · exact Or.inr ⟨haV, fun haU => by
-            rcases Finset.mem_union.mp haU with h1 | h2
+            rcases haU with h1 | h2
             · exact haA h1
             · exact haB h2⟩
       · rintro (⟨haA, haB⟩ | ⟨haV, haU⟩)
         · exact ⟨hA.1 haA, haB⟩
-        · exact ⟨haV, fun haB => haU (Finset.mem_union_right A haB)⟩
+        · exact ⟨haV, fun haB => haU (Or.inr haB)⟩
     have hCutA : qmi S (X ∪ Y) (Z ∪ W) < qmi S X Y := by
       have h := hA.2.2 X hXne hXsubA
       rw [hAsX, hVsA] at h
@@ -398,6 +398,19 @@ theorem thm_eub_quantum_laminarity_from_ssa {α : Type*} [DecidableEq α] (S : F
        and exact conditional independence `I_cond = 0` forces `F = 1`.
     4. Product-vacuum neutrality: any additive product-state entropy functional satisfies
        `I(A : B) = 0` and `I(A : B | C) = 0` on all pairwise disjoint finite subsystems. -/
+private theorem eub_dpi {α : Type*} [DecidableEq α] (S : Finset α → ℝ)
+    (hSSA : HasSSA S) (hEmpty : S ∅ = 0)
+    (I B E : Finset α) (hIE : Disjoint I E) (hBE : Disjoint B E) :
+    0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E := by
+  refine ⟨eub_qcmi_nonneg hSSA hIE, ?_⟩
+  have hSub := hSSA E B
+  have hEBempty : E ∩ B = ∅ := Finset.disjoint_iff_inter_eq_empty.mp hBE.symm
+  rw [hEBempty, hEmpty, add_zero] at hSub
+  have hUnion : (I ∪ B) ∪ E = I ∪ E ∪ B := eub_union_right_comm I E B
+  unfold qmi qcmi
+  rw [hUnion]
+  linarith
+
 theorem thm_eub_quantum_markov_blanket_petz_bound :
     (∀ {α : Type*} [DecidableEq α] (S : Finset α → ℝ),
       HasSSA S → S ∅ = 0 →
@@ -420,22 +433,9 @@ theorem thm_eub_quantum_markov_blanket_petz_bound :
       (∀ A B : Finset α, Disjoint A B → S_vac (A ∪ B) = S_vac A + S_vac B) →
       ∀ A B C : Finset α, Disjoint A B → Disjoint A C → Disjoint B C →
       qmi S_vac A B = 0 ∧ qcmi S_vac A B C = 0) := by
-  have hDPI :
-      ∀ {α : Type*} [DecidableEq α] (S : Finset α → ℝ),
-        HasSSA S → S ∅ = 0 →
-        ∀ I B E : Finset α, Disjoint I E → Disjoint B E →
-        0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E := by
-    intro α _ S hSSA hEmpty I B E hIE hBE
-    refine ⟨eub_qcmi_nonneg hSSA hIE, ?_⟩
-    have hSub := hSSA E B
-    have hEBempty : E ∩ B = ∅ := Finset.disjoint_iff_inter_eq_empty.mp hBE.symm
-    rw [hEBempty, hEmpty, add_zero] at hSub
-    have hUnion : (I ∪ B) ∪ E = I ∪ E ∪ B := eub_union_right_comm I E B
-    unfold qmi qcmi
-    rw [hUnion]
-    linarith
-  refine ⟨hDPI, ?_, ?_, ?_⟩
+  refine ⟨fun S hSSA hEmpty I B E hIE hBE => eub_dpi S hSSA hEmpty I B E hIE hBE, ?_, ?_, ?_⟩
   · intro α _ S hSSA hEmpty V I B E hIB hIE hBE hPart hIne hBne hCut
+    have hDPI := eub_dpi S hSSA hEmpty I B E hIE hBE
     have hIsub : I ⊂ I ∪ B := by
       refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_union_left, fun hEq => ?_⟩
       obtain ⟨b, hb⟩ := hBne
@@ -450,7 +450,7 @@ theorem thm_eub_quantum_markov_blanket_petz_bound :
       exact Finset.union_sdiff_cancel_left hDisjIBE
     have hLt := hCut.2.2 I hIne hIsub
     rw [hDiffV, hDiffIB] at hLt
-    have hLe := (hDPI S hSSA hEmpty I B E hIE hBE).2
+    have hLe := hDPI.2
     linarith
   · intro I_cond F hI hF0 hF1 hPetz
     have hExpLe1 : Real.exp (-I_cond / 2) ≤ 1 := by
@@ -475,13 +475,13 @@ theorem thm_eub_quantum_markov_blanket_petz_bound :
 /-! ## Section 3: Branch-Resolved Unity & Quantum Darwinism Record Washout -/
 
 /-- Equal Born branch weights `(1/2, 1/2)` for the concrete two-branch Quantum Darwinism witness. -/
-def branchWeight2 (_ : Fin 2) : ℝ := 1 / 2
+noncomputable def branchWeight2 (_ : Fin 2) : ℝ := 1 / 2
 
 /-- Branch-local internal binding `(4/5, 4/5)` in the concrete two-branch witness. -/
-def branchInt2 (_ : Fin 2) : ℝ := 4 / 5
+noncomputable def branchInt2 (_ : Fin 2) : ℝ := 4 / 5
 
 /-- Branch-local exterior leakage `(1/5, 1/5)` in the concrete two-branch witness. -/
-def branchExt2 (_ : Fin 2) : ℝ := 1 / 5
+noncomputable def branchExt2 (_ : Fin 2) : ℝ := 1 / 5
 
 /-- Headline Theorem 3 (Branch-Resolved Unity & Quantum Darwinism Washout):
     1. Exact branch-conditioned vs unconditioned margin identity: when a classical record with
@@ -567,7 +567,7 @@ theorem thm_eub_branch_resolved_unity_and_darwinism :
 /-! ## Section 4: Graded Unity, Anesthesia Attenuation, Split-Brain Fission & Nesting -/
 
 /-- Normalized graded experiential unity index `U(A) = max(0, min(1, (bInt - eExt) / norm))`. -/
-def gradedUnity (bInt eExt norm : ℝ) : ℝ :=
+noncomputable def gradedUnity (bInt eExt norm : ℝ) : ℝ :=
   max 0 (min 1 ((bInt - eExt) / norm))
 
 /-- Whole-brain macro autonomous margin across callosal coupling `g_c` and per-hemisphere
@@ -793,11 +793,14 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
       rw [h2]
       have hMul := Nat.mul_le_mul_left 324 hPow1
       omega
+    have hCast18 : ((18 ^ (2 + m) : ℕ) : ℝ) = (18 : ℝ) ^ (2 + m) := by
+      rw [eub_nat_cast_pow]
+      norm_num
     have h324R : (324 : ℝ) ≤ (18 : ℝ) ^ (2 + m) := by
-      rw [← eub_nat_cast_pow 18 (2 + m)]
+      rw [← hCast18]
       exact_mod_cast h324
     have hShellGe : (18 : ℝ) ^ (2 + m) ≤ (cuspShell (2 + m) : ℝ) := by
-      rw [← eub_nat_cast_pow 18 (2 + m)]
+      rw [← hCast18]
       exact_mod_cast thm_unconditional_cusp_shell_exp (2 + m)
     have hCintLe : (c_int : ℝ) ≤ 24 := by exact_mod_cast hc
     have h18Pos : (0 : ℝ) < (18 : ℝ) ^ (2 + m) := by linarith
@@ -997,8 +1000,8 @@ private theorem eub_frobNorm_add_le {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℂ)
         have hPos2ab : 0 < 2 * a * b := by positivity
         nlinarith
   refine Real.sqrt_le_iff.mpr ⟨add_nonneg ha0 hb0, ?_⟩
-  rw [hExpand, ← haSq, ← hbSq]
-  nlinarith
+  rw [hExpand]
+  nlinarith [haSq, hbSq, hCS]
 
 /-- Headline Theorem 6 (Unitary Commutant Escape Identity & `T`-Beat Persistence Drift Bound):
     For any finite-dimensional complex unitary `U` (`U Uᴴ = 1`, `Uᴴ U = 1`) and any Hermitian

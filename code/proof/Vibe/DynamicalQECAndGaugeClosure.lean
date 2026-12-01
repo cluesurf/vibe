@@ -113,16 +113,16 @@ private theorem dqg_coin_sq (a b : ℝ) (h : a ^ 2 + b ^ 2 = 1) :
     dqgLineCoin a b * dqgLineCoin a b = 1 := by
   ext i j
   fin_cases i <;> fin_cases j
-  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq rfl]
+  · rw [Matrix.mul_apply, Fin.sum_univ_two]
     change a * a + b * b = 1
     nlinarith
-  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide)]
+  · rw [Matrix.mul_apply, Fin.sum_univ_two]
     change a * b + b * (-a) = 0
     ring
-  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide)]
+  · rw [Matrix.mul_apply, Fin.sum_univ_two]
     change b * a + (-a) * b = 0
     ring
-  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq rfl]
+  · rw [Matrix.mul_apply, Fin.sum_univ_two]
     change b * b + (-a) * (-a) = 1
     nlinarith
 
@@ -334,7 +334,7 @@ private theorem dqg_siteMPair_id_of_occ_ge_3 (g : Mat5)
     (hOcc : 3 ≤ dqgDockOccupancy (c.lookup g)) :
     (siteMPairUnit g).op ψ c = ψ c := by
   rw [siteMPairUnit_op, dqg_soleIdentPair_false_of_occ_ge_3 (c.lookup g) hOcc]
-  exact if_neg Bool.false_ne_true
+  simp only [Bool.false_eq_true, ↓reduceIte]
 
 private theorem dqg_applySites_mpair_idle (gs : List Mat5)
     (ψ : FockVec NinthLoc6 HoneycombConfig) (c : HoneycombConfig)
@@ -344,7 +344,8 @@ private theorem dqg_applySites_mpair_idle (gs : List Mat5)
   | nil => rfl
   | cons g rest ih =>
     change (siteMPairUnit g).op (applySites mpairFamily rest ψ) c = ψ c
-    rw [siteMPairUnit_op, hIdle g (List.Mem.head rest), if_neg Bool.false_ne_true]
+    rw [siteMPairUnit_op, hIdle g (List.Mem.head rest)]
+    simp only [Bool.false_eq_true, ↓reduceIte]
     exact ih (fun x hx => hIdle x (List.Mem.tail g hx))
 
 private theorem dqg_fockMPair_id_of_all_occ_ge_3
@@ -463,7 +464,7 @@ def octPlaqFlux (A : Fin 12 → ZMod 3) (f : Fin 8) : ZMod 3 :=
 /-- Discrete vertex-edge electric divergence `(div E)_v = ∑_{out v} E_e - ∑_{in v} E_e ∈ ZMod 3`. -/
 def octVertDiv (E : Fin 12 → ZMod 3) (v : Fin 6) : ZMod 3 :=
   ∑ e : Fin 12,
-    (if octEdgeSrc e = v then E e else 0) - (if octEdgeDst e = v then E e else 0)
+    ((if octEdgeSrc e = v then E e else 0) - (if octEdgeDst e = v then E e else 0))
 
 /-- Magnetic plaquette electric-loop shift `E_e ↦ E_e + ∂₂(f, e) δ` on triangular face `f`. -/
 def octPlaqShift (E : Fin 12 → ZMod 3) (f : Fin 8) (δ : ZMod 3) (e : Fin 12) : ZMod 3 :=
@@ -558,13 +559,13 @@ private theorem oct_vertDiv_sum_zero (E : Fin 12 → ZMod 3) :
     rw [Finset.sum_sub_distrib]
     have hS : (∑ v : Fin 6, if octEdgeSrc e = v then E e else 0) = E e := by
       rw [Finset.sum_eq_single (octEdgeSrc e)]
-      · exact if_pos rfl
-      · intro v _ hne; exact if_neg (Ne.symm hne)
+      · simp only [↓reduceIte]
+      · intro v _ hne; simp only [Ne.symm hne, ↓reduceIte]
       · intro hMem; exact absurd (Finset.mem_univ _) hMem
     have hD : (∑ v : Fin 6, if octEdgeDst e = v then E e else 0) = E e := by
       rw [Finset.sum_eq_single (octEdgeDst e)]
-      · exact if_pos rfl
-      · intro v _ hne; exact if_neg (Ne.symm hne)
+      · simp only [↓reduceIte]
+      · intro v _ hne; simp only [Ne.symm hne, ↓reduceIte]
       · intro hMem; exact absurd (Finset.mem_univ _) hMem
     rw [hS, hD, sub_self]
   rw [Finset.sum_congr rfl fun e _ => hZero e, Finset.sum_const_zero]
@@ -580,11 +581,8 @@ private theorem oct_vertDiv_plaqShift (E : Fin 12 → ZMod 3) (f : Fin 8) (δ : 
       δ * ((if octEdgeSrc e = v then octFaceInc f e else 0) -
            (if octEdgeDst e = v then octFaceInc f e else 0)) := by
     intro e
-    by_cases hs : octEdgeSrc e = v <;> by_cases hd : octEdgeDst e = v
-    · rw [if_pos hs, if_pos hd]; ring
-    · rw [if_pos hs, if_neg hd]; ring
-    · rw [if_neg hs, if_pos hd]; ring
-    · rw [if_neg hs, if_neg hd]; ring
+    by_cases hs : octEdgeSrc e = v <;> by_cases hd : octEdgeDst e = v <;>
+      simp only [hs, hd, ↓reduceIte] <;> ring
   rw [Finset.sum_congr rfl fun e _ => hSplit e, Finset.sum_add_distrib, ← Finset.mul_sum,
     oct_boundary_sq_zero f v, mul_zero, add_zero]
 
@@ -609,13 +607,12 @@ private theorem oct_gauss_covariant_hop (Q : Fin 6 → ZMod 3) (E : Fin 12 → Z
       unfold shiftEdge
       by_cases he : e' = e
       · subst he
-        rw [if_pos rfl, if_pos rfl]
         by_cases hs : octEdgeSrc e' = v <;> by_cases hd : octEdgeDst e' = v
-        · rw [if_pos hs, if_pos hd, if_pos hd.symm, if_pos hs.symm]; ring
-        · rw [if_pos hs, if_neg hd, if_neg (Ne.symm hd), if_pos hs.symm]; ring
-        · rw [if_neg hs, if_pos hd, if_pos hd.symm, if_neg (Ne.symm hs)]; ring
-        · rw [if_neg hs, if_neg hd, if_neg (Ne.symm hd), if_neg (Ne.symm hs)]; ring
-      · rw [if_neg he, if_neg he, add_zero]
+        · simp only [↓reduceIte, hs, hd]; ring
+        · simp only [↓reduceIte, hs, hd, Ne.symm hd]; ring
+        · simp only [↓reduceIte, hs, Ne.symm hs, hd]; ring
+        · simp only [↓reduceIte, hs, Ne.symm hs, hd, Ne.symm hd]; ring
+      · simp only [he, ↓reduceIte, add_zero]
     rw [Finset.sum_congr rfl fun e' _ => hTerm e', Finset.sum_add_distrib]
     have hSingle :
         (∑ e' : Fin 12,
@@ -624,8 +621,8 @@ private theorem oct_gauss_covariant_hop (Q : Fin 6 → ZMod 3) (E : Fin 12 → Z
           else 0) =
         (if v = octEdgeDst e then q else 0) - (if v = octEdgeSrc e then q else 0) := by
       rw [Finset.sum_eq_single e]
-      · exact if_pos rfl
-      · intro e' _ hne; exact if_neg hne
+      · simp only [↓reduceIte]
+      · intro e' _ hne; simp only [hne, ↓reduceIte]
       · intro hMem; exact absurd (Finset.mem_univ e) hMem
     rw [hSingle]
   unfold octGaussWithMatter hopMatter
@@ -730,7 +727,7 @@ private theorem dqg_znGap_three : znGap 3 = 3 / 2 := by
   unfold znGap
   have hCosPi3 : Real.cos (Real.pi / 3) = 1 / 2 := by
     have h2 : 2 * (Real.pi / 6) = Real.pi / 3 := by ring
-    have h1 := Real.cos_two_mul' (Real.pi / 6)
+    have h1 := Real.cos_two_mul (Real.pi / 6)
     rw [h2, Real.cos_pi_div_six] at h1
     have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     have hDivSq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
@@ -740,7 +737,7 @@ private theorem dqg_znGap_three : znGap 3 = 3 / 2 := by
     linarith
   have hCos2Pi3 : Real.cos (2 * Real.pi / 3) = -(1 / 2) := by
     have h2 : 2 * (Real.pi / 3) = 2 * Real.pi / 3 := by ring
-    have h1 := Real.cos_two_mul' (Real.pi / 3)
+    have h1 := Real.cos_two_mul (Real.pi / 3)
     rw [h2, hCosPi3] at h1
     linarith
   rw [show ((3 : ℕ) : ℝ) = 3 by norm_num, hCos2Pi3]
@@ -945,11 +942,11 @@ theorem thm_dqg_primitive_flux_vacuum_selection :
 
 /-- Quadratic stationarity functional for coupled discrete 4D Regge-matter backreaction
     on a star of `H` hinges with areas `A`, deficits `δ`, matter densities `T`, and coupling `κ`. -/
-def reggeCoupledAction {H : ℕ} (A δ T : Fin H → ℝ) (κ : ℝ) : ℝ :=
+noncomputable def reggeCoupledAction {H : ℕ} (A δ T : Fin H → ℝ) (κ : ℝ) : ℝ :=
   ∑ h : Fin H, A h * (δ h - κ * T h) ^ 2 / 2
 
 /-- Quadrupole gravitational-wave radiated power `P_GW = (G / (5 c^5)) ∑_{i, j} (Q'''_{ij})^2`. -/
-def quadPower (G c : ℝ) (q3 : Fin 3 → Fin 3 → ℝ) : ℝ :=
+noncomputable def quadPower (G c : ℝ) (q3 : Fin 3 → Fin 3 → ℝ) : ℝ :=
   (G / (5 * c ^ 5)) * ∑ i : Fin 3, ∑ j : Fin 3, (q3 i j) ^ 2
 
 /-- Explicit traceless symmetric orbiting-binary third-derivative quadrupole witness
