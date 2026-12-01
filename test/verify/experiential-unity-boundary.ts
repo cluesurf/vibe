@@ -22,22 +22,25 @@
 //             implying zero proper overlaps among autonomous subsystems (B_int > E_ext), audited
 //             independently in TypeScript via exact complex Hermitian Jacobi eigensolver and
 //             exhaustively cross-checked against Rust benchmark_1_laminarity.
-//   - EUB-G2: Petz Quantum Markov Blanket & Fawzi-Renner recovery bound
-//             F(rho_IBE, (id_I x R_{B->BE})(rho_IB)) >= 2^{-I(I:E|B)} and data processing
-//             I(I:E|B) <= E_ext(I), independently computed on complex 3-qubit Markov and
-//             non-Markov I-E Bell states and cross-checked against benchmark_2_petz_qmb.
+//   - EUB-G2: Petz Quantum Markov Blanket & Fawzi-Renner / JRSWW universal rotated recovery bound
+//             F_root(rho_IBE, (id_I x R_rot)(rho_IB)) >= exp(-I_nats / 2) = 2^{-I_bits / 2} and
+//             data processing I(I:E|B) <= E_ext(I), independently computed on complex 3-qubit
+//             Markov, non-Markov I-E Bell, and non-commuting states and cross-checked against
+//             benchmark_2_petz_qmb.
 //   - EUB-G3: Branch-resolved unity & Quantum Darwinism necessity: exact block-diagonal entropy
 //             additivity S(rho_A) = H(p) + p S(rho_A^0) + (1-p) S(rho_A^1) and unconditioned
 //             washout at p = 0.5 vs positive weighted branch margin.
-//   - EUB-G4: Graded unity U_unity in [0, 1], monotonic anesthesia decay, and exact three-regime
-//             split-brain phase diagram (unified / nested / split) with positive fission micro-gain.
+//   - EUB-G4: Capacity-normalized graded unity U_unity = clamp((B_int - E_ext) / norm, 0, 1),
+//             monotonic anesthesia decay, and exact three-regime split-brain phase diagram
+//             (unified / nested / split) with positive fission margin gain (bits) and unity gain.
 //   - EUB-G5: Exact {3,4,3,4} Steinberg cusp shells D = 0..6 (1, 18, 330, 6034, 110298, 2016114,
 //             36851978), boundary fraction > 17/18 (D >= 1), uniform ratio bound < 1/13 (D >= 2),
 //             3D {4,3,4} horosphere O(1) surface-to-cut ratio = 6, and [[24,1,8]]_3 QEC zero
 //             leakage for weight <= 7 vs weight-8 logical witness.
 //   - EUB-G6: Exact unitary Frobenius commutator escape identity
 //             Tr([U,P]^H [U,P]) = 2 Tr(P U (I-P) U^H), T-beat subadditive drift bound (T = 1..10),
-//             M_meet DFS / M_pair code persistence vs 18/23 broken bare-U syndromes & dispersion.
+//             M_meet DFS / M_pair s = 0 code-space identity vs 18/23 M_pair global stabilizer
+//             breaking (plus D/S under full bare U) & dispersion.
 //   - EUB-G7: Static Lean 4 hygiene audit (8 headline theorems, zero forbidden constructs),
 //             zero-dependency & zero-PRNG Rust audit, timeless/open-source leak scan, and budgets.
 //
@@ -348,27 +351,36 @@ function hermitianEigen(n: number, mat: readonly C2[]): HermEigenResult {
   return { values, vectors: v }
 }
 
+function hermitianApplyComplexFromEigs(
+  n: number,
+  eig: HermEigenResult,
+  fn: (lam: number) => C2,
+): C2[] {
+  const { values, vectors } = eig
+  const out = cMatZero(n)
+  for (let k = 0; k < n; k++) {
+    const fk = fn(values[k]!)
+    if (fk[0] === 0 && fk[1] === 0) continue
+    for (let i = 0; i < n; i++) {
+      const vik = cMul(vectors[i * n + k]!, fk)
+      for (let j = 0; j < n; j++) {
+        const vjkConj = cConj(vectors[j * n + k]!)
+        const prod = cMul(vik, vjkConj)
+        const cur = out[i * n + j]!
+        out[i * n + j] = [cur[0] + prod[0], cur[1] + prod[1]]
+      }
+    }
+  }
+  return out
+}
+
 function hermitianApplyFunc(
   n: number,
   mat: readonly C2[],
   fn: (lam: number) => number,
 ): C2[] {
-  const { values, vectors } = hermitianEigen(n, mat)
-  const out = cMatZero(n)
-  for (let k = 0; k < n; k++) {
-    const fk = fn(values[k]!)
-    if (fk === 0) continue
-    for (let i = 0; i < n; i++) {
-      const vik = vectors[i * n + k]!
-      for (let j = 0; j < n; j++) {
-        const vjkConj = cConj(vectors[j * n + k]!)
-        const prod = cMul(vik, vjkConj)
-        const cur = out[i * n + j]!
-        out[i * n + j] = [cur[0] + fk * prod[0], cur[1] + fk * prod[1]]
-      }
-    }
-  }
-  return out
+  const eig = hermitianEigen(n, mat)
+  return hermitianApplyComplexFromEigs(n, eig, (lam) => [fn(lam), 0])
 }
 
 function vnEntropyBitsFromEigs(eigs: readonly number[]): number {
@@ -435,7 +447,11 @@ function partialTraceQubits(nQubits: number, rho: readonly C2[], keepMask: numbe
   return out
 }
 
-function uhlmannFidelitySq(n: number, rho: readonly C2[], sigma: readonly C2[]): number {
+/**
+ * Exact Uhlmann root fidelity F_root(rho, sigma) = Tr sqrt(sqrt(rho) sigma sqrt(rho)).
+ * Asserts raw <= 1 + 1e-12 before clamping floating-point roundoff to [0, 1].
+ */
+function uhlmannFidelityRoot(n: number, rho: readonly C2[], sigma: readonly C2[]): number {
   const sqrtRho = hermitianApplyFunc(n, rho, (lam) => (lam > 1e-15 ? Math.sqrt(lam) : 0))
   const mid = cMatSymHerm(n, cMatMul(n, cMatMul(n, sqrtRho, sigma), sqrtRho))
   const { values } = hermitianEigen(n, mid)
@@ -444,7 +460,8 @@ function uhlmannFidelitySq(n: number, rho: readonly C2[], sigma: readonly C2[]):
     assert(lam >= -1e-10, `fidelity sandwich eigenvalue negative: ${lam}`)
     if (lam > 1e-15) trSqrt += Math.sqrt(lam)
   }
-  return trSqrt * trSqrt
+  assert(trSqrt <= 1 + 1e-12, `root fidelity exceeded 1 + 1e-12: ${trSqrt}`)
+  return Math.max(0, Math.min(1, trSqrt))
 }
 
 function binaryEntropyBits(p: number): number {
@@ -462,10 +479,13 @@ function popcount(mask: number): number {
   return c
 }
 
-function gradedUnity(bInt: number, eExt: number): number {
-  const denom = bInt + eExt
-  if (denom <= 1e-15) return 0
-  return Math.max(0, bInt - eExt) / denom
+/**
+ * Capacity-normalized graded unity U_unity(A) = clamp((B_int(A) - E_ext(A)) / norm, 0, 1),
+ * matching Lean gradedUnity and Rust Benchmark 4 (norm = 2.0 bits per single-qubit cut).
+ */
+function gradedUnity(bInt: number, eExt: number, norm = 2.0): number {
+  assert(norm > 0, `gradedUnity norm must be > 0, got ${norm}`)
+  return Math.max(0, Math.min(1, (bInt - eExt) / norm))
 }
 
 // =================================================================================================
@@ -475,6 +495,7 @@ function gradedUnity(bInt: number, eExt: number): number {
 type LaminarityCase = {
   readonly name?: string
   readonly is_laminar: boolean
+  readonly autonomous_subsets?: readonly (readonly number[])[]
   readonly proper_overlaps?: number
   readonly max_ssa_residual?: number
   readonly max_ssa_identity_residual?: number
@@ -492,19 +513,38 @@ type PetzSweepPoint = {
   readonly qcmi_bits: number
   readonly e_ext_bits: number
   readonly petz_fidelity: number
+  readonly rotated_petz_fidelity: number
   readonly fawzi_renner_rhs: number
+  readonly fawzi_renner_margin: number
+  readonly bare_petz_margin?: number
+  readonly rotated_trace_err: number
   readonly data_processing_ok: boolean
 }
 
 type NonMarkovControl = {
   readonly qcmi_bits: number
   readonly petz_fidelity: number
+  readonly rotated_petz_fidelity: number
+  readonly fawzi_renner_rhs: number
+  readonly rotated_trace_err?: number
+  readonly bound_holds?: boolean
   readonly recovery_fails_as_expected: boolean
+}
+
+type NonCommutingControl = {
+  readonly qcmi_bits: number
+  readonly petz_fidelity: number
+  readonly rotated_petz_fidelity: number
+  readonly fawzi_renner_rhs: number
+  readonly map_diff_frob: number
+  readonly rotated_trace_err: number
+  readonly bound_holds: boolean
 }
 
 type Benchmark2PetzQmb = {
   readonly sweep: readonly PetzSweepPoint[]
   readonly non_markov_control: NonMarkovControl
+  readonly non_commuting_control: NonCommutingControl
 }
 
 type BranchSweepPoint = {
@@ -522,11 +562,20 @@ type Benchmark3BranchDarwinism = {
 }
 
 type AnesthesiaPoint = {
+  readonly p_noise: number
+  readonly b_int: number
+  readonly e_ext: number
   readonly u_unity: number
 }
 
 type SplitBrainPoint = {
-  readonly regime?: string
+  readonly g_c: number
+  readonly m_macro: number
+  readonly m_micro_left: number
+  readonly m_micro_right: number
+  readonly u_macro: number
+  readonly u_micro_left: number
+  readonly regime: string
 }
 
 type Benchmark4GradedSplitBrain = {
@@ -535,6 +584,7 @@ type Benchmark4GradedSplitBrain = {
   readonly split_brain_sweep: readonly SplitBrainPoint[]
   readonly regimes_observed: readonly string[]
   readonly fission_micro_gain: number
+  readonly fission_unity_gain: number
 }
 
 type CuspShellRow = {
@@ -574,7 +624,15 @@ type Benchmark5HyperbolicQec = {
 }
 
 type DriftSweepPoint = {
+  readonly t: number
+  readonly actual_frob_norm: number
+  readonly linear_bound: number
   readonly bound_holds: boolean
+}
+
+type DispersionPoint = {
+  readonly t: number
+  readonly cohesion: number
 }
 
 type Benchmark6BareUPersistence = {
@@ -582,7 +640,8 @@ type Benchmark6BareUPersistence = {
   readonly t_beat_drift_sweep: readonly DriftSweepPoint[]
   readonly m_meet_dfs_escape_rate: number
   readonly m_pair_code_escape_rate: number
-  readonly full_bare_u_syndrome_broken_of_23: number
+  readonly m_pair_syndrome_broken_of_23: number
+  readonly bare_u_passive_dispersion_cohesion: readonly DispersionPoint[]
   readonly passive_dispersion_decays: boolean
 }
 
@@ -872,6 +931,18 @@ function gate1QuantumLaminarity(art: RustArtifact): void {
       assert(ov >= 0, `cases[${i}].negative_control_b_int_only_overlaps < 0`)
       if (ov > 0) negCtrlHits++
     }
+    if (c.name === 'ghz_4_qutrit_irreducible') {
+      assert(
+        Array.isArray(c.autonomous_subsets) &&
+          c.autonomous_subsets.length === 1 &&
+          c.autonomous_subsets[0]!.length === 4 &&
+          c.autonomous_subsets[0]![0] === 0 &&
+          c.autonomous_subsets[0]![1] === 1 &&
+          c.autonomous_subsets[0]![2] === 2 &&
+          c.autonomous_subsets[0]![3] === 3,
+        `ghz_4_qutrit_irreducible must report full system [[0,1,2,3]] as its unique root autonomous cut, got ${JSON.stringify(c.autonomous_subsets)}`,
+      )
+    }
   }
   assert(
     negCtrlHits >= 1,
@@ -892,11 +963,72 @@ function gate1QuantumLaminarity(art: RustArtifact): void {
 // EUB-G2: PETZ QUANTUM MARKOV BLANKET & FAWZI-RENNER BOUND (INDEPENDENT TS CHECK + RUST AUDIT)
 // =================================================================================================
 
+function petzRecover3QubitAtT(
+  rhoIB: readonly C2[],
+  eigBE: HermEigenResult,
+  eigB: HermEigenResult,
+  t: number,
+): C2[] {
+  const powInvB = hermitianApplyComplexFromEigs(2, eigB, (lam): C2 => {
+    if (lam <= 1e-12) return [0, 0]
+    const mag = 1 / Math.sqrt(lam)
+    const theta = 0.5 * t * Math.log(lam)
+    return [mag * Math.cos(theta), -mag * Math.sin(theta)]
+  })
+  const powBE = hermitianApplyComplexFromEigs(4, eigBE, (lam): C2 => {
+    if (lam <= 1e-15) return [0, 0]
+    const mag = Math.sqrt(lam)
+    const theta = 0.5 * t * Math.log(lam)
+    return [mag * Math.cos(theta), mag * Math.sin(theta)]
+  })
+
+  // Lift I_I x rho_B^{-(1+it)/2} on (I, B) (index (b << 1) | i)
+  const liftInvB = cMatZero(4)
+  for (let i = 0; i < 2; i++) {
+    for (let b1 = 0; b1 < 2; b1++) {
+      for (let b2 = 0; b2 < 2; b2++) {
+        liftInvB[((b1 << 1) | i) * 4 + ((b2 << 1) | i)] = powInvB[b1 * 2 + b2]!
+      }
+    }
+  }
+  const midIB = cMatMul(4, cMatMul(4, liftInvB, rhoIB), cMatDag(4, liftInvB))
+
+  // Tensor midIB with I_E -> 8x8 on (I, B, E) (index (e << 2) | (b << 1) | i)
+  const midIBE = cMatZero(8)
+  for (let e = 0; e < 2; e++) {
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        midIBE[((e << 2) | r) * 8 + ((e << 2) | c)] = midIB[r * 4 + c]!
+      }
+    }
+  }
+
+  // Lift I_I x rho_BE^{(1+it)/2} on (I, B, E) (rhoBE has index (e << 1) | b)
+  const liftBE = cMatZero(8)
+  for (let i = 0; i < 2; i++) {
+    for (let eb1 = 0; eb1 < 4; eb1++) {
+      const b1 = eb1 & 1
+      const e1 = (eb1 >> 1) & 1
+      for (let eb2 = 0; eb2 < 4; eb2++) {
+        const b2 = eb2 & 1
+        const e2 = (eb2 >> 1) & 1
+        liftBE[((e1 << 2) | (b1 << 1) | i) * 8 + ((e2 << 2) | (b2 << 1) | i)] =
+          powBE[eb1 * 4 + eb2]!
+      }
+    }
+  }
+
+  return cMatSymHerm(8, cMatMul(8, cMatMul(8, liftBE, midIBE), cMatDag(8, liftBE)))
+}
+
 function evalPetzQmb3QubitTs(rhoIBE: readonly C2[]): {
   readonly qcmiBits: number
   readonly eExtBits: number
   readonly petzFidelity: number
+  readonly rotatedPetzFidelity: number
   readonly fawziRennerRhs: number
+  readonly mapDiffFrob: number
+  readonly rotatedTraceErr: number
 } {
   // Qubit indices: bit 0 = I (mask 1), bit 1 = B (mask 2), bit 2 = E (mask 4)
   const rhoI = partialTraceQubits(3, rhoIBE, 0b001)
@@ -913,56 +1045,63 @@ function evalPetzQmb3QubitTs(rhoIBE: readonly C2[]): {
   const qcmiBits = Math.max(0, sIB + sBE - sB - sIBE)
   const eExtBits = Math.max(0, sI + sBE - sIBE)
 
-  const invSqrtB = hermitianApplyFunc(2, rhoB, (lam) => (lam > 1e-13 ? 1 / Math.sqrt(lam) : 0))
-  const sqrtBE = hermitianApplyFunc(4, rhoBE, (lam) => (lam > 1e-15 ? Math.sqrt(lam) : 0))
+  const eigB = hermitianEigen(2, rhoB)
+  const eigBE = hermitianEigen(4, rhoBE)
 
-  // Lift I_I x rho_B^{-1/2} on (I, B) (index (b << 1) | i)
-  const liftInvB = cMatZero(4)
-  for (let i = 0; i < 2; i++) {
-    for (let b1 = 0; b1 < 2; b1++) {
-      for (let b2 = 0; b2 < 2; b2++) {
-        liftInvB[((b1 << 1) | i) * 4 + ((b2 << 1) | i)] = invSqrtB[b1 * 2 + b2]!
-      }
+  // Bare t = 0 Petz map
+  const sigmaBare = petzRecover3QubitAtT(rhoIB, eigBE, eigB, 0)
+  const trBare = cMatTrace(8, sigmaBare)
+  assertNear(trBare[0], 1.0, 1e-11, 'Bare Petz recovered state Tr(sigma) real')
+  assertNear(trBare[1], 0.0, 1e-11, 'Bare Petz recovered state Tr(sigma) imag')
+
+  // Universal rotated Petz map (Junge-Renner-Sutter-Wilde-Winter 2018):
+  // integral_{-10}^{10} dt beta_0(t) R^{[t]}(rho_{IB}) with N = 128 midpoint nodes (h = 5/32).
+  const halfSpan = 10.0
+  const nNodes = 128
+  const h = (2 * halfSpan) / nNodes
+  const accRot = cMatZero(8)
+  let weightSum = 0
+  for (let k = 0; k < nNodes; k++) {
+    const t = -halfSpan + (k + 0.5) * h
+    const beta0 = (0.5 * Math.PI) / (Math.cosh(Math.PI * t) + 1)
+    const w = h * beta0
+    weightSum += w
+    const sigT = petzRecover3QubitAtT(rhoIB, eigBE, eigB, t)
+    for (let idx = 0; idx < 64; idx++) {
+      accRot[idx] = cAdd(accRot[idx]!, cScale(sigT[idx]!, w))
     }
   }
-  const midIB = cMatMul(4, cMatMul(4, liftInvB, rhoIB), liftInvB)
-
-  // Tensor midIB with I_E -> 8x8 on (I, B, E) (index (e << 2) | (b << 1) | i)
-  const midIBE = cMatZero(8)
-  for (let e = 0; e < 2; e++) {
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        midIBE[((e << 2) | r) * 8 + ((e << 2) | c)] = midIB[r * 4 + c]!
-      }
-    }
+  assert(Math.abs(weightSum - 1.0) < 1e-12, `TS rotated Petz weight sum error: ${Math.abs(weightSum - 1.0)}`)
+  const sigmaRot = cMatSymHerm(8, accRot)
+  const trRot = cMatTrace(8, sigmaRot)
+  const rotatedTraceErr = Math.max(Math.abs(trRot[0] - 1.0), Math.abs(trRot[1]))
+  assert(rotatedTraceErr < 1e-11, `TS rotated Petz trace preservation failed: err=${rotatedTraceErr}`)
+  const eigRot = hermitianEigen(8, sigmaRot)
+  for (const lam of eigRot.values) {
+    assert(lam >= -1e-11, `TS rotated Petz state not PSD: min eig=${lam}`)
   }
 
-  // Lift I_I x rho_BE^{1/2} on (I, B, E) (rhoBE has index (e << 1) | b)
-  const liftSqrtBE = cMatZero(8)
-  for (let i = 0; i < 2; i++) {
-    for (let eb1 = 0; eb1 < 4; eb1++) {
-      const b1 = eb1 & 1
-      const e1 = (eb1 >> 1) & 1
-      for (let eb2 = 0; eb2 < 4; eb2++) {
-        const b2 = eb2 & 1
-        const e2 = (eb2 >> 1) & 1
-        liftSqrtBE[((e1 << 2) | (b1 << 1) | i) * 8 + ((e2 << 2) | (b2 << 1) | i)] =
-          sqrtBE[eb1 * 4 + eb2]!
-      }
-    }
+  const petzFidelity = uhlmannFidelityRoot(8, rhoIBE, sigmaBare)
+  const rotatedPetzFidelity = uhlmannFidelityRoot(8, rhoIBE, sigmaRot)
+  const qcmiNats = qcmiBits * Math.LN2
+  const fawziRennerRhs = Math.exp(-0.5 * qcmiNats)
+  const mapDiffFrob = Math.sqrt(cMatFrobSq(8, cMatSub(8, sigmaRot, sigmaBare)))
+  return {
+    qcmiBits,
+    eExtBits,
+    petzFidelity,
+    rotatedPetzFidelity,
+    fawziRennerRhs,
+    mapDiffFrob,
+    rotatedTraceErr,
   }
-
-  const sigmaIBE = cMatSymHerm(8, cMatMul(8, cMatMul(8, liftSqrtBE, midIBE), liftSqrtBE))
-  const trSig = cMatTrace(8, sigmaIBE)
-  assertNear(trSig[0], 1.0, 1e-11, 'Petz recovered state Tr(sigma) real')
-  assertNear(trSig[1], 0.0, 1e-11, 'Petz recovered state Tr(sigma) imag')
-
-  const petzFidelity = uhlmannFidelitySq(8, rhoIBE, sigmaIBE)
-  const fawziRennerRhs = Math.pow(2, -qcmiBits)
-  return { qcmiBits, eExtBits, petzFidelity, fawziRennerRhs }
 }
 
-function build3QubitMarkovAndBellStates(): { readonly markov: C2[]; readonly bellIE: C2[] } {
+function build3QubitPetzTestStates(): {
+  readonly markov: C2[]
+  readonly bellIE: C2[]
+  readonly nonCommuting: C2[]
+} {
   // Complex non-diagonal exact quantum Markov state:
   // rho = 0.55 |psi0>_I |0>_B |phi0>_E + 0.45 |psi1>_I |1>_B |phi1>_E
   const ket = (th: number, ph: number): readonly [C2, C2] => [
@@ -1000,27 +1139,83 @@ function build3QubitMarkovAndBellStates(): { readonly markov: C2[]; readonly bel
   bellPsi[0b101] = [Math.SQRT1_2, 0]
   const bellIE = outerProductPure(bellPsi)
 
-  return { markov, bellIE }
+  // Non-commuting 3-qubit state (identical physical state to Rust non_commuting_control):
+  // idx3(i, b, e) = (e << 2) | (b << 1) | i
+  const idx3 = (i: number, b: number, e: number): number => (e << 2) | (b << 1) | i
+  const normKet = (psi: C2[]): C2[] => {
+    let s = 0
+    for (const z of psi) s += cAbs2(z)
+    const inv = 1 / Math.sqrt(s)
+    return psi.map((z) => cScale(z, inv))
+  }
+  const p1: C2[] = new Array(8).fill([0, 0])
+  p1[idx3(0, 0, 0)] = [0.7, 0.0]
+  p1[idx3(0, 1, 1)] = [0.35, 0.25]
+  p1[idx3(1, 0, 1)] = [0.2, -0.4]
+  p1[idx3(1, 1, 0)] = [0.1, 0.3]
+
+  const p2: C2[] = new Array(8).fill([0, 0])
+  p2[idx3(0, 0, 1)] = [0.5, 0.2]
+  p2[idx3(0, 1, 0)] = [0.4, -0.3]
+  p2[idx3(1, 0, 0)] = [0.25, 0.45]
+  p2[idx3(1, 1, 1)] = [0.3, -0.15]
+
+  const nc1 = outerProductPure(normKet(p1))
+  const nc2 = outerProductPure(normKet(p2))
+  const nonCommuting = cMatZero(8)
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const idx = r * 8 + c
+      const mix = cAdd(cScale(nc1[idx]!, 0.68), cScale(nc2[idx]!, 0.28))
+      nonCommuting[idx] = r === c ? [mix[0] + 0.04 / 8, mix[1]] : mix
+    }
+  }
+
+  return { markov, bellIE, nonCommuting }
 }
 
 function gate2PetzQuantumMarkovBlanket(art: RustArtifact): void {
   const t0 = performance.now()
-  const { markov, bellIE } = build3QubitMarkovAndBellStates()
+  const { markov, bellIE, nonCommuting } = build3QubitPetzTestStates()
   const tsMarkov = evalPetzQmb3QubitTs(markov)
   const tsBell = evalPetzQmb3QubitTs(bellIE)
+  const tsNonComm = evalPetzQmb3QubitTs(nonCommuting)
 
   assert(tsMarkov.qcmiBits < 1e-12, `TS Markov state QCMI=${tsMarkov.qcmiBits} >= 1e-12`)
-  assertNear(tsMarkov.petzFidelity, 1.0, 1e-12, 'TS Markov Petz fidelity')
+  assertNear(tsMarkov.petzFidelity, 1.0, 1e-12, 'TS Markov bare Petz root fidelity')
+  assertNear(tsMarkov.rotatedPetzFidelity, 1.0, 1e-11, 'TS Markov rotated Petz root fidelity')
   assert(
     tsMarkov.qcmiBits <= tsMarkov.eExtBits + 1e-12,
     'TS Markov data processing I(I:E|B) <= E_ext(I)',
   )
 
+  // Unified root Uhlmann fidelity: Bell pair has I_bits = 2, I_nats = 2 ln 2, F_root = 0.5 = exp(-I_nats / 2) = 2^{-2/2}
   assertNear(tsBell.qcmiBits, 2.0, 1e-12, 'TS I-E Bell pair QCMI (exact 2 bits)')
-  assertNear(tsBell.petzFidelity, 0.25, 1e-12, 'TS I-E Bell pair Petz fidelity (exact 1/4)')
+  assertNear(tsBell.petzFidelity, 0.5, 1e-12, 'TS I-E Bell pair bare Petz root fidelity (exact 0.5)')
+  assertNear(
+    tsBell.rotatedPetzFidelity,
+    0.5,
+    1e-11,
+    'TS I-E Bell pair rotated Petz root fidelity (exact 0.5)',
+  )
+  assertNear(tsBell.fawziRennerRhs, 0.5, 1e-12, 'TS I-E Bell pair Fawzi-Renner rhs (exact 0.5)')
   assert(
-    tsBell.petzFidelity >= tsBell.fawziRennerRhs - 1e-12 && tsBell.petzFidelity < 1.0,
-    'TS I-E Bell pair must satisfy Fawzi-Renner bound and fail exact recovery',
+    tsBell.rotatedPetzFidelity >= tsBell.fawziRennerRhs - 1e-11 && tsBell.rotatedPetzFidelity < 1.0,
+    'TS I-E Bell pair must satisfy Fawzi-Renner / JRSWW bound and fail exact recovery',
+  )
+
+  // Non-commuting 3-qubit state: rotated Petz must genuinely differ from bare t = 0 Petz and obey JRSWW
+  assert(
+    tsNonComm.mapDiffFrob > 1e-3,
+    `TS non-commuting control map_diff_frob=${tsNonComm.mapDiffFrob} <= 1e-3`,
+  )
+  assert(
+    Math.abs(tsNonComm.rotatedPetzFidelity - tsNonComm.petzFidelity) > 1e-4,
+    'TS non-commuting control rotated and bare Petz fidelities must differ',
+  )
+  assert(
+    tsNonComm.rotatedPetzFidelity >= tsNonComm.fawziRennerRhs - 1e-11,
+    `TS non-commuting rotated Petz violated JRSWW bound: ${tsNonComm.rotatedPetzFidelity} < ${tsNonComm.fawziRennerRhs}`,
   )
 
   const b2 = art.benchmark_2_petz_qmb
@@ -1037,7 +1232,10 @@ function gate2PetzQuantumMarkovBlanket(art: RustArtifact): void {
     const qcmi = assertFinite(pt.qcmi_bits, `petz.sweep[${i}].qcmi_bits`)
     const eExt = assertFinite(pt.e_ext_bits, `petz.sweep[${i}].e_ext_bits`)
     const fid = assertFinite(pt.petz_fidelity, `petz.sweep[${i}].petz_fidelity`)
+    const rotFid = assertFinite(pt.rotated_petz_fidelity, `petz.sweep[${i}].rotated_petz_fidelity`)
     const rhs = assertFinite(pt.fawzi_renner_rhs, `petz.sweep[${i}].fawzi_renner_rhs`)
+    const margin = assertFinite(pt.fawzi_renner_margin, `petz.sweep[${i}].fawzi_renner_margin`)
+    const rotTrErr = assertFinite(pt.rotated_trace_err, `petz.sweep[${i}].rotated_trace_err`)
     const dpOk = assertBool(pt.data_processing_ok, `petz.sweep[${i}].data_processing_ok`)
 
     assert(dpOk === true, `petz.sweep[${i}].data_processing_ok must be true`)
@@ -1047,26 +1245,35 @@ function gate2PetzQuantumMarkovBlanket(art: RustArtifact): void {
       qcmi <= eExt + 1e-9,
       `petz.sweep[${i}] data processing violated: qcmi=${qcmi} > e_ext=${eExt}`,
     )
-    assert(fid >= 0 && fid <= 1 + 1e-9, `petz.sweep[${i}].petz_fidelity out of [0,1]: ${fid}`)
+    assert(fid >= 0 && fid <= 1, `petz.sweep[${i}].petz_fidelity out of [0,1]: ${fid}`)
     assert(
-      fid >= rhs - 1e-9,
-      `petz.sweep[${i}] Fawzi-Renner violated: F=${fid} < rhs=${rhs}`,
+      rotFid >= 0 && rotFid <= 1,
+      `petz.sweep[${i}].rotated_petz_fidelity out of [0,1]: ${rotFid}`,
     )
-    const rhsSq = Math.pow(2, -Math.max(0, qcmi))
+    assert(
+      rotTrErr >= 0 && rotTrErr < 1e-11,
+      `petz.sweep[${i}].rotated_trace_err=${rotTrErr} >= 1e-11`,
+    )
+    assert(
+      rotFid >= rhs - 1e-9,
+      `petz.sweep[${i}] Fawzi-Renner / JRSWW violated: F_rot=${rotFid} < rhs=${rhs}`,
+    )
+    assertNear(margin, rotFid - rhs, 1e-9, `petz.sweep[${i}].fawzi_renner_margin`)
+
+    // Strict unified root-fidelity convention: rhs == exp(-I_nats / 2) == 2^{-I_bits / 2} (no || escape hatch)
     const rhsRoot = Math.pow(2, -0.5 * Math.max(0, qcmi))
-    assert(
-      Math.abs(rhs - rhsSq) < 1e-9 || Math.abs(rhs - rhsRoot) < 1e-9,
-      `petz.sweep[${i}].fawzi_renner_rhs=${rhs} matches neither 2^{-I}=${rhsSq} nor 2^{-I/2}=${rhsRoot}`,
-    )
+    assertNear(rhs, rhsRoot, 1e-9, `petz.sweep[${i}].fawzi_renner_rhs (2^{-I_bits/2})`)
 
     if (Math.abs(eps) < 1e-12) {
       foundEps0 = true
       assert(qcmi < 1e-10, `eps=0 entry qcmi_bits=${qcmi} >= 1e-10`)
       assert(fid > 1 - 1e-10, `eps=0 entry petz_fidelity=${fid} <= 1 - 1e-10`)
+      assert(rotFid > 1 - 1e-10, `eps=0 entry rotated_petz_fidelity=${rotFid} <= 1 - 1e-10`)
     }
   }
   assert(foundEps0, 'benchmark_2_petz_qmb.sweep must contain an eps === 0 entry')
 
+  // Cross-check Rust Bell non-Markov control against independent TS Bell computation (< 1e-9)
   const nm = b2.non_markov_control
   assert(nm && typeof nm === 'object', 'missing benchmark_2_petz_qmb.non_markov_control')
   assert(
@@ -1076,15 +1283,61 @@ function gate2PetzQuantumMarkovBlanket(art: RustArtifact): void {
   )
   const nmQcmi = assertFinite(nm.qcmi_bits, 'non_markov_control.qcmi_bits')
   const nmFid = assertFinite(nm.petz_fidelity, 'non_markov_control.petz_fidelity')
-  assert(nmQcmi > 1.5, `non_markov_control.qcmi_bits=${nmQcmi} must exceed 1.5`)
-  assert(nmFid >= 0 && nmFid < 0.9, `non_markov_control.petz_fidelity=${nmFid} must be < 0.9`)
+  const nmRotFid = assertFinite(
+    nm.rotated_petz_fidelity,
+    'non_markov_control.rotated_petz_fidelity',
+  )
+  const nmRhs = assertFinite(nm.fawzi_renner_rhs, 'non_markov_control.fawzi_renner_rhs')
+  assertNear(nmQcmi, tsBell.qcmiBits, 1e-9, 'Rust vs TS non_markov_control.qcmi_bits')
+  assertNear(nmFid, tsBell.petzFidelity, 1e-9, 'Rust vs TS non_markov_control.petz_fidelity')
+  assertNear(
+    nmRotFid,
+    tsBell.rotatedPetzFidelity,
+    1e-9,
+    'Rust vs TS non_markov_control.rotated_petz_fidelity',
+  )
+  assertNear(nmRhs, tsBell.fawziRennerRhs, 1e-9, 'Rust vs TS non_markov_control.fawzi_renner_rhs')
+
+  // Cross-check Rust non-commuting 3-qubit control against independent TS computation (< 1e-9)
+  const nc = b2.non_commuting_control
+  assert(nc && typeof nc === 'object', 'missing benchmark_2_petz_qmb.non_commuting_control')
+  const ncQcmi = assertFinite(nc.qcmi_bits, 'non_commuting_control.qcmi_bits')
+  const ncFid = assertFinite(nc.petz_fidelity, 'non_commuting_control.petz_fidelity')
+  const ncRotFid = assertFinite(
+    nc.rotated_petz_fidelity,
+    'non_commuting_control.rotated_petz_fidelity',
+  )
+  const ncRhs = assertFinite(nc.fawzi_renner_rhs, 'non_commuting_control.fawzi_renner_rhs')
+  const ncDiff = assertFinite(nc.map_diff_frob, 'non_commuting_control.map_diff_frob')
+  const ncTrErr = assertFinite(nc.rotated_trace_err, 'non_commuting_control.rotated_trace_err')
+  assert(
+    assertBool(nc.bound_holds, 'non_commuting_control.bound_holds') === true,
+    'non_commuting_control.bound_holds must be true',
+  )
+  assert(ncTrErr >= 0 && ncTrErr < 1e-11, `non_commuting_control.rotated_trace_err=${ncTrErr} >= 1e-11`)
+  assert(ncDiff > 1e-3, `non_commuting_control.map_diff_frob=${ncDiff} <= 1e-3`)
+  assertNear(ncQcmi, tsNonComm.qcmiBits, 1e-9, 'Rust vs TS non_commuting_control.qcmi_bits')
+  assertNear(ncFid, tsNonComm.petzFidelity, 1e-9, 'Rust vs TS non_commuting_control.petz_fidelity')
+  assertNear(
+    ncRotFid,
+    tsNonComm.rotatedPetzFidelity,
+    1e-9,
+    'Rust vs TS non_commuting_control.rotated_petz_fidelity',
+  )
+  assertNear(
+    ncRhs,
+    tsNonComm.fawziRennerRhs,
+    1e-9,
+    'Rust vs TS non_commuting_control.fawzi_renner_rhs',
+  )
+  assertNear(ncDiff, tsNonComm.mapDiffFrob, 1e-9, 'Rust vs TS non_commuting_control.map_diff_frob')
 
   recordGate(
     'EUB-G2',
     'Tier A/B',
-    'Petz quantum Markov blanket & Fawzi-Renner bound (independent 3-qubit TS check + Rust audit)',
+    'Universal rotated Petz quantum Markov blanket & Fawzi-Renner bound (TS + Rust root-fidelity audit)',
     true,
-    `TS Markov(QCMI=${tsMarkov.qcmiBits.toExponential(1)}, F=${tsMarkov.petzFidelity.toFixed(12)}) & Bell(QCMI=${tsBell.qcmiBits.toFixed(6)}, F=${tsBell.petzFidelity.toFixed(6)}=2^-2); Rust ${b2.sweep.length} sweep points DP+FR clean, non-Markov QCMI=${nmQcmi.toFixed(4)} F=${nmFid.toFixed(4)}`,
+    `TS+Rust exact match (<1e-9): Bell(QCMI=2, F_bare=F_rot=rhs=0.5), non-commuting(F_bare=${ncFid.toFixed(6)}, F_rot=${ncRotFid.toFixed(6)}, rhs=${ncRhs.toFixed(6)}, ||dR||_F=${ncDiff.toFixed(4)}, trErr=${ncTrErr.toExponential(1)}), ${b2.sweep.length} sweep pts JRSWW+DP clean`,
     t0,
   )
 }
@@ -1217,14 +1470,16 @@ function gate3BranchResolvedDarwinism(art: RustArtifact): void {
 
 function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
   const t0 = performance.now()
+  const NORM_BITS = 2.0
 
-  // Independent TS verification of anesthesia monotonicity and exact 3-regime split-brain phase diagram
+  // Independent TS verification of capacity-normalized graded unity (norm = 2.0 bits):
+  // anesthesia monotonicity and exact 3-regime split-brain phase diagram
   let prevAnesth = Number.POSITIVE_INFINITY
   for (let k = 0; k <= 20; k++) {
     const depth = k / 20
     const bInt = 1.6 * (1 - depth) * (1 - depth)
     const eExt = 0.4 + 0.3 * depth
-    const u = gradedUnity(bInt, eExt)
+    const u = gradedUnity(bInt, eExt, NORM_BITS)
     assert(u >= 0 && u <= 1, `TS graded unity out of [0,1]: ${u}`)
     assert(u <= prevAnesth + 1e-12, `TS anesthesia unity increased at k=${k}`)
     prevAnesth = u
@@ -1239,8 +1494,8 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
   let uHemiSplit = -1
   for (let k = 0; k <= 20; k++) {
     const c = 1.8 * (1 - k / 20)
-    const uW = gradedUnity(Math.min(c, bH), eW)
-    const uH = gradedUnity(bH, eH + c)
+    const uW = gradedUnity(Math.min(c, bH), eW, NORM_BITS)
+    const uH = gradedUnity(bH, eH + c, NORM_BITS)
     const reg = uW > 0 && uH === 0 ? 'unified' : uW > 0 && uH > 0 ? 'nested' : 'split'
     tsRegimes.add(reg)
     if (k === 0) uHemiUnified = uH
@@ -1250,8 +1505,11 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
     tsRegimes.has('unified') && tsRegimes.has('nested') && tsRegimes.has('split'),
     'TS split-brain sweep must observe unified, nested, and split regimes',
   )
-  const tsFissionGain = uHemiSplit - uHemiUnified
-  assert(tsFissionGain > 0.5, `TS fission micro-gain=${tsFissionGain} unexpectedly small`)
+  const tsFissionUnityGain = uHemiSplit - uHemiUnified
+  assert(
+    tsFissionUnityGain > 0.5 && tsFissionUnityGain <= 1.0,
+    `TS fission unity gain=${tsFissionUnityGain} unexpectedly out of (0.5, 1]`,
+  )
 
   // Audit Rust benchmark_4_graded_split_brain
   const b4 = art.benchmark_4_graded_split_brain
@@ -1273,8 +1531,16 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
   assert(firstU > 0.1, `first anesthesia u_unity=${firstU} must exceed 0.1`)
   assert(lastU >= 0 && lastU < 1e-12, `last anesthesia u_unity=${lastU} must equal 0 (<1e-12)`)
   for (let i = 0; i < b4.anesthesia_sweep.length; i++) {
-    const u = assertFinite(b4.anesthesia_sweep[i]!.u_unity, `anesthesia_sweep[${i}].u_unity`)
+    const pt = b4.anesthesia_sweep[i]!
+    const pNoise = assertFinite(pt.p_noise, `anesthesia_sweep[${i}].p_noise`)
+    const bInt = assertFinite(pt.b_int, `anesthesia_sweep[${i}].b_int`)
+    const eExt = assertFinite(pt.e_ext, `anesthesia_sweep[${i}].e_ext`)
+    const u = assertFinite(pt.u_unity, `anesthesia_sweep[${i}].u_unity`)
+    assert(pNoise >= -1e-12 && pNoise <= 1 + 1e-12, `anesthesia_sweep[${i}].p_noise out of [0,1]`)
     assert(u >= 0 && u <= 1 + 1e-12, `anesthesia_sweep[${i}].u_unity=${u} out of [0,1]`)
+    // Independently recompute and verify Rust u_unity from (b_int, e_ext, norm = 2.0)
+    const recomputedU = gradedUnity(bInt, eExt, NORM_BITS)
+    assertNear(u, recomputedU, 1e-12, `anesthesia_sweep[${i}] recomputed u_unity`)
     if (i > 0) {
       const prev = b4.anesthesia_sweep[i - 1]!.u_unity
       assert(
@@ -1296,29 +1562,72 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
   const sweepRegimes = new Set<string>()
   for (let i = 0; i < b4.split_brain_sweep.length; i++) {
     const row = b4.split_brain_sweep[i]!
-    if (row.regime !== undefined) {
-      assert(
-        row.regime === 'unified' || row.regime === 'nested' || row.regime === 'split',
-        `invalid split_brain_sweep[${i}].regime: ${String(row.regime)}`,
-      )
-      sweepRegimes.add(row.regime)
-    }
+    assertFinite(row.g_c, `split_brain_sweep[${i}].g_c`)
+    const mMacro = assertFinite(row.m_macro, `split_brain_sweep[${i}].m_macro`)
+    const mMicroL = assertFinite(row.m_micro_left, `split_brain_sweep[${i}].m_micro_left`)
+    assertFinite(row.m_micro_right, `split_brain_sweep[${i}].m_micro_right`)
+    const uMacro = assertFinite(row.u_macro, `split_brain_sweep[${i}].u_macro`)
+    const uMicroL = assertFinite(row.u_micro_left, `split_brain_sweep[${i}].u_micro_left`)
+
+    // Independently recompute capacity-normalized u_macro and u_micro_left from margins (norm = 2.0)
+    assertNear(
+      uMacro,
+      Math.max(0, Math.min(1, mMacro / NORM_BITS)),
+      1e-12,
+      `split_brain_sweep[${i}].u_macro`,
+    )
+    assertNear(
+      uMicroL,
+      Math.max(0, Math.min(1, mMicroL / NORM_BITS)),
+      1e-12,
+      `split_brain_sweep[${i}].u_micro_left`,
+    )
+
+    const expectedRegime =
+      mMacro > 1e-9 && mMicroL <= 1e-9
+        ? 'unified'
+        : mMacro > 1e-9 && mMicroL > 1e-9
+          ? 'nested'
+          : 'split'
+    assert(
+      row.regime === expectedRegime,
+      `split_brain_sweep[${i}].regime='${String(row.regime)}' !== expected '${expectedRegime}'`,
+    )
+    sweepRegimes.add(row.regime)
   }
-  if (sweepRegimes.size > 0) {
-    for (const reqReg of ['unified', 'nested', 'split'] as const) {
-      assert(sweepRegimes.has(reqReg), `split_brain_sweep rows missing '${reqReg}'`)
-    }
+  for (const reqReg of ['unified', 'nested', 'split'] as const) {
+    assert(sweepRegimes.has(reqReg), `split_brain_sweep rows missing '${reqReg}'`)
   }
 
-  const gain = assertFinite(b4.fission_micro_gain, 'fission_micro_gain')
-  assert(gain > 0.05, `fission_micro_gain=${gain} must exceed 0.05`)
+  // Verify fission_micro_gain in bits (+3.0 bits) and fission_unity_gain in [0, 1]
+  const firstSb = b4.split_brain_sweep[0]!
+  const lastSb = b4.split_brain_sweep[b4.split_brain_sweep.length - 1]!
+  const gainBits = assertFinite(b4.fission_micro_gain, 'fission_micro_gain (bits)')
+  const unityGain = assertFinite(b4.fission_unity_gain, 'fission_unity_gain')
+  assertNear(
+    gainBits,
+    lastSb.m_micro_left - firstSb.m_micro_left,
+    1e-9,
+    'fission_micro_gain (bits) vs sweep delta',
+  )
+  assert(gainBits > 2.0, `fission_micro_gain=${gainBits} bits must exceed 2.0 bits`)
+  assertNear(
+    unityGain,
+    lastSb.u_micro_left - firstSb.u_micro_left,
+    1e-9,
+    'fission_unity_gain vs u_micro_left delta',
+  )
+  assert(
+    unityGain > 0.5 && unityGain <= 1.0,
+    `fission_unity_gain=${unityGain} must be in (0.5, 1.0]`,
+  )
 
   recordGate(
     'EUB-G4',
     'Tier A/B',
-    'Graded unity, monotonic anesthesia decay & 3-regime split-brain bifurcation',
+    'Capacity-normalized graded unity, monotonic anesthesia decay & 3-regime split-brain bifurcation',
     true,
-    `TS 3/3 regimes (fission gain=+${tsFissionGain.toFixed(3)}); Rust anesthesia(${b4.anesthesia_sweep.length} pts, ${firstU.toFixed(4)} -> ${lastU.toExponential(1)}, monotone), split-brain(${b4.split_brain_sweep.length} pts, unified/nested/split, fission_micro_gain=+${gain.toFixed(4)})`,
+    `TS 3/3 regimes (unity gain=+${tsFissionUnityGain.toFixed(3)}); Rust anesthesia(${b4.anesthesia_sweep.length} pts, ${firstU.toFixed(4)} -> ${lastU.toExponential(1)}, u_unity verified), split-brain(${b4.split_brain_sweep.length} pts, unified/nested/split, fission_micro_gain=+${gainBits.toFixed(4)} bits, fission_unity_gain=+${unityGain.toFixed(4)})`,
     t0,
   )
 }
@@ -1602,7 +1911,7 @@ function gate6BareUDynamicalPersistence(art: RustArtifact): void {
     assert(res.escape < 1e-14, `TS exact commuting DFS leaked at T=${step}: ${res.escape}`)
   }
 
-  // Audit Rust benchmark_6_bare_u_persistence
+  // Audit Rust benchmark_6_bare_u_persistence (independent numerical verification, never trusting booleans alone)
   const b6 = art.benchmark_6_bare_u_persistence
   assert(b6 && typeof b6 === 'object', 'missing benchmark_6_bare_u_persistence')
   const commErr = assertFinite(b6.commutant_identity_max_err, 'commutant_identity_max_err')
@@ -1611,8 +1920,28 @@ function gate6BareUDynamicalPersistence(art: RustArtifact): void {
     Array.isArray(b6.t_beat_drift_sweep) && b6.t_beat_drift_sweep.length >= 10,
     `t_beat_drift_sweep must have length >= 10, got ${String(b6.t_beat_drift_sweep?.length)}`,
   )
+  const baseDriftNorm = assertFinite(
+    b6.t_beat_drift_sweep[0]!.actual_frob_norm,
+    't_beat_drift_sweep[0].actual_frob_norm',
+  )
+  assert(baseDriftNorm > 0, `t_beat_drift_sweep[0].actual_frob_norm=${baseDriftNorm} must be > 0`)
   for (let i = 0; i < b6.t_beat_drift_sweep.length; i++) {
     const row = b6.t_beat_drift_sweep[i]!
+    const stepT = assertFinite(row.t, `t_beat_drift_sweep[${i}].t`)
+    const actualNorm = assertFinite(row.actual_frob_norm, `t_beat_drift_sweep[${i}].actual_frob_norm`)
+    const linBound = assertFinite(row.linear_bound, `t_beat_drift_sweep[${i}].linear_bound`)
+    assert(stepT === i + 1, `t_beat_drift_sweep[${i}].t=${stepT} !== ${i + 1}`)
+    assert(actualNorm >= 0, `t_beat_drift_sweep[${i}].actual_frob_norm negative: ${actualNorm}`)
+    assertNear(
+      linBound,
+      stepT * baseDriftNorm,
+      1e-11,
+      `t_beat_drift_sweep[${i}].linear_bound vs t * ||[U,P]||_F`,
+    )
+    assert(
+      actualNorm <= linBound + 1e-12,
+      `t_beat_drift_sweep[${i}] violated linear bound: ${actualNorm} > ${linBound}`,
+    )
     assert(
       assertBool(row.bound_holds, `t_beat_drift_sweep[${i}].bound_holds`) === true,
       `t_beat_drift_sweep[${i}].bound_holds must be true`,
@@ -1621,11 +1950,34 @@ function gate6BareUDynamicalPersistence(art: RustArtifact): void {
 
   const mMeetEsc = assertFinite(b6.m_meet_dfs_escape_rate, 'm_meet_dfs_escape_rate')
   const mPairEsc = assertFinite(b6.m_pair_code_escape_rate, 'm_pair_code_escape_rate')
-  const broken = assertFinite(b6.full_bare_u_syndrome_broken_of_23, 'full_bare_u_syndrome_broken_of_23')
+  const broken = assertFinite(b6.m_pair_syndrome_broken_of_23, 'm_pair_syndrome_broken_of_23')
   const decays = assertBool(b6.passive_dispersion_decays, 'passive_dispersion_decays')
   assert(mMeetEsc >= 0 && mMeetEsc < 1e-11, `m_meet_dfs_escape_rate=${mMeetEsc} >= 1e-11`)
   assert(mPairEsc >= 0 && mPairEsc < 1e-11, `m_pair_code_escape_rate=${mPairEsc} >= 1e-11`)
-  assert(broken === 18, `full_bare_u_syndrome_broken_of_23=${broken} !== 18`)
+  assert(broken === 18, `m_pair_syndrome_broken_of_23=${broken} !== 18`)
+
+  // Independently verify passive dispersion cohesion decay from JSON trace
+  assert(
+    Array.isArray(b6.bare_u_passive_dispersion_cohesion) &&
+      b6.bare_u_passive_dispersion_cohesion.length >= 9,
+    `bare_u_passive_dispersion_cohesion must have length >= 9, got ${String(b6.bare_u_passive_dispersion_cohesion?.length)}`,
+  )
+  for (let i = 0; i < b6.bare_u_passive_dispersion_cohesion.length; i++) {
+    const pt = b6.bare_u_passive_dispersion_cohesion[i]!
+    const stepT = assertFinite(pt.t, `bare_u_passive_dispersion_cohesion[${i}].t`)
+    const coh = assertFinite(pt.cohesion, `bare_u_passive_dispersion_cohesion[${i}].cohesion`)
+    assert(stepT === i, `bare_u_passive_dispersion_cohesion[${i}].t=${stepT} !== ${i}`)
+    assert(coh >= 0 && coh <= 1 + 1e-12, `cohesion[${i}]=${coh} out of [0,1]`)
+  }
+  const c0 = b6.bare_u_passive_dispersion_cohesion[0]!.cohesion
+  const cLast =
+    b6.bare_u_passive_dispersion_cohesion[b6.bare_u_passive_dispersion_cohesion.length - 1]!
+      .cohesion
+  assertNear(c0, 1.0, 1e-12, 'bare_u_passive_dispersion_cohesion[0].cohesion')
+  assert(
+    cLast < 0.25 * c0,
+    `bare_u_passive_dispersion_cohesion failed to decay: c_last=${cLast} >= 0.25 * c0=${0.25 * c0}`,
+  )
   assert(decays === true, 'passive_dispersion_decays must be true')
 
   recordGate(
@@ -1633,7 +1985,7 @@ function gate6BareUDynamicalPersistence(art: RustArtifact): void {
     'Tier A/B',
     'Bare-U dynamical persistence, Frobenius commutator escape & T-beat drift audit',
     true,
-    `TS 4x4 idErr=${tsMaxIdErr.toExponential(1)}, T=1..10 drift+DFS exact; Rust idErr=${commErr.toExponential(1)}, ${b6.t_beat_drift_sweep.length} drift steps ok, M_meet=${mMeetEsc.toExponential(1)}, M_pair=${mPairEsc.toExponential(1)}, bare-U broken=${broken}/23, dispersion decays`,
+    `TS 4x4 idErr=${tsMaxIdErr.toExponential(1)}, T=1..10 drift+DFS exact; Rust idErr=${commErr.toExponential(1)}, ${b6.t_beat_drift_sweep.length} drift steps numerically verified, M_meet=${mMeetEsc.toExponential(1)}, M_pair(s=0)=${mPairEsc.toExponential(1)}, M_pair global broken=${broken}/23, dispersion ${c0.toFixed(2)}->${cLast.toFixed(4)}`,
     t0,
   )
 }

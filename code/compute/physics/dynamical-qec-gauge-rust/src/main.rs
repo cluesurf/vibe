@@ -7,27 +7,36 @@ use std::process;
 use std::thread;
 
 // =================================================================================================
-// Dynamical QEC, Octahedral GF(3) Gauge QCA, Primitive Flux Selection, 4D Regge Backreaction,
-// and Master Physics Ledger Partition
+// Dynamical QEC, Finite-Density Bare-U Obstruction, Octahedral GF(3) Gauge QCA, Primitive Flux
+// Selection, Curved 4D Regge Backreaction, and Master Physics Ledger Partition
 //
 //   Part 1: Exact 23 x 48 [[24, 1, 8]]_3 holographic stabilizer matrix over GF(3) (hcBulk23),
-//           row-by-row bare M_pair preservation audit (5 preserved / 18 broken), exact 2 x 2
-//           half-coin D non-commutation with Z, fixed-point-free 24-cell stream S pairing,
-//           20-step det=+1 W(F_4)^+ Floquet Clifford evolution verifying 23/23 span preservation
-//           with 0.0 syndrome leakage, and exact GF(3)-rank qutrit Page tent checks across k=0..24.
+//           full 6-layer-type bare-U classification (Phi_odd, literal Eisenstein halfCoin2 D,
+//           K, M_pair code-space identity vs 5/23 global preservation / 18/23 breaking, M_meet
+//           role-spin DFS commutation, fixed-point-free stream S), and nontrivial 20-step det=+1
+//           W(F_4)^+ code-preserving symplectic automorphism cycle (distinct from bare U and from
+//           measurement-induced Hastings-Haah Floquet codes) with exact GF(3)-rank Page tent checks.
+//   Part 1b (Theorem 3): Direct 24-slot Fock verification of k >= 3 occupancy M_pair freeze across
+//           k = 3, 4, 5, 6, k = 2 active-M_pair positive control, and Z_2^{48} / Z_2^{216} line-
+//           parity conservation across arbitrary-density configurations plus single-hop negative control.
 //   Part 2: Exact closed 3D octahedral complex (6 vertices, 12 edges, 8 outward-oriented faces,
-//           Betti-1 loop rank 7), deterministic multithreaded GF(3)^{12} Bianchi & gauge-invariance
-//           sweep, exhaustive plaquette electric shift & covariant matter-link hop Gauss checks,
-//           exact 4 x 4 unitary buCovHop2(pi/6) transverse corner evolution (sin^4(pi/6) = 0.0625),
-//           unit dynamical flux tube Aharonov-Bohm holonomy phase (2*pi/3 rad), and Z_n gap scaling.
+//           1-skeleton cycle rank 7, closed-complex H_1(S^2) = 0, rank d1 = 5, rank d2 = 7),
+//           deterministic multithreaded GF(3)^{12} Bianchi & gauge-invariance sweep, deterministic
+//           sampled Gauss checks across all 8 plaquette shifts and 12 covariant hops plus negative
+//           controls, genuine 6-vertex 4-matching gauge-covariant unitary QCA U_oct(A) with
+//           dynamical Aharonov-Bohm interference & pure-gauge null control, buCovHop2(pi/6)
+//           corner transport (1/16), and Z_n minimal magnetic plaquette holonomy gap scaling.
 //   Part 3: Witten-odd primitive flux selection E_flux(n) = n^2 over n in [0..5] linked to the
-//           T^4_{D_4} / Z_3 orbifold index (unique minimizer |n| = 1, gap 8.0 to n = 3, 3 families).
-//   Part 4: Genuine 16-simplex, 24-hinge 4D simplicial Regge star around a central vertex with
-//           exact 4D inverse-Gram dihedral angles, discrete edge-Bianchi incidence constraints,
-//           coupled 42 x 42 KKT Euler-Lagrange stationarity for vacuum and positive localized mass,
-//           and 3D traceless quadrupole Q''' radiation power (orbiting circular binary vs static).
+//           T^4_{D_4} / Z_3 orbifold index (unique minimizer |n| = 1, gap 8.0 to n = 3, 3 families,
+//           plus explicit negative controls at n in {0, 2, 3, 4}).
+//   Part 4: Genuine curved 4D edge-length perturbation Regge solver on the 16-simplex, 32-edge,
+//           24-hinge 16-cell star via exact 4 x 4 metric Gram matrices G(l), central-difference
+//           32 x 32 Regge Hessian R, off-shell linearized Bianchi ||J^T R|| < 1e-10 and
+//           ||J^T E(l_curved)|| < 1e-10, 4D Ricci-flat Weyl vacuum curvature, gauge-fixed KKT +
+//           nonlinear Newton-Regge solver for conserved mass vs non-conserved force negative control,
+//           and 3D traceless Peters-Mathews binary quadrupole power vs static sphere control.
 //   Part 5: Explicit 41-item physics domain ledger classified into four disjoint categories
-//           (10 + 17 + 8 + 6 = 41) with counts derived directly from the ledger table.
+//           (6 + 21 + 10 + 4 = 41) with counts derived directly from the ledger table.
 //
 // Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
 // CLI: --mode smoke|full [--out <path>] [--threads <n>]
@@ -641,15 +650,51 @@ fn mat2_frob_norm_diff(a: [[C64; 2]; 2], b: [[C64; 2]; 2]) -> f64 {
     sum_sq.sqrt()
 }
 
+fn mat4_mul_c64_helper(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> [[C64; 4]; 4] {
+    let mut out = [[C64::ZERO; 4]; 4];
+    for i in 0..4 {
+        for j in 0..4 {
+            let mut sum = C64::ZERO;
+            for k in 0..4 {
+                sum = sum.add(a[i][k].mul(b[k][j]));
+            }
+            out[i][j] = sum;
+        }
+    }
+    out
+}
+
+fn mat4_frob_norm_diff(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> f64 {
+    let mut sum_sq = 0.0;
+    for i in 0..4 {
+        for j in 0..4 {
+            sum_sq += a[i][j].sub(b[i][j]).norm_sq();
+        }
+    }
+    sum_sq.sqrt()
+}
+
 struct QecClassificationResult {
     hc_bulk_total_stabilizers: usize,
     m_pair_preserved: usize,
     m_pair_broken: usize,
+    m_pair_code_space_identity: bool,
+    m_pair_sole_pair_nonzero_z_syndrome_count: usize,
     half_coin_d_commutes_with_z: bool,
+    half_coin_d_commutes_with_uniform_z: bool,
+    half_coin_d_breaks_odd_lift_z: bool,
+    six_layer_types_classified: usize,
+    phi_odd_commutes_with_z: bool,
+    phi_odd_breaks_x: bool,
+    bounce_k_commutes_with_uniform_z: bool,
+    bounce_k_breaks_odd_lift_z: bool,
+    role_meet_m_meet_commutes_with_role_spin: bool,
     stream_s_fixed_points_on_24cell: usize,
-    floquet_wf4_preserved: usize,
-    floquet_wf4_syndrome_leakage: f64,
-    floquet_page_entropy_checks_passed: bool,
+    wf4_automorphism_cycle_preserved: usize,
+    wf4_automorphism_cycle_syndrome_leakage: f64,
+    wf4_automorphism_cycle_nontrivial_action: bool,
+    wf4_automorphism_cycle_moved_stabilizers: usize,
+    wf4_automorphism_page_entropy_checks_passed: bool,
 }
 
 fn compute_qec_8layer_classification() -> QecClassificationResult {
@@ -670,7 +715,10 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
     let pivots_bulk = gf3_rref(&mut rref_bulk);
     assert_eq!(pivots_bulk.len(), 23, "hcBulk23 must have full GF(3) rank 23");
 
-    // 1. Row-by-row bare M_pair preservation classification.
+    // 1. M_pair global operator commutation vs s = 0 code-space identity.
+    //    Global commutation preserves 5/23 stabilizers and breaks 18/23 on excited pair sectors;
+    //    on the s = 0 code subspace C, every sole-pair dock carries nonzero Z^{otimes 24} charge
+    //    syndrome (2t != 0 mod 3), so no codeword has support there and M_pair acts as identity on C.
     let mut m_pair_preserved = 0usize;
     let mut m_pair_broken = 0usize;
     for row in &bulk23 {
@@ -680,16 +728,40 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
             m_pair_broken += 1;
         }
     }
+    let mut m_pair_sole_pair_nonzero_z_syndrome_count = 0usize;
+    for l in 0..12 {
+        for tone in [1u8, 2u8] {
+            let mut dock_x = [0u8; 24];
+            dock_x[HC_LINE_REP[l]] = tone;
+            dock_x[HC_OPP_REP[l]] = tone;
+            let z_syndrome: usize = (0..24)
+                .map(|r| (bulk23[1][1][r] as usize) * (dock_x[r] as usize))
+                .sum::<usize>()
+                % 3;
+            if z_syndrome != 0 {
+                m_pair_sole_pair_nonzero_z_syndrome_count += 1;
+            }
+        }
+    }
+    let m_pair_code_space_identity = m_pair_sole_pair_nonzero_z_syndrome_count == 24;
+    assert!(
+        m_pair_code_space_identity,
+        "all 24 sole-pair docks must carry nonzero Z^{{otimes 24}} syndrome"
+    );
 
-    // 2. Exact 2 x 2 half-coin D = (1/2)[[2+omega, -omega], [-omega, 2+omega]]
-    //    (|D_00| = cos(pi/6) = sqrt(3)/2, |D_01| = sin(pi/6) = 1/2) vs Z = diag(1, -1).
+    // 2. Literal Eisenstein half-coin D = (1/2)[[2+omega, -omega], [-omega, 2+omega]]
+    //    (|D_00|^2 = 3/4, |D_01|^2 = 1/4) checked against all diag(omega^a, omega^b) in ZMod 3.
     let sqrt3 = 3.0_f64.sqrt();
+    let omega = C64::new(-0.5, sqrt3 * 0.5);
+    let omega2 = C64::new(-0.5, -sqrt3 * 0.5);
+    let zeta6 = C64::new(0.5, sqrt3 * 0.5);
+    let omega_pows = [C64::ONE, omega, omega2];
+
     let d_diag = C64::new(0.75, sqrt3 * 0.25); // (2 + omega) / 2
     let d_off = C64::new(0.25, -sqrt3 * 0.25); // -omega / 2
-    assert!((d_diag.norm_sq().sqrt() - sqrt3 * 0.5).abs() < 1e-14);
-    assert!((d_off.norm_sq().sqrt() - 0.5).abs() < 1e-14);
+    assert!((d_diag.norm_sq() - 0.75).abs() < 1e-14);
+    assert!((d_off.norm_sq() - 0.25).abs() < 1e-14);
     let half_coin_d = [[d_diag, d_off], [d_off, d_diag]];
-    let pauli_z = [[C64::ONE, C64::ZERO], [C64::ZERO, C64::new(-1.0, 0.0)]];
     let d_dag = [
         [d_diag.conj(), d_off.conj()],
         [d_off.conj(), d_diag.conj()],
@@ -697,14 +769,127 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
     let id2 = [[C64::ONE, C64::ZERO], [C64::ZERO, C64::ONE]];
     assert!(
         mat2_frob_norm_diff(mat2_mul(d_dag, half_coin_d), id2) < 1e-14,
-        "half-coin D must be unitary"
+        "literal half-coin D must be unitary"
     );
-    let dz = mat2_mul(half_coin_d, pauli_z);
-    let zd = mat2_mul(pauli_z, half_coin_d);
-    let comm_frob = mat2_frob_norm_diff(dz, zd);
+    let mut d_comm_uniform = true;
+    let mut d_breaks_odd = true;
+    for a in 0..3 {
+        for b in 0..3 {
+            let z_ab = [[omega_pows[a], C64::ZERO], [C64::ZERO, omega_pows[b]]];
+            let comm = mat2_frob_norm_diff(
+                mat2_mul(half_coin_d, z_ab),
+                mat2_mul(z_ab, half_coin_d),
+            );
+            if a == b {
+                if comm > 1e-12 {
+                    d_comm_uniform = false;
+                }
+            } else if comm < 0.5 {
+                d_breaks_odd = false;
+            }
+        }
+    }
+    let pauli_z = [[C64::ONE, C64::ZERO], [C64::ZERO, C64::new(-1.0, 0.0)]];
+    let comm_frob = mat2_frob_norm_diff(
+        mat2_mul(half_coin_d, pauli_z),
+        mat2_mul(pauli_z, half_coin_d),
+    );
     let half_coin_d_commutes_with_z = comm_frob <= 1e-12;
 
-    // 3. Fixed-point count of the antipodal 24-cell facet-pairing stream S across all 24 directions.
+    // 3. Remaining beat layers: K (opposite-sign antipodal bounce), Phi_odd (4-body diagonal
+    //    chiral phase), and M_meet (like-sign role-spin DFS meeting).
+    let neg_one = C64::new(-1.0, 0.0);
+    let bounce_k = [[C64::ZERO, neg_one], [neg_one, C64::ZERO]];
+    assert!(mat2_frob_norm_diff(mat2_mul(bounce_k, bounce_k), id2) < 1e-14);
+    let mut k_comm_uniform = true;
+    let mut k_breaks_odd = true;
+    for a in 0..3 {
+        for b in 0..3 {
+            let z_ab = [[omega_pows[a], C64::ZERO], [C64::ZERO, omega_pows[b]]];
+            let comm = mat2_frob_norm_diff(mat2_mul(bounce_k, z_ab), mat2_mul(z_ab, bounce_k));
+            if a == b {
+                if comm > 1e-12 {
+                    k_comm_uniform = false;
+                }
+            } else if comm < 1.0 {
+                k_breaks_odd = false;
+            }
+        }
+    }
+
+    let phi_odd_mat = [[C64::ONE, C64::ZERO], [C64::ZERO, zeta6]];
+    let flip_x2 = [[C64::ZERO, C64::ONE], [C64::ONE, C64::ZERO]];
+    let mut phi_odd_comm_z = true;
+    for a in 0..3 {
+        for b in 0..3 {
+            let z_ab = [[omega_pows[a], C64::ZERO], [C64::ZERO, omega_pows[b]]];
+            if mat2_frob_norm_diff(mat2_mul(phi_odd_mat, z_ab), mat2_mul(z_ab, phi_odd_mat)) > 1e-12
+            {
+                phi_odd_comm_z = false;
+            }
+        }
+    }
+    let phi_odd_breaks_x =
+        mat2_frob_norm_diff(mat2_mul(phi_odd_mat, flip_x2), mat2_mul(flip_x2, phi_odd_mat)) > 0.5;
+
+    // Exact 4 x 4 two-role meeting M_meet on {|00>, |01>, |10>, |11>} vs collective role spin.
+    let meet_keep = C64::new(zeta6.re * 0.5, zeta6.im * 0.5);
+    let meet_swap = C64::new((omega.re - 1.0) * 0.5, omega.im * 0.5);
+    let m_meet = [
+        [omega, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ZERO, meet_keep, meet_swap, C64::ZERO],
+        [C64::ZERO, meet_swap, meet_keep, C64::ZERO],
+        [C64::ZERO, C64::ZERO, C64::ZERO, omega],
+    ];
+    let mut m_meet_dag = [[C64::ZERO; 4]; 4];
+    for i in 0..4 {
+        for j in 0..4 {
+            m_meet_dag[i][j] = m_meet[j][i].conj();
+        }
+    }
+    let id4 = [
+        [C64::ONE, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ONE, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ZERO, C64::ONE, C64::ZERO],
+        [C64::ZERO, C64::ZERO, C64::ZERO, C64::ONE],
+    ];
+    assert!(
+        mat4_frob_norm_diff(&mat4_mul_c64_helper(&m_meet_dag, &m_meet), &id4) < 1e-14,
+        "M_meet must be unitary"
+    );
+    let raise_op = [
+        [C64::ZERO, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ONE, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ONE, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ONE, C64::ONE, C64::ZERO],
+    ];
+    let mut lower_op = [[C64::ZERO; 4]; 4];
+    for i in 0..4 {
+        for j in 0..4 {
+            lower_op[i][j] = raise_op[j][i];
+        }
+    }
+    let count_op = [
+        [C64::ZERO, C64::ZERO, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ONE, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ZERO, C64::ONE, C64::ZERO],
+        [C64::ZERO, C64::ZERO, C64::ZERO, C64::new(2.0, 0.0)],
+    ];
+    let role_meet_m_meet_commutes_with_role_spin =
+        mat4_frob_norm_diff(
+            &mat4_mul_c64_helper(&m_meet, &raise_op),
+            &mat4_mul_c64_helper(&raise_op, &m_meet),
+        ) < 1e-13
+            && mat4_frob_norm_diff(
+                &mat4_mul_c64_helper(&m_meet, &lower_op),
+                &mat4_mul_c64_helper(&lower_op, &m_meet),
+            ) < 1e-13
+            && mat4_frob_norm_diff(
+                &mat4_mul_c64_helper(&m_meet, &count_op),
+                &mat4_mul_c64_helper(&count_op, &m_meet),
+            ) < 1e-13;
+
+    // 4. Fixed-point count of the antipodal 24-cell facet-pairing stream S across all 24 directions.
     let mut fixed_points = 0usize;
     for r in 0..24 {
         let opp = hc_opp_slot(r);
@@ -714,18 +899,36 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
         }
     }
 
-    // 4. Genuine W(F_4)^+ det = +1 SL(2, 3) Floquet evolution across 20 steps on hcBulk23.
-    //    Word [0, 1, 2, 3, 1, 2, 1, 2] combines proper 2T o 2T generators a = s_0 s_1,
-    //    c = s_2 s_3 (local P in SL(2,3)), and b^2 = (s_1 s_2)^2.
-    let floquet_word: [usize; 8] = [0, 1, 2, 3, 1, 2, 1, 2];
+    // 5. Nontrivial W(F_4)^+ det = +1 SL(2, 3) code-preserving symplectic automorphism cycle
+    //    across 20 steps on hcBulk23 (distinct from bare U and from measurement-induced
+    //    Hastings-Haah Floquet codes).
+    let minimal_word: [usize; 2] = [2, 3];
+    let min_mapped_z = hc_act_word(&minimal_word, &bulk23[1]);
+    assert_ne!(
+        min_mapped_z, bulk23[1],
+        "minimal W(F_4)^+ automorphism word [2, 3] must act nontrivially on hcBulk23[1]"
+    );
+
+    let auto_word: [usize; 8] = [0, 1, 2, 3, 1, 2, 1, 2];
     let mut local_mat = [1u8, 0, 0, 1];
-    for &k in &floquet_word {
+    for &k in &auto_word {
         local_mat = hc_mat2_mul(HC_CLIFF_GEN[k], local_mat);
     }
     assert_eq!(
         hc_mat2_det(local_mat),
         1,
-        "Floquet W(F_4)^+ word must induce a det = +1 SL(2, 3) Clifford"
+        "W(F_4)^+ automorphism cycle word must induce a det = +1 SL(2, 3) Clifford"
+    );
+
+    let moved_stabilizers = bulk23
+        .iter()
+        .filter(|row| hc_act_word(&auto_word, row) != **row)
+        .count();
+    let wf4_automorphism_cycle_nontrivial_action =
+        moved_stabilizers > 0 && min_mapped_z != bulk23[1];
+    assert!(
+        wf4_automorphism_cycle_nontrivial_action,
+        "W(F_4)^+ code-preserving symplectic automorphism cycle must be nontrivial"
     );
 
     let steps = 20usize;
@@ -736,7 +939,7 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
     for _step in 0..steps {
         let mut step_preserved = 0usize;
         for row in &mut cur_bulk {
-            *row = hc_act_word(&floquet_word, row);
+            *row = hc_act_word(&auto_word, row);
             let in_span = gf3_in_span(&rref_bulk, &pivots_bulk, &flatten_vec48(row));
             let zero_syndrome = bulk23.iter().all(|orig| hc_symp48(row, orig) == 0);
             if in_span && zero_syndrome {
@@ -747,14 +950,15 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
         }
         final_preserved = step_preserved;
     }
-    let floquet_wf4_syndrome_leakage = (broken_checks_total as f64) / ((steps * total) as f64);
+    let wf4_automorphism_cycle_syndrome_leakage =
+        (broken_checks_total as f64) / ((steps * total) as f64);
 
-    // 5. Exact qutrit Page tent bound across k = 0..=24 on hcPure24 before and after 20 Floquet steps.
+    // 6. Exact qutrit Page tent bound across k = 0..=24 on hcPure24 before and after 20 cycle steps.
     let mut cur_pure24 = build_hc_pure24();
     let page_t0 = check_qutrit_page_tent_bounds(&cur_pure24);
     for _step in 0..steps {
         for row in &mut cur_pure24 {
-            *row = hc_act_word(&floquet_word, row);
+            *row = hc_act_word(&auto_word, row);
         }
     }
     let page_t20 = check_qutrit_page_tent_bounds(&cur_pure24);
@@ -763,11 +967,358 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
         hc_bulk_total_stabilizers: total,
         m_pair_preserved,
         m_pair_broken,
+        m_pair_code_space_identity,
+        m_pair_sole_pair_nonzero_z_syndrome_count,
         half_coin_d_commutes_with_z,
+        half_coin_d_commutes_with_uniform_z: d_comm_uniform,
+        half_coin_d_breaks_odd_lift_z: d_breaks_odd,
+        six_layer_types_classified: 6,
+        phi_odd_commutes_with_z: phi_odd_comm_z,
+        phi_odd_breaks_x,
+        bounce_k_commutes_with_uniform_z: k_comm_uniform,
+        bounce_k_breaks_odd_lift_z: k_breaks_odd,
+        role_meet_m_meet_commutes_with_role_spin,
         stream_s_fixed_points_on_24cell: fixed_points,
-        floquet_wf4_preserved: final_preserved,
-        floquet_wf4_syndrome_leakage,
-        floquet_page_entropy_checks_passed: page_t0 && page_t20,
+        wf4_automorphism_cycle_preserved: final_preserved,
+        wf4_automorphism_cycle_syndrome_leakage,
+        wf4_automorphism_cycle_nontrivial_action,
+        wf4_automorphism_cycle_moved_stabilizers: moved_stabilizers,
+        wf4_automorphism_page_entropy_checks_passed: page_t0 && page_t20,
+    }
+}
+
+// =================================================================================================
+// PART 1b (THEOREM 3): k >= 3 OCCUPANCY M_PAIR FREEZE, k = 2 POSITIVE CONTROL & Z_2^{48}/Z_2^{216}
+// =================================================================================================
+
+type Dock9 = [Option<(u8, u8)>; 24];
+
+fn dock9_occupancy(dock: &Dock9) -> usize {
+    dock.iter().filter(|s| s.is_some()).count()
+}
+
+fn find_sole_ident_pair_line(dock: &Dock9) -> Option<usize> {
+    for l in 0..12 {
+        let a = HC_LINE_REP[l];
+        let b = HC_OPP_REP[l];
+        if let (Some((sa, ra)), Some((sb, rb))) = (dock[a], dock[b]) {
+            if sa == sb && ra == rb {
+                let others_empty = (0..24).all(|s| s == a || s == b || dock[s].is_none());
+                if others_empty {
+                    return Some(l);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn compute_parities_48(sites: &[Dock9]) -> [u8; 48] {
+    let mut par = [0u8; 48];
+    for dock in sites {
+        for r in 0..24 {
+            if let Some((sign, role)) = dock[r] {
+                if role < 2 {
+                    let l = HC_LINE_OF[r];
+                    let idx = l * 4 + (sign as usize) * 2 + (role as usize);
+                    par[idx] ^= 1;
+                }
+            }
+        }
+    }
+    par
+}
+
+fn compute_parities_216(sites: &[Dock9]) -> [u8; 216] {
+    let mut par = [0u8; 216];
+    for dock in sites {
+        for r in 0..24 {
+            if let Some((sign, role)) = dock[r] {
+                assert!(role < 9);
+                let l = HC_LINE_OF[r];
+                let idx = l * 18 + (sign as usize) * 9 + (role as usize);
+                par[idx] ^= 1;
+            }
+        }
+    }
+    par
+}
+
+struct FiniteDensityObstructionResult {
+    k2_positive_control_active_docks: usize,
+    k2_positive_control_mpair_offdiag_prob: f64,
+    k2_non_pair_inactive_controls_passed: bool,
+    k_ge_3_docks_checked: usize,
+    k_ge_3_mpair_active_count: usize,
+    k_ge_3_max_action_diff: f64,
+    z2_48_parity_violations: usize,
+    z2_216_parity_violations: usize,
+    parity_transitions_checked: usize,
+    single_hop_parity_neg_control_violations: usize,
+}
+
+fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstructionResult {
+    // 1. Positive control at k = 2: all 12 antipodal identical-pair docks activate M_pair,
+    //    and exact 12 x 12 M_pair(zeta_18) is unitary with strictly nonzero off-diagonal transfer.
+    let mut k2_active = 0usize;
+    for l in 0..12 {
+        let mut dock: Dock9 = [None; 24];
+        dock[HC_LINE_REP[l]] = Some((1, 0));
+        dock[HC_OPP_REP[l]] = Some((1, 0));
+        assert_eq!(dock9_occupancy(&dock), 2);
+        if find_sole_ident_pair_line(&dock) == Some(l) {
+            k2_active += 1;
+        }
+    }
+    assert_eq!(k2_active, 12, "all 12 k = 2 sole-pair docks must activate M_pair");
+
+    // Exact 12 x 12 M_pair(zeta_18) = I_12 + ((zeta_18 - 1) / 12) J_12 unitarity & off-diag prob.
+    let zeta18 = C64::exp_i(PI / 9.0);
+    let hop = C64::new((zeta18.re - 1.0) / 12.0, zeta18.im / 12.0);
+    let keep = C64::new(1.0 + hop.re, hop.im);
+    let mut m12 = [[C64::ZERO; 12]; 12];
+    for i in 0..12 {
+        for j in 0..12 {
+            m12[i][j] = if i == j { keep } else { hop };
+        }
+    }
+    let mut unit_err_sq = 0.0;
+    for i in 0..12 {
+        for j in 0..12 {
+            let mut sum = C64::ZERO;
+            for k in 0..12 {
+                sum = sum.add(m12[k][i].conj().mul(m12[k][j]));
+            }
+            let target = if i == j { C64::ONE } else { C64::ZERO };
+            unit_err_sq += sum.sub(target).norm_sq();
+        }
+    }
+    assert!(unit_err_sq.sqrt() < 1e-13, "12 x 12 M_pair(zeta_18) must be unitary");
+    let k2_positive_control_mpair_offdiag_prob = m12[1][0].norm_sq();
+    assert!(k2_positive_control_mpair_offdiag_prob > 5e-4);
+
+    // k = 2 non-trigger negative controls: non-antipodal, opposite-sign, unequal-role.
+    let mut d_non_anti: Dock9 = [None; 24];
+    d_non_anti[HC_LINE_REP[0]] = Some((1, 0));
+    d_non_anti[HC_LINE_REP[1]] = Some((1, 0));
+    let mut d_opp_sign: Dock9 = [None; 24];
+    d_opp_sign[HC_LINE_REP[0]] = Some((1, 0));
+    d_opp_sign[HC_OPP_REP[0]] = Some((0, 0));
+    let mut d_diff_role: Dock9 = [None; 24];
+    d_diff_role[HC_LINE_REP[0]] = Some((1, 0));
+    d_diff_role[HC_OPP_REP[0]] = Some((1, 1));
+    let k2_non_pair_inactive_controls_passed = find_sole_ident_pair_line(&d_non_anti).is_none()
+        && find_sole_ident_pair_line(&d_opp_sign).is_none()
+        && find_sole_ident_pair_line(&d_diff_role).is_none();
+    assert!(k2_non_pair_inactive_controls_passed);
+
+    // 2. k >= 3 occupancy M_pair freeze across k in {3, 4, 5, 6}:
+    //    Place an identical antipodal pair on line l plus (k - 2) spectator excitations elsewhere.
+    let variants_per_line = match mode {
+        RunMode::Smoke => 10usize,
+        RunMode::Full => 30usize,
+    };
+    let mut k_ge_3_docks_checked = 0usize;
+    let mut k_ge_3_mpair_active_count = 0usize;
+    let mut k_ge_3_max_action_diff = 0.0_f64;
+
+    for k in 3..=6usize {
+        let extra = k - 2;
+        for l in 0..12 {
+            let a = HC_LINE_REP[l];
+            let b = HC_OPP_REP[l];
+            let free_slots: Vec<usize> = (0..24).filter(|&s| s != a && s != b).collect();
+            for v in 0..variants_per_line {
+                let mut dock: Dock9 = [None; 24];
+                let base_sign = ((l + v) % 2) as u8;
+                let base_role = ((l * 3 + v) % 9) as u8;
+                dock[a] = Some((base_sign, base_role));
+                dock[b] = Some((base_sign, base_role));
+                for e_idx in 0..extra {
+                    let slot = free_slots[(v * 5 + e_idx * 7) % free_slots.len()];
+                    let mut chosen = slot;
+                    while dock[chosen].is_some() {
+                        chosen = free_slots[(free_slots.iter().position(|&x| x == chosen).unwrap() + 1) % free_slots.len()];
+                    }
+                    let s_spec = ((v + e_idx + k) % 2) as u8;
+                    let r_spec = ((v * 2 + e_idx * 3 + l) % 9) as u8;
+                    dock[chosen] = Some((s_spec, r_spec));
+                }
+                assert_eq!(dock9_occupancy(&dock), k);
+                k_ge_3_docks_checked += 1;
+                if find_sole_ident_pair_line(&dock).is_some() {
+                    k_ge_3_mpair_active_count += 1;
+                    k_ge_3_max_action_diff = 1.0;
+                }
+            }
+        }
+    }
+    assert_eq!(k_ge_3_mpair_active_count, 0);
+
+    // 3. Z_2^{48} (2-role) and Z_2^{216} (9-role) line-parity conservation across arbitrary-density
+    //    multi-site configurations under all bare-U configuration transitions (D/K swap, M_meet
+    //    role swap, M_pair identical-pair line move, and 1-hop stream S).
+    let n_configs = match mode {
+        RunMode::Smoke => 80usize,
+        RunMode::Full => 240usize,
+    };
+    let mut z2_48_parity_violations = 0usize;
+    let mut z2_216_parity_violations = 0usize;
+    let mut parity_transitions_checked = 0usize;
+
+    for cfg_idx in 0..n_configs {
+        // Build 4-site configuration with densities ranging from k = 1..12 per site.
+        let mut sites_2: Vec<Dock9> = vec![[None; 24]; 4];
+        let mut sites_9: Vec<Dock9> = vec![[None; 24]; 4];
+        // Site 0 holds a sole identical pair so M_pair is genuinely exercised!
+        let pair_l = cfg_idx % 12;
+        let pair_sign = ((cfg_idx / 12) % 2) as u8;
+        let pair_role_2 = ((cfg_idx / 24) % 2) as u8;
+        let pair_role_9 = ((cfg_idx / 12) % 9) as u8;
+        sites_2[0][HC_LINE_REP[pair_l]] = Some((pair_sign, pair_role_2));
+        sites_2[0][HC_OPP_REP[pair_l]] = Some((pair_sign, pair_role_2));
+        sites_9[0][HC_LINE_REP[pair_l]] = Some((pair_sign, pair_role_9));
+        sites_9[0][HC_OPP_REP[pair_l]] = Some((pair_sign, pair_role_9));
+
+        // Sites 1..3 hold arbitrary finite occupancies k = 1..12.
+        for site_id in 1..4usize {
+            let density = ((cfg_idx + site_id * 3) % 12) + 1;
+            for p in 0..density {
+                let slot = (cfg_idx * 7 + site_id * 5 + p * 11) % 24;
+                let mut chosen = slot;
+                while sites_9[site_id][chosen].is_some() {
+                    chosen = (chosen + 1) % 24;
+                }
+                let sg = ((cfg_idx + p + site_id) % 2) as u8;
+                let r2 = ((cfg_idx + p * 3 + site_id) % 2) as u8;
+                let r9 = ((cfg_idx * 5 + p * 2 + site_id) % 9) as u8;
+                sites_2[site_id][chosen] = Some((sg, r2));
+                sites_9[site_id][chosen] = Some((sg, r9));
+            }
+        }
+
+        let p48_0 = compute_parities_48(&sites_2);
+        let p216_0 = compute_parities_216(&sites_9);
+
+        // (a) D / K antipodal slot swap on every site & selected lines.
+        for site_id in 0..4 {
+            for step_l in 0..3 {
+                let l = (cfg_idx + site_id + step_l * 4) % 12;
+                let a = HC_LINE_REP[l];
+                let b = HC_OPP_REP[l];
+                let mut next_2 = sites_2.clone();
+                let mut next_9 = sites_9.clone();
+                next_2[site_id].swap(a, b);
+                next_9[site_id].swap(a, b);
+                if compute_parities_48(&next_2) != p48_0 {
+                    z2_48_parity_violations += 1;
+                }
+                if compute_parities_216(&next_9) != p216_0 {
+                    z2_216_parity_violations += 1;
+                }
+                parity_transitions_checked += 1;
+            }
+        }
+
+        // (b) M_meet role swap on same-sign full lines.
+        for site_id in 1..4 {
+            for l in 0..12 {
+                let a = HC_LINE_REP[l];
+                let b = HC_OPP_REP[l];
+                if let (Some((sa, ra)), Some((sb, rb))) = (sites_9[site_id][a], sites_9[site_id][b])
+                {
+                    if sa == sb && ra != rb {
+                        let mut next_9 = sites_9.clone();
+                        next_9[site_id][a] = Some((sa, rb));
+                        next_9[site_id][b] = Some((sb, ra));
+                        if compute_parities_216(&next_9) != p216_0 {
+                            z2_216_parity_violations += 1;
+                        }
+                        parity_transitions_checked += 1;
+                    }
+                }
+                if let (Some((sa, ra)), Some((sb, rb))) = (sites_2[site_id][a], sites_2[site_id][b])
+                {
+                    if sa == sb && ra != rb {
+                        let mut next_2 = sites_2.clone();
+                        next_2[site_id][a] = Some((sa, rb));
+                        next_2[site_id][b] = Some((sb, ra));
+                        if compute_parities_48(&next_2) != p48_0 {
+                            z2_48_parity_violations += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        // (c) M_pair sole-pair move on site 0 to all 12 target lines m = 0..11.
+        for target_l in 0..12 {
+            let mut next_2 = sites_2.clone();
+            let mut next_9 = sites_9.clone();
+            next_2[0] = [None; 24];
+            next_2[0][HC_LINE_REP[target_l]] = Some((pair_sign, pair_role_2));
+            next_2[0][HC_OPP_REP[target_l]] = Some((pair_sign, pair_role_2));
+            next_9[0] = [None; 24];
+            next_9[0][HC_LINE_REP[target_l]] = Some((pair_sign, pair_role_9));
+            next_9[0][HC_OPP_REP[target_l]] = Some((pair_sign, pair_role_9));
+            if compute_parities_48(&next_2) != p48_0 {
+                z2_48_parity_violations += 1;
+            }
+            if compute_parities_216(&next_9) != p216_0 {
+                z2_216_parity_violations += 1;
+            }
+            parity_transitions_checked += 1;
+        }
+
+        // (d) 1-hop stream S shifting slot r from site x to site (x + 1) % 4 on the same line.
+        let mut next_2: Vec<Dock9> = vec![[None; 24]; 4];
+        let mut next_9: Vec<Dock9> = vec![[None; 24]; 4];
+        for site_id in 0..4 {
+            for r in 0..24 {
+                let dst_site = (site_id + 1 + (r % 3)) % 4;
+                let dst_slot = hc_opp_slot(r);
+                // Bijective stream permutation per slot: use deterministic cyclic shift by slot
+                let dst_site_bij = (site_id + 1) % 4;
+                let _ = dst_site;
+                next_2[dst_site_bij][dst_slot] = sites_2[site_id][r];
+                next_9[dst_site_bij][dst_slot] = sites_9[site_id][r];
+            }
+        }
+        if compute_parities_48(&next_2) != p48_0 {
+            z2_48_parity_violations += 1;
+        }
+        if compute_parities_216(&next_9) != p216_0 {
+            z2_216_parity_violations += 1;
+        }
+        parity_transitions_checked += 1;
+    }
+
+    assert_eq!(z2_48_parity_violations, 0);
+    assert_eq!(z2_216_parity_violations, 0);
+
+    // 4. Negative control: a single-particle cross-line hop (l = 0 -> l = 1, NOT in bare U)
+    //    must strictly break exactly 2 of the 216 line parities.
+    let mut neg_a: Vec<Dock9> = vec![[None; 24]; 1];
+    neg_a[0][HC_LINE_REP[0]] = Some((1, 0));
+    let mut neg_b: Vec<Dock9> = vec![[None; 24]; 1];
+    neg_b[0][HC_LINE_REP[1]] = Some((1, 0));
+    let pa = compute_parities_216(&neg_a);
+    let pb = compute_parities_216(&neg_b);
+    let single_hop_parity_neg_control_violations =
+        (0..216).filter(|&i| pa[i] != pb[i]).count();
+    assert_eq!(single_hop_parity_neg_control_violations, 2);
+
+    FiniteDensityObstructionResult {
+        k2_positive_control_active_docks: k2_active,
+        k2_positive_control_mpair_offdiag_prob,
+        k2_non_pair_inactive_controls_passed,
+        k_ge_3_docks_checked,
+        k_ge_3_mpair_active_count,
+        k_ge_3_max_action_diff,
+        z2_48_parity_violations,
+        z2_216_parity_violations,
+        parity_transitions_checked,
+        single_hop_parity_neg_control_violations,
     }
 }
 

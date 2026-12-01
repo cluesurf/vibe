@@ -14,9 +14,11 @@ use std::time::Instant;
 //   1. Laminarity & SSA Identity: exact reduced density matrices, von Neumann entropies,
 //      internal binding B_int, external exposure E_ext, exact mixed-state SSA identity residual,
 //      and B_int-only negative control across 4 multi-partite qubit/qutrit states.
-//   2. Petz Recovery & Quantum Markov Blanket: exact Hermitian matrix square root & pseudoinverse
-//      Petz channel R_{B->BE}(rho_{IB}), exact Uhlmann fidelity F(rho, sigma), Fawzi-Renner bound
-//      in nats, data processing inequalities, and direct I-E Bell non-Markov negative control.
+//   2. Petz Recovery & Quantum Markov Blanket: exact Hermitian matrix square root, bare t = 0
+//      Petz map, universal rotated Petz map (Junge et al. 2018) via deterministic quadrature of
+//      beta_0(t) = (pi/2)/(cosh(pi t) + 1), root Uhlmann fidelity F_root(rho, sigma), Fawzi-Renner
+//      bound F_root >= exp(-I_nats / 2) = 2^{-I_bits / 2}, data processing inequalities, direct
+//      I-E Bell non-Markov control, and non-commuting 3-qubit control separating rotated vs bare.
 //   3. Branch-Relative Quantum Darwinism: exact 5-qubit branch mixture rho(p) demonstrating exact
 //      orthogonal-block entropy additivity and unconditioned washout while branch margins stay > 0.
 //   4. Graded Anesthesia & Split-Brain Fission: exact 6-qubit depolarizing anesthesia decay and
@@ -24,8 +26,8 @@ use std::time::Instant;
 //   5. Hyperbolic {3,4,3,4} Cusp vs 3D Horosphere & [[24,1,8]]_3 QEC: exact Cartier-Foata cusp
 //      shells, 3D horosphere cubes, and exact GF(3) parity-check erasure cleaning on [[24,1,8]]_3.
 //   6. Bare-U Persistence & Dispersion: exact cyclotomic gates (D, M_meet, M_pair), Frobenius
-//      commutator identity, T-beat drift bound, DFS/code escape rates, 18/23 stabilizer breaking,
-//      and unitary 2-body bare-U dispersion on the 12-line {3,4,3,4} star.
+//      commutator identity, T-beat drift bound, DFS/code escape rates, 18/23 M_pair global
+//      stabilizer breaking, and unitary 2-body bare-U dispersion on the 12-line {3,4,3,4} star.
 //
 // Pure Rust standard library (zero external crates, zero PRNG, strictly deterministic).
 // CLI: --mode smoke|full [--out <path>] [--threads <n>]
@@ -437,16 +439,33 @@ fn cmat_frob_norm_sq(a: &[C64]) -> f64 {
     a.iter().map(|z| z.norm_sq()).sum()
 }
 
-fn cmat_hermitian_func<F: Fn(f64) -> f64>(n: usize, h: &[C64], f: F) -> Vec<C64> {
-    let (evals, v) = jacobi_hermitian_eigen(n, h);
+fn cmat_sym_herm(n: usize, a: &[C64]) -> Vec<C64> {
+    let mut out = vec![C64::ZERO; n * n];
+    for i in 0..n {
+        out[i * n + i] = C64::new(a[i * n + i].re, 0.0);
+        for j in (i + 1)..n {
+            let avg = a[i * n + j].add(a[j * n + i].conj()).scale(0.5);
+            out[i * n + j] = avg;
+            out[j * n + i] = avg.conj();
+        }
+    }
+    out
+}
+
+fn cmat_hermitian_complex_func_from_eigs<F: Fn(f64) -> C64>(
+    n: usize,
+    evals: &[f64],
+    v: &[C64],
+    f: F,
+) -> Vec<C64> {
     let mut out = vec![C64::ZERO; n * n];
     for k in 0..n {
         let fk = f(evals[k]);
-        if fk == 0.0 {
+        if fk.norm_sq() == 0.0 {
             continue;
         }
         for i in 0..n {
-            let vik = v[i * n + k].scale(fk);
+            let vik = v[i * n + k].mul(fk);
             for j in 0..n {
                 out[i * n + j] = out[i * n + j].add(vik.mul(v[j * n + k].conj()));
             }
@@ -455,12 +474,13 @@ fn cmat_hermitian_func<F: Fn(f64) -> f64>(n: usize, h: &[C64], f: F) -> Vec<C64>
     out
 }
 
-fn cmat_sqrt_psd(n: usize, rho: &[C64]) -> Vec<C64> {
-    cmat_hermitian_func(n, rho, |lam| if lam > 0.0 { lam.sqrt() } else { 0.0 })
+fn cmat_hermitian_func<F: Fn(f64) -> f64>(n: usize, h: &[C64], f: F) -> Vec<C64> {
+    let (evals, v) = jacobi_hermitian_eigen(n, h);
+    cmat_hermitian_complex_func_from_eigs(n, &evals, &v, |lam| C64::new(f(lam), 0.0))
 }
 
-fn cmat_inv_sqrt_psd(n: usize, rho: &[C64], tol: f64) -> Vec<C64> {
-    cmat_hermitian_func(n, rho, |lam| if lam > tol { 1.0 / lam.sqrt() } else { 0.0 })
+fn cmat_sqrt_psd(n: usize, rho: &[C64]) -> Vec<C64> {
+    cmat_hermitian_func(n, rho, |lam| if lam > 0.0 { lam.sqrt() } else { 0.0 })
 }
 
 fn von_neumann_entropy_nats_from_eigs(eigs: &[f64]) -> f64 {
@@ -498,15 +518,22 @@ fn binary_entropy_bits(p: f64) -> f64 {
     h.max(0.0)
 }
 
-/// Exact Uhlmann root fidelity F(rho, sigma) = Tr(sqrt(sqrt(rho) sigma sqrt(rho))).
+/// Exact Uhlmann root fidelity F_root(rho, sigma) = Tr(sqrt(sqrt(rho) sigma sqrt(rho))).
+/// Asserts raw <= 1 + 1e-12 before clamping floating-point roundoff to [0, 1].
 fn uhlmann_fidelity(n: usize, rho: &[C64], sigma: &[C64]) -> f64 {
     let sr = cmat_sqrt_psd(n, rho);
     let tmp = cmat_mul(n, &sr, sigma);
-    let inner = cmat_mul(n, &tmp, &sr);
+    let inner = cmat_sym_herm(n, &cmat_mul(n, &tmp, &sr));
     let (eigs, _) = jacobi_hermitian_eigen(n, &inner);
-    eigs.iter()
+    let raw: f64 = eigs
+        .iter()
         .map(|&lam| if lam > 0.0 { lam.sqrt() } else { 0.0 })
-        .sum()
+        .sum();
+    assert!(
+        raw <= 1.0 + 1e-12,
+        "uhlmann_fidelity exceeded 1 + 1e-12: raw={raw}"
+    );
+    raw.clamp(0.0, 1.0)
 }
 
 /// Compute mixed-radix strides (site 0 is most significant).
@@ -693,38 +720,61 @@ fn mixed_state_entropy_table_bits(dims: &[usize], rho: &[C64]) -> Vec<f64> {
     ent
 }
 
-/// Exact Petz recovery map R_{B->BE}(rho_{IB}) on tripartite Hilbert space H_I x H_B x H_E:
-///   R_{B->BE}(X) = (I_I x rho_{BE}^{1/2}) [ ((I_I x rho_B^{-1/2}) X (I_I x rho_B^{-1/2})) x I_E ] (I_I x rho_{BE}^{1/2})
-fn petz_recover_tripartite(
+/// Rotated Petz recovery map at modular parameter t on tripartite space H_I x H_B x H_E:
+///   R^{[t]}_{B->BE}(X) = (I_I x rho_{BE}^{(1+it)/2})
+///     [ ((I_I x rho_B^{-(1+it)/2}) X (I_I x rho_B^{-(1-it)/2})) x I_E ]
+///     (I_I x rho_{BE}^{(1-it)/2})
+/// At t = 0 this reduces identically to the bare Petz recovery map.
+fn petz_recover_tripartite_at_t(
     d_i: usize,
     d_b: usize,
     d_e: usize,
     rho_ib: &[C64],
-    rho_be: &[C64],
-    rho_b: &[C64],
+    evals_be: &[f64],
+    vecs_be: &[C64],
+    evals_b: &[f64],
+    vecs_b: &[C64],
+    t: f64,
 ) -> Vec<C64> {
     let d_ib = d_i * d_b;
     let d_be = d_b * d_e;
     let d_all = d_i * d_b * d_e;
 
-    let inv_sqrt_b = cmat_inv_sqrt_psd(d_b, rho_b, 1e-12);
-    let sqrt_be = cmat_sqrt_psd(d_be, rho_be);
+    let pow_inv_b = cmat_hermitian_complex_func_from_eigs(d_b, evals_b, vecs_b, |lam| {
+        if lam > 1e-12 {
+            let mag = 1.0 / lam.sqrt();
+            let theta = 0.5 * t * lam.ln();
+            C64::new(mag * theta.cos(), -mag * theta.sin())
+        } else {
+            C64::ZERO
+        }
+    });
+    let pow_be = cmat_hermitian_complex_func_from_eigs(d_be, evals_be, vecs_be, |lam| {
+        if lam > 1e-15 {
+            let mag = lam.sqrt();
+            let theta = 0.5 * t * lam.ln();
+            C64::new(mag * theta.cos(), mag * theta.sin())
+        } else {
+            C64::ZERO
+        }
+    });
 
-    // Step 1: M = (I_I x rho_B^{-1/2}) rho_{IB} (I_I x rho_B^{-1/2})
+    // Step 1: M_t = (I_I x rho_B^{-(1+it)/2}) rho_{IB} (I_I x rho_B^{-(1-it)/2})
     let mut op_ib = vec![C64::ZERO; d_ib * d_ib];
     for i in 0..d_i {
         for b1 in 0..d_b {
             for b2 in 0..d_b {
                 let row = i * d_b + b1;
                 let col = i * d_b + b2;
-                op_ib[row * d_ib + col] = inv_sqrt_b[b1 * d_b + b2];
+                op_ib[row * d_ib + col] = pow_inv_b[b1 * d_b + b2];
             }
         }
     }
+    let op_ib_dag = cmat_dagger(d_ib, &op_ib);
     let tmp_ib = cmat_mul(d_ib, &op_ib, rho_ib);
-    let m_ib = cmat_mul(d_ib, &tmp_ib, &op_ib);
+    let m_ib = cmat_mul(d_ib, &tmp_ib, &op_ib_dag);
 
-    // Step 2: T = M x I_E on H_I x H_B x H_E
+    // Step 2: T_t = M_t x I_E on H_I x H_B x H_E
     let mut t_all = vec![C64::ZERO; d_all * d_all];
     for i1 in 0..d_i {
         for b1 in 0..d_b {
@@ -746,19 +796,86 @@ fn petz_recover_tripartite(
         }
     }
 
-    // Step 3: sigma = (I_I x rho_{BE}^{1/2}) T (I_I x rho_{BE}^{1/2})
+    // Step 3: sigma_t = (I_I x rho_{BE}^{(1+it)/2}) T_t (I_I x rho_{BE}^{(1-it)/2})
     let mut op_be = vec![C64::ZERO; d_all * d_all];
     for i in 0..d_i {
         for be1 in 0..d_be {
             for be2 in 0..d_be {
                 let r = i * d_be + be1;
                 let c = i * d_be + be2;
-                op_be[r * d_all + c] = sqrt_be[be1 * d_be + be2];
+                op_be[r * d_all + c] = pow_be[be1 * d_be + be2];
             }
         }
     }
+    let op_be_dag = cmat_dagger(d_all, &op_be);
     let tmp_all = cmat_mul(d_all, &op_be, &t_all);
-    cmat_mul(d_all, &tmp_all, &op_be)
+    cmat_sym_herm(d_all, &cmat_mul(d_all, &tmp_all, &op_be_dag))
+}
+
+/// Exact bare t = 0 Petz recovery map R_{B->BE}(rho_{IB}) on tripartite space H_I x H_B x H_E.
+fn petz_recover_tripartite(
+    d_i: usize,
+    d_b: usize,
+    d_e: usize,
+    rho_ib: &[C64],
+    rho_be: &[C64],
+    rho_b: &[C64],
+) -> Vec<C64> {
+    let (evals_be, vecs_be) = jacobi_hermitian_eigen(d_b * d_e, rho_be);
+    let (evals_b, vecs_b) = jacobi_hermitian_eigen(d_b, rho_b);
+    petz_recover_tripartite_at_t(d_i, d_b, d_e, rho_ib, &evals_be, &vecs_be, &evals_b, &vecs_b, 0.0)
+}
+
+/// Universal rotated Petz recovery map (Junge-Renner-Sutter-Wilde-Winter 2018):
+///   R_rot(X) = integral_{-inf}^{inf} dt beta_0(t) R^{[t]}(X),
+///   beta_0(t) = (pi / 2) / (cosh(pi t) + 1),
+/// integrated deterministically on [-10, 10] with N = 128 midpoint nodes (h = 5/32).
+/// Returns (sigma_rot, trace_err) after verifying CPTP trace preservation to < 1e-11.
+fn petz_recover_tripartite_rotated(
+    d_i: usize,
+    d_b: usize,
+    d_e: usize,
+    rho_ib: &[C64],
+    rho_be: &[C64],
+    rho_b: &[C64],
+) -> (Vec<C64>, f64) {
+    let d_all = d_i * d_b * d_e;
+    let (evals_be, vecs_be) = jacobi_hermitian_eigen(d_b * d_e, rho_be);
+    let (evals_b, vecs_b) = jacobi_hermitian_eigen(d_b, rho_b);
+
+    let half_span = 10.0f64;
+    let n_nodes = 128usize;
+    let h = (2.0 * half_span) / (n_nodes as f64);
+
+    let mut acc = vec![C64::ZERO; d_all * d_all];
+    let mut weight_sum = 0.0f64;
+    for k in 0..n_nodes {
+        let t = -half_span + ((k as f64) + 0.5) * h;
+        let beta0 = (0.5 * PI) / ((PI * t).cosh() + 1.0);
+        let w = h * beta0;
+        weight_sum += w;
+        let sig_t = petz_recover_tripartite_at_t(
+            d_i, d_b, d_e, rho_ib, &evals_be, &vecs_be, &evals_b, &vecs_b, t,
+        );
+        for idx in 0..(d_all * d_all) {
+            acc[idx] = acc[idx].add(sig_t[idx].scale(w));
+        }
+    }
+    assert!(
+        (weight_sum - 1.0).abs() < 1e-12,
+        "rotated Petz quadrature weight sum error: {}",
+        (weight_sum - 1.0).abs()
+    );
+    let sigma_rot = cmat_sym_herm(d_all, &acc);
+    let tr = cmat_trace(d_all, &sigma_rot);
+    let trace_err = (tr.re - 1.0).abs().max(tr.im.abs());
+    assert!(
+        trace_err < 1e-11,
+        "rotated Petz trace preservation failed: Tr=({}, {}), err={trace_err}",
+        tr.re,
+        tr.im
+    );
+    (sigma_rot, trace_err)
 }
 
 /// Apply 2-qubit Pauli rotation exp(-i theta (P_a x P_b)) where P_a, P_b in {'X', 'Z'} to pure state.
@@ -916,11 +1033,11 @@ fn analyze_laminarity_case(
     ent: &[f64],
 ) -> LaminarityCase {
     let full_mask = (1usize << n_sites) - 1;
-    let total_subsets_checked = full_mask - 1; // all 2^n - 2 nontrivial proper subsets
+    let total_subsets_checked = full_mask; // all 2^n - 1 nonempty subsets (including A = V)
     let mut auto_masks: Vec<usize> = Vec::new();
     let mut b_int_only_masks: Vec<usize> = Vec::new();
 
-    for mask in 1..full_mask {
+    for mask in 1..=full_mask {
         if mask.count_ones() < 2 {
             continue;
         }
@@ -1045,7 +1162,7 @@ fn outer_product(psi: &[C64]) -> Vec<C64> {
 fn run_benchmark_1_laminarity() -> Benchmark1Result {
     let mut cases = Vec::new();
 
-    // Case 1: two_autonomous_clusters_6q — two 3-qubit GHZ clusters weakly coupled (theta = 0.08).
+    // Case 1: two_autonomous_clusters_6q: two 3-qubit GHZ clusters weakly coupled (theta = 0.08).
     {
         let ghz3 = build_ghz_state(3);
         let psi0 = tensor_state(&ghz3, &ghz3);
@@ -1060,7 +1177,7 @@ fn run_benchmark_1_laminarity() -> Benchmark1Result {
         ));
     }
 
-    // Case 2: nested_hierarchy_6q — Bell pairs {0,1}, {2,3}, {4,5}; {0,1} & {2,3} coupled by
+    // Case 2: nested_hierarchy_6q: Bell pairs {0,1}, {2,3}, {4,5}; {0,1} & {2,3} coupled by
     // theta_12 = 0.25 to form autonomous macro {0,1,2,3}, weakly coupled to {4,5} by theta_34 = 0.05.
     {
         let bell = build_ghz_state(2);
@@ -1072,7 +1189,7 @@ fn run_benchmark_1_laminarity() -> Benchmark1Result {
         cases.push(analyze_laminarity_case("nested_hierarchy_6q", 6, 2, &ent));
     }
 
-    // Case 3: ghz_4_qutrit_irreducible — (|0000> + |1111> + |2222>) / sqrt(3), d = 81.
+    // Case 3: ghz_4_qutrit_irreducible: (|0000> + |1111> + |2222>) / sqrt(3), d = 81.
     {
         let dims = [3usize; 4];
         let mut psi = vec![C64::ZERO; 81];
@@ -1090,7 +1207,7 @@ fn run_benchmark_1_laminarity() -> Benchmark1Result {
         ));
     }
 
-    // Case 4: mixed_thermal_entangled_5q — full-rank deterministic convex mixture of entangled
+    // Case 4: mixed_thermal_entangled_5q: full-rank deterministic convex mixture of entangled
     // 5-qubit states (d = 32), genuinely exercising mixed-state SSA with S(V) > 0.
     {
         let bell = build_ghz_state(2);
@@ -1145,22 +1262,38 @@ struct PetzSweepPoint {
     qcmi_bits: f64,
     e_ext_bits: f64,
     petz_fidelity: f64,
+    rotated_petz_fidelity: f64,
     fawzi_renner_rhs: f64,
     fawzi_renner_margin: f64,
+    bare_petz_margin: f64,
+    rotated_trace_err: f64,
     data_processing_ok: bool,
 }
 
 struct NonMarkovControl {
     qcmi_bits: f64,
     petz_fidelity: f64,
+    rotated_petz_fidelity: f64,
     fawzi_renner_rhs: f64,
+    rotated_trace_err: f64,
     bound_holds: bool,
     recovery_fails_as_expected: bool,
+}
+
+struct NonCommutingControl {
+    qcmi_bits: f64,
+    petz_fidelity: f64,
+    rotated_petz_fidelity: f64,
+    fawzi_renner_rhs: f64,
+    map_diff_frob: f64,
+    rotated_trace_err: f64,
+    bound_holds: bool,
 }
 
 struct Benchmark2Result {
     sweep: Vec<PetzSweepPoint>,
     non_markov_control: NonMarkovControl,
+    non_commuting_control: NonCommutingControl,
 }
 
 fn tensor_density(da: usize, a: &[C64], db: usize, b: &[C64]) -> Vec<C64> {
@@ -1251,36 +1384,49 @@ fn run_benchmark_2_petz_qmb() -> Benchmark2Result {
         let e_ext_bits = e_ext_nats / LN_2;
         let i_i_e_nats = (s_i_nats + s_e_nats - s_ie_nats).max(0.0);
 
-        // Exact Petz recovery map R_{B->BE}(rho_{IB}) on H_I(2) x H_B(4) x H_E(2).
+        // Exact bare t = 0 Petz map and universal rotated Petz map (JRSWW 2018) on H_I(2) x H_B(4) x H_E(2).
         let sigma = petz_recover_tripartite(2, 4, 2, &rho_ib, &rho_be, &rho_b);
+        let (sigma_rot, rotated_trace_err) =
+            petz_recover_tripartite_rotated(2, 4, 2, &rho_ib, &rho_be, &rho_b);
         let petz_fidelity = uhlmann_fidelity(16, &rho, &sigma);
+        let rotated_petz_fidelity = uhlmann_fidelity(16, &rho, &sigma_rot);
         let fawzi_renner_rhs = (-0.5 * qcmi_nats).exp();
-        let fawzi_renner_margin = petz_fidelity - fawzi_renner_rhs;
+        let fawzi_renner_margin = rotated_petz_fidelity - fawzi_renner_rhs;
+        let bare_petz_margin = petz_fidelity - fawzi_renner_rhs;
 
-        // Verify four exact data processing / SSA inequalities:
+        // Verify four exact data processing / SSA inequalities (for both bare and rotated maps):
         // (1) SSA: I(I:E|B) >= 0
         // (2) Chain-rule screening DPI: I(I:E|B) <= E_ext(I) = I(I:BE)
         // (3) Partial-trace DPI: I(I:E)_rho <= I(I:BE)_rho
-        // (4) Recovery channel DPI: I(I:BE)_sigma <= I(I:B)_rho
+        // (4) Recovery channel DPI: I(I:BE)_sigma <= I(I:B)_rho (and same for sigma_rot)
         let i_i_b_rho = s_i_nats + s_b_nats - s_ib_nats;
         let (_, sig_i) = partial_trace_density(&dims, &sigma, &[0]);
         let (_, sig_be) = partial_trace_density(&dims, &sigma, &[1, 2, 3]);
         let i_i_be_sig = von_neumann_entropy_nats(2, &sig_i)
             + von_neumann_entropy_nats(8, &sig_be)
             - von_neumann_entropy_nats(16, &sigma);
+        let (_, srot_i) = partial_trace_density(&dims, &sigma_rot, &[0]);
+        let (_, srot_be) = partial_trace_density(&dims, &sigma_rot, &[1, 2, 3]);
+        let i_i_be_srot = von_neumann_entropy_nats(2, &srot_i)
+            + von_neumann_entropy_nats(8, &srot_be)
+            - von_neumann_entropy_nats(16, &sigma_rot);
 
         let data_processing_ok = (s_ib_nats + s_be_nats - s_b_nats - s_ibe_nats >= -1e-12)
             && (qcmi_nats <= e_ext_nats + 1e-12)
             && (i_i_e_nats <= e_ext_nats + 1e-12)
-            && (i_i_be_sig <= i_i_b_rho + 1e-12);
+            && (i_i_be_sig <= i_i_b_rho + 1e-12)
+            && (i_i_be_srot <= i_i_b_rho + 1e-12);
 
         sweep.push(PetzSweepPoint {
             eps,
             qcmi_bits,
             e_ext_bits,
             petz_fidelity,
+            rotated_petz_fidelity,
             fawzi_renner_rhs,
             fawzi_renner_margin,
+            bare_petz_margin,
+            rotated_trace_err,
             data_processing_ok,
         });
     }
@@ -1302,20 +1448,90 @@ fn run_benchmark_2_petz_qmb() -> Benchmark2Result {
         - von_neumann_entropy_nats(8, &rho_ctrl);
     let c_qcmi_bits = c_qcmi_nats / LN_2;
     let sig_ctrl = petz_recover_tripartite(2, 2, 2, &c_ib, &c_be, &c_b);
+    let (sig_ctrl_rot, c_rot_tr_err) =
+        petz_recover_tripartite_rotated(2, 2, 2, &c_ib, &c_be, &c_b);
     let c_fid = uhlmann_fidelity(8, &rho_ctrl, &sig_ctrl);
+    let c_rot_fid = uhlmann_fidelity(8, &rho_ctrl, &sig_ctrl_rot);
     let c_rhs = (-0.5 * c_qcmi_nats).exp();
 
     let non_markov_control = NonMarkovControl {
         qcmi_bits: c_qcmi_bits,
         petz_fidelity: c_fid,
+        rotated_petz_fidelity: c_rot_fid,
         fawzi_renner_rhs: c_rhs,
-        bound_holds: c_fid + 1e-12 >= c_rhs,
-        recovery_fails_as_expected: c_fid < 0.75,
+        rotated_trace_err: c_rot_tr_err,
+        bound_holds: c_fid + 1e-12 >= c_rhs && c_rot_fid + 1e-12 >= c_rhs,
+        recovery_fails_as_expected: c_fid < 0.75 && c_rot_fid < 0.75,
+    };
+
+    // Non-commuting 3-qubit control where the universal rotated Petz map genuinely differs from
+    // the bare t = 0 Petz map: rho_nc = 0.68 |psi_1><psi_1| + 0.28 |psi_2><psi_2| + 0.04 (I_8 / 8)
+    // on (I, B, E) with idx3(i, b, e) = (i << 2) | (b << 1) | e.
+    let idx3 = |i: usize, b: usize, e: usize| -> usize { (i << 2) | (b << 1) | e };
+    let normalize_ket = |ket: &mut [C64]| {
+        let norm = ket.iter().map(|z| z.norm_sq()).sum::<f64>().sqrt();
+        for z in ket.iter_mut() {
+            *z = z.scale(1.0 / norm);
+        }
+    };
+    let mut nc_p1 = vec![C64::ZERO; 8];
+    nc_p1[idx3(0, 0, 0)] = C64::new(0.7, 0.0);
+    nc_p1[idx3(0, 1, 1)] = C64::new(0.35, 0.25);
+    nc_p1[idx3(1, 0, 1)] = C64::new(0.2, -0.4);
+    nc_p1[idx3(1, 1, 0)] = C64::new(0.1, 0.3);
+    normalize_ket(&mut nc_p1);
+
+    let mut nc_p2 = vec![C64::ZERO; 8];
+    nc_p2[idx3(0, 0, 1)] = C64::new(0.5, 0.2);
+    nc_p2[idx3(0, 1, 0)] = C64::new(0.4, -0.3);
+    nc_p2[idx3(1, 0, 0)] = C64::new(0.25, 0.45);
+    nc_p2[idx3(1, 1, 1)] = C64::new(0.3, -0.15);
+    normalize_ket(&mut nc_p2);
+
+    let nc_r1 = outer_product(&nc_p1);
+    let nc_r2 = outer_product(&nc_p2);
+    let mut rho_nc = vec![C64::ZERO; 64];
+    for r in 0..8 {
+        for c in 0..8 {
+            let mut val = nc_r1[r * 8 + c].scale(0.68).add(nc_r2[r * 8 + c].scale(0.28));
+            if r == c {
+                val = val.add(C64::new(0.04 / 8.0, 0.0));
+            }
+            rho_nc[r * 8 + c] = val;
+        }
+    }
+
+    let (_, nc_ib) = partial_trace_density(&dims3, &rho_nc, &[0, 1]);
+    let (_, nc_be) = partial_trace_density(&dims3, &rho_nc, &[1, 2]);
+    let (_, nc_b) = partial_trace_density(&dims3, &rho_nc, &[1]);
+
+    let nc_qcmi_nats = (von_neumann_entropy_nats(4, &nc_ib) + von_neumann_entropy_nats(4, &nc_be)
+        - von_neumann_entropy_nats(2, &nc_b)
+        - von_neumann_entropy_nats(8, &rho_nc))
+    .max(0.0);
+    let nc_qcmi_bits = nc_qcmi_nats / LN_2;
+    let nc_sig_bare = petz_recover_tripartite(2, 2, 2, &nc_ib, &nc_be, &nc_b);
+    let (nc_sig_rot, nc_rot_tr_err) =
+        petz_recover_tripartite_rotated(2, 2, 2, &nc_ib, &nc_be, &nc_b);
+    let nc_bare_fid = uhlmann_fidelity(8, &rho_nc, &nc_sig_bare);
+    let nc_rot_fid = uhlmann_fidelity(8, &rho_nc, &nc_sig_rot);
+    let nc_rhs = (-0.5 * nc_qcmi_nats).exp();
+    let nc_diff_frob = cmat_frob_norm_sq(&cmat_sub(8, &nc_sig_rot, &nc_sig_bare)).sqrt();
+
+    let non_commuting_control = NonCommutingControl {
+        qcmi_bits: nc_qcmi_bits,
+        petz_fidelity: nc_bare_fid,
+        rotated_petz_fidelity: nc_rot_fid,
+        fawzi_renner_rhs: nc_rhs,
+        map_diff_frob: nc_diff_frob,
+        rotated_trace_err: nc_rot_tr_err,
+        bound_holds: nc_rot_fid + 1e-11 >= nc_rhs,
     };
 
     Benchmark2Result {
         sweep,
         non_markov_control,
+        non_commuting_control,
     }
 }
 
@@ -1449,7 +1665,10 @@ struct Benchmark4Result {
     anesthesia_monotone_nonincreasing: bool,
     split_brain_sweep: Vec<SplitBrainPoint>,
     regimes_observed: Vec<String>,
+    /// Left-hemisphere autonomous margin jump (in bits) from intact callosum to full callosotomy.
     fission_micro_gain: f64,
+    /// Left-hemisphere capacity-normalized graded unity jump (in [0, 1]) upon callosotomy.
+    fission_unity_gain: f64,
 }
 
 fn real_density_entropy_bits(n: usize, rho_real: &[f64]) -> f64 {
@@ -1640,6 +1859,8 @@ fn run_benchmark_4_graded_split_brain() -> Benchmark4Result {
 
     let fission_micro_gain =
         split_brain_sweep.last().unwrap().m_micro_left - split_brain_sweep[0].m_micro_left;
+    let fission_unity_gain =
+        split_brain_sweep.last().unwrap().u_micro_left - split_brain_sweep[0].u_micro_left;
 
     Benchmark4Result {
         anesthesia_sweep,
@@ -1647,6 +1868,7 @@ fn run_benchmark_4_graded_split_brain() -> Benchmark4Result {
         split_brain_sweep,
         regimes_observed,
         fission_micro_gain,
+        fission_unity_gain,
     }
 }
 
@@ -2022,7 +2244,7 @@ struct Benchmark6Result {
     t_beat_drift_sweep: Vec<TBeatDriftPoint>,
     m_meet_dfs_escape_rate: f64,
     m_pair_code_escape_rate: f64,
-    full_bare_u_syndrome_broken_of_23: usize,
+    m_pair_syndrome_broken_of_23: usize,
     bare_u_passive_dispersion_cohesion: Vec<DispersionPoint>,
     passive_dispersion_decays: bool,
 }
@@ -2125,8 +2347,13 @@ fn check_commutant_identity(n: usize, u: &[C64], p: &[C64]) -> (f64, f64) {
     ((lhs - rhs).abs(), escape.max(0.0))
 }
 
-/// Exact diagonal antipodal-pair M_pair commutation criterion from Vibe.NonlinearReggeEvaporation:
-/// pure Z (v_X == 0 on all 24 sites) and constant antipodal-line Z-sum across all 12 lines.
+/// Exact global operator-commutation criterion for antipodal-pair M_pair on [[24, 1, 8]]_3
+/// stabilizers (matching Vibe.NonlinearReggeEvaporation): pure Z (v_X == 0 on all 24 sites) and
+/// constant antipodal-line Z-sum across all 12 lines. Exactly 5/23 stabilizers commute globally
+/// with M_pair and 18/23 fail globally on excited pair sectors; on the s = 0 code subspace itself,
+/// isolated M_pair acts as the exact identity (m_pair_code_escape_rate = 0.0) because every
+/// identical-tone sole-pair dock carries nonzero Z^{otimes 24} charge syndrome. Under the full
+/// 8-layer bare U, the line coin D and stream S additionally break the remaining odd-lift Z checks.
 fn nre_bare_mpair_preserves(v: &Vec48F3) -> bool {
     let pure_z = (0..24).all(|r| v[r] % 3 == 0);
     if !pure_z {
@@ -2338,8 +2565,11 @@ fn run_benchmark_6_bare_u_persistence() -> Benchmark6Result {
     }
     let m_pair_code_escape_rate = esc_code / 3.0;
 
-    // 5. Count broken stabilizers of [[24, 1, 8]]_3 under the encoded bare M_pair criterion.
-    let full_bare_u_syndrome_broken_of_23 = h
+    // 5. Count [[24, 1, 8]]_3 stabilizers that fail global operator commutation with M_pair
+    //    (18/23 fail on excited pair sectors; on the s = 0 code subspace isolated M_pair is the
+    //    exact identity above, while full 8-layer bare U additionally breaks the remaining Z
+    //    stabilizers via coin D and stream S).
+    let m_pair_syndrome_broken_of_23 = h
         .iter()
         .filter(|row| !nre_bare_mpair_preserves(row))
         .count();
@@ -2358,7 +2588,7 @@ fn run_benchmark_6_bare_u_persistence() -> Benchmark6Result {
         t_beat_drift_sweep,
         m_meet_dfs_escape_rate,
         m_pair_code_escape_rate,
-        full_bare_u_syndrome_broken_of_23,
+        m_pair_syndrome_broken_of_23,
         bare_u_passive_dispersion_cohesion,
         passive_dispersion_decays,
     }
@@ -2490,12 +2720,24 @@ fn serialize_json(
             fmt_f64(pt.petz_fidelity)
         ));
         j.push_str(&format!(
+            "        \"rotated_petz_fidelity\": {},\n",
+            fmt_f64(pt.rotated_petz_fidelity)
+        ));
+        j.push_str(&format!(
             "        \"fawzi_renner_rhs\": {},\n",
             fmt_f64(pt.fawzi_renner_rhs)
         ));
         j.push_str(&format!(
             "        \"fawzi_renner_margin\": {},\n",
             fmt_f64(pt.fawzi_renner_margin)
+        ));
+        j.push_str(&format!(
+            "        \"bare_petz_margin\": {},\n",
+            fmt_f64(pt.bare_petz_margin)
+        ));
+        j.push_str(&format!(
+            "        \"rotated_trace_err\": {},\n",
+            fmt_f64(pt.rotated_trace_err)
         ));
         j.push_str(&format!(
             "        \"data_processing_ok\": {}\n",
@@ -2519,14 +2761,50 @@ fn serialize_json(
         fmt_f64(ctrl.petz_fidelity)
     ));
     j.push_str(&format!(
+        "      \"rotated_petz_fidelity\": {},\n",
+        fmt_f64(ctrl.rotated_petz_fidelity)
+    ));
+    j.push_str(&format!(
         "      \"fawzi_renner_rhs\": {},\n",
         fmt_f64(ctrl.fawzi_renner_rhs)
+    ));
+    j.push_str(&format!(
+        "      \"rotated_trace_err\": {},\n",
+        fmt_f64(ctrl.rotated_trace_err)
     ));
     j.push_str(&format!("      \"bound_holds\": {},\n", ctrl.bound_holds));
     j.push_str(&format!(
         "      \"recovery_fails_as_expected\": {}\n",
         ctrl.recovery_fails_as_expected
     ));
+    j.push_str("    },\n");
+    let nc = &b2.non_commuting_control;
+    j.push_str("    \"non_commuting_control\": {\n");
+    j.push_str(&format!(
+        "      \"qcmi_bits\": {},\n",
+        fmt_f64(nc.qcmi_bits)
+    ));
+    j.push_str(&format!(
+        "      \"petz_fidelity\": {},\n",
+        fmt_f64(nc.petz_fidelity)
+    ));
+    j.push_str(&format!(
+        "      \"rotated_petz_fidelity\": {},\n",
+        fmt_f64(nc.rotated_petz_fidelity)
+    ));
+    j.push_str(&format!(
+        "      \"fawzi_renner_rhs\": {},\n",
+        fmt_f64(nc.fawzi_renner_rhs)
+    ));
+    j.push_str(&format!(
+        "      \"map_diff_frob\": {},\n",
+        fmt_f64(nc.map_diff_frob)
+    ));
+    j.push_str(&format!(
+        "      \"rotated_trace_err\": {},\n",
+        fmt_f64(nc.rotated_trace_err)
+    ));
+    j.push_str(&format!("      \"bound_holds\": {}\n", nc.bound_holds));
     j.push_str("    }\n");
     j.push_str("  },\n");
 
@@ -2626,8 +2904,12 @@ fn serialize_json(
         reg_strs.join(", ")
     ));
     j.push_str(&format!(
-        "    \"fission_micro_gain\": {}\n",
+        "    \"fission_micro_gain\": {},\n",
         fmt_f64(b4.fission_micro_gain)
+    ));
+    j.push_str(&format!(
+        "    \"fission_unity_gain\": {}\n",
+        fmt_f64(b4.fission_unity_gain)
     ));
     j.push_str("  },\n");
 
@@ -2719,8 +3001,8 @@ fn serialize_json(
         fmt_f64(b6.m_pair_code_escape_rate)
     ));
     j.push_str(&format!(
-        "    \"full_bare_u_syndrome_broken_of_23\": {},\n",
-        b6.full_bare_u_syndrome_broken_of_23
+        "    \"m_pair_syndrome_broken_of_23\": {},\n",
+        b6.m_pair_syndrome_broken_of_23
     ));
     j.push_str("    \"bare_u_passive_dispersion_cohesion\": [\n");
     for (idx, pt) in b6.bare_u_passive_dispersion_cohesion.iter().enumerate() {
@@ -2811,11 +3093,13 @@ fn main() {
         b1.global_max_ssa_residual
     );
     println!(
-        "  B2 Petz QMB: sweep_pts={}, F(eps=0)={:.6}, ctrl_F={:.6} (rhs={:.6})",
+        "  B2 Petz QMB: sweep_pts={}, F_bare(eps=0)={:.6}, F_rot(eps=0)={:.6}, ctrl_F={:.6} (rhs={:.6}), nc_diff={:.2e}",
         b2.sweep.len(),
         b2.sweep[0].petz_fidelity,
-        b2.non_markov_control.petz_fidelity,
-        b2.non_markov_control.fawzi_renner_rhs
+        b2.sweep[0].rotated_petz_fidelity,
+        b2.non_markov_control.rotated_petz_fidelity,
+        b2.non_markov_control.fawzi_renner_rhs,
+        b2.non_commuting_control.map_diff_frob
     );
     println!(
         "  B3 Branch Darwinism: M0={:.4}, M1={:.4}, M_uncond(p=0.5)={:.4}",
@@ -2824,8 +3108,11 @@ fn main() {
         b3.sweep.last().unwrap().unconditioned_margin
     );
     println!(
-        "  B4 Graded/Split-Brain: mono={}, regimes={:?}, fission_gain={:.4}",
-        b4.anesthesia_monotone_nonincreasing, b4.regimes_observed, b4.fission_micro_gain
+        "  B4 Graded/Split-Brain: mono={}, regimes={:?}, fission_gain={:.4} bits (unity_gain={:.4})",
+        b4.anesthesia_monotone_nonincreasing,
+        b4.regimes_observed,
+        b4.fission_micro_gain,
+        b4.fission_unity_gain
     );
     println!(
         "  B5 Hyperbolic/QEC: cusp_N6={}, wt7={}/{}, wt8_witness={}",
@@ -2835,11 +3122,11 @@ fn main() {
         b5.code_24_1_8_erasure_checks.wt8_nonzero_leakage_witness_found
     );
     println!(
-        "  B6 Bare-U: comm_err={:.2e}, dfs_esc={:.2e}, code_esc={:.2e}, broken={}/23, decays={}",
+        "  B6 Bare-U: comm_err={:.2e}, dfs_esc={:.2e}, code_esc={:.2e}, m_pair_broken={}/23, decays={}",
         b6.commutant_identity_max_err,
         b6.m_meet_dfs_escape_rate,
         b6.m_pair_code_escape_rate,
-        b6.full_bare_u_syndrome_broken_of_23,
+        b6.m_pair_syndrome_broken_of_23,
         b6.passive_dispersion_decays
     );
 }
@@ -2941,17 +3228,23 @@ mod tests {
         assert!(b2.sweep[0].qcmi_bits.abs() < 1e-13);
         assert!(b2.sweep[0].e_ext_bits > 0.5);
         assert!((b2.sweep[0].petz_fidelity - 1.0).abs() < 1e-13);
+        assert!((b2.sweep[0].rotated_petz_fidelity - 1.0).abs() < 1e-12);
+        assert!(b2.sweep[0].petz_fidelity <= 1.0);
+        assert!(b2.sweep[0].rotated_petz_fidelity <= 1.0);
         assert!((b2.sweep[0].fawzi_renner_rhs - 1.0).abs() < 1e-13);
 
-        // Verify Fawzi-Renner bound and DPI (including I(I:E|B) <= E_ext(I)) across entire sweep
+        // Verify Fawzi-Renner / JRSWW bound and DPI across entire sweep
         for pt in &b2.sweep {
             assert!(pt.data_processing_ok);
             assert!(pt.qcmi_bits <= pt.e_ext_bits + 1e-12);
+            assert!(pt.rotated_trace_err < 1e-11);
+            assert!(pt.petz_fidelity >= 0.0 && pt.petz_fidelity <= 1.0);
+            assert!(pt.rotated_petz_fidelity >= 0.0 && pt.rotated_petz_fidelity <= 1.0);
             assert!(
-                pt.fawzi_renner_margin >= -1e-12,
-                "Fawzi-Renner violated at eps={}: F={}, rhs={}",
+                pt.fawzi_renner_margin >= -1e-11,
+                "Rotated Petz Fawzi-Renner violated at eps={}: F_rot={}, rhs={}",
                 pt.eps,
-                pt.petz_fidelity,
+                pt.rotated_petz_fidelity,
                 pt.fawzi_renner_rhs
             );
         }
@@ -2960,7 +3253,7 @@ mod tests {
         assert!(b2.sweep.last().unwrap().qcmi_bits > 0.2);
         assert!(b2.sweep.last().unwrap().e_ext_bits >= b2.sweep.last().unwrap().qcmi_bits);
 
-        // Verify CPTP explicitly on a perturbed state
+        // Verify CPTP explicitly on a perturbed state for both bare and rotated Petz maps
         let dims = [2usize, 2, 2, 2];
         let rho0 = tensor_density(
             4,
@@ -2978,13 +3271,32 @@ mod tests {
         for lam in eigs {
             assert!(lam >= -1e-13);
         }
+        let (sig_rot, tr_err) = petz_recover_tripartite_rotated(2, 4, 2, &r_ib, &r_be, &r_b);
+        assert!(tr_err < 1e-11);
+        let (eigs_rot, _) = jacobi_hermitian_eigen(16, &sig_rot);
+        for lam in eigs_rot {
+            assert!(lam >= -1e-12);
+        }
 
-        // Non-Markov negative control: Bell(I, E) with B=|0><0| gives QCMI=2, F=0.5=rhs.
+        // Non-Markov negative control: Bell(I, E) with B=|0><0| gives QCMI=2, F_bare=F_rot=0.5=rhs.
         assert!((b2.non_markov_control.qcmi_bits - 2.0).abs() < 1e-13);
         assert!((b2.non_markov_control.petz_fidelity - 0.5).abs() < 1e-13);
+        assert!((b2.non_markov_control.rotated_petz_fidelity - 0.5).abs() < 1e-12);
         assert!((b2.non_markov_control.fawzi_renner_rhs - 0.5).abs() < 1e-13);
+        assert!(b2.non_markov_control.rotated_trace_err < 1e-11);
         assert!(b2.non_markov_control.bound_holds);
         assert!(b2.non_markov_control.recovery_fails_as_expected);
+
+        // Non-commuting 3-qubit control: rotated Petz genuinely differs from bare t = 0 Petz.
+        assert!(b2.non_commuting_control.map_diff_frob > 1e-3);
+        assert!(
+            (b2.non_commuting_control.rotated_petz_fidelity
+                - b2.non_commuting_control.petz_fidelity)
+                .abs()
+                > 1e-4
+        );
+        assert!(b2.non_commuting_control.rotated_trace_err < 1e-11);
+        assert!(b2.non_commuting_control.bound_holds);
     }
 
     #[test]
@@ -2996,8 +3308,11 @@ mod tests {
 
         let c0 = &b1.cases[0];
         assert_eq!(c0.name, "two_autonomous_clusters_6q");
-        assert_eq!(c0.total_subsets_checked, 62);
-        assert_eq!(c0.autonomous_subsets, vec![vec![0, 1, 2], vec![3, 4, 5]]);
+        assert_eq!(c0.total_subsets_checked, 63);
+        assert_eq!(
+            c0.autonomous_subsets,
+            vec![vec![0, 1, 2], vec![0, 1, 2, 3, 4, 5], vec![3, 4, 5]]
+        );
         assert!(c0.negative_control_b_int_only_overlaps > 0);
 
         let c1 = &b1.cases[1];
@@ -3005,11 +3320,12 @@ mod tests {
         assert!(c1.autonomous_subsets.contains(&vec![0, 1]));
         assert!(c1.autonomous_subsets.contains(&vec![2, 3]));
         assert!(c1.autonomous_subsets.contains(&vec![0, 1, 2, 3]));
+        assert!(c1.autonomous_subsets.contains(&vec![0, 1, 2, 3, 4, 5]));
         assert!(c1.is_laminar);
 
         let c2 = &b1.cases[2];
         assert_eq!(c2.name, "ghz_4_qutrit_irreducible");
-        assert!(c2.autonomous_subsets.is_empty());
+        assert_eq!(c2.autonomous_subsets, vec![vec![0, 1, 2, 3]]);
         assert!(c2.negative_control_b_int_only_overlaps > 0);
 
         for c in &b1.cases {
@@ -3037,6 +3353,7 @@ mod tests {
         assert_eq!(b4.split_brain_sweep.len(), 25);
         assert_eq!(b4.regimes_observed, vec!["unified", "nested", "split"]);
         assert!(b4.fission_micro_gain > 2.0);
+        assert!(b4.fission_unity_gain > 0.5 && b4.fission_unity_gain <= 1.0);
     }
 
     #[test]
@@ -3092,7 +3409,7 @@ mod tests {
         assert!(b6.commutant_identity_max_err < 1e-13);
         assert!(b6.m_meet_dfs_escape_rate < 1e-14);
         assert!(b6.m_pair_code_escape_rate < 1e-14);
-        assert_eq!(b6.full_bare_u_syndrome_broken_of_23, 18);
+        assert_eq!(b6.m_pair_syndrome_broken_of_23, 18);
         assert!(b6.t_beat_drift_sweep.iter().all(|p| p.bound_holds));
         assert!(b6.passive_dispersion_decays);
 
