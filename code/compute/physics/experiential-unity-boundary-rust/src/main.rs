@@ -843,8 +843,8 @@ fn petz_recover_tripartite_rotated(
     let (evals_be, vecs_be) = jacobi_hermitian_eigen(d_b * d_e, rho_be);
     let (evals_b, vecs_b) = jacobi_hermitian_eigen(d_b, rho_b);
 
-    let half_span = 10.0f64;
-    let n_nodes = 128usize;
+    let half_span = 12.0f64;
+    let n_nodes = 160usize;
     let h = (2.0 * half_span) / (n_nodes as f64);
 
     let mut acc = vec![C64::ZERO; d_all * d_all];
@@ -1651,6 +1651,8 @@ struct AnesthesiaPoint {
 }
 
 struct SplitBrainPoint {
+    /// Unitary callosal gate rotation angle in radians (`[0, pi/4]`), corresponding to callosal
+    /// mutual information `c = I(H_L : H_R) = 2 h_2(sin^2 g_c) in [0, 2.0]` bits.
     g_c: f64,
     m_macro: f64,
     m_micro_left: f64,
@@ -1665,7 +1667,10 @@ struct Benchmark4Result {
     anesthesia_monotone_nonincreasing: bool,
     split_brain_sweep: Vec<SplitBrainPoint>,
     regimes_observed: Vec<String>,
-    /// Left-hemisphere autonomous margin jump (in bits) from intact callosum to full callosotomy.
+    /// Left-hemisphere autonomous margin jump (in bits) from intact callosum (`g_c = pi/4`,
+    /// `c = 2.0` bits) to full callosotomy (`g_c = 0`, `c = 0`). Equals `+(3/2) c = +3.0` bits:
+    /// `+2.0` bits from removing `c` from `E_ext(H_L)` plus `+1.0` bit restored to `B_int(H_L)`
+    /// by releasing pure-state entanglement monogamy.
     fission_micro_gain: f64,
     /// Left-hemisphere capacity-normalized graded unity jump (in [0, 1]) upon callosotomy.
     fission_unity_gain: f64,
@@ -1808,7 +1813,11 @@ fn run_benchmark_4_graded_split_brain() -> Benchmark4Result {
         .windows(2)
         .all(|w| w[1].u_unity <= w[0].u_unity + 1e-12);
 
-    // Part B: Split-brain callosal coupling sweep (25 points from g_c = pi/4 down to 0.0).
+    // Part B: Split-brain callosal coupling sweep (25 points from unitary gate angle g_c = pi/4
+    // radians down to 0.0). Here c = I(H_L : H_R) = 2 h_2(sin^2 g_c) in [0, 2.0] bits, and
+    // pure-state entanglement monogamy lowers B_int(H_L) = b_H(0) - c / 2, so M_micro = b_H(0)
+    // - e_H - (3/2) c and callosotomy lifts M_micro by +(3/2) c = +3.0 bits (+2.0 Delta E_ext
+    // + 1.0 Delta B_int).
     // |psi(g_c)> = exp(-i g_c X_1 X_2) exp(-i gamma Z_0 X_4) exp(-i gamma Z_3 X_5) |Phi+>_{01}|Phi+>_{23}|00>_{45}
     // with gamma = 0.13, cleanly visiting "unified" -> "nested" -> "split".
     let bell = build_ghz_state(2);
@@ -1837,8 +1846,10 @@ fn run_benchmark_4_graded_split_brain() -> Benchmark4Result {
             "unified"
         } else if m_macro > 1e-9 && m_micro_left > 1e-9 {
             "nested"
-        } else {
+        } else if m_micro_left > 1e-9 && m_micro_right > 1e-9 {
             "split"
+        } else {
+            "decohered"
         }
         .to_string();
 

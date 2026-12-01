@@ -1567,9 +1567,9 @@ private def manifest_ExperientialUnityBoundary : List Unit := [
 /-- `Vibe.DynamicalQECAndGaugeClosure` (8 headline theorems). -/
 private def manifest_DynamicalQECAndGaugeClosure : List Unit := [
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_full_8layer_stabilizer_classification),
-  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_floquet_code_cycle),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_symplectic_code_cycle),
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction),
-  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_qca),
+  checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_calculus),
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_three_tier_gauge_dichotomy),
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_primitive_flux_vacuum_selection),
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_coupled_4d_regge_matter_backreaction),

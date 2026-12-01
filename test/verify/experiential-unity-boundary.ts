@@ -1055,9 +1055,9 @@ function evalPetzQmb3QubitTs(rhoIBE: readonly C2[]): {
   assertNear(trBare[1], 0.0, 1e-11, 'Bare Petz recovered state Tr(sigma) imag')
 
   // Universal rotated Petz map (Junge-Renner-Sutter-Wilde-Winter 2018):
-  // integral_{-10}^{10} dt beta_0(t) R^{[t]}(rho_{IB}) with N = 128 midpoint nodes (h = 5/32).
-  const halfSpan = 10.0
-  const nNodes = 128
+  // integral_{-12}^{12} dt beta_0(t) R^{[t]}(rho_{IB}) with N = 160 midpoint nodes (h = 3/20, tail ~ 8.5e-17).
+  const halfSpan = 12.0
+  const nNodes = 160
   const h = (2 * halfSpan) / nNodes
   const accRot = cMatZero(8)
   let weightSum = 0
@@ -1439,9 +1439,15 @@ function gate3BranchResolvedDarwinism(art: RustArtifact): void {
 
     const uncond = assertFinite(pt.unconditioned_margin, `branch.sweep[${i}].unconditioned_margin`)
     const weighted = assertFinite(pt.weighted_branch_margin, `branch.sweep[${i}].weighted_branch_margin`)
+    const shannonH = assertFinite(pt.shannon_h_bits, `branch.sweep[${i}].shannon_h_bits`)
     const wash = assertBool(pt.washout_occurred, `branch.sweep[${i}].washout_occurred`)
 
+    assertNear(shannonH, binaryEntropyBits(p), 1e-11, `branch.sweep[${i}].shannon_h_bits`)
     assertNear(weighted, p * m0 + (1 - p) * m1, 1e-9, `branch.sweep[${i}].weighted_branch_margin`)
+    assert(
+      wash === (uncond <= 0 && weighted > 0),
+      `branch.sweep[${i}].washout_occurred=${String(wash)} inconsistent with uncond=${uncond}, weighted=${weighted}`,
+    )
 
     if (Math.abs(p - 0.5) < 1e-9) {
       foundHalf = true
@@ -1496,7 +1502,14 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
     const c = 1.8 * (1 - k / 20)
     const uW = gradedUnity(Math.min(c, bH), eW, NORM_BITS)
     const uH = gradedUnity(bH, eH + c, NORM_BITS)
-    const reg = uW > 0 && uH === 0 ? 'unified' : uW > 0 && uH > 0 ? 'nested' : 'split'
+    const reg =
+      uW > 0 && uH === 0
+        ? 'unified'
+        : uW > 0 && uH > 0
+          ? 'nested'
+          : uH > 0
+            ? 'split'
+            : 'decohered'
     tsRegimes.add(reg)
     if (k === 0) uHemiUnified = uH
     if (k === 20) uHemiSplit = uH
@@ -1565,7 +1578,7 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
     assertFinite(row.g_c, `split_brain_sweep[${i}].g_c`)
     const mMacro = assertFinite(row.m_macro, `split_brain_sweep[${i}].m_macro`)
     const mMicroL = assertFinite(row.m_micro_left, `split_brain_sweep[${i}].m_micro_left`)
-    assertFinite(row.m_micro_right, `split_brain_sweep[${i}].m_micro_right`)
+    const mMicroR = assertFinite(row.m_micro_right, `split_brain_sweep[${i}].m_micro_right`)
     const uMacro = assertFinite(row.u_macro, `split_brain_sweep[${i}].u_macro`)
     const uMicroL = assertFinite(row.u_micro_left, `split_brain_sweep[${i}].u_micro_left`)
 
@@ -1588,11 +1601,20 @@ function gate4GradedUnityAndSplitBrain(art: RustArtifact): void {
         ? 'unified'
         : mMacro > 1e-9 && mMicroL > 1e-9
           ? 'nested'
-          : 'split'
+          : mMicroL > 1e-9 && mMicroR > 1e-9
+            ? 'split'
+            : 'decohered'
     assert(
       row.regime === expectedRegime,
       `split_brain_sweep[${i}].regime='${String(row.regime)}' !== expected '${expectedRegime}'`,
     )
+    if (row.regime === 'split') {
+      assert(
+        mMicroL > 1e-9 && mMicroR > 1e-9,
+        `split_brain_sweep[${i}] split regime requires both hemispheres autonomous`,
+      )
+      assertNear(mMicroL, mMicroR, 1e-11, `split_brain_sweep[${i}] left-right symmetry`)
+    }
     sweepRegimes.add(row.regime)
   }
   for (const reqReg of ['unified', 'nested', 'split'] as const) {
@@ -1746,6 +1768,7 @@ function gate5HyperbolicVsHorosphereQec(art: RustArtifact): void {
     const bFrac = assertFinite(row.boundary_fraction, `cusp_shells[${d}].boundary_fraction`)
     assertNear(bFrac, exactShells[d]! / exactBalls[d]!, 1e-12, `cusp_shells[${d}].boundary_fraction`)
     const uBound = assertFinite(row.uniform_ratio_bound, `cusp_shells[${d}].uniform_ratio_bound`)
+    assertNear(uBound, 24 / exactShells[d]!, 1e-12, `cusp_shells[${d}].uniform_ratio_bound`)
     if (d >= 1) {
       assert(bFrac > 17 / 18, `cusp_shells[${d}].boundary_fraction=${bFrac} <= 17/18`)
     }

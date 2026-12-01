@@ -1222,11 +1222,11 @@ const REQUIRED_THEOREMS = [
   'thm_eub_unitary_commutant_escape_and_persistence',
   'thm_eub_bare_u_dynamical_dichotomy',
   'thm_eub_observer_independence_and_axiom_e_boundary',
-  // Vibe.DynamicalQECAndGaugeClosure (8 headline: full 8-layer stabilizer classification, minimal W(F_4) Floquet code cycle, k>=3 finite-density bare-U obstruction, closed octahedron multi-plaquette GF(3) gauge QCA, 3-tier gauge dichotomy, unique primitive n=+-1 Kahler flux selection, coupled 4D Regge backreaction & quadrupole power, 41-item Master Closure Partition)
+  // Vibe.DynamicalQECAndGaugeClosure (8 headline: full 8-layer stabilizer classification, minimal W(F_4) symplectic code cycle, k>=3 finite-density bare-U obstruction, closed octahedron multi-plaquette GF(3) gauge calculus, 3-tier gauge dichotomy, unique primitive n=+-1 Kahler flux selection, coupled 4D Regge backreaction & quadrupole power, 41-item Master Closure Partition)
   'thm_dqg_full_8layer_stabilizer_classification',
-  'thm_dqg_minimal_wf4_floquet_code_cycle',
+  'thm_dqg_minimal_wf4_symplectic_code_cycle',
   'thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction',
-  'thm_dqg_multi_plaquette_gf3_gauge_qca',
+  'thm_dqg_multi_plaquette_gf3_gauge_calculus',
   'thm_dqg_three_tier_gauge_dichotomy',
   'thm_dqg_primitive_flux_vacuum_selection',
   'thm_dqg_coupled_4d_regge_matter_backreaction',

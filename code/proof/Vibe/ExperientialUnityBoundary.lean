@@ -523,10 +523,11 @@ noncomputable def branchInt2 (_ : Fin 2) : ℝ := 4 / 5
 noncomputable def branchExt2 (_ : Fin 2) : ℝ := 1 / 5
 
 /-- Headline Theorem 3 (Branch-Resolved Unity & Quantum Darwinism Washout):
-    1. Exact branch-conditioned vs unconditioned margin identity with an explicit nonnegative Holevo
-       deficit `δ_H ≥ 0` (capturing `δ_H = H(p) - χ(X) - χ(Y) ≥ 0` on non-redundant or
-       capacity-limited internal cuts where `I(X : Y)_uncond = ∑ p_i I(X : Y)_i - δ_H` and
-       `E_ext,uncond = H + ∑ p_i e_i`):
+    1. Exact branch-conditioned vs unconditioned margin identity in the single-sided /
+       capacity-limited sub-regime `δ_H ≥ 0` (where `δ_H = H(p) - χ(X) - χ(Y) ≥ 0`, i.e.,
+       `χ(X) + χ(Y) ≤ H(p)`, with `I(X : Y)_uncond = ∑ p_i I(X : Y)_i - δ_H` and
+       `E_ext,uncond = H + ∑ p_i e_i`; the broader strict-washout regime `χ(X) + χ(Y) < 2 H(p)`
+       corresponds to `H(p) + δ_H > 0`):
        `b_uncond - e_uncond = (∑ i, p_i (b_i - e_i)) - H - δ_H ≤ (∑ i, p_i (b_i - e_i)) - H`.
        Setting `δ_H = 0` recovers the exact single-sided broadcast drop `-H`, while `δ_H > 0`
        captures the additional Holevo drop seen in finite-dimensional qubit witnesses.
@@ -619,16 +620,24 @@ theorem thm_eub_branch_resolved_unity_and_darwinism :
 noncomputable def gradedUnity (bInt eExt norm : ℝ) : ℝ :=
   max 0 (min 1 ((bInt - eExt) / norm))
 
-/-- Whole-brain macro autonomous margin across intra-hemisphere binding `g_int`, callosal
-    coupling `g_c`, and per-hemisphere exterior leakage `γ`:
-    `M_macro = min g_c g_int - 2 γ`. -/
+/-- Whole-brain macro autonomous margin across severed baseline intra-hemisphere binding `g_int`
+    (bits), callosal mutual information `g_c` (bits), and per-hemisphere exterior leakage `γ`
+    (bits): `M_macro = min g_c g_int - 2 γ`. (In Benchmark 4's 6-qubit sweep, the unitary gate
+    angle in radians maps to mutual information in bits via `c = 2 h_2(sin^2 theta)`.) -/
 def macroMargin (g_int g_c γ : ℝ) : ℝ :=
   min g_c g_int - 2 * γ
 
-/-- Single-hemisphere micro autonomous margin with intra-hemisphere binding `g_int`, callosal
-    coupling `g_c`, and exterior leakage `γ`: `M_micro = g_int - (g_c + γ)`. -/
+/-- Single-hemisphere micro autonomous margin in the fixed-`g_int` additive case (`α = 0`), with
+    all arguments in bits: `M_micro = g_int - (g_c + γ)`. -/
 def microMargin (g_int g_c γ : ℝ) : ℝ :=
   g_int - (g_c + γ)
+
+/-- Monogamy-coupled single-hemisphere micro margin with monogamy coefficient `α ≥ 0` (all
+    couplings in bits): `B_int(H) = g_int - α g_c` and `E_ext(H) = g_c + γ`, so
+    `M_micro(α) = g_int - ((1 + α) g_c + γ)`. `α = 0` recovers `microMargin`; `α = 1/2` matches
+    the 6-qubit pure-state entanglement-monogamy lift `+(3/2) c` in Benchmark 4. -/
+def microMarginMonogamy (g_int g_c γ α : ℝ) : ℝ :=
+  g_int - ((1 + α) * g_c + γ)
 
 /-- Headline Theorem 4 (Graded Unity, Linear Attenuation, Split-Brain Phase Diagram & Nesting):
     1. For `norm > 0`, capacity-normalized `gradedUnity bInt eExt norm ∈ [0, 1]` and is strictly
@@ -637,11 +646,13 @@ def microMargin (g_int g_c γ : ℝ) : ℝ :=
        whose von Neumann entropy decay is verified numerically in Benchmark 4): when
        `0 < bInt - eExt ≤ norm` and `0 ≤ p₁ < p₂ ≤ 1`, linear scaling by `(1 - p)` strictly
        decreases `gradedUnity` and collapses it to `0` at `p = 1`.
-    3. Exact three-regime split-brain phase diagram with `macroMargin g_int g_c γ = min g_c g_int - 2 γ`:
-       unified (`2 γ < g_c`, `2 γ < g_int`, `g_int - γ ≤ g_c`), nested dual-level
-       (`2 γ < g_c`, `2 γ < g_int`, `g_c < g_int - γ`), and split-brain fission
+    3. Exact three-regime split-brain phase diagram with `macroMargin g_int g_c γ = min g_c g_int - 2 γ`
+       (all couplings in bits): unified (`2 γ < g_c`, `2 γ < g_int`, `g_int - γ ≤ g_c`), nested
+       dual-level (`2 γ < g_c`, `2 γ < g_int`, `g_c < g_int - γ`), and split-brain fission
        (`0 ≤ g_c ≤ 2 γ`, `g_c + γ < g_int`) where severing the callosum (`g_c ↦ 0`) lifts each
-       hemisphere's autonomous margin by exactly `+g_c`.
+       hemisphere's autonomous margin by `+g_c` in the additive (`α = 0`) case, and more generally
+       by `+(1 + α) g_c` under entanglement monogamy `microMarginMonogamy g_int g_c γ α` (`α ≥ 0`,
+       recovering `+(3/2) c` at `α = 1/2` in Benchmark 4's 6-qubit pure quantum sweep).
     4. Concrete three-level nested hierarchy witness (`(10, 3)`, `(3, 1/10)`, `(1/10, 0)`) with
        strictly positive, strictly descending autonomous margins and graded unity values. -/
 theorem thm_eub_graded_unity_split_brain_and_nesting :
@@ -665,7 +676,14 @@ theorem thm_eub_graded_unity_split_brain_and_nesting :
         0 < microMargin g_int g_c γ ∧
         microMargin g_int g_c γ ≤ microMargin g_int 0 γ ∧
         microMargin g_int 0 γ - microMargin g_int g_c γ = g_c ∧
-        (0 < g_c → microMargin g_int g_c γ < microMargin g_int 0 γ))) ∧
+        (0 < g_c → microMargin g_int g_c γ < microMargin g_int 0 γ)) ∧
+      (∀ α : ℝ, 0 ≤ α →
+        microMarginMonogamy g_int g_c γ 0 = microMargin g_int g_c γ ∧
+        microMarginMonogamy g_int 0 γ α - microMarginMonogamy g_int g_c γ α = (1 + α) * g_c ∧
+        (2 * γ < g_c → 2 * γ < g_int → g_int - γ ≤ (1 + α) * g_c →
+          0 < macroMargin g_int g_c γ ∧ microMarginMonogamy g_int g_c γ α ≤ 0) ∧
+        (2 * γ < g_c → 2 * γ < g_int → (1 + α) * g_c < g_int - γ →
+          0 < macroMargin g_int g_c γ ∧ 0 < microMarginMonogamy g_int g_c γ α))) ∧
     ((0 : ℝ) < 10 - 3 ∧ (0 : ℝ) < 3 - 1 / 10 ∧ (0 : ℝ) < 1 / 10 - 0 ∧
      (1 / 10 : ℝ) - 0 < 3 - 1 / 10 ∧ (3 : ℝ) - 1 / 10 < 10 - 3 ∧
      0 < gradedUnity (1 / 10) 0 10 ∧
@@ -717,11 +735,14 @@ theorem thm_eub_graded_unity_split_brain_and_nesting :
     · rw [hAt1]
       ring
   · intro g_int g_c γ
-    unfold macroMargin microMargin
+    unfold macroMargin microMargin microMarginMonogamy
     refine ⟨fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩,
             fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩,
             fun h0 h1 h2 => ⟨by have := min_le_left g_c g_int; linarith,
-                             by linarith, by linarith, by ring, fun hPos => by linarith⟩⟩
+                             by linarith, by linarith, by ring, fun hPos => by linarith⟩,
+            fun α _ => ⟨by ring, by ring,
+                        fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩,
+                        fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩⟩⟩
   · have hG3 : gradedUnity (1 / 10) 0 10 = 1 / 100 := by
       unfold gradedUnity
       rw [min_eq_right (by norm_num : ((1 / 10 : ℝ) - 0) / 10 ≤ 1),

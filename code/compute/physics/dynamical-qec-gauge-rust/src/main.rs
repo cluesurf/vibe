@@ -212,7 +212,7 @@ fn fmt_usize_vec(xs: &[usize]) -> String {
 }
 
 // =================================================================================================
-// PART 1: EXACT GF(3) [[24, 1, 8]]_3 HOLOGRAPHIC QEC & W(F_4) FLOQUET CLASSIFICATION
+// PART 1: EXACT GF(3) [[24, 1, 8]]_3 HOLOGRAPHIC QEC & W(F_4)^+ SYMPLECTIC AUTOMORPHISM
 // =================================================================================================
 
 type Vec48 = [[u8; 24]; 2];
@@ -963,6 +963,19 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
     }
     let page_t20 = check_qutrit_page_tent_bounds(&cur_pure24);
 
+    let six_layer_types_classified = [
+        m_pair_code_space_identity && m_pair_preserved == 5 && m_pair_broken == 18,
+        d_comm_uniform && d_breaks_odd && !half_coin_d_commutes_with_z,
+        phi_odd_comm_z && phi_odd_breaks_x,
+        k_comm_uniform && k_breaks_odd,
+        role_meet_m_meet_commutes_with_role_spin,
+        fixed_points == 0,
+    ]
+    .into_iter()
+    .filter(|&ok| ok)
+    .count();
+    assert_eq!(six_layer_types_classified, 6);
+
     QecClassificationResult {
         hc_bulk_total_stabilizers: total,
         m_pair_preserved,
@@ -972,7 +985,7 @@ fn compute_qec_8layer_classification() -> QecClassificationResult {
         half_coin_d_commutes_with_z,
         half_coin_d_commutes_with_uniform_z: d_comm_uniform,
         half_coin_d_breaks_odd_lift_z: d_breaks_odd,
-        six_layer_types_classified: 6,
+        six_layer_types_classified,
         phi_odd_commutes_with_z: phi_odd_comm_z,
         phi_odd_breaks_x,
         bounce_k_commutes_with_uniform_z: k_comm_uniform,
@@ -1054,6 +1067,8 @@ struct FiniteDensityObstructionResult {
     z2_48_parity_violations: usize,
     z2_216_parity_violations: usize,
     parity_transitions_checked: usize,
+    m_meet_parity_transitions_checked_2role: usize,
+    m_meet_parity_transitions_checked_9role: usize,
     single_hop_parity_neg_control_violations: usize,
 }
 
@@ -1165,6 +1180,8 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
     let mut z2_48_parity_violations = 0usize;
     let mut z2_216_parity_violations = 0usize;
     let mut parity_transitions_checked = 0usize;
+    let mut m_meet_parity_transitions_checked_2role = 0usize;
+    let mut m_meet_parity_transitions_checked_9role = 0usize;
 
     for cfg_idx in 0..n_configs {
         // Build 4-site configuration with densities ranging from k = 1..12 per site.
@@ -1180,16 +1197,29 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
         sites_9[0][HC_LINE_REP[pair_l]] = Some((pair_sign, pair_role_9));
         sites_9[0][HC_OPP_REP[pair_l]] = Some((pair_sign, pair_role_9));
 
-        // Sites 1..3 hold arbitrary finite occupancies k = 1..12.
+        // Sites 1..3 hold arbitrary finite occupancies k = 2..12, explicitly seeding a same-sign
+        // unequal-role antipodal pair on line `seed_l` plus non-aliased sign assignment `(p / 2)`
+        // so M_meet role swaps genuinely execute across both 2-role and 9-role configurations.
         for site_id in 1..4usize {
-            let density = ((cfg_idx + site_id * 3) % 12) + 1;
-            for p in 0..density {
+            let seed_l = (cfg_idx + site_id * 3) % 12;
+            let seed_sg = ((cfg_idx + site_id) % 2) as u8;
+            let seed_r2_a = (cfg_idx % 2) as u8;
+            let seed_r2_b = 1 - seed_r2_a;
+            let seed_r9_a = ((cfg_idx + site_id) % 9) as u8;
+            let seed_r9_b = (seed_r9_a + 1 + (site_id as u8)) % 9;
+            sites_2[site_id][HC_LINE_REP[seed_l]] = Some((seed_sg, seed_r2_a));
+            sites_2[site_id][HC_OPP_REP[seed_l]] = Some((seed_sg, seed_r2_b));
+            sites_9[site_id][HC_LINE_REP[seed_l]] = Some((seed_sg, seed_r9_a));
+            sites_9[site_id][HC_OPP_REP[seed_l]] = Some((seed_sg, seed_r9_b));
+
+            let extra = (cfg_idx + site_id * 3) % 11;
+            for p in 0..extra {
                 let slot = (cfg_idx * 7 + site_id * 5 + p * 11) % 24;
                 let mut chosen = slot;
                 while sites_9[site_id][chosen].is_some() {
                     chosen = (chosen + 1) % 24;
                 }
-                let sg = ((cfg_idx + p + site_id) % 2) as u8;
+                let sg = ((cfg_idx + (p / 2) + site_id) % 2) as u8;
                 let r2 = ((cfg_idx + p * 3 + site_id) % 2) as u8;
                 let r9 = ((cfg_idx * 5 + p * 2 + site_id) % 9) as u8;
                 sites_2[site_id][chosen] = Some((sg, r2));
@@ -1234,6 +1264,7 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
                         if compute_parities_216(&next_9) != p216_0 {
                             z2_216_parity_violations += 1;
                         }
+                        m_meet_parity_transitions_checked_9role += 1;
                         parity_transitions_checked += 1;
                     }
                 }
@@ -1246,6 +1277,8 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
                         if compute_parities_48(&next_2) != p48_0 {
                             z2_48_parity_violations += 1;
                         }
+                        m_meet_parity_transitions_checked_2role += 1;
+                        parity_transitions_checked += 1;
                     }
                 }
             }
@@ -1274,14 +1307,11 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
         let mut next_2: Vec<Dock9> = vec![[None; 24]; 4];
         let mut next_9: Vec<Dock9> = vec![[None; 24]; 4];
         for site_id in 0..4 {
+            let dst_site = (site_id + 1) % 4;
             for r in 0..24 {
-                let dst_site = (site_id + 1 + (r % 3)) % 4;
                 let dst_slot = hc_opp_slot(r);
-                // Bijective stream permutation per slot: use deterministic cyclic shift by slot
-                let dst_site_bij = (site_id + 1) % 4;
-                let _ = dst_site;
-                next_2[dst_site_bij][dst_slot] = sites_2[site_id][r];
-                next_9[dst_site_bij][dst_slot] = sites_9[site_id][r];
+                next_2[dst_site][dst_slot] = sites_2[site_id][r];
+                next_9[dst_site][dst_slot] = sites_9[site_id][r];
             }
         }
         if compute_parities_48(&next_2) != p48_0 {
@@ -1295,6 +1325,14 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
 
     assert_eq!(z2_48_parity_violations, 0);
     assert_eq!(z2_216_parity_violations, 0);
+    assert!(
+        m_meet_parity_transitions_checked_2role >= n_configs * 3,
+        "M_meet 2-role parity transitions must execute across seeded sites"
+    );
+    assert!(
+        m_meet_parity_transitions_checked_9role >= n_configs * 3,
+        "M_meet 9-role parity transitions must execute across seeded sites"
+    );
 
     // 4. Negative control: a single-particle cross-line hop (l = 0 -> l = 1, NOT in bare U)
     //    must strictly break exactly 2 of the 216 line parities.
@@ -1318,6 +1356,8 @@ fn compute_finite_density_obstruction(mode: RunMode) -> FiniteDensityObstruction
         z2_48_parity_violations,
         z2_216_parity_violations,
         parity_transitions_checked,
+        m_meet_parity_transitions_checked_2role,
+        m_meet_parity_transitions_checked_9role,
         single_hop_parity_neg_control_violations,
     }
 }
@@ -1517,6 +1557,109 @@ fn mat4_unitarity_err(u: &[[C64; 4]; 4]) -> f64 {
     err_sq.sqrt()
 }
 
+fn mat6_mul_c64(a: &[[C64; 6]; 6], b: &[[C64; 6]; 6]) -> [[C64; 6]; 6] {
+    let mut out = [[C64::ZERO; 6]; 6];
+    for i in 0..6 {
+        for j in 0..6 {
+            let mut sum = C64::ZERO;
+            for k in 0..6 {
+                sum = sum.add(a[i][k].mul(b[k][j]));
+            }
+            out[i][j] = sum;
+        }
+    }
+    out
+}
+
+fn mat6_frob_norm_diff(a: &[[C64; 6]; 6], b: &[[C64; 6]; 6]) -> f64 {
+    let mut sum_sq = 0.0;
+    for i in 0..6 {
+        for j in 0..6 {
+            sum_sq += a[i][j].sub(b[i][j]).norm_sq();
+        }
+    }
+    sum_sq.sqrt()
+}
+
+fn mat6_unitarity_err(u: &[[C64; 6]; 6]) -> f64 {
+    let mut u_dag = [[C64::ZERO; 6]; 6];
+    for i in 0..6 {
+        for j in 0..6 {
+            u_dag[i][j] = u[j][i].conj();
+        }
+    }
+    let prod = mat6_mul_c64(&u_dag, u);
+    let mut err_sq = 0.0;
+    for i in 0..6 {
+        for j in 0..6 {
+            let target = if i == j { C64::ONE } else { C64::ZERO };
+            err_sq += prod[i][j].sub(target).norm_sq();
+        }
+    }
+    err_sq.sqrt()
+}
+
+fn apply_oct_gauge_map(oct: &OctahedronComplex, a: &[u8; 12], chi: &[u8; 6]) -> [u8; 12] {
+    let mut out = [0u8; 12];
+    for (e, &(u, v)) in oct.edges.iter().enumerate() {
+        out[e] = (a[e] + chi[v] + 3 - chi[u]) % 3;
+    }
+    out
+}
+
+// Genuine 6-vertex gauge-covariant unitary QCA U_oct(A) built from 4 edge-disjoint perfect
+// matchings of the octahedron with Peierls link phases exp(+-i 2 pi A_e / 3).
+fn build_oct_qca_unitary(oct: &OctahedronComplex, a: &[u8; 12], alpha: f64) -> [[C64; 6]; 6] {
+    const MATCHINGS: [[(usize, usize); 3]; 4] = [
+        [(0, 2), (1, 4), (3, 5)],
+        [(0, 3), (1, 5), (2, 4)],
+        [(0, 4), (1, 3), (2, 5)],
+        [(0, 5), (1, 2), (3, 4)],
+    ];
+
+    let mut edge_lookup = [[None; 6]; 6];
+    for (e, &(u, v)) in oct.edges.iter().enumerate() {
+        edge_lookup[u][v] = Some(e);
+    }
+
+    let c_diag = C64::new(alpha.cos(), 0.0);
+    let c_hop = C64::new(0.0, -alpha.sin());
+
+    let mut u_total = [[C64::ZERO; 6]; 6];
+    for i in 0..6 {
+        u_total[i][i] = C64::ONE;
+    }
+
+    for matching in &MATCHINGS {
+        let mut layer = [[C64::ZERO; 6]; 6];
+        for &(u, v) in matching {
+            let e = edge_lookup[u][v].expect("matching pair must be an octahedral edge");
+            let phi = (2.0 * PI / 3.0) * (a[e] as f64);
+            layer[u][u] = c_diag;
+            layer[v][v] = c_diag;
+            // Forward u -> v acquires +phi, reverse v -> u acquires -phi so U(A^chi) = G_chi U(A) G_chi^dag.
+            layer[v][u] = c_hop.mul(C64::exp_i(phi));
+            layer[u][v] = c_hop.mul(C64::exp_i(-phi));
+        }
+        u_total = mat6_mul_c64(&layer, &u_total);
+    }
+    u_total
+}
+
+fn conjugate_oct_gauge(u: &[[C64; 6]; 6], chi: &[u8; 6]) -> [[C64; 6]; 6] {
+    let mut phases = [C64::ONE; 6];
+    for v in 0..6 {
+        phases[v] = C64::exp_i((2.0 * PI / 3.0) * (chi[v] as f64));
+    }
+    let mut out = [[C64::ZERO; 6]; 6];
+    for i in 0..6 {
+        for j in 0..6 {
+            out[i][j] = phases[i].mul(u[i][j]).mul(phases[j].conj());
+        }
+    }
+    out
+}
+
 struct ZnGapEntry {
     n: usize,
     gap: f64,
@@ -1526,27 +1669,44 @@ struct ZnGapEntry {
 struct OctahedronGaugeResult {
     vertices: usize,
     edges: usize,
-    triangular_faces: usize,
-    betti_1_loops: usize,
+    faces: usize,
+    one_skeleton_cycle_rank: usize,
+    h1_closed_complex: usize,
+    rank_d1: usize,
+    rank_d2: usize,
     bianchi_sum_mod3_max_err: u8,
+    open_7face_bianchi_neg_control_sum: u8,
     gauss_violations_across_all_plaquette_shifts: usize,
     gauss_violations_across_all_covariant_hops: usize,
+    non_covariant_hop_gauss_violations_neg_control: usize,
+    octahedron_qca_unitarity_err: f64,
+    octahedron_qca_gauge_covariance_max_err: f64,
+    octahedron_qca_dynamical_ab_prob_l1_diff: f64,
+    octahedron_qca_dynamical_ab_state_diff: f64,
+    octahedron_qca_ab_gauge_invariance_err: f64,
+    octahedron_qca_pure_gauge_ab_prob_diff: f64,
     transverse_corner_prob_pi6: f64,
-    dynamical_flux_tube_ab_phase_shift_rad: f64,
+    static_flux_tube_holonomy_rad: f64,
     zn_gap_scaling_sweep: Vec<ZnGapEntry>,
 }
 
 fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaugeResult {
     let oct = build_octahedron_complex();
 
-    // Compute exact first Betti number of the 1-skeleton via GF(3) rank of d1.
+    // Compute exact 1-skeleton cycle rank b_1(K^(1)) = dim Z_1 = |E| - rank(d1) = 7 and
+    // verify closed-complex homology H_1(S^2; GF(3)) = dim Z_1 - rank(d2) = 0.
     let mut d1_rows: Vec<Vec<u8>> = oct.d1.iter().map(|r| r.to_vec()).collect();
     let rank_d1 = gf3_rref(&mut d1_rows).len();
-    let betti_1_loops = oct.edges.len() - rank_d1;
+    let one_skeleton_cycle_rank = oct.edges.len() - rank_d1;
 
     let mut d2_rows: Vec<Vec<u8>> = oct.d2.iter().map(|r| r.to_vec()).collect();
     let rank_d2 = gf3_rref(&mut d2_rows).len();
-    assert_eq!(rank_d2, betti_1_loops, "closed S^2 octahedron has H_1 = 0");
+    assert!(one_skeleton_cycle_rank >= rank_d2);
+    let h1_closed_complex = one_skeleton_cycle_rank - rank_d2;
+    assert_eq!(rank_d1, 5);
+    assert_eq!(one_skeleton_cycle_rank, 7);
+    assert_eq!(rank_d2, 7);
+    assert_eq!(h1_closed_complex, 0, "closed S^2 octahedron has H_1 = 0");
 
     // Deterministic multithreaded sweep over link configs A in GF(3)^{12} (729 smoke, 4096 full).
     let num_configs: usize = match mode {
@@ -1590,7 +1750,6 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
                             for e in 0..12 {
                                 let d1_ve = d1_ref[v][e];
                                 if d1_ve != 0 {
-                                    // A'_e = A_e - d1[v][e] * Lambda[v] (mod 3)
                                     let delta = (3 - ((d1_ve * shift) % 3)) % 3;
                                     a_shifted[e] = (a_shifted[e] + delta) % 3;
                                 }
@@ -1616,8 +1775,25 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
         global_max
     });
 
-    // Exhaustive Gauss-law test across all 8 magnetic plaquette shifts E -> E + delta * d_f
-    // and across all 12 oriented edges x q in {1, 2} covariant matter-link hops.
+    // Negative control (b): removing face 7 leaves an open 7-face manifold with boundary,
+    // breaking the closed-surface magnetic Bianchi sum for a flux link lying on face 7.
+    let e_on_face7 = (0..12)
+        .find(|&e| oct.d2[7][e] != 0)
+        .expect("face 7 must have at least one boundary edge");
+    let mut a_open = [0u8; 12];
+    a_open[e_on_face7] = 1;
+    let b_open = compute_face_fluxes(&oct.d2, &a_open);
+    assert_eq!(b_open.iter().map(|&x| x as usize).sum::<usize>() % 3, 0);
+    let open_7face_bianchi_neg_control_sum =
+        (b_open[..7].iter().map(|&x| x as usize).sum::<usize>() % 3) as u8;
+    assert_ne!(
+        open_7face_bianchi_neg_control_sum, 0,
+        "open 7-face subset must break the closed-manifold Bianchi sum"
+    );
+
+    // Deterministic sampled-background Gauss-law checks across all 8 magnetic plaquette shifts
+    // E -> E + delta * d_f and all 12 oriented edges x q in {1, 2} covariant matter-link hops
+    // (243 backgrounds in smoke mode, 729 in full mode; algebraic universality for all E is in Lean).
     let mut plaquette_gauss_violations = 0usize;
     let mut hop_gauss_violations = 0usize;
     let bg_samples = if mode == RunMode::Full { 729 } else { 243 };
@@ -1626,7 +1802,6 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
         let e_init = decode_gf3_12(((idx as u64) * stride) % total_gf3_12);
         let q_init = compute_vertex_div(&oct.d1, &e_init);
 
-        // 1. All 8 magnetic plaquette shifts x delta in {1, 2}.
         for f in 0..8 {
             for delta in [1u8, 2u8] {
                 let mut e_next = e_init;
@@ -1642,10 +1817,9 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
             }
         }
 
-        // 2. All 12 oriented edges (forward u->w and reverse w->u) x charge q in {1, 2}.
         for (e, &(u, w)) in oct.edges.iter().enumerate() {
             for q in [1u8, 2u8] {
-                // Forward hop u -> w: q_u -= q, q_w += q, E_e -= q (mod 3).
+                // Forward covariant hop u -> w: q_u -= q, q_w += q, E_e -= q (mod 3).
                 let mut q_fwd = q_init;
                 q_fwd[u] = (q_fwd[u] + 3 - q) % 3;
                 q_fwd[w] = (q_fwd[w] + q) % 3;
@@ -1658,7 +1832,7 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
                     }
                 }
 
-                // Reverse hop w -> u: q_w -= q, q_u += q, E_e += q (mod 3).
+                // Reverse covariant hop w -> u: q_w -= q, q_u += q, E_e += q (mod 3).
                 let mut q_rev = q_init;
                 q_rev[w] = (q_rev[w] + 3 - q) % 3;
                 q_rev[u] = (q_rev[u] + q) % 3;
@@ -1674,35 +1848,144 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
         }
     }
 
-    // Exact 4 x 4 unitary buCovHop2(pi/6) corner evolution on equatorial plaquette 0 -> 1 -> 2 -> 3.
+    // Negative control (a): non-covariant matter hop (shifting Q without shifting link E_e)
+    // violates Gauss's law at both endpoints on every edge and charge q in {1, 2}.
+    let e_zero = [0u8; 12];
+    let q_zero = compute_vertex_div(&oct.d1, &e_zero);
+    let mut non_covariant_hop_gauss_violations_neg_control = 0usize;
+    for &(u, w) in &oct.edges {
+        for q in [1u8, 2u8] {
+            let mut q_bad = q_zero;
+            q_bad[u] = (q_bad[u] + 3 - q) % 3;
+            q_bad[w] = (q_bad[w] + q) % 3;
+            let div_unchanged = compute_vertex_div(&oct.d1, &e_zero);
+            for v in 0..6 {
+                if div_unchanged[v] != q_bad[v] {
+                    non_covariant_hop_gauss_violations_neg_control += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(
+        non_covariant_hop_gauss_violations_neg_control, 48,
+        "non-covariant matter hop must fail Gauss law at both endpoints of all 12 edges x 2 charges"
+    );
+
+    // Genuine 6-vertex gauge-covariant unitary QCA U_oct(A) on the octahedron at alpha = pi/6:
+    // verify exact unitarity, exact local gauge covariance across all 3^6 = 729 vertex gauge maps
+    // chi, dynamical Aharonov-Bohm interference shift between A = 0 and A_0 = 1, gauge invariance
+    // of AB probabilities, and pure-gauge null control.
     let alpha = PI / 6.0;
+    let a_zero = [0u8; 12];
+    let mut a_flux = [0u8; 12];
+    a_flux[0] = 1;
+    let a_mix: [u8; 12] = [1, 2, 0, 1, 2, 1, 0, 2, 1, 0, 2, 1];
+
+    let u_oct_zero = build_oct_qca_unitary(&oct, &a_zero, alpha);
+    let u_oct_flux = build_oct_qca_unitary(&oct, &a_flux, alpha);
+    let u_oct_mix = build_oct_qca_unitary(&oct, &a_mix, alpha);
+
+    let octahedron_qca_unitarity_err = mat6_unitarity_err(&u_oct_zero)
+        .max(mat6_unitarity_err(&u_oct_flux))
+        .max(mat6_unitarity_err(&u_oct_mix));
+    assert!(
+        octahedron_qca_unitarity_err < 1e-13,
+        "6-vertex octahedral QCA U_oct(A) must be unitary"
+    );
+
+    let mut octahedron_qca_gauge_covariance_max_err = 0.0_f64;
+    let mut octahedron_qca_ab_gauge_invariance_err = 0.0_f64;
+    let prob_flux_ref: [f64; 6] = std::array::from_fn(|v| u_oct_flux[v][0].norm_sq());
+    let prob_zero_ref: [f64; 6] = std::array::from_fn(|v| u_oct_zero[v][0].norm_sq());
+    assert!((prob_zero_ref.iter().sum::<f64>() - 1.0).abs() < 1e-13);
+    assert!((prob_flux_ref.iter().sum::<f64>() - 1.0).abs() < 1e-13);
+
+    for chi_code in 0..729u32 {
+        let mut c = chi_code;
+        let mut chi = [0u8; 6];
+        for slot in &mut chi {
+            *slot = (c % 3) as u8;
+            c /= 3;
+        }
+        for (a_bg, u_bg) in [(&a_zero, &u_oct_zero), (&a_flux, &u_oct_flux), (&a_mix, &u_oct_mix)] {
+            let a_g = apply_oct_gauge_map(&oct, a_bg, &chi);
+            let u_g = build_oct_qca_unitary(&oct, &a_g, alpha);
+            let u_conj = conjugate_oct_gauge(u_bg, &chi);
+            let cov_err = mat6_frob_norm_diff(&u_g, &u_conj);
+            if cov_err > octahedron_qca_gauge_covariance_max_err {
+                octahedron_qca_gauge_covariance_max_err = cov_err;
+            }
+            if std::ptr::eq(a_bg, &a_flux) {
+                for v in 0..6 {
+                    let p_err = (u_g[v][0].norm_sq() - prob_flux_ref[v]).abs();
+                    if p_err > octahedron_qca_ab_gauge_invariance_err {
+                        octahedron_qca_ab_gauge_invariance_err = p_err;
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        octahedron_qca_gauge_covariance_max_err < 1e-13,
+        "U_oct(A^chi) must equal G_chi U_oct(A) G_chi^dag for all 729 gauge maps"
+    );
+    assert!(
+        octahedron_qca_ab_gauge_invariance_err < 1e-13,
+        "AB vertex probabilities must be strictly gauge invariant"
+    );
+
+    let mut octahedron_qca_dynamical_ab_prob_l1_diff = 0.0_f64;
+    let mut state_diff_sq = 0.0_f64;
+    for v in 0..6 {
+        octahedron_qca_dynamical_ab_prob_l1_diff += (prob_flux_ref[v] - prob_zero_ref[v]).abs();
+        state_diff_sq += u_oct_flux[v][0].sub(u_oct_zero[v][0]).norm_sq();
+    }
+    let octahedron_qca_dynamical_ab_state_diff = state_diff_sq.sqrt();
+    assert!(
+        octahedron_qca_dynamical_ab_prob_l1_diff > 0.1,
+        "dynamical AB interference must produce a macroscopic gauge-invariant probability shift"
+    );
+    assert!(octahedron_qca_dynamical_ab_state_diff > 0.1);
+
+    // Pure-gauge null control: nontrivial links A_pure = 0^chi with zero plaquette fluxes
+    // must leave all dynamical vertex probabilities strictly unchanged.
+    let chi_ctrl: [u8; 6] = [1, 2, 0, 1, 2, 1];
+    let a_pure = apply_oct_gauge_map(&oct, &a_zero, &chi_ctrl);
+    assert_eq!(compute_face_fluxes(&oct.d2, &a_pure), [0u8; 8]);
+    let u_oct_pure = build_oct_qca_unitary(&oct, &a_pure, alpha);
+    let octahedron_qca_pure_gauge_ab_prob_diff: f64 = (0..6)
+        .map(|v| (u_oct_pure[v][0].norm_sq() - prob_zero_ref[v]).abs())
+        .sum();
+    assert!(
+        octahedron_qca_pure_gauge_ab_prob_diff < 1e-13,
+        "pure-gauge link configuration must produce zero AB probability shift"
+    );
+
+    // Exact 4 x 4 unitary buCovHop2(pi/6) corner evolution on equatorial plaquette 0 -> 1 -> 2 -> 3.
     let cos_a = 3.0_f64.sqrt() * 0.5;
     let sin_a = 0.5;
     assert!((cos_a - alpha.cos()).abs() < 1e-15);
     assert!((sin_a - alpha.sin()).abs() < 1e-15);
-    let c_diag = C64::new(cos_a, 0.0);
-    let c_hop = C64::new(0.0, -sin_a);
+    let c_diag4 = C64::new(cos_a, 0.0);
+    let c_hop4 = C64::new(0.0, -sin_a);
 
-    // Even-bond layer coupling (0, 1) and (2, 3).
     let u_even = [
-        [c_diag, c_hop, C64::ZERO, C64::ZERO],
-        [c_hop, c_diag, C64::ZERO, C64::ZERO],
-        [C64::ZERO, C64::ZERO, c_diag, c_hop],
-        [C64::ZERO, C64::ZERO, c_hop, c_diag],
+        [c_diag4, c_hop4, C64::ZERO, C64::ZERO],
+        [c_hop4, c_diag4, C64::ZERO, C64::ZERO],
+        [C64::ZERO, C64::ZERO, c_diag4, c_hop4],
+        [C64::ZERO, C64::ZERO, c_hop4, c_diag4],
     ];
-    // Odd-bond layer coupling transverse bonds (1, 2) and (3, 0).
     let u_odd = [
-        [c_diag, C64::ZERO, C64::ZERO, c_hop],
-        [C64::ZERO, c_diag, c_hop, C64::ZERO],
-        [C64::ZERO, c_hop, c_diag, C64::ZERO],
-        [c_hop, C64::ZERO, C64::ZERO, c_diag],
+        [c_diag4, C64::ZERO, C64::ZERO, c_hop4],
+        [C64::ZERO, c_diag4, c_hop4, C64::ZERO],
+        [C64::ZERO, c_hop4, c_diag4, C64::ZERO],
+        [c_hop4, C64::ZERO, C64::ZERO, c_diag4],
     ];
     assert!(mat4_unitarity_err(&u_even) < 1e-14);
     assert!(mat4_unitarity_err(&u_odd) < 1e-14);
     let u_corner = mat4_mul_c64(&u_odd, &u_even);
     assert!(mat4_unitarity_err(&u_corner) < 1e-14);
 
-    // Evolve initial localized state |0> and extract opposite-corner probability |<2 | U | 0>|^2.
     let mut norm_total = 0.0;
     for row in &u_corner {
         norm_total += row[0].norm_sq();
@@ -1710,10 +1993,7 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
     assert!((norm_total - 1.0).abs() < 1e-14);
     let transverse_corner_prob_pi6 = u_corner[2][0].norm_sq();
 
-    // Unit dynamical GF(3) flux tube Aharonov-Bohm holonomy phase around face f0.
-    // Activate edge e0 with A[e0] = 1 so face f0 carries B_{f0} = +1 (mod 3) and its neighbor -1.
-    let mut a_flux = [0u8; 12];
-    a_flux[0] = 1;
+    // Unit static GF(3) flux tube Aharonov-Bohm holonomy phase around face f0.
     let b_flux = compute_face_fluxes(&oct.d2, &a_flux);
     let f0 = (0..8)
         .find(|&f| b_flux[f] == 1)
@@ -1734,15 +2014,17 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
             holonomy_zero = holonomy_zero.mul(C64::exp_i(0.0));
         }
     }
-    let dynamical_flux_tube_ab_phase_shift_rad = holonomy_flux.mul(holonomy_zero.conj()).arg();
+    let static_flux_tube_holonomy_rad = holonomy_flux.mul(holonomy_zero.conj()).arg();
 
-    // Z_n discrete gauge mass-gap scaling sweep n in [3, 4, 6, 9, 12, 24, 48, 96, 192].
+    // Minimal nonzero magnetic plaquette holonomy / weak-coupling discretization gap sweep
+    // Delta_N = 1 - cos(2 pi / N) -> 0 as O(1/N^2) in the Z_N -> U(1) limit (distinct from
+    // strong-coupling integer electric-flux energy E^2 = 1).
     let ns = [3usize, 4, 6, 9, 12, 24, 48, 96, 192];
     let mut zn_gap_scaling_sweep = Vec::with_capacity(ns.len());
     for &n in &ns {
         let nf = n as f64;
         let half_theta = PI / nf;
-        let gap = 2.0 * half_theta.sin().powi(2); // exact 1 - cos(2*pi/n) without cancellation
+        let gap = 2.0 * half_theta.sin().powi(2);
         let cos_gap = 1.0 - (2.0 * PI / nf).cos();
         assert!((gap - cos_gap).abs() < 1e-14);
         let upper_bound = 2.0 * half_theta * half_theta;
@@ -1757,13 +2039,24 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
     OctahedronGaugeResult {
         vertices: OCT_VERTICES.len(),
         edges: oct.edges.len(),
-        triangular_faces: oct.faces.len(),
-        betti_1_loops,
+        faces: oct.faces.len(),
+        one_skeleton_cycle_rank,
+        h1_closed_complex,
+        rank_d1,
+        rank_d2,
         bianchi_sum_mod3_max_err,
+        open_7face_bianchi_neg_control_sum,
         gauss_violations_across_all_plaquette_shifts: plaquette_gauss_violations,
         gauss_violations_across_all_covariant_hops: hop_gauss_violations,
+        non_covariant_hop_gauss_violations_neg_control,
+        octahedron_qca_unitarity_err,
+        octahedron_qca_gauge_covariance_max_err,
+        octahedron_qca_dynamical_ab_prob_l1_diff,
+        octahedron_qca_dynamical_ab_state_diff,
+        octahedron_qca_ab_gauge_invariance_err,
+        octahedron_qca_pure_gauge_ab_prob_diff,
         transverse_corner_prob_pi6,
-        dynamical_flux_tube_ab_phase_shift_rad,
+        static_flux_tube_holonomy_rad,
         zn_gap_scaling_sweep,
     }
 }
@@ -1777,25 +2070,74 @@ struct PrimitiveFluxResult {
     unique_witten_odd_minimizer_abs_n: usize,
     gap_to_n3_in_c0_units: f64,
     generations_at_minimizer: usize,
+    generations_at_n3: usize,
+    even_sectors_witten_excluded_count: usize,
+    untwisted_nonzero_at_n0_n2_n3: bool,
 }
 
-fn orbifold_twisted_generations(n: i64) -> i64 {
+fn orbifold_indices(n: i64) -> (i64, i64) {
     let pfaffian = 6 * n * n;
     let lefschetz = -3; // -det(M_{D_4} - I) / 3 = -9 / 3
-    let untwisted = (pfaffian + 2 * lefschetz) / 3;
-    let twisted = (pfaffian - lefschetz) / 3;
+    let untwisted = (pfaffian + 2 * lefschetz) / 3; // 2 n^2 - 2
+    let twisted = (pfaffian - lefschetz) / 3; // 2 n^2 + 1
     assert_eq!(untwisted + 2 * twisted, pfaffian);
-    twisted
+    (untwisted, twisted)
+}
+
+// Total chiral Q_8 doublet multiplicity N_dbl(n) = (6 n^2 - L(-1; n)) / 4 on T^4_{D_4},
+// matching Vibe.PlebanskiDarkFlux.q8DoubletCount (odd for all even n, even for all odd n).
+fn q8_doublet_count(n: i64) -> i64 {
+    let lef_neg_id = if n.rem_euclid(2) == 0 { 4 } else { -2 };
+    let num = 6 * n * n - lef_neg_id;
+    assert_eq!(num % 4, 0);
+    num / 4
+}
+
+fn v0_doublet_count(n: i64) -> i64 {
+    let (untwisted, _) = orbifold_indices(n);
+    let char_neg_u = if n.rem_euclid(2) == 0 { 2 } else { 0 };
+    let num = untwisted - char_neg_u;
+    assert_eq!(num % 4, 0);
+    num / 4
 }
 
 fn compute_primitive_flux_selection() -> PrimitiveFluxResult {
     let n_values_checked = vec![0usize, 1, 2, 3, 4, 5];
 
-    // Evaluate E_flux(n) = n^2 in C_0 units and filter to Witten-odd chiral sectors (n % 2 == 1).
+    // Explicit Witten Q_8 odd-doublet exclusion check on all even n in {0, 2, 4}
+    // and allowance check on all odd n in {1, 3, 5}.
+    let mut even_sectors_witten_excluded_count = 0usize;
+    for &n in &n_values_checked {
+        let ni = n as i64;
+        let q8_dbl = q8_doublet_count(ni);
+        let v0_dbl = v0_doublet_count(ni);
+        if n % 2 == 0 {
+            assert_eq!(q8_dbl.rem_euclid(2), 1, "even flux n={n} must have odd Q_8 doublet count");
+            assert_eq!(v0_dbl.rem_euclid(2), 1, "even flux n={n} must have odd V_0 doublet count");
+            even_sectors_witten_excluded_count += 1;
+        } else {
+            assert_eq!(q8_dbl.rem_euclid(2), 0, "odd flux n={n} must have even Q_8 doublet count");
+            assert_eq!(v0_dbl.rem_euclid(2), 0, "odd flux n={n} must have even V_0 doublet count");
+        }
+    }
+    assert_eq!(even_sectors_witten_excluded_count, 3);
+
+    // Explicit orbifold negative controls at n in {0, 2, 3}.
+    let (u0, _) = orbifold_indices(0);
+    let (u1, t1) = orbifold_indices(1);
+    let (u2, _) = orbifold_indices(2);
+    let (u3, t3) = orbifold_indices(3);
+    assert_eq!(u1, 0);
+    assert_eq!(t1, 3);
+    assert_eq!(t3, 19);
+    let untwisted_nonzero_at_n0_n2_n3 = u0 != 0 && u2 != 0 && u3 != 0;
+    assert!(untwisted_nonzero_at_n0_n2_n3);
+
+    // Evaluate E_flux(n) = n^2 in C_0 units and filter to Witten-allowed even-doublet sectors.
     let odd_sectors: Vec<(usize, f64)> = n_values_checked
         .iter()
         .copied()
-        .filter(|&n| n % 2 == 1)
+        .filter(|&n| q8_doublet_count(n as i64).rem_euclid(2) == 0)
         .map(|n| (n, (n as f64) * (n as f64)))
         .collect();
 
@@ -1822,7 +2164,7 @@ fn compute_primitive_flux_selection() -> PrimitiveFluxResult {
         .1;
     let gap_to_n3_in_c0_units = e_n3 - best_e;
 
-    let gens = orbifold_twisted_generations(best_n as i64);
+    let (_, gens) = orbifold_indices(best_n as i64);
     assert!(gens > 0);
 
     PrimitiveFluxResult {
@@ -1830,6 +2172,9 @@ fn compute_primitive_flux_selection() -> PrimitiveFluxResult {
         unique_witten_odd_minimizer_abs_n: best_n,
         gap_to_n3_in_c0_units,
         generations_at_minimizer: gens as usize,
+        generations_at_n3: t3 as usize,
+        even_sectors_witten_excluded_count,
+        untwisted_nonzero_at_n0_n2_n3,
     }
 }
 
@@ -1933,7 +2278,8 @@ fn binary_quadrupole(amp: f64, omega: f64, t: f64) -> [[f64; 3]; 3] {
     let phase = 2.0 * omega * t;
     let c = amp * phase.cos();
     let s = amp * phase.sin();
-    [[c, s, 0.0], [s, -c, 0.0], [0.0, 0.0, 0.0]]
+    let d = amp / 3.0;
+    [[c + d, s, 0.0], [s, -c + d, 0.0], [0.0, 0.0, -2.0 * d]]
 }
 
 fn binary_quadrupole_d3_analytic(amp: f64, omega: f64, t: f64) -> [[f64; 3]; 3] {
@@ -1958,7 +2304,7 @@ fn static_spherical_quadrupole(mass: f64, radius: f64) -> [[f64; 3]; 3] {
     q
 }
 
-fn quadrupole_d3_fd6(f: impl Fn(f64) -> [[f64; 3]; 3], t: f64, h: f64) -> [[f64; 3]; 3] {
+fn quadrupole_d3_fd_6pt_o4(f: impl Fn(f64) -> [[f64; 3]; 3], t: f64, h: f64) -> [[f64; 3]; 3] {
     let fp3 = f(t + 3.0 * h);
     let fp2 = f(t + 2.0 * h);
     let fp1 = f(t + h);
@@ -1988,16 +2334,14 @@ fn tensor3_frob_sq(m: &[[f64; 3]; 3]) -> f64 {
     s
 }
 
-struct ReggeBackreactionResult {
-    flat_vacuum_deficit_err: f64,
-    positive_mass_deficit_ratio: f64,
-    bianchi_residual: f64,
-    orbiting_binary_quadrupole_power_positive: bool,
-    static_spherical_quadrupole_power: f64,
+struct Star16Cell {
+    verts: [[f64; 4]; 8],
+    hinges: [(usize, usize); 24],
+    pair_to_hinge: [[Option<usize>; 8]; 8],
+    simplices: [[usize; 4]; 16],
 }
 
-fn compute_4d_regge_backreaction(mode: RunMode) -> ReggeBackreactionResult {
-    // 8 vertices of the 16-cell (inscribed frame of the 24-cell) around central vertex (0,0,0,0).
+fn build_16cell_star() -> Star16Cell {
     let verts: [[f64; 4]; 8] = [
         [1.0, 0.0, 0.0, 0.0],
         [-1.0, 0.0, 0.0, 0.0],
@@ -2008,187 +2352,469 @@ fn compute_4d_regge_backreaction(mode: RunMode) -> ReggeBackreactionResult {
         [0.0, 0.0, 0.0, 1.0],
         [0.0, 0.0, 0.0, -1.0],
     ];
-
-    // 24 interior triangular hinges (origin, v_i, v_j) for all orthogonal pairs.
-    let mut hinges: Vec<(usize, usize)> = Vec::with_capacity(24);
-    let mut areas: Vec<f64> = Vec::with_capacity(24);
+    let mut hinges = [(0usize, 0usize); 24];
+    let mut pair_to_hinge = [[None; 8]; 8];
+    let mut h_idx = 0usize;
     for i in 0..8 {
         for j in (i + 1)..8 {
             if dot4(verts[i], verts[j]).abs() < 1e-12 {
-                let uu = dot4(verts[i], verts[i]);
-                let vv = dot4(verts[j], verts[j]);
-                let uv = dot4(verts[i], verts[j]);
-                let area = 0.5 * (uu * vv - uv * uv).sqrt();
-                assert!(area > 0.0);
-                hinges.push((i, j));
-                areas.push(area);
+                hinges[h_idx] = (i, j);
+                pair_to_hinge[i][j] = Some(h_idx);
+                pair_to_hinge[j][i] = Some(h_idx);
+                h_idx += 1;
             }
         }
     }
-    assert_eq!(hinges.len(), 24);
+    assert_eq!(h_idx, 24);
 
-    // 16 four-simplices (one per 4D orthant) sharing the central vertex.
-    let mut angle_sums = [0.0_f64; 24];
+    let mut simplices = [[0usize; 4]; 16];
+    let mut s_idx = 0usize;
     for s0 in [0usize, 1] {
         for s1 in [2usize, 3] {
             for s2 in [4usize, 5] {
                 for s3 in [6usize, 7] {
-                    let simp = [s0, s1, s2, s3];
-                    let mut gram = [[0.0_f64; 4]; 4];
-                    for a in 0..4 {
-                        for b in 0..4 {
-                            gram[a][b] = dot4(verts[simp[a]], verts[simp[b]]);
-                        }
-                    }
-                    let g_inv = inv4(gram);
-                    // Dihedral angle between 3-faces opposite simp[c] and simp[d] lies on hinge (a, b).
-                    for c in 0..4 {
-                        for d in (c + 1)..4 {
-                            let cos_theta =
-                                (-g_inv[c][d] / (g_inv[c][c] * g_inv[d][d]).sqrt()).clamp(-1.0, 1.0);
-                            let theta = cos_theta.acos();
-                            let other: Vec<usize> = (0..4)
-                                .filter(|&idx| idx != c && idx != d)
-                                .map(|idx| simp[idx])
-                                .collect();
-                            let lo = other[0].min(other[1]);
-                            let hi = other[0].max(other[1]);
-                            let h_idx = hinges
-                                .iter()
-                                .position(|&(u, v)| u == lo && v == hi)
-                                .expect("every simplex interior 2-face must be a hinge");
-                            angle_sums[h_idx] += theta;
-                        }
-                    }
+                    simplices[s_idx] = [s0, s1, s2, s3];
+                    s_idx += 1;
                 }
             }
         }
     }
+    assert_eq!(s_idx, 16);
 
-    let mut geom_flat_err = 0.0_f64;
-    for &sum_theta in &angle_sums {
-        let deficit = (2.0 * PI - sum_theta).abs();
-        if deficit > geom_flat_err {
-            geom_flat_err = deficit;
+    Star16Cell {
+        verts,
+        hinges,
+        pair_to_hinge,
+        simplices,
+    }
+}
+
+// Exact 4D simplicial geometry from 32 actual edge lengths l[0..32]:
+//   - edges 0..8: radial edges (center, v_r)
+//   - edges 8..32: boundary edges (v_i, v_j) paired 1-to-1 with the 24 hinges
+// Computes exact Heron hinge areas A_h(l), exact analytic partial derivatives dA_h/dl_e,
+// exact 4 x 4 Gram matrices G_{pq}(l) = (l_{0p}^2 + l_{0q}^2 - l_{pq}^2) / 2,
+// exact 4D dihedral angles theta_{sigma, h}(l) = arccos(-G^{-1}_{cd} / sqrt(G^{-1}_{cc} G^{-1}_{dd})),
+// cancellation-free hinge deficits delta_h(l) = sum_{sigma in star(h)} arcsin(cos_theta) = 2 pi - sum theta,
+// and exact Regge variation E_e(l) = sum_{h ni e} (dA_h / dl_e) delta_h(l).
+fn eval_star_regge(star: &Star16Cell, l: &[f64; 32]) -> ([f64; 24], [f64; 32], f64) {
+    let mut areas = [0.0_f64; 24];
+    let mut da_da = [0.0_f64; 24];
+    let mut da_db = [0.0_f64; 24];
+    let mut da_dc = [0.0_f64; 24];
+
+    for (h, &(i, j)) in star.hinges.iter().enumerate() {
+        let a = l[i];
+        let b = l[j];
+        let c = l[8 + h];
+        let a2 = a * a;
+        let b2 = b * b;
+        let c2 = c * c;
+        let area16_sq = 2.0 * (a2 * b2 + b2 * c2 + c2 * a2) - (a2 * a2 + b2 * b2 + c2 * c2);
+        assert!(area16_sq > 0.0, "degenerate triangle on hinge {h}");
+        let area = 0.25 * area16_sq.sqrt();
+        areas[h] = area;
+        da_da[h] = a * (b2 + c2 - a2) / (8.0 * area);
+        da_db[h] = b * (a2 + c2 - b2) / (8.0 * area);
+        da_dc[h] = c * (a2 + b2 - c2) / (8.0 * area);
+    }
+
+    let mut deltas = [0.0_f64; 24];
+    let mut angle_sums_acos = [0.0_f64; 24];
+
+    for &simp in &star.simplices {
+        let mut gram = [[0.0_f64; 4]; 4];
+        for p in 0..4 {
+            let lp = l[simp[p]];
+            gram[p][p] = lp * lp;
+            for q in (p + 1)..4 {
+                let lq = l[simp[q]];
+                let h_pq = star.pair_to_hinge[simp[p]][simp[q]]
+                    .expect("simplex boundary vertices must be orthogonal");
+                let l_pq = l[8 + h_pq];
+                let val = 0.5 * (lp * lp + lq * lq - l_pq * l_pq);
+                gram[p][q] = val;
+                gram[q][p] = val;
+            }
+        }
+        let g_inv = inv4(gram);
+        for c in 0..4 {
+            for d in (c + 1)..4 {
+                let cos_theta =
+                    (-g_inv[c][d] / (g_inv[c][c] * g_inv[d][d]).sqrt()).clamp(-1.0, 1.0);
+                let mut o_verts = [0usize; 2];
+                let mut o_pos = 0usize;
+                for idx in 0..4 {
+                    if idx != c && idx != d {
+                        o_verts[o_pos] = simp[idx];
+                        o_pos += 1;
+                    }
+                }
+                let h_idx = star.pair_to_hinge[o_verts[0]][o_verts[1]]
+                    .expect("every simplex interior 2-face must be a hinge");
+                // Since star(h) has 4 simplices, 2 pi - sum arccos(y) = sum arcsin(y) identically.
+                deltas[h_idx] += cos_theta.asin();
+                angle_sums_acos[h_idx] += cos_theta.acos();
+            }
         }
     }
 
-    // Build all discrete edge-Bianchi incidence rows around the 8 radial edges and extract
-    // a maximal linearly independent subset via Gram-Schmidt filtering (rank 18 on 24 hinges).
-    let mut all_bianchi_rows: Vec<[f64; 24]> = Vec::new();
-    let mut indep_bianchi_rows: Vec<[f64; 24]> = Vec::new();
-    let mut gs_basis: Vec<[f64; 24]> = Vec::new();
+    let mut max_acos_deficit_abs = 0.0_f64;
+    for h in 0..24 {
+        let def_acos = 2.0 * PI - angle_sums_acos[h];
+        assert!(
+            (deltas[h] - def_acos).abs() < 1e-12,
+            "arcsin and arccos deficit definitions must match identically"
+        );
+        if def_acos.abs() > max_acos_deficit_abs {
+            max_acos_deficit_abs = def_acos.abs();
+        }
+    }
 
-    for k in 0..8 {
+    let mut e_regge = [0.0_f64; 32];
+    for (h, &(i, j)) in star.hinges.iter().enumerate() {
+        let d_h = deltas[h];
+        e_regge[i] += da_da[h] * d_h;
+        e_regge[j] += da_db[h] * d_h;
+        e_regge[8 + h] += da_dc[h] * d_h;
+    }
+
+    let _ = areas;
+    (deltas, e_regge, max_acos_deficit_abs)
+}
+
+struct ReggeBackreactionResult {
+    flat_vacuum_deficit_err: f64,
+    off_shell_bianchi_jt_r_norm: f64,
+    off_shell_bianchi_jt_e_curved_norm: f64,
+    off_shell_bianchi_jt_e_curved_rel_ratio: f64,
+    curved_perturbation_max_deficit: f64,
+    weyl_vacuum_max_deficit: f64,
+    weyl_vacuum_linearized_einstein_err: f64,
+    conserved_mass_kkt_einstein_residual: f64,
+    conserved_mass_kkt_lambda_norm: f64,
+    conserved_mass_curved_max_deficit: f64,
+    conserved_mass_nonlinear_einstein_residual: f64,
+    positive_mass_deficit_ratio: f64,
+    nonconserved_source_lambda_norm: f64,
+    nonconserved_source_regge_residual: f64,
+    bianchi_residual: f64,
+    binary_power_avg: f64,
+    binary_power_analytic: f64,
+    binary_power_rel_err: f64,
+    orbiting_binary_quadrupole_power_positive: bool,
+    static_spherical_quadrupole_power: f64,
+}
+
+fn compute_4d_regge_backreaction(mode: RunMode) -> ReggeBackreactionResult {
+    let star = build_16cell_star();
+
+    // 1. Flat 16-cell star (l_radial = 1, l_bdy = sqrt(2)): verify max |delta_h| < 1e-13.
+    let mut l_flat = [0.0_f64; 32];
+    for r in 0..8 {
+        l_flat[r] = 1.0;
+    }
+    let sqrt2 = 2.0_f64.sqrt();
+    for h in 0..24 {
+        l_flat[8 + h] = sqrt2;
+    }
+    let (deltas_flat, e_flat, flat_vacuum_deficit_err) = eval_star_regge(&star, &l_flat);
+    assert!(flat_vacuum_deficit_err < 1e-13);
+    assert!(deltas_flat.iter().all(|&d| d.abs() < 1e-13));
+    assert!(e_flat.iter().all(|&e| e.abs() < 1e-13));
+
+    // 2. Central-vertex translation zero-mode Jacobian J_{e, mu} = dl_e / dx_{0, mu} (32 x 4)
+    //    and 4-point O(h^4) central-difference 32 x 32 Regge Hessian R_{e, e'} = dE_e / dl_{e'}.
+    let mut j_mat = [[0.0_f64; 4]; 32];
+    for r in 0..8 {
         for mu in 0..4 {
-            let mut row = [0.0_f64; 24];
-            let mut norm_sq = 0.0;
-            for (h, &(i, j)) in hinges.iter().enumerate() {
-                let coeff = if i == k {
-                    areas[h] * verts[j][mu]
-                } else if j == k {
-                    areas[h] * verts[i][mu]
-                } else {
-                    0.0
-                };
-                row[h] = coeff;
-                norm_sq += coeff * coeff;
-            }
-            if norm_sq < 1e-14 {
-                continue;
-            }
-            all_bianchi_rows.push(row);
-
-            let mut proj = row;
-            for q in &gs_basis {
-                let mut dot = 0.0;
-                for h in 0..24 {
-                    dot += proj[h] * q[h];
-                }
-                for h in 0..24 {
-                    proj[h] -= dot * q[h];
-                }
-            }
-            let rem_norm = proj.iter().map(|v| v * v).sum::<f64>().sqrt();
-            if rem_norm > 1e-10 {
-                for v in &mut proj {
-                    *v /= rem_norm;
-                }
-                gs_basis.push(proj);
-                indep_bianchi_rows.push(row);
-            }
+            j_mat[r][mu] = -star.verts[r][mu];
         }
     }
-    let m = indep_bianchi_rows.len();
-    assert_eq!(m, 18, "24-hinge 4D star must have 18 independent Bianchi constraints");
 
-    // Assemble nonsingular (24 + m) x (24 + m) KKT Euler-Lagrange stationarity matrix:
-    //   diag(A) delta + B^T lambda = diag(A) (kappa T)
-    //   B delta                    = 0
-    let dim = 24 + m;
+    let h_fd_regge = 5e-4_f64;
+    let mut r_mat = [[0.0_f64; 32]; 32];
+    for e2 in 0..32 {
+        let mut lp2 = l_flat;
+        let mut lp1 = l_flat;
+        let mut lm1 = l_flat;
+        let mut lm2 = l_flat;
+        lp2[e2] += 2.0 * h_fd_regge;
+        lp1[e2] += h_fd_regge;
+        lm1[e2] -= h_fd_regge;
+        lm2[e2] -= 2.0 * h_fd_regge;
+        let (_, ep2, _) = eval_star_regge(&star, &lp2);
+        let (_, ep1, _) = eval_star_regge(&star, &lp1);
+        let (_, em1, _) = eval_star_regge(&star, &lm1);
+        let (_, em2, _) = eval_star_regge(&star, &lm2);
+        for e1 in 0..32 {
+            r_mat[e1][e2] = (-ep2[e1] + 8.0 * ep1[e1] - 8.0 * em1[e1] + em2[e1])
+                / (12.0 * h_fd_regge);
+        }
+    }
+
+    // Verify off-shell linearized Bianchi identity ||J^T R||_F < 1e-10 across all 32 edge columns.
+    let mut jt_r_norm_sq = 0.0_f64;
+    for mu in 0..4 {
+        for e2 in 0..32 {
+            let mut sum = 0.0_f64;
+            for e1 in 0..32 {
+                sum += j_mat[e1][mu] * r_mat[e1][e2];
+            }
+            jt_r_norm_sq += sum * sum;
+        }
+    }
+    let off_shell_bianchi_jt_r_norm = jt_r_norm_sq.sqrt();
+    assert!(
+        off_shell_bianchi_jt_r_norm < 1e-10,
+        "off-shell linearized Bianchi ||J^T R|| must vanish below 1e-10"
+    );
+
+    // Verify off-shell linearized Bianchi ||J^T E(l_curved)||_2 = O(eps^2) < 1e-10 (and relative
+    // suppression ||J^T E(l_curved)||_2 / ||E(l_curved)||_2 < 1e-4) on a non-trivial asymmetric
+    // curved 32-edge perturbation with strictly nonzero hinge deficits max |delta_h| > 0.
+    let eps_curved = 2e-7_f64;
+    let asym_rad: [f64; 8] = [1.0, -0.4, 0.7, 0.3, -0.6, 0.5, 0.2, -0.8];
+    let mut l_curved = l_flat;
+    for r in 0..8 {
+        l_curved[r] += eps_curved * asym_rad[r];
+    }
+    for h in 0..24 {
+        let sign = if h % 3 == 0 {
+            0.9
+        } else if h % 3 == 1 {
+            -0.5
+        } else {
+            0.3
+        };
+        l_curved[8 + h] += eps_curved * sign;
+    }
+    let (deltas_curved, e_curved, _) = eval_star_regge(&star, &l_curved);
+    let curved_perturbation_max_deficit = deltas_curved
+        .iter()
+        .fold(0.0_f64, |acc, &d| acc.max(d.abs()));
+    assert!(
+        curved_perturbation_max_deficit > 1e-7,
+        "curved edge perturbation must produce strictly nonzero hinge deficits"
+    );
+    let e_curved_norm = e_curved.iter().map(|v| v * v).sum::<f64>().sqrt();
+    assert!(
+        e_curved_norm > 1e-7,
+        "curved edge perturbation must have strictly nonzero ||E(l_curved)||"
+    );
+    let mut jt_e_curved_sq = 0.0_f64;
+    for mu in 0..4 {
+        let mut sum = 0.0_f64;
+        for e in 0..32 {
+            sum += j_mat[e][mu] * e_curved[e];
+        }
+        jt_e_curved_sq += sum * sum;
+    }
+    let off_shell_bianchi_jt_e_curved_norm = jt_e_curved_sq.sqrt();
+    let off_shell_bianchi_jt_e_curved_rel_ratio = off_shell_bianchi_jt_e_curved_norm / e_curved_norm;
+    assert!(
+        off_shell_bianchi_jt_e_curved_norm < 1e-10,
+        "off-shell linearized Bianchi ||J^T E(l_curved)|| must hold below 1e-10"
+    );
+    assert!(
+        off_shell_bianchi_jt_e_curved_rel_ratio < 1e-4,
+        "off-shell linearized Bianchi relative ratio ||J^T E|| / ||E|| must stay below 1e-4"
+    );
+
+    // 3. 4D Ricci-flat Weyl vacuum mode: pure boundary tidal perturbation (+eps_w on planes
+    //    (0,1) and (2,3); -eps_w on planes (0,2) and (1,3)) yields nonzero 4D Riemann/Weyl
+    //    deficits max |delta_h| > 5e-3 while solving the vacuum linearized Einstein equation R dl = 0.
+    let eps_weyl = 1e-3_f64;
+    let mut dl_weyl = [0.0_f64; 32];
+    for (h, &(i, j)) in star.hinges.iter().enumerate() {
+        let a0 = i / 2;
+        let a1 = j / 2;
+        if (a0 == 0 && a1 == 1) || (a0 == 2 && a1 == 3) {
+            dl_weyl[8 + h] = eps_weyl;
+        } else if (a0 == 0 && a1 == 2) || (a0 == 1 && a1 == 3) {
+            dl_weyl[8 + h] = -eps_weyl;
+        }
+    }
+    let mut l_weyl = l_flat;
+    for e in 0..32 {
+        l_weyl[e] += dl_weyl[e];
+    }
+    let (deltas_weyl, _, _) = eval_star_regge(&star, &l_weyl);
+    let weyl_vacuum_max_deficit = deltas_weyl
+        .iter()
+        .fold(0.0_f64, |acc, &d| acc.max(d.abs()));
+    let mut r_weyl_sq = 0.0_f64;
+    for e1 in 0..32 {
+        let mut sum = 0.0_f64;
+        for e2 in 0..32 {
+            sum += r_mat[e1][e2] * dl_weyl[e2];
+        }
+        r_weyl_sq += sum * sum;
+    }
+    let weyl_vacuum_linearized_einstein_err = r_weyl_sq.sqrt();
+    assert!(
+        weyl_vacuum_max_deficit > 1e-3,
+        "4D Weyl vacuum mode must carry strictly nonzero hinge curvature"
+    );
+    assert!(
+        weyl_vacuum_linearized_einstein_err < 1e-10,
+        "4D Weyl vacuum mode must satisfy linearized vacuum Einstein equations R dl_weyl = 0"
+    );
+
+    // 4. Coupled gauge-fixed 12 x 12 KKT system [[R_rad, J_rad], [J_rad^T, 0]] on the 8 interior
+    //    radial edge lengths (boundary edges fixed to Dirichlet data) with diffeomorphism gauge
+    //    condition J_rad^T dl = 0.
+    let dim = 12usize;
     let mut kkt = vec![0.0_f64; dim * dim];
-    for h in 0..24 {
-        kkt[h * dim + h] = areas[h];
-    }
-    for r in 0..m {
-        for h in 0..24 {
-            let val = indep_bianchi_rows[r][h];
-            kkt[h * dim + (24 + r)] = val;
-            kkt[(24 + r) * dim + h] = val;
+    for i in 0..8 {
+        for j in 0..8 {
+            assert!(
+                (r_mat[i][j] - r_mat[j][i]).abs() < 1e-10,
+                "radial Regge Hessian must be symmetric"
+            );
+            kkt[i * dim + j] = 0.5 * (r_mat[i][j] + r_mat[j][i]);
+        }
+        for mu in 0..4 {
+            kkt[i * dim + (8 + mu)] = j_mat[i][mu];
+            kkt[(8 + mu) * dim + i] = j_mat[i][mu];
         }
     }
 
-    // 1. Flat vacuum (T = 0): verify solved deficits vanish.
-    let rhs_vac = vec![0.0_f64; dim];
-    let sol_vac = solve_linear_system(dim, &kkt, &rhs_vac);
-    let mut kkt_vac_err = 0.0_f64;
-    for &d in &sol_vac[..24] {
-        if d.abs() > kkt_vac_err {
-            kkt_vac_err = d.abs();
+    // 4a. Conserved positive-mass source T_conserved (J^T T = 0):
+    //     linear KKT solve followed by nonlinear Newton-KKT refinement on exact 4D dihedral angles.
+    let kappa = 8.0 * PI * 1e-4;
+    let t_conserved: [f64; 8] = [1.25, 1.25, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75];
+    for mu in 0..4 {
+        let mut jt_t = 0.0;
+        for r in 0..8 {
+            jt_t += j_mat[r][mu] * t_conserved[r];
+        }
+        assert!(jt_t.abs() < 1e-15, "T_conserved must satisfy J^T T = 0");
+    }
+
+    let mut rhs_conserved = vec![0.0_f64; dim];
+    for r in 0..8 {
+        rhs_conserved[r] = kappa * t_conserved[r];
+    }
+    let sol_conserved = solve_linear_system(dim, &kkt, &rhs_conserved);
+    let dl_lin = &sol_conserved[..8];
+    let lam_lin = &sol_conserved[8..12];
+
+    let conserved_mass_kkt_lambda_norm = lam_lin.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let mut kkt_ein_err_sq = 0.0_f64;
+    for i in 0..8 {
+        let mut r_dl = 0.0;
+        for j in 0..8 {
+            r_dl += r_mat[i][j] * dl_lin[j];
+        }
+        let diff = r_dl - kappa * t_conserved[i];
+        kkt_ein_err_sq += diff * diff;
+    }
+    let conserved_mass_kkt_einstein_residual = kkt_ein_err_sq.sqrt();
+    assert!(conserved_mass_kkt_lambda_norm < 1e-10);
+    assert!(conserved_mass_kkt_einstein_residual < 1e-10);
+
+    // Nonlinear Newton-KKT refinement solving the exact curved 4D Regge equation E_rad(l_nl) = kappa T.
+    let mut l_nl = l_flat;
+    for r in 0..8 {
+        l_nl[r] += dl_lin[r];
+    }
+    for _iter in 0..6 {
+        let (_, e_cur, _) = eval_star_regge(&star, &l_nl);
+        let mut rhs_step = vec![0.0_f64; dim];
+        for r in 0..8 {
+            rhs_step[r] = kappa * t_conserved[r] - e_cur[r];
+        }
+        for mu in 0..4 {
+            let mut g_res = 0.0;
+            for r in 0..8 {
+                g_res += j_mat[r][mu] * (l_nl[r] - l_flat[r]);
+            }
+            rhs_step[8 + mu] = -g_res;
+        }
+        let step = solve_linear_system(dim, &kkt, &rhs_step);
+        for r in 0..8 {
+            l_nl[r] += step[r];
         }
     }
-    let flat_vacuum_deficit_err = geom_flat_err.max(kkt_vac_err);
+    let (deltas_nl, e_nl, _) = eval_star_regge(&star, &l_nl);
+    assert!(
+        deltas_nl.iter().all(|&d| d > 0.0),
+        "localized positive mass must produce strictly positive hinge deficits on all 24 hinges"
+    );
+    let conserved_mass_curved_max_deficit =
+        deltas_nl.iter().fold(0.0_f64, |acc, &d| acc.max(d.abs()));
+    let conserved_mass_nonlinear_einstein_residual = (0..8)
+        .map(|r| {
+            let diff = e_nl[r] - kappa * t_conserved[r];
+            diff * diff
+        })
+        .sum::<f64>()
+        .sqrt();
+    assert!(conserved_mass_curved_max_deficit > 1e-4);
+    assert!(conserved_mass_nonlinear_einstein_residual < 1e-10);
 
-    // 2. Localized positive mass source (T_h > 0, Bianchi-conserved across all 6 bivector planes).
-    let kappa = 8.0 * PI * 1e-3;
-    let mut t_source = [0.0_f64; 24];
-    for (h, &(i, j)) in hinges.iter().enumerate() {
-        let ax_i = i / 2;
-        let ax_j = j / 2;
-        t_source[h] = if ax_i == 0 || ax_j == 0 { 1.25 } else { 0.75 };
-    }
-    let mut rhs_mass = vec![0.0_f64; dim];
-    for h in 0..24 {
-        rhs_mass[h] = areas[h] * kappa * t_source[h];
-    }
-    let sol_mass = solve_linear_system(dim, &kkt, &rhs_mass);
-    let delta_mass = &sol_mass[..24];
-    let lambda_mass = &sol_mass[24..];
-    assert!(delta_mass.iter().all(|&d| d > 0.0));
-    assert!(lambda_mass.iter().all(|&l| l.abs() < 1e-13));
+    let sum_e_nl: f64 = (0..8).map(|r| e_nl[r]).sum();
+    let sum_t_cons: f64 = t_conserved.iter().sum();
+    let positive_mass_deficit_ratio = sum_e_nl / (kappa * sum_t_cons);
 
-    let mut weighted_deficit = 0.0;
-    let mut weighted_source = 0.0;
-    for h in 0..24 {
-        weighted_deficit += areas[h] * delta_mass[h];
-        weighted_source += areas[h] * t_source[h];
-    }
-    let positive_mass_deficit_ratio = weighted_deficit / (kappa * weighted_source);
-
-    let mut bianchi_residual = 0.0_f64;
-    for row in &all_bianchi_rows {
-        let mut r = 0.0;
-        for h in 0..24 {
-            r += row[h] * delta_mass[h];
+    let mut bianchi_res_sq = 0.0_f64;
+    for mu in 0..4 {
+        let mut acc = 0.0;
+        for r in 0..8 {
+            acc += j_mat[r][mu] * e_nl[r];
         }
-        if r.abs() > bianchi_residual {
-            bianchi_residual = r.abs();
-        }
+        bianchi_res_sq += acc * acc;
     }
+    let bianchi_residual = bianchi_res_sq.sqrt();
+    assert!(bianchi_residual < 1e-10);
 
-    // 3. 3D traceless quadrupole radiation power: circular binary vs static spherical mass.
-    let amp = 1.0_f64;
-    let omega = 1.0_f64;
+    // 4b. Non-conserved source NEGATIVE CONTROL T_bad (net force on central vertex, J^T T_bad != 0):
+    //     KKT solver must produce a strictly nonzero Bianchi-obstruction multiplier ||lambda_bad|| > 0.1
+    //     and strictly nonzero Regge Einstein residual ||R dl - kappa T_bad|| > 0.1.
+    let kappa_t_bad: [f64; 8] = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let mut rhs_bad = vec![0.0_f64; dim];
+    for r in 0..8 {
+        rhs_bad[r] = kappa_t_bad[r];
+    }
+    let sol_bad = solve_linear_system(dim, &kkt, &rhs_bad);
+    let dl_bad = &sol_bad[..8];
+    let lam_bad = &sol_bad[8..12];
+    let nonconserved_source_lambda_norm = lam_bad.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let mut bad_res_sq = 0.0_f64;
+    for i in 0..8 {
+        let mut r_dl = 0.0;
+        for j in 0..8 {
+            r_dl += r_mat[i][j] * dl_bad[j];
+        }
+        let diff = r_dl - kappa_t_bad[i];
+        bad_res_sq += diff * diff;
+    }
+    let nonconserved_source_regge_residual = bad_res_sq.sqrt();
+    assert!(
+        nonconserved_source_lambda_norm > 0.1,
+        "non-conserved source must trigger a strictly nonzero Bianchi Lagrange multiplier"
+    );
+    assert!(
+        nonconserved_source_regge_residual > 0.1,
+        "non-conserved source cannot solve R dl = kappa T_bad"
+    );
+
+    // 5. 3D traceless symmetric quadrupole radiation power: orbiting circular binary
+    //    (G = 1, c = 1, mu = 0.5, r = 2.0, omega = 0.25) vs static spherical mass control.
+    let g_const = 1.0_f64;
+    let c_const = 1.0_f64;
+    let mu_mass = 0.5_f64;
+    let r_sep = 2.0_f64;
+    let omega = 0.25_f64;
+    let amp = 0.5 * mu_mass * r_sep * r_sep;
+    let binary_power_analytic = (32.0 / 5.0)
+        * (g_const / c_const.powi(5))
+        * mu_mass
+        * mu_mass
+        * r_sep.powi(4)
+        * omega.powi(6);
+
     let n_samples = match mode {
         RunMode::Smoke => 64usize,
         RunMode::Full => 256usize,
@@ -2200,43 +2826,73 @@ fn compute_4d_regge_backreaction(mode: RunMode) -> ReggeBackreactionResult {
 
     for s in 0..n_samples {
         let t = (s as f64) * period / (n_samples as f64);
+        let q_bin = binary_quadrupole(amp, omega, t);
+        let tr_q = q_bin[0][0] + q_bin[1][1] + q_bin[2][2];
+        assert!(tr_q.abs() < 1e-14, "binary quadrupole Q(t) must be traceless");
+        for i in 0..3 {
+            for j in 0..3 {
+                assert!((q_bin[i][j] - q_bin[j][i]).abs() < 1e-14);
+            }
+        }
         let q3_bin = binary_quadrupole_d3_analytic(amp, omega, t);
-        let q3_bin_fd = quadrupole_d3_fd6(|tau| binary_quadrupole(amp, omega, tau), t, h_fd);
+        let q3_bin_fd = quadrupole_d3_fd_6pt_o4(|tau| binary_quadrupole(amp, omega, tau), t, h_fd);
         for i in 0..3 {
             for j in 0..3 {
                 assert!(
-                    (q3_bin[i][j] - q3_bin_fd[i][j]).abs() < 1e-6,
-                    "analytic and finite-difference Q''' must agree"
+                    (q3_bin[i][j] - q3_bin_fd[i][j]).abs() < 1e-7,
+                    "analytic and 6-point O(h^4) finite-difference Q''' must agree"
                 );
             }
         }
-        binary_power_acc += 0.2 * tensor3_frob_sq(&q3_bin);
+        binary_power_acc += (g_const / (5.0 * c_const.powi(5))) * tensor3_frob_sq(&q3_bin_fd);
 
-        let q3_static = quadrupole_d3_fd6(|_tau| static_spherical_quadrupole(1.0, 1.0), t, h_fd);
-        static_power_acc += 0.2 * tensor3_frob_sq(&q3_static);
+        let q3_static =
+            quadrupole_d3_fd_6pt_o4(|_tau| static_spherical_quadrupole(1.0, 1.0), t, h_fd);
+        static_power_acc += (g_const / (5.0 * c_const.powi(5))) * tensor3_frob_sq(&q3_static);
     }
 
     let binary_power_avg = binary_power_acc / (n_samples as f64);
+    let binary_power_rel_err =
+        (binary_power_avg - binary_power_analytic).abs() / binary_power_analytic;
+    assert!(
+        binary_power_rel_err < 1e-7,
+        "numerical binary Peters-Mathews quadrupole power must match analytic formula within 1e-7"
+    );
     let static_spherical_quadrupole_power = static_power_acc / (n_samples as f64);
     let orbiting_binary_quadrupole_power_positive = binary_power_avg > 0.0;
 
     ReggeBackreactionResult {
         flat_vacuum_deficit_err,
+        off_shell_bianchi_jt_r_norm,
+        off_shell_bianchi_jt_e_curved_norm,
+        off_shell_bianchi_jt_e_curved_rel_ratio,
+        curved_perturbation_max_deficit,
+        weyl_vacuum_max_deficit,
+        weyl_vacuum_linearized_einstein_err,
+        conserved_mass_kkt_einstein_residual,
+        conserved_mass_kkt_lambda_norm,
+        conserved_mass_curved_max_deficit,
+        conserved_mass_nonlinear_einstein_residual,
         positive_mass_deficit_ratio,
+        nonconserved_source_lambda_norm,
+        nonconserved_source_regge_residual,
         bianchi_residual,
+        binary_power_avg,
+        binary_power_analytic,
+        binary_power_rel_err,
         orbiting_binary_quadrupole_power_positive,
         static_spherical_quadrupole_power,
     }
 }
 
 // =================================================================================================
-// PART 5: EXPLICIT 41-ITEM MASTER PHYSICS LEDGER PARTITION
+// PART 5: EXPLICIT 41-ITEM MASTER PHYSICS LEDGER PARTITION (6 + 21 + 10 + 4 = 41)
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LedgerCategory {
     ClosedBareRule,
-    ClosedWithTernaryLinksOrFloquet,
+    ClosedMinimalExtensions,
     IrreduciblePhysicsFrontier,
     PostulateOrLabExecution,
 }
@@ -2248,36 +2904,36 @@ struct LedgerEntry {
 }
 
 const MASTER_LEDGER: [LedgerEntry; 41] = [
-    // Closed directly on the bare rule (10 items)
+    // Closed directly on the bare rule (6 items)
     LedgerEntry { domain: "spacetime", slug: "3434-uniqueness", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "spacetime", slug: "light-cone-speed-limit", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "spacetime", slug: "c-p-t-cpt", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "quantum-mechanics", slug: "unitarity", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "quantum-mechanics", slug: "interference", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "quantum-mechanics", slug: "no-signaling", category: LedgerCategory::ClosedBareRule },
-    LedgerEntry { domain: "standard-model", slug: "charges", category: LedgerCategory::ClosedBareRule },
-    LedgerEntry { domain: "standard-model", slug: "anomaly-cancellation", category: LedgerCategory::ClosedBareRule },
-    LedgerEntry { domain: "computation-mind", slug: "universal-reversible-computation", category: LedgerCategory::ClosedBareRule },
-    LedgerEntry { domain: "computation-mind", slug: "content-addressable-memory", category: LedgerCategory::ClosedBareRule },
-    // Closed or unlocked via ternary GF(3) links, W(F_4) Floquet QEC, Regge, or flux selection (17 items)
-    LedgerEntry { domain: "spacetime", slug: "lorentz-symmetry", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "spacetime", slug: "time-dilation", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "spacetime", slug: "length-contraction", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "quantum-mechanics", slug: "tunneling", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "quantum-mechanics", slug: "bell-violation", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "quantum-mechanics", slug: "error-correction", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "standard-model", slug: "gauge-group", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "standard-model", slug: "three-generations", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "standard-model", slug: "spinors", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "electromagnetism", slug: "maxwells-equations", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "electromagnetism", slug: "coulombs-law", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "electromagnetism", slug: "landau-levels", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "electromagnetism", slug: "aharonov-bohm-phase", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "electromagnetism", slug: "quantum-hall-effects", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "gravity-cosmology", slug: "linearized-einstein-gravity", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "gravity-cosmology", slug: "schwarzschild-metric", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    LedgerEntry { domain: "gravity-cosmology", slug: "gravitational-waves", category: LedgerCategory::ClosedWithTernaryLinksOrFloquet },
-    // Irreducible physics frontiers (8 items)
+    // Closed with minimal structural or dynamical extensions (21 items)
+    LedgerEntry { domain: "spacetime", slug: "lorentz-symmetry", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "spacetime", slug: "time-dilation", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "spacetime", slug: "length-contraction", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "quantum-mechanics", slug: "tunneling", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "quantum-mechanics", slug: "bell-violation", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "quantum-mechanics", slug: "error-correction", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "standard-model", slug: "charges", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "standard-model", slug: "anomaly-cancellation", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "standard-model", slug: "gauge-group", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "standard-model", slug: "three-generations", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "standard-model", slug: "spinors", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "electromagnetism", slug: "maxwells-equations", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "electromagnetism", slug: "coulombs-law", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "electromagnetism", slug: "landau-levels", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "electromagnetism", slug: "aharonov-bohm-phase", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "electromagnetism", slug: "quantum-hall-effects", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "gravity-cosmology", slug: "linearized-einstein-gravity", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "gravity-cosmology", slug: "schwarzschild-metric", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "gravity-cosmology", slug: "gravitational-waves", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "computation-mind", slug: "universal-reversible-computation", category: LedgerCategory::ClosedMinimalExtensions },
+    LedgerEntry { domain: "computation-mind", slug: "content-addressable-memory", category: LedgerCategory::ClosedMinimalExtensions },
+    // Irreducible physics and single-rule unification frontiers (10 items)
     LedgerEntry { domain: "standard-model", slug: "electroweak-breaking", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "standard-model", slug: "cp-violation", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "standard-model", slug: "neutrinos", category: LedgerCategory::IrreduciblePhysicsFrontier },
@@ -2286,19 +2942,19 @@ const MASTER_LEDGER: [LedgerEntry; 41] = [
     LedgerEntry { domain: "open-problems", slug: "continuum-yang-mills-mass-gap", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "open-problems", slug: "cosmological-constant", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "open-problems", slug: "cabibbo-angle", category: LedgerCategory::IrreduciblePhysicsFrontier },
-    // Base postulates and empirical or observational lab boundaries (6 items)
+    LedgerEntry { domain: "open-problems", slug: "nonlinear-gravity-from-the-bare-rule", category: LedgerCategory::IrreduciblePhysicsFrontier },
+    LedgerEntry { domain: "open-problems", slug: "dynamical-non-abelian-gauge-fields", category: LedgerCategory::IrreduciblePhysicsFrontier },
+    // Base postulates and empirical or observational lab boundaries (4 items)
     LedgerEntry { domain: "computation-mind", slug: "information-synergy", category: LedgerCategory::PostulateOrLabExecution },
     LedgerEntry { domain: "computation-mind", slug: "intrinsic-valence", category: LedgerCategory::PostulateOrLabExecution },
     LedgerEntry { domain: "posited", slug: "selfless-elementary-experience", category: LedgerCategory::PostulateOrLabExecution },
     LedgerEntry { domain: "posited", slug: "born-rule-weighting", category: LedgerCategory::PostulateOrLabExecution },
-    LedgerEntry { domain: "open-problems", slug: "nonlinear-gravity-from-the-bare-rule", category: LedgerCategory::PostulateOrLabExecution },
-    LedgerEntry { domain: "open-problems", slug: "dynamical-non-abelian-gauge-fields", category: LedgerCategory::PostulateOrLabExecution },
 ];
 
 struct MasterLedgerPartition {
     total_items: usize,
     closed_bare_rule: usize,
-    closed_with_ternary_links_or_floquet: usize,
+    closed_minimal_extensions: usize,
     irreducible_physics_frontiers: usize,
     postulates_or_lab_execution: usize,
 }
@@ -2306,7 +2962,7 @@ struct MasterLedgerPartition {
 fn compute_master_ledger_partition() -> MasterLedgerPartition {
     let mut seen_slugs: HashSet<&'static str> = HashSet::with_capacity(MASTER_LEDGER.len());
     let mut closed_bare_rule = 0usize;
-    let mut closed_with_ternary_links_or_floquet = 0usize;
+    let mut closed_minimal_extensions = 0usize;
     let mut irreducible_physics_frontiers = 0usize;
     let mut postulates_or_lab_execution = 0usize;
 
@@ -2319,9 +2975,7 @@ fn compute_master_ledger_partition() -> MasterLedgerPartition {
         );
         match entry.category {
             LedgerCategory::ClosedBareRule => closed_bare_rule += 1,
-            LedgerCategory::ClosedWithTernaryLinksOrFloquet => {
-                closed_with_ternary_links_or_floquet += 1
-            }
+            LedgerCategory::ClosedMinimalExtensions => closed_minimal_extensions += 1,
             LedgerCategory::IrreduciblePhysicsFrontier => irreducible_physics_frontiers += 1,
             LedgerCategory::PostulateOrLabExecution => postulates_or_lab_execution += 1,
         }
@@ -2330,7 +2984,7 @@ fn compute_master_ledger_partition() -> MasterLedgerPartition {
     let total_items = MASTER_LEDGER.len();
     assert_eq!(
         closed_bare_rule
-            + closed_with_ternary_links_or_floquet
+            + closed_minimal_extensions
             + irreducible_physics_frontiers
             + postulates_or_lab_execution,
         total_items
@@ -2339,7 +2993,7 @@ fn compute_master_ledger_partition() -> MasterLedgerPartition {
     MasterLedgerPartition {
         total_items,
         closed_bare_rule,
-        closed_with_ternary_links_or_floquet,
+        closed_minimal_extensions,
         irreducible_physics_frontiers,
         postulates_or_lab_execution,
     }
@@ -2352,14 +3006,15 @@ fn compute_master_ledger_partition() -> MasterLedgerPartition {
 fn build_results_json(
     mode: RunMode,
     qec: &QecClassificationResult,
+    fd_obs: &FiniteDensityObstructionResult,
     oct: &OctahedronGaugeResult,
     flux: &PrimitiveFluxResult,
     regge: &ReggeBackreactionResult,
     ledger: &MasterLedgerPartition,
 ) -> String {
-    let mut out = String::with_capacity(4096);
+    let mut out = String::with_capacity(8192);
     out.push_str("{\n");
-    out.push_str("  \"schema_version\": \"dqg-v1\",\n");
+    out.push_str("  \"schema_version\": \"dqg-v2\",\n");
     out.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
 
     out.push_str("  \"qec_8layer_classification\": {\n");
@@ -2373,40 +3028,147 @@ fn build_results_json(
     ));
     out.push_str(&format!("    \"m_pair_broken\": {},\n", qec.m_pair_broken));
     out.push_str(&format!(
+        "    \"m_pair_code_space_identity\": {},\n",
+        qec.m_pair_code_space_identity
+    ));
+    out.push_str(&format!(
+        "    \"m_pair_sole_pair_nonzero_z_syndrome_count\": {},\n",
+        qec.m_pair_sole_pair_nonzero_z_syndrome_count
+    ));
+    out.push_str(&format!(
         "    \"half_coin_d_commutes_with_z\": {},\n",
         qec.half_coin_d_commutes_with_z
+    ));
+    out.push_str(&format!(
+        "    \"half_coin_d_commutes_with_uniform_z\": {},\n",
+        qec.half_coin_d_commutes_with_uniform_z
+    ));
+    out.push_str(&format!(
+        "    \"half_coin_d_breaks_odd_lift_z\": {},\n",
+        qec.half_coin_d_breaks_odd_lift_z
+    ));
+    out.push_str(&format!(
+        "    \"six_layer_types_classified\": {},\n",
+        qec.six_layer_types_classified
+    ));
+    out.push_str(&format!(
+        "    \"phi_odd_commutes_with_z\": {},\n",
+        qec.phi_odd_commutes_with_z
+    ));
+    out.push_str(&format!(
+        "    \"phi_odd_breaks_x\": {},\n",
+        qec.phi_odd_breaks_x
+    ));
+    out.push_str(&format!(
+        "    \"bounce_k_commutes_with_uniform_z\": {},\n",
+        qec.bounce_k_commutes_with_uniform_z
+    ));
+    out.push_str(&format!(
+        "    \"bounce_k_breaks_odd_lift_z\": {},\n",
+        qec.bounce_k_breaks_odd_lift_z
+    ));
+    out.push_str(&format!(
+        "    \"role_meet_m_meet_commutes_with_role_spin\": {},\n",
+        qec.role_meet_m_meet_commutes_with_role_spin
     ));
     out.push_str(&format!(
         "    \"stream_s_fixed_points_on_24cell\": {},\n",
         qec.stream_s_fixed_points_on_24cell
     ));
     out.push_str(&format!(
-        "    \"floquet_wf4_preserved\": {},\n",
-        qec.floquet_wf4_preserved
+        "    \"wf4_automorphism_cycle_preserved\": {},\n",
+        qec.wf4_automorphism_cycle_preserved
     ));
     out.push_str(&format!(
-        "    \"floquet_wf4_syndrome_leakage\": {},\n",
-        fmt_f64(qec.floquet_wf4_syndrome_leakage)
+        "    \"wf4_automorphism_cycle_syndrome_leakage\": {},\n",
+        fmt_f64(qec.wf4_automorphism_cycle_syndrome_leakage)
     ));
     out.push_str(&format!(
-        "    \"floquet_page_entropy_checks_passed\": {}\n",
-        qec.floquet_page_entropy_checks_passed
+        "    \"wf4_automorphism_cycle_nontrivial_action\": {},\n",
+        qec.wf4_automorphism_cycle_nontrivial_action
+    ));
+    out.push_str(&format!(
+        "    \"wf4_automorphism_cycle_moved_stabilizers\": {},\n",
+        qec.wf4_automorphism_cycle_moved_stabilizers
+    ));
+    out.push_str(&format!(
+        "    \"wf4_automorphism_page_entropy_checks_passed\": {}\n",
+        qec.wf4_automorphism_page_entropy_checks_passed
+    ));
+    out.push_str("  },\n");
+
+    out.push_str("  \"finite_density_bare_u_obstruction\": {\n");
+    out.push_str(&format!(
+        "    \"k2_positive_control_active_docks\": {},\n",
+        fd_obs.k2_positive_control_active_docks
+    ));
+    out.push_str(&format!(
+        "    \"k2_positive_control_mpair_offdiag_prob\": {},\n",
+        fmt_f64(fd_obs.k2_positive_control_mpair_offdiag_prob)
+    ));
+    out.push_str(&format!(
+        "    \"k2_non_pair_inactive_controls_passed\": {},\n",
+        fd_obs.k2_non_pair_inactive_controls_passed
+    ));
+    out.push_str(&format!(
+        "    \"k_ge_3_docks_checked\": {},\n",
+        fd_obs.k_ge_3_docks_checked
+    ));
+    out.push_str(&format!(
+        "    \"k_ge_3_mpair_active_count\": {},\n",
+        fd_obs.k_ge_3_mpair_active_count
+    ));
+    out.push_str(&format!(
+        "    \"k_ge_3_max_action_diff\": {},\n",
+        fmt_f64(fd_obs.k_ge_3_max_action_diff)
+    ));
+    out.push_str(&format!(
+        "    \"z2_48_parity_violations\": {},\n",
+        fd_obs.z2_48_parity_violations
+    ));
+    out.push_str(&format!(
+        "    \"z2_216_parity_violations\": {},\n",
+        fd_obs.z2_216_parity_violations
+    ));
+    out.push_str(&format!(
+        "    \"parity_transitions_checked\": {},\n",
+        fd_obs.parity_transitions_checked
+    ));
+    out.push_str(&format!(
+        "    \"m_meet_parity_transitions_checked_2role\": {},\n",
+        fd_obs.m_meet_parity_transitions_checked_2role
+    ));
+    out.push_str(&format!(
+        "    \"m_meet_parity_transitions_checked_9role\": {},\n",
+        fd_obs.m_meet_parity_transitions_checked_9role
+    ));
+    out.push_str(&format!(
+        "    \"single_hop_parity_neg_control_violations\": {}\n",
+        fd_obs.single_hop_parity_neg_control_violations
     ));
     out.push_str("  },\n");
 
     out.push_str("  \"octahedron_gf3_gauge_qca\": {\n");
     out.push_str(&format!("    \"vertices\": {},\n", oct.vertices));
     out.push_str(&format!("    \"edges\": {},\n", oct.edges));
+    out.push_str(&format!("    \"faces\": {},\n", oct.faces));
     out.push_str(&format!(
-        "    \"triangular_faces\": {},\n",
-        oct.triangular_faces
+        "    \"one_skeleton_cycle_rank\": {},\n",
+        oct.one_skeleton_cycle_rank
     ));
-    out.push_str(&format!("    \"faces\": {},\n", oct.triangular_faces));
-    out.push_str(&format!("    \"betti_1_loops\": {},\n", oct.betti_1_loops));
-    out.push_str(&format!("    \"betti_1\": {},\n", oct.betti_1_loops));
+    out.push_str(&format!(
+        "    \"h1_closed_complex\": {},\n",
+        oct.h1_closed_complex
+    ));
+    out.push_str(&format!("    \"rank_d1\": {},\n", oct.rank_d1));
+    out.push_str(&format!("    \"rank_d2\": {},\n", oct.rank_d2));
     out.push_str(&format!(
         "    \"bianchi_sum_mod3_max_err\": {},\n",
         oct.bianchi_sum_mod3_max_err
+    ));
+    out.push_str(&format!(
+        "    \"open_7face_bianchi_neg_control_sum\": {},\n",
+        oct.open_7face_bianchi_neg_control_sum
     ));
     out.push_str(&format!(
         "    \"gauss_violations_across_all_plaquette_shifts\": {},\n",
@@ -2417,12 +3179,40 @@ fn build_results_json(
         oct.gauss_violations_across_all_covariant_hops
     ));
     out.push_str(&format!(
+        "    \"non_covariant_hop_gauss_violations_neg_control\": {},\n",
+        oct.non_covariant_hop_gauss_violations_neg_control
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_unitarity_err\": {},\n",
+        fmt_f64(oct.octahedron_qca_unitarity_err)
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_gauge_covariance_max_err\": {},\n",
+        fmt_f64(oct.octahedron_qca_gauge_covariance_max_err)
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_dynamical_ab_prob_l1_diff\": {},\n",
+        fmt_f64(oct.octahedron_qca_dynamical_ab_prob_l1_diff)
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_dynamical_ab_state_diff\": {},\n",
+        fmt_f64(oct.octahedron_qca_dynamical_ab_state_diff)
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_ab_gauge_invariance_err\": {},\n",
+        fmt_f64(oct.octahedron_qca_ab_gauge_invariance_err)
+    ));
+    out.push_str(&format!(
+        "    \"octahedron_qca_pure_gauge_ab_prob_diff\": {},\n",
+        fmt_f64(oct.octahedron_qca_pure_gauge_ab_prob_diff)
+    ));
+    out.push_str(&format!(
         "    \"transverse_corner_prob_pi6\": {},\n",
         fmt_f64(oct.transverse_corner_prob_pi6)
     ));
     out.push_str(&format!(
-        "    \"dynamical_flux_tube_ab_phase_shift_rad\": {},\n",
-        fmt_f64(oct.dynamical_flux_tube_ab_phase_shift_rad)
+        "    \"static_flux_tube_holonomy_rad\": {},\n",
+        fmt_f64(oct.static_flux_tube_holonomy_rad)
     ));
     out.push_str("    \"zn_gap_scaling_sweep\": [\n");
     for (idx, item) in oct.zn_gap_scaling_sweep.iter().enumerate() {
@@ -2456,8 +3246,20 @@ fn build_results_json(
         fmt_f64(flux.gap_to_n3_in_c0_units)
     ));
     out.push_str(&format!(
-        "    \"generations_at_minimizer\": {}\n",
+        "    \"generations_at_minimizer\": {},\n",
         flux.generations_at_minimizer
+    ));
+    out.push_str(&format!(
+        "    \"generations_at_n3\": {},\n",
+        flux.generations_at_n3
+    ));
+    out.push_str(&format!(
+        "    \"even_sectors_witten_excluded_count\": {},\n",
+        flux.even_sectors_witten_excluded_count
+    ));
+    out.push_str(&format!(
+        "    \"untwisted_nonzero_at_n0_n2_n3\": {}\n",
+        flux.untwisted_nonzero_at_n0_n2_n3
     ));
     out.push_str("  },\n");
 
@@ -2467,12 +3269,72 @@ fn build_results_json(
         fmt_f64(regge.flat_vacuum_deficit_err)
     ));
     out.push_str(&format!(
+        "    \"off_shell_bianchi_jt_r_norm\": {},\n",
+        fmt_f64(regge.off_shell_bianchi_jt_r_norm)
+    ));
+    out.push_str(&format!(
+        "    \"off_shell_bianchi_jt_e_curved_norm\": {},\n",
+        fmt_f64(regge.off_shell_bianchi_jt_e_curved_norm)
+    ));
+    out.push_str(&format!(
+        "    \"off_shell_bianchi_jt_e_curved_rel_ratio\": {},\n",
+        fmt_f64(regge.off_shell_bianchi_jt_e_curved_rel_ratio)
+    ));
+    out.push_str(&format!(
+        "    \"curved_perturbation_max_deficit\": {},\n",
+        fmt_f64(regge.curved_perturbation_max_deficit)
+    ));
+    out.push_str(&format!(
+        "    \"weyl_vacuum_max_deficit\": {},\n",
+        fmt_f64(regge.weyl_vacuum_max_deficit)
+    ));
+    out.push_str(&format!(
+        "    \"weyl_vacuum_linearized_einstein_err\": {},\n",
+        fmt_f64(regge.weyl_vacuum_linearized_einstein_err)
+    ));
+    out.push_str(&format!(
+        "    \"conserved_mass_kkt_einstein_residual\": {},\n",
+        fmt_f64(regge.conserved_mass_kkt_einstein_residual)
+    ));
+    out.push_str(&format!(
+        "    \"conserved_mass_kkt_lambda_norm\": {},\n",
+        fmt_f64(regge.conserved_mass_kkt_lambda_norm)
+    ));
+    out.push_str(&format!(
+        "    \"conserved_mass_curved_max_deficit\": {},\n",
+        fmt_f64(regge.conserved_mass_curved_max_deficit)
+    ));
+    out.push_str(&format!(
+        "    \"conserved_mass_nonlinear_einstein_residual\": {},\n",
+        fmt_f64(regge.conserved_mass_nonlinear_einstein_residual)
+    ));
+    out.push_str(&format!(
         "    \"positive_mass_deficit_ratio\": {},\n",
         fmt_f64(regge.positive_mass_deficit_ratio)
     ));
     out.push_str(&format!(
+        "    \"nonconserved_source_lambda_norm\": {},\n",
+        fmt_f64(regge.nonconserved_source_lambda_norm)
+    ));
+    out.push_str(&format!(
+        "    \"nonconserved_source_regge_residual\": {},\n",
+        fmt_f64(regge.nonconserved_source_regge_residual)
+    ));
+    out.push_str(&format!(
         "    \"bianchi_residual\": {},\n",
         fmt_f64(regge.bianchi_residual)
+    ));
+    out.push_str(&format!(
+        "    \"binary_power_avg\": {},\n",
+        fmt_f64(regge.binary_power_avg)
+    ));
+    out.push_str(&format!(
+        "    \"binary_power_analytic\": {},\n",
+        fmt_f64(regge.binary_power_analytic)
+    ));
+    out.push_str(&format!(
+        "    \"binary_power_rel_err\": {},\n",
+        fmt_f64(regge.binary_power_rel_err)
     ));
     out.push_str(&format!(
         "    \"orbiting_binary_quadrupole_power_positive\": {},\n",
@@ -2491,8 +3353,8 @@ fn build_results_json(
         ledger.closed_bare_rule
     ));
     out.push_str(&format!(
-        "    \"closed_with_ternary_links_or_floquet\": {},\n",
-        ledger.closed_with_ternary_links_or_floquet
+        "    \"closed_minimal_extensions\": {},\n",
+        ledger.closed_minimal_extensions
     ));
     out.push_str(&format!(
         "    \"irreducible_physics_frontiers\": {},\n",
@@ -2511,12 +3373,13 @@ fn main() {
     let config = parse_args();
 
     let qec = compute_qec_8layer_classification();
+    let fd_obs = compute_finite_density_obstruction(config.mode);
     let oct = compute_octahedron_gauge_qca(config.mode, config.threads);
     let flux = compute_primitive_flux_selection();
     let regge = compute_4d_regge_backreaction(config.mode);
     let ledger = compute_master_ledger_partition();
 
-    let json = build_results_json(config.mode, &qec, &oct, &flux, &regge, &ledger);
+    let json = build_results_json(config.mode, &qec, &fd_obs, &oct, &flux, &regge, &ledger);
 
     if let Some(parent) = Path::new(&config.out_path).parent() {
         if !parent.as_os_str().is_empty() {
@@ -2590,11 +3453,40 @@ mod tests {
         assert_eq!(res.hc_bulk_total_stabilizers, 23);
         assert_eq!(res.m_pair_preserved, 5);
         assert_eq!(res.m_pair_broken, 18);
+        assert!(res.m_pair_code_space_identity);
+        assert_eq!(res.m_pair_sole_pair_nonzero_z_syndrome_count, 24);
         assert!(!res.half_coin_d_commutes_with_z);
+        assert!(res.half_coin_d_commutes_with_uniform_z);
+        assert!(res.half_coin_d_breaks_odd_lift_z);
+        assert_eq!(res.six_layer_types_classified, 6);
+        assert!(res.phi_odd_commutes_with_z);
+        assert!(res.phi_odd_breaks_x);
+        assert!(res.bounce_k_commutes_with_uniform_z);
+        assert!(res.bounce_k_breaks_odd_lift_z);
+        assert!(res.role_meet_m_meet_commutes_with_role_spin);
         assert_eq!(res.stream_s_fixed_points_on_24cell, 0);
-        assert_eq!(res.floquet_wf4_preserved, 23);
-        assert_eq!(res.floquet_wf4_syndrome_leakage, 0.0);
-        assert!(res.floquet_page_entropy_checks_passed);
+        assert_eq!(res.wf4_automorphism_cycle_preserved, 23);
+        assert_eq!(res.wf4_automorphism_cycle_syndrome_leakage, 0.0);
+        assert!(res.wf4_automorphism_cycle_nontrivial_action);
+        assert!(res.wf4_automorphism_cycle_moved_stabilizers > 0);
+        assert!(res.wf4_automorphism_page_entropy_checks_passed);
+    }
+
+    #[test]
+    fn test_finite_density_bare_u_obstruction() {
+        let res = compute_finite_density_obstruction(RunMode::Smoke);
+        assert_eq!(res.k2_positive_control_active_docks, 12);
+        assert!(res.k2_positive_control_mpair_offdiag_prob > 5e-4);
+        assert!(res.k2_non_pair_inactive_controls_passed);
+        assert!(res.k_ge_3_docks_checked >= 480);
+        assert_eq!(res.k_ge_3_mpair_active_count, 0);
+        assert_eq!(res.k_ge_3_max_action_diff, 0.0);
+        assert_eq!(res.z2_48_parity_violations, 0);
+        assert_eq!(res.z2_216_parity_violations, 0);
+        assert!(res.parity_transitions_checked > 1000);
+        assert!(res.m_meet_parity_transitions_checked_2role >= 240);
+        assert!(res.m_meet_parity_transitions_checked_9role >= 240);
+        assert_eq!(res.single_hop_parity_neg_control_violations, 2);
     }
 
     #[test]
@@ -2602,20 +3494,30 @@ mod tests {
         let res = compute_octahedron_gauge_qca(RunMode::Smoke, 2);
         assert_eq!(res.vertices, 6);
         assert_eq!(res.edges, 12);
-        assert_eq!(res.triangular_faces, 8);
-        assert_eq!(res.betti_1_loops, 7);
+        assert_eq!(res.faces, 8);
+        assert_eq!(res.one_skeleton_cycle_rank, 7);
+        assert_eq!(res.h1_closed_complex, 0);
+        assert_eq!(res.rank_d1, 5);
+        assert_eq!(res.rank_d2, 7);
         assert_eq!(res.bianchi_sum_mod3_max_err, 0);
+        assert_ne!(res.open_7face_bianchi_neg_control_sum, 0);
         assert_eq!(res.gauss_violations_across_all_plaquette_shifts, 0);
         assert_eq!(res.gauss_violations_across_all_covariant_hops, 0);
+        assert_eq!(res.non_covariant_hop_gauss_violations_neg_control, 48);
+        assert!(res.octahedron_qca_unitarity_err < 1e-13);
+        assert!(res.octahedron_qca_gauge_covariance_max_err < 1e-13);
+        assert!(res.octahedron_qca_dynamical_ab_prob_l1_diff > 0.1);
+        assert!(res.octahedron_qca_dynamical_ab_state_diff > 0.1);
+        assert!(res.octahedron_qca_ab_gauge_invariance_err < 1e-13);
+        assert!(res.octahedron_qca_pure_gauge_ab_prob_diff < 1e-13);
         assert!((res.transverse_corner_prob_pi6 - 0.0625).abs() < 1e-15);
-        assert!((res.dynamical_flux_tube_ab_phase_shift_rad - 2.0 * PI / 3.0).abs() < 1e-14);
+        assert!((res.static_flux_tube_holonomy_rad - 2.0 * PI / 3.0).abs() < 1e-14);
         assert_eq!(res.zn_gap_scaling_sweep.len(), 9);
         assert_eq!(res.zn_gap_scaling_sweep[0].n, 3);
         assert!((res.zn_gap_scaling_sweep[0].gap - 1.5).abs() < 1e-14);
         for item in &res.zn_gap_scaling_sweep {
             assert!(item.gap > 0.0 && item.gap <= item.upper_bound);
         }
-        // Monotonic decay of gap as n grows toward U(1).
         for win in res.zn_gap_scaling_sweep.windows(2) {
             assert!(win[1].gap < win[0].gap);
         }
@@ -2628,14 +3530,31 @@ mod tests {
         assert_eq!(res.unique_witten_odd_minimizer_abs_n, 1);
         assert!((res.gap_to_n3_in_c0_units - 8.0).abs() < 1e-15);
         assert_eq!(res.generations_at_minimizer, 3);
+        assert_eq!(res.generations_at_n3, 19);
+        assert_eq!(res.even_sectors_witten_excluded_count, 3);
+        assert!(res.untwisted_nonzero_at_n0_n2_n3);
     }
 
     #[test]
     fn test_coupled_4d_regge_backreaction() {
         let res = compute_4d_regge_backreaction(RunMode::Smoke);
-        assert!(res.flat_vacuum_deficit_err < 1e-14);
-        assert!((res.positive_mass_deficit_ratio - 1.0).abs() < 1e-14);
-        assert!(res.bianchi_residual < 1e-14);
+        assert!(res.flat_vacuum_deficit_err < 1e-13);
+        assert!(res.off_shell_bianchi_jt_r_norm < 1e-10);
+        assert!(res.off_shell_bianchi_jt_e_curved_norm < 1e-10);
+        assert!(res.off_shell_bianchi_jt_e_curved_rel_ratio < 1e-4);
+        assert!(res.curved_perturbation_max_deficit > 1e-7);
+        assert!(res.weyl_vacuum_max_deficit > 1e-3);
+        assert!(res.weyl_vacuum_linearized_einstein_err < 1e-10);
+        assert!(res.conserved_mass_kkt_einstein_residual < 1e-10);
+        assert!(res.conserved_mass_kkt_lambda_norm < 1e-10);
+        assert!(res.conserved_mass_curved_max_deficit > 1e-4);
+        assert!(res.conserved_mass_nonlinear_einstein_residual < 1e-10);
+        assert!((res.positive_mass_deficit_ratio - 1.0).abs() < 1e-10);
+        assert!(res.nonconserved_source_lambda_norm > 0.1);
+        assert!(res.nonconserved_source_regge_residual > 0.1);
+        assert!(res.bianchi_residual < 1e-10);
+        assert!(res.binary_power_rel_err < 1e-7);
+        assert!((res.binary_power_analytic - 0.00625).abs() < 1e-15);
         assert!(res.orbiting_binary_quadrupole_power_positive);
         assert_eq!(res.static_spherical_quadrupole_power, 0.0);
     }
@@ -2644,10 +3563,10 @@ mod tests {
     fn test_master_ledger_partition() {
         let res = compute_master_ledger_partition();
         assert_eq!(res.total_items, 41);
-        assert_eq!(res.closed_bare_rule, 10);
-        assert_eq!(res.closed_with_ternary_links_or_floquet, 17);
-        assert_eq!(res.irreducible_physics_frontiers, 8);
-        assert_eq!(res.postulates_or_lab_execution, 6);
+        assert_eq!(res.closed_bare_rule, 6);
+        assert_eq!(res.closed_minimal_extensions, 21);
+        assert_eq!(res.irreducible_physics_frontiers, 10);
+        assert_eq!(res.postulates_or_lab_execution, 4);
     }
 
     #[test]

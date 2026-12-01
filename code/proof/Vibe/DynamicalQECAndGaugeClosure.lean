@@ -11,6 +11,7 @@ import Vibe.Fock.NineRoleState
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -46,10 +47,10 @@ time-dependent Peters-Mathews quadrupole radiation, and the complete 41-item nam
    broken on `hcBulk23`), uses literal Eisenstein `Vibe.Rule.halfCoin2` (`Mat2Eis`) to prove
    `[halfCoin2, diag(ω^a, ω^a)] = 0` vs `[halfCoin2, diag(ω^a, ω^b)] ≠ 0` (`a ≠ b`), characterizes
    `K`, `M_meet`, and `Phi_odd`, and proves fixed-point-free single-site support disjointness for `S`.
-2. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_floquet_code_cycle`**:
+2. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_symplectic_code_cycle`**:
    Minimal `W(F_4)^+`-covariant code-preserving symplectic automorphism cycle on `[[24, 1, 8]]_3`
    (`hcBulk23`, explicitly distinct from both bare `U` and measurement-induced Hastings-Haah Floquet
-   codes): proves nontriviality (`dqgFloquetCycle [2, 3] 1 ≠ id` moving both `hcBulk23 1` and slot
+   codes): proves nontriviality (`dqgSymplecticCycle [2, 3] 1 ≠ id` moving both `hcBulk23 1` and slot
    `1`), all `23/23` stabilizers stay in `hcInSpan hcBulk23` for all `t : ℕ`, exact `hcSymp48`
    conservation for all `det = 1` (`2T ∘ 2T`) words, `0/23` logical syndrome leakage across all
    beats, and the exact qutrit bipartition Page tent bound `≤ min(k, n - k) ln 3`.
@@ -61,7 +62,7 @@ time-dependent Peters-Mathews quadrupole radiation, and the complete 41-item nam
    `Vibe.Fock.NineRoleState.thm_fock9_charge_and_role_conservation` for genuine `216`-parity
    (`ℤ_2^{216}` across `Fin 12 × Sign × Fin 9`) and `18`-species conservation under `fockBeat9`,
    paired with the universal `k`-string dispersion floor and single-particle transverse obstruction.
-4. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_qca`**:
+4. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_calculus`**:
    Explicit closed 24-cell octahedral facet complex (`|V| = 6`, `|E| = 12`, `|F| = 8`, Euler
    characteristic `2`, 1-skeleton cycle rank `b_1(K^(1)) = dim Z_1 = 7`, closed-complex homology
    `H_1(S^2; ZMod 3) = 0`): proves `∂_1 ∘ ∂_2 = 0`, constructive exactness `ker(∂_1) = im(∂_2)`
@@ -281,7 +282,8 @@ theorem thm_dqg_full_8layer_stabilizer_classification :
   have hPhiDiag : ∀ (χ : ChiralInvariant) (g : Mat5) (c₀ c : HoneycombConfig),
       c ≠ c₀ → (sitePhiOddUnit χ g).op (ket (R := NinthLoc6) c₀) c = NinthLoc6.zero := by
     intro χ g c₀ c hne
-    rw [sitePhiOddUnit_op, ket_nloc, if_neg hne, NinthLoc6.mul_zero]
+    rw [sitePhiOddUnit_op, ket_nloc]
+    simp only [hne, ↓reduceIte, NinthLoc6.mul_zero]
   refine ⟨⟨h5, h18, hIdx, hX8, hZ8, hCoset, hLeak, hCodeId⟩,
     ⟨⟨by decide, by decide, by decide, hAllLayers⟩,
       ⟨thm2_halfCoin_unitary_left, by decide, by decide,
@@ -328,48 +330,48 @@ def dqgWordDet (w : List (Fin 4)) : ℕ :=
 /-- `t`-beat iteration of a `W(F_4)^+`-covariant code-preserving symplectic automorphism cycle
     word `w` on `HcVec48` (distinct from both bare `U` and measurement-induced Hastings-Haah
     Floquet codes). -/
-def dqgFloquetCycle (w : List (Fin 4)) (t : ℕ) (v : HcVec48) : HcVec48 :=
+def dqgSymplecticCycle (w : List (Fin 4)) (t : ℕ) (v : HcVec48) : HcVec48 :=
   NonlinearReggeEvaporation.nreIter (hcActWord w) t v
 
 /-- Concrete minimal nontrivial `det = +1` (`2T ∘ 2T`) `C_3`-triality symplectic automorphism
     generator word `[s_2, s_3]`. -/
-def dqgMinimalFloquetWord : List (Fin 4) :=
+def dqgMinimalSymplecticWord : List (Fin 4) :=
   [⟨2, by decide⟩, ⟨3, by decide⟩]
 
 /-- Headline 2: Minimal `W(F_4)^+`-covariant code-preserving symplectic automorphism cycle on
     `[[24, 1, 8]]_3` (explicitly distinct from both bare `U` and measurement-induced Hastings-Haah
     Floquet codes): directly bridges `thm_hc_code_24_1_8_stabilizer_valid`,
     `thm_hc_code_24_1_8_wf4_covariant`, and `thm_nre_code_preserving_symplectic_page_curve`,
-    certifying nontriviality (`dqgFloquetCycle [2, 3] 1 ≠ id`, moving `hcBulk23 1` and slot `1`),
+    certifying nontriviality (`dqgSymplecticCycle [2, 3] 1 ≠ id`, moving `hcBulk23 1` and slot `1`),
     that repeating any `det = 1` (`2T ∘ 2T`) `W(F_4)^+` word `w` for `t : ℕ` beats keeps all
     `23/23` stabilizers inside `hcInSpan hcBulk23`, preserves `hcSymp48` identically for all
     `t : ℕ`, yields `0/23` logical syndrome leakage across all beats, and obeys the exact qutrit
     Page tent bound `0 ≤ S(p) ≤ min(k, n - k) ln 3`. -/
-theorem thm_dqg_minimal_wf4_floquet_code_cycle :
+theorem thm_dqg_minimal_wf4_symplectic_code_cycle :
     ((∀ i j : Fin 23, hcSymp48 (hcBulk23 i) (hcBulk23 j) = 0) ∧
       (∀ c : Fin 23 → Fin 3, (∀ p r, hcLinComb c hcBulk23 p r = 0) →
         ∀ i : Fin 23, c i = ⟨0, by decide⟩) ∧
       (∀ (w : List (Fin 4)) (v : HcVec48),
         hcInSpan hcBulk23 v → hcInSpan hcBulk23 (hcActWord w v))) ∧
-    (dqgWordDet dqgMinimalFloquetWord = 1 ∧
-      dqgFloquetCycle dqgMinimalFloquetWord 1 (hcBulk23 ⟨1, by decide⟩) ≠
+    (dqgWordDet dqgMinimalSymplecticWord = 1 ∧
+      dqgSymplecticCycle dqgMinimalSymplecticWord 1 (hcBulk23 ⟨1, by decide⟩) ≠
         hcBulk23 ⟨1, by decide⟩ ∧
-      dqgFloquetCycle dqgMinimalFloquetWord 1 ≠ id ∧
+      dqgSymplecticCycle dqgMinimalSymplecticWord 1 ≠ id ∧
       hcWF4Perm ⟨2, by decide⟩ (hcWF4Perm ⟨3, by decide⟩ ⟨1, by decide⟩) ≠ ⟨1, by decide⟩ ∧
       (∀ (w : List (Fin 4)) (t : ℕ) (i : Fin 23),
-        hcInSpan hcBulk23 (dqgFloquetCycle w t (hcBulk23 i))) ∧
+        hcInSpan hcBulk23 (dqgSymplecticCycle w t (hcBulk23 i))) ∧
       (∀ (w : List (Fin 4)), dqgWordDet w = 1 →
         ∀ (t : ℕ) (u v : HcVec48),
-          hcSymp48 (dqgFloquetCycle w t u) (dqgFloquetCycle w t v) = hcSymp48 u v) ∧
+          hcSymp48 (dqgSymplecticCycle w t u) (dqgSymplecticCycle w t v) = hcSymp48 u v) ∧
       (∀ (w : List (Fin 4)), dqgWordDet w = 1 →
         ∀ (t : ℕ) (i j : Fin 23),
-          hcSymp48 (dqgFloquetCycle w t (hcBulk23 i)) (dqgFloquetCycle w t (hcBulk23 j)) = 0) ∧
+          hcSymp48 (dqgSymplecticCycle w t (hcBulk23 i)) (dqgSymplecticCycle w t (hcBulk23 j)) = 0) ∧
       (∀ (a b : Fin 3) (i : Fin 23),
         hcSymp48 (hcBulk23 i) (NonlinearReggeEvaporation.nreLogicalPauli a b) = 0) ∧
       (∀ (w : List (Fin 4)), dqgWordDet w = 1 →
         ∀ (t : ℕ) (a b : Fin 3) (i : Fin 23),
-          hcSymp48 (dqgFloquetCycle w t (hcBulk23 i))
-            (dqgFloquetCycle w t (NonlinearReggeEvaporation.nreLogicalPauli a b)) = 0)) ∧
+          hcSymp48 (dqgSymplecticCycle w t (hcBulk23 i))
+            (dqgSymplecticCycle w t (NonlinearReggeEvaporation.nreLogicalPauli a b)) = 0)) ∧
     ((∀ (n k r : ℕ) (p : Fin r → ℝ),
         0 < r → r ≤ 3 ^ k → r ≤ 3 ^ (n - k) → (∀ i, 0 ≤ p i) → (∑ i, p i) = 1 →
         0 ≤ NonlinearReggeEvaporation.nreEntropy p ∧
@@ -382,22 +384,22 @@ theorem thm_dqg_minimal_wf4_floquet_code_cycle :
   rcases NonlinearReggeEvaporation.thm_nre_code_preserving_symplectic_page_curve with
     ⟨_, ⟨hWF4All, hSympAll, hLogComm⟩, ⟨hPageBound, _, hPageEnds, _⟩⟩
   have hNonTrivVec :
-      dqgFloquetCycle dqgMinimalFloquetWord 1 (hcBulk23 ⟨1, by decide⟩) ≠
+      dqgSymplecticCycle dqgMinimalSymplecticWord 1 (hcBulk23 ⟨1, by decide⟩) ≠
         hcBulk23 ⟨1, by decide⟩ := by
     intro hEq
     have h00 := congrFun (congrFun hEq ⟨0, by decide⟩) ⟨0, by decide⟩
     exact absurd h00 (by decide)
-  have hNonTrivId : dqgFloquetCycle dqgMinimalFloquetWord 1 ≠ id := by
+  have hNonTrivId : dqgSymplecticCycle dqgMinimalSymplecticWord 1 ≠ id := by
     intro hEq
     exact hNonTrivVec (congrFun hEq (hcBulk23 ⟨1, by decide⟩))
   refine ⟨⟨hIso, hRank, hWordSpan⟩,
     ⟨by decide, hNonTrivVec, hNonTrivId, by decide, hWF4All, hSympAll, ?_, hLogComm, ?_⟩,
     ⟨hPageBound, hPageEnds⟩⟩
   · intro w hDet t i j
-    unfold dqgFloquetCycle
+    unfold dqgSymplecticCycle
     rw [hSympAll w hDet t (hcBulk23 i) (hcBulk23 j), hIso i j]
   · intro w hDet t a b i
-    unfold dqgFloquetCycle
+    unfold dqgSymplecticCycle
     rw [hSympAll w hDet t (hcBulk23 i) (NonlinearReggeEvaporation.nreLogicalPauli a b),
       hLogComm a b i]
 
@@ -804,6 +806,7 @@ private theorem oct_faceInc_cast (f : Fin 7) (e : Fin 12) :
       | 5, 1 | 5, 6 | 5, 8 => -1
       | 6, 2 | 6, 4 | 6, 9 => -1
       | _, _ => 0 := by
+  revert f e
   decide
 
 private theorem oct_plaqBoundaryComb_eval (c : Fin 7 → ZMod 3) :
@@ -1078,7 +1081,7 @@ private theorem oct_bianchi_identity (A : Fin 12 → ZMod 3) :
     (d) Exact gauge invariance of `octPlaqFlux` under all 6 vertex gauge transformations
         `A ↦ A + d χ`, plus an explicit static `A_0 = 1` flux-tube holonomy witness
         (`octPlaqFlux octFluxTubeA 0 = 1 ≠ 0`). -/
-theorem thm_dqg_multi_plaquette_gf3_gauge_qca :
+theorem thm_dqg_multi_plaquette_gf3_gauge_calculus :
     ((Fintype.card (Fin 6) = 6 ∧
         Fintype.card (Fin 12) = 12 ∧
         Fintype.card (Fin 8) = 8 ∧
@@ -1368,24 +1371,131 @@ theorem thm_dqg_primitive_flux_vacuum_selection :
     exact ⟨hAbs, hGap3 (2 * m + 1) hAbs⟩
 
 
-/-! ## Section 7: Coupled 4D Regge-Matter Variation, 4D Weyl Vacuum, and Peters-Mathews Quadrupole Power -/
+/-! ## Section 7: Coupled 4D Regge-Matter Variation, Concrete 16-Cell Star Hessian & 4D Weyl Vacuum, and Peters-Mathews Quadrupole Power -/
 
-/-- Concrete 4D Ricci-flat Weyl vacuum deficit vector `ε_Weyl = (+1, -1, -1, +1)` on the four
-    coordinate bivector planes `(01, 02, 13, 23)` (`ε_Weyl ≠ 0`, `∑_h (∂A_h/∂l_e) ε_Weyl h = 0`). -/
-def dqgWeylVacDeficit (h : Fin 4) : ℝ :=
-  match h.val with
-  | 0 | 3 => 1
-  | _ => -1
+/-- Exact Heron polynomial `16 A(a, b, c)^2 = 2(a^2 b^2 + b^2 c^2 + c^2 a^2) - (a^4 + b^4 + c^4)`. -/
+def dqgHeron16 (a b c : ℝ) : ℝ :=
+  2 * (a ^ 2 * b ^ 2 + b ^ 2 * c ^ 2 + c ^ 2 * a ^ 2) - (a ^ 4 + b ^ 4 + c ^ 4)
 
-/-- Exact flat 16-cell radial-edge area Jacobian `∂A_h / ∂l_e = 1 / 2` whenever coordinate axis `e`
-    lies in bivector plane `h ∈ {01, 02, 13, 23}`, and `0` otherwise. -/
-def dqgWeylVacJac (h e : Fin 4) : ℝ :=
-  match h.val, e.val with
-  | 0, 0 | 0, 1 => (1 / 2 : ℝ)
-  | 1, 0 | 1, 2 => (1 / 2 : ℝ)
-  | 2, 1 | 2, 3 => (1 / 2 : ℝ)
-  | 3, 2 | 3, 3 => (1 / 2 : ℝ)
-  | _, _ => 0
+/-- Triangle area `A(a, b, c) = sqrt(dqgHeron16 a b c) / 4`. -/
+noncomputable def dqgHeronArea (a b c : ℝ) : ℝ :=
+  Real.sqrt (dqgHeron16 a b c) / 4
+
+/-- Coordinate bivector plane (`0..5` -> `(0,1), (0,2), (0,3), (1,2), (1,3), (2,3)`) of hinge `h`. -/
+def starPlaneOfHinge (h : Fin 24) : Fin 6 :=
+  ⟨h.val / 4, by omega⟩
+
+/-- First coordinate axis `a < b` of bivector plane `p : Fin 6`. -/
+def starPlaneAxisA (p : Fin 6) : Fin 4 :=
+  match p.val with
+  | 0 | 1 | 2 => ⟨0, by decide⟩
+  | 3 | 4 => ⟨1, by decide⟩
+  | _ => ⟨2, by decide⟩
+
+/-- Second coordinate axis `b > a` of bivector plane `p : Fin 6`. -/
+def starPlaneAxisB (p : Fin 6) : Fin 4 :=
+  match p.val with
+  | 0 => ⟨1, by decide⟩
+  | 1 | 3 => ⟨2, by decide⟩
+  | _ => ⟨3, by decide⟩
+
+/-- Complementary orthogonal bivector plane `p^⊥` in 4D (`(0,1) ↔ (2,3)`, `(0,2) ↔ (1,3)`, `(0,3) ↔ (1,2)`). -/
+def starOppPlane (p : Fin 6) : Fin 6 :=
+  ⟨5 - p.val, by omega⟩
+
+/-- First radial edge index (`0..7`) of hinge `h : Fin 24` on the 16-cell star. -/
+def starHingeRadA (h : Fin 24) : Fin 8 :=
+  ⟨2 * (starPlaneAxisA (starPlaneOfHinge h)).val + (h.val / 2) % 2, by
+    have hA := (starPlaneAxisA (starPlaneOfHinge h)).isLt
+    omega⟩
+
+/-- Second radial edge index (`0..7`) of hinge `h : Fin 24` on the 16-cell star. -/
+def starHingeRadB (h : Fin 24) : Fin 8 :=
+  ⟨2 * (starPlaneAxisB (starPlaneOfHinge h)).val + h.val % 2, by
+    have hB := (starPlaneAxisB (starPlaneOfHinge h)).isLt
+    omega⟩
+
+/-- Integer twice-area Jacobian `2 * (∂A_h / ∂l_e) ∈ {0, 1}` on the 24 hinges × 32 edges (`8` radial
+    + `24` boundary) of the flat right-isosceles `(1, 1, √2)` 16-cell star (`∂A/∂a = ∂A/∂b = 1/2`,
+    `∂A/∂c = 0`). -/
+def starAreaJac2 (h : Fin 24) (e : Fin 32) : ℤ :=
+  if e.val = (starHingeRadA h).val ∨ e.val = (starHingeRadB h).val then 1 else 0
+
+/-- Exact flat 16-cell 24 × 32 hinge-area Jacobian `∂A_h / ∂l_e = starAreaJac2 h e / 2`. -/
+noncomputable def starAreaJac (h : Fin 24) (e : Fin 32) : ℝ :=
+  (starAreaJac2 h e : ℝ) / 2
+
+/-- Integer radial dihedral sensitivity `∂δ_h / ∂l_r ∈ {0, 2}` on the flat 16-cell star (`+2` for
+    each of the 4 radial edges off the plane of `h`, `0` in-plane). -/
+def starDihedSensRadInt (h : Fin 24) (r : Fin 8) : ℤ :=
+  let p := starPlaneOfHinge h
+  let ax := r.val / 2
+  if ax ≠ (starPlaneAxisA p).val ∧ ax ≠ (starPlaneAxisB p).val then 2 else 0
+
+/-- Exact 4D Gram-matrix linearized dihedral sensitivity `∂δ_h / ∂l_e` on all 24 hinges × 32 edges
+    of the flat unit 16-cell star: `+2` for off-plane radial edges, `0` for in-plane radial edges,
+    `-√2` for the 4 opposite-plane boundary edges sharing a 4-simplex with `h`, and `0` elsewhere. -/
+noncomputable def starDihedSens (h : Fin 24) (e : Fin 32) : ℝ :=
+  if hLt : e.val < 8 then
+    (starDihedSensRadInt h ⟨e.val, hLt⟩ : ℝ)
+  else
+    if starPlaneOfHinge ⟨e.val - 8, by omega⟩ = starOppPlane (starPlaneOfHinge h) then
+      -Real.sqrt 2
+    else 0
+
+/-- Concrete 32 × 32 linearized Regge Hessian `R_{e1, e2} = ∑_h (∂A_h / ∂l_{e1})(∂δ_h / ∂l_{e2})`. -/
+noncomputable def starReggeHess (e1 e2 : Fin 32) : ℝ :=
+  ∑ h : Fin 24, starAreaJac h e1 * starDihedSens h e2
+
+/-- Concrete 8 × 8 interior radial block of the 16-cell linearized Regge Hessian. -/
+noncomputable def starReggeHessRad (r1 r2 : Fin 8) : ℝ :=
+  starReggeHess ⟨r1.val, by omega⟩ ⟨r2.val, by omega⟩
+
+/-- Concrete 8 × 4 central-vertex translation zero-mode Jacobian `J_{r, μ} = ∂l_r / ∂x_{0, μ}`
+    (`-1` on `+e_μ`, `+1` on `-e_μ`, `0` on other axes). -/
+def starTransJacRad (r : Fin 8) (μ : Fin 4) : ℝ :=
+  if r.val / 2 = μ.val then (if r.val % 2 = 0 then -1 else 1) else 0
+
+/-- Integer 32-edge tidal Weyl boundary perturbation profile: `+1` on `(0,1)` and `(2,3)` boundary
+    edges, `-1` on `(0,2)` and `(1,3)` boundary edges, `0` on radial edges and `(0,3), (1,2)`. -/
+def starWeylBdyCoeff (e : Fin 32) : ℤ :=
+  if hLt : e.val < 8 then 0
+  else
+    match (starPlaneOfHinge ⟨e.val - 8, by omega⟩).val with
+    | 0 | 5 => 1
+    | 1 | 4 => -1
+    | _ => 0
+
+/-- Real 32-edge Weyl boundary perturbation `dl_weyl(ε)`. -/
+def starWeylBdyPert (ε : ℝ) (e : Fin 32) : ℝ :=
+  ε * (starWeylBdyCoeff e : ℝ)
+
+/-- Integer coefficient `c_h ∈ {-4, 0, +4}` of linearized hinge deficit `δ_h(dl_weyl) = c_h √2 ε`. -/
+def starWeylDeficitCoeff (h : Fin 24) : ℤ :=
+  ∑ h' : Fin 24,
+    (if starPlaneOfHinge h' = starOppPlane (starPlaneOfHinge h) then (-1 : ℤ) else 0) *
+      starWeylBdyCoeff ⟨8 + h'.val, by omega⟩
+
+/-- Linearized hinge deficit `δ_h(dl) = ∑_{e : Fin 32} (∂δ_h / ∂l_e) dl_e` on the 16-cell star. -/
+noncomputable def starLinDeficit (dl : Fin 32 → ℝ) (h : Fin 24) : ℝ :=
+  ∑ e : Fin 32, starDihedSens h e * dl e
+
+private theorem star_rad_hess_int_closed :
+    ∀ r1 r2 : Fin 8,
+      (∑ h : Fin 24, starAreaJac2 h ⟨r1.val, by omega⟩ * starDihedSensRadInt h r2) =
+        if r1.val / 2 = r2.val / 2 then (0 : ℤ) else 8 := by
+  decide
+
+private theorem star_weyl_vac_int_zero :
+    ∀ e : Fin 32, (∑ h : Fin 24, starAreaJac2 h e * starWeylDeficitCoeff h) = 0 := by
+  decide
+
+private theorem star_weyl_deficit_sq_int :
+    (∑ h : Fin 24, (starWeylDeficitCoeff h) ^ 2) = 256 := by
+  decide
+
+private theorem star_weyl_deficit_h0 : starWeylDeficitCoeff ⟨0, by decide⟩ = -4 := by
+  decide
 
 /-- Quadrupole gravitational-wave radiated power `P_GW = (G / (5 c^5)) ∑_{i, j} (Q'''_{ij})^2`. -/
 noncomputable def quadPower (G c : ℝ) (q3 : Fin 3 → Fin 3 → ℝ) : ℝ :=
@@ -1403,17 +1513,26 @@ noncomputable def binaryQuadD3 (μ r ω t : ℝ) (i j : Fin 3) : ℝ :=
   | 1, 1 => -(s * Real.sin (2 * ω * t))
   | _, _ => 0
 
-/-- Headline 7: Genuine edge-length 4D Regge-matter variation, off-shell linearized Bianchi,
-    nonzero 4D Weyl vacuum curvature, and Peters-Mathews quadrupole gravitational-wave power:
+/-- Headline 7: Genuine edge-length 4D Regge-matter variation, concrete 32-edge / 24-hinge 16-cell
+    star Hessian & 4D Weyl vacuum curvature, 3D topological flatness contrast, and Peters-Mathews
+    quadrupole gravitational-wave power:
     (a) Direct bridge to `Vibe.NonlinearReggeEvaporation.thm_nre_discrete_regge_bianchi_and_einstein`:
         - Real edge-length Regge variation `∑_h (∂A_h/∂l_e) ε_h = 8 π G T_e` under Schläfli collapse,
-        - Rigid 4D translation invariance of squared distances, triangle areas, and the Regge action,
-        - Exact off-shell linearized Bianchi identity `∑_e J_{e,μ} E_e(δl) = 0` forcing discrete
-          stress-energy conservation `∑_e J_{e,μ} T_e = 0` (`G ≠ 0`), plus 16-cell star cancellation.
-    (b) Explicit 4D Weyl vacuum theorem (contrasting 4D GR with 3D topological flatness):
-        - The concrete nonzero deficit vector `dqgWeylVacDeficit : Fin 4 → ℝ` (`≠ 0`, squared
-          curvature norm `4 > 0`) solves the vacuum Regge equations `∑_h (∂A_h/∂l_e) ε_Weyl h = 0`
-          on all 4 coordinate axes, alongside the flat reference solution `ε = 0`.
+        - Rigid 4D translation invariance of triangle areas and the Regge action,
+        - General off-shell linearized Bianchi identity `∑_e J_{e,μ} E_e(δl) = 0`.
+    (b) Concrete 32-edge, 24-hinge flat right-isosceles `(1, 1, √2)` 16-cell star derivation:
+        - Exact `HasDerivAt` Heron derivatives `∂(16 A^2)/∂a = 8`, `∂(16 A^2)/∂b = 8`,
+          `∂(16 A^2)/∂c = 0` at `(1, 1, √2)` (`A = 1/2`), giving `∂A/∂a = ∂A/∂b = 1/2`, `∂A/∂c = 0`,
+        - Closed-form concrete radial Regge Hessian `starReggeHessRad r1 r2 = 4` (`r1/2 ≠ r2/2`)
+          and `0` (`r1/2 = r2/2`), proving exact symmetry `R_rad = R_rad^T`, exact nullspace
+          `R_rad J_rad = 0`, and instantiating part (a)'s off-shell Bianchi identity on the literal
+          16-cell star (`∀ dl μ, ∑ r, J_{r,μ} E_r(dl) = 0`),
+        - Concrete 32-edge tidal Weyl boundary perturbation `starWeylBdyPert ε` (`ε ≠ 0`) produces
+          strictly nonzero hinge deficits `starLinDeficit (starWeylBdyPert ε) ≠ 0` with squared
+          curvature norm `∑_h δ_h^2 = 512 ε^2 > 0` while solving the linearized vacuum Regge
+          equations `∑_h (∂A_h/∂l_e) δ_h = 0` on ALL 32 edges (`8` radial + `24` boundary),
+        - Sharp 3D topological-flatness contrast: when `∂l_h/∂l_e = δ_{he}`, vacuum Regge equations
+          `∀ e, ∑_h δ_{he} ε_h = 0` force `∀ h, ε_h = 0`.
     (c) For any symmetric (`q3 i j = q3 j i`) and traceless (`∑ i, q3 i i = 0`) quadrupole third
         derivative `q3` (`G > 0, c > 0`):
         - Unconditional nonnegativity `0 ≤ quadPower G c q3` and exact zero characterization
@@ -1451,11 +1570,31 @@ theorem thm_dqg_coupled_4d_regge_matter_backreaction :
           ∀ μ : Fin 4, (∑ e : Fin ne, J e μ * (∑ h : Fin nh, dAdl h e * ε h)) = 0) ∧
         (G ≠ 0 → (∀ e : Fin ne, E e = 8 * Real.pi * G * T e) →
           ∀ μ : Fin 4, (∑ e : Fin ne, J e μ * T e) = 0))) ∧
-    (dqgWeylVacDeficit ≠ (fun _ : Fin 4 => (0 : ℝ)) ∧
-      (∀ e : Fin 4, (∑ h : Fin 4, dqgWeylVacJac h e * dqgWeylVacDeficit h) = 0) ∧
-      (∀ e : Fin 4, (∑ h : Fin 4, dqgWeylVacJac h e * (0 : ℝ)) = 0) ∧
-      (∑ h : Fin 4, (dqgWeylVacDeficit h) ^ 2) = 4 ∧
-      (0 : ℝ) < ∑ h : Fin 4, (dqgWeylVacDeficit h) ^ 2) ∧
+    ((dqgHeron16 1 1 (Real.sqrt 2) = 4 ∧
+        dqgHeronArea 1 1 (Real.sqrt 2) = 1 / 2 ∧
+        HasDerivAt (fun a => dqgHeron16 a 1 (Real.sqrt 2)) 8 1 ∧
+        HasDerivAt (fun b => dqgHeron16 1 b (Real.sqrt 2)) 8 1 ∧
+        HasDerivAt (fun c => dqgHeron16 1 1 c) 0 (Real.sqrt 2) ∧
+        (8 : ℝ) / (32 * dqgHeronArea 1 1 (Real.sqrt 2)) = 1 / 2 ∧
+        (0 : ℝ) / (32 * dqgHeronArea 1 1 (Real.sqrt 2)) = 0) ∧
+      ((∀ r1 r2 : Fin 8,
+          starReggeHessRad r1 r2 = if r1.val / 2 = r2.val / 2 then 0 else 4) ∧
+        (∀ r1 r2 : Fin 8, starReggeHessRad r1 r2 = starReggeHessRad r2 r1) ∧
+        (∀ (r : Fin 8) (μ : Fin 4), (∑ r' : Fin 8, starReggeHessRad r r' * starTransJacRad r' μ) = 0) ∧
+        (∀ (dl : Fin 8 → ℝ) (μ : Fin 4),
+          (∑ r : Fin 8, starTransJacRad r μ * (∑ r' : Fin 8, starReggeHessRad r r' * dl r')) = 0)) ∧
+      (∀ ε : ℝ,
+        (∀ h : Fin 24,
+          starLinDeficit (starWeylBdyPert ε) h = (starWeylDeficitCoeff h : ℝ) * Real.sqrt 2 * ε) ∧
+        (∀ e : Fin 32,
+          (∑ h : Fin 24, starAreaJac h e * starLinDeficit (starWeylBdyPert ε) h) = 0) ∧
+        (∑ h : Fin 24, (starLinDeficit (starWeylBdyPert ε) h) ^ 2) = 512 * ε ^ 2 ∧
+        (ε ≠ 0 →
+          starLinDeficit (starWeylBdyPert ε) ≠ (fun _ : Fin 24 => (0 : ℝ)) ∧
+          (0 : ℝ) < ∑ h : Fin 24, (starLinDeficit (starWeylBdyPert ε) h) ^ 2)) ∧
+      (∀ (nh : ℕ) (ε3d : Fin nh → ℝ),
+        (∀ e : Fin nh, (∑ h : Fin nh, (if h = e then (1 : ℝ) else 0) * ε3d h) = 0) →
+        ∀ h : Fin nh, ε3d h = 0)) ∧
     (∀ (G c : ℝ), 0 < G → 0 < c →
       (∀ q3 : Fin 3 → Fin 3 → ℝ,
         (∀ i j : Fin 3, q3 i j = q3 j i) →
@@ -1470,32 +1609,193 @@ theorem thm_dqg_coupled_4d_regge_matter_backreaction :
         (0 < μ → 0 < r → 0 < ω → 0 < quadPower G c (binaryQuadD3 μ r ω t)))) := by
   rcases NonlinearReggeEvaporation.thm_nre_discrete_regge_bianchi_and_einstein with
     ⟨hReggeVar, ⟨_, _, hTransInv⟩, ⟨hBianchi, _⟩⟩
-  have hWeylNe : dqgWeylVacDeficit ≠ (fun _ : Fin 4 => (0 : ℝ)) := by
-    intro hEq
-    have h0 := congrFun hEq 0
-    change (1 : ℝ) = 0 at h0
-    norm_num at h0
-  have hWeylRicciFlat : ∀ e : Fin 4, (∑ h : Fin 4, dqgWeylVacJac h e * dqgWeylVacDeficit h) = 0 := by
-    intro e
-    fin_cases e
-    · rw [Fin.sum_univ_four]
-      change (1 / 2 : ℝ) * 1 + (1 / 2 : ℝ) * (-1) + 0 * (-1) + 0 * 1 = 0
-      norm_num
-    · rw [Fin.sum_univ_four]
-      change (1 / 2 : ℝ) * 1 + 0 * (-1) + (1 / 2 : ℝ) * (-1) + 0 * 1 = 0
-      norm_num
-    · rw [Fin.sum_univ_four]
-      change 0 * 1 + (1 / 2 : ℝ) * (-1) + 0 * (-1) + (1 / 2 : ℝ) * 1 = 0
-      norm_num
-    · rw [Fin.sum_univ_four]
-      change 0 * 1 + 0 * (-1) + (1 / 2 : ℝ) * (-1) + (1 / 2 : ℝ) * 1 = 0
-      norm_num
-  have hWeylNorm : (∑ h : Fin 4, (dqgWeylVacDeficit h) ^ 2) = 4 := by
-    rw [Fin.sum_univ_four]
-    change (1 : ℝ) ^ 2 + (-1) ^ 2 + (-1) ^ 2 + 1 ^ 2 = 4
+  have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hPow4 : (Real.sqrt 2) ^ 4 = 4 := by
+    calc (Real.sqrt 2) ^ 4 = ((Real.sqrt 2) ^ 2) ^ 2 := by ring
+      _ = 2 ^ 2 := by rw [hSq2]
+      _ = 4 := by norm_num
+  have hHeronVal : dqgHeron16 1 1 (Real.sqrt 2) = 4 := by
+    unfold dqgHeron16
+    rw [hSq2, hPow4]
     norm_num
+  have hAreaVal : dqgHeronArea 1 1 (Real.sqrt 2) = 1 / 2 := by
+    unfold dqgHeronArea
+    rw [hHeronVal]
+    have hSqrt4 : Real.sqrt 4 = 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    rw [hSqrt4]
+    norm_num
+  have hHeronA : HasDerivAt (fun a => dqgHeron16 a 1 (Real.sqrt 2)) 8 1 := by
+    have hEq : (fun a : ℝ => dqgHeron16 a 1 (Real.sqrt 2)) = fun a => 6 * a ^ 2 - a ^ 4 - 1 := by
+      funext a
+      unfold dqgHeron16
+      rw [hSq2, hPow4]
+      ring
+    rw [hEq]
+    have h1 : HasDerivAt (fun a : ℝ => 6 * a ^ 2) (6 * (2 * (1 : ℝ) ^ 1)) 1 :=
+      (hasDerivAt_pow 2 (1 : ℝ)).const_mul 6
+    have h2 : HasDerivAt (fun a : ℝ => a ^ 4) (4 * (1 : ℝ) ^ 3) 1 := hasDerivAt_pow 4 (1 : ℝ)
+    have h3 : HasDerivAt (fun a : ℝ => 6 * a ^ 2 - a ^ 4 - 1)
+        (6 * (2 * (1 : ℝ) ^ 1) - 4 * (1 : ℝ) ^ 3 - 0) 1 :=
+      (h1.sub h2).sub (hasDerivAt_const (1 : ℝ) (1 : ℝ))
+    convert h3 using 1
+    norm_num
+  have hHeronB : HasDerivAt (fun b => dqgHeron16 1 b (Real.sqrt 2)) 8 1 := by
+    have hEq : (fun b : ℝ => dqgHeron16 1 b (Real.sqrt 2)) = fun b => dqgHeron16 b 1 (Real.sqrt 2) := by
+      funext b
+      unfold dqgHeron16
+      ring
+    rw [hEq]
+    exact hHeronA
+  have hHeronC : HasDerivAt (fun c => dqgHeron16 1 1 c) 0 (Real.sqrt 2) := by
+    have hEq : (fun c : ℝ => dqgHeron16 1 1 c) = fun c => 4 * c ^ 2 - c ^ 4 := by
+      funext c
+      unfold dqgHeron16
+      ring
+    rw [hEq]
+    have h1 : HasDerivAt (fun c : ℝ => 4 * c ^ 2) (4 * (2 * (Real.sqrt 2) ^ 1)) (Real.sqrt 2) :=
+      (hasDerivAt_pow 2 (Real.sqrt 2)).const_mul 4
+    have h2 : HasDerivAt (fun c : ℝ => c ^ 4) (4 * (Real.sqrt 2) ^ 3) (Real.sqrt 2) :=
+      hasDerivAt_pow 4 (Real.sqrt 2)
+    have h3 : HasDerivAt (fun c : ℝ => 4 * c ^ 2 - c ^ 4)
+        (4 * (2 * (Real.sqrt 2) ^ 1) - 4 * (Real.sqrt 2) ^ 3) (Real.sqrt 2) := h1.sub h2
+    convert h3 using 1
+    have hPow3 : (Real.sqrt 2) ^ 3 = 2 * Real.sqrt 2 := by
+      calc (Real.sqrt 2) ^ 3 = (Real.sqrt 2) ^ 2 * Real.sqrt 2 := by ring
+        _ = 2 * Real.sqrt 2 := by rw [hSq2]
+    rw [pow_one, hPow3]
+    ring
+  have hRadClosed : ∀ r1 r2 : Fin 8,
+      starReggeHessRad r1 r2 = if r1.val / 2 = r2.val / 2 then 0 else 4 := by
+    intro r1 r2
+    unfold starReggeHessRad starReggeHess starAreaJac starDihedSens
+    have hLt2 : r2.val < 8 := r2.isLt
+    have hSumEq :
+        (∑ h : Fin 24,
+          ((starAreaJac2 h ⟨r1.val, by omega⟩ : ℝ) / 2) *
+            if hLt : r2.val < 8 then (starDihedSensRadInt h ⟨r2.val, hLt⟩ : ℝ)
+            else if starPlaneOfHinge ⟨r2.val - 8, by omega⟩ = starOppPlane (starPlaneOfHinge h)
+              then -Real.sqrt 2 else 0) =
+        ((∑ h : Fin 24,
+            starAreaJac2 h ⟨r1.val, by omega⟩ * starDihedSensRadInt h r2 : ℤ) : ℝ) / 2 := by
+      rw [Int.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun h _ => ?_
+      simp only [hLt2, ↓reduceDIte, Int.cast_mul]
+      ring
+    rw [hSumEq, star_rad_hess_int_closed r1 r2]
+    split_ifs <;> norm_num
+  have hRadSym : ∀ r1 r2 : Fin 8, starReggeHessRad r1 r2 = starReggeHessRad r2 r1 := by
+    intro r1 r2
+    rw [hRadClosed r1 r2, hRadClosed r2 r1]
+    by_cases hEq : r1.val / 2 = r2.val / 2
+    · simp [hEq]
+    · have hNe : r2.val / 2 ≠ r1.val / 2 := Ne.symm hEq
+      simp [hEq, hNe]
+  have hRadNull : ∀ (r : Fin 8) (μ : Fin 4),
+      (∑ r' : Fin 8, starReggeHessRad r r' * starTransJacRad r' μ) = 0 := by
+    intro r μ
+    have hTerms : ∀ r' : Fin 8,
+        starReggeHessRad r r' * starTransJacRad r' μ =
+          (if r.val / 2 = r'.val / 2 then (0 : ℝ) else 4) *
+            (if r'.val / 2 = μ.val then (if r'.val % 2 = 0 then -1 else 1) else 0) := by
+      intro r'
+      rw [hRadClosed r r']
+      rfl
+    simp_rw [hTerms]
+    fin_cases r <;> fin_cases μ <;>
+      simp [Fin.sum_univ_eight]
+  have hStarBianchi : ∀ (dl : Fin 8 → ℝ) (μ : Fin 4),
+      (∑ r : Fin 8, starTransJacRad r μ * (∑ r' : Fin 8, starReggeHessRad r r' * dl r')) = 0 := by
+    intro dl μ
+    exact (hBianchi 8 24 starReggeHessRad starTransJacRad dl
+      (fun h r => starAreaJac h ⟨r.val, by omega⟩) (fun _ => 0) (fun _ => 0) 1
+      hRadSym hRadNull).1 μ
+  have hWeylBlock : ∀ ε : ℝ,
+      (∀ h : Fin 24,
+        starLinDeficit (starWeylBdyPert ε) h = (starWeylDeficitCoeff h : ℝ) * Real.sqrt 2 * ε) ∧
+      (∀ e : Fin 32,
+        (∑ h : Fin 24, starAreaJac h e * starLinDeficit (starWeylBdyPert ε) h) = 0) ∧
+      (∑ h : Fin 24, (starLinDeficit (starWeylBdyPert ε) h) ^ 2) = 512 * ε ^ 2 ∧
+      (ε ≠ 0 →
+        starLinDeficit (starWeylBdyPert ε) ≠ (fun _ : Fin 24 => (0 : ℝ)) ∧
+        (0 : ℝ) < ∑ h : Fin 24, (starLinDeficit (starWeylBdyPert ε) h) ^ 2) := by
+    intro ε
+    have hDef : ∀ h : Fin 24,
+        starLinDeficit (starWeylBdyPert ε) h = (starWeylDeficitCoeff h : ℝ) * Real.sqrt 2 * ε := by
+      intro h
+      unfold starLinDeficit starWeylDeficitCoeff
+      have hSplit :
+          (∑ e : Fin 32, starDihedSens h e * starWeylBdyPert ε e) =
+          ∑ h' : Fin 24,
+            starDihedSens h ⟨8 + h'.val, by omega⟩ * starWeylBdyPert ε ⟨8 + h'.val, by omega⟩ := by
+        change (∑ e : Fin (8 + 24), starDihedSens h e * starWeylBdyPert ε e) = _
+        rw [Fin.sum_univ_add]
+        have hRadZero : (∑ r : Fin 8,
+            starDihedSens h (Fin.castAdd 24 r) * starWeylBdyPert ε (Fin.castAdd 24 r)) = 0 := by
+          refine Finset.sum_eq_zero fun r _ => ?_
+          unfold starWeylBdyPert starWeylBdyCoeff
+          simp
+        rw [hRadZero, zero_add]
+        refine Finset.sum_congr rfl fun h' _ => ?_
+        have hIdx : Fin.natAdd 8 h' = ⟨8 + h'.val, by omega⟩ := rfl
+        rw [hIdx]
+      rw [hSplit, Int.cast_sum, Finset.sum_mul, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun h' _ => ?_
+      unfold starDihedSens starWeylBdyPert
+      have hNotLt : ¬ (8 + h'.val < 8) := by omega
+      have hSubEq : (⟨8 + h'.val - 8, by omega⟩ : Fin 24) = h' := by
+        apply Fin.ext
+        simp
+      simp only [hNotLt, ↓reduceDIte, hSubEq]
+      split_ifs <;> push_cast <;> ring
+    have hVac32 : ∀ e : Fin 32,
+        (∑ h : Fin 24, starAreaJac h e * starLinDeficit (starWeylBdyPert ε) h) = 0 := by
+      intro e
+      simp_rw [hDef]
+      unfold starAreaJac
+      have hFactor :
+          (∑ h : Fin 24, ((starAreaJac2 h e : ℝ) / 2) * ((starWeylDeficitCoeff h : ℝ) * Real.sqrt 2 * ε)) =
+          ((∑ h : Fin 24, starAreaJac2 h e * starWeylDeficitCoeff h : ℤ) : ℝ) * (Real.sqrt 2 * ε / 2) := by
+        rw [Int.cast_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun h _ => ?_
+        rw [Int.cast_mul]
+        ring
+      rw [hFactor, star_weyl_vac_int_zero e]
+      simp
+    have hSqNorm : (∑ h : Fin 24, (starLinDeficit (starWeylBdyPert ε) h) ^ 2) = 512 * ε ^ 2 := by
+      simp_rw [hDef]
+      have hFactor :
+          (∑ h : Fin 24, ((starWeylDeficitCoeff h : ℝ) * Real.sqrt 2 * ε) ^ 2) =
+          ((∑ h : Fin 24, (starWeylDeficitCoeff h) ^ 2 : ℤ) : ℝ) * ((Real.sqrt 2) ^ 2 * ε ^ 2) := by
+        rw [Int.cast_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun h _ => ?_
+        rw [Int.cast_pow]
+        ring
+      rw [hFactor, star_weyl_deficit_sq_int, hSq2]
+      norm_num
+      ring
+    refine ⟨hDef, hVac32, hSqNorm, ?_⟩
+    intro hEpsNe
+    have hPos : (0 : ℝ) < 512 * ε ^ 2 := mul_pos (by norm_num) (sq_pos_of_ne_zero hEpsNe)
+    refine ⟨?_, by rw [hSqNorm]; exact hPos⟩
+    intro hZeroFun
+    have hAt0 := congrFun hZeroFun ⟨0, by decide⟩
+    rw [hDef ⟨0, by decide⟩, star_weyl_deficit_h0] at hAt0
+    have hSqrt2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+    have hMulNe : ((-4 : ℤ) : ℝ) * Real.sqrt 2 * ε ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (by norm_num) hSqrt2Ne) hEpsNe
+    exact hMulNe hAt0
+  have hFlat3D : ∀ (nh : ℕ) (ε3d : Fin nh → ℝ),
+      (∀ e : Fin nh, (∑ h : Fin nh, (if h = e then (1 : ℝ) else 0) * ε3d h) = 0) →
+      ∀ h : Fin nh, ε3d h = 0 := by
+    intro nh ε3d hVac h
+    have hAt := hVac h
+    simpa using hAt
   refine ⟨⟨hReggeVar, hTransInv, hBianchi⟩,
-    ⟨hWeylNe, hWeylRicciFlat, fun _ => by simp, hWeylNorm, by linarith⟩, ?_⟩
+    ⟨⟨hHeronVal, hAreaVal, hHeronA, hHeronB, hHeronC,
+        by rw [hAreaVal]; norm_num, by rw [hAreaVal]; norm_num⟩,
+      ⟨hRadClosed, hRadSym, hRadNull, hStarBianchi⟩,
+      hWeylBlock, hFlat3D⟩, ?_⟩
   intro G c hG hc
   have hCoeffPos : 0 < G / (5 * c ^ 5) :=
     div_pos hG (mul_pos (by norm_num) (pow_pos hc 5))
@@ -1792,11 +2092,11 @@ theorem thm_dqg_master_open_problem_completeness :
     (((List.finRange 23).filter
           (fun i => !NonlinearReggeEvaporation.nreBareMPairPreserves (hcBulk23 i))).length = 18 ∧
       (∀ (w : List (Fin 4)) (t : ℕ) (i : Fin 23),
-        hcInSpan hcBulk23 (dqgFloquetCycle w t (hcBulk23 i))) ∧
+        hcInSpan hcBulk23 (dqgSymplecticCycle w t (hcBulk23 i))) ∧
       (∀ A : Fin 12 → ZMod 3, (∑ f : Fin 8, octPlaqFlux A f) = 0) ∧
       znGap 3 = 3 / 2 ∧
       (∀ c0 : ℝ, 0 < c0 → fluxAction c0 3 - fluxAction c0 1 = 8 * c0) ∧
-      (dqgWeylVacDeficit ≠ (fun _ : Fin 4 => (0 : ℝ))) ∧
+      (starLinDeficit (starWeylBdyPert 1) ≠ (fun _ : Fin 24 => (0 : ℝ))) ∧
       (∀ (G c μ r ω t : ℝ), 0 < G → 0 < c → 0 < μ → 0 < r → 0 < ω →
         0 < quadPower G c (binaryQuadD3 μ r ω t))) := by
   have hAllMem : ∀ s : MasterSlug, s ∈ allMasterSlugs := by
@@ -1831,11 +2131,11 @@ theorem thm_dqg_master_open_problem_completeness :
       ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩,
       ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩⟩,
     ⟨thm_dqg_full_8layer_stabilizer_classification.1.2.1,
-      thm_dqg_minimal_wf4_floquet_code_cycle.2.1.2.2.2.2.1,
-      thm_dqg_multi_plaquette_gf3_gauge_qca.2.1,
+      thm_dqg_minimal_wf4_symplectic_code_cycle.2.1.2.2.2.2.1,
+      thm_dqg_multi_plaquette_gf3_gauge_calculus.2.1,
       thm_dqg_three_tier_gauge_dichotomy.2.1.2.2.2.2.1,
       fun c0 hc0 => (thm_dqg_primitive_flux_vacuum_selection.2 c0 hc0).2.2.2.2.1,
-      thm_dqg_coupled_4d_regge_matter_backreaction.2.1.1,
+      ((thm_dqg_coupled_4d_regge_matter_backreaction.2.1.2.2.1 1).2.2.2 (by norm_num)).1,
       fun G c μ r ω t hG hc hμ hr hω =>
         ((thm_dqg_coupled_4d_regge_matter_backreaction.2.2 G c hG hc).2 μ r ω t).2.2.2 hμ hr hω⟩⟩
 
