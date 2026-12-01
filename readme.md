@@ -274,6 +274,35 @@ Typical dev workflow:
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.
 
+## Reproducing in Docker
+
+[`Dockerfile`](Dockerfile) builds a self-contained `ubuntu:24.04` image
+for `linux/amd64` and `linux/arm64` with Node.js 22, `pnpm`, Rust
+stable, Lean `4.35.0`, and cached Mathlib4 `.olean` files. Every mode
+runs through [`task/reproduce.sh`](task/reproduce.sh).
+
+```sh
+docker build -t vibe-reproduce .
+docker run --rm vibe-reproduce --mode=full
+```
+
+Targeted runs and Devcontainer support:
+
+- `--mode=quick` (default): checks toolchains, runs `check:labels`,
+  `check:constants`, `check:layers`, `check:verify --group=base`, and
+  the Lean 4 static audit (`0 sorry`, `0 axiom`, `0 native_decide`).
+- `--mode=lean`: runs `pnpm run check:lean` (`lake build`, `#print
+  axioms`, `comparator.json` freeze, and exact `BigInt` certificates).
+- `--mode=verify`: runs `pnpm run check:verify` (all gated verification
+  suites and in-memory mutant controls).
+- `--mode=rust`: builds, unit-tests, and runs release smoke checks on
+  the zero-dependency Rust physics crates (pass `--crate=<name>` to run
+  one crate).
+- Compose and IDE: run `docker compose run --rm reproduce --mode=full`
+  via [`docker-compose.yml`](docker-compose.yml) to write summary JSON
+  and Rust smoke outputs to `out/reproduce/`, or open the repository in
+  a Devcontainer using [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json).
+
 ## License
 
 MIT. Open for science: use, modify, and build on it freely, with

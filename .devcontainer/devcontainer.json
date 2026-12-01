@@ -1,0 +1,26 @@
+{
+  "name": "Vibe Theory",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspace",
+  "overrideCommand": true,
+  "runArgs": ["--entrypoint="],
+  "remoteEnv": {
+    "ELAN_HOME": "/usr/local/elan",
+    "RUSTUP_HOME": "/usr/local/rustup",
+    "CARGO_HOME": "/usr/local/cargo",
+    "PATH": "/usr/local/elan/bin:/usr/local/cargo/bin:${containerEnv:PATH}"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "leanprover.lean4",
+        "rust-lang.rust-analyzer",
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  },
+  "postCreateCommand": "lean --version && rustc --version && node --version"
+}

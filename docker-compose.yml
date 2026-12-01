@@ -1,0 +1,9 @@
+services:
+  reproduce:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vibe-reproduce:latest
+    command: ["--mode=quick"]
+    volumes:
+      - ./out/reproduce:/workspace/out/reproduce
