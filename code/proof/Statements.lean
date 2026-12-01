@@ -1576,7 +1576,37 @@ private def manifest_DynamicalQECAndGaugeClosure : List Unit := [
   checkHeadline (@Vibe.DynamicalQECAndGaugeClosure.thm_dqg_master_open_problem_completeness)
 ]
 
-/-- Complete `1,071`-theorem manifest aggregator summing ALL `122` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.DynamicalQuantumLinkQCA` (6 headline theorems). -/
+private def manifest_DynamicalQuantumLinkQCA : List Unit := [
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_su2_rishon_algebra_and_covariance),
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_nonabelian_q8_gauss_covariance),
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_matter_to_gauge_backreaction_and_parity_lift),
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_dynamical_flux_tube_confinement_bound),
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_emergent_confinement_eberhard_garg_mermin),
+  checkHeadline (@Vibe.DynamicalQuantumLinkQCA.thm_dql_tier_c_continuum_ks_boundary)
+]
+
+/-- `Vibe.RelativisticDiracAndBoundaryQEC` (6 headline theorems). -/
+private def manifest_RelativisticDiracAndBoundaryQEC : List Unit := [
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_palindromic_d4_dirac_speed_lock),
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance),
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_unitary_purity_conservation_and_sink_necessity),
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_autonomous_4d_peierls_qec_survival),
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_gaussian_ssa_and_anesthesia_fission_estimator),
+  checkHeadline (@Vibe.RelativisticDiracAndBoundaryQEC.thm_rdq_tier_c_lorentz_bath_and_empirical_boundary)
+]
+
+/-- `Vibe.TractableFrontiersClosure` (6 headline theorems). -/
+private def manifest_TractableFrontiersClosure : List Unit := [
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_d4_octahedral_cluster_block_mass_gap),
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_pseudo_dirac_majorana_dm_lz_survival),
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_two_loop_gut_threshold_and_proton_window),
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules),
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2),
+  checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_honest_tier_c_fundamental_frontiers_boundary)
+]
+
+/-- Complete `1,089`-theorem manifest aggregator summing ALL `125` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1699,4 +1729,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ManyElectronBCSHydro.length +
   manifest_BornWaveguideHardwareClosure.length +
   manifest_ExperientialUnityBoundary.length +
-  manifest_DynamicalQECAndGaugeClosure.length
+  manifest_DynamicalQECAndGaugeClosure.length +
+  manifest_DynamicalQuantumLinkQCA.length +
+  manifest_RelativisticDiracAndBoundaryQEC.length +
+  manifest_TractableFrontiersClosure.length

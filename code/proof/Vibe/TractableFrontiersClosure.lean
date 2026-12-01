@@ -640,8 +640,8 @@ noncomputable def tfcProtonLifetime (C_p M_X α_GUT m_p : ℝ) : ℝ :=
     3. **Exact Quartic Dimension-6 Proton Lifetime Scaling & Super-K / Hyper-K Window:**
        Proves positivity, strict quartic monotonicity in `M_X`, exact `16x` scaling under
        `M_X -> 2 M_X`, Super-K clearance (`tau_p > 2.4e34 yr`) inside Hyper-K's discovery window
-       (`< 1.0e35 yr`) across `M_X in [8.5e15, 1.0e16] GeV` at `alpha_GUT^-1 = 45`, and the
-       desert-SM `M_X = 10^13 GeV` negative control (`tau_p < 10^24 yr`, excluded by `> 10^10 x`). -/
+       (`< 1.0e35 yr`) across `M_X in [5.0e15, 6.2e15] GeV` at `alpha_GUT^-1 = 45`, and the
+       desert-SM `M_X = 10^13 GeV` negative control (`tau_p < 10^25 yr`, excluded by `> 10^9 x`). -/
 theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
     (tfcUnifDiagRatio (tfcSmB1 0) (tfcSmB1 1) (tfcSmB1 2) = 115 / 218 ∧
       (115 / 218 : ℚ) < (7 / 10 : ℚ) ∧

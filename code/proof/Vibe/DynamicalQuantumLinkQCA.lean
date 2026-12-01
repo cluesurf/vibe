@@ -172,9 +172,8 @@ private theorem dqlMat4FromInt_mul (A B : Fin 4 → Fin 4 → ℤ × ℤ) (s t :
 private theorem dqlMat4FromInt_conjTranspose (A : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     (dqlMat4FromInt A s)ᴴ = dqlMat4FromInt (dqlMat4GAdj A) s := by
   ext i j
-  rw [Matrix.conjTranspose_apply, dqlMat4FromInt, Matrix.of_apply, Matrix.of_apply,
-    dqlMat4GAdj, Complex.star_def, map_mul, Complex.conj_ofReal, ← Complex.star_def,
-    ← dqlGC_conj]
+  simp only [Matrix.conjTranspose_apply, dqlMat4FromInt, Matrix.of_apply, dqlMat4GAdj]
+  rw [Complex.star_def, map_mul, Complex.conj_ofReal, ← Complex.star_def, ← dqlGC_conj]
 
 private theorem dqlMat4FromInt_one (s : ℝ) :
     dqlMat4FromInt dqlMat4GOne s = (s : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
@@ -416,7 +415,10 @@ theorem thm_dql_su2_rishon_algebra_and_covariance :
     ext i j
     simp only [dqlMat4FromInt, dqlMat4GOne, Matrix.of_apply, Matrix.smul_apply,
       Matrix.one_apply, smul_eq_mul, dqlGC_scale]
-    by_cases h : i = j <;> simp [h, dqlGC] <;> (push_cast; ring)
+    by_cases h : i = j
+    · simp [h, dqlGC]
+      ring
+    · simp [h, dqlGC]
   have hCasL : dqlLeft 0 ^ 2 + dqlLeft 1 ^ 2 + dqlLeft 2 ^ 2 =
       (3 / 4 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
     simp only [pow_two]
@@ -480,7 +482,7 @@ theorem thm_dql_su2_rishon_algebra_and_covariance :
     ext i j
     simp only [dqlMat4FromInt, dqlLinkSwap, dqlMat4GAdd, dqlMat4GOne, Matrix.of_apply,
       Matrix.add_apply, Matrix.one_apply, dqlGC_scale, dqlGC_add]
-    by_cases h : i = j <;> simp [h, dqlGC] <;> (push_cast; ring)
+    by_cases h : i = j <;> simp [h, dqlGC]
   exact ⟨⟨hL12, hL23, hL31, hR12, hR23, hR31⟩, hLR, hHerm, ⟨hCasL, hCasR⟩,
     ⟨⟨hSwapHerm, hSwapUnit⟩, hIntertwine, hTotCas⟩⟩
 
@@ -574,8 +576,8 @@ private theorem dqlQ8Mat_mul (g h : Fin 8) :
 private theorem dqlQ8Mat_conjTranspose (g : Fin 8) :
     (dqlQ8Mat g)ᴴ = dqlQ8Mat (dqlQ8Inv g) := by
   ext i j
-  rw [Matrix.conjTranspose_apply, dqlQ8Mat, Matrix.of_apply, Matrix.of_apply,
-    ← dqlGC_conj, dqlQ8Int_adj]
+  simp only [Matrix.conjTranspose_apply, dqlQ8Mat, Matrix.of_apply]
+  rw [← dqlGC_conj, dqlQ8Int_adj]
 
 private theorem dqlQ8Mat_unit_left (g : Fin 8) : (dqlQ8Mat g)ᴴ * dqlQ8Mat g = 1 := by
   rw [dqlQ8Mat_conjTranspose, ← dqlQ8Mat_mul, dqlQ8Int_inv_left, dqlQ8Mat_zero]
@@ -661,7 +663,7 @@ theorem thm_dql_nonabelian_q8_gauss_covariance :
     calc psiUᴴ * (dqlQ8Mat gu)ᴴ * (dqlQ8Mat gu * Ue * (dqlQ8Mat gv)ᴴ) * (dqlQ8Mat gv * psiV)
         = psiUᴴ * ((dqlQ8Mat gu)ᴴ * dqlQ8Mat gu) * Ue * ((dqlQ8Mat gv)ᴴ * dqlQ8Mat gv) * psiV := by
             simp only [Matrix.mul_assoc]
-      _ = psiUᴴ * 1 * Ue * 1 * psiV := by
+      _ = psiUᴴ * (1 : Matrix (Fin 2) (Fin 2) ℂ) * Ue * (1 : Matrix (Fin 2) (Fin 2) ℂ) * psiV := by
             rw [dqlQ8Mat_unit_left gu, dqlQ8Mat_unit_left gv]
       _ = psiUᴴ * Ue * psiV := by simp only [Matrix.mul_one]
   have hBad :
@@ -776,19 +778,15 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
       rw [Matrix.mul_apply, Fin.sum_univ_four]
       fin_cases i <;> fin_cases j <;>
         (apply Complex.ext <;>
-          simp [dqlHopUnitary, Matrix.one_apply, Matrix.conjTranspose_apply, Complex.star_def,
-            Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
-            Complex.neg_re, Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im,
-            Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im] <;>
+          simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+            -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
           nlinarith [hsc])
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_four]
       fin_cases i <;> fin_cases j <;>
         (apply Complex.ext <;>
-          simp [dqlHopUnitary, Matrix.one_apply, Matrix.conjTranspose_apply, Complex.star_def,
-            Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
-            Complex.neg_re, Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im,
-            Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im] <;>
+          simp [dqlHopUnitary, Matrix.conjTranspose_apply,
+            -Complex.ofReal_cos, -Complex.ofReal_sin] <;>
           nlinarith [hsc])
   have hGaussNonScalar : dqlGaussOp 2 2 ≠ dqlGaussOp 0 0 := by
     simp [dqlGaussOp]
@@ -797,12 +795,18 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
     ext i j
     rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four]
     fin_cases i <;> fin_cases j <;> simp [dqlGaussOp, dqlHopUnitary]
+  have hEntry10All : ∀ θ : ℝ, Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 := by
+    intro θ
+    have h10 : dqlHopUnitary θ 1 0 = -Complex.I * (Real.sin θ : ℂ) := by
+      simp [dqlHopUnitary, -Complex.ofReal_sin]
+    rw [h10, Complex.normSq_apply]
+    simp [-Complex.ofReal_sin]
+    ring
   have hFluxEq : ∀ θ : ℝ, dqlFluxProb (dqlHopUnitary θ) = Real.sin θ ^ 2 := by
     intro θ
-    simp only [dqlFluxProb, dqlHopUnitary, Matrix.of_apply, Complex.normSq_apply,
-      Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.I_re,
-      Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.zero_re, Complex.zero_im]
-    ring
+    have h20 : dqlHopUnitary θ 2 0 = 0 := by
+      simp [dqlHopUnitary]
+    rw [dqlFluxProb, hEntry10All θ, h20, Complex.normSq_zero, add_zero]
   have hSinPi4Sq : Real.sin (Real.pi / 4) ^ 2 = 1 / 2 := by
     have hCos2 := Real.cos_two_mul' (Real.pi / 4)
     have hArg : 2 * (Real.pi / 4) = Real.pi / 2 := by ring
@@ -823,16 +827,12 @@ theorem thm_dql_matter_to_gauge_backreaction_and_parity_lift :
       Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 ∧
       0 < Complex.normSq (dqlHopUnitary θ 1 0) := by
     intro θ hSin
-    have hEntry10 : Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 := by
-      simp only [dqlHopUnitary, Matrix.of_apply, Complex.normSq_apply,
-        Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im,
-        Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
-      ring
+    have hEntry10 : Complex.normSq (dqlHopUnitary θ 1 0) = Real.sin θ ^ 2 := hEntry10All θ
     have hBreak : dqlHopUnitary θ * dqlMatterParity ≠ dqlMatterParity * dqlHopUnitary θ := by
       intro hEq
       have h01 := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ => (M 0 1).im) hEq
       rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_four] at h01
-      simp [dqlHopUnitary, dqlMatterParity] at h01
+      simp [dqlHopUnitary, dqlMatterParity, -Complex.ofReal_sin] at h01
       exact hSin (by linarith)
     exact ⟨hBreak, hEntry10, by rw [hEntry10]; positivity⟩
   refine ⟨hUnit, ⟨hGaussNonScalar, hGaussComm⟩, ?_, hParityLift⟩
@@ -909,7 +909,7 @@ theorem thm_dql_dynamical_flux_tube_confinement_bound :
       ext i j
       rw [Matrix.sub_apply, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul]
-      fin_cases i <;> fin_cases j <;> simp [dqlBranchH, Matrix.one_apply] <;> ring
+      fin_cases i <;> fin_cases j <;> simp [dqlBranchH] <;> ring
     have hTr : Matrix.trace (dqlBranchH J σ) = σ := by
       simp [Matrix.trace, Matrix.diag, Fin.sum_univ_two, dqlBranchH]
     have hNonneg : 0 ≤ σ ^ 2 + 4 * J ^ 2 := by positivity

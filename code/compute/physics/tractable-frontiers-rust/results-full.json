@@ -2,7 +2,7 @@
   "schema": "vibe.tractable-frontiers-closure.v1",
   "mode": "full",
   "deterministic_zero_prng": true,
-  "wall_time_ms": 543.879,
+  "wall_time_ms": 540.936,
   "frontier1_d4_octahedral_and_spectral": {
     "d4_combinatorics": {
       "n_roots": 24,
@@ -206,9 +206,9 @@
   },
   "frontier5_dsi_cmb_and_thawing_desi_dr2": {
     "steinberg_dsi": {
-      "lambda_3434": 18.2787077744,
+      "lambda_3434": 18.27870777436599,
       "cubic_residual": 5.684e-13,
-      "omega_log": 2.1623380169,
+      "omega_log": 2.16233801687046,
       "discrete_scale_covariance_max_err": 1.144e-16,
       "planck2018_modes": 6254997,
       "planck2018_sigma_a_log": 0.003467,

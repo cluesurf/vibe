@@ -410,8 +410,10 @@ private theorem rdq_unit_dirac_eq_eighth_lap (k : Fin 4 → ℝ) :
     have hArg : 2 * (rdqD4PosDot d k / Real.sqrt 2) =
         ∑ μ : Fin 4, (uvD4Root (uvLineRep d) μ : ℝ) * (Real.sqrt 2 * k μ) := by
       have hMul : 2 * (rdqD4PosDot d k / Real.sqrt 2) = Real.sqrt 2 * rdqD4PosDot d k := by
-        rw [← hSq2]
-        field_simp [hSqrt2Ne]
+        calc 2 * (rdqD4PosDot d k / Real.sqrt 2)
+            = (Real.sqrt 2 * Real.sqrt 2) * (rdqD4PosDot d k / Real.sqrt 2) := by rw [hSq2]
+          _ = Real.sqrt 2 * ((rdqD4PosDot d k / Real.sqrt 2) * Real.sqrt 2) := by ring
+          _ = Real.sqrt 2 * rdqD4PosDot d k := by rw [div_mul_cancel₀ _ hSqrt2Ne]
       rw [hMul]
       unfold rdqD4PosDot rdqD4PosRoot
       rw [Finset.mul_sum]
@@ -476,14 +478,15 @@ theorem thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance :
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun μ _ => by ring
     constructor
-    · unfold rdqPalindromicDiracDisp rdqD4UnitDiracSinSq
-      congr 2
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [hNegDot d, neg_div, Real.sin_neg]
-      ring
+    · have hKinNeg : rdqD4UnitDiracSinSq (fun μ => -k μ) = rdqD4UnitDiracSinSq k := by
+        unfold rdqD4UnitDiracSinSq
+        refine congrArg ((1 / 12 : ℝ) * ·) (Finset.sum_congr rfl fun d _ => ?_)
+        rw [hNegDot d, neg_div, Real.sin_neg]
+        ring
+      unfold rdqPalindromicDiracDisp
+      rw [hKinNeg]
     · unfold rdqD4PosLap
-      congr 1
-      refine Finset.sum_congr rfl fun d _ => ?_
+      refine congrArg ((1 / 3 : ℝ) * ·) (Finset.sum_congr rfl fun d _ => ?_)
       rw [hNegDot d, Real.cos_neg]
   · intro k
     have h4 := rdq_d4_pos_sum_pow4 k
@@ -652,8 +655,7 @@ private theorem rdq_swap4_unitary :
   constructor <;>
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [rdqSwap4, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_four]
+      simp [rdqSwap4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
 
 private theorem rdq_purity_diag2_re (a b : ℝ) :
     (rdqPurity (rdqDiag2 a b)).re = a ^ 2 + b ^ 2 := by
@@ -708,9 +710,8 @@ theorem thm_rdq_unitary_purity_conservation_and_sink_necessity :
     refine ⟨rdq_unitary_purity_step rdqSwap4 (rdqSysBathInit p) rdq_swap4_unitary.1, ?_, ?_⟩
     · ext i j
       fin_cases i <;> fin_cases j <;>
-        (simp [rdqPartialTraceBath, rdqPureZero2, rdqDiag2, rdqSwap4, rdqSysBathInit,
+        simp [rdqPartialTraceBath, rdqPureZero2, rdqDiag2, rdqSwap4, rdqSysBathInit,
           Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
-         first | done | ring)
     · rw [rdq_purity_diag2_re p (1 - p), rdqPureZero2, rdq_purity_diag2_re 1 0]
       nlinarith
 
@@ -941,12 +942,14 @@ noncomputable def rdqGradedUnity (margin cap : ℝ) : ℝ :=
 private theorem rdq_cov3_det (a b c x y z : ℝ) :
     (rdqCov3 a b c x y z).det =
       a * b * c + 2 * x * y * z - a * y ^ 2 - b * z ^ 2 - c * x ^ 2 := by
-  simp [rdqCov3, Matrix.det_fin_three]
+  rw [Matrix.det_fin_three]
+  simp [rdqCov3]
   ring
 
 private theorem rdq_anesthCov_det (r α : ℝ) :
     (rdqAnesthCov r α).det = 1 - (1 - α) ^ 2 * r ^ 2 := by
-  simp [rdqAnesthCov, Matrix.det_fin_two]
+  rw [Matrix.det_fin_two]
+  simp [rdqAnesthCov]
   ring
 
 /-- Headline Theorem 5 (Gaussian Differential-Entropy SSA, Anesthesia Monotone Collapse &
@@ -1023,10 +1026,11 @@ theorem thm_rdq_gaussian_ssa_and_anesthesia_fission_estimator :
     refine ⟨rdq_anesthCov_det r, ?_, ?_, ?_⟩
     · unfold rdqAnesthMI
       rw [rdq_anesthCov_det]
-      have hDetPos : 0 < 1 - (1 - (0 : ℝ)) ^ 2 * r ^ 2 := by nlinarith
-      have hDetLt1 : 1 - (1 - (0 : ℝ)) ^ 2 * r ^ 2 < 1 := by nlinarith
-      have hLogNeg : Real.log (1 - (1 - (0 : ℝ)) ^ 2 * r ^ 2) < 0 := Real.log_neg hDetPos hDetLt1
-      linarith
+      have hSimp : (1 : ℝ) - (1 - 0) ^ 2 * r ^ 2 = 1 - r ^ 2 := by ring
+      rw [hSimp]
+      have hDetPos : 0 < 1 - r ^ 2 := by linarith
+      have hDetLt1 : 1 - r ^ 2 < 1 := by linarith
+      linarith [Real.log_neg hDetPos hDetLt1]
     · unfold rdqAnesthMI
       rw [rdq_anesthCov_det]
       have hOne : (1 : ℝ) - (1 - 1) ^ 2 * r ^ 2 = 1 := by ring
@@ -1159,7 +1163,6 @@ theorem thm_rdq_tier_c_lorentz_bath_and_empirical_boundary :
     refine ⟨hThr, hVal, by rw [hVal]; norm_num, ?_, hFail⟩
     intro t
     have ht := hSurv.2 t
-    dsimp only at ht
     rwa [hVal] at ht
 
 end RelativisticDiracAndBoundaryQEC

@@ -144,6 +144,9 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/born-waveguide-hardware.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/experiential-unity-boundary.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/dynamical-qec-gauge.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/dynamical-quantum-link-qca.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/relativistic-dirac-boundary-qec.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/tractable-frontiers-closure.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

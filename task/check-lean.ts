@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1071
+const MIN_HEADLINE_THEOREM_COUNT = 1089
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1231,6 +1231,27 @@ const REQUIRED_THEOREMS = [
   'thm_dqg_primitive_flux_vacuum_selection',
   'thm_dqg_coupled_4d_regge_matter_backreaction',
   'thm_dqg_master_open_problem_completeness',
+  // Vibe.DynamicalQuantumLinkQCA (6 headline: SU(2)_L x SU(2)_R rishon algebra, Q_8 non-Abelian Gauss covariance, live matter-to-gauge backreaction & parity lift, dynamical string-tension confinement bound, emergent Eberhard/Garg-Mermin Bell clearance, finite-dim Peter-Weyl Tier-C boundary)
+  'thm_dql_su2_rishon_algebra_and_covariance',
+  'thm_dql_nonabelian_q8_gauss_covariance',
+  'thm_dql_matter_to_gauge_backreaction_and_parity_lift',
+  'thm_dql_dynamical_flux_tube_confinement_bound',
+  'thm_dql_emergent_confinement_eberhard_garg_mermin',
+  'thm_dql_tier_c_continuum_ks_boundary',
+  // Vibe.RelativisticDiracAndBoundaryQEC (6 headline: palindromic 4D D_4 Dirac speed lock, PT symmetry & rank-4 SO(4) Fermi-LAT/LHAASO clearance, closed-unitary purity conservation & Stinespring sink necessity, autonomous 4D Peierls QEC survival, Gaussian SPD Schur SSA & anesthesia/split-brain estimator, Tier-C boundary)
+  'thm_rdq_palindromic_d4_dirac_speed_lock',
+  'thm_rdq_pt_symmetry_and_d4_fourth_order_lorentz_clearance',
+  'thm_rdq_unitary_purity_conservation_and_sink_necessity',
+  'thm_rdq_autonomous_4d_peierls_qec_survival',
+  'thm_rdq_gaussian_ssa_and_anesthesia_fission_estimator',
+  'thm_rdq_tier_c_lorentz_bath_and_empirical_boundary',
+  // Vibe.TractableFrontiersClosure (6 headline: 4-plaquette D_4 octahedral cluster mass gap & spectral audit, pseudo-Dirac/Majorana DM LZ survival, 2-loop GUT threshold & Super-K/Hyper-K window, modular A4 TM1 PMNS & GST CKM sum rules, DSI CMB log-periodic & ghost-free DESI DR2 thawing quintessence, honest Tier-C frontiers boundary)
+  'thm_tfc_d4_octahedral_cluster_block_mass_gap',
+  'thm_tfc_pseudo_dirac_majorana_dm_lz_survival',
+  'thm_tfc_two_loop_gut_threshold_and_proton_window',
+  'thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules',
+  'thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2',
+  'thm_tfc_honest_tier_c_fundamental_frontiers_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

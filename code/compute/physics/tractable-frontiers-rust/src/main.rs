@@ -1661,9 +1661,9 @@ fn main() {
   }},
   "frontier5_dsi_cmb_and_thawing_desi_dr2": {{
     "steinberg_dsi": {{
-      "lambda_3434": {lambda_3434:.10},
+      "lambda_3434": {lambda_3434:.14},
       "cubic_residual": {steinberg_res:.3e},
-      "omega_log": {omega_log:.10},
+      "omega_log": {omega_log:.14},
       "discrete_scale_covariance_max_err": {dsi_cov_max_err:.3e},
       "planck2018_modes": {planck_modes},
       "planck2018_sigma_a_log": {planck_sig_a:.6},

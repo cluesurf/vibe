@@ -40,6 +40,9 @@ DEFAULT_RUST_CRATES=(
   "inflation-dm-cosmo-rust"
   "many-electron-bcs-hydro-rust"
   "born-waveguide-hw-rust"
+  "dynamical-quantum-link-rust"
+  "relativistic-dirac-qec-rust"
+  "tractable-frontiers-rust"
 )
 
 MODE=""
