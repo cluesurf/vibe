@@ -1554,14 +1554,14 @@ private def manifest_BornWaveguideHardwareClosure : List Unit := [
 
 /-- `Vibe.ExperientialUnityBoundary` (8 headline theorems). -/
 private def manifest_ExperientialUnityBoundary : List Unit := [
-  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_laminarity_from_ssa),
-  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_laminarity_from_ssa.{0}),
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.{0, 0, 0}),
   checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_branch_resolved_unity_and_darwinism),
   checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_graded_unity_split_brain_and_nesting),
   checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_hyperbolic_boundary_dominance_and_escape),
   checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_unitary_commutant_escape_and_persistence),
   checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_bare_u_dynamical_dichotomy),
-  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary)
+  checkHeadline (@Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary.{0, 0})
 ]
 
 /-- `Vibe.DynamicalQECAndGaugeClosure` (8 headline theorems). -/
