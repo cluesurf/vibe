@@ -2,7 +2,7 @@
   "schema": "vibe.tractable-frontiers-closure.v1",
   "mode": "full",
   "deterministic_zero_prng": true,
-  "wall_time_ms": 526.586,
+  "wall_time_ms": 543.879,
   "frontier1_d4_octahedral_and_spectral": {
     "d4_combinatorics": {
       "n_roots": 24,
@@ -105,11 +105,14 @@
       "m_zprime_gev": 2000.0,
       "g_chi": 0.6,
       "g_l": 0.15,
-      "dm_25mev_omega_c_h2": 0.119998,
-      "dm_25mev_gamma_gev": 2.639735e-27,
-      "dm_25mev_ctau_m": 74752576719.843063,
-      "dm_40mev_gamma_gev": 2.779266e-26,
-      "dm_40mev_ctau_m": 7099967595.678349
+      "dm_2gev_sigma_v_cm3_s": 2.552379e-26,
+      "dm_2gev_omega_c_h2": 0.120000,
+      "dm_2gev_gamma_gev": 8.707905e-18,
+      "dm_2gev_ctau_m": 22.660672,
+      "dm_4gev_sigma_v_cm3_s": 3.161367e-26,
+      "dm_4gev_omega_c_h2": 0.120000,
+      "dm_4gev_gamma_gev": 2.786532e-16,
+      "dm_4gev_ctau_m": 0.708145
     }
   },
   "frontier3_two_loop_gut_and_proton_decay": {
@@ -133,17 +136,17 @@
     },
     "d4_threshold_2loop_unification": {
       "sin2_theta_w_gut": 0.375,
-      "db_threshold": [0.0, 0.6666666667, 0.0],
-      "m_intermediate_gev": 9.744740e14,
-      "m_x_2loop_gev": 2.648895e15,
-      "alpha_gut_inv_2loop": 38.592530,
-      "unification_max_err": 6.242e0,
-      "unif_diff_23": 1.377e0,
-      "reverse_rg_max_err": 3.268e-13,
-      "tau_p_2loop_yr": 2.103803e33,
-      "benchmark_1e16_agut_inv": 45.274439,
-      "benchmark_1e16_delta_th": [-7.554348, 0.328712, -0.328712],
-      "benchmark_1e16_tau_p_yr": 5.880927e35,
+      "db_threshold": [0.1333333333, 3.3333333333, 3.3333333333],
+      "m_intermediate_gev": 5.334741e8,
+      "m_x_2loop_gev": 2.735170e16,
+      "alpha_gut_inv_2loop": 36.673046,
+      "unification_max_err": 5.684e-14,
+      "unif_diff_23": -5.684e-14,
+      "reverse_rg_max_err": 2.842e-14,
+      "tau_p_2loop_yr": 2.159586e37,
+      "benchmark_6e15_agut_inv": 44.860848,
+      "benchmark_6e15_delta_th": [-6.805286, 0.487397, -0.487397],
+      "benchmark_6e15_tau_p_yr": 7.483066e34,
       "superk_2020_lower_yr": 2.400000e34,
       "hyperk_10yr_reach_yr": 1.000000e35,
       "clears_superk": true,
@@ -178,12 +181,12 @@
       "above_one_third": true
     },
     "tm1_charged_lepton_rotated": {
-      "theta_e_rad": 0.150000,
-      "theta_r_rad": 0.161403,
-      "sin2_theta12": 0.43045896,
+      "theta_e_rad": 0.016815,
+      "theta_r_rad": 0.263779,
+      "sin2_theta12": 0.30700000,
       "sin2_theta13": 0.02203000,
-      "sin2_theta23": 0.49313808,
-      "jarlskog_cp": 0.02540468
+      "sin2_theta23": 0.50032218,
+      "jarlskog_cp": 0.03337055
     },
     "inverted_ordering_mbb_mev": {
       "m1_mev": 49.1131,

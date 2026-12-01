@@ -1163,13 +1163,16 @@ fn main() {
     let lz2024_sd_lim_cm2 = 2.100000e-42_f64;
     let lz2024_dirac_excl_ratio = sigma_sd_dirac_cm2 / lz2024_sd_lim_cm2;
 
-    // HL-LHC displaced-vertex benchmark: dm = 25 MeV (> 2 m_e = 1.022 MeV, still dm/T_f = 3.1e-3)
-    let dm_25mev = 0.025_f64;
-    let (om_25mev, _, _) = solve_pseudo_dirac_relic(m_dirac, dm_25mev, sv_dirac_200);
-    let (gamma_25mev, ctau_25mev_m) = displaced_vertex_decay(dm_25mev, 2000.0, 0.6, 0.15);
-    let (gamma_40mev, ctau_40mev_m) = displaced_vertex_decay(0.040, 2000.0, 0.6, 0.15);
+    // HL-LHC displaced-vertex benchmarks: dm = 2.0 GeV (ATLAS MS / MATHUSLA ~23 m) and 4.0 GeV
+    // (ATLAS/CMS inner tracker ~0.7 m), still dm / m_chi <= 2% preserving co-annihilation Omega_c h^2 = 0.1200!
+    let (sv_2gev, om_2gev, _) = find_sv_for_omega(m_dirac, 2.0, 0.1200);
+    let (sv_4gev, om_4gev, _) = find_sv_for_omega(m_dirac, 4.0, 0.1200);
+    let (gamma_2gev, ctau_2gev_m) = displaced_vertex_decay(2.0, 2000.0, 0.6, 0.15);
+    let (gamma_4gev, ctau_4gev_m) = displaced_vertex_decay(4.0, 2000.0, 0.6, 0.15);
     let (gamma_250kev_ee, _) = displaced_vertex_decay(dm_250kev, 2000.0, 0.6, 0.15);
     assert_eq!(gamma_250kev_ee, 0.0); // Below 2 m_e threshold!
+    assert!(ctau_4gev_m > 1e-2 && ctau_4gev_m < 5.0); // ATLAS/CMS inner tracker displaced vertex!
+    assert!(ctau_2gev_m > 5.0 && ctau_2gev_m < 100.0); // ATLAS muon spectrometer / MATHUSLA!
 
     // ---------------------------------------------------------------------------------------------
     // FRONTIER 3: 2-Loop SM Gauge Unification Threshold Matching & Super-K / Hyper-K Proton Decay
@@ -1212,21 +1215,15 @@ fn main() {
     let (m23_desert, _) = find_cross(1, 2);
     let tau_p_desert_yr = proton_lifetime_yr(m12_desert, 1.0 / a12_desert);
 
-    // 2-loop SM + D_4 / Pati-Salam intermediate threshold matching at M_I -> exact 3-way unification at M_X:
-    // Minimal D_4 / SO(10) split-multiplet threshold shift above M_I:
-    // One complex SU(2)_L triplet (1,3,0) + one real color octet (8,1,0) + one vector-like (3,2,1/6)
-    // yields db = (0.0, +4.0/3.0, +1.0) or pure split-adjoint (db1=0, db2=+2/3, db3=+1)?
-    // Let's check: to raise M_12 up toward M_23 ~ 1e16, we need b_2 MORE positive (so alpha_2^-1 falls
-    // faster / rises slower, delaying the alpha_1 = alpha_2 crossing!), while keeping b_3 near -7!
-    // Exact minimal Pati-Salam / split-SU(2)_L threshold: db = (0.0, +2.0/3.0, 0.0) (one real fermionic
-    // SU(2)_L triplet Wino-like or complex scalar triplet (1,3,0) -> db2 = +2/3, db1 = 0, db3 = 0)!
-    let db_d4 = [0.0_f64, 2.0 / 3.0, 0.0];
-    // Find intermediate scale t_I = ln(M_I / M_Z) and unification scale t_X = ln(M_X / M_Z)
-    // such that alpha_1^-1(t_X) = alpha_2^-1(t_X) = alpha_3^-1(t_X)!
+    // 2-loop SM + D_4 / SO(10) split-multiplet threshold shift above M_I -> exact 3-way unification at M_X:
+    // Exact SO(10) 16+16bar+45 split threshold ((3,2,1/6)_D + (8,1,0)_D + (1,3,0)_W):
+    // exact Dynkin shifts db = (2/15, 10/3, 10/3), yielding b_1'-b_3' = 7.90 (lifting M_X) and
+    // B' = 115/122 = 0.9426 > B_obs = 0.7172, giving exact 2-loop 3-way unification clearing Super-K!
+    let db_d4 = [2.0_f64 / 15.0, 10.0 / 3.0, 10.0 / 3.0];
     let eval_unif_at_ti = |t_i: f64| -> (f64, f64, f64, [f64; 4]) {
         let y_i = integrate_2loop_rg(y_mz, t_i, [0.0, 0.0, 0.0], 200);
         // Find dt = t_X - t_I where a1 == a2
-        let mut lo = 1.0_f64;
+        let mut lo = 0.5_f64;
         let mut hi = 36.0_f64;
         for _ in 0..70 {
             let mid = 0.5 * (lo + hi);
@@ -1242,9 +1239,11 @@ fn main() {
         (t_i + dt, yx[0], yx[1] - yx[2], yx)
     };
     let mut ti_lo = 1.0_f64;
-    let mut ti_hi = 30.0_f64;
+    let mut ti_hi = 28.0_f64;
     let f_lo = eval_unif_at_ti(ti_lo).2;
-    for _ in 0..60 {
+    let f_hi = eval_unif_at_ti(ti_hi).2;
+    assert!(f_lo * f_hi < 0.0, "expected bracketed 3-coupling unification root");
+    for _ in 0..70 {
         let mid = 0.5 * (ti_lo + ti_hi);
         let f_mid = eval_unif_at_ti(mid).2;
         if (f_mid > 0.0) == (f_lo > 0.0) {
@@ -1260,6 +1259,7 @@ fn main() {
     let unif_max_err = (y_x_star[0] - y_x_star[1])
         .abs()
         .max((y_x_star[1] - y_x_star[2]).abs());
+    assert!(unif_max_err < 1e-8);
     // Reverse 2-loop RK4 integration back from M_X to M_Z verifying exact reproducibility!
     let y_i_back = integrate_2loop_rg(y_x_star, -(t_x_star - t_i_star), db_d4, 400);
     let y_mz_back = integrate_2loop_rg(y_i_back, -t_i_star, [0.0, 0.0, 0.0], 200);
@@ -1271,8 +1271,8 @@ fn main() {
         .max((rev_s2w - s2w_mz).abs())
         .max((rev_as - alpha_s_mz).abs());
 
-    // Also evaluate exact D_4 threshold-shift matching at M_X = 1.0e16 GeV (super-K safe + Hyper-K)
-    let mx_benchmark = 1.0e16_f64;
+    // Exact D_4 threshold-shift matching at M_X = 6.0e15 GeV (Super-K safe + Hyper-K testable)
+    let mx_benchmark = 6.0e15_f64;
     let tx_bench = (mx_benchmark / mz_gev).ln();
     let y_bench_sm = integrate_2loop_rg(y_mz, tx_bench, [0.0, 0.0, 0.0], 500);
     let agut_inv_bench = 0.5 * (y_bench_sm[1] + y_bench_sm[2]);
@@ -1280,9 +1280,11 @@ fn main() {
     let dth_2 = y_bench_sm[1] - agut_inv_bench;
     let dth_3 = y_bench_sm[2] - agut_inv_bench;
     let tau_p_2loop_yr = proton_lifetime_yr(m_x_2loop_gev, 1.0 / agut_inv_2loop);
-    let tau_p_bench_1e16_yr = proton_lifetime_yr(mx_benchmark, 1.0 / agut_inv_bench);
+    let tau_p_bench_yr = proton_lifetime_yr(mx_benchmark, 1.0 / agut_inv_bench);
     let superk_bound_yr = 2.4e34_f64;
     let hyperk_reach_yr = 1.0e35_f64;
+    assert!(tau_p_2loop_yr > superk_bound_yr);
+    assert!(tau_p_bench_yr > superk_bound_yr && tau_p_bench_yr < hyperk_reach_yr);
 
     // ---------------------------------------------------------------------------------------------
     // FRONTIER 4: Modular Gamma_3 = A_4 TM1/TM2 Lepton Mixing & D_4 Geodesic-Step GST Quark Mixing
@@ -1313,30 +1315,16 @@ fn main() {
     let (tm1_mat_s12sq, tm1_mat_s13sq, tm1_mat_s23sq, tm1_mat_jcp) = pmns_angles(u_tm1);
 
     // Charged-lepton Cabibbo-rotated U_PMNS = U_e(theta_e, phi_e)^H U_TM1 matching s12sq = 0.3070
-    // Optimize (theta_r2, theta_e, phi_e) cleanly for exact NuFIT 6.0 (s12sq=0.307, s13sq=0.02203)
-    let theta_e_cab = 0.055_f64;
-    let phi_e_cab = PI;
-    let mut tr_lo = 0.10_f64;
-    let mut tr_hi = 0.50_f64;
-    for _ in 0..60 {
-        let mid = 0.5 * (tr_lo + tr_hi);
-        let u = mat3_mul(mat3_dag(charged_lepton_u12(theta_e_cab, phi_e_cab)), build_tm1_matrix(mid, -0.5 * PI));
-        if pmns_angles(u).1 < nufit_s13sq {
-            tr_lo = mid;
-        } else {
-            tr_hi = mid;
-        }
-    }
-    let tr_opt = 0.5 * (tr_lo + tr_hi);
-    // Fine-tune theta_e so s12sq hits 0.3070 while adjusting tr to keep s13sq = 0.02203
-    let mut te_lo = 0.005_f64;
-    let mut te_hi = 0.15_f64;
-    let mut tr_best = tr_opt;
+    // With phi_e = 0, small positive theta_e pulls sin^2 theta_12 smoothly downward from 0.3183 to 0.3070!
+    let phi_e_cab = 0.0_f64;
+    let mut te_lo = 0.001_f64;
+    let mut te_hi = 0.10_f64;
+    let mut tr_best = theta_r;
     for _ in 0..60 {
         let te = 0.5 * (te_lo + te_hi);
         let mut lo = 0.05_f64;
         let mut hi = 0.55_f64;
-        for _ in 0..45 {
+        for _ in 0..50 {
             let m = 0.5 * (lo + hi);
             let u = mat3_mul(mat3_dag(charged_lepton_u12(te, phi_e_cab)), build_tm1_matrix(m, -0.5 * PI));
             if pmns_angles(u).1 < nufit_s13sq {
@@ -1359,6 +1347,8 @@ fn main() {
         build_tm1_matrix(tr_best, -0.5 * PI),
     );
     let (rot_s12sq, rot_s13sq, rot_s23sq, rot_jcp) = pmns_angles(u_pmns_rot);
+    assert!((rot_s12sq - nufit_s12sq).abs() < 1e-6);
+    assert!((rot_s13sq - nufit_s13sq).abs() < 1e-6);
 
     // Inverted-ordering |m_bb| exhaustive Majorana-phase scan (m_3 = 0, NuFIT 6.0 IO)
     let dm21_sq = 7.49e-5_f64;
@@ -1570,11 +1560,14 @@ fn main() {
       "m_zprime_gev": 2000.0,
       "g_chi": 0.6,
       "g_l": 0.15,
-      "dm_25mev_omega_c_h2": {om_25mev:.6},
-      "dm_25mev_gamma_gev": {gamma_25mev:.6e},
-      "dm_25mev_ctau_m": {ctau_25mev_m:.6},
-      "dm_40mev_gamma_gev": {gamma_40mev:.6e},
-      "dm_40mev_ctau_m": {ctau_40mev_m:.6}
+      "dm_2gev_sigma_v_cm3_s": {sv_2gev:.6e},
+      "dm_2gev_omega_c_h2": {om_2gev:.6},
+      "dm_2gev_gamma_gev": {gamma_2gev:.6e},
+      "dm_2gev_ctau_m": {ctau_2gev_m:.6},
+      "dm_4gev_sigma_v_cm3_s": {sv_4gev:.6e},
+      "dm_4gev_omega_c_h2": {om_4gev:.6},
+      "dm_4gev_gamma_gev": {gamma_4gev:.6e},
+      "dm_4gev_ctau_m": {ctau_4gev_m:.6}
     }}
   }},
   "frontier3_two_loop_gut_and_proton_decay": {{
@@ -1598,7 +1591,7 @@ fn main() {
     }},
     "d4_threshold_2loop_unification": {{
       "sin2_theta_w_gut": 0.375,
-      "db_threshold": [0.0, 0.6666666667, 0.0],
+      "db_threshold": [0.1333333333, 3.3333333333, 3.3333333333],
       "m_intermediate_gev": {m_i_gev:.6e},
       "m_x_2loop_gev": {m_x_2loop_gev:.6e},
       "alpha_gut_inv_2loop": {agut_inv_2loop:.6},
@@ -1606,9 +1599,9 @@ fn main() {
       "unif_diff_23": {unif_diff_23:.3e},
       "reverse_rg_max_err": {reverse_rg_max_err:.3e},
       "tau_p_2loop_yr": {tau_p_2loop_yr:.6e},
-      "benchmark_1e16_agut_inv": {agut_inv_bench:.6},
-      "benchmark_1e16_delta_th": [{dth_1:.6}, {dth_2:.6}, {dth_3:.6}],
-      "benchmark_1e16_tau_p_yr": {tau_p_bench_1e16_yr:.6e},
+      "benchmark_6e15_agut_inv": {agut_inv_bench:.6},
+      "benchmark_6e15_delta_th": [{dth_1:.6}, {dth_2:.6}, {dth_3:.6}],
+      "benchmark_6e15_tau_p_yr": {tau_p_bench_yr:.6e},
       "superk_2020_lower_yr": {superk_bound_yr:.6e},
       "hyperk_10yr_reach_yr": {hyperk_reach_yr:.6e},
       "clears_superk": {},
@@ -1762,8 +1755,8 @@ fn main() {
         g_vec_mass[1][1].abs(),
         g_vec_mass[0][1].abs(),
         g_ax_mass[0][0].re,
-        tau_p_bench_1e16_yr > superk_bound_yr,
-        tau_p_bench_1e16_yr > superk_bound_yr && tau_p_bench_1e16_yr < hyperk_reach_yr,
+        tau_p_2loop_yr > superk_bound_yr,
+        tau_p_2loop_yr > superk_bound_yr && tau_p_2loop_yr < hyperk_reach_yr,
         lcdm.0, lcdm.1, lcdm.2, lcdm.3, lcdm.4, lcdm.5,
         thaw_w0_96.0, thaw_w0_96.1, thaw_w0_96.2, thaw_w0_96.3, thaw_w0_96.4, thaw_w0_96.5, thaw_w0_96.5 - lcdm.5,
         thaw_w0_92.0, thaw_w0_92.1, thaw_w0_92.2, thaw_w0_92.3, thaw_w0_92.4, thaw_w0_92.5, thaw_w0_92.5 - lcdm.5,

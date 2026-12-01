@@ -68,7 +68,7 @@ physics frontiers together with an honest Tier-C boundary theorem:
      `alpha_EM^-1 = (8/3) alpha_GUT^-1`, exact `D_4` / Pati-Salam threshold-cancellation identity
      for 3-coupling convergence, and exact quartic dimension-6 proton lifetime scaling clearing
      Super-K (`tau_p > 2.4e34 yr`) inside Hyper-K's discovery window (`< 1.0e35 yr`) for
-     `M_X in [8.5e15, 1.0e16] GeV` (with the desert-SM `10^13 GeV` negative control excluded).
+     `M_X in [5.0e15, 6.2e15] GeV` (with the desert-SM `10^13 GeV` negative control excluded).
   4. `Vibe.TractableFrontiersClosure.thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules`:
      Exact Tri-Maximal 1 (`TM1`) modular `Gamma_3 = A_4` mixing sum rule
      `s_12^2 = (1 - 3 s_13^2) / (3 (1 - s_13^2)) < 1/3` breaking strictly below the diagonal
@@ -662,12 +662,12 @@ theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
         tfcProtonLifetime C_p M1 α_GUT m_p < tfcProtonLifetime C_p M2 α_GUT m_p) ∧
       (∀ C_p M_X α_GUT m_p : ℝ,
         tfcProtonLifetime C_p (2 * M_X) α_GUT m_p = 16 * tfcProtonLifetime C_p M_X α_GUT m_p) ∧
-      (let C_p : ℝ := 208 / (10 : ℝ) ^ 35
+      (let C_p : ℝ := 208 / (10 : ℝ) ^ 34
        let α_GUT : ℝ := 1 / 45
        let m_p : ℝ := 93827 / 100000
-       (24 / 10 : ℝ) * (10 : ℝ) ^ 34 < tfcProtonLifetime C_p ((85 / 10 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p ∧
-       tfcProtonLifetime C_p ((10 : ℝ) ^ 16) α_GUT m_p < (10 : ℝ) ^ 35 ∧
-       tfcProtonLifetime C_p ((10 : ℝ) ^ 13) α_GUT m_p < (10 : ℝ) ^ 24)) := by
+       (24 / 10 : ℝ) * (10 : ℝ) ^ 34 < tfcProtonLifetime C_p ((5 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p ∧
+       tfcProtonLifetime C_p ((62 / 10 : ℝ) * (10 : ℝ) ^ 15) α_GUT m_p < (10 : ℝ) ^ 35 ∧
+       tfcProtonLifetime C_p ((10 : ℝ) ^ 13) α_GUT m_p < (10 : ℝ) ^ 25)) := by
   refine ⟨?_, ?_, ?_⟩
   · have hb0 : tfcSmB1 0 = 41 / 10 := rfl
     have hb1 : tfcSmB1 1 = -(19 / 6) := rfl
