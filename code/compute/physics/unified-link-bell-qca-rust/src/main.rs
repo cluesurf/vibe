@@ -708,6 +708,7 @@ fn run_part1(beats: usize) -> Part1Result {
     let theta = 0.7_f64;
     let phi = 1.3_f64;
     let u_link = build_mat12_link_beat(theta, phi);
+    let u_link_frozen = build_mat12_link_beat(0.0, phi);
     let u_bare = build_mat12_bare_beat(theta);
     let g0 = build_mat12_gauss0();
     let g1 = build_mat12_gauss1();
@@ -718,8 +719,9 @@ fn run_part1(beats: usize) -> Part1Result {
     let mat12_gauss1_comm_err = mat_max_diff_c(&mat_mul_c(&u_link, &g1, 12), &mat_mul_c(&g1, &u_link, 12));
     let mat12_bare_control_gauss0_violation =
         mat_max_diff_c(&mat_mul_c(&u_bare, &g0, 12), &mat_mul_c(&g0, &u_bare, 12));
-    // Non-singlet transition (idx 4 -> idx 8) in G0 = 1 sector
+    // Non-singlet transition (idx 4 -> idx 8) in G0 = 1 sector, plus decoupled theta = 0 frozen control
     let mat12_nonsinglet_hop_prob = u_link[8 * 12 + 4].norm_sq();
+    let zero_link_frozen_hop_prob = u_link_frozen[8 * 12 + 4].norm_sq();
 
     Part1Result {
         beats_tested: beats,
@@ -733,7 +735,7 @@ fn run_part1(beats: usize) -> Part1Result {
         nonsinglet_gauss_comm_exact_zero: gauss_exact_zero,
         nonsinglet_gauss_comm_float_err: gauss_float_err,
         covariant_hop_prob_t1: hop_prob_t1,
-        zero_link_frozen_hop_prob: 0.0,
+        zero_link_frozen_hop_prob,
         delta27_xz_equals_omega_zx_exact: d27_exact,
         mat12_unitarity_err,
         mat12_gauss0_comm_err,
@@ -808,12 +810,12 @@ fn build_mat12_gauss1() -> Vec<C64> {
 }
 
 // =================================================================================================
-// PART 2: SELF-ASSEMBLED 2D MULTI-PLAQUETTE DYNAMICAL FLUX-TUBE CHANNELING & UNCONDITIONED BELL
+// PART 2: 2D MULTI-PLAQUETTE ANCHORED FLUX-STRING CHANNELING & UNCONDITIONED BELL TRANSPORT
 // =================================================================================================
 //
-// Uniform 2D 7-vertex, 8-edge, 2-square-plaquette GF(3) quantum-link lattice (zero static site
-// potential, zero pre-carved waveguide, identical hopping J = 1.0 and electric coupling g^2/2 on
-// every horizontal and vertical edge):
+// Uniform-hopping (J = 1.0), zero-site-potential (V(x) = 0) 2D 7-vertex, 8-edge, 2-square-plaquette
+// GF(3) quantum-link lattice (identical hopping J = 1.0 and electric coupling g^2/2 on every
+// horizontal and vertical edge, with no pre-carved waveguide):
 //
 //     (0,+1) [3] --e3--> (1,+1) [4]
 //       ^                  |
@@ -825,16 +827,23 @@ fn build_mat12_gauss1() -> Vec<C64> {
 //                          v                  |
 //                        (1,-1) [5] --e6--> (2,-1) [6]
 //
-// Two symmetric arms (Alice: 0 -> 1 -> 2, Bob: 0 -> 1 -> 2, forming an L = 5 central spine
-// -2, -1, 0, +1, +2 with 4 closed square plaquettes in total; dim = 7 * 3^2 = 63 per arm).
-// We also cross-check an L = 4 single-arm 8-vertex, 9-edge, 2-plaquette lattice (dim = 8 * 3^2 = 72).
+// Primary anchored geometry: pinned static emitter-receiver Gauss charges (q_bg[src] = +1,
+// q_bg[dst] = +1) anchor a stretched geodesic electric flux string along spine 0 -> 1 -> 2
+// (min_E2 = [2, 2, 2, 3, 3, 3, 3]), contrasted against:
+//   (a) the identical anchored q_bg at g^2 = 0 (unconfined control; fails Bell S < 2, J < 0), and
+//   (b) the source-only receiver-free negative control (q_bg = [2, 0, ..., 0], vacuum initial links,
+//       min_E2 = [0, 1, 2, 1, 2, 2, 3]), where linear string tension traps the excitation at vertex 0
+//       at large g^2 (eta_dst -> 0, S < 2, J < 0), proving the receiver anchor charge is necessary.
+// Two symmetric arms form an L = 5 central spine (-2, -1, 0, +1, +2) with 4 closed plaquettes
+// (dim = 7 * 3^2 = 63 per arm). We also cross-check an L = 4 anchored 8-vertex, 9-edge,
+// 2-plaquette arm (dim = 8 * 3^2 = 72).
 
 #[derive(Clone)]
 struct Lattice2D {
     n_verts: usize,
     edges: Vec<(usize, usize)>,
     plaquettes: Vec<Vec<(usize, i32)>>, // list of (edge_idx, +1/-1 orientation)
-    q_bg: Vec<usize>,                   // boundary endpoint flux-string charges mod 3
+    q_bg: Vec<usize>,                   // pinned static background Gauss charges mod 3
     src_vert: usize,
     dst_vert: usize,
     init_links: Vec<u8>,
@@ -861,6 +870,33 @@ fn make_7v_2plaq_arm() -> Lattice2D {
         src_vert: 0,
         dst_vert: 2,
         init_links: vec![2, 2, 0, 0, 0, 0, 0, 0],
+    }
+}
+
+fn make_7v_2plaq_source_only_control() -> Lattice2D {
+    // Source-only receiver-free negative control on the identical 7-vertex, 8-edge, 2-plaquette
+    // lattice: q_bg = [2, 0, 0, 0, 0, 0, 0] (total charge 2 + 1 = 0 mod 3), pure vacuum initial
+    // links [0, ..., 0], zero static receiver anchor charge at dst_vert = 2.
+    Lattice2D {
+        n_verts: 7,
+        edges: vec![
+            (0, 1),
+            (1, 2),
+            (0, 3),
+            (3, 4),
+            (4, 1),
+            (1, 5),
+            (5, 6),
+            (6, 2),
+        ],
+        plaquettes: vec![
+            vec![(2, 1), (3, 1), (4, 1), (0, -1)],
+            vec![(5, 1), (6, 1), (7, 1), (1, -1)],
+        ],
+        q_bg: vec![2, 0, 0, 0, 0, 0, 0],
+        src_vert: 0,
+        dst_vert: 2,
+        init_links: vec![0, 0, 0, 0, 0, 0, 0, 0],
     }
 }
 
@@ -1304,9 +1340,31 @@ struct ChannelSweepRow {
     eig_unitarity_err: f64,
 }
 
+fn compute_min_e2_per_vertex(lat: &Lattice2D, basis: &GaussBasis) -> Vec<usize> {
+    let n_edges = lat.edges.len();
+    let mut mins = vec![usize::MAX; lat.n_verts];
+    for &(x, lc) in &basis.states {
+        let links = decode_links(lc, n_edges);
+        let e2 = links.iter().filter(|&&l| l != 0).count();
+        if e2 < mins[x] {
+            mins[x] = e2;
+        }
+    }
+    mins
+}
+
 struct L4CheckRow {
     g_sq: f64,
     eta_single_arm: f64,
+    transverse_leak_prob: f64,
+    s_uncond_chsh: f64,
+    j_eberhard_r025: f64,
+}
+
+struct SourceOnlyControlRow {
+    g_sq: f64,
+    prob_src: f64,
+    eta_dst: f64,
     transverse_leak_prob: f64,
     s_uncond_chsh: f64,
     j_eberhard_r025: f64,
@@ -1317,6 +1375,8 @@ struct Part2Result {
     arm_edges: usize,
     arm_plaquettes: usize,
     arm_gauss_dim: usize,
+    anchored_q_bg: Vec<usize>,
+    anchored_min_e2_per_vertex: Vec<usize>,
     t_arrival_ballistic: f64,
     beta_magnetic: f64,
     chiral_phase_rad: f64,
@@ -1329,8 +1389,13 @@ struct Part2Result {
     bare_u_control_s_uncond: f64,
     bare_u_control_j_eberhard_r025: f64,
     sweep: Vec<ChannelSweepRow>,
+    source_only_q_bg: Vec<usize>,
+    source_only_gauss_dim: usize,
+    source_only_min_e2_per_vertex: Vec<usize>,
+    source_only_sweep: Vec<SourceOnlyControlRow>,
     l4_arm_gauss_dim: usize,
     l4_t_arrival: f64,
+    l4_min_e2_per_vertex: Vec<usize>,
     l4_sweep: Vec<L4CheckRow>,
 }
 
@@ -1504,10 +1569,55 @@ fn run_part2(smoke: bool) -> Part2Result {
         });
     }
 
-    // Secondary cross-check on L = 4 single-arm 8-vertex, 9-edge, 2-plaquette lattice (dim = 72)
+    let anchored_min_e2 = compute_min_e2_per_vertex(&lat, &basis);
+
+    // Source-only receiver-free negative control on identical 7-vertex 2-plaquette lattice
+    let lat_src = make_7v_2plaq_source_only_control();
+    let basis_src = build_gauss_basis(&lat_src);
+    let dim_src = basis_src.states.len();
+    let src_min_e2 = compute_min_e2_per_vertex(&lat_src, &basis_src);
+    let init_lc_src = encode_links(&lat_src.init_links);
+    let init_idx_src = basis_src.index_map[lat_src.src_vert * basis_src.n_link_configs + init_lc_src]
+        .expect("source-only initial vacuum state must lie in Gauss sector");
+    let mut psi0_src = vec![C64::ZERO; dim_src];
+    psi0_src[init_idx_src] = C64::ONE;
+
+    let src_g_vals: &[f64] = if smoke {
+        &[0.0, 50.0]
+    } else {
+        &[0.0, 8.0, 20.0, 50.0]
+    };
+    let mut source_only_sweep = Vec::new();
+    for &g_sq in src_g_vals {
+        let h_up = build_lattice_hamiltonian(&lat_src, &basis_src, j_hop, g_sq, beta, chiral_phase);
+        let h_dn = build_lattice_hamiltonian(&lat_src, &basis_src, j_hop, g_sq, beta, -chiral_phase);
+        let eig_up = hermitian_eigh(&h_up, dim_src);
+        let eig_dn = hermitian_eigh(&h_dn, dim_src);
+        let phi_up = evolve_exact(&eig_up, &psi0_src, t_ballistic);
+        let phi_dn = evolve_exact(&eig_dn, &psi0_src, t_ballistic);
+        let mut prob_src = 0.0_f64;
+        for (idx, &(v, _)) in basis_src.states.iter().enumerate() {
+            if v == lat_src.src_vert {
+                prob_src += 0.5 * (phi_up[idx].norm_sq() + phi_dn[idx].norm_sq());
+            }
+        }
+        let (eta_dst, _, trans_leak, _, s_uncond, j_r025, _, _, _, _, _) =
+            eval_chsh_and_eberhard_full(&basis_src, lat_src.dst_vert, 3, &phi_up, &phi_dn);
+        source_only_sweep.push(SourceOnlyControlRow {
+            g_sq,
+            prob_src,
+            eta_dst,
+            transverse_leak_prob: trans_leak,
+            s_uncond_chsh: s_uncond,
+            j_eberhard_r025: j_r025,
+        });
+    }
+
+    // Secondary cross-check on L = 4 anchored 8-vertex, 9-edge, 2-plaquette lattice (dim = 72)
     let lat4 = make_8v_2plaq_l4_arm();
     let basis4 = build_gauss_basis(&lat4);
     let dim4 = basis4.states.len();
+    let l4_min_e2 = compute_min_e2_per_vertex(&lat4, &basis4);
     let init_lc4 = encode_links(&lat4.init_links);
     let init_idx4 = basis4.index_map[lat4.src_vert * basis4.n_link_configs + init_lc4]
         .expect("L4 initial state must lie in Gauss sector");
@@ -1551,6 +1661,8 @@ fn run_part2(smoke: bool) -> Part2Result {
         arm_edges: lat.edges.len(),
         arm_plaquettes: lat.plaquettes.len(),
         arm_gauss_dim: dim,
+        anchored_q_bg: lat.q_bg,
+        anchored_min_e2_per_vertex: anchored_min_e2,
         t_arrival_ballistic: t_ballistic,
         beta_magnetic: beta,
         chiral_phase_rad: chiral_phase,
@@ -1563,8 +1675,13 @@ fn run_part2(smoke: bool) -> Part2Result {
         bare_u_control_s_uncond: bare_s,
         bare_u_control_j_eberhard_r025: bare_j,
         sweep,
+        source_only_q_bg: lat_src.q_bg,
+        source_only_gauss_dim: dim_src,
+        source_only_min_e2_per_vertex: src_min_e2,
+        source_only_sweep,
         l4_arm_gauss_dim: dim4,
         l4_t_arrival: t_l4,
+        l4_min_e2_per_vertex: l4_min_e2,
         l4_sweep,
     }
 }
@@ -1895,6 +2012,11 @@ fn fmt_f64(x: f64) -> String {
     }
 }
 
+fn fmt_usize_vec(xs: &[usize]) -> String {
+    let inner: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
+    format!("[{}]", inner.join(", "))
+}
+
 fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
     let mut s = String::with_capacity(16384);
     s.push_str("{\n");
@@ -1981,6 +2103,14 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     s.push_str(&format!("    \"arm_plaquettes\": {},\n", p2.arm_plaquettes));
     s.push_str(&format!("    \"arm_gauss_dim\": {},\n", p2.arm_gauss_dim));
     s.push_str(&format!(
+        "    \"anchored_q_bg\": {},\n",
+        fmt_usize_vec(&p2.anchored_q_bg)
+    ));
+    s.push_str(&format!(
+        "    \"anchored_min_e2_per_vertex\": {},\n",
+        fmt_usize_vec(&p2.anchored_min_e2_per_vertex)
+    ));
+    s.push_str(&format!(
         "    \"t_arrival_ballistic\": {},\n",
         fmt_f64(p2.t_arrival_ballistic)
     ));
@@ -2046,8 +2176,38 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
         ));
     }
     s.push_str("    ],\n");
+    s.push_str(&format!(
+        "    \"source_only_q_bg\": {},\n",
+        fmt_usize_vec(&p2.source_only_q_bg)
+    ));
+    s.push_str(&format!(
+        "    \"source_only_gauss_dim\": {},\n",
+        p2.source_only_gauss_dim
+    ));
+    s.push_str(&format!(
+        "    \"source_only_min_e2_per_vertex\": {},\n",
+        fmt_usize_vec(&p2.source_only_min_e2_per_vertex)
+    ));
+    s.push_str("    \"source_only_sweep\": [\n");
+    for (idx, row) in p2.source_only_sweep.iter().enumerate() {
+        let comma = if idx + 1 < p2.source_only_sweep.len() { "," } else { "" };
+        s.push_str(&format!(
+            "      {{\"g_sq\": {}, \"prob_src\": {}, \"eta_dst\": {}, \"transverse_leak_prob\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}}}{comma}\n",
+            fmt_f64(row.g_sq),
+            fmt_f64(row.prob_src),
+            fmt_f64(row.eta_dst),
+            fmt_f64(row.transverse_leak_prob),
+            fmt_f64(row.s_uncond_chsh),
+            fmt_f64(row.j_eberhard_r025),
+        ));
+    }
+    s.push_str("    ],\n");
     s.push_str(&format!("    \"l4_arm_gauss_dim\": {},\n", p2.l4_arm_gauss_dim));
     s.push_str(&format!("    \"l4_t_arrival\": {},\n", fmt_f64(p2.l4_t_arrival)));
+    s.push_str(&format!(
+        "    \"l4_min_e2_per_vertex\": {},\n",
+        fmt_usize_vec(&p2.l4_min_e2_per_vertex)
+    ));
     s.push_str("    \"l4_sweep\": [\n");
     for (idx, row) in p2.l4_sweep.iter().enumerate() {
         let comma = if idx + 1 < p2.l4_sweep.len() { "," } else { "" };
@@ -2134,7 +2294,7 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result, p3: 
     s.push_str("  \"epistemic_scope\": {\n");
     s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/UnifiedLinkBeatAndBellTransport.lean\",\n");
     s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/unified-link-bell-qca-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Finite-lattice GF(3), Q_8, and Delta(27) quantum-link beats are strictly separated from 0-link bare U (d_link = 1, Z_2^216 frozen) and from infinite-dimensional continuum L^2(SU(3)) 4D Yang-Mills scaling; formal adoption of a link register into the minimal base rule remains an explicit architectural boundary.\"\n");
+    s.push_str("    \"tier_c_open_boundary\": \"Finite-lattice GF(3), Q_8, and Delta(27) quantum-link beats are strictly separated from 0-link bare U (d_link = 1, Z_2^216 frozen) and from infinite-dimensional continuum L^2(SU(3)) 4D Yang-Mills scaling. Geodesic flux-tube Bell channeling here operates on a uniform-hopping (J = 1), zero-site-potential (V(x) = 0) 2D multi-plaquette lattice using pinned static emitter-receiver Gauss charges (q_bg[src] = +1, q_bg[dst] = +1) anchoring an initial electric string (whereas the source-only receiver-free control traps the excitation at the emitter). Autonomous receiver-free string formation and formal adoption of a link register into the minimal base rule remain explicit open boundaries.\"\n");
     s.push_str("  }\n");
     s.push_str("}\n");
     s
@@ -2201,6 +2361,7 @@ mod tests {
         assert!(p1.nonsinglet_probe_g1_norm > 0.5);
         assert!(p1.nonsinglet_probe_g2_norm > 0.5);
         assert!(p1.covariant_hop_prob_t1 > 0.2);
+        assert_eq!(p1.zero_link_frozen_hop_prob, 0.0);
         assert!(p1.delta27_xz_equals_omega_zx_exact);
         assert!(p1.mat12_unitarity_err < 1e-14);
         assert!(p1.mat12_gauss0_comm_err < 1e-14);
@@ -2212,7 +2373,11 @@ mod tests {
     fn test_dynamical_flux_channeling_bell_chsh_and_eberhard() {
         let p2 = run_part2(false);
         assert_eq!(p2.arm_gauss_dim, 63);
+        assert_eq!(p2.source_only_gauss_dim, 63);
         assert_eq!(p2.l4_arm_gauss_dim, 72);
+        assert_eq!(p2.anchored_min_e2_per_vertex, vec![2, 2, 2, 3, 3, 3, 3]);
+        assert_eq!(p2.source_only_min_e2_per_vertex, vec![0, 1, 2, 1, 2, 2, 3]);
+        assert_eq!(p2.l4_min_e2_per_vertex, vec![3, 3, 3, 3, 4, 4, 4, 4]);
         assert!(p2.nonsinglet_min_probe_norm > 0.5);
         assert!(p2.nonsinglet_cov_gauss_comm_err < 1e-14);
         assert!(p2.nonsinglet_bare_gauss_violation > 0.5);
@@ -2242,6 +2407,15 @@ mod tests {
         let l4_g50 = p2.l4_sweep.last().expect("nonempty L4 sweep");
         assert!(l4_g0.s_uncond_chsh < 2.0 && l4_g0.j_eberhard_r025 < 0.0);
         assert!(l4_g50.eta_single_arm > 0.89 && l4_g50.s_uncond_chsh > 2.25 && l4_g50.j_eberhard_r025 > 0.01);
+
+        // Source-only receiver-free negative control: linear tension traps excitation at vertex 0
+        for row in &p2.source_only_sweep {
+            assert!(row.s_uncond_chsh < 2.0);
+            assert!(row.j_eberhard_r025 < 0.0);
+        }
+        let src_g50 = p2.source_only_sweep.last().expect("nonempty source-only sweep");
+        assert!(src_g50.prob_src > 0.90);
+        assert!(src_g50.eta_dst < 0.01);
     }
 
     #[test]

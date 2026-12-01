@@ -1809,11 +1809,16 @@ fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
                         .collect();
                 }
                 "env_channels" => {
-                    let parsed_env: Vec<usize> = sc
-                        .parse_f64_array()?
-                        .into_iter()
-                        .map(|v| v as usize)
-                        .collect();
+                    let raw_env = sc.parse_f64_array()?;
+                    let mut parsed_env = Vec::with_capacity(raw_env.len());
+                    for v in raw_env {
+                        if !v.is_finite() || v < 0.0 || v.fract() != 0.0 {
+                            return Err(format!(
+                                "env_channels entry {v} must be a non-negative integer"
+                            ));
+                        }
+                        parsed_env.push(v as usize);
+                    }
                     env_channels = Some(parsed_env);
                 }
                 _ => sc.skip_value()?,
@@ -1860,7 +1865,6 @@ fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
 fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     let n = input.covariance.len();
     let log_det = cholesky_log_det(&input.covariance)?;
-    let (min_cmi, max_cmi) = min_triple_ssa_cmi(&input.covariance)?;
     let env_slice: &[usize] = input.env_channels.as_deref().unwrap_or(&[]);
     let target_idx: Vec<usize> = if env_slice.is_empty() {
         (0..n).collect()
@@ -1871,6 +1875,13 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         }
         kept
     };
+    let target_cov_owned = if env_slice.is_empty() {
+        None
+    } else {
+        Some(submatrix(&input.covariance, &target_idx))
+    };
+    let target_cov_ref: &[Vec<f64>] = target_cov_owned.as_deref().unwrap_or(&input.covariance);
+    let (min_cmi, max_cmi) = min_triple_ssa_cmi(target_cov_ref)?;
     let b_int_exact = target_idx.len() <= 16;
     let (b_int_whole, cuts_checked) = if b_int_exact {
         exact_b_int(&input.covariance, &target_idx)?
@@ -1896,12 +1907,7 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         (min_mi.max(0.0), count)
     };
     let (auto_str, overlaps_str) = if target_idx.len() <= 12 {
-        let target_cov = if env_slice.is_empty() {
-            input.covariance.clone()
-        } else {
-            submatrix(&input.covariance, &target_idx)
-        };
-        let (a, o) = exact_laminar_audit(&target_cov)?;
+        let (a, o) = exact_laminar_audit(target_cov_ref)?;
         (a.to_string(), o.to_string())
     } else {
         ("null".to_string(), "null".to_string())

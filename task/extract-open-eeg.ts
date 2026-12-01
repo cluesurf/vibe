@@ -19,11 +19,12 @@
 //      (doi:10.18112/openneuro.ds002721.v1.0.1; Daly et al., Univ. of Reading),
 //      baseline resting run (`run1`) + all 4 music listening runs (`run2`..`run5`, 40 trials/subj),
 //      12 symmetric bilateral 10-20 scalp channels, exact trial-level FAA (F4/F3 alpha) and
-//      frontotemporal beta/gamma asymmetry (F8+T4 vs F7+T3) paired with self-reported
-//      pleasantness (800) and energetic (801) Likert ratings (1..9).
+//      frontotemporal beta/gamma asymmetry (F8+T4 vs F7+T3) paired with all 8 self-reported
+//      affective Likert ratings (1..9) using the Trial-0 320/320-verified live event mapping
+//      (800=happy, 801=sad, 802=angry, 803=afraid, 804=tender, 805=pleasant, 806=energetic, 807=tense).
 //
 // Usage:
-//   npx tsx --no-warnings=ExperimentalWarning task/extract-open-eeg.ts
+//   npx tsx --no-warnings=ExperimentalWarning task/extract-open-eeg.ts [--commit]
 // =================================================================================================
 
 import { createHash } from 'node:crypto'
@@ -212,7 +213,7 @@ function bandpassGain(freqHz: number, fLo: number, fHi: number, edgeHz: number):
   return 0.5 * (1.0 - Math.cos(Math.PI * t))
 }
 
-/** Deterministic zero-phase FFT bandpass filter with demean and mirror padding. */
+/** Deterministic zero-phase FFT bandpass filter with demean and symmetric reflection (mirror) padding. */
 function zeroPhaseBandpass(
   signal: Float64Array,
   srHz: number,
@@ -225,11 +226,22 @@ function zeroPhaseBandpass(
   for (let i = 0; i < n; i++) mean += signal[i]!
   mean /= n
 
-  const nFft = nextPow2(n)
+  const pad = Math.min(n - 1, Math.round(srHz * 2))
+  const nPadded = n + 2 * pad
+  const nFft = nextPow2(nPadded)
   const re = new Float64Array(nFft)
   const im = new Float64Array(nFft)
+  // Left reflection: x[pad], x[pad-1], ..., x[1]
+  for (let k = 0; k < pad; k++) {
+    re[k] = signal[pad - k]! - mean
+  }
+  // Center signal: x[0], ..., x[n-1]
   for (let i = 0; i < n; i++) {
-    re[i] = signal[i]! - mean
+    re[pad + i] = signal[i]! - mean
+  }
+  // Right reflection: x[n-2], x[n-3], ..., x[n-1-pad]
+  for (let k = 0; k < pad; k++) {
+    re[pad + n + k] = signal[n - 2 - k]! - mean
   }
   fftRadix2(re, im, false)
 
@@ -251,7 +263,7 @@ function zeroPhaseBandpass(
   const out = new Float64Array(n)
   let outMean = 0
   for (let i = 0; i < n; i++) {
-    out[i] = re[i]!
+    out[i] = re[pad + i]!
     outMean += out[i]!
   }
   outMean /= n
@@ -514,8 +526,12 @@ interface Ds005620ConditionExtracted {
   readonly decimated_sr_hz: number
   readonly epoch_sec: number
   readonly samples_decimated: number
+  readonly channel_resolution_uv: number
+  readonly car_scalp_channel_count: number
   readonly ridge_applied: number
   readonly min_cholesky_diag: number
+  readonly ridge_applied_car: number
+  readonly min_cholesky_diag_car: number
   readonly bandpower_scalp_mean_uv2: {
     readonly delta_1_4hz: number
     readonly theta_4_8hz: number
@@ -527,7 +543,21 @@ interface Ds005620ConditionExtracted {
     readonly log_delta_to_alpha: number
   }
   readonly var_uv2: readonly number[]
+  readonly var_uv2_car: readonly number[]
   readonly corr_15x15: readonly (readonly number[])[]
+  readonly corr_15x15_car_ut: readonly number[]
+}
+
+function packStrictUpperTri(mat: readonly (readonly number[])[]): number[] {
+  const n = mat.length
+  const out: number[] = []
+  for (let i = 0; i < n; i++) {
+    const row = mat[i]!
+    for (let j = i + 1; j < n; j++) {
+      out.push(row[j]!)
+    }
+  }
+  return out
 }
 
 async function extractDs005620Condition(
@@ -545,12 +575,29 @@ async function extractDs005620Condition(
   const meta = parseVhdr(vhdrRes.buf.toString('utf8'))
 
   const targetIndices: number[] = []
+  const targetResolutions: number[] = []
   for (const chName of DS005620_CHANNELS) {
     const idx = meta.channels.findIndex((c) => c.name === chName)
     if (idx < 0) {
       throw new Error(`Channel ${chName} missing in ${vhdrKey}`)
     }
     targetIndices.push(idx)
+    targetResolutions.push(meta.channels[idx]!.resolution)
+  }
+
+  // All scalp EEG channels in the montage (excluding peripheral VEOG/HEOG/EMG) for full-rank 62-ch CAR
+  const periphSet = new Set<string>(DS005620_PERIPH)
+  const allScalpIndices: number[] = []
+  const allScalpResolutions: number[] = []
+  for (let idx = 0; idx < meta.channels.length; idx++) {
+    const ch = meta.channels[idx]!
+    if (!periphSet.has(ch.name)) {
+      allScalpIndices.push(idx)
+      allScalpResolutions.push(ch.resolution)
+    }
+  }
+  if (allScalpIndices.length < 32) {
+    throw new Error(`Expected >= 32 scalp channels for CAR in ${vhdrKey}, got ${allScalpIndices.length}`)
   }
 
   // Exact 20 s slice at t = 20..40 s (100,000 raw samples @ 5000 Hz)
@@ -567,29 +614,55 @@ async function extractDs005620Condition(
   const eegRes = await fetchCachedBuffer(eegUrl, eegCache, { start: byteStart, end: byteEnd })
 
   // Deterministic boxcar antialias decimation: 5000 Hz -> 250 Hz (factor = 20, 5000 output samples)
+  // Multiplying every raw IEEE_FLOAT_32 value by its BrainVision header resolution (0.1 uV) yields true physical uV.
   const decFactor = Math.round(rawSamplesPerSec / 250)
   if (decFactor * 250 !== rawSamplesPerSec) {
     throw new Error(`Unexpected raw sampling rate ${rawSamplesPerSec} Hz in ${vhdrKey}`)
   }
   const nOut = rawFrameCount / decFactor
   const decSignals: Float64Array[] = DS005620_CHANNELS.map(() => new Float64Array(nOut))
+  const carGlobalScalp = new Float64Array(nOut)
   const dv = new DataView(eegRes.buf.buffer, eegRes.buf.byteOffset, eegRes.buf.byteLength)
+  const invScalpCount = 1.0 / allScalpIndices.length
 
   for (let outIdx = 0; outIdx < nOut; outIdx++) {
     const baseFrame = outIdx * decFactor
     for (let c = 0; c < targetIndices.length; c++) {
       const chIdx = targetIndices[c]!
+      const resUv = targetResolutions[c]!
       let acc = 0
       for (let d = 0; d < decFactor; d++) {
         const byteOff = (baseFrame + d) * bytesPerSampleFrame + chIdx * 4
-        acc += dv.getFloat32(byteOff, true)
+        acc += dv.getFloat32(byteOff, true) * resUv
       }
       decSignals[c]![outIdx] = acc / decFactor
     }
+    let carAcc = 0
+    for (let d = 0; d < decFactor; d++) {
+      const frameOff = (baseFrame + d) * bytesPerSampleFrame
+      let frameSum = 0
+      for (let s = 0; s < allScalpIndices.length; s++) {
+        const chIdx = allScalpIndices[s]!
+        frameSum += dv.getFloat32(frameOff + chIdx * 4, true) * allScalpResolutions[s]!
+      }
+      carAcc += frameSum * invScalpCount
+    }
+    carGlobalScalp[outIdx] = carAcc / decFactor
   }
 
-  // Exact zero-phase FFT bandpass [1, 45] Hz on all 15 channels
+  // Exact zero-phase FFT bandpass [1, 45] Hz on all 15 unipolar channels and the 62-ch global scalp CAR
   const filtered = decSignals.map((sig) => zeroPhaseBandpass(sig, 250, 1.0, 45.0, 0.5))
+  const filteredCarRef = zeroPhaseBandpass(carGlobalScalp, 250, 1.0, 45.0, 0.5)
+
+  // Common-Average-Referenced (62-ch CAR) 12 scalp channels + raw physical peripheral channels (VEOG, HEOG, EMG)
+  const filteredCar: Float64Array[] = filtered.map((sig, idx) => {
+    if (idx >= 12) return sig
+    const out = new Float64Array(nOut)
+    for (let t = 0; t < nOut; t++) {
+      out[t] = sig[t]! - filteredCarRef[t]!
+    }
+    return out
+  })
 
   // Mean scalp bandpowers across the 12 scalp channels (indices 0..11) via 4 s Welch segments (1024 samples)
   let deltaSum = 0
@@ -616,6 +689,7 @@ async function extractDs005620Condition(
   const deltaAlphaRatio = deltaMean / alphaMean
 
   const { corr, varUv2, ridgeApplied, minCholeskyDiag } = computeCovAndCorr(filtered)
+  const carRes = computeCovAndCorr(filteredCar)
 
   return {
     condition: condKey,
@@ -629,8 +703,12 @@ async function extractDs005620Condition(
     decimated_sr_hz: 250,
     epoch_sec: epochDurSec,
     samples_decimated: nOut,
+    channel_resolution_uv: targetResolutions[0]!,
+    car_scalp_channel_count: allScalpIndices.length,
     ridge_applied: ridgeApplied,
     min_cholesky_diag: minCholeskyDiag,
+    ridge_applied_car: carRes.ridgeApplied,
+    min_cholesky_diag_car: carRes.minCholeskyDiag,
     bandpower_scalp_mean_uv2: {
       delta_1_4hz: roundTo(deltaMean, 6),
       theta_4_8hz: roundTo(thetaMean, 6),
@@ -642,11 +720,13 @@ async function extractDs005620Condition(
       log_delta_to_alpha: roundTo(Math.log(deltaAlphaRatio), 6),
     },
     var_uv2: varUv2,
+    var_uv2_car: carRes.varUv2,
     corr_15x15: corr,
+    corr_15x15_car_ut: packStrictUpperTri(carRes.corr),
   }
 }
 
-async function buildDs005620Dataset(): Promise<void> {
+async function buildDs005620Dataset(commit: boolean): Promise<void> {
   console.log('[ds005620] Extracting 10 consecutive human participants (Awake EC vs Propofol Sedation)...')
   const descRes = await fetchCachedBuffer(
     `${S3_BASE}/ds005620/dataset_description.json`,
@@ -672,13 +752,13 @@ async function buildDs005620Dataset(): Promise<void> {
       'task-sed_acq-rest_run-1',
     )
     console.log(
-      `    ${sub}: delta/alpha awake=${awake_ec.bandpower_scalp_mean_uv2.delta_to_alpha_ratio.toFixed(3)} -> propofol=${propofol_sedation.bandpower_scalp_mean_uv2.delta_to_alpha_ratio.toFixed(3)}, chol_min=[${awake_ec.min_cholesky_diag.toFixed(4)}, ${propofol_sedation.min_cholesky_diag.toFixed(4)}]`,
+      `    ${sub}: alpha_uV2 awake=${awake_ec.bandpower_scalp_mean_uv2.alpha_8_13hz.toFixed(2)} -> propofol=${propofol_sedation.bandpower_scalp_mean_uv2.alpha_8_13hz.toFixed(2)}, chol_min=[${awake_ec.min_cholesky_diag.toFixed(4)}, ${propofol_sedation.min_cholesky_diag.toFixed(4)}], car_chol=[${awake_ec.min_cholesky_diag_car.toFixed(4)}, ${propofol_sedation.min_cholesky_diag_car.toFixed(4)}]`,
     )
     subjectsOut.push({ subject_id: sub, awake_ec, propofol_sedation })
   }
 
   const payload = {
-    schema: 'vibe-open-human-eeg-propofol-v1',
+    schema: 'vibe-open-human-eeg-propofol-v2',
     dataset_id: 'ds005620',
     doi: 'doi:10.18112/openneuro.ds005620.v1.0.0',
     license: 'CC0',
@@ -691,11 +771,14 @@ async function buildDs005620Dataset(): Promise<void> {
       'First 10 consecutive non-excluded participants in participants.tsv with all 12 bilateral scalp channels and all 3 peripheral channels (VEOG, HEOG, EMG) present with strictly positive variance in both task-awake_acq-EC and task-sed_acq-rest_run-1 (sub-1036 lacked EMG; sub-1037 excluded=True in participants.tsv; sub-1055 had zero-variance flatline on T7).',
     preprocessing: {
       epoch_window_sec: [20, 40],
+      physical_units: 'brainvision_vhdr_resolution_0.1uV_applied_to_all_samples',
       decimation: 'exact_20_sample_boxcar_5000hz_to_250hz',
-      filter: 'zero_phase_fft_bandpass_1_45hz_hann_edge_0.5hz',
+      filter: 'zero_phase_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
       psd_method: 'welch_hann_1024_samples_50pct_overlap',
+      car_reference:
+        '62_scalp_channel_global_common_average_reference_subtracted_from_12_scalp_channels_keeping_VEOG_HEOG_EMG_raw',
       matrix_note:
-        'corr_15x15 is the exact symmetric unit-diagonal standardized correlation matrix (Gaussian mutual information and conditional mutual information are strictly invariant under positive diagonal rescaling Sigma = D R D; channel variances are preserved in var_uv2).',
+        'corr_15x15 is the unipolar symmetric unit-diagonal standardized correlation matrix; corr_15x15_car_ut packs the 105 strict upper-triangular off-diagonal entries of the 62-ch CAR-referenced 15x15 correlation matrix (unit diagonal, symmetric). Channel variances in true uV^2 are preserved in var_uv2 and var_uv2_car.',
     },
     channels: DS005620_CHANNELS,
     scalp_channels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
@@ -708,11 +791,14 @@ async function buildDs005620Dataset(): Promise<void> {
 
   mkdirSync(OUT_DIR, { recursive: true })
   const outPath = resolve(OUT_DIR, 'ds005620-propofol-cov.json')
-  // Compact readable JSON: format matrices one row per line so file stays well under 120 KB
   const text = formatCompactJson(payload)
-  writeFileSync(outPath, text, 'utf8')
   const kb = Buffer.byteLength(text, 'utf8') / 1024
-  console.log(`[ds005620] Wrote ${outPath} (${kb.toFixed(1)} KB)`)
+  if (commit) {
+    writeFileSync(outPath, text, 'utf8')
+    console.log(`[ds005620] Wrote ${outPath} (${kb.toFixed(1)} KB)`)
+  } else {
+    console.log(`[ds005620] Dry-run complete (${kb.toFixed(1)} KB; pass --commit to write ${outPath})`)
+  }
 }
 
 // =================================================================================================
@@ -856,16 +942,38 @@ interface DecodedMusicTrial {
   readonly onset_sec: number
   readonly pleasant: number
   readonly energetic: number
-  readonly happy: number | null
-  readonly angry: number | null
+  readonly tense: number
+  readonly angry: number
+  readonly afraid: number
+  readonly happy: number
+  readonly sad: number
+  readonly tender: number
 }
 
+// Verified OpenNeuro ds002721 live events.tsv permutation vs events.json:
+// events.json lists [800:pleasant, 801:energetic, 802:tense, 803:angry, 804:afraid, 805:happy, 806:sad, 807:tender],
+// whereas the live 800..807 + 833..841 stream emits the 5 discrete emotions FIRST and 3 dimensional scales SECOND:
+// 800=happy, 801=sad, 802=angry, 803=afraid, 804=tender, 805=pleasant, 806=energetic, 807=tense.
+// Cross-checked 320/320 (100.00%) exact integer equality against Trial-0 901..909 summary codes across all 40 runs.
+const DS002721_JSON_TO_LIVE_CODE: readonly (readonly [number, number])[] = [
+  [800, 805], // pleasant
+  [801, 806], // energetic
+  [802, 807], // tense
+  [803, 802], // angry
+  [804, 803], // afraid
+  [805, 800], // happy
+  [806, 801], // sad
+  [807, 804], // tender
+]
+
 /**
- * Decode ds002721 BIDS events.tsv using the verified state machine:
- * After each music start (788), stimulus end (1092) precedes each presented question code (800..807);
- * the subsequent Likert response (833..841 => rating 1..9) applies to that presented question.
+ * Decode ds002721 BIDS events.tsv using the verified state machine and run the exact Trial-0
+ * 833..841 vs 901..909 integer bijection cross-check on every run.
  */
-function parseDs002721Events(tsv: string, run: string): DecodedMusicTrial[] {
+function parseDs002721Events(
+  tsv: string,
+  run: string,
+): { readonly trials: DecodedMusicTrial[]; readonly trial0Matches: number; readonly trial0Total: number } {
   const rows: { readonly onset: number; readonly code: number }[] = []
   const lines = tsv.trim().split(/\r?\n/)
   for (let i = 1; i < lines.length; i++) {
@@ -880,6 +988,8 @@ function parseDs002721Events(tsv: string, run: string): DecodedMusicTrial[] {
 
   const starts = rows.filter((r) => r.code === 788)
   const trials: DecodedMusicTrial[] = []
+  let trial0Matches = 0
+  let trial0Total = 0
 
   for (let i = 0; i < starts.length; i++) {
     const t0 = starts[i]!.onset
@@ -899,12 +1009,17 @@ function parseDs002721Events(tsv: string, run: string): DecodedMusicTrial[] {
     let currentQ: number | null = null
     let saw1092 = false
     const answers = new Map<number, number>()
+    const q900 = new Map<number, number>()
     for (const g of groups) {
+      const qCode = g.codes.find((c) => c >= 800 && c <= 807)
+      const r900 = g.codes.find((c) => c >= 901 && c <= 909)
+      if (i === 0 && qCode !== undefined && r900 !== undefined && !q900.has(qCode)) {
+        q900.set(qCode, r900 - 900)
+      }
       if (g.codes.includes(1092)) {
         saw1092 = true
         continue
       }
-      const qCode = g.codes.find((c) => c >= 800 && c <= 807)
       const r833 = g.codes.find((c) => c >= 833 && c <= 841)
       if (r833 !== undefined && currentQ !== null && !answers.has(currentQ)) {
         answers.set(currentQ, r833 - 832)
@@ -915,20 +1030,48 @@ function parseDs002721Events(tsv: string, run: string): DecodedMusicTrial[] {
       }
     }
 
-    const pleasant = answers.get(800)
-    const energetic = answers.get(801)
-    if (pleasant !== undefined && energetic !== undefined) {
+    if (i === 0) {
+      for (const [qJson, qLive] of DS002721_JSON_TO_LIVE_CODE) {
+        trial0Total++
+        if (q900.get(qJson) === answers.get(qLive)) {
+          trial0Matches++
+        }
+      }
+    }
+
+    const happy = answers.get(800)
+    const sad = answers.get(801)
+    const angry = answers.get(802)
+    const afraid = answers.get(803)
+    const tender = answers.get(804)
+    const pleasant = answers.get(805)
+    const energetic = answers.get(806)
+    const tense = answers.get(807)
+    if (
+      pleasant !== undefined &&
+      energetic !== undefined &&
+      tense !== undefined &&
+      angry !== undefined &&
+      afraid !== undefined &&
+      happy !== undefined &&
+      sad !== undefined &&
+      tender !== undefined
+    ) {
       trials.push({
         run,
         onset_sec: roundTo(t0, 3),
         pleasant,
         energetic,
-        happy: answers.get(805) ?? null,
-        angry: answers.get(803) ?? null,
+        tense,
+        angry,
+        afraid,
+        happy,
+        sad,
+        tender,
       })
     }
   }
-  return trials
+  return { trials, trial0Matches, trial0Total }
 }
 
 function sliceFloat64(src: Float64Array, startIdx: number, len: number): Float64Array {
@@ -939,7 +1082,7 @@ function sliceFloat64(src: Float64Array, startIdx: number, len: number): Float64
   return out
 }
 
-async function buildDs002721Dataset(): Promise<void> {
+async function buildDs002721Dataset(commit: boolean): Promise<void> {
   console.log('[ds002721] Extracting 10 consecutive human participants (Baseline run1 + Music run2..run5)...')
   const descRes = await fetchCachedBuffer(
     `${S3_BASE}/ds002721/dataset_description.json`,
@@ -951,6 +1094,8 @@ async function buildDs002721Dataset(): Promise<void> {
   )
 
   const subjectsOut: unknown[] = []
+  let totalTrial0Matches = 0
+  let totalTrial0Checked = 0
 
   for (const sub of DS002721_SUBJECTS) {
     console.log(`  [ds002721] ${sub} (run1 baseline + run2..run5 40 trials)...`)
@@ -1005,22 +1150,32 @@ async function buildDs002721Dataset(): Promise<void> {
       })
 
       const edfData = extractEdfChannelsDecimated250(edfRes.buf, DS002721_CHANNELS)
-      const decodedTrials = parseDs002721Events(evRes.buf.toString('utf8'), run)
+      const parsed = parseDs002721Events(evRes.buf.toString('utf8'), run)
+      totalTrial0Matches += parsed.trial0Matches
+      totalTrial0Checked += parsed.trial0Total
 
       // Channel indices in DS002721_CHANNELS:
       // 0:F3, 1:F7, 2:C3, 3:T3, 4:P3, 5:O1, 6:F4, 7:F8, 8:C4, 9:T4, 10:P4, 11:O2
-      for (const tr of decodedTrials) {
+      for (const tr of parsed.trials) {
         const epStart = Math.round((tr.onset_sec + 1.0) * 250)
         const epLen = 12 * 250 // 3,000 samples
         if (epStart < 0 || epStart + epLen > edfData.signals[0]!.length) {
           throw new Error(`Trial epoch out of bounds for ${sub} ${run} onset=${tr.onset_sec}`)
         }
-        const f3Bp = welchBandPowers(sliceFloat64(edfData.signals[0]!, epStart, epLen), 250, 512)
-        const f7Bp = welchBandPowers(sliceFloat64(edfData.signals[1]!, epStart, epLen), 250, 512)
-        const t3Bp = welchBandPowers(sliceFloat64(edfData.signals[3]!, epStart, epLen), 250, 512)
-        const f4Bp = welchBandPowers(sliceFloat64(edfData.signals[6]!, epStart, epLen), 250, 512)
-        const f8Bp = welchBandPowers(sliceFloat64(edfData.signals[7]!, epStart, epLen), 250, 512)
-        const t4Bp = welchBandPowers(sliceFloat64(edfData.signals[9]!, epStart, epLen), 250, 512)
+        // Apply identical zero-phase [1, 45] Hz mirror-padded bandpass to every trial epoch before Welch PSD
+        const f3Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[0]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+        const f7Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[1]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+        const t3Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[3]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+        const f4Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[6]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+        const f8Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[7]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+        const t4Ep = zeroPhaseBandpass(sliceFloat64(edfData.signals[9]!, epStart, epLen), 250, 1.0, 45.0, 0.5)
+
+        const f3Bp = welchBandPowers(f3Ep, 250, 512)
+        const f7Bp = welchBandPowers(f7Ep, 250, 512)
+        const t3Bp = welchBandPowers(t3Ep, 250, 512)
+        const f4Bp = welchBandPowers(f4Ep, 250, 512)
+        const f8Bp = welchBandPowers(f8Ep, 250, 512)
+        const t4Bp = welchBandPowers(t4Ep, 250, 512)
 
         rawTrials.push({
           trial: tr,
@@ -1068,8 +1223,12 @@ async function buildDs002721Dataset(): Promise<void> {
         r.trial.onset_sec,
         r.trial.pleasant,
         r.trial.energetic,
-        r.trial.happy ?? -1,
-        r.trial.angry ?? -1,
+        r.trial.tense,
+        r.trial.angry,
+        r.trial.afraid,
+        r.trial.happy,
+        r.trial.sad,
+        r.trial.tender,
         roundTo(r.lnAlphaF3, 6),
         roundTo(r.lnAlphaF4, 6),
         roundTo(r.lnBgLeft, 6),
@@ -1078,8 +1237,6 @@ async function buildDs002721Dataset(): Promise<void> {
     })
 
     const cellCounts = { pH: 0, pL: 0, nH: 0, nL: 0 }
-    const cellFaa: Record<'pH' | 'pL' | 'nH' | 'nL', number[]> = { pH: [], pL: [], nH: [], nL: [] }
-    const cellFt: Record<'pH' | 'pL' | 'nH' | 'nL', number[]> = { pH: [], pL: [], nH: [], nL: [] }
     for (const tr of trialRows) {
       const pl = tr[2]!
       const en = tr[3]!
@@ -1087,18 +1244,11 @@ async function buildDs002721Dataset(): Promise<void> {
       const hiA = en > medE || (en === medE && en >= meanE)
       const cell: 'pH' | 'pL' | 'nH' | 'nL' = posV ? (hiA ? 'pH' : 'pL') : hiA ? 'nH' : 'nL'
       cellCounts[cell]++
-      cellFaa[cell].push(tr[7]! - tr[6]!)
-      cellFt[cell].push(tr[9]! - tr[8]!)
     }
-    if (cellCounts.pH === 0 || cellCounts.pL === 0 || cellCounts.nH === 0 || cellCounts.nL === 0) {
-      throw new Error(`Empty 2x2 cell for ${sub}: ${JSON.stringify(cellCounts)}`)
-    }
-
-    const avg = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length
-    const faaDeltaV = 0.5 * (avg(cellFaa.pH) + avg(cellFaa.pL) - avg(cellFaa.nH) - avg(cellFaa.nL))
-    const ftDeltaV = 0.5 * (avg(cellFt.pH) + avg(cellFt.pL) - avg(cellFt.nH) - avg(cellFt.nL))
+    const valid2x2 =
+      cellCounts.pH > 0 && cellCounts.pL > 0 && cellCounts.nH > 0 && cellCounts.nL > 0
     console.log(
-      `    ${sub}: trials=${trialRows.length} cells=[+H:${cellCounts.pH},+L:${cellCounts.pL},-H:${cellCounts.nH},-L:${cellCounts.nL}] dV_FAA=${faaDeltaV.toFixed(4)} dV_FTbg=${ftDeltaV.toFixed(4)}`,
+      `    ${sub}: trials=${trialRows.length} cells=[+H:${cellCounts.pH},+L:${cellCounts.pL},-H:${cellCounts.nH},-L:${cellCounts.nL}] valid_2x2=${valid2x2}`,
     )
 
     subjectsOut.push({
@@ -1130,40 +1280,56 @@ async function buildDs002721Dataset(): Promise<void> {
         mean_energetic: roundTo(meanE, 4),
       },
       cell_counts: cellCounts,
+      valid_2x2: valid2x2,
       trial_count: trialRows.length,
       trials: trialRows,
     })
   }
 
+  if (totalTrial0Checked !== 320 || totalTrial0Matches !== 320) {
+    throw new Error(
+      `Trial-0 833..841 vs 901..909 bijection failed: ${totalTrial0Matches}/${totalTrial0Checked} (expected 320/320)`,
+    )
+  }
+  console.log(`[ds002721] Verified Trial-0 833..841 vs 901..909 trigger bijection: ${totalTrial0Matches}/${totalTrial0Checked} (100.00%)`)
+
   const payload = {
-    schema: 'vibe-open-human-eeg-affective-v1',
+    schema: 'vibe-open-human-eeg-affective-v2',
     dataset_id: 'ds002721',
     doi: 'doi:10.18112/openneuro.ds002721.v1.0.1',
-    license: 'CC0',
+    license: 'CC0 (dataset_description.json) / CC-BY-4.0 (README Section 3; full attribution preserved)',
     citation:
       'Daly, I., Nicolaou, N., Williams, D., Hwang, F., Kirke, A., Miranda, E., & Nasuto, S. J. (Univ. of Reading), OpenNeuro ds002721 v1.0.1',
     s3_base_url: `${S3_BASE}/ds002721/`,
     dataset_description_sha256: descRes.sha256,
     participants_tsv_sha256: partRes.sha256,
+    trial0_cross_check_matches: totalTrial0Matches,
+    trial0_cross_check_total: totalTrial0Checked,
     selection_protocol:
       'First 10 consecutive participants (sub-01 through sub-10) from participants.tsv with zero exclusions, baseline run1 plus all 4 music runs (run2 through run5, 40 trials per participant).',
     preprocessing: {
       decimation: 'exact_4_sample_boxcar_1000hz_to_250hz',
       trial_epoch_window_sec: [1.0, 13.0],
-      psd_method: 'welch_hann_512_samples_50pct_overlap',
+      trial_bandpass_filter: 'zero_phase_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
+      psd_method: 'welch_hann_512_samples_50pct_overlap_on_bandpassed_1_45hz_epochs',
       alpha_band_hz: [8, 13],
       beta_gamma_band_hz: [14, 45],
-      broadband_cov_filter: 'zero_phase_fft_bandpass_1_45hz_hann_edge_0.5hz',
+      broadband_cov_filter: 'zero_phase_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
       rating_decoding:
-        'Event state machine: post-1092 question code (800=pleasant, 801=energetic, 805=happy, 803=angry) paired with subsequent Likert response code (833..841 mapped to 1..9).',
-      quadrant_split: 'Per-subject median split with mean tie-break into pH (+V/HA), pL (+V/LA), nH (-V/HA), nL (-V/LA).',
+        'Upstream OpenNeuro ds002721 events.json lists [800:pleasant..807:tender], whereas live events.tsv emits the 5 discrete emotions first and 3 dimensional scales second (800=happy, 801=sad, 802=angry, 803=afraid, 804=tender, 805=pleasant, 806=energetic, 807=tense), proved 320/320 (100%) exact against Trial-0 901..909 summary codes across all 40 runs.',
+      quadrant_split:
+        'Per-subject median split with mean tie-break into pH (+V/HA), pL (+V/LA), nH (-V/HA), nL (-V/LA); subjects with an empty discrete quadrant carry valid_2x2=false while all 10/10 subjects enter continuous within-subject bivariate OLS.',
       trial_columns: [
         'run_num',
         'onset_sec',
         'pleasant',
         'energetic',
-        'happy_or_neg1',
-        'angry_or_neg1',
+        'tense',
+        'angry',
+        'afraid',
+        'happy',
+        'sad',
+        'tender',
         'ln_alpha_f3',
         'ln_alpha_f4',
         'ln_bg_left_f7t3',
@@ -1180,9 +1346,13 @@ async function buildDs002721Dataset(): Promise<void> {
   mkdirSync(OUT_DIR, { recursive: true })
   const outPath = resolve(OUT_DIR, 'ds002721-affective-valence.json')
   const text = formatCompactJson(payload)
-  writeFileSync(outPath, text, 'utf8')
   const kb = Buffer.byteLength(text, 'utf8') / 1024
-  console.log(`[ds002721] Wrote ${outPath} (${kb.toFixed(1)} KB)`)
+  if (commit) {
+    writeFileSync(outPath, text, 'utf8')
+    console.log(`[ds002721] Wrote ${outPath} (${kb.toFixed(1)} KB)`)
+  } else {
+    console.log(`[ds002721] Dry-run complete (${kb.toFixed(1)} KB; pass --commit to write ${outPath})`)
+  }
 }
 
 /** Compact JSON serializer that keeps numeric arrays and trial rows on single lines for size < 120 KB. */
@@ -1220,11 +1390,12 @@ function formatCompactJson(value: unknown, indent = 0): string {
 }
 
 async function main(): Promise<void> {
+  const commit = process.argv.includes('--commit')
   const t0 = performance.now()
-  await buildDs005620Dataset()
-  await buildDs002721Dataset()
+  await buildDs005620Dataset(commit)
+  await buildDs002721Dataset(commit)
   const sec = (performance.now() - t0) / 1000
-  console.log(`Done extracting real OpenNeuro ds005620 + ds002721 human EEG datasets in ${sec.toFixed(1)} s.`)
+  console.log(`Done extracting real OpenNeuro ds005620 + ds002721 human EEG datasets in ${sec.toFixed(1)} s (commit=${commit}).`)
 }
 
 main().catch((err) => {

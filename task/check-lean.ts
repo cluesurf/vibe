@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1125
+const MIN_HEADLINE_THEOREM_COUNT = 1149
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1297,6 +1297,34 @@ const REQUIRED_THEOREMS = [
   'thm_dfb_su2_color_singlet_meson_and_diquark_baryon',
   'thm_dfb_matter_gauge_entanglement_vs_static_control',
   'thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd',
+  // Vibe.UnifiedLinkBeatAndBellTransport (6 headline: 12x12 covariant link beat & local Gauss, Sylvester branching-junction dynamical flux channeling, 9x9 unconditioned CHSH Garg-Mermin & Eberhard thresholds, non-Abelian Q_8/Delta(27) link upgrade, Z[zeta_9][1/6] cyclotomic link preservation, Tier-C 0-link vs continuum boundary)
+  'thm_ulb_link_beat_unitarity_and_local_gauss',
+  'thm_ulb_dynamical_flux_channeling_schur_bound',
+  'thm_ulb_unconditioned_chsh_eberhard_garg_mermin',
+  'thm_ulb_nonabelian_q8_delta27_link_upgrade',
+  'thm_ulb_exact_cyclotomic_bigint_link_preservation',
+  'thm_ulb_tier_c_zero_link_and_continuum_boundary',
+  // Vibe.LoopLorentzProtectionAndHierarchy (6 headline: W(F_4) 1-loop kinetic isotropy, Collins O_h foliation LIV negative control, O^+(4,1; Z[sqrt(2)]) {4,3,4} horosphere zero intrinsic curvature, N-step Regge curvature suppression, Crab/Fermi-LAT/LHAASO astrophysical bounds, Tier-C all-loop & bare-bulk boundary)
+  'thm_llp_wf4_one_loop_kinetic_isotropy',
+  'thm_llp_collins_oh_foliation_liv_negative_control',
+  'thm_llp_horosphere_zero_intrinsic_curvature',
+  'thm_llp_regge_subdivision_curvature_suppression',
+  'thm_llp_astrophysical_crab_lhaaso_fermi_bounds',
+  'thm_llp_tier_c_all_loop_and_bare_bulk_boundary',
+  // Vibe.AutonomousLocal4DQEC (6 headline: 32x32 measurement-free Stinespring QEC unitary, GF(3) 243-state ternary qutrit suppression, 2D/3D Toom NEC droplet shrinking vs majority traps, live-bath autonomous margin phase transition, 4D Peierls exponential lifetime scaling, Tier-C closed bare-U entropy-sink boundary)
+  'thm_alq_measurement_free_stinespring_qec_unitary',
+  'thm_alq_ternary_gf3_majority_qutrit_suppression',
+  'thm_alq_toom_nec_droplet_shrinking_vs_majority_trap',
+  'thm_alq_live_bath_autonomous_margin_phase_transition',
+  'thm_alq_exponential_4d_peierls_lifetime_scaling',
+  'thm_alq_tier_c_closed_bare_u_entropy_sink_boundary',
+  // Vibe.EmpiricalHumanEEGValidation (6 headline: Gaussian SSA non-negativity & Petz bound, peripheral env_channels autonomous margin monotonicity, exact 2x2 arousal cancellation, exact 2^N sign-flip permutation validity, C-odd frontal asymmetry parity, Tier-C observational human EEG vs prospective TMS-EEG PCI & AxiomE boundary)
+  'thm_ehe_gaussian_cmi_ssa_nonneg_and_petz',
+  'thm_ehe_autonomous_margin_env_channel_monotone',
+  'thm_ehe_two_by_two_arousal_cancellation_exact',
+  'thm_ehe_sign_flip_permutation_p_value_validity',
+  'thm_ehe_c_odd_frontal_asymmetry_parity',
+  'thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

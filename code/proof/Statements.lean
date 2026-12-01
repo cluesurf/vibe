@@ -1666,7 +1666,47 @@ private def manifest_DynamicalFermionGaugeBinding : List Unit := [
   checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd)
 ]
 
-/-- Complete `1,125`-theorem manifest aggregator summing ALL `131` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.UnifiedLinkBeatAndBellTransport` (6 headline theorems). -/
+private def manifest_UnifiedLinkBeatAndBellTransport : List Unit := [
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_link_beat_unitarity_and_local_gauss),
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_dynamical_flux_channeling_schur_bound),
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_unconditioned_chsh_eberhard_garg_mermin),
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_nonabelian_q8_delta27_link_upgrade),
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_exact_cyclotomic_bigint_link_preservation),
+  checkHeadline (@Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_tier_c_zero_link_and_continuum_boundary)
+]
+
+/-- `Vibe.LoopLorentzProtectionAndHierarchy` (6 headline theorems). -/
+private def manifest_LoopLorentzProtectionAndHierarchy : List Unit := [
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_wf4_one_loop_kinetic_isotropy),
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_collins_oh_foliation_liv_negative_control),
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_horosphere_zero_intrinsic_curvature),
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_regge_subdivision_curvature_suppression),
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_astrophysical_crab_lhaaso_fermi_bounds),
+  checkHeadline (@Vibe.LoopLorentzProtectionAndHierarchy.thm_llp_tier_c_all_loop_and_bare_bulk_boundary)
+]
+
+/-- `Vibe.AutonomousLocal4DQEC` (6 headline theorems). -/
+private def manifest_AutonomousLocal4DQEC : List Unit := [
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_measurement_free_stinespring_qec_unitary),
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_ternary_gf3_majority_qutrit_suppression),
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_toom_nec_droplet_shrinking_vs_majority_trap),
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_live_bath_autonomous_margin_phase_transition.{0}),
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_exponential_4d_peierls_lifetime_scaling),
+  checkHeadline (@Vibe.AutonomousLocal4DQEC.thm_alq_tier_c_closed_bare_u_entropy_sink_boundary)
+]
+
+/-- `Vibe.EmpiricalHumanEEGValidation` (6 headline theorems). -/
+private def manifest_EmpiricalHumanEEGValidation : List Unit := [
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_gaussian_cmi_ssa_nonneg_and_petz.{0, 0}),
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_autonomous_margin_env_channel_monotone.{0, 0}),
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_two_by_two_arousal_cancellation_exact),
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_sign_flip_permutation_p_value_validity),
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_c_odd_frontal_asymmetry_parity),
+  checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome)
+]
+
+/-- Complete `1,149`-theorem manifest aggregator summing ALL `135` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1798,4 +1838,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_MeasurementCollapseAndSphaleronBaryogenesis.length +
   manifest_DynamicalGauge3D4DSU3.length +
   manifest_CurvedHoneycombDiracWalk.length +
-  manifest_DynamicalFermionGaugeBinding.length
+  manifest_DynamicalFermionGaugeBinding.length +
+  manifest_UnifiedLinkBeatAndBellTransport.length +
+  manifest_LoopLorentzProtectionAndHierarchy.length +
+  manifest_AutonomousLocal4DQEC.length +
+  manifest_EmpiricalHumanEEGValidation.length

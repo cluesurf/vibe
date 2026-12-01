@@ -1,5 +1,5 @@
 // =================================================================================================
-// UNIFIED LINK-BEARING QCA BEAT & SELF-ASSEMBLED UNCONDITIONED BELL TRANSPORT VERIFICATION SUITE
+// UNIFIED LINK-BEARING QCA BEAT & ANCHORED FLUX-TUBE UNCONDITIONED BELL TRANSPORT VERIFICATION SUITE
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -14,25 +14,28 @@
 //
 // Gates:
 //   - ULB-G1: Independent TS 12x12 covariant link-beat matrix check ([U_link, G_0] = [U_link, G_1] = 0
-//             vs bare-hop violation, non-singlet hopping) + independent BigInt Z[zeta_9][1/6] exact
-//             reversibility & norm preservation check across 12 beats, cross-checked against Rust.
+//             vs bare-hop violation, non-singlet hopping, theta=0 frozen control) + independent
+//             BigInt Z[zeta_9][1/6] exact reversibility & norm preservation check across 12 beats.
 //   - ULB-G2: Independent TS 3x3 branching-junction diagonalization (SU(2) C_2=3/4 & SU(3) C_2=4/3)
 //             matching Rust < 1e-10 and verifying Schur bound |a_side|^2 <= J^2/(dE^2+J^2), plus
-//             independent TS Q_8 (8 elements) and Delta(27) (27 elements) gauge covariance & plaquette
-//             trace invariance checks.
-//   - ULB-G3: Independent TS exact diagonalization of the 63-dim 2D 7-vertex 2-plaquette dynamical
-//             flux-channeling lattice (zero pre-carved waveguide, zero static site potential) matching
-//             Rust < 1e-8 on eta, transverse leakage, visibility, S_uncond, and Eberhard J, plus
-//             non-singlet microscopic Gauss audit, Eberhard-window check, and L=4 cross-check.
-//   - ULB-G4: Independent TS verification of the 9x9 unconditioned arrival-loss Bell channel
-//             (unit trace, PSD, exact no-signaling, Garg-Mermin S_uncond = 2 sqrt(2) eta^2 + 2(1-eta)^2,
-//             16/16 deterministic LHV CH <= 0, universal Eberhard 2/3 threshold, and bare-U eta=1/16
-//             negative control).
-//   - ULB-G5: Epistemic 3-tier boundary check (0-link bare U vs finite dynamical link QCA vs continuum
-//             L^2(SU(3)) 4D Yang-Mills) + wall-time (< 5000 ms) and accurate macOS RSS (< 256 MB) budgets.
-//   - ULB-G6: Static Lean 4 audit (exact 6 pure-ASCII headline theorems thm_ulb_*, required Vibe imports,
-//             0 forbidden constructs, 0 if_pos/if_neg), zero-dep Cargo.toml, zero-PRNG Rust, and
-//             open-source/timeless hygiene scan across all module files.
+//             independent TS Q_8 (64 pairs, 512 plaquettes, probes) and Delta(27) (all 729/729 pairs,
+//             Weyl-Heisenberg relation, plaquettes, probes) checks.
+//   - ULB-G3: Independent TS exact diagonalization of:
+//             (a) 63-dim anchored 7-vertex 2-plaquette lattice (pinned q_bg=[1,0,1,0,0,0,0], uniform
+//                 hopping J=1, V(x)=0, min_E2=[2,2,2,3,3,3,3]),
+//             (b) 63-dim source-only receiver-free negative control (q_bg=[2,0,0,0,0,0,0], vacuum
+//                 initial links, min_E2=[0,1,2,1,2,2,3], proving receiver-anchor necessity),
+//             (c) 72-dim L=4 anchored 8-vertex 2-plaquette lattice (min_E2=[3,3,3,3,4,4,4,4]), and
+//             (d) full-space 2D non-singlet microscopic Gauss commutation audit.
+//   - ULB-G4: Independent TS verification of BOTH 9x9 unconditioned arrival-loss Bell density
+//             matrices (ulbBellRho & ulbEberhardRho), 3x3 click projectors (symmetry, idempotence,
+//             zero on no-click port, P(sqrt(r),sqrt(r))=0), Garg-Mermin CHSH, 16/16 LHV CH <= 0,
+//             universal Eberhard 2/3 threshold, 0.67 < eta < 0.82 window, and bare-U eta=1/16 control.
+//   - ULB-G5: Epistemic 3-tier boundary check (0-link bare U vs anchored finite-link QCA vs
+//             source-only trapping vs continuum L^2(SU(3)) 4D Yang-Mills) + wall-time & macOS RSS.
+//   - ULB-G6: Static Lean 4 audit (exact 6 pure-ASCII headline theorems thm_ulb_*, required Vibe
+//             imports, 0 forbidden constructs, 0 if_pos/if_neg), zero-dep Cargo.toml, zero-PRNG Rust,
+//             and full open-source/timeless hygiene scan across all module files.
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -421,6 +424,15 @@ type L4CheckRow = {
   readonly j_eberhard_r025: number
 }
 
+type SourceOnlyControlRow = {
+  readonly g_sq: number
+  readonly prob_src: number
+  readonly eta_dst: number
+  readonly transverse_leak_prob: number
+  readonly s_uncond_chsh: number
+  readonly j_eberhard_r025: number
+}
+
 type JunctionRow = {
   readonly g_sq: number
   readonly delta_e_su2: number
@@ -461,6 +473,8 @@ type RustArtifact = {
     readonly arm_edges: number
     readonly arm_plaquettes: number
     readonly arm_gauss_dim: number
+    readonly anchored_q_bg: readonly number[]
+    readonly anchored_min_e2_per_vertex: readonly number[]
     readonly t_arrival_ballistic: number
     readonly beta_magnetic: number
     readonly chiral_phase_rad: number
@@ -473,8 +487,13 @@ type RustArtifact = {
     readonly bare_u_control_s_uncond: number
     readonly bare_u_control_j_eberhard_r025: number
     readonly sweep: readonly ChannelSweepRow[]
+    readonly source_only_q_bg: readonly number[]
+    readonly source_only_gauss_dim: number
+    readonly source_only_min_e2_per_vertex: readonly number[]
+    readonly source_only_sweep: readonly SourceOnlyControlRow[]
     readonly l4_arm_gauss_dim: number
     readonly l4_t_arrival: number
+    readonly l4_min_e2_per_vertex: readonly number[]
     readonly l4_sweep: readonly L4CheckRow[]
   }
   readonly part3_nonabelian_q8_delta27_upgrade: {
@@ -631,6 +650,7 @@ function gate1LinkBeatAndCyclotomic(art: RustArtifact): void {
     g1[idx]![idx] = cpx((3 - e + 3 - n1) % 3, 0)
   }
   const uLink = mulC(uHop, uElec)
+  const uLinkFrozen = mulC(eyeC(12), uElec)
   const id12 = eyeC(12)
   const tsUnitErr = Math.max(
     maxDiffC(mulC(dagC(uLink), uLink), id12),
@@ -640,6 +660,7 @@ function gate1LinkBeatAndCyclotomic(art: RustArtifact): void {
   const tsG1Err = maxDiffC(mulC(uLink, g1), mulC(g1, uLink))
   const tsBareViol = maxDiffC(mulC(uBare, g0), mulC(g0, uBare))
   const tsNonSingletHop = cNormSq(uLink[8]![4]!)
+  const tsFrozenHop = cNormSq(uLinkFrozen[8]![4]!)
 
   assert(tsUnitErr < 1e-14 && p1.mat12_unitarity_err < 1e-14, `12x12 unitarity err ${tsUnitErr}`)
   assert(tsG0Err < 1e-14 && p1.mat12_gauss0_comm_err < 1e-14, `12x12 G0 comm err ${tsG0Err}`)
@@ -650,7 +671,8 @@ function gate1LinkBeatAndCyclotomic(art: RustArtifact): void {
   )
   assert(
     Math.abs(tsNonSingletHop - p1.mat12_nonsinglet_hop_prob) < 1e-10 &&
-      Math.abs(tsNonSingletHop - Math.sin(theta) ** 2) < 1e-12,
+      Math.abs(tsNonSingletHop - Math.sin(theta) ** 2) < 1e-12 &&
+      tsFrozenHop === 0,
     `Non-singlet hop prob mismatch`,
   )
 
@@ -839,7 +861,7 @@ function gate2JunctionAndNonAbelian(art: RustArtifact): void {
   }
   assert(maxJuncDiff < 1e-10, `TS vs Rust branching junction mismatch: ${maxJuncDiff}`)
 
-  // 2. Independent TS Q_8 & Delta(27) non-Abelian commutators and local gauge covariance
+  // 2. Independent TS Q_8 (64 pairs, 512 plaquettes, probes) & Delta(27) (all 729/729 pairs, plaquettes, probes)
   const qi = q8MatTs(2)
   const qj = q8MatTs(4)
   const tsQ8Frob = frobSqC(subC(mulC(qi, qj), mulC(qj, qi)))
@@ -847,73 +869,156 @@ function gate2JunctionAndNonAbelian(art: RustArtifact): void {
 
   const dx = delta27MatTs(9)
   const dz = delta27MatTs(3)
-  const tsD27Frob = frobSqC(subC(mulC(dx, dz), mulC(dz, dx)))
-  assert(Math.abs(tsD27Frob - 9) < 1e-12 && Math.abs(p3.delta27_comm_xz_frob_sq - 9) < 1e-12, 'Delta(27) ||[X,Z]||_F^2 != 9')
-
-  const theta = 0.65
-  const uQ8 = q8MatTs(2)
-  let tsQ8CovErr = 0
-  for (let gu = 0; gu < 8; gu++) {
-    const mGu = q8MatTs(gu)
-    for (let gv = 0; gv < 8; gv++) {
-      const mGv = q8MatTs(gv)
-      const uTr = mulC(mulC(mGu, uQ8), dagC(mGv))
-      const lhs = mulC(blockGaugeTs(mGu, mGv), blockCovBeatTs(theta, uQ8))
-      const rhs = mulC(blockCovBeatTs(theta, uTr), blockGaugeTs(mGu, mGv))
-      tsQ8CovErr = Math.max(tsQ8CovErr, maxDiffC(lhs, rhs))
+  const dXz = mulC(dx, dz)
+  const dZx = mulC(dz, dx)
+  const omegaC = cExpI((2 * Math.PI) / 3)
+  const tsD27Frob = frobSqC(subC(dXz, dZx))
+  let tsD27WeylErr = 0
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      tsD27WeylErr = Math.max(tsD27WeylErr, cAbs(cSub(dXz[i]![j]!, cMul(omegaC, dZx[i]![j]!))))
     }
   }
-  assert(tsQ8CovErr < 1e-14 && p3.q8_max_cov_intertwine_err < 1e-14, `Q_8 cov err ${tsQ8CovErr}`)
+  assert(
+    Math.abs(tsD27Frob - 9) < 1e-12 &&
+      Math.abs(p3.delta27_comm_xz_frob_sq - 9) < 1e-12 &&
+      tsD27WeylErr < 1e-14 &&
+      p3.delta27_xz_minus_omega_zx_err < 1e-14,
+    'Delta(27) Weyl-Heisenberg / commutator check failed',
+  )
 
-  const uD27 = delta27MatTs(9)
+  const theta = 0.65
+  const u1Q8 = q8MatTs(2)
+  const u2Q8 = q8MatTs(4)
+  const u3Q8 = q8MatTs(6)
+  const origTrQ8 = traceC(mulC(mulC(u1Q8, u2Q8), u3Q8))
+  const beatOrigQ8 = blockCovBeatTs(theta, u1Q8)
+  const id4 = eyeC(4)
+  let tsQ8CovErr = 0
+  let tsQ8PlaqErr = 0
+  let tsQ8MinProbe = Number.POSITIVE_INFINITY
+  for (let gu = 0; gu < 8; gu++) {
+    const mGu = q8MatTs(gu)
+    const mGuDag = dagC(mGu)
+    for (let gv = 0; gv < 8; gv++) {
+      const mGv = q8MatTs(gv)
+      const mGvDag = dagC(mGv)
+      const uTr = mulC(mulC(mGu, u1Q8), mGvDag)
+      const gBlk = blockGaugeTs(mGu, mGv)
+      const lhs = mulC(gBlk, beatOrigQ8)
+      const rhs = mulC(blockCovBeatTs(theta, uTr), gBlk)
+      tsQ8CovErr = Math.max(tsQ8CovErr, maxDiffC(lhs, rhs))
+      if (gu !== 0) {
+        let diffSq = 0
+        for (let r = 0; r < 4; r++) {
+          diffSq += cNormSq(cSub(gBlk[r]![0]!, id4[r]![0]!))
+        }
+        tsQ8MinProbe = Math.min(tsQ8MinProbe, Math.sqrt(diffSq))
+      }
+      for (let gk = 0; gk < 8; gk++) {
+        const mGk = q8MatTs(gk)
+        const mGkDag = dagC(mGk)
+        const w1 = mulC(mulC(mGu, u1Q8), mGvDag)
+        const w2 = mulC(mulC(mGv, u2Q8), mGkDag)
+        const w3 = mulC(mulC(mGk, u3Q8), mGuDag)
+        const tr = traceC(mulC(mulC(w1, w2), w3))
+        tsQ8PlaqErr = Math.max(tsQ8PlaqErr, cAbs(cSub(tr, origTrQ8)))
+      }
+    }
+  }
+  assert(
+    tsQ8CovErr < 1e-14 &&
+      p3.q8_max_cov_intertwine_err < 1e-14 &&
+      tsQ8PlaqErr < 1e-14 &&
+      p3.q8_max_plaq_trace_inv_err < 1e-14 &&
+      tsQ8MinProbe > 0.5 &&
+      Math.abs(tsQ8MinProbe - p3.q8_nonsinglet_min_probe_norm) < 1e-11,
+    `Q_8 independent covariance/plaquette/probe check failed (cov=${tsQ8CovErr}, plaq=${tsQ8PlaqErr}, probe=${tsQ8MinProbe})`,
+  )
+
+  const u1D27 = delta27MatTs(9)
+  const u2D27 = delta27MatTs(3)
+  const u3D27 = delta27MatTs(14)
+  const origTrD27 = traceC(mulC(mulC(u1D27, u2D27), u3D27))
+  const beatOrigD27 = blockCovBeatTs(theta, u1D27)
+  const d27Mats = Array.from({ length: 27 }, (_, g) => delta27MatTs(g))
+  const d27Dags = d27Mats.map((m) => dagC(m))
+  const id6 = eyeC(6)
+  const invS5 = 1 / Math.sqrt(5)
+  const probeW = [1 * invS5, 2 * invS5, 0] as const
   let tsD27CovErr = 0
+  let tsD27PlaqErr = 0
+  let tsD27MinProbe = Number.POSITIVE_INFINITY
   for (let gu = 0; gu < 27; gu++) {
-    const mGu = delta27MatTs(gu)
-    const mGv = delta27MatTs((gu * 5 + 3) % 27)
-    const uTr = mulC(mulC(mGu, uD27), dagC(mGv))
-    const lhs = mulC(blockGaugeTs(mGu, mGv), blockCovBeatTs(theta, uD27))
-    const rhs = mulC(blockCovBeatTs(theta, uTr), blockGaugeTs(mGu, mGv))
-    tsD27CovErr = Math.max(tsD27CovErr, maxDiffC(lhs, rhs))
+    const mGu = d27Mats[gu]!
+    const mGuDag = d27Dags[gu]!
+    for (let gv = 0; gv < 27; gv++) {
+      const mGv = d27Mats[gv]!
+      const mGvDag = d27Dags[gv]!
+      const uTr = mulC(mulC(mGu, u1D27), mGvDag)
+      const gBlk = blockGaugeTs(mGu, mGv)
+      const lhs = mulC(gBlk, beatOrigD27)
+      const rhs = mulC(blockCovBeatTs(theta, uTr), gBlk)
+      tsD27CovErr = Math.max(tsD27CovErr, maxDiffC(lhs, rhs))
+      if (gu !== 0) {
+        let diffSq = 0
+        for (let r = 0; r < 6; r++) {
+          let acc = C0
+          for (let c = 0; c < 3; c++) {
+            acc = cAdd(acc, cScale(cSub(gBlk[r]![c]!, id6[r]![c]!), probeW[c]!))
+          }
+          diffSq += cNormSq(acc)
+        }
+        tsD27MinProbe = Math.min(tsD27MinProbe, Math.sqrt(diffSq))
+      }
+      const gkIdx = (gu * 11 + gv * 7 + 9) % 27
+      const mGk = d27Mats[gkIdx]!
+      const mGkDag = d27Dags[gkIdx]!
+      const w1 = mulC(mulC(mGu, u1D27), mGvDag)
+      const w2 = mulC(mulC(mGv, u2D27), mGkDag)
+      const w3 = mulC(mulC(mGk, u3D27), mGuDag)
+      const tr = traceC(mulC(mulC(w1, w2), w3))
+      tsD27PlaqErr = Math.max(tsD27PlaqErr, cAbs(cSub(tr, origTrD27)))
+    }
   }
   assert(
     tsD27CovErr < 1e-14 &&
       p3.delta27_max_cov_intertwine_err < 1e-14 &&
-      p3.q8_max_plaq_trace_inv_err < 1e-14 &&
+      tsD27PlaqErr < 1e-14 &&
       p3.delta27_max_plaq_trace_inv_err < 1e-14 &&
-      p3.q8_nonsinglet_min_probe_norm > 0.5 &&
-      p3.delta27_nonsinglet_min_probe_norm > 0.5,
-    'Non-Abelian covariance/plaquette/probe check failed',
+      tsD27MinProbe > 0.5 &&
+      Math.abs(tsD27MinProbe - p3.delta27_nonsinglet_min_probe_norm) < 1e-11,
+    `Delta(27) 729/729 independent check failed (cov=${tsD27CovErr}, plaq=${tsD27PlaqErr}, probe=${tsD27MinProbe})`,
   )
 
   recordGate(
     'ULB-G2',
     'Tier A/B',
-    '3x3 Branching Junction Schur Bound & Non-Abelian Q_8 / Delta(27) Upgrades',
+    '3x3 Branching Junction Schur Bound & Non-Abelian Q_8 (64/512) / Delta(27) (729/729) Upgrades',
     true,
-    `TS=Rust junction diff=${maxJuncDiff.toExponential(1)}, Q_8 ||[i,j]||_F^2=8 cov_err=${tsQ8CovErr.toExponential(1)}, Delta(27) ||[X,Z]||_F^2=9 cov_err=${tsD27CovErr.toExponential(1)}, SU(3)<SU(2) confinement verified`,
+    `TS=Rust junction diff=${maxJuncDiff.toExponential(1)}, Q_8 ||[i,j]||_F^2=8 cov=${tsQ8CovErr.toExponential(1)} plaq=${tsQ8PlaqErr.toExponential(1)} probe=${tsQ8MinProbe.toFixed(4)}, Delta(27) 729/729 cov=${tsD27CovErr.toExponential(1)} plaq=${tsD27PlaqErr.toExponential(1)} probe=${tsD27MinProbe.toFixed(4)}`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE ULB-G3: Independent TS 63-dim 2D Multi-Plaquette Dynamical Flux-Channeling Verification
+// GATE ULB-G3: Independent TS 2D Multi-Plaquette Anchored + Source-Only + L=4 + Non-Singlet Gauss
 // =================================================================================================
 
-function solveArm63IndependentTs(
-  gSq: number,
-  beta: number,
-  chiralPhase: number,
-  tArrival: number,
-): {
-  readonly dim: number
-  readonly etaSingle: number
-  readonly transLeak: number
-  readonly visDyn: number
-  readonly sUncond: number
-  readonly jEberhardR025: number
-} {
-  const nVerts = 7
-  const edges: readonly (readonly [number, number])[] = [
+type Lattice2DSpecTs = {
+  readonly nVerts: number
+  readonly edges: readonly (readonly [number, number])[]
+  readonly plaqs: readonly (readonly (readonly [number, number])[])[]
+  readonly qBg: readonly number[]
+  readonly srcVert: number
+  readonly dstVert: number
+  readonly spineCount: number
+  readonly initLinks: readonly number[]
+}
+
+const LAT_7V_ANCHORED_TS: Lattice2DSpecTs = {
+  nVerts: 7,
+  edges: [
     [0, 1],
     [1, 2],
     [0, 3],
@@ -922,14 +1027,213 @@ function solveArm63IndependentTs(
     [1, 5],
     [5, 6],
     [6, 2],
-  ]
-  const plaqs: readonly (readonly (readonly [number, number])[])[] = [
+  ],
+  plaqs: [
     [[2, 1], [3, 1], [4, 1], [0, -1]],
     [[5, 1], [6, 1], [7, 1], [1, -1]],
-  ]
-  const qBg = [1, 0, 1, 0, 0, 0, 0]
-  const nEdges = edges.length
+  ],
+  qBg: [1, 0, 1, 0, 0, 0, 0],
+  srcVert: 0,
+  dstVert: 2,
+  spineCount: 3,
+  initLinks: [2, 2, 0, 0, 0, 0, 0, 0],
+}
+
+const LAT_7V_SOURCE_ONLY_TS: Lattice2DSpecTs = {
+  ...LAT_7V_ANCHORED_TS,
+  qBg: [2, 0, 0, 0, 0, 0, 0],
+  initLinks: [0, 0, 0, 0, 0, 0, 0, 0],
+}
+
+const LAT_8V_L4_ANCHORED_TS: Lattice2DSpecTs = {
+  nVerts: 8,
+  edges: [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [1, 4],
+    [4, 5],
+    [5, 2],
+    [1, 6],
+    [6, 7],
+    [7, 2],
+  ],
+  plaqs: [
+    [[3, 1], [4, 1], [5, 1], [1, -1]],
+    [[6, 1], [7, 1], [8, 1], [1, -1]],
+  ],
+  qBg: [1, 0, 0, 1, 0, 0, 0, 0],
+  srcVert: 0,
+  dstVert: 3,
+  spineCount: 4,
+  initLinks: [2, 2, 2, 0, 0, 0, 0, 0, 0],
+}
+
+function gaussResidualMod3Ts(
+  spec: Lattice2DSpecTs,
+  x: number,
+  links: readonly number[],
+  v: number,
+): number {
+  let div = 0
+  for (let e = 0; e < spec.edges.length; e++) {
+    const [u, w] = spec.edges[e]!
+    if (u === v) div += links[e]!
+    if (w === v) div -= links[e]!
+  }
+  const q = spec.qBg[v]! + (x === v ? 1 : 0)
+  return (((div - q) % 3) + 3) % 3
+}
+
+function auditNonSingletMicroGaussTs(
+  spec: Lattice2DSpecTs,
+  gSq: number,
+  beta: number,
+  chiralPhase: number,
+): {
+  readonly minProbeNorm: number
+  readonly covCommErr: number
+  readonly bareCommViolation: number
+} {
+  const nEdges = spec.edges.length
+  const omega = (k: number): Cpx => cExpI((2 * Math.PI * (((k % 3) + 3) % 3)) / 3)
+  const applyH = (
+    x: number,
+    links: readonly number[],
+    covariant: boolean,
+  ): Array<readonly [number, readonly number[], Cpx]> => {
+    const terms: Array<readonly [number, readonly number[], Cpx]> = []
+    let eSq = 0
+    for (let e = 0; e < nEdges; e++) {
+      if (links[e]! !== 0) eSq += 1
+    }
+    terms.push([x, [...links], cpx(0.5 * gSq * eSq)])
+    for (let e = 0; e < nEdges; e++) {
+      const [u, w] = spec.edges[e]!
+      if (x === u) {
+        const nl = [...links]
+        if (covariant) nl[e] = (nl[e]! + 2) % 3
+        terms.push([w, nl, cpx(-1)])
+      } else if (x === w) {
+        const nl = [...links]
+        if (covariant) nl[e] = (nl[e]! + 1) % 3
+        terms.push([u, nl, cpx(-1)])
+      }
+    }
+    if (covariant) {
+      const wpC = cScale(cExpI(chiralPhase), -beta)
+      const wpDagC = cScale(cExpI(-chiralPhase), -beta)
+      for (const plaq of spec.plaqs) {
+        const nlP = [...links]
+        const nlM = [...links]
+        for (const [e, sgn] of plaq) {
+          if (sgn > 0) {
+            nlP[e] = (nlP[e]! + 1) % 3
+            nlM[e] = (nlM[e]! + 2) % 3
+          } else {
+            nlP[e] = (nlP[e]! + 2) % 3
+            nlM[e] = (nlM[e]! + 1) % 3
+          }
+        }
+        terms.push([x, nlP, wpC])
+        terms.push([x, nlM, wpDagC])
+      }
+    }
+    return terms
+  }
+
+  let minProbeNorm = Number.POSITIVE_INFINITY
+  let covCommErr = 0
+  let bareCommViolation = 0
+  for (let vProbe = 0; vProbe < spec.nVerts; vProbe++) {
+    const x = vProbe
+    const links = new Array<number>(nEdges).fill(0)
+    links[vProbe % nEdges] = 1
+    if (gaussResidualMod3Ts(spec, x, links, vProbe) === 0) {
+      links[vProbe % nEdges] = 2
+    }
+    const gv = gaussResidualMod3Ts(spec, x, links, vProbe)
+    minProbeNorm = Math.min(minProbeNorm, cAbs(cSub(omega(gv), C1)))
+    for (const cov of [true, false] as const) {
+      const terms = applyH(x, links, cov)
+      let normSq = 0
+      for (const [nx, nl, coeff] of terms) {
+        const gvAfter = gaussResidualMod3Ts(spec, nx, nl, vProbe)
+        normSq += cNormSq(cMul(coeff, cSub(omega(gv), omega(gvAfter))))
+      }
+      const err = Math.sqrt(normSq)
+      if (cov) covCommErr = Math.max(covCommErr, err)
+      else bareCommViolation = Math.max(bareCommViolation, err)
+    }
+  }
+  return { minProbeNorm, covCommErr, bareCommViolation }
+}
+
+type BuiltGaussBasisTs = {
+  readonly spec: Lattice2DSpecTs
+  readonly states: readonly (readonly [number, number])[]
+  readonly indexMap: Int32Array
+  readonly nLinkConfigs: number
+  readonly minE2PerVertex: readonly number[]
+}
+
+function buildGaussBasisTs(spec: Lattice2DSpecTs): BuiltGaussBasisTs {
+  const nEdges = spec.edges.length
   const nLinkConfigs = 3 ** nEdges
+  const decode = (code: number): number[] => {
+    const out = new Array<number>(nEdges)
+    let c = code
+    for (let e = 0; e < nEdges; e++) {
+      out[e] = c % 3
+      c = Math.floor(c / 3)
+    }
+    return out
+  }
+  const states: Array<readonly [number, number]> = []
+  const indexMap = new Int32Array(spec.nVerts * nLinkConfigs).fill(-1)
+  const minE2 = new Array<number>(spec.nVerts).fill(Number.POSITIVE_INFINITY)
+  for (let x = 0; x < spec.nVerts; x++) {
+    for (let lc = 0; lc < nLinkConfigs; lc++) {
+      const links = decode(lc)
+      let ok = true
+      for (let v = 0; v < spec.nVerts; v++) {
+        if (gaussResidualMod3Ts(spec, x, links, v) !== 0) {
+          ok = false
+          break
+        }
+      }
+      if (ok) {
+        indexMap[x * nLinkConfigs + lc] = states.length
+        states.push([x, lc])
+        let e2 = 0
+        for (let e = 0; e < nEdges; e++) {
+          if (links[e]! !== 0) e2 += 1
+        }
+        if (e2 < minE2[x]!) minE2[x] = e2
+      }
+    }
+  }
+  return { spec, states, indexMap, nLinkConfigs, minE2PerVertex: minE2 }
+}
+
+function solveLattice2DIndependentTs(
+  basis: BuiltGaussBasisTs,
+  gSq: number,
+  beta: number,
+  chiralPhase: number,
+  tArrival: number,
+): {
+  readonly dim: number
+  readonly probSrc: number
+  readonly etaSingle: number
+  readonly transLeak: number
+  readonly visDyn: number
+  readonly sUncond: number
+  readonly jEberhardR025: number
+} {
+  const { spec, states, indexMap, nLinkConfigs } = basis
+  const nEdges = spec.edges.length
+  const dim = states.length
 
   const encode = (links: readonly number[]): number => {
     let code = 0
@@ -950,33 +1254,6 @@ function solveArm63IndependentTs(
     return out
   }
 
-  const states: Array<readonly [number, number]> = []
-  const indexMap = new Int32Array(nVerts * nLinkConfigs).fill(-1)
-  for (let x = 0; x < nVerts; x++) {
-    for (let lc = 0; lc < nLinkConfigs; lc++) {
-      const links = decode(lc)
-      let ok = true
-      for (let v = 0; v < nVerts; v++) {
-        let div = 0
-        for (let e = 0; e < nEdges; e++) {
-          const [u, w] = edges[e]!
-          if (u === v) div += links[e]!
-          if (w === v) div -= links[e]!
-        }
-        const q = qBg[v]! + (x === v ? 1 : 0)
-        if (((div - q) % 3 + 3) % 3 !== 0) {
-          ok = false
-          break
-        }
-      }
-      if (ok) {
-        indexMap[x * nLinkConfigs + lc] = states.length
-        states.push([x, lc])
-      }
-    }
-  }
-
-  const dim = states.length
   const buildH = (phase: number): CMat => {
     const h = zerosC(dim)
     const wpC = cScale(cExpI(phase), -beta)
@@ -990,7 +1267,7 @@ function solveArm63IndependentTs(
       }
       h[idx]![idx] = cAdd(h[idx]![idx]!, cpx(0.5 * gSq * eSq, 0))
       for (let e = 0; e < nEdges; e++) {
-        const [u, w] = edges[e]!
+        const [u, w] = spec.edges[e]!
         if (x === u) {
           const nl = [...links]
           nl[e] = (nl[e]! + 2) % 3
@@ -1003,7 +1280,7 @@ function solveArm63IndependentTs(
           if (jdx >= 0) h[jdx]![idx] = cAdd(h[jdx]![idx]!, cpx(-1, 0))
         }
       }
-      for (const plaq of plaqs) {
+      for (const plaq of spec.plaqs) {
         const nlP = [...links]
         const nlM = [...links]
         for (const [e, sgn] of plaq) {
@@ -1024,7 +1301,7 @@ function solveArm63IndependentTs(
     return h
   }
 
-  const initIdx = indexMap[encode([2, 2, 0, 0, 0, 0, 0, 0])]!
+  const initIdx = indexMap[spec.srcVert * nLinkConfigs + encode(spec.initLinks)]!
   assert(initIdx >= 0, 'TS initial state not in Gauss sector')
   const psi0: Cpx[] = Array.from({ length: dim }, (_, i) => (i === initIdx ? C1 : C0))
 
@@ -1033,6 +1310,7 @@ function solveArm63IndependentTs(
   const phiUp = evolveExactTs(eigUp, psi0, tArrival)
   const phiDn = evolveExactTs(eigDn, psi0, tArrival)
 
+  let probSrc = 0
   let etaUp = 0
   let etaDn = 0
   let coh = C0
@@ -1041,11 +1319,14 @@ function solveArm63IndependentTs(
     const [v] = states[idx]!
     const au = phiUp[idx]!
     const ad = phiDn[idx]!
-    if (v === 2) {
+    if (v === spec.srcVert) {
+      probSrc += 0.5 * (cNormSq(au) + cNormSq(ad))
+    }
+    if (v === spec.dstVert) {
       etaUp += cNormSq(au)
       etaDn += cNormSq(ad)
       coh = cAdd(coh, cMul(au, cConj(ad)))
-    } else if (v >= 3) {
+    } else if (v >= spec.spineCount) {
       transLeak += 0.5 * (cNormSq(au) + cNormSq(ad))
     }
   }
@@ -1121,30 +1402,79 @@ function solveArm63IndependentTs(
     traceC(mulC(kronC(ma1, id3), rhoEb)).re -
     traceC(mulC(kronC(id3, mb1), rhoEb)).re
 
-  return { dim, etaSingle, transLeak, visDyn, sUncond, jEberhardR025 }
+  return { dim, probSrc, etaSingle, transLeak, visDyn, sUncond, jEberhardR025 }
+}
+
+function arrayEqNum(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i])
 }
 
 function gate3DynamicalFluxChanneling(art: RustArtifact): void {
   const t0 = performance.now()
   const p2 = art.part2_dynamical_flux_channeling_bell
 
-  assert(p2.arm_verts === 7 && p2.arm_edges === 8 && p2.arm_plaquettes === 2 && p2.arm_gauss_dim === 63, 'Arm topology mismatch')
-  assert(p2.nonsinglet_min_probe_norm > 0.5, 'Part 2 non-singlet probe must be nontrivial')
-  assert(p2.nonsinglet_cov_gauss_comm_err < 1e-14, `Part 2 non-singlet Gauss err ${p2.nonsinglet_cov_gauss_comm_err}`)
-  assert(p2.nonsinglet_bare_gauss_violation > 1.0, 'Part 2 bare control must violate Gauss law')
+  assert(
+    p2.arm_verts === 7 && p2.arm_edges === 8 && p2.arm_plaquettes === 2 && p2.arm_gauss_dim === 63,
+    'Arm topology mismatch',
+  )
 
-  // Independent TS 63-dim diagonalization cross-check at g^2 = 0.0, 8.0, and 50.0 (zero JSON reuse!)
+  // 1. Independent TS full-space 2D non-singlet microscopic Gauss commutation audit
+  const tsGaussAudit = auditNonSingletMicroGaussTs(
+    LAT_7V_ANCHORED_TS,
+    8.0,
+    p2.beta_magnetic,
+    p2.chiral_phase_rad,
+  )
+  assert(
+    tsGaussAudit.minProbeNorm > 0.5 &&
+      Math.abs(tsGaussAudit.minProbeNorm - p2.nonsinglet_min_probe_norm) < 1e-11 &&
+      tsGaussAudit.covCommErr < 1e-14 &&
+      p2.nonsinglet_cov_gauss_comm_err < 1e-14 &&
+      tsGaussAudit.bareCommViolation > 1.0 &&
+      Math.abs(tsGaussAudit.bareCommViolation - p2.nonsinglet_bare_gauss_violation) < 1e-11,
+    `Independent 2D non-singlet Gauss audit mismatch`,
+  )
+
+  // 2. Build all three Gauss bases independently in TS and check exact min_E2(x) floors
+  const basisAnchored = buildGaussBasisTs(LAT_7V_ANCHORED_TS)
+  const basisSourceOnly = buildGaussBasisTs(LAT_7V_SOURCE_ONLY_TS)
+  const basisL4 = buildGaussBasisTs(LAT_8V_L4_ANCHORED_TS)
+
+  assert(
+    basisAnchored.states.length === 63 &&
+      arrayEqNum(basisAnchored.minE2PerVertex, [2, 2, 2, 3, 3, 3, 3]) &&
+      arrayEqNum(p2.anchored_min_e2_per_vertex, [2, 2, 2, 3, 3, 3, 3]) &&
+      arrayEqNum(p2.anchored_q_bg, [1, 0, 1, 0, 0, 0, 0]),
+    'Anchored 7v min_E2(x) or q_bg mismatch',
+  )
+  assert(
+    basisSourceOnly.states.length === 63 &&
+      p2.source_only_gauss_dim === 63 &&
+      arrayEqNum(basisSourceOnly.minE2PerVertex, [0, 1, 2, 1, 2, 2, 3]) &&
+      arrayEqNum(p2.source_only_min_e2_per_vertex, [0, 1, 2, 1, 2, 2, 3]) &&
+      arrayEqNum(p2.source_only_q_bg, [2, 0, 0, 0, 0, 0, 0]),
+    'Source-only 7v min_E2(x) or q_bg mismatch',
+  )
+  assert(
+    basisL4.states.length === 72 &&
+      p2.l4_arm_gauss_dim === 72 &&
+      arrayEqNum(basisL4.minE2PerVertex, [3, 3, 3, 3, 4, 4, 4, 4]) &&
+      arrayEqNum(p2.l4_min_e2_per_vertex, [3, 3, 3, 3, 4, 4, 4, 4]),
+    'Anchored L=4 8v min_E2(x) mismatch',
+  )
+
+  // 3. Independent TS 63-dim anchored diagonalization at g^2 = 0.0, 8.0, 50.0 (zero JSON reuse)
   let maxTsRustDiff = 0
   for (const targetG of [0.0, 8.0, 50.0]) {
     const rustRow = p2.sweep.find((r) => Math.abs(r.g_sq - targetG) < 1e-9)
     if (!rustRow) continue
-    const tsRes = solveArm63IndependentTs(
+    const tsRes = solveLattice2DIndependentTs(
+      basisAnchored,
       targetG,
       p2.beta_magnetic,
       p2.chiral_phase_rad,
       p2.t_arrival_ballistic,
     )
-    assert(tsRes.dim === 63, `Expected TS Gauss dim 63, got ${tsRes.dim}`)
     maxTsRustDiff = Math.max(
       maxTsRustDiff,
       Math.abs(tsRes.etaSingle - rustRow.eta_single_arm),
@@ -1154,14 +1484,66 @@ function gate3DynamicalFluxChanneling(art: RustArtifact): void {
       Math.abs(tsRes.jEberhardR025 - rustRow.j_eberhard_r025),
     )
   }
-  assert(maxTsRustDiff < 1e-8, `Independent TS vs Rust 63-dim dynamical channeling mismatch: ${maxTsRustDiff}`)
+  assert(maxTsRustDiff < 1e-8, `Independent TS vs Rust 63-dim anchored mismatch: ${maxTsRustDiff}`)
 
-  // Verify physics sweep: unconfined g^2=0 fails Bell, strong g^2 clears Garg-Mermin & Eberhard
+  // 4. Independent TS 63-dim source-only receiver-free negative control across every sweep row
+  let maxSrcDiff = 0
+  assert(p2.source_only_sweep.length >= 2, 'Source-only sweep must have at least 2 rows')
+  for (const srcRow of p2.source_only_sweep) {
+    const tsSrc = solveLattice2DIndependentTs(
+      basisSourceOnly,
+      srcRow.g_sq,
+      p2.beta_magnetic,
+      p2.chiral_phase_rad,
+      p2.t_arrival_ballistic,
+    )
+    maxSrcDiff = Math.max(
+      maxSrcDiff,
+      Math.abs(tsSrc.probSrc - srcRow.prob_src),
+      Math.abs(tsSrc.etaSingle - srcRow.eta_dst),
+      Math.abs(tsSrc.transLeak - srcRow.transverse_leak_prob),
+      Math.abs(tsSrc.sUncond - srcRow.s_uncond_chsh),
+      Math.abs(tsSrc.jEberhardR025 - srcRow.j_eberhard_r025),
+    )
+    assert(
+      srcRow.s_uncond_chsh < 2.0 && srcRow.j_eberhard_r025 < 0.0,
+      `Source-only control must fail Bell and Eberhard at g^2=${srcRow.g_sq}`,
+    )
+  }
+  const srcMax = p2.source_only_sweep[p2.source_only_sweep.length - 1]!
+  assert(
+    maxSrcDiff < 1e-8 && srcMax.prob_src > 0.99 && srcMax.eta_dst < 1e-5,
+    `Source-only receiver-free trapping check failed (diff=${maxSrcDiff}, prob_src=${srcMax.prob_src}, eta_dst=${srcMax.eta_dst})`,
+  )
+
+  // 5. Independent TS 72-dim L = 4 anchored cross-check at g^2 = 0.0 and 50.0
+  let maxL4Diff = 0
+  for (const targetG of [0.0, 50.0]) {
+    const l4Row = p2.l4_sweep.find((r) => Math.abs(r.g_sq - targetG) < 1e-9)
+    if (!l4Row) continue
+    const tsL4 = solveLattice2DIndependentTs(basisL4, targetG, 0.25, 0.25, p2.l4_t_arrival)
+    maxL4Diff = Math.max(
+      maxL4Diff,
+      Math.abs(tsL4.etaSingle - l4Row.eta_single_arm),
+      Math.abs(tsL4.transLeak - l4Row.transverse_leak_prob),
+      Math.abs(tsL4.sUncond - l4Row.s_uncond_chsh),
+      Math.abs(tsL4.jEberhardR025 - l4Row.j_eberhard_r025),
+    )
+  }
+  assert(maxL4Diff < 1e-8, `Independent TS vs Rust 72-dim L=4 mismatch: ${maxL4Diff}`)
+
+  // 6. Verify physics sweep: unconfined g^2=0 fails Bell, strong g^2 clears Garg-Mermin & Eberhard
   const g0 = p2.sweep[0]!
   const gMax = p2.sweep[p2.sweep.length - 1]!
   assert(g0.g_sq === 0, 'First sweep row must be g^2 = 0')
-  assert(g0.eta_single_arm < 2 / 3 && g0.s_uncond_chsh < 2.0 && g0.j_eberhard_r025 < 0, 'g^2=0 unconfined control must fail Bell and Eberhard')
-  assert(gMax.eta_single_arm > 0.90 && gMax.s_uncond_chsh > 2.4 && gMax.j_eberhard_r025 > 0.02, 'Strong dynamical g^2 must violate CHSH (>2.4) and Eberhard (>0)')
+  assert(
+    g0.eta_single_arm < 2 / 3 && g0.s_uncond_chsh < 2.0 && g0.j_eberhard_r025 < 0,
+    'g^2=0 unconfined control must fail Bell and Eberhard',
+  )
+  assert(
+    gMax.eta_single_arm > 0.90 && gMax.s_uncond_chsh > 2.4 && gMax.j_eberhard_r025 > 0.02,
+    'Strong dynamical g^2 must violate CHSH (>2.4) and Eberhard (>0)',
+  )
 
   // Verify density matrix validity and no-signaling on every sweep row
   for (const row of p2.sweep) {
@@ -1185,19 +1567,21 @@ function gate3DynamicalFluxChanneling(art: RustArtifact): void {
     )
   }
 
-  // Secondary L = 4 single-arm 72-dim cross-check
+  // Secondary L = 4 anchored cross-check bounds
   const l4g0 = p2.l4_sweep[0]!
   const l4gMax = p2.l4_sweep[p2.l4_sweep.length - 1]!
-  assert(p2.l4_arm_gauss_dim === 72, 'Expected L=4 arm dim 72')
   assert(l4g0.s_uncond_chsh < 2.0 && l4g0.j_eberhard_r025 < 0, 'L=4 g^2=0 control must fail Bell')
-  assert(l4gMax.eta_single_arm > 0.89 && l4gMax.s_uncond_chsh > 2.25 && l4gMax.j_eberhard_r025 > 0.01, 'L=4 g^2=50 must violate CHSH & Eberhard')
+  assert(
+    l4gMax.eta_single_arm > 0.89 && l4gMax.s_uncond_chsh > 2.25 && l4gMax.j_eberhard_r025 > 0.01,
+    'L=4 g^2=50 must violate CHSH & Eberhard',
+  )
 
   recordGate(
     'ULB-G3',
     'Tier B',
-    'Self-Assembled 2D Multi-Plaquette Dynamical Flux-Channeling & Unconditioned Bell Sweep',
+    '2D Multi-Plaquette Anchored Flux-Tube Channeling, Source-Only Control, L=4 & Non-Singlet Gauss',
     true,
-    `63-dim TS=Rust diff=${maxTsRustDiff.toExponential(1)}, g^2=0 (eta=${g0.eta_single_arm.toFixed(3)}, S=${g0.s_uncond_chsh.toFixed(3)}, J=${g0.j_eberhard_r025.toFixed(4)}) -> g^2=50 (eta=${gMax.eta_single_arm.toFixed(4)}, S=${gMax.s_uncond_chsh.toFixed(4)}, J=${gMax.j_eberhard_r025.toFixed(4)}), L=4 S=${l4gMax.s_uncond_chsh.toFixed(3)}`,
+    `TS=Rust diffs (63v=${maxTsRustDiff.toExponential(1)}, srcOnly=${maxSrcDiff.toExponential(1)}, 72vL4=${maxL4Diff.toExponential(1)}), anchored g^2=50 (eta=${gMax.eta_single_arm.toFixed(4)}, S=${gMax.s_uncond_chsh.toFixed(4)}) vs src-only trapping (prob_src=${srcMax.prob_src.toFixed(4)}, eta_dst=${srcMax.eta_dst.toExponential(2)}, S=${srcMax.s_uncond_chsh.toFixed(4)}<2), L=4 S=${l4gMax.s_uncond_chsh.toFixed(3)}`,
     t0,
   )
 }
@@ -1274,7 +1658,69 @@ function gate4UnconditionedBellBounds(art: RustArtifact): void {
   }
   assert(maxChshFormulaErr < 1e-14 && maxNsErr < 1e-14, '9x9 CHSH / no-signaling formula error')
 
-  // 3. Bare-U eta = 1/16 control cross-check against Rust
+  // 3. Independent TS 9x9 Eberhard density matrix & 3x3 click projector operator check (matching Lean Theorem 3)
+  const buildEberhardRho = (eta: number, rVal: number): CMat => {
+    const den = 1 + rVal * rVal
+    const r = zerosC(9)
+    r[0]![0] = cpx((1 - eta) ** 2)
+    r[1]![1] = cpx(((1 - eta) * eta * rVal * rVal) / den)
+    r[2]![2] = cpx(((1 - eta) * eta) / den)
+    r[3]![3] = cpx((eta * (1 - eta)) / den)
+    r[6]![6] = cpx((eta * (1 - eta) * rVal * rVal) / den)
+    r[5]![5] = cpx((eta * eta) / den)
+    r[7]![7] = cpx((eta * eta * rVal * rVal) / den)
+    r[5]![7] = cpx(-(eta * eta * rVal) / den)
+    r[7]![5] = cpx(-(eta * eta * rVal) / den)
+    return r
+  }
+  const clickProjA = (x: number): CMat => {
+    const inv = 1 / (1 + x * x)
+    return [
+      [C0, C0, C0],
+      [C0, cpx(x * x * inv), cpx(x * inv)],
+      [C0, cpx(x * inv), cpx(inv)],
+    ]
+  }
+  const clickProjB = (y: number): CMat => {
+    const inv = 1 / (1 + y * y)
+    return [
+      [C0, C0, C0],
+      [C0, cpx(inv), cpx(y * inv)],
+      [C0, cpx(y * inv), cpx(y * y * inv)],
+    ]
+  }
+  let maxEbOpErr = 0
+  let maxP22Err = 0
+  for (const rVal of [0.05, 0.25, 1.0]) {
+    const u = Math.sqrt(rVal)
+    const ma1 = clickProjA(0)
+    const ma2 = clickProjA(u)
+    const mb1 = clickProjB(0)
+    const mb2 = clickProjB(u)
+    assert(
+      maxDiffC(mulC(ma2, ma2), ma2) < 1e-14 && maxDiffC(mulC(mb2, mb2), mb2) < 1e-14,
+      `3x3 click projector idempotence failed at r=${rVal}`,
+    )
+    for (const eta of [1 / 16, 2 / 3, 0.75, 0.95]) {
+      const rhoEb = buildEberhardRho(eta, rVal)
+      assert(Math.abs(traceC(rhoEb).re - 1) < 1e-14, `Eberhard rho trace != 1`)
+      const p11 = traceC(mulC(kronC(ma1, mb1), rhoEb)).re
+      const p12 = traceC(mulC(kronC(ma1, mb2), rhoEb)).re
+      const p21 = traceC(mulC(kronC(ma2, mb1), rhoEb)).re
+      const p22 = traceC(mulC(kronC(ma2, mb2), rhoEb)).re
+      const pa1 = traceC(mulC(kronC(ma1, id3), rhoEb)).re
+      const pb1 = traceC(mulC(kronC(id3, mb1), rhoEb)).re
+      maxP22Err = Math.max(maxP22Err, Math.abs(p22))
+      const jOp = p11 + p12 + p21 - p22 - pa1 - pb1
+      const jExact =
+        ((rVal * rVal * eta) / ((1 + rVal * rVal) * (1 + rVal))) *
+        (eta * (3 + rVal) - 2 * (1 + rVal))
+      maxEbOpErr = Math.max(maxEbOpErr, Math.abs(jOp - jExact))
+    }
+  }
+  assert(maxP22Err < 1e-14 && maxEbOpErr < 1e-14, `9x9 Eberhard operator mismatch: p22=${maxP22Err} j=${maxEbOpErr}`)
+
+  // 4. Bare-U eta = 1/16 control cross-check against Rust & 0.67 < eta < 0.82 window
   const bareEta = 1 / 16
   const bareS = 2 * Math.SQRT2 * bareEta * bareEta + 2 * (1 - bareEta) * (1 - bareEta)
   const r025 = 0.25
@@ -1289,17 +1735,21 @@ function gate4UnconditionedBellBounds(art: RustArtifact): void {
     'Bare-U eta=1/16 negative control mismatch',
   )
 
-  // Eberhard threshold 2/3 verification
-  const jAt23 = ((0.01 * 0.01 * (2 / 3)) / ((1 + 0.0001) * 1.01)) * ((2 / 3) * 3.01 - 2 * 1.01)
-  const jAbove23 = ((0.01 * 0.01 * 0.68) / ((1 + 0.0001) * 1.01)) * (0.68 * 3.01 - 2 * 1.01)
-  assert(jAt23 < 0 && jAbove23 > 0, 'Eberhard 2/3 threshold check failed')
+  for (const etaWin of [0.68, 0.75, 0.81]) {
+    const sWin = 2 * Math.SQRT2 * etaWin * etaWin + 2 * (1 - etaWin) * (1 - etaWin)
+    const rWin = (3 * etaWin - 2) / 4
+    const jWin =
+      ((rWin * rWin * etaWin) / ((1 + rWin * rWin) * (1 + rWin))) *
+      (etaWin * (3 + rWin) - 2 * (1 + rWin))
+    assert(sWin < 2.0 && jWin > 0, `Eberhard-positive / CHSH-negative window failed at eta=${etaWin}`)
+  }
 
   recordGate(
     'ULB-G4',
     'Tier A/B',
-    'Unconditioned Garg-Mermin CHSH, Universal Eberhard 2/3 Threshold & Bare-U Control',
+    'Unconditioned Garg-Mermin CHSH, Explicit 9x9 Eberhard Operator & Bare-U Control',
     true,
-    `16/16 LHV CH<=0, 9x9 CHSH formula err=${maxChshFormulaErr.toExponential(1)}, no-sig err=${maxNsErr.toExponential(1)}, Garg-Mermin=${gargThresh.toFixed(4)}, Eberhard=2/3, bare-U eta=1/16 S=${bareS.toFixed(4)}<2 J=${bareJ.toFixed(5)}<0`,
+    `16/16 LHV CH<=0, 9x9 CHSH err=${maxChshFormulaErr.toExponential(1)}, 9x9 Eberhard op err=${maxEbOpErr.toExponential(1)} (P22=${maxP22Err.toExponential(1)}), no-sig=${maxNsErr.toExponential(1)}, window (0.67,0.82) verified, bare-U eta=1/16 S=${bareS.toFixed(4)}<2 J=${bareJ.toFixed(5)}<0`,
     t0,
   )
 }
@@ -1322,16 +1772,21 @@ function gate5EpistemicAndBudgets(art: RustArtifact): void {
   assert(
     scope.tier_c_open_boundary.includes('L^2(SU(3))') &&
       scope.tier_c_open_boundary.includes('0-link bare U') &&
-      scope.tier_c_open_boundary.includes('minimal base rule'),
-    'Tier C boundary must explicitly separate 0-link bare U, finite links, and continuum L^2(SU(3))',
+      scope.tier_c_open_boundary.includes('minimal base rule') &&
+      scope.tier_c_open_boundary.includes('pinned static emitter-receiver Gauss charges') &&
+      scope.tier_c_open_boundary.includes('receiver-free'),
+    'Tier C boundary must explicitly separate 0-link bare U, pinned anchored links, receiver-free open frontier, and continuum L^2(SU(3))',
   )
 
   const p2 = art.part2_dynamical_flux_channeling_bell
   const g0 = p2.sweep[0]!
   const gMax = p2.sweep[p2.sweep.length - 1]!
+  const srcMax = p2.source_only_sweep[p2.source_only_sweep.length - 1]!
   assert(
     p2.bare_u_control_s_uncond < 2.0 &&
       g0.s_uncond_chsh < 2.0 &&
+      srcMax.s_uncond_chsh < 2.0 &&
+      srcMax.eta_dst < 1e-5 &&
       gMax.s_uncond_chsh > 2.4 &&
       gMax.j_eberhard_r025 > 0.02,
     '3-tier quantitative separation failed',
@@ -1418,18 +1873,22 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
   const leanCode = stripLeanComments(leanRaw)
 
-  for (const reqImp of [
+  const reqImports = [
     'import Vibe.Base.Q8',
     'import Vibe.Base.LinearAlgebra',
-    'import Vibe.Base.BinaryTetrahedral',
     'import Vibe.Base.RealAnalysis',
     'import Vibe.Base.MathlibBridges',
     'import Vibe.Fock.Ring',
     'import Vibe.DynamicalFermionGaugeBinding',
     'import Vibe.DynamicalGauge3D4DSU3',
     'import Vibe.DynamicalQECAndGaugeClosure',
-  ]) {
+  ]
+  for (const reqImp of reqImports) {
     assert(leanCode.includes(reqImp), `Missing required Lean import: ${reqImp}`)
+  }
+  assert(!leanCode.includes('import Vibe.Base.BinaryTetrahedral'), 'Unused import Vibe.Base.BinaryTetrahedral must stay removed')
+  for (const reqDef of ['ulbEberhardRho', 'ulbClickProjA', 'ulbClickProjB', 'ulbChOp']) {
+    assert(leanCode.includes(reqDef), `Missing explicit Eberhard matrix definition: ${reqDef}`)
   }
   assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing set_option autoImplicit false')
 
@@ -1497,19 +1956,30 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     assert(!rustRaw.toLowerCase().includes(prngToken.toLowerCase()), `Forbidden PRNG token ${prngToken} in Rust`)
   }
 
-  // Open-source & timeless hygiene scan across all module files
+  // Open-source & timeless hygiene scan across all module files (full standard regex set)
   const hygienePatterns: readonly (readonly [string, RegExp])[] = [
     ['em-dash', /\u2014/],
-    ['home-path', new RegExp('/' + '(?:Users|home)/[A-Za-z0-9._-]+/')],
-    ['private-notes', new RegExp('\\bnote' + '/project/')],
-    ['mac-host', new RegExp('\\bMac' + 'Book(?:-[A-Za-z0-9]+)+', 'i')],
-    ['local-host', new RegExp('\\b[A-Za-z0-9-]+\\.loc' + 'al(?=[:/\'"`]|$)')],
+    ['vr-tag', new RegExp('\\bV' + 'R-\\d+')],
+    ['build-host-arm', new RegExp('\\bM' + '3\\b')],
+    ['build-host-mini', new RegExp('mac' + '-mini', 'i')],
+    ['cloud-vm', new RegExp('\\bdrop' + 'let\\b', 'i')],
+    ['temp-series-tag', new RegExp('front' + 'ier\\d+', 'i')],
+    ['phase-dash-tag', new RegExp('-' + 'p\\d+-', 'i')],
+    ['process-cwd', new RegExp('process' + '\\.cwd')],
+    ['math-random', new RegExp('Math' + '\\.random')],
+    ['users-path', new RegExp('/' + 'Users/')],
+    ['home-path', new RegExp('/' + 'home/[A-Za-z0-9._-]+/')],
+    ['build-host-book', new RegExp('Mac' + 'Book', 'i')],
+    ['dot-local', new RegExp('\\.' + 'local(?=[:/\'"`\\s]|$)')],
+    ['private-notes', new RegExp('note' + '/project')],
+    ['worktree-path', new RegExp('\\.work' + 'tree/')],
+    ['monorepo-crew', new RegExp('base' + '/crew/')],
     ['portable-pc', new RegExp('\\blap' + 'tops?\\b', 'i')],
-    ['worktree-path', new RegExp('\\b[A-Za-z0-9_-]+\\.work' + 'tree/')],
     ['timeless-phase-num', new RegExp('\\bPha' + 'se\\s*1\\d\\b', 'i')],
     ['timeless-track-num', new RegExp('\\bTra' + 'ck\\s*1\\d[A-H]?\\b', 'i')],
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-\\d+', 'i')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
+    ['overclaimed-unanchored-channel', new RegExp('self' + '-assembl', 'i')],
   ]
   const scannedFiles: readonly (readonly [string, string])[] = [
     ['UnifiedLinkBeatAndBellTransport.lean', leanRaw],
@@ -1529,7 +1999,7 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     'Tier A',
     'Lean 4 Static Audit (6 ASCII Theorems, 0 if_pos/if_neg), Zero-Dep/Zero-PRNG Rust & Hygiene Scan',
     true,
-    `6/6 ASCII headline theorems (thm_ulb_*), 9/9 required Vibe imports, 0 forbidden Lean constructs, 0 if_pos/if_neg, 0 Cargo deps, 0 PRNGs, 0 hygiene leaks across ${scannedFiles.length} files`,
+    `6/6 ASCII headline theorems (thm_ulb_*), ${reqImports.length}/${reqImports.length} required Vibe imports, 4/4 explicit Eberhard defs, 0 forbidden Lean constructs, 0 if_pos/if_neg, 0 Cargo deps, 0 PRNGs, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
     t0,
   )
 }

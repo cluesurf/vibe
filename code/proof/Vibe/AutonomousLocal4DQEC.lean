@@ -1,3 +1,5 @@
+-- Plain (non-`module`) Lean file because `Vibe.ExperientialUnityBoundary` is non-`module`
+-- and Lean 4.35.0 forbids `module` files from importing non-`module` files.
 import Vibe.Base.LinearAlgebra
 import Vibe.Base.RealAnalysis
 import Vibe.Base.Spectral
@@ -7,6 +9,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Basic.Complex.Basic
 import Mathlib.Basic.Complex.BigOperators
 import Mathlib.Data.Finset.Basic
@@ -44,8 +47,9 @@ and the honest Tier-C entropy-sink separation from unmodified closed bare `U`:
      `Vibe.Base.MathlibBridges`, exact preservation of arbitrary logical superpositions
      `a |000> + b |111>` with fresh `|00>` ancilla, exact 1-beat correction of every single-qubit
      `X_0`, `X_1`, `X_2` error back to `(a |000> + b |111>) (x) |s(e)>` with zero residual
-     system-ancilla entanglement, and exact logical error suppression
-     `p_L(p) = 3 p^2 - 2 p^3 < p` for all `0 < p < 1/2` (fixed point `1/2`, failure above `1/2`).
+     system-ancilla entanglement, exact codespace projection on all 8 inputs `e : Fin 8`, and
+     exact derivation of `p_L(p) = 3 p^2 - 2 p^3 < p` (`0 < p < 1/2`, fixed point `1/2`, failure
+     above `1/2`) by summing directly over all `e : Fin 8` passed through `alqAutoPerm`.
   2. **`Vibe.AutonomousLocal4DQEC.thm_alq_ternary_gf3_majority_qutrit_suppression`**:
      Exact `GF(3)` ternary majority decoder on 3 qutrits (`Fin 3`) matching the ternary alphabet
      `{-1, 0, +1}` together with its explicit bijective 5-qutrit (`3^5 = 243`) measurement-free
@@ -65,21 +69,29 @@ and the honest Tier-C entropy-sink separation from unmodified closed bare `U`:
      the 2D `2 x 2` square (5-neighbor majority) and 3D `2 x 2 x 2` cube (7-neighbor majority)
      are exact eternal fixed points (`step^[t] block = block` for all `t : ℕ`).
   4. **`Vibe.AutonomousLocal4DQEC.thm_alq_live_bath_autonomous_margin_phase_transition`**:
-     Exact steady-state defect contraction `e*(p_L(p), gamma) < e*(p, gamma)` below threshold,
-     closed-form geometric convergence and all-time positive autonomous boundary margin
-     `M(t) = B_0 - E_0 - C_leak e_t >= M_* > 0` under live-bath noise `p` and cooling `gamma > 0`,
-     exact finite-time collapse `M(t) <= 0` in the uncooled open-bath control (`gamma = 0`), and
-     direct machine-checked bridge to
-     `Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound` yielding the
-     Fawzi-Renner / rotated Petz recovery fidelity bound `1 - F <= 1 - exp(-E_ext / 2) <= E_ext / 2`
-     and autonomous Markov-blanket tightening `I(I : E | B) < I(I : B)`.
+     Cleanly separates BOTH physical regimes and links directly to `Vibe.ExperientialUnityBoundary`:
+     (a) physical syndrome-defect cooling across all `0 < r < 1` and `0 < gamma <= 1` (explicitly
+     including exact 1-beat fresh-ancilla reset `gamma = 1`, where `|1 - r - 1| = r < 1` and
+     `e_t <= r` for all `t >= 1`, keeping autonomous margin positive vs uncooled `gamma = 0`
+     saturation collapse `M(t) <= 0`),
+     (b) exact finite-`n = 3` logical channel fidelity `F_L(t; q) = (1 + (1 - 2 q)^t) / 2`,
+     proving honest finite-`n` decay `F_L(t; p_L) -> 1/2` (matching the Rust Part 1 8x8 evolution),
+     strict dominance `F_L(t; p_L) > F_L(t; p)` at every `t >= 1`, and diverging survival-time
+     ratio `log(1 - 2 p) / log(1 - 2 p_L) >= (1 - 2 p_L) / (p (3 - 2 p)) -> +infinity` as `p -> 0`,
+     (c) direct machine-checked bridge to
+     `Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound` coupling
+     `E_ext <= E_0 + C_leak * e < B_0` to autonomous Markov-blanket tightening `I(I : E | B) < I(I : B)`
+     and rotated Petz recovery fidelity `1 - F <= 1 - exp(-E_ext / 2) <= E_ext / 2`.
   5. **`Vibe.AutonomousLocal4DQEC.thm_alq_exponential_4d_peierls_lifetime_scaling`**:
-     Exact 4D `{4,3,4}` / 4D self-correcting membrane Peierls scaling with barrier `2 J L` and
-     contour entropy `s_mem`: proves `r_esc(L) * tau(L) = 1`, exponential escape decay
-     `r_esc(L) = C exp(-c L) -> 0` and exponential lifetime growth
-     `tau(L) = (1/C) exp(c L) -> infinity` with exact step multiplier `tau(L+1) / tau(L) = exp(c) > 1`
-     in the ordered phase (`beta > s_mem / (2 J)`), contrasted with the high-temperature disordered
-     negative control (`beta < s_mem / (2 J)`) where `tau(L+1) < tau(L)` decays with size `L`.
+     Exact 4D `{4,3,4}` / 4D self-correcting membrane Peierls energy-entropy barrier factor
+     `(1/C) exp(c L)` (`c = 2 beta J - s_mem`) AND exact finite-rate birth-death Markov chain
+     `(I - Q) tau = 1` hitting time `alqMarkovExitTime c L`: proves exact rate-barrier duality
+     `r_esc(L) * tau_barrier(L) = 1` and exact `(I - Q) tau = 1` recurrence, exponential escape
+     decay and exponential Markov hitting-time lower bound `exp(c L) <= alqMarkovExitTime c L` in
+     the ordered phase (`c > 0`), contrasted sharply against the disordered phase (`c < 0`) where
+     the Peierls barrier factor collapses (`exp(c L) -> 0`) while the finite-rate Markov hitting
+     time exhibits linear ballistic drift
+     `(1 + exp(c)) * L <= alqMarkovExitTime c L <= ((1 + exp(c)) / (1 - exp(c))) * L` (`Theta(L)`).
   6. **`Vibe.AutonomousLocal4DQEC.thm_alq_tier_c_closed_bare_u_entropy_sink_boundary`**:
      Honest Tier-C boundary proving exact 1-step and all-time unitary purity invariance
      `Tr((U^t rho (U^t)^H)^2) = Tr(rho^2)` and Frobenius norm invariance via `Vibe.Base.LA`,
@@ -194,6 +206,38 @@ def alqRecoveredState (e : Fin 4) (a b : ℂ) (i : Fin 32) : ℂ :=
 def alqBinaryLogicalErr (p : ℝ) : ℝ :=
   3 * p ^ 2 - 2 * p ^ 3
 
+/-- Embed a 3-bit data error pattern `e : Fin 8` with fresh `|00>` ancilla into `Fin 32`. -/
+def alqDataErrorInput (e : Fin 8) : Fin 32 :=
+  ⟨4 * e.val, by have h := e.isLt; omega⟩
+
+/-- Decoded majority output bit of codeword `|000>` after 1 beat of `alqAutoPerm` on `e : Fin 8`. -/
+def alqAutoDecodedBit (e : Fin 8) : Bool :=
+  (alqDecode5 (alqAutoPerm (alqDataErrorInput e))).1
+
+/-- Exact independent 3-qubit bit-flip probability weight for input error pattern `e : Fin 8`. -/
+noncomputable def alqBinErrWeight (p : ℝ) (e : Fin 8) : ℝ :=
+  let (b0, b1, b2, _, _) := alqDecode5 (alqDataErrorInput e)
+  (if b0 then p else 1 - p) * (if b1 then p else 1 - p) * (if b2 then p else 1 - p)
+
+/-- Exact 1-beat logical bit-flip probability derived by summing over all 8 input error patterns
+    `e : Fin 8` passed directly through the `32 x 32` unitary permutation `alqAutoPerm`. -/
+noncomputable def alqBinaryLogicalErrFromPerm (p : ℝ) : ℝ :=
+  ∑ e : Fin 8, (if alqAutoDecodedBit e then alqBinErrWeight p e else 0)
+
+private theorem alq_auto_perm_projects_codespace :
+    ∀ e : Fin 8,
+      let (b0', b1', b2', _, _) := alqDecode5 (alqAutoPerm (alqDataErrorInput e))
+      b0' = b1' ∧ b1' = b2' := by
+  decide
+
+private theorem alq_binary_err_from_perm (p : ℝ) :
+    alqBinaryLogicalErrFromPerm p = alqBinaryLogicalErr p := by
+  unfold alqBinaryLogicalErrFromPerm alqBinaryLogicalErr
+  rw [Fin.sum_univ_eight]
+  change (0 : ℝ) + 0 + 0 + (1 - p) * p * p + 0 + p * (1 - p) * p + p * p * (1 - p) +
+    p * p * p = 3 * p ^ 2 - 2 * p ^ 3
+  ring
+
 private theorem alq_auto_perm_left_inv : ∀ x : Fin 32, alqAutoPermInv (alqAutoPerm x) = x := by
   decide
 
@@ -211,13 +255,11 @@ private theorem alq_permMat_unitary_left {n : ℕ} (f g : Fin n → Fin n)
     (alqPermMat f)ᴴ * alqPermMat f = 1 := by
   ext i j
   rw [Matrix.mul_apply, Finset.sum_eq_single (f i)]
-  · have hSelf : f i = f i := rfl
-    simp only [Matrix.conjTranspose_apply, alqPermMat, Matrix.of_apply, hSelf, ↓reduceIte,
+  · simp only [Matrix.conjTranspose_apply, alqPermMat, Matrix.of_apply, ↓reduceIte,
       star_one, one_mul, Matrix.one_apply]
     by_cases hij : i = j
     · subst hij
-      have hSelfI : i = i := rfl
-      simp only [hSelf, hSelfI, ↓reduceIte]
+      simp only [↓reduceIte]
     · have hne : f i ≠ f j := fun h => hij (by have h' := congrArg g h; rwa [hL, hL] at h')
       simp only [hij, hne, ↓reduceIte]
   · intro k _ hk
@@ -231,12 +273,11 @@ private theorem alq_permMat_unitary_right {n : ℕ} (f g : Fin n → Fin n)
     alqPermMat f * (alqPermMat f)ᴴ = 1 := by
   ext i j
   rw [Matrix.mul_apply, Finset.sum_eq_single (g i)]
-  · have hSelf : i = i := rfl
-    simp only [Matrix.conjTranspose_apply, alqPermMat, Matrix.of_apply, hR i, hSelf, ↓reduceIte,
+  · simp only [Matrix.conjTranspose_apply, alqPermMat, Matrix.of_apply, hR i, ↓reduceIte,
       one_mul, Matrix.one_apply]
     by_cases hij : i = j
     · subst hij
-      simp only [hSelf, ↓reduceIte, star_one]
+      simp only [↓reduceIte, star_one]
     · have hji : j ≠ i := Ne.symm hij
       simp only [hij, hji, ↓reduceIte, star_zero]
   · intro k _ hk
@@ -251,8 +292,7 @@ private theorem alq_permMat_mulVec {n : ℕ} (f g : Fin n → Fin n)
     ((alqPermMat f).mulVec v) i = v (g i) := by
   simp only [Matrix.mulVec, dotProduct]
   rw [Finset.sum_eq_single (g i)]
-  · have hSelf : i = i := rfl
-    simp only [alqPermMat, Matrix.of_apply, hR i, hSelf, ↓reduceIte, one_mul]
+  · simp only [alqPermMat, Matrix.of_apply, hR i, ↓reduceIte, one_mul]
   · intro k _ hk
     have hne : i ≠ f k := fun h => hk (by have h' := congrArg g h; rw [hL] at h'; exact h'.symm)
     simp only [alqPermMat, Matrix.of_apply, hne, ↓reduceIte, zero_mul]
@@ -279,10 +319,12 @@ private theorem alq_binary_err_lt (p : ℝ) (hp0 : 0 < p) (hpHalf : p < 1 / 2) :
     2. Exact 1-beat preservation (`e = 0`) and exact single-qubit `X_0, X_1, X_2` error correction
        (`e = 1, 2, 3`) of EVERY logical superposition `a |000> + b |111>` (`a, b : ℂ`) with ancilla
        initialized at `|00>`, exporting error entropy solely into the factorized ancilla syndrome
-       `|s(e)>` with zero measurement and zero classical feedback.
-    3. Exact 1-beat logical error polynomial `p_L(p) = 3 p^2 - 2 p^3 = 3 p^2 (1 - p) + p^3`:
-       strictly suppresses error `0 < p_L(p) < p` for all `0 < p < 1/2`, fixes `p = 1/2`, and
-       fails above threshold (`p < p_L(p)` for `1/2 < p < 1`). -/
+       `|s(e)>` with zero measurement and zero classical feedback, plus exact codespace projection
+       on all 8 input error patterns `e : Fin 8`.
+    3. Exact 1-beat logical error polynomial derived by summing directly over all `e : Fin 8`
+       through `alqAutoPerm`: `alqBinaryLogicalErrFromPerm p = 3 p^2 - 2 p^3 = 3 p^2 (1 - p) + p^3`,
+       strictly suppressing error `0 < p_L(p) < p` for all `0 < p < 1/2`, fixing `p = 1/2`, and
+       failing above threshold (`p < p_L(p)` for `1/2 < p < 1`). -/
 theorem thm_alq_measurement_free_stinespring_qec_unitary :
     (alqAutoUnitaryᴴ * alqAutoUnitary = 1 ∧
       alqAutoUnitary * alqAutoUnitaryᴴ = 1 ∧
@@ -290,9 +332,13 @@ theorem thm_alq_measurement_free_stinespring_qec_unitary :
       ∀ v : Fin 32 → ℂ,
         ∑ i : Fin 32, Complex.normSq ((alqAutoUnitary.mulVec v) i) =
           ∑ i : Fin 32, Complex.normSq (v i)) ∧
-    (∀ (e : Fin 4) (a b : ℂ),
-      alqAutoUnitary.mulVec (alqErrorInputState e a b) = alqRecoveredState e a b) ∧
-    ((∀ p : ℝ, alqBinaryLogicalErr p = 3 * p ^ 2 * (1 - p) + p ^ 3) ∧
+    ((∀ (e : Fin 4) (a b : ℂ),
+        alqAutoUnitary.mulVec (alqErrorInputState e a b) = alqRecoveredState e a b) ∧
+      (∀ e : Fin 8,
+        let (b0', b1', b2', _, _) := alqDecode5 (alqAutoPerm (alqDataErrorInput e))
+        b0' = b1' ∧ b1' = b2')) ∧
+    ((∀ p : ℝ, alqBinaryLogicalErrFromPerm p = alqBinaryLogicalErr p) ∧
+      (∀ p : ℝ, alqBinaryLogicalErr p = 3 * p ^ 2 * (1 - p) + p ^ 3) ∧
       (∀ p : ℝ, alqBinaryLogicalErr p - p = -p * (1 - p) * (1 - 2 * p)) ∧
       (∀ p : ℝ, 0 < p → p < 1 / 2 → 0 < alqBinaryLogicalErr p ∧ alqBinaryLogicalErr p < p) ∧
       alqBinaryLogicalErr (1 / 2) = 1 / 2 ∧
@@ -304,7 +350,8 @@ theorem thm_alq_measurement_free_stinespring_qec_unitary :
   have hMem : alqAutoUnitary ∈ Matrix.unitaryGroup (Fin 32) ℂ :=
     Vibe.Base.MathlibBridges.mem_unitaryGroup_of_conjTranspose_mul alqAutoUnitary hUL
   refine ⟨⟨hUL, hUR, hMem, fun v =>
-      Vibe.Base.MathlibBridges.unitaryGroup_normSq_preserved ⟨alqAutoUnitary, hMem⟩ v⟩, ?_, ?_⟩
+      Vibe.Base.MathlibBridges.unitaryGroup_normSq_preserved ⟨alqAutoUnitary, hMem⟩ v⟩,
+    ⟨?_, alq_auto_perm_projects_codespace⟩, ?_⟩
   · intro e a b
     funext i
     rw [alqAutoUnitary, alq_permMat_mulVec alqAutoPerm alqAutoPermInv
@@ -326,16 +373,9 @@ theorem thm_alq_measurement_free_stinespring_qec_unitary :
       · intro h
         rw [h, ← alq_auto_perm_rec1 e, alq_auto_perm_left_inv]
     unfold alqErrorInputState alqRecoveredState
-    by_cases h0 : i = alqRecOutput0 e
-    · have h0' : alqAutoPermInv i = alqErrorInput0 e := hIff0.mpr h0
-      simp only [h0, h0', ↓reduceIte]
-    · have h0' : alqAutoPermInv i ≠ alqErrorInput0 e := fun h => h0 (hIff0.mp h)
-      by_cases h1 : i = alqRecOutput1 e
-      · have h1' : alqAutoPermInv i = alqErrorInput1 e := hIff1.mpr h1
-        simp only [h0, h0', h1, h1', ↓reduceIte]
-      · have h1' : alqAutoPermInv i ≠ alqErrorInput1 e := fun h => h1 (hIff1.mp h)
-        simp only [h0, h0', h1, h1', ↓reduceIte]
-  · refine ⟨fun p => by unfold alqBinaryLogicalErr; ring,
+    simp only [hIff0, hIff1]
+  · refine ⟨alq_binary_err_from_perm,
+      fun p => by unfold alqBinaryLogicalErr; ring,
       fun p => by unfold alqBinaryLogicalErr; ring,
       fun p hp0 hpHalf => alq_binary_err_lt p hp0 hpHalf,
       by unfold alqBinaryLogicalErr; norm_num, ?_⟩
@@ -537,8 +577,9 @@ def alqToom2DStep (cfg : ℤ × ℤ → Bool) (p : ℤ × ℤ) : Bool :=
 
 /-- Strictly local, translation-invariant, `0 <-> 1` symmetric 3D `{4,3,4}` horospheric Toom
     simplex step reading the three positive-axis nearest neighbors `e_x, e_y, e_z`. -/
-def alqToom3DStep (cfg : ℤ × ℤ × ℤ → Bool) : ℤ × ℤ × ℤ → Bool
-  | (x, y, z) => alqMaj3Bool (cfg (x + 1, y, z)) (cfg (x, y + 1, z)) (cfg (x, y, z + 1))
+def alqToom3DStep (cfg : ℤ × ℤ × ℤ → Bool) (p : ℤ × ℤ × ℤ) : Bool :=
+  alqMaj3Bool (cfg (p.1 + 1, p.2.1, p.2.2)) (cfg (p.1, p.2.1 + 1, p.2.2))
+    (cfg (p.1, p.2.1, p.2.2 + 1))
 
 /-- 2D right-triangle error-support invariant `{ (x, y) | a <= x /\ b <= y /\ x + y <= c }`. -/
 def alqInTri2D (a b c : ℤ) (cfg : ℤ × ℤ → Bool) : Prop :=
@@ -553,27 +594,25 @@ def alqBoolNat (b : Bool) : ℕ :=
   if b then 1 else 0
 
 /-- Symmetric 2D 5-neighbor (von Neumann) majority step (negative control). -/
-def alqSymMaj2DStep (cfg : ℤ × ℤ → Bool) : ℤ × ℤ → Bool
-  | (x, y) =>
-    decide (3 ≤ alqBoolNat (cfg (x, y)) + alqBoolNat (cfg (x + 1, y)) +
-      alqBoolNat (cfg (x - 1, y)) + alqBoolNat (cfg (x, y + 1)) +
-      alqBoolNat (cfg (x, y - 1)))
+def alqSymMaj2DStep (cfg : ℤ × ℤ → Bool) (p : ℤ × ℤ) : Bool :=
+  decide (3 ≤ alqBoolNat (cfg (p.1, p.2)) + alqBoolNat (cfg (p.1 + 1, p.2)) +
+    alqBoolNat (cfg (p.1 - 1, p.2)) + alqBoolNat (cfg (p.1, p.2 + 1)) +
+    alqBoolNat (cfg (p.1, p.2 - 1)))
 
 /-- Symmetric 3D 7-neighbor `{4,3,4}` majority step (negative control). -/
-def alqSymMaj3DStep (cfg : ℤ × ℤ × ℤ → Bool) : ℤ × ℤ × ℤ → Bool
-  | (x, y, z) =>
-    decide (4 ≤ alqBoolNat (cfg (x, y, z)) +
-      alqBoolNat (cfg (x + 1, y, z)) + alqBoolNat (cfg (x - 1, y, z)) +
-      alqBoolNat (cfg (x, y + 1, z)) + alqBoolNat (cfg (x, y - 1, z)) +
-      alqBoolNat (cfg (x, y, z + 1)) + alqBoolNat (cfg (x, y, z - 1)))
+def alqSymMaj3DStep (cfg : ℤ × ℤ × ℤ → Bool) (p : ℤ × ℤ × ℤ) : Bool :=
+  decide (4 ≤ alqBoolNat (cfg (p.1, p.2.1, p.2.2)) +
+    alqBoolNat (cfg (p.1 + 1, p.2.1, p.2.2)) + alqBoolNat (cfg (p.1 - 1, p.2.1, p.2.2)) +
+    alqBoolNat (cfg (p.1, p.2.1 + 1, p.2.2)) + alqBoolNat (cfg (p.1, p.2.1 - 1, p.2.2)) +
+    alqBoolNat (cfg (p.1, p.2.1, p.2.2 + 1)) + alqBoolNat (cfg (p.1, p.2.1, p.2.2 - 1)))
 
 /-- 2D `2 x 2` square error block `{0, 1} x {0, 1}`. -/
-def alqSquare2x2 : ℤ × ℤ → Bool
-  | (x, y) => decide (0 ≤ x ∧ x ≤ 1 ∧ 0 ≤ y ∧ y ≤ 1)
+def alqSquare2x2 (p : ℤ × ℤ) : Bool :=
+  decide (0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 1)
 
 /-- 3D `2 x 2 x 2` cubic error block `{0, 1}^3`. -/
-def alqCube2x2x2 : ℤ × ℤ × ℤ → Bool
-  | (x, y, z) => decide (0 ≤ x ∧ x ≤ 1 ∧ 0 ≤ y ∧ y ≤ 1 ∧ 0 ≤ z ∧ z ≤ 1)
+def alqCube2x2x2 (p : ℤ × ℤ × ℤ) : Bool :=
+  decide (0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2.1 ∧ p.2.1 ≤ 1 ∧ 0 ≤ p.2.2 ∧ p.2.2 ≤ 1)
 
 private theorem alq_maj3_true_cases (a b c : Bool) (h : alqMaj3Bool a b c = true) :
     (a = true ∧ b = true) ∨ (a = true ∧ c = true) ∨ (b = true ∧ c = true) := by
@@ -657,7 +696,7 @@ private theorem alq_symMaj2d_fixes_square : alqSymMaj2DStep alqSquare2x2 = alqSq
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> decide
   · have hOut : alqSquare2x2 (x, y) = false := alq_sq2_false hIn
     rw [hOut]
-    unfold alqSymMaj2DStep
+    dsimp only [alqSymMaj2DStep]
     have hCases : x ≤ -1 ∨ 2 ≤ x ∨ y ≤ -1 ∨ 2 ≤ y := by omega
     rcases hCases with hxL | hxR | hyL | hyR
     · have f0 : alqSquare2x2 (x, y) = false := alq_sq2_false (by omega)
@@ -704,7 +743,7 @@ private theorem alq_symMaj3d_fixes_cube : alqSymMaj3DStep alqCube2x2x2 = alqCube
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> rcases hz with rfl | rfl <;> decide
   · have hOut : alqCube2x2x2 (x, y, z) = false := alq_cube2_false hIn
     rw [hOut]
-    unfold alqSymMaj3DStep
+    dsimp only [alqSymMaj3DStep]
     have hCases : x ≤ -1 ∨ 2 ≤ x ∨ y ≤ -1 ∨ 2 ≤ y ∨ z ≤ -1 ∨ 2 ≤ z := by omega
     rcases hCases with hxL | hxR | hyL | hyR | hzL | hzR
     · have f0 : alqCube2x2x2 (x, y, z) = false := alq_cube2_false (by omega)
@@ -820,7 +859,7 @@ theorem thm_alq_toom_nec_droplet_shrinking_vs_majority_trap :
   refine ⟨⟨alq_toom2d_step_shrink, h2DErad⟩, ⟨?_, h3DErad⟩, ⟨?_, ?_, ?_, ?_⟩⟩
   · intro cfg p
     rcases p with ⟨x, y, z⟩
-    unfold alqToom3DStep alqMaj3Bool
+    dsimp only [alqToom3DStep, alqMaj3Bool]
     cases cfg (x + 1, y, z) <;> cases cfg (x, y + 1, z) <;>
       cases cfg (x, y, z + 1) <;> rfl
   · intro t
@@ -830,7 +869,7 @@ theorem thm_alq_toom_nec_droplet_shrinking_vs_majority_trap :
     decide
   · refine h2DErad 0 0 2 2 alqSquare2x2 (by omega) ?_
     intro x y hTrue
-    unfold alqSquare2x2 at hTrue
+    dsimp only [alqSquare2x2] at hTrue
     have hDec := of_decide_eq_true hTrue
     omega
   · intro t
@@ -840,7 +879,7 @@ theorem thm_alq_toom_nec_droplet_shrinking_vs_majority_trap :
     decide
   · refine h3DErad 0 0 0 3 3 alqCube2x2x2 (by omega) ?_
     intro x y z hTrue
-    unfold alqCube2x2x2 at hTrue
+    dsimp only [alqCube2x2x2] at hTrue
     have hDec := of_decide_eq_true hTrue
     omega
 
@@ -860,6 +899,49 @@ noncomputable def alqSteadyDefect (r γ : ℝ) : ℝ :=
 /-- Autonomous experiential boundary margin `M(e) = B_0 - E_0 - C_leak * e`. -/
 def alqAutoMargin (B₀ E₀ C_leak e : ℝ) : ℝ :=
   B₀ - E₀ - C_leak * e
+
+/-- Exact finite-`n = 3` logical bit-flip channel fidelity `F_L(t; q) = (1 + (1 - 2 q)^t) / 2`
+    after `t` beats with effective per-beat logical flip probability `q`. -/
+noncomputable def alqLogicalFidelity (q : ℝ) (t : ℕ) : ℝ :=
+  (1 + (1 - 2 * q) ^ t) / 2
+
+private theorem alq_abs_pow (x : ℝ) : ∀ t : ℕ, |x ^ t| = |x| ^ t
+  | 0 => by rw [pow_zero, pow_zero, abs_one]
+  | t + 1 => by rw [pow_succ, pow_succ, abs_mul, alq_abs_pow x t]
+
+private theorem alq_pow_vanish {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a < 1) (eps : ℝ) (hEps : 0 < eps) :
+    ∃ T : ℕ, ∀ t : ℕ, T ≤ t → a ^ t < eps := by
+  by_cases haZero : a = 0
+  · subst haZero
+    refine ⟨1, fun t ht => ?_⟩
+    rw [zero_pow (by omega)]
+    exact hEps
+  · have haPos : 0 < a := lt_of_le_of_ne ha0 (Ne.symm haZero)
+    have h1ma : 0 < 1 - a := by linarith
+    let x : ℝ := (1 - a) / a
+    have hxPos : 0 < x := div_pos h1ma haPos
+    have h1px : 1 + x = 1 / a := by
+      dsimp only [x]
+      field_simp [ne_of_gt haPos]
+      ring
+    obtain ⟨T, hT⟩ := exists_nat_gt (1 / (x * eps))
+    refine ⟨T, fun t ht => ?_⟩
+    have hBern := Vibe.Base.LA.bernoulli_add_real x (by linarith) t
+    rw [h1px, one_div_pow] at hBern
+    have hPowPos : 0 < a ^ t := pow_pos haPos t
+    have hProdLe1 : (1 + (t : ℝ) * x) * a ^ t ≤ 1 := by
+      have hMul := mul_le_mul_of_nonneg_right hBern (le_of_lt hPowPos)
+      rwa [one_div, inv_mul_cancel₀ (ne_of_gt hPowPos)] at hMul
+    have hTle : (T : ℝ) ≤ (t : ℝ) := Nat.cast_le.mpr ht
+    have h1Lt : 1 < (T : ℝ) * (x * eps) := (div_lt_iff₀ (mul_pos hxPos hEps)).mp hT
+    have hTx : (T : ℝ) * (x * eps) ≤ (t : ℝ) * (x * eps) :=
+      mul_le_mul_of_nonneg_right hTle (le_of_lt (mul_pos hxPos hEps))
+    have hExp : (1 + (t : ℝ) * x) * eps = eps + (t : ℝ) * (x * eps) := by ring
+    have hBig : 1 < (1 + (t : ℝ) * x) * eps := by linarith
+    have hApos : 0 < 1 + (t : ℝ) * x := by
+      have htx : 0 ≤ (t : ℝ) * x := mul_nonneg (Nat.cast_nonneg t) (le_of_lt hxPos)
+      linarith
+    exact lt_of_mul_lt_mul_left (lt_of_le_of_lt hProdLe1 hBig) (le_of_lt hApos)
 
 private theorem alq_bath_step_contract (r γ e : ℝ) (hSum : r + γ ≠ 0) :
     ((1 - γ) * e + r * (1 - e)) - alqSteadyDefect r γ =
@@ -888,45 +970,176 @@ private theorem alq_bath_uncooled_form (p e₀ : ℝ) :
       rw [ih, pow_succ]
       ring
 
+private theorem alq_bath_gamma1_unit {r e₀ : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    (he0 : 0 ≤ e₀) (he1 : e₀ ≤ 1) :
+    ∀ t : ℕ, 0 ≤ alqBathDefectTraj r 1 e₀ t ∧ alqBathDefectTraj r 1 e₀ t ≤ 1
+  | 0 => ⟨he0, he1⟩
+  | t + 1 => by
+      have ⟨ih0, ih1⟩ := alq_bath_gamma1_unit hr0 hr1 he0 he1 t
+      have hStep : alqBathDefectTraj r 1 e₀ (t + 1) =
+          r * (1 - alqBathDefectTraj r 1 e₀ t) := by
+        change (1 - 1) * alqBathDefectTraj r 1 e₀ t + r * (1 - alqBathDefectTraj r 1 e₀ t) =
+          r * (1 - alqBathDefectTraj r 1 e₀ t)
+        ring
+      rw [hStep]
+      exact ⟨mul_nonneg (le_of_lt hr0) (by linarith), by nlinarith⟩
+
+private theorem alq_log_le_sub_one {x : ℝ} (hx : 0 < x) : Real.log x ≤ x - 1 := by
+  have h := Real.add_one_le_exp (Real.log x)
+  rw [Real.exp_log hx] at h
+  linarith
+
+private theorem alq_log_lt_log {x y : ℝ} (hx : 0 < x) (hxy : x < y) :
+    Real.log x < Real.log y := by
+  have hy : 0 < y := lt_trans hx hxy
+  rw [← Real.exp_lt_exp, Real.exp_log hx, Real.exp_log hy]
+  exact hxy
+
+private theorem alq_log_one_sub_bounds {x : ℝ} (_hx0 : 0 < x) (hx1 : x < 1) :
+    -x / (1 - x) ≤ Real.log (1 - x) ∧ Real.log (1 - x) ≤ -x := by
+  have h1mx : 0 < 1 - x := by linarith
+  have hUp : Real.log (1 - x) ≤ -x := by
+    have h := alq_log_le_sub_one h1mx
+    linarith
+  have hInvPos : 0 < (1 - x)⁻¹ := inv_pos.mpr h1mx
+  have hInvLog : Real.log (1 - x)⁻¹ ≤ (1 - x)⁻¹ - 1 := alq_log_le_sub_one hInvPos
+  rw [Real.log_inv] at hInvLog
+  have hId : (1 - x)⁻¹ - 1 = x / (1 - x) := by
+    field_simp [ne_of_gt h1mx]
+    ring
+  rw [hId] at hInvLog
+  have hLo : -x / (1 - x) ≤ Real.log (1 - x) := by
+    have hNeg : -x / (1 - x) = -(x / (1 - x)) := by ring
+    linarith
+  exact ⟨hLo, hUp⟩
+
+private theorem alq_log_lifetime_ratio_lower {p : ℝ} (hp0 : 0 < p) (hpHalf : p < 1 / 2) :
+    1 < Real.log (1 - 2 * p) / Real.log (1 - 2 * alqBinaryLogicalErr p) ∧
+    (1 - 2 * alqBinaryLogicalErr p) / (p * (3 - 2 * p)) ≤
+      Real.log (1 - 2 * p) / Real.log (1 - 2 * alqBinaryLogicalErr p) := by
+  have ⟨hpLPos, hpLLt⟩ := alq_binary_err_lt p hp0 hpHalf
+  set pL := alqBinaryLogicalErr p
+  have h1m2p : 0 < 1 - 2 * p := by linarith
+  have h1m2pL : 0 < 1 - 2 * pL := by linarith
+  have h1m2pLt : 1 - 2 * p < 1 - 2 * pL := by linarith
+  have hLogLt : Real.log (1 - 2 * p) < Real.log (1 - 2 * pL) := alq_log_lt_log h1m2p h1m2pLt
+  have hLogPLNeg : Real.log (1 - 2 * pL) < 0 := Real.log_neg h1m2pL (by linarith)
+  have hFlip : Real.log (1 - 2 * p) / Real.log (1 - 2 * pL) =
+      (-Real.log (1 - 2 * p)) / (-Real.log (1 - 2 * pL)) := by
+    field_simp [ne_of_lt hLogPLNeg]
+  rw [hFlip]
+  have hDenLog : 0 < -Real.log (1 - 2 * pL) := by linarith
+  have hGt1 : 1 < (-Real.log (1 - 2 * p)) / (-Real.log (1 - 2 * pL)) := by
+    rw [lt_div_iff₀ hDenLog]
+    linarith
+  have hBndP := alq_log_one_sub_bounds (x := 2 * p) (by linarith) (by linarith)
+  have hBndPL := alq_log_one_sub_bounds (x := 2 * pL) (by linarith) (by linarith)
+  have hDenP : 0 < p * (3 - 2 * p) := mul_pos hp0 (by linarith)
+  have hLower : (1 - 2 * pL) / (p * (3 - 2 * p)) ≤
+      (-Real.log (1 - 2 * p)) / (-Real.log (1 - 2 * pL)) := by
+    rw [div_le_div_iff₀ hDenP hDenLog]
+    have hPLFactor : 2 * pL = 2 * p * (p * (3 - 2 * p)) := by
+      dsimp only [pL]
+      unfold alqBinaryLogicalErr
+      ring
+    have hNegPLLe : -Real.log (1 - 2 * pL) ≤ 2 * pL / (1 - 2 * pL) := by
+      have hNegEq : -(2 * pL) / (1 - 2 * pL) = -(2 * pL / (1 - 2 * pL)) := by ring
+      linarith [hBndPL.1]
+    have hLhs : (1 - 2 * pL) * (-Real.log (1 - 2 * pL)) ≤ 2 * pL := by
+      have hMul := mul_le_mul_of_nonneg_left hNegPLLe (le_of_lt h1m2pL)
+      have hCancel : (1 - 2 * pL) * (2 * pL / (1 - 2 * pL)) = 2 * pL := by
+        field_simp [ne_of_gt h1m2pL]
+      linarith
+    have hRhs : 2 * p * (p * (3 - 2 * p)) ≤ (-Real.log (1 - 2 * p)) * (p * (3 - 2 * p)) :=
+      mul_le_mul_of_nonneg_right (by linarith [hBndP.2]) (le_of_lt hDenP)
+    linarith
+  exact ⟨hGt1, hLower⟩
+
 /-- Headline Theorem 4 (Live-Bath Autonomous Boundary Margin Phase Transition & Petz Bridge):
-    1. Exact sub-threshold steady-state contraction: for every `0 < p < 1/2` and `0 < gamma`, the
-       autonomous QEC steady-state defect `e*(p_L(p), gamma)` is strictly below the unencoded cooled
-       steady state `e*(p, gamma)`, and for 1-beat fresh-ancilla cooling (`gamma = 1`) strictly
-       satisfies `e*(p_L(p), 1) < p_L(p) < p`.
-    2. All-time positive autonomous margin survival below threshold: whenever `0 < p < 1/2`,
-       `0 < gamma`, `p_L(p) + gamma <= 1`, `0 < B_0 - E_0`, `0 < C_leak`, `e_0 <= e*(p_L(p), gamma)`,
-       and `p_L(p) < gamma (B_0 - E_0) / (C_leak + (B_0 - E_0))`, the trajectory contracts
-       geometrically onto `e*` and holds `M(t) >= M_* > 0` for ALL `t : ℕ`.
-    3. Uncooled open-bath collapse (`gamma = 0`): for `0 < p < 1`, `0 <= e_0 <= 1`, and
-       `0 < B_0 - E_0 < C_leak`, `e_t = 1 - (1 - p)^t (1 - e_0)` and there exists finite `T : ℕ`
-       such that `M(t) <= 0` for every `t >= T`.
+    Separates physical syndrome-defect cooling (`0 < gamma <= 1`, including exact 1-beat
+    fresh-ancilla reset `gamma = 1`) from exact finite-`n = 3` logical channel decay (`F_L -> 1/2`,
+    matching Rust Part 1) and links directly to `Vibe.ExperientialUnityBoundary`:
+    1. Physical syndrome-defect cooling (`0 < r < 1`, `0 < gamma <= 1`, INCLUDING `gamma = 1`):
+       - Sub-threshold steady-state contraction `e*(p_L(p), gamma) < e*(p, gamma)` and
+         `e*(p_L(p), 1) < p_L(p) < p`.
+       - Contraction `|1 - r - gamma| < 1`, closed form `|e_t - e*| = |1 - r - gamma|^t |e_0 - e*|`,
+         and asymptotic convergence `|e_t - e*| < eps` for ALL `0 < r < 1` and `0 < gamma <= 1`.
+       - Overdamped monotone survival (`r + gamma <= 1`): `M(t) >= M_* > 0` for all `t : ℕ`.
+       - Exact 1-beat fresh-ancilla reset (`gamma = 1`, where `1 - r - 1 = -r`):
+         `e_{t+1} = r (1 - e_t)`, `0 <= e_t <= r` for all `t >= 1`, and strictly positive
+         autonomous margin `0 < B_0 - E_0 - C_leak * r <= M(t)` for all `t >= 1` whenever
+         `C_leak * r < B_0 - E_0`.
+    2. Uncooled open-bath saturation collapse (`gamma = 0`): `e_t = 1 - (1 - p)^t (1 - e_0)` and
+       finite-time collapse `M(t) <= 0` for all `t >= T`.
+    3. Exact finite-`n = 3` logical channel decay & diverging survival-time gain (matching Rust Part 1):
+       - Exact recurrence `F_L(t + 1; q) = (1 - q) F_L(t; q) + q (1 - F_L(t; q))` with honest
+         monotone decay `F_L(t; q) -> 1/2` for every `0 < q < 1/2`.
+       - Strict finite-time dominance `F_L(t; p) < F_L(t; p_L(p))` for every `t >= 1` and
+         `0 < p < 1/2`.
+       - Survival half-life ratio `1 < log(1 - 2 p) / log(1 - 2 p_L(p))` with exact lower bound
+         `(1 - 2 p_L(p)) / (p (3 - 2 p)) <= log(1 - 2 p) / log(1 - 2 p_L(p))` diverging above
+         every `M_gain : ℝ` as `p -> 0+`.
     4. Direct bridge to `Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound`:
-       every autonomous cut `I ∪ B` inside `V = I ∪ B ∪ E` obeys `I(I : E | B) < I(I : B)`, and
-       every root Uhlmann fidelity `F in [0, 1]` obeying `exp(-E_ext / 2) <= F` (in nats) obeys
-       `1 - F <= 1 - exp(-E_ext / 2) <= E_ext / 2` with exact recovery `F = 1` at `E_ext = 0`. -/
+       autonomous Markov-blanket tightening `I(I : E | B) < I(I : B)` and rotated Petz fidelity
+       bound coupled directly to `E_ext <= E_0 + C_leak * e < B_0`. -/
 theorem thm_alq_live_bath_autonomous_margin_phase_transition :
-    (∀ p γ : ℝ, 0 < p → p < 1 / 2 → 0 < γ →
-      alqSteadyDefect (alqBinaryLogicalErr p) γ < alqSteadyDefect p γ ∧
-      alqSteadyDefect (alqBinaryLogicalErr p) 1 < alqBinaryLogicalErr p ∧
-      alqSteadyDefect (alqBinaryLogicalErr p) 1 < p) ∧
-    (∀ (p γ e₀ B₀ E₀ C_leak : ℝ),
-      0 < p → p < 1 / 2 → 0 < γ → alqBinaryLogicalErr p + γ ≤ 1 →
-      0 < B₀ - E₀ → 0 < C_leak →
-      e₀ ≤ alqSteadyDefect (alqBinaryLogicalErr p) γ →
-      alqBinaryLogicalErr p < γ * (B₀ - E₀) / (C_leak + (B₀ - E₀)) →
-      let r := alqBinaryLogicalErr p
-      let Mstar := alqAutoMargin B₀ E₀ C_leak (alqSteadyDefect r γ)
-      0 < Mstar ∧
-      ∀ t : ℕ,
-        alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ =
-          (1 - r - γ) ^ t * (e₀ - alqSteadyDefect r γ) ∧
-        Mstar ≤ alqAutoMargin B₀ E₀ C_leak (alqBathDefectTraj r γ e₀ t)) ∧
+    ((∀ p γ : ℝ, 0 < p → p < 1 / 2 → 0 < γ →
+        alqSteadyDefect (alqBinaryLogicalErr p) γ < alqSteadyDefect p γ ∧
+        alqSteadyDefect (alqBinaryLogicalErr p) 1 < alqBinaryLogicalErr p ∧
+        alqSteadyDefect (alqBinaryLogicalErr p) 1 < p) ∧
+      (∀ (r γ e₀ : ℝ), 0 < r → r < 1 → 0 < γ → γ ≤ 1 →
+        |1 - r - γ| < 1 ∧
+        (∀ t : ℕ,
+          alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ =
+            (1 - r - γ) ^ t * (e₀ - alqSteadyDefect r γ) ∧
+          |alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ| =
+            |1 - r - γ| ^ t * |e₀ - alqSteadyDefect r γ|) ∧
+        (∀ eps : ℝ, 0 < eps → ∃ T : ℕ, ∀ t : ℕ, T ≤ t →
+          |alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ| < eps)) ∧
+      (∀ (p γ e₀ B₀ E₀ C_leak : ℝ),
+        0 < p → p < 1 / 2 → 0 < γ → alqBinaryLogicalErr p + γ ≤ 1 →
+        0 < B₀ - E₀ → 0 < C_leak →
+        e₀ ≤ alqSteadyDefect (alqBinaryLogicalErr p) γ →
+        alqBinaryLogicalErr p < γ * (B₀ - E₀) / (C_leak + (B₀ - E₀)) →
+        let r := alqBinaryLogicalErr p
+        let Mstar := alqAutoMargin B₀ E₀ C_leak (alqSteadyDefect r γ)
+        0 < Mstar ∧
+        ∀ t : ℕ, Mstar ≤ alqAutoMargin B₀ E₀ C_leak (alqBathDefectTraj r γ e₀ t)) ∧
+      (∀ (r e₀ B₀ E₀ C_leak : ℝ),
+        0 < r → r < 1 → 0 ≤ e₀ → e₀ ≤ 1 →
+        (∀ t : ℕ, alqBathDefectTraj r 1 e₀ (t + 1) = r * (1 - alqBathDefectTraj r 1 e₀ t)) ∧
+        (∀ t : ℕ, 1 ≤ t → 0 ≤ alqBathDefectTraj r 1 e₀ t ∧ alqBathDefectTraj r 1 e₀ t ≤ r) ∧
+        (0 < B₀ - E₀ → 0 < C_leak → C_leak * r < B₀ - E₀ →
+          ∀ t : ℕ, 1 ≤ t →
+            0 < B₀ - E₀ - C_leak * r ∧
+            B₀ - E₀ - C_leak * r ≤ alqAutoMargin B₀ E₀ C_leak (alqBathDefectTraj r 1 e₀ t)))) ∧
     (∀ (p e₀ B₀ E₀ C_leak : ℝ),
       0 < p → p < 1 → 0 ≤ e₀ → e₀ ≤ 1 →
       0 < B₀ - E₀ → B₀ - E₀ < C_leak →
       (∀ t : ℕ, alqBathDefectTraj p 0 e₀ t = 1 - (1 - p) ^ t * (1 - e₀)) ∧
       ∃ T : ℕ, ∀ t : ℕ, T ≤ t →
         alqAutoMargin B₀ E₀ C_leak (alqBathDefectTraj p 0 e₀ t) ≤ 0) ∧
+    ((∀ (q : ℝ) (t : ℕ),
+        alqLogicalFidelity q 0 = 1 ∧
+        alqLogicalFidelity q (t + 1) =
+          (1 - q) * alqLogicalFidelity q t + q * (1 - alqLogicalFidelity q t)) ∧
+      (∀ q : ℝ, 0 < q → q < 1 / 2 →
+        (∀ t : ℕ, 1 / 2 < alqLogicalFidelity q (t + 1) ∧
+          alqLogicalFidelity q (t + 1) < alqLogicalFidelity q t) ∧
+        (∀ eps : ℝ, 0 < eps → ∃ T : ℕ, ∀ t : ℕ, T ≤ t →
+          alqLogicalFidelity q t - 1 / 2 < eps)) ∧
+      (∀ p : ℝ, 0 < p → p < 1 / 2 →
+        let pL := alqBinaryLogicalErr p
+        (∀ t : ℕ, 1 ≤ t →
+          (1 - 2 * p) ^ t < (1 - 2 * pL) ^ t ∧
+          alqLogicalFidelity p t < alqLogicalFidelity pL t) ∧
+        (∀ δ : ℝ, 0 < δ → δ < 1 / 2 → ∀ t : ℕ, 1 ≤ t →
+          1 - δ ≤ alqLogicalFidelity p t → 1 - δ < alqLogicalFidelity pL t) ∧
+        1 < Real.log (1 - 2 * p) / Real.log (1 - 2 * pL) ∧
+        (1 - 2 * pL) / (p * (3 - 2 * p)) ≤ Real.log (1 - 2 * p) / Real.log (1 - 2 * pL)) ∧
+      (∀ M_gain : ℝ, ∃ p₀ : ℝ, 0 < p₀ ∧ p₀ < 1 / 2 ∧
+        ∀ p : ℝ, 0 < p → p < p₀ →
+          M_gain < Real.log (1 - 2 * p) / Real.log (1 - 2 * alqBinaryLogicalErr p))) ∧
     ((∀ {α : Type*} [DecidableEq α] (S : Finset α → ℝ),
         Vibe.ExperientialUnityBoundary.HasSSA S → S ∅ = 0 →
         ∀ V I B E : Finset α,
@@ -938,8 +1151,14 @@ theorem thm_alq_live_bath_autonomous_margin_phase_transition :
       (∀ E_ext F : ℝ,
         0 ≤ E_ext → 0 ≤ F → F ≤ 1 → Real.exp (-E_ext / 2) ≤ F →
         0 ≤ 1 - F ∧ 1 - F ≤ 1 - Real.exp (-E_ext / 2) ∧
-        1 - Real.exp (-E_ext / 2) ≤ E_ext / 2 ∧ (E_ext = 0 → F = 1))) := by
-  refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩⟩
+        1 - Real.exp (-E_ext / 2) ≤ E_ext / 2 ∧ (E_ext = 0 → F = 1)) ∧
+      (∀ (B₀ E₀ C_leak e E_ext F : ℝ),
+        0 ≤ E_ext → E_ext ≤ E₀ + C_leak * e → 0 ≤ F → F ≤ 1 →
+        Real.exp (-E_ext / 2) ≤ F → 0 < alqAutoMargin B₀ E₀ C_leak e →
+        E_ext < B₀ ∧
+        1 - F ≤ 1 - Real.exp (-(E₀ + C_leak * e) / 2) ∧
+        1 - Real.exp (-(E₀ + C_leak * e) / 2) ≤ (E₀ + C_leak * e) / 2)) := by
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
   · intro p γ hp0 hpHalf hγ
     have ⟨hrPos, hrLt⟩ := alq_binary_err_lt p hp0 hpHalf
     set r := alqBinaryLogicalErr p
@@ -958,6 +1177,32 @@ theorem thm_alq_live_bath_autonomous_margin_phase_transition :
       rw [div_lt_iff₀ hDen1]
       nlinarith
     exact ⟨by linarith, hLt1, lt_trans hLt1 hrLt⟩
+  · intro r γ e₀ hr0 hr1 hγ0 hγ1
+    have hSumPos : 0 < r + γ := by linarith
+    have hAbsLt1 : |1 - r - γ| < 1 := abs_lt.mpr ⟨by linarith, by linarith⟩
+    have hTraj : ∀ t : ℕ,
+        alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ =
+          (1 - r - γ) ^ t * (e₀ - alqSteadyDefect r γ) ∧
+        |alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ| =
+          |1 - r - γ| ^ t * |e₀ - alqSteadyDefect r γ| := by
+      intro t
+      have hEq := alq_bath_closed_form r γ e₀ (ne_of_gt hSumPos) t
+      refine ⟨hEq, ?_⟩
+      rw [hEq, abs_mul, alq_abs_pow]
+    refine ⟨hAbsLt1, hTraj, ?_⟩
+    intro eps hEps
+    set d := |e₀ - alqSteadyDefect r γ|
+    have hd0 : 0 ≤ d := abs_nonneg _
+    have hd1 : 0 < d + 1 := by linarith
+    obtain ⟨T, hT⟩ := alq_pow_vanish (abs_nonneg (1 - r - γ)) hAbsLt1 (eps / (d + 1)) (div_pos hEps hd1)
+    refine ⟨T, fun t ht => ?_⟩
+    rw [(hTraj t).2]
+    have hStep1 : |1 - r - γ| ^ t * d ≤ |1 - r - γ| ^ t * (d + 1) :=
+      mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg (abs_nonneg _) t)
+    have hStep2 : |1 - r - γ| ^ t * (d + 1) < (eps / (d + 1)) * (d + 1) :=
+      mul_lt_mul_of_pos_right (hT t ht) hd1
+    have hCancel : (eps / (d + 1)) * (d + 1) = eps := by field_simp [ne_of_gt hd1]
+    linarith
   · intro p γ e₀ B₀ E₀ C_leak hp0 hpHalf hγ hSumLe hΔ0 hCpos he0 hThr
     dsimp only
     have ⟨hrPos, _⟩ := alq_binary_err_lt p hp0 hpHalf
@@ -979,39 +1224,39 @@ theorem thm_alq_live_bath_autonomous_margin_phase_transition :
     have hDiffLe : alqBathDefectTraj r γ e₀ t - alqSteadyDefect r γ ≤ 0 := by
       rw [hEq]
       exact mul_nonpos_of_nonneg_of_nonpos hPow0 (by linarith)
-    refine ⟨hEq, ?_⟩
+    unfold alqAutoMargin
+    nlinarith
+  · intro r e₀ B₀ E₀ C_leak hr0 hr1 he0 he1
+    have hRec : ∀ t : ℕ,
+        alqBathDefectTraj r 1 e₀ (t + 1) = r * (1 - alqBathDefectTraj r 1 e₀ t) := by
+      intro t
+      change (1 - 1) * alqBathDefectTraj r 1 e₀ t + r * (1 - alqBathDefectTraj r 1 e₀ t) =
+        r * (1 - alqBathDefectTraj r 1 e₀ t)
+      ring
+    have hBd : ∀ t : ℕ, 1 ≤ t →
+        0 ≤ alqBathDefectTraj r 1 e₀ t ∧ alqBathDefectTraj r 1 e₀ t ≤ r := by
+      intro t ht
+      cases t with
+      | zero => omega
+      | succ k =>
+          have ⟨hk0, hk1⟩ := alq_bath_gamma1_unit hr0 hr1 he0 he1 k
+          rw [hRec k]
+          exact ⟨mul_nonneg (le_of_lt hr0) (by linarith), by nlinarith⟩
+    refine ⟨hRec, hBd, fun _hΔ0 hCpos hCr t ht => ?_⟩
+    have ⟨_, hLeR⟩ := hBd t ht
+    refine ⟨by linarith, ?_⟩
     unfold alqAutoMargin
     nlinarith
   · intro p e₀ B₀ E₀ C_leak hp0 hp1 he0 _he1 hΔ0 hΔLtC
     refine ⟨alq_bath_uncooled_form p e₀, ?_⟩
     have hCpos : 0 < C_leak := by linarith
-    have h1mpPos : 0 < 1 - p := by linarith
     let eps : ℝ := (C_leak - (B₀ - E₀)) / C_leak
     have hEpsPos : 0 < eps := div_pos (by linarith) hCpos
-    let x : ℝ := p / (1 - p)
-    have hxPos : 0 < x := div_pos hp0 h1mpPos
-    have h1px : 1 + x = 1 / (1 - p) := by
-      dsimp only [x]
-      field_simp [ne_of_gt h1mpPos]
-      ring
-    obtain ⟨T, hT⟩ := exists_nat_gt (1 / (x * eps))
+    obtain ⟨T, hT⟩ := alq_pow_vanish (by linarith : 0 ≤ 1 - p) (by linarith : 1 - p < 1) eps hEpsPos
     refine ⟨T, fun t ht => ?_⟩
     rw [alq_bath_uncooled_form p e₀ t]
-    have hBern := Vibe.Base.LA.bernoulli_add_real x (by linarith) t
-    rw [h1px, one_div_pow] at hBern
-    have hPowPos : 0 < (1 - p) ^ t := pow_pos h1mpPos t
-    have hProdLe1 : (1 + (t : ℝ) * x) * (1 - p) ^ t ≤ 1 := by
-      have hMul := mul_le_mul_of_nonneg_right hBern (le_of_lt hPowPos)
-      rwa [one_div, inv_mul_cancel₀ (ne_of_gt hPowPos)] at hMul
-    have hTle : (T : ℝ) ≤ (t : ℝ) := Nat.cast_le.mpr ht
-    have h1Lt : 1 < (T : ℝ) * (x * eps) := (div_lt_iff₀ (mul_pos hxPos hEpsPos)).mp hT
-    have hTx : (T : ℝ) * (x * eps) ≤ (t : ℝ) * (x * eps) :=
-      mul_le_mul_of_nonneg_right hTle (le_of_lt (mul_pos hxPos hEpsPos))
-    have hBig : 1 ≤ (1 + (t : ℝ) * x) * eps := by linarith
-    have hApos : 0 < 1 + (t : ℝ) * x := by
-      have htx : 0 ≤ (t : ℝ) * x := mul_nonneg (Nat.cast_nonneg t) (le_of_lt hxPos)
-      linarith
-    have hPowLeEps : (1 - p) ^ t ≤ eps := le_of_mul_le_mul_left (le_trans hProdLe1 hBig) hApos
+    have hPowPos : 0 < (1 - p) ^ t := pow_pos (by linarith) t
+    have hPowLeEps : (1 - p) ^ t ≤ eps := le_of_lt (hT t ht)
     have hScale : (1 - p) ^ t * (1 - e₀) ≤ eps := by
       have h1 : (1 - p) ^ t * (1 - e₀) ≤ (1 - p) ^ t * 1 :=
         mul_le_mul_of_nonneg_left (by linarith) (le_of_lt hPowPos)
@@ -1024,14 +1269,98 @@ theorem thm_alq_live_bath_autonomous_margin_phase_transition :
       linarith
     unfold alqAutoMargin
     linarith
-  · exact Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.2.1
+  · intro q t
+    refine ⟨by unfold alqLogicalFidelity; rw [pow_zero]; ring, ?_⟩
+    unfold alqLogicalFidelity
+    rw [pow_succ]
+    ring
+  · intro q hq0 hqHalf
+    have h1m2qPos : 0 < 1 - 2 * q := by linarith
+    have h1m2qLt1 : 1 - 2 * q < 1 := by linarith
+    refine ⟨fun t => ?_, fun eps hEps => ?_⟩
+    · unfold alqLogicalFidelity
+      have hPowPos : 0 < (1 - 2 * q) ^ (t + 1) := pow_pos h1m2qPos (t + 1)
+      have hPowDec : (1 - 2 * q) ^ (t + 1) < (1 - 2 * q) ^ t :=
+        Vibe.Base.LA.pow_lt_pow_of_lt_one_real h1m2qPos h1m2qLt1 (Nat.lt_succ_self t)
+      exact ⟨by linarith, by linarith⟩
+    · obtain ⟨T, hT⟩ := alq_pow_vanish (le_of_lt h1m2qPos) h1m2qLt1 (2 * eps) (by linarith)
+      refine ⟨T, fun t ht => ?_⟩
+      unfold alqLogicalFidelity
+      have hPow := hT t ht
+      linarith
+  · intro p hp0 hpHalf
+    dsimp only
+    have ⟨hpLPos, hpLLt⟩ := alq_binary_err_lt p hp0 hpHalf
+    set pL := alqBinaryLogicalErr p
+    have h1m2pPos : 0 < 1 - 2 * p := by linarith
+    have h1m2pLt : 1 - 2 * p < 1 - 2 * pL := by linarith
+    have hDom : ∀ t : ℕ, 1 ≤ t →
+        (1 - 2 * p) ^ t < (1 - 2 * pL) ^ t ∧ alqLogicalFidelity p t < alqLogicalFidelity pL t := by
+      intro t ht
+      have hPow : (1 - 2 * p) ^ t < (1 - 2 * pL) ^ t :=
+        Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt h1m2pPos) h1m2pLt (by omega)
+      refine ⟨hPow, ?_⟩
+      unfold alqLogicalFidelity
+      linarith
+    have ⟨hRatGt1, hRatLo⟩ := alq_log_lifetime_ratio_lower hp0 hpHalf
+    refine ⟨hDom, fun δ _hδ0 _hδHalf t ht hUnc => lt_of_le_of_lt hUnc (hDom t ht).2, hRatGt1, hRatLo⟩
+  · intro M_gain
+    let p₀ : ℝ := min (1 / 4 : ℝ) (1 / (6 * (|M_gain| + 1)))
+    have hM1Pos : 0 < |M_gain| + 1 := by
+      have hAbs : 0 ≤ |M_gain| := abs_nonneg M_gain
+      linarith
+    have hDenPos : 0 < 6 * (|M_gain| + 1) := by linarith
+    have hp₀Pos : 0 < p₀ := lt_min (by norm_num) (div_pos (by norm_num) hDenPos)
+    have hp₀Half : p₀ < 1 / 2 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
+    refine ⟨p₀, hp₀Pos, hp₀Half, fun p hp0 hpLt => ?_⟩
+    have hpQuarter : p < 1 / 4 := lt_of_lt_of_le hpLt (min_le_left _ _)
+    have hpBound : p < 1 / (6 * (|M_gain| + 1)) := lt_of_lt_of_le hpLt (min_le_right _ _)
+    have hpHalf : p < 1 / 2 := by linarith
+    have hRatLo := (alq_log_lifetime_ratio_lower hp0 hpHalf).2
+    set pL := alqBinaryLogicalErr p
+    have hpLLt316 : pL < 3 / 16 := by
+      dsimp only [pL]
+      unfold alqBinaryLogicalErr
+      have h1 : p ^ 2 < 1 / 16 := by nlinarith
+      have h2 : 0 < p ^ 3 := pow_pos hp0 3
+      nlinarith
+    have hNumGtHalf : (1 / 2 : ℝ) < 1 - 2 * pL := by linarith
+    have hDen3Pos : 0 < p * (3 - 2 * p) := mul_pos hp0 (by linarith)
+    have hDenLt3p : p * (3 - 2 * p) < 3 * p := by nlinarith
+    have hMul6 : (|M_gain| + 1) * (6 * p) < 1 := by
+      have h := (lt_div_iff₀ hDenPos).mp hpBound
+      have hComm : p * (6 * (|M_gain| + 1)) = (|M_gain| + 1) * (6 * p) := by ring
+      linarith
+    have hMul3 : (|M_gain| + 1) * (3 * p) < 1 / 2 := by
+      have hHalf : (|M_gain| + 1) * (3 * p) = (1 / 2 : ℝ) * ((|M_gain| + 1) * (6 * p)) := by ring
+      linarith
+    have hStep1 : |M_gain| + 1 < (1 - 2 * pL) / (p * (3 - 2 * p)) := by
+      rw [lt_div_iff₀ hDen3Pos]
+      have hA : (|M_gain| + 1) * (p * (3 - 2 * p)) < (|M_gain| + 1) * (3 * p) :=
+        mul_lt_mul_of_pos_left hDenLt3p hM1Pos
+      linarith
+    have hMleAbs : M_gain ≤ |M_gain| := le_abs_self M_gain
+    linarith
+  · exact Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.{0, _, 0}.2.1
   · intro E_ext F hE hF0 hF1 hPetz
-    have hB := Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.2.2.1
-      E_ext F hE hF0 hF1 hPetz
+    have hB :=
+      Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.{0, 0, 0}.2.2.1
+        E_ext F hE hF0 hF1 hPetz
     exact ⟨hB.1, hB.2.2.2.1, hB.2.2.2.2.1, hB.2.2.2.2.2⟩
+  · intro B₀ E₀ C_leak e E_ext F hE0 hELe hF0 hF1 hPetz hMargin
+    have hMarginUnfold : E₀ + C_leak * e < B₀ := by
+      unfold alqAutoMargin at hMargin
+      linarith
+    have hExpMon : Real.exp (-(E₀ + C_leak * e) / 2) ≤ Real.exp (-E_ext / 2) :=
+      Real.exp_le_exp.mpr (by linarith)
+    have hPetzBound : Real.exp (-(E₀ + C_leak * e) / 2) ≤ F := le_trans hExpMon hPetz
+    have hB :=
+      Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound.{0, 0, 0}.2.2.1
+        (E₀ + C_leak * e) F (by linarith) hF0 hF1 hPetzBound
+    exact ⟨lt_of_le_of_lt hELe hMarginUnfold, hB.2.2.2.1, hB.2.2.2.2.1⟩
 
 
-/-! ## Section 5: Exponential 4D `{4,3,4}` Peierls Lifetime Scaling -/
+/-! ## Section 5: Exponential 4D `{4,3,4}` Peierls Barrier & Exact Markov Hitting-Time Scaling -/
 
 /-- 4D membrane Peierls free-energy coefficient `c = 2 * beta * J - s_mem`. -/
 def alqPeierlsCoeff (β J s_mem : ℝ) : ℝ :=
@@ -1041,25 +1370,193 @@ def alqPeierlsCoeff (β J s_mem : ℝ) : ℝ :=
 noncomputable def alqPeierlsEscapeRate (C c : ℝ) (L : ℕ) : ℝ :=
   C * Real.exp (-c * (L : ℝ))
 
-/-- Peierls logical memory lifetime lower bound `tau(L) = (1 / C) * exp(c * L)`. -/
+/-- Peierls energy-entropy barrier factor `(1 / C) * exp(c * L)`: lower-bounds exponential
+    persistence in the ordered phase (`c > 0`) and collapses exponentially to `0` for `c < 0`. -/
 noncomputable def alqPeierlsLifetime (C c : ℝ) (L : ℕ) : ℝ :=
   (1 / C) * Real.exp (c * (L : ℝ))
 
-/-- Headline Theorem 5 (Exponential 4D Peierls Lifetime Scaling vs High-Temperature Disorder):
-    On a 4D self-correcting membrane code of linear size `L : ℕ` with barrier `2 J L`, contour
-    entropy `s_mem > 0`, Peierls coefficient `c = 2 beta J - s_mem`, and prefactor `C > 0`:
-    1. Exact rate-lifetime duality `r_esc(L) * tau(L) = 1` for every `L : ℕ`.
-    2. Ordered self-correcting phase (`beta > s_mem / (2 J)`, i.e., `c > 0`):
-       - Strict exponential escape decay `r_esc(L + 1) = exp(-c) * r_esc(L) < r_esc(L)` and
-         convergence below every `eps > 0` for large `L`;
-       - Strict exponential lifetime growth `tau(L + 1) / tau(L) = exp(c) > 1`,
-         `tau(L) < tau(L + 1)`, exact ratio `tau(L2) / tau(L1) = exp(c * (L2 - L1))`, and
-         unbounded growth above every `T_target : ℝ` for sufficiently large `L`.
-    3. High-temperature disordered negative control (`beta < s_mem / (2 J)`, i.e., `c < 0`):
-       `exp(c) < 1` and `tau(L + 1) < tau(L)` for every `L : ℕ` (thermal self-correction fails). -/
+/-- Exact step difference `Delta_k = tau_k - tau_{k+1}` of the finite-rate 1D birth-death Markov
+    chain `(I - Q) tau = 1` on `{0, ..., L - 1}` with absorbing boundary `L` and ratio
+    `rho = p_down / p_up = exp(c)`. -/
+def alqMarkovStepDelta (ρ : ℝ) : ℕ → ℝ
+  | 0 => 1 + ρ
+  | k + 1 => (1 + ρ) + ρ * alqMarkovStepDelta ρ k
+
+/-- Exact mean exit time `tau_exit(L) = sum_{k = 0}^{L - 1} Delta_k` from `k = 0` to absorbing
+    boundary `L` for the finite-rate birth-death Markov chain `(I - Q) tau = 1`. -/
+noncomputable def alqMarkovExitTime (c : ℝ) : ℕ → ℝ
+  | 0 => 0
+  | L + 1 => alqMarkovExitTime c L + alqMarkovStepDelta (Real.exp c) L
+
+/-- Exact state-indexed hitting time `tau_k(L) = sum_{j = k}^{L - 1} Delta_j` (`tau_L = 0`). -/
+noncomputable def alqMarkovStateTau (c : ℝ) (L k : ℕ) : ℝ :=
+  alqMarkovExitTime c L - alqMarkovExitTime c k
+
+private theorem alq_markov_step_delta_ge_pow {ρ : ℝ} (hρ : 0 < ρ) :
+    ∀ k : ℕ, ρ ^ (k + 1) ≤ alqMarkovStepDelta ρ k
+  | 0 => by
+      dsimp only [alqMarkovStepDelta]
+      rw [pow_one]
+      linarith
+  | k + 1 => by
+      have ih := alq_markov_step_delta_ge_pow hρ k
+      dsimp only [alqMarkovStepDelta]
+      have hMul : ρ * ρ ^ (k + 1) ≤ ρ * alqMarkovStepDelta ρ k :=
+        mul_le_mul_of_nonneg_left ih (le_of_lt hρ)
+      have hPow : ρ ^ (k + 1 + 1) = ρ * ρ ^ (k + 1) := by rw [pow_succ]; ring
+      linarith
+
+private theorem alq_markov_exit_nonneg (c : ℝ) : ∀ L : ℕ, 0 ≤ alqMarkovExitTime c L
+  | 0 => by dsimp only [alqMarkovExitTime]; exact le_rfl
+  | L + 1 => by
+      have ih := alq_markov_exit_nonneg c L
+      have hDelta : (Real.exp c) ^ (L + 1) ≤ alqMarkovStepDelta (Real.exp c) L :=
+        alq_markov_step_delta_ge_pow (Real.exp_pos c) L
+      have hPow : 0 ≤ (Real.exp c) ^ (L + 1) := pow_nonneg (le_of_lt (Real.exp_pos c)) (L + 1)
+      dsimp only [alqMarkovExitTime]
+      linarith
+
+private theorem alq_markov_step_delta_disordered {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
+    ∀ k : ℕ, 1 + ρ ≤ alqMarkovStepDelta ρ k ∧ alqMarkovStepDelta ρ k ≤ (1 + ρ) / (1 - ρ)
+  | 0 => by
+      have h1mρ : 0 < 1 - ρ := by linarith
+      dsimp only [alqMarkovStepDelta]
+      refine ⟨le_rfl, ?_⟩
+      rw [le_div_iff₀ h1mρ]
+      nlinarith
+  | k + 1 => by
+      have h1mρ : 0 < 1 - ρ := by linarith
+      have ⟨ihLo, ihHi⟩ := alq_markov_step_delta_disordered hρ0 hρ1 k
+      dsimp only [alqMarkovStepDelta]
+      have hLo : 1 + ρ ≤ (1 + ρ) + ρ * alqMarkovStepDelta ρ k := by
+        have hPos : 0 ≤ ρ * alqMarkovStepDelta ρ k := mul_nonneg (le_of_lt hρ0) (by linarith)
+        linarith
+      have hHi : (1 + ρ) + ρ * alqMarkovStepDelta ρ k ≤ (1 + ρ) / (1 - ρ) := by
+        have hMul : ρ * alqMarkovStepDelta ρ k ≤ ρ * ((1 + ρ) / (1 - ρ)) :=
+          mul_le_mul_of_nonneg_left ihHi (le_of_lt hρ0)
+        have hId : (1 + ρ) + ρ * ((1 + ρ) / (1 - ρ)) = (1 + ρ) / (1 - ρ) := by
+          field_simp [ne_of_gt h1mρ]
+          ring
+        linarith
+      exact ⟨hLo, hHi⟩
+
+private theorem alq_markov_exit_disordered_linear {c : ℝ} (hcNeg : c < 0) :
+    ∀ L : ℕ,
+      (1 + Real.exp c) * (L : ℝ) ≤ alqMarkovExitTime c L ∧
+      alqMarkovExitTime c L ≤ ((1 + Real.exp c) / (1 - Real.exp c)) * (L : ℝ)
+  | 0 => by
+      dsimp only [alqMarkovExitTime]
+      simp
+  | L + 1 => by
+      have hExpPos : 0 < Real.exp c := Real.exp_pos c
+      have hExpLt1 : Real.exp c < 1 := by
+        rw [← Real.exp_zero]
+        exact Real.exp_lt_exp.mpr hcNeg
+      have ⟨ihLo, ihHi⟩ := alq_markov_exit_disordered_linear hcNeg L
+      have ⟨hDLo, hDHi⟩ := alq_markov_step_delta_disordered hExpPos hExpLt1 L
+      dsimp only [alqMarkovExitTime]
+      have hCast : ((L + 1 : ℕ) : ℝ) = (L : ℝ) + 1 := by push_cast; rfl
+      rw [hCast]
+      have hLoEq : (1 + Real.exp c) * ((L : ℝ) + 1) =
+          (1 + Real.exp c) * (L : ℝ) + (1 + Real.exp c) := by ring
+      have hHiEq : ((1 + Real.exp c) / (1 - Real.exp c)) * ((L : ℝ) + 1) =
+          ((1 + Real.exp c) / (1 - Real.exp c)) * (L : ℝ) +
+          (1 + Real.exp c) / (1 - Real.exp c) := by ring
+      exact ⟨by linarith, by linarith⟩
+
+private theorem alq_markov_exit_solves_system (c : ℝ) (L : ℕ) :
+    let r := Real.exp (-c)
+    let pUp := r / (1 + r)
+    let pDown := 1 / (1 + r)
+    alqMarkovStateTau c L 0 = alqMarkovExitTime c L ∧
+    alqMarkovStateTau c L L = 0 ∧
+    pUp * (alqMarkovStateTau c L 0 - alqMarkovStateTau c L 1) = 1 ∧
+    ∀ k : ℕ,
+      alqMarkovStateTau c L (k + 1) - pDown * alqMarkovStateTau c L k -
+        pUp * alqMarkovStateTau c L (k + 2) = 1 := by
+  dsimp only
+  set r := Real.exp (-c)
+  have hrPos : 0 < r := Real.exp_pos (-c)
+  have h1pr : 0 < 1 + r := by linarith
+  have hExpProd : r * Real.exp c = 1 := by
+    dsimp only [r]
+    rw [← Real.exp_add]
+    have h0 : -c + c = 0 := by ring
+    rw [h0, Real.exp_zero]
+  have hStep : ∀ j : ℕ,
+      alqMarkovStateTau c L j - alqMarkovStateTau c L (j + 1) = alqMarkovStepDelta (Real.exp c) j := by
+    intro j
+    unfold alqMarkovStateTau
+    have hSucc : alqMarkovExitTime c (j + 1) =
+        alqMarkovExitTime c j + alqMarkovStepDelta (Real.exp c) j := rfl
+    rw [hSucc]
+    ring
+  have hUp0 : (r / (1 + r)) * (1 + Real.exp c) = 1 := by
+    have hDist : r * (1 + Real.exp c) = r + r * Real.exp c := by ring
+    field_simp [ne_of_gt h1pr]
+    linarith [hDist, hExpProd]
+  refine ⟨?_, by unfold alqMarkovStateTau; ring, ?_, ?_⟩
+  · unfold alqMarkovStateTau
+    have hZero : alqMarkovExitTime c 0 = 0 := rfl
+    rw [hZero]
+    ring
+  · rw [hStep 0]
+    have hD0 : alqMarkovStepDelta (Real.exp c) 0 = 1 + Real.exp c := rfl
+    rw [hD0]
+    exact hUp0
+  · intro k
+    have hDecomp : alqMarkovStateTau c L (k + 1) - (1 / (1 + r)) * alqMarkovStateTau c L k -
+        (r / (1 + r)) * alqMarkovStateTau c L (k + 2) =
+        (r / (1 + r)) * (alqMarkovStateTau c L (k + 1) - alqMarkovStateTau c L (k + 2)) -
+        (1 / (1 + r)) * (alqMarkovStateTau c L k - alqMarkovStateTau c L (k + 1)) := by
+      field_simp [ne_of_gt h1pr]
+      ring
+    rw [hDecomp, hStep (k + 1), hStep k]
+    have hDeltaSucc : alqMarkovStepDelta (Real.exp c) (k + 1) =
+        (1 + Real.exp c) + Real.exp c * alqMarkovStepDelta (Real.exp c) k := rfl
+    rw [hDeltaSucc]
+    have hCancel : (r / (1 + r)) * Real.exp c = 1 / (1 + r) := by
+      field_simp [ne_of_gt h1pr]
+      exact hExpProd
+    have hExpand :
+        (r / (1 + r)) * (1 + Real.exp c + Real.exp c * alqMarkovStepDelta (Real.exp c) k) -
+        (1 / (1 + r)) * alqMarkovStepDelta (Real.exp c) k =
+        (r / (1 + r)) * (1 + Real.exp c) +
+        ((r / (1 + r)) * Real.exp c - 1 / (1 + r)) * alqMarkovStepDelta (Real.exp c) k := by ring
+    rw [hExpand, hUp0, hCancel]
+    ring
+
+/-- Headline Theorem 5 (Exponential 4D Peierls Barrier & Exact Markov Hitting-Time Scaling):
+    Separates the 4D Peierls energy-entropy barrier factor `(1 / C) exp(c L)` (`c = 2 beta J - s_mem`)
+    from the exact finite-rate birth-death Markov chain `(I - Q) tau = 1` hitting time
+    `alqMarkovExitTime c L` (matching Rust Part 2):
+    1. Exact rate-barrier duality `r_esc(L) * tau_barrier(L) = 1` and exact finite-rate Markov
+       linear system `(I - Q) tau = 1` (`tau_0 = alqMarkovExitTime c L`, `tau_L = 0`).
+    2. Ordered self-correcting phase (`beta > s_mem / (2 J)`, `c > 0`):
+       - Peierls escape bound decays exponentially (`r_esc(L+1) = exp(-c) r_esc(L) -> 0`) and
+         barrier factor grows exponentially (`tau_barrier(L+1)/tau_barrier(L) = exp(c) > 1`,
+         unbounded above every `T_target : ℝ`).
+       - Exact Markov hitting time obeys exponential lower bound
+         `exp(c * L) <= alqMarkovExitTime c L` for every `L >= 1`.
+    3. High-temperature disordered phase (`beta < s_mem / (2 J)`, `c < 0`):
+       - The Peierls energy-entropy barrier factor collapses (`c < 0`, `exp(c) < 1`,
+         `tau_barrier(L+1) < tau_barrier(L)`, and `tau_barrier(L) -> 0` below every `eps > 0`).
+       - Contrasted cleanly with the exact finite-rate Markov hitting time `alqMarkovExitTime c L`,
+         which exhibits linear `Theta(L)` ballistic drift:
+         `(1 + exp(c)) * L <= alqMarkovExitTime c L <= ((1 + exp(c)) / (1 - exp(c))) * L`. -/
 theorem thm_alq_exponential_4d_peierls_lifetime_scaling :
-    (∀ (C c : ℝ) (L : ℕ), 0 < C →
-      alqPeierlsEscapeRate C c L * alqPeierlsLifetime C c L = 1) ∧
+    ((∀ (C c : ℝ) (L : ℕ), 0 < C →
+        alqPeierlsEscapeRate C c L * alqPeierlsLifetime C c L = 1) ∧
+      (∀ (c : ℝ) (L : ℕ),
+        let r := Real.exp (-c)
+        let pUp := r / (1 + r)
+        let pDown := 1 / (1 + r)
+        alqMarkovStateTau c L 0 = alqMarkovExitTime c L ∧
+        alqMarkovStateTau c L L = 0 ∧
+        pUp * (alqMarkovStateTau c L 0 - alqMarkovStateTau c L 1) = 1 ∧
+        ∀ k : ℕ,
+          alqMarkovStateTau c L (k + 1) - pDown * alqMarkovStateTau c L k -
+            pUp * alqMarkovStateTau c L (k + 2) = 1)) ∧
     (∀ (β J s_mem C : ℝ), 0 < β → 0 < J → 0 < s_mem → 0 < C → s_mem / (2 * J) < β →
       let c := alqPeierlsCoeff β J s_mem
       0 < c ∧
@@ -1075,13 +1572,18 @@ theorem thm_alq_exponential_4d_peierls_lifetime_scaling :
         alqPeierlsLifetime C c L₂ / alqPeierlsLifetime C c L₁ =
           Real.exp (c * ((L₂ : ℝ) - (L₁ : ℝ)))) ∧
       (∀ eps : ℝ, 0 < eps → ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → alqPeierlsEscapeRate C c L < eps) ∧
-      (∀ T_target : ℝ, ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → T_target < alqPeierlsLifetime C c L)) ∧
+      (∀ T_target : ℝ, ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → T_target < alqPeierlsLifetime C c L) ∧
+      (∀ L : ℕ, 1 ≤ L → Real.exp (c * (L : ℝ)) ≤ alqMarkovExitTime c L)) ∧
     (∀ (β J s_mem C : ℝ), 0 < β → 0 < J → 0 < s_mem → 0 < C → β < s_mem / (2 * J) →
       let c := alqPeierlsCoeff β J s_mem
       c < 0 ∧
       Real.exp c < 1 ∧
-      ∀ L : ℕ, alqPeierlsLifetime C c (L + 1) < alqPeierlsLifetime C c L) := by
-  refine ⟨?_, ?_, ?_⟩
+      (∀ L : ℕ, alqPeierlsLifetime C c (L + 1) < alqPeierlsLifetime C c L) ∧
+      (∀ eps : ℝ, 0 < eps → ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → alqPeierlsLifetime C c L < eps) ∧
+      (∀ L : ℕ,
+        (1 + Real.exp c) * (L : ℝ) ≤ alqMarkovExitTime c L ∧
+        alqMarkovExitTime c L ≤ ((1 + Real.exp c) / (1 - Real.exp c)) * (L : ℝ))) := by
+  refine ⟨⟨?_, alq_markov_exit_solves_system⟩, ?_, ?_⟩
   · intro C c L hC
     unfold alqPeierlsEscapeRate alqPeierlsLifetime
     have hExp : Real.exp (-c * (L : ℝ)) * Real.exp (c * (L : ℝ)) = 1 := by
@@ -1110,7 +1612,7 @@ theorem thm_alq_exponential_4d_peierls_lifetime_scaling :
       rw [← Real.exp_zero]
       exact Real.exp_lt_exp.mpr (by linarith)
     have hInvCPos : 0 < 1 / C := div_pos (by norm_num) hC
-    refine ⟨hcPos, hExpGt1, ?_, ?_, ?_, ?_⟩
+    refine ⟨hcPos, hExpGt1, ?_, ?_, ?_, ?_, ?_⟩
     · intro L
       have hRPos : 0 < alqPeierlsEscapeRate C c L :=
         mul_pos hC (Real.exp_pos _)
@@ -1188,6 +1690,19 @@ theorem thm_alq_exponential_4d_peierls_lifetime_scaling :
       have hCancel : (1 / C) * (T_target * C) = T_target := by
         field_simp [ne_of_gt hC]
       linarith
+    · intro L hL
+      cases L with
+      | zero => omega
+      | succ k =>
+          have hPrev : 0 ≤ alqMarkovExitTime c k := alq_markov_exit_nonneg c k
+          have hDelta : (Real.exp c) ^ (k + 1) ≤ alqMarkovStepDelta (Real.exp c) k :=
+            alq_markov_step_delta_ge_pow (Real.exp_pos c) k
+          have hPow : Real.exp (c * ((k + 1 : ℕ) : ℝ)) = (Real.exp c) ^ (k + 1) := by
+            rw [mul_comm, Real.exp_nat_mul]
+          have hSucc : alqMarkovExitTime c (k + 1) =
+              alqMarkovExitTime c k + alqMarkovStepDelta (Real.exp c) k := rfl
+          rw [hSucc]
+          linarith
   · intro β J s_mem C _hβ hJ _hs hC hDis
     dsimp only
     set c := alqPeierlsCoeff β J s_mem
@@ -1201,17 +1716,30 @@ theorem thm_alq_exponential_4d_peierls_lifetime_scaling :
       rw [← Real.exp_zero]
       exact Real.exp_lt_exp.mpr hcNeg
     have hInvCPos : 0 < 1 / C := div_pos (by norm_num) hC
-    refine ⟨hcNeg, hExpLt1, fun L => ?_⟩
-    have hTPos : 0 < alqPeierlsLifetime C c L := mul_pos hInvCPos (Real.exp_pos _)
-    have hTStep : alqPeierlsLifetime C c (L + 1) =
-        alqPeierlsLifetime C c L * Real.exp c := by
+    refine ⟨hcNeg, hExpLt1, ?_, ?_, alq_markov_exit_disordered_linear hcNeg⟩
+    · intro L
+      have hTPos : 0 < alqPeierlsLifetime C c L := mul_pos hInvCPos (Real.exp_pos _)
+      have hTStep : alqPeierlsLifetime C c (L + 1) =
+          alqPeierlsLifetime C c L * Real.exp c := by
+        unfold alqPeierlsLifetime
+        have hArg : c * ((L + 1 : ℕ) : ℝ) = c * (L : ℝ) + c := by push_cast; ring
+        rw [hArg, Real.exp_add]
+        ring
+      rw [hTStep]
+      have hMul := mul_lt_mul_of_pos_left hExpLt1 hTPos
+      linarith
+    · intro eps hEps
+      obtain ⟨L₀, hL₀⟩ :=
+        alq_pow_vanish (le_of_lt (Real.exp_pos c)) hExpLt1 (eps * C) (mul_pos hEps hC)
+      refine ⟨L₀, fun L hL => ?_⟩
       unfold alqPeierlsLifetime
-      have hArg : c * ((L + 1 : ℕ) : ℝ) = c * (L : ℝ) + c := by push_cast; ring
-      rw [hArg, Real.exp_add]
-      ring
-    rw [hTStep]
-    have hMul := mul_lt_mul_of_pos_left hExpLt1 hTPos
-    linarith
+      have hPowEq : Real.exp (c * (L : ℝ)) = (Real.exp c) ^ L := by
+        rw [mul_comm, Real.exp_nat_mul]
+      rw [hPowEq]
+      have hLt := hL₀ L hL
+      have hMul := mul_lt_mul_of_pos_left hLt hInvCPos
+      have hCancel : (1 / C) * (eps * C) = eps := by field_simp [ne_of_gt hC]
+      linarith
 
 
 /-! ## Section 6: Tier-C Closed Bare-`U` Purity Conservation & Entropy-Sink Boundary -/
@@ -1274,8 +1802,7 @@ private theorem alq_purity_diagMat_re {n : ℕ} (d : Fin n → ℝ) :
   have hEntry : ∀ i : Fin n, (alqDiagMat d * alqDiagMat d) i i = ((d i ^ 2 : ℝ) : ℂ) := by
     intro i
     rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · have hSelf : i = i := rfl
-      simp only [alqDiagMat, Matrix.of_apply, hSelf, ↓reduceIte, ← Complex.ofReal_mul, sq]
+    · simp only [alqDiagMat, Matrix.of_apply, ↓reduceIte, ← Complex.ofReal_mul, sq]
     · intro k _ hk
       have hne : i ≠ k := Ne.symm hk
       simp only [alqDiagMat, Matrix.of_apply, hne, ↓reduceIte, zero_mul]

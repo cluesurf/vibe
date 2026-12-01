@@ -1,6 +1,6 @@
 {
   "mode": "full",
-  "wall_ms": 136.945500000000,
+  "wall_ms": 85.309375000000,
   "part1_exact_cyclotomic_link_beat": {
     "beats_tested": 12,
     "omega_equals_zeta9_cubed": true,
@@ -26,6 +26,8 @@
     "arm_edges": 8,
     "arm_plaquettes": 2,
     "arm_gauss_dim": 63,
+    "anchored_q_bg": [1, 0, 1, 0, 0, 0, 0],
+    "anchored_min_e2_per_vertex": [2, 2, 2, 3, 3, 3, 3],
     "t_arrival_ballistic": 2.221441469079,
     "beta_magnetic": 0.400000000000,
     "chiral_phase_rad": 0.350000000000,
@@ -44,8 +46,18 @@
       {"g_sq": 20.000000000000, "eta_single_arm": 0.974574639730, "eta_joint_pair": 0.949795724080, "transverse_leak_prob": 0.021406379509, "visibility_dyn": 0.999624086796, "s_uncond_chsh": 2.687254472550, "j_eberhard_r025": 0.030580152411, "j_eberhard_r005": 0.002017789187, "rho_trace_err": 7.238654120556e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625e-16, "jacobi_resid": 6.434853512702e-14, "eig_unitarity_err": 2.109423746788e-14},
       {"g_sq": 50.000000000000, "eta_single_arm": 0.996087945507, "eta_joint_pair": 0.992191195176, "transverse_leak_prob": 0.003363026505, "visibility_dyn": 0.999874307756, "s_uncond_chsh": 2.806192916557, "j_eberhard_r025": 0.034550681570, "j_eberhard_r005": 0.002218646041, "rho_trace_err": 8.859579736509e-14, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625e-16, "jacobi_resid": 2.562406285589e-13, "eig_unitarity_err": 2.464695114668e-14}
     ],
+    "source_only_q_bg": [2, 0, 0, 0, 0, 0, 0],
+    "source_only_gauss_dim": 63,
+    "source_only_min_e2_per_vertex": [0, 1, 2, 1, 2, 2, 3],
+    "source_only_sweep": [
+      {"g_sq": 0.0, "prob_src": 0.124748429465, "eta_dst": 0.129569026887, "transverse_leak_prob": 0.545973914910, "s_uncond_chsh": 1.539158719075, "j_eberhard_r025": -0.013933660233},
+      {"g_sq": 8.000000000000, "prob_src": 0.664145097061, "eta_dst": 0.007864630770, "transverse_leak_prob": 0.190958152158, "s_uncond_chsh": 1.968667188734, "j_eberhard_r025": -0.000915893437},
+      {"g_sq": 20.000000000000, "prob_src": 0.932285484876, "eta_dst": 0.000300225998, "transverse_leak_prob": 0.033260400458, "s_uncond_chsh": 1.998797544659, "j_eberhard_r025": -3.530699348105e-5},
+      {"g_sq": 50.000000000000, "prob_src": 0.997828774556, "eta_dst": 4.398264018184e-7, "transverse_leak_prob": 0.000892771505, "s_uncond_chsh": 1.999998182593, "j_eberhard_r025": -5.174425682726e-8}
+    ],
     "l4_arm_gauss_dim": 72,
     "l4_t_arrival": 2.541601846158,
+    "l4_min_e2_per_vertex": [3, 3, 3, 3, 4, 4, 4, 4],
     "l4_sweep": [
       {"g_sq": 0.0, "eta_single_arm": 0.127201211991, "transverse_leak_prob": 0.521876048754, "s_uncond_chsh": 1.557427445956, "j_eberhard_r025": -0.013123399164},
       {"g_sq": 8.000000000000, "eta_single_arm": 0.706924458282, "transverse_leak_prob": 0.062431236785, "s_uncond_chsh": 1.584496683917, "j_eberhard_r025": -0.006759986929},
@@ -79,6 +91,6 @@
   "epistemic_scope": {
     "tier_a_lean_module": "code/proof/Vibe/UnifiedLinkBeatAndBellTransport.lean",
     "tier_b_rust_engine": "code/compute/physics/unified-link-bell-qca-rust/src/main.rs",
-    "tier_c_open_boundary": "Finite-lattice GF(3), Q_8, and Delta(27) quantum-link beats are strictly separated from 0-link bare U (d_link = 1, Z_2^216 frozen) and from infinite-dimensional continuum L^2(SU(3)) 4D Yang-Mills scaling; formal adoption of a link register into the minimal base rule remains an explicit architectural boundary."
+    "tier_c_open_boundary": "Finite-lattice GF(3), Q_8, and Delta(27) quantum-link beats are strictly separated from 0-link bare U (d_link = 1, Z_2^216 frozen) and from infinite-dimensional continuum L^2(SU(3)) 4D Yang-Mills scaling. Geodesic flux-tube Bell channeling here operates on a uniform-hopping (J = 1), zero-site-potential (V(x) = 0) 2D multi-plaquette lattice using pinned static emitter-receiver Gauss charges (q_bg[src] = +1, q_bg[dst] = +1) anchoring an initial electric string (whereas the source-only receiver-free control traps the excitation at the emitter). Autonomous receiver-free string formation and formal adoption of a link register into the minimal base rule remain explicit open boundaries."
   }
 }

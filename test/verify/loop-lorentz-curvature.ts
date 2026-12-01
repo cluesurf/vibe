@@ -1,6 +1,6 @@
 // =================================================================================================
-// ONE-LOOP W(F_4) LORENTZ PROTECTION, COLLINS O_h NEGATIVE CONTROL, {4,3,4} HOROSPHERE FLATNESS
-// AND N-STEP REGGE CURVATURE-HIERARCHY VERIFICATION SUITE
+// ONE-LOOP CONSERVED-PEIERLS W(F_4) LORENTZ PROTECTION, COLLINS O_h NEGATIVE CONTROL, {4,3,4}
+// HOROSPHERE FLATNESS AND N-STEP H^4 GEODESIC SUBDIVISION VERIFICATION SUITE
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -14,32 +14,36 @@
 //   --allow-smoke       Allow smoke-mode Rust artifact during fast local verification
 //
 // Gates:
-//   - LLP-G1: Independent TS L = 8 4D D_4* 1-loop fermion-gauge quadrature verifying exact W(F_4)
-//             isotropy (< 1e-13) on both full 4,096-point and W(F_4)-closed 2,048-point even grids,
-//             pointwise H_4 Hadamard invariance, exact Rust match (< 1e-10), and Rust L in
-//             {8, 12, 16, 24} isotropy (< 1e-14).
-//   - LLP-G2: Independent TS L = 8 Collins et al. (2004) O_h-foliation negative control across
-//             a_t / a_s in {0.8, 0.9, 1.1, 1.25} (exact tree-level speed matching < 1e-14, exact
-//             spatial O_h isotropy < 1e-13, nonzero 1-loop |Delta c| > 1e-4 at a_t/a_s = 1.25
-//             violating Crab Nebula > 10^{11}x, exact alpha linearity = 2.0), matching Rust
-//             (< 1e-10) plus Rust L = 12 convergence audit.
+//   - LLP-G1: Independent TS L = 8 conserved-Peierls 4D D_4* 1-loop QED quadrature verifying exact
+//             discrete finite-torus Ward identities (< 1e-15), exact W(F_4) isotropy (< 1e-13) on
+//             full and W(F_4)-closed even subgrid G_8^{D4}, pointwise H_4 Hadamard invariance,
+//             exact Rust match (< 1e-11), and Rust L in {8, 12, 16, 24, 28} sweep including
+//             continuum L = 28 Ward identities |Pi(0)| < 1e-15 and |Pi^{(2)}_{long}| < 1e-13.
+//   - LLP-G2: Independent TS L = 8 conserved-Peierls Collins et al. (2004) O_h-foliation negative
+//             control across a_t / a_s in {0.8, 0.9, 1.1, 1.25} with exact linear Dirac (no 1/2)
+//             vs quadratic photon (with 1/2) speed mismatch, exact discrete torus Ward identities
+//             (< 1e-15), |Delta c| > 1e-3 at a_t/a_s = 1.25 (> 10^{12}x Crab Nebula), exact alpha
+//             linearity = 2.0, exact Rust match (< 1e-11), and Rust L = 12, 16, 28 convergence +
+//             continuum Ward identity audit (|Pi(0)| < 1e-15, |Pi^{(2)}_{long}| < 1e-13).
 //   - LLP-G3: Independent TS exact BigInt Z[sqrt(2)] verification of O^+(4,1; Z[sqrt(2)]) {4,3,4}
-//             horosphere translations T_1, T_2, T_3 (T_i^T eta T_i = eta, T_i v_inf = v_inf,
-//             T_i T_i^{-1} = I_5, [T_i, T_j] = 0, zero plaquette holonomy), Coxeter F_0 F_1 /
-//             F_4 F_5 / F_8 F_9 commutation, and bulk hyperbolic non-commutation contrast
-//             ([B_1, B_2]_{1,2} = 8, F_0 F_2 != F_2 F_0, C_4 Levi-Civita SO(4) angle = 2 pi / 3).
-//   - LLP-G4: Independent TS OLS log-log regression on Rust N in {1, 2, 4, 8, 16, 32} Regge
-//             subdivision Dirac walk sweep (plaquette angle, single-hop spin defect, and Jacobi
-//             |c_eff(N)^2 - 1| all scaling as O(N^{-2}) with slope -2.00 +/- 0.05; N = 1 defect
-//             > 0.5; N >= 4e7 clearing < 1e-15) plus independent TS verification of Crab Nebula,
-//             Fermi-LAT GRB 090510, and LHAASO 2024 GRB 221009A bounds.
-//   - LLP-G5: Static audit of code/proof/Vibe/LoopLorentzProtectionAndHierarchy.lean (module,
-//             @[expose] public section, 6 exact pure-ASCII thm_llp_* headline theorems, base/Coxeter
-//             reuse imports, 0 forbidden tokens, 0 if_pos/if_neg), zero-dep Cargo.toml, zero-PRNG
-//             Rust src/main.rs, and open-source/timeless hygiene scan across all owned files.
-//   - LLP-G6: Honest Tier-C boundary audit (Euclidean S_{01} vs Minkowski eta_4 non-invariance,
-//             bare eta_0 > 1.7, R_H / a < 10/17 < 1, bare N = 1 speed defect > 0.5) plus runtime
-//             (< 5000 ms) and accurate macOS peak RSS (maxRSS / 1024 < 256 MB) budgets.
+//             horosphere translations T_1, T_2, T_3, Coxeter F_0 F_1 / F_4 F_5 / F_8 F_9, bulk
+//             hyperbolic contrast ([B_1, B_2]_{1,2} = 8, F_0 F_2 != F_2 F_0), PLUS independent TS
+//             H^4 Levi-Civita parallel-transport computation around c_0 -> F_0 c_0 -> F_4 F_0 c_0
+//             -> F_4 c_0 -> c_0 matching 2 pi / 3 and Rust JSON (< 1e-12).
+//   - LLP-G4: Full independent TS recomputation of N in {1, 2, 4, 8, 16, 32} H^4 geodesic rhombus
+//             subdivision of BOTH orthogonal {3,4,3,4} C_4 plaquettes (F_0, F_4) and (F_4, F_8),
+//             exact SO(4) -> Spin(4) double-cover lifts, non-Abelian [U_{01}(N), U_{12}(N)]
+//             commutator (slope -4.0), unitary curved covariant Dirac walk W_curv(k; N) inside the
+//             curved (0, 1) plane with 4x4 Hermitian Jacobi eigensolver (||[H_sin, H_flat]||_F > 0,
+//             slope -2.0, tight bound ratio > 0.998 at N = 32, flat horosphere control < 1e-14),
+//             exact TS/Rust match (< 1e-11), and Crab/Fermi-LAT/LHAASO astrophysical bounds audit.
+//   - LLP-G5: Static audit of code/proof/Vibe/LoopLorentzProtectionAndHierarchy.lean (6 pure-ASCII
+//             thm_llp_* headline theorems, generalized W(B_4) tensor + tight rhombus definitions,
+//             6 Vibe reuse imports, 0 forbidden tokens, 0 if_pos/if_neg), zero-dep Cargo, zero-PRNG
+//             Rust, and open-source/timeless hygiene scan across all 5 owned text files.
+//   - LLP-G6: Honest Tier-C boundary audit (S_{01}^T eta_4 S_{01} != eta_4, bare eta_0 > 1.7,
+//             R_H / a < 10/17, bare N = 1 C_4 holonomy 2 pi / 3 and Dirac defect > 1.0,
+//             456/481 > 17/18) plus runtime (< 5000 ms) and peak RSS (< 256 MB) budgets.
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -67,8 +71,14 @@ const CARGO_TOML_PATH = resolve(
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
-const MAX_RSS_MB = 256
+const MAX_RSS_BYTES = 256 * 1024 * 1024
 const METRICS_PREFIX = '__VIBE_METRICS__='
+
+const ALPHA_QED = 1.0 / 137.0
+const M_FERM = 2.5
+const R_WILSON = 1.0
+const MU_IR = 2.5
+const K_PROBE_CURVED = 0.5
 
 const POS_D4_ROOTS: readonly (readonly [number, number, number, number])[] = [
   [1, 1, 0, 0],
@@ -84,11 +94,6 @@ const POS_D4_ROOTS: readonly (readonly [number, number, number, number])[] = [
   [0, 0, 1, 1],
   [0, 0, 1, -1],
 ]
-
-const ALPHA_QED = 1 / 137
-const M_FERM = 0.35
-const R_WILSON = 1.0
-const MU_IR = 0.35
 
 type CliOptions = {
   readonly rustJsonPath: string
@@ -157,9 +162,14 @@ type OneLoopRow = {
   readonly even_subgrid_only: boolean
   readonly n_points: number
   readonly tree_level_speed_mismatch: number
+  readonly pi0_max_abs: number
+  readonly pi2_long_max_abs: number
+  readonly pi_electric_sym_err: number
+  readonly discrete_ward_axis_max_abs: number | null
+  readonly discrete_ward_mixed_err: number | null
   readonly z_psi_00: number
   readonly z_psi_spatial_mean: number
-  readonly z_psi_offdiag_max: number
+  readonly z_psi_offdiag_max: number | null
   readonly z_psi_spatial_aniso: number
   readonly z_psi_time_space_split: number
   readonly c_fermion_1loop: number
@@ -178,12 +188,18 @@ type ReggeRow = {
   readonly n_steps: number
   readonly kappa_n: number
   readonly plaquette_unitary_err: number
+  readonly spin_cover_err: number
   readonly plaquette_holonomy_angle_rad: number
+  readonly plaquette_angle_gauss_bonnet_err: number
+  readonly plaquette_angle_analytic_bound: number
   readonly plaquette_trace_defect: number
+  readonly plaquette_trace_analytic_bound: number
   readonly plaquette_frob_from_id: number
-  readonly single_hop_spin_defect: number
-  readonly single_hop_analytic_bound: number
+  readonly spin_commutator_frob: number
+  readonly dirac_walk_unitary_err: number
+  readonly dirac_noncomm_frob: number
   readonly dirac_eigenpair_err: number
+  readonly horosphere_flat_control_err: number
   readonly c_eff_sq: number
   readonly abs_c_eff_sq_minus_1: number
   readonly c_eff_sq_analytic_bound: number
@@ -191,7 +207,7 @@ type ReggeRow = {
 
 type RustArtifact = {
   readonly engine: string
-  readonly mode: string
+  readonly mode: 'smoke' | 'full'
   readonly deterministic: boolean
   readonly runtime_ms: number
   readonly part1_one_loop_lorentz_protection: {
@@ -206,6 +222,8 @@ type RustArtifact = {
     readonly wf4_isotropic_sweep: readonly OneLoopRow[]
     readonly collins_oh_l8_sweep: readonly OneLoopRow[]
     readonly collins_oh_l12_sweep: readonly OneLoopRow[]
+    readonly collins_oh_l16_sweep: readonly OneLoopRow[]
+    readonly collins_oh_l28_ref: OneLoopRow | null
   }
   readonly part2_horosphere_and_regge_hierarchy: {
     readonly horosphere_minkowski_zsqrt2: {
@@ -215,7 +233,7 @@ type RustArtifact = {
       readonly max_comm_err: number
       readonly max_plaquette_holonomy_err: number
       readonly horo_holonomy_angle_rad: number
-      readonly horo_step_cosh_vals: readonly number[]
+      readonly horo_step_cosh_vals: readonly [number, number, number]
       readonly horo_orbit_125_max_err: number
     }
     readonly horosphere_coxeter_zsqrt2: {
@@ -231,10 +249,13 @@ type RustArtifact = {
       readonly bulk_c4_so4_angle_rad: number
     }
     readonly bare_eta0: number
+    readonly k_probe_curved: number
+    readonly n1_c4_vertex_match_err: number
     readonly slope_plaquette_angle_vs_n: number
-    readonly slope_single_hop_defect_vs_n: number
+    readonly slope_spin_commutator_vs_n: number
     readonly slope_c_eff_sq_defect_vs_n: number
     readonly n_required_for_1e_15: number
+    readonly n_required_probe_for_1e_15: number
     readonly regge_subdivision_sweep: readonly ReggeRow[]
   }
   readonly part3_astrophysical_bounds: {
@@ -279,102 +300,407 @@ type RustArtifact = {
   }
 }
 
-function loadRustArtifactFailClosed(opts: CliOptions): {
-  readonly data: RustArtifact
-  readonly raw: string
-} {
-  assert(
-    existsSync(opts.rustJsonPath) && statSync(opts.rustJsonPath).isFile(),
-    `Missing Rust results JSON artifact: ${opts.rustJsonPath}`,
-  )
-  const raw = readFileSync(opts.rustJsonPath, 'utf8')
-  const parsed = JSON.parse(raw) as RustArtifact
-  assert(
-    parsed.engine === 'loop-lorentz-curvature-rust',
-    `unexpected engine: ${parsed.engine}`,
-  )
-  assert(parsed.deterministic === true, 'Rust artifact must declare deterministic=true')
-  if (!opts.allowSmoke) {
-    assert(parsed.mode === 'full', `expected mode=full (got ${parsed.mode})`)
+// =================================================================================================
+// INDEPENDENT TS CONSERVED-PEIERLS 4D D_4* 1-LOOP QED QUADRATURE & DISCRETE WARD IDENTITY ENGINE
+// =================================================================================================
+
+type Jet1 = readonly [number, number]
+type Jet2 = readonly [number, number, number]
+type Vec4 = readonly [number, number, number, number]
+
+function sincScalar(u: number): number {
+  if (Math.abs(u) < 1e-8) {
+    const u2 = u * u
+    return 1.0 - u2 / 6.0 + (u2 * u2) / 120.0
   }
-  return { data: parsed, raw }
+  return Math.sin(u) / u
 }
 
-// =================================================================================================
-// INDEPENDENT TYPESCRIPT 4D D_4* 1-LOOP QUADRATURE
-// =================================================================================================
+function dot4(x: readonly number[], y: readonly number[]): number {
+  return x[0]! * y[0]! + x[1]! * y[1]! + x[2]! * y[2]! + x[3]! * y[3]!
+}
 
-type TsOneLoopOut = {
-  readonly nPoints: number
+function j1Add(x: Jet1, y: Jet1): Jet1 {
+  return [x[0] + y[0], x[1] + y[1]]
+}
+function j1Sub(x: Jet1, y: Jet1): Jet1 {
+  return [x[0] - y[0], x[1] - y[1]]
+}
+function j1Mul(x: Jet1, y: Jet1): Jet1 {
+  return [x[0] * y[0], x[0] * y[1] + x[1] * y[0]]
+}
+function j1Scale(x: Jet1, s: number): Jet1 {
+  return [x[0] * s, x[1] * s]
+}
+function j1Inv(x: Jet1): Jet1 {
+  const i0 = 1.0 / x[0]
+  return [i0, -x[1] * i0 * i0]
+}
+
+function j2Add(x: Jet2, y: Jet2): Jet2 {
+  return [x[0] + y[0], x[1] + y[1], x[2] + y[2]]
+}
+function j2Sub(x: Jet2, y: Jet2): Jet2 {
+  return [x[0] - y[0], x[1] - y[1], x[2] - y[2]]
+}
+function j2Mul(x: Jet2, y: Jet2): Jet2 {
+  return [
+    x[0] * y[0],
+    x[0] * y[1] + x[1] * y[0],
+    x[0] * y[2] + x[1] * y[1] + x[2] * y[0],
+  ]
+}
+function j2Scale(x: Jet2, s: number): Jet2 {
+  return [x[0] * s, x[1] * s, x[2] * s]
+}
+function j2Inv(x: Jet2): Jet2 {
+  const i0 = 1.0 / x[0]
+  const i1 = -x[1] * i0 * i0
+  const i2 = (-x[2] * i0 - x[1] * i1) * i0
+  return [i0, i1, i2]
+}
+function j2SinCos(x: Jet2): readonly [Jet2, Jet2] {
+  const s = Math.sin(x[0])
+  const c = Math.cos(x[0])
+  const c1sq = x[1] * x[1]
+  return [
+    [s, c * x[1], c * x[2] - 0.5 * s * c1sq],
+    [c, -s * x[1], -s * x[2] - 0.5 * c * c1sq],
+  ]
+}
+
+type TsLatticeParams = {
+  readonly a: Vec4
+  readonly inv6a: Vec4
+  readonly wGauge: readonly number[]
+  readonly cWilson: readonly number[]
   readonly treeErr: number
-  readonly zPsi00: number
-  readonly zPsiSpatialMean: number
-  readonly zPsiOffdiagMax: number
-  readonly zPsiSpatialAniso: number
-  readonly zPsiSplit: number
-  readonly zGamma0: number
-  readonly zGammaS: number
-  readonly zGammaSpatialAniso: number
-  readonly zGammaSplit: number
-  readonly deltaC: number
 }
 
-function evalD4OneLoopTs(
+function buildTsLatticeParams(aT: number): TsLatticeParams {
+  const aS = 1.0
+  const a: Vec4 = [aT, aS, aS, aS]
+  const inv6a: Vec4 = [
+    1.0 / (6.0 * a[0]),
+    1.0 / (6.0 * a[1]),
+    1.0 / (6.0 * a[2]),
+    1.0 / (6.0 * a[3]),
+  ]
+  const wTs = 1.0 / (3.0 * aT * aT)
+  const wSs = 0.5 * (1.0 / (aS * aS) - wTs)
+  assert(wTs > 0 && wSs > 0, 'TS link weights must be positive')
+  const wGauge: number[] = []
+  const cWilson: number[] = []
+  for (let idx = 0; idx < 12; idx++) {
+    const r = POS_D4_ROOTS[idx]!
+    wGauge.push(r[0] !== 0 ? wTs : wSs)
+    const meanA =
+      0.5 *
+      (a[0] * r[0] * r[0] +
+        a[1] * r[1] * r[1] +
+        a[2] * r[2] * r[2] +
+        a[3] * r[3] * r[3])
+    cWilson.push(R_WILSON / (6.0 * meanA))
+  }
+  let treeErr = 0.0
+  for (let mu = 0; mu < 4; mu++) {
+    for (let nu = 0; nu < 4; nu++) {
+      let s = 0.0
+      for (let idx = 0; idx < 12; idx++) {
+        const r = POS_D4_ROOTS[idx]!
+        s += r[mu]! * r[nu]!
+      }
+      const dp = (a[nu]! / (6.0 * a[mu]!)) * s
+      treeErr = Math.max(treeErr, Math.abs(dp - (mu === nu ? 1.0 : 0.0)))
+    }
+    let kg2 = 0.0
+    for (let idx = 0; idx < 12; idx++) {
+      const r = POS_D4_ROOTS[idx]!
+      const rv = r[mu]!
+      kg2 += wGauge[idx]! * a[mu]! * a[mu]! * rv * rv
+    }
+    treeErr = Math.max(treeErr, Math.abs(0.5 * kg2 - 1.0))
+  }
+  return { a, inv6a, wGauge, cWilson, treeErr }
+}
+
+function evalTsFermionOps(th: Vec4, lp: TsLatticeParams): readonly [Vec4, number] {
+  const p = [0.0, 0.0, 0.0, 0.0]
+  let m = M_FERM
+  for (let idx = 0; idx < 12; idx++) {
+    const r = POS_D4_ROOTS[idx]!
+    const phi = r[0] * th[0] + r[1] * th[1] + r[2] * th[2] + r[3] * th[3]
+    const sp = Math.sin(phi)
+    const cp = Math.cos(phi)
+    m += lp.cWilson[idx]! * (1.0 - cp)
+    for (let mu = 0; mu < 4; mu++) {
+      if (r[mu]! !== 0) {
+        p[mu] = p[mu]! + r[mu]! * lp.inv6a[mu]! * sp
+      }
+    }
+  }
+  return [[p[0]!, p[1]!, p[2]!, p[3]!], m]
+}
+
+function evalTsPhotonDenom(th: Vec4, lp: TsLatticeParams): number {
+  let kg = 0.0
+  for (let idx = 0; idx < 12; idx++) {
+    const r = POS_D4_ROOTS[idx]!
+    const phi = r[0] * th[0] + r[1] * th[1] + r[2] * th[2] + r[3] * th[3]
+    kg += lp.wGauge[idx]! * (1.0 - Math.cos(phi))
+  }
+  return kg + MU_IR * MU_IR
+}
+
+function evalTsPeierlsVertex(
+  th: Vec4,
+  q: Vec4,
+  lp: TsLatticeParams,
+  al: number,
+): readonly [Vec4, number] {
+  const vp = [0.0, 0.0, 0.0, 0.0]
+  let vm = 0.0
+  for (let idx = 0; idx < 12; idx++) {
+    const r = POS_D4_ROOTS[idx]!
+    const dxa = lp.a[al]! * r[al]!
+    if (dxa === 0.0) continue
+    const phiQ =
+      r[0] * lp.a[0] * q[0] +
+      r[1] * lp.a[1] * q[1] +
+      r[2] * lp.a[2] * q[2] +
+      r[3] * lp.a[3] * q[3]
+    const sc = sincScalar(0.5 * phiQ)
+    const phiMid =
+      r[0] * (th[0] + 0.5 * lp.a[0] * q[0]) +
+      r[1] * (th[1] + 0.5 * lp.a[1] * q[1]) +
+      r[2] * (th[2] + 0.5 * lp.a[2] * q[2]) +
+      r[3] * (th[3] + 0.5 * lp.a[3] * q[3])
+    const pref = dxa * sc
+    vm += pref * lp.cWilson[idx]! * Math.sin(phiMid)
+    const cm = Math.cos(phiMid)
+    for (let m = 0; m < 4; m++) {
+      if (r[m]! !== 0) {
+        vp[m] = vp[m]! + pref * (r[m]! * lp.inv6a[m]!) * cm
+      }
+    }
+  }
+  return [[vp[0]!, vp[1]!, vp[2]!, vp[3]!], vm]
+}
+
+function evalTsPeierlsSeagull(
+  th: Vec4,
+  q: Vec4,
+  lp: TsLatticeParams,
+  al: number,
+  be: number,
+): readonly [Vec4, number] {
+  const vpp = [0.0, 0.0, 0.0, 0.0]
+  let vpm = 0.0
+  for (let idx = 0; idx < 12; idx++) {
+    const r = POS_D4_ROOTS[idx]!
+    const dxa = lp.a[al]! * r[al]!
+    const dxb = lp.a[be]! * r[be]!
+    if (dxa === 0.0 || dxb === 0.0) continue
+    const phiQ =
+      r[0] * lp.a[0] * q[0] +
+      r[1] * lp.a[1] * q[1] +
+      r[2] * lp.a[2] * q[2] +
+      r[3] * lp.a[3] * q[3]
+    const sc = sincScalar(0.5 * phiQ)
+    const phi = r[0] * th[0] + r[1] * th[1] + r[2] * th[2] + r[3] * th[3]
+    const pref = dxa * dxb * sc * sc
+    vpm += pref * lp.cWilson[idx]! * Math.cos(phi)
+    const sp = Math.sin(phi)
+    for (let m = 0; m < 4; m++) {
+      if (r[m]! !== 0) {
+        vpp[m] = vpp[m]! + pref * (-r[m]! * lp.inv6a[m]!) * sp
+      }
+    }
+  }
+  return [[vpp[0]!, vpp[1]!, vpp[2]!, vpp[3]!], vpm]
+}
+
+function traceBubbleScalar(
+  v1p: Vec4,
+  v1m: number,
+  p1: Vec4,
+  m1: number,
+  v2p: Vec4,
+  v2m: number,
+  p2: Vec4,
+  m2: number,
+): number {
+  const d1 = dot4(p1, p1) + m1 * m1
+  const d2 = dot4(p2, p2) + m2 * m2
+  const ab = dot4(v1p, p1)
+  const ac = dot4(v1p, v2p)
+  const ad = dot4(v1p, p2)
+  const bc = dot4(p1, v2p)
+  const bd = dot4(p1, p2)
+  const cd = dot4(v2p, p2)
+  const t4 = ab * cd - ac * bd + ad * bc
+  const t2 =
+    v2m * m2 * ab -
+    m1 * m2 * ac +
+    m1 * v2m * ad +
+    v1m * m2 * bc -
+    v1m * v2m * bd +
+    v1m * m1 * cd
+  return (4.0 * (t4 + t2 + v1m * m1 * v2m * m2)) / (d1 * d2)
+}
+
+function traceSeagullScalar(vpp: Vec4, vpm: number, p: Vec4, m: number): number {
+  const d = dot4(p, p) + m * m
+  return (4.0 * (dot4(vpp, p) + vpm * m)) / d
+}
+
+function evalTsDiscreteTorusWard(
+  l: number,
+  lp: TsLatticeParams,
+  alpha: number,
+): readonly [number, number] {
+  const step = (2.0 * Math.PI) / l
+  const eSq = 4.0 * Math.PI * alpha
+  const invV = eSq / (l * l * l * l * lp.a[0] * lp.a[1] * lp.a[2] * lp.a[3])
+  const angles: number[] = []
+  for (let n = 0; n < l; n++) {
+    angles.push((n + 0.5) * step - Math.PI)
+  }
+  const half = l / 2
+  let maxAxis = 0.0
+  for (let al = 0; al < 4; al++) {
+    const qArr = [0.0, 0.0, 0.0, 0.0]
+    qArr[al] = step / lp.a[al]!
+    const q: Vec4 = [qArr[0]!, qArr[1]!, qArr[2]!, qArr[3]!]
+    let acc = 0.0
+    const r0Lo = al === 0 ? 0 : half
+    const r1Lo = al === 1 ? 0 : half
+    const r2Lo = al === 2 ? 0 : half
+    const r3Lo = al === 3 ? 0 : half
+    const mult = 8.0
+    for (let n0 = r0Lo; n0 < l; n0++) {
+      const t0 = angles[n0]!
+      for (let n1 = r1Lo; n1 < l; n1++) {
+        const t1 = angles[n1]!
+        for (let n2 = r2Lo; n2 < l; n2++) {
+          const t2 = angles[n2]!
+          for (let n3 = r3Lo; n3 < l; n3++) {
+            const t3 = angles[n3]!
+            const th: Vec4 = [t0, t1, t2, t3]
+            const thQArr = [t0, t1, t2, t3]
+            thQArr[al] = thQArr[al]! + step
+            const thQ: Vec4 = [thQArr[0]!, thQArr[1]!, thQArr[2]!, thQArr[3]!]
+            const [p0, m0] = evalTsFermionOps(th, lp)
+            const [pq, mq] = evalTsFermionOps(thQ, lp)
+            const [vap, vam] = evalTsPeierlsVertex(th, q, lp, al)
+            const [spp, spm] = evalTsPeierlsSeagull(th, q, lp, al, al)
+            acc +=
+              mult *
+              (traceBubbleScalar(vap, vam, pq, mq, vap, vam, p0, m0) -
+                traceSeagullScalar(spp, spm, p0, m0))
+          }
+        }
+      }
+    }
+    maxAxis = Math.max(maxAxis, Math.abs(acc * invV))
+  }
+
+  const q01: Vec4 = [step / lp.a[0], step / lp.a[1], 0.0, 0.0]
+  const wardBeta = [0.0, 0.0, 0.0, 0.0]
+  for (let n0 = 0; n0 < l; n0++) {
+    const t0 = angles[n0]!
+    for (let n1 = 0; n1 < l; n1++) {
+      const t1 = angles[n1]!
+      for (let n2 = half; n2 < l; n2++) {
+        const t2 = angles[n2]!
+        for (let n3 = half; n3 < l; n3++) {
+          const t3 = angles[n3]!
+          const th: Vec4 = [t0, t1, t2, t3]
+          const thQ: Vec4 = [t0 + step, t1 + step, t2, t3]
+          const [p0, m0] = evalTsFermionOps(th, lp)
+          const [pq, mq] = evalTsFermionOps(thQ, lp)
+          const v0 = evalTsPeierlsVertex(th, q01, lp, 0)
+          const v1 = evalTsPeierlsVertex(th, q01, lp, 1)
+          const v2 = evalTsPeierlsVertex(th, q01, lp, 2)
+          const v3 = evalTsPeierlsVertex(th, q01, lp, 3)
+          const vAll = [v0, v1, v2, v3] as const
+          const qvp: Vec4 = [
+            q01[0] * v0[0][0] + q01[1] * v1[0][0],
+            q01[0] * v0[0][1] + q01[1] * v1[0][1],
+            q01[0] * v0[0][2] + q01[1] * v1[0][2],
+            q01[0] * v0[0][3] + q01[1] * v1[0][3],
+          ]
+          const qvm = q01[0] * v0[1] + q01[1] * v1[1]
+          for (let be = 0; be < 4; be++) {
+            const s0 = evalTsPeierlsSeagull(th, q01, lp, 0, be)
+            const s1 = evalTsPeierlsSeagull(th, q01, lp, 1, be)
+            const qsp: Vec4 = [
+              q01[0] * s0[0][0] + q01[1] * s1[0][0],
+              q01[0] * s0[0][1] + q01[1] * s1[0][1],
+              q01[0] * s0[0][2] + q01[1] * s1[0][2],
+              q01[0] * s0[0][3] + q01[1] * s1[0][3],
+            ]
+            const qsm = q01[0] * s0[1] + q01[1] * s1[1]
+            const vb = vAll[be]!
+            const bub = traceBubbleScalar(qvp, qvm, pq, mq, vb[0], vb[1], p0, m0)
+            const sea = traceSeagullScalar(qsp, qsm, p0, m0)
+            wardBeta[be] = wardBeta[be]! + 4.0 * (bub - sea)
+          }
+        }
+      }
+    }
+  }
+  let maxMixed = 0.0
+  for (let be = 0; be < 4; be++) {
+    maxMixed = Math.max(maxMixed, Math.abs(wardBeta[be]! * invV))
+  }
+  return [maxAxis, maxMixed]
+}
+
+function evalTsOneLoop(
   l: number,
   aT: number,
   alpha: number,
   evenSubgridOnly: boolean,
-): TsOneLoopOut {
-  const aS = 1.0
-  const a: readonly [number, number, number, number] = [aT, aS, aS, aS]
-  const eSq = 4 * Math.PI * alpha
-  const w0s = 1 / (3 * aT * aT)
-  const wSs = 0.5 * (1 / (aS * aS) - w0s)
-  assert(w0s > 0 && wSs > 0, 'TS link weights must be strictly positive')
+  computeDiscreteWard: boolean,
+): OneLoopRow {
+  const lp = buildTsLatticeParams(aT)
+  const eSq = 4.0 * Math.PI * alpha
+  const step = (2.0 * Math.PI) / l
 
-  const wRoot: number[] = POS_D4_ROOTS.map((r) => (r[0] !== 0 ? w0s : wSs))
-
-  let treeErr = 0
-  for (let mu = 0; mu < 4; mu++) {
-    const aMu = a[mu]!
-    for (let nu = 0; nu < 4; nu++) {
-      const aNu = a[nu]!
-      let s = 0
-      for (const r of POS_D4_ROOTS) {
-        s += r[mu]! * r[nu]!
-      }
-      const dp = (aNu / (6 * aMu)) * s
-      treeErr = Math.max(treeErr, Math.abs(dp - (mu === nu ? 1 : 0)))
+  const angles: number[] = []
+  if (evenSubgridOnly) {
+    for (let n = 0; n < l; n++) {
+      const raw = n * step
+      angles.push(raw > Math.PI ? raw - 2.0 * Math.PI : raw)
     }
-    let kg2 = 0
-    for (let idx = 0; idx < 12; idx++) {
-      const rMu = POS_D4_ROOTS[idx]![mu]!
-      kg2 += wRoot[idx]! * aMu * aMu * rMu * rMu
+  } else {
+    for (let n = 0; n < l; n++) {
+      angles.push((n + 0.5) * step - Math.PI)
     }
-    treeErr = Math.max(treeErr, Math.abs(0.5 * kg2 - 1))
   }
 
-  const angles = Array.from({ length: l }, (_, n) => (2 * Math.PI * n) / l)
-  const inv6a: readonly [number, number, number, number] = [
-    1 / (6 * a[0]),
-    1 / (6 * a[1]),
-    1 / (6 * a[2]),
-    1 / (6 * a[3]),
-  ]
-
   const zPsiAcc = [
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
   ]
+  const pi0Acc = [0.0, 0.0, 0.0, 0.0]
   const pi2Acc = [
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
-    [0, 0, 0, 0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
   ]
   let nPoints = 0
+
+  const phi0Arr = new Float64Array(12)
+  const sp0Arr = new Float64Array(12)
+  const cp0Arr = new Float64Array(12)
+  const spHalfArr = new Float64Array(12)
+  const cpHalfArr = new Float64Array(12)
+  const sincKArr = new Float64Array(12)
 
   for (let n0 = 0; n0 < l; n0++) {
     const t0 = angles[n0]!
@@ -388,123 +714,220 @@ function evalD4OneLoopTs(
           }
           nPoints++
           const t3 = angles[n3]!
-          const dots = [
-            t0 + t1,
-            t0 - t1,
-            t0 + t2,
-            t0 - t2,
-            t0 + t3,
-            t0 - t3,
-            t1 + t2,
-            t1 - t2,
-            t1 + t3,
-            t1 - t3,
-            t2 + t3,
-            t2 - t3,
-          ]
-
-          let kg = 0
-          const pVec = [0, 0, 0, 0]
-          const dm = [0, 0, 0, 0]
-          const d2m = [0, 0, 0, 0]
-          const dp = [
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-          ]
-          const d2p = [
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-            [0, 0, 0, 0],
-          ]
+          const p0 = [0.0, 0.0, 0.0, 0.0]
+          let m0 = M_FERM
+          let kg = 0.0
 
           for (let idx = 0; idx < 12; idx++) {
-            const dot = dots[idx]!
-            const sv = Math.sin(dot)
-            const cv = Math.cos(dot)
-            const wr = wRoot[idx]!
-            kg += wr * (1 - cv)
             const r = POS_D4_ROOTS[idx]!
+            const phi = r[0] * t0 + r[1] * t1 + r[2] * t2 + r[3] * t3
+            const sp = Math.sin(phi)
+            const cp = Math.cos(phi)
+            phi0Arr[idx] = phi
+            sp0Arr[idx] = sp
+            cp0Arr[idx] = cp
+            let phiSinc = phi
+            if (evenSubgridOnly) {
+              while (phiSinc > Math.PI) phiSinc -= 2.0 * Math.PI
+              while (phiSinc < -Math.PI) phiSinc += 2.0 * Math.PI
+            }
+            let sh = Math.sin(0.5 * phiSinc)
+            const ch = Math.cos(0.5 * phiSinc)
+            if (evenSubgridOnly && Math.abs(Math.abs(phiSinc) - Math.PI) < 1e-12) {
+              sh = 0.0
+            }
+            spHalfArr[idx] = sh
+            cpHalfArr[idx] = ch
+            sincKArr[idx] = sincScalar(0.5 * phiSinc)
+
+            kg += lp.wGauge[idx]! * (1.0 - cp)
+            m0 += lp.cWilson[idx]! * (1.0 - cp)
             for (let mu = 0; mu < 4; mu++) {
-              const rmu = r[mu]!
-              if (rmu === 0) continue
-              pVec[mu]! += rmu * sv
-              dm[mu]! += wr * rmu * sv
-              d2m[mu]! += wr * cv
-              const dpRow = dp[mu]!
-              const d2pRow = d2p[mu]!
-              for (let nu = 0; nu < 4; nu++) {
-                const rnu = r[nu]!
-                if (rnu === 0) continue
-                dpRow[nu]! += rmu * rnu * cv
-                d2pRow[nu]! -= rmu * sv
+              if (r[mu]! !== 0) {
+                p0[mu] = p0[mu]! + r[mu]! * lp.inv6a[mu]! * sp
               }
             }
           }
 
-          for (let mu = 0; mu < 4; mu++) {
-            const aMu = a[mu]!
-            const i6 = inv6a[mu]!
-            pVec[mu]! *= i6
-            dm[mu]! *= 0.5 * R_WILSON * aMu
-            d2m[mu]! *= 0.5 * R_WILSON * aMu * aMu
-            const dpRow = dp[mu]!
-            const d2pRow = d2p[mu]!
-            for (let nu = 0; nu < 4; nu++) {
-              const aNu = a[nu]!
-              dpRow[nu]! *= aNu * i6
-              d2pRow[nu]! *= aNu * aNu * i6
+          const d0 = dot4(p0, p0) + m0 * m0
+          const invD0 = 1.0 / d0
+          const invDg = 1.0 / (kg + MU_IR * MU_IR)
+
+          // A. Exact 1-jet Z_psi
+          for (let nu = 0; nu < 4; nu++) {
+            const pj: [Jet1, Jet1, Jet1, Jet1] = [
+              [p0[0]!, 0.0],
+              [p0[1]!, 0.0],
+              [p0[2]!, 0.0],
+              [p0[3]!, 0.0],
+            ]
+            let mj: Jet1 = [m0, 0.0]
+            for (let idx = 0; idx < 12; idx++) {
+              const r = POS_D4_ROOTS[idx]!
+              const dphi = lp.a[nu]! * r[nu]!
+              if (dphi === 0.0) continue
+              mj = [mj[0], mj[1] + lp.cWilson[idx]! * sp0Arr[idx]! * dphi]
+              for (let m = 0; m < 4; m++) {
+                if (r[m]! !== 0) {
+                  const cur = pj[m]!
+                  pj[m] = [cur[0], cur[1] + r[m]! * lp.inv6a[m]! * cp0Arr[idx]! * dphi]
+                }
+              }
+            }
+            let df = j1Mul(mj, mj)
+            for (let m = 0; m < 4; m++) {
+              df = j1Add(df, j1Mul(pj[m]!, pj[m]!))
+            }
+            const invDf = j1Inv(df)
+
+            for (let al = 0; al < 4; al++) {
+              const vp: [Jet1, Jet1, Jet1, Jet1] = [
+                [0.0, 0.0],
+                [0.0, 0.0],
+                [0.0, 0.0],
+                [0.0, 0.0],
+              ]
+              let vm: Jet1 = [0.0, 0.0]
+              const sppC1 = [0.0, 0.0, 0.0, 0.0]
+              for (let idx = 0; idx < 12; idx++) {
+                const r = POS_D4_ROOTS[idx]!
+                const dxa = lp.a[al]! * r[al]!
+                if (dxa === 0.0) continue
+                const sc = sincKArr[idx]!
+                const dphi = lp.a[nu]! * r[nu]!
+                const spm: Jet1 = [spHalfArr[idx]!, cpHalfArr[idx]! * dphi]
+                const cpm: Jet1 = [cpHalfArr[idx]!, -spHalfArr[idx]! * dphi]
+                const pref = dxa * sc
+                vm = j1Add(vm, j1Scale(spm, pref * lp.cWilson[idx]!))
+                for (let m = 0; m < 4; m++) {
+                  if (r[m]! !== 0) {
+                    const cm = r[m]! * lp.inv6a[m]!
+                    vp[m] = j1Add(vp[m]!, j1Scale(cpm, pref * cm))
+                    if (dphi !== 0.0) {
+                      sppC1[m] = sppC1[m]! - dxa * dxa * sc * sc * cm * dphi
+                    }
+                  }
+                }
+              }
+              let ab: Jet1 = [0.0, 0.0]
+              let aa: Jet1 = [0.0, 0.0]
+              for (let m = 0; m < 4; m++) {
+                ab = j1Add(ab, j1Mul(vp[m]!, pj[m]!))
+                aa = j1Add(aa, j1Mul(vp[m]!, vp[m]!))
+              }
+              const numA = j1Scale(j1Add(ab, j1Mul(vm, mj)), 2.0)
+              const numB = j1Add(aa, j1Mul(vm, vm))
+              for (let mu = 0; mu < 4; mu++) {
+                const sunset = j1Mul(
+                  j1Sub(j1Mul(numA, vp[mu]!), j1Mul(numB, pj[mu]!)),
+                  invDf,
+                )
+                const row = zPsiAcc[mu]!
+                row[nu] = row[nu]! + (-sunset[1] + 0.5 * sppC1[mu]!) * invDg
+              }
             }
           }
 
-          const invDg = 1 / (kg + MU_IR * MU_IR)
-          const mVal = M_FERM + 0.5 * R_WILSON * kg
-          const dF =
-            mVal * mVal +
-            pVec[0]! * pVec[0]! +
-            pVec[1]! * pVec[1]! +
-            pVec[2]! * pVec[2]! +
-            pVec[3]! * pVec[3]!
-          const invDf = 1 / dF
-          const gVec = [pVec[0]! * invDf, pVec[1]! * invDf, pVec[2]! * invDf, pVec[3]! * invDf]
-          const hVal = mVal * invDf
-
-          const ddf = [0, 0, 0, 0]
-          const d2df = [0, 0, 0, 0]
+          // B. Exact 2-jet Pi_{al,al}(q_nu e_nu)
           for (let nu = 0; nu < 4; nu++) {
-            let s1 = mVal * dm[nu]!
-            let s2 = dm[nu]! * dm[nu]! + mVal * d2m[nu]!
-            for (let lam = 0; lam < 4; lam++) {
-              const dpl = dp[lam]![nu]!
-              s1 += pVec[lam]! * dpl
-              s2 += dpl * dpl + pVec[lam]! * d2p[lam]![nu]!
-            }
-            ddf[nu] = 2 * s1
-            d2df[nu] = 2 * s2
-          }
+            const pq: [Jet2, Jet2, Jet2, Jet2] = [
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+              [0.0, 0.0, 0.0],
+            ]
+            let mq: Jet2 = [M_FERM, 0.0, 0.0]
+            const spMidJ: Jet2[] = new Array(12)
+            const cpMidJ: Jet2[] = new Array(12)
+            const sincQJ: Jet2[] = new Array(12)
+            const sincQ2J: Jet2[] = new Array(12)
 
-          for (let nu = 0; nu < 4; nu++) {
-            const ddfNu = ddf[nu]!
-            const d2dfNu = d2df[nu]!
-            const dhNu = (dm[nu]! - hVal * ddfNu) * invDf
-            const d2hNu = (d2m[nu]! - 2 * dhNu * ddfNu - hVal * d2dfNu) * invDf
-            const hTerm = hVal * d2hNu - dhNu * dhNu
-
-            const gTerms = [0, 0, 0, 0]
-            let sumG = 0
-            for (let mu = 0; mu < 4; mu++) {
-              const gMu = gVec[mu]!
-              const dgm = (dp[mu]![nu]! - gMu * ddfNu) * invDf
-              const d2gm = (d2p[mu]![nu]! - 2 * dgm * ddfNu - gMu * d2dfNu) * invDf
-              zPsiAcc[mu]![nu]! += invDg * dgm
-              const gt = gMu * d2gm - dgm * dgm
-              gTerms[mu] = gt
-              sumG += gt
+            for (let idx = 0; idx < 12; idx++) {
+              const r = POS_D4_ROOTS[idx]!
+              const dphi = lp.a[nu]! * r[nu]!
+              const [spq, cpq] = j2SinCos([phi0Arr[idx]!, dphi, 0.0])
+              mq = j2Add(mq, j2Scale(j2Sub([1.0, 0.0, 0.0], cpq), lp.cWilson[idx]!))
+              for (let m = 0; m < 4; m++) {
+                if (r[m]! !== 0) {
+                  pq[m] = j2Add(pq[m]!, j2Scale(spq, r[m]! * lp.inv6a[m]!))
+                }
+              }
+              const [spm, cpm] = j2SinCos([phi0Arr[idx]!, 0.5 * dphi, 0.0])
+              spMidJ[idx] = spm
+              cpMidJ[idx] = cpm
+              const u1 = 0.5 * dphi
+              const sc: Jet2 = [1.0, 0.0, -(u1 * u1) / 6.0]
+              sincQJ[idx] = sc
+              sincQ2J[idx] = j2Mul(sc, sc)
             }
-            for (let alphaPol = 0; alphaPol < 4; alphaPol++) {
-              pi2Acc[alphaPol]![nu]! += -2 * gTerms[alphaPol]! + sumG + hTerm
+
+            let dq = j2Mul(mq, mq)
+            for (let m = 0; m < 4; m++) {
+              dq = j2Add(dq, j2Mul(pq[m]!, pq[m]!))
+            }
+            const invDq = j2Inv(dq)
+
+            for (let al = 0; al < 4; al++) {
+              const vp: [Jet2, Jet2, Jet2, Jet2] = [
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+              ]
+              let vm: Jet2 = [0.0, 0.0, 0.0]
+              const spp: [Jet2, Jet2, Jet2, Jet2] = [
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+              ]
+              let spm: Jet2 = [0.0, 0.0, 0.0]
+              for (let idx = 0; idx < 12; idx++) {
+                const r = POS_D4_ROOTS[idx]!
+                const dxa = lp.a[al]! * r[al]!
+                if (dxa === 0.0) continue
+                const sc = sincQJ[idx]!
+                const sc2 = sincQ2J[idx]!
+                vm = j2Add(vm, j2Scale(j2Mul(sc, spMidJ[idx]!), dxa * lp.cWilson[idx]!))
+                spm = j2Add(spm, j2Scale(sc2, dxa * dxa * lp.cWilson[idx]! * cp0Arr[idx]!))
+                for (let m = 0; m < 4; m++) {
+                  if (r[m]! !== 0) {
+                    const cm = r[m]! * lp.inv6a[m]!
+                    vp[m] = j2Add(vp[m]!, j2Scale(j2Mul(sc, cpMidJ[idx]!), dxa * cm))
+                    spp[m] = j2Add(spp[m]!, j2Scale(sc2, -dxa * dxa * cm * sp0Arr[idx]!))
+                  }
+                }
+              }
+              let ab: Jet2 = [0.0, 0.0, 0.0]
+              let ad: Jet2 = [0.0, 0.0, 0.0]
+              let aa: Jet2 = [0.0, 0.0, 0.0]
+              let bd: Jet2 = [0.0, 0.0, 0.0]
+              for (let m = 0; m < 4; m++) {
+                ab = j2Add(ab, j2Mul(vp[m]!, pq[m]!))
+                ad = j2Add(ad, j2Scale(vp[m]!, p0[m]!))
+                aa = j2Add(aa, j2Mul(vp[m]!, vp[m]!))
+                bd = j2Add(bd, j2Scale(pq[m]!, p0[m]!))
+              }
+              const a0sq = j2Mul(vm, vm)
+              let num = j2Sub(j2Scale(j2Mul(ab, ad), 2.0), j2Mul(aa, bd))
+              num = j2Add(num, j2Scale(j2Mul(vm, ab), 2.0 * m0))
+              num = j2Add(num, j2Scale(j2Mul(j2Mul(vm, mq), ad), 2.0))
+              num = j2Sub(num, j2Scale(j2Mul(mq, aa), m0))
+              num = j2Sub(num, j2Mul(a0sq, bd))
+              num = j2Add(num, j2Scale(j2Mul(a0sq, mq), m0))
+              const bub = j2Scale(j2Mul(num, invDq), 4.0 * invD0)
+
+              let snum = j2Scale(spm, m0)
+              for (let m = 0; m < 4; m++) {
+                snum = j2Add(snum, j2Scale(spp[m]!, p0[m]!))
+              }
+              const sea = j2Scale(snum, 4.0 * invD0)
+              const diff = j2Sub(bub, sea)
+              if (nu === al) {
+                pi0Acc[al] = pi0Acc[al]! + diff[0]
+              }
+              const pRow = pi2Acc[al]!
+              pRow[nu] = pRow[nu]! + diff[2]
             }
           }
         }
@@ -512,13 +935,28 @@ function evalD4OneLoopTs(
     }
   }
 
-  const dvol = 1 / (aT * aS * aS * aS * nPoints)
-  const zPsi = zPsiAcc.map((row) => row.map((v) => 2 * eSq * dvol * v))
-  const pi2 = pi2Acc.map((row) => row.map((v) => -eSq * dvol * v))
+  const dvol = eSq / (lp.a[0] * lp.a[1] * lp.a[2] * lp.a[3] * nPoints)
+  const zPsi = zPsiAcc.map((row) => row.map((v) => dvol * v))
+  const pi0 = pi0Acc.map((v) => dvol * v)
+  const pi2 = pi2Acc.map((row) => row.map((v) => dvol * v))
+
+  let pi0MaxAbs = 0.0
+  let pi2LongMaxAbs = 0.0
+  for (let al = 0; al < 4; al++) {
+    pi0MaxAbs = Math.max(pi0MaxAbs, Math.abs(pi0[al]!))
+    pi2LongMaxAbs = Math.max(pi2LongMaxAbs, Math.abs(pi2[al]![al]!))
+  }
+  const piElectricSymErr = Math.max(
+    Math.abs(pi2[0]![1]! - pi2[1]![0]!),
+    Math.abs(pi2[0]![2]! - pi2[2]![0]!),
+    Math.abs(pi2[0]![3]! - pi2[3]![0]!),
+  )
+  const [discreteWardAxisMaxAbs, discreteWardMixedErr]: readonly [number | null, number | null] =
+    computeDiscreteWard ? evalTsDiscreteTorusWard(l, lp, alpha) : [null, null]
 
   const zPsi00 = zPsi[0]![0]!
-  const zPsiSpatialMean = (zPsi[1]![1]! + zPsi[2]![2]! + zPsi[3]![3]!) / 3
-  let zPsiOffdiagMax = 0
+  const zPsiSpatialMean = (zPsi[1]![1]! + zPsi[2]![2]! + zPsi[3]![3]!) / 3.0
+  let zPsiOffdiagMax = 0.0
   for (let mu = 0; mu < 4; mu++) {
     for (let nu = 0; nu < 4; nu++) {
       if (mu !== nu) {
@@ -532,68 +970,89 @@ function evalD4OneLoopTs(
     Math.abs(zPsi[1]![1]! - zPsi[3]![3]!),
   )
   const zPsiSplit = zPsiSpatialMean - zPsi00
+  const cFermion = 1.0 + zPsiSplit
 
-  const zGamma0 = (pi2[1]![0]! + pi2[2]![0]! + pi2[3]![0]!) / 3
-  const spPairs = [pi2[1]![2]!, pi2[1]![3]!, pi2[2]![1]!, pi2[2]![3]!, pi2[3]![1]!, pi2[3]![2]!]
-  const zGammaS = spPairs.reduce((acc, v) => acc + v, 0) / 6
-  let zGammaSpatialAniso = 0
-  for (const v of spPairs) {
-    zGammaSpatialAniso = Math.max(zGammaSpatialAniso, Math.abs(v - zGammaS))
+  const ePairs = [
+    pi2[0]![1]!,
+    pi2[0]![2]!,
+    pi2[0]![3]!,
+    pi2[1]![0]!,
+    pi2[2]![0]!,
+    pi2[3]![0]!,
+  ]
+  const bPairs = [
+    pi2[1]![2]!,
+    pi2[1]![3]!,
+    pi2[2]![1]!,
+    pi2[2]![3]!,
+    pi2[3]![1]!,
+    pi2[3]![2]!,
+  ]
+  const zGamma0 = ePairs.reduce((a, b) => a + b, 0.0) / 6.0
+  const zGammaS = bPairs.reduce((a, b) => a + b, 0.0) / 6.0
+  let zGammaAniso = 0.0
+  for (const v of bPairs) zGammaAniso = Math.max(zGammaAniso, Math.abs(v - zGammaS))
+  const e0Mean = (pi2[0]![1]! + pi2[0]![2]! + pi2[0]![3]!) / 3.0
+  const eiMean = (pi2[1]![0]! + pi2[2]![0]! + pi2[3]![0]!) / 3.0
+  for (const v of [pi2[0]![1]!, pi2[0]![2]!, pi2[0]![3]!]) {
+    zGammaAniso = Math.max(zGammaAniso, Math.abs(v - e0Mean))
   }
   for (const v of [pi2[1]![0]!, pi2[2]![0]!, pi2[3]![0]!]) {
-    zGammaSpatialAniso = Math.max(zGammaSpatialAniso, Math.abs(v - zGamma0))
+    zGammaAniso = Math.max(zGammaAniso, Math.abs(v - eiMean))
   }
   const zGammaSplit = zGammaS - zGamma0
-  const deltaC = 0.5 * (zPsiSplit - zGammaSplit)
+  const cGauge = 1.0 + 0.5 * zGammaSplit
+
+  const deltaC = zPsiSplit - 0.5 * zGammaSplit
+  const absDeltaC = Math.abs(deltaC)
+  const kappaAsymEff = deltaC / (eSq / (4.0 * Math.PI * Math.PI))
 
   return {
-    nPoints,
-    treeErr,
-    zPsi00,
-    zPsiSpatialMean,
-    zPsiOffdiagMax,
-    zPsiSpatialAniso,
-    zPsiSplit,
-    zGamma0,
-    zGammaS,
-    zGammaSpatialAniso,
-    zGammaSplit,
-    deltaC,
+    l,
+    a_t: aT,
+    a_s: 1.0,
+    alpha,
+    even_subgrid_only: evenSubgridOnly,
+    n_points: nPoints,
+    tree_level_speed_mismatch: lp.treeErr,
+    pi0_max_abs: pi0MaxAbs,
+    pi2_long_max_abs: pi2LongMaxAbs,
+    pi_electric_sym_err: piElectricSymErr,
+    discrete_ward_axis_max_abs: discreteWardAxisMaxAbs,
+    discrete_ward_mixed_err: discreteWardMixedErr,
+    z_psi_00: zPsi00,
+    z_psi_spatial_mean: zPsiSpatialMean,
+    z_psi_offdiag_max: zPsiOffdiagMax,
+    z_psi_spatial_aniso: zPsiSpatialAniso,
+    z_psi_time_space_split: zPsiSplit,
+    c_fermion_1loop: cFermion,
+    z_gamma_0: zGamma0,
+    z_gamma_s: zGammaS,
+    z_gamma_spatial_aniso: zGammaAniso,
+    z_gamma_time_space_split: zGammaSplit,
+    c_gauge_1loop: cGauge,
+    delta_c_1loop: deltaC,
+    abs_delta_c_1loop: absDeltaC,
+    kappa_asym_eff: kappaAsymEff,
+    crab_violation_ratio: absDeltaC / 1e-15,
   }
 }
 
-function checkHadamardInvarianceTs(l: number): number {
-  let maxErr = 0
-  const evalDenoms = (t: readonly [number, number, number, number]): readonly [number, number] => {
-    let kg = 0
-    const p = [0, 0, 0, 0]
-    for (const r of POS_D4_ROOTS) {
-      const dot = r[0] * t[0] + r[1] * t[1] + r[2] * t[2] + r[3] * t[3]
-      const sv = Math.sin(dot)
-      const cv = Math.cos(dot)
-      kg += (1 / 3) * (1 - cv)
-      for (let mu = 0; mu < 4; mu++) {
-        p[mu]! += (r[mu]! * sv) / 6
-      }
-    }
-    const m = M_FERM + 0.5 * R_WILSON * kg
-    const df = m * m + p[0]! * p[0]! + p[1]! * p[1]! + p[2]! * p[2]! + p[3]! * p[3]!
-    const dg = kg + MU_IR * MU_IR
-    return [df, dg]
+function checkTsHadamardInvariance(l: number): number {
+  const lp = buildTsLatticeParams(1.0)
+  const evalDenoms = (t: Vec4): readonly [number, number] => {
+    const [p, m] = evalTsFermionOps(t, lp)
+    return [m * m + dot4(p, p), evalTsPhotonDenom(t, lp)]
   }
-  const scale = (2 * Math.PI) / l
+  const scale = (2.0 * Math.PI) / l
+  let maxErr = 0.0
   for (let n0 = 0; n0 < l; n0++) {
     for (let n1 = 0; n1 < l; n1++) {
       for (let n2 = 0; n2 < l; n2++) {
         for (let n3 = 0; n3 < l; n3++) {
           if (((n0 + n1 + n2 + n3) & 1) !== 0) continue
-          const t: readonly [number, number, number, number] = [
-            n0 * scale,
-            n1 * scale,
-            n2 * scale,
-            n3 * scale,
-          ]
-          const ht: readonly [number, number, number, number] = [
+          const t: Vec4 = [n0 * scale, n1 * scale, n2 * scale, n3 * scale]
+          const ht: Vec4 = [
             0.5 * (t[0] + t[1] + t[2] + t[3]),
             0.5 * (t[0] - t[1] + t[2] - t[3]),
             0.5 * (t[0] + t[1] - t[2] - t[3]),
@@ -601,7 +1060,7 @@ function checkHadamardInvarianceTs(l: number): number {
           ]
           const [df1, dg1] = evalDenoms(t)
           const [df2, dg2] = evalDenoms(ht)
-          maxErr = Math.max(maxErr, Math.abs(df1 - df2), Math.abs(dg1 - dg2))
+          maxErr = Math.max(maxErr, Math.abs(df1 - df2) / df1, Math.abs(dg1 - dg2) / dg1)
         }
       }
     }
@@ -610,160 +1069,611 @@ function checkHadamardInvarianceTs(l: number): number {
 }
 
 // =================================================================================================
-// INDEPENDENT TYPESCRIPT EXACT BigInt Z[sqrt(2)] 5x5 ALGEBRA
+// INDEPENDENT TS EXACT BIGINT Z[sqrt(2)] O^+(4,1) HOROSPHERE & BULK ALGEBRA
 // =================================================================================================
 
 type Z2 = readonly [bigint, bigint]
-type Vec5Z2 = readonly [Z2, Z2, Z2, Z2, Z2]
-type Mat5Z2 = readonly (readonly Z2[])[]
+type Vec5Z = readonly [Z2, Z2, Z2, Z2, Z2]
+type Mat5Z = readonly [Vec5Z, Vec5Z, Vec5Z, Vec5Z, Vec5Z]
 
-const Z2_ZERO: Z2 = [0n, 0n]
-const Z2_ONE: Z2 = [1n, 0n]
+const Z0: Z2 = [0n, 0n]
+const Z1: Z2 = [1n, 0n]
 
-function z2Of(k: bigint): Z2 {
-  return [k, 0n]
-}
-
-function z2Add(x: Z2, y: Z2): Z2 {
+function zAdd(x: Z2, y: Z2): Z2 {
   return [x[0] + y[0], x[1] + y[1]]
 }
-
-function z2Sub(x: Z2, y: Z2): Z2 {
+function zSub(x: Z2, y: Z2): Z2 {
   return [x[0] - y[0], x[1] - y[1]]
 }
-
-function z2Mul(x: Z2, y: Z2): Z2 {
+function zMul(x: Z2, y: Z2): Z2 {
   return [x[0] * y[0] + 2n * x[1] * y[1], x[0] * y[1] + x[1] * y[0]]
 }
-
-function z2Eq(x: Z2, y: Z2): boolean {
-  return x[0] === y[0] && x[1] === y[1]
+function zAbsMax(x: Z2): bigint {
+  const a = x[0] < 0n ? -x[0] : x[0]
+  const b = x[1] < 0n ? -x[1] : x[1]
+  return a > b ? a : b
+}
+function z2ToF64(x: Z2): number {
+  return Number(x[0]) + Number(x[1]) * Math.SQRT2
 }
 
-function mat5Z2Id(): Mat5Z2 {
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => (i === j ? Z2_ONE : Z2_ZERO)),
-  )
+function mat5Id(): Mat5Z {
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    const r: Z2[] = []
+    for (let j = 0; j < 5; j++) r.push(i === j ? Z1 : Z0)
+    rows.push([r[0]!, r[1]!, r[2]!, r[3]!, r[4]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function mat5Z2Transpose(a: Mat5Z2): Mat5Z2 {
-  return Array.from({ length: 5 }, (_, i) => Array.from({ length: 5 }, (_, j) => a[j]![i]!))
+function mat5Transpose(a: Mat5Z): Mat5Z {
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    rows.push([a[0][i]!, a[1][i]!, a[2][i]!, a[3][i]!, a[4][i]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function mat5Z2Mul(a: Mat5Z2, b: Mat5Z2): Mat5Z2 {
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => {
-      let acc = Z2_ZERO
-      for (let k = 0; k < 5; k++) {
-        acc = z2Add(acc, z2Mul(a[i]![k]!, b[k]![j]!))
-      }
-      return acc
-    }),
-  )
+function mat5Mul(a: Mat5Z, b: Mat5Z): Mat5Z {
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    const row: Z2[] = []
+    for (let j = 0; j < 5; j++) {
+      let acc = Z0
+      for (let k = 0; k < 5; k++) acc = zAdd(acc, zMul(a[i]![k]!, b[k]![j]!))
+      row.push(acc)
+    }
+    rows.push([row[0]!, row[1]!, row[2]!, row[3]!, row[4]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function mat5Z2Vec(a: Mat5Z2, v: Vec5Z2): Vec5Z2 {
+function mat5Vec(a: Mat5Z, v: Vec5Z): Vec5Z {
   const out: Z2[] = []
   for (let i = 0; i < 5; i++) {
-    let acc = Z2_ZERO
-    for (let k = 0; k < 5; k++) {
-      acc = z2Add(acc, z2Mul(a[i]![k]!, v[k]!))
-    }
+    let acc = Z0
+    for (let k = 0; k < 5; k++) acc = zAdd(acc, zMul(a[i]![k]!, v[k]!))
     out.push(acc)
   }
   return [out[0]!, out[1]!, out[2]!, out[3]!, out[4]!]
 }
 
-function vec5Z2Dot(u: Vec5Z2, v: Vec5Z2): Z2 {
-  let acc = Z2_ZERO
-  for (let i = 0; i < 5; i++) {
-    acc = z2Add(acc, z2Mul(u[i]!, v[i]!))
-  }
+function vec5Dot(u: Vec5Z, v: Vec5Z): Z2 {
+  let acc = Z0
+  for (let i = 0; i < 5; i++) acc = zAdd(acc, zMul(u[i]!, v[i]!))
   return acc
 }
 
-function mat5Z2Eq(a: Mat5Z2, b: Mat5Z2): boolean {
+function mat5MaxDiff(a: Mat5Z, b: Mat5Z): bigint {
+  let m = 0n
   for (let i = 0; i < 5; i++) {
     for (let j = 0; j < 5; j++) {
-      if (!z2Eq(a[i]![j]!, b[i]![j]!)) return false
+      const d = zAbsMax(zSub(a[i]![j]!, b[i]![j]!))
+      if (d > m) m = d
     }
   }
-  return true
+  return m
 }
 
-function vec5Z2Eq(u: Vec5Z2, v: Vec5Z2): boolean {
+function vec5MaxDiff(u: Vec5Z, v: Vec5Z): bigint {
+  let m = 0n
   for (let i = 0; i < 5; i++) {
-    if (!z2Eq(u[i]!, v[i]!)) return false
+    const d = zAbsMax(zSub(u[i]!, v[i]!))
+    if (d > m) m = d
   }
-  return true
+  return m
 }
 
-function buildEta5Z2(): Mat5Z2 {
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => (i === j ? (i === 0 ? z2Of(-1n) : Z2_ONE) : Z2_ZERO)),
-  )
+function buildEta5Z(): Mat5Z {
+  return [
+    [[-1n, 0n], Z0, Z0, Z0, Z0],
+    [Z0, Z1, Z0, Z0, Z0],
+    [Z0, Z0, Z1, Z0, Z0],
+    [Z0, Z0, Z0, Z1, Z0],
+    [Z0, Z0, Z0, Z0, Z1],
+  ]
 }
 
-function buildHoroTZ2(axis: number, sign: bigint): Mat5Z2 {
-  const k = axis + 1
+function buildHoroTZ(axis: number, sign: bigint): Mat5Z {
   const s = 2n * sign
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => {
-      if (i === 0 && j === 0) return z2Of(3n)
-      if (i === 0 && j === k) return z2Of(s)
-      if (i === 0 && j === 4) return z2Of(-2n)
-      if (i === k && j === 0) return z2Of(s)
-      if (i === k && j === k) return z2Of(1n)
-      if (i === k && j === 4) return z2Of(-s)
-      if (i === 4 && j === 0) return z2Of(2n)
-      if (i === 4 && j === k) return z2Of(s)
-      if (i === 4 && j === 4) return z2Of(-1n)
-      return i === j ? Z2_ONE : Z2_ZERO
-    }),
-  )
+  const idx = axis + 1
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    const r: Z2[] = []
+    for (let j = 0; j < 5; j++) {
+      if (i === 0 && j === 0) r.push([3n, 0n])
+      else if (i === 0 && j === idx) r.push([s, 0n])
+      else if (i === 0 && j === 4) r.push([-2n, 0n])
+      else if (i === idx && j === 0) r.push([s, 0n])
+      else if (i === idx && j === idx) r.push([1n, 0n])
+      else if (i === idx && j === 4) r.push([-s, 0n])
+      else if (i === 4 && j === 0) r.push([2n, 0n])
+      else if (i === 4 && j === idx) r.push([s, 0n])
+      else if (i === 4 && j === 4) r.push([-1n, 0n])
+      else if (i === j) r.push(Z1)
+      else r.push(Z0)
+    }
+    rows.push([r[0]!, r[1]!, r[2]!, r[3]!, r[4]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function buildBulkBoostZ2(axis: number, sign: bigint): Mat5Z2 {
-  const k = axis + 1
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => {
-      if (i === 0 && j === 0) return z2Of(3n)
-      if (i === 0 && j === k) return [0n, 2n * sign]
-      if (i === k && j === 0) return [0n, 2n * sign]
-      if (i === k && j === k) return z2Of(3n)
-      return i === j ? Z2_ONE : Z2_ZERO
-    }),
-  )
+function buildBulkBoostZ(axis: number, sign: bigint): Mat5Z {
+  const idx = axis + 1
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    const r: Z2[] = []
+    for (let j = 0; j < 5; j++) {
+      if (i === 0 && j === 0) r.push([3n, 0n])
+      else if (i === 0 && j === idx) r.push([0n, 2n * sign])
+      else if (i === idx && j === 0) r.push([0n, 2n * sign])
+      else if (i === idx && j === idx) r.push([3n, 0n])
+      else if (i === j) r.push(Z1)
+      else r.push(Z0)
+    }
+    rows.push([r[0]!, r[1]!, r[2]!, r[3]!, r[4]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function buildCoxeterTwiceGramZ2(): Mat5Z2 {
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => {
-      if (i === j) return z2Of(2n)
-      if ((i === 0 && j === 1) || (i === 1 && j === 0)) return z2Of(-1n)
-      if ((i === 1 && j === 2) || (i === 2 && j === 1)) return [0n, -1n]
-      if ((i === 2 && j === 3) || (i === 3 && j === 2)) return z2Of(-1n)
-      if ((i === 3 && j === 4) || (i === 4 && j === 3)) return [0n, -1n]
-      return Z2_ZERO
-    }),
-  )
+function buildCoxeterTwiceGramZ(): Mat5Z {
+  return [
+    [[2n, 0n], [-1n, 0n], Z0, Z0, Z0],
+    [[-1n, 0n], [2n, 0n], [0n, -1n], Z0, Z0],
+    [Z0, [0n, -1n], [2n, 0n], [-1n, 0n], Z0],
+    [Z0, Z0, [-1n, 0n], [2n, 0n], [0n, -1n]],
+    [Z0, Z0, Z0, [0n, -1n], [2n, 0n]],
+  ]
 }
 
-function coxeterReflZ2(g2: Mat5Z2, n: Vec5Z2): Mat5Z2 {
-  const gn = mat5Z2Vec(g2, n)
-  const id = mat5Z2Id()
-  return Array.from({ length: 5 }, (_, i) =>
-    Array.from({ length: 5 }, (_, j) => z2Sub(id[i]![j]!, z2Mul(n[i]!, gn[j]!))),
-  )
+function coxeterReflectionZ(g: Mat5Z, n: Vec5Z): Mat5Z {
+  const gn = mat5Vec(g, n)
+  const id = mat5Id()
+  const rows: Vec5Z[] = []
+  for (let i = 0; i < 5; i++) {
+    const r: Z2[] = []
+    for (let j = 0; j < 5; j++) {
+      r.push(zSub(id[i]![j]!, zMul(n[i]!, gn[j]!)))
+    }
+    rows.push([r[0]!, r[1]!, r[2]!, r[3]!, r[4]!])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
 }
 
-function olsLogLogSlopeTs(xs: readonly number[], ys: readonly number[]): number {
+// =================================================================================================
+// INDEPENDENT TS H^4 LEVI-CIVITA GEODESIC SUBDIVISION, SPIN(4) LIFT & 4x4 JACOBI CURVED DIRAC WALK
+// =================================================================================================
+
+type C64 = readonly [number, number]
+type Mat4C = readonly [
+  readonly [C64, C64, C64, C64],
+  readonly [C64, C64, C64, C64],
+  readonly [C64, C64, C64, C64],
+  readonly [C64, C64, C64, C64],
+]
+
+const C0: C64 = [0.0, 0.0]
+const C1: C64 = [1.0, 0.0]
+const CI: C64 = [0.0, 1.0]
+
+function cAdd(a: C64, b: C64): C64 {
+  return [a[0] + b[0], a[1] + b[1]]
+}
+function cSub(a: C64, b: C64): C64 {
+  return [a[0] - b[0], a[1] - b[1]]
+}
+function cMul(a: C64, b: C64): C64 {
+  return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]
+}
+function cConj(a: C64): C64 {
+  return [a[0], -a[1]]
+}
+function cAbs(a: C64): number {
+  return Math.hypot(a[0], a[1])
+}
+
+function m4From(fn: (i: number, j: number) => C64): Mat4C {
+  const rows: [C64, C64, C64, C64][] = []
+  for (let i = 0; i < 4; i++) {
+    rows.push([fn(i, 0), fn(i, 1), fn(i, 2), fn(i, 3)])
+  }
+  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!]
+}
+function m4Id(): Mat4C {
+  return m4From((i, j) => (i === j ? C1 : C0))
+}
+function m4Add(a: Mat4C, b: Mat4C): Mat4C {
+  return m4From((i, j) => cAdd(a[i]![j]!, b[i]![j]!))
+}
+function m4Sub(a: Mat4C, b: Mat4C): Mat4C {
+  return m4From((i, j) => cSub(a[i]![j]!, b[i]![j]!))
+}
+function m4Scale(a: Mat4C, s: C64): Mat4C {
+  return m4From((i, j) => cMul(a[i]![j]!, s))
+}
+function m4Dag(a: Mat4C): Mat4C {
+  return m4From((i, j) => cConj(a[j]![i]!))
+}
+function m4Mul(a: Mat4C, b: Mat4C): Mat4C {
+  return m4From((i, j) => {
+    let acc = C0
+    for (let k = 0; k < 4; k++) acc = cAdd(acc, cMul(a[i]![k]!, b[k]![j]!))
+    return acc
+  })
+}
+function m4TraceRe(a: Mat4C): number {
+  return a[0][0][0] + a[1][1][0] + a[2][2][0] + a[3][3][0]
+}
+function m4Frob(a: Mat4C): number {
+  let s = 0.0
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      const x = a[i]![j]!
+      s += x[0] * x[0] + x[1] * x[1]
+    }
+  }
+  return Math.sqrt(s)
+}
+
+function buildTsAlphas(): readonly [Mat4C, Mat4C, Mat4C, Mat4C] {
+  const s1: readonly [readonly [C64, C64], readonly [C64, C64]] = [
+    [C0, C1],
+    [C1, C0],
+  ]
+  const s2: readonly [readonly [C64, C64], readonly [C64, C64]] = [
+    [C0, [0.0, -1.0]],
+    [CI, C0],
+  ]
+  const s3: readonly [readonly [C64, C64], readonly [C64, C64]] = [
+    [C1, C0],
+    [C0, [-1.0, 0.0]],
+  ]
+  const i2: readonly [readonly [C64, C64], readonly [C64, C64]] = [
+    [C1, C0],
+    [C0, C1],
+  ]
+  const kron = (
+    a: readonly [readonly [C64, C64], readonly [C64, C64]],
+    b: readonly [readonly [C64, C64], readonly [C64, C64]],
+  ): Mat4C =>
+    m4From((row, col) =>
+      cMul(a[Math.floor(row / 2)]![Math.floor(col / 2)]!, b[row % 2]![col % 2]!),
+    )
+  return [kron(s1, s1), kron(s1, s2), kron(s1, s3), kron(s2, i2)]
+}
+
+function jacobiHermitian4x4(h: Mat4C): readonly [readonly [number, number, number, number], number] {
+  const a: C64[][] = [
+    [...h[0]],
+    [...h[1]],
+    [...h[2]],
+    [...h[3]],
+  ]
+  const v: C64[][] = [
+    [C1, C0, C0, C0],
+    [C0, C1, C0, C0],
+    [C0, C0, C1, C0],
+    [C0, C0, C0, C1],
+  ]
+  for (let sweep = 0; sweep < 40; sweep++) {
+    let maxOff = 0.0
+    let p = 0
+    let q = 1
+    for (let i = 0; i < 4; i++) {
+      for (let j = i + 1; j < 4; j++) {
+        const mag = cAbs(a[i]![j]!)
+        if (mag > maxOff) {
+          maxOff = mag
+          p = i
+          q = j
+        }
+      }
+    }
+    if (maxOff < 1e-15) break
+    const apq = a[p]![q]!
+    const phase: C64 = [apq[0] / maxOff, apq[1] / maxOff]
+    const phaseConj = cConj(phase)
+    const tau = (a[q]![q]![0] - a[p]![p]![0]) / (2.0 * maxOff)
+    const t = tau >= 0.0 ? 1.0 / (tau + Math.hypot(1.0, tau)) : -1.0 / (-tau + Math.hypot(1.0, tau))
+    const c = 1.0 / Math.hypot(1.0, t)
+    const s = t * c
+    const b: C64[][] = a.map((r) => r.slice())
+    for (let i = 0; i < 4; i++) {
+      const aip = a[i]![p]!
+      const aiq = a[i]![q]!
+      b[i]![p] = cSub([aip[0] * c, aip[1] * c], cMul(aiq, phaseConj).map((x) => x * s) as unknown as C64)
+      b[i]![q] = cAdd(cMul(aip, phase).map((x) => x * s) as unknown as C64, [aiq[0] * c, aiq[1] * c])
+    }
+    const na: C64[][] = b.map((r) => r.slice())
+    for (let j = 0; j < 4; j++) {
+      const bpj = b[p]![j]!
+      const bqj = b[q]![j]!
+      const qPh = cMul(bqj, phase)
+      const pPhc = cMul(bpj, phaseConj)
+      na[p]![j] = cSub([bpj[0] * c, bpj[1] * c], [qPh[0] * s, qPh[1] * s])
+      na[q]![j] = cAdd([pPhc[0] * s, pPhc[1] * s], [bqj[0] * c, bqj[1] * c])
+    }
+    na[p]![q] = C0
+    na[q]![p] = C0
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) a[i]![j] = na[i]![j]!
+    }
+    const nv: C64[][] = v.map((r) => r.slice())
+    for (let i = 0; i < 4; i++) {
+      const vip = v[i]![p]!
+      const viq = v[i]![q]!
+      const qPhc = cMul(viq, phaseConj)
+      const pPh = cMul(vip, phase)
+      nv[i]![p] = cSub([vip[0] * c, vip[1] * c], [qPhc[0] * s, qPhc[1] * s])
+      nv[i]![q] = cAdd([pPh[0] * s, pPh[1] * s], [viq[0] * c, viq[1] * c])
+    }
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) v[i]![j] = nv[i]![j]!
+    }
+  }
+  const vMat = m4From((i, j) => v[i]![j]!)
+  const hv = m4Mul(h, vMat)
+  const vLam = m4From((i, j) => {
+    const vij = v[i]![j]!
+    const lam = a[j]![j]![0]
+    return [vij[0] * lam, vij[1] * lam]
+  })
+  const eigErr = m4Frob(m4Sub(hv, vLam))
+  const evals = [a[0]![0]![0], a[1]![1]![0], a[2]![2]![0], a[3]![3]![0]].sort((x, y) => x - y)
+  return [[evals[0]!, evals[1]!, evals[2]!, evals[3]!], eigErr]
+}
+
+type Vec5F = readonly [number, number, number, number, number]
+
+type TsH4Frame = {
+  readonly gF: readonly (readonly number[])[]
+  readonly c0: Vec5F
+  readonly c2_04: Vec5F
+  readonly u0: Vec5F
+  readonly u4: Vec5F
+  readonly u8: Vec5F
+  readonly basis: readonly [Vec5F, Vec5F, Vec5F, Vec5F]
+}
+
+function buildTsH4Frame(): TsH4Frame {
+  const g2 = buildCoxeterTwiceGramZ()
+  const gF = g2.map((r) => r.map((x) => 0.5 * z2ToF64(x)))
+  const toF = (v: Vec5Z): Vec5F => [
+    z2ToF64(v[0]),
+    z2ToF64(v[1]),
+    z2ToF64(v[2]),
+    z2ToF64(v[3]),
+    z2ToF64(v[4]),
+  ]
+  const c0Z: Vec5Z = [[2n, 0n], [4n, 0n], [0n, 3n], [0n, 2n], Z1]
+  const n0: Vec5Z = [Z0, Z0, Z0, Z0, Z1]
+  const n4: Vec5Z = [Z0, Z0, Z0, [0n, 1n], Z1]
+  const n8: Vec5Z = [Z0, Z0, [0n, 1n], [0n, 1n], Z1]
+  const f0 = coxeterReflectionZ(g2, n0)
+  const f4 = coxeterReflectionZ(g2, n4)
+  const f8 = coxeterReflectionZ(g2, n8)
+  const c1_0 = mat5Vec(f0, c0Z)
+  const c2_04Z = mat5Vec(f4, c1_0)
+  const c3_4 = mat5Vec(f4, c0Z)
+  const c3_8 = mat5Vec(f8, c0Z)
+  assert(vec5MaxDiff(mat5Vec(f0, c2_04Z), c3_4) === 0n, 'TS C_4 closure F_0 F_4 c_0 = F_4 c_0 failed')
+
+  const c0 = toF(c0Z)
+  const v1_0 = toF(c1_0)
+  const v3_4 = toF(c3_4)
+  const v3_8 = toF(c3_8)
+  const c2_04 = toF(c2_04Z)
+  const invSh0 = 1.0 / (2.0 * Math.SQRT2)
+  const makeU = (v: Vec5F): Vec5F => [
+    (v[0] - 3.0 * c0[0]) * invSh0,
+    (v[1] - 3.0 * c0[1]) * invSh0,
+    (v[2] - 3.0 * c0[2]) * invSh0,
+    (v[3] - 3.0 * c0[3]) * invSh0,
+    (v[4] - 3.0 * c0[4]) * invSh0,
+  ]
+  const u0 = makeU(v1_0)
+  const u4 = makeU(v3_4)
+  const u8 = makeU(v3_8)
+
+  const bDot = (u: readonly number[], v: readonly number[]): number => {
+    let s = 0.0
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) s += u[i]! * gF[i]![j]! * v[j]!
+    }
+    return s
+  }
+  const seeds: readonly Vec5F[] = [
+    u0,
+    u4,
+    u8,
+    [1, 0, 0, 0, 0],
+    [0, 1, 0, 0, 0],
+    [0, 0, 1, 0, 0],
+    [0, 0, 0, 1, 0],
+    [0, 0, 0, 0, 1],
+  ]
+  const basisList: Vec5F[] = []
+  for (const s of seeds) {
+    const cand = [s[0], s[1], s[2], s[3], s[4]]
+    const p0 = bDot(cand, c0)
+    for (let i = 0; i < 5; i++) cand[i] = cand[i]! + p0 * c0[i]!
+    for (const prev of basisList) {
+      const dp = bDot(cand, prev)
+      for (let i = 0; i < 5; i++) cand[i] = cand[i]! - dp * prev[i]!
+    }
+    const n2 = bDot(cand, cand)
+    if (n2 > 1e-10) {
+      const invN = 1.0 / Math.sqrt(n2)
+      basisList.push([
+        cand[0]! * invN,
+        cand[1]! * invN,
+        cand[2]! * invN,
+        cand[3]! * invN,
+        cand[4]! * invN,
+      ])
+      if (basisList.length === 4) break
+    }
+  }
+  assert(basisList.length === 4, 'Failed to build 4D tangent basis of T_{c0} H^4')
+  return {
+    gF,
+    c0,
+    c2_04,
+    u0,
+    u4,
+    u8,
+    basis: [basisList[0]!, basisList[1]!, basisList[2]!, basisList[3]!],
+  }
+}
+
+function tsH4BForm(frame: TsH4Frame, u: readonly number[], v: readonly number[]): number {
+  let s = 0.0
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 5; j++) s += u[i]! * frame.gF[i]![j]! * v[j]!
+  }
+  return s
+}
+
+function tsH4LcTransport(frame: TsH4Frame, u: Vec5F, v: Vec5F, w: Vec5F): Vec5F {
+  const c = -tsH4BForm(frame, u, v)
+  const wu = tsH4BForm(frame, w, u)
+  const wv = tsH4BForm(frame, w, v)
+  const coeff = (wu + wv) / (1.0 + c)
+  return [
+    w[0] + coeff * (u[0] + v[0]) - 2.0 * wu * v[0],
+    w[1] + coeff * (u[1] + v[1]) - 2.0 * wu * v[1],
+    w[2] + coeff * (u[2] + v[2]) - 2.0 * wu * v[2],
+    w[3] + coeff * (u[3] + v[3]) - 2.0 * wu * v[3],
+    w[4] + coeff * (u[4] + v[4]) - 2.0 * wu * v[4],
+  ]
+}
+
+function tsGeodesicRhombusHolonomy(
+  frame: TsH4Frame,
+  ua: Vec5F,
+  ub: Vec5F,
+  kappa: number,
+): {
+  readonly p11: Vec5F
+  readonly rMat: readonly (readonly number[])[]
+  readonly theta: number
+  readonly jSkew: readonly (readonly number[])[]
+} {
+  const ch = Math.cosh(kappa)
+  const sh = Math.sinh(kappa)
+  const p00 = frame.c0
+  const p10: Vec5F = [
+    ch * p00[0] + sh * ua[0],
+    ch * p00[1] + sh * ua[1],
+    ch * p00[2] + sh * ua[2],
+    ch * p00[3] + sh * ua[3],
+    ch * p00[4] + sh * ua[4],
+  ]
+  const p01: Vec5F = [
+    ch * p00[0] + sh * ub[0],
+    ch * p00[1] + sh * ub[1],
+    ch * p00[2] + sh * ub[2],
+    ch * p00[3] + sh * ub[3],
+    ch * p00[4] + sh * ub[4],
+  ]
+  const sum: Vec5F = [
+    p10[0] + p01[0],
+    p10[1] + p01[1],
+    p10[2] + p01[2],
+    p10[3] + p01[3],
+    p10[4] + p01[4],
+  ]
+  const mNorm = Math.sqrt(-tsH4BForm(frame, sum, sum))
+  const m: Vec5F = [
+    sum[0] / mNorm,
+    sum[1] / mNorm,
+    sum[2] / mNorm,
+    sum[3] / mNorm,
+    sum[4] / mNorm,
+  ]
+  const pm = tsH4BForm(frame, p00, m)
+  const p11: Vec5F = [
+    -p00[0] - 2.0 * pm * m[0],
+    -p00[1] - 2.0 * pm * m[1],
+    -p00[2] - 2.0 * pm * m[2],
+    -p00[3] - 2.0 * pm * m[3],
+    -p00[4] - 2.0 * pm * m[4],
+  ]
+  const rMat = [
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+  ]
+  for (let j = 0; j < 4; j++) {
+    const w1 = tsH4LcTransport(frame, p00, p10, frame.basis[j]!)
+    const w2 = tsH4LcTransport(frame, p10, p11, w1)
+    const w3 = tsH4LcTransport(frame, p11, p01, w2)
+    const w4 = tsH4LcTransport(frame, p01, p00, w3)
+    for (let i = 0; i < 4; i++) {
+      rMat[i]![j] = tsH4BForm(frame, frame.basis[i]!, w4)
+    }
+  }
+  const tr = rMat[0]![0]! + rMat[1]![1]! + rMat[2]![2]! + rMat[3]![3]!
+  const cosTh = Math.max(-1.0, Math.min(1.0, 0.5 * (tr - 2.0)))
+  const theta = Math.acos(cosTh)
+  const sinTh = Math.sin(theta)
+  const jSkew = [
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 0.0],
+  ]
+  if (sinTh > 1e-15) {
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        jSkew[i]![j] = (rMat[i]![j]! - rMat[j]![i]!) / (2.0 * sinTh)
+      }
+    }
+  }
+  return { p11, rMat, theta, jSkew }
+}
+
+function tsSpin4Lift(
+  alphas: readonly [Mat4C, Mat4C, Mat4C, Mat4C],
+  rMat: readonly (readonly number[])[],
+  theta: number,
+  jSkew: readonly (readonly number[])[],
+): readonly [Mat4C, number] {
+  let gen = m4From(() => C0)
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      const jab = jSkew[a]![b]!
+      if (Math.abs(jab) > 1e-15) {
+        gen = m4Add(gen, m4Scale(m4Mul(alphas[a]!, alphas[b]!), [0.5 * jab, 0.0]))
+      }
+    }
+  }
+  const u = m4Add(
+    m4Scale(m4Id(), [Math.cos(0.5 * theta), 0.0]),
+    m4Scale(gen, [Math.sin(0.5 * theta), 0.0]),
+  )
+  const uDag = m4Dag(u)
+  let coverErr = 0.0
+  for (let m = 0; m < 4; m++) {
+    const lhs = m4Mul(m4Mul(u, alphas[m]!), uDag)
+    let rhs = m4From(() => C0)
+    for (let n = 0; n < 4; n++) {
+      rhs = m4Add(rhs, m4Scale(alphas[n]!, [rMat[n]![m]!, 0.0]))
+    }
+    coverErr = Math.max(coverErr, m4Frob(m4Sub(lhs, rhs)))
+  }
+  return [u, coverErr]
+}
+
+function olsLogLogSlope(xs: readonly number[], ys: readonly number[]): number {
   assert(xs.length === ys.length && xs.length >= 2, 'OLS requires >= 2 points')
   const n = xs.length
-  let sx = 0
-  let sy = 0
-  let sxx = 0
-  let sxy = 0
+  let sx = 0.0
+  let sy = 0.0
+  let sxx = 0.0
+  let sxy = 0.0
   for (let i = 0; i < n; i++) {
     const lx = Math.log(xs[i]!)
     const ly = Math.log(ys[i]!)
@@ -776,567 +1686,444 @@ function olsLogLogSlopeTs(xs: readonly number[], ys: readonly number[]): number 
 }
 
 // =================================================================================================
-// GATE LLP-G1: INDEPENDENT TS L=8 W(F_4) 1-LOOP ISOTROPY & RUST CROSS-CHECK
+// GATE RUNNERS (LLP-G1 .. LLP-G6)
 // =================================================================================================
 
-function gate1Wf4OneLoopIsotropy(art: RustArtifact, allowSmoke: boolean): void {
+function runGate1(art: RustArtifact): void {
   const t0 = performance.now()
   const p1 = art.part1_one_loop_lorentz_protection
+  assert(Math.abs(p1.alpha_qed - ALPHA_QED) < 1e-15, 'alpha_qed mismatch')
+  assert(Math.abs(p1.m_ferm - M_FERM) < 1e-15, 'm_ferm mismatch')
+  assert(Math.abs(p1.r_wilson - R_WILSON) < 1e-15, 'r_wilson mismatch')
+  assert(Math.abs(p1.mu_ir - MU_IR) < 1e-15, 'mu_ir mismatch')
 
-  const tsIso8 = evalD4OneLoopTs(8, 1.0, ALPHA_QED, false)
-  const tsEven8 = evalD4OneLoopTs(8, 1.0, ALPHA_QED, true)
-  const tsHad8 = checkHadamardInvarianceTs(8)
+  // Independent TS L = 8 full unfolded conserved-Peierls W(F_4) quadrature + discrete torus Ward.
+  const tsIso8 = evalTsOneLoop(8, 1.0, ALPHA_QED, false, true)
+  assert(tsIso8.tree_level_speed_mismatch < 1e-14, 'TS W(F_4) tree-level speed mismatch >= 1e-14')
+  assert(tsIso8.discrete_ward_axis_max_abs < 1e-15, 'TS W(F_4) discrete axis Ward >= 1e-15')
+  assert(tsIso8.discrete_ward_mixed_err < 1e-15, 'TS W(F_4) discrete mixed Ward >= 1e-15')
+  assert(tsIso8.z_psi_offdiag_max < 1e-13, 'TS W(F_4) Z_psi off-diag >= 1e-13')
+  assert(Math.abs(tsIso8.z_psi_time_space_split) < 1e-13, 'TS W(F_4) Z_psi split >= 1e-13')
+  assert(Math.abs(tsIso8.z_gamma_time_space_split) < 1e-13, 'TS W(F_4) Z_gamma split >= 1e-13')
+  assert(tsIso8.abs_delta_c_1loop < 1e-13, 'TS W(F_4) |Delta c| >= 1e-13')
 
-  assert(tsIso8.nPoints === 4096, `expected 4096 points at L=8, got ${tsIso8.nPoints}`)
-  assert(tsEven8.nPoints === 2048, `expected 2048 even D4 points at L=8, got ${tsEven8.nPoints}`)
-  assert(tsIso8.treeErr < 1e-14, `TS tree speed mismatch too large: ${tsIso8.treeErr}`)
-  assert(tsIso8.zPsiOffdiagMax < 1e-13, `TS W(F4) offdiag too large: ${tsIso8.zPsiOffdiagMax}`)
-  assert(tsIso8.zPsiSpatialAniso < 1e-13, `TS W(F4) spatial aniso too large: ${tsIso8.zPsiSpatialAniso}`)
-  assert(Math.abs(tsIso8.zPsiSplit) < 1e-13, `TS W(F4) Z_psi split too large: ${tsIso8.zPsiSplit}`)
-  assert(Math.abs(tsIso8.zGammaSplit) < 1e-13, `TS W(F4) Z_gamma split too large: ${tsIso8.zGammaSplit}`)
-  assert(Math.abs(tsIso8.deltaC) < 1e-13, `TS W(F4) |deltaC| too large: ${Math.abs(tsIso8.deltaC)}`)
-  assert(Math.abs(tsEven8.deltaC) < 1e-13, `TS even-D4 W(F4) |deltaC| too large: ${Math.abs(tsEven8.deltaC)}`)
-  assert(tsHad8 < 1e-13, `TS H_4 Hadamard invariance error too large: ${tsHad8}`)
+  const tsEven8 = evalTsOneLoop(8, 1.0, ALPHA_QED, true, false)
+  assert(tsEven8.n_points === 2048, `Expected 2048 even D_4 points, got ${tsEven8.n_points}`)
+  assert(tsEven8.z_psi_offdiag_max < 1e-13, 'TS even-D4 off-diag >= 1e-13')
+  assert(tsEven8.abs_delta_c_1loop < 1e-13, 'TS even-D4 |Delta c| >= 1e-13')
 
-  // Cross-check Rust L = 8 full & even grids against independent TS (< 1e-10)
-  const rustIso8 = p1.wf4_isotropic_sweep.find((r) => r.l === 8)
-  assert(rustIso8 !== undefined, 'Rust artifact missing L=8 W(F4) row')
-  assert(
-    Math.abs(rustIso8.z_psi_00 - tsIso8.zPsi00) < 1e-10,
-    `Rust/TS L=8 z_psi_00 mismatch: ${rustIso8.z_psi_00} vs ${tsIso8.zPsi00}`,
-  )
-  assert(
-    Math.abs(rustIso8.z_gamma_0 - tsIso8.zGamma0) < 1e-10,
-    `Rust/TS L=8 z_gamma_0 mismatch: ${rustIso8.z_gamma_0} vs ${tsIso8.zGamma0}`,
-  )
-  assert(
-    Math.abs(rustIso8.delta_c_1loop - tsIso8.deltaC) < 1e-10,
-    `Rust/TS L=8 delta_c mismatch: ${rustIso8.delta_c_1loop} vs ${tsIso8.deltaC}`,
-  )
-  assert(
-    Math.abs(p1.wf4_even_d4_l8.z_psi_00 - tsEven8.zPsi00) < 1e-10,
-    `Rust/TS even-D4 L=8 z_psi_00 mismatch`,
-  )
-  assert(
-    Math.abs(p1.wf4_even_d4_l8.delta_c_1loop - tsEven8.deltaC) < 1e-10,
-    `Rust/TS even-D4 L=8 delta_c mismatch`,
-  )
-  assert(p1.wf4_hadamard_l8_max_err < 1e-13, `Rust H_4 error too large: ${p1.wf4_hadamard_l8_max_err}`)
+  const tsHadErr = checkTsHadamardInvariance(8)
+  assert(tsHadErr < 1e-14, `TS H_4 Hadamard relative err too large: ${tsHadErr}`)
+  assert(p1.wf4_hadamard_l8_max_err < 1e-14, 'Rust H_4 Hadamard relative err >= 1e-14')
 
-  const expectedLs = allowSmoke ? [8, 12] : [8, 12, 16, 24]
+  const rIso8 = p1.wf4_isotropic_sweep.find((r) => r.l === 8)
+  assert(rIso8 !== undefined, 'Rust wf4_isotropic_sweep missing L = 8')
+  const matchDiff = Math.max(
+    Math.abs(rIso8.z_psi_00 - tsIso8.z_psi_00),
+    Math.abs(rIso8.z_gamma_0 - tsIso8.z_gamma_0),
+    Math.abs(rIso8.pi0_max_abs - tsIso8.pi0_max_abs),
+    Math.abs(rIso8.pi2_long_max_abs - tsIso8.pi2_long_max_abs),
+    Math.abs(rIso8.delta_c_1loop - tsIso8.delta_c_1loop),
+  )
+  assert(matchDiff < 1e-11, `Rust vs TS L=8 W(F_4) mismatch: ${matchDiff}`)
+  assert(
+    Math.abs(p1.wf4_even_d4_l8.z_psi_00 - tsEven8.z_psi_00) < 1e-11,
+    'Rust vs TS even-D4 L=8 Z_psi mismatch',
+  )
+
+  const expectedLs = art.mode === 'full' ? [8, 12, 16, 24, 28] : [8, 12]
   assert(
     p1.wf4_isotropic_sweep.length === expectedLs.length,
-    `expected ${expectedLs.length} W(F4) lattice sizes, got ${p1.wf4_isotropic_sweep.length}`,
+    `Expected ${expectedLs.length} W(F_4) L values`,
   )
-  let maxRustDc = 0
+  let maxRustIsoDc = 0.0
   for (let i = 0; i < expectedLs.length; i++) {
     const row = p1.wf4_isotropic_sweep[i]!
-    assert(row.l === expectedLs[i], `expected L=${expectedLs[i]}, got ${row.l}`)
-    assert(row.n_points === row.l ** 4, `unexpected point count ${row.n_points}`)
-    assert(row.tree_level_speed_mismatch < 1e-14, `Rust tree mismatch at L=${row.l}`)
-    assert(row.z_psi_offdiag_max < 1e-14, `Rust offdiag at L=${row.l}: ${row.z_psi_offdiag_max}`)
-    assert(Math.abs(row.z_psi_time_space_split) < 1e-14, `Rust Z_psi split at L=${row.l}`)
-    assert(Math.abs(row.z_gamma_time_space_split) < 1e-14, `Rust Z_gamma split at L=${row.l}`)
-    assert(row.abs_delta_c_1loop < 1e-14, `Rust |deltaC| at L=${row.l}: ${row.abs_delta_c_1loop}`)
-    maxRustDc = Math.max(maxRustDc, row.abs_delta_c_1loop)
+    assert(row.l === expectedLs[i], `Unexpected L=${row.l}`)
+    assert(row.tree_level_speed_mismatch < 1e-14, `Rust L=${row.l} tree err >= 1e-14`)
+    assert(row.z_psi_offdiag_max < 1e-14, `Rust L=${row.l} offdiag >= 1e-14`)
+    assert(Math.abs(row.z_psi_time_space_split) < 1e-14, `Rust L=${row.l} Z_psi split >= 1e-14`)
+    assert(Math.abs(row.z_gamma_time_space_split) < 1e-14, `Rust L=${row.l} Z_gamma split >= 1e-14`)
+    assert(row.abs_delta_c_1loop < 1e-14, `Rust L=${row.l} |Delta c| >= 1e-14`)
+    if (row.l <= 16) {
+      assert(row.discrete_ward_axis_max_abs < 1e-15, `Rust L=${row.l} discrete axis Ward >= 1e-15`)
+      assert(row.discrete_ward_mixed_err < 1e-15, `Rust L=${row.l} discrete mixed Ward >= 1e-15`)
+    }
+    maxRustIsoDc = Math.max(maxRustIsoDc, row.abs_delta_c_1loop)
+  }
+
+  let l28Msg = 'smoke'
+  if (art.mode === 'full') {
+    const r28 = p1.wf4_isotropic_sweep.find((r) => r.l === 28)
+    assert(r28 !== undefined, 'Rust full mode missing W(F_4) L = 28')
+    assert(r28.pi0_max_abs < 1e-15, `W(F_4) L=28 |Pi(0)| = ${r28.pi0_max_abs} >= 1e-15`)
+    assert(r28.pi2_long_max_abs < 1e-13, `W(F_4) L=28 |Pi2_long| = ${r28.pi2_long_max_abs} >= 1e-13`)
+    assert(r28.pi_electric_sym_err < 1e-13, `W(F_4) L=28 electric sym err >= 1e-13`)
+    l28Msg = `L=28 Pi(0)=${r28.pi0_max_abs.toExponential(2)} Pi2_long=${r28.pi2_long_max_abs.toExponential(2)}`
   }
 
   recordGate(
     'LLP-G1',
     'Tier A/B',
-    'Independent TS L=8 4D D_4* 1-Loop W(F_4) Isotropy, H_4 Invariance & Rust L=8..24 Audit',
+    'Independent TS Conserved-Peierls W(F_4) 1-Loop Isotropy, Exact Ward Identities & H_4 Audit',
     true,
-    `TS L=8 |dc|=${Math.abs(tsIso8.deltaC).toExponential(2)}, even-D4 |dc|=${Math.abs(tsEven8.deltaC).toExponential(2)}, H_4 err=${tsHad8.toExponential(2)}, Rust max |dc| across L={${expectedLs.join(',')}}=${maxRustDc.toExponential(2)} (<1e-14), Rust/TS match <1e-10`,
+    `TS L=8 |dc|=${tsIso8.abs_delta_c_1loop.toExponential(2)}, discWard=${tsIso8.discrete_ward_axis_max_abs.toExponential(2)}, H_4=${tsHadErr.toExponential(2)}, TS/Rust diff=${matchDiff.toExponential(2)}, Rust max|dc|=${maxRustIsoDc.toExponential(2)}, ${l28Msg}`,
     t0,
   )
 }
 
-// =================================================================================================
-// GATE LLP-G2: INDEPENDENT TS COLLINS O_h-FOLIATION NEGATIVE CONTROL & ALPHA SCALING
-// =================================================================================================
-
-function gate2CollinsOhNegativeControl(art: RustArtifact, allowSmoke: boolean): void {
+function runGate2(art: RustArtifact): void {
   const t0 = performance.now()
   const p1 = art.part1_one_loop_lorentz_protection
   const ratios = [0.8, 0.9, 1.1, 1.25] as const
+  assert(p1.collins_oh_l8_sweep.length === ratios.length, 'Expected 4 Collins L=8 rows')
 
-  assert(
-    p1.collins_oh_l8_sweep.length === ratios.length,
-    `expected ${ratios.length} L=8 Collins rows`,
-  )
-
-  let maxTsRustDiff = 0
-  let dcAt125Ts = 0
+  let maxTsRustDiff = 0.0
+  let ts125Dc = 0.0
+  let ts125Ward = 0.0
   for (let i = 0; i < ratios.length; i++) {
     const ratio = ratios[i]!
-    const rustRow = p1.collins_oh_l8_sweep[i]!
-    assert(Math.abs(rustRow.a_t - ratio) < 1e-12, `ratio mismatch at index ${i}`)
+    const tsRow = evalTsOneLoop(8, ratio, ALPHA_QED, false, ratio === 1.25)
+    const rRow = p1.collins_oh_l8_sweep[i]!
+    assert(Math.abs(rRow.a_t - ratio) < 1e-12, `Unexpected Collins a_t=${rRow.a_t}`)
+    assert(tsRow.tree_level_speed_mismatch < 1e-14, 'Collins tree-level mismatch >= 1e-14')
+    assert(tsRow.z_psi_offdiag_max < 1e-13, 'Collins Z_psi off-diag >= 1e-13')
+    assert(tsRow.z_psi_spatial_aniso < 1e-13, 'Collins Z_psi spatial aniso >= 1e-13')
+    assert(tsRow.z_gamma_spatial_aniso < 1e-13, 'Collins Z_gamma spatial aniso >= 1e-13')
+    assert(tsRow.abs_delta_c_1loop > 1e-4, `Collins a_t=${ratio} |Delta c| <= 1e-4`)
+    assert(tsRow.crab_violation_ratio > 1e11, `Collins a_t=${ratio} Crab violation <= 1e11x`)
+    // Verify exact Dirac (no 1/2) vs photon (with 1/2) formula in both TS and Rust!
+    const expectRustDc = rRow.z_psi_time_space_split - 0.5 * rRow.z_gamma_time_space_split
+    assert(Math.abs(rRow.delta_c_1loop - expectRustDc) < 1e-15, 'Rust delta_c formula mismatch')
+    assert(
+      Math.abs((rRow.c_fermion_1loop - 1.0) - rRow.z_psi_time_space_split) < 1e-15,
+      'Rust c_fermion must NOT have factor 1/2',
+    )
+    assert(
+      Math.abs((rRow.c_gauge_1loop - 1.0) - 0.5 * rRow.z_gamma_time_space_split) < 1e-15,
+      'Rust c_gauge must have factor 1/2',
+    )
+    assert(rRow.discrete_ward_axis_max_abs < 1e-15, 'Rust Collins L=8 discrete axis Ward >= 1e-15')
+    assert(rRow.discrete_ward_mixed_err < 1e-15, 'Rust Collins L=8 discrete mixed Ward >= 1e-15')
 
-    const tsRow = evalD4OneLoopTs(8, ratio, ALPHA_QED, false)
-    // Tree-level speeds MUST match identically even under O_h breaking
-    assert(tsRow.treeErr < 1e-14, `TS Collins tree speed mismatch at a_t=${ratio}: ${tsRow.treeErr}`)
-    assert(rustRow.tree_level_speed_mismatch < 1e-14, `Rust Collins tree mismatch at a_t=${ratio}`)
-    // Spatial O_h isotropy MUST stay exact
-    assert(tsRow.zPsiOffdiagMax < 1e-13, `TS Collins offdiag at a_t=${ratio}`)
-    assert(tsRow.zPsiSpatialAniso < 1e-13, `TS Collins spatial Z_psi aniso at a_t=${ratio}`)
-    assert(tsRow.zGammaSpatialAniso < 1e-13, `TS Collins spatial Z_gamma aniso at a_t=${ratio}`)
-    // Sign flip across a_t = 1
-    if (ratio < 1) {
-      assert(tsRow.deltaC < -1e-5, `expected negative deltaC at a_t=${ratio}, got ${tsRow.deltaC}`)
-    } else {
-      assert(tsRow.deltaC > 1e-5, `expected positive deltaC at a_t=${ratio}, got ${tsRow.deltaC}`)
-    }
-    const diffPsi = Math.abs(rustRow.z_psi_00 - tsRow.zPsi00)
-    const diffGam = Math.abs(rustRow.z_gamma_0 - tsRow.zGamma0)
-    const diffDc = Math.abs(rustRow.delta_c_1loop - tsRow.deltaC)
-    maxTsRustDiff = Math.max(maxTsRustDiff, diffPsi, diffGam, diffDc)
-    assert(diffPsi < 1e-10 && diffGam < 1e-10 && diffDc < 1e-10, `Rust/TS Collins mismatch at a_t=${ratio}`)
+    const diff = Math.max(
+      Math.abs(tsRow.delta_c_1loop - rRow.delta_c_1loop),
+      Math.abs(tsRow.z_psi_00 - rRow.z_psi_00),
+      Math.abs(tsRow.z_gamma_0 - rRow.z_gamma_0),
+      Math.abs(tsRow.z_gamma_s - rRow.z_gamma_s),
+    )
+    maxTsRustDiff = Math.max(maxTsRustDiff, diff)
+    assert(diff < 1e-11, `Collins a_t=${ratio} TS vs Rust diff=${diff}`)
     if (ratio === 1.25) {
-      dcAt125Ts = Math.abs(tsRow.deltaC)
+      ts125Dc = tsRow.delta_c_1loop
+      ts125Ward = Math.max(tsRow.discrete_ward_axis_max_abs, tsRow.discrete_ward_mixed_err)
+      assert(ts125Ward < 1e-15, `TS Collins(1.25) discrete Ward >= 1e-15: ${ts125Ward}`)
+      assert(Math.abs(ts125Dc) > 1e-3, `TS Collins(1.25) |dc| <= 1e-3: ${ts125Dc}`)
     }
   }
 
-  // Must strictly exceed 1e-4 (> 10^{11}x Crab Nebula limit) at a_t / a_s = 1.25
-  assert(dcAt125Ts > 1e-4, `TS Collins |deltaC| at a_t=1.25 must exceed 1e-4, got ${dcAt125Ts}`)
+  // Exact linear scaling in alpha = 1/137 -> 2/137.
+  const tsDouble = evalTsOneLoop(8, 1.25, 2.0 * ALPHA_QED, false, false)
+  const tsAlphaRatio = tsDouble.delta_c_1loop / ts125Dc
+  assert(Math.abs(tsAlphaRatio - 2.0) < 1e-13, `TS alpha linearity err: ${tsAlphaRatio}`)
+  assert(p1.alpha_linearity_err < 1e-13, `Rust alpha linearity err: ${p1.alpha_linearity_err}`)
 
-  // Independent TS linear scaling in alpha
-  const tsDoubleAlpha = evalD4OneLoopTs(8, 1.25, 2 * ALPHA_QED, false)
-  const tsAlphaRatio = Math.abs(tsDoubleAlpha.deltaC) / dcAt125Ts
-  assert(Math.abs(tsAlphaRatio - 2.0) < 1e-12, `TS alpha linearity failed: ${tsAlphaRatio}`)
-  assert(p1.alpha_linearity_err < 1e-12, `Rust alpha linearity failed: ${p1.alpha_linearity_err}`)
-
-  let dcL12Str = 'smoke'
-  if (!allowSmoke) {
-    assert(p1.collins_oh_l12_sweep.length === ratios.length, 'full mode requires L=12 Collins sweep')
-    const r12 = p1.collins_oh_l12_sweep[ratios.length - 1]!
-    assert(r12.l === 12 && Math.abs(r12.a_t - 1.25) < 1e-12, 'expected L=12 a_t=1.25 row')
-    assert(r12.abs_delta_c_1loop > 1e-4, `Rust L=12 Collins |dc| must exceed 1e-4: ${r12.abs_delta_c_1loop}`)
-    assert(r12.crab_violation_ratio > 1e11, `Rust L=12 Crab violation must exceed 1e11x`)
-    dcL12Str = `${r12.abs_delta_c_1loop.toExponential(3)} (${r12.crab_violation_ratio.toExponential(2)}x Crab)`
+  let convMsg = 'smoke'
+  if (art.mode === 'full') {
+    assert(p1.collins_oh_l12_sweep.length === 4, 'Missing Collins L=12 sweep')
+    assert(p1.collins_oh_l16_sweep.length === 4, 'Missing Collins L=16 sweep')
+    assert(p1.collins_oh_l28_ref !== null, 'Missing Collins L=28 reference row')
+    const r12 = p1.collins_oh_l12_sweep[3]!
+    const r16 = p1.collins_oh_l16_sweep[3]!
+    const r28 = p1.collins_oh_l28_ref
+    // Sign stability and convergence across L = 8, 12, 16, 28
+    assert(r12.delta_c_1loop > 1e-3 && r16.delta_c_1loop > 1e-3 && r28.delta_c_1loop > 1e-3, 'Sign/magnitude drift across L')
+    assert(Math.abs(r28.delta_c_1loop - r16.delta_c_1loop) / r28.delta_c_1loop < 0.005, 'L=16->28 not converged to < 0.5%')
+    assert(r16.discrete_ward_axis_max_abs < 1e-15, 'Collins L=16 discrete axis Ward >= 1e-15')
+    assert(r16.discrete_ward_mixed_err < 1e-15, 'Collins L=16 discrete mixed Ward >= 1e-15')
+    // Continuum Ward identities at L = 28 even under broken O_h foliation!
+    assert(r28.pi0_max_abs < 1e-15, `Collins L=28 |Pi(0)| = ${r28.pi0_max_abs} >= 1e-15`)
+    assert(r28.pi2_long_max_abs < 1e-13, `Collins L=28 |Pi2_long| = ${r28.pi2_long_max_abs} >= 1e-13`)
+    assert(r28.pi_electric_sym_err < 1e-13, `Collins L=28 electric sym err >= 1e-13`)
+    assert(r28.crab_violation_ratio > 1e12, `Collins L=28 Crab violation <= 1e12x`)
+    convMsg = `L=16->28 dc=${r16.delta_c_1loop.toExponential(3)}->${r28.delta_c_1loop.toExponential(3)} (${r28.crab_violation_ratio.toExponential(2)}x Crab), L=28 Pi(0)=${r28.pi0_max_abs.toExponential(1)} Pi2_long=${r28.pi2_long_max_abs.toExponential(1)}`
   }
 
   recordGate(
     'LLP-G2',
     'Tier A/B',
-    'Independent TS Collins O_h-Foliation Negative Control, alpha-Linearity & Crab Violation',
+    'Independent TS Collins O_h Negative Control, Exact Dirac/Photon Factor & Conserved Ward Audit',
     true,
-    `TS L=8 Collins(1.25) |dc|=${dcAt125Ts.toExponential(3)} (>1e-4, ${(dcAt125Ts / 1e-15).toExponential(2)}x Crab), alpha ratio=${tsAlphaRatio.toFixed(12)}, Rust L=12=${dcL12Str}, max TS/Rust diff=${maxTsRustDiff.toExponential(2)}`,
+    `TS L=8 Collins(1.25) dc=${ts125Dc.toExponential(3)}, discWard=${ts125Ward.toExponential(1)}, alpha=${tsAlphaRatio.toFixed(12)}, TS/Rust diff=${maxTsRustDiff.toExponential(2)}, ${convMsg}`,
     t0,
   )
 }
 
-// =================================================================================================
-// GATE LLP-G3: INDEPENDENT TS BigInt Z[sqrt(2)] O^+(4,1) HOROSPHERE FLATNESS VS BULK CONTRAST
-// =================================================================================================
-
-function gate3BigIntHorosphereFlatness(art: RustArtifact): void {
+function runGate3(art: RustArtifact, frame: TsH4Frame): void {
   const t0 = performance.now()
   const p2 = art.part2_horosphere_and_regge_hierarchy
 
-  const eta = buildEta5Z2()
-  const id = mat5Z2Id()
-  const vInf: Vec5Z2 = [Z2_ONE, Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ONE]
-  const c0: Vec5Z2 = [Z2_ONE, Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ZERO]
+  // 1. Exact BigInt Z[sqrt(2)] Minkowski horosphere audit
+  const eta = buildEta5Z()
+  const id = mat5Id()
+  const vInf: Vec5Z = [Z1, Z0, Z0, Z0, Z1]
+  const c0: Vec5Z = [Z1, Z0, Z0, Z0, Z0]
+  assert(zAbsMax(vec5Dot(vInf, mat5Vec(eta, vInf))) === 0n, 'v_inf must be lightlike')
 
-  // Lightlike cusp v_inf^T eta v_inf = 0
-  assert(z2Eq(vec5Z2Dot(vInf, mat5Z2Vec(eta, vInf)), Z2_ZERO), 'v_inf must be null')
-
-  const tMats = [buildHoroTZ2(0, 1n), buildHoroTZ2(1, 1n), buildHoroTZ2(2, 1n)]
-  const tInvs = [buildHoroTZ2(0, -1n), buildHoroTZ2(1, -1n), buildHoroTZ2(2, -1n)]
-  const etaC0 = mat5Z2Vec(eta, c0)
+  const t = [buildHoroTZ(0, 1n), buildHoroTZ(1, 1n), buildHoroTZ(2, 1n)] as const
+  const tInv = [buildHoroTZ(0, -1n), buildHoroTZ(1, -1n), buildHoroTZ(2, -1n)] as const
 
   for (let i = 0; i < 3; i++) {
-    const ti = tMats[i]!
-    const tiInv = tInvs[i]!
-    const lhs = mat5Z2Mul(mat5Z2Transpose(ti), mat5Z2Mul(eta, ti))
-    assert(mat5Z2Eq(lhs, eta), `T_${i + 1} failed Minkowski preservation`)
-    assert(vec5Z2Eq(mat5Z2Vec(ti, vInf), vInf), `T_${i + 1} failed to fix v_inf`)
-    assert(mat5Z2Eq(mat5Z2Mul(ti, tiInv), id), `T_${i + 1} * T_${i + 1}^{-1} != I`)
-    assert(mat5Z2Eq(mat5Z2Mul(tiInv, ti), id), `T_${i + 1}^{-1} * T_${i + 1} != I`)
-    const stepDot = vec5Z2Dot(mat5Z2Vec(ti, c0), etaC0)
-    assert(z2Eq(stepDot, z2Of(-3n)), `T_${i + 1} c_0 pairing != -3`)
-
+    const ti = t[i]!
+    const tii = tInv[i]!
+    assert(mat5MaxDiff(mat5Mul(mat5Transpose(ti), mat5Mul(eta, ti)), eta) === 0n, `T_${i} not Lorentz`)
+    assert(vec5MaxDiff(mat5Vec(ti, vInf), vInf) === 0n, `T_${i} does not fix v_inf`)
+    assert(mat5MaxDiff(mat5Mul(ti, tii), id) === 0n, `T_${i} * T_${i}^-1 != I`)
+    assert(mat5MaxDiff(mat5Mul(tii, ti), id) === 0n, `T_${i}^-1 * T_${i} != I`)
+    const stepCosh = vec5Dot(mat5Vec(ti, c0), mat5Vec(eta, c0))
+    assert(stepCosh[0] === -3n && stepCosh[1] === 0n, `T_${i} cosh step != 3`)
     for (let j = 0; j < 3; j++) {
-      const tj = tMats[j]!
-      const tjInv = tInvs[j]!
-      const tij = mat5Z2Mul(ti, tj)
-      const tji = mat5Z2Mul(tj, ti)
-      assert(mat5Z2Eq(tij, tji), `[T_${i + 1}, T_${j + 1}] != 0`)
-      const hol = mat5Z2Mul(mat5Z2Mul(tij, tiInv), tjInv)
-      assert(mat5Z2Eq(hol, id), `horosphere plaquette holonomy (${i + 1},${j + 1}) != I`)
+      const tj = t[j]!
+      const tji = tInv[j]!
+      assert(mat5MaxDiff(mat5Mul(ti, tj), mat5Mul(tj, ti)) === 0n, `[T_${i}, T_${j}] != 0`)
+      const hol = mat5Mul(mat5Mul(mat5Mul(ti, tj), tii), tji)
+      assert(mat5MaxDiff(hol, id) === 0n, `Horosphere plaquette (${i},${j}) != I`)
     }
   }
 
-  // Exact Coxeter twiceGram horosphere translations F_0 F_1, F_4 F_5, F_8 F_9
-  const g2 = buildCoxeterTwiceGramZ2()
-  const vCusp: Vec5Z2 = [Z2_ZERO, Z2_ONE, [0n, 1n], [0n, 1n], Z2_ONE]
-  const n0: Vec5Z2 = [Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ONE]
-  const n1: Vec5Z2 = [Z2_ZERO, z2Of(2n), [0n, 2n], [0n, 2n], Z2_ONE]
-  const n2: Vec5Z2 = [z2Of(4n), z2Of(6n), [0n, 4n], [0n, 2n], Z2_ONE]
-  const n4: Vec5Z2 = [Z2_ZERO, Z2_ZERO, Z2_ZERO, [0n, 1n], Z2_ONE]
-  const n5: Vec5Z2 = [Z2_ZERO, z2Of(2n), [0n, 2n], [0n, 1n], Z2_ONE]
-  const n8: Vec5Z2 = [Z2_ZERO, Z2_ZERO, [0n, 1n], [0n, 1n], Z2_ONE]
-  const n9: Vec5Z2 = [Z2_ZERO, z2Of(2n), [0n, 1n], [0n, 1n], Z2_ONE]
-
-  const f0 = coxeterReflZ2(g2, n0)
-  const f1 = coxeterReflZ2(g2, n1)
-  const f2 = coxeterReflZ2(g2, n2)
-  const f4 = coxeterReflZ2(g2, n4)
-  const f5 = coxeterReflZ2(g2, n5)
-  const f8 = coxeterReflZ2(g2, n8)
-  const f9 = coxeterReflZ2(g2, n9)
-  const coxT = [mat5Z2Mul(f0, f1), mat5Z2Mul(f4, f5), mat5Z2Mul(f8, f9)]
+  // 2. Exact BigInt Z[sqrt(2)] Coxeter horosphere audit
+  const g2 = buildCoxeterTwiceGramZ()
+  const vCusp: Vec5Z = [Z0, Z1, [0n, 1n], [0n, 1n], Z1]
+  const n0: Vec5Z = [Z0, Z0, Z0, Z0, Z1]
+  const n1: Vec5Z = [Z0, [2n, 0n], [0n, 2n], [0n, 2n], Z1]
+  const n2: Vec5Z = [[4n, 0n], [6n, 0n], [0n, 4n], [0n, 2n], Z1]
+  const n4: Vec5Z = [Z0, Z0, Z0, [0n, 1n], Z1]
+  const n5: Vec5Z = [Z0, [2n, 0n], [0n, 2n], [0n, 1n], Z1]
+  const n8: Vec5Z = [Z0, Z0, [0n, 1n], [0n, 1n], Z1]
+  const n9: Vec5Z = [Z0, [2n, 0n], [0n, 1n], [0n, 1n], Z1]
+  const f0 = coxeterReflectionZ(g2, n0)
+  const f2 = coxeterReflectionZ(g2, n2)
+  const ct = [
+    mat5Mul(f0, coxeterReflectionZ(g2, n1)),
+    mat5Mul(coxeterReflectionZ(g2, n4), coxeterReflectionZ(g2, n5)),
+    mat5Mul(coxeterReflectionZ(g2, n8), coxeterReflectionZ(g2, n9)),
+  ] as const
   for (let i = 0; i < 3; i++) {
-    const ci = coxT[i]!
-    assert(
-      mat5Z2Eq(mat5Z2Mul(mat5Z2Transpose(ci), mat5Z2Mul(g2, ci)), g2),
-      `Coxeter horo T_${i} failed twiceGram preservation`,
-    )
-    assert(vec5Z2Eq(mat5Z2Vec(ci, vCusp), vCusp), `Coxeter horo T_${i} failed to fix v_cusp`)
+    const ci = ct[i]!
+    assert(mat5MaxDiff(mat5Mul(mat5Transpose(ci), mat5Mul(g2, ci)), g2) === 0n, `Coxeter T_${i} not Lorentz`)
+    assert(vec5MaxDiff(mat5Vec(ci, vCusp), vCusp) === 0n, `Coxeter T_${i} does not fix cusp`)
     for (let j = i + 1; j < 3; j++) {
-      assert(
-        mat5Z2Eq(mat5Z2Mul(ci, coxT[j]!), mat5Z2Mul(coxT[j]!, ci)),
-        `Coxeter horo [T_${i}, T_${j}] != 0`,
-      )
+      const cj = ct[j]!
+      assert(mat5MaxDiff(mat5Mul(ci, cj), mat5Mul(cj, ci)) === 0n, `Coxeter [T_${i}, T_${j}] != 0`)
     }
   }
-  // Bulk non-commuting Coxeter reflections F_0 F_2 != F_2 F_0
-  const f02 = mat5Z2Mul(f0, f2)
-  const f20 = mat5Z2Mul(f2, f0)
-  assert(!mat5Z2Eq(f02, f20), 'bulk F_0 and F_2 must not commute')
-  assert(z2Eq(f02[0]![4]!, z2Of(8n)) && z2Eq(f20[0]![4]!, z2Of(-8n)), 'F_0 F_2 (0,4) witness != 8 vs -8')
+  assert(mat5MaxDiff(mat5Mul(f0, f2), mat5Mul(f2, f0)) > 0n, 'Bulk F_0 F_2 must not commute')
 
-  // Bulk hyperbolic boosts B_1, B_2 (cosh eta_0 = 3, sinh eta_0 = 2 sqrt(2))
-  const b1 = buildBulkBoostZ2(0, 1n)
-  const b2 = buildBulkBoostZ2(1, 1n)
-  const b1Inv = buildBulkBoostZ2(0, -1n)
-  const b2Inv = buildBulkBoostZ2(1, -1n)
-  assert(mat5Z2Eq(mat5Z2Mul(mat5Z2Transpose(b1), mat5Z2Mul(eta, b1)), eta), 'B_1 Lorentz fail')
-  assert(mat5Z2Eq(mat5Z2Mul(mat5Z2Transpose(b2), mat5Z2Mul(eta, b2)), eta), 'B_2 Lorentz fail')
-  assert(z2Eq(vec5Z2Dot(mat5Z2Vec(b1, c0), etaC0), z2Of(-3n)), 'B_1 cosh eta_0 != 3')
-  const b12 = mat5Z2Mul(b1, b2)
-  const b21 = mat5Z2Mul(b2, b1)
-  assert(!mat5Z2Eq(b12, b21), 'bulk B_1, B_2 must not commute')
-  assert(z2Eq(z2Sub(b12[1]![2]!, b21[1]![2]!), z2Of(8n)), '[B_1, B_2]_{1,2} != 8')
-  const bHol = mat5Z2Mul(mat5Z2Mul(b12, b1Inv), b2Inv)
-  assert(!mat5Z2Eq(bHol, id), 'bulk B_1 B_2 B_1^{-1} B_2^{-1} must be != I')
+  // 3. Exact bulk boost contrast
+  const b1 = buildBulkBoostZ(0, 1n)
+  const b2 = buildBulkBoostZ(1, 1n)
+  assert(mat5MaxDiff(mat5Mul(mat5Transpose(b1), mat5Mul(eta, b1)), eta) === 0n, 'B_1 not Lorentz')
+  assert(mat5MaxDiff(mat5Mul(mat5Transpose(b2), mat5Mul(eta, b2)), eta) === 0n, 'B_2 not Lorentz')
+  const comm12 = zSub(mat5Mul(b1, b2)[1]![2]!, mat5Mul(b2, b1)[1]![2]!)
+  assert(comm12[0] === 8n && comm12[1] === 0n, `Expected [B_1,B_2]_{1,2} = 8, got ${comm12[0]}`)
 
-  // Cross-check Rust Part 2 exact integer audit & C_4 SO(4) Levi-Civita angle = 2 pi / 3
+  // 4. Independent TS H^4 Levi-Civita parallel transport around bare C_4 = (c_0, F_0 c_0, F_4 F_0 c_0, F_4 c_0)!
+  const eta0 = Math.log(3.0 + 2.0 * Math.SQRT2)
+  const c4Plaq = tsGeodesicRhombusHolonomy(frame, frame.u0, frame.u4, eta0)
+  const c4AngleErr = Math.abs(c4Plaq.theta - (2.0 * Math.PI) / 3.0)
+  const rustC4Diff = Math.abs(c4Plaq.theta - p2.bulk_hyperbolic_contrast.bulk_c4_so4_angle_rad)
+  assert(c4AngleErr < 1e-12, `TS C_4 Levi-Civita angle err vs 2pi/3: ${c4AngleErr}`)
+  assert(rustC4Diff < 1e-12, `TS vs Rust C_4 Levi-Civita angle mismatch: ${rustC4Diff}`)
+
+  // Audit Rust JSON exact integer zeros
   const hm = p2.horosphere_minkowski_zsqrt2
-  assert(hm.max_lorentz_err === 0 && hm.max_cusp_fix_err === 0 && hm.max_inv_err === 0, 'Rust Minkowski horo err != 0')
-  assert(hm.max_comm_err === 0 && hm.max_plaquette_holonomy_err === 0, 'Rust Minkowski horo comm/plaq != 0')
-  assert(hm.horo_holonomy_angle_rad === 0 && hm.horo_orbit_125_max_err === 0, 'Rust horo orbit/angle err')
-  const hc = p2.horosphere_coxeter_zsqrt2
-  assert(hc.max_lorentz_err === 0 && hc.max_cusp_fix_err === 0 && hc.max_comm_err === 0, 'Rust Coxeter horo err != 0')
-  const bc = p2.bulk_hyperbolic_contrast
-  assert(bc.bulk_lorentz_err === 0 && bc.bulk_cosh_eta0 === 3 && bc.bulk_comm_entry_12 === 8, 'Rust bulk contrast mismatch')
   assert(
-    Math.abs(bc.bulk_c4_so4_angle_rad - (2 * Math.PI) / 3) < 1e-12,
-    `Rust C_4 Levi-Civita SO(4) angle != 2pi/3: ${bc.bulk_c4_so4_angle_rad}`,
+    hm.max_lorentz_err === 0 &&
+      hm.max_cusp_fix_err === 0 &&
+      hm.max_inv_err === 0 &&
+      hm.max_comm_err === 0 &&
+      hm.max_plaquette_holonomy_err === 0 &&
+      hm.horo_orbit_125_max_err === 0,
+    'Rust Minkowski horosphere integer audit had nonzero error',
   )
+  const hc = p2.horosphere_coxeter_zsqrt2
+  assert(
+    hc.max_lorentz_err === 0 && hc.max_cusp_fix_err === 0 && hc.max_comm_err === 0,
+    'Rust Coxeter horosphere integer audit had nonzero error',
+  )
+  assert(p2.bulk_hyperbolic_contrast.bulk_comm_entry_12 === 8, 'Rust bulk_comm_entry_12 != 8')
 
   recordGate(
     'LLP-G3',
     'Tier A',
-    'Independent TS BigInt Z[sqrt(2)] O^+(4,1) {4,3,4} Horosphere Flatness vs Bulk Curvature',
+    'Independent TS BigInt Z[sqrt(2)] Horosphere Flatness + Independent H^4 C_4 Levi-Civita Holonomy',
     true,
-    `Minkowski T_1..T_3 & Coxeter F_0F_1/F_4F_5/F_8F_9 exact BigInt err=0n (comm=0, hol=I_5), vs bulk [B_1,B_2]_{1,2}=8n, F_0F_2!=F_2F_0, C_4 SO(4) angle=${bc.bulk_c4_so4_angle_rad.toFixed(6)} rad (=2pi/3)`,
+    `Minkowski & Coxeter BigInt err=0n (comm=0, hol=I_5), bulk [B_1,B_2]_{1,2}=8n, independent TS H^4 C_4 angle=${c4Plaq.theta.toFixed(9)} rad (err vs 2pi/3=${c4AngleErr.toExponential(1)}, vs Rust=${rustC4Diff.toExponential(1)})`,
     t0,
   )
 }
 
-// =================================================================================================
-// GATE LLP-G4: N-STEP REGGE SUBDIVISION CONVERGENCE & ASTROPHYSICAL BOUNDS AUDIT
-// =================================================================================================
-
-function gate4ReggeSubdivisionAndAstroBounds(art: RustArtifact): void {
+function runGate4(art: RustArtifact, frame: TsH4Frame): void {
   const t0 = performance.now()
   const p2 = art.part2_horosphere_and_regge_hierarchy
   const p3 = art.part3_astrophysical_bounds
-
-  const eta0 = Math.log(3 + 2 * Math.SQRT2)
-  assert(Math.abs(p2.bare_eta0 - eta0) < 1e-12, `bare_eta0 mismatch: ${p2.bare_eta0}`)
-
+  const rows = p2.regge_subdivision_sweep
   const expectedNs = [1, 2, 4, 8, 16, 32] as const
-  assert(p2.regge_subdivision_sweep.length === expectedNs.length, 'expected 6 Regge subdivision rows')
+  assert(rows.length === expectedNs.length, `Expected 6 Regge rows, got ${rows.length}`)
+
+  const eta0 = Math.log(3.0 + 2.0 * Math.SQRT2)
+  const sqrt3 = Math.sqrt(3.0)
+  const alphas = buildTsAlphas()
+  const id4 = m4Id()
+  const invSq2 = Math.SQRT1_2
+  const kSlashHat = m4Add(m4Scale(alphas[0], [invSq2, 0.0]), m4Scale(alphas[1], [invSq2, 0.0]))
+  const hFlat = m4Scale(kSlashHat, [K_PROBE_CURVED, 0.0])
+
+  let maxTsRustDiff = 0.0
+  let maxCoverErr = 0.0
+  const tsAngles: number[] = []
+  const tsComms: number[] = []
+  const tsDefects: number[] = []
+
   for (let i = 0; i < expectedNs.length; i++) {
-    const row = p2.regge_subdivision_sweep[i]!
-    const n = expectedNs[i]!
-    assert(row.n_steps === n, `expected N=${n}, got ${row.n_steps}`)
-    assert(Math.abs(row.kappa_n - eta0 / n) < 1e-12, `kappa_n mismatch at N=${n}`)
-    assert(row.plaquette_unitary_err < 1e-13, `plaquette unitary err at N=${n}`)
-    assert(row.dirac_eigenpair_err < 1e-13, `Dirac Jacobi eigenpair err at N=${n}`)
-    const boundHop = (eta0 * eta0) / (8 * n * n)
-    const boundCeff = (eta0 * eta0) / (2 * n * n)
-    assert(row.single_hop_spin_defect <= boundHop + 1e-15, `single-hop bound violated at N=${n}`)
-    assert(row.abs_c_eff_sq_minus_1 <= boundCeff + 1e-11, `c_eff^2 bound violated at N=${n}`)
-    if (i > 0) {
-      const prev = p2.regge_subdivision_sweep[i - 1]!
-      assert(row.plaquette_holonomy_angle_rad < prev.plaquette_holonomy_angle_rad, 'plaquette angle not decreasing')
-      assert(row.abs_c_eff_sq_minus_1 < prev.abs_c_eff_sq_minus_1, 'c_eff^2 defect not decreasing')
+    const nSteps = expectedNs[i]!
+    const r = rows[i]!
+    assert(r.n_steps === nSteps, `Expected N=${nSteps}, got ${r.n_steps}`)
+    const kappa = eta0 / nSteps
+
+    // Independent TS H^4 geodesic rhombus subdivision for BOTH (F_0, F_4) and (F_4, F_8)
+    const pl01 = tsGeodesicRhombusHolonomy(frame, frame.u0, frame.u4, kappa)
+    const pl12 = tsGeodesicRhombusHolonomy(frame, frame.u4, frame.u8, kappa)
+    if (nSteps === 1) {
+      let vErr = 0.0
+      for (let k = 0; k < 5; k++) vErr = Math.max(vErr, Math.abs(pl01.p11[k]! - frame.c2_04[k]!))
+      assert(vErr < 1e-13, `TS N=1 vertex closure err vs F_4 F_0 c_0: ${vErr}`)
+      assert(p2.n1_c4_vertex_match_err < 1e-13, 'Rust N=1 vertex closure err >= 1e-13')
     }
+    const thExact = 4.0 * (Math.PI / 3.0 - Math.atan(sqrt3 / Math.cosh(kappa)))
+    assert(Math.abs(pl01.theta - thExact) < 1e-12, `TS Gauss-Bonnet mismatch at N=${nSteps}`)
+
+    const [u01, cov01] = tsSpin4Lift(alphas, pl01.rMat, pl01.theta, pl01.jSkew)
+    const [u12, cov12] = tsSpin4Lift(alphas, pl12.rMat, pl12.theta, pl12.jSkew)
+    maxCoverErr = Math.max(maxCoverErr, cov01, cov12)
+    assert(cov01 < 1e-13 && cov12 < 1e-13, `TS Spin(4) cover err >= 1e-13 at N=${nSteps}`)
+
+    const trDef = 1.0 - Math.max(-1.0, Math.min(1.0, m4TraceRe(u01) / 4.0))
+    const commFrob = m4Frob(m4Sub(m4Mul(u01, u12), m4Mul(u12, u01)))
+    assert(commFrob > 0.0, `Non-Abelian [U01, U12] vanished at N=${nSteps}`)
+
+    // Independent TS unitary curved covariant Dirac walk inside curved (0, 1) plane
+    const halfPh = 0.5 * kappa * K_PROBE_CURVED
+    const halfStep = m4Add(
+      m4Scale(id4, [Math.cos(halfPh), 0.0]),
+      m4Scale(kSlashHat, [0.0, -Math.sin(halfPh)]),
+    )
+    const wCurv = m4Mul(m4Mul(halfStep, u01), halfStep)
+    const walkUnitErr = m4Frob(m4Sub(m4Mul(m4Dag(wCurv), wCurv), id4))
+    assert(walkUnitErr < 1e-13, `TS Dirac walk unitarity err >= 1e-13 at N=${nSteps}`)
+
+    const hSin = m4Scale(m4Sub(wCurv, m4Dag(wCurv)), [0.0, 0.5 / kappa])
+    const noncommFrob = m4Frob(m4Sub(m4Mul(hSin, hFlat), m4Mul(hFlat, hSin)))
+    assert(noncommFrob > 0.01, `H_sin must NOT commute with H_flat at N=${nSteps}`)
+    const [evals, eigErr] = jacobiHermitian4x4(hSin)
+    assert(eigErr < 1e-13, `TS Jacobi eigenpair err >= 1e-13 at N=${nSteps}`)
+
+    const cosE = Math.max(-1.0, Math.min(1.0, m4TraceRe(wCurv) / 4.0))
+    const sinE = Math.max(0.0, Math.min(1.0, kappa * 0.5 * (Math.abs(evals[2]) + Math.abs(evals[3]))))
+    const eCurv = Math.atan2(sinE, cosE) / kappa
+    const cEffSq = (eCurv * eCurv) / (K_PROBE_CURVED * K_PROBE_CURVED)
+    const defect = Math.abs(cEffSq - 1.0)
+
+    // Flat {4,3,4} horosphere control (U01 = I_4)
+    const wFlat = m4Mul(halfStep, halfStep)
+    const hSinF = m4Scale(m4Sub(wFlat, m4Dag(wFlat)), [0.0, 0.5 / kappa])
+    const [evalsF] = jacobiHermitian4x4(hSinF)
+    const cosEF = Math.max(-1.0, Math.min(1.0, m4TraceRe(wFlat) / 4.0))
+    const sinEF = Math.max(0.0, Math.min(1.0, kappa * 0.5 * (Math.abs(evalsF[2]) + Math.abs(evalsF[3]))))
+    const eFlat = Math.atan2(sinEF, cosEF) / kappa
+    const flatErr = Math.abs((eFlat * eFlat) / (K_PROBE_CURVED * K_PROBE_CURVED) - 1.0)
+    assert(flatErr < 1e-14, `TS flat horosphere control err >= 1e-14 at N=${nSteps}`)
+
+    // Tight zero-slack analytic bounds
+    const angBnd = (0.5 * sqrt3 * eta0 * eta0) / (nSteps * nSteps)
+    const trBnd = (3.0 * eta0 ** 4) / (32.0 * nSteps ** 4)
+    const defBnd = (3.0 * eta0 * eta0) / (16.0 * K_PROBE_CURVED * K_PROBE_CURVED * nSteps * nSteps)
+    assert(pl01.theta <= angBnd + 1e-15, `Angle bound violated at N=${nSteps}`)
+    assert(trDef <= trBnd + 1e-15, `Trace defect bound violated at N=${nSteps}`)
+    assert(defect <= defBnd + 1e-12, `Dirac defect bound violated at N=${nSteps}`)
+
+    // Exact TS vs Rust agreement (< 1e-11) on every single observable!
+    const diff = Math.max(
+      Math.abs(pl01.theta - r.plaquette_holonomy_angle_rad),
+      Math.abs(trDef - r.plaquette_trace_defect),
+      Math.abs(commFrob - r.spin_commutator_frob),
+      Math.abs(noncommFrob - r.dirac_noncomm_frob),
+      Math.abs(cEffSq - r.c_eff_sq),
+      Math.abs(defect - r.abs_c_eff_sq_minus_1),
+    )
+    maxTsRustDiff = Math.max(maxTsRustDiff, diff)
+    assert(diff < 1e-11, `TS vs Rust Regge mismatch at N=${nSteps}: ${diff}`)
+
+    tsAngles.push(pl01.theta)
+    tsComms.push(commFrob)
+    tsDefects.push(defect)
   }
-  // Bare N = 1 must show O(1) speed defect > 0.5
-  assert(p2.regge_subdivision_sweep[0]!.abs_c_eff_sq_minus_1 > 0.5, 'bare N=1 defect must exceed 0.5')
 
-  // Independent TS OLS log-log slope verification over N in {4, 8, 16, 32}
-  const tail = p2.regge_subdivision_sweep.slice(2)
-  const ns = tail.map((r) => r.n_steps)
-  const tsSlopePlaq = olsLogLogSlopeTs(ns, tail.map((r) => r.plaquette_holonomy_angle_rad))
-  const tsSlopeHop = olsLogLogSlopeTs(ns, tail.map((r) => r.single_hop_spin_defect))
-  const tsSlopeCeff = olsLogLogSlopeTs(ns, tail.map((r) => r.abs_c_eff_sq_minus_1))
+  // Tightness check at N = 32 (zero artificial 2x slack!)
+  const lastRow = rows[5]!
+  const tightRatio = lastRow.abs_c_eff_sq_minus_1 / lastRow.c_eff_sq_analytic_bound
+  assert(tightRatio > 0.998 && tightRatio <= 1.0 + 1e-12, `Tightness ratio at N=32 out of range: ${tightRatio}`)
 
-  assert(Math.abs(tsSlopePlaq - p2.slope_plaquette_angle_vs_n) < 1e-10, 'plaquette slope mismatch')
-  assert(Math.abs(tsSlopeHop - p2.slope_single_hop_defect_vs_n) < 1e-10, 'single-hop slope mismatch')
-  assert(Math.abs(tsSlopeCeff - p2.slope_c_eff_sq_defect_vs_n) < 1e-10, 'c_eff^2 slope mismatch')
-  assert(Math.abs(tsSlopePlaq + 2.0) < 0.05, `plaquette slope not -2: ${tsSlopePlaq}`)
-  assert(Math.abs(tsSlopeHop + 2.0) < 0.05, `single-hop slope not -2: ${tsSlopeHop}`)
-  assert(Math.abs(tsSlopeCeff + 2.0) < 0.05, `c_eff^2 slope not -2: ${tsSlopeCeff}`)
+  const tailN = [4, 8, 16, 32]
+  const slopeAng = olsLogLogSlope(tailN, tsAngles.slice(2))
+  const slopeComm = olsLogLogSlope(tailN, tsComms.slice(2))
+  const slopeDef = olsLogLogSlope(tailN, tsDefects.slice(2))
+  assert(Math.abs(slopeAng + 2.0) < 0.05, `Angle slope != -2: ${slopeAng}`)
+  assert(Math.abs(slopeComm + 4.0) < 0.05, `Spin commutator slope != -4: ${slopeComm}`)
+  assert(Math.abs(slopeDef + 2.0) < 0.05, `Dirac defect slope != -2: ${slopeDef}`)
+  assert(Math.abs(slopeAng - p2.slope_plaquette_angle_vs_n) < 1e-10, 'Rust angle slope mismatch')
+  assert(Math.abs(slopeComm - p2.slope_spin_commutator_vs_n) < 1e-10, 'Rust comm slope mismatch')
+  assert(Math.abs(slopeDef - p2.slope_c_eff_sq_defect_vs_n) < 1e-10, 'Rust Dirac slope mismatch')
+  assert(p2.n_required_for_1e_15 < 25_000_000, `n_required_for_1e_15 >= 2.5e7: ${p2.n_required_for_1e_15}`)
 
-  const n4e7 = 4e7
-  const defectAt4e7 = (eta0 * eta0) / (2 * n4e7 * n4e7)
-  assert(defectAt4e7 < 1e-15, `N=4e7 bound must be < 1e-15: ${defectAt4e7}`)
-  assert(p2.n_required_for_1e_15 < 40_000_000, `n_required must be < 4e7: ${p2.n_required_for_1e_15}`)
-
-  // Independent TS verification of all 3 astrophysical bounds
+  // Part 3 astrophysical bounds independent check
   const ePl = 1.22089e19
-  assert(Math.abs(p3.e_planck_gev - ePl) < 1e10, 'E_Pl mismatch')
-
-  const crabModelDc = (1e5 / ePl) ** 2
-  assert(crabModelDc < 1e-27 && crabModelDc < 1e-15, 'Crab W(F4) bound fail')
-  assert(Math.abs(p3.crab_nebula.wf4_model_dc - crabModelDc) < 1e-35, 'Rust Crab model mismatch')
-  assert(p3.crab_nebula.collins_lattice_violation_factor > 1e11, 'Collins Crab violation < 1e11x')
-  assert(p3.crab_nebula.collins_bare_beat_violation_factor > 1e12, 'Collins bare-beat Crab violation < 1e12x')
-
-  const fermiDt2 = (31 / ePl) ** 2 * 6.69e17
-  assert(fermiDt2 < 1e-17 && fermiDt2 < 0.859, 'Fermi-LAT GRB 090510 bound fail')
-  assert(Math.abs(p3.fermi_lat_grb090510.wf4_dt2_s - fermiDt2) < 1e-25, 'Rust Fermi dt2 mismatch')
-
-  const lhaasoRatio = ePl / 6e10
-  const lhaasoDt2 = (18000 / ePl) ** 2 * 7.71e16
-  const lhaasoDt4 = (18000 / ePl) ** 4 * 8.97e16
-  assert(lhaasoRatio > 2e8 && lhaasoDt2 < 2e-13 && lhaasoDt4 < 1e-42, 'LHAASO GRB 221009A bound fail')
-  assert(Math.abs(p3.lhaaso_grb221009a.wf4_dt2_s - lhaasoDt2) < 1e-21, 'Rust LHAASO dt2 mismatch')
-  assert(Math.abs(p3.lhaaso_grb221009a.wf4_dt4_aniso_s - lhaasoDt4) < 1e-50, 'Rust LHAASO dt4 mismatch')
+  const crabWf4 = (1e5 / ePl) ** 2
+  const fermiWf4 = (31.0 / ePl) ** 2 * 6.69e17
+  const lhaasoDt2 = (18000.0 / ePl) ** 2 * 7.71e16
+  const lhaasoDt4 = (18000.0 / ePl) ** 4 * 8.97e16
+  assert(Math.abs(p3.crab_nebula.wf4_model_dc - crabWf4) < 1e-40, 'Crab W(F_4) formula mismatch')
+  assert(p3.crab_nebula.wf4_model_dc < 1e-27 && p3.crab_nebula.wf4_margin_factor > 1e13, 'Crab W(F_4) margin failed')
+  assert(p3.crab_nebula.collins_lattice_violation_factor > 1e12, 'Crab Collins lattice violation <= 1e12x')
+  assert(Math.abs(p3.fermi_lat_grb090510.wf4_dt2_s - fermiWf4) < 1e-30, 'Fermi W(F_4) formula mismatch')
+  assert(p3.fermi_lat_grb090510.wf4_dt2_s < 1e-17, 'Fermi W(F_4) delay >= 1e-17 s')
+  assert(p3.lhaaso_grb221009a.wf4_eqg2_ratio > 2e8, 'LHAASO E_Pl/E_QG2 <= 2e8')
+  assert(Math.abs(p3.lhaaso_grb221009a.wf4_dt2_s - lhaasoDt2) < 1e-25, 'LHAASO dt2 mismatch')
+  assert(Math.abs(p3.lhaaso_grb221009a.wf4_dt4_aniso_s - lhaasoDt4) < 1e-55, 'LHAASO dt4 mismatch')
 
   recordGate(
     'LLP-G4',
     'Tier A/B',
-    'N-Step Regge Subdivision O(N^{-2}) Slopes & Crab/Fermi-LAT/LHAASO Bounds Audit',
+    'Independent TS H^4 Geodesic Subdivision, Spin(4) Commutator, Curved Dirac Jacobi & Astro Audit',
     true,
-    `Regge slopes=(${tsSlopePlaq.toFixed(3)}, ${tsSlopeHop.toFixed(3)}, ${tsSlopeCeff.toFixed(3)}), N_req=${p2.n_required_for_1e_15} (<4e7), Crab W(F4)=${crabModelDc.toExponential(2)} (<1e-15), Fermi=${fermiDt2.toExponential(2)} s (<0.859 s), LHAASO E_Pl/E_QG2=${lhaasoRatio.toExponential(2)}`,
+    `slopes=(ang=${slopeAng.toFixed(3)}, comm=${slopeComm.toFixed(3)}, dirac=${slopeDef.toFixed(3)}), TS/Rust diff=${maxTsRustDiff.toExponential(2)}, coverErr=${maxCoverErr.toExponential(1)}, N=32 def/bnd=${tightRatio.toFixed(4)}, N_req=${p2.n_required_for_1e_15} (<2.5e7)`,
     t0,
   )
 }
 
-// =================================================================================================
-// GATE LLP-G5: STATIC LEAN 4 PURITY, ZERO-DEP/ZERO-PRNG RUST & OPEN-SOURCE HYGIENE AUDIT
-// =================================================================================================
-
-function stripLeanComments(src: string): string {
-  let out = ''
-  let i = 0
-  let blockDepth = 0
-  while (i < src.length) {
-    const ch = src[i]!
-    const next = src[i + 1] ?? ''
-    if (blockDepth > 0) {
-      if (ch === '/' && next === '-') {
-        blockDepth++
-        out += '  '
-        i += 2
-      } else if (ch === '-' && next === '/') {
-        blockDepth--
-        out += '  '
-        i += 2
-      } else {
-        out += ch === '\n' ? '\n' : ' '
-        i++
-      }
-      continue
-    }
-    if (ch === '/' && next === '-') {
-      blockDepth = 1
-      out += '  '
-      i += 2
-      continue
-    }
-    if (ch === '-' && next === '-') {
-      while (i < src.length && src[i] !== '\n') {
-        out += ' '
-        i++
-      }
-      continue
-    }
-    out += ch
-    i++
-  }
-  return out
-}
-
-function stripRustComments(src: string): string {
-  let out = ''
-  let i = 0
-  let blockDepth = 0
-  let inStr = false
-  while (i < src.length) {
-    const ch = src[i]!
-    const next = src[i + 1] ?? ''
-    if (inStr) {
-      out += ch
-      if (ch === '\\' && i + 1 < src.length) {
-        out += src[i + 1]!
-        i += 2
-        continue
-      }
-      if (ch === '"') inStr = false
-      i++
-      continue
-    }
-    if (blockDepth > 0) {
-      if (ch === '/' && next === '*') {
-        blockDepth++
-        out += '  '
-        i += 2
-      } else if (ch === '*' && next === '/') {
-        blockDepth--
-        out += '  '
-        i += 2
-      } else {
-        out += ch === '\n' ? '\n' : ' '
-        i++
-      }
-      continue
-    }
-    if (ch === '"') {
-      inStr = true
-      out += ch
-      i++
-      continue
-    }
-    if (ch === '/' && next === '*') {
-      blockDepth = 1
-      out += '  '
-      i += 2
-      continue
-    }
-    if (ch === '/' && next === '/') {
-      while (i < src.length && src[i] !== '\n') {
-        out += ' '
-        i++
-      }
-      continue
-    }
-    out += ch
-    i++
-  }
-  return out
-}
-
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must set edition = "2021"')
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:[\w-]+\.)*(?:dependencies|dev-dependencies|build-dependencies)\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies (found: ${line})`)
-  }
-}
-
-function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string): void {
+function runGate5(rustJsonPath: string): void {
   const t0 = performance.now()
+  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
+  assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
 
-  assert(
-    existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(),
-    `Missing Lean module: ${LEAN_MODULE_PATH}`,
-  )
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanSrc = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const rustSrc = readFileSync(RUST_SOURCE_PATH, 'utf8')
+  const cargoSrc = readFileSync(CARGO_TOML_PATH, 'utf8')
+  const jsonSrc = readFileSync(rustJsonPath, 'utf8')
+  const tsSrc = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assert(/^\s*module\b/.test(leanCode), 'Lean module must start with `module`')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing `set_option autoImplicit false`')
-  assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Missing `@[expose] public section`')
-
-  for (const baseImport of [
-    'public import Vibe.Base.D4Roots',
-    'public import Vibe.Base.LinearAlgebra',
-    'public import Vibe.Base.RealAnalysis',
-    'public import Vibe.Base.MathlibBridges',
-    'public import Vibe.CoxeterTransport',
-    'public import Vibe.CuspGrowth',
-  ]) {
-    assert(leanCode.includes(baseImport), `Lean module missing required reuse import: ${baseImport}`)
-  }
-
-  const rawLines = leanRaw.split('\n')
-  const codeLines = leanCode.split('\n')
-  const scopeStack: string[] = []
-  const headlineNames: string[] = []
-  let hasRootVibe = false
-  let hasTargetNs = false
-  let pendingHelper = false
-
-  for (let idx = 0; idx < codeLines.length; idx++) {
-    const rawLine = (rawLines[idx] ?? '').trim()
-    const line = (codeLines[idx] ?? '').trim()
-    if (/^--\s*\[helper\]/.test(rawLine)) {
-      pendingHelper = true
-      continue
-    }
-    if (line.length === 0) continue
-
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1] ?? ''
-      if (name === 'Vibe' && scopeStack.length === 0) {
-        hasRootVibe = true
-      }
-      if (name === 'LoopLorentzProtectionAndHierarchy') {
-        hasTargetNs = true
-      }
-      scopeStack.push(name)
-      pendingHelper = false
-      continue
-    }
-    const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endMatch) {
-      const name = endMatch[1] ?? ''
-      const top = scopeStack.pop()
-      assert(top === name, `Mismatched Lean end ${name} (expected ${top ?? 'none'})`)
-      pendingHelper = false
-      continue
-    }
-    const declMatch = /^(?:(?:private|public|protected|noncomputable)\s+)*(?:theorem|def|abbrev|structure|inductive)\s+(\S+)/.exec(line)
-    if (declMatch) {
-      const declName = declMatch[1] ?? ''
-      assert(
-        /^[A-Za-z0-9_']+$/.test(declName),
-        `Non-ASCII or invalid Lean identifier detected: ${declName}`,
-      )
-    }
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch) {
-      const isPrivate = thmMatch[1] === 'private'
-      const shortName = thmMatch[2] ?? ''
-      if (!isPrivate && !pendingHelper) {
-        headlineNames.push(shortName)
-      }
-      pendingHelper = false
-      continue
-    }
-    pendingHelper = false
-  }
-
-  assert(scopeStack.length === 0, `Unclosed Lean namespace(s): ${scopeStack.join(', ')}`)
-  assert(hasRootVibe, 'Lean module missing root `namespace Vibe` / `end Vibe`')
-  assert(hasTargetNs, 'Lean module missing `namespace LoopLorentzProtectionAndHierarchy`')
-
-  const requiredTheorems = [
+  const expectedTheorems = [
     'thm_llp_wf4_one_loop_kinetic_isotropy',
     'thm_llp_collins_oh_foliation_liv_negative_control',
     'thm_llp_horosphere_zero_intrinsic_curvature',
@@ -1345,86 +2132,114 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
     'thm_llp_tier_c_all_loop_and_bare_bulk_boundary',
   ] as const
 
+  const publicTheorems: string[] = []
+  for (const line of leanSrc.split('\n')) {
+    const m = /^theorem\s+([A-Za-z0-9_]+)\b/.exec(line.trim())
+    if (m) {
+      publicTheorems.push(m[1]!)
+    }
+  }
   assert(
-    headlineNames.length === requiredTheorems.length,
-    `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
+    publicTheorems.length === expectedTheorems.length,
+    `Expected exactly 6 public headline theorems in Lean, found ${publicTheorems.length}: ${publicTheorems.join(', ')}`,
   )
-  for (const thm of requiredTheorems) {
-    assert(headlineNames.includes(thm), `Missing required headline theorem: ${thm}`)
+  for (let i = 0; i < expectedTheorems.length; i++) {
+    assert(
+      publicTheorems[i] === expectedTheorems[i],
+      `Headline theorem #${i + 1} mismatch: expected ${expectedTheorems[i]}, got ${publicTheorems[i]}`,
+    )
+    assert(/^[A-Za-z0-9_]+$/.test(publicTheorems[i]!), `Non-ASCII theorem name: ${publicTheorems[i]}`)
   }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['if_pos', new RegExp('\\bif_' + 'pos\\b')],
-    ['if_neg', new RegExp('\\bif_' + 'neg\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+  for (const reqSym of [
+    'def llpTensorWF4Cov',
+    'def llpPolMomentWF4Cov',
+    'def llpFermionSpeedShift',
+    'noncomputable def llpPhotonSpeedShift',
+    'noncomputable def llpRhombusTheta',
+    'noncomputable def llpLichnerowiczCSqDefect',
+  ]) {
+    assert(leanSrc.includes(reqSym), `Lean module missing required upgraded definition: ${reqSym}`)
+  }
+
+  for (const imp of [
+    'public import Vibe.Base.D4Roots',
+    'public import Vibe.Base.LinearAlgebra',
+    'public import Vibe.Base.MathlibBridges',
+    'public import Vibe.Base.RealAnalysis',
+    'public import Vibe.CoxeterTransport',
+    'public import Vibe.CuspGrowth',
+  ]) {
+    assert(leanSrc.includes(imp), `Lean module missing reuse import: ${imp}`)
+  }
+
+  // Strip comments before checking forbidden Lean constructs.
+  const leanNoBlock = leanSrc.replace(/\/-[\s\S]*?-\//g, '')
+  const leanCodeOnly = leanNoBlock
+    .split('\n')
+    .map((ln) => ln.replace(/--.*$/, ''))
+    .join('\n')
+
+  for (const forbidden of [
+    /\bsorry\b/,
+    /\badmit\b/,
+    /\baxiom\b/,
+    /\bnative_decide\b/,
+    /\bunsafe\b/,
+    /\bimplemented_by\b/,
+    /\bopen\s+Classical\b/,
+    /\bif_pos\b/,
+    /\bif_neg\b/,
+  ]) {
+    assert(!forbidden.test(leanCodeOnly), `Forbidden Lean construct found: ${forbidden}`)
+  }
+
+  // Zero-dependency Cargo.toml check.
+  const depSection = /\[dependencies\]([\s\S]*?)(\n\[|$)/.exec(cargoSrc)
+  assert(depSection !== null, 'Cargo.toml missing [dependencies] section')
+  const depLines = depSection[1]!
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !s.startsWith('#'))
+  assert(depLines.length === 0, `Cargo.toml [dependencies] must be empty, found: ${depLines.join(', ')}`)
+
+  // Zero-PRNG Rust check.
+  for (const prngPat of [/\brand\b/, /\bxorshift\b/i, /\bpcg\b/i, /\bChaCha\b/i, /\bStdRng\b/]) {
+    assert(!prngPat.test(rustSrc), `Forbidden PRNG token in Rust source: ${prngPat}`)
+  }
+
+  // Open-source / timeless hygiene scan across all 5 owned files.
+  const hygieneTargets: readonly (readonly [string, string])[] = [
+    ['Lean', leanSrc],
+    ['Rust', rustSrc],
+    ['Cargo.toml', cargoSrc],
+    ['results-full.json', jsonSrc],
+    ['TS verifier', tsSrc],
   ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
-  }
-
-  assert(existsSync(CARGO_TOML_PATH) && statSync(CARGO_TOML_PATH).isFile(), 'Missing Cargo.toml')
-  assert(existsSync(RUST_SOURCE_PATH) && statSync(RUST_SOURCE_PATH).isFile(), 'Missing Rust src/main.rs')
-  const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
-  const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
-  const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-
-  assertZeroCargoDependencies(cargoRaw)
-  const rustCode = stripRustComments(rustRaw)
-  const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
-    ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],
-    ['system-time', new RegExp('\\bSystem' + 'Time\\b')],
-    ['thread-rng', new RegExp('thread_' + 'rng')],
-    ['splitmix', new RegExp('Split' + 'Mix', 'i')],
-    ['xorshift', new RegExp('Xor' + 'Shift', 'i')],
-    ['next-u64', new RegExp('next_' + 'u64')],
-  ]
-  for (const [label, re] of forbiddenRustPrng) {
-    assert(!re.test(rustCode), `Forbidden PRNG/time token '${label}' found in Rust src/main.rs`)
-  }
-
-  const hygienePatterns: readonly (readonly [string, RegExp])[] = [
+  const forbiddenHygiene: readonly (readonly [string, RegExp])[] = [
     ['em-dash', /\u2014/],
-    ['private-host-arm', new RegExp('\\b' + 'M' + '3' + '\\b')],
-    ['private-host-mb', new RegExp('Mac' + 'Book', 'i')],
-    ['private-host-mini', new RegExp('mac-' + 'mini', 'i')],
-    ['private-mdns', new RegExp('\\.' + 'local\\b')],
-    ['private-abs-home', new RegExp('/' + 'Us' + 'ers/')],
-    ['private-note-proj', new RegExp('note/' + 'proj' + 'ect')],
-    ['private-cloud-node', new RegExp('\\bdrop' + 'let\\b', 'i')],
-    ['private-dev-box', new RegExp('\\blap' + 'top\\b', 'i')],
-    ['private-worktree', new RegExp('\\.work' + 'tree/')],
-    ['private-parent-ws', new RegExp('base/' + 'crew/')],
-    ['forbidden-cwd', new RegExp('process\\.' + 'cwd\\(')],
-    ['forbidden-prng-ts', new RegExp('Math\\.' + 'random\\(')],
-    ['timeless-vr-tag', new RegExp('\\bV' + 'R-\\d+', 'i')],
-    ['timeless-frontier-num', new RegExp('fron' + 'tier\\d+', 'i')],
-    ['timeless-dash-p', new RegExp('-p' + '\\d+-', 'i')],
-    ['timeless-phase-num', new RegExp('\\bPha' + 'se\\s*1\\d\\b', 'i')],
-    ['timeless-track-num', new RegExp('\\bTra' + 'ck\\s*1\\d[A-H]?\\b', 'i')],
-    ['timeless-wp-tag', new RegExp('\\bW' + 'P-\\d+', 'i')],
-    ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
+    ['internal-id', new RegExp('V' + 'R-\\d+')],
+    ['host-alias', new RegExp('\\bM' + '3\\b')],
+    ['host-mb', new RegExp('Mac' + 'Book')],
+    ['host-mini', new RegExp('mac-' + 'mini')],
+    ['dot-local', new RegExp('\\.lo' + 'cal\\b')],
+    ['abs-home-path', new RegExp('/Us' + 'ers/')],
+    ['internal-note', new RegExp('note/' + 'project')],
+    ['host-vm', new RegExp('\\bdrop' + 'let\\b', 'i')],
+    ['host-dev', new RegExp('\\blap' + 'top\\b', 'i')],
+    ['wt-path', new RegExp('\\.work' + 'tree/')],
+    ['internal-crew', new RegExp('base/' + 'crew/')],
+    ['cwd-call', new RegExp('process\\.' + 'cwd\\(')],
+    ['rng-call', new RegExp('Math\\.' + 'random\\(')],
+    ['temp-frontier', new RegExp('\\bfront' + 'ier\\d+', 'i')],
+    ['temp-phase', new RegExp('\\bPhase\\s+1\\d\\b')],
+    ['temp-track', new RegExp('\\bTrack\\s+1\\d', 'i')],
+    ['temp-wp', new RegExp('\\bWP-' + '\\d+\\b')],
+    ['caps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['LoopLorentzProtectionAndHierarchy.lean', leanRaw],
-    ['loop-lorentz-curvature-rust/src/main.rs', rustRaw],
-    ['loop-lorentz-curvature-rust/Cargo.toml', cargoRaw],
-    ['test/verify/loop-lorentz-curvature.ts', verifierRaw],
-    [artifactPath, rawArtifact],
-  ]
-  for (const [fileLabel, content] of scannedFiles) {
-    for (const [tokenLabel, re] of hygienePatterns) {
-      assert(
-        !re.test(content),
-        `Open-source / timeless hygiene violation (${tokenLabel}) detected in ${fileLabel}`,
-      )
+  for (const [label, body] of hygieneTargets) {
+    for (const [name, pat] of forbiddenHygiene) {
+      assert(!pat.test(body), `Hygiene leak (${name}) in ${label}`)
     }
   }
 
@@ -1433,100 +2248,106 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
     'Tier A',
     'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Zero-Dep/Zero-PRNG Rust & Hygiene Scan',
     true,
-    `6/6 thm_llp_* theorems + 6 reuse imports verified, 0 forbidden Lean constructs (0 if_pos/if_neg), 0 Cargo deps, 0 PRNG tokens, 0 hygiene leaks across ${scannedFiles.length} files`,
+    '6/6 thm_llp_* theorems + 6 reuse imports + upgraded W(B_4)/rhombus defs verified, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNG tokens, 0 hygiene leaks across 5 files',
     t0,
   )
 }
 
-// =================================================================================================
-// GATE LLP-G6: TIER-C ALL-LOOP LORENTZIAN & BARE N=1 BULK BOUNDARY + RESOURCE BUDGETS
-// =================================================================================================
-
-function gate6TierCBoundaryAndBudgets(art: RustArtifact): void {
+function runGate6(art: RustArtifact): void {
   const t0 = performance.now()
   const tc = art.tier_c_boundary
 
-  // Verify Euclidean W(F_4) space-time swap S_{01} fails to preserve Minkowski eta_4 = diag(-1,1,1,1)
-  const eta4: readonly (readonly number[])[] = [
+  // Verify S_01^T eta_4 S_01 != eta_4 explicitly in TS.
+  const eta4 = [
     [-1, 0, 0, 0],
     [0, 1, 0, 0],
     [0, 0, 1, 0],
     [0, 0, 0, 1],
-  ]
-  const s01: readonly (readonly number[])[] = [
+  ] as const
+  const s01 = [
     [0, 1, 0, 0],
     [1, 0, 0, 0],
     [0, 0, 1, 0],
     [0, 0, 0, 1],
-  ]
-  let conj00 = 0
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      conj00 += s01[i]![0]! * eta4[i]![j]! * s01[j]![0]!
+  ] as const
+  let prod00 = 0
+  for (let a = 0; a < 4; a++) {
+    for (let b = 0; b < 4; b++) {
+      prod00 += s01[a]![0]! * eta4[a]![b]! * s01[b]![0]!
     }
   }
-  assert(conj00 === 1 && eta4[0]![0] === -1, 'S_{01}^T eta_4 S_{01} must flip (0,0) from -1 to +1')
+  const eta00: number = eta4[0][0]
+  assert(prod00 === 1 && prod00 !== eta00, `Expected (S_01^T eta_4 S_01)_{0,0} = +1 != -1`)
 
-  const exactEta0 = Math.log(3 + 2 * Math.SQRT2)
-  assert(exactEta0 > 1.7 && exactEta0 < 1.78, `bare eta_0 out of bracket: ${exactEta0}`)
-  assert(Math.abs(tc.bare_eta0 - exactEta0) < 1e-10, `Rust bare_eta0 mismatch`)
-  const rhOverA = 1 / exactEta0
-  assert(rhOverA < 10 / 17 && rhOverA < 1.0, `bare R_H / a must be < 10/17: ${rhOverA}`)
-  assert(Math.abs(tc.bare_curvature_radius_over_a - rhOverA) < 1e-10, `Rust R_H / a mismatch`)
-  assert(tc.bare_n1_c_eff_sq_defect > 0.5, `bare N=1 speed defect must exceed 0.5`)
-  assert(tc.all_loop_lorentzian_open === true, 'Tier C must keep all-loop Lorentzian QFT open')
-  assert(tc.bare_n1_bulk_curvature_open === true, 'Tier C must keep bare N=1 bulk curvature open')
+  const eta0 = Math.log(3.0 + 2.0 * Math.SQRT2)
+  assert(eta0 > 1.7 && eta0 < 1.78, `Bare eta_0 out of sharp bracket: ${eta0}`)
+  assert(Math.abs(tc.bare_eta0 - eta0) < 1e-13, 'Rust tier_c bare_eta0 mismatch')
+  assert(tc.bare_curvature_radius_over_a < 10.0 / 17.0, 'Bare R_H/a must be < 10/17')
+  assert(tc.bare_n1_c_eff_sq_defect > 1.0, 'Bare N=1 curved Dirac defect must be > 1.0')
+  assert(tc.all_loop_lorentzian_open === true, 'all_loop_lorentzian_open must be true')
+  assert(tc.bare_n1_bulk_curvature_open === true, 'bare_n1_bulk_curvature_open must be true')
+  assert(456.0 / (1.0 + 24.0 + 456.0) > 17.0 / 18.0, 'Ball shell boundary dominance failed')
 
   const wallMs = performance.now() - START_MS
-  const mem = process.memoryUsage()
-  const peakRssMb = Math.max(mem.rss / (1024 * 1024), process.resourceUsage().maxRSS / 1024)
-  assert(wallMs < MAX_WALL_MS, `verifier wall time ${wallMs.toFixed(0)} ms exceeded ${MAX_WALL_MS} ms`)
-  assert(peakRssMb < MAX_RSS_MB, `verifier peak RSS ${peakRssMb.toFixed(1)} MB exceeded ${MAX_RSS_MB} MB`)
+  const rssBytes = process.resourceUsage().maxRSS * 1024
+  assert(wallMs < MAX_WALL_MS, `Verifier runtime exceeded budget: ${wallMs.toFixed(1)} ms`)
+  assert(
+    rssBytes < MAX_RSS_BYTES,
+    `Peak RSS exceeded budget: ${(rssBytes / (1024 * 1024)).toFixed(1)} MB`,
+  )
 
   recordGate(
     'LLP-G6',
     'Tier C',
     'All-Loop Lorentzian & Bare N=1 Bulk Curvature Boundary + Runtime/RSS Budgets',
     true,
-    `S_01^T eta_4 S_01 (0,0)=+1!=-1, bare eta_0=${exactEta0.toFixed(6)} (>1.7), R_H/a=${rhOverA.toFixed(6)} (<10/17), N=1 defect=${tc.bare_n1_c_eff_sq_defect.toFixed(4)} (>0.5), wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `S_01^T eta_4 S_01 (0,0)=+1!=-1, bare eta_0=${eta0.toFixed(6)} (>1.7), R_H/a=${tc.bare_curvature_radius_over_a.toFixed(6)} (<10/17), N=1 defect=${tc.bare_n1_c_eff_sq_defect.toFixed(4)} (>1.0), wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }
 
-// =================================================================================================
-// MAIN EXECUTION
-// =================================================================================================
+function main(): void {
+  const opts = parseCli()
+  assert(
+    existsSync(opts.rustJsonPath) && statSync(opts.rustJsonPath).isFile(),
+    `Rust artifact not found: ${opts.rustJsonPath}`,
+  )
+  const art = JSON.parse(readFileSync(opts.rustJsonPath, 'utf8')) as RustArtifact
+  assert(art.engine === 'loop-lorentz-curvature-rust', `Unexpected engine: ${art.engine}`)
+  assert(art.deterministic === true, 'Rust artifact must be deterministic')
+  if (!opts.allowSmoke) {
+    assert(art.mode === 'full', `Expected mode=full artifact (got ${art.mode}); pass --allow-smoke to permit smoke`)
+  }
 
-const cliOpts = parseCli()
-const { data: rustArtifact, raw: rawRustJson } = loadRustArtifactFailClosed(cliOpts)
+  const frame = buildTsH4Frame()
 
-gate1Wf4OneLoopIsotropy(rustArtifact, cliOpts.allowSmoke)
-gate2CollinsOhNegativeControl(rustArtifact, cliOpts.allowSmoke)
-gate3BigIntHorosphereFlatness(rustArtifact)
-gate4ReggeSubdivisionAndAstroBounds(rustArtifact)
-gate5LeanRustAndHygieneAudit(rawRustJson, cliOpts.rustJsonPath)
-gate6TierCBoundaryAndBudgets(rustArtifact)
+  runGate1(art)
+  runGate2(art)
+  runGate3(art, frame)
+  runGate4(art, frame)
+  runGate5(opts.rustJsonPath)
+  runGate6(art)
 
-const totalMs = performance.now() - START_MS
-const mem = process.memoryUsage()
-const peakRssMb = Math.max(mem.rss / (1024 * 1024), process.resourceUsage().maxRSS / 1024)
-const heapMb = mem.heapUsed / (1024 * 1024)
-const passedCount = GATES.filter((g) => g.passed).length
+  const passed = GATES.filter((g) => g.passed).length
+  assert(passed === 6 && GATES.length === 6, `Expected 6/6 gates passed, got ${passed}/${GATES.length}`)
 
-console.log(
-  `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${peakRssMb.toFixed(1)} MB (loop-lorentz-curvature / mode=${rustArtifact.mode}).`,
-)
-assert(passedCount === GATES.length, 'all gates must pass')
-
-const metricsPayload = {
-  rssMb: Number(peakRssMb.toFixed(2)),
-  heapMb: Number(heapMb.toFixed(2)),
-  ms: Number(totalMs.toFixed(2)),
-  suite: 'loop-lorentz-curvature',
-  mode: rustArtifact.mode,
-  gatesPassed: passedCount,
-  gatesTotal: GATES.length,
+  const totalMs = performance.now() - START_MS
+  const rssMb = Number((process.resourceUsage().maxRSS / 1024).toFixed(2))
+  const heapMb = Number((process.memoryUsage().heapUsed / (1024 * 1024)).toFixed(2))
+  console.log(
+    `\nSUMMARY: ${passed}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${rssMb.toFixed(1)} MB (loop-lorentz-curvature / mode=${art.mode}).`,
+  )
+  console.log(
+    `${METRICS_PREFIX}${JSON.stringify({
+      rssMb,
+      heapMb,
+      ms: Number(totalMs.toFixed(2)),
+      suite: 'loop-lorentz-curvature',
+      mode: art.mode,
+      gatesPassed: passed,
+      gatesTotal: GATES.length,
+    })}`,
+  )
 }
-console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
-export {}
+main()

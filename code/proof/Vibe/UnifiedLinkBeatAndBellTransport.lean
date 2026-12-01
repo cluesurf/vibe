@@ -1,6 +1,5 @@
 import Vibe.Base.Q8
 import Vibe.Base.LinearAlgebra
-import Vibe.Base.BinaryTetrahedral
 import Vibe.Base.RealAnalysis
 import Vibe.Base.MathlibBridges
 import Vibe.Fock.Ring
@@ -31,18 +30,19 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Unified Link-Bearing QCA Beat and Self-Assembled Unconditioned Bell Transport
+# Vibe Theory: Unified Link-Bearing QCA Beat and Anchored Flux-Tube Unconditioned Bell Transport
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems governing the minimal covariant link-bearing QCA beat, dynamical flux-tube
 branching suppression without pre-carved waveguides, unconditioned Garg-Mermin CHSH and Eberhard
-Bell inequalities with zero post-selection, non-Abelian `Q_8 < SU(2)` and `Δ(27) < SU(3)` link
+Bell inequalities derived directly from explicit `9 x 9` arrival-loss density matrices and `3 x 3`
+click projectors with zero post-selection, non-Abelian `Q_8 < SU(2)` and `Δ(27) < SU(3)` link
 upgrades, exact `ℤ[ζ_9][1/6]` cyclotomic link reversibility, and the epistemic boundary separating
 0-link bare `U`, finite quantum-link QCA, and continuum `L^2(SU(3))` 4D Yang-Mills:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
-- **Tier A (Unconditional Machine-Checked Theorems Below; zero placeholders, zero custom
+- **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom
   postulates, zero kernel-bypass tactics, zero classical-open imports):**
   1. **`Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_link_beat_unitarity_and_local_gauss`**:
      Explicit `12 x 12` 2-vertex 1-link covariant QCA beat `U_link(θ, g^2) = U_hop_cov(θ) * U_elec(g^2)`
@@ -58,23 +58,26 @@ upgrades, exact `ℤ[ζ_9][1/6]` cyclotomic link reversibility, and the epistemi
   2. **`Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_dynamical_flux_channeling_schur_bound`**:
      Minimal 3-path branching junction `H_junc(J, ΔE)` coupling `|main⟩` to two transverse vacuum
      branches `|side_1⟩, |side_2⟩` penalized purely by dynamical electric flux energy
-     `ΔE = (g^2 / 2) C_2 > 0` (zero pre-carved waveguide, zero static site detuning): proves genuine
-     Mathlib `Matrix.PosDef` via `Vibe.Base.MathlibBridges.posDef_fin3_sylvester` for
-     `H_junc(J, ΔE) + (2 J^2 / ΔE) I_3`, exact ground eigenpair certification, strict transverse
+     `ΔE = (g^2 / 2) C_2 > 0` (uniform hopping `J`, zero static site detuning, zero pre-carved
+     waveguide): proves genuine Mathlib `Matrix.PosDef` via `Vibe.Base.MathlibBridges.posDef_fin3_sylvester`
+     for `H_junc(J, ΔE) + (2 J^2 / ΔE) I_3`, exact ground eigenpair certification, strict transverse
      leakage bound `|a_side|^2 = J^2 / (R^2 + 2 J^2) ≤ J^2 / (ΔE^2 + 4 J^2) < J^2 / (ΔE^2 + J^2) ≤ (J / ΔE)^2`,
      strict monotone suppression as `g^2` grows, and exact unconfined `g^2 = 0` negative controls
      (`|a_side|^2 = 1/4` total transverse `1/2` on the 3-path junction, and uniform `1/3` exit-port
      splitting across all 3 open ports on the symmetric 4-port junction).
   3. **`Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_unconditioned_chsh_eberhard_garg_mermin`**:
-     Explicit `9 x 9` unconditioned arrival-loss Bell channel `ρ_AB(η, V)` on `{|∅⟩, |↑⟩, |↓⟩}^{⊗ 2}`
-     with non-detection deterministically assigned outcome `+1` (zero post-selection): proves exact
-     unit trace, symmetry, exact no-signaling marginals `Tr_B(ρ_AB)` independent of Bob's angle,
-     exact correlator `E(a, b) = -V η^2 cos(a - b) + (1 - η)^2`, exact Garg-Mermin CHSH formula
-     `S_uncond(η, V) = 2 √2 V η^2 + 2 (1 - η)^2` with sharp threshold
-     `S_uncond(η, 1) > 2 ↔ η > 2 (√2 - 1)`, deterministic LHV bound `CH ≤ 0`, universal
-     no-signaling Eberhard necessity `J_CH(η) ≤ 0` for all `η ≤ 2/3`, constructive quantum violation
-     `(∃ r > 0, J_CH(η, r) > 0) ↔ η > 2/3` on `(|01⟩ - r |10⟩) / √(1 + r^2)`, and bare-`U`
-     negative control at `η = 1/16` failing both CHSH (`< 2`) and Eberhard (`< 0`).
+     Explicit `9 x 9` unconditioned arrival-loss Bell density matrices `ulbBellRho η V` and
+     `ulbEberhardRho η r` on `{|∅⟩, |↑⟩, |↓⟩}^{⊗ 2}` with explicit `3 x 3` observables `ulbObs3`
+     and `3 x 3` click projectors `ulbClickProjA`, `ulbClickProjB` (zero post-selection): proves
+     exact unit trace, symmetry, exact no-signaling marginals `Tr_B(ρ_AB)` independent of Bob's
+     angle, exact correlator `E(a, b) = -V η^2 cos(a - b) + (1 - η)^2`, exact Garg-Mermin CHSH
+     formula `S_uncond(η, V) = 2 √2 V η^2 + 2 (1 - η)^2` with sharp threshold
+     `S_uncond(η, 1) > 2 ↔ η > 2 (√2 - 1)`, exact `9 x 9` Clauser-Horne / Eberhard operator trace
+     evaluation (`P(a2, b2) = 0`, `Tr(CH_opt * ρ_Eberhard) = (r^2 η / ((1 + r^2)(1 + r))) (η(3 + r) - 2(1 + r))`),
+     deterministic LHV bound `CH ≤ 0`, universal no-signaling Eberhard necessity `J_CH(η) ≤ 0` for
+     `η ≤ 2/3`, constructive threshold `(∃ r > 0, J_CH(η, r) > 0) ↔ η > 2/3`, strict
+     Eberhard-positive / CHSH-negative window on `67/100 < η < 82/100`, and bare-`U` negative
+     control at `η = 1/16` failing both CHSH (`< 2`) and Eberhard (`< 0`).
   4. **`Vibe.UnifiedLinkBeatAndBellTransport.thm_ulb_nonabelian_q8_delta27_link_upgrade`**:
      Upgrades the link register to non-Abelian `Q_8 < SU(2)` (`Vibe.Base.Q8`, `Vibe.Base.MathlibBridges`)
      and Eisenstein `Δ(27) < SU(3)` (`Vibe.DynamicalGauge3D4DSU3`): proves exact block-unitarity
@@ -98,11 +101,15 @@ upgrades, exact `ℤ[ζ_9][1/6]` cyclotomic link reversibility, and the epistemi
 
 - **Tier B (Zero-Dependency Zero-PRNG Rust Engine):**
   `code/compute/physics/unified-link-bell-qca-rust/` (exact `i128` `ℤ[ζ_9][1/6]` link beat,
-  self-assembled 2D multi-plaquette dynamical flux-tube Bell/CHSH and Eberhard channeling with
-  zero pre-carved waveguides, and non-Abelian `Q_8` and `Δ(27)` plaquette upgrades).
+  dynamical flux-tube Bell/CHSH and Eberhard channeling along a geodesic electric string anchored
+  between pinned static emitter-receiver Gauss charges `q_bg[src] = q_bg[dst] = +1` on a
+  uniform-hopping `J = 1`, zero-site-potential `V(x) = 0` 2D multi-plaquette lattice contrasted
+  against both `g^2 = 0` and the source-only receiver-free trapping control, plus non-Abelian `Q_8`
+  and `Δ(27)` plaquette upgrades).
 - **Tier C (Explicit Open Frontier):**
-  Infinite-dimensional continuum `L^2(SU(3))` 4D Yang-Mills scaling and formal architectural
-  adoption of link registers into the minimal base rule.
+  Infinite-dimensional continuum `L^2(SU(3))` 4D Yang-Mills scaling, autonomous receiver-free
+  flux-string formation without pinned static emitter-receiver anchor charges, and formal
+  architectural adoption of link registers into the minimal base rule.
 -/
 
 set_option autoImplicit false
@@ -305,9 +312,9 @@ private theorem ulb_exp_unitary_of_herm_cube (K : Matrix (Fin 12) (Fin 12) ℂ)
     simp only [U, Matrix.conjTranspose_sub, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
       Matrix.conjTranspose_smul, Matrix.conjTranspose_mul, hH]
     have hStarC : star ((Real.cos θ : ℂ) - 1) = (Real.cos θ : ℂ) - 1 := by
-      rw [star_sub, Complex.star_def, Complex.conj_ofReal, star_one]
+      rw [star_sub, star_one, Complex.star_def, Complex.conj_ofReal]
     have hStarS : star (Complex.I * (Real.sin θ : ℂ)) = -(Complex.I * (Real.sin θ : ℂ)) := by
-      rw [star_mul, Complex.star_def, Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
+      rw [star_mul, Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
       ring
     rw [hStarC, hStarS, neg_smul, sub_neg_eq_add]
   have hLeft : Uᴴ * U = 1 := by
@@ -332,11 +339,20 @@ private theorem ulb_exp_unitary_of_herm_cube (K : Matrix (Fin 12) (Fin 12) ℂ)
       ((K * K) i j) * (hTrig - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2)
   exact ⟨hLeft, hRight⟩
 
+private theorem ulb_diag_conjTranspose {n : ℕ} (d : Fin n → ℂ) :
+    (Matrix.diagonal d)ᴴ = Matrix.diagonal (fun i => star (d i)) := by
+  ext i j
+  simp only [Matrix.conjTranspose_apply, Matrix.diagonal_apply]
+  by_cases h : i = j
+  · simp only [h, ↓reduceIte]
+  · have h' : j ≠ i := Ne.symm h
+    simp only [h, h', ↓reduceIte, star_zero]
+
 private theorem ulb_uelec_unitary (g_sq : ℝ) :
     (ulbUElec g_sq)ᴴ * ulbUElec g_sq = 1 ∧ ulbUElec g_sq * (ulbUElec g_sq)ᴴ = 1 := by
   constructor
   · unfold ulbUElec
-    rw [Matrix.conjTranspose_diagonal, Matrix.diagonal_mul_diagonal]
+    rw [ulb_diag_conjTranspose, Matrix.diagonal_mul_diagonal]
     have h1 :
         (fun a : Fin 12 =>
           star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * ulbElecSq ⟨a.val % 3, by omega⟩)) *
@@ -346,7 +362,7 @@ private theorem ulb_uelec_unitary (g_sq : ℝ) :
       rw [Complex.star_def, Vibe.Base.RealAnalysis.phaseC_conj_mul]
     rw [h1, Matrix.diagonal_one]
   · unfold ulbUElec
-    rw [Matrix.conjTranspose_diagonal, Matrix.diagonal_mul_diagonal]
+    rw [ulb_diag_conjTranspose, Matrix.diagonal_mul_diagonal]
     have h1 :
         (fun a : Fin 12 =>
           Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * ulbElecSq ⟨a.val % 3, by omega⟩) *
@@ -390,33 +406,39 @@ private theorem ulb_diag_comm {n : ℕ} (d₁ d₂ : Fin n → ℂ) :
 
 private theorem ulb_kcov_entry_73 : ulbKCov ⟨7, by decide⟩ ⟨3, by decide⟩ = 1 := by
   have h : ulbKCovInt ⟨7, by decide⟩ ⟨3, by decide⟩ = 1 := by decide
-  simp [ulbKCov, ulbMat12IntToC, h]
+  unfold ulbKCov ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_one]
 
 private theorem ulb_kcov_sq_entry_73 : (ulbKCov * ulbKCov) ⟨7, by decide⟩ ⟨3, by decide⟩ = 0 := by
   change (ulbMat12IntToC ulbKCovInt * ulbMat12IntToC ulbKCovInt) ⟨7, by decide⟩ ⟨3, by decide⟩ = 0
   rw [ulb_mat12_mul_lift]
   have h : ulbMat12IntMul ulbKCovInt ulbKCovInt ⟨7, by decide⟩ ⟨3, by decide⟩ = 0 := by decide
-  simp [ulbMat12IntToC, h]
+  unfold ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_zero]
 
 private theorem ulb_kcov_entry_84 : ulbKCov ⟨8, by decide⟩ ⟨4, by decide⟩ = 1 := by
   have h : ulbKCovInt ⟨8, by decide⟩ ⟨4, by decide⟩ = 1 := by decide
-  simp [ulbKCov, ulbMat12IntToC, h]
+  unfold ulbKCov ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_one]
 
 private theorem ulb_kcov_sq_entry_84 : (ulbKCov * ulbKCov) ⟨8, by decide⟩ ⟨4, by decide⟩ = 0 := by
   change (ulbMat12IntToC ulbKCovInt * ulbMat12IntToC ulbKCovInt) ⟨8, by decide⟩ ⟨4, by decide⟩ = 0
   rw [ulb_mat12_mul_lift]
   have h : ulbMat12IntMul ulbKCovInt ulbKCovInt ⟨8, by decide⟩ ⟨4, by decide⟩ = 0 := by decide
-  simp [ulbMat12IntToC, h]
+  unfold ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_zero]
 
 private theorem ulb_kbare_entry_63 : ulbKBare ⟨6, by decide⟩ ⟨3, by decide⟩ = 1 := by
   have h : ulbKBareInt ⟨6, by decide⟩ ⟨3, by decide⟩ = 1 := by decide
-  simp [ulbKBare, ulbMat12IntToC, h]
+  unfold ulbKBare ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_one]
 
 private theorem ulb_kbare_sq_entry_63 : (ulbKBare * ulbKBare) ⟨6, by decide⟩ ⟨3, by decide⟩ = 0 := by
   change (ulbMat12IntToC ulbKBareInt * ulbMat12IntToC ulbKBareInt) ⟨6, by decide⟩ ⟨3, by decide⟩ = 0
   rw [ulb_mat12_mul_lift]
   have h : ulbMat12IntMul ulbKBareInt ulbKBareInt ⟨6, by decide⟩ ⟨3, by decide⟩ = 0 := by decide
-  simp [ulbMat12IntToC, h]
+  unfold ulbMat12IntToC
+  rw [Matrix.of_apply, h, Int.cast_zero]
 
 /-- Headline Theorem 1 (Unified `12 x 12` Link-Bearing QCA Beat Unitarity, Full-Space Local Gauss
     Commutation Including Non-Singlet Sectors, Bare-Hop Control Violation, and Parity-Freeze Break):
@@ -502,10 +524,14 @@ theorem thm_ulb_link_beat_unitarity_and_local_gauss :
         _ = ulbGauss1 * (ulbUHopCov θ * ulbUElec g_sq) := by simp only [Matrix.mul_assoc]
     have hG4 : ulbGauss0 ⟨4, by decide⟩ ⟨4, by decide⟩ = 1 := by
       have h : ulbGauss0DiagInt ⟨4, by decide⟩ = 1 := by decide
-      simp [ulbGauss0, h]
+      unfold ulbGauss0
+      rw [Matrix.diagonal_apply]
+      simp only [↓reduceIte, h, Int.cast_one]
     have hG5 : ulbGauss0 ⟨5, by decide⟩ ⟨5, by decide⟩ = 2 := by
       have h : ulbGauss0DiagInt ⟨5, by decide⟩ = 2 := by decide
-      simp [ulbGauss0, h]
+      unfold ulbGauss0
+      rw [Matrix.diagonal_apply]
+      simp only [↓reduceIte, h, Int.cast_ofNat]
     refine ⟨hC0, hC1, ?_, hG4, hG5⟩
     rw [sub_eq_zero.mpr hC0]
     exact Vibe.Base.LA.frobSqC_zero
@@ -520,24 +546,30 @@ theorem thm_ulb_link_beat_unitarity_and_local_gauss :
       simp only [hNe, ↓reduceIte, mul_zero, add_zero, zero_sub, mul_one]
     have hNe0 : ulbUBare θ * ulbGauss0 ≠ ulbGauss0 * ulbUBare θ := by
       intro hEq
-      have h63 := congrArg (fun M : Matrix (Fin 12) (Fin 12) ℂ => (M ⟨6, by decide⟩ ⟨3, by decide⟩).im) hEq
+      have h63 := congrArg (fun M : Matrix (Fin 12) (Fin 12) ℂ => M ⟨6, by decide⟩ ⟨3, by decide⟩) hEq
       unfold ulbGauss0 at h63
       rw [Matrix.mul_diagonal, Matrix.diagonal_mul] at h63
       have hG0_3 : ulbGauss0DiagInt ⟨3, by decide⟩ = 0 := by decide
       have hG0_6 : ulbGauss0DiagInt ⟨6, by decide⟩ = 2 := by decide
-      rw [hBare63, hG0_3, hG0_6] at h63
-      simp at h63
-      exact hSin (by linarith)
+      rw [hBare63, hG0_3, hG0_6, Int.cast_zero, Int.cast_ofNat] at h63
+      have hZ : (Real.sin θ : ℂ) = 0 := by
+        have hMul : (2 : ℂ) * (Real.sin θ : ℂ) = 0 := by
+          linear_combination (-Complex.I) * h63 + (2 : ℂ) * (Real.sin θ : ℂ) * Complex.I_mul_I
+        exact (mul_eq_zero.mp hMul).resolve_left (by norm_num)
+      exact hSin (Complex.ofReal_eq_zero.mp hZ)
     have hNe1 : ulbUBare θ * ulbGauss1 ≠ ulbGauss1 * ulbUBare θ := by
       intro hEq
-      have h63 := congrArg (fun M : Matrix (Fin 12) (Fin 12) ℂ => (M ⟨6, by decide⟩ ⟨3, by decide⟩).im) hEq
+      have h63 := congrArg (fun M : Matrix (Fin 12) (Fin 12) ℂ => M ⟨6, by decide⟩ ⟨3, by decide⟩) hEq
       unfold ulbGauss1 at h63
       rw [Matrix.mul_diagonal, Matrix.diagonal_mul] at h63
       have hG1_3 : ulbGauss1DiagInt ⟨3, by decide⟩ = 2 := by decide
       have hG1_6 : ulbGauss1DiagInt ⟨6, by decide⟩ = 0 := by decide
-      rw [hBare63, hG1_3, hG1_6] at h63
-      simp at h63
-      exact hSin (by linarith)
+      rw [hBare63, hG1_3, hG1_6, Int.cast_zero, Int.cast_ofNat] at h63
+      have hZ : (Real.sin θ : ℂ) = 0 := by
+        have hMul : (2 : ℂ) * (Real.sin θ : ℂ) = 0 := by
+          linear_combination Complex.I * h63 + (2 : ℂ) * (Real.sin θ : ℂ) * Complex.I_mul_I
+        exact (mul_eq_zero.mp hMul).resolve_left (by norm_num)
+      exact hSin (Complex.ofReal_eq_zero.mp hZ)
     have hFrobPos : 0 < Vibe.Base.LA.frobSqC (ulbUBare θ * ulbGauss0 - ulbGauss0 * ulbUBare θ) := by
       have hGe := Vibe.Base.LA.frobSqC_nonneg (ulbUBare θ * ulbGauss0 - ulbGauss0 * ulbUBare θ)
       have hNeZ : Vibe.Base.LA.frobSqC (ulbUBare θ * ulbGauss0 - ulbGauss0 * ulbUBare θ) ≠ 0 := by
@@ -583,13 +615,15 @@ theorem thm_ulb_link_beat_unitarity_and_local_gauss :
     have hEntry73 :
         ulbULink θ g_sq ⟨7, by decide⟩ ⟨3, by decide⟩ =
           -(Complex.I * (Real.sin θ : ℂ)) *
-            Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * ulbElecSq ⟨(3 : Fin 12).val % 3, by omega⟩) := by
+            Vibe.Base.RealAnalysis.phaseC
+              (-(g_sq / 2) * ulbElecSq ⟨(⟨3, by decide⟩ : Fin 12).val % 3, by omega⟩) := by
       unfold ulbULink ulbUElec
       rw [Matrix.mul_diagonal, hHop73]
     have hEntry84 :
         ulbULink θ g_sq ⟨8, by decide⟩ ⟨4, by decide⟩ =
           -(Complex.I * (Real.sin θ : ℂ)) *
-            Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * ulbElecSq ⟨(4 : Fin 12).val % 3, by omega⟩) := by
+            Vibe.Base.RealAnalysis.phaseC
+              (-(g_sq / 2) * ulbElecSq ⟨(⟨4, by decide⟩ : Fin 12).val % 3, by omega⟩) := by
       unfold ulbULink ulbUElec
       rw [Matrix.mul_diagonal, hHop84]
     have hNormSin : Complex.normSq (-(Complex.I * (Real.sin θ : ℂ))) = Real.sin θ ^ 2 := by
@@ -878,7 +912,7 @@ theorem thm_ulb_dynamical_flux_channeling_schur_bound :
         ring
     have hIsoNorm : ulbIso4GroundVec ⬝ᵥ ulbIso4GroundVec = 6 := by
       simp [dotProduct, Fin.sum_univ_four, ulbIso4GroundVec]
-      linear_combination hSqrt3Sq
+      norm_num
     refine ⟨hSide0, hIsoEig, hIsoNorm, ?_, ?_, ?_⟩
     · simp [ulbIso4GroundVec]
     · simp [ulbIso4GroundVec]
@@ -890,7 +924,7 @@ theorem thm_ulb_dynamical_flux_channeling_schur_bound :
 /-- Exact `9 x 9` real symmetric unconditioned arrival-loss Bell density matrix
     `ρ_AB(η, V) = (Λ_η ⊗ Λ_η)(V |Ψ^-⟩⟨Ψ^-| + (1 - V) I_4 / 4)` on `{|∅⟩, |↑⟩, |↓⟩}^{⊗ 2}`
     (`idx = 3 * a + b`). -/
-def ulbBellRho (η V : ℝ) : Matrix (Fin 9) (Fin 9) ℝ :=
+noncomputable def ulbBellRho (η V : ℝ) : Matrix (Fin 9) (Fin 9) ℝ :=
   Matrix.of fun i j =>
     match i.val, j.val with
     | 0, 0 => (1 - η) ^ 2
@@ -938,11 +972,61 @@ noncomputable def ulbChshUncond (η V : ℝ) : ℝ :=
   Matrix.trace (ulbKron3 (ulbObs3 (Real.pi / 2)) (ulbObs3 (5 * Real.pi / 4)) * ulbBellRho η V) -
   Matrix.trace (ulbKron3 (ulbObs3 (Real.pi / 2)) (ulbObs3 (3 * Real.pi / 4)) * ulbBellRho η V)
 
-/-- Exact unconditioned Clauser-Horne / Eberhard Bell quantity `J_CH(η, r)` for the non-maximally
-    entangled state `|ψ_r⟩ = (|01⟩ - r |10⟩) / √(1 + r^2)` (`r = tan α > 0`) at optimal projective
-    click angles `x_1 = y_1 = 0`, `x_2 = y_2 = √r` (`P_{22} = 0`, non-detection outputs `0`). -/
+/-- Exact `9 x 9` real symmetric unconditioned arrival-loss density matrix
+    `ρ_Eberhard(η, r) = (Λ_η ⊗ Λ_η)(|ψ_r⟩⟨ψ_r|)` for the non-maximally entangled state
+    `|ψ_r⟩ = (|↑↓⟩ - r |↓↑⟩) / √(1 + r^2)` on `{|∅⟩, |↑⟩, |↓⟩}^{⊗ 2}` (`idx = 3 * a + b`),
+    retaining all 2-click (`η^2`), 1-click (`η (1 - η)`), and 0-click (`(1 - η)^2`) blocks. -/
+noncomputable def ulbEberhardRho (η r : ℝ) : Matrix (Fin 9) (Fin 9) ℝ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => (1 - η) ^ 2
+    | 1, 1 => (1 - η) * η * (r ^ 2 / (1 + r ^ 2))
+    | 2, 2 => (1 - η) * η * (1 / (1 + r ^ 2))
+    | 3, 3 => η * (1 - η) * (1 / (1 + r ^ 2))
+    | 6, 6 => η * (1 - η) * (r ^ 2 / (1 + r ^ 2))
+    | 5, 5 => η ^ 2 * (1 / (1 + r ^ 2))
+    | 7, 7 => η ^ 2 * (r ^ 2 / (1 + r ^ 2))
+    | 5, 7 => -(η ^ 2 * r / (1 + r ^ 2))
+    | 7, 5 => -(η ^ 2 * r / (1 + r ^ 2))
+    | _, _ => 0
+
+/-- Exact `3 x 3` Alice click projector onto `(x |↑⟩ + |↓⟩) / √(1 + x^2)` supported on the arrived
+    qubit subspace `{1, 2}` and identically zero on the no-click port `0`. -/
+noncomputable def ulbClickProjA (x : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 1, 1 => x ^ 2 / (1 + x ^ 2)
+    | 1, 2 => x / (1 + x ^ 2)
+    | 2, 1 => x / (1 + x ^ 2)
+    | 2, 2 => 1 / (1 + x ^ 2)
+    | _, _ => 0
+
+/-- Exact `3 x 3` Bob click projector onto `(|↑⟩ + y |↓⟩) / √(1 + y^2)` supported on the arrived
+    qubit subspace `{1, 2}` and identically zero on the no-click port `0`. -/
+noncomputable def ulbClickProjB (y : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 1, 1 => 1 / (1 + y ^ 2)
+    | 1, 2 => y / (1 + y ^ 2)
+    | 2, 1 => y / (1 + y ^ 2)
+    | 2, 2 => y ^ 2 / (1 + y ^ 2)
+    | _, _ => 0
+
+/-- Exact `9 x 9` unconditioned Clauser-Horne / Eberhard Bell operator built directly from
+    Kronecker products of Alice and Bob `3 x 3` click projectors. -/
+noncomputable def ulbChOp (a1 a2 b1 b2 : ℝ) : Matrix (Fin 9) (Fin 9) ℝ :=
+  ulbKron3 (ulbClickProjA a1) (ulbClickProjB b1) +
+  ulbKron3 (ulbClickProjA a1) (ulbClickProjB b2) +
+  ulbKron3 (ulbClickProjA a2) (ulbClickProjB b1) -
+  ulbKron3 (ulbClickProjA a2) (ulbClickProjB b2) -
+  ulbKron3 (ulbClickProjA a1) (1 : Matrix (Fin 3) (Fin 3) ℝ) -
+  ulbKron3 (1 : Matrix (Fin 3) (Fin 3) ℝ) (ulbClickProjB b1)
+
+/-- Exact unconditioned Clauser-Horne / Eberhard Bell quantity `Tr(CH_opt * ρ_Eberhard(η, r))`
+    evaluated directly from the `9 x 9` arrival-loss density matrix and `3 x 3` click projectors
+    at optimal settings `a1 = b1 = 0`, `a2 = b2 = √r` (zero post-selection). -/
 noncomputable def ulbEberhardJ (η r : ℝ) : ℝ :=
-  (r ^ 2 * η / ((1 + r ^ 2) * (1 + r))) * (η * (3 + r) - 2 * (1 + r))
+  Matrix.trace (ulbChOp 0 (Real.sqrt r) 0 (Real.sqrt r) * ulbEberhardRho η r)
 
 private theorem ulb_sum_fin9_R (f : Fin 9 → ℝ) :
     (∑ i : Fin 9, f i) =
@@ -964,6 +1048,157 @@ private theorem ulb_trace_kron_rho (A B : Matrix (Fin 3) (Fin 3) ℝ) (η V : �
   simp [Matrix.mul_apply, ulb_sum_fin9_R, ulbKron3, ulbBellRho, ulbFin3OfNat]
   ring
 
+private theorem ulb_trace_kron_eberhard_rho (A B : Matrix (Fin 3) (Fin 3) ℝ) (η r : ℝ) :
+    Matrix.trace (ulbKron3 A B * ulbEberhardRho η r) =
+      A 0 0 * B 0 0 * (1 - η) ^ 2 +
+      A 0 0 * B 1 1 * ((1 - η) * η * (r ^ 2 / (1 + r ^ 2))) +
+      A 0 0 * B 2 2 * ((1 - η) * η * (1 / (1 + r ^ 2))) +
+      A 1 1 * B 0 0 * (η * (1 - η) * (1 / (1 + r ^ 2))) +
+      A 2 2 * B 0 0 * (η * (1 - η) * (r ^ 2 / (1 + r ^ 2))) +
+      A 1 1 * B 2 2 * (η ^ 2 * (1 / (1 + r ^ 2))) +
+      A 2 2 * B 1 1 * (η ^ 2 * (r ^ 2 / (1 + r ^ 2))) -
+      (A 1 2 * B 2 1 + A 2 1 * B 1 2) * (η ^ 2 * r / (1 + r ^ 2)) := by
+  have hDen : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  unfold Matrix.trace Matrix.diag
+  rw [ulb_sum_fin9_R]
+  simp [Matrix.mul_apply, ulb_sum_fin9_R, ulbKron3, ulbEberhardRho, ulbFin3OfNat]
+  field_simp [hDen]
+  ring
+
+private theorem ulb_clickProjA_props (x : ℝ) :
+    (ulbClickProjA x)ᵀ = ulbClickProjA x ∧
+    ulbClickProjA x * ulbClickProjA x = ulbClickProjA x ∧
+    (∀ i : Fin 3, ulbClickProjA x 0 i = 0 ∧ ulbClickProjA x i 0 = 0) := by
+  have hDen : (1 + x ^ 2 : ℝ) ≠ 0 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;> rfl
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_three, ulbClickProjA] <;>
+      (field_simp [hDen]; ring)
+  · intro i
+    fin_cases i <;> simp [ulbClickProjA]
+
+private theorem ulb_clickProjB_props (y : ℝ) :
+    (ulbClickProjB y)ᵀ = ulbClickProjB y ∧
+    ulbClickProjB y * ulbClickProjB y = ulbClickProjB y ∧
+    (∀ i : Fin 3, ulbClickProjB y 0 i = 0 ∧ ulbClickProjB y i 0 = 0) := by
+  have hDen : (1 + y ^ 2 : ℝ) ≠ 0 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;> rfl
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_three, ulbClickProjB] <;>
+      field_simp [hDen]
+  · intro i
+    fin_cases i <;> simp [ulbClickProjB]
+
+private theorem ulb_bellRho_props (η V : ℝ) :
+    Matrix.trace (ulbBellRho η V) = 1 ∧ (ulbBellRho η V)ᵀ = ulbBellRho η V := by
+  constructor
+  · unfold Matrix.trace Matrix.diag
+    rw [ulb_sum_fin9_R]
+    simp only [ulbBellRho, Matrix.of_apply]
+    norm_num
+    ring
+  · ext i j
+    fin_cases i <;> fin_cases j <;> rfl
+
+private theorem ulb_eberhardRho_props (η r : ℝ) :
+    Matrix.trace (ulbEberhardRho η r) = 1 ∧ (ulbEberhardRho η r)ᵀ = ulbEberhardRho η r := by
+  have hDen : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  constructor
+  · unfold Matrix.trace Matrix.diag
+    rw [ulb_sum_fin9_R]
+    simp only [ulbEberhardRho, Matrix.of_apply]
+    norm_num
+    field_simp [hDen]
+    ring
+  · ext i j
+    fin_cases i <;> fin_cases j <;> rfl
+
+private theorem ulb_eberhard_p11 (η r : ℝ) :
+    Matrix.trace (ulbKron3 (ulbClickProjA 0) (ulbClickProjB 0) * ulbEberhardRho η r) =
+      η ^ 2 * r ^ 2 / (1 + r ^ 2) := by
+  have hDen : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjA, ulbClickProjB, Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two]
+  norm_num
+  field_simp [hDen]
+
+private theorem ulb_eberhard_p12 (η r : ℝ) (hr : 0 < r) :
+    Matrix.trace (ulbKron3 (ulbClickProjA 0) (ulbClickProjB (Real.sqrt r)) * ulbEberhardRho η r) =
+      η ^ 2 * r ^ 2 / ((1 + r ^ 2) * (1 + r)) := by
+  have hSq : Real.sqrt r ^ 2 = r := Real.sq_sqrt (le_of_lt hr)
+  have hDen1 : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  have hDen2 : (1 + r : ℝ) ≠ 0 := by positivity
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjA, ulbClickProjB, Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two,
+    hSq]
+  norm_num
+  field_simp [hDen1, hDen2]
+
+private theorem ulb_eberhard_p21 (η r : ℝ) (hr : 0 < r) :
+    Matrix.trace (ulbKron3 (ulbClickProjA (Real.sqrt r)) (ulbClickProjB 0) * ulbEberhardRho η r) =
+      η ^ 2 * r ^ 2 / ((1 + r ^ 2) * (1 + r)) := by
+  have hSq : Real.sqrt r ^ 2 = r := Real.sq_sqrt (le_of_lt hr)
+  have hDen1 : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  have hDen2 : (1 + r : ℝ) ≠ 0 := by positivity
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjA, ulbClickProjB, Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two,
+    hSq]
+  norm_num
+  field_simp [hDen1, hDen2]
+
+private theorem ulb_eberhard_p22 (η r : ℝ) (hr : 0 < r) :
+    Matrix.trace (ulbKron3 (ulbClickProjA (Real.sqrt r)) (ulbClickProjB (Real.sqrt r)) *
+      ulbEberhardRho η r) = 0 := by
+  have hSq : Real.sqrt r ^ 2 = r := Real.sq_sqrt (le_of_lt hr)
+  have hSqMul : Real.sqrt r * Real.sqrt r = r := Real.mul_self_sqrt (le_of_lt hr)
+  have hDen1 : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  have hDen2 : (1 + r : ℝ) ≠ 0 := by positivity
+  have hMulR : (Real.sqrt r / (1 + r)) * (Real.sqrt r / (1 + r)) = r / (1 + r) ^ 2 := by
+    rw [div_mul_div_comm, hSqMul, ← sq]
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjA, ulbClickProjB, Matrix.of_apply, Fin.val_zero, Fin.val_one, Fin.val_two,
+    hSq, hMulR]
+  field_simp [hDen1, hDen2]
+  ring
+
+private theorem ulb_eberhard_pa1 (η r : ℝ) :
+    Matrix.trace (ulbKron3 (ulbClickProjA 0) (1 : Matrix (Fin 3) (Fin 3) ℝ) * ulbEberhardRho η r) =
+      η * r ^ 2 / (1 + r ^ 2) := by
+  have hDen : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjA, Matrix.of_apply, Matrix.one_apply, Fin.val_zero, Fin.val_one, Fin.val_two]
+  norm_num
+  field_simp [hDen]
+  ring
+
+private theorem ulb_eberhard_pb1 (η r : ℝ) :
+    Matrix.trace (ulbKron3 (1 : Matrix (Fin 3) (Fin 3) ℝ) (ulbClickProjB 0) * ulbEberhardRho η r) =
+      η * r ^ 2 / (1 + r ^ 2) := by
+  have hDen : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  rw [ulb_trace_kron_eberhard_rho]
+  simp only [ulbClickProjB, Matrix.of_apply, Matrix.one_apply, Fin.val_zero, Fin.val_one, Fin.val_two]
+  norm_num
+  field_simp [hDen]
+  ring
+
+private theorem ulb_eberhard_eval (η r : ℝ) (hr : 0 < r) :
+    ulbEberhardJ η r =
+      (r ^ 2 * η / ((1 + r ^ 2) * (1 + r))) * (η * (3 + r) - 2 * (1 + r)) := by
+  have hDen1 : (1 + r ^ 2 : ℝ) ≠ 0 := by positivity
+  have hDen2 : (1 + r : ℝ) ≠ 0 := by positivity
+  unfold ulbEberhardJ ulbChOp
+  simp only [add_mul, sub_mul, Matrix.trace_add, Matrix.trace_sub]
+  rw [ulb_eberhard_p11, ulb_eberhard_p12 η r hr, ulb_eberhard_p21 η r hr,
+    ulb_eberhard_p22 η r hr, ulb_eberhard_pa1, ulb_eberhard_pb1]
+  field_simp [hDen1, hDen2]
+  ring
+
 private theorem ulb_cos_5pi4 : Real.cos (0 - 5 * Real.pi / 4) = -(Real.sqrt 2 / 2) := by
   have h1 : (0 : ℝ) - 5 * Real.pi / 4 = -(Real.pi / 4 + Real.pi) := by ring
   rw [h1, Real.cos_neg, Real.cos_add_pi, Real.cos_pi_div_four]
@@ -981,17 +1216,22 @@ private theorem ulb_cos_pi2_3pi4 : Real.cos (Real.pi / 2 - 3 * Real.pi / 4) = Re
   rw [h1, Real.cos_neg, Real.cos_pi_div_four]
 
 /-- Headline Theorem 3 (Unconditioned Arrival-Loss Bell Channel, No-Signaling, Garg-Mermin CHSH,
-    Universal Eberhard `2/3` Threshold, and Bare-`U` `η = 1/16` Negative Control):
+    Explicit `9 x 9` Eberhard Operator Trace Derivation, Universal `2/3` Threshold, Window, and
+    Bare-`U` `η = 1/16` Negative Control):
     1. Exact unit trace (`Tr(ρ_AB) = 1`), exact symmetry, and exact no-signaling: Alice's marginal
        `Tr((A(a) ⊗ (P_+(b) + P_-(b))) ρ_AB) = 1 - η` is identically independent of Bob's angle `b`.
     2. Exact unconditioned correlator `Tr((A(a) ⊗ B(b)) ρ_AB(η, V)) = -V η^2 cos(a - b) + (1 - η)^2`
        and exact Garg-Mermin CHSH value `ulbChshUncond η V = 2 √2 V η^2 + 2 (1 - η)^2`, certifying
        the sharp threshold `ulbChshUncond η 1 > 2 ↔ 2 (√2 - 1) < η` for all `η > 0`.
-    3. Exact Eberhard / Clauser-Horne inequality: every deterministic LHV assignment obeys
-       `a_1 b_1 + a_1 b_2 + a_2 b_1 - a_2 b_2 - a_1 - b_1 ≤ 0`, every no-signaling box obeys
-       `J_CH(η) ≤ 0` for all `0 ≤ η ≤ 2/3`, and on the explicit non-maximally entangled family
-       `(|01⟩ - r |10⟩) / √(1 + r^2)`, `(∃ r > 0, ulbEberhardJ η r > 0) ↔ 2/3 < η` for all
-       `0 < η ≤ 1`.
+    3. Exact `9 x 9` Eberhard / Clauser-Horne operator construction and evaluation: `ulbClickProjA`
+       and `ulbClickProjB` are symmetric idempotent `3 x 3` click projectors vanishing on the
+       no-click port `0`, `ulbEberhardRho η r` is a symmetric unit-trace `9 x 9` arrival-loss
+       density matrix for `(|↑↓⟩ - r |↓↑⟩) / √(1 + r^2)`, the optimal double-click probability
+       vanishes identically (`P(√r, √r) = 0`), `Tr(CH_opt * ρ_Eberhard)` evaluates identically to
+       `(r^2 η / ((1 + r^2) (1 + r))) (η (3 + r) - 2 (1 + r))`, every deterministic LHV assignment
+       obeys `CH ≤ 0`, every no-signaling box obeys `J_CH(η) ≤ 0` for `0 ≤ η ≤ 2/3`,
+       `(∃ r > 0, ulbEberhardJ η r > 0) ↔ 2/3 < η`, and the entire window `67/100 < η < 82/100`
+       strictly violates Eberhard while remaining below the Garg-Mermin CHSH threshold (`< 2`).
     4. Explicit bare-`U` negative control at `η = 1/16`: strictly fails BOTH Garg-Mermin CHSH
        (`ulbChshUncond (1/16) 1 < 2`) AND Eberhard (`ulbEberhardJ (1/16) r < 0` for all `r > 0`). -/
 theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
@@ -1008,7 +1248,22 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
         -V * η ^ 2 * Real.cos (a - b) + (1 - η) ^ 2) ∧
     ((∀ η V : ℝ, ulbChshUncond η V = 2 * Real.sqrt 2 * V * η ^ 2 + 2 * (1 - η) ^ 2) ∧
      (∀ η : ℝ, 0 < η → (2 < ulbChshUncond η 1 ↔ 2 * (Real.sqrt 2 - 1) < η))) ∧
-    ((∀ a1 a2 b1 b2 : Fin 2,
+    ((∀ x : ℝ,
+        (ulbClickProjA x)ᵀ = ulbClickProjA x ∧
+        ulbClickProjA x * ulbClickProjA x = ulbClickProjA x ∧
+        (∀ i : Fin 3, ulbClickProjA x 0 i = 0 ∧ ulbClickProjA x i 0 = 0) ∧
+        (ulbClickProjB x)ᵀ = ulbClickProjB x ∧
+        ulbClickProjB x * ulbClickProjB x = ulbClickProjB x ∧
+        (∀ i : Fin 3, ulbClickProjB x 0 i = 0 ∧ ulbClickProjB x i 0 = 0)) ∧
+     (∀ η r : ℝ,
+        Matrix.trace (ulbEberhardRho η r) = 1 ∧
+        (ulbEberhardRho η r)ᵀ = ulbEberhardRho η r) ∧
+     (∀ η r : ℝ, 0 < r →
+        Matrix.trace (ulbKron3 (ulbClickProjA (Real.sqrt r)) (ulbClickProjB (Real.sqrt r)) *
+          ulbEberhardRho η r) = 0 ∧
+        ulbEberhardJ η r =
+          (r ^ 2 * η / ((1 + r ^ 2) * (1 + r))) * (η * (3 + r) - 2 * (1 + r))) ∧
+     (∀ a1 a2 b1 b2 : Fin 2,
         ((a1.val : ℤ) * b1.val + a1.val * b2.val + a2.val * b1.val -
           a2.val * b2.val - a1.val - b1.val) ≤ 0) ∧
      (∀ η pA1 pB1 p11 p12 p21 p22 : ℝ,
@@ -1016,7 +1271,9 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
         p11 ≤ pA1 → p11 ≤ pB1 → p12 ≤ pA1 → p21 ≤ pB1 → 0 ≤ p22 →
         η ^ 2 * (p11 + p12 + p21 - p22) - η * (pA1 + pB1) ≤ 0) ∧
      (∀ η : ℝ, 0 < η → η ≤ 1 →
-        ((∃ r : ℝ, 0 < r ∧ 0 < ulbEberhardJ η r) ↔ 2 / 3 < η))) ∧
+        ((∃ r : ℝ, 0 < r ∧ 0 < ulbEberhardJ η r) ↔ 2 / 3 < η)) ∧
+     (∀ η : ℝ, (67 / 100 : ℝ) < η → η < (82 / 100 : ℝ) →
+        ulbChshUncond η 1 < 2 ∧ ∃ r : ℝ, 0 < r ∧ 0 < ulbEberhardJ η r)) ∧
     (ulbChshUncond (1 / 16) 1 < 2 ∧
       ∀ r : ℝ, 0 < r → ulbEberhardJ (1 / 16) r < 0) := by
   have hCorr : ∀ a b η V : ℝ,
@@ -1057,6 +1314,17 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
       have hLinPos : 0 < (Real.sqrt 2 + 1) * η - 2 := by linarith
       have hProdPos : 0 < 2 * η * ((Real.sqrt 2 + 1) * η - 2) := by nlinarith
       linarith
+  have hProjAll : ∀ x : ℝ,
+      (ulbClickProjA x)ᵀ = ulbClickProjA x ∧
+      ulbClickProjA x * ulbClickProjA x = ulbClickProjA x ∧
+      (∀ i : Fin 3, ulbClickProjA x 0 i = 0 ∧ ulbClickProjA x i 0 = 0) ∧
+      (ulbClickProjB x)ᵀ = ulbClickProjB x ∧
+      ulbClickProjB x * ulbClickProjB x = ulbClickProjB x ∧
+      (∀ i : Fin 3, ulbClickProjB x 0 i = 0 ∧ ulbClickProjB x i 0 = 0) := by
+    intro x
+    have hA := ulb_clickProjA_props x
+    have hB := ulb_clickProjB_props x
+    exact ⟨hA.1, hA.2.1, hA.2.2, hB.1, hB.2.1, hB.2.2⟩
   have hLhv : ∀ a1 a2 b1 b2 : Fin 2,
       ((a1.val : ℤ) * b1.val + a1.val * b2.val + a2.val * b1.val -
         a2.val * b2.val - a1.val - b1.val) ≤ 0 := by
@@ -1080,7 +1348,7 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
     intro η hηPos _hηLe1
     constructor
     · rintro ⟨r, hrPos, hJPos⟩
-      unfold ulbEberhardJ at hJPos
+      rw [ulb_eberhard_eval η r hrPos] at hJPos
       have hPrePos : 0 < r ^ 2 * η / ((1 + r ^ 2) * (1 + r)) := by positivity
       have hLinPos : 0 < η * (3 + r) - 2 * (1 + r) := by nlinarith
       by_contra hLe
@@ -1090,7 +1358,7 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
       let r : ℝ := (3 * η - 2) / 4
       have hrPos : 0 < r := by dsimp only [r]; linarith
       refine ⟨r, hrPos, ?_⟩
-      unfold ulbEberhardJ
+      rw [ulb_eberhard_eval η r hrPos]
       have hPrePos : 0 < r ^ 2 * η / ((1 + r ^ 2) * (1 + r)) := by positivity
       have hLinEq : η * (3 + r) - 2 * (1 + r) = (3 * η - 2) * (2 + η) / 4 := by
         dsimp only [r]; ring
@@ -1100,18 +1368,30 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
         have h2 : 0 < 2 + η := by linarith
         positivity
       exact mul_pos hPrePos hLinPos
-  refine ⟨?_, hCorr, ⟨hChshEq, hGargIff⟩, ⟨hLhv, hNsBound, hEbIff⟩, ?_⟩
+  have hEbWindow : ∀ η : ℝ, (67 / 100 : ℝ) < η → η < (82 / 100 : ℝ) →
+      ulbChshUncond η 1 < 2 ∧ ∃ r : ℝ, 0 < r ∧ 0 < ulbEberhardJ η r := by
+    intro η hLo hHi
+    have hηPos : 0 < η := by linarith
+    have hηLe1 : η ≤ 1 := by linarith
+    have hSqrt2Lt : Real.sqrt 2 < 142 / 100 :=
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+    have hChshLt : ulbChshUncond η 1 < 2 := by
+      rw [hChshEq η 1]
+      have hFac :
+          2 * Real.sqrt 2 * 1 * η ^ 2 + 2 * (1 - η) ^ 2 - 2 =
+            2 * η * ((Real.sqrt 2 + 1) * η - 2) := by ring
+      have hLinNeg : (Real.sqrt 2 + 1) * η - 2 < 0 := by nlinarith
+      nlinarith
+    have hEbPos : ∃ r : ℝ, 0 < r ∧ 0 < ulbEberhardJ η r :=
+      (hEbIff η hηPos hηLe1).mpr (by linarith)
+    exact ⟨hChshLt, hEbPos⟩
+  refine ⟨?_, hCorr, ⟨hChshEq, hGargIff⟩,
+    ⟨hProjAll, ulb_eberhardRho_props,
+      fun η r hr => ⟨ulb_eberhard_p22 η r hr, ulb_eberhard_eval η r hr⟩,
+      hLhv, hNsBound, hEbIff, hEbWindow⟩, ?_⟩
   · intro η V
-    have hTr : Matrix.trace (ulbBellRho η V) = 1 := by
-      unfold Matrix.trace Matrix.diag
-      rw [ulb_sum_fin9_R]
-      simp only [ulbBellRho, Matrix.of_apply]
-      norm_num
-      ring
-    have hSym : (ulbBellRho η V)ᵀ = ulbBellRho η V := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [ulbBellRho]
-    refine ⟨hTr, hSym, ?_⟩
+    have hBP := ulb_bellRho_props η V
+    refine ⟨hBP.1, hBP.2, ?_⟩
     intro a b
     have hId : Matrix.trace (ulbKron3 (ulbObs3 a) (1 : Matrix (Fin 3) (Fin 3) ℝ) * ulbBellRho η V) =
         1 - η := by
@@ -1134,7 +1414,7 @@ theorem thm_ulb_unconditioned_chsh_eberhard_garg_mermin :
         Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
       nlinarith
     · intro r hr
-      unfold ulbEberhardJ
+      rw [ulb_eberhard_eval (1 / 16) r hr]
       have hPrePos : 0 < r ^ 2 * (1 / 16 : ℝ) / ((1 + r ^ 2) * (1 + r)) := by positivity
       have hNeg : (1 / 16 : ℝ) * (3 + r) - 2 * (1 + r) < 0 := by linarith
       exact mul_neg_of_pos_of_neg hPrePos hNeg
@@ -1174,10 +1454,18 @@ private theorem ulb_fromBlocks_conjTranspose {n : ℕ}
     simp [Matrix.fromBlocks, Matrix.conjTranspose_apply]
 
 private theorem ulb_fromBlocks_one {n : ℕ} :
-    Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 0 1 = 1 := by
+    Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 0 (1 : Matrix (Fin n) (Fin n) ℂ) =
+      (1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) := by
   ext x y
-  rcases x with i | i <;> rcases y with j | j <;>
-    simp [Matrix.fromBlocks, Matrix.one_apply]
+  rcases x with i | i <;> rcases y with j | j
+  · by_cases h : i = j
+    · subst h; simp [Matrix.fromBlocks]
+    · simp [Matrix.fromBlocks, h]
+  · simp [Matrix.fromBlocks]
+  · simp [Matrix.fromBlocks]
+  · by_cases h : i = j
+    · subst h; simp [Matrix.fromBlocks]
+    · simp [Matrix.fromBlocks, h]
 
 private theorem ulb_covLinkBeat_unitary {n : ℕ} (θ : ℝ) (Ue : Matrix (Fin n) (Fin n) ℂ)
     (hL : Ueᴴ * Ue = 1) (hR : Ue * Ueᴴ = 1) :
@@ -1186,24 +1474,14 @@ private theorem ulb_covLinkBeat_unitary {n : ℕ} (θ : ℝ) (Ue : Matrix (Fin n
   have hStarC : star (Real.cos θ : ℂ) = (Real.cos θ : ℂ) := by
     rw [Complex.star_def, Complex.conj_ofReal]
   have hStarNegIS : star (-(Complex.I * (Real.sin θ : ℂ))) = Complex.I * (Real.sin θ : ℂ) := by
-    rw [star_neg, star_mul, Complex.star_def, Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
+    rw [star_neg, star_mul, Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
     ring
-  have hTrig :
-      (Real.cos θ : ℂ) * (Real.cos θ : ℂ) +
-      (Complex.I * (Real.sin θ : ℂ)) * (-(Complex.I * (Real.sin θ : ℂ))) = 1 := by
-    have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
-    have hR : Real.cos θ * Real.cos θ + Real.sin θ * Real.sin θ = 1 := by
-      have h := Real.sin_sq_add_cos_sq θ
-      nlinarith
-    have hC : (Real.cos θ : ℂ) * (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * (Real.sin θ : ℂ) = 1 := by
-      rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_add, hR, Complex.ofReal_one]
-    linear_combination hC - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2
-  have hCross1 :
-      (Real.cos θ : ℂ) * (-(Complex.I * (Real.sin θ : ℂ))) +
-      (Complex.I * (Real.sin θ : ℂ)) * (Real.cos θ : ℂ) = 0 := by ring
-  have hCross2 :
-      (Complex.I * (Real.sin θ : ℂ)) * (Real.cos θ : ℂ) +
-      (Real.cos θ : ℂ) * (-(Complex.I * (Real.sin θ : ℂ))) = 0 := by ring
+  have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
+  have hRTrig : Real.cos θ * Real.cos θ + Real.sin θ * Real.sin θ = 1 := by
+    have h := Real.sin_sq_add_cos_sq θ
+    nlinarith
+  have hC : (Real.cos θ : ℂ) * (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * (Real.sin θ : ℂ) = 1 := by
+    rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_add, hRTrig, Complex.ofReal_one]
   have hDag :
       (ulbCovLinkBeat θ Ue)ᴴ =
         Matrix.fromBlocks
@@ -1218,27 +1496,44 @@ private theorem ulb_covLinkBeat_unitary {n : ℕ} (θ : ℝ) (Ue : Matrix (Fin n
   constructor
   · rw [hDag]
     unfold ulbCovLinkBeat
-    rw [ulb_fromBlocks_mul]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
-      hL, hR, ← add_smul, hTrig, hCross1, hCross2, one_smul, zero_smul]
-    exact ulb_fromBlocks_one
-  · rw [hDag]
-    unfold ulbCovLinkBeat
-    rw [ulb_fromBlocks_mul]
+    rw [ulb_fromBlocks_mul, ← ulb_fromBlocks_one]
     simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
       hL, hR, ← add_smul]
-    have hTrig' :
-        (Real.cos θ : ℂ) * (Real.cos θ : ℂ) +
-        (-(Complex.I * (Real.sin θ : ℂ))) * (Complex.I * (Real.sin θ : ℂ)) = 1 := by
-      linear_combination hTrig
-    have hCross1' :
-        (Real.cos θ : ℂ) * (Complex.I * (Real.sin θ : ℂ)) +
-        (-(Complex.I * (Real.sin θ : ℂ))) * (Real.cos θ : ℂ) = 0 := by ring
-    have hCross2' :
-        (-(Complex.I * (Real.sin θ : ℂ))) * (Real.cos θ : ℂ) +
-        (Real.cos θ : ℂ) * (Complex.I * (Real.sin θ : ℂ)) = 0 := by ring
-    rw [hTrig', hCross1', hCross2', one_smul, zero_smul]
-    exact ulb_fromBlocks_one
+    congr 1
+    · trans ((1 : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ))
+      · exact congrArg (fun x : ℂ => x • (1 : Matrix (Fin n) (Fin n) ℂ))
+          (by linear_combination hC - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2)
+      · rw [one_smul]
+    · trans ((0 : ℂ) • Ue)
+      · exact congrArg (fun x : ℂ => x • Ue) (by ring)
+      · rw [zero_smul]
+    · trans ((0 : ℂ) • Ueᴴ)
+      · exact congrArg (fun x : ℂ => x • Ueᴴ) (by ring)
+      · rw [zero_smul]
+    · trans ((1 : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ))
+      · exact congrArg (fun x : ℂ => x • (1 : Matrix (Fin n) (Fin n) ℂ))
+          (by linear_combination hC - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2)
+      · rw [one_smul]
+  · rw [hDag]
+    unfold ulbCovLinkBeat
+    rw [ulb_fromBlocks_mul, ← ulb_fromBlocks_one]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
+      hL, hR, ← add_smul]
+    congr 1
+    · trans ((1 : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ))
+      · exact congrArg (fun x : ℂ => x • (1 : Matrix (Fin n) (Fin n) ℂ))
+          (by linear_combination hC - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2)
+      · rw [one_smul]
+    · trans ((0 : ℂ) • Ue)
+      · exact congrArg (fun x : ℂ => x • Ue) (by ring)
+      · rw [zero_smul]
+    · trans ((0 : ℂ) • Ueᴴ)
+      · exact congrArg (fun x : ℂ => x • Ueᴴ) (by ring)
+      · rw [zero_smul]
+    · trans ((1 : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ))
+      · exact congrArg (fun x : ℂ => x • (1 : Matrix (Fin n) (Fin n) ℂ))
+          (by linear_combination hC - (Real.sin θ : ℂ) * (Real.sin θ : ℂ) * hI2)
+      · rw [one_smul]
 
 private theorem ulb_covLinkBeat_gauge_cov {n : ℕ} (θ : ℝ)
     (Gu Gv Ue : Matrix (Fin n) (Fin n) ℂ)
@@ -1247,15 +1542,15 @@ private theorem ulb_covLinkBeat_gauge_cov {n : ℕ} (θ : ℝ)
       ulbCovLinkBeat θ (Gu * Ue * Gvᴴ) * ulbBlockGauge Gu Gv := by
   unfold ulbBlockGauge ulbCovLinkBeat
   rw [ulb_fromBlocks_mul, ulb_fromBlocks_mul]
-  simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.mul_smul,
+  simp only [Matrix.mul_zero, Matrix.zero_mul, smul_zero, add_zero, zero_add, Matrix.mul_smul,
     Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul, Matrix.conjTranspose_mul,
     Matrix.conjTranspose_conjTranspose]
   congr 1
-  · congr 1
+  · apply congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => -(Complex.I * (Real.sin θ : ℂ)) • M)
     calc Gu * Ue = Gu * Ue * 1 := by rw [Matrix.mul_one]
       _ = Gu * Ue * (Gvᴴ * Gv) := by rw [hGv]
       _ = Gu * Ue * Gvᴴ * Gv := by simp only [Matrix.mul_assoc]
-  · congr 1
+  · apply congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => -(Complex.I * (Real.sin θ : ℂ)) • M)
     calc Gv * Ueᴴ = Gv * Ueᴴ * 1 := by rw [Matrix.mul_one]
       _ = Gv * Ueᴴ * (Guᴴ * Gu) := by rw [hGu]
       _ = Gv * (Ueᴴ * Guᴴ) * Gu := by simp only [Matrix.mul_assoc]
@@ -1284,7 +1579,7 @@ private theorem ulb_q8_comm_frobSq :
   rw [hDiff, Vibe.Base.LA.frobSqC_mul_right_unitary _ _ (Vibe.Base.Q8.mat_unit_right ⟨6, by decide⟩)]
   unfold Vibe.Base.LA.frobSqC
   rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
-  simp [Matrix.one_apply]
+  simp
   norm_num
 
 private theorem ulb_d27_comm_frobSq :
@@ -1331,7 +1626,7 @@ private theorem ulb_d27_comm_frobSq :
     intro z
     unfold Vibe.Base.LA.frobSqC
     rw [Fin.sum_univ_three, Fin.sum_univ_three, Fin.sum_univ_three, Fin.sum_univ_three]
-    simp [Matrix.one_apply]
+    simp
     ring
   rw [hDiag3, hOm1]
   norm_num
@@ -1761,13 +2056,13 @@ theorem thm_ulb_exact_cyclotomic_bigint_link_preservation :
         unfold ulbCycGauss at hNe ⊢
         simpa [Fin.val_zero, Fin.val_one] using hNe
       unfold ulbCycLinkBeat
-      simp only [Fin.val_zero, ↓reduceIte, hSupp _ hG0, hSupp _ hG1, mul_zero, add_zero]
+      simp only [↓reduceIte, hSupp _ hG0, hSupp _ hG1, mul_zero, add_zero]
     · have hG1 : ulbCycGauss ((1 : Fin 2), e) ≠ g := hNe
       have hG0 : ulbCycGauss ((0 : Fin 2), e - 1) ≠ g := by
         unfold ulbCycGauss at hNe ⊢
         simpa [Fin.val_zero, Fin.val_one] using hNe
       unfold ulbCycLinkBeat
-      simp only [Fin.val_one, one_ne_zero, ↓reduceIte, hSupp _ hG0, hSupp _ hG1, mul_zero, add_zero]
+      simp only [one_ne_zero, ↓reduceIte, hSupp _ hG0, hSupp _ hG1, mul_zero, add_zero]
   · intro p
     refine ⟨by unfold ulbCycGauss; decide, ?_⟩
     have hVal :
@@ -1776,7 +2071,7 @@ theorem thm_ulb_exact_cyclotomic_bigint_link_preservation :
       unfold ulbCycLinkBeat ulbCycBasis
       have hSub : (2 : ZMod 3) - 1 = 1 := by decide
       have hNePair : ((1 : Fin 2), (2 : ZMod 3)) ≠ ((0 : Fin 2), (1 : ZMod 3)) := by decide
-      simp only [Fin.val_one, one_ne_zero, hSub, hNePair, eq_self_iff_true, ↓reduceIte,
+      simp only [Fin.val_one, one_ne_zero, hSub, hNePair, ↓reduceIte,
         mul_one, mul_zero, add_zero]
     rw [hVal]
     intro hZero
@@ -1804,12 +2099,17 @@ theorem thm_ulb_exact_cyclotomic_bigint_link_preservation :
        breaking of 0-link parity freezing, dynamical flux-tube transverse suppression
        `< J^2 / (ΔE^2 + J^2)`, and unconditioned Bell violation past both Eberhard (`2/3`) and
        Garg-Mermin (`2 (√2 - 1)`).
-    3. **Tier-C Continuum `L^2(SU(3))` & Minimal-Base Adoption Boundary (Bridged to `DynamicalGauge3D4DSU3`):**
+    3. **Tier-C Continuum `L^2(SU(3))`, Receiver-Free String Formation, & Minimal-Base Adoption
+       Boundary (Bridged to `DynamicalGauge3D4DSU3`):**
        For every finite link dimension `d_link : ℕ` and every Casimir ceiling `M : ℝ`, continuum
        `L^2(SU(3))` admits irreps with `(dim(p, 0))^2 > d_link` and `C_2(p, 0) > M`, while finite
-       subgroups `Δ(27)` and `Q_8` cap irrep dimensions at `d ≤ 3` and `d ≤ 2` respectively; both
-       continuum 4D Yang-Mills scaling and formal adoption of link registers into the minimal base
-       rule remain explicit open boundaries. -/
+       subgroups `Δ(27)` and `Q_8` cap irrep dimensions at `d ≤ 3` and `d ≤ 2` respectively.
+       Geodesic flux-tube channeling in the 2D multi-plaquette simulation relies on pinned static
+       emitter-receiver Gauss charges (`q_bg[src] = q_bg[dst] = +1`) anchoring an initial electric
+       string on a uniform-hopping (`J = 1`), zero-site-potential (`V(x) = 0`) lattice (whereas the
+       source-only receiver-free control traps the excitation at the emitter). Continuum 4D
+       Yang-Mills scaling, autonomous receiver-free string formation, and formal adoption of link
+       registers into the minimal base rule remain explicit open boundaries. -/
 theorem thm_ulb_tier_c_zero_link_and_continuum_boundary :
     ((∀ d : FullDock, 3 ≤ DynamicalQECAndGaugeClosure.dqgDockOccupancy d →
         isSoleIdentPairDock d = false) ∧
@@ -1847,7 +2147,7 @@ theorem thm_ulb_tier_c_zero_link_and_continuum_boundary :
     ⟨fun θ g_sq => ⟨(thm_ulb_link_beat_unitarity_and_local_gauss.1 θ g_sq).1,
         (thm_ulb_link_beat_unitarity_and_local_gauss.2.1 θ g_sq).1⟩,
       fun J ΔE hJ hE => (thm_ulb_dynamical_flux_channeling_schur_bound.2.1 J ΔE hJ hE).2.1,
-      thm_ulb_unconditioned_chsh_eberhard_garg_mermin.2.2.2.1.2.2,
+      thm_ulb_unconditioned_chsh_eberhard_garg_mermin.2.2.2.1.2.2.2.2.2.1,
       thm_ulb_unconditioned_chsh_eberhard_garg_mermin.2.2.1.2⟩,
     ⟨hUnbCas, hUnbDim, hD27Cap, hQ8Cap, by decide⟩⟩
 

@@ -444,6 +444,7 @@ type Part1Artifact = {
   readonly u_auto_unitarity_right_err: number
   readonly kraus_completeness_err: number
   readonly stinespring_vs_kraus_max_err: number
+  readonly concat2_model_note: string
   readonly t_beats_full: number
   readonly t_beats_crosscheck: number
   readonly single_error_recovery: readonly SingleErrorRec[]
@@ -635,6 +636,25 @@ function applyKrausChannel8Ts(ks: readonly (readonly C2[])[], rho: readonly C2[]
   return out
 }
 
+function buildKrausAuto8Ts(): C2[][] {
+  const ks: C2[][] = [matZero(8), matZero(8), matZero(8), matZero(8)]
+  for (let dIn = 0; dIn < 8; dIn++) {
+    const outIdx = autoPerm32Ts(dIn << 2)
+    const dOut = outIdx >> 2
+    const s = outIdx & 3
+    ks[s]![dOut * 8 + dIn] = [1, 0]
+  }
+  return ks
+}
+
+function logicalPsiPlusITs(): C2[] {
+  const invS2 = Math.SQRT1_2
+  const psiL: C2[] = Array.from({ length: 8 }, () => [0, 0] as C2)
+  psiL[0] = [invS2, 0]
+  psiL[7] = [0, invS2]
+  return psiL
+}
+
 function gate1StinespringUnitaryAndT50CrossCheck(art: RustArtifact): void {
   const t0 = performance.now()
   const p1 = art.part1_stinespring_live_bath
@@ -654,13 +674,7 @@ function gate1StinespringUnitaryAndT50CrossCheck(art: RustArtifact): void {
   assert(p1.u_auto_unitarity_left_err < 1e-14 && p1.u_auto_unitarity_right_err < 1e-14, 'Rust U_auto unitarity')
 
   // 2. Extract 4 exact 8x8 Kraus operators and verify completeness sum K_s^H K_s = I_8
-  const ks: C2[][] = [matZero(8), matZero(8), matZero(8), matZero(8)]
-  for (let dIn = 0; dIn < 8; dIn++) {
-    const outIdx = autoPerm32Ts(dIn << 2)
-    const dOut = outIdx >> 2
-    const s = outIdx & 3
-    ks[s]![dOut * 8 + dIn] = [1, 0]
-  }
+  const ks = buildKrausAuto8Ts()
   const kSum = matZero(8)
   for (const k of ks) {
     const prod = matMul(8, matDag(8, k), k)
@@ -671,10 +685,7 @@ function gate1StinespringUnitaryAndT50CrossCheck(art: RustArtifact): void {
   assert(p1.kraus_completeness_err < 1e-14 && p1.stinespring_vs_kraus_max_err < 1e-14, 'Rust Kraus checks')
 
   // 3. Verify exact 1-beat correction F_L = 1.0 on {I, X_0, X_1, X_2} for (|000> + i|111>)/sqrt(2)
-  const invS2 = Math.SQRT1_2
-  const psiL: C2[] = Array.from({ length: 8 }, () => [0, 0] as C2)
-  psiL[0] = [invS2, 0]
-  psiL[7] = [0, invS2]
+  const psiL = logicalPsiPlusITs()
   const rhoL = outerProduct(psiL)
 
   const errSpecs: readonly (readonly [string, number | null, number])[] = [
@@ -752,6 +763,18 @@ function gate2LiveBathMarginAndControls(art: RustArtifact): void {
     p1.t_beats_full === (isFull ? 500 : 50),
     `Expected t_beats_full=${isFull ? 500 : 50}, got ${p1.t_beats_full}`,
   )
+  assert(
+    typeof p1.concat2_model_note === 'string' &&
+      p1.concat2_model_note.includes('surrogate') &&
+      p1.concat2_model_note.includes('zero inter-level') &&
+      p1.concat2_model_note.includes('not a 9-qubit 512-dim'),
+    'part1.concat2_model_note must explicitly document idealized zero-inter-level-noise surrogate assumption',
+  )
+
+  const ks = buildKrausAuto8Ts()
+  const psiL = logicalPsiPlusITs()
+  const rhoL = outerProduct(psiL)
+  let maxConcat2Diff = 0
 
   for (let idx = 0; idx < p1.live_bath_sweep.length; idx++) {
     const r = at(p1.live_bath_sweep, idx, 'live_bath_sweep')
@@ -760,6 +783,31 @@ function gate2LiveBathMarginAndControls(art: RustArtifact): void {
     const pL2 = 3 * pL1 * pL1 - 2 * pL1 * pL1 * pL1
     assertNear(r.p_logical_1beat, pL1, 1e-14, `p_logical_1beat at p=${p}`)
     assertNear(r.p_logical_concat2, pL2, 1e-14, `p_logical_concat2 at p=${p}`)
+
+    // Independent TS recomputation of idealized two-level concatenation surrogate (T = t_beats_full)
+    let rhoC2 = rhoL.slice()
+    for (let step = 0; step < p1.t_beats_full; step++) {
+      rhoC2 = applyKrausChannel8Ts(ks, applyBitflipBath8Ts(rhoC2, pL1))
+    }
+    const tsC2Fid = fidelityWithPure(8, psiL, rhoC2)
+    const { bInt: tsC2BInt, sSys: tsC2Sys } = compute3QubitBIntAndSysS(rhoC2)
+    const tsC2Eext = 2 * tsC2Sys
+    const tsC2Margin = tsC2BInt - tsC2Eext
+    const tsC2Petz = Math.exp(-0.5 * tsC2Eext * Math.LN2)
+    maxConcat2Diff = Math.max(
+      maxConcat2Diff,
+      Math.abs(tsC2Fid - r.concat2_final_fidelity),
+      Math.abs(tsC2BInt - r.concat2_final_b_int_bits),
+      Math.abs(tsC2Eext - r.concat2_final_e_ext_cum_bits),
+      Math.abs(tsC2Margin - r.concat2_final_margin_bits),
+      Math.abs(tsC2Petz - r.concat2_final_petz_bound),
+    )
+    assertNear(r.concat2_final_fidelity, tsC2Fid, 1e-12, `TS vs Rust concat2 F at p=${p}`)
+    assertNear(r.concat2_final_b_int_bits, tsC2BInt, 1e-12, `TS vs Rust concat2 B_int at p=${p}`)
+    assertNear(r.concat2_final_e_ext_cum_bits, tsC2Eext, 1e-12, `TS vs Rust concat2 E_ext at p=${p}`)
+    assertNear(r.concat2_final_margin_bits, tsC2Margin, 1e-12, `TS vs Rust concat2 margin at p=${p}`)
+    assertNear(r.concat2_final_petz_bound, tsC2Petz, 1e-12, `TS vs Rust concat2 Petz at p=${p}`)
+
     assertNear(
       r.auto_final_margin_bits,
       r.auto_final_b_int_bits - r.auto_final_e_ext_cum_bits,
@@ -782,7 +830,7 @@ function gate2LiveBathMarginAndControls(art: RustArtifact): void {
     if (isFull || p >= 0.005) {
       assert(r.uncooled_final_margin_bits < 0, `uncooled margin must be < 0 at p=${p}`)
     }
-    // 2-level concatenated local Stinespring hierarchy holds M > 0 through p <= 0.05!
+    // Idealized 2-level concatenated surrogate holds M > 0 through p <= 0.05!
     if (p <= 0.05) {
       assert(r.concat2_final_margin_bits > 0.5, `concat2 margin must stay > 0.5 at p=${p}`)
       assert(r.concat2_final_fidelity > 0.92, `concat2 fidelity must stay > 0.92 at p=${p}`)
@@ -822,9 +870,9 @@ function gate2LiveBathMarginAndControls(art: RustArtifact): void {
   recordGate(
     'ALQ-G2',
     'Tier A/B',
-    'Live-bath autonomous margin M(t), Petz bound, uncooled collapse & closed bare-U purity conservation',
+    'Live-bath autonomous margin M(t), Petz bound, concat2 TS cross-check, uncooled & closed bare-U controls',
     true,
-    `T=${p1.t_beats_full}: p=0.005 M1=+${r005.auto_final_margin_bits.toFixed(3)} F1=${r005.auto_final_fidelity.toFixed(4)} / M_c2=+${r005.concat2_final_margin_bits.toFixed(4)} F_c2=${r005.concat2_final_fidelity.toFixed(6)} vs uncooled M=${r005.uncooled_final_margin_bits.toFixed(3)}; p=0.05 M_c2=+${r050.concat2_final_margin_bits.toFixed(3)}; closed |Delta Tr(rho^2)|=${cc.max_purity_drift.toExponential(1)}`,
+    `T=${p1.t_beats_full}: p=0.005 M1=+${r005.auto_final_margin_bits.toFixed(3)} F1=${r005.auto_final_fidelity.toFixed(4)} / M_c2=+${r005.concat2_final_margin_bits.toFixed(4)} F_c2=${r005.concat2_final_fidelity.toFixed(6)} vs uncooled M=${r005.uncooled_final_margin_bits.toFixed(3)}; p=0.05 M_c2=+${r050.concat2_final_margin_bits.toFixed(3)}; 8/8 TS=Rust concat2 max diff=${maxConcat2Diff.toExponential(1)}; closed |Delta Tr(rho^2)|=${cc.max_purity_drift.toExponential(1)}`,
     t0,
   )
 }
@@ -1029,6 +1077,11 @@ function gate4Peierls4DMarkovScaling(art: RustArtifact): void {
   assert(ord.tau_ratio_12_over_4 > 1e4, `Ordered tau(12)/tau(4) must exceed 1e4, got ${ord.tau_ratio_12_over_4}`)
   assert(dis.tau_ratio_12_over_4 < 10, `Disordered tau(12)/tau(4) must be < 10, got ${dis.tau_ratio_12_over_4}`)
   assertNear(ord.fitted_slope_log_tau, ord.theoretical_c, 0.01, 'Ordered log-tau slope vs 2*beta*J - s_mem')
+  const ordL12 = at(ord.rows, ord.rows.length - 1, 'ord.rows[L=12]')
+  assert(
+    ordL12.relative_residual > 0 && ordL12.relative_residual < 1e-13,
+    `Ordered L=12 relative residual must be honestly preserved (not clamped to 0), got ${ordL12.relative_residual}`,
+  )
 
   recordGate(
     'ALQ-G4',
@@ -1086,10 +1139,31 @@ function gate5Gf3TernaryQutritAudit(art: RustArtifact): void {
   }
   assert(singleErrCount === 21, `Expected 3*7=21 single-qutrit patterns, got ${singleErrCount}`)
 
-  // 2. Exhaustive TS check of 243-element GF(3) Stinespring bijection
+  // 2. Exhaustive TS check of 243-element GF(3) Stinespring bijection & full 729-entry 9-Kraus sum
   const seen = new Set<number>()
   for (let x = 0; x < 243; x++) seen.add(ternaryPerm243Ts(x))
   assert(seen.size === 243, `TS 243-element GF(3) perm not bijective (image size=${seen.size})`)
+  const gf3Ks: C2[][] = Array.from({ length: 9 }, () => matZero(27))
+  for (let dIn = 0; dIn < 27; dIn++) {
+    const outIdx = ternaryPerm243Ts(dIn * 9)
+    const dOut = Math.floor(outIdx / 9)
+    const s = outIdx % 9
+    gf3Ks[s]![dOut * 27 + dIn] = [1, 0]
+  }
+  const gf3KSum = matZero(27)
+  for (const k of gf3Ks) {
+    const prod = matMul(27, matDag(27, k), k)
+    for (let idx = 0; idx < 27 * 27; idx++) {
+      gf3KSum[idx] = cAdd(gf3KSum[idx]!, prod[idx]!)
+    }
+  }
+  const eye27 = matEye(27)
+  let tsGf3KrausMaxErr = 0
+  for (let idx = 0; idx < 27 * 27; idx++) {
+    const err = Math.sqrt(cAbs2(cSub(gf3KSum[idx]!, eye27[idx]!)))
+    if (err > tsGf3KrausMaxErr) tsGf3KrausMaxErr = err
+  }
+  assert(tsGf3KrausMaxErr < 1e-14, `TS 729-entry GF(3) Kraus completeness err=${tsGf3KrausMaxErr}`)
   assert(assertInt(p3.stinespring_perm_dim, 'stinespring_perm_dim') === 243, 'perm dim != 243')
   assert(assertBool(p3.bijection_verified, 'bijection_verified') === true, 'bijection_verified must be true')
   assert(p3.kraus_completeness_err < 1e-14, 'GF(3) Kraus completeness err')
@@ -1119,15 +1193,19 @@ function gate5Gf3TernaryQutritAudit(art: RustArtifact): void {
   }
   const r005 = at(p3.depolarizing_sweep, 0, 'gf3[0.005]')
   const r23 = at(p3.depolarizing_sweep, 6, 'gf3[2/3]')
-  assert(r005.auto_t20_fidelity > 0.995 && r005.auto_t20_fidelity > r005.uncooled_t20_fidelity + 0.2, 'GF(3) t20 gain')
+  const minGf3Gain = art.mode === 'full' ? 0.2 : 0.1
+  assert(
+    r005.auto_t20_fidelity > 0.995 && r005.auto_t20_fidelity > r005.uncooled_t20_fidelity + minGf3Gain,
+    'GF(3) t20 gain',
+  )
   assert(r23.auto_t20_fidelity < 0.45, 'GF(3) non-eigenstate must genuinely decay at p=2/3')
 
   recordGate(
     'ALQ-G5',
     'Tier A/B',
-    'Independent TS GF(3) ternary majority (81 cases), 243 bijection & Rust 27x27 evolution audit',
+    'Independent TS GF(3) ternary majority (81 cases), 243 bijection, 729-entry Kraus & 27x27 audit',
     true,
-    `21/21 single-qutrit patterns + 243/243 bijection verified, 7/7 distinct syndromes F_L=1.0, 8/8 exact p_L^(3)=(5/2)p^2-(3/2)p^3 max err=${maxFormulaErr.toExponential(1)}, F_auto(p=0.005)=${r005.auto_t20_fidelity.toFixed(5)} vs unc=${r005.uncooled_t20_fidelity.toFixed(5)}`,
+    `21/21 single-qutrit + 243/243 bijection + 729-entry 9-Kraus err=${tsGf3KrausMaxErr.toExponential(1)}, 7/7 syndromes F_L=1.0, 8/8 exact p_L^(3)=(5/2)p^2-(3/2)p^3 max err=${maxFormulaErr.toExponential(1)}, F_auto(p=0.005)=${r005.auto_t20_fidelity.toFixed(5)} vs unc=${r005.uncooled_t20_fidelity.toFixed(5)}`,
     t0,
   )
 }

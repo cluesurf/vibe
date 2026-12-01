@@ -98,6 +98,15 @@ impl JsonVal {
         }
         Ok(out)
     }
+
+    fn as_f64_vec(&self) -> Result<Vec<f64>, String> {
+        let items = self.as_arr()?;
+        let mut out = Vec::with_capacity(items.len());
+        for it in items {
+            out.push(it.as_f64()?);
+        }
+        Ok(out)
+    }
 }
 
 struct JsonParser<'a> {
@@ -685,6 +694,66 @@ fn pearson_corr(xs: &[f64], ys: &[f64]) -> f64 {
     }
 }
 
+fn unpack_corr_upper_tri(ut: &[f64], dim: usize) -> Result<Vec<Vec<f64>>, String> {
+    let expected = dim * (dim - 1) / 2;
+    if ut.len() != expected {
+        return Err(format!(
+            "expected {expected} strict upper-triangular entries for {dim}x{dim}, got {}",
+            ut.len()
+        ));
+    }
+    let mut mat = vec![vec![0.0_f64; dim]; dim];
+    let mut idx = 0_usize;
+    for i in 0..dim {
+        mat[i][i] = 1.0;
+        for j in (i + 1)..dim {
+            let v = ut[idx];
+            if !v.is_finite() {
+                return Err(format!("non-finite upper-tri entry at ({i},{j})"));
+            }
+            mat[i][j] = v;
+            mat[j][i] = v;
+            idx += 1;
+        }
+    }
+    Ok(mat)
+}
+
+/// Exact closed-form within-subject bivariate OLS: y_i = b0 + b1 * x1_i + b2 * x2_i.
+/// Returns (b0, b1, b2) via centered 2x2 normal equations.
+fn bivariate_ols(x1: &[f64], x2: &[f64], y: &[f64]) -> Result<(f64, f64, f64), String> {
+    let n = y.len();
+    if x1.len() != n || x2.len() != n || n < 3 {
+        return Err(format!("invalid bivariate OLS lengths: {n}"));
+    }
+    let m1 = mean_vec(x1);
+    let m2 = mean_vec(x2);
+    let my = mean_vec(y);
+    let mut s11 = 0.0_f64;
+    let mut s22 = 0.0_f64;
+    let mut s12 = 0.0_f64;
+    let mut s1y = 0.0_f64;
+    let mut s2y = 0.0_f64;
+    for i in 0..n {
+        let d1 = x1[i] - m1;
+        let d2 = x2[i] - m2;
+        let dy = y[i] - my;
+        s11 += d1 * d1;
+        s22 += d2 * d2;
+        s12 += d1 * d2;
+        s1y += d1 * dy;
+        s2y += d2 * dy;
+    }
+    let det = s11 * s22 - s12 * s12;
+    if det <= 1e-12 || !det.is_finite() {
+        return Err(format!("collinear predictors in bivariate OLS: det={det}"));
+    }
+    let b1 = (s22 * s1y - s12 * s2y) / det;
+    let b2 = (-s12 * s1y + s11 * s2y) / det;
+    let b0 = my - b1 * m1 - b2 * m2;
+    Ok((b0, b1, b2))
+}
+
 // =================================================================================================
 // Part 1: OpenNeuro ds005620 Propofol Sedation vs Awake Analysis
 // =================================================================================================
@@ -696,8 +765,15 @@ struct Ds5620CondMetrics {
     b_int_scalp_12: f64,
     bipartitions_evaluated: usize,
     e_ext_periph_3: f64,
+    e_ext_veog_only: f64,
+    e_ext_heog_only: f64,
+    e_ext_emg_only: f64,
+    e_ext_eog_pair: f64,
+    eog_fraction_of_e_ext: f64,
     margin_whole: f64,
     graded_unity_whole: f64,
+    margin_emg_only: f64,
+    graded_unity_emg_only: f64,
     i_lr_nats: f64,
     min_ssa_cmi_nats: f64,
     max_ssa_cmi_nats: f64,
@@ -706,6 +782,23 @@ struct Ds5620CondMetrics {
     petz_fidelity_lb_max_cmi: f64,
     autonomous_count_scalp12: Option<usize>,
     laminar_overlaps_scalp12: Option<usize>,
+    // 62-channel Common Average Reference (CAR) scalp sensitivity
+    car_min_chol_diag: f64,
+    car_b_int_scalp_12: f64,
+    car_e_ext_periph_3: f64,
+    car_e_ext_veog_only: f64,
+    car_e_ext_heog_only: f64,
+    car_e_ext_emg_only: f64,
+    car_e_ext_eog_pair: f64,
+    car_eog_fraction_of_e_ext: f64,
+    car_margin_whole: f64,
+    car_graded_unity_whole: f64,
+    car_margin_emg_only: f64,
+    car_graded_unity_emg_only: f64,
+    car_i_lr_nats: f64,
+    car_min_ssa_cmi_nats: f64,
+    car_max_ssa_cmi_nats: f64,
+    car_laminar_overlaps_scalp12: Option<usize>,
     delta_power_uv2: f64,
     alpha_power_uv2: f64,
     delta_to_alpha_ratio: f64,
@@ -726,15 +819,38 @@ struct Ds5620CohortResult {
     paired_i_lr: PairedPermStats,
     paired_b_int: PairedPermStats,
     paired_e_ext: PairedPermStats,
+    paired_e_ext_veog: PairedPermStats,
+    paired_e_ext_heog: PairedPermStats,
+    paired_e_ext_emg: PairedPermStats,
     paired_margin_whole: PairedPermStats,
+    paired_margin_emg_only: PairedPermStats,
     paired_max_ssa_cmi: PairedPermStats,
     paired_mean_ssa_cmi: PairedPermStats,
+    paired_car_i_lr: PairedPermStats,
+    paired_car_b_int: PairedPermStats,
+    paired_car_e_ext: PairedPermStats,
+    paired_car_e_ext_veog: PairedPermStats,
+    paired_car_e_ext_heog: PairedPermStats,
+    paired_car_e_ext_emg: PairedPermStats,
+    paired_car_margin_whole: PairedPermStats,
+    paired_car_margin_emg_only: PairedPermStats,
+    paired_car_max_ssa_cmi: PairedPermStats,
     paired_delta_to_alpha: PairedPermStats,
     paired_log_delta_to_alpha: PairedPermStats,
     paired_alpha_power: PairedPermStats,
     paired_delta_power: PairedPermStats,
+    awake_pos_unity_unipolar_all3: usize,
+    awake_pos_unity_unipolar_emg: usize,
+    awake_pos_unity_car_all3: usize,
+    awake_pos_unity_car_emg: usize,
+    mean_eog_frac_unipolar_awake: f64,
+    mean_eog_frac_unipolar_propofol: f64,
+    mean_eog_frac_car_awake: f64,
+    mean_eog_frac_car_propofol: f64,
     global_min_ssa_cmi_nats: f64,
+    global_min_ssa_cmi_car_nats: f64,
     total_laminar_overlaps: usize,
+    total_laminar_overlaps_car: usize,
     null_decoupled_b_int: f64,
     null_decoupled_e_ext: f64,
     null_decoupled_i_lr: f64,
@@ -749,19 +865,38 @@ fn analyze_ds5620_condition(
     hemi_l: &[usize],
     hemi_r: &[usize],
     env: &[usize],
-    cap_ref: f64,
+    cap_ref_unipolar: f64,
+    cap_ref_car: f64,
     run_laminar: bool,
 ) -> Result<Ds5620CondMetrics, String> {
     let corr = cond_obj.get("corr_15x15")?.as_matrix()?;
     if corr.len() != 15 {
         return Err(format!("expected 15x15 matrix, got {}", corr.len()));
     }
+    let car_ut = cond_obj.get("corr_15x15_car_ut")?.as_f64_vec()?;
+    let corr_car = unpack_corr_upper_tri(&car_ut, 15)?;
+
     let max_asym = check_symmetry(&corr)?;
+    let _ = check_symmetry(&corr_car)?;
     let (log_det_15, min_chol_diag) = cholesky_log_det_and_min_diag(&corr)?;
+    let (_, car_min_chol_diag) = cholesky_log_det_and_min_diag(&corr_car)?;
+
+    // Unipolar metrics + peripheral-channel sensitivity decomposition (VEOG=12, HEOG=13, EMG=14)
     let (b_int_scalp_12, bipartitions_evaluated) = exact_b_int(&corr, scalp)?;
     let e_ext_periph_3 = gaussian_mi_nats(&corr, scalp, env)?;
+    let e_ext_veog_only = gaussian_mi_nats(&corr, scalp, &[env[0]])?;
+    let e_ext_heog_only = gaussian_mi_nats(&corr, scalp, &[env[1]])?;
+    let e_ext_emg_only = gaussian_mi_nats(&corr, scalp, &[env[2]])?;
+    let e_ext_eog_pair = gaussian_mi_nats(&corr, scalp, &[env[0], env[1]])?;
+    let eog_fraction_of_e_ext = if e_ext_periph_3 > 1e-12 {
+        e_ext_eog_pair / e_ext_periph_3
+    } else {
+        0.0
+    };
     let margin_whole = b_int_scalp_12 - e_ext_periph_3;
-    let graded_unity_whole = graded_unity(margin_whole, cap_ref);
+    let graded_unity_whole = graded_unity(margin_whole, cap_ref_unipolar);
+    let margin_emg_only = b_int_scalp_12 - e_ext_emg_only;
+    let graded_unity_emg_only = graded_unity(margin_emg_only, cap_ref_unipolar);
     let i_lr_nats = gaussian_mi_nats(&corr, hemi_l, hemi_r)?;
     let cov_scalp = submatrix(&corr, scalp);
     let (min_ssa_cmi_nats, max_ssa_cmi_nats, mean_ssa_cmi_nats, triples_evaluated) =
@@ -773,6 +908,34 @@ fn analyze_ds5620_condition(
     } else {
         (None, None)
     };
+
+    // 62-channel CAR scalp sensitivity + peripheral decomposition
+    let (car_b_int_scalp_12, _) = exact_b_int(&corr_car, scalp)?;
+    let car_e_ext_periph_3 = gaussian_mi_nats(&corr_car, scalp, env)?;
+    let car_e_ext_veog_only = gaussian_mi_nats(&corr_car, scalp, &[env[0]])?;
+    let car_e_ext_heog_only = gaussian_mi_nats(&corr_car, scalp, &[env[1]])?;
+    let car_e_ext_emg_only = gaussian_mi_nats(&corr_car, scalp, &[env[2]])?;
+    let car_e_ext_eog_pair = gaussian_mi_nats(&corr_car, scalp, &[env[0], env[1]])?;
+    let car_eog_fraction_of_e_ext = if car_e_ext_periph_3 > 1e-12 {
+        car_e_ext_eog_pair / car_e_ext_periph_3
+    } else {
+        0.0
+    };
+    let car_margin_whole = car_b_int_scalp_12 - car_e_ext_periph_3;
+    let car_graded_unity_whole = graded_unity(car_margin_whole, cap_ref_car);
+    let car_margin_emg_only = car_b_int_scalp_12 - car_e_ext_emg_only;
+    let car_graded_unity_emg_only = graded_unity(car_margin_emg_only, cap_ref_car);
+    let car_i_lr_nats = gaussian_mi_nats(&corr_car, hemi_l, hemi_r)?;
+    let cov_scalp_car = submatrix(&corr_car, scalp);
+    let (car_min_ssa_cmi_nats, car_max_ssa_cmi_nats, _, _) =
+        triple_ssa_cmi_summary(&cov_scalp_car)?;
+    let car_laminar_overlaps_scalp12 = if run_laminar {
+        let (_, o) = exact_laminar_audit(&cov_scalp_car)?;
+        Some(o)
+    } else {
+        None
+    };
+
     let bp = cond_obj.get("bandpower_scalp_mean_uv2")?;
     let delta_power_uv2 = bp.get("delta_1_4hz")?.as_f64()?;
     let alpha_power_uv2 = bp.get("alpha_8_13hz")?.as_f64()?;
@@ -786,8 +949,15 @@ fn analyze_ds5620_condition(
         b_int_scalp_12,
         bipartitions_evaluated,
         e_ext_periph_3,
+        e_ext_veog_only,
+        e_ext_heog_only,
+        e_ext_emg_only,
+        e_ext_eog_pair,
+        eog_fraction_of_e_ext,
         margin_whole,
         graded_unity_whole,
+        margin_emg_only,
+        graded_unity_emg_only,
         i_lr_nats,
         min_ssa_cmi_nats,
         max_ssa_cmi_nats,
@@ -796,6 +966,22 @@ fn analyze_ds5620_condition(
         petz_fidelity_lb_max_cmi,
         autonomous_count_scalp12,
         laminar_overlaps_scalp12,
+        car_min_chol_diag,
+        car_b_int_scalp_12,
+        car_e_ext_periph_3,
+        car_e_ext_veog_only,
+        car_e_ext_heog_only,
+        car_e_ext_emg_only,
+        car_e_ext_eog_pair,
+        car_eog_fraction_of_e_ext,
+        car_margin_whole,
+        car_graded_unity_whole,
+        car_margin_emg_only,
+        car_graded_unity_emg_only,
+        car_i_lr_nats,
+        car_min_ssa_cmi_nats,
+        car_max_ssa_cmi_nats,
+        car_laminar_overlaps_scalp12,
         delta_power_uv2,
         alpha_power_uv2,
         delta_to_alpha_ratio,
@@ -818,7 +1004,9 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
 
     let mut subjects = Vec::with_capacity(subjects_arr.len());
     let mut global_min_cmi = f64::INFINITY;
+    let mut global_min_cmi_car = f64::INFINITY;
     let mut total_overlaps = 0_usize;
+    let mut total_overlaps_car = 0_usize;
     let mut periph_decoupled_max_err = 0.0_f64;
 
     for s_val in subjects_arr {
@@ -826,10 +1014,14 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
         let awake_obj = s_val.get("awake_ec")?;
         let prop_obj = s_val.get("propofol_sedation")?;
 
-        // First compute awake reference B_int for graded_unity normalization
         let awake_corr = awake_obj.get("corr_15x15")?.as_matrix()?;
         let (awake_b_ref, _) = exact_b_int(&awake_corr, &scalp)?;
-        let cap_ref = awake_b_ref.max(1e-6);
+        let cap_ref_uni = awake_b_ref.max(1e-6);
+
+        let awake_car_ut = awake_obj.get("corr_15x15_car_ut")?.as_f64_vec()?;
+        let awake_corr_car = unpack_corr_upper_tri(&awake_car_ut, 15)?;
+        let (awake_b_car_ref, _) = exact_b_int(&awake_corr_car, &scalp)?;
+        let cap_ref_car = awake_b_car_ref.max(1e-6);
 
         let awake = analyze_ds5620_condition(
             awake_obj,
@@ -837,7 +1029,8 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
             &hemi_l,
             &hemi_r,
             &env,
-            cap_ref,
+            cap_ref_uni,
+            cap_ref_car,
             run_laminar,
         )?;
         let propofol = analyze_ds5620_condition(
@@ -846,18 +1039,28 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
             &hemi_l,
             &hemi_r,
             &env,
-            cap_ref,
+            cap_ref_uni,
+            cap_ref_car,
             run_laminar,
         )?;
 
         global_min_cmi = global_min_cmi
             .min(awake.min_ssa_cmi_nats)
             .min(propofol.min_ssa_cmi_nats);
+        global_min_cmi_car = global_min_cmi_car
+            .min(awake.car_min_ssa_cmi_nats)
+            .min(propofol.car_min_ssa_cmi_nats);
         if let Some(o) = awake.laminar_overlaps_scalp12 {
             total_overlaps += o;
         }
         if let Some(o) = propofol.laminar_overlaps_scalp12 {
             total_overlaps += o;
+        }
+        if let Some(o) = awake.car_laminar_overlaps_scalp12 {
+            total_overlaps_car += o;
+        }
+        if let Some(o) = propofol.car_laminar_overlaps_scalp12 {
+            total_overlaps_car += o;
         }
 
         // Exact peripheral-decoupled control (Sigma_{SE} = 0 -> E_ext = 0, M = B_int)
@@ -887,6 +1090,47 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
         paired_perm_stats(&a, &b)
     };
 
+    let awake_pos_unity_unipolar_all3 = subjects
+        .iter()
+        .filter(|s| s.awake.graded_unity_whole > 0.0)
+        .count();
+    let awake_pos_unity_unipolar_emg = subjects
+        .iter()
+        .filter(|s| s.awake.graded_unity_emg_only > 0.0)
+        .count();
+    let awake_pos_unity_car_all3 = subjects
+        .iter()
+        .filter(|s| s.awake.car_graded_unity_whole > 0.0)
+        .count();
+    let awake_pos_unity_car_emg = subjects
+        .iter()
+        .filter(|s| s.awake.car_graded_unity_emg_only > 0.0)
+        .count();
+    let mean_eog_frac_unipolar_awake = mean_vec(
+        &subjects
+            .iter()
+            .map(|s| s.awake.eog_fraction_of_e_ext)
+            .collect::<Vec<_>>(),
+    );
+    let mean_eog_frac_unipolar_propofol = mean_vec(
+        &subjects
+            .iter()
+            .map(|s| s.propofol.eog_fraction_of_e_ext)
+            .collect::<Vec<_>>(),
+    );
+    let mean_eog_frac_car_awake = mean_vec(
+        &subjects
+            .iter()
+            .map(|s| s.awake.car_eog_fraction_of_e_ext)
+            .collect::<Vec<_>>(),
+    );
+    let mean_eog_frac_car_propofol = mean_vec(
+        &subjects
+            .iter()
+            .map(|s| s.propofol.car_eog_fraction_of_e_ext)
+            .collect::<Vec<_>>(),
+    );
+
     // Deterministic phase-independent / decoupled identity null control (15x15 I_15)
     let mut id15 = vec![vec![0.0_f64; 15]; 15];
     for i in 0..15 {
@@ -905,16 +1149,39 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
         paired_i_lr: collect_pair(|m| m.i_lr_nats),
         paired_b_int: collect_pair(|m| m.b_int_scalp_12),
         paired_e_ext: collect_pair(|m| m.e_ext_periph_3),
+        paired_e_ext_veog: collect_pair(|m| m.e_ext_veog_only),
+        paired_e_ext_heog: collect_pair(|m| m.e_ext_heog_only),
+        paired_e_ext_emg: collect_pair(|m| m.e_ext_emg_only),
         paired_margin_whole: collect_pair(|m| m.margin_whole),
+        paired_margin_emg_only: collect_pair(|m| m.margin_emg_only),
         paired_max_ssa_cmi: collect_pair(|m| m.max_ssa_cmi_nats),
         paired_mean_ssa_cmi: collect_pair(|m| m.mean_ssa_cmi_nats),
+        paired_car_i_lr: collect_pair(|m| m.car_i_lr_nats),
+        paired_car_b_int: collect_pair(|m| m.car_b_int_scalp_12),
+        paired_car_e_ext: collect_pair(|m| m.car_e_ext_periph_3),
+        paired_car_e_ext_veog: collect_pair(|m| m.car_e_ext_veog_only),
+        paired_car_e_ext_heog: collect_pair(|m| m.car_e_ext_heog_only),
+        paired_car_e_ext_emg: collect_pair(|m| m.car_e_ext_emg_only),
+        paired_car_margin_whole: collect_pair(|m| m.car_margin_whole),
+        paired_car_margin_emg_only: collect_pair(|m| m.car_margin_emg_only),
+        paired_car_max_ssa_cmi: collect_pair(|m| m.car_max_ssa_cmi_nats),
         paired_delta_to_alpha: collect_pair(|m| m.delta_to_alpha_ratio),
         paired_log_delta_to_alpha: collect_pair(|m| m.log_delta_to_alpha),
         paired_alpha_power: collect_pair(|m| m.alpha_power_uv2),
         paired_delta_power: collect_pair(|m| m.delta_power_uv2),
+        awake_pos_unity_unipolar_all3,
+        awake_pos_unity_unipolar_emg,
+        awake_pos_unity_car_all3,
+        awake_pos_unity_car_emg,
+        mean_eog_frac_unipolar_awake,
+        mean_eog_frac_unipolar_propofol,
+        mean_eog_frac_car_awake,
+        mean_eog_frac_car_propofol,
         subjects,
         global_min_ssa_cmi_nats: global_min_cmi,
+        global_min_ssa_cmi_car_nats: global_min_cmi_car,
         total_laminar_overlaps: total_overlaps,
+        total_laminar_overlaps_car: total_overlaps_car,
         null_decoupled_b_int: null_b_int,
         null_decoupled_e_ext: null_e_ext,
         null_decoupled_i_lr: null_i_lr,
@@ -931,17 +1198,37 @@ fn run_part1_ds5620(data_dir: &Path, run_laminar: bool) -> Result<Ds5620CohortRe
 struct Ds2721SubjectResult {
     subject_id: String,
     trial_count: usize,
+    valid_2x2: bool,
     cell_counts: [usize; 4], // pH, pL, nH, nL
-    delta_v_faa: f64,
-    delta_a_faa: f64,
-    interaction_faa: f64,
-    delta_v_ft_bg: f64,
-    delta_a_ft_bg: f64,
-    interaction_ft_bg: f64,
-    delta_v_even_alpha: f64,
-    delta_a_even_alpha: f64,
-    delta_v_even_ft_bg: f64,
-    delta_a_even_ft_bg: f64,
+    // Balanced 2x2 contrasts (Some when valid_2x2, None when an empty quadrant exists)
+    delta_v_faa: Option<f64>,
+    delta_a_faa: Option<f64>,
+    interaction_faa: Option<f64>,
+    delta_v_ft_bg: Option<f64>,
+    delta_a_ft_bg: Option<f64>,
+    interaction_ft_bg: Option<f64>,
+    delta_v_even_alpha: Option<f64>,
+    delta_a_even_alpha: Option<f64>,
+    delta_v_even_beta_gamma: Option<f64>,
+    delta_a_even_beta_gamma: Option<f64>,
+    // Continuous within-subject bivariate OLS (y = b0 + bV * pleasant + bA * energetic; ALL 10/10 subjects)
+    ols_bv_faa: f64,
+    ols_ba_faa: f64,
+    ols_bv_ft_bg: f64,
+    ols_ba_ft_bg: f64,
+    ols_bv_even_alpha: f64,
+    ols_ba_even_alpha: f64,
+    ols_bv_even_beta_gamma: f64,
+    ols_ba_even_beta_gamma: f64,
+    // Per-subject psychometric sign validation
+    subj_r_pleasant_happy: f64,
+    subj_r_pleasant_tender: f64,
+    subj_r_pleasant_afraid: f64,
+    subj_r_pleasant_angry: f64,
+    subj_r_energetic_happy: f64,
+    subj_r_energetic_sad: f64,
+    subj_r_angry_afraid: f64,
+    subj_r_tense_afraid: f64,
     baseline_min_chol: f64,
     baseline_b_int: f64,
     baseline_i_lr: f64,
@@ -960,9 +1247,27 @@ struct Ds2721CohortResult {
     doi: String,
     license: String,
     subject_count: usize,
+    valid_2x2_subject_count: usize,
+    excluded_empty_cell_subjects: Vec<String>,
     total_trials: usize,
-    psychometric_r_pleasant_happy: f64,
-    psychometric_r_pleasant_angry: f64,
+    trial0_cross_check_matches: usize,
+    trial0_cross_check_total: usize,
+    r_pleasant_happy: f64,
+    r_pleasant_tender: f64,
+    r_pleasant_afraid: f64,
+    r_pleasant_angry: f64,
+    r_energetic_happy: f64,
+    r_energetic_sad: f64,
+    r_angry_afraid: f64,
+    r_tense_afraid: f64,
+    subj_pos_pleasant_happy: usize,
+    subj_pos_pleasant_tender: usize,
+    subj_neg_pleasant_afraid: usize,
+    subj_neg_pleasant_angry: usize,
+    subj_pos_energetic_happy: usize,
+    subj_neg_energetic_sad: usize,
+    subj_pos_angry_afraid: usize,
+    subj_pos_tense_afraid: usize,
     max_lr_swap_parity_err_faa: f64,
     max_lr_swap_parity_err_ft_bg: f64,
     max_lr_swap_even_err_alpha: f64,
@@ -970,12 +1275,25 @@ struct Ds2721CohortResult {
     global_min_ssa_cmi_nats: f64,
     total_laminar_overlaps: usize,
     subjects: Vec<Ds2721SubjectResult>,
-    perm_delta_v_faa: PairedPermStats,
-    perm_delta_a_faa: PairedPermStats,
-    perm_delta_v_ft_bg: PairedPermStats,
-    perm_delta_a_ft_bg: PairedPermStats,
-    perm_delta_v_even_alpha: PairedPermStats,
-    perm_delta_a_even_alpha: PairedPermStats,
+    // Continuous within-subject bivariate OLS (all N = 10, exact 2^10 = 1,024 sign flips)
+    ols_perm_bv_faa: PairedPermStats,
+    ols_perm_ba_faa: PairedPermStats,
+    ols_perm_bv_ft_bg: PairedPermStats,
+    ols_perm_ba_ft_bg: PairedPermStats,
+    ols_perm_bv_even_alpha: PairedPermStats,
+    ols_perm_ba_even_alpha: PairedPermStats,
+    ols_perm_bv_even_beta_gamma: PairedPermStats,
+    ols_perm_ba_even_beta_gamma: PairedPermStats,
+    // Balanced 2x2 contrasts over valid non-empty-quadrant subjects (N = 8, exact 2^8 = 256 sign flips)
+    perm_2x2_delta_v_faa: PairedPermStats,
+    perm_2x2_delta_a_faa: PairedPermStats,
+    perm_2x2_delta_v_ft_bg: PairedPermStats,
+    perm_2x2_delta_a_ft_bg: PairedPermStats,
+    perm_2x2_delta_v_even_alpha: PairedPermStats,
+    perm_2x2_delta_a_even_alpha: PairedPermStats,
+    perm_2x2_delta_v_even_beta_gamma: PairedPermStats,
+    perm_2x2_delta_a_even_beta_gamma: PairedPermStats,
+    // Baseline vs music 12x12 covariance (all N = 10, exact 2^10 = 1,024 sign flips)
     paired_music_vs_base_b_int: PairedPermStats,
     paired_music_vs_base_i_lr: PairedPermStats,
     paired_music_vs_base_max_cmi: PairedPermStats,
@@ -996,17 +1314,25 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
     let root = parse_json(&raw)?;
     let doi = root.get("doi")?.as_str()?.to_string();
     let license = root.get("license")?.as_str()?.to_string();
+    let trial0_matches = root.get("trial0_cross_check_matches")?.as_f64()? as usize;
+    let trial0_total = root.get("trial0_cross_check_total")?.as_f64()? as usize;
     let hemi_l = root.get("hemisphere_left")?.as_usize_vec()?;
     let hemi_r = root.get("hemisphere_right")?.as_usize_vec()?;
     let scalp_all: Vec<usize> = (0..12).collect();
     let subjects_arr = root.get("subjects")?.as_arr()?;
 
     let mut subjects = Vec::with_capacity(subjects_arr.len());
+    let mut excluded_empty = Vec::new();
     let mut total_trials = 0_usize;
-    let mut all_pleasant_h = Vec::new();
-    let mut all_happy = Vec::new();
-    let mut all_pleasant_a = Vec::new();
+
+    let mut all_pleasant = Vec::new();
+    let mut all_energetic = Vec::new();
+    let mut all_tense = Vec::new();
     let mut all_angry = Vec::new();
+    let mut all_afraid = Vec::new();
+    let mut all_happy = Vec::new();
+    let mut all_sad = Vec::new();
+    let mut all_tender = Vec::new();
 
     let mut max_err_faa = 0.0_f64;
     let mut max_err_ft = 0.0_f64;
@@ -1029,27 +1355,54 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
         let mut cell_ea: [Vec<f64>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
         let mut cell_eft: [Vec<f64>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
 
+        let mut s_pl = Vec::with_capacity(trials.len());
+        let mut s_en = Vec::with_capacity(trials.len());
+        let mut s_te = Vec::with_capacity(trials.len());
+        let mut s_an = Vec::with_capacity(trials.len());
+        let mut s_af = Vec::with_capacity(trials.len());
+        let mut s_ha = Vec::with_capacity(trials.len());
+        let mut s_sa = Vec::with_capacity(trials.len());
+        let mut s_tn = Vec::with_capacity(trials.len());
+
+        let mut y_faa = Vec::with_capacity(trials.len());
+        let mut y_ft = Vec::with_capacity(trials.len());
+        let mut y_ea = Vec::with_capacity(trials.len());
+        let mut y_ebg = Vec::with_capacity(trials.len());
+
         for row in &trials {
-            if row.len() != 10 {
-                return Err(format!("expected 10 trial columns, got {}", row.len()));
+            if row.len() != 14 {
+                return Err(format!("expected 14 trial columns, got {}", row.len()));
             }
             let pleasant = row[2];
             let energetic = row[3];
-            let happy = row[4];
+            let tense = row[4];
             let angry = row[5];
-            let ln_f3 = row[6];
-            let ln_f4 = row[7];
-            let ln_bg_l = row[8];
-            let ln_bg_r = row[9];
+            let afraid = row[6];
+            let happy = row[7];
+            let sad = row[8];
+            let tender = row[9];
+            let ln_f3 = row[10];
+            let ln_f4 = row[11];
+            let ln_bg_l = row[12];
+            let ln_bg_r = row[13];
 
-            if happy > 0.0 {
-                all_pleasant_h.push(pleasant);
-                all_happy.push(happy);
-            }
-            if angry > 0.0 {
-                all_pleasant_a.push(pleasant);
-                all_angry.push(angry);
-            }
+            s_pl.push(pleasant);
+            s_en.push(energetic);
+            s_te.push(tense);
+            s_an.push(angry);
+            s_af.push(afraid);
+            s_ha.push(happy);
+            s_sa.push(sad);
+            s_tn.push(tender);
+
+            all_pleasant.push(pleasant);
+            all_energetic.push(energetic);
+            all_tense.push(tense);
+            all_angry.push(angry);
+            all_afraid.push(afraid);
+            all_happy.push(happy);
+            all_sad.push(sad);
+            all_tender.push(tender);
 
             let faa = ln_f4 - ln_f3;
             let faa_swapped = ln_f3 - ln_f4;
@@ -1066,6 +1419,11 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
             let even_ft = ln_bg_r + ln_bg_l;
             let even_ft_swapped = ln_bg_l + ln_bg_r;
             max_err_eft = max_err_eft.max((even_ft_swapped - even_ft).abs());
+
+            y_faa.push(faa);
+            y_ft.push(ft_bg);
+            y_ea.push(even_alpha);
+            y_ebg.push(even_ft);
 
             let pos_v = pleasant > med_p || ((pleasant - med_p).abs() < 1e-9 && pleasant >= mean_p);
             let hi_a = energetic > med_e || ((energetic - med_e).abs() < 1e-9 && energetic >= mean_e);
@@ -1087,8 +1445,9 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
             cell_faa[2].len(),
             cell_faa[3].len(),
         ];
-        if cell_counts.iter().any(|&c| c == 0) {
-            return Err(format!("empty 2x2 cell in {subject_id}: {cell_counts:?}"));
+        let valid_2x2 = !cell_counts.contains(&0);
+        if !valid_2x2 {
+            excluded_empty.push(subject_id.clone());
         }
         total_trials += trials.len();
 
@@ -1103,10 +1462,44 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
             (dv, da, inter)
         };
 
-        let (delta_v_faa, delta_a_faa, interaction_faa) = contrasts(&cell_faa);
-        let (delta_v_ft_bg, delta_a_ft_bg, interaction_ft_bg) = contrasts(&cell_ft);
-        let (delta_v_even_alpha, delta_a_even_alpha, _) = contrasts(&cell_ea);
-        let (delta_v_even_ft_bg, delta_a_even_ft_bg, _) = contrasts(&cell_eft);
+        let (
+            delta_v_faa,
+            delta_a_faa,
+            interaction_faa,
+            delta_v_ft_bg,
+            delta_a_ft_bg,
+            interaction_ft_bg,
+            delta_v_even_alpha,
+            delta_a_even_alpha,
+            delta_v_even_beta_gamma,
+            delta_a_even_beta_gamma,
+        ) = if valid_2x2 {
+            let (dv1, da1, in1) = contrasts(&cell_faa);
+            let (dv2, da2, in2) = contrasts(&cell_ft);
+            let (dv3, da3, _) = contrasts(&cell_ea);
+            let (dv4, da4, _) = contrasts(&cell_eft);
+            (
+                Some(dv1),
+                Some(da1),
+                Some(in1),
+                Some(dv2),
+                Some(da2),
+                Some(in2),
+                Some(dv3),
+                Some(da3),
+                Some(dv4),
+                Some(da4),
+            )
+        } else {
+            (None, None, None, None, None, None, None, None, None, None)
+        };
+
+        // Continuous within-subject bivariate OLS (y = b0 + bV * pleasant + bA * energetic)
+        let (_, ols_bv_faa, ols_ba_faa) = bivariate_ols(&s_pl, &s_en, &y_faa)?;
+        let (_, ols_bv_ft_bg, ols_ba_ft_bg) = bivariate_ols(&s_pl, &s_en, &y_ft)?;
+        let (_, ols_bv_even_alpha, ols_ba_even_alpha) = bivariate_ols(&s_pl, &s_en, &y_ea)?;
+        let (_, ols_bv_even_beta_gamma, ols_ba_even_beta_gamma) =
+            bivariate_ols(&s_pl, &s_en, &y_ebg)?;
 
         // Baseline run1 12x12 covariance analysis
         let base_corr = s_val.get("baseline_run1")?.get("corr_12x12")?.as_matrix()?;
@@ -1146,6 +1539,7 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
         subjects.push(Ds2721SubjectResult {
             subject_id,
             trial_count: trials.len(),
+            valid_2x2,
             cell_counts,
             delta_v_faa,
             delta_a_faa,
@@ -1155,8 +1549,24 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
             interaction_ft_bg,
             delta_v_even_alpha,
             delta_a_even_alpha,
-            delta_v_even_ft_bg,
-            delta_a_even_ft_bg,
+            delta_v_even_beta_gamma,
+            delta_a_even_beta_gamma,
+            ols_bv_faa,
+            ols_ba_faa,
+            ols_bv_ft_bg,
+            ols_ba_ft_bg,
+            ols_bv_even_alpha,
+            ols_ba_even_alpha,
+            ols_bv_even_beta_gamma,
+            ols_ba_even_beta_gamma,
+            subj_r_pleasant_happy: pearson_corr(&s_pl, &s_ha),
+            subj_r_pleasant_tender: pearson_corr(&s_pl, &s_tn),
+            subj_r_pleasant_afraid: pearson_corr(&s_pl, &s_af),
+            subj_r_pleasant_angry: pearson_corr(&s_pl, &s_an),
+            subj_r_energetic_happy: pearson_corr(&s_en, &s_ha),
+            subj_r_energetic_sad: pearson_corr(&s_en, &s_sa),
+            subj_r_angry_afraid: pearson_corr(&s_an, &s_af),
+            subj_r_tense_afraid: pearson_corr(&s_te, &s_af),
             baseline_min_chol,
             baseline_b_int,
             baseline_i_lr,
@@ -1172,8 +1582,13 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
         });
     }
 
-    let one_sample = |f: fn(&Ds2721SubjectResult) -> f64| -> PairedPermStats {
+    let one_sample_all = |f: fn(&Ds2721SubjectResult) -> f64| -> PairedPermStats {
         let vals: Vec<f64> = subjects.iter().map(f).collect();
+        let m = mean_vec(&vals);
+        one_sample_perm_stats(&vals, 0.0, m)
+    };
+    let one_sample_valid = |f: fn(&Ds2721SubjectResult) -> Option<f64>| -> PairedPermStats {
+        let vals: Vec<f64> = subjects.iter().filter_map(f).collect();
         let m = mean_vec(&vals);
         one_sample_perm_stats(&vals, 0.0, m)
     };
@@ -1185,25 +1600,87 @@ fn run_part2_ds2721(data_dir: &Path, run_laminar: bool) -> Result<Ds2721CohortRe
         paired_perm_stats(&a, &b)
     };
 
+    let valid_2x2_subject_count = subjects.iter().filter(|s| s.valid_2x2).count();
+    let subj_pos_pleasant_happy = subjects
+        .iter()
+        .filter(|s| s.subj_r_pleasant_happy > 0.0)
+        .count();
+    let subj_pos_pleasant_tender = subjects
+        .iter()
+        .filter(|s| s.subj_r_pleasant_tender > 0.0)
+        .count();
+    let subj_neg_pleasant_afraid = subjects
+        .iter()
+        .filter(|s| s.subj_r_pleasant_afraid < 0.0)
+        .count();
+    let subj_neg_pleasant_angry = subjects
+        .iter()
+        .filter(|s| s.subj_r_pleasant_angry < 0.0)
+        .count();
+    let subj_pos_energetic_happy = subjects
+        .iter()
+        .filter(|s| s.subj_r_energetic_happy > 0.0)
+        .count();
+    let subj_neg_energetic_sad = subjects
+        .iter()
+        .filter(|s| s.subj_r_energetic_sad < 0.0)
+        .count();
+    let subj_pos_angry_afraid = subjects
+        .iter()
+        .filter(|s| s.subj_r_angry_afraid > 0.0)
+        .count();
+    let subj_pos_tense_afraid = subjects
+        .iter()
+        .filter(|s| s.subj_r_tense_afraid > 0.0)
+        .count();
+
     Ok(Ds2721CohortResult {
         doi,
         license,
         subject_count: subjects.len(),
+        valid_2x2_subject_count,
+        excluded_empty_cell_subjects: excluded_empty,
         total_trials,
-        psychometric_r_pleasant_happy: pearson_corr(&all_pleasant_h, &all_happy),
-        psychometric_r_pleasant_angry: pearson_corr(&all_pleasant_a, &all_angry),
+        trial0_cross_check_matches: trial0_matches,
+        trial0_cross_check_total: trial0_total,
+        r_pleasant_happy: pearson_corr(&all_pleasant, &all_happy),
+        r_pleasant_tender: pearson_corr(&all_pleasant, &all_tender),
+        r_pleasant_afraid: pearson_corr(&all_pleasant, &all_afraid),
+        r_pleasant_angry: pearson_corr(&all_pleasant, &all_angry),
+        r_energetic_happy: pearson_corr(&all_energetic, &all_happy),
+        r_energetic_sad: pearson_corr(&all_energetic, &all_sad),
+        r_angry_afraid: pearson_corr(&all_angry, &all_afraid),
+        r_tense_afraid: pearson_corr(&all_tense, &all_afraid),
+        subj_pos_pleasant_happy,
+        subj_pos_pleasant_tender,
+        subj_neg_pleasant_afraid,
+        subj_neg_pleasant_angry,
+        subj_pos_energetic_happy,
+        subj_neg_energetic_sad,
+        subj_pos_angry_afraid,
+        subj_pos_tense_afraid,
         max_lr_swap_parity_err_faa: max_err_faa,
         max_lr_swap_parity_err_ft_bg: max_err_ft,
         max_lr_swap_even_err_alpha: max_err_ea,
         max_lr_swap_even_err_ft_bg: max_err_eft,
         global_min_ssa_cmi_nats: global_min_cmi,
         total_laminar_overlaps: total_overlaps,
-        perm_delta_v_faa: one_sample(|s| s.delta_v_faa),
-        perm_delta_a_faa: one_sample(|s| s.delta_a_faa),
-        perm_delta_v_ft_bg: one_sample(|s| s.delta_v_ft_bg),
-        perm_delta_a_ft_bg: one_sample(|s| s.delta_a_ft_bg),
-        perm_delta_v_even_alpha: one_sample(|s| s.delta_v_even_alpha),
-        perm_delta_a_even_alpha: one_sample(|s| s.delta_a_even_alpha),
+        ols_perm_bv_faa: one_sample_all(|s| s.ols_bv_faa),
+        ols_perm_ba_faa: one_sample_all(|s| s.ols_ba_faa),
+        ols_perm_bv_ft_bg: one_sample_all(|s| s.ols_bv_ft_bg),
+        ols_perm_ba_ft_bg: one_sample_all(|s| s.ols_ba_ft_bg),
+        ols_perm_bv_even_alpha: one_sample_all(|s| s.ols_bv_even_alpha),
+        ols_perm_ba_even_alpha: one_sample_all(|s| s.ols_ba_even_alpha),
+        ols_perm_bv_even_beta_gamma: one_sample_all(|s| s.ols_bv_even_beta_gamma),
+        ols_perm_ba_even_beta_gamma: one_sample_all(|s| s.ols_ba_even_beta_gamma),
+        perm_2x2_delta_v_faa: one_sample_valid(|s| s.delta_v_faa),
+        perm_2x2_delta_a_faa: one_sample_valid(|s| s.delta_a_faa),
+        perm_2x2_delta_v_ft_bg: one_sample_valid(|s| s.delta_v_ft_bg),
+        perm_2x2_delta_a_ft_bg: one_sample_valid(|s| s.delta_a_ft_bg),
+        perm_2x2_delta_v_even_alpha: one_sample_valid(|s| s.delta_v_even_alpha),
+        perm_2x2_delta_a_even_alpha: one_sample_valid(|s| s.delta_a_even_alpha),
+        perm_2x2_delta_v_even_beta_gamma: one_sample_valid(|s| s.delta_v_even_beta_gamma),
+        perm_2x2_delta_a_even_beta_gamma: one_sample_valid(|s| s.delta_a_even_beta_gamma),
         paired_music_vs_base_b_int: paired_mus(|s| s.baseline_b_int, |s| s.music_b_int),
         paired_music_vs_base_i_lr: paired_mus(|s| s.baseline_i_lr, |s| s.music_i_lr),
         paired_music_vs_base_max_cmi: paired_mus(
@@ -1245,17 +1722,31 @@ fn format_opt_usize(v: Option<usize>) -> String {
     }
 }
 
+fn format_opt_f64(v: Option<f64>) -> String {
+    match v {
+        Some(x) => format!("{x:.12}"),
+        None => "null".to_string(),
+    }
+}
+
 fn format_ds5620_cond(m: &Ds5620CondMetrics) -> String {
     format!(
-        "{{ \"min_chol_diag\": {:.12}, \"max_asym\": {:.6e}, \"log_det_15\": {:.12}, \"b_int_scalp_12_nats\": {:.12}, \"bipartitions_evaluated\": {}, \"e_ext_periph_3_nats\": {:.12}, \"margin_whole_nats\": {:.12}, \"graded_unity_whole\": {:.12}, \"i_lr_nats\": {:.12}, \"min_ssa_cmi_nats\": {:.6e}, \"max_ssa_cmi_nats\": {:.12}, \"mean_ssa_cmi_nats\": {:.12}, \"triples_evaluated\": {}, \"petz_fidelity_lb_max_cmi\": {:.12}, \"autonomous_count_scalp12\": {}, \"laminar_overlaps_scalp12\": {}, \"delta_power_uv2\": {:.6}, \"alpha_power_uv2\": {:.6}, \"delta_to_alpha_ratio\": {:.6}, \"log_delta_to_alpha\": {:.6} }}",
+        "{{ \"min_chol_diag\": {:.12}, \"max_asym\": {:.6e}, \"log_det_15\": {:.12}, \"b_int_scalp_12_nats\": {:.12}, \"bipartitions_evaluated\": {}, \"e_ext_periph_3_nats\": {:.12}, \"e_ext_veog_only_nats\": {:.12}, \"e_ext_heog_only_nats\": {:.12}, \"e_ext_emg_only_nats\": {:.12}, \"e_ext_eog_pair_nats\": {:.12}, \"eog_fraction_of_e_ext\": {:.12}, \"margin_whole_nats\": {:.12}, \"graded_unity_whole\": {:.12}, \"margin_emg_only_nats\": {:.12}, \"graded_unity_emg_only\": {:.12}, \"i_lr_nats\": {:.12}, \"min_ssa_cmi_nats\": {:.6e}, \"max_ssa_cmi_nats\": {:.12}, \"mean_ssa_cmi_nats\": {:.12}, \"triples_evaluated\": {}, \"petz_fidelity_lb_max_cmi\": {:.12}, \"autonomous_count_scalp12\": {}, \"laminar_overlaps_scalp12\": {}, \"car_min_chol_diag\": {:.12}, \"car_b_int_scalp_12_nats\": {:.12}, \"car_e_ext_periph_3_nats\": {:.12}, \"car_e_ext_veog_only_nats\": {:.12}, \"car_e_ext_heog_only_nats\": {:.12}, \"car_e_ext_emg_only_nats\": {:.12}, \"car_e_ext_eog_pair_nats\": {:.12}, \"car_eog_fraction_of_e_ext\": {:.12}, \"car_margin_whole_nats\": {:.12}, \"car_graded_unity_whole\": {:.12}, \"car_margin_emg_only_nats\": {:.12}, \"car_graded_unity_emg_only\": {:.12}, \"car_i_lr_nats\": {:.12}, \"car_min_ssa_cmi_nats\": {:.6e}, \"car_max_ssa_cmi_nats\": {:.12}, \"car_laminar_overlaps_scalp12\": {}, \"delta_power_uv2\": {:.6}, \"alpha_power_uv2\": {:.6}, \"delta_to_alpha_ratio\": {:.6}, \"log_delta_to_alpha\": {:.6} }}",
         m.min_chol_diag,
         m.max_asym,
         m.log_det_15,
         m.b_int_scalp_12,
         m.bipartitions_evaluated,
         m.e_ext_periph_3,
+        m.e_ext_veog_only,
+        m.e_ext_heog_only,
+        m.e_ext_emg_only,
+        m.e_ext_eog_pair,
+        m.eog_fraction_of_e_ext,
         m.margin_whole,
         m.graded_unity_whole,
+        m.margin_emg_only,
+        m.graded_unity_emg_only,
         m.i_lr_nats,
         m.min_ssa_cmi_nats,
         m.max_ssa_cmi_nats,
@@ -1264,6 +1755,22 @@ fn format_ds5620_cond(m: &Ds5620CondMetrics) -> String {
         m.petz_fidelity_lb_max_cmi,
         format_opt_usize(m.autonomous_count_scalp12),
         format_opt_usize(m.laminar_overlaps_scalp12),
+        m.car_min_chol_diag,
+        m.car_b_int_scalp_12,
+        m.car_e_ext_periph_3,
+        m.car_e_ext_veog_only,
+        m.car_e_ext_heog_only,
+        m.car_e_ext_emg_only,
+        m.car_e_ext_eog_pair,
+        m.car_eog_fraction_of_e_ext,
+        m.car_margin_whole,
+        m.car_graded_unity_whole,
+        m.car_margin_emg_only,
+        m.car_graded_unity_emg_only,
+        m.car_i_lr_nats,
+        m.car_min_ssa_cmi_nats,
+        m.car_max_ssa_cmi_nats,
+        format_opt_usize(m.car_laminar_overlaps_scalp12),
         m.delta_power_uv2,
         m.alpha_power_uv2,
         m.delta_to_alpha_ratio,
@@ -1272,7 +1779,7 @@ fn format_ds5620_cond(m: &Ds5620CondMetrics) -> String {
 }
 
 fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResult) -> String {
-    let mut s = String::with_capacity(32768);
+    let mut s = String::with_capacity(65536);
     s.push_str("{\n");
     s.push_str("  \"engine\": \"empirical-human-eeg-rust\",\n");
     s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
@@ -1305,9 +1812,52 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
         p1.global_min_ssa_cmi_nats
     ));
     s.push_str(&format!(
+        "    \"global_min_ssa_cmi_car_nats\": {:.6e},\n",
+        p1.global_min_ssa_cmi_car_nats
+    ));
+    s.push_str(&format!(
         "    \"total_laminar_overlaps\": {},\n",
         p1.total_laminar_overlaps
     ));
+    s.push_str(&format!(
+        "    \"total_laminar_overlaps_car\": {},\n",
+        p1.total_laminar_overlaps_car
+    ));
+    s.push_str("    \"peripheral_confound_audit\": {\n");
+    s.push_str(&format!(
+        "      \"awake_positive_unity_unipolar_all3\": {},\n",
+        p1.awake_pos_unity_unipolar_all3
+    ));
+    s.push_str(&format!(
+        "      \"awake_positive_unity_unipolar_emg_only\": {},\n",
+        p1.awake_pos_unity_unipolar_emg
+    ));
+    s.push_str(&format!(
+        "      \"awake_positive_unity_car_all3\": {},\n",
+        p1.awake_pos_unity_car_all3
+    ));
+    s.push_str(&format!(
+        "      \"awake_positive_unity_car_emg_only\": {},\n",
+        p1.awake_pos_unity_car_emg
+    ));
+    s.push_str(&format!(
+        "      \"mean_eog_fraction_unipolar_awake\": {:.12},\n",
+        p1.mean_eog_frac_unipolar_awake
+    ));
+    s.push_str(&format!(
+        "      \"mean_eog_fraction_unipolar_propofol\": {:.12},\n",
+        p1.mean_eog_frac_unipolar_propofol
+    ));
+    s.push_str(&format!(
+        "      \"mean_eog_fraction_car_awake\": {:.12},\n",
+        p1.mean_eog_frac_car_awake
+    ));
+    s.push_str(&format!(
+        "      \"mean_eog_fraction_car_propofol\": {:.12},\n",
+        p1.mean_eog_frac_car_propofol
+    ));
+    s.push_str("      \"disclosure\": \"Under unipolar common-reference scalp EEG, VEOG and HEOG dominate E_ext via shared scalp reference and periocular volume conduction (causing M_whole < 0 and graded_unity_whole = 0 in all awake subjects); EMG-only and 62-channel CAR scalp decompositions separate cranial volume conduction from genuine peripheral coupling.\"\n");
+    s.push_str("    },\n");
     s.push_str("    \"paired_propofol_minus_awake\": {\n");
     s.push_str(&format!(
         "      \"i_lr_nats\": {},\n",
@@ -1322,8 +1872,24 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
         format_perm_stats(&p1.paired_e_ext)
     ));
     s.push_str(&format!(
+        "      \"e_ext_veog_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_e_ext_veog)
+    ));
+    s.push_str(&format!(
+        "      \"e_ext_heog_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_e_ext_heog)
+    ));
+    s.push_str(&format!(
+        "      \"e_ext_emg_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_e_ext_emg)
+    ));
+    s.push_str(&format!(
         "      \"margin_whole_nats\": {},\n",
         format_perm_stats(&p1.paired_margin_whole)
+    ));
+    s.push_str(&format!(
+        "      \"margin_emg_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_margin_emg_only)
     ));
     s.push_str(&format!(
         "      \"max_ssa_cmi_nats\": {},\n",
@@ -1332,6 +1898,42 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
     s.push_str(&format!(
         "      \"mean_ssa_cmi_nats\": {},\n",
         format_perm_stats(&p1.paired_mean_ssa_cmi)
+    ));
+    s.push_str(&format!(
+        "      \"car_i_lr_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_i_lr)
+    ));
+    s.push_str(&format!(
+        "      \"car_b_int_scalp_12_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_b_int)
+    ));
+    s.push_str(&format!(
+        "      \"car_e_ext_periph_3_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_e_ext)
+    ));
+    s.push_str(&format!(
+        "      \"car_e_ext_veog_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_e_ext_veog)
+    ));
+    s.push_str(&format!(
+        "      \"car_e_ext_heog_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_e_ext_heog)
+    ));
+    s.push_str(&format!(
+        "      \"car_e_ext_emg_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_e_ext_emg)
+    ));
+    s.push_str(&format!(
+        "      \"car_margin_whole_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_margin_whole)
+    ));
+    s.push_str(&format!(
+        "      \"car_margin_emg_only_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_margin_emg_only)
+    ));
+    s.push_str(&format!(
+        "      \"car_max_ssa_cmi_nats\": {},\n",
+        format_perm_stats(&p1.paired_car_max_ssa_cmi)
     ));
     s.push_str(&format!(
         "      \"delta_to_alpha_ratio\": {},\n",
@@ -1385,15 +1987,94 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
         json_escape(&p2.license)
     ));
     s.push_str(&format!("    \"subject_count\": {},\n", p2.subject_count));
+    s.push_str(&format!(
+        "    \"valid_2x2_subject_count\": {},\n",
+        p2.valid_2x2_subject_count
+    ));
+    let excl_json = p2
+        .excluded_empty_cell_subjects
+        .iter()
+        .map(|x| format!("\"{}\"", json_escape(x)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    s.push_str(&format!(
+        "    \"excluded_empty_cell_subjects\": [{excl_json}],\n"
+    ));
     s.push_str(&format!("    \"total_trials\": {},\n", p2.total_trials));
     s.push_str(&format!(
-        "    \"psychometric_r_pleasant_happy\": {:.12},\n",
-        p2.psychometric_r_pleasant_happy
+        "    \"trial0_cross_check_matches\": {},\n",
+        p2.trial0_cross_check_matches
     ));
     s.push_str(&format!(
-        "    \"psychometric_r_pleasant_angry\": {:.12},\n",
-        p2.psychometric_r_pleasant_angry
+        "    \"trial0_cross_check_total\": {},\n",
+        p2.trial0_cross_check_total
     ));
+    s.push_str("    \"psychometric_validation\": {\n");
+    s.push_str(&format!(
+        "      \"r_pleasant_happy\": {:.12},\n",
+        p2.r_pleasant_happy
+    ));
+    s.push_str(&format!(
+        "      \"r_pleasant_tender\": {:.12},\n",
+        p2.r_pleasant_tender
+    ));
+    s.push_str(&format!(
+        "      \"r_pleasant_afraid\": {:.12},\n",
+        p2.r_pleasant_afraid
+    ));
+    s.push_str(&format!(
+        "      \"r_pleasant_angry\": {:.12},\n",
+        p2.r_pleasant_angry
+    ));
+    s.push_str(&format!(
+        "      \"r_energetic_happy\": {:.12},\n",
+        p2.r_energetic_happy
+    ));
+    s.push_str(&format!(
+        "      \"r_energetic_sad\": {:.12},\n",
+        p2.r_energetic_sad
+    ));
+    s.push_str(&format!(
+        "      \"r_angry_afraid\": {:.12},\n",
+        p2.r_angry_afraid
+    ));
+    s.push_str(&format!(
+        "      \"r_tense_afraid\": {:.12},\n",
+        p2.r_tense_afraid
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_pleasant_happy_pos\": {},\n",
+        p2.subj_pos_pleasant_happy
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_pleasant_tender_pos\": {},\n",
+        p2.subj_pos_pleasant_tender
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_pleasant_afraid_neg\": {},\n",
+        p2.subj_neg_pleasant_afraid
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_pleasant_angry_neg\": {},\n",
+        p2.subj_neg_pleasant_angry
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_energetic_happy_pos\": {},\n",
+        p2.subj_pos_energetic_happy
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_energetic_sad_neg\": {},\n",
+        p2.subj_neg_energetic_sad
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_angry_afraid_pos\": {},\n",
+        p2.subj_pos_angry_afraid
+    ));
+    s.push_str(&format!(
+        "      \"subjects_r_tense_afraid_pos\": {}\n",
+        p2.subj_pos_tense_afraid
+    ));
+    s.push_str("    },\n");
     s.push_str(&format!(
         "    \"max_lr_swap_parity_err_faa\": {:.6e},\n",
         p2.max_lr_swap_parity_err_faa
@@ -1418,31 +2099,75 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
         "    \"total_laminar_overlaps\": {},\n",
         p2.total_laminar_overlaps
     ));
-    s.push_str("    \"group_permutation_tests\": {\n");
+    s.push_str("    \"continuous_ols_group_permutation_tests\": {\n");
+    s.push_str(&format!(
+        "      \"ols_bv_faa\": {},\n",
+        format_perm_stats(&p2.ols_perm_bv_faa)
+    ));
+    s.push_str(&format!(
+        "      \"ols_ba_faa\": {},\n",
+        format_perm_stats(&p2.ols_perm_ba_faa)
+    ));
+    s.push_str(&format!(
+        "      \"ols_bv_ft_bg\": {},\n",
+        format_perm_stats(&p2.ols_perm_bv_ft_bg)
+    ));
+    s.push_str(&format!(
+        "      \"ols_ba_ft_bg\": {},\n",
+        format_perm_stats(&p2.ols_perm_ba_ft_bg)
+    ));
+    s.push_str(&format!(
+        "      \"ols_bv_even_alpha\": {},\n",
+        format_perm_stats(&p2.ols_perm_bv_even_alpha)
+    ));
+    s.push_str(&format!(
+        "      \"ols_ba_even_alpha\": {},\n",
+        format_perm_stats(&p2.ols_perm_ba_even_alpha)
+    ));
+    s.push_str(&format!(
+        "      \"ols_bv_even_beta_gamma\": {},\n",
+        format_perm_stats(&p2.ols_perm_bv_even_beta_gamma)
+    ));
+    s.push_str(&format!(
+        "      \"ols_ba_even_beta_gamma\": {}\n",
+        format_perm_stats(&p2.ols_perm_ba_even_beta_gamma)
+    ));
+    s.push_str("    },\n");
+    s.push_str("    \"group_permutation_tests_2x2_valid\": {\n");
     s.push_str(&format!(
         "      \"delta_v_faa\": {},\n",
-        format_perm_stats(&p2.perm_delta_v_faa)
+        format_perm_stats(&p2.perm_2x2_delta_v_faa)
     ));
     s.push_str(&format!(
         "      \"delta_a_faa\": {},\n",
-        format_perm_stats(&p2.perm_delta_a_faa)
+        format_perm_stats(&p2.perm_2x2_delta_a_faa)
     ));
     s.push_str(&format!(
         "      \"delta_v_ft_bg\": {},\n",
-        format_perm_stats(&p2.perm_delta_v_ft_bg)
+        format_perm_stats(&p2.perm_2x2_delta_v_ft_bg)
     ));
     s.push_str(&format!(
         "      \"delta_a_ft_bg\": {},\n",
-        format_perm_stats(&p2.perm_delta_a_ft_bg)
+        format_perm_stats(&p2.perm_2x2_delta_a_ft_bg)
     ));
     s.push_str(&format!(
         "      \"delta_v_even_alpha\": {},\n",
-        format_perm_stats(&p2.perm_delta_v_even_alpha)
+        format_perm_stats(&p2.perm_2x2_delta_v_even_alpha)
     ));
     s.push_str(&format!(
         "      \"delta_a_even_alpha\": {},\n",
-        format_perm_stats(&p2.perm_delta_a_even_alpha)
+        format_perm_stats(&p2.perm_2x2_delta_a_even_alpha)
     ));
+    s.push_str(&format!(
+        "      \"delta_v_even_beta_gamma\": {},\n",
+        format_perm_stats(&p2.perm_2x2_delta_v_even_beta_gamma)
+    ));
+    s.push_str(&format!(
+        "      \"delta_a_even_beta_gamma\": {}\n",
+        format_perm_stats(&p2.perm_2x2_delta_a_even_beta_gamma)
+    ));
+    s.push_str("    },\n");
+    s.push_str("    \"group_permutation_tests_cov_10subj\": {\n");
     s.push_str(&format!(
         "      \"music_minus_baseline_b_int\": {},\n",
         format_perm_stats(&p2.paired_music_vs_base_b_int)
@@ -1460,23 +2185,40 @@ fn format_full_output(mode: &str, p1: &Ds5620CohortResult, p2: &Ds2721CohortResu
     for (idx, sub) in p2.subjects.iter().enumerate() {
         let comma = if idx + 1 < p2.subjects.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{ \"subject_id\": \"{}\", \"trial_count\": {}, \"cell_counts\": [{}, {}, {}, {}], \"delta_v_faa\": {:.12}, \"delta_a_faa\": {:.12}, \"interaction_faa\": {:.12}, \"delta_v_ft_bg\": {:.12}, \"delta_a_ft_bg\": {:.12}, \"interaction_ft_bg\": {:.12}, \"delta_v_even_alpha\": {:.12}, \"delta_a_even_alpha\": {:.12}, \"delta_v_even_ft_bg\": {:.12}, \"delta_a_even_ft_bg\": {:.12}, \"baseline_min_chol\": {:.12}, \"baseline_b_int\": {:.12}, \"baseline_i_lr\": {:.12}, \"baseline_min_ssa_cmi\": {:.6e}, \"baseline_max_ssa_cmi\": {:.12}, \"baseline_laminar_overlaps\": {}, \"music_min_chol\": {:.12}, \"music_b_int\": {:.12}, \"music_i_lr\": {:.12}, \"music_min_ssa_cmi\": {:.6e}, \"music_max_ssa_cmi\": {:.12}, \"music_laminar_overlaps\": {} }}{comma}\n",
+            "      {{ \"subject_id\": \"{}\", \"trial_count\": {}, \"valid_2x2\": {}, \"cell_counts\": [{}, {}, {}, {}], \"delta_v_faa\": {}, \"delta_a_faa\": {}, \"interaction_faa\": {}, \"delta_v_ft_bg\": {}, \"delta_a_ft_bg\": {}, \"interaction_ft_bg\": {}, \"delta_v_even_alpha\": {}, \"delta_a_even_alpha\": {}, \"delta_v_even_beta_gamma\": {}, \"delta_a_even_beta_gamma\": {}, \"ols_bv_faa\": {:.12}, \"ols_ba_faa\": {:.12}, \"ols_bv_ft_bg\": {:.12}, \"ols_ba_ft_bg\": {:.12}, \"ols_bv_even_alpha\": {:.12}, \"ols_ba_even_alpha\": {:.12}, \"ols_bv_even_beta_gamma\": {:.12}, \"ols_ba_even_beta_gamma\": {:.12}, \"r_pleasant_happy\": {:.6}, \"r_pleasant_tender\": {:.6}, \"r_pleasant_afraid\": {:.6}, \"r_pleasant_angry\": {:.6}, \"r_energetic_happy\": {:.6}, \"r_energetic_sad\": {:.6}, \"r_angry_afraid\": {:.6}, \"r_tense_afraid\": {:.6}, \"baseline_min_chol\": {:.12}, \"baseline_b_int\": {:.12}, \"baseline_i_lr\": {:.12}, \"baseline_min_ssa_cmi\": {:.6e}, \"baseline_max_ssa_cmi\": {:.12}, \"baseline_laminar_overlaps\": {}, \"music_min_chol\": {:.12}, \"music_b_int\": {:.12}, \"music_i_lr\": {:.12}, \"music_min_ssa_cmi\": {:.6e}, \"music_max_ssa_cmi\": {:.12}, \"music_laminar_overlaps\": {} }}{comma}\n",
             json_escape(&sub.subject_id),
             sub.trial_count,
+            sub.valid_2x2,
             sub.cell_counts[0],
             sub.cell_counts[1],
             sub.cell_counts[2],
             sub.cell_counts[3],
-            sub.delta_v_faa,
-            sub.delta_a_faa,
-            sub.interaction_faa,
-            sub.delta_v_ft_bg,
-            sub.delta_a_ft_bg,
-            sub.interaction_ft_bg,
-            sub.delta_v_even_alpha,
-            sub.delta_a_even_alpha,
-            sub.delta_v_even_ft_bg,
-            sub.delta_a_even_ft_bg,
+            format_opt_f64(sub.delta_v_faa),
+            format_opt_f64(sub.delta_a_faa),
+            format_opt_f64(sub.interaction_faa),
+            format_opt_f64(sub.delta_v_ft_bg),
+            format_opt_f64(sub.delta_a_ft_bg),
+            format_opt_f64(sub.interaction_ft_bg),
+            format_opt_f64(sub.delta_v_even_alpha),
+            format_opt_f64(sub.delta_a_even_alpha),
+            format_opt_f64(sub.delta_v_even_beta_gamma),
+            format_opt_f64(sub.delta_a_even_beta_gamma),
+            sub.ols_bv_faa,
+            sub.ols_ba_faa,
+            sub.ols_bv_ft_bg,
+            sub.ols_ba_ft_bg,
+            sub.ols_bv_even_alpha,
+            sub.ols_ba_even_alpha,
+            sub.ols_bv_even_beta_gamma,
+            sub.ols_ba_even_beta_gamma,
+            sub.subj_r_pleasant_happy,
+            sub.subj_r_pleasant_tender,
+            sub.subj_r_pleasant_afraid,
+            sub.subj_r_pleasant_angry,
+            sub.subj_r_energetic_happy,
+            sub.subj_r_energetic_sad,
+            sub.subj_r_angry_afraid,
+            sub.subj_r_tense_afraid,
             sub.baseline_min_chol,
             sub.baseline_b_int,
             sub.baseline_i_lr,
@@ -1611,24 +2353,25 @@ fn main() {
     }
 
     println!(
-        "empirical-human-eeg-rust ({mode}): ds005620 N={} dI_LR={:+.4} (p={:.4}) dB_int={:+.4} (p={:.4}) dE_ext={:+.4} (p={:.4}) dM={:+.4} (p={:.4}) overlaps={}; ds002721 N={} trials={} dV_FAA={:+.4} (p={:.4}) dV_FTbg={:+.4} (p={:.4}) r_ph={:.3} overlaps={} wrote {}",
+        "empirical-human-eeg-rust ({mode}): ds005620 N={} dM_uni={:+.4} (p={:.4}) dM_emg={:+.4} (p={:.4}) dM_car={:+.4} (p={:.4}) dM_car_emg={:+.4} (p={:.4}) overlaps={}/{}; ds002721 N={} trials={} ols_bA_alpha={:+.4} (p={:.4}) ols_bV_FAA={:+.4} (p={:.4}) r_ph={:.3} overlaps={} wrote {}",
         p1.subject_count,
-        p1.paired_i_lr.mean_diff,
-        p1.paired_i_lr.p_perm_two_sided,
-        p1.paired_b_int.mean_diff,
-        p1.paired_b_int.p_perm_two_sided,
-        p1.paired_e_ext.mean_diff,
-        p1.paired_e_ext.p_perm_two_sided,
         p1.paired_margin_whole.mean_diff,
         p1.paired_margin_whole.p_perm_two_sided,
+        p1.paired_margin_emg_only.mean_diff,
+        p1.paired_margin_emg_only.p_perm_two_sided,
+        p1.paired_car_margin_whole.mean_diff,
+        p1.paired_car_margin_whole.p_perm_two_sided,
+        p1.paired_car_margin_emg_only.mean_diff,
+        p1.paired_car_margin_emg_only.p_perm_two_sided,
         p1.total_laminar_overlaps,
+        p1.total_laminar_overlaps_car,
         p2.subject_count,
         p2.total_trials,
-        p2.perm_delta_v_faa.mean_diff,
-        p2.perm_delta_v_faa.p_perm_two_sided,
-        p2.perm_delta_v_ft_bg.mean_diff,
-        p2.perm_delta_v_ft_bg.p_perm_two_sided,
-        p2.psychometric_r_pleasant_happy,
+        p2.ols_perm_ba_even_alpha.mean_diff,
+        p2.ols_perm_ba_even_alpha.p_perm_two_sided,
+        p2.ols_perm_bv_faa.mean_diff,
+        p2.ols_perm_bv_faa.p_perm_two_sided,
+        p2.r_pleasant_happy,
         p2.total_laminar_overlaps,
         target.display(),
     );
@@ -1637,6 +2380,22 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_bivariate_ols_exact_recovery_correlated_predictors() {
+        let x1 = [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+        let x2 = [2.0_f64, 1.5, 4.0, 3.0, 6.5, 5.0, 8.0, 7.5];
+        let (b0_true, b1_true, b2_true) = (1.75_f64, -0.42, 0.88);
+        let y: Vec<f64> = x1
+            .iter()
+            .zip(x2.iter())
+            .map(|(a, b)| b0_true + b1_true * a + b2_true * b)
+            .collect();
+        let (b0, b1, b2) = bivariate_ols(&x1, &x2, &y).unwrap();
+        assert!((b0 - b0_true).abs() < 1e-12);
+        assert!((b1 - b1_true).abs() < 1e-12);
+        assert!((b2 - b2_true).abs() < 1e-12);
+    }
 
     #[test]
     fn test_gaussian_ssa_and_petz_3x3() {

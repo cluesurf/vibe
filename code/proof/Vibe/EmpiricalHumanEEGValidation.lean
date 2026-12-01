@@ -68,9 +68,12 @@ empirical human EEG validation:
   4. **`Vibe.EmpiricalHumanEEGValidation.thm_ehe_sign_flip_permutation_p_value_validity`**:
      Exact finite combinatorics of the exhaustive `2^N`-enumeration two-sided sign-flip permutation
      test (`N = 10 ⇒ 2^10 = 1024` sign vectors, zero PRNG): exact bounds `1 / 2^N ≤ p_perm ≤ 1`,
-     exact symmetry under global sign inversion `x ↦ -x`, exact orbit invariance under arbitrary
-     sign realization `u ∈ {±1}^N`, exact Cauchy-Schwarz envelope `|T(s)|^2 ≤ N ∑ x_i^2`, and
-     strict finite-sample Type-I calibration `P_null(p_perm ≤ α) ≤ α` for every `α ≥ 0`.
+     exact tight two-sided floor `2 / 2^N ≤ p_perm` for `N ≥ 1` (because both `u` and `-u` tie
+     `|T(x, u)|`, giving `2 / 1024 = 1 / 512` minimum two-sided p-value over the `1 / 1024`
+     sign-space unit at `N = 10`), exact symmetry under global sign inversion `x ↦ -x`, exact orbit
+     invariance under arbitrary sign realization `u ∈ {±1}^N`, exact Cauchy-Schwarz envelope
+     `|T(s)|^2 ≤ N ∑ x_i^2`, and strict finite-sample Type-I calibration `P_null(p_perm ≤ α) ≤ α`
+     for every `α ≥ 0`.
   5. **`Vibe.EmpiricalHumanEEGValidation.thm_ehe_c_odd_frontal_asymmetry_parity`**:
      Exact left-right electrode swap involution `P_LR : (F3 ↔ F4, F7 ↔ F8, T3 ↔ T4)` proving
      `FAA(P_LR s) = -FAA(s)` and `FT_bg(P_LR s) = -FT_bg(s)` (`IsCOdd`), total log-power
@@ -299,14 +302,18 @@ noncomputable def eheCoupledEnvMI (rho : ℝ) : ℝ :=
   -(1 / 2 : ℝ) * Real.log (1 - rho ^ 2)
 
 /-- Headline Theorem 2 (Autonomous Boundary Margin & Peripheral Environment Channel Monotonicity):
-    1. **Block-Diagonal Independent Peripheral Noise (`Σ_{SE} = 0`):** For arbitrary block
-       dimensions `m, n` and SPD blocks `Σ_S`, `Σ_E` (`0 < det Σ_S`, `0 < det Σ_E`), zero
-       scalp-peripheral cross-covariance forces `det(fromBlocks Σ_S 0 0 Σ_E) = det Σ_S * det Σ_E`,
-       hence `E_ext(S : E) = 0` and exact margin preservation `M(S) = B_int(S)`.
-    2. **General Block Peripheral Coupling Degradation:** Whenever `0 < det Σ_S`, `0 < det Σ_E`,
-       `0 < det Σ_{SE} ≤ det Σ_S * det Σ_E`, we have `0 ≤ E_ext(S : E)` and `M(S) ≤ B_int(S)`;
-       strict coupling (`det Σ_{SE} < det Σ_S * det Σ_E`) forces `0 < E_ext(S : E)` and
-       `M(S) < B_int(S)`.
+    1. **Block-Diagonal Independent Peripheral Noise (`Σ_{SE} = 0`) & Block Schur-Complement
+       Fischer Bound:** For arbitrary block dimensions `m, n` and SPD blocks `Σ_S`, `Σ_E`
+       (`0 < det Σ_S`, `0 < det Σ_E`), zero scalp-peripheral cross-covariance forces
+       `det(fromBlocks Σ_S 0 0 Σ_E) = det Σ_S * det Σ_E`, hence `E_ext(S : E) = 0` and exact margin
+       preservation `M(S) = B_int(S)`. For any coupled block `B` whose Schur complement satisfies
+       `0 < det(Σ_E - Bᴴ Σ_S⁻¹ B) ≤ det Σ_E`, block factorization yields Fischer's inequality
+       `det(fromBlocks Σ_S B Bᴴ Σ_E) ≤ det Σ_S * det Σ_E`, `0 ≤ E_ext(S : E)`, and `M(S) ≤ B_int(S)`.
+    2. **Explicit `2 × 2` SPD Fischer Inequality & General Block Coupling Degradation:** For any
+       `2 × 2` real SPD covariance `eheCov2 a d b` (`0 < a`, `0 < d`, `0 < a d - b^2`),
+       `det(eheCov2 a d b) ≤ a * d` directly proves `0 ≤ E_ext` and strict margin degradation
+       `M(S) < B_int(S)` whenever `b ≠ 0`, matching the general scalar block bound whenever
+       `0 < det Σ_{SE} ≤ det Σ_S * det Σ_E`.
     3. **Strict Monotonicity in Peripheral Coupling Strength `ρ`:** For `0 ≤ B_int`, `0 < cap`,
        and `0 ≤ ρ_1 < ρ_2 < 1`, `E_ext(0) = 0`, `M(0) = B_int`, `0 ≤ E_ext(ρ_1) < E_ext(ρ_2)`,
        `M(ρ_2) < M(ρ_1)` (fuller peripheral coupling strictly degrades the autonomous margin),
@@ -320,14 +327,30 @@ theorem thm_ehe_autonomous_margin_env_channel_monotone :
       eheBlockExtMI S_mat.det E_mat.det
         (Matrix.fromBlocks S_mat (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) E_mat).det = 0 ∧
       eheMargin bInt (eheBlockExtMI S_mat.det E_mat.det
-        (Matrix.fromBlocks S_mat (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) E_mat).det) = bInt) ∧
-    (∀ detS detE detSE bInt : ℝ,
-      0 ≤ bInt → 0 < detS → 0 < detE → 0 < detSE → detSE ≤ detS * detE →
-      0 ≤ eheBlockExtMI detS detE detSE ∧
-      eheMargin bInt (eheBlockExtMI detS detE detSE) ≤ bInt ∧
-      (detSE < detS * detE →
-        0 < eheBlockExtMI detS detE detSE ∧
-        eheMargin bInt (eheBlockExtMI detS detE detSE) < bInt)) ∧
+        (Matrix.fromBlocks S_mat (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) E_mat).det) = bInt ∧
+      (∀ (B : Matrix m n ℝ), S_mat.PosDef →
+        0 < (E_mat - Bᴴ * S_mat⁻¹ * B).det →
+        (E_mat - Bᴴ * S_mat⁻¹ * B).det ≤ E_mat.det →
+        (Matrix.fromBlocks S_mat B Bᴴ E_mat).det =
+          S_mat.det * (E_mat - Bᴴ * S_mat⁻¹ * B).det ∧
+        (Matrix.fromBlocks S_mat B Bᴴ E_mat).det ≤ S_mat.det * E_mat.det ∧
+        0 ≤ eheBlockExtMI S_mat.det E_mat.det (Matrix.fromBlocks S_mat B Bᴴ E_mat).det ∧
+        eheMargin bInt
+          (eheBlockExtMI S_mat.det E_mat.det (Matrix.fromBlocks S_mat B Bᴴ E_mat).det) ≤ bInt)) ∧
+    ((∀ a d b bInt : ℝ, 0 < a → 0 < d → 0 < a * d - b ^ 2 →
+        (eheCov2 a d b).PosDef ∧
+        (eheCov2 a d b).det ≤ a * d ∧
+        0 ≤ eheBlockExtMI a d (eheCov2 a d b).det ∧
+        (b ≠ 0 →
+          0 < eheBlockExtMI a d (eheCov2 a d b).det ∧
+          eheMargin bInt (eheBlockExtMI a d (eheCov2 a d b).det) < bInt)) ∧
+     (∀ detS detE detSE bInt : ℝ,
+        0 ≤ bInt → 0 < detS → 0 < detE → 0 < detSE → detSE ≤ detS * detE →
+        0 ≤ eheBlockExtMI detS detE detSE ∧
+        eheMargin bInt (eheBlockExtMI detS detE detSE) ≤ bInt ∧
+        (detSE < detS * detE →
+          0 < eheBlockExtMI detS detE detSE ∧
+          eheMargin bInt (eheBlockExtMI detS detE detSE) < bInt))) ∧
     (∀ bInt cap : ℝ, 0 ≤ bInt → 0 < cap →
       eheCoupledEnvMI 0 = 0 ∧
       eheMargin bInt (eheCoupledEnvMI 0) = bInt ∧
@@ -351,21 +374,60 @@ theorem thm_ehe_autonomous_margin_env_channel_monotone :
           (Matrix.fromBlocks S_mat (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) E_mat).det = 0 := by
       unfold eheBlockExtMI
       rw [hDet, div_self (ne_of_gt hProdPos), Real.log_one, mul_zero]
-    refine ⟨hDet, hExt0, ?_⟩
-    unfold eheMargin
-    rw [hExt0]
-    ring
-  · intro detS detE detSE bInt _hb _hS _hE hSE hLe
-    have hRatioGe1 : 1 ≤ (detS * detE) / detSE := (le_div_iff₀ hSE).mpr (by linarith)
-    have hExt0 : 0 ≤ eheBlockExtMI detS detE detSE := by
+    refine ⟨hDet, hExt0, by unfold eheMargin; rw [hExt0]; ring, ?_⟩
+    intro B hSPos hSchurPos hSchurLe
+    let _ : Invertible S_mat := hSPos.isUnit.invertible
+    have hBlockDet :
+        (Matrix.fromBlocks S_mat B Bᴴ E_mat).det = S_mat.det * (E_mat - Bᴴ * S_mat⁻¹ * B).det := by
+      rw [Matrix.det_fromBlocks₁₁, Matrix.invOf_eq_nonsing_inv]
+    have hBlockPos : 0 < (Matrix.fromBlocks S_mat B Bᴴ E_mat).det := by
+      rw [hBlockDet]
+      exact mul_pos hS hSchurPos
+    have hFischer : (Matrix.fromBlocks S_mat B Bᴴ E_mat).det ≤ S_mat.det * E_mat.det := by
+      rw [hBlockDet]
+      exact mul_le_mul_of_nonneg_left hSchurLe (le_of_lt hS)
+    have hRatioGe1 :
+        1 ≤ (S_mat.det * E_mat.det) / (Matrix.fromBlocks S_mat B Bᴴ E_mat).det :=
+      (le_div_iff₀ hBlockPos).mpr (by linarith)
+    have hExtNonneg :
+        0 ≤ eheBlockExtMI S_mat.det E_mat.det (Matrix.fromBlocks S_mat B Bᴴ E_mat).det := by
       unfold eheBlockExtMI
       linarith [Real.log_nonneg hRatioGe1]
-    refine ⟨hExt0, by unfold eheMargin; linarith, fun hLt => ?_⟩
-    have hRatioGt1 : 1 < (detS * detE) / detSE := (lt_div_iff₀ hSE).mpr (by linarith)
-    have hExtPos : 0 < eheBlockExtMI detS detE detSE := by
-      unfold eheBlockExtMI
-      linarith [Real.log_pos hRatioGt1]
-    exact ⟨hExtPos, by unfold eheMargin; linarith⟩
+    exact ⟨hBlockDet, hFischer, hExtNonneg, by unfold eheMargin; linarith⟩
+  · constructor
+    · intro a d b bInt ha _hd hdet
+      have hPD : (eheCov2 a d b).PosDef := by
+        refine Vibe.Base.MathlibBridges.posDef_fin2_real_sylvester (eheCov2 a d b) ?_ ?_ ?_
+        · simp [eheCov2]
+        · simp [eheCov2]; exact ha
+        · simp [eheCov2]; nlinarith
+      have hDetEq : (eheCov2 a d b).det = a * d - b ^ 2 := ehe_cov2_det a d b
+      have hDetPos : 0 < (eheCov2 a d b).det := by rw [hDetEq]; exact hdet
+      have hFischer2 : (eheCov2 a d b).det ≤ a * d := by rw [hDetEq]; nlinarith [sq_nonneg b]
+      have hRatioGe1 : 1 ≤ (a * d) / (eheCov2 a d b).det := (le_div_iff₀ hDetPos).mpr (by linarith)
+      have hExt0 : 0 ≤ eheBlockExtMI a d (eheCov2 a d b).det := by
+        unfold eheBlockExtMI
+        linarith [Real.log_nonneg hRatioGe1]
+      refine ⟨hPD, hFischer2, hExt0, fun hbNe => ?_⟩
+      have hbSqPos : 0 < b ^ 2 := sq_pos_of_ne_zero hbNe
+      have hRatioGt1 : 1 < (a * d) / (eheCov2 a d b).det := by
+        rw [lt_div_iff₀ hDetPos, hDetEq]
+        linarith
+      have hExtPos : 0 < eheBlockExtMI a d (eheCov2 a d b).det := by
+        unfold eheBlockExtMI
+        linarith [Real.log_pos hRatioGt1]
+      exact ⟨hExtPos, by unfold eheMargin; linarith⟩
+    · intro detS detE detSE bInt _hb _hS _hE hSE hLe
+      have hRatioGe1 : 1 ≤ (detS * detE) / detSE := (le_div_iff₀ hSE).mpr (by linarith)
+      have hExt0 : 0 ≤ eheBlockExtMI detS detE detSE := by
+        unfold eheBlockExtMI
+        linarith [Real.log_nonneg hRatioGe1]
+      refine ⟨hExt0, by unfold eheMargin; linarith, fun hLt => ?_⟩
+      have hRatioGt1 : 1 < (detS * detE) / detSE := (lt_div_iff₀ hSE).mpr (by linarith)
+      have hExtPos : 0 < eheBlockExtMI detS detE detSE := by
+        unfold eheBlockExtMI
+        linarith [Real.log_pos hRatioGt1]
+      exact ⟨hExtPos, by unfold eheMargin; linarith⟩
   · intro bInt cap _hb hCap
     have h0 : eheCoupledEnvMI 0 = 0 := by
       unfold eheCoupledEnvMI
@@ -596,18 +658,45 @@ private theorem ehe_signStat_mulSign {N : ℕ} (x : Fin N → ℝ) (u s : Fin N 
   rw [ehe_signVal_mul]
   ring
 
-private theorem ehe_signStat_allPos_mul {N : ℕ} (x : Fin N → ℝ) (u : Fin N → Bool) :
-    eheSignStat (fun i => eheSignVal (u i) * x i) (eheAllPos N) = eheSignStat x u := by
-  unfold eheSignStat eheAllPos
+/-- Global sign-negation involution `(-u)_i = !u_i`. -/
+def eheNegSign {N : ℕ} (u : Fin N → Bool) : Fin N → Bool :=
+  fun i => !(u i)
+
+private theorem ehe_signVal_not (b : Bool) : eheSignVal (!b) = -eheSignVal b := by
+  cases b
+  · change (1 : ℝ) = -(-1); norm_num
+  · change (-1 : ℝ) = -(1); norm_num
+
+private theorem ehe_signStat_negSign {N : ℕ} (x : Fin N → ℝ) (u : Fin N → Bool) :
+    eheSignStat x (eheNegSign u) = -eheSignStat x u := by
+  unfold eheSignStat eheNegSign
+  rw [← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
-  change eheSignVal true * (eheSignVal (u i) * x i) = eheSignVal (u i) * x i
-  rw [show eheSignVal true = 1 from rfl, one_mul]
+  rw [ehe_signVal_not]
+  ring
+
+private theorem ehe_negSign_ne {N : ℕ} (hN : 0 < N) (u : Fin N → Bool) :
+    eheNegSign u ≠ u := by
+  intro hEq
+  have h0 : (!(u ⟨0, hN⟩)) = u ⟨0, hN⟩ := congrFun hEq ⟨0, hN⟩
+  cases h : u ⟨0, hN⟩
+  · rw [h] at h0; exact Bool.noConfusion h0
+  · rw [h] at h0; exact Bool.noConfusion h0
+
+private theorem ehe_mulSign_allPos {N : ℕ} (u : Fin N → Bool) :
+    eheMulSign u (eheAllPos N) = u := by
+  funext i
+  unfold eheMulSign eheAllPos
+  cases u i <;> rfl
 
 /-- Headline Theorem 4 (Exact Finite-Sample Exhaustive Sign-Flip Permutation P-Value Validity):
     For EVERY sample size `N : ℕ` (with zero PRNG, exhaustive over all `2^N` sign flips):
     1. **Exact Cardinality & Bounds:** `Fintype.card (Fin N → Bool) = 2^N`,
-       `1 / 2^N ≤ ehePermPValAt x u ≤ 1` for every `x` and `u`, and for `N = 10`,
-       `Fintype.card (Fin 10 → Bool) = 1024` with minimum discrete step `1 / 1024`.
+       `1 / 2^N ≤ ehePermPValAt x u ≤ 1` for every `x` and `u`, AND the exact tight two-sided
+       floor `2 / 2^N ≤ ehePermPValAt x u` whenever `0 < N` (since both `u` and `-u = eheNegSign u`
+       are distinct sign vectors achieving `|T(x, s)| = |T(x, u)|`); at `N = 10`,
+       `Fintype.card (Fin 10 → Bool) = 1024`, so the underlying sign-space unit is `1 / 1024`
+       while the exact minimum achievable two-sided p-value is `2 / 1024 = 1 / 512`.
     2. **Exact Global Sign-Flip Symmetry (`x ↦ -x`):**
        `ehePermPVal (fun i => -x i) = ehePermPVal x`.
     3. **Exact Sign-Orbit Equivariance:** For any realized null sign vector `u ∈ {±1}^N`,
@@ -621,6 +710,7 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
     (∀ (N : ℕ) (x : Fin N → ℝ) (u : Fin N → Bool),
       Fintype.card (Fin N → Bool) = 2 ^ N ∧
       1 / ((2 : ℝ) ^ N) ≤ ehePermPValAt x u ∧
+      (0 < N → 2 / ((2 : ℝ) ^ N) ≤ ehePermPValAt x u) ∧
       ehePermPValAt x u ≤ 1) ∧
     (∀ (N : ℕ) (x : Fin N → ℝ),
       ehePermPVal (fun i => -x i) = ehePermPVal x) ∧
@@ -631,7 +721,9 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
         ((2 : ℝ) ^ N) ≤ α) ∧
     (∀ (N : ℕ) (x : Fin N → ℝ) (s : Fin N → Bool),
       eheSignStat x s ^ 2 ≤ (N : ℝ) * ∑ i : Fin N, x i ^ 2) ∧
-    (Fintype.card (Fin 10 → Bool) = 1024 ∧ (1 : ℝ) / ((2 : ℝ) ^ 10) = 1 / 1024) := by
+    (Fintype.card (Fin 10 → Bool) = 1024 ∧
+      (1 : ℝ) / ((2 : ℝ) ^ 10) = 1 / 1024 ∧
+      (2 : ℝ) / ((2 : ℝ) ^ 10) = 1 / 512) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro N x u
     have hCard := ehe_card_sign_space N
@@ -650,9 +742,36 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
     have hLe : (eheExceedCountAt x u : ℝ) ≤ (2 : ℝ) ^ N := by
       have hC : (eheExceedCountAt x u : ℝ) ≤ ((2 ^ N : ℕ) : ℝ) := by exact_mod_cast hLeNat
       rwa [ehe_nat_cast_pow2] at hC
-    refine ⟨hCard, ?_, ?_⟩
+    refine ⟨hCard, ?_, ?_, ?_⟩
     · unfold ehePermPValAt
       exact div_le_div_of_nonneg_right hGe1 (le_of_lt hDenPos)
+    · intro hN
+      have hMemNeg :
+          eheNegSign u ∈
+            Finset.univ.filter (fun s : Fin N → Bool => |eheSignStat x u| ≤ |eheSignStat x s|) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+          rw [ehe_signStat_negSign, abs_neg]⟩
+      have hPairSub :
+          ({u, eheNegSign u} : Finset (Fin N → Bool)) ⊆
+            Finset.univ.filter (fun s : Fin N → Bool => |eheSignStat x u| ≤ |eheSignStat x s|) := by
+        intro s hs
+        rcases Finset.mem_insert.mp hs with rfl | hs2
+        · exact hMem
+        · rw [Finset.mem_singleton.mp hs2]
+          exact hMemNeg
+      have hNotMem : u ∉ ({eheNegSign u} : Finset (Fin N → Bool)) := by
+        intro hIn
+        exact ehe_negSign_ne hN u (Finset.mem_singleton.mp hIn).symm
+      have hCardPair : ({u, eheNegSign u} : Finset (Fin N → Bool)).card = 2 := by
+        rw [Finset.card_insert_of_notMem hNotMem, Finset.card_singleton]
+      have hGe2Nat : 2 ≤ eheExceedCountAt x u := by
+        unfold eheExceedCountAt
+        calc 2 = ({u, eheNegSign u} : Finset (Fin N → Bool)).card := hCardPair.symm
+          _ ≤ (Finset.univ.filter (fun s : Fin N → Bool => |eheSignStat x u| ≤ |eheSignStat x s|)).card :=
+              Finset.card_le_card hPairSub
+      have hGe2 : (2 : ℝ) ≤ (eheExceedCountAt x u : ℝ) := by exact_mod_cast hGe2Nat
+      unfold ehePermPValAt
+      exact div_le_div_of_nonneg_right hGe2 (le_of_lt hDenPos)
     · unfold ehePermPValAt
       exact (div_le_one hDenPos).mpr hLe
   · intro N x
@@ -665,7 +784,6 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
             |eheSignStat x (eheAllPos N)| ≤ |eheSignStat x s|) := by
       ext s
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, ehe_signStat_neg, abs_neg]
-      exact Iff.rfl
     rw [hSetEq]
   · intro N x u
     unfold ehePermPVal ehePermPValAt eheExceedCountAt
@@ -678,16 +796,16 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
             |eheSignStat x u| ≤ |eheSignStat x s|)).card := by
       refine Finset.card_bij (fun s _ => eheMulSign u s) ?_ ?_ ?_
       · intro s hs
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ehe_signStat_allPos_mul,
-          ehe_signStat_mulSign] at hs ⊢
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ehe_signStat_mulSign,
+          ehe_mulSign_allPos] at hs ⊢
         exact hs
       · intro s1 _ s2 _ hEq
         have h := congrArg (eheMulSign u) hEq
         rwa [ehe_mulSign_invol, ehe_mulSign_invol] at h
       · intro t ht
         refine ⟨eheMulSign u t, ?_, ehe_mulSign_invol u t⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ehe_signStat_allPos_mul,
-          ehe_signStat_mulSign, ehe_mulSign_invol] at ht ⊢
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, ehe_signStat_mulSign,
+          ehe_mulSign_allPos, ehe_mulSign_invol] at ht ⊢
         exact ht
     rw [hCardEq]
   · intro N x α hα
@@ -727,7 +845,7 @@ theorem thm_ehe_sign_flip_permutation_p_value_validity :
       rw [← sq_abs (eheSignStat x s)]
       nlinarith [abs_nonneg (eheSignStat x s)]
     exact le_trans hSqLe (Vibe.Base.Spectral.cauchy_schwarz_fin_sq x)
-  · refine ⟨?_, by norm_num⟩
+  · refine ⟨?_, by norm_num, by norm_num⟩
     rw [ehe_card_sign_space 10]
     norm_num
 

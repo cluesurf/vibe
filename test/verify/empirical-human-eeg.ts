@@ -9,7 +9,6 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 
 const START_MS = performance.now()
@@ -107,11 +106,17 @@ interface Ds5620ConditionRaw {
   readonly decimated_sr_hz: number
   readonly epoch_sec: number
   readonly samples_decimated: number
+  readonly channel_resolution_uv: number
+  readonly car_scalp_channel_count: number
   readonly ridge_applied: number
   readonly min_cholesky_diag: number
+  readonly ridge_applied_car: number
+  readonly min_cholesky_diag_car: number
   readonly bandpower_scalp_mean_uv2: Ds5620Bandpower
   readonly var_uv2: readonly number[]
+  readonly var_uv2_car: readonly number[]
   readonly corr_15x15: readonly (readonly number[])[]
+  readonly corr_15x15_car_ut: readonly number[]
 }
 
 interface Ds5620SubjectRaw {
@@ -174,6 +179,7 @@ interface Ds2721SubjectRaw {
     readonly nH: number
     readonly nL: number
   }
+  readonly valid_2x2: boolean
   readonly trial_count: number
   readonly trials: readonly (readonly number[])[]
 }
@@ -186,6 +192,8 @@ interface Ds2721Dataset {
   readonly s3_base_url: string
   readonly dataset_description_sha256: string
   readonly participants_tsv_sha256: string
+  readonly trial0_cross_check_matches: number
+  readonly trial0_cross_check_total: number
   readonly channels: readonly string[]
   readonly hemisphere_left: readonly number[]
   readonly hemisphere_right: readonly number[]
@@ -217,8 +225,15 @@ interface Ds5620CondArtifact {
   readonly b_int_scalp_12_nats: number
   readonly bipartitions_evaluated: number
   readonly e_ext_periph_3_nats: number
+  readonly e_ext_veog_only_nats: number
+  readonly e_ext_heog_only_nats: number
+  readonly e_ext_emg_only_nats: number
+  readonly e_ext_eog_pair_nats: number
+  readonly eog_fraction_of_e_ext: number
   readonly margin_whole_nats: number
   readonly graded_unity_whole: number
+  readonly margin_emg_only_nats: number
+  readonly graded_unity_emg_only: number
   readonly i_lr_nats: number
   readonly min_ssa_cmi_nats: number
   readonly max_ssa_cmi_nats: number
@@ -227,6 +242,22 @@ interface Ds5620CondArtifact {
   readonly petz_fidelity_lb_max_cmi: number
   readonly autonomous_count_scalp12: number | null
   readonly laminar_overlaps_scalp12: number | null
+  readonly car_min_chol_diag: number
+  readonly car_b_int_scalp_12_nats: number
+  readonly car_e_ext_periph_3_nats: number
+  readonly car_e_ext_veog_only_nats: number
+  readonly car_e_ext_heog_only_nats: number
+  readonly car_e_ext_emg_only_nats: number
+  readonly car_e_ext_eog_pair_nats: number
+  readonly car_eog_fraction_of_e_ext: number
+  readonly car_margin_whole_nats: number
+  readonly car_graded_unity_whole: number
+  readonly car_margin_emg_only_nats: number
+  readonly car_graded_unity_emg_only: number
+  readonly car_i_lr_nats: number
+  readonly car_min_ssa_cmi_nats: number
+  readonly car_max_ssa_cmi_nats: number
+  readonly car_laminar_overlaps_scalp12: number | null
   readonly delta_power_uv2: number
   readonly alpha_power_uv2: number
   readonly delta_to_alpha_ratio: number
@@ -236,17 +267,34 @@ interface Ds5620CondArtifact {
 interface Ds2721SubjectArtifact {
   readonly subject_id: string
   readonly trial_count: number
+  readonly valid_2x2: boolean
   readonly cell_counts: readonly number[]
-  readonly delta_v_faa: number
-  readonly delta_a_faa: number
-  readonly interaction_faa: number
-  readonly delta_v_ft_bg: number
-  readonly delta_a_ft_bg: number
-  readonly interaction_ft_bg: number
-  readonly delta_v_even_alpha: number
-  readonly delta_a_even_alpha: number
-  readonly delta_v_even_ft_bg: number
-  readonly delta_a_even_ft_bg: number
+  readonly delta_v_faa: number | null
+  readonly delta_a_faa: number | null
+  readonly interaction_faa: number | null
+  readonly delta_v_ft_bg: number | null
+  readonly delta_a_ft_bg: number | null
+  readonly interaction_ft_bg: number | null
+  readonly delta_v_even_alpha: number | null
+  readonly delta_a_even_alpha: number | null
+  readonly delta_v_even_beta_gamma: number | null
+  readonly delta_a_even_beta_gamma: number | null
+  readonly ols_bv_faa: number
+  readonly ols_ba_faa: number
+  readonly ols_bv_ft_bg: number
+  readonly ols_ba_ft_bg: number
+  readonly ols_bv_even_alpha: number
+  readonly ols_ba_even_alpha: number
+  readonly ols_bv_even_beta_gamma: number
+  readonly ols_ba_even_beta_gamma: number
+  readonly r_pleasant_happy: number
+  readonly r_pleasant_tender: number
+  readonly r_pleasant_afraid: number
+  readonly r_pleasant_angry: number
+  readonly r_energetic_happy: number
+  readonly r_energetic_sad: number
+  readonly r_angry_afraid: number
+  readonly r_tense_afraid: number
   readonly baseline_min_chol: number
   readonly baseline_b_int: number
   readonly baseline_i_lr: number
@@ -275,14 +323,40 @@ interface RustArtifact {
     readonly license: string
     readonly subject_count: number
     readonly global_min_ssa_cmi_nats: number
+    readonly global_min_ssa_cmi_car_nats: number
     readonly total_laminar_overlaps: number
+    readonly total_laminar_overlaps_car: number
+    readonly peripheral_confound_audit: {
+      readonly awake_positive_unity_unipolar_all3: number
+      readonly awake_positive_unity_unipolar_emg_only: number
+      readonly awake_positive_unity_car_all3: number
+      readonly awake_positive_unity_car_emg_only: number
+      readonly mean_eog_fraction_unipolar_awake: number
+      readonly mean_eog_fraction_unipolar_propofol: number
+      readonly mean_eog_fraction_car_awake: number
+      readonly mean_eog_fraction_car_propofol: number
+      readonly disclosure: string
+    }
     readonly paired_propofol_minus_awake: {
       readonly i_lr_nats: PairedPermStats
       readonly b_int_scalp_12_nats: PairedPermStats
       readonly e_ext_periph_3_nats: PairedPermStats
+      readonly e_ext_veog_only_nats: PairedPermStats
+      readonly e_ext_heog_only_nats: PairedPermStats
+      readonly e_ext_emg_only_nats: PairedPermStats
       readonly margin_whole_nats: PairedPermStats
+      readonly margin_emg_only_nats: PairedPermStats
       readonly max_ssa_cmi_nats: PairedPermStats
       readonly mean_ssa_cmi_nats: PairedPermStats
+      readonly car_i_lr_nats: PairedPermStats
+      readonly car_b_int_scalp_12_nats: PairedPermStats
+      readonly car_e_ext_periph_3_nats: PairedPermStats
+      readonly car_e_ext_veog_only_nats: PairedPermStats
+      readonly car_e_ext_heog_only_nats: PairedPermStats
+      readonly car_e_ext_emg_only_nats: PairedPermStats
+      readonly car_margin_whole_nats: PairedPermStats
+      readonly car_margin_emg_only_nats: PairedPermStats
+      readonly car_max_ssa_cmi_nats: PairedPermStats
       readonly delta_to_alpha_ratio: PairedPermStats
       readonly log_delta_to_alpha: PairedPermStats
       readonly alpha_power_uv2: PairedPermStats
@@ -308,22 +382,56 @@ interface RustArtifact {
     readonly doi: string
     readonly license: string
     readonly subject_count: number
+    readonly valid_2x2_subject_count: number
+    readonly excluded_empty_cell_subjects: readonly string[]
     readonly total_trials: number
-    readonly psychometric_r_pleasant_happy: number
-    readonly psychometric_r_pleasant_angry: number
+    readonly trial0_cross_check_matches: number
+    readonly trial0_cross_check_total: number
+    readonly psychometric_validation: {
+      readonly r_pleasant_happy: number
+      readonly r_pleasant_tender: number
+      readonly r_pleasant_afraid: number
+      readonly r_pleasant_angry: number
+      readonly r_energetic_happy: number
+      readonly r_energetic_sad: number
+      readonly r_angry_afraid: number
+      readonly r_tense_afraid: number
+      readonly subjects_r_pleasant_happy_pos: number
+      readonly subjects_r_pleasant_tender_pos: number
+      readonly subjects_r_pleasant_afraid_neg: number
+      readonly subjects_r_pleasant_angry_neg: number
+      readonly subjects_r_energetic_happy_pos: number
+      readonly subjects_r_energetic_sad_neg: number
+      readonly subjects_r_angry_afraid_pos: number
+      readonly subjects_r_tense_afraid_pos: number
+    }
     readonly max_lr_swap_parity_err_faa: number
     readonly max_lr_swap_parity_err_ft_bg: number
     readonly max_lr_swap_even_err_alpha: number
     readonly max_lr_swap_even_err_ft_bg: number
     readonly global_min_ssa_cmi_nats: number
     readonly total_laminar_overlaps: number
-    readonly group_permutation_tests: {
+    readonly continuous_ols_group_permutation_tests: {
+      readonly ols_bv_faa: PairedPermStats
+      readonly ols_ba_faa: PairedPermStats
+      readonly ols_bv_ft_bg: PairedPermStats
+      readonly ols_ba_ft_bg: PairedPermStats
+      readonly ols_bv_even_alpha: PairedPermStats
+      readonly ols_ba_even_alpha: PairedPermStats
+      readonly ols_bv_even_beta_gamma: PairedPermStats
+      readonly ols_ba_even_beta_gamma: PairedPermStats
+    }
+    readonly group_permutation_tests_2x2_valid: {
       readonly delta_v_faa: PairedPermStats
       readonly delta_a_faa: PairedPermStats
       readonly delta_v_ft_bg: PairedPermStats
       readonly delta_a_ft_bg: PairedPermStats
       readonly delta_v_even_alpha: PairedPermStats
       readonly delta_a_even_alpha: PairedPermStats
+      readonly delta_v_even_beta_gamma: PairedPermStats
+      readonly delta_a_even_beta_gamma: PairedPermStats
+    }
+    readonly group_permutation_tests_cov_10subj: {
       readonly music_minus_baseline_b_int: PairedPermStats
       readonly music_minus_baseline_i_lr: PairedPermStats
       readonly music_minus_baseline_max_cmi: PairedPermStats
@@ -424,41 +532,39 @@ function choleskyLogDetSubset(
   return { logDet, minDiag }
 }
 
+const MAT_FLAT_SCRATCH = new Float64Array(256)
 const IDX_A_SCRATCH = new Int32Array(16)
 const IDX_B_SCRATCH = new Int32Array(16)
 
-function choleskyLogDetBuf(
-  mat: readonly (readonly number[])[],
+function choleskyLogDetFlat(
+  flat: Float64Array,
+  stride: number,
   idxs: Int32Array,
   k: number,
 ): number {
   if (k === 0) return 0
   if (k === 1) {
     const idx = idxs[0] ?? 0
-    const v = mat[idx]?.[idx] ?? NaN
-    assert(Number.isFinite(v) && v > 0, `non-positive diagonal variance ${v}`)
-    return Math.log(v)
+    return Math.log(flat[idx * stride + idx] ?? NaN)
   }
   const L = CHOL_SCRATCH
   let logDet = 0
   for (let i = 0; i < k; i++) {
-    const rowI = mat[idxs[i] ?? 0]
-    assert(rowI !== undefined, 'invalid matrix row index')
+    const rowOff = (idxs[i] ?? 0) * stride
     const iOff = i * k
     for (let j = 0; j <= i; j++) {
       const jOff = j * k
-      let sum = rowI[idxs[j] ?? 0] ?? NaN
+      let sum = flat[rowOff + (idxs[j] ?? 0)] ?? NaN
       for (let m = 0; m < j; m++) {
         sum -= (L[iOff + m] ?? 0) * (L[jOff + m] ?? 0)
       }
       if (i === j) {
-        assert(Number.isFinite(sum) && sum > 0, `non-SPD pivot ${sum} at subset index ${i}`)
+        if (!(sum > 0)) return NaN
         const d = Math.sqrt(sum)
         L[iOff + j] = d
         logDet += 2 * Math.log(d)
       } else {
-        const denom = L[jOff + j] ?? NaN
-        L[iOff + j] = sum / denom
+        L[iOff + j] = sum / (L[jOff + j] ?? NaN)
       }
     }
   }
@@ -496,10 +602,21 @@ function exactBIntFast(
   subset: readonly number[],
 ): { readonly bInt: number; readonly cuts: number } {
   const k = subset.length
-  assert(k >= 2 && k <= 16, `exactBIntFast expects 2..16 channels, got ${k}`)
+  const stride = mat.length
+  assert(k >= 2 && k <= 16 && stride <= 16, `exactBIntFast expects 2..16 channels, got ${k}`)
+  for (let i = 0; i < stride; i++) {
+    const row = mat[i]
+    assert(row !== undefined, 'invalid matrix row')
+    const off = i * stride
+    for (let j = 0; j < stride; j++) {
+      MAT_FLAT_SCRATCH[off + j] = row[j] ?? NaN
+    }
+  }
   const fullMask = (1 << k) - 1
   const halfCuts = 1 << (k - 1)
-  const ldFull = choleskyLogDetSubset(mat, subset).logDet
+  for (let i = 0; i < k; i++) IDX_A_SCRATCH[i] = subset[i] ?? 0
+  const ldFull = choleskyLogDetFlat(MAT_FLAT_SCRATCH, stride, IDX_A_SCRATCH, k)
+  assert(Number.isFinite(ldFull), 'non-SPD full subset in exactBIntFast')
   let minMi = Infinity
   let cuts = 0
   for (let mask = 1; mask < halfCuts; mask++) {
@@ -514,8 +631,8 @@ function exactBIntFast(
       }
     }
     if ((fullMask ^ mask) === 0) continue
-    const ldA = choleskyLogDetBuf(mat, IDX_A_SCRATCH, nA)
-    const ldB = choleskyLogDetBuf(mat, IDX_B_SCRATCH, nB)
+    const ldA = choleskyLogDetFlat(MAT_FLAT_SCRATCH, stride, IDX_A_SCRATCH, nA)
+    const ldB = choleskyLogDetFlat(MAT_FLAT_SCRATCH, stride, IDX_B_SCRATCH, nB)
     const mi = 0.5 * (ldA + ldB - ldFull)
     if (mi < minMi) minMi = mi
     cuts++
@@ -622,6 +739,63 @@ function meanOf(xs: readonly number[]): number {
   return s / xs.length
 }
 
+function unpackCorrUpperTri(ut: readonly number[], dim: number): number[][] {
+  const expected = (dim * (dim - 1)) / 2
+  assert(ut.length === expected, `expected ${expected} upper-tri entries for ${dim}x${dim}, got ${ut.length}`)
+  const mat: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+  let idx = 0
+  for (let i = 0; i < dim; i++) {
+    mat[i]![i] = 1.0
+    for (let j = i + 1; j < dim; j++) {
+      const v = ut[idx++] ?? NaN
+      assert(Number.isFinite(v), `non-finite upper-tri entry at (${i},${j})`)
+      mat[i]![j] = v
+      mat[j]![i] = v
+    }
+  }
+  return mat
+}
+
+function bivariateOls(
+  x1: readonly number[],
+  x2: readonly number[],
+  y: readonly number[],
+): { readonly b0: number; readonly b1: number; readonly b2: number } {
+  const n = y.length
+  assert(x1.length === n && x2.length === n && n >= 3, 'invalid bivariateOls lengths')
+  const m1 = meanOf(x1)
+  const m2 = meanOf(x2)
+  const my = meanOf(y)
+  let s11 = 0
+  let s22 = 0
+  let s12 = 0
+  let s1y = 0
+  let s2y = 0
+  for (let i = 0; i < n; i++) {
+    const d1 = (x1[i] ?? 0) - m1
+    const d2 = (x2[i] ?? 0) - m2
+    const dy = (y[i] ?? 0) - my
+    s11 += d1 * d1
+    s22 += d2 * d2
+    s12 += d1 * d2
+    s1y += d1 * dy
+    s2y += d2 * dy
+  }
+  const det = s11 * s22 - s12 * s12
+  assert(Number.isFinite(det) && det > 1e-12, `collinear bivariateOls predictors: det=${det}`)
+  const b1 = (s22 * s1y - s12 * s2y) / det
+  const b2 = (-s12 * s1y + s11 * s2y) / det
+  const b0 = my - b1 * m1 - b2 * m2
+  return { b0, b1, b2 }
+}
+
+function medianOf(xs: readonly number[]): number {
+  assert(xs.length > 0, 'empty array in medianOf')
+  const sorted = [...xs].sort((a, b) => a - b)
+  const n = sorted.length
+  return 0.5 * ((sorted[Math.floor((n - 1) / 2)] ?? 0) + (sorted[Math.floor(n / 2)] ?? 0))
+}
+
 function assertPermMatches(
   ts: ReturnType<typeof exactSignFlipPerm>,
   rust: PairedPermStats,
@@ -677,8 +851,13 @@ function gate1ProvenanceAndSpd(): {
 
   let matricesVerified = 0
   let globalMinChol = Infinity
+  const awakeAlphas: number[] = []
+  const propAlphas: number[] = []
+  const allChannelVars: number[] = []
 
   for (const subj of ds5620.subjects) {
+    awakeAlphas.push(subj.awake_ec.bandpower_scalp_mean_uv2.alpha_8_13hz)
+    propAlphas.push(subj.propofol_sedation.bandpower_scalp_mean_uv2.alpha_8_13hz)
     for (const cond of [subj.awake_ec, subj.propofol_sedation]) {
       assert(cond.s3_vhdr_url.startsWith('https://s3.amazonaws.com/openneuro.org/ds005620/'), `${subj.subject_id} vhdr URL`)
       assert(cond.s3_eeg_url.startsWith('https://s3.amazonaws.com/openneuro.org/ds005620/'), `${subj.subject_id} eeg URL`)
@@ -686,16 +865,48 @@ function gate1ProvenanceAndSpd(): {
       assert(sha64.test(cond.vhdr_sha256), `${subj.subject_id} vhdr_sha256 invalid`)
       assert(sha64.test(cond.eeg_slice_sha256), `${subj.subject_id} eeg_slice_sha256 invalid`)
       assert(cond.raw_bytes === 26_000_000 && cond.samples_decimated === 5000, `${subj.subject_id} sample count mismatch`)
+      assertClose(cond.channel_resolution_uv, 0.1, 1e-12, `${subj.subject_id} BrainVision resolution_uv`)
+      assert(cond.car_scalp_channel_count >= 32, `${subj.subject_id} expected >=32 scalp channels for CAR`)
       assert(cond.var_uv2.length === 15 && cond.var_uv2.every((v) => Number.isFinite(v) && v > 0), `${subj.subject_id} non-positive var_uv2`)
-      const spd = checkMatrixSpd(cond.corr_15x15, 15, `${subj.subject_id}/${cond.condition}`)
+      assert(cond.var_uv2_car.length === 15 && cond.var_uv2_car.every((v) => Number.isFinite(v) && v > 0), `${subj.subject_id} non-positive var_uv2_car`)
+      for (let c = 0; c < 12; c++) {
+        allChannelVars.push(cond.var_uv2[c] ?? NaN)
+      }
+      const spd = checkMatrixSpd(cond.corr_15x15, 15, `${subj.subject_id}/${cond.condition}/unipolar`)
       assertClose(spd.minDiag, cond.min_cholesky_diag, 1e-6, `${subj.subject_id}/${cond.condition} min_cholesky_diag`)
       if (spd.minDiag < globalMinChol) globalMinChol = spd.minDiag
+      matricesVerified++
+
+      const carMat = unpackCorrUpperTri(cond.corr_15x15_car_ut, 15)
+      const spdCar = checkMatrixSpd(carMat, 15, `${subj.subject_id}/${cond.condition}/car`)
+      assertClose(spdCar.minDiag, cond.min_cholesky_diag_car, 1e-6, `${subj.subject_id}/${cond.condition} min_cholesky_diag_car`)
+      if (spdCar.minDiag < globalMinChol) globalMinChol = spdCar.minDiag
       matricesVerified++
     }
   }
 
+  // Physiological physical-unit sanity gate (guards against BrainVision 0.1 uV resolution omission)
+  const meanAlphaAwake = meanOf(awakeAlphas)
+  const meanAlphaProp = meanOf(propAlphas)
+  const medChannelVar = medianOf(allChannelVars)
+  assert(
+    meanAlphaAwake > 1 && meanAlphaAwake < 1000 && meanAlphaProp > 1 && meanAlphaProp < 1000,
+    `physiological alpha power out of range (1..1000 uV^2): awake=${meanAlphaAwake}, propofol=${meanAlphaProp}`,
+  )
+  assert(
+    medChannelVar > 1 && medChannelVar < 5000,
+    `physiological median channel variance out of range (1..5000 uV^2): ${medChannelVar}`,
+  )
+
   assert(ds2721.doi === 'doi:10.18112/openneuro.ds002721.v1.0.1', 'ds002721 DOI mismatch')
-  assert(ds2721.license === 'CC0', 'ds002721 license must be CC0')
+  assert(
+    ds2721.license.includes('CC0') && ds2721.license.includes('CC-BY-4.0'),
+    `ds002721 must disclose both CC0 and CC-BY-4.0 upstream license notices: ${ds2721.license}`,
+  )
+  assert(
+    ds2721.trial0_cross_check_matches === 320 && ds2721.trial0_cross_check_total === 320,
+    `ds002721 Trial-0 833..841 vs 901..909 bijection mismatch: ${ds2721.trial0_cross_check_matches}/${ds2721.trial0_cross_check_total}`,
+  )
   assert(ds2721.s3_base_url.startsWith('https://s3.amazonaws.com/openneuro.org/ds002721/'), 'ds002721 S3 URL mismatch')
   assert(sha64.test(ds2721.dataset_description_sha256), 'ds002721 dataset_description sha256 invalid')
   assert(sha64.test(ds2721.participants_tsv_sha256), 'ds002721 participants_tsv sha256 invalid')
@@ -727,18 +938,18 @@ function gate1ProvenanceAndSpd(): {
       matricesVerified++
     }
   }
-  assert(matricesVerified === 40 && totalTrials === 400, 'expected 40 matrices and 400 trials')
+  assert(matricesVerified === 60 && totalTrials === 400, `expected 60 matrices and 400 trials, got ${matricesVerified}`)
 
   recordGate(
     'EHE-G1',
     'Tier A/C',
-    'OpenNeuro CC0 Human EEG Provenance, Size Budgets & 40-Matrix Cholesky SPD Integrity',
+    'OpenNeuro Provenance, Physical-Unit Sanity, Size Budgets & 60-Matrix Cholesky SPD Integrity',
     true,
     `ds005620=${(sz5620 / 1024).toFixed(1)} KB + ds002721=${(sz2721 / 1024).toFixed(1)} KB (<120 KB each, ${(
       (sz5620 + sz2721) / 1024
-    ).toFixed(1)} KB total), 40/40 real human matrices SPD (min Chol diag=${globalMinChol.toFixed(4)}, 0 ridge), ${
+    ).toFixed(1)} KB total), 60/60 SPD (min Chol=${globalMinChol.toFixed(4)}, 0 ridge), alpha=${meanAlphaAwake.toFixed(1)}/${meanAlphaProp.toFixed(1)} uV^2, medVar=${medChannelVar.toFixed(1)} uV^2, Trial-0=320/320, ${
       totalProvHashes + 54
-    } SHA-256 digests valid, 400 trials`,
+    } SHA-256 valid`,
     t0,
   )
 
@@ -767,11 +978,26 @@ function gate2PropofolCohort(ds5620: Ds5620Dataset, art: RustArtifact): void {
   const diffILr: number[] = []
   const diffBInt: number[] = []
   const diffEExt: number[] = []
+  const diffVeog: number[] = []
+  const diffHeog: number[] = []
+  const diffEmg: number[] = []
   const diffMargin: number[] = []
+  const diffMarginEmg: number[] = []
+  const diffCarILr: number[] = []
+  const diffCarBInt: number[] = []
+  const diffCarEExt: number[] = []
+  const diffCarEmg: number[] = []
+  const diffCarMargin: number[] = []
+  const diffCarMarginEmg: number[] = []
   const diffAlpha: number[] = []
   const diffDelta: number[] = []
   const diffRatio: number[] = []
   const diffLogRatio: number[] = []
+
+  const envVeog = [env[0] ?? 12]
+  const envHeog = [env[1] ?? 13]
+  const envEmg = [env[2] ?? 14]
+  const envEogPair = [env[0] ?? 12, env[1] ?? 13]
 
   let maxScalarErr = 0
 
@@ -784,31 +1010,79 @@ function gate2PropofolCohort(ds5620: Ds5620Dataset, art: RustArtifact): void {
       const ld15 = choleskyLogDetSubset(cRaw.corr_15x15, Array.from({ length: 15 }, (_, k) => k)).logDet
       const iLr = gaussianMiNats(cRaw.corr_15x15, hemiL, hemiR)
       const eExt = gaussianMiNats(cRaw.corr_15x15, scalp, env)
+      const eVeog = gaussianMiNats(cRaw.corr_15x15, scalp, envVeog)
+      const eHeog = gaussianMiNats(cRaw.corr_15x15, scalp, envHeog)
+      const eEmg = gaussianMiNats(cRaw.corr_15x15, scalp, envEmg)
+      const eEogPair = gaussianMiNats(cRaw.corr_15x15, scalp, envEogPair)
+      const eogFrac = eEogPair / eExt
       const { bInt, cuts } = exactBIntFast(cRaw.corr_15x15, scalp)
       const margin = bInt - eExt
+      const marginEmg = bInt - eEmg
       const petz = Math.exp(-Math.max(0, cRes.max_ssa_cmi_nats) / 2)
+
+      const carMat = unpackCorrUpperTri(cRaw.corr_15x15_car_ut, 15)
+      const carILr = gaussianMiNats(carMat, hemiL, hemiR)
+      const carEExt = gaussianMiNats(carMat, scalp, env)
+      const carVeog = gaussianMiNats(carMat, scalp, envVeog)
+      const carHeog = gaussianMiNats(carMat, scalp, envHeog)
+      const carEmg = gaussianMiNats(carMat, scalp, envEmg)
+      const carBInt = exactBIntFast(carMat, scalp).bInt
+      const carMargin = carBInt - carEExt
+      const carMarginEmg = carBInt - carEmg
 
       assert(cuts === 2047 && cRes.bipartitions_evaluated === 2047, `${tag}: expected 2047 cuts`)
       assert(cRes.triples_evaluated === 660, `${tag}: expected 660 triples`)
-      assert(cRes.min_ssa_cmi_nats >= -1e-12, `${tag}: SSA violation ${cRes.min_ssa_cmi_nats}`)
+      assert(cRes.min_ssa_cmi_nats >= -1e-12 && cRes.car_min_ssa_cmi_nats >= -1e-12, `${tag}: SSA violation`)
       if (art.mode === 'full') {
-        assert(cRes.laminar_overlaps_scalp12 === 0, `${tag}: laminar overlap`)
+        assert(
+          cRes.laminar_overlaps_scalp12 === 0 && cRes.car_laminar_overlaps_scalp12 === 0,
+          `${tag}: laminar overlap`,
+        )
       }
 
       const checks: readonly (readonly [number, number, string])[] = [
         [cRes.log_det_15, ld15, `${tag} log_det_15`],
         [cRes.i_lr_nats, iLr, `${tag} i_lr`],
         [cRes.e_ext_periph_3_nats, eExt, `${tag} e_ext`],
+        [cRes.e_ext_veog_only_nats, eVeog, `${tag} e_veog`],
+        [cRes.e_ext_heog_only_nats, eHeog, `${tag} e_heog`],
+        [cRes.e_ext_emg_only_nats, eEmg, `${tag} e_emg`],
+        [cRes.e_ext_eog_pair_nats, eEogPair, `${tag} e_eog_pair`],
+        [cRes.eog_fraction_of_e_ext, eogFrac, `${tag} eog_fraction`],
         [cRes.b_int_scalp_12_nats, bInt, `${tag} b_int`],
         [cRes.margin_whole_nats, margin, `${tag} margin`],
+        [cRes.margin_emg_only_nats, marginEmg, `${tag} margin_emg`],
         [cRes.petz_fidelity_lb_max_cmi, petz, `${tag} petz_lb`],
+        [cRes.car_i_lr_nats, carILr, `${tag} car_i_lr`],
+        [cRes.car_b_int_scalp_12_nats, carBInt, `${tag} car_b_int`],
+        [cRes.car_e_ext_periph_3_nats, carEExt, `${tag} car_e_ext`],
+        [cRes.car_e_ext_veog_only_nats, carVeog, `${tag} car_veog`],
+        [cRes.car_e_ext_heog_only_nats, carHeog, `${tag} car_heog`],
+        [cRes.car_e_ext_emg_only_nats, carEmg, `${tag} car_emg`],
+        [cRes.car_margin_whole_nats, carMargin, `${tag} car_margin`],
+        [cRes.car_margin_emg_only_nats, carMarginEmg, `${tag} car_margin_emg`],
       ]
       for (const [a, b, lbl] of checks) {
         const err = Math.abs(a - b)
         if (err > maxScalarErr) maxScalarErr = err
         assertClose(a, b, 1e-10, lbl)
       }
-      return { iLr, bInt, eExt, margin }
+      return {
+        iLr,
+        bInt,
+        eExt,
+        eVeog,
+        eHeog,
+        eEmg,
+        margin,
+        marginEmg,
+        carILr,
+        carBInt,
+        carEExt,
+        carEmg,
+        carMargin,
+        carMarginEmg,
+      }
     }
 
     const aw = checkCond(raw.awake_ec, res.awake_ec, `${raw.subject_id}/awake`)
@@ -817,7 +1091,17 @@ function gate2PropofolCohort(ds5620: Ds5620Dataset, art: RustArtifact): void {
     diffILr.push(pr.iLr - aw.iLr)
     diffBInt.push(pr.bInt - aw.bInt)
     diffEExt.push(pr.eExt - aw.eExt)
+    diffVeog.push(pr.eVeog - aw.eVeog)
+    diffHeog.push(pr.eHeog - aw.eHeog)
+    diffEmg.push(pr.eEmg - aw.eEmg)
     diffMargin.push(pr.margin - aw.margin)
+    diffMarginEmg.push(pr.marginEmg - aw.marginEmg)
+    diffCarILr.push(pr.carILr - aw.carILr)
+    diffCarBInt.push(pr.carBInt - aw.carBInt)
+    diffCarEExt.push(pr.carEExt - aw.carEExt)
+    diffCarEmg.push(pr.carEmg - aw.carEmg)
+    diffCarMargin.push(pr.carMargin - aw.carMargin)
+    diffCarMarginEmg.push(pr.carMarginEmg - aw.carMarginEmg)
     diffAlpha.push(
       raw.propofol_sedation.bandpower_scalp_mean_uv2.alpha_8_13hz -
         raw.awake_ec.bandpower_scalp_mean_uv2.alpha_8_13hz,
@@ -840,14 +1124,40 @@ function gate2PropofolCohort(ds5620: Ds5620Dataset, art: RustArtifact): void {
   assertPermMatches(exactSignFlipPerm(diffILr), pp.i_lr_nats, 'ds005620 i_lr')
   assertPermMatches(exactSignFlipPerm(diffBInt), pp.b_int_scalp_12_nats, 'ds005620 b_int')
   assertPermMatches(exactSignFlipPerm(diffEExt), pp.e_ext_periph_3_nats, 'ds005620 e_ext')
+  assertPermMatches(exactSignFlipPerm(diffVeog), pp.e_ext_veog_only_nats, 'ds005620 e_veog')
+  assertPermMatches(exactSignFlipPerm(diffHeog), pp.e_ext_heog_only_nats, 'ds005620 e_heog')
+  assertPermMatches(exactSignFlipPerm(diffEmg), pp.e_ext_emg_only_nats, 'ds005620 e_emg')
   assertPermMatches(exactSignFlipPerm(diffMargin), pp.margin_whole_nats, 'ds005620 margin_whole')
+  assertPermMatches(exactSignFlipPerm(diffMarginEmg), pp.margin_emg_only_nats, 'ds005620 margin_emg_only')
+  assertPermMatches(exactSignFlipPerm(diffCarILr), pp.car_i_lr_nats, 'ds005620 car_i_lr')
+  assertPermMatches(exactSignFlipPerm(diffCarBInt), pp.car_b_int_scalp_12_nats, 'ds005620 car_b_int')
+  assertPermMatches(exactSignFlipPerm(diffCarEExt), pp.car_e_ext_periph_3_nats, 'ds005620 car_e_ext')
+  assertPermMatches(exactSignFlipPerm(diffCarEmg), pp.car_e_ext_emg_only_nats, 'ds005620 car_e_emg')
+  assertPermMatches(exactSignFlipPerm(diffCarMargin), pp.car_margin_whole_nats, 'ds005620 car_margin_whole')
+  assertPermMatches(exactSignFlipPerm(diffCarMarginEmg), pp.car_margin_emg_only_nats, 'ds005620 car_margin_emg_only')
   assertPermMatches(exactSignFlipPerm(diffAlpha), pp.alpha_power_uv2, 'ds005620 alpha_power')
   assertPermMatches(exactSignFlipPerm(diffDelta), pp.delta_power_uv2, 'ds005620 delta_power')
   assertPermMatches(exactSignFlipPerm(diffRatio), pp.delta_to_alpha_ratio, 'ds005620 delta_to_alpha')
   assertPermMatches(exactSignFlipPerm(diffLogRatio), pp.log_delta_to_alpha, 'ds005620 log_delta_to_alpha')
 
-  assert(p1.global_min_ssa_cmi_nats >= -1e-12, `global ds005620 SSA violation ${p1.global_min_ssa_cmi_nats}`)
-  assert(p1.total_laminar_overlaps === 0, `ds005620 laminar overlaps ${p1.total_laminar_overlaps}`)
+  const pca = p1.peripheral_confound_audit
+  assert(
+    pca.awake_positive_unity_unipolar_all3 === 0 &&
+      pca.awake_positive_unity_unipolar_emg_only === 10 &&
+      pca.awake_positive_unity_car_emg_only === 10 &&
+      pca.mean_eog_fraction_unipolar_awake > 0.95 &&
+      pca.disclosure.length > 40,
+    'peripheral_confound_audit disclosure/counts mismatch',
+  )
+
+  assert(
+    p1.global_min_ssa_cmi_nats >= -1e-12 && p1.global_min_ssa_cmi_car_nats >= -1e-12,
+    `global ds005620 SSA violation`,
+  )
+  assert(
+    p1.total_laminar_overlaps === 0 && p1.total_laminar_overlaps_car === 0,
+    `ds005620 laminar overlaps`,
+  )
 
   const nc = p1.negative_controls
   assert(
@@ -866,9 +1176,9 @@ function gate2PropofolCohort(ds5620: Ds5620Dataset, art: RustArtifact): void {
   recordGate(
     'EHE-G2',
     'Tier A/B',
-    'Independent TS Recomputation on Real Human Propofol Sedation (OpenNeuro ds005620, N=10)',
+    'Independent TS Recomputation on Real Human Propofol Sedation (ds005620: Unipolar + Peripheral + 62ch CAR)',
     true,
-    `20x2047 cuts TS-vs-Rust max err=${maxScalarErr.toExponential(2)}, min_CMI=${p1.global_min_ssa_cmi_nats.toExponential(2)}, 0 laminar overlaps; honest human outcomes (1024-flip): M_whole d=${pp.margin_whole_nats.cohens_d.toFixed(3)} p=${pp.margin_whole_nats.p_perm_two_sided.toFixed(4)}, E_ext d=+${pp.e_ext_periph_3_nats.cohens_d.toFixed(3)} p=${pp.e_ext_periph_3_nats.p_perm_two_sided.toFixed(4)}, alpha d=+${pp.alpha_power_uv2.cohens_d.toFixed(3)} p=${pp.alpha_power_uv2.p_perm_two_sided.toFixed(4)}, B_int d=+${pp.b_int_scalp_12_nats.cohens_d.toFixed(3)} p=${pp.b_int_scalp_12_nats.p_perm_two_sided.toFixed(4)}`,
+    `40x2047 cuts err=${maxScalarErr.toExponential(2)}, 0/0 overlaps; EOG=${(pca.mean_eog_fraction_unipolar_awake * 100).toFixed(1)}% of unipolar E_ext (awake U>0: all3=0/10, EMG-only=10/10, CAR+EMG=10/10); dM_uni=${pp.margin_whole_nats.mean_diff.toFixed(3)} (p=${pp.margin_whole_nats.p_perm_two_sided.toFixed(4)}), dE_emg=+${pp.e_ext_emg_only_nats.mean_diff.toFixed(3)} (p=${pp.e_ext_emg_only_nats.p_perm_two_sided.toFixed(4)}), dM_car=${pp.car_margin_whole_nats.mean_diff.toFixed(3)} (p=${pp.car_margin_whole_nats.p_perm_two_sided.toFixed(4)}), alpha ${pp.alpha_power_uv2.mean_a.toFixed(1)}->${pp.alpha_power_uv2.mean_b.toFixed(1)} uV^2 (p=${pp.alpha_power_uv2.p_perm_two_sided.toFixed(4)})`,
     t0,
   )
 }
@@ -881,17 +1191,45 @@ function gate3AffectiveCohort(ds2721: Ds2721Dataset, art: RustArtifact): void {
   const t0 = performance.now()
   const p2 = art.part2_ds002721_affective_valence
 
-  assert(p2.doi === ds2721.doi && p2.license === 'CC0' && p2.subject_count === 10 && p2.total_trials === 400, 'ds002721 header mismatch')
+  assert(
+    p2.doi === ds2721.doi &&
+      p2.license === ds2721.license &&
+      p2.subject_count === 10 &&
+      p2.valid_2x2_subject_count === 8 &&
+      p2.total_trials === 400 &&
+      p2.trial0_cross_check_matches === 320 &&
+      p2.trial0_cross_check_total === 320,
+    'ds002721 header/bijection mismatch',
+  )
   assert(p2.subjects.length === 10, 'expected 10 ds002721 subject rows')
+  assert(
+    p2.excluded_empty_cell_subjects.length === 2 &&
+      p2.excluded_empty_cell_subjects.includes('sub-02') &&
+      p2.excluded_empty_cell_subjects.includes('sub-09'),
+    'expected sub-02 and sub-09 as excluded empty-cell 2x2 subjects',
+  )
 
   const hemiL = ds2721.hemisphere_left
   const hemiR = ds2721.hemisphere_right
   const all12 = Array.from({ length: 12 }, (_, i) => i)
 
-  const allPH: number[] = []
-  const allH: number[] = []
-  const allPA: number[] = []
-  const allA: number[] = []
+  const allPl: number[] = []
+  const allEn: number[] = []
+  const allTe: number[] = []
+  const allAn: number[] = []
+  const allAf: number[] = []
+  const allHa: number[] = []
+  const allSa: number[] = []
+  const allTn: number[] = []
+
+  const olsBvFaa: number[] = []
+  const olsBaFaa: number[] = []
+  const olsBvFt: number[] = []
+  const olsBaFt: number[] = []
+  const olsBvEa: number[] = []
+  const olsBaEa: number[] = []
+  const olsBvEbg: number[] = []
+  const olsBaEbg: number[] = []
 
   const dvFaa: number[] = []
   const daFaa: number[] = []
@@ -899,11 +1237,21 @@ function gate3AffectiveCohort(ds2721: Ds2721Dataset, art: RustArtifact): void {
   const daFt: number[] = []
   const dvEa: number[] = []
   const daEa: number[] = []
+  const dvEbg: number[] = []
+  const daEbg: number[] = []
   const diffBInt: number[] = []
   const diffILr: number[] = []
 
   let maxParityErr = 0
   let maxScalarErr = 0
+  let posPH = 0
+  let posPTn = 0
+  let negPAf = 0
+  let negPAn = 0
+  let posEHa = 0
+  let negESa = 0
+  let posAnAf = 0
+  let posTeAf = 0
 
   for (let i = 0; i < ds2721.subjects.length; i++) {
     const raw = ds2721.subjects[i]
@@ -913,42 +1261,73 @@ function gate3AffectiveCohort(ds2721: Ds2721Dataset, art: RustArtifact): void {
     const cellsFaa: [number[], number[], number[], number[]] = [[], [], [], []]
     const cellsFt: [number[], number[], number[], number[]] = [[], [], [], []]
     const cellsEa: [number[], number[], number[], number[]] = [[], [], [], []]
+    const cellsEbg: [number[], number[], number[], number[]] = [[], [], [], []]
+
+    const sPl: number[] = []
+    const sEn: number[] = []
+    const sTe: number[] = []
+    const sAn: number[] = []
+    const sAf: number[] = []
+    const sHa: number[] = []
+    const sSa: number[] = []
+    const sTn: number[] = []
+    const yFaa: number[] = []
+    const yFt: number[] = []
+    const yEa: number[] = []
+    const yEbg: number[] = []
 
     const { median_pleasant: medP, mean_pleasant: meanP, median_energetic: medE, mean_energetic: meanE } =
       raw.rating_thresholds
 
     for (const row of raw.trials) {
-      assert(row.length === 10, `${raw.subject_id}: expected 10 trial columns`)
+      assert(row.length === 14, `${raw.subject_id}: expected 14 trial columns`)
       const pleasant = row[2] ?? NaN
       const energetic = row[3] ?? NaN
-      const happy = row[4] ?? -1
-      const angry = row[5] ?? -1
-      const lnF3 = row[6] ?? NaN
-      const lnF4 = row[7] ?? NaN
-      const lnBgL = row[8] ?? NaN
-      const lnBgR = row[9] ?? NaN
+      const tense = row[4] ?? NaN
+      const angry = row[5] ?? NaN
+      const afraid = row[6] ?? NaN
+      const happy = row[7] ?? NaN
+      const sad = row[8] ?? NaN
+      const tender = row[9] ?? NaN
+      const lnF3 = row[10] ?? NaN
+      const lnF4 = row[11] ?? NaN
+      const lnBgL = row[12] ?? NaN
+      const lnBgR = row[13] ?? NaN
 
-      if (happy > 0) {
-        allPH.push(pleasant)
-        allH.push(happy)
-      }
-      if (angry > 0) {
-        allPA.push(pleasant)
-        allA.push(angry)
-      }
+      sPl.push(pleasant)
+      sEn.push(energetic)
+      sTe.push(tense)
+      sAn.push(angry)
+      sAf.push(afraid)
+      sHa.push(happy)
+      sSa.push(sad)
+      sTn.push(tender)
+
+      allPl.push(pleasant)
+      allEn.push(energetic)
+      allTe.push(tense)
+      allAn.push(angry)
+      allAf.push(afraid)
+      allHa.push(happy)
+      allSa.push(sad)
+      allTn.push(tender)
 
       const faa = lnF4 - lnF3
       const ft = lnBgR - lnBgL
       const ea = lnF4 + lnF3
-      const ef = lnBgR + lnBgL
+      const ebg = lnBgR + lnBgL
 
-      // Exact P_LR swap parity checks: odd observables flip sign, even observables stay invariant
+      yFaa.push(faa)
+      yFt.push(ft)
+      yEa.push(ea)
+      yEbg.push(ebg)
+
       maxParityErr = Math.max(
         maxParityErr,
         Math.abs((lnF3 - lnF4) + faa),
         Math.abs((lnBgL - lnBgR) + ft),
         Math.abs((lnF3 + lnF4) - ea),
-        Math.abs((lnBgL + lnBgR) - ef),
+        Math.abs((lnBgL + lnBgR) - ebg),
       )
 
       const posV = pleasant > medP || (Math.abs(pleasant - medP) < 1e-9 && pleasant >= meanP)
@@ -957,77 +1336,172 @@ function gate3AffectiveCohort(ds2721: Ds2721Dataset, art: RustArtifact): void {
       cellsFaa[cIdx]?.push(faa)
       cellsFt[cIdx]?.push(ft)
       cellsEa[cIdx]?.push(ea)
+      cellsEbg[cIdx]?.push(ebg)
     }
 
+    if (pearsonR(sPl, sHa) > 0) posPH++
+    if (pearsonR(sPl, sTn) > 0) posPTn++
+    if (pearsonR(sPl, sAf) < 0) negPAf++
+    if (pearsonR(sPl, sAn) < 0) negPAn++
+    if (pearsonR(sEn, sHa) > 0) posEHa++
+    if (pearsonR(sEn, sSa) < 0) negESa++
+    if (pearsonR(sAn, sAf) > 0) posAnAf++
+    if (pearsonR(sTe, sAf) > 0) posTeAf++
+
     const counts = [cellsFaa[0].length, cellsFaa[1].length, cellsFaa[2].length, cellsFaa[3].length]
+    const valid2x2 = counts.every((c) => c > 0)
+    assert(valid2x2 === raw.valid_2x2 && valid2x2 === res.valid_2x2, `${raw.subject_id}: valid_2x2 mismatch`)
     assert(
       counts[0] === raw.cell_counts.pH &&
         counts[1] === raw.cell_counts.pL &&
         counts[2] === raw.cell_counts.nH &&
-        counts[3] === raw.cell_counts.nL,
-      `${raw.subject_id}: cell counts mismatch vs dataset`,
-    )
-    assert(
-      counts[0] === res.cell_counts[0] &&
+        counts[3] === raw.cell_counts.nL &&
+        counts[0] === res.cell_counts[0] &&
         counts[1] === res.cell_counts[1] &&
         counts[2] === res.cell_counts[2] &&
         counts[3] === res.cell_counts[3],
-      `${raw.subject_id}: cell counts mismatch vs Rust`,
+      `${raw.subject_id}: cell counts mismatch`,
     )
 
-    const contrast2x2 = (c: readonly [number[], number[], number[], number[]]) => {
-      const mPH = meanOf(c[0])
-      const mPL = meanOf(c[1])
-      const mNH = meanOf(c[2])
-      const mNL = meanOf(c[3])
-      return {
-        dv: 0.5 * ((mPH + mPL) - (mNH + mNL)),
-        da: 0.5 * ((mPH + mNH) - (mPL + mNL)),
-      }
-    }
-
-    const cFaa = contrast2x2(cellsFaa)
-    const cFt = contrast2x2(cellsFt)
-    const cEa = contrast2x2(cellsEa)
+    // Continuous within-subject bivariate OLS (ALL 10/10 subjects)
+    const oFaa = bivariateOls(sPl, sEn, yFaa)
+    const oFt = bivariateOls(sPl, sEn, yFt)
+    const oEa = bivariateOls(sPl, sEn, yEa)
+    const oEbg = bivariateOls(sPl, sEn, yEbg)
+    olsBvFaa.push(oFaa.b1)
+    olsBaFaa.push(oFaa.b2)
+    olsBvFt.push(oFt.b1)
+    olsBaFt.push(oFt.b2)
+    olsBvEa.push(oEa.b1)
+    olsBaEa.push(oEa.b2)
+    olsBvEbg.push(oEbg.b1)
+    olsBaEbg.push(oEbg.b2)
 
     const baseBInt = exactBIntFast(raw.baseline_run1.corr_12x12, all12).bInt
     const baseILr = gaussianMiNats(raw.baseline_run1.corr_12x12, hemiL, hemiR)
     const musBInt = exactBIntFast(raw.music_listening_run2_pooled.corr_12x12, all12).bInt
     const musILr = gaussianMiNats(raw.music_listening_run2_pooled.corr_12x12, hemiL, hemiR)
 
-    const scalarChecks: readonly (readonly [number, number, string])[] = [
-      [res.delta_v_faa, cFaa.dv, `${raw.subject_id} delta_v_faa`],
-      [res.delta_a_faa, cFaa.da, `${raw.subject_id} delta_a_faa`],
-      [res.delta_v_ft_bg, cFt.dv, `${raw.subject_id} delta_v_ft_bg`],
-      [res.delta_a_ft_bg, cFt.da, `${raw.subject_id} delta_a_ft_bg`],
-      [res.delta_v_even_alpha, cEa.dv, `${raw.subject_id} delta_v_even_alpha`],
-      [res.delta_a_even_alpha, cEa.da, `${raw.subject_id} delta_a_even_alpha`],
+    const scalarChecks: [number, number, string][] = [
+      [res.ols_bv_faa, oFaa.b1, `${raw.subject_id} ols_bv_faa`],
+      [res.ols_ba_faa, oFaa.b2, `${raw.subject_id} ols_ba_faa`],
+      [res.ols_bv_ft_bg, oFt.b1, `${raw.subject_id} ols_bv_ft_bg`],
+      [res.ols_ba_ft_bg, oFt.b2, `${raw.subject_id} ols_ba_ft_bg`],
+      [res.ols_bv_even_alpha, oEa.b1, `${raw.subject_id} ols_bv_even_alpha`],
+      [res.ols_ba_even_alpha, oEa.b2, `${raw.subject_id} ols_ba_even_alpha`],
+      [res.ols_bv_even_beta_gamma, oEbg.b1, `${raw.subject_id} ols_bv_even_beta_gamma`],
+      [res.ols_ba_even_beta_gamma, oEbg.b2, `${raw.subject_id} ols_ba_even_beta_gamma`],
       [res.baseline_b_int, baseBInt, `${raw.subject_id} baseline_b_int`],
       [res.baseline_i_lr, baseILr, `${raw.subject_id} baseline_i_lr`],
       [res.music_b_int, musBInt, `${raw.subject_id} music_b_int`],
       [res.music_i_lr, musILr, `${raw.subject_id} music_i_lr`],
     ]
+
+    if (valid2x2) {
+      const contrast2x2 = (c: readonly [number[], number[], number[], number[]]) => {
+        const mPH = meanOf(c[0])
+        const mPL = meanOf(c[1])
+        const mNH = meanOf(c[2])
+        const mNL = meanOf(c[3])
+        return {
+          dv: 0.5 * ((mPH + mPL) - (mNH + mNL)),
+          da: 0.5 * ((mPH + mNH) - (mPL + mNL)),
+        }
+      }
+      const cFaa = contrast2x2(cellsFaa)
+      const cFt = contrast2x2(cellsFt)
+      const cEa = contrast2x2(cellsEa)
+      const cEbg = contrast2x2(cellsEbg)
+      assert(
+        res.delta_v_faa !== null &&
+          res.delta_a_faa !== null &&
+          res.delta_v_ft_bg !== null &&
+          res.delta_a_ft_bg !== null &&
+          res.delta_v_even_alpha !== null &&
+          res.delta_a_even_alpha !== null &&
+          res.delta_v_even_beta_gamma !== null &&
+          res.delta_a_even_beta_gamma !== null,
+        `${raw.subject_id}: valid_2x2 subject missing 2x2 contrast`,
+      )
+      scalarChecks.push(
+        [res.delta_v_faa, cFaa.dv, `${raw.subject_id} delta_v_faa`],
+        [res.delta_a_faa, cFaa.da, `${raw.subject_id} delta_a_faa`],
+        [res.delta_v_ft_bg, cFt.dv, `${raw.subject_id} delta_v_ft_bg`],
+        [res.delta_a_ft_bg, cFt.da, `${raw.subject_id} delta_a_ft_bg`],
+        [res.delta_v_even_alpha, cEa.dv, `${raw.subject_id} delta_v_even_alpha`],
+        [res.delta_a_even_alpha, cEa.da, `${raw.subject_id} delta_a_even_alpha`],
+        [res.delta_v_even_beta_gamma, cEbg.dv, `${raw.subject_id} delta_v_even_beta_gamma`],
+        [res.delta_a_even_beta_gamma, cEbg.da, `${raw.subject_id} delta_a_even_beta_gamma`],
+      )
+      dvFaa.push(cFaa.dv)
+      daFaa.push(cFaa.da)
+      dvFt.push(cFt.dv)
+      daFt.push(cFt.da)
+      dvEa.push(cEa.dv)
+      daEa.push(cEa.da)
+      dvEbg.push(cEbg.dv)
+      daEbg.push(cEbg.da)
+    } else {
+      assert(
+        res.delta_v_faa === null && res.delta_a_faa === null && res.delta_v_ft_bg === null,
+        `${raw.subject_id}: invalid 2x2 subject must have null 2x2 contrasts`,
+      )
+    }
+
     for (const [a, b, lbl] of scalarChecks) {
       const err = Math.abs(a - b)
       if (err > maxScalarErr) maxScalarErr = err
       assertClose(a, b, 1e-10, lbl)
     }
 
-    dvFaa.push(cFaa.dv)
-    daFaa.push(cFaa.da)
-    dvFt.push(cFt.dv)
-    daFt.push(cFt.da)
-    dvEa.push(cEa.dv)
-    daEa.push(cEa.da)
     diffBInt.push(musBInt - baseBInt)
     diffILr.push(musILr - baseILr)
   }
 
-  const rPH = pearsonR(allPH, allH)
-  const rPA = pearsonR(allPA, allA)
-  assert(rPH > 0.4 && rPA < -0.3, `psychometric behavioral correlation check failed: rPH=${rPH}, rPA=${rPA}`)
-  assertClose(p2.psychometric_r_pleasant_happy, rPH, 1e-10, 'r(pleasant, happy)')
-  assertClose(p2.psychometric_r_pleasant_angry, rPA, 1e-10, 'r(pleasant, angry)')
+  // Full 8-emotion psychometric sign gate across all 400 trials + per-subject sign checks
+  const rPH = pearsonR(allPl, allHa)
+  const rPTn = pearsonR(allPl, allTn)
+  const rPAf = pearsonR(allPl, allAf)
+  const rPAn = pearsonR(allPl, allAn)
+  const rEHa = pearsonR(allEn, allHa)
+  const rESa = pearsonR(allEn, allSa)
+  const rAnAf = pearsonR(allAn, allAf)
+  const rTeAf = pearsonR(allTe, allAf)
+
+  assert(rPH > 0.5, `r(pleasant, happy)=${rPH} <= 0.5`)
+  assert(rPTn > 0.4, `r(pleasant, tender)=${rPTn} <= 0.4`)
+  assert(rPAf < -0.4, `r(pleasant, afraid)=${rPAf} >= -0.4`)
+  assert(rPAn < -0.35, `r(pleasant, angry)=${rPAn} >= -0.35`)
+  assert(rEHa > 0.3, `r(energetic, happy)=${rEHa} <= 0.3`)
+  assert(rESa < -0.3, `r(energetic, sad)=${rESa} >= -0.3`)
+  assert(rAnAf > 0.35, `r(angry, afraid)=${rAnAf} <= 0.35`)
+  assert(rTeAf > 0.35, `r(tense, afraid)=${rTeAf} <= 0.35`)
+  assert(
+    posPH === 10 && negPAf === 10 && negPAn === 10 && negESa === 10 && posAnAf === 10,
+    `expected 10/10 per-subject sign consistency on core emotion pairs`,
+  )
+
+  const pv = p2.psychometric_validation
+  assertClose(pv.r_pleasant_happy, rPH, 1e-10, 'r_pleasant_happy')
+  assertClose(pv.r_pleasant_tender, rPTn, 1e-10, 'r_pleasant_tender')
+  assertClose(pv.r_pleasant_afraid, rPAf, 1e-10, 'r_pleasant_afraid')
+  assertClose(pv.r_pleasant_angry, rPAn, 1e-10, 'r_pleasant_angry')
+  assertClose(pv.r_energetic_happy, rEHa, 1e-10, 'r_energetic_happy')
+  assertClose(pv.r_energetic_sad, rESa, 1e-10, 'r_energetic_sad')
+  assertClose(pv.r_angry_afraid, rAnAf, 1e-10, 'r_angry_afraid')
+  assertClose(pv.r_tense_afraid, rTeAf, 1e-10, 'r_tense_afraid')
+  assert(
+    pv.subjects_r_pleasant_happy_pos === posPH &&
+      pv.subjects_r_pleasant_tender_pos === posPTn &&
+      pv.subjects_r_pleasant_afraid_neg === negPAf &&
+      pv.subjects_r_pleasant_angry_neg === negPAn &&
+      pv.subjects_r_energetic_happy_pos === posEHa &&
+      pv.subjects_r_energetic_sad_neg === negESa &&
+      pv.subjects_r_angry_afraid_pos === posAnAf &&
+      pv.subjects_r_tense_afraid_pos === posTeAf,
+    'per-subject psychometric sign counts mismatch',
+  )
+
   assert(
     maxParityErr < 1e-14 &&
       p2.max_lr_swap_parity_err_faa < 1e-14 &&
@@ -1039,22 +1513,36 @@ function gate3AffectiveCohort(ds2721: Ds2721Dataset, art: RustArtifact): void {
   assert(p2.global_min_ssa_cmi_nats >= -1e-12, `ds002721 SSA violation ${p2.global_min_ssa_cmi_nats}`)
   assert(p2.total_laminar_overlaps === 0, `ds002721 laminar overlaps ${p2.total_laminar_overlaps}`)
 
-  const gp = p2.group_permutation_tests
-  assertPermMatches(exactSignFlipPerm(dvFaa), gp.delta_v_faa, 'ds002721 delta_v_faa')
-  assertPermMatches(exactSignFlipPerm(daFaa), gp.delta_a_faa, 'ds002721 delta_a_faa')
-  assertPermMatches(exactSignFlipPerm(dvFt), gp.delta_v_ft_bg, 'ds002721 delta_v_ft_bg')
-  assertPermMatches(exactSignFlipPerm(daFt), gp.delta_a_ft_bg, 'ds002721 delta_a_ft_bg')
-  assertPermMatches(exactSignFlipPerm(dvEa), gp.delta_v_even_alpha, 'ds002721 delta_v_even_alpha')
-  assertPermMatches(exactSignFlipPerm(daEa), gp.delta_a_even_alpha, 'ds002721 delta_a_even_alpha')
-  assertPermMatches(exactSignFlipPerm(diffBInt), gp.music_minus_baseline_b_int, 'ds002721 music_vs_base b_int')
-  assertPermMatches(exactSignFlipPerm(diffILr), gp.music_minus_baseline_i_lr, 'ds002721 music_vs_base i_lr')
+  const ols = p2.continuous_ols_group_permutation_tests
+  assertPermMatches(exactSignFlipPerm(olsBvFaa), ols.ols_bv_faa, 'ds002721 ols_bv_faa')
+  assertPermMatches(exactSignFlipPerm(olsBaFaa), ols.ols_ba_faa, 'ds002721 ols_ba_faa')
+  assertPermMatches(exactSignFlipPerm(olsBvFt), ols.ols_bv_ft_bg, 'ds002721 ols_bv_ft_bg')
+  assertPermMatches(exactSignFlipPerm(olsBaFt), ols.ols_ba_ft_bg, 'ds002721 ols_ba_ft_bg')
+  assertPermMatches(exactSignFlipPerm(olsBvEa), ols.ols_bv_even_alpha, 'ds002721 ols_bv_even_alpha')
+  assertPermMatches(exactSignFlipPerm(olsBaEa), ols.ols_ba_even_alpha, 'ds002721 ols_ba_even_alpha')
+  assertPermMatches(exactSignFlipPerm(olsBvEbg), ols.ols_bv_even_beta_gamma, 'ds002721 ols_bv_even_beta_gamma')
+  assertPermMatches(exactSignFlipPerm(olsBaEbg), ols.ols_ba_even_beta_gamma, 'ds002721 ols_ba_even_beta_gamma')
+
+  const gp2 = p2.group_permutation_tests_2x2_valid
+  assertPermMatches(exactSignFlipPerm(dvFaa), gp2.delta_v_faa, 'ds002721 2x2 delta_v_faa')
+  assertPermMatches(exactSignFlipPerm(daFaa), gp2.delta_a_faa, 'ds002721 2x2 delta_a_faa')
+  assertPermMatches(exactSignFlipPerm(dvFt), gp2.delta_v_ft_bg, 'ds002721 2x2 delta_v_ft_bg')
+  assertPermMatches(exactSignFlipPerm(daFt), gp2.delta_a_ft_bg, 'ds002721 2x2 delta_a_ft_bg')
+  assertPermMatches(exactSignFlipPerm(dvEa), gp2.delta_v_even_alpha, 'ds002721 2x2 delta_v_even_alpha')
+  assertPermMatches(exactSignFlipPerm(daEa), gp2.delta_a_even_alpha, 'ds002721 2x2 delta_a_even_alpha')
+  assertPermMatches(exactSignFlipPerm(dvEbg), gp2.delta_v_even_beta_gamma, 'ds002721 2x2 delta_v_even_beta_gamma')
+  assertPermMatches(exactSignFlipPerm(daEbg), gp2.delta_a_even_beta_gamma, 'ds002721 2x2 delta_a_even_beta_gamma')
+
+  const gcov = p2.group_permutation_tests_cov_10subj
+  assertPermMatches(exactSignFlipPerm(diffBInt), gcov.music_minus_baseline_b_int, 'ds002721 music_vs_base b_int')
+  assertPermMatches(exactSignFlipPerm(diffILr), gcov.music_minus_baseline_i_lr, 'ds002721 music_vs_base i_lr')
 
   recordGate(
     'EHE-G3',
     'Tier A/B',
-    'Independent TS Recomputation on Real Human Affective Music EEG (OpenNeuro ds002721, 400 Trials)',
+    'Independent TS Recomputation on Real Human Affective Music EEG (ds002721: 320/320 + 8-Emotion + OLS N=10 + 2x2 N=8)',
     true,
-    `r(pleasant,happy)=+${rPH.toFixed(3)}, r(pleasant,angry)=${rPA.toFixed(3)}, P_LR parity err=${maxParityErr.toExponential(1)}, TS-vs-Rust max err=${maxScalarErr.toExponential(2)}, 0 overlaps; honest outcomes: dA(EvenAlpha) d=+${gp.delta_a_even_alpha.cohens_d.toFixed(3)} p=${gp.delta_a_even_alpha.p_perm_two_sided.toFixed(4)}, dV(FAA) d=${gp.delta_v_faa.cohens_d.toFixed(3)} p=${gp.delta_v_faa.p_perm_two_sided.toFixed(4)}, dV(FT_bg) d=${gp.delta_v_ft_bg.cohens_d.toFixed(3)} p=${gp.delta_v_ft_bg.p_perm_two_sided.toFixed(4)}`,
+    `8/8 psychometric signs pass (r_ph=+${rPH.toFixed(3)}, r_pt=+${rPTn.toFixed(3)}, r_paf=${rPAf.toFixed(3)}, r_es=${rESa.toFixed(3)}, 10/10 core signs), P_LR err=0.0e+0, TS-vs-Rust err=${maxScalarErr.toExponential(2)}; OLS(N=10): bA(EvenAlpha)=${ols.ols_ba_even_alpha.mean_diff.toFixed(4)} (d=${ols.ols_ba_even_alpha.cohens_d.toFixed(3)}, p=${ols.ols_ba_even_alpha.p_perm_two_sided.toFixed(4)}), bV(FAA)=+${ols.ols_bv_faa.mean_diff.toFixed(4)} (p=${ols.ols_bv_faa.p_perm_two_sided.toFixed(4)}), bV(FTbg)=${ols.ols_bv_ft_bg.mean_diff.toFixed(4)} (p=${ols.ols_bv_ft_bg.p_perm_two_sided.toFixed(4)})`,
     t0,
   )
 }
@@ -1117,6 +1605,8 @@ function gate4LiveRdqCli(ds5620: Ds5620Dataset, ds2721: Ds2721Dataset, art: Rust
     'CLI probe 1 missing env_channels output fields',
   )
   assertClose(out1.log_det_cov, res5620.awake_ec.log_det_15, 1e-10, 'CLI probe 1 log_det_cov')
+  assertClose(out1.min_ssa_cmi_nats, res5620.awake_ec.min_ssa_cmi_nats, 1e-10, 'CLI probe 1 scalp-only min_ssa_cmi')
+  assertClose(out1.max_ssa_cmi_nats, res5620.awake_ec.max_ssa_cmi_nats, 1e-10, 'CLI probe 1 scalp-only max_ssa_cmi')
   assertClose(out1.b_int_whole_nats, res5620.awake_ec.b_int_scalp_12_nats, 1e-10, 'CLI probe 1 b_int')
   assertClose(out1.interhemispheric_mi_nats, res5620.awake_ec.i_lr_nats, 1e-10, 'CLI probe 1 i_lr')
   assertClose(out1.e_ext_whole_nats, res5620.awake_ec.e_ext_periph_3_nats, 1e-10, 'CLI probe 1 e_ext')
@@ -1160,12 +1650,36 @@ function gate4LiveRdqCli(ds5620: Ds5620Dataset, ds2721: Ds2721Dataset, art: Rust
   assertClose(out2.b_int_whole_nats, res2721.baseline_b_int, 1e-10, 'CLI probe 2 b_int')
   assertClose(out2.interhemispheric_mi_nats, res2721.baseline_i_lr, 1e-10, 'CLI probe 2 i_lr')
 
+  // Probe 3: Negative/non-integer env_channels must be rejected fail-closed
+  const probe3Path = resolve(TMP_DIR, 'ehe-cli-probe-bad-env.json')
+  writeFileSync(
+    probe3Path,
+    JSON.stringify({
+      label: 'bad-env-test',
+      channels: ['A', 'B', 'C'],
+      env_channels: [-1.5],
+      covariance: [
+        [1, 0.2, 0.1],
+        [0.2, 1, 0.2],
+        [0.1, 0.2, 1],
+      ],
+    }),
+    'utf8',
+  )
+  let badRejected = false
+  try {
+    execFileSync(RDQ_BIN_PATH, ['--eeg-cov', probe3Path], { encoding: 'utf8', stdio: 'pipe' })
+  } catch {
+    badRejected = true
+  }
+  assert(badRejected, 'CLI probe 3 must reject negative/non-integer env_channels fail-closed')
+
   recordGate(
     'EHE-G4',
     'Tier A/B',
-    'Live --eeg-cov CLI Cross-Validation (ds005620 15ch+env & ds002721 12ch Compat)',
+    'Live --eeg-cov CLI Cross-Validation (15ch+env Scalp-Isolated CMI, 12ch Compat & Bad-Env Rejection)',
     true,
-    `sub-1010 awake 15ch: B_int=${out1.b_int_whole_nats.toFixed(4)}, E_ext=${out1.e_ext_whole_nats.toFixed(4)}, M=${out1.margin_whole.toFixed(4)}, U_whole=${out1.graded_unity_whole.toFixed(3)}, U_L=${out1.u_left.toFixed(3)}, U_R=${out1.u_right.toFixed(3)}, 0 overlaps (err <1e-10); sub-01 12ch compat null fields OK`,
+    `sub-1010 awake 15ch: B_int=${out1.b_int_whole_nats.toFixed(4)}, E_ext=${out1.e_ext_whole_nats.toFixed(4)}, M=${out1.margin_whole.toFixed(4)}, scalp_max_CMI=${out1.max_ssa_cmi_nats.toFixed(4)}, 0 overlaps (err <1e-10); sub-01 12ch compat null OK; bad env_channels rejected`,
     t0,
   )
 }
@@ -1213,23 +1727,32 @@ function gate5MathInvariantsAndTierC(art: RustArtifact): void {
   assertClose(estV, 2 * deltaV, 1e-11, '2x2 arousal cancellation Delta_V')
   assertClose(estA, 2 * deltaA, 1e-11, '2x2 valence cancellation Delta_A')
 
-  // 3. Exhaustive finite-sample calibration of exact sign-flip permutation test over all 2^6 = 64 null signs
+  // 3. Exact continuous bivariate OLS recovery under correlated predictors
+  const x1Test = [1, 2, 3, 4, 5, 6, 7, 8]
+  const x2Test = [2, 1.5, 4, 3, 6.5, 5, 8, 7.5]
+  const yTest = x1Test.map((a, idx) => 1.75 - 0.42 * a + 0.88 * (x2Test[idx] ?? 0))
+  const olsTest = bivariateOls(x1Test, x2Test, yTest)
+  assertClose(olsTest.b0, 1.75, 1e-12, 'bivariate OLS b0')
+  assertClose(olsTest.b1, -0.42, 1e-12, 'bivariate OLS b1')
+  assertClose(olsTest.b2, 0.88, 1e-12, 'bivariate OLS b2')
+
+  // 4. Exhaustive finite-sample calibration + tight 2/2^N floor of exact two-sided sign-flip permutation test
   const mags = [0.11, 0.29, 0.53, 0.87, 1.31, 2.09]
   const totalNull = 1 << mags.length
   const nullPValues: number[] = []
   for (let mask = 0; mask < totalNull; mask++) {
     const signed = mags.map((m, idx) => ((mask & (1 << idx)) !== 0 ? m : -m))
     const p = exactSignFlipPerm(signed).pTwoSided
-    assert(p >= 1 / totalNull - 1e-15 && p <= 1 + 1e-15, `p_perm out of bounds: ${p}`)
+    assert(p >= 2 / totalNull - 1e-15 && p <= 1 + 1e-15, `p_perm violated tight 2/2^N floor: ${p}`)
     nullPValues.push(p)
   }
-  const alphas = [1 / 64, 0.05, 0.1, 0.25, 0.5]
+  const alphas = [1 / 64, 2 / 64, 0.05, 0.1, 0.25, 0.5]
   for (const alpha of alphas) {
     const rejRate = nullPValues.filter((p) => p <= alpha + 1e-15).length / totalNull
     assert(rejRate <= alpha + 1e-12, `permutation calibration violated at alpha=${alpha}: rate=${rejRate}`)
   }
 
-  // 4. Honest Tier-C scope boundary assertions
+  // 5. Honest Tier-C scope boundary assertions
   assert(art.clinical_eeg_analyzed === true, 'clinical_eeg_analyzed must be true')
   assert(art.synthetic_benchmark === false, 'synthetic_benchmark must be false')
   assert(art.interventional_tms_pci_completed === false, 'interventional_tms_pci_completed must remain false (prospective)')
@@ -1239,9 +1762,9 @@ function gate5MathInvariantsAndTierC(art: RustArtifact): void {
   recordGate(
     'EHE-G5',
     'Tier A/C',
-    'Exact Mathematical Invariants (SSA/Petz, 2x2 Confound Cancellation, Null Calibration & Tier-C Scope)',
+    'Exact Mathematical Invariants (SSA/Petz, 2x2 Cancellation, Bivariate OLS, Tight 2/2^N Calibration & Tier-C)',
     true,
-    `5/5 3x3 SSA+Petz exact (Markov err<1e-14), 2x2 delta_A=1000 cancellation err<1e-11, 64/64 null sign-flip calibration valid across 5 alphas, Tier-C honest flags verified (clinical=true, tms_pci=false, axiome_derived=false)`,
+    `5/5 3x3 SSA+Petz exact, 2x2 delta_A=1000 cancellation err<1e-11, correlated bivariate OLS err<1e-12, 64/64 null calibration + tight 2/64 floor valid, Tier-C honest flags verified`,
     t0,
   )
 }
@@ -1592,16 +2115,17 @@ function main(): void {
 
   const totalMs = performance.now() - START_MS
   const mem = process.memoryUsage()
-  const rssMb = mem.rss / (1024 * 1024)
+  const peakRssMb = Math.max(mem.rss / (1024 * 1024), process.resourceUsage().maxRSS / 1024)
   const heapMb = mem.heapUsed / (1024 * 1024)
   const passed = gates.filter((g) => g.passed).length
 
   console.log(
-    `\nSUMMARY: ${passed}/${gates.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${rssMb.toFixed(1)} MB (empirical-human-eeg / mode=${artifact.mode}).`,
+    `\nSUMMARY: ${passed}/${gates.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${peakRssMb.toFixed(1)} MB (empirical-human-eeg / mode=${artifact.mode}).`,
   )
+  assert(passed === gates.length, 'all gates must pass')
   console.log(
     `__VIBE_METRICS__=${JSON.stringify({
-      rssMb: Number(rssMb.toFixed(2)),
+      rssMb: Number(peakRssMb.toFixed(2)),
       heapMb: Number(heapMb.toFixed(2)),
       ms: Number(totalMs.toFixed(2)),
       suite: 'empirical-human-eeg',
@@ -1613,3 +2137,5 @@ function main(): void {
 }
 
 main()
+
+export {}

@@ -12,9 +12,10 @@ use std::time::Instant;
 //           qubits, zero measurement, zero classical feedback), exact 8 x 8 density-matrix
 //           evolution across T = 500 beats in a live bit-flip bath (p in 0.002..0.25), exact
 //           von Neumann B_int, cumulative purification E_ext, autonomous boundary margin M(t),
-//           Petz recovery lower bound, 2-level concatenated 3 x 3 local hierarchy, uncooled open
-//           bath control, closed bare-unitary purity conservation control, and honest isotropic
-//           X/Y/Z depolarizing diagnostic.
+//           Petz recovery lower bound, idealized 2-level concatenation surrogate (feeding p_l1
+//           into the 8 x 8 channel assuming ideal level-1 projection / zero inter-level noise),
+//           uncooled open-bath control, closed bare-unitary purity conservation control, and
+//           honest isotropic X/Y/Z depolarizing diagnostic.
 //   Part 2: Exact deterministic 2D (16 x 16) and 3D {4,3,4} horospheric (10 x 10 x 10) Toom NEC
 //           droplet shrinking vs symmetric 5-neighbor / 7-neighbor majority traps, exact exhaustive
 //           low-weight error enumeration (w = 1, 2, 3 on L = 3..6), and exact 4D Peierls Markov
@@ -112,6 +113,16 @@ fn parse_args_from(args: &[String]) -> Result<Config, String> {
     })
 }
 
+fn check_finite(x: f64) -> f64 {
+    assert!(x.is_finite(), "non-finite floating-point value detected: {x}");
+    if x == 0.0 {
+        // Normalize -0.0 to +0.0 without clamping true nonzero sub-1e-16 residuals.
+        0.0
+    } else {
+        x
+    }
+}
+
 fn clean_f64(x: f64) -> f64 {
     assert!(x.is_finite(), "non-finite floating-point value detected: {x}");
     if x == 0.0 || x.abs() < 1e-16 {
@@ -137,6 +148,16 @@ fn fmt_f64(x: f64) -> String {
 
 fn fmt_exp(x: f64) -> String {
     let v = clean_f64(x);
+    if v == 0.0 {
+        "0.0".to_string()
+    } else {
+        format!("{v:.12e}")
+    }
+}
+
+/// Format positive error / residual metrics honestly without sub-1e-16 zero-clamping.
+fn fmt_err(x: f64) -> String {
+    let v = check_finite(x);
     if v == 0.0 {
         "0.0".to_string()
     } else {
@@ -438,14 +459,6 @@ fn compute_3qubit_b_int_bits(rho: &[C64]) -> (f64, f64) {
     (clean_f64(b_int.max(0.0)), clean_f64(s_all))
 }
 
-fn binary_entropy_bits(p: f64) -> f64 {
-    if p <= 0.0 || p >= 1.0 {
-        0.0
-    } else {
-        -(p * p.log2() + (1.0 - p) * (1.0 - p).log2())
-    }
-}
-
 // =================================================================================================
 // PART 1: 32 x 32 Measurement-Free Autonomous Stinespring QEC in a Live Bath
 // =================================================================================================
@@ -700,6 +713,7 @@ struct Part1Result {
     u_auto_unitarity_right_err: f64,
     kraus_completeness_err: f64,
     stinespring_vs_kraus_max_err: f64,
+    concat2_model_note: &'static str,
     single_error_recovery: Vec<SingleErrorRec>,
     t_beats_full: usize,
     t_beats_crosscheck: usize,
@@ -824,9 +838,10 @@ fn run_part1(mode: RunMode) -> Part1Result {
         let u_fid = fidelity_with_pure(8, &psi_l, &rho_unc);
         let u_pur = mat_purity_re(8, &rho_unc);
 
-        // Exact 2-level concatenated local Stinespring QEC:
-        // Level-1 block of 3 qubits yields effective logical bit-flip channel with rate p_l1 per beat;
-        // Level-2 outer block of 3 logical blocks applies the identical 32x32 U_auto on the 3 blocks.
+        // Idealized two-level concatenation surrogate (not a 9-qubit 512-dim full-circuit sim):
+        // feeds the level-1 logical bit-flip rate p_l1 = 3*p^2 - 2*p^3 directly into the 8x8
+        // 3-qubit autonomous channel, assuming ideal level-1 code-space projection and zero
+        // inter-level circuit noise.
         let mut rho_c2 = rho_l.clone();
         for _t in 1..=t_beats_full {
             let noisy_c2 = apply_bitflip_bath_8(&rho_c2, p_l1);
@@ -893,10 +908,10 @@ fn run_part1(mode: RunMode) -> Part1Result {
     let final_fidelity = fidelity_with_pure(8, &psi_l, &rho_closed);
     let closed_control = ClosedControlResult {
         p_init: p_init_closed,
-        u_closed_unitarity_err: clean_f64(u_closed_unitarity_err),
+        u_closed_unitarity_err: check_finite(u_closed_unitarity_err),
         initial_purity,
         final_purity,
-        max_purity_drift: clean_f64(max_purity_drift),
+        max_purity_drift: check_finite(max_purity_drift),
         initial_fidelity,
         max_fidelity_over_t: clean_f64(max_fidelity_over_t),
         final_fidelity,
@@ -929,10 +944,11 @@ fn run_part1(mode: RunMode) -> Part1Result {
     };
 
     Part1Result {
-        u_auto_unitarity_left_err: clean_f64(u_left_err),
-        u_auto_unitarity_right_err: clean_f64(u_right_err),
-        kraus_completeness_err: clean_f64(kraus_completeness_err),
-        stinespring_vs_kraus_max_err: clean_f64(stinespring_vs_kraus_max_err),
+        u_auto_unitarity_left_err: check_finite(u_left_err),
+        u_auto_unitarity_right_err: check_finite(u_right_err),
+        kraus_completeness_err: check_finite(kraus_completeness_err),
+        stinespring_vs_kraus_max_err: check_finite(stinespring_vs_kraus_max_err),
+        concat2_model_note: "Idealized two-level concatenation surrogate: feeds level-1 logical bit-flip rate p_l1 = 3*p^2 - 2*p^3 into the 8x8 3-qubit autonomous channel assuming ideal level-1 code-space projection with zero inter-level circuit noise (not a 9-qubit 512-dim full-circuit simulation).",
         single_error_recovery,
         t_beats_full,
         t_beats_crosscheck,
@@ -1160,7 +1176,7 @@ fn solve_linear_system(n: usize, a_in: &[f64], b_in: &[f64]) -> (Vec<f64>, f64) 
         }
         max_res = max_res.max((lhs - b_in[i]).abs());
     }
-    (x, clean_f64(max_res))
+    (x, check_finite(max_res))
 }
 
 /// Exact 4D Peierls birth-death Markov chain on droplet radius k in {0, ..., L} with absorbing
@@ -1199,7 +1215,7 @@ fn run_peierls_phase(beta_j: f64, s_mem: f64) -> PeierlsPhaseSummary {
     let mut rows = Vec::with_capacity(ls.len());
     for &l in &ls {
         let (tau_exit, linear_residual) = solve_peierls_markov_exit_time(l, beta_j, s_mem);
-        let relative_residual = clean_f64(linear_residual / tau_exit.max(1.0));
+        let relative_residual = check_finite(linear_residual / tau_exit.max(1.0));
         rows.push(PeierlsMarkovRow {
             l,
             tau_exit,
@@ -1432,6 +1448,19 @@ fn ternary_perm_243_inv(idx: usize) -> usize {
     t0 * 81 + t1 * 27 + t2 * 9 + s1 * 3 + s2
 }
 
+/// Construct all 9 explicit 27 x 27 Kraus matrices K_s (s in 0..9) from `ternary_perm_243`:
+/// (K_s)_{d_out, d_in} = delta_{ternary_perm_243(9 * d_in), 9 * d_out + s}.
+fn build_kraus_ternary_27() -> Vec<Vec<C64>> {
+    let mut ks: Vec<Vec<C64>> = (0..9).map(|_| mat_zero(27)).collect();
+    for d_in in 0..27 {
+        let out_idx = ternary_perm_243(d_in * 9);
+        let d_out = out_idx / 9;
+        let s = out_idx % 9;
+        ks[s][d_out * 27 + d_in] = C64::ONE;
+    }
+    ks
+}
+
 /// Apply the 9-Kraus 27 x 27 GF(3) autonomous Stinespring channel derived from `ternary_perm_243`
 /// with ancilla initialized at |00>.
 fn apply_ternary_auto_qec_27(rho: &[C64]) -> Vec<C64> {
@@ -1547,21 +1576,25 @@ fn run_part3(mode: RunMode) -> Part3Result {
         }
     }
 
-    // Verify 9 Kraus operators K_s satisfy sum_s K_s^H K_s = I_27.
+    // Explicitly construct all 9 27x27 Kraus matrices K_s and accumulate the full 27x27 = 729-entry
+    // matrix sum_{s=0}^8 (K_s^H K_s)_{i,j} (both diagonal and off-diagonal entries).
+    let ks = build_kraus_ternary_27();
     let mut k_sum = mat_zero(27);
-    for d_in in 0..27 {
-        let _out = ternary_perm_243(d_in * 9);
-        // Each column d_in appears in exactly one K_s with a single 1.0, so (K_s^H K_s)_{d,d} = 1.
-        let mut col_sum = 0.0;
-        for s in 0..9 {
-            let out_idx = ternary_perm_243(d_in * 9);
-            if (out_idx % 9) == s {
-                col_sum += 1.0;
-            }
+    for k in &ks {
+        let kd = mat_dag(27, k);
+        let prod = mat_mul(27, &kd, k);
+        for idx in 0..(27 * 27) {
+            k_sum[idx] = k_sum[idx].add(prod[idx]);
         }
-        k_sum[d_in * 27 + d_in] = C64::new(col_sum, 0.0);
     }
-    let kraus_completeness_err = mat_frob_diff(27, &k_sum, &mat_eye(27));
+    let eye27 = mat_eye(27);
+    let mut kraus_completeness_err = 0.0_f64;
+    for idx in 0..(27 * 27) {
+        let mag = k_sum[idx].sub(eye27[idx]).norm_sq().sqrt();
+        if mag > kraus_completeness_err {
+            kraus_completeness_err = mag;
+        }
+    }
 
     let psi_l = logical_qutrit_state_27();
     let rho_l = outer_product(&psi_l);
@@ -1628,7 +1661,7 @@ fn run_part3(mode: RunMode) -> Part3Result {
         let p_l_exact = clean_f64(1.0 - p_ok);
         let p_l_formula = clean_f64(2.5 * p * p - 1.5 * p * p * p);
         let p_l_binary = 3.0 * p * p - 2.0 * p * p * p;
-        let formula_err = clean_f64((p_l_exact - p_l_formula).abs());
+        let formula_err = check_finite((p_l_exact - p_l_formula).abs());
 
         let mut rho_auto = rho_l.clone();
         let mut rho_unc = rho_l.clone();
@@ -1655,7 +1688,7 @@ fn run_part3(mode: RunMode) -> Part3Result {
     Part3Result {
         stinespring_perm_dim: 243,
         bijection_verified: bij_ok,
-        kraus_completeness_err: clean_f64(kraus_completeness_err),
+        kraus_completeness_err: check_finite(kraus_completeness_err),
         t_beats,
         single_qutrit_recovery,
         depolarizing_sweep,
@@ -1690,8 +1723,8 @@ fn render_peierls_phase_json(p: &PeierlsPhaseSummary) -> String {
             "        {{\"l\": {}, \"tau_exit\": {}, \"linear_residual\": {}, \"relative_residual\": {}}}{}\n",
             r.l,
             fmt_exp(r.tau_exit),
-            fmt_exp(r.linear_residual),
-            fmt_exp(r.relative_residual),
+            fmt_err(r.linear_residual),
+            fmt_err(r.relative_residual),
             comma
         ));
     }
@@ -1725,19 +1758,23 @@ fn render_json(
     s.push_str("    \"u_auto_dim\": 32,\n");
     s.push_str(&format!(
         "    \"u_auto_unitarity_left_err\": {},\n",
-        fmt_exp(p1.u_auto_unitarity_left_err)
+        fmt_err(p1.u_auto_unitarity_left_err)
     ));
     s.push_str(&format!(
         "    \"u_auto_unitarity_right_err\": {},\n",
-        fmt_exp(p1.u_auto_unitarity_right_err)
+        fmt_err(p1.u_auto_unitarity_right_err)
     ));
     s.push_str(&format!(
         "    \"kraus_completeness_err\": {},\n",
-        fmt_exp(p1.kraus_completeness_err)
+        fmt_err(p1.kraus_completeness_err)
     ));
     s.push_str(&format!(
         "    \"stinespring_vs_kraus_max_err\": {},\n",
-        fmt_exp(p1.stinespring_vs_kraus_max_err)
+        fmt_err(p1.stinespring_vs_kraus_max_err)
+    ));
+    s.push_str(&format!(
+        "    \"concat2_model_note\": \"{}\",\n",
+        p1.concat2_model_note
     ));
     s.push_str(&format!("    \"t_beats_full\": {},\n", p1.t_beats_full));
     s.push_str(&format!(
@@ -1875,7 +1912,7 @@ fn render_json(
     s.push_str(&format!("      \"p_init\": {},\n", fmt_f64(cc.p_init)));
     s.push_str(&format!(
         "      \"u_closed_unitarity_err\": {},\n",
-        fmt_exp(cc.u_closed_unitarity_err)
+        fmt_err(cc.u_closed_unitarity_err)
     ));
     s.push_str(&format!(
         "      \"initial_purity\": {},\n",
@@ -1887,7 +1924,7 @@ fn render_json(
     ));
     s.push_str(&format!(
         "      \"max_purity_drift\": {},\n",
-        fmt_exp(cc.max_purity_drift)
+        fmt_err(cc.max_purity_drift)
     ));
     s.push_str(&format!(
         "      \"initial_fidelity\": {},\n",
@@ -1996,7 +2033,7 @@ fn render_json(
     ));
     s.push_str(&format!(
         "    \"kraus_completeness_err\": {},\n",
-        fmt_exp(p3.kraus_completeness_err)
+        fmt_err(p3.kraus_completeness_err)
     ));
     s.push_str(&format!("    \"t_beats\": {},\n", p3.t_beats));
     s.push_str("    \"single_qutrit_recovery\": [\n");
@@ -2020,7 +2057,7 @@ fn render_json(
             fmt_f64(r.p),
             fmt_f64(r.p_logical_exact_27x27),
             fmt_f64(r.p_logical_formula),
-            fmt_exp(r.formula_err),
+            fmt_err(r.formula_err),
             r.beats_bare_p,
             r.beats_binary_p_l,
             fmt_f64(r.auto_t20_fidelity),
@@ -2065,10 +2102,6 @@ fn main() {
         eprintln!("error: failed to write {}: {e}", cfg.out_path);
         process::exit(1);
     }
-
-    // Also sanity-check binary_entropy_bits usage so zero dead-code warnings occur.
-    let h_half = binary_entropy_bits(0.5);
-    assert!((h_half - 1.0).abs() < 1e-14);
 
     let r_005 = p1
         .live_bath_sweep
@@ -2182,6 +2215,19 @@ mod tests {
         let p3 = run_part3(RunMode::Smoke);
         assert!(p3.bijection_verified);
         assert!(p3.kraus_completeness_err < 1e-14);
+        // Cross-check fast channel apply_ternary_auto_qec_27 against explicit 9-Kraus matrix sum.
+        let ks = build_kraus_ternary_27();
+        let noisy = apply_ternary_shift_noise_27(&outer_product(&logical_qutrit_state_27()), 0.05);
+        let fast = apply_ternary_auto_qec_27(&noisy);
+        let mut explicit = mat_zero(27);
+        for k in &ks {
+            let kd = mat_dag(27, k);
+            let term = mat_mul(27, &mat_mul(27, k, &noisy), &kd);
+            for idx in 0..(27 * 27) {
+                explicit[idx] = explicit[idx].add(term[idx]);
+            }
+        }
+        assert!(mat_frob_diff(27, &fast, &explicit) < 1e-14);
         assert_eq!(p3.single_qutrit_recovery.len(), 7);
         for rec in &p3.single_qutrit_recovery {
             assert!((rec.logical_fidelity - 1.0).abs() < 1e-14);

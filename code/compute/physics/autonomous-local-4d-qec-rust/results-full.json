@@ -2,7 +2,7 @@
   "schema_version": "alq-v1",
   "mode": "full",
   "threads": 1,
-  "elapsed_ms": 4.358750000000000,
+  "elapsed_ms": 4.426250000000000,
   "zero_prng": true,
   "epistemic_scope": {
     "tier_a_lean_module": "code/proof/Vibe/AutonomousLocal4DQEC.lean",
@@ -15,6 +15,7 @@
     "u_auto_unitarity_right_err": 0.0,
     "kraus_completeness_err": 0.0,
     "stinespring_vs_kraus_max_err": 0.0,
+    "concat2_model_note": "Idealized two-level concatenation surrogate: feeds level-1 logical bit-flip rate p_l1 = 3*p^2 - 2*p^3 into the 8x8 3-qubit autonomous channel assuming ideal level-1 code-space projection with zero inter-level circuit noise (not a 9-qubit 512-dim full-circuit simulation).",
     "t_beats_full": 500,
     "t_beats_crosscheck": 50,
     "single_error_recovery": [
@@ -311,13 +312,13 @@
       "tau_ratio_12_over_4": 3.647583132837e5,
       "fitted_slope_log_tau": 1.600005083663062,
       "rows": [
-        {"l": 3, "tau_exit": 2.228731702320e2, "linear_residual": 1.065814103640e-14, "relative_residual": 0.0},
+        {"l": 3, "tau_exit": 2.228731702320e2, "linear_residual": 1.065814103640e-14, "relative_residual": 4.782155261356e-17},
         {"l": 4, "tau_exit": 1.127710168385e3, "linear_residual": 1.136868377216e-13, "relative_residual": 1.008121066111e-16},
-        {"l": 5, "tau_exit": 5.615350191451e3, "linear_residual": 3.410605131648e-13, "relative_residual": 0.0},
-        {"l": 6, "tau_exit": 2.784872976713e4, "linear_residual": 1.818989403546e-12, "relative_residual": 0.0},
-        {"l": 8, "tau_exit": 6.834538271556e5, "linear_residual": 4.365574568510e-11, "relative_residual": 0.0},
-        {"l": 10, "tau_exit": 1.676717655022e7, "linear_residual": 9.313225746155e-10, "relative_residual": 0.0},
-        {"l": 12, "tau_exit": 4.113416588928e8, "linear_residual": 2.980232238770e-8, "relative_residual": 0.0}
+        {"l": 5, "tau_exit": 5.615350191451e3, "linear_residual": 3.410605131648e-13, "relative_residual": 6.073717605077e-17},
+        {"l": 6, "tau_exit": 2.784872976713e4, "linear_residual": 1.818989403546e-12, "relative_residual": 6.531678172600e-17},
+        {"l": 8, "tau_exit": 6.834538271556e5, "linear_residual": 4.365574568510e-11, "relative_residual": 6.387519383246e-17},
+        {"l": 10, "tau_exit": 1.676717655022e7, "linear_residual": 9.313225746155e-10, "relative_residual": 5.554438887347e-17},
+        {"l": 12, "tau_exit": 4.113416588928e8, "linear_residual": 2.980232238770e-8, "relative_residual": 7.245150532020e-17}
       ]
     },
     "peierls_4d_markov_disordered": {
@@ -328,12 +329,12 @@
       "fitted_slope_log_tau": 0.115531617375049,
       "rows": [
         {"l": 3, "tau_exit": 6.812939704428e0, "linear_residual": 8.881784197001e-16, "relative_residual": 1.303663995621e-16},
-        {"l": 4, "tau_exit": 9.934267130173e0, "linear_residual": 8.881784197001e-16, "relative_residual": 0.0},
+        {"l": 4, "tau_exit": 9.934267130173e0, "linear_residual": 8.881784197001e-16, "relative_residual": 8.940553017771e-17},
         {"l": 5, "tau_exit": 1.319609957758e1, "linear_residual": 1.776356839400e-15, "relative_residual": 1.346122639464e-16},
         {"l": 6, "tau_exit": 1.653504281579e1, "linear_residual": 1.776356839400e-15, "relative_residual": 1.074298300397e-16},
-        {"l": 8, "tau_exit": 2.332079321463e1, "linear_residual": 1.776356839400e-15, "relative_residual": 0.0},
+        {"l": 8, "tau_exit": 2.332079321463e1, "linear_residual": 1.776356839400e-15, "relative_residual": 7.617051543022e-17},
         {"l": 10, "tau_exit": 3.016225692645e1, "linear_residual": 3.552713678801e-15, "relative_residual": 1.177867321887e-16},
-        {"l": 12, "tau_exit": 3.702050116565e1, "linear_residual": 3.552713678801e-15, "relative_residual": 0.0}
+        {"l": 12, "tau_exit": 3.702050116565e1, "linear_residual": 3.552713678801e-15, "relative_residual": 9.596611517774e-17}
       ]
     }
   },
@@ -354,8 +355,8 @@
     "depolarizing_sweep": [
       {"p": 0.005000000000000, "p_logical_exact_27x27": 0.000062312500000, "p_logical_formula": 0.000062312500000, "formula_err": 3.277272116881e-16, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.998690755975071, "uncooled_t20_fidelity": 0.745722503193249},
       {"p": 0.010000000000000, "p_logical_exact_27x27": 0.000248500000000, "p_logical_formula": 0.000248500000000, "formula_err": 2.068657745102e-16, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.994939084188233, "uncooled_t20_fidelity": 0.563992718476080},
-      {"p": 0.050000000000000, "p_logical_exact_27x27": 0.006062500000000, "p_logical_formula": 0.006062500000000, "formula_err": 0.0, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.898738907667761, "uncooled_t20_fidelity": 0.113021208053875},
-      {"p": 0.100000000000000, "p_logical_exact_27x27": 0.023500000000000, "p_logical_formula": 0.023500000000000, "formula_err": 0.0, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.700327357867094, "uncooled_t20_fidelity": 0.058670904081233},
+      {"p": 0.050000000000000, "p_logical_exact_27x27": 0.006062500000000, "p_logical_formula": 0.006062500000000, "formula_err": 2.949029909161e-17, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.898738907667761, "uncooled_t20_fidelity": 0.113021208053875},
+      {"p": 0.100000000000000, "p_logical_exact_27x27": 0.023500000000000, "p_logical_formula": 0.023500000000000, "formula_err": 7.632783294298e-17, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.700327357867094, "uncooled_t20_fidelity": 0.058670904081233},
       {"p": 0.250000000000000, "p_logical_exact_27x27": 0.132812500000000, "p_logical_formula": 0.132812500000000, "formula_err": 0.0, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.411816820522442, "uncooled_t20_fidelity": 0.050940864457697},
       {"p": 0.500000000000000, "p_logical_exact_27x27": 0.437500000000000, "p_logical_formula": 0.437500000000000, "formula_err": 0.0, "beats_bare_p": true, "beats_binary_p_l": true, "auto_t20_fidelity": 0.366666666954132, "uncooled_t20_fidelity": 0.050925925926090},
       {"p": 0.666666666666667, "p_logical_exact_27x27": 0.666666666666667, "p_logical_formula": 0.666666666666667, "formula_err": 1.110223024625e-16, "beats_bare_p": false, "beats_binary_p_l": true, "auto_t20_fidelity": 0.356481481481481, "uncooled_t20_fidelity": 0.050925925925926},

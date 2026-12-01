@@ -153,6 +153,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/gauge-3d4d-su3-qca.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/curved-honeycomb-dirac.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/dynamical-fermion-gauge-binding.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/unified-link-bell-qca.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/loop-lorentz-curvature.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/autonomous-local-4d-qec.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/empirical-human-eeg.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

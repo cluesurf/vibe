@@ -2,7 +2,7 @@
 name = "unified-link-bell-qca-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Exact Z[zeta_9][1/6] unified link-bearing QCA beat, self-assembled 2D multi-plaquette dynamical flux-tube channeling with unconditioned Bell/CHSH and Eberhard transport, and non-Abelian Q_8 < SU(2) and Delta(27) < SU(3) link upgrades"
+description = "Exact Z[zeta_9][1/6] unified link-bearing QCA beat, anchored 2D multi-plaquette dynamical flux-tube channeling with unconditioned Bell/CHSH and Eberhard transport, and non-Abelian Q_8 < SU(2) and Delta(27) < SU(3) link upgrades"
 
 [profile.release]
 opt-level = 3

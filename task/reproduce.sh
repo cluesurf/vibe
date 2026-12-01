@@ -49,6 +49,10 @@ DEFAULT_RUST_CRATES=(
   "gauge-3d4d-su3-qca-rust"
   "curved-honeycomb-dirac-rust"
   "dynamical-fermion-gauge-binding-rust"
+  "unified-link-bell-qca-rust"
+  "loop-lorentz-curvature-rust"
+  "autonomous-local-4d-qec-rust"
+  "empirical-human-eeg-rust"
 )
 
 MODE=""
@@ -254,8 +258,13 @@ check_toolchains() {
   PNPM_VERSION="$(probe_version pnpm)"
   RUSTC_VERSION="$(probe_version rustc)"
   CARGO_VERSION="$(probe_version cargo)"
-  LEAN_VERSION="$(probe_version lean)"
-  LAKE_VERSION="$(probe_version lake)"
+  if [ "${require_lean}" -eq 1 ]; then
+    LEAN_VERSION="$(probe_version lean)"
+    LAKE_VERSION="$(probe_version lake)"
+  else
+    LEAN_VERSION="not_required"
+    LAKE_VERSION="not_required"
+  fi
 
   echo "  node:  ${NODE_VERSION}"
   echo "  pnpm:  ${PNPM_VERSION}"
