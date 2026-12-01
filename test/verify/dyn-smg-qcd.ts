@@ -671,7 +671,7 @@ function main(): void {
   assert(!rawJson.includes(negZeroToken), `Rust JSON artifact contains negative zero token ${negZeroToken}`)
   const data = JSON.parse(rawJson) as RustOutputJson
 
-  assert(data.schema_version === '10e-v1', `Unexpected schema_version: ${String(data.schema_version)}`)
+  assert(data.schema_version === 'phase10-10e-v1', `Unexpected schema_version: ${String(data.schema_version)}`)
   if (!cli.allowSmoke) {
     assert(data.mode === 'full', `Expected mode='full' (pass --allow-smoke for smoke artifacts; got '${String(data.mode)}')`)
   } else {

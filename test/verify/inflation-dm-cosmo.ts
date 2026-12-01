@@ -42,6 +42,10 @@ const RUST_SOURCE_PATH = resolve(
   ROOT_DIR,
   'code/compute/physics/inflation-dm-cosmo-rust/src/main.rs',
 )
+const RUST_CARGO_TOML_PATH = resolve(
+  ROOT_DIR,
+  'code/compute/physics/inflation-dm-cosmo-rust/Cargo.toml',
+)
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 
 const START_MS = performance.now()
@@ -325,6 +329,7 @@ interface RustArtifact {
     readonly lambda_ir_cusp_d13_gev: number
     readonly planck_omega_dm_h2_target: number
     readonly planck_omega_dm_h2_sigma: number
+    readonly methodology_note: string
     readonly viable_benchmarks: readonly DmBenchmarkRecord[]
     readonly negative_controls_excluded: readonly DmBenchmarkRecord[]
     readonly multiplet_spectrum_grid: {
@@ -706,6 +711,46 @@ function evalLz2024SdNeutronLimitCm2Ts(mDm: number): number {
   return last[1]
 }
 
+function evalLz2024SiNucleonLimitCm2Ts(mDm: number): number {
+  const pts: readonly (readonly [number, number])[] = [
+    [40.0, 2.2e-48],
+    [100.0, 4.2e-48],
+    [265.0, 1.1e-47],
+    [500.0, 2.0e-47],
+    [1000.0, 4.0e-47],
+    [2000.0, 8.0e-47],
+  ]
+  const first = mustAt(pts, 0, 'lz24si first')
+  const last = mustAt(pts, pts.length - 1, 'lz24si last')
+  if (mDm <= first[0]) return first[1]
+  if (mDm >= last[0]) return last[1] * (mDm / last[0])
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = mustAt(pts, i, 'lz24si p0')
+    const p1 = mustAt(pts, i + 1, 'lz24si p1')
+    if (mDm >= p0[0] && mDm <= p1[0]) {
+      const t = (Math.log(mDm) - Math.log(p0[0])) / (Math.log(p1[0]) - Math.log(p0[0]))
+      return Math.exp(Math.log(p0[1]) + t * (Math.log(p1[1]) - Math.log(p0[1])))
+    }
+  }
+  return last[1]
+}
+
+function evalSigmaSiVectorCm2Ts(
+  mDm: number,
+  cV: number,
+  lamGev: number,
+): readonly [number, number] {
+  const muN = (M_NEUTRON_GEV * mDm) / (M_NEUTRON_GEV + mDm)
+  const fNTree = (3 * cV) / (lamGev * lamGev)
+  const sigmaTree = (1 / PI) * muN * muN * fNTree * fNTree * GEV_M2_TO_CM2
+  const fNBox = (cV * cV * M_NEUTRON_GEV * mDm) / (16 * PI * PI * lamGev ** 4)
+  const sigmaBox = (1 / PI) * muN * muN * fNBox * fNBox * GEV_M2_TO_CM2
+  return [sigmaTree, sigmaBox]
+}
+
+// Standard Halo Model (v_0 = 220, v_E = 232, v_esc = 544 km/s) inelastic Xe-131 recoil suppression
+// over E_R in [3, 300] keV using a flat Xe-131 nuclear form factor F^2(q) = 1 (conservative upper
+// bound on partial inelastic rates; kinematic zero-recoil exclusion is form-factor independent).
 function evalInelasticEtaXe131Ts(mDm: number, deltaMKev: number): number {
   if (deltaMKev <= 0) return 1.0
   const mXe = 131.0 * 0.931494
@@ -753,6 +798,145 @@ function evalInelasticEtaXe131Ts(mDm: number, deltaMKev: number): number {
   return Math.max(0, Math.min(1, rateInel / Math.max(rateEl, 1e-30)))
 }
 
+// Scaled modified Bessel function exp(z) * K_nu(z) (< 2e-15 relative accuracy for z >= 0.1).
+function expZBesselKNuTs(nu: number, z: number): number {
+  assert(z > 0, 'expZBesselKNuTs requires z > 0')
+  if (z >= 35.0) {
+    const mu = 4.0 * nu * nu
+    let sum = 1.0
+    let term = 1.0
+    for (let k = 1; k <= 14; k += 1) {
+      const odd = 2 * k - 1
+      term *= (mu - odd * odd) / (8.0 * k * z)
+      sum += term
+    }
+    return Math.sqrt(PI / (2.0 * z)) * sum
+  }
+  const tMax = Math.acosh((42.0 + 10.0 * nu) / z + 1.0)
+  const nq = 48
+  const dt = tMax / nq
+  let sum = 0.0
+  for (let i = 0; i < nq; i += 1) {
+    const t = (i + 0.5) * dt
+    const sh = Math.sinh(0.5 * t)
+    const expo = -2.0 * z * sh * sh
+    if (expo > -700.0) sum += Math.exp(expo) * Math.cosh(nu * t)
+  }
+  return sum * dt
+}
+
+function expZBesselK1Ts(z: number): number {
+  return expZBesselKNuTs(1, z)
+}
+
+function expXBesselK2Ts(x: number): number {
+  return expZBesselKNuTs(2, x)
+}
+
+const GL6_X_TS: readonly number[] = [
+  -0.932_469_514_203_152_1,
+  -0.661_209_386_466_264_5,
+  -0.238_619_186_083_196_9,
+  0.238_619_186_083_196_9,
+  0.661_209_386_466_264_5,
+  0.932_469_514_203_152_1,
+]
+const GL6_W_TS: readonly number[] = [
+  0.171_324_492_379_170_4,
+  0.360_761_573_048_138_6,
+  0.467_913_934_572_691_0,
+  0.467_913_934_572_691_0,
+  0.360_761_573_048_138_6,
+  0.171_324_492_379_170_4,
+]
+
+// Exact relativistic Gondolo-Gelmini (Nucl. Phys. B 360, 1991, Eq. 3.8) thermal average <sigma v_Mol>(x)
+// given evalSvCm(s) = 2 beta_chi(s) sigma(s) with exponential cutoff Delta_max = 45.0.
+function gondoloGelminiThermalAvgTs(
+  x: number,
+  mDm: number,
+  useResonance: boolean,
+  uRes: number,
+  wU: number,
+  nPanels: number,
+  evalSvCm: (s: number) => number,
+): number {
+  const deltaMax = 45.0
+  const tMax = Math.sqrt(deltaMax)
+  const uMax = deltaMax + (deltaMax * deltaMax) / (4.0 * x)
+  const k2x = expXBesselK2Ts(x)
+  const pref = 2.0 / (Math.sqrt(x) * k2x * k2x)
+
+  const uToT = (u: number): number => Math.sqrt((2.0 * u) / (Math.sqrt(1.0 + u / x) + 1.0))
+
+  const intT = (tLo: number, tHi: number, panels: number): number => {
+    if (tHi <= tLo) return 0
+    const dt = (tHi - tLo) / panels
+    let sum = 0
+    for (let p = 0; p < panels; p += 1) {
+      const mid = tLo + (p + 0.5) * dt
+      const half = 0.5 * dt
+      for (let k = 0; k < 6; k += 1) {
+        const t = mid + half * mustAt(GL6_X_TS, k, 'gl6X')
+        const t2 = t * t
+        const onePlus = 1.0 + t2 / (2.0 * x)
+        const sqrtFac = Math.sqrt(1.0 + t2 / (4.0 * x))
+        const s = 4.0 * mDm * mDm * onePlus * onePlus
+        const y = 2.0 * x + t2
+        const kern =
+          2.0 * t2 * onePlus * onePlus * onePlus * sqrtFac * Math.exp(-t2) * expZBesselK1Ts(y)
+        sum += half * mustAt(GL6_W_TS, k, 'gl6W') * kern * evalSvCm(s)
+      }
+    }
+    return sum
+  }
+
+  const intBw = (uLo: number, uHi: number, panels: number): number => {
+    if (uHi <= uLo) return 0
+    const thLo = Math.atan((uLo - uRes) / wU)
+    const thHi = Math.atan((uHi - uRes) / wU)
+    const dth = (thHi - thLo) / panels
+    let sum = 0
+    for (let p = 0; p < panels; p += 1) {
+      const mid = thLo + (p + 0.5) * dth
+      const half = 0.5 * dth
+      for (let k = 0; k < 6; k += 1) {
+        const th = mid + half * mustAt(GL6_X_TS, k, 'gl6X')
+        const tanTh = Math.tan(th)
+        const u = uRes + wU * tanTh
+        if (u <= 0) continue
+        const jac = wU * (1.0 + tanTh * tanTh)
+        const onePlusU = 1.0 + u / x
+        const rt = Math.sqrt(onePlusU)
+        const delta = (2.0 * u) / (rt + 1.0)
+        if (delta > 700.0) continue
+        const s = 4.0 * mDm * mDm * onePlusU
+        const y = 2.0 * x * rt
+        const kern = onePlusU * Math.sqrt(u) * Math.exp(-delta) * expZBesselK1Ts(y)
+        sum += half * mustAt(GL6_W_TS, k, 'gl6W') * kern * evalSvCm(s) * jac
+      }
+    }
+    return sum
+  }
+
+  const hw = Math.min(12.0 * wU, 3.5)
+  let num: number
+  if (useResonance && wU > 0 && uRes > 0 && uRes - hw < uMax) {
+    const uA = Math.min(uMax, Math.max(0.15 * uRes, uRes - hw))
+    const uB = Math.min(uMax, uRes + hw)
+    if (uA < uB) {
+      const pSide = Math.max(8, Math.floor((2 * nPanels) / 3))
+      num = intT(0, uToT(uA), pSide) + intBw(uA, uB, nPanels)
+      if (uB < uMax) num += intT(uToT(uB), tMax, pSide)
+    } else {
+      num = intT(0, tMax, nPanels)
+    }
+  } else {
+    num = intT(0, tMax, nPanels)
+  }
+  return pref * num
+}
+
 function solveBoltzmannOdeTs(bm: DmBenchmarkRecord): number {
   const isVec = bm.portal_kind.includes('vector')
   const isOffDiag = bm.portal_kind.includes('offdiag')
@@ -791,95 +975,18 @@ function solveBoltzmannOdeTs(bm: DmBenchmarkRecord): number {
     return tot
   }
 
-  const gl4X: readonly number[] = [
-    -0.861_136_311_594_052_6,
-    -0.339_981_043_584_856_3,
-    0.339_981_043_584_856_3,
-    0.861_136_311_594_052_6,
-  ]
-  const gl4W: readonly number[] = [
-    0.347_854_845_137_453_8,
-    0.652_145_154_862_546_1,
-    0.652_145_154_862_546_1,
-    0.347_854_845_137_453_8,
-  ]
-
   const thermalAvgTs = (x: number): number => {
-    const uMax = 28.0
     const uRes = x * (m2 / (4 * mDm * mDm) - 1)
     const wU = (x * mMed * gamma) / (4 * mDm * mDm)
-    const denExact = 0.5 * Math.sqrt(PI)
-    const evalU = (u: number): number => sigmaVRelTs(4 * mDm * mDm * (1 + u / x))
-
-    const intSqrt = (uLo: number, uHi: number, panels: number): number => {
-      if (uHi <= uLo) return 0
-      const tLo = Math.sqrt(uLo)
-      const tHi = Math.sqrt(uHi)
-      const dt = (tHi - tLo) / panels
-      let sum = 0
-      for (let p = 0; p < panels; p += 1) {
-        const mid = tLo + (p + 0.5) * dt
-        const half = 0.5 * dt
-        for (let k = 0; k < 4; k += 1) {
-          const t = mid + half * mustAt(gl4X, k, 'gl4X')
-          const u = t * t
-          sum += half * mustAt(gl4W, k, 'gl4W') * (2 * t * t * Math.exp(-u) * evalU(u))
-        }
-      }
-      return sum
-    }
-
-    const intBw = (uLo: number, uHi: number, panels: number): number => {
-      if (uHi <= uLo) return 0
-      const thLo = Math.atan((uLo - uRes) / wU)
-      const thHi = Math.atan((uHi - uRes) / wU)
-      const dth = (thHi - thLo) / panels
-      let sum = 0
-      for (let p = 0; p < panels; p += 1) {
-        const mid = thLo + (p + 0.5) * dth
-        const half = 0.5 * dth
-        for (let k = 0; k < 4; k += 1) {
-          const th = mid + half * mustAt(gl4X, k, 'gl4X')
-          const tanTh = Math.tan(th)
-          const u = uRes + wU * tanTh
-          if (u <= 0) continue
-          const jac = wU * (1 + tanTh * tanTh)
-          sum += half * mustAt(gl4W, k, 'gl4W') * (Math.sqrt(u) * Math.exp(-u) * evalU(u) * jac)
-        }
-      }
-      return sum
-    }
-
-    if (bm.use_s_channel_mediator && wU > 0 && uRes + 4 * wU > 0 && uRes - 4 * wU < uMax) {
-      const uA = Math.max(0, uRes - 4 * wU)
-      const uB = Math.min(uMax, uRes + 4 * wU)
-      let num = 0
-      if (uA > 0) num += intSqrt(0, uA, 6)
-      num += intBw(uA, uB, 12)
-      if (uB < uMax) num += intSqrt(uB, uMax, 6)
-      return num / denExact
-    }
-    return intSqrt(0, uMax, 12) / denExact
-  }
-
-  const expXBesselK2Ts = (x: number): number => {
-    if (x >= 40) {
-      const ix = 1 / x
-      const ix2 = ix * ix
-      return (
-        Math.sqrt(PI / (2 * x)) *
-        (1 + 1.875 * ix + (105 / 128) * ix2 - (315 / 1024) * ix2 * ix + (10395 / 32768) * ix2 * ix2)
-      )
-    }
-    const tMax = Math.min(6.0, Math.max(1.5, Math.acosh(42 / x + 1)))
-    const dt = tMax / 48
-    let sum = 0
-    for (let i = 0; i < 48; i += 1) {
-      const t = (i + 0.5) * dt
-      const expo = -x * (Math.cosh(t) - 1)
-      if (expo > -60) sum += Math.exp(expo) * Math.cosh(2 * t)
-    }
-    return sum * dt
+    return gondoloGelminiThermalAvgTs(
+      x,
+      mDm,
+      bm.use_s_channel_mediator,
+      uRes,
+      wU,
+      12,
+      sigmaVRelTs,
+    )
   }
 
   const gStar = 106.75
@@ -1014,7 +1121,7 @@ function evalBulletCm2G(mDm: number, gChi: number, lamGev: number): number {
 }
 
 // =================================================================================================
-// GATE 1: {3,4,3,4} PLATEAU INFLATION SLOW-ROLL + KLEIN-GORDON ODE CROSS-CHECK
+// GATE 1: PHENOMENOLOGICAL STAROBINSKY / EXPONENTIAL-PLATEAU INFLATION SLOW-ROLL + KLEIN-GORDON ODE
 // =================================================================================================
 
 function runGate1Inflation(rust: RustArtifact): void {
@@ -1236,7 +1343,8 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   }
   if ((1 + 2) % 3 !== 0 || (1 + 1 + 1) % 3 !== 0) z3Ok = false
 
-  // 2. Proca longitudinal axial s-wave pole cancellation & Xe-131 AM-GM inelastic threshold
+  // 2. Proca longitudinal axial s-wave pole cancellation, Xe-131 AM-GM inelastic threshold,
+  //    and exact Gondolo-Gelmini (1991) scaled Bessel + constant-sigma + non-relativistic checks
   let procaErr = 0
   for (const mDm of [400, 800, 1500]) {
     const mMed = 2 * mDm
@@ -1254,13 +1362,43 @@ function runGate3DarkMatter(rust: RustArtifact): void {
     const mu = (mDm * mXe) / (mDm + mXe)
     if (0.5 * mu * vMax * vMax * 1e6 >= 500) amgmOk = false
   }
+  let ggExactOk = true
+  let maxGgIdErr = 0
+  for (const z of [0.5, 1.0, 10.0, 35.0, 1000.0]) {
+    const k0 = expZBesselKNuTs(0, z)
+    const k1 = expZBesselK1Ts(z)
+    const k2 = expXBesselK2Ts(z)
+    if (Math.abs(k2 - (k0 + (2 / z) * k1)) / k2 >= 1e-13) ggExactOk = false
+  }
+  for (const x of [1.0, 2.0, 25.0, 10_000.0]) {
+    const mT = 500.0
+    const num = gondoloGelminiThermalAvgTs(x, mT, false, 0, 0, 12, (s) =>
+      2.0 * Math.sqrt(Math.max(0, 1.0 - (4.0 * mT * mT) / s)),
+    )
+    const k3 = expZBesselK1Ts(2.0 * x) + (2.0 / x) * expXBesselK2Ts(2.0 * x)
+    const k2 = expXBesselK2Ts(x)
+    const exact = (4.0 * k3) / (x * k2 * k2)
+    const relErr = Math.abs(num - exact) / exact
+    maxGgIdErr = Math.max(maxGgIdErr, relErr)
+    if (relErr >= 1e-12) ggExactOk = false
+  }
+  // Non-relativistic limit at x = 1e4: constant sv_cm = 1 recovers (2 / sqrt(pi)) int sqrt(u) e^{-u} du = 1 to < 1e-3
+  const ggNrUnit = gondoloGelminiThermalAvgTs(10_000.0, 500.0, false, 0, 0, 12, () => 1.0)
+  if (Math.abs(ggNrUnit - 1.0) >= 1e-3) ggExactOk = false
+
+  const dmNoteOk =
+    dm.methodology_note.includes('Gondolo-Gelmini') &&
+    dm.methodology_note.includes('106.75') &&
+    dm.methodology_note.includes('form factor')
 
   // 3. Audit all viable 1_omega singlet and 2_omega doublet benchmarks with independent TS
-  //    recomputation of (a) Boltzmann freeze-out ODE, (b) Gamma/M width ratio, (c) inelastic_eta,
-  //    and (d) updated LZ-2024 (arXiv:2410.17036) 4.2 tonne-yr SD neutron limit curve.
+  //    recomputation of (a) relativistic Gondolo-Gelmini Boltzmann freeze-out ODE, (b) Gamma/M
+  //    width ratio, (c) inelastic_eta, and (d) updated LZ-2024 (arXiv:2410.17036) 4.2 tonne-yr
+  //    SD neutron & SI nucleon limits (including vector-singlet tree + box SI cross sections).
   assert(dm.viable_benchmarks.length >= 8, 'Expected at least 8 viable DM benchmarks')
   let singletCount = 0
   let doubletCount = 0
+  let vecCount = 0
   let xlzdCount = 0
   let zeroRecoilCount = 0
   let allViableOk = true
@@ -1268,6 +1406,8 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   let maxGammaErr = 0
   let maxEtaErr = 0
   let maxLz24Err = 0
+  let maxLz24SiErr = 0
+  let maxVecSiErr = 0
 
   for (const bm of dm.viable_benchmarks) {
     if (bm.multiplet === '1_omega_singlet') singletCount += 1
@@ -1303,6 +1443,10 @@ function runGate3DarkMatter(rust: RustArtifact): void {
     const lzSdErr = Math.abs(lzSdTs - bm.lz2024_sd_limit_cm2) / lzSdTs
     maxLz24Err = Math.max(maxLz24Err, lzSdErr)
 
+    const lzSiTs = evalLz2024SiNucleonLimitCm2Ts(bm.m_dm_gev)
+    const lzSiErr = Math.abs(lzSiTs - bm.lz2024_si_limit_cm2) / lzSiTs
+    maxLz24SiErr = Math.max(maxLz24SiErr, lzSiErr)
+
     // Verify coverage by Lean Headline 4 narrow-width hypothesis (massless g_chi <= 1.5 OR
     // resonant axial g_chi <= 2.5 with 4 m_DM^2 / M^2 >= 3/5)
     const rDm = (4 * bm.m_dm_gev * bm.m_dm_gev) / (bm.m_med_gev * bm.m_med_gev)
@@ -1326,9 +1470,29 @@ function runGate3DarkMatter(rust: RustArtifact): void {
       bm.lz2024_sd_ratio < 1.0 &&
       bm.lz2024_si_ratio < 1.0 &&
       lzSdErr < 2e-4 &&
+      lzSiErr < 2e-4 &&
       etaErr < 1e-3
 
-    if (!isVec) {
+    if (isVec) {
+      vecCount += 1
+      const [siTreeTs, siBoxTs] = evalSigmaSiVectorCm2Ts(bm.m_dm_gev, bm.c_a, bm.m_med_gev)
+      const siEffTs = siTreeTs * etaTs + siBoxTs
+      const siRatioTs = siEffTs / lzSiTs
+      const siTreeErr = Math.abs(siTreeTs - bm.sigma_si_vec_scale_cm2) / siTreeTs
+      const siEffErr = Math.abs(siEffTs - bm.sigma_si_eff_cm2) / siEffTs
+      const siRatioErr = Math.abs(siRatioTs - bm.lz2024_si_ratio) / siRatioTs
+      maxVecSiErr = Math.max(maxVecSiErr, siTreeErr, siEffErr, siRatioErr)
+      if (
+        bm.sigma_sd_elastic_cm2 !== 0 ||
+        bm.sigma_sd_eff_cm2 !== 0 ||
+        bm.lz2024_sd_ratio !== 0 ||
+        siTreeErr > 1e-3 ||
+        siEffErr > 1e-3 ||
+        siRatioErr > 2e-3
+      ) {
+        allViableOk = false
+      }
+    } else {
       const sdTs = evalSigmaSdCm2(bm.m_dm_gev, bm.c_a, bm.m_med_gev)
       if (Math.abs(sdTs - bm.sigma_sd_elastic_cm2) / sdTs > 1e-3) allViableOk = false
       const sdEffTs = sdTs * etaTs
@@ -1387,6 +1551,8 @@ function runGate3DarkMatter(rust: RustArtifact): void {
     }
     const lzTs = evalLz2024SdNeutronLimitCm2Ts(nb.m_dm_gev)
     if (Math.abs(lzTs - nb.lz2024_sd_limit_cm2) / lzTs > 2e-4) negGammaOk = false
+    const lzSiNbTs = evalLz2024SiNucleonLimitCm2Ts(nb.m_dm_gev)
+    if (Math.abs(lzSiNbTs - nb.lz2024_si_limit_cm2) / lzSiNbTs > 2e-4) negGammaOk = false
   }
   const negOk =
     negGammaOk &&
@@ -1431,20 +1597,23 @@ function runGate3DarkMatter(rust: RustArtifact): void {
   recordGate(
     'G3',
     'Tier A/B',
-    'Z_3 x 2T_R stability, independent TS Boltzmann ODE, Gamma/M, inelastic_eta, LHC Run-2, LZ-2024, XLZD & Bullet Cluster',
+    'Z_3 x 2T_R stability, relativistic Gondolo-Gelmini Boltzmann ODE, Gamma/M, inelastic_eta, vector SI, LHC Run-2, LZ-2024, XLZD & Bullet Cluster',
     groupOk &&
       z3Ok &&
       procaErr < 1e-14 &&
       amgmOk &&
+      ggExactOk &&
+      dmNoteOk &&
       allViableOk &&
       boltzTsOk &&
       singletCount >= 3 &&
       doubletCount >= 5 &&
+      vecCount >= 2 &&
       xlzdCount >= 3 &&
       zeroRecoilCount >= 3 &&
       negOk &&
       gridOk,
-    `|2T_R|=24; TS-Rust Boltz err=${Math.max(boltzAxRelErr, boltzVecRelErr).toExponential(1)}, Gamma/M err=${maxGammaErr.toExponential(1)}, eta err=${maxEtaErr.toExponential(1)}, LZ24 err=${maxLz24Err.toExponential(1)}; ${dm.viable_benchmarks.length} viable (${singletCount} 1_w, ${doubletCount} 2_w, ${xlzdCount} XLZD, ${zeroRecoilCount} zero-recoil); 5/5 neg controls excluded (base 885GeV LZ24=${negBase?.lz2024_sd_ratio.toFixed(2)}x); max Bullet=${maxBullet.toExponential(1)} cm^2/g`,
+    `|2T_R|=24; GG const-sigma err=${maxGgIdErr.toExponential(1)}, TS-Rust Boltz err=${Math.max(boltzAxRelErr, boltzVecRelErr).toExponential(1)}, Gamma/M err=${maxGammaErr.toExponential(1)}, eta err=${maxEtaErr.toExponential(1)}, LZ24 SD/SI err=${maxLz24Err.toExponential(1)}/${maxLz24SiErr.toExponential(1)}, vec SI err=${maxVecSiErr.toExponential(1)}; ${dm.viable_benchmarks.length} viable (${singletCount} 1_w, ${doubletCount} 2_w, ${xlzdCount} XLZD, ${zeroRecoilCount} zero-recoil); 5/5 neg controls excluded (base 885GeV LZ24=${negBase?.lz2024_sd_ratio.toFixed(2)}x); max Bullet=${maxBullet.toExponential(1)} cm^2/g`,
   )
 }
 
@@ -1543,7 +1712,9 @@ function runGate4EntropyAndUnimodular(rust: RustArtifact): void {
   const smbhNoteOk =
     ent.present_smbh_entropy_reference_log10 > 103.0 &&
     ent.present_smbh_entropy_reference_log10 < 106.0 &&
-    ent.smbh_dominance_note.includes('104')
+    ent.smbh_dominance_note.includes('104') &&
+    ent.smbh_dominance_note.includes('33x') &&
+    ent.smbh_dominance_note.includes('particle horizon')
 
   const scalesOk =
     ent.strictly_monotone_horizon_entropy === true &&
@@ -1587,7 +1758,7 @@ function runGate5FailClosedAndTierC(rust: RustArtifact, allowSmoke: boolean): vo
     st.cmb_null_control_max_dchi2 === 0 &&
     st.proca_swave_pole_cancellation_err < 1e-14 &&
     st.boltzmann_bdf2_step_conv_rel_err < 1e-3 &&
-    st.thermal_quadrature_conv_rel_err < 1e-4 &&
+    st.thermal_quadrature_conv_rel_err < 1e-5 &&
     st.unimodular_vac_shift_max_err < 1e-14 &&
     Math.abs(st.non_unimodular_gr_trace_shift_factor - 4.0) < 1e-3 &&
     st.bekenstein_hubble_saturation_max_err < 1e-14
@@ -1604,6 +1775,8 @@ function runGate5FailClosedAndTierC(rust: RustArtifact, allowSmoke: boolean): vo
   const v = rust.epistemic_verdict
   const tierCOk =
     v.tier_a_exact.includes('2.162') &&
+    v.tier_b_numerical_and_observational.includes('Gondolo-Gelmini') &&
+    v.tier_b_numerical_and_observational.includes('106.75') &&
     v.tier_c_open_frontiers.includes('inflaton') &&
     v.tier_c_open_frontiers.includes('Lambda_int') &&
     v.tier_c_open_frontiers.includes('A_log') &&
@@ -1652,6 +1825,7 @@ function stripLeanComments(src: string): string {
 function runGate6LeanHygieneAndResources(rawJson: string): void {
   assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
+  assert(existsSync(RUST_CARGO_TOML_PATH), `Missing Rust Cargo.toml: ${RUST_CARGO_TOML_PATH}`)
   const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const leanCode = stripLeanComments(leanRaw)
 
@@ -1697,9 +1871,10 @@ function runGate6LeanHygieneAndResources(rawJson: string): void {
   )
   assert(/Tier C/.test(leanRaw), 'Missing explicit Tier C honesty boundary in Lean header')
 
-  // Open-source & timeless-naming hygiene scan across Lean, Rust, TS, and JSON artifact
+  // Open-source & timeless-naming hygiene scan across Lean, Rust, Cargo.toml, TS, and JSON artifact
   // (split regexes avoid self-matching inside this source file)
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
+  const cargoRaw = readFileSync(RUST_CARGO_TOML_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
   const privatePatterns: readonly (readonly [string, RegExp])[] = [
     ['host-tag-1', new RegExp('\\b' + 'M' + '3' + '\\b')],
@@ -1723,6 +1898,7 @@ function runGate6LeanHygieneAndResources(rawJson: string): void {
   ]
   const scanned: readonly (readonly [string, string])[] = [
     ['InflationDarkMatterCosmo.lean', leanRaw],
+    ['inflation-dm-cosmo-rust/Cargo.toml', cargoRaw],
     ['inflation-dm-cosmo-rust/src/main.rs', rustRaw],
     ['test/verify/inflation-dm-cosmo.ts', verifierRaw],
     ['results-json', rawJson],
@@ -1742,9 +1918,9 @@ function runGate6LeanHygieneAndResources(rawJson: string): void {
   recordGate(
     'G6',
     'Tier A',
-    'Lean 4.35.0 hygiene (6 theorems), open-source & timeless-naming audit across Lean/Rust/TS/JSON & resource budget',
+    'Lean 4.35.0 hygiene (6 theorems), open-source & timeless-naming audit across Lean/Cargo.toml/Rust/TS/JSON & resource budget',
     true,
-    `6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs, 0 private-token/timeless/allcaps/PRNG/cwd leaks across Lean+Rust+TS+JSON, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs, 0 private-token/timeless/allcaps/PRNG/cwd leaks across Lean+Cargo.toml+Rust+TS+JSON, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
   )
 }
 

@@ -45,9 +45,11 @@
 //
 // TIER B (Deterministic Multi-Core Rust Engine & Independent TS Cross-Checks):
 //   - Live GL-IRK4 nonequilibrium Boltzmann leptogenesis (z in [0.1, 100]) Casas-Ibarra root-finding
-//     existence witnesses at DESI-DR2-safe m_1 = 0.002 eV (sum m_nu = 0.0611 eV < 0.064 eV),
-//     dynamical Sakharov negative controls (CP=0, equilibrium-pinned ODE RHS + K=2000 washout
-//     suppression, a_sph=0), and 64-site 24-beat unitary 2-domain quench witness.
+//     existence witnesses (1-flavor hierarchical M_2 = 4 M_1, M_3 = 12 M_1 and coupled 2-RHN
+//     (N_1, N_2) 2-flavor pure-PMNS at M_2 = 1.02 M_1) at DESI-DR2-safe m_1 = 0.002 eV
+//     (sum m_nu = 0.0611 eV < 0.064 eV), dynamical Sakharov negative controls (CP=0,
+//     equilibrium-pinned ODE RHS + K=2000 washout suppression, a_sph=0), and 64-site 24-beat
+//     unitary 2-domain quench witness.
 //   - Full fundamental-domain (Re(tau) in [-0.5, +0.5]) modular Gamma_3 = A_4 Type-I seesaw NO & IO
 //     fits against NuFIT 6.0 / PDG 2026 & DESI DR1 (0.072 eV) / DR2 LCDM (0.064 eV; w0waCDM 0.163 eV)
 //     with IO honestly flagged model-excluded by NuFIT + DESI, plus KamLAND-Zen 800 ([0.028, 0.122]
@@ -669,7 +671,9 @@ interface RustArtifact {
     }
     readonly channel_1b_two_flavor_pure_pmns: {
       readonly witness_kind: string
+      readonly uses_coupled_n1_n2: boolean
       readonly m1_gev: number
+      readonly m2_over_m1: number
       readonly m1_ev: number
       readonly sum_m_nu_ev: number
       readonly delta_cp_deg: number
@@ -680,6 +684,12 @@ interface RustArtifact {
       readonly eps_tot_abs: number
       readonly eps_tau: number
       readonly eps_2: number
+      readonly k2_washout: number
+      readonly p2_tau: number
+      readonly p2_2: number
+      readonly eps2_tot_abs: number
+      readonly eps2_tau: number
+      readonly eps2_2: number
       readonly eta_b_thermal_init: number
       readonly eta_b_zero_init: number
       readonly ic_rel_diff: number
@@ -906,12 +916,18 @@ function integrate1FlavorBoltzmannTs(
   return { kappaF, nBlFinal: nBl, etaB: (aSph / F_DIL_SM) * nBl }
 }
 
-function integrate2FlavorBoltzmannTs(
-  kWash: number,
-  epsTau: number,
-  eps2: number,
-  pTau: number,
-  p2: number,
+function integrate2FlavorCoupledBoltzmannTs(
+  k1Wash: number,
+  eps1Tau: number,
+  eps12: number,
+  p1Tau: number,
+  p12: number,
+  k2Wash: number,
+  eps2Tau: number,
+  eps22: number,
+  p2Tau: number,
+  p22: number,
+  r2MassRatio: number,
   thermalInit: boolean,
   nSteps: number,
 ): number {
@@ -925,59 +941,100 @@ function integrate2FlavorBoltzmannTs(
   const glA21 = 0.25 + SQRT3 / 6.0
   const glA22 = 0.25
 
-  const w00 = pTau * (390.0 / 589.0)
-  const w01 = pTau * (-30.0 / 589.0)
-  const w10 = p2 * (-120.0 / 589.0)
-  const w11 = p2 * (417.0 / 589.0)
+  const a00 = 390.0 / 589.0
+  const a01 = -30.0 / 589.0
+  const a10 = -120.0 / 589.0
+  const a11 = 417.0 / 589.0
 
-  const rates = (z: number) => {
-    const [, ek1, ek2] = scaledBessel012Ts(z)
-    const ez = Math.exp(-z)
+  const ratesScaled = (z: number, kWash: number, rMass: number) => {
+    const zi = rMass * z
+    const [, ek1, ek2] = scaledBessel012Ts(zi)
+    const ez = Math.exp(-zi)
+    const r2 = rMass * rMass
     return {
-      nEq: 0.375 * z * z * ez * ek2,
-      decay: kWash * z * (ek1 / ek2),
-      wId: 0.25 * kWash * z * z * z * ez * ek1,
+      nEq: 0.375 * zi * zi * ez * ek2,
+      decay: kWash * r2 * z * (ek1 / ek2),
+      wId: 0.25 * kWash * r2 * r2 * z * z * z * ez * ek1,
     }
   }
 
-  let nN = thermalInit ? rates(zMin).nEq : 0.0
+  let n1 = thermalInit ? ratesScaled(zMin, k1Wash, 1.0).nEq : 0.0
+  let n2 = thermalInit ? ratesScaled(zMin, k2Wash, r2MassRatio).nEq : 0.0
   let y0 = 0.0
   let y1 = 0.0
   for (let st = 0; st < nSteps; st += 1) {
     const zA = zMin * Math.exp((logRatio * st) / nSteps)
     const zB = zMin * Math.exp((logRatio * (st + 1)) / nSteps)
     const h = zB - zA
-    const r1 = rates(zA + glC1 * h)
-    const r2 = rates(zA + glC2 * h)
+    const zS1 = zA + glC1 * h
+    const zS2 = zA + glC2 * h
 
-    const kN = solveRealLinTs(
+    const r1S1 = ratesScaled(zS1, k1Wash, 1.0)
+    const r1S2 = ratesScaled(zS2, k1Wash, 1.0)
+    const r2S1 = ratesScaled(zS1, k2Wash, r2MassRatio)
+    const r2S2 = ratesScaled(zS2, k2Wash, r2MassRatio)
+
+    const kN1 = solveRealLinTs(
       2,
-      [1 + h * r1.decay * glA11, h * r1.decay * glA12, h * r2.decay * glA21, 1 + h * r2.decay * glA22],
-      [-r1.decay * (nN - r1.nEq), -r2.decay * (nN - r2.nEq)],
+      [
+        1 + h * r1S1.decay * glA11,
+        h * r1S1.decay * glA12,
+        h * r1S2.decay * glA21,
+        1 + h * r1S2.decay * glA22,
+      ],
+      [-r1S1.decay * (n1 - r1S1.nEq), -r1S2.decay * (n1 - r1S2.nEq)],
     )
-    const kN0 = mustAt(kN, 0, 'kN2')
-    const kN1 = mustAt(kN, 1, 'kN2')
+    const kN10 = mustAt(kN1, 0, 'kN1')
+    const kN11 = mustAt(kN1, 1, 'kN1')
 
-    const s11 = h * r1.wId * glA11
-    const s12 = h * r1.wId * glA12
-    const s21 = h * r2.wId * glA21
-    const s22 = h * r2.wId * glA22
+    const kN2 = solveRealLinTs(
+      2,
+      [
+        1 + h * r2S1.decay * glA11,
+        h * r2S1.decay * glA12,
+        h * r2S2.decay * glA21,
+        1 + h * r2S2.decay * glA22,
+      ],
+      [-r2S1.decay * (n2 - r2S1.nEq), -r2S2.decay * (n2 - r2S2.nEq)],
+    )
+    const kN20 = mustAt(kN2, 0, 'kN2')
+    const kN21 = mustAt(kN2, 1, 'kN2')
+
+    const wTauS1 = p1Tau * r1S1.wId + p2Tau * r2S1.wId
+    const w2S1 = p12 * r1S1.wId + p22 * r2S1.wId
+    const wTauS2 = p1Tau * r1S2.wId + p2Tau * r2S2.wId
+    const w2S2 = p12 * r1S2.wId + p22 * r2S2.wId
+
+    const m100 = wTauS1 * a00
+    const m101 = wTauS1 * a01
+    const m110 = w2S1 * a10
+    const m111 = w2S1 * a11
+
+    const m200 = wTauS2 * a00
+    const m201 = wTauS2 * a01
+    const m210 = w2S2 * a10
+    const m211 = w2S2 * a11
+
+    const ha11 = h * glA11
+    const ha12 = h * glA12
+    const ha21 = h * glA21
+    const ha22 = h * glA22
+
     const mat4: readonly number[] = [
-      1 + s11 * w00, s11 * w01, s12 * w00, s12 * w01,
-      s11 * w10, 1 + s11 * w11, s12 * w10, s12 * w11,
-      s21 * w00, s21 * w01, 1 + s22 * w00, s22 * w01,
-      s21 * w10, s21 * w11, s22 * w10, 1 + s22 * w11,
+      1 + ha11 * m100, ha11 * m101, ha12 * m100, ha12 * m101,
+      ha11 * m110, 1 + ha11 * m111, ha12 * m110, ha12 * m111,
+      ha21 * m200, ha21 * m201, 1 + ha22 * m200, ha22 * m201,
+      ha21 * m210, ha21 * m211, ha22 * m210, 1 + ha22 * m211,
     ]
-    const wy0 = w00 * y0 + w01 * y1
-    const wy1 = w10 * y0 + w11 * y1
     const rhs4: readonly number[] = [
-      epsTau * kN0 - r1.wId * wy0,
-      eps2 * kN0 - r1.wId * wy1,
-      epsTau * kN1 - r2.wId * wy0,
-      eps2 * kN1 - r2.wId * wy1,
+      eps1Tau * kN10 + eps2Tau * kN20 - (m100 * y0 + m101 * y1),
+      eps12 * kN10 + eps22 * kN20 - (m110 * y0 + m111 * y1),
+      eps1Tau * kN11 + eps2Tau * kN21 - (m200 * y0 + m201 * y1),
+      eps12 * kN11 + eps22 * kN21 - (m210 * y0 + m211 * y1),
     ]
     const kY = solveRealLinTs(4, mat4, rhs4)
-    nN += 0.5 * h * (kN0 + kN1)
+    n1 += 0.5 * h * (kN10 + kN11)
+    n2 += 0.5 * h * (kN20 + kN21)
     y0 += 0.5 * h * (mustAt(kY, 0, 'kY') + mustAt(kY, 2, 'kY'))
     y1 += 0.5 * h * (mustAt(kY, 1, 'kY') + mustAt(kY, 3, 'kY'))
   }
@@ -1049,17 +1106,19 @@ function makeRealR1bTs(theta: number): Mat3C {
   ]
 }
 
+interface SeesawRhnTs {
+  readonly kWash: number
+  readonly pFlav: readonly [number, number, number]
+  readonly epsFlav: readonly [number, number, number]
+  readonly epsTot: number
+}
+
 function computeSeesawLeptoTs(
   u: Mat3C,
   mEv: readonly [number, number, number],
   mRhGev: readonly [number, number, number],
   rMat: Mat3C,
-): {
-  readonly k1: number
-  readonly pFlav: readonly [number, number, number]
-  readonly epsFlav: readonly [number, number, number]
-  readonly epsTot: number
-} {
+): readonly [SeesawRhnTs, SeesawRhnTs, SeesawRhnTs] {
   const yRows: [C64, C64, C64][] = []
   for (let al = 0; al < 3; al += 1) {
     const row: C64[] = []
@@ -1082,36 +1141,49 @@ function computeSeesawLeptoTs(
   }
   const y: Mat3C = [mustAt(yRows, 0, 'y'), mustAt(yRows, 1, 'y'), mustAt(yRows, 2, 'y')]
   const hMat = mat3Mul(mat3Dag(y), y)
-  const h11 = hMat[0][0].re
-  const mTilde1Ev = ((h11 * V_EW_H_GEV * V_EW_H_GEV) / mRhGev[0]) * 1e9
-  const k1 = mTilde1Ev / M_STAR_BDP_EV
-  const pFlav: readonly [number, number, number] = [
-    cNormSq(y[0][0]) / h11,
-    cNormSq(y[1][0]) / h11,
-    cNormSq(y[2][0]) / h11,
-  ]
-  const loopF = (x: number): number =>
-    Math.sqrt(x) * (1.0 / (1.0 - x) + 1.0 - (1.0 + x) * Math.log((1.0 + x) / x))
-  const loopG = (x: number): number => 1.0 / (1.0 - x)
-  const epsList: number[] = []
-  for (let al = 0; al < 3; al += 1) {
-    let s = 0
-    for (const j of [1, 2]) {
-      const ratio = mustAt(mRhGev, j, 'mRhJ') / mRhGev[0]
-      const xj = ratio * ratio
-      const yProd = cMul(cConj(mustAt(mustAt(y, al, 'yAl'), 0, 'yAl0')), mustAt(mustAt(y, al, 'yAl'), j, 'yAlJ'))
-      const t1 = cMul(yProd, mustAt(mustAt(hMat, 0, 'h0'), j, 'h0j')).im * loopF(xj)
-      const t2 = cMul(yProd, mustAt(mustAt(hMat, j, 'hj'), 0, 'hj0')).im * loopG(xj)
-      s += (t1 + t2) / (8.0 * PI * h11)
-    }
-    epsList.push(s)
+  const selfReg = (x: number, gammaOverM: number): number => {
+    const omx = 1.0 - x
+    return omx / (omx * omx + x * gammaOverM * gammaOverM)
   }
-  const epsFlav: readonly [number, number, number] = [
-    mustAt(epsList, 0, 'eps'),
-    mustAt(epsList, 1, 'eps'),
-    mustAt(epsList, 2, 'eps'),
-  ]
-  return { k1, pFlav, epsFlav, epsTot: epsFlav[0] + epsFlav[1] + epsFlav[2] }
+  const loopF = (x: number, gammaOverM: number): number =>
+    Math.sqrt(x) * (selfReg(x, gammaOverM) + 1.0 - (1.0 + x) * Math.log((1.0 + x) / x))
+  const loopG = (x: number, gammaOverM: number): number => selfReg(x, gammaOverM)
+
+  const rhns: SeesawRhnTs[] = []
+  for (let i = 0; i < 3; i += 1) {
+    const hii = mustAt(mustAt(hMat, i, 'hI'), i, 'hII').re
+    const mRhI = mustAt(mRhGev, i, 'mRhI')
+    const mTildeIEv = ((hii * V_EW_H_GEV * V_EW_H_GEV) / mRhI) * 1e9
+    const kWash = mTildeIEv / M_STAR_BDP_EV
+    const pFlav: readonly [number, number, number] = [
+      cNormSq(mustAt(y[0], i, 'y0i')) / hii,
+      cNormSq(mustAt(y[1], i, 'y1i')) / hii,
+      cNormSq(mustAt(y[2], i, 'y2i')) / hii,
+    ]
+    const epsList: number[] = []
+    for (let al = 0; al < 3; al += 1) {
+      let s = 0
+      for (let j = 0; j < 3; j += 1) {
+        if (j === i) continue
+        const ratio = mustAt(mRhGev, j, 'mRhJ') / mRhI
+        const xij = ratio * ratio
+        const gammaJOverMj = mustAt(mustAt(hMat, j, 'hJ'), j, 'hJJ').re / (8.0 * PI)
+        const yAl = mustAt(y, al, 'yAl')
+        const yProd = cMul(cConj(mustAt(yAl, i, 'yAlI')), mustAt(yAl, j, 'yAlJ'))
+        const t1 = cMul(yProd, mustAt(mustAt(hMat, i, 'hRowI'), j, 'hIJ')).im * loopF(xij, gammaJOverMj)
+        const t2 = cMul(yProd, mustAt(mustAt(hMat, j, 'hRowJ'), i, 'hJI')).im * loopG(xij, gammaJOverMj)
+        s += (t1 + t2) / (8.0 * PI * hii)
+      }
+      epsList.push(s)
+    }
+    const epsFlav: readonly [number, number, number] = [
+      mustAt(epsList, 0, 'eps'),
+      mustAt(epsList, 1, 'eps'),
+      mustAt(epsList, 2, 'eps'),
+    ]
+    rhns.push({ kWash, pFlav, epsFlav, epsTot: epsFlav[0] + epsFlav[1] + epsFlav[2] })
+  }
+  return [mustAt(rhns, 0, 'rhn0'), mustAt(rhns, 1, 'rhn1'), mustAt(rhns, 2, 'rhn2')]
 }
 
 function runQuantumWalk64Ts(
@@ -1266,15 +1338,15 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
   ]
   const sumMNuDesiSafeTs = mNuDesiSafe[0] + mNuDesiSafe[1] + mNuDesiSafe[2]
 
-  // 3) Independent TS seesaw + GL-IRK4 verification of Channel 1A existence witness
+  // 3) Independent TS seesaw + GL-IRK4 verification of Channel 1A existence witness (hierarchical M_2 = 4 M_1, M_3 = 12 M_1)
   const ch1a = p1.channel_1a_one_flavor
   const ts1aSs = computeSeesawLeptoTs(
     uZ9,
     mNuDesiSafe,
-    [ch1a.m1_gev, 1.8 * ch1a.m1_gev, 6.0 * ch1a.m1_gev],
+    [ch1a.m1_gev, 4.0 * ch1a.m1_gev, 12.0 * ch1a.m1_gev],
     makeComplexR1aTs(ch1a.r_modulus, ch1a.phi_z9_rad),
-  )
-  const tsCh1a = integrate1FlavorBoltzmannTs(ts1aSs.k1, ts1aSs.epsTot, false, A_SPH_SM, true, 400)
+  )[0]
+  const tsCh1a = integrate1FlavorBoltzmannTs(ts1aSs.kWash, ts1aSs.epsTot, false, A_SPH_SM, true, 400)
   const ch1aTsRelErr =
     Math.abs(tsCh1a.etaB - ch1a.eta_b_thermal_init) / Math.abs(ch1a.eta_b_thermal_init)
   const ch1aOk =
@@ -1283,7 +1355,7 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
     Math.abs(ch1a.m1_ev - m1LightEv) < 1e-12 &&
     Math.abs(ch1a.sum_m_nu_ev - sumMNuDesiSafeTs) < 1e-8 &&
     ch1a.sum_m_nu_ev < CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev &&
-    Math.abs(ts1aSs.k1 - ch1a.k1_washout) / ch1a.k1_washout < 1e-8 &&
+    Math.abs(ts1aSs.kWash - ch1a.k1_washout) / ch1a.k1_washout < 1e-8 &&
     Math.abs(ts1aSs.epsTot - ch1a.eps_cp) / Math.abs(ch1a.eps_cp) < 1e-8 &&
     ch1a.k1_washout > 10.0 &&
     ch1a.fit_residual_sigma < 1.0 &&
@@ -1291,42 +1363,90 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
     ch1aTsRelErr < 1e-4 &&
     Math.abs(ch1a.eta_b_thermal_init - CONSTANTS_REF.planck_eta_b) < CONSTANTS_REF.planck_eta_b_err
 
-  // 4) Independent TS seesaw + 2-flavor GL-IRK4 verification of Channel 1B at DESI-DR2-safe m_1 = 0.002 eV
+  // 4) Independent TS seesaw + coupled 2-RHN (N_1, N_2) 2-flavor GL-IRK4 verification of Channel 1B
   const ch1b = p1.channel_1b_two_flavor_pure_pmns
-  const ts1bSs = computeSeesawLeptoTs(
+  const r2Ch1b = ch1b.m2_over_m1
+  const ts1bAll = computeSeesawLeptoTs(
     uZ9,
     mNuDesiSafe,
-    [ch1b.m1_gev, 1.02 * ch1b.m1_gev, 6.0 * ch1b.m1_gev],
+    [ch1b.m1_gev, r2Ch1b * ch1b.m1_gev, 6.0 * ch1b.m1_gev],
     makeRealR1bTs(ch1b.theta_b_rad),
   )
-  const ts1bPTau = ts1bSs.pFlav[2]
-  const ts1bP2 = ts1bSs.pFlav[0] + ts1bSs.pFlav[1]
-  const ts1bEpsTau = ts1bSs.epsFlav[2]
-  const ts1bEps2 = ts1bSs.epsFlav[0] + ts1bSs.epsFlav[1]
-  const ts1bEtaTherm = integrate2FlavorBoltzmannTs(ts1bSs.k1, ts1bEpsTau, ts1bEps2, ts1bPTau, ts1bP2, true, 400)
-  const ts1bEtaZero = integrate2FlavorBoltzmannTs(ts1bSs.k1, ts1bEpsTau, ts1bEps2, ts1bPTau, ts1bP2, false, 400)
+  const ts1bN1 = ts1bAll[0]
+  const ts1bN2 = ts1bAll[1]
+  const ts1bP1Tau = ts1bN1.pFlav[2]
+  const ts1bP12 = ts1bN1.pFlav[0] + ts1bN1.pFlav[1]
+  const ts1bEps1Tau = ts1bN1.epsFlav[2]
+  const ts1bEps12 = ts1bN1.epsFlav[0] + ts1bN1.epsFlav[1]
+  const ts1bP2Tau = ts1bN2.pFlav[2]
+  const ts1bP22 = ts1bN2.pFlav[0] + ts1bN2.pFlav[1]
+  const ts1bEps2Tau = ts1bN2.epsFlav[2]
+  const ts1bEps22 = ts1bN2.epsFlav[0] + ts1bN2.epsFlav[1]
+  const ts1bEtaTherm = integrate2FlavorCoupledBoltzmannTs(
+    ts1bN1.kWash,
+    ts1bEps1Tau,
+    ts1bEps12,
+    ts1bP1Tau,
+    ts1bP12,
+    ts1bN2.kWash,
+    ts1bEps2Tau,
+    ts1bEps22,
+    ts1bP2Tau,
+    ts1bP22,
+    r2Ch1b,
+    true,
+    400,
+  )
+  const ts1bEtaZero = integrate2FlavorCoupledBoltzmannTs(
+    ts1bN1.kWash,
+    ts1bEps1Tau,
+    ts1bEps12,
+    ts1bP1Tau,
+    ts1bP12,
+    ts1bN2.kWash,
+    ts1bEps2Tau,
+    ts1bEps22,
+    ts1bP2Tau,
+    ts1bP22,
+    r2Ch1b,
+    false,
+    400,
+  )
   const ch1bTsRelErr = Math.max(
     Math.abs(ts1bEtaTherm - ch1b.eta_b_thermal_init) / Math.abs(ch1b.eta_b_thermal_init),
     Math.abs(ts1bEtaZero - ch1b.eta_b_zero_init) / Math.abs(ch1b.eta_b_zero_init),
   )
   const ch1bOk =
     ch1b.witness_kind === 'casas_ibarra_root_finding_existence_witness' &&
+    ch1b.uses_coupled_n1_n2 === true &&
     Math.abs(ch1b.m1_gev - 1.80 * M_PS_GEV) / M_PS_GEV < 1e-8 &&
+    Math.abs(ch1b.m2_over_m1 - 1.02) < 1e-12 &&
     Math.abs(ch1b.m1_ev - m1LightEv) < 1e-12 &&
     Math.abs(ch1b.sum_m_nu_ev - sumMNuDesiSafeTs) < 1e-8 &&
     ch1b.sum_m_nu_ev < CONSTANTS_REF.desi_dr2_lcdm_sum_mnu_upper_ev &&
     Math.abs(ch1b.delta_cp_deg - tsDeltaZ9Deg) < 1e-6 &&
-    Math.abs(ts1bSs.k1 - ch1b.k1_washout) / ch1b.k1_washout < 1e-8 &&
-    Math.abs(ts1bPTau - ch1b.p_tau) < 1e-8 &&
-    Math.abs(ts1bP2 - ch1b.p_2) < 1e-8 &&
-    Math.abs(ts1bEpsTau - ch1b.eps_tau) / Math.abs(ch1b.eps_tau) < 1e-8 &&
-    Math.abs(ts1bEps2 - ch1b.eps_2) / Math.abs(ch1b.eps_2) < 1e-8 &&
+    Math.abs(ts1bN1.kWash - ch1b.k1_washout) / ch1b.k1_washout < 1e-8 &&
+    Math.abs(ts1bP1Tau - ch1b.p_tau) < 1e-8 &&
+    Math.abs(ts1bP12 - ch1b.p_2) < 1e-8 &&
+    Math.abs(ts1bEps1Tau - ch1b.eps_tau) / Math.abs(ch1b.eps_tau) < 1e-8 &&
+    Math.abs(ts1bEps12 - ch1b.eps_2) / Math.abs(ch1b.eps_2) < 1e-8 &&
+    Math.abs(ts1bN2.kWash - ch1b.k2_washout) / ch1b.k2_washout < 1e-8 &&
+    Math.abs(ts1bP2Tau - ch1b.p2_tau) < 1e-8 &&
+    Math.abs(ts1bP22 - ch1b.p2_2) < 1e-8 &&
+    Math.abs(ch1b.p2_tau + ch1b.p2_2 - 1.0) < 1e-12 &&
+    Math.abs(ts1bEps2Tau - ch1b.eps2_tau) / Math.abs(ch1b.eps2_tau) < 1e-8 &&
+    Math.abs(ts1bEps22 - ch1b.eps2_2) / Math.abs(ch1b.eps2_2) < 1e-8 &&
     ch1b.k1_washout > 20.0 &&
+    ch1b.k2_washout > 1.0 &&
     ch1b.k1_washout * ch1b.p_tau > 10.0 &&
     ch1b.k1_washout * ch1b.p_2 > 10.0 &&
     ch1b.eps_tot_abs < 1e-18 &&
-    Math.abs(ts1bSs.epsTot) < 1e-18 &&
+    Math.abs(ts1bN1.epsTot) < 1e-18 &&
     Math.abs(ch1b.eps_tau + ch1b.eps_2) < 1e-18 &&
+    ch1b.eps2_tot_abs < 1e-18 &&
+    Math.abs(ts1bN2.epsTot) < 1e-18 &&
+    Math.abs(ch1b.eps2_tau + ch1b.eps2_2) < 1e-18 &&
+    ch1b.eta_b_thermal_init > 0 &&
     ch1b.fit_residual_sigma < 1.0 &&
     ch1b.ic_rel_diff < 1e-2 &&
     ch1bTsRelErr < 1e-4 &&
@@ -1338,12 +1458,30 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
   const tsCtrlEq = integrate1FlavorBoltzmannTs(ch1a.k1_washout, ch1a.eps_cp, true, A_SPH_SM, true, 400)
   const tsCtrlHighK = integrate1FlavorBoltzmannTs(2000.0, ch1a.eps_cp, false, A_SPH_SM, true, 1600)
   const tsCtrlSphOff = integrate1FlavorBoltzmannTs(ch1a.k1_washout, ch1a.eps_cp, false, 0.0, true, 400)
+  const m1LightCtrlGev = 1.0e7
+  const tsLightSs = computeSeesawLeptoTs(
+    uZ9,
+    mNuDesiSafe,
+    [m1LightCtrlGev, 4.0 * m1LightCtrlGev, 12.0 * m1LightCtrlGev],
+    makeComplexR1aTs(ch1a.r_modulus, ch1a.phi_z9_rad),
+  )[0]
+  const tsCtrlLight = integrate1FlavorBoltzmannTs(
+    tsLightSs.kWash,
+    tsLightSs.epsTot,
+    false,
+    A_SPH_SM,
+    true,
+    400,
+  )
   const tsHighKRelErr =
     Math.abs(tsCtrlHighK.etaB - ctrl.ctrl_high_k_2000_near_eq_eta_b) /
     Math.abs(ctrl.ctrl_high_k_2000_near_eq_eta_b)
   const tsSphNblRelErr =
     Math.abs(tsCtrlSphOff.nBlFinal - ctrl.ctrl_b_conserving_n_bl_nonzero) /
     Math.abs(ctrl.ctrl_b_conserving_n_bl_nonzero)
+  const tsLightRelErr =
+    Math.abs(tsCtrlLight.etaB - ctrl.ctrl_light_m1_1e7_eta_b) /
+    Math.max(1e-30, Math.abs(ctrl.ctrl_light_m1_1e7_eta_b))
   const controlsOk =
     Math.abs(ctrl.ctrl_eps_cp_zero_eta_b) < 1e-18 &&
     Math.abs(tsCtrlCp.etaB) < 1e-18 &&
@@ -1357,7 +1495,9 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
     Math.abs(ctrl.ctrl_b_conserving_n_bl_nonzero) > 1e-9 &&
     tsSphNblRelErr < 1e-4 &&
     ctrl.max_abs_three_controls < 1e-18 &&
-    Math.abs(ctrl.ctrl_light_m1_1e7_eta_b) < 0.01 * CONSTANTS_REF.planck_eta_b
+    Math.abs(ctrl.ctrl_light_m1_1e7_eta_b) < 0.01 * CONSTANTS_REF.planck_eta_b &&
+    Math.abs(tsCtrlLight.etaB) < 0.01 * CONSTANTS_REF.planck_eta_b &&
+    tsLightRelErr < 1e-4
 
   // 6) Washout K-scan monotonicity in strong washout (K >= 2)
   const minKRows = allowSmoke ? 5 : 10
@@ -1429,9 +1569,9 @@ function runGate1BaryogenesisAndDomain(rust: RustArtifact, allowSmoke: boolean):
   recordGate(
     'BNS-1',
     'Tier A/B',
-    'GL-IRK4 Boltzmann existence witnesses (DESI-DR2-safe m1=2 meV), dynamical Sakharov controls & 64-site Q=0 walk',
+    'GL-IRK4 Boltzmann existence witnesses (hierarchical 1A + coupled 2-RHN 1B), dynamical Sakharov controls & 64-site Q=0 walk',
     bns1Pass,
-    `1A(etaB=${ch1a.eta_b_thermal_init.toExponential(3)}, res=${ch1a.fit_residual_sigma.toFixed(3)}s, tsRel=${ch1aTsRelErr.toExponential(1)}), 1B(etaB=${ch1b.eta_b_thermal_init.toExponential(3)}, sumMnu=${ch1b.sum_m_nu_ev.toFixed(4)} eV, tsRel=${ch1bTsRelErr.toExponential(1)}), ctrls(max=${ctrl.max_abs_three_controls.toExponential(1)}, K2000=${ctrl.ctrl_high_k_2000_suppression_ratio.toExponential(2)}, tsHighKRel=${tsHighKRelErr.toExponential(2)}), 64-site qwDiff=${qwMaxDiff.toExponential(1)}${bns1Pass ? '' : ` [num=${numericsOk},disc=${discOk},1a=${ch1aOk},1b=${ch1bOk},ctrl=${controlsOk},k=${kScanOk},dom=${domainOk}]`}`,
+    `1A(etaB=${ch1a.eta_b_thermal_init.toExponential(3)}, res=${ch1a.fit_residual_sigma.toFixed(3)}s, tsRel=${ch1aTsRelErr.toExponential(1)}), 1B(coupledN1N2=${ch1b.uses_coupled_n1_n2}, etaB=${ch1b.eta_b_thermal_init.toExponential(3)}, K2=${ch1b.k2_washout.toFixed(2)}, sumMnu=${ch1b.sum_m_nu_ev.toFixed(4)} eV, tsRel=${ch1bTsRelErr.toExponential(1)}), ctrls(max=${ctrl.max_abs_three_controls.toExponential(1)}, K2000=${ctrl.ctrl_high_k_2000_suppression_ratio.toExponential(2)}, tsHighKRel=${tsHighKRelErr.toExponential(2)}, tsLightRel=${tsLightRelErr.toExponential(2)}), 64-site qwDiff=${qwMaxDiff.toExponential(1)}${bns1Pass ? '' : ` [num=${numericsOk},disc=${discOk},1a=${ch1aOk},1b=${ch1bOk},ctrl=${controlsOk},k=${kScanOk},dom=${domainOk}]`}`,
   )
 }
 
@@ -2434,7 +2574,7 @@ function runGate6FailClosedAuditAndBudget(
     relErr(c.m_z_gev, CONSTANTS_REF.m_z_gev) < 1e-8 &&
     relErr(c.m_w_gev, CONSTANTS_REF.m_w_gev) < 1e-8 &&
     relErr(c.m_h_gev, CONSTANTS_REF.m_h_gev) < 1e-8 &&
-    relErr(c.m_e_gev, CONSTANTS_REF.m_e_gev) < 1e-6 &&
+    relErr(c.m_e_gev, CONSTANTS_REF.m_e_gev) < 1e-9 &&
     relErr(c.m_mu_gev, CONSTANTS_REF.m_mu_gev) < 1e-8 &&
     relErr(c.m_tau_gev, CONSTANTS_REF.m_tau_gev) < 1e-8 &&
     relErr(c.m_pi0_gev, CONSTANTS_REF.m_pi0_gev) < 1e-8 &&
@@ -2462,11 +2602,16 @@ function runGate6FailClosedAuditAndBudget(
     THIS_DIR,
     '../../code/compute/physics/baryo-neutrino-smg-rust/src/main.rs',
   )
+  const cargoTomlPath = resolve(
+    THIS_DIR,
+    '../../code/compute/physics/baryo-neutrino-smg-rust/Cargo.toml',
+  )
   const tsSelfPath = fileURLToPath(import.meta.url)
 
   const leanRaw = readFileSync(leanPath, 'utf8')
   const leanCode = stripLeanComments(leanRaw)
   const rustRaw = readFileSync(rustSrcPath, 'utf8')
+  const cargoTomlRaw = readFileSync(cargoTomlPath, 'utf8')
   const tsRaw = readFileSync(tsSelfPath, 'utf8')
 
   const requiredHeadlines: readonly string[] = [
@@ -2536,8 +2681,14 @@ function runGate6FailClosedAuditAndBudget(
   const tsNoCwd = !tsRaw.includes(['process.', 'cwd('].join(''))
   const tsNoRandom = !tsRaw.includes(['Math.', 'random'].join(''))
   const rustZeroPrngCode = bannedPrngPatterns.every((pat) => !pat.test(rustRaw))
+  const cargoDescHonest =
+    !cargoTomlRaw.includes('quenched SU(2)') &&
+    !cargoTomlRaw.includes('D_4 finite-volume pion') &&
+    cargoTomlRaw.includes('coupled 2-RHN') &&
+    cargoTomlRaw.includes('3D FCC') &&
+    cargoTomlRaw.includes('perturbative Spin(7)')
 
-  const allAuditTexts: readonly string[] = [leanRaw, rustRaw, tsRaw, rawJson]
+  const allAuditTexts: readonly string[] = [leanRaw, rustRaw, cargoTomlRaw, tsRaw, rawJson]
   let privateLeakCount = 0
   let timelessLeakCount = 0
   for (const txt of allAuditTexts) {
@@ -2557,7 +2708,8 @@ function runGate6FailClosedAuditAndBudget(
     timelessLeakCount === 0 &&
     tsNoCwd &&
     tsNoRandom &&
-    rustZeroPrngCode
+    rustZeroPrngCode &&
+    cargoDescHonest
 
   const elapsedMs = performance.now() - START_MS
   const rssMb = process.memoryUsage().rss / (1024 * 1024)

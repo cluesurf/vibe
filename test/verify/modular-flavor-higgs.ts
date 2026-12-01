@@ -194,7 +194,7 @@ interface RustArtifact {
       readonly dirac_operator_max_residual: number
       readonly catalog_size: number
       readonly mdl_penalty_2ln_cat: number
-      readonly _mdl_penalty_eliminated: number
+      readonly phase9_mdl_penalty_eliminated: number
       readonly bulk_masses_u: readonly number[]
       readonly bulk_masses_d: readonly number[]
       readonly c_nu_step: number
@@ -729,7 +729,7 @@ function runGate2ZeroModesAndModularBic(rust: RustArtifact): void {
     strictHierarchy &&
     zm.catalog_size === 1 &&
     zm.mdl_penalty_2ln_cat === 0 &&
-    Math.abs(zm._mdl_penalty_eliminated - tsPhase9Mdl) < 1e-2 &&
+    Math.abs(zm.phase9_mdl_penalty_eliminated - tsPhase9Mdl) < 1e-2 &&
     zm.n_obs_nontrivial_ratios === 9 &&
     zm.k_params_continuous === 5 &&
     zm.k_params_all_choices === 6 &&
@@ -1192,7 +1192,7 @@ function runGate6FailClosedAuditAndBudget(
   allowSmoke: boolean,
 ): void {
   const modeOk = rust.mode === 'full' || (allowSmoke && rust.mode === 'smoke')
-  const trackOk = rust.track === '_track_10f_modular_flavor_higgs_nb_sakharov'
+  const trackOk = rust.track === 'phase10_track_10f_modular_flavor_higgs_nb_sakharov'
   const zeroHygieneOk = !/-0\.0{4,}/.test(rawJson)
 
   const c = rust.constants_synced_pdg2026_codata2022

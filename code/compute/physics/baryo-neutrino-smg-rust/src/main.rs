@@ -171,7 +171,7 @@ fn fmt_f64(x: f64) -> String {
     if x == 0.0 {
         return "0.0".to_string();
     }
-    let s = if x.abs() >= 1e-4 && x.abs() < 1e9 {
+    let s = if x.abs() >= 1e-2 && x.abs() < 1e9 {
         format!("{x:.10}")
     } else {
         format!("{x:.10e}")
@@ -594,13 +594,23 @@ struct BoltzRates {
     w_id: f64,
 }
 
-fn boltz_rates(z: f64, k_wash: f64) -> BoltzRates {
-    let [_, ek1, ek2] = scaled_bessel_012(z);
-    let ez = (-z).exp();
-    let n_eq = 0.375 * z * z * ez * ek2;
-    let decay = k_wash * z * (ek1 / ek2);
-    let w_id = 0.25 * k_wash * z * z * z * ez * ek1;
+/// Exact Boltzmann equilibrium abundance, decay rate D_i(z), and inverse-decay washout rate W_i(z)
+/// for right-handed neutrino N_i of mass M_i = r_mass * M_1 at z = M_1 / T (z_i = r_mass * z).
+/// Uses the BDP normalization N_i^{eq}(0) = N_l^{eq} = 3/4 so detailed balance holds identically:
+///   W_i(z) = (1/2) D_i(z) (N_i^{eq}(z) / (3/4)) = (1/4) K_i r_mass^4 z^3 K_1(r_mass z).
+fn boltz_rates_scaled(z: f64, k_wash: f64, r_mass: f64) -> BoltzRates {
+    let zi = r_mass * z;
+    let [_, ek1, ek2] = scaled_bessel_012(zi);
+    let ez = (-zi).exp();
+    let r2 = r_mass * r_mass;
+    let n_eq = 0.375 * zi * zi * ez * ek2;
+    let decay = k_wash * r2 * z * (ek1 / ek2);
+    let w_id = 0.25 * k_wash * r2 * r2 * z * z * z * ez * ek1;
     BoltzRates { n_eq, decay, w_id }
+}
+
+fn boltz_rates(z: f64, k_wash: f64) -> BoltzRates {
+    boltz_rates_scaled(z, k_wash, 1.0)
 }
 
 #[derive(Clone, Copy)]
@@ -698,12 +708,29 @@ fn integrate_1flavor_boltzmann(
     }
 }
 
-fn integrate_2flavor_boltzmann(
-    k_wash: f64,
-    eps_tau: f64,
-    eps_2: f64,
-    p_tau: f64,
-    p_2: f64,
+/// Exact A-stable 2-stage Gauss-Legendre Implicit RK4 integrator for the coupled 2-RHN 2-flavor
+/// Boltzmann system (N_1, N_2, N_{Delta_tau}, N_{Delta_2}) on z = M_1 / T in [0.1, 100.0]:
+///   dN_1/dz = -D_1(z) (N_1 - N_1^{eq}(z))
+///   dN_2/dz = -D_2(z) (N_2 - N_2^{eq}(z))
+///   dN_{Delta_tau}/dz = -eps_{1,tau} D_1 (N_1 - N_1^{eq}) - eps_{2,tau} D_2 (N_2 - N_2^{eq})
+///                       - (P_{1,tau} W_1 + P_{2,tau} W_2) (A_{tau,tau} N_{Delta_tau} + A_{tau,2} N_{Delta_2})
+///   dN_{Delta_2}/dz   = -eps_{1,2} D_1 (N_1 - N_1^{eq}) - eps_{2,2} D_2 (N_2 - N_2^{eq})
+///                       - (P_{1,2} W_1 + P_{2,2} W_2) (A_{2,tau} N_{Delta_tau} + A_{2,2} N_{Delta_2})
+/// where D_2(z) = K_2 r_2^2 z K_1(r_2 z)/K_2(r_2 z), W_2(z) = (1/4) K_2 r_2^4 z^3 K_1(r_2 z),
+/// and r_2 = M_2 / M_1.
+#[allow(clippy::too_many_arguments)]
+fn integrate_2flavor_coupled_boltzmann(
+    k1_wash: f64,
+    eps1_tau: f64,
+    eps1_2: f64,
+    p1_tau: f64,
+    p1_2: f64,
+    k2_wash: f64,
+    eps2_tau: f64,
+    eps2_2: f64,
+    p2_tau: f64,
+    p2_2: f64,
+    r2_mass_ratio: f64,
     thermal_init: bool,
     n_steps: usize,
 ) -> f64 {
@@ -718,14 +745,16 @@ fn integrate_2flavor_boltzmann(
     let gl_a21 = 0.25 + SQRT3 / 6.0;
     let gl_a22 = 0.25;
 
-    // SM spectator coupling matrix in (tau, 2) basis for 10^9 < M_1 < 10^12 GeV
-    let w00 = p_tau * (390.0 / 589.0);
-    let w01 = p_tau * (-30.0 / 589.0);
-    let w10 = p_2 * (-120.0 / 589.0);
-    let w11 = p_2 * (417.0 / 589.0);
+    // SM spectator coupling matrix A in (tau, 2) basis for 10^9 < M_1, M_2 < 10^12 GeV
+    let a00 = 390.0 / 589.0;
+    let a01 = -30.0 / 589.0;
+    let a10 = -120.0 / 589.0;
+    let a11 = 417.0 / 589.0;
 
-    let r0 = boltz_rates(z_min, k_wash);
-    let mut n_n = if thermal_init { r0.n_eq } else { 0.0 };
+    let r1_0 = boltz_rates_scaled(z_min, k1_wash, 1.0);
+    let r2_0 = boltz_rates_scaled(z_min, k2_wash, r2_mass_ratio);
+    let mut n1 = if thermal_init { r1_0.n_eq } else { 0.0 };
+    let mut n2 = if thermal_init { r2_0.n_eq } else { 0.0 };
     let mut y0 = 0.0_f64;
     let mut y1 = 0.0_f64;
 
@@ -733,73 +762,126 @@ fn integrate_2flavor_boltzmann(
         let z_a = z_min * (log_ratio * (st as f64) / (n_steps as f64)).exp();
         let z_b = z_min * (log_ratio * ((st + 1) as f64) / (n_steps as f64)).exp();
         let h = z_b - z_a;
-        let r1 = boltz_rates(z_a + gl_c1 * h, k_wash);
-        let r2 = boltz_rates(z_a + gl_c2 * h, k_wash);
+        let z_s1 = z_a + gl_c1 * h;
+        let z_s2 = z_a + gl_c2 * h;
 
-        let mat_n = [
-            1.0 + h * r1.decay * gl_a11,
-            h * r1.decay * gl_a12,
-            h * r2.decay * gl_a21,
-            1.0 + h * r2.decay * gl_a22,
+        let r1_s1 = boltz_rates_scaled(z_s1, k1_wash, 1.0);
+        let r1_s2 = boltz_rates_scaled(z_s2, k1_wash, 1.0);
+        let r2_s1 = boltz_rates_scaled(z_s1, k2_wash, r2_mass_ratio);
+        let r2_s2 = boltz_rates_scaled(z_s2, k2_wash, r2_mass_ratio);
+
+        let mat_n1 = [
+            1.0 + h * r1_s1.decay * gl_a11,
+            h * r1_s1.decay * gl_a12,
+            h * r1_s2.decay * gl_a21,
+            1.0 + h * r1_s2.decay * gl_a22,
         ];
-        let rhs_n = [-r1.decay * (n_n - r1.n_eq), -r2.decay * (n_n - r2.n_eq)];
-        let k_n = solve_real_lin(2, &mat_n, &rhs_n);
+        let rhs_n1 = [
+            -r1_s1.decay * (n1 - r1_s1.n_eq),
+            -r1_s2.decay * (n1 - r1_s2.n_eq),
+        ];
+        let k_n1 = solve_real_lin(2, &mat_n1, &rhs_n1);
 
-        let s11 = h * r1.w_id * gl_a11;
-        let s12 = h * r1.w_id * gl_a12;
-        let s21 = h * r2.w_id * gl_a21;
-        let s22 = h * r2.w_id * gl_a22;
+        let mat_n2 = [
+            1.0 + h * r2_s1.decay * gl_a11,
+            h * r2_s1.decay * gl_a12,
+            h * r2_s2.decay * gl_a21,
+            1.0 + h * r2_s2.decay * gl_a22,
+        ];
+        let rhs_n2 = [
+            -r2_s1.decay * (n2 - r2_s1.n_eq),
+            -r2_s2.decay * (n2 - r2_s2.n_eq),
+        ];
+        let k_n2 = solve_real_lin(2, &mat_n2, &rhs_n2);
+
+        // Stage-dependent total flavored washout matrices M(z_s1) and M(z_s2)
+        let w_tau_s1 = p1_tau * r1_s1.w_id + p2_tau * r2_s1.w_id;
+        let w_2_s1 = p1_2 * r1_s1.w_id + p2_2 * r2_s1.w_id;
+        let w_tau_s2 = p1_tau * r1_s2.w_id + p2_tau * r2_s2.w_id;
+        let w_2_s2 = p1_2 * r1_s2.w_id + p2_2 * r2_s2.w_id;
+
+        let m1_00 = w_tau_s1 * a00;
+        let m1_01 = w_tau_s1 * a01;
+        let m1_10 = w_2_s1 * a10;
+        let m1_11 = w_2_s1 * a11;
+
+        let m2_00 = w_tau_s2 * a00;
+        let m2_01 = w_tau_s2 * a01;
+        let m2_10 = w_2_s2 * a10;
+        let m2_11 = w_2_s2 * a11;
+
+        let ha11 = h * gl_a11;
+        let ha12 = h * gl_a12;
+        let ha21 = h * gl_a21;
+        let ha22 = h * gl_a22;
+
         let mat4 = [
-            1.0 + s11 * w00,
-            s11 * w01,
-            s12 * w00,
-            s12 * w01,
-            s11 * w10,
-            1.0 + s11 * w11,
-            s12 * w10,
-            s12 * w11,
-            s21 * w00,
-            s21 * w01,
-            1.0 + s22 * w00,
-            s22 * w01,
-            s21 * w10,
-            s21 * w11,
-            s22 * w10,
-            1.0 + s22 * w11,
+            1.0 + ha11 * m1_00,
+            ha11 * m1_01,
+            ha12 * m1_00,
+            ha12 * m1_01,
+            ha11 * m1_10,
+            1.0 + ha11 * m1_11,
+            ha12 * m1_10,
+            ha12 * m1_11,
+            ha21 * m2_00,
+            ha21 * m2_01,
+            1.0 + ha22 * m2_00,
+            ha22 * m2_01,
+            ha21 * m2_10,
+            ha21 * m2_11,
+            ha22 * m2_10,
+            1.0 + ha22 * m2_11,
         ];
-        let wy0 = w00 * y0 + w01 * y1;
-        let wy1 = w10 * y0 + w11 * y1;
+        // Note: k_n1[s] = -D_1(z_s) (N_{1,s} - N_1^{eq}(z_s)) and k_n2[s] = -D_2(z_s) (N_{2,s} - N_2^{eq}(z_s))
         let rhs4 = [
-            eps_tau * k_n[0] - r1.w_id * wy0,
-            eps_2 * k_n[0] - r1.w_id * wy1,
-            eps_tau * k_n[1] - r2.w_id * wy0,
-            eps_2 * k_n[1] - r2.w_id * wy1,
+            eps1_tau * k_n1[0] + eps2_tau * k_n2[0] - (m1_00 * y0 + m1_01 * y1),
+            eps1_2 * k_n1[0] + eps2_2 * k_n2[0] - (m1_10 * y0 + m1_11 * y1),
+            eps1_tau * k_n1[1] + eps2_tau * k_n2[1] - (m2_00 * y0 + m2_01 * y1),
+            eps1_2 * k_n1[1] + eps2_2 * k_n2[1] - (m2_10 * y0 + m2_11 * y1),
         ];
         let k_y = solve_real_lin(4, &mat4, &rhs4);
 
-        n_n += 0.5 * h * (k_n[0] + k_n[1]);
+        n1 += 0.5 * h * (k_n1[0] + k_n1[1]);
+        n2 += 0.5 * h * (k_n2[0] + k_n2[1]);
         y0 += 0.5 * h * (k_y[0] + k_y[2]);
         y1 += 0.5 * h * (k_y[1] + k_y[3]);
     }
     ETA_B_PREFACTOR * (y0 + y1)
 }
 
-fn loop_f_crv(x: f64) -> f64 {
-    x.sqrt() * (1.0 / (1.0 - x) + 1.0 - (1.0 + x) * ((1.0 + x) / x).ln())
+/// Pilaftsis-Underwood width-regulated self-energy factor (reduces to 1/(1 - x) for |1 - x| >> Gamma_j/M_j).
+fn self_energy_reg(x: f64, gamma_over_m: f64) -> f64 {
+    let omx = 1.0 - x;
+    omx / (omx * omx + x * gamma_over_m * gamma_over_m)
 }
 
-fn loop_g_crv(x: f64) -> f64 {
-    1.0 / (1.0 - x)
+/// Flavored 1-loop vertex + self-energy function f(x) (Covi-Roulet-Vissani / Pilaftsis-Underwood).
+fn loop_f_crv_pu(x: f64, gamma_over_m: f64) -> f64 {
+    x.sqrt() * (self_energy_reg(x, gamma_over_m) + 1.0 - (1.0 + x) * ((1.0 + x) / x).ln())
 }
 
-struct SeesawLeptoParams {
-    k1: f64,
+/// Flavored 1-loop L-conserving self-energy function g(x) (Covi-Roulet-Vissani / Pilaftsis-Underwood).
+fn loop_g_crv_pu(x: f64, gamma_over_m: f64) -> f64 {
+    self_energy_reg(x, gamma_over_m)
+}
+
+#[derive(Clone, Copy)]
+struct SeesawRhnParams {
+    k_wash: f64,
     p_flav: [f64; 3],
     eps_flav: [f64; 3],
     eps_tot: f64,
 }
 
-fn compute_seesaw_lepto(u: &Mat3, m_ev: [f64; 3], m_rh_gev: [f64; 3], r_mat: &Mat3) -> SeesawLeptoParams {
+/// Compute exact Casas-Ibarra Yukawa couplings, decay parameters K_i, flavor projectors P_{i,alpha},
+/// and 1-loop flavored CP asymmetries eps_{i,alpha} for all three RHNs i = 0, 1, 2 (sum over j != i).
+fn compute_seesaw_lepto(
+    u: &Mat3,
+    m_ev: [f64; 3],
+    m_rh_gev: [f64; 3],
+    r_mat: &Mat3,
+) -> [SeesawRhnParams; 3] {
     let mut y = [[C64::zero(); 3]; 3];
     for al in 0..3 {
         for i in 0..3 {
@@ -813,33 +895,46 @@ fn compute_seesaw_lepto(u: &Mat3, m_ev: [f64; 3], m_rh_gev: [f64; 3], r_mat: &Ma
         }
     }
     let h_mat = m3_mul(&m3_dag(&y), &y);
-    let h11 = h_mat[0][0].re;
-    let m_tilde_1_ev = ((h11 * V_EW_H_GEV * V_EW_H_GEV) / m_rh_gev[0]) * 1e9;
-    let k1 = m_tilde_1_ev / M_STAR_BDP_EV;
-    let p_flav = [
-        y[0][0].norm_sq() / h11,
-        y[1][0].norm_sq() / h11,
-        y[2][0].norm_sq() / h11,
-    ];
-    let mut eps_flav = [0.0_f64; 3];
-    for al in 0..3 {
-        let mut s = 0.0_f64;
-        for &j in &[1usize, 2usize] {
-            let xj = (m_rh_gev[j] / m_rh_gev[0]).powi(2);
-            let y_prod = y[al][0].conj().mul(y[al][j]);
-            let t1 = y_prod.mul(h_mat[0][j]).im * loop_f_crv(xj);
-            let t2 = y_prod.mul(h_mat[j][0]).im * loop_g_crv(xj);
-            s += (t1 + t2) / (8.0 * PI * h11);
+    let mut out = [SeesawRhnParams {
+        k_wash: 0.0,
+        p_flav: [0.0; 3],
+        eps_flav: [0.0; 3],
+        eps_tot: 0.0,
+    }; 3];
+    for i in 0..3 {
+        let hii = h_mat[i][i].re;
+        let m_tilde_i_ev = ((hii * V_EW_H_GEV * V_EW_H_GEV) / m_rh_gev[i]) * 1e9;
+        let k_wash = m_tilde_i_ev / M_STAR_BDP_EV;
+        let p_flav = [
+            y[0][i].norm_sq() / hii,
+            y[1][i].norm_sq() / hii,
+            y[2][i].norm_sq() / hii,
+        ];
+        let mut eps_flav = [0.0_f64; 3];
+        for al in 0..3 {
+            let mut s = 0.0_f64;
+            for j in 0..3 {
+                if j == i {
+                    continue;
+                }
+                let xij = (m_rh_gev[j] / m_rh_gev[i]).powi(2);
+                let gamma_j_over_mj = h_mat[j][j].re / (8.0 * PI);
+                let y_prod = y[al][i].conj().mul(y[al][j]);
+                let t1 = y_prod.mul(h_mat[i][j]).im * loop_f_crv_pu(xij, gamma_j_over_mj);
+                let t2 = y_prod.mul(h_mat[j][i]).im * loop_g_crv_pu(xij, gamma_j_over_mj);
+                s += (t1 + t2) / (8.0 * PI * hii);
+            }
+            eps_flav[al] = s;
         }
-        eps_flav[al] = s;
+        let eps_tot = eps_flav[0] + eps_flav[1] + eps_flav[2];
+        out[i] = SeesawRhnParams {
+            k_wash,
+            p_flav,
+            eps_flav,
+            eps_tot,
+        };
     }
-    let eps_tot = eps_flav[0] + eps_flav[1] + eps_flav[2];
-    SeesawLeptoParams {
-        k1,
-        p_flav,
-        eps_flav,
-        eps_tot,
-    }
+    out
 }
 
 fn build_pmns_pdg(s12_sq: f64, s23_sq: f64, s13_sq: f64, delta_rad: f64) -> Mat3 {
@@ -1146,6 +1241,7 @@ struct Part1Report {
     ch1a_ic_rel_diff: f64,
     ch1a_fit_residual_sigma: f64,
     ch1b_m1_gev: f64,
+    ch1b_m2_over_m1: f64,
     ch1b_m1_ev: f64,
     ch1b_sum_m_nu_ev: f64,
     ch1b_delta_cp_deg: f64,
@@ -1156,6 +1252,12 @@ struct Part1Report {
     ch1b_eps_tot_abs: f64,
     ch1b_eps_tau: f64,
     ch1b_eps_2: f64,
+    ch1b_k2_washout: f64,
+    ch1b_p2_tau: f64,
+    ch1b_p2_2: f64,
+    ch1b_eps2_tot_abs: f64,
+    ch1b_eps2_tau: f64,
+    ch1b_eps2_2: f64,
     ch1b_eta_b_thermal: f64,
     ch1b_eta_b_zero: f64,
     ch1b_ic_rel_diff: f64,
@@ -1237,14 +1339,15 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         "Part 1 neutrino spectrum must clear DESI DR2 LCDM bound"
     );
 
-    // 5. Channel 1A: 1-flavor thermal leptogenesis (Casas-Ibarra root-finding existence witness;
-    //    M_1 = 0.80 M_PS, phi = 14 pi / 9, m_1 = 0.002 eV -> sum m_nu = 0.0611 eV < 0.064 eV)
+    // 5. Channel 1A: 1-flavor hierarchical thermal leptogenesis (unflavored single-N_1 approximation;
+    //    M_1 = 0.80 M_PS, M_2 = 4.0 M_1, M_3 = 12.0 M_1 so N_2 washout/source residual is < 0.01%;
+    //    phi = 14 pi / 9, DESI-DR2-safe m_1 = 0.002 eV -> sum m_nu = 0.0611 eV < 0.064 eV)
     let m1_1a = 0.80 * M_PS_GEV;
-    let masses_1a = [m1_1a, 1.8 * m1_1a, 6.0 * m1_1a];
-    let eval_1a = |r_mod: f64, phi: f64, thermal: bool, steps: usize| -> (SeesawLeptoParams, OneFlavorResult) {
+    let masses_1a = [m1_1a, 4.0 * m1_1a, 12.0 * m1_1a];
+    let eval_1a = |r_mod: f64, phi: f64, thermal: bool, steps: usize| -> (SeesawRhnParams, OneFlavorResult) {
         let r_mat = make_complex_r_1a(r_mod, phi);
-        let ss = compute_seesaw_lepto(&u_z9, m_nu_desi_safe, masses_1a, &r_mat);
-        let res = integrate_1flavor_boltzmann(ss.k1, ss.eps_tot, false, A_SPH_SM, thermal, steps);
+        let ss = compute_seesaw_lepto(&u_z9, m_nu_desi_safe, masses_1a, &r_mat)[0];
+        let res = integrate_1flavor_boltzmann(ss.k_wash, ss.eps_tot, false, A_SPH_SM, thermal, steps);
         (ss, res)
     };
     let mut lo_a = 0.35_f64;
@@ -1282,34 +1385,54 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         (ch1a_zero.eta_b - ch1a_therm.eta_b).abs() / ch1a_therm.eta_b.abs().max(1e-30);
     let ch1a_fit_residual_sigma = (ch1a_therm.eta_b - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
 
-    // 6. Channel 1B: 2-flavor pure-PMNS leptogenesis (Casas-Ibarra root-finding existence witness;
-    //    Im(R) === 0, M_1 = 1.80 M_PS, M_2 = 1.02 M_1, DESI-DR2-safe m_1 = 0.002 eV -> sum = 0.0611 eV)
+    // 6. Channel 1B: Coupled 2-RHN (N_1, N_2, N_{Delta_tau}, N_{Delta_2}) 2-flavor pure-PMNS
+    //    leptogenesis (Im(R) === 0, M_1 = 1.80 M_PS, M_2 = 1.02 M_1, M_3 = 6.0 M_1, DESI-DR2-safe
+    //    m_1 = 0.002 eV -> sum = 0.0611 eV < 0.064 eV). Both N_1 and N_2 are evolved dynamically.
     let m1_1b = 1.80 * M_PS_GEV;
-    let masses_1b = [m1_1b, 1.02 * m1_1b, 6.0 * m1_1b];
-    let eval_1b = |th: f64, thermal: bool, steps: usize| -> (SeesawLeptoParams, f64) {
+    let r2_1b = 1.02_f64;
+    let masses_1b = [m1_1b, r2_1b * m1_1b, 6.0 * m1_1b];
+    let eval_1b = |th: f64, thermal: bool, steps: usize| -> ([SeesawRhnParams; 3], f64) {
         let r_mat = make_real_r_1b(th);
         let ss = compute_seesaw_lepto(&u_z9, m_nu_desi_safe, masses_1b, &r_mat);
-        let p_tau = ss.p_flav[2];
-        let p_2 = ss.p_flav[0] + ss.p_flav[1];
-        let eps_tau = ss.eps_flav[2];
-        let eps_2 = ss.eps_flav[0] + ss.eps_flav[1];
-        let eta = integrate_2flavor_boltzmann(ss.k1, eps_tau, eps_2, p_tau, p_2, thermal, steps);
+        let p1_tau = ss[0].p_flav[2];
+        let p1_2 = ss[0].p_flav[0] + ss[0].p_flav[1];
+        let eps1_tau = ss[0].eps_flav[2];
+        let eps1_2 = ss[0].eps_flav[0] + ss[0].eps_flav[1];
+        let p2_tau = ss[1].p_flav[2];
+        let p2_2 = ss[1].p_flav[0] + ss[1].p_flav[1];
+        let eps2_tau = ss[1].eps_flav[2];
+        let eps2_2 = ss[1].eps_flav[0] + ss[1].eps_flav[1];
+        let eta = integrate_2flavor_coupled_boltzmann(
+            ss[0].k_wash,
+            eps1_tau,
+            eps1_2,
+            p1_tau,
+            p1_2,
+            ss[1].k_wash,
+            eps2_tau,
+            eps2_2,
+            p2_tau,
+            p2_2,
+            r2_1b,
+            thermal,
+            steps,
+        );
         (ss, eta)
     };
-    let mut lo_b = 0.55_f64;
-    let mut hi_b = 1.40_f64;
+    let mut lo_b = 1.58_f64;
+    let mut hi_b = 1.85_f64;
     let mut found_b = false;
-    let mut prev_th = 0.55_f64;
+    let mut prev_th = 1.58_f64;
     let (mut prev_ss_b, mut prev_eta_b) = eval_1b(prev_th, true, 400);
     for idx in 1..=24 {
-        let cur_th = 0.55 + 0.85 * (idx as f64) / 24.0;
+        let cur_th = 1.58 + 0.27 * (idx as f64) / 24.0;
         let (cur_ss_b, cur_eta_b) = eval_1b(cur_th, true, 400);
-        let prev_p2 = prev_ss_b.p_flav[0] + prev_ss_b.p_flav[1];
-        let cur_p2 = cur_ss_b.p_flav[0] + cur_ss_b.p_flav[1];
-        let strong_ok = prev_ss_b.k1 * prev_ss_b.p_flav[2] > 10.0
-            && cur_ss_b.k1 * cur_ss_b.p_flav[2] > 10.0
-            && prev_ss_b.k1 * prev_p2 > 10.0
-            && cur_ss_b.k1 * cur_p2 > 10.0;
+        let prev_p1_2 = prev_ss_b[0].p_flav[0] + prev_ss_b[0].p_flav[1];
+        let cur_p1_2 = cur_ss_b[0].p_flav[0] + cur_ss_b[0].p_flav[1];
+        let strong_ok = prev_ss_b[0].k_wash * prev_ss_b[0].p_flav[2] > 10.0
+            && cur_ss_b[0].k_wash * cur_ss_b[0].p_flav[2] > 10.0
+            && prev_ss_b[0].k_wash * prev_p1_2 > 10.0
+            && cur_ss_b[0].k_wash * cur_p1_2 > 10.0;
         if (prev_eta_b - PLANCK_ETA_B) * (cur_eta_b - PLANCK_ETA_B) <= 0.0 && strong_ok {
             lo_b = prev_th;
             hi_b = cur_th;
@@ -1320,7 +1443,10 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         prev_ss_b = cur_ss_b;
         prev_eta_b = cur_eta_b;
     }
-    assert!(found_b, "Channel 1B failed to bracket Planck eta_B at DESI-DR2-safe m_1 = 0.002 eV");
+    assert!(
+        found_b,
+        "Channel 1B coupled 2-RHN ODE failed to bracket Planck eta_B at DESI-DR2-safe m_1 = 0.002 eV"
+    );
     let v_lo_b = eval_1b(lo_b, true, ode_steps).1;
     for _ in 0..44 {
         let mid = 0.5 * (lo_b + hi_b);
@@ -1334,6 +1460,14 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     let ch1b_th = 0.5 * (lo_b + hi_b);
     let (ch1b_ss, ch1b_eta_therm) = eval_1b(ch1b_th, true, ode_steps);
     let (_, ch1b_eta_zero) = eval_1b(ch1b_th, false, ode_steps);
+    assert!(
+        ch1b_ss[0].eps_tot.abs() < 1e-18 && ch1b_ss[1].eps_tot.abs() < 1e-18,
+        "Real Casas-Ibarra R must enforce exact sum_alpha eps_{{i,alpha}} = 0 for both N_1 and N_2"
+    );
+    assert!(
+        ch1b_eta_therm > 0.0,
+        "Channel 1B coupled 2-RHN witness must yield positive Planck eta_B"
+    );
     let ch1b_ic_rel_diff =
         (ch1b_eta_zero - ch1b_eta_therm).abs() / ch1b_eta_therm.abs().max(1e-30);
     let ch1b_fit_residual_sigma = (ch1b_eta_therm - PLANCK_ETA_B).abs() / PLANCK_ETA_B_ERR;
@@ -1343,7 +1477,7 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
     let (_, ctrl_cp_res) = eval_1a(ch1a_r, 0.0, true, ode_steps);
     //    (b) Equilibrium-pinned ODE RHS control: pins N_{N1}(z) === N_{N1}^{eq}(z) dynamically
     let ctrl_eq_res =
-        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, true, A_SPH_SM, true, ode_steps);
+        integrate_1flavor_boltzmann(ch1a_ss.k_wash, ch1a_ss.eps_tot, true, A_SPH_SM, true, ode_steps);
     //    (b2) Dynamical high-K near-equilibrium washout suppression check (K = 2000, unpinned ODE)
     let ctrl_high_k_res =
         integrate_1flavor_boltzmann(2000.0, ch1a_ss.eps_tot, false, A_SPH_SM, true, ode_steps);
@@ -1351,17 +1485,17 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         ctrl_high_k_res.eta_b.abs() / ch1a_therm.eta_b.abs().max(1e-30);
     //    (c) B-conserving sphaleron-off control: a_sph = 0.0 (nonzero N_{B-L} dynamically generated, eta_B = 0)
     let ctrl_b_res =
-        integrate_1flavor_boltzmann(ch1a_ss.k1, ch1a_ss.eps_tot, false, 0.0, true, ode_steps);
-    //    (d) Light M_1 = 1e7 GeV Davidson-Ibarra bound control
+        integrate_1flavor_boltzmann(ch1a_ss.k_wash, ch1a_ss.eps_tot, false, 0.0, true, ode_steps);
+    //    (d) Light M_1 = 1e7 GeV Davidson-Ibarra bound control (same hierarchical ratios 4.0, 12.0)
     let m1_light = 1.0e7_f64;
     let ss_light = compute_seesaw_lepto(
         &u_z9,
         m_nu_desi_safe,
-        [m1_light, 1.8 * m1_light, 6.0 * m1_light],
+        [m1_light, 4.0 * m1_light, 12.0 * m1_light],
         &make_complex_r_1a(ch1a_r, phi_z9_14),
-    );
+    )[0];
     let ctrl_light_res =
-        integrate_1flavor_boltzmann(ss_light.k1, ss_light.eps_tot, false, A_SPH_SM, true, ode_steps);
+        integrate_1flavor_boltzmann(ss_light.k_wash, ss_light.eps_tot, false, A_SPH_SM, true, ode_steps);
     let max_abs_three_controls = ctrl_cp_res
         .eta_b
         .abs()
@@ -1433,7 +1567,7 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         ch1a_sum_m_nu_ev: sum_m_nu_desi_safe,
         ch1a_phi_z9_rad: phi_z9_14,
         ch1a_r_modulus: ch1a_r,
-        ch1a_k1_washout: ch1a_ss.k1,
+        ch1a_k1_washout: ch1a_ss.k_wash,
         ch1a_eps_cp: ch1a_ss.eps_tot,
         ch1a_kappa_f: ch1a_therm.kappa_f,
         ch1a_eta_b_thermal: ch1a_therm.eta_b,
@@ -1441,16 +1575,23 @@ fn run_part1_baryogenesis(is_full: bool, threads: usize) -> Part1Report {
         ch1a_ic_rel_diff,
         ch1a_fit_residual_sigma,
         ch1b_m1_gev: m1_1b,
+        ch1b_m2_over_m1: r2_1b,
         ch1b_m1_ev: m1_light_ev,
         ch1b_sum_m_nu_ev: sum_m_nu_desi_safe,
         ch1b_delta_cp_deg: mix_tm1.delta_deg,
         ch1b_theta_b_rad: ch1b_th,
-        ch1b_k1_washout: ch1b_ss.k1,
-        ch1b_p_tau: ch1b_ss.p_flav[2],
-        ch1b_p_2: ch1b_ss.p_flav[0] + ch1b_ss.p_flav[1],
-        ch1b_eps_tot_abs: ch1b_ss.eps_tot.abs(),
-        ch1b_eps_tau: ch1b_ss.eps_flav[2],
-        ch1b_eps_2: ch1b_ss.eps_flav[0] + ch1b_ss.eps_flav[1],
+        ch1b_k1_washout: ch1b_ss[0].k_wash,
+        ch1b_p_tau: ch1b_ss[0].p_flav[2],
+        ch1b_p_2: ch1b_ss[0].p_flav[0] + ch1b_ss[0].p_flav[1],
+        ch1b_eps_tot_abs: ch1b_ss[0].eps_tot.abs(),
+        ch1b_eps_tau: ch1b_ss[0].eps_flav[2],
+        ch1b_eps_2: ch1b_ss[0].eps_flav[0] + ch1b_ss[0].eps_flav[1],
+        ch1b_k2_washout: ch1b_ss[1].k_wash,
+        ch1b_p2_tau: ch1b_ss[1].p_flav[2],
+        ch1b_p2_2: ch1b_ss[1].p_flav[0] + ch1b_ss[1].p_flav[1],
+        ch1b_eps2_tot_abs: ch1b_ss[1].eps_tot.abs(),
+        ch1b_eps2_tau: ch1b_ss[1].eps_flav[2],
+        ch1b_eps2_2: ch1b_ss[1].eps_flav[0] + ch1b_ss[1].eps_flav[1],
         ch1b_eta_b_thermal: ch1b_eta_therm,
         ch1b_eta_b_zero: ch1b_eta_zero,
         ch1b_ic_rel_diff,
@@ -3725,7 +3866,9 @@ fn build_json(
     out.push_str(&format!(
         "    \"channel_1b_two_flavor_pure_pmns\": {{\n\
       \"witness_kind\": \"casas_ibarra_root_finding_existence_witness\",\n\
+      \"uses_coupled_n1_n2\": true,\n\
       \"m1_gev\": {},\n\
+      \"m2_over_m1\": {},\n\
       \"m1_ev\": {},\n\
       \"sum_m_nu_ev\": {},\n\
       \"delta_cp_deg\": {},\n\
@@ -3736,12 +3879,19 @@ fn build_json(
       \"eps_tot_abs\": {},\n\
       \"eps_tau\": {},\n\
       \"eps_2\": {},\n\
+      \"k2_washout\": {},\n\
+      \"p2_tau\": {},\n\
+      \"p2_2\": {},\n\
+      \"eps2_tot_abs\": {},\n\
+      \"eps2_tau\": {},\n\
+      \"eps2_2\": {},\n\
       \"eta_b_thermal_init\": {},\n\
       \"eta_b_zero_init\": {},\n\
       \"ic_rel_diff\": {},\n\
       \"fit_residual_sigma\": {}\n\
     }},\n",
         fmt_f64(p1.ch1b_m1_gev),
+        fmt_f64(p1.ch1b_m2_over_m1),
         fmt_f64(p1.ch1b_m1_ev),
         fmt_f64(p1.ch1b_sum_m_nu_ev),
         fmt_f64(p1.ch1b_delta_cp_deg),
@@ -3752,6 +3902,12 @@ fn build_json(
         fmt_f64(p1.ch1b_eps_tot_abs),
         fmt_f64(p1.ch1b_eps_tau),
         fmt_f64(p1.ch1b_eps_2),
+        fmt_f64(p1.ch1b_k2_washout),
+        fmt_f64(p1.ch1b_p2_tau),
+        fmt_f64(p1.ch1b_p2_2),
+        fmt_f64(p1.ch1b_eps2_tot_abs),
+        fmt_f64(p1.ch1b_eps2_tau),
+        fmt_f64(p1.ch1b_eps2_2),
         fmt_f64(p1.ch1b_eta_b_thermal),
         fmt_f64(p1.ch1b_eta_b_zero),
         fmt_f64(p1.ch1b_ic_rel_diff),
@@ -3998,7 +4154,7 @@ fn build_json(
     out.push_str(
         "  \"epistemic_verdict\": {\n\
     \"tier_a_exact\": \"Lean 4.35.0 certified constant-rate linear washout closure + finite-dimensional unitary quantum Sakharov negative controls, global-Q=0 local domain separation, Type-I seesaw symmetry/scaling & NO<IO mass separation (0.060 < 0.064 < 0.072 < 0.098 with NuFIT 6.0 IO 2.484e-3), |m_bb| triangle bounds & IO > 17 meV floor, Luscher finite-volume monotonicity, and Spin(7) Delta_0 = 14 perturbative parity-channel gap bound with [H_SMG, P_odd] = 0 and 28/28 zero bilinears.\",\n\
-    \"tier_b_numerical\": \"100% deterministic zero-PRNG GL-IRK4 leptogenesis Casas-Ibarra root-finding existence witnesses at DESI-DR2-safe m_1 = 0.002 eV (sum m_nu = 0.0611 eV < 0.064 eV) with dynamical Sakharov negative controls (CP=0, equilibrium-pinned ODE RHS + K=2000 washout suppression, a_sph=0), global-Q=0 64-site unitary quench, full fundamental-domain (Re(tau) in [-0.5, +0.5]) modular A_4 NO & IO scans vs NuFIT 6.0 / PDG 2026 & DESI DR1 (0.072 eV) / DR2 LCDM (0.064 eV; w0waCDM 0.163 eV) with IO flagged model-excluded by NuFIT + DESI, 0nu-beta-beta KamLAND-Zen 800 ([0.028, 0.122] eV) / LEGEND-1000 / nEXO bands, 3D FCC free-scalar Green's-function finite-volume Luscher/Cornell benchmark paired with 4D D_4 geometry counts (L = 4..10), and perturbative Spin(7) parity-channel gap bound + deterministic smooth SU(2)_L background gauge & chiral block-diagonal symmetry check.\",\n\
+    \"tier_b_numerical\": \"100% deterministic zero-PRNG GL-IRK4 leptogenesis Casas-Ibarra root-finding existence witnesses (1-flavor hierarchical M_2 = 4 M_1, M_3 = 12 M_1 and coupled 2-RHN (N_1, N_2) 2-flavor pure-PMNS at M_2 = 1.02 M_1) at DESI-DR2-safe m_1 = 0.002 eV (sum m_nu = 0.0611 eV < 0.064 eV) with dynamical Sakharov negative controls (CP=0, equilibrium-pinned ODE RHS + K=2000 washout suppression, a_sph=0), global-Q=0 64-site unitary quench, full fundamental-domain (Re(tau) in [-0.5, +0.5]) modular A_4 NO & IO scans vs NuFIT 6.0 / PDG 2026 & DESI DR1 (0.072 eV) / DR2 LCDM (0.064 eV; w0waCDM 0.163 eV) with IO flagged model-excluded by NuFIT + DESI, 0nu-beta-beta KamLAND-Zen 800 ([0.028, 0.122] eV) / LEGEND-1000 / nEXO bands, 3D FCC free-scalar Green's-function finite-volume Luscher/Cornell benchmark paired with 4D D_4 geometry counts (L = 4..10), and perturbative Spin(7) parity-channel gap bound + deterministic smooth SU(2)_L background gauge & chiral block-diagonal symmetry check.\",\n\
     \"tier_c_open\": \"Deriving absolute Yukawa/EW scale v_EW, Higgs naturalness (Delta_BG >= 1/(2 xi)), dynamical 4D D_4 QCD Wilson loops/pion correlators and L >= 48 physical-pion N_f = 2+1+1 continuum QCD, bare-U global Delta_B != 0 sphaleron conversion, and a sign-problem-free dynamical 4D SU(2)_L continuum chiral gauge-SMG proof remain explicitly open at Tier C.\"\n\
   }\n\
 }\n",
@@ -4050,7 +4206,7 @@ fn main() {
 }
 
 // =================================================================================================
-// SECTION 5: DETERMINISTIC UNIT TESTS (9 COMPREHENSIVE SELF-CHECKS)
+// SECTION 5: DETERMINISTIC UNIT TESTS (10 COMPREHENSIVE SELF-CHECKS)
 // =================================================================================================
 
 #[cfg(test)]
@@ -4069,6 +4225,146 @@ mod tests {
         let rel = (r400.kappa_f - r1600.kappa_f).abs() / r1600.kappa_f.abs();
         assert!(rel < 1e-5, "GL-IRK4 step rel err={rel}");
         assert!(r1600.kappa_f > 0.025 && r1600.kappa_f < 0.035);
+    }
+
+    #[test]
+    fn test_coupled_two_rhn_two_flavor_boltzmann() {
+        let psi_z9_5 = (5.0 * PI) / 9.0;
+        let u_tbm = [
+            [
+                C64::new((2.0 / 3.0_f64).sqrt(), 0.0),
+                C64::new(1.0 / SQRT3, 0.0),
+                C64::zero(),
+            ],
+            [
+                C64::new(-1.0 / 6.0_f64.sqrt(), 0.0),
+                C64::new(1.0 / SQRT3, 0.0),
+                C64::new(1.0 / SQRT2, 0.0),
+            ],
+            [
+                C64::new(-1.0 / 6.0_f64.sqrt(), 0.0),
+                C64::new(1.0 / SQRT3, 0.0),
+                C64::new(-1.0 / SQRT2, 0.0),
+            ],
+        ];
+        let st1 = (3.0 * NUFIT_S13_SQ).sqrt();
+        let ct1 = (1.0 - 3.0 * NUFIT_S13_SQ).sqrt();
+        let u23_z9 = [
+            [C64::one(), C64::zero(), C64::zero()],
+            [C64::zero(), C64::new(ct1, 0.0), C64::from_polar(st1, psi_z9_5)],
+            [C64::zero(), C64::from_polar(-st1, -psi_z9_5), C64::new(ct1, 0.0)],
+        ];
+        let mix_tm1 = extract_mix3(&m3_mul(&u_tbm, &u23_z9));
+        let u_z9 = build_pmns_pdg(
+            mix_tm1.s12_sq,
+            mix_tm1.s23_sq,
+            mix_tm1.s13_sq,
+            mix_tm1.delta_deg * (PI / 180.0),
+        );
+        let m1_ev = 0.002_f64;
+        let m_nu = [
+            m1_ev,
+            (NUFIT_DM2_21 + m1_ev * m1_ev).sqrt(),
+            (NUFIT_DM2_31_NO + m1_ev * m1_ev).sqrt(),
+        ];
+        let m1_1b = 1.80 * M_PS_GEV;
+        let r2 = 1.02_f64;
+        let masses = [m1_1b, r2 * m1_1b, 6.0 * m1_1b];
+
+        // 1. Verify N_2 flips eta_B negative at theta = 0.916 where single-N_1 was positive
+        let ss_flip = compute_seesaw_lepto(&u_z9, m_nu, masses, &make_real_r_1b(0.916));
+        assert!(ss_flip[0].eps_tot.abs() < 1e-18);
+        assert!(ss_flip[1].eps_tot.abs() < 1e-18);
+        let eta_n1_only = integrate_2flavor_coupled_boltzmann(
+            ss_flip[0].k_wash,
+            ss_flip[0].eps_flav[2],
+            ss_flip[0].eps_flav[0] + ss_flip[0].eps_flav[1],
+            ss_flip[0].p_flav[2],
+            ss_flip[0].p_flav[0] + ss_flip[0].p_flav[1],
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            r2,
+            true,
+            400,
+        );
+        let eta_coupled_flip = integrate_2flavor_coupled_boltzmann(
+            ss_flip[0].k_wash,
+            ss_flip[0].eps_flav[2],
+            ss_flip[0].eps_flav[0] + ss_flip[0].eps_flav[1],
+            ss_flip[0].p_flav[2],
+            ss_flip[0].p_flav[0] + ss_flip[0].p_flav[1],
+            ss_flip[1].k_wash,
+            ss_flip[1].eps_flav[2],
+            ss_flip[1].eps_flav[0] + ss_flip[1].eps_flav[1],
+            ss_flip[1].p_flav[2],
+            ss_flip[1].p_flav[0] + ss_flip[1].p_flav[1],
+            r2,
+            true,
+            400,
+        );
+        assert!(eta_n1_only > 0.0 && eta_coupled_flip < 0.0);
+
+        // 2. Verify genuine positive coupled (N_1, N_2) Planck witness on (pi/2, pi)
+        let ss_pos = compute_seesaw_lepto(&u_z9, m_nu, masses, &make_real_r_1b(1.617_441));
+        assert!(ss_pos[0].eps_tot.abs() < 1e-18);
+        assert!(ss_pos[1].eps_tot.abs() < 1e-18);
+        assert!(
+            (ss_pos[0].p_flav[0] + ss_pos[0].p_flav[1] + ss_pos[0].p_flav[2] - 1.0).abs() < 1e-14
+        );
+        assert!(
+            (ss_pos[1].p_flav[0] + ss_pos[1].p_flav[1] + ss_pos[1].p_flav[2] - 1.0).abs() < 1e-14
+        );
+        let eta_400 = integrate_2flavor_coupled_boltzmann(
+            ss_pos[0].k_wash,
+            ss_pos[0].eps_flav[2],
+            ss_pos[0].eps_flav[0] + ss_pos[0].eps_flav[1],
+            ss_pos[0].p_flav[2],
+            ss_pos[0].p_flav[0] + ss_pos[0].p_flav[1],
+            ss_pos[1].k_wash,
+            ss_pos[1].eps_flav[2],
+            ss_pos[1].eps_flav[0] + ss_pos[1].eps_flav[1],
+            ss_pos[1].p_flav[2],
+            ss_pos[1].p_flav[0] + ss_pos[1].p_flav[1],
+            r2,
+            true,
+            400,
+        );
+        let eta_1600 = integrate_2flavor_coupled_boltzmann(
+            ss_pos[0].k_wash,
+            ss_pos[0].eps_flav[2],
+            ss_pos[0].eps_flav[0] + ss_pos[0].eps_flav[1],
+            ss_pos[0].p_flav[2],
+            ss_pos[0].p_flav[0] + ss_pos[0].p_flav[1],
+            ss_pos[1].k_wash,
+            ss_pos[1].eps_flav[2],
+            ss_pos[1].eps_flav[0] + ss_pos[1].eps_flav[1],
+            ss_pos[1].p_flav[2],
+            ss_pos[1].p_flav[0] + ss_pos[1].p_flav[1],
+            r2,
+            true,
+            1600,
+        );
+        let eta_zero = integrate_2flavor_coupled_boltzmann(
+            ss_pos[0].k_wash,
+            ss_pos[0].eps_flav[2],
+            ss_pos[0].eps_flav[0] + ss_pos[0].eps_flav[1],
+            ss_pos[0].p_flav[2],
+            ss_pos[0].p_flav[0] + ss_pos[0].p_flav[1],
+            ss_pos[1].k_wash,
+            ss_pos[1].eps_flav[2],
+            ss_pos[1].eps_flav[0] + ss_pos[1].eps_flav[1],
+            ss_pos[1].p_flav[2],
+            ss_pos[1].p_flav[0] + ss_pos[1].p_flav[1],
+            r2,
+            false,
+            400,
+        );
+        assert!((eta_1600 - PLANCK_ETA_B).abs() < 1e-11);
+        assert!((eta_400 - eta_1600).abs() / eta_1600.abs() < 1e-5);
+        assert!((eta_zero - eta_400).abs() / eta_400.abs() < 1e-2);
     }
 
     #[test]
@@ -4177,6 +4473,7 @@ mod tests {
         assert_eq!(fmt_f64(-1e-14_f64 * 0.0), "0.0");
         assert_eq!(fmt_f64(1e-16), "1.0000000000e-16");
         assert_eq!(fmt_f64(-1e-16), "-1.0000000000e-16");
+        assert_eq!(fmt_f64(M_E_GEV), "5.1099895069e-4");
         assert!(!fmt_f64(-0.0000000000001).starts_with("-0.0000000000"));
     }
 
