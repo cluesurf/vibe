@@ -104,7 +104,7 @@ export default experiment({
   title:
     'stand-in hydrogen on the husk: the n^2 degeneracy closes as the lattice refines, and the 3d level splits into Eg and T2g as a^-4 on the husk (the W(F4) k^4 law) against a^-2 on the plain cubic control',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

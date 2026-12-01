@@ -411,7 +411,7 @@ export default experiment({
   title:
     "the reduced register-pair engine's four body-diagonal sectors conserve the norm to 7.1e-13 over 4,096 cycles on a closed torus after the conjugate-sector fix, open as registered (gates fixed before the run): built directly, (1, 1, -1) and (1, -1, 1) grow at 4.6% a cycle (spectral radius 1.046) in the part of the stored blocks that no invariant state has, while the step on invariant states is the same in both builds to 7e-16, so the old blow-up was that remainder and not an unrotated register; the stable builds read 1.0005 over 2,048 cycles, above the registered 1 + 1e-9, which a disclosed probe shows is a decaying transient (projected onto invariant states, 1.000001); on the ball all four lose the same 1.17e-5 but the norm rises between 256 and 1,024 cycles, failing the registered never-rises gate; tables and two recorded correlations bit for bit unchanged",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

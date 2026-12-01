@@ -202,7 +202,7 @@ export default experiment({
   title:
     'no rule that makes a love and a fear from calm keeps an additive energy (the create move changes every symmetric count, so the only additive invariants of the scatter weave are charge, P and the line-momentum sum), and without one a longitudinal momentum wave does not ring; removing the create move (the flip table) keeps the tone count exactly, and the wave then rings as sound below streaming, its speed falling from 0.82 at k = 0.52 to 0.74 at k = 0.26 and extrapolating to 0.710 at k = 0, within half a percent of the 1 / sqrt 2 = c / 2 of four-dimensional radiation (against c / sqrt 3 = 0.816), nearly isotropic (8 percent over three directions), at the cost of a vacuum that no longer clocks',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

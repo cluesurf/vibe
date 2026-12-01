@@ -142,7 +142,7 @@ export default experiment({
   title:
     'no schedule of line couples can keep the triality that selects a color plane and also connect all twelve lines, under the CPT the committed rule was adopted with: triality fixes the three color-plane lines, none of the 10,395 ways to couple all twelve lines is invariant, CPT with a parity that commutes with triality forces every beat to be invariant, and an invariant beat never couples a color line to another, so joining them symmetrically needs a four-line block',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

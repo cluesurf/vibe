@@ -224,7 +224,7 @@ export default experiment({
   code: 'E-SPN-0037',
   title: 'C, P, T, and CPT are exact on the {3,4,3,4} substrate',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -93,7 +93,7 @@ export default experiment({
   title:
     'what splits the three triplet copies: the committed turning weave, which keeps no triality, splits all three apart on all 16 A2 planes, while under the triality weave a condensate on one copy sets only that copy apart and leaves the other two exactly degenerate (1 + 2), and the same condensate on all three keeps all three degenerate',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

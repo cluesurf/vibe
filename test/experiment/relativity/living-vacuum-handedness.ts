@@ -157,7 +157,7 @@ export default experiment({
   title:
     "does the living vacuum pick a handedness, fail on the prediction: the store's orientation cannot (the 4,096 uniform hot orientations fall into 12 W(F4) orbits, every stabilizer half orientation-reversing), but the stored points can: each separated layout gives the lone-love response a handedness |SD - ASD| / (SD + ASD) of 0.05 to 0.29 on the all-plus vacuum (committed knit 0.61), up to 0.78 on the orbit representatives, the layout's own mirror gives the opposite hand exactly, and over 16 more layouts SD leads on 7, per-layout handedness 0.26 on average, while the averaged response has none (SD 72.0, ASD 70.7): one hand per vacuum, no preferred hand, read on a vacuum the lone love melts",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -812,7 +812,7 @@ export default experiment({
   title:
     "the string's count carried by the light's copy on a husk line (the recorded hop at the string's two end ports), a STAND-IN on locked tokens on a husk line, fail on E7 and E8: the rule is husk-local, reversible, integer, Gauss exact, reaches exactly 2D and keeps Pauli's lock with no flavor, but its two end invariants pin three loves exactly (every band flat to 1e-15, the cluster cannot travel) and the lightest level is not the natural spin one half (0.57 to 0.76)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

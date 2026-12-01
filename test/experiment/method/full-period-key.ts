@@ -161,7 +161,7 @@ export default experiment({
   title:
     "the registered path key does not run through the beat, and a named full-period key reads the same findings, pass: over 64 beats exchangeAt's key takes 1 value per dock line on side 16 and 4 on sides 8 and 24 (mixBin's frame key 1 and 16), while fullKey (t 40503 + (x 18 + l) 27145 + 12345 + offset) mod 2^16 takes 64 on every line, frame and store slot; rerun on it (side 16, 'pass', Born path, 64 beats) a lone love stays quiet (23 trits apart at beat 64, 4 on the old key), G scrambles and faster (595,934; 41,057 by beat 32 against 1,179), 8 pairs stay quiet (1,039 against 714) and 32 scramble (594,083 against 583,789), and 16 pairs scramble on the full key (576,000) where the old key's run was only turning (17,544); the old key through the new runner reproduces vetoPathRunner bit for bit",
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

@@ -101,7 +101,7 @@ export default experiment({
   title:
     'the momentum-conserving knit carries a propagating massless mode omega = c k, the charge-only rule does not',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L3',
   paper: true,
   scales: true,

@@ -46,7 +46,7 @@ export default experiment({
   title:
     'a reversible collision cannot capture, sticky reflection scatters elastically, so binding needs the bath',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

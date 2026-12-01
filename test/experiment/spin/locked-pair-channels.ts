@@ -244,7 +244,7 @@ export default experiment({
   title:
     "the fear beat between two locked tokens, a STAND-IN, fail on one knife-edge momentum: with the slot the spinor doublet, two loves on one dock are always role-antisymmetric and always meet with omega (the diquark, bound exactly as E-SPN-0069's antisymmetric pair), while a head-on love and fear are never in the meson singlet (overlap 0 on every covariant axis, helicity suppression), so the knit's love-fear meeting is the identity and a locked fear is free; reading the whole dock instead, one meeting annihilates 1/3 of the pair onto the line",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

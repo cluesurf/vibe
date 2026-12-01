@@ -38,7 +38,7 @@ export default experiment({
   title:
     'unified experience switches on sharply as two selves combine, a threshold integration gain (the combination problem as a phase transition)',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

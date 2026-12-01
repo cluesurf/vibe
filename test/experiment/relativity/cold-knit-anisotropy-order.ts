@@ -180,7 +180,7 @@ export default experiment({
   title:
     'the cold knits run at L = 8 to 20, partial: the husk shear anisotropy among the six cubic-equivalent axis orientations stays of order one, falling as k^0.50 +- 0.06 for the cold weave (2.02 to 1.25, its decay not yet diffusive, Gamma ~ k^1.62) and flat for the cold quaternion knit (k^0.07 +- 0.10, 2.2 to 2.5, which does not decay diffusively at all), while the husk sound speed is equal on the three axes to 3 to 6 percent (cold weave) and 0.1 to 0.4 percent (cold quaternion) with no resolved trend; E is exact in every run, but the free-streaming control gives no usable noise floor for the shear and the sound exponents are unresolved',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

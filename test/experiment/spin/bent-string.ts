@@ -256,7 +256,7 @@ export default experiment({
   title:
     "a controlled quantum plaquette mixer bends the string of a love-fear pair on crossing lines but the pair neither holds nor moves, partial (B1, B2, B3 fail; the theta = 0 velocity control missed its 1 percent bound on g90, -2.12e-3 against 2.06e-3): the Kogut-Susskind face term f(U_p) as a coin on each face's Z_3 clock shift, acting only where the face's oriented flux is not uniform, is exact in (1/3) Z[zeta_42], unitary, reverses bit for bit, keeps Gauss and fixes the vacuum; no mixer can keep the vacuum, bend a straight string and commute with the stream's recorded copies, so it changes a lone love's walk (0.043 in total variation) but not its line or reach; and a pair on two lines that meet once cannot move whatever the string does, since a common shift takes both vibes from the crossing and the string is at least their distance; at theta = 2 pi / 42 on the 8 (g60) and 4 (g90) faces at the crossing the level leaks (tail plus dropped 7.7e-3 and 3.9e-2 by 64 beats, the phase hold spoiled), moves 1e-3 docks a beat against 0.30 and 0.21 predicted, and its energy stays within 0.004 of rest against 0.25 and 0.17; its string is bent with weight 0.015 and 0.028, 1.5 and 2.8 percent of it cutting the corner",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -39,7 +39,7 @@ export default experiment({
   title:
     'free gliders are solitons (persist and move), but head-on collisions disperse rather than bind',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -85,7 +85,7 @@ export default experiment({
   title:
     "the spinor token's band on the husk, a STAND-IN: read off the walk, its rest gap is the coin's one quantized third of a turn per period, so its mass is lattice-sized, and its band is tested against sqrt(m^2 + c^2 k^2) with one c in thirteen directions",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

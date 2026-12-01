@@ -262,7 +262,7 @@ export default experiment({
   title:
     "the like meeting's split at unequal points is a contact channel, not a symmetry, and it never unbound E-SPN-0093's cluster: the placement's frame did, pass: exactly two meetings with the equal-point phase w are a permutation times a phase (keep w I, exchange w SWAP), and each keeps the line law and the light cone exactly (0 of 6,144 and 20,736 mesh lines broken, 0 loves outside the cone on every window branch), the vacuum and a lone love bit for bit, norm and reversal; the transport along the line is flat (16 of 16 links, holonomy of order 6), so a cluster placed in one frame meets no unequal points, and with the drift cost and the fermion sign the working rule's own split holds the level for 128 beats exactly as the flat links do (fidelity at least 0.9991, share 0.9822, energy 0.33002, R90 as the stand-in's), as do keep and exchange; E-SPN-0103's point-0 placement is a different frame at every dock, and there no meeting binds (keep 0.16, exchange 0.32, split 0.19); both unbound controls refused; the cost confines a lone love and a pair (far weight 1.7e-4 and 6e-5 against 0.63 and 0.31) and leaves a Z_3-neutral trio's outside string at 0 links",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

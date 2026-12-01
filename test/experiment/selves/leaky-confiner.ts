@@ -46,7 +46,7 @@ export default experiment({
   title:
     'the leaky confiner holds a body but seals its radiation (the perturbation never reaches the bath)',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

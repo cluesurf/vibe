@@ -42,12 +42,14 @@
         "lean_modules": [
           "Vibe.NonlinearReggeEvaporation",
           "Vibe.NonlinearGravityGR",
-          "Vibe.DynamicalQECAndGaugeClosure"
+          "Vibe.DynamicalQECAndGaugeClosure",
+          "Vibe.QuantumGravityBlackHoleEvap"
         ],
         "verified_results": [
           "Unique ghost-free 4D D_4 spin-2 Einstein-Hilbert ray c = (c_1, -2c_1, 2c_1, -c_1, 0) and 1-loop Ward masslessness.",
           "Curved 32-edge, 24-hinge 16-cell 4D Regge backreaction with off-shell linearized Bianchi identity (< 1e-10), explicit Ricci-flat 4D Weyl vacuum curvature, and conserved-mass Newton-KKT solve.",
-          "144-simplex two-step Schur RG associativity, radial minisuperspace Schwarzschild exterior convergence, and Peters-Mathews quadrupole radiation."
+          "144-simplex two-step Schur RG associativity, radial minisuperspace Schwarzschild exterior convergence, and Peters-Mathews quadrupole radiation.",
+          "Exact 4-simplex and closed S^4 (chi = 2) Plebanski bivector closure and 16/16 simplicity, flat 4D Regge vertex-translation diffeomorphism zero modes (max |eig| < 7.2e-15) vs curved Bahr-Dittrich O(eps^2) Hessian lift (fitted exponent 1.9939), and formal perturbative 4D Einstein-Hilbert non-renormalizability boundary ([kappa^2] = -2, 2-loop Goroff-Sagnotti dim 6)."
         ],
         "scope_boundary": "All curved-metric results live on explicit simplicial/metric extensions rather than emerging from unmodified bare unitary beats, and no continuum UV-complete gravitational fixed point is proved."
       },
@@ -76,13 +78,15 @@
           "Vibe.NonlinearGravityGR",
           "Vibe.NonlinearReggeEvaporation",
           "Vibe.HolographicCodeExt",
-          "Vibe.DynamicalQECAndGaugeClosure"
+          "Vibe.DynamicalQECAndGaugeClosure",
+          "Vibe.QuantumGravityBlackHoleEvap"
         ],
         "verified_results": [
           "Static Schwarzschild exterior Kretschmann scalar 48 G^2 M^2 / r^6, photon sphere 3GM, ISCO 6GM, Buchdahl ceiling 8/9, and Hawking temperature beta_H = 8 pi G M.",
-          "All-radius W(F_4)-covariant [[24,1,8]]_3 holographic qutrit code and exact GF(3) Page tent bound S(p) <= min(k, n-k) ln 3 under code-preserving symplectic automorphisms."
+          "All-radius W(F_4)-covariant [[24,1,8]]_3 holographic qutrit code and exact GF(3) Page tent bound S(p) <= min(k, n-k) ln 3 under code-preserving symplectic automorphisms.",
+          "Holonomy-regularized singularity-free FLRW bounce (constraint drift <= 3.9e-15) and Hayward black-hole core Kretschmann ceiling K(0) = 96/l_0^4 vs unbounded classical Schwarzschild blowup, exact QES island Page phase transition, exact Weingarten/Hayden-Preskill L^1 decoupling bound (<= d^{-Delta k}), and deterministic unitary 10-qubit (1024-dim) and 6-qutrit (729-dim) dynamical evaporation Page curves returning to S = 0 with Hayden-Preskill old-vs-young BH mutual-information recovery."
         ],
-        "scope_boundary": "Static exterior metric and fixed-code symplectic cycles do not simulate dynamical gravitational collapse, backreacting Hawking evaporation, quantum extremal surfaces in 4D, or resolution of r = 0 and t = 0 singularities."
+        "scope_boundary": "Holonomy bounces, Hayward cores, and finite-N unitary scrambling models do not simulate full 3+1D dynamically backreacting gravitational collapse and Hawking evaporation from bare microscopic beats."
       },
       "why_it_is_hard": "Semiclassical Hawking radiation (Hawking 1976) conflicts with quantum unitarity, the equivalence principle, and local effective field theory (AMPS firewall paradox, 2012). Penrose-Hawking singularity theorems (1965, 1970) prove geodesic incompleteness generically in classical GR, requiring full non-perturbative quantum gravity to resolve.",
       "external_sources": [
@@ -137,13 +141,15 @@
       "what_vibe_proved_so_far": {
         "lean_modules": [
           "Vibe.StandardModelCore",
-          "Vibe.DynSMGAndQCD"
+          "Vibe.DynSMGAndQCD",
+          "Vibe.ChiralSMGHiggsStrongCP"
         ],
         "verified_results": [
           "Exact integer cancellation of all five perturbative gauge and mixed gravitational triangle anomalies plus global Witten SU(2)_L parity in Spin(10)/Z_6.",
-          "Finite-cluster Spin(7) mirror-gapping algebraic gap Delta_0 = 14."
+          "Finite-cluster Spin(7) mirror-gapping algebraic gap Delta_0 = 14.",
+          "Arbitrary-n Ginsparg-Wilson algebra and Luscher lattice chiral index theorem plus 4D D_4 Neuberger overlap Dirac operator lifting all 71 nonzero naive doublers (15 + 24 + 32) to eigenvalue 2.0 with O(k^4) isotropy beating Z^4 by 208,000x, generalized Luttinger pole-minus-zero Spin(10) anomaly matching vs 15-state obstruction, and coupled multi-site (L = 2, 3, 4 up to 65,536-dim, t = 1) SMG exact diagonalization exhibiting unique symmetric gapped ground state (gap = 2.974), zero bilinear condensates (< 1.2e-15), and Golterman-Shamir Luttinger propagator zero (|Re G(0)| <= 1.5e-15) vs gapless 3-flavor control."
         ],
-        "scope_boundary": "Zero-dimensional / small-cluster mirror-gapping checks do not establish an infinite-volume 3+1D continuum chiral gauge theory free of propagator-zero obstructions or spontaneous symmetry breaking."
+        "scope_boundary": "Zero-dimensional and 1+1D-slice multi-site SMG exact diagonalization do not yet establish an infinite-volume 3+1D continuum chiral gauge theory coupled to dynamical chiral gauge fields."
       },
       "why_it_is_hard": "The Nielsen-Ninomiya theorem (1981) forbids local, translation-invariant, Hermitian free lattice Weyl fermions without doublers. While Wang-Wen SMG succeeds in 1+1D models (such as 3-4-5-0), Golterman and Shamir (2024-2025) and Tong (2024) show that whether 3+1D multi-fermion SMG interactions evade propagator-zero obstructions, triviality, and spontaneous symmetry breaking when coupled to dynamical chiral gauge fields remains an open frontier.",
       "external_sources": [
@@ -198,12 +204,14 @@
       "what_vibe_proved_so_far": {
         "lean_modules": [
           "Vibe.StandardModelMathlib",
-          "Vibe.ModularFlavorHiggs"
+          "Vibe.ModularFlavorHiggs",
+          "Vibe.ChiralSMGHiggsStrongCP"
         ],
         "verified_results": [
-          "Exact custodial SO(5) rho = 1 and M_gamma = 0, 1-loop Coleman-Weinberg stability checks, and Barbieri-Giudice fine-tuning floor Delta_BG >= 1/(2 xi)."
+          "Exact custodial SO(5) rho = 1 and M_gamma = 0, 1-loop Coleman-Weinberg stability checks, and Barbieri-Giudice fine-tuning floor Delta_BG >= 1/(2 xi).",
+          "Exact SO(5)/SO(4) MCHM4 global minimum (cos(v_h/f) = -alpha/(2 beta), m_H^2 = (2 beta / f^2) xi, Delta_BG = 2(1-xi)/xi), 1-loop quartic instability trigger, and 5-coupling 2-loop SM RGE solver (m_t -> M_Pl, RK4 error 2.76e-14) giving vacuum instability scale Lambda_I = 8.69e9 GeV, metastable bounce action S_B = 1887.1, and conservative tree-level scalar-portal stabilization (Delta lambda = 0.01082 at M_S = 2 TeV)."
         ],
-        "scope_boundary": "Effective-potential stability and tuning bounds do not derive the physical scale v = 246.22 GeV or m_H = 125.13 GeV from bare geometry."
+        "scope_boundary": "Effective-potential stability, 2-loop RGE running, and tuning bounds do not derive the physical scale v = 246.22 GeV or m_H = 125.13 GeV from bare geometry."
       },
       "why_it_is_hard": "In quantum field theory, fundamental scalar masses suffer quadratic radiative sensitivity delta m_H^2 ~ Lambda_UV^2 (Gildener 1976; Barbieri & Giudice 1988). Moreover, the measured values m_H = 125.13 GeV and m_t = 172.6 GeV place the Standard Model electroweak vacuum near a metastability boundary around 10^10-10^11 GeV (PDG 2024).",
       "external_sources": [
@@ -228,12 +236,14 @@
         "lean_modules": [
           "Vibe.BornAndZeno",
           "Vibe.BornWaveguideHardwareClosure",
-          "Vibe.ExperientialUnityBoundary"
+          "Vibe.ExperientialUnityBoundary",
+          "Vibe.MeasurementCollapseAndSphaleronBaryogenesis"
         ],
         "verified_results": [
-          "Gleason q = 2 exponent uniqueness under orthogonal subspace additivity (exact 1/6 defect at q = 4), permutation envariance, 1/(4 N eps^2) finite-N concentration, and branch-resolved Quantum Darwinism washout."
+          "Gleason q = 2 exponent uniqueness under orthogonal subspace additivity (exact 1/6 defect at q = 4), permutation envariance, 1/(4 N eps^2) finite-N concentration, and branch-resolved Quantum Darwinism washout.",
+          "Exact Wigner-von Neumann linearity no-go for single-outcome branching, Gisin-Polchinski no-signaling constraint on nonlinear pure-state maps, exact 1+10-qubit (2048-dim) Quantum Darwinism mutual-information plateau (3.33e-16 match), and quantitative CSL vs unitary QCA discriminator across LISA Pathfinder, Majorana/Gran Sasso, and Vinante cantilever bounds (Adler excluded, GRW open for nanoparticle interferometry, unitary lambda = 0 unexcluded)."
         ],
-        "scope_boundary": "Dropping orthogonal subspace additivity leaves operational single-shot |c|^2 sampling as an explicit starting postulate; unitary evolution alone does not pick one branch."
+        "scope_boundary": "Dropping orthogonal subspace additivity leaves operational single-shot |c|^2 sampling as an explicit starting postulate; unitary evolution alone does not pick one branch, though CSL collapse parameters remain experimentally testable."
       },
       "why_it_is_hard": "Standard unitary dynamics is linear and keeps macroscopically distinct branches in superposition. Decoherence and Quantum Darwinism explain why branches stop interfering and become classically redundant, not why one single outcome is experienced (Baez FAQ; Zurek 2003).",
       "external_sources": [
@@ -284,12 +294,14 @@
       "exact_unsolved_target": "Deriving the continuous CKM CP phase from discrete symmetries while proving non-perturbative all-loop QCD strong-CP protection (|theta_bar| < 10^-10) without fine-tuned scalar portal sequestering.",
       "what_vibe_proved_so_far": {
         "lean_modules": [
-          "Vibe.DiscreteFlavor"
+          "Vibe.DiscreteFlavor",
+          "Vibe.ChiralSMGHiggsStrongCP"
         ],
         "verified_results": [
-          "Exact Jarlskog invariance, discrete Z_18 phases in Z[zeta_9], tree-level Nelson-Barr theta_bar_tree = 0, and 16,384-point 2-loop EDM scan."
+          "Exact Jarlskog invariance, discrete Z_18 phases in Z[zeta_9], tree-level Nelson-Barr theta_bar_tree = 0, and 16,384-point 2-loop EDM scan.",
+          "Exact 2x2 and 4x4 block-triangular Nelson-Barr real determinant paired with unitary 3x3 Jarlskog witness and non-triangular control, 4x4 Schur CKM (J = 2.89e-5) with Dine-Draper radiative portal ceiling (lambda_portal < 1.76e-7), and exact Kamionkowski-March-Russell discrete Z_n axion quality theorem with strict M_Pl-suppression proving Z_18 clears nEDM (< 10^-64 full M_Pl, < 10^-54 reduced M_P at f_a = 10^11 GeV) vs Z_5 failure (> 10^40)."
         ],
-        "scope_boundary": "Tree-level Nelson-Barr cancellation and finite-loop scans do not prove UV scalar-portal sequestering or non-perturbative QCD protection from the bare rule."
+        "scope_boundary": "Tree-level Nelson-Barr cancellation, radiative Dine-Draper portal ceilings, and discrete Z_18 axion quality bounds do not yet derive UV scalar-portal sequestering or non-perturbative QCD protection directly from bare QCA beats."
       },
       "why_it_is_hard": "Neutron electric dipole moment bounds (|d_n| < 1.8 x 10^-26 e cm, Abel et al. 2020) force |theta_bar| < 10^-10. Axion solutions face astrophysical/cosmological constraints, while Nelson-Barr spontaneous-CP mechanisms are notoriously sensitive to higher-loop radiative corrections.",
       "external_sources": [
@@ -431,12 +443,14 @@
       "exact_unsolved_target": "Deriving global Delta B != 0 sphaleron conversion, out-of-equilibrium dynamics, and sufficient CP violation directly from bare {3,4,3,4} microscopic beats without EFT right-handed neutrino parameter fits.",
       "what_vibe_proved_so_far": {
         "lean_modules": [
-          "Vibe.BaryogenesisNeutrinoSMG"
+          "Vibe.BaryogenesisNeutrinoSMG",
+          "Vibe.MeasurementCollapseAndSphaleronBaryogenesis"
         ],
         "verified_results": [
-          "Boltzmann recurrence, unitary Sakharov shutdown negative controls, and a 2-RHN pure-PMNS witness hitting eta_B = 6.120 x 10^-10 at sum m_nu = 0.0611 eV."
+          "Boltzmann recurrence, unitary Sakharov shutdown negative controls, and a 2-RHN pure-PMNS witness hitting eta_B = 6.120 x 10^-10 at sum m_nu = 0.0611 eV.",
+          "Exact rational Harvey-Turner SM electroweak sphaleron equilibrium theorem (B/(B-L) = 28/79, L/(B-L) = -51/79 for N_g = 3, N_H = 1, with (1,1) -> 12/35 and (3,2) -> 8/23 controls), 1+1D L = 64 lattice Abelian-Higgs Manton sphaleron saddle (N_CS = 0.5, E_sph = 1.8845, index-1 Hessian with eigenvector-projected U(1)/translation zero modes, real-time Gauss-preserving winding Delta N_CS = +1 vs sub-threshold 0), and coupled 3-flavor GL-RK4 leptogenesis in the equilibrated M_1 = 10^4 GeV regime matching eta_B = 6.120e-10 with 3 exact Sakharov zero controls."
         ],
-        "scope_boundary": "The 2-RHN leptogenesis calculation is an effective Boltzmann EFT witness rather than a derivation of sphaleron baryon-number violation and heavy Majorana masses from bare {3,4,3,4} dynamics."
+        "scope_boundary": "The 2-RHN and 3-flavor leptogenesis calculations use effective heavy right-handed neutrino inputs rather than deriving heavy Majorana masses and CP asymmetries from bare {3,4,3,4} dynamics."
       },
       "why_it_is_hard": "Sakharov's three conditions (1967) require baryon-number violation, C and CP violation, and departure from thermal equilibrium. Within the Standard Model, electroweak CP violation and the smooth crossover transition fall short of observed eta_B by over 8 orders of magnitude.",
       "external_sources": [
@@ -461,14 +475,16 @@
           "Vibe.BareUMultiBodySpin1",
           "Vibe.DynamicalQECAndGaugeClosure",
           "Vibe.DynSMGAndQCD",
-          "Vibe.DynamicalQuantumLinkQCA"
+          "Vibe.DynamicalQuantumLinkQCA",
+          "Vibe.MeasurementCollapseAndSphaleronBaryogenesis"
         ],
         "verified_results": [
           "Machine-checked no-go theorem on 0-link bare U: all 216 line-tone-role parities (Z_2^{216}) are conserved at arbitrary finite density and M_pair freezes identically for occupancy k >= 3.",
           "Octahedral GF(3) discrete gauge exterior calculus + 6-vertex background-field QCA U_oct(A), plus 2+1 flavor D_4 lattice QCD HMC.",
-          "4x4 Chandrasekharan-Wiese SU(2)_L x SU(2)_R rishon algebra and P_swap intertwining, faithful Q_8 < 2T plus closed S^2 octahedron non-Abelian Bianchi identity (0.0 vs open-7 2.828), minimal 4-state Abelian U(1) backreaction kernel proving [G, U_static] != 0 vs [G, U_hop] = 0, and full non-Abelian SU(2) 20d/125d/21d singlet dynamical quantum-link QCA (leak = 8.88e-16)."
+          "4x4 Chandrasekharan-Wiese SU(2)_L x SU(2)_R rishon algebra and P_swap intertwining, faithful Q_8 < 2T plus closed S^2 octahedron non-Abelian Bianchi identity (0.0 vs open-7 2.828), minimal 4-state Abelian U(1) backreaction kernel proving [G, U_static] != 0 vs [G, U_hop] = 0, and full non-Abelian SU(2) 20d/125d/21d singlet dynamical quantum-link QCA (leak = 8.88e-16).",
+          "Genuine 2D 2-plaquette non-Abelian Q_8 < SU(2) ladder gauge invariance and Stokes merging (broken shared-rung negative control destroys both plaquettes) plus 64-dim maximal-tree dynamical QCA (unitarity err 2.77e-15, exact Gauss commutation 0.0, vacuum magnetic oscillation, and inter-plaquette entanglement S = 0.6126 bits vs decoupled control 1.86e-14)."
         ],
-        "scope_boundary": "The unmodified 0-link bare rule provably cannot host propagating single-particle transverse gauge bosons; dynamical non-Abelian quantum-link QCA resolves matter-gauge backreaction on the explicit link-bearing extension rather than on 0-link bare U."
+        "scope_boundary": "The unmodified 0-link bare rule provably cannot host propagating single-particle transverse gauge bosons; 1D and 2D dynamical non-Abelian quantum-link QCAs resolve matter-gauge backreaction and magnetic plaquette entanglement on explicit link-bearing extensions rather than on 0-link bare U."
       },
       "why_it_is_hard": "Our own Lean 4 proof (thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction) proves strict impossibility on unmodified 0-link bare U, forcing link degrees of freedom into the minimal dynamical rule.",
       "external_sources": [

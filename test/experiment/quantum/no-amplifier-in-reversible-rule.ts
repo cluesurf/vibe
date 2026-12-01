@@ -89,7 +89,7 @@ export default experiment({
   title:
     'the committed reversible rule cannot amplify a microstate into a definite branch because it does not scramble: a single-slot perturbation stays microscopic across sizes and generic microstates drain to the null pointer, while a metastable attractor (the case that gives YES) does select, pinning the dynamical root of the measurement-selection obstruction',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -17,7 +17,7 @@ export default experiment({
   title:
     'DS3: {3,4,3,4} neighbours are computed from the D4 coordinate, zero stored adjacency',
   category: 'data-structure',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

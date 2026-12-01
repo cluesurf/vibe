@@ -126,7 +126,7 @@ export default experiment({
   title:
     'a recording window records at most its Shannon capacity ln(B) and the excess spills conserved: the coarse window recorded distinguishability saturates at ln(B) while the input fine complexity keeps rising (TD spectral plateau), the ceiling scales as ln(B) with window size, and injected excess streams out conserved under the committed rule while a lossy rule loses it, instantiating Timeless Dynamics recordability capacity c(q) >= phi(q) + nu on the substrate',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

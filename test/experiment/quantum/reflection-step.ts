@@ -788,7 +788,7 @@ export default experiment({
   title:
     "explores whether the reflection R through the frame direction, made a step of the superposed rule, picks a pointer basis, fail (the candidate closes): R is an admissible step (unitary and an involution, covariant under all 648 frame changes, the like swap, and on the knit all 52 W(F4) and translation symmetries plus 216 grid moves) but picks no basis: on C* with two environment holes it raises every role basis's loss together (frame-mixed L = 2: 0.657 / 0.592 / 0.599 / 0.592 from 0.518 / 0.403 / 0.364 / 0.400, L = 4: 0.733 / 0.655 / 0.678 / 0.650) and lowers the one-hole record of the basis lost most (0.050 of 0.511 in both holes at L = 2, count 0.091 from 0.102 at L = 4), so no plateau; at one environment hole it never acts; without R E-QTM-0186 is reproduced to 4.9e-5",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

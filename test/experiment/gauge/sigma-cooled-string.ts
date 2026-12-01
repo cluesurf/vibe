@@ -136,7 +136,7 @@ export default experiment({
   title:
     'the confined point with the cooling moves: the covariant moves of E-FRC-0162 cool the coupled Sigma(648) field and hold beta0 near 13 (13.0 to 13.6 across three starts), but on the D4 lattice that point is deconfined (Polyakov 0.20 to 0.26, chi(2,2) -0.031 +- 0.011), the field-borne potential rises (23, 37, 65 per slice) with no area law behind it, and the meson is frozen, so the physics gates fail',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

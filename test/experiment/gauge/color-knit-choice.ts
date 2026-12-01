@@ -180,7 +180,7 @@ export default experiment({
   title:
     'the choice between the two color-local knit candidates by a rule written before the numbers: eligibility on every gate of E-FRC-0136 at sides 7, 9 and 11 for both signs, then the lowest worst-period dressing ratio against the committed rule',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

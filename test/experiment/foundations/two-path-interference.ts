@@ -61,7 +61,7 @@ export default experiment({
   title:
     'two-path interference at the base, exact: two free branches sum to two root three at the intrinsic class (constructive control), a free branch plus a wall-kicked branch sums to root three at 90 degrees at the co-recoherence beats (the vector sum, the magnitude halved by the sixty-degree relative phase, the two-slit cosine arithmetic on tones and one rule), the joint amplitude equals the branch vector sum to machine precision while the branch supports stay disjoint, and the deviation after they touch is the measured branch interaction with its onset beat reported',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

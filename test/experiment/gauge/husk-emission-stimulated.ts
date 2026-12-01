@@ -90,7 +90,7 @@ export default experiment({
   title:
     'stimulated emission on the husk: each mode of the exactly linear husk leapfrog oscillates at one frequency at every amplitude, a harmonic oscillator, so a stand-in emitter in light holding n photons per mode near its line decays at (n + 1) times its spontaneous rate, where modes that hold one quantum at most block it',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

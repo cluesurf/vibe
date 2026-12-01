@@ -138,7 +138,7 @@ export default experiment({
   title:
     'a quark string forms with the whole three-trit link: on the melted field the string between a static love line and a fear line stays taut (excess length under 0.8 per slice at R = 1 to 4, the potential rising 14 to 57) and a meson keeps a mean gap of 1.48 against 65.6 free while it travels, the center flux doing the binding and the grid field only the contact, while on the cold field the meson binds and the string reading is lost in the vacuum flux, so the string gates fail there',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -19,8 +19,9 @@
 // TIER A (Exact Mathematical Identities, Independent Algebraic Cross-Checks & Lean 4.35.0 Theorems):
 //   - CSH-G1: Independent 4x4 Ginsparg-Wilson / Luscher lattice chiral algebra & index check
 //             (V_top Ind = +1 vs V_triv Ind = 0, exact zero mode D_top e_0 = 0), plus independent
-//             4D D_4 vs Z^4 Neuberger overlap Dirac operator check (1 zero, 15 lifted doublers,
-//             O(k^2) & O(k^4) isotropy along both body diagonal and non-F_4-equivalent face diagonal).
+//             4D D_4 vs Z^4 Neuberger overlap Dirac operator check (1 zero, 71 lifted doublers:
+//             15 two-torsion + 24 m=2 + 32 m=3, O(k^2) & O(k^4) isotropy along both body diagonal
+//             and non-F_4-equivalent face diagonal).
 //   - CSH-G2: Independent exact integer Spin(10) 16-Weyl anomaly cancellation check (all 5
 //             perturbative/global anomalies = 0), incomplete 15-state and single-Weyl pole-minus-zero
 //             negative controls, single-site analytic Luttinger zero, and fail-closed audit of Rust
@@ -538,6 +539,25 @@ function gate1GinspargWilsonAndD4Overlap(rust: Record<string, unknown>, mode: st
   assert(tsD4BodyAniso < 1e-14, `TS D_4 body-diag F_4 self-duality err ${tsD4BodyAniso}`)
   assert(tsD4FaceAniso / tsZ4FaceAniso < 1e-4, 'TS D_4 face-diag isotropy must beat Z^4 by >1e4x')
 
+  // Independent TS cross-check of one representative from each of the 5 D_4 naive Dirac doubler
+  // orbits in R^4 / (2 pi D_4^*): 4 single-pi, 3 double-pi, 8 half-pi, 24 m=2, 32 m=3 (total 71)
+  const doublerOrbits: readonly (readonly [string, [number, number, number, number], number])[] = [
+    ['single-pi (4)', [Math.PI, 0, 0, 0], 2.0],
+    ['double-pi (3)', [Math.PI, Math.PI, 0, 0], 8 / 3],
+    ['half-pi (8)', [Math.PI / 2, Math.PI / 2, Math.PI / 2, Math.PI / 2], 2.0],
+    ['m=2 (24)', [0, Math.PI, Math.PI / 2, Math.PI / 2], 7 / 3],
+    ['m=3 (32)', [Math.PI, Math.PI / 3, Math.PI / 3, Math.PI / 3], 9 / 4],
+  ]
+  const twoEye4 = matScale(matEye(4), cNew(2, 0))
+  for (const [label, kd, expW] of doublerOrbits) {
+    const pw = d4WilsonPwTs(kd, roots)
+    const pNorm = Math.hypot(pw.p[0], pw.p[1], pw.p[2], pw.p[3])
+    assert(pNorm < 1e-14, `TS D_4 doubler ${label} |p|=${pNorm}`)
+    assert(Math.abs(pw.w - expW) < 1e-14, `TS D_4 doubler ${label} w=${pw.w} != ${expW}`)
+    const dOv = overlapFromPwTs(pw.p, pw.w, m0, g).dOv
+    assert(matMaxAbs(matSub(dOv, twoEye4)) < 1e-14, `TS D_4 doubler ${label} not lifted to 2*I_4`)
+  }
+
   // 3. Fail-closed audit of Rust Part 1 JSON
   const p1 = assertObj(rust['d4_overlap_dirac'], 'd4_overlap_dirac')
   const cliffordErr = assertFinite(p1['clifford_err'], 'clifford_err')
@@ -546,7 +566,10 @@ function gate1GinspargWilsonAndD4Overlap(rust: Record<string, unknown>, mode: st
   const maxG5Herm = assertFinite(p1['max_g5_herm_err'], 'max_g5_herm_err')
   const minXdx = assertFinite(p1['min_xdx_kernel_gap'], 'min_xdx_kernel_gap')
   const zeroNorm = assertFinite(p1['zero_mode_norm_k0'], 'zero_mode_norm_k0')
-  const doublerCount = assertFinite(p1['doubler_count'], 'doubler_count')
+  const torsionDoublerCount = assertFinite(p1['torsion_doubler_count'], 'torsion_doubler_count')
+  const m2DoublerCount = assertFinite(p1['m2_doubler_count'], 'm2_doubler_count')
+  const m3DoublerCount = assertFinite(p1['m3_doubler_count'], 'm3_doubler_count')
+  const totalDoublerCount = assertFinite(p1['total_doubler_count'], 'total_doubler_count')
   const minDoublerEig = assertFinite(p1['min_doubler_eig'], 'min_doubler_eig')
   const k2IsoErr = assertFinite(p1['d4_k2_isotropy_err'], 'd4_k2_isotropy_err')
   const d4BodyAniso = assertFinite(p1['d4_body_diag_aniso_eps001'], 'd4_body_diag_aniso_eps001')
@@ -567,7 +590,14 @@ function gate1GinspargWilsonAndD4Overlap(rust: Record<string, unknown>, mode: st
   assert(maxG5Herm < 1e-14, `max_g5_herm_err=${maxG5Herm}`)
   assert(minXdx > 0.25, `min_xdx_kernel_gap=${minXdx}`)
   assert(zeroNorm < 1e-15, `zero_mode_norm_k0=${zeroNorm}`)
-  assert(doublerCount === 15, `doubler_count=${doublerCount}`)
+  assert(torsionDoublerCount === 15, `torsion_doubler_count=${torsionDoublerCount}`)
+  assert(m2DoublerCount === 24, `m2_doubler_count=${m2DoublerCount}`)
+  assert(m3DoublerCount === 32, `m3_doubler_count=${m3DoublerCount}`)
+  assert(
+    totalDoublerCount === 71 &&
+      torsionDoublerCount + m2DoublerCount + m3DoublerCount === totalDoublerCount,
+    `total_doubler_count=${totalDoublerCount}`,
+  )
   assert(minDoublerEig > 1.99, `min_doubler_eig=${minDoublerEig}`)
   assert(k2IsoErr < 1e-12, `d4_k2_isotropy_err=${k2IsoErr}`)
   assert(d4BodyAniso < 1e-14, `d4_body_diag_aniso_eps001=${d4BodyAniso}`)
@@ -584,7 +614,7 @@ function gate1GinspargWilsonAndD4Overlap(rust: Record<string, unknown>, mode: st
     'Tier A/B',
     'Ginsparg-Wilson / Luscher chiral index & 4D D_4 overlap isotropy',
     true,
-    `4x4 Ind(+1,0) exact, BZ=${bzPoints} GW err=${maxGwErr.toExponential(2)}, 15 doublers lifted to ${minDoublerEig.toFixed(2)}, D4/Z4 face-diag ratio=${faceRatio.toExponential(2)} (O(k^6)=${d4K6Face.toFixed(5)} vs Z4 O(k^4)=${z4K4Face.toFixed(4)})`,
+    `4x4 Ind(+1,0) exact, BZ=${bzPoints} GW err=${maxGwErr.toExponential(2)}, 71 doublers (15+24+32) lifted to ${minDoublerEig.toFixed(2)}, D4/Z4 face-diag ratio=${faceRatio.toExponential(2)} (O(k^6)=${d4K6Face.toFixed(5)} vs Z4 O(k^4)=${z4K4Face.toFixed(4)})`,
     t0,
   )
 }
@@ -657,20 +687,51 @@ function gate2Spin10AnomalyAndMultiSiteSmg(rust: Record<string, unknown>): void 
     return hit
   }
 
-  // Free metallic controls on L = 3 and L = 4 (gapless, degenerate, omega = 0 pole!)
-  for (const [tag, rows, expL, expDim] of [
-    ['L3', l3Rows, 3, 4096],
-    ['L4', l4Rows, 4, 65536],
+  // Free bond control on L = 2 (no single-particle zero mode: eigenvalues +/-t, exact deg = 1)
+  const l2r0 = findRow(l2Rows, 0.0, 'L2')
+  assert(assertFinite(l2r0['l_sites'], 'L2.l_sites') === 2, 'L2 site count')
+  assert(assertFinite(l2r0['hilbert_dim'], 'L2.hilbert_dim') === 256, 'L2 dim')
+  assert(assertFinite(l2r0['gs_degeneracy_probed'], 'L2.V0.deg') === 1, 'L2 V=0 exact deg=1')
+  assert(
+    l2r0['gs_degeneracy_is_all_sector_exact'] === true,
+    'L2 must declare all-sector exact degeneracy',
+  )
+  assert(
+    assertFinite(l2r0['free_limit_exact_degeneracy'], 'L2.V0.free_deg') === 1,
+    'L2 V=0 free_limit_exact_degeneracy=1',
+  )
+  assert(l2r0['zero_mode_label'] === null, 'L2 must have zero_mode_label=null (no zero mode)')
+  assert(l2r0['re_g_zero_mode'] === null, 'L2 must have re_g_zero_mode=null')
+  assert(l2r0['abs_g_zero_mode_probe_1e3'] === null, 'L2 must have abs_g_zero_mode_probe_1e3=null')
+
+  // Free metallic controls on L = 3 and L = 4 (gapless, degenerate, genuine zero-mode omega=0 pole)
+  for (const [tag, rows, expL, expDim, expAllExact, expProbedMin, expFreeDeg, expZeroLabel] of [
+    ['L3', l3Rows, 3, 4096, true, 16, 16, 'open_chain_standing_wave_(c0-c2)/sqrt2'],
+    ['L4', l4Rows, 4, 65536, false, 5, 256, 'ring_k_pi2_(c0-c2)/sqrt2'],
   ] as const) {
     const r0 = findRow(rows, 0.0, tag)
     assert(assertFinite(r0['l_sites'], `${tag}.l_sites`) === expL, `${tag} site count`)
     assert(assertFinite(r0['hilbert_dim'], `${tag}.hilbert_dim`) === expDim, `${tag} dim`)
     assert(assertFinite(r0['t_hop'], `${tag}.t_hop`) === 1.0, `${tag} nonzero hopping`)
     assert(assertFinite(r0['gap_smg'], `${tag}.V0.gap`) < 1e-10, `${tag} V=0 must be gapless`)
-    assert(assertFinite(r0['gs_degeneracy'], `${tag}.V0.deg`) >= 2, `${tag} V=0 must be degenerate`)
     assert(
-      assertFinite(r0['abs_g_k_pi2_probe_1e3'], `${tag}.V0.pole`) > 100.0,
-      `${tag} V=0 must have omega=0 pole`,
+      r0['gs_degeneracy_is_all_sector_exact'] === expAllExact,
+      `${tag} V=0 all-sector exact flag`,
+    )
+    const probedDeg = assertFinite(r0['gs_degeneracy_probed'], `${tag}.V0.deg_probed`)
+    if (expAllExact) {
+      assert(probedDeg === expProbedMin, `${tag} V=0 exact deg expected ${expProbedMin}, got ${probedDeg}`)
+    } else {
+      assert(probedDeg >= expProbedMin, `${tag} V=0 probed deg expected >=${expProbedMin}, got ${probedDeg}`)
+    }
+    assert(
+      assertFinite(r0['free_limit_exact_degeneracy'], `${tag}.V0.free_deg`) === expFreeDeg,
+      `${tag} V=0 free_limit_exact_degeneracy expected ${expFreeDeg}`,
+    )
+    assert(r0['zero_mode_label'] === expZeroLabel, `${tag} V=0 zero_mode_label mismatch`)
+    assert(
+      assertFinite(r0['abs_g_zero_mode_probe_1e3'], `${tag}.V0.zero_mode_pole`) > 500.0,
+      `${tag} V=0 must have unit-residue omega=0 zero-mode pole`,
     )
     assert(
       Math.abs(assertFinite(r0['spectral_sum_rule'], `${tag}.V0.sum`) - 1.0) < 1e-11,
@@ -683,10 +744,10 @@ function gate2Spin10AnomalyAndMultiSiteSmg(rust: Record<string, unknown>): void 
   let l4Zero4 = 0
   let l4Hop4 = 0
   let l4PoleSuppress = 0
-  for (const [tag, rows, expL, expDim] of [
-    ['L2', l2Rows, 2, 256],
-    ['L3', l3Rows, 3, 4096],
-    ['L4', l4Rows, 4, 65536],
+  for (const [tag, rows, expL, expDim, expAllExact, expZeroLabel] of [
+    ['L2', l2Rows, 2, 256, true, null],
+    ['L3', l3Rows, 3, 4096, true, 'open_chain_standing_wave_(c0-c2)/sqrt2'],
+    ['L4', l4Rows, 4, 65536, false, 'ring_k_pi2_(c0-c2)/sqrt2'],
   ] as const) {
     const r4 = findRow(rows, 4.0, tag)
     assert(assertFinite(r4['l_sites'], `${tag}.l_sites`) === expL, `${tag} sites`)
@@ -694,14 +755,21 @@ function gate2Spin10AnomalyAndMultiSiteSmg(rust: Record<string, unknown>): void 
     assert(assertFinite(r4['t_hop'], `${tag}.t_hop`) === 1.0, `${tag} t_hop`)
     const gap = assertFinite(r4['gap_smg'], `${tag}.V4.gap_smg`)
     const gap1p = assertFinite(r4['gap_1p'], `${tag}.V4.gap_1p`)
-    const deg = assertFinite(r4['gs_degeneracy'], `${tag}.V4.deg`)
+    const deg = assertFinite(r4['gs_degeneracy_probed'], `${tag}.V4.deg_probed`)
+    assert(
+      r4['gs_degeneracy_is_all_sector_exact'] === expAllExact,
+      `${tag} V=4 all-sector exact flag`,
+    )
+    assert(
+      r4['free_limit_exact_degeneracy'] === null,
+      `${tag} V=4 must have free_limit_exact_degeneracy=null`,
+    )
     const condPh = assertFinite(r4['max_onsite_bilinear_cond'], `${tag}.V4.condPh`)
     const condPair = assertFinite(r4['max_pairing_cond'], `${tag}.V4.condPair`)
     const hop = assertFinite(r4['mean_nn_hopping_abs'], `${tag}.V4.hop`)
     const reGLoc = assertFinite(r4['re_g_loc_zero'], `${tag}.V4.reGLoc`)
     const imGLoc = assertFinite(r4['im_g_loc_zero'], `${tag}.V4.imGLoc`)
-    const reGk = assertFinite(r4['re_g_k_pi2_zero'], `${tag}.V4.reGk`)
-    const absGkProbe = assertFinite(r4['abs_g_k_pi2_probe_1e3'], `${tag}.V4.absGkProbe`)
+    const absGLocProbe = assertFinite(r4['abs_g_loc_probe_1e3'], `${tag}.V4.absGLocProbe`)
     const sumRule = assertFinite(r4['spectral_sum_rule'], `${tag}.V4.sumRule`)
 
     assert(deg === 1, `${tag} V=4 must have unique symmetric ground state (got ${deg})`)
@@ -710,19 +778,39 @@ function gate2Spin10AnomalyAndMultiSiteSmg(rust: Record<string, unknown>): void 
     assert(condPair < 1e-14, `${tag} V=4 nonzero pairing condensate: ${condPair}`)
     assert(hop > 0.05, `${tag} V=4 inter-site hopping must be live (>0.05), got ${hop}`)
     assert(Math.abs(reGLoc) < 1e-13 && Math.abs(imGLoc) < 1e-13, `${tag} V=4 local Luttinger zero`)
-    assert(Math.abs(reGk) < 1e-13, `${tag} V=4 k=pi/2 Luttinger zero: ${reGk}`)
-    assert(absGkProbe < 1e-3, `${tag} V=4 probe must vanish linearly in omega: ${absGkProbe}`)
+    assert(absGLocProbe < 1e-3, `${tag} V=4 local probe must vanish linearly: ${absGLocProbe}`)
     assert(Math.abs(sumRule - 1.0) < 1e-11, `${tag} V=4 spectral sum rule: ${sumRule}`)
+    assert(r4['zero_mode_label'] === expZeroLabel, `${tag} V=4 zero_mode_label mismatch`)
 
-    if (tag === 'L4') {
-      const r0 = findRow(rows, 0.0, 'L4')
-      const r8 = findRow(rows, 8.0, 'L4')
-      assert(assertFinite(r8['gap_smg'], 'L4.V8.gap') > gap, 'L4 SMG gap must grow with V/t')
-      l4Gap4 = gap
-      l4Zero4 = Math.abs(reGk)
-      l4Hop4 = hop
-      l4PoleSuppress = assertFinite(r0['abs_g_k_pi2_probe_1e3'], 'L4.V0.probe') / absGkProbe
-      assert(l4PoleSuppress > 1e7, `L4 pole-to-zero suppression=${l4PoleSuppress}`)
+    if (expZeroLabel === null) {
+      assert(r4['re_g_zero_mode'] === null, `${tag} V=4 re_g_zero_mode must be null`)
+      assert(
+        r4['abs_g_zero_mode_probe_1e3'] === null,
+        `${tag} V=4 abs_g_zero_mode_probe_1e3 must be null`,
+      )
+    } else {
+      const reGZero = assertFinite(r4['re_g_zero_mode'], `${tag}.V4.reGZero`)
+      const absGZeroProbe = assertFinite(r4['abs_g_zero_mode_probe_1e3'], `${tag}.V4.absGZeroProbe`)
+      assert(Math.abs(reGZero) < 1e-13, `${tag} V=4 zero-mode Luttinger zero: ${reGZero}`)
+      assert(
+        absGZeroProbe < 1e-3,
+        `${tag} V=4 zero-mode probe must vanish linearly in omega: ${absGZeroProbe}`,
+      )
+      const r0 = findRow(rows, 0.0, tag)
+      const poleSuppress =
+        assertFinite(r0['abs_g_zero_mode_probe_1e3'], `${tag}.V0.zero_mode_probe`) / absGZeroProbe
+      if (tag === 'L3') {
+        assert(poleSuppress > 1e6, `L3 standing-wave pole-to-zero suppression=${poleSuppress}`)
+      }
+      if (tag === 'L4') {
+        const r8 = findRow(rows, 8.0, 'L4')
+        assert(assertFinite(r8['gap_smg'], 'L4.V8.gap') > gap, 'L4 SMG gap must grow with V/t')
+        l4Gap4 = gap
+        l4Zero4 = Math.abs(reGZero)
+        l4Hop4 = hop
+        l4PoleSuppress = poleSuppress
+        assert(l4PoleSuppress > 1e7, `L4 pole-to-zero suppression=${l4PoleSuppress}`)
+      }
     }
   }
 
@@ -1020,13 +1108,14 @@ function gate4NelsonBarrAndZ18Axion(rust: Record<string, unknown>): void {
   const t0 = performance.now()
 
   // 1. Independent TS check of Lean Theorem 4 exact 4x4 NB witness, 3x3 unitary CKM & negative control
+  // Matches Lean cshNbWitM (diag(1, 2, 3)), cshNbWitB = [1, i, 1 + i], and M_V = 1
   const nbWit = matZeros(4)
   matSet(nbWit, 0, 0, cNew(1, 0))
   matSet(nbWit, 1, 1, cNew(2, 0))
   matSet(nbWit, 2, 2, cNew(3, 0))
-  matSet(nbWit, 3, 0, CI)
-  matSet(nbWit, 3, 1, cNew(1, 1))
-  matSet(nbWit, 3, 2, cNew(2, -1))
+  matSet(nbWit, 3, 0, C1)
+  matSet(nbWit, 3, 1, CI)
+  matSet(nbWit, 3, 2, cNew(1, 1))
   matSet(nbWit, 3, 3, C1)
   const dNbWit = det4(nbWit)
   assert(Math.abs(dNbWit.re - 6) < 1e-15 && Math.abs(dNbWit.im) < 1e-15, 'Lean 4x4 NB witness det!=6')
@@ -1130,21 +1219,32 @@ function gate4NelsonBarrAndZ18Axion(rust: Record<string, unknown>): void {
     }
   }
 
-  // Verify Dine-Draper radiative sweep
+  // Verify Dine-Draper radiative sweep (1-loop portal + portal-assisted 2-loop estimate)
   const ddRows = assertArr(p4['dine_draper_rows'], 'dine_draper_rows').map((r, i) =>
     assertObj(r, `dd[${i}]`),
   )
   assert(ddRows.length === 9, 'expected 9 Dine-Draper rows')
   const loop1 = 1 / (16 * Math.PI * Math.PI)
+  const ytRef = 0.93558
   for (const r of ddRows) {
     const lp = assertFinite(r['lambda_portal'], 'dd.lp')
     const dt1 = assertFinite(r['delta_theta_1loop_yb03'], 'dd.dt1')
+    const dt2 = assertFinite(r['delta_theta_2loop_portal_assisted_yb03'], 'dd.dt2')
     const expDt1 = loop1 * 0.09 * lp
+    const expDt2 = loop1 * loop1 * 0.09 * ytRef * ytRef * lp
     assert(Math.abs(dt1 - expDt1) / expDt1 < 1e-12, 'Dine-Draper 1-loop formula mismatch')
-    assert(r['clears_nedm_1loop_yb03'] === (dt1 < 1e-10), 'Dine-Draper nEDM flag mismatch')
+    assert(
+      Math.abs(dt2 - expDt2) / expDt2 < 1e-12,
+      'Dine-Draper 2-loop portal-assisted formula mismatch',
+    )
+    assert(r['clears_nedm_1loop_yb03'] === (dt1 < 1e-10), 'Dine-Draper nEDM 1-loop flag mismatch')
+    assert(
+      r['clears_nedm_2loop_portal_assisted_yb03'] === (dt2 < 1e-10),
+      'Dine-Draper nEDM 2-loop portal-assisted flag mismatch',
+    )
   }
 
-  // Verify discrete Z_n axion quality table (full M_Pl & reduced M_P)
+  // Verify discrete Z_n axion quality table: Delta theta(n) = (f_a / M)^n * (M / Lambda_QCD)^4
   const axRows = assertArr(p4['axion_quality_rows'], 'axion_quality_rows').map((r, i) =>
     assertObj(r, `ax[${i}]`),
   )
@@ -1159,19 +1259,53 @@ function gate4NelsonBarrAndZ18Axion(rust: Record<string, unknown>): void {
     const fa = assertFinite(r['fa_gev'], 'ax.fa')
     const dtFull = assertFinite(r['delta_theta_full_mpl'], 'ax.full')
     const dtRed = assertFinite(r['delta_theta_reduced_mp'], 'ax.red')
-    const expFull = (fa / mPlFull) ** (nOrd - 4) * (mPlFull / lQcd) ** 4
-    const expRed = (fa / mPRed) ** (nOrd - 4) * (mPRed / lQcd) ** 4
+    const expFull = (fa / mPlFull) ** nOrd * (mPlFull / lQcd) ** 4
+    const expRed = (fa / mPRed) ** nOrd * (mPRed / lQcd) ** 4
     assert(Math.abs(dtFull - expFull) / expFull < 1e-11, `axion full M_Pl mismatch n=${nOrd}`)
     assert(Math.abs(dtRed - expRed) / expRed < 1e-11, `axion reduced M_P mismatch n=${nOrd}`)
+    assert(
+      r['clears_nedm_full_mpl'] === (dtFull < 1e-10),
+      `axion clears_nedm_full_mpl flag mismatch n=${nOrd}`,
+    )
+    assert(
+      r['clears_nedm_reduced_mp'] === (dtRed < 1e-10),
+      `axion clears_nedm_reduced_mp flag mismatch n=${nOrd}`,
+    )
+    // Planck-suppression check: larger cutoff M_Pl > M_P MUST strictly reduce Delta theta for all n >= 5
+    if (nOrd >= 5) {
+      assert(
+        dtFull < dtRed,
+        `M_Pl suppression violated at n=${nOrd}, fa=${fa}: full=${dtFull} >= red=${dtRed}`,
+      )
+    }
+    if (nOrd === 12 && Math.abs(fa - 1e11) < 1) {
+      assert(
+        r['clears_nedm_full_mpl'] === true && dtFull < 1e-16,
+        `Z_12(1e11) full M_Pl must clear KMR (<1e-16), got ${dtFull}`,
+      )
+      assert(
+        r['clears_nedm_reduced_mp'] === true && dtRed < 1e-10,
+        `Z_12(1e11) reduced M_P must clear (<1e-10), got ${dtRed}`,
+      )
+    }
     if (nOrd === 18) {
       assert(r['clears_nedm_full_mpl'] === true && dtFull < 1e-10, `Z_18 full M_Pl failed`)
       assert(r['clears_nedm_reduced_mp'] === true && dtRed < 1e-10, `Z_18 reduced M_P failed`)
-      if (Math.abs(fa - 1e11) < 1) z18Max11 = Math.max(dtFull, dtRed)
+      if (Math.abs(fa - 1e11) < 1) {
+        assert(dtFull < 1e-64 && dtRed < 1e-54, `Z_18(1e11) bounds failed: ${dtFull}, ${dtRed}`)
+        z18Max11 = Math.max(dtFull, dtRed)
+      }
+      if (Math.abs(fa - 1e12) < 1) {
+        assert(dtFull < 1e-46 && dtRed < 1e-36, `Z_18(1e12) bounds failed: ${dtFull}, ${dtRed}`)
+      }
     }
     if (nOrd === 5) {
-      assert(r['clears_nedm_full_mpl'] === false && dtFull > 1e68, 'Z_5 full M_Pl must fail')
-      assert(r['clears_nedm_reduced_mp'] === false && dtRed > 1e66, 'Z_5 reduced M_P must fail')
-      if (dtRed < z5Min) z5Min = dtRed
+      assert(r['clears_nedm_full_mpl'] === false && dtFull > 1e30, 'Z_5 full M_Pl must fail (>1e30)')
+      assert(r['clears_nedm_reduced_mp'] === false && dtRed > 1e30, 'Z_5 reduced M_P must fail (>1e30)')
+      if (Math.abs(fa - 1e11) < 1) {
+        assert(dtFull > 1e40, `Z_5(1e11) full M_Pl expected >1e40, got ${dtFull}`)
+      }
+      if (dtFull < z5Min) z5Min = dtFull
     }
   }
 

@@ -166,7 +166,7 @@ export default experiment({
   title:
     "the Born rule on lines: on every state six Bell histories reach, every line sum and every two-role stabilizer coset sum is a probability, the chance of one outcome of one Pauli measurement, while non-lines go negative; a SUM record's weight holds no fear, so its love share is the chance, but the model's deterministic starts still count only the fear-off chance; each record outcome leaves token and record on one line, the one-token image of a knot of three loves",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

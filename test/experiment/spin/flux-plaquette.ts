@@ -220,7 +220,7 @@ export default experiment({
   title:
     'a triangle plaquette term for the Z3 link flux cannot make a tied member light, fail (P1): the Kogut-Susskind piece (order-free, W(F4) covariant, Gauss exact, not inert on the empty register) commutes with the member walk, so the member reduced state is unchanged to 6e-17 at every angle, and D4 motion exists only in the flat sector, where every link flux is uniform and the string tension is exactly 0; the vacuum-inert controlled piece (8 ordered classes, not covariant) does move the member but writes more path record than it erases: at theta 0.0936 it restores 2% of the D4-to-tree difference while 3.4e-2 of the weight leaves the plain string (twice that whole difference), and from theta alpha the string boils past the cost-4 box within 3 beats (0.69 to 1.00 absorbed); Gauss holds on 427,196 patterns, the vacuum and love sea stay exact, and the piece off reproduces E-SPN-0150 bit for bit; Z3 in 4d has a first-order transition, so no light-and-confined window exists',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

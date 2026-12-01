@@ -347,7 +347,7 @@ export default experiment({
   title:
     "a spin one half charged token on the husk, a STAND-IN: the fear coin cubed is the identity and every orbit of the husk's link lines under its tetrahedral turns has 3 or 6 members, so a husk-symmetric fear walk is massless at rest; a token that buys its mass with a depth excursion, its spin locked to the direction of each copy, carries the role doublet's 2 pi sign, turns covariantly beat by beat, keeps an isotropic mass, conserves its one whole charge with exact continuity on the husk and stays under the husk stream speed",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

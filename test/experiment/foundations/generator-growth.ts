@@ -44,7 +44,7 @@ export default experiment({
   title:
     'the dock is the optimal 4D kissing shell and admits no 25th direction, including against half-integer candidates',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {
@@ -95,7 +95,7 @@ experiment({
   title:
     'a generic start does not self-assemble the dock under local energy minimization (honest open)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {
@@ -137,7 +137,7 @@ experiment({
   title:
     'a content-free graph rewrite gives a definite geometry but not the dock (the long shot, honest open)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

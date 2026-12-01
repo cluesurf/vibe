@@ -39,7 +39,7 @@ export default experiment({
   title:
     'three generations are forced as the cosets of B4 in F4: the index [F4:B4] = 1152/384 = 3, the three cosets are equal-sized, a triality element cyclically permutes them (the three inscribed 16-cells), and the knit fixing B4 stabilizes one, so the knit breaking triality is what makes exactly three generations, the count forced by the index not fitted',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

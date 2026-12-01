@@ -497,7 +497,7 @@ export default experiment({
   title:
     'explores whether, with a bound pair and its light run as one exact quantum dynamics in the plane (Gauss solved, the transverse light quantized, the exact Peierls phase), the moving light adds to the pair\'s inertia only beyond the static pull plus the Darwin exchange (R_b - R_a falling as a_B^-2), the power-counting claim that set the 3d run aside',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {
@@ -700,7 +700,7 @@ experiment({
   title:
     "explores, with the members in the plane and the light in a slab (3d pull and Darwin kernel, so a_B is proportional to 1 / alpha as in the husk), whether the moving light adds to a bound pair's inertia only beyond the static pull plus the Darwin exchange (R_b - R_a falling as a_B^-2), the power-counting claim that set the 3d pair-plus-light run aside",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

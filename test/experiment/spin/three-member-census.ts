@@ -77,7 +77,7 @@ export default experiment({
   title:
     'three like-tone register members on one level carry charge one with spin one half under fermionic exchange, partial as derived: of the 56 like-tone wedge states per tone, 40 are J = 1/2 (10 doublets, 2, 8, 8, 2 at n+ = 3, 2, 1, 0) and 16 are J = 3/2, read from the register\'s own rotation and the vibe count, exactly; |Q| = 1/3 fills 448 states, but |Q| = 2/3 has no three-member state at all (3Q is odd), only two-member ones; the unprojected table differs and the twisted rotation gives no half-integer J',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

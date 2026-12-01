@@ -27,7 +27,8 @@
   "type": "module",
   "scripts": {
     "make": "rm -rf host && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
-    "test": "npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/run.ts",
+    "test": "npx tsc --noEmit -p tsconfig.check.json && npx tsx --no-warnings=ExperimentalWarning test/universe.ts && npx tsx --no-warnings=ExperimentalWarning test/conformance.ts",
+    "test:archive": "npx tsx --no-warnings=ExperimentalWarning test/run.ts",
     "check:labels": "npx tsx --no-warnings=ExperimentalWarning task/check-labels.ts",
     "check:constants": "npx tsx --no-warnings=ExperimentalWarning task/check-constants.ts",
     "check:coverage": "npx tsx --no-warnings=ExperimentalWarning task/check-coverage.ts",

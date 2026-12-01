@@ -217,7 +217,7 @@ export default experiment({
   title:
     'color from the translations, spin from the turns: the translation-neutral states of n roles and m antiroles number 3^(n+m-2) when n = m mod 3 with (rank - (-1)^(n+m))/2 spinorial, so the meson is a boson and the triple holds a totally symmetric spinorial doublet of 2T beside an antisymmetric boson; the doublet is a piece of spin 3/2, not spin 1/2 (the uuu, Delta-like case), and the fear beat two loves feel acts on it as exactly 1; the smallest neutral cluster with a natural spin one half is four roles and one antirole',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

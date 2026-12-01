@@ -163,7 +163,7 @@ export default experiment({
   title:
     "the exact lattice Landau spectrum of the charged fear walk: in the Landau gauge each k_y reduces the walk to a strip whose eigenphases, lifted onto E-FRC-0176's torus, are that torus beat's own levels, and E-FRC-0176's measured Landau levels sit on them, so the 9 to 23 percent shortfall from 2 q B is the walk's lattice band, which Onsager's rule with the band's full shape reproduces and whose first order is 2 beta omega_c (n + 1)",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

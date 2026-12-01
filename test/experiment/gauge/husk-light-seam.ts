@@ -315,7 +315,7 @@ export default experiment({
   title:
     'the seam of the 3D quantum light, fail on its own control: on the ladder the first-order Gaussian seam shift reads the exact one-quantum band misses with one constant A = 0.94 (slope 1.09, every box within a factor 1.8, the L = 3 boxes out of sample within 1.6), and carried to the side-8 husk it predicts a leak per beat falling from 0.22 at D = 4 to 1.3e-8 at D = 16 at both candidate splits, so the route does not die; but a husk whose registers do not deepen also falls (5.0e-2 to 6.4e-3 seam weight per dock), against the derivation, so the instrument was not shown to read a leak that does not fall',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

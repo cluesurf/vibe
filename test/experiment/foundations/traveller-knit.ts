@@ -161,7 +161,7 @@ export default experiment({
   title:
     'the traveller knit (lineHop, one clause plus the committed table) measured in full: exactly reversible and conserving, a lone tone is a speed-one particle holding one slot at exactly sqrt 3 at every one of forty beats at two sizes with exact superposition, fully resident in the matter sector with silent wires in free flight (the husk split), transmitted through a one-beat-offset domain with its phase rotated one clock unit against the never-rotating control, and amplified past a hundred cells by a two-beat-offset domain, so every element of quantum kinematics exists with the five things untouched and the knit change is one clause',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

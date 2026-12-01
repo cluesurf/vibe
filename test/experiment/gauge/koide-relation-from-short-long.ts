@@ -72,7 +72,7 @@ export default experiment({
   title:
     'a chiral octonion Z3 mass operator with diagonal at the F4 long-root scale and coupling at the short-root scale gives |c|/a = 1/sqrt(2) hence Q = 2/3 for every phase in the eigenvalue-positivity window (and for all phases only in the signed-root Brannen convention), realizing the Koide RELATION from the short/long ratio phase-independently, while the assignment is a motivated input and the phase (the individual masses) stays free',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

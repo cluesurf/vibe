@@ -434,7 +434,7 @@ export default experiment({
   title:
     "the lifted frame mixer Gamma(G) in the working vacuum (every frame of one content, no occupation threshold): it acts on the vacuum's own history and the chain reaction is faster, fail on Q1: on the Born path the lift moves the vacuum's like pairs of equal points about 148,000 times in 96 beats, breaking the laws (occupation momentum) at 92 beats and made = unmade, on 3 of 3 starts (keep and exchange paths untouched, reversal, C and one causal component hold everywhere); a lone love leaves its line (0.373 by beat 4 on the empty mesh, 0.516 in the vacuum), exact and reversible on 6 of 6 lone runs; the wake slope over beats 20 to 45 reads 0.042 (gate passed) only because the wake has filled the side-16 box by beat 25: over beats 5 to 15 it grows 0.618 a beat in ln against the thresholded G's 0.155; E-SPN-0093's electron returns with 0.121 after one beat (0.454 with G)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

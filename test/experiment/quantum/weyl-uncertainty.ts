@@ -345,7 +345,7 @@ export default experiment({
   title:
     "uncertainty from matter's Weyl pair on the lone vibe's line, pass: the beat never sharpens the transported-shift momentum (exactly flat, 1/M, at every beat of 612 runs, 17 starts, L = 3, 6, 9, 27), so H(X) + H(K) >= log L holds and is met only at the start on orbits with trivial holonomy cycle (68 runs, never after), H(N) + H(K) >= log M likewise, and Schrodinger-Robertson holds with Robertson met only trivially at the start (smallest ratio after it 1.70, while the ring oscillator's ground state reads 1.000000); the role and tilt bases are mutually unbiased exactly (54 of 54 family pairs), so H(role) + H(tilt) >= log 3, while the lone vibe's own point weight is a classical label that reads below it",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

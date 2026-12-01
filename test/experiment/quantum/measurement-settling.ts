@@ -33,7 +33,7 @@ export default experiment({
   title:
     'measurement as deterministic settling, the open edge forms a definite irreversible record, the closed system stays coherent',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

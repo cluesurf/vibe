@@ -1,3 +1,8 @@
+import Vibe.Base.Q8
+import Vibe.Base.D4Roots
+import Vibe.Base.Spin10
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.MathlibBridges
 import Vibe.Tone
 import Vibe.Algebra
 import Vibe.Rule
@@ -123,12 +128,16 @@ import Vibe.DynamicalQECAndGaugeClosure
 import Vibe.DynamicalQuantumLinkQCA
 import Vibe.RelativisticDiracAndBoundaryQEC
 import Vibe.TractableFrontiersClosure
+import Vibe.QuantumGravityBlackHoleEvap
+import Vibe.ChiralSMGHiggsStrongCP
+import Vibe.MeasurementCollapseAndSphaleronBaryogenesis
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
 
 Root aggregator (0 theorems) re-exporting all Lean `4.35.0` + Mathlib `v4.35.0`
 proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{Ring,State,Gates,Beat}.lean`):
+- `Vibe.Base.{Q8,D4Roots,Spin10,LinearAlgebra,MathlibBridges}`: Shared canonical Lean `4.35.0` `module`-system algebraic libraries (`Q_8 < SU(2)` & Wilson plaquette covariance, 12/24 `D_4` roots & rank-4 `SO(4)` moments, 16-Weyl `Spin(10)/Z_6` anomalies & `3/8` normalization, `4 × 4` determinants / involution projectors / Frobenius norm / Bernoulli bounds, plus Mathlib `RootPairing`/`IsRootSystem`/`IsReduced`/`IsCrystallographic`, `QuaternionGroup 2 →* specialUnitaryGroup`, `det_fromBlocks_zero₁₂`, and Sylvester `Matrix.PosDef` bridges)
 - `Vibe.Tone`: Signed ternary state `{-1, 0, +1}`, 24-slot `DockState`, calm vacuum `v1Dock`, charge conjugation `conjDock`
 - `Vibe.Algebra`: Exact rings `ℤ[ω]`, `ℤ[ζ_9]`, `Mat2Eis`, involutive `StarCommRing`, cyclotomic `ℤ[ζ_9]` gap cubic
 - `Vibe.Rule`: Classical 24-slot `DockState` `V1` fixed-point & 1-hop Lipschitz light-cone lemmas, exact local gate-matrix/scalar unitarity (`2 × 2` `C`/`D`, `8 × 8` `F-G`, scalar `ζ_6^n`, symbolic `12 × 12` `M_pair(u)`), and algebraic 2-adic `SU(2)`/`PSU(2)` infinite-order & non-`Pin(2)` hypotheses for gate density
@@ -219,6 +228,9 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.DynamicalQuantumLinkQCA`: Explicit `4 × 4` Chandrasekharan-Wiese `SU(2)_L × SU(2)_R` rishon quantum-link algebra & covariant exchange, faithful non-Abelian `Q_8 < 2T` triangular-plaquette Wilson trace & covariant matter-link Gauss invariance, live unitary matter-to-gauge electric-flux backreaction (`P_flux(θ) = sin² θ`) lifting bare-`U` line-parity locks, exact off-resonant dynamical string-tension confinement bound `p_leak = 4 J² / (σ² + 4 J²)`, emergent waveguide-free Eberhard (`η > 2/3`) & Garg-Mermin (`η > 2(√2 - 1)`) unconditioned Bell clearance, and finite-dimensional Peter-Weyl Casimir Tier-C boundary
 - `Vibe.RelativisticDiracAndBoundaryQEC`: Palindromic 4D `D_4` relativistic Dirac quantum walk (`0 ≤ S_{D_4} ≤ 1`, exact light-cone speed `c_Dirac = 1` closing the `46.4×` bare cusp speed gap), `PT`/parity elimination of odd dispersion (`|k_CP| = 0`, `ξ_1 = 0`) + rank-4 `SO(4)` `O(k^4)` isotropy clearing Fermi-LAT GRB 090510 & LHAASO GRB 221009A vs `ℤ^4` control, closed-unitary purity conservation & Stinespring bath-cooling necessity, all-time `B_int > E_ext` 4D Peierls syndrome-cooling survival vs `γ = 0` collapse, exact `3 × 3` SPD Schur/Hadamard-Fischer Gaussian SSA & anesthesia-collapse / split-brain-fission estimator, and honest Tier-C boundary
 - `Vibe.TractableFrontiersClosure`: Root-derived 4-plaquette `D_4` octahedral equatorial belt cutting external Dobrushin valence `16 → 12 → 8` (`SU(2)` past `0.40`, `SU(3)` past `0.78`) & honest `{3,4,3,4}` spectral polynomial audit, `2T_R` pseudo-Dirac/Majorana Takagi vector vanishing & Xe-131 inelastic threshold clearing LZ 2024 with co-annihilation relic preservation, 2-loop SM/GUT threshold matching & Super-K/Hyper-K proton window, modular `Γ_3 = A_4` TM1 lepton sum rule (`s_{12}^2 < 1/3`) + IO `|m_{ββ}| > 17 meV` + `D_4` GST quark mixing, `{3,4,3,4}` DSI CMB `ω_log = 2.162338` + ghost-free thawing quintessence matching DESI DR2 vs falsified Cheeger HDE, and honest Tier-C fundamental frontiers boundary
+- `Vibe.QuantumGravityBlackHoleEvap`: 4-simplex / closed `S^4` (`χ = 2`) & 24-cell Plebanski bivector closure and simplicity, flat 4D Regge vertex-translation diffeomorphism zero modes vs curved Bahr-Dittrich `O(ε^2)` Hessian lift, holonomy-regularized singularity-free FLRW bounce & Hayward core Kretschmann ceiling `96/l_0^4` vs classical Schwarzschild blowup, exact QES island Page curve phase transition, Hayden-Preskill Weingarten/Cauchy-Schwarz `L^1` decoupling bound (`≤ d^{-Δk}`), and perturbative 4D Einstein-Hilbert non-renormalizability Tier-C boundary
+- `Vibe.ChiralSMGHiggsStrongCP`: Exact Ginsparg-Wilson algebra & Lüscher lattice chiral index theorem, generalized Luttinger pole-minus-zero chiral anomaly matching for `16`-Weyl `Spin(10)` SMG vs anomalous `15`-state obstruction, `SO(5)/SO(4)` composite Higgs global minimum & Barbieri-Giudice `Δ_BG = 2(1-ξ)/ξ` tuning plus 1-loop quartic instability trigger, `4 × 4` block-triangular Nelson-Barr real determinant with complex Jarlskog CP witness, discrete `Z_n` (`Z_18`) Planck-suppressed axion quality clearance under full & reduced Planck scales, and honest Tier-C SM frontier boundary
+- `Vibe.MeasurementCollapseAndSphaleronBaryogenesis`: Wigner-von Neumann linearity no-go for single-outcome branching & Gisin-Polchinski no-signaling constraint on nonlinear collapse, CSL/Diósi-Penrose vs unitary QCA interferometric visibility & mechanical-heating discriminator, exact rational Harvey-Turner SM electroweak sphaleron equilibrium `B/(B-L) = 28/79` and `L/(B-L) = -51/79`, Manton Chern-Simons periodic saddle calculus (`V''(1/2) = -2 π^2 E_sph < 0`) & Sakharov triple necessity, 2D 2-plaquette non-Abelian `Q_8 < SU(2)` ladder local gauge invariance & broken shared-rung obstruction, and honest Tier-C foundations/baryogenesis boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

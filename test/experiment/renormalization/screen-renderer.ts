@@ -314,7 +314,7 @@ export default experiment({
   title:
     'the block-population screen of the committed rule hides 1.58 of the log2 3 bits per slot at the whole-mesh scale against a visible 0.00003, and it has its own law to the accuracy of the law of large numbers: two microstates with the same screen disagree later by a block distance falling as b^-2.1 at L = 15 and b^-2.0 at L = 9, no more than two independent draws of the macrostate, while a hidden variable the rule reads (a gated calibration, or coherent line correlations under the committed rule itself) breaks the law until the rule erases it. On a gradient inside a block the populations alone have no law (a reversed first moment adds a disagreement that grows with b, in proportion to the slope), and populations plus the first moment along the gradient restore b^-2',
   category: 'renormalization',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L3',
   paper: false,
   run() {

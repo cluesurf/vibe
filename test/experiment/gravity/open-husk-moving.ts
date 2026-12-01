@@ -136,7 +136,7 @@ export default experiment({
   title:
     "opening the husk into a growing bulk drains a hopping source's radiation so the trit window no longer fills, but the pull's front slows to about 0.6 c, fail on D2: 15 hops of 4 units over 4,096 beats keep Gauss on husk and bulk, curl 0, 0 wraps and reverse bit for bit, the largest husk step settling at 0.66 .. 0.72 (E-GRV-0091's closed husk climbed to 1.50 and wrapped) as the husk's share of the field energy falls from 0.51 to 0.24; after a hop nothing changes on the next beat and the first change stays inside the cone, but the radial step's half maximum reads 0.54 c and its first 25 percent 0.64 c; lumps fall alike to 6.2e-10 at -6.02e-5 per unit content (a tenth of the closed husk's, the screening); energy of husk plus bulk drifts 5.6e-5 of the static at three digits",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

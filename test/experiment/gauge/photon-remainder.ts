@@ -1495,7 +1495,7 @@ export default experiment({
   title:
     "light with a carried remainder: the leapfrog U(1) sector with an error-diffusion force, f = floor((p B + r) / q) and r' = (p B + r) mod q on each plaquette, stays an exact integer bijection with Gauss's law, has no dead zone, and is tested against the exact photon symbol for coherent husk waves from |B| = 1 to 1024, the hot-field estimators, the love-fear field and heating; the remainder is the history of a triangle of links, not of one link",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

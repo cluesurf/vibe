@@ -244,7 +244,7 @@ export default experiment({
   title:
     'growth gives defects their relative phase: a region born b beats late runs its vacuum clock offset by b, a domain wall exists exactly when b is nonzero mod 3 and mixes inward at one cell per beat after a full clean cycle, tones born through each domain of the growing charge-rule gas carry their domain clock phase, for b = 1 and 2 the two defects interfere in the coarse Z_3 amplitude with the exact cross-term law including destructive beats, for b = 0 and 3 the relative phase is zero, and the momentum rule on the same growing mesh shows no clock and no offset',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L3',
   paper: true,
   scales: true,

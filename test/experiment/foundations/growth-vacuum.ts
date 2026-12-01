@@ -197,7 +197,7 @@ export default experiment({
   title:
     "the vacuum is chosen by history, not by an energy, and a covariant growth law writes a symmetric one, fail on the Higgs row as derived: the wake gives birth beats and takes no state, and the least growth rule consistent with the register rule's pieces (the lattice gas's reflecting frontier, a born dock written in a fixed state) moves at the stream's own speed, so no content reaches the edge after the first beat and the grown vacuum is exactly the state written there; the dock-local commutant of the pieces is R(Cl+(4)), dimension 8, so the stationary one-branch product seas are nine families, and the four a covariant law can write (empty, full, one chiral half) keep SU(2)+ and lie wholly in the trivial Gauss sector; the knit's own calm writes the empty mesh, not the full sea; a seed's number and isospin are conserved through growth, so a breaking seed dilutes as 1 / N (a wake slower than light moves its band content, never its isospin); only a growth law that picks an isospin line by hand writes a breaking sea",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

@@ -350,7 +350,7 @@ export default experiment({
   title:
     "Coulomb's law on the husk, exactly: the husk light's static operator has an isotropic quartic (sum g (k . u)^4 = 6 (k^2)^2 exactly), so its Green's function is 1 / (24 pi r) with NO 1/r^3 lattice term, the first correction A / r^5 with A = -1/(288 pi), 5/(576 pi), -5/(432 pi) on the axis, face and body diagonals in closed form (the simple cubic control carries its known 1/r^3); the coefficient is exactly 1 / (24 D) on the trit rule, like charges repel and unlike attract with equal and opposite energies read off the rule's own flux, and Gauss holds on every beat",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

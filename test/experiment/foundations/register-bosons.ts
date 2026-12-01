@@ -211,7 +211,7 @@ export default experiment({
   title:
     'two composites of two holes each on the L = 4 torus, read for Bose bunching, fail as derived: the rule binds two holes on one site in the sector (0.933 of their sector weight stays at contact, 0.298 free), two such composites stay composites (0.37 of the weight in two contact pairs, 0.003 under the free rule), their relative amplitude is even to 2.3e-17 (exchange +1, kinematic), and the same read on two single holes vanishes at the exchange-fixed separations (3.3e-29, Pauli); but the fixed-point bunching that would show Bose statistics in the dynamics (2 for bosons, 1 for none) reads 0.82 and 7.69 from two starts, unresolved, because the composites are heavy and pinned by the pair string (2.6e-3 and 2.3e-4 of the weight leaves the start\'s separation in 48 cycles)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

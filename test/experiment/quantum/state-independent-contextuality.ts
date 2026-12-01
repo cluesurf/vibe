@@ -145,7 +145,7 @@ export default experiment({
   title:
     "state-independent contextuality lives in the measurements, not in the knot: commuting displacements of odd dimension multiply with no phase, so the phase points assign every Clifford reading of any number of roles consistently and no Peres-Mermin square or Kochen-Specker set exists among the model's readings (the qubit square has 0 of 512), while Yu-Oh's 13 rays, 9 of them outside the stabilizer states, read 25/3 against 8 on every reduced role state the knit reaches, with fear or without",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

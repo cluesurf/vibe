@@ -66,7 +66,7 @@ export default experiment({
   title:
     'the 24-cell is the unique self-dual, crystallographic, triality-carrying regular 4-polytope, so the dock is forced',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

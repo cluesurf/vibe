@@ -157,8 +157,8 @@ type HaywardRow = {
   readonly r: number
   readonly f_hayward: number
   readonly k_hayward: number
-  readonly k_schwarzschild: number
-  readonly k_ratio_schw_over_hayward: number
+  readonly k_schwarzschild: number | null
+  readonly k_ratio_schw_over_hayward: number | null
 }
 
 type HaywardReport = {
@@ -916,6 +916,7 @@ function gate2HolonomyBounceAndHayward(rust: RustArtifact): void {
   assert(Math.abs(bh.k_max_across_sweep - expK0) / expK0 < 1e-12, 'Hayward K_max must equal core ceiling')
 
   assert(bh.sweep.length >= 6, `Expected >= 6 Hayward radial rows, got ${bh.sweep.length}`)
+  let sawCoreZero = false
   for (let i = 0; i < bh.sweep.length; i++) {
     const row = bh.sweep[i]!
     const tsF = haywardF(gm, l0, row.r)
@@ -925,14 +926,24 @@ function gate2HolonomyBounceAndHayward(rust: RustArtifact): void {
     assert(Math.abs(row.k_hayward - tsK) / tsK < 1e-11, `Hayward row ${i} K(r) mismatch`)
     assert(row.k_hayward > 0 && row.k_hayward <= expK0 * (1 + 1e-12), `Hayward row ${i} K(r) violated ceiling`)
     if (row.r > 0) {
+      assert(
+        row.k_schwarzschild !== null && row.k_ratio_schw_over_hayward !== null,
+        `Hayward row ${i} at r>0 must report finite Schwarzschild K and ratio`,
+      )
       const tsSchw = (48 * gm * gm) / Math.pow(row.r, 6)
       assert(Math.abs(row.k_schwarzschild - tsSchw) / tsSchw < 1e-11, `Hayward row ${i} K_Schw mismatch`)
       const tsRatio = tsSchw / tsK
       assert(Math.abs(row.k_ratio_schw_over_hayward - tsRatio) / tsRatio < 1e-11, `Hayward row ${i} K ratio mismatch`)
     } else {
+      sawCoreZero = true
+      assert(
+        row.k_schwarzschild === null && row.k_ratio_schw_over_hayward === null,
+        'Hayward core r=0 must serialize singular Schwarzschild K and ratio as null',
+      )
       assert(Math.abs(row.f_hayward - 1.0) < 1e-14, 'Hayward de Sitter core must have f(0) = 1')
     }
   }
+  assert(sawCoreZero, 'Hayward sweep must include core row at r=0')
 
   // Verify exact IR asymptotic expansion 10 * c / r^3 at r = 10 r_s
   const rFar = 10 * rs
@@ -1099,6 +1110,10 @@ function gate4HaydenPreskillMirroring(rust: RustArtifact): void {
       assert(row.delta_k_extra === m - 1, `${label}: delta_k_extra mismatch at ${m}`)
       assert(Math.abs(row.s_ref - ln2) < 1e-12, `${label}: reference qubit entropy must equal ln 2`)
       const expINats = row.s_ref + row.s_rad - row.s_ref_rad
+      assert(
+        row.mutual_info_nats >= 0 && row.mutual_info_bits >= 0,
+        `${label}: negative mutual info noise at m=${m}: ${row.mutual_info_nats}`,
+      )
       assert(Math.abs(row.mutual_info_nats - expINats) < 1e-12, `${label}: mutual info nats identity failed at m=${m}`)
       assert(Math.abs(row.mutual_info_bits - expINats / ln2) < 1e-12, `${label}: mutual info bits mismatch at m=${m}`)
       const nBp = nBhPlusDiary - m
@@ -1108,8 +1123,10 @@ function gate4HaydenPreskillMirroring(rust: RustArtifact): void {
           : Math.sqrt((2 * Math.pow(2, nBp) * Math.pow(2, -nEarlyRad)) / Math.pow(2, m))
       assert(Math.abs(row.hp_l1_bound - expBound) < 1e-12, `${label}: hp_l1_bound mismatch at m=${m}`)
       assert(
-        row.decoupling_l1_dist >= -1e-14 && row.decoupling_l1_dist <= expBound + 1e-12,
-        `${label}: decoupling L1 distance ${row.decoupling_l1_dist} exceeded bound ${expBound} at m=${m}`,
+        row.decoupling_l1_dist >= 0 &&
+          row.decoupling_l1_dist <= 1.5 + 1e-12 &&
+          row.decoupling_l1_dist <= expBound + 1e-12,
+        `${label}: decoupling L1 distance ${row.decoupling_l1_dist} out of [0, min(1.5, ${expBound})] at m=${m}`,
       )
     }
   }
@@ -1123,18 +1140,27 @@ function gate4HaydenPreskillMirroring(rust: RustArtifact): void {
   const old4 = p4.old_bh_rows[4]!
   const old5 = p4.old_bh_rows[5]!
 
-  assert(Math.abs(old0.mutual_info_bits) < 1e-10, 'Old BH m=0 must have 0 mutual info')
+  assert(
+    old0.mutual_info_nats === 0 && old0.mutual_info_bits === 0 && Math.abs(old0.decoupling_l1_dist - 1.5) < 1e-12,
+    `Old BH m=0 must have exact 0 mutual info and L1=1.5, got I=${old0.mutual_info_nats}, L1=${old0.decoupling_l1_dist}`,
+  )
   assert(old1.mutual_info_bits > 1.25, `Old BH m=1 must jump rapidly (>1.25b), got ${old1.mutual_info_bits}`)
   assert(old3.mutual_info_bits > 1.85 && old3.decoupling_l1_dist < 0.25, 'Old BH m=3 mirroring failed')
   assert(old4.mutual_info_bits > 1.92 && old4.decoupling_l1_dist < 0.125, 'Old BH m=4 mirroring failed')
   assert(Math.abs(old5.mutual_info_bits - 2.0) < 1e-10 && old5.decoupling_l1_dist < 1e-12, 'Old BH m=5 full recovery failed')
 
+  const yng0 = p4.young_bh_rows[0]!
   const yng2 = p4.young_bh_rows[2]!
   const yng3 = p4.young_bh_rows[3]!
   const yng4 = p4.young_bh_rows[4]!
   const yng6 = p4.young_bh_rows[6]!
   const yng8 = p4.young_bh_rows[8]!
   const yng9 = p4.young_bh_rows[9]!
+
+  assert(
+    yng0.mutual_info_nats === 0 && yng0.mutual_info_bits === 0 && Math.abs(yng0.decoupling_l1_dist - 1.5) < 1e-12,
+    `Young BH m=0 must have exact 0 mutual info and L1=1.5, got I=${yng0.mutual_info_nats}, L1=${yng0.decoupling_l1_dist}`,
+  )
 
   assert(yng2.mutual_info_bits < 0.08, `Young BH m=2 must stay trapped (<0.08b), got ${yng2.mutual_info_bits}`)
   assert(yng3.mutual_info_bits < 0.25, `Young BH m=3 must stay trapped (<0.25b), got ${yng3.mutual_info_bits}`)

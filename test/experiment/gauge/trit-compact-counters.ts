@@ -124,7 +124,7 @@ export default experiment({
   title:
     "compact counters: the shaped light's counters held in balanced ternary run bit for bit with the thermometer rule and the husk rule, reversibly and with Gauss exact, and three levels then fit the trits the bulk already holds (7 counters of k = ceil(log3(2D + 1)) trits in each husk triangle's 3D counter trits); the angle, string and potential columns stay thermometers because the bulk reads them trit by trit",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

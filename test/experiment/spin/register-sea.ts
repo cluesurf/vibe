@@ -194,7 +194,7 @@ export default experiment({
   title:
     "the many-body register rule run with the sea present, pass: the sea is run exactly through its holes (Jacobi and particle-hole checked on every Fock state of an exact toy and on 72 literal complementary minors of the real 192-mode pieces, worst 3.6e-13), a pair piece must be counted from the sea or its Hartree phase makes the hole's mass depend on the box, the full sea is one branch with a unit amplitude every beat, two holes interacting through the sector string and the sector contact keep the 176 flat modes exactly decoupled for 64 cycles on the L = 4 torus (N_F within 1.2e-13 of 0 from two moving starts and of 1 from a frozen-plus-moving start), and K and the store never fire (least slot occupancy 6 over all 4,718,592 two-hole configurations: the register's capacity blocks them); E-SPN-0163's register exchange placed as a dock contact releases flat weight (N_F to 0.69) and E-SPN-0147's member string leaks 8.6e-3, so only sector pieces keep the flats",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

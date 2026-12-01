@@ -123,7 +123,7 @@ export default experiment({
   title:
     'dipole selection rules on the husk: the stand-in hydrogen emits into the exactly linear husk light on exactly the transitions the husk point group O_h allows (Gamma_f in Gamma_i x T1u), forbidden ones only through weak higher multipoles, 0 -> 0 not measurably, and a field that breaks the reflection switches 2s -> 1s on',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

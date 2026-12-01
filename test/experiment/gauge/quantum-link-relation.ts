@@ -551,7 +551,7 @@ export default experiment({
   title:
     "can a quantum link stay a relation between vibes: its conjugate angle is no function of the vibes' history (no state starts with flow and angle both sharp, the plaquette step makes the flow depend on the initial angle, the plaquette term is a coherent sum of windings no history performs, and a light the matter only reads is unital), but the link IS a relation of its two end slots when each slot holds a port register mod N, with u + w = 0 kept exactly and Gauss local to each dock",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -628,7 +628,7 @@ export default experiment({
   title:
     "explores whether R*'s own frozen colour (E-SPN-0132's links lifted to Sigma(648)) keeps the register bulk gap at pi and what the colour-singlet mass spurion D3 is on the coloured wall slab, partial: the bulk gap stays open under both centre sections (no level within 0.2, the nearest 0.46 Wilson and 0.76 plain), so the field has no gap-closing region, but the coloured chiral slab holds no level within 0.1 of pi at L 8, 12 and 16 (the nearest at the Wilson bulk edge, 0.45 to 0.49): the rough field removes the wall doublet and D3 is not formed",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

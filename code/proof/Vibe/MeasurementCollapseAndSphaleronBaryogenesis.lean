@@ -96,13 +96,17 @@ def msbKet0 : Fin 2 → ℂ :=
 def msbKet1 : Fin 2 → ℂ :=
   fun i => if i.val = 1 then 1 else 0
 
+/-- Opaque complex `1 / √2` constant preventing premature `simp` expansion before squaring. -/
+private noncomputable def msbInvSqrt2 : ℂ :=
+  ((1 / Real.sqrt 2 : ℝ) : ℂ)
+
 /-- Hadamard `|+⟩ = (1 / √2, 1 / √2)^T` ket on `Fin 2 → ℂ`. -/
 noncomputable def msbKetPlus : Fin 2 → ℂ :=
-  fun _ => ((1 / Real.sqrt 2 : ℝ) : ℂ)
+  fun _ => msbInvSqrt2
 
 /-- Hadamard `|-⟩ = (1 / √2, -1 / √2)^T` ket on `Fin 2 → ℂ`. -/
 noncomputable def msbKetMinus : Fin 2 → ℂ :=
-  fun i => if i.val = 0 then ((1 / Real.sqrt 2 : ℝ) : ℂ) else -((1 / Real.sqrt 2 : ℝ) : ℂ)
+  fun i => if i.val = 0 then msbInvSqrt2 else -msbInvSqrt2
 
 /-- General qubit superposition `a |0⟩ + b |1⟩` on `Fin 2 → ℂ`. -/
 def msbSup (a b : ℂ) : Fin 2 → ℂ :=
@@ -141,20 +145,26 @@ private theorem msb_star_ofReal (r : ℝ) : star (r : ℂ) = (r : ℂ) := by
 
 private theorem msb_inv_sqrt2_mul_self_real :
     (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2 : ℝ) = 1 / 2 := by
-  have hSq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hSq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
   have hPos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hNe : Real.sqrt 2 ≠ 0 := ne_of_gt hPos
-  have h1 : (1 / Real.sqrt 2 : ℝ) * Real.sqrt 2 = 1 := div_mul_cancel₀ 1 hNe
+  have h1 : (1 / Real.sqrt 2 : ℝ) * Real.sqrt 2 = 1 := div_mul_cancel₀ 1 (ne_of_gt hPos)
   have h2 : (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2 : ℝ) * 2 = 1 := by
-    rw [← hSq, pow_two]
-    calc (1 / Real.sqrt 2) * (1 / Real.sqrt 2) * (Real.sqrt 2 * Real.sqrt 2)
-        = ((1 / Real.sqrt 2) * Real.sqrt 2) * ((1 / Real.sqrt 2) * Real.sqrt 2) := by ring
+    calc (1 / Real.sqrt 2 : ℝ) * (1 / Real.sqrt 2) * 2
+        = (1 / Real.sqrt 2) * (1 / Real.sqrt 2) * (Real.sqrt 2 * Real.sqrt 2) := by
+            congr 1
+            exact hSq.symm
+      _ = ((1 / Real.sqrt 2) * Real.sqrt 2) * ((1 / Real.sqrt 2) * Real.sqrt 2) := by ring
       _ = 1 * 1 := by rw [h1]
       _ = 1 := by ring
   linarith
 
-private theorem msb_inv_sqrt2_mul_self_complex :
-    ((1 / Real.sqrt 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = (1 / 2 : ℂ) := by
+private theorem msb_star_invSqrt2 : star msbInvSqrt2 = msbInvSqrt2 := by
+  unfold msbInvSqrt2
+  exact msb_star_ofReal _
+
+private theorem msb_invSqrt2_mul_self :
+    msbInvSqrt2 * msbInvSqrt2 = (1 / 2 : ℂ) := by
+  unfold msbInvSqrt2
   rw [← Complex.ofReal_mul, msb_inv_sqrt2_mul_self_real]
   push_cast
   ring
@@ -178,12 +188,21 @@ private theorem msb_sup_tensor_decomp (a b : ℂ) :
 private theorem msb_pureRho_plus_entry (i j : Fin 2) :
     msbPureRho msbKetPlus i j = (1 / 2 : ℂ) := by
   unfold msbPureRho msbKetPlus
-  simp only [Matrix.of_apply, msb_star_ofReal, msb_inv_sqrt2_mul_self_complex]
+  simp only [Matrix.of_apply, msb_star_invSqrt2, msb_invSqrt2_mul_self]
 
 private theorem msb_pureRho_minus_entry (i j : Fin 2) :
     msbPureRho msbKetMinus i j = if i = j then (1 / 2 : ℂ) else -(1 / 2 : ℂ) := by
-  fin_cases i <;> fin_cases j <;>
-    simp [msbPureRho, msbKetMinus, star_neg, msb_star_ofReal, msb_inv_sqrt2_mul_self_complex]
+  have h01 : (0 : Fin 2) ≠ 1 := by decide
+  have h10 : (1 : Fin 2) ≠ 0 := by decide
+  fin_cases i <;> fin_cases j
+  · change msbInvSqrt2 * star msbInvSqrt2 = if (0 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_left rfl, msb_star_invSqrt2, msb_invSqrt2_mul_self]
+  · change msbInvSqrt2 * star (-msbInvSqrt2) = if (0 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_right h01, star_neg, msb_star_invSqrt2, mul_neg, msb_invSqrt2_mul_self]
+  · change (-msbInvSqrt2) * star msbInvSqrt2 = if (1 : Fin 2) = 0 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_right h10, msb_star_invSqrt2, neg_mul, msb_invSqrt2_mul_self]
+  · change (-msbInvSqrt2) * star (-msbInvSqrt2) = if (1 : Fin 2) = 1 then (1 / 2 : ℂ) else -(1 / 2 : ℂ)
+    rw [ite_eq_left rfl, star_neg, msb_star_invSqrt2, neg_mul, mul_neg, neg_neg, msb_invSqrt2_mul_self]
 
 private theorem msb_ensemble_z_eq_half_id :
     (1 / 2 : ℂ) • msbPureRho msbKet0 + (1 / 2 : ℂ) • msbPureRho msbKet1 =
@@ -196,19 +215,15 @@ private theorem msb_ensemble_x_eq_half_id :
     (1 / 2 : ℂ) • msbPureRho msbKetPlus + (1 / 2 : ℂ) • msbPureRho msbKetMinus =
       (1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   ext i j
-  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-    msb_pureRho_plus_entry, msb_pureRho_minus_entry, Matrix.one_apply]
-  cases decEq i j with
-  | isFalse hij =>
-      rw [if_neg hij, if_neg hij]
-      ring
-  | isTrue hij =>
-      rw [if_pos hij, if_pos hij]
-      ring
+  fin_cases i <;> fin_cases j <;>
+    simp [msb_pureRho_plus_entry, msb_pureRho_minus_entry] <;> ring
 
 private theorem msb_nonlinear_trace_one (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
     Matrix.trace (msbNonlinearMap ρ) = 1 := by
-  simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, msbNonlinearMap, Matrix.of_apply]
+  have h00 : msbNonlinearMap ρ 0 0 = ρ 0 0 * ρ 0 0 := rfl
+  have h11 : msbNonlinearMap ρ 1 1 = 1 - ρ 0 0 * ρ 0 0 := rfl
+  simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two]
+  rw [h00, h11]
   ring
 
 /-- Headline Theorem 1 (Wigner-von Neumann Linearity No-Go & Gisin-Polchinski No-Signaling):
@@ -301,7 +316,7 @@ theorem thm_msb_linear_unitary_no_single_outcome_and_nosignaling :
       rw [zero_mul]
     have hP0 : msbPureRho msbKetPlus 0 0 = (1 / 2 : ℂ) := msb_pureRho_plus_entry 0 0
     have hM0 : msbPureRho msbKetMinus 0 0 = (1 / 2 : ℂ) := by
-      rw [msb_pureRho_minus_entry 0 0, if_pos rfl]
+      rw [msb_pureRho_minus_entry 0 0, ite_eq_left rfl]
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, hNL00,
       hZ0, hZ1, hP0, hM0] at h00
     have hOneZero : (1 : ℂ) = 0 := by linear_combination 4 * h00
@@ -495,12 +510,12 @@ theorem thm_msb_harvey_turner_sphaleron_28_over_79 :
     dsimp only
     have hMu0Scaled : (2 * Ng + NH) * mu0 + 4 * Ng * muUL = 0 := by
       have hTwo : 2 * ((2 * Ng + NH) * mu0 + 4 * Ng * muUL) = 0 := by
-        rw [hW, hYukU, hYukD, hYukE] at hHyp
+        rw [hYukU, hYukD, hW, hYukE] at hHyp
         linear_combination hHyp + 2 * hSph
       linarith
     have hBEq : msbHtBaryon Ng muUL muDL muUR muDR = 4 * Ng * muUL := by
       unfold msbHtBaryon
-      rw [hW, hYukU, hYukD]
+      rw [hYukU, hYukD, hW]
       ring
     have hLEq : msbHtLepton muL muERSum = 3 * muL - Ng * mu0 := by
       unfold msbHtLepton
@@ -578,7 +593,13 @@ theorem thm_msb_harvey_turner_sphaleron_28_over_79 :
     rw [sub_neg_eq_add, ← add_div, div_eq_iff hDen2]
     ring
   refine ⟨hMain, hCons, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩ <;> (unfold msbHtSphCoeff msbHtLepCoeff; norm_num)
+  · refine ⟨?_, ?_, ?_⟩
+    · unfold msbHtSphCoeff
+      norm_num
+    · unfold msbHtLepCoeff
+      norm_num
+    · unfold msbHtSphCoeff msbHtLepCoeff
+      norm_num
   · constructor <;> (unfold msbHtSphCoeff; norm_num)
 
 /-! ## Section 4: Manton Sphaleron Barrier Calculus and Sakharov Necessity -/
@@ -622,16 +643,18 @@ private theorem msb_manton_derivs (Esph x : ℝ) :
     HasDerivAt (msbMantonBarrier Esph) (msbMantonBarrierDeriv1 Esph x) x ∧
     HasDerivAt (msbMantonBarrierDeriv1 Esph) (msbMantonBarrierDeriv2 Esph x) x := by
   have hU : HasDerivAt (fun t : ℝ => Real.pi * t) (Real.pi * 1) x :=
-    (hasDerivAt_id' x).const_mul Real.pi
+    (hasDerivAt_id x).const_mul Real.pi
   have hS : HasDerivAt (fun t : ℝ => Real.sin (Real.pi * t))
-      (Real.cos (Real.pi * x) * (Real.pi * 1)) x := hU.sin
+      (Real.cos (Real.pi * x) * (Real.pi * 1)) x :=
+    (Real.hasDerivAt_sin (Real.pi * x)).comp x hU
   have hC : HasDerivAt (fun t : ℝ => Real.cos (Real.pi * t))
-      (-Real.sin (Real.pi * x) * (Real.pi * 1)) x := hU.cos
+      (-Real.sin (Real.pi * x) * (Real.pi * 1)) x :=
+    (Real.hasDerivAt_cos (Real.pi * x)).comp x hU
   constructor
   · have hSqMul : HasDerivAt (fun t : ℝ => Real.sin (Real.pi * t) * Real.sin (Real.pi * t))
         ((Real.cos (Real.pi * x) * (Real.pi * 1)) * Real.sin (Real.pi * x) +
           Real.sin (Real.pi * x) * (Real.cos (Real.pi * x) * (Real.pi * 1))) x :=
-      hS.fun_mul hS
+      hS.mul hS
     have hV := hSqMul.const_mul Esph
     have hFnEq : (fun t : ℝ => Esph * (Real.sin (Real.pi * t) * Real.sin (Real.pi * t))) =
         msbMantonBarrier Esph := by
@@ -645,7 +668,7 @@ private theorem msb_manton_derivs (Esph x : ℝ) :
   · have hSC : HasDerivAt (fun t : ℝ => Real.sin (Real.pi * t) * Real.cos (Real.pi * t))
         ((Real.cos (Real.pi * x) * (Real.pi * 1)) * Real.cos (Real.pi * x) +
           Real.sin (Real.pi * x) * (-Real.sin (Real.pi * x) * (Real.pi * 1))) x :=
-      hS.fun_mul hC
+      hS.mul hC
     have hV1 := hSC.const_mul (2 * Real.pi * Esph)
     have hFnEq :
         (fun t : ℝ => 2 * Real.pi * Esph * (Real.sin (Real.pi * t) * Real.cos (Real.pi * t))) =
@@ -962,8 +985,15 @@ theorem thm_msb_2d_closed_plaquette_su2_gauss_covariance :
     have hEntry := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 1).im) hEq
     have h24 : msbQ8Mul 2 4 = 6 := by decide
     have h42 : msbQ8Mul 4 2 = 7 := by decide
-    rw [h24, h42] at hEntry
-    simp [msbQ8Mat, msbQ8Int, msbGC] at hEntry
+    have h6 : (msbQ8Mat 6 0 1).im = 1 := by
+      have hInt : msbQ8Int 6 0 1 = (0, 1) := rfl
+      simp only [msbQ8Mat, Matrix.of_apply, hInt, msbGC]
+      simp
+    have h7 : (msbQ8Mat 7 0 1).im = -1 := by
+      have hInt : msbQ8Int 7 0 1 = (0, -1) := rfl
+      simp only [msbQ8Mat, Matrix.of_apply, hInt, msbGC]
+      simp
+    rw [h24, h42, h6, h7] at hEntry
     norm_num at hEntry
   have hGaugeInv : ∀ (g : Fin 6 → Fin 8) (U01 U14 U43 U30 U12 U25 U54 : Matrix (Fin 2) (Fin 2) ℂ),
       Matrix.trace (msbPlaq1
@@ -1210,8 +1240,9 @@ theorem thm_msb_foundations_and_baryogenesis_tier_c_boundary :
         ∃ epsCp : ℝ, 0 < epsCp ∧ msbSakharovEta (28 / 79 : ℝ) epsCp kappaNeq = target)) ∧
     ((8 ^ 2 = (64 : ℕ) ∧ 1 ^ 2 + 1 ^ 2 + 1 ^ 2 + 1 ^ 2 + 2 ^ 2 = (8 : ℕ)) ∧
       (∀ M : ℝ, ∃ twoJ : ℕ, M < msbSu2Casimir twoJ)) := by
-  have hT1 := thm_msb_linear_unitary_no_single_outcome_and_nosignaling
-  have hT2 := thm_msb_csl_vs_unitary_experimental_discriminator
+  rcases thm_msb_linear_unitary_no_single_outcome_and_nosignaling with ⟨_, hWvN, _, _⟩
+  rcases thm_msb_csl_vs_unitary_experimental_discriminator with
+    ⟨hVis, hVisUnit, _, hHeatZero, hHeatPos, _, _⟩
   have hMeasBdy :
       (∀ hbar mN rC Mtot V0 t : ℝ, 0 < V0 →
         msbCslHeatingPower hbar mN rC Mtot 0 = 0 ∧
@@ -1229,12 +1260,12 @@ theorem thm_msb_foundations_and_baryogenesis_tier_c_boundary :
         msbVisibilityCSL V0 Γ t < msbVisibilityUnitary V0) := by
     refine ⟨?_, ?_, ?_⟩
     · intro hbar mN rC Mtot V0 t hV0
-      exact ⟨hT2.2.2.2.1 hbar mN rC Mtot, hT2.2.1 V0 t hV0⟩
+      exact ⟨hHeatZero hbar mN rC Mtot, hVisUnit V0 t hV0⟩
     · intro U hLin hCal0 hCal1 a b ha hb ψS ψA
-      exact (hT1.2.1 U hLin hCal0 hCal1 a b).2.2 ha hb ψS ψA
+      exact (hWvN U hLin hCal0 hCal1 a b).2.2 ha hb ψS ψA
     · intro hbar mN rC Mtot V0 Γ t lam hh hm hr hM hV0 hG ht hL
-      exact ⟨hT2.2.2.2.2.1 hbar mN rC Mtot lam hh hm hr hM hL,
-        (hT2.1 V0 Γ t hV0 hG ht).2.2.2⟩
+      exact ⟨hHeatPos hbar mN rC Mtot lam hh hm hr hM hL,
+        (hVis V0 Γ t hV0 hG ht).2.2.2⟩
   have hLeptoBdy :
       (∀ kappaNeq : ℝ, msbSakharovEta (28 / 79 : ℝ) 0 kappaNeq = 0) ∧
       (∀ target kappaNeq : ℝ, 0 < target → 0 < kappaNeq →

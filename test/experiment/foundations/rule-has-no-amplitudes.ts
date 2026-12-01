@@ -87,7 +87,7 @@ export default experiment({
   title:
     'the committed rule has no single-particle quantum sector: its vacuum is a global period-three flash, a seeded tone is a classical defect of at most two slots that never spreads, two defects add exactly as sets with zero cross term, while the coined Dirac walk seeded the same way spreads and interferes',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

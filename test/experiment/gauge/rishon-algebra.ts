@@ -106,7 +106,7 @@ export default experiment({
   title:
     'triples on a triangle, the algebra: Q = (love - fear) / 3 on the 27 triples of an A2 triangle reproduces the Harari-Shupe table on the 15 unmixed triples, the lock between one arrangement and whole charge holds on those 15 and fails on the 6 love-calm-fear triples, and arrangement-color is a second three beside the role, not the same one',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

@@ -46,7 +46,7 @@ export default experiment({
   title:
     'no single-speed local reversible collision both binds and moves: mobility and the binding engine are mutually exclusive',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

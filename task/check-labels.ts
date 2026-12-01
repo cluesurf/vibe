@@ -21,12 +21,13 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { MeshReader } from './mesh-reach'
 
 //   pnpm check:labels --strict   exit 1 while any contradicted label remains
 
-const root = process.cwd()
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const commit = process.argv.includes('--commit')
 const showAll = process.argv.includes('--all')
 const strict = process.argv.includes('--strict')
@@ -212,6 +213,18 @@ for (const file of files) {
     console.log(
       `  false     ${relative(root, file)}  declares 3434, builds ${reach.meshes.join(' ')} (imports ${inline ? 'inline D4 tokens' : evidence.slice(0, 2).join(' ')}, no honeycomb)`,
     )
+
+    if (commit) {
+      const fixed = source.replace(
+        /substrates: \['3434'\]/g,
+        "substrates: 'any'",
+      )
+
+      if (fixed !== source) {
+        writeFileSync(file, fixed)
+        rewritten++
+      }
+    }
 
     continue
   }

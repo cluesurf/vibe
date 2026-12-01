@@ -119,7 +119,7 @@ export default experiment({
   title:
     "the model's threes are one ring and its twenty-fours one group: charge, color center, knot, fear walk, both meeting phases and every exact chance live in Z[omega] (rest eigenvalues 1 and omega, rest mass |1 - omega| = sqrt 3, CHSH sqrt 7 and (2 + 4 sqrt 2)/3 proven), the role grid's SL(2,3) is the Hurwitz units' 2T (24 isomorphisms), whose omega acts on the D4 bulk as triality; the 24-beat period is a design choice (the round robin's own period is 11)",
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

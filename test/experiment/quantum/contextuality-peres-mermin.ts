@@ -17,7 +17,7 @@ export default experiment({
   title:
     'the Peres-Mermin square reaches quantum value 6 against the noncontextual bound 4 on the cell spin algebra',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

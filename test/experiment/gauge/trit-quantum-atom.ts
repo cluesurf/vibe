@@ -207,7 +207,7 @@ export default experiment({
   title:
     "the first quantum atom on trits: a STAND-IN fear-walk electron whose charge and current enter the five-level shaped light as the signed whole's expectation (semiclassical), counted into the rule by thresholds and carried by a shaped bucket, with the light's field acting back on the walk's phases, stays bound over 15 orbital periods where a classical point charge flew apart, keeps matter plus light energy, keeps Gauss exact and reverses exactly",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

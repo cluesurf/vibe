@@ -71,7 +71,7 @@ export default experiment({
   title:
     "does the pair-making vacuum bind the (4, 1) cluster: a compact baryon and a compact meson (stand-ins for E-SPN-0060's four roles and one antirole) of the paid Z3 string on the D4 box, at contact against mixed events, with pair making on and off",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

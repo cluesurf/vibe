@@ -125,7 +125,7 @@ export default experiment({
   title:
     "rotation symmetry does not emerge at scale in the CPT knit: the combined knit's long-wave anisotropy, averaged over a full period of start times, reads 0.80, 0.77, 0.76, 0.77 and 0.76 at sides 9, 13, 17, 21 and 25 (0.96 of itself kept, where a lattice correction would keep under 0.19), unchanged by averaging (0.83 over 2 starts at side 9), while the forced-isotropic quaternion knit's reading is noise that halves with averaging and falls with volume (1.35 to 0.32), against a streaming floor of 0.03 or less",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

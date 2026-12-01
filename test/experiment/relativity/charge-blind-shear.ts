@@ -104,7 +104,7 @@ export default experiment({
   title:
     "why the coset-union shear is isotropic, pass: not an affine lift (every affine element of the side-4 cell commuting with the linear medium, 589,824 tested on 8,192 coset representatives, is one of the store's own 72, with no translation and no charge conjugation) but charge blindness: the C-even part of the exact linearization is closed (4.4e-16) and blind to every store sign (6.1e-16, while emptying a line moves it 0.148), so energy, momentum, the shear, the sound, the depth mode and the staggered invariants run on the UNORIENTED union's medium, kept by 73,728 affine elements (all 1,152 of W(F4) with the 64 translations of L'), which force the husk shear; three orientations of the one union read the same shear, sound and depth to 3.4e-11",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

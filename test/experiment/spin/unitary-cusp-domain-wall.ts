@@ -27,7 +27,7 @@ export default experiment({
   title:
     'Exact discrete-time split-step unitary cusp domain wall in Z[zeta_9][1/6] localizes one chiral Weyl cone at D=0, gaps all 7 3D doublers, and verifies symbolic Q(zeta_9) unitarity',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

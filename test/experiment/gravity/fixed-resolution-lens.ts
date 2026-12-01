@@ -58,7 +58,7 @@ export default experiment({
   title:
     "holding the spanned light's resolution fixed leaves its bending by general relativity's 2 unchanged, pass: with the angle windows and field modulus at D0 = 16 everywhere and only the divisors reading the radion's slab (depth 11 .. 21), the light is delayed 422.03 beats against its eikonal 419.16, a factor 2.258 of Newton's count with the lump's closed pull (closed 2.243, weak-field 2.014), beside the general-relativity control wave's 2.338 and the clock-only control's 1.091; its uniform and lens runs equal E-GRV-0093's value for value (every arrival, weight and invariant; 0 wraps, reversed, Gauss exact), because the rule reads the resolution only where a value crosses a window and none does here; the span lumps' fall is still not alike (factor 3.64 with their measured pull)",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

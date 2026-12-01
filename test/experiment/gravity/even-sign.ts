@@ -119,7 +119,7 @@ export default experiment({
   title:
     "counting the even field's static energy negative makes like sources ATTRACT as 1/r with the predicted coefficient and leaves the energy bounded below, pass (the sign is put in, not derived): the even field of E-GRV-0074 with its beat untouched and its energy split by Helmholtz in its own metric (the gradient part Gauss fixes from the content, with no cross term against the rest, orthogonality 6e-16), the static part counted negative and the radiative part positive, gives two even sources W'(r) = +0.00790, +0.00903, +0.00939, +0.00948 at r = 1 .. 4 (minus E-GRV-0074's repulsion, by construction), and on a side-16 husk two sources of content 4 give W' equal to the torus Green's to 7e-15 and fit to c0 - k/r - b r^2 with k = 0.04182 against sa sb / (24 D) = 0.04167 (0.4 percent); a love and a fear source attract identically and the light's own opposite charges still attract; Gauss holds on every beat of every run and every run reverses bit for bit; on 2048 beats of a standing lump and a like pair the negative part does not move (drift 0), the positive part never falls below its start, and the lump already holds the lowest static energy its content can reach on the mesh, so H' is bounded below by the mesh's smallest distance; but the positive part GROWS 27 and 21 fold with millions of field wraps, the integer light heating at a standing string, which is the unmodified beat's own",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -38,7 +38,7 @@ export default experiment({
   title:
     'no regular honeycomb coin carries D5 = so(10), the geometry tops out at D4',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

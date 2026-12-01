@@ -135,7 +135,7 @@ export default experiment({
   title:
     'One-sided cusp domain wall (Kaplan/Shamir) localizes one handedness on the 3D cusp husk while pushing its mirror twin into the deep bulk and gapping all doublers',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

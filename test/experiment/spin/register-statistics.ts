@@ -128,7 +128,7 @@ export default experiment({
   title:
     'spin and statistics from the register rule: of the two second quantizations of the register rule, only the fermionic one (minors) keeps the full sea one branch with a unit amplitude and the one-vibe capacity of a mode, the bosonic one (permanents) branches the sea and doubles modes, so the exchange sign is -1 on every 1-, 2- and 3-member state by the rule, not by a typed algebra; a member\'s 2 pi turn sign is +1 under the minors action of W(F4) on the register and -1 under the spinor lift L(s), and the rule is covariant under both, so spin-statistics holds on the spinor lift only and the rule does not choose the lift',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

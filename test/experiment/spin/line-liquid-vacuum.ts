@@ -159,7 +159,7 @@ export default experiment({
   title:
     "a line-liquid vacuum exists but cannot help, open (L1 pass, L2 undecided on the window): the working vacuum stores one whole frame of pairs on 3 docks in 4 and is rigid (0 of 12,288 one-dock rearrangements keep condition Z and the 12-beat period), so its only frame-invariant stationary states are superpositions of its 1,152 W(F4) images, which sit at least 144 of 256 docks apart; the symmetric Floquet sum over them has overlap 1 after 64 beats, 0 single lines and 0 gated docks, and is unchanged by 6 generators of W(F4); every mixer is the identity on any vacuum, so the cascade is matter unpairing vacuum vibes, and since the images never interfere a love on the liquid sees a classical mixture of fixed vacua, where E-SPN-0121's cascade is reproduced (lone love footprint 4,095 of 4,096 at beat 128, 6 at rate 0); a one-point occupation stand-in equal to the rule's occupation on keyed paths (0 differences over 64 beats) reaches 5 coherent beats at rate 0 (3,070 terms, the lineon exact: one mesh line, across-line moduli equal to 1e-16) and 3 at rate 3 (34,958 terms, 0.90 of the weight with one line off tone, coherent and decoherent readings identical), far short of the 48 beats a Floquet level needs; the route needs a new vacuum, not this one superposed",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

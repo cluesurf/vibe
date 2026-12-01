@@ -145,7 +145,7 @@ export default experiment({
   title:
     "KCBS on the role qutrit: in the grid's own frame a pentagram violation happens exactly when a role's Wigner weight falls below -sqrt 5 / 15, so violation implies fear but fear does not imply violation, while the pentagram in its best orientation sees only the spectrum and is violated maximally by fear-free states; the stabilizer states hold no pentagon, so KCBS is not the contextuality that equals negativity",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

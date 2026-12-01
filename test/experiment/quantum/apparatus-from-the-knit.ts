@@ -121,7 +121,7 @@ export default experiment({
   title:
     "preparing the relational record's apparatus from the knit's own moves: no word of fear beats, comoving beats, links and helper meetings turns a love and a fear at two points into a line pair, since every one keeps the sum of squared weights and the pair's color content; the stand-in is the model's own role opening for a pair of equal roles, and each classical member of it already writes the record, while only the count over the members spreads the system",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

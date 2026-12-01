@@ -78,7 +78,7 @@ export default experiment({
   title:
     "forced couplings against 1/137.036 under the pre-registered null: self-duality, the Z3 center, the model's own critical point and the hypercubic one, each run across the warp by a power, a logarithm or a warped column, the light-speed ratio and a trit link, fifteen mechanisms derived before comparison, none identified, with the known numerology 4 pi^3 + pi^2 + pi and Wyler's formula refused as controls",
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -675,7 +675,7 @@ export default experiment({
   title:
     "light derived exactly: the leapfrog U(1) sector linearized about the cold vacuum has the symbol [[I, I], [-kappa M, I - kappa M]], read off the rule's own beats, so 4 sin^2(omega / 2) = kappa lambda(k) exactly; gauge invariance puts every linear form in the kernel of M(0) and makes the photon massless; the husk is the depth-even part of the bulk at k4 = 0, a closed system with 2 photons, and its love-fear reference is the husk lattice's own Green's function, whose r = 1 core departs from 1 / (24 pi r) as lattice structure",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

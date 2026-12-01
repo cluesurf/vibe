@@ -850,7 +850,7 @@ export default experiment({
   title:
     "the doublet-locked knit, pass: every vibe's copy set by its role's doublet, read on the line its slot lies on in its comoving frame, is the old stream slot for slot (98,304 of 98,304) and order-free (the per-line copies move disjoint slots, so the ordering term is 0 with no order chosen); the one new piece is the meeting: a love and a fear hold opposite labels, orthogonal to Phi under C, so they meet as the identity, and two like vibes keep (weight 1/4) or exchange (3/4) their points, a phase w where the points agree; with no open vibe it is the old knit bit for bit (17 of 17 starts, side 8, 96 beats), all-open on flat links with one point it stays one configuration with amplitude w^m (7,680 and 122,880 meetings), on one line it is the locked token with its coin removed (massless), and a superposing run keeps its norm and reverses exactly (17 of 17); not lazy (the lazy coin has no zero entry, and Schur forbids a covariant coin to trade the moving doublet for a resting scalar); a spin-steered copy has no classical sector (the axis generators anticommute); all-open, the coset-union vacuum is NOT in the classical sector: its 480 unequal-point like meetings per period on side 4 each change the occupation at the next beat through the neutral veto (480 of 480, 17 of 17)",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

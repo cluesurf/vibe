@@ -32,7 +32,7 @@ export default experiment({
   title:
     'co-moving charges are NOT a bound self: a hit to the body is never healed (no restoring force)',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

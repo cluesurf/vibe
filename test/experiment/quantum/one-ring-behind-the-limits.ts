@@ -281,7 +281,7 @@ export default experiment({
   title:
     "one ring behind the limits, partial: every amplitude of every word of link moves and meetings is in Z[omega][1/6], and since 2 is inert in Z[omega] no single amplitude has |x|^2 = 1/2, so no word makes a 50:50 split or a fine-grained full Hong-Ou-Mandel dip, and a love-fear knot (whose ring is Z[omega][1/3]) can never reach CHSH = 2 sqrt 2; but like meetings bring the 2 in, and three of them reach Tsirelson's bound exactly",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

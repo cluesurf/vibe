@@ -123,7 +123,7 @@ export default experiment({
   title:
     "the palindrome traveller knit measured in full: exactly reversible (echo Hamming zero) and conserving (charge drift zero), a lone tone is a speed-one one-slot particle with one free phase at two sizes, two travellers superpose with zero mismatched slots, the particle sits at its exact free-flight position at every checked beat through the offset slab (emission-with-survival carried over), and the trade-off is reported (the medium response is earlier and less offset-selective than lineHop's), so with its exact CPT from E-FND-0102 this is the current best base-decision candidate: the one-clause traveller with nature's discrete symmetry pattern",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

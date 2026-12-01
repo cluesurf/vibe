@@ -233,7 +233,7 @@ export default experiment({
   title:
     'moving binding on a schedule a knit could adopt: with lone steering on the round robin folded into the 24-beat palindrome, a meson and a baryon bind when cold and melt as the demons warm, averaged over fixed starting headings against a no-tension control and E-FRC-0131, with string-led demons, faster demons and differ steering tried and none closing the gap',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

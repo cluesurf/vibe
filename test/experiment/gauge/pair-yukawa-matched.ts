@@ -197,7 +197,7 @@ export default experiment({
   title:
     "the matched Yukawa test: the residual between two static color singlets (stand-ins for nucleons) of the paid Z3 string on the D4 box, read on the husk, with the vacuum's pair move on and a control identical except that the move is off, against e^(-m r) / r at the separately measured meson mass, and the deuteron contact",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

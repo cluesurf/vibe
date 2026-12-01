@@ -92,7 +92,7 @@ export default experiment({
   title:
     'interference between the lines of one dock by an exact reduced method: the vacuum is a product of line states, a seed correlates only the lines its swaps reach, the reduced state equals the full configuration space where both run, recovers both knits at phi = pi, and runs 48 beats to ask whether two seeds on different lines interfere',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

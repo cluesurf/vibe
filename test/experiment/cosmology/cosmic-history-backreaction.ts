@@ -34,7 +34,7 @@ export default experiment({
   title:
     'Full 3-era cosmic history (Radiation w = +1/3 -> Matter w = 0 -> Dark Energy w = -1) via reversible multi-vibe density backreaction on the fixed {3,4,3,4} honeycomb',
   category: 'cosmology',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -248,7 +248,7 @@ export default experiment({
   title:
     "one light speed: a token that copies its whole amplitude has a light cone the photon's leapfrog never shares at every depth (no beat schedule can match sqrt(4 / (3 (2D + 1)))), and a lazy root token, a STAND-IN whose coin reflects about the column's zero-momentum state over 9 (2D + 1) ports with the 24 roots copying, has the photon's husk light speed at every D by Szegedy's theorem, with no knob",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -310,7 +310,7 @@ export default experiment({
   title:
     "in the committed rule's design family a rule conserves particle momentum exactly if and only if its wire table has no hop and its exchange never moves momentum between the couple's lines, and then it conserves each of the twelve line momenta separately (a couple is too small a block for momentum to pass between lines, so every such rule has momentum but no momentum exchange); of the 1,345 distinct such members with a negation-symmetric condition, 31 pass every committed structural gate (CPT, a vacuum period, line components, travel, superposition, reversal, walls), all palindromic on the two pair-making hop-free tables, among them the committed exchange widened to a lone tone against a calm or paired line; the smallest change that lets momentum pass between lines is a block of three lines of one A2 plane (the FHP triple), and four-line binary scatterings leave P and charge parity as the only invariants",
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

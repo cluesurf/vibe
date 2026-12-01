@@ -18,7 +18,7 @@ export default experiment({
   title:
     'the discrete dispersion bends below the continuum at a leading order in momentum, vanishing in the infrared',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

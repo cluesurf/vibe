@@ -48,7 +48,7 @@ export default experiment({
   title:
     'the {3,4,3,4} mesh supplies a preferred factorization (compact blocks are internally dense and externally sparse), which a degree-preserving scramble destroys',
   category: 'geometry',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

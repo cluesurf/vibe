@@ -199,7 +199,7 @@ export default experiment({
   title:
     'gravity is the forced F4-invariant trace, the unique symmetric scalar the 24-cell already carries',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

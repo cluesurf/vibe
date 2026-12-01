@@ -162,7 +162,7 @@ export default experiment({
   title:
     'a growing open mesh carries an arrow of time (broken echo, steady gradient) that the closed reversible bulk does not',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

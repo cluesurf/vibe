@@ -189,7 +189,7 @@ export default experiment({
   title:
     "a line mixer gated on a stored vacuum-or-matter origin trit per vibe keeps the vacuum exactly and turns only matter, but K still cascades, fail (O1): E-SPN-0121's mixer with one more clause (the single is matter-born), the trit carried by coin, bounce, stream and mixer, kept on its slot by the meeting and stored in slot order by the pair move (48 trits a dock), is exact and reversible (0 register mismatches, 0 reversal slots off), conserves the matter-born count exactly and gates 0 vacuum docks, so the vacuum runs bit for bit; it turns 17 times a meson term against 6,958 without the origin clause and refuses 21,051 vacuum-born singles, yet the meson reaches 185 to 4,095 of 4,096 docks by beat 128 (0 of 16 terms bounded, 13 past half the box) and a lone love 37 to 4,096 (0 of 16 bounded, 6.25 at rate 0), because one turn puts the difference on two stars whose crossing lines fire K between vacuum-born singles (1,447 K docks a meson term); the vacuum-free stand-in is E-SPN-0121's and keeps 0.035 of the weight by beat 24, so the hold stays undecided and no mass tensor is read; the ungated control reproduces E-SPN-0121 bit for bit and rate 0 reproduces the lineon and E-SPN-0115 (m*/E_rest 1.79308)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

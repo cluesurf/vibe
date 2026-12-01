@@ -118,7 +118,7 @@ export default experiment({
   title:
     'greedy densest growth is NOT unconditionally forced to the dock: it jams at the cross-polytope over integer directions, and reaches the dock only once the candidate set is closed under the half-integer directions',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {
@@ -229,7 +229,7 @@ experiment({
   title:
     'the self-assembly negative is real, not a dead optimizer: the same descent reaches four of five universally optimal configurations exactly and misses only the dock, at a trap stable under a sixteenfold step budget',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {
@@ -350,7 +350,7 @@ experiment({
   title:
     'the dock basin is riddled rather than an interval: isolated pockets of success sit inside failure below a solid threshold near 0.52, and every failing start converges to one and the same rival',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

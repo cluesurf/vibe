@@ -164,7 +164,7 @@ export default experiment({
   title:
     "every conserved density of the working rule up to degree 2 at support one dock, found by exact linear algebra over Q and Z3, fail as predicted (nothing new in general, 11 new on the vacuum family): on every content of a dock with up to 3 vibes, up to 2 stores and every momentum the bounce table acts on (296,332 probes), the rule keeps exactly the love and fear counts (2 found at degree 1 and at degree 2, Z3 the same); the twelve line tones are not conserved in general, because a dock of two singles carries one across lines; on the vacuum family (sides 4 and 8, 96 disturbances, 48 beats) it keeps 24, the love and fear count of every line direction, 11 beyond the known list, all from the line law's occupation form and nothing beyond it; W(F4) covariant at degree 1 (2 trivial, 22 nontrivial); controls: the bare stream finds 72 and 336, a decay map 0, rule 184 its particle count, a mod-3 toy 0 over Q and 1 over Z3",
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

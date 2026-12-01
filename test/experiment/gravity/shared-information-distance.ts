@@ -75,7 +75,7 @@ export default experiment({
   title:
     "no distance from shared information on the adopted knit's vacuum, fail on C3 and C4: on the settled gas (side 16, 8/24 per slot, 17 starts, 192 beats) the Gaussian mutual information between husk columns, from the members' connected energy correlation, is zero within errors at every separation: all 21 displacement classes (axis, face and body diagonals, k = 1 to 7) have |rho| at most 5.2e-4, none of the 16 classes of mesh distance up to 6 is 3 errors from zero (nearest axis neighbor 4.3e-5 +- 1.9e-4), and the mean, about -2.5e-4, is the conserved total's own -1/(4,096 - 1) = -2.44e-4 at every separation; the reading is translation invariant (the two halves agree within 3 errors, trivially), energy and charge exact; the settled vacuum is a product state on the husk, so neither d ~ I^(-1/2) nor d ~ -ln I can give back the mesh distance",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

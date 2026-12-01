@@ -59,7 +59,7 @@ export default experiment({
   title:
     "The chiral slab's wall-pair leak as a two-path evanescent sum: each domain's decay kappa and wave number q at quasienergy pi from its bulk symbol alone (complex band structure), frozen, then tested on 81 asymmetric slabs (Wilson width and plain width 4 to 12 each), fit on 45 and predicted on 36",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -120,7 +120,7 @@ export default experiment({
   title:
     "integration and binding between holes on R*'s many-hole engine, partial: the pair pieces move 0.97 (three holes, L = 6) and 0.88 (four, L = 4) of the holes out of their start classes within 16 cycles, against 7.1e-14 and 2.4e-14 under the free rule, and build a connected pair correlation of 1.13 and 0.60 against 1.4e-13 and 4.9e-14; integration is partial only because four holes on L = 4 read below three on L = 6 (three on L = 4 read 0.885, so the drop is the torus, near saturation), and binding is partial because E-QTM-0154's frame-class read needs C*; 4d bulk torus, no ledger row held",
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

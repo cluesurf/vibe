@@ -140,7 +140,7 @@ export default experiment({
   title:
     'the joint asymmetry per E . B winding on the chiral wall is an index and CP-blind: +4 members per flavor on face A per forward winding, +12 with three flavors, and the CP-conjugate winding the exact reverse, so a CP-symmetric field history nets exactly 0, partial: E-SPN-0168 flow reproduced exactly; with the flux reversed (the CP-conjugate winding, and the fear sea charge) every level reverses with the two walls exchanged; three flavor walls each flow +4; the register exchange that makes the CP phase physical never connects two member numbers, so CP moves flavor, not number; a net asymmetry needs the windings themselves biased, which needs the light dynamical and pushed by the members CP-odd densities, not built, and no number is claimed against the baryon-to-photon ratio',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -15,7 +15,7 @@ export default experiment({
   title:
     'Live two-body dynamical 1/r^2 gravitational attraction, bound Keplerian orbit, and flyby deflection under exact {3,4,3,4} warped-cusp unitary Schrodinger-Poisson evolution',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

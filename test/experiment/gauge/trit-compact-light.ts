@@ -49,7 +49,7 @@ export default experiment({
   title:
     "the three-level shaped light in bulk trits: with compact counters the whole light fits the bulk, decodes to the husk shaped rule bit for bit, and a love-fear swap across one bulk link (a real crossing that flips one string trit) radiates the linear light's field, reversibly and with Gauss exact",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

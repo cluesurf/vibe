@@ -74,7 +74,7 @@ export default experiment({
   title:
     'spontaneous emission into the exactly linear husk light: a stand-in emitter decays at A = omega^3 |d|^2 / (18 pi c^3), the rate the husk symbol predicts with c = sqrt(2 kappa / 3) and eps0 = 6, isotropic across link directions, for a one-link dimer and for the stand-in hydrogen 2p -> 1s, where the D4 bulk beside it goes as omega^4',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -43,7 +43,7 @@ export default experiment({
   title:
     '{5,3,4} carries no spinor while {3,4,3,4} splits 8v + 8s + 8c with triality',
   category: 'spin',
-  substrates: ['534', '3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

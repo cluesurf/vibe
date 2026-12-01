@@ -33,7 +33,7 @@ export default experiment({
   title:
     'the active vacuum exerts a Casimir attraction, the gap between two walls is suppressed and the force falls with distance',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

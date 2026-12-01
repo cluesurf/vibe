@@ -554,7 +554,7 @@ export default experiment({
   title:
     "explores whether R*'s own frozen colour leaves chiral wall members on the domain-wall slab that finite size only pushed out of the window: a Laughlin pump of one colour-singlet flux quantum and a closed x2 twist counts the wall levels crossing pi, an index no box size or disorder can fake",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

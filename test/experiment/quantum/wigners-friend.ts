@@ -114,7 +114,7 @@ export default experiment({
   title:
     "Wigner's friend on the rule's own gates, partial: a friend love records the system's arm by a meeting (reads 0 with 3/16, and then the system was R for certain); Wigner's two further meetings ((w U)^3 = I) restore the friend's memory with probability 1 and the no-friend interference exactly (P(R) 1/4, where the friend's reading made definite predicts 17/32); once the record is copied to a third love the undo on system and friend fails (L1 0.42, memory back with 91/256); the friend is one vibe's point, not a self, and the schedule is arranged",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

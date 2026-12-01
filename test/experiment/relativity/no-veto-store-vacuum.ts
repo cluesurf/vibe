@@ -577,7 +577,7 @@ export default experiment({
   title:
     'the coset-union vacuum on the no-veto two-point store, fail on the C walls alone, under both the bounce and the pass contacts: one occupation history on every path and start, laws, reversal, C and one causal component (51 of 51), pairs made = unmade = 466,944 with 0 free vibes, and a lone wake of 13 to 15 trits a period on its line (51 of 51, the reader calibrated at 16 on the old knit and 41,766 on the occupation veto); the like knot is sqrt 7 and the rule exact (17 of 17); but a C wall does not freeze (0 of 51, 1,152 of 1,728 husk columns outside): a love and a fear meeting across the interface are stored as one pair, and the departure covers the whole box by beat 12; positions carry no amplitude (1 occupation, 17 of 17), and under the pass the keep term reads the dephased 1/64 on 15 of 17 starts',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

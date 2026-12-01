@@ -57,7 +57,7 @@ export default experiment({
   title:
     "the committed rule has a Higgs-like vacuum without a Higgs mechanism: of the 9! reversible maps of two vibes exactly 2 respect SU(2) (identity and swap) and every block of the rule respects only the charge U(1), so the arrow breaks SU(2) explicitly; the vacuum is a condensate of period 24 that occupies 10 of 12 lines and leaves one plane empty at every one of 24 birth phases and is carried to itself by the rule's reversal, so nothing is broken spontaneously; and the only exactly free lone tones are the 2 leading directions of that empty plane",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

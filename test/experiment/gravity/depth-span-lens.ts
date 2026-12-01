@@ -68,7 +68,7 @@ export default experiment({
   title:
     "the spanned husk light bends by general relativity's 2 through the radion's own slab, pass on the light, with the matter's fall not alike: delayed 422.0 beats against its eikonal 419.2, it reads 2.258 of Newton's count with the lump's closed pull (closed value 2.243 on this staircase, weak-field reading 2.014), beside the general-relativity control wave's 2.338 and far from the clock-only control's 1.091 and the unchanged light's 1.060; but the lumps that carry the same change fall at only 0.855 and 0.384 of their ray law, a factor 2.2 apart, so with their measured pull the factor is 3.64, and the universal fall this light needs is not shown",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -65,7 +65,7 @@ export default experiment({
   title:
     'the coin D4 plus the tone as a fifth axis builds D5 = so(10) and embeds the Standard Model',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

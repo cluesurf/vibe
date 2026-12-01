@@ -67,7 +67,7 @@ export default experiment({
   title:
     'shells with stand-ins: stand-in electrons in one fixed stand-in nucleus on the husk, filled in their own Fermi-Amaldi mean field, one per orbital (the model has no spin) and two per orbital by hand, against the 2 n^2 rule, the Madelung n + l order and the closures at 2, 10 and 18',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

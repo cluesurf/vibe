@@ -447,7 +447,7 @@ export default experiment({
   title:
     'moving binding in the committed slot architecture: waiting slots do not bind, since most of their string crossings go unpaid, while a crossing that bounces when it cannot be paid, with the sign of a calm slot carried by what it holds, binds a meson and a baryon when cold and melts when warm, keeping color local, but the bound pair is stuck where E-FRC-0131 moved',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -80,13 +80,14 @@ boundaries:
    protection).
 5. **`Vibe.ChiralSMGHiggsStrongCP.thm_csh_discrete_zn_axion_quality_bound`**:
    Exact Planck-suppressed Peccei-Quinn discrete gauge symmetry `Z_n` axion quality theorem:
-   proves strict exponential suppression of `Δθ̄(n) = (f_a / M_Pl)^{n - 4} (M_Pl^4 / Λ_QCD^4)` in
-   `n`, proves exact rational-envelope clearance for `n = 18` (the `{3,4,3,4}` cyclotomic `Z_18`
-   order) at both `f_a = 10^{11} GeV` (`10^{-33} < 10^{-10}`) and `f_a = 10^{12} GeV`
-   (`10^{-19} < 10^{-10}`), proves exact physical-constant clearance for BOTH full Planck mass
-   `M_Pl = 1.22089 × 10^{19} GeV` (`M_Pl^4 / Λ_QCD^4 < 10^{81}`) and reduced Planck mass
-   `M_P = 2.435 × 10^{18} GeV` (`M_P^4 / Λ_QCD^4 < 10^{79}`) with `Λ_QCD = 0.0755 GeV`, and
-   contrasts against the unprotected `n = 5` negative control (`10^{71} ≫ 10^{-10}`).
+   for a dimension-`n` PQ-violating operator `Φ^n / M_Pl^{n - 4}`, defines the exact potential
+   shift `Δθ̄(n) = (f_a / M_Pl)^n (M_Pl^4 / Λ_QCD^4) = (f_a / M_Pl)^{n - 4} (f_a^4 / Λ_QCD^4)`,
+   proves strict exponential suppression in `n`, proves strict Planck-scale suppression in `M_Pl`
+   for all `n ≥ 5`, proves exact rational-envelope clearance for `n = 18` (the `{3,4,3,4}`
+   cyclotomic `Z_18` order) and `n = 12` (the Kamionkowski-March-Russell threshold), proves exact
+   physical-constant clearance for BOTH full Planck mass `M_Pl = 1.22089 × 10^{19} GeV` and reduced
+   Planck mass `M_P = 2.435 × 10^{18} GeV` with `Λ_QCD = 0.0755 GeV`, and contrasts against the
+   unprotected `n = 5` negative control (`> 10^{40} ≫ 10^{-10}`).
 6. **`Vibe.ChiralSMGHiggsStrongCP.thm_csh_sm_frontier_tier_c_underdetermination`**:
    Honest Tier-C scope boundary theorem proving formally that: (i) finite-site lattice SMG exact
    diagonalization (`L ∈ {2, 3, 4}`, `2^{4 L} < 2^{4 · 48^4}`) is strictly finite-volume and does
@@ -161,7 +162,7 @@ private theorem csh_involution_proj_plus_sq {n : ℕ} (G : Matrix (Fin n) (Fin n
   rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 + G) = (2 : ℂ) • (1 + G) := by
     have hMul : (((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 + G)) = 1 + G + G + G * G := by
-      rw [mul_add, add_mul, add_mul, Matrix.mul_one, Matrix.one_mul]
+      rw [mul_add, Matrix.mul_one, add_mul, Matrix.one_mul]
       abel
     rw [hMul, hSq]
     ext i j
@@ -179,7 +180,7 @@ private theorem csh_involution_proj_minus_sq {n : ℕ} (G : Matrix (Fin n) (Fin 
   rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) - G) * (1 - G) = (2 : ℂ) • (1 - G) := by
     have hMul : (((1 : Matrix (Fin n) (Fin n) ℂ) - G) * (1 - G)) = 1 - G - G + G * G := by
-      rw [mul_sub, sub_mul, sub_mul, Matrix.mul_one, Matrix.one_mul]
+      rw [mul_sub, Matrix.mul_one, sub_mul, Matrix.one_mul]
       abel
     rw [hMul, hSq]
     ext i j
@@ -196,7 +197,7 @@ private theorem csh_involution_proj_orth {n : ℕ} (G : Matrix (Fin n) (Fin n) �
   unfold cshProjPlus cshProjMinus
   rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   have hExp : ((1 : Matrix (Fin n) (Fin n) ℂ) + G) * (1 - G) = 0 := by
-    rw [mul_sub, add_mul, add_mul, Matrix.mul_one, Matrix.one_mul, hSq]
+    rw [mul_sub, Matrix.mul_one, add_mul, Matrix.one_mul, hSq]
     abel
   rw [hExp, smul_zero]
 
@@ -413,47 +414,39 @@ theorem thm_csh_ginsparg_wilson_and_luscher_chiral_index :
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshGamma4, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_four] <;>
-      norm_num
+      simp [cshGamma4, Matrix.mul_apply, Fin.sum_univ_four]
   have hΓ4Herm : cshGamma4ᴴ = cshGamma4 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshGamma4, Matrix.conjTranspose_apply, Complex.star_def] <;>
-      norm_num
+      simp [cshGamma4, Matrix.conjTranspose_apply]
   have hVTopUnit : cshVTop4ᴴ * cshVTop4 = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshVTop4, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_four, Complex.star_def] <;>
-      norm_num
+      simp [cshVTop4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
   have hVTopΓ : cshGamma4 * cshVTop4 * cshGamma4 = cshVTop4ᴴ := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshGamma4, cshVTop4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four,
-        Complex.star_def] <;>
-      norm_num
+      simp [cshGamma4, cshVTop4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
   have hZeroMode : cshDTop4.mulVec ![1, 0, 0, 0] = 0 := by
     ext i
     fin_cases i <;>
       apply Complex.ext <;>
-      simp [cshDTop4, cshVTop4, Matrix.mulVec, dotProduct, Matrix.one_apply, Fin.sum_univ_four] <;>
-      norm_num
+      simp [cshDTop4, cshVTop4, Matrix.mulVec, dotProduct, Matrix.one_apply, Fin.sum_univ_four]
   have hZeroChir : cshGamma4.mulVec ![1, 0, 0, 0] = ![1, 0, 0, 0] := by
     ext i
     fin_cases i <;>
       apply Complex.ext <;>
-      simp [cshGamma4, Matrix.mulVec, dotProduct, Fin.sum_univ_four] <;>
-      norm_num
+      simp [cshGamma4, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
   have hTrTop : Matrix.trace (cshGamma4 * cshDTop4) = (-2 : ℂ) := by
     unfold Matrix.trace Matrix.diag
     rw [Fin.sum_univ_four]
     apply Complex.ext <;>
       simp [cshGamma4, cshDTop4, cshVTop4, Matrix.mul_apply, Matrix.one_apply,
-        Fin.sum_univ_four] <;>
-      norm_num
+        Fin.sum_univ_four]
+    norm_num
   have hTrTopNe : Matrix.trace (cshGamma4 * cshDTop4) ≠ 0 := by
     rw [hTrTop]
     norm_num
@@ -470,23 +463,18 @@ theorem thm_csh_ginsparg_wilson_and_luscher_chiral_index :
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshVTriv4, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_four, Complex.star_def] <;>
-      norm_num
+      simp [cshVTriv4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
   have hVTrivΓ : cshGamma4 * cshVTriv4 * cshGamma4 = cshVTriv4ᴴ := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshGamma4, cshVTriv4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four,
-        Complex.star_def] <;>
-      norm_num
+      simp [cshGamma4, cshVTriv4, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
   have hTrTriv : Matrix.trace (cshGamma4 * cshDTriv4) = (0 : ℂ) := by
     unfold Matrix.trace Matrix.diag
     rw [Fin.sum_univ_four]
     apply Complex.ext <;>
       simp [cshGamma4, cshDTriv4, cshVTriv4, Matrix.mul_apply, Matrix.one_apply,
-        Fin.sum_univ_four] <;>
-      norm_num
+        Fin.sum_univ_four]
   have hIdxTriv : Matrix.trace (cshProjHatPlus cshGamma4 cshDTriv4 1 - cshProjPlus cshGamma4) =
       (0 : ℂ) := by
     have hV1 : (1 : Matrix (Fin 4) (Fin 4) ℂ) - ((1 : ℝ) : ℂ) • cshDTriv4 = cshVTriv4 := by
@@ -578,7 +566,7 @@ theorem thm_csh_luttinger_zero_anomaly_matching_and_spin10_smg :
           = ∑ j : Fin nZ, -((qZ j) ^ 3) := by
               refine Finset.sum_congr rfl fun j _ => ?_
               ring
-        _ = -(∑ j : Fin nZ, (qZ j) ^ 3) := Finset.sum_neg_distrib
+        _ = -(∑ j : Fin nZ, (qZ j) ^ 3) := by rw [Finset.sum_neg_distrib]
     have hMatch : cshCubicSum qP + cshCubicSum (fun j => -qZ j) = cshNetAnomaly qP qZ := by
       unfold cshNetAnomaly
       rw [hNeg]
@@ -598,30 +586,21 @@ theorem thm_csh_luttinger_zero_anomaly_matching_and_spin10_smg :
         rw [← hJump, hEq, sub_self]
       omega
     exact ⟨hMatch, hFree, hJump, hObst⟩
-  have hY3 : cshCubicSum cshSpin10Y6 = 0 := by
-    simp [cshCubicSum, cshSpin10Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hSu2Y : (∑ i : Fin 16, cshSpin10Su2Weight i * cshSpin10Y6 i) = 0 := by
-    simp [cshSpin10Su2Weight, cshSpin10Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hSu3Y : (∑ i : Fin 16, cshSpin10Su3Weight i * cshSpin10Y6 i) = 0 := by
-    simp [cshSpin10Su3Weight, cshSpin10Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hGravY : (∑ i : Fin 16, cshSpin10Y6 i) = 0 := by
-    simp [cshSpin10Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hWittenCnt : (∑ i : Fin 16, cshSpin10Su2Weight i) = 8 := by
-    simp [cshSpin10Su2Weight, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
+  have hY3 : cshCubicSum cshSpin10Y6 = 0 := by decide
+  have hSu2Y : (∑ i : Fin 16, cshSpin10Su2Weight i * cshSpin10Y6 i) = 0 := by decide
+  have hSu3Y : (∑ i : Fin 16, cshSpin10Su3Weight i * cshSpin10Y6 i) = 0 := by decide
+  have hGravY : (∑ i : Fin 16, cshSpin10Y6 i) = 0 := by decide
+  have hWittenCnt : (∑ i : Fin 16, cshSpin10Su2Weight i) = 8 := by decide
   have hWittenMod : ((∑ i : Fin 16, cshSpin10Su2Weight i) / 2) % 2 = 0 := by
     rw [hWittenCnt]
     norm_num
   have hNet16 : cshNetAnomaly cshSpin10Y6 cshSpin10Y6 = 0 := by
     unfold cshNetAnomaly
     rw [hY3, sub_self]
-  have hInc15Y3 : cshCubicSum cshIncomplete15Y6 = -216 := by
-    simp [cshCubicSum, cshIncomplete15Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hInc15Grav : (∑ i : Fin 15, cshIncomplete15Y6 i) = -6 := by
-    simp [cshIncomplete15Y6, Fin.sum_univ_succ, Fin.sum_univ_zero] <;> norm_num
-  have hSingle : cshCubicSum (![1] : Fin 1 → ℤ) = 1 := by
-    simp [cshCubicSum, Fin.sum_univ_one] <;> norm_num
-  have hSingleNet : cshNetAnomaly (![1] : Fin 1 → ℤ) (![-1] : Fin 1 → ℤ) = 2 := by
-    simp [cshNetAnomaly, cshCubicSum, Fin.sum_univ_one] <;> norm_num
+  have hInc15Y3 : cshCubicSum cshIncomplete15Y6 = -216 := by decide
+  have hInc15Grav : (∑ i : Fin 15, cshIncomplete15Y6 i) = -6 := by decide
+  have hSingle : cshCubicSum (![1] : Fin 1 → ℤ) = 1 := by decide
+  have hSingleNet : cshNetAnomaly (![1] : Fin 1 → ℤ) (![-1] : Fin 1 → ℤ) = 2 := by decide
   exact ⟨hGen,
     ⟨hY3, hSu2Y, hSu3Y, hGravY, hWittenCnt, hWittenMod, hNet16⟩,
     ⟨hInc15Y3, by omega, hInc15Grav, hSingle, by omega, hSingleNet⟩⟩
@@ -656,10 +635,10 @@ private theorem csh_mch_hasDerivAt (α β f h : ℝ) (hf : f ≠ 0) :
     HasDerivAt (fun x => cshMchPotDeriv α β f x) (cshMchPotDeriv2 α β f h) h := by
   have hArg : HasDerivAt (fun x : ℝ => x / f) (1 / f) h :=
     (hasDerivAt_id h).div_const f
-  have hCos : HasDerivAt (fun x : ℝ => Real.cos (x / f)) (-Real.sin (h / f) * (1 / f)) h :=
-    (Real.hasDerivAt_cos (h / f)).comp h hArg
-  have hSin : HasDerivAt (fun x : ℝ => Real.sin (x / f)) (Real.cos (h / f) * (1 / f)) h :=
-    (Real.hasDerivAt_sin (h / f)).comp h hArg
+  have hCos : HasDerivAt (fun x : ℝ => Real.cos (x / f)) (-Real.sin (h / f) * (1 / f)) h := by
+    simpa only [Function.comp_def] using (Real.hasDerivAt_cos (h / f)).comp h hArg
+  have hSin : HasDerivAt (fun x : ℝ => Real.sin (x / f)) (Real.cos (h / f) * (1 / f)) h := by
+    simpa only [Function.comp_def] using (Real.hasDerivAt_sin (h / f)).comp h hArg
   have hSinSq : HasDerivAt (fun x : ℝ => (Real.sin (x / f)) ^ 2)
       (Real.cos (h / f) * (1 / f) * Real.sin (h / f) +
         Real.sin (h / f) * (Real.cos (h / f) * (1 / f))) h := by
@@ -673,7 +652,8 @@ private theorem csh_mch_hasDerivAt (α β f h : ℝ) (hf : f ≠ 0) :
     unfold cshMchPot cshMchPotDeriv
     have hRaw := (hCos.const_mul α).sub (hSinSq.const_mul β)
     refine hRaw.congr_deriv ?_
-    field_simp [hf] <;> ring
+    field_simp [hf]
+    ring
   have hV2 : HasDerivAt (fun x => cshMchPotDeriv α β f x) (cshMchPotDeriv2 α β f h) h := by
     unfold cshMchPotDeriv cshMchPotDeriv2
     have hA : HasDerivAt (fun x : ℝ => -(Real.sin (x / f) / f))
@@ -684,7 +664,8 @@ private theorem csh_mch_hasDerivAt (α β f h : ℝ) (hf : f ≠ 0) :
       (hCos.const_mul (2 * β)).add (hasDerivAt_const h α)
     have hRaw := hA.mul hB
     refine hRaw.congr_deriv ?_
-    field_simp [hf] <;> ring
+    field_simp [hf]
+    ring
   exact ⟨hV1, hV2⟩
 
 /-- Headline Theorem 3 (Composite `SO(5)/SO(4)` Higgs Global Minimum, Barbieri-Giudice Tuning,
@@ -750,7 +731,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
     have hβNe : β ≠ 0 := ne_of_gt hβ
     have h2βCos : 2 * β * Real.cos (v_h / f) + α = 0 := by
       rw [hCos]
-      field_simp [hβNe] <;> ring
+      field_simp [hβNe]
+      ring
     have hStat : cshMchPotDeriv α β f v_h = 0 := by
       unfold cshMchPotDeriv
       rw [h2βCos, mul_zero]
@@ -763,7 +745,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
       have hTrigV : (Real.sin (v_h / f)) ^ 2 = 1 - (Real.cos (v_h / f)) ^ 2 := by
         linarith [Real.sin_sq_add_cos_sq (v_h / f)]
       rw [hTrigH, hTrigV, hCos]
-      field_simp [hβNe] <;> ring
+      field_simp [hβNe]
+      ring
     have hGlobMin : ∀ h : ℝ, cshMchPot α β f v_h ≤ cshMchPot α β f h := by
       intro h
       have hNonneg : 0 ≤ β * (Real.cos (h / f) + α / (2 * β)) ^ 2 := by positivity
@@ -774,7 +757,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
       have hTrigV : (Real.sin (v_h / f)) ^ 2 = 1 - (Real.cos (v_h / f)) ^ 2 := by
         linarith [Real.sin_sq_add_cos_sq (v_h / f)]
       rw [hTrigV, hCos]
-      field_simp [hβNe] <;> ring
+      field_simp [hβNe]
+      ring
     have hAlphaSqLt : α ^ 2 < 4 * β ^ 2 := by
       have hBnd := abs_lt.mp hAbs
       nlinarith
@@ -805,7 +789,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
         (hasDerivAt_id α).mul (hasDerivAt_id α)
       have hRaw := (hasDerivAt_const α (1 : ℝ)).sub (hSq.div_const (4 * β ^ 2))
       refine hRaw.congr_deriv ?_
-      field_simp [hβNe] <;> ring
+      field_simp [hβNe]
+      ring
     have hBg : |α / ξ * (-α / (2 * β ^ 2))| = 2 * (1 - ξ) / ξ := by
       have hXiNe : ξ ≠ 0 := ne_of_gt hXiPos
       have h1mXi : 1 - ξ = α ^ 2 / (4 * β ^ 2) := by
@@ -814,7 +799,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
         ring
       have hInner : α / ξ * (-α / (2 * β ^ 2)) = -(2 * (1 - ξ) / ξ) := by
         rw [h1mXi]
-        field_simp [hβNe, hXiNe] <;> ring
+        field_simp [hβNe, hXiNe]
+        ring
       have hNonneg : 0 ≤ 2 * (1 - ξ) / ξ := by
         have h1 : 0 ≤ 1 - ξ := by linarith
         positivity
@@ -822,7 +808,8 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
     have hBgGe : 1 / ξ - 2 ≤ 2 * (1 - ξ) / ξ := by
       have hXiNe : ξ ≠ 0 := ne_of_gt hXiPos
       have hDiff : 2 * (1 - ξ) / ξ - (1 / ξ - 2) = 1 / ξ := by
-        field_simp [hXiNe] <;> ring
+        field_simp [hXiNe]
+        ring
       have hPos : 0 < 1 / ξ := by positivity
       linarith
     exact ⟨hStat, hSqId, hGlobMin, hXiEq, hXiPos, hXiLe1, hMass, hMassPos, hXiDeriv, hBg, hBgGe⟩
@@ -838,7 +825,7 @@ theorem thm_csh_composite_so5_higgs_potential_and_tuning :
       linarith
     · have hKNe : K ≠ 0 := ne_of_gt hKPos
       have hSimp : 2 * (1 - 1 / K) / (1 / K) = 2 * K - 2 := by
-        field_simp [hKNe] <;> ring
+        field_simp [hKNe]
       rw [hSimp]
       have hMLe : M ≤ max M 0 := le_max_left M 0
       have hM0 : 0 ≤ max M 0 := le_max_right M 0
@@ -977,28 +964,29 @@ theorem thm_csh_nelson_barr_real_determinant_and_cp_witness :
     intro A B D
     have hDet : (cshNbMat4 A B D).det = ((A.det * D : ℝ) : ℂ) := by
       rw [csh_det_fin4_eq_sum, Matrix.det_fin_three A]
-      simp [cshNbMat4] <;> ring
+      simp [cshNbMat4]
+      ring
     exact ⟨hDet, by rw [hDet, Complex.ofReal_re], by rw [hDet, Complex.ofReal_im]⟩
   have hR12Unit : cshCkmR12ᴴ * cshCkmR12 = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshCkmR12, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_three, Complex.star_def] <;>
+      simp [cshCkmR12, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
+        map_ofNat] <;>
       norm_num
   have hU13Unit : cshCkmU13ᴴ * cshCkmU13 = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshCkmU13, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_three, Complex.star_def] <;>
+      simp [cshCkmU13, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
+        map_ofNat] <;>
       norm_num
   have hR23Unit : cshCkmR23ᴴ * cshCkmR23 = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       apply Complex.ext <;>
-      simp [cshCkmR23, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-        Fin.sum_univ_three, Complex.star_def] <;>
+      simp [cshCkmR23, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
+        map_ofNat] <;>
       norm_num
   have hCkmUnit : cshCkmWitᴴ * cshCkmWit = 1 := by
     unfold cshCkmWit
@@ -1012,20 +1000,21 @@ theorem thm_csh_nelson_barr_real_determinant_and_cp_witness :
       _ = 1 := hR12Unit
   have hJarl : cshJarlskog cshCkmWit = 6912 / 78125 := by
     unfold cshJarlskog cshCkmWit
-    simp [cshCkmR23, cshCkmU13, cshCkmR12, Matrix.mul_apply, Fin.sum_univ_three,
-      Complex.star_def] <;> norm_num
+    simp [cshCkmR23, cshCkmU13, cshCkmR12, Matrix.mul_apply, Fin.sum_univ_three]
+    norm_num
   have hNbWitDet : (cshNbMat4 cshNbWitA cshNbWitB 1).det = (6 : ℂ) := by
     have hDet := (hNb4 cshNbWitA cshNbWitB 1).1
     have hA : cshNbWitA.det = 6 := by
       rw [Matrix.det_fin_three]
-      simp [cshNbWitA] <;> norm_num
+      simp [cshNbWitA]
+      norm_num
     rw [hDet, hA]
     norm_num
   have hBrokenDet :
       (cshNbBroken4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] ![Complex.I, 0, 0] 1).det =
         (1 : ℂ) - Complex.I := by
     rw [csh_det_fin4_eq_sum]
-    apply Complex.ext <;> simp [cshNbBroken4, Matrix.one_apply] <;> norm_num
+    simp [cshNbBroken4]
   have hBrokenIm :
       ((cshNbBroken4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] ![Complex.I, 0, 0] 1).det).im =
         -1 := by
@@ -1044,8 +1033,9 @@ private theorem csh_pow_lt_pow_of_lt_one {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
   rw [pow_add]
   have hrmPos : 0 < r ^ m := pow_pos hr0 m
   have hrkLt1 : r ^ (k + 1) < 1 := by
+    clear hmn
     induction k with
-    | zero => simpa only [pow_one] using hr1
+    | zero => simpa using hr1
     | succ j ih =>
       rw [pow_succ]
       have hPos : 0 < r ^ (j + 1) := pow_pos hr0 (j + 1)
@@ -1070,121 +1060,181 @@ private theorem csh_two_pow_lt : ∀ {a b : ℕ}, a < b → 2 ^ a < 2 ^ b := by
       omega
   nlinarith
 
-/-- Planck-suppressed PQ-violating potential shift `Δθ̄ = (f_a / M_Pl)^{n - 4} (M_Pl^4 / Λ_QCD^4)`
-    allowed under an exact discrete gauge symmetry `Z_n` forbidding operators of dimension `< n`. -/
+/-- Planck-suppressed PQ-violating potential shift
+    `Δθ̄(n) = (f_a / M_Pl)^n (M_Pl^4 / Λ_QCD^4) = (f_a / M_Pl)^{n - 4} (f_a^4 / Λ_QCD^4)`
+    induced by a dimension-`n` operator `Φ^n / M_Pl^{n - 4}` allowed under an exact discrete gauge
+    symmetry `Z_n` forbidding operators of dimension `< n`. -/
 noncomputable def cshAxionDeltaTheta (fA mPl lQcd : ℝ) (n : ℕ) : ℝ :=
-  (fA / mPl) ^ (n - 4) * (mPl ^ 4 / lQcd ^ 4)
+  (fA / mPl) ^ n * (mPl ^ 4 / lQcd ^ 4)
 
 /-- Headline Theorem 5 (Discrete `Z_n` Axion Quality Theorem and `{3,4,3,4}` `Z_18` Clearance):
-    1. Strict exponential monotonicity: for `0 < f_a < M_Pl`, `0 < Λ_QCD`, and `4 ≤ n_1 < n_2`,
+    1. Strict exponential monotonicity in `n`: for `0 < f_a < M_Pl`, `0 < Λ_QCD`, and `n_1 < n_2`,
        `cshAxionDeltaTheta f_a M_Pl Λ_QCD n_2 < cshAxionDeltaTheta f_a M_Pl Λ_QCD n_1`.
-    2. General conservative envelope transfer: if `0 ≤ f_a / M_Pl ≤ r` and
-       `0 ≤ M_Pl^4 / Λ_QCD^4 ≤ C`, then `cshAxionDeltaTheta f_a M_Pl Λ_QCD n ≤ r^(n - 4) * C`.
-    3. Exact integer-power threshold certification for `n = 18` (`Z_18` cyclotomic symmetry):
-       - Conservative reduced-Planck envelope (`C = 10^{79}`):
-         - `r = 10^{-8}`: `(10^{-8})^{14} * 10^{79} = 10^{-33} < 10^{-10}`,
-         - `r = 10^{-7}`: `(10^{-7})^{14} * 10^{79} = 10^{-19} < 10^{-10}`.
-       - Physical full Planck mass `M_Pl = 1.22089 × 10^{19} GeV`, `Λ_QCD = 0.0755 GeV`
-         (`M_Pl^4 / Λ_QCD^4 < 10^{81}`):
-         - `f_a = 10^{11} GeV`: `cshAxionDeltaTheta < 10^{-31} < 10^{-10}`,
-         - `f_a = 10^{12} GeV`: `cshAxionDeltaTheta < 10^{-17} < 10^{-10}`.
-       - Physical reduced Planck mass `M_P = 2.435 × 10^{18} GeV`, `Λ_QCD = 0.0755 GeV`
-         (`M_P^4 / Λ_QCD^4 < 10^{79}`):
-         - `f_a = 10^{11} GeV`: `cshAxionDeltaTheta < 10^{-19} < 10^{-10}`,
-         - `f_a = 10^{12} GeV`: `cshAxionDeltaTheta < 10^{-11} < 10^{-10}`.
-    4. Unprotected `n = 5` negative control: `(10^{-8})^1 * 10^{79} = 10^{71} > 10^{-10}` and
-       physical `cshAxionDeltaTheta (10^{11}) (1.22089 × 10^{19}) 0.0755 5 > 10^{72} > 10^{-10}`. -/
+    2. Strict UV Planck suppression in `M_Pl`: for all `n ≥ 5` and `0 < M_1 < M_2`,
+       `cshAxionDeltaTheta f_a M_2 Λ_QCD n < cshAxionDeltaTheta f_a M_1 Λ_QCD n` (verifying that
+       irrelevant dimension `n ≥ 5` operators scale as `1 / M_Pl^{n - 4}` and vanish as `M_Pl → ∞`).
+    3. General conservative envelope transfer: if `0 ≤ f_a / M_Pl ≤ r` and
+       `0 ≤ M_Pl^4 / Λ_QCD^4 ≤ C`, then `cshAxionDeltaTheta f_a M_Pl Λ_QCD n ≤ r^n * C`.
+    4. Exact integer-power threshold certification (`C = 10^{79}`):
+       - `n = 18, r = 10^{-8}`: `(10^{-8})^{18} * 10^{79} = 10^{-65} < 10^{-10}`,
+       - `n = 18, r = 10^{-7}`: `(10^{-7})^{18} * 10^{79} = 10^{-47} < 10^{-10}`,
+       - `n = 12, r = 10^{-8}`: `(10^{-8})^{12} * 10^{79} = 10^{-17} < 10^{-10}`,
+       - `n = 5, r = 10^{-8}` (negative control): `(10^{-8})^5 * 10^{79} = 10^{39} > 10^{-10}`.
+    5. Exact physical-constant certification (`Λ_QCD = 0.0755 GeV`):
+       - Full Planck mass `M_Pl = 1.22089 × 10^{19} GeV`:
+         - `n = 18, f_a = 10^{11} GeV`: `< 10^{-64} < 10^{-10}`,
+         - `n = 18, f_a = 10^{12} GeV`: `< 10^{-46} < 10^{-10}`,
+         - `n = 12, f_a = 10^{11} GeV` (Kamionkowski-March-Russell): `< 10^{-16} < 10^{-10}`.
+       - Reduced Planck mass `M_P = 2.435 × 10^{18} GeV`:
+         - `n = 18, f_a = 10^{11} GeV`: `< 10^{-54} < 10^{-10}`,
+         - `n = 18, f_a = 10^{12} GeV`: `< 10^{-36} < 10^{-10}`.
+       - Unprotected `n = 5` negative control at `f_a = 10^{11} GeV`, full `M_Pl`: `> 10^{40} ≫ 10^{-10}`. -/
 theorem thm_csh_discrete_zn_axion_quality_bound :
     (∀ (fA mPl lQcd : ℝ) (n1 n2 : ℕ),
-      0 < fA → fA < mPl → 0 < lQcd → 4 ≤ n1 → n1 < n2 →
+      0 < fA → fA < mPl → 0 < lQcd → n1 < n2 →
       cshAxionDeltaTheta fA mPl lQcd n2 < cshAxionDeltaTheta fA mPl lQcd n1) ∧
+    (∀ (fA m1 m2 lQcd : ℝ) (n : ℕ),
+      0 < fA → 0 < m1 → m1 < m2 → 0 < lQcd → 5 ≤ n →
+      cshAxionDeltaTheta fA m2 lQcd n < cshAxionDeltaTheta fA m1 lQcd n) ∧
     (∀ (fA mPl lQcd r C : ℝ) (n : ℕ),
       0 ≤ fA → 0 < mPl → 0 < lQcd → fA / mPl ≤ r → mPl ^ 4 / lQcd ^ 4 ≤ C →
-      cshAxionDeltaTheta fA mPl lQcd n ≤ r ^ (n - 4) * C) ∧
-    (((1 / 10 ^ 8 : ℝ) ^ (18 - 4) * (10 : ℝ) ^ 79 = (1 / 10 ^ 33 : ℝ)) ∧
-      ((1 / 10 ^ 8 : ℝ) ^ (18 - 4) * (10 : ℝ) ^ 79 < (1 / 10 ^ 10 : ℝ)) ∧
-      ((1 / 10 ^ 7 : ℝ) ^ (18 - 4) * (10 : ℝ) ^ 79 = (1 / 10 ^ 19 : ℝ)) ∧
-      ((1 / 10 ^ 7 : ℝ) ^ (18 - 4) * (10 : ℝ) ^ 79 < (1 / 10 ^ 10 : ℝ)) ∧
-      ((1 / 10 ^ 8 : ℝ) ^ (5 - 4) * (10 : ℝ) ^ 79 = (10 : ℝ) ^ 71) ∧
-      ((1 / 10 ^ 10 : ℝ) < (1 / 10 ^ 8 : ℝ) ^ (5 - 4) * (10 : ℝ) ^ 79)) ∧
+      cshAxionDeltaTheta fA mPl lQcd n ≤ r ^ n * C) ∧
+    (((1 / 10 ^ 8 : ℝ) ^ 18 * (10 : ℝ) ^ 79 = (1 / 10 ^ 65 : ℝ)) ∧
+      ((1 / 10 ^ 8 : ℝ) ^ 18 * (10 : ℝ) ^ 79 < (1 / 10 ^ 10 : ℝ)) ∧
+      ((1 / 10 ^ 7 : ℝ) ^ 18 * (10 : ℝ) ^ 79 = (1 / 10 ^ 47 : ℝ)) ∧
+      ((1 / 10 ^ 7 : ℝ) ^ 18 * (10 : ℝ) ^ 79 < (1 / 10 ^ 10 : ℝ)) ∧
+      ((1 / 10 ^ 8 : ℝ) ^ 12 * (10 : ℝ) ^ 79 = (1 / 10 ^ 17 : ℝ)) ∧
+      ((1 / 10 ^ 8 : ℝ) ^ 12 * (10 : ℝ) ^ 79 < (1 / 10 ^ 10 : ℝ)) ∧
+      ((1 / 10 ^ 8 : ℝ) ^ 5 * (10 : ℝ) ^ 79 = (10 : ℝ) ^ 39) ∧
+      ((1 / 10 ^ 10 : ℝ) < (1 / 10 ^ 8 : ℝ) ^ 5 * (10 : ℝ) ^ 79)) ∧
     (cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / 10 ^ 31 : ℝ) ∧
+        (1 / 10 ^ 64 : ℝ) ∧
       cshAxionDeltaTheta ((10 : ℝ) ^ 12) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / 10 ^ 17 : ℝ) ∧
+        (1 / 10 ^ 46 : ℝ) ∧
       cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 18 <
-        (1 / 10 ^ 19 : ℝ) ∧
+        (1 / 10 ^ 54 : ℝ) ∧
       cshAxionDeltaTheta ((10 : ℝ) ^ 12) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 18 <
-        (1 / 10 ^ 11 : ℝ) ∧
-      (10 : ℝ) ^ 72 <
+        (1 / 10 ^ 36 : ℝ) ∧
+      cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 12 <
+        (1 / 10 ^ 16 : ℝ) ∧
+      (10 : ℝ) ^ 40 <
         cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 5) := by
   have hMono : ∀ (fA mPl lQcd : ℝ) (n1 n2 : ℕ),
-      0 < fA → fA < mPl → 0 < lQcd → 4 ≤ n1 → n1 < n2 →
+      0 < fA → fA < mPl → 0 < lQcd → n1 < n2 →
       cshAxionDeltaTheta fA mPl lQcd n2 < cshAxionDeltaTheta fA mPl lQcd n1 := by
-    intro fA mPl lQcd n1 n2 hfA hLt hlQcd hn1 h12
+    intro fA mPl lQcd n1 n2 hfA hLt hlQcd h12
     unfold cshAxionDeltaTheta
     have hmPlPos : 0 < mPl := lt_trans hfA hLt
     have hrPos : 0 < fA / mPl := div_pos hfA hmPlPos
     have hrLt1 : fA / mPl < 1 := (div_lt_one hmPlPos).mpr hLt
-    have hExpLt : n1 - 4 < n2 - 4 := by omega
-    have hPowLt : (fA / mPl) ^ (n2 - 4) < (fA / mPl) ^ (n1 - 4) :=
-      csh_pow_lt_pow_of_lt_one hrPos hrLt1 hExpLt
+    have hPowLt : (fA / mPl) ^ n2 < (fA / mPl) ^ n1 :=
+      csh_pow_lt_pow_of_lt_one hrPos hrLt1 h12
     have hRatioPos : 0 < mPl ^ 4 / lQcd ^ 4 := by positivity
     exact mul_lt_mul_of_pos_right hPowLt hRatioPos
+  have hPlanckSupp : ∀ (fA m1 m2 lQcd : ℝ) (n : ℕ),
+      0 < fA → 0 < m1 → m1 < m2 → 0 < lQcd → 5 ≤ n →
+      cshAxionDeltaTheta fA m2 lQcd n < cshAxionDeltaTheta fA m1 lQcd n := by
+    intro fA m1 m2 lQcd n hfA hm1 hm12 hlQcd hn5
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = 4 + (k + 1) := ⟨n - 5, by omega⟩
+    have hm2 : 0 < m2 := lt_trans hm1 hm12
+    have hInv1Pos : 0 < m1⁻¹ := inv_pos.mpr hm1
+    have hInv2Pos : 0 < m2⁻¹ := inv_pos.mpr hm2
+    have hInvLt : m2⁻¹ < m1⁻¹ := by
+      have h1 : m1 * m1⁻¹ = 1 := mul_inv_cancel₀ (ne_of_gt hm1)
+      have h2 : m2 * m2⁻¹ = 1 := mul_inv_cancel₀ (ne_of_gt hm2)
+      nlinarith
+    have hPowLt : (m2⁻¹) ^ (k + 1) < (m1⁻¹) ^ (k + 1) := by
+      clear hn5
+      induction k with
+      | zero => simpa using hInvLt
+      | succ j ih =>
+        rw [pow_succ (m2⁻¹) (j + 1), pow_succ (m1⁻¹) (j + 1)]
+        have hPos2 : 0 < (m2⁻¹) ^ (j + 1) := pow_pos hInv2Pos (j + 1)
+        nlinarith
+    have hRewrite : ∀ m : ℝ, 0 < m →
+        cshAxionDeltaTheta fA m lQcd (4 + (k + 1)) =
+          (fA ^ (4 + (k + 1)) / lQcd ^ 4) * (m⁻¹) ^ (k + 1) := by
+      intro m hm
+      unfold cshAxionDeltaTheta
+      have hm4 : m ^ 4 ≠ 0 := pow_ne_zero 4 (ne_of_gt hm)
+      calc (fA / m) ^ (4 + (k + 1)) * (m ^ 4 / lQcd ^ 4)
+          = (fA / m) ^ 4 * (fA / m) ^ (k + 1) * (m ^ 4 / lQcd ^ 4) := by
+              rw [pow_add]
+        _ = (fA ^ 4 / m ^ 4) * (fA ^ (k + 1) / m ^ (k + 1)) * (m ^ 4 / lQcd ^ 4) := by
+              rw [div_pow, div_pow]
+        _ = (fA ^ 4 * fA ^ (k + 1) * (lQcd ^ 4)⁻¹) * (m ^ 4 * (m ^ 4)⁻¹) * (m ^ (k + 1))⁻¹ := by
+              simp only [div_eq_mul_inv]
+              ring
+        _ = (fA ^ (4 + (k + 1)) / lQcd ^ 4) * (m⁻¹) ^ (k + 1) := by
+              rw [mul_inv_cancel₀ hm4, mul_one, ← pow_add, ← inv_pow m (k + 1), ← div_eq_mul_inv]
+    rw [hRewrite m2 hm2, hRewrite m1 hm1]
+    have hPrefPos : 0 < fA ^ (4 + (k + 1)) / lQcd ^ 4 := by positivity
+    exact mul_lt_mul_of_pos_left hPowLt hPrefPos
   have hEnv : ∀ (fA mPl lQcd r C : ℝ) (n : ℕ),
       0 ≤ fA → 0 < mPl → 0 < lQcd → fA / mPl ≤ r → mPl ^ 4 / lQcd ^ 4 ≤ C →
-      cshAxionDeltaTheta fA mPl lQcd n ≤ r ^ (n - 4) * C := by
+      cshAxionDeltaTheta fA mPl lQcd n ≤ r ^ n * C := by
     intro fA mPl lQcd r C n hfA hmPl hlQcd hr hC
     unfold cshAxionDeltaTheta
     have hqNonneg : 0 ≤ fA / mPl := div_nonneg hfA (le_of_lt hmPl)
-    have hPowLe : (fA / mPl) ^ (n - 4) ≤ r ^ (n - 4) :=
-      pow_le_pow_left₀ hqNonneg hr (n - 4)
+    have hPowLe : (fA / mPl) ^ n ≤ r ^ n :=
+      pow_le_pow_left₀ hqNonneg hr n
     have hRNonneg : 0 ≤ r := le_trans hqNonneg hr
-    have hRPowNonneg : 0 ≤ r ^ (n - 4) := pow_nonneg hRNonneg (n - 4)
+    have hRPowNonneg : 0 ≤ r ^ n := pow_nonneg hRNonneg n
     have hRatioNonneg : 0 ≤ mPl ^ 4 / lQcd ^ 4 := by positivity
     exact mul_le_mul hPowLe hC hRatioNonneg hRPowNonneg
   have hFull11 :
       cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / 10 ^ 31 : ℝ) := by
+        (1 / 10 ^ 64 : ℝ) := by
     have hTight := hEnv ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000)
       (82 / 10 ^ 10) ((7 : ℝ) * (10 : ℝ) ^ 80) 18
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    have hNum : (82 / 10 ^ 10 : ℝ) ^ (18 - 4) * ((7 : ℝ) * (10 : ℝ) ^ 80) <
-        (1 / 10 ^ 31 : ℝ) := by norm_num
+    have hNum : (82 / 10 ^ 10 : ℝ) ^ 18 * ((7 : ℝ) * (10 : ℝ) ^ 80) <
+        (1 / 10 ^ 64 : ℝ) := by norm_num
     exact lt_of_le_of_lt hTight hNum
   have hFull12 :
       cshAxionDeltaTheta ((10 : ℝ) ^ 12) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / 10 ^ 17 : ℝ) := by
+        (1 / 10 ^ 46 : ℝ) := by
     have hTight := hEnv ((10 : ℝ) ^ 12) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000)
       (82 / 10 ^ 9) ((7 : ℝ) * (10 : ℝ) ^ 80) 18
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    have hNum : (82 / 10 ^ 9 : ℝ) ^ (18 - 4) * ((7 : ℝ) * (10 : ℝ) ^ 80) <
-        (1 / 10 ^ 17 : ℝ) := by norm_num
+    have hNum : (82 / 10 ^ 9 : ℝ) ^ 18 * ((7 : ℝ) * (10 : ℝ) ^ 80) <
+        (1 / 10 ^ 46 : ℝ) := by norm_num
     exact lt_of_le_of_lt hTight hNum
   have hRed11 :
       cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 18 <
-        (1 / 10 ^ 19 : ℝ) := by
+        (1 / 10 ^ 54 : ℝ) := by
     have hTight := hEnv ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000)
       (42 / 10 ^ 9) ((11 : ℝ) * (10 : ℝ) ^ 77) 18
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    have hNum : (42 / 10 ^ 9 : ℝ) ^ (18 - 4) * ((11 : ℝ) * (10 : ℝ) ^ 77) <
-        (1 / 10 ^ 19 : ℝ) := by norm_num
+    have hNum : (42 / 10 ^ 9 : ℝ) ^ 18 * ((11 : ℝ) * (10 : ℝ) ^ 77) <
+        (1 / 10 ^ 54 : ℝ) := by norm_num
     exact lt_of_le_of_lt hTight hNum
   have hRed12 :
       cshAxionDeltaTheta ((10 : ℝ) ^ 12) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 18 <
-        (1 / 10 ^ 11 : ℝ) := by
+        (1 / 10 ^ 36 : ℝ) := by
     have hTight := hEnv ((10 : ℝ) ^ 12) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000)
       (42 / 10 ^ 8) ((11 : ℝ) * (10 : ℝ) ^ 77) 18
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    have hNum : (42 / 10 ^ 8 : ℝ) ^ (18 - 4) * ((11 : ℝ) * (10 : ℝ) ^ 77) <
-        (1 / 10 ^ 11 : ℝ) := by norm_num
+    have hNum : (42 / 10 ^ 8 : ℝ) ^ 18 * ((11 : ℝ) * (10 : ℝ) ^ 77) <
+        (1 / 10 ^ 36 : ℝ) := by norm_num
+    exact lt_of_le_of_lt hTight hNum
+  have hFull12Ord :
+      cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 12 <
+        (1 / 10 ^ 16 : ℝ) := by
+    have hTight := hEnv ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000)
+      (82 / 10 ^ 10) ((7 : ℝ) * (10 : ℝ) ^ 80) 12
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    have hNum : (82 / 10 ^ 10 : ℝ) ^ 12 * ((7 : ℝ) * (10 : ℝ) ^ 80) <
+        (1 / 10 ^ 16 : ℝ) := by norm_num
     exact lt_of_le_of_lt hTight hNum
   have hNeg5 :
-      (10 : ℝ) ^ 72 <
+      (10 : ℝ) ^ 40 <
         cshAxionDeltaTheta ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 5 := by
     unfold cshAxionDeltaTheta
     norm_num
-  refine ⟨hMono, hEnv, ?_, ⟨hFull11, hFull12, hRed11, hRed12, hNeg5⟩⟩
-  refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  refine ⟨hMono, hPlanckSupp, hEnv, ?_, ⟨hFull11, hFull12, hRed11, hRed12, hFull12Ord, hNeg5⟩⟩
+  refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
+    by norm_num, by norm_num⟩
 
 /-! ## Section 6: Honest Tier-C Scope and Underdetermination Boundary -/
 
@@ -1238,7 +1288,7 @@ theorem thm_csh_sm_frontier_tier_c_underdetermination :
     have hfNe : f ≠ 0 := ne_of_gt hf
     have hXiInv : cshMchXi (s ^ 4 * α) (s ^ 4 * β) = cshMchXi α β := by
       unfold cshMchXi
-      field_simp [hsNe, hβNe] <;> ring
+      field_simp [hsNe, hβNe]
     have hBgInv :
         2 * (1 - cshMchXi (s ^ 4 * α) (s ^ 4 * β)) / cshMchXi (s ^ 4 * α) (s ^ 4 * β) =
           2 * (1 - cshMchXi α β) / cshMchXi α β := by
@@ -1247,7 +1297,7 @@ theorem thm_csh_sm_frontier_tier_c_underdetermination :
         (2 * (s ^ 4 * β) / (s * f) ^ 2) * cshMchXi (s ^ 4 * α) (s ^ 4 * β) =
           s ^ 2 * ((2 * β / f ^ 2) * cshMchXi α β) := by
       rw [hXiInv]
-      field_simp [hsNe, hfNe] <;> ring
+      field_simp [hsNe, hfNe]
     exact ⟨hXiInv, hBgInv, hMassScale⟩
   have hRad : ∀ cLoop thetaMax : ℝ, 0 < cLoop → 0 < thetaMax →
       (∀ lamPortal : ℝ, cLoop * lamPortal < thetaMax ↔ lamPortal < thetaMax / cLoop) ∧
@@ -1266,11 +1316,11 @@ theorem thm_csh_sm_frontier_tier_c_underdetermination :
         linarith
     · refine ⟨2 * thetaMax / cLoop, by positivity, ?_⟩
       have hEq : cLoop * (2 * thetaMax / cLoop) = 2 * thetaMax := by
-        field_simp [hcNe] <;> ring
+        field_simp [hcNe]
       linarith
     · refine ⟨thetaMax / (2 * cLoop), by positivity, ?_⟩
       have hEq : cLoop * (thetaMax / (2 * cLoop)) = thetaMax / 2 := by
-        field_simp [hcNe] <;> ring
+        field_simp [hcNe]
       linarith
   exact ⟨hSmg, hScale, hRad⟩
 

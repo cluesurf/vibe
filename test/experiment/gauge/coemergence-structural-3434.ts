@@ -131,7 +131,7 @@ export default experiment({
   title:
     'the rotation subgroup forces the photon 8v and fermion 8s, 8c sectors as invariant subspaces',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

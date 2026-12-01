@@ -154,7 +154,7 @@ export default experiment({
   title:
     'four holes of the register sea on the L = 4 torus, exact, pass: holes are fermions, so the store keeps only the momenta in increasing order (91,808 rows, 3.76e8 amplitudes, 6.0 GB against 8.6e9 and 137 GB), the one-body pieces act row by row and the pair piece on one column per fiber orbit; it matches the dense engine to 3.2e-16 (three holes on L = 4, four on L = 2), reproduces E-FND-0162 (late upper band 0.932108 from both, to 4.4e-16), and runs four holes on L = 4 on the Rust kernel at 32 s a cycle, the free rule equal to its Slater determinant to 4.7e-16 and the norm kept to 2.5e-14; dropping the permutation signs misses by 0.20',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

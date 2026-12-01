@@ -39,7 +39,7 @@ export default experiment({
   title:
     'dynamical localization in a growth-written warp is species-specific and independently supports the lepton assignment: exactly one species locks deep (direction eighteen at minus seven with zero spread, the assigned electron at the deepest warp depth), the assigned tau locks at exactly zero spread zero, the assigned muon settles between with the smallest nonzero wander, the massless control never localizes, and the settling order is monotone in the assigned depths with both extremes dynamically locked, properties the mass-ratio selection never used',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

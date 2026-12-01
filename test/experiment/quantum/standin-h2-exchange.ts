@@ -150,7 +150,7 @@ export default experiment({
   title:
     "exchange with stand-ins: two stand-in electrons on two fixed stand-in nuclei on the husk, solved exactly in an 8-orbital lattice basis, bind in the spatially symmetric state and not in the antisymmetric one, with antisymmetry imposed by hand; the model's own label for it, the role, is three-valued",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

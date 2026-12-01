@@ -73,7 +73,7 @@ export default experiment({
   title:
     'the committed turning schedule is exactly symmetric under nothing but the identity among all 1152 x 36 x 24 combinations of a 24-cell element, a tone relabelling and a beat shift, so it keeps no Z3 center and no S3 Weyl skeleton of SU(3), while pure streaming keeps all of W(F4) and the previous knit keeps a group with order-3 elements',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

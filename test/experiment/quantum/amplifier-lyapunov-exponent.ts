@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the measurement amplifier quantified: the fitted Lyapunov exponent of the arrow-driven committed rule is essentially zero at dead peace (the reversible rule is non-chaotic) and clearly positive for arrow above zero (about 0.03 to 0.085 per beat, peaking near arrow 0.05), so the arrow supplies a measured positive exponential amplification rate the reversible rule lacks',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

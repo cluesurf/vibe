@@ -493,7 +493,7 @@ export default experiment({
   title:
     "the knit's classical results under the doublet-locked rule, partial as predicted: in the bookkeeping reading the locked rule is the old knit bit for bit (17 of 17), so every held classical verdict carries; on every term of the all-open rule the laws, exact reversal and charge conjugation hold (keep, Born-rate and exchange paths, 17 of 17) and the husk stays one causal component (covered by beat 7 to 10); but off the old history the vacuum melts: with points exchanged at 3/4 of its like meetings the neutral veto refuses the returning pairs (about 38,500 made against 26,500 unmade in 96 beats, free vibes from 0 to about 24,000 of 98,304 slots), so pair creation, the bounded wake (about 40,000 trits a period, 1.5e8 off the line) and the frozen C walls (1,152 of 1,728 husk columns outside) fail on the Born and exchange paths on 17 of 17; and one light speed fails unchanged: the vibe front copies sqrt 2 husk units a beat, 2.1 to 12.2 times the photon's c at D = 1 to 49",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

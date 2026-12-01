@@ -35,7 +35,7 @@ export default experiment({
   title:
     'the hyperbolic bulk grows exponentially, the flat cusp polynomially, room for the inner experiencer',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

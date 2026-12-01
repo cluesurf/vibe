@@ -332,7 +332,7 @@ export default experiment({
   title:
     'the difference engine runs the knit only where it differs from its vacuum: bit-identical to the dense lattice gas on wrapping boxes and on the unbounded lattice, at a cost per differing dock that stays flat while the support grows a thousandfold, and on an unbounded lattice it shows a lone vibe either travelling as an exactly recurring particle or dressing the vacuum without bound, where a side-9 box caps the dressing at its volume',
   category: 'computation',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

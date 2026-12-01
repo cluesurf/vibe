@@ -380,7 +380,7 @@ export default experiment({
   title:
     "what a quantum light's seams balance: one modulus reaches every husk register and the harmonic fills are E-FRC-0262's, so a quantum light decides only which statistic of the fills its seams balance; measured on the ladder's exact quantum light by the Planck-optimal split against a box where the average and the worst-register readings agree",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -100,7 +100,7 @@ export default experiment({
   title:
     'the double-exchange phase of two register holes on R*, read as a Wilson loop of the exact one-cycle relative transfer on the 3d husk slice (L = 8), partial with no anyon: a loop round contact differs from the same loop displaced by a phase that changes with shape and across eigenvalues (no single statistical phase), from two fields, the pair string curving the whole slice and the contact phase curving only next to contact; a typed flux tube reads pi/2 linked and 0 unlinked, the free rule is flat',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

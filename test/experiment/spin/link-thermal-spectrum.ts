@@ -211,7 +211,7 @@ export default experiment({
   title:
     "the link field at equilibrium with its stores on the flat husk is a classical field, not a Bose gas, fail as the hypothesis was gated: every photon mode holds T / 2 electric and T / 2 magnetic energy whatever its frequency (Rayleigh-Jeans, the classical limit of Bose-Einstein, within 7 percent from omega / T = 0.23 to 3.46, where Planck's law would give 0.11 of it), so the links carry unbounded occupations but no quantum of action",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

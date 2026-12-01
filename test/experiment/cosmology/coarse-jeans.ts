@@ -545,7 +545,7 @@ export default experiment({
   title:
     "the coarse fluid of love, fear and the depth field is Jeans unstable, pass: with the 1/r depth (E-GRV-0090, 4 pi G = pi / (6 D)) and sound at c_s^2 = 1/2, a long content wave grows in both closures, the knit one (momentum kept, 0.1265 a beat at n0 0.5 and D 16, against the derived 0.1266) and the register one (no local momentum, diffusing, 0.0149 against 0.0151), below the same marginal k 0.1804 against Jeans 0.1809 (lambda_J 34.8 docks; 11.5 and 6.6 docks at contents 4.8 and 16 a dock), the growing mode pure content (the charge mode does not grow), the ring run on the map to 7e-6; the open husk's screened depth (Yukawa 1.03) grows nowhere below 14.4 content a dock, which is the kill this route would meet if the bulk screens the husk",
   category: 'cosmology',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

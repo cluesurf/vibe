@@ -100,7 +100,7 @@ export default experiment({
   title:
     "no emergent curvature from shared information around a held knot on the adopted knit, fail on K2, K3 and K5: in the settled gas (side 16, 17 starts, 192 beats) a held husk ball of radius 2 leaves the axis-neighbor column correlation at zero within 2.2 errors in every shell r = 3 to 7 (largest -1.27e-3 +- 5.7e-4 at r = 6), as the no-knot vacuum is (within 1.9 errors), so the emergent-distance deficit is a ratio of noise (-1.4 +- 12, -2.6 +- 79, 0.91 +- 0.57, 0.98 +- 0.25, 0.69 +- 0.69), significant in 1 shell far from the knot and never in the innermost shell; the outsides of the dense lump, its charge-flipped copy and the empty knot agree bit for bit on 240 of 240 beats on all 17 members, so the reading is charge blind exactly and the knot's content changes nothing outside exactly (a theorem of the held-knot stand-in, checked); energy, charge and the held trits exact",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

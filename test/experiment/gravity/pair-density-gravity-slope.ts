@@ -15,7 +15,7 @@ export default experiment({
   title:
     'Exact unscreened 1/r slope, floor-independent geometric Newton coupling G_eff, and 1/r^2 2-body force from parameter-free pair-density warp w(D) = 1/N_D^2 on side = 64',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

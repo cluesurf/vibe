@@ -318,7 +318,7 @@ export default experiment({
   title:
     "explores whether the register pair's 1s-2s clock, read at a finer level-group resolution (the lag taper cut at 1e-4, witnessed against the full-length reads), resolves E-SPN-0217's continuum extrapolation: stage 1 (the saved solves) fails, the 2s window jumping with the setting at K > 0 where the 3s merges into it, 0.18 +- 1.35 of relativity's; stage 2 (6,800-lag reads) is on the work droplet",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

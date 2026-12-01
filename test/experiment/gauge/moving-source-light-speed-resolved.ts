@@ -177,7 +177,7 @@ export default experiment({
   title:
     'light from a moving source, resolved, open: on a box twice as long, 2400 beats, eighth-dock steps and a 32-dock baseline, the E-FRC-0314 sheet emitter at 0.124 to 0.622 c sends its front behind within 0.0024 c of the rest front (0.9943 c) and ahead within 0.0072 c, where light leaving at c - v would give 0.751 to 0 c, so the front gate E-FRC-0314 missed now holds; the period behind reads 107.84, 119.87, 136.36 beats within 0.41 percent of the mesh Doppler, but 190.71 against 155.70 at the fastest source, where the registered half-peak hysteresis skips two early rises (diagnosed after the run: the rises it keeps are 155.75 apart)',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

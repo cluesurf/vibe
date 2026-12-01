@@ -151,7 +151,7 @@ export default experiment({
   title:
     "the bounded depth field reverses exactly, never acts at once, falls alike and keeps its energy, but a hopping source's radiation fills the trit window in a closed box, fail on D1's wraps and D2's speed reading: the found depth equals E-GRV-0079's radion to 5.6e-17, covariant under reflections bit for bit, every run reverses; after a hop nothing changes at d = 2 .. 7 on the next beat and the first register changes 2 to 12 beats later, but the change rings in the periodic box so its half-of-maximum reading scatters (1.50 c; post run its leading edge travels at about 1.2 and 1.08 c); lumps fall at -6.41986e-4 per unit content, alike to 8.8e-12; energy drift 1.9e-5 of the static at three digits; 15 hops of 4 units pump the undamped field from 0.44 to 1.48 steps a link and 30 steps wrap",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -441,7 +441,7 @@ export default experiment({
   title:
     "the full dock slide at cubic order fixes the TT speed at c and lambda at 1, and a foliation-preserving slide fixes neither, pass at L1 (Y1, Y2, Y3; the bootstrap read in ADM variables, continuum, O_h ansatz): of 502 cube-symmetric two-derivative Lagrangians quadratic plus cubic in h_ij, N_i, n and the Eg doublet (151 of them total derivatives), 161 satisfy delta0 S2 and delta0 S3 + delta1 S2 = total derivative, exact over two primes, and their quadratic metric kernel has rank 1 and is Fierz-Pauli: DeWitt kinetic with lambda = 1, shift and lapse multipliers, and the cross polarization's gradient equal to -c^2 times its inertia on the axis and the face diagonal for c = 1, 2, 3; with the metric alone exactly 1 genuine invariant is left, Einstein-Hilbert; the linear slide alone keeps lambda = 1 but leaves the metric kernel at rank 2 (E-GRV-0139's free speed), and the foliation slide leaves rank 4 (Horava's alpha, lambda, beta, eta: speed and lambda free); the doublet, carried as values, keeps one kinetic term at speed c with its anisotropic gradient and its 2 linear couplings to the metric forced out; dropping the time component's transport kills every metric kinetic term; the hand-expanded sqrt(-g) g^mn D s D s is invariant at speed c and breaks 12 rows at speed^2 2 c^2",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

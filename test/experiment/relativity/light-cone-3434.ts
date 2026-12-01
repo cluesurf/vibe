@@ -28,7 +28,7 @@ export default experiment({
   title:
     'a finite ballistic light cone (z = 1) on the 24-direction {3,4,3,4} coin, with a causal interacting rule',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

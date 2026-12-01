@@ -305,7 +305,7 @@ export default experiment({
   title:
     "the warp on the husk projection: weighing each depth layer of the column sum by the {3,4,3,4} warp factor, lambda^(-s j), breaks the husk's Gauss's law, moves the love-fear falloff toward the one-sheet restriction's rather than toward 1 / r, and lets bulk modes off the husk's k4 = 0 onto it, where the flat sum keeps Gauss's law, 2 light branches and isotropy",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -112,7 +112,7 @@ export default experiment({
   title:
     "the sea's entanglement exactly from its correlation matrix, partial (the product control missed its 1e-10 gate at 3.6e-10, the float floor): the rule's own sea is a product, so S = 0, no area law and G = 1/(4 eta) infinite; the Floquet band sea it does not write has an area law, 0.5744 +- 0.0016 nats a cut link (L 8 and 12 within 0.27%, depth saturated in two docks, husk bars linear in the perimeter), which would give G = 0.435 link areas; gapped chain saturates, gapless chain c = 1.0001",
   category: 'holography',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

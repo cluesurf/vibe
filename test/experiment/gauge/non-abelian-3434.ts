@@ -22,7 +22,7 @@ export default experiment({
   title:
     'the {3,4,3,4} vector sector can carry a non-abelian gauge field, the self-interaction vertex',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

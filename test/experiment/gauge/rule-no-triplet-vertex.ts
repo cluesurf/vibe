@@ -44,7 +44,7 @@ export default experiment({
   title:
     'the D4 coin holds 32 zero-sum triangles (16 A2 subsystems, the room for color) but no beat of the committed rule lets any of them interact inside one collision block, the blocks being at most two lines, so the rule has no single-collision three-body vertex of the epsilon kind',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

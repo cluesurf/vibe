@@ -289,7 +289,7 @@ export default experiment({
   title:
     'covariant link moves that cool the Sigma(648) field: every move U -> z W U^-1 W, W an odd word of the staples and z central, is covariant and its own inverse, and the richer the words the lower the drain goes, from 0.74 per triangle with one staple to -0.53 with 40 words and three centers, and a heat-assisted drain with the same moves reaches -0.80, below a seeded annealing reference at -0.71 after 20,000 sweeps',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

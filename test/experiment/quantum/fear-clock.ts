@@ -80,7 +80,7 @@ export default experiment({
   title:
     'the one-third turn joined to the committed pair clock and vacuum: written as calm-pair creation after a swap phase it is the committed table at phi = pi, beat for beat on a ring of docks and on one D4 dock; with the turn it is exact, keeps love minus fear, reverses, and supplies the amplitude E-FND-0080 found missing, a seeded vibe spreading past two slots and two seeds interfering',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -197,7 +197,7 @@ export default experiment({
   title:
     "the corrected reading-beat Bell values sit on a three-rung ladder of exact knots, and the link start picks the rung, fail at the default integer link start (E-MTH-0027), which reads the top rung (swap sqrt 7, color (2 + 4 sqrt 2) / 3), so the middle-rung forms its gate asks for are not found there; partial on 2 of 17 starts of E-MTH-0028's family (integer+7 and the retired golden start), fail on 15: the swap history reads the middle rung 4 / sqrt 3 (e2 = 1/12, overlap 1/3) on 8 starts and the top rung sqrt 7 (e2 = 3/16, overlap 0) on 9, never 2; the color knot has Phi-overlap 1/9 on the same 8 and 1/3 on the other 9; the registered color candidate (1 + sqrt 7057) / 36 is wrong on every start; the transposed-link control lands on the top rung on 8 starts, the middle on 8 and the bottom rung 2 on 1, so its gate holds only where it happens to read the top rung; the middle color value (8 + 2 sqrt 21 + 2 sqrt 35 - 2 sqrt 15) / 9 = 2.3613 is the Schmidt-aligned block value of a three-weight knot, a lower bound, where a wider see-saw reaches 2.3848",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

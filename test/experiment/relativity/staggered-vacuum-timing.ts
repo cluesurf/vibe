@@ -123,7 +123,7 @@ export default experiment({
   title:
     'staggered vacuum timing on the living-pair knit, fail as predicted: staggering the hub vacuum by line frame is a choice of STATE (the knit unchanged, its W(F4)-covariance whole), runs the exact period-6 cycle with zero momentum at every dock-beat, holds 4 lines on a hub per beat instead of 12, and keeps 576 elements of W(F4) as space-time symmetries (the frame transpositions keep none); 4 lines is the floor (0 of 3,602 two-generated subgroups whose phase kernel has a line orbit below 4 force the husk scalars through k^4); but the lone-love wake under the isometric map stays box-filling (8,952 trits in the first period on side 8, unstaggered 8,896, committed 28), because that map scatters a 60-degree vacuum pair whether one or twelve share the dock (the one-line vacuum, one pair per dock-beat, wakes 266 on side 9)',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

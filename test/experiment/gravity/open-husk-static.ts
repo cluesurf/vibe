@@ -230,7 +230,7 @@ export default experiment({
   title:
     "a bulk that grows below the husk takes every content line with no sink placed, and screens the husk's pull to a Yukawa of about one dock, fail on B3 and B4: with 2 layers of 8 times the docks and a floor, Gauss is exact on husk and bulk, the depth summed from the ground is path independent and no register wraps, but the force of a content-4 source falls to 0.46, 0.24, 0.12, 0.054, 0.019 of E-GRV-0090's 1/r at r = 1 .. 5 (Yukawa length 1.03 against the geometry's 0.92), where a shrinking bulk keeps a 1/r pull at 0.6 .. 0.9 of the husk's; a dense lump's radius follows its volume (1.00, 1.73, 3.00 for 100, 400, 1600 units) not its area, and the M = 400 lump still demands a step of 2.30 and slips 79,283 times, energy 0 to 374",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

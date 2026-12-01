@@ -88,7 +88,7 @@ export default experiment({
   title:
     'triality kills the degree-4 anisotropy, so the F4 coin symmetry is continuous to order 6',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

@@ -132,7 +132,7 @@ export default experiment({
   title:
     "the massless branch of the quantum light: the plaquette ladder's rule on a strip of husk squares closed around its width has a one-quantum band on the classical E~ light's massless symbol, omega(0) = 0 and slope sqrt(kappa), with no photon at k = 0 (the uniform shift is no state on a closed surface), and the husk's own axis photon solves lambda^2 - 12 lambda + 8u = 0, so its light speed is sqrt(2 kappa / 3)",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

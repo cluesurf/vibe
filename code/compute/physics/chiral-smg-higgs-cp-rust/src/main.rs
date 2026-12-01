@@ -522,7 +522,10 @@ struct OverlapPart1Result {
     max_g5_herm_err: f64,
     min_xdx_kernel_gap: f64,
     zero_mode_norm_k0: f64,
-    doubler_count: usize,
+    torsion_doubler_count: usize,
+    m2_doubler_count: usize,
+    m3_doubler_count: usize,
+    total_doubler_count: usize,
     min_doubler_eig: f64,
     max_doubler_eig: f64,
     d4_k2_slope_axis: f64,
@@ -609,30 +612,104 @@ fn run_part1_overlap(smoke: bool) -> OverlapPart1Result {
     let (d_ov_0, _, _) = overlap_operator_from_pw(p0, w0, m0, &gammas);
     let zero_mode_norm_k0 = d_ov_0.max_abs();
 
-    // Enumerate all 15 distinct non-zero doubler points in the D_4^* Brillouin zone:
-    // 4 single-pi + 3 double-pi + 8 half-pi corners (modulo 2pi Z^4 + (pi,pi,pi,pi))
+    // Exact equivalence test modulo the reciprocal lattice 2 pi D_4^*:
+    // G in 2 pi D_4^* iff G / pi in Z^4 with all four integer coordinates sharing the same parity
+    // (i.e. 2 pi Z^4 union ((pi, pi, pi, pi) + 2 pi Z^4)).
+    let same_mod_d4_dual = |a: [f64; 4], b: [f64; 4]| -> bool {
+        let mut parities = [0i64; 4];
+        for mu in 0..4 {
+            let q = (a[mu] - b[mu]) / PI;
+            let r = q.round();
+            if (q - r).abs() > 1e-9 {
+                return false;
+            }
+            parities[mu] = (r as i64).rem_euclid(2);
+        }
+        parities[0] == parities[1] && parities[1] == parities[2] && parities[2] == parities[3]
+    };
+
+    let push_unique = |list: &mut Vec<[f64; 4]>, cand: [f64; 4]| {
+        if same_mod_d4_dual(cand, [0.0; 4]) {
+            return;
+        }
+        if !list.iter().any(|&ex| same_mod_d4_dual(ex, cand)) {
+            list.push(cand);
+        }
+    };
+
+    // Enumerate ALL 71 distinct nonzero naive D_4 Dirac zeros solving
+    // p_mu(k) = (1/3) sin(k_mu) sum_{nu != mu} cos(k_nu) = 0 in R^4 / (2 pi D_4^*):
+    //   - 15 two-torsion points: 4 single-pi (m=0), 3 double-pi (m=0), 8 half-pi (m=4)
+    //   - 24 non-torsion m=2 points: permutations of (0, pi, +/-pi/2, +/-pi/2) mod (pi,pi,pi,pi) (w = 7/3)
+    //   - 32 non-torsion m=3 points: permutations of (pi, +/-pi/3, +/-pi/3, +/-pi/3) mod (pi,pi,pi,pi) (w = 9/4)
+    let mut torsion_doublers: Vec<[f64; 4]> = Vec::new();
+    for mask in 0..16usize {
+        let mut k = [0.0; 4];
+        for mu in 0..4 {
+            if ((mask >> mu) & 1) != 0 {
+                k[mu] = PI;
+            }
+        }
+        push_unique(&mut torsion_doublers, k);
+    }
+    for mask in 0..16usize {
+        let mut k = [0.0; 4];
+        for mu in 0..4 {
+            k[mu] = if ((mask >> mu) & 1) != 0 { -0.5 * PI } else { 0.5 * PI };
+        }
+        push_unique(&mut torsion_doublers, k);
+    }
+    assert_eq!(torsion_doublers.len(), 15);
+
+    let mut m2_doublers: Vec<[f64; 4]> = Vec::new();
+    for mu0 in 0..4 {
+        for mupi in 0..4 {
+            if mupi == mu0 {
+                continue;
+            }
+            let others: Vec<usize> = (0..4).filter(|&x| x != mu0 && x != mupi).collect();
+            for s0 in [-1.0_f64, 1.0_f64] {
+                for s1 in [-1.0_f64, 1.0_f64] {
+                    let mut k = [0.0; 4];
+                    k[mu0] = 0.0;
+                    k[mupi] = PI;
+                    k[others[0]] = 0.5 * PI * s0;
+                    k[others[1]] = 0.5 * PI * s1;
+                    push_unique(&mut m2_doublers, k);
+                }
+            }
+        }
+    }
+    assert_eq!(m2_doublers.len(), 24);
+
+    let mut m3_doublers: Vec<[f64; 4]> = Vec::new();
+    for mupi in 0..4 {
+        let others: Vec<usize> = (0..4).filter(|&x| x != mupi).collect();
+        for s0 in [-1.0_f64, 1.0_f64] {
+            for s1 in [-1.0_f64, 1.0_f64] {
+                for s2 in [-1.0_f64, 1.0_f64] {
+                    let mut k = [0.0; 4];
+                    k[mupi] = PI;
+                    k[others[0]] = (PI / 3.0) * s0;
+                    k[others[1]] = (PI / 3.0) * s1;
+                    k[others[2]] = (PI / 3.0) * s2;
+                    push_unique(&mut m3_doublers, k);
+                }
+            }
+        }
+    }
+    assert_eq!(m3_doublers.len(), 32);
+
+    // Merge all 3 families and assert pairwise distinctness mod 2 pi D_4^* (15 + 24 + 32 = 71)
     let mut doublers: Vec<[f64; 4]> = Vec::new();
-    // 4 single-pi points
-    for mu in 0..4 {
-        let mut k = [0.0; 4];
-        k[mu] = PI;
-        doublers.push(k);
+    for &k in torsion_doublers
+        .iter()
+        .chain(m2_doublers.iter())
+        .chain(m3_doublers.iter())
+    {
+        push_unique(&mut doublers, k);
     }
-    // 3 double-pi pairs with mu = 0 fixed (mod (pi,pi,pi,pi))
-    for nu in 1..4 {
-        let mut k = [0.0; 4];
-        k[0] = PI;
-        k[nu] = PI;
-        doublers.push(k);
-    }
-    // 8 half-pi points with k_0 = +pi/2 (mod (pi,pi,pi,pi) identifies k and -k)
-    for mask in 0..8usize {
-        let s1 = if (mask & 1) != 0 { -1.0 } else { 1.0 };
-        let s2 = if (mask & 2) != 0 { -1.0 } else { 1.0 };
-        let s3 = if (mask & 4) != 0 { -1.0 } else { 1.0 };
-        doublers.push([0.5 * PI, 0.5 * PI * s1, 0.5 * PI * s2, 0.5 * PI * s3]);
-    }
-    assert_eq!(doublers.len(), 15);
+    assert_eq!(doublers.len(), 71);
 
     let mut min_doubler_eig = f64::INFINITY;
     let mut max_doubler_eig = 0.0_f64;
@@ -640,6 +717,7 @@ fn run_part1_overlap(smoke: bool) -> OverlapPart1Result {
         let (pd, wd) = d4_wilson_components(kd, &roots);
         let p_norm = (pd[0] * pd[0] + pd[1] * pd[1] + pd[2] * pd[2] + pd[3] * pd[3]).sqrt();
         assert!(p_norm < 1e-14, "Expected naive Dirac zero at doubler {:?}", kd);
+        assert!(wd > m0 + 0.5, "Expected Wilson lifting w > m0 at doubler {:?}, got w={}", kd, wd);
         let (d_ov, _, om2) = overlap_operator_from_pw(pd, wd, m0, &gammas);
         let eig = om2.sqrt();
         // Also check direct Hermitian spectrum of D_ov^\dag D_ov
@@ -720,7 +798,10 @@ fn run_part1_overlap(smoke: bool) -> OverlapPart1Result {
         max_g5_herm_err,
         min_xdx_kernel_gap: min_xdx,
         zero_mode_norm_k0,
-        doubler_count: doublers.len(),
+        torsion_doubler_count: torsion_doublers.len(),
+        m2_doubler_count: m2_doublers.len(),
+        m3_doubler_count: m3_doublers.len(),
+        total_doubler_count: doublers.len(),
         min_doubler_eig,
         max_doubler_eig,
         d4_k2_slope_axis,
@@ -1323,15 +1404,18 @@ struct SmgSweepRow {
     e0: f64,
     gap_smg: f64,
     gap_1p: f64,
-    gs_degeneracy: usize,
+    gs_degeneracy_probed: usize,
+    gs_degeneracy_is_all_sector_exact: bool,
+    free_limit_exact_degeneracy: Option<usize>,
     max_onsite_bilinear_cond: f64,
     max_pairing_cond: f64,
     mean_nn_hopping_abs: f64,
     re_g_loc_zero: f64,
     im_g_loc_zero: f64,
-    abs_g_probe_1e3: f64,
-    re_g_k_pi2_zero: f64,
-    abs_g_k_pi2_probe_1e3: f64,
+    abs_g_loc_probe_1e3: f64,
+    zero_mode_label: Option<&'static str>,
+    re_g_zero_mode: Option<f64>,
+    abs_g_zero_mode_probe_1e3: Option<f64>,
     spectral_sum_rule: f64,
 }
 
@@ -1366,6 +1450,7 @@ fn run_smg_lattice_full_sectors(
     let p_sec = &sectors[&(1, 1, 1)];
     let h_sec = &sectors[&(-1, -1, -1)];
     let total_dim = 1usize << (4 * l_sites);
+    let inv_sqrt2 = 1.0 / 2.0_f64.sqrt();
     let mut rows = Vec::new();
 
     for &v_over_t in v_ratios {
@@ -1375,20 +1460,33 @@ fn run_smg_lattice_full_sectors(
         let gs_psi = gs_vec_opt.unwrap();
         let e0_gs = gs_evals[0];
 
+        // When the (0,0,0) sector exceeds the dense-Jacobi cutoff (e.g. L = 3, dim = 164),
+        // run Wielandt-deflated Lanczos so exact intra-sector degeneracy (2 states in (0,0,0)
+        // at V = 0 on L = 3 -> total 16) and intra-sector uniqueness (V > 0) are verified!
+        let gs_sec_lowest: Vec<f64> = if gs_sec.states.len() <= 32 {
+            gs_evals.iter().copied().take(4).collect()
+        } else {
+            let e1_defl = solve_sector_second_eigenvalue_4f(
+                gs_sec, l_sites, &bonds, t_hop, v_smg, &gs_psi,
+            );
+            let e1_best = e1_defl.min(gs_evals[1]);
+            vec![e0_gs, e1_best]
+        };
+
         // Global exact spectrum check across ALL conserved sectors!
         let mut global_lowest: Vec<f64> = Vec::new();
         let mut e0_1p = f64::INFINITY;
         for (&key, sec) in &sectors {
-            let (ev, _) = if key == (0, 0, 0) {
-                (gs_evals.clone(), None)
+            if key == (0, 0, 0) {
+                global_lowest.extend_from_slice(&gs_sec_lowest);
             } else {
-                solve_sector_lowest_4f(sec, l_sites, &bonds, t_hop, v_smg, false)
-            };
-            if key == (1, 1, 1) {
-                e0_1p = ev[0];
-            }
-            for &e in ev.iter().take(4) {
-                global_lowest.push(e);
+                let (ev, _) = solve_sector_lowest_4f(sec, l_sites, &bonds, t_hop, v_smg, false);
+                if key == (1, 1, 1) {
+                    e0_1p = ev[0];
+                }
+                for &e in ev.iter().take(4) {
+                    global_lowest.push(e);
+                }
             }
         }
         global_lowest.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -1415,6 +1513,39 @@ fn run_smg_lattice_full_sectors(
             &[(0, 1.0)],
             0,
         );
+        // L = 3 open chain has exact zero-energy standing-wave mode (c_0 - c_2)/sqrt(2);
+        // L = 2 open bond has eigenvalues +/-t (no zero-energy single-particle mode -> None).
+        let (zero_mode_label, re_g_zero_mode, abs_g_zero_mode_probe_1e3) = if l_sites == 3 && !periodic {
+            let (re_gz, _im_gz, abs_gzp, _srz) = lehmann_green_4f(
+                gs_sec,
+                &gs_psi,
+                e0_gs,
+                p_sec,
+                h_sec,
+                l_sites,
+                &bonds,
+                t_hop,
+                v_smg,
+                &[(0, inv_sqrt2), (2, -inv_sqrt2)],
+                0,
+            );
+            (
+                Some("open_chain_standing_wave_(c0-c2)/sqrt2"),
+                Some(re_gz),
+                Some(abs_gzp),
+            )
+        } else {
+            (None, None, None)
+        };
+        let free_limit_exact_degeneracy = if v_over_t == 0.0 {
+            match (l_sites, periodic) {
+                (2, false) => Some(1),  // +/-t: 0 zero modes -> 2^0 = 1
+                (3, false) => Some(16), // {-sqrt(2)t, 0, +sqrt(2)t}: 4 zero modes -> 2^4 = 16
+                _ => None,
+            }
+        } else {
+            None
+        };
         rows.push(SmgSweepRow {
             l_sites,
             boundary,
@@ -1425,15 +1556,18 @@ fn run_smg_lattice_full_sectors(
             e0,
             gap_smg,
             gap_1p,
-            gs_degeneracy: deg,
+            gs_degeneracy_probed: deg,
+            gs_degeneracy_is_all_sector_exact: true,
+            free_limit_exact_degeneracy,
             max_onsite_bilinear_cond: max_ph,
             max_pairing_cond: max_pair,
             mean_nn_hopping_abs: mean_hop,
             re_g_loc_zero: re_g0,
             im_g_loc_zero: im_g0,
-            abs_g_probe_1e3: abs_gp,
-            re_g_k_pi2_zero: re_g0,
-            abs_g_k_pi2_probe_1e3: abs_gp,
+            abs_g_loc_probe_1e3: abs_gp,
+            zero_mode_label,
+            re_g_zero_mode,
+            abs_g_zero_mode_probe_1e3,
             spectral_sum_rule: sum_rule,
         });
     }
@@ -1555,6 +1689,11 @@ fn run_smg_l4_ring(v_ratios: &[f64]) -> Vec<SmgSweepRow> {
             0,
         );
 
+        // For L = 4 periodic ring at V = 0, single-particle energies per flavor are {-2t, 0, 0, +2t}
+        // (8 zero modes across 4 flavors -> exact analytical degeneracy 2^8 = 256). The 4 probed
+        // low-energy sectors plus Wielandt intra-sector deflation provide a strict lower bound (>= 5)
+        // at V = 0 and verify unique non-degenerate ground state (1) for V > 0 across probed channels.
+        let free_limit_exact_degeneracy = if v_over_t == 0.0 { Some(256) } else { None };
         rows.push(SmgSweepRow {
             l_sites,
             boundary: "periodic_ring",
@@ -1565,15 +1704,18 @@ fn run_smg_l4_ring(v_ratios: &[f64]) -> Vec<SmgSweepRow> {
             e0,
             gap_smg,
             gap_1p,
-            gs_degeneracy: deg,
+            gs_degeneracy_probed: deg,
+            gs_degeneracy_is_all_sector_exact: false,
+            free_limit_exact_degeneracy,
             max_onsite_bilinear_cond: max_ph,
             max_pairing_cond: max_pair,
             mean_nn_hopping_abs: mean_hop,
             re_g_loc_zero: re_g0,
             im_g_loc_zero: im_g0,
-            abs_g_probe_1e3: abs_gp,
-            re_g_k_pi2_zero: re_gk,
-            abs_g_k_pi2_probe_1e3: abs_gkp,
+            abs_g_loc_probe_1e3: abs_gp,
+            zero_mode_label: Some("ring_k_pi2_(c0-c2)/sqrt2"),
+            re_g_zero_mode: Some(re_gk),
+            abs_g_zero_mode_probe_1e3: Some(abs_gkp),
             spectral_sum_rule: sum_rule,
         });
     }
@@ -1757,7 +1899,9 @@ fn run_sm_rge(
         let t_next = t + dt;
         let prev_lam = c.lam;
         let prev_t = t;
-        // Apply threshold cleanly at exact M_S
+        // Apply the conservative tree-level scalar-portal threshold jump Delta lambda at exact M_S
+        // (omitting the additional stabilizing positive 1-loop +lambda_{HS}^2 / (32 pi^2) beta
+        // contribution above M_S, so portal_min_delta_lam is a conservative upper bound).
         if let Some((ms_gev, d_lam)) = threshold {
             let t_ms = ms_gev.ln();
             if !applied_thresh && t_next >= t_ms {
@@ -1962,9 +2106,9 @@ struct DineDraperRow {
     lambda_portal: f64,
     delta_theta_1loop_yb03: f64,
     delta_theta_1loop_yb10: f64,
-    delta_theta_2loop_yb03: f64,
+    delta_theta_2loop_portal_assisted_yb03: f64,
     clears_nedm_1loop_yb03: bool,
-    clears_nedm_2loop_yb03: bool,
+    clears_nedm_2loop_portal_assisted_yb03: bool,
 }
 
 struct AxionQualityRow {
@@ -2097,7 +2241,10 @@ fn run_part4_strong_cp() -> StrongCpPart4Result {
         });
     }
 
-    // Dine-Draper radiative Delta theta_bar(lambda_portal) sweep across [10^-9, 10^-1]
+    // Dine-Draper radiative Delta theta_bar(lambda_portal) sweep across [10^-9, 10^-1].
+    // Note: delta_theta_2loop_portal_assisted_yb03 is the portal-assisted 2-loop estimate
+    // (~ (y_B^2 y_t^2 / (16 pi^2)^2) * lambda_portal, vanishing as lambda_portal -> 0),
+    // distinct from Dine-Draper's portal-independent 2-loop (~ y_B^4 / (16 pi^2)^2) contribution.
     let nedm_bound = 1e-10_f64;
     let loop1 = 1.0 / (16.0 * PI * PI);
     let yt_ref = 0.93558_f64;
@@ -2106,26 +2253,28 @@ fn run_part4_strong_cp() -> StrongCpPart4Result {
         let lp = 10.0_f64.powi(exp_k);
         let dt_1l_03 = loop1 * (0.3 * 0.3) * lp;
         let dt_1l_10 = loop1 * 1.0 * lp;
-        let dt_2l_03 = loop1 * loop1 * (0.3 * 0.3) * (yt_ref * yt_ref) * lp;
+        let dt_2l_pa_03 = loop1 * loop1 * (0.3 * 0.3) * (yt_ref * yt_ref) * lp;
         dine_draper_rows.push(DineDraperRow {
             lambda_portal: lp,
             delta_theta_1loop_yb03: dt_1l_03,
             delta_theta_1loop_yb10: dt_1l_10,
-            delta_theta_2loop_yb03: dt_2l_03,
+            delta_theta_2loop_portal_assisted_yb03: dt_2l_pa_03,
             clears_nedm_1loop_yb03: dt_1l_03 < nedm_bound,
-            clears_nedm_2loop_yb03: dt_2l_03 < nedm_bound,
+            clears_nedm_2loop_portal_assisted_yb03: dt_2l_pa_03 < nedm_bound,
         });
     }
     let dine_draper_1loop_ceiling_yb03 = nedm_bound / (loop1 * 0.09);
 
-    // Discrete Z_n axion quality table across n in {5, 8, 10, 12, 14, 18} and f_a in {1e9, 1e11, 1e12} GeV
+    // Discrete Z_n axion quality table across n in {5, 8, 10, 12, 14, 18} and f_a in {1e9, 1e11, 1e12} GeV.
+    // For a dimension-n PQ-violating operator Phi^n / M^(n-4),
+    //   Delta theta_bar(n) = (f_a^n / M^(n-4)) / Lambda_QCD^4 = (f_a / M)^n * (M / Lambda_QCD)^4.
     let m_pl_full = 1.22089e19_f64;
     let m_p_red = 2.435e18_f64;
     let l_qcd = 0.0755_f64;
     let mut axion_quality_rows = Vec::new();
     for &n_ord in &[5usize, 8, 10, 12, 14, 18] {
         for &fa in &[1e9_f64, 1e11, 1e12] {
-            let p_exp = (n_ord - 4) as i32;
+            let p_exp = n_ord as i32;
             let dt_full = (fa / m_pl_full).powi(p_exp) * (m_pl_full / l_qcd).powi(4);
             let dt_red = (fa / m_p_red).powi(p_exp) * (m_p_red / l_qcd).powi(4);
             axion_quality_rows.push(AxionQualityRow {
@@ -2180,11 +2329,25 @@ fn fmt_opt_f(x: Option<f64>) -> String {
     }
 }
 
+fn fmt_opt_u(x: Option<usize>) -> String {
+    match x {
+        Some(v) => v.to_string(),
+        None => "null".to_string(),
+    }
+}
+
+fn fmt_opt_str(x: Option<&str>) -> String {
+    match x {
+        Some(s) => format!("\"{}\"", s),
+        None => "null".to_string(),
+    }
+}
+
 fn push_smg_rows(json: &mut String, rows: &[SmgSweepRow], indent: &str) {
     for (i, r) in rows.iter().enumerate() {
         let comma = if i + 1 < rows.len() { "," } else { "" };
         json.push_str(&format!(
-            "{indent}{{\"l_sites\": {}, \"boundary\": \"{}\", \"hilbert_dim\": {}, \"gs_sector_dim\": {}, \"t_hop\": {}, \"v_over_t\": {}, \"e0\": {}, \"gap_smg\": {}, \"gap_1p\": {}, \"gs_degeneracy\": {}, \"max_onsite_bilinear_cond\": {}, \"max_pairing_cond\": {}, \"mean_nn_hopping_abs\": {}, \"re_g_loc_zero\": {}, \"im_g_loc_zero\": {}, \"abs_g_probe_1e3\": {}, \"re_g_k_pi2_zero\": {}, \"abs_g_k_pi2_probe_1e3\": {}, \"spectral_sum_rule\": {}}}{comma}\n",
+            "{indent}{{\"l_sites\": {}, \"boundary\": \"{}\", \"hilbert_dim\": {}, \"gs_sector_dim\": {}, \"t_hop\": {}, \"v_over_t\": {}, \"e0\": {}, \"gap_smg\": {}, \"gap_1p\": {}, \"gs_degeneracy_probed\": {}, \"gs_degeneracy_is_all_sector_exact\": {}, \"free_limit_exact_degeneracy\": {}, \"max_onsite_bilinear_cond\": {}, \"max_pairing_cond\": {}, \"mean_nn_hopping_abs\": {}, \"re_g_loc_zero\": {}, \"im_g_loc_zero\": {}, \"abs_g_loc_probe_1e3\": {}, \"zero_mode_label\": {}, \"re_g_zero_mode\": {}, \"abs_g_zero_mode_probe_1e3\": {}, \"spectral_sum_rule\": {}}}{comma}\n",
             r.l_sites,
             r.boundary,
             r.hilbert_dim,
@@ -2194,15 +2357,18 @@ fn push_smg_rows(json: &mut String, rows: &[SmgSweepRow], indent: &str) {
             fmt_f(r.e0),
             fmt_f(r.gap_smg),
             fmt_f(r.gap_1p),
-            r.gs_degeneracy,
+            r.gs_degeneracy_probed,
+            r.gs_degeneracy_is_all_sector_exact,
+            fmt_opt_u(r.free_limit_exact_degeneracy),
             fmt_f(r.max_onsite_bilinear_cond),
             fmt_f(r.max_pairing_cond),
             fmt_f(r.mean_nn_hopping_abs),
             fmt_f(r.re_g_loc_zero),
             fmt_f(r.im_g_loc_zero),
-            fmt_f(r.abs_g_probe_1e3),
-            fmt_f(r.re_g_k_pi2_zero),
-            fmt_f(r.abs_g_k_pi2_probe_1e3),
+            fmt_f(r.abs_g_loc_probe_1e3),
+            fmt_opt_str(r.zero_mode_label),
+            fmt_opt_f(r.re_g_zero_mode),
+            fmt_opt_f(r.abs_g_zero_mode_probe_1e3),
             fmt_f(r.spectral_sum_rule)
         ));
     }
@@ -2266,7 +2432,16 @@ fn main() {
         "    \"zero_mode_norm_k0\": {},\n",
         fmt_f(p1.zero_mode_norm_k0)
     ));
-    json.push_str(&format!("    \"doubler_count\": {},\n", p1.doubler_count));
+    json.push_str(&format!(
+        "    \"torsion_doubler_count\": {},\n",
+        p1.torsion_doubler_count
+    ));
+    json.push_str(&format!("    \"m2_doubler_count\": {},\n", p1.m2_doubler_count));
+    json.push_str(&format!("    \"m3_doubler_count\": {},\n", p1.m3_doubler_count));
+    json.push_str(&format!(
+        "    \"total_doubler_count\": {},\n",
+        p1.total_doubler_count
+    ));
     json.push_str(&format!("    \"min_doubler_eig\": {},\n", fmt_f(p1.min_doubler_eig)));
     json.push_str(&format!("    \"max_doubler_eig\": {},\n", fmt_f(p1.max_doubler_eig)));
     json.push_str(&format!(
@@ -2492,13 +2667,13 @@ fn main() {
             ""
         };
         json.push_str(&format!(
-            "      {{\"lambda_portal\": {}, \"delta_theta_1loop_yb03\": {}, \"delta_theta_1loop_yb10\": {}, \"delta_theta_2loop_yb03\": {}, \"clears_nedm_1loop_yb03\": {}, \"clears_nedm_2loop_yb03\": {}}}{comma}\n",
+            "      {{\"lambda_portal\": {}, \"delta_theta_1loop_yb03\": {}, \"delta_theta_1loop_yb10\": {}, \"delta_theta_2loop_portal_assisted_yb03\": {}, \"clears_nedm_1loop_yb03\": {}, \"clears_nedm_2loop_portal_assisted_yb03\": {}}}{comma}\n",
             fmt_f(r.lambda_portal),
             fmt_f(r.delta_theta_1loop_yb03),
             fmt_f(r.delta_theta_1loop_yb10),
-            fmt_f(r.delta_theta_2loop_yb03),
+            fmt_f(r.delta_theta_2loop_portal_assisted_yb03),
             r.clears_nedm_1loop_yb03,
-            r.clears_nedm_2loop_yb03
+            r.clears_nedm_2loop_portal_assisted_yb03
         ));
     }
     json.push_str("    ],\n");
@@ -2554,13 +2729,14 @@ fn main() {
         .find(|r| (r.v_over_t - 4.0).abs() < 1e-9)
         .unwrap();
     println!(
-        "chiral-smg-higgs-cp-rust DONE ({}) in {:.1} ms | D4 GW err={:.2e}, D4/Z4 face aniso={:.2e}, L4(V/t=4) gap={:.4} |ReG(0)|={:.2e}, Lambda_I=10^{:.2} GeV S_B={:.1}, NB J={:.3e} |ImDet|={:.2e}",
+        "chiral-smg-higgs-cp-rust DONE ({}) in {:.1} ms | D4 GW err={:.2e}, 71 doublers (15+24+32) lifted to {:.2}, D4/Z4 face aniso={:.2e}, L4(V/t=4) gap={:.4} |ReG(0)|={:.2e}, Lambda_I=10^{:.2} GeV S_B={:.1}, NB J={:.3e} |ImDet|={:.2e}",
         mode,
         wall_ms,
         p1.max_gw_err,
+        p1.min_doubler_eig,
         p1.d4_vs_z4_face_anisotropy_ratio_eps001,
         l4_v4.gap_smg,
-        l4_v4.re_g_k_pi2_zero.abs(),
+        l4_v4.re_g_zero_mode.unwrap().abs(),
         p3.instability_log10_gev,
         p3.bounce_action_sb,
         p4.jarlskog_j,
@@ -2580,7 +2756,10 @@ mod tests {
         assert!(p1.max_g5_herm_err < 1e-14);
         assert!(p1.min_xdx_kernel_gap > 0.25);
         assert!(p1.zero_mode_norm_k0 < 1e-15);
-        assert_eq!(p1.doubler_count, 15);
+        assert_eq!(p1.torsion_doubler_count, 15);
+        assert_eq!(p1.m2_doubler_count, 24);
+        assert_eq!(p1.m3_doubler_count, 32);
+        assert_eq!(p1.total_doubler_count, 71);
         assert!(p1.min_doubler_eig > 1.99);
         assert!(p1.d4_k2_isotropy_err < 1e-12);
         assert!(p1.d4_body_diag_aniso_eps001 < 1e-14);
@@ -2594,27 +2773,66 @@ mod tests {
     #[test]
     fn test_multisite_smg_gap_and_luttinger_zero() {
         let p2 = run_part2_smg(true);
+        // L = 2 open bond has no zero-energy single-particle mode
+        let l2_v4 = p2
+            .l2_rows
+            .iter()
+            .find(|r| (r.v_over_t - 4.0).abs() < 1e-9)
+            .expect("missing L=2 V=4");
+        assert!(l2_v4.gs_degeneracy_is_all_sector_exact);
+        assert_eq!(l2_v4.gs_degeneracy_probed, 1);
+        assert!(l2_v4.re_g_zero_mode.is_none());
+        assert!(l2_v4.abs_g_zero_mode_probe_1e3.is_none());
+
+        // L = 3 open chain: exact 16-fold degeneracy at V = 0, unique gapped + standing-wave zero at V = 4
+        let l3_v0 = p2
+            .l3_rows
+            .iter()
+            .find(|r| r.v_over_t == 0.0)
+            .expect("missing L=3 V=0");
+        assert!(l3_v0.gs_degeneracy_is_all_sector_exact);
+        assert_eq!(l3_v0.gs_degeneracy_probed, 16);
+        assert_eq!(l3_v0.free_limit_exact_degeneracy, Some(16));
+        assert!(l3_v0.gap_smg < 1e-10);
+        assert!(l3_v0.abs_g_zero_mode_probe_1e3.unwrap() > 100.0);
+
+        let l3_v4 = p2
+            .l3_rows
+            .iter()
+            .find(|r| (r.v_over_t - 4.0).abs() < 1e-9)
+            .expect("missing L=3 V=4");
+        assert_eq!(l3_v4.gs_degeneracy_probed, 1);
+        assert!(l3_v4.gap_smg > 2.0);
+        assert!(l3_v4.re_g_zero_mode.unwrap().abs() < 1e-13);
+        assert!(l3_v4.abs_g_zero_mode_probe_1e3.unwrap() < 1e-3);
+
+        // L = 4 periodic ring: exact 256 free-ring degeneracy (probed lower bound >= 5), unique gapped at V = 4
         let l4_v0 = p2
             .l4_rows
             .iter()
             .find(|r| r.v_over_t == 0.0)
             .expect("missing V=0");
         assert!(l4_v0.gap_smg < 1e-10, "L=4 V=0 must be gapless");
-        assert!(l4_v0.gs_degeneracy >= 2, "L=4 V=0 must detect exact degeneracy");
-        assert!(l4_v0.abs_g_k_pi2_probe_1e3 > 100.0, "L=4 V=0 must have k=pi/2 pole");
+        assert!(!l4_v0.gs_degeneracy_is_all_sector_exact);
+        assert!(l4_v0.gs_degeneracy_probed >= 5, "L=4 V=0 must detect probed degeneracy >= 5");
+        assert_eq!(l4_v0.free_limit_exact_degeneracy, Some(256));
+        assert!(
+            l4_v0.abs_g_zero_mode_probe_1e3.unwrap() > 100.0,
+            "L=4 V=0 must have k=pi/2 pole"
+        );
 
         let l4_v4 = p2
             .l4_rows
             .iter()
             .find(|r| (r.v_over_t - 4.0).abs() < 1e-9)
             .expect("missing V=4");
-        assert_eq!(l4_v4.gs_degeneracy, 1);
+        assert_eq!(l4_v4.gs_degeneracy_probed, 1);
         assert!(l4_v4.gap_smg > 1.0);
         assert!(l4_v4.max_onsite_bilinear_cond < 1e-13);
         assert!(l4_v4.max_pairing_cond < 1e-14);
         assert!(l4_v4.mean_nn_hopping_abs > 0.05);
         assert!(l4_v4.re_g_loc_zero.abs() < 1e-13);
-        assert!(l4_v4.re_g_k_pi2_zero.abs() < 1e-13);
+        assert!(l4_v4.re_g_zero_mode.unwrap().abs() < 1e-13);
         assert!((l4_v4.spectral_sum_rule - 1.0).abs() < 1e-12);
 
         for neg in &p2.neg_control_3flavor {
@@ -2646,13 +2864,28 @@ mod tests {
         assert!(p4.v_ub > 0.0015 && p4.v_ub < 0.008);
         assert!(p4.jarlskog_j > 1e-5 && p4.jarlskog_j < 8e-5);
         for row in &p4.axion_quality_rows {
+            // For every irrelevant operator (n >= 5), larger M_Pl strictly suppresses Delta theta_bar
+            assert!(
+                row.delta_theta_full_mpl < row.delta_theta_reduced_mp,
+                "Expected full M_Pl < reduced M_P at n={}, fa={}",
+                row.z_order_n,
+                row.fa_gev
+            );
+            if row.z_order_n == 12 && (row.fa_gev - 1e11).abs() < 1.0 {
+                assert!(row.clears_nedm_full_mpl && row.delta_theta_full_mpl < 1e-16);
+                assert!(row.clears_nedm_reduced_mp && row.delta_theta_reduced_mp < 1e-10);
+            }
             if row.z_order_n == 18 {
                 assert!(row.clears_nedm_full_mpl);
                 assert!(row.clears_nedm_reduced_mp);
+                if (row.fa_gev - 1e11).abs() < 1.0 {
+                    assert!(row.delta_theta_full_mpl < 1e-64);
+                    assert!(row.delta_theta_reduced_mp < 1e-54);
+                }
             }
             if row.z_order_n == 5 {
-                assert!(!row.clears_nedm_full_mpl);
-                assert!(!row.clears_nedm_reduced_mp);
+                assert!(!row.clears_nedm_full_mpl && row.delta_theta_full_mpl > 1e30);
+                assert!(!row.clears_nedm_reduced_mp && row.delta_theta_reduced_mp > 1e30);
             }
         }
     }

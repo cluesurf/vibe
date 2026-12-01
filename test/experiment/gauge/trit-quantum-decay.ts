@@ -233,7 +233,7 @@ export default experiment({
   title:
     '2p -> 1s on trits, semiclassically: the STAND-IN quantum atom radiates into the five-level trit light at a rate read before the torus returns its light, by the semiclassical law dP/dt = -Gamma P (1 - P), so a pure 2p never starts to decay',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

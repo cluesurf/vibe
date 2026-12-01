@@ -471,7 +471,7 @@ export default experiment({
   title:
     "the lightest bound charge-one state under the flux string, a STAND-IN on locked tokens: three loves held by the string whose store is on the flux and whose cost is the light's drift; the line sector is closed off, so N = 3 and the 2 pi sign is -1 on every state, the lightest level is the natural spin one half at every depth tried, it travels, and (4, 1) is not held as one (three loves and a neutral pair part at no string cost)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

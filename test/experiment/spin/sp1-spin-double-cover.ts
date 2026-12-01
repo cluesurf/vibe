@@ -117,7 +117,7 @@ export default experiment({
   title:
     'the 24 directions of {3,4,3,4} are the binary tetrahedral group, the spin-1/2 double cover',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

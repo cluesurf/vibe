@@ -184,7 +184,7 @@ export default experiment({
   title:
     "the exact largest CHSH of a pure two-qutrit knot is 2 sqrt((p1 + p2)^2 + 4 p1 p2) + 2 p3 in its Schmidt weights, proven by the Jordan split of each side into a plane and a line, and equal to a sound see-saw on all 1,222 knots of the Bell histories; E-QTM-0112's excess over it was the see-saw's sign of a degenerate complex operator, not physics",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

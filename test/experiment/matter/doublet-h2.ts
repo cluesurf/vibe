@@ -92,7 +92,7 @@ export default experiment({
   title:
     'H2 with stand-in electrons that carry the doublet label, at a0 = 8: the exchange sector read from the exclusion rule of E-MTR-0018 (no antisymmetrizer), the singlet bond and the repulsive triplet against Kolos and Wolniewicz',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

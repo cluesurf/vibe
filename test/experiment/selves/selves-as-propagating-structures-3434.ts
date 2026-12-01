@@ -277,7 +277,7 @@ export default experiment({
   title:
     'identity-through-turnover scores a glider as a self and the perception-rule seed as churn',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

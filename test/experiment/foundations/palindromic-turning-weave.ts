@@ -187,7 +187,7 @@ export default experiment({
   title:
     'the palindromic turning weave is a searched CPT-exact candidate for gauge universality: the cyclic two-clock schedule connects all twelve species but has no CPT partner anywhere in the 384-element torus group at any phase (the control), while making the schedule a palindrome and sweeping the mirror phases and swap order yields a design (order zero-two-three-one-four-five, element one-forty-eight, period twenty-four) whose CPT is exact under pure charge conjugation with time reversal at the mirror phase and identity spatial parity, whose swap edges cover and connect all twelve lines with twenty-one of twenty-four directions measurably interacting, and under which echo, charge conservation, separated superposition and the exact vacuum periodicity all carry',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

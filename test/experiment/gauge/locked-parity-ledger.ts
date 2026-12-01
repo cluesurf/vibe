@@ -599,7 +599,7 @@ export default experiment({
   title:
     "the doublet-locked knit is not chiral, pass: it keeps P under all 48 husk parities (24 bulk reflections and 24 bulk rotations, the two lifts the husk cannot tell apart) with any role-point lift, and C, T, CP and CPT, every branch and amplitude exact over 48 beats on 17 of 17 starts; the lock's label along the motion is +1 on every slot for a love and a fear (a polar label), and read as an axial spin it has the V-A shape (love +1, fear -1 under C, +1 under C'), but the knit holds no spin apart from its slot, so that reading is a relabeling: the only P that fails is the antilinear one (47 of 48 beats off), which differs from the kept P by the conjugation T already carries; the linear T fails (46 of 48), a planted chiral twist fails P on 48 of 48 beats with its mirror exactly the left twist, and a fixed quarter turn keeps both inversions and fails the x1 mirror",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

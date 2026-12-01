@@ -168,7 +168,7 @@ export default experiment({
   title:
     "the fear weave's color mode on the hop-free color turn weave, fail at the default integer link start (E-MTH-0027), and pass on 10 of 17 starts of E-MTH-0028's family: the knit matches the color turn weave at every slot, every token keeps its sign for life, the knots stay pure and under a third fear, reverse exactly, keep love minus fear, interfere 1/3, 1/3, 1 against 1/3 dephased and violate CHSH at 2.55 against 2, and stored as their departure from calm times omega^q they read back unchanged at every beat; 6 of the 7 failing starts are ones where the searched vacuum pair makes no fear and the frame control (the swap phase at love-fear meetings) reads 0, uninformative rather than a failure; the seventh (integer+8) is the grower search returning a love-fear pair (charge 0), where the like pair (17, 18) passes every gate",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

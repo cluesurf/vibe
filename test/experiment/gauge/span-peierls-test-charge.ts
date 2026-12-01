@@ -72,7 +72,7 @@ export default experiment({
   title:
     "matter reads the spanned light at E / Q only where its integer angle takes a few units, fail on P3 at r = 8 and on the control at r = 4: E-FRC-0252's Peierls test vibe on the spanned light (D 32, side 24, 512 beats, exact over Z[zeta_1024], Gauss exact, both lights and the walkers reversed) with a source q = 65 times E-FRC-0252's is pushed 0.537, 0.383, 0.259, 0.165, 0.096 docks at r = 4 .. 8, love away and fear toward, at 0.997, 0.989, 0.961, 0.895, 0.764 of the static field divided by Q (gate 0.8 to 1.25), falling off where the integer angle ends at 1; with E-FRC-0252's own +4 the integer angle ends at 0 at every r and the push is 0.34 to 0.007 of its reference, so a unit charge on the spanned light needs about q times the beats to be read",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

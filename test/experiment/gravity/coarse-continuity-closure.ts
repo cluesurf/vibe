@@ -28,7 +28,7 @@ export default experiment({
   title:
     "vibe's conserved tone obeys the discrete continuity law exactly at every coarse-block scale (Chronoflux div J = 0), where a lossy rule's residual grows with scale",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

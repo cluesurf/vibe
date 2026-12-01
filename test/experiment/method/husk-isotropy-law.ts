@@ -106,7 +106,7 @@ export default experiment({
   title:
     'the husk isotropy law: W(F4) has invariant degrees 2, 6, 8, 12 (Molien, exact), so its one quartic invariant is |k|^4, and the husk light of the exact linear symbol is anisotropic at relative order k^4 (slope 4.000 in every branch) where the cubic torus is at k^2 (slope 2.000), with the leading anisotropy of the photon trace in the shape q - 3 r that the restricted F4 sextic fixes (ratio -3.000)',
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

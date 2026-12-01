@@ -282,7 +282,7 @@ export default experiment({
   title:
     "the two alphas read from one light: on the husk light the static permittivity from Gauss's law and the radiative one from a dimer's golden rule are both 6 and c^2 = 2 kappa / 3, so the Coulomb and golden-rule alphas are one number, sqrt(3 / (2 rho)) / (12 N); E-FRC-0240's 1 / (2 N sqrt rho) is the alpha of a lattice with one link per axis and speed sqrt(kappa) (the cubic control and the strip), and the sqrt 24 between them is 6 times sqrt(2/3), per link against per dock and the husk's speed, a convention and not a disagreement",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -179,7 +179,7 @@ export default experiment({
   title:
     'the critical coupling of the E-FRC-0164 link sector measured on its own rule: the thermal D4 bulk (a 4D Euclidean compact U(1), 1 / e^2 = 2 beta from the root pairs) confines below beta_c, located by the monopole crossing on sides 4 and 6, the bulk candidate for a self-tuned alpha',
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -350,7 +350,7 @@ export default experiment({
   title:
     'the lattice Boltzmann equation of the scatter weave, its collision linearized about the uniform third-each background the knit relaxes to and averaged over a deterministic ensemble of product draws, predicts the knit transport with no fitted number: shear viscosity 0.474 against the measured 0.469 (1.0 percent), sound speed 0.707 against 0.710, and the dispersive speeds 0.832, 0.775, 0.748, 0.735 against the measured 0.821, 0.776, 0.751, 0.737 at k = 0.52 to 0.26, so the Boltzmann closure is close to exact for this dense gas; the equation also finds two exact slab invariants of the knit (S - P0 across axis 0, S - P0 - P1 - P2 across axis 3, none across 1 and 2), which the integer dynamics keeps',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

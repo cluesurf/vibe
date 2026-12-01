@@ -296,7 +296,7 @@ export default experiment({
   title:
     'what the husk symmetry allows a knit transport: W(F4) forces the husk scalar transport (diffusion, sound) isotropic through k^4, so its anisotropy is of relative order k^4, but forces the husk shear only at leading order, leaving it k^2; the husk cubic group forces the scalars at k^2 and the shear at no order, Q8 the rank-2 scalars only, and the committed knit, the combined knit and the cold weave keep only {I, -I} (glides and reversals, searched over W(F4)), which forces nothing, so their husk transport may be anisotropic at leading order',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

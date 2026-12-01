@@ -39,7 +39,7 @@ export default experiment({
   title:
     'the 24 substrate directions project to 3-space as 12 D3 (FCC) spatial roots plus 6 octahedral axes each carrying a two-valued internal label (24 = 12 + 6x2), so the reduced fourth dimension becomes an internal doublet, while a generic projection gives 24 structureless shadows',
   category: 'geometry',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

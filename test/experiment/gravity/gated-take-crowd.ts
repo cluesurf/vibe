@@ -81,7 +81,7 @@ export default experiment({
   title:
     'a crowd under the occupancy-gated take is a mirror, not a lens, fail on H2, H3 and H4: exact and charge-blind (crowd minus flipped 0.000 +- 0.000 on every arrival and deflection), but a signal aimed through it is turned back (the front reaches the source side at beat 7 and the far detector only round the torus, behind column first at 17, detector 19 to 21) instead of coming through slowed; rays beside it are not bent (-0.15 +- 0.24, 0, 0.70 +- 0.86, 0 at b = 3 to 6); a test blob is pushed AWAY while the gate holds the crowd (-16.3 +- 4.7, -12.2 +- 3.6, -5.3 +- 2.2, +2.7 +- 2.2 at r = 4, 5, 6, 8 after 16 beats); after its first take at beat 16 the crowd bursts (it keeps 27 to 29 percent of its energy at beat 32) and the blob readings become the burst, not a pull (slope -0.46)',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

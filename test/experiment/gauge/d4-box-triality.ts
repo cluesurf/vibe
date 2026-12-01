@@ -183,7 +183,7 @@ export default experiment({
   title:
     'on a box with D4-shaped periods all 1152 coin symmetries act, against 384 on the integer torus the committed rule was searched on, and there the previous knit evolves in exact step with its two color-selecting trialities while the committed turning weave commutes with none',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

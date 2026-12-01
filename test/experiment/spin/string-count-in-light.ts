@@ -85,7 +85,7 @@ export default experiment({
   title:
     "can the string's count ride the light's own stream, pass (the answer is no, by theorems checked exhaustively): on a husk line Gauss leaves the light one winding number, so its only copy is the recorded hop; l has no continuity law (it is a length sourced at the charges); where the light streams (the ladder) its beat keeps only Gauss data and makes and unmakes l itself; E-SPN-0075's exact capacity reads 2D docks away; and a string link's column hides floor((D - 1) / 2) pairs, far short of the store",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

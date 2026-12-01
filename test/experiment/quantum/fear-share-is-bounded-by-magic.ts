@@ -157,7 +157,7 @@ export default experiment({
   title:
     "the fear share of a two-role whole is (1 - e^(-mana)) / 2, so its ceiling is set by the most magic pure state of two qutrits: a deterministic search over sign patterns bounds that state's Wigner norm, which sets the predicted ceiling against the 1/3 of Cauchy-Schwarz, and every fear share the knit reaches is checked against it",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

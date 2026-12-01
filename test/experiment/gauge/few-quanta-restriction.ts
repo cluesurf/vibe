@@ -78,7 +78,7 @@ export default experiment({
   title:
     "the low-excitation restriction of the atom-light rule, held to the exact rule: on a six-square closed strip a STAND-IN atom's emission under the full register rule and under the light held to at most two quanta (the coupling's matrix elements exact, no rotating-wave cut) agree, the sector leaks nothing measurable, and the force-off light takes nothing",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

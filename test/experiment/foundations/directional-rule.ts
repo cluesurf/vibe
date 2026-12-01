@@ -22,7 +22,7 @@ export default experiment({
   title:
     'the directional lattice-gas conserves charge and is exactly reversible',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

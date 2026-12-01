@@ -252,7 +252,7 @@ export default experiment({
   title:
     "what a quantum light costs: a per-history light needs the flow's conjugate angle on every link, written by no flow update (independent storage), and a Gauss-safe meeting with fresh light registers is a unital channel on the vibe, so it can never make a vibe decay",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

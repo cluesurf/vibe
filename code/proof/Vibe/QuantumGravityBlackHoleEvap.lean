@@ -53,11 +53,12 @@ continuum quantum gravity scope boundary:
      exact `S_0` unitarity separation from the monotonic non-unitary Hawking thermal curve `r t`.
   5. `Vibe.QuantumGravityBlackHoleEvap.thm_qgb_hayden_preskill_petz_decoupling_bound`:
      Exact finite-dimensional Cauchy-Schwarz L1-to-L2 inequality `(sum |lam_i|)^2 <= D sum lam_i^2`,
-     exact Weingarten Haar-scrambling L2 upper bound `<= P_B / d_{R_out}`, exact old-BH decoupling
-     bound `d_R d_{B'} P_B / d_{R_out} = d^{-2 Delta_k}` (`||Delta||_1 <= d^{-Delta_k}`), strict
-     exponential decay for qutrits (`d = 3`, `Delta_k = 2 -> 1/9`, `Delta_k = 4 -> 1/81 < 1/9`)
-     and qubits (`d = 2`, `Delta_k = 4 -> 1/16`), and the sharp pre-Page obstruction
-     (`2 Delta_k < n_B - n_E -> bound >= d > 1`).
+     exact Weingarten Haar-scrambling L2 upper bound against `(I_R/d_R) otimes (I_{B'}/d_{B'})`
+     (`<= P_B / d_{R_out}`, strictly upper-bounding `E_U[||rho_{RB'} - rho_R otimes rho_{B'}||_2^2]`
+     by Pythagorean excess), exact old-BH decoupling bound `d_R d_{B'} P_B / d_{R_out} = d^{-2 Delta_k}`
+     (`||Delta||_1 <= d^{-Delta_k}`), strict exponential decay for qutrits (`d = 3`, `Delta_k = 2 -> 1/9`,
+     `Delta_k = 4 -> 1/81 < 1/9`) and qubits (`d = 2`, `Delta_k = 4 -> 1/16`), and the sharp pre-Page
+     obstruction (`2 Delta_k < n_B - n_E -> bound >= d > 1`).
   6. `Vibe.QuantumGravityBlackHoleEvap.thm_qgb_continuum_quantum_gravity_tier_c_boundary`:
      Exact perturbative 4D Einstein-Hilbert power counting `[kappa^2] = 2 - d = -2 < 0` vs 4D
      Yang-Mills `[g^2] = 4 - d = 0`, strictly growing `L`-loop counterterm dimension
@@ -364,7 +365,9 @@ private theorem qgb_16cell_heron_clean (x0 x1 x2 x3 s1 s2 : ℝ)
        balances `sum_h (ddA_h + dA_h k1_h) = 0` and quadratic deficit-gradient response carries
        nonzero coefficient `C = sum_h dA_h k2_h != 0`, `delta^2 S_R(eps) = C eps^2`, vanishing iff
        `eps = 0`, strictly nonzero whenever `eps != 0`, and scaling quadratically as `lam^2`
-       (instantiated at the 4D 16-cell Hartle-Sorkin asymptotic coefficient `C = 6`). -/
+       (with an explicit positive-curvature scalar witness `6 * eps'^2 > 0` for `eps' != 0`,
+       chosen to match the numerical Tier-B 4D 16-cell Hartle-Sorkin asymptotic slope `~6`
+       rather than derived from 16-cell geometry inside Lean). -/
 theorem thm_qgb_flat_regge_diffeomorphism_zero_modes :
     (∀ (nh : ℕ) (A dA ε dε : Fin nh → ℝ),
       (∑ h : Fin nh, A h * dε h) = 0 →
@@ -484,7 +487,8 @@ private theorem qgb_hayward_core_and_ceiling (G M l0 : ℝ)
     dsimp only
     have hZero : (0 : ℝ) ^ 3 = 0 := by norm_num
     rw [hZero, zero_add]
-    field_simp [hGne, hMne, hl0ne] <;> ring
+    field_simp [hGne, hMne, hl0ne]
+    ring
   · intro r hr
     unfold qgbHaywardK
     dsimp only
@@ -537,7 +541,7 @@ private theorem qgb_schw_unbounded (G M B : ℝ) (hG : 0 < G) (hM : 0 < M) (hB :
   refine ⟨1 / D, div_pos one_pos hDpos, ?_⟩
   unfold qgbSchwK
   have hEq : 48 * G ^ 2 * M ^ 2 / (1 / D) ^ 6 = 48 * G ^ 2 * M ^ 2 * D ^ 6 := by
-    field_simp [hDne] <;> ring
+    field_simp [hDne]
   rw [hEq]
   have hD2 : 1 ≤ D * D := by nlinarith
   have hD4 : 1 ≤ (D * D) * (D * D) := by nlinarith
@@ -596,14 +600,16 @@ theorem thm_qgb_holonomy_regularized_cosmological_and_bh_bounce :
       have hDiv : ρ / ρc ≤ 1 := by linarith
       exact (div_le_one hρc).mp hDiv
     · unfold qgbH2Hol
-      field_simp [hρcNe] <;> ring
+      field_simp [hρcNe]
+      ring
     · intro ρ
       unfold qgbH2Hol
       have hDiff :
           (8 * Real.pi * G / 3) * (ρc / 2) * (1 - ρc / 2 / ρc) -
             (8 * Real.pi * G / 3) * ρ * (1 - ρ / ρc) =
             (8 * Real.pi * G / 3) * (ρ - ρc / 2) ^ 2 / ρc := by
-        field_simp [hρcNe] <;> ring
+        field_simp [hρcNe]
+        ring
       have hNonneg : 0 ≤ (8 * Real.pi * G / 3) * (ρ - ρc / 2) ^ 2 / ρc := by positivity
       linarith
   · intro G ρc w hG hρc hw
@@ -611,7 +617,8 @@ theorem thm_qgb_holonomy_regularized_cosmological_and_bh_bounce :
     have hρcNe : ρc ≠ 0 := ne_of_gt hρc
     have hEq : qgbDotHHol G ρc ρc w = 4 * Real.pi * G * ρc * (1 + w) := by
       unfold qgbDotHHol
-      field_simp [hρcNe] <;> ring
+      field_simp [hρcNe]
+      ring
     refine ⟨hEq, ?_⟩
     rw [hEq]
     have hw1 : 0 < 1 + w := by linarith
@@ -623,7 +630,8 @@ theorem thm_qgb_holonomy_regularized_cosmological_and_bh_bounce :
     have hρcNe : ρc ≠ 0 := ne_of_gt hρc
     have hEq : qgbH2Hol G ρ ρc / qgbH2Class G ρ - 1 = -(ρ / ρc) := by
       unfold qgbH2Hol qgbH2Class
-      field_simp [hPiNe, hGne, hρNe, hρcNe] <;> ring
+      field_simp [hPiNe, hGne, hρNe, hρcNe]
+      ring
     rw [hEq, abs_neg, abs_of_pos (div_pos hρ hρc)]
 
 /-! ## Section 4: Exact Generalized Entropy QES Island Page Curve Phase Transition -/
@@ -655,7 +663,7 @@ private theorem qgb_sqes_left (S0 r t : ℝ) (hr : 0 < r) (ht : t ≤ qgbTPage S
     unfold qgbTPage at ht
     have h1 := mul_le_mul_of_nonneg_left ht (le_of_lt hr)
     have hrNe : r ≠ 0 := ne_of_gt hr
-    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe] <;> ring
+    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe]
     linarith
   exact min_eq_left (by linarith)
 
@@ -666,7 +674,7 @@ private theorem qgb_sqes_right (S0 r t : ℝ) (hr : 0 < r) (ht : qgbTPage S0 r �
     unfold qgbTPage at ht
     have h1 := mul_le_mul_of_nonneg_left ht (le_of_lt hr)
     have hrNe : r ≠ 0 := ne_of_gt hr
-    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe] <;> ring
+    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe]
     linarith
   exact min_eq_right (by linarith)
 
@@ -698,10 +706,11 @@ theorem thm_qgb_qes_island_page_curve_phase_transition :
   have hrNe : r ≠ 0 := ne_of_gt hr
   have hNoAtPage : qgbSNoIsland r (qgbTPage S0 r) = S0 / 2 := by
     unfold qgbSNoIsland qgbTPage
-    field_simp [hrNe] <;> ring
+    field_simp [hrNe]
   have hIslAtPage : qgbSIsland S0 r (qgbTPage S0 r) = S0 / 2 := by
     unfold qgbSIsland qgbTPage
-    field_simp [hrNe] <;> ring
+    field_simp [hrNe]
+    ring
   have hQesAtPage : qgbSQES S0 r (qgbTPage S0 r) = S0 / 2 := by
     unfold qgbSQES
     rw [hNoAtPage, hIslAtPage, min_self]
@@ -717,7 +726,8 @@ theorem thm_qgb_qes_island_page_curve_phase_transition :
   have hPageLeEvap : qgbTPage S0 r ≤ qgbTEvap S0 r := by
     unfold qgbTPage qgbTEvap
     have hDiff : S0 / r - S0 / (2 * r) = S0 / (2 * r) := by
-      field_simp [hrNe] <;> ring
+      field_simp [hrNe]
+      ring
     have hPos : 0 < S0 / (2 * r) := by positivity
     linarith
   have hAt0 : qgbSQES S0 r 0 = 0 := by
@@ -725,14 +735,15 @@ theorem thm_qgb_qes_island_page_curve_phase_transition :
   have hAtEvap : qgbSQES S0 r (qgbTEvap S0 r) = 0 := by
     rw [qgb_sqes_right S0 r (qgbTEvap S0 r) hr hPageLeEvap]
     unfold qgbTEvap
-    field_simp [hrNe] <;> ring
+    field_simp [hrNe]
+    ring
   have hNonneg : ∀ t : ℝ, 0 ≤ t → t ≤ qgbTEvap S0 r → 0 ≤ qgbSQES S0 r t := by
     intro t ht0 htE
     unfold qgbSQES qgbSNoIsland qgbSIsland
     refine le_min (by positivity) ?_
     unfold qgbTEvap at htE
     have h1 := mul_le_mul_of_nonneg_left htE (le_of_lt hr)
-    have hEq : r * (S0 / r) = S0 := by field_simp [hrNe] <;> ring
+    have hEq : r * (S0 / r) = S0 := by field_simp [hrNe]
     linarith
   have hInc : ∀ t1 t2 : ℝ, t1 < t2 → t2 ≤ qgbTPage S0 r → qgbSQES S0 r t1 < qgbSQES S0 r t2 := by
     intro t1 t2 h12 h2P
@@ -747,14 +758,14 @@ theorem thm_qgb_qes_island_page_curve_phase_transition :
     linarith
   have hHawkEvap : qgbSNoIsland r (qgbTEvap S0 r) = S0 := by
     unfold qgbSNoIsland qgbTEvap
-    field_simp [hrNe] <;> ring
+    field_simp [hrNe]
   have hSepPost : ∀ t : ℝ, qgbTPage S0 r < t → qgbSQES S0 r t < qgbSNoIsland r t := by
     intro t hGt
     rw [qgb_sqes_right S0 r t hr (le_of_lt hGt)]
     unfold qgbSNoIsland
     unfold qgbTPage at hGt
     have h1 := mul_lt_mul_of_pos_left hGt hr
-    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe] <;> ring
+    have hEq : r * (S0 / (2 * r)) = S0 / 2 := by field_simp [hrNe]
     linarith
   refine ⟨⟨hNoAtPage, hIslAtPage, hQesAtPage, hPeakBound⟩,
     ⟨hAt0, hAtEvap, hNonneg⟩,
@@ -764,8 +775,11 @@ theorem thm_qgb_qes_island_page_curve_phase_transition :
 /-! ## Section 5: Exact Hayden-Preskill Cauchy-Schwarz + Weingarten Decoupling Bound -/
 
 /-- Exact Hayden-Preskill 2007 Weingarten Haar-averaged Hilbert-Schmidt (`L^2`) decoupling distance
-    `E_U[||rho_{R B'} - rho_R otimes rho_{B'}||_2^2]` for scrambled system `A = B' otimes R_out`
-    of dimension `dA = dBp * dRout`, reference dimension `dR`, and initial black-hole purity `pB`. -/
+    `E_U[||rho_{R B'} - (I_R / d_R) otimes (I_{B'} / d_{B'})||_2^2]` (for maximally mixed reference
+    `rho_R = I_R / d_R`, scrambled system `A = B' otimes R_out` of dimension `dA = dBp * dRout`,
+    and initial black-hole purity `pB`). By the orthogonal Pythagorean identity
+    `||rho_{R B'} - (I_R / d_R) otimes (I_{B'} / d_{B'})||_2^2 = ||rho_{R B'} - rho_R otimes rho_{B'}||_2^2 + (1 / d_R) ||rho_{B'} - I_{B'} / d_{B'}||_2^2`,
+    this exact Haar average strictly upper-bounds `E_U[||rho_{R B'} - rho_R otimes rho_{B'}||_2^2]`. -/
 noncomputable def qgbHaarL2Sq (dR dBp dRout pB : ℝ) : ℝ :=
   let dA := dBp * dRout
   (dBp * (dA ^ 2 - dRout ^ 2) * pB + dRout * (dA ^ 2 - dBp ^ 2) / dR) /
@@ -857,7 +871,47 @@ private theorem qgb_weingarten_l2_bound (dR dBp dRout pB : ℝ)
           ((dBp * dRout) * ((dBp * dRout) ^ 2 - 1)) - 1 / (dR * dBp)) =
         ((dRout ^ 2 - 1) * pB) / (dRout * ((dBp * dRout) ^ 2 - 1)) +
         (dBp ^ 2 - 1) / (dR * dBp * ((dBp * dRout) ^ 2 - 1)) := by
-    field_simp [hdRne, hdBpNe, hdRoutNe, hdAne, hdAsqNe] <;> ring
+    have hD1 : (dBp * dRout) * ((dBp * dRout) ^ 2 - 1) ≠ 0 := mul_ne_zero hdAne hdAsqNe
+    have hD2 : dRout * ((dBp * dRout) ^ 2 - 1) ≠ 0 := mul_ne_zero hdRoutNe hdAsqNe
+    have hD3 : dR * dBp * ((dBp * dRout) ^ 2 - 1) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero hdRne hdBpNe) hdAsqNe
+    have hD4 : dR * dBp ≠ 0 := mul_ne_zero hdRne hdBpNe
+    apply mul_right_cancel₀ (mul_ne_zero hD3 hdRoutNe)
+    rw [sub_mul, sub_mul, add_mul]
+    have e1 : pB / dRout * (dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout) =
+        pB * (dR * dBp * ((dBp * dRout) ^ 2 - 1)) := by
+      rw [div_mul_eq_mul_div, ← mul_assoc, mul_div_cancel_right₀ _ hdRoutNe]
+    have e2 : (dBp * ((dBp * dRout) ^ 2 - dRout ^ 2) * pB +
+          dRout * ((dBp * dRout) ^ 2 - dBp ^ 2) / dR) /
+          ((dBp * dRout) * ((dBp * dRout) ^ 2 - 1)) *
+          (dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout) =
+        dR * dBp * ((dBp * dRout) ^ 2 - dRout ^ 2) * pB +
+          dRout * ((dBp * dRout) ^ 2 - dBp ^ 2) := by
+      have hFac : dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout =
+          dR * ((dBp * dRout) * ((dBp * dRout) ^ 2 - 1)) := by ring
+      rw [hFac, div_mul_eq_mul_div, ← mul_assoc, mul_div_cancel_right₀ _ hD1, add_mul]
+      have hR : dRout * ((dBp * dRout) ^ 2 - dBp ^ 2) / dR * dR =
+          dRout * ((dBp * dRout) ^ 2 - dBp ^ 2) := div_mul_cancel₀ _ hdRne
+      rw [hR]
+      ring
+    have e3 : 1 / (dR * dBp) * (dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout) =
+        ((dBp * dRout) ^ 2 - 1) * dRout := by
+      have hFac : dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout =
+          (dR * dBp) * (((dBp * dRout) ^ 2 - 1) * dRout) := by ring
+      rw [hFac, one_div, inv_mul_cancel_left₀ hD4]
+    have e4 : ((dRout ^ 2 - 1) * pB) / (dRout * ((dBp * dRout) ^ 2 - 1)) *
+          (dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout) =
+        (dRout ^ 2 - 1) * pB * (dR * dBp) := by
+      have hFac : dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout =
+          (dR * dBp) * (dRout * ((dBp * dRout) ^ 2 - 1)) := by ring
+      rw [hFac, div_mul_eq_mul_div, ← mul_assoc, mul_div_cancel_right₀ _ hD2]
+    have e5 : (dBp ^ 2 - 1) / (dR * dBp * ((dBp * dRout) ^ 2 - 1)) *
+          (dR * dBp * ((dBp * dRout) ^ 2 - 1) * dRout) =
+        (dBp ^ 2 - 1) * dRout := by
+      rw [div_mul_eq_mul_div, mul_comm (dR * dBp * ((dBp * dRout) ^ 2 - 1)) dRout,
+        ← mul_assoc, mul_div_cancel_right₀ _ hD3]
+    rw [e1, e2, e3, e4, e5]
+    ring
   have h1 : 0 ≤ dRout ^ 2 - 1 := by nlinarith
   have h2 : 0 ≤ dBp ^ 2 - 1 := by nlinarith
   have hTerm1 : 0 ≤ ((dRout ^ 2 - 1) * pB) / (dRout * ((dBp * dRout) ^ 2 - 1)) := by
@@ -903,10 +957,14 @@ private theorem qgb_inv_pow_strict_anti (x : ℝ) (hx : 1 < x) (a b : ℕ) (hlt 
 /-- Headline Theorem 5 (Hayden-Preskill Cauchy-Schwarz + Weingarten Decoupling & Pre-Page Obstruction):
     1. Exact finite-dimensional Cauchy-Schwarz L1-to-L2 identity
        `(sum_i |lam_i|)^2 <= D * sum_i lam_i^2` on `H_R otimes H_{B'}` (`D = d_R d_{B'}`).
-    2. Exact Weingarten Haar-averaged L2 decoupling bound `E_U[||Delta||_2^2] <= P_B / d_{R_out}`
-       for all `d_R, d_{B'}, d_{R_out} >= 1` (`d_{B'} d_{R_out} > 1`, `P_B >= 0`).
+    2. Exact Weingarten Haar-averaged L2 decoupling bound against the maximally mixed product
+       target `E_U[||rho_{R B'} - (I_R / d_R) otimes (I_{B'} / d_{B'})||_2^2] <= P_B / d_{R_out}`
+       for all `d_R, d_{B'}, d_{R_out} >= 1` (`d_{B'} d_{R_out} > 1`, `P_B >= 0`), which via the
+       non-negative Pythagorean excess `(1 / d_R) ||rho_{B'} - I_{B'} / d_{B'}||_2^2 >= 0` also
+       upper-bounds `E_U[||rho_{R B'} - rho_R otimes rho_{B'}||_2^2]`.
     3. Exact old-black-hole (`n_E = n_B`) exponential decoupling bound:
-       `qgbHpL1SqBound d k nB nB dk = ((1 / d)^dk)^2 = 1 / d^(2 dk)` (so `||Delta||_1 <= d^{-dk}`),
+       `qgbHpL1SqBound d k nB nB dk = ((1 / d)^dk)^2 = 1 / d^(2 dk)` (so `||Delta||_1 <= d^{-dk}`
+       against both `(I_R / d_R) otimes (I_{B'} / d_{B'})` and `rho_R otimes rho_{B'}`),
        strictly decaying with extra emitted qudits `dk`, with exact qutrit (`d = 3`: `dk = 2 -> 1/9`,
        `dk = 4 -> 1/81 < 1/9`) and qubit (`d = 2`: `dk = 4 -> 1/16`) benchmarks.
     4. Exact pre-Page young-black-hole obstruction: whenever `n_E < n_B` and `2 dk < n_B - n_E`,
@@ -947,8 +1005,8 @@ theorem thm_qgb_hayden_preskill_petz_decoupling_bound :
     have hPdkNe : (d : ℝ) ^ dk ≠ 0 := pow_ne_zero dk hdNe
     have hPsubNe : (d : ℝ) ^ (nB - dk) ≠ 0 := pow_ne_zero (nB - dk) hdNe
     constructor
-    · field_simp [hPkNe, hPdkNe, hPsubNe] <;> ring
-    · field_simp [hPkNe, hPdkNe, hPsubNe] <;> ring
+    · field_simp [hPkNe, hPdkNe, hPsubNe]
+    · field_simp [hPkNe, hPdkNe, hPsubNe]
   · intro d dk1 dk2 hd hlt
     have hdGe2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
     have hdGt1 : (1 : ℝ) < (d : ℝ) := by linarith
@@ -972,7 +1030,7 @@ theorem thm_qgb_hayden_preskill_petz_decoupling_bound :
     have hRed :
         (d : ℝ) ^ k * ((d : ℝ) ^ nE * (d : ℝ) ^ dk * (d : ℝ) ^ (g + 1)) *
           (1 / (d : ℝ) ^ nE / ((d : ℝ) ^ k * (d : ℝ) ^ dk)) = (d : ℝ) ^ (g + 1) := by
-      field_simp [hPkNe, hPdkNe, hPnEne] <;> ring
+      field_simp [hPkNe, hPdkNe, hPnEne]
     rw [hRed]
     have hGeBase : (d : ℝ) ≤ (d : ℝ) ^ (g + 1) := qgb_pow_ge_base (d : ℝ) (by linarith) g
     exact ⟨hGeBase, by linarith⟩

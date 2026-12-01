@@ -877,7 +877,7 @@ export default experiment({
   title:
     "on C* the environment picks the dock's pleasure and pain count over the role, pass: the full sea couples to nothing, so the environment is one other hole over 8 and 128 docks; a member superposed between pleasure-tone and pain-tone loses 2.0 to 3.2 times more coherence a beat than one superposed between two roles (0.110 to 0.283 against 0.054 to 0.107, mean over 96 beats and 144 cases each; 3.0 and 2.0 times at the first beat), the role loss equal in all 4 classes, the role populations moving by up to 0.167 while the tone's cannot; a tone-blind role-reading kernel reverses it (role loss 0.12 to 0.24, tone kept to 1e-11), and with the fear beat off neither dephases; the 8-dock box recurs every 24 beats, so this is a time-averaged loss, not a rate",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

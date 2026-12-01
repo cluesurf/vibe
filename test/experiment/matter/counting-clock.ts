@@ -154,7 +154,7 @@ export default experiment({
   title:
     "the counting clock against the band clock on the working rule's lone vibe, pass: the share of a take history's steps that cancel falls linearly, 1 - v, reading 1/2 at the top group speed c* = 1/2, while the band's clock (W - q W') / W(0) has no linear term, follows sqrt(1 - v^2 / c_rest^2) with the band's own c_rest^2 = W(0) W''(0) = 0.6046 to 0.016 up to c*, and reads 3/4 there; the history weights put the vibe on the band's rays (mean counting share 0.66667 at T = 1024 against 2/3); with the coin off both clocks read 0",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -634,7 +634,7 @@ export default experiment({
   title:
     "magnetism on the husk: a steady current loop's projected field against the lattice Biot-Savart law, no Lorentz force on the knit's phaseless vibes, an exact Aharonov-Bohm fringe shift for the fear walk round a thin flux tube where the husk field on its path is zero, and monopoles rare in the Coulomb phase and dense past the transition, in the bulk and on the husk",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

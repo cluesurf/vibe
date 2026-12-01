@@ -169,7 +169,7 @@ export default experiment({
   title:
     "normal-ordered energy turns the love sea's hole the right way up, fail (N1, and N2's k): counting |occupied - the sea's| per slot and 2 per store, the sea reads 0 (depth exactly 0), a hole reads +1 and its register field equals a love's count on the empty mesh at every dock of 8 x 64 beats, so its depth is +1 times the love's (0 off, source +3.685e-3 where the count gave -3.685e-3; the audit's -0.0015 reproduced exactly and flipped); but the register is kept only in the hole sector: a fear in the sea counts 0 and its unmaking into two holes and a store jumps it by 4 at beat 1 (Gauss off at that dock), because conservation under the pair move needs f(love) + f(fear) - 2 f(hole-slot) = the store's weight; the completion that keeps the store at 2 weighs a fear 4 (the count minus twice the charge, from the sea), and it is conserved with exact Gauss on every start; the free hole's 64-beat depth is 1/r-like but spread, k per unit 0.0047 against E-GRV-0119's 0.0102 (0.46), the dispersal of a free particle, not the sign",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

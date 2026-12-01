@@ -141,7 +141,7 @@ export default experiment({
   title:
     "a single quantum of light that travels: on the plaquette ladder with every flux a column of trits, the one-quantum band sits on the classical E~ light's symbol omega(k) to a precision that grows with the column, a quantum made by one square's loop spreads its energy as its classical image does, Gauss's law holds factor by factor with a charge on the full register space, and the rule runs back exactly",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -949,7 +949,7 @@ export default experiment({
   title:
     "links as vibe-vibe relations, the physics: held as two port frames and two port counts, the coupled Sigma(648) rule, its flux string and its confinement readings are the stored rule's to the bit, frame covariant by all 648 in every dock and at the middle of every edge; the flux string needs no element at all, only the count of what crossed; the Polyakov loop and Creutz ratios need the element and history cannot hold them; and light needs only history, the count of what crossed and its time integral, with 2 polarizations on the husk stand-in",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

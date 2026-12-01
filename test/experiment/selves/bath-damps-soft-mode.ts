@@ -29,7 +29,7 @@ export default experiment({
   title:
     'the absorbing boundary absorbs everything and the closed torus recurs exactly, the arrow of openness, not healing',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

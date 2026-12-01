@@ -175,7 +175,7 @@ export default experiment({
   title:
     "the color law keeps quantum states once each coordinate carries its frame: a token's vibe can change sign between meetings, and leaving its stored point in place was a partial conjugation, which made 299 of 2,016 wholes non-states; no law can be at once covariant under the links, local to the flipped token and state-keeping, since the only covariant flip is the antiunitary reflection, so the fix keeps states and locality and gives up covariance at a flip",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

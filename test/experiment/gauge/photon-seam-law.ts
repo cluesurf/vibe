@@ -65,7 +65,7 @@ export default experiment({
   title:
     "the linear light's seam is compact U(1): E-FRC-0185's shadow obeys the Villain leapfrog exactly, E~_t - E~_(t-1) = -kappa C^T (C A~_t - N n_t) up to its 1/(2q) rounding, with n_t an integer string field, so every departure from the noncompact leapfrog is a Dirac string moving; but the rule reads the branch on the raw flux, off its own light by the carried integers' offset",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

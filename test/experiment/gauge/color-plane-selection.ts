@@ -179,7 +179,7 @@ export default experiment({
   title:
     'each of the 16 A2 planes of the coin splits the other 18 directions into three triplet and antitriplet copies 120 degrees apart, exactly 32 of the 80 order-three coin symmetries fix exactly one A2 (all triality rotations, one pair per plane), and the previous knit keeps one such pair, so an orientation of the lines selects a color plane and a triality that cycles the copies, which the committed turning weave does not keep',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

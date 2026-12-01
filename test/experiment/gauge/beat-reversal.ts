@@ -617,7 +617,7 @@ export default experiment({
   code: 'E-FRC-0308',
   title: 'explores whether R*s beat-2 reversal of the pair angle is forced by a property the rule already has',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

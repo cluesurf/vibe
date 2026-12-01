@@ -552,7 +552,7 @@ export default experiment({
   title:
     "a spacetime slide of the docks makes the depth tilts the shift and forces the DeWitt kinetic term, but leaves the TT speed and the extras' Eg doublet free, partial at L1 (pass on V1 and V2, fail on V3 and V4): with the tilts carrying h_0i and the mismatches' sum h_00 (the only assignment by representation), 22 of 272 cube-symmetric local actions (M on-site, N within one husk step, K within two) are invariant, exact over two primes; every one gives the tilts and the lapse no kinetic or first-order term (the static slide allows both), the lapse no mass and one metric coupling (the Hamiltonian constraint), and the metric a kinetic block that is exactly DeWitt |h|^2 - (tr h)^2, so no per-class inertia survives; the |u|^4 weight gives |h|^2 + (tr h)^2 / 2 and equal TT speeds on axis, face and body diagonal (equal inertia: 2.5, 2.125, 1); but the cross polarization's kinetic and gradient coefficients are independent (rank 2), since a linear gauge slide sees no light cone, and the Eg doublet is a gauge singlet with kinetic rank 1; E-GRV-0125's operator is in the family, the static slide reproduces E-GRV-0138's 83 and 71, c 2 repeats every count, and a slide with no lapse slot kills every kinetic term",
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

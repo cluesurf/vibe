@@ -130,7 +130,7 @@ export default experiment({
   title:
     "the charge as the knot's sign: a love-knot carrying +1 and its mirror fear-knot -1 on top of the departure from calm keeps love = fear in every knot and in the universe, reads every chance, reverses and keeps charge conjugation, but its additive ledger breaks at the first meeting of two knots, because joined knots multiply what they carry; the cube-root center phase omega^q is the factor that survives",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

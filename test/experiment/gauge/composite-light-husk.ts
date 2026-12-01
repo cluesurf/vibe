@@ -89,7 +89,7 @@ export default experiment({
   title:
     "composite light on the husk patch, and what would make it, a STAND-IN: the love-fear comoving state is exact at K = 0 for every displacement but carries ONE polarization, the pair's only linear feature (the continuum edge) moves at the token's top directional velocity, which is anisotropic, and a filled sea makes a sharp massless composite only on a line (width 3K^3/64 at the inflection point, slope 1/2), never on the husk",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

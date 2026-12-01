@@ -146,7 +146,7 @@ export default experiment({
   title:
     'the unit-kick phase law closes the in-flight rotation question: the polarized traveller keeps the same intrinsic phase class at four consecutive creation beats (matter slots do not flash, so no omega winding exists at the base), a thin coupled wall adds exactly one rotated class to the recoherence set for one-beat AND two-beat wall offsets alike (event-quantized, unit-sized, offset-independent), one, two, and three walls give the identical two-class set (kicks record that, not how many), and the blind orientation and the free run keep the single intrinsic class exactly, so base-level continuous rotation cannot exist on the Z_3 clock and the discrete kinematics is complete, with the continuum e^{i(kx - wt)} a coarse walk-level object and the remaining work a derivation bridge rather than a missing mechanism',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

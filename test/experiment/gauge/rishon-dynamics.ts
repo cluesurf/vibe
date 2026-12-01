@@ -463,7 +463,7 @@ export default experiment({
   title:
     'triples on a triangle, the dynamics: every one of the 27 triples on all 32 zero-sum triangles, and the unmixed triples on the three triplet and antitriplet copies, followed exactly on the unbounded bulk lattice under the committed knit, the combined knit and the cold weave, asking whether a triple travels as one particle, whether fear-fear-fear is light, whether the three arrangements are degenerate colors and whether the three copies split',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -57,7 +57,7 @@ export default experiment({
   title:
     'conservation, recoverability and persistence are three independent gates on the lattice: a conserving rule can be unrecoverable, and a reversible rule can lose all local structure',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -36,7 +36,7 @@ export default experiment({
   title:
     'the attraction field is ternary tones: one trit per cell repairs range 2, three trits range 3 (no bits, no unbounded integers)',
   category: 'selves',
-  substrates: ['3434-rest'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

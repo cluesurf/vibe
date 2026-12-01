@@ -44,7 +44,7 @@ export default experiment({
   title:
     'no 1/r^2 entropic force toward a held knot on the adopted knit, fail on H1, H2 and H3: the drift of a test blob is a push away at every r0 = 4 to 8 (E-GRV-0056), so there is no pull to fit and the exponent is not evaluable; the push itself falls as r0^-2.92 over 8 beats (r0^2 D = -10.8, -6.7, -7.4, -5.3, -5.7), set by the causal arrival (the knot first touches the blob at beat 1, 2, 3, 3, 4) rather than a field; the settled entropy gradient dS/dr is within 3 standard errors of zero at every r0 (largest 1.1e-4 +- 6.2e-5), so F = T dS/dr has no gradient to be proportional to',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

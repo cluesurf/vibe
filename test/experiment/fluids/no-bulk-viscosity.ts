@@ -26,7 +26,7 @@ export default experiment({
   title:
     'the committed collision has no finite bulk shear viscosity, the shear envelope does not decay (inviscid bulk)',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

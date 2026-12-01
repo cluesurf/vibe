@@ -43,7 +43,7 @@ export default experiment({
   title:
     'the hbar identification survives its first falsifiable test in refined form: the breather is not a bare energy eigenstate (the Z three clock amplitude reads a period-three phase-class cycle, the wrong meter for a period-six object, recorded as the instrument negative) but its temporal spectrum is exactly the harmonic ladder of the predicted fundamental, power at zero, one half, one, and three halves lattice energy units with exactly zero power at every off-ladder frequency, so the lowest nonzero line sits exactly at the E equals one half the kick-law hbar predicted',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

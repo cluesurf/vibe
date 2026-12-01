@@ -293,7 +293,7 @@ export default experiment({
   title:
     "the tone on every mesh line is an exact law of the knit with no mixer, and the collision's bounce piece is what breaks it once stores move, pass: on side 8 over 48 beats the tone holds on 6,144 of 6,144 lines on four full-key paths and the old key, and G breaks it on all 6,144 (the directed tone breaks on 1,153 even with no mixer, the coin flipping direction); the store mixer on side 16 breaks it on 41,699 of 49,152 lines in 72 beats, every break made by the collision's bounce piece (from beat 4) and none by the mixing step, the coin, the meeting, the pair move or the stream, while without the store mixer the bounce piece breaks none; the old key reproduces the probe's 519, 1,059, 1,141 exactly (full key 473, 1,025, 1,183)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

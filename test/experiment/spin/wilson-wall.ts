@@ -274,7 +274,7 @@ export default experiment({
   title:
     'a Wilson mass on the register makes the husk a domain wall with a chiral doublet on each face, partial (the E . B flow is not resolvable at the only fields the ring holds exactly): a singlet mixer in beat 2 and a partner mixer in beat 1, both ring units, are seen through the stream only as c(K) = 1 - W(K)/24, an exact Wilson term that inverts the rest mass and keeps every doubler normal, covariant under all of W(F4); the second Chern number by the zeros is -1 per copy, and the register right SU(2) that commutes with every piece makes each level a doublet, so a slab with a Wilson side and an E-SPN-0160 side carries on each wall two Weyl cones of one chirality per half (net chirality +-2), opposite at the two walls and between the halves, and with the Wilson pieces on one half only, one face gains net chirality 2 and its member number becomes anomalous; J, the massless point, the curvature isotropy and the top speed c/4 are kept, E-SPN-0164 C and CP violation holds with its sign reversed, and the inertia pays about 1.7 m0 (M + m0); the exact field, flux 1/3, has a magnetic length shorter than the inversion radius and washes the Wilson gap out, so no per-wall flow shows',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

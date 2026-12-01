@@ -65,7 +65,7 @@ export default experiment({
   title:
     "the fear beat's meeting kernels built in exact Eisenstein integers with the angle a trit, equal entry by entry to the tables fearKernels reaches through cos, sin and a rounding; the other continuity on the committed knit's path is in construction and starts and needs no counter",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

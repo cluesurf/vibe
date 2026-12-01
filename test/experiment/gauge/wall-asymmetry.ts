@@ -188,7 +188,7 @@ export default experiment({
   title:
     'a CP-odd flavor structure on the Wilson half of R* passes the piece check, and the dynamical light it would bias is beyond the exact engine, open: the trimaximal mixing on the mass and the Wilson units diagonal in the weak basis make two flavor bases on one half, so the phase is physical there (det[H_m, H_w] imaginary, nonzero, odd under conj V, exactly 0 when aligned); the pieces keep J, are covariant under the 576 rotations, unitary, keep CPT and the flats of the sea; the flow it would bias is an index, so a net asymmetry needs the whole sea evolved under a dynamical uniform light, 2.3e17 flops and 4e11 bytes on E-SPN-0171 slab, not run',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

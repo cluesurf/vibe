@@ -93,8 +93,23 @@ fn fmt_f(x: f64) -> String {
     format!("{:.15e}", v)
 }
 
+fn fmt_opt_f(x: Option<f64>) -> String {
+    match x {
+        Some(v) => fmt_f(v),
+        None => "null".to_string(),
+    }
+}
+
 fn clean_zero(x: f64) -> f64 {
     if x.abs() < 1e-16 { 0.0 } else { x }
+}
+
+fn clean_nonneg(x: f64) -> f64 {
+    assert!(
+        x > -1e-12,
+        "unexpectedly negative non-negative physical quantity: {x}"
+    );
+    if x <= 0.0 || x < 1e-16 { 0.0 } else { x }
 }
 
 // =========================================================================
@@ -1073,8 +1088,8 @@ struct HaywardRadialRow {
     r: f64,
     f_hayward: f64,
     k_hayward: f64,
-    k_schwarzschild: f64,
-    k_ratio_schw_over_hayward: f64,
+    k_schwarzschild: Option<f64>,
+    k_ratio_schw_over_hayward: Option<f64>,
 }
 
 struct HaywardCoreReport {
@@ -1145,11 +1160,11 @@ fn run_hayward_bh() -> HaywardCoreReport {
         let kh = hayward_kretschmann(mu, l_0, r);
         k_max = k_max.max(kh);
         let ks = if r > 0.0 {
-            48.0 * mu * mu / r.powi(6)
+            Some(48.0 * mu * mu / r.powi(6))
         } else {
-            -1.0 // sentinel for singular infinity at r = 0 (reported separately)
+            None // classical Schwarzschild diverges to +infinity at r = 0
         };
-        let k_ratio = if r > 0.0 { ks / kh } else { -1.0 };
+        let k_ratio = ks.map(|v| v / kh);
         sweep.push(HaywardRadialRow {
             r_over_rs: rat,
             r,
@@ -1164,7 +1179,10 @@ fn run_hayward_bh() -> HaywardCoreReport {
     assert!((k_core_zero - k_analytic).abs() < 1e-9);
     assert!(k_max <= k_analytic + 1e-9);
     let ext_row = &sweep[0];
-    let exterior_10rs_rel_err = ((ext_row.k_hayward / ext_row.k_schwarzschild) - 1.0).abs();
+    let ext_ks = ext_row
+        .k_schwarzschild
+        .expect("exterior r = 10 r_s has finite Schwarzschild Kretschmann");
+    let exterior_10rs_rel_err = ((ext_row.k_hayward / ext_ks) - 1.0).abs();
     // Exact asymptotic IR expansion: K_Hayward / K_Schw = 1 - 10 * (G M l_0^2) / r^3 + O(r^{-6})
     let asymp_pred = 10.0 * (mu * l_0 * l_0) / ext_row.r.powi(3);
     assert!((exterior_10rs_rel_err - asymp_pred).abs() < 1e-8);
@@ -1173,7 +1191,10 @@ fn run_hayward_bh() -> HaywardCoreReport {
         .iter()
         .find(|row| (row.r_over_rs - 1e-4).abs() < 1e-12)
         .unwrap();
-    assert!(r_1e4_row.k_schwarzschild > 1e20);
+    let schw_1e4 = r_1e4_row
+        .k_schwarzschild
+        .expect("r = 1e-4 r_s has finite Schwarzschild Kretschmann");
+    assert!(schw_1e4 > 1e20);
 
     HaywardCoreReport {
         mass_gm: mu,
@@ -1185,7 +1206,7 @@ fn run_hayward_bh() -> HaywardCoreReport {
         k_core_analytic_96_over_l0_4: k_analytic,
         k_max_across_sweep: k_max,
         exterior_10rs_rel_err,
-        schw_k_at_1e4_rs: r_1e4_row.k_schwarzschild,
+        schw_k_at_1e4_rs: schw_1e4,
         sweep,
     }
 }
@@ -1624,14 +1645,17 @@ fn run_qubit_evaporation(n_sites: usize, layers: usize) -> EvaporationCurveRepor
         let rad: Vec<usize> = (0..t).collect();
         let s_vn = subset_entropy_qubits(&state, n_sites, &rad);
 
-        // At t = 2, independently check Schmidt equality S(rad) == S(bh) directly on both sides
-        if t == 2 {
+        // At the midpoint t = n_sites / 2, directly construct and diagonalize BOTH the 32x32
+        // radiation density matrix rho_rad and the distinct 32x32 black-hole density matrix rho_bh
+        // without complement redirection to verify exact Schmidt symmetry S(rad) == S(bh).
+        if t == n_sites / 2 {
             let bh: Vec<usize> = (t..n_sites).collect();
             let rho_r = reduced_rho_qubits(&state, n_sites, &rad);
             let e_r = hermitian_eigenvalues(1 << rad.len(), &rho_r);
             let s_r = von_neumann_entropy_from_eigs(&e_r);
-            // Only compare direct small-side consistency (bh is 2^8=256, so check t=4 vs t=6 via subset)
-            let s_b = subset_entropy_qubits(&state, n_sites, &bh);
+            let rho_b = reduced_rho_qubits(&state, n_sites, &bh);
+            let e_b = hermitian_eigenvalues(1 << bh.len(), &rho_b);
+            let s_b = von_neumann_entropy_from_eigs(&e_b);
             schmidt_err = (s_r - s_b).abs();
         }
 
@@ -1832,8 +1856,11 @@ struct Part4Report {
     young_bh_rows: Vec<HpStepRow>,
 }
 
-/// Compute exact 1-norm decoupling distance ||rho_{R B'} - rho_R x rho_{B'}||_1.
-fn decoupling_l1_distance(state: &[C64], n_qubits: usize, ref_q: usize, bp: &[usize]) -> f64 {
+/// Direct full-basis computation of ||rho_{R B'} - rho_R x rho_{B'}||_1 when |B'| is small.
+fn decoupling_l1_distance_direct(state: &[C64], n_qubits: usize, ref_q: usize, bp: &[usize]) -> f64 {
+    if bp.is_empty() {
+        return 0.0;
+    }
     let mut sub = Vec::with_capacity(1 + bp.len());
     sub.push(ref_q);
     sub.extend_from_slice(bp);
@@ -1841,11 +1868,7 @@ fn decoupling_l1_distance(state: &[C64], n_qubits: usize, ref_q: usize, bp: &[us
     let d_tot = 2 * d_bp;
     let rho_rb = reduced_rho_qubits(state, n_qubits, &sub);
     let rho_r = reduced_rho_qubits(state, n_qubits, &[ref_q]);
-    let rho_b = if bp.is_empty() {
-        vec![C64::ONE]
-    } else {
-        reduced_rho_qubits(state, n_qubits, bp)
-    };
+    let rho_b = reduced_rho_qubits(state, n_qubits, bp);
 
     // Index in sub: bit 0 is ref_q, bits 1..=bp.len() are bp.
     let mut delta = vec![C64::ZERO; d_tot * d_tot];
@@ -1862,7 +1885,157 @@ fn decoupling_l1_distance(state: &[C64], n_qubits: usize, ref_q: usize, bp: &[us
         }
     }
     let eigs = hermitian_eigenvalues(d_tot, &delta);
-    clean_zero(eigs.iter().map(|v| v.abs()).sum::<f64>())
+    clean_nonneg(eigs.iter().map(|v| v.abs()).sum::<f64>())
+}
+
+/// Exact low-rank support projection for ||rho_{R B'} - rho_R x rho_{B'}||_1.
+/// Since |Psi> on R x B' x Rad is pure, both rho_{R B'} and rho_R x rho_{B'} act strictly inside
+/// H_R x span{|psi_{r, rad}>_{B'}} of rank r <= 2 * d_Rad. Two-pass Modified Gram-Schmidt builds
+/// an orthonormal basis {|u_a>} of that support, projecting Delta onto a (2r) x (2r) Hermitian matrix
+/// with the exact same nonzero spectrum.
+fn decoupling_l1_distance_low_rank(
+    state: &[C64],
+    n_qubits: usize,
+    ref_q: usize,
+    bp: &[usize],
+) -> f64 {
+    if bp.is_empty() {
+        return 0.0;
+    }
+    let mut rad = Vec::with_capacity(n_qubits - 1 - bp.len());
+    for q in 0..n_qubits {
+        if q != ref_q && !bp.contains(&q) {
+            rad.push(q);
+        }
+    }
+    let d_bp = 1usize << bp.len();
+    let d_rad = 1usize << rad.len();
+    let n_vec = 2 * d_rad;
+    let mut psi = vec![vec![C64::ZERO; d_bp]; n_vec];
+
+    for (idx, &amp) in state.iter().enumerate() {
+        let r = (idx >> ref_q) & 1;
+        let mut b = 0usize;
+        for (k, &q) in bp.iter().enumerate() {
+            if ((idx >> q) & 1) == 1 {
+                b |= 1 << k;
+            }
+        }
+        let mut e = 0usize;
+        for (k, &q) in rad.iter().enumerate() {
+            if ((idx >> q) & 1) == 1 {
+                e |= 1 << k;
+            }
+        }
+        psi[r * d_rad + e][b] = amp;
+    }
+
+    // Two-pass Modified Gram-Schmidt to machine-precision orthonormality
+    let mut basis: Vec<Vec<C64>> = Vec::with_capacity(n_vec);
+    for vec_in in &psi {
+        let mut w = vec_in.clone();
+        for _pass in 0..2 {
+            for u in &basis {
+                let mut ip = C64::ZERO;
+                for b in 0..d_bp {
+                    ip = ip.add(u[b].conj().mul(w[b]));
+                }
+                for b in 0..d_bp {
+                    w[b] = w[b].sub(u[b].mul(ip));
+                }
+            }
+        }
+        let norm_sq: f64 = w.iter().map(|z| z.norm_sq()).sum();
+        if norm_sq > 1e-26 {
+            let inv = 1.0 / norm_sq.sqrt();
+            for z in &mut w {
+                *z = z.scale(inv);
+            }
+            basis.push(w);
+        }
+    }
+
+    let r_dim = basis.len();
+    assert!(r_dim >= 1 && r_dim <= n_vec);
+
+    // Coordinates coords[(r * d_rad + e) * r_dim + a] = <u_a | psi_{r, e}>
+    let mut coords = vec![C64::ZERO; n_vec * r_dim];
+    for v_idx in 0..n_vec {
+        for a in 0..r_dim {
+            let mut ip = C64::ZERO;
+            for b in 0..d_bp {
+                ip = ip.add(basis[a][b].conj().mul(psi[v_idx][b]));
+            }
+            coords[v_idx * r_dim + a] = ip;
+        }
+    }
+
+    let d_tot = 2 * r_dim;
+    let mut rho_rb = vec![C64::ZERO; d_tot * d_tot];
+    for r1 in 0..2 {
+        for a1 in 0..r_dim {
+            let i1 = r1 * r_dim + a1;
+            for r2 in 0..2 {
+                for a2 in 0..r_dim {
+                    let i2 = r2 * r_dim + a2;
+                    let mut sum = C64::ZERO;
+                    for e in 0..d_rad {
+                        let c1 = coords[(r1 * d_rad + e) * r_dim + a1];
+                        let c2 = coords[(r2 * d_rad + e) * r_dim + a2];
+                        sum = sum.add(c1.mul(c2.conj()));
+                    }
+                    rho_rb[i1 * d_tot + i2] = sum;
+                }
+            }
+        }
+    }
+
+    let mut rho_r = [C64::ZERO; 4];
+    for r1 in 0..2 {
+        for r2 in 0..2 {
+            let mut tr = C64::ZERO;
+            for a in 0..r_dim {
+                tr = tr.add(rho_rb[(r1 * r_dim + a) * d_tot + (r2 * r_dim + a)]);
+            }
+            rho_r[r1 * 2 + r2] = tr;
+        }
+    }
+
+    let mut rho_b = vec![C64::ZERO; r_dim * r_dim];
+    for a1 in 0..r_dim {
+        for a2 in 0..r_dim {
+            rho_b[a1 * r_dim + a2] = rho_rb[a1 * d_tot + a2]
+                .add(rho_rb[(r_dim + a1) * d_tot + (r_dim + a2)]);
+        }
+    }
+
+    let mut delta = vec![C64::ZERO; d_tot * d_tot];
+    for r1 in 0..2 {
+        for a1 in 0..r_dim {
+            let i1 = r1 * r_dim + a1;
+            for r2 in 0..2 {
+                for a2 in 0..r_dim {
+                    let i2 = r2 * r_dim + a2;
+                    let prod = rho_r[r1 * 2 + r2].mul(rho_b[a1 * r_dim + a2]);
+                    delta[i1 * d_tot + i2] = rho_rb[i1 * d_tot + i2].sub(prod);
+                }
+            }
+        }
+    }
+
+    let eigs = hermitian_eigenvalues(d_tot, &delta);
+    clean_nonneg(eigs.iter().map(|v| v.abs()).sum::<f64>())
+}
+
+/// Compute exact 1-norm decoupling distance ||rho_{R B'} - rho_R x rho_{B'}||_1 for any |B'|.
+fn decoupling_l1_distance(state: &[C64], n_qubits: usize, ref_q: usize, bp: &[usize]) -> f64 {
+    if bp.is_empty() {
+        0.0
+    } else if bp.len() <= 5 {
+        decoupling_l1_distance_direct(state, n_qubits, ref_q, bp)
+    } else {
+        decoupling_l1_distance_low_rank(state, n_qubits, ref_q, bp)
+    }
 }
 
 fn run_part4_hayden_preskill(mode: RunMode) -> Part4Report {
@@ -1914,7 +2087,7 @@ fn run_part4_hayden_preskill(mode: RunMode) -> Part4Report {
         let s_ref = subset_entropy_qubits(&state_old, n_qubits, &[0]);
         let s_rad = subset_entropy_qubits(&state_old, n_qubits, &rad);
         let s_ref_rad = subset_entropy_qubits(&state_old, n_qubits, &ref_rad);
-        let mi_nats = clean_zero(s_ref + s_rad - s_ref_rad);
+        let mi_nats = clean_nonneg(s_ref + s_rad - s_ref_rad);
         let mi_bits = mi_nats / ln2;
         let l1_dist = decoupling_l1_distance(&state_old, n_qubits, 0, &bp);
         let delta_k = (m as i64) - 1;
@@ -1977,18 +2150,16 @@ fn run_part4_hayden_preskill(mode: RunMode) -> Part4Report {
         let s_ref = subset_entropy_qubits(&state_young, n_qubits, &[0]);
         let s_rad = subset_entropy_qubits(&state_young, n_qubits, &rad);
         let s_ref_rad = subset_entropy_qubits(&state_young, n_qubits, &ref_rad);
-        let mi_nats = clean_zero(s_ref + s_rad - s_ref_rad);
+        let mi_nats = clean_nonneg(s_ref + s_rad - s_ref_rad);
         let mi_bits = mi_nats / ln2;
 
-        // Compute exact decoupling distance when |B'| <= 5 (dim <= 64); otherwise report via Pinsker lower bound
-        let l1_dist = if bp.len() <= 5 {
-            decoupling_l1_distance(&state_young, n_qubits, 0, &bp)
-        } else {
-            // Exact Pinsker / trace-norm check on R vs Rad (since R is maximally entangled with B')
-            // For young BH before Page time, R is still correlated with B', so ||rho_{RB'} - rho_R x rho_{B'}||_1 >= sqrt(2 * I(R:B'))
-            let i_rb = clean_zero(2.0 * ln2 - mi_nats);
-            (2.0 * i_rb).sqrt().min(2.0)
-        };
+        // Exact trace distance ||rho_{R B'} - rho_R x rho_{B'}||_1 for every m = 0..9
+        // (uses exact low-rank support projection when |B'| > 5 and direct diagonalization when |B'| <= 5)
+        let l1_dist = decoupling_l1_distance(&state_young, n_qubits, 0, &bp);
+        assert!(
+            l1_dist <= 1.5 + 1e-12,
+            "Young BH trace distance exceeded exact maximally-entangled qubit ceiling 1.5 at m={m}: {l1_dist}"
+        );
         let delta_k = (m as i64) - 1;
         // Young BH bound: d_E = 1, d_B = 2^8 => bound^2 = 2^{8 - 2*delta_k} => bound = 2^{4 - delta_k}
         let hp_bound = if bp.is_empty() {
@@ -2357,8 +2528,8 @@ fn main() {
             fmt_f(r.r),
             fmt_f(r.f_hayward),
             fmt_f(r.k_hayward),
-            fmt_f(r.k_schwarzschild),
-            fmt_f(r.k_ratio_schw_over_hayward),
+            fmt_opt_f(r.k_schwarzschild),
+            fmt_opt_f(r.k_ratio_schw_over_hayward),
             comma
         ));
     }
@@ -2483,6 +2654,10 @@ mod tests {
             (rep.hayward_bh.k_core_zero - rep.hayward_bh.k_core_analytic_96_over_l0_4).abs() < 1e-9
         );
         assert!(rep.hayward_bh.schw_k_at_1e4_rs > 1e20);
+        let core_row = rep.hayward_bh.sweep.last().unwrap();
+        assert_eq!(core_row.r, 0.0);
+        assert!(core_row.k_schwarzschild.is_none());
+        assert!(core_row.k_ratio_schw_over_hayward.is_none());
     }
 
     #[test]
@@ -2491,6 +2666,7 @@ mod tests {
         assert!(rep.qubit_10_evap.s_initial < 1e-13);
         assert!(rep.qubit_10_evap.s_final_unitary < 1e-13);
         assert!(rep.qubit_10_evap.s_peak_sim > 2.8);
+        assert!(rep.qubit_10_evap.schmidt_consistency_err < 1e-12);
         assert!(rep.qutrit_6_evap.s_initial < 1e-13);
         assert!(rep.qutrit_6_evap.s_final_unitary < 1e-13);
         assert!(rep.qutrit_6_evap.s_peak_sim > 2.6);
@@ -2500,13 +2676,41 @@ mod tests {
     #[test]
     fn test_part4_hayden_preskill_jump() {
         let rep = run_part4_hayden_preskill(RunMode::Smoke);
-        assert!(rep.old_bh_rows[0].mutual_info_bits < 1e-10);
+        assert_eq!(rep.old_bh_rows[0].mutual_info_nats, 0.0);
+        assert_eq!(rep.old_bh_rows[0].mutual_info_bits, 0.0);
+        assert!((rep.old_bh_rows[0].decoupling_l1_dist - 1.5).abs() < 1e-12);
         assert!(rep.old_bh_rows[3].mutual_info_bits > 1.70);
         assert!(rep.old_bh_rows[4].mutual_info_bits > 1.92);
+        assert!((rep.young_bh_rows[0].decoupling_l1_dist - 1.5).abs() < 1e-12);
+        for row in &rep.young_bh_rows {
+            assert!(row.decoupling_l1_dist >= 0.0 && row.decoupling_l1_dist <= 1.5 + 1e-12);
+        }
         assert!(rep.young_bh_rows[2].mutual_info_bits < 0.08);
         assert!(rep.young_bh_rows[3].mutual_info_bits < 0.25);
         assert!(rep.young_bh_rows[4].mutual_info_bits < 0.70);
         assert!(rep.old_bh_rows[4].mutual_info_bits - rep.young_bh_rows[4].mutual_info_bits > 1.25);
         assert!((rep.young_bh_rows[9].mutual_info_bits - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_low_rank_vs_direct_decoupling_exact() {
+        // Cross-check exact equivalence of low-rank support projection vs direct full-basis
+        // diagonalization on a scrambled 8-qubit state across |B'| = 2..=5.
+        let n_qubits = 8usize;
+        let mut state = vec![C64::ZERO; 1 << n_qubits];
+        let s2inv = (0.5_f64).sqrt();
+        state[0] = C64::new(s2inv, 0.0);
+        state[(1 << 0) | (1 << 1)] = C64::new(s2inv, 0.0);
+        let bh_sites: Vec<usize> = (1..n_qubits).collect();
+        scramble_qubits(&mut state, n_qubits, &bh_sites, 6, 99);
+        for bp_len in 2..=5usize {
+            let bp: Vec<usize> = bh_sites[(bh_sites.len() - bp_len)..].to_vec();
+            let d_dir = decoupling_l1_distance_direct(&state, n_qubits, 0, &bp);
+            let d_lr = decoupling_l1_distance_low_rank(&state, n_qubits, 0, &bp);
+            assert!(
+                (d_dir - d_lr).abs() < 1e-12,
+                "low-rank vs direct mismatch at |B'|={bp_len}: {d_dir} vs {d_lr}"
+            );
+        }
     }
 }

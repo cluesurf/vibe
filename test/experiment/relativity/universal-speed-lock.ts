@@ -17,7 +17,7 @@ export default experiment({
   title:
     'Universal limiting speed c_light = c_matter = c_grav to <= 1e-15 (inside GW170817 [-3e-15, +7e-16]) on the shared {3,4,3,4} 1/N_D^2 warped cusp beam, with decoupled negative control and exact unitary wave evolution',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

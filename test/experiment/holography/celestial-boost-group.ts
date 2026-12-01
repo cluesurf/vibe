@@ -60,7 +60,7 @@ export default experiment({
   title:
     'same-axis boundary boosts compose by adding rapidity, the dilation group the Mellin boost-weight basis diagonalizes',
   category: 'holography',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

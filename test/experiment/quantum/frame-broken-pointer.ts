@@ -166,7 +166,7 @@ export default experiment({
   title:
     'the vacuum breaks the frame locally (placeholder title, set after the gate run)',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

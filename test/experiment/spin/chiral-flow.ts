@@ -200,7 +200,7 @@ export default experiment({
   title:
     "no gauge winding changes a chiral half's member number, partial (the member-number Sakharov condition stays missing; a Wilson mass on the register would open a single-Weyl domain-wall phase): the link field enters the register member only as a register-blind phase on the stream, so each half is invariant and the many-body rule keeps N+ and N- exactly under every gauge history; each half's net spectral flow along any closed field path is the winding of its det, which is constant because every root comes with its opposite (sum of r over a half is 0, Nielsen-Ninomiya in Floquet form), measured 0 with a threaded flux and under E . B on a magnetic supercell exact in Z[omega]; the Dirac vector s(K) has 72 zeros whose indices sum to 0, so at E-SPN-0160's uniform mass the bulk second Chern number is 0 and the husk carries no protected chiral mode; a Wilson mass flipping every zero but K = 0 gives C2 = 1, one Weyl species per half on the husk, the domain-wall route to member-number violation (read)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

@@ -35,7 +35,7 @@ export default experiment({
   title:
     'the spectral function of the adopted rule has interacting-field-theory structure: the massless species is a pure pole with one hundred percent of spectral power in a single line at exactly omega equals k times light speed at every wavevector, the heavy species is a narrow quasiparticle peak with about eighty percent of power within one bin of zero, and the dressed species shows pole plus continuum, a central quasiparticle peak with a secondary radiation branch at omega near k times light speed at two of three wavevectors, the massless pure pole serving as the control that the instrument adds nothing',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -36,7 +36,7 @@ export default experiment({
   title:
     'no restoring pressure: no committed rule contracts a diffuse cloud, so the bound body does not emerge from the pure gas',
   category: 'selves',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

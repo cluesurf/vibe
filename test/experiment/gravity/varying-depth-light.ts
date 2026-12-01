@@ -104,7 +104,7 @@ export default experiment({
   title:
     'the husk light runs with a depth that varies by column and slows where columns are deeper, fail on V4 and V5 (a flawed ray-optics predictor): the per-column husk integer rule (a STAND-IN, since no variable-depth trit bulk exists) is exact on reversal with Gauss 0 on every run and 0 wraps at D 16 and 24; a plane packet moves at 1.00035 and 1.00022 of c(D) = 2 / sqrt(3 (2D + 1)), at 1.0014 of c(24) inside a D 24 slab and 0.9966 of c(16) after it, and is delayed 26.32 and 26.87 beats against the Shapiro 24 (1/c(24) - 1/c(16)) = 26.09; a D 24 disk of radius 16 delays the wavefront by a smooth converging profile (32.60 beats on axis against 34.79 from ray optics, 30.63 against 33.04 at b = 4, turned 0.244 rad toward it against 0.196), but the gated predictor took a grazing ray at b = 8 and 12, where this strong thick lens sends no refracted ray, and the beside readings (4.14 beats and 0.254 rad at b = 20) lie in its geometric shadow; at D 4 the packet cannot be carried (921,536 wraps)',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

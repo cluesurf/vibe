@@ -108,7 +108,7 @@ export default experiment({
   title:
     "the role as the electron's label, tested with stand-ins: a three-valued label lets three fermions share an orbital (the antisymmetric dimensions 3, 3, 1), and stand-in atoms on the husk filled three per orbital are read for their closures against nature's first, at Z = 2",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

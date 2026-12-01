@@ -373,7 +373,7 @@ export default experiment({
   title:
     "the reduced register-pair engine's norm drift is the open husk ball's edge, partial as registered (gates fixed before the run): on a closed torus boundary the a_B 3.5 level at K 0.32 n keeps its Gram norm to 7.1e-13 over 4,096 cycles at R 12 and 16, against the ball's 1.17e-5 at R 16, and a state held on one shell loses or gains norm only within 6 docks of the ball's edge (at most 2.3e-15 anywhere on the torus); but the ball's drift does not follow the bound tail's exp(-2R / a_B): it is 2.9e-4 and 1.2e-5 at R 12 and 16, then turns to a gain of 5e-7 to 7e-7 at R 20 and 24, set by the part of the boosted state that reaches the edge; the K = 0 level alone loses 4.2e-4 to 3.2e-8 from R 12 to 24, as exp(-0.79 R)",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

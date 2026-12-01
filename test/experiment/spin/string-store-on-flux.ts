@@ -215,7 +215,7 @@ export default experiment({
   title:
     "the string's store put on the flux, a STAND-IN on locked tokens: every link's center flux a recorded trit and the store one column of D bulk trits holding D minus the string's length (the drift's own exponent); the rule is a permutation of the whole register space, keeps Gauss mod 3 on every state, runs exactly in Eisenstein integers, and the string reaches exactly 2D, so the depth sets the string's range",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

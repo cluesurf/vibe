@@ -27,7 +27,7 @@ export default experiment({
   title:
     'the second law holds on the adopted rule as coarse bookkeeping over exactly reversible dynamics: matter ordered into the left quarter climbs from column entropy ln three to ninety-nine percent of the ln nine ceiling in forty-eight beats with the twenty-five fluctuation drops counted and reported, and the exact inverse schedule then returns the ordered microstate with Hamming distance zero, the echo serving as the control that the rise is coarse loss rather than dissipation',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

@@ -47,7 +47,7 @@ export default experiment({
   title:
     'the Z_3 toric code on the {3,4,3,4} mesh complex, with the tone alphabet as the qutrit: oriented vertex and triangle checks over the field of three elements commute exactly, and the number of logical qutrits by rank over Z_3 is four per four-torus (four at side 3, eight at the split even side 4) and zero on an open patch',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

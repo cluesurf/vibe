@@ -774,7 +774,7 @@ export default experiment({
   title:
     "a sparse living vacuum, fail (the lone wake, the walls): a pattern of stored units runs the living-pair knit's exact period-6 cycle exactly when every dock's beat-1 occupation momentum is zero (condition Z) and the veto separates neighboring units (A), 0 disagreements over 5,187 patterns, all 4,095 uniform line sets exact; the simplest, one line on every dock, keeps W(F4) as a rule (0 failures over 1,152 coin maps and box automorphisms) while its state keeps 48, C, reversal, motion reversal and CPT, and its vacuum pairs meet (160 in 480 beats); superposition holds (2e-16), but a lone love at 60 degrees to the line wakes 266 trits in the first period on side 9 (committed 33; orthogonal 1, along 23), a wake that fills a plane of docks until the torus stops it (about 3 L^2), and the walls item is quantized for only the 6 of 12 lines lying in the wall",
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

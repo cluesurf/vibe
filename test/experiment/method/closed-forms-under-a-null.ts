@@ -154,7 +154,7 @@ export default experiment({
   title:
     "closed forms for the measured constants under a pre-registered integer-relation budget and its null: the CHSH values sqrt 7 and (2 + 4 sqrt 2)/3, the sound speed c/2 (the D4 roots' second moment 12 I, which the husk shadows keep), the walk spread 1 - sqrt 3 / 2 and the boundary share are proven, while the viscosity (0.4747 and 0.469) and the late fear share (0.29, the Haar-typical 0.297) have no admissible form (null rate 1), and the numbers alone would not have separated the proven from the coincidental",
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

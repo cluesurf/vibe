@@ -217,7 +217,7 @@ export default experiment({
   title:
     "Planck in a closed box of quantum light: every level of the plaquette ladder's beat on boxes of two and three squares is a sum of whole quanta of its measured band (an integer ladder of occupation, none missing, none extra), so the box's thermal energy is Planck's, while the same registers read as classical points hold Rayleigh-Jeans' T per mode and the classical light's own split breaks the ladder",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

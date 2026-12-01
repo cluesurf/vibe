@@ -30,7 +30,7 @@ export default experiment({
   title:
     'the conserved charge wave recurs in the reversible bulk (not diffusive), real charge diffusion needs the bath',
   category: 'fluids',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

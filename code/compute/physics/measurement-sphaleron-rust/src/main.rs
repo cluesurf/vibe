@@ -414,7 +414,7 @@ fn binary_entropy_bits(p: f64) -> f64 {
 }
 
 // =================================================================================================
-// 2. Part 1: Quantum Darwinism (1 + 10 qubits) & CSL / DP Experimental Exclusion Map
+// 2. Part 1: Quantum Darwinism (1 + 10 qubits) & CSL Experimental Exclusion Map
 // =================================================================================================
 
 #[derive(Clone, Debug)]
@@ -613,7 +613,7 @@ fn run_part1_darwinism_and_csl() -> Part1Result {
         darwin_two_branch_entropy(p0, 0.0) + darwin_two_branch_entropy(p0, 0.0)
             - darwin_two_branch_entropy(p0, 0.0);
 
-    // Exact SI CSL / Diosi-Penrose vs Unitary Vibe QCA exclusion map
+    // Exact SI CSL vs Unitary vibe QCA exclusion map
     let hbar = 1.054_571_817e-34_f64;
     let m_n = 1.660_539_068_92e-27_f64; // 1 amu
     let r_c = 1.0e-7_f64; // 100 nm standard CSL correlation length
@@ -1037,7 +1037,11 @@ impl AbelianHiggsParams {
             n_cs_max,
             energy_initial: e_initial,
             energy_final: e_final,
-            max_energy_drift,
+            max_energy_drift: if gamma == 0.0 {
+                Some(max_energy_drift)
+            } else {
+                None
+            },
             max_gauss_err: max_gauss,
         }
     }
@@ -1051,7 +1055,7 @@ struct LeapfrogSummary {
     n_cs_max: f64,
     energy_initial: f64,
     energy_final: f64,
-    max_energy_drift: f64,
+    max_energy_drift: Option<f64>,
     max_gauss_err: f64,
 }
 
@@ -1076,6 +1080,8 @@ struct Part2Result {
     omega_sq_unstable: f64,
     omega_sq_u1_zero: f64,
     omega_sq_translation_zero: f64,
+    u1_zero_mode_overlap: f64,
+    translation_zero_mode_overlap: f64,
     omega_sq_lowest_positive: f64,
     undamped_symplectic_energy_drift: f64,
     undamped_symplectic_gauss_err: f64,
@@ -1143,17 +1149,66 @@ fn run_part2_manton_sphaleron(smoke: bool) -> Part2Result {
     let (evals, evecs) = jacobi_symmetric_eigen(&hess, dim, 80);
 
     let mut neg_count = 0usize;
-    let mut zero_count = 0usize;
+    let mut zero_idxs: Vec<usize> = Vec::new();
     let mut pos_count = 0usize;
-    for &ev in &evals {
+    for (idx, &ev) in evals.iter().enumerate() {
         if ev < -1e-6 {
             neg_count += 1;
         } else if ev.abs() <= 1e-6 {
-            zero_count += 1;
+            zero_idxs.push(idx);
         } else {
             pos_count += 1;
         }
     }
+    let zero_count = zero_idxs.len();
+
+    // Analytical normalized symmetry generators in mass-weighted Coulomb-gauge coordinates
+    // q = (sqrt(2a) Re phi_n, sqrt(2a) Im phi_n, sqrt(L_phys) A_bar):
+    // 1. Global U(1) phase rotation: delta phi_n = i * phi_n, delta A_bar = 0
+    // 2. Covariant S^1 spatial translation: delta phi_n = (u^* phi_{n+1} - u phi_{n-1}) / (2a), delta A_bar = 0
+    let sqrt_2a = (2.0 * params.a).sqrt();
+    let mut v_u1 = vec![0.0_f64; dim];
+    let mut v_trans = vec![0.0_f64; dim];
+    let u_link = C64::from_polar(params.e * params.a * a_sph[0]);
+    for n in 0..params.l {
+        let np = (n + 1) % params.l;
+        let nm = (n + params.l - 1) % params.l;
+        v_u1[n] = -sqrt_2a * phi_sph[n].im;
+        v_u1[params.l + n] = sqrt_2a * phi_sph[n].re;
+        let dphi = u_link
+            .conj()
+            .mul(phi_sph[np])
+            .sub(u_link.mul(phi_sph[nm]))
+            .scale(0.5 / params.a);
+        v_trans[n] = sqrt_2a * dphi.re;
+        v_trans[params.l + n] = sqrt_2a * dphi.im;
+    }
+    let norm_u1 = v_u1.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let norm_tr = v_trans.iter().map(|x| x * x).sum::<f64>().sqrt();
+    for k in 0..dim {
+        v_u1[k] /= norm_u1;
+        v_trans[k] /= norm_tr;
+    }
+    let dot_vec = |x: &[f64], y: &[f64]| -> f64 { x.iter().zip(y.iter()).map(|(a, b)| a * b).sum() };
+
+    // Project both orthogonal analytical symmetry generators onto the zero eigenspace
+    // (invariant under any O(2) basis rotation of the degenerate 2D zero eigenspace)
+    let mut u1_proj_sq = 0.0_f64;
+    let mut u1_rayleigh_num = 0.0_f64;
+    let mut tr_proj_sq = 0.0_f64;
+    let mut tr_rayleigh_num = 0.0_f64;
+    for &zi in &zero_idxs {
+        let c_u1 = dot_vec(&evecs[zi], &v_u1);
+        let c_tr = dot_vec(&evecs[zi], &v_trans);
+        u1_proj_sq += c_u1 * c_u1;
+        u1_rayleigh_num += c_u1 * c_u1 * evals[zi];
+        tr_proj_sq += c_tr * c_tr;
+        tr_rayleigh_num += c_tr * c_tr * evals[zi];
+    }
+    let u1_zero_mode_overlap = u1_proj_sq.sqrt();
+    let translation_zero_mode_overlap = tr_proj_sq.sqrt();
+    let omega_sq_u1_zero = u1_rayleigh_num / u1_proj_sq;
+    let omega_sq_translation_zero = tr_rayleigh_num / tr_proj_sq;
 
     // Extract unique unstable eigenmode (column 0), oriented so delta_A > 0
     let mut unstable = evecs[0].clone();
@@ -1252,10 +1307,14 @@ fn run_part2_manton_sphaleron(smoke: bool) -> Part2Result {
         zero_symmetry_mode_count: zero_count,
         positive_eigenvalue_count: pos_count,
         omega_sq_unstable: evals[0],
-        omega_sq_u1_zero: evals[1],
-        omega_sq_translation_zero: evals[2],
+        omega_sq_u1_zero,
+        omega_sq_translation_zero,
+        u1_zero_mode_overlap,
+        translation_zero_mode_overlap,
         omega_sq_lowest_positive: evals[3],
-        undamped_symplectic_energy_drift: undamped.max_energy_drift,
+        undamped_symplectic_energy_drift: undamped
+            .max_energy_drift
+            .expect("undamped symplectic run must record max_energy_drift"),
         undamped_symplectic_gauss_err: undamped.max_gauss_err,
         positive_kick_winding: pos_run,
         negative_kick_winding: neg_run,
@@ -1305,8 +1364,12 @@ struct LeptoState {
     y_d: [f64; 3], // Y_{Delta_alpha} = Y_{B/3 - L_alpha}, alpha in {e, mu, tau}
 }
 
+const LEPTO_A_MAT_DIAG: f64 = -514.0 / 711.0;
+const LEPTO_A_MAT_OFFDIAG: f64 = -40.0 / 711.0;
+
 #[derive(Clone, Debug)]
 struct Part3Result {
+    regime: &'static str,
     c_sph_exact: f64,
     c_sph_num: u64,
     c_sph_den: u64,
@@ -1318,10 +1381,15 @@ struct Part3Result {
     rk4_steps: usize,
     bessel_recurrence_max_err: f64,
     m1_gev: f64,
+    a_mat_diag: f64,
+    a_mat_offdiag: f64,
     k_flavors: [f64; 3],
     k_total: f64,
     eps_flavors: [f64; 3],
     eps_total: f64,
+    unit_y_bl: f64,
+    y_n1_eq_0: f64,
+    kappa_eff: f64,
     y_n1_final: f64,
     y_delta_flavors: [f64; 3],
     y_b_minus_l_final: f64,
@@ -1347,11 +1415,13 @@ fn integrate_leptogenesis(
     eps_flav: [f64; 3],
     force_thermal_eq: bool,
 ) -> LeptoState {
-    // Exact Harvey-Turner-consistent 3-flavor A-matrix: A = C^l + C^H = (1/711) * [[-257,-20,-20], ...]
+    // Exact SU(2)_L doublet 3-flavor washout matrix in the fully equilibrated T << 10^5 GeV regime
+    // (summing both doublet components Y_{l_alpha}^doublet + (1/2) Y_H^doublet = 2 (mu_{l_alpha} + mu_0)):
+    // A_doublet = (1/711) * [[-514, -40, -40], [-40, -514, -40], [-40, -40, -514]], row sum = -66/79.
     let a_mat: [[f64; 3]; 3] = [
-        [-257.0 / 711.0, -20.0 / 711.0, -20.0 / 711.0],
-        [-20.0 / 711.0, -257.0 / 711.0, -20.0 / 711.0],
-        [-20.0 / 711.0, -20.0 / 711.0, -257.0 / 711.0],
+        [LEPTO_A_MAT_DIAG, LEPTO_A_MAT_OFFDIAG, LEPTO_A_MAT_OFFDIAG],
+        [LEPTO_A_MAT_OFFDIAG, LEPTO_A_MAT_DIAG, LEPTO_A_MAT_OFFDIAG],
+        [LEPTO_A_MAT_OFFDIAG, LEPTO_A_MAT_OFFDIAG, LEPTO_A_MAT_DIAG],
     ];
     let k_tot = k_flav[0] + k_flav[1] + k_flav[2];
     let norm_eq = 45.0 / (2.0 * PI.powi(4) * g_star);
@@ -1464,18 +1534,21 @@ fn run_part3_leptogenesis(smoke: bool) -> Part3Result {
     let c_sph = 28.0 / 79.0;
     let t_sph_gev = 131.7; // D'Onofrio-Rummukainen-Tranberg (2014) lattice EW sphaleron freeze-out
     let zeta3 = 1.202_056_903_159_594_2_f64;
-    let s0_over_ngamma0 = (PI.powi(4) / (45.0 * zeta3)) * (43.0 / 11.0); // ~ 7.039402
+    let s0_over_ngamma0 = (PI.powi(4) / (45.0 * zeta3)) * (43.0 / 11.0); // ~ 7.039434
     let g_star = 106.75;
     let z_start = 0.1;
     let z_end = 100.0;
     let steps = if smoke { 2400 } else { 4800 };
     let eta_planck = 6.120e-10_f64;
 
-    // Strong-washout 3-flavor benchmark (M_1 = 1e9 GeV, K = [6, 8, 10], flavor CP split [0.20, 0.35, 0.45])
-    let m1_gev = 1.0e9_f64;
+    // Low-scale / resonant 3-flavor equilibrated benchmark (M_1 = 1e4 GeV << 10^5 GeV so all three
+    // charged-lepton Yukawas y_e, y_mu, y_tau are in thermal equilibrium while T_sph = 131.7 GeV < M_1;
+    // K = [6, 8, 10], flavor CP split [0.20, 0.35, 0.45])
+    let m1_gev = 1.0e4_f64;
     let k_flav = [6.0_f64, 8.0, 10.0];
     let k_tot = k_flav[0] + k_flav[1] + k_flav[2];
     let weights = [0.20_f64, 0.35, 0.45];
+    let y_n1_eq_0 = 45.0 / (PI.powi(4) * g_star);
 
     // Linear unit-CP efficiency solve to calibrate the phenomenological Tier-C heavy-neutrino CP scale
     let unit_st = integrate_leptogenesis(z_start, z_end, steps, g_star, k_flav, weights, false);
@@ -1492,6 +1565,7 @@ fn run_part3_leptogenesis(smoke: bool) -> Part3Result {
 
     let y_bl = st.y_d[0] + st.y_d[1] + st.y_d[2];
     let y_bl_half = st_half.y_d[0] + st_half.y_d[1] + st_half.y_d[2];
+    let kappa_eff = y_bl / (eps_total * y_n1_eq_0);
     let y_b = c_sph * y_bl;
     let eta_b = s0_over_ngamma0 * y_b;
     let rk4_err = ((eta_b - s0_over_ngamma0 * c_sph * y_bl_half).abs()) / eta_b.abs();
@@ -1508,6 +1582,7 @@ fn run_part3_leptogenesis(smoke: bool) -> Part3Result {
     let eta_eq = s0_over_ngamma0 * c_sph * (st_eq.y_d[0] + st_eq.y_d[1] + st_eq.y_d[2]);
 
     Part3Result {
+        regime: "low_scale_3flavor_equilibrated",
         c_sph_exact: c_sph,
         c_sph_num: 28,
         c_sph_den: 79,
@@ -1519,10 +1594,15 @@ fn run_part3_leptogenesis(smoke: bool) -> Part3Result {
         rk4_steps: steps,
         bessel_recurrence_max_err: bessel_err,
         m1_gev,
+        a_mat_diag: LEPTO_A_MAT_DIAG,
+        a_mat_offdiag: LEPTO_A_MAT_OFFDIAG,
         k_flavors: k_flav,
         k_total: k_tot,
         eps_flavors: eps_flav,
         eps_total,
+        unit_y_bl,
+        y_n1_eq_0,
+        kappa_eff,
         y_n1_final: st.y_n1,
         y_delta_flavors: st.y_d,
         y_b_minus_l_final: y_bl,
@@ -1937,6 +2017,10 @@ fn fmt_f(x: f64) -> String {
 }
 
 fn fmt_leapfrog_json(s: &LeapfrogSummary) -> String {
+    let drift_str = match s.max_energy_drift {
+        Some(v) => fmt_f(v),
+        None => "null".to_string(),
+    };
     format!(
         "{{\"n_cs_initial\": {}, \"n_cs_final\": {}, \"n_cs_min\": {}, \"n_cs_max\": {}, \"energy_initial\": {}, \"energy_final\": {}, \"max_energy_drift\": {}, \"max_gauss_err\": {}}}",
         fmt_f(s.n_cs_initial),
@@ -1945,7 +2029,7 @@ fn fmt_leapfrog_json(s: &LeapfrogSummary) -> String {
         fmt_f(s.n_cs_max),
         fmt_f(s.energy_initial),
         fmt_f(s.energy_final),
-        fmt_f(s.max_energy_drift),
+        drift_str,
         fmt_f(s.max_gauss_err),
     )
 }
@@ -2151,6 +2235,14 @@ fn main() {
         fmt_f(p2.omega_sq_translation_zero)
     ));
     json.push_str(&format!(
+        "    \"u1_zero_mode_overlap\": {},\n",
+        fmt_f(p2.u1_zero_mode_overlap)
+    ));
+    json.push_str(&format!(
+        "    \"translation_zero_mode_overlap\": {},\n",
+        fmt_f(p2.translation_zero_mode_overlap)
+    ));
+    json.push_str(&format!(
         "    \"omega_sq_lowest_positive\": {},\n",
         fmt_f(p2.omega_sq_lowest_positive)
     ));
@@ -2178,6 +2270,7 @@ fn main() {
 
     // Part 3
     json.push_str("  \"leptogenesis_3flavor_sphaleron\": {\n");
+    json.push_str(&format!("    \"regime\": \"{}\",\n", p3.regime));
     json.push_str(&format!("    \"c_sph_exact\": {},\n", fmt_f(p3.c_sph_exact)));
     json.push_str(&format!("    \"c_sph_num\": {},\n", p3.c_sph_num));
     json.push_str(&format!("    \"c_sph_den\": {},\n", p3.c_sph_den));
@@ -2192,6 +2285,8 @@ fn main() {
         fmt_f(p3.bessel_recurrence_max_err)
     ));
     json.push_str(&format!("    \"m1_gev\": {},\n", fmt_f(p3.m1_gev)));
+    json.push_str(&format!("    \"a_mat_diag\": {},\n", fmt_f(p3.a_mat_diag)));
+    json.push_str(&format!("    \"a_mat_offdiag\": {},\n", fmt_f(p3.a_mat_offdiag)));
     json.push_str(&format!(
         "    \"k_flavors\": [{}, {}, {}],\n",
         fmt_f(p3.k_flavors[0]),
@@ -2206,6 +2301,9 @@ fn main() {
         fmt_f(p3.eps_flavors[2])
     ));
     json.push_str(&format!("    \"eps_total\": {},\n", fmt_f(p3.eps_total)));
+    json.push_str(&format!("    \"unit_y_bl\": {},\n", fmt_f(p3.unit_y_bl)));
+    json.push_str(&format!("    \"y_n1_eq_0\": {},\n", fmt_f(p3.y_n1_eq_0)));
+    json.push_str(&format!("    \"kappa_eff\": {},\n", fmt_f(p3.kappa_eff)));
     json.push_str(&format!("    \"y_n1_final\": {},\n", fmt_f(p3.y_n1_final)));
     json.push_str(&format!(
         "    \"y_delta_flavors\": [{}, {}, {}],\n",
@@ -2457,9 +2555,19 @@ mod tests {
         assert!(p2.omega_sq_unstable < -0.5);
         assert!(p2.omega_sq_u1_zero.abs() < 1e-11);
         assert!(p2.omega_sq_translation_zero.abs() < 1e-11);
+        assert!(p2.u1_zero_mode_overlap > 0.99, "U(1) overlap {}", p2.u1_zero_mode_overlap);
+        assert!(
+            p2.translation_zero_mode_overlap > 0.99,
+            "Translation overlap {}",
+            p2.translation_zero_mode_overlap
+        );
         assert!(p2.omega_sq_lowest_positive > 0.3);
         assert!(p2.relative_continuum_gap < 0.01);
+        assert!(p2.undamped_symplectic_energy_drift < 1e-4);
         assert!(p2.undamped_symplectic_gauss_err < 1e-12);
+        assert!(p2.positive_kick_winding.max_energy_drift.is_none());
+        assert!(p2.negative_kick_winding.max_energy_drift.is_none());
+        assert!(p2.subthreshold_vacuum_control.max_energy_drift.is_none());
         assert!(p2.positive_kick_winding.max_gauss_err < 1e-12);
         assert!((p2.positive_kick_winding.n_cs_final - 1.0).abs() < 1e-4);
         assert!(p2.negative_kick_winding.n_cs_final.abs() < 1e-4);
@@ -2469,6 +2577,14 @@ mod tests {
     #[test]
     fn test_part3_leptogenesis_and_sakharov_controls() {
         let p3 = run_part3_leptogenesis(true);
+        assert_eq!(p3.regime, "low_scale_3flavor_equilibrated");
+        assert!((p3.m1_gev - 1.0e4).abs() < 1e-9);
+        assert!((p3.a_mat_diag - (-514.0 / 711.0)).abs() < 1e-15);
+        assert!((p3.a_mat_offdiag - (-40.0 / 711.0)).abs() < 1e-15);
+        assert!(((p3.a_mat_diag + 2.0 * p3.a_mat_offdiag) - (-66.0 / 79.0)).abs() < 1e-15);
+        assert!(
+            ((p3.kappa_eff - p3.unit_y_bl / p3.y_n1_eq_0).abs() / p3.kappa_eff.abs()) < 1e-14
+        );
         assert!(p3.bessel_recurrence_max_err < 1e-13);
         assert!(p3.eta_b_relative_err < 1e-6);
         assert!(p3.rk4_step_halving_err < 1e-10);

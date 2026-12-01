@@ -208,7 +208,7 @@ export default experiment({
   title:
     "the best undo of Wigner's friend by the rule's own words, partial (gates set before the run, every gate holds; one vibe point as the friend and an arranged schedule): over all 299,593 words of length up to 6 (1,979 classes) on system and friend, the best undo of the friend record copied to k = 0 to 5 further loves on the star falls strictly as 1, 1/4, 1/16, 1/64, 1/256, 1/1024, exactly the source's own undo (the best word is U_R U_R C at every k), while the all-unitary bound stays 39/64 from k = 1 (E-QTM-0200's pinned value), so the rule's own reach makes the record harder to undo with every copy; on the chain the best word stays 1/4 at every k (only the nearest copy is reachable) and R_0.1 reaches 2 at k = 4 and 5",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

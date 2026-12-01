@@ -107,66 +107,28 @@ flat-box explorations stay intact in git alongside the curated Tier
 A/B/C runs above.
 
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
-  pure-`BigInt` core Tier A microscopic QCA (Prettier- and
-  ESLint-formatted top-down, `< 0.2 s`)
-- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite (`147`
-  `.lean` files including `Vibe/Fock/{Ring,State,Gates,Beat,NineRoleState}.lean`,
-  `Vibe/Compute/*.lean`, `Vibe/Generated/*.lean`,
-  `Vibe/BareUMultiBodySpin1.lean`, `Vibe/SpectralBlockMassGap.lean`,
-  `Vibe/LorentzCurvedQFTUV.lean`, `Vibe/NonlinearReggeEvaporation.lean`,
-  `Vibe/BaryogenesisNeutrinoSMG.lean`, `Vibe/InflationDarkMatterCosmo.lean`,
-  `Vibe/ManyElectronBCSHydro.lean`, `Vibe/BornWaveguideHardwareClosure.lean`,
-  `Vibe/MultiscaleHierarchies.lean`, `Vibe/ExperientialUnityBoundary.lean`,
-  `Vibe/DynamicalQECAndGaugeClosure.lean`, `Vibe/DynamicalQuantumLinkQCA.lean`,
-  `Vibe/RelativisticDiracAndBoundaryQEC.lean`, `Vibe/TractableFrontiersClosure.lean`,
-  `Vibe/StandardModelMathlib.lean`
-  built on Mathlib `v4.35.0`, root `Vibe.lean`, and `Statements.lean`,
-  `1,089` substantive headline / `1,837` public theorems, `0` `sorry`,
-  `0` `axiom`, `0` `native_decide`, `pnpm check:lean`, fail-closed)
-- [`test/verify/`](test/verify/): `121` deterministic verification
-  scripts (`118` standalone plus `3` importing `@/code/`), with `77` gated suites
-  and `10` automated in-memory mutant negative controls under
-  `pnpm check:verify` (plus `6` external-oracle mutants under
-  `pnpm check:oracles`) covering the `{3,4,3,4}` spectral collapse
-  (`[11.442271, 11.443099]` and Depth-7 Cartier-Foata Schur bounds),
-  unconditional zero-truncation 4D `D_4` mass gap (`SU(2): 0.287849`,
-  `SU(3): 0.563500`), all-radius `{3,4,3,4}` `[[24, 1, 8]]_3` HaPPY
-  holography (`d = 8 -> 40 -> >= 98`), ballistic no-compacton and
-  `Z[omega][1/7]` `k = 3` trion, multi-body bare-`U` scattering and
-  spin-1 response, `28`-gate Turing universality and trackless emergent
-  universality, associative computing and hyperbolic memory, 1-hop
-  horizon, finite-range chiral wall, Cayley-4-form SMG, Nelson-Barr CP,
-  relational gauge and fermions, native three generations, lattice QCD
-  and coupled 2-RHN leptogenesis, modular `A_4` neutrinos and `0vbb`
-  bounds, precision QED/EW/flavor/Higgs Hessian/spin-statistics closure,
-  227-model computation classification, Lorentz/Poincare kinematics,
-  curved `{3,4,3,4}` bridges and unified `GF(3)` Gauss confinement,
-  `D_4` Yang-Mills continuum scaling and Wilson flow, dynamical
-  `N_f = 2+1` `D_4` QCD HMC and Tier-B deuteron EFT, 1-loop `D_4`
-  perturbation theory, multi-level 4D simplicial Regge RG and 1D
-  variational Schwarzschild/FLRW minisuperspace convergence, Sen `106/45`
-  entropy and unitary logical-qutrit Page curve, coupled 3+1D unimodular
-  cosmological backreaction, DESI DR1/DR2 BAO, phenomenological plateau
-  inflation, relativistic Gondolo-Gelmini s-channel dark matter under
-  LZ-2024, modular flavor/Higgs and 2-loop Nelson-Barr EDM, many-electron
-  `Z = 1..10` UHF/LSDA atoms, covalent bonding, 3D `{4,3,4}` BCS, 4D
-  `D_4` LBM hydrodynamics, waveguide-defect Bell nonlocality, einselection,
-  power-law Born uniqueness, induced UV dynamics, coherent `W(F_4)`
-  transport, Tomboulis `SU(2)/SU(3)` crossover, `1+8` qualia separation,
-  `Ba-137` hardware shot budgets, registered empirical valence/PCI
-  benchmarks ([`note/registered-report-valence-pci.md`](note/registered-report-valence-pci.md)),
-  external-oracle cross-verification against NIST CODATA 2022, PDG 2026
-  SQLite, Cobaya DESI DR1/DR2, Pantheon+ SH0ES, and `Physlib`,
-  Plebanski BF gravity and hardware QASM noise sweeps, multiscale RG
-  towers, conservative AMR and balanced-ternary HashLife, Causal
-  Emergence 2.0, Markov blankets, escrow/commuting hoisting, polycentric
-  hyperbolic federation, and agency, valence, and experiential boundary
-  dynamics, SSA quantum laminarity and Petz recovery boundaries
-  ([`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)),
-  and the full 8-layer stabilizer, `GF(3)` plaquette, 16-cell Regge
-  backreaction, and 41-item master closure partition
-  ([`note/master-closure-ledger.md`](note/master-closure-ledger.md),
-  [`note/data/physics-problems.json`](note/data/physics-problems.json))
+  pure-`BigInt` core Tier A microscopic QCA (`< 0.2 s`)
+- [`code/proof/`](code/proof/): Lean `4.35.0` proof suite built on
+  Mathlib `v4.35.0` (`150` `.lean` files, `1,107` substantive headline /
+  `1,855` public theorems, `0` `sorry`, `0` `axiom`, `0` `native_decide`,
+  root `Vibe.lean`, `Statements.lean`, and fail-closed `comparator.json`
+  freeze under `pnpm check:lean`)
+- [`test/verify/`](test/verify/): `124` deterministic verification
+  scripts (`121` standalone plus `3` importing `@/code/`), with `80`
+  gated suites and `10` automated in-memory mutant negative controls
+  under `pnpm check:verify` (plus `6` external-oracle mutants under
+  `pnpm check:oracles`), organized across 8 research domains:
+
+| Domain | Headline Formal and Computational Verification Coverage | Key Entry Points |
+| --- | --- | --- |
+| **Spacetime and Geometry** | `{3,4,3,4}` Coxeter uniqueness, `O^+(4,1; Z[sqrt(2)])` transport, Steinberg growth, `{3,4,3,4}` spectral collapse (`[11.442271, 11.443099]`), 1-hop light cone, `D_4` Symanzik / coined Dirac walk, and Fermi-LAT / LHAASO Lorentz bounds | [`Uniqueness4D.lean`](code/proof/Vibe/Uniqueness4D.lean), [`RelativisticDiracAndBoundaryQEC.lean`](code/proof/Vibe/RelativisticDiracAndBoundaryQEC.lean), [`lorentz-poincare.ts`](test/verify/lorentz-poincare.ts) |
+| **Quantum Mechanics and QEC** | Exact `Z[zeta_9][1/6]` unitarity, `W(F_4)^+` covariance, `T/CP/CPT`, all-radius `[[24, 1, 8]]_3` HaPPY holography, `W(F_4)^+` symplectic QEC cycle, `Ba-137` `[[12, 1, 4]]_3` hardware shot budgets, waveguide and flux-tube Bell violations, and Wigner-von Neumann / CSL vs unitary discriminators | [`FockBeat.lean`](code/proof/Vibe/FockBeat.lean), [`HolographicCodeExt.lean`](code/proof/Vibe/HolographicCodeExt.lean), [`MeasurementCollapseAndSphaleronBaryogenesis.lean`](code/proof/Vibe/MeasurementCollapseAndSphaleronBaryogenesis.lean) |
+| **Gauge Theory and Yang-Mills** | 4D `D_4` reflection positivity, unconditional Dobrushin block mass gaps (`SU(2)`, `SU(3)`), 24-cell octahedral `GF(3)` gauge calculus, dynamical `SU(2)` / `Q_8` 1D and 2D closed-plaquette quantum-link QCAs, and `N_f = 2+1` `D_4` lattice QCD HMC | [`SpectralBlockMassGap.lean`](code/proof/Vibe/SpectralBlockMassGap.lean), [`DynamicalQuantumLinkQCA.lean`](code/proof/Vibe/DynamicalQuantumLinkQCA.lean), [`TractableFrontiersClosure.lean`](code/proof/Vibe/TractableFrontiersClosure.lean) |
+| **Standard Model and Flavor** | `Spin(10)/Z_6` charge quantization and 5-anomaly cancellation, `D_4` Neuberger overlap Dirac and multi-site coupled SMG Luttinger zeros, `SO(5)/SO(4)` composite Higgs + 2-loop SM RGE metastability, 2-loop GUT proton window, modular `A_4` TM1 / GST mixing, and Nelson-Barr + `Z_18` axion quality | [`StandardModelMathlib.lean`](code/proof/Vibe/StandardModelMathlib.lean), [`ChiralSMGHiggsStrongCP.lean`](code/proof/Vibe/ChiralSMGHiggsStrongCP.lean), [`chiral-smg-higgs-strong-cp.ts`](test/verify/chiral-smg-higgs-strong-cp.ts) |
+| **Gravity and Black Holes** | 4-simplex / `S^4` Plebanski bivector closure, flat vs curved 4D Regge vertex-translation diffeomorphism modes, 16-cell 4D Regge backreaction and Weyl vacuum, holonomy-regularized FLRW and Hayward bounces, QES island Page phase transition, and deterministic unitary many-body evaporation + Hayden-Preskill recovery | [`NonlinearReggeEvaporation.lean`](code/proof/Vibe/NonlinearReggeEvaporation.lean), [`QuantumGravityBlackHoleEvap.lean`](code/proof/Vibe/QuantumGravityBlackHoleEvap.lean), [`quantum-gravity-black-hole-evap.ts`](test/verify/quantum-gravity-black-hole-evap.ts) |
+| **Cosmology and Baryogenesis** | Unimodular vacuum decoupling, `{3,4,3,4}` DSI CMB (`omega_log = 2.162338`), DESI DR1/DR2 thawing quintessence vs falsified Cheeger HDE, inelastic `U(1)_{B-L}` dark matter under LZ 2024, Harvey-Turner `28/79` sphaleron equilibrium, `L = 64` Manton sphaleron winding, and 3-flavor leptogenesis | [`InflationDarkMatterCosmo.lean`](code/proof/Vibe/InflationDarkMatterCosmo.lean), [`MeasurementCollapseAndSphaleronBaryogenesis.lean`](code/proof/Vibe/MeasurementCollapseAndSphaleronBaryogenesis.lean), [`cosmo-backreaction-desi.ts`](test/verify/cosmo-backreaction-desi.ts) |
+| **Reversible Computation** | `28`-gate Turing and 3-counter Minsky universality, homogeneous `Sym5` and pure-binary full-`W(F_4)` trackless PCAs, Potter bit-slice associative memory, `227`-model classification table, and multiscale RG / hyperbolic federation | [`CounterUniversality3434.lean`](code/proof/Vibe/Compute/CounterUniversality3434.lean), [`FullSymmetryAndMinState.lean`](code/proof/Vibe/FullSymmetryAndMinState.lean), [`MultiscaleHierarchies.lean`](code/proof/Vibe/MultiscaleHierarchies.lean) |
+| **Matter, Agency, and Mind** | `Z = 1..10` HF/LSDA atoms, covalent bonding, `{4,3,4}` BCS, 4D `D_4` hydrodynamics, SSA quantum laminarity and Petz Markov blankets, split-brain and anesthesia estimators (`--eeg-cov`), `1 + 8` `ASL(2,3)` valence, and `AxiomE` model-theoretic independence | [`ManyElectronBCSHydro.lean`](code/proof/Vibe/ManyElectronBCSHydro.lean), [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean), [`QualiaIndependence.lean`](code/proof/Vibe/QualiaIndependence.lean) |
 - [`test/model-table/`](test/model-table/): `227`-model computation
   classification table across `3` CSV parts (`201`
   `emerges_with_structure`, `26` `excluded`, `0` `open`;
@@ -211,7 +173,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`147` files, `1,089` headline / `1,837` public theorems, `0` warnings, standard axioms only) |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`150` files, `1,107` headline / `1,855` public theorems, `0` warnings, standard axioms only) |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -224,10 +186,11 @@ cross-checked by the fail-closed 6-gate suite
 # Core bare-rule kernel (< 0.2 s, zero install needed)
 npx tsx test/universe.ts
 
-# Typecheck and unit tests
+# Fast typecheck, core kernel, and 166 library conformance checks (< 10 s)
 pnpm test
 
-# Run the full experiment suite
+# Run the full 1,800+ archival experiment suite (multi-minute)
+pnpm test:archive
 pnpm test:full
 
 # Rerun any single registered experiment by code
@@ -241,13 +204,13 @@ pnpm result E-FND-0188
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all 77 gated verification suites + 10 in-memory mutant controls
+# Run all 80 gated verification suites + 10 in-memory mutant controls
 pnpm check:verify
 
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (147 files, 1,089 headline / 1,837 public theorems)
+# Verify the Lean 4.35.0 proof suite (150 files, 1,107 headline / 1,855 public theorems)
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + BigInt audit without Lean installed
 
@@ -271,7 +234,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, and the `comparator.json` freeze, and run
-   `pnpm check:verify` for the `77` gated verification suites.
+   `pnpm check:verify` for the `80` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.
@@ -295,7 +258,7 @@ Targeted runs and Devcontainer support:
   static + `BigInt` audit (`0 sorry`, `0 axiom`, `0 native_decide`).
 - `--mode=lean`: runs `pnpm run check:lean` (`lake build`, `#print
   axioms`, `comparator.json` freeze, and exact `BigInt` certificates).
-- `--mode=verify`: runs `pnpm run check:verify` (all `77` gated
+- `--mode=verify`: runs `pnpm run check:verify` (all `80` gated
   verification suites and `10` in-memory mutant controls).
 - `--mode=rust`: builds, unit-tests, and runs release smoke checks on
   the zero-dependency Rust physics crates (pass `--crate=<name>` to run

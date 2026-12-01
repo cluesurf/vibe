@@ -202,7 +202,7 @@ export default experiment({
   title:
     'the fear beat binds two tokens by construction, a STAND-IN, fail on one prediction: U = P_sym + omega P_anti and V = 1 + (omega - 1) Phi Phi^+ are pure contact phases in each role channel, and in discrete time a contact phase splits bound states off the two-token continuum at the roots of a 2 x 2 determinant (|det| under 2e-14); exact in Eisenstein integers, a pair is bound below the particle-pair threshold only for |K| < 2 pi/3 (33 of 48 momenta, not every K as predicted), by 0.50 and 0.25 per beat at K = 0 with 0.99 of its weight within 4 docks; two loves bind only in the role-antisymmetric (antirole) channel (0.74 stay within 4 docks, predicted 0.72) and a love and a fear only in the meson singlet (0.79, predicted 0.78), while the other channels run exactly as with no meeting; before a pair can wrap the ring every one of the 17 link starts gives the no-field motion under both beats',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -1606,7 +1606,37 @@ private def manifest_TractableFrontiersClosure : List Unit := [
   checkHeadline (@Vibe.TractableFrontiersClosure.thm_tfc_honest_tier_c_fundamental_frontiers_boundary)
 ]
 
-/-- Complete `1,089`-theorem manifest aggregator summing ALL `125` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.QuantumGravityBlackHoleEvap` (6 headline theorems). -/
+private def manifest_QuantumGravityBlackHoleEvap : List Unit := [
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_four_simplex_bivector_closure_and_euler),
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_flat_regge_diffeomorphism_zero_modes),
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_holonomy_regularized_cosmological_and_bh_bounce),
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_qes_island_page_curve_phase_transition),
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_hayden_preskill_petz_decoupling_bound),
+  checkHeadline (@Vibe.QuantumGravityBlackHoleEvap.thm_qgb_continuum_quantum_gravity_tier_c_boundary)
+]
+
+/-- `Vibe.ChiralSMGHiggsStrongCP` (6 headline theorems). -/
+private def manifest_ChiralSMGHiggsStrongCP : List Unit := [
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_ginsparg_wilson_and_luscher_chiral_index),
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_luttinger_zero_anomaly_matching_and_spin10_smg),
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_composite_so5_higgs_potential_and_tuning),
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_nelson_barr_real_determinant_and_cp_witness),
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_discrete_zn_axion_quality_bound),
+  checkHeadline (@Vibe.ChiralSMGHiggsStrongCP.thm_csh_sm_frontier_tier_c_underdetermination)
+]
+
+/-- `Vibe.MeasurementCollapseAndSphaleronBaryogenesis` (6 headline theorems). -/
+private def manifest_MeasurementCollapseAndSphaleronBaryogenesis : List Unit := [
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_linear_unitary_no_single_outcome_and_nosignaling),
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_csl_vs_unitary_experimental_discriminator),
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_harvey_turner_sphaleron_28_over_79),
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_sphaleron_barrier_and_sakharov_necessity),
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_2d_closed_plaquette_su2_gauss_covariance),
+  checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_foundations_and_baryogenesis_tier_c_boundary)
+]
+
+/-- Complete `1,107`-theorem manifest aggregator summing ALL `128` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1732,4 +1762,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_DynamicalQECAndGaugeClosure.length +
   manifest_DynamicalQuantumLinkQCA.length +
   manifest_RelativisticDiracAndBoundaryQEC.length +
-  manifest_TractableFrontiersClosure.length
+  manifest_TractableFrontiersClosure.length +
+  manifest_QuantumGravityBlackHoleEvap.length +
+  manifest_ChiralSMGHiggsStrongCP.length +
+  manifest_MeasurementCollapseAndSphaleronBaryogenesis.length

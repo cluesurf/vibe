@@ -66,7 +66,7 @@ export default experiment({
   title:
     'SO(8) triality is a real order-3 symmetry but the naive reading gives vector plus two chiralities, not three generations',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

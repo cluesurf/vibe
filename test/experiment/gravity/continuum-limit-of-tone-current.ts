@@ -119,7 +119,7 @@ export default experiment({
   title:
     'the coarse-grained tone density is Cauchy in scale at the self-averaging rate (measured convergence exponent near minus two), so a continuum density exists and it is the field that inherits the exact continuity law of E-GRV-0039, completing the discrete-to-continuum half of the Chronoflux bridge, with a scale-free Cantor control decaying far more shallowly',
   category: 'gravity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

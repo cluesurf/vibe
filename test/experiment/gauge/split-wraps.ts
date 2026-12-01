@@ -677,7 +677,7 @@ export default experiment({
   title:
     'the worst register never wraps: wraps per register class on the carried husk light with a seam on each side, at the average and the worst-register splits',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

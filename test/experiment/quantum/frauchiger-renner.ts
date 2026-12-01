@@ -409,7 +409,7 @@ export default experiment({
   title:
     "the Frauchiger-Renner chain does not close on the rule's own gates, fail as the row's kill words it: the textbook chain reads 1/12 exactly in Q(w, sqrt 2), but every Born weight of the coin and the like meeting is dyadic, no like-meeting word on three loves to length 8 is a perfect record, and of 2,704 arrangements on four loves (reader words to length 4) none closes the chain at any probability; a one-way record breaks Wbar's certainty ((iii) 1/24 in the control)",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

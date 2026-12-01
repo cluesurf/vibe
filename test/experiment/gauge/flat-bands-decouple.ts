@@ -139,7 +139,7 @@ export default experiment({
   title:
     "the register member's 88 flat modes per half decouple from the light and the SU(2)+ field, pass: in every static field on the side-4 box (a Weyl U(1) field, a Weyl 2T field, both) no eigenvalue of the covariant Clifford hop reaches 1, so 11,264 = 88 x 128 flats per half stay at phase 0, fixed by the cycle to 5.6e-16 with moving weight below 1e-31, 2.25 rad a cycle from the nearest moving level; a flat mode still carries charge 1/3 and in half + a doublet, and a field that changes within a cycle mixes it at first order (8.6e-2 for a one-beat field, 2.7e-2 for a fast drive), but a slow drive leaves at most 1.6e-9 in the moving modes at 512 beats, falling 6 to 23 times per doubling",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

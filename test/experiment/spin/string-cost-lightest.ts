@@ -144,7 +144,7 @@ export default experiment({
   title:
     "the string's cost is the light's own drift term read on the flux, zeta^(-c l) with c = N the classical light's split, and it never wraps inside the column (the longest string costs 2D pi / (2D + 1) < pi); a STAND-IN on locked tokens: the rule stays exact and reversible, and with the particle sector read in momentum space and each level unwrapped by its own content the lightest level is defined, unique, and the most compact, its size set by the cost and not the wall",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

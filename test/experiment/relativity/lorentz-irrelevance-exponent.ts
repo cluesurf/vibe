@@ -68,7 +68,7 @@ export default experiment({
   title:
     'the lattice Lorentz violation is irrelevant with a measured exponent near four on the coin, so exact Lorentz is the infrared fixed point',
   category: 'relativity',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

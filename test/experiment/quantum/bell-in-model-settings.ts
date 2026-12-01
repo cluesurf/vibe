@@ -240,7 +240,7 @@ export default experiment({
   title:
     "Bell with settings made inside the model: each party measures with the reflection through the frame direction and a love-fear apparatus whose line comes from its own history in the knit; the whole passes CHSH 2 up to 62/27, the model's deterministic runs never do, every setting is independent of the system's hidden points and no influence crosses the gap, so the violation is carried only by the signed count",
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

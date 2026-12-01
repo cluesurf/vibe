@@ -295,7 +295,7 @@ export default experiment({
   title:
     'a 2T link register on D4 triangles (the 24 roots as Hurwitz units) freezes before the string is light, fail (G1, G2c, G3): the beat is exact in Z[w][1/14] with a real-quaternion colour in Z[1/2] and Gauss holds to 3.5e-16, but the magnetic piece commutes with the member hop for every group (member state unchanged to 1.6e-13 at every angle) and moves it only through the electric piece (0.14); from the E = 0 register the 2T member is the Z3 tree exactly at beat 3 (I = 0); the Hamiltonian strong- and weak-coupling branches on D4 cross at y 0.365 where the string still costs 0.822 of its strong-coupling energy a link (2O 0.649, 2I past the series), and the Euclidean estimator, calibrated at 1 to 18% on 4d Monte Carlo freezing points, puts 2T on D4 triangles at beta 1.31 with u 0.31; the bulk is 4+1 dimensional, where SU(2) itself has a first-order transition',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

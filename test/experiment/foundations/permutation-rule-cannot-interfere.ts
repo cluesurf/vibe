@@ -120,7 +120,7 @@ export default experiment({
   title:
     'the committed rule lifted to superpositions of configurations is a permutation matrix: 49 phased branches pushed through four beats land on 49 distinct configurations with every weight exactly relabelled (cross term 0) and the norm exactly conserved, so no basis of configurations can interfere, while a conserving irreversible rule merges branches, shows a nonzero cross term, and does not conserve the norm',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: true,
   run() {

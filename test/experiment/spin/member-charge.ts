@@ -214,7 +214,7 @@ export default experiment({
   title:
     'no register member, light wall level or join pair carries or moves charge one, fail as derived: on the register rule the tone is a species label every piece leaves alone, so a member is one vibe and carries (love - fear)/3 = -1/3 or +1/3 in each half (16 member levels) and on every light wall level of the chiral slab (20 levels, L = 4 to 12, worst 5.6e-16), while spin one half holds (the full turn is -1 on both halves); the S -> D join keeps every tone pair (Delta Q 0), a neutral current, where a planted tone-turning contact reads -4/3; the register keeps only 8 one-body charges (5 with the SU(2)+ field), each eigenvalue at least 2-fold, so no Furey number operator lives on one member; charge one needs three like-tone members, two half + and one half - or three half -',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

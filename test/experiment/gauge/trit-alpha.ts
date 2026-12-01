@@ -298,7 +298,7 @@ export default experiment({
   title:
     'depth is the coupling knob, measured on the trit rule: the longitudinal flux is fixed by the charges at every beat, so a static pair holds (pi / D)(G(0) - G(r)) whatever route its string took, the Coulomb coefficient is 1 / (24 D), the photon of the integer rule runs at sqrt(2 kappa / 3) with kappa = 2 / (2D + 1), and alpha = 1 / (24 D c) falls as D^(-1/2): 1 / alpha 63.6, 77.2, 110.0, 156.2 at D = 11, 16, 32, 64',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

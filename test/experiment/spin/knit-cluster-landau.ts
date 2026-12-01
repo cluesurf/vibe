@@ -109,7 +109,7 @@ export default experiment({
   title:
     "g on the knit's own lightest charge-one cluster (three loves in one husk column): its Landau levels in a uniform field read from the light's columns, and the g they imply, against the slot-steered lock's g_spin = 0",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

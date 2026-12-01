@@ -240,7 +240,7 @@ export default experiment({
   title:
     "explores whether the light register pair's remaining excess inertia is a lattice artifact that vanishes in the continuum limit: a collapse of the recorded remainders onto C + B (tan m / m - 1) / a_B: pass, the blind point m 0.284 at a_B 12 reads 0.054 against the predicted 0.041 and the continuum remainder is 0.012 +- 0.009",
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

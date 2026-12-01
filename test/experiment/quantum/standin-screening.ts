@@ -58,7 +58,7 @@ export default experiment({
   title:
     'screening with stand-ins: the effective charge an outer stand-in electron feels in a stand-in atom on the husk, read from its level, against helium 2 3S, lithium, sodium and potassium, with the independent stand-ins as the unscreened control',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

@@ -196,7 +196,7 @@ export default experiment({
   title:
     'three holes of the register sea on the L = 6 torus reach a temperature, partial (every physics gate passes, the instrument fails): with 11 band levels the relaxed occupation is a Gibbs form in the band level on the levels the start left empty (rms 0.040 to 0.072 in the log, the flat line 0.233 to 0.356), two starts of one band energy with different level content read one beta (2.662 and 2.647; -1.990 and -2.012 above the band\'s middle, a negative temperature), and every level fills where a kept free band energy would leave 7 of 11 empty, so the pair pieces act as the bath; Fermi-Dirac cannot be told from Gibbs at a filling of 1.2e-3 (1e-5 in rms); the free rule moves nothing (5.0e-14); the store\'s redundant tie entries grow 1.25 times a cycle at L = 6 (8.6e-7 at cycle 128), a defect that moves no reported digit',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: false,
   run() {

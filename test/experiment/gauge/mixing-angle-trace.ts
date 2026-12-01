@@ -318,7 +318,7 @@ export default experiment({
   title:
     "the weak mixing angle as a trace over the register's modes, fail as derived: the code puts charge on the tone, which no piece reads on the register, so Q = (pleasure - pain) / 3 is constant on all 576 modes of a member and commutes with SU(2)+, Tr(Q T3) = 0 against Tr T3^2 = 72, and Tr T3^2 / Tr Q^2 = 72 / 64 = 9/8 is no mixing angle (1/8 in whole vibes, still with no T3 in Q); a charge that holds T3 would be a new piece, Q = T3+ + tone / 6 giving 9/11 and the left-right Q = T3+ + T3- + tone / 6 giving 9/20; the run's own check failed on an inverted hypercharge normalization that decides no gate",
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {

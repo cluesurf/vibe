@@ -84,7 +84,7 @@ export default experiment({
   title:
     'a coherent record survives only below a Lyapunov ceiling: sweeping the arrow on the flat layer, the record contrast collapses where the fitted Lyapunov exponent is high (small arrow, the chaos mixes the seeded excess away) and survives where it is near zero (large arrow, busy but non-chaotic), the upper edge of the recordability window that with the arrow-supplied amplifier (E-QTM-0084/0085/0088, the lower edge) mirrors the Timeless Dynamics Hyperion threshold where coherent records persist only below the chaos rate',
   category: 'quantum',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L2',
   paper: true,
   run() {

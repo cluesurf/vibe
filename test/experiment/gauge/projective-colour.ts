@@ -1553,7 +1553,7 @@ export default experiment({
   code: 'E-FRC-0312',
   title: 'explores whether a link that moves only triality-0 content, forced by the unforced lift of R*s links, could leave lone thirds still while colour-neutral clusters move',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'any',
   depth: 'L1',
   paper: false,
   run() {
