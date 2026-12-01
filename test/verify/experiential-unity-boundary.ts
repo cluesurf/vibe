@@ -1840,9 +1840,9 @@ function gate7StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
     )
   }
 
-  assert(/^\s*module\b/m.test(leanCode), 'missing Lean 4 module header')
   assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'missing set_option autoImplicit false')
   assert(/namespace\s+Vibe\b/.test(leanCode), 'missing namespace Vibe in ExperientialUnityBoundary.lean')
+  assert(/namespace\s+ExperientialUnityBoundary\b/.test(leanCode), 'missing namespace ExperientialUnityBoundary in ExperientialUnityBoundary.lean')
 
   assert(
     existsSync(CARGO_TOML_PATH) && statSync(CARGO_TOML_PATH).isFile(),

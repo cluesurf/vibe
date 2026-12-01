@@ -1,0 +1,58 @@
+{
+  "schema_version": "dqg-v1",
+  "mode": "full",
+  "qec_8layer_classification": {
+    "hc_bulk_total_stabilizers": 23,
+    "m_pair_preserved": 5,
+    "m_pair_broken": 18,
+    "half_coin_d_commutes_with_z": false,
+    "stream_s_fixed_points_on_24cell": 0,
+    "floquet_wf4_preserved": 23,
+    "floquet_wf4_syndrome_leakage": 0.0,
+    "floquet_page_entropy_checks_passed": true
+  },
+  "octahedron_gf3_gauge_qca": {
+    "vertices": 6,
+    "edges": 12,
+    "triangular_faces": 8,
+    "faces": 8,
+    "betti_1_loops": 7,
+    "betti_1": 7,
+    "bianchi_sum_mod3_max_err": 0,
+    "gauss_violations_across_all_plaquette_shifts": 0,
+    "gauss_violations_across_all_covariant_hops": 0,
+    "transverse_corner_prob_pi6": 0.0625,
+    "dynamical_flux_tube_ab_phase_shift_rad": 2.0943951023931953,
+    "zn_gap_scaling_sweep": [
+      { "n": 3, "gap": 1.4999999999999998, "upper_bound": 2.1932454224643014 },
+      { "n": 4, "gap": 0.9999999999999998, "upper_bound": 1.2337005501361697 },
+      { "n": 6, "gap": 0.4999999999999999, "upper_bound": 0.5483113556160754 },
+      { "n": 9, "gap": 0.23395555688102193, "upper_bound": 0.24369393582936685 },
+      { "n": 12, "gap": 0.13397459621556132, "upper_bound": 0.13707783890401884 },
+      { "n": 24, "gap": 0.0340741737109317, "upper_bound": 0.03426945972600471 },
+      { "n": 48, "gap": 0.008555138626189588, "upper_bound": 0.008567364931501177 },
+      { "n": 96, "gap": 0.0021410767613964927, "upper_bound": 0.0021418412328752944 },
+      { "n": 192, "gap": 0.0005354125236343555, "upper_bound": 0.0005354603082188236 }
+    ]
+  },
+  "primitive_flux_selection": {
+    "n_values_checked": [0, 1, 2, 3, 4, 5],
+    "unique_witten_odd_minimizer_abs_n": 1,
+    "gap_to_n3_in_c0_units": 8.0,
+    "generations_at_minimizer": 3
+  },
+  "coupled_4d_regge_backreaction": {
+    "flat_vacuum_deficit_err": 0.0,
+    "positive_mass_deficit_ratio": 1.0000000000000002,
+    "bianchi_residual": 0.0,
+    "orbiting_binary_quadrupole_power_positive": true,
+    "static_spherical_quadrupole_power": 0.0
+  },
+  "master_ledger_partition": {
+    "total_items": 41,
+    "closed_bare_rule": 10,
+    "closed_with_ternary_links_or_floquet": 17,
+    "irreducible_physics_frontiers": 8,
+    "postulates_or_lab_execution": 6
+  }
+}

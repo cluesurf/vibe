@@ -1,4 +1,6 @@
 import Vibe.CuspGrowth
+import Vibe.HolographicCode
+import Vibe.HolographicCodeExt
 import Vibe.MultiBodyPersistence3434
 import Vibe.QuantumMemory
 import Vibe.CausalFoliation
@@ -30,37 +32,49 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Experiential Unity, Autonomous Cut Laminarity, Markov Blankets, and Dynamical Persistence
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing eight structural theorems
-governing autonomous experiential boundaries, quantum Markov-blanket recovery, branch-resolved unity,
-graded split-brain nesting, hyperbolic boundary dominance and flat-cusp / QEC escape, unitary
-commutant escape drift, bare-`U` dynamical persistence dichotomies, and observer-independent
-relabeling equivariance up to the `AxiomE` psychophysical bridge:
+governing autonomous experiential boundaries (relative to a fixed microscopic subsystem
+factorization `V` selected by the local `{3,4,3,4}` gate structure of `U` and a decohered branch),
+quantum Markov-blanket recovery, branch-resolved unity, graded split-brain nesting, hyperbolic
+boundary dominance and flat-cusp / QEC escape, unitary commutant escape drift, bare-`U` dynamical
+persistence dichotomies, and site-relabeling equivariance up to the `AxiomE` psychophysical bridge:
 
 1. **`Vibe.ExperientialUnityBoundary.thm_eub_quantum_laminarity_from_ssa`**:
    Exact four-region Strong Subadditivity (SSA) mutual-information identity, conditional mutual
    information nonnegativity `0 ≤ I(A : B | C)` for disjoint `A, B`, unconditional quantum
-   laminarity of autonomous cuts (`Disjoint A B ∨ A ⊆ B ∨ B ⊆ A`), and the non-aggregation no-go
-   ruling out weakly coupled unions as autonomous units.
+   laminarity of autonomous cuts (`Disjoint A B ∨ A ⊆ B ∨ B ⊆ A`) relative to the fixed
+   microscopic subsystem factorization `V`, and the non-aggregation no-go ruling out weakly coupled
+   unions as autonomous units.
 2. **`Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound`**:
-   SSA data-processing monotonicity `0 ≤ I(I : E | B) ≤ I(I ∪ B : E)`, autonomous Markov-blanket
-   tightening `I(I : E | B) < I(I : B)`, Fawzi-Renner / Petz recovery infidelity bound
-   `1 - F ≤ 1 - exp(-I_cond / 2) ≤ I_cond / 2` (with exact `F = 1` at `I_cond = 0`), and
+   Symmetric SSA data-processing monotonicity `0 ≤ I(I : E | B) ≤ I(I ∪ B : E)` and
+   `I(I : E | B) ≤ I(I : B ∪ E)`, autonomous Markov-blanket tightening `I(I : E | B) < I(I : B)`,
+   scalar Fawzi-Renner / universal rotated Petz recovery infidelity corollary over `ℝ` (with
+   `I_cond` in nats and `F` root Uhlmann fidelity `F_root ≥ exp(-I_cond / 2)` from Junge et al.
+   2018: `1 - F ≤ 1 - exp(-I_cond / 2) ≤ I_cond / 2` and exact `F = 1` at `I_cond = 0`), and
    product-vacuum neutrality `I = 0, I_cond = 0`.
 3. **`Vibe.ExperientialUnityBoundary.thm_eub_branch_resolved_unity_and_darwinism`**:
    Exact branch-conditioned vs unconditioned autonomous margin drop under classical Quantum Darwinism
-   record broadcasting, strict unconditioned washout theorem forcing branch conditioning when
-   `∑ p_i (b_i - e_i) ≤ H`, and concrete 2-branch witness (`p = (1/2, 1/2)`, `H = 1`, branch margin
-   `+3/5 > 0`, unconditioned margin `-2/5 < 0`).
+   record broadcasting with an explicit nonnegative Holevo deficit `δ_H ≥ 0`
+   (`b_uncond - e_uncond = (∑ p_i (b_i - e_i)) - H - δ_H ≤ (∑ p_i (b_i - e_i)) - H`), strict
+   unconditioned washout theorem forcing branch conditioning when `∑ p_i (b_i - e_i) ≤ H + δ_H`,
+   and concrete 2-branch witness (`p = (1/2, 1/2)`, `H = 1`, `δ_H = 0`, branch margin `+3/5 > 0`,
+   unconditioned margin `-2/5 < 0`).
 4. **`Vibe.ExperientialUnityBoundary.thm_eub_graded_unity_split_brain_and_nesting`**:
-   Normalized graded unity `gradedUnity bInt eExt norm ∈ [0, 1]` with positivity iff `eExt < bInt`,
-   strict monotonic anesthesia / noise attenuation vanishing at `p = 1`, exact three-regime
-   split-brain phase diagram (unified, nested dual-level, and fission with exact `+g_c` margin lift
-   upon callosotomy), and a concrete three-level nested hierarchy witness.
+   Capacity-normalized graded unity `gradedUnity bInt eExt norm ∈ [0, 1]` with positivity iff
+   `eExt < bInt`, fixed-capacity linear-attenuation lemma (distinct from nonlinear quantum
+   depolarizing noise) vanishing at `p = 1`, exact three-regime split-brain phase diagram with
+   `macroMargin g_int g_c γ = min g_c g_int - 2 γ` (requiring `2 γ < g_int` in unified and nested
+   regimes so `g_int = 0` cannot yield positive macro margin, and exact `+g_c` margin lift upon
+   callosotomy), and a concrete three-level nested hierarchy witness.
 5. **`Vibe.ExperientialUnityBoundary.thm_eub_hyperbolic_boundary_dominance_and_escape`**:
-   Bridged to `Vibe.MultiBodyPersistence.thm_mbp_nonamenable_boundary_dominance` and
-   `Vibe.CuspGrowth`, proving the uniform-weight `{3,4,3,4}` cusp-ball no-go (`c_int / 18^D < 1/13`
-   for `D ≥ 2, c_int ≤ 24`), exact selective-insulation contrast threshold `w_int / w_ext > bdy / c_int`,
-   3D flat horosphere `{4,3,4}` cubic escape (`6` constant bisection ratio and vanishing `6 / L`
-   surface-to-volume ratio), and `[[24, 1, 8]]_3` / `[[552, 25, 40]]_3` erasure-shielding threshold.
+   Bridged to `Vibe.MultiBodyPersistence.thm_mbp_nonamenable_boundary_dominance`, `Vibe.CuspGrowth`,
+   `Vibe.HolographicCode`, and `Vibe.HolographicCodeExt`: proves the uniform-weight `{3,4,3,4}`
+   cusp-ball no-go (`c_int / 18^D < 1/13` for `D ≥ 2, c_int ≤ 24`), exact selective-insulation
+   contrast threshold `w_int / w_ext > bdy / c_int`, 3D flat horosphere `{4,3,4}` cubic geometry
+   (`surface / bisection = 6` and `surface / volume = 6 / L → 0`, noting strict singleton-inclusive
+   autonomy at macroscopic `L` additionally requires `E_ext < 2 min log_2 d_v` via `w_ext = O(1/L^2)`
+   or QEC shielding rather than constant `O(1)` nearest-neighbor coupling contrast alone), and
+   direct kernel-certified `[[24, 1, 8]]_3` distance `d = 8` and all-`536,155` `|E| ≤ 7` erasure
+   recovery paired with the abstract `codeShieldedLeakage` threshold map.
 6. **`Vibe.ExperientialUnityBoundary.thm_eub_unitary_commutant_escape_and_persistence`**:
    Over arbitrary `Matrix (Fin n) (Fin n) ℂ` for any unitary `U` and Hermitian projector `P`, proves
    the exact Frobenius commutator-escape identity
@@ -74,8 +88,9 @@ relabeling equivariance up to the `AxiomE` psychophysical bridge:
    `Vibe.MultiBodyPersistence.thm_mbp_c_odd_value_arrow_equilibrium_zero`, packaging the bare-`U`
    dynamical persistence dichotomy and nonzero-activity lock for every `C`-odd valenced state.
 8. **`Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary`**:
-   Proves exact relabeling / isomorphism equivariance `IsAutonomousCut (pushEntropy e S) V' A' ↔
-   IsAutonomousCut S V A` for every bijection `e : α ≃ β`, and bridges directly to
+   Proves exact site-relabeling equivariance `IsAutonomousCut (pushEntropy e S) V' A' ↔
+   IsAutonomousCut S V A` for every bijection `e : α ≃ β` of the fixed microscopic subsystem set `V`
+   (not invariance under arbitrary global Hilbert-space basis rotations), and bridges directly to
    `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
    `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`.
 
@@ -206,12 +221,18 @@ def qmi {α : Type*} [DecidableEq α] (S : Finset α → ℝ) (A B : Finset α) 
 def qcmi {α : Type*} [DecidableEq α] (S : Finset α → ℝ) (A B C : Finset α) : ℝ :=
   S (A ∪ C) + S (B ∪ C) - S C - S (A ∪ B ∪ C)
 
-/-- Autonomous cut predicate: `A ⊆ V` with `|A| ≥ 2` such that every nonempty proper bipartition
-    `X ⊂ A` has internal mutual information strictly exceeding `A`'s exterior mutual information
-    `I(A : V \ A) < I(X : A \ X)`. -/
+/-- Autonomous cut predicate relative to a fixed microscopic subsystem factorization `V` (in Vibe
+    Theory, the `{3,4,3,4}` dock/slot tensor-product decomposition selected by the local gate
+    structure of `U`): `A ⊆ V` with `|A| ≥ 2` such that every nonempty proper bipartition `X ⊂ A`
+    has internal mutual information strictly exceeding `A`'s exterior mutual information
+    `I(A : V \ A) < I(X : A \ X)`. Note that `A = V` is included (`V \ V = ∅`). -/
 def IsAutonomousCut {α : Type*} [DecidableEq α] (S : Finset α → ℝ) (V A : Finset α) : Prop :=
   A ⊆ V ∧ 2 ≤ A.card ∧ ∀ X : Finset α, X.Nonempty → X ⊂ A → qmi S A (V \ A) < qmi S X (A \ X)
 
+/- Notation convention: below we label the four disjoint overlap regions as
+   `X = A ∩ B`, `Y = A \ B`, `Z = B \ A`, `W = V \ (A ∪ B)` (so `A = X ∪ Y` and `B = X ∪ Z`).
+   This is algebraically identical to the `(X = A \ B, Y = A ∩ B)` convention used in the
+   companion note and numerical verifiers upon swapping the labels `X` and `Y`. -/
 private theorem eub_ssa_identity {α : Type*} [DecidableEq α] (S : Finset α → ℝ)
     (X Y Z W : Finset α) :
     (qmi S (X ∪ Y) (Z ∪ W) + qmi S (X ∪ Z) (Y ∪ W)) - (qmi S X Y + qmi S X Z) =
@@ -255,12 +276,16 @@ private theorem eub_qcmi_nonneg {α : Type*} [DecidableEq α] {S : Finset α →
   linarith
 
 /-- Headline Theorem 1 (Unconditional Quantum Laminarity from Strong Subadditivity):
+    Relative to a fixed microscopic tensor-product subsystem factorization `V`:
     1. Exact four-region SSA algebraic identity linking the cross-cut mutual-information excess to
-       three conditional mutual informations.
+       three conditional mutual informations (with `X = A ∩ B`, `Y = A \ B`, `Z = B \ A`,
+       `W = V \ (A ∪ B)`, equivalent to the note's `(X = A \ B, Y = A ∩ B)` convention under
+       `X ↔ Y`).
     2. Nonnegativity `0 ≤ I(A : B | C)` for disjoint `A, B` directly from `HasSSA S`.
     3. Unconditional Quantum Laminarity: any two autonomous cuts `A, B` inside `V` under any SSA
-       entropy functional are either disjoint or nested (`Disjoint A B ∨ A ⊆ B ∨ B ⊆ A`); partial
-       overlap is mathematically impossible.
+       entropy functional are either disjoint or nested (`Disjoint A B ∨ A ⊆ B ∨ B ⊆ A`), so the
+       autonomous cuts form a unique canonical laminar forest given `(V, S)` with partial overlap
+       mathematically impossible.
     4. Non-Aggregation Corollary: two disjoint nonempty subsystems `M₁, M₂` whose mutual coupling
        does not strictly exceed their joint exterior coupling cannot form a single autonomous unit
        `M₁ ∪ M₂`. -/
@@ -388,34 +413,48 @@ theorem thm_eub_quantum_laminarity_from_ssa {α : Type*} [DecidableEq α] (S : F
 /-! ## Section 2: Quantum Markov Blanket, Petz Recovery Infidelity & Product-Vacuum Neutrality -/
 
 /-- Headline Theorem 2 (Quantum Markov Blanket Tightening, Petz Recovery Bound & Product Vacuum):
-    1. Data-processing monotonicity from `HasSSA S` and vacuum normalization `S ∅ = 0`: for
-       disjoint `I, E` and disjoint `B, E`, `0 ≤ I(I : E | B) ≤ I(I ∪ B : E)`.
+    1. Symmetric data-processing monotonicity from `HasSSA S` and vacuum normalization `S ∅ = 0`:
+       for pairwise disjoint `I, B, E`, `0 ≤ I(I : E | B) ≤ I(I ∪ B : E)` and
+       `I(I : E | B) ≤ I(I : B ∪ E)`.
     2. Autonomous Markov-blanket tightening: whenever `I ∪ B` is an autonomous cut inside
        `V = I ∪ B ∪ E` (pairwise disjoint, `I` and `B` nonempty), conditional leakage across the
        blanket `B` is strictly below internal blanket binding: `I(I : E | B) < I(I : B)`.
-    3. Fawzi-Renner / Petz recovery infidelity bound over `ℝ`: any recovery fidelity `F ∈ [0, 1]`
-       satisfying `exp(-I_cond / 2) ≤ F` obeys `0 ≤ 1 - F ≤ 1 - exp(-I_cond / 2) ≤ I_cond / 2`,
-       and exact conditional independence `I_cond = 0` forces `F = 1`.
+    3. Scalar Fawzi-Renner / universal rotated Petz recovery infidelity corollary over `ℝ`: with
+       `I_cond` measured in **nats** and `F` the **root Uhlmann fidelity**
+       `F_root(ρ, σ) = Tr √(√ρ σ √ρ)` satisfying `exp(-I_cond / 2) ≤ F` (guaranteed by the
+       universal rotated Petz recovery theorem of Fawzi-Renner / Junge-Renner-Sutter-Wilde-Winter
+       2018, equivalently `2^{-I_bits / 2} ≤ F_root`), the infidelity obeys
+       `0 ≤ 1 - F ≤ 1 - exp(-I_cond / 2) ≤ I_cond / 2`, and exact conditional independence
+       `I_cond = 0` forces `F = 1`.
     4. Product-vacuum neutrality: any additive product-state entropy functional satisfies
        `I(A : B) = 0` and `I(A : B | C) = 0` on all pairwise disjoint finite subsystems. -/
 private theorem eub_dpi {α : Type*} [DecidableEq α] (S : Finset α → ℝ)
     (hSSA : HasSSA S) (hEmpty : S ∅ = 0)
-    (I B E : Finset α) (hIE : Disjoint I E) (hBE : Disjoint B E) :
-    0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E := by
-  refine ⟨eub_qcmi_nonneg hSSA hIE, ?_⟩
-  have hSub := hSSA E B
-  have hEBempty : E ∩ B = ∅ := Finset.disjoint_iff_inter_eq_empty.mp hBE.symm
-  rw [hEBempty, hEmpty, add_zero] at hSub
-  have hUnion : (I ∪ B) ∪ E = I ∪ E ∪ B := eub_union_right_comm I E B
-  unfold qmi qcmi
-  rw [hUnion]
-  linarith
+    (I B E : Finset α) (hIB : Disjoint I B) (hIE : Disjoint I E) (hBE : Disjoint B E) :
+    0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E ∧ qcmi S I E B ≤ qmi S I (B ∪ E) := by
+  refine ⟨eub_qcmi_nonneg hSSA hIE, ?_, ?_⟩
+  · have hSub := hSSA E B
+    have hEBempty : E ∩ B = ∅ := Finset.disjoint_iff_inter_eq_empty.mp hBE.symm
+    rw [hEBempty, hEmpty, add_zero] at hSub
+    have hUnion : (I ∪ B) ∪ E = I ∪ E ∪ B := eub_union_right_comm I E B
+    unfold qmi qcmi
+    rw [hUnion]
+    linarith
+  · have hSub := hSSA I B
+    have hIBempty : I ∩ B = ∅ := Finset.disjoint_iff_inter_eq_empty.mp hIB
+    rw [hIBempty, hEmpty, add_zero] at hSub
+    have hEB : E ∪ B = B ∪ E := Finset.union_comm E B
+    have hUnion : I ∪ (B ∪ E) = I ∪ E ∪ B := by
+      rw [← Finset.union_assoc, eub_union_right_comm I E B]
+    unfold qmi qcmi
+    rw [hEB, hUnion]
+    linarith
 
 theorem thm_eub_quantum_markov_blanket_petz_bound :
     (∀ {α : Type*} [DecidableEq α] (S : Finset α → ℝ),
       HasSSA S → S ∅ = 0 →
-      ∀ I B E : Finset α, Disjoint I E → Disjoint B E →
-      0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E) ∧
+      ∀ I B E : Finset α, Disjoint I B → Disjoint I E → Disjoint B E →
+      0 ≤ qcmi S I E B ∧ qcmi S I E B ≤ qmi S (I ∪ B) E ∧ qcmi S I E B ≤ qmi S I (B ∪ E)) ∧
     (∀ {α : Type*} [DecidableEq α] (S : Finset α → ℝ),
       HasSSA S → S ∅ = 0 →
       ∀ V I B E : Finset α,
@@ -433,9 +472,9 @@ theorem thm_eub_quantum_markov_blanket_petz_bound :
       (∀ A B : Finset α, Disjoint A B → S_vac (A ∪ B) = S_vac A + S_vac B) →
       ∀ A B C : Finset α, Disjoint A B → Disjoint A C → Disjoint B C →
       qmi S_vac A B = 0 ∧ qcmi S_vac A B C = 0) := by
-  refine ⟨fun S hSSA hEmpty I B E hIE hBE => eub_dpi S hSSA hEmpty I B E hIE hBE, ?_, ?_, ?_⟩
+  refine ⟨fun S hSSA hEmpty I B E hIB hIE hBE => eub_dpi S hSSA hEmpty I B E hIB hIE hBE, ?_, ?_, ?_⟩
   · intro α _ S hSSA hEmpty V I B E hIB hIE hBE hPart hIne hBne hCut
-    have hDPI := eub_dpi S hSSA hEmpty I B E hIE hBE
+    have hDPI := eub_dpi S hSSA hEmpty I B E hIB hIE hBE
     have hIsub : I ⊂ I ∪ B := by
       refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_union_left, fun hEq => ?_⟩
       obtain ⟨b, hb⟩ := hBne
@@ -450,7 +489,7 @@ theorem thm_eub_quantum_markov_blanket_petz_bound :
       exact Finset.union_sdiff_cancel_left hDisjIBE
     have hLt := hCut.2.2 I hIne hIsub
     rw [hDiffV, hDiffIB] at hLt
-    have hLe := hDPI.2
+    have hLe := hDPI.2.1
     linarith
   · intro I_cond F hI hF0 hF1 hPetz
     have hExpLe1 : Real.exp (-I_cond / 2) ≤ 1 := by
@@ -484,30 +523,39 @@ noncomputable def branchInt2 (_ : Fin 2) : ℝ := 4 / 5
 noncomputable def branchExt2 (_ : Fin 2) : ℝ := 1 / 5
 
 /-- Headline Theorem 3 (Branch-Resolved Unity & Quantum Darwinism Washout):
-    1. Exact branch-conditioned vs unconditioned margin identity: when a classical record with
-       Shannon entropy `H` is broadcast into an internal part `X` and environment `E` without `Y`,
-       the unconditioned autonomous margin drops by exactly `H`:
-       `b_uncond - e_uncond = (∑ i, p_i (b_i - e_i)) - H`.
+    1. Exact branch-conditioned vs unconditioned margin identity with an explicit nonnegative Holevo
+       deficit `δ_H ≥ 0` (capturing `δ_H = H(p) - χ(X) - χ(Y) ≥ 0` on non-redundant or
+       capacity-limited internal cuts where `I(X : Y)_uncond = ∑ p_i I(X : Y)_i - δ_H` and
+       `E_ext,uncond = H + ∑ p_i e_i`):
+       `b_uncond - e_uncond = (∑ i, p_i (b_i - e_i)) - H - δ_H ≤ (∑ i, p_i (b_i - e_i)) - H`.
+       Setting `δ_H = 0` recovers the exact single-sided broadcast drop `-H`, while `δ_H > 0`
+       captures the additional Holevo drop seen in finite-dimensional qubit witnesses.
     2. Strict washout theorem: if every branch is individually autonomous (`b_i - e_i > 0`) over
-       normalized weights (`p_i ≥ 0`, `∑ p_i = 1`), then the convex branch-averaged margin is
-       strictly positive and every `p_i > 0` branch contributes strictly positively, yet whenever
-       `∑ p_i (b_i - e_i) ≤ H` the unconditioned mixture satisfies `b_uncond - e_uncond ≤ 0`
-       (and forces `0 < H`).
-    3. Concrete two-branch witness (`p = (1/2, 1/2)`, `H = 1`, `b = (4/5, 4/5)`, `e = (1/5, 1/5)`):
-       every branch has autonomous margin `+3/5 > 0`, whereas the unconditioned margin is
-       `-2/5 < 0`, proving branch conditioning is mathematically forced. -/
+       normalized weights (`p_i ≥ 0`, `∑ p_i = 1`) and `δ_H ≥ 0`, then the convex branch-averaged
+       margin is strictly positive and every `p_i > 0` branch contributes strictly positively, yet
+       whenever `∑ p_i (b_i - e_i) ≤ H + δ_H` the unconditioned mixture satisfies
+       `b_uncond - e_uncond ≤ 0` (and forces `0 < H + δ_H`).
+    3. Concrete two-branch witness (`p = (1/2, 1/2)`, `H = 1`, `δ_H = 0`, `b = (4/5, 4/5)`,
+       `e = (1/5, 1/5)`): every branch has autonomous margin `+3/5 > 0`, whereas the unconditioned
+       margin is `-2/5 < 0`, proving branch conditioning is mathematically forced. -/
 theorem thm_eub_branch_resolved_unity_and_darwinism :
-    (∀ {k : ℕ} (p b e : Fin k → ℝ) (H : ℝ),
-      (∑ i : Fin k, p i * b i) - (H + ∑ i : Fin k, p i * e i) =
+    (∀ {k : ℕ} (p b e : Fin k → ℝ) (H δ_H : ℝ),
+      0 ≤ δ_H →
+      ((∑ i : Fin k, p i * b i) - δ_H) - (H + ∑ i : Fin k, p i * e i) =
+        (∑ i : Fin k, p i * (b i - e i)) - H - δ_H ∧
+      ((∑ i : Fin k, p i * b i) - δ_H) - (H + ∑ i : Fin k, p i * e i) ≤
         (∑ i : Fin k, p i * (b i - e i)) - H) ∧
-    (∀ {k : ℕ} (p b e : Fin k → ℝ) (H : ℝ),
+    (∀ {k : ℕ} (p b e : Fin k → ℝ) (H δ_H : ℝ),
       (∀ i : Fin k, 0 ≤ p i) →
       (∑ i : Fin k, p i = 1) →
       (∀ i : Fin k, 0 < b i - e i) →
-      (∑ i : Fin k, p i * (b i - e i) ≤ H) →
-      (∑ i : Fin k, p i * b i) - (H + ∑ i : Fin k, p i * e i) ≤ 0 ∧
+      0 ≤ δ_H →
+      (∑ i : Fin k, p i * (b i - e i) ≤ H + δ_H) →
+      ((∑ i : Fin k, p i * b i) - δ_H) - (H + ∑ i : Fin k, p i * e i) ≤ 0 ∧
+      ((∑ i : Fin k, p i * b i) - δ_H) - (H + ∑ i : Fin k, p i * e i) ≤
+        (∑ i : Fin k, p i * (b i - e i)) - H ∧
       0 < ∑ i : Fin k, p i * (b i - e i) ∧
-      0 < H ∧
+      0 < H + δ_H ∧
       (∀ i : Fin k, 0 < p i → 0 < p i * (b i - e i))) ∧
     ((∀ i : Fin 2, 0 ≤ branchWeight2 i) ∧
      (∑ i : Fin 2, branchWeight2 i = 1) ∧
@@ -517,18 +565,18 @@ theorem thm_eub_branch_resolved_unity_and_darwinism :
      (∑ i : Fin 2, branchWeight2 i * branchInt2 i) -
        ((1 : ℝ) + ∑ i : Fin 2, branchWeight2 i * branchExt2 i) < 0) := by
   have hDrop :
-      ∀ {k : ℕ} (p b e : Fin k → ℝ) (H : ℝ),
-        (∑ i : Fin k, p i * b i) - (H + ∑ i : Fin k, p i * e i) =
-          (∑ i : Fin k, p i * (b i - e i)) - H := by
-    intro k p b e H
+      ∀ {k : ℕ} (p b e : Fin k → ℝ) (H δ_H : ℝ),
+        ((∑ i : Fin k, p i * b i) - δ_H) - (H + ∑ i : Fin k, p i * e i) =
+          (∑ i : Fin k, p i * (b i - e i)) - H - δ_H := by
+    intro k p b e H δ_H
     have hSub : (∑ i : Fin k, p i * b i) - (∑ i : Fin k, p i * e i) =
         ∑ i : Fin k, p i * (b i - e i) := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
       ring
     linarith
-  refine ⟨hDrop, ?_, ?_⟩
-  · intro k p b e H hp0 hpSum hBranch hWash
+  refine ⟨fun p b e H δ_H hDelta => ⟨hDrop p b e H δ_H, by linarith [hDrop p b e H δ_H, hDelta]⟩, ?_, ?_⟩
+  · intro k p b e H δ_H hp0 hpSum hBranch hDelta hWash
     have hTermNonneg : ∀ i : Fin k, 0 ≤ p i * (b i - e i) := fun i =>
       mul_nonneg (hp0 i) (le_of_lt (hBranch i))
     have hExistsPos : ∃ i₀ : Fin k, 0 < p i₀ := by
@@ -547,8 +595,9 @@ theorem thm_eub_branch_resolved_unity_and_darwinism :
     have hAvgPos : 0 < ∑ i : Fin k, p i * (b i - e i) :=
       lt_of_lt_of_le (mul_pos hi₀ (hBranch i₀))
         (Finset.single_le_sum (fun i _ => hTermNonneg i) (Finset.mem_univ i₀))
-    have hDropEq := hDrop p b e H
-    refine ⟨by linarith, hAvgPos, by linarith, fun i hi => mul_pos hi (hBranch i)⟩
+    have hDropEq := hDrop p b e H δ_H
+    refine ⟨by linarith [hDropEq, hWash], by linarith [hDropEq, hDelta], hAvgPos,
+            by linarith [hAvgPos, hWash], fun i hi => mul_pos hi (hBranch i)⟩
   · refine ⟨fun _ => by unfold branchWeight2; norm_num, ?_, ?_, ?_, ?_⟩
     · rw [Fin.sum_univ_two]
       unfold branchWeight2
@@ -570,25 +619,28 @@ theorem thm_eub_branch_resolved_unity_and_darwinism :
 noncomputable def gradedUnity (bInt eExt norm : ℝ) : ℝ :=
   max 0 (min 1 ((bInt - eExt) / norm))
 
-/-- Whole-brain macro autonomous margin across callosal coupling `g_c` and per-hemisphere
-    exterior leakage `γ`: `M_macro = g_c - 2 γ`. -/
-def macroMargin (g_c γ : ℝ) : ℝ :=
-  g_c - 2 * γ
+/-- Whole-brain macro autonomous margin across intra-hemisphere binding `g_int`, callosal
+    coupling `g_c`, and per-hemisphere exterior leakage `γ`:
+    `M_macro = min g_c g_int - 2 γ`. -/
+def macroMargin (g_int g_c γ : ℝ) : ℝ :=
+  min g_c g_int - 2 * γ
 
 /-- Single-hemisphere micro autonomous margin with intra-hemisphere binding `g_int`, callosal
     coupling `g_c`, and exterior leakage `γ`: `M_micro = g_int - (g_c + γ)`. -/
 def microMargin (g_int g_c γ : ℝ) : ℝ :=
   g_int - (g_c + γ)
 
-/-- Headline Theorem 4 (Graded Unity, Anesthesia Attenuation, Split-Brain Phase Diagram & Nesting):
-    1. For `norm > 0`, `gradedUnity bInt eExt norm ∈ [0, 1]` and is strictly positive iff
-       `eExt < bInt`.
-    2. Strict monotonic noise / anesthesia attenuation: when `0 < bInt - eExt ≤ norm` and
-       `0 ≤ p₁ < p₂ ≤ 1`, scaling by `(1 - p)` strictly decreases `gradedUnity` and collapses it
-       to `0` at `p = 1`.
-    3. Exact three-regime split-brain phase diagram: unified (`2 γ < g_c, g_int - γ ≤ g_c`),
-       nested dual-level (`2 γ < g_c < g_int - γ`), and split-brain fission
-       (`0 ≤ g_c ≤ 2 γ, g_c + γ < g_int`) where severing the callosum (`g_c ↦ 0`) lifts each
+/-- Headline Theorem 4 (Graded Unity, Linear Attenuation, Split-Brain Phase Diagram & Nesting):
+    1. For `norm > 0`, capacity-normalized `gradedUnity bInt eExt norm ∈ [0, 1]` and is strictly
+       positive iff `eExt < bInt`.
+    2. Fixed-capacity linear-attenuation lemma (distinct from nonlinear quantum depolarizing noise,
+       whose von Neumann entropy decay is verified numerically in Benchmark 4): when
+       `0 < bInt - eExt ≤ norm` and `0 ≤ p₁ < p₂ ≤ 1`, linear scaling by `(1 - p)` strictly
+       decreases `gradedUnity` and collapses it to `0` at `p = 1`.
+    3. Exact three-regime split-brain phase diagram with `macroMargin g_int g_c γ = min g_c g_int - 2 γ`:
+       unified (`2 γ < g_c`, `2 γ < g_int`, `g_int - γ ≤ g_c`), nested dual-level
+       (`2 γ < g_c`, `2 γ < g_int`, `g_c < g_int - γ`), and split-brain fission
+       (`0 ≤ g_c ≤ 2 γ`, `g_c + γ < g_int`) where severing the callosum (`g_c ↦ 0`) lifts each
        hemisphere's autonomous margin by exactly `+g_c`.
     4. Concrete three-level nested hierarchy witness (`(10, 3)`, `(3, 1/10)`, `(1/10, 0)`) with
        strictly positive, strictly descending autonomous margins and graded unity values. -/
@@ -604,12 +656,12 @@ theorem thm_eub_graded_unity_split_brain_and_nesting :
         gradedUnity ((1 - p₁) * bInt) ((1 - p₁) * eExt) norm ∧
       gradedUnity ((1 - 1) * bInt) ((1 - 1) * eExt) norm = 0) ∧
     (∀ g_int g_c γ : ℝ,
-      (2 * γ < g_c → g_int - γ ≤ g_c →
-        0 < macroMargin g_c γ ∧ microMargin g_int g_c γ ≤ 0) ∧
-      (2 * γ < g_c → g_c < g_int - γ →
-        0 < macroMargin g_c γ ∧ 0 < microMargin g_int g_c γ) ∧
+      (2 * γ < g_c → 2 * γ < g_int → g_int - γ ≤ g_c →
+        0 < macroMargin g_int g_c γ ∧ microMargin g_int g_c γ ≤ 0) ∧
+      (2 * γ < g_c → 2 * γ < g_int → g_c < g_int - γ →
+        0 < macroMargin g_int g_c γ ∧ 0 < microMargin g_int g_c γ) ∧
       (0 ≤ g_c → g_c ≤ 2 * γ → g_c + γ < g_int →
-        macroMargin g_c γ ≤ 0 ∧
+        macroMargin g_int g_c γ ≤ 0 ∧
         0 < microMargin g_int g_c γ ∧
         microMargin g_int g_c γ ≤ microMargin g_int 0 γ ∧
         microMargin g_int 0 γ - microMargin g_int g_c γ = g_c ∧
@@ -666,9 +718,10 @@ theorem thm_eub_graded_unity_split_brain_and_nesting :
       ring
   · intro g_int g_c γ
     unfold macroMargin microMargin
-    refine ⟨fun h1 h2 => ⟨by linarith, by linarith⟩,
-            fun h1 h2 => ⟨by linarith, by linarith⟩,
-            fun h0 h1 h2 => ⟨by linarith, by linarith, by linarith, by ring, fun hPos => by linarith⟩⟩
+    refine ⟨fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩,
+            fun h1 h2 h3 => ⟨by have := lt_min h1 h2; linarith, by linarith⟩,
+            fun h0 h1 h2 => ⟨by have := min_le_left g_c g_int; linarith,
+                             by linarith, by linarith, by ring, fun hPos => by linarith⟩⟩
   · have hG3 : gradedUnity (1 / 10) 0 10 = 1 / 100 := by
       unfold gradedUnity
       rw [min_eq_right (by norm_num : ((1 / 10 : ℝ) - 0) / 10 ≤ 1),
@@ -703,24 +756,34 @@ def horoCubeBisection (L : ℕ) : ℕ :=
 def horoCubeVolume (L : ℕ) : ℕ :=
   L ^ 3
 
-/-- Logical exterior leakage for an `[[n, k, d]]_q` code under an erasure set of size `eSize`:
-    zero leakage whenever `eSize < d`, and unshielded exterior leakage `leak` once `d ≤ eSize`. -/
+/-- Abstract erasure-threshold leakage map given a certified code distance `d`:
+    zero logical leakage whenever the erasure cardinality satisfies `eSize < d`, and unshielded
+    exterior leakage `leak` once `d ≤ eSize`. -/
 def codeShieldedLeakage (d eSize : ℕ) (leak : ℝ) : ℝ :=
   if eSize < d then 0 else leak
 
-/-- Headline Theorem 5 (Hyperbolic Boundary Dominance, Selective-Insulation Escape, Flat Horosphere
-    Scaling & QEC Erasure Shielding):
+/-- Headline Theorem 5 (Hyperbolic Boundary Dominance, Selective-Insulation Contrast, Flat
+    Horosphere Geometry & Certified `[[24, 1, 8]]_3` QEC Shielding):
     1. Non-amenable `{3,4,3,4}` boundary dominance (`17 * cuspBallCapacity D < 18 * cuspShell D`,
        `18^D ≤ cuspShell D`) bridged directly from `Vibe.MultiBodyPersistence` and `Vibe.CuspGrowth`,
        forcing the uniform-weight cusp-ball no-go: for every `D ≥ 2`, `w > 0`, and `c_int ≤ 24`,
        `w * c_int < w * 18^D ≤ w * cuspShell D` and `c_int / 18^D ≤ 24 / 18^D < 1 / 13`.
     2. Exact selective-insulation contrast threshold: `w_ext * bdy < w_int * c_int ↔
        bdy / c_int < w_int / w_ext`.
-    3. 3D flat horosphere `{4,3,4}` cubic escape: for all `L ≥ 1`, `surface / bisection = 6`
-       (constant `O(1)` contrast) and `surface / volume = 6 / L` (vanishing below every `ε > 0`).
-    4. Exact `[[24, 1, 8]]_3` (`d = 8`) and `[[552, 25, 40]]_3` (`d = 40`) erasure-shielding
-       threshold: any erasure set with `|E| < d` yields `I_logical = 0` and strictly positive
-       graded unity whenever internal bulk binding `b_logical > 0`. -/
+    3. 3D flat horosphere `{4,3,4}` cubic geometry: for all `L ≥ 1`, `surface / bisection = 6`
+       (reducing the surface-to-planar-bisection ratio from exponential `18^D` to constant `6`) and
+       `surface / volume = 6 / L` (vanishing below every `ε > 0`). Scope note: under the strict
+       singleton-inclusive `IsAutonomousCut` predicate, a single corner site caps
+       `B_int(A) ≤ 2 log_2 d = O(1)` while uniform surface leakage scales as `6 L^2 w_ext`, so
+       constant `O(1)` nearest-neighbor coupling contrast alone does not yield singleton-inclusive
+       autonomy at arbitrarily large `L`; macroscopic singleton-inclusive autonomy additionally
+       requires total exterior leakage `E_ext(A) < 2 min_{v ∈ A} log_2 d_v` (via QEC/blanket
+       shielding driving `w_ext = O(1/L^2)` or `0` on a logical code sector, or coarse-grained
+       macro-subsystems).
+    4. Direct bridge to `Vibe.HolographicCodeExt.thm_hce_bulk23_exact_distance_8` and
+       `Vibe.HolographicCodeExt.thm_hce_bulk23_all_7erasure_recovery` certifying `[[24, 1, 8]]_3`
+       exact minimum distance `d = 8` (all `536,155` erasure sets `|E| ≤ 7` cleanable), paired with
+       the abstract `codeShieldedLeakage` erasure-threshold map instantiated at `d = 8`. -/
 theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
     ((∀ D : ℕ, 17 * Vibe.Compute.Associative3434.cuspBallCapacity D < 18 * cuspShell D) ∧
      (∀ D : ℕ, 18 ^ D ≤ cuspShell D) ∧
@@ -741,7 +804,20 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
      (∀ ε : ℝ, 0 < ε →
       ∃ L₀ : ℕ, 1 ≤ L₀ ∧ ∀ L : ℕ, L₀ ≤ L →
         (horoCubeSurface L : ℝ) / (horoCubeVolume L : ℝ) < ε)) ∧
-    ((∀ (d eSize : ℕ) (b_logical norm leak : ℝ),
+    ((∀ L : Vibe.HcVec48,
+        (∀ i : Fin 23, Vibe.hcSymp48 (Vibe.hcBulk23 i) L = 0) →
+        ¬ Vibe.hcInSpan Vibe.hcBulk23 L →
+        Vibe.hcPauliWeight L ≥ 8) ∧
+     (Vibe.hcPauliWeight Vibe.hcXLWt8 = 8 ∧
+      Vibe.hcPauliWeight Vibe.hcZLWt8 = 8 ∧
+      Vibe.hcSymp48 Vibe.hcXLWt8 Vibe.hcZLWt8 = 1) ∧
+     (∀ E : List (Fin 24), E.length ≤ 7 →
+       ∃ X_rec Z_rec : Vibe.HcVec48,
+         Vibe.hcInSpan Vibe.hcBulk23 (fun p r => (X_rec p r + 2 * Vibe.hcXLFrame p r) % 3) ∧
+         Vibe.hcInSpan Vibe.hcBulk23 (fun p r => (Z_rec p r + 2 * Vibe.hcZLFrame p r) % 3) ∧
+         (∀ p : Fin 2, ∀ r ∈ E, X_rec p r % 3 = 0 ∧ Z_rec p r % 3 = 0) ∧
+         Vibe.hcSymp48 X_rec Z_rec = 1) ∧
+     (∀ (d eSize : ℕ) (b_logical norm leak : ℝ),
       eSize < d → 0 < b_logical → 0 < norm →
       codeShieldedLeakage d eSize leak = 0 ∧
       b_logical - codeShieldedLeakage d eSize leak = b_logical ∧
@@ -749,11 +825,7 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
      (∀ (eSize : ℕ) (b_logical norm leak : ℝ),
       eSize ≤ 7 → 0 < b_logical → 0 < norm →
       codeShieldedLeakage 8 eSize leak = 0 ∧
-      0 < gradedUnity b_logical (codeShieldedLeakage 8 eSize leak) norm) ∧
-     (∀ (eSize : ℕ) (b_logical norm leak : ℝ),
-      eSize ≤ 39 → 0 < b_logical → 0 < norm →
-      codeShieldedLeakage 40 eSize leak = 0 ∧
-      0 < gradedUnity b_logical (codeShieldedLeakage 40 eSize leak) norm)) := by
+      0 < gradedUnity b_logical (codeShieldedLeakage 8 eSize leak) norm)) := by
   have hHoro : ∀ L : ℕ, 1 ≤ L →
       (horoCubeSurface L : ℝ) / (horoCubeBisection L : ℝ) = 6 ∧
       (horoCubeSurface L : ℝ) / (horoCubeVolume L : ℝ) = 6 / (L : ℝ) := by
@@ -782,8 +854,11 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
       have hMin : 0 < min 1 ((b_logical - 0) / norm) := lt_min (by norm_num) hDiv
       exact lt_of_lt_of_le hMin (le_max_right _ _)
     refine ⟨hZero, by rw [hZero, sub_zero], by rw [hZero]; exact hPos⟩
+  obtain ⟨hDist8, ⟨_, hWtX8, hWtZ8, _, _, hPair8⟩⟩ := Vibe.thm_hce_bulk23_exact_distance_8
+  obtain ⟨_, hRec7⟩ := Vibe.thm_hce_bulk23_all_7erasure_recovery
   refine ⟨⟨Vibe.MultiBodyPersistence.thm_mbp_nonamenable_boundary_dominance.1,
-           thm_unconditional_cusp_shell_exp, ?_⟩, ?_, ⟨hHoro, ?_⟩, ⟨hShield, ?_, ?_⟩⟩
+           thm_unconditional_cusp_shell_exp, ?_⟩, ?_, ⟨hHoro, ?_⟩,
+          ⟨hDist8, ⟨hWtX8, hWtZ8, hPair8⟩, hRec7, hShield, ?_⟩⟩
   · intro D c_int w hD hc hw
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hD
     have hPow1 : 1 ≤ 18 ^ m := Nat.one_le_pow m 18 (by decide)
@@ -826,9 +901,6 @@ theorem thm_eub_hyperbolic_boundary_dominance_and_escape :
     nlinarith
   · intro eSize b_logical norm leak he hb hNorm
     have h := hShield 8 eSize b_logical norm leak (by omega) hb hNorm
-    exact ⟨h.1, h.2.2⟩
-  · intro eSize b_logical norm leak he hb hNorm
-    have h := hShield 40 eSize b_logical norm leak (by omega) hb hNorm
     exact ⟨h.1, h.2.2⟩
 
 
@@ -1196,17 +1268,21 @@ private theorem eub_qmi_pushEntropy {α β : Type*} [DecidableEq α] [DecidableE
   unfold qmi pushEntropy
   rw [← Finset.map_union, eub_map_symm_map, eub_map_symm_map, eub_map_symm_map]
 
-/-- Headline Theorem 8 (Observer-Independent Relabeling Equivariance & `AxiomE` Boundary):
-    1. Exact relabeling / isomorphism equivariance: for EVERY bijection `e : α ≃ β`, pushing
-       forward `S`, `V`, and `A` preserves SSA (`HasSSA`), preserves mutual information identically,
-       and preserves autonomous boundaries identically:
+/-- Headline Theorem 8 (Site-Relabeling Equivariance & `AxiomE` Boundary):
+    1. Exact site-relabeling / graph-isomorphism equivariance: for EVERY bijection `e : α ≃ β` of
+       the fixed microscopic subsystem set `V` (the `{3,4,3,4}` dock/slot tensor-product
+       factorization selected by the local gate structure of `U`; this theorem does NOT assert
+       invariance under arbitrary global Hilbert-space unitary changes of basis), pushing forward
+       `S`, `V`, and `A` preserves SSA (`HasSSA`), preserves mutual information identically, and
+       preserves autonomous boundaries identically:
        `IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
         IsAutonomousCut S V A`.
     2. Direct bridge to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
-       `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`: structural
-       autonomy and laminar boundaries are uniquely fixed by third-person structure alone, whereas
-       felt valence polarity (`±1` vs zombie) remains independent of all third-person predicates
-       and is uniquely fixed only upon adjoining the calibrated `C`-odd bridge `AxiomE`. -/
+       `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`: relative to the
+       fixed microscopic tensor-product factorization `V` and decohered branch, structural autonomy
+       and laminar boundaries are uniquely fixed by third-person structure alone, whereas felt
+       valence polarity (`±1` vs zombie) remains independent of all third-person predicates and is
+       uniquely fixed only upon adjoining the calibrated `C`-odd bridge `AxiomE`. -/
 theorem thm_eub_observer_independence_and_axiom_e_boundary :
     (∀ {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α ≃ β)
       (S : Finset α → ℝ) (V A : Finset α),

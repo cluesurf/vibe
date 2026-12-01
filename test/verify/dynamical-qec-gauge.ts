@@ -954,7 +954,8 @@ function gate4Coupled4DReggeBackreaction(art: RustArtifact): void {
 
   // 4th-order central finite difference for third derivative Q'''(t):
   // f'''(t) = (f(t-3h)/8 - f(t-2h) + 13 f(t-h)/8 - 13 f(t+h)/8 + f(t+2h) - f(t+3h)/8) / h^3
-  const h = 1e-3
+  // Step h = 2e-2 balances O(h^4) truncation (~1e-10) against O(eps/h^3) f64 roundoff (~1e-10).
+  const h = 2e-2
   const invH3 = 1 / (h * h * h)
   const nSamples = 16
   let avgBinaryPower = 0

@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1055,
+  "theoremCount": 1071,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -3603,6 +3603,86 @@
       ]
     },
     {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_coupled_4d_regge_matter_backreaction",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "(∀ (H : ℕ) (A δ T : Fin H → ℝ) (κ : ℝ), 0 < κ → (∀ (h : Fin H), 0 < A h) → (0 ≤ Vibe.DynamicalQECAndGaugeClosure.reggeCoupledAction A δ T κ ∧ (Vibe.DynamicalQECAndGaugeClosure.reggeCoupledAction A δ T κ = 0 ↔ ∀ (h : Fin H), δ h = κ * T h)) ∧ ((∀ (h : Fin H), δ h = κ * T h) → ((∀ (h : Fin H), T h = 0) → ∀ (h : Fin H), δ h = 0) ∧ (∀ (h : Fin H), 0 < T h → 0 < δ h) ∧ ∑ h, A h * δ h = κ * ∑ h, A h * T h ∧ ∀ (d : Fin H → ℝ), ∑ h, d h * (δ h - κ * T h) = 0)) ∧ ∀ (G c : ℝ), 0 < G → 0 < c → (∀ (q3 : Fin 3 → Fin 3 → ℝ), 0 ≤ Vibe.DynamicalQECAndGaugeClosure.quadPower G c q3 ∧ (Vibe.DynamicalQECAndGaugeClosure.quadPower G c q3 = 0 ↔ ∀ (i j : Fin 3), q3 i j = 0)) ∧ ∑ i, Vibe.DynamicalQECAndGaugeClosure.binaryQuadWitness i i = 0 ∧ Vibe.DynamicalQECAndGaugeClosure.quadPower G c Vibe.DynamicalQECAndGaugeClosure.binaryQuadWitness = 2 * G / (5 * c ^ 5) ∧ 0 < Vibe.DynamicalQECAndGaugeClosure.quadPower G c Vibe.DynamicalQECAndGaugeClosure.binaryQuadWitness",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_full_8layer_stabilizer_classification",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "((List.filter (fun i ↦ Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves (Vibe.hcBulk23 i)) (List.finRange 23)).length = 5 ∧ (List.filter (fun i ↦ !Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves (Vibe.hcBulk23 i)) (List.finRange 23)).length = 18 ∧ (∀ (i : Fin 23), Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves (Vibe.hcBulk23 i) = true ↔ ↑i = 1 ∨ 19 ≤ ↑i) ∧ Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves Vibe.hcXLWt8 = false ∧ Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves Vibe.hcZLWt8 = false ∧ 3 ^ 23 / 3 ^ 5 = 3 ^ 18 ∧ ∀ (K : ℕ) (p : Fin K → ℝ) (s0 s1 : Fin K), s1 ≠ s0 → (∀ (s : Fin K), 0 ≤ p s) → ∑ s, p s = 1 → 0 < p s1 → p s1 < 1 → p s0 ≤ 1 - p s1 ∧ p s0 < 1 ∧ 0 < Vibe.NonlinearReggeEvaporation.nreEntropy p) ∧ ((∀ (a b : ℝ), b ≠ 0 → Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin a b * Vibe.DynamicalQECAndGaugeClosure.dqgPauliZ ≠ Vibe.DynamicalQECAndGaugeClosure.dqgPauliZ * Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin a b) ∧ (√3 / 2) ^ 2 = 3 / 4 ∧ (1 / 2) ^ 2 = 1 / 4 ∧ (√3 / 2) ^ 2 + (1 / 2) ^ 2 = 1 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin (√3 / 2) (1 / 2) * Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin (√3 / 2) (1 / 2) = 1 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin (√3 / 2) (1 / 2) * Vibe.DynamicalQECAndGaugeClosure.dqgPauliZ ≠ Vibe.DynamicalQECAndGaugeClosure.dqgPauliZ * Vibe.DynamicalQECAndGaugeClosure.dqgLineCoin (√3 / 2) (1 / 2)) ∧ (∀ (n : ℕ) (σ : Fin n → Fin n), (∀ (x : Fin n), σ x ≠ x) → ∀ (g : Fin n), Disjoint (σ '' {g}) {g} ∧ σ '' {g} ≠ {g} ∧ ∀ (supp : Fin n → Prop), supp g → (∀ (x : Fin n), x ≠ g → ¬supp x) → (fun y ↦ ∃ x, supp x ∧ σ x = y) ≠ supp) ∧ ∀ (p : Vibe.FacetEndpoint), Vibe.facetMate (Vibe.facetMate p) = p ∧ Vibe.facetMate p ≠ p",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "((∀ (d : Vibe.FullDock), 3 ≤ Vibe.DynamicalQECAndGaugeClosure.dqgDockOccupancy d → Vibe.isSoleIdentPairDock d = false) ∧ (∀ (g : Vibe.Mat5) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig) (c : Vibe.HoneycombConfig), 3 ≤ Vibe.DynamicalQECAndGaugeClosure.dqgDockOccupancy (c.lookup g) → (Vibe.siteMPairUnit g).op ψ c = ψ c) ∧ ∀ (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig) (c : Vibe.HoneycombConfig), (∀ g ∈ c.activeDocks, 3 ≤ Vibe.DynamicalQECAndGaugeClosure.dqgDockOccupancy (c.lookup g)) → Vibe.fockMPair ψ c = ψ c) ∧\n  ((∀ (χ : Vibe.ChiralInvariant) (N : ℤ) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig), Vibe.UnivInSector Vibe.univTotalActivity N ψ → ∀ (t : ℕ), Vibe.UnivInSector Vibe.univTotalActivity N (Vibe.iter (Vibe.fockBeat χ) t ψ)) ∧ (∀ (χ : Vibe.ChiralInvariant) (l : Fin 12) (τ : Vibe.Sign) (r p : Bool) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig), Vibe.UnivInSector (Vibe.univLineToneRoleParity l τ r) p ψ → ∀ (t : ℕ), Vibe.UnivInSector (Vibe.univLineToneRoleParity l τ r) p (Vibe.iter (Vibe.fockBeat χ) t ψ)) ∧ 12 * 2 * 9 = 216) ∧\n    (∀ k ≥ 1,\n        have A := 3 * (Int.ofNat k * Int.ofNat k) + 1;\n        ∀ (p q : ℤ), 0 ≤ p → p ≤ q → 0 < q → A ^ 3 * q ^ 2 * (p * (A * q - p) ^ 2 + (q - p) * (A * q + 2 * p) ^ 2) ≥ (A * q - p) ^ 5) ∧\n      (∀ (n L : ℕ) (parity : Fin n → Fin L → ZMod 2) (U : Fin n → Fin n → Vibe.BareUMultiBodySpin1.BuC), Vibe.BareUMultiBodySpin1.BuCommutesWithLineParities parity U → ∀ (t : ℕ) (i j : Fin n) (l₁ l₂ : Fin L), l₁ ≠ l₂ → parity i = Vibe.BareUMultiBodySpin1.buSingleLineParity L l₁ → parity j = Vibe.BareUMultiBodySpin1.buSingleLineParity L l₂ → Vibe.BareUMultiBodySpin1.buMatPow U t i j = Vibe.BareUMultiBodySpin1.buCZero ∧ Vibe.BareUMultiBodySpin1.buCNormSq (Vibe.BareUMultiBodySpin1.buMatPow U t i j) = 0) ∧ ∀ (χ : Vibe.ChiralInvariant) (l₀ : Fin 12) (τ : Vibe.Sign) (r : Bool) (c₀ : Vibe.HoneycombConfig), Vibe.univLineToneRoleParity l₀ τ r c₀ = true → ∀ (t : ℕ) (c : Vibe.HoneycombConfig), Vibe.univLineToneRoleCount l₀ τ r c = 0 → Vibe.iter (Vibe.fockBeat χ) t (Vibe.ket c₀) c = Vibe.NinthLoc6.zero",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_master_open_problem_completeness",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "(Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet ∧ Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet ∧ Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet ∧ Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet ∧ Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet ∧ Disjoint Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet) ∧ Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet ∪ Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet ∪ Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet ∪ Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet = Finset.univ ∧ (Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet.card = 10 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet.card = 17 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet.card = 8 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet.card = 6 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet.card + Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet.card + Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet.card + Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet.card = 41 ∧ Finset.univ.card = 41 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgBareClosedSet.card + Vibe.DynamicalQECAndGaugeClosure.dqgLinksOrFloquetSet.card = 27 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgIrreducibleSet.card + Vibe.DynamicalQECAndGaugeClosure.dqgPostulateOrLabSet.card = 14) ∧ (List.filter (fun i ↦ !Vibe.NonlinearReggeEvaporation.nreBareMPairPreserves (Vibe.hcBulk23 i)) (List.finRange 23)).length = 18 ∧ (∀ (w : List (Fin 4)) (t : ℕ) (i : Fin 23), Vibe.hcInSpan Vibe.hcBulk23 (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.hcBulk23 i))) ∧ (∀ (A : Fin 12 → ZMod 3), ∑ f, Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux A f = 0) ∧ Vibe.DynamicalQECAndGaugeClosure.znGap 3 = 3 / 2 ∧ (∀ (c0 : ℝ), 0 < c0 → Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 3 - Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 = 8 * c0) ∧ ∀ (G c : ℝ), 0 < G → 0 < c → 0 < Vibe.DynamicalQECAndGaugeClosure.quadPower G c Vibe.DynamicalQECAndGaugeClosure.binaryQuadWitness",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_minimal_wf4_floquet_code_cycle",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "((∀ (i j : Fin 23), Vibe.hcSymp48 (Vibe.hcBulk23 i) (Vibe.hcBulk23 j) = 0) ∧ (∀ (c : Fin 23 → Fin 3), (∀ (p : Fin 2) (r : Fin 24), Vibe.hcLinComb c Vibe.hcBulk23 p r = 0) → ∀ (i : Fin 23), c i = ⟨0, ⋯⟩) ∧ ∀ (w : List (Fin 4)) (v : Vibe.HcVec48), Vibe.hcInSpan Vibe.hcBulk23 v → Vibe.hcInSpan Vibe.hcBulk23 (Vibe.hcActWord w v)) ∧ (Vibe.DynamicalQECAndGaugeClosure.dqgWordDet Vibe.DynamicalQECAndGaugeClosure.dqgMinimalFloquetWord = 1 ∧ (∀ (w : List (Fin 4)) (t : ℕ) (i : Fin 23), Vibe.hcInSpan Vibe.hcBulk23 (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.hcBulk23 i))) ∧ (∀ (w : List (Fin 4)), Vibe.DynamicalQECAndGaugeClosure.dqgWordDet w = 1 → ∀ (t : ℕ) (u v : Vibe.HcVec48), Vibe.hcSymp48 (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t u) (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t v) = Vibe.hcSymp48 u v) ∧ (∀ (w : List (Fin 4)), Vibe.DynamicalQECAndGaugeClosure.dqgWordDet w = 1 → ∀ (t : ℕ) (i j : Fin 23), Vibe.hcSymp48 (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.hcBulk23 i)) (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.hcBulk23 j)) = 0) ∧ (∀ (a b : Fin 3) (i : Fin 23), Vibe.hcSymp48 (Vibe.hcBulk23 i) (Vibe.NonlinearReggeEvaporation.nreLogicalPauli a b) = 0) ∧ ∀ (w : List (Fin 4)), Vibe.DynamicalQECAndGaugeClosure.dqgWordDet w = 1 → ∀ (t : ℕ) (a b : Fin 3) (i : Fin 23), Vibe.hcSymp48 (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.hcBulk23 i)) (Vibe.DynamicalQECAndGaugeClosure.dqgFloquetCycle w t (Vibe.NonlinearReggeEvaporation.nreLogicalPauli a b)) = 0) ∧ (∀ (n k r : ℕ) (p : Fin r → ℝ), 0 < r → r ≤ 3 ^ k → r ≤ 3 ^ (n - k) → (∀ (i : Fin r), 0 ≤ p i) → ∑ i, p i = 1 → 0 ≤ Vibe.NonlinearReggeEvaporation.nreEntropy p ∧ Vibe.NonlinearReggeEvaporation.nreEntropy p ≤ ↑(min k (n - k)) * Real.log 3) ∧ ∀ (n : ℕ), Vibe.NonlinearReggeEvaporation.nrePageTent n 0 = 0 ∧ Vibe.NonlinearReggeEvaporation.nrePageTent n n = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_multi_plaquette_gf3_gauge_qca",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "(Fintype.card (Fin 6) = 6 ∧ Fintype.card (Fin 12) = 12 ∧ Fintype.card (Fin 8) = 8 ∧ 6 - 12 + 8 = 2 ∧ 12 - 6 + 1 = 7 ∧ 6 < 12 ∧ 3 < 7 ∧ 3 ^ 6 = 729) ∧ (∀ (A : Fin 12 → ZMod 3), ∑ f, Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux A f = 0) ∧ ((∀ (E : Fin 12 → ZMod 3), ∑ v, Vibe.DynamicalQECAndGaugeClosure.octVertDiv E v = 0) ∧ (∀ (E : Fin 12 → ZMod 3) (f : Fin 8) (δ : ZMod 3) (v : Fin 6), Vibe.DynamicalQECAndGaugeClosure.octVertDiv (Vibe.DynamicalQECAndGaugeClosure.octPlaqShift E f δ) v = Vibe.DynamicalQECAndGaugeClosure.octVertDiv E v) ∧ ∀ (Q : Fin 6 → ZMod 3) (E : Fin 12 → ZMod 3) (e : Fin 12) (q : ZMod 3) (v : Fin 6), Vibe.DynamicalQECAndGaugeClosure.octGaussWithMatter (Vibe.DynamicalQECAndGaugeClosure.hopMatter Q e q) (Vibe.DynamicalQECAndGaugeClosure.shiftEdge E e (-q)) v = Vibe.DynamicalQECAndGaugeClosure.octGaussWithMatter Q E v) ∧ (∀ (A : Fin 12 → ZMod 3) (χ : Fin 6 → ZMod 3) (f : Fin 8), Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux (Vibe.DynamicalQECAndGaugeClosure.octGaugeShift A χ) f = Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux A f) ∧ ∃ A f, Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux A f = 1 ∧ Vibe.DynamicalQECAndGaugeClosure.octPlaqFlux A f ≠ 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_primitive_flux_vacuum_selection",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "((∀ (n : ℤ), Vibe.orbIndUntwisted n = 0 ↔ n = 1 ∨ n = -1) ∧ (∀ (n : ℤ), Vibe.orbIndUntwisted n = 0 → Vibe.orbIndTwisted n = 3 ∧ Vibe.orbIndUntwisted n + 2 * Vibe.orbIndTwisted n = 6) ∧ (∀ (m : ℤ), Odd (Vibe.q8DoubletCount (2 * m)) ∧ Odd (Vibe.v0DoubletCount (2 * m)) ∧ Even (Vibe.q8DoubletCount (2 * m + 1)) ∧ Even (Vibe.v0DoubletCount (2 * m + 1))) ∧ ∀ (n : ℤ), Vibe.v0DoubletCount n = 0 ↔ n = 1 ∨ n = -1) ∧ ∀ (c0 : ℝ), 0 < c0 → Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 = c0 ∧ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 (-1) = c0 ∧ (∀ (n : ℤ), n ≠ 0 → n ≠ 1 → n ≠ -1 → Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 < Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 n) ∧ (∀ (n : ℤ), 3 ≤ |n| → Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 + 8 * c0 ≤ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 n) ∧ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 3 - Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 = 8 * c0 ∧ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 (-3) - Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 = 8 * c0 ∧ ∀ (m : ℤ), 2 * m + 1 ≠ 1 → 2 * m + 1 ≠ -1 → 3 ≤ |2 * m + 1| ∧ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 1 + 8 * c0 ≤ Vibe.DynamicalQECAndGaugeClosure.fluxAction c0 (2 * m + 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_three_tier_gauge_dichotomy",
+      "module": "Vibe.DynamicalQECAndGaugeClosure",
+      "signature": "(0 < 12 ∧ ∀ (n L : ℕ) (parity : Fin n → Fin L → ZMod 2) (U : Fin n → Fin n → Vibe.BareUMultiBodySpin1.BuC), Vibe.BareUMultiBodySpin1.BuCommutesWithLineParities parity U → ∀ (t : ℕ) (i j : Fin n) (l₁ l₂ : Fin L), l₁ ≠ l₂ → parity i = Vibe.BareUMultiBodySpin1.buSingleLineParity L l₁ → parity j = Vibe.BareUMultiBodySpin1.buSingleLineParity L l₂ → Vibe.BareUMultiBodySpin1.buMatPow U t i j = Vibe.BareUMultiBodySpin1.buCZero ∧ Vibe.BareUMultiBodySpin1.buCNormSq (Vibe.BareUMultiBodySpin1.buMatPow U t i j) = 0) ∧ ((12 - 6 + 1 = 7 ∧ 0 < 7) ∧ (∀ (Q : Fin 6 → ZMod 3) (E : Fin 12 → ZMod 3) (e : Fin 12) (q : ZMod 3) (v : Fin 6), Vibe.DynamicalQECAndGaugeClosure.octGaussWithMatter (Vibe.DynamicalQECAndGaugeClosure.hopMatter Q e q) (Vibe.DynamicalQECAndGaugeClosure.shiftEdge E e (-q)) v = Vibe.DynamicalQECAndGaugeClosure.octGaussWithMatter Q E v) ∧ Vibe.BareUMultiBodySpin1.buCNormSq (Vibe.BareUMultiBodySpin1.buCMul (Vibe.BareUMultiBodySpin1.buCovHop2 (Real.pi / 6) 1 0) (Vibe.BareUMultiBodySpin1.buCovHop2 (Real.pi / 6) 1 0)) = 1 / 16 ∧ 0 < 1 / 16 ∧ Vibe.DynamicalQECAndGaugeClosure.znGap 3 = 3 / 2 ∧ 0 < Vibe.DynamicalQECAndGaugeClosure.znGap 3) ∧ (∀ (N : ℕ), 1 ≤ N → 0 ≤ Vibe.DynamicalQECAndGaugeClosure.znGap N ∧ Vibe.DynamicalQECAndGaugeClosure.znGap N = 2 * Real.sin (Real.pi / ↑N) ^ 2 ∧ Vibe.DynamicalQECAndGaugeClosure.znGap N ≤ 2 * (Real.pi / ↑N) ^ 2) ∧ ∀ (ε : ℝ), 0 < ε → ∃ N₀, 1 ≤ N₀ ∧ ∀ (N : ℕ), N₀ ≤ N → Vibe.DynamicalQECAndGaugeClosure.znGap N < ε",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.DynSMGAndQCD.thm_sq_deuteron_coupled_channel_binding_vs_dineutron",
       "module": "Vibe.DynSMGAndQCD",
       "signature": "(∀ (E_S E_D V_SD : ℝ), 0 < E_S → 0 < E_D → ((∃ a b, a ^ 2 + b ^ 2 = 1 ∧ Vibe.DynSMGAndQCD.sqCoupledEnergy E_S E_D V_SD a b < 0) ↔ E_S * E_D < V_SD ^ 2) ∧ (Vibe.DynSMGAndQCD.sqCoupledLambdaMin E_S E_D V_SD < 0 ↔ E_S * E_D < V_SD ^ 2) ∧ (E_S * E_D < V_SD ^ 2 → ∃ a b, a ^ 2 + b ^ 2 = 1 ∧ 0 < b ^ 2 ∧ Vibe.DynSMGAndQCD.sqCoupledEnergy E_S E_D V_SD a b < 0)) ∧ (∀ (E_S E_D a b : ℝ), 0 < E_S → 0 < E_D → a ^ 2 + b ^ 2 = 1 → min E_S E_D ≤ Vibe.DynSMGAndQCD.sqCoupledEnergy E_S E_D 0 a b ∧ 0 < Vibe.DynSMGAndQCD.sqCoupledEnergy E_S E_D 0 a b) ∧ (∀ (T V alpha : ℝ), 0 < T → 0 ≤ alpha → alpha < 1 → -V ≤ alpha * T → (1 - alpha) * T ≤ T + V ∧ 0 < T + V) ∧ ∀ (r : Fin 3 → ℝ), ∑ i, r i ^ 2 = 1 → (∀ (i j : Fin 3), Vibe.DynSMGAndQCD.sqTensorS12 r i j = Vibe.DynSMGAndQCD.sqTensorS12 r j i) ∧ ∑ i, Vibe.DynSMGAndQCD.sqTensorS12 r i i = 0 ∧ (∀ (i : Fin 3), ∑ j, Vibe.DynSMGAndQCD.sqTensorS12 r i j * r j = -4 * r i) ∧ (∀ (w : Fin 3 → ℝ), ∑ j, r j * w j = 0 → ∀ (i : Fin 3), ∑ j, Vibe.DynSMGAndQCD.sqTensorS12 r i j * w j = 2 * w i) ∧ ∀ (i j : Fin 3), (∑ k, Vibe.DynSMGAndQCD.sqTensorS12 r i k * Vibe.DynSMGAndQCD.sqTensorS12 r k j + 2 * Vibe.DynSMGAndQCD.sqTensorS12 r i j - if i = j then 8 else 0) = 0",
@@ -3716,6 +3796,86 @@
       "name": "Vibe.EmpiricalValence.thm_ev_three_axis_orthogonal_dissociation",
       "module": "Vibe.EmpiricalValence",
       "signature": "(∀ (I_low I_high I_max V_mag V_pos V_neg : ℝ), 0 ≤ I_low → I_low < I_high → I_high < I_max → 0 < V_mag → V_neg < 0 → 0 < V_pos → ∃ s_nonExp s_peace s_lowPos s_lowNeg s_remPos s_remNeg s_anest, Vibe.EmpiricalValence.ValidThreeAxis s_nonExp ∧ s_nonExp.exp = false ∧ s_nonExp.val = 0 ∧ s_nonExp.intel = I_max ∧ Vibe.EmpiricalValence.ValidThreeAxis s_peace ∧ s_peace.exp = true ∧ s_peace.val = 0 ∧ s_peace.intel = I_high ∧ Vibe.EmpiricalValence.ValidThreeAxis s_lowPos ∧ s_lowPos.exp = true ∧ s_lowPos.val = V_mag ∧ |s_lowPos.val| = V_mag ∧ s_lowPos.intel = I_low ∧ Vibe.EmpiricalValence.ValidThreeAxis s_lowNeg ∧ s_lowNeg.exp = true ∧ s_lowNeg.val = -V_mag ∧ |s_lowNeg.val| = V_mag ∧ s_lowNeg.intel = I_low ∧ Vibe.EmpiricalValence.ValidThreeAxis s_remPos ∧ s_remPos.exp = true ∧ s_remPos.val = V_pos ∧ s_remPos.intel = I_low ∧ Vibe.EmpiricalValence.ValidThreeAxis s_remNeg ∧ s_remNeg.exp = true ∧ s_remNeg.val = V_neg ∧ s_remNeg.intel = I_low ∧ Vibe.EmpiricalValence.ValidThreeAxis s_anest ∧ s_anest.exp = false ∧ s_anest.val = 0 ∧ s_anest.intel = I_low ∧ s_remPos.val ≠ s_remNeg.val ∧ s_peace.intel = I_high ∧ s_nonExp.intel = I_max) ∧ ((∀ (s : Vibe.EmpiricalValence.ThreeAxisState), Vibe.EmpiricalValence.ValidThreeAxis s → s.exp = false → s.val = 0) ∧ ∃ s, Vibe.EmpiricalValence.ValidThreeAxis s ∧ s.val = 0 ∧ s.exp = true) ∧ (∀ (f : ℝ → ℝ), ¬∀ (s : Vibe.EmpiricalValence.ThreeAxisState), Vibe.EmpiricalValence.ValidThreeAxis s → s.exp = true → s.val = f s.intel) ∧ (∀ (I_low I_high I_max V_mag : ℝ), I_low < I_high → I_high < I_max → 0 < V_mag → ∀ (f : ℝ → ℝ), Vibe.EmpiricalValence.IsMonotoneReal f → ¬(f I_low = V_mag ∧ f I_high = 0 ∧ f I_max = V_mag) ∧ ¬(f I_low = -V_mag ∧ f I_high = 0 ∧ f I_max = -V_mag)) ∧ ∀ (g : ℝ → Bool), ¬∀ (s : Vibe.EmpiricalValence.ThreeAxisState), Vibe.EmpiricalValence.ValidThreeAxis s → s.exp = g s.intel",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_bare_u_dynamical_dichotomy",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "((∀ (l : Fin 12), Vibe.QuantumMemory.chargeSyndrome (Vibe.QuantumMemory.pairConfig l 1) ≠ 0 ∧ Vibe.QuantumMemory.chargeSyndrome (Vibe.QuantumMemory.pairConfig l 2) ≠ 0) ∧ (∀ (i j : Fin 4), Vibe.QuantumMemory.prodLoc (Vibe.QuantumGates.meetRaw 2) Vibe.QuantumMemory.raiseRaw ↑i ↑j = Vibe.QuantumMemory.prodLoc Vibe.QuantumMemory.raiseRaw (Vibe.QuantumGates.meetRaw 2) ↑i ↑j) ∧ (∀ (i j : Fin 4), Vibe.QuantumMemory.prodLoc (Vibe.QuantumGates.meetRaw 2) Vibe.QuantumMemory.lowerRaw ↑i ↑j = Vibe.QuantumMemory.prodLoc Vibe.QuantumMemory.lowerRaw (Vibe.QuantumGates.meetRaw 2) ↑i ↑j) ∧ ∀ (i j : Fin 4), Vibe.QuantumMemory.prodLoc (Vibe.QuantumGates.meetRaw 2) Vibe.QuantumMemory.countRaw ↑i ↑j = Vibe.QuantumMemory.prodLoc Vibe.QuantumMemory.countRaw (Vibe.QuantumGates.meetRaw 2) ↑i ↑j) ∧ (Vibe.QuantumMemory.prodNat Vibe.QuantumMemory.equalRoleNat Vibe.QuantumMemory.raiseNat 3 1 = 1 ∧ Vibe.QuantumMemory.prodNat Vibe.QuantumMemory.raiseNat Vibe.QuantumMemory.equalRoleNat 3 1 = 0 ∧ ¬∀ (i j : Fin 4), Vibe.QuantumMemory.prodNat Vibe.QuantumMemory.equalRoleNat Vibe.QuantumMemory.raiseNat ↑i ↑j = Vibe.QuantumMemory.prodNat Vibe.QuantumMemory.raiseNat Vibe.QuantumMemory.equalRoleNat ↑i ↑j) ∧ ((∀ (D : ℕ), 1 / ↑(Vibe.cuspShell D) ≤ 18⁻¹ ^ D) ∧ ∀ (D : ℕ), 1 / ↑(Vibe.cuspShell (D + 1)) ≤ 1 / 18 * (1 / ↑(Vibe.cuspShell D))) ∧ ((∀ {N : ℕ} (C : Fin N → Fin N) (p J : Fin N → ℚ), (∀ (x : Fin N), C (C x) = x) → (∀ (x : Fin N), p (C x) = p x) → (∀ (x : Fin N), J (C x) = -J x) → ∑ x, p x * J x = 0) ∧ 0 < ∑ x, Vibe.MultiBodyPersistence.pChiral4 x * Vibe.MultiBodyPersistence.jOdd4 x) ∧ (∀ (c : Vibe.HoneycombConfig), Vibe.totalActivity c = 0 ↔ c = Vibe.v1Config) ∧ (∀ (c : Vibe.HoneycombConfig), Vibe.totalCharge c ≠ 0 → c ≠ Vibe.v1Config ∧ 0 < Vibe.totalActivity c) ∧ ∀ (J : Vibe.HoneycombConfig → ℝ) (c : Vibe.HoneycombConfig), J Vibe.v1Config = 0 → J c ≠ 0 → c ≠ Vibe.v1Config ∧ 0 < Vibe.totalActivity c",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_branch_resolved_unity_and_darwinism",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "(∀ {k : ℕ} (p b e : Fin k → ℝ) (H : ℝ), ∑ i, p i * b i - (H + ∑ i, p i * e i) = ∑ i, p i * (b i - e i) - H) ∧ (∀ {k : ℕ} (p b e : Fin k → ℝ) (H : ℝ), (∀ (i : Fin k), 0 ≤ p i) → ∑ i, p i = 1 → (∀ (i : Fin k), 0 < b i - e i) → ∑ i, p i * (b i - e i) ≤ H → ∑ i, p i * b i - (H + ∑ i, p i * e i) ≤ 0 ∧ 0 < ∑ i, p i * (b i - e i) ∧ 0 < H ∧ ∀ (i : Fin k), 0 < p i → 0 < p i * (b i - e i)) ∧ (∀ (i : Fin 2), 0 ≤ Vibe.ExperientialUnityBoundary.branchWeight2 i) ∧ ∑ i, Vibe.ExperientialUnityBoundary.branchWeight2 i = 1 ∧ (∀ (i : Fin 2), Vibe.ExperientialUnityBoundary.branchInt2 i - Vibe.ExperientialUnityBoundary.branchExt2 i = 3 / 5 ∧ 0 < Vibe.ExperientialUnityBoundary.branchInt2 i - Vibe.ExperientialUnityBoundary.branchExt2 i) ∧ ∑ i, Vibe.ExperientialUnityBoundary.branchWeight2 i * Vibe.ExperientialUnityBoundary.branchInt2 i - (1 + ∑ i, Vibe.ExperientialUnityBoundary.branchWeight2 i * Vibe.ExperientialUnityBoundary.branchExt2 i) = -(2 / 5) ∧ ∑ i, Vibe.ExperientialUnityBoundary.branchWeight2 i * Vibe.ExperientialUnityBoundary.branchInt2 i - (1 + ∑ i, Vibe.ExperientialUnityBoundary.branchWeight2 i * Vibe.ExperientialUnityBoundary.branchExt2 i) < 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_graded_unity_split_brain_and_nesting",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "(∀ (bInt eExt norm : ℝ), 0 < norm → 0 ≤ Vibe.ExperientialUnityBoundary.gradedUnity bInt eExt norm ∧ Vibe.ExperientialUnityBoundary.gradedUnity bInt eExt norm ≤ 1 ∧ (0 < Vibe.ExperientialUnityBoundary.gradedUnity bInt eExt norm ↔ eExt < bInt)) ∧ (∀ (bInt eExt norm p₁ p₂ : ℝ), 0 < norm → eExt < bInt → bInt - eExt ≤ norm → 0 ≤ p₁ → p₁ < p₂ → p₂ ≤ 1 → Vibe.ExperientialUnityBoundary.gradedUnity ((1 - p₂) * bInt) ((1 - p₂) * eExt) norm < Vibe.ExperientialUnityBoundary.gradedUnity ((1 - p₁) * bInt) ((1 - p₁) * eExt) norm ∧ Vibe.ExperientialUnityBoundary.gradedUnity ((1 - 1) * bInt) ((1 - 1) * eExt) norm = 0) ∧ (∀ (g_int g_c γ : ℝ), (2 * γ < g_c → g_int - γ ≤ g_c → 0 < Vibe.ExperientialUnityBoundary.macroMargin g_c γ ∧ Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ ≤ 0) ∧ (2 * γ < g_c → g_c < g_int - γ → 0 < Vibe.ExperientialUnityBoundary.macroMargin g_c γ ∧ 0 < Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ) ∧ (0 ≤ g_c → g_c ≤ 2 * γ → g_c + γ < g_int → Vibe.ExperientialUnityBoundary.macroMargin g_c γ ≤ 0 ∧ 0 < Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ ∧ Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ ≤ Vibe.ExperientialUnityBoundary.microMargin g_int 0 γ ∧ Vibe.ExperientialUnityBoundary.microMargin g_int 0 γ - Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ = g_c ∧ (0 < g_c → Vibe.ExperientialUnityBoundary.microMargin g_int g_c γ < Vibe.ExperientialUnityBoundary.microMargin g_int 0 γ))) ∧ 0 < 10 - 3 ∧ 0 < 3 - 1 / 10 ∧ 0 < 1 / 10 - 0 ∧ 1 / 10 - 0 < 3 - 1 / 10 ∧ 3 - 1 / 10 < 10 - 3 ∧ 0 < Vibe.ExperientialUnityBoundary.gradedUnity (1 / 10) 0 10 ∧ Vibe.ExperientialUnityBoundary.gradedUnity (1 / 10) 0 10 < Vibe.ExperientialUnityBoundary.gradedUnity 3 (1 / 10) 10 ∧ Vibe.ExperientialUnityBoundary.gradedUnity 3 (1 / 10) 10 < Vibe.ExperientialUnityBoundary.gradedUnity 10 3 10",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_hyperbolic_boundary_dominance_and_escape",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "((∀ (D : ℕ), 17 * Vibe.Compute.Associative3434.cuspBallCapacity D < 18 * Vibe.cuspShell D) ∧ (∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ ∀ (D c_int : ℕ) (w : ℝ), 2 ≤ D → c_int ≤ 24 → 0 < w → 324 ≤ 18 ^ D ∧ w * ↑c_int < w * 18 ^ D ∧ w * ↑c_int < w * ↑(Vibe.cuspShell D) ∧ ↑c_int / 18 ^ D ≤ 24 / 18 ^ D ∧ 24 / 18 ^ D < 1 / 13 ∧ ↑c_int / ↑(Vibe.cuspShell D) < 1 / 13) ∧ (∀ (w_int w_ext c_int bdy : ℝ), 0 < w_int → 0 < w_ext → 0 < c_int → 0 < bdy → 0 < w_int / w_ext ∧ 0 < bdy / c_int ∧ (w_ext * bdy < w_int * c_int ↔ bdy / c_int < w_int / w_ext)) ∧ ((∀ (L : ℕ), 1 ≤ L → ↑(Vibe.ExperientialUnityBoundary.horoCubeSurface L) / ↑(Vibe.ExperientialUnityBoundary.horoCubeBisection L) = 6 ∧ ↑(Vibe.ExperientialUnityBoundary.horoCubeSurface L) / ↑(Vibe.ExperientialUnityBoundary.horoCubeVolume L) = 6 / ↑L) ∧ ∀ (ε : ℝ), 0 < ε → ∃ L₀, 1 ≤ L₀ ∧ ∀ (L : ℕ), L₀ ≤ L → ↑(Vibe.ExperientialUnityBoundary.horoCubeSurface L) / ↑(Vibe.ExperientialUnityBoundary.horoCubeVolume L) < ε) ∧ (∀ (d eSize : ℕ) (b_logical norm leak : ℝ), eSize < d → 0 < b_logical → 0 < norm → Vibe.ExperientialUnityBoundary.codeShieldedLeakage d eSize leak = 0 ∧ b_logical - Vibe.ExperientialUnityBoundary.codeShieldedLeakage d eSize leak = b_logical ∧ 0 < Vibe.ExperientialUnityBoundary.gradedUnity b_logical (Vibe.ExperientialUnityBoundary.codeShieldedLeakage d eSize leak) norm) ∧ (∀ (eSize : ℕ) (b_logical norm leak : ℝ), eSize ≤ 7 → 0 < b_logical → 0 < norm → Vibe.ExperientialUnityBoundary.codeShieldedLeakage 8 eSize leak = 0 ∧ 0 < Vibe.ExperientialUnityBoundary.gradedUnity b_logical (Vibe.ExperientialUnityBoundary.codeShieldedLeakage 8 eSize leak) norm) ∧ ∀ (eSize : ℕ) (b_logical norm leak : ℝ), eSize ≤ 39 → 0 < b_logical → 0 < norm → Vibe.ExperientialUnityBoundary.codeShieldedLeakage 40 eSize leak = 0 ∧ 0 < Vibe.ExperientialUnityBoundary.gradedUnity b_logical (Vibe.ExperientialUnityBoundary.codeShieldedLeakage 40 eSize leak) norm",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "(∀ {α : Type u_1} {β : Type u_2} [inst : DecidableEq α] [inst_1 : DecidableEq β] (e : α ≃ β) (S : Finset α → ℝ) (V A : Finset α), (Vibe.ExperientialUnityBoundary.HasSSA (Vibe.ExperientialUnityBoundary.pushEntropy e S) ↔ Vibe.ExperientialUnityBoundary.HasSSA S) ∧ (∀ (X Y : Finset α), Vibe.ExperientialUnityBoundary.qmi (Vibe.ExperientialUnityBoundary.pushEntropy e S) (Finset.map e.toEmbedding X) (Finset.map e.toEmbedding Y) = Vibe.ExperientialUnityBoundary.qmi S X Y) ∧ (Vibe.ExperientialUnityBoundary.IsAutonomousCut (Vibe.ExperientialUnityBoundary.pushEntropy e S) (Finset.map e.toEmbedding V) (Finset.map e.toEmbedding A) ↔ Vibe.ExperientialUnityBoundary.IsAutonomousCut S V A)) ∧ (∀ (P : Vibe.QualiaIndependence.PhysicalSystem → Prop), (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_inv.phys) ∧ (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_null.phys)) ∧ (∀ (Φ : Vibe.QualiaIndependence.ExperientialModel → Prop), Vibe.QualiaIndependence.IsThirdPersonPhysical Φ → (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_inv) ∧ (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_null) ∧ (Φ Vibe.QualiaIndependence.M_pos → (¬∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ), Φ { phys := Vibe.QualiaIndependence.canonPhys, Q := Q } → Q = Vibe.QualiaIndependence.canonQPos) ∧ ¬∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ), Φ { phys := Vibe.QualiaIndependence.canonPhys, Q := Q } → ∃ s, Q s ≠ 0)) ∧ (∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ), Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₁ → Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧ (∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (C : phys.State → phys.State) (c_odd_obs Q : phys.State → ℝ), (∀ (s : phys.State), c_odd_obs (C s) = -c_odd_obs s) → Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q → (∀ (s : phys.State), Q (C s) = -Q s) ∧ ∀ (s : phys.State), C s = s → Q s = 0) ∧ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_pos.Q ∧ ¬Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_inv.Q ∧ ¬Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_null.Q",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_quantum_laminarity_from_ssa",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "∀ {α : Type u_1} [inst : DecidableEq α] (S : Finset α → ℝ), (∀ (X Y Z W : Finset α), Vibe.ExperientialUnityBoundary.qmi S (X ∪ Y) (Z ∪ W) + Vibe.ExperientialUnityBoundary.qmi S (X ∪ Z) (Y ∪ W) - (Vibe.ExperientialUnityBoundary.qmi S X Y + Vibe.ExperientialUnityBoundary.qmi S X Z) = 2 * Vibe.ExperientialUnityBoundary.qcmi S Y Z X + Vibe.ExperientialUnityBoundary.qcmi S (X ∪ Y) W Z + Vibe.ExperientialUnityBoundary.qcmi S (X ∪ Z) W Y) ∧ (Vibe.ExperientialUnityBoundary.HasSSA S → ∀ (A B C : Finset α), Disjoint A B → 0 ≤ Vibe.ExperientialUnityBoundary.qcmi S A B C) ∧ (Vibe.ExperientialUnityBoundary.HasSSA S → ∀ (V A B : Finset α), Vibe.ExperientialUnityBoundary.IsAutonomousCut S V A → Vibe.ExperientialUnityBoundary.IsAutonomousCut S V B → Disjoint A B ∨ A ⊆ B ∨ B ⊆ A) ∧ ∀ (V M₁ M₂ : Finset α), M₁.Nonempty → M₂.Nonempty → Disjoint M₁ M₂ → Vibe.ExperientialUnityBoundary.qmi S M₁ M₂ ≤ Vibe.ExperientialUnityBoundary.qmi S (M₁ ∪ M₂) (V \\ (M₁ ∪ M₂)) → ¬Vibe.ExperientialUnityBoundary.IsAutonomousCut S V (M₁ ∪ M₂)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_quantum_markov_blanket_petz_bound",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "(∀ {α : Type u_1} [inst : DecidableEq α] (S : Finset α → ℝ), Vibe.ExperientialUnityBoundary.HasSSA S → S ∅ = 0 → ∀ (I B E : Finset α), Disjoint I E → Disjoint B E → 0 ≤ Vibe.ExperientialUnityBoundary.qcmi S I E B ∧ Vibe.ExperientialUnityBoundary.qcmi S I E B ≤ Vibe.ExperientialUnityBoundary.qmi S (I ∪ B) E) ∧ (∀ {α : Type u_2} [inst : DecidableEq α] (S : Finset α → ℝ), Vibe.ExperientialUnityBoundary.HasSSA S → S ∅ = 0 → ∀ (V I B E : Finset α), Disjoint I B → Disjoint I E → Disjoint B E → I ∪ B ∪ E = V → I.Nonempty → B.Nonempty → Vibe.ExperientialUnityBoundary.IsAutonomousCut S V (I ∪ B) → Vibe.ExperientialUnityBoundary.qcmi S I E B < Vibe.ExperientialUnityBoundary.qmi S I B) ∧ (∀ (I_cond F : ℝ), 0 ≤ I_cond → 0 ≤ F → F ≤ 1 → Real.exp (-I_cond / 2) ≤ F → 0 ≤ 1 - F ∧ 1 - F ≤ 1 ∧ 0 ≤ 1 - Real.exp (-I_cond / 2) ∧ 1 - F ≤ 1 - Real.exp (-I_cond / 2) ∧ 1 - Real.exp (-I_cond / 2) ≤ I_cond / 2 ∧ (I_cond = 0 → F = 1)) ∧ ∀ {α : Type u_3} [inst : DecidableEq α] (S_vac : Finset α → ℝ), (∀ (A B : Finset α), Disjoint A B → S_vac (A ∪ B) = S_vac A + S_vac B) → ∀ (A B C : Finset α), Disjoint A B → Disjoint A C → Disjoint B C → Vibe.ExperientialUnityBoundary.qmi S_vac A B = 0 ∧ Vibe.ExperientialUnityBoundary.qcmi S_vac A B C = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.ExperientialUnityBoundary.thm_eub_unitary_commutant_escape_and_persistence",
+      "module": "Vibe.ExperientialUnityBoundary",
+      "signature": "∀ {n : ℕ} (U P : Matrix (Fin n) (Fin n) ℂ), U * U.conjTranspose = 1 → U.conjTranspose * U = 1 → P * P = P → P.conjTranspose = P → (((U * P - P * U).conjTranspose * (U * P - P * U)).trace = 2 * (P.trace - (P * U * P * U.conjTranspose).trace) ∧ P.trace - (P * U * P * U.conjTranspose).trace = (P * U * (1 - P) * U.conjTranspose).trace ∧ ((U * P - P * U).conjTranspose * (U * P - P * U)).trace = ↑(Vibe.ExperientialUnityBoundary.frobSq (U * P - P * U))) ∧ ((((U * P - P * U).conjTranspose * (U * P - P * U)).trace = 0 ↔ U * P = P * U) ∧ (Vibe.ExperientialUnityBoundary.frobSq (U * P - P * U) = 0 ↔ U * P = P * U)) ∧ (∀ (T : ℕ), U ^ (T + 1) * P - P * U ^ (T + 1) = U * (U ^ T * P - P * U ^ T) + (U * P - P * U) * U ^ T) ∧ ∀ (T : ℕ), Vibe.ExperientialUnityBoundary.frobNorm (U ^ T * P - P * U ^ T) ≤ ↑T * Vibe.ExperientialUnityBoundary.frobNorm (U * P - P * U)",
       "axioms": [
         "Classical.choice",
         "propext",
