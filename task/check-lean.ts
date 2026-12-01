@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1055
+const MIN_HEADLINE_THEOREM_COUNT = 1071
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1213,6 +1213,24 @@ const REQUIRED_THEOREMS = [
   'thm_bwh_pci_valence_blinded_power_guarantee',
   'thm_bwh_global_epistemic_status_partition',
   'thm_bwh_tier_c_irreducible_scientific_boundaries',
+  // Vibe.ExperientialUnityBoundary (8 headline: exact SSA quantum laminarity, Petz quantum Markov blanket bound, branch-resolved Darwinism washout, graded unity & split-brain bifurcation, hyperbolic boundary dominance vs horosphere/QEC escape, unitary commutant escape & T-beat drift, bare-U persistence dichotomy, observer independence & AxiomE boundary)
+  'thm_eub_quantum_laminarity_from_ssa',
+  'thm_eub_quantum_markov_blanket_petz_bound',
+  'thm_eub_branch_resolved_unity_and_darwinism',
+  'thm_eub_graded_unity_split_brain_and_nesting',
+  'thm_eub_hyperbolic_boundary_dominance_and_escape',
+  'thm_eub_unitary_commutant_escape_and_persistence',
+  'thm_eub_bare_u_dynamical_dichotomy',
+  'thm_eub_observer_independence_and_axiom_e_boundary',
+  // Vibe.DynamicalQECAndGaugeClosure (8 headline: full 8-layer stabilizer classification, minimal W(F_4) Floquet code cycle, k>=3 finite-density bare-U obstruction, closed octahedron multi-plaquette GF(3) gauge QCA, 3-tier gauge dichotomy, unique primitive n=+-1 Kahler flux selection, coupled 4D Regge backreaction & quadrupole power, 41-item Master Closure Partition)
+  'thm_dqg_full_8layer_stabilizer_classification',
+  'thm_dqg_minimal_wf4_floquet_code_cycle',
+  'thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction',
+  'thm_dqg_multi_plaquette_gf3_gauge_qca',
+  'thm_dqg_three_tier_gauge_dichotomy',
+  'thm_dqg_primitive_flux_vacuum_selection',
+  'thm_dqg_coupled_4d_regge_matter_backreaction',
+  'thm_dqg_master_open_problem_completeness',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

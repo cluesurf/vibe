@@ -118,6 +118,8 @@ import Vibe.BaryogenesisNeutrinoSMG
 import Vibe.InflationDarkMatterCosmo
 import Vibe.ManyElectronBCSHydro
 import Vibe.BornWaveguideHardwareClosure
+import Vibe.ExperientialUnityBoundary
+import Vibe.DynamicalQECAndGaugeClosure
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -209,6 +211,8 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.InflationDarkMatterCosmo`: `{3,4,3,4}` plateau slow-roll `(n_s, r)` bounds, Steinberg `ω_log` CMB Fisher sensitivity ceiling, `ℤ_3^{DM} × 2T_R` dark-matter stability, narrow-width leptophobic `Z'` thermal relic / LZ / Bullet window, unimodular `Λ_int` & Past Hypothesis entropy arrow, and Tier-C primordial origin boundary
 - `Vibe.ManyElectronBCSHydro`: Finite-dimensional Hartree-Fock Rayleigh-Ritz & Hund splitting, Pauli exclusion & `2 n^2` shell capacities (`Z = 1..10`), Mathlib-differentiated Morse covalent minimum, `2 × 2` BdG Bogoliubov quasiparticles & BCS pairing gap, `D_4` `O(a^4)` isotropic Navier-Stokes stress tensor vs `ℤ^4` failure, and Tier-C strongly correlated matter / Clay NS boundary
 - `Vibe.BornWaveguideHardwareClosure`: Dressed-waveguide Eberhard & Garg-Mermin thresholds, operational Gleason subspace-additivity forcing Born `q = 2`, native `Ba-137` `[[12, 1, 4]]_3` MS-gate fidelity & shot budget, blinded `N = 84` PCI-valence statistical power, global 19-frontier epistemic partition, and Master Tier-C irreducible scientific boundaries
+- `Vibe.ExperientialUnityBoundary`: Exact SSA quantum laminarity (`B_int > E_ext` non-overlapping canonical boundary hierarchy), Fawzi-Renner / Petz quantum Markov blanket coupling & product-vacuum neutrality, branch-resolved record-mixture washout & Darwinism restoration, continuous graded unity (`anesthesia decay`, 3-regime split-brain bifurcation, 3-level nesting), hyperbolic `{3,4,3,4}` uniform boundary-dominance no-go vs `{4,3,4}` horosphere & `[[24, 1, 8]]_3` QEC shielding, finite-dimensional unitary Frobenius commutant escape & `T`-beat drift bound, bare-`U` dynamical persistence dichotomy, and relabeling equivariance bridged to `AxiomE`
+- `Vibe.DynamicalQECAndGaugeClosure`: Full 8-layer bare-`U` stabilizer classification (`5/23` `M_pair`, non-commuting `D`, fixed-point-free `S`), minimal `W(F_4)`-covariant symplectic Floquet cycle (`23/23` preserved), `k ≥ 3` occupancy-2 `M_pair` freeze & arbitrary-density `ℤ_2^{48}`/`ℤ_2^{216}` bare-`U` obstruction, closed 24-cell octahedral multi-plaquette `GF(3)` gauge QCA (`|V| = 6, |E| = 12, |F| = 8, b_1 = 7`, exact Bianchi & local Gauss invariance), 3-tier gauge dichotomy (`0`-link / `GF(3)` / `ℤ_N → U(1)`), unique minimum-action primitive `n = ±1` Kähler flux selection (`+8 c_0` gap), coupled 4D Regge matter-curvature backreaction & quadrupole luminosity positivity, and exact 41-item Master Closure Partition
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

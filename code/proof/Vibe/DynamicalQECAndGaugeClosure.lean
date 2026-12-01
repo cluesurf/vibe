@@ -95,20 +95,35 @@ namespace DynamicalQECAndGaugeClosure
 /-- Exact real `2 × 2` line-coin matrix `D(a, b) = [[a, b], [b, -a]]`. -/
 def dqgLineCoin (a b : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j =>
-    if i = 0 then (if j = 0 then a else b)
-    else (if j = 0 then b else -a)
+    match i.val, j.val with
+    | 0, 0 => a
+    | 0, _ => b
+    | _, 0 => b
+    | _, _ => -a
 
 /-- Exact real `2 × 2` diagonal Pauli `Z = diag(1, -1)`. -/
 def dqgPauliZ : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j =>
-    if i = 0 then (if j = 0 then 1 else 0)
-    else (if j = 0 then 0 else -1)
+    match i.val, j.val with
+    | 0, 0 => 1
+    | 1, 1 => -1
+    | _, _ => 0
 
 private theorem dqg_coin_sq (a b : ℝ) (h : a ^ 2 + b ^ 2 = 1) :
     dqgLineCoin a b * dqgLineCoin a b = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [dqgLineCoin, Matrix.mul_apply, Fin.sum_univ_two] <;>
+  fin_cases i <;> fin_cases j
+  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq rfl]
+    change a * a + b * b = 1
+    nlinarith
+  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide)]
+    change a * b + b * (-a) = 0
+    ring
+  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide)]
+    change b * a + (-a) * b = 0
+    ring
+  · rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq rfl]
+    change b * b + (-a) * (-a) = 1
     nlinarith
 
 private theorem dqg_coin_ne_comm_pauliZ (a b : ℝ) (hb : b ≠ 0) :
@@ -117,9 +132,13 @@ private theorem dqg_coin_ne_comm_pauliZ (a b : ℝ) (hb : b ≠ 0) :
   have h01 : (dqgLineCoin a b * dqgPauliZ) 0 1 = (dqgPauliZ * dqgLineCoin a b) 0 1 := by
     rw [hEq]
   have hL : (dqgLineCoin a b * dqgPauliZ) 0 1 = -b := by
-    simp [dqgLineCoin, dqgPauliZ, Matrix.mul_apply, Fin.sum_univ_two]
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
+    change a * 0 + b * (-1) = -b
+    ring
   have hR : (dqgPauliZ * dqgLineCoin a b) 0 1 = b := by
-    simp [dqgLineCoin, dqgPauliZ, Matrix.mul_apply, Fin.sum_univ_two]
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
+    change 1 * b + 0 * (-a) = b
+    ring
   rw [hL, hR] at h01
   exact hb (by linarith)
 
@@ -262,8 +281,10 @@ theorem thm_dqg_minimal_wf4_floquet_code_cycle :
     ⟨by decide, hWF4All, hSympAll, ?_, hLogComm, ?_⟩,
     ⟨hPageBound, hPageEnds⟩⟩
   · intro w hDet t i j
+    unfold dqgFloquetCycle
     rw [hSympAll w hDet t (hcBulk23 i) (hcBulk23 j), hIso i j]
   · intro w hDet t a b i
+    unfold dqgFloquetCycle
     rw [hSympAll w hDet t (hcBulk23 i) (NonlinearReggeEvaporation.nreLogicalPauli a b),
       hLogComm a b i]
 
@@ -384,7 +405,9 @@ theorem thm_dqg_k_ge_3_and_finite_density_bare_u_obstruction :
       fun χ => (thm_univ_z216_parity_and_role_multiset_all_time χ).2.2.1,
       by decide⟩,
     ⟨?_, ?_, BareUMultiBodySpin1.thm_bu_line_parity_transverse_obstruction.2.2.2⟩⟩
-  · intro k hk A p q hp hpq hq
+  · intro k hk
+    dsimp only
+    intro p q hp hpq hq
     exact (thm_univ_dispersion_floor_and_rapidity_nogo.1 k hk p q hp hpq hq).1
   · intro n L parity U hComm t i j l₁ l₂ hne hi hj
     exact (BareUMultiBodySpin1.thm_bu_line_parity_transverse_obstruction.2.1
@@ -713,6 +736,7 @@ private theorem dqg_znGap_three : znGap 3 = 3 / 2 := by
     have hDivSq : (Real.sqrt 3 / 2) ^ 2 = 3 / 4 := by
       rw [div_pow, hSq3]
       norm_num
+    rw [hDivSq] at h1
     linarith
   have hCos2Pi3 : Real.cos (2 * Real.pi / 3) = -(1 / 2) := by
     have h2 : 2 * (Real.pi / 3) = 2 * Real.pi / 3 := by ring
@@ -729,7 +753,7 @@ private theorem dqg_znGap_upper_bound (N : ℕ) (hN : 1 ≤ N) :
   · rw [show ((1 : ℕ) : ℝ) = 1 by norm_num, div_one]
     have hSinSq : Real.sin Real.pi ^ 2 = 0 := by
       nlinarith [Real.cos_sq_add_sin_sq Real.pi, Real.cos_pi]
-    rw [hSinSq]
+    rw [hSinSq, mul_zero]
     positivity
   · have hNPos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (by omega)
     have hNGt1 : (1 : ℝ) < (N : ℝ) := by exact_mod_cast hGt1
@@ -782,7 +806,12 @@ theorem thm_dqg_three_tier_gauge_dichotomy :
         znGap N ≤ 2 * (Real.pi / (N : ℝ)) ^ 2) ∧
       (∀ ε : ℝ, 0 < ε →
         ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → znGap N < ε)) := by
-  have hCorner := BareUMultiBodySpin1.thm_bu_dynamical_link_minimal_extension.2.2.2.2.2.2.2.2
+  have hCorner :
+      BareUMultiBodySpin1.buCNormSq
+        (BareUMultiBodySpin1.buCMul
+          (BareUMultiBodySpin1.buCovHop2 (Real.pi / 6) 1 0)
+          (BareUMultiBodySpin1.buCovHop2 (Real.pi / 6) 1 0)) = 1 / 16 :=
+    BareUMultiBodySpin1.thm_bu_dynamical_link_minimal_extension.2.2.2.2.2.2.2.2
   have hGap3Pos : 0 < znGap 3 := by
     rw [dqg_znGap_three]
     norm_num
@@ -809,8 +838,10 @@ theorem thm_dqg_three_tier_gauge_dichotomy :
     have hNGe1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN1
     have hMLeN : (M : ℝ) ≤ (N : ℝ) := by exact_mod_cast hNM
     have hNLeSq : (N : ℝ) ≤ (N : ℝ) ^ 2 := by nlinarith
+    have hMLeSq : (M : ℝ) ≤ (N : ℝ) ^ 2 := le_trans hMLeN hNLeSq
     have hMLt : 2 * Real.pi ^ 2 < (M : ℝ) * ε := (div_lt_iff₀ hε).mp hM
-    have hBound : 2 * Real.pi ^ 2 < (N : ℝ) ^ 2 * ε := by nlinarith
+    have hBound : 2 * Real.pi ^ 2 < (N : ℝ) ^ 2 * ε :=
+      lt_of_lt_of_le hMLt (mul_le_mul_of_nonneg_right hMLeSq (le_of_lt hε))
     have hDiv : 2 * (Real.pi / (N : ℝ)) ^ 2 = (2 * Real.pi ^ 2) / (N : ℝ) ^ 2 := by
       rw [div_pow]
       ring
@@ -895,10 +926,10 @@ theorem thm_dqg_primitive_flux_vacuum_selection :
     rw [Int.cast_one]
     nlinarith
   · unfold fluxAction
-    norm_num
+    rw [show ((3 : ℤ) : ℝ) = 3 by norm_num, Int.cast_one]
     ring
   · unfold fluxAction
-    norm_num
+    rw [show ((-3 : ℤ) : ℝ) = -3 by norm_num, Int.cast_one]
     ring
   · intro m hne1 hnem1
     have hAbs : 3 ≤ |2 * m + 1| := by
@@ -923,8 +954,11 @@ def quadPower (G c : ℝ) (q3 : Fin 3 → Fin 3 → ℝ) : ℝ :=
 
 /-- Explicit traceless symmetric orbiting-binary third-derivative quadrupole witness
     `Q''' = diag(1, -1, 0)`. -/
-def binaryQuadWitness : Fin 3 → Fin 3 → ℝ :=
-  fun i j => if i = 0 ∧ j = 0 then 1 else if i = 1 ∧ j = 1 then -1 else 0
+def binaryQuadWitness (i j : Fin 3) : ℝ :=
+  match i.val, j.val with
+  | 0, 0 => 1
+  | 1, 1 => -1
+  | _, _ => 0
 
 /-- Headline 7: Coupled discrete 4D Regge-matter backreaction and quadrupole gravitational waves:
     (a) For any discrete 4D Regge star (`H` hinges, positive areas `A`, deficits `δ`, local matter
@@ -964,6 +998,7 @@ theorem thm_dqg_coupled_4d_regge_matter_backreaction :
     refine ⟨⟨Finset.sum_nonneg fun h _ => hTermNN h, ?_⟩, ?_⟩
     · constructor
       · intro hAct0 h
+        unfold reggeCoupledAction at hAct0
         have hZero := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hTermNN j)).mp hAct0 h
           (Finset.mem_univ h)
         have hMul0 : A h * (δ h - κ * T h) ^ 2 = 0 := by linarith
@@ -1001,10 +1036,15 @@ theorem thm_dqg_coupled_4d_regge_matter_backreaction :
       div_pos hG (mul_pos (by norm_num) (pow_pos hc 5))
     have hCoeffNe : G / (5 * c ^ 5) ≠ 0 := ne_of_gt hCoeffPos
     have hSumBin : (∑ i : Fin 3, ∑ j : Fin 3, (binaryQuadWitness i j) ^ 2) = 2 := by
-      simp [Fin.sum_univ_three, binaryQuadWitness]
+      rw [Fin.sum_univ_three]
+      simp only [Fin.sum_univ_three]
+      change ((1 : ℝ) ^ 2 + 0 ^ 2 + 0 ^ 2) + (0 ^ 2 + (-1) ^ 2 + 0 ^ 2) +
+        (0 ^ 2 + 0 ^ 2 + 0 ^ 2) = 2
       norm_num
     have hTraceBin : (∑ i : Fin 3, binaryQuadWitness i i) = 0 := by
-      simp [Fin.sum_univ_three, binaryQuadWitness]
+      rw [Fin.sum_univ_three]
+      change (1 : ℝ) + (-1) + 0 = 0
+      norm_num
     have hPowBin : quadPower G c binaryQuadWitness = 2 * G / (5 * c ^ 5) := by
       unfold quadPower
       rw [hSumBin]
