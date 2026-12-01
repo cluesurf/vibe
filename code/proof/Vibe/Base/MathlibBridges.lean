@@ -1,22 +1,32 @@
 module
 
 public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Quaternion
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.NumberTheory.Zsqrtd.Basic
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Vibe.Base.BinaryTetrahedral
 public import Vibe.Base.D4Roots
 public import Vibe.Base.LinearAlgebra
 public import Vibe.Base.Q8
 
+import Mathlib.Algebra.Star.BigOperators
 import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
@@ -36,6 +46,20 @@ native algebraic, group-theoretic, and matrix-analysis structures:
 4. **`posDef_fromBlocks11`, `posDef_fin2_sylvester`, `posDef_fin3_sylvester`**: reusable block
    Schur-complement and `2 × 2` / `3 × 3` Hermitian Sylvester criteria yielding genuine Mathlib
    `Matrix.PosDef` via `Matrix.PosDef.fromBlocks₁₁`.
+5. **Cyclotomic polynomials & complex primitive roots**: `Polynomial.cyclotomic` for `Φ_3` and
+   `Φ_9` over `ℤ`, complex `IsPrimitiveRoot` bridges for `ω`, `ζ_9`, and `ζ_18`, `aeval` root
+   vanishing for `ζ_9`, and unit-circle norm `‖ζ_18‖ = 1`.
+6. **Binary tetrahedral `2T` ↔ `SL(2, ZMod 3)` ↔ `Quaternion` ↔ `SU(2)`**: explicit bijection
+   `sl23EquivSL`, faithful group homomorphism `sl23ToSU2`, Hurwitz unit embedding
+   `quat2ToRatQuat : Quat2 → Quaternion ℚ` with unit `Quaternion.normSq` and multiplication
+   preservation, and real-quaternion `mat2OfRealQuat : Quaternion ℝ → M_2(ℂ)` embedding into
+   `Matrix.specialUnitaryGroup (Fin 2) ℂ`.
+7. **Discrete `O^+(4,1; Zsqrtd 2)` & continuous `SO^+(3,1)` boosts**: exact `{3,4,3,4}` Coxeter
+   Lorentzian Gram matrix `twiceGramZsqrtd` (`det = -2`), `IsLorentzZsqrtd` group closure and
+   `det = ±1`, and continuous `3+1D` boost `boostDirMat` preserving `eta4` with `det = 1`.
+8. **Real `2 × 2` `Matrix.PosDef` & `Matrix.unitaryGroup` consumer bridges**: symmetric real
+   Sylvester criterion `posDef_fin2_real_sylvester`, unitary membership from `Uᴴ * U = 1`, and
+   Euclidean `Complex.normSq` preservation for `Matrix.unitaryGroup n ℂ`.
 -/
 
 set_option autoImplicit false
@@ -643,6 +667,526 @@ theorem posDef_fin3_sylvester {K : Type*}
     exact posDef_fromBlocks11 B D hA hS
   simpa only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] using
     hSubPD.submatrix e.symm.injective
+
+/-! ## Section 5: Mathlib Cyclotomic Polynomials & Complex Primitive Roots -/
+
+/-- Exact third cyclotomic polynomial `Φ_3(X) = X^2 + X + 1` over `ℤ`. -/
+-- [helper]
+theorem cyclotomic_three_int :
+    Polynomial.cyclotomic 3 ℤ = Polynomial.X ^ 2 + Polynomial.X + 1 :=
+  Polynomial.cyclotomic_three ℤ
+
+/-- Exact ninth cyclotomic polynomial `Φ_9(X) = X^6 + X^3 + 1` over `ℤ`. -/
+-- [helper]
+theorem cyclotomic_nine_int :
+    Polynomial.cyclotomic 9 ℤ = Polynomial.X ^ 6 + Polynomial.X ^ 3 + 1 := by
+  have h : Polynomial.cyclotomic (3 ^ (1 + 1)) ℤ =
+      ∑ i ∈ Finset.range 3, ((Polynomial.X : Polynomial ℤ) ^ (3 ^ 1)) ^ i :=
+    Polynomial.cyclotomic_prime_pow_eq_geom_sum Nat.prime_three
+  change Polynomial.cyclotomic (3 ^ (1 + 1)) ℤ = _
+  rw [h, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_zero]
+  simp only [pow_zero, pow_one, zero_add]
+  ring
+
+/-- Primitive complex cube root of unity `ω = exp(2 π i / 3)`. -/
+-- [helper]
+theorem isPrimitiveRoot_omega_complex :
+    IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 3)) 3 := by
+  have h := Complex.isPrimitiveRoot_exp 3 (by decide)
+  rw [Nat.cast_ofNat] at h
+  exact h
+
+/-- Primitive complex 9th root of unity `ζ_9 = exp(2 π i / 9)`. -/
+-- [helper]
+theorem isPrimitiveRoot_zeta9_complex :
+    IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 9)) 9 := by
+  have h := Complex.isPrimitiveRoot_exp 9 (by decide)
+  rw [Nat.cast_ofNat] at h
+  exact h
+
+/-- Primitive complex 18th root of unity `ζ_18 = exp(2 π i / 18)`. -/
+-- [helper]
+theorem isPrimitiveRoot_zeta18_complex :
+    IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 18)) 18 := by
+  have h := Complex.isPrimitiveRoot_exp 18 (by decide)
+  rw [Nat.cast_ofNat] at h
+  exact h
+
+/-- Complex primitive 9th root `ζ_9` vanishes under `Polynomial.aeval` on `Φ_9 ∈ ℤ[X]`. -/
+-- [helper]
+theorem zeta9_aeval_cyclotomic9 :
+    Polynomial.aeval (Complex.exp (2 * Real.pi * Complex.I / 9)) (Polynomial.cyclotomic 9 ℤ) = 0 := by
+  rw [← Polynomial.eval_map_algebraMap, Polynomial.map_cyclotomic]
+  exact isPrimitiveRoot_zeta9_complex.isRoot_cyclotomic (by decide)
+
+/-- Complex primitive 18th root `ζ_18` has exact unit modulus `‖ζ_18‖ = 1`. -/
+-- [helper]
+theorem zeta18_norm_eq_one :
+    ‖Complex.exp (2 * Real.pi * Complex.I / 18)‖ = 1 :=
+  isPrimitiveRoot_zeta18_complex.norm'_eq_one (by decide)
+
+/-! ## Section 6: Binary Tetrahedral `2T` ↔ `SL(2, ZMod 3)` ↔ `Quaternion` ↔ `SU(2)` -/
+
+/-- Canonical embedding `Fin 24 → Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)` wrapping `sl23Mat`. -/
+def sl23ToSL (g : Fin 24) : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) :=
+  ⟨Vibe.Base.BinaryTetrahedral.sl23Mat g, Vibe.Base.BinaryTetrahedral.sl23Mat_det_one g⟩
+
+/-- Bijectivity of `sl23ToSL : Fin 24 → Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)`. -/
+-- [helper]
+theorem sl23ToSL_bijective : Function.Bijective sl23ToSL := by
+  refine ⟨?_, ?_⟩
+  · intro g h hgh
+    exact Vibe.Base.BinaryTetrahedral.sl23Mat_inj (congrArg Subtype.val hgh)
+  · intro A
+    obtain ⟨g, hg⟩ := Vibe.Base.BinaryTetrahedral.sl23Mat_surj A.val A.prop
+    exact ⟨g, Subtype.ext hg⟩
+
+/-- Canonical bijection `Fin 24 ≃ Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)`. -/
+noncomputable def sl23EquivSL : Fin 24 ≃ Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) :=
+  Equiv.ofBijective sl23ToSL sl23ToSL_bijective
+
+private theorem sl23EquivSL_symm_one : sl23EquivSL.symm 1 = 0 := by
+  apply sl23EquivSL.injective
+  rw [Equiv.apply_symm_apply]
+  apply Subtype.ext
+  exact Vibe.Base.BinaryTetrahedral.sl23Mat_zero.symm
+
+private theorem sl23EquivSL_symm_mul (A B : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)) :
+    sl23EquivSL.symm (A * B) =
+      Vibe.Base.BinaryTetrahedral.sl23Mul (sl23EquivSL.symm A) (sl23EquivSL.symm B) := by
+  apply sl23EquivSL.injective
+  rw [Equiv.apply_symm_apply]
+  apply Subtype.ext
+  change A.val * B.val =
+    Vibe.Base.BinaryTetrahedral.sl23Mat
+      (Vibe.Base.BinaryTetrahedral.sl23Mul (sl23EquivSL.symm A) (sl23EquivSL.symm B))
+  rw [Vibe.Base.BinaryTetrahedral.sl23Mat_mul]
+  have hA : Vibe.Base.BinaryTetrahedral.sl23Mat (sl23EquivSL.symm A) = A.val :=
+    congrArg Subtype.val (sl23EquivSL.apply_symm_apply A)
+  have hB : Vibe.Base.BinaryTetrahedral.sl23Mat (sl23EquivSL.symm B) = B.val :=
+    congrArg Subtype.val (sl23EquivSL.apply_symm_apply B)
+  rw [hA, hB]
+
+/-- Faithful group homomorphism embedding Mathlib's `Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)`
+    into `Matrix.specialUnitaryGroup (Fin 2) ℂ` via `Vibe.Base.BinaryTetrahedral.rep2`. -/
+noncomputable def sl23ToSU2 :
+    Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) →* Matrix.specialUnitaryGroup (Fin 2) ℂ where
+  toFun A :=
+    ⟨Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm A),
+      Vibe.Base.BinaryTetrahedral.rep2_mem_specialUnitaryGroup (sl23EquivSL.symm A)⟩
+  map_one' := by
+    apply Subtype.ext
+    change Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm 1) = 1
+    rw [sl23EquivSL_symm_one, Vibe.Base.BinaryTetrahedral.rep2_zero]
+  map_mul' A B := by
+    apply Subtype.ext
+    change Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm (A * B)) =
+      Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm A) *
+        Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm B)
+    rw [sl23EquivSL_symm_mul, Vibe.Base.BinaryTetrahedral.rep2_mul]
+
+private theorem rep2Int_inj :
+    ∀ g h : Fin 24,
+      (∀ i j : Fin 2,
+        Vibe.Base.BinaryTetrahedral.rep2Int g i j =
+          Vibe.Base.BinaryTetrahedral.rep2Int h i j) → g = h := by
+  decide
+
+/-- Faithfulness (injectivity) of `sl23ToSU2`. -/
+-- [helper]
+theorem sl23ToSU2_injective : Function.Injective sl23ToSU2 := by
+  intro A B hAB
+  have hMat :
+      Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm A) =
+        Vibe.Base.BinaryTetrahedral.rep2 (sl23EquivSL.symm B) :=
+    congrArg Subtype.val hAB
+  have hIdx : sl23EquivSL.symm A = sl23EquivSL.symm B := by
+    apply rep2Int_inj
+    intro i j
+    have hij :
+        (1 / 2 : ℂ) *
+            Vibe.Base.Q8.gToC (Vibe.Base.BinaryTetrahedral.rep2Int (sl23EquivSL.symm A) i j) =
+          (1 / 2 : ℂ) *
+            Vibe.Base.Q8.gToC (Vibe.Base.BinaryTetrahedral.rep2Int (sl23EquivSL.symm B) i j) :=
+      congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M i j) hMat
+    have hHalfNe : (1 / 2 : ℂ) ≠ 0 := by norm_num
+    exact gToC_inj (mul_left_cancel₀ hHalfNe hij)
+  exact sl23EquivSL.symm.injective hIdx
+
+/-- Canonical embedding of doubled integer Hurwitz quaternions `Quat2` into Mathlib's
+    `Quaternion ℚ`, sending `(a, b, c, d)` to `(a/2, b/2, c/2, d/2)`. -/
+def quat2ToRatQuat (q : Vibe.Base.BinaryTetrahedral.Quat2) : Quaternion ℚ :=
+  ⟨(q.a : ℚ) / 2, (q.b : ℚ) / 2, (q.c : ℚ) / 2, (q.d : ℚ) / 2⟩
+
+/-- Every 24-element Hurwitz unit `hurwitz2T i` has exact unit norm `Quaternion.normSq = 1`
+    in Mathlib's `Quaternion ℚ`. -/
+-- [helper]
+theorem hurwitz2T_ratQuat_normSq (i : Fin 24) :
+    Quaternion.normSq (quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i)) = 1 := by
+  have hZ :
+      Vibe.Base.BinaryTetrahedral.quat2Norm4 (Vibe.Base.BinaryTetrahedral.hurwitz2T i) = 4 :=
+    Vibe.Base.BinaryTetrahedral.hurwitz2T_norm4 _ (Vibe.Base.BinaryTetrahedral.hurwitz2T_mem i)
+  have hQ :
+      ((Vibe.Base.BinaryTetrahedral.quat2Norm4
+        (Vibe.Base.BinaryTetrahedral.hurwitz2T i) : ℤ) : ℚ) = 4 := by
+    rw [hZ]
+    norm_num
+  unfold Vibe.Base.BinaryTetrahedral.quat2Norm4 Vibe.Base.BinaryTetrahedral.quat2Dot at hQ
+  simp only [Int.cast_add, Int.cast_mul] at hQ
+  rw [Quaternion.normSq_def']
+  dsimp only [quat2ToRatQuat]
+  linear_combination (1 / 4 : ℚ) * hQ
+
+/-- Exact multiplication preservation of `quat2ToRatQuat` on all `24 × 24` Hurwitz units. -/
+-- [helper]
+theorem hurwitz2T_ratQuat_mul (i j : Fin 24) :
+    quat2ToRatQuat
+        (Vibe.Base.BinaryTetrahedral.quat2Mul
+          (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+          (Vibe.Base.BinaryTetrahedral.hurwitz2T j)) =
+      quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i) *
+        quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T j) := by
+  have hHalf : ∀ k : ℤ, k % 2 = 0 → ((k / 2 : ℤ) : ℚ) / 2 = (k : ℚ) / 4 := fun k hk => by
+    have hZ : 2 * (k / 2) = k := by omega
+    have hQ : (2 : ℚ) * ((k / 2 : ℤ) : ℚ) = (k : ℚ) := by
+      have h := congrArg (Int.cast : ℤ → ℚ) hZ
+      simpa only [Int.cast_mul, Int.cast_ofNat] using h
+    linarith
+  have hEven :=
+    Vibe.Base.BinaryTetrahedral.hurwitz2T_mul_even
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T_mem i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T j)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T_mem j)
+  unfold Vibe.Base.BinaryTetrahedral.quat2IsEven at hEven
+  have ⟨ha, hb, hc, hd⟩ := of_decide_eq_true hEven
+  apply Quaternion.ext
+  · change (((Vibe.Base.BinaryTetrahedral.quat2RawMul
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).a / 2 : ℤ) : ℚ) / 2 =
+        (quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i) *
+          quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).re
+    rw [hHalf _ ha, Quaternion.re_mul]
+    dsimp only [Vibe.Base.BinaryTetrahedral.quat2RawMul, quat2ToRatQuat]
+    simp only [Int.cast_sub, Int.cast_mul]
+    ring
+  · change (((Vibe.Base.BinaryTetrahedral.quat2RawMul
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).b / 2 : ℤ) : ℚ) / 2 =
+        (quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i) *
+          quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).imI
+    rw [hHalf _ hb, Quaternion.imI_mul]
+    dsimp only [Vibe.Base.BinaryTetrahedral.quat2RawMul, quat2ToRatQuat]
+    simp only [Int.cast_add, Int.cast_sub, Int.cast_mul]
+    ring
+  · change (((Vibe.Base.BinaryTetrahedral.quat2RawMul
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).c / 2 : ℤ) : ℚ) / 2 =
+        (quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i) *
+          quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).imJ
+    rw [hHalf _ hc, Quaternion.imJ_mul]
+    dsimp only [Vibe.Base.BinaryTetrahedral.quat2RawMul, quat2ToRatQuat]
+    simp only [Int.cast_add, Int.cast_sub, Int.cast_mul]
+    ring
+  · change (((Vibe.Base.BinaryTetrahedral.quat2RawMul
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T i)
+      (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).d / 2 : ℤ) : ℚ) / 2 =
+        (quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T i) *
+          quat2ToRatQuat (Vibe.Base.BinaryTetrahedral.hurwitz2T j)).imK
+    rw [hHalf _ hd, Quaternion.imK_mul]
+    dsimp only [Vibe.Base.BinaryTetrahedral.quat2RawMul, quat2ToRatQuat]
+    simp only [Int.cast_add, Int.cast_sub, Int.cast_mul]
+    ring
+
+/-- Canonical `2 × 2` complex matrix representation of a real quaternion `q = a + b i + c j + d k`. -/
+noncomputable def mat2OfRealQuat (q : Quaternion ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![(q.re : ℂ) + (q.imI : ℂ) * Complex.I, (q.imJ : ℂ) + (q.imK : ℂ) * Complex.I;
+     -(q.imJ : ℂ) + (q.imK : ℂ) * Complex.I, (q.re : ℂ) - (q.imI : ℂ) * Complex.I]
+
+/-- Multiplicative homomorphism `mat2OfRealQuat (p * q) = mat2OfRealQuat p * mat2OfRealQuat q`. -/
+-- [helper]
+theorem mat2OfRealQuat_mul (p q : Quaternion ℝ) :
+    mat2OfRealQuat (p * q) = mat2OfRealQuat p * mat2OfRealQuat q := by
+  ext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;>
+    apply Complex.ext <;> simp [mat2OfRealQuat] <;> ring
+
+private theorem mat2OfRealQuat_one :
+    mat2OfRealQuat 1 = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  ext i j
+  fin_cases i <;> fin_cases j
+  · change ((1 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I = 1; simp
+  · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I = 0; simp
+  · change -((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I = 0; simp
+  · change ((1 : ℝ) : ℂ) - ((0 : ℝ) : ℂ) * Complex.I = 1; simp
+
+private theorem mat2OfRealQuat_conjTranspose (q : Quaternion ℝ) :
+    (mat2OfRealQuat q)ᴴ = mat2OfRealQuat (star q) := by
+  ext i j
+  rw [Matrix.conjTranspose_apply]
+  fin_cases i <;> fin_cases j <;>
+    apply Complex.ext <;> simp [mat2OfRealQuat]
+
+/-- Every unit real quaternion (`Quaternion.normSq q = 1`) maps into Mathlib's
+    `Matrix.specialUnitaryGroup (Fin 2) ℂ`. -/
+-- [helper]
+theorem realQuatToSU2 (q : Quaternion ℝ) (hq : Quaternion.normSq q = 1) :
+    mat2OfRealQuat q ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
+  rw [Matrix.mem_specialUnitaryGroup_iff]
+  refine ⟨Matrix.mem_unitaryGroup_iff'.mpr ?_, ?_⟩
+  · rw [Matrix.star_eq_conjTranspose, mat2OfRealQuat_conjTranspose, ← mat2OfRealQuat_mul,
+      Quaternion.star_mul_self, hq, Quaternion.coe_one, mat2OfRealQuat_one]
+  · rw [Matrix.det_fin_two]
+    have hNorm : q.re ^ 2 + q.imI ^ 2 + q.imJ ^ 2 + q.imK ^ 2 = 1 := by
+      rw [← Quaternion.normSq_def']
+      exact hq
+    apply Complex.ext
+    · simp [mat2OfRealQuat]
+      linear_combination hNorm
+    · simp [mat2OfRealQuat]
+      ring
+
+/-! ## Section 7: Discrete `O^+(4,1; Zsqrtd 2)` Lorentz Preservation & Continuous `SO^+(3,1)` Boosts -/
+
+/-- Exact doubled `{3,4,3,4}` Coxeter Lorentzian Gram matrix `2 B` over Mathlib's `Zsqrtd 2`
+    (`det(2 B) = -2`), matching `Vibe.twiceGram` entry-for-entry. -/
+def twiceGramZsqrtd : Matrix (Fin 5) (Fin 5) (Zsqrtd 2) :=
+  Matrix.of fun i j : Fin 5 =>
+    match i.val, j.val with
+    | 0, 0 => ⟨2, 0⟩
+    | 0, 1 => ⟨-1, 0⟩
+    | 1, 0 => ⟨-1, 0⟩
+    | 1, 1 => ⟨2, 0⟩
+    | 1, 2 => ⟨0, -1⟩
+    | 2, 1 => ⟨0, -1⟩
+    | 2, 2 => ⟨2, 0⟩
+    | 2, 3 => ⟨-1, 0⟩
+    | 3, 2 => ⟨-1, 0⟩
+    | 3, 3 => ⟨2, 0⟩
+    | 3, 4 => ⟨0, -1⟩
+    | 4, 3 => ⟨0, -1⟩
+    | 4, 4 => ⟨2, 0⟩
+    | _, _ => ⟨0, 0⟩
+
+/-- Lorentzian form preservation predicate `Mᵀ * (2 B) * M = 2 B` over `Zsqrtd 2`. -/
+def IsLorentzZsqrtd (M : Matrix (Fin 5) (Fin 5) (Zsqrtd 2)) : Prop :=
+  Mᵀ * twiceGramZsqrtd * M = twiceGramZsqrtd
+
+/-- Exact nonzero determinant `det(twiceGramZsqrtd) = -2` in `Zsqrtd 2`. -/
+-- [helper]
+theorem twiceGramZsqrtd_det : twiceGramZsqrtd.det = (-2 : Zsqrtd 2) := by
+  rw [Matrix.det_succ_row_zero, Fin.sum_univ_five]
+  have h02 : twiceGramZsqrtd 0 2 = 0 := rfl
+  have h03 : twiceGramZsqrtd 0 3 = 0 := rfl
+  have h04 : twiceGramZsqrtd 0 4 = 0 := rfl
+  rw [h02, h03, h04]
+  simp only [mul_zero, zero_mul, add_zero]
+  rw [Vibe.Base.LA.det_fin4_eq_sum, Vibe.Base.LA.det_fin4_eq_sum]
+  decide
+
+/-- The identity matrix preserves `twiceGramZsqrtd`. -/
+-- [helper]
+theorem isLorentzZsqrtd_one : IsLorentzZsqrtd 1 := by
+  unfold IsLorentzZsqrtd
+  rw [Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
+
+/-- Multiplicative closure of `IsLorentzZsqrtd` over `Matrix (Fin 5) (Fin 5) (Zsqrtd 2)`. -/
+-- [helper]
+theorem isLorentzZsqrtd_mul (A B : Matrix (Fin 5) (Fin 5) (Zsqrtd 2))
+    (hA : IsLorentzZsqrtd A) (hB : IsLorentzZsqrtd B) :
+    IsLorentzZsqrtd (A * B) := by
+  unfold IsLorentzZsqrtd at hA hB ⊢
+  rw [Matrix.transpose_mul]
+  calc Bᵀ * Aᵀ * twiceGramZsqrtd * (A * B)
+      = Bᵀ * (Aᵀ * twiceGramZsqrtd * A) * B := by simp only [Matrix.mul_assoc]
+    _ = Bᵀ * twiceGramZsqrtd * B := by rw [hA]
+    _ = twiceGramZsqrtd := hB
+
+private theorem two_not_sq_int (n : ℤ) : (2 : ℤ) ≠ n * n := by
+  intro h
+  have hLo : -1 ≤ n := by
+    by_contra hlt
+    have hProd : 0 ≤ (-n - 2) * (-n + 2) := mul_nonneg (by omega) (by omega)
+    have hEq : (-n - 2) * (-n + 2) = n * n - 4 := by ring
+    linarith
+  have hHi : n ≤ 1 := by
+    by_contra hlt
+    have hProd : 0 ≤ (n - 2) * (n + 2) := mul_nonneg (by omega) (by omega)
+    have hEq : (n - 2) * (n + 2) = n * n - 4 := by ring
+    linarith
+  have hCases : n = -1 ∨ n = 0 ∨ n = 1 := by omega
+  rcases hCases with rfl | rfl | rfl <;> omega
+
+private theorem zsqrtd2_mul_eq_zero {a b : Zsqrtd 2} (h : a * b = 0) : a = 0 ∨ b = 0 := by
+  have hNorm : a.norm * b.norm = 0 := by
+    rw [← Zsqrtd.norm_mul, h, Zsqrtd.norm_zero]
+  rcases mul_eq_zero.mp hNorm with ha | hb
+  · exact Or.inl ((Zsqrtd.norm_eq_zero two_not_sq_int a).mp ha)
+  · exact Or.inr ((Zsqrtd.norm_eq_zero two_not_sq_int b).mp hb)
+
+/-- Every matrix preserving `twiceGramZsqrtd` over `Zsqrtd 2` has determinant `1` or `-1`. -/
+-- [helper]
+theorem det_eq_pm_one_of_isLorentzZsqrtd (M : Matrix (Fin 5) (Fin 5) (Zsqrtd 2))
+    (hM : IsLorentzZsqrtd M) :
+    M.det = 1 ∨ M.det = -1 := by
+  have hDet : (Mᵀ * twiceGramZsqrtd * M).det = twiceGramZsqrtd.det :=
+    congrArg Matrix.det hM
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, twiceGramZsqrtd_det] at hDet
+  have hZero : (-2 : Zsqrtd 2) * ((M.det - 1) * (M.det + 1)) = 0 := by
+    linear_combination hDet
+  rcases zsqrtd2_mul_eq_zero hZero with hNegTwo | hFac
+  · exact absurd hNegTwo (by decide)
+  · rcases zsqrtd2_mul_eq_zero hFac with hPos | hNeg
+    · exact Or.inl (sub_eq_zero.mp hPos)
+    · exact Or.inr (eq_neg_of_add_eq_zero_left hNeg)
+
+/-- Minkowski metric `η = diag(-1, 1, 1, 1)` on `ℝ^4`. -/
+def eta4 : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j : Fin 4 =>
+    match i.val, j.val with
+    | 0, 0 => -1
+    | 1, 1 => 1
+    | 2, 2 => 1
+    | 3, 3 => 1
+    | _, _ => 0
+
+/-- General continuous `3+1D` Lorentz boost matrix `Λ(u, ch, sh)` along spatial unit vector
+    `(ux, uy, uz)` with hyperbolic parameters `(ch, sh)` (`ch^2 - sh^2 = 1`). -/
+def boostDirMat (ux uy uz ch sh : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j : Fin 4 =>
+    match i.val, j.val with
+    | 0, 0 => ch
+    | 0, 1 => -sh * ux
+    | 0, 2 => -sh * uy
+    | 0, 3 => -sh * uz
+    | 1, 0 => -sh * ux
+    | 2, 0 => -sh * uy
+    | 3, 0 => -sh * uz
+    | 1, 1 => 1 + (ch - 1) * ux * ux
+    | 1, 2 => (ch - 1) * ux * uy
+    | 1, 3 => (ch - 1) * ux * uz
+    | 2, 1 => (ch - 1) * uy * ux
+    | 2, 2 => 1 + (ch - 1) * uy * uy
+    | 2, 3 => (ch - 1) * uy * uz
+    | 3, 1 => (ch - 1) * uz * ux
+    | 3, 2 => (ch - 1) * uz * uy
+    | _, _ => 1 + (ch - 1) * uz * uz
+
+/-- Every continuous `3+1D` Lorentz boost along a unit direction `(ux, uy, uz)` with
+    `ch^2 - sh^2 = 1` preserves `eta4` (`Bᵀ * eta4 * B = eta4`) and satisfies `B.det = 1`. -/
+-- [helper]
+theorem boostDir_preserves_eta_and_det_one (ux uy uz ch sh : ℝ)
+    (hU : ux ^ 2 + uy ^ 2 + uz ^ 2 = 1) (hH : ch ^ 2 - sh ^ 2 = 1) :
+    (boostDirMat ux uy uz ch sh)ᵀ * eta4 * boostDirMat ux uy uz ch sh = eta4 ∧
+    (boostDirMat ux uy uz ch sh).det = 1 := by
+  constructor
+  · ext i j
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_four]
+    fin_cases i <;> fin_cases j <;> simp [boostDirMat, eta4]
+    · linear_combination sh ^ 2 * hU - hH
+    · linear_combination (-sh * (ch - 1) * ux) * hU
+    · linear_combination (-sh * (ch - 1) * uy) * hU
+    · linear_combination (-sh * (ch - 1) * uz) * hU
+    · linear_combination (-sh * (ch - 1) * ux) * hU
+    · linear_combination ((ch - 1) ^ 2 * ux ^ 2) * hU + (ux ^ 2) * hH
+    · linear_combination ((ch - 1) ^ 2 * ux * uy) * hU + (ux * uy) * hH
+    · linear_combination ((ch - 1) ^ 2 * ux * uz) * hU + (ux * uz) * hH
+    · linear_combination (-sh * (ch - 1) * uy) * hU
+    · linear_combination ((ch - 1) ^ 2 * uy * ux) * hU + (uy * ux) * hH
+    · linear_combination ((ch - 1) ^ 2 * uy ^ 2) * hU + (uy ^ 2) * hH
+    · linear_combination ((ch - 1) ^ 2 * uy * uz) * hU + (uy * uz) * hH
+    · linear_combination (-sh * (ch - 1) * uz) * hU
+    · linear_combination ((ch - 1) ^ 2 * uz * ux) * hU + (uz * ux) * hH
+    · linear_combination ((ch - 1) ^ 2 * uz * uy) * hU + (uz * uy) * hH
+    · linear_combination ((ch - 1) ^ 2 * uz ^ 2) * hU + (uz ^ 2) * hH
+  · rw [Vibe.Base.LA.det_fin4_eq_sum]
+    simp [boostDirMat]
+    linear_combination (1 - ch) * hU + (ux ^ 2 + uy ^ 2 + uz ^ 2) * hH
+
+/-! ## Section 8: Real `2 × 2` `Matrix.PosDef` & `Matrix.unitaryGroup` Consumer Bridges -/
+
+/-- Real `2 × 2` symmetric Sylvester criterion yielding genuine Mathlib `Matrix.PosDef`
+    from `M 1 0 = M 0 1`, `0 < M 0 0`, and `0 < M 0 0 * M 1 1 - M 0 1 * M 0 1`. -/
+-- [helper]
+theorem posDef_fin2_real_sylvester (M : Matrix (Fin 2) (Fin 2) ℝ)
+    (hSym : M 1 0 = M 0 1)
+    (h1 : 0 < M 0 0)
+    (h2 : 0 < M 0 0 * M 1 1 - M 0 1 * M 0 1) :
+    M.PosDef := by
+  have hHerm : M.IsHermitian := by
+    ext i j
+    rw [Matrix.conjTranspose_apply, star_trivial]
+    fin_cases i <;> fin_cases j
+    · rfl
+    · exact hSym
+    · exact hSym.symm
+    · rfl
+  have hDet : 0 < M.det := by
+    rw [Matrix.det_fin_two, hSym]
+    exact h2
+  exact posDef_fin2_sylvester M hHerm h1 hDet
+
+/-- Membership in Mathlib's `Matrix.unitaryGroup n ℂ` from left unitarity `Uᴴ * U = 1`. -/
+-- [helper]
+theorem mem_unitaryGroup_of_conjTranspose_mul {n : Type*} [Fintype n] [DecidableEq n]
+    (U : Matrix n n ℂ) (h : Uᴴ * U = 1) :
+    U ∈ Matrix.unitaryGroup n ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
+  exact h
+
+/-- Every unitary matrix `U ∈ Matrix.unitaryGroup n ℂ` preserves the squared Euclidean vector
+    norm `∑ i, Complex.normSq ((U.val.mulVec v) i) = ∑ i, Complex.normSq (v i)`. -/
+-- [helper]
+theorem unitaryGroup_normSq_preserved {n : Type*} [Fintype n] [DecidableEq n]
+    (U : Matrix.unitaryGroup n ℂ) (v : n → ℂ) :
+    ∑ i : n, Complex.normSq ((U.val.mulVec v) i) = ∑ i : n, Complex.normSq (v i) := by
+  have hNormVec : ∀ w : n → ℂ,
+      ((∑ i : n, Complex.normSq (w i) : ℝ) : ℂ) = ∑ i : n, star (w i) * w i := fun w => by
+    rw [Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Complex.star_def, Complex.normSq_eq_conj_mul_self]
+  have hU : U.valᴴ * U.val = 1 := by
+    rw [← Matrix.star_eq_conjTranspose]
+    exact Matrix.UnitaryGroup.star_mul_self U
+  have hC :
+      ((∑ i : n, Complex.normSq ((U.val.mulVec v) i) : ℝ) : ℂ) =
+        ((∑ i : n, Complex.normSq (v i) : ℝ) : ℂ) := by
+    rw [hNormVec, hNormVec]
+    calc ∑ i : n, star ((U.val.mulVec v) i) * (U.val.mulVec v) i
+        = ∑ i : n, (∑ j : n, star (U.val i j) * star (v j)) * (∑ k : n, U.val i k * v k) := by
+            refine Finset.sum_congr rfl fun i _ => ?_
+            simp only [Matrix.mulVec, dotProduct, star_sum, star_mul']
+      _ = ∑ i : n, ∑ j : n, ∑ k : n, star (v j) * ((U.valᴴ j i * U.val i k) * v k) := by
+            refine Finset.sum_congr rfl fun i _ => ?_
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rw [Matrix.conjTranspose_apply]
+            ring
+      _ = ∑ j : n, ∑ k : n, star (v j) * ((∑ i : n, U.valᴴ j i * U.val i k) * v k) := by
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rw [← Finset.mul_sum, ← Finset.sum_mul]
+      _ = ∑ j : n, ∑ k : n, star (v j) * (((U.valᴴ * U.val) j k) * v k) := by
+            refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
+            rw [Matrix.mul_apply]
+      _ = ∑ j : n, ∑ k : n, star (v j) * (((1 : Matrix n n ℂ) j k) * v k) := by
+            rw [hU]
+      _ = ∑ j : n, star (v j) * v j := by
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [Finset.sum_eq_single j]
+            · simp only [Matrix.one_apply_eq, one_mul]
+            · intro k _ hkj
+              simp only [Matrix.one_apply_ne (Ne.symm hkj), zero_mul, mul_zero]
+            · intro h
+              exact absurd (Finset.mem_univ j) h
+  have hRe := congrArg Complex.re hC
+  simpa only [Complex.ofReal_re] using hRe
 
 end MathlibBridges
 end Base

@@ -29,6 +29,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.LinearAlgebra
+import Vibe.Base.RealAnalysis
+import Vibe.Base.Spectral
 
 /-!
 # Vibe Theory: Tractable Fundamental Physics Frontiers Closure
@@ -138,60 +141,6 @@ open Vibe.CosmoDarkSector
 open Vibe.YukawaHierarchy
 
 /-! ============================================================================================
-    SECTION 0: Self-Contained Analytic & Trigonometric Helpers
-    ============================================================================================ -/
-
-private theorem tfc_exp_le_exp {x y : ℝ} (hxy : x ≤ y) : Real.exp x ≤ Real.exp y := by
-  rcases lt_or_eq_of_le hxy with hlt | heq
-  · exact le_of_lt (Real.exp_lt_exp.mpr hlt)
-  · rw [heq]
-
-private theorem tfc_log_neg_of_pos_lt_one {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
-    Real.log x < 0 := by
-  have hExp : Real.exp (Real.log x) < Real.exp 0 := by
-    rw [Real.exp_log hx0, Real.exp_zero]
-    exact hx1
-  exact Real.exp_lt_exp.mp hExp
-
-private theorem tfc_pow_eq_exp_neg_mass {α R : ℝ} (hα : 0 < α) (hR : 0 < R) :
-    ∀ n : Nat, α ^ n = Real.exp (-((-Real.log α / R) * ((n : ℝ) * R))) := by
-  have hRne : R ≠ 0 := ne_of_gt hR
-  intro n
-  induction n with
-  | zero =>
-    simp only [pow_zero, Nat.cast_zero, zero_mul, mul_zero, neg_zero, Real.exp_zero]
-  | succ k ih =>
-    rw [pow_succ, ih]
-    have hArg :
-        -((-Real.log α / R) * (((k + 1 : Nat) : ℝ) * R)) =
-        -((-Real.log α / R) * ((k : ℝ) * R)) + Real.log α := by
-      push_cast
-      field_simp [hRne]
-    rw [hArg, Real.exp_add, Real.exp_log hα]
-
-private theorem tfc_cos_add_two_pi (x : ℝ) : Real.cos (x + 2 * Real.pi) = Real.cos x := by
-  have h : x + 2 * Real.pi = (x + Real.pi) + Real.pi := by ring
-  rw [h, Real.cos_add_pi, Real.cos_add_pi]
-  ring
-
-private theorem tfc_lt_sqrt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 < b) :
-    a < Real.sqrt b := by
-  by_contra hNot
-  have hLe : Real.sqrt b ≤ a := not_lt.mp hNot
-  have h0 : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
-
-private theorem tfc_le_sqrt_of_sq_le {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 ≤ b) :
-    a ≤ Real.sqrt b := by
-  by_contra hNot
-  have hLt : Real.sqrt b < a := not_le.mp hNot
-  have h0 : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
-
-
-/-! ============================================================================================
     SECTION 1: 4D `D_4` Octahedral 4-Plaquette Cluster-Block Mass Gap & `rho({3,4,3,4})` Audit
     ============================================================================================ -/
 
@@ -246,55 +195,6 @@ def tfcPolyQuad (y : ℝ) : ℝ :=
 /-- Shifted degree-3 algebraic candidate `P_3(y) = 3 y^3 - 3 y^2 + 3 y - 1` (`y = rho - 11`). -/
 def tfcPolyCubic (y : ℝ) : ℝ :=
   3 * y ^ 3 - 3 * y ^ 2 + 3 * y - 1
-
-/-- Weighted `n`-step power decay for any nonnegative `M x M` matrix (including nonzero diagonal
-    entries on lumped edge classes), mirroring `Vibe.SpectralBlockMassGap`. -/
-private theorem tfc_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
-    (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (_hwNN : ∀ i, 0 ≤ w i)
-    (α : ℝ) (hαNN : 0 ≤ α)
-    (hRow : ∀ i : Fin M, (∑ j : Fin M, A i j * w j) ≤ α * w i) :
-    ∀ (n : Nat) (i : Fin M),
-      (∀ j : Fin M, 0 ≤ blockMatPow A n i j) ∧
-      (∑ j : Fin M, blockMatPow A n i j * w j) ≤ α ^ n * w i := by
-  intro n
-  induction n with
-  | zero =>
-    intro i
-    refine ⟨fun j => ?_, ?_⟩
-    · unfold blockMatPow
-      by_cases h : j = i
-      · simp only [h, ↓reduceIte]; norm_num
-      · simp only [h, ↓reduceIte]; norm_num
-    · unfold blockMatPow
-      have hPt : ∀ j : Fin M,
-          (if j = i then (1 : ℝ) else 0) * w j = if j = i then w i else 0 := by
-        intro j
-        by_cases h : j = i
-        · subst h; simp
-        · simp [h]
-      simp only [hPt, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, pow_zero, one_mul]
-      exact le_refl (w i)
-  | succ k ih =>
-    intro i
-    refine ⟨fun j => ?_, ?_⟩
-    · unfold blockMatPow
-      exact Finset.sum_nonneg fun r _ => mul_nonneg (hNN i r) ((ih r).1 j)
-    · unfold blockMatPow
-      calc (∑ j : Fin M, (∑ r : Fin M, A i r * blockMatPow A k r j) * w j)
-          = ∑ j : Fin M, ∑ r : Fin M, A i r * blockMatPow A k r j * w j :=
-            Finset.sum_congr rfl fun j _ => Finset.sum_mul ..
-        _ = ∑ r : Fin M, ∑ j : Fin M, A i r * (blockMatPow A k r j * w j) := by
-            rw [Finset.sum_comm]
-            exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun j _ => by ring
-        _ = ∑ r : Fin M, A i r * (∑ j : Fin M, blockMatPow A k r j * w j) :=
-            Finset.sum_congr rfl fun r _ => (Finset.mul_sum ..).symm
-        _ ≤ ∑ r : Fin M, A i r * (α ^ k * w r) :=
-            Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left ((ih r).2) (hNN i r)
-        _ = α ^ k * (∑ r : Fin M, A i r * w r) := by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun r _ => by ring
-        _ ≤ α ^ k * (α * w i) := mul_le_mul_of_nonneg_left (hRow i) (pow_nonneg hαNN k)
-        _ = α ^ (k + 1) * w i := by ring
 
 private theorem tfc_su2_disjoint_oct_cert :
     let c : ℚ := 273 / 4000
@@ -517,10 +417,11 @@ theorem thm_tfc_d4_octahedral_cluster_block_mass_gap :
       dsimp only [Δ_O]
       ring
   · intro G w α R_blk hR hw hG hαPos hαLt1 hRow m_blk
-    have hLogNeg : Real.log α < 0 := tfc_log_neg_of_pos_lt_one hαPos hαLt1
+    have hLogNeg : Real.log α < 0 := Vibe.Base.RealAnalysis.log_neg_of_pos_lt_one hαPos hαLt1
     have hmPos : 0 < m_blk := div_pos (by linarith) hR
-    have hPowExp := tfc_pow_eq_exp_neg_mass hαPos hR
-    have hW := tfc_blockMatPow_weighted G hG w (fun i => le_of_lt (hw i)) α (le_of_lt hαPos) hRow
+    have hPowExp := Vibe.Base.RealAnalysis.pow_eq_exp_neg_mass hαPos hR
+    have hW := Vibe.Base.Spectral.blockMatPow_weighted G hG w
+      (fun i => le_of_lt (hw i)) α (le_of_lt hαPos) hRow
     refine ⟨hmPos, fun n i => ?_⟩
     have hNi := hW n i
     refine ⟨hNi.2, fun j => ?_⟩
@@ -654,17 +555,6 @@ def tfcAxialChargeC : Matrix (Fin 2) (Fin 2) ℂ :=
   !![1, 0;
      0, 1]
 
-private theorem tfc_inv_sqrt2_sq_c :
-    (((1 / Real.sqrt 2 : ℝ) : ℂ)) ^ 2 = (1 / 2 : ℂ) := by
-  have hSq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hPos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hNe : Real.sqrt 2 ≠ 0 := ne_of_gt hPos
-  have hR : (1 / Real.sqrt 2 : ℝ) ^ 2 = 1 / 2 := by
-    field_simp [hNe]
-    nlinarith
-  rw [← Complex.ofReal_pow, hR, Complex.ofReal_div]
-  norm_num
-
 private theorem tfc_maj_rot_algebra (s : ℂ) (hs2 : s ^ 2 = (1 / 2 : ℂ))
     (hsConj : starRingEnd ℂ s = s) :
     (tfcMajRotOf s)ᴴ * tfcMajRotOf s = 1 ∧
@@ -779,7 +669,8 @@ theorem thm_tfc_pseudo_dirac_majorana_dm_lz_survival :
        cdRecoilThreshold μ_Xe v_max < dm ∧
        (∀ E_R : ℝ, 0 < E_R → v_max < Real.sqrt (cdInelasticVMinSq m_Xe μ_Xe E_R dm)) ∧
        dm / T_f < (1 / 10000 : ℝ))) := by
-  have hAlg := tfc_maj_rot_algebra ((1 / Real.sqrt 2 : ℝ) : ℂ) tfc_inv_sqrt2_sq_c
+  have hAlg := tfc_maj_rot_algebra ((1 / Real.sqrt 2 : ℝ) : ℂ)
+    (by rw [sq]; exact Vibe.Base.LA.invSqrt2C_mul_self)
     (Complex.conj_ofReal _)
   have hUnitL : tfcMajRotCᴴ * tfcMajRotC = 1 := hAlg.1
   have hUnitR : tfcMajRotC * tfcMajRotCᴴ = 1 := hAlg.2.1
@@ -967,12 +858,7 @@ theorem thm_tfc_two_loop_gut_threshold_and_proton_window :
     · intro C_p M1 M2 α_GUT m_p hC hM1 h12 hα hmp
       unfold tfcProtonLifetime
       have hDen : 0 < α_GUT ^ 2 * m_p ^ 5 := by positivity
-      have hSq : M1 ^ 2 < M2 ^ 2 := by nlinarith
-      have hPow4 : M1 ^ 4 < M2 ^ 4 := by
-        have h1 : M1 ^ 4 = M1 ^ 2 * M1 ^ 2 := by ring
-        have h2 : M2 ^ 4 = M2 ^ 2 * M2 ^ 2 := by ring
-        rw [h1, h2]
-        nlinarith [sq_nonneg M1, sq_nonneg M2]
+      have hPow4 : M1 ^ 4 < M2 ^ 4 := Vibe.Base.RealAnalysis.pow4_lt_pow4 (le_of_lt hM1) h12
       refine ⟨by positivity, ?_⟩
       rw [div_lt_div_iff₀ hDen hDen]
       have hMul := mul_lt_mul_of_pos_left hPow4 hC
@@ -1012,19 +898,6 @@ def tfcRot2R (ct st : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![ct, st;
     -st, ct]
 
-private theorem tfcRot2R_00 (ct st : ℝ) : tfcRot2R ct st 0 0 = ct := by simp [tfcRot2R]
-private theorem tfcRot2R_01 (ct st : ℝ) : tfcRot2R ct st 0 1 = st := by simp [tfcRot2R]
-private theorem tfcRot2R_10 (ct st : ℝ) : tfcRot2R ct st 1 0 = -st := by simp [tfcRot2R]
-private theorem tfcRot2R_11 (ct st : ℝ) : tfcRot2R ct st 1 1 = ct := by simp [tfcRot2R]
-private theorem tfcGstMass2_00 (b c : ℝ) : tfcGstMass2 b c 0 0 = 0 := by simp [tfcGstMass2]
-private theorem tfcGstMass2_01 (b c : ℝ) : tfcGstMass2 b c 0 1 = b := by simp [tfcGstMass2]
-private theorem tfcGstMass2_10 (b c : ℝ) : tfcGstMass2 b c 1 0 = b := by simp [tfcGstMass2]
-private theorem tfcGstMass2_11 (b c : ℝ) : tfcGstMass2 b c 1 1 = c := by simp [tfcGstMass2]
-private theorem tfcMat2_00 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = a := by simp
-private theorem tfcMat2_01 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = b := by simp
-private theorem tfcMat2_10 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = c := by simp
-private theorem tfcMat2_11 (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = d := by simp
-
 private theorem tfc_gst_2x2_diag (m_d m_s : ℝ) (hmd : 0 < m_d) (hms : 0 < m_s) :
     let b : ℝ := Real.sqrt (m_d * m_s)
     let c : ℝ := m_s - m_d
@@ -1039,127 +912,15 @@ private theorem tfc_gst_2x2_diag (m_d m_s : ℝ) (hmd : 0 < m_d) (hms : 0 < m_s)
     (m_d ≠ m_s → 2 * st * ct / (ct ^ 2 - st ^ 2) = 2 * b / c) ∧
     st ^ 2 = m_d / (m_d + m_s) := by
   intro b c ct st
-  have hSumPos : 0 < m_d + m_s := by linarith
-  have hSumNe : m_d + m_s ≠ 0 := ne_of_gt hSumPos
-  have hmsNe : m_s ≠ 0 := ne_of_gt hms
-  have hbSq : b ^ 2 = m_d * m_s := Real.sq_sqrt (by positivity)
-  have hctSq : ct ^ 2 = m_s / (m_d + m_s) := Real.sq_sqrt (by positivity)
-  have hstSq : st ^ 2 = m_d / (m_d + m_s) := Real.sq_sqrt (by positivity)
-  have hctPos : 0 < ct := Real.sqrt_pos.mpr (div_pos hms hSumPos)
-  have hstPos : 0 < st := Real.sqrt_pos.mpr (div_pos hmd hSumPos)
-  have hbPos : 0 < b := Real.sqrt_pos.mpr (mul_pos hmd hms)
-  have hLhsPos : 0 < ct * st := mul_pos hctPos hstPos
-  have hRhsPos : 0 < b / (m_d + m_s) := div_pos hbPos hSumPos
-  have hcsSq : (ct * st) ^ 2 = (b / (m_d + m_s)) ^ 2 := by
-    rw [mul_pow, hctSq, hstSq, div_mul_div_comm, ← sq, mul_comm m_s m_d, ← hbSq, div_pow]
-  have hcs : ct * st = b / (m_d + m_s) := le_antisymm (by nlinarith) (by nlinarith)
-  have hOrthSq : ct ^ 2 + st ^ 2 = 1 := by
-    rw [hctSq, hstSq, ← add_div, add_comm m_s m_d, div_self hSumNe]
-  have hFin2 : ∀ k : Fin 2, k = 0 ∨ k = 1 := fun k => by fin_cases k <;> simp
-  have hOne2R : (1 : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; 0, 1] := by
-    ext i j
-    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl <;> simp
-  have hOrthL : (tfcRot2R ct st)ᵀ * tfcRot2R ct st = 1 := by
-    rw [hOne2R]
-    ext i j
-    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_10, tfcMat2_00]
-      linear_combination hOrthSq
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_01]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_10]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_01, tfcRot2R_11, tfcMat2_11]
-      linear_combination hOrthSq
-  have hOrthR : tfcRot2R ct st * (tfcRot2R ct st)ᵀ = 1 := by
-    rw [hOne2R]
-    ext i j
-    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcMat2_00]
-      linear_combination hOrthSq
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_01]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcMat2_10]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_10, tfcRot2R_11, tfcMat2_11]
-      linear_combination hOrthSq
-  have hDiag : (tfcRot2R ct st)ᵀ * tfcGstMass2 b c * tfcRot2R ct st = !![-m_d, 0; 0, m_s] := by
-    ext i j
-    rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_10, tfcGstMass2_00, tfcGstMass2_01, tfcGstMass2_10,
-        tfcGstMass2_11, tfcMat2_00]
-      have h1 : (ct * 0 + -st * b) * ct + (ct * b + -st * c) * -st =
-          -2 * b * (ct * st) + c * st ^ 2 := by ring
-      rw [h1, hcs, hstSq]
-      have h2 : -2 * b * (b / (m_d + m_s)) + c * (m_d / (m_d + m_s)) =
-          (-2 * b ^ 2 + (m_s - m_d) * m_d) / (m_d + m_s) := by dsimp only [c]; ring
-      rw [h2, hbSq]
-      have h3 : (-2 * (m_d * m_s) + (m_s - m_d) * m_d) / (m_d + m_s) =
-          -m_d * ((m_d + m_s) / (m_d + m_s)) := by ring
-      rw [h3, div_self hSumNe, mul_one]
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01,
-        tfcGstMass2_10, tfcGstMass2_11, tfcMat2_01]
-      have h1 : (ct * 0 + -st * b) * st + (ct * b + -st * c) * ct =
-          b * (ct ^ 2 - st ^ 2) - c * (ct * st) := by ring
-      rw [h1, hctSq, hstSq, hcs]
-      dsimp only [c]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_00, tfcRot2R_01, tfcRot2R_10, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01,
-        tfcGstMass2_10, tfcGstMass2_11, tfcMat2_10]
-      have h1 : (st * 0 + ct * b) * ct + (st * b + ct * c) * -st =
-          b * (ct ^ 2 - st ^ 2) - c * (ct * st) := by ring
-      rw [h1, hctSq, hstSq, hcs]
-      dsimp only [c]
-      ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-        tfcRot2R_01, tfcRot2R_11, tfcGstMass2_00, tfcGstMass2_01, tfcGstMass2_10,
-        tfcGstMass2_11, tfcMat2_11]
-      have h1 : (st * 0 + ct * b) * st + (st * b + ct * c) * ct =
-          2 * b * (ct * st) + c * ct ^ 2 := by ring
-      rw [h1, hcs, hctSq]
-      have h2 : 2 * b * (b / (m_d + m_s)) + c * (m_s / (m_d + m_s)) =
-          (2 * b ^ 2 + (m_s - m_d) * m_s) / (m_d + m_s) := by dsimp only [c]; ring
-      rw [h2, hbSq]
-      have h3 : (2 * (m_d * m_s) + (m_s - m_d) * m_s) / (m_d + m_s) =
-          m_s * ((m_d + m_s) / (m_d + m_s)) := by ring
-      rw [h3, div_self hSumNe, mul_one]
-  have hTrace : Matrix.trace (tfcGstMass2 b c) = m_s - m_d := by
-    simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two, tfcGstMass2_00, tfcGstMass2_11]
-    dsimp only [c]
-    ring
-  have hDet : (-m_d) * m_s = -(b ^ 2) := by
+  rcases Vibe.Base.Spectral.gst_sym2_diag m_d m_s hmd hms with
+    ⟨hOrthL, hOrthR, _, hDiag, hstSq, hTanSq, hTan2⟩
+  refine ⟨hOrthL, hOrthR, hDiag, ?_, ?_, ?_, hTan2, hstSq⟩
+  · simp [Matrix.trace, Matrix.diag, Fin.sum_univ_two, tfcGstMass2, c]
+  · have hbSq : b ^ 2 = m_d * m_s := Real.sq_sqrt (by positivity)
     rw [hbSq]
     ring
-  have hTanSq : st ^ 2 / ct ^ 2 = m_d / m_s := by
-    have hctSqNe : m_s / (m_d + m_s) ≠ 0 := ne_of_gt (div_pos hms hSumPos)
-    rw [hstSq, hctSq, div_eq_iff hctSqNe]
-    have hR : m_d / m_s * (m_s / (m_d + m_s)) = (m_d / m_s * m_s) / (m_d + m_s) := by ring
-    rw [hR, div_mul_cancel₀ _ hmsNe]
-  have hTan2 : m_d ≠ m_s → 2 * st * ct / (ct ^ 2 - st ^ 2) = 2 * b / c := by
-    intro hNe
-    have hcNe : m_s - m_d ≠ 0 := sub_ne_zero.mpr (Ne.symm hNe)
-    have hDiff : ct ^ 2 - st ^ 2 = (m_s - m_d) / (m_d + m_s) := by rw [hctSq, hstSq]; ring
-    have hDiffNe : (m_s - m_d) / (m_d + m_s) ≠ 0 := div_ne_zero hcNe hSumNe
-    have hNum : 2 * st * ct = 2 * b / (m_d + m_s) := by
-      have hComm : 2 * st * ct = 2 * (ct * st) := by ring
-      rw [hComm, hcs]
-      ring
-    rw [hNum, hDiff, div_eq_iff hDiffNe]
-    have hR : 2 * b / c * ((m_s - m_d) / (m_d + m_s)) =
-        (2 * b / (m_s - m_d) * (m_s - m_d)) / (m_d + m_s) := by dsimp only [c]; ring
-    rw [hR, div_mul_cancel₀ _ hcNe]
-  exact ⟨hOrthL, hOrthR, hDiag, hTrace, hDet, hTanSq, hTan2, hstSq⟩
+  · rw [← div_pow]
+    exact hTanSq
 
 /-- **Headline Theorem 4 (Modular `Gamma_3 = A_4` TM1/TM2 Sum Rules, IO `|m_bb|` & Exact `2 x 2` GST):**
     1. **Exact `TM1` vs `TM2` Solar Mixing Sum Rules:**
@@ -1236,7 +997,7 @@ theorem thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules :
       unfold tfcIoMbbSq
       nlinarith
     have hMbbNn : 0 ≤ tfcIoMbbSq m1 m2 c1 c2 alpha := le_trans (sq_nonneg _) hSqLe
-    exact ⟨hSqLe, fun _ => tfc_le_sqrt_of_sq_le hMbbNn hSqLe⟩
+    exact ⟨hSqLe, fun _ => Vibe.Base.RealAnalysis.le_sqrt_of_sq_le hMbbNn hSqLe⟩
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, by unfold tfcTm1Sin12Sq; norm_num, by unfold tfcTm1Sin12Sq; norm_num,
       by unfold tfcTm2Sin12Sq; norm_num⟩
@@ -1338,8 +1099,8 @@ theorem thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules :
     have hSinHi : r / (1 + r) < (235 / 1000 : ℝ) ^ 2 := by
       rw [div_lt_iff₀ h1rPos]
       linarith
-    exact ⟨tfc_lt_sqrt_of_sq_lt hrPos hSqLo, (Real.sqrt_lt' (by norm_num)).mpr hSqHi,
-      tfc_lt_sqrt_of_sq_lt (div_nonneg hrPos (le_of_lt h1rPos)) hSinLo,
+    exact ⟨Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt hrPos hSqLo, (Real.sqrt_lt' (by norm_num)).mpr hSqHi,
+      Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (div_nonneg hrPos (le_of_lt h1rPos)) hSinLo,
       (Real.sqrt_lt' (by norm_num)).mpr hSinHi⟩
 
 
@@ -1416,10 +1177,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
           tfcDsiPowerSpec P0 ns A_log (2 * Real.pi / Real.log lam) phi k_star k := by
     intro lam P0 ns A_log phi k_star k hLam hks hk
     have hLamPos : 0 < lam := by linarith
-    have hLogLamPos : 0 < Real.log lam := by
-      have hExp : Real.exp 0 < Real.exp (Real.log lam) := by
-        rw [Real.exp_zero, Real.exp_log hLamPos]; exact hLam
-      exact Real.exp_lt_exp.mp hExp
+    have hLogLamPos : 0 < Real.log lam := Real.log_pos hLam
     have hLogLamNe : Real.log lam ≠ 0 := ne_of_gt hLogLamPos
     have hRatio : lam * k / k_star = lam * (k / k_star) := by ring
     have hLogMul : Real.log (lam * k / k_star) = Real.log lam + Real.log (k / k_star) := by
@@ -1430,7 +1188,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
       rw [hLogMul, mul_add, div_mul_cancel₀ _ hLogLamNe]
       ring
     unfold tfcDsiPowerSpec
-    rw [hCosArg, tfc_cos_add_two_pi, hLogMul]
+    rw [hCosArg, Vibe.Base.RealAnalysis.cos_add_two_pi, hLogMul]
     have hExpSplit :
         Real.exp ((ns - 1) * (Real.log lam + Real.log (k / k_star))) =
         Real.exp ((ns - 1) * Real.log lam) * Real.exp ((ns - 1) * Real.log (k / k_star)) := by
@@ -1509,11 +1267,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
         have ha2Pos : 0 < a2 := lt_trans ha1 h12
         have hLogDiff : Real.log a2 - Real.log a1 = Real.log (a2 / a1) :=
           (Real.log_div (ne_of_gt ha2Pos) (ne_of_gt ha1)).symm
-        have hLogPos : 0 < Real.log (a2 / a1) := by
-          have hGt1 : 1 < a2 / a1 := (one_lt_div ha1).mpr h12
-          have hExp : Real.exp 0 < Real.exp (Real.log (a2 / a1)) := by
-            rw [Real.exp_zero, Real.exp_log (div_pos ha2Pos ha1)]; exact hGt1
-          exact Real.exp_lt_exp.mp hExp
+        have hLogPos : 0 < Real.log (a2 / a1) := Real.log_pos ((one_lt_div ha1).mpr h12)
         have hExpDiff :
             (-3 * (1 + w0 + wa) * Real.log a1 - 3 * wa * (1 - a1)) -
             (-3 * (1 + w0 + wa) * Real.log a2 - 3 * wa * (1 - a2)) =
@@ -1546,7 +1300,7 @@ theorem thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2 :
             linarith
         refine ⟨?_, ?_⟩
         · unfold tfcCplDensityRatio
-          exact tfc_exp_le_exp (by linarith)
+          exact Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
         · intro hwaNeg
           unfold tfcCplDensityRatio
           have h1 : 0 ≤ 3 * (1 + w0 + wa) * Real.log (a2 / a1) :=

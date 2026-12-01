@@ -150,6 +150,9 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/quantum-gravity-black-hole-evap.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/chiral-smg-higgs-strong-cp.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/measurement-collapse-sphaleron.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/gauge-3d4d-su3-qca.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-honeycomb-dirac.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/dynamical-fermion-gauge-binding.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

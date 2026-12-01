@@ -1636,7 +1636,37 @@ private def manifest_MeasurementCollapseAndSphaleronBaryogenesis : List Unit := 
   checkHeadline (@Vibe.MeasurementCollapseAndSphaleronBaryogenesis.thm_msb_foundations_and_baryogenesis_tier_c_boundary)
 ]
 
-/-- Complete `1,107`-theorem manifest aggregator summing ALL `128` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.DynamicalGauge3D4DSU3` (6 headline theorems). -/
+private def manifest_DynamicalGauge3D4DSU3 : List Unit := [
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_3d_cube_nonabelian_bianchi_and_gauss),
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_4d_five_cell_spin_network_dimension),
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_su3_gell_mann_algebra_and_casimir),
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_su3_rishon_link_and_baryon_singlet),
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_delta27_su3_eisenstein_plaquette_qca),
+  checkHeadline (@Vibe.DynamicalGauge3D4DSU3.thm_g34_tier_c_continuum_su3_boundary)
+]
+
+/-- `Vibe.CurvedHoneycombDiracWalk` (6 headline theorems). -/
+private def manifest_CurvedHoneycombDiracWalk : List Unit := [
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_clifford4_and_spin41_exact_zsqrt2_boost),
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_curved_spin_connection_walk_unitarity),
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_curved_c4_spin_holonomy_curvature),
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_lichnerowicz_dirac_vs_scalar_h4_dichotomy),
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_flat_limit_dirac_convergence_rate),
+  checkHeadline (@Vibe.CurvedHoneycombDiracWalk.thm_chd_tier_c_bare_curvature_scale_boundary)
+]
+
+/-- `Vibe.DynamicalFermionGaugeBinding` (6 headline theorems). -/
+private def manifest_DynamicalFermionGaugeBinding : List Unit := [
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_fermion_car_and_covariant_gauss_commutation),
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_dynamical_meson_strict_binding_sylvester),
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_dynamical_string_breaking_threshold),
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_su2_color_singlet_meson_and_diquark_baryon),
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_matter_gauge_entanglement_vs_static_control),
+  checkHeadline (@Vibe.DynamicalFermionGaugeBinding.thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd)
+]
+
+/-- Complete `1,125`-theorem manifest aggregator summing ALL `131` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1765,4 +1795,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_TractableFrontiersClosure.length +
   manifest_QuantumGravityBlackHoleEvap.length +
   manifest_ChiralSMGHiggsStrongCP.length +
-  manifest_MeasurementCollapseAndSphaleronBaryogenesis.length
+  manifest_MeasurementCollapseAndSphaleronBaryogenesis.length +
+  manifest_DynamicalGauge3D4DSU3.length +
+  manifest_CurvedHoneycombDiracWalk.length +
+  manifest_DynamicalFermionGaugeBinding.length

@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Vibe.UVFlavorExperience
 public import Vibe.StandardModelMathlib
+public import Vibe.Base.RealAnalysis
 
+import Vibe.Base.MathlibBridges
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -91,67 +93,41 @@ open Matrix
 
 /-- Unit-modulus complex phase `e^{i θ} = Complex.exp (θ * I)`. -/
 noncomputable def phaseC (θ : ℝ) : ℂ :=
-  Complex.exp ((θ : ℂ) * Complex.I)
+  Vibe.Base.RealAnalysis.phaseC θ
 
 private theorem phaseC_eq (θ : ℝ) :
-    phaseC θ = (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * Complex.I := by
-  unfold phaseC
-  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+    phaseC θ = (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * Complex.I :=
+  Vibe.Base.RealAnalysis.phaseC_eq θ
 
-private theorem phaseC_re (θ : ℝ) : (phaseC θ).re = Real.cos θ := by
-  rw [phaseC_eq]
-  simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im]
-  ring
+private theorem phaseC_re (θ : ℝ) : (phaseC θ).re = Real.cos θ :=
+  Vibe.Base.RealAnalysis.phaseC_re θ
 
-private theorem phaseC_im (θ : ℝ) : (phaseC θ).im = Real.sin θ := by
-  rw [phaseC_eq]
-  simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im]
-  ring
+private theorem phaseC_im (θ : ℝ) : (phaseC θ).im = Real.sin θ :=
+  Vibe.Base.RealAnalysis.phaseC_im θ
 
-private theorem phaseC_conj (θ : ℝ) : starRingEnd ℂ (phaseC θ) = phaseC (-θ) := by
-  rw [phaseC_eq, phaseC_eq]
-  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I, Real.cos_neg, Real.sin_neg,
-    Complex.ofReal_neg]
-  ring
+private theorem phaseC_conj (θ : ℝ) : starRingEnd ℂ (phaseC θ) = phaseC (-θ) :=
+  Vibe.Base.RealAnalysis.phaseC_conj θ
 
-private theorem phaseC_mul (a b : ℝ) : phaseC a * phaseC b = phaseC (a + b) := by
-  unfold phaseC
-  rw [← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
+private theorem phaseC_mul (a b : ℝ) : phaseC a * phaseC b = phaseC (a + b) :=
+  Vibe.Base.RealAnalysis.phaseC_mul a b
 
-private theorem phaseC_zero : phaseC 0 = 1 := by
-  unfold phaseC
-  simp
+private theorem phaseC_zero : phaseC 0 = 1 :=
+  Vibe.Base.RealAnalysis.phaseC_zero
 
-private theorem phaseC_pow (θ : ℝ) (n : ℕ) : (phaseC θ) ^ n = phaseC ((n : ℝ) * θ) := by
-  unfold phaseC
-  rw [← Complex.exp_nat_mul]
-  congr 1
-  push_cast
-  ring
+private theorem phaseC_pow (θ : ℝ) (n : ℕ) : (phaseC θ) ^ n = phaseC ((n : ℝ) * θ) :=
+  Vibe.Base.RealAnalysis.phaseC_pow θ n
 
-private theorem phaseC_mul_neg (φ : ℝ) : phaseC φ * phaseC (-φ) = 1 := by
-  rw [phaseC_mul]
-  have h0 : φ + -φ = 0 := by ring
-  rw [h0, phaseC_zero]
+private theorem phaseC_mul_neg (φ : ℝ) : phaseC φ * phaseC (-φ) = 1 :=
+  Vibe.Base.RealAnalysis.phaseC_mul_neg φ
 
-private theorem phaseC_neg_mul (φ : ℝ) : phaseC (-φ) * phaseC φ = 1 := by
-  rw [mul_comm, phaseC_mul_neg]
+private theorem phaseC_neg_mul (φ : ℝ) : phaseC (-φ) * phaseC φ = 1 :=
+  Vibe.Base.RealAnalysis.phaseC_neg_mul φ
 
-private theorem phaseC_mul_conj (θ : ℝ) : phaseC θ * starRingEnd ℂ (phaseC θ) = 1 := by
-  rw [phaseC_conj, phaseC_mul_neg]
+private theorem phaseC_conj_mul (θ : ℝ) : starRingEnd ℂ (phaseC θ) * phaseC θ = 1 :=
+  Vibe.Base.RealAnalysis.phaseC_conj_mul θ
 
-private theorem phaseC_conj_mul (θ : ℝ) : starRingEnd ℂ (phaseC θ) * phaseC θ = 1 := by
-  rw [mul_comm, phaseC_mul_conj]
-
-private theorem phaseC_normSq (θ : ℝ) : Complex.normSq (phaseC θ) = 1 := by
-  rw [Complex.normSq_apply, phaseC_re, phaseC_im]
-  have h := Real.cos_sq_add_sin_sq θ
-  nlinarith
+private theorem phaseC_normSq (θ : ℝ) : Complex.normSq (phaseC θ) = 1 :=
+  Vibe.Base.RealAnalysis.phaseC_normSq θ
 
 
 /-! ## Section 1: Exact `3 × 3` Jarlskog CP-Violation Invariant & Real-Matrix No-Go -/
@@ -336,11 +312,11 @@ noncomputable def phase70C : ℂ :=
   phaseC (7 * Real.pi / 18)
 
 private theorem phaseC_pi : phaseC Real.pi = -1 := by
-  unfold phaseC
+  unfold phaseC Vibe.Base.RealAnalysis.phaseC
   exact Complex.exp_pi_mul_I
 
 private theorem phaseC_two_pi : phaseC (2 * Real.pi) = 1 := by
-  unfold phaseC
+  unfold phaseC Vibe.Base.RealAnalysis.phaseC
   push_cast
   exact Complex.exp_two_pi_mul_I
 
@@ -411,15 +387,17 @@ theorem thm_df_zeta18_cyclotomic_cp_phase :
       ring
     rw [hArg, ← phaseC_mul, phaseC_two_pi, mul_one]
   have h18 : zeta18C ^ 18 = 1 := by
-    unfold zeta18C
-    rw [phaseC_pow]
-    have hArg : ((18 : ℕ) : ℝ) * (Real.pi / 9) = 2 * Real.pi := by push_cast; ring
-    rw [hArg, phaseC_two_pi]
+    have hEq : zeta18C = Complex.exp (2 * Real.pi * Complex.I / 18) := by
+      unfold zeta18C phaseC Vibe.Base.RealAnalysis.phaseC
+      congr 1; push_cast; ring
+    rw [hEq]
+    exact Vibe.Base.MathlibBridges.isPrimitiveRoot_zeta18_complex.pow_eq_one
   have h9 : zeta9C ^ 9 = 1 := by
-    unfold zeta9C
-    rw [phaseC_pow]
-    have hArg : ((9 : ℕ) : ℝ) * (2 * Real.pi / 9) = 2 * Real.pi := by push_cast; ring
-    rw [hArg, phaseC_two_pi]
+    have hEq : zeta9C = Complex.exp (2 * Real.pi * Complex.I / 9) := by
+      unfold zeta9C phaseC Vibe.Base.RealAnalysis.phaseC
+      congr 1; push_cast; ring
+    rw [hEq]
+    exact Vibe.Base.MathlibBridges.isPrimitiveRoot_zeta9_complex.pow_eq_one
   have h60Im : (zeta18C ^ 3).im = Real.sqrt 3 / 2 := by
     unfold zeta18C
     rw [phaseC_pow, phaseC_im]
@@ -476,26 +454,6 @@ noncomputable def diagPhase2C (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
 /-- Exact `2 × 2` NNI/Fritzsch Cabibbo mixing matrix `V_2 = R_uᵀ diag(1, e^{i φ}) R_d`. -/
 noncomputable def nniCabibboMat (cu su cd sd φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   (rot2C cu su)ᵀ * diagPhase2C φ * rot2C cd sd
-
-private theorem sin_pi_div_eighteen_bounds :
-    (17 / 100 : ℝ) < Real.sin (Real.pi / 18) ∧ Real.sin (Real.pi / 18) < (18 / 100 : ℝ) := by
-  have hpiGt : 3.14 < Real.pi := Real.pi_gt_d2
-  have hpiLt : Real.pi < 3.15 := Real.pi_lt_d2
-  have hPos : 0 < Real.pi / 18 := by linarith
-  have hUp : Real.sin (Real.pi / 18) < Real.pi / 18 := Real.sin_lt hPos
-  have hLo : Real.pi / 18 - (Real.pi / 18) ^ 3 / 6 < Real.sin (Real.pi / 18) :=
-    Real.sin_gt_sub_cube hPos
-  have hXlt : Real.pi / 18 < 7 / 40 := by linarith
-  have hXgt : 157 / 900 < Real.pi / 18 := by linarith
-  have hSq : (Real.pi / 18) ^ 2 < (7 / 40 : ℝ) ^ 2 := by nlinarith
-  have hCube : (Real.pi / 18) ^ 3 < (7 / 40 : ℝ) ^ 3 := by
-    have h1 : (Real.pi / 18) ^ 2 * (Real.pi / 18) < (7 / 40 : ℝ) ^ 2 * (Real.pi / 18) :=
-      mul_lt_mul_of_pos_right hSq hPos
-    have h2 : (7 / 40 : ℝ) ^ 2 * (Real.pi / 18) < (7 / 40 : ℝ) ^ 2 * (7 / 40) :=
-      mul_lt_mul_of_pos_left hXlt (by norm_num)
-    linarith [show (Real.pi / 18) ^ 3 = (Real.pi / 18) ^ 2 * (Real.pi / 18) by ring,
-      show (7 / 40 : ℝ) ^ 3 = (7 / 40 : ℝ) ^ 2 * (7 / 40) by ring]
-  exact ⟨by linarith, by linarith⟩
 
 private theorem sin_pi_div_nine_bounds :
     (34 / 100 : ℝ) < Real.sin (Real.pi / 9) ∧ Real.sin (Real.pi / 9) < (35 / 100 : ℝ) := by
@@ -645,7 +603,7 @@ theorem thm_df_nni_cabibbo_interference_sum_rule :
       have hCosEq : Real.cos (4 * Real.pi / 9) = Real.sin (Real.pi / 18) := by
         have hArg : (4 * Real.pi / 9 : ℝ) = Real.pi / 2 - Real.pi / 18 := by ring
         rw [hArg, Real.cos_pi_div_two_sub]
-      rcases sin_pi_div_eighteen_bounds with ⟨hSlo, hShi⟩
+      rcases Vibe.Base.RealAnalysis.sin_pi_div_18_bounds with ⟨hSlo, hShi⟩
       set p := Real.sqrt (500 / 501) * Real.sqrt (1 / 501) *
         Real.sqrt (18 / 19) * Real.sqrt (1 / 19)
       have hpNn : 0 ≤ p := by positivity

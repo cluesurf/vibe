@@ -7,6 +7,9 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.StandardModelCore
 public import Vibe.StandardModelMathlib
 
+import Vibe.Base.MathlibBridges
+import Vibe.Base.RealAnalysis
+import Vibe.Base.Spectral
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -170,7 +173,7 @@ theorem thm_fhc_cabibbo_diagonal_wall_and_offdiag_gst :
       (lt_div_iff₀ hSq3Pos).mpr hProdLt
     exact ⟨by norm_num, hGt25, by linarith⟩
   refine ⟨hWall, ?_⟩
-  intro b c hb hc md ms cs sn R
+  intro b c hb hc md ms _cs _sn R
   have hDiscArgPos : 0 < c ^ 2 + 4 * b ^ 2 := by positivity
   have hDiscNonneg : 0 ≤ fhcGstDisc b c := Real.sqrt_nonneg _
   have hDiscSq : fhcGstDisc b c ^ 2 = c ^ 2 + 4 * b ^ 2 :=
@@ -182,105 +185,23 @@ theorem thm_fhc_cabibbo_diagonal_wall_and_offdiag_gst :
   have hMsPos : 0 < ms := by
     change 0 < (fhcGstDisc b c + c) / 2
     linarith
-  have hSumPos : 0 < md + ms := by linarith
-  have hSumNe : md + ms ≠ 0 := ne_of_gt hSumPos
   have hProd : md * ms = b ^ 2 := by
     change ((fhcGstDisc b c - c) / 2) * ((fhcGstDisc b c + c) / 2) = b ^ 2
     linear_combination hDiscSq / 4
   have hDiff : ms - md = c := by
     change (fhcGstDisc b c + c) / 2 - (fhcGstDisc b c - c) / 2 = c
     ring
-  have hCsNonneg : 0 ≤ cs := Real.sqrt_nonneg _
-  have hSnNonneg : 0 ≤ sn := Real.sqrt_nonneg _
-  have hCsSq : cs ^ 2 = ms / (md + ms) :=
-    Real.sq_sqrt (le_of_lt (div_pos hMsPos hSumPos))
-  have hSnSq : sn ^ 2 = md / (md + ms) :=
-    Real.sq_sqrt (le_of_lt (div_pos hMdPos hSumPos))
-  have hSumTrig : cs ^ 2 + sn ^ 2 = 1 := by
-    rw [hCsSq, hSnSq, ← add_div, add_comm, div_self hSumNe]
-  have hCsSn : cs * sn = b / (md + ms) := by
-    have hSqEq : (cs * sn) ^ 2 = (b / (md + ms)) ^ 2 := by
-      calc (cs * sn) ^ 2 = cs ^ 2 * sn ^ 2 := by ring
-        _ = (ms / (md + ms)) * (md / (md + ms)) := by rw [hCsSq, hSnSq]
-        _ = (md * ms) / (md + ms) ^ 2 := by
-            apply mul_right_cancel₀ (pow_ne_zero 2 hSumNe)
-            calc (ms / (md + ms)) * (md / (md + ms)) * (md + ms) ^ 2
-                = ((ms / (md + ms)) * (md + ms)) * ((md / (md + ms)) * (md + ms)) := by ring
-              _ = ms * md := by rw [div_mul_cancel₀ _ hSumNe, div_mul_cancel₀ _ hSumNe]
-              _ = md * ms := by ring
-              _ = (md * ms) / (md + ms) ^ 2 * (md + ms) ^ 2 := by
-                  rw [div_mul_cancel₀ _ (pow_ne_zero 2 hSumNe)]
-        _ = b ^ 2 / (md + ms) ^ 2 := by rw [hProd]
-        _ = (b / (md + ms)) ^ 2 := by rw [div_pow]
-    have hRhsPos : 0 < b / (md + ms) := div_pos hb hSumPos
-    have hLhsNonneg : 0 ≤ cs * sn := mul_nonneg hCsNonneg hSnNonneg
-    nlinarith
-  have hMulSumB : (b / (md + ms)) * (md + ms) = b := div_mul_cancel₀ b hSumNe
-  have hMulSumMd : (md / (md + ms)) * (md + ms) = md := div_mul_cancel₀ md hSumNe
-  have hMulSumMs : (ms / (md + ms)) * (md + ms) = ms := div_mul_cancel₀ ms hSumNe
-  have hSumTrigDef : fhcGstCos b c ^ 2 + fhcGstSin b c ^ 2 = 1 := hSumTrig
-  have hOrth : Rᵀ * R = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [R, fhcGstRot, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two]
-    · linear_combination hSumTrigDef
-    · ring
-    · ring
-    · linear_combination hSumTrigDef
-  have hDet : R.det = 1 := by
-    rw [Matrix.det_fin_two]
-    simp [R, fhcGstRot]
-    linear_combination hSumTrigDef
-  have h00Poly : (Rᵀ * fhcGstMat b c * R) 0 0 = -2 * b * (cs * sn) + c * sn ^ 2 := by
-    simp [R, cs, sn, fhcGstRot, fhcGstMat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two]
-    ring
-  have h01Poly : (Rᵀ * fhcGstMat b c * R) 0 1 = b * (cs ^ 2 - sn ^ 2) - c * (cs * sn) := by
-    simp [R, cs, sn, fhcGstRot, fhcGstMat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two]
-    ring
-  have h10Poly : (Rᵀ * fhcGstMat b c * R) 1 0 = b * (cs ^ 2 - sn ^ 2) - c * (cs * sn) := by
-    simp [R, cs, sn, fhcGstRot, fhcGstMat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two]
-    ring
-  have h11Poly : (Rᵀ * fhcGstMat b c * R) 1 1 = 2 * b * (cs * sn) + c * cs ^ 2 := by
-    simp [R, cs, sn, fhcGstRot, fhcGstMat, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two]
-    ring
+  have hSqrtB : Real.sqrt (md * ms) = b := by
+    rw [hProd, Real.sqrt_sq (le_of_lt hb)]
+  have hGst := Vibe.Base.Spectral.gst_sym2_diag md ms hMdPos hMsPos
+  dsimp only at hGst
   have hDiag : Rᵀ * fhcGstMat b c * R = !![-md, 0; 0, ms] := by
-    ext i j
-    fin_cases i <;> fin_cases j
-    · change (Rᵀ * fhcGstMat b c * R) 0 0 = -md
-      rw [h00Poly, hCsSn, hSnSq]
-      apply mul_right_cancel₀ hSumNe
-      calc (-2 * b * (b / (md + ms)) + c * (md / (md + ms))) * (md + ms)
-          = -2 * b * ((b / (md + ms)) * (md + ms)) + c * ((md / (md + ms)) * (md + ms)) := by ring
-        _ = -2 * b ^ 2 + c * md := by rw [hMulSumB, hMulSumMd]; ring
-        _ = -md * (md + ms) := by linear_combination 2 * hProd - md * hDiff
-    · change (Rᵀ * fhcGstMat b c * R) 0 1 = 0
-      rw [h01Poly, hCsSq, hSnSq, hCsSn]
-      apply mul_right_cancel₀ hSumNe
-      calc (b * (ms / (md + ms) - md / (md + ms)) - c * (b / (md + ms))) * (md + ms)
-          = b * ((ms / (md + ms)) * (md + ms) - (md / (md + ms)) * (md + ms)) -
-              c * ((b / (md + ms)) * (md + ms)) := by ring
-        _ = b * (ms - md) - c * b := by rw [hMulSumMs, hMulSumMd, hMulSumB]
-        _ = 0 * (md + ms) := by rw [hDiff]; ring
-    · change (Rᵀ * fhcGstMat b c * R) 1 0 = 0
-      rw [h10Poly, hCsSq, hSnSq, hCsSn]
-      apply mul_right_cancel₀ hSumNe
-      calc (b * (ms / (md + ms) - md / (md + ms)) - c * (b / (md + ms))) * (md + ms)
-          = b * ((ms / (md + ms)) * (md + ms) - (md / (md + ms)) * (md + ms)) -
-              c * ((b / (md + ms)) * (md + ms)) := by ring
-        _ = b * (ms - md) - c * b := by rw [hMulSumMs, hMulSumMd, hMulSumB]
-        _ = 0 * (md + ms) := by rw [hDiff]; ring
-    · change (Rᵀ * fhcGstMat b c * R) 1 1 = ms
-      rw [h11Poly, hCsSn, hCsSq]
-      apply mul_right_cancel₀ hSumNe
-      calc (2 * b * (b / (md + ms)) + c * (ms / (md + ms))) * (md + ms)
-          = 2 * b * ((b / (md + ms)) * (md + ms)) + c * ((ms / (md + ms)) * (md + ms)) := by ring
-        _ = 2 * b ^ 2 + c * ms := by rw [hMulSumB, hMulSumMs]; ring
-        _ = ms * (md + ms) := by linear_combination -2 * hProd - ms * hDiff
-  have hTanSq : (sn / cs) ^ 2 = md / ms := by
-    rw [div_pow, hSnSq, hCsSq]
-    have hMsNe : ms ≠ 0 := ne_of_gt hMsPos
-    field_simp [hSumNe, hMsNe]
-  exact ⟨hMdPos, hMsPos, hProd, hDiff, hOrth, hDet, hDiag, hTanSq, hSnSq⟩
+    have hM : fhcGstMat b c = !![0, Real.sqrt (md * ms); Real.sqrt (md * ms), ms - md] := by
+      rw [hSqrtB, hDiff]
+      rfl
+    rw [hM]
+    exact hGst.2.2.2.1
+  exact ⟨hMdPos, hMsPos, hProd, hDiff, hGst.1, hGst.2.2.1, hDiag, hGst.2.2.2.2.2.1, hGst.2.2.2.2.1⟩
 
 
 /-! ## Section 2: Exact Brannen / `2T_R` Koide `Q = 2/3` Invariant & `1 ⊕ 2''` Splitting Bounds -/
@@ -680,9 +601,7 @@ theorem thm_fhc_dilute_ustar_z3_dephasing_and_radion :
       norm_num
     refine ⟨hVal, ?_⟩
     rw [hVal]
-    have hSq : Real.sqrt (343 / 400 : ℝ) ^ 2 = 343 / 400 := Real.sq_sqrt (by norm_num)
-    have hNn : 0 ≤ Real.sqrt (343 / 400 : ℝ) := Real.sqrt_nonneg _
-    nlinarith
+    exact Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
   have hCeil : (19 / 20 : ℝ) ^ 21 < 2 / 5 ∧
       14 * ((1 / 22 : ℝ) * (21 / 22) ^ 21) < (1 / 2 : ℝ) * (1 - 1 / 2) := by
     constructor <;> norm_num
@@ -1094,15 +1013,11 @@ theorem thm_fhc_sakharov_equilibrium_and_nb_theta :
       (Md.det).im = 0 ∧
       (0 < Mq.det * MQ.det → 0 < (Md.det).re ∧ (Md.det).im = 0) := by
     intro n q Mq MQ B Md
-    have hDet : Md.det = ((Mq.det * MQ.det : ℝ) : ℂ) := by
-      simp only [Md]
-      rw [Matrix.det_fromBlocks_zero₁₂, ← Complex.ofRealHom.map_det Mq,
-        ← Complex.ofRealHom.map_det MQ, ← map_mul, Complex.ofRealHom_eq_coe]
+    have hBridge := Vibe.Base.MathlibBridges.det_block_lower_triangular_real Mq B MQ
+    have hDet : Md.det = ((Mq.det * MQ.det : ℝ) : ℂ) := hBridge.1
     have hRe : (Md.det).re = Mq.det * MQ.det := by
       rw [hDet, Complex.ofReal_re]
-    have hIm : (Md.det).im = 0 := by
-      rw [hDet, Complex.ofReal_im]
-    exact ⟨hDet, hRe, hIm, fun hPos => ⟨by rw [hRe]; exact hPos, hIm⟩⟩
+    exact ⟨hDet, hRe, hBridge.2, fun hPos => ⟨by rw [hRe]; exact hPos, hBridge.2⟩⟩
   have hNbWit :
       let MdWit :=
         Matrix.fromBlocks (Complex.ofRealHom.mapMatrix fhcNbWitMq) 0
@@ -1221,7 +1136,8 @@ theorem thm_fhc_dynamical_spin_statistics_wp1_bridge :
     h2TRep.2.2.1.2.2.2.1.2
   have hRep2Neg1 : mlRep2 ⟨1, by decide⟩ = -(1 : Matrix (Fin 2) (Fin 2) ℂ) := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [mlRep2, mlRep2Int, mlGaussC]
+    fin_cases i <;> fin_cases j <;>
+      simp [mlRep2, mlRep2Int, Vibe.Base.BinaryTetrahedral.rep2Int, mlGaussC]
   have hRep3Int1 : mlRep3Int ⟨1, by decide⟩ = 1 := by decide
   have hRep3Neg1 : mlRep3 ⟨1, by decide⟩ = (1 : Matrix (Fin 3) (Fin 3) ℂ) := by
     rw [mlRep3, hRep3Int1]

@@ -3,6 +3,7 @@ module
 public import Vibe.HolographicCode
 public import Vibe.BallisticDoublon
 public import Vibe.CuspGrowth
+import Vibe.Base.Fin24
 import Mathlib.Data.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -93,184 +94,112 @@ private theorem hce_dite_pos {c : Prop} [Decidable c] {α : Type} {t : c → α}
 private theorem hce_dite_neg {c : Prop} [Decidable c] {α : Type} {t : c → α} {e : ¬ c → α} (h : ¬ c) :
     dite c t e = e h := by simp [h]
 
-private theorem hce_mod3_add_mod3 (a b : Nat) : (a % 3 + b % 3) % 3 = (a + b) % 3 := by omega
+private theorem hce_mod3_add_mod3 (a b : Nat) : (a % 3 + b % 3) % 3 = (a + b) % 3 :=
+  Base.Fin24.mod3_add_mod3 a b
 
 private theorem hce_add_mod3_congr {a b c d : Nat} (h1 : a % 3 = c % 3) (h2 : b % 3 = d % 3) :
-    (a + b) % 3 = (c + d) % 3 := by omega
+    (a + b) % 3 = (c + d) % 3 := Base.Fin24.add_mod3_congr h1 h2
 
-private theorem hce_mul_mod3_left (a b : Nat) : ((a % 3) * b) % 3 = (a * b) % 3 := by
-  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+private theorem hce_mul_mod3_left (a b : Nat) : ((a % 3) * b) % 3 = (a * b) % 3 :=
+  Base.Fin24.mul_mod3_left a b
 
-private theorem hce_mul_mod3_right (a b : Nat) : (a * (b % 3)) % 3 = (a * b) % 3 := by
-  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+private theorem hce_mul_mod3_right (a b : Nat) : (a * (b % 3)) % 3 = (a * b) % 3 :=
+  Base.Fin24.mul_mod3_right a b
 
 private theorem hce_mul_mod3_congr {a b c d : Nat} (h1 : a % 3 = c % 3) (h2 : b % 3 = d % 3) :
-    (a * b) % 3 = (c * d) % 3 := by
-  rw [Nat.mul_mod, h1, h2, ← Nat.mul_mod]
+    (a * b) % 3 = (c * d) % 3 := Base.Fin24.mul_mod3_congr h1 h2
 
-private theorem hce_sumFinAux_eq_sum_range {n : Nat} (k : Nat) (hk : k ≤ n) (f : Fin n → Nat) :
-    hcSumFinAux k hk f = ∑ i ∈ Finset.range k, if h : i < n then f ⟨i, h⟩ else 0 := by
-  induction k with
-  | zero => simp [hcSumFinAux]
-  | succ m ih =>
-    have hm : m < n := hk
-    simp only [hcSumFinAux, Finset.sum_range_succ, ih (Nat.le_of_succ_le hk), dite_eq_left hm]
-
-private theorem hce_sumFin_eq_sum {n : Nat} (f : Fin n → Nat) :
-    hcSumFin f = ∑ i : Fin n, f i := by
-  unfold hcSumFin
-  rw [hce_sumFinAux_eq_sum_range n (Nat.le_refl n) f, Finset.sum_fin_eq_sum_range]
-
-private theorem hce_sumFinAux_mod3_congr {n : Nat} (k : Nat) (hk : k ≤ n) (f g : Fin n → Nat)
-    (h : ∀ i : Fin n, f i % 3 = g i % 3) : hcSumFinAux k hk f % 3 = hcSumFinAux k hk g % 3 := by
+private theorem hce_sumFinAux_eq_base {n : Nat} (k : Nat) (hk : k ≤ n) (f : Fin n → Nat) :
+    hcSumFinAux k hk f = Base.Fin24.sumFinAux k hk f := by
   induction k with
   | zero => rfl
-  | succ m ih => simp only [hcSumFinAux]; exact hce_add_mod3_congr (ih (Nat.le_of_succ_le hk)) (h ⟨m, hk⟩)
+  | succ m ih => simp only [hcSumFinAux, Base.Fin24.sumFinAux, ih (Nat.le_of_succ_le hk)]
+
+private theorem hce_sumFin_eq_base {n : Nat} (f : Fin n → Nat) :
+    hcSumFin f = Base.Fin24.sumFin f := hce_sumFinAux_eq_base n (Nat.le_refl n) f
+
+private theorem hce_symp48_eq_base (u v : HcVec48) : hcSymp48 u v = Base.Fin24.symp48 u v := by
+  unfold hcSymp48 Base.Fin24.symp48; rw [hce_sumFin_eq_base]
+
+private theorem hce_linComb_eq_base {m : Nat} (c : Fin m → Fin 3) (H : Fin m → HcVec48) :
+    hcLinComb c H = Base.Fin24.linComb48 c H := by
+  funext p r; unfold hcLinComb Base.Fin24.linComb48; rw [hce_sumFin_eq_base]
 
 private theorem hce_sumFin_zero {n : Nat} : hcSumFin (fun _ : Fin n => 0) = 0 := by
-  simp [hce_sumFin_eq_sum]
+  rw [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_zero
 
 private theorem hce_sumFin_add {n : Nat} (f g : Fin n → Nat) :
     hcSumFin (fun i => f i + g i) = hcSumFin f + hcSumFin g := by
-  simp only [hce_sumFin_eq_sum, Finset.sum_add_distrib]
+  simp only [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_add f g
 
 private theorem hce_sumFin_mul_left {n : Nat} (c : Nat) (f : Fin n → Nat) :
     hcSumFin (fun i => c * f i) = c * hcSumFin f := by
-  simp only [hce_sumFin_eq_sum, Finset.mul_sum]
+  simp only [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_mul_left c f
 
 private theorem hce_sumFin_mul_right {n : Nat} (f : Fin n → Nat) (c : Nat) :
     hcSumFin (fun i => f i * c) = hcSumFin f * c := by
-  simp only [hce_sumFin_eq_sum, Finset.sum_mul]
+  simp only [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_mul_right f c
 
 private theorem hce_sumFin_mod3_congr {n : Nat} (f g : Fin n → Nat) (h : ∀ i : Fin n, f i % 3 = g i % 3) :
-    hcSumFin f % 3 = hcSumFin g % 3 := hce_sumFinAux_mod3_congr n (Nat.le_refl n) f g h
+    hcSumFin f % 3 = hcSumFin g % 3 := by
+  simp only [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_mod3_congr f g h
 
 private theorem hce_sumFin_zero_mod3 {n : Nat} (f : Fin n → Nat) (h : ∀ i : Fin n, f i % 3 = 0) :
-    hcSumFin f % 3 = 0 := by rw [hce_sumFin_mod3_congr f (fun _ => 0) h, hce_sumFin_zero]
+    hcSumFin f % 3 = 0 := by
+  rw [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_zero_mod3 f h
 
 private theorem hce_sumFin_swap {n m : Nat} (F : Fin n → Fin m → Nat) :
     hcSumFin (fun i => hcSumFin (fun j => F i j)) = hcSumFin (fun j => hcSumFin (fun i => F i j)) := by
-  simp only [hce_sumFin_eq_sum]; exact Finset.sum_comm
+  simp only [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_swap F
 
 private theorem hce_sumFin_zero_except {n : Nat} (f : Fin n → Nat) (j : Fin n)
     (h : ∀ i : Fin n, i ≠ j → f i = 0) : hcSumFin f = f j := by
-  rw [hce_sumFin_eq_sum, Finset.sum_eq_single j]
-  · intro i _ hne; exact h i hne
-  · intro hj; exact absurd (Finset.mem_univ j) hj
+  rw [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_zero_except f j h
 
 private theorem hce_sumFin_le {n : Nat} (f : Fin n → Nat) (B : Nat) (h : ∀ i : Fin n, f i ≤ B) :
     hcSumFin f ≤ n * B := by
-  rw [hce_sumFin_eq_sum]
-  calc ∑ i : Fin n, f i ≤ ∑ _i : Fin n, B := Finset.sum_le_sum (fun i _ => h i)
-    _ = n * B := by simp
+  rw [hce_sumFin_eq_base]; exact Base.Fin24.sumFin_le f B h
 
 private theorem hce_symp48_skew (u v : HcVec48) : hcSymp48 v u = (2 * hcSymp48 u v) % 3 := by
-  unfold hcSymp48; rw [hce_mul_mod3_right, ← hce_sumFin_mul_left]
-  apply hce_sumFin_mod3_congr; intro r
-  rw [Nat.mul_comm (v ⟨0, by decide⟩ r), Nat.mul_comm (v ⟨1, by decide⟩ r)]; omega
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_skew u v
 
 private theorem hce_symp48_congr_left {u u' : HcVec48} (v : HcVec48)
     (h : ∀ p r, u p r % 3 = u' p r % 3) : hcSymp48 u v = hcSymp48 u' v := by
-  unfold hcSymp48; apply hce_sumFin_mod3_congr; intro r
-  exact hce_add_mod3_congr (hce_mul_mod3_congr (h _ _) rfl) (hce_mul_mod3_congr rfl (hce_mul_mod3_congr (h _ _) rfl))
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_congr_left v h
 
 private theorem hce_symp48_congr_right (u : HcVec48) {v v' : HcVec48}
     (h : ∀ p r, v p r % 3 = v' p r % 3) : hcSymp48 u v = hcSymp48 u v' := by
-  have h1 := hce_symp48_congr_left u h
-  have hs1 := hce_symp48_skew v u
-  have hs2 := hce_symp48_skew v' u
-  have hlt1 : hcSymp48 u v < 3 := Nat.mod_lt _ (by decide)
-  have hlt2 : hcSymp48 u v' < 3 := Nat.mod_lt _ (by decide)
-  rw [h1] at hs1; omega
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_congr_right u h
 
 private theorem hce_symp48_add_left (u1 u2 v : HcVec48) :
     hcSymp48 (fun p r => (u1 p r + u2 p r) % 3) v = (hcSymp48 u1 v + hcSymp48 u2 v) % 3 := by
-  rw [hce_symp48_congr_left (u' := fun p r => u1 p r + u2 p r) v (fun _ _ => by omega)]
-  unfold hcSymp48
-  rw [hce_mod3_add_mod3, ← hce_sumFin_add]
-  apply hce_sumFin_mod3_congr; intro r
-  simp only [Nat.add_mul, Nat.mul_add]; omega
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_add_left u1 u2 v
 
 private theorem hce_symp48_add_right (u v1 v2 : HcVec48) :
     hcSymp48 u (fun p r => (v1 p r + v2 p r) % 3) = (hcSymp48 u v1 + hcSymp48 u v2) % 3 := by
-  rw [hce_symp48_congr_right u (v' := fun p r => v1 p r + v2 p r) (fun _ _ => by omega)]
-  unfold hcSymp48
-  rw [hce_mod3_add_mod3, ← hce_sumFin_add]
-  apply hce_sumFin_mod3_congr; intro r
-  simp only [Nat.mul_add]; omega
-
-private theorem hce_symp48_scale_left (c : Nat) (u v : HcVec48) :
-    hcSymp48 (fun p r => (c * u p r) % 3) v = (c * hcSymp48 u v) % 3 := by
-  rw [hce_symp48_congr_left (u' := fun p r => c * u p r) v (fun _ _ => by omega)]
-  unfold hcSymp48
-  rw [hce_mul_mod3_right, ← hce_sumFin_mul_left]
-  apply hce_sumFin_mod3_congr; intro r; dsimp only
-  have h1 : c * u ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r = c * (u ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r) :=
-    Nat.mul_assoc _ _ _
-  have h2 : 2 * (c * u ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r) = c * (2 * (u ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r)) := by
-    rw [Nat.mul_assoc c, ← Nat.mul_assoc 2 c, Nat.mul_comm 2 c, Nat.mul_assoc c 2]
-  rw [h1, h2, Nat.mul_add]
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_add_right u v1 v2
 
 private theorem hce_symp48_scale_right (c : Nat) (u v : HcVec48) :
     hcSymp48 u (fun p r => (c * v p r) % 3) = (c * hcSymp48 u v) % 3 := by
-  rw [hce_symp48_congr_right u (v' := fun p r => c * v p r) (fun _ _ => by omega)]
-  unfold hcSymp48
-  rw [hce_mul_mod3_right, ← hce_sumFin_mul_left]
-  apply hce_sumFin_mod3_congr; intro r; dsimp only
-  have ha : u ⟨0, by decide⟩ r * (c * v ⟨1, by decide⟩ r) = c * (u ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r) := by
-    rw [← Nat.mul_assoc, Nat.mul_comm (u _ r) c, Nat.mul_assoc]
-  have hb : 2 * (u ⟨1, by decide⟩ r * (c * v ⟨0, by decide⟩ r)) = c * (2 * (u ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r)) := by
-    rw [← Nat.mul_assoc (u _ r) c, Nat.mul_comm (u _ r) c, Nat.mul_assoc c (u _ r),
-        ← Nat.mul_assoc 2 c, Nat.mul_comm 2 c, Nat.mul_assoc c 2]
-  rw [ha, hb, Nat.mul_add]
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_scale_right c u v
 
 private theorem hce_symp48_scale_left_raw (c : Nat) (u v : HcVec48) :
     hcSymp48 (fun p r => c * u p r) v = (c * hcSymp48 u v) % 3 := by
-  rw [hce_symp48_congr_left (u' := fun p r => (c * u p r) % 3) v (fun _ _ => by omega), hce_symp48_scale_left]
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_scale_left_raw c u v
 
 private theorem hce_symp48_scale_right_raw (c : Nat) (u v : HcVec48) :
     hcSymp48 u (fun p r => c * v p r) = (c * hcSymp48 u v) % 3 := by
-  rw [hce_symp48_congr_right u (v' := fun p r => (c * v p r) % 3) (fun _ _ => by omega), hce_symp48_scale_right]
+  simp only [hce_symp48_eq_base]; exact Base.Fin24.symp48_scale_right_raw c u v
 
 private theorem hce_symp48_linComb_left {m : Nat} (c : Fin m → Fin 3) (H : Fin m → HcVec48) (v : HcVec48) :
     hcSymp48 (hcLinComb c H) v = hcSumFin (fun i : Fin m => (c i).val * hcSymp48 (H i) v) % 3 := by
-  unfold hcSymp48 hcLinComb
-  have hSite : ∀ r : Fin 24,
-      ((hcSumFin (fun i : Fin m => (c i).val * H i ⟨0, by decide⟩ r) % 3) * v ⟨1, by decide⟩ r +
-       2 * ((hcSumFin (fun i : Fin m => (c i).val * H i ⟨1, by decide⟩ r) % 3) * v ⟨0, by decide⟩ r)) % 3 =
-      hcSumFin (fun i : Fin m =>
-        (c i).val * (H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r + 2 * (H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r))) % 3 := by
-    intro r
-    have h1 : ((hcSumFin (fun i : Fin m => (c i).val * H i ⟨0, by decide⟩ r) % 3) * v ⟨1, by decide⟩ r) % 3 =
-        hcSumFin (fun i : Fin m => (c i).val * (H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r)) % 3 := by
-      rw [hce_mul_mod3_left, ← hce_sumFin_mul_right]
-      have hF : (fun i : Fin m => (c i).val * H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r) =
-          (fun i : Fin m => (c i).val * (H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r)) := by
-        funext i; exact Nat.mul_assoc _ _ _
-      rw [hF]
-    have h2 : (2 * ((hcSumFin (fun i : Fin m => (c i).val * H i ⟨1, by decide⟩ r) % 3) * v ⟨0, by decide⟩ r)) % 3 =
-        hcSumFin (fun i : Fin m => (c i).val * (2 * (H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r))) % 3 := by
-      rw [hce_mul_mod3_congr rfl (hce_mul_mod3_left _ _), ← hce_sumFin_mul_right, ← hce_sumFin_mul_left]
-      have hF : (fun i : Fin m => 2 * ((c i).val * H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r)) =
-          (fun i : Fin m => (c i).val * (2 * (H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r))) := by
-        funext i; rw [Nat.mul_assoc (c i).val, ← Nat.mul_assoc 2 (c i).val, Nat.mul_comm 2 (c i).val, Nat.mul_assoc]
-      rw [hF]
-    rw [hce_add_mod3_congr h1 h2, ← hce_sumFin_add]
-    have hF : (fun i : Fin m => (c i).val * (H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r) +
-        (c i).val * (2 * (H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r))) =
-        (fun i : Fin m => (c i).val * (H i ⟨0, by decide⟩ r * v ⟨1, by decide⟩ r +
-          2 * (H i ⟨1, by decide⟩ r * v ⟨0, by decide⟩ r))) := by funext i; exact (Nat.mul_add _ _ _).symm
-    rw [hF]
-  rw [hce_sumFin_mod3_congr _ _ hSite, hce_sumFin_swap]
-  apply hce_sumFin_mod3_congr; intro i
-  rw [hce_sumFin_mul_left, ← hce_mul_mod3_right]
+  simp only [hce_symp48_eq_base, hce_linComb_eq_base, hce_sumFin_eq_base]
+  exact Base.Fin24.symp48_linComb_left c H v
 
 private theorem hce_symp48_linComb_right {m : Nat} (u : HcVec48) (c : Fin m → Fin 3) (H : Fin m → HcVec48) :
     hcSymp48 u (hcLinComb c H) = hcSumFin (fun i : Fin m => (c i).val * hcSymp48 u (H i)) % 3 := by
-  have h1 : hcSymp48 u (hcLinComb c H) = (2 * hcSymp48 (hcLinComb c H) u) % 3 := hce_symp48_skew (hcLinComb c H) u
-  rw [h1, hce_symp48_linComb_left, hce_mul_mod3_right, ← hce_sumFin_mul_left]
-  apply hce_sumFin_mod3_congr; intro i
-  rw [hce_symp48_skew (H i) u, hce_mul_mod3_right, ← Nat.mul_assoc, Nat.mul_comm 2 (c i).val, Nat.mul_assoc]
+  simp only [hce_symp48_eq_base, hce_linComb_eq_base, hce_sumFin_eq_base]
+  exact Base.Fin24.symp48_linComb_right u c H
 
 private theorem hce_inSpan_congr {m : Nat} {H : Fin m → HcVec48} {u v : HcVec48}
     (hu : hcInSpan H u) (heq : ∀ p r, v p r % 3 = u p r % 3) : hcInSpan H v := by

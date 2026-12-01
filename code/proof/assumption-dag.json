@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 153,
-  "leanModuleCount": 82,
-  "theoremCount": 1107,
+  "moduleCount": 160,
+  "leanModuleCount": 86,
+  "theoremCount": 1125,
   "maxDepth": 9,
   "allowedAxioms": [
     "Classical.choice",
@@ -19,12 +19,12 @@
     "frontier_boundary"
   ],
   "layerCounts": {
-    "base": 5,
+    "base": 9,
     "generated": 16,
     "core_substrate": 48,
     "compute_lab": 36,
     "effective_bridge": 39,
-    "frontier_boundary": 9
+    "frontier_boundary": 12
   },
   "layerTheoremCounts": {
     "base": 0,
@@ -32,7 +32,7 @@
     "core_substrate": 418,
     "compute_lab": 340,
     "effective_bridge": 291,
-    "frontier_boundary": 58
+    "frontier_boundary": 76
   },
   "rootModule": "Vibe",
   "rootDirectImports": [
@@ -41,10 +41,14 @@
     "Vibe.BareCoupling",
     "Vibe.BareUMultiBodySpin1",
     "Vibe.BaryogenesisNeutrinoSMG",
+    "Vibe.Base.BinaryTetrahedral",
     "Vibe.Base.D4Roots",
+    "Vibe.Base.Fin24",
     "Vibe.Base.LinearAlgebra",
     "Vibe.Base.MathlibBridges",
     "Vibe.Base.Q8",
+    "Vibe.Base.RealAnalysis",
+    "Vibe.Base.Spectral",
     "Vibe.Base.Spin10",
     "Vibe.BellVacuumAtomic",
     "Vibe.BornAndZeno",
@@ -97,6 +101,7 @@
     "Vibe.Countermodels",
     "Vibe.CoxeterTransport",
     "Vibe.CurvedHoneycombBridge",
+    "Vibe.CurvedHoneycombDiracWalk",
     "Vibe.CuspGrowth",
     "Vibe.D4MassGap",
     "Vibe.D4MassGapExt",
@@ -104,6 +109,8 @@
     "Vibe.DiscreteFlavor",
     "Vibe.DynSMGAndQCD",
     "Vibe.DynamicalCC",
+    "Vibe.DynamicalFermionGaugeBinding",
+    "Vibe.DynamicalGauge3D4DSU3",
     "Vibe.DynamicalHolography",
     "Vibe.DynamicalQECAndGaugeClosure",
     "Vibe.DynamicalQuantumLinkQCA",
@@ -221,12 +228,20 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 2,
+      "depth": 5,
       "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.RealAnalysis",
         "Vibe.UVFlavorExperience"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
         "Vibe.UVFlavorExperience"
@@ -247,6 +262,9 @@
       "depth": 8,
       "directVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CompositeTrion",
         "Vibe.Rule",
         "Vibe.UniversalityObstructions"
@@ -254,6 +272,9 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CompositeTrion",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -291,7 +312,15 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.Base.Spin10",
         "Vibe.BreakthroughAlgebra",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -310,8 +339,36 @@
       ]
     },
     {
+      "module": "Vibe.Base.BinaryTetrahedral",
+      "file": "Vibe/Base/BinaryTetrahedral.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.Q8"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.Q8"
+      ]
+    },
+    {
       "module": "Vibe.Base.D4Roots",
       "file": "Vibe/Base/D4Roots.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.Fin24",
+      "file": "Vibe/Base/Fin24.lean",
       "isLeanModule": true,
       "layer": "base",
       "epistemicScope": "pure_algebraic",
@@ -341,13 +398,15 @@
       "epistemicScope": "pure_algebraic",
       "headlineTheoremCount": 0,
       "axiomUnion": [],
-      "depth": 1,
+      "depth": 2,
       "directVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
         "Vibe.Base.Q8"
       ],
       "transitiveVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
         "Vibe.Base.Q8"
@@ -356,6 +415,30 @@
     {
       "module": "Vibe.Base.Q8",
       "file": "Vibe/Base/Q8.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.RealAnalysis",
+      "file": "Vibe/Base/RealAnalysis.lean",
+      "isLeanModule": true,
+      "layer": "base",
+      "epistemicScope": "pure_algebraic",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.Base.Spectral",
+      "file": "Vibe/Base/Spectral.lean",
       "isLeanModule": true,
       "layer": "base",
       "epistemicScope": "pure_algebraic",
@@ -482,12 +565,15 @@
       "depth": 3,
       "directVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Geometry",
         "Vibe.Limits",
         "Vibe.Rule"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.Spin10",
         "Vibe.Gauge",
         "Vibe.Geometry",
         "Vibe.Limits",
@@ -507,13 +593,19 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 2,
+      "depth": 4,
       "directVibeImports": [
         "Vibe.Rule",
         "Vibe.StandardModelMathlib"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Rule",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone"
@@ -584,12 +676,14 @@
       ],
       "depth": 4,
       "directVibeImports": [
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -1253,6 +1347,7 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CompositeTrion",
         "Vibe.CoxeterTransport",
@@ -1620,13 +1715,20 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
         "Vibe.CuspGrowth",
         "Vibe.LorentzYMUnimodularCC"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -1652,13 +1754,20 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 6,
+      "depth": 7,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
         "Vibe.CosmoBackreaction",
         "Vibe.CuspGrowth"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CosmoBackreaction",
         "Vibe.CoxeterTransport",
@@ -1688,6 +1797,7 @@
       "depth": 4,
       "directVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.Geometry",
         "Vibe.Tone",
@@ -1695,6 +1805,7 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -1736,7 +1847,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 4,
+      "depth": 5,
       "directVibeImports": [
         "Vibe.Algebra",
         "Vibe.CanonicalUVRule",
@@ -1746,8 +1857,52 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.CurvedHoneycombDiracWalk",
+      "file": "Vibe/CurvedHoneycombDiracWalk.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Q8",
+        "Vibe.CoxeterTransport",
+        "Vibe.CurvedHoneycombBridge"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CurvedHoneycombBridge",
         "Vibe.CuspGrowth",
         "Vibe.Geometry",
         "Vibe.Rule",
@@ -1857,13 +2012,21 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 2,
+      "depth": 5,
       "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib",
         "Vibe.UVFlavorExperience"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
         "Vibe.UVFlavorExperience"
@@ -1883,10 +2046,15 @@
       ],
       "depth": 4,
       "directVibeImports": [
+        "Vibe.Base.Fin24",
+        "Vibe.Base.RealAnalysis",
         "Vibe.BreakthroughAlgebra"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spin10",
         "Vibe.BreakthroughAlgebra",
         "Vibe.Gauge",
         "Vibe.Geometry",
@@ -1907,13 +2075,20 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
         "Vibe.CuspGrowth",
         "Vibe.LorentzYMUnimodularCC"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -1925,6 +2100,82 @@
         "Vibe.Rule",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalFermionGaugeBinding",
+      "file": "Vibe/DynamicalFermionGaugeBinding.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 9,
+      "directVibeImports": [
+        "Vibe.BareUMultiBodySpin1",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.CompositeTrion"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.BareUMultiBodySpin1",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.Tone",
+        "Vibe.UniversalityObstructions"
+      ]
+    },
+    {
+      "module": "Vibe.DynamicalGauge3D4DSU3",
+      "file": "Vibe/DynamicalGauge3D4DSU3.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8"
       ]
     },
     {
@@ -1941,12 +2192,14 @@
       ],
       "depth": 6,
       "directVibeImports": [
+        "Vibe.Base.Fin24",
         "Vibe.HolographicCode",
         "Vibe.HolographicCodeExt"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -1986,6 +2239,14 @@
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
         "Vibe.BareUMultiBodySpin1",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CanonicalUVRule",
         "Vibe.CausalFoliation",
         "Vibe.Chirality",
@@ -2053,13 +2314,19 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 2,
+      "depth": 5,
       "directVibeImports": [
         "Vibe.Tone",
         "Vibe.UVFlavorExperience"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
         "Vibe.UVFlavorExperience"
@@ -2091,6 +2358,7 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Base.LinearAlgebra",
         "Vibe.CausalFoliation",
         "Vibe.Chirality",
@@ -2132,11 +2400,22 @@
       ],
       "depth": 5,
       "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.StandardModelCore",
         "Vibe.StandardModelMathlib"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.Geometry",
@@ -2356,6 +2635,7 @@
       "depth": 4,
       "directVibeImports": [
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry"
@@ -2363,6 +2643,7 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -2384,10 +2665,12 @@
       ],
       "depth": 1,
       "directVibeImports": [
-        "Vibe.Algebra"
+        "Vibe.Algebra",
+        "Vibe.Base.Spin10"
       ],
       "transitiveVibeImports": [
-        "Vibe.Algebra"
+        "Vibe.Algebra",
+        "Vibe.Base.Spin10"
       ]
     },
     {
@@ -2616,10 +2899,12 @@
       ],
       "depth": 4,
       "directVibeImports": [
+        "Vibe.Base.Fin24",
         "Vibe.Chirality"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -2641,12 +2926,14 @@
       "depth": 5,
       "directVibeImports": [
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.CuspGrowth",
         "Vibe.HolographicCode"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -2706,8 +2993,9 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 7,
+      "depth": 8,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
         "Vibe.CosmoDarkSector",
         "Vibe.LorentzYMUnimodularCC",
         "Vibe.PlebanskiDarkFlux",
@@ -2715,6 +3003,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CosmoBackreaction",
         "Vibe.CosmoDarkSector",
@@ -2749,6 +3043,7 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Spin10",
         "Vibe.Gauge",
         "Vibe.Rule",
         "Vibe.Tone"
@@ -2790,6 +3085,12 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CompositeTrion",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -2819,13 +3120,21 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.LorentzYMUnimodularCC"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -2849,7 +3158,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
         "Vibe.Base.D4Roots",
         "Vibe.CanonicalUVRule",
@@ -2858,7 +3167,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
@@ -2884,7 +3198,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
         "Vibe.Base.LinearAlgebra",
         "Vibe.CanonicalUVRule",
@@ -2892,7 +3206,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -2916,8 +3235,10 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 4,
+      "depth": 5,
       "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -2927,6 +3248,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -3002,7 +3329,14 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.FlavorAndHiggsClosure",
@@ -3067,6 +3401,7 @@
       ],
       "depth": 8,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
         "Vibe.Compute.Associative3434",
         "Vibe.Compute.Boundary",
         "Vibe.Compute.Lumpability",
@@ -3077,6 +3412,7 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Compute.Associative3434",
         "Vibe.Compute.Boundary",
         "Vibe.Compute.Lumpability",
@@ -3138,7 +3474,13 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -3166,6 +3508,7 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -3207,6 +3550,8 @@
       "depth": 7,
       "directVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.Fin24",
         "Vibe.CoxeterTransport",
         "Vibe.FockBeat",
         "Vibe.Geometry",
@@ -3215,6 +3560,9 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.Q8",
         "Vibe.CoxeterTransport",
         "Vibe.Fock.Beat",
         "Vibe.Fock.Gates",
@@ -3260,11 +3608,18 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 1,
+      "depth": 4,
       "directVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.StandardModelMathlib"
       ],
       "transitiveVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib"
       ]
     },
@@ -3359,9 +3714,17 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 0,
-      "directVibeImports": [],
-      "transitiveVibeImports": []
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spectral"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spectral"
+      ]
     },
     {
       "module": "Vibe.QuantumMemory",
@@ -3380,6 +3743,7 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Fock.Ring",
@@ -3401,7 +3765,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
         "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
@@ -3410,8 +3774,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
         "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -3557,12 +3925,16 @@
       ],
       "depth": 8,
       "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.D4MassGap",
         "Vibe.Geometry",
         "Vibe.SpectralAlgebraicity"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.D4MassGap",
@@ -3643,10 +4015,12 @@
       "depth": 4,
       "directVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.CuspGrowth"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.CoxeterTransport",
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
@@ -3664,9 +4038,21 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 0,
-      "directVibeImports": [],
-      "transitiveVibeImports": []
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis"
+      ]
     },
     {
       "module": "Vibe.StandardModelPrecision",
@@ -3680,12 +4066,18 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 1,
+      "depth": 4,
       "directVibeImports": [
         "Vibe.Base.Spin10",
         "Vibe.StandardModelMathlib"
       ],
       "transitiveVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Base.Spin10",
         "Vibe.StandardModelMathlib"
       ]
@@ -3738,6 +4130,7 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.BallisticDoublon",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.Compute.BeatLink",
         "Vibe.Compute.Coxeter3434",
@@ -3799,12 +4192,14 @@
       ],
       "depth": 4,
       "directVibeImports": [
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.Fin24",
         "Vibe.Chirality",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
@@ -3825,6 +4220,9 @@
       ],
       "depth": 9,
       "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CosmoBackreaction",
         "Vibe.CosmoDarkSector",
         "Vibe.D4MassGap",
@@ -3834,7 +4232,13 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
         "Vibe.CanonicalUVRule",
         "Vibe.CosmoBackreaction",
         "Vibe.CosmoDarkSector",
@@ -3870,7 +4274,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 1,
+      "depth": 4,
       "directVibeImports": [
         "Vibe.Algebra",
         "Vibe.StandardModelMathlib",
@@ -3878,6 +4282,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone"
       ]
@@ -3971,10 +4381,14 @@
       ],
       "depth": 2,
       "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Geometry"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Geometry"
       ]
     },
@@ -3990,14 +4404,22 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 5,
+      "depth": 6,
       "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
         "Vibe.Geometry",
         "Vibe.LorentzYMUnimodularCC",
         "Vibe.StandardModelMathlib"
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CanonicalUVRule",
         "Vibe.D4MassGap",
         "Vibe.D4MassGapExt",
@@ -4021,7 +4443,7 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 3,
+      "depth": 5,
       "directVibeImports": [
         "Vibe.Base.LinearAlgebra",
         "Vibe.CoxeterTransport",
@@ -4029,7 +4451,12 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
         "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
         "Vibe.CoxeterTransport",
         "Vibe.Geometry",
         "Vibe.StandardModelMathlib",

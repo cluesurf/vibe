@@ -15,6 +15,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Order.IntermediateValue
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 10D: Connected Cosmology, DESI DR2 Thawing & Interacting Dark Energy, LZ-2024-Safe Dark Matter, and `{3,4,3,4}` `ω_log = 2.1623`
@@ -96,16 +97,6 @@ namespace Vibe
 namespace CosmoDarkSector
 open Vibe.LorentzYMUnimodularCC
 open Vibe.CosmoBackreaction
-/-! ## Elementary Helpers -/
-
-private theorem cd_lt_sqrt_of_sq_lt {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 < b) :
-    a < Real.sqrt b := by
-  by_contra hNot
-  have hLe : Real.sqrt b ≤ a := not_lt.mp hNot
-  have h0 : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSq : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt hb
-  nlinarith
-
 
 /-! ## Section 1: Canonical Thawing Quintessence Sign Theorem (`w_a < 0` vs HDE `w_a > 0`) -/
 
@@ -382,7 +373,7 @@ theorem thm_cd_inelastic_dm_recoil_threshold :
     have hMinNonneg : 0 ≤ cdInelasticVMinSq m_N μ E_R δm := by
       have h2Pos : 0 < 2 * δm / μ := by positivity
       linarith
-    exact ⟨hVsqLt, hVsqLtMin, cd_lt_sqrt_of_sq_lt hMinNonneg hVsqLtMin⟩
+    exact ⟨hVsqLt, hVsqLtMin, Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt hMinNonneg hVsqLtMin⟩
   have hRedMass : ∀ (m_DM m_N : ℝ), 0 < m_DM → 0 < m_N →
       0 < m_DM * m_N / (m_DM + m_N) ∧ m_DM * m_N / (m_DM + m_N) < m_N := by
     intro m_DM m_N hDM hN
@@ -464,12 +455,8 @@ theorem thm_cd_thermal_freezeout_and_bullet_bound :
       nlinarith
   · intro c_A m_DM Λ hc0 hc1 hm0 hm1 hL
     have hLPos : 0 < Λ := by linarith
-    have hL4Ge : (800 : ℝ) ^ 4 ≤ Λ ^ 4 := by
-      have h2 : (800 : ℝ) ^ 2 ≤ Λ ^ 2 := by nlinarith
-      have h4a : (800 : ℝ) ^ 4 = (800 : ℝ) ^ 2 * (800 : ℝ) ^ 2 := by ring
-      have h4b : Λ ^ 4 = Λ ^ 2 * Λ ^ 2 := by ring
-      rw [h4a, h4b]
-      exact mul_le_mul h2 h2 (by norm_num) (sq_nonneg Λ)
+    have hL4Ge : (800 : ℝ) ^ 4 ≤ Λ ^ 4 :=
+      Vibe.Base.RealAnalysis.pow4_le_pow4 (by norm_num) hL
     have hC2Le : c_A ^ 2 ≤ 1 := by nlinarith
     have hNumLe : c_A ^ 2 * m_DM ≤ 2000 := by nlinarith
     have hL4Pos : 0 < Λ ^ 4 := by positivity

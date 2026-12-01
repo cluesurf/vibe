@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
@@ -18,8 +17,6 @@ public import Vibe.LorentzYMUnimodularCC
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -27,6 +24,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.MathlibBridges
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 2 — 4D `D_4` vs `ℤ⁴` `SU(2)` & `SU(3)` Yang-Mills Symanzik & Monte Carlo Algebra
@@ -227,17 +226,25 @@ noncomputable def cmProject (M : Matrix (Fin 3) (Fin 3) ℂ) (p q : Fin 3) : YmQ
    ((M p q).re - (M q p).re) / 2,
    ((M p p).im - (M q q).im) / 2⟩
 
-private theorem ymc_c_re_mul_sub_i (a b : ℝ) (z : ℂ) :
-    (((a : ℂ) - (b : ℂ) * Complex.I) * z).re = a * z.re + b * z.im := by
-  simp [Complex.mul_re, Complex.sub_re, Complex.sub_im]
+private def ymcToQuat (q : YmQuat) : Quaternion ℝ :=
+  ⟨q.a0, -q.a3, -q.a2, -q.a1⟩
 
-private theorem ymc_c_re_mul_add_i (a b : ℝ) (z : ℂ) :
-    (((a : ℂ) + (b : ℂ) * Complex.I) * z).re = a * z.re - b * z.im := by
-  simp [Complex.mul_re, Complex.add_re, Complex.add_im]
+private theorem ymcToQuat_mul (p q : YmQuat) :
+    ymcToQuat (qMul p q) = ymcToQuat p * ymcToQuat q := by
+  apply Quaternion.ext <;>
+    simp [ymcToQuat, qMul] <;> ring
 
-private theorem ymc_c_re_mul_neg_sub_i (a b : ℝ) (z : ℂ) :
-    ((-(a : ℂ) - (b : ℂ) * Complex.I) * z).re = -a * z.re + b * z.im := by
-  simp [Complex.mul_re, Complex.sub_re, Complex.sub_im]
+private theorem ymcToQuat_normSq (q : YmQuat) :
+    Quaternion.normSq (ymcToQuat q) = qNormSq q := by
+  rw [Quaternion.normSq_def']
+  dsimp only [ymcToQuat, qNormSq]
+  ring
+
+private theorem ymc_qToMat2_eq_bridge (q : YmQuat) :
+    qToMat2 q = Vibe.Base.MathlibBridges.mat2OfRealQuat (ymcToQuat q) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [qToMat2, Vibe.Base.MathlibBridges.mat2OfRealQuat, ymcToQuat] <;> ring
 
 private theorem ymc_qToMat2_conj (q : YmQuat) :
     qToMat2 (qConj q) = (qToMat2 q).conjTranspose := by
@@ -280,13 +287,8 @@ theorem thm_ymc_su2_quaternion_and_cabibbo_marinari_overrelax :
         (Matrix.trace (cmEmbed12 rNew * M)).re = (Matrix.trace M).re)) := by
   have hMatMulAll : ∀ p q : YmQuat, qToMat2 (qMul p q) = qToMat2 p * qToMat2 q := by
     intro p q
-    ext i j
-    rw [Matrix.mul_apply, Fin.sum_univ_two]
-    fin_cases i <;> fin_cases j <;>
-      (simp only [qToMat2, qMul, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one];
-       apply Complex.ext <;>
-         (simp [Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
-           Complex.mul_re, Complex.mul_im, Complex.neg_re, Complex.neg_im]; ring))
+    rw [ymc_qToMat2_eq_bridge, ymc_qToMat2_eq_bridge, ymc_qToMat2_eq_bridge,
+      ymcToQuat_mul, Vibe.Base.MathlibBridges.mat2OfRealQuat_mul]
   have hQAlg : ∀ p q : YmQuat,
       qNormSq (qMul p q) = qNormSq p * qNormSq q ∧
       qNormSq (qConj q) = qNormSq q ∧
@@ -296,7 +298,7 @@ theorem thm_ymc_su2_quaternion_and_cabibbo_marinari_overrelax :
       qToMat2 q * (qToMat2 q).conjTranspose = (qNormSq q : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
     intro p q
     have hNormMul : qNormSq (qMul p q) = qNormSq p * qNormSq q := by
-      unfold qNormSq qMul; ring
+      rw [← ymcToQuat_normSq, ← ymcToQuat_normSq, ← ymcToQuat_normSq, ymcToQuat_mul, map_mul]
     have hNormConj : qNormSq (qConj q) = qNormSq q := by
       unfold qNormSq qConj; ring
     have hTr : Matrix.trace (qToMat2 q) = (qTrace q : ℂ) := by
@@ -662,93 +664,6 @@ noncomputable def ymcD4PropDenom4 (a : ℝ) (p : Fin 4 → ℝ) : ℝ :=
 noncomputable def ymcZ4PropDenom4 (a : ℝ) (p : Fin 4 → ℝ) : ℝ :=
   ymcMomSq p - (a ^ 2 / 12) * ∑ μ : Fin 4, p μ ^ 4
 
-private theorem ymc_nonneg_of_hasDerivAt_nonneg (g g' : ℝ → ℝ) (hg0 : g 0 = 0)
-    (hD : ∀ t : ℝ, HasDerivAt g (g' t) t) (hPos : ∀ t : ℝ, 0 ≤ t → 0 ≤ g' t) :
-    ∀ x : ℝ, 0 ≤ x → 0 ≤ g x := by
-  intro x hx
-  exact image_le_of_deriv_right_le_deriv_boundary
-    (f := fun _ : ℝ => (0 : ℝ)) (f' := fun _ : ℝ => (0 : ℝ))
-    (B := g) (B' := g') (a := 0) (b := x)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).continuousAt.continuousWithinAt)
-    (fun t _ => (hasDerivAt_const t (0 : ℝ)).hasDerivWithinAt)
-    (by rw [hg0])
-    (fun t _ => (hD t).continuousAt.continuousWithinAt)
-    (fun t _ => (hD t).hasDerivWithinAt)
-    (fun t ht => hPos t ht.1)
-    ⟨hx, le_rfl⟩
-
-private theorem ymc_one_sub_cos_taylor4_bounds (x : ℝ) :
-    0 ≤ (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ∧
-    (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ≤ x ^ 6 / 720 := by
-  have hCosLe1 : ∀ t : ℝ, Real.cos t ≤ 1 := fun t => by
-    have h := Real.sin_sq_add_cos_sq t
-    nlinarith [sq_nonneg (Real.sin t)]
-  have hg1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t - Real.sin t :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => t - Real.sin t) (fun t => 1 - Real.cos t) (by simp)
-      (fun t => (hasDerivAt_id t).sub (Real.hasDerivAt_sin t))
-      (fun t _ => by linarith [hCosLe1 t])
-  have hg2 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t ^ 2 / 2 - (1 - Real.cos t) :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => t ^ 2 / 2 - (1 - Real.cos t)) (fun t => t - Real.sin t) (by simp)
-      (fun t => by
-        have h := ((hasDerivAt_pow 2 t).div_const 2).sub
-          ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg1
-  have hg3 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.sin t - t + t ^ 3 / 6 :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => Real.sin t - t + t ^ 3 / 6) (fun t => t ^ 2 / 2 - (1 - Real.cos t)) (by simp)
-      (fun t => by
-        have h := ((Real.hasDerivAt_sin t).sub (hasDerivAt_id t)).add
-          ((hasDerivAt_pow 3 t).div_const 6)
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub]; ring)
-      hg2
-  have hg4 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24) :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24))
-      (fun t => Real.sin t - t + t ^ 3 / 6) (by simp)
-      (fun t => by
-        have h := ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t)).sub
-          (((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg3
-  have hg5 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t)
-      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24)) (by simp)
-      (fun t => by
-        have h := (((hasDerivAt_id t).sub ((hasDerivAt_pow 3 t).div_const 6)).add
-          ((hasDerivAt_pow 5 t).div_const 120)).sub (Real.hasDerivAt_sin t)
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub]; ring)
-      hg4
-  have hg6 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t) :=
-    ymc_nonneg_of_hasDerivAt_nonneg
-      (fun t => (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t))
-      (fun t => t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t) (by simp)
-      (fun t => by
-        have h := ((((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24)).add
-          ((hasDerivAt_pow 6 t).div_const 720)).sub
-          ((hasDerivAt_const t (1 : ℝ)).sub (Real.hasDerivAt_cos t))
-        refine h.congr_deriv ?_
-        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-      hg5
-  rcases le_total 0 x with hx | hx
-  · exact ⟨hg4 x hx, by linarith [hg6 x hx]⟩
-  · have hnx : 0 ≤ -x := by linarith
-    have h4 := hg4 (-x) hnx
-    have h6 := hg6 (-x) hnx
-    have h2 : (-x) ^ 2 = x ^ 2 := by ring
-    have h4p : (-x) ^ 4 = x ^ 4 := by ring
-    have h6p : (-x) ^ 6 = x ^ 6 := by ring
-    rw [Real.cos_neg, h2, h4p] at h4
-    rw [Real.cos_neg, h2, h4p, h6p] at h6
-    exact ⟨by linarith, by linarith⟩
-
 /-- Headline 5: Exact `D_4` vs `ℤ⁴` tree-level propagator `O(a²)` Symanzik rotational-isotropy theorem:
  1. Unconditional real-analytic `O(p⁶)` remainder envelope for BOTH `D_4` (bridged to
  `Vibe.LorentzYMUnimodularCC.thm_lyc_euclidean_os_wick_isotropic_dispersion`) and `ℤ⁴`:
@@ -795,12 +710,12 @@ theorem thm_ymc_d4_vs_z4_propagator_symanzik_isotropy :
     refine ⟨by rw [hD4Eq]; exact hD4, ?_, ?_⟩
     · rw [hZ4Diff]
       apply mul_nonneg (by norm_num)
-      exact Finset.sum_nonneg fun μ _ => (ymc_one_sub_cos_taylor4_bounds (p μ)).1
+      exact Finset.sum_nonneg fun μ _ => (Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds (p μ)).1
     · rw [hZ4Diff]
       have hSumLe :
           (∑ μ : Fin 4, ((1 - Real.cos (p μ)) - (p μ ^ 2 / 2 - p μ ^ 4 / 24))) ≤
           ∑ μ : Fin 4, p μ ^ 6 / 720 :=
-        Finset.sum_le_sum fun μ _ => (ymc_one_sub_cos_taylor4_bounds (p μ)).2
+        Finset.sum_le_sum fun μ _ => (Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds (p μ)).2
       rw [← Finset.sum_div] at hSumLe
       linarith
   have hIso : ∀ (a : ℝ) (p q : Fin 4 → ℝ),
@@ -906,17 +821,16 @@ theorem thm_ymc_clay_continuum_gap_scope_boundary :
       field_simp [haNe]
     have hVan : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ n : ℕ, n ≥ N → a n < ε ∧ mGapless n / a n < ε := by
       intro ε hε
-      rcases exists_nat_gt (1 / ε) with ⟨N, hN⟩
+      obtain ⟨N, hNPos, hNInv⟩ := Vibe.Base.RealAnalysis.archimedean_inv_lt ε hε
       refine ⟨N, fun n hn => ?_⟩
+      have hNPosR : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hNPos
       have hNLe : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
       have hDenPos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
       have haLt : a n < ε := by
+        have h1 : (1 : ℝ) < ε * (N : ℝ) := (div_lt_iff₀ hNPosR).mp hNInv
         dsimp only [a]
         rw [div_lt_iff₀ hDenPos]
-        have h1 : 1 / ε < (n : ℝ) + 1 := by linarith
-        have h2 : 1 < ((n : ℝ) + 1) * ε := (div_lt_iff₀ hε).mp h1
-        have hComm : ε * ((n : ℝ) + 1) = ((n : ℝ) + 1) * ε := by ring
-        linarith
+        nlinarith
       have hGapEq : mGapless n / a n = a n := by
         dsimp only [mGapless]
         have haNe : a n ≠ 0 := ne_of_gt (haPos n)

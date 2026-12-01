@@ -7,6 +7,8 @@ public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Vibe.Base.RealAnalysis
+public import Vibe.Base.Spectral
 public import Vibe.Geometry
 public import Vibe.D4MassGap
 public import Vibe.SpectralAlgebraicity
@@ -109,52 +111,6 @@ set_option autoImplicit false
 
 namespace Vibe
 namespace SpectralBlockMassGap
-
-/-! ============================================================================================
-    SECTION 0: Self-Contained Logarithm & Exponential Order Helpers
-    ============================================================================================ -/
-
-private theorem sbm_exp_le_exp {x y : ℝ} (hxy : x ≤ y) : Real.exp x ≤ Real.exp y := by
-  rcases lt_or_eq_of_le hxy with hlt | heq
-  · exact le_of_lt (Real.exp_lt_exp.mpr hlt)
-  · rw [heq]
-
-private theorem sbm_log_lt_log_of_pos {x y : ℝ} (hx : 0 < x) (hxy : x < y) :
-    Real.log x < Real.log y := by
-  have hy : 0 < y := by linarith
-  have hExp : Real.exp (Real.log x) < Real.exp (Real.log y) := by
-    rw [Real.exp_log hx, Real.exp_log hy]
-    exact hxy
-  exact Real.exp_lt_exp.mp hExp
-
-private theorem sbm_log_le_log_of_pos {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
-    Real.log x ≤ Real.log y := by
-  rcases lt_or_eq_of_le hxy with hlt | heq
-  · exact le_of_lt (sbm_log_lt_log_of_pos hx hlt)
-  · rw [heq]
-
-private theorem sbm_log_neg_of_pos_lt_one {x : ℝ} (hx : 0 < x) (hx1 : x < 1) :
-    Real.log x < 0 := by
-  have hExp : Real.exp (Real.log x) < Real.exp 0 := by
-    rw [Real.exp_log hx, Real.exp_zero]
-    exact hx1
-  exact Real.exp_lt_exp.mp hExp
-
-private theorem sbm_pow_eq_exp_neg_mass {α R : ℝ} (hαPos : 0 < α) (hRPos : 0 < R) :
-    ∀ n : Nat, α ^ n = Real.exp (-((-Real.log α / R) * ((n : ℝ) * R))) := by
-  have hRNe : R ≠ 0 := ne_of_gt hRPos
-  intro n
-  induction n with
-  | zero =>
-    simp only [pow_zero, Nat.cast_zero, zero_mul, mul_zero, neg_zero, Real.exp_zero]
-  | succ k ih =>
-    have hArg :
-        -((-Real.log α / R) * (((k + 1 : Nat) : ℝ) * R)) =
-        -((-Real.log α / R) * ((k : ℝ) * R)) + Real.log α := by
-      push_cast
-      field_simp [hRNe]
-    rw [pow_succ, ih, hArg, Real.exp_add, Real.exp_log hαPos]
-
 
 /-! ============================================================================================
     SECTION 1: Exact Degree `≤ 4` Integer-Polynomial Root Exclusion (Taylor-Midpoint & Bernstein)
@@ -537,86 +493,15 @@ theorem thm_sbm_nested_schur_and_rayleigh_contraction :
 /-- Zero-diagonal inter-block Dobrushin interaction matrix `C_off(B, B') = C(B, B')` for `B ≠ B'`,
     and `0` on the diagonal `B = B'`. -/
 def blockOffDiag {M : Nat} (C : Fin M → Fin M → ℝ) (B B' : Fin M) : ℝ :=
-  if B = B' then 0 else C B B'
+  Vibe.Base.Spectral.blockOffDiag C B B'
 
 /-- Exact `n`-step matrix power `A^n` on `Fin M` over `ℝ`. -/
-def blockMatPow {M : Nat} (A : Fin M → Fin M → ℝ) : Nat → Fin M → Fin M → ℝ
-  | 0, i, j => if j = i then 1 else 0
-  | n + 1, i, j => ∑ k : Fin M, A i k * blockMatPow A n k j
+def blockMatPow {M : Nat} (A : Fin M → Fin M → ℝ) : Nat → Fin M → Fin M → ℝ :=
+  Vibe.Base.Spectral.blockMatPow A
 
 /-- Finite-horizon geometric partial sum `∑_{k=0}^{N-1} q^k`. -/
-def geomPartialSumReal (q : ℝ) : Nat → ℝ
-  | 0 => 0
-  | n + 1 => geomPartialSumReal q n + q ^ n
-
-private theorem sbm_geomPartialSum_mul (q : ℝ) (N : Nat) :
-    geomPartialSumReal q N * (1 - q) = 1 - q ^ N := by
-  induction N with
-  | zero =>
-    unfold geomPartialSumReal
-    ring
-  | succ k ih =>
-    unfold geomPartialSumReal
-    rw [add_mul, ih]
-    ring
-
-private theorem sbm_geomPartialSum_nonneg {q : ℝ} (hq : 0 ≤ q) (N : Nat) :
-    0 ≤ geomPartialSumReal q N := by
-  induction N with
-  | zero =>
-    unfold geomPartialSumReal
-    exact le_refl 0
-  | succ k ih =>
-    unfold geomPartialSumReal
-    have hPow : 0 ≤ q ^ k := pow_nonneg hq k
-    linarith
-
-private theorem sbm_blockMatPow_weighted {M : Nat} (A : Fin M → Fin M → ℝ)
-    (hNN : ∀ i j, 0 ≤ A i j) (w : Fin M → ℝ) (_hwNN : ∀ i, 0 ≤ w i)
-    (α : ℝ) (hαNN : 0 ≤ α)
-    (hRow : ∀ i : Fin M, (∑ j : Fin M, A i j * w j) ≤ α * w i) :
-    ∀ (n : Nat) (i : Fin M),
-      (∀ j : Fin M, 0 ≤ blockMatPow A n i j) ∧
-      (∑ j : Fin M, blockMatPow A n i j * w j) ≤ α ^ n * w i := by
-  intro n
-  induction n with
-  | zero =>
-    intro i
-    refine ⟨fun j => ?_, ?_⟩
-    · unfold blockMatPow
-      by_cases h : j = i
-      · simp only [h, ↓reduceIte]; norm_num
-      · simp only [h, ↓reduceIte]; norm_num
-    · unfold blockMatPow
-      have hPt : ∀ j : Fin M,
-          (if j = i then (1 : ℝ) else 0) * w j = if j = i then w i else 0 := by
-        intro j
-        by_cases h : j = i
-        · subst h; simp
-        · simp [h]
-      simp only [hPt, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, pow_zero, one_mul]
-      exact le_refl (w i)
-  | succ k ih =>
-    intro i
-    refine ⟨fun j => ?_, ?_⟩
-    · unfold blockMatPow
-      exact Finset.sum_nonneg fun r _ => mul_nonneg (hNN i r) ((ih r).1 j)
-    · unfold blockMatPow
-      calc (∑ j : Fin M, (∑ r : Fin M, A i r * blockMatPow A k r j) * w j)
-          = ∑ j : Fin M, ∑ r : Fin M, A i r * blockMatPow A k r j * w j :=
-            Finset.sum_congr rfl fun j _ => Finset.sum_mul ..
-        _ = ∑ r : Fin M, ∑ j : Fin M, A i r * (blockMatPow A k r j * w j) := by
-            rw [Finset.sum_comm]
-            exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun j _ => by ring
-        _ = ∑ r : Fin M, A i r * (∑ j : Fin M, blockMatPow A k r j * w j) :=
-            Finset.sum_congr rfl fun r _ => (Finset.mul_sum ..).symm
-        _ ≤ ∑ r : Fin M, A i r * (α ^ k * w r) :=
-            Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left ((ih r).2) (hNN i r)
-        _ = α ^ k * (∑ r : Fin M, A i r * w r) := by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun r _ => by ring
-        _ ≤ α ^ k * (α * w i) := mul_le_mul_of_nonneg_left (hRow i) (pow_nonneg hαNN k)
-        _ = α ^ (k + 1) * w i := by ring
+def geomPartialSumReal (q : ℝ) : Nat → ℝ :=
+  Vibe.Base.RealAnalysis.geomPartialSumReal q
 
 /-- **Headline Theorem 3 (General Multi-Link Block Dobrushin Uniqueness & Mass-Gap Lift):**
     For ANY finite block partition `Fin M` (`M : Nat`), internal spectral gaps `λ_B B ≥ λ_min > 0`,
@@ -669,13 +554,6 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
         (∑ B' : Fin M, blockMatPow (blockOffDiag C) n B B' * w B') ≤ α_block ^ n * w B ∧
         (∀ B' : Fin M, blockMatPow (blockOffDiag C) n B B' ≤
           (w B / w B') * Real.exp (-m_block * ((n : ℝ) * R_block))))) := by
-  have hOffNN : ∀ {M : Nat} (C : Fin M → Fin M → ℝ),
-      (∀ B B', 0 ≤ C B B') → ∀ B B', 0 ≤ blockOffDiag C B B' := by
-    intro M C hC B B'
-    unfold blockOffDiag
-    by_cases h : B = B'
-    · simp only [h, ↓reduceIte]; norm_num
-    · simp only [h, ↓reduceIte]; exact hC B B'
   refine ⟨?_, ?_⟩
   · intro M C lamB lam_min α_block R_block hR hLamMin hLam hC hαPos hαLt1 hRow m_block
     have h1mPos : 0 < 1 - α_block := by linarith
@@ -689,28 +567,15 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
       have h2 : (1 / lamB B) * lam_min ≤ (1 / lamB B) * lamB B :=
         mul_le_mul_of_nonneg_left (hLam B) (le_of_lt (div_pos one_pos (hLamBPos B)))
       linarith
-    have hLogNeg : Real.log α_block < 0 := sbm_log_neg_of_pos_lt_one hαPos hαLt1
+    have hLogNeg : Real.log α_block < 0 := Vibe.Base.RealAnalysis.log_neg_of_pos_lt_one hαPos hαLt1
     have hmPos : 0 < m_block := div_pos (by linarith) hR
-    have hPowExp := sbm_pow_eq_exp_neg_mass hαPos hR
-    have hRowW : ∀ B : Fin M, (∑ B' : Fin M, blockOffDiag C B B' * (1 : ℝ)) ≤ α_block * 1 := by
-      intro B
-      simp only [mul_one]
-      exact hRow B
-    have hW := sbm_blockMatPow_weighted (blockOffDiag C) (hOffNN C hC) (fun _ => 1)
-      (fun _ => by norm_num) α_block (le_of_lt hαPos) hRowW
+    have hPowExp := Vibe.Base.RealAnalysis.pow_eq_exp_neg_mass hαPos hR
+    have hU := Vibe.Base.Spectral.blockMatPow_unweighted (blockOffDiag C)
+      (Vibe.Base.Spectral.blockOffDiag_nonneg C hC) α_block (le_of_lt hαPos) hRow
     refine ⟨h1mPos, fun B => ⟨div_pos one_pos (hLamBPos B), hInvLe B⟩, hmPos, ?_, ?_⟩
     · intro n B
-      have hNB := hW n B
-      have hSumLe : (∑ B' : Fin M, blockMatPow (blockOffDiag C) n B B') ≤ α_block ^ n := by
-        simpa only [mul_one] using hNB.2
-      have hEntryLe : ∀ B' : Fin M, blockMatPow (blockOffDiag C) n B B' ≤ α_block ^ n := by
-        intro B'
-        have hSingle : blockMatPow (blockOffDiag C) n B B' ≤
-            ∑ k : Fin M, blockMatPow (blockOffDiag C) n B k :=
-          Finset.single_le_sum (f := fun k => blockMatPow (blockOffDiag C) n B k)
-            (fun k _ => hNB.1 k) (Finset.mem_univ B')
-        linarith
-      refine ⟨hNB.1, hSumLe, hEntryLe, fun B' => ?_⟩
+      have hNB := hU n B
+      refine ⟨hNB.1, hNB.2.1, hNB.2.2, fun B' => ?_⟩
       have hE := hPowExp n
       have hEq : α_block ^ n = Real.exp (-m_block * ((n : ℝ) * R_block)) := by
         dsimp only [m_block]
@@ -718,18 +583,18 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
             -(-Real.log α_block / R_block) * ((n : ℝ) * R_block) := by ring
         rw [← hArg]
         exact hE
-      linarith [hEntryLe B']
+      rw [← hEq]
+      exact hNB.2.2 B'
     · intro N B
-      have hForm : geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) := by
-        have hMul := sbm_geomPartialSum_mul α_block N
-        exact (eq_div_iff h1mNe).mpr hMul
+      have hForm : geomPartialSumReal α_block N = (1 - α_block ^ N) / (1 - α_block) :=
+        (eq_div_iff h1mNe).mpr (Vibe.Base.RealAnalysis.geomPartialSum_mul α_block N)
       have hStrict : geomPartialSumReal α_block N < 1 / (1 - α_block) := by
         rw [hForm, div_lt_iff₀ h1mPos]
         have hPowPos : 0 < α_block ^ N := pow_pos hαPos N
         have hCancel : (1 / (1 - α_block)) * (1 - α_block) = 1 := by field_simp [h1mNe]
         linarith
       have hGeomNN : 0 ≤ geomPartialSumReal α_block N :=
-        sbm_geomPartialSum_nonneg (le_of_lt hαPos) N
+        Vibe.Base.RealAnalysis.geomPartialSum_nonneg (le_of_lt hαPos) N
       have hStep1 : (1 / lamB B) * geomPartialSumReal α_block N ≤
           (1 / lam_min) * geomPartialSumReal α_block N := by
         rw [mul_comm (1 / lamB B) (geomPartialSumReal α_block N),
@@ -742,10 +607,11 @@ theorem thm_sbm_two_plaquette_block_dobrushin_lift :
         ring
       exact ⟨hForm, hStrict, by linarith⟩
   · intro M C w α_block R_block hR hw hC hαPos hαLt1 hRow m_block
-    have hLogNeg : Real.log α_block < 0 := sbm_log_neg_of_pos_lt_one hαPos hαLt1
+    have hLogNeg : Real.log α_block < 0 := Vibe.Base.RealAnalysis.log_neg_of_pos_lt_one hαPos hαLt1
     have hmPos : 0 < m_block := div_pos (by linarith) hR
-    have hPowExp := sbm_pow_eq_exp_neg_mass hαPos hR
-    have hW := sbm_blockMatPow_weighted (blockOffDiag C) (hOffNN C hC) w
+    have hPowExp := Vibe.Base.RealAnalysis.pow_eq_exp_neg_mass hαPos hR
+    have hW := Vibe.Base.Spectral.blockMatPow_weighted (blockOffDiag C)
+      (Vibe.Base.Spectral.blockOffDiag_nonneg C hC) w
       (fun B => le_of_lt (hw B)) α_block (le_of_lt hαPos) hRow
     refine ⟨hmPos, fun n B => ?_⟩
     have hNB := hW n B
@@ -1068,12 +934,14 @@ theorem thm_sbm_nonplaquette_peierls_loop_envelope :
       have hLe6 : K6 * |c6| ≤ K6 * ε6 := mul_le_mul_of_nonneg_left hc6 (le_of_lt hK6)
       have hαPertLt1 : α_pert < 1 := by
         dsimp only [α_pert]; linarith
-      have hLogNeg : Real.log α_pert < 0 := sbm_log_neg_of_pos_lt_one hαPertPos hαPertLt1
+      have hLogNeg : Real.log α_pert < 0 :=
+        Vibe.Base.RealAnalysis.log_neg_of_pos_lt_one hαPertPos hαPertLt1
       have hmPos : 0 < m_pert := div_pos (by linarith) hR
-      have hLogMono : Real.log α0 ≤ Real.log α_pert := sbm_log_le_log_of_pos hα0Pos hαPertGe
+      have hLogMono : Real.log α0 ≤ Real.log α_pert :=
+        Vibe.Base.RealAnalysis.log_le_log_of_pos hα0Pos hαPertGe
       have hmLe : m_pert ≤ -Real.log α0 / R_eff :=
         div_le_div_of_nonneg_right (by linarith) (le_of_lt hR)
-      have hPow := sbm_pow_eq_exp_neg_mass hαPertPos hR
+      have hPow := Vibe.Base.RealAnalysis.pow_eq_exp_neg_mass hαPertPos hR
       refine ⟨hαPertPos, hαPertLt1, hmPos, hmLe, fun n => ?_⟩
       dsimp only [m_pert]
       have hArg : -((-Real.log α_pert / R_eff) * ((n : ℝ) * R_eff)) =
@@ -1175,7 +1043,7 @@ theorem thm_sbm_tier_c_clay_continuum_and_rho_boundary :
       unfold rgLatticeSpacing
       have hArg : -β_star / (2 * b0) ≤ -β / (2 * b0) :=
         div_le_div_of_nonneg_right (by linarith) (le_of_lt h2b0Pos)
-      exact mul_le_mul_of_nonneg_left (sbm_exp_le_exp hArg) (le_of_lt hInvΛPos)
+      exact mul_le_mul_of_nonneg_left (Vibe.Base.RealAnalysis.exp_le_exp hArg) (le_of_lt hInvΛPos)
     · intro ε hε
       let β1 : ℝ := max (β_star + 1) (2 * b0 * (Real.log (1 / (Λ * ε)) + 1))
       have hβ1Gt : β_star < β1 := by

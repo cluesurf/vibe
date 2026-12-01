@@ -2,6 +2,7 @@ module
 
 public import Vibe.Algebra
 public import Vibe.CuspGrowth
+public import Vibe.Base.Fin24
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FinCases
@@ -875,12 +876,11 @@ def smParallelFoliation (f : Fin 4) (p : Fin 3 × Fin 3) : Fin 3 :=
   | ⟨2, _⟩ => smFin3Add p.1 p.2
   | ⟨3, _⟩ => smFin3Sub p.1 p.2
 
-def smSumFinAux {n : Nat} : (k : Nat) → k ≤ n → (Fin n → Nat) → Nat
-  | 0, _, _ => 0
-  | k + 1, hk, f => smSumFinAux k (Nat.le_of_succ_le hk) f + f ⟨k, hk⟩
+def smSumFinAux {n : Nat} (k : Nat) (hk : k ≤ n) (f : Fin n → Nat) : Nat :=
+  Vibe.Base.Fin24.sumFinAux k hk f
 
 def smSumFin {n : Nat} (f : Fin n → Nat) : Nat :=
-  smSumFinAux n (Nat.le_refl n) f
+  Vibe.Base.Fin24.sumFin f
 
 def smASL23FixCount (g : SMASL23) : Nat :=
   smSumFin (fun x : Fin 3 => smSumFin (fun y : Fin 3 =>
@@ -1004,12 +1004,6 @@ private theorem sm_sl23_mul_spec :
     ∀ k1 k2 : Fin 24, smSL23Table (smSL23Mul k1 k2) = smMat2F3Mul (smSL23Table k1) (smSL23Table k2) := by
   decide
 
-private theorem sm_mul_mod3_left (a b : Nat) : ((a % 3) * b) % 3 = (a * b) % 3 := by
-  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
-
-private theorem sm_mul_mod3_right (a b : Nat) : (a * (b % 3)) % 3 = (a * b) % 3 := by
-  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
-
 private theorem sm_sl23_act_mul (k1 k2 : Fin 24) (x y : Fin 3) :
     smMat2F3Act (smSL23Table k1) (smMat2F3Act (smSL23Table k2) (x, y)) =
       smMat2F3Act (smSL23Table (smSL23Mul k1 k2)) (x, y) := by
@@ -1023,16 +1017,16 @@ private theorem sm_sl23_act_mul (k1 k2 : Fin 24) (x y : Fin 3) :
     intro u1 u2 v1 v2 w1 w2 z1 z2
     have hL1 : u1 * ((v1 * z1 % 3 + v2 * z2 % 3) % 3) % 3 = (u1 * (v1 * z1 + v2 * z2)) % 3 := by
       have h1 : (v1 * z1 % 3 + v2 * z2 % 3) % 3 = (v1 * z1 + v2 * z2) % 3 := by omega
-      rw [h1, sm_mul_mod3_right]
+      rw [h1, Vibe.Base.Fin24.mul_mod3_right]
     have hL2 : u2 * ((w1 * z1 % 3 + w2 * z2 % 3) % 3) % 3 = (u2 * (w1 * z1 + w2 * z2)) % 3 := by
       have h1 : (w1 * z1 % 3 + w2 * z2 % 3) % 3 = (w1 * z1 + w2 * z2) % 3 := by omega
-      rw [h1, sm_mul_mod3_right]
+      rw [h1, Vibe.Base.Fin24.mul_mod3_right]
     have hR1 : (u1 * v1 % 3 + u2 * w1 % 3) % 3 * z1 % 3 = ((u1 * v1 + u2 * w1) * z1) % 3 := by
       have h1 : (u1 * v1 % 3 + u2 * w1 % 3) % 3 = (u1 * v1 + u2 * w1) % 3 := by omega
-      rw [h1, sm_mul_mod3_left]
+      rw [h1, Vibe.Base.Fin24.mul_mod3_left]
     have hR2 : (u1 * v2 % 3 + u2 * w2 % 3) % 3 * z2 % 3 = ((u1 * v2 + u2 * w2) * z2) % 3 := by
       have h1 : (u1 * v2 % 3 + u2 * w2 % 3) % 3 = (u1 * v2 + u2 * w2) % 3 := by omega
-      rw [h1, sm_mul_mod3_left]
+      rw [h1, Vibe.Base.Fin24.mul_mod3_left]
     rw [hL1, hL2, hR1, hR2]
     have hEq : u1 * (v1 * z1 + v2 * z2) + u2 * (w1 * z1 + w2 * z2) =
         (u1 * v1 + u2 * w1) * z1 + (u1 * v2 + u2 * w2) * z2 := by
@@ -1053,7 +1047,7 @@ private theorem sm_sl23_act_add (k : Fin 24) (x1 y1 x2 y2 : Fin 3) :
       (u * ((x1 + x2) % 3) % 3 + v * ((y1 + y2) % 3) % 3) % 3 =
       ((u * x1 % 3 + v * y1 % 3) % 3 + (u * x2 % 3 + v * y2 % 3) % 3) % 3 := by
     intro u v x1 y1 x2 y2
-    rw [sm_mul_mod3_right u (x1 + x2), sm_mul_mod3_right v (y1 + y2)]
+    rw [Vibe.Base.Fin24.mul_mod3_right u (x1 + x2), Vibe.Base.Fin24.mul_mod3_right v (y1 + y2)]
     have h3 : u * (x1 + x2) + v * (y1 + y2) = (u * x1 + v * y1) + (u * x2 + v * y2) := by
       simp only [Nat.mul_add]; omega
     omega
@@ -1181,36 +1175,24 @@ private theorem sm_oh_mul_mat3 (g1 g2 : SMOh) (i j : Fin 3) :
     sm_perm3_mul_spec g1.perm g2.perm j
   unfold smMat3IntMul smOhMat3
   rw [hPerm, hSign]
-  cases smPerm3 g2.perm j with | mk kv hkv =>
-  match kv, hkv with
-  | 0, h0v =>
-    have h0 : (⟨0, by decide⟩ : Fin 3) = ⟨0, h0v⟩ := rfl
-    have h1 : (⟨1, by decide⟩ : Fin 3) ≠ ⟨0, h0v⟩ := by intro h; have hv : 1 = 0 := congrArg Fin.val h; omega
-    have h2 : (⟨2, by decide⟩ : Fin 3) ≠ ⟨0, h0v⟩ := by intro h; have hv : 2 = 0 := congrArg Fin.val h; omega
-    rw [ite_eq_left h0, ite_eq_right h1, ite_eq_right h2, Int.mul_zero, Int.mul_zero, Int.add_zero, Int.add_zero]
-    if hi : i = smPerm3 g1.perm ⟨0, h0v⟩ then
-      rw [ite_eq_left hi, ite_eq_left hi]
-    else
-      rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-  | 1, h1v =>
-    have h0 : (⟨0, by decide⟩ : Fin 3) ≠ ⟨1, h1v⟩ := by intro h; have hv : 0 = 1 := congrArg Fin.val h; omega
-    have h1 : (⟨1, by decide⟩ : Fin 3) = ⟨1, h1v⟩ := rfl
-    have h2 : (⟨2, by decide⟩ : Fin 3) ≠ ⟨1, h1v⟩ := by intro h; have hv : 2 = 1 := congrArg Fin.val h; omega
-    rw [ite_eq_right h0, ite_eq_left h1, ite_eq_right h2, Int.mul_zero, Int.mul_zero, Int.zero_add, Int.add_zero]
-    if hi : i = smPerm3 g1.perm ⟨1, h1v⟩ then
-      rw [ite_eq_left hi, ite_eq_left hi]
-    else
-      rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-  | 2, h2v =>
-    have h0 : (⟨0, by decide⟩ : Fin 3) ≠ ⟨2, h2v⟩ := by intro h; have hv : 0 = 2 := congrArg Fin.val h; omega
-    have h1 : (⟨1, by decide⟩ : Fin 3) ≠ ⟨2, h2v⟩ := by intro h; have hv : 1 = 2 := congrArg Fin.val h; omega
-    have h2 : (⟨2, by decide⟩ : Fin 3) = ⟨2, h2v⟩ := rfl
-    rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left h2, Int.mul_zero, Int.mul_zero, Int.add_zero, Int.zero_add]
-    if hi : i = smPerm3 g1.perm ⟨2, h2v⟩ then
-      rw [ite_eq_left hi, ite_eq_left hi]
-    else
-      rw [ite_eq_right hi, ite_eq_right hi, Int.zero_mul]
-  | _ + 3, h => exact absurd h (by omega)
+  have hF0 : (⟨0, by decide⟩ : Fin 3) = 0 := rfl
+  have hF1 : (⟨1, by decide⟩ : Fin 3) = 1 := rfl
+  have hF2 : (⟨2, by decide⟩ : Fin 3) = 2 := rfl
+  have h01 : (0 : Fin 3) ≠ 1 := by decide
+  have h02 : (0 : Fin 3) ≠ 2 := by decide
+  have h10 : (1 : Fin 3) ≠ 0 := by decide
+  have h12 : (1 : Fin 3) ≠ 2 := by decide
+  have h20 : (2 : Fin 3) ≠ 0 := by decide
+  have h21 : (2 : Fin 3) ≠ 1 := by decide
+  simp only [hF0, hF1, hF2]
+  generalize smPerm3 g2.perm j = k
+  rcases Vibe.Base.Fin24.fin3_cases k with rfl | rfl | rfl
+  · rw [ite_eq_left (rfl : (0 : Fin 3) = 0), ite_eq_right h10, ite_eq_right h20]
+    by_cases hi : i = smPerm3 g1.perm 0 <;> simp only [hi, ↓reduceIte] <;> ring
+  · rw [ite_eq_right h01, ite_eq_left (rfl : (1 : Fin 3) = 1), ite_eq_right h21]
+    by_cases hi : i = smPerm3 g1.perm 1 <;> simp only [hi, ↓reduceIte] <;> ring
+  · rw [ite_eq_right h02, ite_eq_right h12, ite_eq_left (rfl : (2 : Fin 3) = 2)]
+    by_cases hi : i = smPerm3 g1.perm 2 <;> simp only [hi, ↓reduceIte] <;> ring
 
 /-- Headline Theorem 4 (`ASL(2, 3)` Exact 2-Transitivity / Irreducible `1 ⊕ 8` & `O_h` `3_frame = A_{1g} ⊕ E_g`):
     1. Exact `24`-element `SL(2, 3)` (`|ASL(2, 3)| = 24 × 9 = 216`), faithful action on `Fin 3 × Fin 3`,
@@ -1262,33 +1244,17 @@ theorem thm_sm_asl23_two_transitivity_and_oh_triality_obstruction :
         smParallelFoliation k (smASL23Act g x) = smParallelFoliation k (smASL23Act g y)) := by
     intro k
     have hSame : ∃ a b : Fin 3 × Fin 3, a ≠ b ∧ smParallelFoliation k a = smParallelFoliation k b := by
-      match k with
-      | ⟨0, h⟩ =>
-        have hk : (⟨0, h⟩ : Fin 4) = ⟨0, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨0, by decide⟩, ⟨1, by decide⟩), by decide, by decide⟩
-      | ⟨1, h⟩ =>
-        have hk : (⟨1, h⟩ : Fin 4) = ⟨1, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨0, by decide⟩), by decide, by decide⟩
-      | ⟨2, h⟩ =>
-        have hk : (⟨2, h⟩ : Fin 4) = ⟨2, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨2, by decide⟩), by decide, by decide⟩
-      | ⟨3, h⟩ =>
-        have hk : (⟨3, h⟩ : Fin 4) = ⟨3, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨1, by decide⟩), by decide, by decide⟩
+      rcases Vibe.Base.Fin24.fin4_cases k with rfl | rfl | rfl | rfl
+      · exact ⟨(0, 0), (0, 1), by decide, by decide⟩
+      · exact ⟨(0, 0), (1, 0), by decide, by decide⟩
+      · exact ⟨(0, 0), (1, 2), by decide, by decide⟩
+      · exact ⟨(0, 0), (1, 1), by decide, by decide⟩
     have hDiff : ∃ c d : Fin 3 × Fin 3, smParallelFoliation k c ≠ smParallelFoliation k d := by
-      match k with
-      | ⟨0, h⟩ =>
-        have hk : (⟨0, h⟩ : Fin 4) = ⟨0, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨0, by decide⟩), by decide⟩
-      | ⟨1, h⟩ =>
-        have hk : (⟨1, h⟩ : Fin 4) = ⟨1, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨0, by decide⟩, ⟨1, by decide⟩), by decide⟩
-      | ⟨2, h⟩ =>
-        have hk : (⟨2, h⟩ : Fin 4) = ⟨2, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨0, by decide⟩), by decide⟩
-      | ⟨3, h⟩ =>
-        have hk : (⟨3, h⟩ : Fin 4) = ⟨3, by decide⟩ := rfl
-        rw [hk]; exact ⟨(⟨0, by decide⟩, ⟨0, by decide⟩), (⟨1, by decide⟩, ⟨0, by decide⟩), by decide⟩
+      rcases Vibe.Base.Fin24.fin4_cases k with rfl | rfl | rfl | rfl
+      · exact ⟨(0, 0), (1, 0), by decide⟩
+      · exact ⟨(0, 0), (0, 1), by decide⟩
+      · exact ⟨(0, 0), (1, 0), by decide⟩
+      · exact ⟨(0, 0), (1, 0), by decide⟩
     exact hNoPart (smParallelFoliation k) hSame hDiff
   exact ⟨⟨by decide, by decide, rfl, sm_asl23_faithful, sm_asl23_mul_act⟩,
     sm_asl23_two_transitive,

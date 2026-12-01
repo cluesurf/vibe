@@ -18,6 +18,9 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.Fin24
+import Vibe.Base.RealAnalysis
+import Vibe.Base.Spectral
 
 /-!
 # Vibe Theory: Bare-`U` Multi-Body Bound States & Zero-Parameter Spin-1 Obstruction
@@ -204,53 +207,6 @@ private theorem buC_sum_zero {n : ℕ} (v : Fin n → BuC) (hv : ∀ k : Fin n, 
     have h0 : ∑ k : Fin n, (v k).im = ∑ _k : Fin n, (0 : ℝ) :=
       Finset.sum_congr rfl fun k _ => by rw [hv k]; rfl
     rw [h0, Finset.sum_const_zero]
-
-private theorem bu_sum_ite_eq {n : ℕ} (j : Fin n) (a b : ℝ) :
-    (∑ i : Fin n, if i = j then a else b) = a + ((n : ℝ) - 1) * b := by
-  have hSplit : ∀ i : Fin n, (if i = j then a else b) = b + (if i = j then a - b else 0) := by
-    intro i
-    by_cases h : i = j
-    · simp only [h, ↓reduceIte]; ring
-    · simp only [h, ↓reduceIte]; ring
-  have hCongr : (∑ i : Fin n, if i = j then a else b) =
-      ∑ i : Fin n, (b + (if i = j then a - b else 0)) :=
-    Finset.sum_congr rfl fun i _ => hSplit i
-  rw [hCongr, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Finset.sum_eq_single j]
-  · simp only [↓reduceIte]; ring
-  · intro i _ hij; simp only [hij, ↓reduceIte]
-  · intro hj; exact absurd (Finset.mem_univ j) hj
-
-private theorem bu_sum_ite_two {n : ℕ} {j k : Fin n} (hjk : j ≠ k) (a b c : ℝ) :
-    (∑ i : Fin n, if i = j then a else if i = k then b else c) =
-      a + b + ((n : ℝ) - 2) * c := by
-  have hSplit : ∀ i : Fin n,
-      (if i = j then a else if i = k then b else c) =
-        c + ((if i = j then a - c else 0) + (if i = k then b - c else 0)) := by
-    intro i
-    by_cases hij : i = j
-    · simp only [hij, hjk, ↓reduceIte]; ring
-    · by_cases hik : i = k
-      · simp only [hik, Ne.symm hjk, ↓reduceIte]; ring
-      · simp only [hij, hik, ↓reduceIte]; ring
-  have hCongr :
-      (∑ i : Fin n, if i = j then a else if i = k then b else c) =
-        ∑ i : Fin n, (c + ((if i = j then a - c else 0) + (if i = k then b - c else 0))) :=
-    Finset.sum_congr rfl fun i _ => hSplit i
-  rw [hCongr, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  have hJ : (∑ i : Fin n, if i = j then a - c else 0) = a - c := by
-    rw [Finset.sum_eq_single j]
-    · simp only [↓reduceIte]
-    · intro i _ hij; simp only [hij, ↓reduceIte]
-    · intro hj; exact absurd (Finset.mem_univ j) hj
-  have hK : (∑ i : Fin n, if i = k then b - c else 0) = b - c := by
-    rw [Finset.sum_eq_single k]
-    · simp only [↓reduceIte]
-    · intro i _ hik; simp only [hik, ↓reduceIte]
-    · intro hk; exact absurd (Finset.mem_univ k) hk
-  rw [hJ, hK]
-  ring
 
 private theorem bu_unitary_preserves_normSq {n : ℕ} (U : Fin n → Fin n → BuC)
     (hU : BuIsUnitary U) (v : Fin n → BuC) :
@@ -503,25 +459,6 @@ noncomputable def buMPairMat (θ : ℝ) (i j : Fin 12) : BuC :=
 noncomputable def buMPairCrossProb (θ : ℝ) : ℝ :=
   11 * buCNormSq (buMPairHop θ)
 
-private theorem bu_sin_pi_div_18_bounds :
-    (17 / 100 : ℝ) < Real.sin (Real.pi / 18) ∧ Real.sin (Real.pi / 18) < (18 / 100 : ℝ) := by
-  have hpiGt : 3.14 < Real.pi := Real.pi_gt_d2
-  have hpiLt : Real.pi < 3.15 := Real.pi_lt_d2
-  have hPos : 0 < Real.pi / 18 := by linarith
-  have hUp : Real.sin (Real.pi / 18) < Real.pi / 18 := Real.sin_lt hPos
-  have hLo : Real.pi / 18 - (Real.pi / 18) ^ 3 / 6 < Real.sin (Real.pi / 18) :=
-    Real.sin_gt_sub_cube hPos
-  have hXlt : Real.pi / 18 < 7 / 40 := by linarith
-  have hSq : (Real.pi / 18) ^ 2 < (7 / 40 : ℝ) ^ 2 := by nlinarith
-  have hCube : (Real.pi / 18) ^ 3 < (7 / 40 : ℝ) ^ 3 := by
-    have h1 : (Real.pi / 18) ^ 2 * (Real.pi / 18) < (7 / 40 : ℝ) ^ 2 * (Real.pi / 18) :=
-      mul_lt_mul_of_pos_right hSq hPos
-    have h2 : (7 / 40 : ℝ) ^ 2 * (Real.pi / 18) < (7 / 40 : ℝ) ^ 2 * (7 / 40) :=
-      mul_lt_mul_of_pos_left hXlt (by norm_num)
-    linarith [show (Real.pi / 18) ^ 3 = (Real.pi / 18) ^ 2 * (Real.pi / 18) by ring,
-      show (7 / 40 : ℝ) ^ 3 = (7 / 40 : ℝ) ^ 2 * (7 / 40) by ring]
-  exact ⟨by linarith, by linarith⟩
-
 /-- Headline 2 (Exact `M_pair(ζ₁₈)` Cross-Line Scattering Defect, Unitarity & Strict 1D Leakage):
     1. For EVERY angle `θ : ℝ`:
        - Exact hop-norm identity `|hop(θ)|² = 4 sin²(θ / 2) / 144`,
@@ -560,18 +497,13 @@ theorem thm_bu_mpair_cross_line_scattering_defect :
       BuIsUnitary (buMPairMat θ) := by
     intro θ
     have hTrig : Real.sin θ ^ 2 + Real.cos θ ^ 2 = 1 := Real.sin_sq_add_cos_sq θ
-    have hHalfTrig : Real.sin (θ / 2) ^ 2 + Real.cos (θ / 2) ^ 2 = 1 :=
-      Real.sin_sq_add_cos_sq (θ / 2)
-    have hCos2 : Real.cos θ = Real.cos (θ / 2) ^ 2 - Real.sin (θ / 2) ^ 2 := by
-      have h := Real.cos_two_mul' (θ / 2)
-      rwa [show 2 * (θ / 2) = θ by ring] at h
     have hHopSq : buCNormSq (buMPairHop θ) = 4 * Real.sin (θ / 2) ^ 2 / 144 := by
       unfold buCNormSq buMPairHop
       dsimp only
       have hExp : ((Real.cos θ - 1) / 12) ^ 2 + (Real.sin θ / 12) ^ 2 =
           (Real.cos θ ^ 2 + Real.sin θ ^ 2 - 2 * Real.cos θ + 1) / 144 := by ring
       rw [hExp]
-      linarith
+      linarith [hTrig, Vibe.Base.RealAnalysis.two_sin_sq_half θ]
     have hSumOne : buCNormSq (buMPairKeep θ) + 11 * buCNormSq (buMPairHop θ) = 1 := by
       unfold buCNormSq buMPairKeep buMPairHop
       dsimp only
@@ -597,7 +529,7 @@ theorem thm_bu_mpair_cross_line_scattering_defect :
             by_cases hij : i = j
             · simp only [hij, ↓reduceIte, buCMul, buCConj, buCNormSq]; ring
             · simp only [hij, ↓reduceIte, buCMul, buCConj, buCNormSq]; ring
-          rw [hCongr, bu_sum_ite_eq j]
+          rw [hCongr, Vibe.Base.Spectral.sum_ite_eq_real j]
           have h11 : ((12 : ℕ) : ℝ) - 1 = 11 := by norm_num
           rw [h11]
           linarith
@@ -626,7 +558,7 @@ theorem thm_bu_mpair_cross_line_scattering_defect :
             · by_cases hik : i = k
               · simp only [hik, Ne.symm hjk, ↓reduceIte]
               · simp only [hij, hik, ↓reduceIte]
-          rw [hCongr, bu_sum_ite_two hjk]
+          rw [hCongr, Vibe.Base.Spectral.sum_ite_two_real hjk]
           unfold buCMul buCConj buMPairKeep buMPairHop
           dsimp only
           have h10 : ((12 : ℕ) : ℝ) - 2 = 10 := by norm_num
@@ -655,7 +587,7 @@ theorem thm_bu_mpair_cross_line_scattering_defect :
             · by_cases hik : i = k
               · simp only [hik, Ne.symm hjk, ↓reduceIte]
               · simp only [hij, hik, ↓reduceIte]
-          rw [hCongr, bu_sum_ite_two hjk]
+          rw [hCongr, Vibe.Base.Spectral.sum_ite_two_real hjk]
           unfold buCMul buCConj buMPairKeep buMPairHop
           dsimp only
           have h10 : ((12 : ℕ) : ℝ) - 2 = 10 := by norm_num
@@ -672,7 +604,7 @@ theorem thm_bu_mpair_cross_line_scattering_defect :
   have hHopPos : 0 < buCNormSq (buMPairHop (Real.pi / 9)) := by
     rw [hHopExact]
     positivity
-  rcases bu_sin_pi_div_18_bounds with ⟨hSlo, hShi⟩
+  rcases Vibe.Base.RealAnalysis.sin_pi_div_18_bounds with ⟨hSlo, hShi⟩
   have hSinSqLo : (17 / 100 : ℝ) ^ 2 < Real.sin (Real.pi / 18) ^ 2 := by nlinarith
   have hSinSqHi : Real.sin (Real.pi / 18) ^ 2 < (18 / 100 : ℝ) ^ 2 := by nlinarith
   have hCrossLo : (8 / 1000 : ℝ) < buMPairCrossProb (Real.pi / 9) := by
@@ -940,17 +872,8 @@ theorem thm_bu_k3_k4_chiral_cluster_norm_bounds :
     unfold buSignedCharge
     exact Equiv.sum_comp σ tones
   · intro n lam c lMin lMax hRange hPos
-    have hLoSum : lMin * buVecNormSq c ≤ ∑ i : Fin n, lam i * buCNormSq (c i) := by
-      unfold buVecNormSq
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ =>
-        mul_le_mul_of_nonneg_right (hRange i).1 (buC_normSq_nonneg (c i))
-    have hHiSum : ∑ i : Fin n, lam i * buCNormSq (c i) ≤ lMax * buVecNormSq c := by
-      unfold buVecNormSq
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ =>
-        mul_le_mul_of_nonneg_right (hRange i).2 (buC_normSq_nonneg (c i))
-    exact ⟨(le_div_iff₀ hPos).mpr hLoSum, (div_le_iff₀ hPos).mpr hHiSum⟩
+    exact Vibe.Base.Spectral.rayleigh_bounds (fun i => buCNormSq (c i)) lam lMin lMax
+      (fun i => buC_normSq_nonneg (c i)) hPos hRange
   · have hTrion := thm_ct_trion_eigenvalue_and_ratio
     rcases thm_ct_trion_gap_separation with
       ⟨_hGap1, ⟨_hDpfEq, hDpfNorm, hDpfRe, _hDpfIm, _hTrIm, hChord273, _⟩,
@@ -1332,21 +1255,6 @@ private theorem bu_prevEdge_eval :
     buPrevEdge 2 = 1 ∧ buPrevEdge 3 = 2 := by
   decide
 
-private theorem bu_fin4_cases (v : Fin 4) : v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 := by
-  rcases v with ⟨k, hk⟩
-  cases k with
-  | zero => exact Or.inl rfl
-  | succ k1 =>
-    cases k1 with
-    | zero => exact Or.inr (Or.inl rfl)
-    | succ k2 =>
-      cases k2 with
-      | zero => exact Or.inr (Or.inr (Or.inl rfl))
-      | succ k3 =>
-        cases k3 with
-        | zero => exact Or.inr (Or.inr (Or.inr rfl))
-        | succ _ => omega
-
 /-- Headline 5 (Minimal Discrete `GF(3)` Dynamical Link-Register Extension: Unitarity, Exact Local
     Gauss Invariance & Nonzero Single-Particle Transverse Plaquette Transport):
     1. Exact compact-plaquette divergence neutrality `∑_{v : Fin 4} (div E)_v = 0 (mod 3)`.
@@ -1387,8 +1295,8 @@ theorem thm_bu_dynamical_link_minimal_extension :
       buGaussWithBg qBg (buNextVert e) (buShiftLink E e (-1)) v =
         buGaussWithBg qBg e E v := by
     intro qBg e E v
-    rcases bu_fin4_cases e with rfl | rfl | rfl | rfl <;>
-      rcases bu_fin4_cases v with rfl | rfl | rfl | rfl <;>
+    rcases Vibe.Base.Fin24.fin4_cases e with rfl | rfl | rfl | rfl <;>
+      rcases Vibe.Base.Fin24.fin4_cases v with rfl | rfl | rfl | rfl <;>
       simp [buGaussWithBg, buVertexDiv, buShiftLink, buPointCharge,
         bu_nextVert_eval.1, bu_nextVert_eval.2.1, bu_nextVert_eval.2.2.1,
         bu_nextVert_eval.2.2.2, bu_prevEdge_eval.1, bu_prevEdge_eval.2.1,
@@ -1404,22 +1312,7 @@ theorem thm_bu_dynamical_link_minimal_extension :
   · intro qBg pos E δ v
     unfold buGaussWithBg buVertexDiv buPlaqShift
     ring
-  · intro α j k
-    have hTrig : Real.sin α ^ 2 + Real.cos α ^ 2 = 1 := Real.sin_sq_add_cos_sq α
-    unfold buMatMul buMatDag buMatId buCSum
-    rcases bu_fin2_cases j with rfl | rfl <;> rcases bu_fin2_cases k with rfl | rfl
-    · apply buC_ext <;>
-        simp [Fin.sum_univ_two, buCovHop2, buCMul, buCConj, buCOne]
-      nlinarith [hTrig]
-    · apply buC_ext <;>
-        simp [Fin.sum_univ_two, buCovHop2, buCMul, buCConj, buCZero]
-      ring
-    · apply buC_ext <;>
-        simp [Fin.sum_univ_two, buCovHop2, buCMul, buCConj, buCZero]
-      ring
-    · apply buC_ext <;>
-        simp [Fin.sum_univ_two, buCovHop2, buCMul, buCConj, buCOne]
-      nlinarith [hTrig]
+  · exact bu_chiralCoin2_unitary
   · dsimp only
     have hG0 : ∀ v : Fin 4,
         buGaussWithBg (buPointCharge 0) 0 (fun _ => 0) v = 0 := by

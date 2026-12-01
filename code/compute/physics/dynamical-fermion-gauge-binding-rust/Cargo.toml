@@ -1,0 +1,10 @@
+[package]
+name = "dynamical-fermion-gauge-binding-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact dynamical fermion-gauge binding, U(1) string breaking, SU(2) meson and diquark baryon spectra, and 2D GF(3) plaquette QCA vs identical-graph 0-link free-fermion and static-link controls"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

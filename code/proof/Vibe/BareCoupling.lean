@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Vibe.Base.D4Roots
 public import Vibe.UVFlavorExperience
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -14,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Vibe.Base.RealAnalysis
 
 /-!
 # Vibe Theory: Frontier 3 — Exact 4D `D_4` Lattice Perturbation Theory & Bare Coupling Audit
@@ -311,19 +313,7 @@ theorem thm_bc_rg_scale_sensitivity_and_unification_closure :
 
 /-- Inner product `r_i · p` for each of the 12 positive roots `r_i ∈ {e_μ ± e_ν : μ < ν}` of `D_4`. -/
 def d4RootDot (i : Fin 12) (p : Fin 4 → ℝ) : ℝ :=
-  match i.val with
-  | 0 => p 0 + p 1
-  | 1 => p 0 - p 1
-  | 2 => p 0 + p 2
-  | 3 => p 0 - p 2
-  | 4 => p 0 + p 3
-  | 5 => p 0 - p 3
-  | 6 => p 1 + p 2
-  | 7 => p 1 - p 2
-  | 8 => p 1 + p 3
-  | 9 => p 1 - p 3
-  | 10 => p 2 + p 3
-  | _ => p 2 - p 3
+  ∑ μ : Fin 4, (Vibe.Base.D4.posRoot i μ : ℝ) * p μ
 
 /-- Continuum-normalized 4D `D_4` lattice Laplacian `L_{D_4}(p) = (2/3) ∑_{r ∈ R_+(D_4)} sin²(r · p / 2)`. -/
 noncomputable def d4Laplacian (p : Fin 4 → ℝ) : ℝ :=
@@ -340,19 +330,28 @@ private lemma sum_fin12 (f : Fin 12 → ℝ) :
   change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (f 7 + (f 8 + (f 9 + (f 10 + (f 11 + 0))))))))))) = _
   ring
 
-private lemma two_sin_sq_half (x : ℝ) : 2 * (Real.sin (x / 2)) ^ 2 = 1 - Real.cos x := by
-  have h := Real.cos_two_mul' (x / 2)
-  rw [show 2 * (x / 2) = x by ring] at h
-  have hsc := Real.sin_sq_add_cos_sq (x / 2)
-  linarith
-
-private lemma sin_sq_half_add_sub (a b : ℝ) :
-    (Real.sin ((a + b) / 2)) ^ 2 + (Real.sin ((a - b) / 2)) ^ 2 = 1 - Real.cos a * Real.cos b := by
-  have h1 := two_sin_sq_half (a + b)
-  have h2 := two_sin_sq_half (a - b)
-  have hc1 := Real.cos_add a b
-  have hc2 := Real.cos_sub a b
-  linarith
+private lemma d4RootDot_pair (i j : Fin 12) (a b : Fin 4) (p : Fin 4 → ℝ)
+    (hi : ∀ μ : Fin 4, Vibe.Base.D4.posRoot i μ = (if μ = a then 1 else 0) + (if μ = b then 1 else 0))
+    (hj : ∀ μ : Fin 4, Vibe.Base.D4.posRoot j μ = (if μ = a then 1 else 0) - (if μ = b then 1 else 0)) :
+    (Real.sin (d4RootDot i p / 2)) ^ 2 + (Real.sin (d4RootDot j p / 2)) ^ 2 =
+      1 - Real.cos (p a) * Real.cos (p b) := by
+  have hInd : ∀ c : Fin 4,
+      (∑ μ : Fin 4, (((if μ = c then (1 : ℤ) else 0) : ℤ) : ℝ) * p μ) = p c := by
+    intro c
+    rw [Finset.sum_eq_single c]
+    · simp
+    · intro μ _ hμ; simp [hμ]
+    · intro hc; exact absurd (Finset.mem_univ c) hc
+  have hPlus : d4RootDot i p = p a + p b := by
+    unfold d4RootDot
+    simp_rw [hi, Int.cast_add, add_mul, Finset.sum_add_distrib]
+    rw [hInd a, hInd b]
+  have hMinus : d4RootDot j p = p a - p b := by
+    unfold d4RootDot
+    simp_rw [hj, Int.cast_sub, sub_mul, Finset.sum_sub_distrib]
+    rw [hInd a, hInd b]
+  rw [hPlus, hMinus]
+  exact Vibe.Base.RealAnalysis.sin_sq_half_add_sub (p a) (p b)
 
 private lemma d4Laplacian_eq_cos_pairs (p : Fin 4 → ℝ) :
     d4Laplacian p =
@@ -365,37 +364,18 @@ private lemma d4Laplacian_eq_cos_pairs (p : Fin 4 → ℝ) :
          (1 - Real.cos (p 2) * Real.cos (p 3))) := by
   unfold d4Laplacian
   rw [sum_fin12]
-  change (2 / 3 : ℝ) *
-    ((Real.sin ((p 0 + p 1) / 2)) ^ 2 + (Real.sin ((p 0 - p 1) / 2)) ^ 2 +
-     (Real.sin ((p 0 + p 2) / 2)) ^ 2 + (Real.sin ((p 0 - p 2) / 2)) ^ 2 +
-     (Real.sin ((p 0 + p 3) / 2)) ^ 2 + (Real.sin ((p 0 - p 3) / 2)) ^ 2 +
-     (Real.sin ((p 1 + p 2) / 2)) ^ 2 + (Real.sin ((p 1 - p 2) / 2)) ^ 2 +
-     (Real.sin ((p 1 + p 3) / 2)) ^ 2 + (Real.sin ((p 1 - p 3) / 2)) ^ 2 +
-     (Real.sin ((p 2 + p 3) / 2)) ^ 2 + (Real.sin ((p 2 - p 3) / 2)) ^ 2) = _
-  have h01 := sin_sq_half_add_sub (p 0) (p 1)
-  have h02 := sin_sq_half_add_sub (p 0) (p 2)
-  have h03 := sin_sq_half_add_sub (p 0) (p 3)
-  have h12 := sin_sq_half_add_sub (p 1) (p 2)
-  have h13 := sin_sq_half_add_sub (p 1) (p 3)
-  have h23 := sin_sq_half_add_sub (p 2) (p 3)
-  linarith
+  linarith [
+    d4RootDot_pair 0 1 0 1 p (by decide) (by decide),
+    d4RootDot_pair 2 3 0 2 p (by decide) (by decide),
+    d4RootDot_pair 4 5 0 3 p (by decide) (by decide),
+    d4RootDot_pair 6 7 1 2 p (by decide) (by decide),
+    d4RootDot_pair 8 9 1 3 p (by decide) (by decide),
+    d4RootDot_pair 10 11 2 3 p (by decide) (by decide)]
 
 private lemma one_sub_cos_ge_jordan (x : ℝ) (hl : -(Real.pi / 2) ≤ x) (hu : x ≤ Real.pi / 2) :
-    (2 / Real.pi ^ 2) * x ^ 2 ≤ 1 - Real.cos x := by
-  have hAbsHalf : |x / 2| ≤ Real.pi / 2 := by
-    rw [abs_le]
-    constructor <;> linarith [Real.pi_pos]
-  have hJ := Real.mul_abs_le_abs_sin hAbsHalf
-  have hLhsNonneg : 0 ≤ 2 / Real.pi * |x / 2| :=
-    mul_nonneg (div_nonneg (by norm_num) (le_of_lt Real.pi_pos)) (abs_nonneg _)
-  have hSq : (2 / Real.pi * |x / 2|) ^ 2 ≤ |Real.sin (x / 2)| ^ 2 := by
-    nlinarith
-  rw [mul_pow, sq_abs, sq_abs] at hSq
-  have hHalf := two_sin_sq_half x
-  have hAlg : (2 / Real.pi ^ 2) * x ^ 2 = 2 * ((2 / Real.pi) ^ 2 * (x / 2) ^ 2) := by
-    rw [div_pow, div_pow]
-    ring
-  linarith
+    (2 / Real.pi ^ 2) * x ^ 2 ≤ 1 - Real.cos x :=
+  Vibe.Base.RealAnalysis.one_sub_cos_ge_jordan x
+    (abs_le.mpr ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
 
 /-- Headline 4 (`F-2` — Exact 4D `D_4` Brillouin-Zone Positivity, Zero Locus & Coercive
  Propagator Integrability Envelope):

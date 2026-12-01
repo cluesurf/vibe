@@ -1,6 +1,7 @@
 module
 
 public import Vibe.Algebra
+import Vibe.Base.Spin10
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
@@ -47,6 +48,12 @@ def spin10Gen16 : List Spin10State :=
     ⟨ 6, 0, 0, 0, 0⟩,
     ⟨ 0, 0, 0, 0, 0⟩
   ]
+
+private theorem spin10Gen16_eq_base :
+    spin10Gen16 = (List.finRange 16).map (fun i =>
+      let w := Vibe.Base.Spin10.weyl16 i
+      ⟨w.sixY, w.twoT3, w.colorSign, w.isDoublet.toNat, w.colorWeight⟩) := by
+  decide
 
 /-- Exact electric charge numerator `sixQ = 6 Q = 3 (2 T_3) + 6 Y`. -/
 def Spin10State.sixQ (s : Spin10State) : Int := 3 * s.twoT3 + s.sixY

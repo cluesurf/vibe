@@ -6,6 +6,8 @@ public import Vibe.Geometry
 public import Vibe.Uniqueness4D
 public import Vibe.CoxeterTransport
 public import Vibe.FockBeat
+import Vibe.Base.BinaryTetrahedral
+import Vibe.Base.Fin24
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -40,29 +42,6 @@ set_option autoImplicit false
 @[expose] public section
 
 namespace Vibe
-
-private def puNodupBool {α : Type} [DecidableEq α] : List α → Bool
-  | [] => true
-  | x :: xs => !(xs.any (fun y => decide (y = x))) && puNodupBool xs
-
-private theorem pu_nodup_of_nodupBool {α : Type} [DecidableEq α] :
-    ∀ l : List α, puNodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [puNodupBool, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false] at h
-    refine List.nodup_cons.mpr ⟨fun hx => ?_, pu_nodup_of_nodupBool xs h.2⟩
-    have hne := h.1 x hx
-    simp at hne
-
-private theorem pu_forall_mem_of_all {α : Type} {p : α → Prop} [DecidablePred p]
-    (l : List α) (h : l.all (fun x => decide (p x)) = true) : ∀ x ∈ l, p x :=
-  fun x hx => of_decide_eq_true (List.all_eq_true.mp h x hx)
-
-private theorem pu_forall2_mem_of_all {α : Type} {p : α → α → Prop} [∀ x y, Decidable (p x y)]
-    (l : List α) (h : l.all (fun x => l.all (fun y => decide (p x y))) = true) :
-    ∀ x ∈ l, ∀ y ∈ l, p x y :=
-  fun x hx y hy => of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp h x hx) y hy)
-
 
 /-! ## Section 1: Unconditional `D_n` Self-Duality & Facet-Uniformity Uniqueness (`n = 4`) -/
 
@@ -171,7 +150,7 @@ theorem thm_pu_gram_det_343p :
       | true =>
         have hm := (thm_coxeter_complete_finite_covolume_4d ⟨3, 4, 3, p⟩).mp h
         have hBd : ∀ x ∈ allFiniteCovolumeHyp4DList, x.p = 3 → x.q = 4 → x.r = 3 → x.s = 4 :=
-          pu_forall_mem_of_all allFiniteCovolumeHyp4DList (by decide)
+          Vibe.Base.Fin24.forall_mem_of_all allFiniteCovolumeHyp4DList (by decide)
         have hs : p = 4 := hBd ⟨3, 4, 3, p⟩ hm rfl rfl rfl
         omega
     · cases h : isEuclidean4D ⟨3, 4, 3, p⟩ with
@@ -179,7 +158,7 @@ theorem thm_pu_gram_det_343p :
       | true =>
         have hm := (thm_coxeter_classify_euclidean_4d ⟨3, 4, 3, p⟩).mp h
         have hBd : ∀ x ∈ euclidean4DList, x.s ≤ 4 :=
-          pu_forall_mem_of_all euclidean4DList (by decide)
+          Vibe.Base.Fin24.forall_mem_of_all euclidean4DList (by decide)
         have hb : p ≤ 4 := hBd ⟨3, 4, 3, p⟩ hm
         omega
 
@@ -195,17 +174,17 @@ theorem thm_pu_parity_and_finite_covolume_uniquely_force_3434 (p : Nat) :
     rcases hGeom with hHyp | hEuc | hSph
     · have hm := (thm_coxeter_complete_finite_covolume_4d ⟨3, 4, 3, p⟩).mp hHyp
       have hCheck : ∀ x ∈ allFiniteCovolumeHyp4DList, x.p = 3 → x.q = 4 → x.r = 3 → x.s = 4 :=
-        pu_forall_mem_of_all allFiniteCovolumeHyp4DList (by decide)
+        Vibe.Base.Fin24.forall_mem_of_all allFiniteCovolumeHyp4DList (by decide)
       exact hCheck ⟨3, 4, 3, p⟩ hm rfl rfl rfl
     · have hm := (thm_coxeter_classify_euclidean_4d ⟨3, 4, 3, p⟩).mp hEuc
       have hCheck : ∀ x ∈ euclidean4DList, x.p = 3 → x.q = 4 → x.r = 3 → x.s = 3 :=
-        pu_forall_mem_of_all euclidean4DList (by decide)
+        Vibe.Base.Fin24.forall_mem_of_all euclidean4DList (by decide)
       have hp3 : p = 3 := hCheck ⟨3, 4, 3, p⟩ hm rfl rfl rfl
       rw [hp3] at hChar
       exact absurd hChar (by decide)
     · have hm := (thm_coxeter_classify_spherical5 ⟨3, 4, 3, p⟩).mp hSph
       have hCheck : ∀ x ∈ spherical5List, ¬ (x.p = 3 ∧ x.q = 4 ∧ x.r = 3) :=
-        pu_forall_mem_of_all spherical5List (by decide)
+        Vibe.Base.Fin24.forall_mem_of_all spherical5List (by decide)
       exact absurd ⟨rfl, rfl, rfl⟩ (hCheck ⟨3, 4, 3, p⟩ hm)
   · intro hp4
     subst hp4; exact ⟨Or.inl (by decide), by decide⟩
@@ -1189,73 +1168,57 @@ def halfUnits2T : List Quat2 :=
 /-- Full 24-element binary tetrahedral Hurwitz unit group `2T = Q_8 ∪ (2T \ Q_8)`. -/
 def hurwitz2T : List Quat2 := q8Units ++ halfUnits2T
 
-private theorem pu_rawMul_assoc (x y z : Quat2) :
-    Quat2.rawMul (Quat2.rawMul x y) z = Quat2.rawMul x (Quat2.rawMul y z) := by
-  cases x; cases y; cases z
-  simp only [Quat2.rawMul, Quat2.mk.injEq]
-  exact ⟨by ring, by ring, by ring, by ring⟩
+private def puToBaseQ2 (q : Quat2) : Vibe.Base.BinaryTetrahedral.Quat2 :=
+  ⟨q.a, q.b, q.c, q.d⟩
+
+private theorem puToBaseQ2_inj {x y : Quat2} (h : puToBaseQ2 x = puToBaseQ2 y) : x = y := by
+  cases x; cases y; cases h; rfl
+
+private theorem puToBaseQ2_mem {q : Quat2} (hq : q ∈ hurwitz2T) :
+    puToBaseQ2 q ∈ Vibe.Base.BinaryTetrahedral.hurwitz2TList := by
+  have hMap : hurwitz2T.map puToBaseQ2 = Vibe.Base.BinaryTetrahedral.hurwitz2TList := rfl
+  rw [← hMap]
+  exact List.mem_map_of_mem hq
 
 -- [helper]
 theorem pu_hurwitz2T_one_mem : Quat2.one ∈ hurwitz2T := List.Mem.head _
 
 -- [helper]
 theorem pu_hurwitz2T_mul_mem : ∀ x ∈ hurwitz2T, ∀ y ∈ hurwitz2T, Quat2.mul x y ∈ hurwitz2T :=
-  pu_forall2_mem_of_all hurwitz2T (by decide)
+  Vibe.Base.Fin24.forall2_mem_of_all hurwitz2T (by decide)
 
 -- [helper]
 theorem pu_hurwitz2T_mul_even : ∀ x ∈ hurwitz2T, ∀ y ∈ hurwitz2T, Quat2.isEven (Quat2.rawMul x y) = true :=
-  pu_forall2_mem_of_all hurwitz2T (by decide)
+  fun x hx y hy =>
+    Vibe.Base.BinaryTetrahedral.hurwitz2T_mul_even
+      (puToBaseQ2 x) (puToBaseQ2_mem hx) (puToBaseQ2 y) (puToBaseQ2_mem hy)
 
 -- [helper]
 theorem pu_hurwitz2T_conj_mem : ∀ q ∈ hurwitz2T, Quat2.conj q ∈ hurwitz2T :=
-  pu_forall_mem_of_all hurwitz2T (by decide)
+  Vibe.Base.Fin24.forall_mem_of_all hurwitz2T (by decide)
 
 -- [helper]
 theorem pu_hurwitz2T_one_mul : ∀ q ∈ hurwitz2T, Quat2.mul Quat2.one q = q :=
-  pu_forall_mem_of_all hurwitz2T (by decide)
+  fun _ hq => puToBaseQ2_inj (Vibe.Base.BinaryTetrahedral.hurwitz2T_one_mul _ (puToBaseQ2_mem hq))
 
 -- [helper]
 theorem pu_hurwitz2T_mul_one : ∀ q ∈ hurwitz2T, Quat2.mul q Quat2.one = q :=
-  pu_forall_mem_of_all hurwitz2T (by decide)
+  fun _ hq => puToBaseQ2_inj (Vibe.Base.BinaryTetrahedral.hurwitz2T_mul_one _ (puToBaseQ2_mem hq))
 
 -- [helper]
 theorem pu_hurwitz2T_inv_mul : ∀ q ∈ hurwitz2T, Quat2.mul (Quat2.conj q) q = Quat2.one :=
-  pu_forall_mem_of_all hurwitz2T (by decide)
+  fun _ hq => puToBaseQ2_inj (Vibe.Base.BinaryTetrahedral.hurwitz2T_inv_left _ (puToBaseQ2_mem hq))
 
 -- [helper]
 theorem pu_hurwitz2T_mul_inv : ∀ q ∈ hurwitz2T, Quat2.mul q (Quat2.conj q) = Quat2.one :=
-  pu_forall_mem_of_all hurwitz2T (by decide)
+  fun _ hq => puToBaseQ2_inj (Vibe.Base.BinaryTetrahedral.hurwitz2T_inv_right _ (puToBaseQ2_mem hq))
 
 -- [helper]
 theorem pu_hurwitz2T_mul_assoc (x y z : Quat2) (hx : x ∈ hurwitz2T) (hy : y ∈ hurwitz2T) (hz : z ∈ hurwitz2T) :
-    Quat2.mul (Quat2.mul x y) z = Quat2.mul x (Quat2.mul y z) := by
-  have hEven : ∀ r : Quat2, Quat2.isEven r = true →
-      r = ⟨2 * (r.a / 2), 2 * (r.b / 2), 2 * (r.c / 2), 2 * (r.d / 2)⟩ := fun r hr => by
-    cases r with | mk ra rb rc rd =>
-    unfold Quat2.isEven at hr
-    have ⟨h1, h2, h3, h4⟩ := of_decide_eq_true hr
-    dsimp only at h1 h2 h3 h4 ⊢
-    simp only [Quat2.mk.injEq]
-    exact ⟨by omega, by omega, by omega, by omega⟩
-  have hD1 : Quat2.rawMul x y = ⟨2 * (Quat2.mul x y).a, 2 * (Quat2.mul x y).b, 2 * (Quat2.mul x y).c, 2 * (Quat2.mul x y).d⟩ :=
-    hEven (Quat2.rawMul x y) (pu_hurwitz2T_mul_even x hx y hy)
-  have hD2 : Quat2.rawMul y z = ⟨2 * (Quat2.mul y z).a, 2 * (Quat2.mul y z).b, 2 * (Quat2.mul y z).c, 2 * (Quat2.mul y z).d⟩ :=
-    hEven (Quat2.rawMul y z) (pu_hurwitz2T_mul_even y hy z hz)
-  have hL : ∀ p q : Quat2, Quat2.rawMul ⟨2 * p.a, 2 * p.b, 2 * p.c, 2 * p.d⟩ q =
-      ⟨2 * (Quat2.rawMul p q).a, 2 * (Quat2.rawMul p q).b, 2 * (Quat2.rawMul p q).c, 2 * (Quat2.rawMul p q).d⟩ := fun p q => by
-    cases p; cases q; simp only [Quat2.rawMul, Quat2.mk.injEq]; exact ⟨by ring, by ring, by ring, by ring⟩
-  have hR : ∀ p q : Quat2, Quat2.rawMul p ⟨2 * q.a, 2 * q.b, 2 * q.c, 2 * q.d⟩ =
-      ⟨2 * (Quat2.rawMul p q).a, 2 * (Quat2.rawMul p q).b, 2 * (Quat2.rawMul p q).c, 2 * (Quat2.rawMul p q).d⟩ := fun p q => by
-    cases p; cases q; simp only [Quat2.rawMul, Quat2.mk.injEq]; exact ⟨by ring, by ring, by ring, by ring⟩
-  have hEq := pu_rawMul_assoc x y z
-  rw [hD1, hD2, hL, hR] at hEq
-  simp only [Quat2.mk.injEq] at hEq
-  rcases hEq with ⟨ha, hb, hc, hd⟩
-  have hMk : ∀ p q : Quat2, p.a = q.a → p.b = q.b → p.c = q.c → p.d = q.d → p = q := fun p q h1 h2 h3 h4 => by
-    cases p; cases q; simp only [Quat2.mk.injEq]; exact ⟨h1, h2, h3, h4⟩
-  have hRaw : Quat2.rawMul (Quat2.mul x y) z = Quat2.rawMul x (Quat2.mul y z) :=
-    hMk _ _ (by omega) (by omega) (by omega) (by omega)
-  exact congrArg (fun r : Quat2 => ({ a := r.a / 2, b := r.b / 2, c := r.c / 2, d := r.d / 2 } : Quat2)) hRaw
+    Quat2.mul (Quat2.mul x y) z = Quat2.mul x (Quat2.mul y z) :=
+  puToBaseQ2_inj (Vibe.Base.BinaryTetrahedral.hurwitz2T_mul_assoc
+    (puToBaseQ2 x) (puToBaseQ2 y) (puToBaseQ2 z)
+    (puToBaseQ2_mem hx) (puToBaseQ2_mem hy) (puToBaseQ2_mem hz))
 
 /-- Headline Theorem 10 (Exact Hurwitz `2T` Group Order 24, Closure, Inverses, & Associativity):
     `2T = Q_8 ∪ (2T \ Q_8)` has 24 distinct unit-norm (`|2q|^2 = 4`) elements strictly closed under exact
@@ -1266,7 +1229,7 @@ theorem thm_pu_hurwitz_2t_closure_and_order_24 :
     (∀ x ∈ hurwitz2T, ∀ y ∈ hurwitz2T, Quat2.isEven (Quat2.rawMul x y) = true ∧ Quat2.mul x y ∈ hurwitz2T) ∧
     (∀ q ∈ hurwitz2T, Quat2.conj q ∈ hurwitz2T ∧ Quat2.mul q (Quat2.conj q) = Quat2.one ∧ Quat2.mul (Quat2.conj q) q = Quat2.one) ∧
     (∀ x ∈ hurwitz2T, ∀ y ∈ hurwitz2T, ∀ z ∈ hurwitz2T, Quat2.mul (Quat2.mul x y) z = Quat2.mul x (Quat2.mul y z)) :=
-  ⟨by decide, by decide, by decide, pu_nodup_of_nodupBool hurwitz2T (by decide), by decide,
+  ⟨by decide, by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool hurwitz2T (by decide), by decide,
    fun x hx y hy => ⟨pu_hurwitz2T_mul_even x hx y hy, pu_hurwitz2T_mul_mem x hx y hy⟩,
    fun q hq => ⟨pu_hurwitz2T_conj_mem q hq, pu_hurwitz2T_mul_inv q hq, pu_hurwitz2T_inv_mul q hq⟩,
    fun x hx y hy z hz => pu_hurwitz2T_mul_assoc x y z hx hy hz⟩
@@ -1282,7 +1245,7 @@ theorem thm_pu_q8_and_h_generate_2t :
     let c2 := q8Units.map (fun u => Quat2.mul u h2)
     (q8Units ++ c1 ++ c2).length = 24 ∧ (q8Units ++ c1 ++ c2).Nodup ∧
     hurwitz2T.all (fun q => (q8Units ++ c1 ++ c2).contains q) = true :=
-  ⟨by decide, by decide, by decide, pu_nodup_of_nodupBool _ (by decide), by decide⟩
+  ⟨by decide, by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool _ (by decide), by decide⟩
 
 /-- Doubled pairing `2 (r · (u / 2))` between a `D_4` root `r` and a Hurwitz unit `u ∈ 2T`. -/
 def dot4Quat (r : Vec4) (u : Quat2) : Int := r.1 * u.a + r.2.1 * u.b + r.2.2.1 * u.c + r.2.2.2 * u.d
@@ -1307,7 +1270,7 @@ theorem thm_pu_2t_polar_facet_normal_duality :
     hurwitz2T.all (fun u => d4Roots.contains (dualMap2T u)) = true ∧
     d4Roots.all (fun r => (hurwitz2T.map dualMap2T).contains r) = true ∧
     hurwitz2T.all (fun u => hurwitz2T.all (fun v => 2 * dot4 (dualMap2T u) (dualMap2T v) == Quat2.dot u v)) = true :=
-  ⟨by decide, pu_nodup_of_nodupBool (hurwitz2T.map dualMap2T) (by decide), by decide, by decide, by decide⟩
+  ⟨by decide, Vibe.Base.Fin24.nodup_of_nodupBool (hurwitz2T.map dualMap2T) (by decide), by decide, by decide, by decide⟩
 
 /-- All 81 ternary 4-vectors `{-1, 0, +1}^4`, even-parity subset (41), and shortest nonzero subset (24). -/
 def t4All : List Vec4 :=
@@ -1326,7 +1289,7 @@ theorem thm_pu_even_parity_t4_shortest_is_d4 :
     (t4Even.filter (fun v => dot4 v v == 4)).length = 16 ∧
     t4EvenNorm2.all (fun v => d4Roots.contains v) = true ∧
     d4Roots.all (fun r => t4EvenNorm2.contains r) = true :=
-  ⟨by decide, by decide, by decide, by decide, pu_nodup_of_nodupBool t4EvenNorm2 (by decide),
+  ⟨by decide, by decide, by decide, by decide, Vibe.Base.Fin24.nodup_of_nodupBool t4EvenNorm2 (by decide),
    by decide, by decide, by decide⟩
 
 /-- Minimal zero-dependency group structure `(G, one, mul, inv)`. -/
@@ -1407,7 +1370,7 @@ theorem thm_pu_torsor_chart_independence {G X : Type} (grp : GroupOps G) (T : To
   refine ⟨hSelf, hCoc, hInv, fun e₁ e₂ x => (hCoc e₂ e₁ x).symm, hRel, ?_⟩
   intro e₁ e₂ x y
   have hDot : ∀ u ∈ hurwitz2T, ∀ v ∈ hurwitz2T, 2 * (Quat2.mul (Quat2.conj u) v).a = Quat2.dot u v :=
-    pu_forall2_mem_of_all hurwitz2T (by decide)
+    Vibe.Base.Fin24.forall2_mem_of_all hurwitz2T (by decide)
   have hR2T : ∀ e a b : Unit2T, groupOps2T.mul (groupOps2T.inv (torsor2T.chart e a)) (torsor2T.chart e b) = torsor2T.ratio a b := fun e a b => by
     have hCoc2 : ∀ p q r : Unit2T, groupOps2T.mul (torsor2T.ratio p q) (torsor2T.ratio q r) = torsor2T.ratio p r := fun p q r =>
       torsor2T.ratio_unique _ p r (by rw [torsor2T.act_mul, torsor2T.act_ratio, torsor2T.act_ratio])

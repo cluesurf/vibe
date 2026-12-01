@@ -13,6 +13,7 @@ public import Vibe.LorentzYMUnimodularCC
 public import Vibe.PlebanskiDarkFlux
 public import Vibe.StandardModelMathlib
 
+import Vibe.Base.RealAnalysis
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -111,24 +112,6 @@ namespace InflationDarkMatterCosmo
 
 open Vibe.LorentzYMUnimodularCC
 open Vibe.CosmoDarkSector
-/-! ## Elementary Constructive Helpers -/
-
-private theorem idc_sqrt_pos {x : ℝ} (hx : 0 < x) : 0 < Real.sqrt x := by
-  by_contra h
-  have hLe : Real.sqrt x ≤ 0 := not_lt.mp h
-  have h0 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
-  have hSq : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt (le_of_lt hx)
-  nlinarith
-
-private theorem idc_sqrt_lt_sqrt {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
-    Real.sqrt a < Real.sqrt b := by
-  by_contra h
-  have hLe : Real.sqrt b ≤ Real.sqrt a := not_lt.mp h
-  have h0b : 0 ≤ Real.sqrt b := Real.sqrt_nonneg b
-  have hSqa : (Real.sqrt a) ^ 2 = a := Real.sq_sqrt ha
-  have hSqb : (Real.sqrt b) ^ 2 = b := Real.sq_sqrt (le_of_lt (lt_of_le_of_lt ha hab))
-  nlinarith
-
 
 /-! ## Section 1: Phenomenological Exponential-Plateau / Starobinsky Slow-Roll Inflation -/
 
@@ -450,10 +433,10 @@ theorem thm_idc_steinberg_cmb_fisher_amplitude_ceiling :
     have hN2 : 0 < N2 := lt_trans hN1 hN12
     have hP1 : 0 < F0 * N1 := mul_pos hF0 hN1
     have hP2 : 0 < F0 * N2 := mul_pos hF0 hN2
-    have hS1 : 0 < Real.sqrt (F0 * N1) := idc_sqrt_pos hP1
-    have hS2 : 0 < Real.sqrt (F0 * N2) := idc_sqrt_pos hP2
+    have hS1 : 0 < Real.sqrt (F0 * N1) := Vibe.Base.RealAnalysis.sqrt_pos_of_pos hP1
+    have hS2 : 0 < Real.sqrt (F0 * N2) := Vibe.Base.RealAnalysis.sqrt_pos_of_pos hP2
     have hSlt : Real.sqrt (F0 * N1) < Real.sqrt (F0 * N2) :=
-      idc_sqrt_lt_sqrt (le_of_lt hP1) (mul_lt_mul_of_pos_left hN12 hF0)
+      Real.sqrt_lt_sqrt (le_of_lt hP1) (mul_lt_mul_of_pos_left hN12 hF0)
     have hPos2 : 0 < idcFisherSigma F0 N2 := by
       unfold idcFisherSigma
       exact div_pos one_pos hS2
@@ -748,12 +731,8 @@ theorem thm_idc_thermal_relic_lhc_lz_xlzd_window :
       nlinarith
     have hOneSubNonneg : 0 ≤ 1 - 4 * m_DM ^ 2 / M ^ 2 := by linarith
     have hOneSubLe1 : 1 - 4 * m_DM ^ 2 / M ^ 2 ≤ 1 := by linarith
-    have hSqrtLe1 : Real.sqrt (1 - 4 * m_DM ^ 2 / M ^ 2) ≤ 1 := by
-      by_contra h
-      have hGt : 1 < Real.sqrt (1 - 4 * m_DM ^ 2 / M ^ 2) := not_le.mp h
-      have hSq : (Real.sqrt (1 - 4 * m_DM ^ 2 / M ^ 2)) ^ 2 = 1 - 4 * m_DM ^ 2 / M ^ 2 :=
-        Real.sq_sqrt hOneSubNonneg
-      nlinarith
+    have hSqrtLe1 : Real.sqrt (1 - 4 * m_DM ^ 2 / M ^ 2) ≤ 1 :=
+      (Real.sqrt_le_left (by norm_num)).mpr (by linarith)
     have hFacNonneg : 0 ≤ n_fl * g_chi ^ 2 := mul_nonneg hn0 (sq_nonneg g_chi)
     have hMassTermNonneg : 0 ≤ n_fl * g_chi ^ 2 * (1 - 4 * m_DM ^ 2 / M ^ 2) :=
       mul_nonneg hFacNonneg hOneSubNonneg

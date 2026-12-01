@@ -3,10 +3,10 @@ module
 public import Vibe.Geometry
 public import Vibe.CoxeterTransport
 public import Vibe.Chirality
+import Vibe.Base.Fin24
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: Trackless Emergent Universality on 4D `{3,4,3,4}` (Open Problem 3)
@@ -82,129 +82,11 @@ namespace Trackless
 abbrev det4 := det4Vecs
 abbrev facetRefl := faceReflection
 
-private theorem te_det4_wf4 (g : WF4Elem) (a b c d : Fin 24) :
-    det4 (d4RootOf (wf4Perm g a)) (d4RootOf (wf4Perm g b))
-         (d4RootOf (wf4Perm g c)) (d4RootOf (wf4Perm g d)) =
-      wf4Det g * det4 (d4RootOf a) (d4RootOf b) (d4RootOf c) (d4RootOf d) :=
-  thm_wf4_det4_transformation g a b c d
-
-private theorem te_vec4_cancel_scale2 (u v : Vec4) (h : scaleVec4 2 u = scaleVec4 2 v) : u = v := by
-  rcases u with ⟨u0, u1, u2, u3⟩; rcases v with ⟨v0, v1, v2, v3⟩
-  simp only [scaleVec4, Prod.mk.injEq] at h
-  rcases h with ⟨h0, h1, h2, h3⟩
-  have e0 : u0 = v0 := by omega
-  have e1 : u1 = v1 := by omega
-  have e2 : u2 = v2 := by omega
-  have e3 : u3 = v3 := by omega
-  subst e0; subst e1; subst e2; subst e3; rfl
-
-private theorem te_mat4Vec_scale2 (M : Mat4) (v : Vec4) :
-    mat4Vec M (scaleVec4 2 v) = scaleVec4 2 (mat4Vec M v) := by
-  rcases v with ⟨v0, v1, v2, v3⟩
-  simp only [mat4Vec, scaleVec4, sum4, coord4, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
-
-private theorem te_mat4Vec_scale_mat (s : Int) (M : Mat4) (v : Vec4) :
-    mat4Vec (fun i j => s * M i j) v = scaleVec4 s (mat4Vec M v) := by
-  rcases v with ⟨v0, v1, v2, v3⟩
-  simp only [mat4Vec, scaleVec4, sum4, coord4, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
-
-private theorem te_mat4Vec_mul (A B : Mat4) (v : Vec4) :
-    mat4Vec (mat4Mul A B) v = mat4Vec A (mat4Vec B v) := by
-  rcases v with ⟨v0, v1, v2, v3⟩
-  simp only [mat4Vec, mat4Mul, sum4, coord4, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
-
-private theorem te_d4RootOf_inj : ∀ x y : Fin 24, d4RootOf x = d4RootOf y → x = y := by
-  decide
-
-private theorem te_wf4Perm_mul (g1 g2 : WF4Elem) (a : Fin 24) :
-    wf4Perm (wf4Mul g1 g2) a = wf4Perm g1 (wf4Perm g2 a) := by
-  have hV : mat4Vec (mat4Mul (wf4Mat2 g1) (wf4Mat2 g2)) (d4RootOf a) =
-      scaleVec4 2 (mat4Vec (wf4Mat2 (wf4Mul g1 g2)) (d4RootOf a)) := by
-    rw [thm_wf4_semidirect_order_1152.1 g1 g2, te_mat4Vec_scale_mat]
-  rw [te_mat4Vec_mul,
-      (thm_wf4_action_orthogonal_and_bijective g2).2.2.2.1 a,
-      te_mat4Vec_scale2,
-      (thm_wf4_action_orthogonal_and_bijective g1).2.2.2.1 _,
-      (thm_wf4_action_orthogonal_and_bijective (wf4Mul g1 g2)).2.2.2.1 a] at hV
-  exact te_d4RootOf_inj _ _ (te_vec4_cancel_scale2 _ _ (te_vec4_cancel_scale2 _ _ hV.symm))
-
-private theorem te_wf4Perm_id : ∀ a : Fin 24, wf4Perm wf4Id a = a := by
-  decide
-
-private theorem te_wf4Mul_assoc (g1 g2 g3 : WF4Elem) :
-    wf4Mul (wf4Mul g1 g2) g3 = wf4Mul g1 (wf4Mul g2 g3) := by
-  apply thm_wf4_semidirect_order_1152.2.2.2.1
-  intro a
-  rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_mul]
-
-private theorem te_wf4Mul_id_left (g : WF4Elem) : wf4Mul wf4Id g = g := by
-  apply thm_wf4_semidirect_order_1152.2.2.2.1
-  intro a; rw [te_wf4Perm_mul, te_wf4Perm_id]
-
-private theorem te_wf4Mul_inv_left (g : WF4Elem) : wf4Mul (wf4Inv g) g = wf4Id := by
-  have hS3Inv : ∀ c : Fin 6, s3Mul (s3Inv c) c = ⟨0, by decide⟩ ∧ s3Mul (s3Inv c) ⟨0, by decide⟩ = s3Inv c ∧
-      s3Mul ⟨0, by decide⟩ c = c := by decide
-  have hWDIdL : ∀ (p : Fin 24) (e : Fin 8), wd4Mul (⟨0, by decide⟩, ⟨0, by decide⟩) (p, e) = (p, e) := by decide
-  have hWDIdR : ∀ (p : Fin 24) (e : Fin 8), wd4Mul (p, e) (⟨0, by decide⟩, ⟨0, by decide⟩) = (p, e) := by decide
-  have hWDInv : ∀ (p : Fin 24) (e : Fin 8), wd4Mul (wd4Inv (p, e)) (p, e) = (⟨0, by decide⟩, ⟨0, by decide⟩) := by decide
-  have hConj0 : ∀ (p : Fin 24) (e : Fin 8), conjS3WD4 ⟨0, by decide⟩ (p, e) = (p, e) := by decide
-  have hConjId : ∀ c : Fin 6, conjS3WD4 c (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) := by decide
-  rcases g with ⟨p, e, c⟩
-  let uS : WF4Elem := (⟨0, by decide⟩, ⟨0, by decide⟩, s3Inv c)
-  let uD : WF4Elem := ((wd4Inv (p, e)).1, (wd4Inv (p, e)).2, ⟨0, by decide⟩)
-  let vD : WF4Elem := (p, e, ⟨0, by decide⟩)
-  let vS : WF4Elem := (⟨0, by decide⟩, ⟨0, by decide⟩, c)
-  have hInvFac : wf4Inv (p, e, c) = wf4Mul uS uD := by
-    unfold wf4Inv wf4Mul uS uD; dsimp only; rw [hWDIdL, (hS3Inv c).2.1]
-  have hGFac : (p, e, c) = wf4Mul vD vS := by
-    unfold wf4Mul vD vS; dsimp only; rw [hConj0, hWDIdR, (hS3Inv c).2.2]
-  have hMid : wf4Mul uD vD = wf4Id := by
-    unfold wf4Mul wf4Id uD vD; dsimp only; rw [hConj0, hWDInv]; rfl
-  have hEnd : wf4Mul uS vS = wf4Id := by
-    unfold wf4Mul wf4Id uS vS; dsimp only; rw [hConjId, hWDIdL, (hS3Inv c).1]
-  rw [hInvFac, hGFac, te_wf4Mul_assoc, ← te_wf4Mul_assoc uD vD vS, hMid, te_wf4Mul_id_left, hEnd]
-
-private theorem te_wf4Perm_wf4Inv (g : WF4Elem) (a : Fin 24) :
-    wf4Perm (wf4Inv g) a = wf4PermInv g a := by
-  have h := te_wf4Perm_mul (wf4Inv g) g (wf4PermInv g a)
-  rw [te_wf4Mul_inv_left, te_wf4Perm_id, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).2] at h
-  exact h.symm
-
-private theorem te_wf4Det_pm_one (g : WF4Elem) : wf4Det g = 1 ∨ wf4Det g = -1 := by
-  unfold wf4Det perm4Det s3Det; split_ifs <;> decide
-
-private theorem te_wf4Det_inv (g : WF4Elem) : wf4Det (wf4Inv g) = wf4Det g := by
-  have h : wf4Det (wf4Mul (wf4Inv g) g) = 1 := by rw [te_wf4Mul_inv_left]; decide
-  rw [thm_wf4_semidirect_order_1152.2.1] at h
-  rcases te_wf4Det_pm_one (wf4Inv g) with h1 | h1 <;> rcases te_wf4Det_pm_one g with h2 | h2 <;>
-    rw [h1, h2] at h ⊢ <;> omega
-
-private theorem te_wf4PermInv_opp (g : WF4Elem) (a : Fin 24) :
-    wf4PermInv g (oppSlot a) = oppSlot (wf4PermInv g a) := by
-  have h := (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.2 (wf4PermInv g a)
-  rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).2] at h
-  have h2 := congrArg (wf4PermInv g) h
-  rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).1] at h2
-  exact h2.symm
-
-private theorem te_det4_swap12 (a b c d : Vec4) : det4 b a c d = -det4 a b c d := by
-  rcases a with ⟨a0, a1, a2, a3⟩; rcases b with ⟨b0, b1, b2, b3⟩
-  rcases c with ⟨c0, c1, c2, c3⟩; rcases d with ⟨d0, d1, d2, d3⟩
-  simp only [det4, det4Vecs, det2Int]; ring
-
 def wf4Equiv (g : WF4Elem) : Fin 24 ≃ Fin 24 where
   toFun := wf4Perm g
   invFun := wf4PermInv g
   left_inv := fun a => ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).1
   right_inv := fun a => ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).2
-
-private theorem wf4Perm_injective (g : WF4Elem) {x y : Fin 24} (h : wf4Perm g x = wf4Perm g y) : x = y := by
-  have h' := congrArg (wf4PermInv g) h
-  rwa [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 x).1,
-       ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 y).1] at h'
 
 private theorem oppSlot_invol (a : Fin 24) : oppSlot (oppSlot a) = a :=
   (thm_24_facets_geometry.2.1 a).1
@@ -240,47 +122,15 @@ private theorem isInP_comm (a b p : Fin 24) : isInP b a p = isInP a b p := by
   unfold isInP; exact Bool.and_comm _ _
 
 /-- Explicit proper rotation `u ∈ W(F_4)^+` mapping any slot `a : Fin 24` to `canonA`. -/
-def mapTo0Proper : Fin 24 → WF4Elem
-  | ⟨0, _⟩  => (⟨0, by decide⟩,  ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨1, _⟩  => (⟨0, by decide⟩,  ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨2, _⟩  => (⟨0, by decide⟩,  ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨3, _⟩  => (⟨0, by decide⟩,  ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | ⟨4, _⟩  => (⟨3, by decide⟩,  ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨5, _⟩  => (⟨3, by decide⟩,  ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨6, _⟩  => (⟨3, by decide⟩,  ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨7, _⟩  => (⟨3, by decide⟩,  ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | ⟨8, _⟩  => (⟨4, by decide⟩,  ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨9, _⟩  => (⟨4, by decide⟩,  ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨10, _⟩ => (⟨4, by decide⟩,  ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨11, _⟩ => (⟨4, by decide⟩,  ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | ⟨12, _⟩ => (⟨8, by decide⟩,  ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨13, _⟩ => (⟨8, by decide⟩,  ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨14, _⟩ => (⟨8, by decide⟩,  ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨15, _⟩ => (⟨8, by decide⟩,  ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | ⟨16, _⟩ => (⟨11, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨17, _⟩ => (⟨11, by decide⟩, ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨18, _⟩ => (⟨11, by decide⟩, ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨19, _⟩ => (⟨11, by decide⟩, ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | ⟨20, _⟩ => (⟨16, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | ⟨21, _⟩ => (⟨16, by decide⟩, ⟨2, by decide⟩, ⟨0, by decide⟩)
-  | ⟨22, _⟩ => (⟨16, by decide⟩, ⟨4, by decide⟩, ⟨0, by decide⟩)
-  | ⟨23, _⟩ => (⟨16, by decide⟩, ⟨6, by decide⟩, ⟨0, by decide⟩)
-  | _ => wf4Id
+def mapTo0Proper : Fin 24 → WF4Elem :=
+  ChiralityShared.mapTo0Proper
 
 /-- Proper rotation fixing `canonA` and mapping any orthogonal `b` to `canonB`. -/
 def mapOrth0To1 (b : Fin 24) : WF4Elem :=
-  match b.val with
-  | 1  => (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | 2  => (⟨7, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩)
-  | 20 => (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩)
-  | 21 => (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩)
-  | 22 => (⟨7, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩)
-  | 23 => (⟨7, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩)
-  | _  => wf4Id
+  ChiralityShared.mapOrth0To1 b
 
 def mapOrthPairToCanon (a b : Fin 24) : WF4Elem :=
-  let u := mapTo0Proper a
-  wf4Mul (mapOrth0To1 (wf4Perm u b)) u
+  ChiralityShared.mapOrthPairToCanon a b
 
 def stab01Elems : List WF4Elem :=
   [ (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩),
@@ -329,26 +179,12 @@ def swap0With (b : Fin 24) : WF4Elem :=
 
 /-- Proper rotation fixing `canonA` (and `oppSlot canonA`) while swapping orthogonal `(p, q)` perp to `canonA`. -/
 def swapAt0 (p q : Fin 24) : WF4Elem :=
-  match p.val, q.val with
-  | 1, 20 | 20, 1 | 2, 23 | 23, 2 => (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨4, by decide⟩)
-  | 1, 21 | 21, 1 | 2, 22 | 22, 2 => (⟨1, by decide⟩, ⟨1, by decide⟩, ⟨5, by decide⟩)
-  | 1, 22 | 22, 1 | 2, 21 | 21, 2 => (⟨6, by decide⟩, ⟨1, by decide⟩, ⟨5, by decide⟩)
-  | 1, 23 | 23, 1 | 2, 20 | 20, 2 => (⟨6, by decide⟩, ⟨1, by decide⟩, ⟨4, by decide⟩)
-  | 20, 21 | 21, 20 | 22, 23 | 23, 22 => (⟨6, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩)
-  | 20, 22 | 22, 20 | 21, 23 | 23, 21 => (⟨6, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩)
-  | _, _ => wf4Id
+  ChiralityShared.swapAt0 p q
 
 private theorem mapTo0Proper_spec :
     (∀ a : Fin 24, wf4Det (mapTo0Proper a) = 1) ∧
-    (∀ a : Fin 24, wf4Perm (mapTo0Proper a) a = canonA) := by
-  decide
-
-private theorem mapOrth0To1_spec :
-    ∀ b : Fin 24, isOrthPair canonA b = true →
-      wf4Det (mapOrth0To1 b) = 1 ∧
-      wf4Perm (mapOrth0To1 b) canonA = canonA ∧
-      wf4Perm (mapOrth0To1 b) b = canonB := by
-  decide
+    (∀ a : Fin 24, wf4Perm (mapTo0Proper a) a = canonA) :=
+  ChiralityShared.mapTo0Proper_spec
 
 private theorem swap0With_spec :
     ∀ b : Fin 24, b ≠ canonA → b ≠ oppSlot canonA →
@@ -365,8 +201,8 @@ private theorem swapAt0_spec :
       wf4Det (swapAt0 p q) = 1 ∧
       wf4Perm (swapAt0 p q) canonA = canonA ∧
       wf4Perm (swapAt0 p q) p = q ∧
-      wf4Perm (swapAt0 p q) q = p := by
-  decide
+      wf4Perm (swapAt0 p q) q = p :=
+  ChiralityShared.swapAt0_spec
 
 private theorem mapRPlus01ToCanonC_spec :
     ∀ c : Fin 24, isInRPlus canonA canonB c = true →
@@ -377,20 +213,16 @@ private theorem mapRPlus01ToCanonC_spec :
   decide
 
 private theorem isOrthPair_wf4 (g : WF4Elem) (a b : Fin 24) :
-    isOrthPair (wf4Perm g a) (wf4Perm g b) = isOrthPair a b := by
-  unfold isOrthPair; rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]
+    isOrthPair (wf4Perm g a) (wf4Perm g b) = isOrthPair a b :=
+  ChiralityShared.isOrthPair_wf4 g a b
 
 private theorem isInQ_wf4 (g : WF4Elem) (a b q : Fin 24) :
-    isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) = isInQ a b q := by
-  unfold isInQ
-  rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1,
-      (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]
+    isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) = isInQ a b q :=
+  ChiralityShared.isInQ_wf4 g a b q
 
 private theorem isInP_wf4 (g : WF4Elem) (a b p : Fin 24) :
-    isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) = isInP a b p := by
-  unfold isInP
-  rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1,
-      (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]
+    isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) = isInP a b p :=
+  ChiralityShared.isInP_wf4 g a b p
 
 private theorem isInRPlus_wf4 (g : WF4Elem) (a b c : Fin 24) :
     isInRPlus (wf4Perm g a) (wf4Perm g b) (wf4Perm g c) = isInRPlus a b c := by
@@ -418,14 +250,12 @@ private theorem isOuter_wf4 (g : WF4Elem) (a b i : Fin 24) :
   rw [hInj, hInj, isInQ_wf4, isInP_wf4]
 
 private theorem isInQ_wf4_symm (g : WF4Elem) (a b i : Fin 24) :
-    isInQ (wf4Perm g a) (wf4Perm g b) i = isInQ a b (wf4PermInv g i) := by
-  have h := isInQ_wf4 g a b (wf4PermInv g i)
-  rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 i).2] at h; exact h
+    isInQ (wf4Perm g a) (wf4Perm g b) i = isInQ a b (wf4PermInv g i) :=
+  ChiralityShared.isInQ_wf4_symm g a b i
 
 private theorem isInP_wf4_symm (g : WF4Elem) (a b i : Fin 24) :
-    isInP (wf4Perm g a) (wf4Perm g b) i = isInP a b (wf4PermInv g i) := by
-  have h := isInP_wf4 g a b (wf4PermInv g i)
-  rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 i).2] at h; exact h
+    isInP (wf4Perm g a) (wf4Perm g b) i = isInP a b (wf4PermInv g i) :=
+  ChiralityShared.isInP_wf4_symm g a b i
 
 private theorem isOuter_wf4_symm (g : WF4Elem) (a b i : Fin 24) :
     isOuter (wf4Perm g a) (wf4Perm g b) i = isOuter a b (wf4PermInv g i) := by
@@ -435,17 +265,8 @@ private theorem isOuter_wf4_symm (g : WF4Elem) (a b i : Fin 24) :
 private theorem mapOrthPairToCanon_spec (a b : Fin 24) (h : isOrthPair a b = true) :
     wf4Det (mapOrthPairToCanon a b) = 1 ∧
     wf4Perm (mapOrthPairToCanon a b) a = canonA ∧
-    wf4Perm (mapOrthPairToCanon a b) b = canonB := by
-  unfold mapOrthPairToCanon
-  set u := mapTo0Proper a
-  have hOrth : isOrthPair canonA (wf4Perm u b) = true := by
-    unfold isOrthPair at h ⊢
-    rw [← mapTo0Proper_spec.2 a, (thm_wf4_action_orthogonal_and_bijective u).2.2.2.2.1]; exact h
-  obtain ⟨hDetV, hV0, hVb⟩ := mapOrth0To1_spec (wf4Perm u b) hOrth
-  refine ⟨?_, ?_, ?_⟩
-  · rw [thm_wf4_semidirect_order_1152.2.1, hDetV, mapTo0Proper_spec.1 a]; decide
-  · rw [te_wf4Perm_mul, mapTo0Proper_spec.2 a, hV0]
-  · rw [te_wf4Perm_mul, hVb]
+    wf4Perm (mapOrthPairToCanon a b) b = canonB :=
+  ChiralityShared.mapOrthPairToCanon_spec a b h
 
 private theorem mapAsymTripleToCanon_spec (a b c : Fin 24)
     (hab : isOrthPair a b = true) (hc : isInRPlus a b c = true) :
@@ -461,72 +282,13 @@ private theorem mapAsymTripleToCanon_spec (a b c : Fin 24)
   obtain ⟨hDetS, hSa, hSb, hSc⟩ := mapRPlus01ToCanonC_spec (wf4Perm g c) hc0
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [thm_wf4_semidirect_order_1152.2.1, hDetS, hDetG]; decide
-  · rw [te_wf4Perm_mul, hGa, hSa]
-  · rw [te_wf4Perm_mul, hGb, hSb]
-  · rw [te_wf4Perm_mul, hSc]
+  · rw [ChiralityShared.wf4Perm_mul, hGa, hSa]
+  · rw [ChiralityShared.wf4Perm_mul, hGb, hSb]
+  · rw [ChiralityShared.wf4Perm_mul, hSc]
 
 private theorem stab01_c4_characterization (g : WF4Elem) :
-    (wf4Det g = 1 ∧ wf4Perm g canonA = canonA ∧ wf4Perm g canonB = canonB) ↔ g ∈ stab01Elems := by
-  have hPairEven : ∀ (e : Fin 8) (x : Fin 24), (evenSignSlot e x).val / 4 = x.val / 4 := by decide
-  have hPermDisj : ∀ p : Fin 24,
-      (perm4Slot p ⟨0, by decide⟩).val / 4 ≠ (perm4Slot p ⟨20, by decide⟩).val / 4 ∧
-      (perm4Slot p ⟨0, by decide⟩).val / 4 ≠ (perm4Slot p ⟨21, by decide⟩).val / 4 := by decide
-  have hS3Vals :
-      (s3Slot ⟨1, by decide⟩ canonA = ⟨0, by decide⟩ ∧ s3Slot ⟨1, by decide⟩ canonB = ⟨21, by decide⟩) ∧
-      (s3Slot ⟨2, by decide⟩ canonA = ⟨0, by decide⟩ ∧ s3Slot ⟨2, by decide⟩ canonB = ⟨20, by decide⟩) ∧
-      (s3Slot ⟨4, by decide⟩ canonA = ⟨0, by decide⟩ ∧ s3Slot ⟨4, by decide⟩ canonB = ⟨20, by decide⟩) ∧
-      (s3Slot ⟨5, by decide⟩ canonA = ⟨0, by decide⟩ ∧ s3Slot ⟨5, by decide⟩ canonB = ⟨21, by decide⟩) := by
-    decide
-  have hStabC : ∀ x ∈ stab01Elems, x.2.2 = ⟨0, by decide⟩ ∨ x.2.2 = ⟨3, by decide⟩ := by
-    intro x hx
-    simp only [stab01Elems, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> simp
-  have hC0 : ∀ (p : Fin 24) (e : Fin 8),
-      (wf4Det (p, e, ⟨0, by decide⟩) = 1 ∧
-       wf4Perm (p, e, ⟨0, by decide⟩) canonA = canonA ∧
-       wf4Perm (p, e, ⟨0, by decide⟩) canonB = canonB) ↔
-      (p, e, (⟨0, by decide⟩ : Fin 6)) ∈ stab01Elems := by decide
-  have hC3 : ∀ (p : Fin 24) (e : Fin 8),
-      (wf4Det (p, e, ⟨3, by decide⟩) = 1 ∧
-       wf4Perm (p, e, ⟨3, by decide⟩) canonA = canonA ∧
-       wf4Perm (p, e, ⟨3, by decide⟩) canonB = canonB) ↔
-      (p, e, (⟨3, by decide⟩ : Fin 6)) ∈ stab01Elems := by decide
-  rcases g with ⟨p, e, c⟩
-  match c with
-  | ⟨0, _⟩ => exact hC0 p e
-  | ⟨3, _⟩ => exact hC3 p e
-  | ⟨1, _⟩ =>
-    constructor
-    · rintro ⟨_, h0, h1⟩
-      have d0 := congrArg (fun x : Fin 24 => x.val / 4) h0
-      have d1 := congrArg (fun x : Fin 24 => x.val / 4) h1
-      simp only [wf4Perm, hS3Vals.1.1, hS3Vals.1.2, hPairEven] at d0 d1
-      exact absurd (d0.trans d1.symm) (hPermDisj p).2
-    · intro hMem; rcases hStabC _ hMem with h | h <;> cases h
-  | ⟨2, _⟩ =>
-    constructor
-    · rintro ⟨_, h0, h1⟩
-      have d0 := congrArg (fun x : Fin 24 => x.val / 4) h0
-      have d1 := congrArg (fun x : Fin 24 => x.val / 4) h1
-      simp only [wf4Perm, hS3Vals.2.1.1, hS3Vals.2.1.2, hPairEven] at d0 d1
-      exact absurd (d0.trans d1.symm) (hPermDisj p).1
-    · intro hMem; rcases hStabC _ hMem with h | h <;> cases h
-  | ⟨4, _⟩ =>
-    constructor
-    · rintro ⟨_, h0, h1⟩
-      have d0 := congrArg (fun x : Fin 24 => x.val / 4) h0
-      have d1 := congrArg (fun x : Fin 24 => x.val / 4) h1
-      simp only [wf4Perm, hS3Vals.2.2.1.1, hS3Vals.2.2.1.2, hPairEven] at d0 d1
-      exact absurd (d0.trans d1.symm) (hPermDisj p).1
-    · intro hMem; rcases hStabC _ hMem with h | h <;> cases h
-  | ⟨5, _⟩ =>
-    constructor
-    · rintro ⟨_, h0, h1⟩
-      have d0 := congrArg (fun x : Fin 24 => x.val / 4) h0
-      have d1 := congrArg (fun x : Fin 24 => x.val / 4) h1
-      simp only [wf4Perm, hS3Vals.2.2.2.1, hS3Vals.2.2.2.2, hPairEven] at d0 d1
-      exact absurd (d0.trans d1.symm) (hPermDisj p).2
-    · intro hMem; rcases hStabC _ hMem with h | h <;> cases h
+    (wf4Det g = 1 ∧ wf4Perm g canonA = canonA ∧ wf4Perm g canonB = canonB) ↔ g ∈ stab01Elems :=
+  ChiralityShared.stab01_c4_characterization g
 
 /-! ### Canonical `rotQ`, `rotP`, `qNorth`, `isPerpQ`, `uPlusOfP`, `dOfP`, `pOfD` -/
 
@@ -535,11 +297,8 @@ def findFirst24 (pred : Fin 24 → Bool) (fallback : Fin 24) : Fin 24 :=
 
 private theorem findFirst24_unique (pred : Fin 24 → Bool) (fallback x0 : Fin 24)
     (hx : pred x0 = true) (huniq : ∀ y : Fin 24, pred y = true → y = x0) :
-    findFirst24 pred fallback = x0 := by
-  unfold findFirst24
-  cases hf : (List.finRange 24).find? pred with
-  | none => exact absurd hx (List.find?_eq_none.mp hf x0 (List.mem_finRange x0))
-  | some y => simp only [Option.getD_some]; exact huniq y (List.find?_some hf)
+    findFirst24 pred fallback = x0 :=
+  Base.Fin24.findFirst24_unique pred fallback x0 hx huniq
 
 def rotQ (a b q : Fin 24) : Fin 24 :=
   if isOrthPair a b && isInQ a b q then
@@ -577,207 +336,29 @@ def pOfD (a b d : Fin 24) : Fin 24 :=
     findFirst24 (fun p => isInP a b p && (dOfP a b p == d)) d
   else d
 
-private theorem canon_rotQ_unique :
-    ∀ q : Fin 24, isInQ canonA canonB q = true →
-      isInQ canonA canonB (rotQ canonA canonB q) = true ∧
-      det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf q) (d4RootOf (rotQ canonA canonB q)) = 2 ∧
-      (∀ q' : Fin 24, isInQ canonA canonB q' = true →
-        det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf q) (d4RootOf q') = 2 →
-        q' = rotQ canonA canonB q) := by
-  decide
-
-private theorem canon_rotP_unique :
-    ∀ p : Fin 24, isInP canonA canonB p = true →
-      isInP canonA canonB (rotP canonA canonB p) = true ∧
-      det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf p) (d4RootOf (rotP canonA canonB p)) = 4 ∧
-      (∀ p' : Fin 24, isInP canonA canonB p' = true →
-        det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf p) (d4RootOf p') = 4 →
-        p' = rotP canonA canonB p) := by
-  decide
-
-private theorem rotQ_spec (a b q : Fin 24) (hab : isOrthPair a b = true) (hq : isInQ a b q = true) :
-    isInQ a b (rotQ a b q) = true ∧
-    det4 (d4RootOf a) (d4RootOf b) (d4RootOf q) (d4RootOf (rotQ a b q)) = 2 ∧
-    (∀ q' : Fin 24, isInQ a b q' = true →
-      det4 (d4RootOf a) (d4RootOf b) (d4RootOf q) (d4RootOf q') = 2 → q' = rotQ a b q) := by
-  set g := mapOrthPairToCanon a b
-  obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-  have hq0 : isInQ canonA canonB (wf4Perm g q) = true := by rw [← hA, ← hB, isInQ_wf4]; exact hq
-  obtain ⟨hIn0, hDet0, hUniq0⟩ := canon_rotQ_unique (wf4Perm g q) hq0
-  set x0 := wf4PermInv g (rotQ canonA canonB (wf4Perm g q))
-  have hx0_in : isInQ a b x0 = true := by
-    have := isInQ_wf4 g a b x0; rw [hA, hB, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2] at this
-    exact this.symm.trans hIn0
-  have hx0_det : det4 (d4RootOf a) (d4RootOf b) (d4RootOf q) (d4RootOf x0) = 2 := by
-    have hd := te_det4_wf4 g a b q x0
-    rw [hA, hB, hDet, one_mul, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2] at hd
-    exact hd.symm.trans hDet0
-  have hx0_uniq : ∀ q' : Fin 24, isInQ a b q' = true →
-      det4 (d4RootOf a) (d4RootOf b) (d4RootOf q) (d4RootOf q') = 2 → q' = x0 := by
-    intro q' hq' hd'
-    have hq'0 : isInQ canonA canonB (wf4Perm g q') = true := by rw [← hA, ← hB, isInQ_wf4]; exact hq'
-    have hd'0 : det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf (wf4Perm g q)) (d4RootOf (wf4Perm g q')) = 2 := by
-      rw [← hA, ← hB, te_det4_wf4 g, hDet, one_mul]; exact hd'
-    have hInv := congrArg (wf4PermInv g) (hUniq0 (wf4Perm g q') hq'0 hd'0)
-    rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 q').1] at hInv; exact hInv
-  have hRotEq : rotQ a b q = x0 := by
-    unfold rotQ; rw [hab, hq]; simp only [Bool.and_self, ↓reduceIte]
-    exact findFirst24_unique _ q x0 (by simp only [hx0_in, hx0_det, decide_true, Bool.and_self])
-      (fun y hy => by simp only [Bool.and_eq_true, decide_eq_true_eq] at hy; exact hx0_uniq y hy.1 hy.2)
-  rw [hRotEq]; exact ⟨hx0_in, hx0_det, hx0_uniq⟩
-
-private theorem rotP_spec (a b p : Fin 24) (hab : isOrthPair a b = true) (hp : isInP a b p = true) :
-    isInP a b (rotP a b p) = true ∧
-    det4 (d4RootOf a) (d4RootOf b) (d4RootOf p) (d4RootOf (rotP a b p)) = 4 ∧
-    (∀ p' : Fin 24, isInP a b p' = true →
-      det4 (d4RootOf a) (d4RootOf b) (d4RootOf p) (d4RootOf p') = 4 → p' = rotP a b p) := by
-  set g := mapOrthPairToCanon a b
-  obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-  have hp0 : isInP canonA canonB (wf4Perm g p) = true := by rw [← hA, ← hB, isInP_wf4]; exact hp
-  obtain ⟨hIn0, hDet0, hUniq0⟩ := canon_rotP_unique (wf4Perm g p) hp0
-  set x0 := wf4PermInv g (rotP canonA canonB (wf4Perm g p))
-  have hx0_in : isInP a b x0 = true := by
-    have := isInP_wf4 g a b x0; rw [hA, hB, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2] at this
-    exact this.symm.trans hIn0
-  have hx0_det : det4 (d4RootOf a) (d4RootOf b) (d4RootOf p) (d4RootOf x0) = 4 := by
-    have hd := te_det4_wf4 g a b p x0
-    rw [hA, hB, hDet, one_mul, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2] at hd
-    exact hd.symm.trans hDet0
-  have hx0_uniq : ∀ p' : Fin 24, isInP a b p' = true →
-      det4 (d4RootOf a) (d4RootOf b) (d4RootOf p) (d4RootOf p') = 4 → p' = x0 := by
-    intro p' hp' hd'
-    have hp'0 : isInP canonA canonB (wf4Perm g p') = true := by rw [← hA, ← hB, isInP_wf4]; exact hp'
-    have hd'0 : det4 (d4RootOf canonA) (d4RootOf canonB) (d4RootOf (wf4Perm g p)) (d4RootOf (wf4Perm g p')) = 4 := by
-      rw [← hA, ← hB, te_det4_wf4 g, hDet, one_mul]; exact hd'
-    have hInv := congrArg (wf4PermInv g) (hUniq0 (wf4Perm g p') hp'0 hd'0)
-    rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 p').1] at hInv; exact hInv
-  have hRotEq : rotP a b p = x0 := by
-    unfold rotP; rw [hab, hp]; simp only [Bool.and_self, ↓reduceIte]
-    exact findFirst24_unique _ p x0 (by simp only [hx0_in, hx0_det, decide_true, Bool.and_self])
-      (fun y hy => by simp only [Bool.and_eq_true, decide_eq_true_eq] at hy; exact hx0_uniq y hy.1 hy.2)
-  rw [hRotEq]; exact ⟨hx0_in, hx0_det, hx0_uniq⟩
-
 private theorem rotQ_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b q : Fin 24) :
-    wf4Perm g (rotQ a b q) = rotQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) := by
-  by_cases hCond : isOrthPair a b = true ∧ isInQ a b q = true
-  · obtain ⟨hab, hq⟩ := hCond
-    obtain ⟨hIn, hDet, _⟩ := rotQ_spec a b q hab hq
-    have hab' : isOrthPair (wf4Perm g a) (wf4Perm g b) = true := by rw [isOrthPair_wf4]; exact hab
-    have hq' : isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) = true := by rw [isInQ_wf4]; exact hq
-    have hIn' : isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g (rotQ a b q)) = true := by rw [isInQ_wf4]; exact hIn
-    have hDet' : det4 (d4RootOf (wf4Perm g a)) (d4RootOf (wf4Perm g b))
-        (d4RootOf (wf4Perm g q)) (d4RootOf (wf4Perm g (rotQ a b q))) = 2 := by
-      rw [te_det4_wf4 g, hg, one_mul]; exact hDet
-    exact (rotQ_spec (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) hab' hq').2.2 _ hIn' hDet'
-  · have hFalse : (isOrthPair a b && isInQ a b q) = false := by
-      cases h1 : isOrthPair a b <;> cases h2 : isInQ a b q <;> simp_all
-    have hFalse' : (isOrthPair (wf4Perm g a) (wf4Perm g b) && isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q)) = false := by
-      rw [isOrthPair_wf4, isInQ_wf4]; exact hFalse
-    unfold rotQ; rw [hFalse, hFalse']; rfl
+    wf4Perm g (rotQ a b q) = rotQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) :=
+  ChiralityShared.rotQ_equivariant g hg a b q
 
 private theorem rotP_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b p : Fin 24) :
-    wf4Perm g (rotP a b p) = rotP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) := by
-  by_cases hCond : isOrthPair a b = true ∧ isInP a b p = true
-  · obtain ⟨hab, hp⟩ := hCond
-    obtain ⟨hIn, hDet, _⟩ := rotP_spec a b p hab hp
-    have hab' : isOrthPair (wf4Perm g a) (wf4Perm g b) = true := by rw [isOrthPair_wf4]; exact hab
-    have hp' : isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) = true := by rw [isInP_wf4]; exact hp
-    have hIn' : isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g (rotP a b p)) = true := by rw [isInP_wf4]; exact hIn
-    have hDet' : det4 (d4RootOf (wf4Perm g a)) (d4RootOf (wf4Perm g b))
-        (d4RootOf (wf4Perm g p)) (d4RootOf (wf4Perm g (rotP a b p))) = 4 := by
-      rw [te_det4_wf4 g, hg, one_mul]; exact hDet
-    exact (rotP_spec (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) hab' hp').2.2 _ hIn' hDet'
-  · have hFalse : (isOrthPair a b && isInP a b p) = false := by
-      cases h1 : isOrthPair a b <;> cases h2 : isInP a b p <;> simp_all
-    have hFalse' : (isOrthPair (wf4Perm g a) (wf4Perm g b) && isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p)) = false := by
-      rw [isOrthPair_wf4, isInP_wf4]; exact hFalse
-    unfold rotP; rw [hFalse, hFalse']; rfl
+    wf4Perm g (rotP a b p) = rotP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) :=
+  ChiralityShared.rotP_equivariant g hg a b p
 
 private theorem rotQInv_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b q : Fin 24) :
-    wf4Perm g (rotQInv a b q) = rotQInv (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) := by
-  unfold rotQInv; rw [rotQ_equivariant g hg, rotQ_equivariant g hg, rotQ_equivariant g hg]
+    wf4Perm g (rotQInv a b q) = rotQInv (wf4Perm g a) (wf4Perm g b) (wf4Perm g q) :=
+  ChiralityShared.rotQInv_equivariant g hg a b q
 
 private theorem rotPInv_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b p : Fin 24) :
-    wf4Perm g (rotPInv a b p) = rotPInv (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) := by
-  unfold rotPInv; rw [rotP_equivariant g hg, rotP_equivariant g hg, rotP_equivariant g hg]
-
-private theorem canon_qNorth_unique :
-    ∀ p : Fin 24, isInP canonA canonB p = true →
-      isInQ canonA canonB (qNorth canonA canonB p) = true ∧
-      dot4 (d4RootOf p) (d4RootOf (qNorth canonA canonB p)) = 1 ∧
-      dot4 (d4RootOf p) (d4RootOf (rotQ canonA canonB (qNorth canonA canonB p))) = 1 ∧
-      (∀ q : Fin 24, isInQ canonA canonB q = true →
-        dot4 (d4RootOf p) (d4RootOf q) = 1 →
-        dot4 (d4RootOf p) (d4RootOf (rotQ canonA canonB q)) = 1 →
-        q = qNorth canonA canonB p) := by
-  decide
-
-private theorem qNorth_spec (a b p : Fin 24) (hab : isOrthPair a b = true) (hp : isInP a b p = true) :
-    isInQ a b (qNorth a b p) = true ∧
-    dot4 (d4RootOf p) (d4RootOf (qNorth a b p)) = 1 ∧
-    dot4 (d4RootOf p) (d4RootOf (rotQ a b (qNorth a b p))) = 1 ∧
-    (∀ q : Fin 24, isInQ a b q = true →
-      dot4 (d4RootOf p) (d4RootOf q) = 1 →
-      dot4 (d4RootOf p) (d4RootOf (rotQ a b q)) = 1 → q = qNorth a b p) := by
-  set g := mapOrthPairToCanon a b
-  obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-  have hp0 : isInP canonA canonB (wf4Perm g p) = true := by rw [← hA, ← hB, isInP_wf4]; exact hp
-  obtain ⟨hIn0, hD10, hD20, hUniq0⟩ := canon_qNorth_unique (wf4Perm g p) hp0
-  set x0 := wf4PermInv g (qNorth canonA canonB (wf4Perm g p))
-  have hgx0 : wf4Perm g x0 = qNorth canonA canonB (wf4Perm g p) :=
-    ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2
-  have hx0_in : isInQ a b x0 = true := by
-    have := isInQ_wf4 g a b x0; rw [hA, hB, hgx0] at this; exact this.symm.trans hIn0
-  have hx0_d1 : dot4 (d4RootOf p) (d4RootOf x0) = 1 := by
-    rw [← (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1 p x0, hgx0]; exact hD10
-  have hx0_d2 : dot4 (d4RootOf p) (d4RootOf (rotQ a b x0)) = 1 := by
-    rw [← (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1 p (rotQ a b x0),
-        rotQ_equivariant g hDet, hA, hB, hgx0]; exact hD20
-  have hx0_uniq : ∀ q : Fin 24, isInQ a b q = true →
-      dot4 (d4RootOf p) (d4RootOf q) = 1 →
-      dot4 (d4RootOf p) (d4RootOf (rotQ a b q)) = 1 → q = x0 := by
-    intro q hq hd1 hd2
-    have hq0 : isInQ canonA canonB (wf4Perm g q) = true := by rw [← hA, ← hB, isInQ_wf4]; exact hq
-    have hd10 : dot4 (d4RootOf (wf4Perm g p)) (d4RootOf (wf4Perm g q)) = 1 := by
-      rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]; exact hd1
-    have hd20 : dot4 (d4RootOf (wf4Perm g p)) (d4RootOf (rotQ canonA canonB (wf4Perm g q))) = 1 := by
-      rw [← hA, ← hB, ← rotQ_equivariant g hDet, (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]; exact hd2
-    have hInv := congrArg (wf4PermInv g) (hUniq0 (wf4Perm g q) hq0 hd10 hd20)
-    rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 q).1] at hInv; exact hInv
-  have hEqQN : qNorth a b p = x0 := by
-    unfold qNorth; rw [hab, hp]; simp only [Bool.and_self, ↓reduceIte]
-    exact findFirst24_unique _ p x0
-      (by simp only [hx0_in, hx0_d1, hx0_d2, and_self, decide_true, Bool.and_self])
-      (fun y hy => by simp only [Bool.and_eq_true, decide_eq_true_eq] at hy; exact hx0_uniq y hy.1 hy.2.1 hy.2.2)
-  rw [hEqQN]; exact ⟨hx0_in, hx0_d1, hx0_d2, hx0_uniq⟩
+    wf4Perm g (rotPInv a b p) = rotPInv (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) :=
+  ChiralityShared.rotPInv_equivariant g hg a b p
 
 private theorem qNorth_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b p : Fin 24) :
-    wf4Perm g (qNorth a b p) = qNorth (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) := by
-  by_cases hCond : isOrthPair a b = true ∧ isInP a b p = true
-  · obtain ⟨hab, hp⟩ := hCond
-    obtain ⟨hIn, hd1, hd2, _⟩ := qNorth_spec a b p hab hp
-    have hab' : isOrthPair (wf4Perm g a) (wf4Perm g b) = true := by rw [isOrthPair_wf4]; exact hab
-    have hp' : isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) = true := by rw [isInP_wf4]; exact hp
-    have hIn' : isInQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g (qNorth a b p)) = true := by rw [isInQ_wf4]; exact hIn
-    have hd1' : dot4 (d4RootOf (wf4Perm g p)) (d4RootOf (wf4Perm g (qNorth a b p))) = 1 := by
-      rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]; exact hd1
-    have hd2' : dot4 (d4RootOf (wf4Perm g p)) (d4RootOf (rotQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g (qNorth a b p)))) = 1 := by
-      rw [← rotQ_equivariant g hg, (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1]; exact hd2
-    exact (qNorth_spec (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) hab' hp').2.2.2 _ hIn' hd1' hd2'
-  · have hFalse : (isOrthPair a b && isInP a b p) = false := by
-      cases h1 : isOrthPair a b <;> cases h2 : isInP a b p <;> simp_all
-    have hFalse' : (isOrthPair (wf4Perm g a) (wf4Perm g b) && isInP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p)) = false := by
-      rw [isOrthPair_wf4, isInP_wf4]; exact hFalse
-    unfold qNorth; rw [hFalse, hFalse']; rfl
+    wf4Perm g (qNorth a b p) = qNorth (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) :=
+  ChiralityShared.qNorth_equivariant g hg a b p
 
 private theorem isPerpQ_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b p q : Fin 24) :
-    isPerpQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) (wf4Perm g q) = isPerpQ a b p q := by
-  unfold isPerpQ
-  rw [isOrthPair_wf4, isInP_wf4, isInQ_wf4, ← qNorth_equivariant g hg,
-      ← rotQ_equivariant g hg, ← rotQ_equivariant g hg]
-  have hInj : ∀ x y : Fin 24, (wf4Perm g x == wf4Perm g y) = (x == y) := fun x y =>
-    Bool.eq_iff_iff.mpr (by simp only [beq_iff_eq]; exact (wf4Equiv g).injective.eq_iff)
-  rw [hInj, hInj]
+    isPerpQ (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) (wf4Perm g q) = isPerpQ a b p q :=
+  ChiralityShared.isPerpQ_equivariant g hg a b p q
 
 private theorem uPlusOfP_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (a b p : Fin 24) :
     wf4Perm g (uPlusOfP a b p) = uPlusOfP (wf4Perm g a) (wf4Perm g b) (wf4Perm g p) := by
@@ -814,15 +395,8 @@ private theorem canon_pOfD_unique :
   decide
 
 private theorem canon_rot_laws :
-    (∀ q : Fin 24, rotQ canonA canonB (rotQ canonA canonB (rotQ canonA canonB (rotQ canonA canonB q))) = q) ∧
-    (∀ p : Fin 24, rotP canonA canonB (rotP canonA canonB (rotP canonA canonB (rotP canonA canonB p))) = p) ∧
     (∀ q : Fin 24, isInQ canonA canonB q = true → rotQ canonB canonA q = rotQInv canonA canonB q) ∧
     (∀ p : Fin 24, isInP canonA canonB p = true → rotP canonB canonA p = rotPInv canonA canonB p) := by
-  decide
-
-private theorem canon_perp_laws :
-    (∀ p q : Fin 24, isPerpQ canonA canonB (rotP canonA canonB p) (rotQ canonA canonB q) = isPerpQ canonA canonB p q) ∧
-    (∀ p q : Fin 24, isPerpQ canonA canonB p (rotQ canonA canonB (rotQ canonA canonB q)) = isPerpQ canonA canonB p q) := by
   decide
 
 private theorem canon_shell_disjoint_1 :
@@ -948,27 +522,13 @@ private theorem shell_disjoint_props (a b x : Fin 24) (hab : isOrthPair a b = tr
 
 -- [helper]
 theorem rotQ_pow4 (a b q : Fin 24) :
-    rotQ a b (rotQ a b (rotQ a b (rotQ a b q))) = q := by
-  by_cases hab : isOrthPair a b = true
-  · set g := mapOrthPairToCanon a b
-    obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-    apply (wf4Equiv g).injective
-    change wf4Perm g (rotQ a b (rotQ a b (rotQ a b (rotQ a b q)))) = wf4Perm g q
-    rw [rotQ_equivariant g hDet, rotQ_equivariant g hDet, rotQ_equivariant g hDet, rotQ_equivariant g hDet, hA, hB]
-    exact canon_rot_laws.1 (wf4Perm g q)
-  · simp [rotQ, Bool.eq_false_iff.mpr hab]
+    rotQ a b (rotQ a b (rotQ a b (rotQ a b q))) = q :=
+  ChiralityShared.rotQ_pow4 a b q
 
 -- [helper]
 theorem rotP_pow4 (a b p : Fin 24) :
-    rotP a b (rotP a b (rotP a b (rotP a b p))) = p := by
-  by_cases hab : isOrthPair a b = true
-  · set g := mapOrthPairToCanon a b
-    obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-    apply (wf4Equiv g).injective
-    change wf4Perm g (rotP a b (rotP a b (rotP a b (rotP a b p)))) = wf4Perm g p
-    rw [rotP_equivariant g hDet, rotP_equivariant g hDet, rotP_equivariant g hDet, rotP_equivariant g hDet, hA, hB]
-    exact canon_rot_laws.2.1 (wf4Perm g p)
-  · simp [rotP, Bool.eq_false_iff.mpr hab]
+    rotP a b (rotP a b (rotP a b (rotP a b p))) = p :=
+  ChiralityShared.rotP_pow4 a b p
 
 private theorem rotQ_swap_eq_inv (a b q : Fin 24) (hab : isOrthPair a b = true) (hq : isInQ a b q = true) :
     rotQ b a q = rotQInv a b q := by
@@ -978,7 +538,7 @@ private theorem rotQ_swap_eq_inv (a b q : Fin 24) (hab : isOrthPair a b = true) 
   apply (wf4Equiv g).injective
   change wf4Perm g (rotQ b a q) = wf4Perm g (rotQInv a b q)
   rw [rotQ_equivariant g hDet, rotQInv_equivariant g hDet, hA, hB]
-  exact canon_rot_laws.2.2.1 (wf4Perm g q) hq0
+  exact canon_rot_laws.1 (wf4Perm g q) hq0
 
 private theorem rotP_swap_eq_inv (a b p : Fin 24) (hab : isOrthPair a b = true) (hp : isInP a b p = true) :
     rotP b a p = rotPInv a b p := by
@@ -988,21 +548,10 @@ private theorem rotP_swap_eq_inv (a b p : Fin 24) (hab : isOrthPair a b = true) 
   apply (wf4Equiv g).injective
   change wf4Perm g (rotP b a p) = wf4Perm g (rotPInv a b p)
   rw [rotP_equivariant g hDet, rotPInv_equivariant g hDet, hA, hB]
-  exact canon_rot_laws.2.2.2 (wf4Perm g p) hp0
+  exact canon_rot_laws.2 (wf4Perm g p) hp0
 
 
 /-! ## Section 2: Headline Theorem 1 — Sharp Trackless Collision-Symmetry Threshold -/
-
-private theorem finset_card_pred_equiv {α : Type} [Fintype α] [DecidableEq α]
-    (e : α ≃ α) (p q : α → Prop) [DecidablePred p] [DecidablePred q] (h : ∀ x : α, p x ↔ q (e x)) :
-    (Finset.univ.filter p).card = (Finset.univ.filter q).card := by
-  refine Finset.card_bij (fun x _ => e x) ?_ ?_ ?_
-  · intro x hx; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢; exact (h x).mp hx
-  · intro x _ y _ hxy; exact e.injective hxy
-  · intro y hy
-    refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-    exact (h (e.symm y)).mpr (by simpa using hy)
 
 /-- **Headline Theorem 1 (Sharp Trackless Collision-Symmetry Threshold under `W(F_4)^+`):**
     1. **1-species 2-body chirality impossibility (all `528` non-antipodal pairs):**
@@ -1069,7 +618,7 @@ theorem thm_trackless_2body_collision_threshold :
       intro a; set u := mapTo0Proper a
       have h0 : (Finset.univ.filter (fun b : Fin 24 => isOrthPair canonA b = true)).card = 6 := by decide
       rw [← h0]
-      exact finset_card_pred_equiv (wf4Equiv u) _ _ fun b => by
+      exact Base.Fin24.finset_card_pred_equiv (wf4Equiv u) _ _ fun b => by
         change isOrthPair a b = true ↔ isOrthPair canonA (wf4Perm u b) = true
         rw [← mapTo0Proper_spec.2 a, isOrthPair_wf4]
     have hSum : (Finset.univ.filter (fun ab : Fin 24 × Fin 24 => isOrthPair ab.1 ab.2 = true)).card =
@@ -1097,7 +646,7 @@ theorem thm_trackless_2body_collision_threshold :
       obtain ⟨_, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
       have h0 : (Finset.univ.filter (fun c : Fin 24 => isInRPlus canonA canonB c = true)).card = 4 := by decide
       rw [← h0]
-      exact finset_card_pred_equiv (wf4Equiv g) _ _ fun c => by
+      exact Base.Fin24.finset_card_pred_equiv (wf4Equiv g) _ _ fun c => by
         change isInRPlus a b c = true ↔ isInRPlus canonA canonB (wf4Perm g c) = true
         rw [← hA, ← hB, isInRPlus_wf4]
     have hSum : (Finset.univ.filter (fun abc : Fin 24 × Fin 24 × Fin 24 =>
@@ -1142,19 +691,20 @@ theorem thm_trackless_2body_collision_threshold :
     have hDetG0 : wf4Det g0 = 1 := by
       change wf4Det (wf4Mul (wf4Inv u) (wf4Mul (swap0With b') u)) = 1
       rw [thm_wf4_semidirect_order_1152.2.1, thm_wf4_semidirect_order_1152.2.1,
-          te_wf4Det_inv, mapTo0Proper_spec.1 a, hDetS]; decide
+          ChiralityShared.wf4Det_inv, mapTo0Proper_spec.1 a, hDetS]; decide
     have hGa0 : wf4Perm g0 a = b := by
       change wf4Perm (wf4Mul (wf4Inv u) (wf4Mul (swap0With b') u)) a = b
-      rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv, mapTo0Proper_spec.2 a, hS0,
+      rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv, mapTo0Proper_spec.2 a, hS0,
           ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 b).1]
     have hGb0 : wf4Perm g0 b = a := by
       change wf4Perm (wf4Mul (wf4Inv u) (wf4Mul (swap0With b') u)) b = a
-      rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv, hSb', ← mapTo0Proper_spec.2 a,
+      rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv, hSb', ← mapTo0Proper_spec.2 a,
           ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 a).1]
     refine ⟨g0, hDetG0, hGa0, hGb0, ?_, ?_⟩
     · intro u0 v0
-      have hT := te_det4_wf4 g0 a b u0 v0
-      rw [hGa0, hGb0, hDetG0, one_mul, te_det4_swap12] at hT
+      have hT := thm_wf4_det4_transformation g0 a b u0 v0
+      rw [hGa0, hGb0, hDetG0, one_mul, ChiralityShared.det4_swap12] at hT
+      change det4Vecs _ _ _ _ = -det4Vecs _ _ _ _
       omega
     · intro hOrth
       refine ⟨fun q hq => ?_, fun p hp => ?_⟩
@@ -1184,14 +734,14 @@ theorem thm_trackless_2body_collision_threshold :
     set g := wf4Mul (wf4Inv u) (wf4Mul (swapAt0 p' q') u)
     have hDetG : wf4Det g = 1 := by
       rw [thm_wf4_semidirect_order_1152.2.1, thm_wf4_semidirect_order_1152.2.1,
-          te_wf4Det_inv, mapTo0Proper_spec.1 a, hDetH]; decide
+          ChiralityShared.wf4Det_inv, mapTo0Proper_spec.1 a, hDetH]; decide
     have hGa : wf4Perm g a = a := by
-      rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv, hu0, hH0, ← hu0,
+      rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv, hu0, hH0, ← hu0,
           ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 a).1]
     refine ⟨g, hDetG, hGa,
       by rw [(thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.2, hGa],
-      by rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv, hHp, ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 q).1],
-      by rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv, hHq, ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 p).1]⟩
+      by rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv, hHp, ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 q).1],
+      by rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv, hHq, ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 p).1]⟩
   · -- Part 4: 3-body asymmetric Gram-triangle regular orbit & trivial stabilizer {wf4Id}
     intro a b c hab hc
     refine ⟨⟨mapAsymTripleToCanon a b c, mapAsymTripleToCanon_spec a b c hab hc⟩, ?_⟩
@@ -1204,32 +754,32 @@ theorem thm_trackless_2body_collision_threshold :
     have hDetK : wf4Det k = 1 := by
       change wf4Det (wf4Mul g (wf4Mul h (wf4Inv g))) = 1
       rw [thm_wf4_semidirect_order_1152.2.1, thm_wf4_semidirect_order_1152.2.1,
-          hDetG, hDetH, te_wf4Det_inv, hDetG]; decide
+          hDetG, hDetH, ChiralityShared.wf4Det_inv, hDetG]; decide
     have hKSet : ∀ x ∈ ([canonA, canonB, canonC] : List (Fin 24)),
         wf4Perm k x ∈ ([canonA, canonB, canonC] : List (Fin 24)) := by
       have hInvA : wf4Perm (wf4Inv g) canonA = a := by
-        rw [← hGa, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).1]
+        rw [← hGa, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).1]
       have hInvB : wf4Perm (wf4Inv g) canonB = b := by
-        rw [← hGb, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 b).1]
+        rw [← hGb, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 b).1]
       have hInvC : wf4Perm (wf4Inv g) canonC = c := by
-        rw [← hGc, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 c).1]
+        rw [← hGc, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 c).1]
       intro x hx
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
       rcases hx with rfl | rfl | rfl
       · change wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonA = canonA ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonA = canonB ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonA = canonC
-        rw [te_wf4Perm_mul, te_wf4Perm_mul, hInvA]
+        rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, hInvA]
         rcases hHa with e | e | e <;> rw [e] <;> simp [hGa, hGb, hGc]
       · change wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonB = canonA ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonB = canonB ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonB = canonC
-        rw [te_wf4Perm_mul, te_wf4Perm_mul, hInvB]
+        rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, hInvB]
         rcases hHb with e | e | e <;> rw [e] <;> simp [hGa, hGb, hGc]
       · change wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonC = canonA ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonC = canonB ∨
           wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) canonC = canonC
-        rw [te_wf4Perm_mul, te_wf4Perm_mul, hInvC]
+        rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, hInvC]
         rcases hHc with e | e | e <;> rw [e] <;> simp [hGa, hGb, hGc]
     have hDotK := (thm_wf4_action_orthogonal_and_bijective k).2.2.2.2.1
     have hKaIn := hKSet canonA (by simp)
@@ -1267,10 +817,10 @@ theorem thm_trackless_2body_collision_threshold :
     intro x
     have hKAct : wf4Perm (wf4Mul g (wf4Mul h (wf4Inv g))) (wf4Perm g x) = wf4Perm wf4Id (wf4Perm g x) :=
       congrArg (fun e => wf4Perm e (wf4Perm g x)) hKId
-    rw [te_wf4Perm_mul, te_wf4Perm_mul, te_wf4Perm_wf4Inv,
-        ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 x).1, te_wf4Perm_id] at hKAct
-    rw [te_wf4Perm_id]
-    exact wf4Perm_injective g hKAct
+    rw [ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_mul, ChiralityShared.wf4Perm_wf4Inv,
+        ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 x).1, ChiralityShared.wf4Perm_id] at hKAct
+    rw [ChiralityShared.wf4Perm_id]
+    exact ChiralityShared.wf4Perm_injective g hKAct
 
 
 /-! ## Section 3: 5-Symbol Trackless Self-Assembling Local Rule `localTrackless5` & Body-Count Bound -/
@@ -1281,88 +831,28 @@ def uniquePred24 (p : Fin 24 → Bool) : Option (Fin 24) :=
   if countPred24 p = 1 then (List.finRange 24).find? p else none
 
 private theorem countPred24_eq_card (p : Fin 24 → Bool) :
-    countPred24 p = (Finset.univ.filter (fun i : Fin 24 => p i = true)).card := by
-  unfold countPred24
-  have hnd : ((List.finRange 24).filter p).Nodup := (List.nodup_finRange 24).filter p
-  rw [← List.toFinset_card_of_nodup hnd]; congr 1; ext i; simp
-
-private theorem countPred24_eq_sum (p : Fin 24 → Bool) :
-    countPred24 p = ∑ i : Fin 24, if p i = true then 1 else 0 := by
-  rw [countPred24_eq_card, Finset.card_eq_sum_ones, Finset.sum_filter]
+    countPred24 p = (Finset.univ.filter (fun i : Fin 24 => p i = true)).card :=
+  Base.Fin24.countPred24_eq_card p
 
 private theorem allPred24_eq_true_iff (p : Fin 24 → Bool) :
-    allPred24 p = true ↔ ∀ i : Fin 24, p i = true := by
-  simp [allPred24, List.all_eq_true]
+    allPred24 p = true ↔ ∀ i : Fin 24, p i = true :=
+  Base.Fin24.allPred24_eq_true_iff p
 
 private theorem countPred24_comp_equiv (e : Fin 24 ≃ Fin 24) (p : Fin 24 → Bool) :
-    countPred24 (fun i => p (e i)) = countPred24 p := by
-  rw [countPred24_eq_sum, countPred24_eq_sum]
-  exact Equiv.sum_comp e (fun i => if p i = true then 1 else 0)
+    countPred24 (fun i => p (e i)) = countPred24 p :=
+  Base.Fin24.countPred24_comp_equiv e p
 
 private theorem allPred24_comp_equiv (e : Fin 24 ≃ Fin 24) (p : Fin 24 → Bool) :
-    allPred24 (fun i => p (e i)) = allPred24 p := by
-  cases h : allPred24 p with
-  | true => rw [allPred24_eq_true_iff] at h ⊢; intro i; exact h (e i)
-  | false =>
-    cases h' : allPred24 (fun i => p (e i)) with
-    | false => rfl
-    | true =>
-      rw [allPred24_eq_true_iff] at h'
-      have ht : allPred24 p = true := (allPred24_eq_true_iff p).mpr fun i => by simpa using h' (e.symm i)
-      rw [ht] at h; exact Bool.noConfusion h
-
-private theorem countPred24_eq_one_iff (p : Fin 24 → Bool) :
-    countPred24 p = 1 ↔ ∃ a : Fin 24, p a = true ∧ ∀ i : Fin 24, p i = true → i = a := by
-  rw [countPred24_eq_card, Finset.card_eq_one]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a, ?_, fun i hi => ?_⟩
-    · have : a ∈ Finset.univ.filter (fun i : Fin 24 => p i = true) := by rw [ha]; simp
-      simpa using this
-    · have : i ∈ ({a} : Finset (Fin 24)) := by rw [← ha]; simp [hi]
-      simpa using this
-  · rintro ⟨a, ha, huniq⟩
-    refine ⟨a, ?_⟩; ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact ⟨huniq i, fun h => h ▸ ha⟩
+    allPred24 (fun i => p (e i)) = allPred24 p :=
+  Base.Fin24.allPred24_comp_equiv e p
 
 private theorem uniquePred24_eq_some_iff (p : Fin 24 → Bool) (a : Fin 24) :
-    uniquePred24 p = some a ↔ p a = true ∧ ∀ i : Fin 24, p i = true → i = a := by
-  unfold uniquePred24
-  constructor
-  · intro h
-    split_ifs at h with hc
-    · obtain ⟨a0, ha0, huniq0⟩ := (countPred24_eq_one_iff p).mp hc
-      have hFind : (List.finRange 24).find? p = some a0 := by
-        cases hf : (List.finRange 24).find? p with
-        | none => exact absurd ha0 (List.find?_eq_none.mp hf a0 (List.mem_finRange a0))
-        | some y => rw [huniq0 y (List.find?_some hf)]
-      rw [hFind] at h; cases h; exact ⟨ha0, huniq0⟩
-  · rintro ⟨ha, huniq⟩
-    have hc : countPred24 p = 1 := (countPred24_eq_one_iff p).mpr ⟨a, ha, huniq⟩
-    rw [ite_eq_left hc]
-    cases hf : (List.finRange 24).find? p with
-    | none => exact absurd ha (List.find?_eq_none.mp hf a (List.mem_finRange a))
-    | some y => rw [huniq y (List.find?_some hf)]
+    uniquePred24 p = some a ↔ p a = true ∧ ∀ i : Fin 24, p i = true → i = a :=
+  Base.Fin24.uniquePred24_eq_some_iff p a
 
 private theorem uniquePred24_comp_equiv (e : Fin 24 ≃ Fin 24) (p : Fin 24 → Bool) :
-    uniquePred24 (fun i => p (e.symm i)) = (uniquePred24 p).map e := by
-  cases hu : uniquePred24 p with
-  | some a =>
-    obtain ⟨ha, huniq⟩ := (uniquePred24_eq_some_iff p a).mp hu
-    simp only [Option.map_some]
-    exact (uniquePred24_eq_some_iff _ (e a)).mpr
-      ⟨by simpa using ha, fun i hi => by have h2 := congrArg e (huniq (e.symm i) hi); simpa using h2⟩
-  | none =>
-    simp only [Option.map_none]
-    cases hu' : uniquePred24 (fun i => p (e.symm i)) with
-    | none => rfl
-    | some b =>
-      obtain ⟨hb, huniq⟩ := (uniquePred24_eq_some_iff _ b).mp hu'
-      have hSome : uniquePred24 p = some (e.symm b) :=
-        (uniquePred24_eq_some_iff p (e.symm b)).mpr ⟨hb, fun i hi => by
-          have h2 := congrArg e.symm (huniq (e i) (by simpa using hi)); simpa using h2⟩
-      rw [hSome] at hu; cases hu
+    uniquePred24 (fun i => p (e.symm i)) = (uniquePred24 p).map e :=
+  Base.Fin24.uniquePred24_comp_equiv e p
 
 private theorem uniquePred24_wf4 (g : WF4Elem) (p : Fin 24 → Bool) :
     uniquePred24 (fun i => p (wf4PermInv g i)) = (uniquePred24 p).map (wf4Perm g) :=
@@ -1378,16 +868,19 @@ private theorem allPred24_wf4 (g : WF4Elem) (p : Fin 24 → Bool) :
 
 private theorem uniquePred24_comp_equiv_fwd (e : Fin 24 ≃ Fin 24) (p : Fin 24 → Bool) :
     uniquePred24 (fun i => p (e i)) = (uniquePred24 p).map e.symm :=
-  uniquePred24_comp_equiv e.symm p
+  Base.Fin24.uniquePred24_comp_equiv_fwd e p
 
 private theorem uniquePred24_congr (p q : Fin 24 → Bool) (h : ∀ i : Fin 24, p i = q i) :
-    uniquePred24 p = uniquePred24 q := by rw [funext h]
+    uniquePred24 p = uniquePred24 q :=
+  Base.Fin24.uniquePred24_congr p q h
 
 private theorem countPred24_congr (p q : Fin 24 → Bool) (h : ∀ i : Fin 24, p i = q i) :
-    countPred24 p = countPred24 q := by rw [funext h]
+    countPred24 p = countPred24 q :=
+  Base.Fin24.countPred24_congr p q h
 
 private theorem allPred24_congr (p q : Fin 24 → Bool) (h : ∀ i : Fin 24, p i = q i) :
-    allPred24 p = allPred24 q := by rw [funext h]
+    allPred24 p = allPred24 q :=
+  Base.Fin24.allPred24_congr p q h
 
 /-- 5-symbol port alphabet `{empty, pulse, ancA, ancB, rotR}` (ZERO extra symbols beyond `U_univ^(5)`!). -/
 inductive Sym5 where
@@ -1895,13 +1388,13 @@ private theorem nuc_classify_general (a b c : Fin 24) (hab : isOrthPair a b = tr
   have hGSpec : wf4Det g = 1 ∧ wf4Perm g a = canonA ∧ wf4Perm g b = canonB ∧ wf4Perm g c = canonC :=
     mapAsymTripleToCanon_spec a b c hab hc
   obtain ⟨hDet, hGa, hGb, hGc⟩ := hGSpec
-  have hgiDet : wf4Det (wf4Inv g) = 1 := by rw [te_wf4Det_inv, hDet]
+  have hgiDet : wf4Det (wf4Inv g) = 1 := by rw [ChiralityShared.wf4Det_inv, hDet]
   have hgiA : wf4Perm (wf4Inv g) canonA = a := by
-    rw [← hGa, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).1]
+    rw [← hGa, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 a).1]
   have hgiB : wf4Perm (wf4Inv g) canonB = b := by
-    rw [← hGb, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 b).1]
+    rw [← hGb, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 b).1]
   have hgiC : wf4Perm (wf4Inv g) canonC = c := by
-    rw [← hGc, te_wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 c).1]
+    rw [← hGc, ChiralityShared.wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 c).1]
   have hInAct : mkNucIn5 a b c = actSym5 (wf4Inv g) (mkNucIn5 canonA canonB canonC) := by
     rw [mkNucIn5_act, hgiA, hgiB, hgiC]
   have hOutAct : mkNucOut5 a b c = actSym5 (wf4Inv g) (mkNucOut5 canonA canonB canonC) := by
@@ -2099,7 +1592,7 @@ private theorem bgStep5_invol (cell : Fin 24 → Sym5) : bgStep5 (bgStep5 cell) 
 
 private theorem bgStep5_equivariant (g : WF4Elem) (cell : Fin 24 → Sym5) :
     actSym5 g (bgStep5 cell) = bgStep5 (actSym5 g cell) := by
-  funext i; simp only [actSym5, bgStep5, te_wf4PermInv_opp]
+  funext i; simp only [actSym5, bgStep5, ChiralityShared.wf4PermInv_opp]
 
 private theorem bgStep5_countOcc5 (cell : Fin 24 → Sym5) : countOcc5 (bgStep5 cell) = countOcc5 cell := by
   let π : Fin 24 → Fin 24 := fun i => if isCat5 (cell i) || isCat5 (cell (oppSlot i)) then i else oppSlot i
@@ -2522,76 +2015,32 @@ private theorem classify5_depMinus_to_depPlus (cell : Fin 24 → Sym5) (a b p : 
 
 /-! ### `Q/P`-Equiv Gate-Sector Preservation (Only Branch 1: `oEmpty = true`!) -/
 
-private theorem isInQ_rotQ (a b q : Fin 24) : isInQ a b (rotQ a b q) = isInQ a b q := by
-  by_cases h : isOrthPair a b = true ∧ isInQ a b q = true
-  · rw [h.2]; exact (rotQ_spec a b q h.1 h.2).1
-  · have hf : (isOrthPair a b && isInQ a b q) = false := by
-      cases h1 : isOrthPair a b <;> cases h2 : isInQ a b q <;> simp_all
-    unfold rotQ; rw [hf]; rfl
+private theorem isInP_rotP (a b p : Fin 24) : isInP a b (rotP a b p) = isInP a b p :=
+  ChiralityShared.isInP_rotP a b p
 
-private theorem isInP_rotP (a b p : Fin 24) : isInP a b (rotP a b p) = isInP a b p := by
-  by_cases h : isOrthPair a b = true ∧ isInP a b p = true
-  · rw [h.2]; exact (rotP_spec a b p h.1 h.2).1
-  · have hf : (isOrthPair a b && isInP a b p) = false := by
-      cases h1 : isOrthPair a b <;> cases h2 : isInP a b p <;> simp_all
-    unfold rotP; rw [hf]; rfl
+private theorem rotQ_outside (a b x : Fin 24) (h : isInQ a b x = false) : rotQ a b x = x :=
+  ChiralityShared.rotQ_outside a b x h
 
-private theorem rotQ_outside (a b x : Fin 24) (h : isInQ a b x = false) : rotQ a b x = x := by
-  unfold rotQ; simp [h]
-
-private theorem rotP_outside (a b x : Fin 24) (h : isInP a b x = false) : rotP a b x = x := by
-  unfold rotP; simp [h]
+private theorem rotP_outside (a b x : Fin 24) (h : isInP a b x = false) : rotP a b x = x :=
+  ChiralityShared.rotP_outside a b x h
 
 private theorem rotQP_invariants (a b : Fin 24) :
     (∀ i, isInQ a b (rotQ a b i) = isInQ a b i) ∧
     (∀ i, isInP a b (rotQ a b i) = isInP a b i) ∧
     (∀ i, isInQ a b (rotP a b i) = isInQ a b i) ∧
     (∀ i, isInP a b (rotP a b i) = isInP a b i) ∧
-    (∀ i, isInQ a b i = false → isInP a b i = false → rotQ a b i = i ∧ rotP a b i = i) := by
-  have hQP : ∀ i, isInP a b (rotQ a b i) = isInP a b i := fun i => by
-    by_cases hq : isInQ a b i = true
-    · by_cases hab : isOrthPair a b = true
-      · have hD := shell_disjoint_props a b
-        have h1 : isInP a b i = false := by cases h : isInP a b i <;> [rfl; exact absurd ⟨hq, h⟩ (hD i hab).2.2.1]
-        have h2 : isInP a b (rotQ a b i) = false := by
-          cases h : isInP a b (rotQ a b i) <;> [rfl; exact absurd ⟨(isInQ_rotQ a b i).trans hq, h⟩ (hD _ hab).2.2.1]
-        rw [h1, h2]
-      · simp [rotQ, Bool.eq_false_iff.mpr hab]
-    · rw [rotQ_outside a b i (Bool.eq_false_iff.mpr hq)]
-  have hPQ : ∀ i, isInQ a b (rotP a b i) = isInQ a b i := fun i => by
-    by_cases hp : isInP a b i = true
-    · by_cases hab : isOrthPair a b = true
-      · have hD := shell_disjoint_props a b
-        have h1 : isInQ a b i = false := by cases h : isInQ a b i <;> [rfl; exact absurd ⟨h, hp⟩ (hD i hab).2.2.1]
-        have h2 : isInQ a b (rotP a b i) = false := by
-          cases h : isInQ a b (rotP a b i) <;> [rfl; exact absurd ⟨h, (isInP_rotP a b i).trans hp⟩ (hD _ hab).2.2.1]
-        rw [h1, h2]
-      · simp [rotP, Bool.eq_false_iff.mpr hab]
-    · rw [rotP_outside a b i (Bool.eq_false_iff.mpr hp)]
-  exact ⟨isInQ_rotQ a b, hQP, hPQ, isInP_rotP a b,
-    fun i hqf hpf => ⟨rotQ_outside a b i hqf, rotP_outside a b i hpf⟩⟩
+    (∀ i, isInQ a b i = false → isInP a b i = false → rotQ a b i = i ∧ rotP a b i = i) :=
+  ⟨(ChiralityShared.rotQ_invariants a b).1, (ChiralityShared.rotQ_invariants a b).2.2.1,
+    ChiralityShared.rotP_Q_inv a b, ChiralityShared.isInP_rotP a b,
+    fun i hqf hpf => ⟨ChiralityShared.rotQ_outside a b i hqf, ChiralityShared.rotP_outside a b i hpf⟩⟩
 
 private theorem isPerpQ_rot_preserved (a b p q : Fin 24) :
-    isPerpQ a b (rotP a b p) (rotQ a b q) = isPerpQ a b p q := by
-  by_cases hab : isOrthPair a b = true
-  · set g := mapOrthPairToCanon a b
-    obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-    rw [← isPerpQ_equivariant g hDet a b (rotP a b p) (rotQ a b q),
-        ← isPerpQ_equivariant g hDet a b p q,
-        rotP_equivariant g hDet, rotQ_equivariant g hDet, hA, hB]
-    exact canon_perp_laws.1 (wf4Perm g p) (wf4Perm g q)
-  · unfold isPerpQ; rw [Bool.eq_false_iff.mpr hab]; rfl
+    isPerpQ a b (rotP a b p) (rotQ a b q) = isPerpQ a b p q :=
+  ChiralityShared.isPerpQ_rot_preserved a b p q
 
 private theorem isPerpQ_rotQ2_preserved (a b p q : Fin 24) :
-    isPerpQ a b p (rotQ a b (rotQ a b q)) = isPerpQ a b p q := by
-  by_cases hab : isOrthPair a b = true
-  · set g := mapOrthPairToCanon a b
-    obtain ⟨hDet, hA, hB⟩ := mapOrthPairToCanon_spec a b hab
-    rw [← isPerpQ_equivariant g hDet a b p (rotQ a b (rotQ a b q)),
-        ← isPerpQ_equivariant g hDet a b p q,
-        rotQ_equivariant g hDet, rotQ_equivariant g hDet, hA, hB]
-    exact canon_perp_laws.2 (wf4Perm g p) (wf4Perm g q)
-  · unfold isPerpQ; rw [Bool.eq_false_iff.mpr hab]; rfl
+    isPerpQ a b p (rotQ a b (rotQ a b q)) = isPerpQ a b p q :=
+  ChiralityShared.isPerpQ_rotQ2_preserved a b p q
 
 private theorem isPerpQ_rotInv_preserved (a b p q : Fin 24) :
     isPerpQ a b (rotPInv a b p) (rotQInv a b q) = isPerpQ a b p q := by
@@ -2931,17 +2380,17 @@ private theorem trackless5_equivariant (g : WF4Elem) (hg : wf4Det g = 1) (cell :
      fun h => by rw [h, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 x).1]⟩
   have hRotQ2Inv : ∀ a b i : Fin 24, wf4PermInv g (rotQ (wf4Perm g a) (wf4Perm g b) (rotQ (wf4Perm g a) (wf4Perm g b) i)) =
       rotQ a b (rotQ a b (wf4PermInv g i)) := fun a b i => by
-    apply wf4Perm_injective g
+    apply ChiralityShared.wf4Perm_injective g
     rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2,
         rotQ_equivariant g hg, rotQ_equivariant g hg, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 i).2]
   have hRotQInv : ∀ a b i : Fin 24, wf4PermInv g (rotQInv (wf4Perm g a) (wf4Perm g b) i) =
       rotQInv a b (wf4PermInv g i) := fun a b i => by
-    apply wf4Perm_injective g
+    apply ChiralityShared.wf4Perm_injective g
     rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2,
         rotQInv_equivariant g hg, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 i).2]
   have hRotPInv : ∀ a b i : Fin 24, wf4PermInv g (rotPInv (wf4Perm g a) (wf4Perm g b) i) =
       rotPInv a b (wf4PermInv g i) := fun a b i => by
-    apply wf4Perm_injective g
+    apply ChiralityShared.wf4Perm_injective g
     rw [((thm_wf4_action_orthogonal_and_bijective g).2.2.1 _).2,
         rotPInv_equivariant g hg, ((thm_wf4_action_orthogonal_and_bijective g).2.2.1 i).2]
   cases hCls : classify5 cell with
