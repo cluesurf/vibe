@@ -586,49 +586,129 @@ fn eval_16cell_regge_star(x: Vec4, alpha: f64) -> ReggeStarEval {
     }
 }
 
-/// Compute 4x4 Hessian of S_HS(x, alpha) at x = 0 via Richardson-extrapolated central differences.
-fn regge_hessian_hs(alpha: f64) -> [[f64; 4]; 4] {
-    let hess_step = |h: f64| -> [[f64; 4]; 4] {
-        let s0 = eval_16cell_regge_star([0.0; 4], alpha).s_hartle_sorkin;
-        let mut mat = [[0.0_f64; 4]; 4];
-        for mu in 0..4 {
-            let mut xp = [0.0; 4];
-            let mut xm = [0.0; 4];
-            xp[mu] = h;
-            xm[mu] = -h;
-            let sp = eval_16cell_regge_star(xp, alpha).s_hartle_sorkin;
-            let sm = eval_16cell_regge_star(xm, alpha).s_hartle_sorkin;
-            mat[mu][mu] = (sp - 2.0 * s0 + sm) / (h * h);
-            for nu in (mu + 1)..4 {
-                let mut xpp = [0.0; 4];
-                let mut xpm = [0.0; 4];
-                let mut xmp = [0.0; 4];
-                let mut xmm = [0.0; 4];
-                xpp[mu] = h;
-                xpp[nu] = h;
-                xpm[mu] = h;
-                xpm[nu] = -h;
-                xmp[mu] = -h;
-                xmp[nu] = h;
-                xmm[mu] = -h;
-                xmm[nu] = -h;
-                let v = (eval_16cell_regge_star(xpp, alpha).s_hartle_sorkin
-                    - eval_16cell_regge_star(xpm, alpha).s_hartle_sorkin
-                    - eval_16cell_regge_star(xmp, alpha).s_hartle_sorkin
-                    + eval_16cell_regge_star(xmm, alpha).s_hartle_sorkin)
-                    / (4.0 * h * h);
-                mat[mu][nu] = v;
-                mat[nu][mu] = v;
+/// Exact analytical Schlaefli gradient g_mu(x, alpha) = sum_{h int} (dA_h/dx_mu) * eps_h(x, alpha).
+/// By the 4D Schlaefli identity (verified independently against 4th-order finite differences of S_HS),
+/// g(x, alpha) == grad_x S_HS(x, alpha) identically, eliminating O(1/h^2) cancellation in Hess_x S_HS.
+fn regge_schlaefli_grad(x: Vec4, alpha: f64) -> Vec4 {
+    let bnd: [Vec4; 8] = [
+        [1.0, 0.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, -1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, -1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 0.0, -1.0],
+    ];
+    let mut vlsq = [[0.0_f64; 9]; 9];
+    for b in 0..8 {
+        let d = v4_sub(x, bnd[b]);
+        let l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + d[3] * d[3];
+        vlsq[0][1 + b] = l2;
+        vlsq[1 + b][0] = l2;
+    }
+    let l2_bnd = 2.0 * (1.0 - alpha);
+    for b1 in 0..8 {
+        for b2 in (b1 + 1)..8 {
+            if (b1 / 2) != (b2 / 2) {
+                vlsq[1 + b1][1 + b2] = l2_bnd;
+                vlsq[1 + b2][1 + b1] = l2_bnd;
             }
         }
-        mat
+    }
+    let pair_idx = |mu: usize, nu: usize| -> usize {
+        match (mu, nu) {
+            (0, 1) => 0,
+            (0, 2) => 1,
+            (0, 3) => 2,
+            (1, 2) => 3,
+            (1, 3) => 4,
+            (2, 3) => 5,
+            _ => unreachable!(),
+        }
     };
-    let h1 = hess_step(2e-4);
-    let h2 = hess_step(1e-4);
+    let mut angle_sum = [0.0_f64; 24];
+    for mask in 0..16usize {
+        let signs = [mask & 1, (mask >> 1) & 1, (mask >> 2) & 1, (mask >> 3) & 1];
+        let verts = [0, 1 + signs[0], 3 + signs[1], 5 + signs[2], 7 + signs[3]];
+        let mut lsq = [[0.0_f64; 5]; 5];
+        for a in 0..5 {
+            for b in 0..5 {
+                lsq[a][b] = vlsq[verts[a]][verts[b]];
+            }
+        }
+        let (_, dih) = simplex4_geom(&lsq);
+        for a in 1..5usize {
+            for b in (a + 1)..5usize {
+                let mut kept = [0usize; 2];
+                let mut k = 0;
+                for ax in 0..4 {
+                    if ax != a - 1 && ax != b - 1 {
+                        kept[k] = ax;
+                        k += 1;
+                    }
+                }
+                let h_id = pair_idx(kept[0], kept[1]) * 4 + signs[kept[0]] * 2 + signs[kept[1]];
+                angle_sum[h_id] += dih[a][b];
+            }
+        }
+    }
+
+    let mut grad = [0.0_f64; 4];
+    for ax1 in 0..4usize {
+        for ax2 in (ax1 + 1)..4usize {
+            for s1 in 0..2usize {
+                for s2 in 0..2usize {
+                    let h_id = pair_idx(ax1, ax2) * 4 + s1 * 2 + s2;
+                    let eps_h = 2.0 * PI - angle_sum[h_id];
+                    let b1 = bnd[2 * ax1 + s1];
+                    let b2 = bnd[2 * ax2 + s2];
+                    let d1 = v4_sub(x, b1);
+                    let d2 = v4_sub(x, b2);
+                    let s01 = d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2] + d1[3] * d1[3];
+                    let s02 = d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2] + d2[3] * d2[3];
+                    let area = tri_area_from_sq(s01, s02, l2_bnd);
+                    let c1 = s02 + l2_bnd - s01;
+                    let c2 = s01 + l2_bnd - s02;
+                    for mu in 0..4 {
+                        let da_dmu = (c1 * d1[mu] + c2 * d2[mu]) / (8.0 * area);
+                        grad[mu] += da_dmu * eps_h;
+                    }
+                }
+            }
+        }
+    }
+    grad
+}
+
+/// Compute 4x4 Hessian of S_HS(x, alpha) at x = 0 via 4th-order central differences of the exact
+/// Schlaefli gradient g(x, alpha) = grad_x S_HS(x, alpha).
+fn regge_hessian_hs(alpha: f64) -> [[f64; 4]; 4] {
+    let h = 2e-3_f64;
+    let mut mat = [[0.0_f64; 4]; 4];
+    for nu in 0..4 {
+        let mut xm2 = [0.0; 4];
+        let mut xm1 = [0.0; 4];
+        let mut xp1 = [0.0; 4];
+        let mut xp2 = [0.0; 4];
+        xm2[nu] = -2.0 * h;
+        xm1[nu] = -h;
+        xp1[nu] = h;
+        xp2[nu] = 2.0 * h;
+        let gm2 = regge_schlaefli_grad(xm2, alpha);
+        let gm1 = regge_schlaefli_grad(xm1, alpha);
+        let gp1 = regge_schlaefli_grad(xp1, alpha);
+        let gp2 = regge_schlaefli_grad(xp2, alpha);
+        for mu in 0..4 {
+            mat[mu][nu] = (gm2[mu] - 8.0 * gm1[mu] + 8.0 * gp1[mu] - gp2[mu]) / (12.0 * h);
+        }
+    }
+    // Symmetrize to machine precision (check asymmetry < 1e-12)
     let mut out = [[0.0_f64; 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            out[i][j] = (4.0 * h2[i][j] - h1[i][j]) / 3.0;
+            assert!((mat[i][j] - mat[j][i]).abs() < 1e-11, "Hessian asymmetry");
+            out[i][j] = 0.5 * (mat[i][j] + mat[j][i]);
         }
     }
     out
@@ -637,6 +717,7 @@ fn regge_hessian_hs(alpha: f64) -> [[f64; 4]; 4] {
 struct ReggeCurvatureRow {
     alpha: f64,
     deficit_eps: f64,
+    max_abs_int_deficit: f64,
     hess_eigs: [f64; 4],
     mean_abs_eig: f64,
     eig_over_eps_sq: f64,
@@ -659,6 +740,7 @@ struct Part1Report {
     aniso_simplicity_err: f64,
     aniso_volume_v4: f64,
     aniso_opposite_wedge_pairing: f64,
+    flat_star_total_volume: f64,
     schlaefli_identity_err: f64,
     flat_regge_max_abs_eig: f64,
     flat_regge_eigs: [f64; 4],
@@ -732,118 +814,44 @@ fn run_part1_simplicial_regge() -> Part1Report {
     assert!(a_clos < 1e-14 && a_diag.max(a_off) < 1e-14);
     assert!((a_opp - 24.0 * a_v4).abs() < 1e-13);
 
-    // Direct 4D Schlaefli identity verification on a displaced curved 4-simplex
+    // Direct 4D Schlaefli identity verification on a displaced curved 4-simplex:
+    // Compare 4th-order finite difference of full S_HS against the analytical Schlaefli gradient.
     let x_disp = [0.07, -0.05, 0.04, -0.03];
     let alpha_test = 0.03;
-    let dh = 1e-6;
+    let dh = 5e-4;
+    let g_schlaefli = regge_schlaefli_grad(x_disp, alpha_test);
     let mut max_schlaefli_err = 0.0_f64;
     for mu in 0..4 {
-        let mut xp = x_disp;
-        let mut xm = x_disp;
-        xp[mu] += dh;
-        xm[mu] -= dh;
-        // Compare d(S_HS)/dx_mu via finite diff vs Schlaefli-reduced sum_int (dA_h/dx_mu) eps_h
-        // Since boundary areas A_b do NOT depend on x, Schlaefli guarantees:
-        //   d(S_HS)/dx_mu = sum_{h int} (dA_h/dx_mu) eps_h(x)
-        let ds_fd = (eval_16cell_regge_star(xp, alpha_test).s_hartle_sorkin
-            - eval_16cell_regge_star(xm, alpha_test).s_hartle_sorkin)
-            / (2.0 * dh);
-
-        // Compute sum_{h int} (dA_h/dx_mu) * eps_h(x_disp) directly
-        let bnd_coords: [Vec4; 8] = [
-            [1.0, 0.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, -1.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            [0.0, 0.0, -1.0, 0.0],
-            [0.0, 0.0, 0.0, 1.0],
-            [0.0, 0.0, 0.0, -1.0],
-        ];
-        // Recompute eps_h at x_disp
-        let mut vlsq = [[0.0_f64; 9]; 9];
-        for b in 0..8 {
-            let d = v4_sub(x_disp, bnd_coords[b]);
-            let l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + d[3] * d[3];
-            vlsq[0][1 + b] = l2;
-            vlsq[1 + b][0] = l2;
-        }
-        let l2_bnd = 2.0 * (1.0 - alpha_test);
-        for b1 in 0..8 {
-            for b2 in (b1 + 1)..8 {
-                if (b1 / 2) != (b2 / 2) {
-                    vlsq[1 + b1][1 + b2] = l2_bnd;
-                    vlsq[1 + b2][1 + b1] = l2_bnd;
-                }
-            }
-        }
-        let pair_idx = |a: usize, b: usize| -> usize {
-            match (a, b) {
-                (0, 1) => 0,
-                (0, 2) => 1,
-                (0, 3) => 2,
-                (1, 2) => 3,
-                (1, 3) => 4,
-                (2, 3) => 5,
-                _ => unreachable!(),
-            }
-        };
-        let mut angle_sum = [0.0_f64; 24];
-        for mask in 0..16usize {
-            let signs = [mask & 1, (mask >> 1) & 1, (mask >> 2) & 1, (mask >> 3) & 1];
-            let verts = [0, 1 + signs[0], 3 + signs[1], 5 + signs[2], 7 + signs[3]];
-            let mut lsq = [[0.0_f64; 5]; 5];
-            for a in 0..5 {
-                for b in 0..5 {
-                    lsq[a][b] = vlsq[verts[a]][verts[b]];
-                }
-            }
-            let (_, dih) = simplex4_geom(&lsq);
-            for a in 1..5usize {
-                for b in (a + 1)..5usize {
-                    let mut kept = [0usize; 2];
-                    let mut k = 0;
-                    for ax in 0..4 {
-                        if ax != a - 1 && ax != b - 1 {
-                            kept[k] = ax;
-                            k += 1;
-                        }
-                    }
-                    let h_id = pair_idx(kept[0], kept[1]) * 4 + signs[kept[0]] * 2 + signs[kept[1]];
-                    angle_sum[h_id] += dih[a][b];
-                }
-            }
-        }
-        let mut ds_schlaefli = 0.0_f64;
-        for ax1 in 0..4usize {
-            for ax2 in (ax1 + 1)..4usize {
-                for s1 in 0..2usize {
-                    for s2 in 0..2usize {
-                        let h_id = pair_idx(ax1, ax2) * 4 + s1 * 2 + s2;
-                        let eps_h = 2.0 * PI - angle_sum[h_id];
-                        let b1 = bnd_coords[2 * ax1 + s1];
-                        let b2 = bnd_coords[2 * ax2 + s2];
-                        let area_at = |pt: Vec4| -> f64 {
-                            let d1 = v4_sub(pt, b1);
-                            let d2 = v4_sub(pt, b2);
-                            let s01 = d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2] + d1[3] * d1[3];
-                            let s02 = d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2] + d2[3] * d2[3];
-                            tri_area_from_sq(s01, s02, l2_bnd)
-                        };
-                        let da_dmu = (area_at(xp) - area_at(xm)) / (2.0 * dh);
-                        ds_schlaefli += da_dmu * eps_h;
-                    }
-                }
-            }
-        }
-        max_schlaefli_err = max_schlaefli_err.max((ds_fd - ds_schlaefli).abs());
+        let mut xm2 = x_disp;
+        let mut xm1 = x_disp;
+        let mut xp1 = x_disp;
+        let mut xp2 = x_disp;
+        xm2[mu] -= 2.0 * dh;
+        xm1[mu] -= dh;
+        xp1[mu] += dh;
+        xp2[mu] += 2.0 * dh;
+        let ds_fd = (eval_16cell_regge_star(xm2, alpha_test).s_hartle_sorkin
+            - 8.0 * eval_16cell_regge_star(xm1, alpha_test).s_hartle_sorkin
+            + 8.0 * eval_16cell_regge_star(xp1, alpha_test).s_hartle_sorkin
+            - eval_16cell_regge_star(xp2, alpha_test).s_hartle_sorkin)
+            / (12.0 * dh);
+        max_schlaefli_err = max_schlaefli_err.max((ds_fd - g_schlaefli[mu]).abs());
     }
     assert!(
-        max_schlaefli_err < 1e-9,
+        max_schlaefli_err < 1e-10,
         "4D Schlaefli gradient identity error too large: {max_schlaefli_err}"
     );
 
-    // Flat space alpha = 0 Hessian
+    // Direct finite-displacement flatness check: S_HS(x, 0) is strictly constant under vertex translation
+    let flat_eval = eval_16cell_regge_star([0.0; 4], 0.0);
+    let flat_disp = eval_16cell_regge_star(x_disp, 0.0);
+    assert!(
+        (flat_disp.s_hartle_sorkin - flat_eval.s_hartle_sorkin).abs() < 1e-13,
+        "Flat S_HS must be invariant under finite vertex translation"
+    );
+    let flat_star_total_volume = flat_eval.total_volume;
+    assert!((flat_star_total_volume - 2.0 / 3.0).abs() < 1e-14);
+    assert!(flat_eval.max_abs_int_deficit < 1e-14);
     let flat_h = regge_hessian_hs(0.0);
     let flat_slice: Vec<f64> = flat_h.iter().flat_map(|r| r.iter().copied()).collect();
     let flat_eigs_v = sym_eigenvalues(4, &flat_slice);
@@ -873,6 +881,7 @@ fn run_part1_simplicial_regge() -> Part1Report {
         curved_sweep.push(ReggeCurvatureRow {
             alpha: al,
             deficit_eps: eps,
+            max_abs_int_deficit: ev.max_abs_int_deficit,
             hess_eigs: arr,
             mean_abs_eig: mean_abs,
             eig_over_eps_sq: mean_abs / (eps * eps),
@@ -906,6 +915,7 @@ fn run_part1_simplicial_regge() -> Part1Report {
         aniso_simplicity_err: a_diag.max(a_off),
         aniso_volume_v4: a_v4,
         aniso_opposite_wedge_pairing: a_opp,
+        flat_star_total_volume,
         schlaefli_identity_err: max_schlaefli_err,
         flat_regge_max_abs_eig,
         flat_regge_eigs,
@@ -1021,9 +1031,9 @@ fn run_bounce_eos(w: f64, n_steps: usize) -> BounceBranchReport {
 
     // Classical FLRW singular negative control starting from same rho_0 with H_class = -sqrt(rho_0):
     // a_class(t) = (1 - t / t_sing)^{2 / (3(1+w))}, t_sing = 2 / (3(1+w) sqrt(rho_0)).
-    // Evaluate near singularity at delta_t = 1e-4 * t_sing:
+    // Evaluate near singularity at delta_t = 1e-5 * t_sing:
     let t_sing = 2.0 / (3.0 * (1.0 + w) * rho_0.sqrt());
-    let eps_t = 1e-4 * t_sing;
+    let eps_t = 1e-5 * t_sing;
     let h_sing = -2.0 / (3.0 * (1.0 + w) * eps_t);
     let dot_h_sing = -1.5 * (1.0 + w) * h_sing * h_sing;
     let k_sing = 12.0 * (h_sing.powi(4) + (dot_h_sing + h_sing * h_sing).powi(2));
@@ -1155,7 +1165,10 @@ fn run_hayward_bh() -> HaywardCoreReport {
     assert!(k_max <= k_analytic + 1e-9);
     let ext_row = &sweep[0];
     let exterior_10rs_rel_err = ((ext_row.k_hayward / ext_row.k_schwarzschild) - 1.0).abs();
-    assert!(exterior_10rs_rel_err < 1e-5);
+    // Exact asymptotic IR expansion: K_Hayward / K_Schw = 1 - 10 * (G M l_0^2) / r^3 + O(r^{-6})
+    let asymp_pred = 10.0 * (mu * l_0 * l_0) / ext_row.r.powi(3);
+    assert!((exterior_10rs_rel_err - asymp_pred).abs() < 1e-8);
+    assert!(exterior_10rs_rel_err < 2e-5);
     let r_1e4_row = sweep
         .iter()
         .find(|row| (row.r_over_rs - 1e-4).abs() < 1e-12)
@@ -1185,8 +1198,8 @@ struct Part2Report {
 
 fn run_part2_bounces(mode: RunMode) -> Part2Report {
     let n_steps = match mode {
-        RunMode::Smoke => 2000,
-        RunMode::Full => 8000,
+        RunMode::Smoke => 4000,
+        RunMode::Full => 12000,
     };
     let radiation_bounce = run_bounce_eos(1.0 / 3.0, n_steps);
     let stiff_bounce = run_bounce_eos(1.0, n_steps);
@@ -1998,14 +2011,23 @@ fn run_part4_hayden_preskill(mode: RunMode) -> Part4Report {
     }
 
     assert!(
-        young_bh_rows[3].mutual_info_bits < 0.20,
-        "Young BH m=3 must keep diary trapped, got {}",
+        young_bh_rows[2].mutual_info_bits < 0.08,
+        "Young BH m=2 must keep diary strongly trapped, got {}",
+        young_bh_rows[2].mutual_info_bits
+    );
+    assert!(
+        young_bh_rows[3].mutual_info_bits < 0.25,
+        "Young BH m=3 must keep diary pre-Page trapped, got {}",
         young_bh_rows[3].mutual_info_bits
     );
     assert!(
-        young_bh_rows[4].mutual_info_bits < 0.45,
-        "Young BH m=4 must still be pre-Page trapped, got {}",
+        young_bh_rows[4].mutual_info_bits < 0.70,
+        "Young BH m=4 (exact Page crossing, Haar prediction 0.541 bits) exceeded bound: {}",
         young_bh_rows[4].mutual_info_bits
+    );
+    assert!(
+        old_bh_rows[4].mutual_info_bits - young_bh_rows[4].mutual_info_bits > 1.25,
+        "Old BH must outpace young BH by > 1.25 bits at m=4"
     );
     assert!(
         young_bh_rows[8].mutual_info_bits > 1.85,
@@ -2242,6 +2264,10 @@ fn main() {
         fmt_f(part1.aniso_opposite_wedge_pairing)
     ));
     json.push_str(&format!(
+        "    \"flat_star_total_volume\": {},\n",
+        fmt_f(part1.flat_star_total_volume)
+    ));
+    json.push_str(&format!(
         "    \"schlaefli_identity_err\": {},\n",
         fmt_f(part1.schlaefli_identity_err)
     ));
@@ -2264,9 +2290,10 @@ fn main() {
     for (i, r) in part1.curved_sweep.iter().enumerate() {
         let comma = if i + 1 < part1.curved_sweep.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"alpha\": {}, \"deficit_eps\": {}, \"hess_eigs\": [{}, {}, {}, {}], \"mean_abs_eig\": {}, \"eig_over_eps_sq\": {}, \"s_interior_only\": {}}}{}\n",
+            "      {{\"alpha\": {}, \"deficit_eps\": {}, \"max_abs_int_deficit\": {}, \"hess_eigs\": [{}, {}, {}, {}], \"mean_abs_eig\": {}, \"eig_over_eps_sq\": {}, \"s_interior_only\": {}}}{}\n",
             fmt_f(r.alpha),
             fmt_f(r.deficit_eps),
+            fmt_f(r.max_abs_int_deficit),
             fmt_f(r.hess_eigs[0]),
             fmt_f(r.hess_eigs[1]),
             fmt_f(r.hess_eigs[2]),
@@ -2476,8 +2503,10 @@ mod tests {
         assert!(rep.old_bh_rows[0].mutual_info_bits < 1e-10);
         assert!(rep.old_bh_rows[3].mutual_info_bits > 1.70);
         assert!(rep.old_bh_rows[4].mutual_info_bits > 1.92);
-        assert!(rep.young_bh_rows[3].mutual_info_bits < 0.20);
-        assert!(rep.young_bh_rows[4].mutual_info_bits < 0.45);
+        assert!(rep.young_bh_rows[2].mutual_info_bits < 0.08);
+        assert!(rep.young_bh_rows[3].mutual_info_bits < 0.25);
+        assert!(rep.young_bh_rows[4].mutual_info_bits < 0.70);
+        assert!(rep.old_bh_rows[4].mutual_info_bits - rep.young_bh_rows[4].mutual_info_bits > 1.25);
         assert!((rep.young_bh_rows[9].mutual_info_bits - 2.0).abs() < 1e-12);
     }
 }

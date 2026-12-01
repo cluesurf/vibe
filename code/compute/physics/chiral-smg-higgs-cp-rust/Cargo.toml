@@ -1,0 +1,10 @@
+[package]
+name = "chiral-smg-higgs-cp-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact 4D D_4 Neuberger overlap Dirac operator, multi-site coupled symmetric mass generation with Golterman-Shamir propagator zeros, 2-loop Standard Model RGE stability, and Nelson-Barr / Z_18 axion strong-CP engine"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

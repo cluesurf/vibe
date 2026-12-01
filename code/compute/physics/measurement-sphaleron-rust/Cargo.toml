@@ -1,0 +1,10 @@
+[package]
+name = "measurement-sphaleron-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic zero-PRNG quantum Darwinism, CSL/DP exclusion bounds, 1+1D L=64 Manton sphaleron saddle and real-time winding, 3-flavor leptogenesis freeze-out, and 2D 2-plaquette Q_8 < SU(2) quantum-link QCA engine"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
