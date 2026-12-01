@@ -66,8 +66,8 @@ Modes:
   --mode=verify  Run all gated verification suites and in-memory mutant controls.
   --mode=rust    Build, unit-test, and run release smoke checks on the key
                  zero-dependency Rust physics crates (or one crate via --crate=<name>).
-  --mode=full    Run static gates, lean, verify, rust, and pnpm test end-to-end
-                 with a human summary and machine-readable JSON report.
+  --mode=full    Run check:layers, check:model-table, test/universe.ts, lean,
+                 verify, and rust end-to-end with a human summary and JSON report.
 
 Options:
   --crate=<name>   Run a specific crate under code/compute/physics/<name>.
@@ -448,10 +448,11 @@ run_mode() {
     full)
       check_toolchains 1 1 1 || return 1
       run_step "check:layers" pnpm run check:layers || return 1
+      run_step "check:model-table" pnpm run check:model-table || return 1
+      run_step "test:universe" npx tsx --no-warnings=ExperimentalWarning test/universe.ts || return 1
       run_step "check:lean" pnpm run check:lean || return 1
       run_step "check:verify" pnpm run check:verify || return 1
       run_rust_stage || return 1
-      run_step "test" pnpm run test || return 1
       ;;
   esac
 }
