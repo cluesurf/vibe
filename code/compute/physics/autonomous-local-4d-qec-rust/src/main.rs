@@ -1,5 +1,5 @@
 use std::env;
-use std::f64::consts::{LN_2, PI};
+use std::f64::consts::LN_2;
 use std::fs;
 use std::path::Path;
 use std::process;
