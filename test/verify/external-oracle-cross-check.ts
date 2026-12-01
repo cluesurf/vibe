@@ -8,7 +8,7 @@
 //   - EXO-2: PDG 2026 (`pdgall-2026.0.sqlite` via built-in `node:sqlite` + `mass_width_2026.txt`)
 //            live mass, width, provenance (`V`/`AC`/`FC`/`L`), 17-particle quantum numbers & Koide Q
 //   - EXO-3: Cobaya DESI DR1 (12-pt) & DR2 (13-pt, label-dispatched) exact Cholesky covariance
-//            cross-check against `cosmo-backreaction-p9-rust/results-full.json`
+//            cross-check against `cosmo-backreaction-rust/results-full.json`
 //   - EXO-4: Pantheon+ SH0ES data integrity (1701 rows & cov dim) + FlatLambdaCDM Omega_m posterior
 //   - EXO-5: Lean 4 cross-library structural equivalence vs Physlib, physicslib4, QICLean, CSLib
 //            + Vibe `comparator.json` frozen theorem integrity (951 theorems, standard axioms only)
@@ -268,21 +268,21 @@ const STALE_CONSTANT_RULES: readonly { readonly label: string; readonly regex: R
 function collectAuditedSourceFiles(): string[] {
   const files: string[] = [
     resolve(REPO_ROOT, 'code/data/physical-constants.ts'),
-    resolve(REPO_ROOT, 'test/verify/frontier-lorentz-ym-unimodular-cc.ts'),
+    resolve(REPO_ROOT, 'test/verify/lorentz-ym-unimodular-cc.ts'),
     resolve(REPO_ROOT, 'test/verify/sm-ew-decays-fcnc-proton.ts'),
     resolve(REPO_ROOT, 'test/verify/unified-d4-gauge-gravity-flux.ts'),
     resolve(REPO_ROOT, 'test/verify/condensate-flux-dark-sector.ts'),
     resolve(REPO_ROOT, 'test/verify/nelson-barr-z9.ts'),
     resolve(REPO_ROOT, 'test/verify/tier-c-120h-rge-and-axion-tension.ts'),
-    resolve(REPO_ROOT, 'test/verify/sm-closure-track3-yukawa-nb-freezing.ts'),
-    resolve(REPO_ROOT, 'code/compute/frontiers/d4-perturbation-p9-rust/src/main.rs'),
-    resolve(REPO_ROOT, 'code/compute/frontiers/yukawa-hierarchy-p9-rust/src/main.rs'),
-    resolve(REPO_ROOT, 'code/compute/frontiers/lorentz-poincare-p9-rust/src/main.rs'),
+    resolve(REPO_ROOT, 'test/verify/sm-closure-yukawa-nb-freezing.ts'),
+    resolve(REPO_ROOT, 'code/compute/physics/d4-perturbation-rust/src/main.rs'),
+    resolve(REPO_ROOT, 'code/compute/physics/yukawa-hierarchy-rust/src/main.rs'),
+    resolve(REPO_ROOT, 'code/compute/physics/lorentz-poincare-rust/src/main.rs'),
   ]
 
   const verifyDir = resolve(REPO_ROOT, 'test/verify')
   for (const name of readdirSync(verifyDir).sort()) {
-    if ((name.startsWith('frontier8-') || name.startsWith('frontier9-')) && name.endsWith('.ts')) {
+    if (new Set(['bare-coupling-derivation.ts','discrete-flavor-ckm.ts','dynamical-cc-horizon.ts','empirical-valence-protocol.ts','lorentz-3p1d-boost.ts','ym-d4-monte-carlo.ts','cosmo-backreaction-desi.ts','d4-perturbation-coupling.ts','empirical-benchmark.ts','lorentz-poincare.ts','ym-continuum-scaling.ts','yukawa-hierarchy.ts']).has(name)) {
       files.push(join(verifyDir, name))
     }
   }
@@ -385,7 +385,7 @@ function runExo1(discovery: OracleDiscovery): Exo1State {
 
   recordGate(
     'EXO-1',
-    'NIST CODATA 2022 live cross-check, derived scale check & Phase 8/9 stale-constant audit',
+    'NIST CODATA 2022 live cross-check, derived scale check & stale-constant audit',
     true,
     `mode=${discovery.mode}, checked=${checkedCount} CODATA/SI entries (maxPull=${maxPullSigma.toFixed(4)}s <= 0.25s), M_Pl_red relErr=${derivedCheck.mPlRedRelErr.toExponential(1)}, v_Higgs relErr=${derivedCheck.vHiggsRelErr.toExponential(1)}, staleAudit=${auditedFiles.length} files / 0 hits`,
     t0,
@@ -816,7 +816,7 @@ function chi2FromCholesky(L: readonly (readonly number[])[], residual: readonly 
   return chi2
 }
 
-// Exact background distance solver matching `cosmo-backreaction-p9-rust/src/main.rs`
+// Exact background distance solver matching `cosmo-backreaction-rust/src/main.rs`
 const C_KM_S = PHYSICAL_CONSTANTS.c.value / 1000
 const OMEGA_GAMMA_H2 = 2.47282e-5
 const N_EFF_SM = 3.044
@@ -991,9 +991,9 @@ function runExo3(discovery: OracleDiscovery): Exo3State {
   const t0 = performance.now()
   const rustJsonPath = resolve(
     REPO_ROOT,
-    'code/compute/frontiers/cosmo-backreaction-p9-rust/results-full.json',
+    'code/compute/physics/cosmo-backreaction-rust/results-full.json',
   )
-  requireFile(rustJsonPath, 'cosmo-backreaction-p9-rust/results-full.json')
+  requireFile(rustJsonPath, 'cosmo-backreaction-rust/results-full.json')
   const artifact = JSON.parse(readFileSync(rustJsonPath, 'utf8')) as CosmoRustArtifact
 
   const m0 = artifact.hde_observational_fit.model0_flat_lcdm
@@ -1320,8 +1320,8 @@ function parseVibeLorentzGenerators(poincareLean: string): {
   readonly K: readonly [Mat4, Mat4, Mat4]
   readonly J: readonly [Mat4, Mat4, Mat4]
 } {
-  const etaBlock = /def f9EtaZ[\s\S]*?(?=\n\/--|\ndef )/.exec(poincareLean)
-  assert(etaBlock !== null, 'Failed to parse f9EtaZ from Vibe/Frontier9LorentzPoincare.lean')
+  const etaBlock = /def lpEtaZ[\s\S]*?(?=\n\/--|\ndef )/.exec(poincareLean)
+  assert(etaBlock !== null, 'Failed to parse lpEtaZ from Vibe/LorentzPoincare.lean')
   const etaArr: [number, number, number, number] = [0, 0, 0, 0]
   for (const hit of etaBlock[0].matchAll(/\|\s*(\d)\s*,\s*(\d)\s*=>\s*(-?\d+)/g)) {
     const i = Number(hit[1])
@@ -1332,7 +1332,7 @@ function parseVibeLorentzGenerators(poincareLean: string): {
   const buildZero = (): number[][] => Array.from({ length: 4 }, () => [0, 0, 0, 0])
   const parseGenBlock = (name: string): [Mat4, Mat4, Mat4] => {
     const blk = new RegExp(`def ${name}[\\s\\S]*?(?=\\n\\/--|\\ndef )`).exec(poincareLean)
-    assert(blk !== null, `Failed to parse ${name} from Vibe/Frontier9LorentzPoincare.lean`)
+    assert(blk !== null, `Failed to parse ${name} from Vibe/LorentzPoincare.lean`)
     const mats = [buildZero(), buildZero(), buildZero()]
     for (const hit of blk[0].matchAll(/\|\s*(\d)\s*,\s*(\d)\s*,\s*(\d)\s*=>\s*(-?\d+)/g)) {
       const axis = Number(hit[1])
@@ -1346,8 +1346,8 @@ function parseVibeLorentzGenerators(poincareLean: string): {
 
   return {
     eta: etaArr,
-    K: parseGenBlock('f9BoostGenZ'),
-    J: parseGenBlock('f9RotGenZ'),
+    K: parseGenBlock('lpBoostGenZ'),
+    J: parseGenBlock('lpRotGenZ'),
   }
 }
 
@@ -1459,8 +1459,8 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   // 1. Parse Vibe's own Lean 4 files & comparator.json
   const gaugePath = resolve(REPO_ROOT, 'code/proof/Vibe/Gauge.lean')
   const smMathlibPath = resolve(REPO_ROOT, 'code/proof/Vibe/StandardModelMathlib.lean')
-  const poincarePath = resolve(REPO_ROOT, 'code/proof/Vibe/Frontier9LorentzPoincare.lean')
-  const flavorPath = resolve(REPO_ROOT, 'code/proof/Vibe/Frontier8DiscreteFlavor.lean')
+  const poincarePath = resolve(REPO_ROOT, 'code/proof/Vibe/LorentzPoincare.lean')
+  const flavorPath = resolve(REPO_ROOT, 'code/proof/Vibe/DiscreteFlavor.lean')
   const comparatorPath = resolve(REPO_ROOT, 'code/proof/comparator.json')
 
   const gaugeLean = readFileSync(gaugePath, 'utf8')
@@ -1469,10 +1469,10 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const flavorLean = readFileSync(flavorPath, 'utf8')
   const comp = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorJson
 
-  // Verify comparator.json theorem freeze (1007 theorems, standard axioms only)
+  // Verify comparator.json theorem freeze (1055 theorems, standard axioms only)
   const allowedAxioms = new Set(['Classical.choice', 'propext', 'Quot.sound'])
-  assert(comp.theoremCount === 1007, `Expected 1007 frozen theorems, got ${comp.theoremCount}`)
-  assert(comp.theorems.length === 1007, `comparator.json theorems.length=${comp.theorems.length} != 1007`)
+  assert(comp.theoremCount === 1055, `Expected 1055 frozen theorems, got ${comp.theoremCount}`)
+  assert(comp.theorems.length === 1055, `comparator.json theorems.length=${comp.theorems.length} != 1055`)
   for (const thm of comp.theorems) {
     for (const ax of thm.axioms) {
       assert(allowedAxioms.has(ax), `Disallowed axiom '${ax}' in theorem ${thm.name}`)
@@ -1502,12 +1502,12 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
     `Unexpected Vibe Minkowski signature: ${vibeLor.eta.join(',')}`,
   )
 
-  // Parse Vibe CKM Jarlskog quartet indices from Frontier8DiscreteFlavor.lean
+  // Parse Vibe CKM Jarlskog quartet indices from DiscreteFlavor.lean
   const vibeJarlskogMatch =
     /def jarlskogCP[\s\S]*?\(V 0 1 \* V 1 2 \* starRingEnd ℂ \(V 0 2\) \* starRingEnd ℂ \(V 1 1\)\)\.im/.test(
       flavorLean,
     )
-  assert(vibeJarlskogMatch, 'Vibe jarlskogCP quartet indices not matched in Frontier8DiscreteFlavor.lean')
+  assert(vibeJarlskogMatch, 'Vibe jarlskogCP quartet indices not matched in DiscreteFlavor.lean')
 
   let physlibK = vibeLor.K
   let physlibJ = vibeLor.J
@@ -1640,7 +1640,7 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
 
   recordGate(
     'EXO-5',
-    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & 1007-theorem comparator',
+    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & 1055-theorem comparator',
     true,
     `mode=${discovery.mode}, externalRepos=${externalReposVerified}/4, SM16=(1,-4,2,-3,6,0) & ACC polys exact, Z_6=(2,3=-3,1) mod 6 exact, 6/6 Lorentz 4x4 gens exact (sig Vibe=physicslib4=(-+++)=-Physlib), CKM Jarlskog quartet exact, comparator=${comp.theoremCount} theorems (0 non-standard axioms)`,
     t0,

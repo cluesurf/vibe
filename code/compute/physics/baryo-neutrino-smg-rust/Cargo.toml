@@ -1,0 +1,12 @@
+[package]
+name = "baryo-neutrino-smg-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic GL-IRK4 leptogenesis (1-flavor hierarchical and coupled 2-RHN 2-flavor pure-PMNS), Sakharov controls, global-Q=0 domain separation, modular A_4 Type-I seesaw NO/IO neutrinos and 0vbb bounds, 3D FCC free-scalar finite-volume benchmark paired with D_4 geometry counts, and perturbative Spin(7) parity-channel shift on a deterministic smooth SU(2)_L background"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

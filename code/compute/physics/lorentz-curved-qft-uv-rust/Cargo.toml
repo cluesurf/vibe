@@ -1,0 +1,12 @@
+[package]
+name = "lorentz-curved-qft-uv-rust"
+version = "0.1.0"
+edition = "2021"
+description = "4D D_4 isotropic dispersion and Yoshida-Cayley dynamics, interacting phi^4 Hartree/RPA on {3,4,3,4} Coxeter balls plus isolated C_4 QLM benchmarks, and 4D D_4 Wilson-Dirac 1-loop induced UV gauge stiffness"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

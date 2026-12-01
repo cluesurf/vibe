@@ -1,0 +1,12 @@
+[package]
+name = "spectral-block-massgap-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-core exact {3,4,3,4} Cartier-Foata spectral radius engine, degree-4 algebraic exclusion census, and 4D D4 2-plaquette diamond-block Dobrushin SU(2)/SU(3) mass-gap & non-plaquette loop envelope certifier"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

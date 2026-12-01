@@ -1,0 +1,12 @@
+[package]
+name = "spectral-depth8-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-core exact Cartier-Foata Depth-k Nagnibeda-Schur upper bounds, finite-ball and 3-step Markov Rayleigh-Ritz lower bounds, and exact BigInt algebraic survivor scan for the {3,4,3,4} RACG Cayley graph"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

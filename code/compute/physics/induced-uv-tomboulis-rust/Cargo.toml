@@ -1,0 +1,10 @@
+[package]
+name = "induced-uv-tomboulis-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Phase 10 Track 10H: Sakharov/Adler induced 4D D_4 UV gauge stiffness, coherent W(F_4) Mazurkiewicz causal-foliation Lorentz averaging, Tomboulis SU(2)/SU(3) D_4 character decimation RG, Z[zeta_9] 9-role qualia geometry, and hardware-ready [[12,1,4]]_3 FLM Petz witness"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

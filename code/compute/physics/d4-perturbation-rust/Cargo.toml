@@ -1,0 +1,12 @@
+[package]
+name = "d4-perturbation-rust"
+version = "0.1.0"
+edition = "2021"
+description = "First-principles 1-loop 4D D_4 vs Z^4 Yang-Mills background-field lattice perturbation theory and zero-parameter UV coupling audit"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

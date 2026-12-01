@@ -8,8 +8,8 @@ Models of consciousness often conflate global cortical integration with signed a
 
 This protocol separates formal proof, published summary benchmarks, and prospective laboratory testing into three explicit tiers:
 
-- **Tier A (Formal Guarantees):** Model-theoretic independence of qualia from third-person physics, uniqueness of `Axiom E` under calibrated `C`-odd matching, and exact zero-correlation orthogonality of `PCI` and balanced `+/-V` valence flips are machine-checked in `code/proof/Vibe/Frontier9QualiaIndependence.lean`.
-- **Tier B (Published Cohort Summaries):** All pre-study numerical benchmarks in `code/compute/frontiers/empirical-valence-p9-rust/` rely exclusively on peer-reviewed summary statistics and cohort ranges without fabricated participant records:
+- **Tier A (Formal Guarantees):** Model-theoretic independence of qualia from third-person physics, uniqueness of `Axiom E` under calibrated `C`-odd matching, and exact zero-correlation orthogonality of `PCI` and balanced `+/-V` valence flips are machine-checked in `code/proof/Vibe/QualiaIndependence.lean`.
+- **Tier B (Published Cohort Summaries):** All pre-study numerical benchmarks in `code/compute/physics/empirical-valence-rust/` rely exclusively on peer-reviewed summary statistics and cohort ranges without fabricated participant records:
   - Casali et al. (2013), *Science Translational Medicine* 5(198):198ra105, DOI `10.1126/scitranslmed.3006294` (`PCI* = 0.31` separating conscious states Wake `0.44-0.67`, REM `0.41-0.48`, LIS `0.51-0.62`, EMCS `0.37-0.52`, MCS `0.32-0.49` from unconscious states NREM `0.18-0.28`, Midazolam `0.23-0.31`, Xenon `0.12-0.31`, Propofol `0.13-0.30`, UWS `0.19-0.31`).
   - Sarasso et al. (2015), *Current Biology* 25(23):3099-3105, DOI `10.1016/j.cub.2015.10.014` (dream-like consciousness under ketamine anesthesia with `PCI` `0.35-0.55`, mean `0.44`, dissociated from unconscious propofol `0.13-0.30` and xenon `0.12-0.22` anesthesia).
   - Casarotto et al. (2016), *Annals of Neurology* 80(5):718-726, DOI `10.1002/ana.24779` (`N = 150` reference cohort, `100%` conscious control sensitivity, `94.7%` MCS sensitivity at `PCI* = 0.31`).
@@ -85,7 +85,7 @@ Input: subject contrasts x[1..N], B = 100000 deterministic sign-flip vectors s_b
 
 ### Sample Size and Power Calibration (`alpha = 0.005`)
 
-Exact paired finite-sample Student-t power bounds computed in `code/compute/frontiers/empirical-valence-p9-rust/` at two-sided `alpha = 0.005` establish required sample sizes across plausible effect sizes:
+Exact paired finite-sample Student-t power bounds computed in `code/compute/physics/empirical-valence-rust/` at two-sided `alpha = 0.005` establish required sample sizes across plausible effect sizes:
 
 | Cohen's `d` | `alpha` | `N_min` (`90%` power) | `t_crit` (`df = N_90 - 1`) | `N_min` (`95%` power) | `t_crit` (`df = N_95 - 1`) | Chebyshev Ceiling `ceil(8/(alpha*d^2))` |
 | --- | --- | --- | --- | --- | --- | --- |
