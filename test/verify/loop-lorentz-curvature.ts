@@ -1700,17 +1700,42 @@ function runGate1(art: RustArtifact): void {
   // Independent TS L = 8 full unfolded conserved-Peierls W(F_4) quadrature + discrete torus Ward.
   const tsIso8 = evalTsOneLoop(8, 1.0, ALPHA_QED, false, true)
   assert(tsIso8.tree_level_speed_mismatch < 1e-14, 'TS W(F_4) tree-level speed mismatch >= 1e-14')
-  assert(tsIso8.discrete_ward_axis_max_abs < 1e-15, 'TS W(F_4) discrete axis Ward >= 1e-15')
-  assert(tsIso8.discrete_ward_mixed_err < 1e-15, 'TS W(F_4) discrete mixed Ward >= 1e-15')
-  assert(tsIso8.z_psi_offdiag_max < 1e-13, 'TS W(F_4) Z_psi off-diag >= 1e-13')
+  assert(
+    tsIso8.discrete_ward_axis_max_abs !== null && tsIso8.discrete_ward_axis_max_abs < 1e-15,
+    'TS W(F_4) discrete axis Ward must be non-null and < 1e-15',
+  )
+  assert(
+    tsIso8.discrete_ward_mixed_err !== null && tsIso8.discrete_ward_mixed_err < 1e-15,
+    'TS W(F_4) discrete mixed Ward must be non-null and < 1e-15',
+  )
+  assert(
+    tsIso8.z_psi_offdiag_max !== null && tsIso8.z_psi_offdiag_max < 1e-13,
+    'TS W(F_4) Z_psi off-diag must be non-null and < 1e-13',
+  )
   assert(Math.abs(tsIso8.z_psi_time_space_split) < 1e-13, 'TS W(F_4) Z_psi split >= 1e-13')
   assert(Math.abs(tsIso8.z_gamma_time_space_split) < 1e-13, 'TS W(F_4) Z_gamma split >= 1e-13')
   assert(tsIso8.abs_delta_c_1loop < 1e-13, 'TS W(F_4) |Delta c| >= 1e-13')
 
   const tsEven8 = evalTsOneLoop(8, 1.0, ALPHA_QED, true, false)
   assert(tsEven8.n_points === 2048, `Expected 2048 even D_4 points, got ${tsEven8.n_points}`)
-  assert(tsEven8.z_psi_offdiag_max < 1e-13, 'TS even-D4 off-diag >= 1e-13')
+  assert(
+    tsEven8.discrete_ward_axis_max_abs === null && tsEven8.discrete_ward_mixed_err === null,
+    'TS even-D4 skipped discrete Ward must serialize as null',
+  )
+  assert(
+    tsEven8.z_psi_offdiag_max !== null && tsEven8.z_psi_offdiag_max < 1e-13,
+    'TS even-D4 off-diag must be non-null and < 1e-13',
+  )
   assert(tsEven8.abs_delta_c_1loop < 1e-13, 'TS even-D4 |Delta c| >= 1e-13')
+  assert(
+    p1.wf4_even_d4_l8.z_psi_offdiag_max !== null && p1.wf4_even_d4_l8.z_psi_offdiag_max < 1e-14,
+    'Rust even-D4 L=8 off-diag must be non-null and < 1e-14',
+  )
+  assert(
+    p1.wf4_even_d4_l8.discrete_ward_axis_max_abs === null &&
+      p1.wf4_even_d4_l8.discrete_ward_mixed_err === null,
+    'Rust even-D4 L=8 skipped discrete Ward must be null',
+  )
 
   const tsHadErr = checkTsHadamardInvariance(8)
   assert(tsHadErr < 1e-14, `TS H_4 Hadamard relative err too large: ${tsHadErr}`)
@@ -1741,13 +1766,34 @@ function runGate1(art: RustArtifact): void {
     const row = p1.wf4_isotropic_sweep[i]!
     assert(row.l === expectedLs[i], `Unexpected L=${row.l}`)
     assert(row.tree_level_speed_mismatch < 1e-14, `Rust L=${row.l} tree err >= 1e-14`)
-    assert(row.z_psi_offdiag_max < 1e-14, `Rust L=${row.l} offdiag >= 1e-14`)
+    if (row.l === 8) {
+      assert(
+        row.z_psi_offdiag_max !== null && row.z_psi_offdiag_max < 1e-14,
+        `Rust unfolded L=8 offdiag must be non-null and < 1e-14`,
+      )
+    } else {
+      assert(
+        row.z_psi_offdiag_max === null,
+        `Rust sign-folded L=${row.l} skipped offdiag must be null`,
+      )
+    }
     assert(Math.abs(row.z_psi_time_space_split) < 1e-14, `Rust L=${row.l} Z_psi split >= 1e-14`)
     assert(Math.abs(row.z_gamma_time_space_split) < 1e-14, `Rust L=${row.l} Z_gamma split >= 1e-14`)
     assert(row.abs_delta_c_1loop < 1e-14, `Rust L=${row.l} |Delta c| >= 1e-14`)
     if (row.l <= 16) {
-      assert(row.discrete_ward_axis_max_abs < 1e-15, `Rust L=${row.l} discrete axis Ward >= 1e-15`)
-      assert(row.discrete_ward_mixed_err < 1e-15, `Rust L=${row.l} discrete mixed Ward >= 1e-15`)
+      assert(
+        row.discrete_ward_axis_max_abs !== null && row.discrete_ward_axis_max_abs < 1e-15,
+        `Rust L=${row.l} discrete axis Ward must be non-null and < 1e-15`,
+      )
+      assert(
+        row.discrete_ward_mixed_err !== null && row.discrete_ward_mixed_err < 1e-15,
+        `Rust L=${row.l} discrete mixed Ward must be non-null and < 1e-15`,
+      )
+    } else {
+      assert(
+        row.discrete_ward_axis_max_abs === null && row.discrete_ward_mixed_err === null,
+        `Rust L=${row.l} skipped discrete Ward must be null`,
+      )
     }
     maxRustIsoDc = Math.max(maxRustIsoDc, row.abs_delta_c_1loop)
   }
@@ -1787,7 +1833,14 @@ function runGate2(art: RustArtifact): void {
     const rRow = p1.collins_oh_l8_sweep[i]!
     assert(Math.abs(rRow.a_t - ratio) < 1e-12, `Unexpected Collins a_t=${rRow.a_t}`)
     assert(tsRow.tree_level_speed_mismatch < 1e-14, 'Collins tree-level mismatch >= 1e-14')
-    assert(tsRow.z_psi_offdiag_max < 1e-13, 'Collins Z_psi off-diag >= 1e-13')
+    assert(
+      tsRow.z_psi_offdiag_max !== null && tsRow.z_psi_offdiag_max < 1e-13,
+      'TS Collins Z_psi off-diag must be non-null and < 1e-13',
+    )
+    assert(
+      rRow.z_psi_offdiag_max !== null && rRow.z_psi_offdiag_max < 1e-14,
+      'Rust unfolded Collins L=8 Z_psi off-diag must be non-null and < 1e-14',
+    )
     assert(tsRow.z_psi_spatial_aniso < 1e-13, 'Collins Z_psi spatial aniso >= 1e-13')
     assert(tsRow.z_gamma_spatial_aniso < 1e-13, 'Collins Z_gamma spatial aniso >= 1e-13')
     assert(tsRow.abs_delta_c_1loop > 1e-4, `Collins a_t=${ratio} |Delta c| <= 1e-4`)
@@ -1803,8 +1856,14 @@ function runGate2(art: RustArtifact): void {
       Math.abs((rRow.c_gauge_1loop - 1.0) - 0.5 * rRow.z_gamma_time_space_split) < 1e-15,
       'Rust c_gauge must have factor 1/2',
     )
-    assert(rRow.discrete_ward_axis_max_abs < 1e-15, 'Rust Collins L=8 discrete axis Ward >= 1e-15')
-    assert(rRow.discrete_ward_mixed_err < 1e-15, 'Rust Collins L=8 discrete mixed Ward >= 1e-15')
+    assert(
+      rRow.discrete_ward_axis_max_abs !== null && rRow.discrete_ward_axis_max_abs < 1e-15,
+      'Rust Collins L=8 discrete axis Ward must be non-null and < 1e-15',
+    )
+    assert(
+      rRow.discrete_ward_mixed_err !== null && rRow.discrete_ward_mixed_err < 1e-15,
+      'Rust Collins L=8 discrete mixed Ward must be non-null and < 1e-15',
+    )
 
     const diff = Math.max(
       Math.abs(tsRow.delta_c_1loop - rRow.delta_c_1loop),
@@ -1816,9 +1875,18 @@ function runGate2(art: RustArtifact): void {
     assert(diff < 1e-11, `Collins a_t=${ratio} TS vs Rust diff=${diff}`)
     if (ratio === 1.25) {
       ts125Dc = tsRow.delta_c_1loop
+      assert(
+        tsRow.discrete_ward_axis_max_abs !== null && tsRow.discrete_ward_mixed_err !== null,
+        'TS Collins(1.25) discrete Ward must be non-null',
+      )
       ts125Ward = Math.max(tsRow.discrete_ward_axis_max_abs, tsRow.discrete_ward_mixed_err)
       assert(ts125Ward < 1e-15, `TS Collins(1.25) discrete Ward >= 1e-15: ${ts125Ward}`)
       assert(Math.abs(ts125Dc) > 1e-3, `TS Collins(1.25) |dc| <= 1e-3: ${ts125Dc}`)
+    } else {
+      assert(
+        tsRow.discrete_ward_axis_max_abs === null && tsRow.discrete_ward_mixed_err === null,
+        `TS Collins(${ratio}) skipped discrete Ward must be null`,
+      )
     }
   }
 
@@ -1833,14 +1901,46 @@ function runGate2(art: RustArtifact): void {
     assert(p1.collins_oh_l12_sweep.length === 4, 'Missing Collins L=12 sweep')
     assert(p1.collins_oh_l16_sweep.length === 4, 'Missing Collins L=16 sweep')
     assert(p1.collins_oh_l28_ref !== null, 'Missing Collins L=28 reference row')
+    for (const row12 of p1.collins_oh_l12_sweep) {
+      assert(row12.z_psi_offdiag_max === null, 'Collins folded L=12 offdiag must be null')
+      assert(
+        row12.discrete_ward_axis_max_abs !== null && row12.discrete_ward_axis_max_abs < 1e-15,
+        `Collins L=12 a_t=${row12.a_t} discrete axis Ward must be non-null and < 1e-15`,
+      )
+      assert(
+        row12.discrete_ward_mixed_err !== null && row12.discrete_ward_mixed_err < 1e-15,
+        `Collins L=12 a_t=${row12.a_t} discrete mixed Ward must be non-null and < 1e-15`,
+      )
+    }
+    for (const row16 of p1.collins_oh_l16_sweep) {
+      assert(row16.z_psi_offdiag_max === null, 'Collins folded L=16 offdiag must be null')
+      if (Math.abs(row16.a_t - 1.25) < 1e-12) {
+        assert(
+          row16.discrete_ward_axis_max_abs !== null && row16.discrete_ward_axis_max_abs < 1e-15,
+          'Collins L=16 a_t=1.25 discrete axis Ward must be non-null and < 1e-15',
+        )
+        assert(
+          row16.discrete_ward_mixed_err !== null && row16.discrete_ward_mixed_err < 1e-15,
+          'Collins L=16 a_t=1.25 discrete mixed Ward must be non-null and < 1e-15',
+        )
+      } else {
+        assert(
+          row16.discrete_ward_axis_max_abs === null && row16.discrete_ward_mixed_err === null,
+          `Collins L=16 a_t=${row16.a_t} skipped discrete Ward must be null`,
+        )
+      }
+    }
     const r12 = p1.collins_oh_l12_sweep[3]!
     const r16 = p1.collins_oh_l16_sweep[3]!
     const r28 = p1.collins_oh_l28_ref
+    assert(r28.z_psi_offdiag_max === null, 'Collins folded L=28 offdiag must be null')
+    assert(
+      r28.discrete_ward_axis_max_abs === null && r28.discrete_ward_mixed_err === null,
+      'Collins L=28 skipped discrete Ward must be null',
+    )
     // Sign stability and convergence across L = 8, 12, 16, 28
     assert(r12.delta_c_1loop > 1e-3 && r16.delta_c_1loop > 1e-3 && r28.delta_c_1loop > 1e-3, 'Sign/magnitude drift across L')
     assert(Math.abs(r28.delta_c_1loop - r16.delta_c_1loop) / r28.delta_c_1loop < 0.005, 'L=16->28 not converged to < 0.5%')
-    assert(r16.discrete_ward_axis_max_abs < 1e-15, 'Collins L=16 discrete axis Ward >= 1e-15')
-    assert(r16.discrete_ward_mixed_err < 1e-15, 'Collins L=16 discrete mixed Ward >= 1e-15')
     // Continuum Ward identities at L = 28 even under broken O_h foliation!
     assert(r28.pi0_max_abs < 1e-15, `Collins L=28 |Pi(0)| = ${r28.pi0_max_abs} >= 1e-15`)
     assert(r28.pi2_long_max_abs < 1e-13, `Collins L=28 |Pi2_long| = ${r28.pi2_long_max_abs} >= 1e-13`)
@@ -1873,6 +1973,7 @@ function runGate3(art: RustArtifact, frame: TsH4Frame): void {
   const t = [buildHoroTZ(0, 1n), buildHoroTZ(1, 1n), buildHoroTZ(2, 1n)] as const
   const tInv = [buildHoroTZ(0, -1n), buildHoroTZ(1, -1n), buildHoroTZ(2, -1n)] as const
 
+  let tsHoroHolAngle = 0.0
   for (let i = 0; i < 3; i++) {
     const ti = t[i]!
     const tii = tInv[i]!
@@ -1888,8 +1989,13 @@ function runGate3(art: RustArtifact, frame: TsH4Frame): void {
       assert(mat5MaxDiff(mat5Mul(ti, tj), mat5Mul(tj, ti)) === 0n, `[T_${i}, T_${j}] != 0`)
       const hol = mat5Mul(mat5Mul(mat5Mul(ti, tj), tii), tji)
       assert(mat5MaxDiff(hol, id) === 0n, `Horosphere plaquette (${i},${j}) != I`)
+      let trHol = 0.0
+      for (let k = 0; k < 5; k++) trHol += z2ToF64(hol[k]![k]!)
+      const ang = Math.acos(Math.max(-1.0, Math.min(1.0, 0.5 * (trHol - 3.0))))
+      tsHoroHolAngle = Math.max(tsHoroHolAngle, ang)
     }
   }
+  assert(tsHoroHolAngle < 1e-15, `TS horosphere holonomy angle >= 1e-15: ${tsHoroHolAngle}`)
 
   // 2. Exact BigInt Z[sqrt(2)] Coxeter horosphere audit
   const g2 = buildCoxeterTwiceGramZ()
@@ -1945,6 +2051,11 @@ function runGate3(art: RustArtifact, frame: TsH4Frame): void {
       hm.max_plaquette_holonomy_err === 0 &&
       hm.horo_orbit_125_max_err === 0,
     'Rust Minkowski horosphere integer audit had nonzero error',
+  )
+  assert(
+    Math.abs(hm.horo_holonomy_angle_rad) < 1e-15 &&
+      Math.abs(hm.horo_holonomy_angle_rad - tsHoroHolAngle) < 1e-15,
+    `Rust horo_holonomy_angle_rad mismatch: ${hm.horo_holonomy_angle_rad}`,
   )
   const hc = p2.horosphere_coxeter_zsqrt2
   assert(

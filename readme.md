@@ -299,7 +299,7 @@ Typical dev workflow:
 3. For formal proofs in [`code/proof/`](code/proof/), run
    `pnpm check:lean` to verify `lake build` (`0` warnings), `#print
    axioms`, the `comparator.json` freeze, and `assumption-dag.json`, and
-   run `pnpm check:verify` for the `83` gated verification suites.
+   run `pnpm check:verify` for the `87` gated verification suites.
 4. Rebuild any manuscript PDF (`text/0018-*`, `text/0019-*`, or
    `text/0020-*`) with `make` inside its directory when figures or
    tables change.
@@ -323,7 +323,7 @@ Targeted runs and Devcontainer support:
   static + `BigInt` audit (`0 sorry`, `0 axiom`, `0 native_decide`).
 - `--mode=lean`: runs `pnpm run check:lean` (`lake build`, `#print
   axioms`, `comparator.json` freeze, and exact `BigInt` certificates).
-- `--mode=verify`: runs `pnpm run check:verify` (all `83` gated
+- `--mode=verify`: runs `pnpm run check:verify` (all `87` gated
   verification suites and `10` in-memory mutant controls).
 - `--mode=rust`: builds, unit-tests, and runs release smoke checks on
   the zero-dependency Rust physics crates (pass `--crate=<name>` to run
