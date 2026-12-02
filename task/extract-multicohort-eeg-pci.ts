@@ -690,7 +690,10 @@ function parseTmsPulseSamples(eventsTsv: string): number[] {
 async function extractDs005620TmsCondition(
   sub: string,
   bidsTag: string,
-): Promise<Ds005620TmsConditionExtracted> {
+): Promise<
+  | { readonly ok: true; readonly data: Ds005620TmsConditionExtracted }
+  | { readonly ok: false; readonly reason: string }
+> {
   const vhdrKey = `ds005620/${sub}/eeg/${sub}_${bidsTag}_eeg.vhdr`
   const evKey = `ds005620/${sub}/eeg/${sub}_${bidsTag}_events.tsv`
   const eegKey = `ds005620/${sub}/eeg/${sub}_${bidsTag}_eeg.eeg`
@@ -700,7 +703,7 @@ async function extractDs005620TmsCondition(
   const meta = parseVhdr(vhdrRes.buf.toString('utf8'))
   const rawPulses = parseTmsPulseSamples(evRes.buf.toString('utf8'))
   if (rawPulses.length < 25) {
-    throw new Error(`Too few TMS pulses (${rawPulses.length}) in ${evKey}`)
+    return { ok: false, reason: `too few TMS pulses (${rawPulses.length}) in ${bidsTag}` }
   }
 
   // Upstream OpenNeuro ds005620 cropped every TMS .eeg file at 3.000 s (15,000 samples) before
@@ -719,7 +722,7 @@ async function extractDs005620TmsCondition(
     if (selectedExpected.length === 50) break
   }
   if (selectedExpected.length < 30) {
-    throw new Error(`Too few valid-ISI TMS pulses (${selectedExpected.length}) in ${evKey}`)
+    return { ok: false, reason: `too few valid-ISI TMS pulses (${selectedExpected.length}) in ${bidsTag}` }
   }
 
   const prePad = 3_000
@@ -769,17 +772,18 @@ async function extractDs005620TmsCondition(
   }
   const nScalp = goodScalpIndices.length
   if (nScalp < 45) {
-    throw new Error(`Too few clean scalp channels (${nScalp}) in ${sub} ${bidsTag}`)
+    return { ok: false, reason: `too few clean scalp channels (${nScalp}) in ${bidsTag}` }
   }
 
-  // Verify exact physical electromagnetic TMS discharge alignment within +-15 samples (3 ms)
-  // around every expected pulse sample (using |dv/dt| > 400 uV/sample across good scalp channels).
+  // Verify exact physical electromagnetic TMS discharge onset within +-25 samples (5 ms) around
+  // every expected pulse sample (first sample with |dv/dt| > 400 uV/sample, fallback to max jump).
   const alignedRelPulses: number[] = []
   let maxAlignErr = 0
   for (const expAbs of selectedExpected) {
     const expRel = expAbs - sliceStartSample
     const winLo = Math.max(1, expRel - 25)
     const winHi = Math.min(nSliceSamples - 1, expRel + 25)
+    let onsetT = -1
     let bestT = expRel
     let bestJump = 0
     for (let t = winLo; t <= winHi; t++) {
@@ -798,15 +802,20 @@ async function extractDs005620TmsCondition(
         bestJump = mx
         bestT = t
       }
+      if (onsetT < 0 && mx > 400) {
+        onsetT = t
+      }
     }
     if (bestJump < 200) {
-      throw new Error(
-        `Physical TMS pulse jump missing near sample ${expAbs} in ${sub} ${bidsTag} (maxJump=${bestJump.toFixed(1)} uV)`,
-      )
+      return {
+        ok: false,
+        reason: `physical TMS pulse jump missing near sample ${expAbs} in ${bidsTag} (maxJump=${bestJump.toFixed(1)} uV)`,
+      }
     }
-    const err = Math.abs(bestT - expRel)
+    const lockedT = onsetT >= 0 ? onsetT : bestT
+    const err = Math.abs(lockedT - expRel)
     if (err > maxAlignErr) maxAlignErr = err
-    alignedRelPulses.push(bestT)
+    alignedRelPulses.push(lockedT)
   }
 
   // Extract [-400 ms, +400 ms] @ 5000 Hz (4000 samples), blank & linearly interpolate [-5 ms, +15 ms]
@@ -876,7 +885,10 @@ async function extractDs005620TmsCondition(
   }
 
   if (kept < 20) {
-    throw new Error(`Too few clean TMS trials kept (${kept}/${alignedRelPulses.length}) in ${sub} ${bidsTag}`)
+    return {
+      ok: false,
+      reason: `too few clean non-saturated TMS trials (${kept}/${alignedRelPulses.length}) in ${bidsTag} (>500 uV electrode artifact)`,
+    }
   }
 
   // Normalize TEP and re-baseline [-400, -50] ms, then 4x boxcar-decimate 500 Hz -> 125 Hz (100 samples,
@@ -935,7 +947,7 @@ async function extractDs005620TmsCondition(
   const { vals, vecs } = jacobiSymmetricEigen(gram)
   const totalVar = vals.reduce((a, b) => a + b, 0)
   if (!(totalVar > 0 && Number.isFinite(totalVar))) {
-    throw new Error(`Zero response variance in ${sub} ${bidsTag}`)
+    return { ok: false, reason: `zero response variance in ${bidsTag}` }
   }
 
   const components: TmsComponentRecord[] = []
@@ -985,26 +997,29 @@ async function extractDs005620TmsCondition(
   }
 
   return {
-    bids_tag: bidsTag,
-    byte_range: rangeStr,
-    vhdr_sha256: vhdrRes.sha256,
-    events_sha256: evRes.sha256,
-    eeg_slice_sha256: eegRes.sha256,
-    raw_bytes: eegRes.bytes,
-    channel_resolution_uv: meta.channels[0]!.resolution,
-    good_scalp_channels: nScalp,
-    excluded_scalp_channels: excludedScalpNames,
-    events_first_sample: ev0,
-    verified_crop_shift_samples: cropShift,
-    max_pulse_align_err_samples: maxAlignErr,
-    n_trials_raw: alignedRelPulses.length,
-    n_trials_kept: kept,
-    gmfp_base_uv: roundTo(gmfpBase, 4),
-    gmfp_resp_uv: roundTo(gmfpResp, 4),
-    gmfp_ratio: roundTo(gmfpResp / Math.max(gmfpBase, 1e-12), 4),
-    total_resp_variance_uv2: roundTo(totalVar / respLen, 4),
-    retained_var_fraction: roundTo(cumVar / totalVar, 5),
-    components,
+    ok: true,
+    data: {
+      bids_tag: bidsTag,
+      byte_range: rangeStr,
+      vhdr_sha256: vhdrRes.sha256,
+      events_sha256: evRes.sha256,
+      eeg_slice_sha256: eegRes.sha256,
+      raw_bytes: eegRes.bytes,
+      channel_resolution_uv: meta.channels[0]!.resolution,
+      good_scalp_channels: nScalp,
+      excluded_scalp_channels: excludedScalpNames,
+      events_first_sample: ev0,
+      verified_crop_shift_samples: cropShift,
+      max_pulse_align_err_samples: maxAlignErr,
+      n_trials_raw: alignedRelPulses.length,
+      n_trials_kept: kept,
+      gmfp_base_uv: roundTo(gmfpBase, 4),
+      gmfp_resp_uv: roundTo(gmfpResp, 4),
+      gmfp_ratio: roundTo(gmfpResp / Math.max(gmfpBase, 1e-12), 4),
+      total_resp_variance_uv2: roundTo(totalVar / respLen, 4),
+      retained_var_fraction: roundTo(cumVar / totalVar, 5),
+      components,
+    },
   }
 }
 
@@ -1013,7 +1028,15 @@ async function buildDs005620TmsDataset(
   descSha: string,
   partSha: string,
 ): Promise<void> {
-  console.log(`[ds005620-tms] Extracting ${DS005620_TMS_SPECS.length} paired real human TMS-EEG subjects...`)
+  console.log(`[ds005620-tms] Extracting paired real human TMS-EEG subjects from ${DS005620_TMS_SPECS.length} candidates...`)
+  const exclusions: { readonly subject_id: string; readonly reason: string }[] = [
+    { subject_id: 'sub-1010', reason: 'TMS=False in participants.tsv' },
+    { subject_id: 'sub-1017', reason: 'no propofol sedation TMS recording present on S3' },
+    { subject_id: 'sub-1022', reason: 'TMS=False in participants.tsv' },
+    { subject_id: 'sub-1033', reason: 'TMS=False in participants.tsv' },
+    { subject_id: 'sub-1037', reason: 'excluded=True and TMS=False in participants.tsv' },
+    { subject_id: 'sub-1068', reason: 'task-sed_acq-tms_run-1 listed in participants.tsv bad_after_preprocessing' },
+  ]
   const subjectsOut: {
     readonly subject_id: string
     readonly awake_tms: Ds005620TmsConditionExtracted
@@ -1025,15 +1048,28 @@ async function buildDs005620TmsDataset(
     const batch = DS005620_TMS_SPECS.slice(i, i + 3)
     const results = await Promise.all(
       batch.map(async (spec) => {
-        const awake_tms = await extractDs005620TmsCondition(spec.subjectId, spec.awakeTag)
-        const propofol_tms = await extractDs005620TmsCondition(spec.subjectId, spec.sedTag)
-        console.log(
-          `  [ds005620-tms] ${spec.subjectId}: awake kept=${awake_tms.n_trials_kept}/${awake_tms.n_trials_raw} GMFP=${awake_tms.gmfp_base_uv.toFixed(2)}->${awake_tms.gmfp_resp_uv.toFixed(2)} (${awake_tms.gmfp_ratio.toFixed(2)}x, ${awake_tms.components.length}c, err=${awake_tms.max_pulse_align_err_samples}s) | sed kept=${propofol_tms.n_trials_kept}/${propofol_tms.n_trials_raw} GMFP=${propofol_tms.gmfp_base_uv.toFixed(2)}->${propofol_tms.gmfp_resp_uv.toFixed(2)} (${propofol_tms.gmfp_ratio.toFixed(2)}x, ${propofol_tms.components.length}c, err=${propofol_tms.max_pulse_align_err_samples}s)`,
-        )
-        return { subject_id: spec.subjectId, awake_tms, propofol_tms }
+        const aw = await extractDs005620TmsCondition(spec.subjectId, spec.awakeTag)
+        if (!aw.ok) return { subjectId: spec.subjectId, ok: false as const, reason: aw.reason }
+        const sd = await extractDs005620TmsCondition(spec.subjectId, spec.sedTag)
+        if (!sd.ok) return { subjectId: spec.subjectId, ok: false as const, reason: sd.reason }
+        return { subjectId: spec.subjectId, ok: true as const, awake_tms: aw.data, propofol_tms: sd.data }
       }),
     )
-    subjectsOut.push(...results)
+    for (const r of results) {
+      if (!r.ok) {
+        console.log(`  [ds005620-tms] EXCLUDED ${r.subjectId}: ${r.reason}`)
+        exclusions.push({ subject_id: r.subjectId, reason: r.reason })
+      } else {
+        console.log(
+          `  [ds005620-tms] ${r.subjectId}: awake kept=${r.awake_tms.n_trials_kept}/${r.awake_tms.n_trials_raw} GMFP=${r.awake_tms.gmfp_base_uv.toFixed(2)}->${r.awake_tms.gmfp_resp_uv.toFixed(2)} (${r.awake_tms.gmfp_ratio.toFixed(2)}x, ${r.awake_tms.components.length}c, err=${r.awake_tms.max_pulse_align_err_samples}s) | sed kept=${r.propofol_tms.n_trials_kept}/${r.propofol_tms.n_trials_raw} GMFP=${r.propofol_tms.gmfp_base_uv.toFixed(2)}->${r.propofol_tms.gmfp_resp_uv.toFixed(2)} (${r.propofol_tms.gmfp_ratio.toFixed(2)}x, ${r.propofol_tms.components.length}c, err=${r.propofol_tms.max_pulse_align_err_samples}s)`,
+        )
+        subjectsOut.push({
+          subject_id: r.subjectId,
+          awake_tms: r.awake_tms,
+          propofol_tms: r.propofol_tms,
+        })
+      }
+    }
   }
 
   const payload = {
@@ -1047,15 +1083,8 @@ async function buildDs005620TmsDataset(
     dataset_description_sha256: descSha,
     participants_tsv_sha256: partSha,
     selection_protocol:
-      'All 15 clean paired TMS-EEG participants from OpenNeuro ds005620 with both awake TMS and propofol-sedation TMS recordings (sub-1010/1022/1033/1037 had TMS=False; sub-1017 had awake TMS only; sub-1068 was flagged in participants.tsv bad_after_preprocessing for task-sed_acq-tms_run-1; sub-1062 used task-sed_acq-tms_run-2 because run-1 contained zero R128 triggers).',
-    exclusions: [
-      { subject_id: 'sub-1010', reason: 'TMS=False in participants.tsv' },
-      { subject_id: 'sub-1017', reason: 'no propofol sedation TMS recording present on S3' },
-      { subject_id: 'sub-1022', reason: 'TMS=False in participants.tsv' },
-      { subject_id: 'sub-1033', reason: 'TMS=False in participants.tsv' },
-      { subject_id: 'sub-1037', reason: 'excluded=True and TMS=False in participants.tsv' },
-      { subject_id: 'sub-1068', reason: 'task-sed_acq-tms_run-1 listed in participants.tsv bad_after_preprocessing' },
-    ],
+      'All clean paired TMS-EEG participants from OpenNeuro ds005620 with both awake TMS and propofol-sedation TMS recordings passing >= 20 clean non-saturated trials (sub-1010/1022/1033/1037 had TMS=False; sub-1017 had awake TMS only; sub-1068 was flagged bad in participants.tsv; sub-1062 used task-sed_acq-tms_run-2 because run-1 had zero R128 triggers; any recording failing electrode-saturation QA is explicitly listed in exclusions).',
+    exclusions,
     preprocessing: {
       raw_sr_hz: 5000,
       epoched_sr_hz: 500,

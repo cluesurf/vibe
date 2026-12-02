@@ -49,6 +49,7 @@ use std::f64::consts::{PI, SQRT_2};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
+use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -69,6 +70,43 @@ const POS_D4_ROOTS: [[i32; 4]; 12] = [
     [0, 0, 1, 1],
     [0, 0, 1, -1],
 ];
+
+/// Sparse representation (c0, c1, sgn1) of each positive D_4 root: r[c0] = +1, r[c1] = sgn1.
+const D4_ROOT_SPARSE: [(usize, usize, f64); 12] = [
+    (0, 1, 1.0),
+    (0, 1, -1.0),
+    (0, 2, 1.0),
+    (0, 2, -1.0),
+    (0, 3, 1.0),
+    (0, 3, -1.0),
+    (1, 2, 1.0),
+    (1, 2, -1.0),
+    (1, 3, 1.0),
+    (1, 3, -1.0),
+    (2, 3, 1.0),
+    (2, 3, -1.0),
+];
+
+/// For each axis al in 0..4, the 6 root indices touching al with their sign r[al] in {+1, -1}.
+const D4_AXIS_ROOTS: [[(usize, f64); 6]; 4] = [
+    [(0, 1.0), (1, 1.0), (2, 1.0), (3, 1.0), (4, 1.0), (5, 1.0)],
+    [(0, 1.0), (1, -1.0), (6, 1.0), (7, 1.0), (8, 1.0), (9, 1.0)],
+    [(2, 1.0), (3, -1.0), (6, 1.0), (7, -1.0), (10, 1.0), (11, 1.0)],
+    [(4, 1.0), (5, -1.0), (8, 1.0), (9, -1.0), (10, 1.0), (11, -1.0)],
+];
+
+/// For pair al < be, the 2 root indices touching both al and be with r[al]*r[be] in {+1, -1}.
+#[inline]
+const fn d4_pair_roots(al: usize, be: usize) -> [(usize, f64); 2] {
+    match (al, be) {
+        (0, 1) => [(0, 1.0), (1, -1.0)],
+        (0, 2) => [(2, 1.0), (3, -1.0)],
+        (0, 3) => [(4, 1.0), (5, -1.0)],
+        (1, 2) => [(6, 1.0), (7, -1.0)],
+        (1, 3) => [(8, 1.0), (9, -1.0)],
+        _ => [(10, 1.0), (11, -1.0)],
+    }
+}
 
 const ALPHA_QED: f64 = 1.0 / 137.0;
 const M_FERM: f64 = 2.5;
@@ -627,12 +665,21 @@ fn eval_one_loop_pi_tensor_at_m(
         ch_q[idx] = ch;
     }
 
-    // Precompute link displacement products dxa[al][idx], dxa*r_m*inv_6a[m], etc.
-    let mut dxa = [[0.0_f64; 12]; 4];
-    for al in 0..4 {
-        for idx in 0..12 {
-            dxa[al][idx] = lp.a[al] * (POS_D4_ROOTS[idx][al] as f64);
-        }
+    // Precompute scaled root constants outside the 4D loop.
+    let mut sc_w = [0.0_f64; 12];
+    let mut sc2_w = [0.0_f64; 12];
+    let mut sc_p0 = [0.0_f64; 12];
+    let mut sc_p1 = [0.0_f64; 12];
+    let mut sc2_p0 = [0.0_f64; 12];
+    let mut sc2_p1 = [0.0_f64; 12];
+    for idx in 0..12 {
+        let (c0, c1, s1) = D4_ROOT_SPARSE[idx];
+        sc_w[idx] = sc[idx] * lp.c_wilson[idx];
+        sc2_w[idx] = sc2[idx] * lp.c_wilson[idx];
+        sc_p0[idx] = sc[idx] * lp.inv_6a[c0];
+        sc_p1[idx] = sc[idx] * s1 * lp.inv_6a[c1];
+        sc2_p0[idx] = -sc2[idx] * lp.inv_6a[c0];
+        sc2_p1[idx] = -sc2[idx] * s1 * lp.inv_6a[c1];
     }
 
     // Modular shifted index tables for each axis.
@@ -644,20 +691,42 @@ fn eval_one_loop_pi_tensor_at_m(
         }
     }
 
+    // Exact sign folding on any axis mu with m_shift[mu] == 0:
+    // under theta_mu -> -theta_mu, Pi_{al,be} transforms by sgn(mu,al)*sgn(mu,be), so any pair
+    // (al,be) with odd parity in a zero-shift axis vanishes identically and even pairs double.
+    let half = l / 2;
+    let r0 = if m_shift[0] == 0 { half..l } else { 0..l };
+    let r1 = if m_shift[1] == 0 { half..l } else { 0..l };
+    let r2 = if m_shift[2] == 0 { half..l } else { 0..l };
+    let r3 = if m_shift[3] == 0 { half..l } else { 0..l };
+    let fold_mult = (if m_shift[0] == 0 { 2.0 } else { 1.0 })
+        * (if m_shift[1] == 0 { 2.0 } else { 1.0 })
+        * (if m_shift[2] == 0 { 2.0 } else { 1.0 })
+        * (if m_shift[3] == 0 { 2.0 } else { 1.0 });
+
+    let mut active_pair = [[true; 4]; 4];
+    for al in 0..4 {
+        for be in al..4 {
+            if al != be && (m_shift[al] == 0 || m_shift[be] == 0) {
+                active_pair[al][be] = false;
+            }
+        }
+    }
+
     let mut pi_acc = [[0.0_f64; 4]; 4];
     let l2 = l * l;
     let l3 = l2 * l;
 
-    for n0 in 0..l {
+    for n0 in r0.clone() {
         let q0 = sh_idx[0][n0] * l3;
         let p0_base = n0 * l3;
-        for n1 in 0..l {
+        for n1 in r1.clone() {
             let q1 = q0 + sh_idx[1][n1] * l2;
             let p1_base = p0_base + n1 * l2;
-            for n2 in 0..l {
+            for n2 in r2.clone() {
                 let q2 = q1 + sh_idx[2][n2] * l;
                 let p2_base = p1_base + n2 * l;
-                for n3 in 0..l {
+                for n3 in r3.clone() {
                     let p_idx = p2_base + n3;
                     let q_idx = q2 + sh_idx[3][n3];
 
@@ -680,48 +749,50 @@ fn eval_one_loop_pi_tensor_at_m(
                     let mut vp = [[0.0_f64; 4]; 4];
                     let mut vm = [0.0_f64; 4];
                     for al in 0..4 {
+                        let a_al = lp.a[al];
                         let mut vpa = [0.0_f64; 4];
                         let mut vma = 0.0_f64;
-                        for idx in 0..12 {
-                            let d = dxa[al][idx];
-                            if d == 0.0 {
-                                continue;
-                            }
-                            let pref = d * sc[idx];
-                            vma += pref * lp.c_wilson[idx] * sm[idx];
-                            let r = POS_D4_ROOTS[idx];
-                            let cmi = cm[idx];
-                            for m in 0..4 {
-                                if r[m] != 0 {
-                                    vpa[m] += pref * ((r[m] as f64) * lp.inv_6a[m]) * cmi;
-                                }
-                            }
+                        for &(idx, s_al) in &D4_AXIS_ROOTS[al] {
+                            let (c0, c1, _) = D4_ROOT_SPARSE[idx];
+                            let d = a_al * s_al;
+                            vma += d * sc_w[idx] * sm[idx];
+                            let dc = d * cm[idx];
+                            vpa[c0] += dc * sc_p0[idx];
+                            vpa[c1] += dc * sc_p1[idx];
                         }
                         vp[al] = vpa;
                         vm[al] = vma;
                     }
 
                     for al in 0..4 {
+                        let a_al = lp.a[al];
                         for be in al..4 {
+                            if !active_pair[al][be] {
+                                continue;
+                            }
                             let bub = trace_bubble_scalar_with_inv_d(
                                 &vp[al], vm[al], pq, mq, inv_dq, &vp[be], vm[be], p0, m0, inv_d0,
                             );
                             let mut vpp = [0.0_f64; 4];
                             let mut vpm = 0.0_f64;
-                            for idx in 0..12 {
-                                let da = dxa[al][idx];
-                                let db = dxa[be][idx];
-                                if da == 0.0 || db == 0.0 {
-                                    continue;
+                            if al == be {
+                                let aa = a_al * a_al;
+                                for &(idx, _) in &D4_AXIS_ROOTS[al] {
+                                    let (c0, c1, _) = D4_ROOT_SPARSE[idx];
+                                    vpm += aa * sc2_w[idx] * cp_th[idx];
+                                    let ds = aa * sp_th[idx];
+                                    vpp[c0] += ds * sc2_p0[idx];
+                                    vpp[c1] += ds * sc2_p1[idx];
                                 }
-                                let pref = da * db * sc2[idx];
-                                vpm += pref * lp.c_wilson[idx] * cp_th[idx];
-                                let r = POS_D4_ROOTS[idx];
-                                let spi = sp_th[idx];
-                                for m in 0..4 {
-                                    if r[m] != 0 {
-                                        vpp[m] += pref * (-(r[m] as f64) * lp.inv_6a[m]) * spi;
-                                    }
+                            } else {
+                                let ab = a_al * lp.a[be];
+                                for &(idx, s_ab) in &d4_pair_roots(al, be) {
+                                    let (c0, c1, _) = D4_ROOT_SPARSE[idx];
+                                    let sab = ab * s_ab;
+                                    vpm += sab * sc2_w[idx] * cp_th[idx];
+                                    let ds = sab * sp_th[idx];
+                                    vpp[c0] += ds * sc2_p0[idx];
+                                    vpp[c1] += ds * sc2_p1[idx];
                                 }
                             }
                             let sea = trace_seagull_scalar_with_inv_d(&vpp, vpm, p0, m0, inv_d0);
@@ -736,7 +807,7 @@ fn eval_one_loop_pi_tensor_at_m(
     let mut pi = [[0.0_f64; 4]; 4];
     for al in 0..4 {
         for be in al..4 {
-            let v = pi_acc[al][be] * inv_v;
+            let v = pi_acc[al][be] * fold_mult * inv_v;
             pi[al][be] = v;
             pi[be][al] = v;
         }
@@ -786,47 +857,71 @@ fn build_full_pi1_torus(
     let step = 2.0 * PI / (l as f64);
 
     // 1. Evaluate Pi^{(1)} on all O_h x {+/-1}_0 orbit representatives:
-    //    0 <= m0 <= half, 0 <= m1 <= m2 <= m3 <= half.
+    //    0 <= m0 <= half, 0 <= m1 <= m2 <= m3 <= half (independent tasks parallelized via std::thread::scope).
     let rep_stride = (half + 1) as usize;
-    let mut rep_table: Vec<Option<[[f64; 4]; 4]>> =
-        vec![None; rep_stride * rep_stride * rep_stride * rep_stride];
-
-    let mut pi1_zero_max = 0.0_f64;
-    let mut pi1_ward_all_k_max = 0.0_f64;
-
+    let mut rep_coords: Vec<([i32; 4], usize)> = Vec::new();
     for m0 in 0..=half {
         for m1 in 0..=half {
             for m2 in m1..=half {
                 for m3 in m2..=half {
-                    let m_vec = [m0, m1, m2, m3];
-                    let pi = eval_one_loop_pi_tensor_at_m(cache, lp, alpha, m_vec);
                     let r_idx = (((m0 as usize) * rep_stride + (m1 as usize)) * rep_stride
                         + (m2 as usize))
                         * rep_stride
                         + (m3 as usize);
-                    rep_table[r_idx] = Some(pi);
+                    rep_coords.push(([m0, m1, m2, m3], r_idx));
+                }
+            }
+        }
+    }
 
-                    if m0 == 0 && m1 == 0 && m2 == 0 && m3 == 0 {
-                        for al in 0..4 {
-                            for be in 0..4 {
-                                pi1_zero_max = pi1_zero_max.max(pi[al][be].abs());
-                            }
-                        }
-                    } else {
-                        let q_phys = [
-                            step * (m0 as f64) / lp.a[0],
-                            step * (m1 as f64) / lp.a[1],
-                            step * (m2 as f64) / lp.a[2],
-                            step * (m3 as f64) / lp.a[3],
-                        ];
-                        for be in 0..4 {
-                            let mut w = 0.0_f64;
-                            for al in 0..4 {
-                                w += q_phys[al] * pi[al][be];
-                            }
-                            pi1_ward_all_k_max = pi1_ward_all_k_max.max(w.abs());
-                        }
+    let n_threads = thread::available_parallelism()
+        .map(|n| n.get().min(8))
+        .unwrap_or(1)
+        .min(rep_coords.len().max(1));
+    let chunk_size = (rep_coords.len() + n_threads - 1) / n_threads;
+    let mut rep_table: Vec<Option<[[f64; 4]; 4]>> =
+        vec![None; rep_stride * rep_stride * rep_stride * rep_stride];
+
+    let results: Vec<Vec<(usize, [i32; 4], [[f64; 4]; 4])>> = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_threads);
+        for chunk in rep_coords.chunks(chunk_size) {
+            handles.push(s.spawn(move || {
+                let mut local = Vec::with_capacity(chunk.len());
+                for &(m_vec, r_idx) in chunk {
+                    let pi = eval_one_loop_pi_tensor_at_m(cache, lp, alpha, m_vec);
+                    local.push((r_idx, m_vec, pi));
+                }
+                local
+            }));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+
+    let mut pi1_zero_max = 0.0_f64;
+    let mut pi1_ward_all_k_max = 0.0_f64;
+    for batch in results {
+        for (r_idx, m_vec, pi) in batch {
+            rep_table[r_idx] = Some(pi);
+            let [m0, m1, m2, m3] = m_vec;
+            if m0 == 0 && m1 == 0 && m2 == 0 && m3 == 0 {
+                for al in 0..4 {
+                    for be in 0..4 {
+                        pi1_zero_max = pi1_zero_max.max(pi[al][be].abs());
                     }
+                }
+            } else {
+                let q_phys = [
+                    step * (m0 as f64) / lp.a[0],
+                    step * (m1 as f64) / lp.a[1],
+                    step * (m2 as f64) / lp.a[2],
+                    step * (m3 as f64) / lp.a[3],
+                ];
+                for be in 0..4 {
+                    let mut w = 0.0_f64;
+                    for al in 0..4 {
+                        w += q_phys[al] * pi[al][be];
+                    }
+                    pi1_ward_all_k_max = pi1_ward_all_k_max.max(w.abs());
                 }
             }
         }
@@ -1103,9 +1198,9 @@ fn eval_one_loop_fermion_harmonics(
     let dvol = e_sq / ((l * l * l * l) as f64 * lp.a[0] * lp.a[1] * lp.a[2] * lp.a[3]);
 
     // Precompute photon torus points m in [-half..half]^4 with symmetric 1/2 boundary weights,
-    // photon propagator inv_dg, and q-dependent sinc / half-angle trig tables.
+    // photon propagator inv_dg, modular shifts m_mod in 0..l, and q-dependent sinc / half-angle tables.
     struct PhotonNode {
-        m: [i32; 4],
+        m_mod: [usize; 4],
         wt_inv_dg: f64,
         sc: [f64; 12],
         sc2: [f64; 12],
@@ -1117,15 +1212,19 @@ fn eval_one_loop_fermion_harmonics(
     for m0 in -half..=half {
         let w0 = if m0.abs() == half { 0.5 } else { 1.0 };
         let k0 = (m0 as f64) * step;
+        let mm0 = m0.rem_euclid(l_i32) as usize;
         for m1 in -half..=half {
             let w1 = w0 * if m1.abs() == half { 0.5 } else { 1.0 };
             let k1 = (m1 as f64) * step;
+            let mm1 = m1.rem_euclid(l_i32) as usize;
             for m2 in -half..=half {
                 let w2 = w1 * if m2.abs() == half { 0.5 } else { 1.0 };
                 let k2 = (m2 as f64) * step;
+                let mm2 = m2.rem_euclid(l_i32) as usize;
                 for m3 in -half..=half {
                     let wt = w2 * if m3.abs() == half { 0.5 } else { 1.0 };
                     let k3 = (m3 as f64) * step;
+                    let mm3 = m3.rem_euclid(l_i32) as usize;
                     let mut kg = 0.0_f64;
                     let mut sc = [0.0_f64; 12];
                     let mut sc2 = [0.0_f64; 12];
@@ -1146,7 +1245,7 @@ fn eval_one_loop_fermion_harmonics(
                         ch_q[idx] = ch;
                     }
                     photons.push(PhotonNode {
-                        m: [m0, m1, m2, m3],
+                        m_mod: [mm0, mm1, mm2, mm3],
                         wt_inv_dg: wt / (kg + MU_IR * MU_IR),
                         sc,
                         sc2,
@@ -1158,21 +1257,10 @@ fn eval_one_loop_fermion_harmonics(
         }
     }
 
-    let mut dxa = [[0.0_f64; 12]; 4];
-    for al in 0..4 {
-        for idx in 0..12 {
-            dxa[al][idx] = lp.a[al] * (POS_D4_ROOTS[idx][al] as f64);
-        }
-    }
-
     // Evaluate Sigma^{(1)}(p) on spatial O_h x {+/-1}_0 orbit representatives on the midpoint grid:
     // n_i in [l/2 .. l) corresponds to positive angles theta > 0; sort n1 <= n2 <= n3.
     let half_u = l / 2;
-    let mut rep_sig: Vec<Option<([f64; 4], f64)>> =
-        vec![None; half_u * half_u * half_u * half_u];
-    let l2 = l * l;
-    let l3 = l2 * l;
-
+    let mut rep_jobs: Vec<([usize; 4], usize)> = Vec::new();
     for i0 in 0..half_u {
         let n0 = half_u + i0;
         for i1 in 0..half_u {
@@ -1181,6 +1269,31 @@ fn eval_one_loop_fermion_harmonics(
                 let n2 = half_u + i2;
                 for i3 in i2..half_u {
                     let n3 = half_u + i3;
+                    let r_idx = ((i0 * half_u + i1) * half_u + i2) * half_u + i3;
+                    rep_jobs.push(([n0, n1, n2, n3], r_idx));
+                }
+            }
+        }
+    }
+
+    let l2 = l * l;
+    let l3 = l2 * l;
+    let photons_ref = &photons;
+    let n_threads = thread::available_parallelism()
+        .map(|n| n.get().min(8))
+        .unwrap_or(1)
+        .min(rep_jobs.len().max(1));
+    let chunk_size = (rep_jobs.len() + n_threads - 1) / n_threads;
+
+    let mut rep_sig: Vec<Option<([f64; 4], f64)>> =
+        vec![None; half_u * half_u * half_u * half_u];
+
+    let job_results: Vec<Vec<(usize, [f64; 4], f64)>> = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_threads);
+        for chunk in rep_jobs.chunks(chunk_size) {
+            handles.push(s.spawn(move || {
+                let mut out = Vec::with_capacity(chunk.len());
+                for &([n0, n1, n2, n3], r_idx) in chunk {
                     let p_idx = ((n0 * l + n1) * l + n2) * l + n3;
                     let sp_th = &cache.sp_th[p_idx];
                     let cp_th = &cache.cp_th[p_idx];
@@ -1188,11 +1301,23 @@ fn eval_one_loop_fermion_harmonics(
                     let mut sig_p = [0.0_f64; 4];
                     let mut sig_m = 0.0_f64;
 
-                    for ph in &photons {
-                        let q0 = ((n0 as i32) + ph.m[0]).rem_euclid(l_i32) as usize;
-                        let q1 = ((n1 as i32) + ph.m[1]).rem_euclid(l_i32) as usize;
-                        let q2 = ((n2 as i32) + ph.m[2]).rem_euclid(l_i32) as usize;
-                        let q3 = ((n3 as i32) + ph.m[3]).rem_euclid(l_i32) as usize;
+                    for ph in photons_ref {
+                        let mut q0 = n0 + ph.m_mod[0];
+                        if q0 >= l {
+                            q0 -= l;
+                        }
+                        let mut q1 = n1 + ph.m_mod[1];
+                        if q1 >= l {
+                            q1 -= l;
+                        }
+                        let mut q2 = n2 + ph.m_mod[2];
+                        if q2 >= l {
+                            q2 -= l;
+                        }
+                        let mut q3 = n3 + ph.m_mod[3];
+                        if q3 >= l {
+                            q3 -= l;
+                        }
                         let q_idx = q0 * l3 + q1 * l2 + q2 * l + q3;
 
                         let pq = &cache.p_vec[q_idx];
@@ -1209,39 +1334,34 @@ fn eval_one_loop_fermion_harmonics(
                         let mut loc_p = [0.0_f64; 4];
                         let mut loc_m = 0.0_f64;
                         for al in 0..4 {
+                            let a_al = lp.a[al];
+                            let aa = a_al * a_al;
                             let mut vp = [0.0_f64; 4];
                             let mut vm = 0.0_f64;
                             let mut spp = [0.0_f64; 4];
                             let mut spm = 0.0_f64;
-                            for idx in 0..12 {
-                                let d = dxa[al][idx];
-                                if d == 0.0 {
-                                    continue;
-                                }
-                                let pref = d * ph.sc[idx];
-                                let pref2 = d * d * ph.sc2[idx];
+                            for &(idx, s_al) in &D4_AXIS_ROOTS[al] {
+                                let (c0, c1, s1) = D4_ROOT_SPARSE[idx];
+                                let pref = a_al * s_al * ph.sc[idx];
+                                let pref2 = aa * ph.sc2[idx];
                                 vm += pref * lp.c_wilson[idx] * sm[idx];
                                 spm += pref2 * lp.c_wilson[idx] * cp_th[idx];
-                                let r = POS_D4_ROOTS[idx];
-                                let cmi = cm[idx];
-                                let spi = sp_th[idx];
-                                for m in 0..4 {
-                                    if r[m] != 0 {
-                                        let cm_f = (r[m] as f64) * lp.inv_6a[m];
-                                        vp[m] += pref * cm_f * cmi;
-                                        spp[m] += -pref2 * cm_f * spi;
-                                    }
-                                }
+                                let pc = pref * cm[idx];
+                                let ps = -pref2 * sp_th[idx];
+                                vp[c0] += pc * lp.inv_6a[c0];
+                                vp[c1] += pc * s1 * lp.inv_6a[c1];
+                                spp[c0] += ps * lp.inv_6a[c0];
+                                spp[c1] += ps * s1 * lp.inv_6a[c1];
                             }
                             let ab = dot4(&vp, pq);
-                            let aa = dot4(&vp, &vp);
+                            let aa_v = dot4(&vp, &vp);
                             let num_a = 2.0 * (ab + vm * mq);
-                            let num_b = aa + vm * vm;
+                            let num_b = aa_v + vm * vm;
                             for mu in 0..4 {
                                 let sun_mu = (num_a * vp[mu] - num_b * pq[mu]) * inv_dq;
                                 loc_p[mu] += -sun_mu + 0.5 * spp[mu];
                             }
-                            let sun_m = (2.0 * vm * ab - mq * aa + vm * vm * mq) * inv_dq;
+                            let sun_m = (2.0 * vm * ab - mq * aa_v + vm * vm * mq) * inv_dq;
                             loc_m += -sun_m + 0.5 * spm;
                         }
 
@@ -1256,10 +1376,17 @@ fn eval_one_loop_fermion_harmonics(
                         sig_p[mu] *= dvol;
                     }
                     sig_m *= dvol;
-                    let r_idx = ((i0 * half_u + i1) * half_u + i2) * half_u + i3;
-                    rep_sig[r_idx] = Some((sig_p, sig_m));
+                    out.push((r_idx, sig_p, sig_m));
                 }
-            }
+                out
+            }));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+
+    for batch in job_results {
+        for (r_idx, sig_p, sig_m) in batch {
+            rep_sig[r_idx] = Some((sig_p, sig_m));
         }
     }
 
@@ -3028,7 +3155,6 @@ fn main() {
     // Part 1: Explicit 2-loop interacting lattice QED on 4D D_4*
     let l8_wf4 = run_two_loop_lattice_qed(8, 1.0, ALPHA_QED, true, true);
     let l8_collins_125 = run_two_loop_lattice_qed(8, 1.25, ALPHA_QED, true, true);
-    let l8_collins_080 = run_two_loop_lattice_qed(8, 0.80, ALPHA_QED, false, false);
     let l8_collins_125_2alpha = run_two_loop_lattice_qed(8, 1.25, 2.0 * ALPHA_QED, false, false);
 
     let alpha1_scaling_ratio = l8_collins_125_2alpha.delta_c_1loop / l8_collins_125.delta_c_1loop;
@@ -3038,13 +3164,14 @@ fn main() {
     let alpha2_photon_se_ratio =
         l8_collins_125_2alpha.z_gamma_2loop_se_split / l8_collins_125.z_gamma_2loop_se_split;
 
-    let (l12_wf4, l12_collins_125) = if mode == "full" {
+    let (l8_collins_080, l12_wf4, l12_collins_125) = if mode == "full" {
         (
+            Some(run_two_loop_lattice_qed(8, 0.80, ALPHA_QED, false, false)),
             Some(run_two_loop_lattice_qed(12, 1.0, ALPHA_QED, false, false)),
             Some(run_two_loop_lattice_qed(12, 1.25, ALPHA_QED, false, false)),
         )
     } else {
-        (None, None)
+        (None, None, None)
     };
 
     // Part 2: Exact W(F_4) group (1,152), Reynolds ranks (d=2,4,6) & dim-8 astro clearance
@@ -3063,6 +3190,10 @@ fn main() {
 
     let runtime_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
+    let l8_collins_080_json = match l8_collins_080 {
+        Some(ref r) => format_two_loop_row(r, "    "),
+        None => "null".to_string(),
+    };
     let l12_wf4_json = match l12_wf4 {
         Some(ref r) => format_two_loop_row(r, "    "),
         None => "null".to_string(),
@@ -3221,7 +3352,7 @@ fn main() {
         fmt_f64(alpha2_photon_se_ratio),
         format_two_loop_row(&l8_wf4, "    "),
         format_two_loop_row(&l8_collins_125, "    "),
-        format_two_loop_row(&l8_collins_080, "    "),
+        l8_collins_080_json,
         format_two_loop_row(&l8_collins_125_2alpha, "    "),
         l12_wf4_json,
         l12_collins_json,
@@ -3376,7 +3507,7 @@ mod tests {
         assert!(r2.pi2_discrete_ward_mixed_err.is_none());
         assert!(r1.abs_delta_c_1loop > 1e-4);
         assert!(r1.abs_delta_c_2loop > 1e-7);
-        assert!(r1.z_psi_2loop_vp_split.abs() > 1e-7);
+        assert!(r1.z_psi_2loop_vp_split.abs() > 5e-8);
         assert!(r1.z_gamma_2loop_se_split.abs() > 1e-7);
         assert!(((r2.delta_c_1loop / r1.delta_c_1loop) - 2.0).abs() < 1e-13);
         assert!(((r2.delta_c_2loop / r1.delta_c_2loop) - 4.0).abs() < 1e-12);

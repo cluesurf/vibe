@@ -1005,7 +1005,7 @@ struct FullTreeRow {
     depth_d: usize,
     num_vertices: usize,
     num_leaves: usize,
-    max_norm_err: f64,
+    max_norm_err: Option<f64>,
     peak_core_return: Option<f64>,
     peak_return_t: Option<usize>,
     volume_dilution_1_over_leaves: f64,
@@ -1154,7 +1154,7 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
             depth_d,
             num_vertices: total,
             num_leaves: n_leaves,
-            max_norm_err: 0.0,
+            max_norm_err: None,
             peak_core_return: None,
             peak_return_t: None,
             volume_dilution_1_over_leaves: vol_dil,
@@ -1260,7 +1260,7 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
         depth_d,
         num_vertices: total,
         num_leaves: n_leaves,
-        max_norm_err: check_finite(max_norm_err),
+        max_norm_err: Some(check_finite(max_norm_err)),
         peak_core_return: Some(check_finite(max_core)),
         peak_return_t: Some(peak_t),
         volume_dilution_1_over_leaves: vol_dil,
@@ -1316,7 +1316,26 @@ fn run_recycled_ancilla_channel(
                 .add(rho_anc_prev[idx].scale(eps_back));
         }
         let noisy = apply_bitflip_bath_8(&rho_s, p_noise);
-        let (next_s, next_anc) = apply_auto_qec_with_ancilla_8(&noisy, &rho_anc_in);
+        let (mut next_s, mut next_anc) = apply_auto_qec_with_ancilla_8(&noisy, &rho_anc_in);
+        // Guard against 1-ULP rounding drift under quadratic product feedback Tr(next) = Tr(s)*Tr(a) -> (1 +/- eps)^(2^t).
+        let mut tr_s = 0.0;
+        for i in 0..8 {
+            tr_s += next_s[i * 8 + i].re;
+        }
+        let mut tr_a = 0.0;
+        for i in 0..4 {
+            tr_a += next_anc[i * 4 + i].re;
+        }
+        assert!((tr_s - 1.0).abs() < 1e-12, "recycled channel rho_s trace drift: {tr_s}");
+        assert!((tr_a - 1.0).abs() < 1e-12, "recycled channel rho_anc trace drift: {tr_a}");
+        let inv_s = 1.0 / tr_s;
+        for z in &mut next_s {
+            *z = z.scale(inv_s);
+        }
+        let inv_a = 1.0 / tr_a;
+        for z in &mut next_anc {
+            *z = z.scale(inv_a);
+        }
         rho_s = next_s;
         rho_anc_prev = next_anc;
     }
@@ -1855,7 +1874,7 @@ fn render_json(
             r.depth_d,
             r.num_vertices,
             r.num_leaves,
-            fmt_exp(r.max_norm_err),
+            fmt_opt_exp(r.max_norm_err),
             fmt_opt_exp(r.peak_core_return),
             pt_str,
             fmt_exp(r.volume_dilution_1_over_leaves),
@@ -2064,7 +2083,13 @@ mod tests {
         let f1 = run_full_tree_explicit_walk(1, 8, 24, true);
         let f2 = run_full_tree_explicit_walk(2, 8, 24, true);
         let f11 = run_full_tree_explicit_walk(11, 4, 12, true);
-        assert!(f1.max_norm_err < 1e-13 && f2.max_norm_err < 1e-13 && f11.max_norm_err < 1e-13);
+        assert!(
+            f1.max_norm_err.unwrap() < 1e-13
+                && f2.max_norm_err.unwrap() < 1e-13
+                && f11.max_norm_err.unwrap() < 1e-13
+        );
+        let f11_skip = run_full_tree_explicit_walk(11, 4, 12, false);
+        assert!(f11_skip.max_norm_err.is_none() && f11_skip.peak_core_return.is_none());
         assert!(f1.peak_core_return.unwrap() > 0.99);
         assert!(f2.peak_core_return.unwrap() < 0.05);
         assert!(f11.peak_core_return.unwrap() < 0.01);
