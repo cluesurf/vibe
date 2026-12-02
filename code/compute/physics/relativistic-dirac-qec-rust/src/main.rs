@@ -1565,6 +1565,7 @@ struct EegCovInput {
     covariance: Vec<Vec<f64>>,
     hemisphere_left: Vec<usize>,
     hemisphere_right: Vec<usize>,
+    env_channels: Option<Vec<usize>>,
 }
 
 struct JsonScanner<'a> {
@@ -1783,6 +1784,7 @@ fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
     let mut covariance: Vec<Vec<f64>> = Vec::new();
     let mut hemisphere_left: Vec<usize> = Vec::new();
     let mut hemisphere_right: Vec<usize> = Vec::new();
+    let mut env_channels: Option<Vec<usize>> = None;
 
     if sc.peek() != Some(b'}') {
         loop {
@@ -1806,6 +1808,19 @@ fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
                         .map(|v| v as usize)
                         .collect();
                 }
+                "env_channels" => {
+                    let raw_env = sc.parse_f64_array()?;
+                    let mut parsed_env = Vec::with_capacity(raw_env.len());
+                    for v in raw_env {
+                        if !v.is_finite() || v < 0.0 || v.fract() != 0.0 {
+                            return Err(format!(
+                                "env_channels entry {v} must be a non-negative integer"
+                            ));
+                        }
+                        parsed_env.push(v as usize);
+                    }
+                    env_channels = Some(parsed_env);
+                }
                 _ => sc.skip_value()?,
             }
             match sc.peek() {
@@ -1828,29 +1843,54 @@ fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
             channels.len()
         ));
     }
+    if let Some(ref env) = env_channels {
+        for &idx in env {
+            if idx >= n {
+                return Err(format!(
+                    "env_channels index {idx} out of range for dimension {n}"
+                ));
+            }
+        }
+    }
     Ok(EegCovInput {
         label,
         channels,
         covariance,
         hemisphere_left,
         hemisphere_right,
+        env_channels,
     })
 }
 
 fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     let n = input.covariance.len();
     let log_det = cholesky_log_det(&input.covariance)?;
-    let (min_cmi, max_cmi) = min_triple_ssa_cmi(&input.covariance)?;
-    let all_idx: Vec<usize> = (0..n).collect();
-    let b_int_exact = n <= 16;
+    let env_slice: &[usize] = input.env_channels.as_deref().unwrap_or(&[]);
+    let target_idx: Vec<usize> = if env_slice.is_empty() {
+        (0..n).collect()
+    } else {
+        let kept: Vec<usize> = (0..n).filter(|i| !env_slice.contains(i)).collect();
+        if kept.len() < 2 {
+            return Err("env_channels must leave at least 2 non-environment channels".to_string());
+        }
+        kept
+    };
+    let target_cov_owned = if env_slice.is_empty() {
+        None
+    } else {
+        Some(submatrix(&input.covariance, &target_idx))
+    };
+    let target_cov_ref: &[Vec<f64>] = target_cov_owned.as_deref().unwrap_or(&input.covariance);
+    let (min_cmi, max_cmi) = min_triple_ssa_cmi(target_cov_ref)?;
+    let b_int_exact = target_idx.len() <= 16;
     let (b_int_whole, cuts_checked) = if b_int_exact {
-        exact_b_int(&input.covariance, &all_idx)?
+        exact_b_int(&input.covariance, &target_idx)?
     } else {
         // Upper bound via all singleton cuts plus hemisphere cut if provided (flagged b_int_exact: false)
         let mut min_mi = f64::INFINITY;
         let mut count = 0_usize;
-        for i in 0..n {
-            let rest: Vec<usize> = (0..n).filter(|&j| j != i).collect();
+        for &i in &target_idx {
+            let rest: Vec<usize> = target_idx.iter().copied().filter(|&j| j != i).collect();
             let mi = gaussian_mi_nats(&input.covariance, &[i], &rest)?;
             min_mi = min_mi.min(mi);
             count += 1;
@@ -1866,8 +1906,8 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         }
         (min_mi.max(0.0), count)
     };
-    let (auto_str, overlaps_str) = if n <= 12 {
-        let (a, o) = exact_laminar_audit(&input.covariance)?;
+    let (auto_str, overlaps_str) = if target_idx.len() <= 12 {
+        let (a, o) = exact_laminar_audit(target_cov_ref)?;
         (a.to_string(), o.to_string())
     } else {
         ("null".to_string(), "null".to_string())
@@ -1881,9 +1921,52 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     } else {
         0.0
     };
+    let (e_ext_str, margin_str, graded_str, u_left_str, u_right_str) = if !env_slice.is_empty() {
+        let e_ext_whole = gaussian_mi_nats(&input.covariance, &target_idx, env_slice)?;
+        let margin_whole = b_int_whole - e_ext_whole;
+        let graded_whole = graded_unity(margin_whole, b_int_whole.max(1e-6));
+        let (ul_s, ur_s) = if !input.hemisphere_left.is_empty()
+            && !input.hemisphere_right.is_empty()
+            && input.hemisphere_left.len() <= 16
+            && input.hemisphere_right.len() <= 16
+        {
+            let (b_left, _) = exact_b_int(&input.covariance, &input.hemisphere_left)?;
+            let comp_left: Vec<usize> = (0..n)
+                .filter(|i| !input.hemisphere_left.contains(i))
+                .collect();
+            let e_left = gaussian_mi_nats(&input.covariance, &input.hemisphere_left, &comp_left)?;
+            let u_left = graded_unity(b_left - e_left, b_left.max(1e-6));
+
+            let (b_right, _) = exact_b_int(&input.covariance, &input.hemisphere_right)?;
+            let comp_right: Vec<usize> = (0..n)
+                .filter(|i| !input.hemisphere_right.contains(i))
+                .collect();
+            let e_right =
+                gaussian_mi_nats(&input.covariance, &input.hemisphere_right, &comp_right)?;
+            let u_right = graded_unity(b_right - e_right, b_right.max(1e-6));
+            (format!("{u_left:.12}"), format!("{u_right:.12}"))
+        } else {
+            ("null".to_string(), "null".to_string())
+        };
+        (
+            format!("{e_ext_whole:.12}"),
+            format!("{margin_whole:.12}"),
+            format!("{graded_whole:.12}"),
+            ul_s,
+            ur_s,
+        )
+    } else {
+        (
+            "null".to_string(),
+            "null".to_string(),
+            "null".to_string(),
+            "null".to_string(),
+            "null".to_string(),
+        )
+    };
     let petz_lb = (-max_cmi / 2.0).exp();
     Ok(format!(
-        "{{\n  \"label\": \"{}\",\n  \"channels\": {},\n  \"channel_names\": [{}],\n  \"log_det_cov\": {:.12},\n  \"min_ssa_cmi_nats\": {:.12e},\n  \"max_ssa_cmi_nats\": {:.12},\n  \"petz_fidelity_lower_bound\": {:.12},\n  \"b_int_whole_nats\": {:.12},\n  \"b_int_exact\": {},\n  \"bipartitions_evaluated\": {},\n  \"interhemispheric_mi_nats\": {:.12},\n  \"autonomous_family_count\": {},\n  \"laminar_overlaps\": {}\n}}\n",
+        "{{\n  \"label\": \"{}\",\n  \"channels\": {},\n  \"channel_names\": [{}],\n  \"log_det_cov\": {:.12},\n  \"min_ssa_cmi_nats\": {:.12e},\n  \"max_ssa_cmi_nats\": {:.12},\n  \"petz_fidelity_lower_bound\": {:.12},\n  \"b_int_whole_nats\": {:.12},\n  \"b_int_exact\": {},\n  \"bipartitions_evaluated\": {},\n  \"interhemispheric_mi_nats\": {:.12},\n  \"e_ext_whole_nats\": {},\n  \"margin_whole\": {},\n  \"graded_unity_whole\": {},\n  \"u_left\": {},\n  \"u_right\": {},\n  \"autonomous_family_count\": {},\n  \"laminar_overlaps\": {}\n}}\n",
         json_escape(&input.label),
         n,
         input
@@ -1900,6 +1983,11 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         b_int_exact,
         cuts_checked,
         hemi_mi,
+        e_ext_str,
+        margin_str,
+        graded_str,
+        u_left_str,
+        u_right_str,
         auto_str,
         overlaps_str,
     ))
@@ -2164,6 +2252,7 @@ fn run_part3() -> Result<Part3Result, String> {
         covariance: cov18_awake,
         hemisphere_left: (0..8).collect(),
         hemisphere_right: (8..16).collect(),
+        env_channels: None,
     };
     let analyzed_large = analyze_external_eeg_cov(&large_input)?;
     let parser_large_n_null_ok = analyzed_large.contains("\"b_int_exact\": false")

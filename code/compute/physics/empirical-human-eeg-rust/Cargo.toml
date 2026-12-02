@@ -1,0 +1,10 @@
+[package]
+name = "empirical-human-eeg-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic zero-dependency real open-access human EEG analyzer for Gaussian SSA unity boundaries, peripheral coupling margins, and 2x2 arousal-matched affective valence asymmetry"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

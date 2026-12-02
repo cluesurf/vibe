@@ -1,0 +1,10 @@
+[package]
+name = "autonomous-local-4d-qec-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact zero-PRNG Stinespring 32x32 measurement-free autonomous QEC, 2D/3D {4,3,4} Toom NEC droplet shrinking vs symmetric-majority traps, 4D Peierls Markov lifetime scaling, and GF(3) 27x27 ternary qutrit autonomous error correction"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
