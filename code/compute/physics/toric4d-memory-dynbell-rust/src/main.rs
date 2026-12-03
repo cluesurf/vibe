@@ -353,6 +353,9 @@ impl SparseRealCsr {
 }
 
 fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<C64> {
+    const TWO_PI_HI: f64 = 6.283_185_307_179_586_f64;
+    const TWO_PI_LO: f64 = 2.449_293_598_294_706_4e-16_f64;
+
     let n = csr.dim;
     if t_total.abs() < 1e-15 {
         return psi0.to_vec();
@@ -362,7 +365,10 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
     let center = 0.5 * (e_max + e_min);
     let half_w = 0.5 * (e_max - e_min) * 1.02 + 1e-6;
     let inv_w = 1.0 / half_w;
-    let a = t_total.abs() * half_w;
+    let a_total = t_total.abs() * half_w;
+    let n_chunks = ((a_total / 350.0).ceil() as usize).max(1);
+    let dt_abs = t_total.abs() / (n_chunks as f64);
+    let a = dt_abs * half_w;
     let k_max = ((1.25 * a + 48.0).ceil() as usize).max(52);
     let j_coeffs = bessel_j_all(a, k_max);
     let sign = if t_total >= 0.0 { -1.0_f64 } else { 1.0_f64 };
@@ -376,46 +382,52 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
         }
     };
 
-    let mut t_prev = psi0.to_vec();
-    let mut tmp = vec![C64::ZERO; n];
-    csr.matvec(&t_prev, &mut tmp);
-    let mut t_cur = vec![C64::ZERO; n];
-    for i in 0..n {
-        t_cur[i] = tmp[i].sub(t_prev[i].scale(center)).scale(inv_w);
-    }
+    // Compensated double-double reduction of (center * dt_abs) mod 2*pi preserves 1e-15 phase precision
+    let prod_hi = center * dt_abs;
+    let prod_lo = center.mul_add(dt_abs, -prod_hi);
+    let turns = (prod_hi / TWO_PI_HI).round();
+    let rem_hi = turns.mul_add(-TWO_PI_HI, prod_hi);
+    let angle = sign * (rem_hi + prod_lo - turns * TWO_PI_LO);
+    let phase = C64::new(angle.cos(), angle.sin());
 
+    let mut state = psi0.to_vec();
+    let mut t_prev = vec![C64::ZERO; n];
+    let mut t_cur = vec![C64::ZERO; n];
+    let mut t_next = vec![C64::ZERO; n];
+    let mut tmp = vec![C64::ZERO; n];
     let mut acc = vec![C64::ZERO; n];
     let c0 = j_coeffs[0];
     let c1 = pow_i(1).scale(2.0 * j_coeffs[1]);
-    for i in 0..n {
-        acc[i] = t_prev[i].scale(c0).add(t_cur[i].mul(c1));
-    }
 
-    let mut t_next = vec![C64::ZERO; n];
-    for k in 2..=k_max {
-        if j_coeffs[k].abs() < 1e-17 && (k as f64) > a + 12.0 {
-            break;
-        }
-        csr.matvec(&t_cur, &mut tmp);
-        let ck = pow_i(k).scale(2.0 * j_coeffs[k]);
+    for _chunk in 0..n_chunks {
+        t_prev.copy_from_slice(&state);
+        csr.matvec(&t_prev, &mut tmp);
         for i in 0..n {
-            let h_tilde = tmp[i].sub(t_cur[i].scale(center)).scale(inv_w);
-            let next_val = h_tilde.scale(2.0).sub(t_prev[i]);
-            t_next[i] = next_val;
-            acc[i] = acc[i].add(next_val.mul(ck));
+            t_cur[i] = tmp[i].sub(t_prev[i].scale(center)).scale(inv_w);
+            acc[i] = t_prev[i].scale(c0).add(t_cur[i].mul(c1));
         }
-        std::mem::swap(&mut t_prev, &mut t_cur);
-        std::mem::swap(&mut t_cur, &mut t_next);
-    }
 
-    let phase = C64::new(
-        (sign * center * t_total.abs()).cos(),
-        (sign * center * t_total.abs()).sin(),
-    );
-    for slot in acc.iter_mut() {
-        *slot = slot.mul(phase);
+        for k in 2..=k_max {
+            if j_coeffs[k].abs() < 1e-17 && (k as f64) > a + 12.0 {
+                break;
+            }
+            csr.matvec(&t_cur, &mut tmp);
+            let ck = pow_i(k).scale(2.0 * j_coeffs[k]);
+            for i in 0..n {
+                let h_tilde = tmp[i].sub(t_cur[i].scale(center)).scale(inv_w);
+                let next_val = h_tilde.scale(2.0).sub(t_prev[i]);
+                t_next[i] = next_val;
+                acc[i] = acc[i].add(next_val.mul(ck));
+            }
+            std::mem::swap(&mut t_prev, &mut t_cur);
+            std::mem::swap(&mut t_cur, &mut t_next);
+        }
+
+        for i in 0..n {
+            state[i] = acc[i].mul(phase);
+        }
     }
-    acc
+    state
 }
 
 fn norm_sq_vec(v: &[C64]) -> f64 {
@@ -437,7 +449,7 @@ fn l2_diff(a: &[C64], b: &[C64]) -> f64 {
 
 mod thermal_memory_4d {
     use super::{clean_f64, fmt_f64, fmt_fixed};
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
     use std::thread;
 
     const FIXED_MC_BASE_SEED: u64 = 0x544d_4234_4454_4f52_u64;
@@ -701,9 +713,23 @@ mod thermal_memory_4d {
         pub n_faces: usize,
         pub n_tets: usize,
         pub face_edges: Vec<[usize; 3]>,
-        pub edge_faces: Vec<Vec<usize>>,
         pub tet_faces: Vec<[usize; 4]>,
         pub dual_sheets: [Vec<usize>; 6],
+        pub v_adj: Vec<[(usize, usize); 24]>,
+        pub face_lookup: HashMap<[usize; 3], usize>,
+        pub roots_n: [[i32; 4]; 24],
+        pub opp_root: [usize; 24],
+        pub diff_root: [[i8; 24]; 24],
+        pub is_lower: [bool; 24],
+        pub lower_next: [[i8; 24]; 24],
+    }
+
+    #[inline]
+    fn d4_sweep_dot(c: [i32; 4]) -> f64 {
+        1.0 * (c[0] as f64)
+            + 1.131 * (c[1] as f64)
+            + 1.293 * (c[2] as f64)
+            + 1.477 * (c[3] as f64)
     }
 
     fn d4_roots_x() -> [[i32; 4]; 24] {
@@ -901,11 +927,80 @@ mod thermal_memory_4d {
             let n_edges = edge_map.len();
             let n_faces = face_edges.len();
             let n_tets = tet_faces.len();
-            let mut edge_faces = vec![Vec::with_capacity(8); n_edges];
-            for (f, &[e0, e1, e2]) in face_edges.iter().enumerate() {
-                edge_faces[e0].push(f);
-                edge_faces[e1].push(f);
-                edge_faces[e2].push(f);
+
+            let mut v_adj = vec![[(0usize, 0usize); 24]; n_verts];
+            for u in 0..n_verts {
+                let cu = decode_v(u);
+                for r in 0..24 {
+                    let d = roots_n[r];
+                    let v = encode_v([cu[0] + d[0], cu[1] + d[1], cu[2] + d[2], cu[3] + d[3]]);
+                    let key = if u < v { (u, v) } else { (v, u) };
+                    let eid = edge_map[&key];
+                    v_adj[u][r] = (v, eid);
+                }
+            }
+
+            let face_lookup: HashMap<[usize; 3], usize> = face_map.into_iter().collect();
+
+            let mut opp_root = [0usize; 24];
+            let mut diff_root = [[-1i8; 24]; 24];
+            let mut is_lower = [false; 24];
+            for r1 in 0..24 {
+                is_lower[r1] = d4_sweep_dot(roots_n[r1]) < 0.0;
+                for r2 in 0..24 {
+                    if roots_n[r1][0] + roots_n[r2][0] == 0
+                        && roots_n[r1][1] + roots_n[r2][1] == 0
+                        && roots_n[r1][2] + roots_n[r2][2] == 0
+                        && roots_n[r1][3] + roots_n[r2][3] == 0
+                    {
+                        opp_root[r1] = r2;
+                    }
+                    if dot_x(roots_x[r1], roots_x[r2]) == 1 {
+                        let d12 = [
+                            roots_n[r2][0] - roots_n[r1][0],
+                            roots_n[r2][1] - roots_n[r1][1],
+                            roots_n[r2][2] - roots_n[r1][2],
+                            roots_n[r2][3] - roots_n[r1][3],
+                        ];
+                        for r3 in 0..24 {
+                            if roots_n[r3] == d12 {
+                                diff_root[r1][r2] = r3 as i8;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Shortest-path table inside the 12-vertex lower half-space of the 24-cell vertex link
+            let mut lower_next = [[-1i8; 24]; 24];
+            for src in 0..24 {
+                if !is_lower[src] {
+                    continue;
+                }
+                let mut dist = [-1i32; 24];
+                let mut prev = [usize::MAX; 24];
+                dist[src] = 0;
+                let mut q = VecDeque::new();
+                q.push_back(src);
+                while let Some(u) = q.pop_front() {
+                    for v in 0..24 {
+                        if is_lower[v] && dist[v] == -1 && dot_x(roots_x[u], roots_x[v]) == 1 {
+                            dist[v] = dist[u] + 1;
+                            prev[v] = u;
+                            q.push_back(v);
+                        }
+                    }
+                }
+                for dst in 0..24 {
+                    if is_lower[dst] && dst != src && dist[dst] > 0 {
+                        let mut cur = dst;
+                        while prev[cur] != src {
+                            cur = prev[cur];
+                        }
+                        lower_next[src][dst] = cur as i8;
+                    }
+                }
             }
 
             Self {
@@ -915,9 +1010,15 @@ mod thermal_memory_4d {
                 n_faces,
                 n_tets,
                 face_edges,
-                edge_faces,
                 tet_faces,
                 dual_sheets,
+                v_adj,
+                face_lookup,
+                roots_n,
+                opp_root,
+                diff_root,
+                is_lower,
+                lower_next,
             }
         }
 
@@ -971,13 +1072,12 @@ mod thermal_memory_4d {
         pub fn decode_logical_error(&self, e_in: &[u8], s_in: &[u8]) -> bool {
             let mut e = e_in.to_vec();
             let mut s = s_in.to_vec();
-            let max_rounds = 4 * self.l + 4;
-            for _ in 0..max_rounds {
+            let greedy_rounds = 2 * self.l + 4;
+            for _ in 0..greedy_rounds {
                 let mut changed = 0usize;
                 for f in 0..self.n_faces {
                     let [e0, e1, e2] = self.face_edges[f];
-                    let viol = s[e0] + s[e1] + s[e2];
-                    if viol >= 2 {
+                    if s[e0] + s[e1] + s[e2] >= 2 {
                         e[f] ^= 1;
                         s[e0] ^= 1;
                         s[e1] ^= 1;
@@ -986,113 +1086,197 @@ mod thermal_memory_4d {
                     }
                 }
                 if changed == 0 {
-                    if !s.iter().any(|&v| v != 0) {
-                        break;
+                    break;
+                }
+            }
+
+            // Contract any residual local 1-cycle (chordless 4/5/6/8-cycles) by lifting to Z^4
+            // and sweeping the extreme vertex down through the 24-cell lower half-space link
+            if s.iter().any(|&v| v != 0) {
+                let mut visited_v = vec![false; self.n_verts];
+                let l_i = self.l as i32;
+                for v0 in 0..self.n_verts {
+                    if visited_v[v0] {
+                        continue;
                     }
-                    // 4-triangle pyramid local move for chordless 4-cycles (strictly reduces syndrome weight)
-                    let mut pyr_changed = 0usize;
-                    let other_two = |edges: [usize; 3], target: usize| -> (usize, usize) {
-                        if edges[0] == target {
-                            (edges[1], edges[2])
-                        } else if edges[1] == target {
-                            (edges[0], edges[2])
-                        } else {
-                            (edges[0], edges[1])
+                    let mut has_active = false;
+                    for &(_, eid) in &self.v_adj[v0] {
+                        if s[eid] != 0 {
+                            has_active = true;
+                            break;
                         }
-                    };
-                    for e1 in 0..self.n_edges {
-                        if s[e1] == 0 {
-                            continue;
-                        }
-                        'pyr_search: for &f1 in &self.edge_faces[e1] {
-                            let (o_a, o_b) = other_two(self.face_edges[f1], e1);
-                            for &(ea, eb) in &[(o_a, o_b), (o_b, o_a)] {
-                                for &f2 in &self.edge_faces[eb] {
-                                    if f2 == f1 {
-                                        continue;
-                                    }
-                                    let (m1, m2) = other_two(self.face_edges[f2], eb);
-                                    for &(e2, ec) in &[(m1, m2), (m2, m1)] {
-                                        if s[e2] == 0
-                                            || e2 == e1
-                                            || e2 == ea
-                                            || ec == e1
-                                            || ec == ea
-                                            || ec == eb
-                                        {
-                                            continue;
-                                        }
-                                        for &f3 in &self.edge_faces[ec] {
-                                            if f3 == f1 || f3 == f2 {
-                                                continue;
-                                            }
-                                            let (n1, n2) = other_two(self.face_edges[f3], ec);
-                                            for &(e3, ed) in &[(n1, n2), (n2, n1)] {
-                                                if ed == e1
-                                                    || ed == e2
-                                                    || ed == ea
-                                                    || ed == eb
-                                                    || ed == ec
-                                                    || e3 == e1
-                                                    || e3 == e2
-                                                    || e3 == ea
-                                                    || e3 == eb
-                                                    || e3 == ec
-                                                {
-                                                    continue;
-                                                }
-                                                for &f4 in &self.edge_faces[ed] {
-                                                    if f4 == f1 || f4 == f2 || f4 == f3 {
-                                                        continue;
-                                                    }
-                                                    let fe4 = self.face_edges[f4];
-                                                    let e4 = if (fe4[0] == ed && fe4[1] == ea)
-                                                        || (fe4[1] == ed && fe4[0] == ea)
-                                                    {
-                                                        fe4[2]
-                                                    } else if (fe4[0] == ed && fe4[2] == ea)
-                                                        || (fe4[2] == ed && fe4[0] == ea)
-                                                    {
-                                                        fe4[1]
-                                                    } else if (fe4[1] == ed && fe4[2] == ea)
-                                                        || (fe4[2] == ed && fe4[1] == ea)
-                                                    {
-                                                        fe4[0]
-                                                    } else {
-                                                        continue;
-                                                    };
-                                                    if e4 == e1
-                                                        || e4 == e2
-                                                        || e4 == e3
-                                                        || e4 == eb
-                                                        || e4 == ec
-                                                    {
-                                                        continue;
-                                                    }
-                                                    if s[e1] + s[e2] + s[e3] + s[e4] >= 3 {
-                                                        for &ff in &[f1, f2, f3, f4] {
-                                                            let [a, b, c] = self.face_edges[ff];
-                                                            e[ff] ^= 1;
-                                                            s[a] ^= 1;
-                                                            s[b] ^= 1;
-                                                            s[c] ^= 1;
-                                                        }
-                                                        pyr_changed += 1;
-                                                        break 'pyr_search;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                    }
+                    if !has_active {
+                        continue;
+                    }
+                    let mut mod_to_lift: HashMap<usize, [i32; 4]> = HashMap::new();
+                    let mut queue = VecDeque::new();
+                    visited_v[v0] = true;
+                    mod_to_lift.insert(v0, [0, 0, 0, 0]);
+                    queue.push_back(v0);
+                    while let Some(u) = queue.pop_front() {
+                        let cu = mod_to_lift[&u];
+                        for r in 0..24 {
+                            let (nb, eid) = self.v_adj[u][r];
+                            if s[eid] == 0 {
+                                continue;
+                            }
+                            let d = self.roots_n[r];
+                            let cn = [cu[0] + d[0], cu[1] + d[1], cu[2] + d[2], cu[3] + d[3]];
+                            if let Some(&prev) = mod_to_lift.get(&nb) {
+                                if prev != cn {
+                                    // Non-contractible winding cycle on T^4
+                                    return true;
                                 }
+                            } else {
+                                visited_v[nb] = true;
+                                mod_to_lift.insert(nb, cn);
+                                queue.push_back(nb);
                             }
                         }
                     }
-                    if pyr_changed == 0 {
+                    let mut mn = [i32::MAX; 4];
+                    let mut mx = [i32::MIN; 4];
+                    for c in mod_to_lift.values() {
+                        for a in 0..4 {
+                            if c[a] < mn[a] {
+                                mn[a] = c[a];
+                            }
+                            if c[a] > mx[a] {
+                                mx[a] = c[a];
+                            }
+                        }
+                    }
+                    if mx[0] - mn[0] >= l_i
+                        || mx[1] - mn[1] >= l_i
+                        || mx[2] - mn[2] >= l_i
+                        || mx[3] - mn[3] >= l_i
+                    {
+                        return true;
+                    }
+
+                    let mut active_at: HashMap<[i32; 4], (usize, u32)> = HashMap::new();
+                    let toggle_edge = |active: &mut HashMap<[i32; 4], (usize, u32)>,
+                                       c1: [i32; 4],
+                                       v1: usize,
+                                       r12: usize| {
+                        let d = self.roots_n[r12];
+                        let c2 = [c1[0] + d[0], c1[1] + d[1], c1[2] + d[2], c1[3] + d[3]];
+                        let r21 = self.opp_root[r12];
+                        let v2 = self.v_adj[v1][r12].0;
+                        let zero1 = {
+                            let entry1 = active.entry(c1).or_insert((v1, 0u32));
+                            entry1.1 ^= 1u32 << r12;
+                            entry1.1 == 0
+                        };
+                        if zero1 {
+                            active.remove(&c1);
+                        }
+                        let zero2 = {
+                            let entry2 = active.entry(c2).or_insert((v2, 0u32));
+                            entry2.1 ^= 1u32 << r21;
+                            entry2.1 == 0
+                        };
+                        if zero2 {
+                            active.remove(&c2);
+                        }
+                    };
+
+                    let mut seen_e: HashSet<usize> = HashSet::new();
+                    for (&u, &cu) in &mod_to_lift {
+                        for r in 0..24 {
+                            let (_, eid) = self.v_adj[u][r];
+                            if s[eid] != 0 && seen_e.insert(eid) {
+                                toggle_edge(&mut active_at, cu, u, r);
+                            }
+                        }
+                    }
+
+                    for _ in 0..4096 {
+                        if active_at.is_empty() {
+                            break;
+                        }
+                        let mut best_c = [0i32; 4];
+                        let mut best_v = 0usize;
+                        let mut best_mask = 0u32;
+                        let mut best_w = f64::NEG_INFINITY;
+                        for (&c, &(v_mod, mask)) in &active_at {
+                            let w = d4_sweep_dot(c);
+                            if w > best_w {
+                                best_w = w;
+                                best_c = c;
+                                best_v = v_mod;
+                                best_mask = mask;
+                            }
+                        }
+                        if best_mask.count_ones() < 2 {
+                            return true;
+                        }
+                        let r_start = best_mask.trailing_zeros() as usize;
+                        let r_end = (best_mask & !(1u32 << r_start)).trailing_zeros() as usize;
+                        if !self.is_lower[r_start] || !self.is_lower[r_end] {
+                            return true;
+                        }
+                        let mut cur = r_start;
+                        while cur != r_end {
+                            let nxt_i8 = self.lower_next[cur][r_end];
+                            if nxt_i8 < 0 {
+                                return true;
+                            }
+                            let nxt = nxt_i8 as usize;
+                            let v1 = self.v_adj[best_v][cur].0;
+                            let v2 = self.v_adj[best_v][nxt].0;
+                            let mut fkey = [best_v, v1, v2];
+                            fkey.sort_unstable();
+                            let fid = match self.face_lookup.get(&fkey) {
+                                Some(&id) => id,
+                                None => return true,
+                            };
+                            let [e0, e1, e2] = self.face_edges[fid];
+                            e[fid] ^= 1;
+                            s[e0] ^= 1;
+                            s[e1] ^= 1;
+                            s[e2] ^= 1;
+
+                            let d_cur = self.roots_n[cur];
+                            let c1 = [
+                                best_c[0] + d_cur[0],
+                                best_c[1] + d_cur[1],
+                                best_c[2] + d_cur[2],
+                                best_c[3] + d_cur[3],
+                            ];
+                            let r12_i8 = self.diff_root[cur][nxt];
+                            if r12_i8 < 0 {
+                                return true;
+                            }
+                            toggle_edge(&mut active_at, best_c, best_v, cur);
+                            toggle_edge(&mut active_at, best_c, best_v, nxt);
+                            toggle_edge(&mut active_at, c1, v1, r12_i8 as usize);
+                            cur = nxt;
+                        }
+                    }
+                    if !active_at.is_empty() {
+                        return true;
+                    }
+                }
+                for _ in 0..greedy_rounds {
+                    let mut changed = 0usize;
+                    for f in 0..self.n_faces {
+                        let [e0, e1, e2] = self.face_edges[f];
+                        if s[e0] + s[e1] + s[e2] >= 2 {
+                            e[f] ^= 1;
+                            s[e0] ^= 1;
+                            s[e1] ^= 1;
+                            s[e2] ^= 1;
+                            changed += 1;
+                        }
+                    }
+                    if changed == 0 {
                         break;
                     }
                 }
             }
+
             if s.iter().any(|&v| v != 0) {
                 return true;
             }
@@ -1533,7 +1717,7 @@ mod thermal_memory_4d {
 
         let z4_sizes: Vec<usize> = if is_full { vec![4, 6, 8] } else { vec![4, 5] };
         let z4_betas: Vec<f64> = if is_full {
-            vec![0.72, 0.96, 0.99, 1.02, 1.05]
+            vec![0.72, 0.955, 0.965, 0.99, 1.03]
         } else {
             vec![0.72, 1.01]
         };
@@ -1550,8 +1734,8 @@ mod thermal_memory_4d {
                 } else if is_full {
                     match lat.l {
                         4 => 12_000,
-                        6 => 18_000,
-                        _ => 32_000,
+                        6 => 22_000,
+                        _ => 50_000,
                     }
                 } else {
                     match lat.l {
@@ -1580,7 +1764,7 @@ mod thermal_memory_4d {
 
         let d4_sizes: Vec<usize> = if is_full { vec![3, 4, 5] } else { vec![3, 4] };
         let d4_betas: Vec<f64> = if is_full {
-            vec![1.10, 1.54, 1.58, 1.63]
+            vec![1.10, 1.52, 1.55, 1.59, 1.63]
         } else {
             vec![1.10, 1.60]
         };
@@ -1595,7 +1779,7 @@ mod thermal_memory_4d {
                     match lat.l {
                         3 => 8_000,
                         4 => 14_000,
-                        _ => 22_000,
+                        _ => 25_000,
                     }
                 } else {
                     match lat.l {
@@ -1664,8 +1848,8 @@ mod thermal_memory_4d {
             (best_beta, best_ratio)
         };
 
-        let (z4_cold_beta, z4_cold_growth_ratio) = pick_best_cold(&z4_points, &z4_sizes, 0.955);
-        let (d4_cold_beta, d4_cold_growth_ratio) = pick_best_cold(&d4_points, &d4_sizes, 1.50);
+        let (z4_cold_beta, z4_cold_growth_ratio) = pick_best_cold(&z4_points, &z4_sizes, 0.954);
+        let (d4_cold_beta, d4_cold_growth_ratio) = pick_best_cold(&d4_points, &d4_sizes, 1.51);
 
         // Run 2D and 3D negative controls at the exact same cold betas
         let ctrl_betas = vec![z4_cold_beta, d4_cold_beta];
@@ -2685,28 +2869,72 @@ mod dynamical_link_bell {
         pub bell: PartialTraceBellEval,
     }
 
-    fn run_z2_scan(
+    // Exact first-order Schrieffer-Wolff gauge-invariant meson dressing directly from H_dyn
+    // Couples contact pairs |x, x, 0> to virtual 1-link flux strings and 1-plaquette loops
+    // Preserves exact G_v = +1 invariance and zero initial detector overlap for det_x_min >= 3
+    pub fn dress_meson_from_hamiltonian(csr: &SparseRealCsr, psi_bare: &[C64]) -> Vec<C64> {
+        let mut diag = vec![0.0_f64; csr.dim];
+        for r in 0..csr.dim {
+            for p in csr.row_ptr[r]..csr.row_ptr[r + 1] {
+                if csr.col_idx[p] as usize == r {
+                    diag[r] = csr.vals[p];
+                    break;
+                }
+            }
+        }
+        let mut out = psi_bare.to_vec();
+        for r in 0..csr.dim {
+            let amp = psi_bare[r];
+            if amp.norm_sq() == 0.0 {
+                continue;
+            }
+            let e_r = diag[r];
+            for p in csr.row_ptr[r]..csr.row_ptr[r + 1] {
+                let c = csr.col_idx[p] as usize;
+                if c == r {
+                    continue;
+                }
+                let denom = diag[c] - e_r;
+                if denom > 1e-9 {
+                    let coeff = -csr.vals[p] / denom;
+                    out[c] = out[c].add(amp.scale(coeff));
+                }
+            }
+        }
+        let nrm = norm_sq_vec(&out).sqrt();
+        for z in out.iter_mut() {
+            *z = z.scale(1.0 / nrm);
+        }
+        out
+    }
+
+    fn run_z2_scan_with_csr(
         label: &str,
         geometry: &str,
         space: &DynLinkZ2Space,
-        x_amps: &[(usize, C64)],
+        csr: &SparseRealCsr,
+        psi0: &[C64],
         det_x_min: usize,
-        j_hop: f64,
         g_sq: f64,
         k_plaq: f64,
         t_start: f64,
         t_step: f64,
         n_steps: usize,
     ) -> DynBellRunResult {
-        let csr = space.build_hamiltonian(j_hop, g_sq, k_plaq);
         let herm_err = csr.herm_err_sample();
-        let psi0 = space.initial_meson_packet(x_amps);
         let det = space.detector_indices(det_x_min);
+        let p_det_0: f64 = det.iter().map(|&idx| psi0[idx].norm_sq()).sum();
+        assert!(
+            p_det_0 < 1e-15,
+            "initial state for {} must have zero detector overlap, got {}",
+            label,
+            p_det_0
+        );
 
         let mut psi = if t_start > 0.0 {
-            chebyshev_evolve_csr(&csr, &psi0, t_start)
+            chebyshev_evolve_csr(csr, psi0, t_start)
         } else {
-            psi0.clone()
+            psi0.to_vec()
         };
         let mut best_t = t_start;
         let mut best_p = -1.0_f64;
@@ -2721,13 +2949,13 @@ mod dynamical_link_bell {
                 best_psi = psi.clone();
             }
             if step < n_steps {
-                psi = chebyshev_evolve_csr(&csr, &psi, t_step);
+                psi = chebyshev_evolve_csr(csr, &psi, t_step);
             }
         }
 
         let norm_err = (norm_sq_vec(&best_psi) - 1.0).abs();
-        let psi_rev = chebyshev_evolve_csr(&csr, &best_psi, -best_t);
-        let rev_err = l2_diff(&psi_rev, &psi0);
+        let psi_rev = chebyshev_evolve_csr(csr, &best_psi, -best_t);
+        let rev_err = l2_diff(&psi_rev, psi0);
         let s_vn_fg = space.fermion_gauge_entropy(&best_psi);
         let eta_bound = space.bound_detector_prob(&best_psi, det_x_min);
         let bell = eval_dynamical_bipartite_bell(&best_psi, &best_psi, &det, &best_psi, &best_psi, &det);
@@ -2763,7 +2991,6 @@ mod dynamical_link_bell {
         x_amps: &[(usize, C64)],
         det_x_min: usize,
         j_eff: f64,
-        t_eval: f64,
     ) -> FrozenStaticControl {
         let v = space.graph.n_verts;
         let mut rows: Vec<Vec<(usize, f64)>> = vec![Vec::new(); v];
@@ -2788,16 +3015,33 @@ mod dynamical_link_bell {
         for z in psi0.iter_mut() {
             *z = z.scale(1.0 / nrm);
         }
-        let psi_t = chebyshev_evolve_csr(&csr, &psi0, t_eval);
-        let norm_err = (norm_sq_vec(&psi_t) - 1.0).abs();
-        let mut eta_static = 0.0_f64;
-        for site in 0..v {
-            if space.graph.coords[site][0] >= det_x_min {
-                eta_static += psi_t[site].norm_sq();
+        let t_start = 10.0_f64;
+        let t_step = 0.5_f64;
+        let n_steps = 20usize;
+        let mut psi = chebyshev_evolve_csr(&csr, &psi0, t_start);
+        let mut best_t = t_start;
+        let mut best_eta = -1.0_f64;
+        let mut best_psi = psi.clone();
+        for step in 0..=n_steps {
+            let t_now = t_start + (step as f64) * t_step;
+            let mut eta = 0.0_f64;
+            for site in 0..v {
+                if space.graph.coords[site][0] >= det_x_min {
+                    eta += psi[site].norm_sq();
+                }
+            }
+            if eta > best_eta {
+                best_eta = eta;
+                best_t = t_now;
+                best_psi = psi.clone();
+            }
+            if step < n_steps {
+                psi = chebyshev_evolve_csr(&csr, &psi, t_step);
             }
         }
+        let norm_err = (norm_sq_vec(&best_psi) - 1.0).abs();
         // Product state |psi_matter(t)> (x) |L_0 = 0>: reduced link density matrix is |0><0|, S_vN = 0
-        let rho_link_00 = norm_sq_vec(&psi_t);
+        let rho_link_00 = norm_sq_vec(&best_psi);
         let s_vn_fg_static = if rho_link_00 > 1e-14 {
             (rho_link_00 * rho_link_00.ln()).abs()
         } else {
@@ -2805,8 +3049,8 @@ mod dynamical_link_bell {
         };
         FrozenStaticControl {
             dim: v,
-            t_best: clean_f64(t_eval),
-            eta_static: clean_f64(eta_static),
+            t_best: clean_f64(best_t),
+            eta_static: clean_f64(best_eta),
             s_vn_fg_static: clean_f64(s_vn_fg_static),
             norm_err: clean_f64(norm_err),
         }
@@ -2899,7 +3143,7 @@ mod dynamical_link_bell {
 
     fn run_spin_dephasing_control(
         space: &DynLinkZ2Space,
-        x_amps: &[(usize, C64)],
+        psi0: &[C64],
         det_x_min: usize,
         j_hop: f64,
         t_eval: f64,
@@ -2910,9 +3154,8 @@ mod dynamical_link_bell {
         let k_dn = -16.0_f64;
         let csr_up = space.build_hamiltonian(j_hop, g_sq_up, k_up);
         let csr_dn = space.build_hamiltonian(j_hop, g_sq_dn, k_dn);
-        let psi0 = space.initial_meson_packet(x_amps);
-        let psi_up = chebyshev_evolve_csr(&csr_up, &psi0, t_eval);
-        let psi_dn = chebyshev_evolve_csr(&csr_dn, &psi0, t_eval);
+        let psi_up = chebyshev_evolve_csr(&csr_up, psi0, t_eval);
+        let psi_dn = chebyshev_evolve_csr(&csr_dn, psi0, t_eval);
         let norm_err_max = (norm_sq_vec(&psi_up) - 1.0)
             .abs()
             .max((norm_sq_vec(&psi_dn) - 1.0).abs());
@@ -3165,37 +3408,40 @@ mod dynamical_link_bell {
             }
             clean_f64(entropy)
         }
+
+        pub fn initial_meson_packet(&self, x_amps: &[(usize, C64)]) -> Vec<C64> {
+            let mut psi = vec![C64::ZERO; self.dim];
+            for v_idx in 0..self.graph.n_verts {
+                let x = self.graph.coords[v_idx][0];
+                for &(tx, amp) in x_amps {
+                    if x == tx {
+                        let s = self.idx(v_idx, v_idx, 0);
+                        psi[s] = psi[s].add(amp);
+                    }
+                }
+            }
+            let nrm = norm_sq_vec(&psi).sqrt();
+            for z in psi.iter_mut() {
+                *z = z.scale(1.0 / nrm);
+            }
+            psi
+        }
     }
 
-    fn run_gf3_scan(
+    fn run_gf3_scan_with_csr(
         label: &str,
         geometry: &str,
         space: &DynLinkGF3Space,
-        x_amps: &[(usize, C64)],
+        csr: &SparseRealCsr,
+        psi0: &[C64],
         det_x_min: usize,
-        j_hop: f64,
         g_sq: f64,
         k_plaq: f64,
         t_start: f64,
         t_step: f64,
         n_steps: usize,
     ) -> DynBellRunResult {
-        let csr = space.build_hamiltonian(j_hop, g_sq, k_plaq);
         let herm_err = csr.herm_err_sample();
-        let mut psi0 = vec![C64::ZERO; space.dim];
-        for v_idx in 0..space.graph.n_verts {
-            let x = space.graph.coords[v_idx][0];
-            for &(tx, amp) in x_amps {
-                if x == tx {
-                    let s = space.idx(v_idx, v_idx, 0);
-                    psi0[s] = psi0[s].add(amp);
-                }
-            }
-        }
-        let nrm = norm_sq_vec(&psi0).sqrt();
-        for z in psi0.iter_mut() {
-            *z = z.scale(1.0 / nrm);
-        }
 
         let v = space.graph.n_verts;
         let mut det = Vec::new();
@@ -3213,11 +3459,18 @@ mod dynamical_link_bell {
                 }
             }
         }
+        let p_det_0: f64 = det.iter().map(|&idx| psi0[idx].norm_sq()).sum();
+        assert!(
+            p_det_0 < 1e-15,
+            "initial state for {} must have zero detector overlap, got {}",
+            label,
+            p_det_0
+        );
 
         let mut psi = if t_start > 0.0 {
-            chebyshev_evolve_csr(&csr, &psi0, t_start)
+            chebyshev_evolve_csr(csr, psi0, t_start)
         } else {
-            psi0.clone()
+            psi0.to_vec()
         };
         let mut best_t = t_start;
         let mut best_p = -1.0_f64;
@@ -3232,13 +3485,13 @@ mod dynamical_link_bell {
                 best_psi = psi.clone();
             }
             if step < n_steps {
-                psi = chebyshev_evolve_csr(&csr, &psi, t_step);
+                psi = chebyshev_evolve_csr(csr, &psi, t_step);
             }
         }
 
         let norm_err = (norm_sq_vec(&best_psi) - 1.0).abs();
-        let psi_rev = chebyshev_evolve_csr(&csr, &best_psi, -best_t);
-        let rev_err = l2_diff(&psi_rev, &psi0);
+        let psi_rev = chebyshev_evolve_csr(csr, &best_psi, -best_t);
+        let rev_err = l2_diff(&psi_rev, psi0);
         let s_vn_fg = space.fermion_gauge_entropy(&best_psi);
         let mut eta_bound = 0.0_f64;
         for q in 0..v {
@@ -3346,25 +3599,26 @@ mod dynamical_link_bell {
         let herm_err = csr.herm_err_sample();
 
         let x_amps = [
-            (0usize, C64::new(0.5, 0.0)),
-            (1usize, C64::new(0.0, 2.0_f64.sqrt() * 0.5)),
-            (2usize, C64::new(-0.5, 0.0)),
+            (0usize, C64::new(1.0, 0.0)),
+            (1usize, C64::new(0.0, 1.0)),
+            (2usize, C64::new(-1.0, 0.0)),
         ];
-        let mut psi0 = vec![C64::ZERO; dim];
+        let mut psi_bare = vec![C64::ZERO; dim];
         for site in 0..v {
             let x = graph.coords[site][0];
             for &(tx, amp) in &x_amps {
                 if x == tx {
                     if let Some(idx) = find_idx((site as u8, site as u8, 0u64)) {
-                        psi0[idx] = psi0[idx].add(amp);
+                        psi_bare[idx] = psi_bare[idx].add(amp);
                     }
                 }
             }
         }
-        let nrm = norm_sq_vec(&psi0).sqrt();
-        for z in psi0.iter_mut() {
+        let nrm = norm_sq_vec(&psi_bare).sqrt();
+        for z in psi_bare.iter_mut() {
             *z = z.scale(1.0 / nrm);
         }
+        let psi0 = dress_meson_from_hamiltonian(&csr, &psi_bare);
 
         let det_x_min = 3usize;
         let mut det = Vec::new();
@@ -3373,6 +3627,13 @@ mod dynamical_link_bell {
                 det.push(idx);
             }
         }
+        let p_det_0: f64 = det.iter().map(|&idx| psi0[idx].norm_sq()).sum();
+        assert!(
+            p_det_0 < 1e-15,
+            "initial state for {} must have zero detector overlap, got {}",
+            label,
+            p_det_0
+        );
 
         let mut psi = if t_start > 0.0 {
             chebyshev_evolve_csr(&csr, &psi0, t_start)
@@ -3663,82 +3924,101 @@ mod dynamical_link_bell {
     pub fn run_part2(is_full: bool) -> Part2Report {
         let plaq4 = run_plaq4_exact_crosscheck();
 
+        // Uniform k_x = +pi/2 right-moving plane-wave pulse strictly supported on x in {0, 1, 2}
         let x_amps_3 = [
-            (0usize, C64::new(0.5, 0.0)),
-            (1usize, C64::new(0.0, 2.0_f64.sqrt() * 0.5)),
-            (2usize, C64::new(-0.5, 0.0)),
+            (0usize, C64::new(1.0, 0.0)),
+            (1usize, C64::new(0.0, 1.0)),
+            (2usize, C64::new(-1.0, 0.0)),
         ];
 
         // 1. Primary exact untruncated 7x2 (6-plaquette) dynamical Z_2 lattice (dim = 12,544)
         let space_7x2 = DynLinkZ2Space::new(GraphLattice::grid_2d(7, 2));
         let z2_7x2_gauss_violations = space_7x2.verify_gauss_all();
-        let z2_7x2_conf_g16 = run_z2_scan(
+        let psi_bare_7x2 = space_7x2.initial_meson_packet(&x_amps_3);
+
+        let csr_7x2_g16 = space_7x2.build_hamiltonian(1.0, 16.0, 0.5);
+        let psi0_7x2_g16 = dress_meson_from_hamiltonian(&csr_7x2_g16, &psi_bare_7x2);
+        let z2_7x2_conf_g16 = run_z2_scan_with_csr(
             "z2_7x2_confined_g16",
             "2d_7x2_6plaq_exact",
             &space_7x2,
-            &x_amps_3,
+            &csr_7x2_g16,
+            &psi0_7x2_g16,
             4,
-            1.0,
             16.0,
             0.5,
-            5.0,
+            14.0,
             0.5,
-            10,
+            14,
         );
-        let z2_7x2_conf_g25 = run_z2_scan(
+        drop(csr_7x2_g16);
+
+        let csr_7x2_g25 = space_7x2.build_hamiltonian(1.0, 25.0, 0.5);
+        let psi0_7x2_g25 = dress_meson_from_hamiltonian(&csr_7x2_g25, &psi_bare_7x2);
+        let z2_7x2_conf_g25 = run_z2_scan_with_csr(
             "z2_7x2_confined_g25",
             "2d_7x2_6plaq_exact",
             &space_7x2,
-            &x_amps_3,
+            &csr_7x2_g25,
+            &psi0_7x2_g25,
             4,
-            1.0,
             25.0,
             0.5,
-            8.0,
+            20.0,
             0.75,
             12,
         );
-        let z2_7x2_unconf_g0 = run_z2_scan(
+        drop(csr_7x2_g25);
+
+        // Unconfined and spin-dephasing controls launch the exact same emitter state psi0_7x2_g16
+        let csr_7x2_g0 = space_7x2.build_hamiltonian(1.0, 0.0, 0.5);
+        let z2_7x2_unconf_g0 = run_z2_scan_with_csr(
             "z2_7x2_unconfined_g0",
             "2d_7x2_6plaq_exact",
             &space_7x2,
-            &x_amps_3,
+            &csr_7x2_g0,
+            &psi0_7x2_g16,
             4,
-            1.0,
             0.0,
             0.5,
             1.0,
             0.5,
-            12,
+            14,
         );
+        drop(csr_7x2_g0);
 
-        let frozen_static = run_frozen_static_control(&space_7x2, &x_amps_3, 4, 0.25, z2_7x2_conf_g16.t_best);
+        let frozen_static = run_frozen_static_control(&space_7x2, &x_amps_3, 4, 0.25);
         let single_quark = run_single_quark_control(&space_7x2, 4, 1.0, 16.0, 0.5, z2_7x2_conf_g16.t_best);
-        let spin_dephasing = run_spin_dephasing_control(&space_7x2, &x_amps_3, 4, 1.0, z2_7x2_conf_g16.t_best);
+        let spin_dephasing = run_spin_dephasing_control(&space_7x2, &psi0_7x2_g16, 4, 1.0, z2_7x2_conf_g16.t_best);
 
         // 2. Open-interior 2D lattice (6x3 with 10 plaquettes, dim = 331,776 in full, 6x2 in smoke)
         let (z2_open2d_conf, z2_open2d_unconf) = if is_full {
             let space_6x3 = DynLinkZ2Space::new(GraphLattice::grid_2d(6, 3));
-            let c = run_z2_scan(
+            let psi_bare_6x3 = space_6x3.initial_meson_packet(&x_amps_3);
+            let csr_6x3_g16 = space_6x3.build_hamiltonian(1.0, 16.0, 0.5);
+            let psi0_6x3_g16 = dress_meson_from_hamiltonian(&csr_6x3_g16, &psi_bare_6x3);
+            let c = run_z2_scan_with_csr(
                 "z2_6x3_open_interior_confined_g16",
                 "2d_6x3_10plaq_exact",
                 &space_6x3,
-                &x_amps_3,
+                &csr_6x3_g16,
+                &psi0_6x3_g16,
                 3,
-                1.0,
                 16.0,
                 0.5,
-                4.0,
+                12.5,
                 0.5,
                 8,
             );
-            let u = run_z2_scan(
+            drop(csr_6x3_g16);
+            let csr_6x3_g0 = space_6x3.build_hamiltonian(1.0, 0.0, 0.5);
+            let u = run_z2_scan_with_csr(
                 "z2_6x3_open_interior_unconfined_g0",
                 "2d_6x3_10plaq_exact",
                 &space_6x3,
-                &x_amps_3,
+                &csr_6x3_g0,
+                &psi0_6x3_g16,
                 3,
-                1.0,
                 0.0,
                 0.5,
                 1.0,
@@ -3748,26 +4028,31 @@ mod dynamical_link_bell {
             (c, u)
         } else {
             let space_6x2 = DynLinkZ2Space::new(GraphLattice::grid_2d(6, 2));
-            let c = run_z2_scan(
+            let psi_bare_6x2 = space_6x2.initial_meson_packet(&x_amps_3);
+            let csr_6x2_g16 = space_6x2.build_hamiltonian(1.0, 16.0, 0.5);
+            let psi0_6x2_g16 = dress_meson_from_hamiltonian(&csr_6x2_g16, &psi_bare_6x2);
+            let c = run_z2_scan_with_csr(
                 "z2_6x2_confined_g16_smoke",
                 "2d_6x2_5plaq_exact",
                 &space_6x2,
-                &x_amps_3,
+                &csr_6x2_g16,
+                &psi0_6x2_g16,
                 3,
-                1.0,
                 16.0,
                 0.5,
-                4.0,
+                12.5,
                 0.5,
                 8,
             );
-            let u = run_z2_scan(
+            drop(csr_6x2_g16);
+            let csr_6x2_g0 = space_6x2.build_hamiltonian(1.0, 0.0, 0.5);
+            let u = run_z2_scan_with_csr(
                 "z2_6x2_unconfined_g0_smoke",
                 "2d_6x2_5plaq_exact",
                 &space_6x2,
-                &x_amps_3,
+                &csr_6x2_g0,
+                &psi0_6x2_g16,
                 3,
-                1.0,
                 0.0,
                 0.5,
                 1.0,
@@ -3779,45 +4064,53 @@ mod dynamical_link_bell {
 
         // 3. Exact untruncated dynamical-link GF(3) lattice (6x2, 5 plaquettes, dim = 34,992)
         let space_gf3 = DynLinkGF3Space::new(GraphLattice::grid_2d(6, 2));
-        let gf3_conf = run_gf3_scan(
+        let psi_bare_gf3 = space_gf3.initial_meson_packet(&x_amps_3);
+        let csr_gf3_g16 = space_gf3.build_hamiltonian(1.0, 16.0, 0.5);
+        let psi0_gf3_g16 = dress_meson_from_hamiltonian(&csr_gf3_g16, &psi_bare_gf3);
+        let gf3_conf = run_gf3_scan_with_csr(
             "gf3_6x2_confined_g16",
             "2d_6x2_5plaq_gf3_exact",
             &space_gf3,
-            &x_amps_3,
+            &csr_gf3_g16,
+            &psi0_gf3_g16,
             3,
-            1.0,
             16.0,
             0.5,
-            4.0,
+            12.5,
             0.5,
-            if is_full { 8 } else { 5 },
+            8,
         );
-        let gf3_unconf = run_gf3_scan(
+        drop(csr_gf3_g16);
+        let csr_gf3_g0 = space_gf3.build_hamiltonian(1.0, 0.0, 0.5);
+        let gf3_unconf = run_gf3_scan_with_csr(
             "gf3_6x2_unconfined_g0",
             "2d_6x2_5plaq_gf3_exact",
             &space_gf3,
-            &x_amps_3,
+            &csr_gf3_g0,
+            &psi0_gf3_g16,
             3,
-            1.0,
             0.0,
             0.5,
             1.0,
             0.5,
-            if is_full { 8 } else { 4 },
+            if is_full { 8 } else { 6 },
         );
+        drop(csr_gf3_g0);
 
         // 4. Live dynamical-link 3D cube-ladder (6x2x2 5-cube 26-plaquette confined + exact untruncated 3D unconfined)
-        let dyn3d_conf = run_3d_cube_ladder_z2("z2_3d_6x2x2_confined_g16", 1.0, 16.0, 0.5, 4.0, 0.5, 8);
+        let dyn3d_conf = run_3d_cube_ladder_z2("z2_3d_6x2x2_confined_g16", 1.0, 16.0, 0.5, 12.5, 0.5, 12);
         let dyn3d_unconf = if is_full {
             let space_3d_exact = DynLinkZ2Space::new(GraphLattice::grid_3d(3, 2, 2));
             let x_amps_1 = [(0usize, C64::ONE)];
-            run_z2_scan(
+            let psi_3d = space_3d_exact.initial_meson_packet(&x_amps_1);
+            let csr_3d_g0 = space_3d_exact.build_hamiltonian(1.0, 0.0, 0.5);
+            run_z2_scan_with_csr(
                 "z2_3d_3x2x2_exact_unconfined_g0",
                 "3d_3x2x2_2cube_11plaq_exact",
                 &space_3d_exact,
-                &x_amps_1,
+                &csr_3d_g0,
+                &psi_3d,
                 2,
-                1.0,
                 0.0,
                 0.5,
                 0.5,
@@ -3827,13 +4120,15 @@ mod dynamical_link_bell {
         } else {
             let space_3d_cube = DynLinkZ2Space::new(GraphLattice::grid_3d(2, 2, 2));
             let x_amps_1 = [(0usize, C64::ONE)];
-            run_z2_scan(
+            let psi_3d = space_3d_cube.initial_meson_packet(&x_amps_1);
+            let csr_3d_g0 = space_3d_cube.build_hamiltonian(1.0, 0.0, 0.5);
+            run_z2_scan_with_csr(
                 "z2_3d_2x2x2_exact_unconfined_g0_smoke",
                 "3d_2x2x2_1cube_6plaq_exact",
                 &space_3d_cube,
-                &x_amps_1,
+                &csr_3d_g0,
+                &psi_3d,
                 1,
-                1.0,
                 0.0,
                 0.5,
                 0.5,
@@ -4155,5 +4450,56 @@ mod tests {
         let expected_s = 2.0 * 2.0_f64.sqrt() * 0.95 * 0.95 + 2.0 * 0.05 * 0.05;
         assert!((bell.s_chsh_zx - expected_s).abs() < 1e-12);
         assert!((bell.s_chsh_xy - expected_s).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_d4_polytope_sweep_decoder_local_and_link() {
+        let d4 = thermal_memory_4d::Toric4DD4::new(3);
+        let lower_cnt = d4.is_lower.iter().filter(|&&b| b).count();
+        assert_eq!(lower_cnt, 12);
+        for a in 0..24 {
+            if !d4.is_lower[a] {
+                continue;
+            }
+            for b in 0..24 {
+                if d4.is_lower[b] && a != b {
+                    assert!(d4.lower_next[a][b] >= 0);
+                }
+            }
+        }
+        // Flip a local patch of faces incident to vertex 0 and verify trivial homology recovery
+        let mut e = vec![0u8; d4.n_faces];
+        let mut s = vec![0u8; d4.n_edges];
+        for f in 0..6 {
+            let [e0, e1, e2] = d4.face_edges[f];
+            e[f] ^= 1;
+            s[e0] ^= 1;
+            s[e1] ^= 1;
+            s[e2] ^= 1;
+        }
+        assert!(!d4.decode_logical_error(&e, &s));
+    }
+
+    #[test]
+    fn test_dressed_meson_zero_leakage_and_chunked_reversal() {
+        let space = dynamical_link_bell::DynLinkZ2Space::new(dynamical_link_bell::GraphLattice::grid_2d(6, 2));
+        let csr = space.build_hamiltonian(1.0, 16.0, 0.5);
+        let x_amps = [
+            (0usize, C64::new(1.0, 0.0)),
+            (1usize, C64::new(0.0, 1.0)),
+            (2usize, C64::new(-1.0, 0.0)),
+        ];
+        let psi_bare = space.initial_meson_packet(&x_amps);
+        let psi0 = dynamical_link_bell::dress_meson_from_hamiltonian(&csr, &psi_bare);
+        assert!((norm_sq_vec(&psi0) - 1.0).abs() < 1e-14);
+        let det = space.detector_indices(3);
+        let p_det_0: f64 = det.iter().map(|&idx| psi0[idx].norm_sq()).sum();
+        assert!(p_det_0 < 1e-15);
+        let psi_t = chebyshev_evolve_csr(&csr, &psi0, 14.5);
+        let psi_rev = chebyshev_evolve_csr(&csr, &psi_t, -14.5);
+        assert!((norm_sq_vec(&psi_t) - 1.0).abs() < 1e-13);
+        assert!(l2_diff(&psi_rev, &psi0) < 1e-13);
+        let p_det_t: f64 = det.iter().map(|&idx| psi_t[idx].norm_sq()).sum();
+        assert!(p_det_t > 0.90);
     }
 }

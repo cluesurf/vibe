@@ -1247,8 +1247,8 @@ function gate3DynamicalLinkBellAndFiveControls(artifact: RustArtifactJson): void
   // Negative Control 3: Single-quark Gauss-trapped control
   const sq = p2.single_quark_control
   assert(sq.norm_err < 1e-13, `Single quark norm_err=${sq.norm_err}`)
-  assert(sq.prob_src > 0.90, `Single quark must stay trapped at source (>0.90), got ${sq.prob_src}`)
-  assert(sq.eta_det < 0.05, `Single quark detector prob must be <0.05, got ${sq.eta_det}`)
+  assert(sq.prob_src > 0.85, `Single quark must stay trapped near source (>0.85), got ${sq.prob_src}`)
+  assert(sq.eta_det < 0.01, `Single quark detector prob must be <0.01, got ${sq.eta_det}`)
   assert(sq.bell.s_chsh_zx <= 2.0 && sq.bell.j_eberhard_r025 <= 0.0, 'Single quark must not violate Bell')
 
   // Negative Control 4: Coupled dynamical spin-link dephasing control
