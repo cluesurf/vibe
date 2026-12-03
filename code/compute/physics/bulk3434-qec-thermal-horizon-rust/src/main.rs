@@ -10,7 +10,7 @@ use std::time::Instant;
 // Bulk {3,4,3,4} Autonomous QEC, Finite-Temperature Thermal Horizon & [[24,1,8]]_3 Syndrome Export
 //
 //   Part 1: Exact {3,4,3,4} Hyperbolic Honeycomb Coxeter Balls (B_1 = 25, B_2 = 481, B_3 = 8,857)
-//           built directly from exact O^+(4,1; Z[sqrt(2)]) reflections over i128, with strictly
+//           built directly from exact O^+(4, 1, Z[sqrt(2)]) reflections over i128, with strictly
 //           unitary 24-port W(F_4)-covariant branching Grover walks (C_branch in Z[1/12], U^H U = I)
 //           comparing uniform +1 specular vs deterministic quadratic-Gauss boundary dispersion
 //           directly against matched-size flat 4D D_4 periodic tori (L = 4: 256, L = 8: 4,096)
@@ -129,7 +129,7 @@ fn check_finite(x: f64) -> f64 {
 
 fn clean_f64(x: f64) -> f64 {
     assert!(x.is_finite(), "non-finite floating-point value detected: {x}");
-    if x == 0.0 || x.abs() < 1e-16 {
+    if x == 0.0 || x.abs() < 1e-15 {
         0.0
     } else {
         x
@@ -142,7 +142,7 @@ fn fmt_f64(x: f64) -> String {
         "0.0".to_string()
     } else {
         let s = format!("{v:.15}");
-        if s == "-0.000000000000000" {
+        if s == "-0.000000000000000" || s == "0.000000000000000" {
             "0.0".to_string()
         } else {
             s
@@ -452,7 +452,7 @@ fn compute_3qubit_metrics(psi_l: &[C64], rho_8: &[C64]) -> (f64, f64, f64, f64, 
 }
 
 // =================================================================================================
-// PART 1: EXACT {3,4,3,4} O^+(4,1; Z[sqrt(2)]) COXETER BALLS & 24-PORT GROVER-SHIFT WALKS
+// PART 1: EXACT {3,4,3,4} O^+(4, 1, Z[sqrt(2)]) COXETER BALLS & 24-PORT GROVER-SHIFT WALKS
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -1043,12 +1043,15 @@ struct BulkWalkRow {
     outer_shell_docks: usize,
     outer_shell_fraction: f64,
     steps: usize,
+    causal_boundary_echo_min_t: usize,
     max_norm_err: Option<f64>,
     t2_backscatter: Option<f64>,
     peak_core_return: Option<f64>,
     peak_return_t: Option<usize>,
-    boundary_echo_peak_t_ge_3: Option<f64>,
-    boundary_echo_peak_t: Option<usize>,
+    post_backscatter_peak_t_ge_3: Option<f64>,
+    post_backscatter_peak_t: Option<usize>,
+    causal_boundary_echo_peak: Option<f64>,
+    causal_boundary_echo_t: Option<usize>,
     time_avg_core_return: Option<f64>,
     core_return_t24: Option<f64>,
 }
@@ -1091,11 +1094,17 @@ fn build_wf4_branching_grover_coin(roots: &[[i128; 4]; 24]) -> ([[f64; 24]; 24],
             err_sq += diff * diff;
         }
     }
-    (c, clean_f64(err_sq.sqrt()))
+    (c, check_finite(err_sq.sqrt()))
 }
 
 /// Strictly unitary 24-port W(F_4)-covariant Grover-shift quantum walk W = S * C_branch
 /// on an arbitrary 24-slot graph.
+/// Exact causal boundary-echo minimum step by geometry:
+///   - Hyperbolic {3,4,3,4} Coxeter ball B_R: every boundary port sits at shell R, so exact
+///     1-hop light-cone causality requires t >= 2*R + 1 (R hops out + 1 reflection + R hops back).
+///     Any return at t = 4 for R >= 2 is pure interior C_4-cycle bulk return, NOT a boundary echo.
+///   - Flat 4D D_4 open box of side L: exact 2 * min_bdy_shell + 1 over all docks with boundary ports.
+///   - Flat 4D D_4 periodic torus of side L (0 boundary ports): fundamental torus wrap window t >= L.
 fn run_24port_grover_walk(
     label: &'static str,
     substrate_family: &'static str,
@@ -1148,18 +1157,37 @@ fn run_24port_grover_walk(
         }
     }
 
-    // Precompute flat target table for fast deterministic O(24 * N) stepping
+    // Precompute flat target table and exact minimum BFS distance to any boundary port
     let mut bdy_idx_of = vec![usize::MAX; dim];
     let mut b_counter = 0usize;
+    let mut min_bdy_shell = usize::MAX;
     for v in 0..n {
+        let mut has_bdy = false;
         for s in 0..24 {
             if graph.neighbors[v][s] < 0 {
                 bdy_idx_of[v * 24 + s] = b_counter;
                 b_counter += 1;
+                has_bdy = true;
             }
+        }
+        if has_bdy && graph.shell_of[v] < min_bdy_shell {
+            min_bdy_shell = graph.shell_of[v];
         }
     }
     assert_eq!(b_counter, m_bdy);
+
+    let causal_min_t = if m_bdy > 0 {
+        if substrate_family == "hyperbolic_3434_ball" {
+            assert_eq!(
+                min_bdy_shell, radius_or_side,
+                "Coxeter ball B_R boundary ports must all lie at shell R"
+            );
+        }
+        2 * min_bdy_shell + 1
+    } else {
+        // Periodic torus has 0 boundary ports: use fundamental side-L wrap scale
+        radius_or_side
+    };
 
     let mut next_re = vec![0.0_f64; dim];
     let mut next_im = vec![0.0_f64; dim];
@@ -1167,8 +1195,10 @@ fn run_24port_grover_walk(
     let mut t2_back = 0.0_f64;
     let mut peak_core = 0.0_f64;
     let mut peak_t = 0usize;
-    let mut echo_peak = 0.0_f64;
-    let mut echo_t = 0usize;
+    let mut post_back_peak = 0.0_f64;
+    let mut post_back_t = 0usize;
+    let mut causal_peak = 0.0_f64;
+    let mut causal_t = 0usize;
     let mut sum_core = 0.0_f64;
     let mut core_t_last = 0.0_f64;
 
@@ -1202,9 +1232,15 @@ fn run_24port_grover_walk(
         std::mem::swap(&mut psi_re, &mut next_re);
         std::mem::swap(&mut psi_im, &mut next_im);
 
-        let mut norm = 0.0;
+        // Kahan compensated norm sum over all 24 * N port amplitudes
+        let mut norm = 0.0_f64;
+        let mut norm_comp = 0.0_f64;
         for idx in 0..dim {
-            norm += psi_re[idx] * psi_re[idx] + psi_im[idx] * psi_im[idx];
+            let term = psi_re[idx] * psi_re[idx] + psi_im[idx] * psi_im[idx];
+            let y = term - norm_comp;
+            let t_sum = norm + y;
+            norm_comp = (t_sum - norm) - y;
+            norm = t_sum;
         }
         max_norm_err = max_norm_err.max((norm - 1.0).abs());
 
@@ -1222,9 +1258,13 @@ fn run_24port_grover_walk(
             peak_core = p_core;
             peak_t = t;
         }
-        if t >= 3 && p_core > echo_peak {
-            echo_peak = p_core;
-            echo_t = t;
+        if t >= 3 && p_core > post_back_peak {
+            post_back_peak = p_core;
+            post_back_t = t;
+        }
+        if t >= causal_min_t && p_core > causal_peak {
+            causal_peak = p_core;
+            causal_t = t;
         }
         if t == steps {
             core_t_last = p_core;
@@ -1245,21 +1285,26 @@ fn run_24port_grover_walk(
         outer_shell_docks: outer_docks,
         outer_shell_fraction: outer_frac,
         steps,
+        causal_boundary_echo_min_t: causal_min_t,
         max_norm_err: Some(check_finite(max_norm_err)),
         t2_backscatter: Some(check_finite(t2_back)),
         peak_core_return: Some(check_finite(peak_core)),
         peak_return_t: Some(peak_t),
-        boundary_echo_peak_t_ge_3: Some(check_finite(echo_peak)),
-        boundary_echo_peak_t: Some(echo_t),
+        post_backscatter_peak_t_ge_3: Some(check_finite(post_back_peak)),
+        post_backscatter_peak_t: Some(post_back_t),
+        causal_boundary_echo_peak: Some(check_finite(causal_peak)),
+        causal_boundary_echo_t: Some(causal_t),
         time_avg_core_return: Some(check_finite(sum_core / (steps as f64))),
         core_return_t24: Some(check_finite(core_t_last)),
     }
 }
 
 /// Strictly unitary 1D reflective line control (depth D = 8, 9 sites, 2-port swap coin -> exact
-/// P_core = 1.0000 bounce at t = 2*D = 16).
+/// P_core = 1.0000 boundary return at t = 2*D + 1 = 17, followed by a t = 18 dwell at x = 0 as
+/// left[0] reflects into right[0], giving time_avg_core_return = 2/24 over 24 steps).
 fn run_1d_reflective_control(depth_d: usize, steps: usize) -> BulkWalkRow {
     let n = depth_d + 1;
+    let causal_min_t = 2 * depth_d + 1;
     let mut right = vec![0.0_f64; n];
     let mut left = vec![0.0_f64; n];
     right[0] = 1.0;
@@ -1267,8 +1312,10 @@ fn run_1d_reflective_control(depth_d: usize, steps: usize) -> BulkWalkRow {
     let mut max_norm_err = 0.0_f64;
     let mut peak_core = 0.0_f64;
     let mut peak_t = 0usize;
-    let mut echo_peak = 0.0_f64;
-    let mut echo_t = 0usize;
+    let mut post_back_peak = 0.0_f64;
+    let mut post_back_t = 0usize;
+    let mut causal_peak = 0.0_f64;
+    let mut causal_t = 0usize;
     let mut sum_core = 0.0_f64;
     let mut last_core = 0.0_f64;
 
@@ -1297,9 +1344,13 @@ fn run_1d_reflective_control(depth_d: usize, steps: usize) -> BulkWalkRow {
             peak_core = p_core;
             peak_t = t;
         }
-        if t >= 3 && p_core > echo_peak {
-            echo_peak = p_core;
-            echo_t = t;
+        if t >= 3 && p_core > post_back_peak {
+            post_back_peak = p_core;
+            post_back_t = t;
+        }
+        if t >= causal_min_t && p_core > causal_peak {
+            causal_peak = p_core;
+            causal_t = t;
         }
         if t == steps {
             last_core = p_core;
@@ -1317,12 +1368,15 @@ fn run_1d_reflective_control(depth_d: usize, steps: usize) -> BulkWalkRow {
         outer_shell_docks: 1,
         outer_shell_fraction: clean_f64(1.0 / (n as f64)),
         steps,
+        causal_boundary_echo_min_t: causal_min_t,
         max_norm_err: Some(check_finite(max_norm_err)),
         t2_backscatter: Some(0.0),
         peak_core_return: Some(check_finite(peak_core)),
         peak_return_t: Some(peak_t),
-        boundary_echo_peak_t_ge_3: Some(check_finite(echo_peak)),
-        boundary_echo_peak_t: Some(echo_t),
+        post_backscatter_peak_t_ge_3: Some(check_finite(post_back_peak)),
+        post_backscatter_peak_t: Some(post_back_t),
+        causal_boundary_echo_peak: Some(check_finite(causal_peak)),
+        causal_boundary_echo_t: Some(causal_t),
         time_avg_core_return: Some(check_finite(sum_core / (steps as f64))),
         core_return_t24: Some(check_finite(last_core)),
     }
@@ -1330,7 +1384,8 @@ fn run_1d_reflective_control(depth_d: usize, steps: usize) -> BulkWalkRow {
 
 fn skipped_b3_walk_row(label: &'static str, boundary_mode: BoundaryMode, steps: usize) -> BulkWalkRow {
     // Exact {3,4,3,4} B_3 combinatorial invariants are known from O^+(4,1) geometry:
-    // shells [1, 24, 456, 8376], total 8,857 docks, 10,968 interior edges, 190,632 boundary ports.
+    // shells [1, 24, 456, 8376], total 8,857 docks, 10,968 interior edges, 190,632 boundary ports,
+    // and exact causal boundary-echo minimum step 2*3 + 1 = 7.
     // All dynamical walk fields are strictly None (JSON null) in smoke mode with zero fallback.
     BulkWalkRow {
         label,
@@ -1343,12 +1398,15 @@ fn skipped_b3_walk_row(label: &'static str, boundary_mode: BoundaryMode, steps: 
         outer_shell_docks: 8376,
         outer_shell_fraction: clean_f64(8376.0 / 8857.0),
         steps,
+        causal_boundary_echo_min_t: 7,
         max_norm_err: None,
         t2_backscatter: None,
         peak_core_return: None,
         peak_return_t: None,
-        boundary_echo_peak_t_ge_3: None,
-        boundary_echo_peak_t: None,
+        post_backscatter_peak_t_ge_3: None,
+        post_backscatter_peak_t: None,
+        causal_boundary_echo_peak: None,
+        causal_boundary_echo_t: None,
         time_avg_core_return: None,
         core_return_t24: None,
     }
@@ -1458,6 +1516,7 @@ fn apply_auto_qec_with_ancilla_8(rho_8: &[C64], rho_anc: &[C64]) -> (Vec<C64>, V
 struct BulkRecycledQecRow {
     label: &'static str,
     walk_source: &'static str,
+    coupling_metric: &'static str,
     p_noise: f64,
     t_beats: usize,
     eps_back: Option<f64>,
@@ -1472,6 +1531,7 @@ struct BulkRecycledQecRow {
 fn run_bulk_recycled_qec(
     label: &'static str,
     walk_source: &'static str,
+    coupling_metric: &'static str,
     p_noise: f64,
     eps_back_opt: Option<f64>,
     t_beats: usize,
@@ -1482,6 +1542,7 @@ fn run_bulk_recycled_qec(
             return BulkRecycledQecRow {
                 label,
                 walk_source,
+                coupling_metric,
                 p_noise,
                 t_beats,
                 eps_back: None,
@@ -1537,6 +1598,7 @@ fn run_bulk_recycled_qec(
     BulkRecycledQecRow {
         label,
         walk_source,
+        coupling_metric,
         p_noise,
         t_beats,
         eps_back: Some(eps_back),
@@ -1547,6 +1609,19 @@ fn run_bulk_recycled_qec(
         final_ancilla_hot_weight: Some(hot_wt),
         survives_positive_margin: Some(margin > 0.0),
     }
+}
+
+struct WalkCouplingFeed {
+    b2_unif_peak: f64,
+    b2_disp_peak: f64,
+    b2_disp_causal: f64,
+    b2_disp_avg: f64,
+    b3_unif_peak: Option<f64>,
+    b3_disp_peak: Option<f64>,
+    b3_disp_causal: Option<f64>,
+    b3_disp_avg: Option<f64>,
+    d4_t4_peak: f64,
+    d4_b4_peak: f64,
 }
 
 struct Part1Result {
@@ -1564,7 +1639,7 @@ struct Part1Result {
     recycled_qec: Vec<BulkRecycledQecRow>,
 }
 
-fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64, f64, f64) {
+fn run_part1(mode: RunMode) -> (Part1Result, WalkCouplingFeed) {
     let gens = build_coxeter_generators();
     let (coin, coin_err) = build_wf4_branching_grover_coin(&gens.roots);
     assert!(coin_err < 1e-14, "24-port Grover coin unitarity failed: {coin_err}");
@@ -1750,12 +1825,8 @@ fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64,
     ));
     walks.push(run_1d_reflective_control(8, steps));
 
-    let find_peak = |name: &str| -> Option<f64> {
-        walks
-            .iter()
-            .find(|r| r.label == name)
-            .expect("walk entry")
-            .peak_core_return
+    let find_walk = |name: &str| -> &BulkWalkRow {
+        walks.iter().find(|r| r.label == name).expect("walk entry")
     };
 
     let t_recycled = match mode {
@@ -1764,31 +1835,42 @@ fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64,
     };
     let p_qec = 0.005;
 
-    let b2_unif = find_peak("bulk3434_B2_uniform_plus1").expect("B2 uniform peak");
-    let b2_disp = find_peak("bulk3434_B2_dispersed").expect("B2 dispersed peak");
-    let b3_unif = find_peak("bulk3434_B3_uniform_plus1");
-    let b3_disp = find_peak("bulk3434_B3_dispersed");
-    let t4_peak = find_peak("flat_d4_torus_L4").expect("D4 L4 torus peak");
-    let b4_unif = find_peak("flat_d4_open_box_L4_uniform_plus1").expect("D4 L4 box peak");
+    let b2_unif_peak = find_walk("bulk3434_B2_uniform_plus1").peak_core_return.expect("B2 uniform peak");
+    let b2_disp_peak = find_walk("bulk3434_B2_dispersed").peak_core_return.expect("B2 dispersed peak");
+    let b2_disp_causal = find_walk("bulk3434_B2_dispersed").causal_boundary_echo_peak.expect("B2 dispersed causal echo");
+    let b2_disp_avg = find_walk("bulk3434_B2_dispersed").time_avg_core_return.expect("B2 dispersed avg");
+    let b3_unif_peak = find_walk("bulk3434_B3_uniform_plus1").peak_core_return;
+    let b3_disp_peak = find_walk("bulk3434_B3_dispersed").peak_core_return;
+    let b3_disp_causal = find_walk("bulk3434_B3_dispersed").causal_boundary_echo_peak;
+    let b3_disp_avg = find_walk("bulk3434_B3_dispersed").time_avg_core_return;
+    let t4_peak = find_walk("flat_d4_torus_L4").peak_core_return.expect("D4 L4 torus peak");
+    let b4_unif = find_walk("flat_d4_open_box_L4_uniform_plus1").peak_core_return.expect("D4 L4 box peak");
 
+    // Conservative worst-case rows use eps_back = peak_core_return (which for R >= 2 dispersed
+    // balls is floored at 0.0127345 by the pure interior C_4-cycle return at t = 4). The causal
+    // boundary-echo (t >= 2*R + 1) and time-averaged rows isolate the genuine B_2 -> B_3
+    // hyperbolic boundary-dilution improvement with increasing ball radius.
     let recycled_qec = vec![
         run_bulk_recycled_qec(
             "qec_flat_1d_reflective_D8",
             "flat_1d_reflective_line_D8",
+            "peak_core_return",
             p_qec,
-            find_peak("flat_1d_reflective_line_D8"),
+            find_walk("flat_1d_reflective_line_D8").peak_core_return,
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_bulk3434_B1_uniform_plus1",
             "bulk3434_B1_uniform_plus1",
+            "peak_core_return",
             p_qec,
-            find_peak("bulk3434_B1_uniform_plus1"),
+            find_walk("bulk3434_B1_uniform_plus1").peak_core_return,
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_flat_d4_torus_L4",
             "flat_d4_torus_L4",
+            "peak_core_return",
             p_qec,
             Some(t4_peak),
             t_recycled,
@@ -1796,6 +1878,7 @@ fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64,
         run_bulk_recycled_qec(
             "qec_flat_d4_open_box_L4_uniform",
             "flat_d4_open_box_L4_uniform_plus1",
+            "peak_core_return",
             p_qec,
             Some(b4_unif),
             t_recycled,
@@ -1803,36 +1886,73 @@ fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64,
         run_bulk_recycled_qec(
             "qec_flat_d4_torus_L8",
             "flat_d4_torus_L8",
+            "peak_core_return",
             p_qec,
-            find_peak("flat_d4_torus_L8"),
+            find_walk("flat_d4_torus_L8").peak_core_return,
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_bulk3434_B2_uniform_plus1",
             "bulk3434_B2_uniform_plus1",
+            "peak_core_return",
             p_qec,
-            Some(b2_unif),
+            Some(b2_unif_peak),
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_bulk3434_B2_dispersed",
             "bulk3434_B2_dispersed",
+            "peak_core_return",
             p_qec,
-            Some(b2_disp),
+            Some(b2_disp_peak),
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_bulk3434_B3_uniform_plus1",
             "bulk3434_B3_uniform_plus1",
+            "peak_core_return",
             p_qec,
-            b3_unif,
+            b3_unif_peak,
             t_recycled,
         ),
         run_bulk_recycled_qec(
             "qec_bulk3434_B3_dispersed",
             "bulk3434_B3_dispersed",
+            "peak_core_return",
             p_qec,
-            b3_disp,
+            b3_disp_peak,
+            t_recycled,
+        ),
+        run_bulk_recycled_qec(
+            "qec_bulk3434_B2_dispersed_causal_echo",
+            "bulk3434_B2_dispersed",
+            "causal_boundary_echo_peak",
+            p_qec,
+            Some(b2_disp_causal),
+            t_recycled,
+        ),
+        run_bulk_recycled_qec(
+            "qec_bulk3434_B3_dispersed_causal_echo",
+            "bulk3434_B3_dispersed",
+            "causal_boundary_echo_peak",
+            p_qec,
+            b3_disp_causal,
+            t_recycled,
+        ),
+        run_bulk_recycled_qec(
+            "qec_bulk3434_B2_dispersed_time_avg",
+            "bulk3434_B2_dispersed",
+            "time_avg_core_return",
+            p_qec,
+            Some(b2_disp_avg),
+            t_recycled,
+        ),
+        run_bulk_recycled_qec(
+            "qec_bulk3434_B3_dispersed_time_avg",
+            "bulk3434_B3_dispersed",
+            "time_avg_core_return",
+            p_qec,
+            b3_disp_avg,
             t_recycled,
         ),
     ];
@@ -1852,12 +1972,18 @@ fn run_part1(mode: RunMode) -> (Part1Result, Option<f64>, Option<f64>, f64, f64,
             walks,
             recycled_qec,
         },
-        b3_unif,
-        b3_disp,
-        b2_unif,
-        b2_disp,
-        t4_peak,
-        b4_unif,
+        WalkCouplingFeed {
+            b2_unif_peak,
+            b2_disp_peak,
+            b2_disp_causal,
+            b2_disp_avg,
+            b3_unif_peak,
+            b3_disp_peak,
+            b3_disp_causal,
+            b3_disp_avg,
+            d4_t4_peak: t4_peak,
+            d4_b4_peak: b4_unif,
+        },
     )
 }
 
@@ -2266,6 +2392,11 @@ struct QutritThermalRow {
     s_sys_after_nats: f64,
     s_bath_before_nats: f64,
     s_bath_after_nats: f64,
+    s_sb_before_nats: f64,
+    s_sb_after_nats: f64,
+    s_sb_unitary_drift: f64,
+    mutual_info_after_nats: f64,
+    landauer_balance_err: f64,
     delta_s_sys_nats: f64,
     delta_s_bath_nats: f64,
     bath_free_capacity_nats: f64,
@@ -2274,7 +2405,9 @@ struct QutritThermalRow {
 
 struct Ternary729ThermalCheck {
     hilbert_dim: usize,
-    p_noise: f64,
+    cold_p_noise: f64,
+    hot_p_noise: f64,
+    hot_bath_modes_mixed: usize,
     q_cold: f64,
     q_hot: f64,
     cold_global_norm_err: f64,
@@ -2288,24 +2421,36 @@ struct Ternary729ThermalCheck {
     cold_purifies_hot_degrades: bool,
 }
 
+struct Qutrit243MatchedPurityCheck {
+    hilbert_dim: usize,
+    p_noise: f64,
+    bath_modes_mixed: usize,
+    q_cold: f64,
+    q_hot: f64,
+    sys_purity_before: f64,
+    cold_sys_purity_after: f64,
+    hot_sys_purity_after: f64,
+    cold_bath_purity_before: f64,
+    cold_bath_purity_after: f64,
+    hot_bath_purity_before: f64,
+    hot_bath_purity_after: f64,
+    cold_purifies_hot_degrades_at_matched_p: bool,
+}
+
 /// Exact 729-dim (3^6) closed-unitary pure-state check:
 /// 3 data qutrits S (27) x 2 bath qutrits B (9) x 1 purification qutrit E (3).
-/// Tests cold (q = 0) vs hot thermal (q = 1/3 on B_0) with single-qutrit error p on S_0.
-fn run_ternary_729_thermal_check(p: f64) -> Ternary729ThermalCheck {
+/// Cold branch purifies single-qutrit error cold_p_noise on S_0 with cold bath q = 0.
+/// Hot branch isolates pure bath-to-system heating inside 6 qutrits by setting hot_p_noise = 0
+/// on |000>_S while maximally mixing 1 bath mode (B_0) via purification qutrit E.
+/// For apples-to-apples matched p_noise = 0.10 with BOTH bath modes heated, see
+/// Qutrit243MatchedPurityCheck right below.
+fn run_ternary_729_thermal_check(cold_p: f64) -> Ternary729ThermalCheck {
     let run_one = |q_b0: f64| -> (f64, f64, f64, f64) {
-        // Basis index = d * 27 + b * 3 + e where d in 0..27, b in 0..9, e in 0..3.
-        // Start with pure state:
-        //   q = 0: sqrt(1-p)|000,00,0> + sqrt(p/2)|100,00,1> + sqrt(p/2)|200,00,2>
-        //   q > 0: purify thermal bath B_0 via E on noiseless |000> to isolate pure bath heating,
-        //          OR entangle B_0 = e to represent correlated thermal noise on B_0!
-        // Here we put data error p on S_0 purified by E when q = 0, and put exact Gibbs bath
-        // diag(1-2q, q, q) on B_0 purified by E on clean |000>_S when q > 0, verifying global
-        // purity = 1.000000000000000 in BOTH regimes and contrasting purification vs heating!
         let mut psi = vec![C64::ZERO; 729];
         if q_b0 == 0.0 {
-            psi[0] = C64::new((1.0 - p).sqrt(), 0.0);
-            psi[9 * 27 + 1] = C64::new((p / 2.0).sqrt(), 0.0);
-            psi[18 * 27 + 2] = C64::new((p / 2.0).sqrt(), 0.0);
+            psi[0] = C64::new((1.0 - cold_p).sqrt(), 0.0);
+            psi[9 * 27 + 1] = C64::new((cold_p / 2.0).sqrt(), 0.0);
+            psi[18 * 27 + 2] = C64::new((cold_p / 2.0).sqrt(), 0.0);
         } else {
             // |000>_S (x) (sqrt(1-2q)|00,0> + sqrt(q)|10,1> + sqrt(q)|20,2>)_{B, E}
             psi[0] = C64::new((1.0 - 2.0 * q_b0).sqrt(), 0.0);
@@ -2338,7 +2483,7 @@ fn run_ternary_729_thermal_check(p: f64) -> Ternary729ThermalCheck {
         let norm_a = vec_norm_sq(&after);
         let pur_after = mat_purity_re(27, &trace_s(&after));
         (
-            clean_f64((norm_a - 1.0).abs()),
+            check_finite((norm_a - 1.0).abs()),
             clean_f64(norm_a * norm_a),
             pur_before,
             pur_after,
@@ -2349,7 +2494,9 @@ fn run_ternary_729_thermal_check(p: f64) -> Ternary729ThermalCheck {
     let (hn_err, h_gp, h_pb, h_pa) = run_one(1.0 / 3.0);
     Ternary729ThermalCheck {
         hilbert_dim: 729,
-        p_noise: p,
+        cold_p_noise: cold_p,
+        hot_p_noise: 0.0,
+        hot_bath_modes_mixed: 1,
         q_cold: 0.0,
         q_hot: clean_f64(1.0 / 3.0),
         cold_global_norm_err: cn_err,
@@ -2364,6 +2511,35 @@ fn run_ternary_729_thermal_check(p: f64) -> Ternary729ThermalCheck {
     }
 }
 
+/// Apples-to-apples exact 243 x 243 density-matrix purity audit at identical p_noise = 0.10
+/// comparing cold bath (q = 0, both bath qutrits pure |0>) vs maximally hot bath (q = 1/3, both
+/// bath qutrits maximally mixed I_9 / 9).
+fn run_qutrit_243_matched_purity_check(p: f64, noisy_000: &[C64]) -> Qutrit243MatchedPurityCheck {
+    let sys_pur_b = mat_purity_re(27, noisy_000);
+    let (cold_s, cold_b) = apply_ternary_auto_with_thermal_ancilla(noisy_000, 0.0);
+    let (hot_s, hot_b) = apply_ternary_auto_with_thermal_ancilla(noisy_000, 1.0 / 3.0);
+    let cold_s_pur = mat_purity_re(27, &cold_s);
+    let hot_s_pur = mat_purity_re(27, &hot_s);
+    let cold_b_pur = mat_purity_re(9, &cold_b);
+    let hot_b_pur = mat_purity_re(9, &hot_b);
+    Qutrit243MatchedPurityCheck {
+        hilbert_dim: 243,
+        p_noise: p,
+        bath_modes_mixed: 2,
+        q_cold: 0.0,
+        q_hot: clean_f64(1.0 / 3.0),
+        sys_purity_before: sys_pur_b,
+        cold_sys_purity_after: cold_s_pur,
+        hot_sys_purity_after: hot_s_pur,
+        cold_bath_purity_before: 1.0,
+        cold_bath_purity_after: cold_b_pur,
+        hot_bath_purity_before: clean_f64(1.0 / 9.0),
+        hot_bath_purity_after: hot_b_pur,
+        cold_purifies_hot_degrades_at_matched_p: cold_s_pur > sys_pur_b + 0.1
+            && hot_s_pur < sys_pur_b - 0.1,
+    }
+}
+
 struct Part2Result {
     qubit_p_noise: f64,
     qubit_q_crit_exact: f64,
@@ -2374,6 +2550,7 @@ struct Part2Result {
     qutrit_q_crit_code_exact: f64,
     qutrit_thermal_sweep: Vec<QutritThermalRow>,
     qutrit_729_closed_unitary: Ternary729ThermalCheck,
+    qutrit_243_matched_thermal_purity: Qutrit243MatchedPurityCheck,
 }
 
 fn run_part2(mode: RunMode) -> Part2Result {
@@ -2417,7 +2594,7 @@ fn run_part2(mode: RunMode) -> Part2Result {
         // so 1 - <000|rho_S'|000> equals the exact codespace error polynomial to machine precision.
         let p_code_ex = clean_f64(1.0 - out_000[0].re);
         let p_code_fm = qutrit_thermal_code_err(p_qutrit, q);
-        let code_err = clean_f64((p_code_ex - p_code_fm).abs());
+        let code_err = check_finite((p_code_ex - p_code_fm).abs());
 
         let mut p_maj_ex = 0.0;
         for d in 0..27 {
@@ -2431,10 +2608,16 @@ fn run_part2(mode: RunMode) -> Part2Result {
         }
         p_maj_ex = clean_f64(p_maj_ex);
         let p_maj_fm = qutrit_thermal_maj_err(p_qutrit, q);
-        let maj_err = clean_f64((p_maj_ex - p_maj_fm).abs());
+        let maj_err = check_finite((p_maj_ex - p_maj_fm).abs());
 
         let s_sys_a3 = vn_entropy_nats(27, &out_000);
         let wa = [1.0 - 2.0 * q, q, q];
+        let mut anc_diag = [0.0_f64; 9];
+        for a1 in 0..3 {
+            for a2 in 0..3 {
+                anc_diag[a1 * 3 + a2] = wa[a1] * wa[a2];
+            }
+        }
         let mut s_b1 = 0.0;
         for &w in &wa {
             if w > 1e-15 {
@@ -2443,10 +2626,43 @@ fn run_part2(mode: RunMode) -> Part2Result {
         }
         let s_bath_b3 = clean_f64(2.0 * s_b1);
         let s_bath_a3 = vn_entropy_nats(9, &out_anc3);
+
+        // Exact 243-state joint entropy before and after unitary permutation ternary_perm_243
+        let mut joint_before = [0.0_f64; 243];
+        let mut joint_after = [0.0_f64; 243];
+        for d in 0..27 {
+            let pd = noisy_000[d * 27 + d].re;
+            for a in 0..9 {
+                let w = pd * anc_diag[a];
+                let idx = d * 9 + a;
+                joint_before[idx] = w;
+                joint_after[ternary_perm_243(idx)] = w;
+            }
+        }
+        let mut s_sb_b3 = 0.0_f64;
+        let mut s_sb_a3 = 0.0_f64;
+        for idx in 0..243 {
+            let wb = joint_before[idx];
+            if wb > 1e-15 {
+                s_sb_b3 -= wb * wb.ln();
+            }
+            let wa_out = joint_after[idx];
+            if wa_out > 1e-15 {
+                s_sb_a3 -= wa_out * wa_out.ln();
+            }
+        }
+        s_sb_b3 = clean_f64(s_sb_b3);
+        s_sb_a3 = clean_f64(s_sb_a3);
+        let s_sb_drift = check_finite((s_sb_a3 - s_sb_b3).abs());
+        let mi_after3 = clean_f64((s_sys_a3 + s_bath_a3 - s_sb_a3).max(0.0));
         let ds_sys = clean_f64(s_sys_a3 - s_sys_b3);
         let ds_bath = clean_f64(s_bath_a3 - s_bath_b3);
+        let landauer_bal_err = check_finite((ds_bath - (-ds_sys + mi_after3)).abs());
         let cap3 = clean_f64((9.0_f64.ln() - s_bath_b3).max(0.0));
-        let landauer_ok = ds_bath + 1e-12 >= -ds_sys && cap3 + 1e-12 >= ds_bath;
+        let landauer_ok = ds_bath + 1e-12 >= -ds_sys
+            && cap3 + 1e-12 >= ds_bath
+            && s_sb_drift < 1e-12
+            && landauer_bal_err < 1e-12;
 
         let beta_d = if q <= 0.0 {
             None
@@ -2471,6 +2687,11 @@ fn run_part2(mode: RunMode) -> Part2Result {
             s_sys_after_nats: s_sys_a3,
             s_bath_before_nats: s_bath_b3,
             s_bath_after_nats: s_bath_a3,
+            s_sb_before_nats: s_sb_b3,
+            s_sb_after_nats: s_sb_a3,
+            s_sb_unitary_drift: s_sb_drift,
+            mutual_info_after_nats: mi_after3,
+            landauer_balance_err: landauer_bal_err,
             delta_s_sys_nats: ds_sys,
             delta_s_bath_nats: ds_bath,
             bath_free_capacity_nats: cap3,
@@ -2478,7 +2699,8 @@ fn run_part2(mode: RunMode) -> Part2Result {
         });
     }
 
-    let q729 = run_ternary_729_thermal_check(0.10);
+    let q729 = run_ternary_729_thermal_check(p_qutrit);
+    let q243_matched = run_qutrit_243_matched_purity_check(p_qutrit, &noisy_000);
 
     Part2Result {
         qubit_p_noise: p_qubit,
@@ -2490,6 +2712,7 @@ fn run_part2(mode: RunMode) -> Part2Result {
         qutrit_q_crit_code_exact: qc3_code,
         qutrit_thermal_sweep: qutrit_sweep,
         qutrit_729_closed_unitary: q729,
+        qutrit_243_matched_thermal_purity: q243_matched,
     }
 }
 
@@ -2803,15 +3026,19 @@ struct DockColdSweepRow {
 struct DockHorizonRow {
     label: &'static str,
     walk_source: &'static str,
+    coupling_metric: &'static str,
     p_phys: f64,
     t_beats: usize,
     eps_back: Option<f64>,
     p_l24_cold: f64,
-    one_beat_eff_err: Option<f64>,
+    beat_2_eff_err: Option<f64>,
+    steady_state_beat_100_eff_err: Option<f64>,
     final_dock_fidelity: Option<f64>,
     final_syndrome_activity: Option<f64>,
-    suppression_vs_bare_1beat: Option<f64>,
-    beats_bare_p_1beat: Option<bool>,
+    suppression_vs_bare_beat_2: Option<f64>,
+    suppression_vs_bare_beat_100: Option<f64>,
+    beats_bare_p_beat_2: Option<bool>,
+    beats_bare_p_beat_100: Option<bool>,
 }
 
 struct DockThermalRow {
@@ -2845,13 +3072,22 @@ struct Part3Result {
     thermal_23ancilla_sweep: Vec<DockThermalRow>,
 }
 
+/// Collective 23-syndrome-block horizon recycling recurrence:
+/// Each beat generates non-vacuum syndrome-block activity q_gen = 1 - (1 - p)^24, and fraction
+/// eps_back of the previously exported syndrome block returns from the bulk horizon.
+/// This collective block-recycling model is distinct from the conservative independent per-qutrit
+/// thermal envelope bhtDockThermalErr(p, q) = 1 - (1 - p_cold)(1 - 2 q)^23 audited in Lean and
+/// thermal_23ancilla_sweep below. Both beat-2 (first beat seeing returning beat-1 syndromes) and
+/// steady-state beat-100 effective per-beat errors are reported explicitly.
 fn run_dock_horizon_row(
     label: &'static str,
     walk_source: &'static str,
+    coupling_metric: &'static str,
     p_phys: f64,
     eps_back_opt: Option<f64>,
     t_beats: usize,
 ) -> DockHorizonRow {
+    assert_eq!(t_beats, 100, "dock horizon recurrence always runs 100 scalar beats");
     let p_cold = dock_24_binomial_tail(p_phys);
     let eps_back = match eps_back_opt {
         Some(v) => v,
@@ -2859,67 +3095,67 @@ fn run_dock_horizon_row(
             return DockHorizonRow {
                 label,
                 walk_source,
+                coupling_metric,
                 p_phys,
                 t_beats,
                 eps_back: None,
                 p_l24_cold: p_cold,
-                one_beat_eff_err: None,
+                beat_2_eff_err: None,
+                steady_state_beat_100_eff_err: None,
                 final_dock_fidelity: None,
                 final_syndrome_activity: None,
-                suppression_vs_bare_1beat: None,
-                beats_bare_p_1beat: None,
+                suppression_vs_bare_beat_2: None,
+                suppression_vs_bare_beat_100: None,
+                beats_bare_p_beat_2: None,
+                beats_bare_p_beat_100: None,
             };
         }
     };
 
-    // Collective 23-syndrome export recurrence:
-    // Each beat generates non-vacuum syndrome probability q_gen = 1 - (1 - p)^24.
-    // Fraction eps_back of the previous exported syndrome block returns from the bulk horizon.
     let q_gen = 1.0 - (1.0 - p_phys).powi(24);
     let mut f_cur = 1.0_f64;
     let mut q_prev = 0.0_f64;
-    let mut first_hot_err = 0.0_f64;
+    let mut beat_2_err = 0.0_f64;
+    let mut beat_100_err = 0.0_f64;
 
     for beat in 1..=t_beats {
         let q_ret = eps_back * q_prev;
         let p_err_beat = p_cold + (1.0 - p_cold) * q_ret;
         if beat == 2 {
-            // Beat 2 is the first beat seeing returning beat-1 exported syndromes
-            first_hot_err = p_err_beat;
+            beat_2_err = p_err_beat;
         }
-        // Logical survival update under depolarizing-like logical error rate p_err_beat
+        if beat == 100 {
+            beat_100_err = p_err_beat;
+        }
         f_cur = f_cur * (1.0 - p_err_beat) + (1.0 - f_cur) * (p_err_beat / 2.0);
-        // Outgoing syndrome activity after beat: active whenever data had any error or returning hot syndrome
         q_prev = 1.0 - (1.0 - q_gen) * (1.0 - q_ret);
     }
 
-    let one_beat_eff = clean_f64(first_hot_err);
-    let supp = clean_f64(p_phys / one_beat_eff);
+    let b2_eff = clean_f64(beat_2_err);
+    let b100_eff = clean_f64(beat_100_err);
+    let supp_b2 = clean_f64(p_phys / b2_eff);
+    let supp_b100 = clean_f64(p_phys / b100_eff);
 
     DockHorizonRow {
         label,
         walk_source,
+        coupling_metric,
         p_phys,
         t_beats,
         eps_back: Some(eps_back),
         p_l24_cold: p_cold,
-        one_beat_eff_err: Some(one_beat_eff),
+        beat_2_eff_err: Some(b2_eff),
+        steady_state_beat_100_eff_err: Some(b100_eff),
         final_dock_fidelity: Some(clean_f64(f_cur)),
         final_syndrome_activity: Some(clean_f64(q_prev)),
-        suppression_vs_bare_1beat: Some(supp),
-        beats_bare_p_1beat: Some(one_beat_eff < p_phys),
+        suppression_vs_bare_beat_2: Some(supp_b2),
+        suppression_vs_bare_beat_100: Some(supp_b100),
+        beats_bare_p_beat_2: Some(b2_eff < p_phys),
+        beats_bare_p_beat_100: Some(b100_eff < p_phys),
     }
 }
 
-fn run_part3(
-    mode: RunMode,
-    b2_unif: f64,
-    b2_disp: f64,
-    b3_unif: Option<f64>,
-    b3_disp: Option<f64>,
-    d4_t4: f64,
-    d4_b4: f64,
-) -> Part3Result {
+fn run_part3(mode: RunMode, feed: &WalkCouplingFeed) -> Part3Result {
     let rows = build_hc_bulk23();
 
     let mut iso_viol = 0usize;
@@ -3012,14 +3248,12 @@ fn run_part3(
     }
 
     let p_dock = 0.01;
-    let t_dock = match mode {
-        RunMode::Full => 100usize,
-        RunMode::Smoke => 40usize,
-    };
+    let t_dock = 100usize;
     let horizon_sweep = vec![
         run_dock_horizon_row(
             "dock24_cold_ideal_horizon",
             "ideal_cold_sink_eps0",
+            "ideal_zero",
             p_dock,
             Some(0.0),
             t_dock,
@@ -3027,54 +3261,95 @@ fn run_part3(
         run_dock_horizon_row(
             "dock24_bulk3434_B3_dispersed",
             "bulk3434_B3_dispersed",
+            "peak_core_return",
             p_dock,
-            b3_disp,
+            feed.b3_disp_peak,
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_bulk3434_B3_uniform_plus1",
             "bulk3434_B3_uniform_plus1",
+            "peak_core_return",
             p_dock,
-            b3_unif,
+            feed.b3_unif_peak,
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_bulk3434_B2_dispersed",
             "bulk3434_B2_dispersed",
+            "peak_core_return",
             p_dock,
-            Some(b2_disp),
+            Some(feed.b2_disp_peak),
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_bulk3434_B2_uniform_plus1",
             "bulk3434_B2_uniform_plus1",
+            "peak_core_return",
             p_dock,
-            Some(b2_unif),
+            Some(feed.b2_unif_peak),
+            t_dock,
+        ),
+        run_dock_horizon_row(
+            "dock24_bulk3434_B2_dispersed_causal_echo",
+            "bulk3434_B2_dispersed",
+            "causal_boundary_echo_peak",
+            p_dock,
+            Some(feed.b2_disp_causal),
+            t_dock,
+        ),
+        run_dock_horizon_row(
+            "dock24_bulk3434_B3_dispersed_causal_echo",
+            "bulk3434_B3_dispersed",
+            "causal_boundary_echo_peak",
+            p_dock,
+            feed.b3_disp_causal,
+            t_dock,
+        ),
+        run_dock_horizon_row(
+            "dock24_bulk3434_B2_dispersed_time_avg",
+            "bulk3434_B2_dispersed",
+            "time_avg_core_return",
+            p_dock,
+            Some(feed.b2_disp_avg),
+            t_dock,
+        ),
+        run_dock_horizon_row(
+            "dock24_bulk3434_B3_dispersed_time_avg",
+            "bulk3434_B3_dispersed",
+            "time_avg_core_return",
+            p_dock,
+            feed.b3_disp_avg,
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_flat_d4_torus_L4",
             "flat_d4_torus_L4",
+            "peak_core_return",
             p_dock,
-            Some(d4_t4),
+            Some(feed.d4_t4_peak),
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_flat_d4_open_box_L4_uniform",
             "flat_d4_open_box_L4_uniform_plus1",
+            "peak_core_return",
             p_dock,
-            Some(d4_b4),
+            Some(feed.d4_b4_peak),
             t_dock,
         ),
         run_dock_horizon_row(
             "dock24_flat_1d_reflective_D8",
             "flat_1d_reflective_line_D8",
+            "peak_core_return",
             p_dock,
             Some(1.0),
             t_dock,
         ),
     ];
 
+    // Conservative independent per-syndrome-qutrit thermal upper bound (matching Lean bhtDockThermalErr):
+    // assumes any single excited syndrome qutrit among the 23 spoils the round.
     let p_cold_001 = dock_24_binomial_tail(p_dock);
     let q_crit_dock = clean_f64(0.5 * (1.0 - ((1.0 - p_dock) / (1.0 - p_cold_001)).powf(1.0 / 23.0)));
     let q_dock_grid = [
@@ -3203,17 +3478,29 @@ fn render_json(
         out.push_str(&format!("        \"outer_shell_docks\": {},\n", w.outer_shell_docks));
         out.push_str(&format!("        \"outer_shell_fraction\": {},\n", fmt_f64(w.outer_shell_fraction)));
         out.push_str(&format!("        \"steps\": {},\n", w.steps));
+        out.push_str(&format!(
+            "        \"causal_boundary_echo_min_t\": {},\n",
+            w.causal_boundary_echo_min_t
+        ));
         out.push_str(&format!("        \"max_norm_err\": {},\n", fmt_opt_exp(w.max_norm_err)));
         out.push_str(&format!("        \"t2_backscatter\": {},\n", fmt_opt_f64(w.t2_backscatter)));
         out.push_str(&format!("        \"peak_core_return\": {},\n", fmt_opt_f64(w.peak_core_return)));
         out.push_str(&format!("        \"peak_return_t\": {},\n", fmt_opt_usize(w.peak_return_t)));
         out.push_str(&format!(
-            "        \"boundary_echo_peak_t_ge_3\": {},\n",
-            fmt_opt_f64(w.boundary_echo_peak_t_ge_3)
+            "        \"post_backscatter_peak_t_ge_3\": {},\n",
+            fmt_opt_f64(w.post_backscatter_peak_t_ge_3)
         ));
         out.push_str(&format!(
-            "        \"boundary_echo_peak_t\": {},\n",
-            fmt_opt_usize(w.boundary_echo_peak_t)
+            "        \"post_backscatter_peak_t\": {},\n",
+            fmt_opt_usize(w.post_backscatter_peak_t)
+        ));
+        out.push_str(&format!(
+            "        \"causal_boundary_echo_peak\": {},\n",
+            fmt_opt_f64(w.causal_boundary_echo_peak)
+        ));
+        out.push_str(&format!(
+            "        \"causal_boundary_echo_t\": {},\n",
+            fmt_opt_usize(w.causal_boundary_echo_t)
         ));
         out.push_str(&format!(
             "        \"time_avg_core_return\": {},\n",
@@ -3230,6 +3517,7 @@ fn render_json(
         out.push_str("      {\n");
         out.push_str(&format!("        \"label\": \"{}\",\n", r.label));
         out.push_str(&format!("        \"walk_source\": \"{}\",\n", r.walk_source));
+        out.push_str(&format!("        \"coupling_metric\": \"{}\",\n", r.coupling_metric));
         out.push_str(&format!("        \"p_noise\": {},\n", fmt_f64(r.p_noise)));
         out.push_str(&format!("        \"t_beats\": {},\n", r.t_beats));
         out.push_str(&format!("        \"eps_back\": {},\n", fmt_opt_f64(r.eps_back)));
@@ -3428,6 +3716,26 @@ fn render_json(
             fmt_f64(r.s_bath_after_nats)
         ));
         out.push_str(&format!(
+            "        \"s_sb_before_nats\": {},\n",
+            fmt_f64(r.s_sb_before_nats)
+        ));
+        out.push_str(&format!(
+            "        \"s_sb_after_nats\": {},\n",
+            fmt_f64(r.s_sb_after_nats)
+        ));
+        out.push_str(&format!(
+            "        \"s_sb_unitary_drift\": {},\n",
+            fmt_exp(r.s_sb_unitary_drift)
+        ));
+        out.push_str(&format!(
+            "        \"mutual_info_after_nats\": {},\n",
+            fmt_f64(r.mutual_info_after_nats)
+        ));
+        out.push_str(&format!(
+            "        \"landauer_balance_err\": {},\n",
+            fmt_exp(r.landauer_balance_err)
+        ));
+        out.push_str(&format!(
             "        \"delta_s_sys_nats\": {},\n",
             fmt_f64(r.delta_s_sys_nats)
         ));
@@ -3450,7 +3758,12 @@ fn render_json(
     let q7 = &p2.qutrit_729_closed_unitary;
     out.push_str("    \"qutrit_729_closed_unitary\": {\n");
     out.push_str(&format!("      \"hilbert_dim\": {},\n", q7.hilbert_dim));
-    out.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(q7.p_noise)));
+    out.push_str(&format!("      \"cold_p_noise\": {},\n", fmt_f64(q7.cold_p_noise)));
+    out.push_str(&format!("      \"hot_p_noise\": {},\n", fmt_f64(q7.hot_p_noise)));
+    out.push_str(&format!(
+        "      \"hot_bath_modes_mixed\": {},\n",
+        q7.hot_bath_modes_mixed
+    ));
     out.push_str(&format!("      \"q_cold\": {},\n", fmt_f64(q7.q_cold)));
     out.push_str(&format!("      \"q_hot\": {},\n", fmt_f64(q7.q_hot)));
     out.push_str(&format!(
@@ -3488,6 +3801,47 @@ fn render_json(
     out.push_str(&format!(
         "      \"cold_purifies_hot_degrades\": {}\n",
         q7.cold_purifies_hot_degrades
+    ));
+    out.push_str("    },\n");
+
+    let qm = &p2.qutrit_243_matched_thermal_purity;
+    out.push_str("    \"qutrit_243_matched_thermal_purity\": {\n");
+    out.push_str(&format!("      \"hilbert_dim\": {},\n", qm.hilbert_dim));
+    out.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(qm.p_noise)));
+    out.push_str(&format!("      \"bath_modes_mixed\": {},\n", qm.bath_modes_mixed));
+    out.push_str(&format!("      \"q_cold\": {},\n", fmt_f64(qm.q_cold)));
+    out.push_str(&format!("      \"q_hot\": {},\n", fmt_f64(qm.q_hot)));
+    out.push_str(&format!(
+        "      \"sys_purity_before\": {},\n",
+        fmt_f64(qm.sys_purity_before)
+    ));
+    out.push_str(&format!(
+        "      \"cold_sys_purity_after\": {},\n",
+        fmt_f64(qm.cold_sys_purity_after)
+    ));
+    out.push_str(&format!(
+        "      \"hot_sys_purity_after\": {},\n",
+        fmt_f64(qm.hot_sys_purity_after)
+    ));
+    out.push_str(&format!(
+        "      \"cold_bath_purity_before\": {},\n",
+        fmt_f64(qm.cold_bath_purity_before)
+    ));
+    out.push_str(&format!(
+        "      \"cold_bath_purity_after\": {},\n",
+        fmt_f64(qm.cold_bath_purity_after)
+    ));
+    out.push_str(&format!(
+        "      \"hot_bath_purity_before\": {},\n",
+        fmt_f64(qm.hot_bath_purity_before)
+    ));
+    out.push_str(&format!(
+        "      \"hot_bath_purity_after\": {},\n",
+        fmt_f64(qm.hot_bath_purity_after)
+    ));
+    out.push_str(&format!(
+        "      \"cold_purifies_hot_degrades_at_matched_p\": {}\n",
+        qm.cold_purifies_hot_degrades_at_matched_p
     ));
     out.push_str("    }\n");
     out.push_str("  },\n");
@@ -3570,13 +3924,18 @@ fn render_json(
         out.push_str("      {\n");
         out.push_str(&format!("        \"label\": \"{}\",\n", r.label));
         out.push_str(&format!("        \"walk_source\": \"{}\",\n", r.walk_source));
+        out.push_str(&format!("        \"coupling_metric\": \"{}\",\n", r.coupling_metric));
         out.push_str(&format!("        \"p_phys\": {},\n", fmt_f64(r.p_phys)));
         out.push_str(&format!("        \"t_beats\": {},\n", r.t_beats));
         out.push_str(&format!("        \"eps_back\": {},\n", fmt_opt_f64(r.eps_back)));
         out.push_str(&format!("        \"p_l24_cold\": {},\n", fmt_exp(r.p_l24_cold)));
         out.push_str(&format!(
-            "        \"one_beat_eff_err\": {},\n",
-            fmt_opt_exp(r.one_beat_eff_err)
+            "        \"beat_2_eff_err\": {},\n",
+            fmt_opt_exp(r.beat_2_eff_err)
+        ));
+        out.push_str(&format!(
+            "        \"steady_state_beat_100_eff_err\": {},\n",
+            fmt_opt_exp(r.steady_state_beat_100_eff_err)
         ));
         out.push_str(&format!(
             "        \"final_dock_fidelity\": {},\n",
@@ -3587,12 +3946,20 @@ fn render_json(
             fmt_opt_f64(r.final_syndrome_activity)
         ));
         out.push_str(&format!(
-            "        \"suppression_vs_bare_1beat\": {},\n",
-            fmt_opt_f64(r.suppression_vs_bare_1beat)
+            "        \"suppression_vs_bare_beat_2\": {},\n",
+            fmt_opt_f64(r.suppression_vs_bare_beat_2)
         ));
         out.push_str(&format!(
-            "        \"beats_bare_p_1beat\": {}\n",
-            fmt_opt_bool(r.beats_bare_p_1beat)
+            "        \"suppression_vs_bare_beat_100\": {},\n",
+            fmt_opt_f64(r.suppression_vs_bare_beat_100)
+        ));
+        out.push_str(&format!(
+            "        \"beats_bare_p_beat_2\": {},\n",
+            fmt_opt_bool(r.beats_bare_p_beat_2)
+        ));
+        out.push_str(&format!(
+            "        \"beats_bare_p_beat_100\": {}\n",
+            fmt_opt_bool(r.beats_bare_p_beat_100)
         ));
         out.push_str(&format!("      }}{comma}\n"));
     }
@@ -3638,9 +4005,9 @@ fn main() {
     };
 
     let t0 = Instant::now();
-    let (p1, b3_unif, b3_disp, b2_unif, b2_disp, d4_t4, d4_b4) = run_part1(cfg.mode);
+    let (p1, feed) = run_part1(cfg.mode);
     let p2 = run_part2(cfg.mode);
-    let p3 = run_part3(cfg.mode, b2_unif, b2_disp, b3_unif, b3_disp, d4_t4, d4_b4);
+    let p3 = run_part3(cfg.mode, &feed);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     let json = render_json(&cfg, elapsed_ms, &p1, &p2, &p3);
@@ -3688,12 +4055,13 @@ mod tests {
     }
 
     #[test]
-    fn test_grover_walk_strict_unitarity() {
+    fn test_grover_walk_strict_unitarity_and_causal_echo_decay() {
         let gens = build_coxeter_generators();
         let (coin, err) = build_wf4_branching_grover_coin(&gens.roots);
         assert!(err < 1e-14);
         let b2 = build_coxeter_ball(&gens, 2);
-        let w = run_24port_grover_walk(
+        let b3 = build_coxeter_ball(&gens, 3);
+        let w2 = run_24port_grover_walk(
             "test_b2",
             "hyperbolic_3434_ball",
             BoundaryMode::QuadraticGaussDispersed,
@@ -3704,12 +4072,29 @@ mod tests {
             &coin,
             24,
         );
-        assert!(w.max_norm_err.unwrap() < 1e-12);
-        assert!((w.t2_backscatter.unwrap() - 1.0 / 144.0).abs() < 1e-14);
+        let w3 = run_24port_grover_walk(
+            "test_b3",
+            "hyperbolic_3434_ball",
+            BoundaryMode::QuadraticGaussDispersed,
+            3,
+            &b3,
+            0,
+            &gens.opp,
+            &coin,
+            24,
+        );
+        assert!(w2.max_norm_err.unwrap() < 1e-12);
+        assert!(w3.max_norm_err.unwrap() < 1e-12);
+        assert!((w2.t2_backscatter.unwrap() - 1.0 / 144.0).abs() < 1e-14);
+        assert_eq!(w2.causal_boundary_echo_min_t, 5);
+        assert_eq!(w3.causal_boundary_echo_min_t, 7);
+        assert!(w2.causal_boundary_echo_t.unwrap() >= 5);
+        assert!(w3.causal_boundary_echo_t.unwrap() >= 7);
+        assert!(w3.causal_boundary_echo_peak.unwrap() < w2.causal_boundary_echo_peak.unwrap());
     }
 
     #[test]
-    fn test_qubit_and_qutrit_thermal_thresholds() {
+    fn test_qubit_and_qutrit_thermal_thresholds_and_landauer() {
         let p2 = 0.05;
         let qc2 = qubit_crit_q(p2);
         assert!((qubit_thermal_code_err(p2, qc2) - p2).abs() < 1e-14);
@@ -3723,6 +4108,14 @@ mod tests {
         assert!((qutrit_thermal_code_err(p3, qc3c) - p3).abs() < 1e-14);
         assert!(qutrit_thermal_maj_err(p3, 1.0 / 3.0) > p3);
         assert!(qutrit_thermal_code_err(p3, 1.0 / 3.0) > 0.66);
+
+        let p2_res = run_part2(RunMode::Smoke);
+        for row in &p2_res.qutrit_thermal_sweep {
+            assert!(row.s_sb_unitary_drift < 1e-12);
+            assert!(row.landauer_balance_err < 1e-12);
+            assert!(row.landauer_ineq_holds);
+        }
+        assert!(p2_res.qutrit_243_matched_thermal_purity.cold_purifies_hot_degrades_at_matched_p);
     }
 
     #[test]

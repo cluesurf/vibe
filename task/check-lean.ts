@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1173
+const MIN_HEADLINE_THEOREM_COUNT = 1215
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1353,6 +1353,55 @@ const REQUIRED_THEOREMS = [
   'thm_mhe_stouffer_and_fisher_meta_z_calibration',
   'thm_mhe_paired_pci_vs_boundary_concordance_bounds',
   'thm_mhe_tier_c_observational_tms_and_prospective_n84_boundary',
+  // Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA (6 headline: 2D local weight-4 plaquette brickwork unitarity/Gauss/separated-link light cone, exact cyclotomic 2D reversal, dynamical spin-bearing bipartite visibility & dephasing threshold, 2D bound meson Sylvester gap & Fresnel collimation, open-plane 2D Bell violation vs diffraction obstruction, Tier-C continuum QCD & 3D beam boundary)
+  'thm_spl_local_2d_plaquette_brickwork_unitarity_gauss_and_link_lightcone',
+  'thm_spl_exact_cyclotomic_2d_local_plaquette_reversal',
+  'thm_spl_dynamical_bipartite_spin_visibility_and_dephasing_threshold',
+  'thm_spl_2d_bound_meson_sylvester_gap_and_collimation_fresnel_bound',
+  'thm_spl_open_plane_2d_bell_violation_and_diffraction_obstruction',
+  'thm_spl_tier_c_continuum_qcd_and_3d_open_beam_boundary',
+  // Vibe.FullTwoLoopQEDAndLorentzianWickProtection (6 headline: full 4-topology 2-loop fermion W(F_4) isotropy, unprojected 2-loop Ward cancellation identity, OS reflection positivity Sylvester & ghost obstruction, Kallen-Lehmann Lorentzian Wick dispersion positivity, hyperbolic epoch e-fold semigroup & bounds, Tier-C non-perturbative Lorentzian & inflation boundary)
+  'thm_ftq_full_twoloop_fermion_four_topology_wf4_isotropy',
+  'thm_ftq_unprojected_twoloop_ward_cancellation_identity',
+  'thm_ftq_os_reflection_positivity_sylvester_and_ghost_obstruction',
+  'thm_ftq_kallen_lehmann_lorentzian_wick_dispersion_positivity',
+  'thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds',
+  'thm_ftq_tier_c_nonperturbative_lorentzian_and_inflation_boundary',
+  // Vibe.Bulk3434AutonomousQECAndThermalHorizon (6 headline: {3,4,3,4} Coxeter shell growth & boundary skin dominance, qubit thermal-bath critical temperature threshold, qutrit GF(3) thermal-bath critical threshold, Landauer unitary entropy-export capacity bound, [[24,1,8]]_3 dock quartic error suppression, Tier-C bare-U stabilizer & Past Hypothesis boundary)
+  'thm_bht_3434_coxeter_shell_growth_and_boundary_skin_dominance',
+  'thm_bht_qubit_thermal_bath_critical_temperature_threshold',
+  'thm_bht_qutrit_gf3_thermal_bath_critical_threshold',
+  'thm_bht_landauer_unitary_entropy_export_capacity_bound',
+  'thm_bht_happy_24_1_8_dock_quartic_error_suppression',
+  'thm_bht_tier_c_bare_u_stabilizer_and_past_hypothesis_boundary',
+  // Vibe.CrossLabHumanEEGAndAnesthesiaReplication (6 headline: effective rank entropy & redundancy collapse, OLS projection idempotence & decay annihilation, DerSimonian-Laird & Cochrane Q non-negativity, Benjamini-Hochberg FDR & Holm dominance, three-state reversibility & cross-lab Stouffer independence, Tier-C cross-lab observational & prospective boundary)
+  'thm_cle_effective_rank_entropy_and_redundancy_collapse',
+  'thm_cle_ols_projection_idempotence_and_decay_annihilation',
+  'thm_cle_dersimonian_laird_and_cochrane_q_nonnegativity',
+  'thm_cle_benjamini_hochberg_fdr_and_holm_dominance',
+  'thm_cle_three_state_reversibility_and_crosslab_stouffer_independence',
+  'thm_cle_tier_c_crosslab_observational_and_prospective_boundary',
+  // Vibe.DiscreteFlavorCouplingsAndStrongCP (6 headline: D_4 gauge coupling RG sensitivity, Higgs Veltman & custodial tuning floor, discrete flavor geodesic hierarchy bound, strong-CP Z_18 axion & Nelson-Barr protection, neutrino seesaw & inverted Majorana floor, SM parameter-origin honesty boundary)
+  'thm_dfc_d4_gauge_coupling_rg_sensitivity',
+  'thm_dfc_higgs_veltman_custodial_tuning_floor',
+  'thm_dfc_discrete_flavor_geodesic_hierarchy_bound',
+  'thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection',
+  'thm_dfc_neutrino_seesaw_and_inverted_majorana_floor',
+  'thm_dfc_sm_parameter_origin_honesty_boundary',
+  // Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG (6 headline: multi-scale YM RG mass-gap reduction, 2-loop asymptotic-freedom scaling, chiral SMG Luttinger index & Spin(10) gap, Regge coarse-grain diffeomorphism & asymptotic safety, unitary Page curve & holonomy bounce ceiling, measurement trilemma & CSL visibility contrast)
+  'thm_npg_multiscale_ym_rg_mass_gap_reduction',
+  'thm_npg_two_loop_asymptotic_freedom_scaling',
+  'thm_npg_chiral_smg_luttinger_index_and_spin10_gap',
+  'thm_npg_regge_coarse_grain_diff_and_asymptotic_safety',
+  'thm_npg_unitary_page_curve_and_holonomy_bounce_ceiling',
+  'thm_npg_measurement_trilemma_and_csl_visibility_contrast',
+  // Vibe.CosmologyRealDataAndBaryogenesis (6 headline: hyperbolic CMB log frequency & GLS bound, Past Hypothesis cusp horizon entropy arrow, unimodular CC & quintessence NEC bound, inelastic dark-matter recoil kinematic cutoff, Sakharov necessity & sphaleron conversion, cosmology empirical scope boundary)
+  'thm_crb_hyperbolic_cmb_log_frequency_and_bound',
+  'thm_crb_past_hypothesis_cusp_horizon_entropy_arrow',
+  'thm_crb_unimodular_cc_and_quintessence_nec_bound',
+  'thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff',
+  'thm_crb_sakharov_necessity_and_sphaleron_conversion',
+  'thm_crb_cosmology_empirical_scope_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

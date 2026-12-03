@@ -237,7 +237,7 @@ theorem thm_cle_effective_rank_entropy_and_redundancy_collapse :
   · intro n bInt hn pUnif
     have hnPos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
     have hnNe : (n : ℝ) ≠ 0 := ne_of_gt hnPos
-    have hInvNe : (1 : ℝ) / (n : ℝ) ≠ 0 := div_ne_zero one_ne_zero hnNe
+    have hInvNe' : (n : ℝ)⁻¹ ≠ 0 := inv_ne_zero hnNe
     have hH : cleEigEntropy pUnif = Real.log (n : ℝ) := by
       unfold cleEigEntropy cleEigEntropyTerm
       dsimp only [pUnif]
@@ -246,7 +246,8 @@ theorem thm_cle_effective_rank_entropy_and_redundancy_collapse :
             else -((1 : ℝ) / (n : ℝ) * Real.log ((1 : ℝ) / (n : ℝ)))) =
           Real.log (n : ℝ) / (n : ℝ) := by
         intro _
-        simp only [hInvNe, ↓reduceIte, one_div, Real.log_inv]
+        simp only [one_div, hInvNe', ↓reduceIte, Real.log_inv]
+        rw [div_eq_mul_inv]
         ring
       rw [Finset.sum_congr rfl fun i _ => hPt i, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul]
@@ -398,18 +399,23 @@ private theorem cle_projMat_mulVec_eq {T : ℕ} (e1 e2 y : Fin T → ℝ) :
     by_cases h : i = j
     · simp only [h, ↓reduceIte]; ring
     · simp only [h, ↓reduceIte]; ring
-  rw [Finset.sum_congr rfl fun j _ => h1 j, Finset.sum_sub_distrib, ← Finset.sum_div,
-    Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+  rw [Finset.sum_congr rfl fun j _ => h1 j, Finset.sum_sub_distrib]
+  have hSumDiv :
+      (∑ j : Fin T,
+        ((cleDot e2 e2 * e1 i - cleDot e1 e2 * e2 i) * (e1 j * y j) +
+         (-cleDot e1 e2 * e1 i + cleDot e1 e1 * e2 i) * (e2 j * y j)) / cleGramDet e1 e2) =
+      ((cleDot e2 e2 * e1 i - cleDot e1 e2 * e2 i) * cleDot e1 y +
+       (-cleDot e1 e2 * e1 i + cleDot e1 e1 * e2 i) * cleDot e2 y) / cleGramDet e1 e2 := by
+    simp_rw [div_eq_mul_inv]
+    rw [← Finset.sum_mul, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    rfl
+  rw [hSumDiv]
   have hId : (∑ j : Fin T, if i = j then y j else 0) = y i := by
     rw [Finset.sum_eq_single i]
     · simp only [↓reduceIte]
     · intro j _ hji; simp only [Ne.symm hji, ↓reduceIte]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   rw [hId]
-  change y i -
-      ((cleDot e2 e2 * e1 i - cleDot e1 e2 * e2 i) * cleDot e1 y +
-       (-cleDot e1 e2 * e1 i + cleDot e1 e1 * e2 i) * cleDot e2 y) / cleGramDet e1 e2 =
-    cleProjPerp e1 e2 y i
   unfold cleProjPerp cleOlsA1 cleOlsA2
   ring
 
@@ -466,7 +472,11 @@ theorem thm_cle_ols_projection_idempotence_and_decay_annihilation :
     intro y
     have hO := cle_projPerp_orth e1 e2 y hDetNe
     funext t
-    unfold cleProjPerp cleOlsA1 cleOlsA2
+    change cleProjPerp e1 e2 y t -
+        cleOlsA1 e1 e2 (cleProjPerp e1 e2 y) * e1 t -
+        cleOlsA2 e1 e2 (cleProjPerp e1 e2 y) * e2 t =
+      cleProjPerp e1 e2 y t
+    unfold cleOlsA1 cleOlsA2
     rw [hO.1, hO.2]
     ring
   have hIdemMat : cleProjMat e1 e2 * cleProjMat e1 e2 = cleProjMat e1 e2 := by
@@ -506,7 +516,7 @@ theorem thm_cle_ols_projection_idempotence_and_decay_annihilation :
               cleDot (cleProjPerp e1 e2 y)
                 (fun t => cleOlsA1 e1 e2 y * e1 t + cleOlsA2 e1 e2 y * e2 t) := by
           unfold cleDot
-          exact Finset.sum_congr rfl fun t _ => by rw [hDiff t]
+          exact Finset.sum_congr rfl fun t _ => by dsimp only; rw [hDiff t]
         rw [hEq, cle_dot_add_right, cle_dot_smul_right, cle_dot_smul_right,
           cle_dot_comm _ e1, cle_dot_comm _ e2, hO.1, hO.2]
         ring
@@ -592,12 +602,13 @@ private theorem cle_sum_w_sq_lt_sq_sum {K : ℕ} (hK : 2 ≤ K) (w : Fin K → �
     by_cases h : i = j
     · simp only [h, ↓reduceIte, sub_self]
     · simp only [h, ↓reduceIte, sub_zero]
-  have i0 : Fin K := ⟨0, by omega⟩
-  have i1 : Fin K := ⟨1, by omega⟩
+  let i0 : Fin K := ⟨0, by omega⟩
+  let i1 : Fin K := ⟨1, by omega⟩
   have hNe : i0 ≠ i1 := by
     intro h
     have hVal : i0.val = i1.val := congrArg Fin.val h
-    simp [i0, i1] at hVal
+    change (0 : ℕ) = 1 at hVal
+    omega
   have hAllNN : ∀ i j : Fin K, 0 ≤ (if i = j then (0 : ℝ) else w i * w j) := by
     intro i j
     by_cases h : i = j
@@ -772,7 +783,7 @@ noncomputable def cleBonfP {m : ℕ} (p : Fin m → ℝ) (i : Fin m) : ℝ :=
   min 1 ((m : ℝ) * p i)
 
 private theorem cle_bhAux_le_one (f : ℕ → ℝ) : ∀ (k a : ℕ), cleBhAux f a k ≤ 1
-  | 0, a => min_le_left _ _
+  | 0, _a => min_le_left _ _
   | k + 1, a => le_trans (min_le_right _ _) (cle_bhAux_le_one f k (a + 1))
 
 private theorem cle_bhAux_le_at (f : ℕ → ℝ) :
@@ -825,14 +836,16 @@ private theorem cle_holmAux_mono (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     cleHolmAux f a ≤ cleHolmAux f b :=
   cle_holmAux_le f (cleHolmAux f b) a fun r hr => cle_holmAux_ge_at f b r (le_trans hr hab)
 
+private theorem cle_bhAux_succ (f : ℕ → ℝ) (a k : ℕ) :
+    cleBhAux f a (k + 1) = min (f a) (cleBhAux f (a + 1) k) := rfl
+
 private theorem cle_bhAux_suffix_mono (f : ℕ → ℝ) :
     ∀ (d a k : ℕ), cleBhAux f a (d + k) ≤ cleBhAux f (a + d) k
   | 0, a, k => by simp
   | d + 1, a, k => by
       have h1 : d + 1 + k = (d + k) + 1 := by omega
       have h2 : a + (d + 1) = (a + 1) + d := by omega
-      rw [h1, h2]
-      unfold cleBhAux
+      rw [h1, h2, cle_bhAux_succ]
       exact le_trans (min_le_right _ _) (cle_bhAux_suffix_mono f d (a + 1) k)
 
 /-- Headline Theorem 4 (Exact Benjamini-Hochberg FDR & Holm-Bonferroni Dominance Chain):
@@ -867,7 +880,8 @@ theorem thm_cle_benjamini_hochberg_fdr_and_holm_dominance :
       refine cle_le_bhAux _ (p i) hp1 (m - 1 - i.val) i.val fun r hr => ?_
       have hIdxLt : i.val + r < m := by omega
       simp only [hIdxLt, ↓reduceDIte]
-      have hPmono : p i ≤ p ⟨i.val + r, hIdxLt⟩ := hMono i ⟨i.val + r, hIdxLt⟩ (by omega)
+      have hPmono : p i ≤ p ⟨i.val + r, hIdxLt⟩ :=
+        hMono i ⟨i.val + r, hIdxLt⟩ (by change i.val ≤ i.val + r; omega)
       have hDenPos : (0 : ℝ) < ((i.val + r + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos _)
       have hLeM : ((i.val + r + 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by omega : i.val + r + 1 ≤ m)
       have hScaleGe1 : (1 : ℝ) ≤ (m : ℝ) / ((i.val + r + 1 : ℕ) : ℝ) :=
@@ -975,7 +989,7 @@ noncomputable def cleTwoLabStoufferZ (w1 w2 z1 z2 : ℝ) : ℝ :=
        `Vibe.Base.Spectral.cauchy_schwarz_fin_sq`: exact unit-variance weight normalization
        `u_1^2 + u_2^2 = 1`, exact Cauchy-Schwarz envelope `Z_meta^2 ≤ Z_1^2 + Z_2^2`, unweighted
        `ℓ¹` envelope `(|Z_1| + |Z_2|)^2 / 2 ≤ Z_1^2 + Z_2^2`, and exact homogeneous-effect `√n`
-       optimality `Z_meta(√n_1, √n_2; θ √n_1, θ √n_2)^2 = θ^2 (n_1 + n_2)`. -/
+       optimality `Z_meta(√n_1, √n_2, θ √n_1, θ √n_2)^2 = θ^2 (n_1 + n_2)`. -/
 theorem thm_cle_three_state_reversibility_and_crosslab_stouffer_independence :
     (∀ yBase yLoc yRoc : ℝ,
       (yLoc - yBase) + (yRoc - yLoc) = yRoc - yBase ∧
@@ -1101,15 +1115,20 @@ def cleCohortSampleSize : CleEvidenceDomain → ℕ
   | .psychophysicalPostulateAxiomE => 0
 
 /-- Headline Theorem 6 (Honest Tier-C Cross-Lab Observational & Prospective `N = 84` Boundary):
-    1. **Explicit Five-Cohort Observational Separation:** All five open-access human EEG/anesthesia
-       cohorts (`ds005620` TMS `N = 12`, `ds005620` rest `N = 19`, `ds004541` surgical anesthesia
-       `N = 7`, `ds002721` music `N = 31`, `ds003751` video `N = 18`) are analyzed observational
-       datasets with `overlap_count = 0` across independent affective laboratories, while the
-       prospective preregistered `N = 84` simultaneous TMS-EEG-plus-valence clinical trial remains
-       uncollected (`false`) with strictly larger target size (`12, 19, 7, 31, 18, 31 + 18 < 84`),
-       and no empirical or psychophysical claim is derived purely in-kernel.
-    2. **Direct Epistemic Bridge:** Preserves third-person qualia independence, calibrated `AxiomE`
-       uniqueness, and three-axis `(E, V, I)` non-reduction via
+    1. **Tier-C Epistemic Bookkeeping Registry:** `cleObservationalDataAnalyzed`,
+       `cleProspectiveN84Completed`, `cleDerivedInKernel`, `cleCrossLabAffectiveOverlap`, and
+       `cleCohortSampleSize` are explicit Tier-C epistemic bookkeeping constants distinguishing
+       completed open-access observational cohorts (`ds005620` TMS `N = 12`, `ds005620` rest
+       `N = 19`, `ds004541` surgical anesthesia `N = 7`, `ds002721` music `N = 31`, `ds003751`
+       video `N = 18`, comprising `N = 9` complete-file plus `N = 9` truncated-file subjects with
+       4 subjects at `n = 4` / `df = 1`, pooled `N = 49` all-valid and `N = 40` complete-file,
+       `overlap_count = 0` across independent labs with differing stimulus protocols of 12 s music
+       vs 20 s Cz-referenced video) from an uncollected prospective preregistered `N = 84`
+       simultaneous TMS-EEG-plus-valence acquisition (`false`, strictly larger than every
+       observational cohort and pooled pair `31 + 18 = 49 < 84`).
+    2. **Imported Non-Trivial Formal Proofs (`hMhe.2.2.1`, `hEhe.2.2`):** Pairs that bookkeeping
+       registry directly with the imported machine-checked proofs of third-person qualia
+       independence, calibrated `AxiomE` uniqueness, and three-axis `(E, V, I)` non-reduction via
        `Vibe.MultiCohortHumanEEGAndPCI`, `Vibe.EmpiricalHumanEEGValidation`, `Vibe.EmpiricalValence`,
        and `Vibe.QualiaIndependence`. -/
 theorem thm_cle_tier_c_crosslab_observational_and_prospective_boundary :
@@ -1161,3 +1180,5 @@ theorem thm_cle_tier_c_crosslab_observational_and_prospective_boundary :
 
 end CrossLabHumanEEGAndAnesthesiaReplication
 end Vibe
+
+end

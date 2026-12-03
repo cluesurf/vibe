@@ -57,6 +57,13 @@ DEFAULT_RUST_CRATES=(
   "all-loop-lorentz-hierarchy-rust"
   "dynamical-horizon-entropy-sink-rust"
   "multicohort-human-eeg-pci-rust"
+  "spin-entangled-open2d-plaq-qca-rust"
+  "full-twoloop-qed-lorentzian-rust"
+  "bulk3434-qec-thermal-horizon-rust"
+  "crosslab-human-eeg-replication-rust"
+  "discrete-flavor-couplings-strongcp-rust"
+  "nonpert-4d-gravity-ym-chiral-rust"
+  "cosmology-realdata-baryogenesis-rust"
 )
 
 MODE=""

@@ -1,6 +1,6 @@
 {
   "mode": "full",
-  "wall_ms": 1424.332083000000011,
+  "wall_ms": 1470.654834000000164,
   "part1_local_2d_plaquette_brickwork_qca": {
     "zeta9_star_ring_exact": true,
     "cyc_init_amp_non_eisenstein": [1, 1, -1, 0, 0, 1],
@@ -33,12 +33,12 @@
     "grid2x4_bare_hop_gauss_violation": 1.045374457861318,
     "grid2x4_disjoint_plaq_comm_err": 0.0,
     "grid2x4_single_plaq_link_lightcone_err": 0.0,
-    "grid2x4_single_plaq_link_inside_cone_comm": 0.294480968858686,
-    "grid2x4_full_beat_link_lightcone_e6_e9_err": 1.249390864020161e-16,
-    "grid2x4_full_beat_link_inside_cone_e6_e7_comm": 0.294480968858686,
+    "grid2x4_single_plaq_link_inside_cone_comm": 1.156564300792022,
+    "grid2x4_full_beat_link_lightcone_e6_e9_err": 4.079587949183845e-16,
+    "grid2x4_full_beat_link_inside_cone_e6_e7_comm": 1.156564300792023,
     "grid2x4_full_beat_matter_lightcone_err": 0.0,
     "grid2x4_full_beat_matter_inside_cone_comm": 0.343182187927322,
-    "grid2x4_exhaustive_sector_lightcone_err": 1.249390864020161e-16,
+    "grid2x4_exhaustive_sector_lightcone_err": 4.079587949183845e-16,
     "grid2x4_cyc_beats_tested": 6,
     "grid2x4_cyc_norm_preserved_exact": true,
     "grid2x4_cyc_reversal_exact_zero": true,
@@ -82,9 +82,9 @@
     ]
   },
   "part3_open_plane_2d_collimated_meson_bell": {
-    "open2d_lx": 13,
-    "open2d_ly": 17,
-    "open2d_dim": 1105,
+    "open2d_lx": 15,
+    "open2d_ly": 23,
+    "open2d_dim": 1725,
     "open2d_herm_err": 0.0,
     "open2d_initial_dst_prob": 0.0,
     "unrestricted_2d_side": 7,
@@ -101,23 +101,23 @@
       {"g_sq": 40.000000000000000, "t_eval": 20.000000000000000, "p_bound_r_le1": 0.999376378603145, "p_contact_r0": 0.956760470368144, "p_dissoc_r_ge2": 0.000623621396849}
     ],
     "open2d_collimated_sweep": [
-      {"label": "collimated_g25_d0", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 1.850000000000000, "kx": 1.570796326794897, "fresnel_number": 1.140833333333333, "t_pred": 21.437408891934677, "eta_open2d": 0.907560389863415, "v_dyn": 1.000000000000000, "s_chsh_zx": 2.346769026728607, "s_chsh_xy": 2.346769026728607, "j_eberhard_r025": 0.019200615265921, "edge_leakage_y": 0.001056561950665, "sigma_y_measured": 2.513856739530963, "sigma_y_fresnel_pred": 2.460113144493712, "p_contact_r0": 0.938188051378617, "norm_err": 7.771561172376096e-16, "reversal_err": 6.563388608114765e-16},
-      {"label": "collimated_g40_d0", "g_sq": 40.000000000000000, "delta_spin": 0.0, "sigma_y0": 1.850000000000000, "kx": 1.570796326794897, "fresnel_number": 1.140833333333333, "t_pred": 31.749015732775089, "eta_open2d": 0.910701182809043, "v_dyn": 1.000000000000000, "s_chsh_zx": 2.361779955069896, "s_chsh_xy": 2.361779955069896, "j_eberhard_r025": 0.019704524102551, "edge_leakage_y": 0.000985769730532, "sigma_y_measured": 2.506700776315054, "sigma_y_fresnel_pred": 2.460113144493712, "p_contact_r0": 0.972855107138979, "norm_err": 6.661338147750939e-16, "reversal_err": 1.047024153375078e-15},
-      {"label": "collimated_g40_dephase_d4", "g_sq": 40.000000000000000, "delta_spin": 4.000000000000000, "sigma_y0": 1.850000000000000, "kx": 1.570796326794897, "fresnel_number": 1.140833333333333, "t_pred": 31.749015732775089, "eta_open2d": 0.831756120395538, "v_dyn": 0.693123531529125, "s_chsh_zx": 1.465593193250251, "s_chsh_xy": 0.991327807072302, "j_eberhard_r025": -0.019318703408412, "edge_leakage_y": 0.000324725102823, "sigma_y_measured": 2.235055883033425, "sigma_y_fresnel_pred": 2.460113144493712, "p_contact_r0": 0.980106623663659, "norm_err": 1.998401444325282e-15, "reversal_err": 1.900029793833733e-15}
+      {"label": "collimated_g25_d0", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 2.050000000000000, "sigma_y_init": 2.051267862549226, "kx": 1.570796326794897, "fresnel_number": 1.050625000000000, "t_pred": 28.583211855912904, "eta_open2d": 0.883201838959561, "v_dyn": 1.000000000000000, "s_chsh_zx": 2.233585438605988, "s_chsh_xy": 2.233585438605988, "j_eberhard_r025": 0.015394975986406, "edge_leakage_y": 5.997184099323517e-5, "sigma_y_measured": 2.795455042151594, "sigma_y_fresnel_pred": 2.830151512688141, "p_contact_r0": 0.937424555787803, "norm_err": 1.110223024625157e-16, "reversal_err": 4.399891706217579e-16},
+      {"label": "collimated_g40_d0", "g_sq": 40.000000000000000, "delta_spin": 0.0, "sigma_y0": 2.050000000000000, "sigma_y_init": 2.050552991156460, "kx": 1.570796326794897, "fresnel_number": 1.050625000000000, "t_pred": 42.332020977033451, "eta_open2d": 0.886235735639125, "v_dyn": 1.000000000000000, "s_chsh_zx": 2.247370252714372, "s_chsh_xy": 2.247370252714372, "j_eberhard_r025": 0.015859079673158, "edge_leakage_y": 5.772839675540391e-5, "sigma_y_measured": 2.792668761137064, "sigma_y_fresnel_pred": 2.830151512688141, "p_contact_r0": 0.972178769517137, "norm_err": 5.995204332975845e-15, "reversal_err": 1.877225183912478e-15},
+      {"label": "collimated_g40_dephase_d4", "g_sq": 40.000000000000000, "delta_spin": 4.000000000000000, "sigma_y0": 2.050000000000000, "sigma_y_init": 2.050552991156460, "kx": 1.570796326794897, "fresnel_number": 1.050625000000000, "t_pred": 42.332020977033451, "eta_open2d": 0.857002427145242, "v_dyn": 0.393846609350231, "s_chsh_zx": 1.235139781888299, "s_chsh_xy": 0.362962875431866, "j_eberhard_r025": -0.035224099355589, "edge_leakage_y": 2.410109467484178e-5, "sigma_y_measured": 2.604647661508646, "sigma_y_fresnel_pred": 2.830151512688141, "p_contact_r0": 0.979665601430701, "norm_err": 7.105427357601002e-15, "reversal_err": 2.125904551224078e-15}
     ],
     "open2d_negative_controls": [
-      {"label": "ctrl_unconfined_g0", "g_sq": 0.0, "delta_spin": 0.0, "sigma_y0": 1.850000000000000, "kx": 1.570796326794897, "fresnel_number": 1.140833333333333, "t_pred": 3.000000000000000, "eta_open2d": 0.009163900611782, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.963749874736870, "s_chsh_xy": 1.963749874736870, "j_eberhard_r025": -0.001065262401769, "edge_leakage_y": 5.168416722166104e-7, "sigma_y_measured": 1.460300173619415, "sigma_y_fresnel_pred": 2.460113144493712, "p_contact_r0": 0.460942302101558, "norm_err": 1.887379141862766e-15, "reversal_err": 1.696761237923598e-16},
-      {"label": "ctrl_narrow_fraunhofer_g25", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 0.500000000000000, "kx": 1.570796326794897, "fresnel_number": 0.083333333333333, "t_pred": 21.437408891934677, "eta_open2d": 0.744945346360753, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.699723196131683, "s_chsh_xy": 1.699723196131683, "j_eberhard_r025": -0.002766906656100, "edge_leakage_y": 0.012127158220054, "sigma_y_measured": 4.352658080017707, "sigma_y_fresnel_pred": 6.020797289396148, "p_contact_r0": 0.950257987939103, "norm_err": 5.551115123125783e-16, "reversal_err": 7.127344967170593e-16},
-      {"label": "ctrl_isotropic_k0_g25", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 1.850000000000000, "kx": 0.0, "fresnel_number": 1.140833333333333, "t_pred": 21.437408891934677, "eta_open2d": 0.126392265663403, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.571565083934951, "s_chsh_xy": 1.571565083934951, "j_eberhard_r025": -0.012426442282120, "edge_leakage_y": 0.000846652150634, "sigma_y_measured": 2.455046128884354, "sigma_y_fresnel_pred": 2.460113144493712, "p_contact_r0": 0.921572756623425, "norm_err": 8.881784197001252e-16, "reversal_err": 7.244417918960237e-16}
+      {"label": "ctrl_unconfined_g0", "g_sq": 0.0, "delta_spin": 0.0, "sigma_y0": 2.050000000000000, "sigma_y_init": 2.049993284784124, "kx": 1.570796326794897, "fresnel_number": 1.050625000000000, "t_pred": 4.000000000000000, "eta_open2d": 0.003437486077267, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.986307109885215, "s_chsh_xy": 1.986307109885215, "j_eberhard_r025": -0.000402602926303, "edge_leakage_y": 5.491399454103532e-7, "sigma_y_measured": 2.126046072580353, "sigma_y_fresnel_pred": 2.830151512688141, "p_contact_r0": 0.496346610448761, "norm_err": 1.221245327087672e-15, "reversal_err": 2.837515460133007e-16},
+      {"label": "ctrl_narrow_fraunhofer_g25", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 0.600000000000000, "sigma_y_init": 0.597605020941523, "kx": 1.570796326794897, "fresnel_number": 0.090000000000000, "t_pred": 28.583211855912904, "eta_open2d": 0.574578287637217, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.295744787741182, "s_chsh_xy": 1.295744787741182, "j_eberhard_r025": -0.017105413697161, "edge_leakage_y": 0.002353969760766, "sigma_y_measured": 5.035888266936630, "sigma_y_fresnel_pred": 6.693612211985727, "p_contact_r0": 0.941946382932414, "norm_err": 2.220446049250313e-16, "reversal_err": 5.564172587661053e-16},
+      {"label": "ctrl_isotropic_k0_g25", "g_sq": 25.000000000000000, "delta_spin": 0.0, "sigma_y0": 2.050000000000000, "sigma_y_init": 2.051199478821951, "kx": 0.0, "fresnel_number": 1.050625000000000, "t_pred": 28.583211855912904, "eta_open2d": 0.136316819702650, "v_dyn": 1.000000000000000, "s_chsh_zx": 1.544455883450839, "s_chsh_xy": 1.544455883450839, "j_eberhard_r025": -0.013195277855135, "edge_leakage_y": 4.965065948712599e-5, "sigma_y_measured": 2.754095572311480, "sigma_y_fresnel_pred": 2.830151512688141, "p_contact_r0": 0.922169631696373, "norm_err": 2.775557561562891e-15, "reversal_err": 6.479604369685062e-16}
     ],
     "open2d_single_quark_controls": [
-      {"g_sq": 0.0, "t_eval": 3.000000000000000, "eta_dst": 0.911884155211970, "prob_src": 0.041621181935897, "s_chsh_zx": 2.367458483429564, "j_eberhard_r025": 0.019895102479138},
-      {"g_sq": 25.000000000000000, "t_eval": 18.750000000000000, "eta_dst": 3.751550408331828e-6, "prob_src": 0.997864674466294, "s_chsh_zx": 1.999984993866322, "j_eberhard_r025": -4.413567190543791e-7}
+      {"g_sq": 0.0, "t_eval": 4.000000000000000, "eta_dst": 0.885772430156512, "prob_src": 0.015840151193722, "s_chsh_zx": 2.245259427240173, "j_eberhard_r025": 0.015788024385467},
+      {"g_sq": 25.000000000000000, "t_eval": 25.000000000000000, "eta_dst": 3.137717660917277e-9, "prob_src": 0.994198324029126, "s_chsh_zx": 1.999999987449129, "j_eberhard_r025": -3.691432527198145e-10}
     ]
   },
   "epistemic_scope": {
     "tier_a_lean_module": "code/proof/Vibe/SpinEntangledOpenPlaneBellAndLocalPlaqQCA.lean",
     "tier_b_rust_engine": "code/compute/physics/spin-entangled-open2d-plaq-qca-rust/src/main.rs",
-    "tier_c_open_boundary": "Part 1 verifies strictly local weight-4 plaquette brickwork gauge QCAs on 2D 2x3 and 2x4 lattices over GF(3) and non-Abelian Q_8 < SU(2) with exact separated electric-link and matter causal light cones plus exact Z[zeta_9][1/6] reversibility. Part 2 evolves an actual entangled bipartite spin-1/2 two-meson state dynamically under H_spin = H_gauge_meson + delta_spin * sigma_z * H_link_elec and constructs the 9x9 arrival-plus-spin reduced density matrix directly by partial trace with zero analytic V = 1 plug-in. Part 3 demonstrates wall-free open-plane 2D Fresnel collimated meson Bell transport on an open 13x17 5-relative-state dynamical-link lattice (with transverse edge leakage < 0.002 and an unrestricted 7x7 2401-dim binding check confirming |r| <= 1 accuracy > 0.995 at strong coupling). Explicit Tier C boundaries remain: (1) discrete 5-relative-state open-2D meson transport leaves 3D open-beam collimation (D = 3, isotropic 1/6 dilution) and 4D {3,4,3,4} open-bulk multi-meson scattering as higher-dimensional extensions, (2) finite-group GF(3) and Q_8 link registers remain strictly bounded below infinite-dimensional continuum 3+1D L^2(SU(3)) QCD, and (3) unmodified 0-link bare U remains obstructed by Z_2^216 line-parity freezing and eta = 1/16."
+    "tier_c_open_boundary": "Part 1 verifies strictly local weight-4 plaquette brickwork gauge QCAs on 2D 2x3 and 2x4 lattices over GF(3) and non-Abelian Q_8 < SU(2) with exact separated electric-link E_e in {0, 1, 2} and matter causal light cones plus exact Z[zeta_9][1/6] reversibility. Part 2 evolves an actual entangled bipartite spin-1/2 two-meson state dynamically under H_spin = H_gauge_meson + delta_spin * sigma_z * H_link_elec and constructs the 9x9 arrival-plus-spin reduced density matrix directly by partial trace with zero analytic V = 1 plug-in. Part 3 demonstrates wall-free open-plane 2D Fresnel collimated meson Bell transport on an open 15x23 (1725-dim) 5-relative-state dynamical-link lattice with exact probability-RMS Gaussian amplitude exp(-0.25 * dy^2 / sigma_y0^2) (measured initial sigma_y_init matching sigma_y0, F_RMS = 1.050625 >= 1, sigma_y_measured <= sqrt(2) * sigma_y0, transverse edge leakage < 0.001). The separate unrestricted 7x7 (2401-dim) 2-body validation tests a static on-site initial pair |(3,3),(3,3)> under a Manhattan confining potential (confirming static strong-coupling |r| <= 1 binding > 0.995 vs unconfined dissociation, distinct from the moving 5-relative-state kx = pi/2 open-2D beam), and on the unconfined g^2 = 0 control row Open2DMeson5 has exact ground-band group velocity J / sqrt(3) evaluated at nominal free-band transit time t_pred = 4.0. Explicit Tier C boundaries remain: (1) discrete 5-relative-state open-2D meson transport leaves 3D open-beam collimation (D = 3, isotropic 1/6 dilution) and 4D {3,4,3,4} open-bulk multi-meson scattering as higher-dimensional extensions, (2) finite-group GF(3) and Q_8 link registers remain strictly bounded below infinite-dimensional continuum 3+1D L^2(SU(3)) QCD, and (3) unmodified 0-link bare U remains obstructed by Z_2^216 line-parity freezing and eta = 1/16."
   }
 }

@@ -327,7 +327,7 @@ function symmetricFftBandpass(
   edgeHz = 0.5,
 ): Float64Array {
   const n = x.length
-  const pad = Math.min(n - 1, Math.round(srHz * 2))
+  const pad = Math.min(Math.max(0, n - 2), Math.round(srHz * 2))
   const total = n + 2 * pad
   const nfft = nextPow2(total)
   const re = new Float64Array(nfft)
@@ -415,16 +415,16 @@ function welchPsdAndEntropy(x: Float64Array, srHz: number, nfft = 512): WelchRes
   }
 
   const df = srHz / nfft
-  const integrate = (f0: number, f1: number): number => {
+  const integrate = (f0: number, f1: number, includeTop: boolean): number => {
     let s = 0
     for (let k = 0; k <= half; k++) {
       const f = k * df
-      if (f >= f0 && f <= f1) s += psd[k]! * df
+      if (f >= f0 && (includeTop ? f <= f1 : f < f1)) s += psd[k]! * df
     }
     return s
   }
 
-  // Normalized Shannon spectral entropy across 1..45 Hz bins
+  // Normalized Shannon spectral entropy across [1, 45] Hz bins
   let specTot = 0
   let nBins = 0
   for (let k = 0; k <= half; k++) {
@@ -447,26 +447,26 @@ function welchPsdAndEntropy(x: Float64Array, srHz: number, nfft = 512): WelchRes
   }
 
   return {
-    delta: integrate(1, 4),
-    theta: integrate(4, 8),
-    alpha: integrate(8, 13),
-    beta: integrate(13, 30),
-    gamma: integrate(30, 45),
-    betaGamma14_45: integrate(14, 45),
-    broadband: integrate(1, 45),
+    delta: integrate(1, 4, false),
+    theta: integrate(4, 8, false),
+    alpha: integrate(8, 13, false),
+    beta: integrate(13, 30, false),
+    gamma: integrate(30, 45, true),
+    betaGamma14_45: integrate(14, 45, true),
+    broadband: integrate(1, 45, true),
     hSpecNorm: hSpec,
   }
 }
 
-// Exact deterministic LZ76 complexity normalized by L / log2(L) on binary median-thresholded
-// time series (standard EEG Schartner et al. 2015 / Lempel-Ziv 1976 convention).
-function lempelZiv76Normalized(x: Float64Array, maxLen = 2000): number {
-  const n = Math.min(x.length, maxLen)
+// Exact deterministic LZ76 complexity normalized by L / log2(L) on one binary median-thresholded
+// block (standard EEG Schartner et al. 2015 / Lempel-Ziv 1976 convention).
+function lempelZiv76SingleBlock(block: Float64Array): number {
+  const n = block.length
   if (n < 8) return 0
-  const sorted = Array.from(x.subarray(0, n)).sort((a, b) => a - b)
+  const sorted = Array.from(block).sort((a, b) => a - b)
   const med = sorted[n >> 1]!
   const bits = new Uint8Array(n)
-  for (let i = 0; i < n; i++) bits[i] = x[i]! >= med ? 1 : 0
+  for (let i = 0; i < n; i++) bits[i] = block[i]! >= med ? 1 : 0
 
   // Exact LZ76 exhaustive-history parsing
   let c = 1
@@ -498,6 +498,32 @@ function lempelZiv76Normalized(x: Float64Array, maxLen = 2000): number {
   }
   const bNorm = n / Math.log2(n)
   return c / bNorm
+}
+
+// Non-overlapping full-epoch block-averaged LZ76 complexity (averages across all complete
+// blockLen-sample blocks covering the epoch, e.g., 7 x 2,000 = 14,000 samples = 56 s = 93.3% of
+// a 60 s epoch at 250 Hz, matching the full-epoch Welch PSD and covariance windows).
+function lempelZiv76BlockAveraged(
+  x: Float64Array,
+  blockLen = 2000,
+): { readonly meanLzc: number; readonly blockCount: number; readonly coveredSamples: number } {
+  const nBlocks = Math.floor(x.length / blockLen)
+  if (nBlocks <= 0) {
+    return {
+      meanLzc: lempelZiv76SingleBlock(x),
+      blockCount: 1,
+      coveredSamples: x.length,
+    }
+  }
+  let acc = 0
+  for (let b = 0; b < nBlocks; b++) {
+    acc += lempelZiv76SingleBlock(x.subarray(b * blockLen, (b + 1) * blockLen))
+  }
+  return {
+    meanLzc: acc / nBlocks,
+    blockCount: nBlocks,
+    coveredSamples: nBlocks * blockLen,
+  }
 }
 
 function choleskyMinDiag(mat: readonly (readonly number[])[]): number | null {
@@ -589,7 +615,8 @@ function computeSpdCorrelation(channels: readonly Float64Array[]): {
 function jacobiEigenvalues(corr: readonly (readonly number[])[]): number[] {
   const n = corr.length
   const A = corr.map((row) => Float64Array.from(row))
-  for (let it = 0; it < 300; it++) {
+  const maxIter = Math.max(2000, n * n * 10)
+  for (let it = 0; it < maxIter; it++) {
     let maxVal = 0
     let p = 0
     let q = 1
@@ -904,6 +931,8 @@ interface Ds004541StateSummary {
   readonly edf_slice_sha256: string
   readonly raw_bytes: number
   readonly samples_decimated: number
+  readonly lzc_block_count: number
+  readonly lzc_covered_sec: number
   readonly clean_car_channel_count: number
   readonly ridge_applied: number
   readonly min_cholesky_diag: number
@@ -927,15 +956,24 @@ interface Ds004541StateSummary {
   readonly var_uv2_car: readonly number[]
   readonly corr_ut: readonly number[]
   readonly corr_car_ut: readonly number[]
-  readonly good_tsv_sensitivity: {
+  readonly good_tsv_primary: {
     readonly channel_count: number
+    readonly ridge_applied: number
+    readonly min_cholesky_diag: number
     readonly delta_1_4hz_uv2: number
+    readonly theta_4_8hz_uv2: number
     readonly alpha_8_13hz_uv2: number
+    readonly beta_13_30hz_uv2: number
+    readonly gamma_30_45hz_uv2: number
+    readonly broadband_1_45hz_uv2: number
     readonly log_delta_to_alpha: number
     readonly h_spec_norm: number
+    readonly h_spec_norm_car: number
     readonly lzc_norm: number
+    readonly lzc_norm_car: number
     readonly d_eff: number
     readonly h_eig_norm: number
+    readonly corr_ut: readonly number[]
   }
 }
 
@@ -952,6 +990,10 @@ async function extractDs004541() {
 
   const exclusions: { readonly subject_id: string; readonly reason: string }[] = []
   const subjects: unknown[] = []
+  let common12BadSlotCount = 0
+  let common12TotalSlotCount = 0
+  const explicitBaselineEventSubjects: string[] = []
+  const preInductionFallbackSubjects: string[] = []
 
   for (const sub of DS004541_SUBJECTS) {
     const ses = 'ses-01'
@@ -1000,10 +1042,17 @@ async function extractDs004541() {
 
     // Pre-specified 60 s windows:
     // baseline: [baseline + 20, baseline + 80] if explicit baseline ends >= 30 s before start, else [start - 180, start - 120]
-    const baseStart =
-      tBaseEv !== null && tBaseEv + 80 <= tStartEv - 30
-        ? Math.floor(tBaseEv + 20)
-        : Math.max(0, Math.floor(tStartEv - 180))
+    const useExplicitBaseline = tBaseEv !== null && tBaseEv + 80 <= tStartEv - 30
+    const baselineWindowSource: 'explicit_baseline_event' | 'pre_induction_fallback_180_to_120s' =
+      useExplicitBaseline ? 'explicit_baseline_event' : 'pre_induction_fallback_180_to_120s'
+    if (useExplicitBaseline) {
+      explicitBaselineEventSubjects.push(sub)
+    } else {
+      preInductionFallbackSubjects.push(sub)
+    }
+    const baseStart = useExplicitBaseline
+      ? Math.floor(tBaseEv! + 20)
+      : Math.max(0, Math.floor(tStartEv - 180))
     const locStart = Math.floor(tLocEv + 5)
     const rocStart = Math.min(Math.floor(totalSec - 61), Math.floor(tRocEv + 10))
 
@@ -1018,6 +1067,24 @@ async function extractDs004541() {
       .filter((c) => (c[1] ?? '').trim() === 'EEG' && (c[7] ?? '').trim().toLowerCase() === 'good')
       .map((c) => (c[0] ?? '').trim())
       .filter((name) => hdr.labels.includes(name))
+    const goodTsvSet = new Set(goodTsvLabels)
+    const common12BadCount = DS004541_COMMON_12.filter((name) => !goodTsvSet.has(name)).length
+    common12BadSlotCount += common12BadCount
+    common12TotalSlotCount += DS004541_COMMON_12.length
+
+    const goodTsvLeftIndices: number[] = []
+    const goodTsvMidlineIndices: number[] = []
+    const goodTsvRightIndices: number[] = []
+    for (let i = 0; i < goodTsvLabels.length; i++) {
+      const lbl = goodTsvLabels[i]!
+      if (/z$/i.test(lbl)) {
+        goodTsvMidlineIndices.push(i)
+      } else if (/[13579]$/.test(lbl)) {
+        goodTsvLeftIndices.push(i)
+      } else if (/[24680]$/.test(lbl)) {
+        goodTsvRightIndices.push(i)
+      }
+    }
 
     // Map indices for all 62 scalp channels (indices 0..61 in ds004541 EDF)
     const scalpIndices: number[] = []
@@ -1125,6 +1192,8 @@ async function extractDs004541() {
       let hCarSum = 0
       let lzcUniSum = 0
       let lzcCarSum = 0
+      let lzcBlocks = 0
+      let lzcCoveredSamp = 0
       for (let i = 0; i < 12; i++) {
         const wu = welchPsdAndEntropy(sig12Uni[i]!, 250, 512)
         const wc = welchPsdAndEntropy(sig12Car[i]!, 250, 512)
@@ -1136,27 +1205,49 @@ async function extractDs004541() {
         brSum += wu.broadband
         hUniSum += wu.hSpecNorm
         hCarSum += wc.hSpecNorm
-        lzcUniSum += lempelZiv76Normalized(sig12Uni[i]!, 2000)
-        lzcCarSum += lempelZiv76Normalized(sig12Car[i]!, 2000)
+        const lu = lempelZiv76BlockAveraged(sig12Uni[i]!, 2000)
+        const lc = lempelZiv76BlockAveraged(sig12Car[i]!, 2000)
+        lzcUniSum += lu.meanLzc
+        lzcCarSum += lc.meanLzc
+        lzcBlocks = lu.blockCount
+        lzcCoveredSamp = lu.coveredSamples
       }
       const dMean = dSum / 12
       const aMean = aSum / 12
       const daRatio = dMean / Math.max(aMean, 1e-12)
 
-      // Strict channels.tsv status=good sensitivity subset
+      // Primary clean montage: strict BIDS channels.tsv status=good EEG channels
       const goodSigs = goodTsvIndices.map((cIdx) => rs.bpAll62.get(cIdx)!)
+      const goodSigsCar = goodSigs.map((sig) => {
+        const out = new Float64Array(nSamp)
+        for (let t = 0; t < nSamp; t++) out[t] = sig[t]! - carMean[t]!
+        return out
+      })
       const goodSpd = computeSpdCorrelation(goodSigs)
       const goodSpec = spectralRankSummary(goodSpd.corr)
       let gdSum = 0
+      let gtSum = 0
       let gaSum = 0
+      let gbSum = 0
+      let ggSum = 0
+      let gbrSum = 0
       let ghSum = 0
+      let ghCarSum = 0
       let glzcSum = 0
-      for (const s of goodSigs) {
-        const w = welchPsdAndEntropy(s, 250, 512)
-        gdSum += w.delta
-        gaSum += w.alpha
-        ghSum += w.hSpecNorm
-        glzcSum += lempelZiv76Normalized(s, 2000)
+      let glzcCarSum = 0
+      for (let i = 0; i < goodSigs.length; i++) {
+        const wu = welchPsdAndEntropy(goodSigs[i]!, 250, 512)
+        const wc = welchPsdAndEntropy(goodSigsCar[i]!, 250, 512)
+        gdSum += wu.delta
+        gtSum += wu.theta
+        gaSum += wu.alpha
+        gbSum += wu.beta
+        ggSum += wu.gamma
+        gbrSum += wu.broadband
+        ghSum += wu.hSpecNorm
+        ghCarSum += wc.hSpecNorm
+        glzcSum += lempelZiv76BlockAveraged(goodSigs[i]!, 2000).meanLzc
+        glzcCarSum += lempelZiv76BlockAveraged(goodSigsCar[i]!, 2000).meanLzc
       }
       const gk = goodSigs.length
       const gdMean = gdSum / gk
@@ -1169,6 +1260,8 @@ async function extractDs004541() {
         edf_slice_sha256: rs.sha256,
         raw_bytes: rs.rawBytes,
         samples_decimated: nSamp,
+        lzc_block_count: lzcBlocks,
+        lzc_covered_sec: roundTo(lzcCoveredSamp / 250.0, 2),
         clean_car_channel_count: cleanCarIndices.length,
         ridge_applied: spdUni.ridgeApplied,
         min_cholesky_diag: roundTo(spdUni.minCholeskyDiag, 6),
@@ -1192,15 +1285,24 @@ async function extractDs004541() {
         var_uv2_car: spdCar.varUv2.map((v) => roundTo(v, 4)),
         corr_ut: packStrictUpperTri(spdUni.corr, 6),
         corr_car_ut: packStrictUpperTri(spdCar.corr, 6),
-        good_tsv_sensitivity: {
+        good_tsv_primary: {
           channel_count: gk,
+          ridge_applied: goodSpd.ridgeApplied,
+          min_cholesky_diag: roundTo(goodSpd.minCholeskyDiag, 6),
           delta_1_4hz_uv2: roundTo(gdMean, 4),
+          theta_4_8hz_uv2: roundTo(gtSum / gk, 4),
           alpha_8_13hz_uv2: roundTo(gaMean, 4),
+          beta_13_30hz_uv2: roundTo(gbSum / gk, 4),
+          gamma_30_45hz_uv2: roundTo(ggSum / gk, 4),
+          broadband_1_45hz_uv2: roundTo(gbrSum / gk, 4),
           log_delta_to_alpha: roundTo(Math.log(gdMean / Math.max(gaMean, 1e-12)), 5),
           h_spec_norm: roundTo(ghSum / gk, 6),
+          h_spec_norm_car: roundTo(ghCarSum / gk, 6),
           lzc_norm: roundTo(glzcSum / gk, 6),
+          lzc_norm_car: roundTo(glzcCarSum / gk, 6),
           d_eff: roundTo(goodSpec.dEff, 6),
           h_eig_norm: roundTo(goodSpec.hEigNorm, 6),
+          corr_ut: packStrictUpperTri(goodSpd.corr, 6),
         },
       }
     }
@@ -1209,7 +1311,7 @@ async function extractDs004541() {
     const l = stateOut['loc']!
     const r = stateOut['roc']!
     console.log(
-      `  [OK] ${sub} (CAR=${cleanCarIndices.length}ch, tsvGood=${goodTsvLabels.length}ch): delta ${b.bandpower_12ch_mean_uv2.delta_1_4hz.toFixed(1)} -> ${l.bandpower_12ch_mean_uv2.delta_1_4hz.toFixed(1)} -> ${r.bandpower_12ch_mean_uv2.delta_1_4hz.toFixed(1)} | H_spec ${b.h_spec_norm_12ch_uni.toFixed(3)} -> ${l.h_spec_norm_12ch_uni.toFixed(3)} -> ${r.h_spec_norm_12ch_uni.toFixed(3)} | LZC ${b.lzc_norm_12ch_uni.toFixed(3)} -> ${l.lzc_norm_12ch_uni.toFixed(3)} -> ${r.lzc_norm_12ch_uni.toFixed(3)}`,
+      `  [OK] ${sub} (tsvGood=${goodTsvLabels.length}ch, common12Bad=${common12BadCount}/12, base=${baselineWindowSource}): goodLZC ${b.good_tsv_primary.lzc_norm.toFixed(3)} -> ${l.good_tsv_primary.lzc_norm.toFixed(3)} -> ${r.good_tsv_primary.lzc_norm.toFixed(3)} | goodHeigNorm ${b.good_tsv_primary.h_eig_norm.toFixed(3)} -> ${l.good_tsv_primary.h_eig_norm.toFixed(3)} -> ${r.good_tsv_primary.h_eig_norm.toFixed(3)}`,
     )
 
     subjects.push({
@@ -1219,6 +1321,7 @@ async function extractDs004541() {
       channels_sha256: chObj.sha256,
       edf_header_sha256: hdrObj.sha256,
       recording_duration_sec: roundTo(totalSec, 2),
+      baseline_window_source: baselineWindowSource,
       event_onsets_sec: {
         baseline_event: tBaseEv !== null ? roundTo(tBaseEv, 3) : null,
         induction_start: roundTo(tStartEv, 3),
@@ -1226,7 +1329,11 @@ async function extractDs004541() {
         roc: roundTo(tRocEv, 3),
       },
       clean_car_channel_count: cleanCarIndices.length,
+      common_12_bad_count: common12BadCount,
       good_tsv_channels: goodTsvLabels,
+      good_tsv_left_indices: goodTsvLeftIndices,
+      good_tsv_midline_indices: goodTsvMidlineIndices,
+      good_tsv_right_indices: goodTsvRightIndices,
       baseline: b,
       loc: l,
       roc: r,
@@ -1234,7 +1341,7 @@ async function extractDs004541() {
   }
 
   return {
-    schema: 'vibe-open-human-clinical-anesthesia-v1',
+    schema: 'vibe-open-human-clinical-anesthesia-v2',
     dataset_id: 'ds004541',
     doi: 'doi:10.18112/openneuro.ds004541.v1.0.0',
     license: 'CC0',
@@ -1246,19 +1353,31 @@ async function extractDs004541() {
     selection_protocol:
       'All surgical patients in OpenNeuro ds004541 participants.tsv (N=8 total) possessing complete 3-state clinical anesthesia trajectories (pre-induction awake baseline, loss of consciousness loc, and recovery of consciousness roc). sub-11 is objectively excluded because neither ses-01 nor ses-02 logs loc or roc events.',
     exclusions,
+    primary_montage: 'good_tsv_primary',
+    common_12_bad_slot_count: common12BadSlotCount,
+    common_12_total_slot_count: common12TotalSlotCount,
+    common_12_bad_slot_fraction: roundTo(common12BadSlotCount / Math.max(1, common12TotalSlotCount), 6),
+    explicit_baseline_event_subjects: explicitBaselineEventSubjects,
+    pre_induction_fallback_subjects: preInductionFallbackSubjects,
     preprocessing: {
       raw_sr_hz: 1000,
       decimation: 'exact_4_sample_boxcar_1000hz_to_250hz',
       window_duration_sec: 60,
       window_rule:
-        'baseline=[baseline+20,baseline+80]s when explicit baseline event ends >=30s before start else [start-180,start-120]s, loc=[loc+5,loc+65]s, roc=[roc+10,roc+70]s',
+        'baseline=[baseline+20,baseline+80]s when explicit baseline event ends >=30s before start (sub-02, sub-03, sub-10) else pre-induction fallback [start-180,start-120]s (sub-04, sub-07, sub-08, sub-09), loc=[loc+5,loc+65]s, roc=[roc+10,roc+70]s',
       filter: 'symmetric_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
-      psd_method: 'welch_hann_512_samples_50pct_overlap',
-      lzc_method: 'exact_lz76_binary_median_threshold_2000_samples_normalized_by_L_over_log2_L',
+      psd_method: 'welch_hann_512_samples_50pct_overlap_half_open_adjacent_bands',
+      lzc_method:
+        'exact_lz76_binary_median_threshold_full_epoch_nonoverlapping_block_average_7x2000_samples_56s_of_60s',
+      lzc_block_samples: 2000,
+      lzc_block_sec: 8.0,
+      lzc_block_count: 7,
+      lzc_covered_sec: 56.0,
+      lzc_epoch_sec: 60.0,
       car_reference:
         'condition_blind_clean_scalp_car_using_all_1_45hz_non_railed_scalp_channels_across_all_3_states',
       channel_qc_note:
-        'Because simultaneous fNIRS optodes displace or degrade variable subsets of EEG sensors, both the fixed 12-channel common clean scalp montage and each patient strict channels.tsv status=good subset are extracted and verified.',
+        'Because simultaneous fNIRS optodes displace or degrade variable EEG sensors (marking 51/84 = 60.7% of common_12 patient-channel slots status=bad in BIDS channels.tsv), each patient strict BIDS status=good subset (good_tsv_primary) is promoted to the clean primary montage, with scale-invariant h_eig_norm = H_eig / ln(K) alongside the full common_12 secondary sensitivity.',
     },
     channels_12: [...DS004541_COMMON_12],
     hemisphere_left: [0, 1, 2, 3, 4],
@@ -1314,12 +1433,31 @@ async function extractDs003751() {
     readonly intact_trials: number
     readonly reason: string
   }[] = []
+  const rejectedTrialsLog: {
+    readonly subject_id: string
+    readonly trial_idx: number
+    readonly scalp_artifact_rejected: boolean
+    readonly emg1_artifact_rejected: boolean
+    readonly emg2_artifact_rejected: boolean
+    readonly max_scalp_broadband_uv2: number
+    readonly min_scalp_broadband_uv2: number
+    readonly emg1_broadband_uv2: number
+    readonly emg2_broadband_uv2: number
+    readonly rejection_reason: string
+  }[] = []
   const subjects: unknown[] = []
   let totalTrials = 0
+  let totalCleanScalpTrials = 0
+  let totalCleanEmg1Trials = 0
+  let totalCleanEmg2Trials = 0
   let totalStemMatches = 0
   let totalStemPairs = 0
   let completeFdtCount = 0
   let ge6TrialCount = 0
+
+  // Objective condition-blind trial-level engineering rail & flat-line gate matching ds005620 500 uV RMS rail
+  const RAIL_POWER_MAX_UV2 = 250000.0
+  const FLATLINE_POWER_MIN_UV2 = 1e-6
 
   // Pre-specified 20 s mid-clip window ([10, 30] s = 5,000 samples at 250 Hz) inside each 60.5 s film
   const TRIAL_OFFSET_SAMP = 10 * DS003751_SR
@@ -1498,13 +1636,29 @@ async function extractDs003751() {
     let baseLzc = 0
     for (let c = 0; c < 12; c++) {
       baseHSpec += welchPsdAndEntropy(baseBp[c]!, DS003751_SR, 512).hSpecNorm
-      baseLzc += lempelZiv76Normalized(baseBp[c]!, 2000)
+      baseLzc += lempelZiv76BlockAveraged(baseBp[c]!, 2000).meanLzc
     }
 
     // Stream each intact stimulus trial [10, 30] s via HTTP Range
     const trialRows: (readonly number[])[] = []
+    const trialQcRows: {
+      readonly trial_idx: number
+      readonly max_scalp_broadband_uv2: number
+      readonly min_scalp_broadband_uv2: number
+      readonly emg1_broadband_uv2: number
+      readonly emg2_broadband_uv2: number
+      readonly scalp_artifact_rejected: boolean
+      readonly emg1_artifact_rejected: boolean
+      readonly emg2_artifact_rejected: boolean
+      readonly rejection_reason: string
+    }[] = []
     let stemMatchSub = 0
     const sliceHashes: string[] = []
+    let cleanScalpCount = 0
+    let cleanEmg1Count = 0
+    let cleanEmg2Count = 0
+    const cleanScalpMatched: (typeof matchedTrials)[number][] = []
+
     for (const tr of matchedTrials) {
       if (tr.stemMatched) stemMatchSub++
       const tByteStart = (tr.onsetSamp + TRIAL_OFFSET_SAMP) * FRAME_BYTES
@@ -1530,6 +1684,73 @@ async function extractDs003751() {
       const wT8 = welchPsdAndEntropy(bp[9]!, DS003751_SR, 512)
       const wEmg1 = welchPsdAndEntropy(emg1Bp, DS003751_SR, 512)
       const wEmg2 = welchPsdAndEntropy(emg2Bp, DS003751_SR, 512)
+
+      // Objective condition-blind trial-level engineering rail (> 2.5e5 uV^2 = 500 uV RMS) &
+      // flat-line (< 1e-6 uV^2) gate applied independently to scalp channels and EMG channels.
+      const scalpBroadbands = [
+        wF3.broadband,
+        wF4.broadband,
+        wF7.broadband,
+        wF8.broadband,
+        wT7.broadband,
+        wT8.broadband,
+      ]
+      const maxScalpBroadband = Math.max(...scalpBroadbands)
+      const minScalpBroadband = Math.min(...scalpBroadbands)
+      const scalpRail = maxScalpBroadband > RAIL_POWER_MAX_UV2
+      const scalpFlat = minScalpBroadband < FLATLINE_POWER_MIN_UV2
+      const scalpRejected = scalpRail || scalpFlat
+
+      const emg1Rail = wEmg1.broadband > RAIL_POWER_MAX_UV2 || wEmg1.gamma > RAIL_POWER_MAX_UV2
+      const emg1Flat = wEmg1.broadband < FLATLINE_POWER_MIN_UV2 || wEmg1.gamma < FLATLINE_POWER_MIN_UV2
+      const emg1Rejected = emg1Rail || emg1Flat
+
+      const emg2Rail = wEmg2.broadband > RAIL_POWER_MAX_UV2 || wEmg2.gamma > RAIL_POWER_MAX_UV2
+      const emg2Flat = wEmg2.broadband < FLATLINE_POWER_MIN_UV2 || wEmg2.gamma < FLATLINE_POWER_MIN_UV2
+      const emg2Rejected = emg2Rail || emg2Flat
+
+      const reasons: string[] = []
+      if (scalpRail) reasons.push(`scalp_rail_gt_2.5e5_uv2(${roundTo(maxScalpBroadband, 1)})`)
+      if (scalpFlat) reasons.push(`scalp_flatline_lt_1e-6_uv2(${minScalpBroadband.toExponential(2)})`)
+      if (emg1Rail) reasons.push(`emg1_rail_gt_2.5e5_uv2(${roundTo(wEmg1.broadband, 1)})`)
+      if (emg1Flat) reasons.push(`emg1_flatline_lt_1e-6_uv2(${wEmg1.broadband.toExponential(2)})`)
+      if (emg2Rail) reasons.push(`emg2_rail_gt_2.5e5_uv2(${roundTo(wEmg2.broadband, 1)})`)
+      if (emg2Flat) reasons.push(`emg2_flatline_lt_1e-6_uv2(${wEmg2.broadband.toExponential(2)})`)
+      const rejectionReason = reasons.length > 0 ? reasons.join(', ') : 'none'
+
+      if (!scalpRejected) {
+        cleanScalpCount++
+        cleanScalpMatched.push(tr)
+      }
+      if (!emg1Rejected) cleanEmg1Count++
+      if (!emg2Rejected) cleanEmg2Count++
+
+      if (scalpRejected || emg1Rejected || emg2Rejected) {
+        rejectedTrialsLog.push({
+          subject_id: sub,
+          trial_idx: tr.trialIdx,
+          scalp_artifact_rejected: scalpRejected,
+          emg1_artifact_rejected: emg1Rejected,
+          emg2_artifact_rejected: emg2Rejected,
+          max_scalp_broadband_uv2: roundTo(maxScalpBroadband, 4),
+          min_scalp_broadband_uv2: roundTo(minScalpBroadband, 6),
+          emg1_broadband_uv2: roundTo(wEmg1.broadband, 4),
+          emg2_broadband_uv2: roundTo(wEmg2.broadband, 4),
+          rejection_reason: rejectionReason,
+        })
+      }
+
+      trialQcRows.push({
+        trial_idx: tr.trialIdx,
+        max_scalp_broadband_uv2: roundTo(maxScalpBroadband, 4),
+        min_scalp_broadband_uv2: roundTo(minScalpBroadband, 6),
+        emg1_broadband_uv2: roundTo(wEmg1.broadband, 4),
+        emg2_broadband_uv2: roundTo(wEmg2.broadband, 4),
+        scalp_artifact_rejected: scalpRejected,
+        emg1_artifact_rejected: emg1Rejected,
+        emg2_artifact_rejected: emg2Rejected,
+        rejection_reason: rejectionReason,
+      })
 
       const lnAlphaF3 = Math.log(Math.max(wF3.alpha, 1e-12))
       const lnAlphaF4 = Math.log(Math.max(wF4.alpha, 1e-12))
@@ -1562,33 +1783,41 @@ async function extractDs003751() {
       ])
     }
 
-    // Check 2x2 cell occupancy around within-subject medians
-    const vals = matchedTrials.map((t) => t.valence).sort((a, b) => a - b)
-    const arss = matchedTrials.map((t) => t.arousal).sort((a, b) => a - b)
-    const medV = vals[vals.length >> 1]!
-    const medA = arss[arss.length >> 1]!
-    let pH = 0
-    let pL = 0
-    let nH = 0
-    let nL = 0
-    for (const t of matchedTrials) {
-      const hiV = t.valence >= medV
-      const hiA = t.arousal >= medA
-      if (hiV && hiA) pH++
-      else if (hiV && !hiA) pL++
-      else if (!hiV && hiA) nH++
-      else nL++
+    const compute2x2 = (arr: readonly (typeof matchedTrials)[number][]) => {
+      if (arr.length < 4) return { valid: false, pH: 0, pL: 0, nH: 0, nL: 0 }
+      const vals = arr.map((t) => t.valence).sort((a, b) => a - b)
+      const arss = arr.map((t) => t.arousal).sort((a, b) => a - b)
+      const medV = vals[vals.length >> 1]!
+      const medA = arss[arss.length >> 1]!
+      let pH = 0
+      let pL = 0
+      let nH = 0
+      let nL = 0
+      for (const t of arr) {
+        const hiV = t.valence >= medV
+        const hiA = t.arousal >= medA
+        if (hiV && hiA) pH++
+        else if (hiV && !hiA) pL++
+        else if (!hiV && hiA) nH++
+        else nL++
+      }
+      return { valid: pH > 0 && pL > 0 && nH > 0 && nL > 0, pH, pL, nH, nL }
     }
-    const valid2x2 = pH > 0 && pL > 0 && nH > 0 && nL > 0
+
+    const gridRaw = compute2x2(matchedTrials)
+    const gridClean = compute2x2(cleanScalpMatched)
 
     totalTrials += trialRows.length
+    totalCleanScalpTrials += cleanScalpCount
+    totalCleanEmg1Trials += cleanEmg1Count
+    totalCleanEmg2Trials += cleanEmg2Count
     totalStemMatches += stemMatchSub
     totalStemPairs += matchedTrials.length
     if (fdtComplete) completeFdtCount++
-    if (trialRows.length >= 6) ge6TrialCount++
+    if (cleanScalpCount >= 6) ge6TrialCount++
 
     console.log(
-      `  [OK] ${sub}: complete=${fdtComplete} trials=${trialRows.length}/${stmRows.length} stemMatch=${stemMatchSub}/${matchedTrials.length} Cz_rms=${baseRaw.czRms.toFixed(4)}uV 2x2=(${pH},${pL},${nH},${nL})`,
+      `  [OK] ${sub}: complete=${fdtComplete} raw=${trialRows.length} cleanScalp=${cleanScalpCount} cleanEMG=(${cleanEmg1Count},${cleanEmg2Count}) stemMatch=${stemMatchSub}/${matchedTrials.length} Cz_rms=${baseRaw.czRms.toFixed(4)}uV`,
     )
 
     subjects.push({
@@ -1602,9 +1831,18 @@ async function extractDs003751() {
       trial_slices_merkle_sha256: sha256Hex(sliceHashes.join(',')),
       stem_match_count: stemMatchSub,
       trial_count: trialRows.length,
+      raw_trial_count: trialRows.length,
+      clean_scalp_trial_count: cleanScalpCount,
+      clean_emg1_trial_count: cleanEmg1Count,
+      clean_emg2_trial_count: cleanEmg2Count,
+      residual_ols_df_raw: trialRows.length - 3,
+      residual_ols_df_clean_scalp: cleanScalpCount - 3,
       total_logged_stimuli: stmRows.length,
-      valid_2x2: valid2x2,
-      cell_counts: { pH, pL, nH, nL },
+      valid_2x2: gridClean.valid,
+      valid_2x2_raw: gridRaw.valid,
+      valid_2x2_clean_scalp: gridClean.valid,
+      cell_counts: { pH: gridClean.pH, pL: gridClean.pL, nH: gridClean.nH, nL: gridClean.nL },
+      cell_counts_raw: { pH: gridRaw.pH, pL: gridRaw.pL, nH: gridRaw.nH, nL: gridRaw.nL },
       baseline: {
         byte_range: `bytes=${bStart}-${bEnd}`,
         fdt_slice_sha256: baseSlice.sha256,
@@ -1621,11 +1859,12 @@ async function extractDs003751() {
         corr_12x12_car_ut: packStrictUpperTri(baseSpdCar.corr, 6),
       },
       trials: trialRows,
+      trial_qc: trialQcRows,
     })
   }
 
   return {
-    schema: 'vibe-open-human-eeg-dens-affective-v1',
+    schema: 'vibe-open-human-eeg-dens-affective-v2',
     dataset_id: 'ds003751',
     doi: 'doi:10.18112/openneuro.ds003751.v1.0.2',
     license:
@@ -1639,12 +1878,27 @@ async function extractDs003751() {
     total_s3_subjects_audited: DS003751_ALL_SUBJECTS.length,
     subject_count: subjects.length,
     complete_fdt_subject_count: completeFdtCount,
+    truncated_fdt_subject_count: subjects.length - completeFdtCount,
     ge6_trial_subject_count: ge6TrialCount,
     total_trials: totalTrials,
+    raw_total_trials: totalTrials,
+    clean_scalp_total_trials: totalCleanScalpTrials,
+    clean_emg1_total_trials: totalCleanEmg1Trials,
+    clean_emg2_total_trials: totalCleanEmg2Trials,
     stem_match_total: totalStemMatches,
     stem_pairs_total: totalStemPairs,
+    artifact_gate: {
+      condition_blind: true,
+      scalp_channels_checked: ['F3', 'F4', 'F7', 'F8', 'T7', 'T8'],
+      rail_power_max_uv2: RAIL_POWER_MAX_UV2,
+      rail_rms_equiv_uv: 500.0,
+      flatline_power_min_uv2: FLATLINE_POWER_MIN_UV2,
+      emg_gated_independently: true,
+      note: 'Condition-blind trial-level engineering rail (> 2.5e5 uV^2 = 500 uV RMS, matching ds005620) and flat-line (< 1e-6 uV^2) gate applied independently to scalp channels and EMG_1/EMG_2. All raw trials are retained with explicit boolean QC flags so primary artifact-cleaned and raw uncleaned sensitivities run side by side.',
+    },
+    rejected_trials_log: rejectedTrialsLog,
     selection_protocol:
-      'All 40 subject directories on OpenNeuro ds003751 v1.0.2 S3 were audited. Subjects lacking beh.tsv (6) or having upstream truncated .fdt binaries leaving < 4 complete [10,30] s stimulus epochs (16) are excluded and logged with exact byte counts. All remaining OLS-valid subjects (>= 4 intact epochs, non-degenerate valence and arousal variance) are retained and explicitly tagged for complete-file (fdt_complete=true), >= 6-trial, and all-OLS-valid sensitivity tiers.',
+      'All 40 subject directories on OpenNeuro ds003751 v1.0.2 S3 were audited. Subjects lacking beh.tsv (6) or having upstream truncated .fdt binaries leaving < 4 complete [10,30] s stimulus epochs (16) are excluded and logged with exact byte counts. All remaining OLS-valid subjects (>= 4 intact epochs, non-degenerate valence and arousal variance) are retained and explicitly tagged for complete-file (fdt_complete=true, N=9), truncated-file (fdt_complete=false, N=9, including 4 subjects with n=4 trials / df=1 residual DOF), >= 6-trial, and all-OLS-valid sensitivity tiers.',
     exclusions,
     preprocessing: {
       sr_hz: DS003751_SR,
@@ -1654,7 +1908,7 @@ async function extractDs003751() {
       trial_epoch_window_sec: [10, 30],
       baseline_window_sec: [2, 22],
       filter: 'symmetric_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
-      psd_method: 'welch_hann_512_samples_50pct_overlap_on_bandpassed_1_45hz_epochs',
+      psd_method: 'welch_hann_512_samples_50pct_overlap_half_open_adjacent_bands_on_1_45hz_epochs',
       delta_band_hz: [1, 4],
       theta_band_hz: [4, 8],
       alpha_band_hz: [8, 13],

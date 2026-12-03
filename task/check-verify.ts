@@ -161,6 +161,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/all-loop-lorentz-hierarchy.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/dynamical-horizon-entropy-sink.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/multicohort-human-eeg-pci.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/spin-entangled-open2d-plaq-qca.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/full-twoloop-qed-lorentzian.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/bulk3434-qec-thermal-horizon.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/crosslab-human-eeg-replication.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/discrete-flavor-couplings-strongcp.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/nonpert-4d-gravity-ym-chiral.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/cosmology-realdata-baryogenesis.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
