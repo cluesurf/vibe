@@ -168,6 +168,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/discrete-flavor-couplings-strongcp.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/nonpert-4d-gravity-ym-chiral.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/cosmology-realdata-baryogenesis.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/reversible-fluidic-pulse.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/open3d-gauge-bell-qca.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/coupled-3d-chiral-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/continuum-d4-ym-regge.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

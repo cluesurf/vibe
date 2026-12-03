@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1215
+const MIN_HEADLINE_THEOREM_COUNT = 1239
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1402,6 +1402,34 @@ const REQUIRED_THEOREMS = [
   'thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff',
   'thm_crb_sakharov_necessity_and_sphaleron_conversion',
   'thm_crb_cosmology_empirical_scope_boundary',
+  // Vibe.ReversibleFluidicAndHoneycombPulseComputer (6 headline: Fredkin fluidic bijection & conservation, 3-water carry junction & 5-port full adder, 24-port D_4 pulse router involution & charge, Gray-code Hamiltonian reversibility, Landauer zero dissipation vs erasure bound, exact time reversal & coarse entropy return)
+  'thm_rfp_fredkin_fluidic_bijection_and_conservation',
+  'thm_rfp_three_water_carry_junction_conservation',
+  'thm_rfp_d4_24port_pulse_router_involution_and_charge',
+  'thm_rfp_gray_code_hamiltonian_reversibility',
+  'thm_rfp_landauer_zero_dissipation_vs_erasure_bound',
+  'thm_rfp_exact_time_reversal_and_coarse_entropy_return',
+  // Vibe.Open3DGaugeQCAAndCollimatedBell (6 headline: 3D cube 6-face Bianchi & plaquette commutation, local Gauss & spatial light cone witness, 7-state 3D meson dispersion & binding, 3D Fresnel transverse spread & aperture bound, spin-entangled CHSH & Eberhard threshold, Z[zeta_9] 3D brickwork reversibility & isotropic dilution)
+  'thm_g3d_cube_six_face_bianchi_and_plaquette_commutation',
+  'thm_g3d_local_gauss_and_spatial_lightcone_witness',
+  'thm_g3d_seven_state_meson_3d_dispersion_and_binding',
+  'thm_g3d_fresnel_transverse_spread_and_aperture_bound',
+  'thm_g3d_spin_entangled_chsh_and_eberhard_threshold',
+  'thm_g3d_zeta9_3d_brickwork_reversibility_and_isotropic_dilution',
+  // Vibe.Coupled3DChiralSMGAndGaugeBackreaction (6 headline: cube Q_3 gauge invariance & plaquette flux, Spin(7) 8-Majorana gap & zero bilinear condensate, domain-wall exponential chiral localization, Ginsparg-Wilson chiral projector & zero mode, Luttinger pole-minus-zero anomaly matching, dynamical Z_2 gauge Gauss commutation)
+  'thm_csm_cube_q3_gauge_invariance_and_plaquette_flux',
+  'thm_csm_spin7_eight_majorana_gap_and_no_bilinear_condensate',
+  'thm_csm_domain_wall_exponential_chiral_localization',
+  'thm_csm_ginsparg_wilson_chiral_projector_and_zero_mode',
+  'thm_csm_luttinger_pole_minus_zero_anomaly_matching',
+  'thm_csm_dynamical_z2_gauge_gauss_commutation',
+  // Vibe.ContinuumD4YangMillsScalingAndReggeRG (6 headline: SU(2) 2-loop asymptotic scaling positivity, D_4 triangular plaquette counts & O(a^4) isotropy, glueball over sqrt(sigma) dimensionless invariance, Regge Schur semigroup associativity, Bahr-Dittrich diffeomorphism restoration scaling, SU(2) Racah 6j triangle & orthogonality identity)
+  'thm_ymr_su2_two_loop_asymptotic_scaling_positivity',
+  'thm_ymr_d4_triangular_plaquette_counts_and_o_a4_isotropy',
+  'thm_ymr_glueball_over_sqrt_sigma_dimensionless_invariance',
+  'thm_ymr_regge_schur_semigroup_associativity',
+  'thm_ymr_bahr_dittrich_diffeomorphism_restoration_scaling',
+  'thm_ymr_su2_racah_6j_triangle_and_orthogonality_identity',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

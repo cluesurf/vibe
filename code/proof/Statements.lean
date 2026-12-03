@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,215` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `175` library modules
-(`177` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,239` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `179` library modules
+(`181` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1816,7 +1816,47 @@ private def manifest_CosmologyRealDataAndBaryogenesis : List Unit := [
   checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_cosmology_empirical_scope_boundary)
 ]
 
-/-- Complete `1,215`-theorem manifest aggregator summing ALL `146` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ReversibleFluidicAndHoneycombPulseComputer` (6 headline theorems). -/
+private def manifest_ReversibleFluidicAndHoneycombPulseComputer : List Unit := [
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_fredkin_fluidic_bijection_and_conservation),
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_three_water_carry_junction_conservation),
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_d4_24port_pulse_router_involution_and_charge),
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_gray_code_hamiltonian_reversibility),
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_landauer_zero_dissipation_vs_erasure_bound),
+  checkHeadline (@Vibe.ReversibleFluidicAndHoneycombPulseComputer.thm_rfp_exact_time_reversal_and_coarse_entropy_return.{0, 0})
+]
+
+/-- `Vibe.Open3DGaugeQCAAndCollimatedBell` (6 headline theorems). -/
+private def manifest_Open3DGaugeQCAAndCollimatedBell : List Unit := [
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_cube_six_face_bianchi_and_plaquette_commutation),
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_local_gauss_and_spatial_lightcone_witness),
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_seven_state_meson_3d_dispersion_and_binding),
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_fresnel_transverse_spread_and_aperture_bound.{0}),
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_spin_entangled_chsh_and_eberhard_threshold),
+  checkHeadline (@Vibe.Open3DGaugeQCAAndCollimatedBell.thm_g3d_zeta9_3d_brickwork_reversibility_and_isotropic_dilution)
+]
+
+/-- `Vibe.Coupled3DChiralSMGAndGaugeBackreaction` (6 headline theorems). -/
+private def manifest_Coupled3DChiralSMGAndGaugeBackreaction : List Unit := [
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_cube_q3_gauge_invariance_and_plaquette_flux),
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_spin7_eight_majorana_gap_and_no_bilinear_condensate),
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_domain_wall_exponential_chiral_localization),
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_ginsparg_wilson_chiral_projector_and_zero_mode),
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_luttinger_pole_minus_zero_anomaly_matching),
+  checkHeadline (@Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_dynamical_z2_gauge_gauss_commutation)
+]
+
+/-- `Vibe.ContinuumD4YangMillsScalingAndReggeRG` (6 headline theorems). -/
+private def manifest_ContinuumD4YangMillsScalingAndReggeRG : List Unit := [
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_su2_two_loop_asymptotic_scaling_positivity),
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_d4_triangular_plaquette_counts_and_o_a4_isotropy),
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_glueball_over_sqrt_sigma_dimensionless_invariance),
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_regge_schur_semigroup_associativity),
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_bahr_dittrich_diffeomorphism_restoration_scaling),
+  checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_su2_racah_6j_triangle_and_orthogonality_identity)
+]
+
+/-- Complete `1,239`-theorem manifest aggregator summing ALL `150` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1963,4 +2003,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CrossLabHumanEEGAndAnesthesiaReplication.length +
   manifest_DiscreteFlavorCouplingsAndStrongCP.length +
   manifest_NonPerturbative4DGravityYangMillsAndChiralSMG.length +
-  manifest_CosmologyRealDataAndBaryogenesis.length
+  manifest_CosmologyRealDataAndBaryogenesis.length +
+  manifest_ReversibleFluidicAndHoneycombPulseComputer.length +
+  manifest_Open3DGaugeQCAAndCollimatedBell.length +
+  manifest_Coupled3DChiralSMGAndGaugeBackreaction.length +
+  manifest_ContinuumD4YangMillsScalingAndReggeRG.length
