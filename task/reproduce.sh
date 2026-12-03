@@ -64,6 +64,10 @@ DEFAULT_RUST_CRATES=(
   "discrete-flavor-couplings-strongcp-rust"
   "nonpert-4d-gravity-ym-chiral-rust"
   "cosmology-realdata-baryogenesis-rust"
+  "reversible-fluidic-pulse-rust"
+  "open3d-gauge-bell-qca-rust"
+  "coupled-3d-chiral-smg-rust"
+  "continuum-d4-ym-regge-rust"
 )
 
 MODE=""

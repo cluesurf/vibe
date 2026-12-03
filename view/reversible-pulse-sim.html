@@ -1,0 +1,2034 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reversible Fluidic &amp; 24-Port D4 Honeycomb Pulse Computer</title>
+  <style>
+    :root {
+      --bg: #090c12;
+      --panel: #101521;
+      --panel-alt: #151c2c;
+      --border: #232d42;
+      --text: #e6ecf8;
+      --muted: #93a1be;
+      --violet: #8b5cf6;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 376px;
+      grid-template-rows: 54px 1fr 72px;
+      width: 100vw;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      font-size: 14px;
+      letter-spacing: 0.01em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .badge-violet { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.40); }
+    .badge-rose { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stage-wrap {
+      position: relative;
+      grid-column: 1;
+      grid-row: 2;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #111827 0%, #090c12 74%);
+      cursor: crosshair;
+    }
+    canvas#simCanvas, canvas#schematicCanvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud-top-left {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 500px;
+    }
+    .preset-title {
+      font-size: 17px;
+      font-weight: 650;
+      color: #f8fafc;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+    }
+    .preset-sub {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #c7d2e8;
+      background: rgba(9, 12, 18, 0.78);
+      border: 1px solid rgba(51, 65, 92, 0.65);
+      border-radius: 4px;
+      padding: 7px 10px;
+      backdrop-filter: blur(6px);
+    }
+    .return-banner {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      pointer-events: none;
+      padding: 6px 11px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      opacity: 0;
+      transition: opacity 0.18s;
+    }
+    .return-banner.show { opacity: 1; }
+    .return-banner.ok {
+      background: rgba(16, 185, 129, 0.20);
+      border: 1px solid rgba(16, 185, 129, 0.70);
+      color: #6ee7b7;
+    }
+    .return-banner.fail {
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(244, 63, 94, 0.75);
+      color: #fda4af;
+    }
+    .hud-bottom-left {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 32px);
+    }
+    .preset-btn {
+      background: rgba(16, 21, 33, 0.90);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .preset-btn:hover { border-color: #475569; color: var(--text); }
+    .preset-btn.selected {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(139, 92, 246, 0.75);
+      color: #f5f3ff;
+    }
+    .preset-btn.leaky.selected {
+      background: rgba(244, 63, 94, 0.20);
+      border-color: rgba(244, 63, 94, 0.75);
+      color: #ffe4e6;
+    }
+    aside {
+      grid-column: 2;
+      grid-row: 2 / 4;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 11px 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 10px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .kv-k { color: var(--muted); }
+    .kv-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #f1f5f9;
+      text-align: right;
+    }
+    .kv-v.good { color: #34d399; }
+    .kv-v.rose { color: #fb7185; }
+    .kv-v.violet { color: #c4b5fd; }
+    .spark-wrap {
+      margin-top: 6px;
+    }
+    .spark-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    canvas.spark {
+      display: block;
+      width: 100%;
+      height: 82px;
+      border-radius: 4px;
+      background: #0b0f18;
+      border: 1px solid #1d2638;
+    }
+    .gray-bar {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+      margin-top: 6px;
+    }
+    .gray-bit {
+      height: 16px;
+      border-radius: 2px;
+      background: #182235;
+      border: 1px solid #26344d;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+    }
+    .gray-bit.on {
+      background: rgba(139, 92, 246, 0.35);
+      border-color: rgba(139, 92, 246, 0.85);
+      color: #f5f3ff;
+    }
+    .gray-bit.flipped {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: rgba(16, 185, 129, 0.90);
+      color: #ecfdf5;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    footer {
+      grid-column: 1;
+      grid-row: 3;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #131a29;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { border-color: #475569; background: #192338; }
+    .ctrl-btn.primary {
+      border-color: rgba(139, 92, 246, 0.65);
+      background: rgba(139, 92, 246, 0.22);
+      color: #f5f3ff;
+    }
+    .ctrl-btn.rev-on {
+      border-color: rgba(16, 185, 129, 0.75);
+      background: rgba(16, 185, 129, 0.22);
+      color: #d1fae5;
+    }
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      min-width: 170px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 110px;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .note-text {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span>Reversible Fluidic &amp; 24-Port D4 Honeycomb Pulse Computer</span>
+        <span id="backendBadge" class="badge badge-violet">Initializing...</span>
+        <span id="dirBadge" class="badge badge-emerald">Forward</span>
+      </div>
+      <div class="header-meta">
+        <span>Click canvas: inject +1 violet (Shift-click: -1 rose) or flip Fredkin valve</span>
+        <span id="beatHeader" class="mono">t = 0</span>
+      </div>
+    </header>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="simCanvas"></canvas>
+      <canvas id="schematicCanvas"></canvas>
+      <div class="hud-top-left">
+        <div class="preset-title" id="presetTitle">24-Port D4 Honeycomb Pulse Computer</div>
+        <div class="preset-sub" id="presetSub">
+          64 x 64 docks with 24 antipodal D4 root ports executing the involutive ternary Fredkin dock router and exact streaming. Toggle Reverse to watch coarse entropy unmix back to zero mismatch.
+        </div>
+      </div>
+      <div class="return-banner" id="returnBanner">RETURNED TO BEAT 0: 0 MISMATCH</div>
+      <div class="hud-bottom-left" id="presetBar">
+        <button class="preset-btn" data-preset="0">1. Fredkin Fluidic Full Adder</button>
+        <button class="preset-btn selected" data-preset="1">2. 24-Port D4 Honeycomb</button>
+        <button class="preset-btn" data-preset="2">3. Aquarius Swirl + Gray Ring</button>
+        <button class="preset-btn" data-preset="3">4. Margolus Billiard Logic</button>
+        <button class="preset-btn leaky" data-preset="4">5. Irreversible Leaky Gate</button>
+      </div>
+    </div>
+
+    <aside>
+      <div class="card">
+        <div class="card-head">
+          <span>Conservation &amp; Reversal Telemetry</span>
+          <span id="revStatusBadge" class="badge badge-emerald">Exact Bijection</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-k">Beat t (direction)</div>
+          <div class="kv-v" id="mBeat">0 (Forward)</div>
+          <div class="kv-k">Countdown to Beat 0</div>
+          <div class="kv-v violet" id="mCountdown">at origin</div>
+          <div class="kv-k">Conserved Charge Q</div>
+          <div class="kv-v violet" id="mCharge">0</div>
+          <div class="kv-k">Pulse Activity A</div>
+          <div class="kv-v" id="mActivity">0</div>
+          <div class="kv-k">L2 Norm</div>
+          <div class="kv-v" id="mL2">0</div>
+          <div class="kv-k">Reversal Mismatch vs Beat 0</div>
+          <div class="kv-v good" id="mMismatch">0</div>
+          <div class="kv-k">Fine Entropy Delta H_micro</div>
+          <div class="kv-v good" id="mHMicro">0.0000 nats</div>
+          <div class="kv-k">Landauer Heat Export</div>
+          <div class="kv-v good" id="mLandauer">0.000 kT ln 2</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Coarse Spatial Entropy H_coarse(t)</span>
+          <span id="mHCoarse" class="mono" style="color:#c4b5fd">0.0000 nats</span>
+        </div>
+        <div class="spark-wrap">
+          <div class="spark-label">
+            <span>Forward mix (violet) vs Reverse unmix (emerald)</span>
+            <span id="mHCoarseDelta" class="mono">H0 = 0.000</span>
+          </div>
+          <canvas class="spark" id="sparkEntropy"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>16-Bit Gray-Code Hamiltonian Ring</span>
+          <span id="grayWordLabel" class="mono" style="color:#34d399">0x0000 (dH=1)</span>
+        </div>
+        <div class="gray-bar" id="grayBar"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Valence &amp; Channel Key</span>
+          <span class="mono" style="color:#93a1be">{-1, 0, +1}</span>
+        </div>
+        <div class="legend-row">
+          <span class="swatch"><span class="dot" style="background:#8b5cf6"></span>+1 Pleasure / High</span>
+          <span class="swatch"><span class="dot" style="background:#f43f5e"></span>-1 Pain / Heat</span>
+          <span class="swatch"><span class="dot" style="background:#10b981"></span>0 Guide / Valve</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Physics Note</span>
+          <span id="circuitScope" class="badge badge-emerald">Zero Erasure</span>
+        </div>
+        <div class="note-text" id="physicsNote">
+          Every local collision is a strict involution on 24 D4 root ports and streaming is a pure antipodal shift. Coarse spatial entropy rises during mixing and retraces back to H_coarse(0) on reversal with zero Landauer dissipation.
+        </div>
+      </div>
+    </aside>
+
+    <footer>
+      <button class="ctrl-btn primary" id="btnPlay">Pause</button>
+      <button class="ctrl-btn" id="btnStepBack">Step -1</button>
+      <button class="ctrl-btn" id="btnStepFwd">Step +1</button>
+      <button class="ctrl-btn" id="btnReverse">Reverse: Off</button>
+      <button class="ctrl-btn" id="btnReset">Reset</button>
+      <div class="slider-group">
+        <span>Speed <span id="speedLabel" class="mono">2</span>x</span>
+        <input id="speedSlider" type="range" min="1" max="12" step="1" value="2" />
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DETERMINISTIC WGSL COMPUTE + FRAGMENT SHADERS (COMPOUND IDENTIFIERS ONLY)
+    // =========================================================================
+
+    const D4_COMPUTE_WGSL = `
+struct SimParams {
+  gridDim : u32,
+  stepDir : u32,
+  beatNum : u32,
+  padWord : u32,
+};
+
+@group(0) @binding(0) var<uniform> simParams : SimParams;
+@group(0) @binding(1) var<storage, read> stateBufIn : array<i32>;
+@group(0) @binding(2) var<storage, read_write> stateBufOut : array<i32>;
+
+fn d4ShiftX(portIdx : u32) -> i32 {
+  let rootPair = portIdx / 2u;
+  let pairSign = select(-1, 1, (portIdx & 1u) == 0u);
+  var rawDx : i32 = 0;
+  switch (rootPair) {
+    case 0u: { rawDx = 1; }
+    case 1u: { rawDx = 1; }
+    case 2u: { rawDx = 3; }
+    case 3u: { rawDx = -1; }
+    case 4u: { rawDx = 1; }
+    case 5u: { rawDx = 1; }
+    case 6u: { rawDx = 2; }
+    case 7u: { rawDx = -2; }
+    case 8u: { rawDx = 0; }
+    case 9u: { rawDx = 0; }
+    case 10u: { rawDx = 2; }
+    default: { rawDx = 2; }
+  }
+  return pairSign * rawDx;
+}
+
+fn d4ShiftY(portIdx : u32) -> i32 {
+  let rootPair = portIdx / 2u;
+  let pairSign = select(-1, 1, (portIdx & 1u) == 0u);
+  var rawDy : i32 = 0;
+  switch (rootPair) {
+    case 0u: { rawDy = 1; }
+    case 1u: { rawDy = -1; }
+    case 2u: { rawDy = 0; }
+    case 3u: { rawDy = 0; }
+    case 4u: { rawDy = 2; }
+    case 5u: { rawDy = -2; }
+    case 6u: { rawDy = 1; }
+    case 7u: { rawDy = 1; }
+    case 8u: { rawDy = 3; }
+    case 9u: { rawDy = -1; }
+    case 10u: { rawDy = 2; }
+    default: { rawDy = -2; }
+  }
+  return pairSign * rawDy;
+}
+
+fn wrapCoord(rawVal : i32, dimVal : i32) -> u32 {
+  var remVal = rawVal % dimVal;
+  if (remVal < 0) {
+    remVal = remVal + dimVal;
+  }
+  return u32(remVal);
+}
+
+fn routeDockSlot(dockBase : u32, portIdx : u32) -> i32 {
+  let blockIdx = portIdx / 6u;
+  let slotRem = portIdx % 6u;
+  let bOff = dockBase + blockIdx * 6u;
+  let s0 = stateBufIn[bOff + 0u];
+  let s1 = stateBufIn[bOff + 1u];
+  let s2 = stateBufIn[bOff + 2u];
+  let s3 = stateBufIn[bOff + 3u];
+  let s4 = stateBufIn[bOff + 4u];
+  let s5 = stateBufIn[bOff + 5u];
+  let ctrlSum = s0 + s1;
+  let targSum = s2 + s3 + s4 + s5;
+  if (slotRem == 0u) { return select(s0, s1, targSum != 0); }
+  if (slotRem == 1u) { return select(s1, s0, targSum != 0); }
+  if (ctrlSum > 0) {
+    if (slotRem == 2u) { return s4; }
+    if (slotRem == 3u) { return s5; }
+    if (slotRem == 4u) { return s2; }
+    return s3;
+  }
+  if (ctrlSum < 0) {
+    if (slotRem == 2u) { return s5; }
+    if (slotRem == 3u) { return s4; }
+    if (slotRem == 4u) { return s3; }
+    return s2;
+  }
+  return stateBufIn[bOff + slotRem];
+}
+
+@compute @workgroup_size(64)
+fn csMain(@builtin(global_invocation_id) gid : vec3<u32>) {
+  let dimVal = simParams.gridDim;
+  let totalDocks = dimVal * dimVal;
+  let dockIdx = gid.x;
+  if (dockIdx >= totalDocks) {
+    return;
+  }
+  let gx = i32(dockIdx % dimVal);
+  let gy = i32(dockIdx / dimVal);
+  let dimI = i32(dimVal);
+  let dstBase = dockIdx * 24u;
+
+  if (simParams.stepDir == 0u) {
+    // Forward beat: pull collided port from upstream dock (x - dx, y - dy)
+    for (var portIdx : u32 = 0u; portIdx < 24u; portIdx = portIdx + 1u) {
+      let sx = wrapCoord(gx - d4ShiftX(portIdx), dimI);
+      let sy = wrapCoord(gy - d4ShiftY(portIdx), dimI);
+      let srcBase = (sy * dimVal + sx) * 24u;
+      stateBufOut[dstBase + portIdx] = routeDockSlot(srcBase, portIdx);
+    }
+  } else {
+    // Reverse beat: unstream from downstream dock (x + dx, y + dy) then apply local router
+    var unstreamed : array<i32, 24>;
+    for (var portIdx : u32 = 0u; portIdx < 24u; portIdx = portIdx + 1u) {
+      let sx = wrapCoord(gx + d4ShiftX(portIdx), dimI);
+      let sy = wrapCoord(gy + d4ShiftY(portIdx), dimI);
+      let srcBase = (sy * dimVal + sx) * 24u;
+      unstreamed[portIdx] = stateBufIn[srcBase + portIdx];
+    }
+    for (var blockIdx : u32 = 0u; blockIdx < 4u; blockIdx = blockIdx + 1u) {
+      let bOff = blockIdx * 6u;
+      let u0 = unstreamed[bOff + 0u];
+      let u1 = unstreamed[bOff + 1u];
+      let u2 = unstreamed[bOff + 2u];
+      let u3 = unstreamed[bOff + 3u];
+      let u4 = unstreamed[bOff + 4u];
+      let u5 = unstreamed[bOff + 5u];
+      let ctrlSum = u0 + u1;
+      let targSum = u2 + u3 + u4 + u5;
+      stateBufOut[dstBase + bOff + 0u] = select(u0, u1, targSum != 0);
+      stateBufOut[dstBase + bOff + 1u] = select(u1, u0, targSum != 0);
+      if (ctrlSum > 0) {
+        stateBufOut[dstBase + bOff + 2u] = u4;
+        stateBufOut[dstBase + bOff + 3u] = u5;
+        stateBufOut[dstBase + bOff + 4u] = u2;
+        stateBufOut[dstBase + bOff + 5u] = u3;
+      } else if (ctrlSum < 0) {
+        stateBufOut[dstBase + bOff + 2u] = u5;
+        stateBufOut[dstBase + bOff + 3u] = u4;
+        stateBufOut[dstBase + bOff + 4u] = u3;
+        stateBufOut[dstBase + bOff + 5u] = u2;
+      } else {
+        stateBufOut[dstBase + bOff + 2u] = u2;
+        stateBufOut[dstBase + bOff + 3u] = u3;
+        stateBufOut[dstBase + bOff + 4u] = u4;
+        stateBufOut[dstBase + bOff + 5u] = u5;
+      }
+    }
+  }
+}
+`;
+
+    const GRID_RENDER_WGSL = `
+struct RenderUniforms {
+  gridDim : u32,
+  viewMode : u32,
+  padA : u32,
+  padB : u32,
+};
+
+struct VsOut {
+  @builtin(position) clipPos : vec4<f32>,
+  @location(0) uvCoord : vec2<f32>,
+};
+
+@group(0) @binding(0) var<uniform> renderUniforms : RenderUniforms;
+@group(0) @binding(1) var<storage, read> cellBuf : array<vec4<f32>>;
+@group(0) @binding(2) var<storage, read> d4SlotsBuf : array<i32>;
+
+@vertex
+fn vsMain(@builtin(vertex_index) vertIdx : u32) -> VsOut {
+  var quadPos = array<vec2<f32>, 6>(
+    vec2<f32>(-1.0, -1.0),
+    vec2<f32>( 1.0, -1.0),
+    vec2<f32>(-1.0,  1.0),
+    vec2<f32>(-1.0,  1.0),
+    vec2<f32>( 1.0, -1.0),
+    vec2<f32>( 1.0,  1.0)
+  );
+  let pos2d = quadPos[vertIdx];
+  var vsResult : VsOut;
+  vsResult.clipPos = vec4<f32>(pos2d, 0.0, 1.0);
+  vsResult.uvCoord = vec2<f32>(pos2d.x * 0.5 + 0.5, 0.5 - pos2d.y * 0.5);
+  return vsResult;
+}
+
+@fragment
+fn fsMain(fragInput : VsOut) -> @location(0) vec4<f32> {
+  let dimVal = renderUniforms.gridDim;
+  let cellXf = fragInput.uvCoord.x * f32(dimVal);
+  let cellYf = fragInput.uvCoord.y * f32(dimVal);
+  let cx = min(u32(cellXf), dimVal - 1u);
+  let cy = min(u32(cellYf), dimVal - 1u);
+  let fracX = fract(cellXf);
+  let fracY = fract(cellYf);
+  var netCharge : f32 = 0.0;
+  var actLevel : f32 = 0.0;
+  var guideFlag : f32 = 0.0;
+  var heatVal : f32 = 0.0;
+  if (renderUniforms.viewMode == 1u) {
+    let slotBase = (cy * dimVal + cx) * 24u;
+    var chargeAcc : i32 = 0;
+    var actAcc : i32 = 0;
+    for (var portIdx : u32 = 0u; portIdx < 24u; portIdx = portIdx + 1u) {
+      let slotVal = d4SlotsBuf[slotBase + portIdx];
+      chargeAcc = chargeAcc + slotVal;
+      actAcc = actAcc + abs(slotVal);
+    }
+    netCharge = f32(chargeAcc) / 3.0;
+    actLevel = min(1.0, f32(actAcc) / 4.0);
+  } else {
+    let cellVal = cellBuf[cy * dimVal + cx];
+    netCharge = cellVal.x;
+    actLevel = cellVal.y;
+    guideFlag = cellVal.z;
+    heatVal = cellVal.w;
+  }
+
+  var pixelColor = vec3<f32>(0.035, 0.047, 0.071);
+  if (guideFlag > 0.5) {
+    pixelColor = pixelColor + vec3<f32>(0.02, 0.09, 0.07);
+  }
+  if (heatVal > 0.01) {
+    pixelColor = mix(pixelColor, vec3<f32>(0.957, 0.247, 0.369), min(heatVal, 1.0) * 0.45);
+  }
+  let distCenter = length(vec2<f32>(fracX - 0.5, fracY - 0.5));
+  if (actLevel > 0.001) {
+    let pulseMask = smoothstep(0.47, 0.14, distCenter);
+    let posCol = vec3<f32>(0.545, 0.361, 0.965);
+    let negCol = vec3<f32>(0.957, 0.247, 0.369);
+    let neuCol = vec3<f32>(0.063, 0.725, 0.506);
+    var toneCol = neuCol;
+    if (netCharge > 0.05) {
+      toneCol = mix(neuCol, posCol, min(netCharge, 1.0));
+    } else if (netCharge < -0.05) {
+      toneCol = mix(neuCol, negCol, min(-netCharge, 1.0));
+    }
+    let intensity = min(0.35 + actLevel * 0.75, 1.0);
+    pixelColor = mix(pixelColor, toneCol, pulseMask * intensity);
+  }
+  let gridEdge = step(0.95, fracX) + step(0.95, fracY);
+  pixelColor = pixelColor + vec3<f32>(0.02, 0.028, 0.045) * min(gridEdge, 1.0);
+  return vec4<f32>(pixelColor, 1.0);
+}
+`;
+
+    // =========================================================================
+    // SHARED DETERMINISTIC DISCRETE ENGINES (BIT-IDENTICAL TO RUST & LEAN)
+    // =========================================================================
+
+    const D4_POS_ROOTS = [
+      [1, 1, 0, 0], [1, -1, 0, 0], [1, 0, 1, 0], [1, 0, -1, 0],
+      [1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, 1, -1, 0],
+      [0, 1, 0, 1], [0, 1, 0, -1], [0, 0, 1, 1], [0, 0, 1, -1],
+    ];
+    const D4_SHIFTS = [];
+    for (let p = 0; p < 24; p++) {
+      const k = p >> 1;
+      const sgn = (p & 1) === 0 ? 1 : -1;
+      const r = D4_POS_ROOTS[k];
+      D4_SHIFTS.push([sgn * (r[0] + 2 * r[2]), sgn * (r[1] + 2 * r[3])]);
+    }
+
+    function grayEnc(k) {
+      return (k ^ (k >>> 1)) & 0xffff;
+    }
+
+    function popcount16(v) {
+      let c = 0;
+      let x = v & 0xffff;
+      while (x) {
+        c += x & 1;
+        x >>>= 1;
+      }
+      return c;
+    }
+
+    function fredkinGate(c, a, b) {
+      return c ? [c, b, a] : [c, a, b];
+    }
+
+    function applyFA5(w) {
+      const s = w.slice();
+      const gates = [
+        [0, 1, 2], [0, 1, 3], [2, 1, 3],
+        [1, 2, 4], [4, 1, 3], [2, 1, 4],
+      ];
+      const trace = [s.slice()];
+      for (const [c, t1, t2] of gates) {
+        const [nc, na, nb] = fredkinGate(s[c], s[t1], s[t2]);
+        s[c] = nc;
+        s[t1] = na;
+        s[t2] = nb;
+        trace.push(s.slice());
+      }
+      return { out: s, trace };
+    }
+
+    function computeBennett4BitState(aVal, bVal, cinVal, phaseIdx) {
+      const stage = phaseIdx <= 6 ? phaseIdx : 12 - phaseIdx;
+      const regs = new Uint8Array(20);
+      const sliceMeta = [];
+      let carry = cinVal !== 0;
+      for (let k = 0; k < 4; k++) {
+        const ak = ((aVal >> k) & 1) !== 0;
+        const bk = ((bVal >> k) & 1) !== 0;
+        const fa = applyFA5([ak, bk, false, true, carry]);
+        const wireState = fa.trace[stage];
+        for (let r = 0; r < 5; r++) {
+          regs[k * 5 + r] = wireState[r] ? 1 : 0;
+        }
+        sliceMeta.push({
+          bit: k,
+          a: ak,
+          b: bk,
+          cin: carry,
+          sum: fa.out[1],
+          cout: fa.out[2],
+          trace: fa.trace,
+          out: fa.out,
+        });
+        carry = fa.out[2];
+      }
+      return { regs, sliceMeta, stage };
+    }
+
+    // Preset metadata
+    const PRESETS = [
+      {
+        id: 0,
+        title: "Fredkin Fluidic Full Adder (6-Gate Closed Circulation)",
+        sub: "Closed-circulation 5-port 3-water fluidic full adder built from 6 pure Fredkin valves mapping (A, B, 0, 1, Cin) to (g0, Sum, Carry, g2, g3) with 4-bit Bennett uncomputation. Click left input rails to flip bits.",
+        note: "Zero fluid drops are created or destroyed across all 6 Fredkin stages. Running forward then backward restores every internal ancilla bit with 0.000 kT ln 2 Landauer heat.",
+        leaky: false,
+      },
+      {
+        id: 1,
+        title: "24-Port D4 Honeycomb Pulse Computer (64 x 64 Docks)",
+        sub: "Native 24-port D4 root lattice executing the state-dependent involutive ternary Fredkin dock router and antipodal streaming. Reverse retraces the exact coarse entropy curve to 0 mismatch.",
+        note: "Each dock partitions 24 D4 root lines into 4 six-port control-target blocks. Positive control charge routes straight swaps, negative cross-reflects antipodally, preserving Q, activity A, and L2 identically.",
+        leaky: false,
+      },
+      {
+        id: 2,
+        title: "Aquarius Swirl Capacitor + 16-Bit Gray Hamiltonian Ring",
+        sub: "Closed-circulation 64 x 64 swirling vortex driven by a 16-bit Gray-code ring flipping strictly one bit per beat. Watch the ordered spiral mix forward and re-condense cleanly on Reverse.",
+        note: "Every beat advances the 16-bit Gray ring by Hamming distance 1, alternating Margolus swirl parity and conservative Fredkin boundary valves with zero dissipation.",
+        leaky: false,
+      },
+      {
+        id: 3,
+        title: "Margolus Billiard-Ball Logic Array (2x2 Block CA)",
+        sub: "Reversible 2x2 Margolus billiard-ball cellular automaton with head-on 90-degree elastic scattering, crossovers, and violet/rose pulse trains.",
+        note: "All 16 two-by-two block transitions form a strict particle-conserving involution. Head-on collisions deflect by 90 degrees and un-scatter identically upon reversal.",
+        leaky: false,
+      },
+      {
+        id: 4,
+        title: "Irreversible Leaky Gate (Negative Control)",
+        sub: "Identical initial swirl vortex passing through dissipative 2-to-1 AND/merge junctions. Watch Landauer heat climb in rose and reversal FAIL to restore Beat 0.",
+        note: "Each 2-to-1 merge collapses distinct microstates onto one output, erasing at least 1 bit and exporting kT ln 2 heat. Pseudo-reversal cannot recover the erased information.",
+        leaky: true,
+      },
+    ];
+
+    const GRID_L = 64;
+    const sim = {
+      preset: 1,
+      playing: true,
+      reversing: false,
+      speed: 2,
+      beat: 0,
+      maxForwardBeat: 0,
+      // Preset 0 (Fredkin Fluidic Full Adder interactive state)
+      adderA: 11,
+      adderB: 6,
+      adderCin: 0,
+      adderPhase: 0,
+      adderInitRegs: new Uint8Array(20),
+      // Preset 1 (24-port D4 64x64)
+      d4Cur: new Int8Array(GRID_L * GRID_L * 24),
+      d4Init: new Int8Array(GRID_L * GRID_L * 24),
+      // Presets 2, 3, 4 (64x64 signed ternary/fluidic grids)
+      gridCur: new Int8Array(GRID_L * GRID_L),
+      gridInit: new Int8Array(GRID_L * GRID_L),
+      heatMap: new Float32Array(GRID_L * GRID_L),
+      erasedEvents: 0,
+      // Entropy history
+      fwdEntropy: [],
+      revEntropy: [],
+      h0: 0,
+      hMicroDelta: 0,
+      charge0: 0,
+      activity0: 0,
+      l2Norm0: 0,
+      prevGray: 0,
+      returnedBannerState: "",
+    };
+
+    // WebGPU state
+    const gpuState = {
+      ready: false,
+      device: null,
+      context: null,
+      format: null,
+      computePipeline: null,
+      renderPipeline: null,
+      simParamsBuf: null,
+      renderUniformsBuf: null,
+      d4BufA: null,
+      d4BufB: null,
+      cellBuf: null,
+      computeBindAB: null,
+      computeBindBA: null,
+      renderBindA: null,
+      renderBindB: null,
+      pingPong: 0,
+    };
+
+    // =========================================================================
+    // INITIALIZERS FOR ALL 5 PRESETS (100% DETERMINISTIC, ZERO PRNG)
+    // =========================================================================
+
+    function initD4Lattice() {
+      sim.d4Cur.fill(0);
+      const cx = GRID_L >> 1;
+      const cy = GRID_L >> 1;
+      for (let dy = -6; dy < 6; dy++) {
+        for (let dx = -6; dx < 6; dx++) {
+          if (dx * dx + dy * dy > 36) continue;
+          const x = (cx + dx + GRID_L) % GRID_L;
+          const y = (cy + dy + GRID_L) % GRID_L;
+          const base = (y * GRID_L + x) * 24;
+          const p1 = ((dx + 12) * 5 + (dy + 12) * 7) % 24;
+          const p2 = (p1 + 2) % 24;
+          const p3 = (p1 + 9) % 24;
+          const p4 = (p1 + 17) % 24;
+          const sgn = dx >= 0 ? 1 : -1;
+          sim.d4Cur[base + p1] = sgn;
+          sim.d4Cur[base + p2] = ((dx + dy) & 1) === 0 ? sgn : -sgn;
+          sim.d4Cur[base + p3] = dy >= 0 ? 1 : -1;
+          sim.d4Cur[base + p4] = ((dx * 3 + dy) % 3 === 0) ? -1 : 1;
+        }
+      }
+      sim.d4Init.set(sim.d4Cur);
+    }
+
+    function initSwirlGrid() {
+      sim.gridCur.fill(0);
+      sim.heatMap.fill(0);
+      const cx = GRID_L >> 1;
+      const cy = GRID_L >> 1;
+      for (let y = 0; y < GRID_L; y++) {
+        for (let x = 0; x < GRID_L; x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          const r2 = dx * dx + dy * dy;
+          if (r2 <= 196 && r2 >= 16) {
+            const ang = Math.atan2(dy, dx);
+            const r = Math.sqrt(r2);
+            const arm = Math.sin(3 * ang - r * 0.45);
+            if (arm > 0.15) {
+              sim.gridCur[y * GRID_L + x] = dx * dy >= 0 ? 1 : -1;
+            }
+          }
+        }
+      }
+      sim.gridInit.set(sim.gridCur);
+    }
+
+    function initBilliardGrid() {
+      sim.gridCur.fill(0);
+      sim.heatMap.fill(0);
+      // Four counter-propagating violet/rose pulse trains colliding at the center
+      for (let k = 0; k < 14; k++) {
+        const off = 10 + k * 2;
+        sim.gridCur[off * GRID_L + off] = 1;
+        sim.gridCur[(off + 1) * GRID_L + (GRID_L - 1 - off)] = -1;
+        sim.gridCur[(GRID_L - 2 - off) * GRID_L + off] = 1;
+        sim.gridCur[(GRID_L - 1 - off) * GRID_L + (GRID_L - 1 - off)] = -1;
+      }
+      // Central diamond scattering ring
+      const c = GRID_L >> 1;
+      for (let d = -6; d <= 6; d++) {
+        const ay = 6 - Math.abs(d);
+        sim.gridCur[(c - ay) * GRID_L + (c + d)] = (d & 1) === 0 ? 1 : -1;
+        sim.gridCur[(c + ay) * GRID_L + (c + d)] = (d & 1) === 0 ? -1 : 1;
+      }
+      sim.gridInit.set(sim.gridCur);
+    }
+
+    // =========================================================================
+    // STEPPING OPERATORS (EXACT FORWARD & EXACT REVERSE)
+    // =========================================================================
+
+    function stepD4Cpu(reverse) {
+      const next = new Int8Array(GRID_L * GRID_L * 24);
+      const src = sim.d4Cur;
+      if (!reverse) {
+        for (let y = 0; y < GRID_L; y++) {
+          for (let x = 0; x < GRID_L; x++) {
+            const base = (y * GRID_L + x) * 24;
+            for (let b = 0; b < 4; b++) {
+              const bo = base + b * 6;
+              const s0 = src[bo], s1 = src[bo + 1], s2 = src[bo + 2],
+                s3 = src[bo + 3], s4 = src[bo + 4], s5 = src[bo + 5];
+              const ctrl = s0 + s1;
+              const targ = s2 + s3 + s4 + s5;
+              const o0 = targ !== 0 ? s1 : s0;
+              const o1 = targ !== 0 ? s0 : s1;
+              let o2 = s2, o3 = s3, o4 = s4, o5 = s5;
+              if (ctrl > 0) {
+                o2 = s4; o3 = s5; o4 = s2; o5 = s3;
+              } else if (ctrl < 0) {
+                o2 = s5; o3 = s4; o4 = s3; o5 = s2;
+              }
+              const vals = [o0, o1, o2, o3, o4, o5];
+              for (let r = 0; r < 6; r++) {
+                const v = vals[r];
+                if (v !== 0) {
+                  const p = b * 6 + r;
+                  const nx = (x + D4_SHIFTS[p][0] + GRID_L * 4) % GRID_L;
+                  const ny = (y + D4_SHIFTS[p][1] + GRID_L * 4) % GRID_L;
+                  next[(ny * GRID_L + nx) * 24 + p] = v;
+                }
+              }
+            }
+          }
+        }
+      } else {
+        const unstreamed = new Int8Array(GRID_L * GRID_L * 24);
+        for (let y = 0; y < GRID_L; y++) {
+          for (let x = 0; x < GRID_L; x++) {
+            const base = (y * GRID_L + x) * 24;
+            for (let p = 0; p < 24; p++) {
+              const v = src[base + p];
+              if (v !== 0) {
+                const px = (x - D4_SHIFTS[p][0] + GRID_L * 4) % GRID_L;
+                const py = (y - D4_SHIFTS[p][1] + GRID_L * 4) % GRID_L;
+                unstreamed[(py * GRID_L + px) * 24 + p] = v;
+              }
+            }
+          }
+        }
+        for (let i = 0; i < GRID_L * GRID_L; i++) {
+          const base = i * 24;
+          for (let b = 0; b < 4; b++) {
+            const bo = base + b * 6;
+            const s0 = unstreamed[bo], s1 = unstreamed[bo + 1], s2 = unstreamed[bo + 2],
+              s3 = unstreamed[bo + 3], s4 = unstreamed[bo + 4], s5 = unstreamed[bo + 5];
+            const ctrl = s0 + s1;
+            const targ = s2 + s3 + s4 + s5;
+            next[bo] = targ !== 0 ? s1 : s0;
+            next[bo + 1] = targ !== 0 ? s0 : s1;
+            if (ctrl > 0) {
+              next[bo + 2] = s4; next[bo + 3] = s5; next[bo + 4] = s2; next[bo + 5] = s3;
+            } else if (ctrl < 0) {
+              next[bo + 2] = s5; next[bo + 3] = s4; next[bo + 4] = s3; next[bo + 5] = s2;
+            } else {
+              next[bo + 2] = s2; next[bo + 3] = s3; next[bo + 4] = s4; next[bo + 5] = s5;
+            }
+          }
+        }
+      }
+      sim.d4Cur = next;
+    }
+
+    function applySwirlValves(buf, grayWord) {
+      const ctrlParity = (popcount16(grayWord) & 1) === 1;
+      for (let y = 0; y + 1 < GRID_L; y += 2) {
+        const xCtrl = ((y * 3 + grayWord) % GRID_L) & ~1;
+        const xA = (xCtrl + 1) % GRID_L;
+        const xB = (xCtrl + (GRID_L >> 1)) % GRID_L;
+        const c = (buf[y * GRID_L + xCtrl] !== 0) !== ctrlParity;
+        if (c) {
+          const ia = y * GRID_L + xA;
+          const ib = (y + 1) * GRID_L + xB;
+          const tmp = buf[ia];
+          buf[ia] = buf[ib];
+          buf[ib] = tmp;
+        }
+      }
+    }
+
+    function stepSwirl(t, reverse, leaky) {
+      const grayWord = grayEnc(t);
+      const offset = t & 1;
+      const cwMode = (grayWord & 1) === 0;
+      const work = sim.gridCur.slice();
+      if (reverse) {
+        applySwirlValves(work, grayWord);
+      }
+      const out = work.slice();
+      for (let by = 0; by < GRID_L; by += 2) {
+        for (let bx = 0; bx < GRID_L; bx += 2) {
+          const x0 = (bx + offset) % GRID_L;
+          const x1 = (bx + offset + 1) % GRID_L;
+          const y0 = (by + offset) % GRID_L;
+          const y1 = (by + offset + 1) % GRID_L;
+          const i00 = y0 * GRID_L + x0;
+          const i01 = y0 * GRID_L + x1;
+          const i10 = y1 * GRID_L + x0;
+          const i11 = y1 * GRID_L + x1;
+          const a = work[i00], b = work[i01], c = work[i10], d = work[i11];
+          const isLeakySite = leaky && !reverse && ((bx >> 1) % 2 === 0) && ((by >> 1) % 2 === 0);
+          if (isLeakySite && ((a !== 0) || (b !== 0) || (c !== 0 && d !== 0))) {
+            const topAnd = (a !== 0 && b !== 0) ? a : 0;
+            const botOr = c !== 0 ? c : d;
+            if ((a !== 0) !== (b !== 0) || (a !== 0 && b !== 0)) {
+              sim.erasedEvents += 1;
+              sim.heatMap[i00] = Math.min(1.0, sim.heatMap[i00] + 0.35);
+              sim.heatMap[i01] = Math.min(1.0, sim.heatMap[i01] + 0.35);
+            }
+            if (c !== 0 && d !== 0) {
+              sim.erasedEvents += 1;
+              sim.heatMap[i10] = Math.min(1.0, sim.heatMap[i10] + 0.35);
+              sim.heatMap[i11] = Math.min(1.0, sim.heatMap[i11] + 0.35);
+            }
+            out[i00] = topAnd;
+            out[i01] = 0;
+            out[i10] = botOr;
+            out[i11] = 0;
+          } else {
+            const occ = (a !== 0 ? 1 : 0) + (b !== 0 ? 1 : 0) + (c !== 0 ? 1 : 0) + (d !== 0 ? 1 : 0);
+            if (occ === 2 && a !== 0 && d !== 0) {
+              out[i00] = 0; out[i01] = a; out[i10] = d; out[i11] = 0;
+            } else if (occ === 2 && b !== 0 && c !== 0) {
+              out[i00] = b; out[i01] = 0; out[i10] = 0; out[i11] = c;
+            } else if (occ === 1 || occ === 3) {
+              const doCw = cwMode !== reverse;
+              if (doCw) {
+                out[i00] = c; out[i01] = a; out[i10] = d; out[i11] = b;
+              } else {
+                out[i00] = b; out[i01] = d; out[i10] = a; out[i11] = c;
+              }
+            }
+          }
+        }
+      }
+      if (!reverse) {
+        applySwirlValves(out, grayWord);
+      }
+      sim.gridCur = out;
+    }
+
+    function stepBilliard(t) {
+      // Strict Margolus BBM involution on alternating (0,0) and (1,1) partitions
+      const offset = t & 1;
+      const src = sim.gridCur;
+      const out = src.slice();
+      for (let by = 0; by < GRID_L; by += 2) {
+        for (let bx = 0; bx < GRID_L; bx += 2) {
+          const x0 = (bx + offset) % GRID_L;
+          const x1 = (bx + offset + 1) % GRID_L;
+          const y0 = (by + offset) % GRID_L;
+          const y1 = (by + offset + 1) % GRID_L;
+          const i00 = y0 * GRID_L + x0;
+          const i01 = y0 * GRID_L + x1;
+          const i10 = y1 * GRID_L + x0;
+          const i11 = y1 * GRID_L + x1;
+          const a = src[i00], b = src[i01], c = src[i10], d = src[i11];
+          const occ = (a !== 0 ? 1 : 0) + (b !== 0 ? 1 : 0) + (c !== 0 ? 1 : 0) + (d !== 0 ? 1 : 0);
+          if (occ === 1) {
+            out[i00] = d; out[i01] = c; out[i10] = b; out[i11] = a;
+          } else if (occ === 2 && a !== 0 && d !== 0) {
+            out[i00] = 0; out[i01] = a; out[i10] = d; out[i11] = 0;
+          } else if (occ === 2 && b !== 0 && c !== 0) {
+            out[i00] = b; out[i01] = 0; out[i10] = 0; out[i11] = c;
+          }
+        }
+      }
+      sim.gridCur = out;
+    }
+
+    // =========================================================================
+    // TELEMETRY & COARSE SPATIAL ENTROPY
+    // =========================================================================
+
+    function computeMetrics() {
+      let charge = 0;
+      let activity = 0;
+      let l2Norm = 0;
+      let mismatch = 0;
+      let hCoarse = 0;
+
+      if (sim.preset === 0) {
+        // Real 4-bit Bennett-uncomputed 5-port Fredkin ripple register telemetry
+        const st = computeBennett4BitState(sim.adderA, sim.adderB, sim.adderCin, sim.adderPhase);
+        const railCounts = [0, 0, 0, 0, 0];
+        for (let i = 0; i < st.regs.length; i++) {
+          const v = st.regs[i];
+          if (v !== sim.adderInitRegs[i]) mismatch++;
+          if (v !== 0) {
+            charge += v;
+            activity += v;
+            l2Norm += v * v;
+            railCounts[i % 5] += v;
+          }
+        }
+        if (activity > 0) {
+          for (let r = 0; r < 5; r++) {
+            if (railCounts[r] > 0) {
+              const p = railCounts[r] / activity;
+              hCoarse -= p * Math.log(p);
+            }
+          }
+        }
+        return { charge, activity, l2Norm, mismatch, hCoarse, landauerKtLn2: 0 };
+      }
+
+      if (sim.preset === 1) {
+        const bSide = GRID_L >> 2;
+        const blocks = new Int32Array(bSide * bSide);
+        for (let y = 0; y < GRID_L; y++) {
+          for (let x = 0; x < GRID_L; x++) {
+            const base = (y * GRID_L + x) * 24;
+            let dockAct = 0;
+            for (let p = 0; p < 24; p++) {
+              const v = sim.d4Cur[base + p];
+              if (v !== sim.d4Init[base + p]) mismatch++;
+              if (v !== 0) {
+                charge += v;
+                const a = Math.abs(v);
+                activity += a;
+                l2Norm += a * a;
+                dockAct += a;
+              }
+            }
+            blocks[(y >> 2) * bSide + (x >> 2)] += dockAct;
+          }
+        }
+        if (activity > 0) {
+          for (let i = 0; i < blocks.length; i++) {
+            if (blocks[i] > 0) {
+              const p = blocks[i] / activity;
+              hCoarse -= p * Math.log(p);
+            }
+          }
+        }
+        return { charge, activity, l2Norm, mismatch, hCoarse, landauerKtLn2: 0 };
+      }
+
+      // Presets 2, 3, 4
+      const bSide = GRID_L >> 2;
+      const blocks = new Int32Array(bSide * bSide);
+      for (let y = 0; y < GRID_L; y++) {
+        for (let x = 0; x < GRID_L; x++) {
+          const idx = y * GRID_L + x;
+          const v = sim.gridCur[idx];
+          if (v !== sim.gridInit[idx]) mismatch++;
+          if (v !== 0) {
+            charge += v;
+            const a = Math.abs(v);
+            activity += a;
+            l2Norm += a * a;
+            blocks[(y >> 2) * bSide + (x >> 2)] += a;
+          }
+        }
+      }
+      if (activity > 0) {
+        for (let i = 0; i < blocks.length; i++) {
+          if (blocks[i] > 0) {
+            const p = blocks[i] / activity;
+            hCoarse -= p * Math.log(p);
+          }
+        }
+      }
+      const landauerKtLn2 = sim.preset === 4 ? sim.erasedEvents * 1.1887218755 : 0;
+      return { charge, activity, l2Norm, mismatch, hCoarse, landauerKtLn2 };
+    }
+
+    function advanceOneBeat(forceDir) {
+      const dirRev = forceDir !== undefined ? forceDir : sim.reversing;
+      if (dirRev && sim.beat === 0) {
+        return;
+      }
+      sim.prevGray = grayEnc(sim.beat);
+      if (!dirRev) {
+        if (sim.preset === 0) {
+          sim.adderPhase = (sim.adderPhase + 1) % 13;
+        } else if (sim.preset === 1) {
+          stepD4Cpu(false);
+          if (gpuState.ready) {
+            dispatchD4Gpu(false);
+          }
+        } else if (sim.preset === 2) {
+          stepSwirl(sim.beat, false, false);
+        } else if (sim.preset === 3) {
+          stepBilliard(sim.beat);
+        } else if (sim.preset === 4) {
+          stepSwirl(sim.beat, false, true);
+        }
+        sim.beat += 1;
+        if (sim.beat > sim.maxForwardBeat) sim.maxForwardBeat = sim.beat;
+        const m = computeMetrics();
+        if (sim.preset === 4) {
+          sim.hMicroDelta = -sim.erasedEvents * Math.LN2;
+        } else {
+          sim.hMicroDelta = 0;
+        }
+        sim.fwdEntropy[sim.beat] = m.hCoarse;
+        sim.revEntropy = [];
+        sim.returnedBannerState = "";
+      } else {
+        sim.beat -= 1;
+        if (sim.preset === 0) {
+          sim.adderPhase = (sim.adderPhase + 12) % 13;
+        } else if (sim.preset === 1) {
+          stepD4Cpu(true);
+          if (gpuState.ready) {
+            dispatchD4Gpu(true);
+          }
+        } else if (sim.preset === 2) {
+          stepSwirl(sim.beat, true, false);
+        } else if (sim.preset === 3) {
+          stepBilliard(sim.beat);
+        } else if (sim.preset === 4) {
+          stepSwirl(sim.beat, true, false);
+        }
+        const m = computeMetrics();
+        sim.revEntropy[sim.beat] = m.hCoarse;
+        if (sim.beat === 0) {
+          sim.playing = false;
+          sim.returnedBannerState = m.mismatch === 0 ? "ok" : "fail";
+          document.getElementById("btnPlay").textContent = "Play";
+        }
+      }
+    }
+
+    // =========================================================================
+    // WEBGPU INITIALIZATION & RENDER PIPELINE (WITH AUTOMATIC CANVAS2D FALLBACK)
+    // =========================================================================
+
+    function packCellsToGpuBuffer() {
+      const cellData = new Float32Array(GRID_L * GRID_L * 4);
+      if (sim.preset === 1) {
+        for (let i = 0; i < GRID_L * GRID_L; i++) {
+          const base = i * 24;
+          let q = 0;
+          let a = 0;
+          for (let p = 0; p < 24; p++) {
+            const v = sim.d4Cur[base + p];
+            q += v;
+            a += Math.abs(v);
+          }
+          cellData[i * 4 + 0] = q / 3.0;
+          cellData[i * 4 + 1] = Math.min(1.0, a / 4.0);
+          cellData[i * 4 + 2] = 0.0;
+          cellData[i * 4 + 3] = 0.0;
+        }
+      } else {
+        for (let i = 0; i < GRID_L * GRID_L; i++) {
+          const v = sim.gridCur[i];
+          const x = i % GRID_L;
+          const y = Math.floor(i / GRID_L);
+          const isLeakySite = sim.preset === 4 && ((x >> 1) % 2 === 0) && ((y >> 1) % 2 === 0);
+          cellData[i * 4 + 0] = v;
+          cellData[i * 4 + 1] = Math.abs(v);
+          cellData[i * 4 + 2] = isLeakySite ? 1.0 : 0.0;
+          cellData[i * 4 + 3] = sim.heatMap[i];
+        }
+      }
+      return cellData;
+    }
+
+    function uploadD4ToGpu() {
+      if (!gpuState.ready) return;
+      const i32 = new Int32Array(sim.d4Cur.length);
+      for (let i = 0; i < sim.d4Cur.length; i++) i32[i] = sim.d4Cur[i];
+      gpuState.device.queue.writeBuffer(gpuState.d4BufA, 0, i32);
+      gpuState.pingPong = 0;
+    }
+
+    function dispatchD4Gpu(reverse) {
+      if (!gpuState.ready) return;
+      const params = new Uint32Array([GRID_L, reverse ? 1 : 0, sim.beat, 0]);
+      gpuState.device.queue.writeBuffer(gpuState.simParamsBuf, 0, params);
+      const encoder = gpuState.device.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      pass.setPipeline(gpuState.computePipeline);
+      pass.setBindGroup(0, gpuState.pingPong === 0 ? gpuState.computeBindAB : gpuState.computeBindBA);
+      pass.dispatchWorkgroups(Math.ceil((GRID_L * GRID_L) / 64));
+      pass.end();
+      gpuState.device.queue.submit([encoder.finish()]);
+      gpuState.pingPong ^= 1;
+    }
+
+    async function initWebGpu(canvas) {
+      const badge = document.getElementById("backendBadge");
+      if (!navigator.gpu) {
+        badge.textContent = "CPU Fallback";
+        badge.className = "badge badge-violet";
+        return false;
+      }
+      try {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) {
+          badge.textContent = "CPU Fallback";
+          return false;
+        }
+        const device = await adapter.requestDevice();
+        const context = canvas.getContext("webgpu");
+        if (!context) {
+          badge.textContent = "CPU Fallback";
+          return false;
+        }
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device, format, alphaMode: "opaque" });
+
+        const computeModule = device.createShaderModule({ code: D4_COMPUTE_WGSL });
+        const renderModule = device.createShaderModule({ code: GRID_RENDER_WGSL });
+
+        const computePipeline = device.createComputePipeline({
+          layout: "auto",
+          compute: { module: computeModule, entryPoint: "csMain" },
+        });
+        const renderPipeline = device.createRenderPipeline({
+          layout: "auto",
+          vertex: { module: renderModule, entryPoint: "vsMain" },
+          fragment: { module: renderModule, entryPoint: "fsMain", targets: [{ format }] },
+          primitive: { topology: "triangle-list" },
+        });
+
+        const simParamsBuf = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const renderUniformsBuf = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const d4ByteLen = GRID_L * GRID_L * 24 * 4;
+        const d4BufA = device.createBuffer({
+          size: d4ByteLen,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const d4BufB = device.createBuffer({
+          size: d4ByteLen,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const cellBuf = device.createBuffer({
+          size: GRID_L * GRID_L * 16,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+
+        const computeBindAB = device.createBindGroup({
+          layout: computePipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: simParamsBuf } },
+            { binding: 1, resource: { buffer: d4BufA } },
+            { binding: 2, resource: { buffer: d4BufB } },
+          ],
+        });
+        const computeBindBA = device.createBindGroup({
+          layout: computePipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: simParamsBuf } },
+            { binding: 1, resource: { buffer: d4BufB } },
+            { binding: 2, resource: { buffer: d4BufA } },
+          ],
+        });
+        const renderBindA = device.createBindGroup({
+          layout: renderPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: renderUniformsBuf } },
+            { binding: 1, resource: { buffer: cellBuf } },
+            { binding: 2, resource: { buffer: d4BufA } },
+          ],
+        });
+        const renderBindB = device.createBindGroup({
+          layout: renderPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: renderUniformsBuf } },
+            { binding: 1, resource: { buffer: cellBuf } },
+            { binding: 2, resource: { buffer: d4BufB } },
+          ],
+        });
+
+        gpuState.ready = true;
+        gpuState.device = device;
+        gpuState.context = context;
+        gpuState.format = format;
+        gpuState.computePipeline = computePipeline;
+        gpuState.renderPipeline = renderPipeline;
+        gpuState.simParamsBuf = simParamsBuf;
+        gpuState.renderUniformsBuf = renderUniformsBuf;
+        gpuState.d4BufA = d4BufA;
+        gpuState.d4BufB = d4BufB;
+        gpuState.cellBuf = cellBuf;
+        gpuState.computeBindAB = computeBindAB;
+        gpuState.computeBindBA = computeBindBA;
+        gpuState.renderBindA = renderBindA;
+        gpuState.renderBindB = renderBindB;
+
+        badge.textContent = "WebGPU Compute";
+        badge.className = "badge badge-emerald";
+        uploadD4ToGpu();
+        return true;
+      } catch (_err) {
+        badge.textContent = "CPU Fallback";
+        badge.className = "badge badge-violet";
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING (WEBGPU FOR 2D GRIDS + CANVAS2D FALLBACK & SCHEMATIC)
+    // =========================================================================
+
+    const mainCanvas = document.getElementById("simCanvas");
+    const schematicCanvas = document.getElementById("schematicCanvas");
+    const ctx2d = schematicCanvas.getContext("2d");
+
+    function ensureCanvasSize() {
+      const wrap = document.getElementById("stageWrap");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.floor(wrap.clientWidth * dpr));
+      const h = Math.max(240, Math.floor(wrap.clientHeight * dpr));
+      if (mainCanvas.width !== w || mainCanvas.height !== h) {
+        mainCanvas.width = w;
+        mainCanvas.height = h;
+      }
+      if (schematicCanvas.width !== w || schematicCanvas.height !== h) {
+        schematicCanvas.width = w;
+        schematicCanvas.height = h;
+      }
+    }
+
+    function renderFredkinAdder2d(ctx, w, h) {
+      ctx.fillStyle = "#090c12";
+      ctx.fillRect(0, 0, w, h);
+      const padX = w * 0.08;
+      const topY = h * 0.24;
+      const botY = h * 0.78;
+      const wireCount = 5;
+      const dy = (botY - topY) / (wireCount - 1);
+      const gateCount = 6;
+      const leftX = padX + 90;
+      const rightX = w - padX - 95;
+      const dx = (rightX - leftX) / (gateCount + 1);
+
+      const bennett = computeBennett4BitState(sim.adderA, sim.adderB, sim.adderCin, sim.adderPhase);
+      const activeSlice = Math.min(3, Math.floor(bennett.stage / 2));
+      const sl = bennett.sliceMeta[activeSlice];
+      const fa = { out: sl.out, trace: sl.trace };
+      const gates = [
+        [0, 1, 2], [0, 1, 3], [2, 1, 3],
+        [1, 2, 4], [4, 1, 3], [2, 1, 4],
+      ];
+      const labelsIn = [
+        "A" + activeSlice + " = " + (sl.a ? "1" : "0"),
+        "B" + activeSlice + " = " + (sl.b ? "1" : "0"),
+        "Z0 = 0",
+        "O1 = 1",
+        "Cin" + activeSlice + " = " + (sl.cin ? "1" : "0"),
+      ];
+      const labelsOut = [
+        "g0 = " + (fa.out[0] ? "1" : "0"),
+        "Sum" + activeSlice + " = " + (fa.out[1] ? "1" : "0"),
+        "Cout" + activeSlice + " = " + (fa.out[2] ? "1" : "0"),
+        "g2 = " + (fa.out[3] ? "1" : "0"),
+        "g3 = " + (fa.out[4] ? "1" : "0"),
+      ];
+
+      const waveProgress = bennett.stage / 6;
+
+      // Draw fluidic channel pipes segment by segment
+      ctx.lineWidth = 4;
+      for (let g = 0; g <= gateCount; g++) {
+        const x0 = g === 0 ? leftX : leftX + g * dx;
+        const x1 = g === gateCount ? rightX : leftX + (g + 1) * dx;
+        const st = fa.trace[g];
+        for (let r = 0; r < wireCount; r++) {
+          const y = topY + r * dy;
+          ctx.strokeStyle = st[r] ? "#8b5cf6" : "#1e293b";
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x1, y);
+          ctx.stroke();
+
+          if (st[r]) {
+            const px = x0 + ((x1 - x0) * ((waveProgress * 2.5 + g * 0.17) % 1));
+            ctx.fillStyle = "#c4b5fd";
+            ctx.beginPath();
+            ctx.arc(px, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Draw 6 Fredkin valve switches
+      for (let g = 0; g < gateCount; g++) {
+        const gx = leftX + (g + 1) * dx;
+        const [cIdx, t1, t2] = gates[g];
+        const ctrlOn = fa.trace[g][cIdx];
+        const yMin = topY + Math.min(cIdx, t1, t2) * dy;
+        const yMax = topY + Math.max(cIdx, t1, t2) * dy;
+        ctx.strokeStyle = ctrlOn ? "#10b981" : "#334155";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, yMin);
+        ctx.lineTo(gx, yMax);
+        ctx.stroke();
+
+        // Control dot
+        ctx.fillStyle = ctrlOn ? "#10b981" : "#475569";
+        ctx.beginPath();
+        ctx.arc(gx, topY + cIdx * dy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Swap crosses on target wires
+        for (const tIdx of [t1, t2]) {
+          const ty = topY + tIdx * dy;
+          ctx.strokeStyle = ctrlOn ? "#34d399" : "#64748b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(gx - 7, ty - 7);
+          ctx.lineTo(gx + 7, ty + 7);
+          ctx.moveTo(gx + 7, ty - 7);
+          ctx.lineTo(gx - 7, ty + 7);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#93a1be";
+        ctx.font = "600 12px ui-monospace, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("F" + (g + 1), gx, topY - 22);
+      }
+
+      // Input & Output port badges
+      ctx.font = "600 13px ui-monospace, Menlo, monospace";
+      for (let r = 0; r < wireCount; r++) {
+        const y = topY + r * dy;
+        ctx.textAlign = "right";
+        ctx.fillStyle = fa.trace[0][r] ? "#c4b5fd" : "#93a1be";
+        ctx.fillText(labelsIn[r], leftX - 14, y + 4);
+        ctx.textAlign = "left";
+        ctx.fillStyle = (r === 1 || r === 2) ? "#34d399" : (fa.out[r] ? "#c4b5fd" : "#93a1be");
+        ctx.fillText(labelsOut[r], rightX + 14, y + 4);
+      }
+
+      // 4-Bit Bennett Ripple Summary strip at bottom (all 4 bit slices live)
+      const sum4 = sim.adderA + sim.adderB + sim.adderCin;
+      const sliceSummary = bennett.sliceMeta
+        .map((m) => "b" + m.bit + ":" + (m.a ? 1 : 0) + "+" + (m.b ? 1 : 0) + "+" + (m.cin ? 1 : 0) + "=" + (m.sum ? 1 : 0) + "(c" + (m.cout ? 1 : 0) + ")")
+        .join("  ");
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "600 13px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "4-Bit Bennett Ripple: A=" + sim.adderA + " + B=" + sim.adderB +
+        " + Cin=" + sim.adderCin + " = " + sum4 + "  |  Stage " + bennett.stage + "/6 (" + (sim.adderPhase <= 6 ? "compute" : "uncompute") + ")",
+        w * 0.5,
+        botY + 44
+      );
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 12px ui-monospace, Menlo, monospace";
+      ctx.fillText(sliceSummary, w * 0.5, botY + 66);
+    }
+
+    function renderGrid2d(ctx, w, h) {
+      ctx.fillStyle = "#090c12";
+      ctx.fillRect(0, 0, w, h);
+      const cellData = packCellsToGpuBuffer();
+      const size = Math.min(w, h) * 0.88;
+      const ox = (w - size) * 0.5;
+      const oy = (h - size) * 0.5;
+      const step = size / GRID_L;
+
+      ctx.strokeStyle = "#162033";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ox, oy, size, size);
+
+      for (let y = 0; y < GRID_L; y++) {
+        for (let x = 0; x < GRID_L; x++) {
+          const i = y * GRID_L + x;
+          const q = cellData[i * 4 + 0];
+          const act = cellData[i * 4 + 1];
+          const guide = cellData[i * 4 + 2];
+          const heat = cellData[i * 4 + 3];
+          const px = ox + x * step;
+          const py = oy + y * step;
+
+          if (guide > 0.5) {
+            ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+            ctx.fillRect(px, py, step, step);
+          }
+          if (heat > 0.01) {
+            ctx.fillStyle = "rgba(244, 63, 94, " + (Math.min(heat, 1) * 0.42).toFixed(3) + ")";
+            ctx.fillRect(px, py, step, step);
+          }
+          if (act > 0.001) {
+            if (q > 0.05) {
+              ctx.fillStyle = "rgba(139, 92, 246, " + (0.35 + act * 0.65).toFixed(3) + ")";
+            } else if (q < -0.05) {
+              ctx.fillStyle = "rgba(244, 63, 94, " + (0.35 + act * 0.65).toFixed(3) + ")";
+            } else {
+              ctx.fillStyle = "rgba(16, 185, 129, " + (0.35 + act * 0.65).toFixed(3) + ")";
+            }
+            ctx.fillRect(px + 0.5, py + 0.5, Math.max(1, step - 1), Math.max(1, step - 1));
+          }
+        }
+      }
+    }
+
+    function renderGridGpu() {
+      if (sim.preset !== 1) {
+        const cellData = packCellsToGpuBuffer();
+        gpuState.device.queue.writeBuffer(gpuState.cellBuf, 0, cellData);
+      }
+      const uniforms = new Uint32Array([GRID_L, sim.preset, 0, 0]);
+      gpuState.device.queue.writeBuffer(gpuState.renderUniformsBuf, 0, uniforms);
+      const encoder = gpuState.device.createCommandEncoder();
+      const view = gpuState.context.getCurrentTexture().createView();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view,
+          clearValue: { r: 0.035, g: 0.047, b: 0.071, a: 1.0 },
+          loadOp: "clear",
+          storeOp: "store",
+        }],
+      });
+      pass.setPipeline(gpuState.renderPipeline);
+      const activeRenderBind = sim.preset === 1 && gpuState.pingPong === 1
+        ? gpuState.renderBindB
+        : gpuState.renderBindA;
+      pass.setBindGroup(0, activeRenderBind);
+      pass.draw(6);
+      pass.end();
+      gpuState.device.queue.submit([encoder.finish()]);
+    }
+
+    function renderSparkline() {
+      const sp = document.getElementById("sparkEntropy");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(200, Math.floor(sp.clientWidth * dpr));
+      const h = Math.max(60, Math.floor(sp.clientHeight * dpr));
+      if (sp.width !== w || sp.height !== h) {
+        sp.width = w;
+        sp.height = h;
+      }
+      const c = sp.getContext("2d");
+      c.fillStyle = "#0b0f18";
+      c.fillRect(0, 0, w, h);
+
+      const nPts = Math.max(sim.maxForwardBeat + 1, 2);
+      let yMin = Infinity;
+      let yMax = -Infinity;
+      for (let i = 0; i <= sim.maxForwardBeat; i++) {
+        const v = sim.fwdEntropy[i];
+        if (v !== undefined) {
+          if (v < yMin) yMin = v;
+          if (v > yMax) yMax = v;
+        }
+        const rv = sim.revEntropy[i];
+        if (rv !== undefined) {
+          if (rv < yMin) yMin = rv;
+          if (rv > yMax) yMax = rv;
+        }
+      }
+      if (!Number.isFinite(yMin)) { yMin = 0; yMax = 1; }
+      if (yMax - yMin < 0.05) { yMin -= 0.05; yMax += 0.05; }
+
+      const pad = 8 * dpr;
+      const toX = (i) => pad + ((w - 2 * pad) * i) / (nPts - 1);
+      const toY = (v) => h - pad - ((h - 2 * pad) * (v - yMin)) / (yMax - yMin);
+
+      // Baseline H_coarse(0) dashed guide
+      c.strokeStyle = "rgba(147, 161, 190, 0.30)";
+      c.lineWidth = 1 * dpr;
+      c.setLineDash([4 * dpr, 4 * dpr]);
+      c.beginPath();
+      const y0 = toY(sim.h0);
+      c.moveTo(pad, y0);
+      c.lineTo(w - pad, y0);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Forward curve (violet)
+      c.strokeStyle = "#8b5cf6";
+      c.lineWidth = 2 * dpr;
+      c.beginPath();
+      let started = false;
+      for (let i = 0; i <= sim.maxForwardBeat; i++) {
+        const v = sim.fwdEntropy[i];
+        if (v === undefined) continue;
+        if (!started) { c.moveTo(toX(i), toY(v)); started = true; }
+        else { c.lineTo(toX(i), toY(v)); }
+      }
+      c.stroke();
+
+      // Reverse un-mixing curve (emerald or rose if leaky)
+      c.strokeStyle = sim.preset === 4 ? "#f43f5e" : "#10b981";
+      c.lineWidth = 2 * dpr;
+      c.beginPath();
+      started = false;
+      for (let i = sim.maxForwardBeat; i >= 0; i--) {
+        const rv = sim.revEntropy[i];
+        if (rv === undefined) continue;
+        if (!started) { c.moveTo(toX(i), toY(rv)); started = true; }
+        else { c.lineTo(toX(i), toY(rv)); }
+      }
+      c.stroke();
+    }
+
+    function updateGrayBar() {
+      const gCur = grayEnc(sim.beat);
+      const diff = gCur ^ sim.prevGray;
+      const bar = document.getElementById("grayBar");
+      if (bar.children.length !== 16) {
+        bar.innerHTML = "";
+        for (let b = 15; b >= 0; b--) {
+          const el = document.createElement("div");
+          el.className = "gray-bit";
+          el.textContent = "0";
+          bar.appendChild(el);
+        }
+      }
+      for (let idx = 0; idx < 16; idx++) {
+        const bitPos = 15 - idx;
+        const on = ((gCur >> bitPos) & 1) !== 0;
+        const flipped = ((diff >> bitPos) & 1) !== 0;
+        const el = bar.children[idx];
+        el.textContent = on ? "1" : "0";
+        el.className = "gray-bit" + (flipped ? " flipped" : on ? " on" : "");
+      }
+      const hex = "0x" + gCur.toString(16).toUpperCase().padStart(4, "0");
+      document.getElementById("grayWordLabel").textContent = hex + " (dH=" + popcount16(diff) + ")";
+    }
+
+    function updateHud() {
+      const m = computeMetrics();
+      const dirText = sim.reversing ? "Reverse" : "Forward";
+      document.getElementById("beatHeader").textContent = "t = " + sim.beat;
+      document.getElementById("mBeat").textContent = sim.beat + " (" + dirText + ")";
+      document.getElementById("mCountdown").textContent = sim.beat === 0
+        ? "at Beat 0"
+        : (sim.reversing ? sim.beat + " beats to 0" : "+" + sim.beat + " from 0");
+      document.getElementById("mCharge").textContent = String(m.charge);
+      document.getElementById("mActivity").textContent = String(m.activity);
+      document.getElementById("mL2").textContent = String(m.l2Norm);
+
+      const mMis = document.getElementById("mMismatch");
+      mMis.textContent = String(m.mismatch);
+      mMis.className = "kv-v " + (m.mismatch === 0 ? "good" : sim.beat === 0 ? "rose" : "violet");
+
+      const mHm = document.getElementById("mHMicro");
+      mHm.textContent = sim.hMicroDelta.toFixed(4) + " nats";
+      mHm.className = "kv-v " + (sim.hMicroDelta === 0 ? "good" : "rose");
+
+      const mLan = document.getElementById("mLandauer");
+      mLan.textContent = m.landauerKtLn2.toFixed(3) + " kT ln 2";
+      mLan.className = "kv-v " + (m.landauerKtLn2 === 0 ? "good" : "rose");
+
+      document.getElementById("mHCoarse").textContent = m.hCoarse.toFixed(4) + " nats";
+      document.getElementById("mHCoarseDelta").textContent = "H0 = " + sim.h0.toFixed(3);
+
+      const banner = document.getElementById("returnBanner");
+      if (sim.returnedBannerState === "ok") {
+        banner.textContent = "RETURNED TO BEAT 0: 0 MISMATCH";
+        banner.className = "return-banner show ok";
+      } else if (sim.returnedBannerState === "fail") {
+        banner.textContent = "BEAT 0 REVERSAL FAILED: " + m.mismatch + " MISMATCHES";
+        banner.className = "return-banner show fail";
+      } else {
+        banner.className = "return-banner";
+      }
+
+      const dirBadge = document.getElementById("dirBadge");
+      dirBadge.textContent = dirText;
+      dirBadge.className = "badge " + (sim.reversing ? "badge-violet" : "badge-emerald");
+
+      updateGrayBar();
+      renderSparkline();
+    }
+
+    function renderFrame() {
+      ensureCanvasSize();
+      const useGpu = gpuState.ready && sim.preset !== 0;
+      mainCanvas.style.display = useGpu ? "block" : "none";
+      schematicCanvas.style.display = useGpu ? "none" : "block";
+      if (useGpu) {
+        renderGridGpu();
+      } else if (ctx2d) {
+        if (sim.preset === 0) {
+          renderFredkinAdder2d(ctx2d, schematicCanvas.width, schematicCanvas.height);
+        } else {
+          renderGrid2d(ctx2d, schematicCanvas.width, schematicCanvas.height);
+        }
+      }
+      updateHud();
+    }
+
+    function resetPreset(presetId) {
+      sim.preset = presetId;
+      sim.beat = 0;
+      sim.maxForwardBeat = 0;
+      sim.reversing = false;
+      sim.erasedEvents = 0;
+      sim.hMicroDelta = 0;
+      sim.prevGray = 0;
+      sim.returnedBannerState = "";
+      sim.adderPhase = 0;
+
+      if (presetId === 0) {
+        sim.adderInitRegs = computeBennett4BitState(sim.adderA, sim.adderB, sim.adderCin, 0).regs;
+      } else if (presetId === 1) {
+        initD4Lattice();
+        uploadD4ToGpu();
+      } else if (presetId === 2 || presetId === 4) {
+        initSwirlGrid();
+      } else if (presetId === 3) {
+        initBilliardGrid();
+      }
+
+      const m0 = computeMetrics();
+      sim.h0 = m0.hCoarse;
+      sim.charge0 = m0.charge;
+      sim.activity0 = m0.activity;
+      sim.l2Norm0 = m0.l2Norm;
+      sim.fwdEntropy = [m0.hCoarse];
+      sim.revEntropy = [];
+
+      const meta = PRESETS[presetId];
+      document.getElementById("presetTitle").textContent = meta.title;
+      document.getElementById("presetSub").textContent = meta.sub;
+      document.getElementById("physicsNote").textContent = meta.note;
+
+      const revBadge = document.getElementById("revStatusBadge");
+      const scopeBadge = document.getElementById("circuitScope");
+      if (meta.leaky) {
+        revBadge.textContent = "Leaky Control";
+        revBadge.className = "badge badge-rose";
+        scopeBadge.textContent = "Heat Export > 0";
+        scopeBadge.className = "badge badge-rose";
+      } else {
+        revBadge.textContent = "Exact Bijection";
+        revBadge.className = "badge badge-emerald";
+        scopeBadge.textContent = "Zero Erasure";
+        scopeBadge.className = "badge badge-emerald";
+      }
+
+      const revBtn = document.getElementById("btnReverse");
+      revBtn.textContent = "Reverse: Off";
+      revBtn.className = "ctrl-btn";
+
+      for (const btn of document.querySelectorAll(".preset-btn")) {
+        btn.classList.toggle("selected", Number(btn.dataset.preset) === presetId);
+      }
+
+      // If WebGPU owns canvas context and user selects schematic Preset 0, render schematic on overlay 2D canvas
+      if (gpuState.ready && presetId === 0) {
+        // Recreate clean 2D view via CSS fallback or keep GPU disabled for schematic
+        renderFrame();
+      } else {
+        renderFrame();
+      }
+    }
+
+    // =========================================================================
+    // INTERACTIVE CONTROLS & CANVAS INJECTION
+    // =========================================================================
+
+    document.getElementById("btnPlay").addEventListener("click", () => {
+      sim.playing = !sim.playing;
+      document.getElementById("btnPlay").textContent = sim.playing ? "Pause" : "Play";
+    });
+
+    document.getElementById("btnStepFwd").addEventListener("click", () => {
+      sim.playing = false;
+      document.getElementById("btnPlay").textContent = "Play";
+      advanceOneBeat(false);
+      renderFrame();
+    });
+
+    document.getElementById("btnStepBack").addEventListener("click", () => {
+      sim.playing = false;
+      document.getElementById("btnPlay").textContent = "Play";
+      advanceOneBeat(true);
+      renderFrame();
+    });
+
+    document.getElementById("btnReverse").addEventListener("click", () => {
+      sim.reversing = !sim.reversing;
+      const btn = document.getElementById("btnReverse");
+      btn.textContent = sim.reversing ? "Reverse: On" : "Reverse: Off";
+      btn.className = sim.reversing ? "ctrl-btn rev-on" : "ctrl-btn";
+      if (sim.reversing && sim.beat > 0 && !sim.playing) {
+        sim.playing = true;
+        document.getElementById("btnPlay").textContent = "Pause";
+      }
+      updateHud();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      resetPreset(sim.preset);
+    });
+
+    document.getElementById("speedSlider").addEventListener("input", (ev) => {
+      sim.speed = Number(ev.target.value);
+      document.getElementById("speedLabel").textContent = String(sim.speed);
+    });
+
+    for (const btn of document.querySelectorAll(".preset-btn")) {
+      btn.addEventListener("click", () => {
+        resetPreset(Number(btn.dataset.preset));
+      });
+    }
+
+    function handleStageClick(ev) {
+      const wrap = document.getElementById("stageWrap");
+      const rect = wrap.getBoundingClientRect();
+      const nx = (ev.clientX - rect.left) / rect.width;
+      const ny = (ev.clientY - rect.top) / rect.height;
+      const tone = ev.shiftKey ? -1 : 1;
+
+      if (sim.preset === 0) {
+        if (ny < 0.42) sim.adderA = (sim.adderA + 1) & 15;
+        else if (ny < 0.65) sim.adderB = (sim.adderB + 1) & 15;
+        else sim.adderCin ^= 1;
+        if (sim.beat === 0) {
+          sim.adderInitRegs = computeBennett4BitState(sim.adderA, sim.adderB, sim.adderCin, 0).regs;
+        }
+        renderFrame();
+        return;
+      }
+
+      let gxF = nx;
+      let gyF = ny;
+      if (!gpuState.ready) {
+        const sizeCss = Math.min(rect.width, rect.height) * 0.88;
+        const oxCss = (rect.width - sizeCss) * 0.5;
+        const oyCss = (rect.height - sizeCss) * 0.5;
+        gxF = (ev.clientX - rect.left - oxCss) / sizeCss;
+        gyF = (ev.clientY - rect.top - oyCss) / sizeCss;
+      }
+      const gx = Math.max(0, Math.min(GRID_L - 1, Math.floor(gxF * GRID_L)));
+      const gy = Math.max(0, Math.min(GRID_L - 1, Math.floor(gyF * GRID_L)));
+      if (sim.preset === 1) {
+        const base = (gy * GRID_L + gx) * 24;
+        sim.d4Cur[base + 0] = tone;
+        sim.d4Cur[base + 2] = tone;
+        sim.d4Cur[base + 8] = -tone;
+        if (sim.beat === 0) sim.d4Init.set(sim.d4Cur);
+        uploadD4ToGpu();
+      } else {
+        sim.gridCur[gy * GRID_L + gx] = tone;
+        if (sim.beat === 0) sim.gridInit.set(sim.gridCur);
+      }
+      renderFrame();
+    }
+    mainCanvas.addEventListener("click", handleStageClick);
+    schematicCanvas.addEventListener("click", handleStageClick);
+
+    function animLoop() {
+      if (sim.playing) {
+        for (let k = 0; k < sim.speed; k++) {
+          if (sim.reversing && sim.beat === 0) break;
+          advanceOneBeat();
+        }
+        renderFrame();
+      }
+      requestAnimationFrame(animLoop);
+    }
+
+    (async () => {
+      ensureCanvasSize();
+      await initWebGpu(mainCanvas);
+      resetPreset(1);
+      requestAnimationFrame(animLoop);
+    })();
+  </script>
+</body>
+</html>

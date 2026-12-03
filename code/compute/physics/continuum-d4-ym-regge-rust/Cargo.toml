@@ -1,0 +1,12 @@
+[package]
+name = "continuum-d4-ym-regge-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic zero-PRNG 4D D_4 vs Z^4 SU(2) Yang-Mills scaling-window and rotational-isotropy engine, 3-generation hierarchical 4D Regge block-Schur tower with Bahr-Dittrich diffeomorphism restoration, and exact SU(2) 6j and 15j 4-simplex spin-foam asymptotics"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
