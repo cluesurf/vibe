@@ -25,7 +25,6 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -40,7 +39,7 @@ Hypothesis cosmological boundaries.
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
-- **Tier A (Unconditional Machine-Checked Theorems Below; zero placeholders, zero custom
+- **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom
   postulates, zero kernel-bypass tactics, zero classical-open imports, zero `if_pos`/`if_neg`):**
   1. **`Vibe.DynamicalHorizonEntropySink.thm_dhe_global_unitary_purity_and_local_entropy_export`**:
      Universal global purity `Tr((U^t rho (U^t)^H)^2) = Tr(rho^2)` and Frobenius conservation via
@@ -249,7 +248,7 @@ private theorem dhe_permMat_unitary_right {n : ℕ} (f g : Fin n → Fin n)
       simp only [hij, hji, ↓reduceIte, star_zero]
   · intro k _ hk
     have hne : i ≠ f k := fun h => hk (by have h' := congrArg g h; rw [hL] at h'; exact h'.symm)
-    simp only [Matrix.conjTranspose_apply, dhePermMat, Matrix.of_apply, hne, ↓reduceIte, zero_mul]
+    simp only [dhePermMat, Matrix.of_apply, hne, ↓reduceIte, zero_mul]
   · intro h
     exact absurd (Finset.mem_univ (g i)) h
 
@@ -355,7 +354,7 @@ private theorem dhe_hotBath_purity_re (p : ℝ) :
     unfold dheHotBathDiag
     by_cases hs : s = 0 <;> simp only [hs, ↓reduceIte]
   rw [hEq, Vibe.Base.Spectral.sum_ite_eq_real (0 : Fin 4) ((1 - p) ^ 2) ((p / 3) ^ 2)]
-  norm_num
+  push_cast
   ring
 
 private theorem dhe_auto_perm_inv_eq_iff :
@@ -378,11 +377,7 @@ private theorem dhe_post_sys_eq_pure_code0 (p : ℝ) :
     dheDiagMat]
   by_cases hij : i = j
   · subst hij
-    have hDiag : ∀ s : Fin 4,
-        (if dheAutoPermInv (dhePair32 i s) = dheAutoPermInv (dhePair32 i s)
-          then (dheInitGlobalDiag p (dheAutoPermInv (dhePair32 i s)) : ℂ) else 0) =
-        (dheInitGlobalDiag p (dheAutoPermInv (dhePair32 i s)) : ℂ) := fun _ => by simp only [↓reduceIte]
-    simp_rw [hDiag]
+    simp only [↓reduceIte]
     rw [Fin.sum_univ_four]
     fin_cases i
     · change ((1 - p : ℝ) : ℂ) + ((p / 3 : ℝ) : ℂ) + ((p / 3 : ℝ) : ℂ) + ((p / 3 : ℝ) : ℂ) =
@@ -391,19 +386,19 @@ private theorem dhe_post_sys_eq_pure_code0 (p : ℝ) :
       congr 1
       ring
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((0 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
   · simp only [hij, ↓reduceIte]
     have hZero : ∀ s : Fin 4,
         (if dheAutoPermInv (dhePair32 i s) = dheAutoPermInv (dhePair32 j s)
@@ -414,7 +409,7 @@ private theorem dhe_post_sys_eq_pure_code0 (p : ℝ) :
         exact hij ((dhe_auto_perm_inv_eq_iff i j s).mp h)
       simp only [hne, ↓reduceIte]
     simp_rw [hZero]
-    simp
+    simp only [Finset.sum_const_zero]
 
 private theorem dhe_post_bath_eq_hot (p : ℝ) :
     dhePartialTraceS (dheAutoUnitary * dheDiagMat (dheInitGlobalDiag p) * dheAutoUnitaryᴴ) =
@@ -426,25 +421,21 @@ private theorem dhe_post_bath_eq_hot (p : ℝ) :
     dheDiagMat]
   by_cases hab : a = b
   · subst hab
-    have hDiag : ∀ d : Fin 8,
-        (if dheAutoPermInv (dhePair32 d a) = dheAutoPermInv (dhePair32 d a)
-          then (dheInitGlobalDiag p (dheAutoPermInv (dhePair32 d a)) : ℂ) else 0) =
-        (dheInitGlobalDiag p (dheAutoPermInv (dhePair32 d a)) : ℂ) := fun _ => by simp only [↓reduceIte]
-    simp_rw [hDiag]
+    simp only [↓reduceIte]
     rw [Fin.sum_univ_eight]
     fin_cases a
     · change ((1 - p : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) +
         ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((1 - p : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((p / 3 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) +
         ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((p / 3 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((p / 3 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) +
         ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((p / 3 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
     · change ((p / 3 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) +
         ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) = ((p / 3 : ℝ) : ℂ)
-      simp
+      simp only [Complex.ofReal_zero, add_zero]
   · simp only [hab, ↓reduceIte]
     have hZero : ∀ d : Fin 8,
         (if dheAutoPermInv (dhePair32 d a) = dheAutoPermInv (dhePair32 d b)
@@ -455,7 +446,7 @@ private theorem dhe_post_bath_eq_hot (p : ℝ) :
         exact hab ((dhe_auto_perm_inv_eq_iff_s d a b).mp h)
       simp only [hne, ↓reduceIte]
     simp_rw [hZero]
-    simp
+    simp only [Finset.sum_const_zero]
 
 /-- Headline Theorem 1 (Global Unitary Purity Conservation & Local Entropy Export):
     1. Universal conservation: for every `n`, every unitary `U : Matrix (Fin n) (Fin n) ℂ`
@@ -516,7 +507,8 @@ theorem thm_dhe_global_unitary_purity_and_local_entropy_export :
             Vibe.Base.LA.frobSqC_mul_right_unitary (U * ρ) Uᴴ hUHR
         _ = Vibe.Base.LA.frobSqC ρ :=
             Vibe.Base.LA.frobSqC_mul_left_unitary U ρ hL
-    · rw [dhe_purity_step (U ^ t) (dheOuter ψ) (dhe_unitary_pow_left U hL t),
+    · unfold dheClosedEvol
+      rw [dhe_purity_step (U ^ t) (dheOuter ψ) (dhe_unitary_pow_left U hL t),
         dhe_outer_purity ψ hNorm]
   · intro p hp0 hp1
     dsimp only
@@ -662,7 +654,8 @@ theorem thm_dhe_hyperbolic_tree_escape_vs_flat_recurrence :
         field_simp [ne_of_gt hbPos]
       rw [hEq, hEscEq, lt_div_iff₀ hDenPos]
       have hNumPos : 0 < 1 - 1 / b := by linarith
-      nlinarith
+      have hProdPos : 0 < (1 - 1 / b) * (1 / b) ^ D := mul_pos hNumPos hPowPos
+      linarith
   · intro D
     unfold dheTreeReturnProb
     exact Vibe.Base.LA.pow_mono_base_real (by norm_num) (by norm_num) D
@@ -771,7 +764,6 @@ private theorem dhe_div_mod_unique (m q r : ℕ) (hr : r < m) :
 def dheBathRotRight (D : ℕ) (hD : 0 < D) (b : Fin (4 ^ D)) : Fin (4 ^ D) :=
   ⟨(b.val % 4) * 4 ^ (D - 1) + b.val / 4, by
     have hSp := dhe_pow4_split D hD
-    have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
     have hLt : b.val < 4 * 4 ^ (D - 1) := by rw [← hSp]; exact b.isLt
     have hDiv : b.val / 4 < 4 ^ (D - 1) := by omega
     have hMod : b.val % 4 ≤ 3 := by omega
@@ -796,124 +788,104 @@ def dheBathRotLeft (D : ℕ) (hD : 0 < D) (b : Fin (4 ^ D)) : Fin (4 ^ D) :=
 
 /-- Local autonomous QEC action `U_auto(S, B_0) (x) I_{B_1..B_{D-1}}` on `Fin (8 * 4^D)`. -/
 def dheAutoOnPort0 (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) : Fin (8 * 4 ^ D) :=
-  let B := 4 ^ D
-  let M := 4 ^ (D - 1)
-  let d := x.val / B
-  let bath := x.val % B
-  let b0 := bath / M
-  let rest := bath % M
-  let hSp := dhe_pow4_split D hD
-  let hM : 0 < M := dhe_pow4_pos (D - 1)
-  let hB : 0 < B := dhe_pow4_pos D
-  let hdLt : d < 8 := by
-    have hx := x.isLt
-    by_contra hGe
-    have h8 : 8 ≤ d := by omega
-    have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-    have hDM := Nat.div_add_mod x.val B
-    omega
-  let hb0Lt : b0 < 4 := by
-    have hBath : bath < 4 * M := by rw [← hSp]; exact Nat.mod_lt _ hB
-    by_contra hGe
-    have h4 : 4 ≤ b0 := by omega
-    have hMul : M * 4 ≤ M * b0 := Nat.mul_le_mul_left M h4
-    have hDM := Nat.div_add_mod bath M
-    omega
-  let o5 := dheAutoPerm ⟨4 * d + b0, by omega⟩
-  let d' := o5.val / 4
-  let b0' := o5.val % 4
-  ⟨d' * B + (b0' * M + rest), by
-    have ho : o5.val < 32 := o5.isLt
-    have hd' : d' < 8 := by omega
-    have hb0' : b0' < 4 := by omega
-    have hRest : rest < M := Nat.mod_lt _ hM
-    have hSub : b0' * M + rest < B := by
-      have h1 : b0' ≤ 3 := by omega
-      have h2 : b0' * M ≤ 3 * M := Nat.mul_le_mul_right M h1
+  let o5 : Fin 32 := dheAutoPerm ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), by
+    have hSp := dhe_pow4_split D hD
+    have hB : 0 < 4 ^ D := dhe_pow4_pos D
+    have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+    have hdLt : x.val / 4 ^ D < 8 := by
+      have hx := x.isLt
+      by_contra hGe
+      have h8 : 8 ≤ x.val / 4 ^ D := by omega
+      have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+      have hDM := Nat.div_add_mod x.val (4 ^ D)
       omega
-    have hDLe : d' ≤ 7 := by omega
-    have h3 : d' * B ≤ 7 * B := Nat.mul_le_mul_right B hDLe
+    have hb0Lt : x.val % 4 ^ D / 4 ^ (D - 1) < 4 := by
+      have hBath : x.val % 4 ^ D < 4 * 4 ^ (D - 1) := by rw [← hSp]; exact Nat.mod_lt _ hB
+      by_contra hGe
+      have h4 : 4 ≤ x.val % 4 ^ D / 4 ^ (D - 1) := by omega
+      have hMul : 4 ^ (D - 1) * 4 ≤ 4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) :=
+        Nat.mul_le_mul_left _ h4
+      have hDM := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
+      omega
+    omega⟩
+  ⟨o5.val / 4 * 4 ^ D + (o5.val % 4 * 4 ^ (D - 1) + x.val % 4 ^ D % 4 ^ (D - 1)), by
+    have hSp := dhe_pow4_split D hD
+    have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+    have ho : o5.val < 32 := o5.isLt
+    have hRest : x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ (D - 1) := Nat.mod_lt _ hM
+    have h1 : o5.val % 4 ≤ 3 := by omega
+    have h2 : o5.val % 4 * 4 ^ (D - 1) ≤ 3 * 4 ^ (D - 1) := Nat.mul_le_mul_right _ h1
+    have hSub : o5.val % 4 * 4 ^ (D - 1) + x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ D := by omega
+    have hDLe : o5.val / 4 ≤ 7 := by omega
+    have h3 : o5.val / 4 * 4 ^ D ≤ 7 * 4 ^ D := Nat.mul_le_mul_right _ hDLe
     omega⟩
 
 /-- Exact inverse of `dheAutoOnPort0` on `Fin (8 * 4^D)`. -/
 def dheAutoOnPort0Inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) : Fin (8 * 4 ^ D) :=
-  let B := 4 ^ D
-  let M := 4 ^ (D - 1)
-  let d := x.val / B
-  let bath := x.val % B
-  let b0 := bath / M
-  let rest := bath % M
-  let hSp := dhe_pow4_split D hD
-  let hM : 0 < M := dhe_pow4_pos (D - 1)
-  let hB : 0 < B := dhe_pow4_pos D
-  let hdLt : d < 8 := by
-    have hx := x.isLt
-    by_contra hGe
-    have h8 : 8 ≤ d := by omega
-    have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-    have hDM := Nat.div_add_mod x.val B
-    omega
-  let hb0Lt : b0 < 4 := by
-    have hBath : bath < 4 * M := by rw [← hSp]; exact Nat.mod_lt _ hB
-    by_contra hGe
-    have h4 : 4 ≤ b0 := by omega
-    have hMul : M * 4 ≤ M * b0 := Nat.mul_le_mul_left M h4
-    have hDM := Nat.div_add_mod bath M
-    omega
-  let o5 := dheAutoPermInv ⟨4 * d + b0, by omega⟩
-  let d' := o5.val / 4
-  let b0' := o5.val % 4
-  ⟨d' * B + (b0' * M + rest), by
-    have ho : o5.val < 32 := o5.isLt
-    have hd' : d' < 8 := by omega
-    have hb0' : b0' < 4 := by omega
-    have hRest : rest < M := Nat.mod_lt _ hM
-    have hSub : b0' * M + rest < B := by
-      have h1 : b0' ≤ 3 := by omega
-      have h2 : b0' * M ≤ 3 * M := Nat.mul_le_mul_right M h1
+  let o5 : Fin 32 := dheAutoPermInv ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), by
+    have hSp := dhe_pow4_split D hD
+    have hB : 0 < 4 ^ D := dhe_pow4_pos D
+    have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+    have hdLt : x.val / 4 ^ D < 8 := by
+      have hx := x.isLt
+      by_contra hGe
+      have h8 : 8 ≤ x.val / 4 ^ D := by omega
+      have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+      have hDM := Nat.div_add_mod x.val (4 ^ D)
       omega
-    have hDLe : d' ≤ 7 := by omega
-    have h3 : d' * B ≤ 7 * B := Nat.mul_le_mul_right B hDLe
+    have hb0Lt : x.val % 4 ^ D / 4 ^ (D - 1) < 4 := by
+      have hBath : x.val % 4 ^ D < 4 * 4 ^ (D - 1) := by rw [← hSp]; exact Nat.mod_lt _ hB
+      by_contra hGe
+      have h4 : 4 ≤ x.val % 4 ^ D / 4 ^ (D - 1) := by omega
+      have hMul : 4 ^ (D - 1) * 4 ≤ 4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) :=
+        Nat.mul_le_mul_left _ h4
+      have hDM := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
+      omega
+    omega⟩
+  ⟨o5.val / 4 * 4 ^ D + (o5.val % 4 * 4 ^ (D - 1) + x.val % 4 ^ D % 4 ^ (D - 1)), by
+    have hSp := dhe_pow4_split D hD
+    have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+    have ho : o5.val < 32 := o5.isLt
+    have hRest : x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ (D - 1) := Nat.mod_lt _ hM
+    have h1 : o5.val % 4 ≤ 3 := by omega
+    have h2 : o5.val % 4 * 4 ^ (D - 1) ≤ 3 * 4 ^ (D - 1) := Nat.mul_le_mul_right _ h1
+    have hSub : o5.val % 4 * 4 ^ (D - 1) + x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ D := by omega
+    have hDLe : o5.val / 4 ≤ 7 := by omega
+    have h3 : o5.val / 4 * 4 ^ D ≤ 7 * 4 ^ D := Nat.mul_le_mul_right _ hDLe
     omega⟩
 
 /-- Global unitary shift step on `Fin (8 * 4^D)`: shifts the `D`-slot bath cyclically while
     leaving the 3 data qubits intact. -/
 def dheShiftOnly (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) : Fin (8 * 4 ^ D) :=
-  let B := 4 ^ D
-  let hB : 0 < B := dhe_pow4_pos D
-  let d := x.val / B
-  let bath : Fin B := ⟨x.val % B, Nat.mod_lt _ hB⟩
-  let bath' := dheBathRotRight D hD bath
-  ⟨d * B + bath'.val, by
+  let bath' : Fin (4 ^ D) :=
+    dheBathRotRight D hD ⟨x.val % 4 ^ D, Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+  ⟨x.val / 4 ^ D * 4 ^ D + bath'.val, by
     have hx := x.isLt
-    have hdLt : d < 8 := by
+    have hdLt : x.val / 4 ^ D < 8 := by
       by_contra hGe
-      have h8 : 8 ≤ d := by omega
-      have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-      have hDM := Nat.div_add_mod x.val B
+      have h8 : 8 ≤ x.val / 4 ^ D := by omega
+      have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+      have hDM := Nat.div_add_mod x.val (4 ^ D)
       omega
-    have hDLe : d ≤ 7 := by omega
-    have h3 : d * B ≤ 7 * B := Nat.mul_le_mul_right B hDLe
+    have hDLe : x.val / 4 ^ D ≤ 7 := by omega
+    have h3 : x.val / 4 ^ D * 4 ^ D ≤ 7 * 4 ^ D := Nat.mul_le_mul_right _ hDLe
     have hb' := bath'.isLt
     omega⟩
 
 /-- Exact inverse of `dheShiftOnly` on `Fin (8 * 4^D)`. -/
 def dheShiftOnlyInv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) : Fin (8 * 4 ^ D) :=
-  let B := 4 ^ D
-  let hB : 0 < B := dhe_pow4_pos D
-  let d := x.val / B
-  let bath : Fin B := ⟨x.val % B, Nat.mod_lt _ hB⟩
-  let bath' := dheBathRotLeft D hD bath
-  ⟨d * B + bath'.val, by
+  let bath' : Fin (4 ^ D) :=
+    dheBathRotLeft D hD ⟨x.val % 4 ^ D, Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+  ⟨x.val / 4 ^ D * 4 ^ D + bath'.val, by
     have hx := x.isLt
-    have hdLt : d < 8 := by
+    have hdLt : x.val / 4 ^ D < 8 := by
       by_contra hGe
-      have h8 : 8 ≤ d := by omega
-      have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-      have hDM := Nat.div_add_mod x.val B
+      have h8 : 8 ≤ x.val / 4 ^ D := by omega
+      have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+      have hDM := Nat.div_add_mod x.val (4 ^ D)
       omega
-    have hDLe : d ≤ 7 := by omega
-    have h3 : d * B ≤ 7 * B := Nat.mul_le_mul_right B hDLe
+    have hDLe : x.val / 4 ^ D ≤ 7 := by omega
+    have h3 : x.val / 4 ^ D * 4 ^ D ≤ 7 * 4 ^ D := Nat.mul_le_mul_right _ hDLe
     have hb' := bath'.isLt
     omega⟩
 
@@ -974,7 +946,6 @@ private theorem dhe_bathRot_right_inv (D : ℕ) (hD : 0 < D) (b : Fin (4 ^ D)) :
   dsimp only [dheBathRotLeft, dheBathRotRight]
   set M := 4 ^ (D - 1)
   have hSp := dhe_pow4_split D hD
-  have hM : 0 < M := dhe_pow4_pos (D - 1)
   have hLt : b.val < 4 * M := by rw [← hSp]; exact b.isLt
   have hQlt : b.val / M < 4 := by
     by_contra hGe
@@ -993,161 +964,181 @@ private theorem dhe_bathRot_right_inv (D : ℕ) (hD : 0 < D) (b : Fin (4 ^ D)) :
 private theorem dhe_shiftOnly_left_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) :
     dheShiftOnlyInv D hD (dheShiftOnly D hD x) = x := by
   apply Fin.ext
-  dsimp only [dheShiftOnlyInv, dheShiftOnly]
-  set B := 4 ^ D
-  have hB : 0 < B := dhe_pow4_pos D
-  set bath : Fin B := ⟨x.val % B, Nat.mod_lt _ hB⟩
-  set rBath := dheBathRotRight D hD bath
-  have hComm : x.val / B * B + rBath.val = B * (x.val / B) + rBath.val := by ring
-  rw [hComm]
-  have ⟨hDiv, hMod⟩ := dhe_div_mod_unique B (x.val / B) rBath.val rBath.isLt
-  rw [hDiv, hMod]
-  have hFinEq : (⟨rBath.val, Nat.mod_lt _ hB⟩ : Fin B) = rBath := by
-    apply Fin.ext; exact Nat.mod_eq_of_lt rBath.isLt
-  have hCancel : (dheBathRotLeft D hD ⟨rBath.val, Nat.mod_lt _ hB⟩).val = bath.val := by
-    have hEq := congrArg Fin.val (dhe_bathRot_left_inv D hD bath)
-    have hSub : (⟨rBath.val, Nat.mod_lt _ hB⟩ : Fin B) = rBath := Fin.ext rfl
-    rw [hSub]
-    exact hEq
-  rw [hCancel]
-  have hDM := Nat.div_add_mod x.val B
-  have hMC : x.val / B * B = B * (x.val / B) := Nat.mul_comm _ _
+  set y := dheShiftOnly D hD x
+  dsimp only [dheShiftOnlyInv]
+  have hB : 0 < 4 ^ D := dhe_pow4_pos D
+  let bath : Fin (4 ^ D) := ⟨x.val % 4 ^ D, Nat.mod_lt _ hB⟩
+  let rBath : Fin (4 ^ D) := dheBathRotRight D hD bath
+  have hyVal : y.val = 4 ^ D * (x.val / 4 ^ D) + rBath.val := by
+    dsimp only [y, dheShiftOnly, rBath, bath]
+    ring
+  have hDM := dhe_div_mod_unique (4 ^ D) (x.val / 4 ^ D) rBath.val rBath.isLt
+  have hyDiv : y.val / 4 ^ D = x.val / 4 ^ D := by rw [hyVal]; exact hDM.1
+  have hyMod : y.val % 4 ^ D = rBath.val := by rw [hyVal]; exact hDM.2
+  have hBathEq : ∀ h : y.val % 4 ^ D < 4 ^ D, (⟨y.val % 4 ^ D, h⟩ : Fin (4 ^ D)) = rBath :=
+    fun _ => Fin.ext hyMod
+  rw [hyDiv, hBathEq]
+  dsimp only [rBath]
+  rw [dhe_bathRot_left_inv]
+  have hOrig := Nat.div_add_mod x.val (4 ^ D)
+  have hMC : x.val / 4 ^ D * 4 ^ D = 4 ^ D * (x.val / 4 ^ D) := Nat.mul_comm _ _
   dsimp only [bath]
   omega
 
 private theorem dhe_shiftOnly_right_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) :
     dheShiftOnly D hD (dheShiftOnlyInv D hD x) = x := by
   apply Fin.ext
-  dsimp only [dheShiftOnlyInv, dheShiftOnly]
-  set B := 4 ^ D
-  have hB : 0 < B := dhe_pow4_pos D
-  set bath : Fin B := ⟨x.val % B, Nat.mod_lt _ hB⟩
-  set lBath := dheBathRotLeft D hD bath
-  have hComm : x.val / B * B + lBath.val = B * (x.val / B) + lBath.val := by ring
-  rw [hComm]
-  have ⟨hDiv, hMod⟩ := dhe_div_mod_unique B (x.val / B) lBath.val lBath.isLt
-  rw [hDiv, hMod]
-  have hCancel : (dheBathRotRight D hD ⟨lBath.val, Nat.mod_lt _ hB⟩).val = bath.val := by
-    have hEq := congrArg Fin.val (dhe_bathRot_right_inv D hD bath)
-    have hSub : (⟨lBath.val, Nat.mod_lt _ hB⟩ : Fin B) = lBath := Fin.ext rfl
-    rw [hSub]
-    exact hEq
-  rw [hCancel]
-  have hDM := Nat.div_add_mod x.val B
-  have hMC : x.val / B * B = B * (x.val / B) := Nat.mul_comm _ _
+  set y := dheShiftOnlyInv D hD x
+  dsimp only [dheShiftOnly]
+  have hB : 0 < 4 ^ D := dhe_pow4_pos D
+  let bath : Fin (4 ^ D) := ⟨x.val % 4 ^ D, Nat.mod_lt _ hB⟩
+  let lBath : Fin (4 ^ D) := dheBathRotLeft D hD bath
+  have hyVal : y.val = 4 ^ D * (x.val / 4 ^ D) + lBath.val := by
+    dsimp only [y, dheShiftOnlyInv, lBath, bath]
+    ring
+  have hDM := dhe_div_mod_unique (4 ^ D) (x.val / 4 ^ D) lBath.val lBath.isLt
+  have hyDiv : y.val / 4 ^ D = x.val / 4 ^ D := by rw [hyVal]; exact hDM.1
+  have hyMod : y.val % 4 ^ D = lBath.val := by rw [hyVal]; exact hDM.2
+  have hBathEq : ∀ h : y.val % 4 ^ D < 4 ^ D, (⟨y.val % 4 ^ D, h⟩ : Fin (4 ^ D)) = lBath :=
+    fun _ => Fin.ext hyMod
+  rw [hyDiv, hBathEq]
+  dsimp only [lBath]
+  rw [dhe_bathRot_right_inv]
+  have hOrig := Nat.div_add_mod x.val (4 ^ D)
+  have hMC : x.val / 4 ^ D * 4 ^ D = 4 ^ D * (x.val / 4 ^ D) := Nat.mul_comm _ _
   dsimp only [bath]
   omega
 
 private theorem dhe_autoOnPort0_left_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) :
     dheAutoOnPort0Inv D hD (dheAutoOnPort0 D hD x) = x := by
   apply Fin.ext
-  dsimp only [dheAutoOnPort0Inv, dheAutoOnPort0]
-  set B := 4 ^ D
-  set M := 4 ^ (D - 1)
+  set y := dheAutoOnPort0 D hD x
+  dsimp only [dheAutoOnPort0Inv]
   have hSp := dhe_pow4_split D hD
-  have hM : 0 < M := dhe_pow4_pos (D - 1)
-  have hB : 0 < B := dhe_pow4_pos D
-  have hRestLt : x.val % B % M < M := Nat.mod_lt _ hM
-  set d := x.val / B
-  set b0 := x.val % B / M
-  set rest := x.val % B % M
-  have hdLt : d < 8 := by
+  have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+  have hB : 0 < 4 ^ D := dhe_pow4_pos D
+  have hRestLt : x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ (D - 1) := Nat.mod_lt _ hM
+  have hdLt : x.val / 4 ^ D < 8 := by
     have hx := x.isLt
     by_contra hGe
-    have h8 : 8 ≤ d := by omega
-    have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-    have hDM := Nat.div_add_mod x.val B
+    have h8 : 8 ≤ x.val / 4 ^ D := by omega
+    have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+    have hDM := Nat.div_add_mod x.val (4 ^ D)
     omega
-  have hb0Lt : b0 < 4 := by
-    have hBath : x.val % B < 4 * M := by rw [← hSp]; exact Nat.mod_lt _ hB
+  have hb0Lt : x.val % 4 ^ D / 4 ^ (D - 1) < 4 := by
+    have hBath : x.val % 4 ^ D < 4 * 4 ^ (D - 1) := by rw [← hSp]; exact Nat.mod_lt _ hB
     by_contra hGe
-    have h4 : 4 ≤ b0 := by omega
-    have hMul : M * 4 ≤ M * b0 := Nat.mul_le_mul_left M h4
-    have hDM := Nat.div_add_mod (x.val % B) M
+    have h4 : 4 ≤ x.val % 4 ^ D / 4 ^ (D - 1) := by omega
+    have hMul : 4 ^ (D - 1) * 4 ≤ 4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) :=
+      Nat.mul_le_mul_left _ h4
+    have hDM := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
     omega
-  set o5 := dheAutoPerm ⟨4 * d + b0, by omega⟩
-  have hSubLt : o5.val % 4 * M + rest < B := by
+  let in5 : Fin 32 := ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), by omega⟩
+  let o5 : Fin 32 := dheAutoPerm in5
+  have hSubLt : 4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ D := by
     have h1 : o5.val % 4 ≤ 3 := by omega
-    have h2 : o5.val % 4 * M ≤ 3 * M := Nat.mul_le_mul_right M h1
+    have h2 : 4 ^ (D - 1) * (o5.val % 4) ≤ 4 ^ (D - 1) * 3 := Nat.mul_le_mul_left _ h1
     omega
-  have hCommB : o5.val / 4 * B + (o5.val % 4 * M + rest) =
-      B * (o5.val / 4) + (o5.val % 4 * M + rest) := by ring
-  rw [hCommB]
-  have ⟨hDivB, hModB⟩ := dhe_div_mod_unique B (o5.val / 4) (o5.val % 4 * M + rest) hSubLt
-  rw [hDivB, hModB]
-  have hCommM : o5.val % 4 * M + rest = M * (o5.val % 4) + rest := by ring
-  rw [hCommM]
-  have ⟨hDivM, hModM⟩ := dhe_div_mod_unique M (o5.val % 4) rest hRestLt
-  rw [hDivM, hModM]
-  have hFin5 : (⟨4 * (o5.val / 4) + o5.val % 4, by
-      have ho := o5.isLt; omega⟩ : Fin 32) = o5 := by
+  have hyVal : y.val =
+      4 ^ D * (o5.val / 4) + (4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1)) := by
+    dsimp only [y, dheAutoOnPort0]
+    have hEq5 : ∀ h : 4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1) < 32,
+        dheAutoPerm ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), h⟩ = o5 := fun _ => rfl
+    rw [hEq5]
+    ring
+  have hDMB := dhe_div_mod_unique (4 ^ D) (o5.val / 4)
+    (4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1)) hSubLt
+  have hyDivB : y.val / 4 ^ D = o5.val / 4 := by rw [hyVal]; exact hDMB.1
+  have hyModB : y.val % 4 ^ D = 4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1) := by
+    rw [hyVal]; exact hDMB.2
+  have hDMM := dhe_div_mod_unique (4 ^ (D - 1)) (o5.val % 4) (x.val % 4 ^ D % 4 ^ (D - 1)) hRestLt
+  have hyDivM : y.val % 4 ^ D / 4 ^ (D - 1) = o5.val % 4 := by rw [hyModB]; exact hDMM.1
+  have hyModM : y.val % 4 ^ D % 4 ^ (D - 1) = x.val % 4 ^ D % 4 ^ (D - 1) := by
+    rw [hyModB]; exact hDMM.2
+  have hArgEq : ∀ h : 4 * (y.val / 4 ^ D) + y.val % 4 ^ D / 4 ^ (D - 1) < 32,
+      (⟨4 * (y.val / 4 ^ D) + y.val % 4 ^ D / 4 ^ (D - 1), h⟩ : Fin 32) = o5 := by
+    intro h
     apply Fin.ext
+    dsimp only
+    rw [hyDivB, hyDivM]
     exact Nat.div_add_mod o5.val 4
-  rw [hFin5, dhe_auto_perm_left_inv]
-  have hD5 : (4 * d + b0) / 4 = d := (dhe_div_mod_unique 4 d b0 hb0Lt).1
-  have hM5 : (4 * d + b0) % 4 = b0 := (dhe_div_mod_unique 4 d b0 hb0Lt).2
-  change ((4 * d + b0) / 4) * B + (((4 * d + b0) % 4) * M + rest) = x.val
-  rw [hD5, hM5]
-  have hDM1 := Nat.div_add_mod (x.val % B) M
-  have hDM2 := Nat.div_add_mod x.val B
-  have hC1 : b0 * M = M * b0 := Nat.mul_comm _ _
-  have hC2 : d * B = B * d := Nat.mul_comm _ _
+  rw [hArgEq]
+  dsimp only [o5]
+  rw [dhe_auto_perm_left_inv, hyModM]
+  have hDM5 := dhe_div_mod_unique 4 (x.val / 4 ^ D) (x.val % 4 ^ D / 4 ^ (D - 1)) hb0Lt
+  dsimp only [in5]
+  rw [hDM5.1, hDM5.2]
+  have hDM1 := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
+  have hDM2 := Nat.div_add_mod x.val (4 ^ D)
+  have hC1 : x.val % 4 ^ D / 4 ^ (D - 1) * 4 ^ (D - 1) =
+      4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) := Nat.mul_comm _ _
+  have hC2 : x.val / 4 ^ D * 4 ^ D = 4 ^ D * (x.val / 4 ^ D) := Nat.mul_comm _ _
   omega
 
 private theorem dhe_autoOnPort0_right_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) :
     dheAutoOnPort0 D hD (dheAutoOnPort0Inv D hD x) = x := by
   apply Fin.ext
-  dsimp only [dheAutoOnPort0Inv, dheAutoOnPort0]
-  set B := 4 ^ D
-  set M := 4 ^ (D - 1)
+  set y := dheAutoOnPort0Inv D hD x
+  dsimp only [dheAutoOnPort0]
   have hSp := dhe_pow4_split D hD
-  have hM : 0 < M := dhe_pow4_pos (D - 1)
-  have hB : 0 < B := dhe_pow4_pos D
-  have hRestLt : x.val % B % M < M := Nat.mod_lt _ hM
-  set d := x.val / B
-  set b0 := x.val % B / M
-  set rest := x.val % B % M
-  have hdLt : d < 8 := by
+  have hM : 0 < 4 ^ (D - 1) := dhe_pow4_pos (D - 1)
+  have hB : 0 < 4 ^ D := dhe_pow4_pos D
+  have hRestLt : x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ (D - 1) := Nat.mod_lt _ hM
+  have hdLt : x.val / 4 ^ D < 8 := by
     have hx := x.isLt
     by_contra hGe
-    have h8 : 8 ≤ d := by omega
-    have hMul : B * 8 ≤ B * d := Nat.mul_le_mul_left B h8
-    have hDM := Nat.div_add_mod x.val B
+    have h8 : 8 ≤ x.val / 4 ^ D := by omega
+    have hMul : 4 ^ D * 8 ≤ 4 ^ D * (x.val / 4 ^ D) := Nat.mul_le_mul_left _ h8
+    have hDM := Nat.div_add_mod x.val (4 ^ D)
     omega
-  have hb0Lt : b0 < 4 := by
-    have hBath : x.val % B < 4 * M := by rw [← hSp]; exact Nat.mod_lt _ hB
+  have hb0Lt : x.val % 4 ^ D / 4 ^ (D - 1) < 4 := by
+    have hBath : x.val % 4 ^ D < 4 * 4 ^ (D - 1) := by rw [← hSp]; exact Nat.mod_lt _ hB
     by_contra hGe
-    have h4 : 4 ≤ b0 := by omega
-    have hMul : M * 4 ≤ M * b0 := Nat.mul_le_mul_left M h4
-    have hDM := Nat.div_add_mod (x.val % B) M
+    have h4 : 4 ≤ x.val % 4 ^ D / 4 ^ (D - 1) := by omega
+    have hMul : 4 ^ (D - 1) * 4 ≤ 4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) :=
+      Nat.mul_le_mul_left _ h4
+    have hDM := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
     omega
-  set o5 := dheAutoPermInv ⟨4 * d + b0, by omega⟩
-  have hSubLt : o5.val % 4 * M + rest < B := by
+  let in5 : Fin 32 := ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), by omega⟩
+  let o5 : Fin 32 := dheAutoPermInv in5
+  have hSubLt : 4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1) < 4 ^ D := by
     have h1 : o5.val % 4 ≤ 3 := by omega
-    have h2 : o5.val % 4 * M ≤ 3 * M := Nat.mul_le_mul_right M h1
+    have h2 : 4 ^ (D - 1) * (o5.val % 4) ≤ 4 ^ (D - 1) * 3 := Nat.mul_le_mul_left _ h1
     omega
-  have hCommB : o5.val / 4 * B + (o5.val % 4 * M + rest) =
-      B * (o5.val / 4) + (o5.val % 4 * M + rest) := by ring
-  rw [hCommB]
-  have ⟨hDivB, hModB⟩ := dhe_div_mod_unique B (o5.val / 4) (o5.val % 4 * M + rest) hSubLt
-  rw [hDivB, hModB]
-  have hCommM : o5.val % 4 * M + rest = M * (o5.val % 4) + rest := by ring
-  rw [hCommM]
-  have ⟨hDivM, hModM⟩ := dhe_div_mod_unique M (o5.val % 4) rest hRestLt
-  rw [hDivM, hModM]
-  have hFin5 : (⟨4 * (o5.val / 4) + o5.val % 4, by
-      have ho := o5.isLt; omega⟩ : Fin 32) = o5 := by
+  have hyVal : y.val =
+      4 ^ D * (o5.val / 4) + (4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1)) := by
+    dsimp only [y, dheAutoOnPort0Inv]
+    have hEq5 : ∀ h : 4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1) < 32,
+        dheAutoPermInv ⟨4 * (x.val / 4 ^ D) + x.val % 4 ^ D / 4 ^ (D - 1), h⟩ = o5 := fun _ => rfl
+    rw [hEq5]
+    ring
+  have hDMB := dhe_div_mod_unique (4 ^ D) (o5.val / 4)
+    (4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1)) hSubLt
+  have hyDivB : y.val / 4 ^ D = o5.val / 4 := by rw [hyVal]; exact hDMB.1
+  have hyModB : y.val % 4 ^ D = 4 ^ (D - 1) * (o5.val % 4) + x.val % 4 ^ D % 4 ^ (D - 1) := by
+    rw [hyVal]; exact hDMB.2
+  have hDMM := dhe_div_mod_unique (4 ^ (D - 1)) (o5.val % 4) (x.val % 4 ^ D % 4 ^ (D - 1)) hRestLt
+  have hyDivM : y.val % 4 ^ D / 4 ^ (D - 1) = o5.val % 4 := by rw [hyModB]; exact hDMM.1
+  have hyModM : y.val % 4 ^ D % 4 ^ (D - 1) = x.val % 4 ^ D % 4 ^ (D - 1) := by
+    rw [hyModB]; exact hDMM.2
+  have hArgEq : ∀ h : 4 * (y.val / 4 ^ D) + y.val % 4 ^ D / 4 ^ (D - 1) < 32,
+      (⟨4 * (y.val / 4 ^ D) + y.val % 4 ^ D / 4 ^ (D - 1), h⟩ : Fin 32) = o5 := by
+    intro h
     apply Fin.ext
+    dsimp only
+    rw [hyDivB, hyDivM]
     exact Nat.div_add_mod o5.val 4
-  rw [hFin5, dhe_auto_perm_right_inv]
-  have hD5 : (4 * d + b0) / 4 = d := (dhe_div_mod_unique 4 d b0 hb0Lt).1
-  have hM5 : (4 * d + b0) % 4 = b0 := (dhe_div_mod_unique 4 d b0 hb0Lt).2
-  change ((4 * d + b0) / 4) * B + (((4 * d + b0) % 4) * M + rest) = x.val
-  rw [hD5, hM5]
-  have hDM1 := Nat.div_add_mod (x.val % B) M
-  have hDM2 := Nat.div_add_mod x.val B
-  have hC1 : b0 * M = M * b0 := Nat.mul_comm _ _
-  have hC2 : d * B = B * d := Nat.mul_comm _ _
+  rw [hArgEq]
+  dsimp only [o5]
+  rw [dhe_auto_perm_right_inv, hyModM]
+  have hDM5 := dhe_div_mod_unique 4 (x.val / 4 ^ D) (x.val % 4 ^ D / 4 ^ (D - 1)) hb0Lt
+  dsimp only [in5]
+  rw [hDM5.1, hDM5.2]
+  have hDM1 := Nat.div_add_mod (x.val % 4 ^ D) (4 ^ (D - 1))
+  have hDM2 := Nat.div_add_mod x.val (4 ^ D)
+  have hC1 : x.val % 4 ^ D / 4 ^ (D - 1) * 4 ^ (D - 1) =
+      4 ^ (D - 1) * (x.val % 4 ^ D / 4 ^ (D - 1)) := Nat.mul_comm _ _
+  have hC2 : x.val / 4 ^ D * 4 ^ D = 4 ^ D * (x.val / 4 ^ D) := Nat.mul_comm _ _
   omega
 
 private theorem dhe_globalStep_left_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 ^ D)) :
@@ -1163,37 +1154,36 @@ private theorem dhe_globalStep_right_inv (D : ℕ) (hD : 0 < D) (x : Fin (8 * 4 
 private theorem dhe_slotStream_horizon {D : ℕ} (hD : 0 < D) (stream : ℕ → Fin 4) :
     ∀ t : ℕ, t ≤ D →
       ∀ k : Fin D,
-        (t ≤ k.val → dheSlotStreamRun hD stream t k = 0) ∧
+        (t < k.val → dheSlotStreamRun hD stream t k = 0) ∧
         (1 ≤ k.val → k.val ≤ t → dheSlotStreamRun hD stream t k = stream (t - k.val))
   | 0, _, k => by
       refine ⟨fun _ => rfl, fun h1 h0 => by omega⟩
   | t + 1, htLe, k => by
       have ih := dhe_slotStream_horizon hD stream t (by omega)
-      unfold dheSlotStreamRun dheSlotBeat dheSlotShift
-      refine ⟨fun hkGe => ?_, fun hk1 hkLe => ?_⟩
+      have hkLt := k.isLt
+      dsimp only [dheSlotStreamRun, dheSlotBeat, dheSlotShift]
+      refine ⟨fun hkGt => ?_, fun hk1 hkLe => ?_⟩
       · have hMod : (k.val + D - 1) % D = k.val - 1 := by
           have h1 : k.val + D - 1 = (k.val - 1) + D := by omega
           rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-        have hkPrev : (⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩ : Fin D).val ≠ 0 := by
-          rw [hMod]; omega
+        have hkPrev : (k.val + D - 1) % D ≠ 0 := by rw [hMod]; omega
         simp only [hkPrev, ↓reduceIte]
-        exact (ih ⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩).1 (by rw [hMod]; omega)
+        exact (ih ⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩).1 (by dsimp only; rw [hMod]; omega)
       · have hMod : (k.val + D - 1) % D = k.val - 1 := by
           have h1 : k.val + D - 1 = (k.val - 1) + D := by omega
           rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
         by_cases hkEq1 : k.val = 1
-        · have hZ : (⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩ : Fin D).val = 0 := by
-            rw [hMod]; omega
+        · have hZ : (k.val + D - 1) % D = 0 := by rw [hMod]; omega
           simp only [hZ, ↓reduceIte]
           congr 1
           omega
-        · have hNz : (⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩ : Fin D).val ≠ 0 := by
-            rw [hMod]; omega
+        · have hNz : (k.val + D - 1) % D ≠ 0 := by rw [hMod]; omega
           simp only [hNz, ↓reduceIte]
           have hPrev := (ih ⟨(k.val + D - 1) % D, Nat.mod_lt _ hD⟩).2
-            (by rw [hMod]; omega) (by rw [hMod]; omega)
+            (by dsimp only; rw [hMod]; omega) (by dsimp only; rw [hMod]; omega)
           rw [hPrev]
           congr 1
+          dsimp only
           rw [hMod]
           omega
 
@@ -1244,14 +1234,22 @@ private theorem dhe_ternary_perm_right_inv (x : Fin 3 × Fin 3 × Fin 3 × Fin 3
     dsimp only [t2]; by_cases h : s1' = 0 <;> simp only [h, ↓reduceIte, dhe_mod3_add_sub]
   rw [ht0', ht1', ht2']
 
+/-- Closed-form `GF(3)` ternary majority decoder matching `dheTernaryDecoded` identically. -/
+def dheTernaryMaj (a b d : Fin 3) : Fin 3 :=
+  if b = d then b else a
+
+private theorem dhe_ternary_decoded_eq_maj :
+    ∀ a b d : Fin 3, dheTernaryDecoded a b d = dheTernaryMaj a b d := by
+  decide
+
 private theorem dhe_ternary_err_from_perm (c : Fin 3) (p : ℝ) :
     ∑ a : Fin 3, ∑ b : Fin 3, ∑ d : Fin 3,
       (if dheTernaryDecoded a b d = c then (0 : ℝ) else 1) *
         (dheTritProb p c a * dheTritProb p c b * dheTritProb p c d) =
       dheTernaryLogicalErr p := by
+  simp_rw [dhe_ternary_decoded_eq_maj]
   fin_cases c <;>
-    simp [Fin.sum_univ_three, dheTernaryDecoded, dheTernaryPerm, dheMod3Add, dheMod3Sub,
-      dheTritProb, dheTernaryLogicalErr] <;>
+    simp [Fin.sum_univ_three, dheTernaryMaj, dheTritProb, dheTernaryLogicalErr] <;>
     ring
 
 /-- Headline Theorem 3 (Unitary Shift-Bath Refresh, Fresh Horizon & Margin Survival):
@@ -1304,6 +1302,7 @@ theorem thm_dhe_unitary_shift_bath_refresh_and_margin_survival :
     refine ⟨hL, hR,
       Vibe.Base.MathlibBridges.mem_unitaryGroup_of_conjTranspose_mul _ hL,
       fun ψ hNorm t => ?_⟩
+    unfold dheClosedEvol
     rw [dhe_purity_step _ (dheOuter ψ) (dhe_unitary_pow_left _ hL t),
       dhe_outer_purity ψ hNorm]
   · intro D hD stream t ht
@@ -1311,16 +1310,13 @@ theorem thm_dhe_unitary_shift_bath_refresh_and_margin_survival :
     | zero => rfl
     | succ m =>
         have hPrev := dhe_slotStream_horizon hD stream m (by omega)
-        unfold dheSlotStreamRun dheSlotBeat dheSlotShift
+        dsimp only [dheSlotStreamRun, dheSlotBeat, dheSlotShift]
         have hMod : (0 + D - 1) % D = D - 1 := by
           have h1 : 0 + D - 1 = D - 1 := by omega
           rw [h1, Nat.mod_eq_of_lt (by omega)]
-        by_cases hD1 : D = 1
-        · omega
-        · have hNz : (⟨(0 + D - 1) % D, Nat.mod_lt _ hD⟩ : Fin D).val ≠ 0 := by
-            rw [hMod]; omega
-          simp only [hNz, ↓reduceIte]
-          exact (hPrev ⟨(0 + D - 1) % D, Nat.mod_lt _ hD⟩).1 (by rw [hMod]; omega)
+        have hNz : (0 + D - 1) % D ≠ 0 := by rw [hMod]; omega
+        simp only [hNz, ↓reduceIte]
+        exact (hPrev ⟨(0 + D - 1) % D, Nat.mod_lt _ hD⟩).1 (by dsimp only; rw [hMod]; omega)
   · intro p hp0 hpHalf
     unfold dheBinaryLogicalErr
     have hDiff : p - (3 * p ^ 2 - 2 * p ^ 3) = p * (1 - p) * (1 - 2 * p) := by ring
@@ -1490,22 +1486,22 @@ theorem thm_dhe_reflective_flat_box_recurrence_collapse :
     cases D with
     | zero => omega
     | succ m =>
-        unfold dheSlotStreamRun dheSlotBeat dheSlotShift
+        dsimp only [dheSlotStreamRun, dheSlotBeat, dheSlotShift]
         have hMod : (0 + (m + 1) - 1) % (m + 1) = m := by
           have h1 : 0 + (m + 1) - 1 = m := by omega
           rw [h1, Nat.mod_eq_of_lt (by omega)]
         by_cases hm0 : m = 0
-        · subst hm0
-          have hZ : (⟨(0 + 1 - 1) % 1, Nat.mod_lt _ (by omega)⟩ : Fin 1).val = 0 := by decide
+        · have hZ : (0 + (m + 1) - 1) % (m + 1) = 0 := by rw [hMod]; exact hm0
           simp only [hZ, ↓reduceIte]
-        · have hNz : (⟨(0 + (m + 1) - 1) % (m + 1), Nat.mod_lt _ hD⟩ : Fin (m + 1)).val ≠ 0 := by
-            rw [hMod]; omega
+          rw [hm0]
+        · have hNz : (0 + (m + 1) - 1) % (m + 1) ≠ 0 := by rw [hMod]; omega
           simp only [hNz, ↓reduceIte]
           have hHor := (dhe_slotStream_horizon hD stream m (by omega)
             ⟨(0 + (m + 1) - 1) % (m + 1), Nat.mod_lt _ hD⟩).2
-            (by rw [hMod]; omega) (by rw [hMod]; omega)
+            (by dsimp only; rw [hMod]; omega) (by dsimp only; rw [hMod])
           rw [hHor]
           congr 1
+          dsimp only
           rw [hMod]
           omega
   · intro p q hp0 hpHalf hq0
@@ -1526,37 +1522,34 @@ theorem thm_dhe_reflective_flat_box_recurrence_collapse :
     have h1p2p : 0 < 1 + 2 * p := by linarith
     refine ⟨?_, ?_⟩
     · unfold dheHotCodeErr dheBinaryLogicalErr dheQHotBin
-      have hDiff : 3 * p ^ 2 - 2 * p ^ 3 + (1 - (1 - p) ^ 3) * (1 - (3 * p ^ 2 - 2 * p ^ 3)) - p =
-          p * (1 - p) * (2 - 2 * p + 2 * p ^ 2 - 9 * p ^ 2 + 12 * p ^ 3 - 6 * p ^ 4 + 2 * p ^ 5) := by
-        ring
-      -- Tighter direct lower bound: 1 - (1 - p)^3 > p and (1 - p_L) > 0 implies
-      -- p_L + q * (1 - p_L) - p = (1 - p) * (q * (1 - p) * (1 + 2p) - p * (1 - 2p))
       have hExact :
           3 * p ^ 2 - 2 * p ^ 3 + (1 - (1 - p) ^ 3) * (1 - (3 * p ^ 2 - 2 * p ^ 3)) - p =
           (1 - p) * ((1 - (1 - p) ^ 3) * ((1 - p) * (1 + 2 * p)) - p * (1 - 2 * p)) := by ring
       have hQGt : 1 - (1 - p) ^ 3 = p * (3 - 3 * p + p ^ 2) := by ring
-      have hProd : (3 - 3 * p + p ^ 2) * ((1 - p) * (1 + 2 * p)) - (1 - 2 * p) =
-          (2 - p * (1 - 2 * p)) + 2 * p ^ 2 * (1 - p) + (2 * p + 3 * p ^ 2 * (1 - p)) +
-          (1 - 2 * p) * (p ^ 2) + 2 * p ^ 4 - 9 * p ^ 2 + 5 * p ^ 2 := by ring
-      -- Clean SOS-free positive factorization on (0, 1/2):
-      -- (1 - p) * (1 + 2 p) = 1 + p - 2 p^2 > 1 > 1 - 2 p, and 3 - 3 p + p^2 > 1.
-      have hA : 1 - 2 * p < (1 - p) * (1 + 2 * p) := by nlinarith
-      have hB : 1 < 3 - 3 * p + p ^ 2 := by nlinarith
-      have hC : p * (1 - 2 * p) < p * ((3 - 3 * p + p ^ 2) * ((1 - p) * (1 + 2 * p))) := by
-        have hAB : 1 - 2 * p < (3 - 3 * p + p ^ 2) * ((1 - p) * (1 + 2 * p)) := by nlinarith
-        exact mul_lt_mul_of_pos_left hAB hp0
+      have hFPos : 0 < (1 - p) * (1 + 2 * p) := mul_pos h1mp h1p2p
+      have hA : 1 - 2 * p < (1 - p) * (1 + 2 * p) := by nlinarith [sq_nonneg p]
+      have hB : 1 < 3 - 3 * p + p ^ 2 := by nlinarith [sq_nonneg p]
+      have hAB : 1 - 2 * p < (3 - 3 * p + p ^ 2) * ((1 - p) * (1 + 2 * p)) :=
+        lt_trans hA (lt_mul_of_one_lt_left hFPos hB)
+      have hC : p * (1 - 2 * p) < p * ((3 - 3 * p + p ^ 2) * ((1 - p) * (1 + 2 * p))) :=
+        mul_lt_mul_of_pos_left hAB hp0
       have hMain : 0 < (1 - p) * ((1 - (1 - p) ^ 3) * ((1 - p) * (1 + 2 * p)) - p * (1 - 2 * p)) := by
         apply mul_pos h1mp
-        rw [hQGt]
+        rw [hQGt, mul_assoc]
         linarith
-      linarith [hExact, hMain, hDiff, hProd]
+      linarith
     · unfold dheHotCodeErr dheBinaryLogicalErr dheQHotSynd
       have hExact :
           3 * p ^ 2 - 2 * p ^ 3 + 3 * p * (1 - p) * (1 - (3 * p ^ 2 - 2 * p ^ 3)) - p =
           p * (1 - p) * (3 * (1 - p) ^ 2 * (1 + 2 * p) - (1 - 2 * p)) := by ring
-      have hA : 1 / 2 < 1 - p := by linarith
-      have hSq : 1 / 4 < (1 - p) ^ 2 := by nlinarith
-      have hIn : 0 < 3 * (1 - p) ^ 2 * (1 + 2 * p) - (1 - 2 * p) := by nlinarith
+      have hInEq : 3 * (1 - p) ^ 2 * (1 + 2 * p) - (1 - 2 * p) =
+          (2 + 6 * p + 3 * p ^ 2) * (1 - 2 * p) + 12 * p ^ 3 := by ring
+      have hIn : 0 < 3 * (1 - p) ^ 2 * (1 + 2 * p) - (1 - 2 * p) := by
+        rw [hInEq]
+        have h1 : 0 < (2 + 6 * p + 3 * p ^ 2) * (1 - 2 * p) :=
+          mul_pos (by nlinarith [sq_nonneg p]) h1m2p
+        have h2 : 0 < 12 * p ^ 3 := mul_pos (by norm_num) (pow_pos hp0 3)
+        linarith
       have hMain : 0 < p * (1 - p) * (3 * (1 - p) ^ 2 * (1 + 2 * p) - (1 - 2 * p)) :=
         mul_pos (mul_pos hp0 h1mp) hIn
       linarith
@@ -1624,7 +1617,7 @@ theorem thm_dhe_hyperbolic_dilution_residual_heat_bound :
     have hCritLtHalf : dheCritHeat p < 1 / 2 := by
       unfold dheCritHeat
       rw [div_lt_iff₀ hDenPos]
-      nlinarith
+      nlinarith [sq_nonneg p]
     have hIff : ∀ ε : ℝ, dheHotCodeErr p ε < p ↔ ε < dheCritHeat p := by
       intro ε
       unfold dheHotCodeErr dheBinaryLogicalErr dheCritHeat
@@ -1633,7 +1626,12 @@ theorem thm_dhe_hyperbolic_dilution_residual_heat_bound :
       constructor
       · intro hLt
         have hPos : 0 < (1 - p) * (p * (1 - 2 * p) - ε * ((1 - p) * (1 + 2 * p))) := by linarith
-        have hIn : 0 < p * (1 - 2 * p) - ε * ((1 - p) * (1 + 2 * p)) := by nlinarith
+        have hIn : 0 < p * (1 - 2 * p) - ε * ((1 - p) * (1 + 2 * p)) := by
+          by_contra hLe
+          have hLe' : p * (1 - 2 * p) - ε * ((1 - p) * (1 + 2 * p)) ≤ 0 := not_lt.mp hLe
+          have hProdLe : (1 - p) * (p * (1 - 2 * p) - ε * ((1 - p) * (1 + 2 * p))) ≤ 0 :=
+            mul_nonpos_of_nonneg_of_nonpos (le_of_lt h1mp) hLe'
+          linarith
         rw [lt_div_iff₀ hDenPos]
         linarith
       · intro hEps
@@ -1667,7 +1665,6 @@ theorem thm_dhe_hyperbolic_dilution_residual_heat_bound :
     have hMono : (1 / (b : ℝ)) ^ D ≤ (1 / (b : ℝ)) ^ D_star :=
       Vibe.Base.LA.pow_antitone_exp_real (le_of_lt hInvPos) hInvLe1 hD
     have hPowGt : 1 / dheCritHeat p < (b : ℝ) ^ D_star := by linarith
-    have hPowStarPos : 0 < (b : ℝ) ^ D_star := pow_pos hbPos D_star
     have hRecip : (1 / (b : ℝ)) ^ D_star < dheCritHeat p := by
       have hInvProd : (1 / (b : ℝ)) ^ D_star * (b : ℝ) ^ D_star = 1 :=
         Vibe.Base.LA.inv_mul_pow_real (b : ℝ) (ne_of_gt hbPos) D_star
@@ -1726,11 +1723,12 @@ private theorem dhe_unit_bin_exists :
       ∃ k : Fin (M + 1), (k.val : ℝ) ≤ y ∧ y ≤ (k.val : ℝ) + 1
   | 0, y, hy0, hyM => by
       refine ⟨⟨0, by omega⟩, ?_, ?_⟩
-      · simp only [Nat.cast_zero]; exact hy0
-      · simp only [Nat.cast_zero] at hyM ⊢; linarith
+      · dsimp only; simp only [Nat.cast_zero]; exact hy0
+      · dsimp only; simp only [Nat.cast_zero] at hyM ⊢; linarith
   | m + 1, y, hy0, hyM => by
       rcases le_or_gt y (m : ℝ) with hLe | hGt
       · obtain ⟨k, hkL, hkR⟩ := dhe_unit_bin_exists m y hy0 hLe
+        have hkLt := k.isLt
         exact ⟨⟨k.val, by omega⟩, hkL, hkR⟩
       · refine ⟨⟨m, by omega⟩, le_of_lt hGt, ?_⟩
         rw [Nat.cast_succ] at hyM
@@ -1752,18 +1750,25 @@ private theorem dhe_poincare_recurrence {N : ℕ} (U : Matrix (Fin N) (Fin N) �
   obtain ⟨M₀, hM₀⟩ := exists_nat_gt ((8 * (N : ℝ) + 1) / (ε ^ 2))
   let M : ℕ := M₀ + 1
   have hMPos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos M₀)
+  have hM0Nonneg : (0 : ℝ) ≤ (M₀ : ℝ) := Nat.cast_nonneg M₀
   have hMGe1 : (1 : ℝ) ≤ (M : ℝ) := by
     change (1 : ℝ) ≤ ((M₀ + 1 : ℕ) : ℝ)
     push_cast
     linarith
   have hMLeSq : (M : ℝ) ≤ (M : ℝ) ^ 2 := by nlinarith
   have h8N : 8 * (N : ℝ) / (M : ℝ) ^ 2 < ε ^ 2 := by
-    have h1 : 8 * (N : ℝ) + 1 < (M₀ : ℝ) * ε ^ 2 := (div_lt_iff₀ (sq_pos_of_pos hε)).mp hM₀
+    have hEps2 : 0 < ε ^ 2 := sq_pos_of_pos hε
+    have h1 : 8 * (N : ℝ) + 1 < (M₀ : ℝ) * ε ^ 2 := (div_lt_iff₀ hEps2).mp hM₀
     have h2 : (M₀ : ℝ) < (M : ℝ) := by
       change (M₀ : ℝ) < ((M₀ + 1 : ℕ) : ℝ)
       push_cast
       linarith
-    have h3 : 8 * (N : ℝ) < (M : ℝ) ^ 2 * ε ^ 2 := by nlinarith
+    have h3a : (M₀ : ℝ) * ε ^ 2 < (M : ℝ) * ε ^ 2 := mul_lt_mul_of_pos_right h2 hEps2
+    have h3b : (M : ℝ) * ε ^ 2 ≤ (M : ℝ) ^ 2 * ε ^ 2 :=
+      mul_le_mul_of_nonneg_right hMLeSq (le_of_lt hEps2)
+    have h3 : 8 * (N : ℝ) < ε ^ 2 * (M : ℝ) ^ 2 := by
+      have hComm : (M : ℝ) ^ 2 * ε ^ 2 = ε ^ 2 * (M : ℝ) ^ 2 := mul_comm _ _
+      linarith
     exact (div_lt_iff₀ (sq_pos_of_pos hMPos)).mpr h3
   have hBin : ∀ x : ℝ, -1 ≤ x → x ≤ 1 →
       ∃ k : Fin (M + 1), (k.val : ℝ) ≤ (x + 1) * (M : ℝ) / 2 ∧
@@ -1775,7 +1780,9 @@ private theorem dhe_poincare_recurrence {N : ℕ} (U : Matrix (Fin N) (Fin N) �
     have hUt := dhe_unitary_pow_left U hUL t
     have hMem : U ^ t ∈ Matrix.unitaryGroup (Fin N) ℂ :=
       Vibe.Base.MathlibBridges.mem_unitaryGroup_of_conjTranspose_mul (U ^ t) hUt
-    rw [Vibe.Base.MathlibBridges.unitaryGroup_normSq_preserved ⟨U ^ t, hMem⟩ v, hNorm]
+    have hPres := Vibe.Base.MathlibBridges.unitaryGroup_normSq_preserved ⟨U ^ t, hMem⟩ v
+    dsimp only at hPres
+    rw [hPres, hNorm]
   have hEntryLe : ∀ (t : ℕ) (i : Fin N), Complex.normSq (((U ^ t).mulVec v) i) ≤ 1 := by
     intro t i
     have hSingle := Finset.single_le_sum (f := fun j : Fin N => Complex.normSq (((U ^ t).mulVec v) j))
@@ -1806,40 +1813,58 @@ private theorem dhe_poincare_recurrence {N : ℕ} (U : Matrix (Fin N) (Fin N) �
         (hBin (((U ^ p).mulVec v) i).im (hBounds p i).2.1 (hBounds p i).2.2)
       have hImQ := Classical.choose_spec
         (hBin (((U ^ q).mulVec v) i).im (hBounds q i).2.1 (hBounds q i).2.2)
-      change ((quant p i).1.val : ℝ) ≤ _ ∧ _ at hReP
-      change ((quant q i).1.val : ℝ) ≤ _ ∧ _ at hReQ
-      change ((quant p i).2.val : ℝ) ≤ _ ∧ _ at hImP
-      change ((quant q i).2.val : ℝ) ≤ _ ∧ _ at hImQ
+      change ((quant p i).1.val : ℝ) ≤ ((((U ^ p).mulVec v) i).re + 1) * (M : ℝ) / 2 ∧
+          ((((U ^ p).mulVec v) i).re + 1) * (M : ℝ) / 2 ≤ ((quant p i).1.val : ℝ) + 1 at hReP
+      change ((quant q i).1.val : ℝ) ≤ ((((U ^ q).mulVec v) i).re + 1) * (M : ℝ) / 2 ∧
+          ((((U ^ q).mulVec v) i).re + 1) * (M : ℝ) / 2 ≤ ((quant q i).1.val : ℝ) + 1 at hReQ
+      change ((quant p i).2.val : ℝ) ≤ ((((U ^ p).mulVec v) i).im + 1) * (M : ℝ) / 2 ∧
+          ((((U ^ p).mulVec v) i).im + 1) * (M : ℝ) / 2 ≤ ((quant p i).2.val : ℝ) + 1 at hImP
+      change ((quant q i).2.val : ℝ) ≤ ((((U ^ q).mulVec v) i).im + 1) * (M : ℝ) / 2 ∧
+          ((((U ^ q).mulVec v) i).im + 1) * (M : ℝ) / 2 ≤ ((quant q i).2.val : ℝ) + 1 at hImQ
       rw [← hReK] at hReQ
       rw [← hImK] at hImQ
       have hReDiff : -2 / (M : ℝ) ≤ (((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re ∧
           (((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re ≤ 2 / (M : ℝ) := by
+        have hReRing : ((((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re) * (M : ℝ) =
+            2 * (((((U ^ q).mulVec v) i).re + 1) * (M : ℝ) / 2 -
+              ((((U ^ p).mulVec v) i).re + 1) * (M : ℝ) / 2) := by ring
         have hScaledL : -2 ≤ ((((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re) * (M : ℝ) := by
-          linarith
+          linarith [hReP.1, hReP.2, hReQ.1, hReQ.2, hReRing]
         have hScaledU : ((((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re) * (M : ℝ) ≤ 2 := by
-          linarith
+          linarith [hReP.1, hReP.2, hReQ.1, hReQ.2, hReRing]
         exact ⟨(div_le_iff₀ hMPos).mpr hScaledL, (le_div_iff₀ hMPos).mpr hScaledU⟩
       have hImDiff : -2 / (M : ℝ) ≤ (((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im ∧
           (((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im ≤ 2 / (M : ℝ) := by
+        have hImRing : ((((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im) * (M : ℝ) =
+            2 * (((((U ^ q).mulVec v) i).im + 1) * (M : ℝ) / 2 -
+              ((((U ^ p).mulVec v) i).im + 1) * (M : ℝ) / 2) := by ring
         have hScaledL : -2 ≤ ((((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im) * (M : ℝ) := by
-          linarith
+          linarith [hImP.1, hImP.2, hImQ.1, hImQ.2, hImRing]
         have hScaledU : ((((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im) * (M : ℝ) ≤ 2 := by
-          linarith
+          linarith [hImP.1, hImP.2, hImQ.1, hImQ.2, hImRing]
         exact ⟨(div_le_iff₀ hMPos).mpr hScaledL, (le_div_iff₀ hMPos).mpr hScaledU⟩
       have hReSq : ((((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re) ^ 2 ≤
           4 / (M : ℝ) ^ 2 := by
+        have hReNeg : -(2 / (M : ℝ)) ≤ (((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re := by
+          have hEqNeg : -(2 / (M : ℝ)) = -2 / (M : ℝ) := by ring
+          linarith [hReDiff.1]
         have hSq : ((((U ^ q).mulVec v) i).re - (((U ^ p).mulVec v) i).re) ^ 2 ≤
-            (2 / (M : ℝ)) ^ 2 := by nlinarith
+            (2 / (M : ℝ)) ^ 2 := by nlinarith [hReNeg, hReDiff.2]
         have h4 : (2 / (M : ℝ)) ^ 2 = 4 / (M : ℝ) ^ 2 := by ring
         linarith
       have hImSq : ((((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im) ^ 2 ≤
           4 / (M : ℝ) ^ 2 := by
+        have hImNeg : -(2 / (M : ℝ)) ≤ (((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im := by
+          have hEqNeg : -(2 / (M : ℝ)) = -2 / (M : ℝ) := by ring
+          linarith [hImDiff.1]
         have hSq : ((((U ^ q).mulVec v) i).im - (((U ^ p).mulVec v) i).im) ^ 2 ≤
-            (2 / (M : ℝ)) ^ 2 := by nlinarith
+            (2 / (M : ℝ)) ^ 2 := by nlinarith [hImNeg, hImDiff.2]
         have h4 : (2 / (M : ℝ)) ^ 2 = 4 / (M : ℝ) ^ 2 := by ring
         linarith
       rw [Complex.normSq_apply, Complex.sub_re, Complex.sub_im]
-      nlinarith
+      rw [sq] at hReSq hImSq
+      have hAdd8 : 4 / (M : ℝ) ^ 2 + 4 / (M : ℝ) ^ 2 = 8 / (M : ℝ) ^ 2 := by ring
+      linarith
     have hSumLe : (∑ i : Fin N, Complex.normSq (((U ^ q).mulVec v) i - ((U ^ p).mulVec v) i)) ≤
         8 * (N : ℝ) / (M : ℝ) ^ 2 := by
       calc (∑ i : Fin N, Complex.normSq (((U ^ q).mulVec v) i - ((U ^ p).mulVec v) i))
@@ -1855,11 +1880,11 @@ private theorem dhe_poincare_recurrence {N : ℕ} (U : Matrix (Fin N) (Fin N) �
       rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, ← pow_add, Nat.add_sub_cancel' (le_of_lt hpq)]
     have hPull := Vibe.Base.MathlibBridges.unitaryGroup_normSq_preserved
       ⟨U ^ p, hMemP⟩ ((U ^ (q - p)).mulVec v - v)
+    dsimp only at hPull
     rw [hShiftVec] at hPull
     have hSame : (∑ i : Fin N, Complex.normSq (((U ^ (q - p)).mulVec v) i - v i)) =
         ∑ i : Fin N, Complex.normSq (((U ^ q).mulVec v) i - ((U ^ p).mulVec v) i) := by
-      rw [← hPull]
-      refine Finset.sum_congr rfl fun i _ => rfl
+      simpa only [Pi.sub_apply] using hPull.symm
     linarith
   rcases Nat.lt_or_gt_of_ne habNe with hlt | hgt
   · exact ⟨b - a, by omega, hPairClose a b hlt hQuantEq⟩

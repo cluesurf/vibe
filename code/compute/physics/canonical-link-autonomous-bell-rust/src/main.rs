@@ -85,7 +85,7 @@ impl C64 {
 
 struct HermEigen {
     evals: Vec<f64>,
-    evecs: Vec<C64>, // row-major n x n; column col is eigenvector col
+    evecs: Vec<C64>, // row-major n x n, column col is eigenvector col
     n: usize,
     herm_err: f64,
     max_resid: f64,
@@ -403,7 +403,8 @@ fn trace_c(a: &[C64], n: usize) -> C64 {
 }
 
 // =================================================================================================
-// PART 1: EXACT Z[zeta_9][1/6] AND COMPLEX CANONICAL MULTI-SITE 1-HOP LINK-BEARING QCA BEAT
+// PART 1: EXACT Z[zeta_9][1/6] AND COMPLEX CANONICAL SINGLE-PARTICLE DISCRETE LINK-BEARING QCA BEAT
+// (Distinct from Part 2 continuous-time exp(-i H t) two-body meson Hamiltonian dynamics)
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -589,6 +590,61 @@ impl NinthLoc6 {
         let denom = (2.0_f64).powi(self.e2 as i32) * (3.0_f64).powi(self.e3 as i32);
         self.num.to_c64().scale(1.0 / denom)
     }
+}
+
+fn verify_zeta9_star_ring() -> bool {
+    let z1 = Ninth {
+        c: [0, 1, 0, 0, 0, 0],
+    };
+    let z4 = Ninth {
+        c: [0, 0, 0, 0, 1, 0],
+    };
+    let z5 = Ninth {
+        c: [0, 0, 0, 0, 0, 1],
+    };
+    let z8 = Ninth {
+        c: [0, 0, -1, 0, 0, -1],
+    };
+    if z5.conj() != z4 || z4.conj() != z5 || z1.conj() != z8 {
+        return false;
+    }
+    if z1.mul(z8) != Ninth::ONE || z4.mul(z5) != Ninth::ONE {
+        return false;
+    }
+    let x = Ninth {
+        c: [1, 1, -1, 2, -1, 1],
+    };
+    let y = Ninth {
+        c: [2, -1, 1, 0, 1, -2],
+    };
+    if x.conj().conj() != x || y.conj().conj() != y {
+        return false;
+    }
+    if x.mul(y).conj() != x.conj().mul(y.conj()) {
+        return false;
+    }
+    let xl = NinthLoc6 {
+        num: x,
+        e2: 1,
+        e3: 1,
+    };
+    let yl = NinthLoc6 {
+        num: y,
+        e2: 2,
+        e3: 0,
+    };
+    if !xl.conj().conj().eq_exact(xl) {
+        return false;
+    }
+    if !xl.mul(NinthLoc6::ONE).eq_exact(xl) || !NinthLoc6::ONE.conj().eq_exact(NinthLoc6::ONE) {
+        return false;
+    }
+    if !xl.mul(yl).conj().eq_exact(xl.conj().mul(yl.conj())) {
+        return false;
+    }
+    let x_c = x.to_c64();
+    let xc_c = x.conj().to_c64();
+    (xc_c.sub(x_c.conj())).abs() < 1e-12
 }
 
 fn omega_pow_loc6(k: usize) -> NinthLoc6 {
@@ -878,19 +934,25 @@ impl RingSpec {
 struct Part1Result {
     ring6_sites: usize,
     ring6_dim: usize,
+    ring6_states_checked: usize,
     ring4_sites: usize,
     ring4_dim: usize,
     theta_even: f64,
     theta_odd: f64,
     g_sq: f64,
     beta_plaq: f64,
+    zeta9_star_ring_exact: bool,
+    cyc_init_amp_non_eisenstein: [i128; 6],
     ring6_unitarity_err: f64,
     ring6_all_vertex_gauss_comm_err: f64,
+    ring6_exhaustive_unitarity_err: Option<f64>,
+    ring6_exhaustive_all_vertex_gauss_comm_err: Option<f64>,
+    ring6_exhaustive_matter_lightcone_comm_err: Option<f64>,
     ring6_bare_control_gauss_violation: f64,
-    ring6_half_beat_lightcone_dist2_comm_err: f64,
+    ring6_half_beat_matter_lightcone_ge2_comm_err: f64,
     ring6_half_beat_inside_lightcone_comm: f64,
-    ring6_full_beat_lightcone_dist3_comm_err: f64,
-    ring6_zero_link_reduction_err: f64,
+    ring6_full_beat_matter_lightcone_ge2_comm_err: f64,
+    ring6_vacuum_link_static_identity_err: f64,
     ring6_active_link_hop_prob: f64,
     ring6_nonsinglet_g1_witness_val: usize,
     ring6_nonsinglet_g2_witness_val: usize,
@@ -1056,16 +1118,23 @@ fn run_part1(smoke: bool) -> Part1Result {
     let g_sq = 1.4_f64;
     let beta_plaq = 0.35_f64;
     let cyc_beats = if smoke { 3 } else { 6 };
+    let zeta9_star_ring_exact = verify_zeta9_star_ring();
 
-    // 1. Exhaustive sparse unitarity, all-6-vertex Gauss commutation & strict light-cone audit on 4374-dim 6-ring
+    // 1. Sparse unitarity, all-6-vertex Gauss commutation & matter-projector light-cone audit on 4374-dim 6-ring.
+    // Note: on a 1D 6-ring the single closed Wilson loop U_plaq is a global weight-6 link operator
+    // coupling antipodal link observables E_0 and E_3 in one beat, whereas genuinely local weight-4
+    // plaquettes live in D >= 2 (as in the 2x4 3-plaquette strip in Part 2). Light-cone checks here
+    // apply specifically to local matter projectors Pi_0 vs Pi_w.
     let stride6 = if smoke { 9 } else { 1 };
+    let mut ring6_states_checked = 0usize;
     let mut ring6_unitarity_err = 0.0_f64;
     let mut ring6_all_vertex_gauss_comm_err = 0.0_f64;
-    let mut ring6_half_beat_lightcone_dist2_comm_err = 0.0_f64;
+    let mut ring6_half_beat_matter_lightcone_ge2_comm_err = 0.0_f64;
     let mut ring6_half_beat_inside_lightcone_comm = 0.0_f64;
-    let mut ring6_full_beat_lightcone_dist3_comm_err = 0.0_f64;
+    let mut ring6_full_beat_matter_lightcone_ge2_comm_err = 0.0_f64;
 
     for s in (0..ring6.dim).step_by(stride6) {
+        ring6_states_checked += 1;
         let basis = vec![(s, C64::ONE)];
         let u_s = ring6.sp_canon(&basis, theta_even, theta_odd, g_sq, beta_plaq);
         let ud_u_s = ring6.sp_canon_dag(&u_s, theta_even, theta_odd, g_sq, beta_plaq);
@@ -1083,7 +1152,7 @@ fn run_part1(smoke: bool) -> Part1Result {
                 ring6_all_vertex_gauss_comm_err.max(sparse_max_diff(&ug_s, &gu_s));
         }
 
-        // Strict 1-hop half-beat light cone: [U_half^dag Pi_0 U_half, Pi_w] = 0 for w in {2,3,4,5}
+        // Strict 1-hop half-beat matter-projector light cone: [U_half^dag Pi_0 U_half, Pi_w] = 0 for w in {2,3,4,5}
         let uh_s = ring6.sp_half(&basis, theta_even, g_sq);
         let p0_uh_s = ring6.sp_site_proj(&uh_s, 0);
         let heis_half_s = ring6.sp_half_dag(&p0_uh_s, theta_even, g_sq);
@@ -1093,10 +1162,10 @@ fn run_part1(smoke: bool) -> Part1Result {
             let uh_pw = ring6.sp_half(&pw_s, theta_even, g_sq);
             let p0_uh_pw = ring6.sp_site_proj(&uh_pw, 0);
             let rhs = ring6.sp_half_dag(&p0_uh_pw, theta_even, g_sq);
-            ring6_half_beat_lightcone_dist2_comm_err =
-                ring6_half_beat_lightcone_dist2_comm_err.max(sparse_max_diff(&lhs, &rhs));
+            ring6_half_beat_matter_lightcone_ge2_comm_err =
+                ring6_half_beat_matter_lightcone_ge2_comm_err.max(sparse_max_diff(&lhs, &rhs));
         }
-        // Inside light cone (w = 1)
+        // Inside matter light cone (w = 1)
         if ring6.decode_vertex(s) == 1 && s < 1200 {
             let lhs = ring6.sp_site_proj(&heis_half_s, 1);
             let pw_s = ring6.sp_site_proj(&basis, 1);
@@ -1107,7 +1176,7 @@ fn run_part1(smoke: bool) -> Part1Result {
                 ring6_half_beat_inside_lightcone_comm.max(sparse_max_diff(&lhs, &rhs));
         }
 
-        // Full brickwork beat light cone: [U_canon^dag Pi_0 U_canon, Pi_w] = 0 for w in {2, 3}
+        // Full brickwork beat matter-projector light cone: [U_canon^dag Pi_0 U_canon, Pi_w] = 0 for w in {2, 3} (dist >= 2)
         let p0_u_s = ring6.sp_site_proj(&u_s, 0);
         let heis_full_s = ring6.sp_canon_dag(&p0_u_s, theta_even, theta_odd, g_sq, beta_plaq);
         for w in [2usize, 3usize] {
@@ -1116,10 +1185,29 @@ fn run_part1(smoke: bool) -> Part1Result {
             let u_pw = ring6.sp_canon(&pw_s, theta_even, theta_odd, g_sq, beta_plaq);
             let p0_u_pw = ring6.sp_site_proj(&u_pw, 0);
             let rhs = ring6.sp_canon_dag(&p0_u_pw, theta_even, theta_odd, g_sq, beta_plaq);
-            ring6_full_beat_lightcone_dist3_comm_err =
-                ring6_full_beat_lightcone_dist3_comm_err.max(sparse_max_diff(&lhs, &rhs));
+            ring6_full_beat_matter_lightcone_ge2_comm_err =
+                ring6_full_beat_matter_lightcone_ge2_comm_err.max(sparse_max_diff(&lhs, &rhs));
         }
     }
+
+    let ring6_exhaustive_unitarity_err = if smoke {
+        None
+    } else {
+        Some(ring6_unitarity_err)
+    };
+    let ring6_exhaustive_all_vertex_gauss_comm_err = if smoke {
+        None
+    } else {
+        Some(ring6_all_vertex_gauss_comm_err)
+    };
+    let ring6_exhaustive_matter_lightcone_comm_err = if smoke {
+        None
+    } else {
+        Some(
+            ring6_half_beat_matter_lightcone_ge2_comm_err
+                .max(ring6_full_beat_matter_lightcone_ge2_comm_err),
+        )
+    };
 
     // Bare-hop negative control on non-covariant even hop
     let b0 = vec![(0usize, C64::ONE)];
@@ -1129,14 +1217,15 @@ fn run_part1(smoke: bool) -> Part1Result {
     let g0_bare_u0 = ring6.sp_gauss(&bare_u0, 0);
     let ring6_bare_control_gauss_violation = sparse_max_diff(&bare_ug0, &g0_bare_u0);
 
-    // Exact 0-link reduction: theta_even = 0, theta_odd = 0, beta = 0 on E = 0 vacuum states
-    let mut ring6_zero_link_reduction_err = 0.0_f64;
+    // Vacuum-link static identity limit: theta_even = 0, theta_odd = 0, beta = 0 fixes vacuum-link
+    // states (v, E = 0) as the identity I (does not reduce to nontrivial bare matter beat U)
+    let mut ring6_vacuum_link_static_identity_err = 0.0_f64;
     for v in 0..6 {
         let s_vac = v * ring6.n_links_states;
         let bvac = vec![(s_vac, C64::ONE)];
         let out_vac = ring6.sp_canon(&bvac, 0.0, 0.0, g_sq, 0.0);
-        ring6_zero_link_reduction_err =
-            ring6_zero_link_reduction_err.max(sparse_max_diff(&out_vac, &bvac));
+        ring6_vacuum_link_static_identity_err =
+            ring6_vacuum_link_static_identity_err.max(sparse_max_diff(&out_vac, &bvac));
     }
     // Active link excitation prob from (0, E=0) -> (1, E_0=2) under U_half
     let uh_0 = ring6.sp_half(&b0, theta_even, g_sq);
@@ -1153,8 +1242,20 @@ fn run_part1(smoke: bool) -> Part1Result {
     let ring6_nonsinglet_g1_witness_val = ring6.gauss_val(0, 2);
     let ring6_nonsinglet_g2_witness_val = ring6.gauss_val(0, 0);
 
-    // 2. Exact NinthLoc6 (Z[zeta_9][1/6], zero floats) multi-site reversal & Gauss conservation on 6-ring
-    // Start on colored non-singlet state s0 = 1 (v=0, E_0=1 -> G_0=0, G_1=2 != 0)
+    // 2. Exact NinthLoc6 (Z[zeta_9][1/6], zero floats) multi-site reversal & Gauss conservation on 6-ring.
+    // Use a full non-Eisenstein initial amplitude (1 + zeta_9 - zeta_9^2 + zeta_9^5) on colored
+    // non-singlet state s0 = 1 (v=0, E_0=1 -> G_0=0, G_1=2 != 0) to exercise all 6 Phi_9 slots!
+    let cyc_init_amp_non_eisenstein = [1_i128, 1, -1, 0, 0, 1];
+    let init_amp = NinthLoc6 {
+        num: Ninth {
+            c: cyc_init_amp_non_eisenstein,
+        },
+        e2: 0,
+        e3: 0,
+    };
+    let init_norm_sq = init_amp.conj().mul(init_amp).normalize();
+    let init_norm_c64 = init_norm_sq.to_c64();
+
     let s0_cyc = 1usize;
     let init_g: [usize; 6] = [
         ring6.gauss_val(0, s0_cyc),
@@ -1165,7 +1266,7 @@ fn run_part1(smoke: bool) -> Part1Result {
         ring6.gauss_val(5, s0_cyc),
     ];
     let mut psi_cyc = vec![NinthLoc6::ZERO; ring6.dim];
-    psi_cyc[s0_cyc] = NinthLoc6::ONE;
+    psi_cyc[s0_cyc] = init_amp;
     let mut ring6_cyc_norm_preserved_exact = true;
     let mut ring6_cyc_all_vertex_gauss_preserved_exact = true;
     let mut ring6_cyc_max_float_norm_err = 0.0_f64;
@@ -1173,10 +1274,11 @@ fn run_part1(smoke: bool) -> Part1Result {
     for _ in 0..cyc_beats {
         psi_cyc = ring6.apply_cyc_canon(&psi_cyc, 1);
         let nsq = ring6.cyc_norm_sq(&psi_cyc);
-        if !nsq.eq_exact(NinthLoc6::ONE) {
+        if !nsq.eq_exact(init_norm_sq) {
             ring6_cyc_norm_preserved_exact = false;
         }
-        let ferr = (nsq.to_c64().re - 1.0).abs();
+        let nsq_c = nsq.to_c64();
+        let ferr = (nsq_c.re - init_norm_c64.re).abs() + nsq_c.im.abs();
         ring6_cyc_max_float_norm_err = ring6_cyc_max_float_norm_err.max(ferr);
         for s in 0..ring6.dim {
             if psi_cyc[s].num != Ninth::ZERO {
@@ -1195,7 +1297,7 @@ fn run_part1(smoke: bool) -> Part1Result {
     let mut ring6_cyc_max_float_rev_err = 0.0_f64;
     for s in 0..ring6.dim {
         let target = if s == s0_cyc {
-            NinthLoc6::ONE
+            init_amp
         } else {
             NinthLoc6::ZERO
         };
@@ -1206,7 +1308,7 @@ fn run_part1(smoke: bool) -> Part1Result {
         ring6_cyc_max_float_rev_err = ring6_cyc_max_float_rev_err.max(diff);
     }
 
-    // 3. Exhaustive 4-vertex closed-plaquette (324-dim) complex + exact NinthLoc6 check
+    // 3. Exhaustive 4-vertex closed-plaquette (324-dim) complex + exact non-Eisenstein NinthLoc6 check
     let mut ring4_unitarity_err = 0.0_f64;
     let mut ring4_all_vertex_gauss_comm_err = 0.0_f64;
     for s in 0..ring4.dim {
@@ -1228,11 +1330,11 @@ fn run_part1(smoke: bool) -> Part1Result {
     }
 
     let mut psi4_cyc = vec![NinthLoc6::ZERO; ring4.dim];
-    psi4_cyc[1] = NinthLoc6::ONE;
+    psi4_cyc[1] = init_amp;
     let mut ring4_cyc_norm_preserved_exact = true;
     for _ in 0..cyc_beats {
         psi4_cyc = ring4.apply_cyc_canon(&psi4_cyc, 1);
-        if !ring4.cyc_norm_sq(&psi4_cyc).eq_exact(NinthLoc6::ONE) {
+        if !ring4.cyc_norm_sq(&psi4_cyc).eq_exact(init_norm_sq) {
             ring4_cyc_norm_preserved_exact = false;
         }
     }
@@ -1240,30 +1342,32 @@ fn run_part1(smoke: bool) -> Part1Result {
         psi4_cyc = ring4.apply_cyc_canon_inv(&psi4_cyc, 1);
     }
     let ring4_cyc_reversal_exact_zero = (0..ring4.dim).all(|s| {
-        let target = if s == 1 {
-            NinthLoc6::ONE
-        } else {
-            NinthLoc6::ZERO
-        };
+        let target = if s == 1 { init_amp } else { NinthLoc6::ZERO };
         psi4_cyc[s].eq_exact(target)
     });
 
     Part1Result {
         ring6_sites: 6,
         ring6_dim: ring6.dim,
+        ring6_states_checked,
         ring4_sites: 4,
         ring4_dim: ring4.dim,
         theta_even,
         theta_odd,
         g_sq,
         beta_plaq,
+        zeta9_star_ring_exact,
+        cyc_init_amp_non_eisenstein,
         ring6_unitarity_err,
         ring6_all_vertex_gauss_comm_err,
+        ring6_exhaustive_unitarity_err,
+        ring6_exhaustive_all_vertex_gauss_comm_err,
+        ring6_exhaustive_matter_lightcone_comm_err,
         ring6_bare_control_gauss_violation,
-        ring6_half_beat_lightcone_dist2_comm_err,
+        ring6_half_beat_matter_lightcone_ge2_comm_err,
         ring6_half_beat_inside_lightcone_comm,
-        ring6_full_beat_lightcone_dist3_comm_err,
-        ring6_zero_link_reduction_err,
+        ring6_full_beat_matter_lightcone_ge2_comm_err,
+        ring6_vacuum_link_static_identity_err,
         ring6_active_link_hop_prob,
         ring6_nonsinglet_g1_witness_val,
         ring6_nonsinglet_g2_witness_val,
@@ -1431,8 +1535,10 @@ fn eval_bell_unconditioned(eta: f64, v: f64) -> BellEval {
 }
 
 // =================================================================================================
-// PART 2: RECEIVER-FREE, WAVEGUIDE-FREE, ZERO-BACKGROUND-CHARGE (q_bg = 0 EVERYWHERE!)
-//         COLOR-NEUTRAL MESON BELL TRANSPORT (1D CHAIN, 3 NEGATIVE CONTROLS, 2D 3-PLAQUETTE LADDER)
+// PART 2: CONTINUOUS-TIME exp(-i H t) RECEIVER-FREE, WAVEGUIDE-FREE, ZERO-BACKGROUND-CHARGE
+//         (q_bg = 0 EVERYWHERE) COLOR-NEUTRAL MESON TRANSPORT (1D CHAIN, 3 NEGATIVE CONTROLS,
+//         AND FINITE QUASI-1D 2x4 3-PLAQUETTE HARD-WALLED STRIP) FEEDING AN ANALYTIC V = 1
+//         SPIN-FACTORIZED BIPARTITE CHANNEL
 // =================================================================================================
 
 struct DimerCheckRow {
@@ -1445,6 +1551,11 @@ struct DimerCheckRow {
 
 struct Meson1DRow {
     g_sq: f64,
+    t_pred: f64,
+    eta_at_t_pred: f64,
+    s_uncond_chsh_at_t_pred: f64,
+    j_eberhard_r025_at_t_pred: f64,
+    j_eberhard_r005_at_t_pred: f64,
     t_eval: f64,
     eta_meson_bound_d1: f64,
     eta_meson_contact_d0: f64,
@@ -1464,11 +1575,13 @@ struct Meson1DRow {
 
 struct SingleQuarkControlRow {
     g_sq: f64,
-    t_eval: f64,
-    prob_src_window: f64,
-    eta_dst_window: f64,
-    s_uncond_chsh: f64,
-    j_eberhard_r025: f64,
+    t_scan_max: f64,
+    t_peak: f64,
+    eta_dst_peak: f64,
+    prob_src_min: f64,
+    prob_src_at_t_peak: f64,
+    s_uncond_chsh_peak: f64,
+    j_eberhard_r025_peak: f64,
 }
 
 struct IsotropicCrossControlRow {
@@ -1591,7 +1704,7 @@ fn verify_micro_l3_unrestricted_gauss() -> (usize, f64, f64) {
                     h_bare[row * dim + row] = C64::new(e_en, 0.0);
 
                     // q (+1) hops along edge 0 (0<->1) or edge 1 (1<->2):
-                    // 0 -> 1 lowers e0 by 1 (mod 3); 1 -> 2 lowers e1 by 1 (mod 3)
+                    // 0 -> 1 lowers e0 by 1 (mod 3), 1 -> 2 lowers e1 by 1 (mod 3)
                     if xq == 0 {
                         let e0_new = (e0 + 2) % 3;
                         let col_cov = ((1 * 3 + xa) * 3 + e0_new) * 3 + e1;
@@ -1611,7 +1724,7 @@ fn verify_micro_l3_unrestricted_gauss() -> (usize, f64, f64) {
                         h_bare[col_bare * dim + row] = C64::new(-1.0, 0.0);
                     }
                     // qbar (-1) hops along edge 0 (0<->1) or edge 1 (1<->2):
-                    // 0 -> 1 raises e0 by 1 (mod 3); 1 -> 2 raises e1 by 1 (mod 3)
+                    // 0 -> 1 raises e0 by 1 (mod 3), 1 -> 2 raises e1 by 1 (mod 3)
                     if xa == 0 {
                         let e0_new = (e0 + 1) % 3;
                         let col_cov = ((xq * 3 + 1) * 3 + e0_new) * 3 + e1;
@@ -1802,8 +1915,9 @@ fn build_cross_meson_hamiltonian(j_hop: f64, g_sq: f64) -> Vec<C64> {
 }
 
 // =================================================================================================
-// 2D MULTI-PLAQUETTE 2x4 LADDER (8 VERTICES, 10 EDGES, 3 SQUARE PLAQUETTES, q_bg = 0 EVERYWHERE!)
-// Exact full GF(3) Gauss Hilbert space: dim = 8 * 8 * 27 = 1728 (zero truncation!)
+// QUASI-1D 2-ROW HARD-WALLED 2x4 3-PLAQUETTE STRIP (8 VERTICES, 10 EDGES, 3 SQUARE PLAQUETTES,
+// q_bg = 0 EVERYWHERE) WITH OPEN-BOUNDARY REVIVAL (NOT OPEN-PLANE 2D COLLIMATION WITHOUT WALLS).
+// Exact full GF(3) Gauss Hilbert space: dim = 8 * 8 * 27 = 1728 (zero truncation)
 // =================================================================================================
 
 struct Ladder2D {
@@ -2054,15 +2168,31 @@ fn run_part2(smoke: bool) -> Part2Result {
         let h_1d = build_1d_meson_hamiltonian(chain_l, j_hop, g_sq);
         let eig = hermitian_eigh(&h_1d, chain_dim);
 
-        // Determine arrival time:
-        // - For g^2 = 0 (unconfined negative control): scan [0.2, 12.0] densely to give the unconfined control
-        //   its best possible peak bound-coincidence arrival efficiency.
-        // - For confining g^2 > 0: use exact ballistic prediction t_pred = 6.5 * g_sq / 8.0 (refined in a narrow
-        //   ballistic window [0.80*t_pred, 1.25*t_pred] for finite-g^2 dispersion shift).
+        // Evaluate BOTH:
+        // (a) Fixed analytic ballistic prediction t_pred (zero post-hoc scanning):
+        //     - For g^2 > 0: t_pred = 6.5 * g^2 / (8 J^2) from exact Schur group velocity v_g = 2 J_eff.
+        //     - For g^2 = 0: t_pred = 6.5 / (2 J) = 3.25 from free-particle group velocity v_g = 2 J.
+        // (b) Narrow peak scan around t_pred ([0.80*t_pred, 1.25*t_pred] for g^2 > 0, and full
+        //     [0.2, 12.0] scan for unconfined g^2 = 0 to give the negative control its best peak).
+        let t_pred = if g_sq == 0.0 {
+            6.5 / (2.0 * j_hop)
+        } else {
+            6.5 * g_sq / (8.0 * j_hop * j_hop)
+        };
+        let psi_pred = evolve_exact(&eig, &psi0_1d, t_pred);
+        let mut eta_at_t_pred = 0.0_f64;
+        for xq in 7usize..=12 {
+            for xa in 7usize..=12 {
+                if xq.abs_diff(xa) <= 1 {
+                    eta_at_t_pred += psi_pred[xq * chain_l + xa].norm_sq();
+                }
+            }
+        }
+        let bell_pred = eval_bell_unconditioned(eta_at_t_pred, 1.0);
+
         let (t_lo, t_hi, n_scan) = if g_sq == 0.0 {
             (0.2_f64, 12.0_f64, 120usize)
         } else {
-            let t_pred = 6.5 * g_sq / (8.0 * j_hop * j_hop);
             (0.80 * t_pred, 1.25 * t_pred, 46usize)
         };
 
@@ -2112,6 +2242,11 @@ fn run_part2(smoke: bool) -> Part2Result {
         let bell = eval_bell_unconditioned(best_eta, 1.0);
         meson_1d_sweep.push(Meson1DRow {
             g_sq,
+            t_pred,
+            eta_at_t_pred,
+            s_uncond_chsh_at_t_pred: bell_pred.s_uncond_chsh,
+            j_eberhard_r025_at_t_pred: bell_pred.j_eberhard_r025,
+            j_eberhard_r005_at_t_pred: bell_pred.j_eberhard_r005,
             t_eval: best_t,
             eta_meson_bound_d1: best_eta,
             eta_meson_contact_d0: eta_d0,
@@ -2130,24 +2265,49 @@ fn run_part2(smoke: bool) -> Part2Result {
         });
     }
 
-    // 3. Negative Control #2: Single colored quark with source-only q_bg[3] = -1, ZERO receiver anchor!
+    // 3. Negative Control #2: Single colored quark with source-only q_bg[3] = -1, ZERO receiver anchor.
+    // Scan each g^2 over the single quark's OWN peak arrival window [0.2, t_scan_max]:
+    // - At g^2 = 0 (free quark, zero confining potential), verify ballistic arrival (eta_dst_peak > 0.85,
+    //   proving zero hidden potential barrier).
+    // - At confining g^2 >= 5, verify all-time source trapping (prob_src_min > 0.93 and
+    //   eta_dst_peak < 5e-3 for g^2 >= 5, strengthening to prob_src_min > 0.98 and
+    //   eta_dst_peak < 1e-3 for g^2 >= 10, with S < 2 and J < 0 across the entire scan window).
     let psi0_sq = build_1d_single_quark_initial_packet(chain_l);
     let mut single_quark_control_sweep = Vec::new();
     for (idx, &g_sq) in g_grid.iter().enumerate() {
         let h_sq = build_1d_single_quark_hamiltonian(chain_l, 3, j_hop, g_sq);
         let eig_sq = hermitian_eigh(&h_sq, chain_l);
-        let t_eval = meson_1d_sweep[idx].t_eval;
-        let psi_t = evolve_exact(&eig_sq, &psi0_sq, t_eval);
-        let prob_src_window: f64 = (1..=5).map(|x| psi_t[x].norm_sq()).sum();
-        let eta_dst_window: f64 = (7..=12).map(|x| psi_t[x].norm_sq()).sum();
-        let bell = eval_bell_unconditioned(eta_dst_window, 1.0);
+        let t_scan_max = 12.0_f64.max(1.5 * meson_1d_sweep[idx].t_eval);
+        let n_scan_sq = 240usize;
+        let mut t_peak = 0.2_f64;
+        let mut eta_dst_peak = -1.0_f64;
+        let mut prob_src_min = 2.0_f64;
+        let mut prob_src_at_t_peak = 0.0_f64;
+        for step in 0..n_scan_sq {
+            let frac = (step as f64) / ((n_scan_sq - 1) as f64);
+            let t = 0.2 + frac * (t_scan_max - 0.2);
+            let psi_t = evolve_exact(&eig_sq, &psi0_sq, t);
+            let p_src: f64 = (1..=5).map(|x| psi_t[x].norm_sq()).sum();
+            let p_dst: f64 = (7..=12).map(|x| psi_t[x].norm_sq()).sum();
+            if p_src < prob_src_min {
+                prob_src_min = p_src;
+            }
+            if p_dst > eta_dst_peak {
+                eta_dst_peak = p_dst;
+                t_peak = t;
+                prob_src_at_t_peak = p_src;
+            }
+        }
+        let bell = eval_bell_unconditioned(eta_dst_peak, 1.0);
         single_quark_control_sweep.push(SingleQuarkControlRow {
             g_sq,
-            t_eval,
-            prob_src_window,
-            eta_dst_window,
-            s_uncond_chsh: bell.s_uncond_chsh,
-            j_eberhard_r025: bell.j_eberhard_r025,
+            t_scan_max,
+            t_peak,
+            eta_dst_peak,
+            prob_src_min,
+            prob_src_at_t_peak,
+            s_uncond_chsh_peak: bell.s_uncond_chsh,
+            j_eberhard_r025_peak: bell.j_eberhard_r025,
         });
     }
 
@@ -2217,8 +2377,10 @@ fn run_part2(smoke: bool) -> Part2Result {
         });
     }
 
-    // 5. Genuine 2D Multi-Plaquette 2x4 Ladder (8 vertices, 10 edges, 3 square plaquettes,
-    //    exact full GF(3) Gauss dim = 1728, q_bg = 0 EVERYWHERE, active magnetic plaquettes beta = 0.25)
+    // 5. Finite quasi-1D 2-row hard-walled 2x4 3-plaquette strip (8 vertices, 10 edges, 3 square
+    //    plaquettes, exact full GF(3) Gauss dim = 1728, q_bg = 0 EVERYWHERE, active magnetic
+    //    plaquettes beta = 0.25) demonstrating dynamical GF(3) plaquette confinement with
+    //    open-boundary revival (not open-plane 2D collimation without strip boundaries)
     let ladder = Ladder2D::new();
     let ladder_2d_gauss_closure_exact = ladder.verify_gauss_all();
     let beta_mag = 0.25_f64;
@@ -2242,7 +2404,7 @@ fn run_part2(smoke: bool) -> Part2Result {
     }
 
     // Initial state on column x = 0: k_y = 0 color-neutral bound meson with E = 0 vacuum links:
-    // (|(0,0),(0,0); E=0> + |(0,1),(0,1); E=0>) / sqrt(2)
+    // (|(0,0),(0,0), E=0> + |(0,1),(0,1), E=0>) / sqrt(2)
     let mut psi0_2d = vec![C64::ZERO; ladder.dim];
     let inv_sqrt2 = 0.5_f64.sqrt();
     psi0_2d[ladder.idx(0, 0, 0, 0, 0)] = C64::new(inv_sqrt2, 0.0);
@@ -2424,13 +2586,25 @@ fn fmt_f64(v: f64) -> String {
     }
 }
 
+fn fmt_opt_f64(v: Option<f64>) -> String {
+    match v {
+        Some(x) => fmt_f64(x),
+        None => "null".to_string(),
+    }
+}
+
 fn fmt_i32_vec(v: &[i32]) -> String {
     let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
     format!("[{}]", parts.join(", "))
 }
 
+fn fmt_i128_slice(v: &[i128]) -> String {
+    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
+    format!("[{}]", parts.join(", "))
+}
+
 fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> String {
-    let mut s = String::with_capacity(16384);
+    let mut s = String::with_capacity(20480);
     s.push_str("{\n");
     s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
     s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
@@ -2439,12 +2613,24 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> S
     s.push_str("  \"part1_canonical_multi_site_link_beat\": {\n");
     s.push_str(&format!("    \"ring6_sites\": {},\n", p1.ring6_sites));
     s.push_str(&format!("    \"ring6_dim\": {},\n", p1.ring6_dim));
+    s.push_str(&format!(
+        "    \"ring6_states_checked\": {},\n",
+        p1.ring6_states_checked
+    ));
     s.push_str(&format!("    \"ring4_sites\": {},\n", p1.ring4_sites));
     s.push_str(&format!("    \"ring4_dim\": {},\n", p1.ring4_dim));
     s.push_str(&format!("    \"theta_even\": {},\n", fmt_f64(p1.theta_even)));
     s.push_str(&format!("    \"theta_odd\": {},\n", fmt_f64(p1.theta_odd)));
     s.push_str(&format!("    \"g_sq\": {},\n", fmt_f64(p1.g_sq)));
     s.push_str(&format!("    \"beta_plaq\": {},\n", fmt_f64(p1.beta_plaq)));
+    s.push_str(&format!(
+        "    \"zeta9_star_ring_exact\": {},\n",
+        p1.zeta9_star_ring_exact
+    ));
+    s.push_str(&format!(
+        "    \"cyc_init_amp_non_eisenstein\": {},\n",
+        fmt_i128_slice(&p1.cyc_init_amp_non_eisenstein)
+    ));
     s.push_str(&format!(
         "    \"ring6_unitarity_err\": {},\n",
         fmt_f64(p1.ring6_unitarity_err)
@@ -2454,24 +2640,36 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> S
         fmt_f64(p1.ring6_all_vertex_gauss_comm_err)
     ));
     s.push_str(&format!(
+        "    \"ring6_exhaustive_unitarity_err\": {},\n",
+        fmt_opt_f64(p1.ring6_exhaustive_unitarity_err)
+    ));
+    s.push_str(&format!(
+        "    \"ring6_exhaustive_all_vertex_gauss_comm_err\": {},\n",
+        fmt_opt_f64(p1.ring6_exhaustive_all_vertex_gauss_comm_err)
+    ));
+    s.push_str(&format!(
+        "    \"ring6_exhaustive_matter_lightcone_comm_err\": {},\n",
+        fmt_opt_f64(p1.ring6_exhaustive_matter_lightcone_comm_err)
+    ));
+    s.push_str(&format!(
         "    \"ring6_bare_control_gauss_violation\": {},\n",
         fmt_f64(p1.ring6_bare_control_gauss_violation)
     ));
     s.push_str(&format!(
-        "    \"ring6_half_beat_lightcone_dist2_comm_err\": {},\n",
-        fmt_f64(p1.ring6_half_beat_lightcone_dist2_comm_err)
+        "    \"ring6_half_beat_matter_lightcone_ge2_comm_err\": {},\n",
+        fmt_f64(p1.ring6_half_beat_matter_lightcone_ge2_comm_err)
     ));
     s.push_str(&format!(
         "    \"ring6_half_beat_inside_lightcone_comm\": {},\n",
         fmt_f64(p1.ring6_half_beat_inside_lightcone_comm)
     ));
     s.push_str(&format!(
-        "    \"ring6_full_beat_lightcone_dist3_comm_err\": {},\n",
-        fmt_f64(p1.ring6_full_beat_lightcone_dist3_comm_err)
+        "    \"ring6_full_beat_matter_lightcone_ge2_comm_err\": {},\n",
+        fmt_f64(p1.ring6_full_beat_matter_lightcone_ge2_comm_err)
     ));
     s.push_str(&format!(
-        "    \"ring6_zero_link_reduction_err\": {},\n",
-        fmt_f64(p1.ring6_zero_link_reduction_err)
+        "    \"ring6_vacuum_link_static_identity_err\": {},\n",
+        fmt_f64(p1.ring6_vacuum_link_static_identity_err)
     ));
     s.push_str(&format!(
         "    \"ring6_active_link_hop_prob\": {},\n",
@@ -2579,8 +2777,13 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> S
     for (idx, row) in p2.meson_1d_sweep.iter().enumerate() {
         let comma = if idx + 1 < p2.meson_1d_sweep.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_eval\": {}, \"eta_meson_bound_d1\": {}, \"eta_meson_contact_d0\": {}, \"p_bound_total\": {}, \"p_dissoc_d_ge2\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"p22_eberhard_r025\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}, \"jacobi_resid\": {}, \"eig_unitarity_err\": {}}}{comma}\n",
+            "      {{\"g_sq\": {}, \"t_pred\": {}, \"eta_at_t_pred\": {}, \"s_uncond_chsh_at_t_pred\": {}, \"j_eberhard_r025_at_t_pred\": {}, \"j_eberhard_r005_at_t_pred\": {}, \"t_eval\": {}, \"eta_meson_bound_d1\": {}, \"eta_meson_contact_d0\": {}, \"p_bound_total\": {}, \"p_dissoc_d_ge2\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"p22_eberhard_r025\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}, \"jacobi_resid\": {}, \"eig_unitarity_err\": {}}}{comma}\n",
             fmt_f64(row.g_sq),
+            fmt_f64(row.t_pred),
+            fmt_f64(row.eta_at_t_pred),
+            fmt_f64(row.s_uncond_chsh_at_t_pred),
+            fmt_f64(row.j_eberhard_r025_at_t_pred),
+            fmt_f64(row.j_eberhard_r005_at_t_pred),
             fmt_f64(row.t_eval),
             fmt_f64(row.eta_meson_bound_d1),
             fmt_f64(row.eta_meson_contact_d0),
@@ -2604,13 +2807,15 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> S
     for (idx, row) in p2.single_quark_control_sweep.iter().enumerate() {
         let comma = if idx + 1 < p2.single_quark_control_sweep.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_eval\": {}, \"prob_src_window\": {}, \"eta_dst_window\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}}}{comma}\n",
+            "      {{\"g_sq\": {}, \"t_scan_max\": {}, \"t_peak\": {}, \"eta_dst_peak\": {}, \"prob_src_min\": {}, \"prob_src_at_t_peak\": {}, \"s_uncond_chsh_peak\": {}, \"j_eberhard_r025_peak\": {}}}{comma}\n",
             fmt_f64(row.g_sq),
-            fmt_f64(row.t_eval),
-            fmt_f64(row.prob_src_window),
-            fmt_f64(row.eta_dst_window),
-            fmt_f64(row.s_uncond_chsh),
-            fmt_f64(row.j_eberhard_r025),
+            fmt_f64(row.t_scan_max),
+            fmt_f64(row.t_peak),
+            fmt_f64(row.eta_dst_peak),
+            fmt_f64(row.prob_src_min),
+            fmt_f64(row.prob_src_at_t_peak),
+            fmt_f64(row.s_uncond_chsh_peak),
+            fmt_f64(row.j_eberhard_r025_peak),
         ));
     }
     s.push_str("    ],\n");
@@ -2676,7 +2881,7 @@ fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> S
     s.push_str("  \"epistemic_scope\": {\n");
     s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean\",\n");
     s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/canonical-link-autonomous-bell-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Finite-lattice canonical link-bearing QCA and receiver-free zero-background-charge (q_bg = 0 everywhere) color-neutral meson Bell transport eliminate pinned receiver charges and carved waveguides while honestly scoping three boundaries: (1) an isotropic k = 0 wavepacket in D >= 2 dimensions hits a single point detector with arrival fraction eta_iso <= 1 / (2 D) <= 1/4 < 2/3, so directed ballistic momentum collimation is physically necessary in D >= 2; (2) unmodified 0-link bare U remains obstructed by Z_2^216 line-parity conservation and eta = 1/16; and (3) full continuum 3+1D SU(3) QCD meson and hadron scattering remains an open infinite-dimensional continuum boundary.\"\n");
+    s.push_str("    \"tier_c_open_boundary\": \"Part 1 verifies a single-particle discrete brickwork link-bearing QCA where the 1D 6-ring closed Wilson loop U_plaq is a global weight-6 link operator (matter-projector light cone holds strictly while local weight-4 plaquettes require D >= 2) and theta_even = theta_odd = beta = 0 is the vacuum-link static identity limit rather than nontrivial bare U. Part 2 runs continuous-time exp(-i H t) spinless one-arm arrival dynamics with q_bg = 0 everywhere feeding an analytic V = 1 spin-factorized bipartite channel, and its 2x4 3-plaquette lattice is a finite quasi-1D 2-row hard-walled strip with open-boundary revival rather than open-plane 2D collimation without boundaries. Explicit Tier C boundaries remain: (1) dynamical spin-entanglement decoherence beyond the analytic V = 1 spin-factorized channel, (2) directed momentum collimation in open-plane D >= 2 beyond the isotropic eta_iso <= 1 / (2 D) <= 1/4 < 2/3 dilution floor, (3) unmodified 0-link bare U line-parity freezing (Z_2^216, eta = 1/16), and (4) full infinite-dimensional continuum 3+1D SU(3) QCD meson and hadron scattering.\"\n");
     s.push_str("  }\n");
     s.push_str("}\n");
     s
@@ -2733,17 +2938,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_zeta9_non_eisenstein_star_ring() {
+        assert!(verify_zeta9_star_ring());
+    }
+
+    #[test]
     fn test_part1_canonical_multi_site_link_beat_and_cyclotomic_reversal() {
         let p1 = run_part1(true);
         assert_eq!(p1.ring6_dim, 4374);
+        assert_eq!(p1.ring6_states_checked, 486);
+        assert!(p1.ring6_exhaustive_unitarity_err.is_none());
+        assert!(p1.ring6_exhaustive_all_vertex_gauss_comm_err.is_none());
+        assert!(p1.ring6_exhaustive_matter_lightcone_comm_err.is_none());
+        assert!(p1.zeta9_star_ring_exact);
         assert_eq!(p1.ring4_dim, 324);
         assert!(p1.ring6_unitarity_err < 1e-14);
         assert!(p1.ring6_all_vertex_gauss_comm_err < 1e-14);
         assert!(p1.ring6_bare_control_gauss_violation > 0.5);
-        assert_eq!(p1.ring6_half_beat_lightcone_dist2_comm_err, 0.0);
+        assert_eq!(p1.ring6_half_beat_matter_lightcone_ge2_comm_err, 0.0);
         assert!(p1.ring6_half_beat_inside_lightcone_comm > 0.1);
-        assert_eq!(p1.ring6_full_beat_lightcone_dist3_comm_err, 0.0);
-        assert_eq!(p1.ring6_zero_link_reduction_err, 0.0);
+        assert_eq!(p1.ring6_full_beat_matter_lightcone_ge2_comm_err, 0.0);
+        assert_eq!(p1.ring6_vacuum_link_static_identity_err, 0.0);
         assert!((p1.ring6_active_link_hop_prob - p1.theta_even.sin().powi(2)).abs() < 1e-14);
         assert_eq!(p1.ring6_nonsinglet_g1_witness_val, 1);
         assert_eq!(p1.ring6_nonsinglet_g2_witness_val, 2);
@@ -2769,7 +2984,12 @@ mod tests {
         assert!(g0.eta_meson_bound_d1 < 0.5);
         assert!(g0.s_uncond_chsh < 2.0);
         assert!(g0.j_eberhard_r025 < 0.0);
+        assert!(g0.s_uncond_chsh_at_t_pred < 2.0);
+        assert!(g0.j_eberhard_r025_at_t_pred < 0.0);
 
+        assert!(g40.eta_at_t_pred > 0.85);
+        assert!(g40.s_uncond_chsh_at_t_pred > 2.20);
+        assert!(g40.j_eberhard_r025_at_t_pred > 0.01);
         assert!(g40.eta_meson_bound_d1 > 0.90);
         assert!(g40.p_bound_total > 0.98);
         assert!(g40.s_uncond_chsh > 2.50);
@@ -2782,16 +3002,20 @@ mod tests {
     }
 
     #[test]
-    fn test_negative_control_single_colored_quark_source_trapping() {
+    fn test_negative_control_single_colored_quark_free_vs_confined() {
         let p2 = run_part2(true);
+        let sq_g0 = &p2.single_quark_control_sweep[0];
         let sq_g40 = p2
             .single_quark_control_sweep
             .last()
             .expect("nonempty single-quark sweep");
-        assert!(sq_g40.prob_src_window > 0.95);
-        assert!(sq_g40.eta_dst_window < 0.01);
-        assert!(sq_g40.s_uncond_chsh < 2.0);
-        assert!(sq_g40.j_eberhard_r025 < 0.0);
+        // Free single quark (g^2 = 0) reaches destination ballistically (zero hidden barrier)
+        assert!(sq_g0.eta_dst_peak > 0.85);
+        // Confined single quark (g^2 = 40) stays trapped at source for ALL scanned times
+        assert!(sq_g40.prob_src_min > 0.98);
+        assert!(sq_g40.eta_dst_peak < 1e-3);
+        assert!(sq_g40.s_uncond_chsh_peak < 2.0);
+        assert!(sq_g40.j_eberhard_r025_peak < 0.0);
     }
 
     #[test]

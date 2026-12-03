@@ -53,6 +53,10 @@ DEFAULT_RUST_CRATES=(
   "loop-lorentz-curvature-rust"
   "autonomous-local-4d-qec-rust"
   "empirical-human-eeg-rust"
+  "canonical-link-autonomous-bell-rust"
+  "all-loop-lorentz-hierarchy-rust"
+  "dynamical-horizon-entropy-sink-rust"
+  "multicohort-human-eeg-pci-rust"
 )
 
 MODE=""

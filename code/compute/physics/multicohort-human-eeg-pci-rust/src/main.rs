@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,9 +10,10 @@ use std::process;
 //
 // Zero external crate dependencies (std only), strictly deterministic (zero PRNG calls).
 // Analyzes three offline SHA-256-provenanced JSON datasets under `note/data/eeg/`:
-//   Cohort 1A: `ds005620-tms-pci.json` (Real human paired Awake vs Propofol TMS-EEG TEP SVD modes;
-//              exact Comolatti et al. 2019 PCI_st, GMFP, exact Wilcoxon DP + 2^N sign-flip tests,
-//              flat/baseline controls, and subject-matched cross-correlations with resting EEG).
+//   Cohort 1A: `ds005620-tms-pci.json` (Real human paired Awake vs Propofol TMS-EEG TEP SVD modes,
+//              exact 100-step Comolatti et al. 2019 PCI_st, delayed-window & clean N=10 controls,
+//              GMFP, exact tied-rank Wilcoxon DP + 2^N sign-flip tests, flat/baseline controls, and
+//              subject-matched cross-correlations with resting EEG).
 //   Cohort 1B: `ds005620-propofol-full-cov.json` (Full clean resting propofol vs awake cohort,
 //              unipolar + 62-ch CAR, peripheral confound decomposition, SSA CMI, laminar audit,
 //              and exact zero-PRNG Wilcoxon signed-rank DP).
@@ -337,8 +338,9 @@ fn fmt_opt_usize(x: Option<usize>) -> String {
 // =================================================================================================
 
 const PCI_K_ST: f64 = 1.2;
-const PCI_N_STEPS: usize = 50;
+const PCI_N_STEPS: usize = 100;
 const PCI_MIN_SNR_PRIMARY: f64 = 1.1;
+const PCI_EARLY_DECAY_UV_THRESHOLD: f64 = 150.0;
 
 /// Exact recurrence-matrix state-transition rate:
 /// NST(x, eps) = (1 / T^2) * sum_{i=0}^{T-2} sum_{j=0}^{T-1} |R_{i,j}(eps) - R_{i+1,j}(eps)|.
@@ -347,13 +349,14 @@ fn nst_at_eps(x: &[f64], eps: f64) -> f64 {
     if t < 2 {
         return 0.0;
     }
+    let thresh = eps * (1.0 + 1e-12);
     let mut trans = 0_usize;
     for i in 0..(t - 1) {
         let xi = x[i];
         let xi1 = x[i + 1];
         for &xj in x {
-            let r0 = (xi - xj).abs() <= eps;
-            let r1 = (xi1 - xj).abs() <= eps;
+            let r0 = (xi - xj).abs() <= thresh;
+            let r1 = (xi1 - xj).abs() <= thresh;
             if r0 != r1 {
                 trans += 1;
             }
@@ -363,13 +366,14 @@ fn nst_at_eps(x: &[f64], eps: f64) -> f64 {
 }
 
 /// Exact single-component Comolatti et al. (2019) state-transition contribution:
-/// DeltaNST = T_resp * max(0, max_{m=1..n_steps} (NST_resp(eps_m) - k_st * NST_base(eps_m))),
-/// where eps_m = max_dist_resp * (m / n_steps).
+/// DeltaNST = T_resp * max(0, max_{m=0..n_steps-1} (NST_resp(eps_m) - k_st * NST_base(eps_m))),
+/// where eps_m spans [min_pos_dist_resp, max_dist_resp] linearly in n_steps = 100 steps.
 fn pci_st_component(base: &[f64], resp: &[f64], k_st: f64, n_steps: usize) -> f64 {
     let tr = resp.len();
     if tr < 2 || base.len() < 2 || n_steps == 0 {
         return 0.0;
     }
+    let mut min_pos_d = f64::INFINITY;
     let mut max_d = 0.0_f64;
     for i in 0..tr {
         for j in (i + 1)..tr {
@@ -377,14 +381,22 @@ fn pci_st_component(base: &[f64], resp: &[f64], k_st: f64, n_steps: usize) -> f6
             if d > max_d {
                 max_d = d;
             }
+            if d > 1e-15 && d < min_pos_d {
+                min_pos_d = d;
+            }
         }
     }
-    if max_d <= 1e-15 {
+    if max_d <= 1e-15 || !min_pos_d.is_finite() {
         return 0.0;
     }
     let mut best = 0.0_f64;
-    for m in 1..=n_steps {
-        let eps = max_d * (m as f64) / (n_steps as f64);
+    let denom = if n_steps > 1 { (n_steps - 1) as f64 } else { 1.0 };
+    for m in 0..n_steps {
+        let eps = if n_steps > 1 {
+            min_pos_d + (max_d - min_pos_d) * (m as f64) / denom
+        } else {
+            max_d
+        };
         let dnst = (tr as f64) * (nst_at_eps(resp, eps) - k_st * nst_at_eps(base, eps));
         if dnst > best {
             best = dnst;
@@ -394,7 +406,7 @@ fn pci_st_component(base: &[f64], resp: &[f64], k_st: f64, n_steps: usize) -> f6
 }
 
 // =================================================================================================
-// Exact Zero-PRNG O(N^3) Wilcoxon Signed-Rank DP, Exhaustive 2^N Sign-Flip & Concordance Math
+// Exact Zero-PRNG O(N^3) Wilcoxon Signed-Rank DP (With Exact Tied Mid-Ranks), 2^N Sign-Flip & FDR
 // =================================================================================================
 
 fn mean_vec(xs: &[f64]) -> f64 {
@@ -404,7 +416,8 @@ fn mean_vec(xs: &[f64]) -> f64 {
     xs.iter().sum::<f64>() / (xs.len() as f64)
 }
 
-/// Exact integer DP counting #{s in {false, true}^n | W_+(s) = w} for w = 0..=n*(n+1)/2.
+/// Exact integer DP counting #{s in {false, true}^n | W_+(s) = w} for untied ranks 1..=n.
+#[cfg(test)]
 fn wilcoxon_dp_counts(n: usize) -> Vec<u128> {
     let max_w = n * (n + 1) / 2;
     let mut dp = vec![0_u128; max_w + 1];
@@ -419,7 +432,35 @@ fn wilcoxon_dp_counts(n: usize) -> Vec<u128> {
     dp
 }
 
-fn compute_wilcoxon_ranks(diffs: &[f64]) -> (usize, f64, f64, bool) {
+/// Exact generalized integer subset-sum DP counting #{s in {false, true}^m | sum_i w_i * s_i = w}.
+/// Applied to exact doubled integer mid-ranks r2_i = (i + 1) + j, which reduces identically to
+/// untied 1..=m when zero ties exist and produces the exact tied signed-rank null distribution
+/// whenever ties occur.
+fn wilcoxon_weighted_dp_counts(weights: &[usize]) -> Vec<u128> {
+    let max_w: usize = weights.iter().sum();
+    let mut dp = vec![0_u128; max_w + 1];
+    dp[0] = 1;
+    let mut cur_max = 0_usize;
+    for &wt in weights {
+        cur_max += wt;
+        for w in (wt..=cur_max).rev() {
+            dp[w] += dp[w - wt];
+        }
+    }
+    dp
+}
+
+struct WilcoxonRanks {
+    n_nonzero: usize,
+    w_plus: f64,
+    w_minus: f64,
+    w2_plus: usize,
+    doubled_ranks: Vec<usize>,
+    tie_corr_sum: f64,
+    has_ties: bool,
+}
+
+fn compute_wilcoxon_ranks(diffs: &[f64]) -> WilcoxonRanks {
     let mut nz: Vec<(f64, f64)> = diffs
         .iter()
         .copied()
@@ -427,8 +468,10 @@ fn compute_wilcoxon_ranks(diffs: &[f64]) -> (usize, f64, f64, bool) {
         .map(|d| (d.abs(), d))
         .collect();
     nz.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut w_plus = 0.0_f64;
-    let mut w_minus = 0.0_f64;
+    let mut w2_plus = 0_usize;
+    let mut w2_minus = 0_usize;
+    let mut doubled_ranks = Vec::with_capacity(nz.len());
+    let mut tie_corr_sum = 0.0_f64;
     let mut has_ties = false;
     let mut i = 0;
     while i < nz.len() {
@@ -436,20 +479,80 @@ fn compute_wilcoxon_ranks(diffs: &[f64]) -> (usize, f64, f64, bool) {
         while j < nz.len() && (nz[j].0 - nz[i].0).abs() <= 1e-15 {
             j += 1;
         }
-        if j - i > 1 {
+        let tie_sz = j - i;
+        if tie_sz > 1 {
             has_ties = true;
+            let tf = tie_sz as f64;
+            tie_corr_sum += tf * tf * tf - tf;
         }
-        let avg_rank = 0.5 * ((i + 1 + j) as f64);
+        let r2 = (i + 1) + j;
         for item in &nz[i..j] {
+            doubled_ranks.push(r2);
             if item.1 > 0.0 {
-                w_plus += avg_rank;
+                w2_plus += r2;
             } else {
-                w_minus += avg_rank;
+                w2_minus += r2;
             }
         }
         i = j;
     }
-    (nz.len(), w_plus, w_minus, has_ties)
+    WilcoxonRanks {
+        n_nonzero: nz.len(),
+        w_plus: (w2_plus as f64) * 0.5,
+        w_minus: (w2_minus as f64) * 0.5,
+        w2_plus,
+        doubled_ranks,
+        tie_corr_sum,
+        has_ties,
+    }
+}
+
+fn benjamini_hochberg_fdr(p_vals: &[f64]) -> Vec<f64> {
+    let m = p_vals.len();
+    if m == 0 {
+        return Vec::new();
+    }
+    let mut idx: Vec<usize> = (0..m).collect();
+    idx.sort_by(|&a, &b| p_vals[a].total_cmp(&p_vals[b]).then_with(|| a.cmp(&b)));
+    let mut q_sorted = vec![1.0_f64; m];
+    let mut running_min = 1.0_f64;
+    for r in (0..m).rev() {
+        let rank_1 = (r + 1) as f64;
+        let raw = (p_vals[idx[r]] * (m as f64) / rank_1).min(1.0);
+        if raw < running_min {
+            running_min = raw;
+        }
+        q_sorted[r] = running_min;
+    }
+    let mut out = vec![1.0_f64; m];
+    for (r, &orig) in idx.iter().enumerate() {
+        out[orig] = q_sorted[r];
+    }
+    out
+}
+
+fn holm_bonferroni(p_vals: &[f64]) -> Vec<f64> {
+    let m = p_vals.len();
+    if m == 0 {
+        return Vec::new();
+    }
+    let mut idx: Vec<usize> = (0..m).collect();
+    idx.sort_by(|&a, &b| p_vals[a].total_cmp(&p_vals[b]).then_with(|| a.cmp(&b)));
+    let mut p_sorted = vec![1.0_f64; m];
+    let mut running_max = 0.0_f64;
+    for r in 0..m {
+        let mult = (m - r) as f64;
+        let raw = (p_vals[idx[r]] * mult).min(1.0);
+        if raw > running_max {
+            running_max = raw;
+        }
+        p_sorted[r] = running_max;
+    }
+    let mut out = vec![1.0_f64; m];
+    for (r, &orig) in idx.iter().enumerate() {
+        out[orig] = p_sorted[r];
+    }
+    out
 }
 
 fn exact_sign_flip_p_value(diffs: &[f64]) -> (usize, usize, f64) {
@@ -513,7 +616,11 @@ fn one_sample_exact_stats(diffs: &[f64], mean_a: f64, mean_b: f64) -> ExactPaire
         0.0
     };
     let n_positive = diffs.iter().filter(|&&d| d > 0.0).count();
-    let (n_nonzero, w_plus, w_minus, has_ties) = compute_wilcoxon_ranks(diffs);
+    let wr = compute_wilcoxon_ranks(diffs);
+    let n_nonzero = wr.n_nonzero;
+    let w_plus = wr.w_plus;
+    let w_minus = wr.w_minus;
+    let has_ties = wr.has_ties;
 
     let s_n_f = (n_nonzero * (n_nonzero + 1)) as f64 * 0.5;
     let rank_biserial_r = if s_n_f > 0.0 {
@@ -523,7 +630,8 @@ fn one_sample_exact_stats(diffs: &[f64], mean_a: f64, mean_b: f64) -> ExactPaire
     };
     let wilcoxon_z_approx = if n_nonzero > 0 {
         let mu = s_n_f * 0.5;
-        let var_w = ((n_nonzero * (n_nonzero + 1) * (2 * n_nonzero + 1)) as f64) / 24.0;
+        let var_w = ((n_nonzero * (n_nonzero + 1) * (2 * n_nonzero + 1)) as f64) / 24.0
+            - wr.tie_corr_sum / 48.0;
         if var_w > 0.0 {
             (w_plus - mu) / var_w.sqrt()
         } else {
@@ -536,20 +644,23 @@ fn one_sample_exact_stats(diffs: &[f64], mean_a: f64, mean_b: f64) -> ExactPaire
     let (p_wilcoxon_dp, sym_err) = if n_nonzero == 0 {
         (1.0, 0_u128)
     } else {
-        let dp = wilcoxon_dp_counts(n_nonzero);
-        let max_w = n_nonzero * (n_nonzero + 1) / 2;
+        let dp = wilcoxon_weighted_dp_counts(&wr.doubled_ranks);
+        let max_w2 = n_nonzero * (n_nonzero + 1);
         let mut max_sym = 0_u128;
-        for w in 0..=max_w {
-            let d = dp[w].abs_diff(dp[max_w - w]);
+        for w in 0..=max_w2 {
+            let d = dp[w].abs_diff(dp[max_w2 - w]);
             if d > max_sym {
                 max_sym = d;
             }
         }
-        let dev_obs = (2.0 * w_plus - (max_w as f64)).abs();
+        let dev_obs = (2 * wr.w2_plus).abs_diff(max_w2);
         let mut exceed = 0_u128;
         for (w, &cnt) in dp.iter().enumerate() {
-            let dev_w = (2.0 * (w as f64) - (max_w as f64)).abs();
-            if dev_w + 1e-12 >= dev_obs {
+            if cnt == 0 {
+                continue;
+            }
+            let dev_w = (2 * w).abs_diff(max_w2);
+            if dev_w >= dev_obs {
                 exceed += cnt;
             }
         }
@@ -1027,6 +1138,7 @@ struct TmsCondMetrics {
     gmfp_base_uv: f64,
     gmfp_resp_uv: f64,
     gmfp_ratio: f64,
+    max_abs_early_16ms_uv: f64,
     total_components_99pct: usize,
     n_comp_primary: usize,
     n_comp_snr_pow3: usize,
@@ -1035,6 +1147,8 @@ struct TmsCondMetrics {
     pci_st_snr_pow3: f64,
     pci_st_snr_rms3: f64,
     pci_st_all_99pct: f64,
+    pci_st_delayed_32ms: f64,
+    pci_st_delayed_40ms: f64,
     max_scale_invariance_err: f64,
     flat_control_pci_st: f64,
 }
@@ -1054,11 +1168,18 @@ struct TmsCohortResult {
     global_max_scale_invariance_err: f64,
     global_max_flat_control_pci: f64,
     self_baseline_control_max_pci: f64,
+    early_decay_uv_threshold: f64,
+    no_decay_clean_subject_ids: Vec<String>,
+    early_decay_flagged_subject_ids: Vec<String>,
     subjects: Vec<TmsSubjectResult>,
     paired_pci_st_primary: ExactPairedStats,
     paired_pci_st_snr_pow3: ExactPairedStats,
     paired_pci_st_snr_rms3: ExactPairedStats,
     paired_pci_st_all_99pct: ExactPairedStats,
+    paired_pci_st_delayed_32ms: ExactPairedStats,
+    paired_pci_st_delayed_40ms: ExactPairedStats,
+    paired_pci_st_no_decay_clean10: ExactPairedStats,
+    paired_pci_st_no_decay_clean10_delayed_32ms: ExactPairedStats,
     paired_n_comp_primary: ExactPairedStats,
     paired_gmfp_ratio: ExactPairedStats,
     paired_gmfp_base_uv: ExactPairedStats,
@@ -1080,6 +1201,9 @@ fn analyze_tms_condition(cond_obj: &JsonVal) -> Result<(TmsCondMetrics, f64), St
     let mut pci_pow3 = 0.0_f64;
     let mut pci_rms3 = 0.0_f64;
     let mut pci_all = 0.0_f64;
+    let mut pci_d32 = 0.0_f64;
+    let mut pci_d40 = 0.0_f64;
+    let mut max_early_16ms = 0.0_f64;
     let mut n_primary = 0_usize;
     let mut n_pow3 = 0_usize;
     let mut n_rms3 = 0_usize;
@@ -1093,11 +1217,21 @@ fn analyze_tms_condition(cond_obj: &JsonVal) -> Result<(TmsCondMetrics, f64), St
         let snr_rms = c.get("snr_rms")?.as_f64()?;
         let snr_power = c.get("snr_power")?.as_f64()?;
 
+        if let Some(&first_v) = resp_uv.first() {
+            if first_v.abs() > max_early_16ms {
+                max_early_16ms = first_v.abs();
+            }
+        }
+
         let dnst = pci_st_component(&base_uv, &resp_uv, PCI_K_ST, PCI_N_STEPS);
         pci_all += dnst;
         if snr_rms >= PCI_MIN_SNR_PRIMARY {
             pci_primary += dnst;
             n_primary += 1;
+            if resp_uv.len() > 3 {
+                pci_d32 += pci_st_component(&base_uv, &resp_uv[2..], PCI_K_ST, PCI_N_STEPS);
+                pci_d40 += pci_st_component(&base_uv, &resp_uv[3..], PCI_K_ST, PCI_N_STEPS);
+            }
         }
         if snr_power >= 3.0 {
             pci_pow3 += dnst;
@@ -1141,6 +1275,7 @@ fn analyze_tms_condition(cond_obj: &JsonVal) -> Result<(TmsCondMetrics, f64), St
             gmfp_base_uv,
             gmfp_resp_uv,
             gmfp_ratio,
+            max_abs_early_16ms_uv: max_early_16ms,
             total_components_99pct: comps.len(),
             n_comp_primary: n_primary,
             n_comp_snr_pow3: n_pow3,
@@ -1149,6 +1284,8 @@ fn analyze_tms_condition(cond_obj: &JsonVal) -> Result<(TmsCondMetrics, f64), St
             pci_st_snr_pow3: pci_pow3,
             pci_st_snr_rms3: pci_rms3,
             pci_st_all_99pct: pci_all,
+            pci_st_delayed_32ms: pci_d32,
+            pci_st_delayed_40ms: pci_d40,
             max_scale_invariance_err: max_scale_err,
             flat_control_pci_st: max_flat_pci,
         },
@@ -1206,6 +1343,32 @@ fn run_cohort1a_tms_pci(data_dir: &Path) -> Result<TmsCohortResult, String> {
     let paired_pci_st_snr_rms3 = paired_exact_stats(&a, &b);
     let (a, b) = col(|c| c.pci_st_all_99pct);
     let paired_pci_st_all_99pct = paired_exact_stats(&a, &b);
+    let (a, b) = col(|c| c.pci_st_delayed_32ms);
+    let paired_pci_st_delayed_32ms = paired_exact_stats(&a, &b);
+    let (a, b) = col(|c| c.pci_st_delayed_40ms);
+    let paired_pci_st_delayed_40ms = paired_exact_stats(&a, &b);
+
+    let mut no_decay_clean_subject_ids = Vec::new();
+    let mut early_decay_flagged_subject_ids = Vec::new();
+    let mut clean_a = Vec::new();
+    let mut clean_b = Vec::new();
+    let mut clean_d32_a = Vec::new();
+    let mut clean_d32_b = Vec::new();
+    for s in &subjects {
+        let peak16 = s.awake.max_abs_early_16ms_uv.max(s.propofol.max_abs_early_16ms_uv);
+        if peak16 <= PCI_EARLY_DECAY_UV_THRESHOLD {
+            no_decay_clean_subject_ids.push(s.subject_id.clone());
+            clean_a.push(s.awake.pci_st_primary);
+            clean_b.push(s.propofol.pci_st_primary);
+            clean_d32_a.push(s.awake.pci_st_delayed_32ms);
+            clean_d32_b.push(s.propofol.pci_st_delayed_32ms);
+        } else {
+            early_decay_flagged_subject_ids.push(s.subject_id.clone());
+        }
+    }
+    let paired_pci_st_no_decay_clean10 = paired_exact_stats(&clean_a, &clean_b);
+    let paired_pci_st_no_decay_clean10_delayed_32ms = paired_exact_stats(&clean_d32_a, &clean_d32_b);
+
     let (a, b) = col(|c| c.n_comp_primary as f64);
     let paired_n_comp_primary = paired_exact_stats(&a, &b);
     let (a, b) = col(|c| c.gmfp_ratio);
@@ -1222,11 +1385,18 @@ fn run_cohort1a_tms_pci(data_dir: &Path) -> Result<TmsCohortResult, String> {
         global_max_scale_invariance_err: global_scale_err,
         global_max_flat_control_pci: global_flat_pci,
         self_baseline_control_max_pci: max_self_base,
+        early_decay_uv_threshold: PCI_EARLY_DECAY_UV_THRESHOLD,
+        no_decay_clean_subject_ids,
+        early_decay_flagged_subject_ids,
         subjects,
         paired_pci_st_primary,
         paired_pci_st_snr_pow3,
         paired_pci_st_snr_rms3,
         paired_pci_st_all_99pct,
+        paired_pci_st_delayed_32ms,
+        paired_pci_st_delayed_40ms,
+        paired_pci_st_no_decay_clean10,
+        paired_pci_st_no_decay_clean10_delayed_32ms,
         paired_n_comp_primary,
         paired_gmfp_ratio,
         paired_gmfp_base_uv,
@@ -1292,8 +1462,8 @@ struct RestCohortResult {
     emg_subject_count: usize,
     global_min_ssa_cmi_nats: f64,
     global_min_ssa_cmi_car_nats: f64,
-    total_laminar_overlaps: usize,
-    total_laminar_overlaps_car: usize,
+    total_laminar_overlaps: Option<usize>,
+    total_laminar_overlaps_car: Option<usize>,
     subjects: Vec<RestSubjectResult>,
     paired_all_i_lr: ExactPairedStats,
     paired_all_b_int: ExactPairedStats,
@@ -1566,8 +1736,8 @@ fn run_cohort1b_rest_full(data_dir: &Path, run_laminar: bool) -> Result<RestCoho
         emg_subject_count: emg_subs.len(),
         global_min_ssa_cmi_nats: g_min_ssa,
         global_min_ssa_cmi_car_nats: g_min_ssa_car,
-        total_laminar_overlaps: tot_overlaps,
-        total_laminar_overlaps_car: tot_overlaps_car,
+        total_laminar_overlaps: if run_laminar { Some(tot_overlaps) } else { None },
+        total_laminar_overlaps_car: if run_laminar { Some(tot_overlaps_car) } else { None },
         paired_all_i_lr: col_all(|c| c.i_lr_nats),
         paired_all_b_int: col_all(|c| c.b_int_scalp_12),
         paired_all_e_ext_eog: col_all(|c| c.e_ext_eog_pair),
@@ -1772,6 +1942,23 @@ struct Ds2721FullSubjectResult {
     music_overlaps: Option<usize>,
 }
 
+struct FdrRow {
+    name: &'static str,
+    p_wilcoxon_dp_two_sided: f64,
+    q_bh: f64,
+    p_holm: f64,
+}
+
+fn format_fdr_row_json(r: &FdrRow) -> String {
+    format!(
+        "{{\"name\":\"{}\",\"p_wilcoxon_dp_two_sided\":{},\"q_bh\":{},\"p_holm\":{}}}",
+        r.name,
+        fmt_f64(r.p_wilcoxon_dp_two_sided),
+        fmt_f64(r.q_bh),
+        fmt_f64(r.p_holm),
+    )
+}
+
 struct Ds2721FullCohortResult {
     doi: String,
     license: String,
@@ -1785,7 +1972,7 @@ struct Ds2721FullCohortResult {
     max_lr_even_err_alpha: f64,
     max_lr_even_err_ft_bg: f64,
     global_min_ssa_cmi_nats: f64,
-    total_laminar_overlaps: usize,
+    total_laminar_overlaps: Option<usize>,
     mean_r_pleasant_happy: f64,
     mean_r_pleasant_tender: f64,
     mean_r_pleasant_afraid: f64,
@@ -1826,6 +2013,8 @@ struct Ds2721FullCohortResult {
     q2x2_da_delta: ExactPairedStats,
     q2x2_dv_theta: ExactPairedStats,
     q2x2_da_theta: ExactPairedStats,
+    ols_fdr: Vec<FdrRow>,
+    q2x2_fdr: Vec<FdrRow>,
     cov_music_minus_base_b_int: ExactPairedStats,
     cov_music_minus_base_i_lr: ExactPairedStats,
     subjects: Vec<Ds2721FullSubjectResult>,
@@ -2078,6 +2267,77 @@ fn run_cohort2_affective_full(
     let ilr_base: Vec<f64> = subjects.iter().map(|s| s.baseline_i_lr).collect();
     let ilr_mus: Vec<f64> = subjects.iter().map(|s| s.music_i_lr).collect();
 
+    let ols_bv_faa = one_s(|s| s.ols_bv_faa);
+    let ols_ba_faa = one_s(|s| s.ols_ba_faa);
+    let ols_bv_ft_bg = one_s(|s| s.ols_bv_ft_bg);
+    let ols_ba_ft_bg = one_s(|s| s.ols_ba_ft_bg);
+    let ols_bv_even_alpha = one_s(|s| s.ols_bv_even_alpha);
+    let ols_ba_even_alpha = one_s(|s| s.ols_ba_even_alpha);
+    let ols_bv_even_beta_gamma = one_s(|s| s.ols_bv_even_beta_gamma);
+    let ols_ba_even_beta_gamma = one_s(|s| s.ols_ba_even_beta_gamma);
+    let ols_bv_delta = one_s(|s| s.ols_bv_delta);
+    let ols_ba_delta = one_s(|s| s.ols_ba_delta);
+    let ols_bv_theta = one_s(|s| s.ols_bv_theta);
+    let ols_ba_theta = one_s(|s| s.ols_ba_theta);
+
+    let q2x2_dv_faa = one_q(|s| s.delta_v_faa);
+    let q2x2_da_faa = one_q(|s| s.delta_a_faa);
+    let q2x2_dv_ft_bg = one_q(|s| s.delta_v_ft_bg);
+    let q2x2_da_ft_bg = one_q(|s| s.delta_a_ft_bg);
+    let q2x2_dv_even_alpha = one_q(|s| s.delta_v_even_alpha);
+    let q2x2_da_even_alpha = one_q(|s| s.delta_a_even_alpha);
+    let q2x2_dv_even_beta_gamma = one_q(|s| s.delta_v_even_beta_gamma);
+    let q2x2_da_even_beta_gamma = one_q(|s| s.delta_a_even_beta_gamma);
+    let q2x2_dv_delta = one_q(|s| s.delta_v_delta);
+    let q2x2_da_delta = one_q(|s| s.delta_a_delta);
+    let q2x2_dv_theta = one_q(|s| s.delta_v_theta);
+    let q2x2_da_theta = one_q(|s| s.delta_a_theta);
+
+    let build_fdr = |items: &[(&'static str, f64)]| -> Vec<FdrRow> {
+        let ps: Vec<f64> = items.iter().map(|&(_, p)| p).collect();
+        let qs = benjamini_hochberg_fdr(&ps);
+        let hs = holm_bonferroni(&ps);
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, &(name, p))| FdrRow {
+                name,
+                p_wilcoxon_dp_two_sided: p,
+                q_bh: qs[i],
+                p_holm: hs[i],
+            })
+            .collect()
+    };
+
+    let ols_fdr = build_fdr(&[
+        ("ols_bv_faa", ols_bv_faa.p_wilcoxon_dp_two_sided),
+        ("ols_ba_faa", ols_ba_faa.p_wilcoxon_dp_two_sided),
+        ("ols_bv_ft_bg", ols_bv_ft_bg.p_wilcoxon_dp_two_sided),
+        ("ols_ba_ft_bg", ols_ba_ft_bg.p_wilcoxon_dp_two_sided),
+        ("ols_bv_even_alpha", ols_bv_even_alpha.p_wilcoxon_dp_two_sided),
+        ("ols_ba_even_alpha", ols_ba_even_alpha.p_wilcoxon_dp_two_sided),
+        ("ols_bv_even_beta_gamma", ols_bv_even_beta_gamma.p_wilcoxon_dp_two_sided),
+        ("ols_ba_even_beta_gamma", ols_ba_even_beta_gamma.p_wilcoxon_dp_two_sided),
+        ("ols_bv_delta", ols_bv_delta.p_wilcoxon_dp_two_sided),
+        ("ols_ba_delta", ols_ba_delta.p_wilcoxon_dp_two_sided),
+        ("ols_bv_theta", ols_bv_theta.p_wilcoxon_dp_two_sided),
+        ("ols_ba_theta", ols_ba_theta.p_wilcoxon_dp_two_sided),
+    ]);
+    let q2x2_fdr = build_fdr(&[
+        ("delta_v_faa", q2x2_dv_faa.p_wilcoxon_dp_two_sided),
+        ("delta_a_faa", q2x2_da_faa.p_wilcoxon_dp_two_sided),
+        ("delta_v_ft_bg", q2x2_dv_ft_bg.p_wilcoxon_dp_two_sided),
+        ("delta_a_ft_bg", q2x2_da_ft_bg.p_wilcoxon_dp_two_sided),
+        ("delta_v_even_alpha", q2x2_dv_even_alpha.p_wilcoxon_dp_two_sided),
+        ("delta_a_even_alpha", q2x2_da_even_alpha.p_wilcoxon_dp_two_sided),
+        ("delta_v_even_beta_gamma", q2x2_dv_even_beta_gamma.p_wilcoxon_dp_two_sided),
+        ("delta_a_even_beta_gamma", q2x2_da_even_beta_gamma.p_wilcoxon_dp_two_sided),
+        ("delta_v_delta", q2x2_dv_delta.p_wilcoxon_dp_two_sided),
+        ("delta_a_delta", q2x2_da_delta.p_wilcoxon_dp_two_sided),
+        ("delta_v_theta", q2x2_dv_theta.p_wilcoxon_dp_two_sided),
+        ("delta_a_theta", q2x2_da_theta.p_wilcoxon_dp_two_sided),
+    ]);
+
     Ok(Ds2721FullCohortResult {
         doi,
         license,
@@ -2091,7 +2351,7 @@ fn run_cohort2_affective_full(
         max_lr_even_err_alpha: max_err_ea,
         max_lr_even_err_ft_bg: max_err_eb,
         global_min_ssa_cmi_nats: g_min_ssa,
-        total_laminar_overlaps: tot_overlaps,
+        total_laminar_overlaps: if run_laminar { Some(tot_overlaps) } else { None },
         mean_r_pleasant_happy: mean_vec(&subjects.iter().map(|s| s.r_pleasant_happy).collect::<Vec<_>>()),
         mean_r_pleasant_tender: mean_vec(&subjects.iter().map(|s| s.r_pleasant_tender).collect::<Vec<_>>()),
         mean_r_pleasant_afraid: mean_vec(&subjects.iter().map(|s| s.r_pleasant_afraid).collect::<Vec<_>>()),
@@ -2108,30 +2368,32 @@ fn run_cohort2_affective_full(
         neg_r_energetic_sad: subjects.iter().filter(|s| s.r_energetic_sad < 0.0).count(),
         pos_r_angry_afraid: subjects.iter().filter(|s| s.r_angry_afraid > 0.0).count(),
         pos_r_tense_afraid: subjects.iter().filter(|s| s.r_tense_afraid > 0.0).count(),
-        ols_bv_faa: one_s(|s| s.ols_bv_faa),
-        ols_ba_faa: one_s(|s| s.ols_ba_faa),
-        ols_bv_ft_bg: one_s(|s| s.ols_bv_ft_bg),
-        ols_ba_ft_bg: one_s(|s| s.ols_ba_ft_bg),
-        ols_bv_even_alpha: one_s(|s| s.ols_bv_even_alpha),
-        ols_ba_even_alpha: one_s(|s| s.ols_ba_even_alpha),
-        ols_bv_even_beta_gamma: one_s(|s| s.ols_bv_even_beta_gamma),
-        ols_ba_even_beta_gamma: one_s(|s| s.ols_ba_even_beta_gamma),
-        ols_bv_delta: one_s(|s| s.ols_bv_delta),
-        ols_ba_delta: one_s(|s| s.ols_ba_delta),
-        ols_bv_theta: one_s(|s| s.ols_bv_theta),
-        ols_ba_theta: one_s(|s| s.ols_ba_theta),
-        q2x2_dv_faa: one_q(|s| s.delta_v_faa),
-        q2x2_da_faa: one_q(|s| s.delta_a_faa),
-        q2x2_dv_ft_bg: one_q(|s| s.delta_v_ft_bg),
-        q2x2_da_ft_bg: one_q(|s| s.delta_a_ft_bg),
-        q2x2_dv_even_alpha: one_q(|s| s.delta_v_even_alpha),
-        q2x2_da_even_alpha: one_q(|s| s.delta_a_even_alpha),
-        q2x2_dv_even_beta_gamma: one_q(|s| s.delta_v_even_beta_gamma),
-        q2x2_da_even_beta_gamma: one_q(|s| s.delta_a_even_beta_gamma),
-        q2x2_dv_delta: one_q(|s| s.delta_v_delta),
-        q2x2_da_delta: one_q(|s| s.delta_a_delta),
-        q2x2_dv_theta: one_q(|s| s.delta_v_theta),
-        q2x2_da_theta: one_q(|s| s.delta_a_theta),
+        ols_bv_faa,
+        ols_ba_faa,
+        ols_bv_ft_bg,
+        ols_ba_ft_bg,
+        ols_bv_even_alpha,
+        ols_ba_even_alpha,
+        ols_bv_even_beta_gamma,
+        ols_ba_even_beta_gamma,
+        ols_bv_delta,
+        ols_ba_delta,
+        ols_bv_theta,
+        ols_ba_theta,
+        q2x2_dv_faa,
+        q2x2_da_faa,
+        q2x2_dv_ft_bg,
+        q2x2_da_ft_bg,
+        q2x2_dv_even_alpha,
+        q2x2_da_even_alpha,
+        q2x2_dv_even_beta_gamma,
+        q2x2_da_even_beta_gamma,
+        q2x2_dv_delta,
+        q2x2_da_delta,
+        q2x2_dv_theta,
+        q2x2_da_theta,
+        ols_fdr,
+        q2x2_fdr,
         cov_music_minus_base_b_int: paired_exact_stats(&b_base, &b_mus),
         cov_music_minus_base_i_lr: paired_exact_stats(&ilr_base, &ilr_mus),
         subjects,
@@ -2144,7 +2406,7 @@ fn run_cohort2_affective_full(
 
 fn format_tms_cond_json(c: &TmsCondMetrics) -> String {
     format!(
-        "{{\"bids_tag\":\"{}\",\"good_scalp_channels\":{},\"n_trials_raw\":{},\"n_trials_kept\":{},\"max_pulse_align_err_samples\":{},\"gmfp_base_uv\":{},\"gmfp_resp_uv\":{},\"gmfp_ratio\":{},\"total_components_99pct\":{},\"n_comp_primary\":{},\"n_comp_snr_pow3\":{},\"n_comp_snr_rms3\":{},\"pci_st_primary\":{},\"pci_st_snr_pow3\":{},\"pci_st_snr_rms3\":{},\"pci_st_all_99pct\":{},\"max_scale_invariance_err\":{},\"flat_control_pci_st\":{}}}",
+        "{{\"bids_tag\":\"{}\",\"good_scalp_channels\":{},\"n_trials_raw\":{},\"n_trials_kept\":{},\"max_pulse_align_err_samples\":{},\"gmfp_base_uv\":{},\"gmfp_resp_uv\":{},\"gmfp_ratio\":{},\"max_abs_early_16ms_uv\":{},\"total_components_99pct\":{},\"n_comp_primary\":{},\"n_comp_snr_pow3\":{},\"n_comp_snr_rms3\":{},\"pci_st_primary\":{},\"pci_st_snr_pow3\":{},\"pci_st_snr_rms3\":{},\"pci_st_all_99pct\":{},\"pci_st_delayed_32ms\":{},\"pci_st_delayed_40ms\":{},\"max_scale_invariance_err\":{},\"flat_control_pci_st\":{}}}",
         json_escape(&c.bids_tag),
         c.good_scalp_channels,
         c.n_trials_raw,
@@ -2153,6 +2415,7 @@ fn format_tms_cond_json(c: &TmsCondMetrics) -> String {
         fmt_f64(c.gmfp_base_uv),
         fmt_f64(c.gmfp_resp_uv),
         fmt_f64(c.gmfp_ratio),
+        fmt_f64(c.max_abs_early_16ms_uv),
         c.total_components_99pct,
         c.n_comp_primary,
         c.n_comp_snr_pow3,
@@ -2161,6 +2424,8 @@ fn format_tms_cond_json(c: &TmsCondMetrics) -> String {
         fmt_f64(c.pci_st_snr_pow3),
         fmt_f64(c.pci_st_snr_rms3),
         fmt_f64(c.pci_st_all_99pct),
+        fmt_f64(c.pci_st_delayed_32ms),
+        fmt_f64(c.pci_st_delayed_40ms),
         fmt_f64(c.max_scale_invariance_err),
         fmt_f64(c.flat_control_pci_st),
     )
@@ -2216,18 +2481,76 @@ fn serialize_artifact(
     bridge: &TmsRestBridgeResult,
     aff: &Ds2721FullCohortResult,
 ) -> String {
-    // Stouffer weighted Z across propofol-sedation physiological signatures (sqrt(N) weights):
-    // 1. TMS-EEG PCI_st drop (negative direction flipped to +sedation collapse sign: -z_pci)
-    // 2. Resting EEG log(delta/alpha) increase (+z_log_da)
-    let stouffer_w = [
+    // Strictly independent zero-overlap Stouffer calibrations (never combining shared subjects):
+    // 1. Disjoint ds005620 split: Cohort 1A TMS-EEG (N=12, -z_pci) combined ONLY with the
+    //    non-overlapping resting-only subjects in Cohort 1B (N=7, +z_alpha_disjoint7, overlap=0).
+    let tms_id_set: HashSet<&str> = tms.subjects.iter().map(|s| s.subject_id.as_str()).collect();
+    let mut disj_rest_ids = Vec::new();
+    let mut disj_aw_alpha = Vec::new();
+    let mut disj_pr_alpha = Vec::new();
+    for r in &rest.subjects {
+        if !tms_id_set.contains(r.subject_id.as_str()) {
+            disj_rest_ids.push(r.subject_id.clone());
+            disj_aw_alpha.push(r.awake.alpha_power_uv2);
+            disj_pr_alpha.push(r.propofol.alpha_power_uv2);
+        }
+    }
+    let disj_overlap_count = disj_rest_ids
+        .iter()
+        .filter(|id| tms_id_set.contains(id.as_str()))
+        .count();
+    let disj_alpha_stats = paired_exact_stats(&disj_aw_alpha, &disj_pr_alpha);
+    let disj_w = [
         (tms.subject_count as f64).sqrt(),
-        (rest.subject_count as f64).sqrt(),
+        (disj_rest_ids.len() as f64).sqrt(),
     ];
-    let stouffer_z_vals = [
+    let disj_z = [
         -tms.paired_pci_st_primary.wilcoxon_z_approx,
-        rest.paired_all_log_delta_to_alpha.wilcoxon_z_approx,
+        disj_alpha_stats.wilcoxon_z_approx,
     ];
-    let (z_meta, unit_var_sum, sum_z_sq) = stouffer_meta_z(&stouffer_w, &stouffer_z_vals);
+    let (disj_z_meta, disj_uv, disj_sum_z2) = stouffer_meta_z(&disj_w, &disj_z);
+
+    // 2. Cross-dataset independent benchmark: ds005620 TMS-EEG (N=12, -z_pci) combined with
+    //    independent ds002721 affective EEG (N=31, -z_ols_ba_even_alpha, zero shared humans).
+    let xds_w = [
+        (tms.subject_count as f64).sqrt(),
+        (aff.subject_count as f64).sqrt(),
+    ];
+    let xds_z = [
+        -tms.paired_pci_st_primary.wilcoxon_z_approx,
+        -aff.ols_ba_even_alpha.wilcoxon_z_approx,
+    ];
+    let (xds_z_meta, xds_uv, xds_sum_z2) = stouffer_meta_z(&xds_w, &xds_z);
+
+    let tms_id_json: Vec<String> = tms
+        .subjects
+        .iter()
+        .map(|s| format!("\"{}\"", json_escape(&s.subject_id)))
+        .collect();
+    let disj_rest_id_json: Vec<String> = disj_rest_ids
+        .iter()
+        .map(|id| format!("\"{}\"", json_escape(id)))
+        .collect();
+    let clean10_id_json: Vec<String> = tms
+        .no_decay_clean_subject_ids
+        .iter()
+        .map(|id| format!("\"{}\"", json_escape(id)))
+        .collect();
+    let flagged_decay_id_json: Vec<String> = tms
+        .early_decay_flagged_subject_ids
+        .iter()
+        .map(|id| format!("\"{}\"", json_escape(id)))
+        .collect();
+    let ols_fdr_json: Vec<String> = aff
+        .ols_fdr
+        .iter()
+        .map(|r| format!("        {}", format_fdr_row_json(r)))
+        .collect();
+    let q2x2_fdr_json: Vec<String> = aff
+        .q2x2_fdr
+        .iter()
+        .map(|r| format!("        {}", format_fdr_row_json(r)))
+        .collect();
 
     let tms_subs_json: Vec<String> = tms
         .subjects
@@ -2339,7 +2662,7 @@ fn serialize_artifact(
         .collect();
 
     format!(
-        "{{\n  \"engine\": \"multicohort-human-eeg-pci-rust\",\n  \"mode\": \"{}\",\n  \"deterministic\": true,\n  \"synthetic_benchmark\": false,\n  \"observational_tms_eeg_pci_analyzed\": true,\n  \"observational_resting_eeg_analyzed\": true,\n  \"observational_affective_eeg_analyzed\": true,\n  \"prospective_n84_tms_valence_completed\": false,\n  \"axiome_derived_from_eeg\": false,\n  \"cohort1a_ds005620_tms_pci\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"k_st\": {},\n    \"n_steps\": {},\n    \"min_snr_primary\": {},\n    \"global_max_scale_invariance_err\": {},\n    \"global_max_flat_control_pci\": {},\n    \"self_baseline_control_max_pci\": {},\n    \"paired_propofol_minus_awake\": {{\n      \"pci_st_primary\": {},\n      \"pci_st_snr_pow3\": {},\n      \"pci_st_snr_rms3\": {},\n      \"pci_st_all_99pct\": {},\n      \"n_comp_primary\": {},\n      \"gmfp_ratio\": {},\n      \"gmfp_base_uv\": {},\n      \"gmfp_resp_uv\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"cohort1b_ds005620_resting_full\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"emg_subject_count\": {},\n    \"global_min_ssa_cmi_nats\": {},\n    \"global_min_ssa_cmi_car_nats\": {},\n    \"total_laminar_overlaps\": {},\n    \"total_laminar_overlaps_car\": {},\n    \"peripheral_confound_summary\": {{\n      \"mean_eog_frac_awake_emg_subset\": {},\n      \"mean_eog_frac_propofol_emg_subset\": {},\n      \"mean_eog_frac_car_awake_emg_subset\": {},\n      \"mean_eog_frac_car_propofol_emg_subset\": {},\n      \"awake_pos_unity_car_emg\": {}\n    }},\n    \"paired_propofol_minus_awake_all\": {{\n      \"i_lr_nats\": {},\n      \"b_int_scalp_12_nats\": {},\n      \"e_ext_eog_pair_nats\": {},\n      \"e_ext_veog_only_nats\": {},\n      \"e_ext_heog_only_nats\": {},\n      \"margin_eog_nats\": {},\n      \"car_i_lr_nats\": {},\n      \"car_b_int_scalp_12_nats\": {},\n      \"car_e_ext_eog_pair_nats\": {},\n      \"car_margin_eog_nats\": {},\n      \"alpha_power_uv2\": {},\n      \"delta_power_uv2\": {},\n      \"log_delta_to_alpha\": {}\n    }},\n    \"paired_propofol_minus_awake_emg_subset\": {{\n      \"e_ext_all3_nats\": {},\n      \"e_ext_emg_only_nats\": {},\n      \"margin_all3_nats\": {},\n      \"margin_emg_only_nats\": {},\n      \"car_e_ext_all3_nats\": {},\n      \"car_e_ext_emg_only_nats\": {},\n      \"car_margin_all3_nats\": {},\n      \"car_margin_emg_only_nats\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"tms_vs_resting_same_subject_bridge\": {{\n    \"overlap_count\": {},\n    \"emg_overlap_count\": {},\n    \"overlap_subject_ids\": [{}],\n    \"emg_overlap_subject_ids\": [{}],\n    \"correlations_all_overlap\": [\n{}\n    ],\n    \"correlations_emg_overlap\": [\n{}\n    ]\n  }},\n  \"cohort2_ds002721_affective_full\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"valid_2x2_subject_count\": {},\n    \"total_trials\": {},\n    \"trial0_cross_check_matches\": {},\n    \"trial0_cross_check_total\": {},\n    \"max_lr_parity_err_faa\": {},\n    \"max_lr_parity_err_ft_bg\": {},\n    \"max_lr_even_err_alpha\": {},\n    \"max_lr_even_err_ft_bg\": {},\n    \"global_min_ssa_cmi_nats\": {},\n    \"total_laminar_overlaps\": {},\n    \"psychometric_validation\": {{\n      \"mean_r_pleasant_happy\": {},\n      \"mean_r_pleasant_tender\": {},\n      \"mean_r_pleasant_afraid\": {},\n      \"mean_r_pleasant_angry\": {},\n      \"mean_r_energetic_happy\": {},\n      \"mean_r_energetic_sad\": {},\n      \"mean_r_angry_afraid\": {},\n      \"mean_r_tense_afraid\": {},\n      \"pos_r_pleasant_happy\": {},\n      \"pos_r_pleasant_tender\": {},\n      \"neg_r_pleasant_afraid\": {},\n      \"neg_r_pleasant_angry\": {},\n      \"pos_r_energetic_happy\": {},\n      \"neg_r_energetic_sad\": {},\n      \"pos_r_angry_afraid\": {},\n      \"pos_r_tense_afraid\": {}\n    }},\n    \"continuous_ols_wilcoxon_dp\": {{\n      \"ols_bv_faa\": {},\n      \"ols_ba_faa\": {},\n      \"ols_bv_ft_bg\": {},\n      \"ols_ba_ft_bg\": {},\n      \"ols_bv_even_alpha\": {},\n      \"ols_ba_even_alpha\": {},\n      \"ols_bv_even_beta_gamma\": {},\n      \"ols_ba_even_beta_gamma\": {},\n      \"ols_bv_delta\": {},\n      \"ols_ba_delta\": {},\n      \"ols_bv_theta\": {},\n      \"ols_ba_theta\": {}\n    }},\n    \"balanced_2x2_wilcoxon_dp\": {{\n      \"delta_v_faa\": {},\n      \"delta_a_faa\": {},\n      \"delta_v_ft_bg\": {},\n      \"delta_a_ft_bg\": {},\n      \"delta_v_even_alpha\": {},\n      \"delta_a_even_alpha\": {},\n      \"delta_v_even_beta_gamma\": {},\n      \"delta_a_even_beta_gamma\": {},\n      \"delta_v_delta\": {},\n      \"delta_a_delta\": {},\n      \"delta_v_theta\": {},\n      \"delta_a_theta\": {}\n    }},\n    \"covariance_music_minus_baseline\": {{\n      \"b_int_scalp_12_nats\": {},\n      \"i_lr_nats\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"stouffer_meta_calibration\": {{\n    \"weights\": [{}, {}],\n    \"z_components\": [{}, {}],\n    \"z_meta\": {},\n    \"normalized_weight_sq_sum\": {},\n    \"sum_z_sq\": {},\n    \"cauchy_schwarz_slack\": {}\n  }}\n}}\n",
+        "{{\n  \"engine\": \"multicohort-human-eeg-pci-rust\",\n  \"mode\": \"{}\",\n  \"deterministic\": true,\n  \"synthetic_benchmark\": false,\n  \"observational_tms_eeg_pci_analyzed\": true,\n  \"observational_resting_eeg_analyzed\": true,\n  \"observational_affective_eeg_analyzed\": true,\n  \"prospective_n84_tms_valence_completed\": false,\n  \"axiome_derived_from_eeg\": false,\n  \"cohort1a_ds005620_tms_pci\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"k_st\": {},\n    \"n_steps\": {},\n    \"min_snr_primary\": {},\n    \"early_decay_uv_threshold\": {},\n    \"no_decay_clean_subject_ids\": [{}],\n    \"early_decay_flagged_subject_ids\": [{}],\n    \"global_max_scale_invariance_err\": {},\n    \"global_max_flat_control_pci\": {},\n    \"self_baseline_control_max_pci\": {},\n    \"paired_propofol_minus_awake\": {{\n      \"pci_st_primary\": {},\n      \"pci_st_snr_pow3\": {},\n      \"pci_st_snr_rms3\": {},\n      \"pci_st_all_99pct\": {},\n      \"pci_st_delayed_32ms\": {},\n      \"pci_st_delayed_40ms\": {},\n      \"pci_st_no_decay_clean10\": {},\n      \"pci_st_no_decay_clean10_delayed_32ms\": {},\n      \"n_comp_primary\": {},\n      \"gmfp_ratio\": {},\n      \"gmfp_base_uv\": {},\n      \"gmfp_resp_uv\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"cohort1b_ds005620_resting_full\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"emg_subject_count\": {},\n    \"global_min_ssa_cmi_nats\": {},\n    \"global_min_ssa_cmi_car_nats\": {},\n    \"total_laminar_overlaps\": {},\n    \"total_laminar_overlaps_car\": {},\n    \"peripheral_confound_summary\": {{\n      \"mean_eog_frac_awake_emg_subset\": {},\n      \"mean_eog_frac_propofol_emg_subset\": {},\n      \"mean_eog_frac_car_awake_emg_subset\": {},\n      \"mean_eog_frac_car_propofol_emg_subset\": {},\n      \"awake_pos_unity_car_emg\": {}\n    }},\n    \"paired_propofol_minus_awake_all\": {{\n      \"i_lr_nats\": {},\n      \"b_int_scalp_12_nats\": {},\n      \"e_ext_eog_pair_nats\": {},\n      \"e_ext_veog_only_nats\": {},\n      \"e_ext_heog_only_nats\": {},\n      \"margin_eog_nats\": {},\n      \"car_i_lr_nats\": {},\n      \"car_b_int_scalp_12_nats\": {},\n      \"car_e_ext_eog_pair_nats\": {},\n      \"car_margin_eog_nats\": {},\n      \"alpha_power_uv2\": {},\n      \"delta_power_uv2\": {},\n      \"log_delta_to_alpha\": {}\n    }},\n    \"paired_propofol_minus_awake_emg_subset\": {{\n      \"e_ext_all3_nats\": {},\n      \"e_ext_emg_only_nats\": {},\n      \"margin_all3_nats\": {},\n      \"margin_emg_only_nats\": {},\n      \"car_e_ext_all3_nats\": {},\n      \"car_e_ext_emg_only_nats\": {},\n      \"car_margin_all3_nats\": {},\n      \"car_margin_emg_only_nats\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"tms_vs_resting_same_subject_bridge\": {{\n    \"overlap_count\": {},\n    \"emg_overlap_count\": {},\n    \"overlap_subject_ids\": [{}],\n    \"emg_overlap_subject_ids\": [{}],\n    \"correlations_all_overlap\": [\n{}\n    ],\n    \"correlations_emg_overlap\": [\n{}\n    ]\n  }},\n  \"cohort2_ds002721_affective_full\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"subject_count\": {},\n    \"valid_2x2_subject_count\": {},\n    \"total_trials\": {},\n    \"trial0_cross_check_matches\": {},\n    \"trial0_cross_check_total\": {},\n    \"max_lr_parity_err_faa\": {},\n    \"max_lr_parity_err_ft_bg\": {},\n    \"max_lr_even_err_alpha\": {},\n    \"max_lr_even_err_ft_bg\": {},\n    \"global_min_ssa_cmi_nats\": {},\n    \"total_laminar_overlaps\": {},\n    \"psychometric_validation\": {{\n      \"mean_r_pleasant_happy\": {},\n      \"mean_r_pleasant_tender\": {},\n      \"mean_r_pleasant_afraid\": {},\n      \"mean_r_pleasant_angry\": {},\n      \"mean_r_energetic_happy\": {},\n      \"mean_r_energetic_sad\": {},\n      \"mean_r_angry_afraid\": {},\n      \"mean_r_tense_afraid\": {},\n      \"pos_r_pleasant_happy\": {},\n      \"pos_r_pleasant_tender\": {},\n      \"neg_r_pleasant_afraid\": {},\n      \"neg_r_pleasant_angry\": {},\n      \"pos_r_energetic_happy\": {},\n      \"neg_r_energetic_sad\": {},\n      \"pos_r_angry_afraid\": {},\n      \"pos_r_tense_afraid\": {}\n    }},\n    \"continuous_ols_wilcoxon_dp\": {{\n      \"ols_bv_faa\": {},\n      \"ols_ba_faa\": {},\n      \"ols_bv_ft_bg\": {},\n      \"ols_ba_ft_bg\": {},\n      \"ols_bv_even_alpha\": {},\n      \"ols_ba_even_alpha\": {},\n      \"ols_bv_even_beta_gamma\": {},\n      \"ols_ba_even_beta_gamma\": {},\n      \"ols_bv_delta\": {},\n      \"ols_ba_delta\": {},\n      \"ols_bv_theta\": {},\n      \"ols_ba_theta\": {}\n    }},\n    \"balanced_2x2_wilcoxon_dp\": {{\n      \"delta_v_faa\": {},\n      \"delta_a_faa\": {},\n      \"delta_v_ft_bg\": {},\n      \"delta_a_ft_bg\": {},\n      \"delta_v_even_alpha\": {},\n      \"delta_a_even_alpha\": {},\n      \"delta_v_even_beta_gamma\": {},\n      \"delta_a_even_beta_gamma\": {},\n      \"delta_v_delta\": {},\n      \"delta_a_delta\": {},\n      \"delta_v_theta\": {},\n      \"delta_a_theta\": {}\n    }},\n    \"multiple_testing_correction\": {{\n      \"ols_12_tests\": [\n{}\n      ],\n      \"balanced_2x2_12_tests\": [\n{}\n      ]\n    }},\n    \"covariance_music_minus_baseline\": {{\n      \"b_int_scalp_12_nats\": {},\n      \"i_lr_nats\": {}\n    }},\n    \"subjects\": [\n{}\n    ]\n  }},\n  \"stouffer_meta_calibration\": {{\n    \"disjoint_ds005620_split\": {{\n      \"description\": \"Independent disjoint subject split within ds005620 propofol cohort combining TMS-EEG PCI_st collapse (N=12) with propofol resting alpha surge on strictly non-overlapping resting-only subjects (N=7, zero shared participants).\",\n      \"overlap_count\": {},\n      \"cohort_a_subject_ids\": [{}],\n      \"cohort_b_subject_ids\": [{}],\n      \"cohort_b_alpha_stats\": {},\n      \"weights\": [{}, {}],\n      \"z_components\": [{}, {}],\n      \"z_meta\": {},\n      \"normalized_weight_sq_sum\": {},\n      \"sum_z_sq\": {},\n      \"cauchy_schwarz_slack\": {}\n    }},\n    \"cross_dataset_independent_benchmark\": {{\n      \"description\": \"Algebraic Stouffer calibration of two strictly independent open-access human EEG datasets combining ds005620 TMS-EEG PCI_st collapse (N=12) and ds002721 arousal alpha desynchronization (N=31, zero shared participants, distinct experimental constructs and datasets).\",\n      \"datasets\": [\"ds005620\", \"ds002721\"],\n      \"overlap_count\": 0,\n      \"weights\": [{}, {}],\n      \"z_components\": [{}, {}],\n      \"z_meta\": {},\n      \"normalized_weight_sq_sum\": {},\n      \"sum_z_sq\": {},\n      \"cauchy_schwarz_slack\": {}\n    }}\n  }}\n}}\n",
         json_escape(mode),
         json_escape(&tms.doi),
         json_escape(&tms.license),
@@ -2347,6 +2670,9 @@ fn serialize_artifact(
         fmt_f64(PCI_K_ST),
         PCI_N_STEPS,
         fmt_f64(PCI_MIN_SNR_PRIMARY),
+        fmt_f64(tms.early_decay_uv_threshold),
+        clean10_id_json.join(", "),
+        flagged_decay_id_json.join(", "),
         fmt_f64(tms.global_max_scale_invariance_err),
         fmt_f64(tms.global_max_flat_control_pci),
         fmt_f64(tms.self_baseline_control_max_pci),
@@ -2354,6 +2680,10 @@ fn serialize_artifact(
         format_exact_stats_json(&tms.paired_pci_st_snr_pow3),
         format_exact_stats_json(&tms.paired_pci_st_snr_rms3),
         format_exact_stats_json(&tms.paired_pci_st_all_99pct),
+        format_exact_stats_json(&tms.paired_pci_st_delayed_32ms),
+        format_exact_stats_json(&tms.paired_pci_st_delayed_40ms),
+        format_exact_stats_json(&tms.paired_pci_st_no_decay_clean10),
+        format_exact_stats_json(&tms.paired_pci_st_no_decay_clean10_delayed_32ms),
         format_exact_stats_json(&tms.paired_n_comp_primary),
         format_exact_stats_json(&tms.paired_gmfp_ratio),
         format_exact_stats_json(&tms.paired_gmfp_base_uv),
@@ -2365,8 +2695,8 @@ fn serialize_artifact(
         rest.emg_subject_count,
         fmt_f64(rest.global_min_ssa_cmi_nats),
         fmt_f64(rest.global_min_ssa_cmi_car_nats),
-        rest.total_laminar_overlaps,
-        rest.total_laminar_overlaps_car,
+        fmt_opt_usize(rest.total_laminar_overlaps),
+        fmt_opt_usize(rest.total_laminar_overlaps_car),
         fmt_f64(rest.mean_eog_frac_awake_emg_subset),
         fmt_f64(rest.mean_eog_frac_propofol_emg_subset),
         fmt_f64(rest.mean_eog_frac_car_awake_emg_subset),
@@ -2412,7 +2742,7 @@ fn serialize_artifact(
         fmt_f64(aff.max_lr_even_err_alpha),
         fmt_f64(aff.max_lr_even_err_ft_bg),
         fmt_f64(aff.global_min_ssa_cmi_nats),
-        aff.total_laminar_overlaps,
+        fmt_opt_usize(aff.total_laminar_overlaps),
         fmt_f64(aff.mean_r_pleasant_happy),
         fmt_f64(aff.mean_r_pleasant_tender),
         fmt_f64(aff.mean_r_pleasant_afraid),
@@ -2453,17 +2783,31 @@ fn serialize_artifact(
         format_exact_stats_json(&aff.q2x2_da_delta),
         format_exact_stats_json(&aff.q2x2_dv_theta),
         format_exact_stats_json(&aff.q2x2_da_theta),
+        ols_fdr_json.join(",\n"),
+        q2x2_fdr_json.join(",\n"),
         format_exact_stats_json(&aff.cov_music_minus_base_b_int),
         format_exact_stats_json(&aff.cov_music_minus_base_i_lr),
         aff_subs_json.join(",\n"),
-        fmt_f64(stouffer_w[0]),
-        fmt_f64(stouffer_w[1]),
-        fmt_f64(stouffer_z_vals[0]),
-        fmt_f64(stouffer_z_vals[1]),
-        fmt_f64(z_meta),
-        fmt_f64(unit_var_sum),
-        fmt_f64(sum_z_sq),
-        fmt_f64(sum_z_sq - z_meta * z_meta),
+        disj_overlap_count,
+        tms_id_json.join(", "),
+        disj_rest_id_json.join(", "),
+        format_exact_stats_json(&disj_alpha_stats),
+        fmt_f64(disj_w[0]),
+        fmt_f64(disj_w[1]),
+        fmt_f64(disj_z[0]),
+        fmt_f64(disj_z[1]),
+        fmt_f64(disj_z_meta),
+        fmt_f64(disj_uv),
+        fmt_f64(disj_sum_z2),
+        fmt_f64(disj_sum_z2 - disj_z_meta * disj_z_meta),
+        fmt_f64(xds_w[0]),
+        fmt_f64(xds_w[1]),
+        fmt_f64(xds_z[0]),
+        fmt_f64(xds_z[1]),
+        fmt_f64(xds_z_meta),
+        fmt_f64(xds_uv),
+        fmt_f64(xds_sum_z2),
+        fmt_f64(xds_sum_z2 - xds_z_meta * xds_z_meta),
     )
 }
 
@@ -2675,5 +3019,77 @@ mod tests {
         assert!((kendall_tau(&x, &y) - 1.0).abs() < 1e-12);
         assert!((pearson_corr(&x, &y_neg) + 1.0).abs() < 1e-12);
         assert!((kendall_tau(&x, &y_neg) + 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_wilcoxon_tied_dp_exact_matches_brute_force() {
+        // Case A: 5 tied items at |d|=1 (mid-rank 3.0 -> doubled rank 6) with W_+ = 3.0.
+        // Untied DP at W_+=3 gives 10/2048, whereas exact tied DP gives 12/2048.
+        let diffs_a = [1.0, -1.0, -1.0, -1.0, -1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0];
+        let stats_a = one_sample_exact_stats(&diffs_a, 0.0, mean_vec(&diffs_a));
+        assert!(stats_a.wilcoxon_has_ties);
+        assert_eq!(stats_a.n_nonzero, 11);
+        assert!((stats_a.wilcoxon_w_plus - 3.0).abs() < 1e-12);
+        assert!((stats_a.p_wilcoxon_dp_two_sided - 12.0 / 2048.0).abs() < 1e-15);
+
+        // Case B: Half-integer W_+ = 3.5 (6 tied items at |d|=1, mid-rank 3.5 -> doubled rank 7).
+        // Untied DP at W_+=3.5 gives 10/2048, whereas exact tied DP gives 14/2048.
+        let diffs = [1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -2.0, -2.0, -3.0, -4.0, -5.0];
+        let stats = one_sample_exact_stats(&diffs, 0.0, mean_vec(&diffs));
+        assert!(stats.wilcoxon_has_ties);
+        assert_eq!(stats.n_nonzero, 11);
+        assert!((stats.wilcoxon_w_plus - 3.5).abs() < 1e-12);
+        assert_eq!(stats.wilcoxon_dp_symmetry_err, 0);
+
+        // Exhaustive 2^11 brute-force verification over the exact tied mid-ranks
+        let wr = compute_wilcoxon_ranks(&diffs);
+        let max_w2: usize = wr.doubled_ranks.iter().sum();
+        let dev_obs = (2 * wr.w2_plus).abs_diff(max_w2);
+        let mut brute_exceed = 0_usize;
+        let total = 1_usize << wr.n_nonzero;
+        for mask in 0..total {
+            let mut w2 = 0_usize;
+            for (i, &r2) in wr.doubled_ranks.iter().enumerate() {
+                if (mask & (1 << i)) != 0 {
+                    w2 += r2;
+                }
+            }
+            if (2 * w2).abs_diff(max_w2) >= dev_obs {
+                brute_exceed += 1;
+            }
+        }
+        let expected_p = (brute_exceed as f64) / (total as f64);
+        assert_eq!(brute_exceed, 14, "exact tied exceedance count at W_+=3.5 must be 14/2048");
+        assert!((stats.p_wilcoxon_dp_two_sided - expected_p).abs() < 1e-15);
+
+        // Verify exact tie-corrected variance in wilcoxon_z_approx:
+        // tie groups: size 6 (6^3 - 6 = 210) and size 2 (2^3 - 2 = 6), sum = 216
+        let mu: f64 = 11.0 * 12.0 / 4.0;
+        let var_tie: f64 = (11.0 * 12.0 * 23.0) / 24.0 - 216.0 / 48.0;
+        let expected_z = (3.5 - mu) / var_tie.sqrt();
+        assert!((stats.wilcoxon_z_approx - expected_z).abs() < 1e-12);
+
+        // Case C: Exact real n_comp_primary difference vector from ds005620 TMS-EEG (N=12, 1 zero)
+        let n_comp_diffs = [-3.0, -3.0, -2.0, -4.0, 0.0, -4.0, -3.0, -3.0, -3.0, 2.0, 1.0, -1.0];
+        let nc = one_sample_exact_stats(&n_comp_diffs, 6.333333333333, 4.416666666667);
+        assert!(nc.wilcoxon_has_ties);
+        assert_eq!(nc.n_nonzero, 11);
+        assert!((nc.wilcoxon_w_plus - 5.0).abs() < 1e-12);
+        assert!((nc.p_wilcoxon_dp_two_sided - 20.0 / 2048.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn test_bh_fdr_and_holm_exact() {
+        let ps = [0.005, 0.011, 0.022, 0.50];
+        let q = benjamini_hochberg_fdr(&ps);
+        let h = holm_bonferroni(&ps);
+        assert!((q[0] - 0.020).abs() < 1e-12);
+        assert!((q[1] - 0.022).abs() < 1e-12);
+        assert!((q[2] - (0.022 * 4.0 / 3.0)).abs() < 1e-12);
+        assert!((q[3] - 0.50).abs() < 1e-12);
+        assert!((h[0] - 0.020).abs() < 1e-12);
+        assert!((h[1] - 0.033).abs() < 1e-12);
+        assert!((h[2] - 0.044).abs() < 1e-12);
+        assert!((h[3] - 0.50).abs() < 1e-12);
     }
 }

@@ -157,6 +157,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/loop-lorentz-curvature.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/autonomous-local-4d-qec.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/empirical-human-eeg.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/canonical-link-autonomous-bell.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/all-loop-lorentz-hierarchy.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/dynamical-horizon-entropy-sink.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/multicohort-human-eeg-pci.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

@@ -22,7 +22,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Logic.Equiv.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -39,7 +38,7 @@ honest Tier-C epistemic separation:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
-- **Tier A (Unconditional Machine-Checked Formal Theorems Below; `0 sorry`, `0 native_decide`,
+- **Tier A (Unconditional Machine-Checked Formal Theorems Below, with `0 sorry`, `0 native_decide`,
   `0 unsafe`, `0 implemented_by`, `0 open Classical`):**
   1. **`Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity`**:
      Comolatti et al. (2019) state-transition perturbational complexity
@@ -50,7 +49,9 @@ honest Tier-C epistemic separation:
      active response mode, and exact positive gain scale-invariance under `(x, ε) ↦ (α x, α ε)`.
   2. **`Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry`**:
      Exact zero-PRNG Wilcoxon signed-rank combinatorics over all `2^N` sign assignments
-     (`Fin N → Bool`): proves `0 ≤ W_+(s) ≤ N(N + 1)/2`, reflection symmetry
+     (`Fin N → Bool`) under the tie-free strictly positive continuous-difference precondition
+     (`0 < |d_1| < ... < |d_N|` giving integer ranks `1..N`) plus general integer-weight symmetry
+     covering doubled tied mid-ranks `r2_i`: proves `0 ≤ W_+(s) ≤ N(N + 1)/2`, reflection symmetry
      `W_+(!s) = N(N + 1)/2 - W_+(s)`, exact uniform mean `(1 / 2^N) ∑_s W_+(s) = N(N + 1)/4`,
      exact dynamic-programming fiber identity `dp(N, w) = #{s | W_+(s) = w}` summing to `2^N`,
      reflection symmetry `dp(N, S_N - w) = dp(N, w)`, and exact finite-sample Type-I validity
@@ -72,9 +73,9 @@ honest Tier-C epistemic separation:
      ordered pairs, and exact rank-biserial effect size `r_rb = (W_+ - W_-) / (N(N + 1)/2) ∈ [-1, 1]`.
   6. **`Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_tier_c_observational_tms_and_prospective_n84_boundary`**:
      Honest Tier-C epistemic separation distinguishing completed open-access observational human
-     TMS-EEG `PCI_st` (`ds005620`, `N = 15`), full propofol resting EEG (`ds005620`, `N = 19`), and
+     TMS-EEG `PCI_st` (`ds005620`, `N = 12`), full propofol resting EEG (`ds005620`, `N = 19`), and
      full affective music EEG (`ds002721`, `N = 31`) from a single prospective preregistered `N = 84`
-     simultaneous TMS-EEG-plus-valence laboratory trial (`15, 19, 31 < 84`) and the independent
+     simultaneous TMS-EEG-plus-valence laboratory trial (`12, 19, 31 < 84`) and the independent
      psychophysical bridge postulate `AxiomE`.
 
 - **Tier B (Deterministic Pure-Rust Multi-Cohort EEG & TMS-EEG `PCI_st` Engine):**
@@ -220,7 +221,7 @@ theorem thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity :
       (bases : Fin Nc → Fin (Tb + 1) → ℝ) (c : Fin Nc → ℝ)
       (kSt : ℝ) (epsGrids : Fin Nc → Fin M → ℝ),
       0 ≤ kSt →
-      mhePCIst bases (fun n _ => c n) kSt epsGrids = 0) ∧
+      mhePCIst bases (fun n (_ : Fin (Tr + 1)) => c n) kSt epsGrids = 0) ∧
     (∀ (Nc Tb Tr M : ℕ)
       (bases : Fin (Nc + 1) → Fin (Tb + 1) → ℝ) (resps : Fin (Nc + 1) → Fin (Tr + 1) → ℝ)
       (kSt : ℝ) (epsGrids : Fin (Nc + 1) → Fin M → ℝ),
@@ -255,7 +256,10 @@ theorem thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity :
       unfold mheCompPCI
       have hTr : (0 : ℝ) ≤ ((Tr + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
       exact ⟨mul_nonneg hTr (mhe_maxZeroAux_nonneg _ _),
-        mul_le_mul_of_nonneg_left (mhe_le_maxZeroAux M _ m) hTr⟩
+        mul_le_mul_of_nonneg_left
+          (mhe_le_maxZeroAux M
+            (fun j => mheNST (resps n) (epsGrids n j) - kSt * mheNST (bases n) (epsGrids n j)) m)
+          hTr⟩
     refine ⟨?_, hComp⟩
     unfold mhePCIst
     exact Finset.sum_nonneg fun n _ =>
@@ -266,7 +270,8 @@ theorem thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity :
     unfold mheCompPCI
     have hZero :
         mheMaxZeroAux M
-          (fun m => mheNST (fun _ => c n) (epsGrids n m) - kSt * mheNST (bases n) (epsGrids n m)) =
+          (fun m => mheNST (fun _ : Fin (Tr + 1) => c n) (epsGrids n m) -
+            kSt * mheNST (bases n) (epsGrids n m)) =
           0 := by
       refine mhe_maxZeroAux_zero_of_nonpos _ fun m => ?_
       rw [mhe_nst_const]
@@ -309,20 +314,28 @@ theorem thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity :
 
 /-! ## Section 2: Exact Zero-PRNG Wilcoxon Signed-Rank Dynamic Programming & Type-I Validity -/
 
-/-- Exact total rank sum `S_N = ∑_{i=0}^{N-1} (i + 1) = N (N + 1) / 2`. -/
+/-- Exact total rank sum `S_N = ∑_{i=0}^{N-1} (i + 1) = N (N + 1) / 2` for `N` tie-free
+    strictly positive paired differences (`0 < |d_1| < ... < |d_N|`). -/
 def mheRankSum (N : ℕ) : ℕ :=
   ∑ i : Fin N, (i.val + 1)
 
-/-- Exact positive-signed rank sum `W_+(s) = ∑_{i=0}^{N-1} (i + 1) * 1_{s_i = true}`. -/
+/-- Exact positive-signed rank sum `W_+(s) = ∑_{i=0}^{N-1} (i + 1) * 1_{s_i = true}` under the
+    tie-free strictly positive continuous-difference precondition (`0 < |d_1| < ... < |d_N|`). -/
 def mheWilcoxonWPlus {N : ℕ} (s : Fin N → Bool) : ℕ :=
   ∑ i : Fin N, if s i then (i.val + 1) else 0
 
-/-- Exact negative-signed rank sum `W_-(s) = ∑_{i=0}^{N-1} (i + 1) * 1_{s_i = false}`. -/
+/-- Exact negative-signed rank sum `W_-(s) = ∑_{i=0}^{N-1} (i + 1) * 1_{s_i = false}` under the
+    tie-free strictly positive continuous-difference precondition. -/
 def mheWilcoxonWMinus {N : ℕ} (s : Fin N → Bool) : ℕ :=
   ∑ i : Fin N, if s i then 0 else (i.val + 1)
 
+/-- Generalized positive-signed integer-weight sum `∑_i r_i * 1_{s_i = true}`, covering both
+    tie-free ranks `r_i = i + 1` and exact doubled tied mid-ranks `r2_i = (i + 1) + j`. -/
+def mheWeightedWPlus {N : ℕ} (r : Fin N → ℕ) (s : Fin N → Bool) : ℕ :=
+  ∑ i : Fin N, if s i then r i else 0
+
 /-- Exact zero-PRNG `O(N^3)` Wilcoxon signed-rank dynamic programming counter
-    `dp(N, w) = #{s : Fin N → Bool | W_+(s) = w}`. -/
+    `dp(N, w) = #{s : Fin N → Bool | W_+(s) = w}` for tie-free positive ranks `1..N`. -/
 def mheWilcoxonDP : ℕ → ℕ → ℕ
   | 0, 0 => 1
   | 0, _ + 1 => 0
@@ -332,7 +345,7 @@ def mheWilcoxonDP : ℕ → ℕ → ℕ
 /-- Exact two-sided Wilcoxon DP tail exceedance count at observed rank sum `wObs`. -/
 noncomputable def mheWilcoxonExceedDP (N wObs : ℕ) : ℕ :=
   ∑ w ∈ (Finset.range (mheRankSum N + 1)).filter
-      (fun w =>
+      (fun w : ℕ =>
         |2 * (wObs : ℝ) - (mheRankSum N : ℝ)| ≤ |2 * (w : ℝ) - (mheRankSum N : ℝ)|),
     mheWilcoxonDP N w
 
@@ -363,6 +376,7 @@ private theorem mhe_snoc_eta {k : ℕ} (t : Fin (k + 1) → Bool) :
     have hEq : (⟨j.val, h⟩ : Fin k).castSucc = j := Fin.ext rfl
     rw [hEq]
   · simp only [h, ↓reduceDIte]
+    have hj := j.isLt
     have hEq : Fin.last k = j := Fin.ext (by simp; omega)
     rw [hEq]
 
@@ -466,7 +480,7 @@ private theorem mhe_dp_eq_card_filter : ∀ (N w : ℕ),
             rw [hPre, hSw]
             simp
           simp only [A0, A, Finset.mem_filter, Finset.mem_univ, true_and, mhe_snoc_last]
-          exact ⟨hSnocW, rfl⟩
+          exact ⟨hSnocW, trivial⟩
         · intro s1 _ s2 _ hEq
           funext i
           have h := congrFun hEq i.castSucc
@@ -502,7 +516,7 @@ private theorem mhe_dp_eq_card_filter : ∀ (N w : ℕ),
               simp only [↓reduceIte]
               omega
             simp only [A1, A, Finset.mem_filter, Finset.mem_univ, true_and, mhe_snoc_last]
-            exact ⟨hSnocW, rfl⟩
+            exact ⟨hSnocW, trivial⟩
           · intro s1 _ s2 _ hEq
             funext i
             have h := congrFun hEq i.castSucc
@@ -522,13 +536,17 @@ private theorem mhe_dp_eq_card_filter : ∀ (N w : ℕ),
         · simp only [hLe, ↓reduceIte]
           have hEmpty : A1 = ∅ := by
             ext t
-            simp only [A1, A, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
-              iff_false]
-            intro h
-            have hS := mhe_wPlus_succ t
-            rw [h.2] at hS
-            simp only [↓reduceIte] at hS
-            omega
+            constructor
+            · intro ht
+              have hTw : mheWilcoxonWPlus t = w :=
+                (Finset.mem_filter.mp (Finset.mem_filter.mp ht).1).2
+              have hLast : t (Fin.last k) = true := (Finset.mem_filter.mp ht).2
+              have hS := mhe_wPlus_succ t
+              rw [hLast] at hS
+              simp only [↓reduceIte] at hS
+              omega
+            · intro ht
+              exact absurd ht (by simp)
           rw [hEmpty, Finset.card_empty]
       unfold mheWilcoxonDP
       change mheWilcoxonDP k w + (if k + 1 ≤ w then mheWilcoxonDP k (w - (k + 1)) else 0) = A.card
@@ -559,7 +577,7 @@ private theorem mhe_dp_filter_sum_eq_card (N : ℕ) (P : ℕ → Prop) [Decidabl
         omega
       omega
   · intro w1 _ w2 _ hNe
-    rw [Finset.disjoint_left]
+    rw [Function.onFun, Finset.disjoint_left]
     intro s hs1 hs2
     have h1 : mheWilcoxonWPlus s = w1 := (Finset.mem_filter.mp hs1).2
     have h2 : mheWilcoxonWPlus s = w2 := (Finset.mem_filter.mp hs2).2
@@ -589,7 +607,12 @@ private theorem mhe_finset_exists_min {α : Type*} [DecidableEq α] (s : Finset 
         · exact absurd ⟨b, hbt⟩ ht
 
 /-- Headline Theorem 2 (Exact Zero-PRNG Wilcoxon Signed-Rank DP, Symmetry & Finite-Sample
-    Type-I Calibration for Arbitrary `N : ℕ`):
+    Type-I Calibration for Arbitrary `N : ℕ`, Tie-Free Positive-Rank Precondition & Tied-Rank
+    Weight Symmetry):
+    Assumes the standard tie-free strictly positive continuous-difference precondition
+    (`0 < |d_1| < ... < |d_N|`) assigning exact integer ranks `1..N` in conjuncts 1..4, and
+    additionally certifies exact reflection symmetry for arbitrary integer rank weights `r : Fin N → ℕ`
+    (covering exact doubled mid-ranks `r2_i` when ties occur).
     1. **Exact Range & Reflection Symmetry:** For every `N` and `s : Fin N → Bool`,
        `mheWilcoxonWPlus s ≤ mheRankSum N`, `2 * mheRankSum N = N * (N + 1)`, and
        `(W_+(!s) : ℝ) = N(N + 1)/2 - (W_+(s) : ℝ)`.
@@ -601,7 +624,10 @@ private theorem mhe_finset_exists_min {α : Type*} [DecidableEq α] (s : Finset 
     4. **Exact Finite-Sample Type-I Null Calibration (All `N`, Zero PRNG):** For EVERY `N : ℕ`
        and EVERY `α ≥ 0`, `P_null(mheWilcoxonPValDP N (W_+(u)) ≤ α) ≤ α`, including `N = 19`
        (`S_19 = 190`) and `N = 31` (`S_31 = 496`) where exhaustive `2^31` enumeration is avoided
-       by exact `O(N^3)` DP. -/
+       by exact `O(N^3)` DP.
+    5. **Generalized Tied Mid-Rank Reflection Symmetry:** For ANY integer weight vector
+       `r : Fin N → ℕ` (including doubled mid-ranks `r2_i`),
+       `mheWeightedWPlus r s + mheWeightedWPlus r (!s) = ∑ i, r i`. -/
 theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
     (∀ (N : ℕ) (s : Fin N → Bool),
       mheWilcoxonWPlus s ≤ mheRankSum N ∧
@@ -621,8 +647,11 @@ theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
       ((Finset.univ.filter
           (fun u : Fin N → Bool => mheWilcoxonPValDP N (mheWilcoxonWPlus u) ≤ α)).card : ℝ) /
         ((2 : ℝ) ^ N) ≤ α) ∧
-    (mheRankSum 19 = 190 ∧ mheRankSum 31 = 496) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    (mheRankSum 19 = 190 ∧ mheRankSum 31 = 496) ∧
+    (∀ (N : ℕ) (r : Fin N → ℕ) (s : Fin N → Bool),
+      mheWeightedWPlus r s + mheWeightedWPlus r (Vibe.EmpiricalHumanEEGValidation.eheNegSign s) =
+        ∑ i : Fin N, r i) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro N s
     have hAdd := mhe_wPlus_add_wMinus s
     have hNeg := mhe_wPlus_negSign s
@@ -660,12 +689,20 @@ theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
     have hPos : (0 : ℝ) < (2 : ℝ) ^ N := by positivity
     rw [div_eq_iff (ne_of_gt hPos)]
     have hR := mhe_rankSum_cast_real N
+    rw [hR] at hSumPair
+    have hMul :
+        ((2 : ℝ) ^ N) * ((N : ℝ) * ((N : ℝ) + 1) / 2) =
+          2 * ((N : ℝ) * ((N : ℝ) + 1) / 4 * ((2 : ℝ) ^ N)) := by ring
     linarith
   · intro N
     refine ⟨mhe_dp_eq_card_filter N, ?_, ?_⟩
     · have hAll := mhe_dp_filter_sum_eq_card N (fun _ => True)
-      simp only [Finset.filter_true] at hAll
-      rw [hAll, Finset.card_univ, mhe_card_sign_space N]
+      have hF1 : (Finset.range (mheRankSum N + 1)).filter (fun _ => True) =
+          Finset.range (mheRankSum N + 1) := by ext w; simp
+      have hF2 : (Finset.univ : Finset (Fin N → Bool)).filter (fun _ => True) = Finset.univ := by
+        ext s; simp
+      rw [hF1, hF2, Finset.card_univ, mhe_card_sign_space N] at hAll
+      exact hAll
     · intro w hw
       rw [mhe_dp_eq_card_filter, mhe_dp_eq_card_filter]
       refine Finset.card_bij (fun (s : Fin N → Bool) _ =>
@@ -703,7 +740,7 @@ theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
             (Finset.univ.filter (fun s : Fin N → Bool => dev u0 ≤ dev s)).card := by
         unfold mheWilcoxonExceedDP
         exact mhe_dp_filter_sum_eq_card N
-          (fun w => |2 * (mheWilcoxonWPlus u0 : ℝ) - (mheRankSum N : ℝ)| ≤
+          (fun w : ℕ => |2 * (mheWilcoxonWPlus u0 : ℝ) - (mheRankSum N : ℝ)| ≤
             |2 * (w : ℝ) - (mheRankSum N : ℝ)|)
       have hCardLeNat : S.card ≤ mheWilcoxonExceedDP N (mheWilcoxonWPlus u0) := by
         rw [hExceedEq]
@@ -711,8 +748,9 @@ theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
       have hCardLe : (S.card : ℝ) ≤ (mheWilcoxonExceedDP N (mheWilcoxonWPlus u0) : ℝ) := by
         exact_mod_cast hCardLeNat
       have hu0Alpha : mheWilcoxonPValDP N (mheWilcoxonWPlus u0) ≤ α := (Finset.mem_filter.mp hu0).2
-      have hDivLe : (S.card : ℝ) / ((2 : ℝ) ^ N) ≤ mheWilcoxonPValDP N (mheWilcoxonWPlus u0) :=
-        div_le_div_of_nonneg_right hCardLe (le_of_lt hDenPos)
+      have hDivLe : (S.card : ℝ) / ((2 : ℝ) ^ N) ≤ mheWilcoxonPValDP N (mheWilcoxonWPlus u0) := by
+        unfold mheWilcoxonPValDP
+        exact div_le_div_of_nonneg_right hCardLe (le_of_lt hDenPos)
       exact le_trans hDivLe hu0Alpha
     · have hCard0 : S.card = 0 := by
         rcases Nat.eq_zero_or_pos S.card with h0 | hPos
@@ -723,6 +761,11 @@ theorem thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry :
   · have h19 := mhe_rankSum_mul_two 19
     have h31 := mhe_rankSum_mul_two 31
     omega
+  · intro N r s
+    unfold mheWeightedWPlus Vibe.EmpiricalHumanEEGValidation.eheNegSign
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    cases s i <;> simp
 
 
 /-! ## Section 3: Evoked-Potential `K`-Trial SNR Averaging & Baseline/CAR Invariance -/
@@ -762,7 +805,7 @@ private theorem mhe_avg_add_const {N : ℕ} (hN : 0 < N) (f : Fin N → ℝ) (c 
        reduces variance to `mheAvgNoiseVar K cov = σ^2 / K`, power SNR scales linearly as
        `s^2 / (σ^2 / K) = K * (s^2 / σ^2)`, and `K_1 < K_2 → σ^2 / K_2 < σ^2 / K_1` strictly.
     2. **Exact DC Baseline-Shift Invariance:** Shifting signal and baseline by ANY constant DC
-       offset `c` leaves `mheBaselineCorrect` strictly unchanged; shifting any channel pair `(x, y)`
+       offset `c` leaves `mheBaselineCorrect` strictly unchanged, and shifting any channel pair `(x, y)`
        by arbitrary DC offsets `(c_x, c_y)` leaves `mheSampleCov` strictly unchanged.
     3. **Exact Common-Average-Reference (CAR) Mode Cancellation:** Adding ANY common reference
        signal `r` across all `C > 0` channels cancels identically under `mheCAR`. -/
@@ -811,7 +854,7 @@ theorem thm_mhe_tep_trial_averaging_snr_and_baseline_invariance :
     have hLtR : (K1 : ℝ) < (K2 : ℝ) := by exact_mod_cast hLt
     have hSqPos : 0 < σ ^ 2 := sq_pos_of_pos hσ
     rw [div_lt_div_iff₀ hK2Pos hK1Pos]
-    nlinarith
+    exact mul_lt_mul_of_pos_left hLtR hSqPos
   · intro T B x base c t hB
     unfold mheBaselineCorrect
     rw [mhe_avg_add_const hB base c]
@@ -837,6 +880,14 @@ noncomputable def mheStoufferZ {K : ℕ} (w z : Fin K → ℝ) : ℝ :=
 /-- Normalized Stouffer weight `w_j / √(∑ w_i^2)`. -/
 noncomputable def mheStoufferNormW {K : ℕ} (w : Fin K → ℝ) (j : Fin K) : ℝ :=
   w j / Real.sqrt (∑ i : Fin K, w i ^ 2)
+
+private theorem mhe_sum_div {K : ℕ} (f : Fin K → ℝ) (d : ℝ) :
+    (∑ j : Fin K, f j / d) = (∑ j : Fin K, f j) / d := by
+  calc
+    (∑ j : Fin K, f j / d)
+        = ∑ j : Fin K, f j * d⁻¹ := Finset.sum_congr rfl fun j _ => div_eq_mul_inv (f j) d
+    _ = (∑ j : Fin K, f j) * d⁻¹ := (Finset.sum_mul ..).symm
+    _ = (∑ j : Fin K, f j) / d := (div_eq_mul_inv _ d).symm
 
 private theorem mhe_cauchy_schwarz_bilinear {K : ℕ} (a b : Fin K → ℝ) :
     (∑ j : Fin K, a j * b j) ^ 2 ≤ (∑ j : Fin K, a j ^ 2) * (∑ j : Fin K, b j ^ 2) := by
@@ -933,11 +984,10 @@ theorem thm_mhe_stouffer_and_fisher_meta_z_calibration :
             w j ^ 2 / (∑ i : Fin K, w i ^ 2) := by
         intro j
         rw [div_pow, hSq]
-      rw [Finset.sum_congr rfl fun j _ => hPt j, ← Finset.sum_div, div_self (ne_of_gt hW2)]
+      rw [Finset.sum_congr rfl fun j _ => hPt j, mhe_sum_div, div_self (ne_of_gt hW2)]
     · unfold mheStoufferZ
-      rw [div_pow, hSq, div_le_iff₀ hW2]
-      have hCS := mhe_cauchy_schwarz_bilinear w z
-      linarith
+      rw [div_pow, hSq, div_le_iff₀ hW2, mul_comm]
+      exact mhe_cauchy_schwarz_bilinear w z
     · intro α hα
       unfold mheStoufferZ
       have hNum : (∑ j : Fin K, (α * w j) * z j) = α * (∑ j : Fin K, w j * z j) := by
@@ -955,9 +1005,8 @@ theorem thm_mhe_stouffer_and_fisher_meta_z_calibration :
       field_simp [hαNe, hSqrtNe]
   · intro K z hK
     have hKPos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK
-    rw [div_le_iff₀ hKPos]
-    have hCS := Vibe.Base.Spectral.cauchy_schwarz_fin_sq z
-    linarith
+    rw [div_le_iff₀ hKPos, mul_comm]
+    exact Vibe.Base.Spectral.cauchy_schwarz_fin_sq z
   · intro K w s μ hW2 hS2
     have hSqW : Real.sqrt (∑ j : Fin K, w j ^ 2) ^ 2 = ∑ j : Fin K, w j ^ 2 :=
       Real.sq_sqrt (le_of_lt hW2)
@@ -975,13 +1024,13 @@ theorem thm_mhe_stouffer_and_fisher_meta_z_calibration :
     refine ⟨?_, hOptEq⟩
     rw [hOptEq]
     unfold mheStoufferZ
-    rw [div_pow, hSqW, div_le_iff₀ hW2]
+    rw [div_pow, hSqW, div_le_iff₀ hW2, mul_comm]
     have hSumZ : (∑ j : Fin K, (μ * s j) ^ 2) = μ ^ 2 * ∑ j : Fin K, s j ^ 2 := by
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ => by ring
     have hCS := mhe_cauchy_schwarz_bilinear w (fun j => μ * s j)
     rw [hSumZ] at hCS
-    linarith
+    exact hCS
   · intro K v a hv hPrecPos hSumA
     have hCS := mhe_cauchy_schwarz_bilinear
       (fun j => a j * Real.sqrt (v j))
@@ -1008,14 +1057,14 @@ theorem thm_mhe_stouffer_and_fisher_meta_z_calibration :
     dsimp only
     have hPrecNe : (∑ i : Fin K, 1 / v i) ≠ 0 := ne_of_gt hPrecPos
     refine ⟨?_, ?_⟩
-    · rw [← Finset.sum_div, div_self hPrecNe]
+    · rw [mhe_sum_div, div_self hPrecNe]
     · have hPt : ∀ j : Fin K,
           ((1 / v j) / (∑ i : Fin K, 1 / v i)) ^ 2 * v j =
             (1 / v j) / ((∑ i : Fin K, 1 / v i) ^ 2) := by
         intro j
         have hvNe : v j ≠ 0 := ne_of_gt (hv j)
         field_simp [hvNe, hPrecNe]
-      rw [Finset.sum_congr rfl fun j _ => hPt j, ← Finset.sum_div]
+      rw [Finset.sum_congr rfl fun j _ => hPt j, mhe_sum_div]
       field_simp [hPrecNe]
 
 
@@ -1067,6 +1116,7 @@ private theorem mhe_ordered_pair_count : ∀ N : ℕ,
           (∑ j : Fin (k + 1), if (Fin.last k).val < j.val then (1 : ℝ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun j _ => ?_
         have hNot : ¬ ((Fin.last k).val < j.val) := by
+          have hj := j.isLt
           simp only [Fin.val_last]
           omega
         simp only [hNot, ↓reduceIte]
@@ -1078,8 +1128,8 @@ private theorem mhe_ordered_pair_count : ∀ N : ℕ,
               (∑ j : Fin k, if i.val < j.val then (1 : ℝ) else 0) + 1 := by
           intro i
           rw [Fin.sum_univ_castSucc]
-          have hLtLast : i.castSucc.val < (Fin.last k).val := by
-            simp only [Fin.val_castSucc, Fin.val_last]
+          have hLtLast : i.val < (Fin.last k).val := by
+            simp only [Fin.val_last]
             exact i.isLt
           simp only [Fin.val_castSucc, hLtLast, ↓reduceIte]
         rw [Finset.sum_congr rfl fun i _ => hEach i, Finset.sum_add_distrib, Finset.sum_const,
@@ -1138,7 +1188,8 @@ theorem thm_mhe_paired_pci_vs_boundary_concordance_bounds :
     have hNeg : mhePearsonR x (fun i => -y i) = -mhePearsonR x y := by
       unfold mhePearsonR
       dsimp only
-      have hMyNeg : (∑ i : Fin N, -y i) / (N : ℝ) = -((∑ i : Fin N, y i) / (N : ℝ)) := by
+      have hMyNeg : (∑ i : Fin N, -y i) / (N : ℝ) = -my := by
+        change (∑ i : Fin N, -y i) / (N : ℝ) = -((∑ i : Fin N, y i) / (N : ℝ))
         rw [Finset.sum_neg_distrib, neg_div]
       have hNumNeg :
           (∑ i : Fin N, (x i - mx) * (-y i - -my)) =
@@ -1148,16 +1199,22 @@ theorem thm_mhe_paired_pci_vs_boundary_concordance_bounds :
       have hDenEq :
           (∑ i : Fin N, (-y i - -my) ^ 2) = ∑ i : Fin N, (y i - my) ^ 2 :=
         Finset.sum_congr rfl fun i _ => by ring
+      change (∑ i : Fin N, (x i - mx) * (-y i - (∑ j : Fin N, -y j) / (N : ℝ))) /
+          Real.sqrt ((∑ i : Fin N, (x i - mx) ^ 2) *
+            (∑ i : Fin N, (-y i - (∑ j : Fin N, -y j) / (N : ℝ)) ^ 2)) =
+        -((∑ i : Fin N, (x i - mx) * (y i - my)) /
+          Real.sqrt ((∑ i : Fin N, (x i - mx) ^ 2) * (∑ i : Fin N, (y i - my) ^ 2)))
       rw [hMyNeg, hNumNeg, hDenEq, neg_div]
     refine ⟨hR2, hLo, hHi, hNeg, fun hStrict => ?_⟩
     have hR2Lt : mhePearsonR x y ^ 2 < 1 := by
-      have hAbs : |mhePearsonR x y| ^ 2 < 1 ^ 2 := by nlinarith [abs_nonneg (mhePearsonR x y)]
+      have hAbs : |mhePearsonR x y| ^ 2 < 1 ^ 2 := by
+        nlinarith [abs_nonneg (mhePearsonR x y), hStrict]
       rwa [sq_abs, one_pow] at hAbs
     refine Vibe.Base.MathlibBridges.posDef_fin2_real_sylvester
       !![(1 : ℝ), mhePearsonR x y; mhePearsonR x y, 1] ?_ ?_ ?_
     · simp
     · simp
-    · simp; linarith
+    · simp; nlinarith
   · intro N x y hN
     unfold mheKendallTau
     have hN2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
@@ -1294,7 +1351,7 @@ def mheDerivedInKernel : MheEvidenceDomain → Bool
 
 /-- Exact subject counts across the three observational open-access cohorts vs prospective `N = 84`. -/
 def mheCohortSampleSize : MheEvidenceDomain → ℕ
-  | .observationalTmsPciDs005620 => 15
+  | .observationalTmsPciDs005620 => 12
   | .observationalPropofolRestDs005620 => 19
   | .observationalAffectiveMusicDs002721 => 31
   | .prospectiveSimultaneousTmsValenceN84 => 84
@@ -1303,10 +1360,10 @@ def mheCohortSampleSize : MheEvidenceDomain → ℕ
 /-- Headline Theorem 6 (Honest Tier-C Observational TMS-EEG `PCI_st` vs Prospective `N = 84`
     Simultaneous Trial & `AxiomE` Boundary):
     1. **Explicit Multi-Cohort Status Separation:** Observational human TMS-EEG `PCI_st`
-       (`ds005620`, `N = 15`), full propofol resting EEG (`ds005620`, `N = 19`), and full
+       (`ds005620`, `N = 12`), full propofol resting EEG (`ds005620`, `N = 19`), and full
        affective music EEG (`ds002721`, `N = 31`) are analyzed observational datasets, while the
        prospective preregistered `N = 84` simultaneous TMS-EEG-plus-valence laboratory trial
-       remains uncollected (`false`) with strictly larger target sample size (`15, 19, 31 < 84`),
+       remains uncollected (`false`) with strictly larger target sample size (`12, 19, 31 < 84`),
        and no empirical or psychophysical claim is derived purely in-kernel.
     2. **Direct Bridge to `Vibe.EmpiricalHumanEEGValidation` & `Vibe.QualiaIndependence`:**
        Preserves exact hard-problem independence of third-person EEG/TMS-EEG statistics from

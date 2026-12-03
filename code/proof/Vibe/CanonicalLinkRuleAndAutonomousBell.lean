@@ -39,15 +39,20 @@ and `Vibe.DynamicalQECAndGaugeClosure`. Establishes six machine-checked headline
 - **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom
   postulates, zero kernel-bypass tactics, zero classical-open imports):**
   1. **`Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone`**:
-     Constructs the exact canonical 6-vertex closed-ring 1-hop link-bearing brickwork QCA
+     Constructs the exact single-particle 6-vertex closed-ring discrete link-bearing brickwork QCA
      `U_canon = U_plaq * U_hop_odd * U_hop_even * U_elec` on the 4,374-dimensional gauge-matter
-     Hilbert space `Fin 6 x (ZMod 3)^6`: proves exact unitarity (`U_canonᴴ * U_canon = 1`,
-     `U_canon * U_canonᴴ = 1`, and Mathlib `Matrix.unitaryGroup` membership), exact all-6-vertex
-     local Gauss commutation `[U_canon, G_v] = 0` for every vertex `v : Fin 6` (including explicit
-     colored non-singlet witnesses `G_0 = 1, 2`), strict 1-hop half-beat and 2-substep full-beat
-     causal light-cone commutation of spacelike-separated site projectors, and exact 0-link
-     reduction (`θ_even = θ_odd = β = 0` restricts identically to the frozen vacuum-link bare
-     subsector, while `sin θ_even ≠ 0` drives active link-coupled hopping `sin^2 θ_even > 0`).
+     Hilbert space `ClaRingState` (`Fin 6 x (ZMod 3)^6`): proves exact unitarity
+     (`U_canonᴴ * U_canon = 1`, `U_canon * U_canonᴴ = 1`, and Mathlib `Matrix.unitaryGroup`
+     membership), exact all-6-vertex local Gauss commutation `[U_canon, G_v] = 0` for every vertex
+     `v : Fin 6` (including explicit colored non-singlet witnesses `G_0 = 1, 2`), strict causal
+     matter-projector light-cone commutation (`claSiteProj 0` vs `claSiteProj w` for `w ≠ 0, 1`
+     under 1-hop `U_half` and for `w ∈ {2, 3}` under full `U_canon`, noting honestly that on a 1D
+     6-ring the single closed Wilson loop `U_plaq` is a global weight-6 link operator coupling
+     antipodal link observables `E_0` and `E_3` in one beat, whereas genuinely local weight-4
+     plaquettes live in `D ≥ 2`), and the exact vacuum-link static identity limit
+     (`θ_even = θ_odd = β = 0` fixes every vacuum-link state `(v, 0)` as the identity `I` and
+     preserves every site projector `Π_v`, while `sin θ_even ≠ 0` activates covariant link-coupled
+     hopping with probability `sin^2 θ_even > 0`).
   2. **`Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_color_neutral_meson_zero_string_energy`**:
      Proves why a single colored charge (`q = +1` with source-only neutralizing charge `-1`,
      `q_bg[dst] = 0`) incurs unbounded linear confining string energy `E_single(r) = (g^2 / 2) * r`
@@ -68,35 +73,41 @@ and `Vibe.DynamicalQECAndGaugeClosure`. Establishes six machine-checked headline
      confining gap).
   4. **`Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_receiver_free_entangled_meson_bell_violation`**:
      Constructs the explicit `9 x 9` bipartite arrival-loss density matrices `claMesonBellRho` and
-     `claMesonEberhardRho` for two entangled color-neutral mesons with coincidence efficiency
-     `η_m = η_cm * P_bound`: proves exact trace `= 1`, no-signaling, exact Garg-Mermin CHSH and
-     `9 x 9` Eberhard traces (`P(√r, √r) = 0`), proves that unconfined dissociation (`P_bound ≤ 1/2`)
-     strictly obstructs both CHSH (`< 2`) and Eberhard (`< 0`), and proves the exact
-     confinement-induced receiver-free Bell transition: for any ballistic center-of-mass arrival
-     `η_cm > 2 (√2 - 1)` (zero pinned receiver charges, zero waveguides), dynamical gauge binding
-     past a finite threshold `G > 0` clears both `S_uncond > 2` and `J_Eberhard > 0`.
+     `claMesonEberhardRho` for a spin-factorized bipartite channel (`V = 1` decoupled internal spin
+     singlet fed by spinless one-arm meson arrival efficiency `η_m = η_cm * P_bound`): proves exact
+     trace `= 1`, no-signaling, exact Garg-Mermin CHSH and `9 x 9` Eberhard traces
+     (`P(√r, √r) = 0`), proves that unconfined dissociation (`P_bound ≤ 1/2`) strictly obstructs
+     both CHSH (`< 2`) and Eberhard (`< 0`), and proves the exact confinement-induced receiver-free
+     Bell transition: for any ballistic center-of-mass arrival `η_cm > 2 (√2 - 1)` (zero pinned
+     receiver charges, zero waveguides), dynamical gauge binding past a finite threshold `G > 0`
+     clears both `S_uncond > 2` and `J_Eberhard > 0`.
   5. **`Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal`**:
      Over `Vibe.Fock.Ring.NinthLoc6` (`ℤ[ζ_9][1/6]`, zero floats), constructs the multi-site
-     6-vertex closed-ring canonical link-bearing QCA beat `claCycUCanon = U_plaq ∘ U_odd ∘ U_even ∘ U_elec`
+     6-vertex closed-ring discrete link-bearing QCA beat `claCycUCanon = U_plaq ∘ U_odd ∘ U_even ∘ U_elec`
      and proves exact two-sided reversibility (`U_inv (U ψ) = ψ`, `U (U_inv ψ) = ψ`), exact
      `NinthLoc6` norm preservation across all 4,374 basis states, exact all-6-vertex `ZMod 3`
      local Gauss invariance, and an explicit active non-singlet colored hopping witness.
   6. **`Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_tier_c_collimation_and_continuum_qcd_boundary`**:
      Honest Tier-C separation proving: (a) an isotropic `k = 0` wave in `D ≥ 2` dimensions hitting
      a single symmetric detector obeys `η_iso ≤ 1 / (2 D) ≤ 1/4 < 2/3` (`≤ 1/8` in `D = 4`), hence
-     fails both CHSH and Eberhard without directed ballistic collimation; (b) unmodified 0-link
-     bare `U` remains obstructed by `ℤ_2^{216}` line-species parity conservation and `η = 1/16`;
+     fails both CHSH and Eberhard without directed ballistic collimation, (b) unmodified 0-link
+     bare `U` remains obstructed by `ℤ_2^{216}` line-species parity conservation and `η = 1/16`,
      and (c) continuum 3+1D `SU(3)` QCD meson/hadron scattering exceeds every finite link register.
 
 - **Tier B (Zero-Dependency Zero-PRNG Rust Engine):**
-  `code/compute/physics/canonical-link-autonomous-bell-rust/` (exhaustive 4,374-state 6-vertex
-  closed-ring and 324-state 4-vertex closed-plaquette complex + exact `i128` `ℤ[ζ_9][1/6]` checks,
-  1D `L = 13` receiver-free zero-background-charge `q_bg = 0` meson Bell sweep, three negative
-  controls, and exact 1,728-dimensional 2D 3-plaquette dynamical `GF(3)` gauge ladder).
+  `code/compute/physics/canonical-link-autonomous-bell-rust/` (Part 1 discrete single-particle QCA
+  on exhaustive 4,374-state 6-vertex closed-ring and 324-state 4-vertex closed-plaquette complex +
+  exact `i128` `ℤ[ζ_9][1/6]` checks including non-Eisenstein `ζ_9` amplitudes, and Part 2
+  continuous-time `exp(-i H t)` evolution on a 1D `L = 13` receiver-free zero-background-charge
+  `q_bg = 0` chain reporting both fixed analytic `t_pred` and peak-scanned arrival, three negative
+  controls including full time-scanned single-quark free vs confined behavior, and a finite
+  quasi-1D 2-row `2 x 4` 3-plaquette hard-walled strip with `1,728` exact `GF(3)` Gauss states and
+  open-boundary revival).
 - **Tier C (Explicit Open Boundary):**
-  Directed momentum collimation in `D ≥ 2` dimensions beyond the isotropic `1 / (2 D)` floor,
-  unmodified 0-link bare `U` line-parity freezing, and infinite-dimensional continuum 3+1D `SU(3)`
-  QCD meson and hadron scattering.
+  Directed momentum collimation in open-plane `D ≥ 2` without strip boundaries beyond the isotropic
+  `1 / (2 D)` dilution floor, dynamical spin-entanglement decoherence beyond the analytic `V = 1`
+  spin-factorized channel, unmodified 0-link bare `U` line-parity freezing, and infinite-dimensional
+  continuum 3+1D `SU(3)` QCD meson and hadron scattering.
 -/
 
 set_option autoImplicit false
@@ -106,89 +117,91 @@ namespace CanonicalLinkRuleAndAutonomousBell
 
 open scoped Matrix
 
-/-! ## Section 1: Multi-Site 6-Vertex Closed-Ring 1-Hop Canonical Link-Bearing QCA Beat -/
+/-! ## Section 1: Multi-Site 6-Vertex Closed-Ring Discrete Single-Particle Link-Bearing QCA Beat -/
 
-/-- Six `GF(3)` link registers `(E_0, E_1, E_2, E_3, E_4, E_5)` around a closed 6-vertex ring. -/
-abbrev ClaLink6 : Type :=
-  ZMod 3 × ZMod 3 × ZMod 3 × ZMod 3 × ZMod 3 × ZMod 3
+/-- Single-excitation gauge-matter basis state `(v, e0, e1, e2, e3, e4, e5)` on the 6-vertex closed
+    ring (`dim = 6 * 3^6 = 4374`) with `GF(3)` electric flux registers on each bond. -/
+structure ClaRingState where
+  v : Fin 6
+  e0 : ZMod 3
+  e1 : ZMod 3
+  e2 : ZMod 3
+  e3 : ZMod 3
+  e4 : ZMod 3
+  e5 : ZMod 3
+  deriving DecidableEq
 
-/-- Single-excitation gauge-matter basis state `(v, E)` on the 6-vertex closed ring (`dim = 4374`). -/
-abbrev ClaRingState : Type :=
-  Fin 6 × ClaLink6
+private def claRingStateEquiv :
+    ClaRingState ≃ Fin 6 × (ZMod 3 × ZMod 3) × (ZMod 3 × ZMod 3) × (ZMod 3 × ZMod 3) where
+  toFun s := (s.v, (s.e0, s.e1), (s.e2, s.e3), (s.e4, s.e5))
+  invFun x := ⟨x.1, x.2.1.1, x.2.1.2, x.2.2.1.1, x.2.2.1.2, x.2.2.2.1, x.2.2.2.2⟩
+  left_inv s := by cases s; rfl
+  right_inv x := by rcases x with ⟨_, ⟨_, _⟩, ⟨_, _⟩, ⟨_, _⟩⟩; rfl
 
-/-- Access the `e`-th `GF(3)` link electric flux in `ClaLink6`. -/
-def claLinkGet (E : ClaLink6) (e : Fin 6) : ZMod 3 :=
-  match e.val with
-  | 0 => E.1
-  | 1 => E.2.1
-  | 2 => E.2.2.1
-  | 3 => E.2.2.2.1
-  | 4 => E.2.2.2.2.1
-  | _ => E.2.2.2.2.2
+instance : Fintype ClaRingState :=
+  Fintype.ofEquiv _ claRingStateEquiv.symm
+
+/-- Access the `e`-th `GF(3)` link electric flux in `ClaRingState`. -/
+def claLinkGet (s : ClaRingState) : Fin 6 → ZMod 3
+  | ⟨0, _⟩ => s.e0
+  | ⟨1, _⟩ => s.e1
+  | ⟨2, _⟩ => s.e2
+  | ⟨3, _⟩ => s.e3
+  | ⟨4, _⟩ => s.e4
+  | ⟨_, _⟩ => s.e5
 
 /-- Exact `ZMod 3` local Gauss-law eigenvalue at vertex `v : Fin 6`:
-    `G_v(m, E) = E_v - E_{v - 1} - δ_{m, v}`. -/
+    `G_v(s) = E_v - E_{v - 1} - δ_{s.v, v}`. -/
 def claGaussZ3 (v : Fin 6) (s : ClaRingState) : ZMod 3 :=
-  let (m, E) := s
-  let eOut : ZMod 3 := claLinkGet E v
-  let eIn : ZMod 3 :=
-    match v.val with
-    | 0 => claLinkGet E 5
-    | 1 => claLinkGet E 0
-    | 2 => claLinkGet E 1
-    | 3 => claLinkGet E 2
-    | 4 => claLinkGet E 3
-    | _ => claLinkGet E 4
-  eOut - eIn - (if m = v then 1 else 0)
+  match v with
+  | ⟨0, _⟩ => s.e0 - s.e5 - (if s.v = 0 then 1 else 0)
+  | ⟨1, _⟩ => s.e1 - s.e0 - (if s.v = 1 then 1 else 0)
+  | ⟨2, _⟩ => s.e2 - s.e1 - (if s.v = 2 then 1 else 0)
+  | ⟨3, _⟩ => s.e3 - s.e2 - (if s.v = 3 then 1 else 0)
+  | ⟨4, _⟩ => s.e4 - s.e3 - (if s.v = 4 then 1 else 0)
+  | ⟨_, _⟩ => s.e5 - s.e4 - (if s.v = 5 then 1 else 0)
 
-/-- Vacuum link configuration `E = (0, 0, 0, 0, 0, 0)` on the 6-vertex ring. -/
-def claVacLink6 : ClaLink6 :=
-  (0, 0, 0, 0, 0, 0)
-
-/-- Vacuum-link matter basis state `(v, 0)` in the decoupled 0-link bare subsector. -/
+/-- Vacuum-link matter basis state `(v, 0, 0, 0, 0, 0, 0)` with all link fluxes zero. -/
 def claVacState (v : Fin 6) : ClaRingState :=
-  (v, claVacLink6)
+  ⟨v, 0, 0, 0, 0, 0, 0⟩
 
 /-- Covariant 1-hop even-bond involution pairing `(0 ↔ 1, E_0)`, `(2 ↔ 3, E_2)`, `(4 ↔ 5, E_4)`. -/
 def claTauEven (s : ClaRingState) : ClaRingState :=
-  let (v, e0, e1, e2, e3, e4, e5) := s
-  match v.val with
-  | 0 => (1, e0 - 1, e1, e2, e3, e4, e5)
-  | 1 => (0, e0 + 1, e1, e2, e3, e4, e5)
-  | 2 => (3, e0, e1, e2 - 1, e3, e4, e5)
-  | 3 => (2, e0, e1, e2 + 1, e3, e4, e5)
-  | 4 => (5, e0, e1, e2, e3, e4 - 1, e5)
-  | _ => (4, e0, e1, e2, e3, e4 + 1, e5)
+  match s.v with
+  | ⟨0, _⟩ => ⟨1, s.e0 - 1, s.e1, s.e2, s.e3, s.e4, s.e5⟩
+  | ⟨1, _⟩ => ⟨0, s.e0 + 1, s.e1, s.e2, s.e3, s.e4, s.e5⟩
+  | ⟨2, _⟩ => ⟨3, s.e0, s.e1, s.e2 - 1, s.e3, s.e4, s.e5⟩
+  | ⟨3, _⟩ => ⟨2, s.e0, s.e1, s.e2 + 1, s.e3, s.e4, s.e5⟩
+  | ⟨4, _⟩ => ⟨5, s.e0, s.e1, s.e2, s.e3, s.e4 - 1, s.e5⟩
+  | ⟨_, _⟩ => ⟨4, s.e0, s.e1, s.e2, s.e3, s.e4 + 1, s.e5⟩
 
 /-- Covariant 1-hop odd-bond involution pairing `(1 ↔ 2, E_1)`, `(3 ↔ 4, E_3)`, `(5 ↔ 0, E_5)`. -/
 def claTauOdd (s : ClaRingState) : ClaRingState :=
-  let (v, e0, e1, e2, e3, e4, e5) := s
-  match v.val with
-  | 0 => (5, e0, e1, e2, e3, e4, e5 + 1)
-  | 1 => (2, e0, e1 - 1, e2, e3, e4, e5)
-  | 2 => (1, e0, e1 + 1, e2, e3, e4, e5)
-  | 3 => (4, e0, e1, e2, e3 - 1, e4, e5)
-  | 4 => (3, e0, e1, e2, e3 + 1, e4, e5)
-  | _ => (0, e0, e1, e2, e3, e4, e5 - 1)
+  match s.v with
+  | ⟨0, _⟩ => ⟨5, s.e0, s.e1, s.e2, s.e3, s.e4, s.e5 + 1⟩
+  | ⟨1, _⟩ => ⟨2, s.e0, s.e1 - 1, s.e2, s.e3, s.e4, s.e5⟩
+  | ⟨2, _⟩ => ⟨1, s.e0, s.e1 + 1, s.e2, s.e3, s.e4, s.e5⟩
+  | ⟨3, _⟩ => ⟨4, s.e0, s.e1, s.e2, s.e3 - 1, s.e4, s.e5⟩
+  | ⟨4, _⟩ => ⟨3, s.e0, s.e1, s.e2, s.e3 + 1, s.e4, s.e5⟩
+  | ⟨_, _⟩ => ⟨0, s.e0, s.e1, s.e2, s.e3, s.e4, s.e5 - 1⟩
 
-/-- Closed-loop magnetic plaquette shift `P` adding `+1 (mod 3)` to every link around the 6-ring. -/
+/-- Global weight-6 closed-loop Wilson shift `P` adding `+1 (mod 3)` to every link around the
+    1D 6-ring (local weight-4 plaquettes require `D ≥ 2`, as in the `2 x 4` 3-plaquette strip). -/
 def claPlaqShift (s : ClaRingState) : ClaRingState :=
-  let (v, e0, e1, e2, e3, e4, e5) := s
-  (v, e0 + 1, e1 + 1, e2 + 1, e3 + 1, e4 + 1, e5 + 1)
+  ⟨s.v, s.e0 + 1, s.e1 + 1, s.e2 + 1, s.e3 + 1, s.e4 + 1, s.e5 + 1⟩
 
-/-- Inverse magnetic plaquette shift `Pᴴ = P^2` subtracting `1 (mod 3)` from every link. -/
+/-- Inverse closed-loop Wilson shift `Pᴴ = P^2` subtracting `1 (mod 3)` from every link. -/
 def claPlaqShiftInv (s : ClaRingState) : ClaRingState :=
-  let (v, e0, e1, e2, e3, e4, e5) := s
-  (v, e0 - 1, e1 - 1, e2 - 1, e3 - 1, e4 - 1, e5 - 1)
+  ⟨s.v, s.e0 - 1, s.e1 - 1, s.e2 - 1, s.e3 - 1, s.e4 - 1, s.e5 - 1⟩
 
 /-- Real `GF(3)` link electric-flux squared energy (`0 ↦ 0`, `±1 ↦ 1`). -/
 def claElecSqZ3R (e : ZMod 3) : ℝ :=
   if e = 0 then 0 else 1
 
-/-- Total electric-flux squared energy `∑_{e=0}^5 E_e^2` on `ClaLink6`. -/
-def claTotalElecSqR (E : ClaLink6) : ℝ :=
-  claElecSqZ3R E.1 + claElecSqZ3R E.2.1 + claElecSqZ3R E.2.2.1 +
-  claElecSqZ3R E.2.2.2.1 + claElecSqZ3R E.2.2.2.2.1 + claElecSqZ3R E.2.2.2.2.2
+/-- Total electric-flux squared energy `∑_{e=0}^5 E_e^2` on `ClaRingState`. -/
+def claTotalElecSqR (s : ClaRingState) : ℝ :=
+  claElecSqZ3R s.e0 + claElecSqZ3R s.e1 + claElecSqZ3R s.e2 +
+  claElecSqZ3R s.e3 + claElecSqZ3R s.e4 + claElecSqZ3R s.e5
 
 /-- Generic sparse permutation matrix `P_f` with `(P_f) i j = δ_{j, f i}` over `ℂ`. -/
 def claPermMat {α : Type*} [DecidableEq α] (f : α → α) : Matrix α α ℂ :=
@@ -198,14 +211,14 @@ def claPermMat {α : Type*} [DecidableEq α] (f : α → α) : Matrix α α ℂ 
 noncomputable def claRingGauss (v : Fin 6) : Matrix ClaRingState ClaRingState ℂ :=
   Matrix.diagonal fun s => ((claGaussZ3 v s).val : ℂ)
 
-/-- Complex diagonal local vertex projector `Π_v` selecting site `v : Fin 6`. -/
+/-- Complex diagonal local vertex projector `Π_v` selecting matter site `v : Fin 6`. -/
 noncomputable def claSiteProj (v : Fin 6) : Matrix ClaRingState ClaRingState ℂ :=
-  Matrix.diagonal fun s => if s.1 = v then (1 : ℂ) else 0
+  Matrix.diagonal fun s => if s.v = v then (1 : ℂ) else 0
 
 /-- Exact unitary electric-flux layer `U_elec(g^2) = diag(exp(-i (g^2 / 2) ∑ E_e^2))`. -/
 noncomputable def claUElec (g_sq : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
   Matrix.diagonal fun s =>
-    Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2)
+    Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s)
 
 /-- Exact unitary 1-hop even-bond covariant hopping layer `U_hop_even(θ)`. -/
 noncomputable def claUHopEven (θ : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
@@ -217,13 +230,13 @@ noncomputable def claUHopOdd (θ : ℝ) : Matrix ClaRingState ClaRingState ℂ :
   (Real.cos θ : ℂ) • (1 : Matrix ClaRingState ClaRingState ℂ) -
     (Complex.I * (Real.sin θ : ℂ)) • claPermMat claTauOdd
 
-/-- Symmetric closed-loop plaquette Fourier projector `Π_0 = (1/3)(I + P + Pᴴ)`. -/
+/-- Symmetric closed-loop Wilson Fourier projector `Π_0 = (1/3)(I + P + Pᴴ)`. -/
 noncomputable def claPlaqProj0 : Matrix ClaRingState ClaRingState ℂ :=
   ((1 / 3 : ℝ) : ℂ) •
     ((1 : Matrix ClaRingState ClaRingState ℂ) +
       claPermMat claPlaqShift + claPermMat claPlaqShiftInv)
 
-/-- Exact unitary closed-loop magnetic plaquette layer `U_plaq(β) = exp(-i β (P + Pᴴ))`. -/
+/-- Exact unitary weight-6 closed-loop Wilson layer `U_plaq(β) = exp(-i β (P + Pᴴ))`. -/
 noncomputable def claUPlaq (β : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
   Vibe.Base.RealAnalysis.phaseC (-2 * β) • claPlaqProj0 +
   Vibe.Base.RealAnalysis.phaseC β •
@@ -233,7 +246,7 @@ noncomputable def claUPlaq (β : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
 noncomputable def claUHalf (θ_even g_sq : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
   claUHopEven θ_even * claUElec g_sq
 
-/-- Canonical multi-site 1-hop link-bearing brickwork QCA beat
+/-- Canonical multi-site discrete single-particle link-bearing brickwork QCA beat
     `U_canon = U_plaq * U_hop_odd * U_hop_even * U_elec` on the 6-vertex closed ring. -/
 noncomputable def claUCanon (θ_even θ_odd g_sq β : ℝ) : Matrix ClaRingState ClaRingState ℂ :=
   claUPlaq β * claUHopOdd θ_odd * claUHopEven θ_even * claUElec g_sq
@@ -242,42 +255,77 @@ private theorem cla_ringState_ext {v₁ v₂ : Fin 6}
     {a0 a1 a2 a3 a4 a5 b0 b1 b2 b3 b4 b5 : ZMod 3}
     (hv : v₁ = v₂) (h0 : a0 = b0) (h1 : a1 = b1) (h2 : a2 = b2)
     (h3 : a3 = b3) (h4 : a4 = b4) (h5 : a5 = b5) :
-    ((v₁, a0, a1, a2, a3, a4, a5) : ClaRingState) = (v₂, b0, b1, b2, b3, b4, b5) := by
+    ClaRingState.mk v₁ a0 a1 a2 a3 a4 a5 = ClaRingState.mk v₂ b0 b1 b2 b3 b4 b5 := by
   subst hv h0 h1 h2 h3 h4 h5
   rfl
 
+private theorem cla_zmod3_sub1_add1 (x : ZMod 3) : x - 1 + 1 = x :=
+  sub_add_cancel x 1
+
+private theorem cla_zmod3_add1_sub1 (x : ZMod 3) : x + 1 - 1 = x :=
+  add_sub_cancel_right x 1
+
 private theorem cla_zmod3_add2_eq_sub1 (x : ZMod 3) : x + 1 + 1 = x - 1 := by
-  fin_cases x <;> decide
+  revert x; decide
 
 private theorem cla_zmod3_sub2_eq_add1 (x : ZMod 3) : x - 1 - 1 = x + 1 := by
-  fin_cases x <;> decide
+  revert x; decide
+
+private theorem cla_zmod3_shift_add (a b c : ZMod 3) : (a + 1) - (b + 1) - c = a - b - c := by
+  ring
+
+private theorem cla_zmod3_shift_sub (a b c : ZMod 3) : (a - 1) - (b - 1) - c = a - b - c := by
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> decide
+
+private theorem cla_zmod3_hop_sub_01 (a b : ZMod 3) : (a - 1) - b - 0 = a - b - 1 := by
+  fin_cases a <;> fin_cases b <;> decide
+
+private theorem cla_zmod3_hop_sub_10 (a b : ZMod 3) : a - (b - 1) - 1 = a - b - 0 := by
+  fin_cases a <;> fin_cases b <;> decide
+
+private theorem cla_zmod3_hop_add_10 (a b : ZMod 3) : (a + 1) - b - 1 = a - b - 0 := by
+  fin_cases a <;> fin_cases b <;> decide
+
+private theorem cla_zmod3_hop_add_01 (a b : ZMod 3) : a - (b + 1) - 0 = a - b - 1 := by
+  fin_cases a <;> fin_cases b <;> decide
 
 private theorem cla_tauEven_invol (s : ClaRingState) : claTauEven (claTauEven s) = s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;>
-    (dsimp [claTauEven]; apply cla_ringState_ext rfl <;> ring)
+  fin_cases v
+  · exact cla_ringState_ext rfl (cla_zmod3_sub1_add1 e0) rfl rfl rfl rfl rfl
+  · exact cla_ringState_ext rfl (cla_zmod3_add1_sub1 e0) rfl rfl rfl rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl (cla_zmod3_sub1_add1 e2) rfl rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl (cla_zmod3_add1_sub1 e2) rfl rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl rfl rfl (cla_zmod3_sub1_add1 e4) rfl
+  · exact cla_ringState_ext rfl rfl rfl rfl rfl (cla_zmod3_add1_sub1 e4) rfl
 
 private theorem cla_tauOdd_invol (s : ClaRingState) : claTauOdd (claTauOdd s) = s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;>
-    (dsimp [claTauOdd]; apply cla_ringState_ext rfl <;> ring)
+  fin_cases v
+  · exact cla_ringState_ext rfl rfl rfl rfl rfl rfl (cla_zmod3_add1_sub1 e5)
+  · exact cla_ringState_ext rfl rfl (cla_zmod3_sub1_add1 e1) rfl rfl rfl rfl
+  · exact cla_ringState_ext rfl rfl (cla_zmod3_add1_sub1 e1) rfl rfl rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl rfl (cla_zmod3_sub1_add1 e3) rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl rfl (cla_zmod3_add1_sub1 e3) rfl rfl
+  · exact cla_ringState_ext rfl rfl rfl rfl rfl rfl (cla_zmod3_sub1_add1 e5)
 
 private theorem cla_plaqShift_inv_left (s : ClaRingState) :
     claPlaqShiftInv (claPlaqShift s) = s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  dsimp [claPlaqShift, claPlaqShiftInv]
-  apply cla_ringState_ext rfl <;> ring
+  exact cla_ringState_ext rfl (cla_zmod3_add1_sub1 e0) (cla_zmod3_add1_sub1 e1)
+    (cla_zmod3_add1_sub1 e2) (cla_zmod3_add1_sub1 e3)
+    (cla_zmod3_add1_sub1 e4) (cla_zmod3_add1_sub1 e5)
 
 private theorem cla_plaqShift_inv_right (s : ClaRingState) :
     claPlaqShift (claPlaqShiftInv s) = s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  dsimp [claPlaqShift, claPlaqShiftInv]
-  apply cla_ringState_ext rfl <;> ring
+  exact cla_ringState_ext rfl (cla_zmod3_sub1_add1 e0) (cla_zmod3_sub1_add1 e1)
+    (cla_zmod3_sub1_add1 e2) (cla_zmod3_sub1_add1 e3)
+    (cla_zmod3_sub1_add1 e4) (cla_zmod3_sub1_add1 e5)
 
 private theorem cla_plaqShift_sq (s : ClaRingState) :
     claPlaqShift (claPlaqShift s) = claPlaqShiftInv s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  dsimp [claPlaqShift, claPlaqShiftInv]
   exact cla_ringState_ext rfl (cla_zmod3_add2_eq_sub1 e0) (cla_zmod3_add2_eq_sub1 e1)
     (cla_zmod3_add2_eq_sub1 e2) (cla_zmod3_add2_eq_sub1 e3)
     (cla_zmod3_add2_eq_sub1 e4) (cla_zmod3_add2_eq_sub1 e5)
@@ -285,7 +333,6 @@ private theorem cla_plaqShift_sq (s : ClaRingState) :
 private theorem cla_plaqShiftInv_sq (s : ClaRingState) :
     claPlaqShiftInv (claPlaqShiftInv s) = claPlaqShift s := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  dsimp [claPlaqShift, claPlaqShiftInv]
   exact cla_ringState_ext rfl (cla_zmod3_sub2_eq_add1 e0) (cla_zmod3_sub2_eq_add1 e1)
     (cla_zmod3_sub2_eq_add1 e2) (cla_zmod3_sub2_eq_add1 e3)
     (cla_zmod3_sub2_eq_add1 e4) (cla_zmod3_sub2_eq_add1 e5)
@@ -293,24 +340,118 @@ private theorem cla_plaqShiftInv_sq (s : ClaRingState) :
 private theorem cla_gauss_tauEven (v : Fin 6) (s : ClaRingState) :
     claGaussZ3 v (claTauEven s) = claGaussZ3 v s := by
   rcases s with ⟨m, e0, e1, e2, e3, e4, e5⟩
-  fin_cases m <;> fin_cases v <;>
-    (dsimp [claTauEven, claGaussZ3, claLinkGet]; simp only [↓reduceIte]; ring)
+  fin_cases m
+  · fin_cases v
+    · exact cla_zmod3_hop_sub_01 e0 e5
+    · exact cla_zmod3_hop_sub_10 e1 e0
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+  · fin_cases v
+    · exact cla_zmod3_hop_add_10 e0 e5
+    · exact cla_zmod3_hop_add_01 e1 e0
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+  · fin_cases v
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_sub_01 e2 e1
+    · exact cla_zmod3_hop_sub_10 e3 e2
+    · rfl
+    · rfl
+  · fin_cases v
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_add_10 e2 e1
+    · exact cla_zmod3_hop_add_01 e3 e2
+    · rfl
+    · rfl
+  · fin_cases v
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_sub_01 e4 e3
+    · exact cla_zmod3_hop_sub_10 e5 e4
+  · fin_cases v
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_add_10 e4 e3
+    · exact cla_zmod3_hop_add_01 e5 e4
 
 private theorem cla_gauss_tauOdd (v : Fin 6) (s : ClaRingState) :
     claGaussZ3 v (claTauOdd s) = claGaussZ3 v s := by
   rcases s with ⟨m, e0, e1, e2, e3, e4, e5⟩
-  fin_cases m <;> fin_cases v <;>
-    (dsimp [claTauOdd, claGaussZ3, claLinkGet]; simp only [↓reduceIte]; ring)
+  fin_cases m
+  · fin_cases v
+    · exact cla_zmod3_hop_add_01 e0 e5
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_add_10 e5 e4
+  · fin_cases v
+    · rfl
+    · exact cla_zmod3_hop_sub_01 e1 e0
+    · exact cla_zmod3_hop_sub_10 e2 e1
+    · rfl
+    · rfl
+    · rfl
+  · fin_cases v
+    · rfl
+    · exact cla_zmod3_hop_add_10 e1 e0
+    · exact cla_zmod3_hop_add_01 e2 e1
+    · rfl
+    · rfl
+    · rfl
+  · fin_cases v
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_sub_01 e3 e2
+    · exact cla_zmod3_hop_sub_10 e4 e3
+    · rfl
+  · fin_cases v
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_add_10 e3 e2
+    · exact cla_zmod3_hop_add_01 e4 e3
+    · rfl
+  · fin_cases v
+    · exact cla_zmod3_hop_sub_10 e0 e5
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    · exact cla_zmod3_hop_sub_01 e5 e4
 
 private theorem cla_gauss_plaqShift (v : Fin 6) (s : ClaRingState) :
     claGaussZ3 v (claPlaqShift s) = claGaussZ3 v s := by
   rcases s with ⟨m, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;> (dsimp [claPlaqShift, claGaussZ3, claLinkGet]; ring)
+  fin_cases v
+  · exact cla_zmod3_shift_add e0 e5 _
+  · exact cla_zmod3_shift_add e1 e0 _
+  · exact cla_zmod3_shift_add e2 e1 _
+  · exact cla_zmod3_shift_add e3 e2 _
+  · exact cla_zmod3_shift_add e4 e3 _
+  · exact cla_zmod3_shift_add e5 e4 _
 
 private theorem cla_gauss_plaqShiftInv (v : Fin 6) (s : ClaRingState) :
     claGaussZ3 v (claPlaqShiftInv s) = claGaussZ3 v s := by
   rcases s with ⟨m, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;> (dsimp [claPlaqShiftInv, claGaussZ3, claLinkGet]; ring)
+  fin_cases v
+  · exact cla_zmod3_shift_sub e0 e5 _
+  · exact cla_zmod3_shift_sub e1 e0 _
+  · exact cla_zmod3_shift_sub e2 e1 _
+  · exact cla_zmod3_shift_sub e3 e2 _
+  · exact cla_zmod3_shift_sub e4 e3 _
+  · exact cla_zmod3_shift_sub e5 e4 _
 
 private theorem cla_permMat_mul {α : Type*} [Fintype α] [DecidableEq α]
     (f : α → α) (A : Matrix α α ℂ) (i j : α) :
@@ -360,12 +501,20 @@ private theorem cla_permMat_conjTranspose {α : Type*} [DecidableEq α]
   simp only [Matrix.conjTranspose_apply, claPermMat, Matrix.of_apply]
   by_cases h : j = g i
   · have h' : i = f j := by rw [h, hR]
-    simp only [h, h', ↓reduceIte, star_one]
+    have hLhs : (if i = f j then (1 : ℂ) else 0) = 1 := by
+      rw [h']
+      simp only [↓reduceIte]
+    have hRhs : (if j = g i then (1 : ℂ) else 0) = 1 := by
+      rw [h]
+      simp only [↓reduceIte]
+    rw [hLhs, hRhs, star_one]
   · have h' : i ≠ f j := by
       intro heq
       apply h
       rw [heq, hL]
-    simp only [h, h', ↓reduceIte, star_zero]
+    have hLhs : (if i = f j then (1 : ℂ) else 0) = 0 := by simp only [h', ↓reduceIte]
+    have hRhs : (if j = g i then (1 : ℂ) else 0) = 0 := by simp only [h, ↓reduceIte]
+    rw [hLhs, hRhs, star_zero]
 
 private theorem cla_permMat_comm_diag {α : Type*} [Fintype α] [DecidableEq α]
     (f : α → α) (d : α → ℂ) (hInv : ∀ x, d (f x) = d x) :
@@ -384,7 +533,8 @@ private theorem cla_diag_conjTranspose {α : Type*} [DecidableEq α] (d : α →
   ext i j
   simp only [Matrix.conjTranspose_apply, Matrix.diagonal_apply]
   by_cases h : i = j
-  · simp only [h, ↓reduceIte]
+  · subst h
+    simp only [↓reduceIte]
   · have h' : j ≠ i := Ne.symm h
     simp only [h, h', ↓reduceIte, star_zero]
 
@@ -443,8 +593,8 @@ private theorem cla_uelec_unitary (g_sq : ℝ) :
     rw [cla_diag_conjTranspose, Matrix.diagonal_mul_diagonal]
     have h1 :
         (fun s : ClaRingState =>
-          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2)) *
-          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2)) =
+          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s)) *
+          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s)) =
         fun _ => (1 : ℂ) := by
       funext s
       rw [Complex.star_def, Vibe.Base.RealAnalysis.phaseC_conj_mul]
@@ -453,8 +603,8 @@ private theorem cla_uelec_unitary (g_sq : ℝ) :
     rw [cla_diag_conjTranspose, Matrix.diagonal_mul_diagonal]
     have h1 :
         (fun s : ClaRingState =>
-          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2) *
-          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2))) =
+          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s) *
+          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s))) =
         fun _ => (1 : ℂ) := by
       funext s
       rw [Complex.star_def, Vibe.Base.RealAnalysis.phaseC_mul_conj]
@@ -512,6 +662,7 @@ private theorem cla_plaqProj0_props :
       ring
     rw [hExp, smul_smul]
     congr 1
+    push_cast
     norm_num
 
 private theorem cla_uplaq_unitary (β : ℝ) :
@@ -549,13 +700,13 @@ private theorem cla_uplaq_unitary (β : ℝ) :
   · rw [hDag]
     unfold claUPlaq
     simp only [add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      hSq, hQ1, hQ2, hQ3, smul_zero, add_zero, zero_add, hPh0L, hPh1L, one_smul]
-    exact add_sub_cancel claPlaqProj0 1
+      hSq, hQ1, hQ2, hQ3, smul_zero, add_zero, zero_add, hPh0R, hPh1R, one_smul]
+    rw [add_comm, sub_add_cancel]
   · rw [hDag]
     unfold claUPlaq
     simp only [add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      hSq, hQ1, hQ2, hQ3, smul_zero, add_zero, zero_add, hPh0R, hPh1R, one_smul]
-    exact add_sub_cancel claPlaqProj0 1
+      hSq, hQ1, hQ2, hQ3, smul_zero, add_zero, zero_add, hPh0L, hPh1L, one_smul]
+    rw [add_comm, sub_add_cancel]
 
 private theorem cla_uplaq_comm_diag (β : ℝ) (d : ClaRingState → ℂ)
     (h1 : ∀ s, d (claPlaqShift s) = d s) (h2 : ∀ s, d (claPlaqShiftInv s) = d s) :
@@ -640,56 +791,101 @@ private theorem cla_conj_invol_entry (f : ClaRingState → ClaRingState)
     ((Real.cos θ : ℂ) * (Complex.I * (Real.sin θ : ℂ))) * M s (f t) +
     ((Complex.I * (Real.sin θ : ℂ)) * (Real.cos θ : ℂ)) * M (f s) t -
     ((Complex.I * (Real.sin θ : ℂ)) * (Complex.I * (Real.sin θ : ℂ))) * M (f s) (f t) := by
-  simp only [add_mul, sub_mul, mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+  simp only [add_mul, mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
     Matrix.mul_one, smul_smul, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
     cla_permMat_mul, cla_mul_permMat_invol f hInv]
   ring
 
+private theorem cla_siteProj0_eq_zero_left (a b : ClaRingState) (ha : a.v ≠ 0) :
+    claSiteProj 0 a b = 0 := by
+  unfold claSiteProj
+  rw [Matrix.diagonal_apply]
+  by_cases hab : a = b
+  · subst hab
+    simp only [ha, ↓reduceIte]
+  · simp only [hab, ↓reduceIte]
+
+private theorem cla_siteProj0_eq_zero_right (a b : ClaRingState) (hb : b.v ≠ 0) :
+    claSiteProj 0 a b = 0 := by
+  unfold claSiteProj
+  rw [Matrix.diagonal_apply]
+  by_cases hab : a = b
+  · subst hab
+    simp only [hb, ↓reduceIte]
+  · simp only [hab, ↓reduceIte]
+
 private theorem cla_siteProj_comm_of_vanish (M : Matrix ClaRingState ClaRingState ℂ) (w : Fin 6)
-    (hL : ∀ s t : ClaRingState, s.1 = w → M s t = 0)
-    (hR : ∀ s t : ClaRingState, t.1 = w → M s t = 0) :
+    (hL : ∀ s t : ClaRingState, s.v = w → M s t = 0)
+    (hR : ∀ s t : ClaRingState, t.v = w → M s t = 0) :
     M * claSiteProj w = claSiteProj w * M := by
   ext s t
   unfold claSiteProj
   rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
-  by_cases hs : s.1 = w
-  · by_cases ht : t.1 = w
+  by_cases hs : s.v = w
+  · by_cases ht : t.v = w
     · simp only [hs, ht, ↓reduceIte, mul_one, one_mul]
-    · simp only [hs, ht, ↓reduceIte, mul_zero, one_mul, hL s t hs]
-  · by_cases ht : t.1 = w
+    · simp only [hs, ht, ↓reduceIte, mul_zero, hL s t hs]
+  · by_cases ht : t.v = w
     · simp only [hs, ht, ↓reduceIte, mul_one, zero_mul, hR s t ht]
     · simp only [hs, ht, ↓reduceIte, mul_zero, zero_mul]
 
-private theorem cla_tauEven_vertex_ne0 (s : ClaRingState) (h : s.1 ≠ 0 ∧ s.1 ≠ 1) :
-    (claTauEven s).1 ≠ 0 := by
+private theorem cla_tauEven_vertex_ne0 (s : ClaRingState) (h : s.v ≠ 0 ∧ s.v ≠ 1) :
+    (claTauEven s).v ≠ 0 := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;> simp_all [claTauEven]
+  fin_cases v
+  · exact absurd rfl h.1
+  · exact absurd rfl h.2
+  · exact (by decide : (3 : Fin 6) ≠ 0)
+  · exact (by decide : (2 : Fin 6) ≠ 0)
+  · exact (by decide : (5 : Fin 6) ≠ 0)
+  · exact (by decide : (4 : Fin 6) ≠ 0)
 
-private theorem cla_tauOdd_vertex_ne0 (s : ClaRingState) (h : s.1 ≠ 0 ∧ s.1 ≠ 5) :
-    (claTauOdd s).1 ≠ 0 := by
+private theorem cla_tauOdd_vertex_ne0 (s : ClaRingState) (h : s.v ≠ 0 ∧ s.v ≠ 5) :
+    (claTauOdd s).v ≠ 0 := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  fin_cases v <;> simp_all [claTauOdd]
+  fin_cases v
+  · exact absurd rfl h.1
+  · exact (by decide : (2 : Fin 6) ≠ 0)
+  · exact (by decide : (1 : Fin 6) ≠ 0)
+  · exact (by decide : (4 : Fin 6) ≠ 0)
+  · exact (by decide : (3 : Fin 6) ≠ 0)
+  · exact absurd rfl h.2
 
-private theorem cla_tauEven_vertex_avoid05 (s : ClaRingState) (h : s.1 = 2 ∨ s.1 = 3) :
-    (s.1 ≠ 0 ∧ s.1 ≠ 5) ∧ ((claTauEven s).1 ≠ 0 ∧ (claTauEven s).1 ≠ 5) := by
+private theorem cla_tauEven_vertex_avoid05 (s : ClaRingState) (h : s.v = 2 ∨ s.v = 3) :
+    (s.v ≠ 0 ∧ s.v ≠ 5) ∧ ((claTauEven s).v ≠ 0 ∧ (claTauEven s).v ≠ 5) := by
   rcases s with ⟨v, e0, e1, e2, e3, e4, e5⟩
-  rcases h with rfl | rfl <;> simp [claTauEven]
+  rcases h with hv | hv
+  · change v = 2 at hv
+    subst hv
+    exact ⟨⟨(by decide : (2 : Fin 6) ≠ 0), (by decide : (2 : Fin 6) ≠ 5)⟩,
+      ⟨(by decide : (3 : Fin 6) ≠ 0), (by decide : (3 : Fin 6) ≠ 5)⟩⟩
+  · change v = 3 at hv
+    subst hv
+    exact ⟨⟨(by decide : (3 : Fin 6) ≠ 0), (by decide : (3 : Fin 6) ≠ 5)⟩,
+      ⟨(by decide : (2 : Fin 6) ≠ 0), (by decide : (2 : Fin 6) ≠ 5)⟩⟩
 
 /-- Headline Theorem 1 (Canonical Multi-Site 6-Vertex 1-Hop Link-Bearing Brickwork QCA: Exact
-    Unitarity, All-Vertex Local Gauss Commutation, Strict Causal Light Cone, and 0-Link Reduction):
+    Unitarity, All-Vertex Local Gauss Commutation, Strict Matter-Projector Light Cone, and
+    Vacuum-Link Static Identity Limit):
     1. Exact unitarity `(U_canon)ᴴ * U_canon = 1`, `U_canon * (U_canon)ᴴ = 1`, and Mathlib
-       `Matrix.unitaryGroup` membership for all `(θ_even, θ_odd, g_sq, β)`.
+       `Matrix.unitaryGroup` membership for all `(θ_even, θ_odd, g_sq, β)` on the single-particle
+       discrete brickwork QCA (`ClaRingState`, distinct from the continuous-time `exp(-i H t)`
+       two-body meson dynamics in the companion numerical engine).
     2. Exact all-6-vertex local Gauss commutation `[U_canon, G_v] = 0` for every vertex `v : Fin 6`,
        together with explicit colored non-singlet sector witnesses `G_0 = 1` and `G_0 = 2`.
-    3. Strict causal light-cone finite propagation speed:
+    3. Strict causal matter-projector light-cone commutation:
        - 1-hop half-beat `U_half = U_hop_even * U_elec`: `[(U_half)ᴴ * Π_0 * U_half, Π_w] = 0` for
          every `w ≠ 0, 1` (`dist(0, w) ≥ 2`).
        - Full brickwork beat `U_canon`: `[(U_canon)ᴴ * Π_0 * U_canon, Π_w] = 0` for every
-         `w ∈ {2, 3}` (outside the 2-substep light cone `{4, 5, 0, 1}`).
-    4. Exact 0-link reduction: when link hopping and plaquette flux decouple (`θ_even = θ_odd = β = 0`),
-       `U_canon` acts as the exact identity on every vacuum-link bare state `(v, 0)` and preserves
-       every site projector `Π_v`; turning on `sin θ_even ≠ 0` drives active link-coupled hopping
-       with exact probability `sin^2 θ_even > 0`. -/
+         `w ∈ {2, 3}` (outside the 2-substep matter light cone `{4, 5, 0, 1}`). On a 1D 6-ring the
+         single closed Wilson loop `U_plaq` is a global weight-6 link operator coupling antipodal
+         link observables `E_0` and `E_3` in one beat, whereas genuinely local weight-4 plaquettes
+         live in `D ≥ 2` (as in the `2 x 4` 3-plaquette strip).
+    4. Exact vacuum-link static identity limit: when link hopping and Wilson loop couplings vanish
+       (`θ_even = θ_odd = β = 0`), `U_canon` reduces to the exact identity `I` on every vacuum-link
+       state `(v, 0)` and preserves every site projector `Π_v` (it does not reduce to nontrivial
+       bare matter beat `U`), while `sin θ_even ≠ 0` activates covariant link-coupled hopping with
+       exact probability `sin^2 θ_even > 0`. -/
 theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
     (∀ θ_even θ_odd g_sq β : ℝ,
       (claUCanon θ_even θ_odd g_sq β)ᴴ * claUCanon θ_even θ_odd g_sq β = 1 ∧
@@ -698,8 +894,8 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
     ((∀ (θ_even θ_odd g_sq β : ℝ) (v : Fin 6),
         claUCanon θ_even θ_odd g_sq β * claRingGauss v =
           claRingGauss v * claUCanon θ_even θ_odd g_sq β) ∧
-      claRingGauss 0 ((0 : Fin 6), (2, 0, 0, 0, 0, 0)) ((0 : Fin 6), (2, 0, 0, 0, 0, 0)) = 1 ∧
-      claRingGauss 0 ((0 : Fin 6), (0, 0, 0, 0, 0, 0)) ((0 : Fin 6), (0, 0, 0, 0, 0, 0)) = 2) ∧
+      claRingGauss 0 ⟨0, 2, 0, 0, 0, 0, 0⟩ ⟨0, 2, 0, 0, 0, 0, 0⟩ = 1 ∧
+      claRingGauss 0 ⟨0, 0, 0, 0, 0, 0, 0⟩ ⟨0, 0, 0, 0, 0, 0, 0⟩ = 2) ∧
     ((∀ (θ_even g_sq : ℝ) (w : Fin 6), w ≠ 0 → w ≠ 1 →
         ((claUHalf θ_even g_sq)ᴴ * claSiteProj 0 * claUHalf θ_even g_sq) * claSiteProj w =
           claSiteProj w * ((claUHalf θ_even g_sq)ᴴ * claSiteProj 0 * claUHalf θ_even g_sq)) ∧
@@ -761,11 +957,11 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
       cla_diag_comm _ _
     unfold claUCanon
     exact cla_comm_mul _ _ _ (cla_comm_mul _ _ _ (cla_comm_mul _ _ _ hPlaqG hOddG) hEvenG) hElecG
-  · have hVal : (claGaussZ3 0 ((0 : Fin 6), (2, 0, 0, 0, 0, 0))).val = 1 := by decide
+  · have hVal : (claGaussZ3 0 ⟨0, 2, 0, 0, 0, 0, 0⟩).val = 1 := by decide
     unfold claRingGauss
     rw [Matrix.diagonal_apply]
     simp only [↓reduceIte, hVal, Nat.cast_one]
-  · have hVal : (claGaussZ3 0 ((0 : Fin 6), (0, 0, 0, 0, 0, 0))).val = 2 := by decide
+  · have hVal : (claGaussZ3 0 ⟨0, 0, 0, 0, 0, 0, 0⟩).val = 2 := by decide
     unfold claRingGauss
     rw [Matrix.diagonal_apply]
     simp only [↓reduceIte, hVal, Nat.cast_ofNat]
@@ -774,9 +970,9 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
       (claUHalf θ_even g_sq)ᴴ * claSiteProj 0 * claUHalf θ_even g_sq
     have hEntry : ∀ s t : ClaRingState,
         M s t =
-          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s.2)) *
+          star (Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR s)) *
           ((claUHopEven θ_even)ᴴ * claSiteProj 0 * claUHopEven θ_even) s t *
-          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR t.2) := by
+          Vibe.Base.RealAnalysis.phaseC (-(g_sq / 2) * claTotalElecSqR t) := by
       intro s t
       have hM : M = (claUElec g_sq)ᴴ * ((claUHopEven θ_even)ᴴ * claSiteProj 0 * claUHopEven θ_even) *
           claUElec g_sq := by
@@ -787,39 +983,25 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
       rw [hM]
       unfold claUElec
       rw [cla_diag_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    have hMidZeroL : ∀ s t : ClaRingState, s.1 = w →
+    have hMidZeroL : ∀ s t : ClaRingState, s.v = w →
         ((claUHopEven θ_even)ᴴ * claSiteProj 0 * claUHopEven θ_even) s t = 0 := by
       intro s t hs
       rw [cla_uhopEven_dag, claUHopEven, cla_conj_invol_entry claTauEven cla_tauEven_invol]
-      have hs0 : s.1 ≠ 0 := by rw [hs]; exact hw0
-      have hfs0 : (claTauEven s).1 ≠ 0 := cla_tauEven_vertex_ne0 s ⟨by rw [hs]; exact hw0, by rw [hs]; exact hw1⟩
-      have hP : ∀ a b : ClaRingState, a.1 ≠ 0 → claSiteProj 0 a b = 0 := by
-        intro a b ha
-        unfold claSiteProj
-        rw [Matrix.diagonal_apply]
-        by_cases hab : a = b
-        · simp only [hab, ↓reduceIte]
-          rw [hab] at ha
-          simp only [ha, ↓reduceIte]
-        · simp only [hab, ↓reduceIte]
-      rw [hP s t hs0, hP s (claTauEven t) hs0, hP (claTauEven s) t hfs0,
-        hP (claTauEven s) (claTauEven t) hfs0]
+      have hs0 : s.v ≠ 0 := by rw [hs]; exact hw0
+      have hfs0 : (claTauEven s).v ≠ 0 := cla_tauEven_vertex_ne0 s ⟨by rw [hs]; exact hw0, by rw [hs]; exact hw1⟩
+      rw [cla_siteProj0_eq_zero_left s t hs0, cla_siteProj0_eq_zero_left s (claTauEven t) hs0,
+        cla_siteProj0_eq_zero_left (claTauEven s) t hfs0,
+        cla_siteProj0_eq_zero_left (claTauEven s) (claTauEven t) hfs0]
       ring
-    have hMidZeroR : ∀ s t : ClaRingState, t.1 = w →
+    have hMidZeroR : ∀ s t : ClaRingState, t.v = w →
         ((claUHopEven θ_even)ᴴ * claSiteProj 0 * claUHopEven θ_even) s t = 0 := by
       intro s t ht
       rw [cla_uhopEven_dag, claUHopEven, cla_conj_invol_entry claTauEven cla_tauEven_invol]
-      have ht0 : t.1 ≠ 0 := by rw [ht]; exact hw0
-      have hft0 : (claTauEven t).1 ≠ 0 := cla_tauEven_vertex_ne0 t ⟨by rw [ht]; exact hw0, by rw [ht]; exact hw1⟩
-      have hP : ∀ a b : ClaRingState, b.1 ≠ 0 → claSiteProj 0 a b = 0 := by
-        intro a b hb
-        unfold claSiteProj
-        rw [Matrix.diagonal_apply]
-        by_cases hab : a = b
-        · simp only [hab, ↓reduceIte, hb]
-        · simp only [hab, ↓reduceIte]
-      rw [hP s t ht0, hP s (claTauEven t) hft0, hP (claTauEven s) t ht0,
-        hP (claTauEven s) (claTauEven t) hft0]
+      have ht0 : t.v ≠ 0 := by rw [ht]; exact hw0
+      have hft0 : (claTauEven t).v ≠ 0 := cla_tauEven_vertex_ne0 t ⟨by rw [ht]; exact hw0, by rw [ht]; exact hw1⟩
+      rw [cla_siteProj0_eq_zero_right s t ht0, cla_siteProj0_eq_zero_right s (claTauEven t) hft0,
+        cla_siteProj0_eq_zero_right (claTauEven s) t ht0,
+        cla_siteProj0_eq_zero_right (claTauEven s) (claTauEven t) hft0]
       ring
     apply cla_siteProj_comm_of_vanish M w
     · intro s t hs; rw [hEntry s t, hMidZeroL s t hs]; ring
@@ -840,48 +1022,36 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
       (claUHopEven θ_even)ᴴ * M1 * claUHopEven θ_even
     let M : Matrix ClaRingState ClaRingState ℂ :=
       (claUCanon θ_even θ_odd g_sq β)ᴴ * claSiteProj 0 * claUCanon θ_even θ_odd g_sq β
-    have hM1ZeroL : ∀ a b : ClaRingState, a.1 ≠ 0 ∧ a.1 ≠ 5 → M1 a b = 0 := by
+    have hM1ZeroL : ∀ a b : ClaRingState, a.v ≠ 0 ∧ a.v ≠ 5 → M1 a b = 0 := by
       intro a b ha
       dsimp only [M1]
       rw [cla_uhopOdd_dag, claUHopOdd, cla_conj_invol_entry claTauOdd cla_tauOdd_invol]
-      have hfa : (claTauOdd a).1 ≠ 0 := cla_tauOdd_vertex_ne0 a ha
-      have hP : ∀ x y : ClaRingState, x.1 ≠ 0 → claSiteProj 0 x y = 0 := by
-        intro x y hx
-        unfold claSiteProj
-        rw [Matrix.diagonal_apply]
-        by_cases hxy : x = y
-        · simp only [hxy, ↓reduceIte]; rw [hxy] at hx; simp only [hx, ↓reduceIte]
-        · simp only [hxy, ↓reduceIte]
-      rw [hP a b ha.1, hP a (claTauOdd b) ha.1, hP (claTauOdd a) b hfa,
-        hP (claTauOdd a) (claTauOdd b) hfa]
+      have hfa : (claTauOdd a).v ≠ 0 := cla_tauOdd_vertex_ne0 a ha
+      rw [cla_siteProj0_eq_zero_left a b ha.1, cla_siteProj0_eq_zero_left a (claTauOdd b) ha.1,
+        cla_siteProj0_eq_zero_left (claTauOdd a) b hfa,
+        cla_siteProj0_eq_zero_left (claTauOdd a) (claTauOdd b) hfa]
       ring
-    have hM1ZeroR : ∀ a b : ClaRingState, b.1 ≠ 0 ∧ b.1 ≠ 5 → M1 a b = 0 := by
+    have hM1ZeroR : ∀ a b : ClaRingState, b.v ≠ 0 ∧ b.v ≠ 5 → M1 a b = 0 := by
       intro a b hb
       dsimp only [M1]
       rw [cla_uhopOdd_dag, claUHopOdd, cla_conj_invol_entry claTauOdd cla_tauOdd_invol]
-      have hfb : (claTauOdd b).1 ≠ 0 := cla_tauOdd_vertex_ne0 b hb
-      have hP : ∀ x y : ClaRingState, y.1 ≠ 0 → claSiteProj 0 x y = 0 := by
-        intro x y hy
-        unfold claSiteProj
-        rw [Matrix.diagonal_apply]
-        by_cases hxy : x = y
-        · simp only [hxy, ↓reduceIte, hy]
-        · simp only [hxy, ↓reduceIte]
-      rw [hP a b hb.1, hP a (claTauOdd b) hfb, hP (claTauOdd a) b hb.1,
-        hP (claTauOdd a) (claTauOdd b) hfb]
+      have hfb : (claTauOdd b).v ≠ 0 := cla_tauOdd_vertex_ne0 b hb
+      rw [cla_siteProj0_eq_zero_right a b hb.1, cla_siteProj0_eq_zero_right a (claTauOdd b) hfb,
+        cla_siteProj0_eq_zero_right (claTauOdd a) b hb.1,
+        cla_siteProj0_eq_zero_right (claTauOdd a) (claTauOdd b) hfb]
       ring
-    have hM2ZeroL : ∀ s t : ClaRingState, s.1 = w → M2 s t = 0 := by
+    have hM2ZeroL : ∀ s t : ClaRingState, s.v = w → M2 s t = 0 := by
       intro s t hs
-      have hs23 : s.1 = 2 ∨ s.1 = 3 := by rw [hs]; exact hw
+      have hs23 : s.v = 2 ∨ s.v = 3 := by rw [hs]; exact hw
       have hAv := cla_tauEven_vertex_avoid05 s hs23
       dsimp only [M2]
       rw [cla_uhopEven_dag, claUHopEven, cla_conj_invol_entry claTauEven cla_tauEven_invol]
       rw [hM1ZeroL s t hAv.1, hM1ZeroL s (claTauEven t) hAv.1,
         hM1ZeroL (claTauEven s) t hAv.2, hM1ZeroL (claTauEven s) (claTauEven t) hAv.2]
       ring
-    have hM2ZeroR : ∀ s t : ClaRingState, t.1 = w → M2 s t = 0 := by
+    have hM2ZeroR : ∀ s t : ClaRingState, t.v = w → M2 s t = 0 := by
       intro s t ht
-      have ht23 : t.1 = 2 ∨ t.1 = 3 := by rw [ht]; exact hw
+      have ht23 : t.v = 2 ∨ t.v = 3 := by rw [ht]; exact hw
       have hAv := cla_tauEven_vertex_avoid05 t ht23
       dsimp only [M2]
       rw [cla_uhopEven_dag, claUHopEven, cla_conj_invol_entry claTauEven cla_tauEven_invol]
@@ -901,7 +1071,7 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
         _ = (claUElec g_sq)ᴴ * ((claUHopEven θ_even)ᴴ * ((claUHopOdd θ_odd)ᴴ *
             (claSiteProj 0 * (claUHopOdd θ_odd *
               (claUHopEven θ_even * claUElec g_sq))))) := by rw [hPlaqP0]
-        _ = _ := by simp only [Matrix.mul_assoc]
+        _ = _ := rfl
     apply cla_siteProj_comm_of_vanish M w
     · intro s t hs
       rw [hMeq]; unfold claUElec
@@ -912,13 +1082,18 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
       rw [cla_diag_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul, hM2ZeroR s t ht]
       ring
   · intro g_sq ψ v
-    have hE0 : claUHopEven 0 = 1 := by unfold claUHopEven; simp
-    have hO0 : claUHopOdd 0 = 1 := by unfold claUHopOdd; simp
+    have hE0 : claUHopEven 0 = 1 := by
+      unfold claUHopEven
+      simp only [Real.cos_zero, Real.sin_zero, Complex.ofReal_one, Complex.ofReal_zero,
+        one_smul, mul_zero, zero_smul, sub_zero]
+    have hO0 : claUHopOdd 0 = 1 := by
+      unfold claUHopOdd
+      simp only [Real.cos_zero, Real.sin_zero, Complex.ofReal_one, Complex.ofReal_zero,
+        one_smul, mul_zero, zero_smul, sub_zero]
     have hP0 : claUPlaq 0 = 1 := by
       unfold claUPlaq
       have hz : (-2 * (0 : ℝ)) = 0 := by ring
-      rw [hz, Vibe.Base.RealAnalysis.phaseC_zero, one_smul, one_smul]
-      exact add_sub_cancel claPlaqProj0 1
+      rw [hz, Vibe.Base.RealAnalysis.phaseC_zero, one_smul, one_smul, add_comm, sub_add_cancel]
     have hCanon0 : claUCanon 0 0 g_sq 0 = claUElec g_sq := by
       unfold claUCanon
       rw [hE0, hO0, hP0, Matrix.one_mul, Matrix.one_mul, Matrix.one_mul]
@@ -926,22 +1101,19 @@ theorem thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone :
     constructor
     · unfold claUElec
       rw [Matrix.mulVec_diagonal]
-      have hZero : claTotalElecSqR (claVacState v).2 = 0 := by
-        simp [claVacState, claVacLink6, claTotalElecSqR, claElecSqZ3R]
+      have hZero : claTotalElecSqR (claVacState v) = 0 := by
+        simp only [claVacState, claTotalElecSqR, claElecSqZ3R, ↓reduceIte, add_zero]
       rw [hZero, mul_zero, Vibe.Base.RealAnalysis.phaseC_zero, one_mul]
     · exact cla_diag_comm _ _
   · intro θ_even g_sq hSin
-    have hNe : claTauEven (claVacState 0) ≠ claVacState 0 := by
-      intro hEq
-      have hv := congrArg Prod.fst hEq
-      simp [claTauEven, claVacState] at hv
+    have hNe : claTauEven (claVacState 0) ≠ claVacState 0 := by decide
     have hEntry :
         claUHalf θ_even g_sq (claTauEven (claVacState 0)) (claVacState 0) =
           -(Complex.I * (Real.sin θ_even : ℂ)) := by
       unfold claUHalf claUElec
       rw [Matrix.mul_diagonal]
-      have hZero : claTotalElecSqR (claVacState 0).2 = 0 := by
-        simp [claVacState, claVacLink6, claTotalElecSqR, claElecSqZ3R]
+      have hZero : claTotalElecSqR (claVacState 0) = 0 := by
+        simp only [claVacState, claTotalElecSqR, claElecSqZ3R, ↓reduceIte, add_zero]
       rw [hZero, mul_zero, Vibe.Base.RealAnalysis.phaseC_zero, mul_one]
       unfold claUHopEven
       simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, claPermMat,
@@ -1016,7 +1188,7 @@ theorem thm_cla_color_neutral_meson_zero_string_energy :
       have hLt : e < r := Finset.mem_range.mp he
       have hCond : (0 : ℤ) ≤ (e : ℤ) ∧ (e : ℤ) < (r : ℤ) := ⟨Int.natCast_nonneg e, by exact_mod_cast hLt⟩
       unfold claSingleFlux
-      simp only [hCond, and_self, ↓reduceIte, Int.cast_neg, Int.cast_one]
+      simp only [hCond, and_self, ↓reduceIte]
       norm_num
     rw [hSum, Vibe.Base.RealAnalysis.sum_range_const, mul_one]
   have hMesonE : ∀ (g_sq : ℝ) (X : ℤ) (d : ℕ),
@@ -1037,23 +1209,27 @@ theorem thm_cla_color_neutral_meson_zero_string_energy :
     unfold claSingleFlux
     by_cases h1 : (0 : ℤ) ≤ x ∧ x < (r : ℤ)
     · by_cases h2 : (0 : ℤ) ≤ x - 1 ∧ x - 1 < (r : ℤ)
-      · have hneR : x ≠ (r : ℤ) := by omega
+      · simp only [h1, h2, and_self, ↓reduceIte]
+        have hneR : x ≠ (r : ℤ) := by omega
         have hne0 : x ≠ 0 := by omega
-        simp only [h1, h2, ↓reduceIte, hneR, hne0, sub_self]
-      · have hneR : x ≠ (r : ℤ) := by omega
+        simp only [hneR, hne0, ↓reduceIte, sub_self]
+      · simp only [h1, h2, and_self, ↓reduceIte]
         have heq0 : x = 0 := by omega
-        simp only [h1, h2, ↓reduceIte, hneR, heq0]
+        have hneR : (0 : ℤ) ≠ (r : ℤ) := by omega
+        simp only [heq0, hneR, ↓reduceIte]
         ring
     · by_cases h2 : (0 : ℤ) ≤ x - 1 ∧ x - 1 < (r : ℤ)
-      · have heqR : x = (r : ℤ) := by omega
-        have hne0 : x ≠ 0 := by omega
-        simp only [h1, h2, ↓reduceIte, heqR, hne0]
+      · simp only [h1, h2, and_self, ↓reduceIte]
+        have heqR : x = (r : ℤ) := by omega
+        have hne0 : (r : ℤ) ≠ 0 := by omega
+        simp only [heqR, hne0, ↓reduceIte]
         ring
-      · by_cases hx0 : x = 0
-        · have hxR : x = (r : ℤ) := by omega
-          simp only [h1, h2, hx0, hxR, ↓reduceIte, sub_self]
+      · simp only [h1, h2, ↓reduceIte]
+        by_cases hx0 : x = 0
+        · have hr0 : (r : ℤ) = 0 := by omega
+          simp only [hx0, hr0, ↓reduceIte, sub_self]
         · have hneR : x ≠ (r : ℤ) := by omega
-          simp only [h1, h2, hx0, hneR, ↓reduceIte, sub_self]
+          simp only [hx0, hneR, ↓reduceIte, sub_self]
   · intro g_sq M hg
     obtain ⟨r, hr⟩ := exists_nat_gt (2 * M / g_sq)
     refine ⟨r, ?_⟩
@@ -1075,23 +1251,25 @@ theorem thm_cla_color_neutral_meson_zero_string_energy :
     unfold claMesonFlux
     by_cases h1 : X ≤ x ∧ x < X + (d : ℤ)
     · by_cases h2 : X ≤ x - 1 ∧ x - 1 < X + (d : ℤ)
-      · have hneX : x ≠ X := by omega
+      · simp only [h1, h2, and_self, ↓reduceIte]
+        have hneX : x ≠ X := by omega
         have hneD : x ≠ X + (d : ℤ) := by omega
-        simp only [h1, h2, ↓reduceIte, hneX, hneD, sub_self]
-      · have heqX : x = X := by omega
-        have hneD : x ≠ X + (d : ℤ) := by omega
-        simp only [h1, h2, ↓reduceIte, heqX, hneD]
-        ring
+        simp only [hneX, hneD, ↓reduceIte, sub_self]
+      · simp only [h1, h2, and_self, ↓reduceIte]
+        have heqX : x = X := by omega
+        have hneD : X ≠ X + (d : ℤ) := by omega
+        simp only [heqX, hneD, ↓reduceIte]
     · by_cases h2 : X ≤ x - 1 ∧ x - 1 < X + (d : ℤ)
-      · have hneX : x ≠ X := by omega
+      · simp only [h1, h2, and_self, ↓reduceIte]
         have heqD : x = X + (d : ℤ) := by omega
-        simp only [h1, h2, ↓reduceIte, hneX, heqD]
-        ring
-      · by_cases hxX : x = X
-        · have hxD : x = X + (d : ℤ) := by omega
-          simp only [h1, h2, hxX, hxD, ↓reduceIte, sub_self]
+        have hneX : X + (d : ℤ) ≠ X := by omega
+        simp only [heqD, hneX, ↓reduceIte]
+      · simp only [h1, h2, ↓reduceIte]
+        by_cases hxX : x = X
+        · have hd0 : X + (d : ℤ) = X := by omega
+          simp only [hxX, hd0, ↓reduceIte, sub_self]
         · have hneD : x ≠ X + (d : ℤ) := by omega
-          simp only [h1, h2, hxX, hneD, ↓reduceIte, sub_self]
+          simp only [hxX, hneD, ↓reduceIte, sub_self]
   · intro X d e hOut
     unfold claMesonFlux
     have hNot : ¬ (X ≤ e ∧ e < X + (d : ℤ)) := by omega
@@ -1202,6 +1380,11 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
       (Real.sqrt ((g_sq / 2) ^ 2 + 8 * (claMesonCoupling K J) ^ 2)) ^ 2 =
         (g_sq / 2) ^ 2 + 8 * (claMesonCoupling K J) ^ 2 :=
     fun K J g_sq => Real.sq_sqrt (by positivity)
+  have hRLam : ∀ K J g_sq : ℝ,
+      claMesonGroundE K J g_sq * claMesonR K J g_sq = -(2 * (claMesonCoupling K J) ^ 2) := by
+    intro K J g_sq
+    unfold claMesonGroundE claMesonR
+    linear_combination -(1 / 4 : ℝ) * hDiscSq K J g_sq
   have hBoundLo : ∀ J g_sq : ℝ, 0 < J → 0 < g_sq →
       1 - 16 * J ^ 2 / g_sq ^ 2 < claMesonBoundProb (Real.pi / 2) J g_sq ∧
       claMesonBoundProb (Real.pi / 2) J g_sq < 1 := by
@@ -1218,22 +1401,25 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
       have hHalfPos : 0 < g_sq / 2 := by linarith
       nlinarith
     have hDenPos : 0 < claMesonR (Real.pi / 2) J g_sq ^ 2 + 2 * (claMesonCoupling (Real.pi / 2) J) ^ 2 := by
-      positivity
+      nlinarith [sq_pos_of_pos hg, sq_nonneg (claMesonCoupling (Real.pi / 2) J)]
     have hG2Pos : 0 < g_sq ^ 2 := sq_pos_of_pos hg
     have hC2Pos : 0 < 2 * (claMesonCoupling (Real.pi / 2) J) ^ 2 := by
       rw [hcSq]; positivity
     constructor
     · unfold claMesonBoundProb
-      rw [sub_lt_iff_lt_add, lt_div_iff₀ hDenPos]
+      rw [lt_div_iff₀ hDenPos]
       have h1 :
-          16 * J ^ 2 / g_sq ^ 2 *
-            (claMesonR (Real.pi / 2) J g_sq ^ 2 + 2 * (claMesonCoupling (Real.pi / 2) J) ^ 2) >
-          4 * J ^ 2 := by
-        rw [div_mul_eq_mul_div, gt_iff_lt, lt_div_iff₀ hG2Pos]
-        rw [hcSq]
+          4 * J ^ 2 <
+            (16 * J ^ 2 / g_sq ^ 2) *
+              (claMesonR (Real.pi / 2) J g_sq ^ 2 + 2 * (claMesonCoupling (Real.pi / 2) J) ^ 2) := by
+        rw [div_mul_eq_mul_div, lt_div_iff₀ hG2Pos, hcSq]
+        have hMul :
+            16 * J ^ 2 * (g_sq ^ 2 / 4) < 16 * J ^ 2 * claMesonR (Real.pi / 2) J g_sq ^ 2 :=
+          mul_lt_mul_of_pos_left hR2Gt (by positivity)
         nlinarith [sq_pos_of_pos hJ]
       rw [hcSq] at h1 ⊢
-      nlinarith
+      rw [sub_mul, one_mul]
+      linarith
     · unfold claMesonBoundProb
       rw [div_lt_one hDenPos]
       linarith
@@ -1242,10 +1428,8 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
     set c : ℝ := claMesonCoupling K J
     set Δ : ℝ := g_sq / 2
     have hΔPos : 0 < Δ := by dsimp only [Δ]; linarith
-    have hΔNe : Δ ≠ 0 := ne_of_gt hΔPos
     have hGNe : g_sq ≠ 0 := ne_of_gt hg
     have hc2Pos : 0 < c ^ 2 := sq_pos_of_ne_zero hcNe
-    have hDSq : Real.sqrt (Δ ^ 2 + 8 * c ^ 2) ^ 2 = Δ ^ 2 + 8 * c ^ 2 := hDiscSq K J g_sq
     have hEig :
         claMesonRelH K J g_sq *ᵥ claMesonGroundVec K J g_sq =
           claMesonGroundE K J g_sq • claMesonGroundVec K J g_sq := by
@@ -1253,12 +1437,7 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
       fin_cases i
       · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, claMesonRelH, claMesonGroundVec,
           Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two]
-        change 0 * claMesonR K J g_sq + -c * c + -c * c =
-          claMesonGroundE K J g_sq * claMesonR K J g_sq
-        unfold claMesonGroundE claMesonR
-        change 0 * _ + -c * c + -c * c =
-          ((Δ - Real.sqrt (Δ ^ 2 + 8 * c ^ 2)) / 2) * ((Δ + Real.sqrt (Δ ^ 2 + 8 * c ^ 2)) / 2)
-        linear_combination (1 / 4 : ℝ) * hDSq
+        linear_combination -(hRLam K J g_sq)
       · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, claMesonRelH, claMesonGroundVec,
           Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Fin.val_zero, Fin.val_one, Fin.val_two]
         unfold claMesonR claMesonGroundE
@@ -1283,17 +1462,16 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
       simp only [M, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, claMesonRelH, Matrix.of_apply,
         Matrix.one_apply]
       norm_num
-      change (2 * c ^ 2 / Δ) * (Δ + 2 * c ^ 2 / Δ) - (-c) * (-c) = _
-      field_simp [hΔNe]
+      dsimp only [c, Δ]
+      field_simp [hGNe]
       ring
     have hMDet : M.det = (Δ + 2 * c ^ 2 / Δ) * (4 * c ^ 4 / Δ ^ 2) := by
       rw [Matrix.det_fin_three]
       simp only [M, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, claMesonRelH, Matrix.of_apply,
         Matrix.one_apply]
       norm_num
-      change (2 * c ^ 2 / Δ) * (Δ + 2 * c ^ 2 / Δ) * (Δ + 2 * c ^ 2 / Δ) -
-          (-c) * (-c) * (Δ + 2 * c ^ 2 / Δ) - (-c) * (-c) * (Δ + 2 * c ^ 2 / Δ) = _
-      field_simp [hΔNe]
+      dsimp only [c, Δ]
+      field_simp [hGNe]
       ring
     have hMPosDef : M.PosDef := by
       apply Vibe.Base.MathlibBridges.posDef_fin3_sylvester M
@@ -1343,7 +1521,10 @@ theorem thm_cla_meson_effective_dispersion_and_binding :
     refine ⟨G, hGPos, ?_⟩
     intro g_sq hgGt
     have hgPos : 0 < g_sq := lt_trans hGPos hgGt
-    have hgGt1 : 1 < g_sq := by dsimp only [G] at hgGt; have : 0 < 16 * J ^ 2 / ε := by positivity; linarith
+    have hgGt1 : 1 < g_sq := by
+      dsimp only [G] at hgGt
+      have hqPos : 0 < 16 * J ^ 2 / ε := by positivity
+      linarith
     have hgGtQ : 16 * J ^ 2 / ε < g_sq := by dsimp only [G] at hgGt; linarith
     have hG2Gt : 16 * J ^ 2 / ε < g_sq ^ 2 := by nlinarith
     have hFracLt : 16 * J ^ 2 / g_sq ^ 2 < ε := by
@@ -1394,7 +1575,9 @@ noncomputable def claMesonEberhardJ (η_cm P_bound r : ℝ) : ℝ :=
     Bell Transition from Dynamical Gauge Binding):
     1. Exact `9 x 9` density-matrix unit trace, symmetry, no-signaling marginals, exact CHSH
        formula `2 √2 V (η_cm P_bound)^2 + 2 (1 - η_cm P_bound)^2`, and exact `9 x 9` Eberhard
-       trace (`P(√r, √r) = 0`).
+       trace (`P(√r, √r) = 0`) for an analytic `V = 1` spin-factorized bipartite channel fed by
+       the spinless one-arm meson arrival efficiency `η_m = η_cm * P_bound` (dynamical
+       spin-entanglement decoherence coupling remains explicitly scoped in Tier C).
     2. **Unconfined Dissociation Obstruction:** whenever `P_bound ≤ 1/2` (including the exact
        unconfined `g_sq = 0` dimer fraction `1/2`), `η_m = η_cm * P_bound ≤ 1/2 < 2/3` forces
        BOTH `claMesonChsh η_cm P_bound 1 < 2` AND `claMesonEberhardJ η_cm P_bound r < 0` for
@@ -1523,14 +1706,14 @@ theorem thm_cla_receiver_free_entangled_meson_bell_violation :
 
 /-! ## Section 5: Exact `ℤ[ζ_9][1/6]` Multi-Site Canonical QCA Reversibility, Norm & All-Vertex Gauss -/
 
-/-- Total electric-flux squared `∑_{e=0}^5 E_e^2` in `ZMod 3` on `ClaLink6`. -/
-def claTotalElecSqZ3 (E : ClaLink6) : ZMod 3 :=
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.1 +
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.2.1 +
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.2.2.1 +
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.2.2.2.1 +
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.2.2.2.2.1 +
-  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 E.2.2.2.2.2
+/-- Total electric-flux squared `∑_{e=0}^5 E_e^2` in `ZMod 3` on `ClaRingState`. -/
+def claTotalElecSqZ3 (s : ClaRingState) : ZMod 3 :=
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e0 +
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e1 +
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e2 +
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e3 +
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e4 +
+  UnifiedLinkBeatAndBellTransport.ulbElecSqZ3 s.e5
 
 /-- Exact `NinthLoc6` magnetic plaquette diagonal coefficient `(2 + ω) / 3`. -/
 def claPlaqACyc : NinthLoc6 :=
@@ -1542,11 +1725,11 @@ def claPlaqBCyc : NinthLoc6 :=
 
 /-- Exact `NinthLoc6` electric phase layer `U_elec_cyc(p)`. -/
 def claCycUElec (p : ZMod 3) (ψ : ClaRingState → NinthLoc6) : ClaRingState → NinthLoc6 :=
-  fun s => UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s.2) * ψ s
+  fun s => UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s) * ψ s
 
 /-- Exact `NinthLoc6` inverse electric phase layer `U_elec_cyc(-p)`. -/
 def claCycUElecInv (p : ZMod 3) (ψ : ClaRingState → NinthLoc6) : ClaRingState → NinthLoc6 :=
-  fun s => UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc ((-p) * claTotalElecSqZ3 s.2) * ψ s
+  fun s => UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc ((-p) * claTotalElecSqZ3 s) * ψ s
 
 /-- Exact `NinthLoc6` 1-hop even-bond covariant hopping layer `U_hop_even_cyc`. -/
 def claCycUHopEven (ψ : ClaRingState → NinthLoc6) : ClaRingState → NinthLoc6 :=
@@ -1785,9 +1968,9 @@ theorem thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal :
     (∀ (p : ZMod 3) (v : Fin 6) (g : ZMod 3) (ψ : ClaRingState → NinthLoc6),
       (∀ s : ClaRingState, claGaussZ3 v s ≠ g → ψ s = 0) →
       ∀ s : ClaRingState, claGaussZ3 v s ≠ g → claCycUCanon p ψ s = 0) ∧
-    (claGaussZ3 1 ((0 : Fin 6), (1, 0, 0, 0, 0, 0)) = 2 ∧
-      claCycUHopEven (claCycBasis ((0 : Fin 6), (1, 0, 0, 0, 0, 0)))
-        (claTauEven ((0 : Fin 6), (1, 0, 0, 0, 0, 0))) ≠ 0) := by
+    (claGaussZ3 1 ⟨0, 1, 0, 0, 0, 0, 0⟩ = 2 ∧
+      claCycUHopEven (claCycBasis ⟨0, 1, 0, 0, 0, 0, 0⟩)
+        (claTauEven ⟨0, 1, 0, 0, 0, 0, 0⟩) ≠ 0) := by
   have hU1 : star NinthLoc6.coinDiag * NinthLoc6.coinDiag +
       star NinthLoc6.coinOff * NinthLoc6.coinOff = 1 :=
     thm_fock_ring_and_gate_identities.2.2.2.2.2.2.2.2.1
@@ -1798,11 +1981,13 @@ theorem thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal :
   have hP2 := cla_plaqCyc_unit.2
   have hElecL : ∀ p ψ, claCycUElecInv p (claCycUElec p ψ) = ψ := by
     intro p ψ; funext s; unfold claCycUElecInv claCycUElec
-    have hNeg : (-p) * claTotalElecSqZ3 s.2 = -(p * claTotalElecSqZ3 s.2) := by ring
+    have hNeg : (-p) * claTotalElecSqZ3 s = -(p * claTotalElecSqZ3 s) :=
+      neg_mul p (claTotalElecSqZ3 s)
     rw [hNeg, ← mul_assoc, (cla_linkPhaseCyc_unit _).2.1, one_mul]
   have hElecR : ∀ p ψ, claCycUElec p (claCycUElecInv p ψ) = ψ := by
     intro p ψ; funext s; unfold claCycUElec claCycUElecInv
-    have hNeg : (-p) * claTotalElecSqZ3 s.2 = -(p * claTotalElecSqZ3 s.2) := by ring
+    have hNeg : (-p) * claTotalElecSqZ3 s = -(p * claTotalElecSqZ3 s) :=
+      neg_mul p (claTotalElecSqZ3 s)
     rw [hNeg, ← mul_assoc, (cla_linkPhaseCyc_unit _).2.2, one_mul]
   have hEvenL : ∀ ψ, claCycUHopEvenInv (claCycUHopEven ψ) = ψ := by
     intro ψ; funext s; unfold claCycUHopEvenInv claCycUHopEven
@@ -1871,15 +2056,20 @@ theorem thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal :
       rw [hElecR, hEvenR, hOddR, hPlaqR]
   · intro p ψ
     unfold claCycUCanon
-    rw [cla_cyc_plaq_norm, cla_cyc_invol_norm claTauOddEquiv cla_tauOdd_invol,
-      cla_cyc_invol_norm claTauEvenEquiv cla_tauEven_invol]
+    have hOddN : claCycNormSq (claCycUHopOdd (claCycUHopEven (claCycUElec p ψ))) =
+        claCycNormSq (claCycUHopEven (claCycUElec p ψ)) :=
+      cla_cyc_invol_norm claTauOddEquiv cla_tauOdd_invol (claCycUHopEven (claCycUElec p ψ))
+    have hEvenN : claCycNormSq (claCycUHopEven (claCycUElec p ψ)) =
+        claCycNormSq (claCycUElec p ψ) :=
+      cla_cyc_invol_norm claTauEvenEquiv cla_tauEven_invol (claCycUElec p ψ)
+    rw [cla_cyc_plaq_norm, hOddN, hEvenN]
     unfold claCycNormSq claCycUElec
     refine Finset.sum_congr rfl fun s _ => ?_
     rw [star_mul]
-    calc star (ψ s) * star (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s.2)) *
-          (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s.2) * ψ s)
-        = (star (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s.2)) *
-            UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s.2)) *
+    calc star (ψ s) * star (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s)) *
+          (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s) * ψ s)
+        = (star (UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s)) *
+            UnifiedLinkBeatAndBellTransport.ulbLinkPhaseCyc (p * claTotalElecSqZ3 s)) *
           (star (ψ s) * ψ s) := by ring
       _ = 1 * (star (ψ s) * ψ s) := by rw [(cla_linkPhaseCyc_unit _).1]
       _ = star (ψ s) * ψ s := by ring
@@ -1902,11 +2092,11 @@ theorem thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal :
     rw [hOd s hNe, hOd (claPlaqShift s) (by rw [cla_gauss_plaqShift]; exact hNe),
       hOd (claPlaqShiftInv s) (by rw [cla_gauss_plaqShiftInv]; exact hNe)]
     ring
-  · have hNe : claTauEven ((0 : Fin 6), (1, 0, 0, 0, 0, 0)) ≠ ((0 : Fin 6), (1, 0, 0, 0, 0, 0)) := by
+  · have hNe : claTauEven ⟨0, 1, 0, 0, 0, 0, 0⟩ ≠ ⟨0, 1, 0, 0, 0, 0, 0⟩ := by
       decide
     have hVal :
-        claCycUHopEven (claCycBasis ((0 : Fin 6), (1, 0, 0, 0, 0, 0)))
-          (claTauEven ((0 : Fin 6), (1, 0, 0, 0, 0, 0))) = NinthLoc6.coinOff := by
+        claCycUHopEven (claCycBasis ⟨0, 1, 0, 0, 0, 0, 0⟩)
+          (claTauEven ⟨0, 1, 0, 0, 0, 0, 0⟩) = NinthLoc6.coinOff := by
       unfold claCycUHopEven claCycBasis
       rw [cla_tauEven_invol]
       simp only [hNe, ↓reduceIte, mul_zero, mul_one, zero_add]

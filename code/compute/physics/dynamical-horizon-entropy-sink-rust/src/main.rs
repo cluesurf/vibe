@@ -19,22 +19,33 @@ use std::time::Instant;
 //                   wraparound recurrence wall at t = D + 1 = 5 crashing F_L and margin M(t)),
 //               (b) Open outward hyperbolic-sink reference (fresh |00> vacuum at every beat,
 //                   matching the 11-qubit closed pure state to < 1e-14 on t = 1..4 and sustaining
-//                   F_L > 0.96, M(t) > 0 through t = 8),
+//                   F_L > 0.92, M(t) > 0 through t = 8, specifically F_L(8) = 0.9230,
+//                   M(8) = +0.9878 bits),
 //               (c) Maximally-mixed bath Past-Hypothesis negative control (exact deterministic
 //                   average over all 256 bath computational basis states of the 11-qubit unitary:
 //                   F_L collapses immediately on beat 1 to ~0.25, M(1) < 0).
 //   Part 2: Exact Unitary Coined Quantum Walks on Branching Hyperbolic Trees vs Flat Ring
-//           - Purely local (b + 1)-port zero-backtracking orthogonal branching coin V_b projected
-//             onto the exact 3-channel radial-sibling Hilbert space across b in {1, 2, 3, 11} and
-//             depths D in {4, 6, 8, 12}, verifying global unitarity norm err < 1e-14, exact
-//             single-geodesic echo b^{-2(D-1)}, and exact generic-leaf hyperbolic return dilution
-//             eps_back(b, D) = b^{-D} (1.0 on flat b = 1 vs 3.91e-3 on b = 2, D = 8 vs 4.67e-9
-//             on {3,4,3,4}-matched b = 11, D = 8).
-//           - Full vertex-by-vertex explicit b-ary tree unitary walk with (b + 1) x (b + 1) V_b at
-//             every interior vertex and deterministic quadratic-Gauss leaf reflection angles across
-//             (b = 1, D = 8), (b = 2, D = 4, 6, 8), (b = 3, D = 4, 5), and (b = 11, D = 3, 4).
-//           - Exact recycled-ancilla autonomous QEC channel sweep (T = 100 beats full / 40 smoke)
-//             feeding computed eps_back(b, D) into rho_anc_in(t) = (1 - eps) |00><00| + eps rho_hot,
+//           - Single-geodesic open-branching transmission check: local (b + 1)-port zero-
+//             backtracking orthogonal matrix V_b projected onto (|parent>, |primary_child>,
+//             |sibling_sum>) across b in {1, 2, 3, 11} and D in {4, 6, 8, 12}, routing sibling
+//             subbranches into a one-way unitary delay buffer (sub_len = steps + 2 > steps, so
+//             incoming sibling amplitude x2 = 0 throughout, modeling non-returning infinite sibling
+//             subtrees along one geodesic branch rather than a finite specularly closed tree).
+//             Separates single-geodesic echo b^{-2(D-1)}, incoherent leaf sum L^{-1} = b^{-(D-1)}
+//             (L = b^(D-1) leaves), and analytical discrete-harmonic dilution b^{-D} (ratio b).
+//           - Full vertex-by-vertex explicit finite b-ary tree unitary walk with (b + 1) x (b + 1)
+//             V_b at every interior vertex comparing:
+//               (i) Uniform +1 specular leaf reflection controls on (b = 2, D = 4, 5), which
+//                   preserve tree-automorphism symmetry and coherently refocus to P_core = 1.0000
+//                   at t = 2D - 1,
+//               (ii) Boundary angle-dispersed reflection (deterministic quadratic-Gauss leaf angles
+//                   e^{i phi_j}) breaking tree-automorphism symmetry and suppressing peak return to
+//                   O(1/L) across (b = 1, D = 8), (b = 2, D = 4, 6, 8), (b = 3, D = 4, 5), and
+//                   (b = 11, D = 4, steps = 20).
+//           - Exact recycled-ancilla autonomous QEC channel sweep (T = 100 full / 40 smoke):
+//             feeds actual measured full-tree walk peak_core_return values into walk-fed QEC rows
+//             (emitting null in smoke mode whenever the (11, 4) walk is skipped, with zero fallback)
+//             alongside a clearly labeled analytical_volume_dilution_b_neg_d row at (b = 11, D = 8),
 //             plus exact hot-ancilla polynomials p_L_maj(p, q) and p_L_code(p, q).
 //   Part 3: Native GF(3) Ternary Qutrit Global Unitary Sink Verification
 //           - Exact 243-state (3^5) measurement-free bijection U_auto^(3) and 9-Kraus completeness,
@@ -111,7 +122,7 @@ fn parse_args_from(args: &[String]) -> Result<Config, String> {
             }
             unknown => {
                 return Err(format!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full [--out <path>] [--threads <n>]"
+                    "error: unsupported flag '{unknown}', usage: --mode smoke|full [--out <path>] [--threads <n>]"
                 ));
             }
         }
@@ -988,57 +999,86 @@ fn run_part1(mode: RunMode) -> Part1Result {
 // PART 2: HYPERBOLIC BRANCHING-TREE UNITARY QUANTUM WALKS VS FLAT RING & RECYCLED-ANCILLA QEC
 // =================================================================================================
 
-struct RadialTreeRow {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LeafBoundaryMode {
+    QuadraticGaussDispersed,
+    UniformPlus1SpecularControl,
+}
+
+impl LeafBoundaryMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            LeafBoundaryMode::QuadraticGaussDispersed => "quadratic_gauss_dispersed",
+            LeafBoundaryMode::UniformPlus1SpecularControl => "uniform_plus1_specular_control",
+        }
+    }
+}
+
+struct SingleGeodesicOpenBranchRow {
     b: usize,
     depth_d: usize,
+    leaf_count_b_pow_d_minus_1: u64,
     p_esc_exact: f64,
-    eps_back_volume_b_neg_d: f64,
     local_vb_orth_err: f64,
     walk_max_norm_err: f64,
     single_geodesic_peak_return: f64,
     single_geodesic_peak_t: usize,
-    generic_leaf_return_prob: f64,
+    incoherent_leaf_sum_b_neg_d_minus_1: f64,
+    analytical_volume_dilution_b_neg_d: f64,
+    ratio_leaf_sum_to_volume_dilution: f64,
 }
 
 struct FullTreeRow {
+    leaf_boundary_mode: &'static str,
     b: usize,
     depth_d: usize,
+    steps: usize,
     num_vertices: usize,
     num_leaves: usize,
     max_norm_err: Option<f64>,
     peak_core_return: Option<f64>,
     peak_return_t: Option<usize>,
-    volume_dilution_1_over_leaves: f64,
+    incoherent_leaf_sum_1_over_leaves: f64,
 }
 
 struct RecycledQecRow {
     label: &'static str,
+    eps_back_source: &'static str,
     b: usize,
     depth_d: usize,
     p_noise: f64,
-    eps_back: f64,
+    eps_back: Option<f64>,
     p_l_fresh: f64,
-    p_l_hot_maj_1beat: f64,
-    p_l_hot_code_1beat: f64,
-    final_fidelity: f64,
-    final_b_int_bits: f64,
-    final_e_ext_bits: f64,
-    final_margin_bits: f64,
-    final_ancilla_hot_weight: f64,
-    survives_positive_margin: bool,
+    p_l_hot_maj_1beat: Option<f64>,
+    p_l_hot_code_1beat: Option<f64>,
+    final_fidelity: Option<f64>,
+    final_b_int_bits: Option<f64>,
+    final_e_ext_bits: Option<f64>,
+    final_margin_bits: Option<f64>,
+    final_ancilla_hot_weight: Option<f64>,
+    survives_positive_margin: Option<bool>,
 }
 
 struct Part2Result {
     t_recycled_beats: usize,
-    radial_tree_sweep: Vec<RadialTreeRow>,
+    single_geodesic_model_note: &'static str,
+    full_tree_mechanism_note: &'static str,
+    single_geodesic_open_branch_sweep: Vec<SingleGeodesicOpenBranchRow>,
     full_tree_explicit_sweep: Vec<FullTreeRow>,
     recycled_ancilla_qec_sweep: Vec<RecycledQecRow>,
 }
 
-/// Purely local (b + 1)-port zero-backtracking orthogonal branching matrix V_b projected onto
-/// (|parent>, |primary_child>, |sibling_sum>) at every interior shell r = 1..D-1, with a plain
-/// specular reflecting boundary at r = D (zero D-dependent parameters anywhere).
-fn run_local_vb_radial_walk(b: usize, depth_d: usize, steps: usize) -> RadialTreeRow {
+/// Single-geodesic open-branching transmission check: applies the local (b + 1)-port
+/// zero-backtracking orthogonal branching matrix V_b projected onto
+/// (|parent>, |primary_child>, |sibling_sum>) at interior shells r = 1..D-1, while routing
+/// outgoing sibling amplitude y2 into a one-way unitary delay buffer (sub_len = steps + 2 > steps)
+/// so incoming sibling amplitude x2 = 0 throughout the run. This models non-returning infinite
+/// sibling subtrees along a single geodesic branch (not a finite specularly closed tree).
+fn run_single_geodesic_open_branch_walk(
+    b: usize,
+    depth_d: usize,
+    steps: usize,
+) -> SingleGeodesicOpenBranchRow {
     let bf = b as f64;
     let s_inv = 1.0 / bf.sqrt();
     let s_sib = ((bf - 1.0) / bf).sqrt();
@@ -1118,27 +1158,40 @@ fn run_local_vb_radial_walk(b: usize, depth_d: usize, steps: usize) -> RadialTre
         }
     }
 
-    let n_leaves_f = bf.powi((depth_d - 1) as i32);
-    let generic_leaf_return = check_finite(n_leaves_f * max_core);
+    let leaf_count = (b as u64).pow((depth_d - 1) as u32);
+    let n_leaves_f = leaf_count as f64;
+    let incoherent_leaf_sum = check_finite(n_leaves_f * max_core);
     let eps_vol = check_finite(bf.powi(-(depth_d as i32)));
+    let ratio = check_finite(incoherent_leaf_sum / eps_vol);
     let p_esc = clean_f64((bf - 1.0) / bf);
 
-    RadialTreeRow {
+    SingleGeodesicOpenBranchRow {
         b,
         depth_d,
+        leaf_count_b_pow_d_minus_1: leaf_count,
         p_esc_exact: p_esc,
-        eps_back_volume_b_neg_d: eps_vol,
         local_vb_orth_err: check_finite(orth_err),
         walk_max_norm_err: check_finite(max_norm_err),
         single_geodesic_peak_return: check_finite(max_core),
         single_geodesic_peak_t: peak_t,
-        generic_leaf_return_prob: generic_leaf_return,
+        incoherent_leaf_sum_b_neg_d_minus_1: incoherent_leaf_sum,
+        analytical_volume_dilution_b_neg_d: eps_vol,
+        ratio_leaf_sum_to_volume_dilution: ratio,
     }
 }
 
-/// Full vertex-by-vertex explicit b-ary tree unitary walk with exact (b + 1) x (b + 1) V_b
-/// at every interior vertex and deterministic quadratic-Gauss leaf reflection angles.
-fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk: bool) -> FullTreeRow {
+/// Full vertex-by-vertex explicit finite b-ary tree unitary walk with exact (b + 1) x (b + 1) V_b
+/// at every interior vertex. Supports both uniform +1 specular leaf reflection (which preserves
+/// tree-automorphism symmetry and refocuses coherently to P_core = 1.0 at t = 2D - 1) and
+/// boundary angle-dispersed reflection (deterministic quadratic-Gauss leaf angles e^{i phi_j},
+/// breaking automorphism symmetry and suppressing peak return to O(1/L)).
+fn run_full_tree_explicit_walk(
+    boundary_mode: LeafBoundaryMode,
+    b: usize,
+    depth_d: usize,
+    steps: usize,
+    run_walk: bool,
+) -> FullTreeRow {
     let mut offsets = vec![0usize, 1usize];
     let mut total = 2usize;
     for r in 2..=depth_d {
@@ -1146,18 +1199,20 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
         total += b.pow((r - 1) as u32);
     }
     let n_leaves = b.pow((depth_d - 1) as u32);
-    let vol_dil = check_finite(1.0 / (n_leaves as f64));
+    let leaf_sum_inv = check_finite(1.0 / (n_leaves as f64));
 
     if !run_walk {
         return FullTreeRow {
+            leaf_boundary_mode: boundary_mode.as_str(),
             b,
             depth_d,
+            steps,
             num_vertices: total,
             num_leaves: n_leaves,
             max_norm_err: None,
             peak_core_return: None,
             peak_return_t: None,
-            volume_dilution_1_over_leaves: vol_dil,
+            incoherent_leaf_sum_1_over_leaves: leaf_sum_inv,
         };
     }
 
@@ -1170,19 +1225,29 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
     let inv_sqrt_b = 1.0 / (b as f64).sqrt();
     let inv_b = 1.0 / (b as f64);
     let leaf_start = offsets[depth_d];
-    let angle_scale = if n_leaves % 2 == 0 {
-        PI / (n_leaves as f64)
-    } else {
-        2.0 * PI / (n_leaves as f64)
-    };
     let mut leaf_cos = Vec::with_capacity(n_leaves);
     let mut leaf_sin = Vec::with_capacity(n_leaves);
-    let mod_val = 2 * n_leaves;
-    for j in 0..n_leaves {
-        let j2 = (j * j) % mod_val;
-        let phi = angle_scale * (j2 as f64);
-        leaf_cos.push(phi.cos());
-        leaf_sin.push(phi.sin());
+    match boundary_mode {
+        LeafBoundaryMode::UniformPlus1SpecularControl => {
+            for _ in 0..n_leaves {
+                leaf_cos.push(1.0);
+                leaf_sin.push(0.0);
+            }
+        }
+        LeafBoundaryMode::QuadraticGaussDispersed => {
+            let angle_scale = if n_leaves % 2 == 0 {
+                PI / (n_leaves as f64)
+            } else {
+                2.0 * PI / (n_leaves as f64)
+            };
+            let mod_val = 2 * n_leaves;
+            for j in 0..n_leaves {
+                let j2 = (j * j) % mod_val;
+                let phi = angle_scale * (j2 as f64);
+                leaf_cos.push(phi.cos());
+                leaf_sin.push(phi.sin());
+            }
+        }
     }
 
     let mut max_core = 0.0_f64;
@@ -1226,7 +1291,7 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
             }
         }
 
-        // Leaf vertices at depth D apply deterministic quadratic-Gauss reflection angles
+        // Leaf vertices at depth D reflect according to boundary_mode
         for j in 0..n_leaves {
             let v = leaf_start + j;
             let cp = leaf_cos[j];
@@ -1256,14 +1321,16 @@ fn run_full_tree_explicit_walk(b: usize, depth_d: usize, steps: usize, run_walk:
     }
 
     FullTreeRow {
+        leaf_boundary_mode: boundary_mode.as_str(),
         b,
         depth_d,
+        steps,
         num_vertices: total,
         num_leaves: n_leaves,
         max_norm_err: Some(check_finite(max_norm_err)),
         peak_core_return: Some(check_finite(max_core)),
         peak_return_t: Some(peak_t),
-        volume_dilution_1_over_leaves: vol_dil,
+        incoherent_leaf_sum_1_over_leaves: leaf_sum_inv,
     }
 }
 
@@ -1295,14 +1362,39 @@ fn hot_code_err_poly(p: f64, q: f64) -> f64 {
     clean_f64(fresh + q * (1.0 - fresh))
 }
 
-fn run_recycled_ancilla_channel(
+fn run_recycled_ancilla_channel_opt(
     label: &'static str,
+    eps_back_source: &'static str,
     b: usize,
     depth_d: usize,
     p_noise: f64,
-    eps_back: f64,
+    eps_back_opt: Option<f64>,
     t_beats: usize,
 ) -> RecycledQecRow {
+    let p_l_fresh = clean_f64(3.0 * p_noise * p_noise - 2.0 * p_noise * p_noise * p_noise);
+    let eps_back = match eps_back_opt {
+        Some(v) => v,
+        None => {
+            return RecycledQecRow {
+                label,
+                eps_back_source,
+                b,
+                depth_d,
+                p_noise,
+                eps_back: None,
+                p_l_fresh,
+                p_l_hot_maj_1beat: None,
+                p_l_hot_code_1beat: None,
+                final_fidelity: None,
+                final_b_int_bits: None,
+                final_e_ext_bits: None,
+                final_margin_bits: None,
+                final_ancilla_hot_weight: None,
+                survives_positive_margin: None,
+            };
+        }
+    };
+
     let psi_l = logical_psi_plus_i();
     let mut rho_s = outer_product(&psi_l);
     let mut rho_anc_prev = fresh_ancilla_4();
@@ -1317,7 +1409,7 @@ fn run_recycled_ancilla_channel(
         }
         let noisy = apply_bitflip_bath_8(&rho_s, p_noise);
         let (mut next_s, mut next_anc) = apply_auto_qec_with_ancilla_8(&noisy, &rho_anc_in);
-        // Guard against 1-ULP rounding drift under quadratic product feedback Tr(next) = Tr(s)*Tr(a) -> (1 +/- eps)^(2^t).
+        // Guard against 1-ULP rounding drift under quadratic product feedback Tr(next) = Tr(s)*Tr(a).
         let mut tr_s = 0.0;
         for i in 0..8 {
             tr_s += next_s[i * 8 + i].re;
@@ -1344,50 +1436,53 @@ fn run_recycled_ancilla_channel(
     let q_hot_1beat = 3.0 * p_noise * (1.0 - p_noise);
     let q_in_1beat = eps_back * q_hot_1beat;
     let final_hot_weight = clean_f64(1.0 - rho_anc_prev[0].re);
-    let p_l_fresh = clean_f64(3.0 * p_noise * p_noise - 2.0 * p_noise * p_noise * p_noise);
 
     RecycledQecRow {
         label,
+        eps_back_source,
         b,
         depth_d,
         p_noise,
-        eps_back,
+        eps_back: Some(eps_back),
         p_l_fresh,
-        p_l_hot_maj_1beat: hot_maj_err_poly(p_noise, q_in_1beat),
-        p_l_hot_code_1beat: hot_code_err_poly(p_noise, q_in_1beat),
-        final_fidelity: f_fin,
-        final_b_int_bits: b_int,
-        final_e_ext_bits: e_ext,
-        final_margin_bits: margin,
-        final_ancilla_hot_weight: final_hot_weight,
-        survives_positive_margin: margin > 0.0,
+        p_l_hot_maj_1beat: Some(hot_maj_err_poly(p_noise, q_in_1beat)),
+        p_l_hot_code_1beat: Some(hot_code_err_poly(p_noise, q_in_1beat)),
+        final_fidelity: Some(f_fin),
+        final_b_int_bits: Some(b_int),
+        final_e_ext_bits: Some(e_ext),
+        final_margin_bits: Some(margin),
+        final_ancilla_hot_weight: Some(final_hot_weight),
+        survives_positive_margin: Some(margin > 0.0),
     }
 }
 
 fn run_part2(mode: RunMode) -> Part2Result {
     let bs = [1usize, 2, 3, 11];
     let ds = [4usize, 6, 8, 12];
-    let mut radial_tree_sweep = Vec::with_capacity(bs.len() * ds.len());
+    let mut single_geodesic_open_branch_sweep = Vec::with_capacity(bs.len() * ds.len());
     for &b in &bs {
         for &d in &ds {
             let steps = 2 * d + 6;
-            radial_tree_sweep.push(run_local_vb_radial_walk(b, d, steps));
+            single_geodesic_open_branch_sweep
+                .push(run_single_geodesic_open_branch_walk(b, d, steps));
         }
     }
 
     let is_full = mode == RunMode::Full;
-    let full_tree_specs: [(usize, usize, usize, bool); 7] = [
-        (1, 8, 24, true),
-        (2, 4, 16, true),
-        (2, 6, 20, true),
-        (2, 8, 24, true),
-        (3, 4, 16, true),
-        (3, 5, 16, true),
-        (11, 4, 12, is_full),
+    let full_tree_specs: [(LeafBoundaryMode, usize, usize, usize, bool); 9] = [
+        (LeafBoundaryMode::UniformPlus1SpecularControl, 2, 4, 16, true),
+        (LeafBoundaryMode::UniformPlus1SpecularControl, 2, 5, 20, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 1, 8, 24, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 2, 4, 16, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 2, 6, 20, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 2, 8, 24, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 3, 4, 16, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 3, 5, 16, true),
+        (LeafBoundaryMode::QuadraticGaussDispersed, 11, 4, 20, is_full),
     ];
     let mut full_tree_explicit_sweep = Vec::with_capacity(full_tree_specs.len());
-    for &(b, d, st, run_flag) in &full_tree_specs {
-        full_tree_explicit_sweep.push(run_full_tree_explicit_walk(b, d, st, run_flag));
+    for &(bmode, b, d, st, run_flag) in &full_tree_specs {
+        full_tree_explicit_sweep.push(run_full_tree_explicit_walk(bmode, b, d, st, run_flag));
     }
 
     let t_recycled = match mode {
@@ -1395,32 +1490,93 @@ fn run_part2(mode: RunMode) -> Part2Result {
         RunMode::Smoke => 40usize,
     };
     let p_qec = 0.005;
-    // Extract computed volume-diluted return probabilities from radial_tree_sweep
-    let find_eps = |b: usize, d: usize| -> f64 {
-        radial_tree_sweep
+
+    let find_full_peak = |bmode: LeafBoundaryMode, b: usize, d: usize| -> Option<f64> {
+        full_tree_explicit_sweep
+            .iter()
+            .find(|r| r.leaf_boundary_mode == bmode.as_str() && r.b == b && r.depth_d == d)
+            .expect("full_tree_explicit_sweep entry")
+            .peak_core_return
+    };
+    let find_analytical_vol = |b: usize, d: usize| -> f64 {
+        single_geodesic_open_branch_sweep
             .iter()
             .find(|r| r.b == b && r.depth_d == d)
-            .expect("radial_tree_sweep entry")
-            .eps_back_volume_b_neg_d
+            .expect("single_geodesic_open_branch_sweep entry")
+            .analytical_volume_dilution_b_neg_d
     };
-    let b11_full_eps = full_tree_explicit_sweep
-        .iter()
-        .find(|r| r.b == 11 && r.depth_d == 4)
-        .and_then(|r| r.peak_core_return)
-        .unwrap_or_else(|| find_eps(11, 4));
 
     let recycled_ancilla_qec_sweep = vec![
-        run_recycled_ancilla_channel("flat_ring_b1_D8", 1, 8, p_qec, find_eps(1, 8), t_recycled),
-        run_recycled_ancilla_channel("binary_tree_b2_D4", 2, 4, p_qec, find_eps(2, 4), t_recycled),
-        run_recycled_ancilla_channel("binary_tree_b2_D8", 2, 8, p_qec, find_eps(2, 8), t_recycled),
-        run_recycled_ancilla_channel("ternary_tree_b3_D8", 3, 8, p_qec, find_eps(3, 8), t_recycled),
-        run_recycled_ancilla_channel("honeycomb_b11_D4_fulltree", 11, 4, p_qec, b11_full_eps, t_recycled),
-        run_recycled_ancilla_channel("honeycomb_b11_D8", 11, 8, p_qec, find_eps(11, 8), t_recycled),
+        run_recycled_ancilla_channel_opt(
+            "flat_b1_D8_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            1,
+            8,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::QuadraticGaussDispersed, 1, 8),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "uniform_plus1_b2_D4_control_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            2,
+            4,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::UniformPlus1SpecularControl, 2, 4),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "binary_tree_b2_D4_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            2,
+            4,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::QuadraticGaussDispersed, 2, 4),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "binary_tree_b2_D8_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            2,
+            8,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::QuadraticGaussDispersed, 2, 8),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "ternary_tree_b3_D5_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            3,
+            5,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::QuadraticGaussDispersed, 3, 5),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "honeycomb_b11_D4_fulltree",
+            "full_tree_unitary_walk_peak_return",
+            11,
+            4,
+            p_qec,
+            find_full_peak(LeafBoundaryMode::QuadraticGaussDispersed, 11, 4),
+            t_recycled,
+        ),
+        run_recycled_ancilla_channel_opt(
+            "honeycomb_b11_D8_analytical_b_neg_d",
+            "analytical_volume_dilution_b_neg_d",
+            11,
+            8,
+            p_qec,
+            Some(find_analytical_vol(11, 8)),
+            t_recycled,
+        ),
     ];
 
     Part2Result {
         t_recycled_beats: t_recycled,
-        radial_tree_sweep,
+        single_geodesic_model_note: "Single-geodesic open-branching transmission check: routes outgoing sibling amplitude y2 into a one-way unitary delay buffer (sub_len = steps + 2 > steps, so incoming x2 = 0 throughout) to model non-returning infinite sibling subtrees along one geodesic branch, separating single_geodesic_peak_return = b^{-2(D-1)}, incoherent_leaf_sum = b^{-(D-1)} (L = b^(D-1) leaves), and analytical_volume_dilution = b^{-D} (exact ratio b).",
+        full_tree_mechanism_note: "On a symmetric finite b-ary tree with uniform +1 specular leaf reflection, V_b preserves tree-automorphism symmetry and coherently refocuses 100% of amplitude back to the core (peak_core_return = 1.0 at t = 2D - 1 for every b >= 1). Suppressing return on a finite hyperbolic tree to O(1/L) requires breaking automorphism symmetry via boundary angle dispersion (here deterministic quadratic-Gauss leaf reflection angles e^{i phi_j}).",
+        single_geodesic_open_branch_sweep,
         full_tree_explicit_sweep,
         recycled_ancilla_qec_sweep,
     }
@@ -1615,7 +1771,7 @@ fn run_part3() -> Part3Result {
         let t0 = d / 9;
         let t1 = (d / 3) % 3;
         let t2 = d % 3;
-        // e = 0: no shift; e = 1: X_0^1; e = 2: X_0^2; bath initialized at |00> (0)
+        // e = 0: no shift, e = 1: X_0^1, e = 2: X_0^2, bath initialized at |00> (0)
         let d0 = d;
         let d1 = ((t0 + 1) % 3) * 9 + t1 * 3 + t2;
         let d2 = ((t0 + 2) % 3) * 9 + t1 * 3 + t2;
@@ -1843,20 +1999,30 @@ fn render_json(
     // Part 2
     s.push_str("  \"part2_hyperbolic_tree_walks_and_recycled_qec\": {\n");
     s.push_str(&format!("    \"t_recycled_beats\": {},\n", p2.t_recycled_beats));
-    s.push_str("    \"radial_tree_sweep\": [\n");
-    for (i, r) in p2.radial_tree_sweep.iter().enumerate() {
-        let comma = if i + 1 < p2.radial_tree_sweep.len() { "," } else { "" };
+    s.push_str(&format!(
+        "    \"single_geodesic_model_note\": \"{}\",\n",
+        p2.single_geodesic_model_note
+    ));
+    s.push_str(&format!(
+        "    \"full_tree_mechanism_note\": \"{}\",\n",
+        p2.full_tree_mechanism_note
+    ));
+    s.push_str("    \"single_geodesic_open_branch_sweep\": [\n");
+    for (i, r) in p2.single_geodesic_open_branch_sweep.iter().enumerate() {
+        let comma = if i + 1 < p2.single_geodesic_open_branch_sweep.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"b\": {}, \"depth_d\": {}, \"p_esc_exact\": {}, \"eps_back_volume_b_neg_d\": {}, \"local_vb_orth_err\": {}, \"walk_max_norm_err\": {}, \"single_geodesic_peak_return\": {}, \"single_geodesic_peak_t\": {}, \"generic_leaf_return_prob\": {}}}{}\n",
+            "      {{\"b\": {}, \"depth_d\": {}, \"leaf_count_b_pow_d_minus_1\": {}, \"p_esc_exact\": {}, \"local_vb_orth_err\": {}, \"walk_max_norm_err\": {}, \"single_geodesic_peak_return\": {}, \"single_geodesic_peak_t\": {}, \"incoherent_leaf_sum_b_neg_d_minus_1\": {}, \"analytical_volume_dilution_b_neg_d\": {}, \"ratio_leaf_sum_to_volume_dilution\": {}}}{}\n",
             r.b,
             r.depth_d,
+            r.leaf_count_b_pow_d_minus_1,
             fmt_f64(r.p_esc_exact),
-            fmt_exp(r.eps_back_volume_b_neg_d),
             fmt_exp(r.local_vb_orth_err),
             fmt_exp(r.walk_max_norm_err),
             fmt_exp(r.single_geodesic_peak_return),
             r.single_geodesic_peak_t,
-            fmt_exp(r.generic_leaf_return_prob),
+            fmt_exp(r.incoherent_leaf_sum_b_neg_d_minus_1),
+            fmt_exp(r.analytical_volume_dilution_b_neg_d),
+            fmt_f64(r.ratio_leaf_sum_to_volume_dilution),
             comma
         ));
     }
@@ -1869,15 +2035,17 @@ fn render_json(
             None => "null".to_string(),
         };
         s.push_str(&format!(
-            "      {{\"b\": {}, \"depth_d\": {}, \"num_vertices\": {}, \"num_leaves\": {}, \"max_norm_err\": {}, \"peak_core_return\": {}, \"peak_return_t\": {}, \"volume_dilution_1_over_leaves\": {}}}{}\n",
+            "      {{\"leaf_boundary_mode\": \"{}\", \"b\": {}, \"depth_d\": {}, \"steps\": {}, \"num_vertices\": {}, \"num_leaves\": {}, \"max_norm_err\": {}, \"peak_core_return\": {}, \"peak_return_t\": {}, \"incoherent_leaf_sum_1_over_leaves\": {}}}{}\n",
+            r.leaf_boundary_mode,
             r.b,
             r.depth_d,
+            r.steps,
             r.num_vertices,
             r.num_leaves,
             fmt_opt_exp(r.max_norm_err),
             fmt_opt_exp(r.peak_core_return),
             pt_str,
-            fmt_exp(r.volume_dilution_1_over_leaves),
+            fmt_exp(r.incoherent_leaf_sum_1_over_leaves),
             comma
         ));
     }
@@ -1885,22 +2053,27 @@ fn render_json(
     s.push_str("    \"recycled_ancilla_qec_sweep\": [\n");
     for (i, r) in p2.recycled_ancilla_qec_sweep.iter().enumerate() {
         let comma = if i + 1 < p2.recycled_ancilla_qec_sweep.len() { "," } else { "" };
+        let surv_str = match r.survives_positive_margin {
+            Some(v) => v.to_string(),
+            None => "null".to_string(),
+        };
         s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"b\": {}, \"depth_d\": {}, \"p_noise\": {}, \"eps_back\": {}, \"p_l_fresh\": {}, \"p_l_hot_maj_1beat\": {}, \"p_l_hot_code_1beat\": {}, \"final_fidelity\": {}, \"final_b_int_bits\": {}, \"final_e_ext_bits\": {}, \"final_margin_bits\": {}, \"final_ancilla_hot_weight\": {}, \"survives_positive_margin\": {}}}{}\n",
+            "      {{\"label\": \"{}\", \"eps_back_source\": \"{}\", \"b\": {}, \"depth_d\": {}, \"p_noise\": {}, \"eps_back\": {}, \"p_l_fresh\": {}, \"p_l_hot_maj_1beat\": {}, \"p_l_hot_code_1beat\": {}, \"final_fidelity\": {}, \"final_b_int_bits\": {}, \"final_e_ext_bits\": {}, \"final_margin_bits\": {}, \"final_ancilla_hot_weight\": {}, \"survives_positive_margin\": {}}}{}\n",
             r.label,
+            r.eps_back_source,
             r.b,
             r.depth_d,
             fmt_f64(r.p_noise),
-            fmt_exp(r.eps_back),
+            fmt_opt_exp(r.eps_back),
             fmt_exp(r.p_l_fresh),
-            fmt_exp(r.p_l_hot_maj_1beat),
-            fmt_exp(r.p_l_hot_code_1beat),
-            fmt_f64(r.final_fidelity),
-            fmt_f64(r.final_b_int_bits),
-            fmt_f64(r.final_e_ext_bits),
-            fmt_f64(r.final_margin_bits),
-            fmt_f64(r.final_ancilla_hot_weight),
-            r.survives_positive_margin,
+            fmt_opt_exp(r.p_l_hot_maj_1beat),
+            fmt_opt_exp(r.p_l_hot_code_1beat),
+            fmt_opt_f64(r.final_fidelity),
+            fmt_opt_f64(r.final_b_int_bits),
+            fmt_opt_f64(r.final_e_ext_bits),
+            fmt_opt_f64(r.final_margin_bits),
+            fmt_opt_f64(r.final_ancilla_hot_weight),
+            surv_str,
             comma
         ));
     }
@@ -1952,7 +2125,8 @@ fn render_json(
         .recycled_ancilla_qec_sweep
         .iter()
         .find(|r| r.b == 11 && r.depth_d == 8)
-        .map(|r| clean_f64((-0.5 * r.final_e_ext_bits * LN_2).exp()));
+        .and_then(|r| r.final_e_ext_bits)
+        .map(|e_ext| clean_f64((-0.5 * e_ext * LN_2).exp()));
     s.push_str("  \"tier_c_diagnostics\": {\n");
     s.push_str(&format!("    \"honeycomb_b11_d8_petz_bound\": {},\n", fmt_opt_f64(petz_b11_d8)));
     s.push_str("    \"finite_dim_poincare_recurrence_required\": true,\n");
@@ -2018,10 +2192,10 @@ fn main() {
     println!(
         "  Part 2 (tree QEC, T={}): flat b=1 M={:.4} (survives={}) vs honeycomb b=11 D=8 M={:.4} (survives={})",
         p2.t_recycled_beats,
-        r_b1.final_margin_bits,
-        r_b1.survives_positive_margin,
-        r_b11.final_margin_bits,
-        r_b11.survives_positive_margin,
+        r_b1.final_margin_bits.unwrap(),
+        r_b1.survives_positive_margin.unwrap(),
+        r_b11.final_margin_bits.unwrap(),
+        r_b11.survives_positive_margin.unwrap(),
     );
     let max_gf3_err = p3
         .shift_bath_2187_sweep
@@ -2069,26 +2243,72 @@ mod tests {
     }
 
     #[test]
-    fn test_local_vb_and_full_tree_hyperbolic_escape() {
-        let r1 = run_local_vb_radial_walk(1, 8, 22);
-        let r2 = run_local_vb_radial_walk(2, 8, 22);
-        let r11 = run_local_vb_radial_walk(11, 8, 22);
+    fn test_open_branch_and_full_tree_with_uniform_control() {
+        let r1 = run_single_geodesic_open_branch_walk(1, 8, 22);
+        let r2 = run_single_geodesic_open_branch_walk(2, 8, 22);
+        let r11 = run_single_geodesic_open_branch_walk(11, 8, 22);
         assert!(r1.walk_max_norm_err < 1e-13);
         assert!(r2.walk_max_norm_err < 1e-13);
         assert!(r11.walk_max_norm_err < 1e-13);
-        assert!((r1.generic_leaf_return_prob - 1.0).abs() < 1e-12);
-        assert!(r2.generic_leaf_return_prob < 0.01);
-        assert!(r11.generic_leaf_return_prob < 1e-6);
+        assert!((r1.incoherent_leaf_sum_b_neg_d_minus_1 - 1.0).abs() < 1e-12);
+        assert!((r2.ratio_leaf_sum_to_volume_dilution - 2.0).abs() < 1e-12);
+        assert!((r11.ratio_leaf_sum_to_volume_dilution - 11.0).abs() < 1e-11);
+        assert!(r2.incoherent_leaf_sum_b_neg_d_minus_1 < 0.01);
+        assert!(r11.incoherent_leaf_sum_b_neg_d_minus_1 < 1e-6);
 
-        let f1 = run_full_tree_explicit_walk(1, 8, 24, true);
-        let f2 = run_full_tree_explicit_walk(2, 8, 24, true);
-        let f11 = run_full_tree_explicit_walk(11, 4, 12, true);
+        // Explicit uniform +1 specular reflection control coherently refocuses to 1.0 at t = 2D - 1
+        let ctrl4 = run_full_tree_explicit_walk(
+            LeafBoundaryMode::UniformPlus1SpecularControl,
+            2,
+            4,
+            16,
+            true,
+        );
+        let ctrl5 = run_full_tree_explicit_walk(
+            LeafBoundaryMode::UniformPlus1SpecularControl,
+            2,
+            5,
+            20,
+            true,
+        );
+        assert!((ctrl4.peak_core_return.unwrap() - 1.0).abs() < 1e-13);
+        assert_eq!(ctrl4.peak_return_t.unwrap(), 7);
+        assert!((ctrl5.peak_core_return.unwrap() - 1.0).abs() < 1e-13);
+        assert_eq!(ctrl5.peak_return_t.unwrap(), 9);
+
+        let f1 = run_full_tree_explicit_walk(
+            LeafBoundaryMode::QuadraticGaussDispersed,
+            1,
+            8,
+            24,
+            true,
+        );
+        let f2 = run_full_tree_explicit_walk(
+            LeafBoundaryMode::QuadraticGaussDispersed,
+            2,
+            8,
+            24,
+            true,
+        );
+        let f11 = run_full_tree_explicit_walk(
+            LeafBoundaryMode::QuadraticGaussDispersed,
+            11,
+            4,
+            20,
+            true,
+        );
         assert!(
             f1.max_norm_err.unwrap() < 1e-13
                 && f2.max_norm_err.unwrap() < 1e-13
                 && f11.max_norm_err.unwrap() < 1e-13
         );
-        let f11_skip = run_full_tree_explicit_walk(11, 4, 12, false);
+        let f11_skip = run_full_tree_explicit_walk(
+            LeafBoundaryMode::QuadraticGaussDispersed,
+            11,
+            4,
+            20,
+            false,
+        );
         assert!(f11_skip.max_norm_err.is_none() && f11_skip.peak_core_return.is_none());
         assert!(f1.peak_core_return.unwrap() > 0.99);
         assert!(f2.peak_core_return.unwrap() < 0.05);
@@ -2096,14 +2316,51 @@ mod tests {
     }
 
     #[test]
-    fn test_recycled_qec_hyperbolic_survives_flat_collapses() {
+    fn test_recycled_qec_smoke_null_and_walk_fed_contrast() {
         let p = 0.005;
-        let flat = run_recycled_ancilla_channel("flat", 1, 8, p, 1.0, 50);
-        let hyp = run_recycled_ancilla_channel("hyp", 11, 8, p, 11.0_f64.powi(-8), 50);
-        assert!(!flat.survives_positive_margin);
-        assert!(flat.final_margin_bits < 0.0);
-        assert!(hyp.survives_positive_margin);
-        assert!(hyp.final_margin_bits > 1.8);
+        let flat = run_recycled_ancilla_channel_opt(
+            "flat",
+            "full_tree_unitary_walk_peak_return",
+            1,
+            8,
+            p,
+            Some(1.0),
+            50,
+        );
+        let hyp = run_recycled_ancilla_channel_opt(
+            "hyp",
+            "analytical_volume_dilution_b_neg_d",
+            11,
+            8,
+            p,
+            Some(11.0_f64.powi(-8)),
+            50,
+        );
+        let skipped = run_recycled_ancilla_channel_opt(
+            "skipped",
+            "full_tree_unitary_walk_peak_return",
+            11,
+            4,
+            p,
+            None,
+            40,
+        );
+        assert_eq!(flat.survives_positive_margin, Some(false));
+        assert!(flat.final_margin_bits.unwrap() < 0.0);
+        assert_eq!(hyp.survives_positive_margin, Some(true));
+        assert!(hyp.final_margin_bits.unwrap() > 1.8);
+        assert!(skipped.eps_back.is_none() && skipped.final_margin_bits.is_none() && skipped.survives_positive_margin.is_none());
+
+        // Smoke mode must propagate None (no silent fallback) for honeycomb_b11_D4_fulltree
+        let p2_smoke = run_part2(RunMode::Smoke);
+        let row_b11_d4 = p2_smoke
+            .recycled_ancilla_qec_sweep
+            .iter()
+            .find(|r| r.label == "honeycomb_b11_D4_fulltree")
+            .unwrap();
+        assert!(row_b11_d4.eps_back.is_none());
+        assert!(row_b11_d4.final_fidelity.is_none());
+        assert!(row_b11_d4.survives_positive_margin.is_none());
     }
 
     #[test]

@@ -11,26 +11,29 @@
 // SHA-256-provenanced derived JSON datasets under `note/data/eeg/`:
 //   1. `note/data/eeg/ds005620-tms-pci.json` (< 150 KB):
 //      ALL clean paired human TMS-EEG participants from OpenNeuro ds005620
-//      (doi:10.18112/openneuro.ds005620.v1.0.0; Bajwa et al., Univ. of Oslo),
+//      (doi:10.18112/openneuro.ds005620.v1.0.0, Bajwa et al., Univ. of Oslo),
 //      Awake TMS (`task-awake_acq-tms`) vs Propofol Sedation TMS (`task-sed_acq-tms_run-1`, or
-//      `run-2` for sub-1062 where `run-1` has zero triggers; sub-1017 has no sed TMS; sub-1068 is
-//      flagged bad in participants.tsv). Applies BrainVision 0.1 uV resolution, physical pulse
-//      alignment verification against the upstream 3.0 s pre-pulse BIDS export crop, [-5, +15] ms
-//      TMS electromagnetic artifact blanking + linear interpolation, [1, 45] Hz symmetric FFT
-//      bandpass, scalp CAR, baseline correction, artifact rejection, and exact spatial SVD retaining
-//      99% variance (<= 12 components) at 125 Hz for offline Comolatti et al. (2019) PCI_st.
+//      `run-2` for sub-1062 where `run-1` has zero triggers, while sub-1017 has no sed TMS and
+//      sub-1068 is flagged bad in participants.tsv). Applies BrainVision 0.1 uV resolution, physical
+//      pulse alignment verification against the upstream 3.0 s pre-pulse BIDS export crop,
+//      [-5, +15] ms TMS electromagnetic artifact blanking + linear interpolation, [1, 45] Hz
+//      symmetric FFT bandpass, scalp CAR, baseline correction, artifact rejection, and exact spatial
+//      SVD retaining 99% variance (<= 10 components) at 125 Hz for offline Comolatti et al. (2019)
+//      PCI_st (with zero ICA/SSP exponential-decay removal, controlled by delayed-window sensitivity).
 //   2. `note/data/eeg/ds005620-propofol-full-cov.json` (< 220 KB):
-//      ALL clean non-excluded resting human participants from OpenNeuro ds005620 (N = 19; sub-1037
-//      excluded=True in participants.tsv, sub-1055 flatline T7), Awake Eyes-Closed vs Propofol
-//      Sedation Rest, exact 20 s slice (t = 20..40 s, 5000 Hz -> 250 Hz), 12 symmetric bilateral
-//      scalp channels + peripheral channels (VEOG, HEOG, plus EMG where present), unipolar and
-//      62-ch global scalp CAR strict upper-triangular SPD correlation matrices and bandpowers.
+//      ALL clean non-excluded resting human participants from OpenNeuro ds005620 (N = 19, excluding
+//      sub-1037 with excluded=True in participants.tsv and sub-1055 with flatline T7), Awake
+//      Eyes-Closed vs Propofol Sedation Rest, exact 20 s slice (t = 20..40 s, 5000 Hz -> 250 Hz),
+//      12 symmetric bilateral scalp channels + peripheral channels (VEOG, HEOG, plus EMG where
+//      present), unipolar and 62-ch global scalp CAR strict upper-triangular SPD correlation matrices
+//      and bandpowers.
 //   3. `note/data/eeg/ds002721-affective-full.json` (< 280 KB):
 //      ALL 31 human participants (`sub-01`..`sub-31`, ~1,240 music trials) from OpenNeuro ds002721
-//      (doi:10.18112/openneuro.ds002721.v1.0.1; Daly et al., Univ. of Reading), baseline resting
-//      run1 + all 4 music runs (run2..run5), 12 bilateral scalp channels, Trial-0 833..841 vs
-//      901..909 live trigger bijection check across every run, trial-level log alpha (F3/F4),
-//      frontotemporal beta/gamma (F7+T3 / F8+T4), delta (1..4 Hz), theta (4..8 Hz), and 8 ratings.
+//      (doi:10.18112/openneuro.ds002721.v1.0.1, Daly et al., Univ. of Reading), baseline resting
+//      run1 + all 4 music runs (run2..run5, with duration-matched 120 s run2 music covariance in
+//      music_pooled), 12 bilateral scalp channels, Trial-0 833..841 vs 901..909 live trigger
+//      bijection check across every run, trial-level log alpha (F3/F4), frontotemporal beta/gamma
+//      (F7+T3 / F8+T4), delta (1..4 Hz), theta (4..8 Hz), and 8 ratings.
 //
 // Usage:
 //   npx tsx --no-warnings=ExperimentalWarning task/extract-multicohort-eeg-pci.ts [--commit]
@@ -863,22 +866,30 @@ async function extractDs005620TmsCondition(
       for (let t = 0; t < 175; t++) bMean += bp[t]!
       bMean /= 175
       for (let t = 0; t < dec500Len; t++) {
-        const val = bp[t]! - bMean
-        bp[t] = val
-        if ((t < 197 || t > 208) && Math.abs(val) > 500) {
-          saturated = true
-        }
+        bp[t] = bp[t]! - bMean
       }
       trial500[sc] = bp
     }
-    if (saturated) continue
 
+    // Apply clean-channel scalp CAR first (eliminating reference-electrode common-mode drift),
+    // then reject grossly saturated trials (|uV| > 500 uV outside [-6, +16] ms).
     for (let t = 0; t < dec500Len; t++) {
       let car = 0
       for (let sc = 0; sc < nScalp; sc++) car += trial500[sc]![t]!
       car /= nScalp
       for (let sc = 0; sc < nScalp; sc++) {
-        tep500[sc]![t] = tep500[sc]![t]! + (trial500[sc]![t]! - car)
+        const val = trial500[sc]![t]! - car
+        trial500[sc]![t] = val
+        if ((t < 197 || t > 208) && Math.abs(val) > 500) {
+          saturated = true
+        }
+      }
+    }
+    if (saturated) continue
+
+    for (let t = 0; t < dec500Len; t++) {
+      for (let sc = 0; sc < nScalp; sc++) {
+        tep500[sc]![t] = tep500[sc]![t]! + trial500[sc]![t]!
       }
     }
     kept++
@@ -990,8 +1001,8 @@ async function extractDs005620TmsCondition(
       snr_power: roundTo(snrRms * snrRms, 4),
       base_rms_uv: roundTo(baseRms, 4),
       resp_rms_uv: roundTo(respRms, 4),
-      base_uv: Array.from(baseProj, (v) => roundTo(v, 3)),
-      resp_uv: Array.from(respProj, (v) => roundTo(v, 3)),
+      base_uv: Array.from(baseProj, (v) => roundTo(v, 2)),
+      resp_uv: Array.from(respProj, (v) => roundTo(v, 2)),
     })
     if (cumVar / totalVar >= 0.99) break
   }
@@ -1083,7 +1094,7 @@ async function buildDs005620TmsDataset(
     dataset_description_sha256: descSha,
     participants_tsv_sha256: partSha,
     selection_protocol:
-      'All clean paired TMS-EEG participants from OpenNeuro ds005620 with both awake TMS and propofol-sedation TMS recordings passing >= 20 clean non-saturated trials (sub-1010/1022/1033/1037 had TMS=False; sub-1017 had awake TMS only; sub-1068 was flagged bad in participants.tsv; sub-1062 used task-sed_acq-tms_run-2 because run-1 had zero R128 triggers; any recording failing electrode-saturation QA is explicitly listed in exclusions).',
+      'All clean paired TMS-EEG participants from OpenNeuro ds005620 with both awake TMS and propofol-sedation TMS recordings passing >= 20 clean non-saturated trials (sub-1010/1022/1033/1037 had TMS=False, sub-1017 had awake TMS only, sub-1068 was flagged bad in participants.tsv, sub-1062 used task-sed_acq-tms_run-2 because run-1 had zero R128 triggers, and any recording failing electrode-saturation QA is explicitly listed in exclusions).',
     exclusions,
     preprocessing: {
       raw_sr_hz: 5000,
@@ -1091,7 +1102,9 @@ async function buildDs005620TmsDataset(
       stored_sr_hz: 125,
       physical_units: 'brainvision_vhdr_resolution_0.1uV_applied_to_all_samples',
       crop_alignment_note:
-        'Upstream ds005620 BIDS TMS .eeg exports begin 3.000 s (15,000 samples) before the first R128 pulse while events.tsv retains pre-crop sample indices; every pulse is aligned to ev[k] - (ev[0] - 15000) and verified against the physical |dv/dt| > 200 uV/sample TMS discharge spike.',
+        'Upstream ds005620 BIDS TMS .eeg exports begin 3.000 s (15,000 samples) before the first R128 pulse while events.tsv retains pre-crop sample indices, so every pulse is aligned to ev[k] - (ev[0] - 15000) and verified against the physical |dv/dt| > 200 uV/sample TMS discharge spike.',
+      decay_artifact_note:
+        'Preprocessing applies [-5, +15] ms linear blanking and 500 uV post-CAR peak rejection with zero ICA or SSP exponential-decay removal. Residual early +16 ms pulse-decay tails remain on sub-1067 (418 uV) and sub-1071 (270 uV) and are explicitly controlled via [+32, +304] ms, [+40, +304] ms, and clean N=10 sensitivity readouts.',
       artifact_blanking_ms: [-5, 15],
       bandpass_hz: [1, 45],
       baseline_window_ms: [-400, -48],
@@ -1102,7 +1115,7 @@ async function buildDs005620TmsDataset(
       trial_rejection_uv: 500,
       svd_variance_target: 0.99,
       svd_max_components: 10,
-      pci_st_reference: 'Comolatti et al. (2019), Brain Stimulation 12(4):971-980 (k_st=1.2, min_snr=1.1)',
+      pci_st_reference: 'Comolatti et al. (2019), Brain Stimulation 12(4):971-980 (k_st=1.2, min_snr=1.1, 100-step threshold grid)',
     },
     subject_count: subjectsOut.length,
     subjects: subjectsOut,
@@ -1119,7 +1132,7 @@ async function buildDs005620TmsDataset(
     writeFileSync(outPath, text, 'utf8')
     console.log(`[ds005620-tms] Wrote ${outPath} (${kb.toFixed(1)} KB)`)
   } else {
-    console.log(`[ds005620-tms] Dry-run complete (${kb.toFixed(1)} KB; pass --commit to write)`)
+    console.log(`[ds005620-tms] Dry-run complete (${kb.toFixed(1)} KB, pass --commit to write)`)
   }
 }
 
@@ -1413,7 +1426,7 @@ async function buildDs005620FullRestDataset(
     writeFileSync(outPath, text, 'utf8')
     console.log(`[ds005620-full] Wrote ${outPath} (${kb.toFixed(1)} KB, N=${subjectsOut.length}, emg=${emgCount})`)
   } else {
-    console.log(`[ds005620-full] Dry-run complete (${kb.toFixed(1)} KB, N=${subjectsOut.length}; pass --commit to write)`)
+    console.log(`[ds005620-full] Dry-run complete (${kb.toFixed(1)} KB, N=${subjectsOut.length}, pass --commit to write)`)
   }
 }
 
@@ -1926,7 +1939,7 @@ async function buildDs002721FullDataset(commit: boolean): Promise<void> {
     schema: 'vibe-open-human-eeg-affective-full-v1',
     dataset_id: 'ds002721',
     doi: 'doi:10.18112/openneuro.ds002721.v1.0.1',
-    license: 'CC0 (dataset_description.json) / CC-BY-4.0 (README Section 3; full attribution preserved)',
+    license: 'CC0 (dataset_description.json) / CC-BY-4.0 (README Section 3, full attribution preserved)',
     citation:
       'Daly, I., Nicolaou, N., Williams, D., Hwang, F., Kirke, A., Miranda, E., & Nasuto, S. J. (Univ. of Reading), OpenNeuro ds002721 v1.0.1',
     s3_base_url: `${S3_BASE}/ds002721/`,
@@ -1942,6 +1955,8 @@ async function buildDs002721FullDataset(commit: boolean): Promise<void> {
       trial_epoch_window_sec: [1.0, 13.0],
       trial_bandpass_filter: 'symmetric_fft_bandpass_1_45hz_mirror_padded_2s_hann_edge_0.5hz',
       psd_method: 'welch_hann_512_samples_50pct_overlap_on_bandpassed_1_45hz_epochs',
+      music_pooled_note:
+        'music_pooled stores the 120 s duration-matched run2 music covariance (10 epochs of 12 s = 30,000 samples at 250 Hz), exactly matching the 120 s duration of baseline_run1.',
       delta_band_hz: [1, 4],
       theta_band_hz: [4, 8],
       alpha_band_hz: [8, 13],
@@ -1985,7 +2000,7 @@ async function buildDs002721FullDataset(commit: boolean): Promise<void> {
     writeFileSync(outPath, text, 'utf8')
     console.log(`[ds002721-full] Wrote ${outPath} (${kb.toFixed(1)} KB, N=${subjectsOut.length}, trials=${totalTrials})`)
   } else {
-    console.log(`[ds002721-full] Dry-run complete (${kb.toFixed(1)} KB; pass --commit to write)`)
+    console.log(`[ds002721-full] Dry-run complete (${kb.toFixed(1)} KB, pass --commit to write)`)
   }
 }
 

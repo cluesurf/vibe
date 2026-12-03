@@ -7,40 +7,55 @@
 // CLI: --mode smoke|full --out <path>
 //
 // Scientific components:
-//   1. Part 1: Explicit 2-loop interacting lattice QED on 4D D_4* (W(F_4) a_t = 1.0 vs Collins
-//      O_h-foliation negative control a_t in {0.8, 1.25} at L = 8 and full-mode L = 12):
+//   1. Part 1: Explicit 2-loop interacting lattice QED skeleton on 4D D_4* (W(F_4) a_t = 1.0 vs
+//      Collins O_h-foliation negative control a_t in {0.8, 1.25} at L = 8 and full-mode L = 12):
+//        - Scope qualification: evaluates the gauge-invariant 2-loop vacuum-polarization fermion
+//          insertion (Sigma^{(2)}_{VP}) plus the nearest-neighbor-projected Peierls-gauged
+//          effective-action photon 2-loop skeleton, together with the exact O(alpha^2) (1-loop)^2
+//          ratio-expansion cross-terms (delta_c_2loop_total = delta_c_2loop_1pi + cross_term).
+//          Omits 2-loop rainbow, crossed, and sunset fermion diagrams and non-projected internal
+//          photon vertex exchange (Tier C beyond this skeleton, while all-order W(F_4) invariance
+//          applies by Lean Theorem 2 whenever the full regulator preserves W(F_4)).
 //        - Exact 1-loop photon vacuum polarization tensor Pi^{(1)}_{al,be}(k) evaluated across all
 //          O_h x {+/-1}_0 orbits of the full 4D periodic photon torus k in [-L/2..L/2]^4 (never
-//          identifying temporal index 0 with spatial {1, 2, 3}), verifying exact photon masslessness
-//          |Pi^{(1)}(0)| < 1e-15 and exact finite-torus Ward identity |k_al Pi^{(1)}_{al,be}(k)|
-//          < 1e-14 across EVERY nonzero photon momentum in the 4D Brillouin zone.
+//          identifying temporal index 0 with spatial {1, 2, 3}). Continuum |Pi^{(1)}(0)| vanishes
+//          exponentially with finite lattice size L (1.03e-6 at L = 8 -> 5.73e-9 at L = 12, ~180x
+//          decay from finite-volume midpoint quadrature of a total derivative), while discrete
+//          finite-difference Ward identities |k_al Pi^{(1)}_{al,be}(k)| hold to < 1e-16 at all
+//          nonzero photon momenta in the 4D Brillouin zone.
 //        - Exact 2-loop vacuum-polarization-dressed fermion self-energy Sigma^{(2)}_{VP}(p)
 //          inserting D^{(1)}_{al,be}(k) = -D^{(0)}(k)^2 Pi^{(1)}_{al,be}(k) with conserved Peierls
 //          1-photon and 2-photon seagull vertices and exact Jet1 momentum differentiation.
-//        - Exact 2-loop dressed-fermion-line + Ward-consistent-vertex photon vacuum polarization
-//          Pi^{(2)}_{SE+V}(q) built from the exact 1-loop fermion self-energy Sigma^{(1)}(k)
-//          projected onto orthogonal D_4 root harmonics, Peierls-gauged and analytically
-//          differentiated via exact (Jet1 x Jet2) dual numbers, verifying exact 2-loop discrete
-//          torus Ward identities |Pi^{(2)}_{aa}(q^{(a)})| < 1e-15 and |q_al Pi^{(2)}_{al,be}| < 1e-15.
-//        - Under W(F_4) (a_t = 1.0): BOTH 1-loop |Delta c^{(1)}| < 1e-15 AND 2-loop
-//          |Delta c^{(2)}| < 1e-15 vanish to machine precision!
-//        - Under Collins O_h (a_t = 1.25): BOTH 1-loop Delta c^{(1)} = O(alpha) AND genuine
-//          2-loop Delta c^{(2)} = O(alpha^2) are strictly nonzero, with exact 4.000000000000x
-//          alpha^2 scaling verified under alpha -> 2 * alpha!
+//        - Exact 2-loop nearest-neighbor-projected Peierls-gauged effective-action photon vacuum
+//          polarization Pi^{(2)}_{SE+V}(q) built from the exact 1-loop fermion self-energy
+//          Sigma^{(1)}(k) projected onto orthogonal D_4 root harmonics, analytically differentiated
+//          via exact (Jet1 x Jet2) dual numbers, verifying exact 2-loop discrete torus Ward
+//          identities |Pi^{(2)}_{aa}(q^{(a)})| < 1e-15 and |q_al Pi^{(2)}_{al,be}| < 1e-15.
+//        - Under W(F_4) (a_t = 1.0): 1-loop |Delta c^{(1)}| < 1e-15, pure 2-loop
+//          |Delta c^{(2)}_{1PI}| < 1e-15, and total O(alpha^2) |Delta c^{(2)}_{total}| < 1e-15 all
+//          vanish to machine precision!
+//        - Under Collins O_h (a_t = 1.25): 1-loop Delta c^{(1)} = O(alpha), pure 2-loop
+//          Delta c^{(2)}_{1PI} = O(alpha^2), and full O(alpha^2) Delta c^{(2)}_{total} = O(alpha^2)
+//          (including (1-loop)^2 ratio-expansion cross-terms) are strictly nonzero, with exact
+//          4.000000000000x alpha^2 scaling verified under alpha -> 2 * alpha!
 //   2. Part 2: Exact Coxeter construction of ALL |W(F_4)| = 1,152 exact 4x4 group elements from
 //      the 4 simple F_4 reflections (exact integer 2*M arithmetic), exact Reynolds projection
 //      operators R_d = (1/|G|) sum_{g in G} Sym^d(g) for d = 2 (dim 10), d = 4 (dim 35), and
 //      d = 6 (dim 84) verifying rank(R_2) = 1, rank(R_4^{F_4}) = 1 (vs rank(R_4^{B_4}) = 2 on Z^4),
 //      and rank(R_6^{F_4}) = 2 (first anisotropic invariant I_6(k) = sum_{r in D_4^+} (r.k)^6
 //      - (15/2) ||k||^6), deterministic 100-point S^3 orbit audit over all 1,152 group elements,
-//      and Wick-rotated dim-8 O((E/M_Pl)^4) astrophysical clearance (> 40 orders of magnitude)
-//      across Crab Nebula, Fermi-LAT GRB 090510, and LHAASO 2024 GRB 221009A.
+//      and Wick-rotated dim-8 O((E/M_Pl)^4) astrophysical clearance with exact Jacob-Piran
+//      (n + 1) / 2 group-velocity prefactors (> 40 orders of magnitude across Crab Nebula,
+//      Fermi-LAT GRB 090510, and LHAASO 2024 GRB 221009A).
 //   3. Part 3: Exact i128 Z[sqrt(2)] O^+(4,1; Z[sqrt(2)]) radial horosphere-scaling boost S_h
-//      with eigenvalue lambda = 3 + 2 sqrt(2) on v_inf = (1, 0, 0, 0, 1), exact Lorentz
-//      preservation S_h^T eta S_h = eta, Pell-Lucas tower k = 0..10 in exact i128 and log10-exact
-//      up to k = 80 linking directly to H^4 geodesic rhombus holonomy Theta(eta_0 / lambda^k) and
-//      curved Dirac defect delta c^2(k) (k = 0: O(1) > 1/3; k = 10: lambda^10 > 4.52e7,
-//      delta c^2 < 1e-15; k = 80: lambda^80 > 1.75e61 > 10^{61}).
+//      with eigenvalue lambda = 3 + 2 sqrt(2) on v_inf = (1, 0, 0, 0, 1). As an exact H^4 isometry,
+//      S_h preserves intrinsic bulk cell curvature eta_0 = arccosh(3) while generating the exact
+//      exponential horospheric wavelength-to-step scale ratio N = lambda^k (S_h^{-1} T_a S_h
+//      shrinks horospheric step size by lambda^{-1} per radial layer). Exact Pell-Lucas tower
+//      k = 0..10 in i128 and log10-exact up to k = 80, bridged by scale-matching N = lambda^k to
+//      H^4 geodesic rhombus holonomy Theta(eta_0 / lambda^k) and Lichnerowicz defect delta c^2(k)
+//      (k = 0 gives O(1) > 1/3, k = 10 gives lambda^10 > 4.52e7 and delta c^2 < 1e-15, and
+//      k = 80 gives lambda^80 > 1.75e61 > 10^{61}).
 // =================================================================================================
 
 use std::collections::{BTreeSet, VecDeque};
@@ -1258,7 +1273,7 @@ fn eval_one_loop_fermion_harmonics(
     }
 
     // Evaluate Sigma^{(1)}(p) on spatial O_h x {+/-1}_0 orbit representatives on the midpoint grid:
-    // n_i in [l/2 .. l) corresponds to positive angles theta > 0; sort n1 <= n2 <= n3.
+    // n_i in [l/2 .. l) corresponds to positive angles theta > 0, sorted with n1 <= n2 <= n3.
     let half_u = l / 2;
     let mut rep_jobs: Vec<([usize; 4], usize)> = Vec::new();
     for i0 in 0..half_u {
@@ -1977,8 +1992,11 @@ struct TwoLoopRow {
     z_gamma_2loop_se_e: f64,
     z_gamma_2loop_se_b: f64,
     z_gamma_2loop_se_split: f64,
-    delta_c_2loop: f64,
-    abs_delta_c_2loop: f64,
+    delta_c_2loop_1pi: f64,
+    abs_delta_c_2loop_1pi: f64,
+    delta_c_2loop_cross_term: f64,
+    delta_c_2loop_total: f64,
+    abs_delta_c_2loop_total: f64,
     sigma1_p_rms: f64,
     sigma1_m_mean: f64,
 }
@@ -2032,8 +2050,17 @@ fn run_two_loop_lattice_qed(
     let (zg1_e, zg1_b, zg1_split) = extract_photon(&pi1_2);
     let (zg2_e, zg2_b, zg2_split) = extract_photon(&pi2_2);
 
+    // Exact O(alpha) and O(alpha^2) expansion of c_f - c_gamma where
+    // c_f = (1 + Z_{psi,s}) / (1 + Z_{psi,0}) and c_gamma = sqrt((1 + Z_{gamma,B}) / (1 + Z_{gamma,E})):
+    //   delta_c_1loop = (z1_ss - z1_00) - 0.5 * (zg1_b - zg1_e)
+    //   delta_c_2loop_1pi = (z2_ss - z2_00) - 0.5 * (zg2_b - zg2_e)
+    //   delta_c_2loop_cross_term = -z1_00 * (z1_ss - z1_00) + 0.125 * (zg1_b - zg1_e) * (zg1_b + 3 * zg1_e)
+    //   delta_c_2loop_total = delta_c_2loop_1pi + delta_c_2loop_cross_term
     let delta_c_1loop = z1_split - 0.5 * zg1_split;
-    let delta_c_2loop = z2_split - 0.5 * zg2_split;
+    let delta_c_2loop_1pi = z2_split - 0.5 * zg2_split;
+    let delta_c_2loop_cross_term =
+        -z1_00 * z1_split + 0.125 * zg1_split * (zg1_b + 3.0 * zg1_e);
+    let delta_c_2loop_total = delta_c_2loop_1pi + delta_c_2loop_cross_term;
 
     TwoLoopRow {
         l,
@@ -2066,8 +2093,11 @@ fn run_two_loop_lattice_qed(
         z_gamma_2loop_se_e: zg2_e,
         z_gamma_2loop_se_b: zg2_b,
         z_gamma_2loop_se_split: zg2_split,
-        delta_c_2loop,
-        abs_delta_c_2loop: delta_c_2loop.abs(),
+        delta_c_2loop_1pi,
+        abs_delta_c_2loop_1pi: delta_c_2loop_1pi.abs(),
+        delta_c_2loop_cross_term,
+        delta_c_2loop_total,
+        abs_delta_c_2loop_total: delta_c_2loop_total.abs(),
         sigma1_p_rms: harm.sigma_p_rms,
         sigma1_m_mean: harm.sigma_m_mean,
     }
@@ -2431,9 +2461,12 @@ struct Part2Report {
     i6_at_1100: f64,
     i6_at_unit_1100: f64,
     e_planck_gev: f64,
+    jacob_piran_prefactor_n2: f64,
+    jacob_piran_prefactor_n4: f64,
     crab_limit_dc: f64,
     crab_collins_1loop_dc: f64,
-    crab_collins_2loop_dc: f64,
+    crab_collins_2loop_1pi_dc: f64,
+    crab_collins_2loop_total_dc: f64,
     crab_z4_dim6_dc: f64,
     crab_wf4_dim8_dc: f64,
     crab_wf4_dim8_clearance_log10: f64,
@@ -2459,7 +2492,8 @@ struct Part2Report {
 
 fn run_part2_wf4_invariants_and_astro(
     collins_1loop_dc: f64,
-    collins_2loop_dc: f64,
+    collins_2loop_1pi_dc: f64,
+    collins_2loop_total_dc: f64,
 ) -> Part2Report {
     // 4 canonical F_4 simple reflections in exact 2*M coordinates:
     // s1: swap 1<->2, s2: swap 2<->3, s3: negate 3, s4: Hadamard H_4 reflection across (-1,1,1,1)/2.
@@ -2619,12 +2653,18 @@ fn run_part2_wf4_invariants_and_astro(
     let i6_at_unit_1100 = eval_i6(&[inv_s2, inv_s2, 0.0, 0.0]);
 
     // Astrophysical clearance of W(F_4) dim-8 O((E/M_Pl)^4) vs Z^4 dim-6 O((E/M_Pl)^2) vs Collins O_h O(1)
+    // using exact Jacob-Piran (2008) cosmological delay formula:
+    //   Delta t_n = ((n + 1) / 2) * (E / E_Pl)^n * kappa_n(z)
+    // with prefactor (2 + 1) / 2 = 1.5 for dim-6 (n = 2) and (4 + 1) / 2 = 2.5 for dim-8 (n = 4).
     let e_planck_gev = 1.22089e19_f64;
+    let jacob_piran_prefactor_n2 = 1.5_f64;
+    let jacob_piran_prefactor_n4 = 2.5_f64;
 
     let crab_e_gev = 1.0e5_f64;
     let crab_limit_dc = 1.0e-15_f64;
     let crab_collins_1loop_dc = collins_1loop_dc.abs();
-    let crab_collins_2loop_dc = collins_2loop_dc.abs();
+    let crab_collins_2loop_1pi_dc = collins_2loop_1pi_dc.abs();
+    let crab_collins_2loop_total_dc = collins_2loop_total_dc.abs();
     let crab_z4_dim6_dc = (crab_e_gev / e_planck_gev).powi(2);
     let crab_wf4_dim8_dc = (crab_e_gev / e_planck_gev).powi(4);
     let crab_wf4_dim8_clearance_log10 = (crab_limit_dc / crab_wf4_dim8_dc).log10();
@@ -2636,8 +2676,10 @@ fn run_part2_wf4_invariants_and_astro(
     let fermi_kappa4_s = eval_cosmo_kappa_s(fermi_z, 4);
     let fermi_kappa0_s = eval_cosmo_kappa_s(fermi_z, 0);
     let fermi_collins_1loop_dt_s = crab_collins_1loop_dc * fermi_kappa0_s;
-    let fermi_z4_dim6_dt_s = (fermi_e_gev / e_planck_gev).powi(2) * fermi_kappa2_s;
-    let fermi_wf4_dim8_dt_s = (fermi_e_gev / e_planck_gev).powi(4) * fermi_kappa4_s;
+    let fermi_z4_dim6_dt_s =
+        jacob_piran_prefactor_n2 * (fermi_e_gev / e_planck_gev).powi(2) * fermi_kappa2_s;
+    let fermi_wf4_dim8_dt_s =
+        jacob_piran_prefactor_n4 * (fermi_e_gev / e_planck_gev).powi(4) * fermi_kappa4_s;
     let fermi_wf4_dim8_clearance_log10 = (fermi_limit_dt_s / fermi_wf4_dim8_dt_s).log10();
 
     let lhaaso_e_gev = 18000.0_f64;
@@ -2647,8 +2689,10 @@ fn run_part2_wf4_invariants_and_astro(
     let lhaaso_kappa4_s = eval_cosmo_kappa_s(lhaaso_z, 4);
     let lhaaso_kappa0_s = eval_cosmo_kappa_s(lhaaso_z, 0);
     let lhaaso_collins_1loop_dt_s = crab_collins_1loop_dc * lhaaso_kappa0_s;
-    let lhaaso_z4_dim6_dt_s = (lhaaso_e_gev / e_planck_gev).powi(2) * lhaaso_kappa2_s;
-    let lhaaso_wf4_dim8_dt_s = (lhaaso_e_gev / e_planck_gev).powi(4) * lhaaso_kappa4_s;
+    let lhaaso_z4_dim6_dt_s =
+        jacob_piran_prefactor_n2 * (lhaaso_e_gev / e_planck_gev).powi(2) * lhaaso_kappa2_s;
+    let lhaaso_wf4_dim8_dt_s =
+        jacob_piran_prefactor_n4 * (lhaaso_e_gev / e_planck_gev).powi(4) * lhaaso_kappa4_s;
     let lhaaso_wf4_dim8_clearance_log10 = (lhaaso_limit_dt_s / lhaaso_wf4_dim8_dt_s).log10();
 
     Part2Report {
@@ -2684,9 +2728,12 @@ fn run_part2_wf4_invariants_and_astro(
         i6_at_1100,
         i6_at_unit_1100,
         e_planck_gev,
+        jacob_piran_prefactor_n2,
+        jacob_piran_prefactor_n4,
         crab_limit_dc,
         crab_collins_1loop_dc,
-        crab_collins_2loop_dc,
+        crab_collins_2loop_1pi_dc,
+        crab_collins_2loop_total_dc,
         crab_z4_dim6_dc,
         crab_wf4_dim8_dc,
         crab_wf4_dim8_clearance_log10,
@@ -2803,6 +2850,9 @@ struct Part3Report {
     sh_horo_conj_lorentz_err: i128,
     sh_horo_conj_cusp_err: i128,
     sh_horo_conj_step_scale_err: i128,
+    sh_horo_inv_conj_lorentz_err: i128,
+    sh_horo_inv_conj_cusp_err: i128,
+    sh_horo_inv_conj_step_scale_err: i128,
     k0_theta_rad: f64,
     k0_lichnerowicz_defect: f64,
     k10_lambda: f64,
@@ -2838,22 +2888,42 @@ fn run_part3_horosphere_scale_hierarchy() -> Part3Report {
     let sv_expect: Vec5Z = [lam_z, ZSqrt2::ZERO, ZSqrt2::ZERO, ZSqrt2::ZERO, lam_z];
     let sh_eigen_err = vec5z_max_diff(&mat5z_vec(&s_h, &v_inf), &sv_expect);
 
-    // Verify conjugation S_h * T_a * S_h^{-1} scales the horospheric translation step 2 -> 2 * lambda!
+    // Verify forward conjugation S_h * T_a * S_h^{-1} (expanding step 2 -> 2 * lambda = 6 + 4 sqrt(2))
+    // and inverse conjugation S_h^{-1} * T_a * S_h (shrinking horospheric step 2 -> 2 * lambda^{-1}
+    // = 6 - 4 sqrt(2)). S_h is an exact H^4 isometry preserving intrinsic bulk curvature eta_0 = arccosh(3),
+    // while generating the exact exponential horospheric wavelength-to-step scale ratio N = lambda^k.
     let mut sh_horo_conj_lorentz_err = 0_i128;
     let mut sh_horo_conj_cusp_err = 0_i128;
     let mut sh_horo_conj_step_scale_err = 0_i128;
+    let mut sh_horo_inv_conj_lorentz_err = 0_i128;
+    let mut sh_horo_inv_conj_cusp_err = 0_i128;
+    let mut sh_horo_inv_conj_step_scale_err = 0_i128;
     let two_lam = ZSqrt2::of_int(2).mul(lam_z);
+    let two_lam_inv = ZSqrt2::of_int(2).mul(lam_inv_z);
     for axis in 0..3 {
         let t_a = horosphere_translation(axis);
+        let idx = axis + 1;
+
         let conj = mat5z_mul(&mat5z_mul(&s_h, &t_a), &s_h_inv);
         sh_horo_conj_lorentz_err = sh_horo_conj_lorentz_err
             .max(mat5z_max_diff(&mat5z_mul(&mat5z_transpose(&conj), &mat5z_mul(&eta5, &conj)), &eta5));
         sh_horo_conj_cusp_err = sh_horo_conj_cusp_err.max(vec5z_max_diff(&mat5z_vec(&conj, &v_inf), &v_inf));
-        // Entry (0, axis + 1) of parabolic T(s) is s; under conjugation it becomes 2 * lambda = 6 + 4 sqrt(2).
-        let idx = axis + 1;
+        // Entry (0, axis + 1) of parabolic T(s) is s, and under S_h T_a S_h^{-1} it becomes 2 * lambda = 6 + 4 sqrt(2).
         sh_horo_conj_step_scale_err = sh_horo_conj_step_scale_err
             .max(conj[0][idx].sub(two_lam).max_abs_comp())
             .max(conj[idx][0].sub(two_lam).max_abs_comp());
+
+        let inv_conj = mat5z_mul(&mat5z_mul(&s_h_inv, &t_a), &s_h);
+        sh_horo_inv_conj_lorentz_err = sh_horo_inv_conj_lorentz_err.max(mat5z_max_diff(
+            &mat5z_mul(&mat5z_transpose(&inv_conj), &mat5z_mul(&eta5, &inv_conj)),
+            &eta5,
+        ));
+        sh_horo_inv_conj_cusp_err =
+            sh_horo_inv_conj_cusp_err.max(vec5z_max_diff(&mat5z_vec(&inv_conj, &v_inf), &v_inf));
+        // Under S_h^{-1} T_a S_h the horospheric step shrinks to 2 * lambda^{-1} = 6 - 4 sqrt(2).
+        sh_horo_inv_conj_step_scale_err = sh_horo_inv_conj_step_scale_err
+            .max(inv_conj[0][idx].sub(two_lam_inv).max_abs_comp())
+            .max(inv_conj[idx][0].sub(two_lam_inv).max_abs_comp());
     }
 
     let lambda_val = 3.0 + 2.0 * SQRT_2;
@@ -2969,6 +3039,9 @@ fn run_part3_horosphere_scale_hierarchy() -> Part3Report {
         sh_horo_conj_lorentz_err,
         sh_horo_conj_cusp_err,
         sh_horo_conj_step_scale_err,
+        sh_horo_inv_conj_lorentz_err,
+        sh_horo_inv_conj_cusp_err,
+        sh_horo_inv_conj_step_scale_err,
         k0_theta_rad: k0_row.rhombus_theta_rad,
         k0_lichnerowicz_defect: k0_row.lichnerowicz_defect,
         k10_lambda: k10_row.lambda_pow_k,
@@ -3042,8 +3115,11 @@ fn format_two_loop_row(r: &TwoLoopRow, indent: &str) -> String {
          {i}  \"z_gamma_2loop_se_e\": {},\n\
          {i}  \"z_gamma_2loop_se_b\": {},\n\
          {i}  \"z_gamma_2loop_se_split\": {},\n\
-         {i}  \"delta_c_2loop\": {},\n\
-         {i}  \"abs_delta_c_2loop\": {},\n\
+         {i}  \"delta_c_2loop_1pi\": {},\n\
+         {i}  \"abs_delta_c_2loop_1pi\": {},\n\
+         {i}  \"delta_c_2loop_cross_term\": {},\n\
+         {i}  \"delta_c_2loop_total\": {},\n\
+         {i}  \"abs_delta_c_2loop_total\": {},\n\
          {i}  \"sigma1_p_rms\": {},\n\
          {i}  \"sigma1_m_mean\": {}\n\
          {i}}}",
@@ -3077,8 +3153,11 @@ fn format_two_loop_row(r: &TwoLoopRow, indent: &str) -> String {
         fmt_f64(r.z_gamma_2loop_se_e),
         fmt_f64(r.z_gamma_2loop_se_b),
         fmt_f64(r.z_gamma_2loop_se_split),
-        fmt_f64(r.delta_c_2loop),
-        fmt_f64(r.abs_delta_c_2loop),
+        fmt_f64(r.delta_c_2loop_1pi),
+        fmt_f64(r.abs_delta_c_2loop_1pi),
+        fmt_f64(r.delta_c_2loop_cross_term),
+        fmt_f64(r.delta_c_2loop_total),
+        fmt_f64(r.abs_delta_c_2loop_total),
         fmt_f64(r.sigma1_p_rms),
         fmt_f64(r.sigma1_m_mean),
         i = indent,
@@ -3152,13 +3231,18 @@ fn main() {
         mode
     );
 
-    // Part 1: Explicit 2-loop interacting lattice QED on 4D D_4*
+    // Part 1: Explicit 2-loop interacting lattice QED skeleton on 4D D_4*
     let l8_wf4 = run_two_loop_lattice_qed(8, 1.0, ALPHA_QED, true, true);
     let l8_collins_125 = run_two_loop_lattice_qed(8, 1.25, ALPHA_QED, true, true);
     let l8_collins_125_2alpha = run_two_loop_lattice_qed(8, 1.25, 2.0 * ALPHA_QED, false, false);
 
     let alpha1_scaling_ratio = l8_collins_125_2alpha.delta_c_1loop / l8_collins_125.delta_c_1loop;
-    let alpha2_scaling_ratio = l8_collins_125_2alpha.delta_c_2loop / l8_collins_125.delta_c_2loop;
+    let alpha2_1pi_scaling_ratio =
+        l8_collins_125_2alpha.delta_c_2loop_1pi / l8_collins_125.delta_c_2loop_1pi;
+    let alpha2_cross_term_scaling_ratio =
+        l8_collins_125_2alpha.delta_c_2loop_cross_term / l8_collins_125.delta_c_2loop_cross_term;
+    let alpha2_total_scaling_ratio =
+        l8_collins_125_2alpha.delta_c_2loop_total / l8_collins_125.delta_c_2loop_total;
     let alpha2_fermion_vp_ratio =
         l8_collins_125_2alpha.z_psi_2loop_vp_split / l8_collins_125.z_psi_2loop_vp_split;
     let alpha2_photon_se_ratio =
@@ -3174,16 +3258,24 @@ fn main() {
         (None, None, None)
     };
 
-    // Part 2: Exact W(F_4) group (1,152), Reynolds ranks (d=2,4,6) & dim-8 astro clearance
+    // Part 2: Exact W(F_4) group (1,152), Reynolds ranks (d=2,4,6) & Jacob-Piran dim-8 astro clearance
     let collins_1_ref = l12_collins_125
         .as_ref()
         .map(|r| r.delta_c_1loop)
         .unwrap_or(l8_collins_125.delta_c_1loop);
-    let collins_2_ref = l12_collins_125
+    let collins_2_1pi_ref = l12_collins_125
         .as_ref()
-        .map(|r| r.delta_c_2loop)
-        .unwrap_or(l8_collins_125.delta_c_2loop);
-    let p2 = run_part2_wf4_invariants_and_astro(collins_1_ref, collins_2_ref);
+        .map(|r| r.delta_c_2loop_1pi)
+        .unwrap_or(l8_collins_125.delta_c_2loop_1pi);
+    let collins_2_total_ref = l12_collins_125
+        .as_ref()
+        .map(|r| r.delta_c_2loop_total)
+        .unwrap_or(l8_collins_125.delta_c_2loop_total);
+    let p2 = run_part2_wf4_invariants_and_astro(
+        collins_1_ref,
+        collins_2_1pi_ref,
+        collins_2_total_ref,
+    );
 
     // Part 3: Exact O^+(4,1; Z[sqrt(2)]) horosphere radial scale-hierarchy tower (k = 0..80)
     let p3 = run_part3_horosphere_scale_hierarchy();
@@ -3225,13 +3317,20 @@ fn main() {
          \x20 \"mode\": \"{}\",\n\
          \x20 \"deterministic\": true,\n\
          \x20 \"runtime_ms\": {},\n\
+         \x20 \"epistemic_scope\": {{\n\
+         \x20   \"tier_b_two_loop_included\": \"gauge-invariant 2-loop vacuum-polarization fermion insertion (Sigma^(2)_VP), nearest-neighbor-projected Peierls-gauged effective-action photon 2-loop skeleton (Pi^(2)_(SE+V)), and exact O(alpha^2) (1-loop)^2 ratio-expansion cross-terms\",\n\
+         \x20   \"tier_c_two_loop_omitted\": \"2-loop rainbow, crossed, and sunset fermion diagrams and non-projected internal-photon vertex exchange (while all-order W(F_4) invariance holds conditionally by Lean Theorem 2 whenever the full regulator preserves W(F_4))\",\n\
+         \x20   \"horosphere_isometry_bridge\": \"S_h in O^+(4,1; Z[sqrt(2)]) is an exact H^4 isometry preserving intrinsic bulk curvature eta_0 = arccosh(3) while generating the exponential horospheric wavelength-to-step scale ratio N = lambda^k (substituted into the Regge subdivision bound as a scale-matching model bridge)\"\n\
+         \x20 }},\n\
          \x20 \"part1_two_loop_interacting_qed\": {{\n\
          \x20   \"alpha_qed\": {},\n\
          \x20   \"m_ferm\": {},\n\
          \x20   \"r_wilson\": {},\n\
          \x20   \"mu_ir\": {},\n\
          \x20   \"alpha1_scaling_ratio\": {},\n\
-         \x20   \"alpha2_scaling_ratio\": {},\n\
+         \x20   \"alpha2_1pi_scaling_ratio\": {},\n\
+         \x20   \"alpha2_cross_term_scaling_ratio\": {},\n\
+         \x20   \"alpha2_total_scaling_ratio\": {},\n\
          \x20   \"alpha2_fermion_vp_ratio\": {},\n\
          \x20   \"alpha2_photon_se_ratio\": {},\n\
          \x20   \"l8_wf4\": {},\n\
@@ -3275,10 +3374,13 @@ fn main() {
          \x20   \"i6_at_unit_1100\": {},\n\
          \x20   \"astrophysical_clearance\": {{\n\
          \x20     \"e_planck_gev\": {},\n\
+         \x20     \"jacob_piran_prefactor_n2\": {},\n\
+         \x20     \"jacob_piran_prefactor_n4\": {},\n\
          \x20     \"crab_nebula\": {{\n\
          \x20       \"limit_dc\": {},\n\
          \x20       \"collins_1loop_dc\": {},\n\
-         \x20       \"collins_2loop_dc\": {},\n\
+         \x20       \"collins_2loop_1pi_dc\": {},\n\
+         \x20       \"collins_2loop_total_dc\": {},\n\
          \x20       \"z4_dim6_dc\": {},\n\
          \x20       \"wf4_dim8_dc\": {},\n\
          \x20       \"wf4_dim8_clearance_log10\": {}\n\
@@ -3318,6 +3420,9 @@ fn main() {
          \x20   \"sh_horo_conj_lorentz_err\": {},\n\
          \x20   \"sh_horo_conj_cusp_err\": {},\n\
          \x20   \"sh_horo_conj_step_scale_err\": {},\n\
+         \x20   \"sh_horo_inv_conj_lorentz_err\": {},\n\
+         \x20   \"sh_horo_inv_conj_cusp_err\": {},\n\
+         \x20   \"sh_horo_inv_conj_step_scale_err\": {},\n\
          \x20   \"k0_theta_rad\": {},\n\
          \x20   \"k0_lichnerowicz_defect\": {},\n\
          \x20   \"k10_lambda\": {},\n\
@@ -3347,7 +3452,9 @@ fn main() {
         fmt_f64(R_WILSON),
         fmt_f64(MU_IR),
         fmt_f64(alpha1_scaling_ratio),
-        fmt_f64(alpha2_scaling_ratio),
+        fmt_f64(alpha2_1pi_scaling_ratio),
+        fmt_f64(alpha2_cross_term_scaling_ratio),
+        fmt_f64(alpha2_total_scaling_ratio),
         fmt_f64(alpha2_fermion_vp_ratio),
         fmt_f64(alpha2_photon_se_ratio),
         format_two_loop_row(&l8_wf4, "    "),
@@ -3388,9 +3495,12 @@ fn main() {
         fmt_f64(p2.i6_at_1100),
         fmt_f64(p2.i6_at_unit_1100),
         fmt_f64(p2.e_planck_gev),
+        fmt_f64(p2.jacob_piran_prefactor_n2),
+        fmt_f64(p2.jacob_piran_prefactor_n4),
         fmt_f64(p2.crab_limit_dc),
         fmt_f64(p2.crab_collins_1loop_dc),
-        fmt_f64(p2.crab_collins_2loop_dc),
+        fmt_f64(p2.crab_collins_2loop_1pi_dc),
+        fmt_f64(p2.crab_collins_2loop_total_dc),
         fmt_f64(p2.crab_z4_dim6_dc),
         fmt_f64(p2.crab_wf4_dim8_dc),
         fmt_f64(p2.crab_wf4_dim8_clearance_log10),
@@ -3422,6 +3532,9 @@ fn main() {
         p3.sh_horo_conj_lorentz_err,
         p3.sh_horo_conj_cusp_err,
         p3.sh_horo_conj_step_scale_err,
+        p3.sh_horo_inv_conj_lorentz_err,
+        p3.sh_horo_inv_conj_cusp_err,
+        p3.sh_horo_inv_conj_step_scale_err,
         fmt_f64(p3.k0_theta_rad),
         fmt_f64(p3.k0_lichnerowicz_defect),
         fmt_f64(p3.k10_lambda),
@@ -3451,14 +3564,16 @@ fn main() {
     }
 
     eprintln!(
-        "[all-loop-lorentz-hierarchy-rust] mode={} runtime={:.1} ms | W(F4) L=8 |dc1|={:.2e} |dc2|={:.2e} | Collins(1.25) dc1={:.3e} dc2={:.3e} (alpha^2 ratio={:.12}) | |W(F4)|={} ranks=({},{},{}) | k=10 lam={:.3e} def={:.3e} | k=80 lam={:.3e}",
+        "[all-loop-lorentz-hierarchy-rust] mode={} runtime={:.1} ms | W(F4) L=8 |dc1|={:.2e} |dc2_1pi|={:.2e} |dc2_tot|={:.2e} | Collins(1.25) dc1={:.3e} dc2_1pi={:.3e} dc2_tot={:.3e} (alpha^2 ratio={:.12}) | |W(F4)|={} ranks=({},{},{}) | k=10 lam={:.3e} def={:.3e} | k=80 lam={:.3e}",
         mode,
         runtime_ms,
         l8_wf4.abs_delta_c_1loop,
-        l8_wf4.abs_delta_c_2loop,
+        l8_wf4.abs_delta_c_2loop_1pi,
+        l8_wf4.abs_delta_c_2loop_total,
         l8_collins_125.delta_c_1loop,
-        l8_collins_125.delta_c_2loop,
-        alpha2_scaling_ratio,
+        l8_collins_125.delta_c_2loop_1pi,
+        l8_collins_125.delta_c_2loop_total,
+        alpha2_total_scaling_ratio,
         p2.wf4_order,
         p2.rank_r2_wf4,
         p2.rank_r4_wf4,
@@ -3490,7 +3605,9 @@ mod tests {
         assert!(r8.z_psi_1loop_offdiag_max < 1e-15);
         assert!(r8.z_psi_2loop_vp_offdiag_max < 1e-15);
         assert!(r8.abs_delta_c_1loop < 1e-15);
-        assert!(r8.abs_delta_c_2loop < 1e-15);
+        assert!(r8.abs_delta_c_2loop_1pi < 1e-15);
+        assert!(r8.delta_c_2loop_cross_term.abs() < 1e-17);
+        assert!(r8.abs_delta_c_2loop_total < 1e-15);
     }
 
     #[test]
@@ -3506,18 +3623,22 @@ mod tests {
         assert!(r2.pi2_discrete_ward_axis_max_abs.is_none());
         assert!(r2.pi2_discrete_ward_mixed_err.is_none());
         assert!(r1.abs_delta_c_1loop > 1e-4);
-        assert!(r1.abs_delta_c_2loop > 1e-7);
+        assert!(r1.abs_delta_c_2loop_1pi > 1e-7);
+        assert!(r1.delta_c_2loop_cross_term > 7e-6);
+        assert!(r1.delta_c_2loop_total > 7e-6);
         assert!(r1.z_psi_2loop_vp_split.abs() > 5e-8);
         assert!(r1.z_gamma_2loop_se_split.abs() > 1e-7);
         assert!(((r2.delta_c_1loop / r1.delta_c_1loop) - 2.0).abs() < 1e-13);
-        assert!(((r2.delta_c_2loop / r1.delta_c_2loop) - 4.0).abs() < 1e-12);
+        assert!(((r2.delta_c_2loop_1pi / r1.delta_c_2loop_1pi) - 4.0).abs() < 1e-12);
+        assert!(((r2.delta_c_2loop_cross_term / r1.delta_c_2loop_cross_term) - 4.0).abs() < 1e-12);
+        assert!(((r2.delta_c_2loop_total / r1.delta_c_2loop_total) - 4.0).abs() < 1e-12);
         assert!(((r2.z_psi_2loop_vp_split / r1.z_psi_2loop_vp_split) - 4.0).abs() < 1e-12);
         assert!(((r2.z_gamma_2loop_se_split / r1.z_gamma_2loop_se_split) - 4.0).abs() < 1e-12);
     }
 
     #[test]
     fn test_wf4_group_1152_and_reynolds_ranks_deg2_deg4_deg6() {
-        let p2 = run_part2_wf4_invariants_and_astro(1.13e-3, 1.0e-5);
+        let p2 = run_part2_wf4_invariants_and_astro(1.13e-3, -3.65e-7, 7.20e-6);
         assert_eq!(p2.wf4_order, 1152);
         assert_eq!(p2.wb4_order, 384);
         assert!(p2.wf4_closure_ok);
@@ -3545,7 +3666,7 @@ mod tests {
 
     #[test]
     fn test_i6_invariance_nonvanishing_and_dim8_astro_clearance() {
-        let p2 = run_part2_wf4_invariants_and_astro(1.13e-3, 1.0e-5);
+        let p2 = run_part2_wf4_invariants_and_astro(1.13e-3, -3.65e-7, 7.20e-6);
         assert!(p2.s3_deg4_wf4_iso_max_err < 1e-13);
         assert!(p2.s3_deg4_wb4_aniso_spread > 0.12);
         assert!(p2.s3_i6_wf4_invariance_max_err < 1e-13);
@@ -3553,9 +3674,11 @@ mod tests {
         assert!((p2.i6_at_half_diag + 1.5).abs() < 1e-14);
         assert!((p2.i6_at_1100 - 12.0).abs() < 1e-14);
         assert!((p2.i6_at_unit_1100 - 1.5).abs() < 1e-14);
-        assert!(p2.crab_wf4_dim8_clearance_log10 > 40.0);
-        assert!(p2.fermi_wf4_dim8_clearance_log10 > 50.0);
-        assert!(p2.lhaaso_wf4_dim8_clearance_log10 > 40.0);
+        assert_eq!(p2.jacob_piran_prefactor_n2, 1.5);
+        assert_eq!(p2.jacob_piran_prefactor_n4, 2.5);
+        assert!(p2.crab_wf4_dim8_clearance_log10 > 41.0);
+        assert!(p2.fermi_wf4_dim8_clearance_log10 > 51.0);
+        assert!(p2.lhaaso_wf4_dim8_clearance_log10 > 41.5);
     }
 
     #[test]
@@ -3567,6 +3690,9 @@ mod tests {
         assert_eq!(p3.sh_horo_conj_lorentz_err, 0);
         assert_eq!(p3.sh_horo_conj_cusp_err, 0);
         assert_eq!(p3.sh_horo_conj_step_scale_err, 0);
+        assert_eq!(p3.sh_horo_inv_conj_lorentz_err, 0);
+        assert_eq!(p3.sh_horo_inv_conj_cusp_err, 0);
+        assert_eq!(p3.sh_horo_inv_conj_step_scale_err, 0);
         assert!(p3.lambda_prod_err < 1e-14);
         assert_eq!(p3.exact_tower_k0_to_k10.len(), 11);
         for row in &p3.exact_tower_k0_to_k10 {

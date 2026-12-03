@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1149
+const MIN_HEADLINE_THEOREM_COUNT = 1173
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1325,6 +1325,34 @@ const REQUIRED_THEOREMS = [
   'thm_ehe_sign_flip_permutation_p_value_validity',
   'thm_ehe_c_odd_frontal_asymmetry_parity',
   'thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome',
+  // Vibe.CanonicalLinkRuleAndAutonomousBell (6 headline: multi-site canonical 1-hop link beat & light cone, color-neutral meson zero string energy, meson Sylvester binding & co-tunneling, receiver-free q_bg=0 entangled meson Bell violation, exact Z[zeta_9][1/6] cyclotomic reversal, Tier-C collimation & continuum QCD boundary)
+  'thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone',
+  'thm_cla_color_neutral_meson_zero_string_energy',
+  'thm_cla_meson_effective_dispersion_and_binding',
+  'thm_cla_receiver_free_entangled_meson_bell_violation',
+  'thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal',
+  'thm_cla_tier_c_collimation_and_continuum_qcd_boundary',
+  // Vibe.AllLoopLorentzAndScaleHierarchy (6 headline: W(F_4) degree-2 & degree-4 invariant classification, all-loop W(F_4) Lorentz protection, Wick rotation & dim-8 astrophysical clearance, exact Z[sqrt(2)] horosphere exponential scale hierarchy, 2-loop lattice Ward & symmetry structure, Tier-C non-perturbative Lorentzian & epoch boundary)
+  'thm_all_wf4_degree2_and_degree4_invariant_classification',
+  'thm_all_all_loop_wf4_lorentz_protection',
+  'thm_all_wick_rotation_and_dim8_astrophysical_clearance',
+  'thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy',
+  'thm_all_two_loop_lattice_ward_and_symmetry_structure',
+  'thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary',
+  // Vibe.DynamicalHorizonEntropySink (6 headline: global unitary purity & local entropy export, hyperbolic tree escape vs flat recurrence, unitary shift-bath refresh & margin survival, reflective flat-box recurrence collapse, hyperbolic dilution residual-heat bound, Tier-C Poincare recurrence & Past Hypothesis boundary)
+  'thm_dhe_global_unitary_purity_and_local_entropy_export',
+  'thm_dhe_hyperbolic_tree_escape_vs_flat_recurrence',
+  'thm_dhe_unitary_shift_bath_refresh_and_margin_survival',
+  'thm_dhe_reflective_flat_box_recurrence_collapse',
+  'thm_dhe_hyperbolic_dilution_residual_heat_bound',
+  'thm_dhe_tier_c_poincare_recurrence_and_past_hypothesis',
+  // Vibe.MultiCohortHumanEEGAndPCI (6 headline: Comolatti PCI_st non-negativity & zero baseline, exact DP Wilcoxon signed-rank symmetry, TEP trial-averaging SNR & baseline invariance, Stouffer/Fisher meta-Z calibration, paired PCI vs boundary concordance bounds, Tier-C observational TMS vs prospective N=84 & AxiomE boundary)
+  'thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity',
+  'thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry',
+  'thm_mhe_tep_trial_averaging_snr_and_baseline_invariance',
+  'thm_mhe_stouffer_and_fisher_meta_z_calibration',
+  'thm_mhe_paired_pci_vs_boundary_concordance_bounds',
+  'thm_mhe_tier_c_observational_tms_and_prospective_n84_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
