@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,173` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `168` library modules
-(`170` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,215` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `175` library modules
+(`177` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1746,7 +1746,77 @@ private def manifest_MultiCohortHumanEEGAndPCI : List Unit := [
   checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_tier_c_observational_tms_and_prospective_n84_boundary)
 ]
 
-/-- Complete `1,173`-theorem manifest aggregator summing ALL `139` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA` (6 headline theorems). -/
+private def manifest_SpinEntangledOpenPlaneBellAndLocalPlaqQCA : List Unit := [
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_local_2d_plaquette_brickwork_unitarity_gauss_and_link_lightcone),
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_exact_cyclotomic_2d_local_plaquette_reversal),
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_dynamical_bipartite_spin_visibility_and_dephasing_threshold.{0, 0, 0}),
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_2d_bound_meson_sylvester_gap_and_collimation_fresnel_bound),
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_open_plane_2d_bell_violation_and_diffraction_obstruction),
+  checkHeadline (@Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.thm_spl_tier_c_continuum_qcd_and_3d_open_beam_boundary)
+]
+
+/-- `Vibe.FullTwoLoopQEDAndLorentzianWickProtection` (6 headline theorems). -/
+private def manifest_FullTwoLoopQEDAndLorentzianWickProtection : List Unit := [
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_full_twoloop_fermion_four_topology_wf4_isotropy),
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_unprojected_twoloop_ward_cancellation_identity),
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_os_reflection_positivity_sylvester_and_ghost_obstruction),
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_kallen_lehmann_lorentzian_wick_dispersion_positivity),
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds),
+  checkHeadline (@Vibe.FullTwoLoopQEDAndLorentzianWickProtection.thm_ftq_tier_c_nonperturbative_lorentzian_and_inflation_boundary)
+]
+
+/-- `Vibe.Bulk3434AutonomousQECAndThermalHorizon` (6 headline theorems). -/
+private def manifest_Bulk3434AutonomousQECAndThermalHorizon : List Unit := [
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_3434_coxeter_shell_growth_and_boundary_skin_dominance),
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_qubit_thermal_bath_critical_temperature_threshold),
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_qutrit_gf3_thermal_bath_critical_threshold),
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_landauer_unitary_entropy_export_capacity_bound),
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_happy_24_1_8_dock_quartic_error_suppression),
+  checkHeadline (@Vibe.Bulk3434AutonomousQECAndThermalHorizon.thm_bht_tier_c_bare_u_stabilizer_and_past_hypothesis_boundary)
+]
+
+/-- `Vibe.CrossLabHumanEEGAndAnesthesiaReplication` (6 headline theorems). -/
+private def manifest_CrossLabHumanEEGAndAnesthesiaReplication : List Unit := [
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_effective_rank_entropy_and_redundancy_collapse),
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_ols_projection_idempotence_and_decay_annihilation),
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_dersimonian_laird_and_cochrane_q_nonnegativity),
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_benjamini_hochberg_fdr_and_holm_dominance),
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_three_state_reversibility_and_crosslab_stouffer_independence),
+  checkHeadline (@Vibe.CrossLabHumanEEGAndAnesthesiaReplication.thm_cle_tier_c_crosslab_observational_and_prospective_boundary)
+]
+
+/-- `Vibe.DiscreteFlavorCouplingsAndStrongCP` (6 headline theorems). -/
+private def manifest_DiscreteFlavorCouplingsAndStrongCP : List Unit := [
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_d4_gauge_coupling_rg_sensitivity),
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_higgs_veltman_custodial_tuning_floor),
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_discrete_flavor_geodesic_hierarchy_bound),
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection),
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_neutrino_seesaw_and_inverted_majorana_floor),
+  checkHeadline (@Vibe.DiscreteFlavorCouplingsAndStrongCP.thm_dfc_sm_parameter_origin_honesty_boundary)
+]
+
+/-- `Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG` (6 headline theorems). -/
+private def manifest_NonPerturbative4DGravityYangMillsAndChiralSMG : List Unit := [
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_multiscale_ym_rg_mass_gap_reduction),
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_two_loop_asymptotic_freedom_scaling),
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_chiral_smg_luttinger_index_and_spin10_gap),
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_regge_coarse_grain_diff_and_asymptotic_safety),
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_unitary_page_curve_and_holonomy_bounce_ceiling),
+  checkHeadline (@Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_measurement_trilemma_and_csl_visibility_contrast)
+]
+
+/-- `Vibe.CosmologyRealDataAndBaryogenesis` (6 headline theorems). -/
+private def manifest_CosmologyRealDataAndBaryogenesis : List Unit := [
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_hyperbolic_cmb_log_frequency_and_bound),
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_past_hypothesis_cusp_horizon_entropy_arrow),
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_unimodular_cc_and_quintessence_nec_bound),
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff),
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_sakharov_necessity_and_sphaleron_conversion),
+  checkHeadline (@Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_cosmology_empirical_scope_boundary)
+]
+
+/-- Complete `1,215`-theorem manifest aggregator summing ALL `146` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1886,4 +1956,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CanonicalLinkRuleAndAutonomousBell.length +
   manifest_AllLoopLorentzAndScaleHierarchy.length +
   manifest_DynamicalHorizonEntropySink.length +
-  manifest_MultiCohortHumanEEGAndPCI.length
+  manifest_MultiCohortHumanEEGAndPCI.length +
+  manifest_SpinEntangledOpenPlaneBellAndLocalPlaqQCA.length +
+  manifest_FullTwoLoopQEDAndLorentzianWickProtection.length +
+  manifest_Bulk3434AutonomousQECAndThermalHorizon.length +
+  manifest_CrossLabHumanEEGAndAnesthesiaReplication.length +
+  manifest_DiscreteFlavorCouplingsAndStrongCP.length +
+  manifest_NonPerturbative4DGravityYangMillsAndChiralSMG.length +
+  manifest_CosmologyRealDataAndBaryogenesis.length

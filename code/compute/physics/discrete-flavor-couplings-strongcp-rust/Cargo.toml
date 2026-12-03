@@ -1,0 +1,12 @@
+[package]
+name = "discrete-flavor-couplings-strongcp-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic 4D D_4 lattice tadpole gauge matching, Spin(10) 2-loop RG and proton decay, 2-loop Higgs portal stability phase map, exhaustive discrete flavor texture audit, Z_18 axion and Nelson-Barr radiative strong-CP protection, and modular A_4/S_4 Type-I seesaw neutrino 0nubb engine"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
