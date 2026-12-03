@@ -1,0 +1,6 @@
+[package]
+name = "crosslab-human-eeg-replication-rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]

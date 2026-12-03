@@ -1,0 +1,10 @@
+[package]
+name = "bulk3434-qec-thermal-horizon-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Exact zero-PRNG {3,4,3,4} hyperbolic Coxeter bulk unitary quantum walks versus flat 4D D_4 lattices, finite-temperature qubit and GF(3) qutrit thermal bath QEC regime diagrams with Landauer entropy export, and [[24,1,8]]_3 dock horizon syndrome coupling"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,10 @@
+[package]
+name = "spin-entangled-open2d-plaq-qca-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Strictly local 2D weight-4 plaquette brickwork gauge QCA over GF(3) and Q_8 with exact Z[zeta_9][1/6] reversibility, dynamical bipartite spin-bearing two-meson Bell transport with partial-trace dephasing, and wall-free open-plane 2D Fresnel collimated meson Bell transport"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
