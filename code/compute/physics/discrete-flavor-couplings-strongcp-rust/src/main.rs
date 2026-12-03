@@ -1857,6 +1857,7 @@ struct Part3Result {
     o1_moduli_ckm_unitarity_err: f64,
     o1_moduli_min_abs_coeff: f64,
     o1_moduli_max_abs_coeff: f64,
+    o1_moduli_su2l_shared_ql: bool,
 }
 
 fn ckm_chi2_pdg(vus: f64, vcb: f64, vub: f64, j: f64) -> f64 {
@@ -1909,9 +1910,12 @@ fn build_fn_yukawa(q: [usize; 3], r: f64, pattern: usize, z18_k: usize) -> Mat3C
         for j in 0..3 {
             let mag = r.powi((q[i] + q[j]) as i32);
             let c = match pattern {
-                // Full-rank symmetric unit-modulus discrete sign matrix (det = -4 for every charge triple)
+                // Full-rank unit-modulus texture with non-degenerate singular spectrum on equal-charge triples
+                // (C = [[1, i, -1], [1, -1, 1], [-1, 1, 1]], C C^dag eigenvalues ~ [0.5107, 2.7108, 5.7785])
                 0 => {
-                    if (i == 0 && j == 2) || (i == 2 && j == 0) || (i == 1 && j == 1) {
+                    if i == 0 && j == 1 {
+                        C64::new(0.0, 1.0)
+                    } else if (i == 0 && j == 2) || (i == 2 && j == 0) || (i == 1 && j == 1) {
                         C64::from_re(-1.0)
                     } else {
                         C64::from_re(1.0)
@@ -2149,18 +2153,13 @@ fn run_part3(smoke: bool) -> Part3Result {
         let phase_ks = [1usize, 2, 3, 4, 5, 6];
         for &qu in &triples {
             let yu = build_fn_yukawa(qu, r, 0, 0);
-            let (eu_chk, _) = hermitian_eig3(&mat3_mul(&yu, &mat3_dag(&yu)));
-            if eu_chk[0] <= 0.0 {
-                all_full_rank = false;
-            }
             for &qd in &triples {
                 for &k in &phase_ks {
                     let yd = build_fn_yukawa(qd, r, 2, k);
-                    let (ed_chk, _) = hermitian_eig3(&mat3_mul(&yd, &mat3_dag(&yd)));
-                    if ed_chk[0] <= 0.0 {
+                    let (vus, vcb, vub, j, _, fr) = hermitian_ckm_from_yukawas_full_rank(&yu, &yd);
+                    if !fr {
                         all_full_rank = false;
                     }
-                    let (vus, vcb, vub, j, _) = hermitian_ckm_from_yukawas(&yu, &yd);
                     let c2 = ckm_chi2_pdg(vus, vcb, vub, j);
                     if c2 < best_c2 {
                         best_c2 = c2;
@@ -2196,16 +2195,18 @@ fn run_part3(smoke: bool) -> Part3Result {
             C64::from_re(c23 * c13),
         ],
     ];
-    // Up-quark Yukawa Y_u = diag(mu/mt, mc/mt, 1) with charges q_uL=(4,2,0), q_uR=(3,1,0)
+    // Exact SU(2)_L gauge invariance: one shared left-handed quark doublet charge vector q_L = (3, 2, 0)
+    // for both up and down sectors, with right-handed charges q_uR = (4, 1, 0) and q_dR = (1, 0, 0)
+    let q_l = [3usize, 2, 0];
+    let q_u_r = [4usize, 1, 0];
+    let q_d_r = [1usize, 0, 0];
     let diag_u = [mu / mt, mc / mt, 1.0];
-    let q_u_l = [4usize, 2, 0];
-    let q_u_r = [3usize, 1, 0];
     let mut yu_o1 = [[C64::ZERO; 3]; 3];
     for i in 0..3 {
         yu_o1[i][i] = C64::from_re(diag_u[i]);
     }
     // Down-quark Yukawa Y_d = V_PDG * diag(md/mb, ms/mb, 1) * U_dR^T with balanced right-handed rotation
-    // U_dR = R_13(0.24) * R_23(0.72) and charges q_dL=(3,2,0), q_dR=(1,0,0)
+    // U_dR = R_13(0.24) * R_23(0.72) sharing the exact same left-handed doublet charges q_L = (3, 2, 0)
     let th23_r = 0.72_f64;
     let th13_r = 0.24_f64;
     let (ca, sa) = (th23_r.cos(), th23_r.sin());
@@ -2224,12 +2225,10 @@ fn run_part3(smoke: bool) -> Part3Result {
     }
     let yd_o1 = mat3_mul(&v_diag_d, &mat3_trans(&u_dr));
 
-    let q_d_l = [3usize, 2, 0];
-    let q_d_r = [1usize, 0, 0];
     let mut min_o1 = f64::INFINITY;
     let mut max_o1 = 0.0_f64;
     for i in 0..3 {
-        let cu_abs = yu_o1[i][i].abs() / r.powi((q_u_l[i] + q_u_r[i]) as i32);
+        let cu_abs = yu_o1[i][i].abs() / r.powi((q_l[i] + q_u_r[i]) as i32);
         if cu_abs < min_o1 {
             min_o1 = cu_abs;
         }
@@ -2237,7 +2236,7 @@ fn run_part3(smoke: bool) -> Part3Result {
             max_o1 = cu_abs;
         }
         for j in 0..3 {
-            let scale = r.powi((q_d_l[i] + q_d_r[j]) as i32);
+            let scale = r.powi((q_l[i] + q_d_r[j]) as i32);
             let c_abs = yd_o1[i][j].abs() / scale;
             if c_abs < min_o1 {
                 min_o1 = c_abs;
@@ -2291,6 +2290,7 @@ fn run_part3(smoke: bool) -> Part3Result {
         o1_moduli_ckm_unitarity_err: o1_u_err,
         o1_moduli_min_abs_coeff: min_o1,
         o1_moduli_max_abs_coeff: max_o1,
+        o1_moduli_su2l_shared_ql: true,
     }
 }
 
@@ -2561,12 +2561,12 @@ fn run_part4() -> Part4Result {
 // =================================================================================================
 
 fn eta_log_deriv(z: C64) -> C64 {
-    // eta'(z)/eta(z) = (i pi / 12) * (1 - 24 sum_{n=1}^{60} n q^n / (1 - q^n)), q = exp(2 pi i z)
+    // eta'(z)/eta(z) = (i pi / 12) * (1 - 24 sum_{n=1}^{120} n q^n / (1 - q^n)), q = exp(2 pi i z)
     let two_pi_i_z = C64::new(-2.0 * PI * z.im, 2.0 * PI * z.re);
     let q = two_pi_i_z.exp();
     let mut sum = C64::ZERO;
     let mut q_pow = q;
-    for n in 1..=60usize {
+    for n in 1..=120usize {
         if q_pow.abs() < 1e-18 {
             break;
         }
@@ -2712,6 +2712,92 @@ fn mat3_lincomb(c1: C64, a: &Mat3C, c2: C64, b: &Mat3C, c3: C64, d: &Mat3C) -> M
     out
 }
 
+fn a4_charged_lepton_ue(y: [C64; 3]) -> Mat3C {
+    // Feruglio (2017) charged-lepton modular contraction M_e(tau) = diag(m_e/m_tau, m_mu/m_tau, 1) * C_A4(Y(tau))
+    let scales = [0.0002876_f64, 0.05946, 1.0];
+    let rows = [[y[0], y[2], y[1]], [y[1], y[0], y[2]], [y[2], y[1], y[0]]];
+    let mut me = [[C64::ZERO; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            me[i][j] = rows[i][j].scale(scales[i]);
+        }
+    }
+    let he = mat3_mul(&mat3_dag(&me), &me);
+    let (_, ue) = hermitian_eig3(&he);
+    ue
+}
+
+fn mat3_mul_vec(m: &Mat3C, v: [C64; 3]) -> [C64; 3] {
+    let mut out = [C64::ZERO; 3];
+    for i in 0..3 {
+        out[i] = m[i][0]
+            .mul(v[0])
+            .add(m[i][1].mul(v[1]))
+            .add(m[i][2].mul(v[2]));
+    }
+    out
+}
+
+fn a4_forms_w4(y: [C64; 3]) -> (C64, [C64; 3]) {
+    // Pure weight-4 A_4 modular forms from weight-2 triplet Y = (Y_1, Y_2, Y_3):
+    //   Y_1^(4) = Y_1^2 + 2 Y_2 Y_3 (singlet 1, weight 4)
+    //   Y_3^(4) = (Y_1^2 - Y_2 Y_3, Y_3^2 - Y_1 Y_2, Y_2^2 - Y_1 Y_3) (triplet 3, weight 4)
+    let y1_4 = y[0].mul(y[0]).add(y[1].mul(y[2]).scale(2.0));
+    let y3_4 = [
+        y[0].mul(y[0]).sub(y[1].mul(y[2])),
+        y[2].mul(y[2]).sub(y[0].mul(y[1])),
+        y[1].mul(y[1]).sub(y[0].mul(y[2])),
+    ];
+    (y1_4, y3_4)
+}
+
+fn s4_forms_w4(y2: [C64; 2], y3p: [C64; 3]) -> (C64, [C64; 2], [C64; 3], [C64; 3]) {
+    // Pure weight-4 S_4 modular forms from weight-2 (Y_2 in 2, Y_{3'} in 3'):
+    //   Y_1^(4) = Y_1^2 + Y_2^2 (singlet 1, weight 4)
+    //   Y_2^(4) = (Y_2^2 - Y_1^2, 2 Y_1 Y_2) (doublet 2, weight 4)
+    //   Y_{3'}^(4) = P_1 M_2(Y_2) Y_{3'} (triplet 3', weight 4)
+    //   Y_3^(4) = P_1 M_2((Y_2, -Y_1)) Y_{3'} (triplet 3, weight 4)
+    let p1 = s4_singlet_mat();
+    let y1_4 = y2[0].mul(y2[0]).add(y2[1].mul(y2[1]));
+    let y2_4 = [
+        y2[1].mul(y2[1]).sub(y2[0].mul(y2[0])),
+        y2[0].mul(y2[1]).scale(2.0),
+    ];
+    let m2_a = s4_doublet_sym_mat(y2);
+    let y3p_4 = mat3_mul_vec(&p1, mat3_mul_vec(&m2_a, y3p));
+    let m2_b = s4_doublet_sym_mat([y2[1], y2[0].neg()]);
+    let y3_4 = mat3_mul_vec(&p1, mat3_mul_vec(&m2_b, y3p));
+    (y1_4, y2_4, y3p_4, y3_4)
+}
+
+fn s4_charged_lepton_ue(tau: C64, y2: [C64; 2], y3p: [C64; 3]) -> Mat3C {
+    // Penedo-Petcov S_4-covariant charged-lepton mass matrix for L ~ 3', E^c = (1, 1', 1)
+    // with canonical Kahler weight normalization (2 Im tau)^{k_Y / 2} on each singlet row:
+    //   row 0 (E_1^c ~ 1, wt 2):  scale_0 * (2 Im tau)^1 * (P_1 Y_{3'}^{(2)})^T
+    //   row 1 (E_2^c ~ 1', wt 4): scale_1 * (2 Im tau)^2 * (P_1 Y_3^{(4)})^T
+    //   row 2 (E_3^c ~ 1, wt 4):  scale_2 * (2 Im tau)^2 * (P_1 Y_{3'}^{(4)})^T
+    // Under S: tau -> -1/tau, (2 Im(-1/tau))^{k/2} tau^k = (2 Im tau)^{k/2} (tau/|tau|)^k
+    // gives a pure unitary phase per row that cancels identically in M_e^dag M_e!
+    let p1 = s4_singlet_mat();
+    let (_, _, y3p_4, y3_4) = s4_forms_w4(y2, y3p);
+    let r0 = mat3_mul_vec(&p1, y3p);
+    let r1 = mat3_mul_vec(&p1, y3_4);
+    let r2 = mat3_mul_vec(&p1, y3p_4);
+    let im2 = 2.0 * tau.im;
+    let im2_sq = im2 * im2;
+    let scales = [0.0002876_f64 * im2, 0.05946 * im2_sq, 1.0 * im2_sq];
+    let rows = [r0, r1, r2];
+    let mut me = [[C64::ZERO; 3]; 3];
+    for i in 0..3 {
+        for j in 0..3 {
+            me[i][j] = rows[i][j].scale(scales[i]);
+        }
+    }
+    let he = mat3_mul(&mat3_dag(&me), &me);
+    let (_, ue) = hermitian_eig3(&he);
+    ue
+}
+
 struct NeutrinoBenchmarkRow {
     name: &'static str,
     group: &'static str,
@@ -2720,6 +2806,7 @@ struct NeutrinoBenchmarkRow {
     tau_im: f64,
     takagi_recon_err: f64,
     pmns_unitarity_err: f64,
+    sl2z_physical_err: f64,
     m1_mev: f64,
     m2_mev: f64,
     m3_mev: f64,
@@ -2756,6 +2843,7 @@ struct Part5Result {
     s4_i_geodesic_r_match_err: f64,
     s4_generic_s_transform_err: f64,
     s4_generic_jacobi_identity_err: f64,
+    max_sl2z_physical_err: f64,
     seesaw_2x2_product_rel_err: f64,
     benchmarks: Vec<NeutrinoBenchmarkRow>,
     takagi_svd_roundtrip_checks: Vec<NeutrinoBenchmarkRow>,
@@ -2867,6 +2955,7 @@ fn eval_seesaw_benchmark(
         tau_im: tau.im,
         takagi_recon_err: recon_err,
         pmns_unitarity_err: unit_err,
+        sl2z_physical_err: 0.0,
         m1_mev: m_ord[0],
         m2_mev: m_ord[1],
         m3_mev: m_ord[2],
@@ -2904,6 +2993,47 @@ fn eval_seesaw_atm_scaled(
     };
     let scale = (target_dm3l / raw_dm3l.max(1e-18)).sqrt();
     eval_seesaw_benchmark(name, group, ordering, tau, m_r, y_d, u_e, scale)
+}
+
+fn eval_modular_with_sl2z_audit<F>(
+    name: &'static str,
+    group: &'static str,
+    ordering: &'static str,
+    tau: C64,
+    build: F,
+) -> NeutrinoBenchmarkRow
+where
+    F: Fn(C64) -> (Mat3C, Mat3C, Mat3C),
+{
+    let (mr0, yd0, ue0) = build(tau);
+    let mut row0 = eval_seesaw_atm_scaled(name, group, ordering, tau, &mr0, &yd0, &ue0);
+
+    // Direct physical SL(2, Z) invariance audit under S: tau -> -1/tau and ST: tau -> -1/(tau + 1)
+    let tau_s = C64::from_re(-1.0).div(tau);
+    let tau_st = C64::from_re(-1.0).div(tau.add(C64::ONE));
+    let mut max_err = 0.0_f64;
+    for tau_img in [tau_s, tau_st] {
+        let (mri, ydi, uei) = build(tau_img);
+        let rowi = eval_seesaw_atm_scaled(name, group, ordering, tau_img, &mri, &ydi, &uei);
+        let d_cp_raw = (rowi.delta_cp_deg - row0.delta_cp_deg).abs();
+        let d_cp = d_cp_raw.min(360.0 - d_cp_raw) / 360.0;
+        let errs = [
+            (rowi.r_dm21_over_dm3l - row0.r_dm21_over_dm3l).abs(),
+            (rowi.sin2_theta12 - row0.sin2_theta12).abs(),
+            (rowi.sin2_theta23 - row0.sin2_theta23).abs(),
+            (rowi.sin2_theta13 - row0.sin2_theta13).abs(),
+            d_cp,
+            (rowi.sum_mnu_mev - row0.sum_mnu_mev).abs() / row0.sum_mnu_mev.max(1e-12),
+            (rowi.m_bb_mev - row0.m_bb_mev).abs() / row0.m_bb_mev.max(1e-12),
+        ];
+        for e in errs {
+            if e > max_err {
+                max_err = e;
+            }
+        }
+    }
+    row0.sl2z_physical_err = max_err;
+    row0
 }
 
 fn pmns_from_angles(s12_sq: f64, s23_sq: f64, s13_sq: f64, delta_rad: f64) -> Mat3C {
@@ -3029,155 +3159,93 @@ fn run_part5(smoke: bool) -> Part5Result {
     let m_light = (m_d_ss * m_d_ss) / m_heavy;
     let seesaw_2x2_prod_err = (m_light * m_heavy - m_d_ss * m_d_ss).abs() / (m_d_ss * m_d_ss);
 
-    // Build 6 genuine 3x3 modular Clebsch-Gordan Type-I seesaw benchmarks across A_4 and S_4
-    // Every matrix M_R(tau) and Y_D(tau) is contracted directly from modular forms (zero hardcoded PMNS!)
+    // Build 6 genuine pure weight-4 modular Clebsch-Gordan Type-I seesaw benchmarks across A_4 and S_4
+    // Every bilinear M_R(tau) and Y_D(tau) is strictly weight-homogeneous (weight 4) and audited under S and ST
     let id3 = mat3_eye();
     let p1_a4 = a4_singlet_mat();
     let p1_s4 = s4_singlet_mat();
     let mut benchmarks = Vec::new();
 
-    // 1. Exact A_4 fixed point tau = omega (Z_3^ST symmetry audit: rigid fixed-point spectrum)
-    {
-        let m_sym = a4_symmetric_triplet_mat(y_a4_omega);
-        let mr = mat3_lincomb(C64::ONE, &m_sym, C64::from_re(1.5), &p1_a4, C64::ZERO, &id3);
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "a4_exact_omega_fixed_point",
-            "Gamma_3=A_4",
-            "NO",
-            tau_omega,
-            &mr,
-            &p1_a4,
-            &id3,
-        ));
-    }
+    let build_a4_w4 = |tau: C64, c0: C64, g1: C64, g2: C64| -> (Mat3C, Mat3C, Mat3C) {
+        let y_w2 = a4_modular_triplet(tau);
+        let (y1_4, y3_4) = a4_forms_w4(y_w2);
+        let m_sym = a4_symmetric_triplet_mat(y3_4);
+        let m_anti = a4_antisymmetric_triplet_mat(y3_4);
+        let ue = a4_charged_lepton_ue(y_w2);
+        let mr = mat3_lincomb(C64::ONE, &m_sym, c0.mul(y1_4), &p1_a4, C64::ZERO, &id3);
+        let yd = mat3_lincomb(y1_4, &p1_a4, g1, &m_sym, g2, &m_anti);
+        (mr, yd, ue)
+    };
 
-    // 2. Minimal A_4 weight-2 Clebsch-Gordan seesaw near tau = omega (Normal Ordering)
-    {
-        let tau_no = C64::new(-0.46, 0.94);
-        let y_no = a4_modular_triplet(tau_no);
-        let m_sym = a4_symmetric_triplet_mat(y_no);
-        let m_anti = a4_antisymmetric_triplet_mat(y_no);
-        let mr = mat3_lincomb(C64::ONE, &m_sym, C64::from_re(0.35), &p1_a4, C64::ZERO, &id3);
-        let yd = mat3_lincomb(
-            C64::ONE,
-            &p1_a4,
-            C64::new(0.25, 0.15),
-            &m_sym,
-            C64::new(0.85, -0.30),
-            &m_anti,
-        );
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "a4_near_omega_clebsch_no",
-            "Gamma_3=A_4",
-            "NO",
-            tau_no,
-            &mr,
-            &yd,
-            &id3,
-        ));
-    }
+    let build_s4_w4 = |tau: C64, c2: C64, g2: C64, g3: C64| -> (Mat3C, Mat3C, Mat3C) {
+        let (y2_w2, y3p_w2, _, _) = s4_modular_forms_ex(tau);
+        let (y1_4, y2_4, y3p_4, _) = s4_forms_w4(y2_w2, y3p_w2);
+        let m_d = s4_doublet_sym_mat(y2_4);
+        let m_a = s4_triplet_anti_mat(y3p_4);
+        let ue = s4_charged_lepton_ue(tau, y2_w2, y3p_w2);
+        let mr = mat3_lincomb(y1_4, &p1_s4, c2, &m_d, C64::ZERO, &id3);
+        let yd = mat3_lincomb(y1_4, &p1_s4, g2, &m_d, g3, &m_a);
+        (mr, yd, ue)
+    };
 
-    // 3. Minimal A_4 weight-2 Clebsch-Gordan seesaw near tau = i (Inverted Ordering)
-    {
-        let tau_io = C64::new(0.04, 1.04);
-        let y_io = a4_modular_triplet(tau_io);
-        let m_sym = a4_symmetric_triplet_mat(y_io);
-        let m_anti = a4_antisymmetric_triplet_mat(y_io);
-        let mr = m_sym;
-        let yd = mat3_lincomb(
-            C64::ONE,
-            &p1_a4,
-            C64::new(0.10, -0.12),
-            &m_sym,
-            C64::new(0.65, 0.25),
-            &m_anti,
-        );
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "a4_near_i_clebsch_io",
-            "Gamma_3=A_4",
-            "IO",
-            tau_io,
-            &mr,
-            &yd,
-            &id3,
-        ));
-    }
+    // 1. Exact A_4 fixed point tau = omega (Z_3^ST symmetry audit: rigid fixed-point tension)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "a4_exact_omega_fixed_point",
+        "Gamma_3=A_4",
+        "NO",
+        tau_omega,
+        |t| build_a4_w4(t, C64::from_re(1.0), C64::from_re(1.0), C64::from_re(0.5)),
+    ));
 
-    // 4. Exact S_4 fixed point tau = i (Clebsch-Gordan doublet + antisymmetric triplet seesaw NO)
-    {
-        let m_d = s4_doublet_sym_mat(y2_s4_i);
-        let m_a = s4_triplet_anti_mat(y3_s4_i);
-        let mr = mat3_lincomb(C64::ONE, &p1_s4, C64::from_re(0.35), &m_d, C64::ZERO, &id3);
-        let yd = mat3_lincomb(
-            C64::ONE,
-            &p1_s4,
-            C64::from_re(0.25),
-            &m_d,
-            C64::from_re(0.45),
-            &m_a,
-        );
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "s4_fixed_i_clebsch_no",
-            "Gamma_4=S_4",
-            "NO",
-            tau_i,
-            &mr,
-            &yd,
-            &id3,
-        ));
-    }
+    // 2. Pure weight-4 A_4 Clebsch-Gordan seesaw near tau = omega (Normal Ordering, |tau| = 1.1756 in D)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "a4_near_omega_clebsch_no",
+        "Gamma_3=A_4",
+        "NO",
+        C64::new(-0.4645, 1.0799),
+        |t| build_a4_w4(t, C64::from_re(0.7151), C64::new(0.3547, -0.2390), C64::new(1.2513, -0.1665)),
+    ));
 
-    // 5. S_4 near tau = i (Clebsch-Gordan doublet + antisymmetric triplet seesaw IO)
-    {
-        let tau_s4_io = C64::new(0.08, 1.08);
-        let (y2_s, y3_s, _, _) = s4_modular_forms_ex(tau_s4_io);
-        let m_d = s4_doublet_sym_mat(y2_s);
-        let m_a = s4_triplet_anti_mat(y3_s);
-        let mr = mat3_lincomb(C64::ONE, &p1_s4, C64::new(0.55, 0.10), &m_d, C64::ZERO, &id3);
-        let yd = mat3_lincomb(
-            C64::ONE,
-            &p1_s4,
-            C64::new(-0.30, 0.15),
-            &m_d,
-            C64::new(0.60, -0.20),
-            &m_a,
-        );
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "s4_near_i_clebsch_io",
-            "Gamma_4=S_4",
-            "IO",
-            tau_s4_io,
-            &mr,
-            &yd,
-            &id3,
-        ));
-    }
+    // 3. Pure weight-4 A_4 Clebsch-Gordan seesaw near tau = i (Inverted Ordering, |tau| = 1.0562 in D)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "a4_near_i_clebsch_io",
+        "Gamma_3=A_4",
+        "IO",
+        C64::new(0.0130, 1.0561),
+        |t| build_a4_w4(t, C64::from_re(-0.2462), C64::new(0.7131, 0.0808), C64::new(-0.2589, 1.7246)),
+    ));
 
-    // 6. Near-cusp A_4 Clebsch-Gordan seesaw at tau = 0.08 + 2.15 i (q ~ 1.4e-6 hierarchical NO)
-    {
-        let tau_cusp = C64::new(0.08, 2.15);
-        let y_cusp = a4_modular_triplet(tau_cusp);
-        let m_sym = a4_symmetric_triplet_mat(y_cusp);
-        let m_anti = a4_antisymmetric_triplet_mat(y_cusp);
-        let mr = mat3_lincomb(C64::ONE, &m_sym, C64::from_re(0.40), &p1_a4, C64::ZERO, &id3);
-        let yd = mat3_lincomb(
-            C64::ONE,
-            &p1_a4,
-            C64::new(0.30, -0.10),
-            &m_sym,
-            C64::new(0.70, 0.25),
-            &m_anti,
-        );
-        benchmarks.push(eval_seesaw_atm_scaled(
-            "a4_near_cusp_clebsch_no",
-            "Gamma_3=A_4",
-            "NO",
-            tau_cusp,
-            &mr,
-            &yd,
-            &id3,
-        ));
-    }
+    // 4. Exact S_4 fixed point tau = i (Z_2^S symmetry audit: rigid fixed-point tension)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "s4_fixed_i_clebsch_no",
+        "Gamma_4=S_4",
+        "NO",
+        tau_i,
+        |t| build_s4_w4(t, C64::from_re(0.35), C64::from_re(0.25), C64::from_re(0.45)),
+    ));
+
+    // 5. Pure weight-4 S_4 Clebsch-Gordan seesaw near tau = i (Inverted Ordering, |tau| = 1.2230 in D)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "s4_near_i_clebsch_io",
+        "Gamma_4=S_4",
+        "IO",
+        C64::new(0.2815, 1.1902),
+        |t| build_s4_w4(t, C64::new(0.6061, -0.0864), C64::new(0.2406, 0.1615), C64::new(-0.2825, 0.1550)),
+    ));
+
+    // 6. Pure weight-4 near-cusp A_4 Clebsch-Gordan seesaw at tau = 0.1471 + 2.0813 i (NO in D)
+    benchmarks.push(eval_modular_with_sl2z_audit(
+        "a4_near_cusp_clebsch_no",
+        "Gamma_3=A_4",
+        "NO",
+        C64::new(0.1471, 2.0813),
+        |t| build_a4_w4(t, C64::from_re(0.9148), C64::new(0.7189, -0.1529), C64::new(-0.3516, -0.4559)),
+    ));
+
+    let max_sl2z_physical_err = benchmarks
+        .iter()
+        .map(|b| b.sl2z_physical_err)
+        .fold(0.0_f64, f64::max);
 
     // Separate numerical Takagi-SVD unit/accuracy verification (NOT modular predictions!)
     let mut takagi_svd_roundtrip_checks = Vec::new();
@@ -3254,6 +3322,7 @@ fn run_part5(smoke: bool) -> Part5Result {
         s4_i_geodesic_r_match_err: s4_r_err,
         s4_generic_s_transform_err,
         s4_generic_jacobi_identity_err,
+        max_sl2z_physical_err,
         seesaw_2x2_product_rel_err: seesaw_2x2_prod_err,
         benchmarks,
         takagi_svd_roundtrip_checks,
@@ -3683,8 +3752,12 @@ fn serialize_json(
         fmt_f64(p3.o1_moduli_min_abs_coeff)
     ));
     s.push_str(&format!(
-        "    \"o1_moduli_max_abs_coeff\": {}\n",
+        "    \"o1_moduli_max_abs_coeff\": {},\n",
         fmt_f64(p3.o1_moduli_max_abs_coeff)
+    ));
+    s.push_str(&format!(
+        "    \"o1_moduli_su2l_shared_ql\": {}\n",
+        p3.o1_moduli_su2l_shared_ql
     ));
     s.push_str("  },\n");
 
@@ -3818,12 +3891,16 @@ fn serialize_json(
         fmt_f64(p5.s4_generic_jacobi_identity_err)
     ));
     s.push_str(&format!(
+        "    \"max_sl2z_physical_err\": {},\n",
+        fmt_f64(p5.max_sl2z_physical_err)
+    ));
+    s.push_str(&format!(
         "    \"seesaw_2x2_product_rel_err\": {},\n",
         fmt_f64(p5.seesaw_2x2_product_rel_err)
     ));
     let fmt_nu_row = |b: &NeutrinoBenchmarkRow, comma: &str| -> String {
         format!(
-            "      {{\"name\": \"{}\", \"group\": \"{}\", \"ordering\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"takagi_recon_err\": {}, \"pmns_unitarity_err\": {}, \"m1_mev\": {}, \"m2_mev\": {}, \"m3_mev\": {}, \"sum_mnu_mev\": {}, \"m_beta_mev\": {}, \"m_bb_mev\": {}, \"sin2_theta12\": {}, \"sin2_theta23\": {}, \"sin2_theta13\": {}, \"delta_cp_deg\": {}, \"r_dm21_over_dm3l\": {}, \"nufit_chi2\": {}, \"clears_desi_dr2_72mev\": {}, \"clears_kamland_zen_122mev\": {}, \"within_legend1000_15mev\": {}}}{}\n",
+            "      {{\"name\": \"{}\", \"group\": \"{}\", \"ordering\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"takagi_recon_err\": {}, \"pmns_unitarity_err\": {}, \"sl2z_physical_err\": {}, \"m1_mev\": {}, \"m2_mev\": {}, \"m3_mev\": {}, \"sum_mnu_mev\": {}, \"m_beta_mev\": {}, \"m_bb_mev\": {}, \"sin2_theta12\": {}, \"sin2_theta23\": {}, \"sin2_theta13\": {}, \"delta_cp_deg\": {}, \"r_dm21_over_dm3l\": {}, \"nufit_chi2\": {}, \"clears_desi_dr2_72mev\": {}, \"clears_kamland_zen_122mev\": {}, \"within_legend1000_15mev\": {}}}{}\n",
             b.name,
             b.group,
             b.ordering,
@@ -3831,6 +3908,7 @@ fn serialize_json(
             fmt_f64(b.tau_im),
             fmt_f64(b.takagi_recon_err),
             fmt_f64(b.pmns_unitarity_err),
+            fmt_f64(b.sl2z_physical_err),
             fmt_f64(b.m1_mev),
             fmt_f64(b.m2_mev),
             fmt_f64(b.m3_mev),
@@ -4267,6 +4345,17 @@ mod tests {
         assert!(p3.o1_moduli_ckm_unitarity_err < 1e-13);
         assert!(p3.o1_moduli_min_abs_coeff >= 0.5);
         assert!(p3.o1_moduli_max_abs_coeff <= 2.0);
+        assert!(p3.o1_moduli_su2l_shared_ql);
+        // Verify equal-charge triples [q, q, q] are strictly full-rank and non-degenerate under pattern 0 & 2
+        let r = 3.0 - 2.0 * 2.0_f64.sqrt();
+        for q in 0..=4usize {
+            let yu = build_fn_yukawa([q, q, q], r, 0, 0);
+            for k in 1..=6usize {
+                let yd = build_fn_yukawa([q, q, q], r, 2, k);
+                let (_, _, _, _, _, fr) = hermitian_ckm_from_yukawas_full_rank(&yu, &yd);
+                assert!(fr, "Equal-charge triple [{q},{q},{q}] k={k} lost non-degeneracy");
+            }
+        }
     }
 
     #[test]
@@ -4296,6 +4385,11 @@ mod tests {
         assert!(p5.s4_i_geodesic_r_match_err < 1e-13);
         assert!(p5.s4_generic_s_transform_err < 1e-12);
         assert!(p5.s4_generic_jacobi_identity_err < 1e-12);
+        assert!(
+            p5.max_sl2z_physical_err < 1e-11,
+            "SL(2, Z) physical invariance err too large: {}",
+            p5.max_sl2z_physical_err
+        );
         assert!(p5.seesaw_2x2_product_rel_err < 1e-14);
         assert!(p5.io_global_min_mbb_mev > 15.0);
         assert!(p5.no_funnel_min_mbb_mev < 1.0);
@@ -4307,11 +4401,39 @@ mod tests {
         for b in &p5.benchmarks {
             assert!(b.takagi_recon_err < 1e-11, "Takagi err too large for {}: {}", b.name, b.takagi_recon_err);
             assert!(b.pmns_unitarity_err < 1e-13);
+            assert!(
+                b.sl2z_physical_err < 1e-11,
+                "SL(2, Z) physical invariance err too large for {}: {}",
+                b.name,
+                b.sl2z_physical_err
+            );
         }
         for c in &p5.takagi_svd_roundtrip_checks {
             assert!(c.takagi_recon_err < 1e-12);
             assert!(c.pmns_unitarity_err < 1e-13);
             assert!(c.nufit_chi2 < 1e-4);
         }
+    }
+
+    #[test]
+    fn test_part5_sl2z_physical_invariance() {
+        let p5 = run_part5(true);
+        assert!(p5.max_sl2z_physical_err < 1e-11);
+        for b in &p5.benchmarks {
+            assert!(b.sl2z_physical_err < 1e-11);
+        }
+        let a4_no = p5
+            .benchmarks
+            .iter()
+            .find(|b| b.name == "a4_near_omega_clebsch_no")
+            .unwrap();
+        assert!(a4_no.nufit_chi2 < 1.0);
+        assert!(a4_no.clears_desi_dr2_72mev);
+        let s4_io = p5
+            .benchmarks
+            .iter()
+            .find(|b| b.name == "s4_near_i_clebsch_io")
+            .unwrap();
+        assert!(s4_io.nufit_chi2 < 1.0);
     }
 }

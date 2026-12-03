@@ -67,9 +67,9 @@ headline theorems spanning five mathematical-physics pillars:
      scalar Schur reduction `a - b^2 / c < a` and `O(eps^4)` lift suppression (`16x` vs `4x` on
      halving `eps`), exact `2 x 2` Reuter-Wetterich UV-attractiveness criterion (`tr(M) < 0` and
      `det(M) > 0` forcing strictly negative real part in both real-root and complex-spiral
-     regimes, instantiated on a rational Litim witness), alongside perturbative 4D gravity power
-     counting `[kappa^2] = 2 - d = -2 < 0`, 2-loop Goroff-Sagnotti dim `6 > 4`, and UV-repulsive
-     Gaussian slope `+2 > 0`.
+     regimes, instantiated directly on the concrete `2 x 2` rational Litim Jacobian matrix
+     `npgLitimWitnessMat`), alongside perturbative 4D gravity power counting `[kappa^2] = 2 - d =
+     -2 < 0`, 2-loop Goroff-Sagnotti dim `6 > 4`, and UV-repulsive Gaussian slope `+2 > 0`.
   5. `Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_unitary_page_curve_and_holonomy_bounce_ceiling`:
      Exact matrix-level bipartite pure-state symmetry `Tr(rho_A) = Tr(rho_B)` and
      `Tr(rho_A^2) = Tr(rho_B^2)` for arbitrary `Psi : Fin dA -> Fin dB -> C` implying exact
@@ -77,8 +77,9 @@ headline theorems spanning five mathematical-physics pillars:
      `dB = 1`, exact Page tent upper bound `S_R(k) <= min(k, N - k) log 2` vanishing at `k = 0`
      and `k = N` vs non-unitary Hawking growth, exact Oppenheimer-Snyder holonomy collapse bounce
      (`v^2(R_min) = 0`, `R_ddot(R_min) = 3 G M / R_min^2 > 0`), and the global Hayward Kretschmann
-     ceiling `0 < K_Hayward(r) <= 96 / l_0^4` for all `r >= 0` eliminating the unbounded classical
-     Schwarzschild singularity `48 G^2 M^2 / r^6`.
+     ceiling `0 < K_Hayward(r) <= 96 / l_0^4` (`l_0 = sqrt(2) * l_Hayward`, equivalently `24 /
+     l_Hayward^4`) for all `r >= 0` eliminating the unbounded classical Schwarzschild singularity
+     `48 G^2 M^2 / r^6`.
   6. `Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG.thm_npg_measurement_trilemma_and_csl_visibility_contrast`:
      Exact Wigner-von Neumann linearity no-go theorem for arbitrary orthonormal apparatus states
      `M_0, M_1 : Fin 2 -> C` via the complex Lagrange determinant identity (nonzero Segre
@@ -499,7 +500,7 @@ theorem thm_npg_two_loop_asymptotic_freedom_scaling :
       nlinarith
     exact ⟨hB0Neg, hBetaPos⟩
 
-/-! ## Section 3: Chiral-Gauge `Spin(10)` SMG, Luttinger Index & Zero Bilinear Condensate -/
+/-! ## Section 3: `Spin(10)` Anomaly Audit, `Spin(7)` SMG Singlet & Luttinger Index -/
 
 /-- Generalized Nielsen-Ninomiya and Luttinger chiral index `Ind = N_poles - N_zeros`. -/
 def npgLuttingerIndex (nPoles nZeros : ℤ) : ℤ :=
@@ -772,6 +773,17 @@ def npgMat2Det (M : Matrix (Fin 2) (Fin 2) ℝ) : ℝ :=
 def npgMat2Disc (M : Matrix (Fin 2) (Fin 2) ℝ) : ℝ :=
   npgMat2Trace M ^ 2 - 4 * npgMat2Det M
 
+/-- Concrete rational `2 x 2` Litim FRG stability Jacobian matrix matching `frg_jacobian(g_*,
+    lambda_*)` at the Reuter-Wetterich UV fixed point to four decimal places:
+    `M_00 = -2.3422`, `M_01 = -10.4398`, `M_10 = +0.9591`, `M_11 = -0.6084`. -/
+noncomputable def npgLitimWitnessMat : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => -(23422 / 10000 : ℝ)
+    | 0, 1 => -(104398 / 10000 : ℝ)
+    | 1, 0 => (9591 / 10000 : ℝ)
+    | _, _ => -(6084 / 10000 : ℝ)
+
 /-- Perturbative mass dimension `[kappa^2] = 2 - d` of the gravitational coupling in `d` spacetime
     dimensions (negative for `d = 4`, signaling perturbative non-renormalizability). -/
 def npgGravKappaDim (d : ℤ) : ℤ :=
@@ -866,6 +878,71 @@ private theorem npg_schur_null_preserve {n c : ℕ}
     linarith
   exact ⟨hv, hSchurZero⟩
 
+private theorem npg_frg_stability_2x2 (M : Matrix (Fin 2) (Fin 2) ℝ)
+    (hTr : npgMat2Trace M < 0) (hDet : 0 < npgMat2Det M) :
+    (0 ≤ npgMat2Disc M →
+      let tr := npgMat2Trace M
+      let d := npgMat2Det M
+      let lam1 := (tr - Real.sqrt (npgMat2Disc M)) / 2
+      let lam2 := (tr + Real.sqrt (npgMat2Disc M)) / 2
+      lam1 < 0 ∧ lam2 < 0 ∧ lam1 + lam2 = tr ∧ lam1 * lam2 = d ∧
+      lam1 ^ 2 - tr * lam1 + d = 0 ∧ lam2 ^ 2 - tr * lam2 + d = 0) ∧
+    (npgMat2Disc M < 0 →
+      let sigma := npgMat2Trace M / 2
+      let thetaReal := -sigma
+      let omega := Real.sqrt (-npgMat2Disc M) / 2
+      sigma < 0 ∧ 0 < thetaReal ∧ 0 < omega ∧
+      2 * sigma = npgMat2Trace M ∧
+      sigma ^ 2 + omega ^ 2 = npgMat2Det M) := by
+  constructor
+  · intro hDiscNN
+    dsimp only
+    have hSqrtSq : Real.sqrt (npgMat2Disc M) ^ 2 = npgMat2Disc M := Real.sq_sqrt hDiscNN
+    have hDiscLt : npgMat2Disc M < (-npgMat2Trace M) ^ 2 := by
+      unfold npgMat2Disc
+      nlinarith
+    have hSqrtLt : Real.sqrt (npgMat2Disc M) < -npgMat2Trace M :=
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by linarith) hDiscNN hDiscLt
+    have hSqrtNN : 0 ≤ Real.sqrt (npgMat2Disc M) := Real.sqrt_nonneg _
+    refine ⟨by linarith, by linarith, by ring, ?_, ?_, ?_⟩
+    · have hAlg :
+          (npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2 *
+            ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) =
+          (npgMat2Trace M ^ 2 - Real.sqrt (npgMat2Disc M) ^ 2) / 4 := by ring
+      rw [hAlg, hSqrtSq]
+      unfold npgMat2Disc
+      ring
+    · have hAlg :
+          ((npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2) ^ 2 -
+            npgMat2Trace M * ((npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2) +
+            npgMat2Det M =
+          (Real.sqrt (npgMat2Disc M) ^ 2 - npgMat2Disc M) / 4 := by
+        unfold npgMat2Disc
+        ring
+      rw [hAlg, hSqrtSq, sub_self, zero_div]
+    · have hAlg :
+          ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) ^ 2 -
+            npgMat2Trace M * ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) +
+            npgMat2Det M =
+          (Real.sqrt (npgMat2Disc M) ^ 2 - npgMat2Disc M) / 4 := by
+        unfold npgMat2Disc
+        ring
+      rw [hAlg, hSqrtSq, sub_self, zero_div]
+  · intro hDiscNeg
+    dsimp only
+    have hNegDiscPos : 0 < -npgMat2Disc M := by linarith
+    have hSqrtPos : 0 < Real.sqrt (-npgMat2Disc M) :=
+      Vibe.Base.RealAnalysis.sqrt_pos_of_pos hNegDiscPos
+    have hSqrtSq : Real.sqrt (-npgMat2Disc M) ^ 2 = -npgMat2Disc M :=
+      Real.sq_sqrt (le_of_lt hNegDiscPos)
+    refine ⟨by linarith, by linarith, div_pos hSqrtPos (by norm_num), by ring, ?_⟩
+    have hAlg :
+        (npgMat2Trace M / 2) ^ 2 + (Real.sqrt (-npgMat2Disc M) / 2) ^ 2 =
+          (npgMat2Trace M ^ 2 + Real.sqrt (-npgMat2Disc M) ^ 2) / 4 := by ring
+    rw [hAlg, hSqrtSq]
+    unfold npgMat2Disc
+    ring
+
 /-- Headline Theorem 4 (2-Level 4D Regge Schur Coarse-Graining, `O(eps^4)` Lift Suppression,
     Reuter-Wetterich UV Attractiveness, and Perturbative Goroff-Sagnotti Contrast):
     1. Exact block Schur complement `S = A - B Cinv B^T` symmetry and exact null-space preservation:
@@ -878,8 +955,11 @@ private theorem npg_schur_null_preserve {n c : ℕ}
        `det(M) > 0`, BOTH eigenvalues have strictly negative real part (UV-attractive): in the real
        regime (`disc >= 0`) both real roots are strictly negative, and in the complex-spiral regime
        (`disc < 0`) `Re(lam) = tr(M)/2 < 0` (`theta' = -tr(M)/2 > 0`) with `omega = sqrt(-disc)/2 > 0`
-       and `sigma^2 + omega^2 = det(M)`. Instantiated on a rational Litim witness (`theta' > 1.47`).
-    4. Perturbative non-renormalizability contrast: `[kappa^2] = -2 < 0` at `d = 4` (vs `[g^2] = 0`),
+       and `sigma^2 + omega^2 = det(M)`.
+    4. Direct instantiation of Part 3 on the concrete rational `2 x 2` Litim Jacobian matrix
+       `npgLitimWitnessMat`: `tr < 0`, `det > 0`, `disc < 0`, `theta' > 1.47`, `omega > 0`, and
+       exact modulus-squared identity `sigma^2 + omega^2 = det(npgLitimWitnessMat)`.
+    5. Perturbative non-renormalizability contrast: `[kappa^2] = -2 < 0` at `d = 4` (vs `[g^2] = 0`),
        strictly growing `L`-loop counterterm dimension `2 + 2 L` hitting `6 > 4` at 2-loop
        Goroff-Sagnotti `R^3`, and UV-repulsive Gaussian slope `+2 > 0`. -/
 theorem thm_npg_regge_coarse_grain_diff_and_asymptotic_safety :
@@ -912,10 +992,14 @@ theorem thm_npg_regge_coarse_grain_diff_and_asymptotic_safety :
         sigma < 0 ∧ 0 < thetaReal ∧ 0 < omega ∧
         2 * sigma = npgMat2Trace M ∧
         sigma ^ 2 + omega ^ 2 = npgMat2Det M)) ∧
-    (let trLitim : ℝ := -(29506 / 10000 : ℝ)
-      let detLitim : ℝ := (114376 / 10000 : ℝ)
-      trLitim < 0 ∧ 0 < detLitim ∧ trLitim ^ 2 - 4 * detLitim < 0 ∧
-      (147 / 100 : ℝ) < -(trLitim / 2)) ∧
+    (npgMat2Trace npgLitimWitnessMat < 0 ∧
+      0 < npgMat2Det npgLitimWitnessMat ∧
+      npgMat2Disc npgLitimWitnessMat < 0 ∧
+      (147 / 100 : ℝ) < -(npgMat2Trace npgLitimWitnessMat / 2) ∧
+      0 < Real.sqrt (-npgMat2Disc npgLitimWitnessMat) / 2 ∧
+      (npgMat2Trace npgLitimWitnessMat / 2) ^ 2 +
+        (Real.sqrt (-npgMat2Disc npgLitimWitnessMat) / 2) ^ 2 =
+        npgMat2Det npgLitimWitnessMat) ∧
     (npgGravKappaDim 4 = -2 ∧ npgYmCouplingDim 4 = 0 ∧
       npgGravCountertermDim 0 = 2 ∧ npgGravCountertermDim 1 = 4 ∧
       npgGravCountertermDim 2 = 6 ∧ (4 : ℕ) < npgGravCountertermDim 2 ∧
@@ -944,56 +1028,36 @@ theorem thm_npg_regge_coarse_grain_diff_and_asymptotic_safety :
       have hEps2Pos : 0 < eps ^ 2 := sq_pos_of_pos heps
       nlinarith
   · intro M hTr hDet
-    constructor
-    · intro hDiscNN
-      dsimp only
-      have hSqrtNN : 0 ≤ Real.sqrt (npgMat2Disc M) := Real.sqrt_nonneg _
-      have hSqrtSq : Real.sqrt (npgMat2Disc M) ^ 2 = npgMat2Disc M := Real.sq_sqrt hDiscNN
-      have hDiscLt : npgMat2Disc M < (-npgMat2Trace M) ^ 2 := by
-        unfold npgMat2Disc
-        nlinarith
-      have hSqrtLt : Real.sqrt (npgMat2Disc M) < -npgMat2Trace M :=
-        Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by linarith) hDiscNN hDiscLt
-      refine ⟨by linarith, by linarith, by ring, ?_, ?_, ?_⟩
-      · have hAlg :
-            (npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2 *
-              ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) =
-            (npgMat2Trace M ^ 2 - Real.sqrt (npgMat2Disc M) ^ 2) / 4 := by ring
-        rw [hAlg, hSqrtSq]
-        unfold npgMat2Disc
-        ring
-      · have hAlg :
-            ((npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2) ^ 2 -
-              npgMat2Trace M * ((npgMat2Trace M - Real.sqrt (npgMat2Disc M)) / 2) +
-              npgMat2Det M =
-            (Real.sqrt (npgMat2Disc M) ^ 2 - npgMat2Disc M) / 4 := by
-          unfold npgMat2Disc
-          ring
-        rw [hAlg, hSqrtSq, sub_self, zero_div]
-      · have hAlg :
-            ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) ^ 2 -
-              npgMat2Trace M * ((npgMat2Trace M + Real.sqrt (npgMat2Disc M)) / 2) +
-              npgMat2Det M =
-            (Real.sqrt (npgMat2Disc M) ^ 2 - npgMat2Disc M) / 4 := by
-          unfold npgMat2Disc
-          ring
-        rw [hAlg, hSqrtSq, sub_self, zero_div]
-    · intro hDiscNeg
-      dsimp only
-      have hNegDiscPos : 0 < -npgMat2Disc M := by linarith
-      have hSqrtPos : 0 < Real.sqrt (-npgMat2Disc M) :=
-        Vibe.Base.RealAnalysis.sqrt_pos_of_pos hNegDiscPos
-      have hSqrtSq : Real.sqrt (-npgMat2Disc M) ^ 2 = -npgMat2Disc M :=
-        Real.sq_sqrt (le_of_lt hNegDiscPos)
-      refine ⟨by linarith, by linarith, div_pos hSqrtPos (by norm_num), by ring, ?_⟩
-      have hAlg :
-          (npgMat2Trace M / 2) ^ 2 + (Real.sqrt (-npgMat2Disc M) / 2) ^ 2 =
-            (npgMat2Trace M ^ 2 + Real.sqrt (-npgMat2Disc M) ^ 2) / 4 := by ring
-      rw [hAlg, hSqrtSq]
+    exact npg_frg_stability_2x2 M hTr hDet
+  · have h00 : npgLitimWitnessMat 0 0 = -(23422 / 10000 : ℝ) := rfl
+    have h01 : npgLitimWitnessMat 0 1 = -(104398 / 10000 : ℝ) := rfl
+    have h10 : npgLitimWitnessMat 1 0 = (9591 / 10000 : ℝ) := rfl
+    have h11 : npgLitimWitnessMat 1 1 = -(6084 / 10000 : ℝ) := rfl
+    have hTrEq : npgMat2Trace npgLitimWitnessMat = -(29506 / 10000 : ℝ) := by
+      unfold npgMat2Trace
+      rw [h00, h11]
+      norm_num
+    have hDetEq : npgMat2Det npgLitimWitnessMat = (1143780666 / 100000000 : ℝ) := by
+      unfold npgMat2Det
+      rw [h00, h01, h10, h11]
+      norm_num
+    have hTrL : npgMat2Trace npgLitimWitnessMat < 0 := by
+      rw [hTrEq]
+      norm_num
+    have hDetL : 0 < npgMat2Det npgLitimWitnessMat := by
+      rw [hDetEq]
+      norm_num
+    have hDiscL : npgMat2Disc npgLitimWitnessMat < 0 := by
       unfold npgMat2Disc
-      ring
-  · dsimp only
-    norm_num
+      rw [hTrEq, hDetEq]
+      norm_num
+    have hThetaGt : (147 / 100 : ℝ) < -(npgMat2Trace npgLitimWitnessMat / 2) := by
+      rw [hTrEq]
+      norm_num
+    have hSpiral := (npg_frg_stability_2x2 npgLitimWitnessMat hTrL hDetL).2 hDiscL
+    dsimp only at hSpiral
+    rcases hSpiral with ⟨_, _, hOmegaPos, _, hModSq⟩
+    exact ⟨hTrL, hDetL, hDiscL, hThetaGt, hOmegaPos, hModSq⟩
   · refine ⟨by decide, by decide, rfl, rfl, rfl, by decide, fun L => ?_, ?_⟩
     · unfold npgGravCountertermDim
       omega
@@ -1028,7 +1092,10 @@ noncomputable def npgHolonomyAccel (gm l0 r : ℝ) : ℝ :=
   -(gm / r ^ 2) * (1 - 8 * gm * l0 ^ 2 / r ^ 3)
 
 /-- Exact Kretschmann scalar of the nonsingular Hayward metric
-    `f(r) = 1 - 2 G M r^2 / (r^3 + G M l_0^2)` (with `c = G M l_0^2`, `u = r^3`). -/
+    `f(r) = 1 - 2 G M r^2 / (r^3 + G M l_0^2)` (with `c = G M l_0^2`, `u = r^3`).
+    Convention relative to Hayward (2006) `f(r) = 1 - 2 G M r^2 / (r^3 + 2 G M l_Hayward^2)`:
+    `l_0 = sqrt(2) * l_Hayward` so `c = G M l_0^2 = 2 G M l_Hayward^2`, `K(0) = 96 / l_0^4 =
+    24 / l_Hayward^4`, and `R_min^3 = 2 G M l_0^2 = 4 G M l_Hayward^2`. -/
 noncomputable def npgHaywardK (gm l0 r : ℝ) : ℝ :=
   let c := gm * l0 ^ 2
   let u := r ^ 3
@@ -1219,9 +1286,9 @@ private theorem npg_schw_unbounded (gm B : ℝ) (hgm : 0 < gm) (hB : 0 < B) :
     3. Exact Oppenheimer-Snyder holonomy collapse bounce at `R_min^3 = 2 G M l_0^2`: turnaround
        `v^2(R_min) = 0`, positive outward bounce acceleration `R_ddot(R_min) = 3 G M / R_min^2 > 0`,
        positive kinetic energy for `R > R_min`, and forbidden interior `v^2(R) < 0` for `0 < R < R_min`.
-    4. Exact Hayward Kretschmann ceiling `K_Hayward(0) = 96 / l_0^4` and `0 < K_Hayward(r) <=
-       96 / l_0^4` for ALL `r >= 0`, contrasted against unbounded classical Schwarzschild blowup
-       `48 G^2 M^2 / r^6`. -/
+    4. Exact Hayward Kretschmann ceiling `K_Hayward(0) = 96 / l_0^4` (`l_0 = sqrt(2) * l_Hayward`,
+       equivalently `24 / l_Hayward^4`) and `0 < K_Hayward(r) <= 96 / l_0^4` for ALL `r >= 0`,
+       contrasted against unbounded classical Schwarzschild blowup `48 G^2 M^2 / r^6`. -/
 theorem thm_npg_unitary_page_curve_and_holonomy_bounce_ceiling :
     (∀ (dA dB : ℕ) (psi : Fin dA → Fin dB → ℂ),
       (npgRhoA psi)ᴴ = npgRhoA psi ∧

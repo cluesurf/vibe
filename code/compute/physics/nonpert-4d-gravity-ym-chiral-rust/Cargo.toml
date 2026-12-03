@@ -2,7 +2,7 @@
 name = "nonpert-4d-gravity-ym-chiral-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Deterministic zero-PRNG non-perturbative 4D Yang-Mills RG blocking, gauged Spin(10) SMG, 2-level 4D Regge Schur coarse-graining and Reuter-Wetterich FRG, 12-qubit unitary black-hole evaporation and holonomy collapse, and quantitative CSL exclusion engine"
+description = "Deterministic zero-PRNG non-perturbative 4D Yang-Mills RG blocking, Z_2-gauged Spin(7) SMG with chiral U(1) flux and Spin(10) anomaly audit, 2-level 4D Regge Schur coarse-graining and Reuter-Wetterich FRG, 12-qubit unitary black-hole evaporation and holonomy collapse, and quantitative CSL exclusion engine"
 
 [dependencies]
 

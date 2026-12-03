@@ -1,4 +1,4 @@
-// Non-Perturbative 4D Yang-Mills RG, Gauged Spin(10) SMG, 2-Level 4D Regge Coarse-Graining &
+// Non-Perturbative 4D Yang-Mills RG, Z_2-Gauged Spin(7) SMG & Spin(10) Anomaly Audit, 2-Level 4D Regge Coarse-Graining &
 // Reuter-Wetterich Asymptotic Safety, 12-Qubit Unitary Black-Hole Evaporation & Holonomy
 // Collapse, and Quantitative CSL Experimental Exclusion Engine
 //
@@ -2117,7 +2117,7 @@ fn tri_area_from_sq(s01: f64, s02: f64, s12: f64) -> f64 {
 }
 
 /// Exact 4-simplex volume and interior dihedral angles dih[a][b] (a != b) opposite vertices a, b.
-fn simplex4_geom(lsq: &[[f64; 5]; 5]) -> (f64, [[f64; 5]; 5]) {
+fn simplex4_geom_ginv(lsq: &[[f64; 5]; 5]) -> (f64, [[f64; 5]; 5], Vec<f64>) {
     let mut gram = [0.0_f64; 16];
     for i in 0..4 {
         for j in 0..4 {
@@ -2158,6 +2158,11 @@ fn simplex4_geom(lsq: &[[f64; 5]; 5]) -> (f64, [[f64; 5]; 5]) {
             dih[b][a] = ang;
         }
     }
+    (vol, dih, ginv)
+}
+
+fn simplex4_geom(lsq: &[[f64; 5]; 5]) -> (f64, [[f64; 5]; 5]) {
+    let (vol, dih, _) = simplex4_geom_ginv(lsq);
     (vol, dih)
 }
 
@@ -2357,9 +2362,12 @@ fn sub5(a: [f64; 5], b: [f64; 5]) -> [f64; 5] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3], a[4] - b[4]]
 }
 
-/// Exact analytic Schlaefli gradient d S_HS / d p_{v, mu} of ANY flat-simplex 4D Regge complex
-/// embedded on constant-curvature S^4 of sectional curvature kappa (exact by the 4D Schlaefli
-/// identity sum_t A_t d(eps_t) = 0 with fixed outer boundary vertices >= n_free_verts).
+/// Exact analytic gradient d S_Regge / d p_{v, mu} of ANY flat-simplex 4D Regge complex
+/// embedded on constant-curvature S^4 of sectional curvature kappa, for the Einstein-Hilbert
+/// plus cosmological-constant Regge action S_Regge = S_HS - Lambda * Vol_4 with Lambda = 3 * kappa
+/// (the exact continuum Einstein solution G_{mu nu} + Lambda g_{mu nu} = 0 on S^4).
+/// Exact by the 4D Schlaefli identity sum_t A_t d(eps_t) = 0 plus Jacobi's Gram-determinant
+/// identity d V_sigma / d e_i = V_sigma sum_j (G^{-1})_{ij} e_j.
 fn eval_regge_s4_grad(
     n_verts: usize,
     n_free_verts: usize,
@@ -2395,6 +2403,8 @@ fn eval_regge_s4_grad(
     }
     let mut tri_angle_sum: BTreeMap<[usize; 3], f64> = BTreeMap::new();
     let mut total_vol = 0.0_f64;
+    let lambda_cc = 3.0 * kappa;
+    let mut grad = vec![0.0_f64; 4 * n_free_verts];
 
     for s in simplices {
         let mut lsq = [[0.0_f64; 5]; 5];
@@ -2403,8 +2413,34 @@ fn eval_regge_s4_grad(
                 lsq[a][b] = vlsq[s[a] * n_verts + s[b]];
             }
         }
-        let (vol, dih) = simplex4_geom(&lsq);
+        let (vol, dih, ginv) = simplex4_geom_ginv(&lsq);
         total_vol += vol;
+        if lambda_cc > 0.0 {
+            let mut edges = [[0.0_f64; 5]; 4];
+            for i in 0..4 {
+                edges[i] = sub5(lifted[s[i + 1]], lifted[s[0]]);
+            }
+            let mut dvol_dphi = [[0.0_f64; 5]; 5];
+            for i in 0..4 {
+                for j in 0..4 {
+                    let c = vol * ginv[i * 4 + j];
+                    for comp in 0..5 {
+                        dvol_dphi[i + 1][comp] += c * edges[j][comp];
+                    }
+                }
+                for comp in 0..5 {
+                    dvol_dphi[0][comp] -= dvol_dphi[i + 1][comp];
+                }
+            }
+            for a in 0..5 {
+                let v = s[a];
+                if v < n_free_verts {
+                    for mu in 0..4 {
+                        grad[4 * v + mu] -= lambda_cc * dot5(dvol_dphi[a], jacs[v][mu]);
+                    }
+                }
+            }
+        }
         for a in 0..5 {
             for b in (a + 1)..5 {
                 let mut tri = [0usize; 3];
@@ -2425,7 +2461,6 @@ fn eval_regge_s4_grad(
     let mut max_abs_def = 0.0_f64;
     let mut mean_def_sum = 0.0_f64;
     let mut int_count = 0usize;
-    let mut grad = vec![0.0_f64; 4 * n_free_verts];
 
     for (&ct, &ang_sum) in &tri_angle_sum {
         let a = ct[0];
@@ -2476,12 +2511,13 @@ fn eval_regge_s4_grad(
             s_hs += area * k_b;
         }
     }
+    let s_regge = s_hs - lambda_cc * total_vol;
     let mean_def = if int_count > 0 {
         mean_def_sum / (int_count as f64)
     } else {
         0.0
     };
-    (total_vol, s_hs, max_abs_def, mean_def, grad)
+    (total_vol, s_regge, max_abs_def, mean_def, grad)
 }
 
 /// Exact 1-level 16-simplex 4D 16-cell star (1 center + 8 outer boundary vertices).
@@ -2571,8 +2607,9 @@ fn eval_bare_16cell_s4_hessian(bare: &Bare16Cell, alpha: f64) -> (f64, f64) {
     (mean_abs, mean_def)
 }
 
-/// Exact conforming 2-level radially subdivided 80-simplex 4D 16-cell Regge complex
-/// (1 center vertex + 8 fine middle-shell vertices at radius r_m + 8 fixed outer boundary vertices).
+/// Exact B_4-symmetric 2-level subdivided 80-simplex 4D 16-cell Regge complex obtained by
+/// applying 4D Pachner 1-5 subdivision to all 16 simplices of the bare 16-cell:
+/// 1 coarse center vertex (0) + 16 fine interior vertices (1..=16) + 8 fixed outer boundary (17..=24).
 struct Subdivided16Cell {
     simplices: Vec<[usize; 5]>,
     interior_tris: Vec<[usize; 3]>,
@@ -2587,13 +2624,13 @@ fn build_subdivided_16cell() -> Subdivided16Cell {
     };
     for mask in 0..16usize {
         let s = [mask & 1, (mask >> 1) & 1, (mask >> 2) & 1, (mask >> 3) & 1];
-        let a = [1 + s[0], 3 + s[1], 5 + s[2], 7 + s[3]];
-        let b = [9 + s[0], 11 + s[1], 13 + s[2], 15 + s[3]];
-        simplices.push([0, a[0], a[1], a[2], a[3]]);
-        simplices.push([a[0], a[1], a[2], a[3], b[3]]);
-        simplices.push([a[0], a[1], a[2], b[2], b[3]]);
-        simplices.push([a[0], a[1], b[1], b[2], b[3]]);
-        simplices.push([a[0], b[0], b[1], b[2], b[3]]);
+        let u = [0, 17 + s[0], 19 + s[1], 21 + s[2], 23 + s[3]];
+        let w = 1 + mask;
+        simplices.push([w, u[1], u[2], u[3], u[4]]);
+        simplices.push([u[0], w, u[2], u[3], u[4]]);
+        simplices.push([u[0], u[1], w, u[3], u[4]]);
+        simplices.push([u[0], u[1], u[2], w, u[4]]);
+        simplices.push([u[0], u[1], u[2], u[3], w]);
     }
     assert_eq!(simplices.len(), 80);
     for simp in &simplices {
@@ -2609,47 +2646,65 @@ fn build_subdivided_16cell() -> Subdivided16Cell {
     let interior_tris: Vec<[usize; 3]> = tri_count
         .keys()
         .copied()
-        .filter(|t| t[0] <= 8)
+        .filter(|t| t[0] <= 16)
         .collect();
+    assert_eq!(interior_tris.len(), 184);
     Subdivided16Cell {
         simplices,
         interior_tris,
     }
 }
 
-/// Full 36 x 36 analytic-Schlaefli Hessian (4 coarse center DOFs + 32 fine middle-shell DOFs)
-/// on constant-curvature S^4 (kappa = 3 * alpha), computing exact multi-DOF block Schur complement
-/// S_{4x4} = A_{4x4} - B_{4x32} C_{32x32}^+ B^T_{32x4}.
+fn barycentric_16cell_pts(r_b: f64) -> [[f64; 4]; 25] {
+    let bnd = oct_boundary_pts();
+    let mut pts = [[0.0_f64; 4]; 25];
+    for mask in 0..16usize {
+        for mu in 0..4 {
+            let sign = if ((mask >> mu) & 1) == 0 { 1.0 } else { -1.0 };
+            pts[1 + mask][mu] = sign * r_b;
+        }
+    }
+    for b in 0..8 {
+        pts[17 + b] = bnd[b];
+    }
+    pts
+}
+
+/// Full 68 x 68 analytic-Schlaefli Hessian (4 coarse center DOFs + 64 fine interior DOFs)
+/// on constant-curvature S^4 (kappa = 3 * alpha, Lambda = 3 * kappa), computing the exact
+/// multi-DOF block Schur complement S_{4x4} = A_{4x4} - B_{4x64} C_{64x64}^+ B^T_{64x4}.
 fn compute_full_2level_schur_s4(
     complex: &Subdivided16Cell,
     alpha: f64,
-    r_mid: f64,
+    r_b: f64,
 ) -> (f64, f64, usize, f64) {
     let kappa = 3.0 * alpha;
-    let bnd = oct_boundary_pts();
-    let mut base_pts = [[0.0_f64; 4]; 17];
-    for b in 0..8 {
-        for mu in 0..4 {
-            base_pts[1 + b][mu] = r_mid * bnd[b][mu];
-            base_pts[9 + b][mu] = bnd[b][mu];
-        }
-    }
-    let n_dof = 36usize; // 9 interior vertices x 4 coords
-    let h = 2e-4_f64;
+    let base_pts = barycentric_16cell_pts(r_b);
+    let n_dof = 68usize; // 17 interior vertices x 4 coords
+    let n_fine = 64usize;
+    let h = 5e-4_f64;
     let mut hess = vec![0.0_f64; n_dof * n_dof];
     for col in 0..n_dof {
         let v = col / 4;
         let mu = col % 4;
-        let mut pts_p = base_pts;
-        let mut pts_m = base_pts;
-        pts_p[v][mu] += h;
-        pts_m[v][mu] -= h;
-        let gp =
-            eval_regge_s4_grad(17, 9, &pts_p, kappa, &complex.simplices, &complex.interior_tris).4;
-        let gm =
-            eval_regge_s4_grad(17, 9, &pts_m, kappa, &complex.simplices, &complex.interior_tris).4;
+        let mut pts_m2 = base_pts;
+        let mut pts_m1 = base_pts;
+        let mut pts_p1 = base_pts;
+        let mut pts_p2 = base_pts;
+        pts_m2[v][mu] -= 2.0 * h;
+        pts_m1[v][mu] -= h;
+        pts_p1[v][mu] += h;
+        pts_p2[v][mu] += 2.0 * h;
+        let gm2 =
+            eval_regge_s4_grad(25, 17, &pts_m2, kappa, &complex.simplices, &complex.interior_tris).4;
+        let gm1 =
+            eval_regge_s4_grad(25, 17, &pts_m1, kappa, &complex.simplices, &complex.interior_tris).4;
+        let gp1 =
+            eval_regge_s4_grad(25, 17, &pts_p1, kappa, &complex.simplices, &complex.interior_tris).4;
+        let gp2 =
+            eval_regge_s4_grad(25, 17, &pts_p2, kappa, &complex.simplices, &complex.interior_tris).4;
         for row in 0..n_dof {
-            hess[row * n_dof + col] = (gp[row] - gm[row]) / (2.0 * h);
+            hess[row * n_dof + col] = (gm2[row] - 8.0 * gm1[row] + 8.0 * gp1[row] - gp2[row]) / (12.0 * h);
         }
     }
 
@@ -2663,61 +2718,61 @@ fn compute_full_2level_schur_s4(
     }
 
     let mut a_blk = [0.0_f64; 16];
-    let mut b_blk = vec![0.0_f64; 4 * 32];
-    let mut c_blk = vec![0.0_f64; 32 * 32];
+    let mut b_blk = vec![0.0_f64; 4 * n_fine];
+    let mut c_blk = vec![0.0_f64; n_fine * n_fine];
     for i in 0..4 {
         for j in 0..4 {
             a_blk[i * 4 + j] = h_sym[i * n_dof + j];
         }
-        for j in 0..32 {
-            b_blk[i * 32 + j] = h_sym[i * n_dof + (4 + j)];
+        for j in 0..n_fine {
+            b_blk[i * n_fine + j] = h_sym[i * n_dof + (4 + j)];
         }
     }
-    for i in 0..32 {
-        for j in 0..32 {
-            c_blk[i * 32 + j] = h_sym[(4 + i) * n_dof + (4 + j)];
+    for i in 0..n_fine {
+        for j in 0..n_fine {
+            c_blk[i * n_fine + j] = h_sym[(4 + i) * n_dof + (4 + j)];
         }
     }
 
     let (eigs_a, _) = jacobi_real_sym(4, &a_blk);
     let unelim_eig = eigs_a.iter().map(|v| v.abs()).sum::<f64>() / 4.0;
 
-    // Spectral pseudoinverse C^+ of the 32 x 32 fine interior Hessian block
-    let (eigs_c, vecs_c) = jacobi_real_sym(32, &c_blk);
+    // Spectral pseudoinverse C^+ of the 64 x 64 fine interior Hessian block
+    let (eigs_c, vecs_c) = jacobi_real_sym(n_fine, &c_blk);
     let max_c = eigs_c.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
     let tol_c = 1e-12 * max_c.max(1.0);
     let mut fine_rank = 0usize;
-    let mut cinv = vec![0.0_f64; 32 * 32];
-    for k in 0..32 {
+    let mut cinv = vec![0.0_f64; n_fine * n_fine];
+    for k in 0..n_fine {
         if eigs_c[k].abs() > tol_c {
             fine_rank += 1;
             let inv_lam = 1.0 / eigs_c[k];
-            for i in 0..32 {
-                let vik = vecs_c[i * 32 + k];
-                for j in 0..32 {
-                    cinv[i * 32 + j] += inv_lam * vik * vecs_c[j * 32 + k];
+            for i in 0..n_fine {
+                let vik = vecs_c[i * n_fine + k];
+                for j in 0..n_fine {
+                    cinv[i * n_fine + j] += inv_lam * vik * vecs_c[j * n_fine + k];
                 }
             }
         }
     }
 
     // S = A - B * C^+ * B^T (4 x 4)
-    let mut bc = vec![0.0_f64; 4 * 32];
+    let mut bc = vec![0.0_f64; 4 * n_fine];
     for i in 0..4 {
-        for j in 0..32 {
+        for j in 0..n_fine {
             let mut s = 0.0_f64;
-            for k in 0..32 {
-                s += b_blk[i * 32 + k] * cinv[k * 32 + j];
+            for k in 0..n_fine {
+                s += b_blk[i * n_fine + k] * cinv[k * n_fine + j];
             }
-            bc[i * 32 + j] = s;
+            bc[i * n_fine + j] = s;
         }
     }
     let mut schur = [0.0_f64; 16];
     for i in 0..4 {
         for j in 0..4 {
             let mut sub = 0.0_f64;
-            for k in 0..32 {
-                sub += bc[i * 32 + k] * b_blk[j * 32 + k];
+            for k in 0..n_fine {
+                sub += bc[i * n_fine + k] * b_blk[j * n_fine + k];
             }
             schur[i * 4 + j] = a_blk[i * 4 + j] - sub;
         }
@@ -2767,10 +2822,12 @@ fn spherical_tri_area(s01: f64, s02: f64, s12: f64, kappa: f64) -> f64 {
 }
 
 /// Genuine Bahr-Dittrich (2009) homogeneously curved spherical 4-simplex Regge gradient and
-/// interior deficit audit on constant-curvature S^4 (kappa = 3 * alpha). By the exact curved
-/// Schlaefli identity sum_t A_{s,t} d(eps_{s,t}) = 3 kappa dV_s, the variation of the improved
-/// curved-simplex action S_BD = sum_t A_{s,t} eps_{s,t} - 3 kappa V_s with fixed outer boundary
-/// is d S_BD / d x_mu = sum_{t in int} (d A_{s,t} / d x_mu) * eps_{s,t}.
+/// interior deficit audit on constant-curvature S^4 (kappa = 3 * alpha). By the exact 4D curved
+/// Schlaefli identity sum_t A_{s,t} d(theta_{s,t}) = 3 kappa dV_s, the interior deficit sum
+/// satisfies sum_t A_{s,t} d(eps_{s,t}) = -3 kappa dV_s, so the Einstein-Hilbert plus
+/// cosmological-constant curved-simplex action S_BD = sum_t A_{s,t} eps_{s,t} + 3 kappa V_s
+/// (from (1/2) int (R - 2 Lambda) dV = sum A_s eps_s + 6 kappa V_s - 3 kappa V_s) has exact
+/// gradient d S_BD / d x_mu = sum_{t in int} (d A_{s,t} / d x_mu) * eps_{s,t}.
 fn eval_bd_curved_s4_grad(bare: &Bare16Cell, x: Vec4, alpha: f64) -> (Vec4, f64) {
     let kappa = 3.0 * alpha;
     let sk = kappa.sqrt();
@@ -2985,25 +3042,18 @@ fn run_pillar3_regge_and_frg() -> Pillar3Report {
     let complex = build_subdivided_16cell();
     let (flat_bare_eig, _) = eval_bare_16cell_s4_hessian(&bare, 0.0);
 
-    let bnd = oct_boundary_pts();
-    let mut flat_pts_2l = [[0.0_f64; 4]; 17];
-    for b in 0..8 {
-        for mu in 0..4 {
-            flat_pts_2l[1 + b][mu] = 0.5 * bnd[b][mu];
-            flat_pts_2l[9 + b][mu] = bnd[b][mu];
-        }
-    }
+    let flat_pts_2l = barycentric_16cell_pts(0.20);
     let (flat_vol_2l, _, flat_def_2l, _, _) =
-        eval_regge_s4_grad(17, 9, &flat_pts_2l, 0.0, &complex.simplices, &complex.interior_tris);
+        eval_regge_s4_grad(25, 17, &flat_pts_2l, 0.0, &complex.simplices, &complex.interior_tris);
     let flat_2level_vol_err = (flat_vol_2l - 2.0 / 3.0).abs();
 
-    // Direct cross-check of analytic Schlaefli gradient against 4th-order FD of S_HS on curved S^4
+    // Direct cross-check of analytic Schlaefli + 4-volume gradient against 4th-order FD of S_Regge on S^4
     let mut test_pts = flat_pts_2l;
     test_pts[0] = [0.025, -0.015, 0.010, -0.008];
-    test_pts[1] = [0.512, 0.011, -0.009, 0.007];
+    test_pts[1] = [0.212, 0.194, 0.205, 0.189];
     let test_kappa = 3.0 * 0.016;
     let (_, _, _, _, g_an) =
-        eval_regge_s4_grad(17, 9, &test_pts, test_kappa, &complex.simplices, &complex.interior_tris);
+        eval_regge_s4_grad(25, 17, &test_pts, test_kappa, &complex.simplices, &complex.interior_tris);
     let mut schlaefli_grad_err = 0.0_f64;
     let fd_h = 2e-4_f64;
     for &v in &[0usize, 1usize] {
@@ -3016,16 +3066,16 @@ fn run_pillar3_regge_and_frg() -> Pillar3Report {
             pm1[v][mu] -= fd_h;
             pp1[v][mu] += fd_h;
             pp2[v][mu] += 2.0 * fd_h;
-            let sm2 = eval_regge_s4_grad(17, 9, &pm2, test_kappa, &complex.simplices, &complex.interior_tris).1;
-            let sm1 = eval_regge_s4_grad(17, 9, &pm1, test_kappa, &complex.simplices, &complex.interior_tris).1;
-            let sp1 = eval_regge_s4_grad(17, 9, &pp1, test_kappa, &complex.simplices, &complex.interior_tris).1;
-            let sp2 = eval_regge_s4_grad(17, 9, &pp2, test_kappa, &complex.simplices, &complex.interior_tris).1;
+            let sm2 = eval_regge_s4_grad(25, 17, &pm2, test_kappa, &complex.simplices, &complex.interior_tris).1;
+            let sm1 = eval_regge_s4_grad(25, 17, &pm1, test_kappa, &complex.simplices, &complex.interior_tris).1;
+            let sp1 = eval_regge_s4_grad(25, 17, &pp1, test_kappa, &complex.simplices, &complex.interior_tris).1;
+            let sp2 = eval_regge_s4_grad(25, 17, &pp2, test_kappa, &complex.simplices, &complex.interior_tris).1;
             let g_fd = (sm2 - 8.0 * sm1 + 8.0 * sp1 - sp2) / (12.0 * fd_h);
             schlaefli_grad_err = schlaefli_grad_err.max((g_an[4 * v + mu] - g_fd).abs());
         }
     }
 
-    let alphas = [0.004_f64, 0.008, 0.016, 0.032];
+    let alphas = [0.001_f64, 0.004, 0.008, 0.016, 0.032];
     let mut bare_vals = Vec::with_capacity(alphas.len());
     let mut schur_vals = Vec::with_capacity(alphas.len());
     let mut eps_vals = Vec::with_capacity(alphas.len());
@@ -3036,7 +3086,7 @@ fn run_pillar3_regge_and_frg() -> Pillar3Report {
     for &alpha in &alphas {
         let (bare_eig, eps0) = eval_bare_16cell_s4_hessian(&bare, alpha);
         let (unelim_eig, schur_eig, fine_rank, sym_err) =
-            compute_full_2level_schur_s4(&complex, alpha, 0.5);
+            compute_full_2level_schur_s4(&complex, alpha, 0.20);
         let (bd_hess, bd_def) = eval_bd_curved_s4_hessian(&bare, alpha);
         eps_vals.push(eps0);
         bare_vals.push(bare_eig);
@@ -4589,10 +4639,15 @@ mod tests {
             "Bahr-Dittrich curved S^4 max Hessian: {}",
             p3.bd_curved_max_hess_eig_all
         );
+        assert!(p3.schur_curvature_exponent > 1.85 && p3.schur_curvature_exponent < 2.15);
         for row in &p3.regge_rows {
-            assert!(row.fine_block_rank >= 20, "multi-DOF fine block rank {}", row.fine_block_rank);
-            assert!(row.hess_sym_err < 1e-10, "36x36 Hessian symmetry err {}", row.hess_sym_err);
-            assert!(row.schur_over_unelim_ratio < 1.0, "Schur must reduce uneliminated 2-level Hessian");
+            assert_eq!(row.fine_block_rank, 64, "64-DOF fine block must be full rank");
+            assert!(row.hess_sym_err < 1e-10, "68x68 Hessian symmetry err {}", row.hess_sym_err);
+            assert!(
+                row.schur_over_unelim_ratio < 0.4,
+                "Schur must cut uneliminated 2-level Hessian by >60%, got {}",
+                row.schur_over_unelim_ratio
+            );
         }
         assert!(p3.frg_beta_residual < 1e-13);
         assert!(p3.frg_g_star > 0.5 && p3.frg_lambda_star > 0.1);

@@ -47,9 +47,15 @@ const PI = Math.PI
 const C_KM_S = 299_792.458
 const OMEGA_GAMMA_H2 = 2.47282e-5
 const N_EFF_SM = 3.044
+const OMEGA_NU_H2 = 0.06 / 93.14
+const H_CHEEGER_LOWER = 17.0 / 18.0
 const M_XE131_GEV = 131.0 * 0.931_494
+const M_MU_GEV = 0.10566
+const M_PION_GEV = 0.13957
 const V_ESC_KM_S = 544.0
 const V_EARTH_KM_S = 232.0
+const Z_95_ONESIDED = 1.644_853_626_951_472_2
+const RAYLEIGH_95_FACTOR = Math.sqrt(-2.0 * Math.log(0.05))
 
 interface GateRecord {
   readonly id: string
@@ -176,6 +182,8 @@ interface SphaleronRow {
   readonly diffusion_rate_d_cs: number
   readonly mean_delta_nw_sq: number
   readonly topological_rate_d_w: number
+  readonly mean_t_kin_over_t: number
+  readonly mean_phi_sq: number
   readonly max_gauss_err: number
   readonly max_energy_drift: number
 }
@@ -197,6 +205,7 @@ interface RustArtifact {
     readonly omega_log_exact: number
     readonly ell_pivot: number
     readonly planck_bin_count: number
+    readonly likelihood_note: string
     readonly planck_fit_at_omega_log: {
       readonly a_cos: number
       readonly a_sin: number
@@ -210,8 +219,9 @@ interface RustArtifact {
       readonly p_value_local: number
       readonly gram_det: number
     }
-    readonly planck_a_95_profile: number
-    readonly planck_a_95_bayesian: number
+    readonly planck_a_95_1dof_onesided: number
+    readonly planck_a_95_2dof_rayleigh: number
+    readonly planck_a_95_bayesian_flat_polar: number
     readonly pivot_invariance_err: number
     readonly null_control_a_hat: number
     readonly null_control_delta_chi2: number
@@ -229,8 +239,11 @@ interface RustArtifact {
     } | null
     readonly forecasts: readonly {
       readonly experiment: string
+      readonly include_ee: boolean
+      readonly ee_fisher_fraction: number
       readonly sigma_a_log: number
-      readonly projected_a_95_upper: number
+      readonly projected_a_95_1dof_onesided: number
+      readonly projected_a_95_2dof_rayleigh: number
     }[]
   }
   readonly pillar2_past_hypothesis_cusp_arrow: {
@@ -251,13 +264,32 @@ interface RustArtifact {
     readonly gl64_poly10_err: number
     readonly desi_n_obs: number
     readonly cmb_n_obs: number
+    readonly planck2018_baseline_calibration: {
+      readonly h0_km_s_mpc: number
+      readonly omega_m: number
+      readonly omega_b_h2: number
+      readonly omega_c_h2: number
+      readonly z_star: number
+      readonly z_drag: number
+      readonly r_star_mpc: number
+      readonly r_d_mpc: number
+      readonly cmb_r: number
+      readonly cmb_la: number
+      readonly cmb_la_target_planck2018: number
+      readonly theta_star_100: number
+      readonly chi2_cmb: number
+    }
     readonly models: readonly {
       readonly name: string
+      readonly fit_objective: string
       readonly k_params: number
       readonly h0_km_s_mpc: number
       readonly omega_m: number
       readonly omega_b_h2: number
+      readonly omega_c_h2: number
+      readonly omega_c_h2_planck_pull_sigma: number
       readonly r_d_mpc: number
+      readonly r_star_mpc: number
       readonly dm_over_rd_z051: number
       readonly chi2_desi: number
       readonly chi2_cmb: number
@@ -272,11 +304,13 @@ interface RustArtifact {
       readonly nec_satisfied: boolean
       readonly kg_continuity_err: number | null
       readonly delta_rd_frac: number
+      readonly opt_max_local_improve: number
     }[]
     readonly cpl_profile_grid: {
       readonly grid_points: number
       readonly best_w0: number
       readonly best_wa: number
+      readonly best_chi2_desi_cmb: number
       readonly delta_chi2_vs_lcdm: number
       readonly prefers_w0_gt_minus1_and_wa_lt_0: boolean
     } | null
@@ -288,6 +322,11 @@ interface RustArtifact {
     readonly benchmarks: readonly {
       readonly label: string
       readonly m_dm_gev: number
+      readonly m_zp_gev: number
+      readonly g_bl: number
+      readonly q_chi: number
+      readonly gamma_zp_over_mzp: number
+      readonly mzp_over_gbl_tev: number
       readonly delta_m_kev: number
       readonly omega_c_h2: number
       readonly delta_crit_xe131_kev: number
@@ -300,10 +339,22 @@ interface RustArtifact {
       readonly clears_lz2024_and_xlzd: boolean
     }[]
     readonly displaced_vertices: readonly {
+      readonly m_dm_gev: number
+      readonly m_zp_gev: number
+      readonly g_bl: number
       readonly delta_m_gev: number
+      readonly gamma_ee_gev: number
+      readonly gamma_nunu_gev: number
+      readonly gamma_mumu_gev: number
+      readonly gamma_tautau_gev: number
+      readonly gamma_leptonic_gev: number
+      readonly gamma_hadronic_parton_gev: number
       readonly gamma_total_gev: number
-      readonly ctau_cm: number
-      readonly ctau_m: number
+      readonly ctau_leptonic_cm: number
+      readonly ctau_total_cm: number
+      readonly ctau_total_m: number
+      readonly br_ee: number
+      readonly detector_regime: string
     }[]
     readonly parameter_scan_2d: {
       readonly total_grid_points: number
@@ -311,15 +362,24 @@ interface RustArtifact {
       readonly inelastic_above_crit_zero_rate_count: number
       readonly inelastic_above_crit_total_count: number
       readonly min_elastic_exclusion_factor: number
+      readonly max_gamma_zp_over_mzp: number
+      readonly min_mzp_over_gbl_tev: number
     } | null
   }
   readonly pillar5_lattice_sphaleron_and_leptogenesis: {
     readonly lattice_sites: number
     readonly n_trajectories_active: number
     readonly t0_vacuum_d_cs: number
+    readonly sub_barrier_e_over_esph: number
+    readonly sub_barrier_max_abs_ncs: number
+    readonly sub_barrier_max_abs_delta_nw: number
+    readonly sub_barrier_max_gauss_err: number
+    readonly sub_barrier_max_energy_drift: number
     readonly active_ensemble_rates: readonly SphaleronRow[]
     readonly full_64_ensemble_rates: readonly SphaleronRow[] | null
     readonly high_to_low_t_suppression_ratio: number
+    readonly d_w_e_eff_over_esph: number
+    readonly d_w_arrhenius_r2: number
     readonly max_gauss_err_all_runs: number
     readonly max_energy_drift_all_runs: number
     readonly c_sph_exact: number
@@ -349,28 +409,117 @@ function solveSteinbergLambdaTs(): number {
   return x
 }
 
-function simpsonDmOverRdLcdm(h0: number, omegaM: number, omegaBH2: number, zTarget: number): number {
-  const h = h0 / 100.0
-  const omegaR0 = (OMEGA_GAMMA_H2 * (1.0 + 0.227_107_317_66 * N_EFF_SM)) / (h * h)
-  const omDe0 = 1.0 - omegaM - omegaR0
-  const nSeg = 400
-  const dz = zTarget / nSeg
+function simpsonIntegrate(a: number, b: number, nSeg: number, f: (x: number) => number): number {
+  const h = (b - a) / nSeg
   let sum = 0.0
   for (let i = 0; i <= nSeg; i += 1) {
-    const z = i * dz
-    const zp1 = 1.0 + z
-    const e = Math.sqrt(omegaM * zp1 * zp1 * zp1 + omegaR0 * zp1 * zp1 * zp1 * zp1 + omDe0)
+    const x = a + i * h
     const w = i === 0 || i === nSeg ? 1.0 : i % 2 === 1 ? 4.0 : 2.0
-    sum += w / e
+    sum += w * f(x)
   }
-  const dM = (C_KM_S / h0) * ((sum * dz) / 3.0)
-  const omH2 = omegaM * h * h
-  const rD =
-    147.05 *
-    Math.pow(omH2 / 0.1432, -0.23) *
-    Math.pow(N_EFF_SM / 3.04, -0.1) *
-    Math.pow(omegaBH2 / 0.02236, -0.13)
+  return (sum * h) / 3.0
+}
+
+function makeLcdmEOfZ(h0: number, omegaM: number): {
+  readonly eOfZ: (z: number) => number
+  readonly omDe0: number
+} {
+  const h = h0 / 100.0
+  const h2 = h * h
+  const omegaCb = omegaM - OMEGA_NU_H2 / h2
+  const nuFac = 0.227_107_317_66
+  const omRadBase = (OMEGA_GAMMA_H2 * (1.0 + nuFac * ((2.0 * N_EFF_SM) / 3.0))) / h2
+  const om1NuRelH2 = OMEGA_GAMMA_H2 * nuFac * (N_EFF_SM / 3.0)
+  const om1NuRel = om1NuRelH2 / h2
+  const aNr = om1NuRelH2 / OMEGA_NU_H2
+  const p = 1.83
+  const om1NuToday = om1NuRel * Math.pow(1.0 + Math.pow(1.0 / aNr, p), 1.0 / p)
+  const omDe0 = 1.0 - omegaCb - omRadBase - om1NuToday
+  const eOfZ = (z: number): number => {
+    const zp1 = 1.0 + z
+    const a = 1.0 / zp1
+    const zp13 = zp1 * zp1 * zp1
+    const zp14 = zp13 * zp1
+    const r1Nu = om1NuRel * zp14 * Math.pow(1.0 + Math.pow(a / aNr, p), 1.0 / p)
+    return Math.sqrt(omegaCb * zp13 + omRadBase * zp14 + r1Nu + omDe0)
+  }
+  return { eOfZ, omDe0 }
+}
+
+function zStarPlanck2018Ts(omegaMH2: number, omegaBH2: number): number {
+  const g1 = (0.0783 * Math.pow(omegaBH2, -0.238)) / (1.0 + 39.5 * Math.pow(omegaBH2, 0.763))
+  const g2 = 0.56 / (1.0 + 21.1 * Math.pow(omegaBH2, 1.81))
+  const zHs =
+    1048.0 *
+    (1.0 + 0.00124 * Math.pow(omegaBH2, -0.738)) *
+    (1.0 + g1 * Math.pow(omegaMH2, g2))
+  return zHs - 1.992_331_146_8
+}
+
+function zDragPlanck2018Ts(omegaMH2: number, omegaBH2: number): number {
+  const b1 =
+    0.313 * Math.pow(omegaMH2, -0.419) * (1.0 + 0.607 * Math.pow(omegaMH2, 0.674))
+  const b2 = 0.238 * Math.pow(omegaMH2, 0.223)
+  const zEh =
+    1291.0 *
+    (Math.pow(omegaMH2, 0.251) / (1.0 + 0.659 * Math.pow(omegaMH2, 0.828))) *
+    (1.0 + b1 * Math.pow(omegaBH2, b2))
+  return zEh * (1059.94 / 1020.721_134_3)
+}
+
+function simpsonSoundHorizonLcdm(
+  h0: number,
+  omegaM: number,
+  omegaBH2: number,
+  zLo: number,
+): number {
+  const { eOfZ } = makeLcdmEOfZ(h0, omegaM)
+  const rbCoeff = (3.0 * omegaBH2) / (4.0 * OMEGA_GAMMA_H2)
+  const integral = simpsonIntegrate(Math.log(1.0 + zLo), 22.0, 600, (y) => {
+    const zp1 = Math.exp(y)
+    const cs = 1.0 / Math.sqrt(3.0 * (1.0 + rbCoeff / zp1))
+    return (zp1 * cs) / eOfZ(zp1 - 1.0)
+  })
+  return (C_KM_S / h0) * integral
+}
+
+function simpsonDmOverRdLcdm(h0: number, omegaM: number, omegaBH2: number, zTarget: number): number {
+  const h = h0 / 100.0
+  const { eOfZ } = makeLcdmEOfZ(h0, omegaM)
+  const dM = (C_KM_S / h0) * simpsonIntegrate(0.0, zTarget, 400, (z) => 1.0 / eOfZ(z))
+  const zDrag = zDragPlanck2018Ts(omegaM * h * h, omegaBH2)
+  const rD = simpsonSoundHorizonLcdm(h0, omegaM, omegaBH2, zDrag)
   return dM / rD
+}
+
+function simpsonThreeBodyWidthGev(
+  deltaMGev: number,
+  mZpGev: number,
+  gBl: number,
+  qChi: number,
+  ncF: number,
+  qF: number,
+  mFGev: number,
+): number {
+  if (deltaMGev <= 2.0 * mFGev) return 0.0
+  const gEff = qChi * gBl * gBl * qF
+  const pref = (ncF * gEff * gEff) / (60.0 * PI * PI * PI * Math.pow(mZpGev, 4))
+  if (mFGev < 1e-4 * deltaMGev) {
+    return pref * Math.pow(deltaMGev, 5)
+  }
+  const r = mFGev / deltaMGev
+  const r2 = r * r
+  // Desingularize both endpoints via y = 2r + (1 - 2r) sin^2(theta) on [0, pi/2]
+  const integral = simpsonIntegrate(0.0, 0.5 * PI, 200, (theta) => {
+    const s = Math.sin(theta)
+    const c = Math.cos(theta)
+    const y = 2.0 * r + (1.0 - 2.0 * r) * s * s
+    const y2 = y * y
+    const beta = Math.sqrt(Math.max(0.0, 1.0 - (4.0 * r2) / y2))
+    const dy = 2.0 * (1.0 - 2.0 * r) * s * c
+    return Math.pow(Math.max(0.0, 1.0 - y2), 1.5) * y * beta * (1.0 + (2.0 * r2) / y2) * dy
+  })
+  return pref * Math.pow(deltaMGev, 5) * (5.0 * integral)
 }
 
 function stripLeanComments(src: string): string {
@@ -696,10 +845,16 @@ function gate2PlanckLogPeriodic(bundle: PublicDataBundle, artifact: RustArtifact
   assert(p1.pivot_invariance_err < 1e-12, 'GLS pivot invariance error too large')
 
   assert(
-    p1.planck_a_95_bayesian > 0.001 &&
-      p1.planck_a_95_bayesian < p1.planck_a_95_profile &&
-      p1.planck_a_95_profile < 0.02,
-    `Unexpected Planck 95% CL bounds: bayes=${p1.planck_a_95_bayesian}, prof=${p1.planck_a_95_profile}`,
+    p1.likelihood_note.includes('Diagonal binned Planck 2018 PR3 TT') &&
+      p1.likelihood_note.includes('N_ell_EE = 2 N_ell_TT'),
+    'Pillar 1 likelihood_note must disclose diagonal binned TT and N_ell_EE = 2 N_ell_TT',
+  )
+  assert(
+    p1.planck_a_95_bayesian_flat_polar > 0.001 &&
+      p1.planck_a_95_bayesian_flat_polar < p1.planck_a_95_1dof_onesided &&
+      p1.planck_a_95_1dof_onesided < p1.planck_a_95_2dof_rayleigh &&
+      p1.planck_a_95_2dof_rayleigh < 0.02,
+    `Unexpected Planck 95% CL bounds: bayes=${p1.planck_a_95_bayesian_flat_polar}, 1dof=${p1.planck_a_95_1dof_onesided}, 2dof=${p1.planck_a_95_2dof_rayleigh}`,
   )
   assert(p1.null_control_a_hat === 0 && p1.null_control_delta_chi2 === 0, 'Null control must be exact 0')
   assert(
@@ -708,9 +863,36 @@ function gate2PlanckLogPeriodic(bundle: PublicDataBundle, artifact: RustArtifact
   )
   assert(p1.injection_on_planck_delta_chi2 > 50, 'Injection on real Planck data failed to spike Delta chi^2')
 
-  const cmbs4 = p1.forecasts.find((f) => f.experiment.includes('CMB-S4'))
   const planckRef = p1.forecasts.find((f) => f.experiment.includes('Planck 2018'))
-  assert(cmbs4 !== undefined && planckRef !== undefined, 'Missing CMB-S4 or Planck forecast')
+  const litebird = p1.forecasts.find((f) => f.experiment.includes('LiteBIRD'))
+  const cmbs4 = p1.forecasts.find((f) => f.experiment.includes('CMB-S4'))
+  assert(
+    planckRef !== undefined && litebird !== undefined && cmbs4 !== undefined,
+    'Missing Planck, LiteBIRD, or CMB-S4 forecast',
+  )
+  assert(!planckRef.include_ee && planckRef.ee_fisher_fraction === 0, 'Planck TT reference must have zero EE fraction')
+  assert(
+    litebird.include_ee && litebird.ee_fisher_fraction > 0.25 && litebird.ee_fisher_fraction < 0.6,
+    `Unexpected LiteBIRD EE Fisher fraction: ${litebird.ee_fisher_fraction}`,
+  )
+  assert(
+    cmbs4.include_ee && cmbs4.ee_fisher_fraction > 0.25 && cmbs4.ee_fisher_fraction < 0.6,
+    `Unexpected CMB-S4 EE Fisher fraction: ${cmbs4.ee_fisher_fraction}`,
+  )
+  for (const f of p1.forecasts) {
+    assertClose(
+      f.projected_a_95_1dof_onesided,
+      Z_95_ONESIDED * f.sigma_a_log,
+      1e-6,
+      `${f.experiment} projected_a_95_1dof_onesided`,
+    )
+    assertClose(
+      f.projected_a_95_2dof_rayleigh,
+      RAYLEIGH_95_FACTOR * f.sigma_a_log,
+      1e-6,
+      `${f.experiment} projected_a_95_2dof_rayleigh`,
+    )
+  }
   assert(cmbs4.sigma_a_log < planckRef.sigma_a_log * 0.5, 'CMB-S4 must significantly outperform Planck')
 
   if (artifact.mode === 'smoke') {
@@ -723,9 +905,9 @@ function gate2PlanckLogPeriodic(bundle: PublicDataBundle, artifact: RustArtifact
   recordGate(
     'CRB-G2',
     'Tier A/B',
-    'Independent {3,4,3,4} omega_log & Real Planck 2018 PR3 GLS Matched Filter, Injection & Forecasts',
+    'Independent {3,4,3,4} omega_log & Real Planck 2018 PR3 GLS Matched Filter, Injection & Real-EE Forecasts',
     true,
-    `omega_log=${omTs.toFixed(6)}, Planck A_hat=${aHat.toFixed(5)}, dchi2=${dChi2.toFixed(3)}, p=${pLocal.toFixed(4)}, A_95_prof=${p1.planck_a_95_profile.toFixed(5)}, A_95_bayes=${p1.planck_a_95_bayesian.toFixed(5)}, inj_err=${p1.injection_noiseless_abs_err.toExponential(2)}, CMB-S4 sigma=${cmbs4.sigma_a_log.toFixed(6)}`,
+    `omega_log=${omTs.toFixed(6)}, Planck A_hat=${aHat.toFixed(5)}, dchi2=${dChi2.toFixed(3)}, p=${pLocal.toFixed(4)}, A_95(1dof/2dof/bayes)=${p1.planck_a_95_1dof_onesided.toFixed(5)}/${p1.planck_a_95_2dof_rayleigh.toFixed(5)}/${p1.planck_a_95_bayesian_flat_polar.toFixed(5)}, CMB-S4 EE_frac=${cmbs4.ee_fisher_fraction.toFixed(3)}, sigma=${cmbs4.sigma_a_log.toFixed(6)}`,
     t0,
   )
 }
@@ -771,7 +953,7 @@ function gate3PastHypothesis(artifact: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE 4: INDEPENDENT DESI DR2 D_M(0.51)/r_d CHECK & 5-MODEL LIKELIHOOD / NEC BOUND
+// GATE 4: PLANCK 2018 CALIBRATION, DESI DR2 D_M(0.51)/r_d CHECK & 6-MODEL LIKELIHOOD / NEC BOUND
 // =================================================================================================
 
 function gate4DesiPlanckShoes(artifact: RustArtifact): void {
@@ -780,6 +962,20 @@ function gate4DesiPlanckShoes(artifact: RustArtifact): void {
   assert(p3.gl64_poly10_err < 1e-14, `GL64 exactness error too high: ${p3.gl64_poly10_err}`)
   assert(p3.desi_n_obs === 13 && p3.cmb_n_obs === 3, 'Expected 13 DESI + 3 CMB observables')
 
+  // Planck 2018 baseline calibration check (must satisfy chi2_cmb < 1.0 at Planck 2018 Table 2)
+  const cal = p3.planck2018_baseline_calibration
+  assert(cal.chi2_cmb < 1.0, `Planck 2018 baseline chi2_cmb=${cal.chi2_cmb} must be < 1.0`)
+  assertClose(cal.r_star_mpc, 144.43, 0.15, 'Planck 2018 baseline r_star_mpc')
+  assertClose(cal.r_d_mpc, 147.09, 0.15, 'Planck 2018 baseline r_d_mpc')
+  const calH = cal.h0_km_s_mpc / 100.0
+  const zStarTs = zStarPlanck2018Ts(cal.omega_m * calH * calH, cal.omega_b_h2)
+  const zDragTs = zDragPlanck2018Ts(cal.omega_m * calH * calH, cal.omega_b_h2)
+  const rStarTs = simpsonSoundHorizonLcdm(cal.h0_km_s_mpc, cal.omega_m, cal.omega_b_h2, zStarTs)
+  const rDragTs = simpsonSoundHorizonLcdm(cal.h0_km_s_mpc, cal.omega_m, cal.omega_b_h2, zDragTs)
+  assertClose(cal.r_star_mpc, rStarTs, 1e-3, 'Planck 2018 baseline independent Simpson r_star_mpc')
+  assertClose(cal.r_d_mpc, rDragTs, 1e-3, 'Planck 2018 baseline independent Simpson r_d_mpc')
+
+  assert(p3.models.length === 6, `Expected 6 cosmology model rows, found ${p3.models.length}`)
   const findModel = (name: string) => {
     const m = p3.models.find((x) => x.name === name)
     assert(m !== undefined, `Missing cosmology model: ${name}`)
@@ -790,23 +986,72 @@ function gate4DesiPlanckShoes(artifact: RustArtifact): void {
   const thaw = findModel('thawing_quintessence_nec')
   const cpl = findModel('cpl_w0wa_comparison')
   const ede = findModel('sound_horizon_shift_ede')
+  const edeJoint = findModel('sound_horizon_shift_ede_shoes_planck_omch2')
 
-  // Independent TypeScript recomputation of flat LCDM D_M(z=0.51)/r_d
+  // Consistent fit objective across Models 1..5 and explicit joint objective on Model 6
+  for (const m of [lcdm, hde, thaw, cpl, ede]) {
+    assert(
+      m.fit_objective === 'chi2_desi_cmb',
+      `${m.name} must use fit_objective=chi2_desi_cmb, got ${m.fit_objective}`,
+    )
+  }
+  assert(
+    edeJoint.fit_objective === 'chi2_desi_cmb_shoes_planck_omch2',
+    `Unexpected Model 6 fit_objective: ${edeJoint.fit_objective}`,
+  )
+
+  // Local finite-difference stationarity check on all 6 optima
+  const statTol = artifact.mode === 'full' ? 1e-5 : 5e-3
+  for (const m of p3.models) {
+    assert(
+      m.opt_max_local_improve <= statTol,
+      `${m.name} failed local stationarity check: opt_max_local_improve=${m.opt_max_local_improve} > ${statTol}`,
+    )
+  }
+
+  // Independent TypeScript Simpson recomputation of flat LCDM D_M(z=0.51)/r_d
   const dmOverRdTs = simpsonDmOverRdLcdm(lcdm.h0_km_s_mpc, lcdm.omega_m, lcdm.omega_b_h2, 0.51)
   assertClose(lcdm.dm_over_rd_z051, dmOverRdTs, 1e-4, 'LCDM D_M(0.51)/r_d')
 
+  // Cheeger HDE falsification, exact wa_eff factor 1/(3c), and w_min = w0_eff
   assert(hde.delta_chi2_vs_lcdm > 50.0, `Expected Cheeger HDE falsification dchi2 > 50, got ${hde.delta_chi2_vs_lcdm}`)
+  const cHde = Math.sqrt(H_CHEEGER_LOWER)
+  const omDe0Hde = makeLcdmEOfZ(hde.h0_km_s_mpc, hde.omega_m).omDe0
+  const sqrtOmDeHde = Math.sqrt(omDe0Hde)
+  const w0HdeTs = -1.0 / 3.0 - (2.0 / (3.0 * cHde)) * sqrtOmDeHde
+  const waHdeTs = (1.0 / (3.0 * cHde)) * sqrtOmDeHde * (1.0 - omDe0Hde) * (1.0 + (2.0 / cHde) * sqrtOmDeHde)
+  assertClose(hde.w0_eff, w0HdeTs, 1e-4, 'Cheeger HDE w0_eff')
+  assertClose(hde.wa_eff, waHdeTs, 1e-4, 'Cheeger HDE exact wa_eff')
+  assertClose(hde.w_min, hde.w0_eff, 1e-6, 'Cheeger HDE w_min must equal w0_eff')
+
+  // Canonical thawing quintessence obeys NEC and cannot improve AIC/BIC over LCDM
   assert(thaw.nec_satisfied && thaw.w_min >= -1.0 - 1e-9, 'Canonical thawing quintessence must strictly obey w >= -1')
   assert(thaw.kg_continuity_err !== null && thaw.kg_continuity_err < 1e-4, 'Thawing KG continuity error too large')
+  assert(
+    thaw.aic_desi_cmb > lcdm.aic_desi_cmb &&
+      thaw.bic_desi_cmb > lcdm.bic_desi_cmb &&
+      Math.abs(thaw.delta_chi2_vs_lcdm) < 0.05,
+    `Thawing NEC model should not beat LCDM in AIC/BIC: dchi2=${thaw.delta_chi2_vs_lcdm}`,
+  )
+
+  // CPL comparison prefers phantom crossing w0 > -1, wa < 0 and beats its own 9x9 profile grid
   assert(
     cpl.w0_eff > -1.0 && cpl.wa_eff < 0.0 && cpl.delta_chi2_vs_lcdm < -3.0 && !cpl.nec_satisfied,
     'CPL DESI DR2 comparison must show preference for w0 > -1, wa < 0 crossing w < -1',
   )
+
+  // EDE apples-to-apples DESI+CMB exposes geometric omega_c h^2 runaway, while explicit Planck prior caps H0 shift
   assert(
     ede.delta_rd_frac < -0.01 &&
-      ede.h0_tension_shoes_sigma < 2.0 &&
-      ede.h0_tension_shoes_sigma < lcdm.h0_tension_shoes_sigma - 2.0,
-    'EDE sound-horizon shift must substantially reduce SH0ES H0 tension',
+      ede.aic_desi_cmb > lcdm.aic_desi_cmb &&
+      ede.omega_c_h2_planck_pull_sigma > 10.0,
+    `EDE DESI+CMB fit should expose compressed-CMB omega_c h^2 pull > 10 sigma, got ${ede.omega_c_h2_planck_pull_sigma}`,
+  )
+  assert(
+    Math.abs(edeJoint.omega_c_h2_planck_pull_sigma) < 3.0 &&
+      edeJoint.h0_tension_shoes_sigma < lcdm.h0_tension_shoes_sigma - 1.0 &&
+      edeJoint.delta_chi2_vs_lcdm > 0.0,
+    `EDE SH0ES+Planck(omega_c h^2) model invariant failed: pull=${edeJoint.omega_c_h2_planck_pull_sigma}, H0_sig=${edeJoint.h0_tension_shoes_sigma}`,
   )
 
   if (artifact.mode === 'smoke') {
@@ -814,14 +1059,18 @@ function gate4DesiPlanckShoes(artifact: RustArtifact): void {
   } else {
     assert(p3.cpl_profile_grid !== null, 'Full mode must populate cpl_profile_grid')
     assert(p3.cpl_profile_grid.grid_points === 81 && p3.cpl_profile_grid.prefers_w0_gt_minus1_and_wa_lt_0, 'CPL grid failed')
+    assert(
+      cpl.chi2_desi_cmb <= p3.cpl_profile_grid.best_chi2_desi_cmb + 1e-6,
+      `CPL optimum (${cpl.chi2_desi_cmb}) must beat or match its 9x9 profile grid (${p3.cpl_profile_grid.best_chi2_desi_cmb})`,
+    )
   }
 
   recordGate(
     'CRB-G4',
     'Tier A/B',
-    'Independent DESI DR2 D_M(0.51)/r_d Check & 5-Model Joint Likelihood (LCDM, HDE, Thawing, CPL, EDE)',
+    'Planck 2018 Calibration (<1 chi2), DESI DR2 D_M(0.51)/r_d & 6-Model Converged Joint Likelihood',
     true,
-    `LCDM D_M(0.51)/r_d=${lcdm.dm_over_rd_z051.toFixed(5)} (TS=${dmOverRdTs.toFixed(5)}), HDE dchi2=+${hde.delta_chi2_vs_lcdm.toFixed(1)}, Thawing NEC w_min=${thaw.w_min.toFixed(4)} dchi2=${thaw.delta_chi2_vs_lcdm.toFixed(2)}, CPL dchi2=${cpl.delta_chi2_vs_lcdm.toFixed(2)}, EDE H0=${ede.h0_km_s_mpc.toFixed(2)} (${ede.h0_tension_shoes_sigma.toFixed(2)} sig vs LCDM ${lcdm.h0_tension_shoes_sigma.toFixed(2)} sig)`,
+    `Planck18 chi2_cmb=${cal.chi2_cmb.toFixed(3)} (<1.0, r_d=${cal.r_d_mpc.toFixed(3)}), LCDM D_M/r_d=${lcdm.dm_over_rd_z051.toFixed(5)} (TS=${dmOverRdTs.toFixed(5)}), HDE wa=${hde.wa_eff.toFixed(4)} dchi2=+${hde.delta_chi2_vs_lcdm.toFixed(1)}, Thaw dchi2=${thaw.delta_chi2_vs_lcdm.toFixed(4)}, CPL=${cpl.chi2_desi_cmb.toFixed(3)}, EDE_joint H0=${edeJoint.h0_km_s_mpc.toFixed(2)} (omch2 ${edeJoint.omega_c_h2_planck_pull_sigma.toFixed(2)} sig)`,
     t0,
   )
 }
@@ -841,6 +1090,14 @@ function gate5DarkMatterLz2024(artifact: RustArtifact): void {
   let inelasticZeroCount = 0
   for (const b of p4.benchmarks) {
     assertClose(b.omega_c_h2, 0.12, 5e-4, `${b.label} Omega_c h^2`)
+    assert(
+      b.gamma_zp_over_mzp > 0 && b.gamma_zp_over_mzp < 0.30,
+      `${b.label} non-perturbative Z' width Gamma/M=${b.gamma_zp_over_mzp} >= 0.30`,
+    )
+    assert(
+      b.mzp_over_gbl_tev >= 6.9,
+      `${b.label} LEP-II violation M_Zp/g_BL=${b.mzp_over_gbl_tev} TeV < 6.9 TeV`,
+    )
     const muXe = (b.m_dm_gev * M_XE131_GEV) / (b.m_dm_gev + M_XE131_GEV)
     const dCritTs = 0.5 * muXe * vMaxC * vMaxC * 1e6
     const vMinStarTs = b.delta_m_kev <= 0 ? 0 : Math.sqrt((2.0 * b.delta_m_kev * 1e-6) / muXe) * C_KM_S
@@ -848,7 +1105,7 @@ function gate5DarkMatterLz2024(artifact: RustArtifact): void {
     assertClose(b.v_min_star_km_s, vMinStarTs, 1e-3, `${b.label} v_min_star`)
 
     if (b.delta_m_kev === 0) {
-      assert(b.ratio_to_lz2024 > 1000.0 && !b.clears_lz2024_and_xlzd, `${b.label} elastic must be >1000x excluded`)
+      assert(b.ratio_to_lz2024 > 100.0 && !b.clears_lz2024_and_xlzd, `${b.label} elastic must be >100x excluded`)
       elasticExclCount += 1
     } else if (b.delta_m_kev >= dCritTs) {
       assert(b.recoil_eta === 0 && b.sigma_si_eff_cm2 === 0 && b.clears_lz2024_and_xlzd, `${b.label} above delta_crit must yield exact 0 recoil`)
@@ -857,12 +1114,39 @@ function gate5DarkMatterLz2024(artifact: RustArtifact): void {
   }
   assert(elasticExclCount >= 2 && inelasticZeroCount >= 3, 'Expected >=2 elastic excluded and >=3 inelastic zero-recoil benchmarks')
 
-  assert(p4.displaced_vertices.length === 5, 'Expected 5 HL-LHC/MATHUSLA displaced-vertex benchmarks')
-  for (let i = 1; i < p4.displaced_vertices.length; i += 1) {
-    assert(
-      p4.displaced_vertices[i]!.ctau_cm < p4.displaced_vertices[i - 1]!.ctau_cm,
-      'Displaced-vertex decay length must decrease strictly with delta_m',
-    )
+  assert(p4.displaced_vertices.length === 7, 'Expected 7 displaced-vertex benchmarks spanning sub-hadronic to HL-LHC')
+  let maxMuRelErr = 0.0
+  for (let i = 0; i < p4.displaced_vertices.length; i += 1) {
+    const dv = p4.displaced_vertices[i]!
+    if (i > 0) {
+      assert(
+        dv.ctau_total_cm < p4.displaced_vertices[i - 1]!.ctau_total_cm,
+        'Displaced-vertex decay length must decrease strictly with delta_m',
+      )
+    }
+    if (dv.delta_m_gev <= 2.0 * M_PION_GEV) {
+      assert(
+        dv.gamma_hadronic_parton_gev === 0 && dv.ctau_total_cm === dv.ctau_leptonic_cm,
+        `Sub-hadronic delta_m=${dv.delta_m_gev} GeV must have exact zero hadronic width`,
+      )
+    } else {
+      assert(
+        dv.gamma_hadronic_parton_gev > 0 && dv.ctau_total_cm < dv.ctau_leptonic_cm,
+        `Above-2m_pi delta_m=${dv.delta_m_gev} GeV must include positive hadronic parton width`,
+      )
+    }
+    // Independent TypeScript recomputation of exact 3-body massive-muon decay width
+    const gammaMuTs = simpsonThreeBodyWidthGev(dv.delta_m_gev, dv.m_zp_gev, dv.g_bl, 1.0, 1.0, -1.0, M_MU_GEV)
+    if (dv.delta_m_gev <= 2.0 * M_MU_GEV) {
+      assert(dv.gamma_mumu_gev === 0 && gammaMuTs === 0, 'Sub-dimuon threshold width must be exact 0')
+    } else {
+      const relErr = Math.abs(dv.gamma_mumu_gev - gammaMuTs) / gammaMuTs
+      if (relErr > maxMuRelErr) maxMuRelErr = relErr
+      assert(
+        relErr < 1e-4,
+        `Independent gamma_mumu mismatch at delta_m=${dv.delta_m_gev} GeV: rust=${dv.gamma_mumu_gev}, ts=${gammaMuTs} (rel=${relErr})`,
+      )
+    }
   }
 
   if (artifact.mode === 'smoke') {
@@ -871,8 +1155,9 @@ function gate5DarkMatterLz2024(artifact: RustArtifact): void {
     assert(p4.parameter_scan_2d !== null, 'Full mode must populate parameter_scan_2d')
     assert(
       p4.parameter_scan_2d.total_grid_points === 64 &&
-        p4.parameter_scan_2d.elastic_excluded_count === 8 &&
-        p4.parameter_scan_2d.min_elastic_exclusion_factor > 1000.0 &&
+        p4.parameter_scan_2d.max_gamma_zp_over_mzp < 0.30 &&
+        p4.parameter_scan_2d.min_mzp_over_gbl_tev >= 6.9 &&
+        p4.parameter_scan_2d.elastic_excluded_count >= 6 &&
         p4.parameter_scan_2d.inelastic_above_crit_zero_rate_count ===
           p4.parameter_scan_2d.inelastic_above_crit_total_count,
       '2D dark-matter scan invariant failed',
@@ -882,9 +1167,9 @@ function gate5DarkMatterLz2024(artifact: RustArtifact): void {
   recordGate(
     'CRB-G5',
     'Tier A/B',
-    'Independent Inelastic v_min^* & delta_crit Verification vs Real LZ 2024 & HL-LHC Displaced Vertices',
+    'Perturbative LEP-II-Safe U(1)_{B-L} Kinematics vs Real LZ 2024 & Independent 3-Body Widths',
     true,
-    `LZ24 min=${p4.lz2024_min_sigma_si_cm2.toExponential(3)} cm^2 at 40 GeV, elastic 100 GeV excluded ${p4.benchmarks[0]!.ratio_to_lz2024.toExponential(2)}x, delta_crit(100 GeV)=${p4.benchmarks[3]!.delta_crit_xe131_kev.toFixed(2)} keV -> exact 0.0 recoil above cutoff, ctau(0.5..2.0 GeV)=${p4.displaced_vertices[0]!.ctau_m.toFixed(2)}m..${p4.displaced_vertices[4]!.ctau_cm.toFixed(2)}cm`,
+    `LZ24 min=${p4.lz2024_min_sigma_si_cm2.toExponential(3)} cm^2, elastic 500/1800 GeV excluded ${p4.benchmarks[0]!.ratio_to_lz2024.toFixed(1)}x/${p4.benchmarks[1]!.ratio_to_lz2024.toFixed(1)}x (all Gamma/M<0.30, M/g>=6.9 TeV), 3/3 super-crit inelastic=0.0, max gamma_mumu rel_err=${maxMuRelErr.toExponential(2)}, ctau(2.0..5.0 GeV)=${p4.displaced_vertices[4]!.ctau_total_m.toFixed(2)}m..${p4.displaced_vertices[6]!.ctau_total_cm.toFixed(1)}cm`,
     t0,
   )
 }
@@ -898,6 +1183,15 @@ function gate6SphaleronLeptogenesis(artifact: RustArtifact): void {
   const p5 = artifact.pillar5_lattice_sphaleron_and_leptogenesis
   assert(p5.lattice_sites === 64, 'Expected L = 64 Abelian-Higgs lattice')
   assert(p5.t0_vacuum_d_cs === 0, 'T = 0 vacuum control must give exact D_CS = 0')
+  assertClose(p5.sub_barrier_e_over_esph, 0.25, 1e-6, 'sub_barrier_e_over_esph')
+  assert(
+    p5.sub_barrier_max_abs_ncs > 1e-3 && p5.sub_barrier_max_abs_delta_nw === 0,
+    `Sub-barrier dynamical plasmon control failed: max|N_CS|=${p5.sub_barrier_max_abs_ncs}, max|dN_w|=${p5.sub_barrier_max_abs_delta_nw}`,
+  )
+  assert(
+    p5.sub_barrier_max_gauss_err < 1e-12 && p5.sub_barrier_max_energy_drift < 1e-9,
+    'Sub-barrier dynamical control Gauss/energy conservation failed',
+  )
   assert(
     p5.max_gauss_err_all_runs < 1e-12,
     `Lattice Gauss-law error ${p5.max_gauss_err_all_runs} >= 1e-12`,
@@ -907,11 +1201,25 @@ function gate6SphaleronLeptogenesis(artifact: RustArtifact): void {
     `Lattice Hamiltonian energy drift ${p5.max_energy_drift_all_runs} >= 1e-9`,
   )
   assert(p5.active_ensemble_rates.length === 6, 'Expected 6 temperature points')
+  for (const row of p5.active_ensemble_rates) {
+    assert(
+      row.mean_t_kin_over_t > 0.8 && row.mean_t_kin_over_t < 1.2,
+      `Equipartition violation T_kin/T=${row.mean_t_kin_over_t} at T/E_sph=${row.t_over_esph}`,
+    )
+    assert(
+      row.mean_phi_sq > 0.4 && row.mean_phi_sq < 1.5,
+      `Unexpected Higgs modulus <|phi|^2>=${row.mean_phi_sq} at T/E_sph=${row.t_over_esph}`,
+    )
+  }
   const dLow = p5.active_ensemble_rates[0]!.diffusion_rate_d_cs
   const dHigh = p5.active_ensemble_rates[5]!.diffusion_rate_d_cs
   assert(
     dHigh > 10.0 * dLow && p5.high_to_low_t_suppression_ratio > 10.0,
     `Expected strong Boltzmann suppression (>10x), got ratio=${p5.high_to_low_t_suppression_ratio}`,
+  )
+  assert(
+    p5.d_w_arrhenius_r2 > 0.85 && p5.d_w_e_eff_over_esph > 0.20,
+    `Arrhenius D_W fit failed: R^2=${p5.d_w_arrhenius_r2}, E_eff/E_sph=${p5.d_w_e_eff_over_esph}`,
   )
 
   if (artifact.mode === 'smoke') {
@@ -925,6 +1233,11 @@ function gate6SphaleronLeptogenesis(artifact: RustArtifact): void {
         p5.full_64_ensemble_rates[i]!.diffusion_rate_d_cs >
           p5.full_64_ensemble_rates[i - 1]!.diffusion_rate_d_cs,
         'Full 64-trajectory D_CS(T) must rise monotonically across T/E_sph',
+      )
+      assert(
+        p5.full_64_ensemble_rates[i]!.topological_rate_d_w >
+          p5.full_64_ensemble_rates[i - 1]!.topological_rate_d_w,
+        'Full 64-trajectory topological winding rate D_W(T) must rise monotonically across T/E_sph',
       )
     }
   }
@@ -940,9 +1253,9 @@ function gate6SphaleronLeptogenesis(artifact: RustArtifact): void {
   recordGate(
     'CRB-G6',
     'Tier A/B',
-    'Deterministic L=64 Lattice Sphaleron Diffusion, Gauss/Energy Conservation & Sakharov Controls',
+    'Deterministic L=64 Lattice Sphaleron Diffusion, Sub-Barrier Control, Equipartition & Sakharov Controls',
     true,
-    `N=${p5.n_trajectories_active}, D_CS(0)=0, D_CS(0.10)=${dLow.toExponential(3)} -> D_CS(1.20)=${dHigh.toExponential(3)} (${p5.high_to_low_t_suppression_ratio.toFixed(1)}x), max_gauss=${p5.max_gauss_err_all_runs.toExponential(2)} (<1e-12), max_dE=${p5.max_energy_drift_all_runs.toExponential(2)} (<1e-9), eta_B=${p5.eta_b_predicted.toExponential(4)}, 3/3 Sakharov controls = 0.0`,
+    `N=${p5.n_trajectories_active}, sub_barrier |N_CS|=${p5.sub_barrier_max_abs_ncs.toFixed(3)} dN_w=0, D_CS(0.10->1.20) ${p5.high_to_low_t_suppression_ratio.toFixed(1)}x, D_W Arrhenius E_eff/E_sph=${p5.d_w_e_eff_over_esph.toFixed(3)} R^2=${p5.d_w_arrhenius_r2.toFixed(3)}, max_gauss=${p5.max_gauss_err_all_runs.toExponential(2)}, eta_B=${p5.eta_b_predicted.toExponential(4)}, 3/3 controls=0.0`,
     t0,
   )
 }
@@ -1038,6 +1351,16 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
   for (const [label, re] of forbiddenLean) {
     assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
   }
+  assert(
+    leanCode.includes('∃! epsCp') &&
+      leanCode.includes('crbGlsDeltaChi2 w c s y0 < crbGlsDeltaChi2 w c s ySub') &&
+      !leanCode.includes('(0 : ℝ) ≤ 0'),
+    'Lean Theorem 6 must carry non-tautological GLS underdetermination and unique epsCp existence',
+  )
+  assert(
+    !/\b0\.0{2,}(?:e0)?\b/.test(rawArtifact),
+    'Rust JSON artifact must emit clean 0.0 tokens (no 0.00000 or 0.00000e0)',
+  )
 
   const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
@@ -1074,6 +1397,7 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
 
   const hygienePatterns: readonly (readonly [string, RegExp])[] = [
     ['em-dash', /\u2014/],
+    ['en-dash', /\u2013/],
     ['private-host-arm', new RegExp('\\b' + 'M' + '3' + '\\b')],
     ['private-host-mb', new RegExp('Mac' + 'Book', 'i')],
     ['private-host-mini', new RegExp('mac-' + 'mini', 'i')],
@@ -1123,9 +1447,9 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
   recordGate(
     'CRB-G7',
     'Tier A/C',
-    'Static Lean 4 (6 ASCII Theorems, 5 Active Imports), Zero-Dep/Zero-PRNG Rust & 23-Pattern Hygiene Audit',
+    'Static Lean 4 (6 ASCII Theorems, 5 Active Imports), Zero-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
     true,
-    `6/6 ASCII theorems verified, 5/5 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0/23 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
+    `6/6 ASCII theorems verified, 5/5 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
     t0,
   )
 }

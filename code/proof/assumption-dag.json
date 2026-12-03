@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 168,
-  "leanModuleCount": 91,
-  "theoremCount": 1173,
-  "maxDepth": 11,
+  "moduleCount": 175,
+  "leanModuleCount": 97,
+  "theoremCount": 1215,
+  "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
     "Quot.sound",
@@ -24,7 +24,7 @@
     "core_substrate": 48,
     "compute_lab": 36,
     "effective_bridge": 39,
-    "frontier_boundary": 20
+    "frontier_boundary": 27
   },
   "layerTheoremCounts": {
     "base": 0,
@@ -32,7 +32,7 @@
     "core_substrate": 418,
     "compute_lab": 340,
     "effective_bridge": 291,
-    "frontier_boundary": 124
+    "frontier_boundary": 166
   },
   "rootModule": "Vibe",
   "rootDirectImports": [
@@ -56,6 +56,7 @@
     "Vibe.BornAndZeno",
     "Vibe.BornWaveguideHardwareClosure",
     "Vibe.BreakthroughAlgebra",
+    "Vibe.Bulk3434AutonomousQECAndThermalHorizon",
     "Vibe.CanonicalLinkRuleAndAutonomousBell",
     "Vibe.CanonicalUVRule",
     "Vibe.CausalFoliation",
@@ -101,8 +102,10 @@
     "Vibe.Compute.SpinOneQ2R",
     "Vibe.CosmoBackreaction",
     "Vibe.CosmoDarkSector",
+    "Vibe.CosmologyRealDataAndBaryogenesis",
     "Vibe.Countermodels",
     "Vibe.CoxeterTransport",
+    "Vibe.CrossLabHumanEEGAndAnesthesiaReplication",
     "Vibe.CurvedHoneycombBridge",
     "Vibe.CurvedHoneycombDiracWalk",
     "Vibe.CuspGrowth",
@@ -110,6 +113,7 @@
     "Vibe.D4MassGapExt",
     "Vibe.D4PerturbationCoupling",
     "Vibe.DiscreteFlavor",
+    "Vibe.DiscreteFlavorCouplingsAndStrongCP",
     "Vibe.DynSMGAndQCD",
     "Vibe.DynamicalCC",
     "Vibe.DynamicalFermionGaugeBinding",
@@ -126,6 +130,7 @@
     "Vibe.FockBeat",
     "Vibe.FoundationalKernelClosure",
     "Vibe.FullSymmetryAndMinState",
+    "Vibe.FullTwoLoopQEDAndLorentzianWickProtection",
     "Vibe.Gauge",
     "Vibe.Geometry",
     "Vibe.HolographicCode",
@@ -148,6 +153,7 @@
     "Vibe.MultiCohortHumanEEGAndPCI",
     "Vibe.MultiscaleHierarchies",
     "Vibe.NoContraction",
+    "Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG",
     "Vibe.NonlinearGravityGR",
     "Vibe.NonlinearReggeEvaporation",
     "Vibe.PairRules",
@@ -169,6 +175,7 @@
     "Vibe.SpectralBlockMassGap",
     "Vibe.SpectralSharp",
     "Vibe.SpectralSharpExt",
+    "Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA",
     "Vibe.StandardModelCore",
     "Vibe.StandardModelMathlib",
     "Vibe.StandardModelPrecision",
@@ -677,6 +684,52 @@
         "Vibe.Gauge",
         "Vibe.Geometry",
         "Vibe.Limits",
+        "Vibe.Rule",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.Bulk3434AutonomousQECAndThermalHorizon",
+      "file": "Vibe/Bulk3434AutonomousQECAndThermalHorizon.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.CuspGrowth",
+        "Vibe.DynamicalHolography",
+        "Vibe.DynamicalHorizonEntropySink",
+        "Vibe.HolographicCodeExt"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.DynamicalHolography",
+        "Vibe.DynamicalHorizonEntropySink",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.HolographicCodeExt",
         "Vibe.Rule",
         "Vibe.Tone"
       ]
@@ -1946,6 +1999,50 @@
       ]
     },
     {
+      "module": "Vibe.CosmologyRealDataAndBaryogenesis",
+      "file": "Vibe/CosmologyRealDataAndBaryogenesis.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CosmoDarkSector",
+        "Vibe.CuspGrowth",
+        "Vibe.DynamicalCC",
+        "Vibe.LorentzYMUnimodularCC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CosmoBackreaction",
+        "Vibe.CosmoDarkSector",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.DynamicalCC",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone"
+      ]
+    },
+    {
       "module": "Vibe.Countermodels",
       "file": "Vibe/Countermodels.lean",
       "isLeanModule": true,
@@ -1996,6 +2093,46 @@
       "transitiveVibeImports": [
         "Vibe.Algebra",
         "Vibe.Geometry"
+      ]
+    },
+    {
+      "module": "Vibe.CrossLabHumanEEGAndAnesthesiaReplication",
+      "file": "Vibe/CrossLabHumanEEGAndAnesthesiaReplication.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.EmpiricalHumanEEGValidation",
+        "Vibe.EmpiricalValence",
+        "Vibe.MultiCohortHumanEEGAndPCI",
+        "Vibe.QualiaIndependence"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.EmpiricalHumanEEGValidation",
+        "Vibe.EmpiricalValence",
+        "Vibe.MultiCohortHumanEEGAndPCI",
+        "Vibe.QualiaIndependence",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UVFlavorExperience"
       ]
     },
     {
@@ -2193,6 +2330,32 @@
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
         "Vibe.UVFlavorExperience"
+      ]
+    },
+    {
+      "module": "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+      "file": "Vibe/DiscreteFlavorCouplingsAndStrongCP.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.Base.Spin10"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.Base.Spin10"
       ]
     },
     {
@@ -2878,6 +3041,42 @@
         "Vibe.Geometry",
         "Vibe.Rule",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.FullTwoLoopQEDAndLorentzianWickProtection",
+      "file": "Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.AllLoopLorentzAndScaleHierarchy",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.LoopLorentzProtectionAndHierarchy"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.AllLoopLorentzAndScaleHierarchy",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.LoopLorentzProtectionAndHierarchy"
       ]
     },
     {
@@ -3756,6 +3955,30 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG",
+      "file": "Vibe/NonPerturbative4DGravityYangMillsAndChiralSMG.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spin10"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spin10"
+      ]
+    },
+    {
       "module": "Vibe.NonlinearGravityGR",
       "file": "Vibe/NonlinearGravityGR.lean",
       "isLeanModule": true,
@@ -4299,6 +4522,72 @@
         "Vibe.Geometry",
         "Vibe.SchurGap",
         "Vibe.SpectralSharp"
+      ]
+    },
+    {
+      "module": "Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA",
+      "file": "Vibe/SpinEntangledOpenPlaneBellAndLocalPlaqQCA.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 12,
+      "directVibeImports": [
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CanonicalLinkRuleAndAutonomousBell",
+        "Vibe.DynamicalGauge3D4DSU3",
+        "Vibe.DynamicalQECAndGaugeClosure",
+        "Vibe.Fock.Ring",
+        "Vibe.UnifiedLinkBeatAndBellTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BallisticDoublon",
+        "Vibe.BareUMultiBodySpin1",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.CanonicalLinkRuleAndAutonomousBell",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CausalFoliation",
+        "Vibe.Chirality",
+        "Vibe.CompositeTrion",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.DynamicalFermionGaugeBinding",
+        "Vibe.DynamicalGauge3D4DSU3",
+        "Vibe.DynamicalQECAndGaugeClosure",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.NineRoleState",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.FockBeat",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.NonlinearReggeEvaporation",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.QuantumGates",
+        "Vibe.QuantumMemory",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralSharp",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.UnifiedLinkBeatAndBellTransport",
+        "Vibe.UniversalityObstructions"
       ]
     },
     {

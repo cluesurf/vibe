@@ -1115,7 +1115,6 @@ theorem thm_crb_cosmology_empirical_scope_boundary :
     refine ⟨etaTarget / (cSph * kappaNeq * n0), ⟨by positivity, ?_⟩, ?_⟩
     · unfold crbSakharovDeltaB
       field_simp [hcNe, hkNe, hnNe]
-      ring
     · intro eps1 hEps1
       have hEq := hEps1.2
       unfold crbSakharovDeltaB at hEq

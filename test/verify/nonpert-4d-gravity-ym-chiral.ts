@@ -18,31 +18,34 @@
 //
 // TIER A (Exact Mathematical Identities, Independent Cross-Checks & Lean 4.35.0 Theorems):
 //   - NPG-G1: Independent 2-loop SU(2)/SU(3) beta coefficients (b_0, b_1, 51/121) and Miller
-//             Bessel recurrence verifying single-step symmetric 4D b=2 Tomboulis-MK RG flow into
-//             the Dobrushin basin vs Abelian U(1) deconfining control (beta_c ~ 1.06).
+//             Bessel recurrence verifying single-step symmetric 4D b=2 Tomboulis-MK RG flow and
+//             strong-coupling adjoint glueball ratio into the Dobrushin basin vs U(1) control.
 //   - NPG-G2: Independent Spin(10) 16-state vs 15-state anomaly sums, Luttinger index matching,
-//             and fail-closed audit of 2-site + tetrahedral K_4 dynamical Z_2 gauged SMG vs free
-//             and symmetry-broken negative controls.
+//             and fail-closed audit of 2-site + tetrahedral K_4 dynamical Z_2 fermion-parity
+//             gauged Spin(7) SMG probed by background chiral U(1) flux (with pure-gauge audit
+//             and same-graph 560-dim K_4 symmetry-broken negative control).
 //   - NPG-G3: Independent 2x2 block Schur null-space cross-check, independent 4D Einstein-Hilbert
 //             Reuter-Wetterich Litim FRG beta-function fixed-point zeros (< 1e-12) and stability
 //             Jacobian eigenvalues (theta' > 1.47, UV-attractive spiral vs Gaussian +2.0), plus
-//             2-level 4D Regge Pachner invariance and Bahr-Dittrich Schur suppression audit.
-//   - NPG-G4: Independent Hayward Kretschmann K(0) = 96 / l_0^4 and Oppenheimer-Snyder bounce
-//             cross-check vs Schwarzschild blowup, plus 8-qubit and 12-qubit unitary Page curve
-//             and Hayden-Preskill mirroring audit (enforcing exact null in --allow-smoke mode).
-//   - NPG-G5: Independent CSL sphere form factor, decoherence rate, heating power, and 10^8 amu
-//             MAQRO GRW visibility recomputation (1.0 unitary vs 0.0133 GRW), 5-platform 2026
+//             analytic Schlaefli 68-DOF S^4 Schur complement and genuine Bahr-Dittrich curved-
+//             simplex S^4 diffeomorphism restoration audit.
+//   - NPG-G4: Independent Hayward Kretschmann K(0) = 96 / l_0^4 (l_0 = sqrt(2) * l_Hayward) and
+//             Oppenheimer-Snyder bounce cross-check (r_dot < 1e-12) vs Schwarzschild blowup, plus
+//             8-qubit and 12-qubit unitary Page curve and Hayden-Preskill mirroring audit.
+//   - NPG-G5: Independent 1D composite Gauss-Legendre CSL spatial-decoherence integral, visibility
+//             (1.0 unitary vs 0.01270 GRW on 10^8 amu MAQRO), heating power, 5-platform 2026
 //             exclusion map audit, and strict verification of all Tier-C honest scope flags.
 //   - NPG-G6: String-aware Lean 4.35.0 static audit (module, @[expose] public section, balanced
-//             scopes, exact 6 headline theorems, pure ASCII identifiers, 0 forbidden constructs).
+//             scopes, exact 6 headline theorems, npgLitimWitnessMat, pure ASCII, 0 forbidden).
 //   - NPG-G7: Zero-dependency Cargo.toml, zero-PRNG Rust audit, open-source / timeless /
-//             lowercase-brand / zero-em-dash / zero-prose-semicolon hygiene scan across all 5
-//             owned artifacts, and wall (< 5000 ms) + RSS (< 128 MB) budget checks.
+//             lowercase-brand / zero-em-dash / zero-en-dash / zero-prose-semicolon / clean-zero
+//             JSON hygiene scan across all 5 owned artifacts, and wall + RSS budget checks.
 //
 // TIER B (Pure-Rust Zero-PRNG Numerical Verification):
-//   - 4D MK/Tomboulis RG flow, exact gauged 2-site + K_4 Spin(7) SMG spectra, 2-level 4D Regge
-//     Pachner + Litim FRG solver, deterministic 12-qubit unitary Page/Hayden-Preskill simulator
-//     and RK4 holonomy collapse, and 5-platform CSL exclusion engine.
+//   - Hypercubic 4D MK/Tomboulis RG flow, exact Z_2-gauged 2-site + K_4 Spin(7) SMG spectra with
+//     background chiral U(1) flux, 2-level 4D Regge Schur + Bahr-Dittrich curved S^4 + Litim FRG
+//     solver, deterministic 12-qubit unitary Page/Hayden-Preskill simulator and RK4 holonomy
+//     collapse, and 5-platform CSL exclusion engine.
 //
 // TIER C (Remaining Infinite-Volume, Continuum & Foundational Obligations):
 //   - Clay Millennium continuum 4D Yang-Mills mass gap, infinite-volume 3+1D dynamical chiral SMG,
@@ -148,8 +151,11 @@ type ChiralSmgGaugeReport = {
   readonly k4_fermion_smg_gap: number
   readonly k4_e0_a0: number
   readonly k4_flux_stiffness_d2e_da2: number
+  readonly k4_pure_gauge_energy_err: number
+  readonly k4_pure_gauge_stiffness_err: number
   readonly k4_wilson_plaquette_avg: number
   readonly k4_max_chiral_bilinear: number
+  readonly k4_sb_dim_phys: number
   readonly k4_sb_pairing_stiffness_d2e_da2: number
   readonly k4_sb_pairing_condensate: number
   readonly spin10_u1_cubic_16: number
@@ -167,10 +173,14 @@ type ReggeCurvedRow = {
   readonly alpha: number
   readonly deficit_eps: number
   readonly bare_hess_eig: number
+  readonly two_level_unelim_hess_eig: number
   readonly schur_hess_eig: number
+  readonly schur_over_unelim_ratio: number
   readonly schur_over_bare_ratio: number
-  readonly bd_improved_hess_eig: number
-  readonly improved_over_bare_ratio: number
+  readonly fine_block_rank: number
+  readonly hess_sym_err: number
+  readonly bd_curved_max_deficit: number
+  readonly bd_curved_hess_eig: number
 }
 
 type FrgTrajRow = {
@@ -191,8 +201,11 @@ type ReggeFrgReport = {
   readonly flat_bare_hess_eig: number
   readonly flat_2level_vol_err: number
   readonly flat_2level_max_deficit: number
+  readonly schlaefli_analytic_grad_err: number
   readonly bare_curvature_exponent: number
-  readonly improved_curvature_exponent: number
+  readonly schur_curvature_exponent: number
+  readonly bd_curved_max_deficit_all: number
+  readonly bd_curved_max_hess_eig_all: number
   readonly regge_rows: readonly ReggeCurvedRow[]
   readonly frg_g_star: number
   readonly frg_lambda_star: number
@@ -313,6 +326,7 @@ type MeasurementCslReport = {
   readonly grw_discriminated_by_1e8_amu: boolean
   readonly unitary_vibe_visibility: number
   readonly maqro_1e8_grw_visibility: number
+  readonly csl_quad_convergence_err: number
   readonly platforms: readonly CslPlatformRow[]
   readonly rc_exclusion_map: readonly CslRcMapRow[]
 }
@@ -468,6 +482,13 @@ function independentSu2Ufund(beta: number): number {
   return r2 / r1
 }
 
+function independentSu2Uadj(beta: number): number {
+  const r = independentBesselRatios(beta, 3)
+  const r1 = r[1] ?? 0
+  const r3 = r[3] ?? 0
+  return r3 / r1
+}
+
 function independentSu2SymMkStep(beta: number): number {
   const twoJMax = 24
   const r2b = independentBesselRatios(2 * beta, twoJMax + 1)
@@ -576,21 +597,63 @@ function independentHaywardK(gm: number, l0: number, r: number): number {
   return (48 * gm * gm * poly) / Math.pow(u + c, 6)
 }
 
-/** Independent CSL sphere form factor f_CSL(x) with exact 6-term Taylor series for small x. */
-function independentCslFormFactor(x: number): number {
-  if (x < 0.1) {
-    const x2 = x * x
-    return (
-      1 -
-      0.5 * x2 +
-      0.15 * x2 * x2 -
-      (1 / 30) * Math.pow(x2, 3) +
-      (1 / 168) * Math.pow(x2, 4) -
-      (1 / 1120) * Math.pow(x2, 5)
-    )
+/** Independent exact 1D composite 8-point Gauss-Legendre CSL interferometric spatial-decoherence
+ *  integral F_int(x, s) = (4 / sqrt(pi)) * int_0^inf q^2 exp(-q^2) *
+ *  [3 (sin(q x) - q x cos(q x)) / (q x)^3]^2 * (1 - sin(q s) / (q s)) dq
+ *  where x = R / r_C and s = d_sep / r_C (NOT the mechanical force-noise form factor). */
+function independentCslSpatialDecoherenceFactor(x: number, s: number): number {
+  const glNodes: readonly number[] = [
+    -0.9602898564975363,
+    -0.7966664774136267,
+    -0.5255324099163290,
+    -0.1834346424956498,
+    0.1834346424956498,
+    0.5255324099163290,
+    0.7966664774136267,
+    0.9602898564975363,
+  ]
+  const glWeights: readonly number[] = [
+    0.1012285362903763,
+    0.2223810344533745,
+    0.3137066458778873,
+    0.3626837833783620,
+    0.3626837833783620,
+    0.3137066458778873,
+    0.2223810344533745,
+    0.1012285362903763,
+  ]
+  const sphereAmp = (u: number): number => {
+    if (u < 1e-3) {
+      const u2 = u * u
+      return 1 - u2 / 10 + (u2 * u2) / 280 - (u2 * u2 * u2) / 15120
+    }
+    return (3 * (Math.sin(u) - u * Math.cos(u))) / (u * u * u)
   }
-  const u = x * x
-  return (6 / (u * u)) * (1 - 2 / u + (1 + 2 / u) * Math.exp(-u))
+  const oneMinusSinc = (v: number): number => {
+    if (v < 1e-3) {
+      const v2 = v * v
+      return v2 / 6 - (v2 * v2) / 120 + (v2 * v2 * v2) / 5040
+    }
+    if (v > 1e8) return 1
+    return 1 - Math.sin(v) / v
+  }
+  const qMax = 9.0
+  const nPanels = 24 + Math.ceil(2.5 * Math.max(x, Math.min(s, 50)))
+  const h = qMax / nPanels
+  let total = 0
+  for (let p = 0; p < nPanels; p++) {
+    const a = p * h
+    const mid = a + 0.5 * h
+    const half = 0.5 * h
+    for (let k = 0; k < 8; k++) {
+      const q = mid + half * glNodes[k]!
+      const w = half * glWeights[k]!
+      const fSph = sphereAmp(q * x)
+      const path = oneMinusSinc(q * s)
+      total += w * q * q * Math.exp(-q * q) * fSph * fSph * path
+    }
+  }
+  return (4 / Math.sqrt(Math.PI)) * total
 }
 
 // =================================================================================================
@@ -642,6 +705,11 @@ function gate1YangMillsMultiscaleRg(artifact: RustArtifact, modeLabel: string): 
     const aLamInd = Math.pow(su2B0 * g2, -51 / 121) * Math.exp(-1 / (2 * su2B0 * g2))
     assertClose(row.a_lambda_2loop, aLamInd, 1e-12, `SU(2) a*Lambda_2loop@${row.beta}`)
     assert(row.sigma_a2_rg > 0 && row.m0pp_a_rg > 0, `SU(2) RG tension/mass must be positive@${row.beta}`)
+    const scale2 = Math.pow(2, row.steps_to_dobrushin)
+    const sigmaInd = -Math.log(independentSu2Ufund(row.beta_at_dobrushin)) / (scale2 * scale2)
+    const m0ppInd = (-4 * Math.log(independentSu2Uadj(row.beta_at_dobrushin))) / scale2
+    assertClose(row.sigma_a2_rg, sigmaInd, Math.max(1e-24, sigmaInd * 1e-10), `SU(2) sigma_a2_rg@${row.beta}`)
+    assertClose(row.m0pp_a_rg, m0ppInd, Math.max(1e-18, m0ppInd * 1e-10), `SU(2) m0pp_a_rg@${row.beta}`)
     assertClose(
       row.m0pp_a_rg / Math.sqrt(row.sigma_a2_rg),
       row.m0pp_over_sqrt_sigma,
@@ -649,6 +717,10 @@ function gate1YangMillsMultiscaleRg(artifact: RustArtifact, modeLabel: string): 
       `SU(2) m0++/sqrt(sigma)@${row.beta}`,
     )
   }
+  // Confirm genuine beta-dependent strong-coupling glueball ratio (never a hardcoded constant)
+  const su2Ratios = ym.su2_rows.map((r) => r.m0pp_over_sqrt_sigma)
+  const su2RatioSpread = Math.max(...su2Ratios) - Math.min(...su2Ratios)
+  assert(su2RatioSpread > 0.5, `SU(2) m0++/sqrt(sigma) spread ${su2RatioSpread} looks hardcoded`)
 
   for (const row of ym.su3_rows) {
     assert(row.delta_beta < 0, `SU(3) beta=${row.beta} must flow downward`)
@@ -667,6 +739,9 @@ function gate1YangMillsMultiscaleRg(artifact: RustArtifact, modeLabel: string): 
       `SU(3) m0++/sqrt(sigma)@${row.beta}`,
     )
   }
+  const su3Ratios = ym.su3_rows.map((r) => r.m0pp_over_sqrt_sigma)
+  const su3RatioSpread = Math.max(...su3Ratios) - Math.min(...su3Ratios)
+  assert(su3RatioSpread > 0.5, `SU(3) m0++/sqrt(sigma) spread ${su3RatioSpread} looks hardcoded`)
 
   // 3. Independent 4D Abelian U(1) deconfining negative control verification
   assert(ym.u1_has_deconfining_transition === true, 'U(1) control must show deconfining transition')
@@ -702,7 +777,7 @@ function gate1YangMillsMultiscaleRg(artifact: RustArtifact, modeLabel: string): 
 }
 
 // =================================================================================================
-// GATE 2: DYNAMICAL CHIRAL-GAUGE-COUPLED SPIN(10) SMG & GOLTERMAN-SHAMIR WARD AUDIT
+// GATE 2: Z_2-GAUGED SPIN(7) SMG, BACKGROUND CHIRAL U(1) FLUX & SPIN(10) ANOMALY AUDIT
 // =================================================================================================
 
 function gate2ChiralSmgGauge(artifact: RustArtifact): void {
@@ -784,7 +859,7 @@ function gate2ChiralSmgGauge(artifact: RustArtifact): void {
     'Symmetry-broken 2-site control must have nonzero condensate and Re G(0)',
   )
 
-  // 3. Tetrahedral K_4 16-Majorana + 6 dynamical Z_2 gauge links
+  // 3. Tetrahedral K_4 16-Majorana + 6 dynamical Z_2 fermion-parity links + background chiral U(1) flux
   assert(smg.k4_dim_phys === 288, `Expected K_4 physical dimension 288, got ${smg.k4_dim_phys}`)
   assert(smg.k4_gauge_vison_gap > 1.5, `K_4 vison gap ${smg.k4_gauge_vison_gap} too small`)
   assert(smg.k4_fermion_smg_gap > 13.0, `K_4 fermion SMG gap ${smg.k4_fermion_smg_gap} too small`)
@@ -794,20 +869,32 @@ function gate2ChiralSmgGauge(artifact: RustArtifact): void {
   )
   assert(Math.abs(smg.k4_max_chiral_bilinear) < 1e-13, 'K_4 chiral bilinear condensate must vanish')
   assert(
-    smg.k4_flux_stiffness_d2e_da2 > 0 &&
-      smg.k4_flux_stiffness_d2e_da2 < 0.05 &&
-      smg.k4_sb_pairing_stiffness_d2e_da2 > 0.95 &&
-      smg.k4_sb_pairing_condensate > 0.45,
-    'K_4 flux stiffness must stay strongly suppressed relative to symmetry-broken pairing control',
+    smg.k4_pure_gauge_energy_err < 1e-11,
+    `K_4 pure-gauge energy error ${smg.k4_pure_gauge_energy_err} >= 1e-11`,
+  )
+  assert(
+    smg.k4_pure_gauge_stiffness_err < 1e-9,
+    `K_4 pure-gauge stiffness error ${smg.k4_pure_gauge_stiffness_err} >= 1e-9`,
+  )
+  assert(
+    smg.k4_flux_stiffness_d2e_da2 < 0 && Math.abs(smg.k4_flux_stiffness_d2e_da2) < 1e-4,
+    `K_4 physical diamagnetic orbital flux stiffness ${smg.k4_flux_stiffness_d2e_da2} out of expected (-1e-4, 0)`,
+  )
+  assert(smg.k4_sb_dim_phys === 560, `Expected same-graph K_4 SB control dim 560, got ${smg.k4_sb_dim_phys}`)
+  assert(
+    smg.k4_sb_pairing_condensate > 0.45 &&
+      Math.abs(smg.k4_sb_pairing_stiffness_d2e_da2) > 1000 * Math.abs(smg.k4_flux_stiffness_d2e_da2),
+    'Same-graph K_4 symmetry-broken control must dwarf SMG orbital flux stiffness by > 1000x',
   )
 
-  const stiffnessRatio = smg.k4_sb_pairing_stiffness_d2e_da2 / smg.k4_flux_stiffness_d2e_da2
+  const stiffnessRatio =
+    Math.abs(smg.k4_sb_pairing_stiffness_d2e_da2) / Math.abs(smg.k4_flux_stiffness_d2e_da2)
   recordGate(
     'NPG-G2',
     'Tier A/B',
-    'Dynamical chiral-gauge Spin(10) SMG, Golterman-Shamir zero & K_4 flux-response audit',
+    'Z_2-gauged Spin(7) SMG with background chiral U(1) flux, Spin(10) anomalies & K_4 pure-gauge audit',
     true,
-    `Spin(10) 16/16 anomalies=0 (vs 15-state -216/-6), 2-site Delta_SMG=${smg.two_site_delta_smg.toFixed(3)}, |Re G(0)|=${smg.two_site_re_g_omega0.toExponential(1)}, pole/zero=${smg.two_site_pole_to_zero_ratio.toExponential(2)}, K_4 vison=${smg.k4_gauge_vison_gap.toFixed(3)} / fermion=${smg.k4_fermion_smg_gap.toFixed(3)}, <W_P>=${smg.k4_wilson_plaquette_avg.toFixed(4)}, SB/SMG stiffness=${stiffnessRatio.toFixed(1)}x`,
+    `Spin(10) 16/16 anomalies=0 (vs 15-state -216/-6), 2-site Delta_SMG=${smg.two_site_delta_smg.toFixed(3)}, full-512 [H,G]=${smg.two_site_gauss_comm_err.toExponential(1)}, K_4 pure-gauge err=${smg.k4_pure_gauge_energy_err.toExponential(1)}/${smg.k4_pure_gauge_stiffness_err.toExponential(1)}, phys orbital d2E/dA2=${smg.k4_flux_stiffness_d2e_da2.toExponential(3)}, same-graph K_4 SB(560)/SMG=${stiffnessRatio.toFixed(0)}x`,
     t0,
   )
 }
@@ -856,7 +943,7 @@ function gate3ReggeCoarseGrainAndFrg(artifact: RustArtifact): void {
   assertClose(s00 * 1 + s01 * -2, 0, 1e-13, 'Independent Schur null-mode row 0')
   assertClose(s10 * 1 + s11 * -2, 0, 1e-13, 'Independent Schur null-mode row 1')
 
-  // 2. Audit 4D Pachner 1-5 & 2-4 flat invariance & 2-level Schur curved suppression
+  // 2. Audit 4D Pachner 1-5 & 2-4 flat invariance, analytic Schlaefli 68-DOF Schur & Bahr-Dittrich curved S^4
   assert(rg.pachner_15_vol_err < 1e-13 && rg.pachner_15_action_err < 1e-13 && rg.pachner_15_max_int_deficit < 1e-13,
     'Flat Pachner 1-5 invariance failed')
   assert(rg.pachner_24_vol_err < 1e-13 && rg.pachner_24_action_err < 1e-13 && rg.pachner_24_max_int_deficit < 1e-13,
@@ -864,21 +951,57 @@ function gate3ReggeCoarseGrainAndFrg(artifact: RustArtifact): void {
   assert(rg.flat_bare_hess_eig < 1e-12 && rg.flat_2level_vol_err < 1e-13 && rg.flat_2level_max_deficit < 1e-13,
     'Flat 2-level 80-simplex invariance failed')
   assert(
-    rg.bare_curvature_exponent > 1.85 && rg.bare_curvature_exponent < 2.10,
-    `Bare Regge curvature exponent ${rg.bare_curvature_exponent} outside [1.85, 2.10]`,
+    rg.schlaefli_analytic_grad_err < 1e-10,
+    `Analytic Schlaefli + 4-volume gradient err ${rg.schlaefli_analytic_grad_err} >= 1e-10`,
   )
   assert(
-    rg.improved_curvature_exponent > 3.0,
-    `Improved Regge curvature exponent ${rg.improved_curvature_exponent} must exceed 3.0`,
+    rg.bare_curvature_exponent > 1.85 && rg.bare_curvature_exponent < 2.15,
+    `Bare Regge curvature exponent ${rg.bare_curvature_exponent} outside [1.85, 2.15]`,
   )
-  assert(rg.regge_rows.length >= 4, 'Expected >= 4 curved Regge rows')
+  assert(
+    rg.schur_curvature_exponent > 1.85 && rg.schur_curvature_exponent < 2.15,
+    `Schur Regge curvature exponent ${rg.schur_curvature_exponent} outside [1.85, 2.15]`,
+  )
+  assert(
+    rg.bd_curved_max_deficit_all < 1e-12,
+    `Bahr-Dittrich curved-simplex S^4 max deficit ${rg.bd_curved_max_deficit_all} >= 1e-12`,
+  )
+  assert(
+    rg.bd_curved_max_hess_eig_all < 1e-11,
+    `Bahr-Dittrich curved-simplex S^4 max Hessian ${rg.bd_curved_max_hess_eig_all} >= 1e-11`,
+  )
+  assert(rg.regge_rows.length >= 5, 'Expected >= 5 curved S^4 Regge rows spanning alpha=0.001..0.032')
   for (const row of rg.regge_rows) {
-    assert(row.bare_hess_eig > 0 && row.schur_hess_eig > 0 && row.bd_improved_hess_eig > 0,
-      'Curved Regge eigenvalues must be positive')
-    assert(row.schur_over_bare_ratio < 1e-2, `Schur suppression ratio ${row.schur_over_bare_ratio} too large`)
-    assert(row.improved_over_bare_ratio < 1e-2, `Improved suppression ratio ${row.improved_over_bare_ratio} too large`)
-    assertClose(row.schur_hess_eig / row.bare_hess_eig, row.schur_over_bare_ratio, 1e-12, 'Schur ratio')
-    assertClose(row.bd_improved_hess_eig / row.bare_hess_eig, row.improved_over_bare_ratio, 1e-12, 'Improved ratio')
+    assert(
+      row.bare_hess_eig > 0 && row.two_level_unelim_hess_eig > 0 && row.schur_hess_eig > 0,
+      'Flat-simplex curved S^4 Regge eigenvalues must be positive',
+    )
+    assert(row.fine_block_rank === 64, `Expected full 64-DOF fine block rank, got ${row.fine_block_rank}`)
+    assert(row.hess_sym_err < 1e-10, `68x68 Hessian symmetry err ${row.hess_sym_err} >= 1e-10`)
+    assert(
+      row.schur_over_unelim_ratio > 0 && row.schur_over_unelim_ratio < 0.4,
+      `Multi-DOF Schur must cut uneliminated 2-level Hessian by > 60%, got ratio ${row.schur_over_unelim_ratio}`,
+    )
+    assertClose(
+      row.schur_hess_eig / row.two_level_unelim_hess_eig,
+      row.schur_over_unelim_ratio,
+      1e-12,
+      `Schur/unelim ratio@${row.alpha}`,
+    )
+    assertClose(
+      row.schur_hess_eig / row.bare_hess_eig,
+      row.schur_over_bare_ratio,
+      1e-12,
+      `Schur/bare ratio@${row.alpha}`,
+    )
+    assert(
+      row.bd_curved_max_deficit < 1e-12 && row.bd_curved_hess_eig < 1e-11,
+      `Bahr-Dittrich curved-simplex S^4 restoration failed at alpha=${row.alpha}`,
+    )
+    assert(
+      row.bd_curved_hess_eig < 1e-6 * row.bare_hess_eig,
+      `Bahr-Dittrich curved Hessian must be > 1e6x smaller than flat-simplex bare@${row.alpha}`,
+    )
   }
 
   // 3. Independent Reuter-Wetterich Litim FRG fixed-point zeros & stability Jacobian in TS
@@ -937,9 +1060,9 @@ function gate3ReggeCoarseGrainAndFrg(artifact: RustArtifact): void {
   recordGate(
     'NPG-G3',
     'Tier A/B',
-    '2-level 4D Regge Pachner coarse-graining, Schur suppression & Litim FRG UV fixed point',
+    'Analytic-Schlaefli 68-DOF S^4 Regge Schur, Bahr-Dittrich curved S^4 & Litim FRG UV fixed point',
     true,
-    `Pachner 1-5/2-4 flat err<=1.8e-15, bare exp=${rg.bare_curvature_exponent.toFixed(3)} vs improved=${rg.improved_curvature_exponent.toFixed(3)} (Schur/bare=${firstRegge.schur_over_bare_ratio.toExponential(2)}), Litim FP (g*=${rg.frg_g_star.toFixed(4)}, lam*=${rg.frg_lambda_star.toFixed(4)}, ind res=${fpRes.toExponential(1)}, theta=${rg.frg_theta_real.toFixed(3)}+-${rg.frg_theta_imag.toFixed(3)}i, RK4 err=${rg.frg_ir_rk4_halving_err.toExponential(2)})`,
+    `Pachner flat err<=1.8e-15, Schlaefli grad err=${rg.schlaefli_analytic_grad_err.toExponential(1)}, S^4 bare/Schur exp=${rg.bare_curvature_exponent.toFixed(3)}/${rg.schur_curvature_exponent.toFixed(3)} (64-DOF Schur/unelim=${firstRegge.schur_over_unelim_ratio.toFixed(3)}), BD curved S^4 max def=${rg.bd_curved_max_deficit_all.toExponential(1)} / Hess=${rg.bd_curved_max_hess_eig_all.toExponential(1)}, Litim FP (g*=${rg.frg_g_star.toFixed(4)}, lam*=${rg.frg_lambda_star.toFixed(4)}, theta=${rg.frg_theta_real.toFixed(3)}+-${rg.frg_theta_imag.toFixed(3)}i)`,
     t0,
   )
 }
@@ -1011,13 +1134,17 @@ function gate4BhEvapAndHolonomyCollapse(artifact: RustArtifact, modeLabel: strin
   const kClassInd = (48 * hc.gm * hc.gm) / Math.pow(hc.classical_r_near_sing, 6)
 
   assertClose(hc.r_min_analytic, rMinInd, 1e-13, 'Oppenheimer-Snyder R_min analytic')
-  assertClose(hc.r_min_sim, rMinInd, 1e-5, 'Oppenheimer-Snyder R_min RK4 sim')
-  assertClose(hc.r_ddot_at_bounce, rDdotInd, 1e-4, 'Oppenheimer-Snyder bounce acceleration')
+  assertClose(hc.r_min_sim, rMinInd, 1e-10, 'Oppenheimer-Snyder R_min RK4 bisected sim')
+  assert(
+    Math.abs(hc.r_dot_at_bounce) < 1e-12,
+    `Oppenheimer-Snyder r_dot_at_bounce ${hc.r_dot_at_bounce} >= 1e-12`,
+  )
+  assertClose(hc.r_ddot_at_bounce, rDdotInd, 1e-10, 'Oppenheimer-Snyder bounce acceleration')
   assert(hc.max_energy_constraint_err < 1e-11, 'Holonomy energy constraint err >= 1e-11')
   assert(hc.rk4_step_halving_err < 1e-10, 'Holonomy RK4 halving err >= 1e-10')
   assertClose(hc.hayward_ceiling_96_over_l0_4, kCeilInd, 1e-10, 'Hayward 96 / l_0^4 ceiling')
   assertClose(hc.hayward_k_core_zero, kZeroInd, 1e-10, 'Hayward K(0) core value')
-  assertClose(hc.hayward_k_max_sim, kBounceInd, 1e-3, 'Hayward K at bounce radius')
+  assertClose(hc.hayward_k_max_sim, kBounceInd, 1e-8, 'Hayward K at bounce radius')
   assert(hc.hayward_k_max_sim > 0 && hc.hayward_k_max_sim <= kCeilInd, 'Hayward K_max must obey ceiling')
   assertClose(hc.classical_k_near_sing, kClassInd, 1e10, 'Classical Schwarzschild K blowup')
   assert(hc.classical_k_near_sing > 1e18, 'Classical Schwarzschild blowup must exceed 1e18')
@@ -1027,7 +1154,7 @@ function gate4BhEvapAndHolonomyCollapse(artifact: RustArtifact, modeLabel: strin
     'Tier A/B',
     'Unitary 8/12-qubit Page curve, Hayden-Preskill mirroring & holonomy collapse bounce',
     true,
-    `${bh12Summary}, 8q S_peak=${bh.bh8_page_curve.s_peak_bits.toFixed(4)} bits, OS bounce R_min=${hc.r_min_sim.toFixed(6)} (ind ${rMinInd.toFixed(6)}), K_max=${hc.hayward_k_max_sim.toFixed(2)} <= ${kCeilInd.toFixed(1)} vs classical ${hc.classical_k_near_sing.toExponential(1)}`,
+    `${bh12Summary}, 8q S_peak=${bh.bh8_page_curve.s_peak_bits.toFixed(4)} bits, OS bounce R_min=${hc.r_min_sim.toFixed(9)} (|r_dot|=${Math.abs(hc.r_dot_at_bounce).toExponential(1)}), K_max=${hc.hayward_k_max_sim.toFixed(2)} <= ${kCeilInd.toFixed(1)} vs classical ${hc.classical_k_near_sing.toExponential(1)}`,
     t0,
   )
 }
@@ -1052,11 +1179,25 @@ function gate5MeasurementCslAndScope(artifact: RustArtifact): void {
   assertClose(mc.unitary_vibe_visibility, 1.0, 1e-15, 'Unitary visibility must equal 1.0')
   assert(mc.maqro_1e8_grw_visibility > 0 && mc.maqro_1e8_grw_visibility < 0.05,
     `MAQRO 10^8 amu GRW visibility ${mc.maqro_1e8_grw_visibility} must be in (0, 0.05)`)
+  assert(
+    mc.csl_quad_convergence_err < 1e-12,
+    `CSL quadrature panel-doubling convergence err ${mc.csl_quad_convergence_err} >= 1e-12`,
+  )
+
+  // Verify independent TS 1D quadrature reproduces exact point-particle limit x=0: 1 - exp(-s^2/4)
+  for (const sTest of [0.5, 2.0, 4.0]) {
+    assertClose(
+      independentCslSpatialDecoherenceFactor(0, sTest),
+      1 - Math.exp(-0.25 * sTest * sTest),
+      1e-11,
+      `Independent CSL point-particle limit s=${sTest}`,
+    )
+  }
 
   assert(mc.platforms.length === 5, `Expected 5 experimental platforms, got ${mc.platforms.length}`)
   assert(mc.rc_exclusion_map.length === 4, `Expected 4 r_C grid rows, got ${mc.rc_exclusion_map.length}`)
 
-  // Independent recomputation of CSL sphere decoherence rate, visibility, and heating power
+  // Independent recomputation of exact 1D spatial-decoherence CSL rate, visibility & heating power
   const hbar = 1.054571817e-34
   const amu = 1.6605390666e-27
   const rhoSilica = 2200.0
@@ -1073,16 +1214,15 @@ function gate5MeasurementCslAndScope(artifact: RustArtifact): void {
     assert(row !== undefined, `Missing platform ${name}`)
     const massKg = nAmu * amu
     const radius = Math.cbrt((3 * massKg) / (4 * Math.PI * rhoSilica))
-    const fCsl = independentCslFormFactor(radius / rc)
-    const pathFactor = 1 - Math.exp(-(dSepM * dSepM) / (4 * rc * rc))
-    const gammaInd = lamGrw * nAmu * nAmu * fCsl * pathFactor
+    const fInt = independentCslSpatialDecoherenceFactor(radius / rc, dSepM / rc)
+    const gammaInd = lamGrw * nAmu * nAmu * fInt
     const visInd = Math.exp(-gammaInd * flightT)
     const heatInd = ((3 * hbar * hbar) / (4 * amu * amu)) * (lamGrw / (rc * rc)) * massKg
     assertClose(row.mass_kg, massKg, massKg * 1e-11, `${name} mass_kg`)
-    assertClose(row.gamma_at_grw_s_inv, gammaInd, gammaInd * 1e-10, `${name} gamma_at_grw`)
+    assertClose(row.gamma_at_grw_s_inv, gammaInd, gammaInd * 1e-9, `${name} gamma_at_grw`)
     assert(row.visibility_unitary === 1.0, `${name} visibility_unitary must equal 1.0`)
     assert(row.visibility_csl_grw !== null, `${name} visibility_csl_grw must be non-null`)
-    assertClose(row.visibility_csl_grw, visInd, 1e-11, `${name} visibility_csl_grw`)
+    assertClose(row.visibility_csl_grw, visInd, 1e-9, `${name} visibility_csl_grw`)
     assertClose(row.heating_power_at_grw_w, heatInd, heatInd * 1e-10, `${name} heating_power`)
     return row
   }
@@ -1284,6 +1424,10 @@ function gate6StaticLeanAudit(): void {
   for (const thm of requiredTheorems) {
     assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
   }
+  assert(
+    declIdentifiers.includes('npgLitimWitnessMat'),
+    'Missing concrete 2x2 rational Litim witness matrix npgLitimWitnessMat in Lean module',
+  )
 
   const forbiddenLean: readonly (readonly [string, RegExp])[] = [
     ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
@@ -1391,6 +1535,7 @@ function gate7HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
     ['timeless-workpkg-tag', new RegExp('\\bW' + 'P-')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
     ['em-dash', new RegExp(String.fromCharCode(0x2014))],
+    ['en-dash', new RegExp(String.fromCharCode(0x2013))],
   ]
   const scannedFiles: readonly (readonly [string, string])[] = [
     ['NonPerturbative4DGravityYangMillsAndChiralSMG.lean', leanRaw],
@@ -1411,6 +1556,12 @@ function gate7HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   assert(!extractLineComments(verifierRaw).includes(semiChar), 'Prose semicolon detected in verifier comments')
   assert(!cargoRaw.includes(semiChar), 'Semicolon detected in Cargo.toml')
   assert(!rawArtifact.includes(semiChar), 'Semicolon detected in JSON artifact')
+  // Clean zero formatting contract in JSON artifact (no -0.0 or un-snapped 0.000000000000000e0)
+  assert(!rawArtifact.includes('-0.' + '0'), 'Negative zero (-0.0) detected in JSON artifact')
+  assert(
+    !rawArtifact.includes('0.00000000' + '0000000'),
+    'Verbose scientific zero (0.000000000000000e0) detected in JSON artifact',
+  )
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1423,7 +1574,7 @@ function gate7HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
     'Tier A/C',
     'Zero-dep Cargo, zero-PRNG Rust, open-source & prose hygiene scan across all 5 artifacts',
     true,
-    `0 external Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/prose-semicolon leaks across 5 files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `0 external Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0/sci-zero leaks across 5 files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

@@ -3196,8 +3196,10 @@ fn run_pillar4_dark_matter(
     let target_omega = bundle.planck_omega_c_h2;
     let q_chi = 1.0_f64;
 
-    // 6 perturbative, LEP-II (M_Zp / g_BL >= 6.9 TeV) and LHC-compliant U(1)_{B-L} benchmarks
-    // hitting Omega_c h^2 = 0.1200 with narrow width Gamma_Zp / M_Zp < 0.30
+    // 6 perturbative, LEP-II-compliant (M_Zp / g_BL >= 6.9 TeV) U(1)_{B-L} benchmarks
+    // hitting Omega_c h^2 = 0.1200 with narrow width Gamma_Zp / M_Zp < 0.30.
+    // Note that LHC Run 2 minimal U(1)_{B-L} dilepton searches impose stronger mass-dependent
+    // limits below ~5.5-6.0 TeV unless quark couplings are suppressed.
     let specs: [(&'static str, f64, f64, f64); 6] = [
         ("elastic_dirac_500gev_excluded", 500.0, 1120.0, 0.0),
         ("elastic_dirac_1800gev_excluded", 1800.0, 4500.0, 0.0),
@@ -3254,8 +3256,10 @@ fn run_pillar4_dark_matter(
         });
     }
 
-    // Macroscopic displaced-vertex 3-body decays at LHC-safe benchmark (m_DM = 1800 GeV, M_Zp = 4500 GeV)
-    // spanning exact sub-hadronic (< 2 m_pi: 0.10, 0.25 GeV) and collider-visible (0.50..5.00 GeV) regimes
+    // Macroscopic displaced-vertex 3-body decays at perturbative LEP-II-compliant benchmark
+    // (m_DM = 1800 GeV, M_Zp = 4500 GeV, noting minimal U(1)_{B-L} LHC Run 2 dilepton reach
+    // extends to ~5.5-6.0 TeV), spanning sub-hadronic (< 2 m_pi: 0.10, 0.25 GeV) and
+    // collider-visible (0.50..5.00 GeV) regimes
     let dv_bench = &benchmarks[4];
     let g_bl_dv = dv_bench.g_bl;
     let m_dm_dv = dv_bench.m_dm_gev;

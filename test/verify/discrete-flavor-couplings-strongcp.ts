@@ -11,7 +11,7 @@
 //           seesaw Takagi SVD, and independent IO |m_bb| triangle floor vs Dirac/NO/DESI DR2
 //   DFC-G6: Fail-closed full-vs-smoke exact null schema contract and wall-time/RSS budgets
 //   DFC-G7: Lean 4 static audit (6 ASCII thm_dfc_* theorems, 0 helpers, balanced module/section),
-//           zero-dep Cargo.toml, zero-PRNG Rust, zero prose semicolons, and 22-rule hygiene scan
+//           zero-dep Cargo.toml, zero-PRNG Rust, zero prose semicolons, and 23-rule hygiene scan
 //
 // Zero external dependencies (Node built-ins only), zero randomness, zero cwd dependence.
 
@@ -181,8 +181,12 @@ interface Part1Json {
   readonly i_d4_unit_vol_richardson_12_16_24: number | null
   readonly i_z4_extrap_rel_err: number
   readonly d4_vs_z4_unit_vol_tadpole_ratio: number
-  readonly d4_k4_isotropy_err_eps001: number
-  readonly z4_k4_anisotropy_eps001: number
+  readonly d4_k4_face_diff_over_eps4_e01: number
+  readonly d4_k4_face_diff_over_eps4_e005: number
+  readonly d4_k6_face_halving_ratio: number
+  readonly z4_k4_face_diff_over_eps4_e01: number
+  readonly z4_k4_face_diff_over_eps4_e005: number
+  readonly z4_k4_face_halving_ratio: number
   readonly lambda_ball_steinberg: number
   readonly rg_2loop_rk4_step_err: number
   readonly gut_scenarios: readonly GutScenarioJson[]
@@ -216,6 +220,8 @@ interface CompositeTuningJson {
   readonly kappa_lambda_mchm5: number
   readonly probed_hl_lhc_di_higgs: boolean
   readonly probed_fcc_hh_di_higgs: boolean
+  readonly probed_hl_lhc_kappa_v: boolean
+  readonly probed_fcc_hh_kappa_v: boolean
 }
 
 interface Part2Json {
@@ -266,7 +272,9 @@ interface Part3Json {
   readonly fritzsch_nni_jarlskog: number
   readonly fritzsch_nni_unitarity_err: number
   readonly fritzsch_nni_vcb_ratio_to_pdg: number
+  readonly fritzsch_singular_val_rel_err: number
   readonly fn_mass_sectors: readonly FnSectorJson[]
+  readonly fn_zero_param_all_full_rank: boolean
   readonly fn_zero_param_ckm_best_chi2_core: number
   readonly fn_zero_param_ckm_best_vus: number
   readonly fn_zero_param_ckm_best_vcb: number
@@ -280,7 +288,10 @@ interface Part3Json {
   readonly o1_moduli_ckm_vub: number
   readonly o1_moduli_ckm_jarlskog: number
   readonly o1_moduli_ckm_chi2: number
+  readonly o1_moduli_ckm_unitarity_err: number
+  readonly o1_moduli_min_abs_coeff: number
   readonly o1_moduli_max_abs_coeff: number
+  readonly o1_moduli_su2l_shared_ql: boolean
 }
 
 interface AxionQualityJson {
@@ -348,6 +359,7 @@ interface NeutrinoBenchJson {
   readonly tau_im: number
   readonly takagi_recon_err: number
   readonly pmns_unitarity_err: number
+  readonly sl2z_physical_err: number
   readonly m1_mev: number
   readonly m2_mev: number
   readonly m3_mev: number
@@ -358,6 +370,8 @@ interface NeutrinoBenchJson {
   readonly sin2_theta23: number
   readonly sin2_theta13: number
   readonly delta_cp_deg: number
+  readonly r_dm21_over_dm3l: number
+  readonly nufit_chi2: number
   readonly clears_desi_dr2_72mev: boolean
   readonly clears_kamland_zen_122mev: boolean
   readonly within_legend1000_15mev: boolean
@@ -380,8 +394,12 @@ interface Part5Json {
   readonly s4_i_constraint_err: number
   readonly s4_i_theta2_over_theta3_sq: number
   readonly s4_i_geodesic_r_match_err: number
+  readonly s4_generic_s_transform_err: number
+  readonly s4_generic_jacobi_identity_err: number
+  readonly max_sl2z_physical_err: number
   readonly seesaw_2x2_product_rel_err: number
   readonly benchmarks: readonly NeutrinoBenchJson[]
+  readonly takagi_svd_roundtrip_checks: readonly NeutrinoBenchJson[]
   readonly phase_scan_grid_n: number
   readonly phase_scan_rows: readonly PhaseScanJson[]
   readonly io_global_min_mbb_mev: number
@@ -526,10 +544,52 @@ function gate1D4TadpoleAndSpin10Rg(art: RustArtifactJson): void {
     assert(p1.i_z4_extrap_rel_err < 5e-4, `Smoke-mode I_Z4 extrapolation error too high: ${p1.i_z4_extrap_rel_err}`)
   }
 
-  assert(p1.d4_k4_isotropy_err_eps001 < 1e-6, `D_4 O(k^4) isotropy error too large: ${p1.d4_k4_isotropy_err_eps001}`)
+  // Independent O(k^4) isotropy + O(k^6) breaking verification: axis vs face-diagonal at eps = 0.1 and 0.05
+  const kd4Eval = (k: readonly [number, number, number, number]): number => {
+    const c = k.map((x) => Math.cos(x))
+    return (
+      (2 / 3) *
+      ((1 - c[0]! * c[1]!) +
+        (1 - c[0]! * c[2]!) +
+        (1 - c[0]! * c[3]!) +
+        (1 - c[1]! * c[2]!) +
+        (1 - c[1]! * c[3]!) +
+        (1 - c[2]! * c[3]!))
+    )
+  }
+  const kz4Eval = (k: readonly [number, number, number, number]): number =>
+    k.reduce((acc, ki) => acc + 4 * Math.sin(0.5 * ki) ** 2, 0)
+  const faceDiff = (ev: (k: readonly [number, number, number, number]) => number, eps: number): number => {
+    const u = eps / Math.SQRT2
+    return Math.abs(ev([eps, 0, 0, 0]) - ev([u, u, 0, 0])) / eps ** 4
+  }
+  const d4E01 = faceDiff(kd4Eval, 0.1)
+  const d4E005 = faceDiff(kd4Eval, 0.05)
+  const z4E01 = faceDiff(kz4Eval, 0.1)
+  const z4E005 = faceDiff(kz4Eval, 0.05)
   assert(
-    Math.abs(p1.z4_k4_anisotropy_eps001 - 0.0625) < 1e-3,
-    `Z^4 O(k^4) anisotropy expected 1/16, got ${p1.z4_k4_anisotropy_eps001}`,
+    Math.abs(p1.d4_k4_face_diff_over_eps4_e01 - d4E01) < 1e-10,
+    `D_4 face-diff eps=0.1 mismatch: rust=${p1.d4_k4_face_diff_over_eps4_e01}, ts=${d4E01}`,
+  )
+  assert(
+    Math.abs(p1.d4_k4_face_diff_over_eps4_e005 - d4E005) < 1e-9,
+    `D_4 face-diff eps=0.05 mismatch: rust=${p1.d4_k4_face_diff_over_eps4_e005}, ts=${d4E005}`,
+  )
+  assert(
+    p1.d4_k6_face_halving_ratio > 3.95 && p1.d4_k6_face_halving_ratio < 4.05,
+    `D_4 O(k^6) halving ratio expected ~4.0, got ${p1.d4_k6_face_halving_ratio}`,
+  )
+  assert(
+    Math.abs(p1.z4_k4_face_diff_over_eps4_e01 - z4E01) < 1e-10,
+    `Z^4 face-diff eps=0.1 mismatch: rust=${p1.z4_k4_face_diff_over_eps4_e01}, ts=${z4E01}`,
+  )
+  assert(
+    Math.abs(p1.z4_k4_face_diff_over_eps4_e005 - z4E005) < 1e-9,
+    `Z^4 face-diff eps=0.05 mismatch: rust=${p1.z4_k4_face_diff_over_eps4_e005}, ts=${z4E005}`,
+  )
+  assert(
+    p1.z4_k4_face_halving_ratio > 0.98 && p1.z4_k4_face_halving_ratio < 1.02,
+    `Z^4 O(k^4) halving ratio expected ~1.0, got ${p1.z4_k4_face_halving_ratio}`,
   )
 
   // Verify Steinberg cubic root lambda_ball^3 - 21 lambda_ball^2 + 51 lambda_ball - 23 = 0
@@ -539,9 +599,17 @@ function gate1D4TadpoleAndSpin10Rg(art: RustArtifactJson): void {
   assert(p1.rg_2loop_rk4_step_err < 1e-11, `2-loop gauge RK4 convergence too loose: ${p1.rg_2loop_rk4_step_err}`)
 
   const desert = p1.gut_scenarios.find((g) => g.name === 'desert_sm')
+  const scalar54 = p1.gut_scenarios.find((g) => g.name === 'spin10_24_54_scalar_split')
   const split = p1.gut_scenarios.find((g) => g.name === 'spin10_45_plus_16_split_benchmark')
   const hyperk = p1.gut_scenarios.find((g) => g.name === 'spin10_45_16_hyperk_window')
   assert(desert !== undefined && !desert.unifies_exact && !desert.clears_super_k, 'Desert SM must fail unification & Super-K')
+  assert(
+    scalar54 !== undefined &&
+      scalar54.unifies_exact &&
+      Math.abs(scalar54.triangle_delta_a3_inv) < 1e-10 &&
+      scalar54.threshold_desc.includes('2 x (3,2,1/6)_S'),
+    'Complex Spin(10) 54 scalar split must unify exactly with 2 x (3,2,1/6)_S',
+  )
   assert(
     split !== undefined && split.unifies_exact && Math.abs(split.triangle_delta_a3_inv) < 1e-10 && split.clears_super_k,
     'Spin(10) 45+16 benchmark must unify exactly and clear Super-K',
@@ -561,8 +629,14 @@ function gate1D4TadpoleAndSpin10Rg(art: RustArtifactJson): void {
     p1.min_abs_residual_alpha_inv_mz > 1.0,
     `Discrete UV bare coupling must honestly show > 1.0 mismatch, got ${p1.min_abs_residual_alpha_inv_mz}`,
   )
+  const deltaAlphaMsbar = 1 - 127.951 / 137.035999084
   for (const row of p1.bare_uv_rows) {
     assert(row.sigma_from_pdg_mz > 100, `Discrete UV bare candidate unexpectedly close to PDG: ${row.sigma_from_pdg_mz}`)
+    const expZero = row.pred_alpha_em_inv_mz / (1 - deltaAlphaMsbar)
+    assert(
+      Math.abs(row.pred_alpha_em_inv_zero - expZero) < 1e-10,
+      'MS-bar alpha(M_Z) -> alpha(0) mapping inconsistent',
+    )
     if (row.qcd_landau_pole_above_mz) {
       assert(row.pred_alpha_s_mz === null, 'QCD Landau pole above M_Z must emit null pred_alpha_s_mz')
     } else {
@@ -670,20 +744,36 @@ function gate2HiggsStabilityVeltmanAndTuning(art: RustArtifactJson): void {
   }
   assert(nMeta > 0 && nStab > 0 && nLandau > 0, 'Phase map must span all three phases')
 
-  // Independent composite SO(5)/SO(4) tuning check
+  // Independent composite SO(5)/SO(4) tuning check (MCHM4/MCHM5 exact self-coupling + separate di-Higgs/kappa_V reach)
   const vEw = 246.22
   assert(p2.composite_tuning_rows.length === 6, 'Expected 6 composite tuning rows')
   for (const c of p2.composite_tuning_rows) {
     const xi = (vEw / c.f_gev) ** 2
     const dbg = (2 * (1 - xi)) / xi
     const kv = Math.sqrt(1 - xi)
-    const kl4 = (1 - 2 * xi) / Math.sqrt(1 - xi)
-    const kl5 = 1 - 1.5 * xi
+    const kl4 = Math.sqrt(1 - xi)
+    const kl5 = (1 - 2 * xi) / Math.sqrt(1 - xi)
     assert(Math.abs(c.xi - xi) < 1e-12, 'Composite xi mismatch')
     assert(Math.abs(c.delta_bg - dbg) < 1e-12 && c.delta_bg >= 1 / (2 * xi), 'Composite Delta_BG floor failed')
     assert(Math.abs(c.kappa_v - kv) < 1e-12, 'Composite kappa_V mismatch')
     assert(Math.abs(c.kappa_lambda_mchm4 - kl4) < 1e-12, 'Composite kappa_lambda_mchm4 mismatch')
     assert(Math.abs(c.kappa_lambda_mchm5 - kl5) < 1e-12, 'Composite kappa_lambda_mchm5 mismatch')
+    assert(
+      c.probed_hl_lhc_di_higgs === (Math.abs(kl5 - 1) >= 0.5),
+      'Composite HL-LHC di-Higgs reach threshold mismatch',
+    )
+    assert(
+      c.probed_fcc_hh_di_higgs === (Math.abs(kl5 - 1) >= 0.05),
+      'Composite FCC-hh di-Higgs reach threshold mismatch',
+    )
+    assert(
+      c.probed_hl_lhc_kappa_v === (Math.abs(1 - kv) >= 0.05),
+      'Composite HL-LHC kappa_V reach threshold mismatch',
+    )
+    assert(
+      c.probed_fcc_hh_kappa_v === (Math.abs(1 - kv) >= 0.01),
+      'Composite FCC-hh kappa_V reach threshold mismatch',
+    )
   }
 
   recordGate(
@@ -727,12 +817,17 @@ function gate3DiscreteFlavorAndKoide(art: RustArtifactJson): void {
   assert(Math.abs(p3.gst_vus_sqrt_md_ms - gstInd) < 1e-12, 'GST sqrt(m_d/m_s) mismatch')
   assert(p3.gst_vus_sigma_from_pdg < 2.0, `GST Cabibbo should lie within 2 sigma of PDG, got ${p3.gst_vus_sigma_from_pdg}`)
 
-  // Fritzsch NNI honesty check (heavy-top |V_cb| tension)
+  // Fritzsch NNI honesty check (heavy-top |V_cb| tension + exact singular value reconstruction)
   assert(p3.fritzsch_nni_unitarity_err < 1e-13, 'Fritzsch NNI CKM unitarity failed')
+  assert(
+    p3.fritzsch_singular_val_rel_err < 1e-12,
+    `Fritzsch singular value relative error too high: ${p3.fritzsch_singular_val_rel_err}`,
+  )
   assert(p3.fritzsch_nni_vcb_ratio_to_pdg > 1.5, 'Minimal Fritzsch NNI must show heavy-top V_cb overprediction')
 
-  // Zero-parameter discrete Froggatt-Nielsen wall vs O(1) continuous moduli
+  // Zero-parameter discrete Froggatt-Nielsen wall vs genuine O(1) [0.5, 2.0] continuous moduli
   assert(p3.fn_mass_sectors.length === 3, 'Expected 3 FN mass sectors')
+  assert(p3.fn_zero_param_all_full_rank === true, 'Every evaluated FN matrix must be full rank 3')
   assert(p3.fn_zero_param_ckm_unitarity_err < 1e-13, 'Zero-param FN CKM unitarity failed')
   assert(
     p3.fn_zero_param_ckm_best_chi2_core > 100,
@@ -749,8 +844,12 @@ function gate3DiscreteFlavorAndKoide(art: RustArtifactJson): void {
     )
   }
   assert(
-    p3.o1_moduli_ckm_chi2 < 1.0 && p3.o1_moduli_max_abs_coeff < 2.0,
-    `Natural O(1) moduli benchmark failed: chi2=${p3.o1_moduli_ckm_chi2}, max_c=${p3.o1_moduli_max_abs_coeff}`,
+    p3.o1_moduli_ckm_chi2 < 1.0 &&
+      p3.o1_moduli_ckm_unitarity_err < 1e-13 &&
+      p3.o1_moduli_min_abs_coeff >= 0.5 &&
+      p3.o1_moduli_max_abs_coeff <= 2.0 &&
+      p3.o1_moduli_su2l_shared_ql === true,
+    `Natural O(1) moduli benchmark failed: chi2=${p3.o1_moduli_ckm_chi2}, min_c=${p3.o1_moduli_min_abs_coeff}, max_c=${p3.o1_moduli_max_abs_coeff}, shared_ql=${String(p3.o1_moduli_su2l_shared_ql)}`,
   )
 
   recordGate(
@@ -758,7 +857,7 @@ function gate3DiscreteFlavorAndKoide(art: RustArtifactJson): void {
     'Tier B',
     'Geodesic r, Koide 2/3, GST Cabibbo, Fritzsch NNI & Froggatt-Nielsen Wall Audit',
     true,
-    `Koide Q=${p3.koide_q_pole_pdg2024.toFixed(6)} (rel_err=${p3.koide_q_pole_rel_err_from_two_thirds.toExponential(2)}), GST |V_us|=${p3.gst_vus_sqrt_md_ms.toFixed(4)} (${p3.gst_vus_sigma_from_pdg.toFixed(2)} sigma), Fritzsch V_cb=${p3.fritzsch_nni_vcb_ratio_to_pdg.toFixed(2)}x PDG, zero-param FN chi2=${p3.fn_zero_param_ckm_best_chi2_core.toFixed(0)} vs O(1) chi2=${p3.o1_moduli_ckm_chi2.toFixed(3)}`,
+    `Koide Q=${p3.koide_q_pole_pdg2024.toFixed(6)} (rel_err=${p3.koide_q_pole_rel_err_from_two_thirds.toExponential(2)}), GST |V_us|=${p3.gst_vus_sqrt_md_ms.toFixed(4)} (${p3.gst_vus_sigma_from_pdg.toFixed(2)} sigma), Fritzsch sv_err=${p3.fritzsch_singular_val_rel_err.toExponential(1)} V_cb=${p3.fritzsch_nni_vcb_ratio_to_pdg.toFixed(2)}x PDG, full-rank FN chi2=${p3.fn_zero_param_ckm_best_chi2_core.toFixed(0)} vs SU(2)_L shared-q_L O(1) [${p3.o1_moduli_min_abs_coeff.toFixed(2)}, ${p3.o1_moduli_max_abs_coeff.toFixed(2)}] chi2=${p3.o1_moduli_ckm_chi2.toFixed(3)}`,
     t0,
   )
 }
@@ -854,16 +953,77 @@ function gate5NeutrinoSeesawModularAnd0nubb(art: RustArtifactJson): void {
       p5.s4_i_geodesic_r_match_err < 1e-13,
     'S_4 tau=i Jacobi theta ratio must equal geodesic r = 3 - 2 sqrt(2)',
   )
+  assert(
+    p5.s4_generic_s_transform_err < 1e-12,
+    `S_4 generic S-transformation error too high: ${p5.s4_generic_s_transform_err}`,
+  )
+  assert(
+    p5.s4_generic_jacobi_identity_err < 1e-12,
+    `S_4 generic Jacobi quartic identity error too high: ${p5.s4_generic_jacobi_identity_err}`,
+  )
+  assert(
+    p5.max_sl2z_physical_err < 1e-11,
+    `SL(2, Z) physical invariance max error too high: ${p5.max_sl2z_physical_err}`,
+  )
   assert(p5.seesaw_2x2_product_rel_err < 1e-14, '2x2 seesaw product relation failed')
 
-  assert(p5.benchmarks.length === 6, `Expected 6 neutrino benchmarks, got ${p5.benchmarks.length}`)
+  assert(p5.benchmarks.length === 6, `Expected 6 genuine modular seesaw benchmarks, got ${p5.benchmarks.length}`)
+  let maxSl2zSeen = 0
   for (const b of p5.benchmarks) {
+    assert(
+      Math.abs(b.tau_re) <= 0.5 + 1e-9 && b.tau_re * b.tau_re + b.tau_im * b.tau_im >= 1.0 - 1e-9,
+      `Modular benchmark ${b.name} tau must lie in SL(2,Z) fundamental domain`,
+    )
     assert(b.takagi_recon_err < 1e-11, `Takagi reconstruction err too high for ${b.name}: ${b.takagi_recon_err}`)
     assert(b.pmns_unitarity_err < 1e-13, `PMNS unitarity err too high for ${b.name}: ${b.pmns_unitarity_err}`)
+    assert(
+      b.sl2z_physical_err < 1e-11,
+      `SL(2, Z) physical invariance err too high for ${b.name}: ${b.sl2z_physical_err}`,
+    )
+    if (b.sl2z_physical_err > maxSl2zSeen) {
+      maxSl2zSeen = b.sl2z_physical_err
+    }
     assert(Math.abs(b.m1_mev + b.m2_mev + b.m3_mev - b.sum_mnu_mev) < 1e-10, `sum_mnu mismatch in ${b.name}`)
     assert(b.delta_cp_deg >= 0 && b.delta_cp_deg < 360, `delta_cp_deg out of [0, 360) in ${b.name}`)
+    assertFinite(b.r_dm21_over_dm3l, `${b.name}.r_dm21_over_dm3l`)
+    assertFinite(b.nufit_chi2, `${b.name}.nufit_chi2`)
     assert(b.clears_desi_dr2_72mev === (b.sum_mnu_mev < 72.0), `DESI DR2 flag mismatch in ${b.name}`)
     assert(b.within_legend1000_15mev === (b.m_bb_mev >= 15.0), `LEGEND-1000 flag mismatch in ${b.name}`)
+    if (b.ordering === 'IO') {
+      assert(b.m3_mev < b.m1_mev && b.m1_mev < b.m2_mev, `IO mass hierarchy violated in ${b.name}`)
+      assert(b.sum_mnu_mev > 98.0 && b.m_bb_mev > 18.0, `IO cosmological/0nubb floor violated in ${b.name}`)
+    }
+  }
+  assert(
+    Math.abs(maxSl2zSeen - p5.max_sl2z_physical_err) < 1e-15,
+    `max_sl2z_physical_err inconsistent with benchmark rows: ${p5.max_sl2z_physical_err} vs ${maxSl2zSeen}`,
+  )
+  const fixedA4 = p5.benchmarks.find((b) => b.name === 'a4_exact_omega_fixed_point')
+  const fixedS4 = p5.benchmarks.find((b) => b.name === 's4_fixed_i_clebsch_no')
+  const defA4No = p5.benchmarks.find((b) => b.name === 'a4_near_omega_clebsch_no')
+  const defA4Io = p5.benchmarks.find((b) => b.name === 'a4_near_i_clebsch_io')
+  const defS4Io = p5.benchmarks.find((b) => b.name === 's4_near_i_clebsch_io')
+  const defCuspNo = p5.benchmarks.find((b) => b.name === 'a4_near_cusp_clebsch_no')
+  assert(fixedA4 !== undefined && fixedA4.nufit_chi2 > 1e4, 'Exact tau=omega fixed point must honestly show tension')
+  assert(fixedS4 !== undefined && fixedS4.nufit_chi2 > 1e4, 'Exact tau=i fixed point must honestly show tension')
+  assert(
+    defA4No !== undefined && defA4No.nufit_chi2 < 1.0 && defA4No.clears_desi_dr2_72mev,
+    'A_4 near-omega weight-4 Clebsch-Gordan NO fit must achieve chi2 < 1 and clear DESI DR2',
+  )
+  assert(defA4Io !== undefined && defA4Io.nufit_chi2 < 5.0, 'A_4 near-i weight-4 Clebsch-Gordan IO fit mismatch')
+  assert(defS4Io !== undefined && defS4Io.nufit_chi2 < 1.0, 'S_4 near-i weight-4 Clebsch-Gordan IO fit mismatch')
+  assert(defCuspNo !== undefined && defCuspNo.nufit_chi2 < 1.0, 'A_4 near-cusp weight-4 Clebsch-Gordan NO fit mismatch')
+
+  // Separate numerical Takagi-SVD unit/accuracy round-trip checks
+  assert(
+    p5.takagi_svd_roundtrip_checks.length === 2,
+    `Expected 2 numerical Takagi-SVD roundtrip checks, got ${p5.takagi_svd_roundtrip_checks.length}`,
+  )
+  for (const c of p5.takagi_svd_roundtrip_checks) {
+    assert(c.group === 'numerical_takagi_unit_check', `Unexpected roundtrip check group: ${c.group}`)
+    assert(c.takagi_recon_err < 1e-12, `Takagi unit check recon err too high: ${c.takagi_recon_err}`)
+    assert(c.pmns_unitarity_err < 1e-13, `Takagi unit check unitarity err too high: ${c.pmns_unitarity_err}`)
+    assert(c.nufit_chi2 < 1e-6, `Takagi unit check NuFIT recovery failed: chi2=${c.nufit_chi2}`)
   }
 
   // Independent algebraic triangle-inequality floor verification on every IO scan row
@@ -903,9 +1063,9 @@ function gate5NeutrinoSeesawModularAnd0nubb(art: RustArtifactJson): void {
   recordGate(
     'DFC-G5',
     'Tier B',
-    'Modular A_4/S_4 Seesaw Takagi SVD & Independent IO |m_bb| Triangle Floor Audit',
+    'Modular A_4/S_4 Seesaw Takagi SVD, SL(2, Z) Invariance & IO |m_bb| Floor Audit',
     true,
-    `A_4/S_4 constraint errs < 1e-13, S_4(i) theta^2 ratio = r_geo (<1e-13), 6/6 Takagi SVD pass (<1e-12), IO global min |m_bb|=${p5.io_global_min_mbb_mev.toFixed(2)} meV (>15 meV LEGEND-1000), NO funnel=${p5.no_funnel_min_mbb_mev.toFixed(3)} meV, Dirac=0`,
+    `A_4/S_4 constraint + S-transform + Jacobi errs < 1e-13, max SL(2, Z) physical err=${p5.max_sl2z_physical_err.toExponential(2)} (<1e-11), 6/6 weight-4 Clebsch-Gordan seesaw + 2/2 Takagi unit checks pass, IO global min |m_bb|=${p5.io_global_min_mbb_mev.toFixed(2)} meV (>15 meV LEGEND-1000), NO funnel=${p5.no_funnel_min_mbb_mev.toFixed(3)} meV, Dirac=0`,
     t0,
   )
 }
@@ -959,7 +1119,7 @@ function gate6SmokeNullContractAndBudgets(art: RustArtifactJson): void {
 }
 
 // =================================================================================================
-// GATE 7: LEAN 4 STATIC AUDIT, ZERO-DEP CARGO, ZERO-PRNG RUST & 22-RULE HYGIENE SCAN
+// GATE 7: LEAN 4 STATIC AUDIT, ZERO-DEP CARGO, ZERO-PRNG RUST & 23-RULE HYGIENE SCAN
 // =================================================================================================
 
 function stripLeanComments(src: string): string {
@@ -1142,6 +1302,9 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   for (const name of expectedHeadlines) {
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
+  assert(leanCode.includes('def dfcDineDraperTheta'), 'Missing named dfcDineDraperTheta definition in Lean')
+  assert(leanCode.includes('def dfcMbbSectorAbs'), 'Missing parameterized dfcMbbSectorAbs definition in Lean')
+  assert(leanCode.includes('dm32 - dm21'), 'Lean dfcSumMnuIO must use exact (dm32 - dm21) splitting')
 
   // Zero-dep Cargo.toml & zero-PRNG Rust audit
   for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
@@ -1171,9 +1334,10 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   assert(!extractLineComments(verifierRaw).includes(';'), 'Prose semicolon found in TS comments')
   assert(!rawArtifact.includes(';'), 'Prose semicolon found in Rust JSON artifact')
 
-  // Open-source & timeless hygiene scan across all 5 module files (22 rules)
+  // Open-source & timeless hygiene scan across all 5 module files (23 rules)
   const hygienePatterns: readonly (readonly [string, RegExp])[] = [
     ['em-dash', /\u2014/],
+    ['en-dash', /\u2013/],
     ['vr-tag', new RegExp('\\bV' + 'R-\\d+')],
     ['fp-tag', new RegExp('\\bF' + 'P-\\d+')],
     ['build-host-arm', new RegExp('\\bM' + '3\\b')],
@@ -1212,7 +1376,7 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   recordGate(
     'DFC-G7',
     'Tier A',
-    'Lean 4 Static Audit (6 ASCII Theorems, 0 Helpers), Zero-Dep/Zero-PRNG Rust & 22-Rule Hygiene Scan',
+    'Lean 4 Static Audit (6 ASCII Theorems, 0 Helpers), Zero-Dep/Zero-PRNG Rust & 23-Rule Hygiene Scan',
     true,
     `6/6 ASCII headline theorems (thm_dfc_*), ${reqImports.length}/${reqImports.length} required Vibe.Base imports, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
     t0,

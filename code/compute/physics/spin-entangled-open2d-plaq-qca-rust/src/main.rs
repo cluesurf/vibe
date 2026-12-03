@@ -2348,7 +2348,7 @@ fn run_part2(smoke: bool) -> Part2Result {
 // PART 3: GENUINE OPEN-PLANE 2D WALL-FREE COLLIMATED MESON BELL TRANSPORT & 4 NEGATIVE CONTROLS
 // =================================================================================================
 
-// Exact 5-relative-state dynamical-link open-plane 2D lattice (L_x = 13, L_y = 17, dim = 1105):
+// Exact 5-relative-state dynamical-link open-plane 2D lattice (L_x = 15, L_y = 23, dim = 1725):
 // Site index site = y * L_x + x (x in 0..L_x, y in 0..L_y).
 // Local 5 states per site (idx = site * 5 + rel):
 //   rel = 0: contact meson C(x, y) = |(x, y), (x, y)> (0 excited links, E = 0)
@@ -2454,7 +2454,7 @@ impl Open2DMeson5 {
         }
         // For confining g^2 > 0, dress the local source packet into the exact 5-state bound-meson
         // eigenband: a_bond(u, v) = (J / R) * (a_C(u) + a_C(v)) inside the source box (zero leakage
-        // into the detector window since source x <= 4 and det x >= 6, or mirror x >= 8 and det x <= 6).
+        // into the detector window since source x <= 5 and det x >= 8, or mirror x >= 9 and det x <= 6).
         if g_sq > 0.0 {
             let cx = 2.0 * j_hop * (0.5 * kx).cos();
             let cy = 2.0 * j_hop * (0.5 * ky).cos();

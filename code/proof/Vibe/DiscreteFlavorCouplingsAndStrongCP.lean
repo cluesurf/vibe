@@ -515,6 +515,11 @@ noncomputable def dfcNbBlock4 (A : Matrix (Fin 3) (Fin 3) ℝ) (B : Fin 3 → �
      (A 2 0 : ℂ), (A 2 1 : ℂ), (A 2 2 : ℂ), 0;
      B 0,         B 1,         B 2,         (D : ℂ)]
 
+/-- Dine-Draper radiative Nelson-Barr strong-CP portal shift `delta theta = c_1 * lam_portal + c_2`
+    combining the 1-loop Higgs-portal term `c_1 * lam_portal` and the 2-loop Yukawa floor `c_2`. -/
+def dfcDineDraperTheta (c1 c2 lamPortal : ℝ) : ℝ :=
+  c1 * lamPortal + c2
+
 private theorem dfc_axion_env (fA mPl lQcd r C : ℝ) (n : ℕ)
     (hfA : 0 ≤ fA) (hmPl : 0 < mPl) (hlQcd : 0 < lQcd)
     (hr : fA / mPl ≤ r) (hC : mPl ^ 4 / lQcd ^ 4 ≤ C) :
@@ -558,7 +563,7 @@ theorem thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection :
       (dfcNbBlock4 A B D).det = ((A.det * D : ℝ) : ℂ) ∧
       ((dfcNbBlock4 A B D).det).im = 0) ∧
       (∀ c1 c2 thetaMax lamPortal : ℝ, 0 < c1 →
-        (c1 * lamPortal + c2 < thetaMax ↔ lamPortal < (thetaMax - c2) / c1))) := by
+        (dfcDineDraperTheta c1 c2 lamPortal < thetaMax ↔ lamPortal < (thetaMax - c2) / c1))) := by
   have hMono : ∀ fA mPl lQcd : ℝ, ∀ n1 n2 : ℕ, 0 < fA → fA < mPl → 0 < lQcd → n1 < n2 →
       dfcAxionShift fA mPl lQcd n2 < dfcAxionShift fA mPl lQcd n1 := by
     intro fA mPl lQcd n1 n2 hfA hlt hlQcd hn
@@ -610,6 +615,7 @@ theorem thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection :
       ring
     exact ⟨hDet, by rw [hDet, Complex.ofReal_im]⟩
   · intro c1 c2 thetaMax lamPortal hc1
+    unfold dfcDineDraperTheta
     constructor
     · intro h
       rw [lt_div_iff₀ hc1]
@@ -644,13 +650,28 @@ noncomputable def dfcMbbComplex (m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ)
 noncomputable def dfcMbbAbs (m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ) : ℝ :=
   Real.sqrt (Complex.normSq (dfcMbbComplex m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31))
 
+/-- Sector-parameterized neutrinoless double-beta decay amplitude `kappa_Maj * m_bb`
+    where `kappa_Maj = 0` encodes Dirac lepton-number conservation and `kappa_Maj = 1`
+    encodes Majorana neutrinos. -/
+noncomputable def dfcMbbSectorComplex
+    (kappaMaj m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ) : ℂ :=
+  (kappaMaj : ℂ) * dfcMbbComplex m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31
+
+/-- Sector-parameterized neutrinoless double-beta decay magnitude `|m_bb|` (`0` for Dirac
+    at ALL nonzero masses `m_1, m_2, m_3`, and equal to `dfcMbbAbs` for Majorana). -/
+noncomputable def dfcMbbSectorAbs
+    (kappaMaj m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ) : ℝ :=
+  Real.sqrt (Complex.normSq (dfcMbbSectorComplex kappaMaj m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31))
+
 /-- Normal Ordering neutrino mass sum `m_1 + sqrt(m_1^2 + dm21) + sqrt(m_1^2 + dm31)`. -/
 noncomputable def dfcSumMnuNO (m1 dm21 dm31 : ℝ) : ℝ :=
   m1 + Real.sqrt (m1 ^ 2 + dm21) + Real.sqrt (m1 ^ 2 + dm31)
 
-/-- Inverted Ordering neutrino mass sum `m_3 + sqrt(m_3^2 + dm32) + sqrt(m_3^2 + dm32 + dm21)`. -/
+/-- Inverted Ordering neutrino mass sum `m_3 + sqrt(m_3^2 + (dm32 - dm21)) + sqrt(m_3^2 + dm32)`
+    using exact NuFIT convention `m_2^2 = m_3^2 + |Delta m_{32}^2|` and
+    `m_1^2 = m_2^2 - Delta m_{21}^2 = m_3^2 + (|Delta m_{32}^2| - Delta m_{21}^2)`. -/
 noncomputable def dfcSumMnuIO (m3 dm32 dm21 : ℝ) : ℝ :=
-  m3 + Real.sqrt (m3 ^ 2 + dm32) + Real.sqrt (m3 ^ 2 + dm32 + dm21)
+  m3 + Real.sqrt (m3 ^ 2 + (dm32 - dm21)) + Real.sqrt (m3 ^ 2 + dm32)
 
 private theorem dfc_sqrt_mono {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
     Real.sqrt a ≤ Real.sqrt b :=
@@ -695,9 +716,10 @@ private theorem dfc_mbb_reverse_triangle (m1 m2 m3 c12sq s12sq c13sq s13sq a21 a
        phases `(a_21, a_31)`, yielding BOTH the canonical TBM-benchmark bound
        `15 < sqrt(dm31) * (c_13^2 * (2/3 - 1/3))` for `c_13^2 >= 97/100, dm31 >= 2401` AND the
        full all-`m_3 >= 0` NuFIT 6.0 IO Majorana floor `17 < |m_bb|_IO` (`> 15 meV`).
-    3. Exact Dirac separation `|m_bb|_Dirac = 0` (`< 15 < |m_bb|_IO`).
+    3. Exact Dirac separation `dfcMbbSectorAbs 0 m1 m2 m3 ... = 0` for ALL nonzero neutrino
+       masses `(m_1, m_2, m_3)` vs Majorana reduction `dfcMbbSectorAbs 1 ... = dfcMbbAbs ...`.
     4. Exact `sum m_nu` lower floors (`NO >= sqrt(dm21) + sqrt(dm31) in (58, 59) meV`,
-       `IO >= 2 sqrt(dm32) > 98 > 72 meV` above DESI DR2). -/
+       `IO >= sqrt(dm32 - dm21) + sqrt(dm32) in (98, 99) meV > 72 meV` above DESI DR2). -/
 theorem thm_dfc_neutrino_seesaw_and_inverted_majorana_floor :
     (∀ mD mR : ℝ, 0 < mR → mD ≠ 0 →
       (dfcSeesawMat2 mD mR).det = -(mD ^ 2) ∧
@@ -715,16 +737,23 @@ theorem thm_dfc_neutrino_seesaw_and_inverted_majorana_floor :
       (∀ m3 a21 a31 : ℝ, 0 ≤ m3 →
         (17 : ℝ) < dfcMbbAbs (Real.sqrt (m3 ^ 2 + 2409)) (Real.sqrt (m3 ^ 2 + 2484)) m3
           (692 / 1000) (308 / 1000) (977 / 1000) (23 / 1000) a21 a31)) ∧
-    (∀ c12sq s12sq c13sq s13sq a21 a31 : ℝ,
-      dfcMbbAbs 0 0 0 c12sq s12sq c13sq s13sq a21 a31 = 0) ∧
+    ((∀ m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ,
+      dfcMbbSectorAbs 0 m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 = 0) ∧
+      (∀ m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ,
+        dfcMbbSectorAbs 1 m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 =
+          dfcMbbAbs m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31)) ∧
     ((∀ m1 dm21 dm31 : ℝ, 0 ≤ m1 → 0 < dm21 → 0 < dm31 →
       Real.sqrt dm21 + Real.sqrt dm31 ≤ dfcSumMnuNO m1 dm21 dm31) ∧
-      (∀ m3 dm32 dm21 : ℝ, 0 ≤ m3 → 0 < dm32 → 0 < dm21 →
-        2 * Real.sqrt dm32 ≤ dfcSumMnuIO m3 dm32 dm21) ∧
+      (∀ m3 dm32 dm21 : ℝ, 0 ≤ m3 → 0 < dm21 → dm21 < dm32 →
+        Real.sqrt (dm32 - dm21) + Real.sqrt dm32 ≤ dfcSumMnuIO m3 dm32 dm21) ∧
       ((58 : ℝ) < Real.sqrt (749 / 10) + Real.sqrt 2513 ∧
         Real.sqrt (749 / 10) + Real.sqrt 2513 < (59 : ℝ)) ∧
-      ((72 : ℝ) < 98 ∧ (98 : ℝ) < 2 * Real.sqrt 2484)) := by
-  refine ⟨?_, ⟨dfc_mbb_reverse_triangle, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩⟩
+      ((72 : ℝ) < 98 ∧ (98 : ℝ) < Real.sqrt 2409 + Real.sqrt 2484 ∧
+        Real.sqrt 2409 + Real.sqrt 2484 < (99 : ℝ))) := by
+  refine ⟨?_, ⟨dfc_mbb_reverse_triangle, ?_, ?_⟩,
+    ⟨fun _ _ _ _ _ _ _ _ _ => by simp [dfcMbbSectorAbs, dfcMbbSectorComplex],
+      fun _ _ _ _ _ _ _ _ _ => by simp [dfcMbbSectorAbs, dfcMbbSectorComplex, dfcMbbAbs]⟩,
+    ⟨?_, ?_, ?_, ?_⟩⟩
   · intro mD mR hmR hmD
     have hmD2 : 0 < mD ^ 2 := by
       rcases lt_or_gt_of_ne hmD with h | h <;> nlinarith
@@ -781,17 +810,17 @@ theorem thm_dfc_neutrino_seesaw_and_inverted_majorana_floor :
       (692 / 1000) (308 / 1000) (977 / 1000) (23 / 1000) a21 a31
       hm2NN hm3 (by norm_num) (by norm_num) (by norm_num) (by linarith)
     exact lt_of_lt_of_le hLinGt17 hRev
-  · intro c12sq s12sq c13sq s13sq a21 a31
-    simp [dfcMbbAbs, dfcMbbComplex]
   · intro m1 dm21 dm31 hm1 h21 h31
     unfold dfcSumMnuNO
     have h1 := dfc_sqrt_mono (le_of_lt h21) (by nlinarith : dm21 ≤ m1 ^ 2 + dm21)
     have h2 := dfc_sqrt_mono (le_of_lt h31) (by nlinarith : dm31 ≤ m1 ^ 2 + dm31)
     linarith
-  · intro m3 dm32 dm21 hm3 h32 h21
+  · intro m3 dm32 dm21 hm3 h21 hlt
     unfold dfcSumMnuIO
-    have h1 := dfc_sqrt_mono (le_of_lt h32) (by nlinarith : dm32 ≤ m3 ^ 2 + dm32)
-    have h2 := dfc_sqrt_mono (le_of_lt h32) (by nlinarith : dm32 ≤ m3 ^ 2 + dm32 + dm21)
+    have hDiffNN : 0 ≤ dm32 - dm21 := by linarith
+    have h32NN : 0 ≤ dm32 := by linarith
+    have h1 := dfc_sqrt_mono hDiffNN (by nlinarith : dm32 - dm21 ≤ m3 ^ 2 + (dm32 - dm21))
+    have h2 := dfc_sqrt_mono h32NN (by nlinarith : dm32 ≤ m3 ^ 2 + dm32)
     linarith
   · have h21Lo : (86 / 10 : ℝ) < Real.sqrt (749 / 10) :=
       Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
@@ -802,9 +831,15 @@ theorem thm_dfc_neutrino_seesaw_and_inverted_majorana_floor :
     have h31Hi : Real.sqrt 2513 < (502 / 10 : ℝ) :=
       Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
     exact ⟨by linarith, by linarith⟩
-  · have h32Lo : (49 : ℝ) < Real.sqrt 2484 :=
+  · have h1Lo : (49 : ℝ) < Real.sqrt 2409 :=
       Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
-    exact ⟨by norm_num, by linarith⟩
+    have h1Hi : Real.sqrt 2409 < (491 / 10 : ℝ) :=
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+    have h2Lo : (498 / 10 : ℝ) < Real.sqrt 2484 :=
+      Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
+    have h2Hi : Real.sqrt 2484 < (499 / 10 : ℝ) :=
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+    exact ⟨by norm_num, by linarith, by linarith⟩
 
 /-! ## Section 6: Epistemic Closure Boundary Separating Structural Derivations from Open UV Inputs -/
 
@@ -850,8 +885,9 @@ theorem thm_dfc_sm_parameter_origin_honesty_boundary :
       (∀ m : ℕ, dfcGeoStep ^ m ≠ y) ∧
       (∃ c : ℝ, dfcGeoStep < c ∧ c < 1 ∧ c * dfcGeoStep ^ k = y)) ∧
     ((Real.sqrt (749 / 10) + Real.sqrt 2513 < (72 : ℝ)) ∧
-      ((72 : ℝ) < 2 * Real.sqrt 2484) ∧
-      (dfcMbbAbs 0 0 0 (692 / 1000) (308 / 1000) (977 / 1000) (23 / 1000) 0 0 = 0)) := by
+      ((72 : ℝ) < Real.sqrt 2409 + Real.sqrt 2484) ∧
+      (∀ m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : ℝ,
+        dfcMbbSectorAbs 0 m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 = 0)) := by
   rcases thm_dfc_d4_gauge_coupling_rg_sensitivity with ⟨_, ⟨hWein, _⟩, _, _⟩
   rcases thm_dfc_higgs_veltman_custodial_tuning_floor with ⟨hVelt, _, _, _⟩
   rcases thm_dfc_discrete_flavor_geodesic_hierarchy_bound with
@@ -859,10 +895,10 @@ theorem thm_dfc_sm_parameter_origin_honesty_boundary :
   rcases thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection with
     ⟨_, ⟨_, _, hZ18Fa12, _, _⟩, _⟩
   rcases thm_dfc_neutrino_seesaw_and_inverted_majorana_floor with
-    ⟨_, ⟨_, _, hIo17⟩, hDirac0, ⟨_, _, ⟨_, hNoLt59⟩, ⟨_, hIoGt98⟩⟩⟩
+    ⟨_, ⟨_, _, hIo17⟩, ⟨hDirac0, _⟩, ⟨_, _, ⟨_, hNoLt59⟩, ⟨_, hIoGt98, _⟩⟩⟩
   have hStepPos : 0 < dfcGeoStep := by linarith
   refine ⟨⟨hWein, hKoide, hZ18Fa12, ?_, fun lamUV lamH g2 g1 yt lamHS hUV => (hVelt lamUV lamH g2 g1 yt lamHS hUV).1⟩,
-    ?_, ?_, ?_, ⟨by linarith, by linarith, hDirac0 _ _ _ _ _ _⟩⟩
+    ?_, ?_, ?_, ⟨by linarith, by linarith, hDirac0⟩⟩
   · intro m3 a21 a31 hm3
     linarith [hIo17 m3 a21 a31 hm3]
   · intro a1 a2 tUv hne
