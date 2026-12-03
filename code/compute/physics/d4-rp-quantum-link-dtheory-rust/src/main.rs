@@ -1263,7 +1263,12 @@ mod so5_quantum_link_exact {
         let r01 = mat4_frob(&mat4_add(&mat4_dag(&us[0][1]), &us[1][0]));
         let reality_max_err = r00.max(r01);
 
-        let qdet = mat4_sub(&mat4_mul(&us[0][0], &us[1][1]), &mat4_mul(&us[0][1], &us[1][0]));
+        // Weyl-symmetrized SU(2)_L x SU(2)_R-invariant quantum determinant:
+        // det_q(U) = (1/2) ({U_{00}, U_{11}} - {U_{01}, U_{10}}) = I_4.
+        // (Unsymmetrized U_{00} U_{11} - U_{01} U_{10} = I_4 - 2 L^3 reflects link non-commutativity.)
+        let anti_00_11 = mat4_add(&mat4_mul(&us[0][0], &us[1][1]), &mat4_mul(&us[1][1], &us[0][0]));
+        let anti_01_10 = mat4_add(&mat4_mul(&us[0][1], &us[1][0]), &mat4_mul(&us[1][0], &us[0][1]));
+        let qdet = mat4_scale_c(&mat4_sub(&anti_00_11, &anti_01_10), C64::new(0.5, 0.0));
         let quantum_det_err = mat4_frob(&mat4_sub(&qdet, &eye));
 
         let mut clifford_decomp_err = 0.0_f64;
@@ -2641,7 +2646,7 @@ mod dtheory_slab_mc {
     pub fn run_mc_self_tests() -> SelfTestMcErrors {
         let d4 = D4Torus::build(4);
         let mut rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ 0x1111_2222);
-        let mut slab = D4Slab5d::new(&d4, 2, vec![1.0, 0.7], 0.55, 1.20, true, &mut rng);
+        let mut slab = D4Slab5d::new(&d4, 2, vec![1.0, 0.7], 0.55, 8.0, true, &mut rng);
 
         // 1. Exact 5D local SU(2) gauge invariance of total_action
         let s_before = slab.total_action();
@@ -2823,14 +2828,14 @@ mod dtheory_slab_mc {
         let mut rng = DetRng::from_seed(seed);
         let mut slab = D4Slab5d::new(d4, l5, w_slice, beta5, beta_perp, true, &mut rng);
         for _ in 0..n_therm {
-            slab.sweep_su2(2, &mut rng);
+            slab.sweep_su2(3, &mut rng);
         }
         let mut plaq_all_s = Vec::with_capacity(n_meas);
         let mut plaq_s0_s = Vec::with_capacity(n_meas);
         let mut dm_all_s = Vec::with_capacity(n_meas);
         let mut dm_s0_s = Vec::with_capacity(n_meas);
         for _ in 0..n_meas {
-            slab.sweep_su2(2, &mut rng);
+            slab.sweep_su2(3, &mut rng);
             let mut p_acc = 0.0_f64;
             let mut d_acc = 0.0_f64;
             for s in 0..l5 {
@@ -2945,7 +2950,7 @@ mod dtheory_slab_mc {
         }
 
         // 2. 4D D_4 (L = 4) continuous SU(2) reference curve for beta_eff matching
-        let ref_betas = [0.30_f64, 0.55, 0.80, 1.05, 1.30, 1.60, 1.95, 2.40, 3.00, 4.00];
+        let ref_betas = [0.30_f64, 0.55, 0.80, 1.05, 1.30, 1.60, 1.95, 2.40, 3.00, 4.00, 5.20];
         let n_therm_ref = if is_full { 60 } else { 30 };
         let n_meas_ref = if is_full { 80 } else { 30 };
         let d4_4d_reference_curve: Vec<RefCurvePoint> = thread::scope(|scope| {
@@ -2982,11 +2987,11 @@ mod dtheory_slab_mc {
 
         // 3. Live 5D-to-4D D_4 x {0..L_5-1} slab scaling across 3 geometries in parallel
         let beta5 = 0.55_f64;
-        let beta_perp = 1.20_f64;
+        let beta_perp = 8.00_f64;
         let lambda_3434 = 3.0 + 2.0 * 2.0_f64.sqrt();
         let decaying_warp_asymptotic_cap = beta5 * lambda_3434 / (lambda_3434 - 1.0);
-        let n_therm_slab = if is_full { 80 } else { 35 };
-        let n_meas_slab = if is_full { 100 } else { 35 };
+        let n_therm_slab = if is_full { 100 } else { 50 };
+        let n_meas_slab = if is_full { 100 } else { 40 };
 
         let (uniform_stack, hyperbolic_decaying_warp_stack, growing_shell_area_stack) =
             thread::scope(|scope| {

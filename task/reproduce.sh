@@ -72,6 +72,8 @@ DEFAULT_RUST_CRATES=(
   "chiral-gauge-smg-lorentz-rust"
   "eprl-qg-unitary-collapse-rust"
   "toric4d-memory-dynbell-rust"
+  "d4-rp-quantum-link-dtheory-rust"
+  "wall2-toron-polymer-3dym-rust"
 )
 
 MODE=""

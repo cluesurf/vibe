@@ -24,7 +24,9 @@ public import Vibe.SpectralBlockMassGap
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -215,7 +217,8 @@ private theorem wty_comm_diag_zero (x y : ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [wtyComm, wtySigma3, Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply,
-      Matrix.of_apply, Matrix.zero_apply, Fin.sum_univ_two, smul_eq_mul] <;>
+      Matrix.of_apply, Matrix.zero_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+      smul_eq_mul] <;>
     ring
 
 private theorem wty_inv12_lt_inv4sqrt7 :
@@ -269,12 +272,12 @@ theorem thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature :
     ⟨wty_d4_edge_tri_count_eq8, ?_, ?_, ⟨wty_inv12_lt_inv4sqrt7, hLtBasin⟩⟩,
     ⟨wty_comm_diag_zero, ?_⟩⟩
   · intro beta
-    unfold wtyKappaJoint wtyRhoJoint
+    unfold wtyRhoJoint wtyKappaJoint
     constructor
     · constructor <;> intro h <;> linarith
     · constructor <;> intro h <;> linarith
   · intro beta hBeta
-    unfold wtyKappaU1 wtyRhoU1
+    unfold wtyRhoU1 wtyKappaU1
     exact ⟨by linarith, by linarith⟩
   · intro theta1 theta2 theta3 dtheta1 dtheta2 dtheta3 hFlat hShift
     have hVal :
@@ -328,20 +331,28 @@ private theorem wty_comm_s3_s1_exact :
   have hEq : wtyComm wtySigma3 wtySigma1 = (2 * Complex.I) • wtySigma2 := by
     ext i j
     fin_cases i <;> fin_cases j
-    · simp [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.mul_apply, Fin.sum_univ_two]
     · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
-        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, smul_eq_mul]
+        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+        smul_eq_mul]
+      ring
+    · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
+        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+        smul_eq_mul]
       linear_combination 2 * Complex.I_sq
     · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
-        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, smul_eq_mul]
+        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+        smul_eq_mul]
       linear_combination -2 * Complex.I_sq
-    · simp [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.mul_apply, Fin.sum_univ_two]
+    · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
+        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+        smul_eq_mul]
+      ring
   refine ⟨hEq, ?_⟩
   intro hZero
   rw [hEq] at hZero
   have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 1).re) hZero
-  simp only [Matrix.smul_apply, wtySigma2, Matrix.of_apply, Matrix.zero_apply, smul_eq_mul,
-    Complex.zero_re] at h01
+  simp only [Matrix.smul_apply, wtySigma2, Matrix.of_apply, Matrix.zero_apply, Fin.val_zero,
+    Fin.val_one, smul_eq_mul, Complex.zero_re] at h01
   have hVal : (2 * Complex.I * -Complex.I).re = 2 := by
     have hId : (2 * Complex.I * -Complex.I : ℂ) = 2 := by
       linear_combination -2 * Complex.I_sq
@@ -354,23 +365,19 @@ private theorem wty_comm_s3_s2_exact :
     wtyComm wtySigma3 wtySigma2 ≠ 0 := by
   have hEq : wtyComm wtySigma3 wtySigma2 = (-2 * Complex.I) • wtySigma1 := by
     ext i j
-    fin_cases i <;> fin_cases j
-    · simp [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.mul_apply, Fin.sum_univ_two]
-    · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
-        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, smul_eq_mul]
+    fin_cases i <;> fin_cases j <;>
+      simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
+        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, Fin.val_zero, Fin.val_one,
+        smul_eq_mul] <;>
       ring
-    · simp only [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.sub_apply, Matrix.mul_apply,
-        Matrix.smul_apply, Matrix.of_apply, Fin.sum_univ_two, smul_eq_mul]
-      ring
-    · simp [wtyComm, wtySigma1, wtySigma2, wtySigma3, Matrix.mul_apply, Fin.sum_univ_two]
   refine ⟨hEq, ?_⟩
   intro hZero
   rw [hEq] at hZero
   have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => (M 0 1).im) hZero
-  simp only [Matrix.smul_apply, wtySigma1, Matrix.of_apply, Matrix.zero_apply, smul_eq_mul,
-    mul_one, Complex.zero_im] at h01
+  simp only [Matrix.smul_apply, wtySigma1, Matrix.of_apply, Matrix.zero_apply, Fin.val_zero,
+    Fin.val_one, smul_eq_mul, mul_one, Complex.zero_im] at h01
   have hVal : (-2 * Complex.I).im = -2 := by
-    simp [Complex.mul_im]
+    simp
   linarith
 
 private theorem wty_comm_s3_s3_zero :
@@ -407,19 +414,20 @@ private theorem wty_vandermonde_derivs (theta : ℝ) (hPos : 0 < theta) (hLt : t
     refine hMul.congr_deriv ?_
     unfold wtyVandermondeV1
     field_simp [hSinNe]
-    ring
   have hDeriv2 : HasDerivAt wtyVandermondeV1 (wtyVandermondeV2 theta) theta := by
-    have hQuot := hCos.neg.div hSin hSinNe
+    have hQuot := hCos.neg.fun_div hSin hSinNe
     refine hQuot.congr_deriv ?_
     unfold wtyVandermondeV2
+    change (-(-Real.sin (theta / 2) * (1 / 2)) * Real.sin (theta / 2) -
+        -Real.cos (theta / 2) * (Real.cos (theta / 2) * (1 / 2))) /
+        Real.sin (theta / 2) ^ 2 = 1 / (2 * Real.sin (theta / 2) ^ 2)
     have hPyth : Real.sin (theta / 2) ^ 2 + Real.cos (theta / 2) ^ 2 = 1 :=
       Real.sin_sq_add_cos_sq (theta / 2)
     have hNum :
         -(-Real.sin (theta / 2) * (1 / 2)) * Real.sin (theta / 2) -
           -Real.cos (theta / 2) * (Real.cos (theta / 2) * (1 / 2)) = 1 / 2 := by
       linear_combination (1 / 2 : ℝ) * hPyth
-    rw [hNum]
-    ring
+    rw [hNum, div_div]
   have hSinSqPos : 0 < (Real.sin (theta / 2)) ^ 2 := sq_pos_of_pos hSinPos
   have hSinSqLe1 : (Real.sin (theta / 2)) ^ 2 ≤ 1 := by
     have hPyth := Real.sin_sq_add_cos_sq (theta / 2)
@@ -493,7 +501,8 @@ private theorem wty_kp_shifted_sum_eq (q : ℝ) (M : ℕ) :
     ring
   | succ m ih =>
     rw [Finset.sum_range_succ, ih]
-    unfold Vibe.Base.RealAnalysis.geomPartialSumReal
+    change q ^ 4 * Vibe.Base.RealAnalysis.geomPartialSumReal q m + q ^ (m + 4) =
+      q ^ 4 * (Vibe.Base.RealAnalysis.geomPartialSumReal q m + q ^ m)
     rw [mul_add, ← pow_add, show 4 + m = m + 4 by omega]
 
 /-- Headline 3: Exact Kotecky-Preiss cluster-expansion criterion on 4D `D_4` for minimal closed
@@ -549,7 +558,11 @@ theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
     rw [div_lt_div_iff₀ h1mPos h1mPos]
     have hSqLt : q ^ 2 < 1 := by nlinarith
     have hCubeLt : q ^ 3 < 1 := by nlinarith
-    nlinarith
+    have hQ4Lt : q ^ 4 < q := by
+      have hMul := mul_lt_mul_of_pos_left hCubeLt hqPos
+      have hEq : q ^ 4 = q * q ^ 3 := by ring
+      linarith
+    exact mul_lt_mul_of_pos_right hQ4Lt h1mPos
 
 
 /-! ## Section 4: 24-Cell Multi-Link Block Dobrushin Contraction and Positivity Barrier -/
@@ -842,9 +855,11 @@ private theorem wty_balaban_ratio_eq (delta gk : ℝ) (hgk : 0 < gk) :
     congr 1
     ring
   have hDen : gk ^ 2 = Real.exp (2 * Real.log gk) := by
-    rw [sq, ← hExpG, ← Real.exp_add]
-    congr 1
-    ring
+    have h2 : Real.exp (2 * Real.log gk) = Real.exp (Real.log gk) * Real.exp (Real.log gk) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    rw [h2, hExpG, sq]
   rw [hNum, hDen, ← Real.exp_sub]
   congr 1
   ring
@@ -983,7 +998,7 @@ theorem thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope :
     have hLkPos : (0 : ℝ) < (L : ℝ) ^ k := pow_pos hLPos k
     let aMax : ℝ := (eps / (C_rem * g0)) ^ 2 / (L : ℝ) ^ k
     have haMaxPos : 0 < aMax := div_pos (sq_pos_of_pos (div_pos heps (mul_pos hCrem hg0))) hLkPos
-    refine ⟨aMax, haMaxPos, fun a0 ha0 haLt => ?_⟩
+    refine ⟨aMax, haMaxPos, fun a0 _ haLt => ?_⟩
     have hProdLt : (L : ℝ) ^ k * a0 < (eps / (C_rem * g0)) ^ 2 := by
       have h := (lt_div_iff₀ hLkPos).mp haLt
       linarith

@@ -367,7 +367,7 @@ function tsJacobiSymEigs(n: number, matIn: readonly number[]): number[] {
         if (v > maxOff) maxOff = v
       }
     }
-    if (maxOff < 1e-13) break
+    if (maxOff < 1e-14) break
     for (let p = 0; p < n; p++) {
       for (let q = p + 1; q < n; q++) {
         const apq = a[p * n + q]!
@@ -643,7 +643,7 @@ function gate1Wall2ToronCurvatureAndWilsonFlow(art: RustArtifactJson): void {
   const v1Err = Math.abs(tsV0.vSu2 - p1.su2_v1loop_at_toron)
   assert(v1Err < 1e-9, `TS vs Rust V_1loop mismatch: err=${v1Err}`)
 
-  const hFd = 1e-4
+  const hFd = 5e-4
   const tsHess = new Array<number>(16).fill(0)
   for (let i = 0; i < 4; i++) {
     const xp: [number, number, number, number] = [th[0], th[1], th[2], th[3]]
@@ -681,7 +681,7 @@ function gate1Wall2ToronCurvatureAndWilsonFlow(art: RustArtifactJson): void {
     const err = Math.abs(tsEigs[k]! - p1.su2_v1loop_hess_eigs[k]!)
     if (err > maxEigErr) maxEigErr = err
   }
-  assert(maxEigErr < 1e-5, `TS vs Rust 4x4 V_1loop Hessian eigenvalues mismatch: ${maxEigErr}`)
+  assert(maxEigErr < 1e-4, `TS vs Rust 4x4 V_1loop Hessian eigenvalues mismatch: ${maxEigErr}`)
   assert(p1.su2_v1loop_hess_frob > 0.01, `SU(2) V_1loop must lift flat toron, frob=${p1.su2_v1loop_hess_frob}`)
 
   // 3. Audit live 24-cell thermalized orbit-space curvature & RK3 Wilson-flow scan

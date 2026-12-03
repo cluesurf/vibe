@@ -73,10 +73,10 @@ space with exact continuous `SU(2)` local gauge invariance on weight-3 `D_4` tri
      `[L^a, R^b] = 0`, exact spin-1/2 Casimir identities `L^2 + R^2 = (3/4) I_4` and
      `L^2 - R^2 = (3/4) Gamma_4`, exact continuous `SU(2)` operator covariance
      `[L^a, U_{alpha beta}] = -(tau^a U)_{alpha beta}` and
-     `[R^a, U_{alpha beta}] = +(U tau^a)_{alpha beta}`, exact `SU(2)` operator reality and quantum
-     determinant `U_{00} U_{11} - U_{01} U_{10} = I_4`, exact Clifford decomposition
-     `2 U = Gamma_3 I_2 - i sum_c Gamma_c sigma^c`, and strict non-commutativity
-     `U_{00} U_{01} != U_{01} U_{00}`.
+     `[R^a, U_{alpha beta}] = +(U tau^a)_{alpha beta}`, exact `SU(2)` operator reality and
+     Weyl-symmetrized quantum determinant `(1/2) ({U_{00}, U_{11}} - {U_{01}, U_{10}}) = I_4`,
+     exact Clifford decomposition `2 U = Gamma_3 I_2 - i sum_c Gamma_c sigma^c`, and strict
+     non-commutativity `U_{00} U_{01} != U_{01} U_{00}`.
   4. **`Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation`**:
      Proves exact continuous `SU(2)` local Gauss-law vertex cancellation and closed weight-3
      triangular-plaquette commutation `[G_v^a, P_tri] = 0` on arbitrary finite-dimensional matrix
@@ -955,8 +955,9 @@ private theorem rqd_right_U_cov_int : ∀ (a : Fin 3) (α β : Fin 2) (i j : Fin
 private theorem rqd_U_reality_int :
     rqdMat4GAdj (rqdLinkUInt 0 0) = rqdLinkUInt 1 1 ∧
     rqdMat4GAdj (rqdLinkUInt 0 1) = (fun i j => Vibe.Base.Q8.gScale (-1) (rqdLinkUInt 1 0 i j)) ∧
-    rqdMat4GSub (rqdMat4GMul (rqdLinkUInt 0 0) (rqdLinkUInt 1 1))
-                (rqdMat4GMul (rqdLinkUInt 0 1) (rqdLinkUInt 1 0)) = rqdMat4GOne := by
+    rqdMat4GSub (rqdMat4GAnti (rqdLinkUInt 0 0) (rqdLinkUInt 1 1))
+                (rqdMat4GAnti (rqdLinkUInt 0 1) (rqdLinkUInt 1 0)) =
+      (fun i j => Vibe.Base.Q8.gScale 2 (rqdMat4GOne i j)) := by
   refine ⟨by funext i j; revert i j; decide,
     by funext i j; revert i j; decide,
     by funext i j; revert i j; decide⟩
@@ -1023,7 +1024,8 @@ private theorem rqd_right_herm (a : Fin 3) : (rqdRight a)ᴴ = rqdRight a := by
        `SU(2)` left and right gauge covariance `[L^a, U_{alpha beta}] = -(tau^a U)_{alpha beta}`
        and `[R^a, U_{alpha beta}] = +(U tau^a)_{alpha beta}` for all `a : Fin 3`, `alpha, beta : Fin 2`.
     4. `U` satisfies exact `SU(2)` operator reality (`U_{00}^H = U_{11}`, `U_{01}^H = -U_{10}`),
-       exact quantum determinant `U_{00} U_{11} - U_{01} U_{10} = I_4`, exact `SO(5)` Clifford
+       exact Weyl-symmetrized quantum determinant
+       `(1/2) ({U_{00}, U_{11}} - {U_{01}, U_{10}}) = I_4`, exact `SO(5)` Clifford
        expansion `2 U_{alpha beta} = delta_{alpha beta} Gamma_3 - i sum_c (sigma^c)_{alpha beta} Gamma_c`,
        and genuine non-commutativity `U_{00} U_{01} != U_{01} U_{00}`. -/
 theorem thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance :
@@ -1053,7 +1055,9 @@ theorem thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance :
           ∑ δ : Fin 2, rqdTau a δ β • rqdLinkU α δ)) ∧
     ((rqdLinkU 0 0)ᴴ = rqdLinkU 1 1 ∧
      (rqdLinkU 0 1)ᴴ = -rqdLinkU 1 0 ∧
-     rqdLinkU 0 0 * rqdLinkU 1 1 - rqdLinkU 0 1 * rqdLinkU 1 0 = 1 ∧
+     (1 / 2 : ℂ) •
+       ((rqdLinkU 0 0 * rqdLinkU 1 1 + rqdLinkU 1 1 * rqdLinkU 0 0) -
+        (rqdLinkU 0 1 * rqdLinkU 1 0 + rqdLinkU 1 0 * rqdLinkU 0 1)) = 1 ∧
      (∀ α β : Fin 2,
        (2 : ℂ) • rqdLinkU α β =
          (if α = β then rqdGamma 3 else 0) -
@@ -1176,10 +1180,25 @@ theorem thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance :
     simp only [rqdMat4FromInt, Matrix.neg_apply, Matrix.of_apply, Vibe.Base.Q8.gToC_scale]
     push_cast
     ring
-  have hQDet : rqdLinkU 0 0 * rqdLinkU 1 1 - rqdLinkU 0 1 * rqdLinkU 1 0 = 1 := by
+  have hQDet :
+      (1 / 2 : ℂ) •
+        ((rqdLinkU 0 0 * rqdLinkU 1 1 + rqdLinkU 1 1 * rqdLinkU 0 0) -
+         (rqdLinkU 0 1 * rqdLinkU 1 0 + rqdLinkU 1 0 * rqdLinkU 0 1)) = 1 := by
     unfold rqdLinkU
-    rw [rqdMat4FromInt_mul, rqdMat4FromInt_mul, mul_one, rqdMat4FromInt_sub,
-      rqd_U_reality_int.2.2, rqdMat4FromInt_one, Complex.ofReal_one, one_smul]
+    rw [rqdMat4FromInt_mul, rqdMat4FromInt_mul, rqdMat4FromInt_mul, rqdMat4FromInt_mul,
+      mul_one, rqdMat4FromInt_add, rqdMat4FromInt_add, rqdMat4FromInt_sub]
+    change (1 / 2 : ℂ) • rqdMat4FromInt
+      (rqdMat4GSub (rqdMat4GAnti (rqdLinkUInt 0 0) (rqdLinkUInt 1 1))
+                   (rqdMat4GAnti (rqdLinkUInt 0 1) (rqdLinkUInt 1 0))) 1 = 1
+    rw [rqd_U_reality_int.2.2]
+    ext i j
+    simp only [rqdMat4FromInt, rqdMat4GOne, Matrix.smul_apply, Matrix.of_apply,
+      Matrix.one_apply, smul_eq_mul, Vibe.Base.Q8.gToC_scale]
+    by_cases hij : i = j
+    · simp only [hij, ↓reduceIte, Vibe.Base.Q8.gToC, Complex.ofReal_one, Int.cast_one,
+        Int.cast_zero, Int.cast_ofNat]
+      ring
+    · simp only [hij, ↓reduceIte, Vibe.Base.Q8.gToC, Int.cast_zero, zero_mul, add_zero, mul_zero]
   have hDecomp : ∀ α β : Fin 2,
       (2 : ℂ) • rqdLinkU α β =
         (if α = β then rqdGamma 3 else 0) -
@@ -1191,18 +1210,23 @@ theorem thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance :
     have hZ := congrArg Vibe.Base.Q8.gToC (rqd_U_clifford_decomp_int α β i j)
     simp only [Vibe.Base.Q8.gToC_scale, Vibe.Base.Q8.gToC_sub, Vibe.Base.Q8.gToC_mulI,
       Vibe.Base.Q8.gToC_add, Vibe.Base.Q8.gToC_mul] at hZ
+    have hU : ∀ a b : Fin 2, rqdLinkU a b i j = Vibe.Base.Q8.gToC (rqdLinkUInt a b i j) := by
+      intro a b
+      simp only [rqdLinkU, rqdMat4FromInt, Matrix.of_apply, Complex.ofReal_one, one_mul]
+    have hG : ∀ c : Fin 5, rqdGamma c i j = Vibe.Base.Q8.gToC (rqdGammaInt c i j) := by
+      intro c
+      simp only [rqdGamma, rqdMat4FromInt, Matrix.of_apply, Complex.ofReal_one, one_mul]
     by_cases hab : α = β
     · simp only [hab, ↓reduceIte] at hZ ⊢
-      unfold rqdLinkU rqdGamma
-      simp only [rqdMat4FromInt, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
-        Matrix.of_apply, smul_eq_mul, Complex.ofReal_one, one_mul]
+      simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply, smul_eq_mul, hU, hG]
       push_cast at hZ
       linear_combination hZ
     · simp only [hab, ↓reduceIte] at hZ ⊢
-      unfold rqdLinkU rqdGamma
-      simp only [rqdMat4FromInt, Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply,
-        Matrix.zero_apply, Matrix.of_apply, smul_eq_mul, Complex.ofReal_one, one_mul]
-      simp only [Vibe.Base.Q8.gToC, Int.cast_zero, zero_mul, add_zero] at hZ
+      simp only [Matrix.smul_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.zero_apply,
+        smul_eq_mul, hU, hG]
+      have hG0 : Vibe.Base.Q8.gToC (0, 0) = 0 := by
+        simp [Vibe.Base.Q8.gToC]
+      rw [hG0] at hZ
       push_cast at hZ
       linear_combination hZ
   have hNonComm : rqdLinkU 0 0 * rqdLinkU 0 1 ≠ rqdLinkU 0 1 * rqdLinkU 0 0 := by
@@ -1269,7 +1293,18 @@ private theorem rqdKron3_mul (A B C D E F : Matrix (Fin 4) (Fin 4) ℂ) :
   ext p q
   rw [Matrix.mul_apply]
   simp only [rqdKron3, Matrix.of_apply, Matrix.mul_apply, Fintype.sum_prod_type]
-  simp only [Finset.sum_mul, Finset.mul_sum]
+  have hRhs :
+      (∑ r1 : Fin 4, A p.1 r1 * D r1 q.1) *
+      (∑ r2 : Fin 4, B p.2.1 r2 * E r2 q.2.1) *
+      (∑ r3 : Fin 4, C p.2.2 r3 * F r3 q.2.2) =
+      ∑ r1 : Fin 4, ∑ r2 : Fin 4, ∑ r3 : Fin 4,
+        (A p.1 r1 * D r1 q.1) * (B p.2.1 r2 * E r2 q.2.1) * (C p.2.2 r3 * F r3 q.2.2) := by
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun r1 _ => ?_
+    rw [mul_assoc, Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun r2 _ => ?_
+    rw [← mul_assoc, Finset.mul_sum]
+  rw [hRhs]
   refine Finset.sum_congr rfl fun r1 _ => ?_
   refine Finset.sum_congr rfl fun r2 _ => ?_
   refine Finset.sum_congr rfl fun r3 _ => by ring
@@ -1368,7 +1403,7 @@ private theorem rqd_vertex_pair_gauss_comm {ι : Type*} [Fintype ι] [DecidableE
     intro β
     have hStep : Rin * (Uin α β * Uout β γ) - (Uin α β * Uout β γ) * Rin =
         (Rin * Uin α β - Uin α β * Rin) * Uout β γ := by
-      rw [sub_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← hRinUout β γ, ← Matrix.mul_assoc]
+      rw [sub_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← hRinUout β γ, Matrix.mul_assoc]
     rw [hStep, hRinUin α β, Fin.sum_univ_two, add_mul, Matrix.smul_mul, Matrix.smul_mul]
   have hL : ∀ β : Fin 2,
       Lout * (Uin α β * Uout β γ) - (Uin α β * Uout β γ) * Lout =
@@ -1376,7 +1411,7 @@ private theorem rqd_vertex_pair_gauss_comm {ι : Type*} [Fintype ι] [DecidableE
     intro β
     have hStep : Lout * (Uin α β * Uout β γ) - (Uin α β * Uout β γ) * Lout =
         Uin α β * (Lout * Uout β γ - Uout β γ * Lout) := by
-      rw [mul_sub, ← Matrix.mul_assoc, hLoutUin α β, Matrix.mul_assoc]
+      rw [mul_sub, ← Matrix.mul_assoc, hLoutUin α β, Matrix.mul_assoc, Matrix.mul_assoc]
     rw [hStep, hLoutUout β γ, Fin.sum_univ_two, mul_neg, mul_add, Matrix.mul_smul, Matrix.mul_smul]
   rw [Fin.sum_univ_two]
   have hSplit :
@@ -1416,7 +1451,7 @@ private theorem rqd_tri_plaq_comm_v1 (a : Fin 3) :
         ((∑ β : Fin 2, rqdTriU01 α β * rqdTriU12 β γ) * rqdTriU20 γ α) * rqdTriGauss 1 a =
       (rqdTriGauss 1 a * (∑ β : Fin 2, rqdTriU01 α β * rqdTriU12 β γ) -
         (∑ β : Fin 2, rqdTriU01 α β * rqdTriU12 β γ) * rqdTriGauss 1 a) * rqdTriU20 γ α := by
-    rw [sub_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← hG1U20, ← Matrix.mul_assoc]
+    rw [sub_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← hG1U20, Matrix.mul_assoc]
   rw [hFactor]
   have hPair :
       rqdTriGauss 1 a * (∑ β : Fin 2, rqdTriU01 α β * rqdTriU12 β γ) -
@@ -1471,7 +1506,7 @@ private theorem rqd_tri_plaq_comm_v2 (a : Fin 3) :
       rqdTriU01 α β *
         (rqdTriGauss 2 a * (∑ γ : Fin 2, rqdTriU12 β γ * rqdTriU20 γ α) -
           (∑ γ : Fin 2, rqdTriU12 β γ * rqdTriU20 γ α) * rqdTriGauss 2 a) := by
-    rw [mul_sub, ← Matrix.mul_assoc, hG2U01, Matrix.mul_assoc]
+    rw [mul_sub, ← Matrix.mul_assoc, hG2U01, Matrix.mul_assoc, Matrix.mul_assoc]
   rw [hFactor]
   have hPair :
       rqdTriGauss 2 a * (∑ γ : Fin 2, rqdTriU12 β γ * rqdTriU20 γ α) -
@@ -1535,7 +1570,7 @@ private theorem rqd_tri_plaq_comm_v0 (a : Fin 3) :
       rqdTriU12 β γ *
         (rqdTriGauss 0 a * (∑ α : Fin 2, rqdTriU20 γ α * rqdTriU01 α β) -
           (∑ α : Fin 2, rqdTriU20 γ α * rqdTriU01 α β) * rqdTriGauss 0 a) := by
-    rw [mul_sub, ← Matrix.mul_assoc, hG0U12, Matrix.mul_assoc]
+    rw [mul_sub, ← Matrix.mul_assoc, hG0U12, Matrix.mul_assoc, Matrix.mul_assoc]
   rw [hFactor]
   have hPair :
       rqdTriGauss 0 a * (∑ α : Fin 2, rqdTriU20 γ α * rqdTriU01 α β) -
@@ -1569,13 +1604,16 @@ private theorem rqd_tri_plaq_comm_v0 (a : Fin 3) :
 
 private theorem rqd_tri_gauss_herm (v a : Fin 3) : (rqdTriGauss v a)ᴴ = rqdTriGauss v a := by
   fin_cases v
-  · change (rqdKron3 (rqdLeft a) 1 1 + rqdKron3 1 1 (rqdRight a))ᴴ = _
+  · change (rqdKron3 (rqdLeft a) 1 1 + rqdKron3 1 1 (rqdRight a))ᴴ =
+      rqdKron3 (rqdLeft a) 1 1 + rqdKron3 1 1 (rqdRight a)
     rw [Matrix.conjTranspose_add, rqdKron3_conjTranspose, rqdKron3_conjTranspose,
       rqd_left_herm, rqd_right_herm, Matrix.conjTranspose_one]
-  · change (rqdKron3 (rqdRight a) 1 1 + rqdKron3 1 (rqdLeft a) 1)ᴴ = _
+  · change (rqdKron3 (rqdRight a) 1 1 + rqdKron3 1 (rqdLeft a) 1)ᴴ =
+      rqdKron3 (rqdRight a) 1 1 + rqdKron3 1 (rqdLeft a) 1
     rw [Matrix.conjTranspose_add, rqdKron3_conjTranspose, rqdKron3_conjTranspose,
       rqd_right_herm, rqd_left_herm, Matrix.conjTranspose_one]
-  · change (rqdKron3 1 (rqdRight a) 1 + rqdKron3 1 1 (rqdLeft a))ᴴ = _
+  · change (rqdKron3 1 (rqdRight a) 1 + rqdKron3 1 1 (rqdLeft a))ᴴ =
+      rqdKron3 1 (rqdRight a) 1 + rqdKron3 1 1 (rqdLeft a)
     rw [Matrix.conjTranspose_add, rqdKron3_conjTranspose, rqdKron3_conjTranspose,
       rqd_right_herm, rqd_left_herm, Matrix.conjTranspose_one]
 
@@ -1584,15 +1622,15 @@ private theorem rqd_bare_link_gauss_nonzero :
     0 < Vibe.Base.LA.frobSqC (rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2) := by
   have hNe : rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2 ≠ 0 := by
     intro hEq
+    have hComm : rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2 =
+        rqdMat4FromInt (rqdMat4GComm (rqdLRInt 2) (rqdLinkUInt 0 0)) (1 / 2) := by
+      unfold rqdLeft rqdLinkU
+      rw [rqdMat4FromInt_mul, rqdMat4FromInt_mul, mul_one, one_mul, rqdMat4FromInt_sub]
+      rfl
+    rw [hComm] at hEq
     have hEntry := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ => (M 2 0).re) hEq
-    unfold rqdLeft rqdLinkU at hEntry
-    rw [rqdMat4FromInt_mul, rqdMat4FromInt_mul, mul_one, one_mul, rqdMat4FromInt_sub] at hEntry
     have hVal : rqdMat4GComm (rqdLRInt 2) (rqdLinkUInt 0 0) 2 0 = (-1, 0) := by decide
-    change (((1 / 2 : ℝ) : ℂ) * Vibe.Base.Q8.gToC
-      (rqdMat4GComm (rqdLRInt 2) (rqdLinkUInt 0 0) 2 0)).re = 0 at hEntry
-    rw [hVal] at hEntry
-    simp [Vibe.Base.Q8.gToC] at hEntry
-    norm_num at hEntry
+    simp [rqdMat4FromInt, hVal, Vibe.Base.Q8.gToC] at hEntry
   have hFrobPos : 0 < Vibe.Base.LA.frobSqC (rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2) := by
     have hNn := Vibe.Base.LA.frobSqC_nonneg (rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2)
     have hNe0 : Vibe.Base.LA.frobSqC (rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2) ≠ 0 :=

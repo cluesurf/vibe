@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,263` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `183` library modules
-(`185` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,275` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `185` library modules
+(`187` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1896,7 +1896,27 @@ private def manifest_Toric4DMemoryAndDynamicalLinkBell : List Unit := [
   checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope)
 ]
 
-/-- Complete `1,263`-theorem manifest aggregator summing ALL `154` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4ReflectionPositivityAndQuantumLinkDTheory` (6 headline theorems). -/
+private def manifest_D4ReflectionPositivityAndQuantumLinkDTheory : List Unit := [
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_d4_site_mirror_reflection_positivity_and_t2_psd),
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard),
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance),
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation),
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_depth),
+  checkHeadline (@Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope)
+]
+
+/-- `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills` (6 headline theorems). -/
+private def manifest_Wall2ToronCurvaturePolymerAnd3DYangMills : List Unit := [
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature),
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_vandermonde_toron_repulsion_and_effective_hessian),
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap),
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_24cell_block_dobrushin_strict_improvement),
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap),
+  checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope)
+]
+
+/-- Complete `1,275`-theorem manifest aggregator summing ALL `156` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2051,4 +2071,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4YangMillsMassGapAnd24CellGauge.length +
   manifest_ChiralGaugeSMGAndNonPertLorentz.length +
   manifest_EPRLQuantumGravityAndUnitaryCollapse.length +
-  manifest_Toric4DMemoryAndDynamicalLinkBell.length
+  manifest_Toric4DMemoryAndDynamicalLinkBell.length +
+  manifest_D4ReflectionPositivityAndQuantumLinkDTheory.length +
+  manifest_Wall2ToronCurvaturePolymerAnd3DYangMills.length

@@ -425,7 +425,7 @@ fn jacobi_sym_eigs(n: usize, mat_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
                 }
             }
         }
-        if max_off < 1e-13 {
+        if max_off < 1e-14 {
             break;
         }
         for p in 0..n {
@@ -1285,39 +1285,56 @@ fn run_part1_wall2_toron_and_orbit_curvature(mode: RunMode) -> Part1Result {
         "flat toron must have zero classical action, got {flat_toron_action}"
     );
 
-    // Cross-check exact analytical Hessian against central finite difference on generic non-Abelian config
+    // Cross-check exact analytical gradient & Hessian against central finite differences on generic non-Abelian config
     let mut fd_rng = DetRng::from_seed(FIXED_MC_BASE_SEED ^ 0x1111_2222);
     let cell24 = build_24cell_complex();
     let rand_links: Vec<Su2> = (0..cell24.edges.len()).map(|_| fd_rng.random_su2()).collect();
+    let g_ana = cell24.gradient(&rand_links);
     let h_ana = cell24.exact_hessian(&rand_links);
     let mut hessian_fd_max_err = 0.0f64;
-    let eps_fd = 1e-5f64;
+    let eps_fd = 1e-6f64;
     let dim24 = 3 * cell24.edges.len();
-    // Check 18 representative (i, j) pairs covering diagonal, same-edge, same-triangle, and disjoint entries
+    // Check 12 representative indices (144 pairs) covering diagonal, same-edge, same-triangle, and disjoint entries
     let test_indices = [0usize, 1, 2, 3, 4, 5, 18, 19, 20, 45, 72, 120];
-    for &i in &test_indices {
-        for &j in &test_indices {
-            let eval_pert = |si: f64, sj: f64| -> f64 {
-                let mut l = rand_links.clone();
-                let mut xis = vec![[0.0f64; 3]; l.len()];
-                xis[i / 3][i % 3] += si;
-                xis[j / 3][j % 3] += sj;
-                for e in [i / 3, j / 3] {
-                    if xis[e][0] != 0.0 || xis[e][1] != 0.0 || xis[e][2] != 0.0 {
-                        l[e] = rand_links[e].mul(Su2::exp_su2(xis[e]));
-                    }
-                }
-                cell24.action(&l)
-            };
-            let fd = if i == j {
-                (eval_pert(eps_fd, 0.0) - 2.0 * cell24.action(&rand_links) + eval_pert(-eps_fd, 0.0))
-                    / (eps_fd * eps_fd)
-            } else {
-                (eval_pert(eps_fd, eps_fd) - eval_pert(eps_fd, -eps_fd)
-                    - eval_pert(-eps_fd, eps_fd)
-                    + eval_pert(-eps_fd, -eps_fd))
-                    / (4.0 * eps_fd * eps_fd)
-            };
+    // Precompute perturbed gradients at +/- eps_fd along each test direction (avoids O(100)/h^2 cancellation)
+    let mut grad_plus: Vec<Vec<[f64; 3]>> = Vec::with_capacity(test_indices.len());
+    let mut grad_minus: Vec<Vec<[f64; 3]>> = Vec::with_capacity(test_indices.len());
+    for &idx in &test_indices {
+        let e = idx / 3;
+        let a = idx % 3;
+        let mut xi_p = [0.0f64; 3];
+        xi_p[a] = eps_fd;
+        let mut xi_m = [0.0f64; 3];
+        xi_m[a] = -eps_fd;
+        let mut lp = rand_links.clone();
+        lp[e] = rand_links[e].mul(Su2::exp_su2(xi_p));
+        let mut lm = rand_links.clone();
+        lm[e] = rand_links[e].mul(Su2::exp_su2(xi_m));
+        // Local-triangle action FD cross-check of analytical gradient g_ana
+        let mut s_loc_p = 0.0f64;
+        let mut s_loc_m = 0.0f64;
+        for &(tid, _) in &cell24.edge_tris[e] {
+            s_loc_p += 1.0 - cell24.plaq_product(&lp, cell24.tris[tid]).half_tr();
+            s_loc_m += 1.0 - cell24.plaq_product(&lm, cell24.tris[tid]).half_tr();
+        }
+        let g_fd = (s_loc_p - s_loc_m) / (2.0 * eps_fd);
+        let g_err = (g_fd - g_ana[e][a]).abs();
+        if g_err > hessian_fd_max_err {
+            hessian_fd_max_err = g_err;
+        }
+        grad_plus.push(cell24.gradient(&lp));
+        grad_minus.push(cell24.gradient(&lm));
+    }
+    // Symmetrized Lie-derivative central difference 0.5 * (L_j L_i + L_i L_j) S equals exact exponential-coord Hessian H_{ij}
+    for (ii, &i) in test_indices.iter().enumerate() {
+        let ei = i / 3;
+        let ai = i % 3;
+        for (jj, &j) in test_indices.iter().enumerate() {
+            let ej = j / 3;
+            let aj = j % 3;
+            let lij = (grad_plus[jj][ei][ai] - grad_minus[jj][ei][ai]) / (2.0 * eps_fd);
+            let lji = (grad_plus[ii][ej][aj] - grad_minus[ii][ej][aj]) / (2.0 * eps_fd);
+            let fd = 0.5 * (lij + lji);
             let err = (fd - h_ana[i * dim24 + j]).abs();
             if err > hessian_fd_max_err {
                 hessian_fd_max_err = err;
@@ -1387,7 +1404,7 @@ fn run_part1_wall2_toron_and_orbit_curvature(mode: RunMode) -> Part1Result {
     assert_eq!(n_pos_su2, 261);
 
     // 4x4 Hessian of 1-loop Luscher-Faddeev-Popov effective potential for SU(2) vs U(1)
-    let h_fd = 1e-4f64;
+    let h_fd = 5e-4f64;
     let hess_su2 = finite_diff_hess4(|th| d4_l2_flat_toron_momentum_v1loop(th).0, theta, h_fd);
     let hess_u1 = finite_diff_hess4(|th| d4_l2_flat_toron_momentum_v1loop(th).1, theta, h_fd);
     let (su2_hess_eigs_vec, _) = jacobi_sym_eigs(4, &hess_su2);
@@ -2131,7 +2148,7 @@ fn diamond_block_perron_interval(c: f64, alpha13: f64) -> Interval {
 /// Exact 2x2 lumped matrix on (U, R) covering all 24 active URR/RRR triangles per site:
 ///   For a 3-link triangle block (e0, e1, e2): g_shared = (alpha13 + c(1 + alpha13)) / 2,
 ///   denom = 1 - 2 c g_shared, g_self = c / denom, g_other = c g_shared / denom.
-///   On 1D-axial D_4: U has 14 external neighbors (all R) + 28 indirect; R has 12 external (5 U + 7 R) + indirect.
+///   On 1D-axial D_4: U has 14 external neighbors (all R) + 28 indirect, and R has 12 external (5 U + 7 R) + indirect.
 fn tri3_block_perron_interval(c: f64, alpha13: f64) -> Interval {
     let c_iv = Interval::point(c);
     let a_iv = Interval::point(alpha13);
@@ -2533,10 +2550,10 @@ impl LatticeZ3 {
                 for t in 0..self.l_t {
                     p = p.mul(self.links[self.idx(x, y, t, 2)]);
                 }
-                s += p.half_tr().abs();
+                s += p.half_tr();
             }
         }
-        s / ((self.l_s * self.l_s) as f64)
+        s.abs() / ((self.l_s * self.l_s) as f64)
     }
 
     /// Spatial 2D APE smearing on directions {0, 1} orthogonal to temporal axis 2
@@ -2731,7 +2748,7 @@ const D3_POS_ROOTS: [[i32; 3]; 6] = [
 struct LatticeD3 {
     l: usize,
     n_sites: usize,
-    /// Precomputed 4 staples per link (site * 6 + d): [(link_a, sgn_a, link_b, sgn_b); 4]
+    /// Precomputed 4 staples per link (site * 6 + d) as 4-tuple (link_a, sgn_a, link_b, sgn_b)
     staples: Vec<[(usize, i8, usize, i8); 4]>,
     /// Next site along positive root d
     next_site: Vec<[usize; 6]>,

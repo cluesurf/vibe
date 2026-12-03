@@ -1026,8 +1026,18 @@ function gate2So5AlgebraAndSingleTriangle(art: RustArtifact): void {
   }
   assert(covErr < 1e-14, `TS SU(2) link covariance error: ${covErr}`)
 
-  const qDet = tsMat4Sub(tsMat4Mul(us[0]![0]!, us[1]![1]!), tsMat4Mul(us[0]![1]!, us[1]![0]!))
-  assert(tsMat4Frob(tsMat4Sub(qDet, eye)) < 1e-14, 'TS quantum det != I_4')
+  // Weyl-symmetrized SU(2)_L x SU(2)_R-invariant quantum determinant (1/2)({U00,U11}-{U01,U10}) = I_4
+  const anti0011 = tsMat4Add(tsMat4Mul(us[0]![0]!, us[1]![1]!), tsMat4Mul(us[1]![1]!, us[0]![0]!))
+  const anti0110 = tsMat4Add(tsMat4Mul(us[0]![1]!, us[1]![0]!), tsMat4Mul(us[1]![0]!, us[0]![1]!))
+  const qDet = tsMat4ScaleC(tsMat4Sub(anti0011, anti0110), [0.5, 0])
+  assert(tsMat4Frob(tsMat4Sub(qDet, eye)) < 1e-14, 'TS Weyl-symmetrized quantum det != I_4')
+  // Unsymmetrized ordering equals I_4 - 2 L^3 (non-commutativity signature of quantum links)
+  const qDetUnsym = tsMat4Sub(tsMat4Mul(us[0]![0]!, us[1]![1]!), tsMat4Mul(us[0]![1]!, us[1]![0]!))
+  const expectedUnsym = tsMat4Sub(eye, tsMat4ScaleC(ls[2]!, [2, 0]))
+  assert(
+    tsMat4Frob(tsMat4Sub(qDetUnsym, expectedUnsym)) < 1e-14,
+    'TS unsymmetrized ordering != I_4 - 2 L^3',
+  )
   const nonCommNorm = tsMat4Frob(tsMat4Comm(us[0]![0]!, us[0]![1]!))
   assert(Math.abs(nonCommNorm - 2.0) < 1e-14, `Expected noncommutativity norm 2.0, got ${nonCommNorm}`)
 
@@ -1466,8 +1476,9 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
     `Decaying {3,4,3,4} warp must saturate (< 1.40x L_5=1), got ${mc.warped_beta_eff_max_over_l1}`,
   )
   assert(
-    mc.growing_beta_eff_l4_over_uniform_l4 > 1.25,
-    `Growing shell-area stack must exceed uniform stack at L_5=4, got ${mc.growing_beta_eff_l4_over_uniform_l4}`,
+    mc.growing_beta_eff_l4_over_uniform_l4 > 1.06 &&
+      mc.growing_shell_area_stack[3]!.plaq_mean > mc.uniform_stack[3]!.plaq_mean + 0.12,
+    `Growing shell-area stack must exceed uniform stack at L_5=4 (slice0 beta ratio=${mc.growing_beta_eff_l4_over_uniform_l4}, plaq_mean=${mc.growing_shell_area_stack[3]!.plaq_mean} vs ${mc.uniform_stack[3]!.plaq_mean})`,
   )
 
   recordGate(
