@@ -2,7 +2,7 @@
 name = "eprl-qg-unitary-collapse-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Deterministic zero-PRNG Euclidean EPRL SU(2) x SU(2) 4-simplex spin-foam amplitude engine with Barbero-Immirzi asymptotics, indefinite 24-cell 4D Regge Einstein-Hilbert Hessian with inertia-preserving Schur RG, and unified unitary collapse Page curve, QES island, and rotated-Petz interior decoding engine"
+description = "Deterministic zero-PRNG Euclidean EPRL SU(2) x SU(2) 4-simplex spin-foam amplitude engine with Barbero-Immirzi asymptotics, indefinite 24-cell 4D Regge Einstein-Hilbert Hessian with inertia-preserving Schur RG, and finite-qubit unitary scrambling-and-evaporation Hayden-Preskill Page curve, kinematic QES ceiling, and Petz transpose interior decoding engine"
 
 [dependencies]
 

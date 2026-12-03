@@ -192,6 +192,15 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
     HermEigen { evals, herm_err }
 }
 
+#[inline]
+fn two_sum_acc(sum: &mut f64, comp: &mut f64, x: f64) {
+    let s = *sum + x;
+    let v = s - *sum;
+    let err = (*sum - (s - v)) + (x - v);
+    *sum = s;
+    *comp += err;
+}
+
 fn bessel_j_all(a: f64, max_k: usize) -> Vec<f64> {
     if a == 0.0 {
         let mut out = vec![0.0_f64; max_k + 1];
@@ -200,7 +209,7 @@ fn bessel_j_all(a: f64, max_k: usize) -> Vec<f64> {
     }
     let n_start = max_k + 64 + ((0.5 * a.sqrt()).ceil() as usize);
     let mut vals = vec![0.0_f64; n_start + 2];
-    vals[n_start] = 1e-200;
+    vals[n_start] = 1.0;
     vals[n_start + 1] = 0.0;
     for k in (1..=n_start).rev() {
         let v = (2.0 * (k as f64) / a) * vals[k] - vals[k + 1];
@@ -212,13 +221,14 @@ fn bessel_j_all(a: f64, max_k: usize) -> Vec<f64> {
             }
         }
     }
-    let mut norm = vals[0];
+    let mut norm_hi = vals[0];
+    let mut norm_lo = 0.0_f64;
     let mut m = 2usize;
     while m <= n_start {
-        norm += 2.0 * vals[m];
+        two_sum_acc(&mut norm_hi, &mut norm_lo, 2.0 * vals[m]);
         m += 2;
     }
-    let inv = 1.0 / norm;
+    let inv = 1.0 / (norm_hi + norm_lo);
     let mut out = vec![0.0_f64; max_k + 1];
     for k in 0..=max_k {
         out[k] = vals[k] * inv;
@@ -363,13 +373,13 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
     let e_min = csr.gershgorin_min;
     let e_max = csr.gershgorin_max;
     let center = 0.5 * (e_max + e_min);
-    let half_w = 0.5 * (e_max - e_min) * 1.02 + 1e-6;
+    let half_w = 0.5 * (e_max - e_min) * 1.04 + 1e-6;
     let inv_w = 1.0 / half_w;
     let a_total = t_total.abs() * half_w;
-    let n_chunks = ((a_total / 350.0).ceil() as usize).max(1);
+    let n_chunks = ((a_total / 60.0).ceil() as usize).max(1);
     let dt_abs = t_total.abs() / (n_chunks as f64);
     let a = dt_abs * half_w;
-    let k_max = ((1.25 * a + 48.0).ceil() as usize).max(52);
+    let k_max = ((1.30 * a + 56.0).ceil() as usize).max(60);
     let j_coeffs = bessel_j_all(a, k_max);
     let sign = if t_total >= 0.0 { -1.0_f64 } else { 1.0_f64 };
 
@@ -382,9 +392,9 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
         }
     };
 
-    // Compensated double-double reduction of (center * dt_abs) mod 2*pi preserves 1e-15 phase precision
-    let prod_hi = center * dt_abs;
-    let prod_lo = center.mul_add(dt_abs, -prod_hi);
+    // Compensated double-double reduction of (center * |t_total|) mod 2*pi applied once at the end
+    let prod_hi = center * t_total.abs();
+    let prod_lo = center.mul_add(t_total.abs(), -prod_hi);
     let turns = (prod_hi / TWO_PI_HI).round();
     let rem_hi = turns.mul_add(-TWO_PI_HI, prod_hi);
     let angle = sign * (rem_hi + prod_lo - turns * TWO_PI_LO);
@@ -408,7 +418,7 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
         }
 
         for k in 2..=k_max {
-            if j_coeffs[k].abs() < 1e-17 && (k as f64) > a + 12.0 {
+            if j_coeffs[k].abs() < 1e-18 && (k as f64) > a + 16.0 {
                 break;
             }
             csr.matvec(&t_cur, &mut tmp);
@@ -423,23 +433,44 @@ fn chebyshev_evolve_csr(csr: &SparseRealCsr, psi0: &[C64], t_total: f64) -> Vec<
             std::mem::swap(&mut t_cur, &mut t_next);
         }
 
-        for i in 0..n {
-            state[i] = acc[i].mul(phase);
-        }
+        std::mem::swap(&mut state, &mut acc);
+    }
+    for i in 0..n {
+        state[i] = state[i].mul(phase);
     }
     state
 }
 
 fn norm_sq_vec(v: &[C64]) -> f64 {
-    v.iter().map(|z| z.norm_sq()).sum()
+    let mut outer_sum = 0.0_f64;
+    let mut outer_comp = 0.0_f64;
+    for chunk in v.chunks(1024) {
+        let mut s = 0.0_f64;
+        let mut c = 0.0_f64;
+        for z in chunk {
+            two_sum_acc(&mut s, &mut c, z.norm_sq());
+        }
+        two_sum_acc(&mut outer_sum, &mut outer_comp, s + c);
+    }
+    outer_sum + outer_comp
 }
 
 fn l2_diff(a: &[C64], b: &[C64]) -> f64 {
-    a.iter()
-        .zip(b.iter())
-        .map(|(x, y)| x.sub(*y).norm_sq())
-        .sum::<f64>()
-        .sqrt()
+    let mut outer_sum = 0.0_f64;
+    let mut outer_comp = 0.0_f64;
+    let n = a.len().min(b.len());
+    let mut idx = 0usize;
+    while idx < n {
+        let end = (idx + 1024).min(n);
+        let mut s = 0.0_f64;
+        let mut c = 0.0_f64;
+        for i in idx..end {
+            two_sum_acc(&mut s, &mut c, a[i].sub(b[i]).norm_sq());
+        }
+        two_sum_acc(&mut outer_sum, &mut outer_comp, s + c);
+        idx = end;
+    }
+    (outer_sum + outer_comp).max(0.0).sqrt()
 }
 
 // =================================================================================================
@@ -664,20 +695,21 @@ mod thermal_memory_4d {
             let mut rng = DetRng::from_fixed_seed(stream_id);
             let mut e = vec![0u8; self.n_faces];
             let mut s = vec![0u8; self.n_edges];
-            let mut probs = [0.0_f64; 5];
-            for (k, slot) in probs.iter_mut().enumerate() {
+            let scale = (1u64 << 53) as f64;
+            let mut probs_u64 = [0u64; 5];
+            for (k, slot) in probs_u64.iter_mut().enumerate() {
                 // k = current number of violated boundary edges (0..=4)
                 // Delta E = 2 * (4 - 2*k)
                 let delta_e = 2.0 * (4.0 - 2.0 * (k as f64));
-                *slot = 1.0 / (1.0 + (beta * delta_e).exp());
+                let p = 1.0 / (1.0 + (beta * delta_e).exp());
+                *slot = (p * scale).round() as u64;
             }
 
             let mut next_check = 1usize;
             for sweep in 1..=max_sweeps {
-                for f in 0..self.n_faces {
-                    let [es, ew, en, ee] = self.face_edges[f];
+                for (f, &[es, ew, en, ee]) in self.face_edges.iter().enumerate() {
                     let viol = (s[es] + s[ew] + s[en] + s[ee]) as usize;
-                    if rng.next_f64() < probs[viol] {
+                    if (rng.next_u64() >> 11) < probs_u64[viol] {
                         e[f] ^= 1;
                         s[es] ^= 1;
                         s[ew] ^= 1;
@@ -693,10 +725,12 @@ mod thermal_memory_4d {
                         1
                     } else if sweep < 200 {
                         5
-                    } else if sweep < 2000 {
+                    } else if sweep < 2_000 {
                         25
-                    } else {
+                    } else if sweep < 20_000 {
                         100
+                    } else {
+                        500
                     };
                     next_check = sweep + step;
                 }
@@ -717,19 +751,19 @@ mod thermal_memory_4d {
         pub dual_sheets: [Vec<usize>; 6],
         pub v_adj: Vec<[(usize, usize); 24]>,
         pub face_lookup: HashMap<[usize; 3], usize>,
-        pub roots_n: [[i32; 4]; 24],
+        pub roots_x: [[i32; 4]; 24],
         pub opp_root: [usize; 24],
         pub diff_root: [[i8; 24]; 24],
-        pub is_lower: [bool; 24],
-        pub lower_next: [[i8; 24]; 24],
+        pub root_adj: [u32; 24],
     }
 
     #[inline]
-    fn d4_sweep_dot(c: [i32; 4]) -> f64 {
-        1.0 * (c[0] as f64)
-            + 1.131 * (c[1] as f64)
-            + 1.293 * (c[2] as f64)
-            + 1.477 * (c[3] as f64)
+    fn d4_shell_key(c: [i32; 4]) -> (i64, i32, i32, i32, i32) {
+        let r2 = (c[0] as i64) * (c[0] as i64)
+            + (c[1] as i64) * (c[1] as i64)
+            + (c[2] as i64) * (c[2] as i64)
+            + (c[3] as i64) * (c[3] as i64);
+        (r2, c[0], c[1], c[2], c[3])
     }
 
     fn d4_roots_x() -> [[i32; 4]; 24] {
@@ -944,61 +978,30 @@ mod thermal_memory_4d {
 
             let mut opp_root = [0usize; 24];
             let mut diff_root = [[-1i8; 24]; 24];
-            let mut is_lower = [false; 24];
+            let mut root_adj = [0u32; 24];
             for r1 in 0..24 {
-                is_lower[r1] = d4_sweep_dot(roots_n[r1]) < 0.0;
                 for r2 in 0..24 {
-                    if roots_n[r1][0] + roots_n[r2][0] == 0
-                        && roots_n[r1][1] + roots_n[r2][1] == 0
-                        && roots_n[r1][2] + roots_n[r2][2] == 0
-                        && roots_n[r1][3] + roots_n[r2][3] == 0
+                    if roots_x[r1][0] + roots_x[r2][0] == 0
+                        && roots_x[r1][1] + roots_x[r2][1] == 0
+                        && roots_x[r1][2] + roots_x[r2][2] == 0
+                        && roots_x[r1][3] + roots_x[r2][3] == 0
                     {
                         opp_root[r1] = r2;
                     }
                     if dot_x(roots_x[r1], roots_x[r2]) == 1 {
+                        root_adj[r1] |= 1u32 << r2;
                         let d12 = [
-                            roots_n[r2][0] - roots_n[r1][0],
-                            roots_n[r2][1] - roots_n[r1][1],
-                            roots_n[r2][2] - roots_n[r1][2],
-                            roots_n[r2][3] - roots_n[r1][3],
+                            roots_x[r2][0] - roots_x[r1][0],
+                            roots_x[r2][1] - roots_x[r1][1],
+                            roots_x[r2][2] - roots_x[r1][2],
+                            roots_x[r2][3] - roots_x[r1][3],
                         ];
                         for r3 in 0..24 {
-                            if roots_n[r3] == d12 {
+                            if roots_x[r3] == d12 {
                                 diff_root[r1][r2] = r3 as i8;
                                 break;
                             }
                         }
-                    }
-                }
-            }
-
-            // Shortest-path table inside the 12-vertex lower half-space of the 24-cell vertex link
-            let mut lower_next = [[-1i8; 24]; 24];
-            for src in 0..24 {
-                if !is_lower[src] {
-                    continue;
-                }
-                let mut dist = [-1i32; 24];
-                let mut prev = [usize::MAX; 24];
-                dist[src] = 0;
-                let mut q = VecDeque::new();
-                q.push_back(src);
-                while let Some(u) = q.pop_front() {
-                    for v in 0..24 {
-                        if is_lower[v] && dist[v] == -1 && dot_x(roots_x[u], roots_x[v]) == 1 {
-                            dist[v] = dist[u] + 1;
-                            prev[v] = u;
-                            q.push_back(v);
-                        }
-                    }
-                }
-                for dst in 0..24 {
-                    if is_lower[dst] && dst != src && dist[dst] > 0 {
-                        let mut cur = dst;
-                        while prev[cur] != src {
-                            cur = prev[cur];
-                        }
-                        lower_next[src][dst] = cur as i8;
                     }
                 }
             }
@@ -1014,12 +1017,30 @@ mod thermal_memory_4d {
                 dual_sheets,
                 v_adj,
                 face_lookup,
-                roots_n,
+                roots_x,
                 opp_root,
                 diff_root,
-                is_lower,
-                lower_next,
+                root_adj,
             }
+        }
+
+        pub fn lower_link_masks(&self, c: [i32; 4]) -> (u32, u32) {
+            let cur_key = d4_shell_key(c);
+            let cur_r2 = cur_key.0;
+            let mut lower_mask = 0u32;
+            let mut inner_mask = 0u32;
+            for r in 0..24 {
+                let d = self.roots_x[r];
+                let nxt_c = [c[0] + d[0], c[1] + d[1], c[2] + d[2], c[3] + d[3]];
+                let nk = d4_shell_key(nxt_c);
+                if nk < cur_key {
+                    lower_mask |= 1u32 << r;
+                    if nk.0 < cur_r2 {
+                        inner_mask |= 1u32 << r;
+                    }
+                }
+            }
+            (lower_mask, inner_mask)
         }
 
         pub fn verify_chain_complex(&self) -> (usize, usize) {
@@ -1090,11 +1111,10 @@ mod thermal_memory_4d {
                 }
             }
 
-            // Contract any residual local 1-cycle (chordless 4/5/6/8-cycles) by lifting to Z^4
-            // and sweeping the extreme vertex down through the 24-cell lower half-space link
+            // Contract any residual contractible 1-cycle by lifting to Cartesian D_4 subset Z^4
+            // and sweeping the highest spherical-shell vertex monotonically down to the center
             if s.iter().any(|&v| v != 0) {
                 let mut visited_v = vec![false; self.n_verts];
-                let l_i = self.l as i32;
                 for v0 in 0..self.n_verts {
                     if visited_v[v0] {
                         continue;
@@ -1121,7 +1141,7 @@ mod thermal_memory_4d {
                             if s[eid] == 0 {
                                 continue;
                             }
-                            let d = self.roots_n[r];
+                            let d = self.roots_x[r];
                             let cn = [cu[0] + d[0], cu[1] + d[1], cu[2] + d[2], cu[3] + d[3]];
                             if let Some(&prev) = mod_to_lift.get(&nb) {
                                 if prev != cn {
@@ -1135,6 +1155,8 @@ mod thermal_memory_4d {
                             }
                         }
                     }
+
+                    // Center the lifted component at the nearest D_4 lattice point (even coordinate sum)
                     let mut mn = [i32::MAX; 4];
                     let mut mx = [i32::MIN; 4];
                     for c in mod_to_lift.values() {
@@ -1147,12 +1169,14 @@ mod thermal_memory_4d {
                             }
                         }
                     }
-                    if mx[0] - mn[0] >= l_i
-                        || mx[1] - mn[1] >= l_i
-                        || mx[2] - mn[2] >= l_i
-                        || mx[3] - mn[3] >= l_i
-                    {
-                        return true;
+                    let mut center = [
+                        (mn[0] + mx[0]).div_euclid(2),
+                        (mn[1] + mx[1]).div_euclid(2),
+                        (mn[2] + mx[2]).div_euclid(2),
+                        (mn[3] + mx[3]).div_euclid(2),
+                    ];
+                    if ((center[0] + center[1] + center[2] + center[3]) & 1) != 0 {
+                        center[0] += 1;
                     }
 
                     let mut active_at: HashMap<[i32; 4], (usize, u32)> = HashMap::new();
@@ -1160,7 +1184,7 @@ mod thermal_memory_4d {
                                        c1: [i32; 4],
                                        v1: usize,
                                        r12: usize| {
-                        let d = self.roots_n[r12];
+                        let d = self.roots_x[r12];
                         let c2 = [c1[0] + d[0], c1[1] + d[1], c1[2] + d[2], c1[3] + d[3]];
                         let r21 = self.opp_root[r12];
                         let v2 = self.v_adj[v1][r12].0;
@@ -1184,26 +1208,32 @@ mod thermal_memory_4d {
 
                     let mut seen_e: HashSet<usize> = HashSet::new();
                     for (&u, &cu) in &mod_to_lift {
+                        let c_sh = [
+                            cu[0] - center[0],
+                            cu[1] - center[1],
+                            cu[2] - center[2],
+                            cu[3] - center[3],
+                        ];
                         for r in 0..24 {
                             let (_, eid) = self.v_adj[u][r];
                             if s[eid] != 0 && seen_e.insert(eid) {
-                                toggle_edge(&mut active_at, cu, u, r);
+                                toggle_edge(&mut active_at, c_sh, u, r);
                             }
                         }
                     }
 
-                    for _ in 0..4096 {
+                    for _ in 0..65_536 {
                         if active_at.is_empty() {
                             break;
                         }
                         let mut best_c = [0i32; 4];
                         let mut best_v = 0usize;
                         let mut best_mask = 0u32;
-                        let mut best_w = f64::NEG_INFINITY;
+                        let mut best_key = (i64::MIN, i32::MIN, i32::MIN, i32::MIN, i32::MIN);
                         for (&c, &(v_mod, mask)) in &active_at {
-                            let w = d4_sweep_dot(c);
-                            if w > best_w {
-                                best_w = w;
+                            let key = d4_shell_key(c);
+                            if key > best_key {
+                                best_key = key;
                                 best_c = c;
                                 best_v = v_mod;
                                 best_mask = mask;
@@ -1212,18 +1242,66 @@ mod thermal_memory_4d {
                         if best_mask.count_ones() < 2 {
                             return true;
                         }
+                        let (lower_mask, inner_mask) = self.lower_link_masks(best_c);
                         let r_start = best_mask.trailing_zeros() as usize;
                         let r_end = (best_mask & !(1u32 << r_start)).trailing_zeros() as usize;
-                        if !self.is_lower[r_start] || !self.is_lower[r_end] {
+                        if ((lower_mask >> r_start) & 1) == 0 || ((lower_mask >> r_end) & 1) == 0 {
                             return true;
                         }
-                        let mut cur = r_start;
-                        while cur != r_end {
-                            let nxt_i8 = self.lower_next[cur][r_end];
-                            if nxt_i8 < 0 {
-                                return true;
+
+                        // Shortest path in the 24-cell lower link (preferring strict inner-shell hops)
+                        let mut parent = [255u8; 24];
+                        let mut bfs_q = [0u8; 24];
+                        let mut head = 0usize;
+                        let mut tail = 0usize;
+                        parent[r_start] = r_start as u8;
+                        bfs_q[tail] = r_start as u8;
+                        tail += 1;
+                        let mut found = r_start == r_end;
+                        while head < tail && !found {
+                            let u_r = bfs_q[head] as usize;
+                            head += 1;
+                            let nbrs = self.root_adj[u_r] & lower_mask;
+                            if ((nbrs >> r_end) & 1) != 0 {
+                                parent[r_end] = u_r as u8;
+                                found = true;
+                                break;
                             }
-                            let nxt = nxt_i8 as usize;
+                            for pass in 0..2 {
+                                let mut m = if pass == 0 {
+                                    nbrs & inner_mask
+                                } else {
+                                    nbrs & !inner_mask
+                                };
+                                while m != 0 {
+                                    let v_r = m.trailing_zeros() as usize;
+                                    m &= m - 1;
+                                    if parent[v_r] == 255 {
+                                        parent[v_r] = u_r as u8;
+                                        bfs_q[tail] = v_r as u8;
+                                        tail += 1;
+                                    }
+                                }
+                            }
+                        }
+                        if !found {
+                            return true;
+                        }
+
+                        let mut rev_path = [0usize; 24];
+                        let mut plen = 0usize;
+                        let mut node = r_end;
+                        while node != r_start {
+                            rev_path[plen] = node;
+                            plen += 1;
+                            node = parent[node] as usize;
+                        }
+                        rev_path[plen] = r_start;
+                        plen += 1;
+
+                        for idx in (1..plen).rev() {
+                            let cur = rev_path[idx];
+                            let nxt = rev_path[idx - 1];
                             let v1 = self.v_adj[best_v][cur].0;
                             let v2 = self.v_adj[best_v][nxt].0;
                             let mut fkey = [best_v, v1, v2];
@@ -1238,7 +1316,7 @@ mod thermal_memory_4d {
                             s[e1] ^= 1;
                             s[e2] ^= 1;
 
-                            let d_cur = self.roots_n[cur];
+                            let d_cur = self.roots_x[cur];
                             let c1 = [
                                 best_c[0] + d_cur[0],
                                 best_c[1] + d_cur[1],
@@ -1252,27 +1330,10 @@ mod thermal_memory_4d {
                             toggle_edge(&mut active_at, best_c, best_v, cur);
                             toggle_edge(&mut active_at, best_c, best_v, nxt);
                             toggle_edge(&mut active_at, c1, v1, r12_i8 as usize);
-                            cur = nxt;
                         }
                     }
                     if !active_at.is_empty() {
                         return true;
-                    }
-                }
-                for _ in 0..greedy_rounds {
-                    let mut changed = 0usize;
-                    for f in 0..self.n_faces {
-                        let [e0, e1, e2] = self.face_edges[f];
-                        if s[e0] + s[e1] + s[e2] >= 2 {
-                            e[f] ^= 1;
-                            s[e0] ^= 1;
-                            s[e1] ^= 1;
-                            s[e2] ^= 1;
-                            changed += 1;
-                        }
-                    }
-                    if changed == 0 {
-                        break;
                     }
                 }
             }
@@ -1301,20 +1362,21 @@ mod thermal_memory_4d {
             let mut rng = DetRng::from_fixed_seed(stream_id);
             let mut e = vec![0u8; self.n_faces];
             let mut s = vec![0u8; self.n_edges];
-            let mut probs = [0.0_f64; 4];
-            for (k, slot) in probs.iter_mut().enumerate() {
+            let scale = (1u64 << 53) as f64;
+            let mut probs_u64 = [0u64; 4];
+            for (k, slot) in probs_u64.iter_mut().enumerate() {
                 // k = current number of violated boundary edges (0..=3)
                 // Delta E = 2 * (3 - 2*k)
                 let delta_e = 2.0 * (3.0 - 2.0 * (k as f64));
-                *slot = 1.0 / (1.0 + (beta * delta_e).exp());
+                let p = 1.0 / (1.0 + (beta * delta_e).exp());
+                *slot = (p * scale).round() as u64;
             }
 
             let mut next_check = 1usize;
             for sweep in 1..=max_sweeps {
-                for f in 0..self.n_faces {
-                    let [e0, e1, e2] = self.face_edges[f];
+                for (f, &[e0, e1, e2]) in self.face_edges.iter().enumerate() {
                     let viol = (s[e0] + s[e1] + s[e2]) as usize;
-                    if rng.next_f64() < probs[viol] {
+                    if (rng.next_u64() >> 11) < probs_u64[viol] {
                         e[f] ^= 1;
                         s[e0] ^= 1;
                         s[e1] ^= 1;
@@ -1329,10 +1391,12 @@ mod thermal_memory_4d {
                         1
                     } else if sweep < 200 {
                         5
-                    } else if sweep < 2000 {
+                    } else if sweep < 2_000 {
                         25
-                    } else {
+                    } else if sweep < 20_000 {
                         100
+                    } else {
+                        500
                     };
                     next_check = sweep + step;
                 }
@@ -1717,7 +1781,7 @@ mod thermal_memory_4d {
 
         let z4_sizes: Vec<usize> = if is_full { vec![4, 6, 8] } else { vec![4, 5] };
         let z4_betas: Vec<f64> = if is_full {
-            vec![0.72, 0.955, 0.965, 0.99, 1.03]
+            vec![0.72, 0.955, 0.970, 0.980]
         } else {
             vec![0.72, 1.01]
         };
@@ -1733,9 +1797,9 @@ mod thermal_memory_4d {
                     1_000
                 } else if is_full {
                     match lat.l {
-                        4 => 12_000,
-                        6 => 22_000,
-                        _ => 50_000,
+                        4 => 14_000,
+                        6 => 50_000,
+                        _ => 240_000,
                     }
                 } else {
                     match lat.l {
@@ -1764,7 +1828,7 @@ mod thermal_memory_4d {
 
         let d4_sizes: Vec<usize> = if is_full { vec![3, 4, 5] } else { vec![3, 4] };
         let d4_betas: Vec<f64> = if is_full {
-            vec![1.10, 1.52, 1.55, 1.59, 1.63]
+            vec![1.10, 1.55, 1.575, 1.595, 1.615]
         } else {
             vec![1.10, 1.60]
         };
@@ -1777,14 +1841,14 @@ mod thermal_memory_4d {
                     800
                 } else if is_full {
                     match lat.l {
-                        3 => 8_000,
-                        4 => 14_000,
-                        _ => 25_000,
+                        3 => 20_000,
+                        4 => 60_000,
+                        _ => 220_000,
                     }
                 } else {
                     match lat.l {
                         3 => 1_000,
-                        _ => 2_500,
+                        _ => 3_000,
                     }
                 };
                 let (mean_tau, survived) =
@@ -1974,8 +2038,8 @@ mod thermal_memory_4d {
 
 mod dynamical_link_bell {
     use super::{
-        chebyshev_evolve_csr, clean_f64, hermitian_eigh, l2_diff, norm_sq_vec, SparseRealCsr, C64,
-        PI,
+        chebyshev_evolve_csr, clean_f64, hermitian_eigh, l2_diff, norm_sq_vec, two_sum_acc,
+        SparseRealCsr, C64, PI,
     };
     use std::collections::VecDeque;
 
@@ -2125,6 +2189,7 @@ mod dynamical_link_bell {
         pub c_b_im: f64,
         pub eta_avg: f64,
         pub v_dyn: f64,
+        pub v_dyn_arm_a: f64,
         pub s_chsh_zx: f64,
         pub s_chsh_xy: f64,
         pub j_eberhard_r025: f64,
@@ -2143,27 +2208,55 @@ mod dynamical_link_bell {
         psi_b_dn: &[C64],
         det_b: &[usize],
     ) -> PartialTraceBellEval {
-        let mut p_a_up = 0.0_f64;
-        let mut p_a_dn = 0.0_f64;
-        let mut c_a = C64::ZERO;
+        let mut p_a_up_hi = 0.0_f64;
+        let mut p_a_up_lo = 0.0_f64;
+        let mut p_a_dn_hi = 0.0_f64;
+        let mut p_a_dn_lo = 0.0_f64;
+        let mut c_a_re_hi = 0.0_f64;
+        let mut c_a_re_lo = 0.0_f64;
+        let mut c_a_im_hi = 0.0_f64;
+        let mut c_a_im_lo = 0.0_f64;
         for &idx in det_a {
-            p_a_up += psi_a_up[idx].norm_sq();
-            p_a_dn += psi_a_dn[idx].norm_sq();
-            c_a = c_a.add(psi_a_dn[idx].conj().mul(psi_a_up[idx]));
+            two_sum_acc(&mut p_a_up_hi, &mut p_a_up_lo, psi_a_up[idx].norm_sq());
+            two_sum_acc(&mut p_a_dn_hi, &mut p_a_dn_lo, psi_a_dn[idx].norm_sq());
+            let prod = psi_a_dn[idx].conj().mul(psi_a_up[idx]);
+            two_sum_acc(&mut c_a_re_hi, &mut c_a_re_lo, prod.re);
+            two_sum_acc(&mut c_a_im_hi, &mut c_a_im_lo, prod.im);
         }
-        let mut p_b_up = 0.0_f64;
-        let mut p_b_dn = 0.0_f64;
-        let mut c_b = C64::ZERO;
+        let p_a_up = p_a_up_hi + p_a_up_lo;
+        let p_a_dn = p_a_dn_hi + p_a_dn_lo;
+        let c_a = C64::new(c_a_re_hi + c_a_re_lo, c_a_im_hi + c_a_im_lo);
+
+        let mut p_b_up_hi = 0.0_f64;
+        let mut p_b_up_lo = 0.0_f64;
+        let mut p_b_dn_hi = 0.0_f64;
+        let mut p_b_dn_lo = 0.0_f64;
+        let mut c_b_re_hi = 0.0_f64;
+        let mut c_b_re_lo = 0.0_f64;
+        let mut c_b_im_hi = 0.0_f64;
+        let mut c_b_im_lo = 0.0_f64;
         for &idx in det_b {
-            p_b_up += psi_b_up[idx].norm_sq();
-            p_b_dn += psi_b_dn[idx].norm_sq();
-            c_b = c_b.add(psi_b_up[idx].conj().mul(psi_b_dn[idx]));
+            two_sum_acc(&mut p_b_up_hi, &mut p_b_up_lo, psi_b_up[idx].norm_sq());
+            two_sum_acc(&mut p_b_dn_hi, &mut p_b_dn_lo, psi_b_dn[idx].norm_sq());
+            let prod = psi_b_up[idx].conj().mul(psi_b_dn[idx]);
+            two_sum_acc(&mut c_b_re_hi, &mut c_b_re_lo, prod.re);
+            two_sum_acc(&mut c_b_im_hi, &mut c_b_im_lo, prod.im);
         }
+        let p_b_up = p_b_up_hi + p_b_up_lo;
+        let p_b_dn = p_b_dn_hi + p_b_dn_lo;
+        let c_b = C64::new(c_b_re_hi + c_b_re_lo, c_b_im_hi + c_b_im_lo);
 
         let eta_avg = 0.25 * (p_a_up + p_a_dn + p_b_up + p_b_dn);
         let denom_a = p_a_up + p_a_dn;
-        let v_dyn = if denom_a > 1e-15 {
+        let v_dyn_arm_a = if denom_a > 1e-15 {
             2.0 * c_a.abs() / denom_a
+        } else {
+            0.0
+        };
+        // True bipartite off-diagonal visibility |rho_{5,7}| / sqrt(rho_{5,5} * rho_{7,7})
+        let prod_p = p_a_up * p_b_dn * p_a_dn * p_b_up;
+        let v_dyn = if prod_p > 1e-30 {
+            (c_a.abs() * c_b.abs()) / prod_p.sqrt()
         } else {
             0.0
         };
@@ -2245,6 +2338,7 @@ mod dynamical_link_bell {
             c_b_im: clean_f64(c_b.im),
             eta_avg: clean_f64(eta_avg),
             v_dyn: clean_f64(v_dyn),
+            v_dyn_arm_a: clean_f64(v_dyn_arm_a),
             s_chsh_zx: clean_f64(s_chsh_zx),
             s_chsh_xy: clean_f64(s_chsh_xy),
             j_eberhard_r025: clean_f64(eval_eb(0.25)),
@@ -2858,6 +2952,9 @@ mod dynamical_link_bell {
         pub geometry: String,
         pub gauge_group: &'static str,
         pub dim: usize,
+        pub full_gauss_sector_dim: u64,
+        pub is_truncated_subspace: bool,
+        pub spin_independent_gauge: bool,
         pub g_sq: f64,
         pub k_plaq: f64,
         pub t_best: f64,
@@ -2958,6 +3055,7 @@ mod dynamical_link_bell {
         let rev_err = l2_diff(&psi_rev, psi0);
         let s_vn_fg = space.fermion_gauge_entropy(&best_psi);
         let eta_bound = space.bound_detector_prob(&best_psi, det_x_min);
+        // Spin-independent gauge coupling (H_up = H_dn): both spin branches share best_psi so V_dyn = 1
         let bell = eval_dynamical_bipartite_bell(&best_psi, &best_psi, &det, &best_psi, &best_psi, &det);
 
         DynBellRunResult {
@@ -2965,6 +3063,9 @@ mod dynamical_link_bell {
             geometry: geometry.to_string(),
             gauge_group: "Z2",
             dim: space.dim,
+            full_gauss_sector_dim: space.dim as u64,
+            is_truncated_subspace: false,
+            spin_independent_gauge: true,
             g_sq,
             k_plaq,
             t_best: clean_f64(best_t),
@@ -3129,7 +3230,9 @@ mod dynamical_link_bell {
         }
     }
 
-    // Spin-dependent dynamical gauge-link dephasing control
+    // Spin-dependent dynamical gauge-link dephasing control (explicit H_up != H_dn driving both
+    // gauge-field scattering and bipartite spin-gauge coherence collapse V_dyn << 1, complementing
+    // Theorem 5 which proves V_dyn <= 0.30 kills CHSH and Eberhard for all 0 < eta <= 1)
     pub struct SpinDephasingControl {
         pub dim: usize,
         pub g_sq_up: f64,
@@ -3306,6 +3409,44 @@ mod dynamical_link_bell {
         #[inline]
         fn idx(&self, q: usize, qbar: usize, g: usize) -> usize {
             (q * self.graph.n_verts + qbar) * self.n_loops + g
+        }
+
+        pub fn verify_gauss_all(&self) -> usize {
+            let v = self.graph.n_verts;
+            let e = self.graph.edges.len();
+            let expected_b1 = e + 1 - v;
+            let mut expected_loops = 1usize;
+            for _ in 0..expected_b1 {
+                expected_loops *= 3;
+            }
+            let mut violations = if self.n_loops == expected_loops { 0usize } else { 1usize };
+            for q in 0..v {
+                for qb in 0..v {
+                    let tf = &self.tree_flux[q][qb];
+                    for g in 0..self.n_loops {
+                        let lf = &self.loop_flux[g];
+                        for site in 0..v {
+                            let mut div = 0u8;
+                            for &(_, eid) in &self.graph.adj[site] {
+                                let fl = (tf[eid] + lf[eid]) % 3;
+                                let (eu, ev) = self.graph.edges[eid];
+                                if ev == site {
+                                    div = (div + fl) % 3;
+                                } else if eu == site {
+                                    div = (div + 3 - fl) % 3;
+                                }
+                            }
+                            let charge = ((if site == q { 1u8 } else { 0u8 })
+                                + (if site == qb { 2u8 } else { 0u8 }))
+                                % 3;
+                            if div != charge {
+                                violations += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            violations
         }
 
         pub fn build_hamiltonian(&self, j_hop: f64, g_sq: f64, k_plaq: f64) -> SparseRealCsr {
@@ -3512,6 +3653,7 @@ mod dynamical_link_bell {
                 }
             }
         }
+        // Spin-independent gauge coupling (H_up = H_dn): both spin branches share best_psi so V_dyn = 1
         let bell = eval_dynamical_bipartite_bell(&best_psi, &best_psi, &det, &best_psi, &best_psi, &det);
 
         DynBellRunResult {
@@ -3519,6 +3661,9 @@ mod dynamical_link_bell {
             geometry: geometry.to_string(),
             gauge_group: "GF3",
             dim: space.dim,
+            full_gauss_sector_dim: space.dim as u64,
+            is_truncated_subspace: false,
+            spin_independent_gauge: true,
             g_sq,
             k_plaq,
             t_best: clean_f64(best_t),
@@ -3532,7 +3677,8 @@ mod dynamical_link_bell {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 2D. Live Dynamical-Link 3D 6x2x2 Cube-Ladder (26 xy/yz/zx Plaquettes, Exact G_v = +1 Sector)
+    // 2D. Live Dynamical-Link 3D 6x2x2 Cube-Ladder (26 xy/yz/zx Plaquettes, Truncated Flux<=2 +
+    //     1-Plaquette G_v = +1 Subspace, dim = 976 of 1,207,959,552) + Exact 3D 3x2x2 Benchmark
     // ---------------------------------------------------------------------------------------------
 
     fn run_3d_cube_ladder_z2(
@@ -3546,13 +3692,16 @@ mod dynamical_link_bell {
     ) -> DynBellRunResult {
         let graph = GraphLattice::grid_3d(6, 2, 2);
         let v = graph.n_verts;
+        let b1_full = graph.edges.len() + 1 - v;
+        let full_gauss_sector_dim = (v as u64) * (v as u64) * (1u64 << b1_full);
         let plaq_masks: Vec<u64> = graph
             .plaquettes
             .iter()
             .map(|&[e0, e1, e2, e3]| (1u64 << e0) | (1u64 << e1) | (1u64 << e2) | (1u64 << e3))
             .collect();
 
-        // Build exact G_v = +1 basis: all flux <= 2 strings + all 26 single-plaquette closed magnetic loops (flux = 4)
+        // Build truncated G_v = +1 subspace (dim = 976 of 1,207,959,552): all flux <= 2 open
+        // strings plus all 26 single-plaquette closed magnetic loops (flux = 4) on contact mesons
         let mut basis: Vec<(u8, u8, u64)> = Vec::new();
         for q in 0..v {
             basis.push((q as u8, q as u8, 0u64));
@@ -3733,13 +3882,17 @@ mod dynamical_link_bell {
                 eta_bound += best_psi[idx].norm_sq();
             }
         }
+        // Spin-independent gauge coupling (H_up = H_dn) on the truncated 3D cube-ladder subspace
         let bell = eval_dynamical_bipartite_bell(&best_psi, &best_psi, &det, &best_psi, &best_psi, &det);
 
         DynBellRunResult {
             label: label.to_string(),
-            geometry: "3d_6x2x2_5cube_26plaq".to_string(),
+            geometry: "3d_6x2x2_5cube_26plaq_trunc_flux2_1plaq".to_string(),
             gauge_group: "Z2",
             dim,
+            full_gauss_sector_dim,
+            is_truncated_subspace: true,
+            spin_independent_gauge: true,
             g_sq,
             k_plaq,
             t_best: clean_f64(best_t),
@@ -3752,8 +3905,165 @@ mod dynamical_link_bell {
         }
     }
 
+    pub struct Dyn3DTruncationCheck {
+        pub geometry_exact: &'static str,
+        pub geometry_trunc: &'static str,
+        pub g_sq: f64,
+        pub k_plaq: f64,
+        pub t_eval: f64,
+        pub dim_exact: usize,
+        pub dim_trunc: usize,
+        pub norm_err_exact: f64,
+        pub norm_err_trunc: f64,
+        pub eta_exact: f64,
+        pub eta_trunc: f64,
+        pub abs_eta_err: f64,
+        pub s_chsh_exact: f64,
+        pub s_chsh_trunc: f64,
+        pub abs_s_err: f64,
+    }
+
+    // Exact-vs-truncated convergence benchmark on 3D 3x2x2 (dim = 73,728 exact vs flux <= 2 +
+    // 1-plaquette truncated subspace dim = 280) at g_sq = 16.0, k_plaq = 0.5
+    fn run_3d_truncation_check(space_exact: &DynLinkZ2Space) -> Dyn3DTruncationCheck {
+        let j_hop = 1.0_f64;
+        let g_sq = 16.0_f64;
+        let k_plaq = 0.5_f64;
+        let t_eval = 13.0_f64;
+        let det_x_min = 1usize;
+        let x_amps_0 = [(0usize, C64::ONE)];
+
+        // 1. Exact untruncated G_v = +1 sector on 3D 3x2x2 (dim = 73,728)
+        let csr_exact = space_exact.build_hamiltonian(j_hop, g_sq, k_plaq);
+        let psi_bare_exact = space_exact.initial_meson_packet(&x_amps_0);
+        let psi0_exact = dress_meson_from_hamiltonian(&csr_exact, &psi_bare_exact);
+        let det_exact = space_exact.detector_indices(det_x_min);
+        let p_det_0_exact: f64 = det_exact.iter().map(|&idx| psi0_exact[idx].norm_sq()).sum();
+        assert!(
+            p_det_0_exact < 1e-15,
+            "3D 3x2x2 exact benchmark must have zero initial detector overlap, got {}",
+            p_det_0_exact
+        );
+        let psi_exact = chebyshev_evolve_csr(&csr_exact, &psi0_exact, t_eval);
+        let norm_err_exact = (norm_sq_vec(&psi_exact) - 1.0).abs();
+        let bell_exact = eval_dynamical_bipartite_bell(
+            &psi_exact,
+            &psi_exact,
+            &det_exact,
+            &psi_exact,
+            &psi_exact,
+            &det_exact,
+        );
+        drop(csr_exact);
+
+        // 2. Identical flux <= 2 + 1-plaquette truncated G_v = +1 subspace on 3D 3x2x2
+        let graph = &space_exact.graph;
+        let v = graph.n_verts;
+        let plaq_masks: Vec<u64> = graph
+            .plaquettes
+            .iter()
+            .map(|&[e0, e1, e2, e3]| (1u64 << e0) | (1u64 << e1) | (1u64 << e2) | (1u64 << e3))
+            .collect();
+        let mut basis: Vec<(u8, u8, u64)> = Vec::new();
+        for q in 0..v {
+            basis.push((q as u8, q as u8, 0u64));
+            for &pm in &plaq_masks {
+                basis.push((q as u8, q as u8, pm));
+            }
+            for &(n1, e1) in &graph.adj[q] {
+                basis.push((q as u8, n1 as u8, 1u64 << e1));
+                for &(n2, e2) in &graph.adj[n1] {
+                    if n2 != q {
+                        basis.push((q as u8, n2 as u8, (1u64 << e1) | (1u64 << e2)));
+                    }
+                }
+            }
+        }
+        basis.sort_unstable();
+        basis.dedup();
+        let dim_trunc = basis.len();
+        let find_idx = |key: (u8, u8, u64)| -> Option<usize> { basis.binary_search(&key).ok() };
+        let mut rows: Vec<Vec<(usize, f64)>> = vec![Vec::new(); dim_trunc];
+        for (idx, &(q, qb, mask)) in basis.iter().enumerate() {
+            let e_cnt = mask.count_ones() as f64;
+            rows[idx].push((idx, 0.5 * g_sq * e_cnt));
+            for &(q2, eid) in &graph.adj[q as usize] {
+                if let Some(j) = find_idx((q2 as u8, qb, mask ^ (1u64 << eid))) {
+                    rows[idx].push((j, -j_hop));
+                }
+            }
+            for &(qb2, eid) in &graph.adj[qb as usize] {
+                if let Some(j) = find_idx((q, qb2 as u8, mask ^ (1u64 << eid))) {
+                    rows[idx].push((j, -j_hop));
+                }
+            }
+            for &pm in &plaq_masks {
+                if let Some(j) = find_idx((q, qb, mask ^ pm)) {
+                    rows[idx].push((j, -k_plaq));
+                }
+            }
+        }
+        let csr_trunc = SparseRealCsr::from_rows(&rows);
+        let mut psi_bare_trunc = vec![C64::ZERO; dim_trunc];
+        for site in 0..v {
+            if graph.coords[site][0] == 0 {
+                if let Some(idx) = find_idx((site as u8, site as u8, 0u64)) {
+                    psi_bare_trunc[idx] = C64::ONE;
+                }
+            }
+        }
+        let nrm_t = norm_sq_vec(&psi_bare_trunc).sqrt();
+        for z in psi_bare_trunc.iter_mut() {
+            *z = z.scale(1.0 / nrm_t);
+        }
+        let psi0_trunc = dress_meson_from_hamiltonian(&csr_trunc, &psi_bare_trunc);
+        let mut det_trunc = Vec::new();
+        for (idx, &(q, qb, _)) in basis.iter().enumerate() {
+            if graph.coords[q as usize][0] >= det_x_min && graph.coords[qb as usize][0] >= det_x_min {
+                det_trunc.push(idx);
+            }
+        }
+        let p_det_0_trunc: f64 = det_trunc.iter().map(|&idx| psi0_trunc[idx].norm_sq()).sum();
+        assert!(
+            p_det_0_trunc < 1e-15,
+            "3D 3x2x2 truncated benchmark must have zero initial detector overlap, got {}",
+            p_det_0_trunc
+        );
+        let psi_trunc = chebyshev_evolve_csr(&csr_trunc, &psi0_trunc, t_eval);
+        let norm_err_trunc = (norm_sq_vec(&psi_trunc) - 1.0).abs();
+        let bell_trunc = eval_dynamical_bipartite_bell(
+            &psi_trunc,
+            &psi_trunc,
+            &det_trunc,
+            &psi_trunc,
+            &psi_trunc,
+            &det_trunc,
+        );
+
+        let abs_eta_err = (bell_exact.eta_avg - bell_trunc.eta_avg).abs();
+        let abs_s_err = (bell_exact.s_chsh_zx - bell_trunc.s_chsh_zx).abs();
+
+        Dyn3DTruncationCheck {
+            geometry_exact: "3d_3x2x2_2cube_11plaq_exact",
+            geometry_trunc: "3d_3x2x2_2cube_11plaq_trunc_flux2_1plaq",
+            g_sq,
+            k_plaq,
+            t_eval,
+            dim_exact: space_exact.dim,
+            dim_trunc,
+            norm_err_exact: clean_f64(norm_err_exact),
+            norm_err_trunc: clean_f64(norm_err_trunc),
+            eta_exact: clean_f64(bell_exact.eta_avg),
+            eta_trunc: clean_f64(bell_trunc.eta_avg),
+            abs_eta_err: clean_f64(abs_eta_err),
+            s_chsh_exact: clean_f64(bell_exact.s_chsh_zx),
+            s_chsh_trunc: clean_f64(bell_trunc.s_chsh_zx),
+            abs_s_err: clean_f64(abs_s_err),
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------
-    // 2E. Live 2-Meson Counter-Propagating Collision on Exact Untruncated 4x2 Z_2 Lattice
+    // 2E. Live 2-Meson Bound-State Spreading and Contact Stability on Exact Untruncated 4x2 Z_2
     // ---------------------------------------------------------------------------------------------
 
     pub struct TwoMesonCollisionResult {
@@ -3763,6 +4073,8 @@ mod dynamical_link_bell {
         pub norm_err: f64,
         pub rev_err: f64,
         pub gauss_violations: usize,
+        pub prob_initial: f64,
+        pub prob_adjacent_contact: f64,
         pub prob_two_bound_mesons: f64,
         pub mean_flux_links: f64,
     }
@@ -3862,7 +4174,8 @@ mod dynamical_link_bell {
         let csr = SparseRealCsr::from_rows(&rows);
         let herm_err = csr.herm_err_sample();
 
-        // Launch two counter-propagating mesons at (x=0, y=0) and (x=3, y=0) / (x=0, y=1) and (x=3, y=1)
+        // Initialize symmetric zero-momentum two-meson state at opposite ends (x=0 and x=3, dist=3)
+        // on y=0 and y=1, and measure spreading away from psi0 plus nearest-neighbor contact (dist=1)
         let mut psi0 = vec![C64::ZERO; dim];
         let p_a = pair_idx[0][3];
         let p_b = pair_idx[4][7];
@@ -3875,9 +4188,19 @@ mod dynamical_link_bell {
         let norm_err = (norm_sq_vec(&psi_t) - 1.0).abs();
         let rev_err = l2_diff(&psi_rev, &psi0);
 
+        let mut overlap = C64::ZERO;
+        for k in 0..dim {
+            overlap = overlap.add(psi0[k].conj().mul(psi_t[k]));
+        }
+        let prob_initial = overlap.norm_sq();
+
+        let mut prob_adjacent_contact = 0.0_f64;
         let mut prob_two_bound_mesons = 0.0_f64;
         let mut mean_flux_links = 0.0_f64;
         for (qp, &(q1, q2)) in pairs.iter().enumerate() {
+            let c1 = space.graph.coords[q1];
+            let c2 = space.graph.coords[q2];
+            let is_adj = c1[0].abs_diff(c2[0]) + c1[1].abs_diff(c2[1]) == 1;
             for (qbp, &(qb1, qb2)) in pairs.iter().enumerate() {
                 let tf = space.tree_flux[q1][qb1] ^ space.tree_flux[q2][qb2];
                 for g in 0..n_loops {
@@ -3886,6 +4209,9 @@ mod dynamical_link_bell {
                     mean_flux_links += w * fl;
                     if fl <= 2.0 {
                         prob_two_bound_mesons += w;
+                    }
+                    if qp == qbp && is_adj {
+                        prob_adjacent_contact += w;
                     }
                 }
             }
@@ -3898,6 +4224,8 @@ mod dynamical_link_bell {
             norm_err: clean_f64(norm_err),
             rev_err: clean_f64(rev_err),
             gauss_violations,
+            prob_initial: clean_f64(prob_initial),
+            prob_adjacent_contact: clean_f64(prob_adjacent_contact),
             prob_two_bound_mesons: clean_f64(prob_two_bound_mesons),
             mean_flux_links: clean_f64(mean_flux_links),
         }
@@ -3906,6 +4234,7 @@ mod dynamical_link_bell {
     pub struct Part2Report {
         pub plaq4: Plaq4Check,
         pub z2_7x2_gauss_violations: usize,
+        pub gf3_6x2_gauss_violations: usize,
         pub z2_7x2_conf_g16: DynBellRunResult,
         pub z2_7x2_conf_g25: DynBellRunResult,
         pub z2_7x2_unconf_g0: DynBellRunResult,
@@ -3915,6 +4244,7 @@ mod dynamical_link_bell {
         pub gf3_unconf: DynBellRunResult,
         pub dyn3d_conf: DynBellRunResult,
         pub dyn3d_unconf: DynBellRunResult,
+        pub dyn3d_truncation_check: Dyn3DTruncationCheck,
         pub frozen_static: FrozenStaticControl,
         pub single_quark: SingleQuarkControl,
         pub spin_dephasing: SpinDephasingControl,
@@ -4064,6 +4394,7 @@ mod dynamical_link_bell {
 
         // 3. Exact untruncated dynamical-link GF(3) lattice (6x2, 5 plaquettes, dim = 34,992)
         let space_gf3 = DynLinkGF3Space::new(GraphLattice::grid_2d(6, 2));
+        let gf3_6x2_gauss_violations = space_gf3.verify_gauss_all();
         let psi_bare_gf3 = space_gf3.initial_meson_packet(&x_amps_3);
         let csr_gf3_g16 = space_gf3.build_hamiltonian(1.0, 16.0, 0.5);
         let psi0_gf3_g16 = dress_meson_from_hamiltonian(&csr_gf3_g16, &psi_bare_gf3);
@@ -4097,10 +4428,12 @@ mod dynamical_link_bell {
         );
         drop(csr_gf3_g0);
 
-        // 4. Live dynamical-link 3D cube-ladder (6x2x2 5-cube 26-plaquette confined + exact untruncated 3D unconfined)
+        // 4. Live dynamical-link 3D cube-ladder: truncated 6x2x2 (dim=976 of 1,207,959,552) +
+        //    exact untruncated 3D 3x2x2 (dim=73,728) convergence benchmark and unconfined control
         let dyn3d_conf = run_3d_cube_ladder_z2("z2_3d_6x2x2_confined_g16", 1.0, 16.0, 0.5, 12.5, 0.5, 12);
+        let space_3d_exact = DynLinkZ2Space::new(GraphLattice::grid_3d(3, 2, 2));
+        let dyn3d_truncation_check = run_3d_truncation_check(&space_3d_exact);
         let dyn3d_unconf = if is_full {
-            let space_3d_exact = DynLinkZ2Space::new(GraphLattice::grid_3d(3, 2, 2));
             let x_amps_1 = [(0usize, C64::ONE)];
             let psi_3d = space_3d_exact.initial_meson_packet(&x_amps_1);
             let csr_3d_g0 = space_3d_exact.build_hamiltonian(1.0, 0.0, 0.5);
@@ -4137,12 +4470,13 @@ mod dynamical_link_bell {
             )
         };
 
-        // 5. Live 2-meson head-on collision on exact untruncated 4x2 Z_2 lattice
+        // 5. Live 2-meson bound-state stability check on exact untruncated 4x2 Z_2 lattice
         let two_meson_collision = run_two_meson_collision();
 
         Part2Report {
             plaq4,
             z2_7x2_gauss_violations,
+            gf3_6x2_gauss_violations,
             z2_7x2_conf_g16,
             z2_7x2_conf_g25,
             z2_7x2_unconf_g0,
@@ -4152,6 +4486,7 @@ mod dynamical_link_bell {
             gf3_unconf,
             dyn3d_conf,
             dyn3d_unconf,
+            dyn3d_truncation_check,
             frozen_static,
             single_quark,
             spin_dephasing,
@@ -4166,7 +4501,7 @@ mod dynamical_link_bell {
 
 fn format_bell_json(b: &dynamical_link_bell::PartialTraceBellEval) -> String {
     format!(
-        "{{\"p_a_up\": {}, \"p_a_dn\": {}, \"c_a_re\": {}, \"c_a_im\": {}, \"p_b_up\": {}, \"p_b_dn\": {}, \"c_b_re\": {}, \"c_b_im\": {}, \"eta_avg\": {}, \"v_dyn\": {}, \"s_chsh_zx\": {}, \"s_chsh_xy\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}}}",
+        "{{\"p_a_up\": {}, \"p_a_dn\": {}, \"c_a_re\": {}, \"c_a_im\": {}, \"p_b_up\": {}, \"p_b_dn\": {}, \"c_b_re\": {}, \"c_b_im\": {}, \"eta_avg\": {}, \"v_dyn\": {}, \"v_dyn_arm_a\": {}, \"s_chsh_zx\": {}, \"s_chsh_xy\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}}}",
         fmt_f64(b.p_a_up),
         fmt_f64(b.p_a_dn),
         fmt_f64(b.c_a_re),
@@ -4177,6 +4512,7 @@ fn format_bell_json(b: &dynamical_link_bell::PartialTraceBellEval) -> String {
         fmt_f64(b.c_b_im),
         fmt_f64(b.eta_avg),
         fmt_f64(b.v_dyn),
+        fmt_f64(b.v_dyn_arm_a),
         fmt_f64(b.s_chsh_zx),
         fmt_f64(b.s_chsh_xy),
         fmt_f64(b.j_eberhard_r025),
@@ -4190,11 +4526,14 @@ fn format_bell_json(b: &dynamical_link_bell::PartialTraceBellEval) -> String {
 
 fn format_dyn_run_json(r: &dynamical_link_bell::DynBellRunResult) -> String {
     format!(
-        "{{\"label\": \"{}\", \"geometry\": \"{}\", \"gauge_group\": \"{}\", \"dim\": {}, \"g_sq\": {}, \"k_plaq\": {}, \"t_best\": {}, \"norm_err\": {}, \"rev_err\": {}, \"herm_err\": {}, \"s_vn_fg\": {}, \"eta_bound\": {}, \"bell\": {}}}",
+        "{{\"label\": \"{}\", \"geometry\": \"{}\", \"gauge_group\": \"{}\", \"dim\": {}, \"full_gauss_sector_dim\": {}, \"is_truncated_subspace\": {}, \"spin_independent_gauge\": {}, \"g_sq\": {}, \"k_plaq\": {}, \"t_best\": {}, \"norm_err\": {}, \"rev_err\": {}, \"herm_err\": {}, \"s_vn_fg\": {}, \"eta_bound\": {}, \"bell\": {}}}",
         r.label,
         r.geometry,
         r.gauge_group,
         r.dim,
+        r.full_gauss_sector_dim,
+        r.is_truncated_subspace,
+        r.spin_independent_gauge,
         fmt_fixed(r.g_sq),
         fmt_fixed(r.k_plaq),
         fmt_fixed(r.t_best),
@@ -4207,6 +4546,27 @@ fn format_dyn_run_json(r: &dynamical_link_bell::DynBellRunResult) -> String {
     )
 }
 
+fn format_dyn3d_trunc_json(t: &dynamical_link_bell::Dyn3DTruncationCheck) -> String {
+    format!(
+        "{{\"geometry_exact\": \"{}\", \"geometry_trunc\": \"{}\", \"g_sq\": {}, \"k_plaq\": {}, \"t_eval\": {}, \"dim_exact\": {}, \"dim_trunc\": {}, \"norm_err_exact\": {}, \"norm_err_trunc\": {}, \"eta_exact\": {}, \"eta_trunc\": {}, \"abs_eta_err\": {}, \"s_chsh_exact\": {}, \"s_chsh_trunc\": {}, \"abs_s_err\": {}}}",
+        t.geometry_exact,
+        t.geometry_trunc,
+        fmt_fixed(t.g_sq),
+        fmt_fixed(t.k_plaq),
+        fmt_fixed(t.t_eval),
+        t.dim_exact,
+        t.dim_trunc,
+        fmt_f64(t.norm_err_exact),
+        fmt_f64(t.norm_err_trunc),
+        fmt_f64(t.eta_exact),
+        fmt_f64(t.eta_trunc),
+        fmt_f64(t.abs_eta_err),
+        fmt_f64(t.s_chsh_exact),
+        fmt_f64(t.s_chsh_trunc),
+        fmt_f64(t.abs_s_err)
+    )
+}
+
 fn build_report_json(
     mode: &str,
     elapsed_sec: f64,
@@ -4214,7 +4574,7 @@ fn build_report_json(
     p2: &dynamical_link_bell::Part2Report,
 ) -> String {
     format!(
-        "{{\n  \"module\": \"toric4d-memory-dynbell\",\n  \"mode\": \"{}\",\n  \"elapsed_sec\": {},\n  \"part1_toric4d_thermal_memory\": {{\n    \"z4_chain_complex_d2_d3_violations\": {},\n    \"z4_homology_invariance_violations\": {},\n    \"d4_chain_complex_d2_d3_violations\": {},\n    \"d4_homology_invariance_violations\": {},\n    \"d4_l3_counts\": [{}, {}, {}, {}],\n    \"z4_cold_beta\": {},\n    \"z4_hot_beta\": {},\n    \"z4_cold_growth_ratio\": {},\n    \"z4_vs_2d_ratio\": {},\n    \"z4_vs_3d_ratio\": {},\n    \"d4_cold_beta\": {},\n    \"d4_hot_beta\": {},\n    \"d4_cold_growth_ratio\": {},\n    \"d4_vs_2d_ratio\": {},\n    \"d4_vs_3d_ratio\": {},\n    \"z4_points\": {},\n    \"d4_points\": {},\n    \"ctrl2d_points\": {},\n    \"ctrl3d_points\": {}\n  }},\n  \"part2_dynamical_link_bell\": {{\n    \"plaq4_exact_crosscheck\": {{\n      \"dim\": {},\n      \"j_hop\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"gauss_comm_err\": {},\n      \"bare_gauss_comm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_exp_err\": {},\n      \"p_meson01\": {},\n      \"p_meson02\": {},\n      \"p_meson12\": {},\n      \"p_plaq_flip\": {},\n      \"s_vn_fg\": {}\n    }},\n    \"z2_7x2_gauss_violations\": {},\n    \"z2_7x2_conf_g16\": {},\n    \"z2_7x2_conf_g25\": {},\n    \"z2_7x2_unconf_g0\": {},\n    \"z2_open2d_conf\": {},\n    \"z2_open2d_unconf\": {},\n    \"gf3_conf\": {},\n    \"gf3_unconf\": {},\n    \"dyn3d_conf\": {},\n    \"dyn3d_unconf\": {},\n    \"frozen_static_control\": {{\n      \"dim\": {},\n      \"t_best\": {},\n      \"eta_static\": {},\n      \"s_vn_fg_static\": {},\n      \"norm_err\": {}\n    }},\n    \"single_quark_control\": {{\n      \"dim\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_eval\": {},\n      \"prob_src\": {},\n      \"eta_det\": {},\n      \"norm_err\": {},\n      \"bell\": {}\n    }},\n    \"spin_dephasing_control\": {{\n      \"dim\": {},\n      \"g_sq_up\": {},\n      \"g_sq_dn\": {},\n      \"k_up\": {},\n      \"k_dn\": {},\n      \"t_eval\": {},\n      \"norm_err_max\": {},\n      \"bell\": {}\n    }},\n    \"two_meson_collision\": {{\n      \"dim\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_violations\": {},\n      \"prob_two_bound_mesons\": {},\n      \"mean_flux_links\": {}\n    }}\n  }},\n  \"epistemic_ledger\": {{\n    \"tier_a_theorems\": [\n      \"thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation\",\n      \"thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier\",\n      \"thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime\",\n      \"thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation\",\n      \"thm_tmb_dynamical_flux_tube_eberhard_chsh_window\",\n      \"thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope\"\n    ],\n    \"tier_b_computations\": [\n      \"4D Z^4 and 4D D_4 {{3,3,4,3}} thermally self-correcting toric quantum memory Glauber Monte Carlo vs 2D and 3D constant-barrier collapse controls\",\n      \"Zero-PRNG exact Chebyshev unitary live dynamical-link Z_2 and GF(3) 2D and 3D fermion-gauge meson Bell transport with five negative controls\"\n    ],\n    \"tier_c_boundaries\": [\n      \"4D D_4 and Z^4 thermally self-correcting toric quantum memory requires explicit 2-form plaquette stabilizers and thermal/resettable entropy export rather than unmodified closed bare U where 18 of 23 global stabilizers break\",\n      \"Finite-lattice live dynamical-link Z_2 and GF(3) meson Bell transport requires explicit dynamical gauge links and does not yet derive macroscopic 3D+ multi-particle Bell violations from unmodified 0-link bare U\"\n    ]\n  }}\n}}\n",
+        "{{\n  \"module\": \"toric4d-memory-dynbell\",\n  \"mode\": \"{}\",\n  \"elapsed_sec\": {},\n  \"part1_toric4d_thermal_memory\": {{\n    \"z4_chain_complex_d2_d3_violations\": {},\n    \"z4_homology_invariance_violations\": {},\n    \"d4_chain_complex_d2_d3_violations\": {},\n    \"d4_homology_invariance_violations\": {},\n    \"d4_l3_counts\": [{}, {}, {}, {}],\n    \"z4_cold_beta\": {},\n    \"z4_hot_beta\": {},\n    \"z4_cold_growth_ratio\": {},\n    \"z4_vs_2d_ratio\": {},\n    \"z4_vs_3d_ratio\": {},\n    \"d4_cold_beta\": {},\n    \"d4_hot_beta\": {},\n    \"d4_cold_growth_ratio\": {},\n    \"d4_vs_2d_ratio\": {},\n    \"d4_vs_3d_ratio\": {},\n    \"z4_points\": {},\n    \"d4_points\": {},\n    \"ctrl2d_points\": {},\n    \"ctrl3d_points\": {}\n  }},\n  \"part2_dynamical_link_bell\": {{\n    \"plaq4_exact_crosscheck\": {{\n      \"dim\": {},\n      \"j_hop\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"gauss_comm_err\": {},\n      \"bare_gauss_comm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_exp_err\": {},\n      \"p_meson01\": {},\n      \"p_meson02\": {},\n      \"p_meson12\": {},\n      \"p_plaq_flip\": {},\n      \"s_vn_fg\": {}\n    }},\n    \"z2_7x2_gauss_violations\": {},\n    \"gf3_6x2_gauss_violations\": {},\n    \"z2_7x2_conf_g16\": {},\n    \"z2_7x2_conf_g25\": {},\n    \"z2_7x2_unconf_g0\": {},\n    \"z2_open2d_conf\": {},\n    \"z2_open2d_unconf\": {},\n    \"gf3_conf\": {},\n    \"gf3_unconf\": {},\n    \"dyn3d_conf\": {},\n    \"dyn3d_unconf\": {},\n    \"dyn3d_truncation_check\": {},\n    \"frozen_static_control\": {{\n      \"dim\": {},\n      \"t_best\": {},\n      \"eta_static\": {},\n      \"s_vn_fg_static\": {},\n      \"norm_err\": {}\n    }},\n    \"single_quark_control\": {{\n      \"dim\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_eval\": {},\n      \"prob_src\": {},\n      \"eta_det\": {},\n      \"norm_err\": {},\n      \"bell\": {}\n    }},\n    \"spin_dephasing_control\": {{\n      \"dim\": {},\n      \"g_sq_up\": {},\n      \"g_sq_dn\": {},\n      \"k_up\": {},\n      \"k_dn\": {},\n      \"t_eval\": {},\n      \"norm_err_max\": {},\n      \"bell\": {}\n    }},\n    \"two_meson_collision\": {{\n      \"dim\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_violations\": {},\n      \"prob_initial\": {},\n      \"prob_adjacent_contact\": {},\n      \"prob_two_bound_mesons\": {},\n      \"mean_flux_links\": {}\n    }}\n  }},\n  \"epistemic_ledger\": {{\n    \"tier_a_theorems\": [\n      \"thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation\",\n      \"thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier\",\n      \"thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime\",\n      \"thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation\",\n      \"thm_tmb_dynamical_flux_tube_eberhard_chsh_window\",\n      \"thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope\"\n    ],\n    \"tier_b_computations\": [\n      \"4D Z^4 and 4D D_4 {{3,3,4,3}} thermally self-correcting toric quantum memory Glauber Monte Carlo vs 2D and 3D constant-barrier collapse controls\",\n      \"Zero-PRNG Chebyshev unitary live dynamical-link Z_2 and GF(3) 2D (exact) and 3D (6x2x2 truncated flux<=2 + 1-plaquette subspace dim=976 of 1,207,959,552, validated against exact 3D 3x2x2 dim=73,728) fermion-gauge meson Bell transport with four negative controls plus a two-meson bound-state stability check\"\n    ],\n    \"tier_c_boundaries\": [\n      \"4D D_4 and Z^4 thermally self-correcting toric quantum memory requires explicit 2-form plaquette stabilizers and thermal/resettable entropy export rather than unmodified closed bare U where 18 of 23 global stabilizers break\",\n      \"Finite-lattice live dynamical-link Z_2 and GF(3) meson Bell transport requires explicit dynamical gauge links (and uses a flux<=2 + 1-plaquette subspace on 3D 6x2x2, benchmarked against exact 3D 3x2x2) and does not yet derive macroscopic 3D+ multi-particle Bell violations from unmodified 0-link bare U\"\n    ]\n  }}\n}}\n",
         mode,
         fmt_fixed(elapsed_sec),
         p1.z4_d2_d3_violations,
@@ -4256,6 +4616,7 @@ fn build_report_json(
         fmt_f64(p2.plaq4.p_plaq_flip),
         fmt_f64(p2.plaq4.s_vn_fg),
         p2.z2_7x2_gauss_violations,
+        p2.gf3_6x2_gauss_violations,
         format_dyn_run_json(&p2.z2_7x2_conf_g16),
         format_dyn_run_json(&p2.z2_7x2_conf_g25),
         format_dyn_run_json(&p2.z2_7x2_unconf_g0),
@@ -4265,6 +4626,7 @@ fn build_report_json(
         format_dyn_run_json(&p2.gf3_unconf),
         format_dyn_run_json(&p2.dyn3d_conf),
         format_dyn_run_json(&p2.dyn3d_unconf),
+        format_dyn3d_trunc_json(&p2.dyn3d_truncation_check),
         p2.frozen_static.dim,
         fmt_fixed(p2.frozen_static.t_best),
         fmt_f64(p2.frozen_static.eta_static),
@@ -4292,6 +4654,8 @@ fn build_report_json(
         fmt_f64(p2.two_meson_collision.norm_err),
         fmt_f64(p2.two_meson_collision.rev_err),
         p2.two_meson_collision.gauss_violations,
+        fmt_f64(p2.two_meson_collision.prob_initial),
+        fmt_f64(p2.two_meson_collision.prob_adjacent_contact),
         fmt_f64(p2.two_meson_collision.prob_two_bound_mesons),
         fmt_f64(p2.two_meson_collision.mean_flux_links)
     )
@@ -4389,6 +4753,15 @@ mod tests {
         let (d4_4_d2d3, d4_4_hom) = d4_4.verify_chain_complex();
         assert_eq!(d4_4_d2d3, 0);
         assert_eq!(d4_4_hom, 0);
+
+        let d4_5 = thermal_memory_4d::Toric4DD4::new(5);
+        assert_eq!(d4_5.n_verts, 625);
+        assert_eq!(d4_5.n_edges, 12 * 625);
+        assert_eq!(d4_5.n_faces, 32 * 625);
+        assert_eq!(d4_5.n_tets, 24 * 625);
+        let (d4_5_d2d3, d4_5_hom) = d4_5.verify_chain_complex();
+        assert_eq!(d4_5_d2d3, 0);
+        assert_eq!(d4_5_hom, 0);
     }
 
     #[test]
@@ -4440,6 +4813,8 @@ mod tests {
     fn test_dyn_link_z2_gauss_and_bell_trace_identities() {
         let space = dynamical_link_bell::DynLinkZ2Space::new(dynamical_link_bell::GraphLattice::grid_2d(4, 2));
         assert_eq!(space.verify_gauss_all(), 0);
+        let space_gf3 = dynamical_link_bell::DynLinkGF3Space::new(dynamical_link_bell::GraphLattice::grid_2d(4, 2));
+        assert_eq!(space_gf3.verify_gauss_all(), 0);
         let psi = vec![C64::new(0.95_f64.sqrt(), 0.0), C64::new(0.05_f64.sqrt(), 0.0)];
         let det = vec![0usize];
         let bell = dynamical_link_bell::eval_dynamical_bipartite_bell(&psi, &psi, &det, &psi, &psi, &det);
@@ -4447,37 +4822,148 @@ mod tests {
         assert!(bell.rho_herm_err < 1e-14);
         assert!(bell.rho_min_eig > -1e-14);
         assert!(bell.no_signaling_err < 1e-14);
+        assert!((bell.v_dyn - 1.0).abs() < 1e-14);
+        assert!((bell.v_dyn_arm_a - 1.0).abs() < 1e-14);
         let expected_s = 2.0 * 2.0_f64.sqrt() * 0.95 * 0.95 + 2.0 * 0.05 * 0.05;
         assert!((bell.s_chsh_zx - expected_s).abs() < 1e-12);
         assert!((bell.s_chsh_xy - expected_s).abs() < 1e-12);
+
+        // Asymmetric spin-arm check verifying true bipartite visibility V_dyn = |c_a||c_b| / sqrt(p_a_up p_b_dn p_a_dn p_b_up)
+        let psi_up = vec![C64::new(0.6, 0.0), C64::new(0.8, 0.0)];
+        let psi_dn = vec![C64::new(0.3, 0.0), C64::new(0.0, 0.4), C64::new(0.0, 0.0)];
+        let det2 = vec![0usize, 1usize];
+        let bell_asym = dynamical_link_bell::eval_dynamical_bipartite_bell(
+            &psi_up,
+            &psi_dn[..2],
+            &det2,
+            &psi_up,
+            &psi_dn[..2],
+            &det2,
+        );
+        // p_up = 0.36 + 0.64 = 1.0, p_dn = 0.09 + 0.16 = 0.25
+        // c_a = 0.3*0.6 + (-0.4i)*0.8 = 0.18 - 0.32i -> |c_a|^2 = 0.0324 + 0.1024 = 0.1348
+        // sqrt(p_a_up * p_b_dn * p_a_dn * p_b_up) = 1.0 * 0.25 = 0.25 -> v_dyn = 0.1348 / 0.25 = 0.5392
+        assert!((bell_asym.v_dyn - (0.1348_f64 / 0.25_f64)).abs() < 1e-12);
+        assert!((bell_asym.v_dyn_arm_a - (2.0 * 0.1348_f64.sqrt() / 1.25_f64)).abs() < 1e-12);
     }
 
     #[test]
     fn test_d4_polytope_sweep_decoder_local_and_link() {
         let d4 = thermal_memory_4d::Toric4DD4::new(3);
-        let lower_cnt = d4.is_lower.iter().filter(|&&b| b).count();
-        assert_eq!(lower_cnt, 12);
-        for a in 0..24 {
-            if !d4.is_lower[a] {
-                continue;
-            }
-            for b in 0..24 {
-                if d4.is_lower[b] && a != b {
-                    assert!(d4.lower_next[a][b] >= 0);
+        // Verify spherical-shell lower link is non-empty and connected for every nonzero D_4 point in [-3, 3]^4
+        for x0 in -3i32..=3 {
+            for x1 in -3i32..=3 {
+                for x2 in -3i32..=3 {
+                    for x3 in -3i32..=3 {
+                        if ((x0 + x1 + x2 + x3) & 1) != 0 || (x0 == 0 && x1 == 0 && x2 == 0 && x3 == 0) {
+                            continue;
+                        }
+                        let (lower_mask, inner_mask) = d4.lower_link_masks([x0, x1, x2, x3]);
+                        assert!(lower_mask != 0 && inner_mask != 0);
+                        let start = lower_mask.trailing_zeros() as usize;
+                        let mut visited = 1u32 << start;
+                        let mut stack = [0usize; 24];
+                        let mut sp = 0usize;
+                        stack[sp] = start;
+                        sp += 1;
+                        while sp > 0 {
+                            sp -= 1;
+                            let u = stack[sp];
+                            let mut nbrs = (d4.root_adj[u] & lower_mask) & !visited;
+                            while nbrs != 0 {
+                                let v = nbrs.trailing_zeros() as usize;
+                                nbrs &= nbrs - 1;
+                                visited |= 1u32 << v;
+                                stack[sp] = v;
+                                sp += 1;
+                            }
+                        }
+                        assert_eq!(visited, lower_mask);
+                    }
                 }
             }
         }
-        // Flip a local patch of faces incident to vertex 0 and verify trivial homology recovery
-        let mut e = vec![0u8; d4.n_faces];
-        let mut s = vec![0u8; d4.n_edges];
-        for f in 0..6 {
-            let [e0, e1, e2] = d4.face_edges[f];
-            e[f] ^= 1;
+
+        let find_root = |lat: &thermal_memory_4d::Toric4DD4, v: [i32; 4]| -> usize {
+            lat.roots_x.iter().position(|&r| r == v).unwrap()
+        };
+        let flip_tri = |lat: &thermal_memory_4d::Toric4DD4,
+                        e: &mut [u8],
+                        s: &mut [u8],
+                        a: usize,
+                        b: usize,
+                        c: usize| {
+            let mut key = [a, b, c];
+            key.sort_unstable();
+            let fid = lat.face_lookup[&key];
+            let [e0, e1, e2] = lat.face_edges[fid];
+            e[fid] ^= 1;
             s[e0] ^= 1;
             s[e1] ^= 1;
             s[e2] ^= 1;
+        };
+
+        // Contractible chordless 4-cycle plus 3-step strip along (0,0,1,-1) (dn2 = 6 >= L = 5) on L = 5
+        let d4_5 = thermal_memory_4d::Toric4DD4::new(5);
+        let mut e5 = vec![0u8; d4_5.n_faces];
+        let mut s5 = vec![0u8; d4_5.n_edges];
+        let r_p0 = find_root(&d4_5, [1, 0, 1, 0]);
+        let r_p1 = find_root(&d4_5, [0, 1, 1, 0]);
+        let r_p2 = find_root(&d4_5, [-1, 0, 1, 0]);
+        let r_p3 = find_root(&d4_5, [0, -1, 1, 0]);
+        let r_star = find_root(&d4_5, [0, 0, 1, -1]);
+        let u0 = 0usize;
+        let v_p0 = d4_5.v_adj[u0][r_p0].0;
+        let v_p1 = d4_5.v_adj[u0][r_p1].0;
+        let v_p2 = d4_5.v_adj[u0][r_p2].0;
+        let v_p3 = d4_5.v_adj[u0][r_p3].0;
+        flip_tri(&d4_5, &mut e5, &mut s5, u0, v_p0, v_p1);
+        flip_tri(&d4_5, &mut e5, &mut s5, u0, v_p1, v_p2);
+        flip_tri(&d4_5, &mut e5, &mut s5, u0, v_p2, v_p3);
+        flip_tri(&d4_5, &mut e5, &mut s5, u0, v_p3, v_p0);
+        // Verify pure chordless 4-cycle decodes cleanly
+        assert!(!d4_5.decode_logical_error(&e5, &s5));
+        // Extend along r_star = (0,0,1,-1) for 3 steps (dn2 = 6 > L = 5) and verify trivial homology
+        let mut cur_u = u0;
+        for _ in 0..3 {
+            let nxt_u = d4_5.v_adj[cur_u][r_star].0;
+            let cur_p0 = d4_5.v_adj[cur_u][r_p0].0;
+            let nxt_p0 = d4_5.v_adj[nxt_u][r_p0].0;
+            flip_tri(&d4_5, &mut e5, &mut s5, cur_u, nxt_u, cur_p0);
+            flip_tri(&d4_5, &mut e5, &mut s5, nxt_u, cur_p0, nxt_p0);
+            cur_u = nxt_u;
         }
-        assert!(!d4.decode_logical_error(&e, &s));
+        assert!(!d4_5.decode_logical_error(&e5, &s5));
+
+        // Non-contractible 2-torus sheet on L = 3 (with and without a chordless 4-cycle puncture)
+        let mut e_torus = vec![0u8; d4.n_faces];
+        let mut s_torus = vec![0u8; d4.n_edges];
+        let r_n1 = find_root(&d4, [1, -1, 0, 0]);
+        let r_n2 = find_root(&d4, [0, 1, 1, 0]);
+        let r_n12 = find_root(&d4, [1, 0, 1, 0]);
+        for n1 in 0..3usize {
+            for n2 in 0..3usize {
+                let u = 3 * (n1 + 3 * n2);
+                let v1 = d4.v_adj[u][r_n1].0;
+                let v2 = d4.v_adj[u][r_n2].0;
+                let v12 = d4.v_adj[u][r_n12].0;
+                flip_tri(&d4, &mut e_torus, &mut s_torus, u, v1, v12);
+                flip_tri(&d4, &mut e_torus, &mut s_torus, u, v2, v12);
+            }
+        }
+        assert!(s_torus.iter().all(|&v| v == 0));
+        assert!(d4.decode_logical_error(&e_torus, &s_torus));
+        // Add a chordless 4-cycle local cap onto the 2-torus and verify logical error is still detected
+        let t_p0 = d4.v_adj[0][find_root(&d4, [1, 0, 1, 0])].0;
+        let t_p1 = d4.v_adj[0][find_root(&d4, [0, 1, 1, 0])].0;
+        let t_p2 = d4.v_adj[0][find_root(&d4, [-1, 0, 1, 0])].0;
+        let t_p3 = d4.v_adj[0][find_root(&d4, [0, -1, 1, 0])].0;
+        flip_tri(&d4, &mut e_torus, &mut s_torus, 0, t_p0, t_p1);
+        flip_tri(&d4, &mut e_torus, &mut s_torus, 0, t_p1, t_p2);
+        flip_tri(&d4, &mut e_torus, &mut s_torus, 0, t_p2, t_p3);
+        flip_tri(&d4, &mut e_torus, &mut s_torus, 0, t_p3, t_p0);
+        assert!(s_torus.iter().any(|&v| v != 0));
+        assert!(d4.decode_logical_error(&e_torus, &s_torus));
     }
 
     #[test]

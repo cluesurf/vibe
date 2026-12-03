@@ -25,9 +25,11 @@
 //   - DYM-G2: Independent TS native 4D D_4 b = 2 4-sub-triangle symmetric MK-RG cross-check
 //             (< 1e-11 vs Rust) + U(1) deconfining critical point cross-check + independent
 //             non-perturbative Lambda_{D_4} / Lambda_{Z^4} 2-loop bare and tadpole audit.
-//   - DYM-G3: Independent TS construction of Hurwitz 2T (24), 2O (48), and 2I (120) quaternion
-//             subgroups, exact group closure and minimal Wilson excitations, and audit of live
-//             4D D_4 freezing hierarchy beta_freeze(2T) < beta_freeze(2O) < beta_freeze(2I).
+//   - DYM-G3: Independent TS construction of finite binary polyhedral subgroups of SU(2):
+//             Hurwitz binary tetrahedral 2T (24), crystallographic binary octahedral 2O (48, 2T < 2O),
+//             and non-crystallographic binary icosahedral 2I (120, 2T < 2I, 48 does not divide 120),
+//             exact group closure and minimal Wilson excitations, and audit of live 4D D_4
+//             freezing hierarchy beta_freeze(2T) < beta_freeze(2O) < beta_freeze(2I).
 //   - DYM-G4: Independent TS single-octahedron (7x7) and full 24-cell (73x73) axial-tree Hessian
 //             Jacobi spectra (< 1e-10 vs Rust, lambda_min > 0), independent GF(3) and Q_8 Bianchi
 //             plus native BigInt Z[zeta_9][1/6] 6+6 beat reversal (0 drift), empirical large-field
@@ -801,6 +803,30 @@ function gate1GevpCornellAndScaling(art: RustArtifact, modeLabel: string): void 
     assert(run.r0_over_a !== null && run.r0_over_a > 1.0, 'r0_over_a must exceed 1.0')
     assert(run.wilson_flow_t0 !== null && run.wilson_flow_t0 > 0, 'wilson_flow_t0 must be positive')
     assert(run.gevp_0pp.best_m !== null && run.gevp_0pp.best_m > 0, 'GEVP 0++ mass must be positive')
+    for (const g of [run.gevp_0pp, run.gevp_2pp]) {
+      if (g.selected_window === '1->2') {
+        const c2 = g.c_proj[2]
+        const c2Err = g.c_proj_err[2]
+        assert(
+          c2 !== null &&
+            c2 !== undefined &&
+            c2Err !== null &&
+            c2Err !== undefined &&
+            c2 > 0 &&
+            c2 / Math.max(c2Err, 1e-12) >= 3.0 - 1e-9,
+          `Selected 1->2 window violates c_proj[2] SNR >= 3.0 on ${run.lattice} beta=${run.beta}`,
+        )
+        assert(
+          g.m_t01 !== null &&
+            g.m_t01_err !== null &&
+            g.m_t12 !== null &&
+            g.m_t12_err !== null &&
+            g.m_t12 <= g.m_t01 + 2.0 * g.m_t01_err + 1e-9 &&
+            g.m_t12_err / Math.max(g.m_t12, 1e-12) < 0.25 + 1e-9,
+          `Selected 1->2 window violates variational monotonicity or <25% error on ${run.lattice} beta=${run.beta}`,
+        )
+      }
+    }
 
     const tsFit = tsFitCornellFixedLuscher(run.static_potential, 1.4)
     maxCornellErr = Math.max(maxCornellErr, Math.abs(tsFit.sigma - run.sigma_cornell_a2))
@@ -884,7 +910,7 @@ function gate1GevpCornellAndScaling(art: RustArtifact, modeLabel: string): void 
 function gate2NativeD4MkRgAndLambda(art: RustArtifact): void {
   const t0 = performance.now()
   const mk = art.d4_mk_rg
-  assert(Math.abs(mk.dobrushin_basin - 0.2878) < 1e-12, 'Unexpected Dobrushin basin threshold')
+  assert(Math.abs(mk.dobrushin_basin - 0.285) < 1e-12, 'Unexpected Dobrushin basin threshold')
   assert(mk.su2_flow.length === 12, `Expected 12 SU(2) MK-RG rows, got ${mk.su2_flow.length}`)
   let maxSu2Err = 0
   for (const row of mk.su2_flow) {
@@ -961,7 +987,7 @@ function gate2NativeD4MkRgAndLambda(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE 3: HURWITZ 2T (24), 2O (48), 2I (120) CLOSURE & LIVE FREEZING HIERARCHY
+// GATE 3: FINITE BINARY POLYHEDRAL SUBGROUPS 2T (24), 2O (48), 2I (120) < SU(2) & FREEZING HIERARCHY
 // =================================================================================================
 
 function gate3SubgroupBridge(art: RustArtifact): void {
@@ -973,11 +999,13 @@ function gate3SubgroupBridge(art: RustArtifact): void {
   ]
   assert(art.subgroup_bridge.subgroups.length === 3, 'Expected exactly 3 subgroups (2T, 2O, 2I)')
 
+  const subgroupSets = new Map<'2T' | '2O' | '2I', Set<string>>()
   for (let idx = 0; idx < 3; idx++) {
     const [name, order, deltaSExpect] = expectedDefs[idx]!
     const elems = buildTsSubgroup(name)
     assert(elems.length === order, `TS subgroup ${name} order mismatch: ${elems.length}`)
     const lookup = new Set(elems.map(qKey))
+    subgroupSets.set(name, lookup)
     let maxNonIdA0 = -2
     for (const g of elems) {
       const isId = Math.abs(g[0] - 1) < 1e-12 && Math.abs(g[1]) < 1e-12 && Math.abs(g[2]) < 1e-12 && Math.abs(g[3]) < 1e-12
@@ -996,6 +1024,23 @@ function gate3SubgroupBridge(art: RustArtifact): void {
     assert(rustSg.max_confined_tracking_err < 0.05, `Rust ${name} confined tracking error >= 0.05`)
   }
 
+  // Verify true branching poset: 2T < 2O < SU(2) and 2T < 2I < SU(2), while 2O is not a subgroup of 2I
+  const set2T = subgroupSets.get('2T')!
+  const set2O = subgroupSets.get('2O')!
+  const set2I = subgroupSets.get('2I')!
+  for (const k of set2T) {
+    assert(set2O.has(k), '2T must embed in 2O')
+    assert(set2I.has(k), '2T must embed in 2I')
+  }
+  assert(set2I.size % set2O.size !== 0, 'Lagrange obstruction: |2O| = 48 must not divide |2I| = 120')
+  let outside2I = 0
+  for (const k of set2O) {
+    if (!set2I.has(k)) outside2I++
+  }
+  assert(outside2I > 0, '2O cannot be a subset of 2I')
+  const leanWitness2I: Quat4 = [(1 + Math.sqrt(5)) / 4, 0.5, (Math.sqrt(5) - 1) / 4, 0]
+  assert(set2I.has(qKey(leanWitness2I)), 'Lean even-permutation dymWitness2I must belong to 2I')
+
   const bf2T = art.subgroup_bridge.subgroups[0]!.beta_freeze
   const bf2O = art.subgroup_bridge.subgroups[1]!.beta_freeze
   const bf2I = art.subgroup_bridge.subgroups[2]!.beta_freeze
@@ -1010,9 +1055,9 @@ function gate3SubgroupBridge(art: RustArtifact): void {
   recordGate(
     'DYM-G3',
     'Tier A/B',
-    'Hurwitz 2T (24), 2O (48), 2I (120) exact group closure & live 4D D_4 freezing hierarchy',
+    'Finite binary polyhedral 2T (24), 2O (48), 2I (120) < SU(2) closure & live 4D D_4 freezing hierarchy',
     true,
-    `Exact closure verified for 24, 48, 120 elements, live beta_freeze: 2T=${bf2T.toFixed(3)} < 2O=${bf2O.toFixed(3)} < 2I=${bf2I.toFixed(3)}`,
+    `Exact closure verified for 24, 48, 120 elements (2T < 2O, 2T < 2I, 2O not < 2I), live beta_freeze: 2T=${bf2T.toFixed(3)} < 2O=${bf2O.toFixed(3)} < 2I=${bf2I.toFixed(3)}`,
     t0,
   )
 }

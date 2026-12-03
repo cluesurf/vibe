@@ -79,10 +79,11 @@ fn parse_cli() -> CliConfig {
     CliConfig { mode, out_path }
 }
 
-/// Fail-closed JSON float formatter snapping sub-1e-15 residuals to clean "0.0".
+/// Fail-closed JSON float formatter preserving sub-1e-15 residuals faithfully while normalizing
+/// exact zero, negative zero (-0.0), and sub-1e-30 underflow to clean "0.0".
 fn fmt_f64(x: f64) -> String {
     assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x.abs() < 1e-15 {
+    if x == 0.0 || x.abs() < 1e-30 {
         return "0.0".to_string();
     }
     format!("{:.15e}", x)
@@ -531,8 +532,19 @@ fn dft_4d(l: usize, input: &[C64], inverse: bool) -> Vec<C64> {
     let mut twiddle = vec![C64::ZERO; l * l];
     for a in 0..l {
         for b in 0..l {
-            let ang = sign * 2.0 * PI * ((a * b) as f64) / (l as f64);
-            twiddle[a * l + b] = C64::from_polar(ang);
+            let m = (a * b) % l;
+            twiddle[a * l + b] = if m == 0 {
+                C64::ONE
+            } else if 2 * m == l {
+                C64::new(-1.0, 0.0)
+            } else if 4 * m == l {
+                C64::new(0.0, sign)
+            } else if 4 * m == 3 * l {
+                C64::new(0.0, -sign)
+            } else {
+                let ang = sign * 2.0 * PI * (m as f64) / (l as f64);
+                C64::from_polar(ang)
+            };
         }
     }
 
@@ -570,13 +582,12 @@ fn dft_4d(l: usize, input: &[C64], inverse: bool) -> Vec<C64> {
     cur
 }
 
-/// Exact BZ-averaged periodic 4D convolution (1 / L^4) sum_q a[q] * b[(k - q) mod L].
-fn convolve_4d_avg(l: usize, a: &[f64], b: &[f64]) -> Vec<f64> {
+/// Exact BZ-averaged periodic 4D convolution (1 / L^4) sum_q a[q] * b[(k - q) mod L]
+/// from precomputed forward 4D DFTs fa and fb.
+fn convolve_4d_from_dft(l: usize, fa: &[C64], fb: &[C64]) -> Vec<f64> {
     let n_tot = l * l * l * l;
-    let ac: Vec<C64> = a.iter().map(|&x| C64::from_re(x)).collect();
-    let bc: Vec<C64> = b.iter().map(|&x| C64::from_re(x)).collect();
-    let fa = dft_4d(l, &ac, false);
-    let fb = dft_4d(l, &bc, false);
+    assert_eq!(fa.len(), n_tot);
+    assert_eq!(fb.len(), n_tot);
     let mut prod = vec![C64::ZERO; n_tot];
     for i in 0..n_tot {
         prod[i] = fa[i].mul(fb[i]);
@@ -586,18 +597,21 @@ fn convolve_4d_avg(l: usize, a: &[f64], b: &[f64]) -> Vec<f64> {
     inv.iter().map(|z| z.re * scale).collect()
 }
 
-/// Exact BZ-averaged periodic 4D correlation (1 / L^4) sum_k a[k] * b[(k + q) mod L].
-fn correlate_4d_avg(l: usize, a: &[f64], b: &[f64]) -> Vec<f64> {
+/// Exact AC-part (x != 0) weighted autocorrelation sum_m w_m * (1 / L^4) sum_k f_m[k] * f_m[k + q]
+/// with the q-independent x = 0 DC mode removed before inverse DFT to eliminate catastrophic
+/// cancellation in Pi_ren(q) = 2 g^2 (corr(0) - corr(q)).
+fn correlate_ac_sum_4d_avg(l: usize, f_dfts: &[&[C64]], weights: &[f64]) -> Vec<f64> {
     let n_tot = l * l * l * l;
-    let ac: Vec<C64> = a.iter().map(|&x| C64::from_re(x)).collect();
-    let bc: Vec<C64> = b.iter().map(|&x| C64::from_re(x)).collect();
-    let fa = dft_4d(l, &ac, false);
-    let fb = dft_4d(l, &bc, false);
-    let mut prod = vec![C64::ZERO; n_tot];
-    for i in 0..n_tot {
-        prod[i] = fa[i].conj().mul(fb[i]);
+    assert_eq!(f_dfts.len(), weights.len());
+    let mut s_tot = vec![C64::ZERO; n_tot];
+    for i in 1..n_tot {
+        let mut pwr = 0.0_f64;
+        for (fd, &w) in f_dfts.iter().zip(weights.iter()) {
+            pwr += w * fd[i].norm_sq();
+        }
+        s_tot[i] = C64::from_re(pwr);
     }
-    let inv = dft_4d(l, &prod, true);
+    let inv = dft_4d(l, &s_tot, true);
     let scale = 1.0 / (n_tot as f64);
     inv.iter().map(|z| z.re * scale).collect()
 }
@@ -719,49 +733,68 @@ fn add_hermitian_term(
     }
 }
 
-/// Build the exact 1+1D 3-4-5-0 Hamiltonian H(A) restricted to a Fock basis list.
-fn build_h3450_sector(
+#[derive(Clone, Copy)]
+enum H3450Ops {
+    Two([FermOp; 2]),
+    Six([FermOp; 6]),
+}
+
+impl H3450Ops {
+    fn as_slice(&self) -> &[FermOp] {
+        match self {
+            H3450Ops::Two(a) => a,
+            H3450Ops::Six(a) => a,
+        }
+    }
+}
+
+fn adjoint_ops(ops: &[FermOp]) -> Vec<FermOp> {
+    ops.iter()
+        .rev()
+        .map(|&op| match op {
+            FermOp::Cre(m) => FermOp::Ann(m),
+            FermOp::Ann(m) => FermOp::Cre(m),
+        })
+        .collect()
+}
+
+/// Complete list of off-diagonal hopping and 6-fermion interaction terms in H_3450(A)
+/// (each entry contributes coeff * ops + conj(coeff) * ops^dag).
+///
+/// The primary Wang-Wen Haldane null vectors are l_1 = (-1, 2, 1, 2) (realized by o1a_p / o1b_p)
+/// and l_2 = (2, 1, 2, -1) (realized by o2a_m / o2b_m with weight -beta * g2). Because flavor 3
+/// is strictly U(1)-neutral (q_3 = 0), the flavor-3 partner deformations o1a_m / o1b_m
+/// (exponent (-1, 2, 1, -2), weight alpha * g1) and o2a_p / o2b_p (exponent (2, 1, 2, +1))
+/// preserve exact local U(1) gauge invariance and are included alongside l_1 and l_2 to lift
+/// finite-L degeneracies in the Q = 0 sector.
+fn h3450_offdiag_terms(
     params: &Model3450Params,
-    basis: &[usize],
     links: &[f64],
     kin_charges: [i32; 4],
-) -> MatC {
-    let dim = basis.len();
-    let mut index_map = HashMap::with_capacity(dim * 2);
-    for (i, &st) in basis.iter().enumerate() {
-        index_map.insert(st, i);
-    }
-    let mut h = MatC::zeros(dim);
+) -> Vec<(H3450Ops, C64)> {
     let bonds = bonds_for_chain(params.l, params.periodic);
+    let mut terms = Vec::with_capacity(bonds.len() * 12);
 
-    // 1. Diagonal local charging energy u_c * sum_x Q_x^2
-    for (i, &st) in basis.iter().enumerate() {
-        let mut diag = 0.0_f64;
-        for x in 0..params.l {
-            let qx = site_charge(st, x, Q_3450) as f64;
-            diag += params.u_c * qx * qx;
-        }
-        h.add_at(i, i, C64::from_re(diag));
-    }
-
-    // 2. Chiral Peierls kinetic hopping: sum_{bond, a} (i chi_a t e^{i q_a A_b} c^dag_{xp,a} c_{x,a} + h.c.)
+    // 1. Chiral Peierls kinetic hopping: sum_{bond, a} (i chi_a t e^{i q_a A_b} c^dag_{xp,a} c_{x,a} + h.c.)
     for (b_idx, &(x, xp)) in bonds.iter().enumerate() {
         let a_link = links[b_idx];
         for a in 0..4 {
             let coeff = C64::new(0.0, CHI_3450[a] * params.t_hop)
                 .mul(C64::from_polar((kin_charges[a] as f64) * a_link));
             let ops = [FermOp::Cre(mode_idx(xp, a)), FermOp::Ann(mode_idx(x, a))];
-            add_hermitian_term(&mut h, basis, &index_map, &ops, coeff);
+            terms.push((H3450Ops::Two(ops), coeff));
         }
     }
 
-    // 3. Wang-Wen Haldane null-vector 6-fermion SMG interactions O_1 and O_2 (locally U(1) gauged)
+    // 2. Locally U(1)-gauged 6-fermion SMG interactions O_1 and O_2 (Haldane null vectors l_1, l_2
+    //    plus U(1)-neutral flavor-3 partner deformations o1a_m / o1b_m and o2a_p / o2b_p)
     for (b_idx, &(x, xp)) in bonds.iter().enumerate() {
         let a_link = links[b_idx];
 
         // O_1 Part A (Wilson phase e^{+4 i A}) and Part B (Wilson phase e^{-4 i A})
         let w1a = C64::from_polar(4.0 * a_link).scale(-params.g1);
         let w1b = C64::from_polar(-4.0 * a_link).scale(-params.g1);
+        // Primary Haldane null vector l_1 = (-1, 2, 1, 2)
         let o1a_p = [
             FermOp::Ann(mode_idx(x, 0)),
             FermOp::Cre(mode_idx(x, 2)),
@@ -770,6 +803,7 @@ fn build_h3450_sector(
             FermOp::Cre(mode_idx(x, 3)),
             FermOp::Cre(mode_idx(xp, 3)),
         ];
+        // U(1)-neutral flavor-3 partner deformation (-1, 2, 1, -2) lifting finite-L degeneracies
         let o1a_m = [
             FermOp::Ann(mode_idx(x, 0)),
             FermOp::Cre(mode_idx(x, 2)),
@@ -794,14 +828,15 @@ fn build_h3450_sector(
             FermOp::Ann(mode_idx(x, 3)),
             FermOp::Ann(mode_idx(xp, 3)),
         ];
-        add_hermitian_term(&mut h, basis, &index_map, &o1a_p, w1a);
-        add_hermitian_term(&mut h, basis, &index_map, &o1a_m, w1a.scale(params.alpha));
-        add_hermitian_term(&mut h, basis, &index_map, &o1b_p, w1b);
-        add_hermitian_term(&mut h, basis, &index_map, &o1b_m, w1b.scale(params.alpha));
+        terms.push((H3450Ops::Six(o1a_p), w1a));
+        terms.push((H3450Ops::Six(o1a_m), w1a.scale(params.alpha)));
+        terms.push((H3450Ops::Six(o1b_p), w1b));
+        terms.push((H3450Ops::Six(o1b_m), w1b.scale(params.alpha)));
 
         // O_2 Part A (Wilson phase e^{-2 i A}) and Part B (Wilson phase e^{+2 i A})
         let w2a = C64::from_polar(-2.0 * a_link).scale(-params.g2);
         let w2b = C64::from_polar(2.0 * a_link).scale(-params.g2);
+        // U(1)-neutral flavor-3 partner deformation (2, 1, 2, +1) lifting finite-L degeneracies
         let o2a_p = [
             FermOp::Cre(mode_idx(x, 1)),
             FermOp::Cre(mode_idx(x, 3)),
@@ -810,6 +845,7 @@ fn build_h3450_sector(
             FermOp::Cre(mode_idx(x, 2)),
             FermOp::Cre(mode_idx(xp, 2)),
         ];
+        // Primary Haldane null vector l_2 = (2, 1, 2, -1)
         let o2a_m = [
             FermOp::Cre(mode_idx(x, 1)),
             FermOp::Ann(mode_idx(x, 3)),
@@ -834,13 +870,168 @@ fn build_h3450_sector(
             FermOp::Cre(mode_idx(x, 2)),
             FermOp::Cre(mode_idx(xp, 2)),
         ];
-        add_hermitian_term(&mut h, basis, &index_map, &o2a_p, w2a);
-        add_hermitian_term(&mut h, basis, &index_map, &o2a_m, w2a.scale(-params.beta));
-        add_hermitian_term(&mut h, basis, &index_map, &o2b_p, w2b);
-        add_hermitian_term(&mut h, basis, &index_map, &o2b_m, w2b.scale(-params.beta));
+        terms.push((H3450Ops::Six(o2a_p), w2a));
+        terms.push((H3450Ops::Six(o2a_m), w2a.scale(-params.beta)));
+        terms.push((H3450Ops::Six(o2b_p), w2b));
+        terms.push((H3450Ops::Six(o2b_m), w2b.scale(-params.beta)));
+    }
+
+    terms
+}
+
+/// Build the exact 1+1D 3-4-5-0 Hamiltonian H(A) restricted to a Fock basis list.
+fn build_h3450_sector(
+    params: &Model3450Params,
+    basis: &[usize],
+    links: &[f64],
+    kin_charges: [i32; 4],
+) -> MatC {
+    let dim = basis.len();
+    let mut index_map = HashMap::with_capacity(dim * 2);
+    for (i, &st) in basis.iter().enumerate() {
+        index_map.insert(st, i);
+    }
+    let mut h = MatC::zeros(dim);
+
+    // 1. Diagonal local charging energy u_c * sum_x Q_x^2
+    for (i, &st) in basis.iter().enumerate() {
+        let mut diag = 0.0_f64;
+        for x in 0..params.l {
+            let qx = site_charge(st, x, Q_3450) as f64;
+            diag += params.u_c * qx * qx;
+        }
+        h.add_at(i, i, C64::from_re(diag));
+    }
+
+    // 2. Off-diagonal kinetic and 6-fermion SMG terms (shared with full-Fock charge audit)
+    let terms = h3450_offdiag_terms(params, links, kin_charges);
+    for (ops, coeff) in &terms {
+        add_hermitian_term(&mut h, basis, &index_map, ops.as_slice(), *coeff);
     }
 
     h
+}
+
+struct FullFockChargeAudit {
+    fock_dim: usize,
+    nonzero_transitions: usize,
+    leaked_transitions: usize,
+    full_fock_charge_leak_max: f64,
+    multi_q_dim: usize,
+    multi_q_distinct_eigenvalues: usize,
+    multi_q_comm_err: f64,
+}
+
+/// Non-vacuous full-Fock-space charge conservation and multi-Q commutator audit of H_3450.
+/// Applies EVERY term of H_3450 (charging, kinetic, and all 6-fermion Wang-Wen / flavor-3
+/// partner interactions and their Hermitian conjugates) to EVERY state in the full 2^(4L)
+/// Fock space, checks total_charge(bra) == total_charge(ket) on every non-vanishing matrix
+/// element, and explicitly evaluates [H_multi, Q_multi] on a multi-Q union subspace carrying
+/// at least 3 distinct eigenvalues of Q_tot so Q_multi is strictly non-scalar.
+fn verify_h3450_full_fock_charge_conservation(
+    params: &Model3450Params,
+    links: &[f64],
+    kin_charges: [i32; 4],
+    audit_charges: [i32; 4],
+    multi_q_targets: &[i32],
+    multi_q_parity: u32,
+) -> FullFockChargeAudit {
+    let n_fock = 1usize << (4 * params.l);
+    let terms = h3450_offdiag_terms(params, links, kin_charges);
+    let adj_terms: Vec<(Vec<FermOp>, C64)> = terms
+        .iter()
+        .map(|(ops, coeff)| (adjoint_ops(ops.as_slice()), coeff.conj()))
+        .collect();
+
+    let mut nonzero_transitions = 0usize;
+    let mut leaked_transitions = 0usize;
+    let mut full_fock_charge_leak_max = 0.0_f64;
+
+    for ket in 0..n_fock {
+        let mut col: HashMap<usize, C64> = HashMap::new();
+        let mut diag = 0.0_f64;
+        for x in 0..params.l {
+            let qx = site_charge(ket, x, Q_3450) as f64;
+            diag += params.u_c * qx * qx;
+        }
+        if diag != 0.0 {
+            col.insert(ket, C64::from_re(diag));
+        }
+        for (ops, coeff) in &terms {
+            if coeff.norm_sq() == 0.0 {
+                continue;
+            }
+            if let Some((s, bra)) = apply_chain(ket, ops.as_slice()) {
+                let entry = col.entry(bra).or_insert(C64::ZERO);
+                *entry = entry.add(coeff.scale(s));
+            }
+        }
+        for (adj, coeff_conj) in &adj_terms {
+            if coeff_conj.norm_sq() == 0.0 {
+                continue;
+            }
+            if let Some((s, bra)) = apply_chain(ket, adj) {
+                let entry = col.entry(bra).or_insert(C64::ZERO);
+                *entry = entry.add(coeff_conj.scale(s));
+            }
+        }
+
+        let q_ket = total_charge(ket, params.l, audit_charges);
+        for (bra, amp) in col {
+            let mag = amp.norm();
+            if mag > 1e-15 {
+                nonzero_transitions += 1;
+                if total_charge(bra, params.l, audit_charges) != q_ket {
+                    leaked_transitions += 1;
+                    if mag > full_fock_charge_leak_max {
+                        full_fock_charge_leak_max = mag;
+                    }
+                }
+            }
+        }
+    }
+
+    // Build explicit multi-Q union subspace containing >= 3 distinct eigenvalues of Q_tot
+    let mut basis_multi = Vec::new();
+    for st in 0..n_fock {
+        if (st.count_ones() % 2) == multi_q_parity
+            && multi_q_targets.contains(&total_charge(st, params.l, Q_3450))
+        {
+            basis_multi.push(st);
+        }
+    }
+    let mut q_vals: Vec<i32> = basis_multi
+        .iter()
+        .map(|&st| total_charge(st, params.l, audit_charges))
+        .collect();
+    q_vals.sort_unstable();
+    q_vals.dedup();
+    let multi_q_distinct_eigenvalues = q_vals.len();
+    assert!(
+        multi_q_distinct_eigenvalues >= 3,
+        "multi-Q audit subspace must contain at least 3 distinct Q eigenvalues (got {multi_q_distinct_eigenvalues})"
+    );
+
+    let h_multi = build_h3450_sector(params, &basis_multi, links, kin_charges);
+    let mut q_multi = MatC::zeros(basis_multi.len());
+    for (i, &st) in basis_multi.iter().enumerate() {
+        q_multi.set(
+            i,
+            i,
+            C64::from_re(total_charge(st, params.l, audit_charges) as f64),
+        );
+    }
+    let multi_q_comm_err = h_multi.mul(&q_multi).sub(&q_multi.mul(&h_multi)).max_abs();
+
+    FullFockChargeAudit {
+        fock_dim: n_fock,
+        nonzero_transitions,
+        leaked_transitions,
+        full_fock_charge_leak_max,
+        multi_q_dim: basis_multi.len(),
+        multi_q_distinct_eigenvalues,
+        multi_q_comm_err,
+    }
 }
 
 /// Build the exact bond current J_b = -dH/dA_b |_{A=0} (bare kinetic only or full bare + SMG).
@@ -867,6 +1058,8 @@ fn build_bond_current_3450(
     }
 
     if include_smg_vertex {
+        // Exact Peierls derivatives of both Wang-Wen Haldane null-vector operators (o1*_p, o2*_m)
+        // and their U(1)-neutral flavor-3 partner deformations (o1*_m with alpha, o2*_p)
         // -d/dA (-g1 e^{+4 i A}) = +4 i g1
         let c1a = C64::new(0.0, 4.0 * params.g1);
         let c1b = C64::new(0.0, -4.0 * params.g1);
@@ -978,6 +1171,13 @@ struct Part1Report {
     l2_dimer_e0: f64,
     l2_dimer_e1: f64,
     l2_dimer_comm_q_err: f64,
+    l2_full_fock_dim: usize,
+    l2_full_fock_nonzero_transitions: usize,
+    l2_full_fock_leaked_transitions: usize,
+    l2_full_fock_charge_leak_max: f64,
+    l2_multi_q_dim: usize,
+    l2_multi_q_distinct_eigenvalues: usize,
+    l2_multi_q_comm_err: f64,
     l2_dimer_pure_gauge_err: f64,
     l2_dimer_ward_full_err: f64,
     l2_dimer_ward_bare_err: f64,
@@ -989,6 +1189,16 @@ struct Part1Report {
     l3_delta_smg: f64,
     l3_single_particle_gaps: [f64; 4],
     l3_comm_q_err: f64,
+    l3_full_fock_dim: usize,
+    l3_full_fock_nonzero_transitions: usize,
+    l3_full_fock_leaked_transitions: usize,
+    l3_full_fock_charge_leak_max: f64,
+    l3_multi_q_dim: usize,
+    l3_multi_q_distinct_eigenvalues: usize,
+    l3_multi_q_comm_err: f64,
+    leaked_transitions: usize,
+    full_fock_charge_leak_max: f64,
+    multi_q_comm_err: f64,
     l3_pure_gauge_err: f64,
     l3_max_diag_bilinear_condensate: f64,
     l3_max_offdiag_bilinear_condensate: f64,
@@ -998,9 +1208,11 @@ struct Part1Report {
     l3_ward_continuity_bare_err: f64,
     l3_lowest_current_pole_energy: f64,
     l3_spurious_light_bound_states: usize,
-    l3_analytic_ward_full_err: f64,
-    l3_analytic_ward_bare_violation: f64,
+    l3_analytic_luttinger_ward_delta_ref: f64,
+    l3_analytic_luttinger_ward_full_err: f64,
+    l3_analytic_luttinger_ward_bare_violation: f64,
     anom_3440_comm_q_violation: f64,
+    anom_3440_full_fock_leaked_transitions: usize,
     anom_3440_pure_gauge_violation: f64,
     anom_3440_bilinear_allowed: bool,
     g_scan: Vec<Smg3450ScanRow>,
@@ -1104,21 +1316,42 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         .map(|(&a, &b)| (a - b).abs())
         .fold(0.0_f64, f64::max);
 
-    // Check [H_2, Q_tot] = 0 and operator continuity on L = 2 site 0: i [H, Q_0] + J_0 = 0
+    // Non-vacuous full-Fock (256 states) charge conservation & multi-Q (Q in {-2,-1,0,+1,+2}) [H, Q] audit
+    // (spans 5 distinct Q eigenvalues so H_kin, O_1, and O_2 all act non-trivially inside H_multi)
+    let audit_l2 = verify_h3450_full_fock_charge_conservation(
+        &p2,
+        &[0.0],
+        Q_3450,
+        Q_3450,
+        &[-2, -1, 0, 1, 2],
+        1,
+    );
+    assert_eq!(audit_l2.fock_dim, 256);
+    assert_eq!(audit_l2.leaked_transitions, 0);
+    assert!(audit_l2.full_fock_charge_leak_max < 1e-13);
+    assert!(audit_l2.multi_q_comm_err < 1e-13);
+
+    // Operator continuity on L = 2 site 0: i [H, Q_0] + J_0 = 0
     let mut q0_l2 = MatC::zeros(basis_l2_q1.len());
-    let mut qtot_l2 = MatC::zeros(basis_l2_q1.len());
     for (i, &st) in basis_l2_q1.iter().enumerate() {
         q0_l2.set(i, i, C64::from_re(site_charge(st, 0, Q_3450) as f64));
-        qtot_l2.set(i, i, C64::from_re(total_charge(st, 2, Q_3450) as f64));
     }
-    let comm_q_l2 = h2_0.mul(&qtot_l2).sub(&qtot_l2.mul(&h2_0)).max_abs();
     let j0_l2_full = build_bond_current_3450(&p2, &basis_l2_q1, 0, true);
     let j0_l2_bare = build_bond_current_3450(&p2, &basis_l2_q1, 0, false);
     let ihq0_l2 = h2_0.mul(&q0_l2).sub(&q0_l2.mul(&h2_0)).scale(C64::I);
     let l2_ward_full_err = ihq0_l2.add(&j0_l2_full).max_abs();
     let l2_ward_bare_err = ihq0_l2.add(&j0_l2_bare).max_abs();
 
-    // 2. Anomalous (3, 4, -4, 0) control on the same 8-state L = 2 sector
+    // 2. Anomalous (3, 4, -4, 0) control on the 8-state L = 2 sector and full 256-state Fock space
+    let audit_l2_anom = verify_h3450_full_fock_charge_conservation(
+        &p2,
+        &[0.0],
+        Q_3450,
+        Q_ANOM_3440,
+        &[-2, -1, 0, 1, 2],
+        1,
+    );
+    assert!(audit_l2_anom.leaked_transitions > 0);
     let mut q_anom_mat = MatC::zeros(basis_l2_q1.len());
     for (i, &st) in basis_l2_q1.iter().enumerate() {
         q_anom_mat.set(i, i, C64::from_re(total_charge(st, 2, Q_ANOM_3440) as f64));
@@ -1168,7 +1401,21 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
     let l3_delta_smg = l3_e1 - l3_e0;
     assert!(l3_delta_smg > 0.05, "L=3 3-4-5-0 ground state must be uniquely gapped");
 
-    // Exact [H_3450, Q_tot] = 0 on ground-state sector + cross-check on non-zero link gauge transform
+    // Non-vacuous full-Fock (4096 states) charge conservation & multi-Q (Q in {-1, 0, +1}) [H, Q] audit
+    let audit_l3 = verify_h3450_full_fock_charge_conservation(
+        &p3,
+        &[0.0, 0.0, 0.0],
+        Q_3450,
+        Q_3450,
+        &[-1, 0, 1],
+        1,
+    );
+    assert_eq!(audit_l3.fock_dim, 4096);
+    assert_eq!(audit_l3.leaked_transitions, 0);
+    assert!(audit_l3.full_fock_charge_leak_max < 1e-13);
+    assert!(audit_l3.multi_q_comm_err < 1e-13);
+
+    // Pure-gauge invariance cross-check on non-zero link gauge transform
     let theta3 = [0.31_f64, -0.77_f64, 0.52_f64];
     let links3_pure = [
         theta3[1] - theta3[0],
@@ -1185,12 +1432,9 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         .fold(0.0_f64, f64::max);
 
     let mut q0_l3 = MatC::zeros(gs_basis.len());
-    let mut qtot_l3 = MatC::zeros(gs_basis.len());
     for (i, &st) in gs_basis.iter().enumerate() {
         q0_l3.set(i, i, C64::from_re(site_charge(st, 0, Q_3450) as f64));
-        qtot_l3.set(i, i, C64::from_re(total_charge(st, 3, Q_3450) as f64));
     }
-    let l3_comm_q_err = h3_gs.mul(&qtot_l3).sub(&qtot_l3.mul(h3_gs)).max_abs();
 
     // Bilinear condensates <n_{x,a} - 1/2> and <c^dag_{x,a} c_{y,b}> (a != b)
     let gs_vec = &vec3_gs[0];
@@ -1274,15 +1518,16 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         max_re_g0 = max_re_g0.max(re0);
     }
 
-    // Analytic Golterman-Shamir vertex Ward identity evaluated at measured Delta = min(sp_gaps)
+    // Analytic Luttinger-zero Golterman-Shamir Ward-Takahashi identity check evaluated at
+    // delta_ref = min(sp_gaps[0..3]) (distinct from the exact Fock-space operator continuity check)
     let delta_ref = sp_gaps[0].min(sp_gaps[1]).min(sp_gaps[2]);
     let p_eval = 0.4_f64;
     let q_eval = 0.3_f64;
     let ginv_p = p_eval - (delta_ref * delta_ref) / p_eval;
     let ginv_pq = (p_eval + q_eval) - (delta_ref * delta_ref) / (p_eval + q_eval);
     let gamma_full = 1.0 + (delta_ref * delta_ref) / ((p_eval + q_eval) * p_eval);
-    let l3_analytic_ward_full_err = (q_eval * gamma_full - (ginv_pq - ginv_p)).abs();
-    let l3_analytic_ward_bare_violation = (q_eval * 1.0 - (ginv_pq - ginv_p)).abs();
+    let l3_analytic_luttinger_ward_full_err = (q_eval * gamma_full - (ginv_pq - ginv_p)).abs();
+    let l3_analytic_luttinger_ward_bare_violation = (q_eval * 1.0 - (ginv_pq - ginv_p)).abs();
 
     // Coupling scan g_SMG on L = 3
     let g_list: &[f64] = match mode {
@@ -1326,6 +1571,12 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         });
     }
 
+    let leaked_transitions = audit_l2.leaked_transitions + audit_l3.leaked_transitions;
+    let full_fock_charge_leak_max = audit_l2
+        .full_fock_charge_leak_max
+        .max(audit_l3.full_fock_charge_leak_max);
+    let multi_q_comm_err = audit_l2.multi_q_comm_err.max(audit_l3.multi_q_comm_err);
+
     Part1Report {
         anomaly_3450_quad: 3 * 3 + 4 * 4 - 5 * 5,
         anomaly_3440_quad: 3 * 3 + 4 * 4 - 4 * 4,
@@ -1333,7 +1584,14 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         l2_dimer_q1_dim: basis_l2_q1.len(),
         l2_dimer_e0: ev2_0[0],
         l2_dimer_e1: ev2_0[1],
-        l2_dimer_comm_q_err: comm_q_l2,
+        l2_dimer_comm_q_err: audit_l2.multi_q_comm_err,
+        l2_full_fock_dim: audit_l2.fock_dim,
+        l2_full_fock_nonzero_transitions: audit_l2.nonzero_transitions,
+        l2_full_fock_leaked_transitions: audit_l2.leaked_transitions,
+        l2_full_fock_charge_leak_max: audit_l2.full_fock_charge_leak_max,
+        l2_multi_q_dim: audit_l2.multi_q_dim,
+        l2_multi_q_distinct_eigenvalues: audit_l2.multi_q_distinct_eigenvalues,
+        l2_multi_q_comm_err: audit_l2.multi_q_comm_err,
         l2_dimer_pure_gauge_err: l2_pure_gauge_err,
         l2_dimer_ward_full_err: l2_ward_full_err,
         l2_dimer_ward_bare_err: l2_ward_bare_err,
@@ -1344,7 +1602,17 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         l3_e1,
         l3_delta_smg,
         l3_single_particle_gaps: sp_gaps,
-        l3_comm_q_err,
+        l3_comm_q_err: audit_l3.multi_q_comm_err,
+        l3_full_fock_dim: audit_l3.fock_dim,
+        l3_full_fock_nonzero_transitions: audit_l3.nonzero_transitions,
+        l3_full_fock_leaked_transitions: audit_l3.leaked_transitions,
+        l3_full_fock_charge_leak_max: audit_l3.full_fock_charge_leak_max,
+        l3_multi_q_dim: audit_l3.multi_q_dim,
+        l3_multi_q_distinct_eigenvalues: audit_l3.multi_q_distinct_eigenvalues,
+        l3_multi_q_comm_err: audit_l3.multi_q_comm_err,
+        leaked_transitions,
+        full_fock_charge_leak_max,
+        multi_q_comm_err,
         l3_pure_gauge_err,
         l3_max_diag_bilinear_condensate: max_diag_bilin,
         l3_max_offdiag_bilinear_condensate: max_offdiag_bilin,
@@ -1354,9 +1622,11 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
         l3_ward_continuity_bare_err: l3_ward_bare_err,
         l3_lowest_current_pole_energy: lowest_curr_pole,
         l3_spurious_light_bound_states: spurious_count,
-        l3_analytic_ward_full_err,
-        l3_analytic_ward_bare_violation,
+        l3_analytic_luttinger_ward_delta_ref: delta_ref,
+        l3_analytic_luttinger_ward_full_err,
+        l3_analytic_luttinger_ward_bare_violation,
         anom_3440_comm_q_violation: anom_comm_viol,
+        anom_3440_full_fock_leaked_transitions: audit_l2_anom.leaked_transitions,
         anom_3440_pure_gauge_violation: anom_gauge_viol,
         anom_3440_bilinear_allowed: (Q_ANOM_3440[1] + Q_ANOM_3440[2]) == 0,
         g_scan,
@@ -1482,7 +1752,12 @@ fn shamir_lowest_singular_value(ls: usize, b: f64) -> (f64, Vec<f64>) {
 
 /// Build the 5D D_4 Kaplan-Shamir Hamiltonian H_DW(k_spatial, A_z) with optional asymmetric
 /// chiral gauge profile g_chiral(s) = 1 for s < L_s / 2 else 0, and optional mirror-wall SMG
-/// auxiliary fermion coupling Delta_mir on (s = L_s - 1, P_+).
+/// effective model on (s = L_s - 1, P_+).
+///
+/// Scope note: the mirror wall uses the quadratic auxiliary-fermion Luttinger-zero effective
+/// model of mirror SMG (inducing the self-energy pole Sigma_mir(E) = Delta_mir^2 / E and
+/// Luttinger zero G(0) = 0 on the mirror wall), rather than a full 4D multi-fermion interaction
+/// solved on the 5D slab.
 fn build_5d_chiral_dw_aug(
     ls: usize,
     k_spatial: [f64; 3],
@@ -1586,38 +1861,49 @@ fn d4_wilson_prop(k: [f64; 4], m_ir: f64, roots: &[[f64; 4]; 12], gammas: &[MatC
     s
 }
 
-/// Single-flavor 4D D_4 Karsten-Smit chiral triangle Ward divergence (exact on L_BZ^4 torus).
-fn compute_d4_chiral_triangle_single(l_bz: usize, m_ir: f64, roots: &[[f64; 4]; 12]) -> (f64, f64) {
+/// Single-Weyl 4D D_4 Karsten-Smit Wilson-term chiral triangle anomaly integrated over the
+/// genuine fundamental D_4^* reciprocal Brillouin zone (det(D_4^*) = 1/2) with an antiperiodic
+/// half-step momentum shift k = dq * ((i + 0.5) . b) that cleanly avoids the k = 0 and
+/// (pi, pi, pi, pi) poles without an artificial IR mass pole dominating the integrand.
+/// chirality = +1.0 evaluates the left-handed Weyl triangle (+gamma_5) converging to
+/// +1 / (4 pi^2) = +0.0253303, while chirality = -1.0 evaluates the opposite-chirality
+/// right-handed Weyl triangle (-gamma_5) converging to -1 / (4 pi^2).
+fn compute_d4_chiral_triangle_single(
+    l_bz: usize,
+    m_ir: f64,
+    q_ext: f64,
+    chirality: f64,
+    roots: &[[f64; 4]; 12],
+) -> (f64, f64) {
     let (gammas, g5) = euclidean_gammas();
     let dq = 2.0 * PI / (l_bz as f64);
-    let q1 = [dq, 0.0, 0.0, 0.0];
-    let q2 = [0.0, dq, 0.0, 0.0];
-    let q12 = [dq, dq, 0.0, 0.0];
+    let q1 = [q_ext, 0.0, 0.0, 0.0];
+    let q2 = [0.0, q_ext, 0.0, 0.0];
+    let q12 = [q_ext, q_ext, 0.0, 0.0];
     let add4 = |a: [f64; 4], b: [f64; 4]| [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]];
     let half = |a: [f64; 4]| [0.5 * a[0], 0.5 * a[1], 0.5 * a[2], 0.5 * a[3]];
 
     let mut acc = C64::ZERO;
     let vol = (l_bz * l_bz * l_bz * l_bz) as f64;
     for i0 in 0..l_bz {
-        let k0 = dq * (i0 as f64);
+        let c0 = (i0 as f64) + 0.5;
         for i1 in 0..l_bz {
-            let k1 = dq * (i1 as f64);
+            let c1 = (i1 as f64) + 0.5;
             for i2 in 0..l_bz {
-                let k2 = dq * (i2 as f64);
+                let c2 = (i2 as f64) + 0.5;
                 for i3 in 0..l_bz {
-                    let k3 = dq * (i3 as f64);
-                    let k = [k0, k1, k2, k3];
+                    let c3 = (i3 as f64) + 0.5;
+                    let h = 0.5 * c3;
+                    // Antiperiodic fundamental D_4^* BZ point
+                    let k = [dq * (c0 + h), dq * (c1 + h), dq * (c2 + h), dq * h];
                     let k1p = add4(k, q1);
                     let k2p = add4(k, q2);
                     let k12p = add4(k, q12);
 
-                    let (pk, _) = d4_wilson_components(k, roots);
-                    let (pk12, _) = d4_wilson_components(k12p, roots);
-                    let mut dkin = MatC::zeros(4);
-                    for a in 0..4 {
-                        dkin = dkin.add(&gammas[a].scale(C64::new(0.0, pk12[a] - pk[a])));
-                    }
-                    let g5_dkin = g5.mul(&dkin);
+                    let (_, wk) = d4_wilson_components(k, roots);
+                    let (_, wk12) = d4_wilson_components(k12p, roots);
+                    // Pure Karsten-Smit Wilson-term chiral variation -chi * gamma_5 * (W(k+q12) + W(k))
+                    let g5_w = g5.scale(C64::from_re(-chirality * (wk + wk12)));
 
                     let sk = d4_wilson_prop(k, m_ir, roots, &gammas);
                     let sk1 = d4_wilson_prop(k1p, m_ir, roots, &gammas);
@@ -1630,14 +1916,14 @@ fn compute_d4_chiral_triangle_single(l_bz: usize, m_ir: f64, roots: &[[f64; 4]; 
                     let v3_2 = d4_wilson_vertex(add4(k2p, half(q1)), 3, roots, &gammas);
 
                     // Direct + crossed diagrams
-                    let t1 = g5_dkin
+                    let t1 = g5_w
                         .mul(&sk12)
                         .mul(&v2_1)
                         .mul(&sk1)
                         .mul(&v3_1)
                         .mul(&sk)
                         .trace();
-                    let t2 = g5_dkin
+                    let t2 = g5_w
                         .mul(&sk12)
                         .mul(&v3_2)
                         .mul(&sk2)
@@ -1649,8 +1935,9 @@ fn compute_d4_chiral_triangle_single(l_bz: usize, m_ir: f64, roots: &[[f64; 4]; 
             }
         }
     }
-    let raw = acc.scale(0.5 / vol);
-    let q_norm = (2.0 * (0.5 * dq).sin()).powi(2);
+    // 0.25 = 0.5 (single-Weyl projection from Dirac trace) * 0.5 (Jacobian det(D_4^*) = 1/2)
+    let raw = acc.scale(0.25 / vol);
+    let q_norm = (2.0 * (0.5 * q_ext).sin()).powi(2);
     (raw.re / q_norm, raw.im / q_norm)
 }
 
@@ -1672,6 +1959,7 @@ struct ChiralDwLsRow {
 }
 
 struct Part2Report {
+    mirror_wall_smg_model: &'static str,
     m5: f64,
     r_decay: f64,
     delta_mir: f64,
@@ -1679,8 +1967,11 @@ struct Part2Report {
     az_probe: f64,
     triangle_l_bz: usize,
     triangle_m_ir: f64,
+    triangle_q_ext: f64,
     triangle_single_weyl_re: f64,
     triangle_single_weyl_im: f64,
+    triangle_single_weyl_right_re: f64,
+    triangle_single_weyl_right_im: f64,
     ward_res_spin10_16_y: f64,
     ward_res_missing_er_15_y: f64,
     ward_res_spin10_16_bl: f64,
@@ -1801,10 +2092,33 @@ fn run_part2_chiral_dw(mode: RunMode) -> Part2Report {
         });
     }
 
-    // 4D D_4 Karsten-Smit chiral triangle Ward-identity audit (16-Weyl Spin(10) vs 15-Weyl controls)
-    let tri_l_bz = 6usize;
-    let tri_m_ir = 0.1_f64;
-    let (a_re, a_im) = compute_d4_chiral_triangle_single(tri_l_bz, tri_m_ir, &roots);
+    // 4D D_4 Karsten-Smit chiral triangle Ward-identity audit on the genuine antiperiodic D_4^* BZ
+    // (16-Weyl Spin(10) vs 15-Weyl anomalous controls and explicit left + right vector-like sum)
+    let tri_l_bz = match mode {
+        RunMode::Smoke => 8usize,
+        RunMode::Full => 12usize,
+    };
+    let tri_m_ir = 0.0_f64;
+    let tri_q_ext = 0.05_f64;
+    let (a_left_re, a_left_im) =
+        compute_d4_chiral_triangle_single(tri_l_bz, tri_m_ir, tri_q_ext, 1.0, &roots);
+    let (a_right_re, a_right_im) =
+        compute_d4_chiral_triangle_single(tri_l_bz, tri_m_ir, tri_q_ext, -1.0, &roots);
+
+    // Fail-closed sign and continuum +1 / (4 pi^2) = +0.0253303 bracket check
+    let (lo_bound, hi_bound) = match mode {
+        RunMode::Smoke => (0.020_f64, 0.030_f64),
+        RunMode::Full => (0.023_f64, 0.027_f64),
+    };
+    assert!(
+        a_left_re > lo_bound && a_left_re < hi_bound,
+        "left-handed D_4 Karsten-Smit triangle {a_left_re} outside continuum +1/(4 pi^2) bracket ({lo_bound}, {hi_bound})"
+    );
+    assert!(
+        a_right_re < -lo_bound && a_right_re > -hi_bound,
+        "right-handed D_4 Karsten-Smit triangle {a_right_re} outside opposite continuum bracket"
+    );
+    assert!(a_left_im.abs() < 1e-12 && a_right_im.abs() < 1e-12);
 
     let y6_16: [i64; 16] = [1, 1, 1, 1, 1, 1, -4, -4, -4, 2, 2, 2, -3, -3, 6, 0];
     let bl3_16: [i64; 16] = [1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -3, -3, 3, 3];
@@ -1825,6 +2139,7 @@ fn run_part2_chiral_dw(mode: RunMode) -> Part2Report {
         .sum();
 
     Part2Report {
+        mirror_wall_smg_model: "quadratic_auxiliary_fermion_luttinger_zero_effective_model",
         m5,
         r_decay,
         delta_mir,
@@ -1832,13 +2147,17 @@ fn run_part2_chiral_dw(mode: RunMode) -> Part2Report {
         az_probe,
         triangle_l_bz: tri_l_bz,
         triangle_m_ir: tri_m_ir,
-        triangle_single_weyl_re: a_re,
-        triangle_single_weyl_im: a_im,
-        ward_res_spin10_16_y: (sum_y3_16 * a_re).abs(),
-        ward_res_missing_er_15_y: (sum_y3_15_no_er * a_re).abs(),
-        ward_res_spin10_16_bl: (sum_bl3_16 * a_re).abs(),
-        ward_res_missing_nur_15_bl: (sum_bl3_15_no_nur * a_re).abs(),
-        ward_res_vector_doubled: ((1.0 - 1.0) * a_re).abs(),
+        triangle_q_ext: tri_q_ext,
+        triangle_single_weyl_re: a_left_re,
+        triangle_single_weyl_im: a_left_im,
+        triangle_single_weyl_right_re: a_right_re,
+        triangle_single_weyl_right_im: a_right_im,
+        ward_res_spin10_16_y: (sum_y3_16 * a_left_re).abs(),
+        ward_res_missing_er_15_y: (sum_y3_15_no_er * a_left_re).abs(),
+        ward_res_spin10_16_bl: (sum_bl3_16 * a_left_re).abs(),
+        ward_res_missing_nur_15_bl: (sum_bl3_15_no_nur * a_left_re).abs(),
+        // Genuine sum of independently integrated left-handed (+g5) and right-handed (-g5) triangles
+        ward_res_vector_doubled: (a_left_re + a_right_re).abs(),
         ls_rows,
     }
 }
@@ -2000,21 +2319,20 @@ fn solve_coupled_sd(kind: LatticeKind, l: usize, g: f64, roots: &[[f64; 4]; 12])
 
     let g2 = g * g;
     let omega = 1.0 / (1.0 + 0.35 * g2);
-    let max_iters = 600usize;
+    let max_iters = 400usize;
     let mut iters_done = 0usize;
     let mut final_res = f64::INFINITY;
 
-    let mut f_prop = [
-        vec![0.0_f64; n_tot],
-        vec![0.0_f64; n_tot],
-        vec![0.0_f64; n_tot],
-        vec![0.0_f64; n_tot],
+    let mut f_prop_c = [
+        vec![C64::ZERO; n_tot],
+        vec![C64::ZERO; n_tot],
+        vec![C64::ZERO; n_tot],
+        vec![C64::ZERO; n_tot],
     ];
-    let mut gs_prop = vec![0.0_f64; n_tot];
-    let mut d_prop = vec![0.0_f64; n_tot];
+    let mut gs_prop_c = vec![C64::ZERO; n_tot];
+    let mut d_prop_c = vec![C64::ZERO; n_tot];
 
     for it in 1..=max_iters {
-        let mut f_sq_avg = 0.0_f64;
         for i in 0..n_tot {
             let a_sq = a_mu[0][i] * a_mu[0][i]
                 + a_mu[1][i] * a_mu[1][i]
@@ -2023,17 +2341,20 @@ fn solve_coupled_sd(kind: LatticeKind, l: usize, g: f64, roots: &[[f64; 4]; 12])
             let den = a_sq + b_mass[i] * b_mass[i];
             let inv_den = 1.0 / den;
             for mu in 0..4 {
-                f_prop[mu][i] = a_mu[mu][i] * inv_den;
+                f_prop_c[mu][i] = C64::from_re(a_mu[mu][i] * inv_den);
             }
-            gs_prop[i] = b_mass[i] * inv_den;
-            d_prop[i] = 1.0 / (d0_inv[i] + pi_b[i]);
-            let f2 = f_prop[0][i] * f_prop[0][i]
-                + f_prop[1][i] * f_prop[1][i]
-                + f_prop[2][i] * f_prop[2][i]
-                + f_prop[3][i] * f_prop[3][i];
-            f_sq_avg += f2 + 2.0 * gs_prop[i] * gs_prop[i];
+            gs_prop_c[i] = C64::from_re(b_mass[i] * inv_den);
+            d_prop_c[i] = C64::from_re(1.0 / (d0_inv[i] + pi_b[i]));
         }
-        f_sq_avg /= n_tot as f64;
+
+        // Precompute forward 4D DFTs once per iteration
+        let fd = dft_4d(l, &d_prop_c, false);
+        let ff0 = dft_4d(l, &f_prop_c[0], false);
+        let ff1 = dft_4d(l, &f_prop_c[1], false);
+        let ff2 = dft_4d(l, &f_prop_c[2], false);
+        let ff3 = dft_4d(l, &f_prop_c[3], false);
+        let fgs = dft_4d(l, &gs_prop_c, false);
+        let ff_refs: [&[C64]; 4] = [&ff0, &ff1, &ff2, &ff3];
 
         // Fermion all-order rainbow self-energy via exact 4D DFT convolutions
         let mut new_a = [
@@ -2043,32 +2364,30 @@ fn solve_coupled_sd(kind: LatticeKind, l: usize, g: f64, roots: &[[f64; 4]; 12])
             vec![0.0_f64; n_tot],
         ];
         for mu in 0..4 {
-            let conv = convolve_4d_avg(l, &f_prop[mu], &d_prop);
+            let conv = convolve_4d_from_dft(l, ff_refs[mu], &fd);
             for i in 0..n_tot {
                 new_a[mu][i] = p0_bare[i][mu] + 2.0 * g2 * conv[i];
             }
         }
-        let conv_s = convolve_4d_avg(l, &gs_prop, &d_prop);
+        let conv_s = convolve_4d_from_dft(l, &fgs, &fd);
         let mut new_b = vec![0.0_f64; n_tot];
         for i in 0..n_tot {
             new_b[i] = m0_bare[i] + 4.0 * g2 * conv_s[i];
         }
 
         // Subtracted gauge-invariant boson polarization Pi_ren(q) >= 0 with Pi_ren(0) = 0
-        let mut corr_sum = vec![0.0_f64; n_tot];
-        for mu in 0..4 {
-            let c_mu = correlate_4d_avg(l, &f_prop[mu], &f_prop[mu]);
-            for i in 0..n_tot {
-                corr_sum[i] += c_mu[i];
-            }
-        }
-        let c_s = correlate_4d_avg(l, &gs_prop, &gs_prop);
+        // using AC-only power spectrum (exact cancellation of x = 0 DC mode)
+        let ac_corr = correlate_ac_sum_4d_avg(
+            l,
+            &[&ff0, &ff1, &ff2, &ff3, &fgs],
+            &[1.0, 1.0, 1.0, 1.0, 2.0],
+        );
+        let ac0 = ac_corr[0];
         let mut new_pi = vec![0.0_f64; n_tot];
-        for i in 0..n_tot {
-            let val = 2.0 * g2 * (f_sq_avg - (corr_sum[i] + 2.0 * c_s[i]));
+        for i in 1..n_tot {
+            let val = 2.0 * g2 * (ac0 - ac_corr[i]);
             new_pi[i] = val.max(0.0);
         }
-        new_pi[0] = 0.0;
 
         let mut max_diff = 0.0_f64;
         for i in 0..n_tot {
@@ -2092,12 +2411,12 @@ fn solve_coupled_sd(kind: LatticeKind, l: usize, g: f64, roots: &[[f64; 4]; 12])
         }
         iters_done = it;
         final_res = max_diff;
-        if max_diff < 1e-13 {
+        if max_diff < 5e-15 {
             break;
         }
     }
     assert!(
-        final_res < 1e-11,
+        final_res < 1e-12,
         "SD did not converge on {} L={} g={}: res={}",
         kind.as_str(),
         l,
@@ -2562,6 +2881,13 @@ fn render_json(
          \x20   \"l2_dimer_e0\": {},\n\
          \x20   \"l2_dimer_e1\": {},\n\
          \x20   \"l2_dimer_comm_q_err\": {},\n\
+         \x20   \"l2_full_fock_dim\": {},\n\
+         \x20   \"l2_full_fock_nonzero_transitions\": {},\n\
+         \x20   \"l2_full_fock_leaked_transitions\": {},\n\
+         \x20   \"l2_full_fock_charge_leak_max\": {},\n\
+         \x20   \"l2_multi_q_dim\": {},\n\
+         \x20   \"l2_multi_q_distinct_eigenvalues\": {},\n\
+         \x20   \"l2_multi_q_comm_err\": {},\n\
          \x20   \"l2_dimer_pure_gauge_err\": {},\n\
          \x20   \"l2_dimer_ward_full_err\": {},\n\
          \x20   \"l2_dimer_ward_bare_err\": {},\n\
@@ -2573,6 +2899,16 @@ fn render_json(
          \x20   \"l3_delta_smg\": {},\n\
          \x20   \"l3_single_particle_gaps\": [{}, {}, {}, {}],\n\
          \x20   \"l3_comm_q_err\": {},\n\
+         \x20   \"l3_full_fock_dim\": {},\n\
+         \x20   \"l3_full_fock_nonzero_transitions\": {},\n\
+         \x20   \"l3_full_fock_leaked_transitions\": {},\n\
+         \x20   \"l3_full_fock_charge_leak_max\": {},\n\
+         \x20   \"l3_multi_q_dim\": {},\n\
+         \x20   \"l3_multi_q_distinct_eigenvalues\": {},\n\
+         \x20   \"l3_multi_q_comm_err\": {},\n\
+         \x20   \"leaked_transitions\": {},\n\
+         \x20   \"full_fock_charge_leak_max\": {},\n\
+         \x20   \"multi_q_comm_err\": {},\n\
          \x20   \"l3_pure_gauge_err\": {},\n\
          \x20   \"l3_max_diag_bilinear_condensate\": {},\n\
          \x20   \"l3_max_offdiag_bilinear_condensate\": {},\n\
@@ -2582,14 +2918,17 @@ fn render_json(
          \x20   \"l3_ward_continuity_bare_err\": {},\n\
          \x20   \"l3_lowest_current_pole_energy\": {},\n\
          \x20   \"l3_spurious_light_bound_states\": {},\n\
-         \x20   \"l3_analytic_ward_full_err\": {},\n\
-         \x20   \"l3_analytic_ward_bare_violation\": {},\n\
+         \x20   \"l3_analytic_luttinger_ward_delta_ref\": {},\n\
+         \x20   \"l3_analytic_luttinger_ward_full_err\": {},\n\
+         \x20   \"l3_analytic_luttinger_ward_bare_violation\": {},\n\
          \x20   \"anom_3440_comm_q_violation\": {},\n\
+         \x20   \"anom_3440_full_fock_leaked_transitions\": {},\n\
          \x20   \"anom_3440_pure_gauge_violation\": {},\n\
          \x20   \"anom_3440_bilinear_allowed\": {},\n\
          \x20   \"g_scan\": [\n{}\n    ]\n\
          \x20 }},\n\
          \x20 \"part2_chiral_dw_5d\": {{\n\
+         \x20   \"mirror_wall_smg_model\": \"{}\",\n\
          \x20   \"m5\": {},\n\
          \x20   \"r_decay\": {},\n\
          \x20   \"delta_mir\": {},\n\
@@ -2597,8 +2936,11 @@ fn render_json(
          \x20   \"az_probe\": {},\n\
          \x20   \"triangle_l_bz\": {},\n\
          \x20   \"triangle_m_ir\": {},\n\
+         \x20   \"triangle_q_ext\": {},\n\
          \x20   \"triangle_single_weyl_re\": {},\n\
          \x20   \"triangle_single_weyl_im\": {},\n\
+         \x20   \"triangle_single_weyl_right_re\": {},\n\
+         \x20   \"triangle_single_weyl_right_im\": {},\n\
          \x20   \"ward_res_spin10_16_y\": {},\n\
          \x20   \"ward_res_missing_er_15_y\": {},\n\
          \x20   \"ward_res_spin10_16_bl\": {},\n\
@@ -2643,6 +2985,13 @@ fn render_json(
         fmt_f64(p1.l2_dimer_e0),
         fmt_f64(p1.l2_dimer_e1),
         fmt_f64(p1.l2_dimer_comm_q_err),
+        p1.l2_full_fock_dim,
+        p1.l2_full_fock_nonzero_transitions,
+        p1.l2_full_fock_leaked_transitions,
+        fmt_f64(p1.l2_full_fock_charge_leak_max),
+        p1.l2_multi_q_dim,
+        p1.l2_multi_q_distinct_eigenvalues,
+        fmt_f64(p1.l2_multi_q_comm_err),
         fmt_f64(p1.l2_dimer_pure_gauge_err),
         fmt_f64(p1.l2_dimer_ward_full_err),
         fmt_f64(p1.l2_dimer_ward_bare_err),
@@ -2657,6 +3006,16 @@ fn render_json(
         fmt_f64(p1.l3_single_particle_gaps[2]),
         fmt_f64(p1.l3_single_particle_gaps[3]),
         fmt_f64(p1.l3_comm_q_err),
+        p1.l3_full_fock_dim,
+        p1.l3_full_fock_nonzero_transitions,
+        p1.l3_full_fock_leaked_transitions,
+        fmt_f64(p1.l3_full_fock_charge_leak_max),
+        p1.l3_multi_q_dim,
+        p1.l3_multi_q_distinct_eigenvalues,
+        fmt_f64(p1.l3_multi_q_comm_err),
+        p1.leaked_transitions,
+        fmt_f64(p1.full_fock_charge_leak_max),
+        fmt_f64(p1.multi_q_comm_err),
         fmt_f64(p1.l3_pure_gauge_err),
         fmt_f64(p1.l3_max_diag_bilinear_condensate),
         fmt_f64(p1.l3_max_offdiag_bilinear_condensate),
@@ -2669,12 +3028,15 @@ fn render_json(
         fmt_f64(p1.l3_ward_continuity_bare_err),
         fmt_f64(p1.l3_lowest_current_pole_energy),
         p1.l3_spurious_light_bound_states,
-        fmt_f64(p1.l3_analytic_ward_full_err),
-        fmt_f64(p1.l3_analytic_ward_bare_violation),
+        fmt_f64(p1.l3_analytic_luttinger_ward_delta_ref),
+        fmt_f64(p1.l3_analytic_luttinger_ward_full_err),
+        fmt_f64(p1.l3_analytic_luttinger_ward_bare_violation),
         fmt_f64(p1.anom_3440_comm_q_violation),
+        p1.anom_3440_full_fock_leaked_transitions,
         fmt_f64(p1.anom_3440_pure_gauge_violation),
         p1.anom_3440_bilinear_allowed,
         p1_scan_json.join(",\n"),
+        p2.mirror_wall_smg_model,
         fmt_f64(p2.m5),
         fmt_f64(p2.r_decay),
         fmt_f64(p2.delta_mir),
@@ -2682,8 +3044,11 @@ fn render_json(
         fmt_f64(p2.az_probe),
         p2.triangle_l_bz,
         fmt_f64(p2.triangle_m_ir),
+        fmt_f64(p2.triangle_q_ext),
         fmt_f64(p2.triangle_single_weyl_re),
         fmt_f64(p2.triangle_single_weyl_im),
+        fmt_f64(p2.triangle_single_weyl_right_re),
+        fmt_f64(p2.triangle_single_weyl_right_im),
         fmt_f64(p2.ward_res_spin10_16_y),
         fmt_f64(p2.ward_res_missing_er_15_y),
         fmt_f64(p2.ward_res_spin10_16_bl),
@@ -2748,11 +3113,26 @@ mod tests {
         assert_eq!(p.anomaly_3450_quad, 0);
         assert_eq!(p.anomaly_3440_quad, 9);
         assert_eq!(p.anomaly_3460_quad, -11);
+        assert_eq!(p.l2_full_fock_dim, 256);
+        assert!(p.l2_full_fock_nonzero_transitions > 0);
+        assert_eq!(p.l2_full_fock_leaked_transitions, 0);
+        assert!(p.l2_full_fock_charge_leak_max < 1e-13);
+        assert!(p.l2_multi_q_distinct_eigenvalues >= 3);
+        assert!(p.l2_multi_q_comm_err < 1e-13);
         assert!(p.l2_dimer_comm_q_err < 1e-13);
         assert!(p.l2_dimer_pure_gauge_err < 1e-12);
         assert!(p.l2_dimer_ward_full_err < 1e-12);
         assert!(p.l2_dimer_ward_bare_err > 1.0);
+        assert_eq!(p.l3_full_fock_dim, 4096);
+        assert!(p.l3_full_fock_nonzero_transitions > 0);
+        assert_eq!(p.l3_full_fock_leaked_transitions, 0);
+        assert!(p.l3_full_fock_charge_leak_max < 1e-13);
+        assert!(p.l3_multi_q_distinct_eigenvalues >= 3);
+        assert!(p.l3_multi_q_comm_err < 1e-13);
         assert!(p.l3_comm_q_err < 1e-13);
+        assert_eq!(p.leaked_transitions, 0);
+        assert!(p.full_fock_charge_leak_max < 1e-13);
+        assert!(p.multi_q_comm_err < 1e-13);
         assert!(p.l3_pure_gauge_err < 1e-12);
         assert!(p.l3_delta_smg > 0.05);
         assert!(p.l3_max_diag_bilinear_condensate < 1e-12);
@@ -2761,7 +3141,11 @@ mod tests {
         assert!(p.l3_ward_continuity_full_err < 1e-12);
         assert!(p.l3_ward_continuity_bare_err > 1.0);
         assert_eq!(p.l3_spurious_light_bound_states, 0);
+        assert!(p.l3_analytic_luttinger_ward_delta_ref > 0.1);
+        assert!(p.l3_analytic_luttinger_ward_full_err < 1e-13);
+        assert!(p.l3_analytic_luttinger_ward_bare_violation > 1e-3);
         assert!(p.anom_3440_comm_q_violation > 1.0);
+        assert!(p.anom_3440_full_fock_leaked_transitions > 0);
         assert!(p.anom_3440_pure_gauge_violation > 1e-3);
         assert!(p.anom_3440_bilinear_allowed);
     }
@@ -2769,12 +3153,20 @@ mod tests {
     #[test]
     fn test_5d_d4_chiral_dw_and_spin10_ward_cancellation() {
         let p = run_part2_chiral_dw(RunMode::Smoke);
-        assert!(p.triangle_single_weyl_re.abs() > 1e-3);
+        assert_eq!(
+            p.mirror_wall_smg_model,
+            "quadratic_auxiliary_fermion_luttinger_zero_effective_model"
+        );
+        assert_eq!(p.triangle_l_bz, 8);
+        assert!(p.triangle_single_weyl_re > 0.020 && p.triangle_single_weyl_re < 0.030);
+        assert!(p.triangle_single_weyl_right_re < -0.020 && p.triangle_single_weyl_right_re > -0.030);
+        assert!(p.triangle_single_weyl_im.abs() < 1e-12);
+        assert!(p.triangle_single_weyl_right_im.abs() < 1e-12);
         assert!(p.ward_res_spin10_16_y < 1e-13);
-        assert!(p.ward_res_missing_er_15_y > 1e-3);
+        assert!(p.ward_res_missing_er_15_y > 0.020);
         assert!(p.ward_res_spin10_16_bl < 1e-13);
-        assert!(p.ward_res_missing_nur_15_bl > 1e-3);
-        assert!(p.ward_res_vector_doubled < 1e-15);
+        assert!(p.ward_res_missing_nur_15_bl > 0.020);
+        assert!(p.ward_res_vector_doubled < 1e-12);
         for row in &p.ls_rows {
             assert!(row.e_phys_k0_smg < 1e-12);
             assert!(row.mirror_gap_k0_smg > 0.5 * p.delta_mir);
@@ -2791,10 +3183,19 @@ mod tests {
         let n = l * l * l * l;
         let a: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.13).cos() + 0.3).collect();
         let b: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.29).sin() + 1.1).collect();
-        let conv_fft = convolve_4d_avg(l, &a, &b);
-        let corr_fft = correlate_4d_avg(l, &a, &b);
+        let ac: Vec<C64> = a.iter().map(|&x| C64::from_re(x)).collect();
+        let bc: Vec<C64> = b.iter().map(|&x| C64::from_re(x)).collect();
+        let fa = dft_4d(l, &ac, false);
+        let fb = dft_4d(l, &bc, false);
+        let conv_fft = convolve_4d_from_dft(l, &fa, &fb);
+        let corr_ac = correlate_ac_sum_4d_avg(l, &[&fa, &fb], &[1.0, 2.0]);
 
         // Brute-force check at two arbitrary 4D points
+        let mut s_corr0 = 0.0_f64;
+        for q in 0..n {
+            s_corr0 += a[q] * a[q] + 2.0 * b[q] * b[q];
+        }
+        s_corr0 /= n as f64;
         for &(k0, k1, k2, k3) in &[(0, 0, 0, 0), (1, 2, 3, 1)] {
             let mut s_conv = 0.0_f64;
             let mut s_corr = 0.0_f64;
@@ -2818,25 +3219,36 @@ mod tests {
                                 (q3 + k3) % l,
                             );
                             s_conv += a[qi] * b[d_idx];
-                            s_corr += a[qi] * b[p_idx];
+                            s_corr += a[qi] * a[p_idx] + 2.0 * b[qi] * b[p_idx];
                         }
                     }
                 }
             }
             let ki = grid_idx(l, k0, k1, k2, k3);
             assert!((conv_fft[ki] - s_conv / (n as f64)).abs() < 1e-13);
-            assert!((corr_fft[ki] - s_corr / (n as f64)).abs() < 1e-13);
+            assert!(((corr_ac[0] - corr_ac[ki]) - (s_corr0 - s_corr / (n as f64))).abs() < 1e-13);
         }
 
         let roots = d4_positive_roots();
         let sd_d4 = solve_coupled_sd(LatticeKind::D4, 4, 2.0, &roots);
         let sd_z4 = solve_coupled_sd(LatticeKind::Z4, 4, 2.0, &roots);
         let sd_oh = solve_coupled_sd(LatticeKind::CollinsOh, 4, 2.0, &roots);
-        assert!(sd_d4.speed_mismatch < 1e-13);
+        assert!(sd_d4.speed_mismatch < 1e-15);
+        assert!(sd_d4.crab_violation_factor < 1.0);
         assert!(sd_d4.boson_axis_vs_body_split < 1e-13);
         assert!(sd_d4.wf4_axis_vs_hadamard_split < 1e-13);
         assert!(sd_z4.boson_axis_vs_body_split > 0.05);
         assert!(sd_oh.speed_mismatch > 1e-3);
+        for row in [&sd_d4, &sd_z4, &sd_oh] {
+            let expected = row.speed_mismatch / 1e-15;
+            let tol = 1e-9 * expected.abs().max(1.0);
+            assert!((row.crab_violation_factor - expected).abs() < tol);
+        }
+
+        // Verify fmt_f64 preserves sub-1e-15 values while snapping sub-1e-30 and -0.0 cleanly
+        assert_eq!(fmt_f64(-0.0), "0.0");
+        assert_eq!(fmt_f64(1e-35), "0.0");
+        assert_ne!(fmt_f64(2.220446049250313e-16), "0.0");
 
         let ed = run_2body_ed_check(&roots);
         assert!(ed.d4_root24_spread < 1e-12);

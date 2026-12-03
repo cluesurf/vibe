@@ -17,18 +17,24 @@
 // =================================================================================================
 //
 // TIER A (Exact Mathematical Identities, Independent Cross-Checks & Lean 4.35.0 Theorems):
-//   - CGL-G1: Independent 1+1D 3-4-5-0 anomaly & Haldane null-vector check, Golterman-Shamir
-//             Ward-Takahashi vertex identity check, independent 8x8 L=2 exact-diagonalization
-//             cross-check (< 1e-11 vs Rust), and fail-closed audit of L=3 SMG gap, exact [H, Q],
-//             pure-gauge invariance, zero bilinear condensates, Luttinger zero, operator Ward
-//             continuity (full vs bare), zero spurious light bound states, and anomalous 3-4-4-0.
-//   - CGL-G2: Independent 5D D_4 asymmetric chiral domain-wall solver (L_s = 6, 10) and 4D D_4
-//             Karsten-Smit chiral triangle Ward cancellation (16-Weyl Spin(10) vs 15-Weyl controls)
-//             matching Rust to < 1e-11, plus audit of mirror-wall SMG decoupling, zero in-gap
-//             bound states, and doubled g_SMG = 0 control.
+//   - CGL-G1: Independent 1+1D 3-4-5-0 anomaly & Haldane null-vector check, analytic Luttinger-zero
+//             Golterman-Shamir Ward-Takahashi identity check at delta_ref, independent L=2 full-Fock
+//             (256 states) and multi-Q (5 distinct Q eigenvalues) charge-conservation audit plus 8x8
+//             exact-diagonalization cross-check (< 1e-11 vs Rust), and fail-closed audit of L=3 SMG
+//             gap, full-Fock (4096 states) & multi-Q [H, Q], pure-gauge invariance, zero bilinear
+//             condensates, Luttinger zero, operator Ward continuity (full vs bare), zero spurious
+//             light bound states, and anomalous 3-4-4-0 control.
+//   - CGL-G2: Independent 5D D_4 asymmetric chiral domain-wall solver (L_s = 6, 10) using the
+//             quadratic auxiliary-fermion Luttinger-zero effective model of mirror SMG (Delta_mir^2/E)
+//             and 4D D_4^* antiperiodic Karsten-Smit Wilson-term chiral triangle audit (both left +g5
+//             and right -g5 Weyl integrals independently evaluated, continuum +1/(4 pi^2) sign and
+//             bracket, 16-Weyl Spin(10) vs 15-Weyl controls, non-tautological left+right cancellation)
+//             matching Rust to < 1e-11, plus audit of mirror-wall decoupling, zero in-gap bound
+//             states, and doubled g_SMG = 0 control.
 //   - CGL-G3: Independent L=4, g=2.0 non-perturbative coupled Schwinger-Dyson solver on D_4, Z^4,
 //             and Collins O_h matching Rust to < 1e-11, plus audit of strong-coupling g=0.5..4.0
-//             W(F_4) speed protection vs Z^4 O(a^2) splitting, Collins O_h breakdown, and 2-body ED
+//             W(F_4) speed protection (crab_violation_factor < 1.0 and exact JSON speed/crab
+//             consistency on every row) vs Z^4 O(a^2) splitting, Collins O_h breakdown, and 2-body ED
 //             24-root directional degeneracy.
 //   - CGL-G4: Honest Tier-B/C epistemic scope ledger audit verifying open continuum 3+1D chiral
 //             gauge, Lorentzian QFT existence, and cosmological epoch selection flags are false.
@@ -106,6 +112,13 @@ type Part1Json = {
   readonly l2_dimer_e0: number
   readonly l2_dimer_e1: number
   readonly l2_dimer_comm_q_err: number
+  readonly l2_full_fock_dim: number
+  readonly l2_full_fock_nonzero_transitions: number
+  readonly l2_full_fock_leaked_transitions: number
+  readonly l2_full_fock_charge_leak_max: number
+  readonly l2_multi_q_dim: number
+  readonly l2_multi_q_distinct_eigenvalues: number
+  readonly l2_multi_q_comm_err: number
   readonly l2_dimer_pure_gauge_err: number
   readonly l2_dimer_ward_full_err: number
   readonly l2_dimer_ward_bare_err: number
@@ -117,6 +130,16 @@ type Part1Json = {
   readonly l3_delta_smg: number
   readonly l3_single_particle_gaps: readonly [number, number, number, number]
   readonly l3_comm_q_err: number
+  readonly l3_full_fock_dim: number
+  readonly l3_full_fock_nonzero_transitions: number
+  readonly l3_full_fock_leaked_transitions: number
+  readonly l3_full_fock_charge_leak_max: number
+  readonly l3_multi_q_dim: number
+  readonly l3_multi_q_distinct_eigenvalues: number
+  readonly l3_multi_q_comm_err: number
+  readonly leaked_transitions: number
+  readonly full_fock_charge_leak_max: number
+  readonly multi_q_comm_err: number
   readonly l3_pure_gauge_err: number
   readonly l3_max_diag_bilinear_condensate: number
   readonly l3_max_offdiag_bilinear_condensate: number
@@ -126,9 +149,11 @@ type Part1Json = {
   readonly l3_ward_continuity_bare_err: number
   readonly l3_lowest_current_pole_energy: number
   readonly l3_spurious_light_bound_states: number
-  readonly l3_analytic_ward_full_err: number
-  readonly l3_analytic_ward_bare_violation: number
+  readonly l3_analytic_luttinger_ward_delta_ref: number
+  readonly l3_analytic_luttinger_ward_full_err: number
+  readonly l3_analytic_luttinger_ward_bare_violation: number
   readonly anom_3440_comm_q_violation: number
+  readonly anom_3440_full_fock_leaked_transitions: number
   readonly anom_3440_pure_gauge_violation: number
   readonly anom_3440_bilinear_allowed: boolean
   readonly g_scan: readonly Smg3450ScanRow[]
@@ -152,6 +177,7 @@ type ChiralDwLsRow = {
 }
 
 type Part2Json = {
+  readonly mirror_wall_smg_model: string
   readonly m5: number
   readonly r_decay: number
   readonly delta_mir: number
@@ -159,8 +185,11 @@ type Part2Json = {
   readonly az_probe: number
   readonly triangle_l_bz: number
   readonly triangle_m_ir: number
+  readonly triangle_q_ext: number
   readonly triangle_single_weyl_re: number
   readonly triangle_single_weyl_im: number
+  readonly triangle_single_weyl_right_re: number
+  readonly triangle_single_weyl_right_im: number
   readonly ward_res_spin10_16_y: number
   readonly ward_res_missing_er_15_y: number
   readonly ward_res_spin10_16_bl: number
@@ -396,24 +425,38 @@ class MatC {
   }
 
   mul(o: MatC): MatC {
-    const n = this.n
-    const out = new MatC(n)
+    const out = new MatC(this.n)
+    MatC.mulInto(this, o, out)
+    return out
+  }
+
+  static mulInto(a: MatC, b: MatC, out: MatC): void {
+    const n = a.n
+    const aRe = a.re
+    const aIm = a.im
+    const bRe = b.re
+    const bIm = b.im
+    const oRe = out.re
+    const oIm = out.im
+    oRe.fill(0)
+    oIm.fill(0)
     for (let r = 0; r < n; r++) {
+      const rOff = r * n
       for (let k = 0; k < n; k++) {
-        const ar = this.re[r * n + k]!
-        const ai = this.im[r * n + k]!
+        const ar = aRe[rOff + k]!
+        const ai = aIm[rOff + k]!
         if (ar === 0 && ai === 0) continue
+        const kOff = k * n
         for (let c = 0; c < n; c++) {
-          const br = o.re[k * n + c]!
-          const bi = o.im[k * n + c]!
+          const br = bRe[kOff + c]!
+          const bi = bIm[kOff + c]!
           if (br === 0 && bi === 0) continue
-          const idx = r * n + c
-          out.re[idx] = out.re[idx]! + (ar * br - ai * bi)
-          out.im[idx] = out.im[idx]! + (ar * bi + ai * br)
+          const idx = rOff + c
+          oRe[idx] = oRe[idx]! + (ar * br - ai * bi)
+          oIm[idx] = oIm[idx]! + (ar * bi + ai * br)
         }
       }
     }
-    return out
   }
 
   trace(): C64 {
@@ -571,58 +614,42 @@ function tsSiteCharge(state: number, x: number, charges: readonly [number, numbe
   return q - Math.trunc(sumQ / 2)
 }
 
-function tsBuildL2Dimer(
-  basis: readonly number[],
+function tsAdjointOps(ops: readonly FermOp[]): readonly FermOp[] {
+  const out: FermOp[] = []
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const [kind, m] = ops[i]!
+    out.push([kind === 'cre' ? 'ann' : 'cre', m])
+  }
+  return out
+}
+
+function tsL2OffdiagTerms(
   linkA: number,
   kinCharges: readonly [number, number, number, number],
-): { readonly h: MatC; readonly jFull: MatC; readonly jBare: MatC } {
-  const dim = basis.length
-  const idxMap = new Map<number, number>()
-  basis.forEach((st, i) => idxMap.set(st, i))
-  const h = new MatC(dim)
-  const jFull = new MatC(dim)
-  const jBare = new MatC(dim)
-  const q3450: readonly [number, number, number, number] = [3, 4, -5, 0]
+): readonly (readonly [readonly FermOp[], C64])[] {
   const chi: readonly [number, number, number, number] = [1, 1, -1, -1]
   const tHop = 0.25
   const g1 = 2.0
+  const g2 = 2.0
   const alpha = 0.4
-  const uC = 0.25
-
-  const addHerm = (mat: MatC, ops: readonly FermOp[], coeff: C64): void => {
-    for (let col = 0; col < dim; col++) {
-      const res = applyFermChain(basis[col]!, ops)
-      if (!res) continue
-      const row = idxMap.get(res[1])
-      if (row === undefined) continue
-      const val = cScale(coeff, res[0])
-      mat.addAt(row, col, val)
-      mat.addAt(col, row, cConj(val))
-    }
-  }
-
-  for (let i = 0; i < dim; i++) {
-    const q0 = tsSiteCharge(basis[i]!, 0, q3450)
-    const q1 = tsSiteCharge(basis[i]!, 1, q3450)
-    h.addAt(i, i, [uC * (q0 * q0 + q1 * q1), 0])
-  }
+  const beta = 0.6
+  const terms: Array<readonly [readonly FermOp[], C64]> = []
 
   for (let a = 0; a < 4; a++) {
     const coeff = cMul([0, chi[a]! * tHop], cPolar(kinCharges[a]! * linkA))
-    const ops: readonly FermOp[] = [
-      ['cre', 4 + a],
-      ['ann', a],
-    ]
-    addHerm(h, ops, coeff)
-    const jc: C64 = [q3450[a]! * chi[a]! * tHop, 0]
-    addHerm(jBare, ops, jc)
-    addHerm(jFull, ops, jc)
+    terms.push([
+      [
+        ['cre', 4 + a],
+        ['ann', a],
+      ],
+      coeff,
+    ])
   }
 
+  // O_1: Wang-Wen Haldane null vector l_1 = (-1, 2, 1, 2) (o1aP, o1bP) plus U(1)-neutral
+  // flavor-3 partner deformations (-1, 2, 1, -2) (o1aM, o1bM, weight alpha) lifting finite-L degeneracies
   const w1a = cScale(cPolar(4 * linkA), -g1)
   const w1b = cScale(cPolar(-4 * linkA), -g1)
-  const c1a: C64 = [0, 4 * g1]
-  const c1b: C64 = [0, -4 * g1]
   const o1aP: readonly FermOp[] = [
     ['ann', 0],
     ['cre', 2],
@@ -655,15 +682,196 @@ function tsBuildL2Dimer(
     ['ann', 3],
     ['ann', 7],
   ]
-  addHerm(h, o1aP, w1a)
-  addHerm(h, o1aM, cScale(w1a, alpha))
-  addHerm(h, o1bP, w1b)
-  addHerm(h, o1bM, cScale(w1b, alpha))
-  addHerm(jFull, o1aP, c1a)
-  addHerm(jFull, o1aM, cScale(c1a, alpha))
-  addHerm(jFull, o1bP, c1b)
-  addHerm(jFull, o1bM, cScale(c1b, alpha))
+  terms.push([o1aP, w1a], [o1aM, cScale(w1a, alpha)], [o1bP, w1b], [o1bM, cScale(w1b, alpha)])
+
+  // O_2: Wang-Wen Haldane null vector l_2 = (2, 1, 2, -1) (o2aM, o2bM, weight -beta) plus U(1)-neutral
+  // flavor-3 partner deformations (2, 1, 2, +1) (o2aP, o2bP) lifting finite-L degeneracies
+  const w2a = cScale(cPolar(-2 * linkA), -g2)
+  const w2b = cScale(cPolar(2 * linkA), -g2)
+  const o2aP: readonly FermOp[] = [
+    ['cre', 1],
+    ['cre', 3],
+    ['cre', 0],
+    ['cre', 4],
+    ['cre', 2],
+    ['cre', 6],
+  ]
+  const o2aM: readonly FermOp[] = [
+    ['cre', 1],
+    ['ann', 3],
+    ['cre', 0],
+    ['cre', 4],
+    ['cre', 2],
+    ['cre', 6],
+  ]
+  const o2bP: readonly FermOp[] = [
+    ['cre', 5],
+    ['cre', 7],
+    ['cre', 0],
+    ['cre', 4],
+    ['cre', 2],
+    ['cre', 6],
+  ]
+  const o2bM: readonly FermOp[] = [
+    ['cre', 5],
+    ['ann', 7],
+    ['cre', 0],
+    ['cre', 4],
+    ['cre', 2],
+    ['cre', 6],
+  ]
+  terms.push([o2aP, w2a], [o2aM, cScale(w2a, -beta)], [o2bP, w2b], [o2bM, cScale(w2b, -beta)])
+  return terms
+}
+
+function tsBuildL2Dimer(
+  basis: readonly number[],
+  linkA: number,
+  kinCharges: readonly [number, number, number, number],
+): { readonly h: MatC; readonly jFull: MatC; readonly jBare: MatC } {
+  const dim = basis.length
+  const idxMap = new Map<number, number>()
+  basis.forEach((st, i) => idxMap.set(st, i))
+  const h = new MatC(dim)
+  const jFull = new MatC(dim)
+  const jBare = new MatC(dim)
+  const q3450: readonly [number, number, number, number] = [3, 4, -5, 0]
+  const chi: readonly [number, number, number, number] = [1, 1, -1, -1]
+  const tHop = 0.25
+  const g1 = 2.0
+  const g2 = 2.0
+  const alpha = 0.4
+  const beta = 0.6
+  const uC = 0.25
+
+  const addHerm = (mat: MatC, ops: readonly FermOp[], coeff: C64): void => {
+    for (let col = 0; col < dim; col++) {
+      const res = applyFermChain(basis[col]!, ops)
+      if (!res) continue
+      const row = idxMap.get(res[1])
+      if (row === undefined) continue
+      const val = cScale(coeff, res[0])
+      mat.addAt(row, col, val)
+      mat.addAt(col, row, cConj(val))
+    }
+  }
+
+  for (let i = 0; i < dim; i++) {
+    const q0 = tsSiteCharge(basis[i]!, 0, q3450)
+    const q1 = tsSiteCharge(basis[i]!, 1, q3450)
+    h.addAt(i, i, [uC * (q0 * q0 + q1 * q1), 0])
+  }
+
+  for (const [ops, coeff] of tsL2OffdiagTerms(linkA, kinCharges)) {
+    addHerm(h, ops, coeff)
+  }
+
+  for (let a = 0; a < 4; a++) {
+    const ops: readonly FermOp[] = [
+      ['cre', 4 + a],
+      ['ann', a],
+    ]
+    const jc: C64 = [q3450[a]! * chi[a]! * tHop, 0]
+    addHerm(jBare, ops, jc)
+    addHerm(jFull, ops, jc)
+  }
+
+  const c1a: C64 = [0, 4 * g1]
+  const c1b: C64 = [0, -4 * g1]
+  const c2a: C64 = [0, -2 * g2]
+  const c2b: C64 = [0, 2 * g2]
+  const terms0 = tsL2OffdiagTerms(0.0, q3450)
+  addHerm(jFull, terms0[4]![0], c1a)
+  addHerm(jFull, terms0[5]![0], cScale(c1a, alpha))
+  addHerm(jFull, terms0[6]![0], c1b)
+  addHerm(jFull, terms0[7]![0], cScale(c1b, alpha))
+  addHerm(jFull, terms0[8]![0], c2a)
+  addHerm(jFull, terms0[9]![0], cScale(c2a, -beta))
+  addHerm(jFull, terms0[10]![0], c2b)
+  addHerm(jFull, terms0[11]![0], cScale(c2b, -beta))
   return { h, jFull, jBare }
+}
+
+function tsVerifyL2FullFockChargeConservation(
+  auditCharges: readonly [number, number, number, number],
+): {
+  readonly nonzeroTransitions: number
+  readonly leakedTransitions: number
+  readonly chargeLeakMax: number
+  readonly multiQDim: number
+  readonly multiQDistinct: number
+  readonly multiQCommErr: number
+} {
+  const q3450: readonly [number, number, number, number] = [3, 4, -5, 0]
+  const uC = 0.25
+  const terms = tsL2OffdiagTerms(0.0, q3450)
+  const adjTerms = terms.map(([ops, coeff]) => [tsAdjointOps(ops), cConj(coeff)] as const)
+  const totQ = (st: number, ch: readonly [number, number, number, number]): number =>
+    tsSiteCharge(st, 0, ch) + tsSiteCharge(st, 1, ch)
+
+  let nonzeroTransitions = 0
+  let leakedTransitions = 0
+  let chargeLeakMax = 0
+
+  for (let ket = 0; ket < 256; ket++) {
+    const col = new Map<number, [number, number]>()
+    const addCol = (bra: number, v: C64): void => {
+      const prev = col.get(bra)
+      if (prev) {
+        prev[0] += v[0]
+        prev[1] += v[1]
+      } else {
+        col.set(bra, [v[0], v[1]])
+      }
+    }
+    const q0 = tsSiteCharge(ket, 0, q3450)
+    const q1 = tsSiteCharge(ket, 1, q3450)
+    const diag = uC * (q0 * q0 + q1 * q1)
+    if (diag !== 0) addCol(ket, [diag, 0])
+    for (const [ops, coeff] of terms) {
+      const res = applyFermChain(ket, ops)
+      if (res) addCol(res[1], cScale(coeff, res[0]))
+    }
+    for (const [adj, coeffC] of adjTerms) {
+      const res = applyFermChain(ket, adj)
+      if (res) addCol(res[1], cScale(coeffC, res[0]))
+    }
+    const qKet = totQ(ket, auditCharges)
+    for (const [bra, amp] of col.entries()) {
+      const mag = Math.hypot(amp[0], amp[1])
+      if (mag > 1e-15) {
+        nonzeroTransitions++
+        if (totQ(bra, auditCharges) !== qKet) {
+          leakedTransitions++
+          if (mag > chargeLeakMax) chargeLeakMax = mag
+        }
+      }
+    }
+  }
+
+  const targetSet = new Set([-2, -1, 0, 1, 2])
+  const basisMulti: number[] = []
+  const distinctSet = new Set<number>()
+  for (let st = 0; st < 256; st++) {
+    if (popcount(st) % 2 === 1 && targetSet.has(totQ(st, q3450))) {
+      basisMulti.push(st)
+      distinctSet.add(totQ(st, auditCharges))
+    }
+  }
+  const { h: hMulti } = tsBuildL2Dimer(basisMulti, 0.0, q3450)
+  const qMulti = new MatC(basisMulti.length)
+  for (let i = 0; i < basisMulti.length; i++) {
+    qMulti.set(i, i, [totQ(basisMulti[i]!, auditCharges), 0])
+  }
+  const multiQCommErr = hMulti.mul(qMulti).sub(qMulti.mul(hMulti)).maxAbs()
+  return {
+    nonzeroTransitions,
+    leakedTransitions,
+    chargeLeakMax,
+    multiQDim: basisMulti.length,
+    multiQDistinct: distinctSet.size,
+    multiQCommErr,
+  }
 }
 
 function gate1Chiral3450AndWard(art: RustArtifact, modeLabel: 'full' | 'smoke'): void {
@@ -695,9 +903,45 @@ function gate1Chiral3450AndWard(art: RustArtifact, modeLabel: 'full' | 'smoke'):
   }
   assert(ql1 === 0 && ql2 === 0 && k11 === 0 && k22 === 0 && k12 === 0, 'Haldane null vectors failed')
 
-  // 2. Independent TS 8x8 L=2 odd-parity Q=+1 cross-check against Rust (< 1e-11)
+  // 2. Independent TS L=2 full-Fock (256 states) & multi-Q (5 Q eigenvalues) charge-conservation audit
   const q3450: readonly [number, number, number, number] = [3, 4, -5, 0]
   const qAnom: readonly [number, number, number, number] = [3, 4, -4, 0]
+  const tsAuditL2 = tsVerifyL2FullFockChargeConservation(q3450)
+  assert(p1.l2_full_fock_dim === 256, `L=2 full Fock dim must be 256 (got ${p1.l2_full_fock_dim})`)
+  assert(
+    p1.l2_full_fock_nonzero_transitions === tsAuditL2.nonzeroTransitions &&
+      tsAuditL2.nonzeroTransitions > 0,
+    `L=2 full-Fock nonzero transitions mismatch (Rust=${p1.l2_full_fock_nonzero_transitions}, TS=${tsAuditL2.nonzeroTransitions})`,
+  )
+  assert(
+    tsAuditL2.leakedTransitions === 0 && p1.l2_full_fock_leaked_transitions === 0,
+    `L=2 full-Fock charge leaks detected (Rust=${p1.l2_full_fock_leaked_transitions}, TS=${tsAuditL2.leakedTransitions})`,
+  )
+  assert(
+    tsAuditL2.chargeLeakMax < 1e-13 && p1.l2_full_fock_charge_leak_max < 1e-13,
+    `L=2 full-Fock charge leak amp too high (${p1.l2_full_fock_charge_leak_max})`,
+  )
+  assert(
+    p1.l2_multi_q_dim === tsAuditL2.multiQDim &&
+      tsAuditL2.multiQDistinct >= 3 &&
+      p1.l2_multi_q_distinct_eigenvalues === tsAuditL2.multiQDistinct,
+    'L=2 multi-Q subspace must carry >= 3 distinct Q eigenvalues matching TS',
+  )
+  assert(
+    tsAuditL2.multiQCommErr < 1e-13 &&
+      p1.l2_multi_q_comm_err < 1e-13 &&
+      p1.l2_dimer_comm_q_err < 1e-13,
+    `L=2 non-vacuous multi-Q [H, Q] residual too high (${p1.l2_multi_q_comm_err})`,
+  )
+
+  const tsAuditAnom = tsVerifyL2FullFockChargeConservation(qAnom)
+  assert(
+    tsAuditAnom.leakedTransitions > 0 &&
+      p1.anom_3440_full_fock_leaked_transitions === tsAuditAnom.leakedTransitions,
+    'Anomalous 3-4-4-0 must leak charge on full L=2 Fock space matching TS',
+  )
+
+  // 3. Independent TS 8x8 L=2 odd-parity Q=+1 cross-check against Rust (< 1e-11)
   const basisL2: number[] = []
   for (let st = 0; st < 256; st++) {
     if (popcount(st) % 2 === 1 && tsSiteCharge(st, 0, q3450) + tsSiteCharge(st, 1, q3450) === 1) {
@@ -746,10 +990,28 @@ function gate1Chiral3450AndWard(art: RustArtifact, modeLabel: 'full' | 'smoke'):
   assertClose(p1.anom_3440_pure_gauge_violation, tsAnomGauge, 1e-11, 'Anomalous pure-gauge vs TS')
   assert(tsAnomGauge > 1e-3 && p1.anom_3440_bilinear_allowed, 'Anomalous 3-4-4-0 control failed')
 
-  // 3. Independent analytic Golterman-Shamir Ward-Takahashi check & audit of Rust L=3 3-4-5-0 SMG
+  // 4. Audit of Rust L=3 3-4-5-0 SMG, full-Fock (4096 states) & multi-Q charge conservation,
+  //    and analytic Luttinger-zero Ward-Takahashi identity check evaluated at delta_ref
   assert(p1.l3_q0_even_dim === 96 && p1.l3_q0_odd_dim === 96, 'L=3 Q=0 parity dims must be 96')
   assert(p1.l3_delta_smg > 0.05, `L=3 3-4-5-0 SMG gap too small: ${p1.l3_delta_smg}`)
-  assert(p1.l3_comm_q_err < 1e-13, `L=3 [H, Q] residual too high: ${p1.l3_comm_q_err}`)
+  assert(p1.l3_full_fock_dim === 4096, `L=3 full Fock dim must be 4096 (got ${p1.l3_full_fock_dim})`)
+  assert(p1.l3_full_fock_nonzero_transitions > 0, 'L=3 full-Fock nonzero transitions must be > 0')
+  assert(
+    p1.l3_full_fock_leaked_transitions === 0 && p1.leaked_transitions === 0,
+    `Full-Fock charge leaks detected (l3=${p1.l3_full_fock_leaked_transitions}, total=${p1.leaked_transitions})`,
+  )
+  assert(
+    p1.l3_full_fock_charge_leak_max < 1e-13 && p1.full_fock_charge_leak_max < 1e-13,
+    `Full-Fock charge leak max too high (${p1.full_fock_charge_leak_max})`,
+  )
+  assert(
+    p1.l3_multi_q_distinct_eigenvalues >= 3 && p1.l3_multi_q_dim > 96,
+    'L=3 multi-Q subspace must span >= 3 distinct Q eigenvalues',
+  )
+  assert(
+    p1.l3_multi_q_comm_err < 1e-13 && p1.l3_comm_q_err < 1e-13 && p1.multi_q_comm_err < 1e-13,
+    `L=3 non-vacuous multi-Q [H, Q] residual too high: ${p1.multi_q_comm_err}`,
+  )
   assert(p1.l3_pure_gauge_err < 1e-12, `L=3 pure-gauge residual too high: ${p1.l3_pure_gauge_err}`)
   assert(p1.l3_max_diag_bilinear_condensate < 1e-12, 'L=3 diagonal bilinear condensate nonzero')
   assert(p1.l3_max_offdiag_bilinear_condensate < 1e-12, 'L=3 off-diag bilinear condensate nonzero')
@@ -777,22 +1039,28 @@ function gate1Chiral3450AndWard(art: RustArtifact, modeLabel: 'full' | 'smoke'):
     'L=3 lowest current pole below Delta_SMG',
   )
 
+  // Analytic Luttinger-zero Golterman-Shamir Ward identity check evaluated at measured delta_ref
+  // (explicitly distinct from the exact many-body Fock operator continuity check above)
   const deltaRef = Math.min(
     p1.l3_single_particle_gaps[0],
     p1.l3_single_particle_gaps[1],
     p1.l3_single_particle_gaps[2],
   )
+  assertClose(p1.l3_analytic_luttinger_ward_delta_ref, deltaRef, 1e-12, 'Analytic Luttinger delta_ref vs TS')
   const pEval = 0.4
   const qEval = 0.3
   const gInvDiff = pEval + qEval - (deltaRef * deltaRef) / (pEval + qEval) - (pEval - (deltaRef * deltaRef) / pEval)
   const gammaFull = 1 + (deltaRef * deltaRef) / ((pEval + qEval) * pEval)
-  assert(Math.abs(qEval * gammaFull - gInvDiff) < 1e-14, 'TS analytic Golterman-Shamir Ward failed')
-  assert(p1.l3_analytic_ward_full_err < 1e-13, 'Rust analytic Ward residual too large')
+  assert(Math.abs(qEval * gammaFull - gInvDiff) < 1e-14, 'TS analytic Luttinger-zero Ward failed')
+  assert(
+    p1.l3_analytic_luttinger_ward_full_err < 1e-13,
+    'Rust analytic Luttinger-zero Ward residual too large',
+  )
   assertClose(
-    p1.l3_analytic_ward_bare_violation,
+    p1.l3_analytic_luttinger_ward_bare_violation,
     Math.abs(qEval - gInvDiff),
     1e-12,
-    'Analytic bare vertex violation vs TS',
+    'Analytic Luttinger-zero bare vertex violation vs TS',
   )
 
   const expectedScanLen = modeLabel === 'full' ? 4 : 2
@@ -828,9 +1096,9 @@ function gate1Chiral3450AndWard(art: RustArtifact, modeLabel: 'full' | 'smoke'):
   recordGate(
     'CGL-G1',
     'Tier A/B',
-    '1+1D 3-4-5-0 anomaly, Golterman-Shamir Ward identity & L=2/L=3 exact SMG cross-check',
+    '1+1D 3-4-5-0 anomaly, full-Fock & multi-Q [H, Q], Ward identity & L=2/L=3 exact SMG cross-check',
     true,
-    `L=2 8x8 cross-checked to <1e-11, L=3 Delta_SMG=${p1.l3_delta_smg.toFixed(4)}, full Ward=${p1.l3_ward_continuity_full_err.toExponential(1)} vs bare=${p1.l3_ward_continuity_bare_err.toFixed(2)}, 0 spurious poles, 3-4-4-0 anomaly=9 broken`,
+    `L=2/L=3 full-Fock (256/4096) 0 leaked transitions, multi-Q [H,Q]=${p1.multi_q_comm_err.toExponential(1)}, L=3 Delta_SMG=${p1.l3_delta_smg.toFixed(4)}, full Ward=${p1.l3_ward_continuity_full_err.toExponential(1)} vs bare=${p1.l3_ward_continuity_bare_err.toFixed(2)}, 0 spurious poles, 3-4-4-0 anomaly=9 broken`,
     t0,
   )
 }
@@ -906,6 +1174,9 @@ function tsShamirLowestSv(ls: number, b: number): { readonly sv: number; readonl
   return { sv: bestVal, vLeft: v0.map((x) => x * invN) }
 }
 
+// Build 5D D_4 Kaplan-Shamir Hamiltonian using the quadratic auxiliary-fermion Luttinger-zero
+// effective model of mirror-wall SMG (Sigma_mir(E) = Delta_mir^2 / E on s = L_s - 1, P_+),
+// rather than a full 4D multi-fermion interaction solved on the 5D slab.
 function tsBuild5dChiralDwAug(
   ls: number,
   kSpatial: readonly [number, number, number],
@@ -1010,81 +1281,145 @@ function tsEuclideanGammas(): { readonly gammas: readonly MatC[]; readonly g5: M
   return { gammas: gs, g5 }
 }
 
+// Independent TS 4D D_4^* antiperiodic Karsten-Smit Wilson-term chiral triangle anomaly
+// (chirality = +1 left-handed +g5 converging to +1/(4 pi^2), -1 right-handed -g5 to -1/(4 pi^2))
 function tsComputeD4Triangle(
   lBz: number,
   mIr: number,
+  qExt: number,
+  chirality: number,
   roots: readonly (readonly [number, number, number, number])[],
 ): readonly [number, number] {
   const { gammas, g5 } = tsEuclideanGammas()
   const dq = (2 * Math.PI) / lBz
-  const q1: readonly [number, number, number, number] = [dq, 0, 0, 0]
-  const q2: readonly [number, number, number, number] = [0, dq, 0, 0]
-  const q12: readonly [number, number, number, number] = [dq, dq, 0, 0]
+  const halfQ = 0.5 * qExt
 
-  const prop = (k: readonly [number, number, number, number]): MatC => {
-    const [p, w] = d4WilsonComponents(k, roots)
+  const g5w = new MatC(4)
+  const sk = new MatC(4)
+  const sk1 = new MatC(4)
+  const sk2 = new MatC(4)
+  const sk12 = new MatC(4)
+  const v31 = new MatC(4)
+  const v21 = new MatC(4)
+  const v22 = new MatC(4)
+  const v32 = new MatC(4)
+  const tmp1 = new MatC(4)
+  const tmp2 = new MatC(4)
+
+  const fillProp = (k0: number, k1: number, k2: number, k3: number, out: MatC): number => {
+    const [p, w] = d4WilsonComponents([k0, k1, k2, k3], roots)
     const m = w + mIr
     const den = p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + p[3] * p[3] + m * m
-    let s = MatC.eye(4).scale([m / den, 0])
+    const oRe = out.re
+    const oIm = out.im
+    oRe.fill(0)
+    oIm.fill(0)
+    const diag = m / den
+    oRe[0] = diag
+    oRe[5] = diag
+    oRe[10] = diag
+    oRe[15] = diag
     for (let a = 0; a < 4; a++) {
-      if (p[a] !== 0) s = s.add(gammas[a]!.scale([0, -p[a]! / den]))
+      const pa = p[a]!
+      if (pa === 0) continue
+      const c = -pa / den
+      const gRe = gammas[a]!.re
+      const gIm = gammas[a]!.im
+      for (let idx = 0; idx < 16; idx++) {
+        oRe[idx] = oRe[idx]! - gIm[idx]! * c
+        oIm[idx] = oIm[idx]! + gRe[idx]! * c
+      }
     }
-    return s
+    return w
   }
 
-  const vertex = (k: readonly [number, number, number, number], mu: number): MatC => {
-    const dp = [0, 0, 0, 0]
+  const fillVertex = (k0: number, k1: number, k2: number, k3: number, mu: number, out: MatC): void => {
+    let dp0 = 0
+    let dp1 = 0
+    let dp2 = 0
+    let dp3 = 0
     let dw = 0
     for (const r of roots) {
-      const rk = r[0] * k[0] + r[1] * k[1] + r[2] * k[2] + r[3] * k[3]
+      const rk = r[0] * k0 + r[1] * k1 + r[2] * k2 + r[3] * k3
       const c = Math.cos(rk)
       const s = Math.sin(rk)
-      for (let a = 0; a < 4; a++) dp[a] = dp[a]! + r[a]! * r[mu]! * c
-      dw += r[mu]! * s
+      const rmu = r[mu]!
+      dp0 += r[0] * rmu * c
+      dp1 += r[1] * rmu * c
+      dp2 += r[2] * rmu * c
+      dp3 += r[3] * rmu * c
+      dw += rmu * s
     }
-    let v = MatC.eye(4).scale([dw / 6, 0])
+    const dp = [dp0 / 6, dp1 / 6, dp2 / 6, dp3 / 6] as const
+    const oRe = out.re
+    const oIm = out.im
+    oRe.fill(0)
+    oIm.fill(0)
+    const diag = dw / 6
+    oRe[0] = diag
+    oRe[5] = diag
+    oRe[10] = diag
+    oRe[15] = diag
     for (let a = 0; a < 4; a++) {
-      if (dp[a] !== 0) v = v.add(gammas[a]!.scale([0, dp[a]! / 6]))
+      const c = dp[a]!
+      if (c === 0) continue
+      const gRe = gammas[a]!.re
+      const gIm = gammas[a]!.im
+      for (let idx = 0; idx < 16; idx++) {
+        oRe[idx] = oRe[idx]! - gIm[idx]! * c
+        oIm[idx] = oIm[idx]! + gRe[idx]! * c
+      }
     }
-    return v
   }
-
-  const add4 = (
-    a: readonly [number, number, number, number],
-    b: readonly [number, number, number, number],
-  ): readonly [number, number, number, number] => [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
 
   let accRe = 0
   let accIm = 0
   for (let i0 = 0; i0 < lBz; i0++) {
-    const k0 = dq * i0
+    const c0 = i0 + 0.5
     for (let i1 = 0; i1 < lBz; i1++) {
-      const k1 = dq * i1
+      const c1 = i1 + 0.5
       for (let i2 = 0; i2 < lBz; i2++) {
-        const k2 = dq * i2
+        const c2 = i2 + 0.5
         for (let i3 = 0; i3 < lBz; i3++) {
-          const k3 = dq * i3
-          const k: readonly [number, number, number, number] = [k0, k1, k2, k3]
-          const k1p = add4(k, q1)
-          const k2p = add4(k, q2)
-          const k12p = add4(k, q12)
-          const [pk] = d4WilsonComponents(k, roots)
-          const [pk12] = d4WilsonComponents(k12p, roots)
-          let dkin = new MatC(4)
-          for (let a = 0; a < 4; a++) {
-            dkin = dkin.add(gammas[a]!.scale([0, pk12[a]! - pk[a]!]))
+          const c3 = i3 + 0.5
+          const h = 0.5 * c3
+          const k0 = dq * (c0 + h)
+          const k1 = dq * (c1 + h)
+          const k2 = dq * (c2 + h)
+          const k3 = dq * h
+
+          const wk = fillProp(k0, k1, k2, k3, sk)
+          fillProp(k0 + qExt, k1, k2, k3, sk1)
+          fillProp(k0, k1 + qExt, k2, k3, sk2)
+          const wk12 = fillProp(k0 + qExt, k1 + qExt, k2, k3, sk12)
+
+          const wFac = -chirality * (wk + wk12)
+          for (let idx = 0; idx < 16; idx++) {
+            g5w.re[idx] = g5.re[idx]! * wFac
+            g5w.im[idx] = g5.im[idx]! * wFac
           }
-          const g5dk = g5.mul(dkin)
-          const sk = prop(k)
-          const sk1 = prop(k1p)
-          const sk2 = prop(k2p)
-          const sk12 = prop(k12p)
-          const v31 = vertex([k0 + 0.5 * dq, k1, k2, k3], 3)
-          const v21 = vertex([k0 + dq, k1 + 0.5 * dq, k2, k3], 2)
-          const v22 = vertex([k0, k1 + 0.5 * dq, k2, k3], 2)
-          const v32 = vertex([k0 + 0.5 * dq, k1 + dq, k2, k3], 3)
-          const t1 = g5dk.mul(sk12).mul(v21).mul(sk1).mul(v31).mul(sk).trace()
-          const t2 = g5dk.mul(sk12).mul(v32).mul(sk2).mul(v22).mul(sk).trace()
+
+          fillVertex(k0 + halfQ, k1, k2, k3, 3, v31)
+          fillVertex(k0 + qExt, k1 + halfQ, k2, k3, 2, v21)
+          fillVertex(k0, k1 + halfQ, k2, k3, 2, v22)
+          fillVertex(k0 + halfQ, k1 + qExt, k2, k3, 3, v32)
+
+          // Direct diagram: Tr(g5_w * S(k+q12) * V2 * S(k+q1) * V3 * S(k))
+          MatC.mulInto(g5w, sk12, tmp1)
+          MatC.mulInto(tmp1, v21, tmp2)
+          MatC.mulInto(tmp2, sk1, tmp1)
+          MatC.mulInto(tmp1, v31, tmp2)
+          MatC.mulInto(tmp2, sk, tmp1)
+          const t1 = tmp1.trace()
+
+          // Crossed diagram: Tr(g5_w * S(k+q12) * V3 * S(k+q2) * V2 * S(k))
+          MatC.mulInto(g5w, sk12, tmp1)
+          MatC.mulInto(tmp1, v32, tmp2)
+          MatC.mulInto(tmp2, sk2, tmp1)
+          MatC.mulInto(tmp1, v22, tmp2)
+          MatC.mulInto(tmp2, sk, tmp1)
+          const t2 = tmp1.trace()
+
           accRe += t1[0] + t2[0]
           accIm += t1[1] + t2[1]
         }
@@ -1092,14 +1427,20 @@ function tsComputeD4Triangle(
     }
   }
   const vol = lBz * lBz * lBz * lBz
-  const qNorm = Math.pow(2 * Math.sin(0.5 * dq), 2)
-  return [(0.5 * accRe) / (vol * qNorm), (0.5 * accIm) / (vol * qNorm)]
+  const qNorm = Math.pow(2 * Math.sin(0.5 * qExt), 2)
+  // 0.25 = 0.5 (single-Weyl projection) * 0.5 (Jacobian det(D_4^*) = 1/2)
+  return [(0.25 * accRe) / (vol * qNorm), (0.25 * accIm) / (vol * qNorm)]
 }
 
 function gate2ChiralDwAndTriangle(art: RustArtifact, modeLabel: 'full' | 'smoke'): void {
   const t0 = performance.now()
   const p2 = art.part2_chiral_dw_5d
   const roots = d4PositiveRoots()
+
+  assert(
+    p2.mirror_wall_smg_model === 'quadratic_auxiliary_fermion_luttinger_zero_effective_model',
+    `Unexpected mirror_wall_smg_model: ${p2.mirror_wall_smg_model}`,
+  )
 
   const expectedLs = modeLabel === 'full' ? [6, 10, 14] : [6, 10]
   assert(p2.ls_rows.length === expectedLs.length, `Expected ${expectedLs.length} L_s rows`)
@@ -1164,24 +1505,58 @@ function gate2ChiralDwAndTriangle(art: RustArtifact, modeLabel: 'full' | 'smoke'
     assert(row14.ls === 14 && row14.m_res_bare < 1e-6, `L_s=14 m_res (${row14.m_res_bare}) must be < 1e-6`)
   }
 
-  // Independent TS 4D D_4 Karsten-Smit chiral triangle & Spin(10) 16-vs-15 Ward check
-  const [tsTriRe, tsTriIm] = tsComputeD4Triangle(p2.triangle_l_bz, p2.triangle_m_ir, roots)
-  assertClose(p2.triangle_single_weyl_re, tsTriRe, 1e-11, '4D D_4 triangle Re vs TS')
-  assertClose(p2.triangle_single_weyl_im, tsTriIm, 1e-11, '4D D_4 triangle Im vs TS')
-  assert(Math.abs(tsTriRe) > 1e-3, `Single-Weyl D_4 triangle must be nonzero (got ${tsTriRe})`)
-  assert(Math.abs(tsTriIm) < 1e-12, `Single-Weyl D_4 triangle Im must vanish (got ${tsTriIm})`)
+  // Independent TS 4D D_4^* antiperiodic Karsten-Smit chiral triangle & Spin(10) 16-vs-15 Ward check
+  const expectedLBz = modeLabel === 'full' ? 12 : 8
+  assert(p2.triangle_l_bz === expectedLBz, `Expected triangle_l_bz=${expectedLBz}, got ${p2.triangle_l_bz}`)
+  assert(p2.triangle_m_ir === 0, `Expected triangle_m_ir=0.0 (pure Wilson anomaly), got ${p2.triangle_m_ir}`)
+  assertClose(p2.triangle_q_ext, 0.05, 1e-12, 'triangle_q_ext')
+
+  const [tsLeftRe, tsLeftIm] = tsComputeD4Triangle(
+    p2.triangle_l_bz,
+    p2.triangle_m_ir,
+    p2.triangle_q_ext,
+    1.0,
+    roots,
+  )
+  const [tsRightRe, tsRightIm] = tsComputeD4Triangle(
+    p2.triangle_l_bz,
+    p2.triangle_m_ir,
+    p2.triangle_q_ext,
+    -1.0,
+    roots,
+  )
+  assertClose(p2.triangle_single_weyl_re, tsLeftRe, 1e-11, '4D D_4^* left-Weyl triangle Re vs TS')
+  assertClose(p2.triangle_single_weyl_im, tsLeftIm, 1e-11, '4D D_4^* left-Weyl triangle Im vs TS')
+  assertClose(p2.triangle_single_weyl_right_re, tsRightRe, 1e-11, '4D D_4^* right-Weyl triangle Re vs TS')
+  assertClose(p2.triangle_single_weyl_right_im, tsRightIm, 1e-11, '4D D_4^* right-Weyl triangle Im vs TS')
+
+  // Enforce positive sign and continuum +1/(4 pi^2) = +0.0253303 bracket for single left-Weyl fermion
+  const loBound = modeLabel === 'full' ? 0.023 : 0.020
+  const hiBound = modeLabel === 'full' ? 0.027 : 0.030
+  assert(
+    tsLeftRe > loBound && tsLeftRe < hiBound,
+    `Single left-Weyl D_4^* triangle (${tsLeftRe}) outside continuum +1/(4 pi^2) bracket (${loBound}, ${hiBound})`,
+  )
+  assert(
+    tsRightRe < -loBound && tsRightRe > -hiBound,
+    `Single right-Weyl D_4^* triangle (${tsRightRe}) outside opposite continuum bracket`,
+  )
+  assert(Math.abs(tsLeftIm) < 1e-12 && Math.abs(tsRightIm) < 1e-12, 'D_4^* triangle Im must vanish')
+
   assert(p2.ward_res_spin10_16_y < 1e-13, '16-Weyl Spin(10) hypercharge Ward residual must cancel')
-  assertClose(p2.ward_res_missing_er_15_y, Math.abs(tsTriRe), 1e-11, '15-Weyl missing e_R^c Ward vs TS')
+  assertClose(p2.ward_res_missing_er_15_y, Math.abs(tsLeftRe), 1e-11, '15-Weyl missing e_R^c Ward vs TS')
   assert(p2.ward_res_spin10_16_bl < 1e-13, '16-Weyl Spin(10) B-L Ward residual must cancel')
-  assertClose(p2.ward_res_missing_nur_15_bl, Math.abs(tsTriRe), 1e-11, '15-Weyl missing nu_R^c Ward vs TS')
-  assert(p2.ward_res_vector_doubled < 1e-14, 'Vector-like doubled Ward residual must be 0')
+  assertClose(p2.ward_res_missing_nur_15_bl, Math.abs(tsLeftRe), 1e-11, '15-Weyl missing nu_R^c Ward vs TS')
+  const tsVectorDoubled = Math.abs(tsLeftRe + tsRightRe)
+  assertClose(p2.ward_res_vector_doubled, tsVectorDoubled, 1e-12, 'Vector-like left+right Ward vs TS')
+  assert(p2.ward_res_vector_doubled < 1e-12, 'Vector-like left+right Ward residual must cancel')
 
   recordGate(
     'CGL-G2',
     'Tier A/B',
-    '5D D_4 asymmetric chiral domain-wall & 16-vs-15 Spin(10) chiral triangle Ward audit',
+    '5D D_4 asymmetric chiral domain-wall & 4D D_4^* 16-vs-15 Spin(10) chiral triangle Ward audit',
     true,
-    `L_s=${expectedLs.join(',')} cross-checked (<1e-11), 0 in-gap bound states, 2 chiral vs 4 doubled light modes, 16-Weyl Ward=${p2.ward_res_spin10_16_y.toExponential(1)} vs 15-Weyl=${p2.ward_res_missing_er_15_y.toFixed(5)}`,
+    `L_s=${expectedLs.join(',')} cross-checked (<1e-11), D_4^* L_BZ=${p2.triangle_l_bz} single-Weyl=+${tsLeftRe.toFixed(5)} (continuum +1/(4pi^2)=+0.02533), L+R=${p2.ward_res_vector_doubled.toExponential(1)}, 16-Weyl Ward=${p2.ward_res_spin10_16_y.toExponential(1)} vs 15-Weyl=${p2.ward_res_missing_er_15_y.toFixed(5)}`,
     t0,
   )
 }
@@ -1206,9 +1581,24 @@ function tsDft4d(
   const twIm = new Float64Array(l * l)
   for (let a = 0; a < l; a++) {
     for (let b = 0; b < l; b++) {
-      const ang = (sign * 2 * Math.PI * a * b) / l
-      twRe[a * l + b] = Math.cos(ang)
-      twIm[a * l + b] = Math.sin(ang)
+      const m = (a * b) % l
+      if (m === 0) {
+        twRe[a * l + b] = 1
+        twIm[a * l + b] = 0
+      } else if (2 * m === l) {
+        twRe[a * l + b] = -1
+        twIm[a * l + b] = 0
+      } else if (4 * m === l) {
+        twRe[a * l + b] = 0
+        twIm[a * l + b] = sign
+      } else if (4 * m === 3 * l) {
+        twRe[a * l + b] = 0
+        twIm[a * l + b] = -sign
+      } else {
+        const ang = (sign * 2 * Math.PI * m) / l
+        twRe[a * l + b] = Math.cos(ang)
+        twIm[a * l + b] = Math.sin(ang)
+      }
     }
   }
   let curRe = Float64Array.from(inRe)
@@ -1259,22 +1649,47 @@ function tsDft4d(
   return { re: curRe, im: curIm }
 }
 
-function tsConv4dAvg(l: number, a: Float64Array, b: Float64Array, correlate: boolean): Float64Array {
+function tsConv4dFromDft(
+  l: number,
+  fa: { readonly re: Float64Array; readonly im: Float64Array },
+  fb: { readonly re: Float64Array; readonly im: Float64Array },
+): Float64Array {
   const nTot = l * l * l * l
-  const zeros = new Float64Array(nTot)
-  const fa = tsDft4d(l, a, zeros, false)
-  const fb = tsDft4d(l, b, zeros, false)
   const pRe = new Float64Array(nTot)
   const pIm = new Float64Array(nTot)
   for (let i = 0; i < nTot; i++) {
     const ar = fa.re[i]!
-    const ai = correlate ? -fa.im[i]! : fa.im[i]!
+    const ai = fa.im[i]!
     const br = fb.re[i]!
     const bi = fb.im[i]!
     pRe[i] = ar * br - ai * bi
     pIm[i] = ar * bi + ai * br
   }
   const inv = tsDft4d(l, pRe, pIm, true)
+  const out = new Float64Array(nTot)
+  const scale = 1 / nTot
+  for (let i = 0; i < nTot; i++) out[i] = inv.re[i]! * scale
+  return out
+}
+
+function tsCorrelateAcSum4dAvg(
+  l: number,
+  fDfts: readonly { readonly re: Float64Array; readonly im: Float64Array }[],
+  weights: readonly number[],
+): Float64Array {
+  const nTot = l * l * l * l
+  const sTot = new Float64Array(nTot)
+  const zeros = new Float64Array(nTot)
+  for (let i = 1; i < nTot; i++) {
+    let pwr = 0
+    for (let m = 0; m < fDfts.length; m++) {
+      const re = fDfts[m]!.re[i]!
+      const im = fDfts[m]!.im[i]!
+      pwr += weights[m]! * (re * re + im * im)
+    }
+    sTot[i] = pwr
+  }
+  const inv = tsDft4d(l, sTot, zeros, true)
   const out = new Float64Array(nTot)
   const scale = 1 / nTot
   for (let i = 0; i < nTot; i++) out[i] = inv.re[i]! * scale
@@ -1362,11 +1777,11 @@ function tsSolveCoupledSd(
   ]
   const gsProp = new Float64Array(nTot)
   const dProp = new Float64Array(nTot)
+  const zeros = new Float64Array(nTot)
 
   const g2 = g * g
   const omega = 1 / (1 + 0.35 * g2)
-  for (let it = 0; it < 600; it++) {
-    let fSqAvg = 0
+  for (let it = 0; it < 400; it++) {
     for (let i = 0; i < nTot; i++) {
       const a0 = aMu[0][i]!
       const a1 = aMu[1][i]!
@@ -1374,33 +1789,30 @@ function tsSolveCoupledSd(
       const a3 = aMu[3][i]!
       const bm = bMass[i]!
       const invDen = 1 / (a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3 + bm * bm)
-      const f0 = a0 * invDen
-      const f1 = a1 * invDen
-      const f2 = a2 * invDen
-      const f3 = a3 * invDen
-      const gs = bm * invDen
-      fProp[0][i] = f0
-      fProp[1][i] = f1
-      fProp[2][i] = f2
-      fProp[3][i] = f3
-      gsProp[i] = gs
+      fProp[0][i] = a0 * invDen
+      fProp[1][i] = a1 * invDen
+      fProp[2][i] = a2 * invDen
+      fProp[3][i] = a3 * invDen
+      gsProp[i] = bm * invDen
       dProp[i] = 1 / (d0Inv[i]! + piB[i]!)
-      fSqAvg += f0 * f0 + f1 * f1 + f2 * f2 + f3 * f3 + 2 * gs * gs
     }
-    fSqAvg /= nTot
+
+    const fd = tsDft4d(l, dProp, zeros, false)
+    const ff0 = tsDft4d(l, fProp[0], zeros, false)
+    const ff1 = tsDft4d(l, fProp[1], zeros, false)
+    const ff2 = tsDft4d(l, fProp[2], zeros, false)
+    const ff3 = tsDft4d(l, fProp[3], zeros, false)
+    const fgs = tsDft4d(l, gsProp, zeros, false)
 
     const convA = [
-      tsConv4dAvg(l, fProp[0], dProp, false),
-      tsConv4dAvg(l, fProp[1], dProp, false),
-      tsConv4dAvg(l, fProp[2], dProp, false),
-      tsConv4dAvg(l, fProp[3], dProp, false),
+      tsConv4dFromDft(l, ff0, fd),
+      tsConv4dFromDft(l, ff1, fd),
+      tsConv4dFromDft(l, ff2, fd),
+      tsConv4dFromDft(l, ff3, fd),
     ]
-    const convS = tsConv4dAvg(l, gsProp, dProp, false)
-    const corr0 = tsConv4dAvg(l, fProp[0], fProp[0], true)
-    const corr1 = tsConv4dAvg(l, fProp[1], fProp[1], true)
-    const corr2 = tsConv4dAvg(l, fProp[2], fProp[2], true)
-    const corr3 = tsConv4dAvg(l, fProp[3], fProp[3], true)
-    const corrS = tsConv4dAvg(l, gsProp, gsProp, true)
+    const convS = tsConv4dFromDft(l, fgs, fd)
+    const acCorr = tsCorrelateAcSum4dAvg(l, [ff0, ff1, ff2, ff3, fgs], [1, 1, 1, 1, 2])
+    const ac0 = acCorr[0]!
 
     let maxDiff = 0
     for (let i = 0; i < nTot; i++) {
@@ -1412,14 +1824,11 @@ function tsSolveCoupledSd(
       const nb = m0Bare[i]! + 4 * g2 * convS[i]!
       maxDiff = Math.max(maxDiff, Math.abs(nb - bMass[i]!))
       bMass[i] = (1 - omega) * bMass[i]! + omega * nb
-      const rawPi =
-        i === 0
-          ? 0
-          : Math.max(0, 2 * g2 * (fSqAvg - (corr0[i]! + corr1[i]! + corr2[i]! + corr3[i]! + 2 * corrS[i]!)))
+      const rawPi = i === 0 ? 0 : Math.max(0, 2 * g2 * (ac0 - acCorr[i]!))
       maxDiff = Math.max(maxDiff, Math.abs(rawPi - piB[i]!))
       piB[i] = (1 - omega) * piB[i]! + omega * rawPi
     }
-    if (maxDiff < 1e-13) break
+    if (maxDiff < 5e-15) break
   }
 
   const idxE0 = tsGridIdx(l, 1, 0, 0, 0)
@@ -1465,6 +1874,15 @@ function tsSolveCoupledSd(
   }
 }
 
+function assertCrabRatioConsistent(row: SdSolveRow): void {
+  const expectedCrab = row.speed_mismatch / 1e-15
+  const tol = 1e-9 * Math.max(1, Math.abs(expectedCrab))
+  assert(
+    Math.abs(row.crab_violation_factor - expectedCrab) < tol,
+    `${row.lattice} L=${row.l} g=${row.g} JSON crab_violation_factor (${row.crab_violation_factor}) inconsistent with speed_mismatch/1e-15 (${expectedCrab})`,
+  )
+}
+
 function gate3NonPertLorentz(art: RustArtifact, modeLabel: 'full' | 'smoke'): void {
   const t0 = performance.now()
   const p3 = art.part3_nonpert_wf4_lorentz
@@ -1476,6 +1894,11 @@ function gate3NonPertLorentz(art: RustArtifact, modeLabel: 'full' | 'smoke'): vo
     const row = p3.cross_check_l4_g2.find((r) => r.lattice === kind)
     assert(row !== undefined, `Missing L=4 cross-check row for ${kind}`)
     assert(row.l === 4 && Math.abs(row.g - 2.0) < 1e-12, `Unexpected L/g in cross-check for ${kind}`)
+    assertCrabRatioConsistent(row)
+    if (kind === 'd4') {
+      assert(row.crab_violation_factor < 1.0, `D_4 L=4 g=2 crab_violation_factor (${row.crab_violation_factor}) >= 1`)
+      assert(row.speed_mismatch < 1e-15, `D_4 L=4 g=2 speed_mismatch (${row.speed_mismatch}) >= 1e-15`)
+    }
     const ts = tsSolveCoupledSd(kind, 4, 2.0, roots)
     assertClose(row.z_f0, ts.z_f0, 1e-11, `L=4 ${kind} z_f0 vs TS`)
     assertClose(row.z_f1, ts.z_f1, 1e-11, `L=4 ${kind} z_f1 vs TS`)
@@ -1526,9 +1949,16 @@ function gate3NonPertLorentz(art: RustArtifact, modeLabel: 'full' | 'smoke'): vo
         (r) => r.lattice === 'collins_oh' && r.l === l && Math.abs(r.g - g) < 1e-12,
       )
       assert(d4 !== undefined && z4 !== undefined && oh !== undefined, `Missing sweep row L=${l} g=${g}`)
-      assert(d4.final_residual < 1e-11 && z4.final_residual < 1e-11 && oh.final_residual < 1e-11, 'SD residual high')
+      assert(d4.final_residual < 1e-12 && z4.final_residual < 1e-12 && oh.final_residual < 1e-12, 'SD residual high')
+      assertCrabRatioConsistent(d4)
+      assertCrabRatioConsistent(z4)
+      assertCrabRatioConsistent(oh)
 
-      assert(d4.speed_mismatch < 1e-12, `D_4 L=${l} g=${g} speed mismatch ${d4.speed_mismatch}`)
+      assert(d4.speed_mismatch < 1e-15, `D_4 L=${l} g=${g} speed mismatch ${d4.speed_mismatch} >= 1e-15`)
+      assert(
+        d4.crab_violation_factor < 1.0,
+        `D_4 L=${l} g=${g} crab_violation_factor (${d4.crab_violation_factor}) must be < 1.0`,
+      )
       assert(d4.boson_axis_vs_body_split < 1e-12, `D_4 L=${l} g=${g} boson split ${d4.boson_axis_vs_body_split}`)
       assert(d4.mass_axis_vs_body_split < 1e-12, `D_4 L=${l} g=${g} mass split ${d4.mass_axis_vs_body_split}`)
       assert(d4.wf4_axis_vs_hadamard_split < 1e-12, `D_4 L=${l} g=${g} H_4 split ${d4.wf4_axis_vs_hadamard_split}`)

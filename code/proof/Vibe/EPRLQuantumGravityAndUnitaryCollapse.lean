@@ -44,12 +44,12 @@ continuum 4D quantum gravity and 3+1D collapse scope boundaries.
 - **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom axioms,
   zero kernel-bypass tactics, zero classical-open imports):**
   1. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_eprl_simplicity_map_and_immirzi_asymptotics`:
-     Exact Euclidean EPRL `Spin(4) = SU(2)_+ x SU(2)_-` linear simplicity identities
-     `j^+ + j^- = j`, `j^+ - j^- = gamma * j`, exact Casimir difference identity
+     Exact `0 <= gamma <= 1` Euclidean EPRL `Spin(4) = SU(2)_+ x SU(2)_-` linear simplicity
+     identities `j^+ + j^- = j`, `j^+ - j^- = gamma * j`, exact Casimir difference identity
      `j^+(j^+ + 1) - j^-(j^- + 1) = gamma * j * (j + 1)` and ratio `gamma` for all `j > 0`,
-     exact asymptotic Regge-phase real/imaginary decomposition `2 c cos(gamma S_R)`, strict
-     Barbero-Immirzi phase separation across distinct `gamma` values, and Barrett-Crane (`gamma = 0`)
-     Holst-sector collapse (`j^+(j^+ + 1) - j^-(j^- + 1) = 0`).
+     exact Holst/Immirzi oscillation sector real/imaginary decomposition `2 c cos(gamma S_R)`,
+     strict Barbero-Immirzi phase separation across distinct `gamma` values, and Barrett-Crane
+     (`gamma = 0`) Holst-sector collapse (`j^+(j^+ + 1) - j^-(j^- + 1) = 0`).
   2. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_indefinite_regge_conformal_mode_separation_and_schur`:
      Exact indefinite 4D Einstein-Hilbert Regge quadratic form `H = H_TT - c_conf • P_conf`
      carrying a genuine negative Gibbons-Hawking-Perry conformal eigenvalue `-c_conf < 0`,
@@ -59,33 +59,37 @@ continuum 4D quantum gravity and 3+1D collapse scope boundaries.
      PSD-only stiffness operators (`n_- = 0`), and explicit `6 x 6` coupled block witness
      proving exact Schur inertia `(1 negative, 1 zero, 2 positive)`.
   3. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_24cell_simplicial_euler_and_regge_schlaefli_variation`:
-     Direct proof from `Vibe.Base.D4.root24` and `Vibe.Base.MathlibBridges.d4DotZ` of the 24-cell
-     polytope combinatorics (`V = 24`, degree `8`, `E = 96`, `24` octahedral cells of `6` vertices
-     each, `6` cells per vertex, `F = 96`, `chi(S^3) = 0`), exact diagonal-split triangulation
-     into `96` tetrahedra and cone-triangulation into `96` 4-simplices (`4` per octahedral cell)
-     yielding `f`-vector `(25, 144, 312, 288, 96)` with exact `chi(B^4) = 1`, general cone Euler
-     identity, and exact Regge-Schlaefli variational collapse `dS_Regge = sum_t dA_t * delta_t`.
+     Direct incidence proof from `Vibe.Base.D4.root24` and `Vibe.Base.MathlibBridges.d4DotZ`
+     establishing the 24-cell `S^3` vertex-edge-cell combinatorics (`V = 24` vertices of squared
+     radius `2`, uniform degree `8`, unordered edge count `E = 96`, `24` octahedral cells of `6`
+     vertices each, and `6` cells per vertex), paired with the arithmetic Euler and universal cone
+     identities for the 24-cell (`chi(S^3) = 24 - 96 + 96 - 24 = 0`), diagonal-split boundary
+     triangulation `(24, 120, 192, 96)`, and coned `96`-simplex 4-ball `(25, 144, 312, 288, 96)`
+     (`chi(B^4) = 1`, with explicit triangle count `F = 96` and 96-simplex incidence verified in
+     the Rust and TypeScript engines), plus exact Regge-Schlaefli variational collapse
+     `dS_Regge = sum_t dA_t * delta_t`.
   4. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_unitary_collapse_page_and_qes_island_transition`:
      Exact bipartite pure-state reduced density symmetry `Tr(rho_BH) = Tr(rho_rad)` and Schmidt
      purity symmetry `Tr(rho_BH^2) = Tr(rho_rad^2)` with local unitary invariance, exact Renyi-2
-     Page entropy ceiling `0 <= S_2(p) <= min(ln d_B, ln d_R)`, and exact dynamical-area QES
+     Page entropy ceiling `0 <= S_2(p) <= min(ln d_B, ln d_R)`, and exact kinematic QES
      generalized-entropy transition `S_gen(t) = min(r t, A_0 / (4 G_N) - r t + S_bulk)` with
      unique Page time `t_Page` and strict post-Page island dominance.
   5. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_hayden_preskill_petz_interior_recovery_bound`:
      Exact decoupling-to-recovery fidelity bounds (`(1 - eps / 2)^2 >= 1 - eps` and Barnum-Knill
-     Petz squaring bound `(1 - eps)^2 <= F^2`), plus an explicit 4-qubit Clifford scrambler witness
-     proving exact purity decoupling `Tr(rho_{RB'}^2) = Tr(rho_R^2) * Tr(rho_{B'}^2) = 1/4`,
-     exact trace preservation and exact inversion `D_Petz(N(X)) = X` (`F_e = 1`), contrasted
-     against an integrable non-scrambling identity control (`Tr(rho_{RB'}^2) = 1 != 1/4`,
-     `F_e = 1/4`, `sqrt(F_e) = 1/2`, `F_avg = 1/2`).
+     Petz transpose squaring bound `(1 - eps)^2 <= F^2`), plus an explicit 4-qubit Clifford
+     scrambler witness proving exact purity decoupling
+     `Tr(rho_{RB'}^2) = Tr(rho_R^2) * Tr(rho_{B'}^2) = 1/4`, exact trace preservation and exact
+     inversion `D_Petz(N(X)) = X` (`F_e = 1`), contrasted against an integrable non-scrambling
+     identity control (`Tr(rho_{RB'}^2) = 1 != 1/4`, `F_e = 1/4`, `sqrt(F_e) = 1/2`, `F_avg = 1/2`).
   6. `Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_tier_c_4d_qg_and_3p1d_collapse_scope`:
      Formal Tier-C epistemic scope boundary proving perturbative 4D Einstein-Hilbert coupling
      dimension `[kappa^2] = -2 < 0` and unbounded `L`-loop counterterms, Barbero-Immirzi UV
      underdetermination, finite-complex curved Regge diffeomorphism lifting at every finite `N >= 1`,
-     and the exact dimensional/Weyl-curvature separation between `1+1D` JT/dilaton collapse
-     (`0` Weyl components, `0` graviton polarizations, finite-qubit entropy ceiling) and full
-     `3+1D` dynamically backreacting gravitational collapse (`10` Weyl components, `2` graviton
-     polarizations, unbounded macroscopic horizon area).
+     and the exact dimensional/Weyl-curvature separation between `d = 2` gravity and finite-qubit
+     unitary scrambling-and-evaporation Hayden-Preskill circuits benchmarked against a kinematic
+     QES generalized-entropy ceiling (`0` Weyl components, `0` graviton polarizations, finite-qubit
+     entropy ceiling) and full `3+1D` dynamically backreacting gravitational collapse (`10` Weyl
+     components, `2` graviton polarizations, unbounded macroscopic horizon area).
 
 - **Tier B (Zero-Dependency, Zero-PRNG Rust Engine and Standalone TypeScript Verifier):**
   Deterministic numerical engines and independent verification gates live in
@@ -109,11 +113,13 @@ open scoped Matrix
 
 /-! ## Section 1: Euclidean EPRL `SU(2)_+ x SU(2)_-` Linear Simplicity and Immirzi Asymptotics -/
 
-/-- Self-dual `SU(2)_+` spin `j^+ = ((1 + gamma) / 2) * j` in the Euclidean EPRL simplicity map. -/
+/-- Self-dual `SU(2)_+` spin `j^+ = ((1 + gamma) / 2) * j` in the `0 <= gamma <= 1` Euclidean
+    EPRL linear simplicity branch. -/
 noncomputable def eqgJPlus (gamma j : ℝ) : ℝ :=
   ((1 + gamma) / 2) * j
 
-/-- Anti-self-dual `SU(2)_-` spin `j^- = ((1 - gamma) / 2) * j` in the Euclidean EPRL simplicity map. -/
+/-- Anti-self-dual `SU(2)_-` spin `j^- = ((1 - gamma) / 2) * j` in the `0 <= gamma <= 1` Euclidean
+    EPRL linear simplicity branch. -/
 noncomputable def eqgJMinus (gamma j : ℝ) : ℝ :=
   ((1 - gamma) / 2) * j
 
@@ -121,8 +127,8 @@ noncomputable def eqgJMinus (gamma j : ℝ) : ℝ :=
 def eqgCasimir (s : ℝ) : ℝ :=
   s * (s + 1)
 
-/-- Asymptotic EPRL 4-simplex Regge-oscillation amplitude
-    `c_+ exp(i gamma S_R) + c_- exp(-i gamma S_R)`. -/
+/-- Holst/Immirzi oscillation sector `c_+ exp(i gamma S_R) + c_- exp(-i gamma S_R)` of the
+    asymptotic Euclidean EPRL 4-simplex amplitude. -/
 noncomputable def eqgEprlAsymp (cPlus cMinus gamma sRegge : ℝ) : ℂ :=
   (cPlus : ℂ) * Vibe.Base.RealAnalysis.phaseC (gamma * sRegge) +
   (cMinus : ℂ) * Vibe.Base.RealAnalysis.phaseC (-(gamma * sRegge))
@@ -147,17 +153,19 @@ private theorem eqg_eprl_asymp_im (cPlus cMinus gamma sRegge : ℝ) :
     Real.sin_neg]
   ring
 
-/-- Headline Theorem 1 (Exact Euclidean EPRL Simplicity Map and Barbero-Immirzi Asymptotics):
-    1. Exact linear simplicity identities `j^+ + j^- = j`, `j^+ - j^- = gamma * j`,
-       `(j^+)^2 - (j^-)^2 = gamma * j^2`, and exact Casimir difference identity
-       `j^+(j^+ + 1) - j^-(j^- + 1) = gamma * j * (j + 1)` for all real `gamma, j`, with exact
-       Casimir ratio `gamma` for all `j > 0`, and strict ordering `0 < j^- < j^+ < j` whenever
-       `0 < gamma < 1` and `0 < j`.
-    2. Exact asymptotic Regge-oscillation decomposition:
-       `Re(A_EPRL) = (c_+ + c_-) cos(gamma S_R)` and `Im(A_EPRL) = (c_+ - c_-) sin(gamma S_R)`
-       (reducing to pure real `2 c cos(gamma S_R)` when `c_+ = c_- = c`), with strict
-       Immirzi-parameter phase separation at `S_R = 2 pi` between `gamma = 1/2` (`-2 c`),
-       `gamma = 1/4` (`0`), and `gamma = 0` (`2 c`) for every `c > 0`.
+/-- Headline Theorem 1 (Exact `0 <= gamma <= 1` Euclidean EPRL Simplicity Map and Holst/Immirzi
+    Oscillation Sector):
+    1. Exact `0 <= gamma <= 1` Euclidean EPRL linear simplicity identities `j^+ + j^- = j`,
+       `j^+ - j^- = gamma * j`, `(j^+)^2 - (j^-)^2 = gamma * j^2`, and exact Casimir difference
+       identity `j^+(j^+ + 1) - j^-(j^- + 1) = gamma * j * (j + 1)` for all real `gamma, j`, with
+       exact Casimir ratio `gamma` for all `j > 0`, and strict ordering `0 < j^- < j^+ < j`
+       whenever `0 < gamma < 1` and `0 < j`.
+    2. Exact Holst/Immirzi oscillation sector decomposition of
+       `eqgEprlAsymp = c_+ exp(i gamma S_R) + c_- exp(-i gamma S_R)`:
+       `Re = (c_+ + c_-) cos(gamma S_R)` and `Im = (c_+ - c_-) sin(gamma S_R)` (reducing to pure
+       real `2 c cos(gamma S_R)` when `c_+ = c_- = c`), with strict Immirzi-parameter phase
+       separation at `S_R = 2 pi` between `gamma = 1/2` (`-2 c`), `gamma = 1/4` (`0`), and
+       `gamma = 0` (`2 c`) for every `c > 0`.
     3. Exact Barrett-Crane (`gamma = 0`) Holst-sector collapse: `j^+ = j^- = j / 2`, identically
        vanishing Casimir splitting `C_2(j^+) - C_2(j^-) = 0`, and constant `S_R`-independent real
        part `2 c`. -/
@@ -798,17 +806,18 @@ private theorem eqg_regge_schlaefli_collapse {nH nS : ℕ}
       _ = 0 := by simp only [Finset.sum_const_zero, neg_zero]
   rw [hVanish, add_zero]
 
-/-- Headline Theorem 3 (24-Cell `F_4` Simplicial Topology, 4-Ball Cone Triangulation, and
+/-- Headline Theorem 3 (24-Cell `F_4` Simplicial Topology, 4-Ball Cone Euler Identities, and
     Exact Regge-Schlaefli Variational Collapse):
-    1. Directly from `Vibe.Base.D4.root24` and `Vibe.Base.MathlibBridges.d4DotZ`: all `24` vertices
-       lie on `S^3` of squared radius `2`, every vertex has exact degree `8`, the unordered edge
-       count is `E = 96`, each of the `24` octahedral cells contains exact `6` vertices, and every
-       vertex belongs to exact `6` cells (exact 24-cell self-duality), with boundary `S^3` Euler
-       characteristic `24 - 96 + 96 - 24 = 0`.
-    2. Diagonal triangulation of the `24` octahedra into `96` tetrahedra (`4` per cell) gives
-       boundary simplicial `f`-vector `(24, 120, 192, 96)` (`chi(S^3) = 0`), and coning to the
-       central apex yields the `96`-4-simplex 4-ball `B^4` with `f`-vector `(25, 144, 312, 288, 96)`
-       and exact Euler characteristic `chi(B^4) = 1` (proved also as a universal cone identity).
+    1. Direct incidence proofs from `Vibe.Base.D4.root24` and `Vibe.Base.MathlibBridges.d4DotZ`:
+       all `24` vertices lie on `S^3` of squared radius `2`, every vertex has exact degree `8`,
+       the unordered edge count is `E = 96`, each of the `24` octahedral cells contains exact `6`
+       vertices, and every vertex belongs to exact `6` cells (exact 24-cell self-duality).
+    2. Arithmetic Euler and universal cone identities: `eqgEuler3 24 96 96 24 = 0` for the 24-cell
+       `S^3` boundary, `eqgEuler3 24 120 192 96 = 0` for its diagonal-split tetrahedral boundary,
+       `eqgEuler4 25 144 312 288 96 = 1` for the coned `96`-simplex 4-ball `B^4`, and the universal
+       cone identity `eqgEuler3 v e f c = 0 -> eqgEuler4 (v + 1) (e + v) (f + e) (c + f) c = 1`
+       (the explicit unordered triangle count `F = 96` and 96-simplex incidence table are verified
+       directly in the Rust and TypeScript verifiers).
     3. Exact discrete Regge-Schlaefli variational identity: whenever every 4-simplex satisfies
        `sum_h A_h dTheta_{s,h} = 0`, the full first variation `sum_h (dA_h delta_h + A_h dDelta_h)`
        collapses identically to `sum_h dA_h delta_h`. -/
@@ -1401,11 +1410,12 @@ def eqgGravitonPolarizations (d : ℕ) : ℕ :=
        `gamma = 1/2` vs `1/4` share `j^+ + j^- = j` while producing distinct Casimir ratios and
        asymptotic Regge phases), and strictly positive finite-complex curved Regge diffeomorphism
        lifting `C * delta_0^2 / N^4 > 0` at every finite refinement `N >= 1`.
-    2. Exact geometric and Hilbert-space separation between `1+1D` unitary lattice JT/dilaton
-       collapse (`d = 2`: `0` Weyl components, `0` propagating graviton polarizations, finite-qubit
-       entropy ceiling `nQubits * ln 2`) and full `3+1D` backreacting gravitational collapse
-       (`d = 4`: `10` Weyl components, `2` propagating graviton polarizations, unbounded macroscopic
-       Bekenstein-Hawking horizon entropy `A / (4 G_N)`). -/
+    2. Exact geometric and Hilbert-space separation between `d = 2` gravity and finite-qubit
+       unitary scrambling-and-evaporation Hayden-Preskill circuits benchmarked against a kinematic
+       QES generalized-entropy ceiling (`d = 2`: `0` Weyl components, `0` propagating graviton
+       polarizations, finite-qubit entropy ceiling `nQubits * ln 2`) and full `3+1D` backreacting
+       gravitational collapse (`d = 4`: `10` Weyl components, `2` propagating graviton
+       polarizations, unbounded macroscopic Bekenstein-Hawking horizon entropy `A / (4 G_N)`). -/
 theorem thm_eqg_tier_c_4d_qg_and_3p1d_collapse_scope :
     (eqgGravCouplingDim 4 = -2 ∧
      eqgGravCouplingDim 4 < 0 ∧

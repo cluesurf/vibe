@@ -59,25 +59,34 @@ boundaries:
      2 * L`, proves that every single-plaquette error path turning the vacuum `0` into a full
      wrapping 2-sheet of area `L^2` passes through an intermediate configuration of boundary
      length `>= 2 * L`, and contrasts this directly against the 2D toric code where every 1D error
-     string of length `1 <= k <= L - 1` has exact constant endpoint boundary `2` (`Delta E_2D =
-     2 J` vs `Delta E_4D >= 2 J L`), yielding unbounded Arrhenius ratio growth `exp(2 beta J (L - 1))`.
+     string of length `1 <= k <= L - 1` has exact constant endpoint boundary `2` (under the
+     stabilizer Hamiltonian `H = -J sum A_e` with `2 J` penalty per violated stabilizer:
+     `Delta E_2D = 4 J` vs `Delta E_4D >= 4 J L`), yielding unbounded Arrhenius ratio growth
+     `exp(4 beta J (L - 1))`.
   3. **`Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime`**:
-     Proves exact 4D loop-soup Peierls threshold duality for both 4D `Z^4` (`mu = 6`) and 4D
-     `D_4` (`mu = 24`): below `T_c` (`beta > ln(mu) / (2 J)`), `q = mu * exp(-2 beta J) < 1`
-     drives exponential failure suppression `P_fail(L) = C * q^(2 L) -> 0` and unbounded
-     exponential memory lifetime growth `tau(L) = (1 / C) * exp(alpha L) -> +infinity` with
-     `alpha = 2 * (2 beta J - ln mu) > 0`, contrasted against the hot disordered phase
-     `beta < ln(mu) / (2 J)` where `q > 1` and the Peierls barrier collapses exponentially.
+     Proves exact 4D loop-soup Peierls threshold duality for both 4D `Z^4` (non-backtracking edge
+     branching `mu = 7 = 2d - 1`) and 4D `D_4` (non-backtracking branching `mu = 23 = 24 - 1`):
+     under `H = -J sum A_e` (`2 J` per violated stabilizer), below the Peierls threshold
+     (`beta > ln(mu) / (2 J)`), `q = mu * exp(-2 beta J) < 1` drives exponential failure
+     suppression `P_fail(L) = C * q^(2 L) -> 0` and unbounded exponential lifetime lower bound
+     `tau_bound(L) = (C * q^(2 L))^-1 = (1 / C) * exp(alpha L) -> +infinity` with
+     `alpha = 2 * (2 beta J - ln mu) > 0`, contrasted against `0 < beta < ln(mu) / (2 J)` where
+     `q > 1`, the Peierls union bound `C * q^(2 L)` diverges above `1` and becomes vacuous, and
+     its reciprocal lower bound shrinks to `0` (marking the Peierls crossover while physical
+     hot-phase thermal collapse is verified numerically in Tier B).
   4. **`Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation`**:
      Constructs the exact `256 x 256` coupled Jordan-Wigner fermion plus live dynamical `Z_2` link
      Hamiltonian `H_dyn(J, g_sq, K) = H_hop(J) + H_elec(g_sq) + H_plaq(K)` on a closed 4-vertex,
      4-edge square plaquette: proves `G_v^2 = 1`, exact Hermiticity, exact all-vertex Gauss
      commutation `[H_dyn, G_v] = 0` for all real `(J, g_sq, K)`, proves that the link-dressed
-     fermion-antifermion meson lies strictly in `G_v = +1` and propagates coherently across
-     plaquette links with positive effective hopping `J_eff = 4 J^2 / g_sq` and positive group
-     velocity `v_group(k) = 2 J_eff sin k > 0`, proves the un-gauged bare hopping control violates
-     `[H_bare, G_0] != 0`, and proves an isolated quark carries `G_0 = -1` and forcibly creates a
-     dynamical electric-flux link (`E_tot: 0 -> 1`, energy `+g_sq / 2`) on every hop.
+     spinless bond-meson states lie strictly in `G_v = +1` and derives their 2nd-order Schur
+     hopping directly from `tmbTotalDynMat4` matrix entries (`tmbSchurHopPlaq4 = 2 J^2 / g_sq`
+     for this 1-path spinless model where Pauli exclusion forbids contact pairs, contrasted with
+     the 2-path distinguishable `(q, qbar)` contact-meson hopping `4 J^2 / g_sq` in the Tier-B
+     lattice engine) with positive group velocity `v_group(k) = 2 * (tmbSchurHopPlaq4).re * sin k > 0`,
+     proves the un-gauged bare hopping control violates `[H_bare, G_0] != 0`, and proves an
+     isolated quark carries `G_0 = -1` and forcibly creates a dynamical electric-flux link
+     (`E_tot: 0 -> 1`, energy `+g_sq / 2`) on every hop.
   5. **`Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_dynamical_flux_tube_eberhard_chsh_window`**:
      Proves exact `9 x 9` complex-trace bipartite arrival-loss density-matrix properties (unit
      trace, symmetry, Hermiticity and involutivity of `tmbObs3XY`, exact no-signaling
@@ -88,17 +97,21 @@ boundaries:
      dissociation (`eta <= 2 / 3`) and dynamical spin-gauge decoherence (`V_dyn <= 3 / 10`).
   6. **`Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope`**:
      Formalizes the honest Tier-C boundary separating (i) 4D 2-form thermal self-correction from
-     unmodified closed bare `U` (`18 / 23` broken `[[24, 1, 8]]_3` stabilizers plus exact
-     all-time closed-unitary purity conservation `Tr((U^t rho (U^t)^H)^2) = Tr(rho^2)` via
-     `Vibe.Base.LA.frobSqC`), and (ii) finite-lattice live dynamical-link meson Bell transport
-     from unmodified `0`-link bare `U` (bare hopping Gauss violation plus 3D `1 / 6` and 4D `D_4`
-     `1 / 24` isotropic dilution Bell failure).
+     unmodified closed bare `U` (recording the `18 / 23` broken `[[24, 1, 8]]_3` stabilizer ledger
+     from the dedicated stabilizer audit plus exact all-time closed-unitary purity conservation
+     `Tr((U^t rho (U^t)^H)^2) = Tr(rho^2)` via `Vibe.Base.LA.frobSqC`), and (ii) finite-lattice
+     live dynamical-link meson Bell transport from unmodified `0`-link bare `U` (bare hopping
+     Gauss violation plus 3D `1 / 6` and 4D `D_4` `1 / 24` isotropic dilution Bell failure).
 
 - **Tier B (Zero-Dependency Pure-Rust Engine):**
   `code/compute/physics/toric4d-memory-dynbell-rust/` implementing multi-threaded deterministic
   thermal Glauber Monte Carlo for 4D `Z^4` and 4D `D_4` `{3,3,4,3}` toric memories versus 2D and
-  3D collapse controls, plus zero-PRNG exact Chebyshev unitary evolution for live dynamical-link
-  `Z_2` and `GF(3)` fermion-gauge mesons on 2D and 3D plaquette lattices.
+  3D collapse controls, plus zero-PRNG Chebyshev unitary evolution for live dynamical-link `Z_2`
+  and `GF(3)` fermion-gauge mesons on exact 2D lattices (`7x2`, `6x3`, `6x2`) and 3D cube-ladders
+  (using the truncated `flux <= 2` plus 1-plaquette `G_v = +1` subspace `dim = 976` of
+  `1,207,959,552` on `3D 6x2x2`, directly benchmarked against the exact untruncated `3D 3x2x2`
+  `G_v = +1` sector `dim = 73,728`), alongside four negative controls plus a two-meson bound-state
+  stability check.
 
 - **Tier C (Explicitly Out of Scope / Unproved):**
   Deriving a thermally self-correcting 4D quantum memory or macroscopic 3D+ multi-particle Bell
@@ -558,7 +571,7 @@ private theorem tmb_d4_d2_d3_even :
        for ALL `(a, y, k)` the overlap `|A_{(0, a)} cap B_{(y, k)}|` is `0` or `2` (`0 mod 2`),
        hence every `X`-stabilizer commutes identically with every `Z`-stabilizer
        (`(-1)^{|A cap B|} = 1`).
-    3. Exact 4-torus 2-form homology dimension `Nat.choose 4 2 = 6` logical qubits.
+    3. Records the 4-torus 2-form Betti count `Nat.choose 4 2 = 6` logical qubits.
     4. On the 4D `D_4` 24-cell built directly from `Vibe.Base.D4.root24`, there are `24` vertices,
        `96` edges, `96` triangular 2-faces, `24` octahedral 3-cells (each with `6` vertices and `8`
        triangular faces), Euler characteristic `24 - 96 + 96 - 24 = 0`, and exact `mod 2`
@@ -1131,11 +1144,13 @@ private theorem tmb_string1d_bdy {L k : ℕ} (hL : 2 ≤ L) (hk1 : 1 ≤ k) (hk2
     2. Exact single-plaquette path-crossing barrier: ANY finite path of single-plaquette flips
        transforming the vacuum (`area = 0`) into a homologically nontrivial wrapping 2-sheet
        (`area = L^2`) passes through an intermediate state `path t` (`t <= T`) with
-       `tmbTorusPerim (path t) >= 2 * L` (energy barrier `Delta E_4D >= 2 J L`).
+       `tmbTorusPerim (path t) >= 2 * L` (under `H = -J sum A_e` with `2 J` penalty per violated
+       stabilizer, energy barrier `Delta E_4D >= 4 J L`).
     3. Sharp 2D negative control: on a 2D toric code of linear size `L >= 2`, every 1D error string
-       of length `1 <= k < L` has exact constant endpoint boundary `2` (`Delta E_2D = 2 J`),
-       giving Arrhenius lifetime ratio `exp(2 beta J L) / exp(2 beta J) = exp(2 beta J (L - 1))`
-       which strictly exceeds `1` for `L >= 2` and grows without bound as `L -> +infinity`. -/
+       of length `1 <= k < L` has exact constant endpoint boundary `2` (`Delta E_2D = 4 J` under
+       `H = -J sum A_e`), giving Arrhenius lifetime ratio
+       `exp(4 beta J L) / exp(4 beta J) = exp(4 beta J (L - 1))` which strictly exceeds `1` for
+       `L >= 2` and grows without bound as `L -> +infinity`. -/
 theorem thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier :
     (∀ (L : ℕ) (hL : 2 ≤ L) (S : Fin L → Fin L → Bool),
       L * L ≤ 4 * tmbTorusArea S → 4 * tmbTorusArea S ≤ 3 * (L * L) →
@@ -1149,11 +1164,11 @@ theorem thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier :
       tmbRingBdy (by omega) (tmbString1D L k) = 2) ∧
     (∀ (β J : ℝ), 0 < β → 0 < J →
       (∀ L : ℕ, 2 ≤ L →
-        Real.exp (2 * β * J * (L : ℝ)) / Real.exp (2 * β * J) =
-          Real.exp (2 * β * J * ((L : ℝ) - 1)) ∧
-        1 < Real.exp (2 * β * J * ((L : ℝ) - 1))) ∧
+        Real.exp (4 * β * J * (L : ℝ)) / Real.exp (4 * β * J) =
+          Real.exp (4 * β * J * ((L : ℝ) - 1)) ∧
+        1 < Real.exp (4 * β * J * ((L : ℝ) - 1))) ∧
       (∀ R_target : ℝ, ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L →
-        R_target < Real.exp (2 * β * J * ((L : ℝ) - 1)))) := by
+        R_target < Real.exp (4 * β * J * ((L : ℝ) - 1)))) := by
   refine ⟨fun L hL S hLo hHi => tmb_torus_isoperimetric hL S hLo hHi, ?_,
     fun L k hL hk1 hk2 => tmb_string1d_bdy hL hk1 hk2, ?_⟩
   · intro L hL path T h0 hT hStep
@@ -1172,51 +1187,53 @@ theorem thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier :
       omega
     exact ⟨t, htLe, tmb_torus_isoperimetric hL (path t) hLo hHi⟩
   · intro β J hβ hJ
-    have h2bJ : 0 < 2 * β * J := by positivity
+    have h4bJ : 0 < 4 * β * J := by positivity
     refine ⟨?_, ?_⟩
     · intro L hL
-      have hExpNe : Real.exp (2 * β * J) ≠ 0 := ne_of_gt (Real.exp_pos _)
-      have hArg : 2 * β * J * (L : ℝ) = 2 * β * J * ((L : ℝ) - 1) + 2 * β * J := by ring
-      have hRat : Real.exp (2 * β * J * (L : ℝ)) / Real.exp (2 * β * J) =
-          Real.exp (2 * β * J * ((L : ℝ) - 1)) := by
+      have hExpNe : Real.exp (4 * β * J) ≠ 0 := ne_of_gt (Real.exp_pos _)
+      have hArg : 4 * β * J * (L : ℝ) = 4 * β * J * ((L : ℝ) - 1) + 4 * β * J := by ring
+      have hRat : Real.exp (4 * β * J * (L : ℝ)) / Real.exp (4 * β * J) =
+          Real.exp (4 * β * J * ((L : ℝ) - 1)) := by
         rw [hArg, Real.exp_add]
         field_simp [hExpNe]
       have hLm1 : (1 : ℝ) ≤ (L : ℝ) - 1 := by
         have hLR : (2 : ℝ) ≤ (L : ℝ) := by exact_mod_cast hL
         linarith
-      have hPosArg : 0 < 2 * β * J * ((L : ℝ) - 1) := by nlinarith
-      have hGt1 : 1 < Real.exp (2 * β * J * ((L : ℝ) - 1)) := by
-        have hExp : Real.exp 0 < Real.exp (2 * β * J * ((L : ℝ) - 1)) :=
+      have hPosArg : 0 < 4 * β * J * ((L : ℝ) - 1) := by nlinarith
+      have hGt1 : 1 < Real.exp (4 * β * J * ((L : ℝ) - 1)) := by
+        have hExp : Real.exp 0 < Real.exp (4 * β * J * ((L : ℝ) - 1)) :=
           Real.exp_lt_exp.mpr hPosArg
         rwa [Real.exp_zero] at hExp
       exact ⟨hRat, hGt1⟩
     · intro R_target
-      obtain ⟨k, hk⟩ := exists_nat_gt (|R_target| / (2 * β * J) + 1)
+      obtain ⟨k, hk⟩ := exists_nat_gt (|R_target| / (4 * β * J) + 1)
       refine ⟨k + 1, fun L hL => ?_⟩
       have hLR : (k + 1 : ℝ) ≤ (L : ℝ) := by exact_mod_cast hL
-      have h1 : |R_target| / (2 * β * J) < (L : ℝ) - 1 := by linarith
-      have h2 : |R_target| < 2 * β * J * ((L : ℝ) - 1) := by
-        have hMul := (div_lt_iff₀ h2bJ).mp h1
+      have h1 : |R_target| / (4 * β * J) < (L : ℝ) - 1 := by linarith
+      have h2 : |R_target| < 4 * β * J * ((L : ℝ) - 1) := by
+        have hMul := (div_lt_iff₀ h4bJ).mp h1
         linarith
-      have hLin := Real.add_one_le_exp (2 * β * J * ((L : ℝ) - 1))
+      have hLin := Real.add_one_le_exp (4 * β * J * ((L : ℝ) - 1))
       have hAbs : R_target ≤ |R_target| := le_abs_self R_target
       linarith
 
 /-! ## Section 3: 4D Loop-Soup Peierls Threshold & Exponential Thermal Memory Lifetime -/
 
-/-- Peierls single-step loop-soup suppression factor `q(mu, beta, J) = mu * exp(-2 beta J)`. -/
+/-- Peierls single-step loop-soup suppression factor `q(mu, beta, J) = mu * exp(-2 beta J)`
+    under `H = -J sum A_e` (`2 J` energy penalty per violated stabilizer edge). -/
 noncomputable def tmbPeierlsQ (μ β J : ℝ) : ℝ :=
   μ * Real.exp (-(2 * β * J))
 
-/-- Effective 4D macroscopic memory decay exponent `alpha(mu, beta, J) = 2 * (2 beta J - ln mu)`. -/
+/-- Effective 4D macroscopic Peierls decay exponent `alpha(mu, beta, J) = 2 * (2 beta J - ln mu)`,
+    giving `q^(2 L) = mu^(2 L) * exp(-4 beta J L) = exp(-alpha L)`. -/
 noncomputable def tmbPeierlsAlpha (μ β J : ℝ) : ℝ :=
   2 * (2 * β * J - Real.log μ)
 
-/-- Macroscopic `l >= 2 L` logical error loop Peierls bound `P_fail(L) = C * q^(2 L)`. -/
+/-- Macroscopic `l >= 2 L` logical error loop Peierls union bound `P_fail(L) = C * q^(2 L)`. -/
 noncomputable def tmbPeierlsFailBound (C μ β J : ℝ) (L : ℕ) : ℝ :=
   C * (tmbPeierlsQ μ β J) ^ (2 * L)
 
-/-- Corresponding 4D thermal memory lifetime lower bound `tau(L) = (1 / C) * exp(alpha L)`. -/
+/-- Reciprocal Peierls lifetime lower bound `tau_bound(L) = (C * q^(2 L))^-1 = (1 / C) * exp(alpha L)`. -/
 noncomputable def tmbPeierlsLifetime (C μ β J : ℝ) (L : ℕ) : ℝ :=
   (1 / C) * Real.exp (tmbPeierlsAlpha μ β J * (L : ℝ))
 
@@ -1261,15 +1278,21 @@ private theorem tmb_exp_neg_vanish {a : ℝ} (ha : 0 < a) (eps : ℝ) (hEps : 0 
 /-- Headline Theorem 3 (4D Loop-Soup Peierls Thermal Threshold & Exponential Memory Lifetime):
     1. Exact rate-lifetime duality `tmbPeierlsFailBound C mu beta J L * tmbPeierlsLifetime C mu beta J L = 1`
        and exact exponential form `(mu * exp(-2 beta J))^(2 L) = exp(-alpha L)` for all `mu > 0`,
-       `C > 0`, `L : N`.
+       `C > 0`, `L : N` (matching `H = -J sum A_e` with `2 J` per violated stabilizer).
     2. Cold self-correcting phase (`mu > 1`, `J > 0`, `beta > ln(mu) / (2 J)`):
-       `0 < q < 1`, `alpha > 0`, strict geometric decay `P_fail(L + 1) < P_fail(L)` with
-       `P_fail(L) -> 0`, and strict exponential lifetime growth `tau(L + 1) = exp(alpha) * tau(L)`
-       exceeding every finite horizon `T_target`.
-    3. Concrete 4D `Z^4` (`mu = 6`) vs 4D `D_4` (`mu = 24`) lattice Peierls threshold ordering:
-       `0 < ln(6) / (2 J) < ln(24) / (2 J)`.
-    4. Hot disordered negative control (`0 < beta < ln(mu) / (2 J)`):
-       `1 < q`, `alpha < 0`, strict lifetime collapse `tau(L + 1) < tau(L)`, and `tau(L) -> 0`. -/
+       `0 < q < 1`, `alpha > 0`, strict geometric decay of the Peierls union bound
+       `P_fail(L + 1) < P_fail(L)` with `P_fail(L) -> 0`, and strict exponential growth of the
+       Peierls lifetime lower bound `tau_bound(L + 1) = exp(alpha) * tau_bound(L)` exceeding every
+       finite horizon `T_target`.
+    3. Concrete 4D `Z^4` (non-backtracking edge branching `mu = 7 = 2d - 1`, `ln(7) / 2 ~ 0.973`
+       above exact 4D-Ising-dual `beta_c ~ 0.9533`) vs 4D `D_4` (non-backtracking branching
+       `mu = 23 = 24 - 1`, `ln(23) / 2 ~ 1.568`) Peierls threshold ordering:
+       `0 < ln(7) / (2 J) < ln(23) / (2 J)`.
+    4. Peierls threshold crossover above `T_Peierls` (`0 < beta < ln(mu) / (2 J)`):
+       `1 < q`, `alpha < 0`, the Peierls union bound `P_fail(L)` diverges above `1` and becomes
+       vacuous (`∀ M, ∃ L_0, ∀ L >= L_0, M < P_fail(L)`), and its reciprocal lower bound
+       `tau_bound(L)` strictly decreases and shrinks to `0` (while physical disordered hot-phase
+       thermal collapse is verified numerically by Tier-B Glauber Monte Carlo). -/
 theorem thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime :
     (∀ C μ β J : ℝ, 0 < C → 0 < μ → ∀ L : ℕ,
       (tmbPeierlsQ μ β J) ^ (2 * L) = Real.exp (-(tmbPeierlsAlpha μ β J * (L : ℝ))) ∧
@@ -1284,10 +1307,11 @@ theorem thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime :
       (∀ eps : ℝ, 0 < eps → ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → tmbPeierlsFailBound C μ β J L < eps) ∧
       (∀ T_target : ℝ, ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → T_target < tmbPeierlsLifetime C μ β J L)) ∧
     (∀ J : ℝ, 0 < J →
-      0 < Real.log 6 / (2 * J) ∧ Real.log 6 / (2 * J) < Real.log 24 / (2 * J)) ∧
+      0 < Real.log 7 / (2 * J) ∧ Real.log 7 / (2 * J) < Real.log 23 / (2 * J)) ∧
     (∀ C μ β J : ℝ, 0 < C → 1 < μ → 0 < J → 0 < β → β < Real.log μ / (2 * J) →
       1 < tmbPeierlsQ μ β J ∧
       tmbPeierlsAlpha μ β J < 0 ∧
+      (∀ M : ℝ, ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → M < tmbPeierlsFailBound C μ β J L) ∧
       (∀ L : ℕ, tmbPeierlsLifetime C μ β J (L + 1) < tmbPeierlsLifetime C μ β J L) ∧
       (∀ eps : ℝ, 0 < eps → ∃ L₀ : ℕ, ∀ L : ℕ, L₀ ≤ L → tmbPeierlsLifetime C μ β J L < eps)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -1381,12 +1405,12 @@ theorem thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime :
       linarith
   · intro J hJ
     have h2J : 0 < 2 * J := by linarith
-    have hLog6Pos : 0 < Real.log 6 := by
+    have hLog7Pos : 0 < Real.log 7 := by
       rw [← Real.log_one]
       exact Vibe.Base.RealAnalysis.log_lt_log_of_pos (by norm_num) (by norm_num)
-    have hLog6Lt24 : Real.log 6 < Real.log 24 :=
+    have hLog7Lt23 : Real.log 7 < Real.log 23 :=
       Vibe.Base.RealAnalysis.log_lt_log_of_pos (by norm_num) (by norm_num)
-    exact ⟨div_pos hLog6Pos h2J, div_lt_div_of_pos_right hLog6Lt24 h2J⟩
+    exact ⟨div_pos hLog7Pos h2J, div_lt_div_of_pos_right hLog7Lt23 h2J⟩
   · intro C μ β J hC hμ1 hJ _hβ hHot
     have hμ0 : 0 < μ := by linarith
     have h2J : 0 < 2 * J := by linarith
@@ -1403,7 +1427,27 @@ theorem thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime :
       rw [← Real.exp_zero]
       exact Real.exp_lt_exp.mpr hAlphaNeg
     have hInvCPos : 0 < 1 / C := div_pos (by norm_num) hC
-    refine ⟨hQGt1, hAlphaNeg, ?_, ?_⟩
+    refine ⟨hQGt1, hAlphaNeg, ?_, ?_, ?_⟩
+    · intro M
+      have hNegAlphaPos : 0 < -tmbPeierlsAlpha μ β J := by linarith
+      obtain ⟨L₀, hL₀⟩ := exists_nat_gt ((|M| / C + 1) / (-tmbPeierlsAlpha μ β J))
+      refine ⟨L₀, fun L hL => ?_⟩
+      unfold tmbPeierlsFailBound
+      rw [tmb_peierls_pow_eq_exp hμ0 L]
+      have hL0Le : (L₀ : ℝ) ≤ (L : ℝ) := Nat.cast_le.mpr hL
+      have h1 : |M| / C + 1 < (L₀ : ℝ) * (-tmbPeierlsAlpha μ β J) :=
+        (div_lt_iff₀ hNegAlphaPos).mp hL₀
+      have h2 : (L₀ : ℝ) * (-tmbPeierlsAlpha μ β J) ≤ (L : ℝ) * (-tmbPeierlsAlpha μ β J) :=
+        mul_le_mul_of_nonneg_right hL0Le (le_of_lt hNegAlphaPos)
+      have hLin := Real.add_one_le_exp (-(tmbPeierlsAlpha μ β J * (L : ℝ)))
+      have hArgEq : -(tmbPeierlsAlpha μ β J * (L : ℝ)) = (L : ℝ) * (-tmbPeierlsAlpha μ β J) := by
+        ring
+      rw [hArgEq] at hLin ⊢
+      have hAbs : M ≤ |M| := le_abs_self M
+      have hMC : |M| / C < Real.exp ((L : ℝ) * (-tmbPeierlsAlpha μ β J)) := by linarith
+      have hMul := mul_lt_mul_of_pos_left hMC hC
+      have hCancel : C * (|M| / C) = |M| := by field_simp [ne_of_gt hC]
+      linarith
     · intro L
       have hTPos : 0 < tmbPeierlsLifetime C μ β J L := mul_pos hInvCPos (Real.exp_pos _)
       have hTStep : tmbPeierlsLifetime C μ β J (L + 1) =
@@ -1556,10 +1600,23 @@ def tmbMeson12 : TmbPlaqZ2State := (⟨6, by decide⟩, ⟨2, by decide⟩)
 /-- Isolated single quark at vertex `0` with empty gauge links: `f = 0b0001 = 1, l = 0`. -/
 def tmbSingleQuark0 : TmbPlaqZ2State := (⟨1, by decide⟩, ⟨0, by decide⟩)
 
-/-- Effective 2nd-order Schur meson hopping `J_eff(J, g_sq) = 4 J^2 / g_sq` and group velocity
-    `v_group(J, g_sq, k) = 2 * J_eff * sin k`. -/
-noncomputable def tmbMesonGroupVel (J g_sq k : ℝ) : ℝ :=
-  2 * (4 * J ^ 2 / g_sq) * Real.sin k
+/-- Exact 2nd-order Schur-complement 1-path spinless bond-meson hopping amplitude extracted
+    directly from `tmbTotalDynMat4` matrix entries between `tmbMeson01` and `tmbMeson12` via
+    the unique stretched 2-link intermediate `tmbMeson02`. On this spinless 1-species plaquette,
+    Pauli exclusion forbids contact pairs, giving `J_eff = (-J)^2 / (g_sq / 2) = 2 J^2 / g_sq`
+    (contrasted with the 2-path distinguishable `(q, qbar)` contact-meson hopping `4 J^2 / g_sq`
+    in the Tier-B lattice engine where both constituents can hop first). -/
+noncomputable def tmbSchurHopPlaq4 (J g_sq K : ℝ) : ℂ :=
+  (tmbTotalDynMat4 J g_sq K tmbMeson12 tmbMeson02 *
+    tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson01) /
+  (tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson02 -
+    tmbTotalDynMat4 J g_sq K tmbMeson01 tmbMeson01)
+
+/-- Effective 1-path spinless bond-meson group velocity
+    `v_group(J, g_sq, K, k) = 2 * (tmbSchurHopPlaq4 J g_sq K).re * sin k`, derived directly from
+    `tmbTotalDynMat4`. -/
+noncomputable def tmbMesonGroupVel (J g_sq K k : ℝ) : ℝ :=
+  2 * (tmbSchurHopPlaq4 J g_sq K).re * Real.sin k
 
 private theorem tmb_gauss_gaugedHop_aux :
     ∀ (e v : Fin 4) (f l : Fin 16),
@@ -1717,15 +1774,140 @@ private theorem tmb_total_herm (J g_sq K : ℝ) :
   unfold tmbTotalDynMat4
   rw [Matrix.conjTranspose_add, Matrix.conjTranspose_add, hHop, hElec, hPlaq]
 
+private theorem tmb_total_meson02_01 (J g_sq K : ℝ) :
+    tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson01 = -(J : ℂ) := by
+  have hM01_e0 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).2 ∧
+      tmbMeson02 = tmbGaugedHop 0 tmbMeson01) := by decide
+  have hM01_e1 : tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).2 ∧
+      tmbMeson02 = tmbGaugedHop 1 tmbMeson01 := by decide
+  have hM01_e2 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).2 ∧
+      tmbMeson02 = tmbGaugedHop 2 tmbMeson01) := by decide
+  have hM01_e3 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).2 ∧
+      tmbMeson02 = tmbGaugedHop 3 tmbMeson01) := by decide
+  have hM01_ne : tmbMeson02 ≠ tmbMeson01 := by decide
+  have hM01_pl : tmbMeson02 ≠ tmbPlaqFlip4 tmbMeson01 := by decide
+  have hJw1 : tmbJwSign4 1 tmbMeson01.1 = 1 := by
+    unfold tmbJwSign4
+    have hNe : ¬ ((1 : Fin 4).val = 3 ∧
+        xor (tmbBit4 tmbMeson01.1 1) (tmbBit4 tmbMeson01.1 2) = true) := by decide
+    simp only [hNe, ↓reduceIte]
+  simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
+  simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply]
+  rw [tmb_ite_neg hM01_e0, tmb_ite_pos hM01_e1, tmb_ite_neg hM01_e2, tmb_ite_neg hM01_e3,
+    tmb_ite_neg hM01_ne, tmb_ite_neg hM01_pl, hJw1]
+  ring
+
+private theorem tmb_total_meson12_02 (J g_sq K : ℝ) :
+    tmbTotalDynMat4 J g_sq K tmbMeson12 tmbMeson02 = -(J : ℂ) := by
+  have hM02_e0 : tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).2 ∧
+      tmbMeson12 = tmbGaugedHop 0 tmbMeson02 := by decide
+  have hM02_e1 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).2 ∧
+      tmbMeson12 = tmbGaugedHop 1 tmbMeson02) := by decide
+  have hM02_e2 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).2 ∧
+      tmbMeson12 = tmbGaugedHop 2 tmbMeson02) := by decide
+  have hM02_e3 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).2 ∧
+      tmbMeson12 = tmbGaugedHop 3 tmbMeson02) := by decide
+  have hM02_ne : tmbMeson12 ≠ tmbMeson02 := by decide
+  have hM02_pl : tmbMeson12 ≠ tmbPlaqFlip4 tmbMeson02 := by decide
+  have hJw0 : tmbJwSign4 0 tmbMeson02.1 = 1 := by
+    unfold tmbJwSign4
+    have hNe : ¬ ((0 : Fin 4).val = 3 ∧
+        xor (tmbBit4 tmbMeson02.1 1) (tmbBit4 tmbMeson02.1 2) = true) := by decide
+    simp only [hNe, ↓reduceIte]
+  simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
+  simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply]
+  rw [tmb_ite_pos hM02_e0, tmb_ite_neg hM02_e1, tmb_ite_neg hM02_e2, tmb_ite_neg hM02_e3,
+    tmb_ite_neg hM02_ne, tmb_ite_neg hM02_pl, hJw0]
+  ring
+
+private theorem tmb_total_meson01_diag (J g_sq K : ℝ) :
+    tmbTotalDynMat4 J g_sq K tmbMeson01 tmbMeson01 = ((g_sq / 2 : ℝ) : ℂ) := by
+  have hE0 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).2 ∧
+      tmbMeson01 = tmbGaugedHop 0 tmbMeson01) := by decide
+  have hE1 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).2 ∧
+      tmbMeson01 = tmbGaugedHop 1 tmbMeson01) := by decide
+  have hE2 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).2 ∧
+      tmbMeson01 = tmbGaugedHop 2 tmbMeson01) := by decide
+  have hE3 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).1 ≠
+      tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).2 ∧
+      tmbMeson01 = tmbGaugedHop 3 tmbMeson01) := by decide
+  have hPl : tmbMeson01 ≠ tmbPlaqFlip4 tmbMeson01 := by decide
+  have hFl : tmbFluxCount tmbMeson01 = 1 := by decide
+  simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
+  simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply_eq]
+  rw [tmb_ite_neg hE0, tmb_ite_neg hE1, tmb_ite_neg hE2, tmb_ite_neg hE3, tmb_ite_neg hPl, hFl]
+  simp only [Nat.cast_one, mul_one, add_zero, zero_add]
+
+private theorem tmb_total_meson02_diag (J g_sq K : ℝ) :
+    tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson02 = (g_sq : ℂ) := by
+  have hE0 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).2 ∧
+      tmbMeson02 = tmbGaugedHop 0 tmbMeson02) := by decide
+  have hE1 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).2 ∧
+      tmbMeson02 = tmbGaugedHop 1 tmbMeson02) := by decide
+  have hE2 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).2 ∧
+      tmbMeson02 = tmbGaugedHop 2 tmbMeson02) := by decide
+  have hE3 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).1 ≠
+      tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).2 ∧
+      tmbMeson02 = tmbGaugedHop 3 tmbMeson02) := by decide
+  have hPl : tmbMeson02 ≠ tmbPlaqFlip4 tmbMeson02 := by decide
+  have hFl : tmbFluxCount tmbMeson02 = 2 := by decide
+  simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
+  simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply_eq]
+  rw [tmb_ite_neg hE0, tmb_ite_neg hE1, tmb_ite_neg hE2, tmb_ite_neg hE3, tmb_ite_neg hPl, hFl]
+  have hHalf : (g_sq / 2) * ((2 : ℕ) : ℝ) = g_sq := by push_cast; ring
+  rw [hHalf]
+  ring
+
+private theorem tmb_schur_hop_plaq4 (J g_sq K : ℝ) (hG : g_sq ≠ 0) :
+    tmbSchurHopPlaq4 J g_sq K = ((2 * J ^ 2 / g_sq : ℝ) : ℂ) := by
+  unfold tmbSchurHopPlaq4
+  rw [tmb_total_meson12_02 J g_sq K, tmb_total_meson02_01 J g_sq K,
+    tmb_total_meson02_diag J g_sq K, tmb_total_meson01_diag J g_sq K]
+  have hSubR : g_sq - g_sq / 2 = g_sq / 2 := by ring
+  have hSub : (g_sq : ℂ) - ((g_sq / 2 : ℝ) : ℂ) = ((g_sq / 2 : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_sub, hSubR]
+  have hNum : -(J : ℂ) * -(J : ℂ) = ((J ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_pow]
+    ring
+  rw [hSub, hNum, ← Complex.ofReal_div]
+  have hDivR : J ^ 2 / (g_sq / 2) = 2 * J ^ 2 / g_sq := by
+    have hHalfNe : g_sq / 2 ≠ 0 := by
+      intro h
+      apply hG
+      linarith
+    rw [div_eq_iff hHalfNe]
+    have hCancel : (2 * J ^ 2 / g_sq) * g_sq = 2 * J ^ 2 := by field_simp [hG]
+    calc J ^ 2 = (2 * J ^ 2) / 2 := by ring
+      _ = ((2 * J ^ 2 / g_sq) * g_sq) / 2 := congrArg (· / 2) hCancel.symm
+      _ = (2 * J ^ 2 / g_sq) * (g_sq / 2) := by ring
+  rw [hDivR]
+
 /-- Headline Theorem 4 (Live Dynamical-Link Fermion + Gauge Plaquette Hamiltonian & Gauss Commutation):
     1. Every local Gauss generator `G_v` (`v : Fin 4`) is an involution (`G_v^2 = 1`), and
        `H_dyn(J, g_sq, K)` is Hermitian and commutes with ALL 4 local Gauss generators
        `[H_hop, G_v] = [H_elec, G_v] = [H_plaq, G_v] = [H_dyn, G_v] = 0` for ALL `(J, g_sq, K)`.
-    2. The link-dressed meson states `tmbMeson01`, `tmbMeson02`, `tmbMeson12` all lie strictly in
-       the gauge-invariant `G_v = +1` sector at every vertex `v : Fin 4`, with exact coherent
-       dynamical transition amplitudes `H_dyn s_02 s_01 = -J` and `H_dyn s_12 s_02 = -J`, and
-       positive effective meson group velocity `tmbMesonGroupVel J g_sq k > 0` for `J != 0`,
-       `g_sq > 0`, `0 < k < pi`.
+    2. The link-dressed spinless bond-meson states `tmbMeson01`, `tmbMeson02`, `tmbMeson12` all
+       lie strictly in the gauge-invariant `G_v = +1` sector at every vertex `v : Fin 4`, with
+       exact matrix entries `H_dyn s_02 s_01 = -J`, `H_dyn s_12 s_02 = -J`,
+       `H_dyn s_01 s_01 = g_sq / 2`, `H_dyn s_02 s_02 = g_sq`, yielding the exact 1-path
+       2nd-order Schur hopping amplitude `tmbSchurHopPlaq4 J g_sq K = 2 J^2 / g_sq` directly from
+       `tmbTotalDynMat4` (contrasted with the 2-path distinguishable `(q, qbar)` contact-meson
+       hopping `4 J^2 / g_sq` in the Tier-B lattice engine) and positive effective group velocity
+       `tmbMesonGroupVel J g_sq K k > 0` for `J != 0`, `g_sq > 0`, `0 < k < pi`.
     3. Sharp un-gauged bare hopping control: for every `J != 0`, `H_bare(J) * G_0 != G_0 * H_bare(J)`.
     4. Isolated single-quark Gauss charge and forced flux-string creation: `tmbSingleQuark0` has
        `G_0 = -1` and `tmbFluxCount = 0`, whereas its gauged hop `tmbGaugedHop 0 tmbSingleQuark0`
@@ -1744,9 +1926,13 @@ theorem thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation :
        tmbGaussVal4 v tmbMeson12 = 1) ∧
      (∀ J g_sq K : ℝ,
        tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson01 = -(J : ℂ) ∧
-       tmbTotalDynMat4 J g_sq K tmbMeson12 tmbMeson02 = -(J : ℂ)) ∧
-     (∀ J g_sq k : ℝ, J ≠ 0 → 0 < g_sq → 0 < k → k < Real.pi →
-       0 < tmbMesonGroupVel J g_sq k)) ∧
+       tmbTotalDynMat4 J g_sq K tmbMeson12 tmbMeson02 = -(J : ℂ) ∧
+       tmbTotalDynMat4 J g_sq K tmbMeson01 tmbMeson01 = ((g_sq / 2 : ℝ) : ℂ) ∧
+       tmbTotalDynMat4 J g_sq K tmbMeson02 tmbMeson02 = (g_sq : ℂ)) ∧
+     (∀ J g_sq K : ℝ, g_sq ≠ 0 →
+       tmbSchurHopPlaq4 J g_sq K = ((2 * J ^ 2 / g_sq : ℝ) : ℂ)) ∧
+     (∀ J g_sq K k : ℝ, J ≠ 0 → 0 < g_sq → 0 < k → k < Real.pi →
+       0 < tmbMesonGroupVel J g_sq K k)) ∧
     (∀ J : ℝ, J ≠ 0 →
       tmbBareHopMat4 J * tmbGaussMat4 0 ≠ tmbGaussMat4 0 * tmbBareHopMat4 J) ∧
     (tmbGaussVal4 0 tmbSingleQuark0 = (-1 : ℂ) ∧
@@ -1755,7 +1941,7 @@ theorem thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation :
      ∀ g_sq : ℝ,
        tmbElecMat4 g_sq (tmbGaugedHop 0 tmbSingleQuark0) (tmbGaugedHop 0 tmbSingleQuark0) -
        tmbElecMat4 g_sq tmbSingleQuark0 tmbSingleQuark0 = ((g_sq / 2 : ℝ) : ℂ)) := by
-  refine ⟨⟨tmb_gauss_sq4, tmb_total_herm, ?_⟩, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨tmb_gauss_sq4, tmb_total_herm, ?_⟩, ⟨?_, ?_, tmb_schur_hop_plaq4, ?_⟩, ?_, ?_⟩
   · intro J g_sq K v
     have hEdgeComm : ∀ e : Fin 4,
         tmbEdgeHopMat4 e J * tmbGaussMat4 v = tmbGaussMat4 v * tmbEdgeHopMat4 e J := by
@@ -1809,57 +1995,11 @@ theorem thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation :
     rw [hB1, hB2, hB3]
     exact ⟨rfl, rfl, rfl⟩
   · intro J g_sq K
-    have hM01_e0 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).1 ≠
-        tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 0).2 ∧
-        tmbMeson02 = tmbGaugedHop 0 tmbMeson01) := by decide
-    have hM01_e1 : tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).1 ≠
-        tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 1).2 ∧
-        tmbMeson02 = tmbGaugedHop 1 tmbMeson01 := by decide
-    have hM01_e2 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).1 ≠
-        tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 2).2 ∧
-        tmbMeson02 = tmbGaugedHop 2 tmbMeson01) := by decide
-    have hM01_e3 : ¬ (tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).1 ≠
-        tmbBit4 tmbMeson01.1 (tmbPlaqEdgeEnds 3).2 ∧
-        tmbMeson02 = tmbGaugedHop 3 tmbMeson01) := by decide
-    have hM01_ne : tmbMeson02 ≠ tmbMeson01 := by decide
-    have hM01_pl : tmbMeson02 ≠ tmbPlaqFlip4 tmbMeson01 := by decide
-    have hM02_e0 : tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).1 ≠
-        tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 0).2 ∧
-        tmbMeson12 = tmbGaugedHop 0 tmbMeson02 := by decide
-    have hM02_e1 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).1 ≠
-        tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 1).2 ∧
-        tmbMeson12 = tmbGaugedHop 1 tmbMeson02) := by decide
-    have hM02_e2 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).1 ≠
-        tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 2).2 ∧
-        tmbMeson12 = tmbGaugedHop 2 tmbMeson02) := by decide
-    have hM02_e3 : ¬ (tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).1 ≠
-        tmbBit4 tmbMeson02.1 (tmbPlaqEdgeEnds 3).2 ∧
-        tmbMeson12 = tmbGaugedHop 3 tmbMeson02) := by decide
-    have hM02_ne : tmbMeson12 ≠ tmbMeson02 := by decide
-    have hM02_pl : tmbMeson12 ≠ tmbPlaqFlip4 tmbMeson02 := by decide
-    have hJw1 : tmbJwSign4 1 tmbMeson01.1 = 1 := by
-      unfold tmbJwSign4
-      have hNe : ¬ ((1 : Fin 4).val = 3 ∧
-          xor (tmbBit4 tmbMeson01.1 1) (tmbBit4 tmbMeson01.1 2) = true) := by decide
-      simp only [hNe, ↓reduceIte]
-    have hJw0 : tmbJwSign4 0 tmbMeson02.1 = 1 := by
-      unfold tmbJwSign4
-      have hNe : ¬ ((0 : Fin 4).val = 3 ∧
-          xor (tmbBit4 tmbMeson02.1 1) (tmbBit4 tmbMeson02.1 2) = true) := by decide
-      simp only [hNe, ↓reduceIte]
-    constructor
-    · simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
-      simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply]
-      rw [tmb_ite_neg hM01_e0, tmb_ite_pos hM01_e1, tmb_ite_neg hM01_e2, tmb_ite_neg hM01_e3,
-        tmb_ite_neg hM01_ne, tmb_ite_neg hM01_pl, hJw1]
-      ring
-    · simp only [tmbTotalDynMat4, tmbHopMat4, Matrix.add_apply]
-      simp only [tmbEdgeHopMat4, tmbElecMat4, tmbPlaqMat4, Matrix.of_apply, Matrix.diagonal_apply]
-      rw [tmb_ite_pos hM02_e0, tmb_ite_neg hM02_e1, tmb_ite_neg hM02_e2, tmb_ite_neg hM02_e3,
-        tmb_ite_neg hM02_ne, tmb_ite_neg hM02_pl, hJw0]
-      ring
-  · intro J g_sq k hJ hG hK0 hKPi
+    exact ⟨tmb_total_meson02_01 J g_sq K, tmb_total_meson12_02 J g_sq K,
+      tmb_total_meson01_diag J g_sq K, tmb_total_meson02_diag J g_sq K⟩
+  · intro J g_sq K k hJ hG hK0 hKPi
     unfold tmbMesonGroupVel
+    rw [tmb_schur_hop_plaq4 J g_sq K (ne_of_gt hG), Complex.ofReal_re]
     have hJ2 : 0 < J ^ 2 := sq_pos_of_ne_zero hJ
     have hSin : 0 < Real.sin k := Real.sin_pos_of_pos_of_lt_pi hK0 hKPi
     positivity
@@ -2407,18 +2547,19 @@ private theorem tmb_purity_step {n : ℕ} (U ρ : Matrix (Fin n) (Fin n) ℂ)
 
 /-- Headline Theorem 6 (Honest Tier-C Scope Boundary for Bare `U` Self-Correction and Macroscopic
     0-Link Bell Transport):
-    1. Exact unmodified bare-`U` stabilizer-breaking ledger (`5 + 18 = 23`, `18 > 5`, broken
-       fraction `18 / 23 > 3 / 4`) paired with exact all-time closed-unitary purity and Frobenius
-       norm conservation (`Vibe.Base.LA.frobSqC`), proving that no closed unitary evolution `U^t`
-       without explicit 2-form stabilizers and entropy-export coupling can cool a mixed thermal
-       state `(Tr(rho_0^2)).re < (Tr(rho_code^2)).re` back to a pure logical codeword.
+    1. Records the unmodified bare-`U` `[[24, 1, 8]]_3` stabilizer-breaking ledger from the
+       dedicated stabilizer audit (`5 + 18 = 23`, `5 < 18`, broken fraction `18 / 23 > 3 / 4`),
+       paired with exact all-time closed-unitary purity and Frobenius norm conservation
+       (`Vibe.Base.LA.frobSqC`), proving that no closed unitary evolution `U^t` without explicit
+       2-form stabilizers and entropy-export coupling can cool a mixed thermal state
+       `(Tr(rho_0^2)).re < (Tr(rho_code^2)).re` back to a pure logical codeword.
     2. Exact 3D cubic (`eta_iso <= 1 / 6`) and 4D `D_4` (`eta_iso <= 1 / 24`) isotropic dilution
        Bell failure (`S_ZX < 2`, `S_XY < 2`, `J < 0` for all `0 <= V_dyn <= 1, r > 0`) paired with
        the exact `0`-link bare-hopping Gauss obstruction (`H_bare(J) * G_0 != G_0 * H_bare(J)`),
        delineating cleanly that finite-lattice live dynamical-link meson Bell transport does not
        yet derive macroscopic 3D+ multi-particle Bell violations from unmodified `0`-link bare `U`. -/
 theorem thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope :
-    (((5 : ℕ) + 18 = 23 ∧ (3 / 4 : ℝ) < (18 / 23 : ℝ)) ∧
+    (((5 : ℕ) + 18 = 23 ∧ (5 : ℕ) < 18 ∧ (3 / 4 : ℝ) < (18 / 23 : ℝ)) ∧
      (∀ {n : ℕ} (U ρ : Matrix (Fin n) (Fin n) ℂ),
        Uᴴ * U = 1 → U * Uᴴ = 1 →
        tmbPurity (U * ρ * Uᴴ) = tmbPurity ρ ∧
@@ -2447,7 +2588,7 @@ theorem thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope :
     rw [hEq] at hCons
     have hRe := congrArg Complex.re hCons
     linarith
-  refine ⟨⟨⟨by decide, by norm_num⟩, ?_, hNoCool⟩, ⟨?_, ?_, ?_⟩⟩
+  refine ⟨⟨⟨by decide, by decide, by norm_num⟩, ?_, hNoCool⟩, ⟨?_, ?_, ?_⟩⟩
   · intro n U ρ hUL _hUR
     refine ⟨tmb_purity_step U ρ hUL, ?_, fun t =>
       tmb_purity_step (U ^ t) ρ (tmb_unitary_pow_left U hUL t)⟩

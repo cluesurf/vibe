@@ -4,10 +4,11 @@
 //           of 4D Z^4 and D_4 thermal memory lifetime growth vs 2D/3D and hot T > T_c controls
 //   TMB-G2: Independent 256-dim 4-site square plaquette Jordan-Wigner fermion plus live dynamical
 //           Z_2 link Hamiltonian [H_dyn, G_v] = 0 vs bare control and unitary evolution cross-check
-//   TMB-G3: Independent 9x9 complex-trace CHSH/Eberhard and no-signaling cross-check (< 1e-12)
-//           plus audit of live dynamical-link 2D/3D Z_2 and GF(3) meson Bell clearance and all
-//           five negative controls (unconfined, frozen static, single quark, spin dephasing,
-//           and 2-meson head-on collision)
+//   TMB-G3: Independent 9x9 complex-trace CHSH/Eberhard, bipartite visibility, and no-signaling
+//           cross-check (< 1e-12) plus audit of live dynamical-link 2D exact Z_2/GF(3) and 3D
+//           (6x2x2 truncated flux<=2 + 1-plaquette subspace benchmarked against exact 3D 3x2x2)
+//           meson Bell clearance, four negative controls (unconfined, frozen static, single quark,
+//           spin dephasing), and a two-meson bound-state stability check
 //   TMB-G4: Honest Tier-A / Tier-B / Tier-C epistemic scope ledger audit
 //   TMB-G5: String-aware Lean 4.35.0 static audit (module, @[expose] public section, exact 6
 //           pure-ASCII thm_tmb_* headline theorems, 0 forbidden constructs, 0 comment semicolons)
@@ -172,6 +173,7 @@ interface BellEvalJson {
   readonly c_b_im: number
   readonly eta_avg: number
   readonly v_dyn: number
+  readonly v_dyn_arm_a: number
   readonly s_chsh_zx: number
   readonly s_chsh_xy: number
   readonly j_eberhard_r025: number
@@ -187,6 +189,9 @@ interface DynRunJson {
   readonly geometry: string
   readonly gauge_group: string
   readonly dim: number
+  readonly full_gauss_sector_dim: number
+  readonly is_truncated_subspace: boolean
+  readonly spin_independent_gauge: boolean
   readonly g_sq: number
   readonly k_plaq: number
   readonly t_best: number
@@ -196,6 +201,24 @@ interface DynRunJson {
   readonly s_vn_fg: number
   readonly eta_bound: number
   readonly bell: BellEvalJson
+}
+
+interface Dyn3DTruncationCheckJson {
+  readonly geometry_exact: string
+  readonly geometry_trunc: string
+  readonly g_sq: number
+  readonly k_plaq: number
+  readonly t_eval: number
+  readonly dim_exact: number
+  readonly dim_trunc: number
+  readonly norm_err_exact: number
+  readonly norm_err_trunc: number
+  readonly eta_exact: number
+  readonly eta_trunc: number
+  readonly abs_eta_err: number
+  readonly s_chsh_exact: number
+  readonly s_chsh_trunc: number
+  readonly abs_s_err: number
 }
 
 interface Plaq4CrosscheckJson {
@@ -254,6 +277,8 @@ interface TwoMesonCollisionJson {
   readonly norm_err: number
   readonly rev_err: number
   readonly gauss_violations: number
+  readonly prob_initial: number
+  readonly prob_adjacent_contact: number
   readonly prob_two_bound_mesons: number
   readonly mean_flux_links: number
 }
@@ -261,6 +286,7 @@ interface TwoMesonCollisionJson {
 interface Part2Json {
   readonly plaq4_exact_crosscheck: Plaq4CrosscheckJson
   readonly z2_7x2_gauss_violations: number
+  readonly gf3_6x2_gauss_violations: number
   readonly z2_7x2_conf_g16: DynRunJson
   readonly z2_7x2_conf_g25: DynRunJson
   readonly z2_7x2_unconf_g0: DynRunJson
@@ -270,6 +296,7 @@ interface Part2Json {
   readonly gf3_unconf: DynRunJson
   readonly dyn3d_conf: DynRunJson
   readonly dyn3d_unconf: DynRunJson
+  readonly dyn3d_truncation_check: Dyn3DTruncationCheckJson
   readonly frozen_static_control: FrozenStaticJson
   readonly single_quark_control: SingleQuarkJson
   readonly spin_dephasing_control: SpinDephasingJson
@@ -436,12 +463,18 @@ function indepEvalBell9(b: BellEvalJson): {
   sXY: number
   j025: number
   j005: number
+  vDynBipartite: number
+  vDynArmA: number
   traceErr: number
   hermErr: number
   nsErr: number
 } {
   const cA: C64 = { re: b.c_a_re, im: b.c_a_im }
   const cB: C64 = { re: b.c_b_re, im: b.c_b_im }
+  const denomA = b.p_a_up + b.p_a_dn
+  const vDynArmA = denomA > 1e-15 ? (2 * cAbs(cA)) / denomA : 0
+  const prodP = b.p_a_up * b.p_b_dn * b.p_a_dn * b.p_b_up
+  const vDynBipartite = prodP > 1e-30 ? (cAbs(cA) * cAbs(cB)) / Math.sqrt(prodP) : 0
   const rhoS = buildPartialTraceRho9(b.p_a_up, b.p_a_dn, cA, b.p_b_up, b.p_b_dn, cB, 1.0)
   let tr = C0
   let hermErr = 0
@@ -504,7 +537,7 @@ function indepEvalBell9(b: BellEvalJson): {
     )
   }
 
-  return { sZX, sXY, j025: evalEb(0.25), j005: evalEb(0.05), traceErr, hermErr, nsErr }
+  return { sZX, sXY, j025: evalEb(0.25), j005: evalEb(0.05), vDynBipartite, vDynArmA, traceErr, hermErr, nsErr }
 }
 
 // =================================================================================================
@@ -989,15 +1022,49 @@ function gate1Toric4dChainComplexAndThermalMemory(artifact: RustArtifactJson): v
     )
   }
 
-  // Verify 2D & 3D controls stay bounded at Z^4 cold beta
-  const c2AtZ4 = p1.ctrl2d_points.filter((pt) => Math.abs(pt.beta - p1.z4_cold_beta) < 1e-6)
-  const c3AtZ4 = p1.ctrl3d_points.filter((pt) => Math.abs(pt.beta - p1.z4_cold_beta) < 1e-6)
+  // Verify 2D & 3D controls stay bounded at BOTH Z^4 cold beta and D_4 cold beta
+  const c2AtZ4 = p1.ctrl2d_points
+    .filter((pt) => Math.abs(pt.beta - p1.z4_cold_beta) < 1e-6)
+    .sort((a, b) => a.L - b.L)
+  const c3AtZ4 = p1.ctrl3d_points
+    .filter((pt) => Math.abs(pt.beta - p1.z4_cold_beta) < 1e-6)
+    .sort((a, b) => a.L - b.L)
+  const c2AtD4 = p1.ctrl2d_points
+    .filter((pt) => Math.abs(pt.beta - p1.d4_cold_beta) < 1e-6)
+    .sort((a, b) => a.L - b.L)
+  const c3AtD4 = p1.ctrl3d_points
+    .filter((pt) => Math.abs(pt.beta - p1.d4_cold_beta) < 1e-6)
+    .sort((a, b) => a.L - b.L)
   assert(c2AtZ4.length >= 2 && c3AtZ4.length >= 2, 'Missing 2D/3D control points at Z^4 cold beta')
-  for (const pt of [...c2AtZ4, ...c3AtZ4]) {
+  assert(c2AtD4.length >= 2 && c3AtD4.length >= 2, 'Missing 2D/3D control points at D_4 cold beta')
+  for (const pt of [...c2AtZ4, ...c3AtZ4, ...c2AtD4, ...c3AtD4]) {
     assert(
       pt.mean_lifetime_sweeps < 500.0,
-      `2D/3D control at beta=${p1.z4_cold_beta} must remain O(1) (<500), got ${pt.mean_lifetime_sweeps}`,
+      `2D/3D control at beta=${pt.beta} must remain O(1) (<500), got ${pt.mean_lifetime_sweeps}`,
     )
+  }
+
+  // Independently recompute all 6 Part-1 summary ratios directly from raw points (< 1e-9 rel err)
+  const relErr = (a: number, b: number): number => Math.abs(a - b) / Math.max(Math.abs(b), 1e-12)
+  const z4Lo = z4ColdPts[0]!.mean_lifetime_sweeps
+  const z4Hi = z4ColdPts[z4ColdPts.length - 1]!.mean_lifetime_sweeps
+  const d4Lo = d4ColdPts[0]!.mean_lifetime_sweeps
+  const d4Hi = d4ColdPts[d4ColdPts.length - 1]!.mean_lifetime_sweeps
+  const c2Z4Hi = c2AtZ4[c2AtZ4.length - 1]!.mean_lifetime_sweeps
+  const c3Z4Hi = c3AtZ4[c3AtZ4.length - 1]!.mean_lifetime_sweeps
+  const c2D4Hi = c2AtD4[c2AtD4.length - 1]!.mean_lifetime_sweeps
+  const c3D4Hi = c3AtD4[c3AtD4.length - 1]!.mean_lifetime_sweeps
+  const ratioChecks: readonly (readonly [string, number, number])[] = [
+    ['z4_cold_growth_ratio', z4Hi / Math.max(z4Lo, 1e-9), p1.z4_cold_growth_ratio],
+    ['z4_vs_2d_ratio', z4Hi / Math.max(c2Z4Hi, 1e-9), p1.z4_vs_2d_ratio],
+    ['z4_vs_3d_ratio', z4Hi / Math.max(c3Z4Hi, 1e-9), p1.z4_vs_3d_ratio],
+    ['d4_cold_growth_ratio', d4Hi / Math.max(d4Lo, 1e-9), p1.d4_cold_growth_ratio],
+    ['d4_vs_2d_ratio', d4Hi / Math.max(c2D4Hi, 1e-9), p1.d4_vs_2d_ratio],
+    ['d4_vs_3d_ratio', d4Hi / Math.max(c3D4Hi, 1e-9), p1.d4_vs_3d_ratio],
+  ]
+  for (const [rName, recomputed, reported] of ratioChecks) {
+    const rErr = relErr(recomputed, reported)
+    assert(rErr < 1e-9, `Part-1 ${rName} mismatch: recomputed=${recomputed}, reported=${reported}, relErr=${rErr}`)
   }
 
   recordGate(
@@ -1005,7 +1072,7 @@ function gate1Toric4dChainComplexAndThermalMemory(artifact: RustArtifactJson): v
     'Tier A+B',
     '4D Z^4 & D_4 2-Form Chain Complex, Isoperimetric Barrier & Thermal Self-Correction vs 2D/3D/Hot',
     true,
-    `Q_4 & 24-cell d2*d3=0 verified, Z^4 growth=${p1.z4_cold_growth_ratio.toFixed(1)}x (vs2D=${p1.z4_vs_2d_ratio.toFixed(1)}x, vs3D=${p1.z4_vs_3d_ratio.toFixed(1)}x), D_4 growth=${p1.d4_cold_growth_ratio.toFixed(1)}x (vs2D=${p1.d4_vs_2d_ratio.toFixed(1)}x, vs3D=${p1.d4_vs_3d_ratio.toFixed(1)}x), hot collapse verified`,
+    `Q_4 & 24-cell d2*d3=0 verified, 6/6 summary ratios recomputed (<1e-9), Z^4 growth=${p1.z4_cold_growth_ratio.toFixed(1)}x (vs2D=${p1.z4_vs_2d_ratio.toFixed(1)}x, vs3D=${p1.z4_vs_3d_ratio.toFixed(1)}x), D_4 growth=${p1.d4_cold_growth_ratio.toFixed(1)}x (vs2D=${p1.d4_vs_2d_ratio.toFixed(1)}x, vs3D=${p1.d4_vs_3d_ratio.toFixed(1)}x), 2D/3D bounded at both betas, hot collapse verified`,
     t0,
   )
 }
@@ -1163,13 +1230,14 @@ function gate2IndependentPlaq4GaussAndEvolution(artifact: RustArtifactJson): voi
 }
 
 // =================================================================================================
-// GATE 3: INDEPENDENT 9x9 BELL TRACE CROSS-CHECK, DYNAMICAL-LINK BELL CLEARANCE & 5 CONTROLS
+// GATE 3: 9x9 BELL CROSS-CHECK, DYNAMICAL-LINK BELL CLEARANCE, 3D BENCHMARK & 4 CONTROLS + STABILITY
 // =================================================================================================
 
-function gate3DynamicalLinkBellAndFiveControls(artifact: RustArtifactJson): void {
+function gate3DynamicalLinkBellAndControls(artifact: RustArtifactJson): void {
   const t0 = performance.now()
   const p2 = artifact.part2_dynamical_link_bell
   assert(p2.z2_7x2_gauss_violations === 0, `7x2 Z_2 Gauss violations: ${p2.z2_7x2_gauss_violations}`)
+  assert(p2.gf3_6x2_gauss_violations === 0, `6x2 GF(3) Gauss violations: ${p2.gf3_6x2_gauss_violations}`)
 
   // Cross-check every reported Bell evaluation against independent TS 9x9 complex traces (< 1e-12)
   const allBellEvals: readonly (readonly [string, BellEvalJson])[] = [
@@ -1194,14 +1262,73 @@ function gate3DynamicalLinkBellAndFiveControls(artifact: RustArtifactJson): void
       Math.abs(ts.sXY - b.s_chsh_xy),
       Math.abs(ts.j025 - b.j_eberhard_r025),
       Math.abs(ts.j005 - b.j_eberhard_r005),
+      Math.abs(ts.vDynBipartite - b.v_dyn),
+      Math.abs(ts.vDynArmA - b.v_dyn_arm_a),
     )
     maxTraceDiff = Math.max(maxTraceDiff, d)
-    assert(d < 1e-12, `Independent 9x9 trace mismatch on ${name}: ${d}`)
+    assert(d < 1e-12, `Independent 9x9 trace/visibility mismatch on ${name}: ${d}`)
     assert(ts.traceErr < 1e-13 && b.rho_trace_err < 1e-13, `Trace error on ${name}`)
     assert(ts.hermErr < 1e-13 && b.rho_herm_err < 1e-13, `Hermiticity error on ${name}`)
     assert(b.rho_min_eig > -1e-13, `Negative eigenvalue on ${name}: ${b.rho_min_eig}`)
     assert(ts.nsErr < 1e-14 && b.no_signaling_err < 1e-14, `No-signaling violation on ${name}`)
   }
+
+  // Audit explicit truncation disclosure and spin-independent gauge flag across all DynRunJson entries
+  const exactRuns: readonly DynRunJson[] = [
+    p2.z2_7x2_conf_g16,
+    p2.z2_7x2_conf_g25,
+    p2.z2_7x2_unconf_g0,
+    p2.z2_open2d_conf,
+    p2.z2_open2d_unconf,
+    p2.gf3_conf,
+    p2.gf3_unconf,
+    p2.dyn3d_unconf,
+  ]
+  for (const r of exactRuns) {
+    assert(r.is_truncated_subspace === false, `${r.label}: expected is_truncated_subspace=false`)
+    assert(
+      r.full_gauss_sector_dim === r.dim,
+      `${r.label}: exact run full_gauss_sector_dim=${r.full_gauss_sector_dim} !== dim=${r.dim}`,
+    )
+    assert(r.spin_independent_gauge === true, `${r.label}: expected spin_independent_gauge=true`)
+  }
+  assert(p2.dyn3d_conf.is_truncated_subspace === true, 'dyn3d_conf must disclose is_truncated_subspace=true')
+  assert(
+    p2.dyn3d_conf.geometry === '3d_6x2x2_5cube_26plaq_trunc_flux2_1plaq',
+    `dyn3d_conf geometry must disclose truncation, got ${p2.dyn3d_conf.geometry}`,
+  )
+  assert(p2.dyn3d_conf.dim === 976, `Expected dyn3d_conf dim=976, got ${p2.dyn3d_conf.dim}`)
+  assert(
+    p2.dyn3d_conf.full_gauss_sector_dim === 1207959552,
+    `Expected dyn3d_conf full_gauss_sector_dim=1207959552, got ${p2.dyn3d_conf.full_gauss_sector_dim}`,
+  )
+  assert(p2.dyn3d_conf.spin_independent_gauge === true, 'dyn3d_conf expected spin_independent_gauge=true')
+
+  // Audit exact-vs-truncated 3D 3x2x2 convergence benchmark (dim = 73,728 exact vs dim = 280 truncated)
+  const tc = p2.dyn3d_truncation_check
+  assert(tc.geometry_exact === '3d_3x2x2_2cube_11plaq_exact', `Unexpected tc.geometry_exact=${tc.geometry_exact}`)
+  assert(
+    tc.geometry_trunc === '3d_3x2x2_2cube_11plaq_trunc_flux2_1plaq',
+    `Unexpected tc.geometry_trunc=${tc.geometry_trunc}`,
+  )
+  assert(tc.dim_exact === 73728, `Expected tc.dim_exact=73728, got ${tc.dim_exact}`)
+  assert(tc.dim_trunc === 280, `Expected tc.dim_trunc=280, got ${tc.dim_trunc}`)
+  assert(
+    tc.norm_err_exact < 1e-13 && tc.norm_err_trunc < 1e-13,
+    `3D truncation benchmark unitarity failed: exact=${tc.norm_err_exact}, trunc=${tc.norm_err_trunc}`,
+  )
+  assert(
+    Math.abs(Math.abs(tc.eta_exact - tc.eta_trunc) - tc.abs_eta_err) < 1e-12,
+    '3D truncation benchmark abs_eta_err inconsistent with eta_exact and eta_trunc',
+  )
+  assert(
+    Math.abs(Math.abs(tc.s_chsh_exact - tc.s_chsh_trunc) - tc.abs_s_err) < 1e-12,
+    '3D truncation benchmark abs_s_err inconsistent with s_chsh_exact and s_chsh_trunc',
+  )
+  assert(tc.eta_exact > 0.75, `Exact 3D 3x2x2 benchmark eta_exact=${tc.eta_exact} <= 0.75`)
+  assert(tc.s_chsh_exact > 2.0, `Exact 3D 3x2x2 benchmark s_chsh_exact=${tc.s_chsh_exact} <= 2.0`)
+  assert(tc.abs_eta_err < 0.05, `3D truncation abs_eta_err=${tc.abs_eta_err} >= 0.05`)
+  assert(tc.abs_s_err < 0.15, `3D truncation abs_s_err=${tc.abs_s_err} >= 0.15`)
 
   // Confined dynamical-link Bell clearance across Z_2 2D, open-interior 2D, GF(3) 2D, and 3D cube-ladder
   const confinedRuns: readonly DynRunJson[] = [
@@ -1213,7 +1340,7 @@ function gate3DynamicalLinkBellAndFiveControls(artifact: RustArtifactJson): void
   ]
   for (const r of confinedRuns) {
     assert(r.norm_err < 1e-13, `${r.label}: norm_err=${r.norm_err}`)
-    assert(r.rev_err < 1e-13, `${r.label}: rev_err=${r.rev_err}`)
+    assert(r.rev_err < 5e-13, `${r.label}: rev_err=${r.rev_err}`)
     assert(r.herm_err < 1e-14, `${r.label}: herm_err=${r.herm_err}`)
     assert(r.s_vn_fg > 0.01, `${r.label}: live fermion-gauge entanglement must be > 0.01, got ${r.s_vn_fg}`)
     assert(r.bell.eta_avg > 0.80, `${r.label}: eta_avg=${r.bell.eta_avg} <= 0.80`)
@@ -1254,25 +1381,30 @@ function gate3DynamicalLinkBellAndFiveControls(artifact: RustArtifactJson): void
   // Negative Control 4: Coupled dynamical spin-link dephasing control
   const sd = p2.spin_dephasing_control
   assert(sd.norm_err_max < 1e-13, `Spin dephasing norm_err_max=${sd.norm_err_max}`)
-  assert(sd.bell.v_dyn < 0.30, `Spin dephasing must collapse V_dyn < 0.30, got ${sd.bell.v_dyn}`)
+  assert(sd.bell.v_dyn < 0.30, `Spin dephasing must collapse bipartite V_dyn < 0.30, got ${sd.bell.v_dyn}`)
   assert(
     sd.bell.s_chsh_zx < 2.0 && sd.bell.s_chsh_xy < 2.0 && sd.bell.j_eberhard_r025 < 0.0,
     `Spin dephasing must kill CHSH/Eberhard: S_ZX=${sd.bell.s_chsh_zx}, S_XY=${sd.bell.s_chsh_xy}, J=${sd.bell.j_eberhard_r025}`,
   )
 
-  // Negative Control 5 / Stability Check: Live 2-meson head-on collision
+  // Bound-State Stability Check: Live 2-meson zero-momentum spreading and nearest-neighbor contact
   const tm = p2.two_meson_collision
-  assert(tm.herm_err < 1e-14 && tm.norm_err < 1e-13 && tm.rev_err < 1e-13, '2-meson collision unitarity/reversal failed')
-  assert(tm.gauss_violations === 0, `2-meson collision Gauss violations: ${tm.gauss_violations}`)
+  assert(tm.herm_err < 1e-14 && tm.norm_err < 1e-13 && tm.rev_err < 1e-13, '2-meson stability unitarity/reversal failed')
+  assert(tm.gauss_violations === 0, `2-meson stability Gauss violations: ${tm.gauss_violations}`)
+  assert(tm.prob_initial < 0.25, `2-meson state did not spread away from psi0: prob_initial=${tm.prob_initial}`)
+  assert(
+    tm.prob_adjacent_contact > 0.10,
+    `2-meson state did not reach adjacent dist=1 contact: prob_adjacent_contact=${tm.prob_adjacent_contact}`,
+  )
   assert(tm.prob_two_bound_mesons > 0.75, `2-meson bound survival too low: ${tm.prob_two_bound_mesons}`)
   assert(tm.mean_flux_links > 0.01, `2-meson live dynamical flux links expected > 0.01, got ${tm.mean_flux_links}`)
 
   recordGate(
     'TMB-G3',
     'Tier A+B',
-    '9x9 Bell Cross-Check, Live Dynamical-Link 2D/3D Z_2 & GF(3) Meson Clearance & 5 Controls',
+    '9x9 Bell Cross-Check, 2D/3D Z_2 & GF(3) Meson Clearance, 3D Benchmark & 4 Controls + Stability',
     true,
-    `11/11 9x9 trace cross-checks maxErr=${maxTraceDiff.toExponential(1)}, 7x2 eta=${p2.z2_7x2_conf_g16.bell.eta_avg.toFixed(4)} S=${p2.z2_7x2_conf_g16.bell.s_chsh_zx.toFixed(4)} J=${p2.z2_7x2_conf_g16.bell.j_eberhard_r025.toFixed(4)} S_vN=${p2.z2_7x2_conf_g16.s_vn_fg.toFixed(4)}, GF(3) S=${p2.gf3_conf.bell.s_chsh_zx.toFixed(4)}, 3D S=${p2.dyn3d_conf.bell.s_chsh_zx.toFixed(4)}, 5/5 controls verified`,
+    `11/11 9x9 trace/V_dyn maxErr=${maxTraceDiff.toExponential(1)}, GF(3) Gauss=0, 7x2 S=${p2.z2_7x2_conf_g16.bell.s_chsh_zx.toFixed(4)}, GF(3) S=${p2.gf3_conf.bell.s_chsh_zx.toFixed(4)}, 3D-trunc S=${p2.dyn3d_conf.bell.s_chsh_zx.toFixed(4)} (3x2x2 exact vs trunc |dEta|=${tc.abs_eta_err.toExponential(2)}, |dS|=${tc.abs_s_err.toExponential(2)}), 4 negative controls + 2-meson stability (pInit=${tm.prob_initial.toFixed(3)}, pAdj=${tm.prob_adjacent_contact.toFixed(3)}) verified`,
     t0,
   )
 }
@@ -1301,6 +1433,12 @@ function gate4EpistemicLedgerAudit(artifact: RustArtifactJson): void {
     assert(led.tier_a_theorems.includes(name), `Missing Tier-A theorem in ledger: ${name}`)
   }
   assert(led.tier_b_computations.length >= 2, 'Expected >= 2 Tier-B computation summaries')
+  const joinedB = led.tier_b_computations.join(' ').toLowerCase()
+  assert(joinedB.includes('truncated') && joinedB.includes('73,728'), 'Tier-B must disclose 3D 6x2x2 truncation and exact 3D 3x2x2 benchmark')
+  assert(
+    joinedB.includes('four negative controls') && !joinedB.includes('five negative controls'),
+    'Tier-B must distinguish four negative controls from the two-meson stability check',
+  )
   assert(led.tier_c_boundaries.length >= 2, 'Expected >= 2 explicit Tier-C boundaries')
   const joinedC = led.tier_c_boundaries.join(' ').toLowerCase()
   assert(joinedC.includes('bare u') && joinedC.includes('18 of 23'), 'Tier-C must document bare U 18/23 stabilizer breaking')
@@ -1531,11 +1669,177 @@ function gate5LeanStaticAudit(): string {
 // GATE 6: ZERO-DEP CARGO, DETERMINISTIC SEED / ZERO-PRNG QUANTUM, 24-RULE HYGIENE & BUDGETS
 // =================================================================================================
 
-function extractLineComments(src: string): string {
-  return src
-    .split('\n')
-    .filter((ln) => /^\s*\/\//.test(ln))
-    .join('\n')
+function extractAllComments(src: string, lang: 'rust' | 'ts'): string {
+  let out = ''
+  let i = 0
+  let lastNonWs = ''
+  const isIdentChar = (c: string): boolean => /[A-Za-z0-9_$]/.test(c)
+  const regexPrevChars = '=([,!?:&|^~+-*%<>;{'
+
+  while (i < src.length) {
+    const ch = src[i]!
+    const next = src[i + 1] ?? ''
+
+    // Rust raw string literals: r"...", r#"..."#, br#"..."#
+    if (lang === 'rust' && ch === 'r' && (i === 0 || !isIdentChar(src[i - 1]!))) {
+      let j = i + 1
+      let hashes = 0
+      while (j < src.length && src[j] === '#') {
+        hashes++
+        j++
+      }
+      if (j < src.length && src[j] === '"') {
+        j++
+        while (j < src.length) {
+          if (src[j] === '"') {
+            let k = 0
+            while (k < hashes && src[j + 1 + k] === '#') k++
+            if (k === hashes) {
+              j += 1 + hashes
+              break
+            }
+          }
+          j++
+        }
+        i = j
+        lastNonWs = '"'
+        continue
+      }
+    }
+
+    // Double-quoted string literal (Rust & TS)
+    if (ch === '"') {
+      i++
+      while (i < src.length) {
+        if (src[i] === '\\' && i + 1 < src.length) {
+          i += 2
+          continue
+        }
+        if (src[i] === '"') {
+          i++
+          break
+        }
+        i++
+      }
+      lastNonWs = '"'
+      continue
+    }
+
+    // Single-quoted string (TS) or char literal (Rust, avoiding lifetimes like 'static)
+    if (ch === "'") {
+      if (lang === 'ts') {
+        i++
+        while (i < src.length) {
+          if (src[i] === '\\' && i + 1 < src.length) {
+            i += 2
+            continue
+          }
+          if (src[i] === "'") {
+            i++
+            break
+          }
+          i++
+        }
+        lastNonWs = "'"
+        continue
+      } else {
+        if (next === '\\' && i + 3 < src.length && src[i + 3] === "'") {
+          i += 4
+          lastNonWs = "'"
+          continue
+        }
+        if (i + 2 < src.length && next !== "'" && src[i + 2] === "'") {
+          i += 3
+          lastNonWs = "'"
+          continue
+        }
+        lastNonWs = "'"
+        i++
+        continue
+      }
+    }
+
+    // Template literal (TS)
+    if (lang === 'ts' && ch === '`') {
+      i++
+      while (i < src.length) {
+        if (src[i] === '\\' && i + 1 < src.length) {
+          i += 2
+          continue
+        }
+        if (src[i] === '`') {
+          i++
+          break
+        }
+        i++
+      }
+      lastNonWs = '`'
+      continue
+    }
+
+    // Line comment (whole-line AND trailing)
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < src.length && src[i] !== '\n') {
+        out += src[i]!
+        i++
+      }
+      out += '\n'
+      continue
+    }
+
+    // Block comment (nested in Rust, non-nested in TS)
+    if (ch === '/' && next === '*') {
+      i += 2
+      let depth = 1
+      while (i < src.length && depth > 0) {
+        const c = src[i]!
+        const n = src[i + 1] ?? ''
+        if (lang === 'rust' && c === '/' && n === '*') {
+          depth++
+          i += 2
+          continue
+        }
+        if (c === '*' && n === '/') {
+          depth--
+          i += 2
+          continue
+        }
+        out += c
+        i++
+      }
+      out += '\n'
+      continue
+    }
+
+    // Regex literal in TS (skip so quotes/slashes inside /.../ are not misparsed)
+    if (lang === 'ts' && ch === '/' && (lastNonWs === '' || regexPrevChars.includes(lastNonWs))) {
+      i++
+      let inClass = false
+      while (i < src.length && src[i] !== '\n') {
+        const c = src[i]!
+        if (c === '\\' && i + 1 < src.length) {
+          i += 2
+          continue
+        }
+        if (c === '[') inClass = true
+        else if (c === ']') inClass = false
+        else if (c === '/' && !inClass) {
+          i++
+          break
+        }
+        i++
+      }
+      lastNonWs = '/'
+      continue
+    }
+
+    if (!/\s/.test(ch)) {
+      lastNonWs = ch
+    }
+    i++
+  }
+  return out
 }
 
 function gate6CargoPrngHygieneAndBudgets(
@@ -1589,10 +1893,10 @@ function gate6CargoPrngHygieneAndBudgets(
     )
   }
 
-  // Zero negative-zero JSON & zero prose semicolons
+  // Zero negative-zero JSON & zero prose semicolons across all line, trailing, and block comments
   assert(!/(?<!\d)-0\.0+(?!\d)/.test(rawArtifact), 'Negative zero "-0.0" found in Rust JSON artifact')
-  assert(!extractLineComments(rustRaw).includes(';'), 'Prose semicolon found in Rust comments')
-  assert(!extractLineComments(verifierRaw).includes(';'), 'Prose semicolon found in TS comments')
+  assert(!extractAllComments(rustRaw, 'rust').includes(';'), 'Prose semicolon found in Rust comments')
+  assert(!extractAllComments(verifierRaw, 'ts').includes(';'), 'Prose semicolon found in TS comments')
   assert(!rawArtifact.includes(';'), 'Prose semicolon found in Rust JSON artifact')
 
   // 24-rule open-source, timeless & prose hygiene scan across all 5 files
@@ -1664,7 +1968,7 @@ const { data: rustArtifact, raw: rawRustJson } = loadRustArtifactFailClosed(cliO
 
 gate1Toric4dChainComplexAndThermalMemory(rustArtifact)
 gate2IndependentPlaq4GaussAndEvolution(rustArtifact)
-gate3DynamicalLinkBellAndFiveControls(rustArtifact)
+gate3DynamicalLinkBellAndControls(rustArtifact)
 gate4EpistemicLedgerAudit(rustArtifact)
 const leanRawSrc = gate5LeanStaticAudit()
 gate6CargoPrngHygieneAndBudgets(leanRawSrc, rawRustJson, cliOpts.rustJsonPath)

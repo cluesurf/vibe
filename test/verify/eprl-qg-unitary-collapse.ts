@@ -17,18 +17,19 @@
 // =================================================================================================
 //
 // TIER A (Exact Mathematical Identities, Independent Cross-Checks & Lean 4.35.0 Theorems):
-//   - EQG-G1: Independent pure-TS native-BigInt Wigner 3j, 6j, 9j, EPRL Casimir ratio & booster
-//             fusion cross-check (< 1e-11 vs Rust) plus audit of gamma-dependent cos(gamma S_Regge)
-//             modulation vs gamma = 0 Barrett-Crane control across equilateral & 2:1 non-equilateral
-//             4-simplex boundary geometries.
+//   - EQG-G1: Independent pure-TS native-BigInt Wigner 3j, 6j, 9j, EPRL Casimir ratio & uniform +
+//             non-uniform booster fusion cross-check (< 1e-11 vs Rust) plus non-vacuous audit of
+//             signed BDFGH Regge-phase correlation (> 0.80) and sign oscillations vs gamma = 0
+//             Barrett-Crane control across equilateral & 2:1 non-equilateral 4-simplex geometries.
 //   - EQG-G2: Independent pure-TS 24-cell S^3 (V=24, E=96, F=96, C=24, chi=0) and 96-simplex B^4
 //             (25, 144, 312, 288, 96, chi=1) topology plus independent 6x6 indefinite Schur inertia
 //             cross-check, and audit of Rust's true indefinite 24x24 Einstein-Hilbert Regge Hessian
-//             (negative conformal mode, 4 flat diffeo zero modes, 2-generation Schur RG).
-//   - EQG-G3: Independent pure-TS exact 4-qubit Clifford Petz recovery channel verification
-//             (F_e = 1 vs identity control F_e = 1/4, F_avg = 1/2) plus audit of Rust's unified
-//             4096-dim (1024-dim smoke) collapse-to-evaporation Page curve, QES island transition,
-//             and explicit Petz interior decoding vs integrable XX control.
+//             (negative conformal mode, 4 flat diffeo zero modes, coupled raw 16-cell 2-gen Schur RG).
+//   - EQG-G3: Independent pure-TS exact 4-qubit Clifford Petz transpose channel verification
+//             (F_e = 1 vs identity control F_e = 1/4, F_avg = 1/2) plus audit of Rust's finite-qubit
+//             unitary scrambling-and-evaporation Hayden-Preskill circuit (4096-dim / 1024-dim smoke)
+//             benchmarked against a kinematic QES ceiling, independent S_vN(E+R) purification check,
+//             and explicit Petz transpose decoding vs Wannier-Stark localized XX control.
 //   - EQG-G4: Honest Tier-B/C epistemic scope ledger audit.
 //   - EQG-G5: String-aware Lean 4.35.0 static audit (module, @[expose] public section, balanced
 //             scopes, exact 6 thm_eqg_* headline theorems, ASCII decl identifiers, zero forbidden).
@@ -37,8 +38,9 @@
 //
 // TIER B (Pure-Rust Zero-PRNG Numerical Verification):
 //   - Deterministic Euclidean EPRL SU(2) x SU(2) 4-simplex amplitude engine, true indefinite
-//     24-cell B^4 Einstein-Hilbert Regge Hessian & Schur RG solver, and unified unitary collapse
-//     + Petz interior decoding simulator in code/compute/physics/eprl-qg-unitary-collapse-rust/.
+//     24-cell B^4 Einstein-Hilbert Regge Hessian & coupled 16-cell Schur RG solver, and finite-qubit
+//     unitary Hayden-Preskill + Petz transpose decoding simulator in
+//     code/compute/physics/eprl-qg-unitary-collapse-rust/.
 //
 // TIER C (Remaining Continuum & 3+1D Dynamical Obligations):
 //   - Continuum UV-complete 4D quantum gravity fixed point, smooth background-independent
@@ -346,6 +348,18 @@ function wigner9jExact(
   ) {
     return 0
   }
+  const sum2 = j11 + j12 + j13 + j21 + j22 + j23 + j31 + j32 + j33
+  if (((sum2 / 2) & 1) === 1) {
+    const dupRow =
+      (j11 === j21 && j12 === j22 && j13 === j23) ||
+      (j11 === j31 && j12 === j32 && j13 === j33) ||
+      (j21 === j31 && j22 === j32 && j23 === j33)
+    const dupCol =
+      (j11 === j12 && j21 === j22 && j31 === j32) ||
+      (j11 === j13 && j21 === j23 && j31 === j33) ||
+      (j12 === j13 && j22 === j23 && j32 === j33)
+    if (dupRow || dupCol) return 0
+  }
   const parity = (j11 + j33) & 1
   if (((j21 + j32) & 1) !== parity || ((j12 + j23) & 1) !== parity) return 0
   let xMin = Math.max(Math.abs(j11 - j33), Math.abs(j21 - j32), Math.abs(j12 - j23))
@@ -367,20 +381,39 @@ function wigner9jExact(
   return total
 }
 
-function eprlBoosterUniform(
-  jp2: number,
-  jm2: number,
-  j2: number,
+function eprlBoosterGeneral(
+  jp2: readonly [number, number, number, number],
+  jm2: readonly [number, number, number, number],
+  j2: readonly [number, number, number, number],
   ip2: number,
   im2: number,
   i2: number,
   lnFact: readonly number[],
 ): number {
-  if (!triOk(ip2, im2, i2)) return 0
-  const n1 = wigner9jExact(jp2, jm2, j2, jp2, jm2, j2, ip2, im2, i2, lnFact)
+  if (
+    !triOk(ip2, im2, i2) ||
+    !triOk(jp2[0], jp2[1], ip2) ||
+    !triOk(jp2[2], jp2[3], ip2) ||
+    !triOk(jm2[0], jm2[1], im2) ||
+    !triOk(jm2[2], jm2[3], im2) ||
+    !triOk(j2[0], j2[1], i2) ||
+    !triOk(j2[2], j2[3], i2)
+  ) {
+    return 0
+  }
+  const n1 = wigner9jExact(jp2[0], jm2[0], j2[0], jp2[1], jm2[1], j2[1], ip2, im2, i2, lnFact)
   if (n1 === 0) return 0
-  const dimProd = (j2 + 1) ** 4 * (ip2 + 1) * (im2 + 1) * (i2 + 1)
-  return Math.sqrt(dimProd) * n1 * n1
+  const n2 = wigner9jExact(jp2[2], jm2[2], j2[2], jp2[3], jm2[3], j2[3], ip2, im2, i2, lnFact)
+  if (n2 === 0) return 0
+  const dimProd =
+    (j2[0] + 1) *
+    (j2[1] + 1) *
+    (j2[2] + 1) *
+    (j2[3] + 1) *
+    (ip2 + 1) *
+    (im2 + 1) *
+    (i2 + 1)
+  return Math.sqrt(dimProd) * n1 * n2
 }
 
 // =================================================================================================
@@ -418,6 +451,7 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
     }
   }
   assert(ts6jOrthErr < 1e-13, `TS 6j orthogonality failed: ${ts6jOrthErr}`)
+  assert(wigner9jExact(4, 2, 6, 4, 2, 6, 2, 2, 2, lnFact) === 0, 'TS 9j parity early-zero failed')
 
   // Cross-check Rust Casimir witnesses
   const casList = asArr(p1.casimir_witnesses, 'casimir_witnesses')
@@ -441,24 +475,47 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
   }
   assert(maxCasErr < 1e-13, `Casimir ratio cross-check failed: ${maxCasErr}`)
 
-  // Cross-check Rust booster samples against pure TS BigInt 9j x 9j
+  // Cross-check Rust uniform + non-uniform booster samples against pure TS BigInt 9j x 9j
   const boostList = asArr(p1.booster_samples, 'booster_samples')
-  assert(boostList.length >= 8, 'expected >= 8 booster samples')
+  assert(boostList.length >= 10, 'expected >= 10 non-zero booster samples')
   let maxBoostErr = 0
+  let nonUniformCount = 0
   for (let idx = 0; idx < boostList.length; idx++) {
     const b = asObj(boostList[idx], `booster[${idx}]`)
     const gn = asNum(b.gamma_num, 'gamma_num')
     const gd = asNum(b.gamma_den, 'gamma_den')
-    const j2 = asNum(b.j2, 'j2')
+    const facesRaw = asArr(b.j2_faces, `booster[${idx}].j2_faces`)
+    assert(facesRaw.length === 4, `booster[${idx}].j2_faces must have 4 entries`)
+    const jFaces: [number, number, number, number] = [
+      asNum(facesRaw[0], 'j2_faces[0]'),
+      asNum(facesRaw[1], 'j2_faces[1]'),
+      asNum(facesRaw[2], 'j2_faces[2]'),
+      asNum(facesRaw[3], 'j2_faces[3]'),
+    ]
+    if (jFaces.some((v) => v !== jFaces[0])) {
+      nonUniformCount++
+    }
     const ip2 = asNum(b.i_plus2, 'i_plus2')
     const im2 = asNum(b.i_minus2, 'i_minus2')
     const i2 = asNum(b.i2, 'i2')
-    const jp2 = (j2 * (gd + gn)) / (2 * gd)
-    const jm2 = (j2 * (gd - gn)) / (2 * gd)
-    const tsVal = eprlBoosterUniform(jp2, jm2, j2, ip2, im2, i2, lnFact)
+    const jpFaces: [number, number, number, number] = [
+      (jFaces[0] * (gd + gn)) / (2 * gd),
+      (jFaces[1] * (gd + gn)) / (2 * gd),
+      (jFaces[2] * (gd + gn)) / (2 * gd),
+      (jFaces[3] * (gd + gn)) / (2 * gd),
+    ]
+    const jmFaces: [number, number, number, number] = [
+      (jFaces[0] * (gd - gn)) / (2 * gd),
+      (jFaces[1] * (gd - gn)) / (2 * gd),
+      (jFaces[2] * (gd - gn)) / (2 * gd),
+      (jFaces[3] * (gd - gn)) / (2 * gd),
+    ]
+    const tsVal = eprlBoosterGeneral(jpFaces, jmFaces, jFaces, ip2, im2, i2, lnFact)
+    assert(Math.abs(tsVal) > 1e-6, `booster[${idx}] must be genuinely non-zero, got ${tsVal}`)
     const rustVal = asNum(b.f_gamma, 'f_gamma')
     maxBoostErr = Math.max(maxBoostErr, Math.abs(tsVal - rustVal))
   }
+  assert(nonUniformCount >= 3, `expected >= 3 non-uniform booster samples, got ${nonUniformCount}`)
   assert(maxBoostErr < 1e-11, `EPRL booster TS vs Rust mismatch: ${maxBoostErr}`)
 
   // Audit Rust Racah sanity metrics
@@ -484,22 +541,30 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
   const pt0 = asObj(fixedPts[0], 'fixedPts[0]')
   assert(asNum(pt0.gamma, 'pt0.gamma') === 0, 'first fixed-j sweep point must be gamma = 0')
   assert(Math.abs(asNum(pt0.ratio_eprl_to_bc, 'pt0.ratio') - 1.0) < 1e-12, 'gamma=0 ratio must equal 1')
+  assert(
+    Math.abs(asNum(pt0.envelope_normalized_ratio_eprl_to_bc, 'pt0.env_ratio') - 1.0) < 1e-12,
+    'gamma=0 envelope-normalized ratio must equal 1',
+  )
 
   // Audit equilateral k-series across gamma = 1/3, 1/2, 1/5 and gamma = 0 Barrett-Crane
   const eqSeries = asArr(p1.equilateral_series, 'equilateral_series')
   assert(eqSeries.length === 4, 'expected 4 equilateral series (1/3, 1/2, 1/5, BC)')
   const seenLabels = new Set<string>()
+  let minGammaCorr = Number.POSITIVE_INFINITY
   for (let sIdx = 0; sIdx < eqSeries.length; sIdx++) {
     const ser = asObj(eqSeries[sIdx], `eqSeries[${sIdx}]`)
     const label = asStr(ser.label, 'label')
     seenLabels.add(label)
     const gamma = asNum(ser.gamma, 'gamma')
+    const phaseCorr = asNum(ser.regge_phase_correlation, `${label}.regge_phase_correlation`)
     const pts = asArr(ser.points, `${label}.points`)
     const minPts = label === 'gamma_1_over_5' ? (modeLabel === 'full' ? 4 : 3) : modeLabel === 'full' ? 6 : 4
     assert(pts.length >= minPts, `${label} expected >= ${minPts} points, got ${pts.length}`)
 
     let minCosGamma = 2
     let maxCosGamma = -2
+    let minRe = Number.POSITIVE_INFINITY
+    let maxRe = Number.NEGATIVE_INFINITY
     let maxBcDev = 0
     for (let pIdx = 0; pIdx < pts.length; pIdx++) {
       const pt = asObj(pts[pIdx], `${label}[${pIdx}]`)
@@ -508,6 +573,9 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
       const jm2 = asNum(pt.j_minus2, 'jm2')
       assert(jp2 + jm2 === j2, `${label}[${pIdx}] spin sum mismatch`)
       assert(Math.abs((jp2 - jm2) - gamma * j2) < 1e-12, `${label}[${pIdx}] spin diff mismatch`)
+      const ampRe = asNum(pt.amp_eprl_re, 'amp_eprl_re')
+      minRe = Math.min(minRe, ampRe)
+      maxRe = Math.max(maxRe, ampRe)
       assert(asNum(pt.amp_eprl_abs, 'amp_eprl_abs') > 0, `${label}[${pIdx}] zero amplitude`)
       assert(asNum(pt.booster_rank1_err, 'booster_rank1_err') < 1e-11, `${label}[${pIdx}] rank-1 err`)
       const cg = asNum(pt.cos_gamma_s_regge, 'cos_gamma_s_regge')
@@ -517,9 +585,19 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
       maxBcDev = Math.max(maxBcDev, Math.abs(r - 1.0))
     }
     if (gamma === 0) {
+      assert(minRe >= -1e-15, `${label} Barrett-Crane amp_eprl_re must stay non-negative, got ${minRe}`)
       assert(Math.abs(minCosGamma - 1.0) < 1e-12 && Math.abs(maxCosGamma - 1.0) < 1e-12, 'BC cos(0) must be 1')
       assert(maxBcDev < 1e-12, `BC ratio must equal 1, dev=${maxBcDev}`)
     } else {
+      minGammaCorr = Math.min(minGammaCorr, phaseCorr)
+      assert(
+        phaseCorr > 0.80,
+        `${label} signed BDFGH Regge phase correlation ${phaseCorr.toFixed(4)} <= 0.80`,
+      )
+      assert(
+        minRe < 0 && maxRe > 0,
+        `${label} must show genuine sign changes on amp_eprl_re, got [${minRe}, ${maxRe}]`,
+      )
       assert(maxCosGamma - minCosGamma > 0.2, `${label} must show genuine cos(gamma S_R) modulation`)
       assert(maxBcDev > 0.05, `${label} must separate cleanly from gamma=0 Barrett-Crane control`)
     }
@@ -531,6 +609,10 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
   // Audit non-equilateral (2:1 stretched) 4-simplex series
   const neq = asObj(p1.non_equilateral_series, 'non_equilateral_series')
   assert(asNum(neq.closure_max_err, 'closure_max_err') < 1e-12, 'non-equilateral closure failed')
+  assert(
+    asNum(neq.booster_rank1_max_err, 'neq.booster_rank1_max_err') < 1e-11,
+    'non-equilateral rank-1 booster equivariance failed',
+  )
   assert(
     Math.abs(asNum(neq.theta_base, 'theta_base') - asNum(neq.theta_side, 'theta_side')) > 0.1,
     'non-equilateral dihedral angles must differ',
@@ -557,6 +639,7 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
           Number.isInteger(jbh2) && jbh2 % 2 === 0,
         `${label} base spins must be parity-admissible integers in SU(2)_+, SU(2)_-, and BC`,
       )
+      asNum(pt.amp_eprl_re, `${label}.amp_re`)
       assert(asNum(pt.amp_eprl_abs, `${label}.amp`) > 0, `${label} amplitude must be positive`)
       assert(asNum(pt.amp_bc_coherent_abs, `${label}.bc`) > 0, `${label} Barrett-Crane control must be positive`)
       const ratio = asNum(pt.ratio_eprl_to_bc_coh, `${label}.ratio`)
@@ -567,9 +650,9 @@ function gate1EprlSpinfoam(root: Record<string, unknown>, modeLabel: 'full' | 's
   recordGate(
     'EQG-G1',
     'Tier A/B',
-    'Independent BigInt 3j/6j/9j + EPRL Casimir, booster & gamma-modulation vs Barrett-Crane audit',
+    'Independent BigInt 3j/6j/9j + EPRL Casimir, booster & signed Regge-phase audit vs Barrett-Crane',
     true,
-    `TS 3j/6j orth=${Math.max(ts3jOrthErr, ts6jOrthErr).toExponential(1)}, Casimir err=${maxCasErr.toExponential(1)}, booster err=${maxBoostErr.toExponential(1)}, S_5 err=${s5Err.toExponential(1)}, fixed-j gamma spread=${fixedSpread.toFixed(3)} vs BC 0.0`,
+    `TS 3j/6j orth=${Math.max(ts3jOrthErr, ts6jOrthErr).toExponential(1)}, Casimir err=${maxCasErr.toExponential(1)}, booster err=${maxBoostErr.toExponential(1)} (${nonUniformCount} non-uniform), S_5 err=${s5Err.toExponential(1)}, min gamma corr=${minGammaCorr.toFixed(3)} (>0.80), fixed-j env spread=${fixedSpread.toFixed(3)}`,
     t0,
   )
 }
@@ -760,27 +843,40 @@ function gate2IndefiniteRegge24Cell(root: Record<string, unknown>): void {
   const nNeg = asNum(inFull.n_neg, 'n_neg')
   const nZero = asNum(inFull.n_zero, 'n_zero')
   const nPos = asNum(inFull.n_pos, 'n_pos')
-  assert(nNeg >= 1 && nZero >= 4 && nNeg + nZero + nPos === 24, `bad 24x24 inertia ${nNeg}/${nZero}/${nPos}`)
+  assert(nNeg === 1 && nZero === 4 && nPos === 19, `bad 24x24 inertia ${nNeg}/${nZero}/${nPos}`)
 
-  // Audit 2-generation inertia-preserving Schur RG
+  // Audit coupled raw 16-cell 2-generation inertia-preserving Schur RG (24 -> 16 -> 10)
   const gens = asArr(flat.schur_rg_generations, 'schur_rg_generations')
   assert(gens.length === 2, 'expected 2 Schur RG generations')
+  const expectedPos = [11, 5] as const
   for (let gIdx = 0; gIdx < gens.length; gIdx++) {
     const g = asObj(gens[gIdx], `gen[${gIdx}]`)
-    assert(asNum(g.eliminated_min_eig, 'elim_min_eig') > 1e-6, `gen[${gIdx}] eliminated block not SPD`)
-    assert(asNum(g.coupling_frob_norm, 'coupling') > 1e-6, `gen[${gIdx}] coupling must be non-trivial`)
+    assert(asNum(g.eliminated_min_eig, 'elim_min_eig') > 0.5, `gen[${gIdx}] eliminated block not strongly SPD`)
+    assert(asNum(g.coupling_frob_norm, 'coupling') > 1.0, `gen[${gIdx}] coupling must be > 1.0`)
+    assert(
+      asNum(g.conformal_coupling_norm, 'conf_coupling') > 1.0,
+      `gen[${gIdx}] conformal coupling ||C^T v_conf|| must be > 1.0`,
+    )
     assert(asBool(g.inertia_preserved, 'inertia_preserved') === true, `gen[${gIdx}] inertia not preserved`)
     const inAfter = asObj(g.inertia_after, 'inertia_after')
     assert(
-      asNum(inAfter.n_neg, 'n_neg') === nNeg && asNum(inAfter.n_zero, 'n_zero') === nZero,
-      `gen[${gIdx}] negative/zero counts drifted`,
+      asNum(inAfter.n_neg, 'n_neg') === 1 &&
+        asNum(inAfter.n_zero, 'n_zero') === 4 &&
+        asNum(inAfter.n_pos, 'n_pos') === expectedPos[gIdx],
+      `gen[${gIdx}] expected exact inertia (1,4,${expectedPos[gIdx]})`,
     )
-    assert(asNum(g.conformal_rayleigh_after, 'conf_after') < -0.1, `gen[${gIdx}] conformal sign lost`)
-    assert(asNum(g.diffeo_max_residual_after, 'diffeo_after') < 1e-7, `gen[${gIdx}] diffeo nullspace lost`)
-    assert(asNum(g.schur_symmetry_err, 'sym_after') < 1e-11, `gen[${gIdx}] Schur asymmetry`)
+    const confBefore = asNum(g.conformal_rayleigh_before, 'conf_before')
+    const confAfter = asNum(g.conformal_rayleigh_after, 'conf_after')
+    assert(confAfter < -0.1, `gen[${gIdx}] conformal sign lost`)
+    assert(
+      Math.abs(confAfter - confBefore) > 0.5,
+      `gen[${gIdx}] conformal mode failed to renormalize: ${confBefore} -> ${confAfter}`,
+    )
+    assert(asNum(g.diffeo_max_residual_after, 'diffeo_after') < 1e-12, `gen[${gIdx}] diffeo nullspace lost`)
+    assert(asNum(g.schur_symmetry_err, 'sym_after') < 1e-12, `gen[${gIdx}] Schur asymmetry`)
   }
   const semiErr = asNum(flat.semigroup_one_shot_vs_two_step_err, 'semigroup_err')
-  assert(semiErr < 1e-10, `Schur semigroup error ${semiErr} >= 1e-10`)
+  assert(semiErr < 1e-12, `Schur semigroup error ${semiErr} >= 1e-12`)
 
   // Audit curved 24-cell B^4 background
   const curved = asObj(p2.curved_24cell_b4, 'curved_24cell_b4')
@@ -891,14 +987,26 @@ function gate3UnitaryCollapseAndPetz(root: Record<string, unknown>, modeLabel: '
   const fAvgId = (2 * fEntId + 1) / 3
   assert(Math.abs(fAvgId - 0.5) < 1e-14, 'TS identity control F_avg != 1/2')
 
-  // 2. Audit Rust unified collapse-to-evaporation simulation
+  // 2. Audit Rust finite-qubit unitary Hayden-Preskill scrambling-and-evaporation simulation
   const p3 = asObj(root.part3_unitary_collapse_petz, 'part3_unitary_collapse_petz')
+  const petzMapLabel = asStr(p3.petz_recovery_map, 'petz_recovery_map').toLowerCase()
+  assert(
+    petzMapLabel.includes('transpose') && !petzMapLabel.includes('rotated'),
+    `expected Petz transpose map label, got ${petzMapLabel}`,
+  )
+  const ctrlLabel = asStr(p3.control_model_label, 'control_model_label').toLowerCase()
+  assert(
+    ctrlLabel.includes('wannier-stark'),
+    `expected Wannier-Stark localized XX control label, got ${ctrlLabel}`,
+  )
   const expectedQubits = modeLabel === 'full' ? 12 : 10
   const expectedDim = 1 << expectedQubits
   assert(asNum(p3.n_qubits_total, 'n_qubits_total') === expectedQubits, 'unexpected n_qubits_total')
   assert(asNum(p3.hilbert_dim, 'hilbert_dim') === expectedDim, 'unexpected hilbert_dim')
   assert(asNum(p3.max_unitarity_norm_err, 'unitarity_err') < 1e-12, 'unitarity norm error >= 1e-12')
   assert(asNum(p3.max_bipartition_entropy_err, 'bipart_err') < 1e-11, 'bipartition entropy mismatch')
+  const purErr = asNum(p3.max_purification_ent_err, 'pur_err')
+  assert(purErr < 1e-11, `independent S_vN(E+R) vs S_vN(BH_rem) error ${purErr} >= 1e-11`)
   assert(asNum(p3.max_petz_cptp_err, 'cptp_err') < 1e-10, 'Petz CPTP trace-preservation err >= 1e-10')
   assert(asNum(p3.max_petz_crosscheck_err, 'cross_err') < 1e-10, 'Petz rho_RB cross-check err >= 1e-10')
 
@@ -917,7 +1025,9 @@ function gate3UnitaryCollapseAndPetz(root: Record<string, unknown>, modeLabel: '
     prevArea = area
     const sRad = asNum(st.s_vn_rad, 's_vn_rad')
     const sQes = asNum(st.s_qes_gen, 's_qes_gen')
-    assert(sRad <= sQes + 1e-10, `fine-grained S_vN(E) exceeded QES ceiling at step ${k}`)
+    const sCeil = asNum(st.s_qes_ceiling, 's_qes_ceiling')
+    assert(sRad <= sQes + 1e-10, `fine-grained S_vN(E) exceeded live QES at step ${k}`)
+    assert(sQes <= sCeil + 1e-10, `live QES exceeded kinematic QES ceiling at step ${k}`)
     const islDom = asBool(st.island_dominates, 'island_dominates')
     if (k < tPage) {
       assert(!islDom, `island should not dominate pre-Page step ${k}`)
@@ -927,6 +1037,26 @@ function gate3UnitaryCollapseAndPetz(root: Record<string, unknown>, modeLabel: '
     assert(asNum(st.petz_cptp_err, 'st.cptp') < 1e-10, `step ${k} Petz CPTP err`)
   }
   assert(asNum(asObj(chaoticSteps[0], 'step0').s_vn_rad, 's0') < 1e-12, 'step 0 S_vN(E) must be 0')
+
+  // Audit Wannier-Stark localized XX control: island must NOT falsely dominate post-Page while
+  // radiation stays localized with tiny live s_no_island < s_island.
+  for (let k = 0; k < ctrlSteps.length; k++) {
+    const st = asObj(ctrlSteps[k], `ctrl[${k}]`)
+    const sRad = asNum(st.s_vn_rad, 'ctrl.s_vn_rad')
+    const sNoIsl = asNum(st.s_no_island, 'ctrl.s_no_island')
+    const sIsl = asNum(st.s_island, 'ctrl.s_island')
+    const sQes = asNum(st.s_qes_gen, 'ctrl.s_qes_gen')
+    const sCeil = asNum(st.s_qes_ceiling, 'ctrl.s_qes_ceiling')
+    const islDom = asBool(st.island_dominates, 'ctrl.island_dominates')
+    assert(sRad <= sQes + 1e-10, `ctrl S_vN(E) exceeded live QES at step ${k}`)
+    assert(sQes <= sCeil + 1e-10, `ctrl live QES exceeded kinematic ceiling at step ${k}`)
+    if (k > tPage && k < nBh) {
+      assert(
+        !islDom && sNoIsl < sIsl,
+        `Wannier-Stark localized XX control must report island_dominates=false at post-Page step ${k} (s_no_island=${sNoIsl}, s_island=${sIsl})`,
+      )
+    }
+  }
 
   const summary = asObj(p3.summary, 'part3.summary')
   const peakS = asNum(summary.peak_s_vn_rad, 'peak_s_vn_rad')
@@ -942,20 +1072,20 @@ function gate3UnitaryCollapseAndPetz(root: Record<string, unknown>, modeLabel: '
   // Exact Haar-Page peak: S_Page(8, 16) = 1.833 for n_bh = 6 (full), S_Page(8, 8) = 1.589 for n_bh = 5 (smoke)
   assert(peakS > (modeLabel === 'full' ? 1.75 : 1.5), `Page peak S_vN(E) too low: ${peakS}`)
   assert(finalS < 1e-11, `final S_vN(E+R) did not return to 0: ${finalS}`)
-  assert(fYoung < 0.40, `young BH Petz fidelity should fail (<0.40), got ${fYoung}`)
+  assert(fYoung < 0.40, `young BH Petz transpose fidelity should fail (<0.40), got ${fYoung}`)
   const minOldF = modeLabel === 'full' ? 0.90 : 0.80
-  assert(fOldPre > minOldF, `old BH Petz fidelity ${fOldPre} <= ${minOldF}`)
-  assert(Math.abs(fOldFinal - 1.0) < 1e-10, `final evaporated Petz fidelity ${fOldFinal} != 1`)
-  assert(fCtrlPre < 0.45, `integrable XX control Petz fidelity ${fCtrlPre} should stay trapped (<0.45)`)
-  assert(fGap > 0.40, `scrambler vs control Petz gap ${fGap} <= 0.40`)
+  assert(fOldPre > minOldF, `old BH Petz transpose fidelity ${fOldPre} <= ${minOldF}`)
+  assert(Math.abs(fOldFinal - 1.0) < 1e-10, `final evaporated Petz transpose fidelity ${fOldFinal} != 1`)
+  assert(fCtrlPre < 0.45, `Wannier-Stark localized XX control Petz fidelity ${fCtrlPre} should stay trapped (<0.45)`)
+  assert(fGap > 0.40, `scrambler vs Wannier-Stark control Petz gap ${fGap} <= 0.40`)
   assert(miChaotic > miCtrl + 0.50, `chaotic I(R:E)=${miChaotic} did not beat control ${miCtrl}`)
 
   recordGate(
     'EQG-G3',
     'Tier A/B',
-    'Independent 4-qubit Petz check & unified collapse Page curve, QES island & Petz decoding audit',
+    'Independent 4-qubit Petz transpose check & finite-qubit Hayden-Preskill Page/QES/Petz audit',
     true,
-    `TS 4q Petz inv=${tsPetzInvErr.toExponential(1)}, dim=${expectedDim}, peak S_E=${peakS.toFixed(3)}, final S_{E+R}=${finalS.toExponential(1)}, F_Petz(young=${fYoung.toFixed(3)}, old=${fOldPre.toFixed(3)}, final=${fOldFinal.toFixed(4)}, ctrl=${fCtrlPre.toFixed(3)}), gap=${fGap.toFixed(3)}`,
+    `TS 4q Petz inv=${tsPetzInvErr.toExponential(1)}, dim=${expectedDim}, pur_err=${purErr.toExponential(1)}, peak S_E=${peakS.toFixed(3)}, final S_{E+R}=${finalS.toExponential(1)}, F_Petz(young=${fYoung.toFixed(3)}, old=${fOldPre.toFixed(3)}, final=${fOldFinal.toFixed(4)}, ctrl=${fCtrlPre.toFixed(3)}), gap=${fGap.toFixed(3)}`,
     t0,
   )
 }

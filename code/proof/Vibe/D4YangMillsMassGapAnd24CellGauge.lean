@@ -38,10 +38,10 @@ import Mathlib.Tactic.Ring
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
 headline theorems linking 4D `D_4` triangular-plaquette renormalization, 24-cell Balaban
-small-field and large-field stability, crystallographic `2T < 2O < 2I < SU(2)` subgroup
-freezing, variational GEVP and Cornell-Sommer static-potential algebra, native 24-cell
-weight-3 gauge QCA Bianchi and light-cone identities, and the formal continuum-limit
-obstruction boundary.
+small-field and large-field stability, finite binary polyhedral subgroup (`2T, 2O, 2I < SU(2)`,
+branching as `2T < 2O` and `2T < 2I`) freezing, variational GEVP and Cornell-Sommer
+static-potential algebra, native 24-cell weight-3 gauge QCA Bianchi and light-cone identities,
+and the formal continuum-limit obstruction boundary.
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -52,8 +52,9 @@ obstruction boundary.
      perimeter ratio `2`, `96` triangles per vertex, `32` distinct per site, bond-moving
      factor `4`), strict positivity preservation under `b = 2` decimated `SU(2)` character
      weights and convex mixtures, exact area-law scaling `sigma_{k+1} = 4 sigma_k`, and
-     finite-step 1-loop weak-coupling descent into the certified `D_4` Dobrushin basin
-     `beta <= 2878 / 10000` contrasted against a massless `U(1)` fixed-point witness.
+     finite-step 1-loop weak-coupling descent (`Delta beta_{D_4} = 4 b_0 ln 2` for
+     `beta_{D_4} = 2 / g^2`) into the certified `D_4` Dobrushin basin `beta <= 285 / 1000`
+     contrasted against a massless `U(1)` fixed-point witness.
   2. `Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_24cell_balaban_small_large_field_stability`:
      Exact `S^3` triangular-plaquette Wilson action bounds `0 <= s_tri <= 2`, flatness iff
      identity, exact chordal identity `||U_1 U_2 U_3 - 1||^2 = 2 s_tri`, large-field Peierls
@@ -62,10 +63,15 @@ obstruction boundary.
      explicit single-octahedron axial-tree gauge fixing (`6` vertices, `12` edges, `5` tree
      edges, `7` physical links) with exact uniform coercivity `x^T L_oct x >= (1/9) ||x||^2`.
   3. `Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_hurwitz_2t_2o_2i_su2_freezing_hierarchy`:
-     Direct bridge to `Vibe.Base.BinaryTetrahedral.hurwitz2T` proving exact minimal non-identity
-     Wilson excitations `Delta S_min(2T) = 1/2`, `Delta S_min(2O) = 1 - sqrt(2)/2`, and
-     `Delta S_min(2I) = (3 - sqrt(5))/4`, strict monotonicity
-     `0 < Delta S_min(2I) < Delta S_min(2O) < Delta S_min(2T)`, and exact inverse freezing
+     Finite binary polyhedral subgroup freezing hierarchy (`2T, 2O, 2I < SU(2)`, branching above
+     the Hurwitz 24-cell vertex group `2T` as crystallographic `2T < 2O < SU(2)` and
+     non-crystallographic 600-cell `2T < 2I < SU(2)`, since `|2O| = 48` does not divide
+     `|2I| = 120`): bridges to `Vibe.Base.BinaryTetrahedral.hurwitz2T` to prove exhaustive
+     24-element minimality `Delta S_min(2T) = 1/2` and verifies explicit unit-quaternion
+     witnesses for `Delta S_min(2O) = 1 - sqrt(2)/2` and `Delta S_min(2I) = (3 - sqrt(5))/4`
+     (with exhaustive 48-element and 120-element group closure and minimality verified in
+     Tier-B Rust and independent TypeScript), establishing strict ordering
+     `0 < Delta S_min(2I) < Delta S_min(2O) < Delta S_min(2T)` and exact linear freezing
      hierarchy `beta_freeze(2T) < beta_freeze(2O) < beta_freeze(2I)`.
   4. `Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_gevp_variational_bound_and_cornell_sommer`:
      Exact `n`-state positive spectral variational upper bound `m_eff(t) >= E_0`, strict
@@ -155,18 +161,21 @@ noncomputable def dymMkAreaTension (k : ℕ) (u : ℝ) : ℝ :=
 noncomputable def dymSu2B0 : ℝ :=
   11 / (24 * Real.pi ^ 2)
 
-/-- Exact 1-loop `b = 2` weak-coupling `D_4` (`c_kin = 2`) shift `2 b_0 ln 2`. -/
+/-- Exact 1-loop `b = 2` weak-coupling `D_4` (`c_kin = 2`, `beta_{D_4} = 2 / g^2`) shift:
+    doubling `a -> 2 a` shifts `1 / g^2` by `-2 b_0 ln 2`, hence shifts `beta_{D_4} = 2 / g^2`
+    by `4 b_0 ln 2`. -/
 noncomputable def dymD4OneLoopDelta : ℝ :=
-  2 * dymSu2B0 * Real.log 2
+  4 * dymSu2B0 * Real.log 2
 
 /-- Iterated `k`-step 1-loop weak-coupling `D_4` bare coupling flow
-    `beta_{D_4}(2^k a) = beta_0 - k * (2 b_0 ln 2)`. -/
+    `beta_{D_4}(2^k a) = beta_0 - k * (4 b_0 ln 2)`. -/
 noncomputable def dymD4OneLoopFlow (beta0 : ℝ) (k : ℕ) : ℝ :=
   beta0 - (k : ℝ) * dymD4OneLoopDelta
 
-/-- Certified `D_4` `SU(2)` Dobrushin strong-coupling basin upper threshold `2878 / 10000`. -/
+/-- Certified `D_4` `SU(2)` 2-plaquette diamond Dobrushin strong-coupling basin upper threshold
+    `285 / 1000` (matching `Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement`). -/
 noncomputable def dymD4DobrushinBasin : ℝ :=
-  2878 / 10000
+  285 / 1000
 
 /-- Massless 4D `U(1)` Coulomb-phase fixed-point witness step: couplings at or above `beta_c`
     remain fixed at `beta' = beta` with zero string tension. -/
@@ -251,6 +260,7 @@ theorem thm_dym_d4_triangular_mk_rg_positivity_and_scaling :
        dymDistSq (dymMedialVert t.2.1) (dymMedialVert t.2.2) = 2) ∧
      (dymBondMoveFactor 2 4 = 4 ∧ dymD4TriPairsCount = 96 ∧ 24 * 4 = 96 ∧
        dymD4TriPairsCount / 3 = 32 ∧
+       dymD4DobrushinBasin = 285 / 1000 ∧
        (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < dymD4DobrushinBasin ∧
        ∀ gSq : ℝ, 0 < gSq →
          Vibe.YMSymanzikMC.ymcBetaZ4 2 gSq / Vibe.YMSymanzikMC.ymcBetaD4 2 gSq = 2)) ∧
@@ -263,22 +273,38 @@ theorem thm_dym_d4_triangular_mk_rg_positivity_and_scaling :
       dymMkAreaTension (k + 1) u = 4 * dymMkAreaTension k u ∧
       dymMkAreaTension k u = (4 : ℝ) ^ k * (-Real.log u) ∧
       0 < dymMkAreaTension k u) ∧
-    ((0 < dymSu2B0 ∧ 0 < dymD4OneLoopDelta) ∧
+    ((0 < dymSu2B0 ∧ dymD4OneLoopDelta = 4 * dymSu2B0 * Real.log 2 ∧ 0 < dymD4OneLoopDelta ∧
+      ∀ gSq gSq' : ℝ, 1 / gSq' = 1 / gSq - 2 * dymSu2B0 * Real.log 2 →
+        Vibe.YMSymanzikMC.ymcBetaD4 2 gSq' =
+          Vibe.YMSymanzikMC.ymcBetaD4 2 gSq - dymD4OneLoopDelta) ∧
      (∀ beta0 : ℝ, ∃ K : ℕ, dymD4OneLoopFlow beta0 K ≤ dymD4DobrushinBasin) ∧
      (∀ betaC beta : ℝ, dymD4DobrushinBasin < betaC → betaC ≤ beta →
        ∀ k : ℕ, dymU1FixedPointIter betaC beta k = beta ∧
          dymD4DobrushinBasin < dymU1FixedPointIter betaC beta k)) := by
   have hSbm := Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement.2.2.1.2.2.2
+  have hBasinEq : dymD4DobrushinBasin = 285 / 1000 := rfl
   have hBasinGt : (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < dymD4DobrushinBasin := by
-    unfold dymD4DobrushinBasin
-    linarith
+    rw [hBasinEq]
+    exact hSbm
   have hBetaRatio : ∀ gSq : ℝ, 0 < gSq →
       Vibe.YMSymanzikMC.ymcBetaZ4 2 gSq / Vibe.YMSymanzikMC.ymcBetaD4 2 gSq = 2 := fun gSq hg =>
     (Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm.2.2.1 0 1
       (by decide) 2 gSq (by omega) hg).2.2.2
+  have hBetaShift : ∀ gSq gSq' : ℝ, 1 / gSq' = 1 / gSq - 2 * dymSu2B0 * Real.log 2 →
+      Vibe.YMSymanzikMC.ymcBetaD4 2 gSq' =
+        Vibe.YMSymanzikMC.ymcBetaD4 2 gSq - dymD4OneLoopDelta := by
+    intro gSq gSq' hShift
+    unfold Vibe.YMSymanzikMC.ymcBetaD4 dymD4OneLoopDelta
+    rw [Nat.cast_ofNat]
+    have h1 : (2 : ℝ) / gSq' = 2 * (1 / gSq') := by ring
+    have h2 : (2 : ℝ) / gSq = 2 * (1 / gSq) := by ring
+    rw [h1, h2, hShift]
+    ring
   refine ⟨⟨dym_medial_coarse_edges, dym_medial_subtri_edges,
-    ⟨rfl, dym_d4_tri_pairs_eq, by norm_num, by rw [dym_d4_tri_pairs_eq], hBasinGt, hBetaRatio⟩⟩,
-    ⟨?_, ?_⟩, ?_, ⟨⟨dym_su2_b0_pos, dym_d4_one_loop_delta_pos⟩, ?_, ?_⟩⟩
+    ⟨rfl, dym_d4_tri_pairs_eq, by norm_num, by rw [dym_d4_tri_pairs_eq], hBasinEq, hBasinGt,
+      hBetaRatio⟩⟩,
+    ⟨?_, ?_⟩, ?_,
+    ⟨⟨dym_su2_b0_pos, rfl, dym_d4_one_loop_delta_pos, hBetaShift⟩, ?_, ?_⟩⟩
   · intro twoJ c hc
     unfold dymMkDecimateWeight
     have hDim : (0 : ℝ) < ((twoJ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos twoJ
@@ -686,30 +712,32 @@ theorem thm_dym_24cell_balaban_small_large_field_stability :
     linarith
 
 
-/-! ## Section 3: Hurwitz `2T < 2O < 2I < SU(2)` Crystallographic Freezing Hierarchy -/
+/-! ## Section 3: Finite Binary Polyhedral Subgroups `2T, 2O, 2I < SU(2)` Freezing Hierarchy -/
 
 /-- Exact minimal non-identity single-plaquette Wilson excitation `1 - cos(theta_min)` for
-    the 24-cell vertex group `2T` (`cos(pi / 3) = 1 / 2`). -/
+    the Hurwitz binary tetrahedral 24-cell vertex group `2T` (order `24`, `cos(pi / 3) = 1 / 2`). -/
 noncomputable def dymDeltaSMin2T : ℝ :=
   1 - 1 / 2
 
-/-- Exact minimal non-identity single-plaquette Wilson excitation for the binary octahedral
-    group `2O` (`cos(pi / 4) = sqrt 2 / 2`). -/
+/-- Exact minimal non-identity single-plaquette Wilson excitation for the crystallographic binary
+    octahedral group `2O` (order `48`, `2T < 2O < SU(2)`, `cos(pi / 4) = sqrt 2 / 2`). -/
 noncomputable def dymDeltaSMin2O : ℝ :=
   1 - Real.sqrt 2 / 2
 
-/-- Exact minimal non-identity single-plaquette Wilson excitation for the binary icosahedral
-    group `2I` (`cos(pi / 5) = (1 + sqrt 5) / 4`). -/
+/-- Exact minimal non-identity single-plaquette Wilson excitation for the non-crystallographic
+    600-cell (`H_4`) binary icosahedral group `2I` (order `120`, `2T < 2I < SU(2)`,
+    `cos(pi / 5) = (1 + sqrt 5) / 4`). -/
 noncomputable def dymDeltaSMin2I : ℝ :=
   1 - (1 + Real.sqrt 5) / 4
 
-/-- Explicit minimal-angle unit-quaternion generator of `2O` achieving `a0 = sqrt 2 / 2`. -/
+/-- Explicit minimal-angle unit-quaternion witness in `2O` achieving `a0 = sqrt 2 / 2`. -/
 noncomputable def dymWitness2O : Vibe.YMSymanzikMC.YmQuat :=
   ⟨Real.sqrt 2 / 2, Real.sqrt 2 / 2, 0, 0⟩
 
-/-- Explicit minimal-angle unit-quaternion generator of `2I` achieving `a0 = (1 + sqrt 5) / 4`. -/
+/-- Explicit minimal-angle unit-quaternion witness in the even-permutation `2I` group
+    achieving `a0 = (1 + sqrt 5) / 4` (`(phi / 2, 1 / 2, 1 / (2 phi), 0)`). -/
 noncomputable def dymWitness2I : Vibe.YMSymanzikMC.YmQuat :=
-  ⟨(1 + Real.sqrt 5) / 4, (Real.sqrt 5 - 1) / 4, 1 / 2, 0⟩
+  ⟨(1 + Real.sqrt 5) / 4, 1 / 2, (Real.sqrt 5 - 1) / 4, 0⟩
 
 /-- Leading Peierls freezing coupling scale `beta_freeze(G) = c_0 / Delta S_min(G)`. -/
 noncomputable def dymBetaFreeze (c0 deltaS : ℝ) : ℝ :=
@@ -735,11 +763,18 @@ private theorem dym_sqrt5_bounds :
   ⟨Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num),
    Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)⟩
 
-/-- Headline 3: Direct 24-cell discrete-to-continuous gauge bridge (`2T < 2O < 2I < SU(2)`):
-    proves exact minimal non-identity Wilson excitations from `Vibe.Base.BinaryTetrahedral`,
-    exact unit-quaternion witnesses for `2O` and `2I`, strict ordering
-    `0 < Delta S_min(2I) < Delta S_min(2O) < Delta S_min(2T) = 1 / 2`, and exact inverse
-    freezing-coupling ordering `beta_freeze(2T) < beta_freeze(2O) < beta_freeze(2I)`. -/
+/-- Headline 3: Finite binary polyhedral subgroup freezing hierarchy (`2T, 2O, 2I < SU(2)`):
+    the subgroup poset branches above the Hurwitz 24-cell vertex group `2T` (order `24`) into
+    the crystallographic binary octahedral group `2O` (order `48`, `2T < 2O < SU(2)`) and the
+    non-crystallographic 600-cell (`H_4`) binary icosahedral group `2I` (order `120`,
+    `2T < 2I < SU(2)`, with `2O` not a subgroup of `2I` since `48` does not divide `120`).
+    Lean exhaustively proves minimality over all `24` elements of `2T` via
+    `Vibe.Base.BinaryTetrahedral.hurwitz2T` and verifies explicit unit-quaternion witnesses for
+    `2O` and `2I` (in the even-permutation `2I` convention), while exhaustive `48`-element and
+    `120`-element group closure and minimality for `2O` and `2I` are verified in Tier-B Rust and
+    independent TypeScript. Establishes strict ordering
+    `0 < Delta S_min(2I) < Delta S_min(2O) < Delta S_min(2T) = 1 / 2` and linear freezing
+    hierarchy `beta_freeze(2T) < beta_freeze(2O) < beta_freeze(2I)`. -/
 theorem thm_dym_hurwitz_2t_2o_2i_su2_freezing_hierarchy :
     (Vibe.Base.BinaryTetrahedral.hurwitz2TList.length = 24 ∧
      (∀ i : Fin 24,

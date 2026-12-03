@@ -7,14 +7,15 @@ This note separates the real physics constraints from dead ends and maps out eve
 Two hard numbers define the maze before any speculation begins.
 
 1. **The ADE Classification Ceiling for `SU(2)`:** Every finite subgroup of `SU(2)` is either cyclic (`C_n`), binary dihedral (`2D_n`), or one of three binary polyhedral groups (`2T` of order 24, `2O` of order 48, `2I` of order 120). Note by Lagrange's theorem that `2O` is not a subgroup of `2I` (`48` does not divide `120`), and `2I` is non-crystallographic in 3D and 4D. There is no larger non-Abelian finite subgroup of `SU(2)` to jump to.
-2. **Real-World Weak Couplings Sit Far Beyond `2I` Freezing:**
-   - Live 4D `D_4` Monte Carlo gives freezing points `beta_freeze(2T) ~ 1.265`, `beta_freeze(2O) ~ 1.865`, and `beta_freeze(2I) ~ 3.622` (on `Z^4`, `2I` freezes around `beta ~ 6.0`).
-   - Already at the electroweak scale `M_Z = 91 GeV`, physical `SU(2)_L` sits at `g_2^2 ~ 0.425`, corresponding to `beta_{SU(2)} = 4 / g_2^2 ~ 9.4`. Physical `SU(3)_c` sits at `alpha_s(M_Z) ~ 0.118` (`beta_{SU(3)} = 6 / g_s^2 ~ 4.05` at `91 GeV`, `~ 5.4` at `1 TeV`).
-   - Running 1-loop up to the Planck scale `M_P ~ 1.22 x 10^19 GeV` (`~63` dyadic RG scales above `Lambda_QCD ~ 200 MeV`), physical Standard Model gauge couplings sit around `beta ~ 15-25`, with correlation length `xi = 1 / (a Delta) ~ 10^19`.
+2. **Real-World Weak Couplings Sit Far Beyond `2I` Freezing (Matching `D_4` and `Z^4` Conventions):**
+   - Because summing over all 32 triangular plaquettes per `D_4` site (`V_cell = 2`) carries continuum weight `2.0` vs `1.0` on `Z^4`, at fixed bare gauge coupling `g_0^2` the lattice conventions satisfy `beta_{D_4} = beta_{Z^4} / 2` (`beta_{D_4} = 2 / g_2^2` for `SU(2)` and `3 / g_s^2` for `SU(3)`, vs `beta_{Z^4} = 4 / g_2^2` and `6 / g_s^2`).
+   - Live 4D `D_4` Monte Carlo gives freezing points `beta_{D_4,freeze}(2T) ~ 1.265`, `beta_{D_4,freeze}(2O) ~ 1.865`, and `beta_{D_4,freeze}(2I) ~ 3.622` (on `Z^4`, the classic values are `beta_{Z^4,freeze}(2T) ~ 2.2`, `beta_{Z^4,freeze}(2O) ~ 3.26`, `beta_{Z^4,freeze}(2I) ~ 6.0`).
+   - Already at the electroweak scale `M_Z = 91 GeV`, physical `SU(2)_L` sits at `g_2^2 ~ 0.425`, giving `beta_{D_4}(M_Z) = 2 / g_2^2 ~ 4.71 > 3.622` on `D_4` and `beta_{Z^4}(M_Z) = 4 / g_2^2 ~ 9.41 > 6.0` on `Z^4`. Physical `SU(3)_c` sits at `alpha_s(M_Z) ~ 0.118` (`beta_{Z^4} ~ 4.05` at `91 GeV`, `~ 5.4` at `1 TeV`, or `beta_{D_4} ~ 2.03` at `91 GeV`, `~ 2.7` at `1 TeV`).
+   - Running 1-loop up to the Planck scale `M_P ~ 1.22 x 10^19 GeV` (`~63` dyadic RG scales above the `~1 GeV` glueball gap), physical Standard Model gauge couplings sit around `beta_{Z^4} ~ 15-25` (`beta_{D_4} ~ 7.5-12.5`), well past `2I` freezing in both conventions, with correlation length `xi = 1 / (a Delta) ~ 10^19`.
 
 **Immediate consequence (dead ends eliminated):**
 - **Dead End A (Bigger finite subgroup of `SU(2)`):** Mathematically impossible by the ADE theorem.
-- **Dead End B (Changing UV running at a high scale `M_*`):** Fails because `SU(2)_L` is already at `beta ~ 9.4 >> 3.62` at `91 GeV`. Modifying UV running only above `10^10-10^16 GeV` cannot bring `beta` below `3.62`, and adding new light colored/weak matter at `~1 TeV` is tightly ruled out by collider bounds.
+- **Dead End B (Changing UV running at a high scale `M_*`):** Fails because `SU(2)_L` is already past `2I` freezing at `91 GeV` in matching conventions (`beta_{D_4} ~ 4.71 > 3.622` on `D_4`, `beta_{Z^4} ~ 9.41 > 6.0` on `Z^4`). Modifying UV running only above `10^10-10^16 GeV` cannot pull `SU(2)_L` back below `2I` freezing, and adding new light weak/colored matter at `~1 TeV` is tightly ruled out by collider bounds.
 - **Dead End C (Single-link classical finite-group Wilson action):** Any finite subgroup `Gamma` has a nonzero minimum plaquette action gap `Delta S_min > 0`. Once `beta * Delta S_min >> 1`, the lattice locks into the frozen discrete-gauge phase with an artificial Peierls mass gap instead of the continuum scaling window.
 - **Dead End D (Classical-style quantum truncation in the group basis `|g>`, `g in Gamma`):** Even in a Hamiltonian lattice gauge theory, putting `g in 2I` on each link still produces a discrete magnetic potential gap `Delta S_min / g^2` that freezes at weak `g`.
 
@@ -31,7 +32,7 @@ Solving Problem 1 does not automatically prove Problem 2, yet one of the stronge
 
 ### Direction 1: Quantum Link Models and D-Theory (Finite Link Hilbert Space, Exact Continuous Gauge Symmetry)
 
-**Core idea (Brower, Chandrasekharan, Wiese):**
+**Base mechanism (Brower, Chandrasekharan, Wiese):**
 Stop putting classical group elements `U_e in Gamma` on a link. Instead, replace the infinite-dimensional Hilbert space `L^2(SU(N))` on each link with a **finite-dimensional quantum spin / rishon Hilbert space** (for `SU(2)`, as small as 4 or 5 states per link via `SO(5)` generators, or finite `j <= j_max` in the Peter-Weyl irrep basis).
 
 **Why this breaks the freezing wall completely:**
@@ -45,7 +46,7 @@ Stop putting classical group elements `U_e in Gamma` on a link. Instead, replace
 
 ### Direction 2: Hyperbolic `{3,4,3,4}` Holographic Depth with Non-Closing Bulk Generators
 
-**Core idea (Native to Vibe's `{3,4,3,4}` Geometry):**
+**Base mechanism (Native to Vibe's `{3,4,3,4}` Geometry):**
 Vibe's substrate is a 4D hyperbolic `{3,4,3,4}` honeycomb whose horospheres are flat Euclidean slices and whose radial depth `n` multiplies boundary resolution exponentially (`lambda^n` per layer). In a bulk-to-boundary map, a boundary holonomy is a product of `O(n)` bulk link elements.
 
 **Crucial algebraic condition (escaping closure):**
@@ -57,7 +58,7 @@ If every bulk link lies inside one fixed closed subgroup `2T`, every product sta
 
 ### Direction 3: Collective / Parton / String-Net Emergent Continuous Gauge Fields
 
-**Core idea (Wen, Baskaran-Anderson, Composite Gauge Fields):**
+**Base mechanism (Wen, Baskaran-Anderson, Composite Gauge Fields):**
 Do not put `SU(2)` or `SU(3)` on a single Planck link at all. Let the Planck substrate hold only bare discrete beats (e.g., `GF(3)` tones / 24-cell local updates), and let the Standard Model gauge bosons emerge as **collective long-wavelength modes** (slave-parton / Berry-connection / string-net fluctuations `A_mu = i z^dagger partial_mu z`) over blocks of `b^4` Planck cells.
 
 **Why it avoids single-link freezing:**
@@ -69,7 +70,7 @@ Just as discrete Ising or Heisenberg spins on a lattice produce a continuous `O(
 
 ### Direction 4: Dual / Electric-Flux / Spin-Network Formulation (Peter-Weyl Truncation)
 
-**Core idea:**
+**Base mechanism:**
 Instead of discretizing the **group manifold** `G -> Gamma` (which breaks weak coupling while keeping strong coupling exact), discretize the **dual representation (electric-flux) space** `j in {0, 1/2, 1, ..., j_max}` via Peter-Weyl decomposition.
 
 **Why it flips the physics:**
@@ -83,7 +84,7 @@ Instead of discretizing the **group manifold** `G -> Gamma` (which breaks weak c
 
 ### Direction 5: Action Improvement on `2I` / `S(1080)` (Useful Only as a Partial Bridge, Never a Planck-Scale Cure)
 
-**Core idea (Bhanot-Rebbi, Alexandru-Bedaque-Lamm-Lawrence):**
+**Base mechanism (Bhanot-Rebbi, Alexandru-Bedaque-Lamm-Lawrence):**
 Adding adjoint-representation terms (`beta_A Tr_A U_p`) or heat-kernel/Symanzik terms to the `2I` (or `S(1080)` for `SU(3)`) lattice action flattens the action near the identity and pushes `beta_freeze` upward (roughly doubling the usable scaling window for near-term quantum simulations at `xi ~ 10-30`).
 
 **Honest scope:**
@@ -91,17 +92,17 @@ This is a strong **engineering and simulation tool** for finite-qubit hardware, 
 
 ### Direction 6: Low-Scale Compositeness / Intermediate Emergence Scale (`M_comp << M_P`)
 
-**Core idea:**
+**Base mechanism:**
 Instead of requiring the bare Planck link at `M_P = 10^19 GeV` to directly carry Standard Model `SU(2)`/`SU(3)` holonomies, let the Planck substrate first form a strongly coupled preon/hypercolor sector or gravitational horizon scale, and let Standard Model gauge fields emerge only below a lower scale `M_emerg` (e.g., `10^4-10^15 GeV`).
 
 **Honest scope:**
-Lowering `M_emerg` reduces `xi = M_emerg / Lambda_QCD`, yet as Section 1 proved, even at `M_Z = 91 GeV`, `SU(2)_L` is already at `beta ~ 9.4 >> 3.62`. So lowering the emergence scale **still requires Direction 1, 2, 3, or 4** to produce continuous gauge holonomies rather than a bare classical finite subgroup.
+Lowering `M_emerg` reduces `xi = M_emerg / Delta`, yet as Section 1 showed, even at `M_Z = 91 GeV`, `SU(2)_L` is already past `2I` freezing in matching conventions (`beta_{D_4} ~ 4.71 > 3.622`, `beta_{Z^4} ~ 9.41 > 6.0`). So lowering the emergence scale **still requires Direction 1, 2, 3, or 4** to produce continuous gauge holonomies rather than a bare classical finite subgroup.
 
 ### Direction 7: Constructive Mathematics Program Toward the Clay Problem (Independent of Vibe's Substrate Choice)
 
 For attacking the continuum Clay Millennium walls directly, four concrete research moves actually advance the frontier:
 
-1. **Exact 4D `D_4` Osterwalder-Schrader Reflection Positivity (Lean + Algebra):** Prove (or expose the exact obstruction to) strict reflection positivity of the 4D `D_4` triangular Wilson action across `D_4` mirror hyperplanes. Without RP on `D_4`, OS reconstruction cannot pass through the `D_4` limit.
+1. **Exact 4D `D_4` Osterwalder-Schrader Reflection Positivity (Lean + Algebra):** Formalize strict reflection positivity of the 4D `D_4` triangular Wilson action across `D_4` site and root mirror hyperplanes (derived algebraically in Section 5.1 below) so OS reconstruction passes cleanly through the `D_4` limit.
 2. **Exact Two-Sided Tomboulis Reflection-Positive Decimation on `D_4`:** Test whether `D_4`'s exact 4-sub-triangle self-similarity gives tighter rigorous upper and lower effective-action bounds across `g ~ 1` than `Z^4`.
 3. **3D Super-Renormalizable `SU(2)` Yang-Mills Balaban Step:** Formalize Balaban's small-field / large-field block-spin RG step in 3D first (where `g_0^2` has mass dimension 1 and UV stability is dramatically cleaner) as a rigorous machine-checked stepping stone to 4D.
 4. **D-Theory Constructive Angle (`D_4 x Z_{L_5}`):** Investigate whether taking `L_5 -> infinity` on a finite-dimensional `SO(5)` quantum-link spin system makes the UV stability and polymer bounds cleaner than infinite-dimensional `SU(2)` Haar integrals.
@@ -113,7 +114,7 @@ For attacking the continuum Clay Millennium walls directly, four concrete resear
 | Solve Vibe's `2T/2O/2I` freezing wall AND `xi ~ 10^19` cleanly | **Direction 1 (Quantum Link / D-Theory) + Direction 4 (Peter-Weyl)** | Keeps finite states per link, gives exact continuous `SU(2)`/`SU(3)` gauge symmetry (zero freezing), generates `xi ~ exp(c L_5)` naturally, and unifies with EPRL spin foams | Exact `D_4 x Z_{L_5}` `SU(2)` Quantum Link model checking `[H, G^a_x] = 0`, zero freezing, and `xi(L_5)` scaling |
 | Exploit Vibe's actual `{3,4,3,4}` hyperbolic geometry natively | **Direction 2 (Hyperbolic depth + non-closing dense generators)** | Turns Vibe's radial depth into exponential phase precision `delta theta ~ c^{-n}` and mirrors holographic RG | Twisted 24-cell / LPS Ramanujan bulk-to-boundary holonomy engine testing `beta_freeze(n)` growth |
 | Keep bare Planck substrate purely discrete matter with no bare gauge fields | **Direction 3 (String-net / parton emergent gauge field)** | Avoids putting gauge links at `l_P` altogether | Coarse-grained 24-cell parton/string-net test for massless emergent vector modes (`m_A << 1/b`) |
-| Advance rigorous continuum Yang-Mills math | **Direction 7 (D_4 RP + Tomboulis + 3D Balaban)** | Directly attacks Walls 1, 2, and 4 with machine-checked proofs | Prove exact 4D `D_4` mirror-plane reflection positivity in Lean `4.35.0` |
+| Advance rigorous continuum Yang-Mills math | **Direction 7 (D_4 RP + Tomboulis + 3D Balaban)** | Directly attacks reflection positivity, the intermediate-coupling `g ~ 1` crossover, and continuum UV stability with machine-checked proofs | Prove exact 4D `D_4` mirror-plane reflection positivity in Lean `4.35.0` |
 
 
 ## 5. Exact Mathematical Dissection of 4D `D_4` Reflection Positivity and Wall 2 (`g ~ 1`)
@@ -132,5 +133,5 @@ On `D_4 = {x in Z^4 : x_0 + x_1 + x_2 + x_3 even}`, every root has `|r_0| <= 1`.
 ### 5.2 Exact Wall-2 (`g ~ 1`) Obstructions Across All Three Constructive Routes
 
 1. **Two-sided Tomboulis decimation on `D_4` vs `Z^4`:** Under `b = 2` decimation (`D_4 -> 2 D_4`), each coarse triangle splits into `b^2 = 4` fine triangles with unique interior links (`w = 0`), giving the same transverse bond-moving factor `r = b^{d-2} = 4` and 1-loop upper-bound shift `beta'_upper = beta - 1/4` (vs `beta' = beta` for `U(1)`). The exact obstruction is identical to `Z^4`: uninterpolated bounds lose an extensive free-energy mismatch `exp(+|Lambda|(f_upper - f_lower))`, while IVT-interpolated bounds (`alpha_*^{(-)} != alpha_*^{(+)}`) also apply verbatim to 4D compact `U(1)` (which has a massless Coulomb phase for `beta > 1.01`), so the admissible `alpha_*` interval straddles the marginal fixed line `beta' = beta`.
-2. **Bauerschmidt-Bodineau Polchinski LSI and O'Neill orbit-space curvature:** On unit `S^3`, `Ric_{SU(2)} = +2g > 0` (vs `Ric_{U(1)} = 0`), giving an exact strong-coupling covariant Bakry-Emery LSI constant `rho_{SU(2)}(beta) >= 1/2 - (z_p / 4) beta > 0` (`z_p = 8` on `D_4`, `beta < 1/4`, vs `-z_p beta < 0` for `U(1)` at every `beta > 0`). Lifting this past `g ~ 1` hits three exact walls: (a) field-dependent `D_A^* D_A` develops Gribov zero modes at `A ~ 1/g`, (b) `-beta Re Tr U_p` has negative curvature `-z_p beta` at `U_p = -I`, and (c) commuting flat abelian torons `U_e = exp(i theta_mu sigma_3)` have `S_W = 0`, `Hess S_W = 0`, and `[X, Y] = 0`, creating flat valleys of zero O'Neill curvature.
+2. **Bauerschmidt-Bodineau Polchinski LSI and O'Neill orbit-space curvature:** With the standard `SU(2)` Wilson action `S_W = -(beta / 2) sum_p Re Tr U_p` on unit `S^3` (where `Ric_{SU(2)} = +2g > 0`, vs `Ric_{U(1)} = 0` on `S^1`), each triangular plaquette `(U_1, U_2, U_3)` contributes joint 3-link Hessian curvature down to `-3 beta` at `U_p = -I` (single-link diagonal block `-beta`). Summing over `z_p = 8` triangles per edge on `D_4` gives the global Bakry-Emery curvature bound `Ric + Hess S_W >= kappa_joint g` with `kappa_joint = 2 - 3 z_p beta` (so LSI constant `rho_joint = kappa_joint / 4 = 1/2 - (3 z_p / 4) beta > 0` for `beta < 2 / (3 z_p) = 1/12 = 0.0833`, sharpened on the 24-cell to `beta_BE^{24c} = 1 / (4 sqrt(7)) = 0.0945`, vs `kappa_joint = -3 z_p beta < 0` and `rho_joint = -(3 z_p / 4) beta < 0` for `U(1)` at every `beta > 0`). Lifting this past `g ~ 1` hits three exact walls: (a) field-dependent `D_A^* D_A` develops Gribov zero modes at `A ~ 1/g`, (b) `-(beta / 2) Re Tr U_p` has negative joint 3-link curvature `-3 z_p beta` (single-link `-z_p beta`) at `U_p = -I`, and (c) commuting flat abelian torons `U_e = exp(i theta_mu sigma_3)` have `S_W = 0`, `Hess S_W = 0`, and `[X, Y] = 0`, creating flat valleys of zero O'Neill curvature.
 3. **Certified Banach-space RG contraction across `[g_min, g_max]`:** At `g ~ 1`, controlling the infinite-dimensional polymer tail norm `||R_tail||_A` fails because `O(1)` large fields defeat polymer entropy `24^{|X|}` and hit the Gribov horizon inside each `b = 2` block (~150-600 real `SU(2)` coordinates). Wilson flow eliminates gauge fixing cleanly but shifts the obstruction to bounding the non-local flow Jacobian `det(D Phi_t)`. Character/spin-foam duals eliminate gauge redundancy but introduce oscillating `6j/15j` sign cancellations. D-Theory (`D_4 x Z_{L_5}` `SO(5)` Quantum Links) trades Wall 2 for proving the 5D Coulomb phase plus exponential dimensional-reduction mass `m(L_5) ~ exp(-c L_5)`.

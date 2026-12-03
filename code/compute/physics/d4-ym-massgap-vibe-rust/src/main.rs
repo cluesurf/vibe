@@ -1,5 +1,5 @@
 // Multi-Core 4D D4 vs Z4 SU(2) Yang-Mills Mass Gap, Variational GEVP, Multi-Hit Cornell/Luscher
-// Static Potential, Native D4 MK-RG, Crystallographic 2T/2O/2I Bridge, and 24-Cell Gauge QCA Engine
+// Static Potential, Native D4 MK-RG, Binary Polyhedral 2T/2O/2I Bridge, and 24-Cell Gauge QCA Engine
 //
 // Zero external crate dependencies (pure Rust std + std::thread::scope).
 // Deterministic SplitMix64 + Xoshiro256** PRNG seeded cleanly from fixed constants per stream.
@@ -2208,11 +2208,18 @@ fn analyze_gevp_channel(
     let m_t12_err = if m_t12.is_finite() { jk_err_slice(&finite_m12) } else { f64::NAN };
     let m_t23_err = if m_t23.is_finite() { jk_err_slice(&finite_m23) } else { f64::NAN };
 
-    let use_t12 = m_t12.is_finite()
+    let use_t12 = max_dt >= 2
+        && m_t01.is_finite()
+        && m_t01_err.is_finite()
+        && m_t12.is_finite()
         && m_t12_err.is_finite()
         && m_t12 > 0.1
         && finite_m12.len() == nb
-        && (m_t12 / m_t12_err.max(1e-12)) >= 2.5;
+        && c_proj_err[2].is_finite()
+        && full_c[2] > 0.0
+        && (full_c[2] / c_proj_err[2].max(1e-12)) >= 3.0
+        && m_t12 <= m_t01 + 2.0 * m_t01_err
+        && (m_t12_err / m_t12.max(1e-12)) < 0.25;
     let (best_m, best_m_err, selected_window, jk_best_m) = if use_t12 {
         (m_t12, m_t12_err, "1->2", jk_m12)
     } else {
@@ -3295,7 +3302,7 @@ struct MkRgReport {
 }
 
 fn run_mk_rg_analysis() -> MkRgReport {
-    let dobrushin_basin = 0.2878_f64;
+    let dobrushin_basin = 0.285_f64;
     let su2_betas = [0.25, 0.50, 0.75, 1.00, 1.25, 1.38, 1.50, 2.00, 2.50, 3.00, 3.50, 4.00];
     let mut su2_rows = Vec::with_capacity(su2_betas.len());
     for &b0 in &su2_betas {
@@ -3466,7 +3473,9 @@ fn compute_lambda_ratio(runs: &[EnsembleResult]) -> LambdaRatioReport {
 }
 
 // =================================================================================================
-// 8. PART 3: 24-CELL CRYSTALLOGRAPHIC SUBGROUP BRIDGE (2T vs 2O vs 2I vs CONTINUOUS SU(2))
+// 8. PART 3: FINITE BINARY POLYHEDRAL SUBGROUP BRIDGE (2T, 2O, 2I < SU(2) vs CONTINUOUS SU(2))
+// Subgroup poset branches above Hurwitz 2T (24): crystallographic 2T < 2O (48) and
+// non-crystallographic 600-cell 2T < 2I (120), since 48 does not divide 120.
 // =================================================================================================
 
 struct FiniteSubgroup {
@@ -4560,7 +4569,7 @@ fn serialize_json(
     s.push_str("  \"tier_c_honest_boundary\": {\n");
     s.push_str("    \"clay_millennium_proved\": false,\n");
     s.push_str("    \"unconditional_continuum_gap_open\": true,\n");
-    s.push_str("    \"proved_in_tier_a\": \"Native 4D D4 b=2 MK-RG positivity and 1-loop Dobrushin descent, 24-cell Balaban small-field and large-field stability with 7x7 octahedral axial Hessian coercivity, Hurwitz 2T < 2O < 2I < SU(2) freezing hierarchy, n-state GEVP variational monotonicity and Cornell-Luscher-Sommer identity, and 24-cell weight-3 GF(3)/Q8/Z[zeta_9][1/6] gauge QCA Bianchi and light cone.\",\n");
+    s.push_str("    \"proved_in_tier_a\": \"Native 4D D4 b=2 MK-RG positivity and 1-loop (4 b_0 ln 2) descent into the certified 285/1000 Dobrushin basin, 24-cell Balaban small-field and large-field stability with 7x7 octahedral axial Hessian coercivity, finite binary polyhedral subgroup (2T < 2O < SU(2) and 2T < 2I < SU(2)) freezing hierarchy, n-state GEVP variational monotonicity and Cornell-Luscher-Sommer identity, and 24-cell weight-3 GF(3)/Q8/Z[zeta_9][1/6] gauge QCA Bianchi and light cone.\",\n");
     s.push_str("    \"remaining_analytic_gap\": \"Proving unconditionally that renormalized physical mass gap Delta(a)/a >= m > 0 survives uniformly across the intermediate g_k ~ O(1) crossover in the infinite-volume continuum limit a -> 0+ remains open.\"\n");
     s.push_str("  },\n");
 
@@ -4696,7 +4705,7 @@ fn serialize_json(
     s.push_str("    }\n");
     s.push_str("  },\n");
 
-    // Part 3: Crystallographic subgroup bridge
+    // Part 3: Finite binary polyhedral subgroup bridge (2T, 2O, 2I < SU(2))
     s.push_str("  \"subgroup_bridge\": {\n");
     s.push_str(&format!("    \"lattice_size\": {},\n", subgrp.lattice_size));
     s.push_str(&format!("    \"scaling_window_min\": {},\n", fmt_f64(subgrp.scaling_window_min)));
@@ -4890,7 +4899,7 @@ fn main() {
     let univ = summarize_universality(&runs);
     let lam = compute_lambda_ratio(&runs);
 
-    // Part 3: Live 4D D4 2T vs 2O vs 2I vs SU(2) crystallographic subgroup bridge
+    // Part 3: Live 4D D4 finite binary polyhedral subgroup bridge (2T, 2O, 2I < SU(2))
     let subgrp = run_subgroup_bridge(is_smoke);
 
     let total_elapsed_sec = wall_start.elapsed().as_secs_f64();
@@ -4952,13 +4961,24 @@ mod tests {
     }
 
     #[test]
-    fn test_crystallographic_subgroups_closure_and_hierarchy() {
+    fn test_binary_polyhedral_subgroups_closure_and_hierarchy() {
         let g2t = build_2t();
         let g2o = build_2o();
         let g2i = build_2i();
         assert_eq!(g2t.elements.len(), 24);
         assert_eq!(g2o.elements.len(), 48);
         assert_eq!(g2i.elements.len(), 120);
+        // True subgroup poset branches above 2T: 2T < 2O and 2T < 2I, while 48 does not divide 120
+        assert_eq!(g2o.elements.len() % g2t.elements.len(), 0);
+        assert_eq!(g2i.elements.len() % g2t.elements.len(), 0);
+        assert_ne!(g2i.elements.len() % g2o.elements.len(), 0);
+        let witness_2i = Quat {
+            a0: 0.25 * (1.0 + 5.0_f64.sqrt()),
+            a1: 0.5,
+            a2: 0.25 * (5.0_f64.sqrt() - 1.0),
+            a3: 0.0,
+        };
+        assert!(g2i.elements.iter().any(|&q| q.sub(witness_2i).norm_sq() < 1e-24));
         assert!((g2t.delta_s_min - 0.5).abs() < 1e-13);
         assert!((g2o.delta_s_min - (1.0 - 0.5_f64.sqrt())).abs() < 1e-13);
         assert!((g2i.delta_s_min - (3.0 - 5.0_f64.sqrt()) / 4.0).abs() < 1e-13);
@@ -5007,6 +5027,7 @@ mod tests {
     #[test]
     fn test_mk_rg_and_qca_balaban() {
         let mk = run_mk_rg_analysis();
+        assert!((mk.dobrushin_basin - 0.285).abs() < 1e-12);
         assert!(mk.u1_beta_c > 0.95 && mk.u1_beta_c < 1.20);
         for r in &mk.su2_rows {
             assert!(r.beta_prime < r.beta_d4);
