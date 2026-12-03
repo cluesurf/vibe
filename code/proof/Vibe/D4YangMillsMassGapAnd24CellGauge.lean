@@ -165,18 +165,27 @@ noncomputable def dymD4OneLoopFlow (beta0 : ℝ) (k : ℕ) : ℝ :=
   beta0 - (k : ℝ) * dymD4OneLoopDelta
 
 /-- Certified `D_4` `SU(2)` Dobrushin strong-coupling basin upper threshold `2878 / 10000`. -/
-def dymD4DobrushinBasin : ℝ :=
+noncomputable def dymD4DobrushinBasin : ℝ :=
   2878 / 10000
 
 /-- Massless 4D `U(1)` Coulomb-phase fixed-point witness step: couplings at or above `beta_c`
     remain fixed at `beta' = beta` with zero string tension. -/
-def dymU1FixedPointStep (betaC beta : ℝ) : ℝ :=
+noncomputable def dymU1FixedPointStep (betaC beta : ℝ) : ℝ :=
   if betaC ≤ beta then beta else beta / 2
 
 /-- Iterated `k`-step `U(1)` fixed-point witness flow. -/
-def dymU1FixedPointIter (betaC beta : ℝ) : ℕ → ℝ
+noncomputable def dymU1FixedPointIter (betaC beta : ℝ) : ℕ → ℝ
   | 0 => beta
   | k + 1 => dymU1FixedPointStep betaC (dymU1FixedPointIter betaC beta k)
+
+/-- Count of unordered `D_4` root pairs with inner product `+1` (`96` triangles per vertex). -/
+def dymD4TriPairsCount : ℕ :=
+  ∑ i : Fin 24, ∑ j : Fin 24,
+    if i.val < j.val ∧ (∑ μ : Fin 4, Vibe.Base.D4.root24 i μ * Vibe.Base.D4.root24 j μ) = 1
+    then 1 else 0
+
+private theorem dym_d4_tri_pairs_eq : dymD4TriPairsCount = 96 := by
+  decide
 
 private theorem dym_medial_coarse_edges :
     dymDistSq (dymMedialVert 0) (dymMedialVert 1) = 8 ∧
@@ -240,9 +249,11 @@ theorem thm_dym_d4_triangular_mk_rg_positivity_and_scaling :
        dymDistSq (dymMedialVert t.1) (dymMedialVert t.2.1) = 2 ∧
        dymDistSq (dymMedialVert t.1) (dymMedialVert t.2.2) = 2 ∧
        dymDistSq (dymMedialVert t.2.1) (dymMedialVert t.2.2) = 2) ∧
-     (dymBondMoveFactor 2 4 = 4 ∧ 24 * 4 = 96 ∧ 96 / 3 = 32 ∧
-       Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm.1.2.2.2.1 =
-         Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm.1.2.2.2.1)) ∧
+     (dymBondMoveFactor 2 4 = 4 ∧ dymD4TriPairsCount = 96 ∧ 24 * 4 = 96 ∧
+       dymD4TriPairsCount / 3 = 32 ∧
+       (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < dymD4DobrushinBasin ∧
+       ∀ gSq : ℝ, 0 < gSq →
+         Vibe.YMSymanzikMC.ymcBetaZ4 2 gSq / Vibe.YMSymanzikMC.ymcBetaD4 2 gSq = 2)) ∧
     ((∀ (twoJ : ℕ) (c : ℝ), 0 < c → 0 < dymMkDecimateWeight twoJ c) ∧
      (∀ {n : ℕ} (p w : Fin n → ℝ) (twoJ : Fin n → ℕ),
        (∀ i, 0 ≤ p i) → (∑ i : Fin n, p i) = 1 → (∀ i, 0 < w i) →
@@ -257,7 +268,16 @@ theorem thm_dym_d4_triangular_mk_rg_positivity_and_scaling :
      (∀ betaC beta : ℝ, dymD4DobrushinBasin < betaC → betaC ≤ beta →
        ∀ k : ℕ, dymU1FixedPointIter betaC beta k = beta ∧
          dymD4DobrushinBasin < dymU1FixedPointIter betaC beta k)) := by
-  refine ⟨⟨dym_medial_coarse_edges, dym_medial_subtri_edges, ⟨rfl, by norm_num, by norm_num, rfl⟩⟩,
+  have hSbm := Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement.2.2.1.2.2.2
+  have hBasinGt : (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < dymD4DobrushinBasin := by
+    unfold dymD4DobrushinBasin
+    linarith
+  have hBetaRatio : ∀ gSq : ℝ, 0 < gSq →
+      Vibe.YMSymanzikMC.ymcBetaZ4 2 gSq / Vibe.YMSymanzikMC.ymcBetaD4 2 gSq = 2 := fun gSq hg =>
+    (Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm.2.2.1 0 1
+      (by decide) 2 gSq (by omega) hg).2.2.2
+  refine ⟨⟨dym_medial_coarse_edges, dym_medial_subtri_edges,
+    ⟨rfl, dym_d4_tri_pairs_eq, by norm_num, by rw [dym_d4_tri_pairs_eq], hBasinGt, hBetaRatio⟩⟩,
     ⟨?_, ?_⟩, ?_, ⟨⟨dym_su2_b0_pos, dym_d4_one_loop_delta_pos⟩, ?_, ?_⟩⟩
   · intro twoJ c hc
     unfold dymMkDecimateWeight
@@ -364,8 +384,8 @@ def dymCell24Depth (i : Fin 24) : ℕ :=
 
 /-- Directed edges `Fin 12` of a single regular octahedral 3-cell (`6` vertices, `12` edges,
     `5` spanning-tree edges `0..4`, `7` physical links `5..11` after axial gauge fixing).
-    Edges `0..3`: `(0,2),(0,3),(0,4),(0,5)`; `4..7`: equatorial `(2,4),(4,3),(3,5),(5,2)`;
-    `8..11`: `(2,1),(4,1),(3,1),(5,1)`. Spanning tree is `{0, 1, 2, 3, 8}`. -/
+    Edges `0..3` are `(0,2),(0,3),(0,4),(0,5)`, `4..7` are equatorial `(2,4),(4,3),(3,5),(5,2)`,
+    and `8..11` are `(2,1),(4,1),(3,1),(5,1)`. Spanning tree is `{0, 1, 2, 3, 8}`. -/
 def dymOctEdge (e : Fin 12) : Fin 6 × Fin 6 :=
   match e.val with
   | 0 => (0, 2)
@@ -469,10 +489,59 @@ private theorem dym_oct_quad_eq_sum_sq (x : Fin 7 → ℝ) :
       ((dymOctFaceEdgeInt f (dymOctPhysEdge j) : ℝ) * x j))
     · refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
     · exact Finset.sum_comm
-  rw [hSumEq]
-  simp only [Fin.sum_univ_eight, Fin.sum_univ_seven, dymOctFaceEdgeInt, dymOctPhysEdge,
-    Fin.val_zero, Fin.val_one, Fin.val_two, Int.cast_zero, Int.cast_one, Int.cast_neg]
-  norm_num
+  rw [hSumEq, Fin.sum_univ_eight]
+  have hF0 : (∑ k : Fin 7, (dymOctFaceEdgeInt 0 (dymOctPhysEdge k) : ℝ) * x k) = x 0 + x 4 := by
+    rw [Fin.sum_univ_seven]
+    change ((1 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((1 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = x 0 + x 4
+    push_cast; ring
+  have hF1 : (∑ k : Fin 7, (dymOctFaceEdgeInt 1 (dymOctPhysEdge k) : ℝ) * x k) =
+      -x 4 + x 1 + x 5 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((1 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((-1 : ℤ) : ℝ) * x 4 + ((1 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = -x 4 + x 1 + x 5
+    push_cast; ring
+  have hF2 : (∑ k : Fin 7, (dymOctFaceEdgeInt 2 (dymOctPhysEdge k) : ℝ) * x k) =
+      -x 5 + x 2 + x 6 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((1 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((-1 : ℤ) : ℝ) * x 5 +
+      ((1 : ℤ) : ℝ) * x 6 = -x 5 + x 2 + x 6
+    push_cast; ring
+  have hF3 : (∑ k : Fin 7, (dymOctFaceEdgeInt 3 (dymOctPhysEdge k) : ℝ) * x k) =
+      -x 6 + x 3 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((1 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((-1 : ℤ) : ℝ) * x 6 = -x 6 + x 3
+    push_cast; ring
+  have hF4 : (∑ k : Fin 7, (dymOctFaceEdgeInt 4 (dymOctPhysEdge k) : ℝ) * x k) = -x 3 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((-1 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = -x 3
+    push_cast; ring
+  have hF5 : (∑ k : Fin 7, (dymOctFaceEdgeInt 5 (dymOctPhysEdge k) : ℝ) * x k) = -x 2 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((-1 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = -x 2
+    push_cast; ring
+  have hF6 : (∑ k : Fin 7, (dymOctFaceEdgeInt 6 (dymOctPhysEdge k) : ℝ) * x k) = -x 1 := by
+    rw [Fin.sum_univ_seven]
+    change ((0 : ℤ) : ℝ) * x 0 + ((-1 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = -x 1
+    push_cast; ring
+  have hF7 : (∑ k : Fin 7, (dymOctFaceEdgeInt 7 (dymOctPhysEdge k) : ℝ) * x k) = -x 0 := by
+    rw [Fin.sum_univ_seven]
+    change ((-1 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ) * x 2 +
+      ((0 : ℤ) : ℝ) * x 3 + ((0 : ℤ) : ℝ) * x 4 + ((0 : ℤ) : ℝ) * x 5 +
+      ((0 : ℤ) : ℝ) * x 6 = -x 0
+    push_cast; ring
+  rw [hF0, hF1, hF2, hF3, hF4, hF5, hF6, hF7]
   ring
 
 private theorem dym_oct_coercive (x : Fin 7 → ℝ) :
@@ -560,38 +629,46 @@ theorem thm_dym_24cell_balaban_small_large_field_stability :
       dsimp only [P]
       rw [(hAlg _ U3).1, (hAlg U1 U2).1, h1, h2, h3]
       ring
-    rcases P with ⟨p0, p1, p2, p3⟩
-    have hNorm : p0 ^ 2 + p1 ^ 2 + p2 ^ 2 + p3 ^ 2 = 1 := hP
-    have hAct : dymTriAction U1 U2 U3 = 1 - p0 := rfl
-    have hp0Le : p0 ≤ 1 := by
-      nlinarith [sq_nonneg p1, sq_nonneg p2, sq_nonneg p3, sq_nonneg (p0 - 1)]
-    have hp0Ge : -1 ≤ p0 := by
-      nlinarith [sq_nonneg p1, sq_nonneg p2, sq_nonneg p3, sq_nonneg (p0 + 1)]
+    have hAct : dymTriAction U1 U2 U3 = 1 - P.a0 := by
+      unfold dymTriAction
+      dsimp only [P]
+    have hNorm : P.a0 ^ 2 + P.a1 ^ 2 + P.a2 ^ 2 + P.a3 ^ 2 = 1 := hP
+    have hp0Le : P.a0 ≤ 1 := by
+      nlinarith [sq_nonneg P.a1, sq_nonneg P.a2, sq_nonneg P.a3, sq_nonneg (P.a0 - 1)]
+    have hp0Ge : -1 ≤ P.a0 := by
+      nlinarith [sq_nonneg P.a1, sq_nonneg P.a2, sq_nonneg P.a3, sq_nonneg (P.a0 + 1)]
     have hChord : Vibe.YMSymanzikMC.qNormSq
-        (Vibe.YMSymanzikMC.qSub ⟨p0, p1, p2, p3⟩ Vibe.YMSymanzikMC.qOne) = 2 * (1 - p0) := by
-      unfold Vibe.YMSymanzikMC.qNormSq Vibe.YMSymanzikMC.qSub Vibe.YMSymanzikMC.qOne
-      dsimp only
-      linarith
+        (Vibe.YMSymanzikMC.qSub P Vibe.YMSymanzikMC.qOne) = 2 * (1 - P.a0) := by
+      change (P.a0 - 1) ^ 2 + (P.a1 - 0) ^ 2 + (P.a2 - 0) ^ 2 + (P.a3 - 0) ^ 2 = 2 * (1 - P.a0)
+      linear_combination hNorm
     refine ⟨hP, by linarith, by linarith, ?_, by rw [hAct]; exact hChord⟩
     constructor
     · intro h0
-      have hp0Eq : p0 = 1 := by linarith
-      have hp123 : p1 ^ 2 + p2 ^ 2 + p3 ^ 2 = 0 := by nlinarith
-      have hp1 : p1 = 0 := by nlinarith [sq_nonneg p1, sq_nonneg p2, sq_nonneg p3]
-      have hp2 : p2 = 0 := by nlinarith [sq_nonneg p1, sq_nonneg p2, sq_nonneg p3]
-      have hp3 : p3 = 0 := by nlinarith [sq_nonneg p1, sq_nonneg p2, sq_nonneg p3]
-      subst hp0Eq; subst hp1; subst hp2; subst hp3
-      rfl
+      have hp0Eq : P.a0 = 1 := by linarith
+      have hp123 : P.a1 ^ 2 + P.a2 ^ 2 + P.a3 ^ 2 = 0 := by
+        linear_combination hNorm - (P.a0 + 1) * hp0Eq
+      have hp1 : P.a1 = 0 :=
+        sq_eq_zero_iff.mp (by linarith [sq_nonneg P.a1, sq_nonneg P.a2, sq_nonneg P.a3])
+      have hp2 : P.a2 = 0 :=
+        sq_eq_zero_iff.mp (by linarith [sq_nonneg P.a1, sq_nonneg P.a2, sq_nonneg P.a3])
+      have hp3 : P.a3 = 0 :=
+        sq_eq_zero_iff.mp (by linarith [sq_nonneg P.a1, sq_nonneg P.a2, sq_nonneg P.a3])
+      have hExt : ∀ q r : Vibe.YMSymanzikMC.YmQuat,
+          q.a0 = r.a0 → q.a1 = r.a1 → q.a2 = r.a2 → q.a3 = r.a3 → q = r := by
+        rintro ⟨a0, a1, a2, a3⟩ ⟨b0, b1, b2, b3⟩ rfl rfl rfl rfl
+        rfl
+      exact hExt P Vibe.YMSymanzikMC.qOne hp0Eq hp1 hp2 hp3
     · intro hEq
-      have h0 : p0 = 1 := congrArg Vibe.YMSymanzikMC.YmQuat.a0 hEq
+      have h0 : P.a0 = 1 := congrArg Vibe.YMSymanzikMC.YmQuat.a0 hEq
       rw [hAct, h0]
       ring
   · intro beta eps _ _
     exact ⟨fun h24 => dym_peierls_convergent 24 beta eps (by norm_num) h24,
       fun h96 => dym_peierls_convergent 96 beta eps (by norm_num) h96⟩
   · ext i j
-    revert i j
-    decide
+    unfold dymOctHessian
+    simp only [Matrix.transpose_apply, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun f _ => mul_comm _ _
   · intro x hx
     have hExists : ∃ i : Fin 7, x i ≠ 0 := by
       by_contra hAll
@@ -613,7 +690,7 @@ theorem thm_dym_24cell_balaban_small_large_field_stability :
 
 /-- Exact minimal non-identity single-plaquette Wilson excitation `1 - cos(theta_min)` for
     the 24-cell vertex group `2T` (`cos(pi / 3) = 1 / 2`). -/
-def dymDeltaSMin2T : ℝ :=
+noncomputable def dymDeltaSMin2T : ℝ :=
   1 - 1 / 2
 
 /-- Exact minimal non-identity single-plaquette Wilson excitation for the binary octahedral
@@ -648,11 +725,13 @@ private theorem dym_hurwitz2T_witness8 :
     (Vibe.Base.BinaryTetrahedral.hurwitz2T 8).a = 1 := by
   decide
 
-private theorem dym_sqrt2_bounds : (141 / 100 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < (142 / 100 : ℝ) :=
+private theorem dym_sqrt2_bounds :
+    (1414 / 1000 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < (1415 / 1000 : ℝ) :=
   ⟨Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num),
    Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)⟩
 
-private theorem dym_sqrt5_bounds : (223 / 100 : ℝ) < Real.sqrt 5 ∧ Real.sqrt 5 < (224 / 100 : ℝ) :=
+private theorem dym_sqrt5_bounds :
+    (2236 / 1000 : ℝ) < Real.sqrt 5 ∧ Real.sqrt 5 < (2237 / 1000 : ℝ) :=
   ⟨Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num),
    Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)⟩
 
@@ -776,7 +855,8 @@ private theorem dym_spec_corr_pos {n : ℕ} (w E : Fin n → ℝ) (t : ℝ)
   unfold dymSpecCorr
   have hTerm : 0 < w k0 * Real.exp (-(E k0) * t) := mul_pos hk0 (Real.exp_pos _)
   have hLe : w k0 * Real.exp (-(E k0) * t) ≤ ∑ k : Fin n, w k * Real.exp (-(E k) * t) :=
-    Finset.single_le_sum (fun k _ => mul_nonneg (hw k) (le_of_lt (Real.exp_pos _)))
+    Finset.single_le_sum (f := fun k => w k * Real.exp (-(E k) * t))
+      (fun k _ => mul_nonneg (hw k) (le_of_lt (Real.exp_pos (-(E k) * t))))
       (Finset.mem_univ k0)
   linarith
 
@@ -821,7 +901,6 @@ private theorem dym_spec_log_convex {n : ℕ} (w E : Fin n → ℝ) (t : ℝ)
           w i * w j * Real.exp (-((E i + E j) * t)) * Real.exp (-E j) ^ 2) -
         2 * (∑ i : Fin n, ∑ j : Fin n,
           w i * w j * Real.exp (-((E i + E j) * t)) * (Real.exp (-E i) * Real.exp (-E j))) := by
-      rw [Finset.mul_sum]
       simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
     have hT02 : dymSpecCorr w E t * dymSpecCorr w E (t + 2) =
@@ -931,41 +1010,37 @@ theorem thm_dym_gevp_variational_bound_and_cornell_sommer :
         nlinarith
       exact Vibe.Base.RealAnalysis.log_le_log_of_pos (div_pos hCt1 hCt2) hDivLe
     exact ⟨hCt, hCt1, hGeE0, hMono⟩
-  · intro w0 w1 E0 E1 t hw0 hw1 _
+  · intro w0 w1 E0 E1 t hw0 _ _
     unfold dymTwoStateCorr
     have hw0Ne : w0 ≠ 0 := ne_of_gt hw0
-    have hE0tPos : 0 < Real.exp (-E0 * t) := Real.exp_pos _
     have hE0t1Pos : 0 < Real.exp (-E0 * (t + 1)) := Real.exp_pos _
-    have hDenPos : 0 < 1 + (w1 / w0) * Real.exp (-(E1 - E0) * (t + 1)) := by
-      have : 0 ≤ (w1 / w0) * Real.exp (-(E1 - E0) * (t + 1)) :=
-        mul_nonneg (div_nonneg hw1 (le_of_lt hw0)) (le_of_lt (Real.exp_pos _))
-      linarith
     have hNumEq : w0 * Real.exp (-E0 * t) + w1 * Real.exp (-E1 * t) =
         (w0 * Real.exp (-E0 * t)) * (1 + (w1 / w0) * Real.exp (-(E1 - E0) * t)) := by
       have hExp : Real.exp (-E0 * t) * Real.exp (-(E1 - E0) * t) = Real.exp (-E1 * t) := by
         rw [← Real.exp_add]; congr 1; ring
-      field_simp [hw0Ne]
+      have hDiv : (w1 / w0) * w0 = w1 := div_mul_cancel₀ w1 hw0Ne
       calc w0 * Real.exp (-E0 * t) + w1 * Real.exp (-E1 * t)
-          = w0 * Real.exp (-E0 * t) + w1 * (Real.exp (-E0 * t) * Real.exp (-(E1 - E0) * t)) := by
-            rw [hExp]
-        _ = Real.exp (-E0 * t) * (w0 + w1 * Real.exp (-(E1 - E0) * t)) := by ring
+          = w0 * Real.exp (-E0 * t) +
+              ((w1 / w0) * w0) * (Real.exp (-E0 * t) * Real.exp (-(E1 - E0) * t)) := by
+            rw [hExp, hDiv]
+        _ = (w0 * Real.exp (-E0 * t)) * (1 + (w1 / w0) * Real.exp (-(E1 - E0) * t)) := by ring
     have hDenEq : w0 * Real.exp (-E0 * (t + 1)) + w1 * Real.exp (-E1 * (t + 1)) =
         (w0 * Real.exp (-E0 * (t + 1))) * (1 + (w1 / w0) * Real.exp (-(E1 - E0) * (t + 1))) := by
       have hExp : Real.exp (-E0 * (t + 1)) * Real.exp (-(E1 - E0) * (t + 1)) =
           Real.exp (-E1 * (t + 1)) := by
         rw [← Real.exp_add]; congr 1; ring
-      field_simp [hw0Ne]
+      have hDiv : (w1 / w0) * w0 = w1 := div_mul_cancel₀ w1 hw0Ne
       calc w0 * Real.exp (-E0 * (t + 1)) + w1 * Real.exp (-E1 * (t + 1))
           = w0 * Real.exp (-E0 * (t + 1)) +
-              w1 * (Real.exp (-E0 * (t + 1)) * Real.exp (-(E1 - E0) * (t + 1))) := by rw [hExp]
-        _ = Real.exp (-E0 * (t + 1)) * (w0 + w1 * Real.exp (-(E1 - E0) * (t + 1))) := by ring
+              ((w1 / w0) * w0) *
+                (Real.exp (-E0 * (t + 1)) * Real.exp (-(E1 - E0) * (t + 1))) := by
+            rw [hExp, hDiv]
+        _ = (w0 * Real.exp (-E0 * (t + 1))) *
+              (1 + (w1 / w0) * Real.exp (-(E1 - E0) * (t + 1))) := by ring
     have hRatioExp : Real.exp (-E0 * t) / Real.exp (-E0 * (t + 1)) = Real.exp E0 := by
       rw [div_eq_iff (ne_of_gt hE0t1Pos), ← Real.exp_add]
       congr 1; ring
-    rw [hNumEq, hDenEq]
-    have hW0E1Ne : w0 * Real.exp (-E0 * (t + 1)) ≠ 0 := ne_of_gt (mul_pos hw0 hE0t1Pos)
-    have hDenNe : 1 + (w1 / w0) * Real.exp (-(E1 - E0) * (t + 1)) ≠ 0 := ne_of_gt hDenPos
-    rw [mul_div_mul_comm, mul_div_mul_left _ _ hw0Ne, hRatioExp]
+    rw [hNumEq, hDenEq, mul_div_mul_comm, mul_div_mul_left _ _ hw0Ne, hRatioExp]
   · intro V0 sigma R hRNe
     have hLin : HasDerivAt (fun r : ℝ => V0 + sigma * r) (0 + sigma * 1) R :=
       (hasDerivAt_const R V0).fun_add ((hasDerivAt_id R).const_mul sigma)
@@ -1095,13 +1170,16 @@ noncomputable def dymZ9BeatC2 : ℂ :=
 
 private theorem dym_oct_d1_d0_zero : dymOctD1 * dymOctD0 = 0 := by
   ext f v
-  revert f v
-  decide
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  simp only [dymOctD1, dymOctD0, Matrix.of_apply]
+  fin_cases f <;> fin_cases v <;> decide
 
 private theorem dym_oct_d2_d1_zero : dymOctD2Closed * dymOctD1 = 0 := by
   ext i e
-  revert i e
-  decide
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  simp only [dymOctD2Closed, dymOctD1, Matrix.of_apply]
+  fin_cases i
+  fin_cases e <;> decide
 
 private theorem dym_oct_d2_open_ne_zero : dymOctD2Open * dymOctD1 ≠ 0 := by
   intro h
@@ -1209,21 +1287,45 @@ private theorem dym_q8_misordered_ne_one :
     dymOctWhisker dymQ8NonAbelianAssign 4 * dymOctWhisker dymQ8NonAbelianAssign 5 *
     dymOctWhisker dymQ8NonAbelianAssign 6 * dymOctWhisker dymQ8NonAbelianAssign 7 ≠ 1 := by
   have h0 : dymOctWhisker dymQ8NonAbelianAssign 0 = Vibe.Base.Q8.mat 2 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change Vibe.Base.Q8.mat 0 * ((Vibe.Base.Q8.mat 0)ᴴ * Vibe.Base.Q8.mat 2 * Vibe.Base.Q8.mat 0) *
+      (Vibe.Base.Q8.mat 0)ᴴ = Vibe.Base.Q8.mat 2
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
   have h1 : dymOctWhisker dymQ8NonAbelianAssign 1 = Vibe.Base.Q8.mat 4 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change Vibe.Base.Q8.mat 0 * ((Vibe.Base.Q8.mat 0)ᴴ * Vibe.Base.Q8.mat 4 * Vibe.Base.Q8.mat 0) *
+      (Vibe.Base.Q8.mat 0)ᴴ = Vibe.Base.Q8.mat 4
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
   have h2 : dymOctWhisker dymQ8NonAbelianAssign 2 = 1 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change Vibe.Base.Q8.mat 0 * ((Vibe.Base.Q8.mat 0)ᴴ * Vibe.Base.Q8.mat 0 * Vibe.Base.Q8.mat 0) *
+      (Vibe.Base.Q8.mat 0)ᴴ = 1
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul]
   have h3 : dymOctWhisker dymQ8NonAbelianAssign 3 = 1 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change Vibe.Base.Q8.mat 0 * ((Vibe.Base.Q8.mat 0)ᴴ * Vibe.Base.Q8.mat 0 * Vibe.Base.Q8.mat 0) *
+      (Vibe.Base.Q8.mat 0)ᴴ = 1
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul]
   have h4 : dymOctWhisker dymQ8NonAbelianAssign 4 = 1 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change (Vibe.Base.Q8.mat 0)ᴴ * (Vibe.Base.Q8.mat 0 * (Vibe.Base.Q8.mat 0)ᴴ *
+      (Vibe.Base.Q8.mat 0)ᴴ) * Vibe.Base.Q8.mat 0 = 1
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul]
   have h5 : dymOctWhisker dymQ8NonAbelianAssign 5 = 1 := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change (Vibe.Base.Q8.mat 0)ᴴ * (Vibe.Base.Q8.mat 0 * (Vibe.Base.Q8.mat 0)ᴴ *
+      (Vibe.Base.Q8.mat 0)ᴴ) * Vibe.Base.Q8.mat 0 = 1
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul]
   have h6 : dymOctWhisker dymQ8NonAbelianAssign 6 = (Vibe.Base.Q8.mat 4)ᴴ := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change (Vibe.Base.Q8.mat 0)ᴴ * (Vibe.Base.Q8.mat 0 * (Vibe.Base.Q8.mat 4)ᴴ *
+      (Vibe.Base.Q8.mat 0)ᴴ) * Vibe.Base.Q8.mat 0 = (Vibe.Base.Q8.mat 4)ᴴ
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
   have h7 : dymOctWhisker dymQ8NonAbelianAssign 7 = (Vibe.Base.Q8.mat 2)ᴴ := by
-    simp [dymOctWhisker, dymQ8NonAbelianAssign, Vibe.Base.Q8.mat_zero]
+    change (Vibe.Base.Q8.mat 0)ᴴ * (Vibe.Base.Q8.mat 0 * (Vibe.Base.Q8.mat 2)ᴴ *
+      (Vibe.Base.Q8.mat 0)ᴴ) * Vibe.Base.Q8.mat 0 = (Vibe.Base.Q8.mat 2)ᴴ
+    rw [Vibe.Base.Q8.mat_zero]
+    simp only [Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
   rw [h0, h1, h2, h3, h4, h5, h6, h7]
   simp only [Matrix.mul_one]
   intro hEq
@@ -1236,7 +1338,7 @@ private theorem dym_q8_misordered_ne_one :
     calc Vibe.Base.Q8.mat 4 * Vibe.Base.Q8.mat 2
         = Vibe.Base.Q8.mat 4 * Vibe.Base.Q8.mat 2 * ((Vibe.Base.Q8.mat 4)ᴴ *
             ((Vibe.Base.Q8.mat 2)ᴴ * Vibe.Base.Q8.mat 2) * Vibe.Base.Q8.mat 4) := by
-              rw [Vibe.Base.Q8.mat_unit_left 2, Matrix.one_mul,
+              rw [Vibe.Base.Q8.mat_unit_left 2, Matrix.mul_one,
                 Vibe.Base.Q8.mat_unit_left 4, Matrix.mul_one]
       _ = (Vibe.Base.Q8.mat 4 * Vibe.Base.Q8.mat 2 * (Vibe.Base.Q8.mat 4)ᴴ *
             (Vibe.Base.Q8.mat 2)ᴴ) * (Vibe.Base.Q8.mat 2 * Vibe.Base.Q8.mat 4) := by
@@ -1383,10 +1485,10 @@ theorem thm_dym_24cell_weight3_gauge_qca_bianchi_and_lightcone :
     1. Bond-moving discrepancy obstruction: an MK-RG lower bound `m_MK(a) = c a` (`c > 0`) and
        an exact positive finite-spacing gap `m_exact(a) = a^2` can differ only by a strictly
        positive bond-moving error `delta_MK(a) = c a - a^2 > 0` for all `0 < a < c`, yet
-       `m_exact(a) / a = a -> 0` as `a -> 0+`;
+       `m_exact(a) / a = a -> 0` as `a -> 0+`.
     2. Finite-volume obstruction: `E_0(L, a) = c_0 / L + a^2` stays strictly positive at every
        finite `(L, a)` and diverges as `E_0(L, a) / a -> infinity` at fixed `L`, yet the
-       thermodynamic limit `inf_L E_0(L, a) / a = a -> 0` as `a -> 0+`;
+       thermodynamic limit `inf_L E_0(L, a) / a = a -> 0` as `a -> 0+`.
     3. Sufficient uniform closure criterion: a uniform-in-`L` and uniform-in-`a` analytic error
        control `m_exact(L, a) >= m_RG(a) - delta_err(a)` with `m_RG(a) >= m_0 a` and
        `delta_err(a) <= (1 - theta) m_0 a` (`0 < theta <= 1`) implies
@@ -1455,7 +1557,6 @@ theorem thm_dym_clay_constructive_rg_obstruction_and_scope :
       obtain ⟨L, hL⟩ := exists_nat_gt (c0 / (a * (eps - a)))
       refine ⟨L, ?_⟩
       dsimp only [E0]
-      have haNe : a ≠ 0 := ne_of_gt ha
       have hDen : (0 : ℝ) < (L : ℝ) + 1 := by positivity
       have h1 : c0 < (L : ℝ) * (a * (eps - a)) := (div_lt_iff₀ (mul_pos ha hGap)).mp hL
       have h2 : c0 / ((L : ℝ) + 1) < a * (eps - a) := by

@@ -172,6 +172,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/open3d-gauge-bell-qca.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/coupled-3d-chiral-smg.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/continuum-d4-ym-regge.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-ym-massgap-vibe.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-gauge-smg-lorentz.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/eprl-qg-unitary-collapse.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/toric4d-memory-dynbell.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

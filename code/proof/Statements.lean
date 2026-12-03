@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,239` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `179` library modules
-(`181` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,263` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `183` library modules
+(`185` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1856,7 +1856,47 @@ private def manifest_ContinuumD4YangMillsScalingAndReggeRG : List Unit := [
   checkHeadline (@Vibe.ContinuumD4YangMillsScalingAndReggeRG.thm_ymr_su2_racah_6j_triangle_and_orthogonality_identity)
 ]
 
-/-- Complete `1,239`-theorem manifest aggregator summing ALL `150` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4YangMillsMassGapAnd24CellGauge` (6 headline theorems). -/
+private def manifest_D4YangMillsMassGapAnd24CellGauge : List Unit := [
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_d4_triangular_mk_rg_positivity_and_scaling),
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_24cell_balaban_small_large_field_stability),
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_hurwitz_2t_2o_2i_su2_freezing_hierarchy),
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_gevp_variational_bound_and_cornell_sommer),
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_24cell_weight3_gauge_qca_bianchi_and_lightcone),
+  checkHeadline (@Vibe.D4YangMillsMassGapAnd24CellGauge.thm_dym_clay_constructive_rg_obstruction_and_scope)
+]
+
+/-- `Vibe.ChiralGaugeSMGAndNonPertLorentz` (6 headline theorems). -/
+private def manifest_ChiralGaugeSMGAndNonPertLorentz : List Unit := [
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_asymmetric_chiral_3450_and_spin10_anomaly_cancellation),
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_golterman_shamir_ward_and_luttinger_zero_identity),
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_chiral_dw_left_right_asymmetric_gauge_profile),
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_nonpert_wf4_symmetry_forces_isotropic_self_energy),
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_strong_coupling_schwinger_dyson_contraction_and_speed_bound),
+  checkHeadline (@Vibe.ChiralGaugeSMGAndNonPertLorentz.thm_cgl_tier_c_chiral_continuum_and_lorentzian_scope)
+]
+
+/-- `Vibe.EPRLQuantumGravityAndUnitaryCollapse` (6 headline theorems). -/
+private def manifest_EPRLQuantumGravityAndUnitaryCollapse : List Unit := [
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_eprl_simplicity_map_and_immirzi_asymptotics),
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_indefinite_regge_conformal_mode_separation_and_schur),
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_24cell_simplicial_euler_and_regge_schlaefli_variation),
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_unitary_collapse_page_and_qes_island_transition),
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_hayden_preskill_petz_interior_recovery_bound),
+  checkHeadline (@Vibe.EPRLQuantumGravityAndUnitaryCollapse.thm_eqg_tier_c_4d_qg_and_3p1d_collapse_scope)
+]
+
+/-- `Vibe.Toric4DMemoryAndDynamicalLinkBell` (6 headline theorems). -/
+private def manifest_Toric4DMemoryAndDynamicalLinkBell : List Unit := [
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation),
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier),
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime),
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation),
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_dynamical_flux_tube_eberhard_chsh_window),
+  checkHeadline (@Vibe.Toric4DMemoryAndDynamicalLinkBell.thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope)
+]
+
+/-- Complete `1,263`-theorem manifest aggregator summing ALL `154` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2007,4 +2047,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ReversibleFluidicAndHoneycombPulseComputer.length +
   manifest_Open3DGaugeQCAAndCollimatedBell.length +
   manifest_Coupled3DChiralSMGAndGaugeBackreaction.length +
-  manifest_ContinuumD4YangMillsScalingAndReggeRG.length
+  manifest_ContinuumD4YangMillsScalingAndReggeRG.length +
+  manifest_D4YangMillsMassGapAnd24CellGauge.length +
+  manifest_ChiralGaugeSMGAndNonPertLorentz.length +
+  manifest_EPRLQuantumGravityAndUnitaryCollapse.length +
+  manifest_Toric4DMemoryAndDynamicalLinkBell.length
