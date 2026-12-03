@@ -1,0 +1,103 @@
+{
+  "mode": "full",
+  "wall_ms": 648.360999999999990,
+  "part1_canonical_multi_site_link_beat": {
+    "ring6_sites": 6,
+    "ring6_dim": 4374,
+    "ring6_states_checked": 4374,
+    "ring4_sites": 4,
+    "ring4_dim": 324,
+    "theta_even": 0.650000000000000,
+    "theta_odd": 0.550000000000000,
+    "g_sq": 1.400000000000000,
+    "beta_plaq": 0.350000000000000,
+    "zeta9_star_ring_exact": true,
+    "cyc_init_amp_non_eisenstein": [1, 1, -1, 0, 0, 1],
+    "ring6_unitarity_err": 1.689481175601574e-16,
+    "ring6_all_vertex_gauss_comm_err": 0.0,
+    "ring6_exhaustive_unitarity_err": 1.689481175601574e-16,
+    "ring6_exhaustive_all_vertex_gauss_comm_err": 0.0,
+    "ring6_exhaustive_matter_lightcone_comm_err": 0.0,
+    "ring6_bare_control_gauss_violation": 1.210372811472079,
+    "ring6_half_beat_matter_lightcone_ge2_comm_err": 0.0,
+    "ring6_half_beat_inside_lightcone_comm": 0.481779092708597,
+    "ring6_full_beat_matter_lightcone_ge2_comm_err": 0.0,
+    "ring6_vacuum_link_static_identity_err": 0.0,
+    "ring6_active_link_hop_prob": 0.366250585687706,
+    "ring6_nonsinglet_g1_witness_val": 1,
+    "ring6_nonsinglet_g2_witness_val": 2,
+    "cyc_beats_tested": 6,
+    "ring6_cyc_norm_preserved_exact": true,
+    "ring6_cyc_reversal_exact_zero": true,
+    "ring6_cyc_all_vertex_gauss_preserved_exact": true,
+    "ring6_cyc_max_float_norm_err": 5.551115123125783e-16,
+    "ring6_cyc_max_float_rev_err": 0.0,
+    "ring4_unitarity_err": 1.241267076623637e-16,
+    "ring4_all_vertex_gauss_comm_err": 0.0,
+    "ring4_cyc_norm_preserved_exact": true,
+    "ring4_cyc_reversal_exact_zero": true
+  },
+  "part2_autonomous_meson_bell_transport": {
+    "chain_l": 13,
+    "chain_dim": 169,
+    "q_bg_all_zero": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "initial_dst_prob": 0.0,
+    "chain_gauss_all_sites_exact": true,
+    "micro_l3_dim": 81,
+    "micro_l3_cov_gauss_comm_err": 0.0,
+    "micro_l3_bare_gauss_violation": 2.000000000000000,
+    "garg_mermin_threshold": 0.828427124746190,
+    "eberhard_threshold": 0.666666666666667,
+    "dimer_checks": [
+      {"g_sq": 0.0, "delta_bind_exact": 2.000000000000000, "j_eff_schur": 0.0, "p_bound_dimer_k_pi2": 0.500000000000000, "p_bound_lower_bound": 0.500000000000000},
+      {"g_sq": 2.000000000000000, "delta_bind_exact": 2.561552812808831, "j_eff_schur": 2.000000000000000, "p_bound_dimer_k_pi2": 0.621267812518167, "p_bound_lower_bound": 0.0},
+      {"g_sq": 5.000000000000000, "delta_bind_exact": 3.608495283014152, "j_eff_schur": 0.800000000000000, "p_bound_dimer_k_pi2": 0.764999470001590, "p_bound_lower_bound": 0.360000000000000},
+      {"g_sq": 7.500000000000000, "delta_bind_exact": 4.616464024932665, "j_eff_schur": 0.533333333333333, "p_bound_dimer_k_pi2": 0.841970564440665, "p_bound_lower_bound": 0.715555555555556},
+      {"g_sq": 10.000000000000000, "delta_bind_exact": 5.701562118716424, "j_eff_schur": 0.400000000000000, "p_bound_dimer_k_pi2": 0.890434404721514, "p_bound_lower_bound": 0.840000000000000},
+      {"g_sq": 20.000000000000000, "delta_bind_exact": 10.385164807134506, "j_eff_schur": 0.200000000000000, "p_bound_dimer_k_pi2": 0.964238345442629, "p_bound_lower_bound": 0.960000000000000},
+      {"g_sq": 40.000000000000000, "delta_bind_exact": 20.198039027185569, "j_eff_schur": 0.100000000000000, "p_bound_dimer_k_pi2": 0.990290337845460, "p_bound_lower_bound": 0.990000000000000}
+    ],
+    "meson_1d_sweep": [
+      {"g_sq": 0.0, "t_pred": 3.250000000000000, "eta_at_t_pred": 0.049732293972794, "s_uncond_chsh_at_t_pred": 1.813012978052920, "j_eberhard_r025_at_t_pred": -0.005472588539983, "j_eberhard_r005_at_t_pred": -0.000230125279891, "t_eval": 12.000000000000000, "eta_meson_bound_d1": 0.172029407278364, "eta_meson_contact_d0": 0.096026307577177, "p_bound_total": 0.212195598517092, "p_dissoc_d_ge2": 0.787804401482973, "s_uncond_chsh": 1.454775407990381, "j_eberhard_r025": -0.015712594731677, "j_eberhard_r005": -0.000643628306687, "p22_eberhard_r025": 0.0, "rho_trace_err": 2.220446049250313e-16, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625157e-16, "jacobi_resid": 4.440892098500626e-15, "eig_unitarity_err": 4.529709940470639e-14},
+      {"g_sq": 2.000000000000000, "t_pred": 1.625000000000000, "eta_at_t_pred": 0.014175295139304, "s_uncond_chsh_at_t_pred": 1.944269038723558, "j_eberhard_r025_at_t_pred": -0.001636949935216, "j_eberhard_r005_at_t_pred": -6.924416545793895e-5, "t_eval": 2.031250000000000, "eta_meson_bound_d1": 0.043844646312720, "eta_meson_contact_d0": 0.030874794277318, "p_bound_total": 0.540420551072231, "p_dissoc_d_ge2": 0.459579448927854, "s_uncond_chsh": 1.833903356167329, "j_eberhard_r025": -0.004864186752864, "j_eberhard_r005": -0.000204751408563, "p22_eberhard_r025": 0.0, "rho_trace_err": 1.110223024625157e-16, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 1.110223024625157e-16, "jacobi_resid": 1.598721155460225e-14, "eig_unitarity_err": 7.638334409421077e-14},
+      {"g_sq": 5.000000000000000, "t_pred": 4.062500000000000, "eta_at_t_pred": 0.321622457801287, "s_uncond_chsh_at_t_pred": 1.212967524896429, "j_eberhard_r025_at_t_pred": -0.022017547156530, "j_eberhard_r005_at_t_pred": -0.000854796568170, "t_eval": 5.078125000000000, "eta_meson_bound_d1": 0.539261969227098, "eta_meson_contact_d0": 0.435750061122032, "p_bound_total": 0.945907607031054, "p_dissoc_d_ge2": 0.054092392969051, "s_uncond_chsh": 1.247075492633776, "j_eberhard_r025": -0.018966759568942, "j_eberhard_r005": -0.000583065069327, "p22_eberhard_r025": 0.0, "rho_trace_err": 0.0, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 5.551115123125783e-17, "jacobi_resid": 7.105427357601002e-14, "eig_unitarity_err": 8.681944052568724e-14},
+      {"g_sq": 7.500000000000000, "t_pred": 6.093750000000000, "eta_at_t_pred": 0.592786366853313, "s_uncond_chsh_at_t_pred": 1.325542949614666, "j_eberhard_r025_at_t_pred": -0.015996704365649, "j_eberhard_r005_at_t_pred": -0.000411102140777, "t_eval": 7.617187500000000, "eta_meson_bound_d1": 0.765309119479859, "eta_meson_contact_d0": 0.658329850032574, "p_bound_total": 0.975221982165065, "p_dissoc_d_ge2": 0.024778017835035, "s_uncond_chsh": 1.766763865688246, "j_eberhard_r025": -0.000459018425072, "j_eberhard_r005": 0.000425673664855, "p22_eberhard_r025": 0.0, "rho_trace_err": 0.0, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 8.326672684688674e-17, "jacobi_resid": 1.563194018672220e-13, "eig_unitarity_err": 8.770761894538737e-14},
+      {"g_sq": 10.000000000000000, "t_pred": 8.125000000000000, "eta_at_t_pred": 0.745634378873337, "s_uncond_chsh_at_t_pred": 1.701926140271971, "j_eberhard_r025_at_t_pred": -0.002690889862137, "j_eberhard_r005_at_t_pred": 0.000308462692287, "t_eval": 9.750000000000000, "eta_meson_bound_d1": 0.834091816355866, "eta_meson_contact_d0": 0.749267349564292, "p_bound_total": 0.989320180223980, "p_dissoc_d_ge2": 0.010679819776120, "s_uncond_chsh": 2.022813704538023, "j_eberhard_r025": 0.008274128139942, "j_eberhard_r005": 0.000879515776971, "p22_eberhard_r025": 0.0, "rho_trace_err": 0.0, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 5.551115123125783e-17, "jacobi_resid": 1.136868377216160e-13, "eig_unitarity_err": 8.459899447643693e-14},
+      {"g_sq": 20.000000000000000, "t_pred": 16.250000000000000, "eta_at_t_pred": 0.906092996515809, "s_uncond_chsh_at_t_pred": 2.339788499804650, "j_eberhard_r025_at_t_pred": 0.018966220861140, "j_eberhard_r005_at_t_pred": 0.001428021584701, "t_eval": 17.225000000000001, "eta_meson_bound_d1": 0.915480710067934, "eta_meson_contact_d0": 0.884762205428893, "p_bound_total": 0.999302866274596, "p_dissoc_d_ge2": 0.000697133725494, "s_uncond_chsh": 2.384805739569316, "j_eberhard_r025": 0.020477141128294, "j_eberhard_r005": 0.001505071955592, "p22_eberhard_r025": 0.0, "rho_trace_err": 0.0, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 0.0, "jacobi_resid": 2.273736754432321e-13, "eig_unitarity_err": 8.593126210598712e-14},
+      {"g_sq": 40.000000000000000, "t_pred": 32.500000000000000, "eta_at_t_pred": 0.941785422653975, "s_uncond_chsh_at_t_pred": 2.515478980913992, "j_eberhard_r025_at_t_pred": 0.024854387572542, "j_eberhard_r005_at_t_pred": 0.001727770926288, "t_eval": 33.149999999999999, "eta_meson_bound_d1": 0.942581848210286, "eta_meson_contact_d0": 0.933874727387013, "p_bound_total": 0.999957560344671, "p_dissoc_d_ge2": 4.243965540049052e-5, "s_uncond_chsh": 2.519539580540354, "j_eberhard_r025": 0.024990218180928, "j_eberhard_r005": 0.001734669914532, "p22_eberhard_r025": 0.0, "rho_trace_err": 0.0, "rho_herm_err": 0.0, "rho_min_eig": 0.0, "no_signaling_err": 5.551115123125783e-17, "jacobi_resid": 3.410605131648481e-13, "eig_unitarity_err": 7.993605777301127e-14}
+    ],
+    "single_quark_control_sweep": [
+      {"g_sq": 0.0, "t_scan_max": 18.000000000000000, "t_peak": 4.966527196652720, "eta_dst_peak": 0.985489768817220, "prob_src_min": 0.005807966581046, "prob_src_at_t_peak": 0.014406902107843, "s_uncond_chsh_peak": 2.747361471742261, "j_eberhard_r025_peak": 0.032594981289320},
+      {"g_sq": 2.000000000000000, "t_scan_max": 12.000000000000000, "t_peak": 2.224267782426779, "eta_dst_peak": 0.130974724057680, "prob_src_min": 0.593518986000763, "prob_src_at_t_peak": 0.593518986000763, "s_uncond_chsh_peak": 1.558929769463881, "j_eberhard_r025_peak": -0.012785180260365},
+      {"g_sq": 5.000000000000000, "t_scan_max": 12.000000000000000, "t_peak": 1.039330543933054, "eta_dst_peak": 0.004259068608792, "prob_src_min": 0.936728440564420, "prob_src_at_t_peak": 0.947826926655062, "s_uncond_chsh_peak": 1.983051311617352, "j_eberhard_r025_peak": -0.000498292593383},
+      {"g_sq": 7.500000000000000, "t_scan_max": 12.000000000000000, "t_peak": 0.743096234309623, "eta_dst_peak": 0.000889869487588, "prob_src_min": 0.971795489778887, "prob_src_at_t_peak": 0.976192446067896, "s_uncond_chsh_peak": 1.996444345525154, "j_eberhard_r025_peak": -0.000104569418773},
+      {"g_sq": 10.000000000000000, "t_scan_max": 14.625000000000000, "t_peak": 0.562133891213389, "eta_dst_peak": 0.000289295947165, "prob_src_min": 0.984614861982434, "prob_src_at_t_peak": 0.986203511498311, "s_uncond_chsh_peak": 1.998843220312762, "j_eberhard_r025_peak": -3.402201733842839e-5},
+      {"g_sq": 20.000000000000000, "t_scan_max": 25.837500000000002, "t_peak": 0.307269874476987, "eta_dst_peak": 1.850801460961595e-5, "prob_src_min": 0.996277617261863, "prob_src_at_t_peak": 0.996333147053409, "s_uncond_chsh_peak": 1.999925969595524, "j_eberhard_r025_peak": -2.177361094003497e-6},
+      {"g_sq": 40.000000000000000, "t_scan_max": 49.724999999999994, "t_peak": 4.551569037656903, "eta_dst_peak": 1.163772993671576e-6, "prob_src_min": 0.999065852131961, "prob_src_at_t_peak": 0.999065852131961, "s_uncond_chsh_peak": 1.999995344914565, "j_eberhard_r025_peak": -1.369142627051436e-7}
+    ],
+    "cross_2d_verts": 9,
+    "cross_2d_dim": 81,
+    "isotropic_cross_control_sweep": [
+      {"g_sq": 0.0, "t_eval": 4.800000000000000, "p_bound_total": 0.250056663612752, "eta_east_arm": 0.062492862809765, "max_arm_symmetry_err": 6.453171330633722e-16, "s_uncond_chsh": 1.768885284787572, "j_eberhard_r025": -0.006754811474936},
+      {"g_sq": 10.000000000000000, "t_eval": 9.000000000000000, "p_bound_total": 0.992442626566674, "eta_east_arm": 0.195000929576522, "max_arm_symmetry_err": 2.137179322403426e-15, "s_uncond_chsh": 1.403598973589631, "j_eberhard_r025": -0.017125642150600},
+      {"g_sq": 20.000000000000000, "t_eval": 22.500000000000000, "p_bound_total": 0.997914715548104, "eta_east_arm": 0.200392037196396, "max_arm_symmetry_err": 3.136380044566067e-15, "s_uncond_chsh": 1.392326847513698, "j_eberhard_r025": -0.017433879770960},
+      {"g_sq": 40.000000000000000, "t_eval": 43.000000000000000, "p_bound_total": 0.999865640910496, "eta_east_arm": 0.205633101463659, "max_arm_symmetry_err": 2.886579864025407e-15, "s_uncond_chsh": 1.381637501935471, "j_eberhard_r025": -0.017725016155391}
+    ],
+    "ladder_2d_verts": 8,
+    "ladder_2d_edges": 10,
+    "ladder_2d_plaquettes": 3,
+    "ladder_2d_gauss_dim": 1728,
+    "ladder_2d_herm_err": 0.0,
+    "ladder_2d_gauss_closure_exact": true,
+    "ladder_2d_sweep": [
+      {"g_sq": 0.0, "beta_magnetic": 0.250000000000000, "t_eval": 5.500000000000000, "eta_2d_col3_bound": 0.140822387208391, "eta_2d_col3_d0": 0.072578363476563, "p_bound_total": 0.540193568933976, "p_dissoc_d_ge2": 0.459806431066024, "norm_err": 7.771561172376096e-16, "reversal_err": 3.343264624621575e-16, "s_uncond_chsh": 1.532462722653905, "j_eberhard_r025": -0.013534371652659},
+      {"g_sq": 12.000000000000000, "beta_magnetic": 0.250000000000000, "t_eval": 22.242475987415734, "eta_2d_col3_bound": 0.651479337578627, "eta_2d_col3_d0": 0.579007568457473, "p_bound_total": 0.982405955577317, "p_dissoc_d_ge2": 0.017594044422688, "norm_err": 4.218847493575595e-15, "reversal_err": 2.429442219961110e-14, "s_uncond_chsh": 1.443389412410917, "j_eberhard_r025": -0.011732519070491},
+      {"g_sq": 20.000000000000000, "beta_magnetic": 0.250000000000000, "t_eval": 35.185837720205683, "eta_2d_col3_bound": 0.849711447741412, "eta_2d_col3_d0": 0.777099265025806, "p_bound_total": 0.996201607147558, "p_dissoc_d_ge2": 0.003798392852454, "norm_err": 1.398881011027697e-14, "reversal_err": 3.554448559943259e-14, "s_uncond_chsh": 2.087324677651071, "j_eberhard_r025": 0.010458936471557}
+    ]
+  },
+  "epistemic_scope": {
+    "tier_a_lean_module": "code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean",
+    "tier_b_rust_engine": "code/compute/physics/canonical-link-autonomous-bell-rust/src/main.rs",
+    "tier_c_open_boundary": "Part 1 verifies a single-particle discrete brickwork link-bearing QCA where the 1D 6-ring closed Wilson loop U_plaq is a global weight-6 link operator (matter-projector light cone holds strictly while local weight-4 plaquettes require D >= 2) and theta_even = theta_odd = beta = 0 is the vacuum-link static identity limit rather than nontrivial bare U. Part 2 runs continuous-time exp(-i H t) spinless one-arm arrival dynamics with q_bg = 0 everywhere feeding an analytic V = 1 spin-factorized bipartite channel, and its 2x4 3-plaquette lattice is a finite quasi-1D 2-row hard-walled strip with open-boundary revival rather than open-plane 2D collimation without boundaries. Explicit Tier C boundaries remain: (1) dynamical spin-entanglement decoherence beyond the analytic V = 1 spin-factorized channel, (2) directed momentum collimation in open-plane D >= 2 beyond the isotropic eta_iso <= 1 / (2 D) <= 1/4 < 2/3 dilution floor, (3) unmodified 0-link bare U line-parity freezing (Z_2^216, eta = 1/16), and (4) full infinite-dimensional continuum 3+1D SU(3) QCD meson and hadron scattering."
+  }
+}

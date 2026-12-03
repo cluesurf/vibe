@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,071` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `142` library modules
-(`144` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,173` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `168` library modules
+(`170` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1706,7 +1706,47 @@ private def manifest_EmpiricalHumanEEGValidation : List Unit := [
   checkHeadline (@Vibe.EmpiricalHumanEEGValidation.thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome)
 ]
 
-/-- Complete `1,149`-theorem manifest aggregator summing ALL `135` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CanonicalLinkRuleAndAutonomousBell` (6 headline theorems). -/
+private def manifest_CanonicalLinkRuleAndAutonomousBell : List Unit := [
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_canonical_multi_site_link_beat_unitarity_and_lightcone),
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_color_neutral_meson_zero_string_energy),
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_meson_effective_dispersion_and_binding),
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_receiver_free_entangled_meson_bell_violation),
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal),
+  checkHeadline (@Vibe.CanonicalLinkRuleAndAutonomousBell.thm_cla_tier_c_collimation_and_continuum_qcd_boundary)
+]
+
+/-- `Vibe.AllLoopLorentzAndScaleHierarchy` (6 headline theorems). -/
+private def manifest_AllLoopLorentzAndScaleHierarchy : List Unit := [
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_wf4_degree2_and_degree4_invariant_classification),
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_all_loop_wf4_lorentz_protection),
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_wick_rotation_and_dim8_astrophysical_clearance),
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy),
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_two_loop_lattice_ward_and_symmetry_structure),
+  checkHeadline (@Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary)
+]
+
+/-- `Vibe.DynamicalHorizonEntropySink` (6 headline theorems). -/
+private def manifest_DynamicalHorizonEntropySink : List Unit := [
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_global_unitary_purity_and_local_entropy_export),
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_hyperbolic_tree_escape_vs_flat_recurrence),
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_unitary_shift_bath_refresh_and_margin_survival),
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_reflective_flat_box_recurrence_collapse),
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_hyperbolic_dilution_residual_heat_bound),
+  checkHeadline (@Vibe.DynamicalHorizonEntropySink.thm_dhe_tier_c_poincare_recurrence_and_past_hypothesis)
+]
+
+/-- `Vibe.MultiCohortHumanEEGAndPCI` (6 headline theorems). -/
+private def manifest_MultiCohortHumanEEGAndPCI : List Unit := [
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_pci_st_nonneg_zero_baseline_and_monotonicity),
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_wilcoxon_signed_rank_exact_dp_symmetry),
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_tep_trial_averaging_snr_and_baseline_invariance),
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_stouffer_and_fisher_meta_z_calibration),
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_paired_pci_vs_boundary_concordance_bounds),
+  checkHeadline (@Vibe.MultiCohortHumanEEGAndPCI.thm_mhe_tier_c_observational_tms_and_prospective_n84_boundary)
+]
+
+/-- Complete `1,173`-theorem manifest aggregator summing ALL `139` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1842,4 +1882,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_UnifiedLinkBeatAndBellTransport.length +
   manifest_LoopLorentzProtectionAndHierarchy.length +
   manifest_AutonomousLocal4DQEC.length +
-  manifest_EmpiricalHumanEEGValidation.length
+  manifest_EmpiricalHumanEEGValidation.length +
+  manifest_CanonicalLinkRuleAndAutonomousBell.length +
+  manifest_AllLoopLorentzAndScaleHierarchy.length +
+  manifest_DynamicalHorizonEntropySink.length +
+  manifest_MultiCohortHumanEEGAndPCI.length
