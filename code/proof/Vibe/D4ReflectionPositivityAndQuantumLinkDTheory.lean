@@ -153,9 +153,8 @@ private theorem rqd_star_ofReal (r : ℝ) : star (r : ℂ) = (r : ℂ) := by
 private theorem rqd_star_mul_self (z : ℂ) :
     star z * z = ((Complex.normSq z : ℝ) : ℂ) := by
   apply Complex.ext
-  · simp [Complex.star_def, Complex.normSq_apply]
-    ring
-  · simp [Complex.star_def]
+  · simp [Complex.normSq_apply]
+  · simp
     ring
 
 private theorem rqd_normSq_nonneg (z : ℂ) : 0 ≤ Complex.normSq z := by
@@ -193,7 +192,7 @@ private theorem rqd_t2_psd_identity {n m : ℕ} (K : Matrix (Fin n) (Fin m) ℂ)
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [hStep]
       simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => by ring
+      refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => (mul_assoc _ _ _).symm
     rw [h1, Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Finset.sum_mul]
@@ -264,7 +263,8 @@ theorem thm_rqd_d4_site_mirror_reflection_positivity_and_t2_psd :
       exact hReNn
     · rw [hEq, Complex.ofReal_im]
   · intro x hEven hFlip
-    unfold rqdD4Even rqdHalfIntReflect at hEven hFlip
+    unfold rqdD4Even at hEven hFlip
+    unfold rqdHalfIntReflect at hFlip
     simp only [Fin.reduceEq, ↓reduceIte] at hFlip
     omega
 
@@ -579,6 +579,7 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
     intro x r hxNeg hxpPos
     have hGe2 : 2 ≤ rqdRootFunc (Vibe.Base.D4.root24 r) := by
       unfold rqdRootFunc at hxNeg hxpPos ⊢
+      dsimp only at hxpPos
       omega
     have hr0 : r = 0 := rqd_root_f_ge2 r hGe2
     subst hr0
@@ -608,6 +609,7 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
     intro x r hxPos hxpNeg
     have hLeNeg2 : rqdRootFunc (Vibe.Base.D4.root24 r) ≤ -2 := by
       unfold rqdRootFunc at hxPos hxpNeg ⊢
+      dsimp only at hxpNeg
       omega
     have hr3 : r = 3 := rqd_root_f_le_neg2 r hLeNeg2
     subst hr3
@@ -684,6 +686,7 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
     have e01 := h01 μ
     have e02 := h02 μ
     have e12 := h12 μ
+    dsimp only
     rcases le_total (v1 μ) (v2 μ) with h1 | h1
     · rw [min_eq_left h1]
       rcases le_total (v0 μ) (v1 μ) with h2 | h2
@@ -726,7 +729,7 @@ private def rqdMat4GComm (A B : Fin 4 → Fin 4 → ℤ × ℤ) : Fin 4 → Fin 
 private def rqdMat4GAnti (A B : Fin 4 → Fin 4 → ℤ × ℤ) : Fin 4 → Fin 4 → ℤ × ℤ :=
   rqdMat4GAdd (rqdMat4GMul A B) (rqdMat4GMul B A)
 
-private noncomputable def rqdMat4FromInt (A : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
+noncomputable def rqdMat4FromInt (A : Fin 4 → Fin 4 → ℤ × ℤ) (s : ℝ) :
     Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j => (s : ℂ) * Vibe.Base.Q8.gToC (A i j)
 
@@ -983,8 +986,8 @@ private theorem rqd_left_U_cov (a : Fin 3) (α β : Fin 2) :
   change ((1 / 2 : ℝ) : ℂ) * Vibe.Base.Q8.gToC
       (rqdMat4GComm (rqdLRInt ⟨a.val, by omega⟩) (rqdLinkUInt α β) i j) = _
   rw [rqd_left_U_cov_int a α β i j, Fin.sum_univ_two]
-  simp only [Matrix.neg_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-    rqdTau, Vibe.Base.Q8.gToC_scale, Vibe.Base.Q8.gToC_add, Vibe.Base.Q8.gToC_mul,
+  simp only [rqdMat4FromInt, Matrix.neg_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply,
+    smul_eq_mul, rqdTau, Vibe.Base.Q8.gToC_scale, Vibe.Base.Q8.gToC_add, Vibe.Base.Q8.gToC_mul,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
   push_cast
   ring
@@ -998,7 +1001,7 @@ private theorem rqd_right_U_cov (a : Fin 3) (α β : Fin 2) :
   change ((1 / 2 : ℝ) : ℂ) * Vibe.Base.Q8.gToC
       (rqdMat4GComm (rqdLRInt ⟨a.val + 3, by omega⟩) (rqdLinkUInt α β) i j) = _
   rw [rqd_right_U_cov_int a α β i j, Fin.sum_univ_two]
-  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
+  simp only [rqdMat4FromInt, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
     rqdTau, Vibe.Base.Q8.gToC_add, Vibe.Base.Q8.gToC_mul,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
   push_cast
@@ -1148,7 +1151,10 @@ theorem thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance :
     ext i j
     simp only [rqdMat4FromInt, rqdMat4GOne, Matrix.of_apply, Matrix.smul_apply,
       Matrix.one_apply, smul_eq_mul, Vibe.Base.Q8.gToC_scale]
-    by_cases hij : i = j <;> simp [hij, Vibe.Base.Q8.gToC] <;> ring
+    by_cases hij : i = j
+    · simp [hij, Vibe.Base.Q8.gToC]
+      ring
+    · simp [hij, Vibe.Base.Q8.gToC]
   have hCasDiff :
       (rqdLeft 0 * rqdLeft 0 + rqdLeft 1 * rqdLeft 1 + rqdLeft 2 * rqdLeft 2) -
       (rqdRight 0 * rqdRight 0 + rqdRight 1 * rqdRight 1 + rqdRight 2 * rqdRight 2) =
