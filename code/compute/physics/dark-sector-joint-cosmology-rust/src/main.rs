@@ -2648,7 +2648,8 @@ fn solve_horosphere_inflation() -> (Vec<InflationSample>, f64, f64) {
     };
 
     // Exact RK4 integration of dx/dN = 2 alpha_c / (exp(alpha_c x) - 1) from N = 0 to 60
-    let steps = 600usize;
+    let steps_per_efold = 200usize;
+    let steps = 60 * steps_per_efold;
     let dn = 60.0 / (steps as f64);
     let rhs = |x: f64| -> f64 { (2.0 * alpha_c) / ((alpha_c * x).exp() - 1.0) };
     let mut x = x_end;
@@ -2667,7 +2668,7 @@ fn solve_horosphere_inflation() -> (Vec<InflationSample>, f64, f64) {
     let sample_ns = [50usize, 55, 58, 60];
     let mut samples = Vec::with_capacity(sample_ns.len());
     for &n_int in &sample_ns {
-        let idx = n_int * 10;
+        let idx = n_int * steps_per_efold;
         let x_n = xs[idx];
         let nf = n_int as f64;
         let err = (analytic_n(x_n) - nf).abs();

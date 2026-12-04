@@ -219,7 +219,6 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
       ring
     · unfold cbsXrayRatePerAtom cbsEtaCsl
       field_simp [hPiNe, hmNNe, hrCNe, hcNe, hENe]
-      ring
   have hCslExcl : ∀ rC etaMax lamTest lam : ℝ,
       0 < rC → etaMax < cbsEtaCsl lamTest rC → lamTest ≤ lam →
       etaMax < cbsEtaCsl lam rC := by
@@ -246,7 +245,6 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     have hR0Ne : R0 ≠ 0 := ne_of_gt hR0
     have hENe : E ≠ 0 := ne_of_gt hE
     field_simp [hPiNe, hSqrtPiNe, hmNNe, hHbarNe, hcNe, hR0Ne, hENe]
-    ring
   have hDpMono : ∀ G mN hbar R1 R2 : ℝ,
       0 < G → 0 < mN → 0 < hbar → 0 < R1 → R1 < R2 →
       cbsEtaDp G mN hbar R2 < cbsEtaDp G mN hbar R1 := by
@@ -269,7 +267,6 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
           3 * Real.sqrt Real.pi * hbar * R1 ^ 3) /
         ((3 * Real.sqrt Real.pi * hbar * R1 ^ 3) * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3)) := by
       field_simp [ne_of_gt hD1Pos, ne_of_gt hD2Pos]
-      ring
     have hDiffPos : 0 < G * mN ^ 2 * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3 -
           3 * Real.sqrt Real.pi * hbar * R1 ^ 3) /
         ((3 * Real.sqrt Real.pi * hbar * R1 ^ 3) * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3)) := by
@@ -304,9 +301,12 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     intro V0 gammaCol gammaGasP P t hV0 hCol hGasP hP ht
     unfold cbsVisibilityWithGas
     refine ⟨?_, ?_, ?_⟩
-    · have hExpLt : Real.exp (-(0 + gammaGasP * P) * t) < 1 := by
+    · have hNeg : -(0 + gammaGasP * P) * t < 0 := by
+        rw [zero_add, neg_mul]
+        exact neg_lt_zero.mpr (mul_pos (mul_pos hGasP hP) ht)
+      have hExpLt : Real.exp (-(0 + gammaGasP * P) * t) < 1 := by
         rw [← Real.exp_zero]
-        exact Real.exp_lt_exp.mpr (by nlinarith)
+        exact Real.exp_lt_exp.mpr hNeg
       nlinarith
     · rw [show -(0 + gammaGasP * 0) * t = 0 by ring, Real.exp_zero, mul_one]
     · have hExpLt : Real.exp (-(gammaCol + gammaGasP * 0) * t) < 1 := by
@@ -341,7 +341,8 @@ private theorem cbs_ballShell_ge_pow18 : ∀ r : ℕ, 18 ^ r ≤ Vibe.ballShell 
       rw [h1]
       norm_num
     | succ m =>
-      have hRate := (Vibe.thm_cusp_and_ball_growth_rate_bounds.2.1 (m + 1) (by omega)).1
+      have hRate : 1827 * Vibe.ballShell (m + 1) ≤ 100 * Vibe.ballShell (m + 2) :=
+        (Vibe.thm_cusp_and_ball_growth_rate_bounds.2.1 (m + 1) (by omega)).1
       have hStep : 18 * Vibe.ballShell (m + 1) ≤ Vibe.ballShell (m + 2) := by omega
       have hPow : 18 ^ (m + 2) = 18 * 18 ^ (m + 1) := by ring
       rw [hPow]
@@ -369,16 +370,15 @@ private theorem cbs_pow_antitone_unit {a : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) {
 
 private theorem cbs_pow_strict_antitone_unit {a : ℝ} (ha : 0 < a) (ha1 : a < 1) {m n : ℕ}
     (hmn : m < n) : a ^ n < a ^ m := by
-  have hEq : n = m + (n - m - 1) + 1 := by omega
-  have hSplit : a ^ n = a ^ m * (a ^ (n - m - 1) * a) := by
-    rw [hEq, pow_succ, pow_add]
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = m + k + 1 := ⟨n - m - 1, by omega⟩
+  have hSplit : a ^ n = a ^ m * (a ^ k * a) := by
+    rw [hk, pow_succ, pow_add]
     ring
   rw [hSplit]
   have hm : 0 < a ^ m := pow_pos ha m
-  have hdPos : 0 < a ^ (n - m - 1) := pow_pos ha (n - m - 1)
-  have hdLe : a ^ (n - m - 1) ≤ 1 :=
-    Vibe.Base.RealAnalysis.pow_le_one_real (le_of_lt ha) (le_of_lt ha1) (n - m - 1)
-  have hStep : a ^ (n - m - 1) * a < 1 := by nlinarith
+  have hdLe : a ^ k ≤ 1 :=
+    Vibe.Base.RealAnalysis.pow_le_one_real (le_of_lt ha) (le_of_lt ha1) k
+  have hStep : a ^ k * a < 1 := by nlinarith
   nlinarith
 
 private theorem cbs_095_pow_8857_lt_1e100 :
@@ -543,7 +543,7 @@ private theorem cbs_manton_ncs_strictMono {mu1 mu2 : ℝ} (hLt : mu1 < mu2) :
       2 * Real.cos (mu2 + mu1) * Real.sin d := by
     have hA : 2 * mu2 = (mu2 + mu1) + d := by ring
     have hB : 2 * mu1 = (mu2 + mu1) - d := by ring
-    rw [hA, hB, Real.sin_add, Real.sin_sub]
+    rw [hA, hB, Real.sin_add (mu2 + mu1) d, Real.sin_sub (mu2 + mu1) d]
     ring
   obtain ⟨hSinLo, hSinHi⟩ := cbs_sin_abs_lt hd
   have hCosSq := Real.sin_sq_add_cos_sq (mu2 + mu1)
@@ -583,12 +583,14 @@ theorem thm_cbs_3d_su2_hedgehog_chern_simons_half :
     unfold cbsMantonNcs
     rw [show 2 * (Real.pi / 2) = Real.pi by ring, Real.sin_pi]
     field_simp [hPiNe]
+    ring
   have hOne : cbsMantonNcs Real.pi = 1 := by
     unfold cbsMantonNcs
     have hSin2Pi : Real.sin (2 * Real.pi) = 0 := by
       rw [show 2 * Real.pi = Real.pi + Real.pi by ring, Real.sin_add_pi, Real.sin_pi, neg_zero]
     rw [hSin2Pi]
     field_simp [hPiNe]
+    ring
   have hRefl : ∀ mu : ℝ, cbsMantonNcs (Real.pi - mu) = 1 - cbsMantonNcs mu := by
     intro mu
     unfold cbsMantonNcs
@@ -759,7 +761,7 @@ theorem thm_cbs_klinkhamer_manton_energy_monotonicity_and_bounds :
         exact ⟨hdf0, hf0, hdh0, hh1f0, hPot0⟩
       · rintro ⟨hdf0, hf0, hdh0, hh1f0, hPot0⟩
         unfold cbsKmDensity
-        have hF2 : f ^ 2 * (1 - f) ^ 2 = (f * (1 - f)) ^ 2 := by ring
+        have hF2 : (8 / xi ^ 2) * f ^ 2 * (1 - f) ^ 2 = (8 / xi ^ 2) * (f * (1 - f)) ^ 2 := by ring
         have hH2 : h ^ 2 * (1 - f) ^ 2 = (h * (1 - f)) ^ 2 := by ring
         have hP2 : (kappa / 4) * xi ^ 2 * (h ^ 2 - 1) ^ 2 =
             (xi ^ 2 / 4) * (kappa * (h ^ 2 - 1) ^ 2) := by ring
@@ -926,11 +928,7 @@ theorem thm_cbs_morse_index_one_saddle_and_arrhenius_barrier :
       have hEval : cbsQuadForm eigs (cbsUnstableVec c) = eigs 0 * c ^ 2 := by
         unfold cbsQuadForm cbsUnstableVec
         rw [Fin.sum_univ_succ]
-        have hTail : (∑ j : Fin n, eigs j.succ * (if j.succ = 0 then c else 0) ^ 2) = 0 := by
-          refine Finset.sum_eq_zero fun j _ => ?_
-          have hNe : j.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero j
-          simp [hNe]
-        simp [hTail]
+        simp
       refine ⟨hEval, fun hc => ?_⟩
       rw [hEval]
       have hc2 : 0 < c ^ 2 := sq_pos_of_ne_zero hc
@@ -952,13 +950,18 @@ theorem thm_cbs_morse_index_one_saddle_and_arrhenius_barrier :
       · intro hQ0
         rw [hSplit] at hQ0
         funext i
+        simp only [Pi.zero_apply]
         refine Fin.cases hv0 (fun j => ?_) i
         have hSingle : eigs j.succ * (v j.succ) ^ 2 ≤
             ∑ k : Fin n, eigs k.succ * (v k.succ) ^ 2 :=
           Finset.single_le_sum (fun k _ => hTermNn k) (Finset.mem_univ j)
-        have hTerm0 : eigs j.succ * (v j.succ) ^ 2 ≤ 0 := by linarith
-        have hEj := hPos j
-        nlinarith [sq_nonneg (v j.succ)]
+        have hTerm0 : eigs j.succ * (v j.succ) ^ 2 = 0 :=
+          le_antisymm (by linarith) (hTermNn j)
+        have hSq0 : (v j.succ) ^ 2 = 0 := by
+          rcases mul_eq_zero.mp hTerm0 with hBad | hOk
+          · exact absurd hBad (ne_of_gt (hPos j))
+          · exact hOk
+        exact sq_eq_zero_iff.mp hSq0
       · intro hvEq
         rw [hSplit, hvEq]
         simp

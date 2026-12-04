@@ -110,7 +110,9 @@ noncomputable def dscThermalRelic (cFo sv : ℝ) : ℝ :=
 
 private theorem dsc_cube_le_cube {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : a ^ 3 ≤ b ^ 3 := by
   have hb : 0 ≤ b := le_trans ha hab
-  have hsq : a ^ 2 ≤ b ^ 2 := mul_le_mul hab hab ha hb
+  have hsq : a ^ 2 ≤ b ^ 2 := by
+    rw [sq, sq]
+    exact mul_le_mul hab hab ha hb
   have h3 : a ^ 2 * a ≤ b ^ 2 * b := mul_le_mul hsq hab ha (sq_nonneg b)
   have ha3 : a ^ 3 = a ^ 2 * a := by ring
   have hb3 : b ^ 3 = b ^ 2 * b := by ring

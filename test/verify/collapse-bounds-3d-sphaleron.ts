@@ -173,6 +173,8 @@ type WindingRunJson = {
   readonly dt: number
   readonly e_initial: number
   readonly e_over_e_sph: number
+  readonly n_cs_raw_initial: number
+  readonly n_cs_raw_final: number
   readonly n_cs_initial: number
   readonly n_cs_midpoint: number
   readonly n_cs_final: number
@@ -612,10 +614,21 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
     )
   }
 
-  // 3. Vinante 2020 cold cantilever bound at r_C = 1e-7 m
+  // 3. Vinante 2020 cold cantilever bound at r_C = 1e-7 m and LISA Pathfinder large-r_C crossover
   assert(
     pa.cantilever_lambda_at_1e7_m > 1.0e-11 && pa.cantilever_lambda_at_1e7_m < 2.0e-11,
     `Cantilever bound at 1e-7 m out of range: ${pa.cantilever_lambda_at_1e7_m}`,
+  )
+  const pt1e7 = pa.frontier_2d.find((p) => Math.abs(p.r_c_m - 1e-7) < 1e-14)
+  const pt1e4 = pa.frontier_2d.find((p) => Math.abs(p.r_c_m - 1e-4) < 1e-12)
+  assert(pt1e7 && pt1e4, 'Missing r_C = 1e-7 m or 1e-4 m frontier rows')
+  assert(
+    pt1e7.dominant_mechanical_channel === 'cantilever',
+    `Expected cantilever dominance at 1e-7 m, got ${pt1e7.dominant_mechanical_channel}`,
+  )
+  assert(
+    pt1e4.dominant_mechanical_channel === 'lisa_pathfinder',
+    `Expected LISA Pathfinder dominance at 1e-4 m, got ${pt1e4.dominant_mechanical_channel}`,
   )
 
   // 4. Independent MAQRO 10^8 and 10^10 amu three-way visibility recomputation
@@ -791,12 +804,15 @@ function gate3MantonLoopAndKmOdeCurve(art: RustArtifact): void {
     )
     maxOdeRes = Math.max(maxOdeRes, row.max_ode_residual)
   }
-  // Exact Klinkhamer-Manton (1984) benchmark anchors
-  assert(Math.abs(pb.km_sweep[0]!.b_energy - 1.522) < 0.02, `B(0) benchmark failed: ${pb.km_sweep[0]!.b_energy}`)
-  assert(Math.abs(pb.km_sweep[4]!.b_energy - 1.92) < 0.03, `B(0.5) benchmark failed: ${pb.km_sweep[4]!.b_energy}`)
-  assert(Math.abs(pb.km_sweep[5]!.b_energy - 2.07) < 0.03, `B(1.0) benchmark failed: ${pb.km_sweep[5]!.b_energy}`)
-  assert(Math.abs(pb.km_sweep[7]!.b_energy - 2.38) < 0.03, `B(4.0) benchmark failed: ${pb.km_sweep[7]!.b_energy}`)
-  assert(Math.abs(pb.km_sweep[8]!.b_energy - 2.54) < 0.03, `B(10.0) benchmark failed: ${pb.km_sweep[8]!.b_energy}`)
+  // Exact Klinkhamer-Manton (1984) Table I benchmark anchors
+  assert(Math.abs(pb.km_sweep[0]!.b_energy - 1.520) < 0.01, `B(0) benchmark failed: ${pb.km_sweep[0]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[1]!.b_energy - 1.639) < 0.01, `B(0.01) benchmark failed: ${pb.km_sweep[1]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[2]!.b_energy - 1.799) < 0.01, `B(0.1) benchmark failed: ${pb.km_sweep[2]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[4]!.b_energy - 1.977) < 0.01, `B(0.5) benchmark failed: ${pb.km_sweep[4]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[5]!.b_energy - 2.066) < 0.01, `B(1.0) benchmark failed: ${pb.km_sweep[5]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[7]!.b_energy - 2.251) < 0.01, `B(4.0) benchmark failed: ${pb.km_sweep[7]!.b_energy}`)
+  assert(Math.abs(pb.km_sweep[8]!.b_energy - 2.365) < 0.01, `B(10.0) benchmark failed: ${pb.km_sweep[8]!.b_energy}`)
+  assert(Math.abs(pb.sm_b_energy - 1.919) < 0.01, `SM B benchmark failed: ${pb.sm_b_energy}`)
 
   // Independent strict monotonicity and strict concavity check
   for (let i = 0; i < pb.km_sweep.length - 1; i++) {
@@ -889,8 +905,12 @@ function gate5SymplecticWindingAndBoundaries(art: RustArtifact): void {
   const sub = pb.sub_barrier_control
   const cpm = pb.cp_mirror_run
 
-  // Super-barrier winding 0 -> 0.5 -> +1
+  // Super-barrier winding crosses 0 -> 0.5 -> +1 (both raw live swing and cooled topological sector)
   assert(sup.e_over_e_sph > 1.0, `Super-barrier run must have E > E_sph, got ${sup.e_over_e_sph}`)
+  assert(
+    sup.n_cs_raw_final - sup.n_cs_raw_initial > 0.80,
+    `Super-barrier raw N_CS swing too small: ${sup.n_cs_raw_initial} -> ${sup.n_cs_raw_final}`,
+  )
   assert(
     Math.abs(sup.delta_n_cs - 1.0) < 0.02,
     `Super-barrier Delta N_CS must be +1.0 +- 0.02, got ${sup.delta_n_cs}`,

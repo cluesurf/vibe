@@ -187,7 +187,7 @@ fn solve_gw_shell_bvp(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> GwScanRow {
         let m = k - 1;
         let diag_val = (lam4 * a_ir + a_uv) / b_link;
         let mut sub = vec![0.0_f64; m];
-        let mut diag = vec![diag_val; m];
+        let diag = vec![diag_val; m];
         let mut sup = vec![0.0_f64; m];
         let mut rhs = vec![0.0_f64; m];
         for i in 0..m {
@@ -2936,7 +2936,7 @@ mod tests {
 
     #[test]
     fn test_goldberger_wise_thomas_and_controls() {
-        let eps = 0.05;
+        let eps: f64 = 0.05;
         let z_plus = (4.0 + eps + (eps * (4.0 + eps)).sqrt()) / (2.0 * (2.0 + eps));
         assert!((z_plus - 45.0 / 41.0).abs() < 1e-15);
         let v_uv = z_plus * horo_lambda();

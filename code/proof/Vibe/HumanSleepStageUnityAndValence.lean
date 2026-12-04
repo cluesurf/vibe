@@ -657,7 +657,7 @@ theorem thm_hsv_ssa_effective_dimension_and_spectral_entropy_bounds :
             = ∑ i : Fin k, (c + (if i = i0 then w - c else 0)) :=
               Finset.sum_congr rfl fun i _ => hPt i
         _ = (∑ _i : Fin k, c) + (∑ i : Fin k, if i = i0 then w - c else 0) :=
-              Finset.sum_add_distrib _ _
+              Finset.sum_add_distrib
         _ = (k : ℝ) * c + (w - c) := by
               simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
                 Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
@@ -753,7 +753,8 @@ theorem thm_hsv_emg_atonia_double_dissociation_identifiability :
           (Vibe.EmpiricalHumanEEGValidation.eheCoupledEnvMI rho2) <
         Vibe.EmpiricalHumanEEGValidation.eheMargin bInt
           (Vibe.EmpiricalHumanEEGValidation.eheCoupledEnvMI rho1))) := by
-  have hEnv := Vibe.EmpiricalHumanEEGValidation.thm_ehe_autonomous_margin_env_channel_monotone.2.2
+  have hEnv :=
+    Vibe.EmpiricalHumanEEGValidation.thm_ehe_autonomous_margin_env_channel_monotone.{0, 0}.2.2
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro yScalp yEmg hScalp hEmg f hf hEq
     have hLe : f (yEmg .rem) ≤ f (yEmg .nremN3) := hf (yEmg .rem) (yEmg .nremN3) hEmg

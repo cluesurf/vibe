@@ -388,15 +388,16 @@ fn singular_values3(m: &Mat3C) -> [f64; 3] {
     ]
 }
 
-// Complex symmetric 3x3 Takagi SVD: U^T M U = diag(s_0, s_1, s_2) with s_k >= 0.
+// Complex symmetric 3x3 Takagi SVD: U^T M U = diag(s_0, s_1, s_2) with 0 <= s_0 <= s_1 <= s_2.
 fn takagi_svd3(m_sym: &Mat3C) -> ([f64; 3], Mat3C, f64, f64) {
+    let m_scale = mat3_frob_norm(m_sym).max(1e-30);
     let h = mat3_mul(&mat3_dag(m_sym), m_sym);
     let (eig_sq, mut v) = hermitian_eig3(&h);
     let mut d = mat3_mul(&mat3_trans(&v), &mat3_mul(m_sym, &v));
 
     for _pass in 0..10 {
         for &(p, q) in &[(0usize, 1usize), (0, 2), (1, 2)] {
-            if d[p][q].abs() > 1e-13 {
+            if d[p][q].abs() > 1e-13 * m_scale {
                 let a = d[p][p];
                 let b = d[p][q];
                 let c = d[q][q];
@@ -424,24 +425,44 @@ fn takagi_svd3(m_sym: &Mat3C) -> ([f64; 3], Mat3C, f64, f64) {
     for k in 0..3 {
         let diag_k = d[k][k];
         let mag = diag_k.abs();
-        singular[k] = if mag > 1e-16 {
+        singular[k] = if mag > 1e-16 * m_scale {
             mag
         } else {
             eig_sq[k].max(0.0).sqrt()
         };
-        let half_phi = if mag > 1e-18 { 0.5 * diag_k.arg() } else { 0.0 };
+        let half_phi = if mag > 1e-18 * m_scale {
+            0.5 * diag_k.arg()
+        } else {
+            0.0
+        };
         phases[k][k] = C64::exp_i(-half_phi);
     }
-    let u = mat3_mul(&v, &phases);
+    let u_raw = mat3_mul(&v, &phases);
+
+    // Always re-sort columns in ascending order of singular value so Takagi rotations cannot swap states
+    let mut order = [0usize, 1, 2];
+    order.sort_by(|&a, &b| {
+        singular[a]
+            .partial_cmp(&singular[b])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut sing_sorted = [0.0; 3];
+    let mut u = [[C64::ZERO; 3]; 3];
+    for (new_c, &old_c) in order.iter().enumerate() {
+        sing_sorted[new_c] = singular[old_c];
+        for r in 0..3 {
+            u[r][new_c] = u_raw[r][old_c];
+        }
+    }
+
     let diag_check = mat3_mul(&mat3_trans(&u), &mat3_mul(m_sym, &u));
     let mut target = [[C64::ZERO; 3]; 3];
     for k in 0..3 {
-        target[k][k] = C64::from_re(singular[k]);
+        target[k][k] = C64::from_re(sing_sorted[k]);
     }
-    let scale = mat3_frob_norm(m_sym).max(1e-30);
-    let recon_err = mat3_frob_diff(&diag_check, &target) / scale;
+    let recon_err = mat3_frob_diff(&diag_check, &target) / m_scale;
     let unit_err = mat3_unitarity_err(&u);
-    (singular, u, recon_err, unit_err)
+    (sing_sorted, u, recon_err, unit_err)
 }
 
 fn jarlskog_from_u(v: &Mat3C) -> f64 {
@@ -761,24 +782,155 @@ fn eval_cfiql_potentials(tau: C64, m: u32, n: u32, beta_j: f64) -> (f64, f64) {
     (v_sugra, v_noscale)
 }
 
-fn grad_cfiql(tau: C64, m: u32, n: u32, beta_j: f64, noscale: bool) -> f64 {
-    // 4-point Richardson central difference cancels O(h^2) and O(h^3) terms cleanly even at H = 0
-    let h = 1e-5_f64;
-    let eval = |t: C64| -> f64 {
-        let (vs, vn) = eval_cfiql_potentials(t, m, n, beta_j);
-        if noscale { vn } else { vs }
+fn eval_cfiql_potentials_and_grad(tau: C64, m: u32, n: u32, beta_j: f64) -> (f64, f64, f64, f64) {
+    let eta = dedekind_eta(tau);
+    let (e2, e2_star, e4, e6) = eisenstein_series(tau);
+    let eta4 = eta.powu(4);
+    let eta8 = eta4.mul(eta4);
+    let eta12 = eta8.mul(eta4);
+    let eta24 = eta12.mul(eta12);
+
+    let a = e6.div(eta12);
+    let b = e4.div(eta8);
+    let j = e4.powu(3).div(eta24);
+
+    // Exact Ramanujan first and second derivatives:
+    //   A'  = -i pi E_4^2 / eta^{12}
+    //   B'  = -(2 i pi / 3) E_6 / eta^8
+    //   j'  = -2 i pi E_4^2 E_6 / eta^{24}
+    //   A'' = (pi^2 / 3) (E_2 E_4^2 - 4 E_4 E_6) / eta^{12}
+    //   B'' = (2 pi^2 / 9) (E_2 E_6 - 3 E_4^2) / eta^8
+    //   j'' = (2 pi^2 / 3) (E_2 E_4^2 E_6 - 4 E_4 E_6^2 - 3 E_4^4) / eta^{24}
+    let e4_sq = e4.mul(e4);
+    let a_prime = C64::new(0.0, -PI).mul(e4_sq).div(eta12);
+    let b_prime = C64::new(0.0, -2.0 * PI / 3.0).mul(e6).div(eta8);
+    let j_prime = C64::new(0.0, -2.0 * PI).mul(e4_sq).mul(e6).div(eta24);
+
+    let a_pp = e2
+        .mul(e4_sq)
+        .sub(e4.mul(e6).scale(4.0))
+        .scale(PI * PI / 3.0)
+        .div(eta12);
+    let b_pp = e2
+        .mul(e6)
+        .sub(e4_sq.scale(3.0))
+        .scale(2.0 * PI * PI / 9.0)
+        .div(eta8);
+    let j_pp = e2
+        .mul(e4_sq)
+        .mul(e6)
+        .sub(e4.mul(e6).mul(e6).scale(4.0))
+        .sub(e4_sq.mul(e4_sq).scale(3.0))
+        .scale(2.0 * PI * PI / 3.0)
+        .div(eta24);
+
+    let f = a.powu(m);
+    let fp = if m >= 1 {
+        a.powu(m - 1).scale(m as f64).mul(a_prime)
+    } else {
+        C64::ZERO
     };
-    let vx = (-eval(C64::new(tau.re + 2.0 * h, tau.im))
-        + 8.0 * eval(C64::new(tau.re + h, tau.im))
-        - 8.0 * eval(C64::new(tau.re - h, tau.im))
-        + eval(C64::new(tau.re - 2.0 * h, tau.im)))
-        / (12.0 * h);
-    let vy = (-eval(C64::new(tau.re, tau.im + 2.0 * h))
-        + 8.0 * eval(C64::new(tau.re, tau.im + h))
-        - 8.0 * eval(C64::new(tau.re, tau.im - h))
-        + eval(C64::new(tau.re, tau.im - 2.0 * h)))
-        / (12.0 * h);
-    (vx * vx + vy * vy).sqrt()
+    let fpp = (if m >= 2 {
+        a.powu(m - 2)
+            .scale((m * (m - 1)) as f64)
+            .mul(a_prime)
+            .mul(a_prime)
+    } else {
+        C64::ZERO
+    })
+    .add(if m >= 1 {
+        a.powu(m - 1).scale(m as f64).mul(a_pp)
+    } else {
+        C64::ZERO
+    });
+
+    let g = b.powu(n);
+    let gp = if n >= 1 {
+        b.powu(n - 1).scale(n as f64).mul(b_prime)
+    } else {
+        C64::ZERO
+    };
+    let gpp = (if n >= 2 {
+        b.powu(n - 2)
+            .scale((n * (n - 1)) as f64)
+            .mul(b_prime)
+            .mul(b_prime)
+    } else {
+        C64::ZERO
+    })
+    .add(if n >= 1 {
+        b.powu(n - 1).scale(n as f64).mul(b_pp)
+    } else {
+        C64::ZERO
+    });
+
+    let p = C64::ONE.add(j.scale(beta_j));
+    let pp = j_prime.scale(beta_j);
+    let ppp = j_pp.scale(beta_j);
+
+    let h = f.mul(g).mul(p);
+    let h_prime = fp
+        .mul(g)
+        .mul(p)
+        .add(f.mul(gp).mul(p))
+        .add(f.mul(g).mul(pp));
+    let h_pp = fpp
+        .mul(g)
+        .mul(p)
+        .add(f.mul(gpp).mul(p))
+        .add(f.mul(g).mul(ppp))
+        .add(
+            fp.mul(gp)
+                .mul(p)
+                .add(fp.mul(g).mul(pp))
+                .add(f.mul(gp).mul(pp))
+                .scale(2.0),
+        );
+
+    let cov_f = h_prime.sub(C64::new(0.0, 0.5 * PI).mul(e2_star).mul(h));
+    let y = tau.im;
+    let im2 = 2.0 * y;
+    let eta12_inv = 1.0 / eta.abs().powi(12);
+    let phi = eta12_inv / im2.powi(3);
+    let psi = eta12_inv / (3.0 * im2);
+
+    let f_term = (im2 * im2 / 3.0) * cov_f.norm_sq();
+    let v_noscale = phi * f_term;
+    let v_sugra = phi * (f_term - 3.0 * h.norm_sq());
+
+    // Exact analytic Wirtinger gradient via Maass-Shimura covariant derivative D_2 F:
+    //   D_2 F = H'' - (i pi E_2^* + i / y) H' - (pi^2 / 12)(2 (E_2^*)^2 + E_4) H
+    //   dV_NS / dtau    = Psi * (D_2 F) * bar_F + Phi * F * bar_H
+    //   dV_SUGRA / dtau = Psi * (D_2 F) * bar_F - 2 * Phi * F * bar_H
+    //   |grad V|        = 2 * |dV / dtau|
+    let c1 = C64::new(0.0, PI).mul(e2_star).add(C64::new(0.0, 1.0 / y));
+    let c0 = e2_star
+        .mul(e2_star)
+        .scale(2.0)
+        .add(e4)
+        .scale(PI * PI / 12.0);
+    let d_cov_f = h_pp.sub(c1.mul(h_prime)).sub(c0.mul(h));
+
+    let d_vns_dtau = d_cov_f
+        .mul(cov_f.conj())
+        .scale(psi)
+        .add(cov_f.mul(h.conj()).scale(phi));
+    let d_vsugra_dtau = d_cov_f
+        .mul(cov_f.conj())
+        .scale(psi)
+        .sub(cov_f.mul(h.conj()).scale(2.0 * phi));
+
+    (
+        v_sugra,
+        v_noscale,
+        2.0 * d_vsugra_dtau.abs(),
+        2.0 * d_vns_dtau.abs(),
+    )
+}
+
+fn grad_cfiql(tau: C64, m: u32, n: u32, beta_j: f64, noscale: bool) -> f64 {
+    let (_, _, grad_s, grad_n) = eval_cfiql_potentials_and_grad(tau, m, n, beta_j);
+    if noscale { grad_n } else { grad_s }
 }
 
 fn reduce_to_fundamental_domain(mut tau: C64) -> C64 {
@@ -1465,8 +1617,9 @@ fn run_part_a(smoke: bool) -> PartAResult {
     let init_drift = C64::new(-0.48, 0.90);
     let mut tau_drift = init_drift;
     // Constant runaway drift force in Kahler metric G^{tau bar-tau} = (2 Im tau)^2 / 3
-    let dt_drift = 0.02_f64;
-    for _step in 0..200 {
+    // Blowup time for dy/dt = (4/3) y^2 * 0.05 = y^2 / 15 from y(0) = 0.90 is T = 15 / 0.90 = 16.67
+    let dt_drift = 0.05_f64;
+    for _step in 0..400 {
         let g_inv = (2.0 * tau_drift.im).powi(2) / 3.0;
         let force_im = 0.05_f64;
         tau_drift.im += dt_drift * g_inv * force_im;
@@ -2857,24 +3010,39 @@ fn run_part_c(smoke: bool) -> PartCResult {
         ];
         let b = [
             C64::from_re(1.10),
-            C64::exp_i(p[3]).scale(1.45),
-            C64::exp_i(4.0 * PI / 3.0).scale(0.95),
+            C64::exp_i(p[4]).scale(p[3].abs() + 0.1),
+            C64::exp_i(p[6]).scale(p[5].abs() + 0.1),
         ];
         (md, b)
     };
+    let nb_obj = |p: &[f64]| -> f64 {
+        let mut reg = 0.0_f64;
+        if p[3].abs() > 2.5 {
+            reg += 20.0 * (p[3].abs() - 2.5).powi(2);
+        }
+        if p[5].abs() > 2.5 {
+            reg += 20.0 * (p[5].abs() - 2.5).powi(2);
+        }
+        let (md, b) = make_md_and_b(p);
+        let (_, vus, vcb, vub, j_raw) = eval_nelson_barr_ckm(&md, &mu_real, &b);
+        let j_abs = j_raw.abs();
+        ((vus - 0.2250) / 0.004).powi(2)
+            + ((vcb - 0.0411) / 0.0015).powi(2)
+            + ((vub - 0.00369) / 0.0002).powi(2)
+            + 100.0 * ((j_abs - pdg_j) / pdg_j).powi(2)
+            + reg
+    };
+    let (cal_p1, _) = nelder_mead(
+        &[0.0128, 0.0046, 0.0880, 1.35, 1.75, 0.85, 4.19],
+        &[0.006, 0.004, 0.02, 0.3, 0.4, 0.3, 0.4],
+        1200,
+        &nb_obj,
+    );
     let (cal_p, _) = nelder_mead(
-        &[0.0128, 0.0046, 0.0880, 2.0 * PI * 5.0 / 18.0],
-        &[0.004, 0.003, 0.015, 0.25],
-        600,
-        |p| {
-            let (md, b) = make_md_and_b(p);
-            let (_, vus, vcb, vub, j_raw) = eval_nelson_barr_ckm(&md, &mu_real, &b);
-            let j_abs = j_raw.abs();
-            ((vus - 0.2250) / 0.005).powi(2)
-                + ((vcb - 0.0411) / 0.002).powi(2)
-                + ((vub - 0.00369) / 0.0003).powi(2)
-                + 25.0 * ((j_abs - pdg_j) / pdg_j).powi(2)
-        },
+        &cal_p1,
+        &[0.001, 0.001, 0.005, 0.05, 0.08, 0.05, 0.08],
+        1200,
+        &nb_obj,
     );
     let (md_real, mut b_over_mq) = make_md_and_b(&cal_p);
     let (_, _, _, _, j_sign_check) = eval_nelson_barr_ckm(&md_real, &mu_real, &b_over_mq);
@@ -3662,22 +3830,49 @@ mod tests {
     #[test]
     fn test_cfiql_fixed_point_stationarity_and_stabilized_minima() {
         let pa = run_part_a(true);
-        for row in &pa.fixed_point_stationarity {
-            let scale_i = row.v_sugra_at_i.abs().max(1.0);
-            let scale_om = row.v_sugra_at_omega.abs().max(1.0);
+        // Cross-check exact analytic Wirtinger gradient against 4-point Richardson FD at generic tau
+        let tau_gen = C64::new(-0.23, 1.17);
+        let h_fd = 1e-6_f64;
+        for &(m, n, beta) in &[(1u32, 1u32, 0.0_f64), (2, 0, 0.0), (0, 0, -1.0 / 1200.0)] {
+            let g_ana = grad_cfiql(tau_gen, m, n, beta, false);
+            let ev = |t: C64| eval_cfiql_potentials(t, m, n, beta).0;
+            let vx = (-ev(C64::new(tau_gen.re + 2.0 * h_fd, tau_gen.im))
+                + 8.0 * ev(C64::new(tau_gen.re + h_fd, tau_gen.im))
+                - 8.0 * ev(C64::new(tau_gen.re - h_fd, tau_gen.im))
+                + ev(C64::new(tau_gen.re - 2.0 * h_fd, tau_gen.im)))
+                / (12.0 * h_fd);
+            let vy = (-ev(C64::new(tau_gen.re, tau_gen.im + 2.0 * h_fd))
+                + 8.0 * ev(C64::new(tau_gen.re, tau_gen.im + h_fd))
+                - 8.0 * ev(C64::new(tau_gen.re, tau_gen.im - h_fd))
+                + ev(C64::new(tau_gen.re, tau_gen.im - 2.0 * h_fd)))
+                / (12.0 * h_fd);
+            let g_fd = (vx * vx + vy * vy).sqrt();
+            let rel_err = (g_ana - g_fd).abs() / g_fd.max(1e-12);
             assert!(
-                row.grad_v_sugra_at_i / scale_i < 1e-7,
-                "SUGRA gradient at i too large for ({},{}): {}",
+                rel_err < 1e-7,
+                "Analytic vs FD gradient mismatch for ({},{}): rel_err={}",
+                m,
+                n,
+                rel_err
+            );
+        }
+        for row in &pa.fixed_point_stationarity {
+            let scale = row.v_sugra_at_i.abs().max(row.v_sugra_at_omega.abs()).max(1.0);
+            assert!(
+                row.grad_v_sugra_at_i / scale < 1e-10,
+                "SUGRA gradient at i too large for ({},{}): grad={} scale={}",
                 row.m,
                 row.n,
-                row.grad_v_sugra_at_i
+                row.grad_v_sugra_at_i,
+                scale
             );
             assert!(
-                row.grad_v_sugra_at_omega / scale_om < 1e-7,
-                "SUGRA gradient at omega too large for ({},{}): {}",
+                row.grad_v_sugra_at_omega / scale < 1e-10,
+                "SUGRA gradient at omega too large for ({},{}): grad={} scale={}",
                 row.m,
                 row.n,
-                row.grad_v_sugra_at_omega
+                row.grad_v_sugra_at_omega,
+                scale
             );
         }
         for min in &pa.stabilized_minima {

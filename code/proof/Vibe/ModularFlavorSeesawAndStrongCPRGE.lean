@@ -328,7 +328,6 @@ private theorem mfs_mobiusS_derivs :
     have h := hNegId.fun_div hDenX (by norm_num : (0 : ℝ) ^ 2 + 1 ^ 2 ≠ 0)
     refine h.congr_deriv ?_
     simp [mfsJacS]
-    norm_num
   have hSx2 : HasDerivAt (fun t : ℝ => (mfsMobiusS t 1).2) (mfsJacS 1 0) 0 := by
     have h := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).fun_div hDenX (by norm_num : (0 : ℝ) ^ 2 + 1 ^ 2 ≠ 0)
     refine h.congr_deriv ?_
@@ -406,7 +405,6 @@ private theorem mfs_mobiusST_derivs :
     refine h.congr_deriv ?_
     rw [hDenX0]
     simp [mfsJacST]
-    norm_num
   have hSTx2 :
       HasDerivAt (fun t : ℝ => (mfsMobiusST (-(1 / 2 : ℝ) + t) (Real.sqrt 3 / 2)).2)
         (mfsJacST 1 0) 0 := by
@@ -414,7 +412,6 @@ private theorem mfs_mobiusST_derivs :
     refine h.congr_deriv ?_
     rw [hDenX0]
     simp [mfsJacST]
-    ring
   have hYt : HasDerivAt (fun t : ℝ => Real.sqrt 3 / 2 + t) 1 (0 : ℝ) := by
     have h := (hasDerivAt_const (0 : ℝ) (Real.sqrt 3 / 2)).fun_add hId0
     refine h.congr_deriv ?_
@@ -536,10 +533,12 @@ theorem thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity :
     have h0 := congrArg (fun v => v 0) hg
     have h1 := congrArg (fun v => v 1) hg
     simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, mfsJacS] at h0 h1
+    have hg0 : g 0 = 0 := by linarith
+    have hg1 : g 1 = 0 := by linarith
     ext i
     fin_cases i
-    · simp only [Pi.zero_apply]; linarith
-    · simp only [Pi.zero_apply]; linarith
+    · simp only [Pi.zero_apply]; exact hg0
+    · simp only [Pi.zero_apply]; exact hg1
   · intro g hg
     have h0 := congrArg (fun v => v 0) hg
     have h1 := congrArg (fun v => v 1) hg
@@ -665,6 +664,10 @@ noncomputable def mfsNbNonTriangular4 (A : Matrix (Fin 3) (Fin 3) ℝ) (B : Fin 
      (A 2 0 : ℂ), (A 2 1 : ℂ), (A 2 2 : ℂ), 0;
      B 0,         B 1,         B 2,         (D : ℂ)]
 
+/-- Explicit non-triangular `4 x 4` Nelson-Barr negative control witness with `c = i` in `(0, 3)`. -/
+noncomputable def mfsNbCtrl4 : Matrix (Fin 4) (Fin 4) ℂ :=
+  mfsNbNonTriangular4 !![(1 : ℝ), 0, 0; 0, 1, 0; 0, 0, 1] ![1, 0, 0] 1 Complex.I
+
 /-- 1-loop Dine-Draper scalar-portal radiative strong-CP threshold shift
     `Delta theta_1L = (lambda_HS * g_NB^2 * Phi_CP * F_1) / (16 pi^2)`. -/
 noncomputable def mfsRadiativeTheta1L (lamHS gNB phiCP f1 : ℝ) : ℝ :=
@@ -691,11 +694,10 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
     (∀ (A : Matrix (Fin 3) (Fin 3) ℝ) (B : Fin 3 → ℂ) (D : ℝ),
       (dfcNbBlock4 A B D).det = ((A.det * D : ℝ) : ℂ) ∧
       ((dfcNbBlock4 A B D).det).im = 0) ∧
-    (let Mctrl := mfsNbNonTriangular4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] 1 Complex.I
-      Mctrl.det = 1 - Complex.I ∧
-      (Mctrl.det).im = -1 ∧
-      (Mctrl.det).im ≠ 0 ∧
-      Complex.normSq Mctrl.det = 2) ∧
+    (mfsNbCtrl4.det = 1 - Complex.I ∧
+      (mfsNbCtrl4.det).im = -1 ∧
+      (mfsNbCtrl4.det).im ≠ 0 ∧
+      Complex.normSq mfsNbCtrl4.det = 2) ∧
     (∀ lamHS gNB yt phiCP f1 logUV : ℝ,
       0 ≤ lamHS → lamHS ≤ 1 / (10 : ℝ) ^ 4 →
       0 ≤ gNB → gNB ≤ 2 / (10 : ℝ) ^ 4 →
@@ -715,16 +717,22 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
   have hLoopHi : 16 * Real.pi ^ 2 < (256 : ℝ) := by nlinarith
   have hLoopPos : (0 : ℝ) < 16 * Real.pi ^ 2 := by linarith
   refine ⟨hNbTree, ?_, ?_, ?_⟩
-  · dsimp only
-    have hDet :
-        (mfsNbNonTriangular4 (1 : Matrix (Fin 3) (Fin 3) ℝ) ![1, 0, 0] 1 Complex.I).det =
-          1 - Complex.I := by
+  · have hDet : mfsNbCtrl4.det = 1 - Complex.I := by
       rw [Vibe.Base.LA.det_fin4_eq_sum]
-      simp [mfsNbNonTriangular4]
-    refine ⟨hDet, by rw [hDet]; simp, by rw [hDet]; simp; norm_num, ?_⟩
-    rw [hDet, Complex.normSq_apply]
-    simp
-    norm_num
+      simp [mfsNbCtrl4, mfsNbNonTriangular4]
+    have hIm : (mfsNbCtrl4.det).im = -1 := by
+      rw [hDet]
+      simp only [Complex.sub_im, Complex.one_im, Complex.I_im]
+      norm_num
+    have hImNe : (mfsNbCtrl4.det).im ≠ 0 := by
+      rw [hIm]
+      norm_num
+    have hNorm : Complex.normSq mfsNbCtrl4.det = 2 := by
+      rw [hDet, Complex.normSq_apply]
+      simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
+        Complex.I_re, Complex.I_im]
+      norm_num
+    exact ⟨hDet, hIm, hImNe, hNorm⟩
   · intro lamHS gNB yt phiCP f1 logUV hL0 hL1 hG0 hG1 hY0 hY1 hP0 hP1 hF0 hF1 hU0 hU1
     have h1NN : 0 ≤ mfsRadiativeTheta1L lamHS gNB phiCP f1 := by
       unfold mfsRadiativeTheta1L
@@ -742,6 +750,7 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
       have hC : (lamHS * gNB ^ 2) * (phiCP * f1) ≤
           ((1 / (10 : ℝ) ^ 4) * (4 / (10 : ℝ) ^ 8)) * ((1 : ℝ) * (1 / 2)) :=
         mul_le_mul hA hB (mul_nonneg hP0 hF0) (by positivity)
+      have hAssoc : lamHS * gNB ^ 2 * phiCP * f1 = (lamHS * gNB ^ 2) * (phiCP * f1) := by ring
       linarith
     have hNum2 : gNB ^ 2 * (yt ^ 2 + gNB ^ 2) * phiCP * logUV ≤ 9 / (10 : ℝ) ^ 7 := by
       have hSumLe : yt ^ 2 + gNB ^ 2 ≤ 11 / 10 := by linarith
@@ -752,6 +761,8 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
       have hC : (gNB ^ 2 * (yt ^ 2 + gNB ^ 2)) * (phiCP * logUV) ≤
           ((4 / (10 : ℝ) ^ 8) * (11 / 10)) * ((1 : ℝ) * 20) :=
         mul_le_mul hA hB (mul_nonneg hP0 hU0) (by positivity)
+      have hAssoc : gNB ^ 2 * (yt ^ 2 + gNB ^ 2) * phiCP * logUV =
+          (gNB ^ 2 * (yt ^ 2 + gNB ^ 2)) * (phiCP * logUV) := by ring
       linarith
     have h1Ub : mfsRadiativeTheta1L lamHS gNB phiCP f1 ≤ 1 / (10 : ℝ) ^ 13 := by
       unfold mfsRadiativeTheta1L
@@ -910,10 +921,8 @@ theorem thm_mfs_flavor_seesaw_strongcp_honest_boundary :
     refine ⟨hEq, ?_⟩
     rw [hEq, mul_eq_zero]
     exact ⟨fun h => h.resolve_left (ne_of_gt hNormPos), fun h => Or.inr h⟩
-  · intro s mD mR hs hmR
-    have hsNe : s ≠ 0 := ne_of_gt hs
-    have hmRNe : mR ≠ 0 := ne_of_gt hmR
-    field_simp [hsNe, hmRNe]
+  · intro s mD mR hs _
+    rw [mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 (ne_of_gt hs))]
   · intro gNB phiCP f1 thetaMax hg hp hf hth
     have hLoopPos : (0 : ℝ) < 16 * Real.pi ^ 2 := mul_pos (by norm_num) (pow_pos Real.pi_pos 2)
     have hCoefPos : 0 < gNB ^ 2 * phiCP * f1 := by positivity
@@ -931,6 +940,7 @@ theorem thm_mfs_flavor_seesaw_strongcp_honest_boundary :
             gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) =
           thetaMax + (gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) := by
       field_simp [hCoefNe, hLoopNe]
+      ring
     rw [hSimp]
     have hExtra : 0 < (gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) := div_pos hCoefPos hLoopPos
     linarith

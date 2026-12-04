@@ -157,16 +157,21 @@ private theorem hhd_lambda_basic :
 private theorem hhd_lambda_pow20_bounds :
     (2 : ℝ) * (10 : ℝ) ^ 15 < hhdLambda ^ 20 ∧
     hhdLambda ^ 20 < (205 : ℝ) * (10 : ℝ) ^ 13 := by
-  obtain ⟨_, hLo, hHi, hLamPos, _, _, _⟩ := hhd_lambda_basic
+  obtain ⟨_, hLo, _, hLamPos, _, _, _⟩ := hhd_lambda_basic
   have h5Lo : (6720 : ℝ) < hhdLambda ^ 5 := by
     have hNum : (6720 : ℝ) < (5828 / 1000 : ℝ) ^ 5 := by norm_num
     have hMono : (5828 / 1000 : ℝ) ^ 5 < hhdLambda ^ 5 :=
       Vibe.Base.LA.pow_lt_pow_of_lt_real (by norm_num) hLo (by decide)
     linarith
-  have h5Hi : hhdLambda ^ 5 < (6728 : ℝ) := by
-    have hMono : hhdLambda ^ 5 < (5829 / 1000 : ℝ) ^ 5 :=
-      Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hLamPos) hHi (by decide)
-    have hNum : (5829 / 1000 : ℝ) ^ 5 < (6728 : ℝ) := by norm_num
+  have h5Hi : hhdLambda ^ 5 < (6727 : ℝ) := by
+    have hHiSTight : Real.sqrt 2 < (141425 / 100000 : ℝ) :=
+      Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+    have hHiTight : hhdLambda < (58285 / 10000 : ℝ) := by
+      unfold hhdLambda Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR
+      linarith
+    have hMono : hhdLambda ^ 5 < (58285 / 10000 : ℝ) ^ 5 :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hLamPos) hHiTight (by decide)
+    have hNum : (58285 / 10000 : ℝ) ^ 5 < (6727 : ℝ) := by norm_num
     linarith
   have hPow20 : (hhdLambda ^ 5) ^ 4 = hhdLambda ^ 20 := by ring
   constructor
@@ -175,7 +180,7 @@ private theorem hhd_lambda_pow20_bounds :
     linarith
   · have hMono := Vibe.Base.LA.pow_lt_pow_of_lt_real (pow_nonneg (le_of_lt hLamPos) 5) h5Hi
       (by decide : (4 : ℕ) ≠ 0)
-    have h4Hi : (6728 : ℝ) ^ 4 < (205 : ℝ) * (10 : ℝ) ^ 13 := by norm_num
+    have h4Hi : (6727 : ℝ) ^ 4 < (205 : ℝ) * (10 : ℝ) ^ 13 := by norm_num
     linarith
 
 private theorem hhd_warp_eq_inv_pow (k : ℕ) :
@@ -235,10 +240,15 @@ theorem thm_hhd_horosphere_k20_electroweak_warp :
     have hk1Pos : 0 < hhdWarp (k + 1) := pow_pos hInvPos (k + 1)
     rw [div_eq_iff (ne_of_gt hk1Pos)]
     unfold hhdWarp
-    rw [pow_succ, mul_assoc, mul_comm hhdLambdaInv hhdLambda, hProd, mul_one]
+    rw [pow_succ]
+    calc hhdLambdaInv ^ k
+        = hhdLambdaInv ^ k * 1 := (mul_one _).symm
+      _ = hhdLambdaInv ^ k * (hhdLambda * hhdLambdaInv) := by rw [hProd]
+      _ = hhdLambda * (hhdLambdaInv ^ k * hhdLambdaInv) := by ring
   have hW19Eq : hhdWarp 19 = hhdWarp 20 * hhdLambda := by
     have h := hStep 19
     have h20Pos : 0 < hhdWarp 20 := pow_pos hInvPos 20
+    rw [mul_comm]
     exact (div_eq_iff (ne_of_gt h20Pos)).mp h
   have hW21Eq : hhdWarp 21 = hhdWarp 20 / hhdLambda := by
     have h := hStep 20
@@ -371,7 +381,6 @@ private theorem hhd_gw_hasDerivAt (eps vUV vIR u : ℝ) :
     have h := (hasDerivAt_pow 2 (vIR - vUV * Real.exp (-eps * u))).comp u hDiff
     refine h.congr_deriv ?_
     simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
-    ring
   have hBr : HasDerivAt
       (fun t : ℝ => (2 + eps) * (vIR - vUV * Real.exp (-eps * t)) ^ 2 - (1 / 2 : ℝ) * eps * vIR ^ 2)
       ((2 + eps) * (2 * (vIR - vUV * Real.exp (-eps * u)) * (eps * (vUV * Real.exp (-eps * u))))) u := by
@@ -398,7 +407,6 @@ private theorem hhd_gw_deriv_hasDerivAt (eps vUV vIR u : ℝ) :
     have h := (hasDerivAt_pow 2 (vUV * Real.exp (-eps * u))).comp u hW
     refine h.congr_deriv ?_
     simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
-    ring
   have hQ : HasDerivAt
       (fun t : ℝ => (2 + eps) ^ 2 * (vUV * Real.exp (-eps * t)) ^ 2 -
         (2 + eps) * (4 + eps) * vIR * (vUV * Real.exp (-eps * t)) +
@@ -622,7 +630,6 @@ theorem thm_hhd_goldberger_wise_radion_minimum :
       have hEq : hhdLambda ^ (4 * (k + 1)) = hhdLambda ^ (4 * k) * hhdLambda ^ 4 := by
         rw [← pow_add]
         congr 1
-        omega
       rw [hEq]
       nlinarith [pow_pos hLamPos (4 * k)]
     unfold hhdMasslessPot
@@ -836,7 +843,7 @@ noncomputable def hhdCdgMatched (tLat pLat cMS xi N : ℝ) : ℝ :=
 def hhdTadpoleZ4 : ℝ := 1
 
 /-- Exact `D_4` triangular-plaquette tadpole factor `T_{D_4} = 4 * k_p(D_4) = 11 / 8`. -/
-def hhdTadpoleD4 : ℝ := 11 / 8
+noncomputable def hhdTadpoleD4 : ℝ := 11 / 8
 
 /-- Headline Theorem 4 (Exact 1-Loop Celmaster-Dashen-Gross Scale Matching, `ξ`-Independence &
     `D_4` Isotropy):
@@ -1166,6 +1173,7 @@ theorem thm_hhd_hierarchy_and_matching_honest_boundary :
       unfold hhdLogHierarchy
       have hQuot := (hasDerivAt_const eps (-L)).fun_div (hasDerivAt_id eps) hepsNe
       refine hQuot.congr_deriv ?_
+      simp only [id_eq]
       ring
     refine ⟨hDeriv, fun hL => div_pos hL (pow_pos heps 2), fun delta hDelta => ?_⟩
     have h1dNe : 1 + delta ≠ 0 := by linarith

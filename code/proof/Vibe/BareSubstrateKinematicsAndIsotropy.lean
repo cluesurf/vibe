@@ -116,6 +116,26 @@ private theorem bsk_sum_fin12 (f : Fin 12 → ℝ) :
     Finset.sum_singleton]
   ring
 
+private theorem bsk_sum_div {ι : Type*} (s : Finset ι) (f : ι → ℝ) (c : ℝ) :
+    (∑ i ∈ s, f i / c) = (∑ i ∈ s, f i) / c := by
+  simp_rw [div_eq_mul_inv]
+  rw [Finset.sum_mul]
+
+private theorem bsk_div_sub_div {a b c d : ℝ} (hb : b ≠ 0) (hd : d ≠ 0) :
+    a / b - c / d = (a * d - c * b) / (b * d) := by
+  rw [eq_div_iff (mul_ne_zero hb hd), sub_mul]
+  have h1 : a / b * (b * d) = a * d := by
+    rw [← mul_assoc, div_mul_cancel₀ a hb]
+  have h2 : c / d * (b * d) = c * b := by
+    rw [mul_comm b d, ← mul_assoc, div_mul_cancel₀ c hd]
+  rw [h1, h2]
+
+private theorem bsk_div_div_eq_mul_div {a b c : ℝ} (hb : b ≠ 0) (hc : c ≠ 0) :
+    a / (b / c) = a * c / b := by
+  rw [div_eq_div_iff (div_ne_zero hb hc) hb]
+  calc a * b = a * (b / c * c) := by rw [div_mul_cancel₀ b hc]
+    _ = a * c * (b / c) := by ring
+
 private theorem bsk_sqrt2_sq : Real.sqrt 2 ^ 2 = 2 :=
   Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
 
@@ -237,7 +257,7 @@ def bskCubicM4 (x y z : ℝ) : ℝ :=
 private theorem bskM2_eq (n : Fin 4 → ℝ) : bskM2 n = 3 * bskNormSq n := by
   unfold bskM2 bskNormSq
   simp_rw [bsk_div_sqrt2_pow2]
-  rw [← Finset.sum_div]
+  rw [bsk_sum_div]
   have hPos : (∑ j : Fin 12, bskRootDot j n ^ 2) = 6 * ∑ μ : Fin 4, n μ ^ 2 := by
     simpa only [bskRootDot] using Vibe.Base.D4.posRoot_sum_dot_sq n
   rw [hPos]
@@ -246,7 +266,7 @@ private theorem bskM2_eq (n : Fin 4 → ℝ) : bskM2 n = 3 * bskNormSq n := by
 private theorem bskM4_eq (n : Fin 4 → ℝ) : bskM4 n = (3 / 2) * bskNormSq n ^ 2 := by
   unfold bskM4 bskNormSq
   simp_rw [bsk_div_sqrt2_pow4]
-  rw [← Finset.sum_div]
+  rw [bsk_sum_div]
   have hPos : (∑ j : Fin 12, bskRootDot j n ^ 4) = 6 * (∑ μ : Fin 4, n μ ^ 2) ^ 2 := by
     simpa only [bskRootDot] using Vibe.Base.D4.posRoot_sum_dot_pow4 n
   rw [hPos]
@@ -310,7 +330,7 @@ private theorem bskM6_husk_eq (x y z : ℝ) :
       9 * (x ^ 2 * y ^ 2 * z ^ 2) := by
   unfold bskM6
   simp_rw [bsk_div_sqrt2_pow6]
-  rw [← Finset.sum_div, bsk_sum_fin12]
+  rw [bsk_sum_div, bsk_sum_fin12]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := bskRootDot_husk x y z
   rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
   ring
@@ -394,7 +414,9 @@ private theorem bsk_sum_branchVel (mStar P : ℝ) (n : Fin 4 → ℝ) (μ : Fin 
           ∑ ν : Fin 4, (Vibe.Base.D4.posRoot j ν : ℝ) * n ν) := by
       rw [mul_assoc, hDiv]
       ring
-    rw [hRewrite, Finset.mul_sum, Finset.mul_sum]
+    rw [hRewrite]
+    congr 1
+    rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun ν _ => by ring
   simp_rw [hTerm, ← Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -425,7 +447,7 @@ private theorem bsk_meanDrift_eq (mStar P : ℝ) (n : Fin 4 → ℝ) (μ : Fin 4
 private theorem bsk_unitRoot_normSq (j : Fin 12) :
     (∑ μ : Fin 4, ((Vibe.Base.D4.posRoot j μ : ℝ) / Real.sqrt 2) ^ 2) = 1 := by
   simp_rw [bsk_div_sqrt2_pow2]
-  rw [← Finset.sum_div]
+  rw [bsk_sum_div]
   have hz := congrArg (Int.cast : ℤ → ℝ) (Vibe.Base.D4.posRoot_normSq j)
   simp only [Int.cast_sum, Int.cast_pow, Int.cast_ofNat] at hz
   rw [hz]
@@ -480,7 +502,6 @@ theorem thm_bsk_lineon_4m_inertia_and_branch_splitting :
         rw [Finset.sum_comm, Finset.mul_sum]
         refine Finset.sum_congr rfl fun μ _ => ?_
         rw [Finset.mul_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
       have hConst :
           (∑ _j : Fin 12, ∑ μ : Fin 4, bskMeanDrift mStar P n μ ^ 2) =
             12 * ∑ μ : Fin 4, bskMeanDrift mStar P n μ ^ 2 := by
@@ -567,15 +588,15 @@ noncomputable def bskMixerBlock (theta g h : ℝ) (i j : Fin 2) : BskC :=
   | _, _ => ⟨1 + (c - 1) * h ^ 2, -s * h ^ 2⟩
 
 /-- 3rd-order Taylor approximation `x - x^3 / 6` of `sin x`. -/
-def bskSin3 (x : ℝ) : ℝ := x - x ^ 3 / 6
+noncomputable def bskSin3 (x : ℝ) : ℝ := x - x ^ 3 / 6
 
 /-- 3rd-order Taylor vector structure function `sum_{r in D_4} r_mu sin_3(k . r)` on `D_4`. -/
-def bskStructPoly3 (k : Fin 4 → ℝ) (μ : Fin 4) : ℝ :=
+noncomputable def bskStructPoly3 (k : Fin 4 → ℝ) (μ : Fin 4) : ℝ :=
   ∑ r : Fin 24, (Vibe.Base.D4.root24 r μ : ℝ) *
     bskSin3 (∑ ν : Fin 4, (Vibe.Base.D4.root24 r ν : ℝ) * k ν)
 
 /-- 3rd-order Taylor vector structure function on the hypercubic `Z^4` lattice (negative control). -/
-def bskZ4StructPoly3 (k : Fin 4 → ℝ) (μ : Fin 4) : ℝ :=
+noncomputable def bskZ4StructPoly3 (k : Fin 4 → ℝ) (μ : Fin 4) : ℝ :=
   ∑ i : Fin 8, (Vibe.Base.D4.z4Neighbor i μ : ℝ) *
     bskSin3 (∑ ν : Fin 4, (Vibe.Base.D4.z4Neighbor i ν : ℝ) * k ν)
 
@@ -660,7 +681,10 @@ private theorem bsk_sum_root24_dot3 (k : Fin 4 → ℝ) (μ : Fin 4) :
       refine Finset.sum_congr rfl fun ρ _ => ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun σ _ => by ring
-    simp_rw [hSep, hPair, ← Finset.sum_mul, bsk_sum_delta_mul]
+    simp_rw [hSep, hPair]
+    rw [← Finset.sum_mul]
+    dsimp only [d]
+    rw [bsk_sum_delta_mul k μ]
   have hT2 : (∑ ν : Fin 4, ∑ ρ : Fin 4, ∑ σ : Fin 4, (d μ ρ * d ν σ) * (k ν * k ρ * k σ)) =
       k μ * bskNormSq k := by
     rw [Finset.sum_comm]
@@ -710,7 +734,8 @@ private theorem bskStructPoly3_eq (k : Fin 4 → ℝ) (μ : Fin 4) :
       ((Vibe.Base.D4.root24 r μ : ℝ) *
         (∑ ν : Fin 4, (Vibe.Base.D4.root24 r ν : ℝ) * k ν) ^ 3) / 6 := by
     intro r; ring
-  simp_rw [hSplit, Finset.sum_sub_distrib, ← Finset.sum_div]
+  simp_rw [hSplit]
+  rw [Finset.sum_sub_distrib, bsk_sum_div]
   have hLin :
       (∑ r : Fin 24, (Vibe.Base.D4.root24 r μ : ℝ) *
         ∑ ν : Fin 4, (Vibe.Base.D4.root24 r ν : ℝ) * k ν) = 12 * k μ := by
@@ -743,7 +768,8 @@ private theorem bskZ4StructPoly3_eq (k : Fin 4 → ℝ) (μ : Fin 4) :
       ((Vibe.Base.D4.z4Neighbor i μ : ℝ) *
         (∑ ν : Fin 4, (Vibe.Base.D4.z4Neighbor i ν : ℝ) * k ν) ^ 3) / 6 := by
     intro i; ring
-  simp_rw [hSplit, Finset.sum_sub_distrib, ← Finset.sum_div]
+  simp_rw [hSplit]
+  rw [Finset.sum_sub_distrib, bsk_sum_div]
   have hLin :
       (∑ i : Fin 8, (Vibe.Base.D4.z4Neighbor i μ : ℝ) *
         ∑ ν : Fin 4, (Vibe.Base.D4.z4Neighbor i ν : ℝ) * k ν) = 2 * k μ := by
@@ -827,14 +853,21 @@ private theorem bskZ4StructPoly3_eq (k : Fin 4 → ℝ) (μ : Fin 4) :
       have hF : (∑ σ : Fin 4, 2 * (d μ ν * d ν ρ * d ρ σ) * (k ν * k ρ * k σ)) =
           (2 * d μ ν * d ν ρ * k ν * k ρ) * ∑ σ : Fin 4, d ρ σ * k σ := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun σ _ => by ring
-      rw [hF, bsk_sum_delta_mul]; ring
+      rw [hF]
+      dsimp only [d]
+      rw [bsk_sum_delta_mul k ρ]; ring
     simp_rw [hInner1]
     have hInner2 : ∀ ν : Fin 4,
         (∑ ρ : Fin 4, (2 * d μ ν * k ν) * (d ν ρ * (k ρ * k ρ))) =
           2 * (d μ ν * (k ν * k ν * k ν)) := by
       intro ν
-      rw [← Finset.mul_sum, bsk_sum_delta_mul]; ring
-    simp_rw [hInner2, ← Finset.mul_sum, bsk_sum_delta_mul]
+      rw [← Finset.mul_sum]
+      dsimp only [d]
+      rw [bsk_sum_delta_mul (fun ρ => k ρ * k ρ) ν]; ring
+    simp_rw [hInner2]
+    rw [← Finset.mul_sum]
+    dsimp only [d]
+    rw [bsk_sum_delta_mul (fun ν => k ν * k ν * k ν) μ]
     ring
   rw [hLin, hCub]
   ring
@@ -1120,7 +1153,7 @@ theorem thm_bsk_bound_pair_quartic_continuum_limit :
       have hA2 : (cBind + 1) / (m ^ 2 * eps) ≤ aB ^ 2 := by
         have hNonneg : 0 ≤ (cBind + 1) / (m ^ 2 * eps) := by positivity
         have hSq := mul_le_mul haB haB (Real.sqrt_nonneg _) (le_trans (Real.sqrt_nonneg _) haB)
-        rw [← sq, Real.sq_sqrt hNonneg] at hSq
+        rw [← sq, ← sq, Real.sq_sqrt hNonneg] at hSq
         exact hSq
       have hMul : cBind + 1 ≤ aB ^ 2 * (m ^ 2 * eps) := by
         have hm2e : 0 < m ^ 2 * eps := by positivity
@@ -1137,11 +1170,11 @@ theorem thm_bsk_bound_pair_quartic_continuum_limit :
       have hmSq : m ^ 2 ≤ eps / 24 := by
         have hmS : m ≤ Real.sqrt (eps / 24) := le_trans hmd (min_le_right _ _)
         have hSq := mul_le_mul hmS hmS (le_of_lt hm0) (Real.sqrt_nonneg _)
-        rw [← sq, Real.sq_sqrt (by positivity)] at hSq
+        rw [← sq, ← sq, Real.sq_sqrt (by positivity)] at hSq
         exact hSq
       have hK2 : 2 * (cBind + 1) / eps ≤ (m * aB) ^ 2 := by
         have hSq := mul_le_mul hKba hKba (Real.sqrt_nonneg _) (le_trans (Real.sqrt_nonneg _) hKba)
-        rw [← sq, Real.sq_sqrt (by positivity)] at hSq
+        rw [← sq, ← sq, Real.sq_sqrt (by positivity)] at hSq
         exact hSq
       have hBindLt : cBind / (m ^ 2 * aB ^ 2) < eps / 2 := by
         have hDenPos : 0 < m ^ 2 * aB ^ 2 := by positivity
@@ -1181,7 +1214,7 @@ noncomputable def bskClockQ (E1 E2 R1 R2 : ℝ) : ℝ :=
   E1 * (R1 - R2) / (E2 - E1)
 
 /-- Continuum limit (`m -> 0, e_n / m -> 0`) moving clock dilation ratio `1 - (8 / 3)(1 - S)`. -/
-def bskContinuumClockRatio (S : ℝ) : ℝ :=
+noncomputable def bskContinuumClockRatio (S : ℝ) : ℝ :=
   1 - (8 / 3) * (1 - S)
 
 /-- Headline Theorem 5 (Exact `Q_static = 8 / 3` Static-Pull Anti-Dilation, Transverse
@@ -1236,9 +1269,12 @@ theorem thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation :
         (2 * (Real.tan m - m) + (16 / 3) * m * (1 - S)) / (2 * m - e2) := by
     intro m e1 e2 S hne h1 h2
     unfold bskClockQ bskDarwinR
-    have hdE : 2 * (2 * m - e2) - 2 * (2 * m - e1) ≠ 0 := by
-      intro h0; apply hne; linarith
-    field_simp [h1, h2, hdE]
+    have hsub : e1 - e2 ≠ 0 := sub_ne_zero.mpr hne
+    have h2sub : 2 * (e1 - e2) ≠ 0 := mul_ne_zero (by norm_num) hsub
+    rw [bsk_div_sub_div h1 h2,
+      show 2 * (2 * m - e2) - 2 * (2 * m - e1) = 2 * (e1 - e2) by ring,
+      ← mul_div_assoc, div_div,
+      div_eq_div_iff (mul_ne_zero (mul_ne_zero h1 h2) h2sub) h2]
     ring
   refine ⟨?_, hQDarwin, ?_, ?_, fun cAng => by ring⟩
   · intro m e1 e2 hm0 hm1 he2 hlt he1
@@ -1248,8 +1284,6 @@ theorem thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation :
     have h1Ne : 2 * m - e1 ≠ 0 := ne_of_gt h1Pos
     have h2Ne : 2 * m - e2 ≠ 0 := ne_of_gt h2Pos
     have hne : e1 ≠ e2 := ne_of_gt hlt
-    have hdE : 2 * (2 * m - e2) - 2 * (2 * m - e1) ≠ 0 := by
-      intro h0; apply hne; linarith
     have hN1Pos : 0 < 2 * Real.tan m + (5 / 3) * e1 := by linarith
     have hN2Pos : 0 < 2 * Real.tan m + (5 / 3) * e2 := by linarith
     have hQeq : bskClockQ (2 * (2 * m - e1)) (2 * (2 * m - e2))
@@ -1268,7 +1302,13 @@ theorem thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation :
       unfold bskClockRatio bskStaticR
       have hN1Ne : 2 * Real.tan m + (5 / 3) * e1 ≠ 0 := ne_of_gt hN1Pos
       have hN2Ne : 2 * Real.tan m + (5 / 3) * e2 ≠ 0 := ne_of_gt hN2Pos
-      field_simp [h1Ne, h2Ne, hN1Ne, hN2Ne, hdE]
+      have hsub : e1 - e2 ≠ 0 := sub_ne_zero.mpr hne
+      have h2sub : 2 * (e1 - e2) ≠ 0 := mul_ne_zero (by norm_num) hsub
+      rw [bsk_div_div_eq_mul_div hN1Ne h1Ne, bsk_div_div_eq_mul_div hN2Ne h2Ne,
+        bsk_div_sub_div hN1Ne hN2Ne,
+        show 2 * (2 * m - e2) - 2 * (2 * m - e1) = 2 * (e1 - e2) by ring,
+        div_div,
+        div_eq_div_iff (mul_ne_zero (mul_ne_zero hN1Ne hN2Ne) h2sub) (mul_ne_zero hN1Ne hN2Ne)]
       ring
     have hRneg : bskClockRatio (2 * (2 * m - e1)) (2 * (2 * m - e2))
         (bskStaticR m e1) (bskStaticR m e2) < 0 := by
@@ -1289,16 +1329,19 @@ theorem thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation :
     have hT1Ne : 2 * Real.tan m - e1 ≠ 0 := ne_of_gt hT1Pos
     have hT2Ne : 2 * Real.tan m - e2 ≠ 0 := ne_of_gt hT2Pos
     have hne : e1 ≠ e2 := ne_of_gt hlt
-    have hdE : 2 * (2 * m - e2) - 2 * (2 * m - e1) ≠ 0 := by
-      intro h0; apply hne; linarith
     have hReq : bskClockRatio (2 * (2 * m - e1)) (2 * (2 * m - e2))
         (bskDarwinR m e1 1) (bskDarwinR m e2 1) =
         ((2 * m - e1) * (2 * m - e2)) / ((2 * Real.tan m - e1) * (2 * Real.tan m - e2)) := by
       unfold bskClockRatio bskDarwinR
       have hS1 : 2 * Real.tan m + (5 / 3) * e1 - (8 / 3) * e1 * 1 = 2 * Real.tan m - e1 := by ring
       have hS2 : 2 * Real.tan m + (5 / 3) * e2 - (8 / 3) * e2 * 1 = 2 * Real.tan m - e2 := by ring
-      rw [hS1, hS2]
-      field_simp [h1Ne, h2Ne, hT1Ne, hT2Ne, hdE]
+      have hsub : e1 - e2 ≠ 0 := sub_ne_zero.mpr hne
+      have h2sub : 2 * (e1 - e2) ≠ 0 := mul_ne_zero (by norm_num) hsub
+      rw [hS1, hS2, bsk_div_div_eq_mul_div hT1Ne h1Ne, bsk_div_div_eq_mul_div hT2Ne h2Ne,
+        bsk_div_sub_div hT1Ne hT2Ne,
+        show 2 * (2 * m - e2) - 2 * (2 * m - e1) = 2 * (e1 - e2) by ring,
+        div_div,
+        div_eq_div_iff (mul_ne_zero (mul_ne_zero hT1Ne hT2Ne) h2sub) (mul_ne_zero hT1Ne hT2Ne)]
       ring
     refine ⟨hReq, ?_, ?_⟩
     · rw [hReq]

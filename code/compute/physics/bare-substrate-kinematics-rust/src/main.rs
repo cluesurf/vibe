@@ -2643,8 +2643,14 @@ mod part_c_moving_clock_darwin {
             d4_lattice_sweep.push(run_sweep_point("d4_walk_plus_husk_darwin", true, m, a_b));
         }
 
-        let best_dirac = dirac_husk_sweep.last().expect("dirac sweep");
-        let best_d4 = d4_lattice_sweep.last().expect("d4 sweep");
+        let (best_dirac_1s2s_err, best_dirac_1s2p_err) = {
+            let best_dirac = dirac_husk_sweep.last().expect("dirac sweep");
+            (best_dirac.err_darwin_1s2s, best_dirac.err_darwin_1s2p_avg)
+        };
+        let (best_d4_1s2s_err, best_d4_1s2p_err) = {
+            let best_d4 = d4_lattice_sweep.last().expect("d4 sweep");
+            (best_d4.err_darwin_1s2s, best_d4.err_darwin_1s2p_avg)
+        };
 
         // Three explicit negative controls at continuum point (m = 0.005, a_B = 4000) and (m = 0.25, a_B = 16)
         let mut negative_controls = Vec::new();
@@ -2704,10 +2710,10 @@ mod part_c_moving_clock_darwin {
             husk_ab_s_rows,
             dirac_husk_sweep,
             d4_lattice_sweep,
-            best_dirac_1s2s_err: best_dirac.err_darwin_1s2s,
-            best_dirac_1s2p_err: best_dirac.err_darwin_1s2p_avg,
-            best_d4_1s2s_err: best_d4.err_darwin_1s2s,
-            best_d4_1s2p_err: best_d4.err_darwin_1s2p_avg,
+            best_dirac_1s2s_err,
+            best_dirac_1s2p_err,
+            best_d4_1s2s_err,
+            best_d4_1s2p_err,
             negative_controls,
         }
     }

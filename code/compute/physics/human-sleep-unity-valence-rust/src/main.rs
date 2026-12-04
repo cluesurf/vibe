@@ -125,6 +125,7 @@ fn sha256_hex(data: &[u8]) -> String {
 // =================================================================================================
 
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 enum JsonVal {
     Null,
     Bool(bool),
@@ -638,7 +639,6 @@ fn analyze_cortical_6x6(ut: &[f64]) -> Result<CorticalUnity6, String> {
 #[derive(Clone, Debug)]
 struct PeriphIsolation4 {
     min_cholesky_diag: f64,
-    mi_scalp_2ch: f64,
     e_ext_scalp_periph: f64,
     margin_auto: f64,
 }
@@ -652,7 +652,6 @@ fn analyze_periph_4x4(ut: &[f64]) -> Result<PeriphIsolation4, String> {
     let e_ext = (0.5 * (ld_scalp + ld_periph - ld_full)).max(0.0);
     Ok(PeriphIsolation4 {
         min_cholesky_diag: min_diag,
-        mi_scalp_2ch: mi_scalp,
         e_ext_scalp_periph: e_ext,
         margin_auto: mi_scalp - e_ext,
     })
@@ -1433,7 +1432,7 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
     let (tr_w, tr_n3, tr_r) = col(|s| s.tr_lzc_mean);
     let (mi_w, mi_n3, mi_r) = col(|s| s.cortical.mi_fpz_pz);
     let (fami_w, fami_n3, fami_r) = col(|s| s.fa_mi_fpz_pz);
-    let (bint_ex_w, bint_ex_n3, bint_ex_r) = col(|s| s.cortical.b_int_min_cut - s.fa_bint_6x6);
+    let (_bint_ex_w, bint_ex_n3, bint_ex_r) = col(|s| s.cortical.b_int_min_cut - s.fa_bint_6x6);
 
     let mut surrogate_stats = vec![
         exact_paired_stats("fourier_angle_lzc_mean", "rem_vs_nrem_n3", &fa_lzc_r, &fa_lzc_n3, true),
@@ -1946,43 +1945,34 @@ mod tests {
 
     #[test]
     fn test_emg_atonia_double_dissociation_and_ols_residualization() {
-        // Synthetic ground truth: y = cortical + 0.1 * log_emg + 0.05 * log_eog
-        // with Wake cortical=0.70, N3=0.35, REM=0.60 and REM EMG atonia (log_emg = -0.8 vs +0.5)
-        let n = 8;
-        let mut y_w = Vec::new();
-        let mut y_n3 = Vec::new();
-        let mut y_r = Vec::new();
-        let mut emg_w = Vec::new();
-        let mut emg_n3 = Vec::new();
-        let mut emg_r = Vec::new();
-        let mut eog_w = Vec::new();
-        let mut eog_n3 = Vec::new();
-        let mut eog_r = Vec::new();
+        // Synthetic ground truth: y = base_i + cortical_state + 0.10 * log_emg + 0.05 * log_eog
+        // with Wake cortical=0.70, N3=0.35, REM=0.60, REM EMG atonia (mean log_emg -0.8 vs +0.5),
+        // and realistic subject-by-state peripheral variance so EMG/EOG are non-collinear with state means.
+        let emg_w = [1.0, 1.5, 0.8, 1.8, 1.1, 1.6, 0.9, 1.3];
+        let emg_n3 = [0.2, 0.9, 1.1, 0.1, 0.8, 0.0, 0.7, 0.3];
+        let emg_r = [-1.1, -0.5, -0.3, -1.2, -0.4, -0.9, -0.6, -1.0];
+        let eog_w = [3.8, 3.1, 4.1, 2.9, 3.6, 3.2, 4.0, 3.3];
+        let eog_n3 = [2.4, 3.2, 2.5, 3.3, 2.9, 2.3, 3.1, 2.7];
+        let eog_r = [2.9, 2.1, 2.7, 2.0, 2.2, 2.8, 2.3, 2.5];
+        let n = emg_w.len();
+        let mut y_w = Vec::with_capacity(n);
+        let mut y_n3 = Vec::with_capacity(n);
+        let mut y_r = Vec::with_capacity(n);
         for i in 0..n {
-            let base = 0.02 * (i as f64);
-            let ew = 1.2 + 0.05 * (i as f64);
-            let en = 0.5 - 0.03 * (i as f64);
-            let er = -0.8 + 0.02 * ((i % 3) as f64);
-            let ow = 3.5 + 0.04 * (i as f64);
-            let on = 2.8 + 0.02 * ((i % 2) as f64);
-            let or = 2.4 - 0.03 * (i as f64);
-            emg_w.push(ew);
-            emg_n3.push(en);
-            emg_r.push(er);
-            eog_w.push(ow);
-            eog_n3.push(on);
-            eog_r.push(or);
-            y_w.push(base + 0.70 + 0.10 * ew + 0.05 * ow);
-            y_n3.push(base + 0.35 + 0.10 * en + 0.05 * on);
-            y_r.push(base + 0.60 + 0.10 * er + 0.05 * or);
+            let base = 0.03 * (i as f64);
+            y_w.push(base + 0.70 + 0.10 * emg_w[i] + 0.05 * eog_w[i]);
+            y_n3.push(base + 0.35 + 0.10 * emg_n3[i] + 0.05 * eog_n3[i]);
+            y_r.push(base + 0.60 + 0.10 * emg_r[i] + 0.05 * eog_r[i]);
         }
         let res = within_subject_ols_residualize(
             "synth", &y_w, &y_n3, &y_r, &emg_w, &emg_n3, &emg_r, &eog_w, &eog_n3, &eog_r,
         )
         .unwrap();
-        assert!(res.rem_vs_n3_residualized.mean_diff > 0.10);
+        assert!(res.rem_vs_n3_residualized.mean_diff > 0.15);
         assert_eq!(res.rem_vs_n3_residualized.n_positive, n);
         assert!((res.paired_rem_n3_intercept_at_zero_periph - 0.25).abs() < 1e-10);
+        assert!((res.paired_rem_n3_beta_delta_emg - 0.10).abs() < 1e-10);
+        assert!((res.paired_rem_n3_beta_delta_eog - 0.05).abs() < 1e-10);
     }
 
     #[test]

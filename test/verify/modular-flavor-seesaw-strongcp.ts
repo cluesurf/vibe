@@ -737,6 +737,7 @@ function tsTakagiSvd3(mSym: CMat3): {
   reconErr: number
   unitErr: number
 } {
+  const scale = Math.max(mat3FrobNorm(mSym), 1e-30)
   const h = mat3Mul(mat3Dag(mSym), mSym)
   const { vals: eigSq, vecs } = tsHermitianEig3(h)
   let v = vecs
@@ -748,7 +749,7 @@ function tsTakagiSvd3(mSym: CMat3): {
   ]
   for (let pass = 0; pass < 10; pass++) {
     for (const [p, q] of pairs) {
-      if (cAbs(d[p]![q]!) > 1e-13) {
+      if (cAbs(d[p]![q]!) > 1e-13 * scale) {
         const a = d[p]![p]!
         const b = d[p]![q]!
         const c = d[q]![q]!
@@ -771,21 +772,31 @@ function tsTakagiSvd3(mSym: CMat3): {
     }
   }
   const phases = mat3Eye()
-  const singular: [number, number, number] = [0, 0, 0]
+  const singularRaw: [number, number, number] = [0, 0, 0]
   for (let k = 0; k < 3; k++) {
     const dk = d[k]![k]!
     const mag = cAbs(dk)
-    singular[k] = mag > 1e-16 ? mag : Math.sqrt(Math.max(eigSq[k]!, 0))
-    const halfPhi = mag > 1e-18 ? 0.5 * cArg(dk) : 0
+    singularRaw[k] = mag > 1e-16 * scale ? mag : Math.sqrt(Math.max(eigSq[k]!, 0))
+    const halfPhi = mag > 1e-18 * scale ? 0.5 * cArg(dk) : 0
     phases[k]![k] = cExpI(-halfPhi)
   }
-  const u = mat3Mul(v, phases)
+  const uRaw = mat3Mul(v, phases)
+  const order = [0, 1, 2].sort((a, b) => singularRaw[a]! - singularRaw[b]!)
+  const singular: [number, number, number] = [
+    singularRaw[order[0]!]!,
+    singularRaw[order[1]!]!,
+    singularRaw[order[2]!]!,
+  ]
+  const u: CMat3 = [
+    [uRaw[0][order[0]!]!, uRaw[0][order[1]!]!, uRaw[0][order[2]!]!],
+    [uRaw[1][order[0]!]!, uRaw[1][order[1]!]!, uRaw[1][order[2]!]!],
+    [uRaw[2][order[0]!]!, uRaw[2][order[1]!]!, uRaw[2][order[2]!]!],
+  ]
   const check = mat3Mul(mat3Trans(u), mat3Mul(mSym, u))
   const target = mat3Zero()
   target[0][0] = cpx(singular[0], 0)
   target[1][1] = cpx(singular[1], 0)
   target[2][2] = cpx(singular[2], 0)
-  const scale = Math.max(mat3FrobNorm(mSym), 1e-30)
   return {
     singular,
     u,
@@ -886,10 +897,9 @@ function gate1ModularFormsAndStabilization(art: RustArtifactJson): void {
   // Stationarity at tau = i and tau = omega across all (m, n)
   assert(pa.fixed_point_stationarity.length === 5, 'Expected 5 fixed-point stationarity rows')
   for (const row of pa.fixed_point_stationarity) {
-    const sI = Math.max(Math.abs(row.v_sugra_at_i), 1)
-    const sOm = Math.max(Math.abs(row.v_sugra_at_omega), 1)
-    assert(row.grad_v_sugra_at_i / sI < 1e-7, `Non-stationary V_SUGRA at i for (${row.m},${row.n})`)
-    assert(row.grad_v_sugra_at_omega / sOm < 1e-7, `Non-stationary V_SUGRA at omega for (${row.m},${row.n})`)
+    const scale = Math.max(Math.abs(row.v_sugra_at_i), Math.abs(row.v_sugra_at_omega), 1)
+    assert(row.grad_v_sugra_at_i / scale < 1e-10, `Non-stationary V_SUGRA at i for (${row.m},${row.n})`)
+    assert(row.grad_v_sugra_at_omega / scale < 1e-10, `Non-stationary V_SUGRA at omega for (${row.m},${row.n})`)
   }
 
   // Stabilized minima checks
