@@ -1,0 +1,77 @@
+\section{Lorentzian Transport}
+\label{sec:transport}
+
+Embedding $\{3,4,3,4\}$ into the hyperboloid model of $\mathbb{H}^4$ in $\mathbb{R}^{4,1}$ places every facet reflection, cell center, ideal cusp vector, and inter-cell transport inside $\mathbb{Z}[\sqrt{2}]$ with zero divisions or rounding drift.
+
+\subsection{Facet Reflections}
+\label{subsec:reflections}
+
+Take the symmetric $5 \times 5$ doubled Coxeter Gram matrix $2B$ of $[3,4,3,4]$:
+\begin{equation}
+\label{eq:twice-gram}
+\renewcommand{\arraystretch}{0.84}
+2B =
+\begin{pmatrix}
+2 & -1 & 0 & 0 & 0 \\
+-1 & 2 & -\sqrt{2} & 0 & 0 \\
+0 & -\sqrt{2} & 2 & -1 & 0 \\
+0 & 0 & -1 & 2 & -\sqrt{2} \\
+0 & 0 & 0 & -\sqrt{2} & 2
+\end{pmatrix},
+\qquad \det(2B) = -2,
+\end{equation}
+with Lorentzian signature $(4,1)$ and pairing $2B(u,v) = u^{\top}(2B)v$. For any spacelike root $n \in \mathbb{Z}[\sqrt{2}]^5$ with $2B(n,n) = 2$, reflection across $n^\perp$ is division-free:
+\begin{equation}
+\label{eq:reflection}
+F_n = I_5 - n\bigl((2B)n\bigr)^\top, \qquad F_n^2 = I_5, \qquad F_n^\top(2B)F_n = 2B.
+\end{equation}
+The base $24$-cell center $c_0$, ideal cusp vertex $v$, and central point inversion $Z$ (with $e_4 = (0,0,0,0,1)^\top$) are
+\begin{align}
+c_0 &= (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^\top, &
+v &= (0, 1, \sqrt{2}, \sqrt{2}, 1)^\top, &
+Z &= 2 c_0 e_4^\top - I_5, \label{eq:center-cusp}
+\end{align}
+obeying the exact base identities
+\begin{equation}
+\label{eq:base-identities}
+\begin{aligned}
+2B(c_0, c_0) &= 2B(c_0, v) = -2, & 2B(v, v) &= 0, \\
+Z^2 = I_5, \quad Z^\top(2B)Z &= 2B, & \det(Z) = +1, \quad Z c_0 &= c_0.
+\end{aligned}
+\end{equation}
+Because $Z$ commutes with the four cell mirrors $s_0,\dots,s_3$ generating $W(F_4)$~\cite{humphreys1990}, the $W(F_4)$-orbit of $e_4$ yields $24$ outward facet normals $\{n_a : a \in \{0,\dots,23\}\} \subset \mathbb{Z}[\sqrt{2}]^5$ satisfying $(n_a)_4 = 1$, $2B(n_a, n_a) = 2$, and $2B(n_a, c_0) = -2$. Order the $24$ roots $r_a \in D_4$ by coordinate pairs $(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)$ with signs $(+,+),(+,-),(-,+),(-,-)$, so $n_0 = e_4$ matches $r_0 = (1,1,0,0)$. This pairs antipodal facets $\bar{a}$ ($r_{\bar{a}} = -r_a$) via $Z n_a = n_{\bar{a}}$, and tangent directions $d_a = n_a - c_0$ realize the exact $576$-entry Gram isomorphism $2B(d_a, d_b) = 2(r_a \cdot r_b)$.
+
+\subsection{Transport Algebra}
+\label{subsec:transport-algebra}
+
+Pairing each reflection $F_a = F_{n_a}$ with $Z$ defines the $24$ geodesic-preserving transport operators $k_a = F_a Z \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$, translating a cell frame across facet $a$ without reversing its local facet index.
+
+\begin{theorem}[Right-Angled Transport Algebra]
+\label{thm:transport}
+Write $a \sim b$ iff $r_a \cdot r_b = 1$ ($96$ unordered adjacent facet pairs). Across all $a, b \in \{0,\dots,23\}$:
+\begin{enumerate}
+\item $2B(n_a, n_b) = 2(r_a \cdot r_b) - 2$, so $2B(n_a, n_b) = 0$ iff $a \sim b$ (exact commutation $F_a F_b = F_b F_a$ on all $96$ adjacent pairs), while distinct non-adjacent pairs obey $2B(n_a, n_b) \in \{-2,-4,-6\}$ (parallel or ultraparallel mirrors of infinite product order).
+\item Every transport $k_a = F_a Z$ preserves $2B$ and the future timelike sheet, placing adjacent centers at $\cosh d_{\mathbb{H}^4}(k_a c_0, c_0) = 3$:
+\begin{align}
+\det(k_a) &= -1, & 2B(k_a c_0, c_0) &= -6, & Z F_a Z &= F_{\bar{a}}, & k_a k_{\bar{a}} &= I_5, \label{eq:transport-props} \\
+k_a k_{\bar{b}} &= F_a (Z F_{\bar{b}} Z) = F_a F_b, & (k_a k_{\bar{b}})^2 &= I_5 \quad (a \sim b). \label{eq:transport-comm}
+\end{align}
+\item Every finite walk lies in $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ with unimodular determinant and exact antipodal inverse, while on the oriented facet bundle $\Gamma \times \{0,\dots,23\}$ the facet-transport shift $(S\psi)(g,a) = \psi(g k_{\bar{a}}, a)$ and antipodal facet involution $(R\psi)(g,a) = \psi(g, \bar{a})$ satisfy
+\begin{equation}
+\label{eq:walk-stream}
+g(w) = k_{a_1}\cdots k_{a_m},\;\; \det g(w) = (-1)^m,\;\; g(\bar{w}^{\mathrm{rev}}) = k_{\bar{a}_m}\cdots k_{\bar{a}_1} = g(w)^{-1},\;\; S R S = R.
+\end{equation}
+\item The connected bipartite class-swap $L(g) = F_0 g Z = k_0 (Z g Z)$ obeys $L(I_5) = k_0$, $L^2 = I$, $L(g k_a) = L(g) k_{\bar{a}}$, and $\det L(g) = -\det(g)$, flipping unimodular parity on every cell frame.
+\end{enumerate}
+\end{theorem}
+
+\begin{proposition}[Cusp Stabilizer and Wall Cube]
+\label{prop:cusp-wall}
+Relative to the ideal cusp $v$ in~\eqref{eq:center-cusp}:
+\begin{enumerate}
+\item Exactly six reflections fix $v$ ($F_a v = v \iff 2B(n_a, v) = 0$), forming the octahedral layer $L_{\mathrm{cusp}} = \{a : (r_a)_0 = +1\} = \{0,1,4,5,8,9\}$ generating the stabilizer of $v$ on the flat $\{4,3,4\}$ horosphere ($2B(F_a c_0, v) = -2$), while the $18$ downward facets split into $12$ at pairing $-6$ and $6$ at pairing $-10$.
+\item The eight facets $W = \operatorname{Adj}(0) = \{b : r_0 \cdot r_b = 1\} = \{4,5,8,9,12,13,16,17\}$ commute with $F_0$, induce the $3$-cube $Q_3$ in $H_0 = n_0^\perp$, and split $4+4$ into $W \cap L_{\mathrm{cusp}} = \{4,5,8,9\}$ and $W \setminus L_{\mathrm{cusp}} = \{12,13,16,17\}$.
+\end{enumerate}
+\end{proposition}
+
+Right-angled orthogonality identifies $W_{\mathrm{cell}} = \langle F_0,\dots,F_{23}\rangle$ with the right-angled Coxeter group $W(\Gamma_{24})$, reducing shell counting to clique combinatorics.

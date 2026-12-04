@@ -1,0 +1,182 @@
+\section{Shell Growth}
+\label{sec:growth}
+
+We derive the exact shell expansion of $\{3,4,3,4\}$ from direct $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ matrix certification at $r \le 2$ and the uniform Cartier--Foata transfer algebra of $W(\Gamma_{24})$~\cite{cartier1969,davis2008racg}.
+
+\subsection{Clique Geometry}
+\label{subsec:cliques}
+
+In a right-angled Coxeter group $W(\Gamma)$, Cartier--Foata normal form factors every reduced word uniquely into commuting cliques (pairwise adjacent generator subsets). Direct enumeration of $\Gamma_{24}$ ($a \sim b \iff r_a \cdot r_b = 1$) gives the clique $f$-vectors $(f_0, f_1, f_2, f_3, f_4)$ in Table~\ref{tab:shells} (zero $4$-cliques in $\Gamma_{24}$), while $L_{\mathrm{cusp}}$ has $(1,6,12,8,0)$ (octahedron) and $W = \operatorname{Adj}(0)$ has $(1,8,12,0,0)$ (zero $3$-cliques).
+
+At $r \le 2$, spherical shells are certified directly in $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ without Poincar\'e's polyhedron theorem. Reflecting once or twice from $c_0$ yields
+\begin{align}
+F_a c_0 &= c_0 + 2 n_a, & 2B(F_a c_0, c_0) &= -6, \label{eq:step1} \\
+F_a F_b c_0 &= c_0 + 2 n_b + \bigl(6 - 4(r_a \cdot r_b)\bigr) n_a, & 2B(F_a F_b c_0, c_0) &= 8(r_a \cdot r_b) - 18. \label{eq:step2}
+\end{align}
+All $24$ length-$1$ centers are distinct, and non-backtracking length-$2$ pairs ($a \ne b$, commuting pairs ordered $a < b$) number $24 \times 23 - 96 = 456$. Pairing $F_a F_b c_0$ with $d_x$ recovers $(r_a, r_b)$ uniquely ($r_a \cdot r_b \le 0$ or $r_a \cdot r_b = 1$), certifying $|\partial B_0| = 1$, $|\partial B_1| = 24$, and $|\partial B_2| = 456$.
+
+For arbitrary depth, set $\operatorname{forb}(C) = C \cup \operatorname{CommonAdj}(C)$ for each nonempty clique $C$. Signed permutations in $B_4 \subset W(F_4)$ map every edge of $\Gamma_{24}$ to the reference edge $(0,4)$ with $(r_0, r_4) = ((1,1,0,0), (1,0,1,0))$, and all $3$-cliques on $(0,4)$ share identical disjoint clique counts, with the same uniformity on $W$.
+
+\begin{lemma}[Uniform Cartier--Foata Transfer Matrices]
+\label{lem:foata-matrices}
+Across all vertices, edges, and triangles of $\Gamma_{24}$ (resp.\ vertices and edges of $W$), the counts of cliques of size $j \in \{0,1,2,3\}$ (resp.\ $j \in \{0,1,2\}$, including the empty $0$-clique) disjoint from $\operatorname{forb}(C)$ depend only on $|C|$ and form
+\begin{equation}
+\label{eq:foata-mats}
+M_{24} =
+\begin{pmatrix}
+1 & 15 & 44 & 36 \\
+1 & 19 & 63 & 54 \\
+1 & 21 & 75 & 68
+\end{pmatrix},
+\qquad
+M_{\mathrm{wall}} =
+\begin{pmatrix}
+1 & 4 & 3 \\
+1 & 6 & 7
+\end{pmatrix}.
+\end{equation}
+\end{lemma}
+
+\begin{table}[tb]
+\centering
+\caption{Initial shell and lateral wall-link counts of $\{3,4,3,4\}$ from~\eqref{eq:foata-mats}, clique $f$-vectors, and growth rates.}
+\label{tab:shells}
+\footnotesize
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}llrrrrrc@{}}
+\toprule
+Sequence & Clique $f$-vector & $0$ & $1$ & $2$ & $3$ & $4$ & Asymptotic rate \\
+\midrule
+Spherical shell $|\partial B_r|$ & $(1, 24, 96, 96, 0)$ & $1$ & $24$ & $456$ & $8{,}376$ & $153{,}192$ & $\lambda \in (18.2787, 18.2788)$ \\
+Cusp shell $N_D$ & $(1, 18, 60, 52, 0)$ & $1$ & $18$ & $330$ & $6{,}034$ & $110{,}298$ & $\lambda \in (18.2787, 18.2788)$ \\
+Lateral links $l_D$ & $(1, 4, 4, 0, 0)$ & $1$ & $4$ & $20$ & $100$ & $500$ & $5$ (exact $4 \cdot 5^{D-1}$) \\
+Cumulative $\sum_{d=0}^D l_d$ & Wall $Q_3$ half & $1$ & $5$ & $25$ & $125$ & $625$ & $5$ (exact $5^D$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cubic Recurrence}
+\label{subsec:cubic}
+
+Let $a_k(r)$ ($k \in \{0,1,2,3\}$) and $w_k(r)$ ($k \in \{0,1,2\}$) be the multiplicities of length-$r$ reduced words in $W(\Gamma_{24})$ and $W(Q_3)$ ending in a fixed $k$-clique, starting from $(1,0,0,0)$ and $(1,0,0)$ with $a_0(r+1) = w_0(r+1) = 0$, and with $a_k(r) = w_k(r) = 0$ for $r < k$. Indexing rows of~\eqref{eq:foata-mats} from $k = 1$ and columns from $j = 0$, Lemma~\ref{lem:foata-matrices} gives the delayed linear systems
+\begin{equation}
+\label{eq:foata-recur}
+a_k(r+k) = \sum_{j=0}^{3} (M_{24})_{k,j}\, a_j(r) \;(k=1,2,3), \quad
+w_k(r+k) = \sum_{j=0}^{2} (M_{\mathrm{wall}})_{k,j}\, w_j(r) \;(k=1,2).
+\end{equation}
+Weighting by the $f$-vectors of Table~\ref{tab:shells} gives $|\partial B_r|$, cusp shells $N_D$, and lateral links $l_D$:
+\begin{align}
+|\partial B_r| &= a_0(r) + 24 a_1(r) + 96 a_2(r) + 96 a_3(r), &
+l_D &= w_0(D) + 4 w_1(D) + 4 w_2(D), \label{eq:shells1} \\
+N_D &= a_0(D) + 18 a_1(D) + 60 a_2(D) + 52 a_3(D). \label{eq:shells2}
+\end{align}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.88, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.10) -- (7.55,3.70);
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.55) {Horosphere and $3$-cube wall split};
+
+  \fill[twBlue] (0.40,3.10) circle (2.5pt);
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (0.60,3.10) {ideal cusp $v$ ($2B(v,v) = 0$)};
+
+  \draw[twBlue, thick, dashed] (0.10,2.50) .. controls (1.9,2.70) and (5.1,2.70) .. (7.10,2.50);
+  \node[font=\scriptsize, text=twBlue] at (6.05,2.86) {flat $\{4,3,4\}$};
+
+  \draw[twBlue, thick, rounded corners=2pt] (0.10,1.66) rectangle (4.35,2.34);
+  \node[font=\scriptsize\bfseries, text=twBlue] at (2.225,2.14) {$6$ layer facets $L_{\mathrm{cusp}}$};
+  \node[font=\scriptsize, text=twZinc] at (2.225,1.86) {$f = (1,6,12,8)$, $F_a v = v$};
+
+  \draw[-{Stealth[length=4.5pt]}, twViolet, thick] (2.225,1.62) -- (2.225,1.18);
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (2.36,1.40) {bulk ($-6, -10$)};
+
+  \draw[twViolet, thick, rounded corners=2pt] (0.10,0.46) rectangle (4.35,1.14);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (2.225,0.93) {$18$ downward facets};
+  \node[font=\scriptsize, text=twZinc] at (2.225,0.65) {$f = (1,18,60,52)$};
+
+  \coordinate (p1) at (4.98,0.74);
+  \coordinate (p2) at (6.13,0.74);
+  \coordinate (p3) at (6.13,1.89);
+  \coordinate (p4) at (4.98,1.89);
+  \coordinate (q1) at (5.51,1.18);
+  \coordinate (q2) at (6.66,1.18);
+  \coordinate (q3) at (6.66,2.33);
+  \coordinate (q4) at (5.51,2.33);
+
+  \draw[twZinc, thin] (p1)--(p2)--(p3)--(p4)--cycle;
+  \draw[twZinc, thin] (q1)--(q2)--(q3)--(q4)--cycle;
+  \draw[twZinc, thin] (p1)--(q1) (p2)--(q2) (p3)--(q3) (p4)--(q4);
+  \foreach \pt in {p3,p4,q3,q4} { \fill[twBlue] (\pt) circle (2.4pt); }
+  \foreach \pt in {p1,p2,q1,q2} { \fill[twEmerald] (\pt) circle (2.4pt); }
+
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (5.82,0.36) {Wall $Q_3$ ($4+4$)};
+  \node[font=\scriptsize, text=twEmerald] at (5.82,0.05) {$l_D = 4 \cdot 5^{D-1}$};
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.90,3.55) {Logarithmic shell growth ($\log_{10}$)};
+
+  \draw[-{Stealth[length=4pt]}, twZinc, thin] (8.55,0.46) -- (14.85,0.46) node[anchor=west, font=\scriptsize, text=twZincInk] {$r,D$};
+  \draw[-{Stealth[length=4pt]}, twZinc, thin] (8.55,0.46) -- (8.55,3.20);
+
+  \foreach \yv/\yl in {0/0, 1/1, 2/2, 3/3, 4/4, 5/5} {
+    \draw[twZincRule, very thin] (8.55, {0.46 + 0.47*\yv}) -- (14.55, {0.46 + 0.47*\yv});
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.46, {0.46 + 0.47*\yv}) {$\yl$};
+  }
+  \foreach \k in {0,1,2,3,4} {
+    \draw[twZinc, thin] ({8.55 + 1.45*\k}, 0.41) -- ({8.55 + 1.45*\k}, 0.49);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at ({8.55 + 1.45*\k}, 0.37) {$\k$};
+  }
+
+  \draw[twBlue, thick]
+    (8.55, 0.46) -- (10.00, 1.109) -- (11.45, 1.710) -- (12.90, 2.304) -- (14.35, 2.897);
+  \foreach \px/\py in {8.55/0.46, 10.00/1.109, 11.45/1.710, 12.90/2.304, 14.35/2.897} {
+    \fill[twBlue] (\px,\py) circle (2.1pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (14.42,2.97) {$|\partial B_r|$};
+
+  \draw[twViolet, thick]
+    (8.55, 0.46) -- (10.00, 1.050) -- (11.45, 1.644) -- (12.90, 2.237) -- (14.35, 2.830);
+  \foreach \px/\py in {8.55/0.46, 10.00/1.050, 11.45/1.644, 12.90/2.237, 14.35/2.830} {
+    \fill[twViolet] (\px,\py) circle (1.9pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (14.42,2.58) {$N_D$};
+
+  \draw[twEmerald, thick, dashed]
+    (8.55, 0.46) -- (10.00, 0.743) -- (11.45, 1.071) -- (12.90, 1.400) -- (14.35, 1.729);
+  \foreach \px/\py in {8.55/0.46, 10.00/0.743, 11.45/1.071, 12.90/1.400, 14.35/1.729} {
+    \fill[twEmerald] (\px,\py) circle (2.1pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (14.42,1.73) {$l_D$};
+
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (8.75,2.95) {$\lambda \approx 18.2787$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (11.40,0.78) {rate $5$};
+\end{tikzpicture}
+\caption{Left: facet split at cusp $v$ into six horosphere facets $L_{\mathrm{cusp}}$, $18$ bulk facets, and wall $Q_3$ ($4+4$). Right: exact $\log_{10}$ growth of $|\partial B_r|$, $N_D$, and $l_D$ across depths $0$--$4$.}
+\label{fig:cusp-growth}
+\end{figure}
+
+\begin{theorem}[Steinberg Cubic Recurrence and Growth Bounds]
+\label{thm:cubic-growth}
+For $n \ge 0$, $|\partial B_r|$, $N_D$, and $l_D$ (Table~\ref{tab:shells}, Figure~\ref{fig:cusp-growth}) satisfy:
+\begin{enumerate}
+\item Both $|\partial B_r|$ and $N_D$ obey the Steinberg cubic recurrence~\cite{steinberg1968} with characteristic polynomial $P(t) = t^3 - 21 t^2 + 51 t - 23$, and with descent sums $(b_1, b_2, b_3)$ they obey exact inclusion--exclusion:
+\begin{gather}
+x(n+4) + 51 x(n+2) = 21 x(n+3) + 23 x(n+1), \label{eq:steinberg-cubic} \\
+b_1 = a_1 + 8 a_2 + 12 a_3, \qquad b_2 = a_2 + 3 a_3, \qquad b_3 = a_3, \label{eq:descent-sums} \\
+\begin{aligned}
+N_r + 6 b_1(r) + 8 b_3(r) &= |\partial B_r| + 12 b_2(r), \\
+|\partial B_{r+1}| + 96 b_2(r+1) &= 24 b_1(r+1) + 96 b_3(r+1).
+\end{aligned} \label{eq:inc-exc}
+\end{gather}
+\item We have $N_0 = 1$, $N_{D+1} \ge 18 N_D$ ($D \ge 0$), $N_D \ge 18^D$, and for all $F \ge 0$ and $D, r \ge 1$, with $P(18.2787) < 0 < P(18.2788)$ bracketing the dominant root $\lambda$:
+\begin{gather}
+R(F) = \sum_{D=0}^{F-1} N_D, \qquad 17 R(F) + 1 \ge 18^F, \label{eq:depth-sum} \\
+18.27 \le \frac{N_{D+1}}{N_D} \le 18.34, \qquad 18.27 \le \frac{|\partial B_{r+1}|}{|\partial B_r|} \le 19.00, \qquad 18.2787 < \lambda < 18.2788. \label{eq:lambda-bracket}
+\end{gather}
+\item On $Q_3$, wall multiplicities collapse to powers of five, giving exact lateral links, $l_D < N_D$ ($D \ge 1$), and a strictly sub-unit scale-invariant weighted ratio for every weight $w : \mathbb{N} \to \mathbb{N}_{>0}$ and $F \ge 2$:
+\begin{gather}
+w_i(n+3) + 5 w_i(n+1) = 6 w_i(n+2) \;\;(i=1,2), \qquad w_1(d+1) + w_2(d+1) = 5^d \;\;(d \ge 0), \label{eq:wall-recur} \\
+l_0 = 1, \quad l_D = 4 \cdot 5^{D-1} \;\;(D \ge 1), \quad \sum_{d=0}^D l_d = 5^D, \quad \frac{\sum_{D=0}^{F-1} w(D)\, l_D}{\sum_{D=0}^{F-1} w(D)\, N_D} < 1. \label{eq:wall-links}
+\end{gather}
+\end{enumerate}
+\end{theorem}

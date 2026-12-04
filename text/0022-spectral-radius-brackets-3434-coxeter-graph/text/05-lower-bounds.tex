@@ -1,0 +1,44 @@
+\section{Variational Bounds}
+\label{sec:lower-bounds}
+
+By the Rayleigh--Ritz variational principle, any nonzero finitely supported vector $\psi : S \to \mathbb{Z}$ on a finite subset $S \subset W(\Gamma_{24})$ extends by zero to $\ell^2(W(\Gamma_{24}))$ with identical norm and quadratic form, certifying $\rho \ge \langle \psi, A \psi \rangle / \langle \psi, \psi \rangle$ with monotone improvement $L_k \le L_{k+1} \le \rho$ on nested supports $S_k \subseteq S_{k+1}$ (both proved in Lean~4~\cite{pollard2026repo}). Dirichlet eigenfunctions on combinatorial balls $B_R = \{w : \ell(w) \le R\}$ suffer an $O(R^{-2})$ boundary penalty because $|\partial B_R|$ carries a positive fraction of all vertices: as Table~\ref{tab:lower-comparison} shows, even $B_6$ ($54.15$ million vertices) reaches only $10.432299$.
+
+\begin{table}[tb]
+\centering
+\caption{Certified lower bounds for $\rho(\{3,4,3,4\})$ comparing finite Dirichlet balls $B_R$ against Depth-1 stratum and multi-step Cartier--Foata Markov witnesses~\cite{pollard2026repo}.}
+\label{tab:lower-comparison}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}llrr>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+Witness family & Support & Orbits & Float / Asymp. & Certified lower & Cert. \\
+\midrule
+Dirichlet $B_1$ & $25$ vertices & $2$ & $4.898979$ & $4.898979$ & BigInt \\
+Dirichlet $B_3$ & $8{,}857$ vertices & $31$ & $8.802532$ & $8.802532$ & BigInt \\
+Dirichlet $B_6$ & $54{,}149{,}473$ vertices & $54{,}795$ & $10.432393$ & $10.432299$ & BigInt \\
+\midrule
+Depth-1 strata & Shells $1 \le r \le 36$ & $4$ & -- & $11.049000$ ($11049/1000$) & Lean~4 \\
+CF 1-step Markov & Clique pairs ($K{=}120$) & $57$ & $11.415201$ & $11.412500$ ($913/80$) & Lean~4 \\
+CF 2-step Markov & Clique triples & $4{,}440$ & $11.439242$ & $11.43911785$ & BigInt \\
+CF 3-step Markov & Clique quadruples & $557{,}197$ & $11.442479$ & $11.44227130$ & BigInt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Parameterizing $\psi(w)$ on the Cartier--Foata normal form $w = c_1 \cdots c_L$ ($L \le K$) eliminates ball boundary loss. Already at Depth~1, finite-support stratum witnesses certify $\rho > 11$ on shells $r \le 24$ and $\rho > 11049/1000$ on $r \le 36$ in Lean~4. Weighting consecutive clique transitions by their $W(F_4)$-orbit sharpens the bound rapidly: the $31{,}080$ valid clique pairs fall into $57$ $W(F_4)$-orbits (separated without collisions by sorted root inner products), while triples and quadruples form $4{,}440$ and $557{,}197$ orbits. By $W(F_4)$-symmetry across all $24$ generators and both orientations ($2 \times 24 = 48$), $\langle \psi, A \psi \rangle = 48\, Q_{\uparrow,0}$ over upward $s_0$-steps, and whenever $s_0$ merges into a suffix inside $Q_3 = \mathrm{Adj}(0)$, it commutes past without cascading across earlier blocks.
+
+\begin{theorem}[Zero-Cascade Insertion and 1-Step Lower Bound]
+\label{thm:lean-lower}
+For the wall link $Q_3 = \mathrm{Adj}(0)$ of $\Gamma_{24}$:
+\begin{enumerate}
+  \item $Q_3$ is an $8$-vertex, $3$-regular triangle-free $3$-cube with $20$ non-empty cliques and $212$ valid Cartier--Foata pairs $(j_1, j_2)$, and adding generator $0$ to $j_1$ preserves Cartier--Foata validity relative to $j_2$ on every pair.
+  \item Over the Cartier--Foata tree of length $L \le K$, $\|\psi\|_2^2$ reduces symbolically to a $57$-orbit transfer recurrence, and $48\, Q_{\uparrow,0}$ is bounded below by the suffix-merge depth-$M$ truncated transfer sum with zero omitted negative terms.
+  \item On an explicit positive integer witness ($K = 120$, $M = 11$), Lean~4's kernel certifies
+  \begin{equation}
+    80 \cdot \bigl(48\, Q_{\uparrow,0}\bigr) > 913\, \|\psi\|_2^2 \implies \rho(\{3,4,3,4\}) > \frac{913}{80} = 11.4125.
+    \label{eq:lean-lower-913}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Extending this transfer to $4{,}440$ triple and $557{,}197$ quadruple orbits via L-BFGS and exact integer evaluation yields concrete finite-support witnesses $\psi \in \mathbb{Z}^V$ certifying $\rho \ge 11.43911785$ (2-step) and $\rho \ge 11.44227130$ (3-step), within $2.1 \times 10^{-4}$ of the asymptotic $3$-step limit $11.442479$.

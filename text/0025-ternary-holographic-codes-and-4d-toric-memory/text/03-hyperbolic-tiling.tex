@@ -1,0 +1,125 @@
+\section{Hyperbolic Tiling}
+\label{sec:hyperbolic-tiling}
+
+Gluing $5$-uniform $[[24,1,8]]_3$ tensors across the facets of the four-dimensional hyperbolic honeycomb $\{3,4,3,4\}$ produces a multi-scale holographic encoder whose radial geometry forces at most three inward facets per cell, amplifying origin logical distance exponentially with shell radius while revealing sharp rigidity against unmodified local dynamics.
+
+\subsection{Inward Bound}
+\label{subsec:inward-bound}
+
+Cells of $\{3,4,3,4\}$ are indexed by finite words $w \in W(\Gamma_{24})$ in the right-angled Coxeter group of $24$ orthogonal facet reflections, embedded faithfully into $O^+(4,1;\mathbb{Z}[\sqrt{2}])$~\cite{coxeter1956,pollard2026repo}. Let $B$ denote the $5 \times 5$ Coxeter Lorentzian bilinear form, $c_0$ the origin cell center vector, and $k_a$ the reflection across facet $a$, with integer Lorentzian height $H_2(g) = -2B(g c_0, c_0)$. Partitioning the $24$ facets of cell $w$ into inward lower-height neighbors $\mathrm{In}_H(w)$ and outward higher-height neighbors $\mathrm{Out}_H(w)$, $\mathbb{Z}[\sqrt{2}]$ Cholesky positivity and the absence of $4$-cliques in the facet adjacency graph $\Gamma_{24}$ give
+\begin{equation}
+\label{eq:height-inward}
+\bigl(H_2(g k_a) - H_2(g)\bigr) \equiv 4 \pmod 8, \qquad
+\bigl|\mathrm{In}_H(w)\bigr| \le 3, \qquad
+\bigl|\mathrm{Out}_H(w)\bigr| \ge 21.
+\end{equation}
+Height parity eliminates equal-height edges across the infinite honeycomb, and non-adjacent convexity $H_2(g k_a) + H_2(g k_b) \ge 2 H_2(g) + 2$ forces any two inward neighbors of $w$ to be mutually orthogonal in $\Gamma_{24}$, capping $|\mathrm{In}_H(w)| \le 3 < 5$. By the Choi--Jamio{\l}kowski stabilizer support criterion and Theorem~\ref{thm:exact-dist-5unif}, every cell pushes its bulk logical qutrit and up to $3$ inward legs isometrically onto its $\ge 21$ outward legs via bent-symplectic operator pushing. Because $A_2 = K$ and $A_3 = KP$ in~\eqref{eq:s3-clifford} have determinant $2$, gluing identical $T_+ = [[24,1,8]]_3$ tensors across the maximally entangled qutrit Bell state
+\begin{equation}
+\label{eq:qutrit-bell}
+|\Phi^+\rangle = \frac{1}{\sqrt{3}}\sum_{m=0}^{2} |m m\rangle
+\end{equation}
+breaks $s_3$-covariance. Alternating $T_+$ on even-radius shells with its conjugate $T_- = K^{\otimes 24}(T_+)$ on odd-radius shells restores full $W(F_4)$ covariance across all four Coxeter generators on every shared facet while preserving rank $23$, $d_{\mathrm{pure}} = 6$, and $d = 8$ on every odd cell.
+
+\subsection{Distance Growth}
+\label{subsec:distance-growth}
+
+At radius $R = 1$, $B_1$ ($25$ cells) exposes $552$ boundary legs across $24$ shell-$1$ cones. Pushing any non-identity Pauli across one $T_-$ cone requires weight at least $d_{\mathrm{cone}} = 5$ on its $23$ outward legs, lifting the weight-$8$ origin logicals to exact $d^{(0)}(B_1) = 40$ (witnessed by a weight-$40$ pair $(X_L^{(0,40)}, Z_L^{(0,40)})$ pairing to $1 \pmod 3$). At radius $R = 2$, $B_2$ ($481$ cells) adds $456$ outer cells ($360$ degree-$1$-inward and $96$ degree-$2$-inward), and exact maximum induced edge counts in $\Gamma_{24}$ ($M_8 = 17$, $M_9 = 21$, $M_{10} = 24$) certify $d^{(0)}(B_2) \ge 98$ (Figure~\ref{fig:holographic-tiling}). The Steinberg shell counts obey the third-order linear recurrence
+\begin{equation}
+\label{eq:steinberg-recurrence}
+\bigl|\partial B_{R+3}\bigr| = 21\bigl|\partial B_{R+2}\bigr| - 51\bigl|\partial B_{R+1}\bigr| + 23\bigl|\partial B_R\bigr|,
+\end{equation}
+whose dominant root $\lambda \in (18.2787, 18.2788)$ fixes the asymptotic encoding rate $r_\infty = (\lambda + 1)/(24(\lambda - 1))$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.95, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.45,-0.32) -- (7.45,3.85);
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.66) {Bipartite $\{3,4,3,4\}$ holographic tiling};
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (0.0,3.26) {$|\mathrm{In}_H(w)| \le 3 < 5$, $r_\infty \approx 4.65\%$, $B_0$: $d^{(0)}=8$};
+
+  % Concentric shells centered at (3.45, 1.92) with r1=0.62, r2=1.06 (y spans 0.86..2.98)
+  \draw[twZincRule, dashed, thin] (3.45,1.92) circle (0.62);
+  \draw[twZincRule, dashed, thin] (3.45,1.92) circle (1.06);
+
+  \foreach \ang in {30,90,150,210,270,330} {
+    \draw[twZinc, thick] (3.45,1.92) -- ++(\ang:0.62);
+    \draw[twZinc, thin] ($(3.45,1.92)+(\ang:0.62)$) -- ($(3.45,1.92)+(\ang-14:1.06)$);
+    \draw[twZinc, thin] ($(3.45,1.92)+(\ang:0.62)$) -- ($(3.45,1.92)+(\ang+14:1.06)$);
+    \fill[twBlue] ($(3.45,1.92)+(\ang:0.62)$) circle (4.2pt);
+    \fill[twEmerald] ($(3.45,1.92)+(\ang-14:1.06)$) circle (2.8pt);
+    \fill[twEmerald] ($(3.45,1.92)+(\ang+14:1.06)$) circle (2.8pt);
+  }
+  \fill[twViolet] (3.45,1.92) circle (6pt);
+  \node[font=\scriptsize\bfseries, text=white] at (3.45,1.92) {$T_+$};
+
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (0.0,0.42) {$\bullet$ $S_1$: $24$ $T_-$ cells ($552$ legs, $d^{(0)}(B_1)=40$)};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (0.0,0.06) {$\bullet$ $S_2$: $456$ $T_+$ cells ($360$/$96$ deg-$1$/$2$, $d^{(0)}(B_2)\ge 98$)};
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.80,3.66) {Causal boundary-echo return peak};
+  \draw[twZinc, thin, ->] (8.35,0.44) -- (14.85,0.44);
+  \draw[twZinc, thin, ->] (8.35,0.44) -- (8.35,3.30);
+
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.28,3.00) {$10^{0}$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.28,2.16) {$10^{-1}$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.28,1.32) {$10^{-2}$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.28,0.52) {$10^{-3}$};
+  \foreach \y in {1.32,2.16,3.00} {
+    \draw[twZincRule, dotted, thin] (8.35,\y) -- (14.65,\y);
+  }
+
+  \node[font=\scriptsize, text=twZincInk] at (9.65,0.18) {$B_1$ ($25$)};
+  \node[font=\scriptsize, text=twZincInk] at (11.75,0.18) {$B_2$ ($481$)};
+  \node[font=\scriptsize, text=twZincInk] at (13.85,0.18) {$B_3$ ($8{,}857$)};
+  \node[font=\scriptsize, text=twZinc] at (11.75,-0.22) {Coxeter ball radius (cell count)};
+
+  \draw[twPink, thick, dashed] (9.65,2.99) -- (11.75,2.98) -- (13.85,2.97);
+  \fill[twPink] (9.65,2.99) circle (2.6pt);
+  \fill[twPink] (11.75,2.98) circle (2.6pt);
+  \fill[twPink] (13.85,2.97) circle (2.6pt);
+  \node[anchor=west, font=\scriptsize, text=twPink] at (9.65,3.22) {Specular $+1$ refocusing ($>0.91$)};
+
+  % log10(0.0968) = -1.014 -> 3.00 - 0.84*1.014 = 2.15
+  % log10(0.00756) = -2.121 -> 3.00 - 0.84*2.121 = 1.22
+  % log10(0.001365) = -2.865 -> 3.00 - 0.84*2.865 = 0.59
+  \draw[twEmerald, very thick] (9.65,2.15) -- (11.75,1.22) -- (13.85,0.59);
+  \fill[twEmerald] (9.65,2.15) circle (2.8pt);
+  \fill[twEmerald] (11.75,1.22) circle (2.8pt);
+  \fill[twEmerald] (13.85,0.59) circle (2.8pt);
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (9.85,2.20) {$0.097$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (11.95,1.40) {$0.0076$ (Gauss)};
+  \node[anchor=south, font=\scriptsize, text=twEmerald] at (13.85,0.72) {$0.0014$};
+
+  \draw[twBlue, thick, dotted] (8.55,2.46) -- (14.55,2.46);
+  \node[anchor=east, font=\scriptsize, text=twBlue] at (14.60,2.63) {Flat $D_4$ torus $L=4$ ($0.225$)};
+\end{tikzpicture}
+\caption{Left: bipartite $K$-alternation tiling on $\{3,4,3,4\}$ gluing $T_+ = [[24,1,8]]_3$ to $T_- = K^{\otimes 24}(T_+)$ ($|\mathrm{In}_H(w)| \le 3$, distance $8 \to 40 \to {\ge}98$). Right: causal boundary-echo peak in live unitary Grover walks on $B_1$--$B_3$ (Section~\ref{subsec:hyperbolic-escape}), contrasting specular $+1$ refocusing against exponential quadratic-Gauss decay.}
+\label{fig:holographic-tiling}
+\end{figure}
+
+\begin{theorem}[Hyperbolic Distance Amplification and Asymptotic Rate]
+\label{thm:hyperbolic-amp-rate}
+On the bipartite $K$-alternating $\{3,4,3,4\}$ holographic tiling built from $[[24,1,8]]_3$:
+\begin{enumerate}
+\item Every finite cell $w \in W(\Gamma_{24})$ satisfies $|\mathrm{In}_H(w)| \le 3 < 5$, yielding exact origin logical distance amplification $d^{(0)}(B_0) = 8$, $d^{(0)}(B_1) = 40$, and $d^{(0)}(B_2) \ge 98$.
+\item Across all $561$ subsets of $r \le 4$ antipodal boundary lines on one $B_1$ cone $C_0$, subsets of size $r \le 3$ induce $0/165$ logical or inward couplings (lifting by $24$-cone transitivity to $72$ lines or $144$ boundary qutrits with zero loss), with sharp onset at $r = 4$ ($56/330$ subsets coupling inward).
+\item Setting $u = 24 r_\infty = (\lambda + 1)/(\lambda - 1)$, the Steinberg cubic transforms identically as
+\begin{equation}
+\label{eq:depressed-cubic}
+(u+1)^3 - 21(u+1)^2(u-1) + 51(u+1)(u-1)^2 - 23(u-1)^3 = 8(u^3 - 12 u + 12),
+\end{equation}
+whose unique root in $[1,2]$ satisfies $u \in (1.115749, 1.115750)$ and $r_\infty \in (0.0464895, 0.0464896)$ (equivalently $1152 r_\infty^3 - 24 r_\infty + 1 = 0$).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Dynamical Rigidity}
+\label{subsec:dynamical-rigidity}
+
+Testing whether local unitary cellular automata preserve $[[24,1,8]]_3$ exposes a sharp algebraic separation. Under the line-local symplectic basis $u_l = x_{a_l} + x_{\bar{a}_l}$ and $v_l = x_{a_l} - x_{\bar{a}_l} \pmod 3$, the stabilizer group decouples into an even $u$-sector carrying $(X_L, Z_L)$ and an odd $v$-sector CSS block. Because $Z^{\otimes 24}$ enforces total ternary charge $\sum_r x_r \equiv 0 \pmod 3$, no identical-tone weight-$2$ basis vector overlaps the $+1$ code support. Antipodal pair-phase gates therefore act trivially inside the codespace yet commute with only $5$ of the $23$ stabilizers, breaking $18$ stabilizers outside the codespace.
+
+Inside the $24$-qutrit Clifford group, no unordered weight-$1$ pair closes under affine third-point completion $2(v_1 + v_2) \pmod 3$, forcing every Clifford preserving particle number and total ternary charge $(N, Q)$ to be monomial. Among all $243$ untwisted $W(F_4)$ Bose--Mesner quadratic shapes, exactly $27$ preserve $[[24,1,8]]_3$ (splitting evenly across logical phase powers $p \in \{0,1,2\}$), whereas twisted $S_3$-triality covariance collapses the intersection to $\{I, R\}$, where $R$ is the global antipodal reflection $r_a \mapsto -r_a$. Across any single glued edge, zero symplectic intertwiners are entangling. Nevertheless, because $24 \equiv 0 \pmod 3$, the order-$3$ star Clifford operator $U_{\mathrm{star}}(1) \in \mathrm{Sp}(50,3)$ on $25$ bulk qutrits obeys full $W(F_4)$ covariance across all four Coxeter generators, and any bulk Floquet Clifford lifts symbolically to the boundary via
+\begin{equation}
+\label{eq:bdy-lift}
+U_{\mathrm{bdy}}(v) = v + (U_{\mathrm{bulk}} - I)\,\Pi_L(v),
+\end{equation}
+where $\Pi_L$ denotes symplectic projection onto the logical subspace, with zero stabilizer leakage for all $t \ge 0$. Unmodified bare non-stabilizer cellular automata, by contrast, leak out of the codespace and require active entropy export to cool errors autonomously.

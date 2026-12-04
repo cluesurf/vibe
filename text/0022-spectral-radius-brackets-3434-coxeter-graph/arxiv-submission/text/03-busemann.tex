@@ -1,0 +1,28 @@
+\section{Busemann Baseline}
+\label{sec:busemann}
+
+A first upper bound uses the unit-exponent horospherical Busemann potential $\phi(g) = (-B(g c_0, \xi))^{-1}$ for $\xi = (x/\|x\|_2, 1)$ anchored at an ideal direction $x \in \mathbb{R}^4 \setminus \{0\}$ (the cube root of the $\mathbb{H}^4$ Poisson kernel, yielding rational neighbor ratios). Pairing antipodal facets across the twelve unoriented $D_4$ root lines $r_1, \dots, r_{12}$ yields a degree-zero rational function of $S = \|x\|_2^2$ and $t_k = (r_k \cdot x)^2$,
+\begin{equation}
+  \frac{\rho}{24} \le \sup_{x \in \mathbb{R}^4 \setminus \{0\}} F_1(x), \qquad F_1(x) = \frac{1}{4} \sum_{k=1}^{12} \frac{S}{9S - 4t_k} \quad (0 \le t_k \le 2S).
+  \label{eq:busemann-f1}
+\end{equation}
+
+\begin{theorem}[Global Busemann Schur Spectral Gap]
+\label{thm:busemann}
+For any nonzero $x \in \mathbb{R}^4$ with $S = \|x\|_2^2$ and $y_i = x_i^2$ ($1 \le i \le 4$), set $P_3^{\mathrm{hom}}(p, q) = 49 q^3 + 36 p q^2 - 48 p^2 q + 64 p^3$. Each term of~\eqref{eq:busemann-f1} obeys the exact cubic Hermite majorant
+\begin{equation}
+  P_3^{\mathrm{hom}}(t_k, S)(9S - 4t_k) - 441 S^4 = 64 t_k (2S - t_k)(2t_k - S)^2 \ge 0.
+  \label{eq:hermite-majorant}
+\end{equation}
+With $e_2(y) = \sum_{i < j} y_i y_j$ and $e_3(y) = \sum_{i < j < \ell} y_i y_j y_\ell$, summing over all twelve $D_4$ root lines yields
+\begin{equation}
+  \sum_{k=1}^{12} t_k = 6S, \qquad \sum_{k=1}^{12} t_k^2 = 6S^2, \qquad \sum_{k=1}^{12} t_k^3 = 6S^3 + 12 S e_2(y) - 72 e_3(y),
+\end{equation}
+and the four-variable simplex bound $P_4(y) = S^3 - 4 S e_2(y) + 24 e_3(y) \ge 0$ (following from the three-variable Schur inequality after shifting by $\min_i y_i$) implies
+\begin{equation}
+  \sum_{k=1}^{12} P_3^{\mathrm{hom}}(t_k, S) = 1092 S^3 - 192 P_4(y) \le 1092 S^3 \implies F_1(x) \le \frac{1092}{4 \cdot 441} = \frac{13}{21}.
+\end{equation}
+This ceiling is sharp along $D_4$ root directions such as $(1,1,0,0)$ while giving $7/15$ along cusp axes such as $(1,0,0,0)$, yielding $\rho(\{3,4,3,4\}) \le 104/7 \approx 14.857143$ and $\lambda_{\mathrm{gap}} \ge 8/21 \approx 0.380952$.
+\end{theorem}
+
+Lean~4 proves $F_1(x) \le 13/21$ over $\mathbb{Z}$ and $\mathbb{Q}$, and $\mathbb{Q}^4$-density with the Schur test lifts it to $\ell^2(W(\Gamma_{24}))$. Sharpness at $(1,1,0,0)$ shows why curl-free vertex potentials stall: unit cycle products block asymmetric edge tuning, so crossing $\rho < 12$ ($\lambda_{\mathrm{gap}} > 1/2$) requires directed reciprocal edge weights.

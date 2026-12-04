@@ -1,0 +1,82 @@
+\section{Cell Structure}
+\label{sec:cell-structure}
+
+Theorem~\ref{thm:uniqueness4d} forces the cell of $\{3,4,3,4\}$ to be the regular $24$-cell $\{3,4,3\}$, the convex hull $P(D_4)$ of the $24$ roots of $D_4$, uniting self-duality, Hurwitz duality, rank-$4$ isotropy, triangle separation, and unfrustrated parity.
+
+\subsection{Self-Duality}
+\label{subsec:self-duality}
+
+In any dimension $n \ge 3$, the root polytope $P(D_n)$ has $N_V(n) = 2n(n-1)$ vertices (two entries $\pm 1$, $n-2$ zeros) and $N_F(n) = 2n + 2^n$ facets: $2n$ cross-polytopes $\beta_{n-1}$ ($2(n-1)$ vertices each) and $2^n$ hypersimplices $\Delta(2,n)$ ($n(n-1)/2$ vertices each).
+
+\begin{theorem}[Dimensional Rigidity and Hurwitz Duality]
+\label{thm:dn-rigidity}
+For every $n \ge 3$, both $2n(n-1) = 2n + 2^n$ (vertex--facet equality $N_V = N_F$) and $4(n-1) = n(n-1)$ (unification of $\beta_{n-1}$ and $\Delta(2,n)$ into regular octahedra) hold iff $n = 4$ ($24 = 24$, $6$ vertices per facet). At $n = 4$, represent each unit Hurwitz quaternion $q \in 2T$ by its doubled integer vector $u = 2q = (a,b,c,d) \in \mathbb{Z}^4$ of uniform parity mod~$2$ and norm $a^2+b^2+c^2+d^2 = 4$, forming $2T = Q_8 \cup (2T \setminus Q_8)$ of $8$ axial and $16$ half-integer units:
+\begin{enumerate}
+\item $2T$ is closed under associative multiplication and inversion ($q\bar{q}=1$) with zero mod-$2$ remainder across all $576$ pairs. Setting $h = \frac{1}{2}(1+i+j+k)$ yields~\cite{hurwitz1919,conway1999}
+\begin{equation}
+\label{eq:hurwitz-gen}
+h^3 = -1, \qquad h(i,j,k)h^{-1} = (j,k,i), \qquad 2T = Q_8 \cup Q_8 h \cup Q_8 h^2.
+\end{equation}
+\item Each doubled vector $u = 2q \in \mathbb{Z}^4$ is an outward facet normal of $P(D_4)$ with $\max_{r \in D_4}(r \cdot u) = 2$, attained on a $6$-vertex regular octahedron ($4$ edges and $1$ antipode per vertex). The $45^\circ$-rotated bijection
+\begin{equation}
+\label{eq:dual-map}
+\phi(a,b,c,d) = \left(\frac{a+b}{2},\, \frac{a-b}{2},\, \frac{c+d}{2},\, \frac{c-d}{2}\right)
+\end{equation}
+maps $2T$ onto $D_4$ as a uniform similarity with $2\bigl(\phi(u)\cdot \phi(v)\bigr) = u \cdot v$.
+\item Of the $81$ ternary vectors $\{-1,0,+1\}^4$, the $41$ even-sum vectors partition into $0$, the $24$ norm-$2$ roots $D_4$, and $16$ norm-$4$ vectors. Acting on $2T$ as its left-regular torsor removes any privileged identity, preserving relative ratios and the $S^3$ inner product $u \cdot v$ under basepoint shifts $e_1 \mapsto e_2$.
+\end{enumerate}
+\end{theorem}
+
+The bound for $n \ge 5$ follows by induction from $2^{k+5} > 2(k+5)(k+3)$, while $P(D_3)$ is the cuboctahedron ($12$ vertices, $14$ facets).
+
+\subsection{Isotropy}
+\label{subsec:isotropy}
+
+The $24$ roots of $D_4$ achieve exact fourth-order $SO(4)$ rotational isotropy and strict half-space triangle separation, two lattice properties violated by hypercubic $\mathbb{Z}^4$ and the $16$-cell.
+
+\begin{theorem}[Rank-4 Isotropy and Triangle Separation]
+\label{thm:d4-isotropy}
+Let $D_4 \subset \mathbb{Z}^4$ be the $24$ roots of squared norm $2$, and let $T_{ijkl}(V)$ denote the sum of $v_i v_j v_k v_l$ over a finite set $V \subset \mathbb{Z}^4$.
+\begin{enumerate}
+\item Odd moments of orders $1$ and $3$ vanish on $D_4$. Across all $4^4 = 256$ index tuples~\cite{celmaster1982}, $T_{0000}(D_4) = 12 = 3 T_{0011}(D_4)$, and over any commutative ring $R$ and $k \in R^4$,
+\begin{gather}
+\sum_{r \in D_4} r_i r_j = 12\,\delta_{ij}, \qquad
+T_{ijkl}(D_4) = \sum_{r \in D_4} r_i r_j r_k r_l = 4\bigl(\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}\bigr), \label{eq:d4-moms} \\
+\sum_{r \in D_4} (r \cdot k)^2 = 12 \sum_{\mu=0}^3 k_\mu^2, \qquad
+\sum_{r \in D_4} (r \cdot k)^4 = 12 \left(\sum_{\mu=0}^3 k_\mu^2\right)^2. \label{eq:d4-contractions}
+\end{gather}
+\item Both hypercubic $\mathbb{Z}^4$ ($T_{iiii} = 2 \ne 0 = 3 T_{iijj}$) and the $16$-cell facet normals $\{(\pm 1,\pm 1,\pm 1,\pm 1)\}$ ($T_{iiii} = 16 \ne 48 = 3 T_{iijj}$) violate rank-$4$ isotropy for every $i \ne j$.
+\item Each root $r \in D_4$ shares $8$ unit triangles ($r' \in D_4$ with $r \cdot r' = 1$, hence $r'-r \in D_4$), totaling $96$ unordered triangles $\{0, r, r'\}$ incident to the origin ($32$ unoriented, or $64$ oriented, triangles per vertex in the $D_4$ lattice). Since $|r_0| \le 1$ for all $r \in D_4$, every triangular plaquette $(v_0, v_1, v_2) \in (\mathbb{Z}^4)^3$ with edge differences in $D_4$ lies wholly in $\{x_0 \ge 0\}$ or wholly in $\{x_0 \le 0\}$:
+\begin{equation}
+\label{eq:halfspace-tri}
+\bigl(v_{0,0} \ge 0 \;\wedge\; v_{1,0} \ge 0 \;\wedge\; v_{2,0} \ge 0\bigr)
+\;\vee\;
+\bigl(v_{0,0} \le 0 \;\wedge\; v_{1,0} \le 0 \;\wedge\; v_{2,0} \le 0\bigr),
+\end{equation}
+supplying the zero-straddling premise for site-hyperplane reflection positivity~\cite{osterwalder1978}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Parity}
+\label{subsec:parity}
+
+On the Coxeter family $W([3,4,3,p]) = \langle s_0, \dots, s_4 \rangle$, define the cell-crossing character $\chi : \{s_0,\dots,s_4\} \to \{\pm 1\}$ by
+\begin{equation}
+\label{eq:parity-char}
+\chi(s_0) = \chi(s_1) = \chi(s_2) = \chi(s_3) = +1, \qquad \chi(s_4) = -1.
+\end{equation}
+
+\begin{theorem}[Parity Uniqueness]
+\label{thm:parity-uniqueness}
+For every integer $p \ge 3$:
+\begin{enumerate}
+\item Assignment~\eqref{eq:parity-char} respects all Coxeter relations of $[3,4,3,p]$ iff $\bigl(\chi(s_3)\chi(s_4)\bigr)^p = (-1)^p = 1$, i.e., iff $p$ is even, so Euclidean $\{3,4,3,3\}$ is parity-frustrated while $\{3,4,3,4\}$ is bipartite.
+\item The scaled Gram determinant obeys $D_5(3,4,3,p) = 16(2 - c_p)$, equivalently
+\begin{equation}
+\label{eq:gram-343p}
+32\det G(\{3,4,3,p\}) = 2 - 8\cos^2\!\left(\frac{\pi}{p}\right),
+\end{equation}
+giving $D_5 = 0$ ($p=3$), $D_5 = -32$ ($p=4$), and infinite covolume ($D_4(4,3,p) < 0$) for $p \ge 5$.
+\item Among all spherical, Euclidean, and finite-covolume hyperbolic symbols $\{3,4,3,p\}$, unfrustrated cell-crossing parity uniquely selects $p = 4$ with no minimality assumption.
+\end{enumerate}
+\end{theorem}

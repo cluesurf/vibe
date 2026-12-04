@@ -1,0 +1,48 @@
+\section{Nonperturbative Tests}
+\label{sec:nonpert}
+
+Strong coupling resums infinite diagram classes and generates dynamical masses invisible at finite loop order. We extend protection beyond perturbation theory by lifting Theorem~\ref{thm:molien} to arbitrary $W(F_4)$-invariant functions and self-consistent Schwinger--Dyson maps.
+
+\begin{theorem}[Nonperturbative Fixed Points]
+\label{thm:nonpert}
+Let $f : \mathbb{R}^4 \to \mathbb{R}$ be $W(F_4)$-invariant with $f(t v) = f_0 + t^2 Q(v) + t^4 T(v) + O(|t|^6)$ as $t \to 0$.
+\begin{enumerate}
+\item Both $Q(v) = Q(e_0)\|v\|^2$ and $T(v) = T(e_0)\|v\|^4$ are $SO(4)$-isotropic at arbitrary coupling, enforcing $c_f = c_b = 1$ for any $W(F_4)$-invariant fermion--boson pair with positive quadratic slopes.
+\item Let $T$ be a finite Brillouin-zone Schwinger--Dyson map whose bare term $b$ and kernel $K$ commute with a symmetry bijection $\pi$, where $\Phi$ has Lipschitz constant $L_\Phi$:
+\begin{equation}
+\label{eq:sd-map}
+(T\Sigma)(i) = b(i) + \sum_{j=1}^M K_{ij}\,\Phi(\Sigma_j),
+\qquad
+\max_{1 \le i \le M} \sum_{j=1}^M |K_{ij}|\, L_\Phi \le L_{\mathrm{SD}} < 1.
+\end{equation}
+Every iterate $\Sigma_n = T^n(\Sigma_0)$ from a $\pi$-invariant seed stays $\pi$-invariant, and $T$ contracts at rate $L_{\mathrm{SD}}^n$ to a unique $\pi$-invariant fixed point $\Sigma_*$.
+\item Breaking temporal-spatial symmetry $K_t \neq K_s$ in $c = 1 + K/(1+c)$ forces $c_t^* \neq c_s^*$ at every nonnegative solution, witnessed by $K_t = 3,\, K_s = 8 \Rightarrow c_t^* = 2,\, c_s^* = 3$.
+\end{enumerate}
+\end{theorem}
+
+The Lean~4 proof transfers $W(F_4)$ invariance from $f$ to $(Q, T)$ by Archimedean scaling without coupling expansion, and locks fixed-point isotropy by uniqueness since $\Sigma_* \circ \pi$ is also a fixed point. Table~\ref{tab:nonpert} confirms Theorem~\ref{thm:nonpert} across strong-coupling Yukawa sweeps ($g \in [0.5, 4]$, $L = 4$--$10$), gauge-invariant $\lambda_1$--Ball--Chiu Schwinger--Dyson QED~\cite{ball1980} ($g \in [0.5, 3]$, $162$ steps), and quenched $SU(2)$ mesons ($L=8$)~\cite{pollard2026repo}. In both Dyson systems, $D_4$ and $\mathbb{Z}^4$ lock unit speed while $O_h$ leaks $2\%$--$4\%$ splittings ($>10^{13}\times$ Crab) and breaks the Ward check, while Hadamard testing separates $D_4$ from $\mathbb{Z}^4$. On quenched $SU(2)$, $D_4$ mesons stay within $1.1\%$ of unit speed, whereas $\mathbb{Z}^4$ and $O_h$ drift $8.9\%$ and $17.5\%$ below unity.
+
+\begin{table}[!htb]
+\centering
+\caption{Nonperturbative $L=8$ benchmarks comparing $D_4$, $\mathbb{Z}^4$, and Collins $O_h$: Yukawa Schwinger--Dyson ($g=4$), $\lambda_1$--Ball--Chiu SD QED ($g=3$), and quenched $SU(2)$ mesons ($12$ configurations). The final column lists fixed-point residual (Yukawa SD), Ball--Chiu Ward error (SD QED), and meson mass $m$ (quenched $SU(2)$).}
+\label{tab:nonpert}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+System & Mesh & $c_f$ / $c_{\mathrm{axis}}$ & $c_b$ / $c_{\mathrm{diag}}$ & Speed Split & Quartic / $|c{-}1|$ & Res. / Ward / $m$ \\
+\midrule
+Yukawa SD ($g=4$) & $D_4$ & $1.000000$ & $1.000000$ & $0$ & $3.67\times 10^{-16}$ & $4.44\times 10^{-15}$ \\
+& $\mathbb{Z}^4$ & $1.000000$ & $1.000000$ & $2.22\times 10^{-16}$ & $0.1463$ & $7.11\times 10^{-15}$ \\
+& $O_h$ & $1.007093$ & $0.967399$ & $4.10\times 10^{-2}$ & $0.1047$ & $7.11\times 10^{-15}$ \\
+\addlinespace[2.5pt]
+Ball--Chiu ($g=3$) & $D_4$ & $1.000000$ & $1.000000$ & $0$ & $4.53\times 10^{-16}$ & $3.33\times 10^{-16}$ \\
+& $\mathbb{Z}^4$ & $1.000000$ & $1.000000$ & $0$ & $0.1150$ & $1.11\times 10^{-16}$ \\
+& $O_h$ & $1.003289$ & $0.982871$ & $2.08\times 10^{-2}$ & $0.0985$ & $7.43\times 10^{-4}$ \\
+\addlinespace[2.5pt]
+Quenched $SU(2)$ & $D_4$ & $0.9991(18)$ & $1.0106(26)$ & $0.0115$ & $0.0106$ & $1.1578(24)$ \\
+($12$ cfgs) & $\mathbb{Z}^4$ & $0.9271(15)$ & $0.9114(18)$ & $0.0169$ & $0.0886$ & $1.1553(23)$ \\
+& $O_h$ & $0.8366(14)$ & $0.8254(17)$ & $0.0134$ & $0.1746$ & $1.0407(21)$ \\
+\bottomrule
+\end{tabular}
+\end{table}

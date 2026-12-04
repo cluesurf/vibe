@@ -1,0 +1,183 @@
+\section{Toric Memory}
+\label{sec:toric-memory}
+
+Hyperbolic tilings furnish boundary erasure redundancy and radial entropy escape, yet passive thermal self-correction requires a macroscopic energy barrier against local bulk excitations. We establish both binary ($\mathbb{Z}_2$) and native ternary ($\GF$) four-dimensional two-form toric codes~\cite{dennis2002,alicki2010,brown2016} on the hypercubic lattice $\mathbb{Z}^4$ and the 24-cell honeycomb $D_4 = \{3,3,4,3\}$.
+
+\subsection{Chain Complexes}
+\label{subsec:chain-complexes}
+
+Placing physical qudits ($d_q = 2$ or $3$) on the $2$-cells (plaquettes) of a cellular four-torus $\mathbb{T}^4$ assigns $X$-checks $A_e$ to $1$-cells via $\partial_2^\top$ and $Z$-checks $B_c$ to $3$-cells via $\partial_3$:
+\begin{equation}
+\label{eq:chain-complex}
+C_3(\mathbb{T}^4; \mathbb{F}_p) \xrightarrow{\;\partial_3\;} C_2(\mathbb{T}^4; \mathbb{F}_p) \xrightarrow{\;\partial_2\;} C_1(\mathbb{T}^4; \mathbb{F}_p),
+\qquad \partial_2 \circ \partial_3 = 0 \pmod p.
+\end{equation}
+Both $X$ and $Z$ logical operators form closed two-dimensional surfaces in $H_2(\mathbb{T}^4; \mathbb{F}_p)$ and $H^2(\mathbb{T}^4; \mathbb{F}_p)$, encoding $b_2(\mathbb{T}^4) = \binom{4}{2} = 6$ logical qudits ($64$ qubit or $729$ qutrit states). Over $\mathbb{F}_2$, unoriented incidence counts suffice. Over $\GF$, consistent cellular orientations are required so paired faces cancel with opposite signs $\pm 1 \pmod 3$.
+
+\needspace{8\baselineskip}
+\begin{theorem}[4D Chain Complexes]
+\label{thm:4d-chain-complex}
+Exact oriented nilpotency $\partial_2 \partial_3 = 0$ holds unconditionally for:
+\begin{enumerate}
+\item The $4\mathrm{D}$ hypercube $Q_4$ ($8$ cubes, $24$ faces, $32$ edges) over both $\mathbb{Z}_2$ and $\GF$ ($6$ oriented faces per cube, $4$ oriented edges per face), with every weight-$6$ edge check $A_e$ and weight-$6$ cube check $B_c$ on infinite $\mathbb{Z}^4$ intersecting on $0$ or $2$ plaquettes and commuting universally.
+\item The $4\mathrm{D}$ $D_4$ 24-cell ($24$ vertices, $96$ edges, $96$ triangles, $24$ octahedra, $\chi = 0$) over $\mathbb{Z}_2$, and the oriented $3$-simplex building block ($4$ faces, $3$ edges per face) of the periodic $D_4$ simplicial torus over $\GF$.
+\end{enumerate}
+On the periodic $L = 3$ $D_4$ torus ($[81, 972, 2{,}592, 1{,}944]$ cells), both $\mathbb{Z}_2$ and $\GF$ complexes verify $0$ nilpotency violations, $0$ homology violations, and full primal-dual rank $b_2(\mathbb{T}^4) = 6$.
+\end{theorem}
+
+\subsection{Energy Barriers}
+\label{subsec:energy-barriers}
+
+In two and three dimensions, at least one logical species is a one-dimensional string whose endpoints cost constant energy independent of $L$. In four dimensions, expanding a plaquette-error droplet into a wrapping logical $2$-sheet of area $L^2$ passes through an intermediate area between $L^2/4$ and $3 L^2/4$, incurring a closed loop of violated checks whose perimeter grows linearly with $L$.
+
+\begin{theorem}[Isoperimetric Barrier and Peierls Threshold]
+\label{thm:isoperimetric-peierls}
+For every linear torus size $L \ge 2$ and coupling $J > 0$:
+\begin{enumerate}
+\item Every subset $S \subset \mathbb{Z}_L \times \mathbb{Z}_L$ with $L^2 \le 4|S| \le 3 L^2$ has discrete perimeter $|\partial S| \ge 2L$, forcing every single-plaquette path creating a wrapping $2$-sheet through a boundary of length $\ge 2L$.
+\item Under the binary stabilizer Hamiltonian ($2J$ per violated check) and the ternary $\mathbb{Z}_3$ clock Hamiltonian ($J(1 - \cos(2\pi/3)) = \frac{3}{2}J$ per violated check), minimal four-dimensional membrane barriers grow linearly with $L$ against constant two-dimensional string barriers:
+\begin{equation}
+\label{eq:energy-barriers}
+\Delta E_{4\mathrm{D}}^{(2)} \ge 4 J L \;\;(\text{vs. } 4 J), \qquad
+\Delta E_{4\mathrm{D}}^{(3)} \ge 3 J L \;\;(\text{vs. } 3 J).
+\end{equation}
+\item With non-backtracking edge branching $\mu = 7$ on $\mathbb{Z}^4$ and $\mu = 23$ on $D_4$, under the binary $2J$ penalty (with $2J \mapsto \frac{3}{2}J$ under the ternary clock penalty) the Peierls threshold $\beta > \ln(\mu)/(2J)$ gives loop factor $q = \mu e^{-2\beta J} < 1$, failure bound $P_{\mathrm{fail}}(L) \le C q^{2L}$, and exponential lifetime lower bound $\tau_{\mathrm{bound}}(L) = C^{-1} e^{\alpha L}$ with $\alpha = 2(2\beta J - \ln \mu) > 0$.
+\end{enumerate}
+\end{theorem}
+
+On finite periodic tori, discrete single-plaquette paths realize the slightly tighter bottleneck $|\partial S| = 2L + 2$ ($8, 10, 12, 14$ for $L = 3$--$6$, clock barriers $12 J, 15 J, 18 J, 21 J$ vs. $3J$ in $2\mathrm{D}$)~\cite{pollard2026repo}. Figure~\ref{fig:toric-memory} depicts the oriented $\GF$ chain complex alongside the measured thermal lifetime scaling.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.98, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.25,-0.25) -- (7.25,3.75);
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.56) {4D $\GF$ 2-form chain complex};
+
+  % Generously padded boxes with clean arrow gaps
+  \draw[twBlue, thick, rounded corners=2pt] (0.00,2.28) rectangle (1.84,3.12);
+  \node[font=\footnotesize\bfseries, text=twBlue] at (0.92,2.85) {$C_3$ (3-cells)};
+  \node[font=\scriptsize, text=twZinc] at (0.92,2.50) {$Z$-checks $B_c$};
+
+  \draw[twViolet, very thick, rounded corners=2pt] (2.42,2.28) rectangle (4.66,3.12);
+  \node[font=\footnotesize\bfseries, text=twViolet] at (3.54,2.85) {$C_2$ (2-faces)};
+  \node[font=\scriptsize, text=twZinc] at (3.54,2.50) {Physical qutrits};
+
+  \draw[twEmerald, thick, rounded corners=2pt] (5.24,2.28) rectangle (7.02,3.12);
+  \node[font=\footnotesize\bfseries, text=twEmerald] at (6.13,2.85) {$C_1$ (edges)};
+  \node[font=\scriptsize, text=twZinc] at (6.13,2.50) {$X$-checks $A_e$};
+
+  \draw[-{Stealth[length=5pt]}, twZincInk, thick] (1.89,2.70) -- (2.37,2.70);
+  \node[font=\scriptsize, text=twZincInk] at (2.13,2.92) {$\partial_3$};
+  \draw[-{Stealth[length=5pt]}, twZincInk, thick] (4.71,2.70) -- (5.19,2.70);
+  \node[font=\scriptsize, text=twZincInk] at (4.95,2.92) {$\partial_2$};
+
+  \node[font=\scriptsize, text=twZincInk] at (3.50,1.90) {$\partial_2 \partial_3 = 0 \pmod 3$, \enskip $b_2(\mathbb{T}^4) = 6$, \enskip $3^6 = 729$ states};
+
+  \draw[twZincRule, thin] (0.36,0.18) grid[step=0.36] (2.52,1.62);
+  \fill[twViolet!18] (0.72,0.54) rectangle (2.16,1.26);
+  \draw[twPink, very thick] (0.72,0.54) rectangle (2.16,1.26);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (1.44,0.90) {sheet $S$};
+  \node[anchor=west, font=\scriptsize, text=twPink] at (2.78,1.36) {Loop boundary $|\partial S| \ge 2L$};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (2.78,0.98) {$\GF$ barrier: $\Delta E \ge 3 J L$};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (2.78,0.62) {$\mathbb{Z}_2$ barrier: $\Delta E \ge 4 J L$};
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (2.78,0.26) {vs. 2D/3D string: $O(1)$};
+
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.55,3.68) {Thermal lifetime scaling ($\log_{10}$ sweeps)};
+  \draw[twZinc, thin, ->] (8.25,0.42) -- (14.85,0.42);
+  \draw[twZinc, thin, ->] (8.25,0.42) -- (8.25,3.16);
+
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,0.50) {$10^0$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,1.01) {$10^1$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,1.52) {$10^2$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,2.03) {$10^3$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,2.54) {$10^4$};
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (8.18,3.05) {$10^5$};
+  \foreach \y in {1.01,1.52,2.03,2.54,3.05} {
+    \draw[twZincRule, dotted, thin] (8.25,\y) -- (14.65,\y);
+  }
+
+  % Strictly linear x(L) = 8.95 + 1.08*(L - 3) for L = 3..8
+  \node[font=\scriptsize, text=twZincInk] at (8.95,0.18) {$3$};
+  \node[font=\scriptsize, text=twZincInk] at (10.03,0.18) {$4$};
+  \node[font=\scriptsize, text=twZincInk] at (11.11,0.18) {$5$};
+  \node[font=\scriptsize, text=twZincInk] at (12.19,0.18) {$6$};
+  \node[font=\scriptsize, text=twZincInk] at (13.27,0.18) {$7$};
+  \node[font=\scriptsize, text=twZincInk] at (14.35,0.18) {$8$};
+  \node[font=\scriptsize, text=twZinc] at (11.65,-0.14) {Linear torus size $L$};
+
+  \draw[twViolet, very thick] (8.95,1.56) -- (10.03,2.24) -- (11.11,2.62) -- (12.19,2.79);
+  \foreach \x/\y in {8.95/1.56, 10.03/2.24, 11.11/2.62, 12.19/2.79} { \fill[twViolet] (\x,\y) circle (2.7pt); }
+
+  \draw[twEmerald, very thick] (8.95,2.43) -- (10.03,2.77) -- (11.11,2.87);
+  \foreach \x/\y in {8.95/2.43, 10.03/2.77, 11.11/2.87} { \fill[twEmerald] (\x,\y) circle (2.7pt); }
+
+  \draw[twBlue, thick, dashed] (10.03,1.96) -- (12.19,2.54) -- (14.35,2.99);
+  \foreach \x/\y in {10.03/1.96, 12.19/2.54, 14.35/2.99} { \fill[twBlue] (\x,\y) circle (2.5pt); }
+
+  \draw[twPink, thick, dotted] (8.95,0.59) -- (10.03,0.61) -- (11.11,0.57) -- (12.19,0.55);
+  \foreach \x/\y in {8.95/0.59, 10.03/0.61, 11.11/0.57, 12.19/0.55} { \fill[twPink] (\x,\y) circle (2.1pt); }
+  \draw[twPink, thick, dotted] (10.03,0.82) -- (12.19,0.80) -- (14.35,0.80);
+  \foreach \x/\y in {10.03/0.82, 12.19/0.80, 14.35/0.80} { \fill[twPink] (\x,\y) circle (2.1pt); }
+
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (8.45,3.30) {$\bullet$ $D_4$ $\GF$ ($\beta=2.17$)};
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (11.45,3.30) {$\bullet$ $\mathbb{Z}^4$ $\GF$ ($\beta=1.38$)};
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (11.55,1.98) {$\mathbb{Z}^4$ $\mathbb{Z}_2$ ($\beta=0.97$)};
+  \node[anchor=west, font=\scriptsize, text=twPink] at (8.85,1.06) {2D/3D \& hot controls ($< 10$ sweeps at max $L$)};
+\end{tikzpicture}
+\caption{Left: oriented $4\mathrm{D}$ $\GF$ 2-form chain complex ($b_2(\mathbb{T}^4) = 6$, $729$ logical states) and 2-torus membrane bottleneck $|\partial S| \ge 2L$. Right: deterministic Glauber mean lifetimes (sweeps, log scale) on 4D $\mathbb{Z}^4$ and $D_4$ tori versus 2D/3D and hot controls (Table~\ref{tab:toric-glauber}).}
+\label{fig:toric-memory}
+\end{figure}
+
+\subsection{Thermal Scaling}
+\label{subsec:thermal-scaling}
+
+Deterministic fixed-seed Glauber Monte Carlo sweeps over both $\mathbb{Z}_2$ and simultaneous $X+Z$ $\mathbb{Z}_3$ clock Hamiltonians confirm super-linear cold-phase lifetime growth across both $\mathbb{Z}^4$ and $D_4$, contrasted against hot-phase and lower-dimensional controls (Table~\ref{tab:toric-glauber})~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Deterministic Glauber Monte Carlo mean logical lifetimes (sweeps) for $4\mathrm{D}$ $\mathbb{Z}^4$ and $D_4$ $\{3,3,4,3\}$ toric codes over $\mathbb{Z}_2$ ($12$ trials) and simultaneous $X+Z$ $\GF$ ($8$ trials) versus hot and $2\mathrm{D}$/$3\mathrm{D}$ controls~\cite{pollard2026repo}. Entries with $\ge$ denote right-censored trials surviving the sweep cap.}
+\label{tab:toric-glauber}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lllcccc@{}}
+\toprule
+Model & Regime ($\beta$) & $L$ & Qudits & Lifetimes (sweeps) & Growth & vs. 2D/3D \\
+\midrule
+$\mathbb{Z}^4$ ($\mathbb{Z}_2$) & Cold ($0.97$) & $4,6,8$ & $1{,}536$--$24{,}576$ & $742 \to 10{,}056 \to 76{,}042$ & $102.53\times$ & $35{,}096\times$ / $60{,}833\times$ \\
+$\mathbb{Z}^4$ ($\mathbb{Z}_2$) & Hot ($0.72$) & $4,6,8$ & $1{,}536$--$24{,}576$ & $4.33 \to 3.83 \to 3.83$ & $0.88\times$ & n/a \\
+$D_4$ ($\mathbb{Z}_2$) & Cold ($1.595$) & $3,4,5$ & $2{,}592$--$20{,}000$ & $4{,}995 \to {\ge}35{,}550 \to {\ge}156{,}792$ & ${\ge}31.39\times$ & ${\ge}25{,}426\times$ / ${\ge}78{,}396\times$ \\
+$D_4$ ($\mathbb{Z}_2$) & Hot ($1.10$) & $3,4,5$ & $2{,}592$--$20{,}000$ & $3.67 \to 3.25 \to 3.08$ & $0.84\times$ & n/a \\
+$\mathbb{Z}^4$ ($\GF$) & Cold ($1.38$) & $3$--$6$ & $486$--$7{,}776$ & $117 \to 2{,}613 \to {\ge}14{,}491 \to {\ge}31{,}466$ & ${\ge}268.36\times$ & ${\ge}17{,}980\times$ / ${\ge}31{,}466\times$ \\
+$\mathbb{Z}^4$ ($\GF$) & Hot ($0.85$) & $3$--$6$ & $486$--$7{,}776$ & $1.50 \to 1.63 \to 1.38 \to 1.25$ & $0.83\times$ & n/a \\
+$D_4$ ($\GF$) & Cold ($2.17$) & $3,4,5$ & $2{,}592$--$20{,}000$ & $6{,}084 \to {\ge}27{,}925 \to {\ge}44{,}713$ & ${\ge}7.35\times$ & ${\ge}4{,}834\times$ / ${\ge}27{,}515\times$ \\
+$D_4$ ($\GF$) & Hot ($1.40$) & $3,4,5$ & $2{,}592$--$20{,}000$ & $1.75 \to 2.00 \to 1.75$ & $1.00\times$ & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every cold four-dimensional series grows sharply with $L$, whereas hot controls decay in $1$ to $5$ sweeps and $2\mathrm{D}$/$3\mathrm{D}$ controls shrink with $L$ below $10$ sweeps at the largest tested size ($22.5 \to 6.2$ on $2\mathrm{D}$ $\mathbb{Z}_2$ at $\beta = 1.595$ and $9.25$ on $2\mathrm{D}$ $\GF$ at $\beta = 2.17$). Because $L = 3$ is completely uncensored across both $\GF$ models ($117.25$ sweeps on $\mathbb{Z}^4$ and $6{,}084.38$ on $D_4$), the reported growth factors ($\ge 268.36\times$ on $\mathbb{Z}^4$, $\ge 7.35\times$ on $D_4$, and uncensored $102.53\times$ on $\mathbb{Z}_2$ $\mathbb{Z}^4$) are strict lower bounds free of small-$L$ truncation artifacts. The shift in critical inverse temperature from $\mathbb{Z}^4$ to $D_4$ mirrors directly the larger non-backtracking loop entropy $\ln 23 > \ln 7$ in Theorem~\ref{thm:isoperimetric-peierls}.
+
+\subsection{Autonomous Stability}
+\label{subsec:autonomous-stability}
+
+Replacing global classical decoding by an equalized local Toom-like cellular-automaton rule~\cite{toom1980,pastawski2011} on $4\mathrm{D}$ $\GF$ $\mathbb{Z}^4$ ($160$ ticks, $64$ trials) yields sharp below-threshold suppression (Table~\ref{tab:ca-and-bhm}): at $p = 0.010$, logical error falls from $13/64$ ($20.3\%$) at $L = 3$ to $1/64$ ($1.6\%$) at $L = 4$ and $0/64$ at $L = 5$, while disabling the local rule or raising noise to $p = 0.080$ yields $64/64$ collapse. Against coherent local field perturbations $V = h \sum_i \sigma_i^x$, exact diagonalization and full-reorthogonalized Lanczos on untruncated $2\mathrm{D}$ qubit toric codes ($d = 2, 3, 4$ on $8, 18, 32$ qubits, up to sector dimension $32{,}768$) confirm Bravyi--Hastings--Michalakis $O(h^d)$ splitting slopes $\alpha = 1.00, 2.02, 3.04, 4.08$ across $d = 1, 2, 3, 4$~\cite{bravyi2010bhm}, reducing $\Delta E_L(0.08)$ by over three orders of magnitude while keeping the excitation gap above $67.5\%$ of $\Delta(0) = 4.0$.
+
+\begin{table}[tb]
+\centering
+\caption{Left: decoder-free autonomous local CA QEC on $4\mathrm{D}$ $\GF$ $\mathbb{Z}^4$ ($160$ ticks, $64$ trials). Right: zero-PRNG exact diagonalization and Lanczos BHM coherent perturbation audit on untruncated $2\mathrm{D}$ qubit toric codes ($d = 2, 3, 4$ on $8, 18, 32$ qubits) versus an unprotected $d = 1$ spin control~\cite{pollard2026repo}.}
+\label{tab:ca-and-bhm}
+\small
+\begin{tabular}{@{}lccc@{\qquad}lcccc@{}}
+\toprule
+\multicolumn{4}{@{}c}{Autonomous 4D $\GF$ local CA QEC} & \multicolumn{5}{c@{}}{Coherent BHM perturbation ($h \in [0.04, 0.16]$)} \\
+\cmidrule(r{1.5em}){1-4} \cmidrule(l){5-9}
+Setting & $L=3$ & $L=4$ & $L=5$ & Distance $d$ & Qubits & Sector dim & Slope $\alpha$ & $\Delta E_L(0.08)$ \\
+\midrule
+$p = 0.006$ (CA on) & $0.000$ & $0.000$ & $0.000$ & $d = 1$ (ctrl) & $1$ & $2$ & $1.00$ & $1.600 \times 10^{-1}$ \\
+$p = 0.010$ (CA on) & $0.203$ & $0.016$ & $0.000$ & $d = 2$ & $8$ & $8$ & $2.02$ & $1.306 \times 10^{-2}$ \\
+$p = 0.080$ (CA on) & $1.000$ & $1.000$ & $1.000$ & $d = 3$ & $18$ & $256$ & $3.04$ & $1.197 \times 10^{-3}$ \\
+$p = 0.010$ (CA off) & n/a & n/a & $1.000$ & $d = 4$ & $32$ & $32{,}768$ & $4.08$ & $1.100 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

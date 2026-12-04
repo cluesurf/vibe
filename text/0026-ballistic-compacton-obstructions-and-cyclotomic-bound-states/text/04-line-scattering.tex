@@ -1,0 +1,63 @@
+\section{Line Scattering}
+\label{sec:line-scattering}
+
+Solving the collinear contact eigen-equation symbolically over any commutative ring containing $\omega$, $i$, and $1/2$ identifies an integrable Yang hierarchy~\cite{yang1967,baxter1982} for like tones and isolates the exact defect breaking integrability when opposite tones mix.
+
+\subsection{Yang Matrix}
+\label{subsec:yang-matrix}
+
+Represent a plane wave of momentum $p$ along a geodesic line by $a = e^{ip}$, $a^{-1} = e^{-ip}$, and $\mu = e^{iW}$ obeying $\cos W = (\cos p)/2$, i.e. $2\mu^2 - (a + a^{-1})\mu + 2 = 0$. Each mode has eigenvalue $\lambda = \zeta_6 \mu$ and spinor $v(p) = (C_{01},\; \lambda a - C_{00})^{\top}$, satisfying $C v(p) = \lambda\,\mathrm{diag}(a, a^{-1})\,v(p)$. Define the algebraic rapidity
+\begin{equation}
+\label{eq:rapidity}
+\theta(p) = \frac{\frac{1}{2}\cos p + \sin W / \sqrt{3}}{\sin p}
+= \frac{\omega(a + a^{-1}) + 2\mu}{\sqrt{3}\,(a - a^{-1})},
+\qquad
+\sqrt{3} = -i(2\omega + 1).
+\end{equation}
+On line-order pairs, the one-step contact block $T$ equals $-(i\sqrt{3}/2)I - (1/2)P$ for like-tone distinct-role pairs (eigenvalues $\omega^2$ symmetric, $-\omega$ antisymmetric), $-\omega I$ for opposite tones (via $K$), and $\omega^2 I$ for an identical pair frozen by a spectator. With $E = \lambda_1\lambda_2$ and $y = a_2/a_1$, contact matching yields
+\begin{equation}
+\label{eq:s-matrix-eq}
+\bigl(v_{2,0} v_{1,1} T - E y^{-1} v_{1,0} v_{2,1}\bigr)\,S
+= E y\,v_{1,1} v_{2,0} - v_{1,0} v_{2,1} T.
+\end{equation}
+
+\begin{theorem}[Exact Momentum-Space Yang $R$-Matrix]
+\label{thm:yang-r}
+Over any commutative ring holding $\omega$ ($\omega^2 + \omega + 1 = 0$), $i$ ($i^2 = -1$), and $1/2$, let $(a_j, \mu_j)$ satisfy the bare dispersion and set $w = \theta(p_1) - \theta(p_2)$.
+\begin{enumerate}
+\item For like-tone, distinct-role particles, the particle-frame solution of~\eqref{eq:s-matrix-eq} is Yang's rational $R$-matrix~\cite{yang1967}, $P S = R(\theta_1 - \theta_2) = (w I - i P)/(w + i)$.
+\item For opposite-tone particles ($T = -\omega I$), $S = -1$ at every momentum.
+\item For an identical pair with a spectator ($T = \omega^2 I$), $S = (w - i)/(w + i)$ at every momentum.
+\end{enumerate}
+\end{theorem}
+
+Proved in cleared polynomial form over any commutative ring~\cite{pollard2026repo}, Theorem~\ref{thm:yang-r} holds across the complex Brillouin zone, with its symmetric pole $w = -i$ reproducing the doublon of Theorem~\ref{thm:doublon}.
+
+\subsection{Braid Defect}
+\label{subsec:braid-defect}
+
+Three collinear particles collide in two braid orders with $x = \theta_a - \theta_b$ and $y = \theta_b - \theta_c$:
+\[
+\mathcal{B}_1(x,y) = \check{R}_{0}(y)\,\check{R}_{1}(x+y)\,\check{R}_{0}(x),
+\qquad
+\mathcal{B}_2(x,y) = \check{R}_{1}(x)\,\check{R}_{0}(x+y)\,\check{R}_{1}(y).
+\]
+Clearing the common denominator $(x+i)(y+i)(x+y+i)$, each $\check{R}_j(u)$ acts on adjacent letters by $(u P - i I)$ for like tones and $-(u + i) I$ for opposite tones.
+
+\begin{theorem}[Single-Tone Integrability and Mixed-Tone Defect]
+\label{thm:ybe-defect}
+Let $f$ be any amplitude function on three-letter tone-tagged words $(p, q, r)$.
+\begin{enumerate}
+\item When all three particles share one tone, $\mathcal{B}_1(x,y) f = \mathcal{B}_2(x,y) f$ identically.
+\item When an opposite-tone particle $r$ sits between like-tone particles $p$ and $q$, every collision reflects totally and both orders agree on $(p, r, q)$.
+\item When a like-tone pair $(p, q)$ sits beside an opposite-tone particle $r$, the cleared orders differ by
+\begin{equation}
+\label{eq:ybe-defect}
+\bigl(\mathcal{B}_1(x,y) f - \mathcal{B}_2(x,y) f\bigr)(p,q,r)
+= -x y (x + y)\,\bigl(f(p,q,r) + f(q,p,r)\bigr),
+\end{equation}
+vanishing only when two rapidities coincide or on the antisymmetric like-pair subspace.
+\end{enumerate}
+\end{theorem}
+
+Pure-tone collinear scattering is therefore strictly Yang--Baxter integrable, whereas an adjacent opposite tone breaks factorization by the explicit non-zero cubic defect~\eqref{eq:ybe-defect}.

@@ -1,0 +1,48 @@
+\section{Algebraicity Boundary}
+\label{sec:algebraicity}
+
+To test low-degree algebraicity despite Theorem~\ref{thm:nonchordality}, we prove exact root exclusion criteria in Lean~4 and scan primitive integer polynomials in $y = \rho - 11 \in [0.44227130, 0.44309828]$.
+
+\begin{theorem}[Degree-Four Algebraic Root Exclusion]
+\label{thm:poly-exclusion}
+For any $P(y) = \sum_{k=0}^4 a_k y^k \in \mathbb{Z}[y]$ and rational bracket $[L, U]$ ($L < U$) with midpoint $m = (L+U)/2$, half-width $h = (U-L)/2$, and rescaled variable $u \in [0, 1]$ defined by $y = L + u(U - L)$:
+\begin{equation}
+  T_P(m, h) = \sum_{k=1}^{4} \left|\frac{P^{(k)}(m)}{k!}\right| h^k, \qquad P(y) = \sum_{k=0}^{4} b_k \binom{4}{k} u^k (1 - u)^{4-k}.
+  \label{eq:taylor-bernstein}
+\end{equation}
+If either $T_P(m, h) < |P(m)|$ or all five Bernstein coefficients $b_0, \dots, b_4$ share the same strict sign, then $P(y)$ maintains strict sign and has no real root on $[L, U]$.
+\end{theorem}
+
+Lean~4 also certifies exact sign criteria for the lowest-height quadratic survivor $4 y^2 + 5 y - 3$ (discriminant $73$, non-square in $\mathbb{Z}$), whose unique positive root
+\begin{equation}
+  x_* = 11 + \frac{-5 + \sqrt{73}}{8} \in \bigl(11.44300046816,\; 11.44300046817\bigr)
+  \label{eq:quad-survivor}
+\end{equation}
+lies inside both~\eqref{eq:lean-master-bracket} and~\eqref{eq:depth7-bracket}, $9.78 \times 10^{-5}$ below $U_7$. Testing any rational $a/b \ge 11$ ($b > 0$) against $x_*$ reduces without square roots to the sign of $4(a - 11b)^2 + 5(a - 11b)b - 3b^2$.
+
+\begin{table}[tb]
+\centering
+\caption{Exhaustive integer census of primitive shifted polynomials $P(y) \in \mathbb{Z}[y]$ ($y = \rho - 11$, $d \le 4$, height $H \le 25$) against the Depth-7 bracket $[11.44227130, 11.44309828]$~\cite{pollard2026repo}.}
+\label{tab:census}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}crrrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Deg. $d$ & Scanned & Excluded & Surv. ($H{\le}25$) & $H{\le}5$ & Example lowest-height survivor ($H \le 5$) \\
+\midrule
+$1$ & $799$ & $799$ & $0$ & $0$ & None (no rational with denominator $\le 25$) \\
+$2$ & $54{,}785$ & $54{,}771$ & $14$ & $1$ & $4y^2 + 5y - 3 = 0$ ($x_* \approx 11.44300047$) \\
+$3$ & $3{,}084{,}703$ & $3{,}083{,}887$ & $816$ & $1$ & $3y^3 - 3y^2 + 3y - 1 = 0$ ($x \approx 11.44249333$) \\
+$4$ & $163{,}720{,}193$ & $163{,}674{,}808$ & $45{,}385$ & $18$ & $4y^4 + 3y^3 + 3y^2 - 1 = 0$ ($x \approx 11.44237730$) \\
+\midrule
+Total & $166{,}860{,}480$ & $166{,}814{,}265$ & $46{,}215$ & $20$ & $99.972\%$ of candidates certified root-free \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:census} scans all $166{,}860{,}480$ primitive shifted polynomials of degree $d \le 4$ and height $H \le 25$: $99.972\%$ are certified root-free, every rational with denominator $\le 25$ is excluded, and twenty $H \le 5$ candidates survive. No finite interval can turn a surviving candidate into an equality proof.
+
+\begin{theorem}[Finite-Bracket Non-Deducibility Boundary]
+\label{thm:boundary}
+Every strict open rational interval $(L, U)$ ($L < U$ in $\mathbb{Q}$) contains infinitely many pairwise distinct rationals $L + (U - L)/(n + 2)$ and quadratic irrationals $L + (U - L)\sqrt{2}/(n + 2)$ ($n \in \mathbb{N}$), proved constructively via infinite descent for $\sqrt{2} \notin \mathbb{Q}$. Hence $\rho \in [L, U]$ certifies $\rho \neq x_0$ whenever $x_0 \notin [L, U]$, whereas any predicate implied solely by $\rho \in [L, U]$ holds for both rational and irrational witnesses and cannot isolate any single point $x_0$.
+\end{theorem}

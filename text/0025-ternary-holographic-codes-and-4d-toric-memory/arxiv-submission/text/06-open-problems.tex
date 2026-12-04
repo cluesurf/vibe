@@ -1,0 +1,40 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+Table~\ref{tab:verification-ledger} separates machine-checked Lean~4 proofs from deterministic Rust and TypeScript computations and explicit external assumptions, isolating four open problems.
+
+\begin{table}[tb]
+\centering
+\caption{Verification ledger separating Lean~4 machine-checked proofs from deterministic companion computations and explicit external mathematical or physical boundaries~\cite{pollard2026repo}.}
+\label{tab:verification-ledger}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Result & Verification & Exact domain & External boundary or assumption \\
+\midrule
+Theorems~\ref{thm:css-obstruction}--\ref{thm:exact-dist-5unif} & Lean~4 + numerical & $\GF^{48}$, $536{,}155$ sets & $32$-submodule CSS and $13$/$9$-class sweeps \\
+Table~\ref{tab:ternary-codes} (Golay, slice, leak) & Lean~4 & $\GF^{24}$, $220$ sets, $\mathbb{Q}$ & None (exhaustive finite verification) \\
+Theorem~\ref{thm:hyperbolic-amp-rate} (tiling, rate) & Lean~4 + numerical & $\mathbb{Z}[\sqrt{2}]^5$, $B_0$--$B_2$ & $552$-qutrit Hilbert contraction (numerical) \\
+Section~\ref{subsec:dynamical-rigidity} (rigidity) & Lean~4 + numerical & $243$ shapes, $\mathrm{Sp}(50,3)$ & Complex-Hilbert non-Clifford leakage \\
+Theorem~\ref{thm:no-contraction-landauer}, Table~\ref{tab:horizon-walks} & Lean~4 + Rust & $\mathbb{C}^{32}$, $B_1$--$B_3$ & Sub-critical bath state, finite Gauss echo \\
+Theorems~\ref{thm:4d-chain-complex}--\ref{thm:isoperimetric-peierls} & Lean~4 & $Q_4, D_4$, $\mathbb{Z}_L^2$, $\mathbb{R}$ & Analytic Peierls union bound above $T_c$ \\
+Tables~\ref{tab:toric-glauber}--\ref{tab:ca-and-bhm} (Glauber, BHM) & Rust + Lean~4 & $L \le 8$, $\dim 32{,}768$ & Finite-$L$ Glauber and $2\mathrm{D}$ BHM sectors \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{1. Exact infrared distance growth on deeper $\{3,4,3,4\}$ shells.}
+Theorem~\ref{thm:hyperbolic-amp-rate} certifies $d^{(0)}(B_0) = 8$, $d^{(0)}(B_1) = 40$, and $d^{(0)}(B_2) \ge 98$. Determining exact $d^{(0)}(B_2)$, computing $\lim_{R\to\infty} \frac{1}{R}\log d^{(0)}(B_R)$, and constructing linear-time erasure decoders for $R \ge 3$ remain open.
+
+\textbf{2. Four-dimensional hyperbolic homological quantum LDPC codes.}
+The holographic code on $\{3,4,3,4\}$ attains rate $r_\infty \approx 4.65\%$, while flat $4\mathrm{D}$ toric codes carry constant $b_2(\mathbb{T}^4) = 6$. Passing to compact arithmetic quotients of $\{3,4,3,4\}$ over $\GF$~\cite{guth2014,breuckmann2016} could unify constant rate, $W(F_4)$ symmetry, and macroscopic two-form barriers.
+
+\textbf{3. Local unitary coupling between 24-cell codes and hyperbolic entropy sinks.}
+Unmodified bare pair-phase dynamics break $18/23$ stabilizers of $[[24,1,8]]_3$, while Section~\ref{sec:thermal-horizons} couples syndrome export through explicit Stinespring permutations and Grover walks. Designing a strictly local, uniform ternary circuit on $\{3,4,3,4\}$ that extracts $[[24,1,8]]_3$ syndromes and radiates entropy without refocusing remains open.
+
+\textbf{4. Native $\GF$ coherent perturbation stability in four dimensions.}
+Extending exact Bravyi--Hastings--Michalakis spectral-gap and $O(h^d)$ splitting bounds from two-dimensional qubit sectors to four-dimensional $\GF$ clock Hamiltonians on $\mathbb{Z}^4$ and $D_4$ under general local fields remains open.
+
+\textbf{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, companion scripts, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and any remaining errors.
