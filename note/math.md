@@ -510,7 +510,7 @@ Four folders exist purely to draw and accelerate, not to produce findings. They 
 - `code/draw` (6 modules): low-level drawing primitives.
 - `code/render` (61 modules): rendering of fields, graphs, and substrates to images and frames.
 - `code/viz` (5 modules): visualization helpers.
-- `code/compute` (40 modules): GPU and compute-kernel acceleration of math already defined in the layers above.
+- `code/compute`: GPU, TypeScript compute-kernel acceleration, and zero-dependency pure-Rust physics verification engines.
 
 These render or speed up the science. They never define a finding. An experiment's verdict never depends on them.
 

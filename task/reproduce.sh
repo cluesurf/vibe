@@ -84,6 +84,11 @@ DEFAULT_RUST_CRATES=(
   "dark-sector-joint-cosmology-rust"
   "human-sleep-unity-valence-rust"
   "bare-substrate-kinematics-rust"
+  "lorentzian-eprl-dynamical-collapse-rust"
+  "hyperbolic-dense-gauge-peterweyl-rust"
+  "d4-su3-glueball-rishon-qlm-rust"
+  "dynamical-chiral-smg-lorentzian-rust"
+  "ternary-4d-qec-nonabelian-bell-rust"
 )
 
 MODE=""
@@ -476,8 +481,8 @@ run_mode() {
     quick)
       check_toolchains 1 0 0 || return 1
       run_step "check:layers" pnpm run check:layers || return 1
-      run_step "check:verify:base" pnpm run check:verify --group=base || return 1
-      run_step "check:lean:static" pnpm run check:lean --no-build || return 1
+      run_step "check:verify:base" pnpm run check:verify -- --group=base || return 1
+      run_step "check:lean:static" pnpm run check:lean -- --no-build || return 1
       ;;
     lean)
       check_toolchains 1 0 1 || return 1

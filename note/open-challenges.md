@@ -39,9 +39,11 @@ npx tsx test/verify/happy-code-3434-holography.ts
 
 ---
 
-## Summary Table
+## Summary Table (Historical Wave-2/Wave-3 Benchmark Snapshot)
 
-| # | Challenge | Best Certified Bound Today | Reference Checker & Lean Module |
+> For the latest `v2.8.0` headline records across all five challenges (including Depth-7 spectral collapse `[11.442271, 11.443099]`, 4D `D_4` `Q_3`-star Dobrushin mass gaps `SU(2) <= 0.294` and `SU(3) <= 0.5635` in `Vibe.D3D4BlockMassGapAnd3DBalabanBridge`, bare-`U` `Z_2^{216}` finite-density obstruction in `Vibe.DynamicalQECAndGaugeClosure`, and all-frontier status), see [`readme.md`](../readme.md) and [`note/open/open-problems-attack-plan.md`](open/open-problems-attack-plan.md).
+
+| # | Challenge | Historical Wave-2/Wave-3 Certified Snapshot | Reference Checker & Lean Module |
 | :--- | :--- | :--- | :--- |
 | 1 | Exact spectral radius `rho({3,4,3,4})` | **COLLAPSED 859x (31.7x vs Wave 2):** Concrete 100% exact `BigInt` **`[11.439047, 11.443713]`** (`width <= 0.004666`, `824x` tighter than Wave 1), asymptotic **`[11.439240, 11.443713]`** (`width <= 0.004473`, `859x` tighter), `rho/24 in [0.476626, 0.476822]`, `lambda_gap in [0.523178, 0.523374]`, Lean 4.35.0 **`[913/80, 387141227/33670000]`** (`[11.4125, 11.498106]`, `10.2x` tighter inside Lean!) | [spectral-radius-deep-collapse.ts](../test/verify/spectral-radius-deep-collapse.ts), [SpectralSharpExt.lean](../code/proof/Vibe/SpectralSharpExt.lean), [SpectralSharp.lean](../code/proof/Vibe/SpectralSharp.lean), [SchurGap.lean](../code/proof/Vibe/SchurGap.lean) |
 | 2 | Rigorous 4D `D_4` mass gap past `beta_BE^{24c}` | **SMASHED SINGLE-LINK CEILING & +61.6% `SU(3)` LEAP (Unconditional, Zero Truncation):** **`SU(2): 0.277274`** (1D-axial 2-link wedge block Dobrushin breaking single-link chordal ceiling `0.274291`, **`2.93x`** BE, **`29.70x`** old KP; 4-dir `Alt-x0+planes` `0.274566`, unfixed `0.250000`) and **`SU(3): 0.546000`** (4-dir `Alt-x0+planes` + staple convex hull + `K = 2` Peter-Weyl Witten Laplacian Schur complement, **`2.57x`** BE, **`58.53x`** old KP; 1D-axial `0.545454`, unfixed `0.504000`). Machine-checked pillars in `Vibe/D4MassGap.lean` (13 headline theorems). Open frontier: continuum `beta -> infinity` | [d4-mass-gap-su2-su3-sharp.ts](../test/verify/d4-mass-gap-su2-su3-sharp.ts), [d4-mass-gap-beyond-be.ts](../test/verify/d4-mass-gap-beyond-be.ts), [D4MassGap.lean](../code/proof/Vibe/D4MassGap.lean) |

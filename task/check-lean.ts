@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1335
+const MIN_HEADLINE_THEOREM_COUNT = 1365
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1542,6 +1542,41 @@ const REQUIRED_THEOREMS = [
   'thm_bsk_bound_pair_quartic_continuum_limit',
   'thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation',
   'thm_bsk_bare_substrate_kinematics_honest_boundary',
+  // Vibe.LorentzianEPRLAndDynamicalCollapse (6 headline: SL(2,C) principal-series Casimir, Lorentzian tent causal lightcone, JT/RST dilaton QES extremum, twirled Petz recovery, LTB holonomy bounce ceiling, Tier-C boundary)
+  'thm_ledc_sl2c_principal_series_casimir_and_gamma_unbounded',
+  'thm_ledc_lorentzian_tent_causal_lightcone_cone',
+  'thm_ledc_jt_dilaton_apparent_horizon_and_qes_extremum',
+  'thm_ledc_twirled_petz_kernel_normalization_and_recovery_bound',
+  'thm_ledc_ltb_holonomy_bounce_density_ceiling_and_shell_ordering',
+  'thm_ledc_tier_c_continuum_4d_backreaction_boundary',
+  // Vibe.HyperbolicDenseGaugeAndDualPeterWeyl (6 headline: LPS S_5/S_13 Ramanujan contraction, Hurwitz 2T closed-subgroup obstruction, Peter-Weyl CG Gauss admissibility, tridiagonal character saturation, string-net Proca vs topological splitting, Tier-C boundary)
+  'thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction',
+  'thm_hdgp_hurwitz_2t_closed_subgroup_obstruction',
+  'thm_hdgp_peter_weyl_clebsch_gordan_gauss_admissibility',
+  'thm_hdgp_peter_weyl_tridiagonal_character_saturation_bound',
+  'thm_hdgp_string_net_proca_mass_vs_topological_splitting',
+  'thm_hdgp_tier_c_continuum_4d_dense_gauge_boundary',
+  // Vibe.D4SU3GlueballAndRishonQuantumLink (6 headline: SU(6) 3-rishon 20-dim decomposition & Gell-Mann/4-cycle obstruction, SU(3) b_0 asymptotic freedom, finite SU(3) subgroup gap monotonicity, adjoint plaquette lower bound, covariant 4D block-spin intertwining, Tier-C boundary)
+  'thm_dsr_su6_antisymmetric_three_rishon_decomposition',
+  'thm_dsr_su3_beta0_asymptotic_freedom_and_4d_marginal_scaling',
+  'thm_dsr_su3_subgroup_order_and_gap_monotonicity',
+  'thm_dsr_adjoint_action_plaquette_lower_bound',
+  'thm_dsr_covariant_block_spin_intertwining_and_4d_volume_scaling',
+  'thm_dsr_tier_c_continuum_4d_su3_mass_gap_boundary',
+  // Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT (6 headline: 3-4-5-0 anomaly & Gauss law vs 3-4-4-0, chiral transversality & massless criterion, Spin(7) many-body Luttinger zero, OS Kallen-Lehmann Lorentzian isotropy vs Ostrogradsky ghost, dim-8 astrophysical hierarchy, Tier-C boundary)
+  'thm_dcsl_3450_anomaly_cancellation_vs_3440_obstruction',
+  'thm_dcsl_chiral_transversality_and_massless_gauge_criterion',
+  'thm_dcsl_spin7_many_body_luttinger_zero_and_mirror_gap',
+  'thm_dcsl_os_kallen_lehmann_lorentzian_lightcone_isotropy',
+  'thm_dcsl_dim8_astrophysical_suppression_hierarchy',
+  'thm_dcsl_tier_c_continuum_chiral_smg_and_lorentzian_qft_boundary',
+  // Vibe.Ternary4DAutonomousQECAndNonAbelianBell (6 headline: GF(3) torus chain nilpotency & b_2=6, BHM exponential splitting, Q_8 group homomorphism & singlet invariance, Eberhard/CHSH threshold, zero-link Fraunhofer obstruction, Tier-C boundary)
+  'thm_tqnb_gf3_torus_chain_nilpotency_and_betti_rank',
+  'thm_tqnb_bhm_exponential_splitting_vs_unprotected_linear',
+  'thm_tqnb_q8_nonabelian_group_and_singlet_invariance',
+  'thm_tqnb_eberhard_chsh_efficiency_threshold',
+  'thm_tqnb_zero_link_fraunhofer_spreading_obstruction',
+  'thm_tqnb_tier_c_bare_u_qec_and_bell_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
