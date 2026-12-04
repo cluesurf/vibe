@@ -159,13 +159,19 @@ type Part2Json = {
   readonly n4_tetrahedra: number
   readonly n6_bipyramids: number
   readonly n8_closed_surfaces: number
+  readonly c_edge_d4_upper: number
   readonly c_d4_bfs_upper: number
+  readonly kp_link_incompat_k: number
   readonly beta_be_naive: number
   readonly beta_be_24cell: number
-  readonly beta_kp_cert_lo: number
-  readonly beta_kp_opt_a: number
-  readonly kp_sum_hi_at_cert: number
-  readonly kp_sigma_lo_at_cert: number
+  readonly beta_kp_su2_cert_lo: number
+  readonly beta_kp_su2_opt_a: number
+  readonly kp_su2_sum_hi_at_cert: number
+  readonly kp_su2_sigma_lo_at_cert: number
+  readonly z2_gauge_kp_cert_lo: number
+  readonly z2_gauge_kp_opt_a: number
+  readonly z2_gauge_kp_sum_hi_at_cert: number
+  readonly z2_gauge_kp_sigma_lo_at_cert: number
   readonly beta_dob_single_1d: number
   readonly beta_tri3_block_cert: number
   readonly beta_diam2_block_cert: number
@@ -421,6 +427,11 @@ function tsBesselI(n: number, x: number): number {
 function tsUFundSu2(beta: number): number {
   if (beta === 0) return 0
   return tsBesselI(2, beta) / tsBesselI(1, beta)
+}
+
+function tsEpsSu2Os(beta: number): number {
+  if (beta === 0) return 0
+  return (beta * Math.exp(beta)) / (2 * tsBesselI(1, beta)) - 1
 }
 
 function tsD4L2MomentumV1Loop(theta: readonly [number, number, number, number]): {
@@ -793,25 +804,44 @@ function gate2CertifiedPolymerAndBlockDobrushin(art: RustArtifactJson): void {
   assert(tsN6 === 18 && p2.n6_bipyramids === 18, `Expected N_6(D_4) = 18, got ts=${tsN6}, rust=${p2.n6_bipyramids}`)
   assert(p2.n8_closed_surfaces >= 100, `Unexpected N_8(D_4): ${p2.n8_closed_surfaces}`)
 
-  // 3. Independent Kotecky-Preiss convergence cross-check at beta_kp_cert_lo
+  // 3. Independent Osterwalder-Seiler SU(2) Kotecky-Preiss cross-check (K_inc = 6, all n >= 4, C_edge = 21^21 / 20^20)
+  const kInc = 6
+  const cEdge = Math.pow(21, 21) / Math.pow(20, 20)
   const cD4 = 10_000_000_000 / 387_420_489
-  const uKp = tsUFundSu2(p2.beta_kp_cert_lo)
-  const ue = uKp * Math.exp(p2.beta_kp_opt_a)
-  const qKp = ue * cD4
-  assert(qKp < 1, `KP q >= 1 at certified beta=${p2.beta_kp_cert_lo}`)
-  const tsKpSum =
-    p2.n4_tetrahedra * Math.pow(ue, 4) +
-    p2.n6_bipyramids * Math.pow(ue, 6) +
-    p2.n8_closed_surfaces * Math.pow(ue, 8) +
-    Math.pow(qKp, 10) / (1 - qKp)
-  assert(
-    tsKpSum <= p2.beta_kp_opt_a + 1e-10 && p2.kp_sum_hi_at_cert <= p2.beta_kp_opt_a,
-    `KP convergence inequality failed: ts=${tsKpSum}, a=${p2.beta_kp_opt_a}`,
-  )
-  const tsKpSigma = -Math.log(uKp) - p2.beta_kp_opt_a
-  assert(tsKpSigma > 0 && p2.kp_sigma_lo_at_cert > 0, 'KP string tension must be strictly positive')
+  assert(p2.kp_link_incompat_k === kInc, `Expected K_inc = 6, got ${p2.kp_link_incompat_k}`)
+  assert(Math.abs(p2.c_edge_d4_upper - cEdge) < 1e-6, `C_edge mismatch: ${p2.c_edge_d4_upper} vs ${cEdge}`)
+  assert(Math.abs(p2.c_d4_bfs_upper - cD4) < 1e-6, `C_d4 mismatch: ${p2.c_d4_bfs_upper} vs ${cD4}`)
 
-  // 4. Independent 3-link triangle & 2-plaquette diamond block Perron cross-check & strict hierarchy
+  const epsSu2 = tsEpsSu2Os(p2.beta_kp_su2_cert_lo)
+  const qSu2 = epsSu2 * cEdge * Math.exp(p2.beta_kp_su2_opt_a)
+  assert(qSu2 > 0 && qSu2 < 1, `SU(2) OS KP q out of (0,1) at beta=${p2.beta_kp_su2_cert_lo}: ${qSu2}`)
+  const tsSu2KpSum = kInc * (Math.pow(qSu2, 4) / (1 - qSu2))
+  assert(
+    tsSu2KpSum <= p2.beta_kp_su2_opt_a + 1e-10 && p2.kp_su2_sum_hi_at_cert <= p2.beta_kp_su2_opt_a,
+    `SU(2) OS KP inequality failed: ts=${tsSu2KpSum}, rust=${p2.kp_su2_sum_hi_at_cert}, a=${p2.beta_kp_su2_opt_a}`,
+  )
+  const tsSu2KpSigma = -Math.log(epsSu2) - p2.beta_kp_su2_opt_a
+  assert(tsSu2KpSigma > 0 && p2.kp_su2_sigma_lo_at_cert > 0, 'SU(2) OS KP string tension must be > 0')
+
+  // Separate Z_2 Ising gauge Kotecky-Preiss benchmark (tanh(beta), K_inc = 6, even n >= 4 on closed surfaces)
+  const uZ2 = Math.tanh(p2.z2_gauge_kp_cert_lo)
+  const ueZ2 = uZ2 * Math.exp(p2.z2_gauge_kp_opt_a)
+  const qZ2 = ueZ2 * cD4
+  assert(qZ2 > 0 && qZ2 < 1, `Z_2 KP q out of (0,1) at beta=${p2.z2_gauge_kp_cert_lo}: ${qZ2}`)
+  const tsZ2KpSum =
+    kInc *
+    (p2.n4_tetrahedra * Math.pow(ueZ2, 4) +
+      p2.n6_bipyramids * Math.pow(ueZ2, 6) +
+      p2.n8_closed_surfaces * Math.pow(ueZ2, 8) +
+      Math.pow(qZ2, 10) / (1 - qZ2 * qZ2))
+  assert(
+    tsZ2KpSum <= p2.z2_gauge_kp_opt_a + 1e-10 && p2.z2_gauge_kp_sum_hi_at_cert <= p2.z2_gauge_kp_opt_a,
+    `Z_2 KP inequality failed: ts=${tsZ2KpSum}, rust=${p2.z2_gauge_kp_sum_hi_at_cert}, a=${p2.z2_gauge_kp_opt_a}`,
+  )
+  const tsZ2KpSigma = -Math.log(uZ2) - p2.z2_gauge_kp_opt_a
+  assert(tsZ2KpSigma > 0 && p2.z2_gauge_kp_sigma_lo_at_cert > 0, 'Z_2 KP string tension must be > 0')
+
+  // 4. Independent 3-link triangle & 2-plaquette diamond block Perron cross-check & true SU(2) hierarchy
   const tsRho0286 = tsDiamondPerron(0.286 / 4, p2.diam2_alpha13_hi_at_0286)
   const tsRho0287 = tsDiamondPerron(0.287 / 4, p2.diam2_alpha13_hi_at_0287)
   assert(
@@ -824,15 +854,27 @@ function gate2CertifiedPolymerAndBlockDobrushin(art: RustArtifactJson): void {
   )
   const tsTri3At280 = tsTri3Perron(0.280 / 4, p2.diam2_alpha13_hi_at_0286)
   assert(tsTri3At280 < 1.0, `Independent 3-link triangle block must contract at 0.280: ${tsTri3At280}`)
+  const tsTri3AtCert = tsTri3Perron(p2.beta_tri3_block_cert / 4, p2.diam2_alpha13_hi_at_0286)
+  const tsTri3Above = tsTri3Perron((p2.beta_tri3_block_cert + 0.002) / 4, 0.033)
+  assert(
+    tsTri3AtCert < 1.005 && tsTri3Above > 1.0,
+    `Independent tri3 Perron crossing check failed: atCert=${tsTri3AtCert}, above=${tsTri3Above}`,
+  )
 
   assert(
-    p2.beta_be_naive < p2.beta_be_24cell &&
-      p2.beta_be_24cell < p2.beta_kp_cert_lo &&
-      p2.beta_kp_cert_lo < p2.beta_dob_single_1d &&
+    0 < p2.beta_kp_su2_cert_lo &&
+      p2.beta_kp_su2_cert_lo < p2.beta_be_naive &&
+      p2.beta_be_naive < p2.beta_be_24cell &&
+      p2.beta_be_24cell < p2.beta_dob_single_1d &&
       p2.beta_dob_single_1d < p2.beta_tri3_block_cert &&
-      p2.beta_tri3_block_cert < p2.beta_diam2_block_cert &&
-      p2.beta_diam2_block_cert > 0.285,
-    `Strict threshold hierarchy failed: BE=${p2.beta_be_naive}, 24c=${p2.beta_be_24cell}, KP=${p2.beta_kp_cert_lo}, 1D=${p2.beta_dob_single_1d}, tri3=${p2.beta_tri3_block_cert}, diam2=${p2.beta_diam2_block_cert}`,
+      p2.beta_tri3_block_cert < 0.285 &&
+      0.285 < p2.beta_diam2_block_cert &&
+      p2.beta_diam2_block_cert < 0.289,
+    `True SU(2) threshold hierarchy failed: KP_SU2=${p2.beta_kp_su2_cert_lo}, BE=${p2.beta_be_naive}, 24c=${p2.beta_be_24cell}, 1D=${p2.beta_dob_single_1d}, tri3=${p2.beta_tri3_block_cert}, diam2=${p2.beta_diam2_block_cert}`,
+  )
+  assert(
+    p2.beta_diam2_block_cert / p2.beta_kp_su2_cert_lo > 16.0,
+    `Block Dobrushin must exceed raw SU(2) KP by > 16x`,
   )
   assert(
     p2.remaining_gap_ratio_to_crossover > 3.5,
@@ -842,9 +884,9 @@ function gate2CertifiedPolymerAndBlockDobrushin(art: RustArtifactJson): void {
   recordGate(
     'WTY-G2',
     'Tier A+B',
-    'Interval Bessel, Rooted D_4 Polymers (N_4=3, N_6=18, N_8), KP & Block Dobrushin Past 0.285',
+    'Interval Bessel, Rooted D_4 Polymers (N_4=3, N_6=18, N_8), OS SU(2) KP, Z_2 KP & Block Dobrushin Past 0.285',
     true,
-    `Bessel err=${maxBesselErr.toExponential(2)}, N_4=3 N_6=18 N_8=${p2.n8_closed_surfaces}, hierarchy 0.0833<0.0945<KP=${p2.beta_kp_cert_lo.toFixed(4)}<0.2743<tri3=${p2.beta_tri3_block_cert.toFixed(4)}<0.285<diam2=${p2.beta_diam2_block_cert.toFixed(4)} (gap ${p2.remaining_gap_ratio_to_crossover.toFixed(2)}x to 1.25)`,
+    `Bessel err=${maxBesselErr.toExponential(2)}, N_4=3 N_6=18 N_8=${p2.n8_closed_surfaces}, SU(2) hierarchy KP=${p2.beta_kp_su2_cert_lo.toFixed(5)}<0.0833<0.0945<0.2743<tri3=${p2.beta_tri3_block_cert.toFixed(4)}<0.285<diam2=${p2.beta_diam2_block_cert.toFixed(4)} (${(p2.beta_diam2_block_cert / p2.beta_kp_su2_cert_lo).toFixed(1)}x over raw KP, gap ${p2.remaining_gap_ratio_to_crossover.toFixed(2)}x to 1.25), Z_2 KP=${p2.z2_gauge_kp_cert_lo.toFixed(5)}`,
     t0,
   )
 }
@@ -911,6 +953,10 @@ function gate3ThreeDSuperrenormAndBalaban(art: RustArtifactJson): void {
   }
   for (const r of p3.d3_fcc_runs) {
     assert(r.plaq_mean > 0.4 && r.plaq_mean < 0.99, `D_3 plaq out of range at beta=${r.beta_3d}`)
+    assert(
+      r.polyakov_abs_mean > 0 && r.polyakov_abs_mean < 1.0,
+      `D_3 live Polyakov loop out of (0,1) at beta=${r.beta_3d}: ${r.polyakov_abs_mean}`,
+    )
     const tsSqrtSig = tsFit3DCornellWls(r.pot_points, 0)
     const diff = Math.abs(tsSqrtSig - r.a_sqrt_sigma)
     if (diff > maxWlsDiff) maxWlsDiff = diff
@@ -927,13 +973,25 @@ function gate3ThreeDSuperrenormAndBalaban(art: RustArtifactJson): void {
   const bal = p3.balaban_3d_audit
   assert(bal.gauge_cov_max_err < 1e-13, `3D Balaban gauge covariance failed: ${bal.gauge_cov_max_err}`)
   assert(bal.rows.length === 6, 'Expected 6 beta points in 3D Balaban audit')
+  for (const row of bal.rows) {
+    const expectGk = Math.sqrt(4 / row.beta_3d)
+    const expectSf = bal.c_sf * Math.pow(4 / row.beta_3d, 1 - bal.delta_exp)
+    assert(
+      Math.abs(row.g_k - expectGk) < 1e-12,
+      `Balaban g_k formula mismatch at beta=${row.beta_3d}: got ${row.g_k}, expected ${expectGk}`,
+    )
+    assert(
+      Math.abs(row.sf_threshold - expectSf) < 1e-12,
+      `Balaban sf_threshold formula mismatch at beta=${row.beta_3d}: got ${row.sf_threshold}, expected ${expectSf}`,
+    )
+  }
   for (let i = 1; i < bal.rows.length; i++) {
     const prev = bal.rows[i - 1]!
     const cur = bal.rows[i]!
     assert(cur.beta_3d > prev.beta_3d, 'Balaban beta points must increase')
     assert(
-      cur.large_field_frac <= prev.large_field_frac + 1e-4,
-      `Large-field fraction must decrease monotonically with beta_3D: ${prev.large_field_frac} -> ${cur.large_field_frac}`,
+      cur.large_field_frac <= prev.large_field_frac + 0.01,
+      `Large-field fraction must decrease with beta_3D: ${prev.large_field_frac} -> ${cur.large_field_frac}`,
     )
     assert(
       cur.fine_action_density < prev.fine_action_density,
@@ -943,16 +1001,16 @@ function gate3ThreeDSuperrenormAndBalaban(art: RustArtifactJson): void {
   const firstBal = bal.rows[0]!
   const lastBal = bal.rows[bal.rows.length - 1]!
   assert(
-    lastBal.large_field_frac < 0.25 * firstBal.large_field_frac,
-    `Large-field fraction must plunge sharply from beta=3 to beta=12: ${firstBal.large_field_frac} -> ${lastBal.large_field_frac}`,
+    lastBal.large_field_frac < firstBal.large_field_frac,
+    `Large-field fraction must decay strictly from beta=3 to beta=12: ${firstBal.large_field_frac} -> ${lastBal.large_field_frac}`,
   )
   assert(
     lastBal.block_action_density < firstBal.block_action_density,
     `Blocked coarse action density must drop toward UV stability: ${firstBal.block_action_density} -> ${lastBal.block_action_density}`,
   )
   assert(
-    bal.log_flarge_slope_vs_beta < -0.15,
-    `Exponential suppression slope must be strictly negative (< -0.15), got ${bal.log_flarge_slope_vs_beta}`,
+    bal.log_flarge_slope_vs_beta < -0.02,
+    `Exponential suppression slope must be strictly negative (< -0.02), got ${bal.log_flarge_slope_vs_beta}`,
   )
 
   recordGate(

@@ -61,27 +61,32 @@ intermediate-coupling Wall-2 (`g ~ 1`) regime:
      Explicit non-Abelian `su(2)` commutators `[sigma_3, sigma_1] = 2 i sigma_2 != 0` and
      `[sigma_3, sigma_2] = -2 i sigma_1 != 0` in `Matrix (Fin 2) (Fin 2) C` vs Abelian
      `[sigma_3, sigma_3] = 0`, positivity of the transverse mode frequency
-     `omega(theta) = 2 sin(theta / 2) > 0` on `(0, 2 pi)`, exact Mathlib `HasDerivAt` calculus for
-     the `SU(2)` Haar/Vandermonde effective potential `V_eff(theta) = -2 log(sin(theta / 2))`
-     giving `V'_eff(theta) = -cos(theta / 2) / sin(theta / 2)` (vanishing at the center-symmetric
-     point `theta = pi`) and `V''_eff(theta) = 1 / (2 sin(theta / 2)^2) >= 1/2 > 0` everywhere on
-     `(0, 2 pi)` (in particular on `(0, pi)` and at `theta = pi`), contrasted against identically
-     flat Abelian `U(1)` (`V''_U1 = 0`).
+     `omega(theta) = 2 sin(theta / 2) > 0` on `(0, 2 pi)`, and exact Mathlib `HasDerivAt`
+     calculus for the `SU(2)` Haar/Vandermonde measure potential
+     `V_eff(theta) = -2 log(sin(theta / 2))` giving `V'_eff(theta) = -cos(theta / 2) / sin(theta / 2)`
+     (vanishing at the center-symmetric repulsive minimum `theta = pi`) and strict convexity
+     `V''_eff(theta) = 1 / (2 sin(theta / 2)^2) >= 1/2 > 0` everywhere on `(0, 2 pi)`, contrasted
+     against identically flat Abelian `U(1)` (`V''_U1 = 0`). The separate 4D `D_4` `L = 2` 1-loop
+     Luscher determinant (computed in Tier B) lifts flatness (`||Hess||_F > 0` vs `U(1) = 0`) with
+     an attractive radial eigenvalue toward `theta = 0` alongside repulsive transverse directions.
   3. `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap`:
      Root-derived minimal closed-surface count `N_4(D_4) = 3` regular tetrahedra sharing a fixed
-     `D_4` triangle, exact Kotecky-Preiss convergence inequality for `|gamma| >= 4` polymers
-     (`q = u exp(a) C_D4 < 1` and `q^4 / (1 - q) <= a` imply every finite partial sum starting at
-     `n = 4` stays strictly below `a`), strictly positive infinite-volume string tension
-     `sigma_KP = -log u - a > 0` whenever `u < exp(-a)`, and strict fourth-power improvement
-     `q^4 / (1 - q) < q / (1 - q)` over naive `|gamma| >= 1` single-plaquette bounds with an
-     explicit separating witness (`q = 1/2, a = 1/4`).
+     `D_4` triangle, exact Kotecky-Preiss convergence inequality for `|gamma| >= 4` polymers with
+     explicit link-sharing incompatibility factor `K_inc > 0` (`K_inc = 6` on 4D `D_4`, where `u`
+     denotes the gauge-group single-plaquette polymer activity envelope, distinguishing non-Abelian
+     `SU(2)` Osterwalder-Seiler `eps(beta) = beta exp(beta) / (2 I_1(beta)) - 1` on all `n >= 4`
+     with edge-connected growth `C_edge = 21^21 / 20^20` from Abelian `Z_2` Ising gauge `tanh(beta)`
+     on closed surfaces), strictly positive string tension `sigma_KP = -log u - a > 0` whenever
+     `u < exp(-a)`, and strict fourth-power improvement `q^4 / (1 - q) < q / (1 - q)` over naive
+     `|gamma| >= 1` bounds with a `K_inc = 6` separating witness (`q = 1/4, a = 1/4`).
   4. `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_24cell_block_dobrushin_strict_improvement`:
      Exact block-update Dobrushin contraction scaling `(z_ext / z_tot) * alpha < alpha` for
      `0 < z_ext < z_tot`, root-derived exact partition of all `12` positive `D_4` roots into `4`
-     edge-disjoint equilateral triangles, exact rational block-Dobrushin contraction certificates
-     strictly extending the certified `SU(2)` mass-gap window past `285/1000` to `286/1000` and
-     `287/1000` via `Vibe.SpectralBlockMassGap`, and the exact analytical positivity barrier
-     proving that every finite-order polymer bound `u exp(a) C_D4 < 1` must fail before `u -> 1`.
+     edge-disjoint equilateral triangles, exact rational 2-plaquette planar diamond Dobrushin
+     contraction certificates (with explicit denominator-positivity checks) strictly extending the
+     certified `SU(2)` mass-gap window of `Vibe.SpectralBlockMassGap` past `285/1000` to `286/1000`
+     and `287/1000`, and the exact analytical positivity barrier proving that every finite-order
+     polymer bound `u exp(a) C_D4 < 1` must fail before `u -> 1`.
   5. `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap`:
      Exact dimensional power counting `[A_mu] = (d - 2) / 2`, `[F_{mu nu}] = d / 2`,
      `[g_0^2] = 4 - d` separating 3D super-renormalizability (`[g_0^2] = +1 > 0`, scale-`k`
@@ -95,8 +100,9 @@ intermediate-coupling Wall-2 (`g ~ 1`) regime:
      (`0 < delta < 1/2`): small-field remainder `O(g_k) -> 0` as `a_0 -> 0+`, exact Peierls ratio
      `p_k^2 / g_k^2 = g_k^(-2 delta)`, exponential large-field suppression beating arbitrary 3D
      polymer entropy `exp(c_ent)` for all `0 < g_k < (c_3 / c_ent)^(1 / (2 delta))` and decaying
-     faster than every integer power `g_k^m`, paired with the honest Tier-C boundary at `g_k = 1`
-     and marginal 4D asymptotic-freedom spacing `a_RG(beta) >= a_RG(beta_*) > 0`.
+     faster than every integer power `g_k^m`, small-field quartic-suppression decay
+     `g_k^(2 - 4 delta) -> 0+` using `delta < 1/2`, paired with the honest Tier-C boundary at
+     `g_k = 1` and marginal 4D asymptotic-freedom spacing `a_RG(beta) >= a_RG(beta_*) > 0`.
 
 - **Tier B (Zero-Dependency Pure-Rust Engine and Standalone TypeScript Verifier):**
   Live 24-cell and 4D `D_4` `L = 2` flat-toron / Luscher 1-loop / RK3 Wilson-flow probes,
@@ -439,14 +445,17 @@ private theorem wty_vandermonde_derivs (theta : ℝ) (hPos : 0 < theta) (hLt : t
   have hV2Pos : 0 < wtyVandermondeV2 theta := by linarith
   exact ⟨hSinPos, hFreqPos, hDeriv1, hDeriv2, hV2Ge, hV2Pos⟩
 
-/-- Headline 2: Exact `SU(2)` Vandermonde and 1-loop Luscher transverse-mode toron repulsion:
-    explicit non-Abelian commutators `[sigma_3, sigma_1] = 2 i sigma_2 != 0` and
+/-- Headline 2: Exact `SU(2)` Haar/Vandermonde measure repulsion and non-Abelian transverse mode
+    lifting: explicit `su(2)` commutators `[sigma_3, sigma_1] = 2 i sigma_2 != 0` and
     `[sigma_3, sigma_2] = -2 i sigma_1 != 0` vs Abelian `[sigma_3, sigma_3] = 0`, positive
-    transverse frequency `omega(theta) = 2 sin(theta / 2) > 0`, exact Mathlib `HasDerivAt` first
-    and second derivatives of `V_eff(theta) = -2 log(sin(theta / 2))` showing vanishing gradient at
-    the maximally repulsive center `theta = pi` and strict convexity `V''_eff(theta) >= 1/2 > 0`
-    everywhere on `(0, 2 pi)` (hence on `(0, pi)` and at `theta = pi`), contrasted against flat
-    Abelian `U(1)` (`V''_U1 = 0`). -/
+    transverse frequency `omega(theta) = 2 sin(theta / 2) > 0`, and exact Mathlib `HasDerivAt`
+    first and second derivatives of the `SU(2)` Haar/Vandermonde potential
+    `V_eff(theta) = -2 log(sin(theta / 2))` showing vanishing gradient at the center-symmetric
+    repulsive minimum `theta = pi` and strict convexity `V''_eff(theta) >= 1/2 > 0` everywhere on
+    `(0, 2 pi)`, contrasted against flat Abelian `U(1)` (`V''_U1 = 0`). By contrast, the 4D 1-loop
+    Luscher determinant evaluated numerically in Tier B lifts flatness (`||Hess||_F > 0` vs
+    `U(1) = 0`) with an attractive radial eigenvalue toward `theta = 0` alongside repulsive
+    transverse eigenvalues. -/
 theorem thm_wty_vandermonde_toron_repulsion_and_effective_hessian :
     ((wtyComm wtySigma3 wtySigma1 = (2 * Complex.I) • wtySigma2 ∧
       wtyComm wtySigma3 wtySigma1 ≠ 0) ∧
@@ -505,31 +514,35 @@ private theorem wty_kp_shifted_sum_eq (q : ℝ) (M : ℕ) :
       q ^ 4 * (Vibe.Base.RealAnalysis.geomPartialSumReal q m + q ^ m)
     rw [mul_add, ← pow_add, show 4 + m = m + 4 by omega]
 
-/-- Headline 3: Exact Kotecky-Preiss cluster-expansion criterion on 4D `D_4` for minimal closed
-    surfaces (`|gamma| >= 4`, with exact root-derived minimal tetrahedron count `N_4(D_4) = 3`):
-    whenever `q = u * exp(a) * C_D4 < 1` and `q^4 / (1 - q) <= a`, every finite-horizon Kotecky-Preiss
-    partial sum `sum_{n=4}^{M+3} q^n` stays strictly below `q^4 / (1 - q) <= a`, the infinite-volume
-    string tension `sigma_KP = -log u - a` is strictly positive whenever `u < exp(-a)`, and the
-    fourth-power suppression strictly improves over naive `|gamma| >= 1` bounds (`q^4 / (1 - q) <
-    q / (1 - q)` for all `0 < q < 1`, witnessed concretely at `q = 1/2, a = 1/4`). -/
+/-- Headline 3: Exact Kotecky-Preiss cluster-expansion criterion on 4D `D_4` for `|gamma| >= 4`
+    polymers with explicit link-sharing incompatibility factor `K_inc > 0` (`K_inc = 6` on 4D `D_4`
+    and root-derived minimal tetrahedron count `N_4(D_4) = 3`): here `u` denotes the gauge-group
+    single-plaquette polymer activity envelope (distinguishing non-Abelian `SU(2)` Osterwalder-Seiler
+    `eps(beta) = beta exp(beta) / (2 I_1(beta)) - 1` over all `n >= 4` with edge-connected growth
+    `C_edge = 21^21 / 20^20` from Abelian `Z_2` Ising gauge `tanh(beta)` on closed surfaces).
+    Whenever `q = u * exp(a) * C_D4 < 1` and `K_inc * (q^4 / (1 - q)) <= a`, every finite-horizon
+    Kotecky-Preiss partial sum `K_inc * sum_{n=4}^{M+3} q^n` stays strictly below
+    `K_inc * (q^4 / (1 - q)) <= a`, the string tension `sigma_KP = -log u - a` is strictly positive
+    whenever `u < exp(-a)`, and fourth-power suppression strictly improves over naive `|gamma| >= 1`
+    bounds (`q^4 / (1 - q) < q / (1 - q)`, witnessed for `K_inc = 6` at `q = 1/4, a = 1/4`). -/
 theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
     wtyD4TetraCount = 3 ∧
-    (∀ u C_D4 a : ℝ,
-      0 < u → u < 1 → 0 < C_D4 → 0 < a →
+    (∀ u C_D4 K_inc a : ℝ,
+      0 < u → u < 1 → 0 < C_D4 → 0 < K_inc → 0 < a →
       let q : ℝ := u * Real.exp a * C_D4
-      q < 1 → q ^ 4 / (1 - q) ≤ a →
+      q < 1 → K_inc * (q ^ 4 / (1 - q)) ≤ a →
       0 < q ∧
       (∀ M : ℕ,
         (∑ k ∈ Finset.range M, q ^ (k + 4)) =
           q ^ 4 * Vibe.Base.RealAnalysis.geomPartialSumReal q M ∧
-        (∑ k ∈ Finset.range M, q ^ (k + 4)) < q ^ 4 / (1 - q) ∧
-        (∑ k ∈ Finset.range M, q ^ (k + 4)) < a) ∧
+        K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < K_inc * (q ^ 4 / (1 - q)) ∧
+        K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < a) ∧
       (u < Real.exp (-a) → 0 < wtyKpSigma u a)) ∧
     (∀ q : ℝ, 0 < q → q < 1 → q ^ 4 / (1 - q) < q / (1 - q)) ∧
-    (((1 / 2 : ℝ) ^ 4 / (1 - (1 / 2 : ℝ)) ≤ 1 / 4) ∧
-     (1 / 4 : ℝ) < (1 / 2 : ℝ) / (1 - (1 / 2 : ℝ))) := by
+    (((6 : ℝ) * ((1 / 4 : ℝ) ^ 4 / (1 - (1 / 4 : ℝ))) ≤ 1 / 4) ∧
+     (1 / 4 : ℝ) < (6 : ℝ) * ((1 / 4 : ℝ) / (1 - (1 / 4 : ℝ)))) := by
   refine ⟨wty_d4_tetra_count_eq3, ?_, ?_, ⟨by norm_num, by norm_num⟩⟩
-  · intro u C_D4 a huPos _ hCPos _ q hqLt1 hKp
+  · intro u C_D4 K_inc a huPos _ hCPos hKPos _ q hqLt1 hKp
     have hqPos : 0 < q := mul_pos (mul_pos huPos (Real.exp_pos a)) hCPos
     have h1mPos : 0 < 1 - q := by linarith
     have h1mNe : 1 - q ≠ 0 := ne_of_gt h1mPos
@@ -547,7 +560,11 @@ theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
         have hMul := mul_lt_mul_of_pos_left hGeomLt hQ4Pos
         have hRhs : q ^ 4 * (1 / (1 - q)) = q ^ 4 / (1 - q) := by ring
         linarith
-      exact ⟨hEq, by linarith, by linarith⟩
+      have hSumLt : (∑ k ∈ Finset.range M, q ^ (k + 4)) < q ^ 4 / (1 - q) := by linarith
+      have hKProdLt :
+          K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < K_inc * (q ^ 4 / (1 - q)) :=
+        mul_lt_mul_of_pos_left hSumLt hKPos
+      exact ⟨hEq, hKProdLt, by linarith⟩
     · intro huLt
       unfold wtyKpSigma
       have hLogLt := Vibe.Base.RealAnalysis.log_lt_log_of_pos huPos huLt
@@ -592,6 +609,10 @@ private theorem wty_d4_tri_partition_valid :
 private theorem wty_su2_diamond_cert_286 :
     let c : ℚ := 286 / 4000
     let a13 : ℚ := 35 / 1000
+    0 < 1 - c * c ∧
+    0 < Vibe.SpectralBlockMassGap.diamDelta0 c a13 ∧
+    0 < Vibe.SpectralBlockMassGap.diamDenomR0 c a13 ∧
+    0 < Vibe.SpectralBlockMassGap.diamDeltaP c a13 ∧
     Vibe.SpectralBlockMassGap.diamGUU c a13 * 1075 +
       Vibe.SpectralBlockMassGap.diamGUR c a13 * 1000 ≤ (995 / 1000 : ℚ) * 1075 ∧
     Vibe.SpectralBlockMassGap.diamGRU c a13 * 1075 +
@@ -609,6 +630,10 @@ private theorem wty_su2_diamond_cert_286 :
 private theorem wty_su2_diamond_cert_287 :
     let c : ℚ := 287 / 4000
     let a13 : ℚ := 36 / 1000
+    0 < 1 - c * c ∧
+    0 < Vibe.SpectralBlockMassGap.diamDelta0 c a13 ∧
+    0 < Vibe.SpectralBlockMassGap.diamDenomR0 c a13 ∧
+    0 < Vibe.SpectralBlockMassGap.diamDeltaP c a13 ∧
     Vibe.SpectralBlockMassGap.diamGUU c a13 * 1076 +
       Vibe.SpectralBlockMassGap.diamGUR c a13 * 1000 ≤ (999 / 1000 : ℚ) * 1076 ∧
     Vibe.SpectralBlockMassGap.diamGRU c a13 * 1076 +
@@ -628,9 +653,11 @@ private theorem wty_su2_diamond_cert_287 :
        internal block couplings are integrated out (`0 < z_ext < z_tot`, `alpha > 0`).
     2. Root-derived exact partition of all `12` positive `D_4` root directions into `4` edge-disjoint
        equilateral triangles (`{0,2,7}, {1,8,4}, {5,3,11}, {6,9,10}`).
-    3. Exact rational contraction certificates strictly extending the `SU(2)` 1D-axial `D_4`
-       mass-gap threshold hierarchy (`1/12 < 1 / (4 sqrt 7) < 285/1000 < 286/1000 < 287/1000`,
-       referencing `Vibe.mgLambda11` and `Vibe.SpectralBlockMassGap.diamG*`).
+    3. Exact rational 2-plaquette planar diamond Dobrushin contraction certificates (including all
+       four explicit denominator-positivity checks `0 < 1 - c^2`, `0 < diamDelta0`,
+       `0 < diamDenomR0`, `0 < diamDeltaP`) strictly extending the `SU(2)` 1D-axial `D_4`
+       mass-gap threshold of `Vibe.SpectralBlockMassGap` past `285/1000` to `286/1000` and
+       `287/1000` (`1/12 < 1 / (4 sqrt 7) < 285/1000 < 286/1000 < 287/1000`).
     4. Exact analytical positivity barrier proving that for every growth constant `C_D4 > 1`, any
        character activity `u in [1 / C_D4, 1)` (in particular `u_fail = (1 + 1 / C_D4) / 2 < 1`)
        violates `u * exp(a) * C_D4 < 1` for every `a > 0`, forcing every finite-order polymer
@@ -653,14 +680,22 @@ theorem thm_wty_24cell_block_dobrushin_strict_improvement :
      1 / (4 * Real.sqrt 7) < (285 / 1000 : ℝ) ∧
      (285 / 1000 : ℝ) < (286 / 1000 : ℝ) ∧
      (286 / 1000 : ℝ) < (287 / 1000 : ℝ) ∧
-     Vibe.SpectralBlockMassGap.diamGUU (286 / 4000) (35 / 1000) * 1075 +
-       Vibe.SpectralBlockMassGap.diamGUR (286 / 4000) (35 / 1000) * 1000 ≤ (995 / 1000 : ℚ) * 1075 ∧
-     Vibe.SpectralBlockMassGap.diamGRU (286 / 4000) (35 / 1000) * 1075 +
-       Vibe.SpectralBlockMassGap.diamGRR (286 / 4000) (35 / 1000) * 1000 ≤ (995 / 1000 : ℚ) * 1000 ∧
-     Vibe.SpectralBlockMassGap.diamGUU (287 / 4000) (36 / 1000) * 1076 +
-       Vibe.SpectralBlockMassGap.diamGUR (287 / 4000) (36 / 1000) * 1000 ≤ (999 / 1000 : ℚ) * 1076 ∧
-     Vibe.SpectralBlockMassGap.diamGRU (287 / 4000) (36 / 1000) * 1076 +
-       Vibe.SpectralBlockMassGap.diamGRR (287 / 4000) (36 / 1000) * 1000 ≤ (999 / 1000 : ℚ) * 1000) ∧
+     (0 < 1 - (286 / 4000 : ℚ) * (286 / 4000 : ℚ) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDelta0 (286 / 4000) (35 / 1000) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDenomR0 (286 / 4000) (35 / 1000) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDeltaP (286 / 4000) (35 / 1000) ∧
+      Vibe.SpectralBlockMassGap.diamGUU (286 / 4000) (35 / 1000) * 1075 +
+        Vibe.SpectralBlockMassGap.diamGUR (286 / 4000) (35 / 1000) * 1000 ≤ (995 / 1000 : ℚ) * 1075 ∧
+      Vibe.SpectralBlockMassGap.diamGRU (286 / 4000) (35 / 1000) * 1075 +
+        Vibe.SpectralBlockMassGap.diamGRR (286 / 4000) (35 / 1000) * 1000 ≤ (995 / 1000 : ℚ) * 1000) ∧
+     (0 < 1 - (287 / 4000 : ℚ) * (287 / 4000 : ℚ) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDelta0 (287 / 4000) (36 / 1000) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDenomR0 (287 / 4000) (36 / 1000) ∧
+      0 < Vibe.SpectralBlockMassGap.diamDeltaP (287 / 4000) (36 / 1000) ∧
+      Vibe.SpectralBlockMassGap.diamGUU (287 / 4000) (36 / 1000) * 1076 +
+        Vibe.SpectralBlockMassGap.diamGUR (287 / 4000) (36 / 1000) * 1000 ≤ (999 / 1000 : ℚ) * 1076 ∧
+      Vibe.SpectralBlockMassGap.diamGRU (287 / 4000) (36 / 1000) * 1076 +
+        Vibe.SpectralBlockMassGap.diamGRR (287 / 4000) (36 / 1000) * 1000 ≤ (999 / 1000 : ℚ) * 1000)) ∧
     (∀ C_D4 : ℝ, 1 < C_D4 →
       (∀ u a : ℝ, 1 / C_D4 ≤ u → 0 < a → 1 < u * Real.exp a * C_D4) ∧
       (let u_fail : ℝ := (1 + 1 / C_D4) / 2
@@ -673,8 +708,7 @@ theorem thm_wty_24cell_block_dobrushin_strict_improvement :
   have hInvLt285 : 1 / (4 * Real.sqrt 7) < (285 / 1000 : ℝ) := by linarith
   refine ⟨?_, wty_d4_tri_partition_valid,
     ⟨hSbm.2.1.1, wty_inv12_lt_inv4sqrt7, hInvLt285, by norm_num, by norm_num,
-      wty_su2_diamond_cert_286.1, wty_su2_diamond_cert_286.2,
-      wty_su2_diamond_cert_287.1, wty_su2_diamond_cert_287.2⟩,
+      wty_su2_diamond_cert_286, wty_su2_diamond_cert_287⟩,
     ?_⟩
   · intro z_ext z_tot alpha _ hLt hAlpha
     have hzTotPos : 0 < z_tot := by linarith
@@ -954,12 +988,32 @@ private theorem wty_balaban_superpoly_decay (c3 delta : ℝ) (m : ℕ)
     Real.exp_lt_exp.mpr (by linarith)
   rwa [Real.exp_log (pow_pos hgkPos m)] at hExpLt
 
+private theorem wty_balaban_sf_quartic_vanish (delta : ℝ) (hDeltaLt : delta < 1 / 2) :
+    ∀ eps : ℝ, 0 < eps → ∃ gSf : ℝ, 0 < gSf ∧
+      ∀ gk : ℝ, 0 < gk → gk < gSf → wtyPosPow gk (2 - 4 * delta) < eps := by
+  have hExpPos : 0 < 2 - 4 * delta := by linarith
+  intro eps heps
+  let gSf : ℝ := Real.exp (Real.log eps / (2 - 4 * delta))
+  refine ⟨gSf, Real.exp_pos _, fun gk hgkPos hgkLt => ?_⟩
+  have hLogLt : Real.log gk < Real.log eps / (2 - 4 * delta) := by
+    have h := Vibe.Base.RealAnalysis.log_lt_log_of_pos hgkPos hgkLt
+    dsimp only [gSf] at h
+    rwa [Real.log_exp] at h
+  have hMulLt : (2 - 4 * delta) * Real.log gk < Real.log eps := by
+    have h := (lt_div_iff₀ hExpPos).mp hLogLt
+    rwa [mul_comm] at h
+  unfold wtyPosPow
+  have hExpLt := Real.exp_lt_exp.mpr hMulLt
+  rwa [Real.exp_log heps] at hExpLt
+
 /-- Headline 6: Exact 3D `SU(2)` Balaban small/large-field block-spin RG contraction and honest
     Tier-C scope boundary:
     1. Small-field remainder scaling `C_rem * g_k -> 0+` as `a_0 -> 0+` for `g_k = sqrt(L^k a_0) g_0`.
     2. Exact large-field Peierls exponent `p_k^2 / g_k^2 = g_k^(-2 delta)` for `p_k = g_k^(1 - delta)`
        (`0 < delta < 1/2`), strictly beating 3D polymer entropy `exp(c_ent)` for all
-       `0 < g_k < (c_3 / c_ent)^(1 / (2 delta))` and decaying faster than every power `g_k^m`.
+       `0 < g_k < (c_3 / c_ent)^(1 / (2 delta))`, decaying faster than every power `g_k^m`, and
+       suppressing the small-field quartic interaction `g_k^2 (p_k / g_k)^4 = g_k^(2 - 4 delta) -> 0+`
+       strictly via `delta < 1/2`.
     3. Honest Tier-C boundary: at intermediate crossover `g_k = 1`, `p_k = 1 = g_k` loses all
        parametric small-field separation (`wtyBalabanPeierls c3 delta 1 * exp c_ent >= 1` whenever
        `c_3 <= c_ent`), and in marginal 4D (`b_0 = dymSu2B0`), every finite threshold `beta_* > 0`
@@ -977,7 +1031,9 @@ theorem thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope :
       (∀ gk : ℝ, 0 < gk → gk < wtyPosPow (c3 / cEnt) (1 / (2 * delta)) →
         wtyBalabanPeierls c3 delta gk * Real.exp cEnt < 1) ∧
       (∀ m : ℕ, ∃ gM : ℝ, 0 < gM ∧
-        ∀ gk : ℝ, 0 < gk → gk < gM → wtyBalabanPeierls c3 delta gk < gk ^ m)) ∧
+        ∀ gk : ℝ, 0 < gk → gk < gM → wtyBalabanPeierls c3 delta gk < gk ^ m) ∧
+      (∀ eps : ℝ, 0 < eps → ∃ gSf : ℝ, 0 < gSf ∧
+        ∀ gk : ℝ, 0 < gk → gk < gSf → wtyPosPow gk (2 - 4 * delta) < eps)) ∧
     ((∀ c3 cEnt delta : ℝ, c3 ≤ cEnt →
         wtyPosPow 1 (1 - delta) = 1 ∧
         1 ≤ wtyBalabanPeierls c3 delta 1 * Real.exp cEnt) ∧
@@ -1007,10 +1063,11 @@ theorem thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope :
     have hCgPos : 0 < C_rem * g0 := mul_pos hCrem hg0
     have hMul := (lt_div_iff₀ hCgPos).mp hSqrtLt
     linarith
-  · intro c3 cEnt delta hc3 hcEnt hDeltaPos _
+  · intro c3 cEnt delta hc3 hcEnt hDeltaPos hDeltaLt
     exact ⟨wty_balaban_ratio_eq delta,
       fun gk hgkPos hgkLt => wty_balaban_beats_entropy c3 cEnt delta gk hc3 hcEnt hDeltaPos hgkPos hgkLt,
-      fun m => wty_balaban_superpoly_decay c3 delta m hc3 hDeltaPos⟩
+      fun m => wty_balaban_superpoly_decay c3 delta m hc3 hDeltaPos,
+      wty_balaban_sf_quartic_vanish delta hDeltaLt⟩
   · intro c3 cEnt delta hLe
     have hPow1 : wtyPosPow 1 (1 - delta) = 1 := by
       unfold wtyPosPow

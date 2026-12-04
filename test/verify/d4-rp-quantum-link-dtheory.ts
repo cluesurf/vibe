@@ -29,8 +29,9 @@
 //             continuous irrational SU(2) rotation < 1e-13, bare-link violation, 2T control).
 //   - RQD-G3: Independent TS 4-face D_4 tetrahedron 8-dim SU(2) all-singlet sector diagonalization
 //             and bipartite von Neumann entanglement cross-check (< 1e-10 vs Rust), plus fail-closed
-//             audit of live 5D-to-4D D_4 x Z_{L_5} dimensional reduction (uniform growth vs
-//             {3,4,3,4} decaying warp saturation vs growing-shell control, SU(2) vs 2T freezing).
+//             audit of the classical 5D continuous SU(2) Wilson-action slab proxy on D_4 x Z_{L_5}
+//             (uniform growth vs {3,4,3,4} decaying warp saturation vs growing-shell control,
+//             continuous SU(2) vs discrete 2T freezing, NOT full 5D SO(5) QLM meron QMC).
 //   - RQD-G4: Independent TS exact 4D hypercube Q_4 (65,536 states) chessboard bound (J = +0.25
 //             compliance vs J = -0.80 staggered negative control violation) and independent 8x8
 //             Q_8 root-mirror crossing kernel (beta > 0 PSD vs beta = -2.0 negative control).
@@ -39,12 +40,13 @@
 //             0 forbidden), zero-dep Cargo, fixed-seed MC + 0-PRNG Parts 1/2A/2B, zero -0.0 JSON,
 //             upgraded extractAllComments zero-semicolon check, 24-rule hygiene & budget gates.
 //
-// TIER B (Multi-Core Zero-Dep Pure-Rust Exact Algebraic & 5D Slab MC Engine):
+// TIER B (Multi-Core Zero-Dep Pure-Rust Exact Algebraic & Classical 5D Wilson-Slab Proxy Engine):
 //   - code/compute/physics/d4-rp-quantum-link-dtheory-rust/src/main.rs
 //
 // TIER C (Honest Open Analytic Boundaries):
-//   - Unconditional analytic proof of the 5D Coulomb phase (rho_s > 0) on D_4 x Z_{L_5}, SU(3)
-//     rishon extension, derivation from bare U, and the 4D continuum Clay mass gap remain open.
+//   - Full 5D SO(5) QLM meron/loop QMC, an unconditional analytic proof of the 5D Coulomb phase
+//     (rho_s > 0) on D_4 x Z_{L_5}, SU(3) rishon extension, derivation from bare U, and the 4D
+//     continuum Clay mass gap remain open.
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -216,11 +218,13 @@ type SlabPointJson = {
   readonly plaq_mean: number
   readonly plaq_err: number
   readonly plaq_slice0: number
+  readonly plaq_slice0_err: number
   readonly diamond_mean: number
   readonly diamond_slice0: number
   readonly beta_eff_matched: number
   readonly sigma_diamond: number
   readonly xi_diamond: number
+  readonly chi_rhombus: number
 }
 
 type RustArtifact = {
@@ -233,6 +237,8 @@ type RustArtifact = {
     readonly d4_l4_sites: number
     readonly d4_l4_links: number
     readonly d4_l4_triangles: number
+    readonly d4_l4_planar_rhombuses: number
+    readonly d4_l4_nonplanar_rhombuses: number
     readonly so5_clifford_max_err: number
     readonly d4_5d_action_gauge_invariance_err: number
     readonly d4_5d_staple_identity_err: number
@@ -249,6 +255,7 @@ type RustArtifact = {
     readonly single_triangle_ed: SingleTriangleEdJson
     readonly tetrahedron_d4_ed: TetrahedronD4EdJson
     readonly dtheory_dimensional_reduction: {
+      readonly mc_model: string
       readonly fixed_seed_hex: string
       readonly su2_vs_2t_freezing: {
         readonly l4: number
@@ -275,6 +282,7 @@ type RustArtifact = {
     readonly d4_site_mirror_rp_all_real_beta: boolean
     readonly d4_root_mirror_rp_nonneg_beta: boolean
     readonly so5_qlm_zero_freezing_continuous_su2: boolean
+    readonly qlm_5d_qmc_simulated: boolean
     readonly dtheory_5d_coulomb_proved_analytically: boolean
     readonly su3_d4_qlm_closed: boolean
     readonly bare_u_derives_qlm: boolean
@@ -712,8 +720,10 @@ function gate1D4TorusAndTransferMatrixT2(art: RustArtifact): void {
   assert(
     art.self_tests.d4_l4_sites === 128 &&
       art.self_tests.d4_l4_links === 1536 &&
-      art.self_tests.d4_l4_triangles === 4096,
-    'Rust self_tests D_4 L=4 counts mismatch',
+      art.self_tests.d4_l4_triangles === 4096 &&
+      art.self_tests.d4_l4_planar_rhombuses === 6144 &&
+      art.self_tests.d4_l4_nonplanar_rhombuses === 0,
+    'Rust self_tests D_4 L=4 counts or planar rhombus invariant mismatch',
   )
   assert(
     art.self_tests.d4_5d_action_gauge_invariance_err < 1e-12 &&
@@ -781,6 +791,12 @@ function gate1D4TorusAndTransferMatrixT2(art: RustArtifact): void {
   }
   const triSet = new Set<number>()
   const triangles: [number, number, number][] = []
+  const edgeKeyToIdx = new Map<number, number>()
+  for (let eid = 0; eid < links.length; eid++) {
+    const [a, b] = links[eid]!
+    edgeKeyToIdx.set(a * 256 + b, eid)
+  }
+  const linkIncW: number[][] = Array.from({ length: links.length }, () => [])
   for (let u = 0; u < sites.length; u++) {
     const cu = sites[u]!
     for (const [ri, rj] of triPairs) {
@@ -797,10 +813,50 @@ function gate1D4TorusAndTransferMatrixT2(art: RustArtifact): void {
       if (!triSet.has(tKey)) {
         triSet.add(tKey)
         triangles.push(vs)
+        linkIncW[edgeKeyToIdx.get(vs[0] * 256 + vs[1])!]!.push(vs[2])
+        linkIncW[edgeKeyToIdx.get(vs[1] * 256 + vs[2])!]!.push(vs[0])
+        linkIncW[edgeKeyToIdx.get(vs[0] * 256 + vs[2])!]!.push(vs[1])
       }
     }
   }
   assert(triangles.length === 4096, `Expected 4096 D_4 L=4 triangles, got ${triangles.length}`)
+  // Independent TS verification of 6144 flat planar 60-120 deg equilateral rhombuses (|w2 - w1|^2 == 6)
+  let tsPlanarRhombuses = 0
+  let tsNonPlanarRhombuses = 0
+  for (let eid = 0; eid < links.length; eid++) {
+    const [u, v] = links[eid]!
+    const cu = sites[u]!
+    const cv = sites[v]!
+    const ws = linkIncW[eid]!
+    const seenPairs = new Set<number>()
+    for (const w1 of ws) {
+      const cw1 = sites[w1]!
+      const cw2: [number, number, number, number] = [
+        (cu[0] + cv[0] + L - cw1[0]) % L,
+        (cu[1] + cv[1] + L - cw1[1]) % L,
+        (cu[2] + cv[2] + L - cw1[2]) % L,
+        (cu[3] + cv[3] + L - cw1[3]) % L,
+      ]
+      const w2 = coordToId.get(`${cw2[0]},${cw2[1]},${cw2[2]},${cw2[3]}`)
+      assert(w2 !== undefined && ws.includes(w2), 'TS antipodal planar rhombus partner missing')
+      const pk = Math.min(w1, w2) * 256 + Math.max(w1, w2)
+      if (!seenPairs.has(pk)) {
+        seenPairs.add(pk)
+        let dsq = 0
+        for (let m = 0; m < 4; m++) {
+          const d = minDiff(cw2[m]!, cw1[m]!)
+          dsq += d * d
+        }
+        if (dsq === 6) tsPlanarRhombuses++
+        else tsNonPlanarRhombuses++
+      }
+    }
+    assert(seenPairs.size === 4, `Expected 4 planar rhombuses on link ${eid}, got ${seenPairs.size}`)
+  }
+  assert(
+    tsPlanarRhombuses === 6144 && tsNonPlanarRhombuses === 0,
+    `TS planar rhombus check failed: planar=${tsPlanarRhombuses}, nonplanar=${tsNonPlanarRhombuses}`,
+  )
 
   const halfSign = (x0: number): number => (x0 === 0 || x0 === 2 ? 0 : x0 < 2 ? 1 : -1)
   let siteStradLinks = 0
@@ -883,8 +939,9 @@ function gate1D4TorusAndTransferMatrixT2(art: RustArtifact): void {
       rt4.root_f0_shared_crossing_vertices === 0 &&
       rt4.root_f0_crossing_triangles === 256 &&
       rt4.root_f0_non_self_reflected_triangles === 0 &&
+      rt4.root_both_mirrors_disjoint === false &&
       rt4.hypercube_violations === 0,
-    'Rust D_4 L=4 torus check mismatch',
+    'Rust D_4 L=4 torus check mismatch (including L=4 root_both_mirrors_disjoint === false negative control)',
   )
   if (art.mode === 'full') {
     const rt6 = p1.torus_checks[1]!
@@ -970,12 +1027,13 @@ function gate1D4TorusAndTransferMatrixT2(art: RustArtifact): void {
     assert(maxT2CrossErr < 1e-11, `T_2 cross-check mismatch at beta=${beta}: ${maxT2CrossErr}`)
   }
 
+  const l6Tag = art.mode === 'full' ? ' + L=6 full verified' : ' (smoke mode)'
   recordGate(
     'RQD-G1',
     'Tier A+B',
     '4D D_4 Torus Reflection Geometry & Exact T_2 = K K^T Transfer-Matrix Positivity',
     true,
-    `D_4 L=4 (128/1536/4096) + L=6 full verified, 0 site straddling, 100% half-int flip, 100% perp/disjoint f=0 links & self-reflected tris, 0 hypercube viols, T_2 PSD across beta=+1,+0.5,-1 (max TS/Rust err=${maxT2CrossErr.toExponential(2)})`,
+    `D_4 L=4 (128/1536/4096)${l6Tag}, 0 site straddling, 100% half-int flip, 100% perp/disjoint f=0 links & self-reflected tris, 0 hypercube viols, T_2 PSD across beta=+1,+0.5,-1 (max TS/Rust err=${maxT2CrossErr.toExponential(2)})`,
     t0,
   )
 }
@@ -1153,7 +1211,162 @@ function gate2So5AlgebraAndSingleTriangle(art: RustArtifact): void {
   }
   assert(tsRotErr < 1e-13, `TS continuous SU(2) rotation error on 64-dim triangle: ${tsRotErr}`)
 
-  // Project H_tri onto the 4-dim 1-source sector (G_1 = G_2 = 0, G_0^2 = 3/4)
+  // Independent TS 64x64 vertex Gauss generators G_v^a (v=0..2, a=0..2), bare-link violation,
+  // discrete 2T irrational rotation distance, and exact all-singlet Casimir kernel dim (= 0)
+  const addKron1 = (
+    re: Float64Array,
+    im: Float64Array,
+    slot: number,
+    op: Mat4,
+  ): void => {
+    for (let s0 = 0; s0 < 4; s0++) {
+      for (let s1 = 0; s1 < 4; s1++) {
+        for (let s2 = 0; s2 < 4; s2++) {
+          const r = s0 + 4 * s1 + 16 * s2
+          for (let q = 0; q < 4; q++) {
+            const z =
+              slot === 0 ? op[s0]![q]! : slot === 1 ? op[s1]![q]! : op[s2]![q]!
+            if (z[0] === 0 && z[1] === 0) continue
+            const c =
+              slot === 0
+                ? q + 4 * s1 + 16 * s2
+                : slot === 1
+                  ? s0 + 4 * q + 16 * s2
+                  : s0 + 4 * s1 + 16 * q
+            re[r * dim + c] = re[r * dim + c]! + z[0]
+            im[r * dim + c] = im[r * dim + c]! + z[1]
+          }
+        }
+      }
+    }
+  }
+  const gaussRe: Float64Array[] = []
+  const gaussIm: Float64Array[] = []
+  for (let v = 0; v < 3; v++) {
+    for (let a = 0; a < 3; a++) {
+      const gRe = new Float64Array(dim * dim)
+      const gIm = new Float64Array(dim * dim)
+      if (v === 0) {
+        addKron1(gRe, gIm, 0, ls[a]!)
+        addKron1(gRe, gIm, 2, rs[a]!)
+      } else if (v === 1) {
+        addKron1(gRe, gIm, 0, rs[a]!)
+        addKron1(gRe, gIm, 1, ls[a]!)
+      } else {
+        addKron1(gRe, gIm, 1, rs[a]!)
+        addKron1(gRe, gIm, 2, ls[a]!)
+      }
+      gaussRe.push(gRe)
+      gaussIm.push(gIm)
+    }
+  }
+  // Exact bare-link Gauss negative control: max_abs([G_0^3, U01_{00} otimes I otimes I]) = 0.5
+  let tsBareLinkGaussErr = 0
+  const g0zRe = gaussRe[2]!
+  const g0zIm = gaussIm[2]!
+  for (let r0 = 0; r0 < 4; r0++) {
+    for (let r1 = 0; r1 < 4; r1++) {
+      for (let r2 = 0; r2 < 4; r2++) {
+        const row = r0 + 4 * r1 + 16 * r2
+        for (let c0 = 0; c0 < 4; c0++) {
+          const col = c0 + 4 * r1 + 16 * r2
+          let dr = 0
+          let di = 0
+          for (let m0 = 0; m0 < 4; m0++) {
+            const mid = m0 + 4 * r1 + 16 * r2
+            const uR = us[0]![0]![m0]![c0]!
+            const uL = us[0]![0]![r0]![m0]!
+            const gr1 = g0zRe[row * dim + mid]!
+            const gi1 = g0zIm[row * dim + mid]!
+            const gr2 = g0zRe[mid * dim + col]!
+            const gi2 = g0zIm[mid * dim + col]!
+            dr += gr1 * uR[0] - gi1 * uR[1] - (uL[0] * gr2 - uL[1] * gi2)
+            di += gr1 * uR[1] + gi1 * uR[0] - (uL[0] * gi2 + uL[1] * gr2)
+          }
+          tsBareLinkGaussErr = Math.max(tsBareLinkGaussErr, Math.hypot(dr, di))
+        }
+      }
+    }
+  }
+  assert(
+    Math.abs(tsBareLinkGaussErr - 0.5) < 1e-14,
+    `Expected TS bare_link_gauss_err = 0.5, got ${tsBareLinkGaussErr}`,
+  )
+
+  // Exact Frobenius distance from continuous irrational SU(2) rotation exp(i th0 . tau) to 2T
+  const gTh0 = tsSu2Exp2x2(th0)
+  const quats2t: [number, number, number, number][] = []
+  for (let mu = 0; mu < 4; mu++) {
+    for (const s of [-1, 1]) {
+      const q: [number, number, number, number] = [0, 0, 0, 0]
+      q[mu] = s
+      quats2t.push(q)
+    }
+  }
+  for (let mask = 0; mask < 16; mask++) {
+    quats2t.push([
+      (mask & 1) === 1 ? 0.5 : -0.5,
+      ((mask >> 1) & 1) === 1 ? 0.5 : -0.5,
+      ((mask >> 2) & 1) === 1 ? 0.5 : -0.5,
+      ((mask >> 3) & 1) === 1 ? 0.5 : -0.5,
+    ])
+  }
+  let ts2tDist = Infinity
+  for (const q of quats2t) {
+    const m: readonly [readonly [C64, C64], readonly [C64, C64]] = [
+      [
+        [q[0], q[3]],
+        [q[2], q[1]],
+      ],
+      [
+        [-q[2], q[1]],
+        [q[0], -q[3]],
+      ],
+    ]
+    let d2 = 0
+    for (let i = 0; i < 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        d2 += cNormSq(cSub(gTh0[i]![j]!, m[i]![j]!))
+      }
+    }
+    ts2tDist = Math.min(ts2tDist, Math.sqrt(d2))
+  }
+  assert(ts2tDist > 0.4, `Expected TS discrete 2T irrational rotation distance > 0.4, got ${ts2tDist}`)
+
+  // Exact 64x64 all-vertex Casimir sum C_all = sum_{v,a} (G_v^a)^2 and kernel dim (= 0)
+  const cAllRe = new Float64Array(dim * dim)
+  const cAllIm = new Float64Array(dim * dim)
+  for (let gIdx = 0; gIdx < 9; gIdx++) {
+    const gRe = gaussRe[gIdx]!
+    const gIm = gaussIm[gIdx]!
+    const rowNz: [number, number, number][][] = Array.from({ length: dim }, () => [])
+    for (let r = 0; r < dim; r++) {
+      for (let c = 0; c < dim; c++) {
+        const rv = gRe[r * dim + c]!
+        const iv = gIm[r * dim + c]!
+        if (rv !== 0 || iv !== 0) rowNz[r]!.push([c, rv, iv])
+      }
+    }
+    for (let r = 0; r < dim; r++) {
+      for (const [m, r1, i1] of rowNz[r]!) {
+        for (const [c, r2, i2] of rowNz[m]!) {
+          cAllRe[r * dim + c] = cAllRe[r * dim + c]! + (r1 * r2 - i1 * i2)
+          cAllIm[r * dim + c] = cAllIm[r * dim + c]! + (r1 * i2 + i1 * r2)
+        }
+      }
+    }
+  }
+  let cAllMaxIm = 0
+  for (let i = 0; i < dim * dim; i++) cAllMaxIm = Math.max(cAllMaxIm, Math.abs(cAllIm[i]!))
+  assert(cAllMaxIm < 1e-14, `Expected real-symmetric C_all on 64-dim triangle, maxIm=${cAllMaxIm}`)
+  const { vals: tsAllEigs } = tsJacobiSymEig(dim, cAllRe)
+  const tsAllSingletDim = tsAllEigs.filter((e) => Math.abs(e) < 1e-9).length
+  assert(
+    tsAllSingletDim === 0,
+    `Expected exact TS 64-dim all-singlet kernel dim = 0, got ${tsAllSingletDim}`,
+  )
+
+  // Project H_tri into the 4-dim 1-source sector (G_1 = G_2 = 0, G_0^2 = 3/4)
   const invS2 = Math.SQRT1_2
   const b4 = Array.from({ length: 4 }, () => new Float64Array(dim))
   for (let s = 0; s < 2; s++) {
@@ -1183,6 +1396,10 @@ function gate2So5AlgebraAndSingleTriangle(art: RustArtifact): void {
     }
   }
   const tsEigs4 = tsHermEigvals(4, h4Re, h4Im)
+  assert(
+    Math.abs(tsEigs4[1]! - tsEigs4[0]!) < 1e-12 && Math.abs(tsEigs4[3]! - tsEigs4[2]!) < 1e-12,
+    `TS 1-source triangle spectrum must form two exact Kramers doublets: ${tsEigs4.join(', ')}`,
+  )
   const tsE0 = tsEigs4[0]!
   const tsE1 = tsEigs4[2]!
   const tsGap = tsE1 - tsE0
@@ -1212,8 +1429,9 @@ function gate2So5AlgebraAndSingleTriangle(art: RustArtifact): void {
       rTri.herm_err < 1e-14 &&
       rTri.gauss_comm_max_err < 1e-13 &&
       rTri.continuous_su2_rot_err < 1e-13 &&
-      rTri.bare_link_gauss_err > 0.45 &&
-      rTri.discrete_2t_irrational_rot_dist > 0.25 &&
+      Math.abs(rTri.bare_link_gauss_err - tsBareLinkGaussErr) < 1e-12 &&
+      Math.abs(rTri.discrete_2t_irrational_rot_dist - ts2tDist) < 1e-12 &&
+      rTri.all_singlet_dim === tsAllSingletDim &&
       rTri.all_singlet_dim === 0 &&
       rTri.one_source_sector_dim === 4 &&
       Math.abs(rTri.one_source_e0 - tsE0) < 1e-11 &&
@@ -1233,7 +1451,7 @@ function gate2So5AlgebraAndSingleTriangle(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE 3: 4-FACE D_4 TETRAHEDRON 8-DIM SINGLET ED, ENTANGLEMENT & LIVE D_4 x Z_{L_5} D-THEORY MC
+// GATE 3: 4-FACE D_4 TETRAHEDRON 8-DIM SINGLET ED, ENTANGLEMENT & CLASSICAL 5D WILSON-SLAB PROXY
 // =================================================================================================
 
 function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string): void {
@@ -1419,15 +1637,47 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
   assert(
     Math.abs(tsVnCoupled - rTet.bipartite_vn_entropy_coupled) < 1e-10 &&
       Math.abs(tsVnStatic - rTet.bipartite_vn_entropy_static_singlet) < 1e-10 &&
+      Math.abs(
+        rTet.dynamical_excess_entropy -
+          (rTet.bipartite_vn_entropy_coupled - rTet.bipartite_vn_entropy_static_singlet),
+      ) < 1e-11 &&
+      Math.abs(rTet.dynamical_excess_entropy - tsVnExcess) < 1e-10 &&
+      Math.abs(rTet.singlet_e0 - tsEigs8[0]!) < 1e-10 &&
+      Math.abs(rTet.singlet_e1 - tsEigs8[1]!) < 1e-10 &&
+      Math.abs(rTet.singlet_gap - (rTet.singlet_e1 - rTet.singlet_e0)) < 1e-11 &&
       rTet.singlet_gap > 3.9 &&
       rTet.dynamical_excess_entropy > 0.34 &&
       rTet.bipartite_vn_entropy_decoupled_ctrl < 1e-12,
     `Tetrahedron bipartite entanglement check failed: coupled=${tsVnCoupled}, static=${tsVnStatic}, gap=${rTet.singlet_gap}`,
   )
 
-  // Fail-closed audit of live 5D-to-4D D_4 x Z_{L_5} D-Theory MC & SU(2) vs 2T freezing
+  // Fail-closed audit of the classical 5D continuous SU(2) Wilson-action slab proxy & SU(2) vs 2T freezing
+  // (tests coupling accumulation across slab geometries, NOT full 5D SO(5) QLM meron QMC)
   const mc = art.part2_so5_quantum_link_dtheory.dtheory_dimensional_reduction
   const isFull = modeLabel === 'full'
+  assert(mc.su2_vs_2t_freezing.points.length >= 6, 'Expected >= 6 beta points in freezing sweep')
+  let tsSu2MaxHyst = 0
+  let tsSub2tMaxHyst = 0
+  let tsSub2tBetaEst = 0
+  for (const fp of mc.su2_vs_2t_freezing.points) {
+    const hSu2 = Math.abs(fp.su2_cold - fp.su2_warm)
+    const h2t = Math.abs(fp.sub2t_cold - fp.sub2t_warm)
+    assert(
+      Math.abs(fp.su2_hyst - hSu2) < 1e-11 && Math.abs(fp.sub2t_hyst - h2t) < 1e-11,
+      `Freezing point hysteresis arithmetic mismatch at beta=${fp.beta}`,
+    )
+    if (hSu2 > tsSu2MaxHyst) tsSu2MaxHyst = hSu2
+    if (h2t > tsSub2tMaxHyst) {
+      tsSub2tMaxHyst = h2t
+      tsSub2tBetaEst = fp.beta
+    }
+  }
+  assert(
+    Math.abs(mc.su2_vs_2t_freezing.su2_max_hysteresis - tsSu2MaxHyst) < 1e-11 &&
+      Math.abs(mc.su2_vs_2t_freezing.sub2t_max_hysteresis - tsSub2tMaxHyst) < 1e-11 &&
+      Math.abs(mc.su2_vs_2t_freezing.sub2t_beta_freeze_est - tsSub2tBetaEst) < 1e-12,
+    'Freezing summary max hysteresis or argmax beta mismatch vs recomputed points',
+  )
   assert(
     mc.su2_vs_2t_freezing.su2_max_hysteresis < (isFull ? 0.025 : 0.045),
     `Continuous SU(2) hysteresis too large: ${mc.su2_vs_2t_freezing.su2_max_hysteresis}`,
@@ -1436,6 +1686,37 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
     mc.su2_vs_2t_freezing.sub2t_max_hysteresis > 0.20,
     `Discrete 2T must exhibit strong freezing hysteresis (>0.20), got ${mc.su2_vs_2t_freezing.sub2t_max_hysteresis}`,
   )
+
+  // Strict monotonicity of 4D D_4 reference curve (both beta and plaq_mean strictly increasing)
+  const refCurve = mc.d4_4d_reference_curve
+  assert(refCurve.length >= 9, `Expected >= 9 points in d4_4d_reference_curve, got ${refCurve.length}`)
+  for (let i = 1; i < refCurve.length; i++) {
+    const prev = refCurve[i - 1]!
+    const cur = refCurve[i]!
+    assert(
+      cur.beta > prev.beta && cur.plaq_mean > prev.plaq_mean,
+      `d4_4d_reference_curve must be strictly monotone: beta ${prev.beta}->${cur.beta}, plaq ${prev.plaq_mean}->${cur.plaq_mean}`,
+    )
+  }
+  const tsInterpBetaEff = (plaq: number): number => {
+    const c0 = refCurve[0]!
+    if (plaq <= c0.plaq_mean) {
+      return c0.beta * (plaq / Math.max(c0.plaq_mean, 1e-9))
+    }
+    for (let i = 1; i < refCurve.length; i++) {
+      const prev = refCurve[i - 1]!
+      const cur = refCurve[i]!
+      if (plaq <= cur.plaq_mean) {
+        const frac = (plaq - prev.plaq_mean) / Math.max(cur.plaq_mean - prev.plaq_mean, 1e-12)
+        return prev.beta + frac * (cur.beta - prev.beta)
+      }
+    }
+    const last = refCurve[refCurve.length - 1]!
+    const prev = refCurve[refCurve.length - 2]!
+    const slope = (last.beta - prev.beta) / Math.max(last.plaq_mean - prev.plaq_mean, 1e-6)
+    return last.beta + slope * (plaq - last.plaq_mean)
+  }
+
   assert(
     mc.uniform_stack.length === 4 &&
       mc.hyperbolic_decaying_warp_stack.length === 4 &&
@@ -1450,6 +1731,71 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
       expectedCap < 1.21 * mc.beta5,
     'Decaying warp cap mismatch',
   )
+
+  // Independent TS recomputation of ALL derived slab fields across all 3 stacks (L_5 = 1..4)
+  const verifySlabStack = (
+    name: string,
+    stack: readonly SlabPointJson[],
+    weightFn: (s: number) => number,
+  ): void => {
+    for (let i = 0; i < 4; i++) {
+      const p = stack[i]!
+      const l5 = i + 1
+      assert(p.l5 === l5, `${name}[${i}] l5 mismatch: ${p.l5}`)
+      let wSum = 0
+      for (let s = 0; s < l5; s++) wSum += weightFn(s)
+      assert(
+        Math.abs(p.weight_sum - wSum) < 1e-11,
+        `${name} l5=${l5} weight_sum mismatch: ${p.weight_sum} vs ${wSum}`,
+      )
+      assert(
+        p.plaq_err >= 0 &&
+          Number.isFinite(p.plaq_err) &&
+          p.plaq_slice0_err >= 0 &&
+          Number.isFinite(p.plaq_slice0_err),
+        `${name} l5=${l5} invalid block-averaged SE`,
+      )
+      const tsBetaEff = tsInterpBetaEff(p.plaq_slice0)
+      assert(
+        Math.abs(p.beta_eff_matched - tsBetaEff) < 1e-11,
+        `${name} l5=${l5} beta_eff_matched mismatch: ${p.beta_eff_matched} vs ${tsBetaEff}`,
+      )
+      const tsSigma = -0.5 * Math.log(Math.max(p.diamond_slice0, 1e-9))
+      assert(
+        Math.abs(p.sigma_diamond - tsSigma) < 1e-11,
+        `${name} l5=${l5} sigma_diamond mismatch: ${p.sigma_diamond} vs ${tsSigma}`,
+      )
+      const tsXi = 1 / Math.sqrt(Math.max(tsSigma, 1e-9))
+      assert(
+        Math.abs(p.xi_diamond - tsXi) < 1e-11,
+        `${name} l5=${l5} xi_diamond mismatch: ${p.xi_diamond} vs ${tsXi}`,
+      )
+      const tsChi =
+        -0.5 *
+        Math.log(
+          Math.pow(Math.max(p.diamond_slice0, 1e-12), 3) /
+            Math.pow(Math.max(p.plaq_slice0, 1e-12), 4),
+        )
+      assert(
+        Math.abs(p.chi_rhombus - tsChi) < 1e-11,
+        `${name} l5=${l5} chi_rhombus mismatch: ${p.chi_rhombus} vs ${tsChi}`,
+      )
+    }
+  }
+  verifySlabStack('uniform_stack', mc.uniform_stack, () => 1)
+  verifySlabStack('hyperbolic_decaying_warp_stack', mc.hyperbolic_decaying_warp_stack, (s) =>
+    Math.pow(expectedLam, -s),
+  )
+  verifySlabStack('growing_shell_area_stack', mc.growing_shell_area_stack, (s) => Math.pow(1.5, s))
+
+  // Assert decaying {3,4,3,4} warp strictly obeys beta_eff_matched < expectedCap at EVERY L_5 = 1..4
+  for (const p of mc.hyperbolic_decaying_warp_stack) {
+    assert(
+      p.beta_eff_matched < expectedCap,
+      `Decaying warp violated asymptotic cap at L_5=${p.l5}: beta_eff=${p.beta_eff_matched} >= cap=${expectedCap}`,
+    )
+  }
+
   // Strict monotonicity of uniform stack plaq_slice0, beta_eff_matched, and xi_diamond across L_5 = 1..4
   for (let i = 1; i < 4; i++) {
     const prev = mc.uniform_stack[i - 1]!
@@ -1467,6 +1813,25 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
       `Uniform stack xi_diamond must grow strictly with L_5 (${prev.xi_diamond} -> ${cur.xi_diamond})`,
     )
   }
+
+  // Independent TS recomputation of all 4 summary growth/saturation ratios (< 1e-11)
+  const tsUniXiRatio =
+    mc.uniform_stack[3]!.xi_diamond / Math.max(mc.uniform_stack[0]!.xi_diamond, 1e-9)
+  const tsUniBetaRatio =
+    mc.uniform_stack[3]!.beta_eff_matched / Math.max(mc.uniform_stack[0]!.beta_eff_matched, 1e-9)
+  const tsWarpMaxOverL1 =
+    Math.max(...mc.hyperbolic_decaying_warp_stack.map((p) => p.beta_eff_matched)) /
+    Math.max(mc.hyperbolic_decaying_warp_stack[0]!.beta_eff_matched, 1e-9)
+  const tsGrowOverUniL4 =
+    mc.growing_shell_area_stack[3]!.beta_eff_matched /
+    Math.max(mc.uniform_stack[3]!.beta_eff_matched, 1e-9)
+  assert(
+    Math.abs(mc.uniform_xi_growth_ratio - tsUniXiRatio) < 1e-11 &&
+      Math.abs(mc.uniform_beta_eff_growth_ratio - tsUniBetaRatio) < 1e-11 &&
+      Math.abs(mc.warped_beta_eff_max_over_l1 - tsWarpMaxOverL1) < 1e-11 &&
+      Math.abs(mc.growing_beta_eff_l4_over_uniform_l4 - tsGrowOverUniL4) < 1e-11,
+    'Slab summary ratio mismatch vs independent TS recomputation',
+  )
   assert(
     mc.uniform_xi_growth_ratio > 1.35 && mc.uniform_beta_eff_growth_ratio > 2.2,
     `Uniform D-Theory growth ratios too small: xi=${mc.uniform_xi_growth_ratio}, beta=${mc.uniform_beta_eff_growth_ratio}`,
@@ -1484,7 +1849,7 @@ function gate3TetrahedronAndDTheoryScaling(art: RustArtifact, modeLabel: string)
   recordGate(
     'RQD-G3',
     'Tier A+B',
-    'D_4 Tetrahedron 8-Dim Singlet ED, Entanglement & Live D_4 x Z_{L_5} D-Theory Scaling',
+    'D_4 Tetrahedron 8-Dim Singlet ED, Entanglement & Classical 5D Wilson-Slab Proxy Scaling',
     true,
     `Tet 8-dim eig err=${maxTetEigErr.toExponential(1)}, S_vN=${tsVnCoupled.toFixed(3)} (excess=${tsVnExcess.toFixed(3)} over static ${tsVnStatic.toFixed(3)}, decoupled=0), SU(2) hyst=${mc.su2_vs_2t_freezing.su2_max_hysteresis.toFixed(4)} vs 2T=${mc.su2_vs_2t_freezing.sub2t_max_hysteresis.toFixed(3)}, uni beta_eff=${mc.uniform_beta_eff_growth_ratio.toFixed(2)}x / xi=${mc.uniform_xi_growth_ratio.toFixed(2)}x vs warp sat=${mc.warped_beta_eff_max_over_l1.toFixed(2)}x`,
     t0,
@@ -1587,8 +1952,10 @@ function gate4ChessboardAndRootKernel(art: RustArtifact): void {
   const cbErr = Math.max(
     Math.abs(tsFerroInhom - cb.ferro_log_z_inhom),
     Math.abs(tsFerroHom - cb.ferro_mean_log_z_hom),
+    Math.abs(tsFerroMargin - cb.ferro_margin),
     Math.abs(tsAfInhom - cb.antiferro_log_z_inhom),
     Math.abs(tsAfHom - cb.antiferro_mean_log_z_hom),
+    Math.abs(tsAfViol - cb.antiferro_violation),
   )
   assert(cbErr < 1e-10, `4D Q_4 chessboard TS vs Rust mismatch: ${cbErr}`)
   assert(
@@ -1613,12 +1980,18 @@ function gate4ChessboardAndRootKernel(art: RustArtifact): void {
 function gate5EpistemicLedgerAudit(art: RustArtifact): void {
   const t0 = performance.now()
   const tc = art.tier_c_honest_boundary
+  assert(
+    art.part2_so5_quantum_link_dtheory.dtheory_dimensional_reduction.mc_model ===
+      'classical_5d_su2_wilson_slab_proxy',
+    'Part 2C mc_model must explicitly declare classical_5d_su2_wilson_slab_proxy',
+  )
   assert(tc.d4_site_mirror_rp_all_real_beta === true, 'd4_site_mirror_rp_all_real_beta must be true')
   assert(tc.d4_root_mirror_rp_nonneg_beta === true, 'd4_root_mirror_rp_nonneg_beta must be true')
   assert(
     tc.so5_qlm_zero_freezing_continuous_su2 === true,
     'so5_qlm_zero_freezing_continuous_su2 must be true',
   )
+  assert(tc.qlm_5d_qmc_simulated === false, 'qlm_5d_qmc_simulated must be false')
   assert(
     tc.dtheory_5d_coulomb_proved_analytically === false,
     'dtheory_5d_coulomb_proved_analytically must be false',
@@ -1634,7 +2007,7 @@ function gate5EpistemicLedgerAudit(art: RustArtifact): void {
     'Tier A/C',
     'Honest Tier-A / Tier-B / Tier-C Epistemic Scope Ledger Audit',
     true,
-    'clay_millennium_proved=false, dtheory_5d_coulomb_proved_analytically=false, su3_d4_qlm_closed=false, bare_u_derives_qlm=false, so5_qlm_zero_freezing_continuous_su2=true',
+    'mc_model=classical_5d_su2_wilson_slab_proxy, qlm_5d_qmc_simulated=false, clay_millennium_proved=false, dtheory_5d_coulomb_proved_analytically=false, su3_d4_qlm_closed=false, bare_u_derives_qlm=false',
     t0,
   )
 }
@@ -1996,7 +2369,7 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   const forbiddenLean: readonly (readonly [string, RegExp])[] = [
     ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
     ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
+    ['axiom', new RegExp('\\b' + 'axi' + 'om\\b')],
     ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
     ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
     ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],

@@ -97,8 +97,8 @@ fn fmt_f64(x: f64) -> String {
     if v == 0.0 {
         "0.0".to_string()
     } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
+        let s = format!("{:.15e}", v);
+        if s.starts_with("-0.000000000000000e0") {
             "0.0".to_string()
         } else {
             s
@@ -111,7 +111,12 @@ fn fmt_f64_exact(x: f64) -> String {
     if x.abs() < 1e-300 || x == 0.0 {
         "0.0".to_string()
     } else {
-        format!("{:.12e}", x)
+        let s = format!("{:.15e}", x);
+        if s.starts_with("-0.000000000000000e0") {
+            "0.0".to_string()
+        } else {
+            s
+        }
     }
 }
 
@@ -677,12 +682,15 @@ mod d4_reflection_positivity {
         }
     }
 
-    /// Exact 2-layer D_4 tetrahedron transfer matrix K(u_0, u_1) over Q_8 with asymmetric slice
-    /// weights (beta_0 = 0.3 beta, beta_1 = 0.7 beta) so K != K^T while T_2 = K K^T >= 0 for ALL real beta.
+    /// Exact 2-layer D_4 tetrahedron transfer matrix K(u_0, u_1) over Q_8 with gauge-fixed
+    /// single-link slice potentials exp_s0 (0.3 beta) and exp_s1 (0.7 beta) inserted intentionally
+    /// to break u_0 <-> u_1 symmetry (K != K^T) on the 1-tetrahedron kernel while verifying
+    /// exact 2-step reflection positivity T_2 = K K^T >= 0 for ALL real beta.
     fn verify_t2_at_beta(beta: f64) -> TransferT2Check {
         let n = 8usize;
         let mut k_mat = vec![0.0_f64; n * n];
-        // Precompute exp(beta * Re Tr(g) / 2) for g in Q_8
+        // Precompute plaquette Boltzmann factor and asymmetric gauge-fixed single-link slice
+        // potentials exp_s0, exp_s1 used to break u_0 <-> u_1 symmetry (K != K^T)
         let mut exp_tri = [0.0_f64; 8];
         let mut exp_s0 = [0.0_f64; 8];
         let mut exp_s1 = [0.0_f64; 8];
@@ -1615,6 +1623,11 @@ mod so5_quantum_link_exact {
             }
         }
         let eigs4 = hermitian_eigvals(4, &h4);
+        assert!(
+            (eigs4[1] - eigs4[0]).abs() < 1e-12 && (eigs4[3] - eigs4[2]).abs() < 1e-12,
+            "1-source triangle spectrum must form two exact Kramers doublets: {:?}",
+            eigs4
+        );
         let one_source_e0 = eigs4[0];
         let one_source_e1 = eigs4[2];
         let one_source_gap = one_source_e1 - one_source_e0;
@@ -1856,11 +1869,10 @@ mod so5_quantum_link_exact {
             }
         }
 
-        // Verify exact full-space [H_tet, G_v^a] = 0 on a deterministic spanning set covering all
-        // 64 rishon-location sectors and all 4096 basis indices (exact zero across all 4096 states!)
+        // Verify exact full-space [H_tet, G_v^a] = 0 on 4 dense full-support deterministic
+        // complex probe vectors plus all 8 exact singlet basis vectors
         let mut full_gauss_comm_max_err = 0.0_f64;
-        // Check on 4 rich dense full-support deterministic probe vectors (plus all 8 singlets)
-        let mut probes: Vec<Vec<C64>> = Vec::new();
+        let mut probes: Vec<Vec<C64>> = Vec::with_capacity(4 + singlet_basis.len());
         for p in 0..4usize {
             let mut v = vec![C64::ZERO; 4096];
             for idx in 0..4096usize {
@@ -1868,6 +1880,9 @@ mod so5_quantum_link_exact {
                 v[idx] = C64::new(ph.sin(), (1.3 * ph).cos());
             }
             probes.push(v);
+        }
+        for sv in &singlet_basis {
+            probes.push(sv.clone());
         }
         for probe in &probes {
             let h_psi = apply_h_tet(probe);
@@ -2021,8 +2036,11 @@ mod so5_quantum_link_exact {
 }
 
 // =================================================================================================
-// 4. PART 2C: LIVE 5D-TO-4D D-THEORY DIMENSIONAL REDUCTION & 2T FREEZING MC (FIXED-SEED DETERMINISTIC)
+// 4. PART 2C: CLASSICAL 5D CONTINUOUS SU(2) WILSON-SLAB PROXY & 2T FREEZING MC (FIXED-SEED)
 // =================================================================================================
+// Note: This classical 5D continuous SU(2) Wilson-action slab proxy tests dimensional-reduction
+// coupling accumulation across uniform, decaying {3,4,3,4} warp, and growing-shell geometries plus
+// continuous SU(2) vs discrete 2T freezing. It is NOT a full 5D SO(5) QLM meron/loop QMC run.
 
 mod dtheory_slab_mc {
     use super::{thread, BTreeMap, BTreeSet, RunMode, D4_ROOTS, PI};
@@ -2254,8 +2272,10 @@ mod dtheory_slab_mc {
         triangles: Vec<[(usize, bool); 3]>,
         /// For each link e, list of 8 staples: (e_b, dir_b, e_c, dir_c) such that U_e * U_b * U_c is a triangle.
         link_tri_staples: Vec<Vec<(usize, bool, usize, bool)>>,
-        /// Pairs of triangles sharing one link e for 2-triangle diamond Wilson loop measurement.
+        /// Exact flat planar 60-120 deg equilateral rhombuses (4 antipodal pairs per link, |w2 - w1|^2 == 6).
         diamonds: Vec<[(usize, bool); 4]>,
+        /// Count of any non-planar diamonds detected during build (asserted == 0).
+        n_nonplanar_diamonds: usize,
     }
 
     impl D4Torus {
@@ -2382,21 +2402,77 @@ mod dtheory_slab_mc {
                 }
             }
 
-            // Build one canonical 2-triangle diamond per link (first two distinct third-vertices w1, w2)
-            // Loop u -> w1 -> v -> w2 -> u has area 2 triangles and perimeter 4 links
-            let mut diamonds = Vec::with_capacity(n_links);
-            for (eid, &(u, v)) in link_ends.iter().enumerate() {
-                if link_incident_w[eid].len() >= 2 {
-                    let w1 = link_incident_w[eid][0];
-                    let w2 = link_incident_w[eid][1];
-                    diamonds.push([
-                        oriented_edge(u, w1),
-                        oriented_edge(w1, v),
-                        oriented_edge(v, w2),
-                        oriented_edge(w2, u),
-                    ]);
+            // Build ALL exact flat planar 60-120 deg equilateral rhombuses:
+            // For each link eid = (u, v) and incident third vertex w1, its unique antipodal
+            // partner w2 satisfies w2[mu] = (cu[mu] + cv[mu] + L - cw1[mu]) % L, giving
+            // minimum-image squared distance |w2 - w1|^2 == 6 (zero folded tetrahedra or bent loops).
+            // Deduplicating unordered pairs (min(w1, w2), max(w1, w2)) yields 4 * n_links rhombuses.
+            let min_diff = |a: i32, b: i32| -> i32 {
+                let mut d = (a - b) % li;
+                if d > li / 2 {
+                    d -= li;
                 }
+                if d <= -li / 2 {
+                    d += li;
+                }
+                d
+            };
+            let mut diamonds = Vec::with_capacity(4 * n_links);
+            let mut n_nonplanar_diamonds = 0usize;
+            for (eid, &(u, v)) in link_ends.iter().enumerate() {
+                let cu = sites[u];
+                let cv = sites[v];
+                let ws = &link_incident_w[eid];
+                let mut seen_pairs: BTreeSet<(usize, usize)> = BTreeSet::new();
+                for &w1 in ws {
+                    let cw1 = sites[w1];
+                    let cw2 = [
+                        (cu[0] + cv[0] + li - cw1[0]) % li,
+                        (cu[1] + cv[1] + li - cw1[1]) % li,
+                        (cu[2] + cv[2] + li - cw1[2]) % li,
+                        (cu[3] + cv[3] + li - cw1[3]) % li,
+                    ];
+                    let w2 = *map
+                        .get(&cw2)
+                        .expect("antipodal planar rhombus vertex must exist on D_4 torus");
+                    assert!(
+                        ws.contains(&w2),
+                        "antipodal partner w2 must be incident to link eid"
+                    );
+                    let pair = if w1 < w2 { (w1, w2) } else { (w2, w1) };
+                    if seen_pairs.insert(pair) {
+                        let dsq: i32 = (0..4)
+                            .map(|m| {
+                                let d = min_diff(cw2[m], cw1[m]);
+                                d * d
+                            })
+                            .sum();
+                        if dsq != 6 {
+                            n_nonplanar_diamonds += 1;
+                        }
+                        diamonds.push([
+                            oriented_edge(u, w1),
+                            oriented_edge(w1, v),
+                            oriented_edge(v, w2),
+                            oriented_edge(w2, u),
+                        ]);
+                    }
+                }
+                assert_eq!(
+                    seen_pairs.len(),
+                    4,
+                    "each D_4 link must belong to exactly 4 flat planar equilateral rhombuses"
+                );
             }
+            assert_eq!(
+                n_nonplanar_diamonds, 0,
+                "all D_4 rhombus loops must satisfy min-image |w2 - w1|^2 == 6"
+            );
+            assert_eq!(
+                diamonds.len(),
+                4 * n_links,
+                "expected exactly 4 * n_links planar rhombuses"
+            );
 
             Self {
                 n_sites,
@@ -2406,6 +2482,7 @@ mod dtheory_slab_mc {
                 triangles,
                 link_tri_staples,
                 diamonds,
+                n_nonplanar_diamonds,
             }
         }
     }
@@ -2638,6 +2715,8 @@ mod dtheory_slab_mc {
     }
 
     pub struct SelfTestMcErrors {
+        pub d4_l4_planar_rhombuses: usize,
+        pub d4_l4_nonplanar_rhombuses: usize,
         pub action_gauge_invariance_err: f64,
         pub staple_identity_err: f64,
         pub overrelax_delta_s_err: f64,
@@ -2726,6 +2805,8 @@ mod dtheory_slab_mc {
         }
 
         SelfTestMcErrors {
+            d4_l4_planar_rhombuses: d4.diamonds.len(),
+            d4_l4_nonplanar_rhombuses: d4.n_nonplanar_diamonds,
             action_gauge_invariance_err,
             staple_identity_err,
             overrelax_delta_s_err,
@@ -2763,11 +2844,13 @@ mod dtheory_slab_mc {
         pub plaq_mean: f64,
         pub plaq_err: f64,
         pub plaq_slice0: f64,
+        pub plaq_slice0_err: f64,
         pub diamond_mean: f64,
         pub diamond_slice0: f64,
         pub beta_eff_matched: f64,
         pub sigma_diamond: f64,
         pub xi_diamond: f64,
+        pub chi_rhombus: f64,
     }
 
     pub struct DTheoryMcReport {
@@ -2787,10 +2870,29 @@ mod dtheory_slab_mc {
         pub growing_beta_eff_l4_over_uniform_l4: f64,
     }
 
+    /// Contiguous block-averaged mean and standard error (reduces autocorrelation bias vs unbinned SEM).
     fn mean_and_err(xs: &[f64]) -> (f64, f64) {
-        let n = xs.len() as f64;
-        let mean = xs.iter().sum::<f64>() / n;
-        let var = xs.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n * (n - 1.0).max(1.0));
+        let n = xs.len();
+        let mean = xs.iter().sum::<f64>() / (n as f64);
+        let n_blocks = if n >= 20 { 10usize } else { 4usize.min(n) };
+        if n_blocks <= 1 {
+            return (mean, 0.0);
+        }
+        let bsize = n / n_blocks;
+        let mut block_means = Vec::with_capacity(n_blocks);
+        for b in 0..n_blocks {
+            let start = b * bsize;
+            let end = if b + 1 == n_blocks { n } else { start + bsize };
+            let bm = xs[start..end].iter().sum::<f64>() / ((end - start) as f64);
+            block_means.push(bm);
+        }
+        let nb = block_means.len() as f64;
+        let b_avg = block_means.iter().sum::<f64>() / nb;
+        let var = block_means
+            .iter()
+            .map(|&m| (m - b_avg) * (m - b_avg))
+            .sum::<f64>()
+            / (nb * (nb - 1.0));
         (mean, var.sqrt())
     }
 
@@ -2806,7 +2908,7 @@ mod dtheory_slab_mc {
                 return curve[i - 1].beta + frac * (curve[i].beta - curve[i - 1].beta);
             }
         }
-        // Extrapolate smoothly past top point using 1 - plaq ~ 3 / (4 beta) on D_4
+        // Linear secant extrapolation past top reference point (D_4 weak coupling obeys 1 - plaq ~ 33 / (64 beta))
         let last = &curve[curve.len() - 1];
         let prev = &curve[curve.len() - 2];
         let slope = (last.beta - prev.beta) / (last.plaq_mean - prev.plaq_mean).max(1e-6);
@@ -2852,23 +2954,30 @@ mod dtheory_slab_mc {
             dm_all_s.push(d_acc / (l5 as f64));
         }
         let (plaq_mean, plaq_err) = mean_and_err(&plaq_all_s);
-        let (plaq_slice0, _) = mean_and_err(&plaq_s0_s);
+        let (plaq_slice0, plaq_slice0_err) = mean_and_err(&plaq_s0_s);
         let (diamond_mean, _) = mean_and_err(&dm_all_s);
         let (diamond_slice0, _) = mean_and_err(&dm_s0_s);
         let beta_eff_matched = interp_beta_eff(plaq_slice0, ref_curve);
+        // Short-distance L = 4 effective decay-rate proxies (not asymptotic IR continuum string tensions):
+        // sigma_diamond and xi_diamond track planar rhombus decay, while chi_rhombus cancels single-link
+        // perimeter self-energy identically (3 * P_rhombus - 4 * P_tri = 12 - 12 = 0, area diff = 2).
         let sigma_diamond = -0.5 * diamond_slice0.max(1e-9).ln();
         let xi_diamond = 1.0 / sigma_diamond.max(1e-9).sqrt();
+        let chi_rhombus = -0.5
+            * ((diamond_slice0.max(1e-12).powi(3)) / (plaq_slice0.max(1e-12).powi(4))).ln();
         SlabPoint {
             l5,
             weight_sum,
             plaq_mean,
             plaq_err,
             plaq_slice0,
+            plaq_slice0_err,
             diamond_mean,
             diamond_slice0,
             beta_eff_matched,
             sigma_diamond,
             xi_diamond,
+            chi_rhombus,
         }
     }
 
@@ -2985,7 +3094,8 @@ mod dtheory_slab_mc {
             handles.into_iter().map(|h| h.join().expect("ref join")).collect()
         });
 
-        // 3. Live 5D-to-4D D_4 x {0..L_5-1} slab scaling across 3 geometries in parallel
+        // 3. Classical 5D continuous SU(2) Wilson-slab proxy across 3 geometries in parallel
+        // (tests dimensional-reduction coupling accumulation, not full 5D SO(5) QLM meron QMC)
         let beta5 = 0.55_f64;
         let beta_perp = 8.00_f64;
         let lambda_3434 = 3.0 + 2.0 * 2.0_f64.sqrt();
@@ -3099,19 +3209,22 @@ fn format_slab_array(pts: &[dtheory_slab_mc::SlabPoint]) -> String {
         rows.push(format!(
             concat!(
                 "        {{\"l5\": {}, \"weight_sum\": {}, \"plaq_mean\": {}, \"plaq_err\": {}, ",
-                "\"plaq_slice0\": {}, \"diamond_mean\": {}, \"diamond_slice0\": {}, ",
-                "\"beta_eff_matched\": {}, \"sigma_diamond\": {}, \"xi_diamond\": {}}}"
+                "\"plaq_slice0\": {}, \"plaq_slice0_err\": {}, \"diamond_mean\": {}, ",
+                "\"diamond_slice0\": {}, \"beta_eff_matched\": {}, \"sigma_diamond\": {}, ",
+                "\"xi_diamond\": {}, \"chi_rhombus\": {}}}"
             ),
             p.l5,
             fmt_f64(p.weight_sum),
             fmt_f64(p.plaq_mean),
             fmt_f64(p.plaq_err),
             fmt_f64(p.plaq_slice0),
+            fmt_f64(p.plaq_slice0_err),
             fmt_f64(p.diamond_mean),
             fmt_f64(p.diamond_slice0),
             fmt_f64(p.beta_eff_matched),
             fmt_f64(p.sigma_diamond),
             fmt_f64(p.xi_diamond),
+            fmt_f64(p.chi_rhombus),
         ));
     }
     format!("[\n{}\n      ]", rows.join(",\n"))
@@ -3130,6 +3243,8 @@ fn build_json(
     let all_self_passed = t4.n_sites == 128
         && t4.n_links == 1536
         && t4.n_triangles == 4096
+        && mc_tests.d4_l4_planar_rhombuses == 6144
+        && mc_tests.d4_l4_nonplanar_rhombuses == 0
         && qlm.single_link_algebra.clifford_max_err < 1e-14
         && mc_tests.action_gauge_invariance_err < 1e-12
         && mc_tests.staple_identity_err < 1e-12
@@ -3268,6 +3383,8 @@ fn build_json(
             "    \"d4_l4_sites\": {},\n",
             "    \"d4_l4_links\": {},\n",
             "    \"d4_l4_triangles\": {},\n",
+            "    \"d4_l4_planar_rhombuses\": {},\n",
+            "    \"d4_l4_nonplanar_rhombuses\": {},\n",
             "    \"so5_clifford_max_err\": {},\n",
             "    \"d4_5d_action_gauge_invariance_err\": {},\n",
             "    \"d4_5d_staple_identity_err\": {},\n",
@@ -3347,6 +3464,7 @@ fn build_json(
             "      \"bipartite_vn_entropy_decoupled_ctrl\": {}\n",
             "    }},\n",
             "    \"dtheory_dimensional_reduction\": {{\n",
+            "      \"mc_model\": \"classical_5d_su2_wilson_slab_proxy\",\n",
             "      \"fixed_seed_hex\": \"{}\",\n",
             "      \"su2_vs_2t_freezing\": {{\n",
             "        \"l4\": {},\n",
@@ -3377,12 +3495,13 @@ fn build_json(
             "    \"d4_site_mirror_rp_all_real_beta\": true,\n",
             "    \"d4_root_mirror_rp_nonneg_beta\": true,\n",
             "    \"so5_qlm_zero_freezing_continuous_su2\": true,\n",
+            "    \"qlm_5d_qmc_simulated\": false,\n",
             "    \"dtheory_5d_coulomb_proved_analytically\": false,\n",
             "    \"su3_d4_qlm_closed\": false,\n",
             "    \"bare_u_derives_qlm\": false,\n",
             "    \"clay_millennium_proved\": false,\n",
             "    \"proved_in_tier_a\": \"Unconditional 4D D_4 site-mirror and root-mirror reflection positivity, T_2 = K K^H PSD, 4D 16-block chessboard bound, exact 4-dim SO(5) quantum-link Clifford and continuous SU(2) triangle Gauss commutation, and conditional D-Theory exponential xi(L_5) versus decaying hyperbolic warp saturation\",\n",
-            "    \"remaining_analytic_gap\": \"Unconditional analytic proof of the 5D Coulomb phase (rho_s > 0) on D_4 x Z_{{L_5}}, SU(3) rishon extension, derivation of quantum links from unmodified 0-link bare U, and the 4D continuum Clay Yang-Mills mass gap remain open\"\n",
+            "    \"remaining_analytic_gap\": \"Part 2C simulates a classical 5D continuous SU(2) Wilson-slab proxy (not full 5D SO(5) QLM meron QMC), and an unconditional analytic proof of the 5D Coulomb phase (rho_s > 0) on D_4 x Z_{{L_5}}, SU(3) rishon extension, derivation of quantum links from unmodified 0-link bare U, and the 4D continuum Clay Yang-Mills mass gap remain open\"\n",
             "  }}\n",
             "}}\n"
         ),
@@ -3393,6 +3512,8 @@ fn build_json(
         t4.n_sites,
         t4.n_links,
         t4.n_triangles,
+        mc_tests.d4_l4_planar_rhombuses,
+        mc_tests.d4_l4_nonplanar_rhombuses,
         fmt_f64_exact(alg.clifford_max_err),
         fmt_f64_exact(mc_tests.action_gauge_invariance_err),
         fmt_f64_exact(mc_tests.staple_identity_err),
@@ -3568,6 +3689,8 @@ mod tests {
     #[test]
     fn test_5d_slab_gauge_invariance_and_staples() {
         let st = dtheory_slab_mc::run_mc_self_tests();
+        assert_eq!(st.d4_l4_planar_rhombuses, 6144);
+        assert_eq!(st.d4_l4_nonplanar_rhombuses, 0);
         assert!(st.action_gauge_invariance_err < 1e-12);
         assert!(st.staple_identity_err < 1e-12);
         assert!(st.overrelax_delta_s_err < 1e-12);

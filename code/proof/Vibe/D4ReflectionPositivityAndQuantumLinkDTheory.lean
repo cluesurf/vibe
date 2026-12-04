@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Complex.BigOperators
 public import Mathlib.Data.Finset.Basic
@@ -501,6 +502,9 @@ private theorem rqd_chessboard_4d {α : Type*} (Z : (Fin 2 → Fin 2 → Fin 2 �
     4. Axial-gauge character-expanded root-mirror OS reflection positivity holds for ALL
        non-negative character weights `c k >= 0` (`re >= 0, im = 0`), while an explicit
        negative-weight (`c 0 = -1`) witness yields strictly negative inner product (`< 0`).
+       In particular, the exact `Q_8` root-mirror crossing kernel eigenvalues `2 sinh(beta)`,
+       `2 cosh(beta) - 2`, and `2 cosh(beta) + 6` are all `>= 0` for every `beta >= 0` while
+       `2 sinh(beta) < 0` for every `beta < 0`.
     5. Every `D_4` triangle lies inside a single unit 4D hypercube `[k_0, k_0 + 1] x ... x [k_3, k_3 + 1]`.
     6. Weighted Cauchy-Schwarz holds for all non-negative weights, and any non-negative functional
        satisfying 4 orthogonal reflection-positivity inequalities obeys the exact 4D 16-block
@@ -536,7 +540,10 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
         (∀ u0 : Fin n0, 0 ≤ w0 u0) → (∀ k : Fin nK, 0 ≤ c k) →
         0 ≤ (rqdRootOsInner w0 wp c D F).re ∧ (rqdRootOsInner w0 wp c D F).im = 0) ∧
      (rqdRootOsInner (n0 := 1) (nH := 1) (nK := 1)
-        (fun _ => 1) (fun _ _ => 1) (fun _ => -1) (fun _ _ _ => 1) (fun _ _ => 1)).re < 0) ∧
+        (fun _ => 1) (fun _ _ => 1) (fun _ => -1) (fun _ _ _ => 1) (fun _ _ => 1)).re < 0 ∧
+     (∀ beta : ℝ, 0 ≤ beta →
+        0 ≤ 2 * Real.sinh beta ∧ 0 ≤ 2 * Real.cosh beta - 2 ∧ 0 ≤ 2 * Real.cosh beta + 6) ∧
+     (∀ beta : ℝ, beta < 0 → 2 * Real.sinh beta < 0)) ∧
     (∀ (v0 v1 v2 : Fin 4 → ℤ) (r01 r02 r12 : Fin 24),
       (∀ μ : Fin 4, v1 μ - v0 μ = Vibe.Base.D4.root24 r01 μ) →
       (∀ μ : Fin 4, v2 μ - v0 μ = Vibe.Base.D4.root24 r02 μ) →
@@ -631,7 +638,7 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
       · change x 3 + 0 = x 3; omega
     exact ⟨rfl, hfx, hfxp, hReflEq⟩
   refine ⟨⟨hReflBasic, rqd_rootReflect_preserves_roots⟩, ⟨hCrossPos, hCrossNeg, ?_⟩,
-    ⟨?_, ?_⟩, ?_, ⟨fun w f g hw => rqd_cauchy_schwarz_weighted w f g hw,
+    ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨fun w f g hw => rqd_cauchy_schwarz_weighted w f g hw,
       fun Z hNn h0 h1 h2 h3 f => rqd_chessboard_4d Z hNn h0 h1 h2 h3 f⟩⟩
   · intro v0 v1 v2 r01 r02 r12 h01 h02 h12 hv0 hv1
     have hv1Eq : v1 = fun μ => v0 μ + Vibe.Base.D4.root24 r01 μ := by
@@ -678,6 +685,13 @@ theorem thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard :
   · rw [rqd_root_os_identity, Complex.ofReal_re]
     simp only [Fin.sum_univ_one, Complex.ofReal_one, one_mul, Complex.normSq_one]
     norm_num
+  · intro beta hBeta
+    have hSinh : 0 ≤ Real.sinh beta := Real.sinh_nonneg_iff.mpr hBeta
+    have hCosh : 1 ≤ Real.cosh beta := Real.one_le_cosh beta
+    exact ⟨by linarith, by linarith, by linarith⟩
+  · intro beta hBeta
+    have hSinh : Real.sinh beta < 0 := Real.sinh_neg_iff.mpr hBeta
+    linarith
   · intro v0 v1 v2 r01 r02 r12 h01 h02 h12
     refine ⟨fun μ => min (v0 μ) (min (v1 μ) (v2 μ)), fun μ => ?_⟩
     have b01 := rqd_root24_abs_le_one r01 μ
@@ -1004,7 +1018,6 @@ private theorem rqd_right_U_cov (a : Fin 3) (α β : Fin 2) :
   simp only [rqdMat4FromInt, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
     rqdTau, Vibe.Base.Q8.gToC_add, Vibe.Base.Q8.gToC_mul,
     Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat]
-  push_cast
   ring
 
 private theorem rqd_left_herm (a : Fin 3) : (rqdLeft a)ᴴ = rqdLeft a := by
@@ -1958,19 +1971,21 @@ theorem thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope :
      rqdCanonicalScope.su3D4QlmClosed = false ∧
      rqdCanonicalScope.bareUDerivesQlm = false ∧
      rqdCanonicalScope.clayMillenniumProved = false) ∧
-    (∀ (betaStar : ℝ), 0 < betaStar →
-      ∃ rhoS : ℝ, ∃ L5 : ℕ, 0 < rhoS ∧ betaStar < rqdEffInvGSq rhoS L5) := by
+    (∀ (betaStar rhoS : ℝ), 0 < betaStar → 0 < rhoS →
+      ∃ L5 : ℕ, betaStar < rqdEffInvGSq rhoS L5) := by
   refine ⟨⟨rfl, by simp only [rqdCanonicalScope]; omega, by simp only [rqdCanonicalScope]; omega,
       by simp only [rqdCanonicalScope]; omega, by simp only [rqdCanonicalScope]; omega⟩,
     rqd_bare_link_gauss_nonzero.2, ?_, ?_⟩
   · refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
     unfold rqdCanonicalScope Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin
     norm_num
-  · intro betaStar _hPos
-    obtain ⟨L5, hL5⟩ := exists_nat_gt betaStar
-    refine ⟨1, L5, by norm_num, ?_⟩
+  · intro betaStar rhoS _hB hRho
+    obtain ⟨L5, hL5⟩ := exists_nat_gt (betaStar / rhoS)
+    refine ⟨L5, ?_⟩
     unfold rqdEffInvGSq
-    linarith
+    have h1 : betaStar < (L5 : ℝ) * rhoS := (div_lt_iff₀ hRho).mp hL5
+    rw [mul_comm] at h1
+    exact h1
 
 end D4ReflectionPositivityAndQuantumLinkDTheory
 end Vibe
