@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1275
+const MIN_HEADLINE_THEOREM_COUNT = 1299
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1472,6 +1472,34 @@ const REQUIRED_THEOREMS = [
   'thm_wty_24cell_block_dobrushin_strict_improvement',
   'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
   'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
+  // Vibe.SO5QuantumLinkSignAnd5DCoulomb (6 headline: non-stoquastic QLM cycle, square Gauss/parity, 5D O(5) FSS, 4D/5D U(1) Peierls, Q_8 Elitzur, Tier-C boundary)
+  'thm_sqc_nonstoquastic_cycle_obstruction',
+  'thm_sqc_so5_square_plaquette_gauss_and_even_link_selection',
+  'thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner',
+  'thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness',
+  'thm_sqc_elitzur_gauge_orbit_obstruction',
+  'thm_sqc_tier_c_5d_nonabelian_coulomb_boundary',
+  // Vibe.WilsonFlowJacobianAndPolchinskiLSI (6 headline: SU(2) Liouville band, skew connection & Gronwall, pushforward Hessian witness, Polchinski Cole-Hopf & Riccati, g~1 stall, Tier-C boundary)
+  'thm_wfj_su2_liouville_trace_and_monotonicity_band',
+  'thm_wfj_skew_connection_trace_and_gronwall_instability',
+  'thm_wfj_pushforward_effective_action_and_hessian_obstruction',
+  'thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler',
+  'thm_wfj_polchinski_lsi_g1_stall_discriminant',
+  'thm_wfj_tier_c_nonlocal_jacobian_boundary',
+  // Vibe.D3D4BlockMassGapAnd3DBalabanBridge (6 headline: D_3 golden ratio & 679/1000 diamond, Z^3 521/1000 square, D_4 Q_3-star 294/1000 & SU(3) 0.969, 3D Balaban stopping scale, 3D vs 4D window, Tier-C boundary)
+  'thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond',
+  'thm_d34_z3_1d_axial_and_checkerboard_square_block',
+  'thm_d34_d4_q3_independent_4triangle_star_record',
+  'thm_d34_3d_multistep_balaban_stopping_scale_uniformity',
+  'thm_d34_3d_vs_4d_crossover_window_comparison',
+  'thm_d34_tier_c_crossover_gap_persistence',
+  // Vibe.OsterwalderSchraderContinuumMassGap (6 headline: OS-RP closed cone & V/N_K, semigroup descent & log-convexity, lattice-to-continuum gap inheritance, Cantor compactness, conditional Clay reduction, independence countermodels)
+  'thm_osr_rp_closed_cone_and_hilbert_quotient',
+  'thm_osr_transfer_semigroup_descent_and_log_convexity',
+  'thm_osr_uniform_lattice_to_continuum_gap_inheritance',
+  'thm_osr_bounded_schwinger_subsequential_compactness',
+  'thm_osr_conditional_clay_millennium_reduction',
+  'thm_osr_clay_hypothesis_independence_countermodels',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

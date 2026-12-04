@@ -279,12 +279,10 @@ private theorem d34_d3_torus_160_exact :
   rcases hEqO : d34D3TorusOwner (q0, q1, q2) d with ⟨⟨ox, oy, oz⟩, os⟩
   have hOPar : (ox.val + oy.val + oz.val) % 2 = 0 := by
     have h := hInv2.1
-    dsimp only at h
     rw [hEqO] at h
     exact h
   have hOEdge : d34D3TorusEdge (ox, oy, oz) os = ((q0, q1, q2), d) := by
     have h := hInv2.2
-    dsimp only at h
     rw [hEqO] at h
     exact h
   have hUniq : ∀ x y z : Fin 4, (x.val + y.val + z.val) % 2 = 0 → ∀ s : Fin 5,
@@ -292,7 +290,6 @@ private theorem d34_d3_torus_160_exact :
       x = ox ∧ y = oy ∧ z = oz ∧ s = os := by
     intro x y z hxPar s hE
     have hBack := (hInv1 x y z hxPar s).2
-    dsimp only at hBack
     rw [hE, hEqO] at hBack
     cases hBack
     exact ⟨rfl, rfl, rfl, rfl⟩
@@ -300,35 +297,35 @@ private theorem d34_d3_torus_160_exact :
   rw [Finset.sum_eq_single ox]
   · rw [Finset.sum_eq_single oy]
     · rw [Finset.sum_eq_single oz]
-      · rw [if_pos hOPar]
+      · simp only [hOPar, ↓reduceIte]
         rw [Finset.sum_eq_single os]
-        · exact if_pos hOEdge
+        · simp only [hOEdge, ↓reduceIte]
         · intro s _ hsNe
           have hNe : d34D3TorusEdge (ox, oy, oz) s ≠ ((q0, q1, q2), d) :=
             fun hE => hsNe (hUniq ox oy oz hOPar s hE).2.2.2
-          exact if_neg hNe
+          simp only [hNe, ↓reduceIte]
         · intro hNot; exact absurd (Finset.mem_univ os) hNot
       · intro z _ hzNe
         by_cases hzPar : (ox.val + oy.val + z.val) % 2 = 0
-        · rw [if_pos hzPar]
+        · simp only [hzPar, ↓reduceIte]
           apply Finset.sum_eq_zero
           intro s _
           have hNe : d34D3TorusEdge (ox, oy, z) s ≠ ((q0, q1, q2), d) :=
             fun hE => hzNe (hUniq ox oy z hzPar s hE).2.2.1
-          exact if_neg hNe
-        · exact if_neg hzPar
+          simp only [hNe, ↓reduceIte]
+        · simp only [hzPar, ↓reduceIte]
       · intro hNot; exact absurd (Finset.mem_univ oz) hNot
     · intro y _ hyNe
       apply Finset.sum_eq_zero
       intro z _
       by_cases hyPar : (ox.val + y.val + z.val) % 2 = 0
-      · rw [if_pos hyPar]
+      · simp only [hyPar, ↓reduceIte]
         apply Finset.sum_eq_zero
         intro s _
         have hNe : d34D3TorusEdge (ox, y, z) s ≠ ((q0, q1, q2), d) :=
           fun hE => hyNe (hUniq ox y z hyPar s hE).2.1
-        exact if_neg hNe
-      · exact if_neg hyPar
+        simp only [hNe, ↓reduceIte]
+      · simp only [hyPar, ↓reduceIte]
     · intro hNot; exact absurd (Finset.mem_univ oy) hNot
   · intro x _ hxNe
     apply Finset.sum_eq_zero
@@ -336,14 +333,17 @@ private theorem d34_d3_torus_160_exact :
     apply Finset.sum_eq_zero
     intro z _
     by_cases hxPar : (x.val + y.val + z.val) % 2 = 0
-    · rw [if_pos hxPar]
+    · simp only [hxPar, ↓reduceIte]
       apply Finset.sum_eq_zero
       intro s _
       have hNe : d34D3TorusEdge (x, y, z) s ≠ ((q0, q1, q2), d) :=
         fun hE => hxNe (hUniq x y z hxPar s hE).1
-      exact if_neg hNe
-    · exact if_neg hxPar
+      simp only [hNe, ↓reduceIte]
+    · simp only [hxPar, ↓reduceIte]
   · intro hNot; exact absurd (Finset.mem_univ ox) hNot
+
+private theorem d34_int_sub_add (a : ℤ) : a - 1 + 1 = a := by omega
+private theorem d34_int_add_sub (a : ℤ) : a + 1 - 1 = a := by omega
 
 private theorem d34_d3_bijection_z3 :
     (∀ x0 x1 x2 : ℤ, (x0 + x1 + x2) % 2 = 0 → ∀ s : Fin 5,
@@ -359,81 +359,109 @@ private theorem d34_d3_bijection_z3 :
     by_cases hx : x0 % 2 = 0
     · match s with
       | ⟨0, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
       | ⟨1, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
       | ⟨2, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte,
+            d34_int_add_sub, d34_int_sub_add]
       | ⟨3, _⟩ =>
         have hSub : (x0 - 1) % 2 ≠ 0 := by omega
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte, d34_int_sub_add]
       | ⟨4, _⟩ =>
         have hSub : (x0 - 1) % 2 ≠ 0 := by omega
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte, d34_int_sub_add]
       | ⟨_ + 5, h⟩ => omega
     · match s with
       | ⟨0, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
       | ⟨1, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte,
+            d34_int_add_sub, d34_int_sub_add]
       | ⟨2, _⟩ =>
         have hSub : (x0 - 1) % 2 = 0 := by omega
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte,
+            d34_int_sub_add, d34_int_add_sub]
       | ⟨3, _⟩ =>
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, ↓reduceIte]
       | ⟨4, _⟩ =>
         have hSub : (x0 - 1) % 2 = 0 := by omega
-        simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondEdge, hx, ↓reduceIte]; omega
+        · simp only [d34D3DiamondEdge, d34D3DiamondOwner, hx, hSub, ↓reduceIte,
+            d34_int_sub_add, d34_int_add_sub]
       | ⟨_ + 5, h⟩ => omega
   · intro y0 y1 y2 hPar d
     by_cases hy : y0 % 2 = 0
     · match d with
       | ⟨0, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondOwner]; exact hPar
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
       | ⟨1, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
       | ⟨2, _⟩ =>
         have hAdd : (y0 + 1) % 2 ≠ 0 := by omega
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte,
+            d34_int_add_sub, d34_int_sub_add]
       | ⟨3, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte,
+            d34_int_sub_add, d34_int_add_sub]
       | ⟨4, _⟩ =>
         have hAdd : (y0 + 1) % 2 ≠ 0 := by omega
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte,
+            d34_int_add_sub, d34_int_sub_add]
       | ⟨_ + 5, h⟩ => omega
     · match d with
       | ⟨0, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondOwner]; exact hPar
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
       | ⟨1, _⟩ =>
         have hAdd : (y0 + 1) % 2 = 0 := by omega
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte, d34_int_add_sub]
       | ⟨2, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte,
+            d34_int_sub_add, d34_int_add_sub]
       | ⟨3, _⟩ =>
         have hAdd : (y0 + 1) % 2 = 0 := by omega
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; omega
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, hAdd, ↓reduceIte, d34_int_add_sub]
       | ⟨4, _⟩ =>
-        simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34D3DiamondOwner, hy, ↓reduceIte]; exact hPar
+        · simp only [d34D3DiamondOwner, d34D3DiamondEdge, hy, ↓reduceIte]
       | ⟨_ + 5, h⟩ => omega
 
 private theorem d34_d3_golden_ratio :
@@ -619,36 +647,36 @@ private theorem d34_z3_bijection :
     match s with
     | ⟨0, _⟩ =>
       simp only [d34Z3SquareEdge, d34Z3SquareOwner, hPar, ↓reduceIte]
-      rfl
     | ⟨1, _⟩ =>
       have hOdd : (x + 1 + y) % 2 ≠ 0 := by omega
-      simp only [d34Z3SquareEdge, d34Z3SquareOwner, hOdd, ↓reduceIte]
-      exact Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)
+      simp only [d34Z3SquareEdge, d34Z3SquareOwner, hOdd, ↓reduceIte, d34_int_add_sub]
     | ⟨2, _⟩ =>
       have hOdd : (x + (y + 1)) % 2 ≠ 0 := by omega
-      simp only [d34Z3SquareEdge, d34Z3SquareOwner, hOdd, ↓reduceIte]
-      exact Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)
+      simp only [d34Z3SquareEdge, d34Z3SquareOwner, hOdd, ↓reduceIte, d34_int_add_sub]
     | ⟨3, _⟩ =>
       simp only [d34Z3SquareEdge, d34Z3SquareOwner, hPar, ↓reduceIte]
-      rfl
     | ⟨_ + 4, h⟩ => omega
   · intro x y z d
     by_cases hPar : (x + y) % 2 = 0
     · match d with
       | ⟨0, _⟩ =>
-        simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34Z3SquareOwner, hPar, ↓reduceIte]
+        · simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
       | ⟨1, _⟩ =>
-        simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
-        exact ⟨hPar, rfl⟩
+        constructor
+        · simp only [d34Z3SquareOwner, hPar, ↓reduceIte]
+        · simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
       | ⟨_ + 2, h⟩ => omega
     · match d with
       | ⟨0, _⟩ =>
-        simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34Z3SquareOwner, hPar, ↓reduceIte]; omega
+        · simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte, d34_int_sub_add]
       | ⟨1, _⟩ =>
-        simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte]
-        exact ⟨by omega, Prod.ext (Prod.ext (by omega) (Prod.ext (by omega) (by omega))) (Fin.ext rfl)⟩
+        constructor
+        · simp only [d34Z3SquareOwner, hPar, ↓reduceIte]; omega
+        · simp only [d34Z3SquareOwner, d34Z3SquareEdge, hPar, ↓reduceIte, d34_int_sub_add]
       | ⟨_ + 2, h⟩ => omega
 
 private theorem d34_z3_torus_bijection :
@@ -673,20 +701,18 @@ private theorem d34_z3_torus_128_exact :
   rcases hEqO : d34Z3TorusSquareOwner (q0, q1, q2) d with ⟨⟨ox, oy, oz⟩, os⟩
   have hOPar : (ox.val + oy.val) % 2 = 0 := by
     have h := hInv2.1
-    dsimp only at h
     rw [hEqO] at h
     exact h
   have hOEdge : d34Z3TorusSquareEdge (ox, oy, oz) os = ((q0, q1, q2), d) := by
     have h := hInv2.2
-    dsimp only at h
     rw [hEqO] at h
     exact h
   have hUniq : ∀ x y z : Fin 4, (x.val + y.val) % 2 = 0 → ∀ s : Fin 4,
       d34Z3TorusSquareEdge (x, y, z) s = ((q0, q1, q2), d) →
       x = ox ∧ y = oy ∧ z = oz ∧ s = os := by
     intro x y z hxPar s hE
-    have hBack := hInv1 x y z hxPar s
-    dsimp only at hBack
+    have hBack : d34Z3TorusSquareOwner (d34Z3TorusSquareEdge (x, y, z) s).1
+        (d34Z3TorusSquareEdge (x, y, z) s).2 = ((x, y, z), s) := hInv1 x y z hxPar s
     rw [hE, hEqO] at hBack
     cases hBack
     exact ⟨rfl, rfl, rfl, rfl⟩
@@ -694,33 +720,33 @@ private theorem d34_z3_torus_128_exact :
   rw [Finset.sum_eq_single ox]
   · rw [Finset.sum_eq_single oy]
     · rw [Finset.sum_eq_single oz]
-      · rw [if_pos hOPar]
+      · simp only [hOPar, ↓reduceIte]
         rw [Finset.sum_eq_single os]
-        · exact if_pos hOEdge
+        · simp only [hOEdge, ↓reduceIte]
         · intro s _ hsNe
           have hNe : d34Z3TorusSquareEdge (ox, oy, oz) s ≠ ((q0, q1, q2), d) :=
             fun hE => hsNe (hUniq ox oy oz hOPar s hE).2.2.2
-          exact if_neg hNe
+          simp only [hNe, ↓reduceIte]
         · intro hNot; exact absurd (Finset.mem_univ os) hNot
       · intro z _ hzNe
-        rw [if_pos hOPar]
+        simp only [hOPar, ↓reduceIte]
         apply Finset.sum_eq_zero
         intro s _
         have hNe : d34Z3TorusSquareEdge (ox, oy, z) s ≠ ((q0, q1, q2), d) :=
           fun hE => hzNe (hUniq ox oy z hOPar s hE).2.2.1
-        exact if_neg hNe
+        simp only [hNe, ↓reduceIte]
       · intro hNot; exact absurd (Finset.mem_univ oz) hNot
     · intro y _ hyNe
       apply Finset.sum_eq_zero
       intro z _
       by_cases hyPar : (ox.val + y.val) % 2 = 0
-      · rw [if_pos hyPar]
+      · simp only [hyPar, ↓reduceIte]
         apply Finset.sum_eq_zero
         intro s _
         have hNe : d34Z3TorusSquareEdge (ox, y, z) s ≠ ((q0, q1, q2), d) :=
           fun hE => hyNe (hUniq ox y z hyPar s hE).2.1
-        exact if_neg hNe
-      · exact if_neg hyPar
+        simp only [hNe, ↓reduceIte]
+      · simp only [hyPar, ↓reduceIte]
     · intro hNot; exact absurd (Finset.mem_univ oy) hNot
   · intro x _ hxNe
     apply Finset.sum_eq_zero
@@ -728,13 +754,13 @@ private theorem d34_z3_torus_128_exact :
     apply Finset.sum_eq_zero
     intro z _
     by_cases hxPar : (x.val + y.val) % 2 = 0
-    · rw [if_pos hxPar]
+    · simp only [hxPar, ↓reduceIte]
       apply Finset.sum_eq_zero
       intro s _
       have hNe : d34Z3TorusSquareEdge (x, y, z) s ≠ ((q0, q1, q2), d) :=
         fun hE => hxNe (hUniq x y z hxPar s hE).1
-      exact if_neg hNe
-    · exact if_neg hxPar
+      simp only [hNe, ↓reduceIte]
+    · simp only [hxPar, ↓reduceIte]
   · intro hNot; exact absurd (Finset.mem_univ ox) hNot
 
 private theorem d34_z3_square_cert_521 :
@@ -864,20 +890,47 @@ private theorem d34_star_matches_diamond_at_m2 (c a13 : ℚ) :
     d34StarGUR 2 c a13 = Vibe.SpectralBlockMassGap.diamGUR c a13 ∧
     d34StarGRU 2 c a13 = Vibe.SpectralBlockMassGap.diamGRU c a13 ∧
     d34StarGRR 2 c a13 = Vibe.SpectralBlockMassGap.diamGRR c a13 := by
-  unfold d34StarGUU d34StarGUR d34StarGRU d34StarGRR
-    d34StarD00 d34StarDp0 d34StarDaa d34StarD0a d34StarDba d34StarDoa
-    d34StarDeltaP d34StarRb d34StarR0 d34StarDenomR0 d34StarDelta0
-    d34StarC1 d34StarC2 d34StarG
-    Vibe.SpectralBlockMassGap.diamGUU Vibe.SpectralBlockMassGap.diamGUR
-    Vibe.SpectralBlockMassGap.diamGRU Vibe.SpectralBlockMassGap.diamGRR
-    Vibe.SpectralBlockMassGap.diamD00 Vibe.SpectralBlockMassGap.diamDp0
-    Vibe.SpectralBlockMassGap.diamDaa Vibe.SpectralBlockMassGap.diamD0a
-    Vibe.SpectralBlockMassGap.diamDba Vibe.SpectralBlockMassGap.diamDoa
-    Vibe.SpectralBlockMassGap.diamDeltaP Vibe.SpectralBlockMassGap.diamRb
-    Vibe.SpectralBlockMassGap.diamR0 Vibe.SpectralBlockMassGap.diamDenomR0
-    Vibe.SpectralBlockMassGap.diamDelta0 Vibe.SpectralBlockMassGap.diamC1
-    Vibe.SpectralBlockMassGap.diamC2 Vibe.SpectralBlockMassGap.diamG
-  refine ⟨by ring, by ring, by ring, by ring⟩
+  have hG : d34StarG c a13 = Vibe.SpectralBlockMassGap.diamG c a13 := rfl
+  have hC1 : d34StarC1 c = Vibe.SpectralBlockMassGap.diamC1 c := rfl
+  have hC2 : d34StarC2 c = Vibe.SpectralBlockMassGap.diamC2 c := rfl
+  have hDelta0 : d34StarDelta0 2 c a13 = Vibe.SpectralBlockMassGap.diamDelta0 c a13 := by
+    unfold d34StarDelta0 Vibe.SpectralBlockMassGap.diamDelta0
+    rw [hG]; ring
+  have hDenomR0 : d34StarDenomR0 2 c a13 = Vibe.SpectralBlockMassGap.diamDenomR0 c a13 := by
+    unfold d34StarDenomR0 Vibe.SpectralBlockMassGap.diamDenomR0
+    rw [hC1, hG]; ring
+  have hR0 : d34StarR0 2 c a13 = Vibe.SpectralBlockMassGap.diamR0 c a13 := by
+    unfold d34StarR0 Vibe.SpectralBlockMassGap.diamR0
+    rw [hG, hDenomR0]
+  have hRb : d34StarRb 2 c a13 = Vibe.SpectralBlockMassGap.diamRb c a13 := by
+    unfold d34StarRb Vibe.SpectralBlockMassGap.diamRb
+    rw [hG, hC2, hR0]; ring
+  have hDeltaP : d34StarDeltaP 2 c a13 = Vibe.SpectralBlockMassGap.diamDeltaP c a13 := by
+    unfold d34StarDeltaP Vibe.SpectralBlockMassGap.diamDeltaP
+    rw [hR0, hRb]
+  have hD00 : d34StarD00 2 c a13 = Vibe.SpectralBlockMassGap.diamD00 c a13 := by
+    unfold d34StarD00 Vibe.SpectralBlockMassGap.diamD00
+    rw [hDelta0]
+  have hDp0 : d34StarDp0 2 c a13 = Vibe.SpectralBlockMassGap.diamDp0 c a13 := by
+    unfold d34StarDp0 Vibe.SpectralBlockMassGap.diamDp0
+    rw [hG, hDelta0]
+  have hDaa : d34StarDaa 2 c a13 = Vibe.SpectralBlockMassGap.diamDaa c a13 := by
+    unfold d34StarDaa Vibe.SpectralBlockMassGap.diamDaa
+    rw [hDeltaP]
+  have hD0a : d34StarD0a 2 c a13 = Vibe.SpectralBlockMassGap.diamD0a c a13 := by
+    unfold d34StarD0a Vibe.SpectralBlockMassGap.diamD0a
+    rw [hR0, hDaa]
+  have hDba : d34StarDba 2 c a13 = Vibe.SpectralBlockMassGap.diamDba c a13 := by
+    unfold d34StarDba Vibe.SpectralBlockMassGap.diamDba
+    rw [hRb, hDaa]
+  have hDoa : d34StarDoa 2 c a13 = Vibe.SpectralBlockMassGap.diamDoa c a13 := by
+    unfold d34StarDoa Vibe.SpectralBlockMassGap.diamDoa
+    rw [hG, hD0a]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold d34StarGUU Vibe.SpectralBlockMassGap.diamGUU; rw [hD0a]; ring
+  · unfold d34StarGUR Vibe.SpectralBlockMassGap.diamGUR; rw [hD00, hD0a]; ring
+  · unfold d34StarGRU Vibe.SpectralBlockMassGap.diamGRU; rw [hDaa, hDba, hDoa]; ring
+  · unfold d34StarGRR Vibe.SpectralBlockMassGap.diamGRR; rw [hDaa, hDba, hDp0, hDoa]; ring
 
 private theorem d34_valence_hierarchy :
     (7 + Real.sqrt 209) / 2 < (12 : ℝ) ∧

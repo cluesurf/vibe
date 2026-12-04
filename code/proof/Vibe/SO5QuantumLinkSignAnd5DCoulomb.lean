@@ -435,7 +435,9 @@ theorem thm_sqc_nonstoquastic_cycle_obstruction :
   have hNegLt : -(beta * (E0 - E0abs)) < -Real.log ((N : ℝ) / eps) := by linarith
   have hExpLt : Real.exp (-(beta * (E0 - E0abs))) < Real.exp (-Real.log ((N : ℝ) / eps)) :=
     Real.exp_lt_exp.mpr hNegLt
-  rw [Real.exp_neg, Real.exp_log (div_pos hNPos hEps)] at hExpLt
+  have hExpRhs : Real.exp (-Real.log ((N : ℝ) / eps)) = ((N : ℝ) / eps)⁻¹ := by
+    rw [Real.exp_neg, Real.exp_log (div_pos hNPos hEps)]
+  rw [hExpRhs] at hExpLt
   have hInv : ((N : ℝ) / eps)⁻¹ = eps / (N : ℝ) := by field_simp [ne_of_gt hNPos, ne_of_gt hEps]
   rw [hInv] at hExpLt
   have hScaled : (N : ℝ) * Real.exp (-(beta * (E0 - E0abs))) < (N : ℝ) * (eps / (N : ℝ)) :=
@@ -514,7 +516,7 @@ private theorem sqc_tau_herm (a : Fin 3) (α β : Fin 2) :
   fin_cases a <;> fin_cases α <;> fin_cases β <;>
     simp [Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau,
       Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdPauli2Int,
-      Vibe.Base.Q8.gToC, Complex.star_def]
+      Vibe.Base.Q8.gToC]
 
 private theorem sqc_conjTranspose_neg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     (-A)ᴴ = -Aᴴ := by
@@ -587,9 +589,9 @@ private theorem sqcKron4_mul (A1 B1 C1 D1 A2 B2 C2 D2 : Matrix (Fin 4) (Fin 4) �
     refine Finset.sum_congr rfl fun r1 _ => ?_
     rw [mul_assoc, mul_assoc, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun r2 _ => ?_
-    rw [← mul_assoc, mul_assoc, Finset.sum_mul, Finset.mul_sum]
+    rw [← mul_assoc, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun r3 _ => ?_
-    rw [← mul_assoc, ← mul_assoc, Finset.mul_sum]
+    rw [← mul_assoc, Finset.mul_sum]
   rw [hRhs]
   refine Finset.sum_congr rfl fun r1 _ =>
     Finset.sum_congr rfl fun r2 _ =>
@@ -666,10 +668,23 @@ private theorem sqcKron4_smul_3 (c : ℂ) (A B C D : Matrix (Fin 4) (Fin 4) ℂ)
     sqcKron4 A B C (c • D) = c • sqcKron4 A B C D := by
   ext p q; simp only [sqcKron4, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]; ring
 
+private theorem sqc_vertex_pair_gauss_comm
+    (τ : Fin 2 → Fin 2 → ℂ)
+    (Rin Lout : Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ)
+    (Uin Uout : Fin 2 → Fin 2 → Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ)
+    (hIn : ∀ α β : Fin 2, Rin * Uin α β - Uin α β * Rin = ∑ δ : Fin 2, τ δ β • Uin α δ)
+    (hOut : ∀ β γ : Fin 2, Lout * Uout β γ - Uout β γ * Lout = -∑ δ : Fin 2, τ β δ • Uout δ γ)
+    (hComm1 : ∀ β γ : Fin 2, Rin * Uout β γ = Uout β γ * Rin)
+    (hComm2 : ∀ α β : Fin 2, Lout * Uin α β = Uin α β * Lout)
+    (α γ : Fin 2) :
+    (Rin + Lout) * (∑ β : Fin 2, Uin α β * Uout β γ) -
+      (∑ β : Fin 2, Uin α β * Uout β γ) * (Rin + Lout) = 0 :=
+  Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation.1
+    τ Rin Lout Uin Uout hIn hOut hComm1 hComm2 α γ
+
 private theorem sqc_sq_plaq_comm_v1 (a : Fin 3) :
     sqcSqGauss 1 a * sqcSqPlaq - sqcSqPlaq * sqcSqGauss 1 a = 0 := by
   have hBase := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance.2.2.2.1
-  have hPairThm := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation.1
   unfold sqcSqPlaq
   have hReorder :
       (∑ α : Fin 2, ∑ β : Fin 2, ∑ γ : Fin 2, ∑ δ : Fin 2,
@@ -718,7 +733,7 @@ private theorem sqc_sq_plaq_comm_v1 (a : Fin 3) :
       (∑ β : Fin 2, sqcSqU0 α β * sqcSqU1 β γ) *
         (sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 1 +
          sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1) = 0
-    refine hPairThm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
+    refine sqc_vertex_pair_gauss_comm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
       (sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 1)
       (sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1)
       sqcSqU0 sqcSqU1 ?_ ?_ ?_ ?_ α γ
@@ -744,7 +759,6 @@ private theorem sqc_sq_plaq_comm_v1 (a : Fin 3) :
 private theorem sqc_sq_plaq_comm_v2 (a : Fin 3) :
     sqcSqGauss 2 a * sqcSqPlaq - sqcSqPlaq * sqcSqGauss 2 a = 0 := by
   have hBase := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance.2.2.2.1
-  have hPairThm := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation.1
   unfold sqcSqPlaq
   have hReorder :
       (∑ α : Fin 2, ∑ β : Fin 2, ∑ γ : Fin 2, ∑ δ : Fin 2,
@@ -799,7 +813,7 @@ private theorem sqc_sq_plaq_comm_v2 (a : Fin 3) :
       (∑ γ : Fin 2, sqcSqU1 β γ * sqcSqU2Dag γ δ) *
         (sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 +
          sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1) = 0
-    refine hPairThm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
+    refine sqc_vertex_pair_gauss_comm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
       (sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1)
       (sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1)
       sqcSqU1 sqcSqU2Dag ?_ ?_ ?_ ?_ β δ
@@ -824,7 +838,6 @@ private theorem sqc_sq_plaq_comm_v2 (a : Fin 3) :
 
 private theorem sqc_sq_plaq_comm_v3 (a : Fin 3) :
     sqcSqGauss 3 a * sqcSqPlaq - sqcSqPlaq * sqcSqGauss 3 a = 0 := by
-  have hPairThm := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation.1
   unfold sqcSqPlaq
   have hReorder :
       (∑ α : Fin 2, ∑ β : Fin 2, ∑ γ : Fin 2, ∑ δ : Fin 2,
@@ -873,7 +886,7 @@ private theorem sqc_sq_plaq_comm_v3 (a : Fin 3) :
       (∑ δ : Fin 2, sqcSqU2Dag γ δ * sqcSqU3Dag δ α) *
         (sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 +
          sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a)) = 0
-    refine hPairThm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
+    refine sqc_vertex_pair_gauss_comm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
       (sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1)
       (sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a))
       sqcSqU2Dag sqcSqU3Dag ?_ ?_ ?_ ?_ γ α
@@ -899,7 +912,6 @@ private theorem sqc_sq_plaq_comm_v3 (a : Fin 3) :
 private theorem sqc_sq_plaq_comm_v0 (a : Fin 3) :
     sqcSqGauss 0 a * sqcSqPlaq - sqcSqPlaq * sqcSqGauss 0 a = 0 := by
   have hBase := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance.2.2.2.1
-  have hPairThm := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_qlm_plaquette_triangle_gauss_commutation.1
   unfold sqcSqPlaq
   have hReorder :
       (∑ α : Fin 2, ∑ β : Fin 2, ∑ γ : Fin 2, ∑ δ : Fin 2,
@@ -960,7 +972,7 @@ private theorem sqc_sq_plaq_comm_v0 (a : Fin 3) :
              sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) = _
       rw [add_comm]
     rw [hSwap]
-    refine hPairThm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
+    refine sqc_vertex_pair_gauss_comm (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a)
       (sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a))
       (sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1 1)
       sqcSqU3Dag sqcSqU0 ?_ ?_ ?_ ?_ δ β
@@ -987,19 +999,27 @@ private theorem sqc_sq_gauss_herm (v : Fin 4) (a : Fin 3) : (sqcSqGauss v a)ᴴ 
   have hLR := Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance.2.2.1.1 a
   fin_cases v
   · change (sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1 1 +
-            sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a))ᴴ = _
+            sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a))ᴴ =
+      sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1 1 +
+      sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a)
     rw [Matrix.conjTranspose_add, sqcKron4_conjTranspose, sqcKron4_conjTranspose,
       hLR.1, Matrix.conjTranspose_one]
   · change (sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 1 +
-            sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1)ᴴ = _
+            sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1)ᴴ =
+      sqcKron4 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 1 +
+      sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 1
     rw [Matrix.conjTranspose_add, sqcKron4_conjTranspose, sqcKron4_conjTranspose,
       hLR.1, hLR.2, Matrix.conjTranspose_one]
   · change (sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 +
-            sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1)ᴴ = _
+            sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1)ᴴ =
+      sqcKron4 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1 1 +
+      sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a) 1
     rw [Matrix.conjTranspose_add, sqcKron4_conjTranspose, sqcKron4_conjTranspose,
       hLR.2, Matrix.conjTranspose_one]
   · change (sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 +
-            sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a))ᴴ = _
+            sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a))ᴴ =
+      sqcKron4 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a) 1 +
+      sqcKron4 1 1 1 (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a)
     rw [Matrix.conjTranspose_add, sqcKron4_conjTranspose, sqcKron4_conjTranspose,
       hLR.1, hLR.2, Matrix.conjTranspose_one]
 
@@ -1021,7 +1041,12 @@ private theorem sqc_rishon_total_eq_edges {nV nE : ℕ} (src dst : Fin nE → Fi
     rw [Finset.sum_comm]
     have hOne : ∀ e : Fin nE, (∑ v : Fin nV, if f e = v then (1 : ℕ) else 0) = 1 := by
       intro e
-      simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      rw [Finset.sum_eq_single (f e)]
+      · simp only [↓reduceIte]
+      · intro v _ hv
+        simp only [Ne.symm hv, ↓reduceIte]
+      · intro hNotMem
+        exact absurd (Finset.mem_univ (f e)) hNotMem
     simp_rw [hOne]
     rw [Finset.sum_const, smul_eq_mul, mul_one]
   rw [hFiber, Finset.card_univ, Fintype.card_fin]
@@ -1290,7 +1315,9 @@ theorem thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness :
         linarith
       have hExp : Real.exp (-(cD * beta)) < Real.exp (-Real.log cMon) :=
         Real.exp_lt_exp.mpr (by linarith)
-      rw [Real.exp_neg, Real.exp_log hcMonPos] at hExp
+      have hExpRhs : Real.exp (-Real.log cMon) = cMon⁻¹ := by
+        rw [Real.exp_neg, Real.exp_log hcMonPos]
+      rw [hExpRhs] at hExp
       unfold sqcMonopoleWeight
       refine ⟨mul_pos hcMonPos (Real.exp_pos _), ?_⟩
       have hScaled : cMon * Real.exp (-(cD * beta)) < cMon * cMon⁻¹ :=
@@ -1331,7 +1358,9 @@ theorem thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness :
         linarith
       have hExp : Real.exp (-(cD * beta)) < Real.exp (-Real.log (2 * cMon)) :=
         Real.exp_lt_exp.mpr (by linarith)
-      rw [Real.exp_neg, Real.exp_log h2cMonPos] at hExp
+      have hExpRhs : Real.exp (-Real.log (2 * cMon)) = (2 * cMon)⁻¹ := by
+        rw [Real.exp_neg, Real.exp_log h2cMonPos]
+      rw [hExpRhs] at hExp
       have hwLtHalf : sqcMonopoleWeight beta cD cMon < 1 / 2 := by
         unfold sqcMonopoleWeight
         have hScaled : cMon * Real.exp (-(cD * beta)) < cMon * (2 * cMon)⁻¹ :=
@@ -1451,7 +1480,7 @@ theorem thm_sqc_elitzur_gauge_orbit_obstruction :
       (fun g => by rw [sqc_q8_local_action_inv])).1
   · intro beta
     have hTr1 : Matrix.trace (1 : Matrix (Fin 2) (Fin 2) ℂ) = 2 := by
-      simp [Matrix.trace, Matrix.diag, Fin.sum_univ_two]
+      simp [Matrix.trace, Matrix.diag]
     have hAct1 : ∀ g : Fin 8, sqcQ8LocalPlaqAction beta 1 1 1 1 g = -(2 * beta) := by
       intro g
       rw [sqc_q8_local_action_inv, Matrix.mul_one, Matrix.mul_one, Matrix.mul_one, hTr1,
@@ -1476,7 +1505,7 @@ theorem thm_sqc_elitzur_gauge_orbit_obstruction :
     exact ⟨hVal, by rw [hVal]; exact mul_pos (by norm_num) (Real.exp_pos _)⟩
 
 
-/-! ## Section 6: Honest Tier-C Scope Boundary for Analytic 5D Non-Abelian Coulomb Phase -/
+/-! ## Section 6: Honest Tier-C Scope Boundary for the Analytic 5D Non-Abelian Coulomb Regime -/
 
 /-- Epistemic scope record separating proved Tier-A `SO(5)` QLM sign-problem obstruction, 5D global
     `O(5)` infrared order, 4D/5D `U(1)` Villain Coulomb stiffness, and finite-lattice Elitzur

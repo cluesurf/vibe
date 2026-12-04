@@ -15,7 +15,6 @@ public import Vibe.YMContinuumReduction
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Star.BigOperators
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
@@ -193,9 +192,9 @@ def osrSetoid {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K) :
             rw [map_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-          rw [map_mul, map_mul, ← hK.1 j i]
-          have hcc : starRingEnd ℂ (starRingEnd ℂ (u j)) = u j := by
-            apply Complex.ext <;> simp only [Complex.conj_re, Complex.conj_im, neg_neg]
+          rw [map_mul, map_mul, hK.1 i j]
+          have hcc : starRingEnd ℂ (starRingEnd ℂ (u i)) = u i :=
+            Complex.ext rfl (neg_neg (u i).im)
           rw [hcc]
           ring
         have hQuad : ∀ t : ℝ,
@@ -218,8 +217,8 @@ def osrSetoid {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K) :
             rw [map_add, map_mul, Complex.conj_ofReal]
             ring
           rw [hExp, hHermSym]
-          simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-            Complex.conj_re, Complex.conj_im]
+          simp only [Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+            Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
           ring
         have hP1 : 0 ≤ (osrInner K u u).re + 2 * 1 * (osrInner K u v).re +
             (1 : ℝ) ^ 2 * (osrInner K v v).re := by
@@ -257,9 +256,9 @@ def osrQuotInner {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K
         rw [map_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-      rw [map_mul, map_mul, ← hK.1 j i]
-      have hcc : starRingEnd ℂ (starRingEnd ℂ (u j)) = u j := by
-        apply Complex.ext <;> simp only [Complex.conj_re, Complex.conj_im, neg_neg]
+      rw [map_mul, map_mul, hK.1 i j]
+      have hcc : starRingEnd ℂ (starRingEnd ℂ (u i)) = u i :=
+        Complex.ext rfl (neg_neg (u i).im)
       rw [hcc]
       ring
     have hNullOrth : ∀ u v : Fin n → ℂ, (osrInner K u u).re = 0 → osrInner K u v = 0 := by
@@ -325,7 +324,11 @@ def osrQuotInner {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K
             2 * (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * Complex.normSq z =
               -((osrInner K v v).re + 1) := by
           have hDenNe : 2 * Complex.normSq z ≠ 0 := ne_of_gt h2Pos
-          field_simp [hDenNe]
+          have hRearr :
+              2 * (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * Complex.normSq z =
+                (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * (2 * Complex.normSq z) := by
+            ring
+          rw [hRearr, div_mul_cancel₀ _ hDenNe]
         linarith
       exact Complex.normSq_eq_zero.mp hNz
     have hDiff : osrInner K f1 g1 - osrInner K f2 g2 =
@@ -447,7 +450,7 @@ private theorem osr_finset_uniform_N {ι : Type*} [DecidableEq ι] (s : Finset �
     obtain ⟨Nt, hNt⟩ := ih (fun i hi => hEx i (Finset.mem_insert_of_mem hi))
     refine ⟨max Na Nt, fun i hi => ?_⟩
     rcases Finset.mem_insert.mp hi with rfl | hit
-    · exact hMono a Na (max Na Nt) (le_max_left _ _) hNa
+    · exact hMono i Na (max Na Nt) (le_max_left _ _) hNa
     · exact hMono i Nt (max Na Nt) (le_max_right _ _) (hNt i hit)
 
 private theorem osr_abs_sum_finset_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℝ) :
@@ -481,7 +484,7 @@ private theorem osr_rp_closed_cone {ι : Type*} (Kk : ℕ → ι → ι → ℂ)
       rw [map_sub, ← (hPos k).1 i j]
       ring
     have hTri := osr_cmod_add_le (Kcont j i - Kk k j i) (starRingEnd ℂ (Kk k i j - Kcont i j))
-    rw [← hSplit, osr_cmod_sub_comm, osr_cmod_conj] at hTri
+    rw [← hSplit, osr_cmod_sub_comm (Kcont j i) (Kk k j i), osr_cmod_conj] at hTri
     linarith
   · intro s c
     by_contra hNeg
@@ -570,7 +573,7 @@ private theorem osr_inner_herm {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : Osr
     rw [map_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [map_mul, map_mul, ← hK.1 j i, osr_conj_conj]
+  rw [map_mul, map_mul, hK.1 i j, osr_conj_conj]
   ring
 
 private theorem osr_inner_self_im {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K)
@@ -649,7 +652,10 @@ private theorem osr_inner_cauchy_schwarz {n : ℕ} (K : Fin n → Fin n → ℂ)
       rw [← hA0] at hSpec
       have hCancel : 2 * (-(B + 1) / (2 * Complex.normSq z)) * Complex.normSq z = -(B + 1) := by
         have hDen : 2 * Complex.normSq z ≠ 0 := ne_of_gt (by linarith)
-        field_simp [hDen]
+        have hRearr :
+            2 * (-(B + 1) / (2 * Complex.normSq z)) * Complex.normSq z =
+              (-(B + 1) / (2 * Complex.normSq z)) * (2 * Complex.normSq z) := by ring
+        rw [hRearr, div_mul_cancel₀ _ hDen]
       linarith
     rw [hNz]
     exact mul_nonneg hANn hBNn
@@ -657,7 +663,8 @@ private theorem osr_inner_cauchy_schwarz {n : ℕ} (K : Fin n → Fin n → ℂ)
     have hAlg : (-1 / A) ^ 2 * Complex.normSq z * A + 2 * (-1 / A) * Complex.normSq z =
         -(Complex.normSq z / A) := by
       have hANe : A ≠ 0 := ne_of_gt hAPos
-      field_simp [hANe]
+      have h1 : (-1 / A) ^ 2 * Complex.normSq z * A = (Complex.normSq z / A) * (A / A) := by ring
+      rw [h1, div_self hANe]
       ring
     have hDivLe : Complex.normSq z / A ≤ B := by linarith
     have hMul := (div_le_iff₀ hAPos).mp hDivLe
@@ -774,8 +781,7 @@ theorem thm_osr_rp_closed_cone_and_hilbert_quotient :
       refine ⟨hNn, hIm, hIff, fun hNe => ?_⟩
       exact lt_of_le_of_ne hNn (fun h0 => hNe (hIff.mp h0.symm))
   · intro z
-    apply Complex.ext <;> simp only [Vibe.YMContinuumReduction.ymrComplexConj,
-      Complex.conj_re, Complex.conj_im]
+    exact Complex.ext rfl rfl
 
 
 /-! ## Section 2: Transfer-Semigroup Descent to `V / N_K` and OS Spectral Log-Convexity -/
@@ -801,9 +807,9 @@ def osrQuotOp {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K)
         rw [map_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-      rw [map_mul, map_mul, ← hK.1 j i]
-      have hcc : starRingEnd ℂ (starRingEnd ℂ (u j)) = u j := by
-        apply Complex.ext <;> simp only [Complex.conj_re, Complex.conj_im, neg_neg]
+      rw [map_mul, map_mul, hK.1 i j]
+      have hcc : starRingEnd ℂ (starRingEnd ℂ (u i)) = u i :=
+        Complex.ext rfl (neg_neg (u i).im)
       rw [hcc]
       ring
     let u : Fin n → ℂ := osrVecSub f g
@@ -868,7 +874,11 @@ def osrQuotOp {n : ℕ} (K : Fin n → Fin n → ℂ) (hK : OsrIsOSPositive K)
           2 * (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * Complex.normSq z =
             -((osrInner K v v).re + 1) := by
         have hDen : 2 * Complex.normSq z ≠ 0 := ne_of_gt (by linarith)
-        field_simp [hDen]
+        have hRearr :
+            2 * (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * Complex.normSq z =
+              (-((osrInner K v v).re + 1) / (2 * Complex.normSq z)) * (2 * Complex.normSq z) := by
+          ring
+        rw [hRearr, div_mul_cancel₀ _ hDen]
       linarith
     have hz0 : z = 0 := Complex.normSq_eq_zero.mp hNz
     change z.re = 0
@@ -1148,8 +1158,9 @@ private theorem osr_grid_index_zero (a : ℝ) (ha : 0 < a) :
     osrGridIndex 0 a = 0 := by
   have hLe := (osr_grid_index_spec 0 a (le_refl 0) ha).2
   by_contra hNe
-  have hGe1 : (1 : ℝ) ≤ (osrGridIndex 0 a : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hNe)
-  nlinarith
+  have hPos : (0 : ℝ) < (osrGridIndex 0 a : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hNe)
+  have hMulPos : 0 < (osrGridIndex 0 a : ℝ) * a := mul_pos hPos ha
+  linarith
 
 private theorem osr_uniform_gap_inheritance_aux
     (a : ℕ → ℝ) (G : ℕ → ℝ → ℝ) (Ginf : ℕ → ℝ)
@@ -1206,7 +1217,7 @@ private theorem osr_uniform_gap_inheritance_aux
     dsimp only [η]
     have hCancel : (B + 1) * (δ / (3 * (B + 1))) = δ / 3 := by
       have hB1Ne : B + 1 ≠ 0 := ne_of_gt hB1Pos
-      field_simp [hB1Ne]
+      rw [← div_div, mul_comm, div_mul_cancel₀ _ hB1Ne]
     have hLt : B * (δ / (3 * (B + 1))) < (B + 1) * (δ / (3 * (B + 1))) :=
       mul_lt_mul_of_pos_right (by linarith) (div_pos hδPos (by linarith))
     linarith
@@ -1306,6 +1317,9 @@ private noncomputable def osrBisect (x : ℕ → ℝ) (M : ℝ) : ℕ → ℝ ×
   | 0 => (-M, M)
   | n + 1 => osrBisectStep x (osrBisect x M n)
 
+private theorem osr_bisect_succ (x : ℕ → ℝ) (M : ℝ) (n : ℕ) :
+    osrBisect x M (n + 1) = osrBisectStep x (osrBisect x M n) := rfl
+
 private theorem osr_bisect_props (x : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (hBd : ∀ k : ℕ, |x k| ≤ M) :
     ∀ n : ℕ,
       osrInfOften x (osrBisect x M n).1 (osrBisect x M n).2 ∧
@@ -1321,39 +1335,53 @@ private theorem osr_bisect_props (x : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (hBd
       linarith
   | succ k ih =>
     rcases ih with ⟨hInf, hWid, hLe⟩
-    unfold osrBisect osrBisectStep
     by_cases hLeft : osrInfOften x (osrBisect x M k).1 (((osrBisect x M k).1 + (osrBisect x M k).2) / 2)
-    · simp only [hLeft, ↓reduceIte]
+    · have hStep : osrBisect x M (k + 1) =
+          ((osrBisect x M k).1, ((osrBisect x M k).1 + (osrBisect x M k).2) / 2) := by
+        rw [osr_bisect_succ]
+        unfold osrBisectStep
+        simp only [hLeft, ↓reduceIte]
+      rw [hStep]
       refine ⟨hLeft, ?_, by linarith⟩
       rw [pow_succ]
-      have hPowNe : (2 : ℝ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
       have hHalf :
           ((osrBisect x M k).1 + (osrBisect x M k).2) / 2 - (osrBisect x M k).1 =
             ((osrBisect x M k).2 - (osrBisect x M k).1) / 2 := by ring
-      rw [hHalf, hWid]
-      field_simp [hPowNe]
-    · simp only [hLeft, ↓reduceIte]
+      rw [hHalf, hWid, div_div]
+    · have hStep : osrBisect x M (k + 1) =
+          (((osrBisect x M k).1 + (osrBisect x M k).2) / 2, (osrBisect x M k).2) := by
+        rw [osr_bisect_succ]
+        unfold osrBisectStep
+        simp only [hLeft, ↓reduceIte]
+      rw [hStep]
       have hRight : osrInfOften x (((osrBisect x M k).1 + (osrBisect x M k).2) / 2) (osrBisect x M k).2 :=
         (osr_inf_often_bisect x _ _ hInf).resolve_left hLeft
       refine ⟨hRight, ?_, by linarith⟩
       rw [pow_succ]
-      have hPowNe : (2 : ℝ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
       have hHalf :
           (osrBisect x M k).2 - ((osrBisect x M k).1 + (osrBisect x M k).2) / 2 =
             ((osrBisect x M k).2 - (osrBisect x M k).1) / 2 := by ring
-      rw [hHalf, hWid]
-      field_simp [hPowNe]
+      rw [hHalf, hWid, div_div]
 
 private theorem osr_bisect_step_nested (x : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (hBd : ∀ k : ℕ, |x k| ≤ M)
     (n : ℕ) :
     (osrBisect x M n).1 ≤ (osrBisect x M (n + 1)).1 ∧
     (osrBisect x M (n + 1)).2 ≤ (osrBisect x M n).2 := by
   have hLe := (osr_bisect_props x M hM hBd n).2.2
-  unfold osrBisect osrBisectStep
   by_cases hLeft : osrInfOften x (osrBisect x M n).1 (((osrBisect x M n).1 + (osrBisect x M n).2) / 2)
-  · simp only [hLeft, ↓reduceIte]
+  · have hStep : osrBisect x M (n + 1) =
+        ((osrBisect x M n).1, ((osrBisect x M n).1 + (osrBisect x M n).2) / 2) := by
+      rw [osr_bisect_succ]
+      unfold osrBisectStep
+      simp only [hLeft, ↓reduceIte]
+    rw [hStep]
     exact ⟨le_refl _, by linarith⟩
-  · simp only [hLeft, ↓reduceIte]
+  · have hStep : osrBisect x M (n + 1) =
+        (((osrBisect x M n).1 + (osrBisect x M n).2) / 2, (osrBisect x M n).2) := by
+      rw [osr_bisect_succ]
+      unfold osrBisectStep
+      simp only [hLeft, ↓reduceIte]
+    rw [hStep]
     exact ⟨by linarith, le_refl _⟩
 
 private theorem osr_bisect_mono (x : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (hBd : ∀ k : ℕ, |x k| ≤ M) :
@@ -1379,6 +1407,17 @@ private noncomputable def osrPickNext (x : ℕ → ℝ) (lo hi : ℝ) (prev : �
     (fun h => Classical.choose h)
     (fun _ => prev + 1)
 
+private theorem osr_pick_next_spec (x : ℕ → ℝ) (lo hi : ℝ) (prev : ℕ)
+    (hEx : ∃ k : ℕ, prev + 1 ≤ k ∧ lo ≤ x k ∧ x k ≤ hi) :
+    prev + 1 ≤ osrPickNext x lo hi prev ∧
+    lo ≤ x (osrPickNext x lo hi prev) ∧
+    x (osrPickNext x lo hi prev) ≤ hi := by
+  have hEq : osrPickNext x lo hi prev = Classical.choose hEx := by
+    unfold osrPickNext
+    simp only [hEx, ↓reduceDIte]
+  rw [hEq]
+  exact Classical.choose_spec hEx
+
 private noncomputable def osrExtractIdx (x : ℕ → ℝ) (M : ℝ) : ℕ → ℕ
   | 0 =>
     let iv := osrBisect x M 0
@@ -1388,6 +1427,17 @@ private noncomputable def osrExtractIdx (x : ℕ → ℝ) (M : ℝ) : ℕ → �
   | n + 1 =>
     let iv := osrBisect x M (n + 1)
     osrPickNext x iv.1 iv.2 (osrExtractIdx x M n)
+
+private theorem osr_extract_zero (x : ℕ → ℝ) (M : ℝ) :
+    osrExtractIdx x M 0 =
+      @dite _ (∃ k : ℕ, 0 ≤ k ∧ (osrBisect x M 0).1 ≤ x k ∧ x k ≤ (osrBisect x M 0).2)
+        (Classical.propDecidable _)
+        (fun h => Classical.choose h)
+        (fun _ => 0) := rfl
+
+private theorem osr_extract_succ (x : ℕ → ℝ) (M : ℝ) (n : ℕ) :
+    osrExtractIdx x M (n + 1) =
+      osrPickNext x (osrBisect x M (n + 1)).1 (osrBisect x M (n + 1)).2 (osrExtractIdx x M n) := rfl
 
 private theorem osr_nat_lt_two_pow_real : ∀ n : ℕ, (n : ℝ) < (2 : ℝ) ^ n := by
   intro n
@@ -1428,33 +1478,37 @@ private theorem osr_bw_subseq (x : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (hBd : 
   let ψ : ℕ → ℕ := osrExtractIdx x M
   have hStrict : ∀ n : ℕ, ψ n < ψ (n + 1) := by
     intro n
-    have hEx := (osr_bisect_props x M hM hBd (n + 1)).1 (ψ n + 1)
-    have hEq : ψ (n + 1) = Classical.choose hEx := by
-      dsimp only [ψ]
-      unfold osrExtractIdx osrPickNext
-      simp only [hEx, ↓reduceDIte]
-    rw [hEq]
-    have hSpec := (Classical.choose_spec hEx).1
+    have hEx : ∃ k : ℕ, osrExtractIdx x M n + 1 ≤ k ∧
+        (osrBisect x M (n + 1)).1 ≤ x k ∧ x k ≤ (osrBisect x M (n + 1)).2 :=
+      (osr_bisect_props x M hM hBd (n + 1)).1 (osrExtractIdx x M n + 1)
+    have hSpec := (osr_pick_next_spec x _ _ (osrExtractIdx x M n) hEx).1
+    have hStep : ψ (n + 1) =
+        osrPickNext x (osrBisect x M (n + 1)).1 (osrBisect x M (n + 1)).2 (osrExtractIdx x M n) :=
+      osr_extract_succ x M n
+    change osrExtractIdx x M n < ψ (n + 1)
+    rw [hStep]
     omega
   have hXIn : ∀ n : ℕ, (osrBisect x M n).1 ≤ x (ψ n) ∧ x (ψ n) ≤ (osrBisect x M n).2 := by
     intro n
     cases n with
     | zero =>
-      have hEx := (osr_bisect_props x M hM hBd 0).1 0
+      have hEx : ∃ k : ℕ, 0 ≤ k ∧ (osrBisect x M 0).1 ≤ x k ∧ x k ≤ (osrBisect x M 0).2 :=
+        (osr_bisect_props x M hM hBd 0).1 0
       have hEq : ψ 0 = Classical.choose hEx := by
-        dsimp only [ψ]
-        unfold osrExtractIdx
+        change osrExtractIdx x M 0 = Classical.choose hEx
+        rw [osr_extract_zero]
         simp only [hEx, ↓reduceDIte]
       rw [hEq]
       exact (Classical.choose_spec hEx).2
     | succ m =>
-      have hEx := (osr_bisect_props x M hM hBd (m + 1)).1 (ψ m + 1)
-      have hEq : ψ (m + 1) = Classical.choose hEx := by
-        dsimp only [ψ]
-        unfold osrExtractIdx osrPickNext
-        simp only [hEx, ↓reduceDIte]
-      rw [hEq]
-      exact (Classical.choose_spec hEx).2
+      have hEx : ∃ k : ℕ, osrExtractIdx x M m + 1 ≤ k ∧
+          (osrBisect x M (m + 1)).1 ≤ x k ∧ x k ≤ (osrBisect x M (m + 1)).2 :=
+        (osr_bisect_props x M hM hBd (m + 1)).1 (osrExtractIdx x M m + 1)
+      have hStep : ψ (m + 1) =
+          osrPickNext x (osrBisect x M (m + 1)).1 (osrBisect x M (m + 1)).2 (osrExtractIdx x M m) :=
+        osr_extract_succ x M m
+      rw [hStep]
+      exact (osr_pick_next_spec x _ _ (osrExtractIdx x M m) hEx).2
   have hLBound : |L| ≤ M := by
     have h0 := hLIn 0
     simp only [osrBisect] at h0
@@ -1795,13 +1849,11 @@ theorem thm_osr_conditional_clay_millennium_reduction :
   have hMpackNn : ∀ idx : ℕ, 0 ≤ Mpack idx := by
     intro idx
     dsimp only [Mpack]
-    rcases Nat.mod_lt idx (by omega : 0 < 4) with hLt
     have hCases : idx % 4 = 0 ∨ idx % 4 = 1 ∨ idx % 4 = 2 ∨ idx % 4 = 3 := by omega
     rcases hCases with h0 | h1 | h2 | h3
     · rw [h0]; exact U.hMinfNonneg
     · rw [h1]; exact U.hMSNonneg _
     · rw [h2]
-      dsimp only
       by_cases hi : (osrUnpair2 (idx / 4 / 2)).1 < n
       · simp only [hi, ↓reduceDIte]
         by_cases hj : (osrUnpair2 (idx / 4 / 2)).2 < n
@@ -1817,7 +1869,6 @@ theorem thm_osr_conditional_clay_millennium_reduction :
     · rw [h0]; exact U.hGinfBd k
     · rw [h1]; exact U.hSBd k _
     · rw [h2]
-      dsimp only
       by_cases hi : (osrUnpair2 (idx / 4 / 2)).1 < n
       · simp only [hi, ↓reduceDIte]
         by_cases hj : (osrUnpair2 (idx / 4 / 2)).2 < n
@@ -1839,7 +1890,6 @@ theorem thm_osr_conditional_clay_millennium_reduction :
         · simp only [hj, ↓reduceDIte, abs_zero]; exact le_refl 0
       · simp only [hi, ↓reduceDIte, abs_zero]; exact le_refl 0
     · rw [h3]
-      dsimp only
       let pr := osrUnpair2 (idx / 4)
       let mStep := osrGridIndex ((pr.1 : ℝ) / (2 : ℝ) ^ pr.2) (U.a k)
       have hDec := B.hUnifDecay k mStep
@@ -1861,6 +1911,7 @@ theorem thm_osr_conditional_clay_millennium_reduction :
           |U.G k ((mStep : ℝ) * U.a k) - U.Ginf k| + |U.Ginf k| := by
         rw [hEq]
         exact abs_add_le _ _
+      change |U.G k ((mStep : ℝ) * U.a k)| ≤ U.Minf + B.C
       linarith
   obtain ⟨φ, Lpack, hφInc, hLpackBd, hLpackConv⟩ :=
     osr_diag_compactness_aux pack Mpack hMpackNn hPackBd
@@ -1889,6 +1940,7 @@ theorem thm_osr_conditional_clay_millennium_reduction :
     have hEq : pack (φ k) (4 * i + 1) = U.S (φ k) i := by
       dsimp only [pack]
       rw [hMod, hDiv]
+      rfl
     rwa [hEq] at hSpec
   have hSBdCont : ∀ i : ℕ, |Scont i| ≤ U.MS i := by
     intro i
@@ -1898,6 +1950,7 @@ theorem thm_osr_conditional_clay_millennium_reduction :
     have hMEq : Mpack (4 * i + 1) = U.MS i := by
       dsimp only [Mpack]
       rw [hMod, hDiv]
+      rfl
     rwa [hMEq] at hBd
   have hLimK : OsrKernelPointwiseLimit (fun k => U.K (φ k)) Kcont := by
     intro i j ε hε
@@ -1912,22 +1965,18 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       have hMod : (4 * (2 * m0) + 2) % 4 = 2 := by omega
       have hDiv4 : (4 * (2 * m0) + 2) / 4 = 2 * m0 := by omega
       have hDiv2 : (2 * m0) / 2 = m0 := by omega
-      have hMod2 : (2 * m0) % 2 = 0 := by omega
-      rw [hMod]
-      dsimp only
-      rw [hDiv4, hDiv2, hMod2]
+      have hMod2 : (2 * osrPair2 i.val j.val) % 2 = 0 := by omega
+      rw [hMod, hDiv4, hDiv2]
       dsimp only [m0]
       rw [osr_unpair2_pair2 i.val j.val]
-      simp only [i.isLt, j.isLt, ↓reduceDIte, ↓reduceIte, Fin.eta]
+      simp only [i.isLt, j.isLt, hMod2, ↓reduceDIte, ↓reduceIte, Fin.eta]
     have hImEq : pack (φ k) (4 * (2 * m0 + 1) + 2) = (U.K (φ k) i j).im := by
       dsimp only [pack]
       have hMod : (4 * (2 * m0 + 1) + 2) % 4 = 2 := by omega
       have hDiv4 : (4 * (2 * m0 + 1) + 2) / 4 = 2 * m0 + 1 := by omega
       have hDiv2 : (2 * m0 + 1) / 2 = m0 := by omega
-      have hMod2 : (2 * m0 + 1) % 2 ≠ 0 := by omega
-      rw [hMod]
-      dsimp only
-      rw [hDiv4, hDiv2]
+      have hMod2 : (2 * osrPair2 i.val j.val + 1) % 2 ≠ 0 := by omega
+      rw [hMod, hDiv4, hDiv2]
       dsimp only [m0]
       rw [osr_unpair2_pair2 i.val j.val]
       simp only [i.isLt, j.isLt, hMod2, ↓reduceDIte, ↓reduceIte, Fin.eta]
@@ -1935,7 +1984,8 @@ theorem thm_osr_conditional_clay_millennium_reduction :
     rw [hImEq] at hImSpec
     have hModLe := osr_cmod_le_abs_re_add_abs_im (U.K (φ k) i j - Kcont i j)
     rw [Complex.sub_re, Complex.sub_im] at hModLe
-    dsimp only [Kcont, m0] at hModLe hReSpec hImSpec ⊢
+    dsimp only [Kcont] at hModLe ⊢
+    dsimp only [m0] at hReSpec hImSpec
     linarith
   have hKOS : OsrIsOSPositive Kcont :=
     osr_rp_closed_cone (fun k => U.K (φ k)) Kcont (fun k => U.hKOS (φ k)) hLimK
@@ -1952,9 +2002,8 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       dsimp only [pack]
       have hMod : (4 * osrPair2 p r + 3) % 4 = 3 := by omega
       have hDiv : (4 * osrPair2 p r + 3) / 4 = osrPair2 p r := by omega
-      rw [hMod]
-      dsimp only
-      rw [hDiv, osr_unpair2_pair2 p r]
+      rw [hMod, hDiv, osr_unpair2_pair2 p r]
+      rfl
     rwa [hEq] at hSpec
   have hDyadLip : ∀ (p1 r1 p2 r2 : ℕ),
       |gDyad p1 r1 - gDyad p2 r2| ≤
@@ -1989,7 +2038,10 @@ theorem thm_osr_conditional_clay_millennium_reduction :
         mul_le_mul_of_nonneg_left (by linarith) U.hLLipNonneg
       have hL1Pos : 0 < U.LLip + 1 := by linarith [U.hLLipNonneg]
       have hCancel : (U.LLip + 1) * (2 * (δ / (6 * (U.LLip + 1)))) = δ / 3 := by
-        field_simp [ne_of_gt hL1Pos]
+        rw [← div_div]
+        have hRearr : (U.LLip + 1) * (2 * (δ / 6 / (U.LLip + 1))) =
+            2 * ((δ / 6 / (U.LLip + 1)) * (U.LLip + 1)) := by ring
+        rw [hRearr, div_mul_cancel₀ _ (ne_of_gt hL1Pos)]
         ring
       have hStrict : U.LLip * (2 * (δ / (6 * (U.LLip + 1)))) <
           (U.LLip + 1) * (2 * (δ / (6 * (U.LLip + 1)))) :=
@@ -2016,18 +2068,18 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       IsLUB { y : ℝ | ∃ p r : ℕ, y = gDyad p r - U.LLip * |t - (p : ℝ) / (2 : ℝ) ^ r| } L := by
     intro t
     refine Real.exists_isLUB ?_ ?_
-    · exact ⟨gDyad 0 0 - U.LLip * |t - (0 : ℝ) / (2 : ℝ) ^ 0|, 0, 0, rfl⟩
-    · refine ⟨gDyad 0 0 + U.LLip * |t - (0 : ℝ) / (2 : ℝ) ^ 0|, fun y hy => ?_⟩
+    · exact ⟨gDyad 0 0 - U.LLip * |t - ((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0|, 0, 0, rfl⟩
+    · refine ⟨gDyad 0 0 + U.LLip * |t - ((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0|, fun y hy => ?_⟩
       rcases hy with ⟨p, r, rfl⟩
       have hL := hDyadLip p r 0 0
       have hDiffLe : gDyad p r - gDyad 0 0 ≤
-          U.LLip * |((p : ℝ) / (2 : ℝ) ^ r) - ((0 : ℝ) / (2 : ℝ) ^ 0)| := (abs_le.mp hL).2
-      have hTri : |((p : ℝ) / (2 : ℝ) ^ r) - ((0 : ℝ) / (2 : ℝ) ^ 0)| ≤
-          |t - (p : ℝ) / (2 : ℝ) ^ r| + |t - (0 : ℝ) / (2 : ℝ) ^ 0| := by
-        have hEq : ((p : ℝ) / (2 : ℝ) ^ r) - ((0 : ℝ) / (2 : ℝ) ^ 0) =
-            -((t - (p : ℝ) / (2 : ℝ) ^ r)) + (t - (0 : ℝ) / (2 : ℝ) ^ 0) := by ring
+          U.LLip * |((p : ℝ) / (2 : ℝ) ^ r) - (((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0)| := (abs_le.mp hL).2
+      have hTri : |((p : ℝ) / (2 : ℝ) ^ r) - (((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0)| ≤
+          |t - (p : ℝ) / (2 : ℝ) ^ r| + |t - ((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0| := by
+        have hEq : ((p : ℝ) / (2 : ℝ) ^ r) - (((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0) =
+            -((t - (p : ℝ) / (2 : ℝ) ^ r)) + (t - ((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0) := by ring
         rw [hEq]
-        have hA := abs_add_le (-(t - (p : ℝ) / (2 : ℝ) ^ r)) (t - (0 : ℝ) / (2 : ℝ) ^ 0)
+        have hA := abs_add_le (-(t - (p : ℝ) / (2 : ℝ) ^ r)) (t - ((0 : ℕ) : ℝ) / (2 : ℝ) ^ 0)
         rwa [abs_neg] at hA
       have hMul := mul_le_mul_of_nonneg_left hTri U.hLLipNonneg
       linarith
@@ -2105,7 +2157,7 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       have h2 : U.LLip * |t - q0| ≤ U.LLip * (ε / (6 * (U.LLip + 1))) :=
         mul_le_mul_of_nonneg_left (le_trans hTq0 (le_of_lt hStepLt)) U.hLLipNonneg
       have hCancel : (U.LLip + 1) * (ε / (6 * (U.LLip + 1))) = ε / 6 := by
-        field_simp [ne_of_gt hL1Pos]
+        rw [← div_div, mul_comm, div_mul_cancel₀ _ (ne_of_gt hL1Pos)]
       have hStrict : U.LLip * (ε / (6 * (U.LLip + 1))) < (U.LLip + 1) * (ε / (6 * (U.LLip + 1))) :=
         mul_lt_mul_of_pos_right (by linarith) (div_pos hε (by positivity))
       linarith
@@ -2128,13 +2180,13 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       change |U.G (φ k) xt - U.G (φ k) xq| ≤ U.LLip * |xt - xq| at hL
       have hBound : |xt - xq| < ε / (3 * (U.LLip + 1)) := by
         have hSum : ε / (6 * (U.LLip + 1)) + 2 * (ε / (12 * (U.LLip + 1))) = ε / (3 * (U.LLip + 1)) := by
-          field_simp [ne_of_gt hL1Pos]
+          rw [← div_div, ← div_div, ← div_div]
           ring
         linarith
       have hMul : U.LLip * |xt - xq| ≤ U.LLip * (ε / (3 * (U.LLip + 1))) :=
         mul_le_mul_of_nonneg_left (le_of_lt hBound) U.hLLipNonneg
       have hCancel : (U.LLip + 1) * (ε / (3 * (U.LLip + 1))) = ε / 3 := by
-        field_simp [ne_of_gt hL1Pos]
+        rw [← div_div, mul_comm, div_mul_cancel₀ _ (ne_of_gt hL1Pos)]
       have hStrict : U.LLip * (ε / (3 * (U.LLip + 1))) < (U.LLip + 1) * (ε / (3 * (U.LLip + 1))) :=
         mul_lt_mul_of_pos_right (by linarith) (div_pos hε (by positivity))
       linarith
@@ -2299,15 +2351,24 @@ private theorem osr_u1_lipschitz (t1 t2 : ℝ) (ht1 : 0 ≤ t1) (ht2 : 0 ≤ t2)
     unfold osrU1Correlator
     have h1Ne : (1 + t1) ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos h1Pos)
     have h2Ne : (1 + t2) ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos h2Pos)
-    field_simp [h1Ne, h2Ne]
+    rw [div_sub_div _ _ h1Ne h2Ne]
+    congr 1
     ring
   rw [hId, abs_div, abs_mul, abs_of_pos hDenPos, abs_of_pos (by linarith : 0 < 2 + t1 + t2),
     abs_sub_comm t2 t1]
   have hNumLe : 2 + t1 + t2 ≤ 2 * ((1 + t1) ^ 2 * (1 + t2) ^ 2) := by
-    have hP1 : 1 ≤ 1 + t1 := by linarith
-    have hP2 : 1 ≤ 1 + t2 := by linarith
-    have hP12 : 1 + t1 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 := by nlinarith
-    have hP22 : 1 + t2 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 := by nlinarith
+    have hS1 : 1 ≤ (1 + t1) ^ 2 := by nlinarith
+    have hS2 : 1 ≤ (1 + t2) ^ 2 := by nlinarith
+    have hP12 : 1 + t1 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 := by
+      have hA : 1 + t1 ≤ (1 + t1) ^ 2 := by nlinarith
+      have hB : (1 + t1) ^ 2 * 1 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 :=
+        mul_le_mul_of_nonneg_left hS2 (sq_nonneg _)
+      linarith
+    have hP22 : 1 + t2 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 := by
+      have hA : 1 + t2 ≤ (1 + t2) ^ 2 := by nlinarith
+      have hB : 1 * (1 + t2) ^ 2 ≤ (1 + t1) ^ 2 * (1 + t2) ^ 2 :=
+        mul_le_mul_of_nonneg_right hS1 (sq_nonneg _)
+      linarith
     linarith
   rw [div_le_iff₀ hDenPos]
   have hMul := mul_le_mul_of_nonneg_left hNumLe (abs_nonneg (t1 - t2))
@@ -2498,29 +2559,34 @@ theorem thm_osr_clay_hypothesis_independence_countermodels :
     have hbPos : 0 < b := by dsimp only [b]; linarith
     have habPos : 0 < a + b := by linarith
     have hKtt : K true true = 1 / a ^ 2 := by
-      dsimp only [K, osrU1Kernel, a]
-      simp only [↓reduceIte]
+      change 1 / (1 + t1 + t1) ^ 2 = 1 / (1 + 2 * t1) ^ 2
       congr 1; ring
     have hKff : K false false = 1 / b ^ 2 := by
-      dsimp only [K, osrU1Kernel, b]
-      simp only [Bool.false_eq_true, ↓reduceIte]
+      change 1 / (1 + t2 + t2) ^ 2 = 1 / (1 + 2 * t2) ^ 2
       congr 1; ring
     have hKtf : K true false = 4 / (a + b) ^ 2 := by
-      dsimp only [K, osrU1Kernel, a, b]
-      simp only [Bool.false_eq_true, ↓reduceIte]
+      change 1 / (1 + t1 + t2) ^ 2 = 4 / (a + b) ^ 2
       have hHalf : 1 + t1 + t2 = (a + b) / 2 := by dsimp only [a, b]; ring
       rw [hHalf]
-      have hNe : a + b ≠ 0 := ne_of_gt habPos
-      field_simp [hNe]
+      have hDen1Ne : ((a + b) / 2) ^ 2 ≠ 0 :=
+        pow_ne_zero 2 (div_ne_zero (ne_of_gt habPos) (by norm_num))
+      have hDen2Ne : (a + b) ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt habPos)
+      rw [div_eq_div_iff hDen1Ne hDen2Ne]
       ring
     have hDetId :
         K true true * K false false - K true false ^ 2 =
           (a - b) ^ 2 * ((a + b) ^ 2 + 4 * a * b) / (a ^ 2 * b ^ 2 * (a + b) ^ 4) := by
       rw [hKtt, hKff, hKtf]
-      have haNe : a ≠ 0 := ne_of_gt haPos
-      have hbNe : b ≠ 0 := ne_of_gt hbPos
-      have habNe : a + b ≠ 0 := ne_of_gt habPos
-      field_simp [haNe, hbNe, habNe]
+      have haNe : a ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt haPos)
+      have hbNe : b ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt hbPos)
+      have hab4Ne : (a + b) ^ 4 ≠ 0 := pow_ne_zero 4 (ne_of_gt habPos)
+      have hSqTf : (4 / (a + b) ^ 2) ^ 2 = 16 / (a + b) ^ 4 := by
+        rw [div_pow]
+        have hN : (4 : ℝ) ^ 2 = 16 := by norm_num
+        have hD : ((a + b) ^ 2) ^ 2 = (a + b) ^ 4 := by ring
+        rw [hN, hD]
+      rw [div_mul_div_comm, one_mul, hSqTf, div_sub_div _ _ (mul_ne_zero haNe hbNe) hab4Ne]
+      congr 1
       ring
     refine ⟨by rw [hKtt]; positivity, ?_, ?_⟩
     · rw [hDetId]
@@ -2537,7 +2603,7 @@ theorem thm_osr_clay_hypothesis_independence_countermodels :
         mul_pos (sq_pos_of_ne_zero habDiff) (by positivity)
       exact div_pos hNumPos (by positivity)
   · intro a m haPos haZero hm
-    refine ⟨fun k n => ?_, fun t ht ε hε => ?_⟩
+    refine ⟨fun k n => ?_, fun t _ht ε hε => ?_⟩
     · unfold osrCollapseAmp
       rw [sub_zero, abs_of_pos (mul_pos (haPos k) (Real.exp_pos _))]
     · obtain ⟨N, hN⟩ := haZero ε hε
@@ -2563,7 +2629,8 @@ theorem thm_osr_clay_hypothesis_independence_countermodels :
       rw [sub_zero, abs_of_pos (Real.exp_pos _)]
       congr 1
       have haNe : a k ≠ 0 := ne_of_gt (haPos k)
-      field_simp [haNe]
+      rw [div_eq_iff haNe]
+      ring
     · let L : ℝ := max 1 (Real.log (1 / ε) + 1)
       have hLPos : 0 < L := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
       let cut : ℝ := min (t / 2) (m * t / (2 * L))
@@ -2602,7 +2669,7 @@ theorem thm_osr_clay_hypothesis_independence_countermodels :
       rw [div_eq_iff haNe]
       ring
     · unfold Vibe.YMContinuumReduction.ymrDeltaGood
-      rw [div_eq_iff haNe]
+      exact mul_div_cancel_right₀ m haNe
 
 end OsterwalderSchraderContinuumMassGap
 end Vibe

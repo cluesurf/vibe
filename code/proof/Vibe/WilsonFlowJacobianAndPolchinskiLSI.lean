@@ -21,7 +21,6 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
@@ -223,7 +222,7 @@ private theorem wfj_liouville_continuous_band (Lp : ℕ) (P : ℝ) (L S g : ℝ 
       (fun r => -3 * (Lp : ℝ) * (P - S 0) * r - L r) (fun s => 3 * (Lp : ℝ) * (S 0 - S s))
       t ht hF0 hDF (fun s hs _ => mul_nonneg hCoeffNn (by linarith [hDesc s hs]))
     linarith
-  have hAbs : |L t| ≤ 3 * (Lp : ℝ) * P * t := abs_le.mpr ⟨hLo, hHiGlobal⟩
+  have hAbs : |L t| ≤ 3 * (Lp : ℝ) * P * t := abs_le.mpr ⟨by linarith [hLo], hHiGlobal⟩
   exact ⟨hDesc t ht, hAbs, hLo, hHiMono⟩
 
 /-- Headline 1: Exact `SU(2)` unit-speed `S^3` single-plaquette Laplacian trace identity
@@ -281,19 +280,23 @@ theorem thm_wfj_su2_liouville_trace_and_monotonicity_band :
       refine (hDL s).congr_deriv ?_
       norm_num
     have hB := wfj_liouville_continuous_band 3 P L S g hL0 hDL3 hSR hDS t ht
-    have hC : (3 : ℝ) * ((3 : ℕ) : ℝ) = 9 := by norm_num
+    simp only [Nat.cast_ofNat] at hB
     refine ⟨?_, ?_, ?_⟩
-    · linarith [hB.2.1, show 3 * ((3 : ℕ) : ℝ) * P * t = 9 * P * t by rw [hC]]
-    · linarith [hB.2.2.1, show -3 * ((3 : ℕ) : ℝ) * P * t = -9 * P * t by nlinarith [hC]]
-    · linarith [hB.2.2.2, show -3 * ((3 : ℕ) : ℝ) * (P - S 0) * t = -9 * (P - S 0) * t by nlinarith [hC]]
+    · have hEq : (3 : ℝ) * 3 * P * t = 9 * P * t := by ring
+      linarith [hB.2.1, hEq]
+    · have hEq : -3 * (3 : ℝ) * P * t = -9 * P * t := by ring
+      linarith [hB.2.2.1, hEq]
+    · have hEq : -3 * (3 : ℝ) * (P - S 0) * t = -9 * (P - S 0) * t := by ring
+      linarith [hB.2.2.2, hEq]
   · intro P L S g hL0 hDL hSR hDS t ht
     have hDL4 : ∀ s : ℝ, HasDerivAt L (-3 * ((4 : ℕ) : ℝ) * (P - S s)) s := by
       intro s
       refine (hDL s).congr_deriv ?_
       norm_num
     have hB := wfj_liouville_continuous_band 4 P L S g hL0 hDL4 hSR hDS t ht
-    have hC : (3 : ℝ) * ((4 : ℕ) : ℝ) = 12 := by norm_num
-    linarith [hB.2.1, show 3 * ((4 : ℕ) : ℝ) * P * t = 12 * P * t by rw [hC]]
+    simp only [Nat.cast_ofNat] at hB
+    have hEq : (3 : ℝ) * 4 * P * t = 12 * P * t := by ring
+    linarith [hB.2.1, hEq]
 
 
 /-! ## Section 2: Skew Maurer-Cartan Connection, Trace Invariance, and Gronwall Instability -/
@@ -313,11 +316,12 @@ def wfjAdMat (v : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
 private theorem wfj_ad_mat_skew (v : Fin 3 → ℝ) : (wfjAdMat v)ᵀ = -(wfjAdMat v) := by
   ext ⟨i, hi⟩ ⟨j, hj⟩
   match i, j, hi, hj with
-  | 0, 0, _, _ | 0, 1, _, _ | 0, 2, _, _
-  | 1, 0, _, _ | 1, 1, _, _ | 1, 2, _, _
-  | 2, 0, _, _ | 2, 1, _, _ | 2, 2, _, _ =>
+  | 0, 0, _, _ | 1, 1, _, _ | 2, 2, _, _
+  | 0, 1, _, _ | 1, 2, _, _ | 2, 0, _, _ =>
     simp only [Matrix.transpose_apply, Matrix.neg_apply, wfjAdMat, Matrix.of_apply]
     ring
+  | 1, 0, _, _ | 0, 2, _, _ | 2, 1, _, _ =>
+    simp only [Matrix.transpose_apply, Matrix.neg_apply, wfjAdMat, Matrix.of_apply]
   | _ + 3, _, h, _ => omega
   | _, _ + 3, _, h => omega
 
@@ -394,8 +398,10 @@ private theorem wfj_gronwall_norm_envelope (E E' : ℝ → ℝ) (lamMin lamMax :
       rw [mul_zero, Real.exp_zero, one_mul, sub_self]
     have hDF : ∀ s : ℝ, HasDerivAt F (Real.exp (8 * lamMax * s) * (8 * lamMax * E s + E' s)) s := by
       intro s
-      have hLin : HasDerivAt (fun r => 8 * lamMax * r) (8 * lamMax) s := by
-        simpa only [mul_one] using (hasDerivAt_id s).const_mul (8 * lamMax)
+      have hLin : HasDerivAt (fun r : ℝ => 8 * lamMax * r) (8 * lamMax) s := by
+        have h := (hasDerivAt_id s).const_mul (8 * lamMax)
+        refine h.congr_deriv ?_
+        ring
       have hExp : HasDerivAt (fun r => Real.exp (8 * lamMax * r))
           (Real.exp (8 * lamMax * s) * (8 * lamMax)) s :=
         (Real.hasDerivAt_exp (8 * lamMax * s)).comp s hLin
@@ -420,8 +426,10 @@ private theorem wfj_gronwall_norm_envelope (E E' : ℝ → ℝ) (lamMin lamMax :
       rw [mul_zero, Real.exp_zero, one_mul, sub_self]
     have hDG : ∀ s : ℝ, HasDerivAt G (Real.exp (8 * lamMin * s) * (-(8 * lamMin * E s + E' s))) s := by
       intro s
-      have hLin : HasDerivAt (fun r => 8 * lamMin * r) (8 * lamMin) s := by
-        simpa only [mul_one] using (hasDerivAt_id s).const_mul (8 * lamMin)
+      have hLin : HasDerivAt (fun r : ℝ => 8 * lamMin * r) (8 * lamMin) s := by
+        have h := (hasDerivAt_id s).const_mul (8 * lamMin)
+        refine h.congr_deriv ?_
+        ring
       have hExp : HasDerivAt (fun r => Real.exp (8 * lamMin * r))
           (Real.exp (8 * lamMin * s) * (8 * lamMin)) s :=
         (Real.hasDerivAt_exp (8 * lamMin * s)).comp s hLin
@@ -536,12 +544,16 @@ theorem thm_wfj_skew_connection_trace_and_gronwall_instability :
         refine ⟨tWit, htPos, ?_⟩
         have hArg : 4 * (lamMax - lamMin) * tWit = Real.log M + 1 :=
           mul_div_cancel₀ (Real.log M + 1) (ne_of_gt hGapPos)
-        rw [hArg, ← Real.exp_log hM]
-        exact Real.exp_lt_exp.mpr (by linarith)
+        have hExpLt : Real.exp (Real.log M) < Real.exp (Real.log M + 1) :=
+          Real.exp_lt_exp.mpr (by linarith)
+        rw [Real.exp_log hM] at hExpLt
+        rw [hArg]
+        exact hExpLt
       · refine ⟨1, by norm_num, ?_⟩
         have hGt1 : 1 < Real.exp (4 * (lamMax - lamMin) * 1) := by
-          rw [← Real.exp_zero]
-          exact Real.exp_lt_exp.mpr (by linarith)
+          have hE : Real.exp 0 < Real.exp (4 * (lamMax - lamMin) * 1) :=
+            Real.exp_lt_exp.mpr (by linarith)
+          rwa [Real.exp_zero] at hE
         linarith
 
 
@@ -637,7 +649,7 @@ private theorem wfj_push_chain_rule (beta : ℝ) (S0 S0' S0'' Phi' Phi'' Phi''' 
          wfjPushHJac (Phi' (u v0)) (Phi'' (u v0)) (Phi''' (u v0))) v0 := by
     refine hQuot.congr_deriv ?_
     unfold wfjPushHBare wfjPushHCoord wfjPushHJac
-    simp only [div_eq_mul_inv, inv_pow]
+    simp only [Pi.add_apply, div_eq_mul_inv, ← inv_pow]
     linear_combination
       (beta * S0'' (u v0) * (Phi' (u v0))⁻¹ ^ 2 +
         Phi''' (u v0) * Phi' (u v0) * (Phi' (u v0))⁻¹ ^ 4 -
@@ -685,15 +697,19 @@ private theorem wfj_witness_concavity :
   have hS0'D : HasDerivAt (fun x : ℝ => x) 1 (wfjWitInv 0) := hasDerivAt_id (wfjWitInv 0)
   have hP1D : HasDerivAt wfjWitPhi1 (wfjWitPhi2 (wfjWitInv 0)) (wfjWitInv 0) := by
     have hLin : HasDerivAt (fun x : ℝ => 2 * x) 2 (wfjWitInv 0) := by
-      simpa only [mul_one] using (hasDerivAt_id (wfjWitInv 0)).const_mul 2
+      have h := (hasDerivAt_id (wfjWitInv 0)).const_mul (2 : ℝ)
+      refine h.congr_deriv ?_
+      ring
     have hExp := (Real.hasDerivAt_exp (2 * wfjWitInv 0)).comp (wfjWitInv 0) hLin
     refine hExp.congr_deriv ?_
     unfold wfjWitPhi2
     ring
   have hP2D : HasDerivAt wfjWitPhi2 (wfjWitPhi3 (wfjWitInv 0)) (wfjWitInv 0) := by
     have hLin : HasDerivAt (fun x : ℝ => 2 * x) 2 (wfjWitInv 0) := by
-      simpa only [mul_one] using (hasDerivAt_id (wfjWitInv 0)).const_mul 2
-    have hExp := ((Real.hasDerivAt_exp (2 * wfjWitInv 0)).comp (wfjWitInv 0) hLin).const_mul 2
+      have h := (hasDerivAt_id (wfjWitInv 0)).const_mul (2 : ℝ)
+      refine h.congr_deriv ?_
+      ring
+    have hExp := ((Real.hasDerivAt_exp (2 * wfjWitInv 0)).comp (wfjWitInv 0) hLin).const_mul (2 : ℝ)
     refine hExp.congr_deriv ?_
     unfold wfjWitPhi3
     ring
@@ -768,8 +784,10 @@ private theorem wfj_cole_hopf_hjb (Vt Vx Vx1 : ℝ → ℝ) (t0 x0 vt vxx : ℝ)
       (Real.exp (-Vx x0) * (Vx1 x0 ^ 2 - vxx)) x0 ∧
     (Real.exp (-Vt t0) * (-vt) = (1 / 2 : ℝ) * (Real.exp (-Vx x0) * (Vx1 x0 ^ 2 - vxx)) ↔
       vt = (1 / 2 : ℝ) * vxx - (1 / 2 : ℝ) * Vx1 x0 ^ 2) := by
-  have hUt : HasDerivAt (fun t => Real.exp (-Vt t)) (Real.exp (-Vt t0) * (-vt)) t0 :=
-    (Real.hasDerivAt_exp (-Vt t0)).comp t0 hDt.neg
+  have hUt : HasDerivAt (fun t => Real.exp (-Vt t)) (Real.exp (-Vt t0) * (-vt)) t0 := by
+    have h := (Real.hasDerivAt_exp _).comp t0 hDt.neg
+    refine h.congr_deriv ?_
+    simp only [Pi.neg_apply]
   have hUx : HasDerivAt (fun x => Real.exp (-Vx x)) (-Real.exp (-Vx x0) * Vx1 x0) x0 := by
     have h := (Real.hasDerivAt_exp (-Vx x0)).comp x0 hDx.neg
     refine h.congr_deriv ?_
@@ -779,6 +797,7 @@ private theorem wfj_cole_hopf_hjb (Vt Vx Vx1 : ℝ → ℝ) (t0 x0 vt vxx : ℝ)
         (Real.exp (-Vx x0) * (Vx1 x0 ^ 2 - vxx)) x0 := by
     have h := hUx.neg.mul hDxx
     refine h.congr_deriv ?_
+    simp only [Pi.neg_apply]
     ring
   refine ⟨hUt, hUx, hUxx, ?_⟩
   rw [hMatch]
@@ -841,14 +860,18 @@ theorem thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler :
     have hLe : wfjRiccati c0 t ≤ c0 := by
       unfold wfjRiccati
       rw [div_le_iff₀ hDenPos]
-      nlinarith
+      have hProd : 0 ≤ t * c0 ^ 2 := mul_nonneg ht (sq_nonneg c0)
+      linarith
     exact ⟨hDenPos, hPos, hLe⟩
   · intro c0 hc0
     have hNegPos : 0 < -c0 := by linarith
     dsimp only
     refine ⟨div_pos one_pos hNegPos, ?_, ?_, ?_⟩
-    · field_simp [ne_of_gt hNegPos]
-      ring
+    · have hNegNe : -c0 ≠ 0 := ne_of_gt hNegPos
+      have hFrac : 1 / (-c0) * c0 = -1 := by
+        have hEq : 1 / (-c0) * c0 = -(1 / (-c0) * (-c0)) := by ring
+        rw [hEq, one_div_mul_cancel hNegNe]
+      linarith
     · intro t _ htLt
       have hMul : t * (-c0) < 1 := (lt_div_iff₀ hNegPos).mp htLt
       have hDenPos : 0 < 1 + t * c0 := by linarith
@@ -867,13 +890,17 @@ theorem thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler :
         nlinarith
       have hDenEq : 1 + tWit * c0 = eps := by
         dsimp only [tWit]
-        field_simp [ne_of_gt hNegPos]
+        have hNegNe : -c0 ≠ 0 := ne_of_gt hNegPos
+        have hEq : (1 - eps) / (-c0) * c0 = -((1 - eps) / (-c0) * (-c0)) := by ring
+        rw [hEq, div_mul_cancel₀ (1 - eps) hNegNe]
         ring
       have hValEq : wfjRiccati c0 tWit = -(M + (-c0) + 1) := by
         unfold wfjRiccati
-        rw [hDenEq]
+        rw [hDenEq, div_eq_iff (ne_of_gt hEpsPos)]
         dsimp only [eps]
-        field_simp [ne_of_gt hNegPos, ne_of_gt hBPos]
+        have hCancel : (M + (-c0) + 1) * ((-c0) / (M + (-c0) + 1)) = -c0 :=
+          mul_div_cancel₀ (-c0) (ne_of_gt hBPos)
+        rw [neg_mul, hCancel]
         ring
       exact ⟨tWit, htNn, htLt, by linarith⟩
 
