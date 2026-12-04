@@ -1,17 +1,17 @@
 \section{Spectral Excision}
 \label{sec:spectral-excision}
 
-When two identical particles (same tone, same role) meet in opposite ports of one cell, $M_{\mathrm{pair}}(\zeta_{18}) = I_{12} + ((\zeta_{18}-1)/12) J_{12}$ couples all twelve lines isotropically. On the flat $4\mathrm{D}$ $D_4$ lattice, this weak rank-$1$ perturbation ($\alpha = \pi/9$) binds a low-momentum pocket outside the continuum. On hyperbolic $\{3,4,3,4\}$, the non-amenable spectral gap widens the continuum enough to dissolve that pocket and excise over four fifths of $S^1$.
+When two identical particles (same tone, same role) meet in opposite ports, $M_{\mathrm{pair}}(\zeta_{18}) = I_{12} + ((\zeta_{18}-1)/12) J_{12}$ ($\zeta_{18} = e^{i\alpha}$, $\alpha = \pi/9$) couples all twelve lines isotropically. On flat $D_4$ this weak rank-$1$ gate binds a low-momentum pocket, whereas on $\{3,4,3,4\}$ the non-amenable spectral gap widens the continuum and excises over four fifths of $S^1$.
 
 \subsection{Gap Excision}
 \label{subsec:gap-excision}
 
-Let $g = |\zeta_{18} - 1|^2 = 4\sin^2(\pi/18) \in \mathbb{Z}[\zeta_9]$, satisfying $g^3 - 6g^2 + 9g - 1 = 0$. The critical Birman--Schwinger coupling $\cot^2(\pi/18)$ lies in $\mathbb{Z}[\zeta_9]$ as
+By Section~\ref{subsec:cayley-criterion}, a gap bound state requires the bare diagonal return resolvent $\hat{t} = -2\mathrm{Im}\,G_0 = -\mathrm{Im}\,F_0$ to reach $|\hat{t}| = \cot(\alpha/2) = \cot(\pi/18)$. With $\gamma = |\zeta_{18} - 1|^2 = 4\sin^2(\pi/18) \in \mathbb{Z}[\zeta_9]$ ($\gamma^3 - 6\gamma^2 + 9\gamma - 1 = 0$), the threshold $v = \cot^2(\pi/18)$ lies in $\mathbb{Z}[\zeta_9]$ as
 \begin{equation}
 \label{eq:cot-sq-def}
-v = \cot^2\!\left(\frac{\pi}{18}\right) = 4 g^2 - 24 g + 35,
+v = \cot^2\!\left(\frac{\pi}{18}\right) = 4 \gamma^2 - 24 \gamma + 35,
 \qquad
-g\,(v + 1) = 4,
+\gamma\,(v + 1) = 4,
 \qquad
 v^3 - 33 v^2 + 27 v - 3 = 0.
 \end{equation}
@@ -21,49 +21,26 @@ Strict monotonicity of $v^3 - 33v^2 + 27v - 3$ on $[22, \infty)$ certifies the r
 \qquad
 \frac{567}{100} < \cot\!\left(\frac{\pi}{18}\right).
 \]
-Against the external analytic Parseval bound $\sup |\hat{t}| = 1/\sqrt{3}$ on the bare diagonal return resolvent $\hat{t}$ across the two true all-$P$ gaps $(0, \pi/3)$ and $(-\pi, -2\pi/3)$, the integer bound $3 \cdot 32 > (9.79)^2$ gives a $> 9.79\times$ margin excluding poles in either true gap~\cite{pollard2026repo}.
+Against the external Parseval bound $\sup |\hat{t}| = 1/\sqrt{3}$ across the two true all-$P$ gaps $(0, \pi/3)$ and $(-\pi, -2\pi/3)$, the integer bound $3 \cdot 32 > (9.79)^2$ gives a $> 9.79\times$ margin excluding poles in either true gap~\cite{pollard2026repo}.
 
-Outside the true gaps, the Depth-$1$ reciprocal Schur bound~\cite{nagnibeda1997} on the $24$-regular adjacency operator $A$ of $\{3,4,3,4\}$ certifies $\rho/24 \le 335/672 < 1/2$ in Lean~4 (tightened to $0.477170$ in companion bounds). Through the continuum relation $\cos\delta = (3 + \cos P_*)/4$, where $\delta = E - 2\pi/3$ and $P_*$ is the effective two-body center-of-mass momentum, this widens the continuum past both the doublon phase ($\cos P_* = 7/13$) and the flat-$D_4$ dissolution threshold $q_c \approx 0.24413\pi$ ($\cos q_c > 7/10$).
+Outside the true gaps, the bare continuum obeys $\cos\delta = (3 + \cos P_*)/4$, where $\delta = E - 2\pi/3$ shifts the quasi-energy phase $E \in (-\pi, \pi]$ and $P_*$ is the effective two-body center-of-mass momentum. On $\{3,4,3,4\}$, the normalized adjacency spectrum $A/24$ replaces flat-lattice $\cos P_*$, so capping the spectral radius $\rho/24$ below both the doublon phase ($\cos P_* = 7/13$) and the flat-$D_4$ dissolution threshold $q_c \approx 0.24413\pi$ ($\cos q_c > 7/10$) widens the continuum across the entire flat-$D_4$ binding pocket.
 
 \begin{theorem}[Hyperbolic Spectral-Gap Excision]
 \label{thm:excision}
-The Depth-$1$ Schur ceiling $\rho/24 \le 335/672$, exact doublon phase $\omega^2\lambda_2 = (8 - 7\omega)/13$, and upward flat-$D_4$ bracket $q_c < (2{,}442/10{,}000)\pi$ obey
+The Depth-$1$ reciprocal Schur ceiling~\cite{nagnibeda1997} $\rho/24 \le 335/672$, exact doublon phase $\omega^2\lambda_2 = (8 - 7\omega)/13$, and upward flat-$D_4$ bracket $q_c < (2{,}442/10{,}000)\pi$ obey
 \begin{equation}
 \label{eq:excision-chain}
 \frac{335}{672} < \frac{1}{2} < \frac{7}{13} < \frac{7}{10} < \cos(q_c).
 \end{equation}
-No rational Rayleigh quotient bounded by $335/672$ can reach $7/13$ or $7/10$. Lifting~\eqref{eq:excision-chain} via the infinite-graph Rayleigh--Ritz bridge with $\rho/24 \le 0.477170$ ($P_{\mathrm{hyp}} \approx 0.3417\pi$) and the outer continuum wings excises $83.12\%$ of $S^1$, leaving $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$ ($16.88\%$ of $S^1$).
+No rational Rayleigh quotient bounded by $335/672$ can reach $7/13$ or $7/10$.
 \end{theorem}
 
-\subsection{Cayley Criterion}
-\label{subsec:cayley-criterion}
-
-To probe embedded bound states inside the remaining $16.88\%$ arc, we rewrite the unitary rank-$1$ pole equation $1 = (e^{i\alpha} - 1) g$ in Carath\'eodory--Herglotz form $F = 1 + 2g$~\cite{simon2005}.
-
-\begin{theorem}[Cayley--Herglotz Criterion and Bethe Closure]
-\label{thm:cayley-herglotz}
-Let $\alpha \in \mathbb{R}$ satisfy $\sin(\alpha/2) \neq 0$, and let $\rho_k = 2\sqrt{k-1}/k$ be the Kesten--McKay spectral radius~\cite{kesten1959,mckay1981} of the $k$-regular Bethe tree $T_k$ ($k > 2$).
-\begin{enumerate}
-\item For every $g \in \mathbb{C}$, $1 = (e^{i\alpha} - 1)g \iff 1 + 2g = -i\cot(\alpha/2)$, so at $\alpha = \pi/9$, either $\mathrm{Re}\,F > 0$ or $|\mathrm{Im}\,F| < \cot(\pi/18)$ excludes a bound state.
-\item For the $1$-body scalar Kesten--McKay Szegedy walk~\cite{szegedy2004} on $T_{24}$ and $T_{12}$ ($x = \cos\varphi$), both gap intervals $\rho_k \le |x| \le 1$ and the entire interior $|x| < \rho_k$ satisfy
-\begin{equation}
-\label{eq:bethe-both}
-|\mathrm{Im}\,F_k(e^{i\varphi})|
-= \frac{2(k - 1)\sqrt{1 - x^2}}{(k - 2)|x| + k\sqrt{x^2 - \rho_k^2}}
-\le \sqrt{k - 1},
-\quad
-\lim_{r \to 1^-}\mathrm{Re}\,F_k(r e^{i\varphi}) = \frac{k\sqrt{\rho_k^2 - x^2}}{2\sqrt{1 - x^2}} > 0.
-\end{equation}
-Since $\sqrt{11} < \sqrt{23} < 567/100 < \cot(\pi/18)$ (attained at $|x| = \rho_k$), both gap and embedded bound states are excluded across $100\%$ of $S^1$ on $T_{24}$ and $T_{12}$.
-\end{enumerate}
-\end{theorem}
-
-Figure~\ref{fig:excision-decay} pairs $S^1$ excision with exact doublon and trion decay. Lean~4 proves Theorem~\ref{thm:cayley-herglotz} unconditionally~\cite{pollard2026repo}. On the $2$-body $\mathbb{Z}^{*12}$ cavity and $W(F_4)$-orbit balls $B_3$ ($8{,}857$ cells) and $B_4$ ($162{,}049$ cells), numerical resolvents show smooth continuum density across the $16.88\%$ arc ($\mathrm{Re}\,F_{\mathrm{bare}} > 1.48$, $\mathrm{Im}\,F_{\mathrm{bare}} > 0$, Fano zero at $\arg(\lambda_2)$, Feshbach peak near $E \approx 1.658$), leaving an analytic all-$4$-cycle proof on $\{3,4,3,4\}$ open.
+Lifting~\eqref{eq:excision-chain} via the external Rayleigh--Ritz bridge ($\rho/24 \le 0.477170$, $P_{\mathrm{hyp}} \approx 0.3417\pi$) and outer continuum wings excises $83.12\%$ of $S^1$, leaving $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$ ($16.88\%$). Negative curvature thus dissolves the flat-$D_4$ cross-line pocket, confining exact multi-body localization to $1\mathrm{D}$ geodesic fibers.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.88, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.55,-0.34) -- (7.55,3.58);
+\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.44) -- (7.55,3.58);
 
   % Left panel: Unit circle S^1 hyperbolic spectral-gap excision
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {Unit-circle excision ($83.12\%$)};
@@ -110,7 +87,7 @@ Figure~\ref{fig:excision-decay} pairs $S^1$ excision with exact doublon and trio
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.38) -- (14.60,0.38);
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.38) -- (8.75,2.95);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.82,3.02) {$\log_{10} p$};
-  \node[font=\scriptsize, text=twZincInk] at (11.55,-0.25) {even-sublattice separation $d$};
+  \node[font=\scriptsize, text=twZincInk] at (11.55,-0.36) {even-sublattice separation $d$};
 
   \foreach \d in {0,1,2,3,4} {
     \pgfmathsetmacro{\xx}{8.75 + \d*1.35}
@@ -143,6 +120,31 @@ Figure~\ref{fig:excision-decay} pairs $S^1$ excision with exact doublon and trio
   \draw[twViolet, very thick, dashed] (9.05,0.72) -- (9.60,0.72);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.65,0.72) {Trion pair ($\times 1/49$)};
 \end{tikzpicture}
-\caption{Spectral excision and collinear decay. Left: $83.12\%$ of $S^1$ is excluded for $M_{\mathrm{pair}}(\zeta_{18})$ poles (gaps emerald, excised violet, open $16.88\%$ arcs pink), with $\lambda_2$, $\lambda_3$, and $\omega\lambda_2$. Right: exact decay of the one-sided $\mathbb{Z}[\omega][1/13]$ doublon shells ($1/169$) and $\mathbb{Z}[\omega][1/7]$ trion pair shells ($1/49$).}
+\caption{Spectral excision and collinear decay. Left: $83.12\%$ of $S^1$ excluded for $M_{\mathrm{pair}}(\zeta_{18})$ (gaps emerald, excised violet, open $16.88\%$ pink) with $\lambda_2$, $\lambda_3$, $\omega\lambda_2$. Right: one-sided $\mathbb{Z}[\omega][1/13]$ doublon ($1/169$) and combined left+right $\mathbb{Z}[\omega][1/7]$ trion pair shells ($1/49$).}
 \label{fig:excision-decay}
 \end{figure}
+
+\subsection{Cayley Criterion}
+\label{subsec:cayley-criterion}
+
+For a rank-$1$ unitary perturbation $U = U_0\bigl(I + (e^{i\alpha} - 1)|\varphi\rangle\langle\varphi|\bigr)$, define the exterior scalar resolvent $G(z) = \langle\varphi| U_0(z - U_0)^{-1} |\varphi\rangle$ and Carath\'eodory--Herglotz function $F(z) = 1 + 2G(z) = \int \frac{z + e^{i\theta}}{z - e^{i\theta}}\,d\nu(\theta)$ ($|z| > 1$, $\mathrm{Re}\,F(z) > 0$)~\cite{simon2005}.
+
+\begin{theorem}[Cayley--Herglotz Criterion and Bethe Closure]
+\label{thm:cayley-herglotz}
+Let $\alpha \in \mathbb{R}$ satisfy $\sin(\alpha/2) \neq 0$, and let $\rho_k = 2\sqrt{k-1}/k$ be the Kesten--McKay spectral radius~\cite{kesten1959,mckay1981} of the $k$-regular Bethe tree $T_k$ ($k > 2$).
+\begin{enumerate}
+\item For any eigenstate $\psi$ coupled to the perturbation ($\langle\varphi|\psi\rangle \neq 0$) and any $G \in \mathbb{C}$, $1 = (e^{i\alpha} - 1)G \iff 1 + 2G = -i\cot(\alpha/2)$, so at $\alpha = \pi/9$, either $\mathrm{Re}\,F > 0$ or $|\mathrm{Im}\,F| < \cot(\pi/18)$ excludes a bound state.
+\item For the $1$-body scalar Kesten--McKay Szegedy walk~\cite{szegedy2004} on $T_{24}$ and $T_{12}$ ($x = \cos\varphi$), both gap intervals $\rho_k \le |x| \le 1$ and the entire interior $|x| < \rho_k$ satisfy
+\begin{equation}
+\label{eq:bethe-both}
+|\mathrm{Im}\,F_k(e^{i\varphi})|
+= \frac{2(k - 1)\sqrt{1 - x^2}}{(k - 2)|x| + k\sqrt{x^2 - \rho_k^2}}
+\le \sqrt{k - 1},
+\quad
+\lim_{r \to 1^+}\mathrm{Re}\,F_k(r e^{i\varphi}) = \frac{k\sqrt{\rho_k^2 - x^2}}{2\sqrt{1 - x^2}} > 0.
+\end{equation}
+Since $\sqrt{11} < \sqrt{23} < 567/100 < \cot(\pi/18)$ (attained at $|x| = \rho_k$), both gap and embedded bound states are excluded across $100\%$ of $S^1$ on $T_{24}$ and $T_{12}$.
+\end{enumerate}
+\end{theorem}
+
+Lean~4 proves Theorem~\ref{thm:cayley-herglotz} unconditionally~\cite{pollard2026repo} (Figure~\ref{fig:excision-decay}). On the cycle-free $12$-line free-product cavity $\mathbb{Z}^{*12}$ and $W(F_4)$-orbit balls $B_3$ ($8{,}857$ cells) and $B_4$ ($162{,}049$ cells), companion resolvents for the bare honeycomb Carath\'eodory function $F_{\mathrm{bare}}$ show smooth continuum density across the $16.88\%$ arc ($\mathrm{Re}\,F_{\mathrm{bare}} > 1.48$, Fano zero at $\arg(\lambda_2)$, Feshbach peak near $E \approx 1.658$), leaving an analytic all-$4$-cycle proof open.

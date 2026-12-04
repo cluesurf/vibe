@@ -1,7 +1,7 @@
 \section{Two-Loop QED}
 \label{sec:twoloop}
 
-Because Theorem~\ref{thm:all-loop} assumes regulator symmetry, we test it inside complete two-loop interacting lattice QED on the dual torus $D_4^*$, coupling Wilson fermions to Peierls-exponentiated $U(1)$ links with all contact vertices intact. At $O(\alpha^2)$, the fermion shift sums four topologies: vacuum polarization ($\Sigma^{(2)}_{\mathrm{VP}}$), rainbow ($\Sigma^{(2)}_{\mathrm{rainbow}}$), non-planar crossed ($\Sigma^{(2)}_{\mathrm{crossed}}$), and sunset/seagull ($\Sigma^{(2)}_{\mathrm{sunset}}$), while unprojected photon polarization sums self-energy ($\Pi^{(2)}_{\mathrm{SE}}$), vertex ($\Pi^{(2)}_{\mathrm{vertex}}$), and contact ($\Pi^{(2)}_{\mathrm{contact}}$) terms. Expanding renormalized speeds gives $\Delta c^{(2)}_{\mathrm{tot}} = \Delta c^{(2)}_{\mathrm{1PI}} + \Delta c^{(2)}_{\mathrm{cross}}$:
+We test Theorem~\ref{thm:all-loop}'s dimension-four protection in complete two-loop lattice QED on a finite torus $(2\pi/L)\mathbb{Z}^4$ (midpoint fermion grid), coupling Wilson fermions (mass $m_f$, Wilson parameter $r_W$) to Peierls $U(1)$ links (photon IR mass $\mu_{\mathrm{IR}}$, temporal ratio $a_t$) with all contact vertices intact. Since the cubic finite-$L$ grid breaks $H_4$ to $W(B_4) \subset W(F_4)$, this benchmark audits two-loop speed isotropy ($\Delta c^{(1)}, \Delta c^{(2)} = 0$) against foliated $O_h$ controls ($a_t \neq 1$) without extracting a two-loop quartic $c_{4,\mathrm{aniso}}^{(2)}$. Fermion shifts sum four topologies (VP, rainbow, crossed, sunset), while unprojected photon polarization sums self-energy ($\Pi^{(2)}_{\mathrm{SE}}$), vertex ($\Pi^{(2)}_{\mathrm{vertex}}$), and contact ($\Pi^{(2)}_{\mathrm{contact}}$) terms, giving $\Delta c^{(2)}_{\mathrm{tot}} = \Delta c^{(2)}_{\mathrm{1PI}} + \Delta c^{(2)}_{\mathrm{cross}}$:
 \begin{align}
 \label{eq:twoloop-parts}
 \Delta c^{(2)}_{\mathrm{1PI}} &= \bigl(Z_{\psi,11}^{(2)} - Z_{\psi,00}^{(2)}\bigr) - \frac{1}{2}\bigl(Z_{\gamma,B}^{(2)} - Z_{\gamma,E}^{(2)}\bigr), \\
@@ -19,7 +19,7 @@ On finite $W(B_4)$-symmetric grids $G_1, G_2$, let $K_{\mathrm{VP}}, K_{\mathrm{
 \Delta c^{(1)} = \Delta c^{(2)}_{\mathrm{1PI}} = \Delta c^{(2)}_{\mathrm{cross}} = \Delta c^{(2)}_{\mathrm{tot}} = 0,
 \end{equation}
 while doubling $\alpha \mapsto 2\alpha$ scales each two-loop shift by exact $4$.
-\item Whenever unprojected photon integrands $(B_{\mathrm{SE}}, B_V, B_C)$ on a periodic torus $G$ obey the Peierls finite-difference identity below, the integrated sum is strictly transverse:
+\item Conditional on unprojected photon integrands $(B_{\mathrm{SE}}, B_V, B_C)$ on a periodic torus $G$ obeying the Peierls finite-difference identity~\eqref{eq:ward-local}, summing $p \in G$ telescopes $\sum_p (F_\nu(p+q) - F_\nu(p)) = 0$ and renders the full polarization transverse:
 \begin{align}
 \label{eq:ward-local}
 \sum_{\mu=0}^3 q_\mu \bigl(B_{\mathrm{SE}} + B_V + B_C\bigr)_{\mu\nu}(p) &= F_\nu(p+q) - F_\nu(p), \\
@@ -32,13 +32,13 @@ while doubling $\alpha \mapsto 2\alpha$ scales each two-loop shift by exact $4$.
 
 \begin{table}[tb]
 \centering
-\caption{Complete four-topology two-loop $D_4^*$ lattice QED ($\alpha = 1/137$, $m_f = 6$, $r_W = 1$, $\mu_{\mathrm{IR}} = 1$) comparing $W(F_4)$ ($a_t = 1$) against Collins $O_h$ ($a_t = 1.25, 0.80$). Superscript $^a$ marks the $L=4$ anisotropic Ward check. At $L=8$, photon aliasing $|\Pi^{(2)}_{\mathrm{long}}|/|Z_{\gamma,E}^{(2)}|$ drops to $0.0228$ with splitting $2.81\times 10^{-20}$ ($W(F_4)$) vs $1.06\times 10^{-7}$ ($O_h$).}
+\caption{Complete four-topology two-loop lattice QED at heavy cutoff masses ($a m_f = 6$, $r_W = 1$, $a\mu_{\mathrm{IR}} = 1$, $\alpha = 1/137$) comparing isotropic $W(B_4)$ grids ($a_t = 1$) against foliated Collins $O_h$ controls ($a_t = 1.25, 0.80$). Superscript $^a$ marks the $L=4$ anisotropic Ward check.}
 \label{tab:twoloop}
 \footnotesize
 \setlength{\tabcolsep}{4.8pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Observable & $W(F_4)$ ($L=4$) & $W(F_4)$ ($L=6$) & $O_h$ ($L=6, a_t=1.25$) & $O_h$ ($L=4, a_t=0.80$) \\
+Observable & Isotropic ($L=4$) & Isotropic ($L=6$) & $O_h$ ($L=6, a_t=1.25$) & $O_h$ ($L=4, a_t=0.80$) \\
 \midrule
 $|\Delta c^{(1)}|$ & $1.19\times 10^{-20}$ & $1.70\times 10^{-18}$ & $2.25\times 10^{-3}$ & $1.92\times 10^{-3}$ \\
 $|\Delta Z_{\psi,\mathrm{full}}^{(2)}|$ & $1.36\times 10^{-20}$ & $1.76\times 10^{-19}$ & $3.51\times 10^{-5}$ & $3.16\times 10^{-5}$ \\
@@ -51,4 +51,4 @@ Ward cancel. (dec.) & $13.63$ & $13.02$ & $13.48^a$ & -- \\
 \end{tabular}
 \end{table}
 
-Evaluating all four fermion topologies and unprojected photon polarizations via exact dual-jet derivatives and spatial-only $O_h \times \{\pm 1\}_0$ folding yields Table~\ref{tab:twoloop}~\cite{pollard2026repo}. On $L=4$, nonzero self-energy and vertex longitudinal contractions cancel against contact terms to $1.99\times 10^{-19}$ (over $13$ decades of Ward telescoping), and doubling $\alpha$ scales every shift by exact $4$. Under $W(F_4)$, all shifts stay at roundoff, whereas $a_t = 1.25$ violates the Crab bound by $2.69\times 10^9\times$ at two loops.
+Evaluating all four topologies and unprojected photon polarizations via forward-mode dual-number derivatives and spatial-only $O_h \times \{\pm 1\}_0$ folding yields Table~\ref{tab:twoloop}~\cite{pollard2026repo}. On $L=4$, self-energy and vertex longitudinal contractions cancel against multi-photon contact terms to $1.99\times 10^{-19}$ (over $13$ decades of Ward telescoping), keeping gauge invariance intact, and doubling $\alpha$ scales every two-loop shift by exact $4$. At $a_t = 1$, all speed splittings sit at roundoff, whereas $a_t = 1.25$ violates Crab by $2.69\times 10^9\times$ at two loops.

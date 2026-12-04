@@ -18,7 +18,14 @@ A $24$-qutrit stabilizer code over $\GF$ is an isotropic subspace $\mathcal{S} \
 \label{eq:symp-gf3}
 \langle u, v \rangle_\omega = \sum_{r=0}^{23} \bigl( u_{X,r} v_{Z,r} - u_{Z,r} v_{X,r} \bigr) \pmod 3,
 \end{equation}
-where $u = (u_X \mid u_Z)$ encodes $\bigotimes_r X^{u_{X,r}} Z^{u_{Z,r}}$ up to phase and $\mathrm{wt}(u)$ counts qutrits with $(u_{X,r}, u_{Z,r}) \ne (0,0)$. A code of rank $24 - k$ encodes $k$ logical qutrits with logical distance $d = \min \{ \mathrm{wt}(v) : v \in \mathcal{S}^\perp \setminus \mathcal{S} \}$ and pure distance $d_{\mathrm{pure}} = \min \{ \mathrm{wt}(v) : v \in \mathcal{S}^\perp \setminus \{0\} \}$. Reducing the $D_4$ root coordinates modulo $3$ gives a $4 \times 24$ matrix $R_4$ and its $5 \times 24$ extension $R_5 = R_4 + \mathrm{span}(\mathbf{1})$, both self-orthogonal over $\GF$ yet obstructed at low dual distance.
+where $u = (u_X \mid u_Z)$ encodes $\bigotimes_r X^{u_{X,r}} Z^{u_{Z,r}}$ up to phase and $\mathrm{wt}(u)$ counts qutrits with $(u_{X,r}, u_{Z,r}) \ne (0,0)$. A code of rank $24 - k$ encodes $k$ logical qutrits with logical distance $d$ and pure distance $d_{\mathrm{pure}}$ defined by
+\begin{equation}
+\label{eq:code-distances}
+d = \min \bigl\{ \mathrm{wt}(v) : v \in \mathcal{S}^\perp \setminus \mathcal{S} \bigr\},
+\qquad
+d_{\mathrm{pure}} = \min \bigl\{ \mathrm{wt}(v) : v \in \mathcal{S}^\perp \setminus \{0\} \bigr\}.
+\end{equation}
+Reducing the $D_4$ root coordinates modulo $3$ gives a $4 \times 24$ matrix $R_4$ and its $5 \times 24$ extension $R_5 = R_4 + \mathrm{span}(\mathbf{1})$, both self-orthogonal over $\GF$ yet obstructed at low dual distance.
 
 \begin{theorem}[Native $D_4$ CSS Obstruction]
 \label{thm:css-obstruction}
@@ -30,7 +37,7 @@ d_\perp(R_4) = 2, \qquad d_\perp(R_5) = 3,
 witnessed explicitly by any antipodal pair $e_a + e_{\bar{a}} \in R_4^\perp \setminus \mathrm{span}(R_4)$ (where $r_{\bar{a}} = -r_a$) and any zero-sum $A_2$ root triple $e_a + e_b + e_c \in R_5^\perp \setminus \mathrm{span}(R_5)$ satisfying $r_a + r_b + r_c = 0$.
 \end{theorem}
 
-Antipodal cancellation $r_a + r_{\bar{a}} = 0$ traps $R_4^\perp$ at weight $2$, while equilateral $A_2$ root triples survive both $R_4$ and $\mathbf{1}$, trapping $R_5^\perp$ at weight $3$. Companion enumeration across all $32$ $W(F_4)$-invariant CSS submodules confirms $d \le 3$~\cite{pollard2026repo}. Untwisted non-CSS codes reach $d = 4$ ($k=0$) and $d = 6$ ($k=1$), so breaking the pure-distance $d_{\mathrm{pure}} = 4$ barrier requires local-Clifford covariance.
+Antipodal cancellation $r_a + r_{\bar{a}} = 0$ traps $R_4^\perp$ at weight $2$, while equilateral $A_2$ root triples survive both $R_4$ and $\mathbf{1}$, trapping $R_5^\perp$ at weight $3$. Companion enumeration across all $32$ $W(F_4)$-invariant CSS submodules confirms $d \le 3$~\cite{pollard2026repo}. Among untwisted $W(F_4)$-invariant stabilizer codes, non-CSS codes reach $d = 4$ ($k = 0$) and $d = 6$ ($k = 1$, $d_{\mathrm{pure}} = 4$), so breaking the $d_{\mathrm{pure}} = 4$ ceiling under $W(F_4)$ symmetry requires local-Clifford covariance.
 
 \subsection{Triality Lifting}
 \label{subsec:triality-lifting}
@@ -43,7 +50,7 @@ A_2 = K = \begin{pmatrix} 1 & 0 \\ 0 & 2 \end{pmatrix}, \quad
 A_3 = KP = \begin{pmatrix} 1 & 1 \\ 0 & 2 \end{pmatrix}, \quad
 P = A_2 A_3 = \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix}.
 \end{equation}
-Here $K$ is complex conjugation ($\det K = 2$) and $P$ is the order-$3$ unitary phase gate ($\det P = 1$). Checking all ten Coxeter relations certifies a homomorphism $W(F_4) \to S_3 = \langle K, P \rangle < \mathrm{GL}_2(\GF)$ whose restriction to the five generators of the pure rotation subgroup $2T \circ 2T \subset W(F_4)^+$ lands strictly inside unitary $C_3 = \langle P \rangle < \mathrm{SL}_2(\GF)$. Every $g \in W(F_4)$ satisfies symbolic symplectic covariance $\langle g u, g v \rangle_\omega = \det(A_g)\langle u, v \rangle_\omega \pmod 3$, mapping isotropic subspaces to isotropic subspaces.
+Here $K$ is complex conjugation ($\det K = 2$) and $P$ is the order-$3$ unitary phase gate ($\det P = 1$). Checking all ten Coxeter relations certifies a homomorphism $W(F_4) \to S_3 = \langle K, P \rangle < \mathrm{GL}_2(\GF)$ restricting on the rotation subgroup $2T \circ 2T \subset W(F_4)^+$ to unitary $C_3 = \langle P \rangle < \mathrm{SL}_2(\GF)$. Every $g \in W(F_4)$ satisfies $\langle g u, g v \rangle_\omega = \det(A_g)\langle u, v \rangle_\omega \pmod 3$, mapping isotropic subspaces to isotropic subspaces.
 
 Splitting the $24$ roots into antipodal-even ($v_r = v_{\bar{r}}$) and antipodal-odd ($v_r = -v_{\bar{r}}$) vectors over the $12$ lines yields a symplectically orthogonal $W(F_4)$-stable direct sum
 \begin{equation}
@@ -57,7 +64,7 @@ where $U_3$ (line dim $3$) is frame-constant, $U_9$ (line dim $9$) is frame-zero
 \qquad
 \mathcal{S}_{\mathrm{pure}} = \mathcal{S}_{\mathrm{bulk}} \oplus \langle X_L \rangle.
 \end{equation}
-Inside $U_3 \otimes \GF^2$, the global operators $X^{\otimes 24}, Z^{\otimes 24}$ leave one bulk logical qutrit $(X_L, Z_L)$ supported on the frame difference $\mathbf{1}_{F_0} - \mathbf{1}_{F_1}$. Inside $V_- \otimes \GF^2$, the $12$-dimensional CSS block $L_{V_-}^{(6)} = (R_8, 0) \oplus (0, R_4)$ matches $\mathrm{span}(R_4)$ via an invertible $4 \times 4$ basis change with $R_8 \perp R_4$. Inside $U_9 \otimes \GF^2$, the $9$-dimensional non-CSS block $W_9^{(6)}$ mixes $X$ and $Z$ across complementary lines so that every weight-$4$ antipodal-even difference vector $(a w_4, b w_4)$ (where $w_4 = \mathbf{1}_{L_0} - \mathbf{1}_{L_1}$ is supported on two lines inside one frame and $(a,b) \ne (0,0)$) and its full $W(F_4)$-orbit fails to commute with $W_9^{(6)}$.
+Inside $U_3 \otimes \GF^2$, $X^{\otimes 24}$ and $Z^{\otimes 24}$ leave one bulk logical qutrit $(X_L, Z_L)$ on $\mathbf{1}_{F_0} - \mathbf{1}_{F_1}$. Inside $V_- \otimes \GF^2$, the $12$-dimensional CSS block $L_{V_-}^{(6)} = (R_8, 0) \oplus (0, R_4)$ pairs $R_4$ with its $8$-dimensional odd orthogonal complement $R_8 \subset V_-$ ($R_8 \perp R_4$), where superscript $(6)$ marks minimum weight $6$. Inside $U_9 \otimes \GF^2$, the $9$-dimensional non-CSS block $W_9^{(6)}$ mixes $X$ and $Z$ across lines so that every weight-$4$ even difference $(a w_4, b w_4)$ ($w_4 = \mathbf{1}_{L_0} - \mathbf{1}_{L_1}$ on two lines in one frame, $(a,b) \ne (0,0)$) and its $W(F_4)$-orbit fails to commute with $W_9^{(6)}$.
 
 \begin{theorem}[$W(F_4)$-Covariant Ternary 24-Cell Codes]
 \label{thm:wf4-covariant-codes}
@@ -80,7 +87,7 @@ Certifying exact distances $d = 8$ and $d_{\mathrm{pure}} = 6$ together with $5$
 \qquad
 \mathcal{S}_{\mathrm{bulk}}^\perp = \mathrm{span}(\mathcal{S}_{\mathrm{bulk}}) \oplus \langle X_L, Z_L \rangle.
 \end{equation}
-Inside Lean~4 we prove the two symplectic dual decompositions in~\eqref{eq:erasure-darboux} via an explicit $24$-vector isotropic Darboux dual basis $\{D_0, \dots, D_{23}\}$ ($D_{23} = Z_L$, $\langle P_i, D_j \rangle_\omega = \delta_{ij}$) and pair it with a seven-level inductive $W(F_4)$ orbit covering chain:
+Inside Lean~4 we prove the symplectic dual decompositions in~\eqref{eq:erasure-darboux} via an explicit $24$-vector isotropic Darboux dual basis $\{D_0, \dots, D_{23}\}$ pairing with the $24$ rows $\{P_0, \dots, P_{23}\}$ of $\mathcal{S}_{\mathrm{pure}}$ ($P_{23} = X_L$, $D_{23} = Z_L$, $\langle P_i, D_j \rangle_\omega = \delta_{ij}$) and a seven-level inductive $W(F_4)$ orbit covering chain:
 \begin{equation}
 \label{eq:wf4-orbit-chain}
 O_1(1) \to O_2(4) \to O_3(10) \to O_4(31) \to O_5(81) \to O_6(210) \to O_7(450).
@@ -96,25 +103,25 @@ For $\mathcal{S}_{\mathrm{bulk}}$ and $\mathcal{S}_{\mathrm{pure}}$ of Theorem~\
 \end{enumerate}
 \end{theorem}
 
-Direct syndrome enumeration over all $1{,}054{,}145$ weight-$\le 3$ qutrit Pauli errors confirms $1{,}040$ degenerate stabilizer collisions and $0$ logical collisions, while companion enumeration over all $13$ $W(F_4)$ and $9$ $W(F_4)^+$ local-Clifford classes confirms global optimality of $d = 8$ and $d_{\mathrm{pure}} = 6$~\cite{pollard2026repo}.
+Direct syndrome enumeration over all $1{,}054{,}145$ weight-$\le 3$ Paulis confirms $1{,}040$ degenerate stabilizer collisions and $0$ logical collisions, while sweeping all $13$ $W(F_4)$ and $9$ $W(F_4)^+$ local-Clifford classes confirms optimality of $d = 8$ and $d_{\mathrm{pure}} = 6$~\cite{pollard2026repo}. Because $5$-uniformity exceeds the maximum inward facet count of the hyperbolic 24-cell honeycomb, this single-cell code supplies an exact isometric building block for four-dimensional holographic networks.
 
 \subsection{Compact Codes}
 \label{subsec:compact-codes}
 
-Two smaller ternary codes formalized in Lean~4 provide compact CSS and hardware benchmarks alongside exact binary-embedding leakage bounds (Table~\ref{tab:ternary-codes}).
+Two smaller Lean-formalized ternary codes supply compact CSS and hardware benchmarks alongside exact binary-embedding leakage rates (Table~\ref{tab:ternary-codes}).
 
 \textbf{Golay CSS code.}
-Shortening the self-dual extended ternary Golay code $[12,6,6]_3$ ($G_6 = [I_6 \mid P]$, $P^2 = 2 I_6$, $728$ nonzero codewords of weight $\ge 6$~\cite{macwilliams1977}) on one coordinate gives a self-orthogonal $5 \times 11$ parity-check matrix $H_G$ ($H_G H_G^\top = 0$). Exhaustive verification across all $729$ vectors of $\ker(H_G)$ certifies the quantum Golay CSS code $[[11,1,5]]_3$~\cite{rains1999}, recovering every erasure $|E| \le 4$.
+Shortening the self-dual extended ternary Golay code $[12,6,6]_3$ ($G_6 = [I_6 \mid P]$, $P^2 = 2 I_6$, $728$ nonzero codewords of weight $\ge 6$~\cite{macwilliams1977}) on one coordinate yields a self-orthogonal $5 \times 11$ check matrix $H_G$ ($H_G H_G^\top = 0$). Exhaustive verification across all $729$ vectors of $\ker(H_G)$ certifies the Golay CSS code $[[11,1,5]]_3$~\cite{rains1999} (classical projective symmetry $M_{11}$, monomial $2 \cdot M_{11}$~\cite{macwilliams1977}), recovering every erasure $|E| \le 4$.
 
 \textbf{Even-line slice.}
-Projecting the even antipodal sector $(U_3 \oplus U_9) \otimes \GF^2$ of $[[24,1,8]]_3$ onto the $12$ lines gives an $11 \times 24$ non-CSS slice code $[[12,1,4]]_3$. An explicit $11$-row Darboux destabilizer basis and $220$ cleaning witnesses across all $\binom{12}{3} = 220$ three-qutrit erasures certify exact distance $d = 4$ and recovery for all $|E| \le 3$.
+Projecting the even antipodal sector $(U_3 \oplus U_9) \otimes \GF^2$ of $[[24,1,8]]_3$ onto the $12$ lines yields a degenerate $11 \times 24$ non-CSS slice code $[[12,1,4]]_3$: three generators have weight $3$ ($d_{\mathrm{pure}} = 3 < d = 4$), while an $11$-row Darboux basis and $220$ witnesses across all $\binom{12}{3} = 220$ three-qutrit erasures certify exact $d = 4$ and recovery for all $|E| \le 3$.
 
 \textbf{Qutrit-in-qubit leakage.}
-Encoding each physical qutrit in two qubits via $\{|00\rangle, |01\rangle, |10\rangle\}$ (leakage $|11\rangle$) and summing over all $15$ non-identity two-qubit Paulis yields exact bare depolarizing leakage rates of $4/15$ (intra-qutrit) and $44/135$ (inter-qutrit), invariant across all four target qubit pairs.
+Encoding each qutrit in two qubits via $\{|00\rangle, |01\rangle, |10\rangle\}$ (leakage $|11\rangle$) and summing over all $15$ non-identity two-qubit Paulis yields bare depolarizing leakage rates of $4/15$ (intra-qutrit) and $44/135$ (inter-qutrit), invariant across all four target qubit pairs. Having established the single-cell $[[24,1,8]]_3$ encoder and its compact benchmarks, we now tile copies across hyperbolic $\{3,4,3,4\}$.
 
 \begin{table}[tb]
 \centering
-\caption{Certified ternary ($\GF$) stabilizer codes in Lean~4, comparing symmetry, pure vs. logical distance, erasure witnesses, and Singleton margin $n - k - 2(d-1)$. Row~1 gives the cumulative total $\sum_{k=0}^7 \binom{24}{k}$, whereas Rows~2 and~4 give top-weight witness sets.}
+\caption{Certified ternary ($\GF$) stabilizer codes in Lean~4, comparing symmetry, pure vs. logical distance, erasure witnesses, and Singleton margin $n - k - 2(d-1)$. Row~1 gives the cumulative total $\sum_{k=0}^7 \binom{24}{k}$, Rows~2 and~4 give top-weight witness sets, and Golay projective symmetry $M_{11}$ is classical~\cite{macwilliams1977}.}
 \label{tab:ternary-codes}
 \small
 \begin{tabular}{@{}lcccccc@{}}
@@ -124,7 +131,7 @@ Code & Type & Symmetry & $d_{\mathrm{pure}}$ & $d$ & Certified erasures & Single
 $[[24,1,8]]_3$ & Non-CSS & $W(F_4)$ ($1{,}152$) & $6$ & $8$ & $536{,}155$ ($|E| \le 7$) & $9$ \\
 $[[24,0,6]]_3$ & Pure Lagrangian & $W(F_4)$ ($1{,}152$) & $6$ & $6$ & $42{,}504$ ($5$-uniform) & $14$ \\
 $[[11,1,5]]_3$ & Golay CSS & $M_{11}$ & $5$ & $5$ & $729$ ker. vecs ($|E| \le 4$) & $2$ \\
-$[[12,1,4]]_3$ & Even-line slice & $W(F_4) / \{\pm I\}$ & $4$ & $4$ & $220$ ($|E| = 3$, all $|E| \le 3$) & $5$ \\
+$[[12,1,4]]_3$ & Even-line slice & $W(F_4) / \{\pm I\}$ & $3$ & $4$ & $220$ ($|E| = 3$, all $|E| \le 3$) & $5$ \\
 \bottomrule
 \end{tabular}
 \end{table}

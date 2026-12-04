@@ -1,7 +1,7 @@
 \section{Open Problems}
 \label{sec:open}
 
-In Sections~\ref{sec:rp}--\ref{sec:discrete}, Lean~4 machine-checks the exact algebraic, combinatorial, rational-contraction, and finite-state discrete core with zero unproved axioms (representing continuous integrals as finite sums and certifying single-block $\alpha_{13}$ envelopes in outward-rounded interval arithmetic)~\cite{pollard2026repo}. Table~\ref{tab:verification-map} separates unconditional theorems, conditional reductions, and numerical diagnostics, leaving four open problems to complete a four-dimensional continuum construction from Theorem~\ref{thm:master-reduction}.
+In Sections~\ref{sec:rp}--\ref{sec:discrete}, Lean~4 checks the exact algebraic, combinatorial, rational-contraction, and finite-state discrete foundation with zero unproved axioms (representing continuous integrals as finite sums and certifying single-block oscillation envelopes in outward-rounded interval arithmetic)~\cite{pollard2026repo}. Table~\ref{tab:verification-map} separates theorems, reductions, and audits, leaving four open problems to finish a $4\mathrm{D}$ continuum construction from Theorem~\ref{thm:master-reduction}.
 
 \begin{table}[tb]
 \centering
@@ -17,7 +17,7 @@ Site-mirror RP ($T_2 = K K^\dagger \ge 0$, $\forall\beta\in\mathbb{R}$) & Uncond
 Root-mirror RP ($\beta \ge 0$) and $Q_4$ chessboard & Unconditional & Lean~4 + $Q_8$, $Q_4$ audits \\
 $3\mathrm{D}$ $D_3/\mathbb{Z}^3$ and $4\mathrm{D}$ $D_4$ $Q_3$-star gaps & Unconditional & Lean~4 rational + interval \\
 $3\mathrm{D}$ Balaban $L=2$ uniform stopping band & Unconditional & Lean~4 + $16^3 \to 2^3$ MC \\
-Master OS continuum mass-gap reduction & Conditional & Lean~4 + $U(1)$/collapse \\
+Master OS continuum clustering reduction & Conditional & Lean~4 + $U(1)$/collapse \\
 Wilson-flow, pushforward, Polchinski stall & Obstruction & Lean~4 + $24$-cell/oct. ODE \\
 $SO(5)$/$SU(6)$ $4$-cycle sign and LPS density & Obstruction & Lean~4 + exact diag. \\
 $4\mathrm{D}$ $D_4$ pure $SU(3)$ and $8^4\to 2^4$ blocking & Numerical & $6^3\times 8$ GEVP + $8^4\to 2^4$ \\
@@ -26,16 +26,16 @@ $4\mathrm{D}$ $D_4$ pure $SU(3)$ and $8^4\to 2^4$ blocking & Numerical & $6^3\ti
 \end{table}
 
 \paragraph{Closing the intermediate-coupling crossover.}
-Theorem~\ref{thm:q3-star} proves exponential decay on $D_4$ up to $\beta_{\mathrm{IR}} = 0.294$ ($SU(2)$) and $0.5635$ ($SU(3)$), whereas ultraviolet control needs $\beta \ge \beta_{\mathrm{UV}} \gg 1$. Establishing~\eqref{eq:bridge-hyp} uniformly across $(\beta_{\mathrm{IR}}, \beta_{\mathrm{UV}})$ remains the central unsolved step of the Clay Millennium problem~\cite{jaffe2006}.
+Theorem~\ref{thm:q3-star} proves exponential decay on $D_4$ up to $\beta_{\mathrm{IR}} = 0.294$ ($SU(2)$) and $0.5635$ ($SU(3)$), while UV control needs \mbox{$\beta \ge \beta_{\mathrm{UV}} \gg 1$}. Proving~\eqref{eq:bridge-hyp} uniformly across $(\beta_{\mathrm{IR}}, \beta_{\mathrm{UV}})$ remains the central unsolved step of the Clay problem~\cite{jaffe2006}.
 
 \paragraph{Extending Balaban UV stability to $D_4$.}
-Section~\ref{subsec:su3-universality} proves gauge covariance of the $D_4$ block-spin map, and Theorem~\ref{thm:3d-stopping} proves uniform $3\mathrm{D}$ stopping scales. Completing Balaban's large-field / small-field induction~\cite{balaban1989} on $4\mathrm{D}$ $D_4$ would directly supply Uniform UV Stability in Definition~\ref{def:uv-bridge}.
+Section~\ref{subsec:su3-universality} proves gauge covariance of the $D_4$ block-spin map and Theorem~\ref{thm:3d-stopping} proves uniform $3\mathrm{D}$ stopping scales. Completing Balaban's large/small-field induction~\cite{balaban1989} on $4\mathrm{D}$ $D_4$ would supply Uniform UV Stability in Definition~\ref{def:uv-bridge}.
 
 \paragraph{Bypassing global flow convexity.}
-Theorems~\ref{thm:pushforward-neg} and~\ref{thm:polchinski-stall} prove that global Bakry--\'Emery convexity fails under Wilson-flow pushforwards and beyond $t_{\mathrm{stall}}(\beta) = (24\beta - 2)^{-1}$ under Polchinski--HJB. Whether localized conditional-covariance decompositions can absorb negative pushforward Jacobian modes uniformly across scales remains open.
+Theorems~\ref{thm:pushforward-neg} and~\ref{thm:polchinski-stall} show global Bakry--\'Emery convexity fails under Wilson-flow pushforwards and beyond $t_{\mathrm{stall}}(\beta) = (24\beta - 2)^{-1}$ under Polchinski--HJB. Whether localized decompositions absorb negative pushforward Jacobian modes remains open.
 
-\paragraph{Uniqueness and full Euclidean symmetry.}
-Theorem~\ref{thm:master-reduction} extracts a subsequential continuum limit preserving OS positivity and the mass gap. Upgrading compactness to full sequence convergence, $SO(4)$ rotational symmetry from $F_4$ symmetry, and the cluster property for all $n$-point Schwinger functions remains open.
+\paragraph{Full continuum spectral gap.}
+Theorem~\ref{thm:master-reduction} extracts a subsequential continuum limit with a positive-definite finite-support OS quotient and exponential two-point clustering. Upgrading single-correlator clustering to the full Hamiltonian spectral gap, full sequence convergence, $SO(4)$ invariance from $F_4$, and $n$-point clustering remains open.
 
 \paragraph{Acknowledgments.}
-The author acknowledges Claude Opus~5.5 for assistance with earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon for assistance with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. All mathematical statements, formal proofs, numerical results, and interpretations remain the sole responsibility of the author.
+The author acknowledges Claude Opus~5.5 for earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon for Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. All mathematical statements, proofs, numerical results, and interpretations remain the sole responsibility of the author.

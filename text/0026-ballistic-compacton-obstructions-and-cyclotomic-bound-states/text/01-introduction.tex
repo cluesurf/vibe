@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:introduction}
 
-On flat grids $\mathbb{Z}^d$, interacting quantum walks and quantum cellular automata~\cite{arrighi2019,schumacher2004} trap finite-support compactons and bound pairs~\cite{ahlbrecht2012} through destructive cancellation around closed rectangular loops. On a negatively curved regular honeycomb, exponential shell growth and a wide non-amenable spectral gap~\cite{kesten1959,nagnibeda1997} push outward coin branches into an expanding boundary. We examine this split on the unique four-dimensional paracompact honeycomb $\{3,4,3,4\}$ of $24$-cells meeting four per triangular ridge, whose ideal vertices carry flat cubic horospheres $\{4,3,4\}$~\cite{coxeter1956,davis2008racg}. Each $24$-cell (a \emph{cell}) has $24$ octahedral facets in $12$ antipodal pairs (\emph{lines}), each carrying a \emph{port} with ternary tone $\tau \in \{-1, 0, +1\}$ (quiescent $0$ plus two active tones, optionally tagged by a conserved role $r$). Fixing amplitudes in $\mathbb{Z}[\zeta_9][1/6]$ ($\zeta_9 = e^{2\pi i/9}$, $\omega = \zeta_9^3$, $\zeta_6 = 1 + \omega$, $\zeta_{18} = e^{i\pi/9}$) keeps every step exact under the $576$-element chiral symmetry group $W(F_4)^+$ of the $24$-cell.
+On flat grids $\mathbb{Z}^d$, quantum cellular automata~\cite{arrighi2019,schumacher2004} trap finite-support compactons via destructive loop interference, while interacting quantum walks on $\mathbb{Z}$ bind exponentially localized molecular pairs~\cite{ahlbrecht2012}. On a negatively curved regular honeycomb, exponential shell growth and a non-amenable spectral gap~\cite{kesten1959,nagnibeda1997} drive outward coin branches into an expanding boundary. We analyze this split on the unique $4\mathrm{D}$ paracompact honeycomb $\{3,4,3,4\}$ of $24$-cells meeting four per ridge, whose ideal vertices carry flat cubic horospheres $\{4,3,4\}$~\cite{coxeter1956,davis2008racg}. Each $24$-cell (a \emph{cell}) has $24$ facets in $12$ antipodal pairs (\emph{lines}), each carrying a \emph{port} with ternary tone $\tau \in \{-1, 0, +1\}$ (quiescent $0$ plus two active tones, optionally tagged by a conserved role $r$). Amplitudes in $\mathbb{Z}[\zeta_9][1/6]$ ($\zeta_9 = e^{2\pi i/9}$, $\omega = \zeta_9^3$, $\zeta_6 = 1 + \omega$, $\zeta_{18} = e^{i\pi/9}$) remain exact under the $576$-element chiral symmetry group $W(F_4)^+$.
 
 \begin{definition}[Chiral Cyclotomic Quantum Walk $U$]
 \label{def:walk}
@@ -10,7 +10,7 @@ On finite-support Fock superpositions over $\{3,4,3,4\}$, one discrete step comp
 \label{eq:beat-def}
 U = S \circ \Phi_{\mathrm{odd}} \circ D \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ D \circ \Phi_{\mathrm{odd}}.
 \end{equation}
-Because $K$ acts on opposite-tone full lines while $M_{\mathrm{meet}}$ multiplies every sole-identical-pair state by the uniform scalar $\omega$, the three middle gates commute pairwise and leave the local operator palindromic.
+Because $K$ acts on opposite-tone full lines while $M_{\mathrm{meet}}$ acts as scalar $\omega$ on sole-identical-pair states, the three middle gates commute pairwise and keep the local operator palindromic.
 \end{definition}
 
 \begin{table}[tb]
@@ -23,11 +23,12 @@ Because $K$ acts on opposite-tone full lines while $M_{\mathrm{meet}}$ multiplie
 \toprule
 Layer & Local support & Exact action on a single $24$-cell \\
 \midrule
-$D$ & Occupied line & Half-coin $2D = \bigl(\begin{smallmatrix} 2+\omega & -\omega \\ -\omega & 2+\omega \end{smallmatrix}\bigr)$ ($D^2 = C$) on $1$ particle, scalar $\det D = \zeta_6$ on a full line \\
+$D$ & Occupied line & Half-coin $2D = \bigl(\begin{smallmatrix} 2+\omega & -\omega \\ -\omega & 2+\omega \end{smallmatrix}\bigr)$ ($D^2 = C$) on $1$ particle, $\det D = \zeta_6$ on full lines \\
 $K$ & Opposite-tone full line & Swaps antipodal ports $(+,-) \leftrightarrow (-,+)$ with $-1$ phase \\
 $M_{\mathrm{pair}}(\zeta_{18})$ & Sole identical full line & $12 \times 12$ scatterer $I_{12} + \frac{\zeta_{18}-1}{12} J_{12}$ ($I$ whenever $>2$ active ports) \\
 $M_{\mathrm{meet}}$ & Like-tone full line & Same role multiplies by $\omega$, distinct roles apply $\frac{1}{2}\bigl(\begin{smallmatrix} 1+\omega & \omega-1 \\ \omega-1 & 1+\omega \end{smallmatrix}\bigr)$ \\
-$\Phi_{\mathrm{odd}}$ & $\ge 4$ active ports & $C$-odd, $P$-odd diagonal phase $\zeta_6^{\pm\chi}$ preserving $CP$, $T$, and $CPT$ \\
+\addlinespace[2pt]
+$\Phi_{\mathrm{odd}}$ & $\ge 4$ active ports & $C$-odd, $P$-odd phase $\zeta_6^{\pm\chi}$ (chiral parity $\chi$) preserving $CP$, $T$, and $CPT$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -45,4 +46,4 @@ C = D^2 = \frac{1}{2}
 \qquad
 |C_{01}|^2 = \frac{3}{4}.
 \end{equation}
-That quarter of straight-through transmission interacts with hyperbolic convexity to rule out finite-support periodic compactons for all $k \ge 1$ and $T \ge 1$, while permitting exact dispersing collinear bound states in $\mathbb{Z}[\omega][1/13]$ ($k=2$) and $\mathbb{Z}[\omega][1/7]$ ($k=3$). Algebraic, Fock-space, and real-analytic inequalities below are formally certified in Lean~4~\cite{pollard2026repo}, with external bridges stated beside each theorem and collected in Section~\ref{sec:open-problems}.
+That quarter of straight-through transmission combines with hyperbolic convexity to rule out finite-support periodic compactons for all $k \ge 1$ and $T \ge 1$, while permitting exact dispersing collinear bound states in $\mathbb{Z}[\omega][1/13]$ ($k=2$) and $\mathbb{Z}[\omega][1/7]$ ($k=3$). All algebraic, Fock-space, and real-analytic inequalities below are certified in Lean~4~\cite{pollard2026repo}, with external bridges stated beside each theorem and collected in Section~\ref{sec:open-problems}.

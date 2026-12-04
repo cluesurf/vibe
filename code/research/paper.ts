@@ -35,7 +35,7 @@ export const PUBLISHED: Published[] = [
       'Uniqueness of the 4D {3, 4, 3, 4} Hyperbolic Honeycomb',
     source:
       'text/0021-unique-4d-hyperbolic-honeycomb-flat-horospheres/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845581',
     form: 'preprint, math.MG',
   },
   {
@@ -43,7 +43,7 @@ export const PUBLISHED: Published[] = [
       'Spectral Radius Brackets on the {3, 4, 3, 4} Coxeter Graph',
     source:
       'text/0022-spectral-radius-brackets-3434-coxeter-graph/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845587',
     form: 'preprint, math.GR',
   },
   {
@@ -51,7 +51,7 @@ export const PUBLISHED: Published[] = [
       'Osterwalder-Schrader Mass Gap Bounds on the 4D D4 Lattice',
     source:
       'text/0023-d4-yang-mills-reflection-positivity-and-mass-gap/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845589',
     form: 'preprint, math-ph',
   },
   {
@@ -59,7 +59,7 @@ export const PUBLISHED: Published[] = [
       'All-Order W(F4) Invariant Collapse and Lattice Dispersion',
     source:
       'text/0024-wf4-invariant-collapse-and-lattice-lorentz-protection/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845592',
     form: 'preprint, math-ph',
   },
   {
@@ -67,7 +67,7 @@ export const PUBLISHED: Published[] = [
       'Ternary 24-Cell Holographic Codes and 4D Toric Memory',
     source:
       'text/0025-ternary-holographic-codes-and-4d-toric-memory/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845596',
     form: 'preprint, quant-ph',
   },
   {
@@ -75,7 +75,7 @@ export const PUBLISHED: Published[] = [
       'Ballistic Compacton Obstructions in Cyclotomic Quantum Walks',
     source:
       'text/0026-ballistic-compacton-obstructions-and-cyclotomic-bound-states/paper.pdf',
-    doi: '',
+    doi: '10.5281/zenodo.24845598',
     form: 'preprint, math-ph',
   },
   {
@@ -83,8 +83,8 @@ export const PUBLISHED: Published[] = [
       'Reversible Computation on the 4D {3,4,3,4} Hyperbolic Honeycomb',
     source:
       'text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf',
-    doi: '',
-    form: 'preprint',
+    doi: '10.5281/zenodo.24625871',
+    form: 'preprint, Zenodo',
   },
   {
     title:

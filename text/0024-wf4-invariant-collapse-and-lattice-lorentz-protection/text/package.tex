@@ -46,7 +46,7 @@
 }
 
 \usepackage{etoolbox}
-\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\itemsep}{0.4pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\itemsep}{0.0pt plus 0.1pt}\interlinepenalty=10000}{}{}
 \frenchspacing
 
 \definecolor{twViolet}{HTML}{6D28D9}
@@ -67,7 +67,7 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.36em}
+\setlength{\parskip}{0.30em}
 \tolerance=1000
 \emergencystretch=1.5em
 \relpenalty=9000
@@ -85,24 +85,27 @@
 }
 
 \apptocmd{\normalsize}{%
-  \setlength{\abovedisplayskip}{7.2pt plus 1.8pt minus 1.8pt}%
-  \setlength{\belowdisplayskip}{7.2pt plus 1.8pt minus 1.8pt}%
-  \setlength{\abovedisplayshortskip}{5.0pt plus 1.5pt minus 1.5pt}%
-  \setlength{\belowdisplayshortskip}{6.5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayskip}{6.2pt plus 1.5pt minus 1.5pt}%
+  \setlength{\belowdisplayskip}{6.2pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayshortskip}{4.5pt plus 1.2pt minus 1.2pt}%
+  \setlength{\belowdisplayshortskip}{5.5pt plus 1.2pt minus 1.2pt}%
 }{}{}
 \setlength{\lineskiplimit}{-1pt}
-\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.5pt,leftmargin=1.4em}
-\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.5pt,leftmargin=1.6em}
-\renewcommand{\arraystretch}{1.14}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.2pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.2pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.10}
 \setlength{\tabcolsep}{6.0pt}
 
 \titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{10pt plus 2pt minus 1.5pt}{3.5pt plus 1pt minus 1pt}
-\titlespacing*{\subsection}{0pt}{7.5pt plus 1.5pt minus 1pt}{2.5pt plus 1pt minus 0.5pt}
-\titlespacing*{\paragraph}{0pt}{4.5pt plus 1pt minus 0.5pt}{0.6em}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\titlespacing*{\section}{0pt}{8pt plus 1.5pt minus 1pt}{2.8pt plus 0.8pt minus 0.8pt}
+\titlespacing*{\subsection}{0pt}{6.5pt plus 1.2pt minus 1pt}{2.2pt plus 0.8pt minus 0.5pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 0.8pt minus 0.5pt}{0.6em}
 
-\setstretch{1.01}
+\setstretch{1.00}
 
 \theoremheaderfont{\bfseries}
 \theorembodyfont{\normalfont}

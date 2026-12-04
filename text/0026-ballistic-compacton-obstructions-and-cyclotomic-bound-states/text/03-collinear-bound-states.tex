@@ -1,7 +1,7 @@
 \section{Collinear Bound States}
 \label{sec:collinear-bound-states}
 
-Distinct-role particles on one geodesic line decouple from the other eleven lines because $M_{\mathrm{pair}}(\zeta_{18})$ vanishes on distinct-role pairs and freezes for $k \ge 3$. At center-of-mass momentum $P = 0$, the relative-coordinate fiber binds exact zero-parameter $\ell^2$ eigenstates over $\mathbb{Z}[\omega]$ with prime denominators $13$ and $7$.
+Distinct-role particles on one geodesic line decouple from the other eleven lines because $M_{\mathrm{pair}}(\zeta_{18})$ acts as $I$ on distinct-role pairs and freezes for $k \ge 3$. At center-of-mass momentum $P = 0$, the relative-coordinate fiber binds exact zero-parameter $\ell^2$ eigenstates over $\mathbb{Z}[\omega]$ with prime denominators $13$ and $7$.
 
 \subsection{Doublon}
 \label{subsec:doublon}
@@ -21,40 +21,43 @@ L_K = -\omega
 1 & 0
 \end{pmatrix}.
 \end{equation}
-On the symmetric role state $(|+-\rangle + |-+\rangle)/\sqrt{2}$, $L_{\mathrm{meet}}$ has eigenvalue $\omega^2$ (effective half-line phase $\mu_0^{\mathrm{eff}} = \omega$), whereas antisymmetric $M_{\mathrm{meet}}$ and both $L_K$ channels give $\mu_0^{\mathrm{eff}} = -1$ and bind no state.
+Define the effective half-line contact phase $\mu_0^{\mathrm{eff}} = \sigma\lambda_{\mathrm{coll}}/\omega$ (role-exchange parity $\sigma = \pm 1$, contact eigenvalue $\lambda_{\mathrm{coll}}$, $\omega = \det C$). Symmetric $L_{\mathrm{meet}}$ on $(|+-\rangle + |-+\rangle)/\sqrt{2}$ gives $\lambda_{\mathrm{coll}} = \omega^2$ ($\mu_0^{\mathrm{eff}} = \omega$), whereas antisymmetric $L_{\mathrm{meet}}$ and both $L_K$ channels give $\mu_0^{\mathrm{eff}} = -1$ and bind no state.
 
 \begin{theorem}[Exact Eisenstein Composite Doublon]
 \label{thm:doublon}
-At $P = 0$, the symmetric two-body transfer operator $U_2(0)$ on the infinite geodesic line admits an exact relative-coordinate $\ell^2$ eigenstate with unit-modulus eigenvalue $\lambda_2 = (7 + 15\omega)/13 = (-1 + 15i\sqrt{3})/26$ ($|7 + 15\omega|^2 = 169$), contact amplitudes $a_0 = 13$ on $|0;+-\rangle + |0;-+\rangle$, and symmetric bulk spinors $v(\pm m) = 13^{1-m}\,u$ ($m \ge 1$) in $\{++, +-, -+, --\}$, where
+At $P = 0$, the symmetric two-body transfer operator $U_2(0)$ on the infinite geodesic line admits an exact relative-coordinate $\ell^2$ eigenstate with contact amplitudes $a_0 = 13$ on $|0;+-\rangle + |0;-+\rangle$, bulk spinors $v(+m) = 13^{1-m}\,u$ and spin-swapped $v(-m) = 13^{1-m}(u_{++}, u_{-+}, u_{+-}, u_{--})$ ($m \ge 1$, i.e. $v(-m)_{s_1 s_2} = v(+m)_{s_2 s_1}$) in $\{++, +-, -+, --\}$, and unit-modulus eigenvalue $\lambda_2$ ($|7 + 15\omega|^2 = 169$):
 \begin{equation}
 \label{eq:doublon-spinor}
+\lambda_2 = \frac{7 + 15\,\omega}{13} = \frac{-1 + 15\,i\sqrt{3}}{26},
+\qquad
 u = \bigl(3 + 4\,\omega,\; -7 + 8\,\omega,\; 1,\; 3 + 4\,\omega\bigr),
 \qquad
-\|u\|^2 = 13 + 169 + 1 + 13 = 196 = 14^2.
+\|u\|^2 = 196.
 \end{equation}
-For every $M \ge 2$, $13(4 U_2(0)\psi)_m = 4(7 + 15\omega)\psi_m$ holds identically in $\mathbb{Z}[\omega]$ at $m = 0$, $m = 1$, and $2 \le m \le M$. Finite-shell summation for all $N \in \mathbb{N}$ certifies $p(m = 0) = 6/13$, one-sided $p(m = \pm 1) = 588/2{,}197$, and site-level $\mathrm{IPR}_2 = 5{,}118/14{,}365$.
+For every $M \ge 2$, $13(4 U_2(0)\psi)_m = 4(7 + 15\omega)\psi_m$ holds identically in $\mathbb{Z}[\omega]$ at $m = 0$, $m = 1$, and $2 \le m \le M$. Finite-shell summation for all $N \in \mathbb{N}$ certifies $p(m = 0) = 6/13$, one-sided $p(m = \pm 1) = 588/2{,}197$, and site-level inverse participation ratio $\mathrm{IPR}_2 = 5{,}118/14{,}365$.
 \end{theorem}
 
 \subsection{Trion}
 \label{subsec:trion}
 
-As an $\ell^2$ eigenstate of the $P = 0$ fiber (within a dispersing $1\mathrm{D}$ Bloch band), the doublon coexists with Theorem~\ref{thm:compacton-nogo}. Adding a third like-tone particle with a third role binds a state over even-sublattice separations $(d_1, d_2)$ ($d_1 + d_2 \ge 1$) and spins $(s_1, s_2, s_3) \in \{+,-\}^3$, with $(s_1, s_2) = (+,-)$ when $d_1 = 0$ and $(s_2, s_3) = (+,-)$ when $d_2 = 0$. On $\mathrm{Sym}^3$, every pair contact multiplies by $\zeta_6 \omega \zeta_6 = \omega^2$, while separated cells evolve under $C^{\otimes 3}$.
+As an $\ell^2$ eigenstate of the $P = 0$ fiber within a dispersing $1\mathrm{D}$ Bloch band, the doublon coexists with Theorem~\ref{thm:compacton-nogo} by delocalizing its center of mass while binding relative separation. Adding a third like-tone, distinct-role particle binds a state over even-sublattice separations $(d_1, d_2)$ ($d_1 + d_2 \ge 1$) and spins $(s_1, s_2, s_3) \in \{+,-\}^3$, with $(s_1, s_2) = (+,-)$ at $d_1 = 0$ and $(s_2, s_3) = (+,-)$ at $d_2 = 0$. On $\mathrm{Sym}^3$, each pair contact multiplies by $\zeta_6 \omega \zeta_6 = \omega^2$, while separated cells evolve under $C^{\otimes 3}$.
 
 \begin{theorem}[Exact Eisenstein Trion and Gap]
 \label{thm:trion}
-At $P = 0$, the $\mathrm{Sym}^3$ three-body operator $U_3(0)$ on the infinite geodesic line admits an exact $\ell^2$ eigenstate with unit-modulus eigenvalue and spin-flip ratio
+At $P = 0$, the $\mathrm{Sym}^3$ three-body operator $U_3(0)$ on the infinite geodesic line admits an exact $\ell^2$ eigenstate with unit-modulus eigenvalue $\lambda_3 = -(8 + 3\omega)/7 = (-13 - 3i\sqrt{3})/14$, spin-flip ratio $r = (-3 - 2\omega)/7$ ($|r|^2 = 1/7$), and scaled amplitudes (independent of $s_2$ in the bulk)
 \begin{equation}
 \label{eq:trion-lam}
-\lambda_3 = -\frac{8 + 3\,\omega}{7} = \frac{-13 - 3\,i\sqrt{3}}{14},
-\qquad
-r = \frac{-3 - 2\,\omega}{7},
-\qquad
-|r|^2 = \frac{1}{7}.
+7^{d_1+d_2}\psi(d_1, d_2, s_1, s_2, s_3) =
+\begin{cases}
+7, & (d_1 = 0,\, s_3 = +) \text{ or } (d_2 = 0,\, s_1 = -), \\
+7r, & (d_1 = 0,\, s_3 = -) \text{ or } (d_2 = 0,\, s_1 = +), \\
+(7,\; 7r,\; 49\bar{r},\; 7), & d_1, d_2 \ge 1,\; (s_1, s_3) \in \{++, +-, -+, --\}.
+\end{cases}
 \end{equation}
-Setting $7^{d_1+d_2}\psi(d_1,d_2,s_1,s_2,s_3)$ to $7$ on $(d_1=0, s_3=+)$ and $(d_2=0, s_1=-)$, $7r$ on $(d_1=0, s_3=-)$ and $(d_2=0, s_1=+)$, and $(7, 7r, 49\bar{r}, 7)$ on $d_1, d_2 \ge 1$ for $(s_1, s_3) = (++, +-, -+, --)$ (independent of $s_2$), $7(8 U_3(0)\psi) = 8(7\lambda_3)\psi$ holds identically in $\mathbb{Z}[\omega]$ for every $M \ge 2$ and all valid $1 \le d_1 + d_2 \le M$.
+For every $M \ge 2$ and all valid $1 \le d_1 + d_2 \le M$, $7(8 U_3(0)\psi) = 8(7\lambda_3)\psi$ holds identically in $\mathbb{Z}[\omega]$.
 \begin{enumerate}
-\item Finite-box summation over $1 \le d_1, d_2 \le N$ for all $N \in \mathbb{N}$ gives $N_{\mathrm{pair}} = 7/3$, $N_{\mathrm{sep}} = 7/18$, and $N_{\mathrm{tot}} = 49/18$, certifying $p_{\mathrm{pair}} = 6/7$, canonical top-cluster weight $p((0,+)(0,-)(2,+)) = 18/49$, and spin-resolved $\mathrm{IPR}_3 = 9/32$.
-\item From $E_1^{\pm}(p) = \pi/3 \pm \arccos((\cos p)/2)$, the trion sits strictly below the doublon-plus-free edge $\omega\lambda_2 = (-15 - 8\omega)/13$ ($|\lambda_3 - \omega\lambda_2|^2 = 3/91$) and the $3$-free edge ($\cos(-\pi/2 - 3\arcsin(1/4)) = -11/16$):
+\item Finite-box summation over $1 \le d_1, d_2 \le N$ yields $N_{\mathrm{pair}} = 7/3$, $N_{\mathrm{sep}} = 7/18$, and $N_{\mathrm{tot}} = 49/18$, certifying $p_{\mathrm{pair}} = 6/7$, top-cluster weight $p((0,+)(0,-)(2,+)) = 18/49$, and spin-resolved $\mathrm{IPR}_3 = 9/32$.
+\item From bare $1\mathrm{D}$ dispersion $E_1^{\pm}(p) = \pi/3 \pm \arccos((\cos p)/2)$, both $\lambda_3$ and the doublon-plus-free edge $\omega\lambda_2 = (-15 - 8\omega)/13$ ($|\lambda_3 - \omega\lambda_2|^2 = 3/91$) have $\mathrm{Im} < 0$, separated by the rational cosine buffer $-17/20$ below the $3$-free edge $\cos(-\pi/2 - 3\arcsin(1/4)) = -11/16$:
 \begin{equation}
 \label{eq:trion-gap}
 -1 < \mathrm{Re}(\lambda_3) = -\frac{13}{14} < -\frac{17}{20} < \mathrm{Re}(\omega\lambda_2) = -\frac{11}{13} < -\frac{11}{16} < 0.
@@ -62,7 +65,7 @@ Setting $7^{d_1+d_2}\psi(d_1,d_2,s_1,s_2,s_3)$ to $7$ on $(d_1=0, s_3=+)$ and $(
 \end{enumerate}
 \end{theorem}
 
-Table~\ref{tab:bound-states} compares both states beside a numerical $\mathrm{Sym}^4$ candidate $\lambda_4 = (16 - 39\omega)/49 = \bar{\lambda}_3^2$, checked in Lean~4 to satisfy $|\lambda_4|^2 = 1$ and $\lambda_4\lambda_3^2 = 1$ (algebraic check only, no $k = 4$ operator formalized). Companion scripts reduce the $4\mathrm{D}$ step to $1\mathrm{D}$ and minimize over $p_1 + p_2 + p_3 = 0$, while Lean~4 certifies $\sin(3\theta) \le 11/16$ on $0 \le \sin\theta \le 1/4$ and every infinite-line stencil~\cite{pollard2026repo}.
+Table~\ref{tab:bound-states} adds a numerical $\mathrm{Sym}^4$ candidate $\lambda_4 = (16 - 39\omega)/49 = \bar{\lambda}_3^2$ ($|\lambda_4|^2 = 1$, $\lambda_4\lambda_3^2 = 1$ in Lean~4, no $k = 4$ operator formalized). Companion scripts perform the $4\mathrm{D}$-to-$1\mathrm{D}$ reduction and edge minimization over $p_1 + p_2 + p_3 = 0$, while Lean~4 certifies $\sin(3\theta) \le 11/16$ on $0 \le \sin\theta \le 1/4$ and all infinite-line stencils~\cite{pollard2026repo}.
 
 \begin{table}[tb]
 \centering

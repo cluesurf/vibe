@@ -1,12 +1,12 @@
 \section{Ballistic Escape}
 \label{sec:ballistic-escape}
 
-No finite cluster of particles can freeze or oscillate inside a bounded region of $\{3,4,3,4\}$ under $U$ because hyperbolic convexity forces strictly positive outward leakage at every maximal-height frontier cell.
+Hyperbolic convexity forces strictly positive outward leakage at every maximal-height frontier cell, forbidding any finite cluster from freezing or oscillating in a bounded region of $\{3,4,3,4\}$.
 
 \subsection{Hyperbolic Convexity}
 \label{subsec:convexity}
 
-Cell centers of $\{3,4,3,4\}$ sit on the upper hyperboloid sheet in $\mathbb{R}^{4,1}$ with doubled Gram matrix $2B$ over $\mathbb{Z}[\sqrt{2}]$~\cite{coxeter1956,davis2008racg}. The base center $c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^{\top}$ obeys $2B(c_0, c_0) = -2$ and $(2B)c_0 = -2e_4$. Composing each facet reflection $F_a$ (normal $n_a$, $a \in \{0,\dots,23\}$) with central inversion $Z$ gives the frame transport $k_a = F_a Z \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$, obeying $k_a k_{-a} = I_5$. The doubled Lorentz height $H_2(g) = -2B(g c_0, c_0) = 2(g c_0)_4$ satisfies $H_2(I_5) = 2$ and $H_2(k_a) = 6$.
+Cell centers of $\{3,4,3,4\}$ lie on the upper hyperboloid in $\mathbb{R}^{4,1}$ ($0$-indexed coordinates $0,\dots,4$) with doubled Gram matrix $2B$ over $\mathbb{Z}[\sqrt{2}]$~\cite{coxeter1956,davis2008racg}. The base center $c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^{\top}$ obeys $2B(c_0, c_0) = -2$ and $(2B)c_0 = -2e_4$ (timelike basis vector $e_4$). Composing each facet reflection $F_a$ (normal $n_a$, $a \in \{0,\dots,23\}$) with central inversion $Z$ gives frame transport $k_a = F_a Z \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$ ($k_a k_{-a} = I_5$), and doubled Lorentz height $H_2(g) = -2B(g c_0, c_0) = 2(g c_0)_4$ obeys $H_2(I_5) = 2$, $H_2(k_a) = 6$.
 
 \begin{theorem}[Hyperbolic Convexity and Orthochronous Positivity]
 \label{thm:convexity}
@@ -31,13 +31,13 @@ For a finite-support state evolving under $U$, set $M(t) = \max_g H_2(g)$ over a
 \label{eq:five-leap}
 H_2(g k_a) = 6\,M(t) - H_2(g k_{-a}) \ge 6\,M(t) - M(t-1) \ge 5\,M(t) > M(t) \ge M(t-1).
 \end{equation}
-Hence $A_* \cap (-A_*) = \emptyset$, forcing zero doubly occupied lines ($N_{\mathrm{full}} = 0$) at $g$. Thus $K = M_{\mathrm{pair}}(\zeta_{18}) = M_{\mathrm{meet}} = I$, $\Phi_{\mathrm{odd}}$ acts by unit-modulus scalars $\zeta_6^k$, and $C^{\otimes m}$ maps distinct $A_*$-supported configurations to disjoint post-coin supports with zero Gram cross-terms.
+Hence $A_* \cap (-A_*) = \emptyset$, forcing zero doubly occupied lines ($N_{\mathrm{full}} = 0$) at $g$. Since $D$ preserves per-line occupancy, $N_{\mathrm{full}} = 0$ survives the first $D$ layer, so $K = M_{\mathrm{pair}}(\zeta_{18}) = M_{\mathrm{meet}} = I$ on $g$, $\Phi_{\mathrm{odd}}$ acts by unit scalars $\zeta_6^k$, and $C^{\otimes m}$ maps distinct $A_*$-supported configurations to disjoint post-coin supports with zero Gram cross-terms. Moreover, because $U_{\mathrm{loc}} = \bigotimes_h U_{\mathrm{loc}}^{(h)}$ factors over cells and the bijection $S$ maps $(g, a) \mapsto (g k_a, a)$, no cell $g' \neq g$ can stream into port $a$ of $g k_a$, ruling out multi-cell cancellation of the leaked norm.
 
 \begin{theorem}[Frontier Leakage and Compacton Obstruction]
 \label{thm:compacton-nogo}
 Let $A \subset \{0,\dots,23\}$ satisfy $A \cap (-A) = \emptyset$, and define the Pell--Chebyshev sequence $a_0 = a_1 = 1$, $a_{n+2} = 6 a_{n+1} - a_n$ ($1, 1, 5, 29, 169, 985, \dots$).
 \begin{enumerate}
-\item On $A$-supported configurations, line-flip coin branches are injective in both configuration and active-line mask. Across all $2^m$ branches of an $m$-line state ($m \ge 1$), total weight is $4^m$, inward weight is $3^m$, and leaked outward weight is $4^m - 3^m$, giving
+\item On $A$-supported configurations, line-flip coin branches are injective in configuration and active-line mask. Across the $2^m$ branches of an $m$-line state ($m \ge 1$), total weight is $4^m$, inward weight is $3^m$, and leaked weight is $4^m - 3^m$:
 \begin{equation}
 \label{eq:leakage-prob}
 p_{\mathrm{out}}(m) = 1 - \left(\frac{3}{4}\right)^m \ge \frac{1}{4},
@@ -45,12 +45,12 @@ p_{\mathrm{out}}(m) = 1 - \left(\frac{3}{4}\right)^m \ge \frac{1}{4},
 p_{\mathrm{out}}(1,\dots,4) = \frac{1}{4},\;\frac{7}{16},\;\frac{37}{64},\;\frac{175}{256}.
 \end{equation}
 Every multi-configuration superposition on $A$ leaks at least $1/4$ of its frontier norm outward.
-\item The sequence $a_n$ obeys $a_{n+2} \ge 5 a_{n+1}$, $a_{n+1} \ge 5^n$, asymptotic growth $(3 + 2\sqrt{2})^n = e^{n\operatorname{arccosh} 3}$, and the Cassini invariant $a_{n+1}^2 + a_n^2 + 4 = 6 a_{n+1} a_n$.
-\item Any positive trajectory $M : \mathbb{N} \to \mathbb{N}_{>0}$ obeying $M(t+1) \ge M(t) \Rightarrow M(t+2) + M(t) \ge 6 M(t+1)$ reaches a finite turnaround $t_0$ with $M(t_0 + n) \ge M(t_0)\,a_n \ge 5^{n-1} M(t_0)$ ($n \ge 1$), escapes every bound $B$, and admits no period $T \ge 1$.
+\item The sequence $a_n$ obeys $a_{n+2} \ge 5 a_{n+1}$, $a_{n+1} \ge 5^n$, and the Cassini invariant $a_{n+1}^2 + a_n^2 + 4 = 6 a_{n+1} a_n$.
+\item Any positive trajectory $M : \mathbb{N} \to \mathbb{N}_{>0}$ obeying $M(t+1) \ge M(t) \Rightarrow M(t+2) + M(t) \ge 6 M(t+1)$ reaches a turnaround $t_0$ with $M(t_0 + n) \ge M(t_0)\,a_n \ge 5^{n-1} M(t_0)$ ($n \ge 1$), escapes every bound $B$, and admits no period $T \ge 1$.
 \end{enumerate}
 \end{theorem}
 
-Figure~\ref{fig:ballistic-wavefront} shows frontier separation and the Pell--Chebyshev envelope. Since $M(t) > 0$ is an integer, it reaches $t_0$ in finitely many steps and expands at least $5\times$ per step. Lean~4 proves Theorems~\ref{thm:convexity} and~\ref{thm:compacton-nogo} unconditionally, while instantiating $M(t)$ on the multi-particle Fock space is verified in companion exact-arithmetic runs~\cite{pollard2026repo}.
+Figure~\ref{fig:ballistic-wavefront} shows frontier separation and the Pell--Chebyshev envelope, whose asymptotic rate $(3 + 2\sqrt{2})^n = e^{n\operatorname{arccosh} 3}$ tracks the curvature of $\{3,4,3,4\}$ and rules out loop caging or compact breathers at any particle count. Lean~4 proves Theorems~\ref{thm:convexity} and~\ref{thm:compacton-nogo} unconditionally, while Fock-space instantiation of $M(t)$ is checked in companion runs~\cite{pollard2026repo}.
 
 \begin{figure}[tb]
 \centering
@@ -81,8 +81,8 @@ Figure~\ref{fig:ballistic-wavefront} shows frontier separation and the Pell--Che
 
   \draw[-{Stealth[length=4pt]}, twBlue, thick] (in1) -- node[left, font=\scriptsize, pos=0.54] {$a_1 \in A_*$} (g);
   \draw[-{Stealth[length=4pt]}, twBlue, thick] (in2) -- node[right, font=\scriptsize, pos=0.54] {$a_2 \in A_*$} (g);
-  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[right, font=\scriptsize, pos=0.52] {$|C_{00}|^2=\frac{1}{4}$} (out1);
-  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[left, font=\scriptsize, pos=0.50] {$|C_{00}|^2=\frac{1}{4}$} (out2);
+  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[right, font=\scriptsize, pos=0.62, xshift=3pt, yshift=-1pt] {$|C_{00}|^2=1/4$} (out1);
+  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[below left=-2pt and 4pt, font=\scriptsize, pos=0.56] {$|C_{00}|^2=1/4$} (out2);
   \draw[-{Stealth[length=3.5pt]}, twZinc, dashed, thick] (g) to[bend left=22] node[right, font=\scriptsize, pos=0.46] {$\frac{3}{4}$} (in1);
 
   \node[anchor=west, font=\scriptsize, text=twZinc] at (0.55,-0.32) {$A_* \cap (-A_*) = \emptyset \;\Rightarrow\; p_{\mathrm{out}}(m) \ge 1/4$};
@@ -126,11 +126,11 @@ Figure~\ref{fig:ballistic-wavefront} shows frontier separation and the Pell--Che
   \draw[twEmerald, thick, dashed] (8.95,2.22) -- (9.45,2.22);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.50,2.22) {Bound $5^{n-1}$};
 \end{tikzpicture}
-\caption{Hyperbolic frontier escape. Left: convexity in Theorem~\ref{thm:convexity} forces $N_{\mathrm{full}} = 0$ and outward leakage $1 - (3/4)^m \ge 1/4$ to height $\ge 5M_t$. Right: Pell--Chebyshev envelope $a_n$ above $5^{n-1}$, ruling out finite-support compactons.}
+\caption{Hyperbolic frontier escape. Left: Theorem~\ref{thm:convexity} forces $N_{\mathrm{full}} = 0$ and leakage $1 - (3/4)^m \ge 1/4$ to height $\ge 5M_t$. Right: Pell--Chebyshev envelope $a_n$ above $5^{n-1}$.}
 \label{fig:ballistic-wavefront}
 \end{figure}
 
-\subsection{Conservation Laws}
+\subsection{Conservation and Spreading}
 \label{subsec:conservation}
 
-Three exact invariants partition multi-body evolution~\cite{pollard2026repo}. Because every gate in~\eqref{eq:beat-def} preserves species counts while $M_{\mathrm{pair}}(\zeta_{18})$ moves matched pairs two at a time, all per-line per-tone per-role $\mathbb{Z}_2$ parities $\pi_{\ell,\tau,r}$ are conserved for all $t \in \mathbb{N}$ ($\mathbb{Z}_2^{48}$ in the $2$-role Lean~4 kernel, $\mathbb{Z}_2^{216}$ across $9$ roles), preventing odd-parity lines from evacuating. Second, $M_{\mathrm{pair}}(\zeta_{18})$ freezes to $I$ whenever $k \ge 3$ particles meet. Third, cusp-shell spreading obeys $1/N_{\mathrm{cusp}}(D) \le 18^{-D}$ with $N_{\mathrm{cusp}}(D)/V_{\mathrm{cusp}}(D) > 17/18$ ($|\partial B_3|/|B_3| = 8{,}376/8{,}857$), bounding diffuse $4\mathrm{D}$ spreading without blocking $1\mathrm{D}$ geodesic bound states.
+Three structural constraints organize multi-body dynamics~\cite{pollard2026repo}. First, because every gate in~\eqref{eq:beat-def} preserves species counts while $M_{\mathrm{pair}}(\zeta_{18})$ transfers matched pairs two at a time, all per-line per-tone per-role $\mathbb{Z}_2$ parities $\pi_{\ell,\tau,r}$ are exact conservation laws ($\mathbb{Z}_2^{48}$ in the $2$-role Lean~4 kernel, $\mathbb{Z}_2^{216}$ across $9$ roles), preventing odd-parity lines from evacuating. Second, $M_{\mathrm{pair}}(\zeta_{18})$ freezes to $I$ whenever $>2$ active ports occupy one cell. Third, the horospheric cusp shell of radius $R$ (cardinality $N_{\mathrm{cusp}}(R)$ within volume $V_{\mathrm{cusp}}(R)$) obeys $1/N_{\mathrm{cusp}}(R) \le 18^{-R}$ with boundary ratio $N_{\mathrm{cusp}}(R)/V_{\mathrm{cusp}}(R) > 17/18$ (matching $|\partial B_3|/|B_3| = 8{,}376/8{,}857$ on the $3$-hop ball $B_3$), diluting diffuse $4\mathrm{D}$ spreading without blocking $1\mathrm{D}$ geodesic bound states.

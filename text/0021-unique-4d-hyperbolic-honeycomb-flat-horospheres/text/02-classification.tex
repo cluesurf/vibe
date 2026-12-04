@@ -1,7 +1,7 @@
 \section{Classification}
 \label{sec:classification}
 
-A regular four-dimensional honeycomb is encoded by a Schl\"afli symbol $\{p,q,r,s\}$ ($p,q,r,s \ge 3$) specifying a regular $4$-polytope cell $\{p,q,r\}$ and a regular $3$-dimensional vertex figure $\{q,r,s\}$~\cite{coxeter1956,coxeter1973}. Curvature and finite covolume are governed by the leading principal minors of the $5 \times 5$ Coxeter cosine matrix $G$.
+A regular four-dimensional honeycomb is encoded by an integer Schl\"afli symbol $\{p,q,r,s\}$ ($p,q,r,s \ge 3$) specifying a cell $\{p,q,r\}$ and vertex figure $\{q,r,s\}$, each a regular $4$-polytope or $3$D Euclidean honeycomb~\cite{coxeter1956,coxeter1973}. Curvature and finite covolume are governed by the leading principal minors of the $5 \times 5$ symmetric tridiagonal Coxeter cosine matrix $G$, which has $1$ on the diagonal, $-\cos(\pi/m_k)$ on the first off-diagonals for $(m_1,m_2,m_3,m_4) = (p,q,r,s)$, and $0$ elsewhere.
 
 \subsection{Principal Minors}
 \label{subsec:minors}
@@ -11,11 +11,11 @@ Scaling each squared cosine $\cos^2(\pi/m)$ by $8$ places all finite-covolume an
 \label{eq:cos-sq-z5}
 c_3 = 2, \qquad c_4 = 4, \qquad c_5 = 3 + \sqrt{5}, \qquad c_m = 6 \quad (m \ge 6).
 \end{equation}
-The sign of $a + b\sqrt{5} \in \mathbb{Z}[\sqrt{5}]$ is decided exactly in $\mathbb{Z}$ by comparing $a^2$ with $5b^2$ when $a, b$ have opposite signs.
+The sign of $a + b\sqrt{5} \in \mathbb{Z}[\sqrt{5}]$ is decided in $\mathbb{Z}$ by comparing $a^2$ and $5b^2$ for opposite signs.
 
 \begin{theorem}[Trigonometric Closure]
 \label{thm:trig-closure}
-Under the canonical real embedding $\iota(a + b\sqrt{5}) = a + b\sqrt{5} \in \mathbb{R}$,
+Under the canonical embedding $\iota : \mathbb{Z}[\sqrt{5}] \hookrightarrow \mathbb{R}$,
 \begin{equation}
 \label{eq:trig-exact}
 8\cos^2\!\left(\frac{\pi}{3}\right) = 2, \quad
@@ -26,39 +26,40 @@ Under the canonical real embedding $\iota(a + b\sqrt{5}) = a + b\sqrt{5} \in \ma
 and $6 \le 8\cos^2(\pi/m)$ for every integer $m \ge 6$. Hence $\iota(c_m) \le 8\cos^2(\pi/m)$ for all $m \ge 3$, with equality on $\{3,4,5,6\}$.
 \end{theorem}
 
-The equalities at $m \in \{3,4,5,6\}$ are direct, and for $m \ge 6$ antitone monotonicity of cosine on $[0,\pi/2]$ gives $\cos(\pi/m) \ge \cos(\pi/6) > 0$. Define the scaled principal minors $D_2, D_3, D_4, D_5 \in \mathbb{Z}[\sqrt{5}]$ by
+The equalities at $m \in \{3,4,5,6\}$ are direct, and for $m \ge 6$ antitone cosine on $[0,\pi/2]$ gives $\cos(\pi/m) \ge \cos(\pi/6) > 0$. Define the scaled minors $D_2, D_3, D_4, D_5 \in \mathbb{Z}[\sqrt{5}]$ by
 \begin{align}
 D_2(p) &= 8 - c_p, &
 D_3(p,q) &= D_2(p) - c_q, \label{eq:minor23} \\
 D_4(a,b,c) &= 8 D_3(a,b) - c_c D_2(a), &
 D_5(p,q,r,s) &= 8 D_4(p,q,r) - 8 c_s D_3(p,q). \label{eq:minor45}
 \end{align}
-On $\{3,4,5,6\}$, these equal $8 d_2$, $8 d_3$, $64 d_4$, and $512 d_5$ for the unit-diagonal Gram minors $d_k$. A symbol $\{p,q\}$ is spherical iff $p,q \ge 3$ and $D_3 > 0$, while $\{a,b,c\}$ is spherical or Euclidean iff $\{a,b\}$ and $\{b,c\}$ are spherical with $D_4 > 0$ or $D_4 = 0$. A rank-$5$ symbol $\{p,q,r,s\}$ is spherical, Euclidean, or compact hyperbolic when $\{p,q,r\}$ and $\{q,r,s\}$ are spherical with $D_5 > 0$, $D_5 = 0$, or $D_5 < 0$, and paracompact hyperbolic when at least one is Euclidean while both are spherical or Euclidean with $D_5 < 0$. Whenever $p \ge 6$ or $q \ge 6$, Theorem~\ref{thm:trig-closure} gives $c_p + c_q \ge 8$, so $8 d_3^{\mathrm{real}}(p,q) \le \iota(D_3(p,q)) \le 0$. Every finite-covolume $4$D symbol thus obeys $3 \le p,q,r,s \le 5$, collapsing $\mathbb{N}^4$ to $81$ exact $\mathbb{Z}[\sqrt{5}]$ checks.
+On $\{3,4,5,6\}$, these equal $8 d_2$, $8 d_3$, $64 d_4$, and $512 d_5$ for the unit-diagonal Gram minors $d_k$, with real rank-$3$ minor $d_3^{\mathrm{real}}(p,q) = 1 - \cos^2(\pi/p) - \cos^2(\pi/q)$. A symbol $\{p,q\}$ is spherical iff $p,q \ge 3$ and $D_3 > 0$, while $\{a,b,c\}$ is spherical or Euclidean iff $\{a,b\}$ and $\{b,c\}$ are spherical with $D_4 > 0$ or $D_4 = 0$. A rank-$5$ symbol $\{p,q,r,s\}$ is spherical, Euclidean, or compact hyperbolic when $\{p,q,r\}$ and $\{q,r,s\}$ are spherical with $D_5 > 0$, $D_5 = 0$, or $D_5 < 0$, and paracompact hyperbolic when at least one is Euclidean while both are spherical or Euclidean with $D_5 < 0$. Whenever $p \ge 6$ or $q \ge 6$, Theorem~\ref{thm:trig-closure} gives $c_p + c_q \ge 8$, so $8 d_3^{\mathrm{real}}(p,q) \le \iota(D_3(p,q)) \le 0$. Every finite-covolume integer $4$D symbol thus obeys $3 \le p,q,r,s \le 5$, collapsing $\mathbb{N}_{\ge 3}^4$ to $81$ exact $\mathbb{Z}[\sqrt{5}]$ checks.
 
 \subsection{Uniqueness}
 \label{subsec:uniqueness}
 
-Evaluating~\eqref{eq:minor23}--\eqref{eq:minor45} over the $81$ bounded tuples reproduces Coxeter's complete four-dimensional census and isolates $\{3,4,3,4\}$ as the sole finite-covolume hyperbolic honeycomb with flat Euclidean horospheres.
+Evaluating~\eqref{eq:minor23}--\eqref{eq:minor45} over the $81$ bounded tuples reproduces Coxeter's $4$D census and isolates $\{3,4,3,4\}$ as the sole finite-covolume hyperbolic honeycomb with flat horospheric vertex figures.
 
 \begin{theorem}[Coxeter Classification and Uniqueness]
 \label{thm:uniqueness4d}
-Over all natural tuples with entries $\ge 3$, exact evaluation of~\eqref{eq:minor23}--\eqref{eq:minor45} in $\mathbb{Z}[\sqrt{5}]$ together with Theorem~\ref{thm:trig-closure} proves:
+Over all integer symbols $(p,q,r,s) \in \mathbb{N}_{\ge 3}^4$, exact evaluation of~\eqref{eq:minor23}--\eqref{eq:minor45} in $\mathbb{Z}[\sqrt{5}]$ together with Theorem~\ref{thm:trig-closure} proves:
 \begin{enumerate}
-\item There are exactly $5$ spherical $3$-polytopes ($\{3,3\}, \{4,3\}, \{3,4\}, \{5,3\}, \{3,5\}$), $6$ spherical $4$-polytopes ($\{3,3,3\}, \{4,3,3\}, \{3,3,4\}, \{3,4,3\}, \{5,3,3\}, \{3,3,5\}$), a unique regular $3$D Euclidean honeycomb $\{4,3,4\}$, $3$ spherical $5$-polytopes ($\{3,3,3,3\}, \{4,3,3,3\}, \{3,3,3,4\}$), $3$ Euclidean $4$D honeycombs, and $7$ finite-covolume hyperbolic $4$D honeycombs ($5$ compact, $2$ paracompact), listed in Table~\ref{tab:coxeter-4d}.
-\item Among finite-covolume hyperbolic $4$D honeycombs, $\{3,4,3,4\}$ is uniquely selected by a flat Euclidean vertex figure ($D_4(q,r,s) = 0$). Over all of $\mathbb{N}^4$ without assuming hyperbolicity, $\{3,4,3,4\}$ is the sole symbol pairing a flat Euclidean vertex figure with any finite regular $4$-polytope cell ($D_4(p,q,r) > 0$), making cell self-duality ($p = r$) automatic.
-\item Every negative control fails: symbols with $\max(p,q,r,s) \ge 6$ have infinite covolume, all Euclidean and compact hyperbolic honeycombs lack flat cusps, and the dual $\{4,3,4,3\}$ has infinite cubic cells with finite $24$-cell vertex figures.
+\item There are $5$ spherical $3$-polytopes ($\{3,3\}, \{4,3\}, \{3,4\}, \{5,3\}, \{3,5\}$), $6$ spherical $4$-polytopes (Table~\ref{tab:coxeter-4d}), a unique regular $3$D Euclidean honeycomb $\{4,3,4\}$, $3$ spherical $5$-polytopes ($\{3,3,3,3\}, \{4,3,3,3\}, \{3,3,3,4\}$), $3$ Euclidean $4$D honeycombs, and $7$ finite-covolume hyperbolic $4$D honeycombs ($5$ compact, $2$ paracompact, Table~\ref{tab:coxeter-4d}).
+\item Among finite-covolume hyperbolic $4$D honeycombs, $\{3,4,3,4\}$ is uniquely selected by a flat Euclidean vertex figure ($D_4(q,r,s) = 0$). Over $\mathbb{N}_{\ge 3}^4$ without assuming hyperbolicity, $\{3,4,3,4\}$ is the sole integer symbol pairing a flat Euclidean vertex figure with any finite regular $4$-polytope cell ($D_4(p,q,r) > 0$), making cell self-duality ($p = r$) automatic.
+\needspace{4\baselineskip}
+\item Every negative control fails: symbols with $\max(p,q,r,s) \ge 6$ or non-finite cells $D_4(p,q,r) < 0$ (including $\{p,4,3,4\}$ for $p \ge 4$) have infinite covolume, Euclidean and compact hyperbolic honeycombs lack flat vertex figures, and the dual $\{4,3,4,3\}$ has infinite cubic cells with finite $24$-cell vertex figures.
 \end{enumerate}
 \end{theorem}
 
-\begin{table}[tb]
+\begin{table}[t]
 \centering
 \caption{Complete classification of regular four-dimensional Euclidean and finite-covolume hyperbolic honeycombs $\{p,q,r,s\}$ over $\mathbb{Z}[\sqrt{5}]$, with exact scaled determinants $D_5 = 512\det G$.}
 \label{tab:coxeter-4d}
 \footnotesize
-\setlength{\tabcolsep}{5.0pt}
+\setlength{\tabcolsep}{4.6pt}
 \begin{tabular}{@{}llllccc@{}}
 \toprule
-Geometry & Symbol & Cell $\{p,q,r\}$ & Vertex figure $\{q,r,s\}$ & $D_5 = 512\det G$ & Flat cusp & Self-dual cell \\
+Geometry & Symbol & Cell $\{p,q,r\}$ & Vertex figure $\{q,r,s\}$ & $D_5 = 512\det G$ & \begin{tabular}{@{}c@{}}Flat vertex\\[-2pt]figure\end{tabular} & \begin{tabular}{@{}c@{}}Self-dual\\[-2pt]cell\end{tabular} \\
 \midrule
 Euclidean $\mathbb{E}^4$ & $\{4,3,3,4\}$ & $8$-cell $\{4,3,3\}$ & $16$-cell $\{3,3,4\}$ & $0$ & No & No \\
 Euclidean $\mathbb{E}^4$ & $\{3,3,4,3\}$ & $16$-cell $\{3,3,4\}$ & $24$-cell $\{3,4,3\}$ & $0$ & No & No \\
@@ -76,66 +77,66 @@ Paracompact $\mathbb{H}^4$ & $\{3,4,3,4\}$ & $24$-cell $\{3,4,3\}$ & Cubic $\{4,
 \end{tabular}
 \end{table}
 
-\begin{figure}[tb]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}[scale=1.0, every node/.style={font=\small}]
-  % 4 columns of width 3.25cm with 1.00cm gaps -> total width 16.00cm (< 16.51cm textwidth)
-  % Stage 1: x = 0.00 .. 3.25
-  \draw[twZinc, thick, rounded corners=2pt] (0.00,1.10) rectangle (3.25,2.20);
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (1.625,1.92) {All $\{p,q,r,s\}$};
-  \node[font=\scriptsize, text=twZinc] at (1.625,1.62) {$p,q,r,s \in \mathbb{N}_{\ge 3}$};
-  \node[font=\scriptsize, text=twZinc] at (1.625,1.34) {infinite grid};
+  % 4 columns of width 3.12cm with 1.12cm gaps -> total width 15.84cm (< 16.51cm textwidth)
+  % Stage 1: x = 0.00 .. 3.12
+  \draw[twZinc, thick, rounded corners=2pt] (0.00,1.22) rectangle (3.12,2.50);
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (1.56,2.18) {All $\{p,q,r,s\}$};
+  \node[font=\scriptsize, text=twZinc] at (1.56,1.84) {$p,q,r,s \in \mathbb{N}_{\ge 3}$};
+  \node[font=\scriptsize, text=twZinc] at (1.56,1.50) {infinite grid};
 
-  % Arrow 1->2: x = 3.31 .. 4.19
-  \draw[-{Stealth[length=4.5pt]}, twZinc, thick] (3.31,1.65) -- (4.19,1.65);
-  \node[font=\scriptsize, text=twZinc] at (3.75,1.94) {$D_3 > 0$};
+  % Arrow 1->2: x = 3.20 .. 4.16
+  \draw[-{Stealth[length=4.5pt]}, twZinc, thick] (3.20,1.86) -- (4.16,1.86);
+  \node[font=\scriptsize, text=twZinc] at (3.68,2.16) {$D_3 > 0$};
 
-  % Reject 1: x = 0.00 .. 3.25
-  \draw[-{Stealth[length=4pt]}, twPink, thin] (1.625,1.07) -- (1.625,0.67);
-  \draw[twPink, thin, rounded corners=2pt] (0.00,0.00) rectangle (3.25,0.63);
-  \node[font=\scriptsize\bfseries, text=twPink] at (1.625,0.43) {Hyperideal ($m \ge 6$)};
-  \node[font=\scriptsize, text=twZinc] at (1.625,0.17) {$8\cos^2(\pi/m) \ge 6$};
+  % Reject 1: x = 0.00 .. 3.12
+  \draw[-{Stealth[length=4pt]}, twPink, thin] (1.56,1.18) -- (1.56,0.82);
+  \draw[twPink, thin, rounded corners=2pt] (0.00,0.00) rectangle (3.12,0.78);
+  \node[font=\scriptsize\bfseries, text=twPink] at (1.56,0.54) {Hyperideal ($m \ge 6$)};
+  \node[font=\scriptsize, text=twZinc] at (1.56,0.24) {$8\cos^2(\pi/m) \ge 6$};
 
-  % Stage 2: x = 4.25 .. 7.50
-  \draw[twBlue, thick, rounded corners=2pt] (4.25,1.10) rectangle (7.50,2.20);
-  \node[font=\footnotesize\bfseries, text=twBlue] at (5.875,1.92) {Bounded $3 \le m \le 5$};
-  \node[font=\scriptsize, text=twZinc] at (5.875,1.62) {$81$ tuples in $\mathbb{Z}[\sqrt{5}]$};
-  \node[font=\scriptsize, text=twZinc] at (5.875,1.34) {$3$ sph., $3$ Euc., $7$ hyp.};
+  % Stage 2: x = 4.24 .. 7.36
+  \draw[twBlue, thick, rounded corners=2pt] (4.24,1.22) rectangle (7.36,2.50);
+  \node[font=\footnotesize\bfseries, text=twBlue] at (5.80,2.18) {Bounded $m \le 5$};
+  \node[font=\scriptsize, text=twZinc] at (5.80,1.84) {$81$ tuples in $\mathbb{Z}[\sqrt{5}]$};
+  \node[font=\scriptsize, text=twZinc] at (5.80,1.50) {$3$ sph., $3$ Euc., $7$ hyp.};
 
-  % Arrow 2->3: x = 7.56 .. 8.44
-  \draw[-{Stealth[length=4.5pt]}, twBlue, thick] (7.56,1.65) -- (8.44,1.65);
-  \node[font=\scriptsize, text=twBlue] at (8.00,1.94) {$D_5 < 0$};
+  % Arrow 2->3: x = 7.44 .. 8.40
+  \draw[-{Stealth[length=4.5pt]}, twBlue, thick] (7.44,1.86) -- (8.40,1.86);
+  \node[font=\scriptsize, text=twBlue] at (7.92,2.16) {$D_5 < 0$};
 
-  % Reject 2: x = 4.25 .. 7.50
-  \draw[-{Stealth[length=4pt]}, twPink, thin] (5.875,1.07) -- (5.875,0.67);
-  \draw[twPink, thin, rounded corners=2pt] (4.25,0.00) rectangle (7.50,0.63);
-  \node[font=\scriptsize\bfseries, text=twPink] at (5.875,0.43) {$3$ Sph.\ + $3$ Euc.};
-  \node[font=\scriptsize, text=twZinc] at (5.875,0.17) {$D_5 \ge 0$ (non-hyp.)};
+  % Reject 2: x = 4.24 .. 7.36
+  \draw[-{Stealth[length=4pt]}, twPink, thin] (5.80,1.18) -- (5.80,0.82);
+  \draw[twPink, thin, rounded corners=2pt] (4.24,0.00) rectangle (7.36,0.78);
+  \node[font=\scriptsize\bfseries, text=twPink] at (5.80,0.54) {$3$ Sph.\ + $3$ Euc.};
+  \node[font=\scriptsize, text=twZinc] at (5.80,0.24) {$D_5 \ge 0$ (non-hyp.)};
 
-  % Stage 3: x = 8.50 .. 11.75
-  \draw[twViolet, thick, rounded corners=2pt] (8.50,1.10) rectangle (11.75,2.20);
-  \node[font=\footnotesize\bfseries, text=twViolet] at (10.125,1.92) {$7$ Hyperbolic $\mathbb{H}^4$};
-  \node[font=\scriptsize, text=twZinc] at (10.125,1.62) {$5$ compact ($D_4 > 0$)};
-  \node[font=\scriptsize, text=twZinc] at (10.125,1.34) {$2$ paracompact};
+  % Stage 3: x = 8.48 .. 11.60
+  \draw[twViolet, thick, rounded corners=2pt] (8.48,1.22) rectangle (11.60,2.50);
+  \node[font=\footnotesize\bfseries, text=twViolet] at (10.04,2.18) {$7$ Hyperbolic $\mathbb{H}^4$};
+  \node[font=\scriptsize, text=twZinc] at (10.04,1.84) {$5$ compact ($D_4 > 0$)};
+  \node[font=\scriptsize, text=twZinc] at (10.04,1.50) {$2$ paracompact};
 
-  % Arrow 3->4: x = 11.81 .. 12.69
-  \draw[-{Stealth[length=4.5pt]}, twEmerald, thick] (11.81,1.65) -- (12.69,1.65);
-  \node[font=\scriptsize, text=twEmerald] at (12.25,1.94) {cusp};
+  % Arrow 3->4: x = 11.68 .. 12.64
+  \draw[-{Stealth[length=4.5pt]}, twEmerald, thick] (11.68,1.86) -- (12.64,1.86);
+  \node[font=\scriptsize, text=twEmerald] at (12.16,2.16) {flat v.f.};
 
-  % Reject 3: x = 8.50 .. 11.75
-  \draw[-{Stealth[length=4pt]}, twPink, thin] (10.125,1.07) -- (10.125,0.67);
-  \draw[twPink, thin, rounded corners=2pt] (8.50,0.00) rectangle (11.75,0.63);
-  \node[font=\scriptsize\bfseries, text=twPink] at (10.125,0.43) {$5$ Compact + dual};
-  \node[font=\scriptsize, text=twZinc] at (10.125,0.17) {spherical vertex figure};
+  % Reject 3: x = 8.48 .. 11.60
+  \draw[-{Stealth[length=4pt]}, twPink, thin] (10.04,1.18) -- (10.04,0.82);
+  \draw[twPink, thin, rounded corners=2pt] (8.48,0.00) rectangle (11.60,0.78);
+  \node[font=\scriptsize\bfseries, text=twPink] at (10.04,0.54) {$5$ Compact + dual};
+  \node[font=\scriptsize, text=twZinc] at (10.04,0.24) {spherical vertex figure};
 
-  % Stage 4: x = 12.75 .. 16.00
-  \draw[twEmerald, very thick, rounded corners=2pt] (12.75,1.10) rectangle (16.00,2.20);
-  \node[font=\small\bfseries, text=twEmerald] at (14.375,1.92) {$\{3,4,3,4\}$};
-  \node[font=\scriptsize, text=twZincInk] at (14.375,1.62) {cell $\{3,4,3\}$ ($24$-cell)};
-  \node[font=\scriptsize, text=twZincInk] at (14.375,1.34) {cusp $\{4,3,4\}$ (flat $\mathbb{E}^3$)};
+  % Stage 4: x = 12.72 .. 15.84
+  \draw[twEmerald, very thick, rounded corners=2pt] (12.72,1.22) rectangle (15.84,2.50);
+  \node[font=\small\bfseries, text=twEmerald] at (14.28,2.18) {$\{3,4,3,4\}$};
+  \node[font=\scriptsize, text=twZincInk] at (14.28,1.84) {cell $\{3,4,3\}$ ($24$-cell)};
+  \node[font=\scriptsize, text=twZincInk] at (14.28,1.50) {v.f.\ $\{4,3,4\}$ (flat $\mathbb{E}^3$)};
 \end{tikzpicture}
-\caption{Elimination of regular $4$D Schl\"afli symbols $\{p,q,r,s\}$: the cutoff $8\cos^2(\pi/m) \ge 6$ restricts finite-covolume tuples to $3 \le m \le 5$, leaving seven hyperbolic honeycombs, and a flat horosphere isolates $\{3,4,3,4\}$.}
+\caption{Elimination of integer $4$D Schl\"afli symbols $\{p,q,r,s\}$: $8\cos^2(\pi/m) \ge 6$ bounds finite-covolume tuples to $m \le 5$, leaving seven hyperbolic honeycombs, and a flat vertex figure isolates $\{3,4,3,4\}$.}
 \label{fig:elimination}
 \end{figure}
 
-In Figure~\ref{fig:elimination}, a flat cubic vertex figure locks $(q,r,s) = (4,3,4)$, and only the $24$-cell $\{3,4,3\}$ ends in $(4,3)$, forcing $p = 3$.
+In Figure~\ref{fig:elimination}, a flat cubic vertex figure locks $(q,r,s) = (4,3,4)$, and only the $24$-cell $\{3,4,3\}$ ends in $(4,3)$, forcing $p = 3$. This single combinatorial bottleneck fixes the cell geometry, Lorentzian arithmetic, and growth rate of the honeycomb with no remaining continuous or discrete parameters.

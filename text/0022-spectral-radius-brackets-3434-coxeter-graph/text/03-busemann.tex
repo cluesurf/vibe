@@ -1,7 +1,7 @@
 \section{Busemann Baseline}
 \label{sec:busemann}
 
-A first upper bound uses the unit-exponent horospherical Busemann potential $\phi(g) = (-B(g c_0, \xi))^{-1}$ for $\xi = (x/\|x\|_2, 1)$ anchored at an ideal direction $x \in \mathbb{R}^4 \setminus \{0\}$ (the cube root of the $\mathbb{H}^4$ Poisson kernel, yielding rational neighbor ratios). Pairing antipodal facets across the twelve unoriented $D_4$ root lines $r_1, \dots, r_{12}$ yields a degree-zero rational function of $S = \|x\|_2^2$ and $t_k = (r_k \cdot x)^2$,
+A first upper bound uses the unit-exponent horospherical Busemann potential $\phi(g) = (-B(g c_0, \xi))^{-1}$ for $\xi = (x/\|x\|_2, 1)$ at an ideal direction $x \in \mathbb{R}^4 \setminus \{0\}$ (the cube root of the $\mathbb{H}^4$ Poisson kernel). Applying the vertex-weighted Schur test pulls $g$ onto $\xi$ by isometry, $g^{-1}\xi \propto (x_g/\|x_g\|_2, 1)$, and evaluating $F_a c_0 = (2 r_a, 3)$ pairs antipodal facets $\pm r_a$ across the twelve unoriented $D_4$ root lines $r_1, \dots, r_{12}$ so linear terms cancel into a rational function of $S = \|x_g\|_2^2$ and $t_k = (r_k \cdot x_g)^2$:
 \begin{equation}
   \frac{\rho}{24} \le \sup_{x \in \mathbb{R}^4 \setminus \{0\}} F_1(x), \qquad F_1(x) = \frac{1}{4} \sum_{k=1}^{12} \frac{S}{9S - 4t_k} \quad (0 \le t_k \le 2S).
   \label{eq:busemann-f1}
@@ -22,7 +22,7 @@ and the four-variable simplex bound $P_4(y) = S^3 - 4 S e_2(y) + 24 e_3(y) \ge 0
 \begin{equation}
   \sum_{k=1}^{12} P_3^{\mathrm{hom}}(t_k, S) = 1092 S^3 - 192 P_4(y) \le 1092 S^3 \implies F_1(x) \le \frac{1092}{4 \cdot 441} = \frac{13}{21}.
 \end{equation}
-This ceiling is sharp along $D_4$ root directions such as $(1,1,0,0)$ while giving $7/15$ along cusp axes such as $(1,0,0,0)$, yielding $\rho(\{3,4,3,4\}) \le 104/7 \approx 14.857143$ and $\lambda_{\mathrm{gap}} \ge 8/21 \approx 0.380952$.
+This ceiling is sharp at $D_4$ roots such as $(1,1,0,0)$ and gives $7/15$ at cusp axes such as $(1,0,0,0)$, yielding $\rho(\{3,4,3,4\}) \le 104/7 \approx 14.857143$ and $\lambda_{\mathrm{gap}} \ge 8/21 \approx 0.380952$.
 \end{theorem}
 
-Lean~4 proves $F_1(x) \le 13/21$ over $\mathbb{Z}$ and $\mathbb{Q}$, and $\mathbb{Q}^4$-density with the Schur test lifts it to $\ell^2(W(\Gamma_{24}))$. Sharpness at $(1,1,0,0)$ shows why curl-free vertex potentials stall: unit cycle products block asymmetric edge tuning, so crossing $\rho < 12$ ($\lambda_{\mathrm{gap}} > 1/2$) requires directed reciprocal edge weights.
+Lean~4 certifies $F_1(x) \le 13/21$ over $\mathbb{Z}$ and $\mathbb{Q}$, and $\mathbb{Q}^4$-density lifts it to $\ell^2(W(\Gamma_{24}))$, proving uniform non-amenability purely algebraically. Sharpness at $(1,1,0,0)$ shows why single-direction horospherical potentials stall at $104/7$: although infinite-graph Green-function potentials approach $\rho$~\cite{woess2000}, finite-state quotient automata face quotient-cycle obstructions for state-indexed vertex potentials, motivating reciprocal edge weights on $\mathcal{S}_d$.
