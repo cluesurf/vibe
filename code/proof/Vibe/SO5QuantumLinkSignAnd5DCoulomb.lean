@@ -61,16 +61,20 @@ proof.
      cancellation, and proves the exact even-link parity selection rule (`|E|` must be even for any
      all-singlet spin-1/2 rishon state, forcing `singlet_dim = 0` on the 7-link 2-square ladder).
   3. `Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner`:
-     Proves exact 5D lattice dispersion Jordan coercivity
-     `E_5(k) >= (2 / pi^2) sum_mu k_mu^2` via `Vibe.Base.RealAnalysis.one_sub_cos_ge_jordan`,
-     exact convergent radial IR antiderivative `R^(d - 2) / (d - 2)` for all `d >= 3` (`R^3 / 3`
-     at `d = 5`) versus `d = 2` Mermin-Wagner unbounded logarithmic divergence `log(R / eps)`, and
-     the exact 5D global `O(5)` spontaneous magnetization bound `M^2(beta) = 1 - (5 / (2 beta)) I_5 > 0`
-     for all `beta > (5 / 2) I_5` and concretely for all `beta >= 3 / 10` whenever `0 < I_5 < 12 / 100`.
+     Formalizes the algebraic and analytical inequalities underlying the cited Frohlich-Simon-Spencer
+     (1976) Gibbs-measure infrared bound for nearest-neighbor `H = -sum_{<x,y>} S_x . S_y`: exact 5D
+     lattice dispersion Jordan coercivity `E_5(k) >= (2 / pi^2) sum_mu k_mu^2` via
+     `Vibe.Base.RealAnalysis.one_sub_cos_ge_jordan`, exact convergent radial IR antiderivative
+     `R^(d - 2) / (d - 2)` for all `d >= 3` (`R^3 / 3` at `d = 5`) versus `d = 2` Mermin-Wagner
+     unbounded logarithmic divergence `log(R / eps)`, and the exact 5D global `O(5)` spontaneous
+     magnetization threshold `M^2(beta) = 1 - (5 / beta) I_5 = 1 - (5 / (2 beta)) W_5 > 0`
+     (`W_5 = 2 I_5`) for all `beta > 5 I_5` (`beta_FSS = 5 I_5 approx 0.5782 > 0.50` mean-field) and
+     concretely for all `beta >= 3 / 5` whenever `0 < I_5 < 12 / 100`.
   4. `Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness`:
-     Proves the Guth / Frohlich-Spencer Abelian `U(1)` Villain monopole-suppression Peierls bound
-     for `c_d > 0, C_mon > 1`: above `beta_0 = (1 / c_d) log C_mon` the monopole weight satisfies
-     `0 < w_mon < 1` with convergent geometric series bridged to
+     Formalizes the parametric Peierls-series algebraic bounds underlying the cited Guth (1980) and
+     Frohlich-Spencer (1982) Abelian `U(1)` Villain theorems (1D monopole loops in 4D, 2D monopole
+     worldsheets in 5D) for any `c_d > 0, C_mon > 1`: above `beta_0 = (1 / c_d) log C_mon` the
+     activity satisfies `0 < w_mon < 1` with convergent geometric series bridged to
      `Vibe.Base.RealAnalysis.geomPartialSumReal`, and above `(1 / c_d) log (2 C_mon)` the
      renormalized Coulomb stiffness `rho_s = beta (1 - w_mon / (1 - w_mon))` is strictly positive,
      contrasted with the strong-coupling cluster contraction regime `beta < 1 / (2 (2 d - 2))`.
@@ -344,7 +348,7 @@ theorem thm_sqc_nonstoquastic_cycle_obstruction :
        (∀ i j : Fin 8, i ≠ j → sqcDiagSim d sqcStrip3Ham i j ≤ 0)) ∧
     (∀ {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ),
       sqcRealQuad (sqcStoqMajorant H) (fun i => |v i|) ≤ sqcRealQuad H v) ∧
-    (∀ {N : ℕ} (hN : 0 < N) (E Eabs : Fin N → ℝ) (E0 E0abs : ℝ),
+    (∀ {N : ℕ}, 0 < N → ∀ (E Eabs : Fin N → ℝ) (E0 E0abs : ℝ),
       (∀ k : Fin N, E0 ≤ E k) → (∃ k : Fin N, Eabs k = E0abs) → E0abs < E0 →
       (∀ beta : ℝ, 0 ≤ beta →
         0 < (∑ k : Fin N, Real.exp (-(beta * Eabs k))) ∧
@@ -722,7 +726,11 @@ private theorem sqc_sq_plaq_comm_v1 (a : Fin 3) :
       (sqcSqGauss 1 a * (∑ β : Fin 2, sqcSqU0 α β * sqcSqU1 β γ) -
         (∑ β : Fin 2, sqcSqU0 α β * sqcSqU1 β γ) * sqcSqGauss 1 a) *
         (sqcSqU2Dag γ δ * sqcSqU3Dag δ α) := by
-    rw [sub_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← hCommRest, Matrix.mul_assoc]
+    have hL :
+        ∀ (G B C : Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ),
+          G * C = C * G → G * (B * C) - (B * C) * G = (G * B - B * G) * C := fun G B C h => by
+      rw [sub_mul, ← mul_assoc, mul_assoc B C G, ← h, ← mul_assoc]
+    exact hL _ _ _ hCommRest
   rw [hFactor]
   have hPair :
       sqcSqGauss 1 a * (∑ β : Fin 2, sqcSqU0 α β * sqcSqU1 β γ) -
@@ -802,7 +810,11 @@ private theorem sqc_sq_plaq_comm_v2 (a : Fin 3) :
       (sqcSqU0 α β * sqcSqU3Dag δ α) *
         (sqcSqGauss 2 a * (∑ γ : Fin 2, sqcSqU1 β γ * sqcSqU2Dag γ δ) -
           (∑ γ : Fin 2, sqcSqU1 β γ * sqcSqU2Dag γ δ) * sqcSqGauss 2 a) := by
-    rw [mul_sub, ← Matrix.mul_assoc, hCommRest, Matrix.mul_assoc, Matrix.mul_assoc]
+    have hL :
+        ∀ (G C B : Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ),
+          G * C = C * G → G * (C * B) - (C * B) * G = C * (G * B - B * G) := fun G C B h => by
+      rw [mul_sub, ← mul_assoc, h, mul_assoc, mul_assoc]
+    exact hL _ _ _ hCommRest
   rw [hFactor]
   have hPair :
       sqcSqGauss 2 a * (∑ γ : Fin 2, sqcSqU1 β γ * sqcSqU2Dag γ δ) -
@@ -875,7 +887,11 @@ private theorem sqc_sq_plaq_comm_v3 (a : Fin 3) :
       (sqcSqU0 α β * sqcSqU1 β γ) *
         (sqcSqGauss 3 a * (∑ δ : Fin 2, sqcSqU2Dag γ δ * sqcSqU3Dag δ α) -
           (∑ δ : Fin 2, sqcSqU2Dag γ δ * sqcSqU3Dag δ α) * sqcSqGauss 3 a) := by
-    rw [mul_sub, ← Matrix.mul_assoc, hCommRest, Matrix.mul_assoc, Matrix.mul_assoc]
+    have hL :
+        ∀ (G C B : Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ),
+          G * C = C * G → G * (C * B) - (C * B) * G = C * (G * B - B * G) := fun G C B h => by
+      rw [mul_sub, ← mul_assoc, h, mul_assoc, mul_assoc]
+    exact hL _ _ _ hCommRest
   rw [hFactor]
   have hPair :
       sqcSqGauss 3 a * (∑ δ : Fin 2, sqcSqU2Dag γ δ * sqcSqU3Dag δ α) -
@@ -958,7 +974,11 @@ private theorem sqc_sq_plaq_comm_v0 (a : Fin 3) :
       (sqcSqU1 β γ * sqcSqU2Dag γ δ) *
         (sqcSqGauss 0 a * (∑ α : Fin 2, sqcSqU3Dag δ α * sqcSqU0 α β) -
           (∑ α : Fin 2, sqcSqU3Dag δ α * sqcSqU0 α β) * sqcSqGauss 0 a) := by
-    rw [mul_sub, ← Matrix.mul_assoc, hCommRest, Matrix.mul_assoc, Matrix.mul_assoc]
+    have hL :
+        ∀ (G C B : Matrix (Fin 4 × Fin 4 × Fin 4 × Fin 4) (Fin 4 × Fin 4 × Fin 4 × Fin 4) ℂ),
+          G * C = C * G → G * (C * B) - (C * B) * G = C * (G * B - B * G) := fun G C B h => by
+      rw [mul_sub, ← mul_assoc, h, mul_assoc, mul_assoc]
+    exact hL _ _ _ hCommRest
   rw [hFactor]
   have hPair :
       sqcSqGauss 0 a * (∑ α : Fin 2, sqcSqU3Dag δ α * sqcSqU0 α β) -
@@ -1152,12 +1172,17 @@ noncomputable def sqcRadialAnti (d : ℕ) (R : ℝ) : ℝ :=
   R ^ (d - 2) / ((d - 2 : ℕ) : ℝ)
 
 /-- Frohlich-Simon-Spencer 5D global `O(5)` spontaneous magnetization lower bound
-    `M^2(beta) = 1 - (5 / (2 * beta)) * I_5`. -/
+    `M^2(beta) = 1 - (5 / beta) * I_5 = 1 - (5 / (2 * beta)) * W_5` for nearest-neighbor
+    `H = -sum_{<x,y>} S_x . S_y` with `I_5 = int d^5k / (2 E_5(k))` and `W_5 = 2 I_5`. -/
 noncomputable def sqcO5MagSq (beta I5 : ℝ) : ℝ :=
-  1 - (5 / (2 * beta)) * I5
+  1 - (5 / beta) * I5
 
-/-- Headline Theorem 3 (5D Global `O(5)` Frohlich-Simon-Spencer Infrared Gaussian Domination Bound
-    and 2D Mermin-Wagner Logarithmic Divergence):
+/-- Headline Theorem 3 (5D Global `O(5)` Frohlich-Simon-Spencer Infrared Threshold Algebra and
+    2D Mermin-Wagner Logarithmic Divergence):
+    Note: the full Gibbs-measure Gaussian-domination theorem is cited from Frohlich-Simon-Spencer
+    (1976). Here we formalize its exact dispersion coercivity, radial IR convergence dichotomy, and
+    magnetization-threshold inequalities for nearest-neighbor `H = -sum_{<x,y>} S_x . S_y`
+    (`beta_FSS = 5 I_5 = (5 / 2) W_5 approx 0.5782 > 0.50` mean-field):
     1. Exact 5D Jordan coercivity: `E_5(k) >= (2 / pi^2) sum_{mu} k_mu^2` throughout the 5D
        Brillouin zone `[-pi, pi]^5`.
     2. Exact dimensional IR convergence dichotomy: for every dimension `d >= 3`, the radial
@@ -1165,10 +1190,10 @@ noncomputable def sqcO5MagSq (beta I5 : ℝ) : ℝ :=
        `sqcRadialAnti d R = R^(d - 2) / (d - 2)` vanishing at `0` (`R^3 / 3` at `d = 5`), whereas
        in `d = 2` `Real.log` has derivative `1 / r` on `(0, infinity)` and `log(R / eps)` exceeds
        every real bound `B` for small positive cutoff `0 < eps < R`.
-    3. Unconditional 5D global `O(5)` long-range order: for any 5D Watson integral `I_5` with
-       `0 < I_5 < 12 / 100`, `M^2(beta) = 1 - (5 / (2 beta)) I_5 > 0` strictly for every
-       `beta > (5 / 2) I_5` and concretely for every `beta >= 3 / 10`, increasing strictly toward
-       `1` as `beta` increases. -/
+    3. Exact 5D global `O(5)` spontaneous magnetization threshold: `sqcO5MagSq beta I_5` equals
+       `1 - (5 / (2 beta)) (2 I_5)` identically, and for any `0 < I_5 < 12 / 100` we have
+       `5 I_5 < 3 / 5`, `M^2(beta) > 0` strictly for every `beta > 5 I_5` and concretely for every
+       `beta >= 3 / 5`, increasing strictly toward `1` as `beta` increases. -/
 theorem thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner :
     (∀ k : Fin 5 → ℝ, (∀ μ : Fin 5, |k μ| ≤ Real.pi) →
       (2 / Real.pi ^ 2) * (∑ μ : Fin 5, (k μ) ^ 2) ≤ sqcDisp5 k) ∧
@@ -1178,13 +1203,14 @@ theorem thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner :
      (∀ R : ℝ, sqcRadialAnti 5 R - sqcRadialAnti 5 0 = R ^ 3 / 3) ∧
      (∀ r : ℝ, 0 < r → HasDerivAt Real.log (1 / r) r) ∧
      (∀ R B : ℝ, 0 < R → ∃ eps : ℝ, 0 < eps ∧ eps < R ∧ B < Real.log (R / eps))) ∧
-    (∀ I5 : ℝ, 0 < I5 → I5 < 12 / 100 →
-      (5 / 2 : ℝ) * I5 < 3 / 10 ∧
-      (∀ beta : ℝ, (5 / 2 : ℝ) * I5 < beta → 0 < sqcO5MagSq beta I5) ∧
-      (∀ beta : ℝ, (3 / 10 : ℝ) ≤ beta → 0 < sqcO5MagSq beta I5) ∧
-      (∀ b1 b2 : ℝ, 0 < b1 → b1 < b2 →
-        sqcO5MagSq b1 I5 < sqcO5MagSq b2 I5 ∧ sqcO5MagSq b2 I5 < 1)) := by
-  refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+    ((∀ beta I5 : ℝ, sqcO5MagSq beta I5 = 1 - (5 / (2 * beta)) * (2 * I5)) ∧
+     (∀ I5 : ℝ, 0 < I5 → I5 < 12 / 100 →
+       (5 : ℝ) * I5 < 3 / 5 ∧
+       (∀ beta : ℝ, (5 : ℝ) * I5 < beta → 0 < sqcO5MagSq beta I5) ∧
+       (∀ beta : ℝ, (3 / 5 : ℝ) ≤ beta → 0 < sqcO5MagSq beta I5) ∧
+       (∀ b1 b2 : ℝ, 0 < b1 → b1 < b2 →
+         sqcO5MagSq b1 I5 < sqcO5MagSq b2 I5 ∧ sqcO5MagSq b2 I5 < 1))) := by
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
   · intro k hk
     unfold sqcDisp5
     rw [Finset.mul_sum]
@@ -1229,35 +1255,42 @@ theorem thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner :
     rw [hDivEq, Real.log_exp]
     have hBLe : B ≤ max B 0 := le_max_left B 0
     linarith
+  · intro beta I5
+    unfold sqcO5MagSq
+    have hEq : (5 / (2 * beta)) * (2 * I5) = (5 / beta) * I5 := by
+      calc
+        (5 / (2 * beta)) * (2 * I5) = (5 * (2 * I5)) / (2 * beta) := by rw [div_mul_eq_mul_div]
+        _ = (2 * (5 * I5)) / (2 * beta) := by ring
+        _ = (5 * I5) / beta := mul_div_mul_left (5 * I5) beta (by norm_num : (2 : ℝ) ≠ 0)
+        _ = (5 / beta) * I5 := by rw [div_mul_eq_mul_div]
+    rw [hEq]
   · intro I5 hI5Pos hI5Lt
-    have hThresh : (5 / 2 : ℝ) * I5 < 3 / 10 := by linarith
-    have hPosAbove : ∀ beta : ℝ, (5 / 2 : ℝ) * I5 < beta → 0 < sqcO5MagSq beta I5 := by
+    have hThresh : (5 : ℝ) * I5 < 3 / 5 := by linarith
+    have hPosAbove : ∀ beta : ℝ, (5 : ℝ) * I5 < beta → 0 < sqcO5MagSq beta I5 := by
       intro beta hB
       have hBPos : 0 < beta := by linarith
       unfold sqcO5MagSq
-      have h2BPos : 0 < 2 * beta := by linarith
-      have hFracLt : (5 / (2 * beta)) * I5 < 1 := by
-        rw [div_mul_eq_mul_div, div_lt_one h2BPos]
+      have hFracLt : (5 / beta) * I5 < 1 := by
+        rw [div_mul_eq_mul_div, div_lt_one hBPos]
         linarith
       linarith
     refine ⟨hThresh, hPosAbove, fun beta hB => hPosAbove beta (by linarith), ?_⟩
     intro b1 b2 hb1 hb12
     have hb2 : 0 < b2 := by linarith
     unfold sqcO5MagSq
-    have h2b1 : 0 < 2 * b1 := by linarith
-    have h2b2 : 0 < 2 * b2 := by linarith
-    have hDivLt : 5 / (2 * b2) < 5 / (2 * b1) := by
-      rw [div_lt_div_iff₀ h2b2 h2b1]
+    have hDivLt : 5 / b2 < 5 / b1 := by
+      rw [div_lt_div_iff₀ hb2 hb1]
       linarith
-    have hMulLt : (5 / (2 * b2)) * I5 < (5 / (2 * b1)) * I5 :=
+    have hMulLt : (5 / b2) * I5 < (5 / b1) * I5 :=
       mul_lt_mul_of_pos_right hDivLt hI5Pos
-    have hTermPos : 0 < (5 / (2 * b2)) * I5 := mul_pos (div_pos (by norm_num) h2b2) hI5Pos
+    have hTermPos : 0 < (5 / b2) * I5 := mul_pos (div_pos (by norm_num) hb2) hI5Pos
     exact ⟨by linarith, by linarith⟩
 
 
-/-! ## Section 4: Abelian `U(1)` Villain Monopole-Suppression Peierls Bound in 4D and 5D -/
+/-! ## Section 4: Abelian `U(1)` Villain Monopole-Suppression Peierls Algebra in 4D and 5D -/
 
-/-- Dual monopole loop activity weight `w_mon(beta, c_d, C_mon) = C_mon * exp(-c_d * beta)`. -/
+/-- Dual monopole defect activity weight `w_mon(beta, c_d, C_mon) = C_mon * exp(-c_d * beta)`
+    (1D monopole loops in 4D, 2D monopole worldsheets in 5D with parametric constants `c_d, C_mon`). -/
 noncomputable def sqcMonopoleWeight (beta cD cMon : ℝ) : ℝ :=
   cMon * Real.exp (-(cD * beta))
 
@@ -1270,14 +1303,17 @@ noncomputable def sqcVillainStiffness (beta cD cMon : ℝ) : ℝ :=
 noncomputable def sqcStrongCouplingBound (d : ℕ) : ℝ :=
   1 / (2 * (2 * (d : ℝ) - 2))
 
-/-- Headline Theorem 4 (Guth / Frohlich-Spencer 4D and 5D `U(1)` Villain Monopole Peierls Stiffness
-    versus Strong-Coupling Confining Cluster Threshold):
+/-- Headline Theorem 4 (Guth / Frohlich-Spencer 4D and 5D `U(1)` Villain Parametric Peierls-Series
+    Algebra versus Strong-Coupling Confining Cluster Threshold):
+    Note: the full constructive 4D/5D `U(1)` Villain Gibbs-measure theorems are cited from Guth
+    (1980) and Frohlich-Spencer (1982) (1D monopole loops in 4D, 2D monopole worldsheets in 5D).
+    Here we formalize the exact parametric Peierls-series thresholds:
     1. For every `c_d > 0` and `C_mon > 1`, above `beta_0 = (1 / c_d) log C_mon > 0`, the monopole
        activity satisfies `0 < w_mon < 1` and every finite partial sum of the monopole-gas
        renormalization series `sum_{n=1}^N w_mon^n` is strictly bounded by `w_mon / (1 - w_mon)`.
-    2. Above the Guth / Frohlich-Spencer threshold `beta > (1 / c_d) log(2 C_mon)`, we have
-       `w_mon < 1 / 2` and the renormalized Coulomb stiffness `sqcVillainStiffness beta c_d C_mon`
-       is strictly positive (`rho_s > 0`).
+    2. Above the Peierls threshold `beta > (1 / c_d) log(2 C_mon)`, we have `w_mon < 1 / 2` and the
+       renormalized Coulomb stiffness `sqcVillainStiffness beta c_d C_mon` is strictly positive
+       (`rho_s > 0`).
     3. By contrast, in the strong-coupling regime `0 < beta < 1 / (2 (2 d - 2))` (`1 / 12` in 4D,
        `1 / 16` in 5D), the cluster-expansion contraction factor `2 (2 d - 2) beta` is strictly
        less than `1`. -/
@@ -1507,9 +1543,10 @@ theorem thm_sqc_elitzur_gauge_orbit_obstruction :
 
 /-! ## Section 6: Honest Tier-C Scope Boundary for the Analytic 5D Non-Abelian Coulomb Regime -/
 
-/-- Epistemic scope record separating proved Tier-A `SO(5)` QLM sign-problem obstruction, 5D global
-    `O(5)` infrared order, 4D/5D `U(1)` Villain Coulomb stiffness, and finite-lattice Elitzur
-    vanishing from the open Tier-C analytic 5D non-Abelian Coulomb phase problem. -/
+/-- Epistemic scope record separating proved Tier-A `SO(5)` QLM sign-problem obstruction,
+    algebraic 5D `O(5)` FSS threshold inequalities, parametric 4D/5D `U(1)` Villain Peierls
+    algebra, and finite-lattice Elitzur vanishing from the open Tier-C analytic 5D non-Abelian
+    Coulomb regime problem. -/
 structure SqcTierCScope where
   strip3Dim : ℕ
   strip3CycleProduct : ℤ
@@ -1518,8 +1555,8 @@ structure SqcTierCScope where
   u1StrongCoupling4D : ℝ
   u1StrongCoupling5D : ℝ
   so5QlmSignProblemObstructed : Bool
-  o5Fss5DProved : Bool
-  u1VillainCoulombProved : Bool
+  o5FssAlgebraicThresholdProved : Bool
+  u1VillainPeierlsAlgebraProved : Bool
   elitzurLinkVanishingProved : Bool
   coulomb5DNonAbelianProved : Bool
 
@@ -1529,21 +1566,23 @@ noncomputable def sqcCanonicalScope : SqcTierCScope where
   strip3Dim := 8
   strip3CycleProduct := -512
   ladder2SingletDim := 0
-  o5FssBetaUpper := 3 / 10
+  o5FssBetaUpper := 3 / 5
   u1StrongCoupling4D := 1 / 12
   u1StrongCoupling5D := 1 / 16
   so5QlmSignProblemObstructed := true
-  o5Fss5DProved := true
-  u1VillainCoulombProved := true
+  o5FssAlgebraicThresholdProved := true
+  u1VillainPeierlsAlgebraProved := true
   elitzurLinkVanishingProved := true
   coulomb5DNonAbelianProved := false
 
-/-- Headline Theorem 6 (Honest Tier-C Scope Boundary Separating Proved Global-Spin, Abelian Villain,
-    and Sign/Elitzur Obstructions from an Unconditional Analytic 5D Non-Abelian Coulomb Proof):
-    1. Certifies exact quantitative threshold ordering (`1/16 < 1/12 < 3/10`) and negative cycle
-       obstruction (`-512 < 0`).
+/-- Headline Theorem 6 (Honest Tier-C Scope Boundary Separating Proved Global-Spin Threshold
+    Algebra, Abelian Villain Peierls Algebra, and Sign/Elitzur Obstructions from an Unconditional
+    Analytic 5D Non-Abelian Coulomb Proof):
+    1. Certifies exact quantitative threshold ordering (`1/16 < 1/12 < 3/5`, where
+       `beta_FSS = 5 I_5 = (5 / 2) W_5 approx 0.5782 < 3/5` exceeds `0.50` mean-field) and
+       negative cycle obstruction (`-512 < 0`).
     2. Bundles live references to the proved Tier-A theorems: positive 5D `O(5)` spontaneous
-       magnetization above `3/10`, positive 4D/5D `U(1)` Villain Coulomb stiffness above
+       magnetization lower bound above `3/5`, positive 4D/5D `U(1)` Villain Peierls stiffness above
        `(1 / c_d) log(2 C_mon)`, non-stoquasticity of `sqcStrip3Ham`, and `Q_8` Elitzur balance.
     3. Keeps `coulomb5DNonAbelianProved = false` explicitly open as a Tier-C constructive-QFT
        obligation. -/
@@ -1562,15 +1601,15 @@ theorem thm_sqc_tier_c_5d_nonabelian_coulomb_boundary :
         (∀ i j : Fin 8, i ≠ j → sqcDiagSim d sqcStrip3Ham i j ≤ 0)) ∧
      (∑ g : Fin 8, Vibe.Base.Q8.mat g) = 0) ∧
     (sqcCanonicalScope.so5QlmSignProblemObstructed = true ∧
-     sqcCanonicalScope.o5Fss5DProved = true ∧
-     sqcCanonicalScope.u1VillainCoulombProved = true ∧
+     sqcCanonicalScope.o5FssAlgebraicThresholdProved = true ∧
+     sqcCanonicalScope.u1VillainPeierlsAlgebraProved = true ∧
      sqcCanonicalScope.elitzurLinkVanishingProved = true ∧
      sqcCanonicalScope.coulomb5DNonAbelianProved = false) := by
   refine ⟨⟨rfl, rfl, by simp [sqcCanonicalScope], rfl,
       by unfold sqcCanonicalScope; norm_num, by unfold sqcCanonicalScope; norm_num⟩,
     ?_, ?_, ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
   · intro I5 hPos hLt beta hB
-    exact (thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner.2.2 I5 hPos hLt).2.2.1 beta hB
+    exact (thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner.2.2.2 I5 hPos hLt).2.2.1 beta hB
   · intro cD cMon beta hcD hcMon hB
     exact ((thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness.1 cD cMon hcD hcMon).2.2 beta hB).2
   · exact ⟨thm_sqc_nonstoquastic_cycle_obstruction.2.2.1.2.2.2.2.2.2, sqc_q8_mat_sum_zero⟩

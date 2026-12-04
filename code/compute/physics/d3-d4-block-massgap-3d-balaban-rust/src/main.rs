@@ -414,6 +414,11 @@ impl Interval {
     }
 
     #[inline]
+    fn rat(num: f64, den: f64) -> Self {
+        Self::point(num).div(Self::point(den))
+    }
+
+    #[inline]
     fn new(lo: f64, hi: f64) -> Self {
         assert!(lo.is_finite() && hi.is_finite() && lo <= hi, "invalid interval [{lo}, {hi}]");
         Self { lo, hi }
@@ -535,10 +540,10 @@ fn bessel_i_interval(n: usize, x: Interval) -> Interval {
     Interval::new(sum.lo, sum.add(rem_iv).hi)
 }
 
-/// Outward-rounded point enclosure of phi(beta, r) = I_2(beta * r) / (r * I_1(beta * r)).
-fn phi_su2_point_interval(beta: f64, r: f64) -> Interval {
-    assert!(beta >= 0.0 && r >= 0.0);
-    let b_iv = Interval::point(beta);
+/// Outward-rounded enclosure of phi(beta, r) = I_2(beta * r) / (r * I_1(beta * r))
+/// over an interval coupling enclosure b_iv >= 0 and point r >= 0.
+fn phi_su2_point_interval(b_iv: Interval, r: f64) -> Interval {
+    assert!(b_iv.lo >= 0.0 && r >= 0.0);
     let r_iv = Interval::point(r);
     let br = b_iv.mul(r_iv);
     if br.hi < 1e-5 {
@@ -586,9 +591,8 @@ fn dphi_dr_exact_f64(beta: f64, r: f64) -> f64 {
     beta * beta * fp
 }
 
-/// Exact outward-rounded SU(2) 2-link conditional anchor coupling alpha_13(beta, r_max).
-fn certified_alpha13_su2_interval(beta: f64, r_max: f64, n_bins: usize) -> f64 {
-    let b_iv = Interval::point(beta);
+/// Exact outward-rounded SU(2) 2-link conditional anchor coupling alpha_13(b_iv, r_max).
+fn certified_alpha13_su2_interval(b_iv: Interval, r_max: f64, n_bins: usize) -> f64 {
     let one = Interval::point(1.0);
     let half = Interval::point(0.5);
     let quarter = Interval::point(0.25);
@@ -605,9 +609,9 @@ fn certified_alpha13_su2_interval(beta: f64, r_max: f64, n_bins: usize) -> f64 {
         let r_lo_min = r_a.sub(one).lo.max(0.0);
         let r_mid = r_a.add(one).lo;
         let r_hi_max = r_b.add(one).hi;
-        let p_lo = phi_su2_point_interval(beta, r_lo_min);
-        let p_mid = phi_su2_point_interval(beta, r_mid);
-        let p_hi = phi_su2_point_interval(beta, r_hi_max);
+        let p_lo = phi_su2_point_interval(b_iv, r_lo_min);
+        let p_mid = phi_su2_point_interval(b_iv, r_mid);
+        let p_hi = phi_su2_point_interval(b_iv, r_hi_max);
         let c1_iv = half.mul(Interval::point(p_lo.hi).add(Interval::point(p_mid.hi)));
         let dphi_hi = Interval::point(p_lo.hi).sub(Interval::point(p_hi.lo)).hi.max(0.0);
         let delta_phi_iv = half.mul(Interval::point(dphi_hi));
@@ -647,13 +651,13 @@ fn r_range_interval(sa: f64, sb: f64, ta: f64, tb: f64) -> (f64, f64) {
     (r_lo, r_hi)
 }
 
-/// Exact outward-rounded SU(2) integrated-link cross-sensitivity gamma_1(beta, r_max) using:
+/// Exact outward-rounded SU(2) integrated-link cross-sensitivity gamma_1(b_iv, r_max) using:
 ///   - Linear + remainder decomposition matching alpha_13 with density distortion eta = exp(omega) - 1,
 ///   - Exact Bessel-Riccati optimal linear slope lam_par = phi(r0) + s_m^2 phi'(r0) / r0,
 ///   - Outward-rounded Interval enclosure over [sa, sb] x [ta, tb],
 ///   - Exact analytic Cauchy-Schwarz elimination over tangent angle alpha (zero angle discretization).
-fn certified_gamma1_su2_interval(beta: f64, r_max: f64, ns: usize, nt: usize) -> f64 {
-    let b_iv = Interval::point(beta);
+fn certified_gamma1_su2_interval(b_iv: Interval, r_max: f64, ns: usize, nt: usize) -> f64 {
+    let beta_mid = 0.5 * (b_iv.lo + b_iv.hi);
     let one = Interval::point(1.0);
     let half = Interval::point(0.5);
     let quarter = Interval::point(0.25);
@@ -675,9 +679,9 @@ fn certified_gamma1_su2_interval(beta: f64, r_max: f64, ns: usize, nt: usize) ->
         let r_lo_min = sa_iv.sub(one).lo.max(0.0);
         let r_mid = sa_iv.add(one).lo;
         let r_hi_max = sb_iv.add(one).hi;
-        let p_lo = phi_su2_point_interval(beta, r_lo_min);
-        let p_mid = phi_su2_point_interval(beta, r_mid);
-        let p_hi = phi_su2_point_interval(beta, r_hi_max);
+        let p_lo = phi_su2_point_interval(b_iv, r_lo_min);
+        let p_mid = phi_su2_point_interval(b_iv, r_mid);
+        let p_hi = phi_su2_point_interval(b_iv, r_hi_max);
         let c1_pot_iv = half.mul(Interval::point(p_lo.hi).add(Interval::point(p_mid.hi)));
         let dphi_hi = Interval::point(p_lo.hi).sub(Interval::point(p_hi.lo)).hi.max(0.0);
         let delta_phi_iv = half.mul(Interval::point(dphi_hi));
@@ -689,9 +693,9 @@ fn certified_gamma1_su2_interval(beta: f64, r_max: f64, ns: usize, nt: usize) ->
         // Any scalar lam_par and constant shift pr0_const are valid for remainder bounding
         let sm = 0.5 * (sa + sb);
         let r0 = (1.0 + sm * sm).sqrt();
-        let pr0_iv = phi_su2_point_interval(beta, r0);
+        let pr0_iv = phi_su2_point_interval(b_iv, r0);
         let pr0_mid = 0.5 * (pr0_iv.lo + pr0_iv.hi);
-        let lam_par = pr0_mid + sm * sm * dphi_dr_exact_f64(beta, r0) / r0;
+        let lam_par = pr0_mid + sm * sm * dphi_dr_exact_f64(beta_mid, r0) / r0;
         let lam_par_iv = Interval::point(lam_par);
         let pr0_const_iv = Interval::point(pr0_mid);
 
@@ -703,8 +707,8 @@ fn certified_gamma1_su2_interval(beta: f64, r_max: f64, ns: usize, nt: usize) ->
             let t_box = Interval::new(ta, tb);
             let (r_lo_ij, r_hi_ij) = r_range_interval(sa, sb, ta, tb);
             // phi(r) is strictly decreasing in r >= 0
-            let phi_min = phi_su2_point_interval(beta, r_hi_ij).lo;
-            let phi_max = phi_su2_point_interval(beta, r_lo_ij).hi;
+            let phi_min = phi_su2_point_interval(b_iv, r_hi_ij).lo;
+            let phi_max = phi_su2_point_interval(b_iv, r_lo_ij).hi;
             let phi_box = Interval::new(phi_min, phi_max);
             let g_box = phi_box
                 .sub(pr0_const_iv)
@@ -742,7 +746,6 @@ fn certified_gamma1_su2_interval(beta: f64, r_max: f64, ns: usize, nt: usize) ->
 // =================================================================================================
 
 struct StarCoeffsIv {
-    valid: bool,
     d00: Interval,
     dp0: Interval,
     daa: Interval,
@@ -751,40 +754,28 @@ struct StarCoeffsIv {
     doa: Interval,
 }
 
-fn star_coeffs_interval(m: usize, c: f64, alpha13: f64) -> StarCoeffsIv {
-    let inf = Interval::point(f64::INFINITY);
-    let invalid = StarCoeffsIv {
-        valid: false,
-        d00: inf,
-        dp0: inf,
-        daa: inf,
-        d0a: inf,
-        dba: inf,
-        doa: inf,
-    };
+fn star_coeffs_interval(m: usize, c_iv: Interval, a_iv: Interval) -> Option<StarCoeffsIv> {
     let m_iv = Interval::point(m as f64);
     let km_iv = Interval::point((2 * (m - 1)) as f64);
-    let c_iv = Interval::point(c);
-    let a_iv = Interval::point(alpha13);
     let one = Interval::point(1.0);
     let two = Interval::point(2.0);
     let g = a_iv.add(c_iv.mul(one.add(a_iv))).div(two);
     let denom_w = one.sub(c_iv.mul(c_iv));
     if denom_w.lo <= 1e-9 {
-        return invalid;
+        return None;
     }
     let c1 = c_iv.div(denom_w);
     let c2 = c_iv.mul(c_iv).div(denom_w);
     let delta0 = one.sub(two.mul(m_iv).mul(c_iv).mul(g));
     let denom_r0 = one.sub(km_iv.mul(c1).mul(g));
     if delta0.lo <= 1e-9 || denom_r0.lo <= 1e-9 {
-        return invalid;
+        return None;
     }
     let r0 = g.div(denom_r0);
     let rb = g.add(km_iv.mul(c2).mul(g).mul(r0));
     let delta_p = one.sub(c_iv.mul(r0.add(rb)));
     if delta_p.lo <= 1e-9 {
-        return invalid;
+        return None;
     }
     let d00 = c_iv.div(delta0);
     let dp0 = c_iv.mul(g).div(delta0);
@@ -792,31 +783,31 @@ fn star_coeffs_interval(m: usize, c: f64, alpha13: f64) -> StarCoeffsIv {
     let d0a = r0.mul(daa);
     let dba = rb.mul(daa);
     let doa = g.mul(d0a);
-    StarCoeffsIv {
-        valid: true,
+    Some(StarCoeffsIv {
         d00,
         dp0,
         daa,
         d0a,
         dba,
         doa,
-    }
+    })
 }
 
 fn perron_2x2_interval(g_uu: Interval, g_ur: Interval, g_ru: Interval, g_rr: Interval) -> Interval {
     let tr = g_uu.add(g_rr);
     let diff = g_uu.sub(g_rr);
-    let disc = diff
+    let disc_raw = diff
         .mul(diff)
         .add(Interval::point(4.0).mul(g_ur).mul(g_ru));
+    let disc = Interval::new(disc_raw.lo.max(0.0), disc_raw.hi.max(0.0));
     tr.add(disc.sqrt()).div(Interval::point(2.0))
 }
 
-fn d3_diamond_matrix_interval(c: f64, alpha13: f64) -> Option<(Interval, Interval, Interval, Interval)> {
-    let k = star_coeffs_interval(2, c, alpha13);
-    if !k.valid {
-        return None;
-    }
+fn d3_diamond_matrix_interval(
+    c_iv: Interval,
+    a_iv: Interval,
+) -> Option<(Interval, Interval, Interval, Interval)> {
+    let k = star_coeffs_interval(2, c_iv, a_iv)?;
     let g_uu = Interval::point(4.0).mul(k.d0a);
     let g_ur = Interval::point(4.0).mul(k.d00).add(Interval::point(12.0).mul(k.d0a));
     let g_ru = k.daa.add(k.dba).add(Interval::point(2.0).mul(k.doa));
@@ -829,13 +820,10 @@ fn d3_diamond_matrix_interval(c: f64, alpha13: f64) -> Option<(Interval, Interva
 
 fn d4_star_matrix_interval(
     m: usize,
-    c: f64,
-    alpha13: f64,
+    c_iv: Interval,
+    a_iv: Interval,
 ) -> Option<(Interval, Interval, Interval, Interval)> {
-    let k = star_coeffs_interval(m, c, alpha13);
-    if !k.valid {
-        return None;
-    }
+    let k = star_coeffs_interval(m, c_iv, a_iv)?;
     let ext_u = Interval::point((16 - 2 * m) as f64);
     let km = Interval::point((m - 1) as f64);
     let m_iv = Interval::point(m as f64);
@@ -854,21 +842,18 @@ fn d4_star_matrix_interval(
 }
 
 fn d4_disjoint_3x3_weighted_rows(
-    c: f64,
-    alpha13: f64,
+    c_iv: Interval,
+    a_iv: Interval,
     w: [f64; 3],
 ) -> Option<[Interval; 3]> {
-    let k = star_coeffs_interval(4, c, alpha13);
-    if !k.valid {
-        return None;
-    }
+    let k = star_coeffs_interval(4, c_iv, a_iv)?;
     let w0 = Interval::point(w[0]);
     let w1 = Interval::point(w[1]);
     let w2 = Interval::point(w[2]);
     let g00 = Interval::point(8.0).mul(k.d0a);
     let g01 = Interval::point(32.0).mul(k.d0a);
     let g02 = Interval::point(8.0).mul(k.d00).add(Interval::point(56.0).mul(k.d0a));
-    let g12 = Interval::point(16.0).mul(Interval::point(c));
+    let g12 = Interval::point(16.0).mul(c_iv);
     let g20 = k.daa.add(k.dba).add(Interval::point(6.0).mul(k.doa));
     let g21 = Interval::point(4.0)
         .mul(k.daa.add(k.dba))
@@ -883,10 +868,11 @@ fn d4_disjoint_3x3_weighted_rows(
     Some([r0, r1, r2])
 }
 
-fn z3_square_interval(c: f64, alpha13: f64, gamma1: f64) -> Option<(Interval, Interval, Interval)> {
-    let c_iv = Interval::point(c);
-    let a_iv = Interval::point(alpha13);
-    let g_iv = Interval::point(gamma1);
+fn z3_square_interval(
+    c_iv: Interval,
+    a_iv: Interval,
+    g_iv: Interval,
+) -> Option<(Interval, Interval, Interval)> {
     let one = Interval::point(1.0);
     let denom = one.sub(Interval::point(2.0).mul(a_iv));
     if denom.lo <= 1e-9 {
@@ -1240,6 +1226,23 @@ fn audit_d4_l4_disjoint_q3_star() -> D4DisjointTorusAudit {
     let overlaps = all_cov.values().filter(|&&v| v > 1).count();
     let star_edges_covered = star_cov.values().filter(|&&v| v == 1).count();
     let total_active_covered = all_cov.values().filter(|&&v| v == 1).count();
+    let star_apices: [[i32; 4]; 4] = [
+        [1, 0, 1, 0],
+        [1, 0, -1, 0],
+        [0, 1, 0, 1],
+        [0, 1, 0, -1],
+    ];
+    let mut max_cross_arm_triangles = 0usize;
+    for i in 0..star_apices.len() {
+        for j in (i + 1)..star_apices.len() {
+            let d2: i32 = (0..4)
+                .map(|k| (star_apices[i][k] - star_apices[j][k]).pow(2))
+                .sum();
+            if d2 == 2 {
+                max_cross_arm_triangles += 1;
+            }
+        }
+    }
     D4DisjointTorusAudit {
         sites,
         star_count: stars,
@@ -1252,7 +1255,7 @@ fn audit_d4_l4_disjoint_q3_star() -> D4DisjointTorusAudit {
         max_cov,
         uncovered,
         overlaps,
-        max_cross_arm_triangles: 0,
+        max_cross_arm_triangles,
     }
 }
 
@@ -1330,10 +1333,12 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
     let d3_lambda5 = 2.0 + 2.0 * 5.0f64.sqrt();
     let d3_beta_single_golden_inv = 0.5 * (5.0f64.sqrt() - 1.0);
     let d3_torus = audit_d3_l4_disjoint_diamonds();
-    let d3_alpha13_hi = certified_alpha13_su2_interval(LEAN_D3_BETA, 3.0, n_bins_a13);
+    let d3_beta_iv = Interval::rat(679.0, 1000.0);
+    let d3_c_iv = Interval::rat(679.0, 4000.0);
+    let d3_alpha13_hi = certified_alpha13_su2_interval(d3_beta_iv, 3.0, n_bins_a13);
     let (d3_guu, d3_gur, d3_gru, d3_grr) =
-        d3_diamond_matrix_interval(0.25 * LEAN_D3_BETA, d3_alpha13_hi)
-            .expect("D_3 diamond denominators must stay positive at beta = 0.679");
+        d3_diamond_matrix_interval(d3_c_iv, Interval::point(d3_alpha13_hi))
+            .expect("D_3 diamond denominators must stay positive at beta = 679/1000");
     let wu_d3 = Interval::point(1204.0);
     let wr_d3 = Interval::point(1000.0);
     let d3_weighted_row_u_hi = d3_guu.mul(wu_d3).add(d3_gur.mul(wr_d3)).div(wu_d3).hi;
@@ -1341,8 +1346,10 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
     let d3_rho_hi = perron_2x2_interval(d3_guu, d3_gur, d3_gru, d3_grr).hi;
     let d3_max_beta_cert = bisect_threshold(
         |b| {
-            let a13 = certified_alpha13_su2_interval(b, 3.0, bisect_bins);
-            match d3_diamond_matrix_interval(0.25 * b, a13) {
+            let b_iv = Interval::point(b);
+            let c_iv = b_iv.div(Interval::point(4.0));
+            let a13 = certified_alpha13_su2_interval(b_iv, 3.0, bisect_bins);
+            match d3_diamond_matrix_interval(c_iv, Interval::point(a13)) {
                 Some((guu, gur, gru, grr)) => perron_2x2_interval(guu, gur, gru, grr).hi,
                 None => f64::INFINITY,
             }
@@ -1354,16 +1361,20 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
 
     // 2. 3D Z^3
     let z3_torus = audit_z3_l4_checkerboard_squares();
-    let z3_alpha13_hi = certified_alpha13_su2_interval(LEAN_Z3_BETA, 3.0, n_bins_a13);
-    let z3_gamma1_hi = certified_gamma1_su2_interval(LEAN_Z3_BETA, 3.0, ns_g1, nt_g1);
+    let z3_beta_iv = Interval::rat(521.0, 1000.0);
+    let z3_c_iv = Interval::rat(521.0, 4000.0);
+    let z3_alpha13_hi = certified_alpha13_su2_interval(z3_beta_iv, 3.0, n_bins_a13);
+    let z3_gamma1_hi = certified_gamma1_su2_interval(z3_beta_iv, 3.0, ns_g1, nt_g1);
     let (z3_d1_iv, z3_d0_iv, z3_rho_iv) =
-        z3_square_interval(0.25 * LEAN_Z3_BETA, z3_alpha13_hi, z3_gamma1_hi)
-            .expect("Z^3 square denominators must stay positive at beta = 0.521");
+        z3_square_interval(z3_c_iv, Interval::point(z3_alpha13_hi), Interval::point(z3_gamma1_hi))
+            .expect("Z^3 square denominators must stay positive at beta = 521/1000");
     let z3_max_beta_cert = bisect_threshold(
         |b| {
-            let a13 = certified_alpha13_su2_interval(b, 3.0, bisect_bins);
-            let g1 = certified_gamma1_su2_interval(b, 3.0, bisect_ns, bisect_nt);
-            match z3_square_interval(0.25 * b, a13, g1) {
+            let b_iv = Interval::point(b);
+            let c_iv = b_iv.div(Interval::point(4.0));
+            let a13 = certified_alpha13_su2_interval(b_iv, 3.0, bisect_bins);
+            let g1 = certified_gamma1_su2_interval(b_iv, 3.0, bisect_ns, bisect_nt);
+            match z3_square_interval(c_iv, Interval::point(a13), Interval::point(g1)) {
                 Some((_, _, rho)) => rho.hi,
                 None => f64::INFINITY,
             }
@@ -1377,11 +1388,11 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
     for r_test in [0.25f64, 0.75, 1.5, 2.5, 3.5] {
         let h = 1e-6;
         let p_plus = {
-            let iv = phi_su2_point_interval(LEAN_Z3_BETA, r_test + h);
+            let iv = phi_su2_point_interval(z3_beta_iv, r_test + h);
             0.5 * (iv.lo + iv.hi)
         };
         let p_minus = {
-            let iv = phi_su2_point_interval(LEAN_Z3_BETA, r_test - h);
+            let iv = phi_su2_point_interval(z3_beta_iv, r_test - h);
             0.5 * (iv.lo + iv.hi)
         };
         let fd = (p_plus - p_minus) / (2.0 * h);
@@ -1395,7 +1406,9 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
     // 3. 4D D_4 Q_3-independent 4-triangle star
     let (d4_u_apices, d4_q3_plus_size, d4_q3_minus_size, d4_q3_plus_cross, d4_q3_minus_cross, d4_q3_graph_edges) =
         audit_d4_q3_bipartition();
-    let a13_0285 = certified_alpha13_su2_interval(LEAN_D4_DISJ_BETA, 7.0, n_bins_a13);
+    let d4_disj_beta_iv = Interval::rat(285.0, 1000.0);
+    let d4_disj_c_iv = Interval::rat(285.0, 4000.0);
+    let a13_0285 = certified_alpha13_su2_interval(d4_disj_beta_iv, 7.0, n_bins_a13);
     let mut d4_ladder = Vec::with_capacity(4);
     for m in 1..=4usize {
         let ext_u = (16 - 2 * m) as f64;
@@ -1403,8 +1416,10 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
         let leading_valence = 0.5 * (7.0 + (49.0 + 20.0 * ext_u).sqrt());
         let max_beta_cert = bisect_threshold(
             |b| {
-                let a13 = certified_alpha13_su2_interval(b, 7.0, bisect_bins);
-                match d4_star_matrix_interval(m, 0.25 * b, a13) {
+                let b_iv = Interval::point(b);
+                let c_iv = b_iv.div(Interval::point(4.0));
+                let a13 = certified_alpha13_su2_interval(b_iv, 7.0, bisect_bins);
+                match d4_star_matrix_interval(m, c_iv, Interval::point(a13)) {
                     Some((guu, gur, gru, grr)) => perron_2x2_interval(guu, gur, gru, grr).hi,
                     None => f64::INFINITY,
                 }
@@ -1414,8 +1429,8 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
             34,
         );
         let (guu, gur, gru, grr) =
-            d4_star_matrix_interval(m, 0.25 * LEAN_D4_DISJ_BETA, a13_0285)
-                .expect("D_4 star matrix valid at beta = 0.285");
+            d4_star_matrix_interval(m, d4_disj_c_iv, Interval::point(a13_0285))
+                .expect("D_4 star matrix valid at beta = 285/1000");
         let rho_hi_at_0285 = perron_2x2_interval(guu, gur, gru, grr).hi;
         d4_ladder.push(StarLadderRow {
             m,
@@ -1425,10 +1440,12 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
         });
     }
 
-    let d4_su2_alpha13_hi = certified_alpha13_su2_interval(LEAN_D4_SU2_BETA, 7.0, n_bins_a13);
+    let d4_su2_beta_iv = Interval::rat(294.0, 1000.0);
+    let d4_su2_c_iv = Interval::rat(294.0, 4000.0);
+    let d4_su2_alpha13_hi = certified_alpha13_su2_interval(d4_su2_beta_iv, 7.0, n_bins_a13);
     let (s4_guu, s4_gur, s4_gru, s4_grr) =
-        d4_star_matrix_interval(4, 0.25 * LEAN_D4_SU2_BETA, d4_su2_alpha13_hi)
-            .expect("D_4 Q_3-star valid at beta = 0.294");
+        d4_star_matrix_interval(4, d4_su2_c_iv, Interval::point(d4_su2_alpha13_hi))
+            .expect("D_4 Q_3-star valid at beta = 294/1000");
     let wu_su2 = Interval::point(1022.0);
     let wr_su2 = Interval::point(1000.0);
     let d4_su2_row_u_hi = s4_guu.mul(wu_su2).add(s4_gur.mul(wr_su2)).div(wu_su2).hi;
@@ -1436,25 +1453,27 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
     let d4_su2_rho_hi = perron_2x2_interval(s4_guu, s4_gur, s4_gru, s4_grr).hi;
     let d4_su2_ratio_over_beta_be = LEAN_D4_SU2_BETA * 4.0 * 7.0f64.sqrt();
 
+    let d4_su3_c_iv = Interval::rat(709.0, 10000.0);
+    let d4_su3_a13_iv = Interval::rat(41.0, 1000.0);
     let (su3_guu, su3_gur, su3_gru, su3_grr) =
-        d4_star_matrix_interval(4, LEAN_D4_SU3_C, LEAN_D4_SU3_ALPHA13)
-            .expect("D_4 Q_3-star valid at SU(3) beta = 0.5635");
+        d4_star_matrix_interval(4, d4_su3_c_iv, d4_su3_a13_iv)
+            .expect("D_4 Q_3-star valid at SU(3) beta = 5635/10000");
     let wu_su3 = Interval::point(1027.0);
     let wr_su3 = Interval::point(1000.0);
     let d4_su3_row_u_hi = su3_guu.mul(wu_su3).add(su3_gur.mul(wr_su3)).div(wu_su3).hi;
     let d4_su3_row_r_hi = su3_gru.mul(wu_su3).add(su3_grr.mul(wr_su3)).div(wr_su3).hi;
     let d4_su3_rho_hi = perron_2x2_interval(su3_guu, su3_gur, su3_gru, su3_grr).hi;
     let (su3_d_guu, su3_d_gur, su3_d_gru, su3_d_grr) =
-        d4_star_matrix_interval(2, LEAN_D4_SU3_C, LEAN_D4_SU3_ALPHA13)
-            .expect("D_4 diamond valid at SU(3) beta = 0.5635");
+        d4_star_matrix_interval(2, d4_su3_c_iv, d4_su3_a13_iv)
+            .expect("D_4 diamond valid at SU(3) beta = 5635/10000");
     let d4_su3_diamond_rho_ref = perron_2x2_interval(su3_d_guu, su3_d_gur, su3_d_gru, su3_d_grr).hi;
     let d4_su3_margin_gain_ratio = (1.0 - d4_su3_rho_hi) / (1.0 - d4_su3_diamond_rho_ref);
 
     let d4_disj_torus = audit_d4_l4_disjoint_q3_star();
     let d4_disj_w = [989.0, 1142.0, 1000.0];
     let d4_disj_rows_iv =
-        d4_disjoint_3x3_weighted_rows(0.25 * LEAN_D4_DISJ_BETA, a13_0285, d4_disj_w)
-            .expect("D_4 3x3 disjoint star valid at beta = 0.285");
+        d4_disjoint_3x3_weighted_rows(d4_disj_c_iv, Interval::point(a13_0285), d4_disj_w)
+            .expect("D_4 3x3 disjoint star valid at beta = 285/1000");
     let d4_disj_rows_hi = [
         d4_disj_rows_iv[0].hi,
         d4_disj_rows_iv[1].hi,
@@ -1465,8 +1484,10 @@ fn run_part1_certifications(mode: RunMode) -> Part1Result {
         .max(d4_disj_rows_hi[2]);
     let d4_disj_max_beta_cert = bisect_threshold(
         |b| {
-            let a13 = certified_alpha13_su2_interval(b, 7.0, bisect_bins);
-            match d4_disjoint_3x3_weighted_rows(0.25 * b, a13, d4_disj_w) {
+            let b_iv = Interval::point(b);
+            let c_iv = b_iv.div(Interval::point(4.0));
+            let a13 = certified_alpha13_su2_interval(b_iv, 7.0, bisect_bins);
+            match d4_disjoint_3x3_weighted_rows(c_iv, Interval::point(a13), d4_disj_w) {
                 Some(rs) => rs[0].hi.max(rs[1].hi).max(rs[2].hi),
                 None => f64::INFINITY,
             }
@@ -1970,21 +1991,26 @@ fn run_part2_balaban_3d_mc(mode: RunMode) -> Part2Result {
 // =================================================================================================
 
 fn check_interval_invariants() -> bool {
-    let a = Interval::point(0.3);
-    let b = Interval::point(0.7);
+    let a = Interval::rat(3.0, 10.0);
+    let b = Interval::rat(7.0, 10.0);
     let s = a.add(b);
     let p = a.mul(b);
     let q = b.div(a);
     let r = Interval::point(2.0).sqrt();
     let e = exp_m1_interval_nonneg(Interval::point(0.5));
-    let i0 = bessel_i_interval(0, Interval::point(1.2));
-    let i1 = bessel_i_interval(1, Interval::point(1.2));
-    let i2 = bessel_i_interval(2, Interval::point(1.2));
+    let i0 = bessel_i_interval(0, Interval::rat(12.0, 10.0));
+    let i1 = bessel_i_interval(1, Interval::rat(12.0, 10.0));
+    let i2 = bessel_i_interval(2, Interval::rat(12.0, 10.0));
+    let r_su3 = Interval::rat(709.0, 10000.0);
+    let r_su3_scaled = r_su3.mul(Interval::point(10000.0));
     let ok_basic = s.lo <= 1.0 && 1.0 <= s.hi
         && p.lo <= 0.21 && 0.21 <= p.hi
         && q.lo <= (7.0 / 3.0) && (7.0 / 3.0) <= q.hi
         && r.lo * r.lo <= 2.0 && 2.0 <= r.hi * r.hi
-        && e.lo <= 0.5f64.exp_m1() && 0.5f64.exp_m1() <= e.hi;
+        && e.lo <= 0.5f64.exp_m1() && 0.5f64.exp_m1() <= e.hi
+        && r_su3.lo < r_su3.hi
+        && r_su3.lo <= 0.0709 && 0.0709 <= r_su3.hi
+        && r_su3_scaled.lo <= 709.0 && 709.0 <= r_su3_scaled.hi;
     let ok_bessel = i0.lo <= bessel_i_f64(0, 1.2) && bessel_i_f64(0, 1.2) <= i0.hi
         && i1.lo <= bessel_i_f64(1, 1.2) && bessel_i_f64(1, 1.2) <= i1.hi
         && i2.lo <= bessel_i_f64(2, 1.2) && bessel_i_f64(2, 1.2) <= i2.hi;
@@ -2018,7 +2044,8 @@ fn build_json(
         && p1.d4_disj_torus.min_cov == 1
         && p1.d4_disj_torus.max_cov == 1
         && p1.d4_disj_torus.uncovered == 0
-        && p1.d4_disj_torus.overlaps == 0;
+        && p1.d4_disj_torus.overlaps == 0
+        && p1.d4_disj_torus.max_cross_arm_triangles == 0;
     let q3_ok = p1.d4_u_apices == 8
         && p1.d4_q3_plus_size == 4
         && p1.d4_q3_minus_size == 4
@@ -2326,10 +2353,11 @@ mod tests {
     #[test]
     fn test_interval_arithmetic_invariants() {
         assert!(check_interval_invariants());
-        let p0 = phi_su2_point_interval(0.521, 0.0);
-        assert!(p0.lo <= 0.521 / 4.0 && 0.521 / 4.0 <= p0.hi);
-        let p1 = phi_su2_point_interval(0.521, 1.0);
-        let p2 = phi_su2_point_interval(0.521, 2.0);
+        let b_z3 = Interval::rat(521.0, 1000.0);
+        let p0 = phi_su2_point_interval(b_z3, 0.0);
+        assert!(p0.lo <= 521.0 / 4000.0 && 521.0 / 4000.0 <= p0.hi);
+        let p1 = phi_su2_point_interval(b_z3, 1.0);
+        let p2 = phi_su2_point_interval(b_z3, 2.0);
         assert!(p2.hi < p1.lo, "phi(r) must be strictly decreasing");
     }
 
@@ -2365,6 +2393,7 @@ mod tests {
         assert_eq!(d4.max_cov, 1);
         assert_eq!(d4.uncovered, 0);
         assert_eq!(d4.overlaps, 0);
+        assert_eq!(d4.max_cross_arm_triangles, 0);
     }
 
     #[test]

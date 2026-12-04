@@ -154,11 +154,6 @@ impl C64 {
     }
 
     #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
-    #[inline]
     fn norm_sq(self) -> f64 {
         self.re * self.re + self.im * self.im
     }
@@ -260,7 +255,7 @@ const D4_ROOTS: [[i32; 4]; 24] = [
 // =================================================================================================
 
 mod part1_so5_qlm_sign {
-    use super::{jacobi_sym_eigvals, BTreeMap, VecDeque, C64, PI};
+    use super::{jacobi_sym_eigvals, BTreeMap, VecDeque, C64};
 
     type Mat4 = [[C64; 4]; 4];
     type SparseRealState = Vec<(u32, f64)>;
@@ -278,16 +273,6 @@ mod part1_so5_qlm_sign {
                     acc = acc.add(a[i][k].mul(b[k][j]));
                 }
                 out[i][j] = acc;
-            }
-        }
-        out
-    }
-
-    fn mat4_dag(a: &Mat4) -> Mat4 {
-        let mut out = mat4_zero();
-        for i in 0..4 {
-            for j in 0..4 {
-                out[i][j] = a[j][i].conj();
             }
         }
         out
@@ -380,33 +365,6 @@ mod part1_so5_qlm_sign {
             }
         }
         (u, ud)
-    }
-
-    fn link_u_twisted_c64(phi: f64) -> ([[Mat4; 2]; 2], [[Mat4; 2]; 2]) {
-        let (u_re, _) = link_u_real();
-        let g = [
-            C64::new((0.5 * phi).cos(), (0.5 * phi).sin()),
-            C64::new((0.5 * phi).cos(), -(0.5 * phi).sin()),
-        ];
-        let mut ut = [[mat4_zero(); 2]; 2];
-        for a in 0..2 {
-            for b in 0..2 {
-                for r in 0..4 {
-                    for c in 0..4 {
-                        if u_re[a][b][r][c] != 0.0 {
-                            ut[a][b][r][c] = g[a].mul(C64::new(u_re[a][b][r][c], 0.0));
-                        }
-                    }
-                }
-            }
-        }
-        let mut udt = [[mat4_zero(); 2]; 2];
-        for a in 0..2 {
-            for b in 0..2 {
-                udt[a][b] = mat4_dag(&ut[b][a]);
-            }
-        }
-        (ut, udt)
     }
 
     /// Exact orthonormal SU(2) singlet states at a single vertex holding 0, 2, or 4 spin-1/2 rishons.
@@ -535,12 +493,14 @@ mod part1_so5_qlm_sign {
 
     fn apply_h_c64_sparse(
         faces: &[Vec<(usize, bool)>],
+        etas: &[f64],
         u_re: &[[[[f64; 4]; 4]; 2]; 2],
         ud_re: &[[[[f64; 4]; 4]; 2]; 2],
         psi: &BTreeMap<u32, C64>,
     ) -> BTreeMap<u32, C64> {
         let mut out: BTreeMap<u32, C64> = BTreeMap::new();
-        for face in faces {
+        for (fidx, face) in faces.iter().enumerate() {
+            let coeff = -2.0 * etas[fidx];
             let flen = face.len();
             for abits in 0..(1usize << flen) {
                 let mut ops: Vec<(usize, &[[f64; 4]; 4])> = Vec::with_capacity(flen);
@@ -554,7 +514,8 @@ mod part1_so5_qlm_sign {
                     if amp.norm_sq() == 0.0 {
                         continue;
                     }
-                    let mut cur: Vec<(u32, C64)> = vec![(st, C64::new(-2.0 * amp.re, -2.0 * amp.im))];
+                    let mut cur: Vec<(u32, C64)> =
+                        vec![(st, C64::new(coeff * amp.re, coeff * amp.im))];
                     for &(e, mat) in &ops {
                         let sh = 2 * e;
                         let mask = !(3u32 << sh);
@@ -613,19 +574,28 @@ mod part1_so5_qlm_sign {
         pub avg_sign_points: Vec<AvgSignPoint>,
     }
 
-    pub struct CubeTwistPoint {
-        pub phi: f64,
+    pub struct CubeZ2TwistPoint {
+        pub label: String,
+        pub twisted_faces: Vec<usize>,
+        pub face_eta_product: i32,
+        pub herm_err: f64,
+        pub gauss_comm_max_err: f64,
+        pub singlet_leakage_max_err: f64,
         pub e0: f64,
+        pub e1: f64,
+        pub gap: f64,
         pub tr_h2: f64,
+        pub eigs: Vec<f64>,
         pub delta_f_l5_025: f64,
         pub delta_f_l5_050: f64,
         pub delta_f_l5_100: f64,
+        pub delta_f_l5_200: f64,
     }
 
     pub struct Part1Report {
         pub so5_clifford_max_err: f64,
         pub so5_lattices: Vec<LatticeSignReport>,
-        pub cube_u1_twist: Vec<CubeTwistPoint>,
+        pub cube_z2_center_twist: Vec<CubeZ2TwistPoint>,
         pub u1_controls: Vec<LatticeSignReport>,
     }
 
@@ -907,6 +877,7 @@ mod part1_so5_qlm_sign {
             }
         }
         // Check [G_v^a, H] |probe> = 0 on 4 deterministic sparse probes (including non-singlet states)
+        let unit_etas = vec![1.0_f64; faces.len()];
         let n_probes = 4usize.min(dim);
         for p in 0..n_probes {
             let mut probe: BTreeMap<u32, C64> = BTreeMap::new();
@@ -919,12 +890,12 @@ mod part1_so5_qlm_sign {
                 (p as u32).wrapping_mul(0x1357_2468) & ((1u32 << (2 * n_e)) - 1);
             let entry = probe.entry(raw_st).or_insert(C64::ZERO);
             *entry = entry.add(C64::new(0.37, -0.29));
-            let h_probe = apply_h_c64_sparse(faces, u_re, ud_re, &probe);
+            let h_probe = apply_h_c64_sparse(faces, &unit_etas, u_re, ud_re, &probe);
             for v in 0..n_v {
                 for a in 0..3 {
                     let g_h = apply_gauss_c64_sparse(&inc[v], ls, rs, a, &h_probe);
                     let g_p = apply_gauss_c64_sparse(&inc[v], ls, rs, a, &probe);
-                    let h_g = apply_h_c64_sparse(faces, u_re, ud_re, &g_p);
+                    let h_g = apply_h_c64_sparse(faces, &unit_etas, u_re, ud_re, &g_p);
                     for (&st, &val) in &g_h {
                         let other = h_g.get(&st).copied().unwrap_or(C64::ZERO);
                         gauss_comm_max_err = gauss_comm_max_err.max(val.sub(other).abs());
@@ -952,105 +923,139 @@ mod part1_so5_qlm_sign {
         (report, basis)
     }
 
-    fn compute_cube_u1_twist(
+    /// Strictly gauge-invariant Z_2 = {+I, -I} center 't Hooft plaquette twists on cube_3d:
+    /// H(eta) = -sum_p eta_p (P_p + P_p^H) = -2 sum_p eta_p P_p commutes identically with all
+    /// 8 x 3 = 24 continuous SU(2) Gauss generators G_v^a and has zero singlet-sector leakage.
+    fn compute_cube_z2_center_twist(
+        n_v: usize,
+        edges: &[(usize, usize)],
         faces: &[Vec<(usize, bool)>],
         basis: &[(usize, SparseRealState)],
-    ) -> Vec<CubeTwistPoint> {
+        ls: &[Mat4; 3],
+        rs: &[Mat4; 3],
+        u_re: &[[[[f64; 4]; 4]; 2]; 2],
+        ud_re: &[[[[f64; 4]; 4]; 2]; 2],
+    ) -> Vec<CubeZ2TwistPoint> {
         let dim = basis.len();
-        let mut mask_to_idx: BTreeMap<usize, usize> = BTreeMap::new();
-        for (idx, &(mask, _)) in basis.iter().enumerate() {
-            mask_to_idx.insert(mask, idx);
+        let n_e = edges.len();
+        let mut inc: Vec<Vec<(usize, bool)>> = vec![Vec::new(); n_v];
+        for (eid, &(u, v)) in edges.iter().enumerate() {
+            inc[u].push((eid, true));
+            inc[v].push((eid, false));
         }
-        let (u0, ud0) = link_u_twisted_c64(0.0);
-        let phis = [0.0, PI / 4.0, PI / 2.0, PI];
-        let mut all_eigs: Vec<(f64, Vec<f64>, f64)> = Vec::with_capacity(phis.len());
+        let mut mask_to_idxs: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (idx, &(mask, _)) in basis.iter().enumerate() {
+            mask_to_idxs.entry(mask).or_default().push(idx);
+        }
 
-        for &phi in &phis {
-            let (ut, udt) = link_u_twisted_c64(phi);
-            let mut h_re = vec![0.0_f64; dim * dim];
-            let mut max_im = 0.0_f64;
+        let configs: [(&str, Vec<usize>, [f64; 6]); 3] = [
+            ("untwisted", vec![], [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
+            ("z2_single_face", vec![0], [-1.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
+            (
+                "z2_opposite_pair",
+                vec![0, 1],
+                [-1.0, -1.0, 1.0, 1.0, 1.0, 1.0],
+            ),
+        ];
+
+        let mut solved: Vec<(
+            String,
+            Vec<usize>,
+            i32,
+            f64,
+            f64,
+            f64,
+            f64,
+            Vec<f64>,
+        )> = Vec::with_capacity(configs.len());
+
+        for (label, twisted_faces, etas) in configs {
+            let mut h = vec![0.0_f64; dim * dim];
+            let mut singlet_leakage_max_err = 0.0_f64;
             for j in 0..dim {
                 let (mask_j, ref psi_j) = basis[j];
-                for face in faces {
+                let mut h_psi_total: BTreeMap<u32, f64> = BTreeMap::new();
+                for (fidx, face) in faces.iter().enumerate() {
                     let mut nmask = mask_j;
                     for &(e, _) in face {
                         nmask ^= 1usize << e;
                     }
-                    let Some(&i) = mask_to_idx.get(&nmask) else {
-                        continue;
-                    };
-                    let mut out: BTreeMap<u32, C64> = BTreeMap::new();
-                    for is_dag in [false, true] {
-                        for abits in 0..16usize {
-                            let mut ops: Vec<(usize, &Mat4)> = Vec::with_capacity(4);
-                            for t in 0..4 {
-                                let al = (abits >> t) & 1;
-                                let be = (abits >> ((t + 1) % 4)) & 1;
-                                let (e, fwd) = face[t];
-                                // x-cut consists of the 4 parallel x-edges e in 0..4
-                                let is_twisted = e < 4;
-                                let mat = if !is_dag {
-                                    if is_twisted {
-                                        if fwd { &ut[al][be] } else { &udt[al][be] }
-                                    } else if fwd {
-                                        &u0[al][be]
-                                    } else {
-                                        &ud0[al][be]
-                                    }
-                                } else if is_twisted {
-                                    if fwd { &udt[be][al] } else { &ut[be][al] }
-                                } else if fwd {
-                                    &ud0[be][al]
-                                } else {
-                                    &u0[be][al]
-                                };
-                                ops.push((e, mat));
-                            }
-                            for &(st, amp) in psi_j {
-                                let mut cur: Vec<(u32, C64)> = vec![(st, C64::new(amp, 0.0))];
-                                for &(e, mat) in &ops {
-                                    let sh = 2 * e;
-                                    let mask = !(3u32 << sh);
-                                    let mut nxt: Vec<(u32, C64)> = Vec::new();
-                                    for &(s0, a0) in &cur {
-                                        let c = ((s0 >> sh) & 3) as usize;
-                                        let base = s0 & mask;
-                                        for r in 0..4usize {
-                                            let mv = mat[r][c];
-                                            if mv.norm_sq() != 0.0 {
-                                                nxt.push((base | ((r as u32) << sh), a0.mul(mv)));
-                                            }
-                                        }
-                                    }
-                                    cur = nxt;
-                                    if cur.is_empty() {
-                                        break;
-                                    }
-                                }
-                                for (s1, a1) in cur {
-                                    let entry = out.entry(s1).or_insert(C64::ZERO);
-                                    *entry = entry.add(a1);
-                                }
-                            }
+                    let mut out_face: BTreeMap<u32, f64> = BTreeMap::new();
+                    apply_face_real_sparse(face, u_re, ud_re, -2.0 * etas[fidx], psi_j, &mut out_face);
+                    for (&s1, &a1) in &out_face {
+                        if a1.abs() > 1e-15 {
+                            *h_psi_total.entry(s1).or_insert(0.0) += a1;
                         }
                     }
-                    let mut dot = C64::ZERO;
-                    for &(s1, a1) in &basis[i].1 {
-                        if let Some(&v) = out.get(&s1) {
-                            dot = dot.add(C64::new(a1 * v.re, a1 * v.im));
+                    if let Some(idxs) = mask_to_idxs.get(&nmask) {
+                        for &i in idxs {
+                            let mut dot = 0.0_f64;
+                            for &(s1, a1) in &basis[i].1 {
+                                if let Some(&v) = out_face.get(&s1) {
+                                    dot += a1 * v;
+                                }
+                            }
+                            h[i * dim + j] += dot;
                         }
                     }
-                    h_re[i * dim + j] -= dot.re;
-                    max_im = max_im.max(dot.im.abs());
+                }
+                let norm_full_sq: f64 = h_psi_total.values().map(|v| v * v).sum();
+                let norm_proj_sq: f64 = (0..dim).map(|i| h[i * dim + j] * h[i * dim + j]).sum();
+                singlet_leakage_max_err =
+                    singlet_leakage_max_err.max((norm_full_sq - norm_proj_sq).abs());
+            }
+
+            let mut herm_err = 0.0_f64;
+            for i in 0..dim {
+                for j in 0..dim {
+                    herm_err = herm_err.max((h[i * dim + j] - h[j * dim + i]).abs());
                 }
             }
-            assert!(
-                max_im < 1e-12,
-                "Cube singlet-projected twisted H(phi) must be real symmetric, max_im={max_im}"
-            );
-            let tr_h2: f64 = h_re.iter().map(|v| v * v).sum();
-            let eigs = jacobi_sym_eigvals(dim, &h_re);
-            all_eigs.push((phi, eigs, tr_h2));
+
+            // Explicit full-space [G_v^a, H(eta)] = 0 verification on deterministic non-singlet probes
+            let mut gauss_comm_max_err = 0.0_f64;
+            for p in 0..4usize {
+                let mut probe: BTreeMap<u32, C64> = BTreeMap::new();
+                let probe_idx = (p * dim) / 4;
+                for &(st, a) in &basis[probe_idx].1 {
+                    probe.insert(st, C64::new(a, 0.0));
+                }
+                let raw_st: u32 =
+                    (p as u32).wrapping_mul(0x2468_1357) & ((1u32 << (2 * n_e)) - 1);
+                let entry = probe.entry(raw_st).or_insert(C64::ZERO);
+                *entry = entry.add(C64::new(0.41, -0.33));
+                let h_probe = apply_h_c64_sparse(faces, &etas, u_re, ud_re, &probe);
+                for v in 0..n_v {
+                    for a in 0..3 {
+                        let g_h = apply_gauss_c64_sparse(&inc[v], ls, rs, a, &h_probe);
+                        let g_p = apply_gauss_c64_sparse(&inc[v], ls, rs, a, &probe);
+                        let h_g = apply_h_c64_sparse(faces, &etas, u_re, ud_re, &g_p);
+                        for (&st, &val) in &g_h {
+                            let other = h_g.get(&st).copied().unwrap_or(C64::ZERO);
+                            gauss_comm_max_err = gauss_comm_max_err.max(val.sub(other).abs());
+                        }
+                        for (&st, &val) in &h_g {
+                            if !g_h.contains_key(&st) {
+                                gauss_comm_max_err = gauss_comm_max_err.max(val.abs());
+                            }
+                        }
+                    }
+                }
+            }
+
+            let tr_h2: f64 = h.iter().map(|v| v * v).sum();
+            let eigs = jacobi_sym_eigvals(dim, &h);
+            let face_eta_product = if twisted_faces.len() % 2 == 1 { -1 } else { 1 };
+            solved.push((
+                label.to_string(),
+                twisted_faces,
+                face_eta_product,
+                herm_err,
+                gauss_comm_max_err,
+                singlet_leakage_max_err,
+                tr_h2,
+                eigs,
+            ));
         }
 
         let log_z = |eigs: &[f64], l5: f64| -> f64 {
@@ -1058,22 +1063,46 @@ mod part1_so5_qlm_sign {
             let s: f64 = eigs.iter().map(|&e| (-l5 * (e - emin)).exp()).sum();
             -l5 * emin + s.ln()
         };
-        let lz0_025 = log_z(&all_eigs[0].1, 0.25);
-        let lz0_050 = log_z(&all_eigs[0].1, 0.50);
-        let lz0_100 = log_z(&all_eigs[0].1, 1.00);
+        let lz0_025 = log_z(&solved[0].7, 0.25);
+        let lz0_050 = log_z(&solved[0].7, 0.50);
+        let lz0_100 = log_z(&solved[0].7, 1.00);
+        let lz0_200 = log_z(&solved[0].7, 2.00);
 
-        let mut out = Vec::with_capacity(all_eigs.len());
-        for (phi, eigs, tr_h2) in &all_eigs {
-            let df_025 = -(log_z(eigs, 0.25) - lz0_025) / 0.25;
-            let df_050 = -(log_z(eigs, 0.50) - lz0_050) / 0.50;
-            let df_100 = -(log_z(eigs, 1.00) - lz0_100) / 1.00;
-            out.push(CubeTwistPoint {
-                phi: *phi,
-                e0: eigs[0],
-                tr_h2: *tr_h2,
+        let mut out = Vec::with_capacity(solved.len());
+        for (
+            label,
+            twisted_faces,
+            face_eta_product,
+            herm_err,
+            gauss_comm_max_err,
+            singlet_leakage_max_err,
+            tr_h2,
+            eigs,
+        ) in solved
+        {
+            let e0 = eigs[0];
+            let e1 = eigs[1];
+            let gap = e1 - e0;
+            let df_025 = -(log_z(&eigs, 0.25) - lz0_025) / 0.25;
+            let df_050 = -(log_z(&eigs, 0.50) - lz0_050) / 0.50;
+            let df_100 = -(log_z(&eigs, 1.00) - lz0_100) / 1.00;
+            let df_200 = -(log_z(&eigs, 2.00) - lz0_200) / 2.00;
+            out.push(CubeZ2TwistPoint {
+                label,
+                twisted_faces,
+                face_eta_product,
+                herm_err,
+                gauss_comm_max_err,
+                singlet_leakage_max_err,
+                e0,
+                e1,
+                gap,
+                tr_h2,
+                eigs,
                 delta_f_l5_025: df_025,
                 delta_f_l5_050: df_050,
                 delta_f_l5_100: df_100,
+                delta_f_l5_200: df_200,
             });
         }
         out
@@ -1087,23 +1116,29 @@ mod part1_so5_qlm_sign {
         target_2g: &[i32],
     ) -> LatticeSignReport {
         let n_e = edges.len();
-        let mut states: Vec<usize> = Vec::new();
-        let mut st_to_idx: BTreeMap<usize, usize> = BTreeMap::new();
-        for m in 0..(1usize << n_e) {
+        let compute_g2 = |m: usize| -> Vec<i32> {
             let mut g2 = vec![0i32; n_v];
             for (e, &(u, v)) in edges.iter().enumerate() {
                 let s2 = if ((m >> e) & 1) == 1 { 1 } else { -1 };
                 g2[u] += s2;
                 g2[v] -= s2;
             }
-            if g2 == target_2g {
+            g2
+        };
+        let mut states: Vec<usize> = Vec::new();
+        let mut st_to_idx: BTreeMap<usize, usize> = BTreeMap::new();
+        for m in 0..(1usize << n_e) {
+            if compute_g2(m) == target_2g {
                 st_to_idx.insert(m, states.len());
                 states.push(m);
             }
         }
         let dim = states.len();
         let mut h = vec![0.0_f64; dim * dim];
+        let mut gauss_comm_max_err = 0.0_f64;
+        let mut singlet_leakage_max_err = 0.0_f64;
         for (j, &m) in states.iter().enumerate() {
+            let g_before = compute_g2(m);
             for face in faces {
                 for dir in [false, true] {
                     let mut can_flip = true;
@@ -1118,10 +1153,16 @@ mod part1_so5_qlm_sign {
                         nm ^= 1usize << e;
                     }
                     if can_flip {
-                        let i = *st_to_idx
-                            .get(&nm)
-                            .expect("U(1) plaquette flip must preserve Gauss law");
-                        h[i * dim + j] -= 1.0;
+                        let g_after = compute_g2(nm);
+                        for v in 0..n_v {
+                            gauss_comm_max_err =
+                                gauss_comm_max_err.max((g_after[v] - g_before[v]).abs() as f64);
+                        }
+                        if let Some(&i) = st_to_idx.get(&nm) {
+                            h[i * dim + j] -= 1.0;
+                        } else {
+                            singlet_leakage_max_err += 1.0;
+                        }
                     }
                 }
             }
@@ -1134,8 +1175,8 @@ mod part1_so5_qlm_sign {
             faces.len(),
             dim,
             &h,
-            0.0,
-            0.0,
+            gauss_comm_max_err,
+            singlet_leakage_max_err,
         )
     }
 
@@ -1256,7 +1297,16 @@ mod part1_so5_qlm_sign {
             &u_re,
             &ud_re,
         );
-        let cube_u1_twist = compute_cube_u1_twist(&cube_faces, &cube_basis);
+        let cube_z2_center_twist = compute_cube_z2_center_twist(
+            8,
+            &cube_edges,
+            &cube_faces,
+            &cube_basis,
+            &ls,
+            &rs,
+            &u_re,
+            &ud_re,
+        );
 
         // 6. D_4 single octahedron (6 verts of deg 4, 12 links, 8 triangles, singlet_dim = 230)
         let oct_edges = vec![
@@ -1322,7 +1372,7 @@ mod part1_so5_qlm_sign {
         Part1Report {
             so5_clifford_max_err,
             so5_lattices: vec![rep_sq1, rep_lad2, rep_strip3, rep_k4, rep_cube, rep_oct],
-            cube_u1_twist,
+            cube_z2_center_twist,
             u1_controls: vec![u1_strip3, u1_cube],
         }
     }
@@ -1342,6 +1392,8 @@ mod part2_watson_fss_and_villain {
 
     pub struct VillainPeierlsPoint {
         pub dim: usize,
+        pub defect_geometry: String,
+        pub parameterization_note: String,
         pub c_d: f64,
         pub c_mon: f64,
         pub beta_strong_coupling_bound: f64,
@@ -1470,26 +1522,31 @@ mod part2_watson_fss_and_villain {
         let w5_watson = 2.0 * i5_fine;
         let i5_grid_n16 = compute_i5_grid_5d(16);
         let i5_grid_n24 = compute_i5_grid_5d(24);
-        let beta_fss_o5 = 2.5 * i5_fine;
+        // For nearest-neighbor H = -sum_{<x,y>} S_x . S_y, I_5 = int d^5k / (2 E_5(k))
+        // already contains the factor 1/2 (W_5 = 2 I_5), so M^2(beta) >= 1 - (5 / beta) I_5
+        // = 1 - (5 / (2 beta)) W_5 and beta_FSS = 5 I_5 = (5 / 2) W_5 approx 0.578154 > 0.50 MF.
+        let beta_fss_o5 = 5.0 * i5_fine;
 
-        let o5_magnetization_table = [0.30, 0.40, 0.60, 1.00, 2.00]
+        let o5_magnetization_table = [0.60, 0.80, 1.00, 1.50, 2.00]
             .iter()
             .map(|&beta| O5MagPoint {
                 beta,
-                m_sq_lower: 1.0 - (5.0 / (2.0 * beta)) * i5_fine,
+                m_sq_lower: 1.0 - (5.0 / beta) * i5_fine,
             })
             .collect();
 
-        // 4D and 5D U(1) Villain Peierls monopole-suppression threshold table
+        // 4D (1D monopole loops) and 5D (2D monopole worldsheets) U(1) Villain parametric Peierls
+        // activity table: (c_d, c_mon) are parametric Peierls activity constants illustrating the
+        // proved algebraic threshold beta > (1 / c_d) ln(2 c_mon) rather than fixed worldsheet entropy.
         let specs = [
-            (4usize, 1.0_f64, 7.0_f64, 3.0_f64),
-            (4usize, 1.0_f64, 7.0_f64, 4.0_f64),
-            (5usize, 1.0_f64, 9.0_f64, 3.5_f64),
-            (5usize, 1.0_f64, 9.0_f64, 5.0_f64),
+            (4usize, "1d_monopole_loop", 1.0_f64, 7.0_f64, 3.0_f64),
+            (4usize, "1d_monopole_loop", 1.0_f64, 7.0_f64, 4.0_f64),
+            (5usize, "2d_monopole_worldsheet", 1.0_f64, 9.0_f64, 3.5_f64),
+            (5usize, "2d_monopole_worldsheet", 1.0_f64, 9.0_f64, 5.0_f64),
         ];
         let u1_villain_table = specs
             .iter()
-            .map(|&(dim, c_d, c_mon, beta_eval)| {
+            .map(|&(dim, defect_geom, c_d, c_mon, beta_eval)| {
                 let beta_strong_coupling_bound = 1.0 / (2.0 * (2.0 * (dim as f64) - 2.0));
                 let beta_0 = c_mon.ln() / c_d;
                 let beta_stiff_thresh = (2.0 * c_mon).ln() / c_d;
@@ -1497,6 +1554,8 @@ mod part2_watson_fss_and_villain {
                 let rho_s = beta_eval * (1.0 - w_mon / (1.0 - w_mon));
                 VillainPeierlsPoint {
                     dim,
+                    defect_geometry: defect_geom.to_string(),
+                    parameterization_note: "parametric_peierls_activity".to_string(),
                     c_d,
                     c_mon,
                     beta_strong_coupling_bound,
@@ -1722,18 +1781,18 @@ mod part3_5d_classical_su2_mc {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 5D Z^4 x Z_{L_5} Hypercubic SU(2) Lattice with Optional Z_2 't Hooft Twist in (0, 1) Plane
+    // 5D Z^4 x Z_{L_5} Hypercubic SU(2) Lattice with Optional Orthogonal Z_2 x Z_2 't Hooft Twist
     // ---------------------------------------------------------------------------------------------
 
     struct LatticeZ5 {
         dims: [usize; 5],
         vol: usize,
-        twist_01: bool,
+        twist_z2x2: bool,
         links: Vec<Quat>,
     }
 
     impl LatticeZ5 {
-        fn new(dims: [usize; 5], twist_01: bool, hot_start: bool, rng: &mut DetRng) -> Self {
+        fn new(dims: [usize; 5], twist_z2x2: bool, hot_start: bool, rng: &mut DetRng) -> Self {
             let vol = dims[0] * dims[1] * dims[2] * dims[3] * dims[4];
             let mut links = vec![Q_ID; vol * 5];
             if hot_start {
@@ -1744,7 +1803,7 @@ mod part3_5d_classical_su2_mc {
             Self {
                 dims,
                 vol,
-                twist_01,
+                twist_z2x2,
                 links,
             }
         }
@@ -1779,10 +1838,14 @@ mod part3_5d_classical_su2_mc {
 
         #[inline]
         fn plaq_eta(&self, base: [usize; 5], mu: usize, nu: usize) -> f64 {
-            if self.twist_01
-                && ((mu == 0 && nu == 1) || (mu == 1 && nu == 0))
-                && base[0] == 0
-                && base[1] == 0
+            if !self.twist_z2x2 {
+                return 1.0;
+            }
+            if ((mu == 0 && nu == 1) || (mu == 1 && nu == 0)) && base[0] == 0 && base[1] == 0 {
+                -1.0
+            } else if ((mu == 2 && nu == 3) || (mu == 3 && nu == 2))
+                && base[2] == 0
+                && base[3] == 0
             {
                 -1.0
             } else {
@@ -1930,7 +1993,7 @@ mod part3_5d_classical_su2_mc {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 5D D_4 x Z_{L_5} (Flat Planar 60-120 deg Rhombuses + 5D Squares) with Exact (x_0, x_4) Twist
+    // 5D D_4 x Z_{L_5} (Flat Planar 60-120 deg Rhombuses + 5D Squares) with Orthogonal Z_2 x Z_2 Twist
     // ---------------------------------------------------------------------------------------------
 
     struct D4RhombusTorus {
@@ -1941,11 +2004,15 @@ mod part3_5d_classical_su2_mc {
         site_nbrs: Vec<Vec<(usize, bool, usize)>>,
         /// Exact flat planar 60-120 deg equilateral rhombuses (min-image |w2 - w1|^2 == 6).
         rhombuses: Vec<[(usize, bool); 4]>,
-        /// For each 4D link e, 16 rhombus staples: (ea, da, eb, db, ec, dc, rev_mode)
+        /// Exact transversal Z_2 2-cocycle for the (x_1, x_2) twist plane on D_4 rhombuses.
+        rhombus_twist_eta: Vec<f64>,
+        /// For each 4D link e, 16 rhombus staples: (ea, da, eb, db, ec, dc, rev_mode, rh_eta)
         /// where rev_mode = true means link e is forward so staple is (Ua Ub Uc)^H,
         /// and rev_mode = false means link e is backward so staple is (Ua Ub Uc).
-        link_rhombus_staples: Vec<Vec<(usize, bool, usize, bool, usize, bool, bool)>>,
+        link_rhombus_staples: Vec<Vec<(usize, bool, usize, bool, usize, bool, bool, f64)>>,
         n_nonplanar_rhombuses: usize,
+        z2_3cell_rhombohedron_count: usize,
+        z2_3cell_rhombohedron_defects: usize,
         z2_cocycle_defects: usize,
     }
 
@@ -2064,7 +2131,12 @@ mod part3_5d_classical_su2_mc {
             }
 
             let mut rhombuses = Vec::with_capacity(4 * n_links);
+            let mut rhombus_twist_eta = Vec::with_capacity(4 * n_links);
+            let mut rh_vert_to_idx: BTreeMap<[usize; 4], usize> = BTreeMap::new();
             let mut n_nonplanar_rhombuses = 0usize;
+            let mut z2_cocycle_defects = 0usize;
+            let c1 = (l4 as f64) - 0.71;
+            let c2 = (l4 as f64) - 0.37;
             for (eid, &(u, v)) in link_ends.iter().enumerate() {
                 let cu = sites[u];
                 let cv = sites[v];
@@ -2090,20 +2162,56 @@ mod part3_5d_classical_su2_mc {
                         if dsq != 6 {
                             n_nonplanar_rhombuses += 1;
                         }
+                        let ra1 = min_diff(cw1[1], cu[1]) as f64;
+                        let ra2 = min_diff(cw1[2], cu[2]) as f64;
+                        let rb1 = min_diff(cw2[1], cu[1]) as f64;
+                        let rb2 = min_diff(cw2[2], cu[2]) as f64;
+                        let det = ra1 * rb2 - ra2 * rb1;
+                        let mut hits = 0usize;
+                        if det.abs() > 0.5 {
+                            for s1 in [-li, 0, li] {
+                                for s2 in [-li, 0, li] {
+                                    let y1 = (c1 + (s1 as f64)) - (cu[1] as f64);
+                                    let y2 = (c2 + (s2 as f64)) - (cu[2] as f64);
+                                    let uu = (y1 * rb2 - y2 * rb1) / det;
+                                    let vv = (ra1 * y2 - ra2 * y1) / det;
+                                    if uu > 1e-9
+                                        && uu < 1.0 - 1e-9
+                                        && vv > 1e-9
+                                        && vv < 1.0 - 1e-9
+                                    {
+                                        hits += 1;
+                                    } else if uu >= -1e-9
+                                        && uu <= 1.0 + 1e-9
+                                        && vv >= -1e-9
+                                        && vv <= 1.0 + 1e-9
+                                    {
+                                        z2_cocycle_defects += 1;
+                                    }
+                                }
+                            }
+                        }
+                        let rh_eta = if hits % 2 == 1 { -1.0_f64 } else { 1.0_f64 };
+                        let ridx = rhombuses.len();
+                        let mut vkey = [u, v, w1, w2];
+                        vkey.sort_unstable();
+                        rh_vert_to_idx.insert(vkey, ridx);
                         rhombuses.push([
                             oriented_edge(u, w1),
                             oriented_edge(w1, v),
                             oriented_edge(v, w2),
                             oriented_edge(w2, u),
                         ]);
+                        rhombus_twist_eta.push(rh_eta);
                     }
                 }
             }
 
-            let mut link_rhombus_staples: Vec<Vec<(usize, bool, usize, bool, usize, bool, bool)>> =
-                vec![Vec::new(); n_links];
-            let mut z2_cocycle_defects = 0usize;
-            for &rh in &rhombuses {
+            let mut link_rhombus_staples: Vec<
+                Vec<(usize, bool, usize, bool, usize, bool, bool, f64)>,
+            > = vec![Vec::new(); n_links];
+            for (ridx, &rh) in rhombuses.iter().enumerate() {
+                let rh_eta = rhombus_twist_eta[ridx];
                 let mut cross_cnt = 0usize;
                 for k in 0..4 {
                     let (ek, dk) = rh[k];
@@ -2113,12 +2221,90 @@ mod part3_5d_classical_su2_mc {
                     let (ea, da) = rh[(k + 1) % 4];
                     let (eb, db) = rh[(k + 2) % 4];
                     let (ec, dc) = rh[(k + 3) % 4];
-                    link_rhombus_staples[ek].push((ea, da, eb, db, ec, dc, dk));
+                    link_rhombus_staples[ek].push((ea, da, eb, db, ec, dc, dk, rh_eta));
                 }
                 if cross_cnt % 2 != 0 {
                     z2_cocycle_defects += 1;
                 }
             }
+
+            // Explicit 3-cell rhombohedron boundary closure check on all unique linearly-independent
+            // 3D rhombohedra of D_4(L): every 6-face boundary must satisfy prod_f eta_f == +1.
+            let mut seen_3cells: BTreeSet<[usize; 6]> = BTreeSet::new();
+            let mut z2_3cell_rhombohedron_defects = 0usize;
+            let dot4 = |a: [i32; 4], b: [i32; 4]| -> i32 {
+                a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+            };
+            let lookup_face = |base: [i32; 4], r1: [i32; 4], r2: [i32; 4]| -> usize {
+                let p0 = [wrap(base[0]), wrap(base[1]), wrap(base[2]), wrap(base[3])];
+                let p1 = [
+                    wrap(base[0] + r1[0]),
+                    wrap(base[1] + r1[1]),
+                    wrap(base[2] + r1[2]),
+                    wrap(base[3] + r1[3]),
+                ];
+                let p2 = [
+                    wrap(base[0] + r1[0] + r2[0]),
+                    wrap(base[1] + r1[1] + r2[1]),
+                    wrap(base[2] + r1[2] + r2[2]),
+                    wrap(base[3] + r1[3] + r2[3]),
+                ];
+                let p3 = [
+                    wrap(base[0] + r2[0]),
+                    wrap(base[1] + r2[1]),
+                    wrap(base[2] + r2[2]),
+                    wrap(base[3] + r2[3]),
+                ];
+                let mut vk = [
+                    *map.get(&p0).expect("3cell p0"),
+                    *map.get(&p1).expect("3cell p1"),
+                    *map.get(&p2).expect("3cell p2"),
+                    *map.get(&p3).expect("3cell p3"),
+                ];
+                vk.sort_unstable();
+                *rh_vert_to_idx.get(&vk).expect("3cell rhombus face")
+            };
+            for &v0 in &sites {
+                for ia in 0..24 {
+                    let ra = D4_ROOTS[ia];
+                    for ib in (ia + 1)..24 {
+                        let rb = D4_ROOTS[ib];
+                        let dab = dot4(ra, rb);
+                        if dab.abs() != 1 {
+                            continue;
+                        }
+                        for ic in (ib + 1)..24 {
+                            let rc = D4_ROOTS[ic];
+                            let dac = dot4(ra, rc);
+                            let dbc = dot4(rb, rc);
+                            // Gram determinant = 2 * (1 + dab * dac * dbc) > 0 iff linearly independent
+                            if dac.abs() != 1 || dbc.abs() != 1 || dab * dac * dbc != 1 {
+                                continue;
+                            }
+                            let v_a = [v0[0] + ra[0], v0[1] + ra[1], v0[2] + ra[2], v0[3] + ra[3]];
+                            let v_b = [v0[0] + rb[0], v0[1] + rb[1], v0[2] + rb[2], v0[3] + rb[3]];
+                            let v_c = [v0[0] + rc[0], v0[1] + rc[1], v0[2] + rc[2], v0[3] + rc[3]];
+                            let mut fkey = [
+                                lookup_face(v0, ra, rb),
+                                lookup_face(v_c, ra, rb),
+                                lookup_face(v0, ra, rc),
+                                lookup_face(v_b, ra, rc),
+                                lookup_face(v0, rb, rc),
+                                lookup_face(v_a, rb, rc),
+                            ];
+                            fkey.sort_unstable();
+                            if seen_3cells.insert(fkey) {
+                                let prod: f64 = fkey.iter().map(|&f| rhombus_twist_eta[f]).product();
+                                if prod < 0.0 {
+                                    z2_3cell_rhombohedron_defects += 1;
+                                    z2_cocycle_defects += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let z2_3cell_rhombohedron_count = seen_3cells.len();
 
             Self {
                 n_sites,
@@ -2127,8 +2313,11 @@ mod part3_5d_classical_su2_mc {
                 link_crosses_x0,
                 site_nbrs,
                 rhombuses,
+                rhombus_twist_eta,
                 link_rhombus_staples,
                 n_nonplanar_rhombuses,
+                z2_3cell_rhombohedron_count,
+                z2_3cell_rhombohedron_defects,
                 z2_cocycle_defects,
             }
         }
@@ -2146,7 +2335,7 @@ mod part3_5d_classical_su2_mc {
     struct LatticeD4xZ5<'a> {
         d4: &'a D4RhombusTorus,
         l5: usize,
-        twist_x0_x4: bool,
+        twist_z2x2: bool,
         u4: Vec<Quat>,
         u5: Vec<Quat>,
     }
@@ -2155,7 +2344,7 @@ mod part3_5d_classical_su2_mc {
         fn new(
             d4: &'a D4RhombusTorus,
             l5: usize,
-            twist_x0_x4: bool,
+            twist_z2x2: bool,
             hot_start: bool,
             rng: &mut DetRng,
         ) -> Self {
@@ -2172,7 +2361,7 @@ mod part3_5d_classical_su2_mc {
             Self {
                 d4,
                 l5,
-                twist_x0_x4,
+                twist_z2x2,
                 u4,
                 u5,
             }
@@ -2180,7 +2369,7 @@ mod part3_5d_classical_su2_mc {
 
         #[inline]
         fn sq5_eta(&self, s: usize, e: usize) -> f64 {
-            if self.twist_x0_x4 && s == 0 && self.d4.link_crosses_x0[e] {
+            if self.twist_z2x2 && s == 0 && self.d4.link_crosses_x0[e] {
                 -1.0
             } else {
                 1.0
@@ -2192,13 +2381,14 @@ mod part3_5d_classical_su2_mc {
             let off = s * self.d4.n_links;
             let sl = &self.u4[off..(off + self.d4.n_links)];
             let mut sum = [0.0_f64; 4];
-            for &(ea, da, eb, db, ec, dc, is_fwd) in &self.d4.link_rhombus_staples[e] {
+            for &(ea, da, eb, db, ec, dc, is_fwd, rh_eta) in &self.d4.link_rhombus_staples[e] {
                 let prod = q_mul(
                     q_mul(get_link(sl, ea, da), get_link(sl, eb, db)),
                     get_link(sl, ec, dc),
                 );
                 let term = if is_fwd { q_conj(prod) } else { prod };
-                sum = q_add(sum, term);
+                let w = if self.twist_z2x2 { rh_eta } else { 1.0 };
+                sum = q_add(sum, q_scale(term, w));
             }
             let (u, v) = self.d4.link_ends[e];
             let s_up = (s + 1) % self.l5;
@@ -2278,12 +2468,17 @@ mod part3_5d_classical_su2_mc {
             for s in 0..self.l5 {
                 let off = s * self.d4.n_links;
                 let sl = &self.u4[off..(off + self.d4.n_links)];
-                for &rh in &self.d4.rhombuses {
+                for (ridx, &rh) in self.d4.rhombuses.iter().enumerate() {
                     let p = q_mul(
                         q_mul(get_link(sl, rh[0].0, rh[0].1), get_link(sl, rh[1].0, rh[1].1)),
                         q_mul(get_link(sl, rh[2].0, rh[2].1), get_link(sl, rh[3].0, rh[3].1)),
                     );
-                    sum += p[0];
+                    let w = if self.twist_z2x2 {
+                        self.d4.rhombus_twist_eta[ridx]
+                    } else {
+                        1.0
+                    };
+                    sum += w * p[0];
                 }
                 let s_up = (s + 1) % self.l5;
                 let off1 = s_up * self.d4.n_links;
@@ -2308,6 +2503,8 @@ mod part3_5d_classical_su2_mc {
         pub z5_overrelax_delta_s_err: f64,
         pub d4_l4_planar_rhombuses: usize,
         pub d4_l4_nonplanar_rhombuses: usize,
+        pub d4_z2_3cell_rhombohedron_count: usize,
+        pub d4_z2_3cell_rhombohedron_defects: usize,
         pub d4_z2_cocycle_defects: usize,
         pub d4_5d_twist_gauge_inv_err: f64,
         pub d4_5d_staple_identity_err: f64,
@@ -2323,7 +2520,7 @@ mod part3_5d_classical_su2_mc {
         let mut z5_g = LatticeZ5 {
             dims: z5.dims,
             vol: z5.vol,
-            twist_01: z5.twist_01,
+            twist_z2x2: z5.twist_z2x2,
             links: z5.links.clone(),
         };
         for s in 0..z5.vol {
@@ -2337,20 +2534,27 @@ mod part3_5d_classical_su2_mc {
         let (s_after_g, _) = z5_g.geometric_action_and_plaq();
         let z5_twist_gauge_inv_err = (s_after_g - s_before).abs();
 
-        let test_c = [0usize, 0, 1, 2, 3];
+        // Check staple identity and overrelaxation on both orthogonal twist planes (0,1) and (2,3)
+        let test_c = [0usize, 0, 0, 0, 0];
         let test_s = z5.site_id(test_c);
-        let st_z5 = z5.staple(test_c, 0, 1.0);
-        let u_old = z5.links[test_s * 5];
-        let u_new = random_su2(&mut rng);
-        z5.links[test_s * 5] = u_new;
-        let (s_new, _) = z5.geometric_action_and_plaq();
-        let ds_exact = s_new - s_before;
-        let ds_staple = -(q_dot(u_new, st_z5) - q_dot(u_old, st_z5));
-        let z5_staple_identity_err = (ds_exact - ds_staple).abs();
-        let u_or = su2_overrelax(u_new, st_z5);
-        z5.links[test_s * 5] = u_or;
-        let (s_or, _) = z5.geometric_action_and_plaq();
-        let z5_overrelax_delta_s_err = (s_or - s_new).abs();
+        let mut z5_staple_identity_err = 0.0_f64;
+        let mut z5_overrelax_delta_s_err = 0.0_f64;
+        let mut s_curr = s_before;
+        for &mu in &[0usize, 2usize] {
+            let st_z5 = z5.staple(test_c, mu, 1.0);
+            let u_old = z5.links[test_s * 5 + mu];
+            let u_new = random_su2(&mut rng);
+            z5.links[test_s * 5 + mu] = u_new;
+            let (s_new, _) = z5.geometric_action_and_plaq();
+            let ds_exact = s_new - s_curr;
+            let ds_staple = -(q_dot(u_new, st_z5) - q_dot(u_old, st_z5));
+            z5_staple_identity_err = z5_staple_identity_err.max((ds_exact - ds_staple).abs());
+            let u_or = su2_overrelax(u_new, st_z5);
+            z5.links[test_s * 5 + mu] = u_or;
+            let (s_or, _) = z5.geometric_action_and_plaq();
+            z5_overrelax_delta_s_err = z5_overrelax_delta_s_err.max((s_or - s_new).abs());
+            s_curr = s_or;
+        }
 
         // 2. D_4 x Z_4 planar rhombuses, zero-defect Z_2 cocycle, gauge invariance, staple, overrelax
         let d4 = D4RhombusTorus::build(4);
@@ -2360,7 +2564,7 @@ mod part3_5d_classical_su2_mc {
         let mut d45_g = LatticeD4xZ5 {
             d4: &d4,
             l5: 4,
-            twist_x0_x4: true,
+            twist_z2x2: true,
             u4: d45.u4.clone(),
             u5: d45.u5.clone(),
         };
@@ -2384,29 +2588,41 @@ mod part3_5d_classical_su2_mc {
         let s45_g = d45_g.geometric_action();
         let d4_5d_twist_gauge_inv_err = (s45_g - s45_0).abs();
 
-        // Test staple on a crossing 4D link at s = 0 and a 5D link at s = 0
+        // Test staple on an x0-crossing 4D link, a (x1,x2)-twisted rhombus 4D link, and a 5D link
         let cross_e = d4
             .link_crosses_x0
             .iter()
             .position(|&b| b)
             .expect("x0 crossing link");
-        let st4 = d45.staple_4d(0, cross_e, 1.0);
-        let u4_old = d45.u4[cross_e];
-        let u4_new = random_su2(&mut rng);
-        d45.u4[cross_e] = u4_new;
-        let s45_1 = d45.geometric_action();
-        let err4 = ((s45_1 - s45_0) + (q_dot(u4_new, st4) - q_dot(u4_old, st4))).abs();
-        let u4_or = su2_overrelax(u4_new, st4);
-        d45.u4[cross_e] = u4_or;
-        let s45_1or = d45.geometric_action();
-        let or_err4 = (s45_1or - s45_1).abs();
+        let tw_rh_idx = d4
+            .rhombus_twist_eta
+            .iter()
+            .position(|&eta| eta < 0.0)
+            .expect("twisted D_4 rhombus");
+        let tw_rh_e = d4.rhombuses[tw_rh_idx][0].0;
+        let mut err4 = 0.0_f64;
+        let mut or_err4 = 0.0_f64;
+        let mut s45_curr = s45_0;
+        for &e_test in &[cross_e, tw_rh_e] {
+            let st4 = d45.staple_4d(0, e_test, 1.0);
+            let u4_old = d45.u4[e_test];
+            let u4_new = random_su2(&mut rng);
+            d45.u4[e_test] = u4_new;
+            let s45_1 = d45.geometric_action();
+            err4 = err4.max(((s45_1 - s45_curr) + (q_dot(u4_new, st4) - q_dot(u4_old, st4))).abs());
+            let u4_or = su2_overrelax(u4_new, st4);
+            d45.u4[e_test] = u4_or;
+            let s45_1or = d45.geometric_action();
+            or_err4 = or_err4.max((s45_1or - s45_1).abs());
+            s45_curr = s45_1or;
+        }
 
         let st5 = d45.staple_5d(0, 0, 1.0);
         let u5_old = d45.u5[0];
         let u5_new = random_su2(&mut rng);
         d45.u5[0] = u5_new;
         let s45_2 = d45.geometric_action();
-        let err5 = ((s45_2 - s45_1or) + (q_dot(u5_new, st5) - q_dot(u5_old, st5))).abs();
+        let err5 = ((s45_2 - s45_curr) + (q_dot(u5_new, st5) - q_dot(u5_old, st5))).abs();
         let u5_or = su2_overrelax(u5_new, st5);
         d45.u5[0] = u5_or;
         let s45_2or = d45.geometric_action();
@@ -2418,6 +2634,8 @@ mod part3_5d_classical_su2_mc {
             z5_overrelax_delta_s_err,
             d4_l4_planar_rhombuses: d4.rhombuses.len(),
             d4_l4_nonplanar_rhombuses: d4.n_nonplanar_rhombuses,
+            d4_z2_3cell_rhombohedron_count: d4.z2_3cell_rhombohedron_count,
+            d4_z2_3cell_rhombohedron_defects: d4.z2_3cell_rhombohedron_defects,
             d4_z2_cocycle_defects: d4.z2_cocycle_defects,
             d4_5d_twist_gauge_inv_err,
             d4_5d_staple_identity_err: err4.max(err5),
@@ -2455,9 +2673,13 @@ mod part3_5d_classical_su2_mc {
         pub w32: f64,
         pub w32_se: f64,
         pub v_r1: f64,
+        pub v_r1_se: f64,
         pub v_r2: f64,
+        pub v_r2_se: f64,
         pub v_r3: f64,
+        pub v_r3_se: f64,
         pub chi_22: f64,
+        pub chi_22_se: f64,
     }
 
     pub struct TwistPoint {
@@ -2469,6 +2691,7 @@ mod part3_5d_classical_su2_mc {
         pub delta_e_twist: f64,
         pub delta_e_se: f64,
         pub delta_f_twist: f64,
+        pub delta_f_se: f64,
     }
 
     pub struct TwistCurveReport {
@@ -2491,22 +2714,23 @@ mod part3_5d_classical_su2_mc {
     fn run_z5_branch(
         dims: [usize; 5],
         beta: f64,
-        twist_01: bool,
+        twist_z2x2: bool,
         hot_start: bool,
         n_therm: usize,
         n_meas: usize,
+        n_or: usize,
         seed: u64,
     ) -> (f64, f64, f64, f64, f64, f64) {
         let mut rng = DetRng::from_seed(seed);
-        let mut lat = LatticeZ5::new(dims, twist_01, hot_start, &mut rng);
+        let mut lat = LatticeZ5::new(dims, twist_z2x2, hot_start, &mut rng);
         for _ in 0..n_therm {
-            lat.sweep(beta, 2, &mut rng);
+            lat.sweep(beta, n_or, &mut rng);
         }
         let mut s_samples = Vec::with_capacity(n_meas);
         let mut p_samples = Vec::with_capacity(n_meas);
         let mut poly_samples = Vec::with_capacity(n_meas);
         for _ in 0..n_meas {
-            lat.sweep(beta, 2, &mut rng);
+            lat.sweep(beta, n_or, &mut rng);
             let (sg, pl) = lat.geometric_action_and_plaq();
             s_samples.push(sg);
             p_samples.push(pl);
@@ -2516,6 +2740,24 @@ mod part3_5d_classical_su2_mc {
         let (pm, pse) = block_mean_se(&p_samples, 10);
         let (lm, lse) = block_mean_se(&poly_samples, 10);
         (sm, sse, pm, pse, lm, lse)
+    }
+
+    fn block_means(samples: &[f64], n_blocks: usize) -> Vec<f64> {
+        let bsize = samples.len() / n_blocks;
+        (0..n_blocks)
+            .map(|b| {
+                let sl = &samples[(b * bsize)..((b + 1) * bsize)];
+                sl.iter().sum::<f64>() / (sl.len() as f64)
+            })
+            .collect()
+    }
+
+    fn jackknife_se(j_vals: &[f64]) -> f64 {
+        let nb = j_vals.len() as f64;
+        let mean = j_vals.iter().sum::<f64>() / nb;
+        let var = ((nb - 1.0) / nb)
+            * j_vals.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>();
+        var.sqrt()
     }
 
     fn run_z5_static_potential(
@@ -2547,16 +2789,49 @@ mod part3_5d_classical_su2_mc {
             s22.push(lat.measure_wilson_loop(2, 2));
             s32.push(lat.measure_wilson_loop(3, 2));
         }
-        let (w11, w11_se) = block_mean_se(&s11, 10);
-        let (w21, w21_se) = block_mean_se(&s21, 10);
-        let (w31, w31_se) = block_mean_se(&s31, 10);
-        let (w12, w12_se) = block_mean_se(&s12, 10);
-        let (w22, w22_se) = block_mean_se(&s22, 10);
-        let (w32, w32_se) = block_mean_se(&s32, 10);
+        let n_blocks = 10usize;
+        let (w11, w11_se) = block_mean_se(&s11, n_blocks);
+        let (w21, w21_se) = block_mean_se(&s21, n_blocks);
+        let (w31, w31_se) = block_mean_se(&s31, n_blocks);
+        let (w12, w12_se) = block_mean_se(&s12, n_blocks);
+        let (w22, w22_se) = block_mean_se(&s22, n_blocks);
+        let (w32, w32_se) = block_mean_se(&s32, n_blocks);
         let v_r1 = -(w12.max(1e-12) / w11.max(1e-12)).ln();
         let v_r2 = -(w22.max(1e-12) / w21.max(1e-12)).ln();
         let v_r3 = -(w32.max(1e-12) / w31.max(1e-12)).ln();
         let chi_22 = -((w22.max(1e-12) * w11.max(1e-12)) / (w21.max(1e-12) * w12.max(1e-12))).ln();
+
+        // 10-block leave-one-out jackknife standard errors for V(R) and Creutz ratio chi(2,2)
+        let b11 = block_means(&s11, n_blocks);
+        let b21 = block_means(&s21, n_blocks);
+        let b31 = block_means(&s31, n_blocks);
+        let b12 = block_means(&s12, n_blocks);
+        let b22 = block_means(&s22, n_blocks);
+        let b32 = block_means(&s32, n_blocks);
+        let nb = n_blocks as f64;
+        let mut jv1 = Vec::with_capacity(n_blocks);
+        let mut jv2 = Vec::with_capacity(n_blocks);
+        let mut jv3 = Vec::with_capacity(n_blocks);
+        let mut jchi = Vec::with_capacity(n_blocks);
+        for b in 0..n_blocks {
+            let j11 = (nb * w11 - b11[b]) / (nb - 1.0);
+            let j21 = (nb * w21 - b21[b]) / (nb - 1.0);
+            let j31 = (nb * w31 - b31[b]) / (nb - 1.0);
+            let j12 = (nb * w12 - b12[b]) / (nb - 1.0);
+            let j22 = (nb * w22 - b22[b]) / (nb - 1.0);
+            let j32 = (nb * w32 - b32[b]) / (nb - 1.0);
+            jv1.push(-(j12.max(1e-12) / j11.max(1e-12)).ln());
+            jv2.push(-(j22.max(1e-12) / j21.max(1e-12)).ln());
+            jv3.push(-(j32.max(1e-12) / j31.max(1e-12)).ln());
+            jchi.push(
+                -((j22.max(1e-12) * j11.max(1e-12)) / (j21.max(1e-12) * j12.max(1e-12))).ln(),
+            );
+        }
+        let v_r1_se = jackknife_se(&jv1);
+        let v_r2_se = jackknife_se(&jv2);
+        let v_r3_se = jackknife_se(&jv3);
+        let chi_22_se = jackknife_se(&jchi);
+
         StaticPotentialReport {
             regime: regime.to_string(),
             beta,
@@ -2574,9 +2849,13 @@ mod part3_5d_classical_su2_mc {
             w32,
             w32_se,
             v_r1,
+            v_r1_se,
             v_r2,
+            v_r2_se,
             v_r3,
+            v_r3_se,
             chi_22,
+            chi_22_se,
         }
     }
 
@@ -2584,14 +2863,14 @@ mod part3_5d_classical_su2_mc {
         d4: &D4RhombusTorus,
         l5: usize,
         beta: f64,
-        twist_x0_x4: bool,
+        twist_z2x2: bool,
         hot_start: bool,
         n_therm: usize,
         n_meas: usize,
         seed: u64,
     ) -> (f64, f64) {
         let mut rng = DetRng::from_seed(seed);
-        let mut lat = LatticeD4xZ5::new(d4, l5, twist_x0_x4, hot_start, &mut rng);
+        let mut lat = LatticeD4xZ5::new(d4, l5, twist_z2x2, hot_start, &mut rng);
         for _ in 0..n_therm {
             lat.sweep(beta, 2, &mut rng);
         }
@@ -2610,13 +2889,29 @@ mod part3_5d_classical_su2_mc {
         raw: Vec<(f64, f64, f64, f64, f64)>,
     ) -> TwistCurveReport {
         let mut points = Vec::with_capacity(raw.len());
+        let mut betas_acc = Vec::with_capacity(raw.len());
+        let mut de_ses_acc = Vec::with_capacity(raw.len());
         let mut prev_beta = 0.0_f64;
         let mut prev_de = 0.0_f64;
         let mut df_acc = 0.0_f64;
-        for (beta, s_per, se_per, s_tw, se_tw) in raw {
+        for (k, (beta, s_per, se_per, s_tw, se_tw)) in raw.into_iter().enumerate() {
             let de = s_tw - s_per;
             let de_se = (se_tw * se_tw + se_per * se_per).sqrt();
             df_acc += 0.5 * (prev_de + de) * (beta - prev_beta);
+            betas_acc.push(beta);
+            de_ses_acc.push(de_se);
+            // Exact trapezoid variance propagation: Delta F_k = sum_{j=0}^k w_{k,j} d_j
+            let mut df_var = 0.0_f64;
+            for j in 0..=k {
+                let b_prev = if j == 0 { 0.0 } else { betas_acc[j - 1] };
+                let w = if j < k {
+                    0.5 * (betas_acc[j + 1] - b_prev)
+                } else {
+                    0.5 * (betas_acc[k] - b_prev)
+                };
+                df_var += (w * de_ses_acc[j]).powi(2);
+            }
+            let df_se = df_var.sqrt();
             prev_beta = beta;
             prev_de = de;
             points.push(TwistPoint {
@@ -2628,6 +2923,7 @@ mod part3_5d_classical_su2_mc {
                 delta_e_twist: de,
                 delta_e_se: de_se,
                 delta_f_twist: df_acc,
+                delta_f_se: df_se,
             });
         }
         TwistCurveReport {
@@ -2642,22 +2938,33 @@ mod part3_5d_classical_su2_mc {
         let is_full = mode == RunMode::Full;
         let d4_l4 = D4RhombusTorus::build(4);
 
-        // 3A. 5D Z^5 Hot/Cold Hysteresis Scan
+        // 3A. 5D Z^5 Hot/Cold Hysteresis Scan (extra thermalization & OR in deep Coulomb beta >= 1.80)
         let l_hyst = if is_full { 6 } else { 4 };
-        let n_therm_hyst = if is_full { 70 } else { 40 };
         let n_meas_hyst = if is_full { 100 } else { 50 };
         let hyst_betas = [1.20_f64, 1.50, 1.60, 1.64, 1.68, 1.80, 2.10];
 
         let z5_hysteresis_scan: Vec<HysteresisPoint> = thread::scope(|scope| {
             let mut handles = Vec::with_capacity(hyst_betas.len() * 2);
             for (idx, &beta) in hyst_betas.iter().enumerate() {
+                let n_therm = if beta >= 1.80 {
+                    if is_full { 200 } else { 100 }
+                } else if is_full {
+                    70
+                } else {
+                    40
+                };
+                let n_or = if beta >= 1.80 {
+                    if is_full { 4 } else { 3 }
+                } else {
+                    2
+                };
                 let s_hot = FIXED_MC_BASE_SEED ^ 0x1001 ^ ((idx as u64) * 0x9E37);
                 let s_cold = FIXED_MC_BASE_SEED ^ 0x2002 ^ ((idx as u64) * 0x9E37);
                 handles.push(scope.spawn(move || {
-                    run_z5_branch([l_hyst; 5], beta, false, true, n_therm_hyst, n_meas_hyst, s_hot)
+                    run_z5_branch([l_hyst; 5], beta, false, true, n_therm, n_meas_hyst, n_or, s_hot)
                 }));
                 handles.push(scope.spawn(move || {
-                    run_z5_branch([l_hyst; 5], beta, false, false, n_therm_hyst, n_meas_hyst, s_cold)
+                    run_z5_branch([l_hyst; 5], beta, false, false, n_therm, n_meas_hyst, n_or, s_cold)
                 }));
             }
             let res: Vec<_> = handles
@@ -2726,15 +3033,16 @@ mod part3_5d_classical_su2_mc {
             ]
         });
 
-        // 3C. Z_2 't Hooft Twisted-Boundary Free-Energy Stiffness on Z^4 x Z_4, Z^4_6 x Z_4, D_4 x Z_4
-        let z5_tw_betas = [1.0_f64, 1.4, 1.8, 2.2];
-        let d4_tw_betas = [0.4_f64, 0.7, 1.0, 1.3];
-        let n_therm_tw4 = if is_full { 80 } else { 40 };
-        let n_meas_tw4 = if is_full { 300 } else { 100 };
-        let n_therm_tw6 = 80usize;
-        let n_meas_tw6 = 200usize;
-        let n_therm_d4 = if is_full { 80 } else { 40 };
-        let n_meas_d4 = if is_full { 200 } else { 70 };
+        // 3C. Orthogonal Z_2 x Z_2 't Hooft Twisted-Boundary BPS Free-Energy Stiffness
+        // Finer beta grid bracketing beta_c (Z^5: 7 points, D_4 x Z_4: 6 points)
+        let z5_tw_betas = [1.0_f64, 1.4, 1.55, 1.64, 1.72, 1.90, 2.20];
+        let d4_tw_betas = [0.4_f64, 0.7, 0.85, 1.0, 1.15, 1.3];
+        let n_therm_tw4 = if is_full { 100 } else { 60 };
+        let n_meas_tw4 = if is_full { 700 } else { 250 };
+        let n_therm_tw6 = 100usize;
+        let n_meas_tw6 = 400usize;
+        let n_therm_d4 = if is_full { 80 } else { 50 };
+        let n_meas_d4 = if is_full { 350 } else { 120 };
 
         let twist_curves = thread::scope(|scope| {
             let mut h_z4 = Vec::new();
@@ -2744,12 +3052,12 @@ mod part3_5d_classical_su2_mc {
                 let st = FIXED_MC_BASE_SEED ^ 0x4200 ^ ((idx as u64) * 0x555);
                 h_z4.push(scope.spawn(move || {
                     let (s_p, se_p, _, _, _, _) =
-                        run_z5_branch([4, 4, 4, 4, 4], beta, false, hot, n_therm_tw4, n_meas_tw4, sp);
+                        run_z5_branch([4, 4, 4, 4, 4], beta, false, hot, n_therm_tw4, n_meas_tw4, 2, sp);
                     (beta, s_p, se_p)
                 }));
                 h_z4.push(scope.spawn(move || {
                     let (s_t, se_t, _, _, _, _) =
-                        run_z5_branch([4, 4, 4, 4, 4], beta, true, hot, n_therm_tw4, n_meas_tw4, st);
+                        run_z5_branch([4, 4, 4, 4, 4], beta, true, hot, n_therm_tw4, n_meas_tw4, 2, st);
                     (beta, s_t, se_t)
                 }));
             }
@@ -2768,6 +3076,7 @@ mod part3_5d_classical_su2_mc {
                             hot,
                             n_therm_tw6,
                             n_meas_tw6,
+                            2,
                             sp,
                         );
                         (beta, s_p, se_p)
@@ -2780,6 +3089,7 @@ mod part3_5d_classical_su2_mc {
                             hot,
                             n_therm_tw6,
                             n_meas_tw6,
+                            2,
                             st,
                         );
                         (beta, s_t, se_t)
@@ -2813,7 +3123,12 @@ mod part3_5d_classical_su2_mc {
                 let (_, st, set) = res_z4[2 * idx + 1];
                 raw_z4.push((b, sp, sep, st, set));
             }
-            curves.push(integrate_twist_curve("z5_4x4", "4^4 x 4", "(x0, x1)", raw_z4));
+            curves.push(integrate_twist_curve(
+                "z5_4x4",
+                "4^4 x 4",
+                "(x0, x1) + (x2, x3)",
+                raw_z4,
+            ));
 
             if is_full {
                 let res_z6: Vec<_> = h_z6.into_iter().map(|h| h.join().expect("z6 tw")).collect();
@@ -2823,7 +3138,12 @@ mod part3_5d_classical_su2_mc {
                     let (_, st, set) = res_z6[2 * idx + 1];
                     raw_z6.push((b, sp, sep, st, set));
                 }
-                curves.push(integrate_twist_curve("z5_6x4", "6^4 x 4", "(x0, x1)", raw_z6));
+                curves.push(integrate_twist_curve(
+                    "z5_6x4",
+                    "6^4 x 4",
+                    "(x0, x1) + (x2, x3)",
+                    raw_z6,
+                ));
             }
 
             let res_d4: Vec<_> = h_d4.into_iter().map(|h| h.join().expect("d4 tw")).collect();
@@ -2836,7 +3156,7 @@ mod part3_5d_classical_su2_mc {
             curves.push(integrate_twist_curve(
                 "d4_l4_x_z4",
                 "D_4(L=4) x Z_4",
-                "(x0, x4)",
+                "(x0, x4) + (x1, x2)",
                 raw_d4,
             ));
 
@@ -2930,6 +3250,8 @@ fn build_json(
         && mc_tests.z5_overrelax_delta_s_err < 1e-12
         && mc_tests.d4_l4_planar_rhombuses == 6144
         && mc_tests.d4_l4_nonplanar_rhombuses == 0
+        && mc_tests.d4_z2_3cell_rhombohedron_count == 6144
+        && mc_tests.d4_z2_3cell_rhombohedron_defects == 0
         && mc_tests.d4_z2_cocycle_defects == 0
         && mc_tests.d4_5d_twist_gauge_inv_err < 1e-12
         && mc_tests.d4_5d_staple_identity_err < 1e-12
@@ -2939,20 +3261,34 @@ fn build_json(
     let u1_rows: Vec<String> = p1.u1_controls.iter().map(format_lattice_report).collect();
 
     let twist_cube_rows: Vec<String> = p1
-        .cube_u1_twist
+        .cube_z2_center_twist
         .iter()
         .map(|t| {
+            let faces_str: Vec<String> = t.twisted_faces.iter().map(|f| f.to_string()).collect();
+            let eigs_str: Vec<String> = t.eigs.iter().map(|&e| fmt_f64(e)).collect();
             format!(
                 concat!(
-                    "      {{\"phi\": {}, \"e0\": {}, \"tr_h2\": {}, ",
-                    "\"delta_f_l5_025\": {}, \"delta_f_l5_050\": {}, \"delta_f_l5_100\": {}}}"
+                    "      {{\"label\": \"{}\", \"twisted_faces\": [{}], \"face_eta_product\": {}, ",
+                    "\"herm_err\": {}, \"gauss_comm_max_err\": {}, \"singlet_leakage_max_err\": {}, ",
+                    "\"e0\": {}, \"e1\": {}, \"gap\": {}, \"tr_h2\": {}, ",
+                    "\"delta_f_l5_025\": {}, \"delta_f_l5_050\": {}, ",
+                    "\"delta_f_l5_100\": {}, \"delta_f_l5_200\": {}, \"eigs\": [{}]}}"
                 ),
-                fmt_f64(t.phi),
+                t.label,
+                faces_str.join(", "),
+                t.face_eta_product,
+                fmt_f64_exact(t.herm_err),
+                fmt_f64_exact(t.gauss_comm_max_err),
+                fmt_f64_exact(t.singlet_leakage_max_err),
                 fmt_f64(t.e0),
+                fmt_f64(t.e1),
+                fmt_f64(t.gap),
                 fmt_f64(t.tr_h2),
                 fmt_f64(t.delta_f_l5_025),
                 fmt_f64(t.delta_f_l5_050),
                 fmt_f64(t.delta_f_l5_100),
+                fmt_f64(t.delta_f_l5_200),
+                eigs_str.join(", "),
             )
         })
         .collect();
@@ -2975,11 +3311,14 @@ fn build_json(
         .map(|v| {
             format!(
                 concat!(
-                    "      {{\"dim\": {}, \"c_d\": {}, \"c_mon\": {}, ",
+                    "      {{\"dim\": {}, \"defect_geometry\": \"{}\", ",
+                    "\"parameterization_note\": \"{}\", \"c_d\": {}, \"c_mon\": {}, ",
                     "\"beta_strong_coupling_bound\": {}, \"beta_0\": {}, ",
                     "\"beta_stiff_thresh\": {}, \"beta_eval\": {}, \"w_mon\": {}, \"rho_s\": {}}}"
                 ),
                 v.dim,
+                v.defect_geometry,
+                v.parameterization_note,
                 fmt_f64(v.c_d),
                 fmt_f64(v.c_mon),
                 fmt_f64(v.beta_strong_coupling_bound),
@@ -3027,7 +3366,8 @@ fn build_json(
                     "\"w11\": {}, \"w11_se\": {}, \"w21\": {}, \"w21_se\": {}, ",
                     "\"w31\": {}, \"w31_se\": {}, \"w12\": {}, \"w12_se\": {}, ",
                     "\"w22\": {}, \"w22_se\": {}, \"w32\": {}, \"w32_se\": {}, ",
-                    "\"v_r1\": {}, \"v_r2\": {}, \"v_r3\": {}, \"chi_22\": {}}}"
+                    "\"v_r1\": {}, \"v_r1_se\": {}, \"v_r2\": {}, \"v_r2_se\": {}, ",
+                    "\"v_r3\": {}, \"v_r3_se\": {}, \"chi_22\": {}, \"chi_22_se\": {}}}"
                 ),
                 s.regime,
                 fmt_f64(s.beta),
@@ -3045,9 +3385,13 @@ fn build_json(
                 fmt_f64(s.w32),
                 fmt_f64(s.w32_se),
                 fmt_f64(s.v_r1),
+                fmt_f64(s.v_r1_se),
                 fmt_f64(s.v_r2),
+                fmt_f64(s.v_r2_se),
                 fmt_f64(s.v_r3),
+                fmt_f64(s.v_r3_se),
                 fmt_f64(s.chi_22),
+                fmt_f64(s.chi_22_se),
             )
         })
         .collect();
@@ -3064,7 +3408,7 @@ fn build_json(
                         concat!(
                             "          {{\"beta\": {}, \"s_periodic\": {}, \"s_periodic_se\": {}, ",
                             "\"s_twisted\": {}, \"s_twisted_se\": {}, \"delta_e_twist\": {}, ",
-                            "\"delta_e_se\": {}, \"delta_f_twist\": {}}}"
+                            "\"delta_e_se\": {}, \"delta_f_twist\": {}, \"delta_f_se\": {}}}"
                         ),
                         fmt_f64(p.beta),
                         fmt_f64(p.s_periodic),
@@ -3074,6 +3418,7 @@ fn build_json(
                         fmt_f64(p.delta_e_twist),
                         fmt_f64(p.delta_e_se),
                         fmt_f64(p.delta_f_twist),
+                        fmt_f64(p.delta_f_se),
                     )
                 })
                 .collect();
@@ -3111,6 +3456,8 @@ fn build_json(
             "    \"z5_overrelax_delta_s_err\": {},\n",
             "    \"d4_l4_planar_rhombuses\": {},\n",
             "    \"d4_l4_nonplanar_rhombuses\": {},\n",
+            "    \"d4_z2_3cell_rhombohedron_count\": {},\n",
+            "    \"d4_z2_3cell_rhombohedron_defects\": {},\n",
             "    \"d4_z2_cocycle_defects\": {},\n",
             "    \"d4_5d_twist_gauge_inv_err\": {},\n",
             "    \"d4_5d_staple_identity_err\": {},\n",
@@ -3120,7 +3467,7 @@ fn build_json(
             "    \"so5_lattices\": [\n",
             "{}\n",
             "    ],\n",
-            "    \"cube_u1_twist\": [\n",
+            "    \"cube_z2_center_twist\": [\n",
             "{}\n",
             "    ],\n",
             "    \"u1_controls\": [\n",
@@ -3158,12 +3505,12 @@ fn build_json(
             "  }},\n",
             "  \"epistemic_boundaries\": {{\n",
             "    \"so5_qlm_sign_problem_obstructed\": true,\n",
-            "    \"o5_5d_fss_proved\": true,\n",
-            "    \"u1_5d_coulomb_peierls_proved\": true,\n",
+            "    \"o5_fss_algebraic_threshold_proved\": true,\n",
+            "    \"u1_villain_peierls_algebra_proved\": true,\n",
             "    \"elitzur_link_vanishing_proved\": true,\n",
             "    \"coulomb_5d_nonabelian_proved\": false,\n",
-            "    \"proved_in_tier_a\": \"Exact diagonal-similarity non-stoquastic cycle obstruction instantiated on the 3-square SO(5) QLM strip (-512 < 0), exact 4-edge square continuous SU(2) Gauss commutation and even-link singlet parity selection, 5D global O(5) FSS infrared order versus 2D Mermin-Wagner divergence, 4D and 5D U(1) Villain monopole Peierls stiffness, and finite-lattice Elitzur local gauge-orbit vanishing\",\n",
-            "    \"remaining_analytic_gap\": \"Part 3 provides fixed-seed 5D classical SU(2) Monte Carlo evidence for the bulk transition and Z_2 twisted-boundary free-energy stiffness on Z^5 and D_4 x Z_4, while an unconditional constructive analytic proof of the 5D non-Abelian Coulomb phase (rho_s > 0) remains open\"\n",
+            "    \"proved_in_tier_a\": \"Exact diagonal-similarity non-stoquastic cycle obstruction instantiated on the 3-square SO(5) QLM strip (-512 < 0), exact 4-edge square continuous SU(2) Gauss commutation and even-link singlet parity selection, algebraic 5D global O(5) FSS threshold bounds (beta_FSS = 5 I_5 = (5/2) W_5 approx 0.5782 > 0.50 mean-field) versus 2D Mermin-Wagner divergence, parametric 4D/5D U(1) Villain Peierls-series stiffness algebra, and finite-lattice Elitzur local gauge-orbit vanishing\",\n",
+            "    \"remaining_analytic_gap\": \"Full Gibbs-measure FSS (1976) and Guth / Frohlich-Spencer (1982) theorems are cited literature results while Part 3 provides fixed-seed 5D classical SU(2) Monte Carlo evidence for the bulk transition and orthogonal Z_2 x Z_2 BPS twist stiffness on Z^5 and D_4 x Z_4, leaving an unconditional constructive analytic proof of the 5D non-Abelian Coulomb regime (rho_s > 0) explicitly open\"\n",
             "  }}\n",
             "}}\n"
         ),
@@ -3177,6 +3524,8 @@ fn build_json(
         fmt_f64_exact(mc_tests.z5_overrelax_delta_s_err),
         mc_tests.d4_l4_planar_rhombuses,
         mc_tests.d4_l4_nonplanar_rhombuses,
+        mc_tests.d4_z2_3cell_rhombohedron_count,
+        mc_tests.d4_z2_3cell_rhombohedron_defects,
         mc_tests.d4_z2_cocycle_defects,
         fmt_f64_exact(mc_tests.d4_5d_twist_gauge_inv_err),
         fmt_f64_exact(mc_tests.d4_5d_staple_identity_err),
@@ -3283,10 +3632,24 @@ mod tests {
         assert!(oct.delta_e0 > 9.0);
         assert!(oct.avg_sign_points[3].avg_sign < 0.01);
 
-        assert!(p1.cube_u1_twist[0].delta_f_l5_100.abs() < 1e-12);
-        assert!(p1.cube_u1_twist[3].delta_f_l5_100 > p1.cube_u1_twist[2].delta_f_l5_100);
-        assert!(p1.cube_u1_twist[2].delta_f_l5_100 > p1.cube_u1_twist[1].delta_f_l5_100);
-        assert!(p1.cube_u1_twist[1].delta_f_l5_100 > 0.0);
+        assert_eq!(p1.cube_z2_center_twist.len(), 3);
+        let tw0 = &p1.cube_z2_center_twist[0];
+        let tw1 = &p1.cube_z2_center_twist[1];
+        let tw2 = &p1.cube_z2_center_twist[2];
+        for tw in &p1.cube_z2_center_twist {
+            assert!(tw.herm_err < 1e-12);
+            assert!(tw.gauss_comm_max_err < 1e-12);
+            assert!(tw.singlet_leakage_max_err < 1e-12);
+            assert_eq!(tw.eigs.len(), 32);
+        }
+        assert!(tw0.delta_f_l5_100.abs() < 1e-12);
+        assert!((tw1.e0 - (-6.0 * 5.0_f64.sqrt())).abs() < 1e-11);
+        assert!(tw1.delta_f_l5_200 > tw1.delta_f_l5_100);
+        assert!(tw1.delta_f_l5_100 > tw1.delta_f_l5_050);
+        assert!(tw1.delta_f_l5_050 > tw1.delta_f_l5_025);
+        assert!(tw1.delta_f_l5_025 > 0.0);
+        assert!((tw2.e0 - tw0.e0).abs() < 1e-11);
+        assert!(tw2.delta_f_l5_100.abs() < 1e-12);
     }
 
     #[test]
@@ -3295,6 +3658,9 @@ mod tests {
         assert_eq!(p1.u1_controls.len(), 2);
         for ctrl in &p1.u1_controls {
             assert!(ctrl.singlet_dim >= 5);
+            assert!(ctrl.herm_err < 1e-12);
+            assert!(ctrl.gauss_comm_max_err < 1e-12);
+            assert!(ctrl.singlet_leakage_max_err < 1e-12);
             assert_eq!(ctrl.frustrated_4cycles, 0);
             assert_eq!(ctrl.bfs_frustrated_edges, 0);
             assert!(ctrl.delta_e0.abs() < 1e-12);
@@ -3311,7 +3677,10 @@ mod tests {
         assert!(p2.i5_schwinger_coarse_diff < 1e-13);
         assert!((p2.i5_grid_n24 - p2.i5_schwinger).abs() < 1e-4);
         assert!((p2.i5_grid_n24 - p2.i5_schwinger).abs() < (p2.i5_grid_n16 - p2.i5_schwinger).abs());
-        assert!(p2.beta_fss_o5 > 0.288 && p2.beta_fss_o5 < 0.290);
+        assert!(p2.beta_fss_o5 > 0.578 && p2.beta_fss_o5 < 0.579);
+        for m in &p2.o5_magnetization_table {
+            assert!(m.beta >= 0.60 && m.m_sq_lower > 0.0);
+        }
         for v in &p2.u1_villain_table {
             assert!(v.w_mon > 0.0 && v.w_mon < 0.5);
             assert!(v.rho_s > 0.0);
@@ -3326,6 +3695,8 @@ mod tests {
         assert!(st.z5_overrelax_delta_s_err < 1e-12);
         assert_eq!(st.d4_l4_planar_rhombuses, 6144);
         assert_eq!(st.d4_l4_nonplanar_rhombuses, 0);
+        assert_eq!(st.d4_z2_3cell_rhombohedron_count, 6144);
+        assert_eq!(st.d4_z2_3cell_rhombohedron_defects, 0);
         assert_eq!(st.d4_z2_cocycle_defects, 0);
         assert!(st.d4_5d_twist_gauge_inv_err < 1e-12);
         assert!(st.d4_5d_staple_identity_err < 1e-12);

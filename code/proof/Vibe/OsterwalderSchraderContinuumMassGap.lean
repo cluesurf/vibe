@@ -60,7 +60,7 @@ hypotheses.
      `a_k -> 0+`) passes identically to the continuum limit `|G_cont(t) - G_cont_inf| <= C exp(-m t)`
      for every real `t >= 0`, while preserving uniform non-triviality `c_amp <= G_cont(0) - G_cont_inf`.
   4. `Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_bounded_schwinger_subsequential_compactness`:
-     Constructive real Bolzano-Weierstrass bisection (via `Real.exists_isLUB`) plus Cantor
+     Explicit real Bolzano-Weierstrass bisection (via `Real.exists_isLUB`) plus Cantor
      diagonalization proving that any countable uniformly bounded family of lattice Schwinger
      observables `|S_k(i)| <= M(i)` admits a strictly increasing subsequence `phi : N -> N` and
      limit `S_cont : N -> R` with `|S_cont(i)| <= M(i)` and pointwise convergence at every `i : N`.
@@ -1905,12 +1905,10 @@ theorem thm_osr_conditional_clay_millennium_reduction :
         have h := mul_le_mul_of_nonneg_left hExpLe1 B.hCNonneg
         linarith
       have hInfBd := U.hGinfBd k
-      have hEq : U.G k ((mStep : ℝ) * U.a k) =
-          (U.G k ((mStep : ℝ) * U.a k) - U.Ginf k) + U.Ginf k := by ring
       have hTri : |U.G k ((mStep : ℝ) * U.a k)| ≤
           |U.G k ((mStep : ℝ) * U.a k) - U.Ginf k| + |U.Ginf k| := by
-        rw [hEq]
-        exact abs_add_le _ _
+        simpa [sub_add_cancel] using
+          abs_add_le (U.G k ((mStep : ℝ) * U.a k) - U.Ginf k) (U.Ginf k)
       change |U.G k ((mStep : ℝ) * U.a k)| ≤ U.Minf + B.C
       linarith
   obtain ⟨φ, Lpack, hφInc, hLpackBd, hLpackConv⟩ :=
@@ -2206,7 +2204,7 @@ theorem thm_osr_conditional_clay_millennium_reduction :
       Gcont GcontInf B.C mPhys
       (fun k => U.haPos (φ k)) hSubA B.hCNonneg hmPhysPos
       (fun k mStep => B.hUnifDecay (φ k) mStep) hLimGAll hLimInf
-  have hQuotPos := (thm_osr_rp_closed_cone_and_hilbert_quotient.2.1 n Kcont hKOS).2.2.2
+  have hQuotPos := (thm_osr_rp_closed_cone_and_hilbert_quotient.{0}.2.1 n Kcont hKOS).2.2.2
   have hNontrivCont : U.cAmp ≤ Gcont 0 - GcontInf :=
     hInher.2 U.cAmp (fun k => U.hNontriv (φ k))
   exact ⟨φ, Kcont, Scont, Gcont, GcontInf, hKOS,

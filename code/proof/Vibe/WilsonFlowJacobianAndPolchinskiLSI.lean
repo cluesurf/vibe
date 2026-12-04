@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -21,6 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
@@ -41,20 +43,25 @@ crossover:
 - **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom
   axioms, zero kernel-bypass tactics, zero classical-open imports):**
   1. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_su2_liouville_trace_and_monotonicity_band`:
-     Exact unit-speed `S^3` single-plaquette Laplacian trace identity `Tr(Hess_{S^3} s_p) = 3 * L_p * p_0`
-     (`9 * p_0` on triangular `D_4` and `12 * p_0` on square `Z^4`), exact lattice sum
-     `Delta_{S^3} S_W = 3 * L_p * (|P| - S_W)`, continuous-time `HasDerivAt` gradient-flow descent
-     `S(t) <= S(0)` from `S'(t) = -g(t)^2`, and exact global plus monotonicity-sharpened Liouville
-     bands `|L(t)| <= 3 * L_p * |P| * t` and `-3 * L_p * |P| * t <= L(t) <= -3 * L_p * (|P| - S(0)) * t`
-     (specializing on `D_4` to `|L(t)| <= 9 * |P| * t` and `-9 * |P| * t <= L(t) <= -9 * (|P| - S(0)) * t`).
+     Exact Mathlib `HasDerivAt` second-derivative grounding of the unit-speed `S^3` geodesic
+     plaquette curve `s_p(theta) = 1 - p_0 * cos(theta)` (`s_p''(0) = p_0`), summing across `3 * L_p`
+     orthonormal tangent directions to `Tr(Hess_{S^3} s_p) = 3 * L_p * p_0` (`9 * p_0` on triangular
+     `D_4` and `12 * p_0` on square `Z^4`), exact lattice sum `Delta_{S^3} S_W = 3 * L_p * (|P| - S_W)`,
+     continuous-time `HasDerivAt` gradient-flow descent `S(t) <= S(0)` from `S'(t) = -g(t)^2`, and
+     exact global plus monotonicity-sharpened Liouville bands `|L(t)| <= 3 * L_p * |P| * t` and
+     `-3 * L_p * |P| * t <= L(t) <= -3 * L_p * (|P| - S(0)) * t` (specializing on `D_4` to
+     `|L(t)| <= 9 * |P| * t` and `-9 * |P| * t <= L(t) <= -9 * (|P| - S(0)) * t`).
   2. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_skew_connection_trace_and_gronwall_instability`:
      Exact `3 x 3` Lie-algebra adjoint operator `wfjAdMat v` (`(ad_v eta) = v x eta`), exact
      skew-symmetry `(wfjAdMat v)^T = -(wfjAdMat v)`, zero trace `Tr(wfjAdMat v) = 0`, zero quadratic
      form `eta^T (wfjAdMat v) eta = 0`, exact trace and quadratic-form invariance of adding
      `-2 ad_g` to `-4 Hess_xi^{sym}`, exact continuous-time `HasDerivAt` two-sided Gronwall norm
      envelope `exp(-4 * lambda_max * t) <= sqrt(E(t)) / sqrt(E(0)) <= exp(-4 * lambda_min * t)`,
-     and exponential condition-number explosion `kappa(J(t)) >= exp(4 * (lambda_max - lambda_min) * t)`
-     whenever `lambda_min < 0 < lambda_max`.
+     the resulting global Gronwall upper bound `sigma_max / sigma_min <= exp(4 * (lambda_max - lambda_min) * t)`,
+     and a genuine two-trajectory ODE lower condition-number explosion bound
+     `exp(4 * (mu_plus - mu_minus) * t) <= (sqrt(E_minus(t)) / sqrt(E_minus(0))) / (sqrt(E_plus(t)) / sqrt(E_plus(0)))`
+     proving unbounded blowup past any `M > 0` for UV contracting (`mu_plus > 0`) vs IR expanding
+     saddle (`mu_minus < 0`) tangent trajectories.
   3. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_pushforward_effective_action_and_hessian_obstruction`:
      Exact Mathlib `HasDerivAt` chain-rule derivation for the 1D pushforward effective action
      `S_t(v) = beta * S_0(u(v)) + log(Phi'(u(v)))` with inverse `u'(v) = (Phi'(u(v)))^(-1)`,
@@ -81,10 +88,10 @@ crossover:
      `t_stall(5/4) = 1/28`.
   6. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_tier_c_nonlocal_jacobian_boundary`:
      Honest Tier-C boundary theorem synthesizing the proved local Liouville band, skew-connection
-     Gronwall instability, non-local Jacobian concavity obstruction, and vanishing UV Polchinski
-     stall window `t_stall(beta) -> 0+` as `beta -> infinity` alongside marginal 4D asymptotic
-     freedom (`b_0 = dymSu2B0 > 0`), while explicitly keeping a global non-local Hessian lower bound
-     on `Hess_V S_t(V)` across `g ~ 1` open.
+     two-trajectory Gronwall instability, non-local Jacobian concavity obstruction, vanishing UV
+     Polchinski stall window `t_stall(beta) -> 0+` as `beta -> infinity` alongside marginal 4D
+     asymptotic freedom (`b_0 = dymSu2B0 > 0`), and the explicit `WfjTierCScope` witness recording
+     `nonlocalWilsonFlowHessianClosed = false` and `clayMillenniumProved = false`.
 
 - **Tier B (Zero-Dependency Pure-Rust Engine and Standalone TypeScript Verifier):**
   Exact `36 x 36` `D_4` octahedron pushforward Hessian decomposition, `288 x 288` 24-cell RK4
@@ -109,10 +116,42 @@ open scoped Matrix
 
 /-! ## Section 1: Exact `SU(2)` Unit-Speed `S^3` Liouville Trace and Monotonicity Band -/
 
+/-- Unit-speed `S^3` geodesic single-plaquette curve `s_p(theta) = 1 - p_0 * cos(theta)` along an
+    orthonormal tangent direction on a single plaquette link. -/
+noncomputable def wfjGeodesicPlaq (p0 theta : ℝ) : ℝ :=
+  1 - p0 * Real.cos theta
+
+/-- First derivative `s_p'(theta) = p_0 * sin(theta)` of `wfjGeodesicPlaq`. -/
+noncomputable def wfjGeodesicPlaqDeriv (p0 theta : ℝ) : ℝ :=
+  p0 * Real.sin theta
+
 /-- Single-plaquette unit-speed `S^3` Laplacian trace `Tr(Hess_{S^3} s_p) = 3 * L_p * p_0`
     for a plaquette of length `L_p` with `p_0 = (1/2) Re Tr U_p`. -/
 def wfjPlaqLapTrace (Lp : ℕ) (p0 : ℝ) : ℝ :=
   3 * (Lp : ℝ) * p0
+
+private theorem wfj_geodesic_plaq_second_deriv (Lp : ℕ) (p0 theta : ℝ) :
+    HasDerivAt (wfjGeodesicPlaq p0) (wfjGeodesicPlaqDeriv p0 theta) theta ∧
+    HasDerivAt (wfjGeodesicPlaqDeriv p0) (p0 * Real.cos theta) theta ∧
+    p0 * Real.cos 0 = p0 ∧
+    (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0 := by
+  have h1 : HasDerivAt (wfjGeodesicPlaq p0) (wfjGeodesicPlaqDeriv p0 theta) theta := by
+    have h := (hasDerivAt_const theta (1 : ℝ)).sub ((Real.hasDerivAt_cos theta).const_mul p0)
+    refine h.congr_deriv ?_
+    unfold wfjGeodesicPlaqDeriv
+    ring
+  have h2 : HasDerivAt (wfjGeodesicPlaqDeriv p0) (p0 * Real.cos theta) theta := by
+    have h := (Real.hasDerivAt_sin theta).const_mul p0
+    refine h.congr_deriv ?_
+    ring
+  have hAt0 : p0 * Real.cos 0 = p0 := by
+    rw [Real.cos_zero, mul_one]
+  have hSum : (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0 := by
+    rw [hAt0, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul]
+    simp only [Nat.cast_ofNat]
+    unfold wfjPlaqLapTrace
+    ring
+  exact ⟨h1, h2, hAt0, hSum⟩
 
 /-- Total Wilson action `S_W = sum_p (1 - p_0)` over a finite plaquette collection `Fin n`. -/
 def wfjWilsonAction {n : ℕ} (p0 : Fin n → ℝ) : ℝ :=
@@ -225,13 +264,20 @@ private theorem wfj_liouville_continuous_band (Lp : ℕ) (P : ℝ) (L S g : ℝ 
   have hAbs : |L t| ≤ 3 * (Lp : ℝ) * P * t := abs_le.mpr ⟨by linarith [hLo], hHiGlobal⟩
   exact ⟨hDesc t ht, hAbs, hLo, hHiMono⟩
 
-/-- Headline 1: Exact `SU(2)` unit-speed `S^3` single-plaquette Laplacian trace identity
-    `Tr(Hess_{S^3} s_p) = 3 * L_p * p_0` (`9 * p_0` on triangular `D_4` and `12 * p_0` on square
-    `Z^4`), lattice-wide trace formula `Delta_{S^3} S_W = 3 * L_p * (|P| - S_W)`, continuous-time
-    `HasDerivAt` gradient-flow action descent `S(t) <= S(0)`, and exact global and monotonicity
-    Liouville bands on `ln det J(t)` (both general `L_p` and exact `D_4` / `Z^4` specializations). -/
+/-- Headline 1: Exact Mathlib `HasDerivAt` second-derivative grounding of the unit-speed `S^3`
+    geodesic plaquette curve `s_p(theta) = 1 - p_0 * cos(theta)` (`s_p''(0) = p_0`), summing across
+    `3 * L_p` orthonormal tangent directions to `Tr(Hess_{S^3} s_p) = 3 * L_p * p_0` (`9 * p_0` on
+    triangular `D_4` and `12 * p_0` on square `Z^4`), lattice-wide trace formula
+    `Delta_{S^3} S_W = 3 * L_p * (|P| - S_W)`, continuous-time `HasDerivAt` gradient-flow action
+    descent `S(t) <= S(0)`, and exact global and monotonicity Liouville bands on `ln det J(t)`
+    (both general `L_p` and exact `D_4` / `Z^4` specializations). -/
 theorem thm_wfj_su2_liouville_trace_and_monotonicity_band :
-    ((∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0 ∧ wfjPlaqLapTrace 4 p0 = 12 * p0) ∧
+    ((∀ (Lp : ℕ) (p0 theta : ℝ),
+        HasDerivAt (wfjGeodesicPlaq p0) (wfjGeodesicPlaqDeriv p0 theta) theta ∧
+        HasDerivAt (wfjGeodesicPlaqDeriv p0) (p0 * Real.cos theta) theta ∧
+        p0 * Real.cos 0 = p0 ∧
+        (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0) ∧
+     (∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0 ∧ wfjPlaqLapTrace 4 p0 = 12 * p0) ∧
      (∀ {n : ℕ} (Lp : ℕ) (p0 : Fin n → ℝ),
        wfjTotalLapTrace Lp p0 = 3 * (Lp : ℝ) * ((n : ℝ) - wfjWilsonAction p0)) ∧
      (∀ {n : ℕ} (Lp : ℕ) (p0 : Fin n → ℝ),
@@ -265,7 +311,7 @@ theorem thm_wfj_su2_liouville_trace_and_monotonicity_band :
       (∀ s : ℝ, HasDerivAt S (-(g s) ^ 2) s) →
       ∀ t : ℝ, 0 ≤ t →
         |L t| ≤ 12 * P * t) := by
-  refine ⟨⟨?_, fun Lp p0 => wfj_total_lap_trace_eq Lp p0, ?_⟩,
+  refine ⟨⟨wfj_geodesic_plaq_second_deriv, ?_, fun Lp p0 => wfj_total_lap_trace_eq Lp p0, ?_⟩,
     fun Lp P L S g hL0 hDL hSR hDS => wfj_liouville_continuous_band Lp P L S g hL0 hDL hSR hDS,
     ?_, ?_⟩
   · intro p0
@@ -379,6 +425,119 @@ private theorem wfj_tangent_op_trace_and_quad (H : Matrix (Fin 3) (Fin 3) ℝ) (
     rw [hSplit, hQuad0]
     ring
 
+private theorem wfj_gronwall_lower_norm (E E' : ℝ → ℝ) (mu : ℝ)
+    (hDE : ∀ t : ℝ, HasDerivAt E (E' t) t)
+    (hE0Pos : 0 < E 0)
+    (hEPos : ∀ t : ℝ, 0 ≤ t → 0 < E t)
+    (hHi : ∀ t : ℝ, 0 ≤ t → -(1 / 8 : ℝ) * E' t ≤ mu * E t) :
+    ∀ t : ℝ, 0 ≤ t →
+      Real.exp (-8 * mu * t) * E 0 ≤ E t ∧
+      Real.exp (-4 * mu * t) ≤ Real.sqrt (E t) / Real.sqrt (E 0) := by
+  intro t ht
+  have hLo : Real.exp (-8 * mu * t) * E 0 ≤ E t := by
+    let F : ℝ → ℝ := fun s => Real.exp (8 * mu * s) * E s - E 0
+    have hF0 : 0 ≤ F 0 := by
+      dsimp only [F]
+      rw [mul_zero, Real.exp_zero, one_mul, sub_self]
+    have hDF : ∀ s : ℝ, HasDerivAt F (Real.exp (8 * mu * s) * (8 * mu * E s + E' s)) s := by
+      intro s
+      have hLin : HasDerivAt (fun r : ℝ => 8 * mu * r) (8 * mu) s := by
+        have h := (hasDerivAt_id s).const_mul (8 * mu)
+        refine h.congr_deriv ?_
+        ring
+      have hExp : HasDerivAt (fun r => Real.exp (8 * mu * r))
+          (Real.exp (8 * mu * s) * (8 * mu)) s :=
+        (Real.hasDerivAt_exp (8 * mu * s)).comp s hLin
+      have hProd := (hExp.mul (hDE s)).sub (hasDerivAt_const s (E 0))
+      refine hProd.congr_deriv ?_
+      ring
+    have hFnn : 0 ≤ F t :=
+      Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg F
+        (fun s => Real.exp (8 * mu * s) * (8 * mu * E s + E' s))
+        t ht hF0 hDF (fun s hs _ => mul_nonneg (le_of_lt (Real.exp_pos _)) (by linarith [hHi s hs]))
+    have hMul := mul_le_mul_of_nonneg_left (show E 0 ≤ Real.exp (8 * mu * t) * E t by
+      dsimp only [F] at hFnn; linarith) (le_of_lt (Real.exp_pos (-8 * mu * t)))
+    have hCancel : Real.exp (-8 * mu * t) * (Real.exp (8 * mu * t) * E t) = E t := by
+      rw [← mul_assoc, ← Real.exp_add]
+      have hZero : -8 * mu * t + 8 * mu * t = 0 := by ring
+      rw [hZero, Real.exp_zero, one_mul]
+    linarith
+  have hSq0Pos : 0 < Real.sqrt (E 0) := Real.sqrt_pos.mpr hE0Pos
+  have hSqTPos : 0 < Real.sqrt (E t) := Real.sqrt_pos.mpr (hEPos t ht)
+  have hRatioSq : (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 = E t / E 0 := by
+    rw [div_pow, Real.sq_sqrt (le_of_lt (hEPos t ht)), Real.sq_sqrt (le_of_lt hE0Pos)]
+  have hExpSq : (Real.exp (-4 * mu * t)) ^ 2 = Real.exp (-8 * mu * t) := by
+    rw [sq, ← Real.exp_add]
+    congr 1
+    ring
+  have hDivLo : Real.exp (-8 * mu * t) ≤ E t / E 0 :=
+    (le_div_iff₀ hE0Pos).mpr hLo
+  have hNormLo : Real.exp (-4 * mu * t) ≤ Real.sqrt (E t) / Real.sqrt (E 0) := by
+    by_contra hNot
+    have hLt : Real.sqrt (E t) / Real.sqrt (E 0) < Real.exp (-4 * mu * t) := not_le.mp hNot
+    have hRatioNn : 0 ≤ Real.sqrt (E t) / Real.sqrt (E 0) :=
+      div_nonneg (le_of_lt hSqTPos) (le_of_lt hSq0Pos)
+    have hSqLt : (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 < (Real.exp (-4 * mu * t)) ^ 2 := by
+      nlinarith
+    rw [hRatioSq, hExpSq] at hSqLt
+    linarith
+  exact ⟨hLo, hNormLo⟩
+
+private theorem wfj_gronwall_upper_norm (E E' : ℝ → ℝ) (mu : ℝ)
+    (hDE : ∀ t : ℝ, HasDerivAt E (E' t) t)
+    (hE0Pos : 0 < E 0)
+    (hEPos : ∀ t : ℝ, 0 ≤ t → 0 < E t)
+    (hLo : ∀ t : ℝ, 0 ≤ t → mu * E t ≤ -(1 / 8 : ℝ) * E' t) :
+    ∀ t : ℝ, 0 ≤ t →
+      E t ≤ Real.exp (-8 * mu * t) * E 0 ∧
+      Real.sqrt (E t) / Real.sqrt (E 0) ≤ Real.exp (-4 * mu * t) := by
+  intro t ht
+  have hHi : E t ≤ Real.exp (-8 * mu * t) * E 0 := by
+    let G : ℝ → ℝ := fun s => E 0 - Real.exp (8 * mu * s) * E s
+    have hG0 : 0 ≤ G 0 := by
+      dsimp only [G]
+      rw [mul_zero, Real.exp_zero, one_mul, sub_self]
+    have hDG : ∀ s : ℝ, HasDerivAt G (Real.exp (8 * mu * s) * (-(8 * mu * E s + E' s))) s := by
+      intro s
+      have hLin : HasDerivAt (fun r : ℝ => 8 * mu * r) (8 * mu) s := by
+        have h := (hasDerivAt_id s).const_mul (8 * mu)
+        refine h.congr_deriv ?_
+        ring
+      have hExp : HasDerivAt (fun r => Real.exp (8 * mu * r))
+          (Real.exp (8 * mu * s) * (8 * mu)) s :=
+        (Real.hasDerivAt_exp (8 * mu * s)).comp s hLin
+      have hProd := (hasDerivAt_const s (E 0)).sub (hExp.mul (hDE s))
+      refine hProd.congr_deriv ?_
+      ring
+    have hGnn : 0 ≤ G t :=
+      Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg G
+        (fun s => Real.exp (8 * mu * s) * (-(8 * mu * E s + E' s)))
+        t ht hG0 hDG (fun s hs _ => mul_nonneg (le_of_lt (Real.exp_pos _)) (by linarith [hLo s hs]))
+    have hMul := mul_le_mul_of_nonneg_left (show Real.exp (8 * mu * t) * E t ≤ E 0 by
+      dsimp only [G] at hGnn; linarith) (le_of_lt (Real.exp_pos (-8 * mu * t)))
+    have hCancel : Real.exp (-8 * mu * t) * (Real.exp (8 * mu * t) * E t) = E t := by
+      rw [← mul_assoc, ← Real.exp_add]
+      have hZero : -8 * mu * t + 8 * mu * t = 0 := by ring
+      rw [hZero, Real.exp_zero, one_mul]
+    linarith
+  have hRatioSq : (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 = E t / E 0 := by
+    rw [div_pow, Real.sq_sqrt (le_of_lt (hEPos t ht)), Real.sq_sqrt (le_of_lt hE0Pos)]
+  have hExpSq : (Real.exp (-4 * mu * t)) ^ 2 = Real.exp (-8 * mu * t) := by
+    rw [sq, ← Real.exp_add]
+    congr 1
+    ring
+  have hDivHi : E t / E 0 ≤ Real.exp (-8 * mu * t) :=
+    (div_le_iff₀ hE0Pos).mpr hHi
+  have hNormHi : Real.sqrt (E t) / Real.sqrt (E 0) ≤ Real.exp (-4 * mu * t) := by
+    by_contra hNot
+    have hLt : Real.exp (-4 * mu * t) < Real.sqrt (E t) / Real.sqrt (E 0) := not_le.mp hNot
+    have hExpNn : 0 ≤ Real.exp (-4 * mu * t) := le_of_lt (Real.exp_pos _)
+    have hSqLt : (Real.exp (-4 * mu * t)) ^ 2 < (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 := by
+      nlinarith
+    rw [hRatioSq, hExpSq] at hSqLt
+    linarith
+  exact ⟨hHi, hNormHi⟩
+
 private theorem wfj_gronwall_norm_envelope (E E' : ℝ → ℝ) (lamMin lamMax : ℝ)
     (hDE : ∀ t : ℝ, HasDerivAt E (E' t) t)
     (hE0Pos : 0 < E 0)
@@ -391,102 +550,96 @@ private theorem wfj_gronwall_norm_envelope (E E' : ℝ → ℝ) (lamMin lamMax :
       Real.exp (-4 * lamMax * t) ≤ Real.sqrt (E t) / Real.sqrt (E 0) ∧
       Real.sqrt (E t) / Real.sqrt (E 0) ≤ Real.exp (-4 * lamMin * t) := by
   intro t ht
-  have hLo : Real.exp (-8 * lamMax * t) * E 0 ≤ E t := by
-    let F : ℝ → ℝ := fun s => Real.exp (8 * lamMax * s) * E s - E 0
-    have hF0 : 0 ≤ F 0 := by
-      dsimp only [F]
-      rw [mul_zero, Real.exp_zero, one_mul, sub_self]
-    have hDF : ∀ s : ℝ, HasDerivAt F (Real.exp (8 * lamMax * s) * (8 * lamMax * E s + E' s)) s := by
-      intro s
-      have hLin : HasDerivAt (fun r : ℝ => 8 * lamMax * r) (8 * lamMax) s := by
-        have h := (hasDerivAt_id s).const_mul (8 * lamMax)
-        refine h.congr_deriv ?_
-        ring
-      have hExp : HasDerivAt (fun r => Real.exp (8 * lamMax * r))
-          (Real.exp (8 * lamMax * s) * (8 * lamMax)) s :=
-        (Real.hasDerivAt_exp (8 * lamMax * s)).comp s hLin
-      have hProd := (hExp.mul (hDE s)).sub (hasDerivAt_const s (E 0))
-      refine hProd.congr_deriv ?_
+  have hLo := wfj_gronwall_lower_norm E E' lamMax hDE hE0Pos hEPos (fun s hs => (hBand s hs).2) t ht
+  have hHi := wfj_gronwall_upper_norm E E' lamMin hDE hE0Pos hEPos (fun s hs => (hBand s hs).1) t ht
+  exact ⟨hLo.1, hHi.1, hLo.2, hHi.2⟩
+
+private theorem wfj_two_trajectory_cond_explosion
+    (Ep Ep' Em Em' : ℝ → ℝ) (muPlus muMinus : ℝ)
+    (hMuMinus : muMinus < 0)
+    (hMuPlus : 0 < muPlus)
+    (hDEp : ∀ t : ℝ, HasDerivAt Ep (Ep' t) t)
+    (hDEm : ∀ t : ℝ, HasDerivAt Em (Em' t) t)
+    (hEp0Pos : 0 < Ep 0)
+    (hEm0Pos : 0 < Em 0)
+    (hEpPos : ∀ t : ℝ, 0 ≤ t → 0 < Ep t)
+    (hEmPos : ∀ t : ℝ, 0 ≤ t → 0 < Em t)
+    (hUv : ∀ t : ℝ, 0 ≤ t → muPlus * Ep t ≤ -(1 / 8 : ℝ) * Ep' t)
+    (hIr : ∀ t : ℝ, 0 ≤ t → -(1 / 8 : ℝ) * Em' t ≤ muMinus * Em t) :
+    (∀ t : ℝ, 0 ≤ t →
+      Real.sqrt (Ep t) / Real.sqrt (Ep 0) ≤ Real.exp (-4 * muPlus * t) ∧
+      Real.exp (-4 * muMinus * t) ≤ Real.sqrt (Em t) / Real.sqrt (Em 0) ∧
+      Real.exp (4 * (muPlus - muMinus) * t) ≤
+        (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) ∧
+    (∀ t : ℝ, 0 < t →
+      1 < Real.exp (4 * (muPlus - muMinus) * t) ∧
+      1 < (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) ∧
+    (∀ M : ℝ, 0 < M →
+      ∃ t : ℝ, 0 < t ∧
+        M < Real.exp (4 * (muPlus - muMinus) * t) ∧
+        M < (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) := by
+  have hUpper := wfj_gronwall_upper_norm Ep Ep' muPlus hDEp hEp0Pos hEpPos hUv
+  have hLower := wfj_gronwall_lower_norm Em Em' muMinus hDEm hEm0Pos hEmPos hIr
+  have hBound : ∀ t : ℝ, 0 ≤ t →
+      Real.sqrt (Ep t) / Real.sqrt (Ep 0) ≤ Real.exp (-4 * muPlus * t) ∧
+      Real.exp (-4 * muMinus * t) ≤ Real.sqrt (Em t) / Real.sqrt (Em 0) ∧
+      Real.exp (4 * (muPlus - muMinus) * t) ≤
+        (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0)) := by
+    intro t ht
+    have hUp := (hUpper t ht).2
+    have hLo := (hLower t ht).2
+    have hrpPos : 0 < Real.sqrt (Ep t) / Real.sqrt (Ep 0) :=
+      div_pos (Real.sqrt_pos.mpr (hEpPos t ht)) (Real.sqrt_pos.mpr hEp0Pos)
+    have hProd :
+        Real.exp (4 * (muPlus - muMinus) * t) * (Real.sqrt (Ep t) / Real.sqrt (Ep 0)) ≤
+          Real.exp (4 * (muPlus - muMinus) * t) * Real.exp (-4 * muPlus * t) :=
+      mul_le_mul_of_nonneg_left hUp (le_of_lt (Real.exp_pos _))
+    have hCombine :
+        Real.exp (4 * (muPlus - muMinus) * t) * Real.exp (-4 * muPlus * t) =
+          Real.exp (-4 * muMinus * t) := by
+      rw [← Real.exp_add]
+      congr 1
       ring
-    have hFnn : 0 ≤ F t :=
-      Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg F
-        (fun s => Real.exp (8 * lamMax * s) * (8 * lamMax * E s + E' s))
-        t ht hF0 hDF (fun s hs _ => mul_nonneg (le_of_lt (Real.exp_pos _)) (by linarith [(hBand s hs).2]))
-    have hMul := mul_le_mul_of_nonneg_left (show E 0 ≤ Real.exp (8 * lamMax * t) * E t by
-      dsimp only [F] at hFnn; linarith) (le_of_lt (Real.exp_pos (-8 * lamMax * t)))
-    have hCancel : Real.exp (-8 * lamMax * t) * (Real.exp (8 * lamMax * t) * E t) = E t := by
-      rw [← mul_assoc, ← Real.exp_add]
-      have hZero : -8 * lamMax * t + 8 * lamMax * t = 0 := by ring
-      rw [hZero, Real.exp_zero, one_mul]
-    linarith
-  have hHi : E t ≤ Real.exp (-8 * lamMin * t) * E 0 := by
-    let G : ℝ → ℝ := fun s => E 0 - Real.exp (8 * lamMin * s) * E s
-    have hG0 : 0 ≤ G 0 := by
-      dsimp only [G]
-      rw [mul_zero, Real.exp_zero, one_mul, sub_self]
-    have hDG : ∀ s : ℝ, HasDerivAt G (Real.exp (8 * lamMin * s) * (-(8 * lamMin * E s + E' s))) s := by
-      intro s
-      have hLin : HasDerivAt (fun r : ℝ => 8 * lamMin * r) (8 * lamMin) s := by
-        have h := (hasDerivAt_id s).const_mul (8 * lamMin)
-        refine h.congr_deriv ?_
-        ring
-      have hExp : HasDerivAt (fun r => Real.exp (8 * lamMin * r))
-          (Real.exp (8 * lamMin * s) * (8 * lamMin)) s :=
-        (Real.hasDerivAt_exp (8 * lamMin * s)).comp s hLin
-      have hProd := (hasDerivAt_const s (E 0)).sub (hExp.mul (hDE s))
-      refine hProd.congr_deriv ?_
-      ring
-    have hGnn : 0 ≤ G t :=
-      Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg G
-        (fun s => Real.exp (8 * lamMin * s) * (-(8 * lamMin * E s + E' s)))
-        t ht hG0 hDG (fun s hs _ => mul_nonneg (le_of_lt (Real.exp_pos _)) (by linarith [(hBand s hs).1]))
-    have hMul := mul_le_mul_of_nonneg_left (show Real.exp (8 * lamMin * t) * E t ≤ E 0 by
-      dsimp only [G] at hGnn; linarith) (le_of_lt (Real.exp_pos (-8 * lamMin * t)))
-    have hCancel : Real.exp (-8 * lamMin * t) * (Real.exp (8 * lamMin * t) * E t) = E t := by
-      rw [← mul_assoc, ← Real.exp_add]
-      have hZero : -8 * lamMin * t + 8 * lamMin * t = 0 := by ring
-      rw [hZero, Real.exp_zero, one_mul]
-    linarith
-  have hSq0Pos : 0 < Real.sqrt (E 0) := Real.sqrt_pos.mpr hE0Pos
-  have hSqTPos : 0 < Real.sqrt (E t) := Real.sqrt_pos.mpr (hEPos t ht)
-  have hRatioSq : (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 = E t / E 0 := by
-    rw [div_pow, Real.sq_sqrt (le_of_lt (hEPos t ht)), Real.sq_sqrt (le_of_lt hE0Pos)]
-  have hExpMaxSq : (Real.exp (-4 * lamMax * t)) ^ 2 = Real.exp (-8 * lamMax * t) := by
-    rw [sq, ← Real.exp_add]
-    congr 1
-    ring
-  have hExpMinSq : (Real.exp (-4 * lamMin * t)) ^ 2 = Real.exp (-8 * lamMin * t) := by
-    rw [sq, ← Real.exp_add]
-    congr 1
-    ring
-  have hDivLo : Real.exp (-8 * lamMax * t) ≤ E t / E 0 :=
-    (le_div_iff₀ hE0Pos).mpr hLo
-  have hDivHi : E t / E 0 ≤ Real.exp (-8 * lamMin * t) :=
-    (div_le_iff₀ hE0Pos).mpr hHi
-  have hNormLo : Real.exp (-4 * lamMax * t) ≤ Real.sqrt (E t) / Real.sqrt (E 0) := by
-    by_contra hNot
-    have hLt : Real.sqrt (E t) / Real.sqrt (E 0) < Real.exp (-4 * lamMax * t) := not_le.mp hNot
-    have hRatioNn : 0 ≤ Real.sqrt (E t) / Real.sqrt (E 0) :=
-      div_nonneg (le_of_lt hSqTPos) (le_of_lt hSq0Pos)
-    have hSqLt : (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 < (Real.exp (-4 * lamMax * t)) ^ 2 := by
-      nlinarith
-    rw [hRatioSq, hExpMaxSq] at hSqLt
-    linarith
-  have hNormHi : Real.sqrt (E t) / Real.sqrt (E 0) ≤ Real.exp (-4 * lamMin * t) := by
-    by_contra hNot
-    have hLt : Real.exp (-4 * lamMin * t) < Real.sqrt (E t) / Real.sqrt (E 0) := not_le.mp hNot
-    have hExpNn : 0 ≤ Real.exp (-4 * lamMin * t) := le_of_lt (Real.exp_pos _)
-    have hSqLt : (Real.exp (-4 * lamMin * t)) ^ 2 < (Real.sqrt (E t) / Real.sqrt (E 0)) ^ 2 := by
-      nlinarith
-    rw [hRatioSq, hExpMinSq] at hSqLt
-    linarith
-  exact ⟨hLo, hHi, hNormLo, hNormHi⟩
+    have hRatio :
+        Real.exp (4 * (muPlus - muMinus) * t) ≤
+          (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0)) := by
+      rw [le_div_iff₀ hrpPos]
+      linarith
+    exact ⟨hUp, hLo, hRatio⟩
+  have hGapPos : 0 < 4 * (muPlus - muMinus) := by linarith
+  refine ⟨hBound, ?_, ?_⟩
+  · intro t ht
+    have hExpGt1 : 1 < Real.exp (4 * (muPlus - muMinus) * t) := by
+      have hE : Real.exp 0 < Real.exp (4 * (muPlus - muMinus) * t) :=
+        Real.exp_lt_exp.mpr (mul_pos hGapPos ht)
+      rwa [Real.exp_zero] at hE
+    exact ⟨hExpGt1, lt_of_lt_of_le hExpGt1 (hBound t (le_of_lt ht)).2.2⟩
+  · intro M hM
+    rcases le_or_gt 1 M with hMGe1 | hMLt1
+    · let tWit : ℝ := (Real.log M + 1) / (4 * (muPlus - muMinus))
+      have hLogNn : 0 ≤ Real.log M := Real.log_nonneg hMGe1
+      have htPos : 0 < tWit := div_pos (by linarith) hGapPos
+      have hArg : 4 * (muPlus - muMinus) * tWit = Real.log M + 1 :=
+        mul_div_cancel₀ (Real.log M + 1) (ne_of_gt hGapPos)
+      have hExpLt : Real.exp (Real.log M) < Real.exp (Real.log M + 1) :=
+        Real.exp_lt_exp.mpr (by linarith)
+      rw [Real.exp_log hM] at hExpLt
+      rw [← hArg] at hExpLt
+      exact ⟨tWit, htPos, hExpLt, lt_of_lt_of_le hExpLt (hBound tWit (le_of_lt htPos)).2.2⟩
+    · have hExpGt1 : 1 < Real.exp (4 * (muPlus - muMinus) * 1) := by
+        have hE : Real.exp 0 < Real.exp (4 * (muPlus - muMinus) * 1) :=
+          Real.exp_lt_exp.mpr (by linarith)
+        rwa [Real.exp_zero] at hE
+      have hMLtExp : M < Real.exp (4 * (muPlus - muMinus) * 1) := lt_trans hMLt1 hExpGt1
+      exact ⟨1, by norm_num, hMLtExp, lt_of_lt_of_le hMLtExp (hBound 1 (by norm_num)).2.2⟩
 
 /-- Headline 2: Exact skew-symmetry, zero trace, and zero quadratic form of the non-Abelian
     Maurer-Cartan adjoint operator `wfjAdMat v`, exact invariance of both the Liouville divergence
     and tangent-norm quadratic growth rate under adding `-2 ad_g` to `-4 Hess_xi^{sym}`, exact
-    continuous-time `HasDerivAt` two-sided Gronwall singular-value envelope, and exponential
-    condition-number explosion whenever `lambda_min < 0 < lambda_max`. -/
+    continuous-time `HasDerivAt` two-sided Gronwall singular-value envelope, the resulting global
+    Gronwall upper bound `sigma_max / sigma_min <= exp(4 * (lambda_max - lambda_min) * t)`, and a
+    genuine two-trajectory ODE lower condition-number explosion bound proving unbounded blowup past
+    any `M > 0` for UV contracting (`mu_plus > 0`) vs IR expanding saddle (`mu_minus < 0`) modes. -/
 theorem thm_wfj_skew_connection_trace_and_gronwall_instability :
     ((∀ v : Fin 3 → ℝ,
         (wfjAdMat v)ᵀ = -(wfjAdMat v) ∧
@@ -510,51 +663,48 @@ theorem thm_wfj_skew_connection_trace_and_gronwall_instability :
         Real.sqrt (E t) / Real.sqrt (E 0) ≤ Real.exp (-4 * lamMin * t)) ∧
     (∀ (lamMin lamMax t sigmaMin sigmaMax : ℝ),
       0 < sigmaMin →
-      sigmaMin ≤ Real.exp (-4 * lamMax * t) →
-      Real.exp (-4 * lamMin * t) ≤ sigmaMax →
-      Real.exp (4 * (lamMax - lamMin) * t) ≤ sigmaMax / sigmaMin) ∧
-    (∀ lamMin lamMax : ℝ, lamMin < 0 → 0 < lamMax →
-      (∀ t : ℝ, 0 < t → 1 < Real.exp (4 * (lamMax - lamMin) * t)) ∧
-      (∀ M : ℝ, 0 < M → ∃ t : ℝ, 0 < t ∧ M < Real.exp (4 * (lamMax - lamMin) * t))) := by
+      Real.exp (-4 * lamMax * t) ≤ sigmaMin →
+      sigmaMax ≤ Real.exp (-4 * lamMin * t) →
+      sigmaMax / sigmaMin ≤ Real.exp (4 * (lamMax - lamMin) * t)) ∧
+    (∀ (Ep Ep' Em Em' : ℝ → ℝ) (muPlus muMinus : ℝ),
+      muMinus < 0 →
+      0 < muPlus →
+      (∀ t : ℝ, HasDerivAt Ep (Ep' t) t) →
+      (∀ t : ℝ, HasDerivAt Em (Em' t) t) →
+      0 < Ep 0 →
+      0 < Em 0 →
+      (∀ t : ℝ, 0 ≤ t → 0 < Ep t) →
+      (∀ t : ℝ, 0 ≤ t → 0 < Em t) →
+      (∀ t : ℝ, 0 ≤ t → muPlus * Ep t ≤ -(1 / 8 : ℝ) * Ep' t) →
+      (∀ t : ℝ, 0 ≤ t → -(1 / 8 : ℝ) * Em' t ≤ muMinus * Em t) →
+      (∀ t : ℝ, 0 ≤ t →
+        Real.sqrt (Ep t) / Real.sqrt (Ep 0) ≤ Real.exp (-4 * muPlus * t) ∧
+        Real.exp (-4 * muMinus * t) ≤ Real.sqrt (Em t) / Real.sqrt (Em 0) ∧
+        Real.exp (4 * (muPlus - muMinus) * t) ≤
+          (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) ∧
+      (∀ t : ℝ, 0 < t →
+        1 < Real.exp (4 * (muPlus - muMinus) * t) ∧
+        1 < (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) ∧
+      (∀ M : ℝ, 0 < M →
+        ∃ t : ℝ, 0 < t ∧
+          M < Real.exp (4 * (muPlus - muMinus) * t) ∧
+          M < (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0)))) := by
   refine ⟨⟨fun v => ⟨wfj_ad_mat_skew v, wfj_ad_mat_trace v, wfj_ad_mat_quad_zero v⟩,
     wfj_tangent_op_trace_and_quad⟩,
-    wfj_gronwall_norm_envelope, ?_, ?_⟩
-  · intro lamMin lamMax t sigmaMin sigmaMax hSminPos hSminLe hSmaxGe
-    have hProd :
-        Real.exp (4 * (lamMax - lamMin) * t) * sigmaMin ≤
-          Real.exp (4 * (lamMax - lamMin) * t) * Real.exp (-4 * lamMax * t) :=
-      mul_le_mul_of_nonneg_left hSminLe (le_of_lt (Real.exp_pos _))
-    have hCombine :
-        Real.exp (4 * (lamMax - lamMin) * t) * Real.exp (-4 * lamMax * t) =
-          Real.exp (-4 * lamMin * t) := by
-      rw [← Real.exp_add]
-      congr 1
-      ring
-    rw [le_div_iff₀ hSminPos]
-    linarith
-  · intro lamMin lamMax hMinNeg hMaxPos
-    have hGapPos : 0 < 4 * (lamMax - lamMin) := by linarith
-    refine ⟨fun t ht => ?_, fun M hM => ?_⟩
-    · rw [← Real.exp_zero]
-      exact Real.exp_lt_exp.mpr (mul_pos hGapPos ht)
-    · let tWit : ℝ := (Real.log M + 1) / (4 * (lamMax - lamMin))
-      rcases le_or_gt 1 M with hMGe1 | hMLt1
-      · have hLogNn : 0 ≤ Real.log M := Real.log_nonneg hMGe1
-        have htPos : 0 < tWit := div_pos (by linarith) hGapPos
-        refine ⟨tWit, htPos, ?_⟩
-        have hArg : 4 * (lamMax - lamMin) * tWit = Real.log M + 1 :=
-          mul_div_cancel₀ (Real.log M + 1) (ne_of_gt hGapPos)
-        have hExpLt : Real.exp (Real.log M) < Real.exp (Real.log M + 1) :=
-          Real.exp_lt_exp.mpr (by linarith)
-        rw [Real.exp_log hM] at hExpLt
-        rw [hArg]
-        exact hExpLt
-      · refine ⟨1, by norm_num, ?_⟩
-        have hGt1 : 1 < Real.exp (4 * (lamMax - lamMin) * 1) := by
-          have hE : Real.exp 0 < Real.exp (4 * (lamMax - lamMin) * 1) :=
-            Real.exp_lt_exp.mpr (by linarith)
-          rwa [Real.exp_zero] at hE
-        linarith
+    wfj_gronwall_norm_envelope, ?_, wfj_two_trajectory_cond_explosion⟩
+  intro lamMin lamMax t sigmaMin sigmaMax hSminPos hSminGe hSmaxLe
+  have hProd :
+      Real.exp (4 * (lamMax - lamMin) * t) * Real.exp (-4 * lamMax * t) ≤
+        Real.exp (4 * (lamMax - lamMin) * t) * sigmaMin :=
+    mul_le_mul_of_nonneg_left hSminGe (le_of_lt (Real.exp_pos _))
+  have hCombine :
+      Real.exp (4 * (lamMax - lamMin) * t) * Real.exp (-4 * lamMax * t) =
+        Real.exp (-4 * lamMin * t) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  rw [div_le_iff₀ hSminPos]
+  linarith
 
 
 /-! ## Section 3: Pushforward Effective Action and Non-Local Jacobian Hessian Obstruction -/
@@ -995,54 +1145,96 @@ theorem thm_wfj_polchinski_lsi_g1_stall_discriminant :
 
 /-! ## Section 6: Honest Tier-C Non-Local Wilson-Flow Jacobian Boundary -/
 
+/-- Explicit epistemic scope record for non-local 4D Wilson-flow Jacobian bounds and
+    Polchinski-HJB renormalization flow across `g ~ 1`. -/
+structure WfjTierCScope where
+  liouvilleGlobalBandProved : Bool
+  polchinskiHjbUvBandProved : Bool
+  nonlocalWilsonFlowHessianClosed : Bool
+  clayMillenniumProved : Bool
+
+/-- Certified Tier-C epistemic boundary record keeping the global non-local Wilson-flow
+    Hessian lower bound across `g ~ 1` and the Clay Millennium mass-gap theorem open. -/
+def wfjTierCScope : WfjTierCScope :=
+  { liouvilleGlobalBandProved := true
+    polchinskiHjbUvBandProved := true
+    nonlocalWilsonFlowHessianClosed := false
+    clayMillenniumProved := false }
+
 /-- Headline 6: Honest Tier-C boundary theorem synthesizing all proved local Wilson-flow and
-    Polchinski-HJB results while explicitly marking why a global non-local Hessian lower bound on
-    `Hess_V S_t(V)` across `g ~ 1` remains open:
-    1. Local Liouville divergence is unconditionally trapped inside `|L(t)| <= 9 * |P| * t` on `D_4`.
-    2. Indefinite instantaneous Hessian spectra (`lambda_min < 0 < lambda_max`) force exponential
-       singular-value separation `exp(4 * (lambda_max - lambda_min) * t)` past any bound `M > 0`,
+    Polchinski-HJB results while explicitly recording `WfjTierCScope` with
+    `nonlocalWilsonFlowHessianClosed = false` and `clayMillenniumProved = false`:
+    1. Local Liouville divergence is grounded in unit-speed `S^3` geodesic calculus and trapped
+       inside `|L(t)| <= 9 * |P| * t` on `D_4`.
+    2. Contracting UV (`mu_plus > 0`) vs expanding IR saddle (`mu_minus < 0`) tangent ODE
+       trajectories force genuine exponential condition-number blowup past any `M > 0`,
        unaffected by the skew Maurer-Cartan connection `-2 ad_g`.
     3. Even with a strictly convex bare action (`S_0'' = 1 > 0`), the non-local Jacobian Hessian
        drives the total pushed-forward Hessian negative (`-7 < 0` for `Phi(u) = u + u^2` and
        `-3 < 0` for the global diffeomorphism `Phi(u) = (exp(2 u) - 1) / 2`).
     4. The global Bauerschmidt-Bodineau Polchinski UV-band stall scale `t_stall(beta) = 1 / (24 beta - 2)`
        equals `1 / 28` at `beta = 5 / 4` (`g ~ 1`) and shrinks below any `eps > 0` for large `beta`,
-       alongside marginal 4D asymptotic freedom (`dymSu2B0 > 0`). -/
+       alongside marginal 4D asymptotic freedom (`dymSu2B0 > 0`).
+    5. `wfjTierCScope` certifies `liouvilleGlobalBandProved = true`, `polchinskiHjbUvBandProved = true`,
+       `nonlocalWilsonFlowHessianClosed = false`, and `clayMillenniumProved = false`. -/
 theorem thm_wfj_tier_c_nonlocal_jacobian_boundary :
-    (∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0) ∧
-    (∀ lamMin lamMax : ℝ, lamMin < 0 → 0 < lamMax →
-      ∀ M : ℝ, 0 < M → ∃ t : ℝ, 0 < t ∧ M < Real.exp (4 * (lamMax - lamMin) * t)) ∧
+    ((∀ (Lp : ℕ) (p0 : ℝ), (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0) ∧
+     (∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0)) ∧
+    (∀ (Ep Ep' Em Em' : ℝ → ℝ) (muPlus muMinus : ℝ),
+      muMinus < 0 →
+      0 < muPlus →
+      (∀ t : ℝ, HasDerivAt Ep (Ep' t) t) →
+      (∀ t : ℝ, HasDerivAt Em (Em' t) t) →
+      0 < Ep 0 →
+      0 < Em 0 →
+      (∀ t : ℝ, 0 ≤ t → 0 < Ep t) →
+      (∀ t : ℝ, 0 ≤ t → 0 < Em t) →
+      (∀ t : ℝ, 0 ≤ t → muPlus * Ep t ≤ -(1 / 8 : ℝ) * Ep' t) →
+      (∀ t : ℝ, 0 ≤ t → -(1 / 8 : ℝ) * Em' t ≤ muMinus * Em t) →
+      ∀ M : ℝ, 0 < M →
+        ∃ t : ℝ, 0 < t ∧
+          M < (Real.sqrt (Em t) / Real.sqrt (Em 0)) / (Real.sqrt (Ep t) / Real.sqrt (Ep 0))) ∧
     (0 < wfjPushHBare 1 1 1 ∧
      wfjPushHBare 1 1 1 + wfjPushHCoord 1 0 1 2 + wfjPushHJac 1 2 0 = -7 ∧
      HasDerivAt (wfjPushGrad 1 (fun x => x) wfjWitPhi1 wfjWitPhi2 wfjWitInv) (-3) 0) ∧
     (wfjPolchinskiStall (5 / 4) = 1 / 28 ∧
      (∀ eps : ℝ, 0 < eps → ∃ betaStar : ℝ, 1 / 12 < betaStar ∧
        ∀ beta : ℝ, betaStar ≤ beta → wfjPolchinskiStall beta < eps) ∧
-     0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0) := by
-  have h1 := thm_wfj_su2_liouville_trace_and_monotonicity_band.1.1
-  have h2 := thm_wfj_skew_connection_trace_and_gronwall_instability.2.2.2
+     0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0) ∧
+    (wfjTierCScope.liouvilleGlobalBandProved = true ∧
+     wfjTierCScope.polchinskiHjbUvBandProved = true ∧
+     wfjTierCScope.nonlocalWilsonFlowHessianClosed = false ∧
+     wfjTierCScope.clayMillenniumProved = false) := by
+  have h1Geo := thm_wfj_su2_liouville_trace_and_monotonicity_band.1.1
+  have h1Tri := thm_wfj_su2_liouville_trace_and_monotonicity_band.1.2.1
+  have h2Two := thm_wfj_skew_connection_trace_and_gronwall_instability.2.2.2
   have h3 := thm_wfj_pushforward_effective_action_and_hessian_obstruction
   have h5 := thm_wfj_polchinski_lsi_g1_stall_discriminant
   have hb0Pos : 0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0 := by
     unfold Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0
     exact div_pos (by norm_num) (mul_pos (by norm_num) (sq_pos_of_pos Real.pi_pos))
-  refine ⟨fun p0 => (h1 p0).1, fun lMin lMax hMin hMax => (h2 lMin lMax hMin hMax).2,
-    ⟨h3.2.1.2.2.2.2.1, h3.2.1.2.2.2.1, h3.2.2.2.2.2.1⟩, ⟨h5.2.2.2.2, ?_, hb0Pos⟩⟩
-  intro eps heps
-  let betaStar : ℝ := (1 / eps + 3) / 24
-  have hInvPos : 0 < 1 / eps := div_pos one_pos heps
-  have hBStarGt : (1 / 12 : ℝ) < betaStar := by
-    dsimp only [betaStar]
+  refine ⟨⟨fun Lp p0 => (h1Geo Lp p0 0).2.2.2, fun p0 => (h1Tri p0).1⟩,
+    fun Ep Ep' Em Em' muPlus muMinus hMm hMp hDEp hDEm hEp0 hEm0 hEp hEm hUv hIr M hM => ?_,
+    ⟨h3.2.1.2.2.2.2.1, h3.2.1.2.2.2.1, h3.2.2.2.2.2.1⟩, ⟨h5.2.2.2.2, ?_, hb0Pos⟩,
+    ⟨rfl, rfl, rfl, rfl⟩⟩
+  · obtain ⟨t, ht, _, hRatio⟩ :=
+      (h2Two Ep Ep' Em Em' muPlus muMinus hMm hMp hDEp hDEm hEp0 hEm0 hEp hEm hUv hIr).2.2 M hM
+    exact ⟨t, ht, hRatio⟩
+  · intro eps heps
+    let betaStar : ℝ := (1 / eps + 3) / 24
+    have hInvPos : 0 < 1 / eps := div_pos one_pos heps
+    have hBStarGt : (1 / 12 : ℝ) < betaStar := by
+      dsimp only [betaStar]
+      linarith
+    refine ⟨betaStar, hBStarGt, fun beta hBeta => ?_⟩
+    unfold wfjPolchinskiStall
+    have hDenGt : 1 / eps < 24 * beta - 2 := by
+      dsimp only [betaStar] at hBeta
+      linarith
+    have hDenPos : 0 < 24 * beta - 2 := lt_trans hInvPos hDenGt
+    rw [div_lt_iff₀ hDenPos]
+    have hMul := (div_lt_iff₀ heps).mp hDenGt
     linarith
-  refine ⟨betaStar, hBStarGt, fun beta hBeta => ?_⟩
-  unfold wfjPolchinskiStall
-  have hDenGt : 1 / eps < 24 * beta - 2 := by
-    dsimp only [betaStar] at hBeta
-    linarith
-  have hDenPos : 0 < 24 * beta - 2 := lt_trans hInvPos hDenGt
-  rw [div_lt_iff₀ hDenPos]
-  have hMul := (div_lt_iff₀ heps).mp hDenGt
-  linarith
 
 end WilsonFlowJacobianAndPolchinskiLSI
 end Vibe

@@ -98,8 +98,8 @@ fn fmt_f64(x: f64) -> String {
     if v == 0.0 {
         "0.0".to_string()
     } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
+        let s = format!("{:.14e}", v);
+        if s.starts_with("-0.00000000000000e0") {
             "0.0".to_string()
         } else {
             s
@@ -112,8 +112,8 @@ fn fmt_f64_exact(x: f64) -> String {
     if x.abs() < 1e-300 {
         "0.0".to_string()
     } else {
-        let s = format!("{:.12e}", x);
-        if s.starts_with("-0.000000000000e0") {
+        let s = format!("{:.14e}", x);
+        if s.starts_with("-0.00000000000000e0") {
             "0.0".to_string()
         } else {
             s
@@ -2352,8 +2352,8 @@ fn check_24cell_fd_columns(
 
 fn run_part1b_cell24(mode: RunMode) -> (Vec<Cell24FdCheck>, Vec<Cell24BetaTimeRow>) {
     let betas = [0.05f64, 0.10, 0.25, 0.50, 0.80, 1.00, 1.25, 1.50];
-    let dt = 0.0025f64;
-    let snap_steps = [20usize, 60];
+    let dt = 0.00125f64;
+    let snap_steps = [40usize, 120];
     let snap_times = [0.05f64, 0.15];
     let (n_cfgs, n_burn, n_sep) = match mode {
         RunMode::Smoke => (4usize, 60usize, 15usize),
@@ -2761,18 +2761,48 @@ fn s3_min_ric_plus_v2(coeffs: &[f64], t: f64) -> (f64, f64, f64) {
 }
 
 fn find_s3_t_pos(coeffs: &[f64]) -> f64 {
-    let (m0, _, _) = s3_min_ric_plus_v2(coeffs, 0.0);
-    if m0 >= -1e-12 {
-        return 0.0;
+    // Scan a dense grid on [0, 1] without short-circuiting on t = 0 so interior negative lobes
+    // (such as beta = 2.0 where 2 + V_0''(pi) = 0 has initial slope d/dt V_t''(pi)|_0 = -1.0)
+    // are always detected before bisecting the final zero crossing of min_theta(2 + V_t'', 2 + cot V_t').
+    let mut scan_ts = Vec::with_capacity(104);
+    scan_ts.push(0.0f64);
+    scan_ts.push(0.002f64);
+    scan_ts.push(0.005f64);
+    for k in 1..=100 {
+        scan_ts.push(0.01 * (k as f64));
     }
-    let mut lo = 0.0f64;
-    let mut hi = 0.1f64;
-    while s3_min_ric_plus_v2(coeffs, hi).0 < 0.0 && hi < 100.0 {
+
+    let mut last_neg_idx: Option<usize> = None;
+    for (idx, &t) in scan_ts.iter().enumerate() {
+        let (_, min_full, _) = s3_min_ric_plus_v2(coeffs, t);
+        if min_full < -1e-12 {
+            last_neg_idx = Some(idx);
+        }
+    }
+
+    let Some(neg_idx) = last_neg_idx else {
+        return 0.0;
+    };
+
+    let mut lo = scan_ts[neg_idx];
+    let mut hi = if neg_idx + 1 < scan_ts.len() {
+        scan_ts[neg_idx + 1]
+    } else {
+        let mut h = 2.0f64;
+        while s3_min_ric_plus_v2(coeffs, h).1 < 0.0 && h < 100.0 {
+            lo = h;
+            h *= 2.0;
+        }
+        h
+    };
+    while s3_min_ric_plus_v2(coeffs, hi).1 < 0.0 && hi < 100.0 {
+        lo = hi;
         hi *= 2.0;
     }
+
     for _ in 0..64 {
         let mid = 0.5 * (lo + hi);
-        if s3_min_ric_plus_v2(coeffs, mid).0 < 0.0 {
+        if s3_min_ric_plus_v2(coeffs, mid).1 < 0.0 {
             lo = mid;
         } else {
             hi = mid;
@@ -2885,14 +2915,14 @@ fn run_part2_polchinski_hjb() -> Part2Result {
         let mut u1_m100 = 0.0f64;
 
         for &t in &times {
-            let (s3_min_rad, s3_min_full, s3_pde_t) = s3_min_ric_plus_v2(&coeffs, t);
-            let mut u1_min_rad = f64::INFINITY;
+            let (s3_min_rad_spec, s3_min_full_spec, s3_pde_t) = s3_min_ric_plus_v2(&coeffs, t);
+            let mut u1_min_rad_spec = f64::INFINITY;
             let mut u1_pde_t = 0.0f64;
             for k in 0..N_GRID {
                 let theta = PI * (k as f64) / ((N_GRID - 1) as f64);
                 let ev_u1 = eval_u1_hjb(&bessels, t, theta);
-                if ev_u1.v2 < u1_min_rad {
-                    u1_min_rad = ev_u1.v2;
+                if ev_u1.v2 < u1_min_rad_spec {
+                    u1_min_rad_spec = ev_u1.v2;
                 }
                 if ev_u1.pde_err > u1_pde_t {
                     u1_pde_t = ev_u1.pde_err;
@@ -2904,9 +2934,33 @@ fn run_part2_polchinski_hjb() -> Part2Result {
             if u1_pde_t > max_u1_pde {
                 max_u1_pde = u1_pde_t;
             }
-            let ev_s3_0 = eval_s3_hjb(&coeffs, t, 0.0);
-            let ev_s3_pi = eval_s3_hjb(&coeffs, t, PI);
-            let ev_u1_pi = eval_u1_hjb(&bessels, t, PI);
+
+            let (s3_min_rad, s3_min_full, u1_min_rad, s3_v_at_0, s3_v_at_pi, s3_v2_at_pi, u1_v2_at_pi) =
+                if t == 0.0 {
+                    // Verify spectral series matches exact V_0(theta) = -beta cos(theta) at t = 0
+                    // while reporting exact closed-form initial curvature (so 2 + V_0''(pi) = 0.0
+                    // identically at beta = 2.0 with zero floating-point cancellation residue).
+                    assert!(
+                        (s3_min_rad_spec - (2.0 - beta)).abs() < 1e-12
+                            && (s3_min_full_spec - (2.0 - beta)).abs() < 1e-12
+                            && (u1_min_rad_spec - (-beta)).abs() < 1e-12,
+                        "spectral t=0 curvature deviated from exact V_0(theta) = -beta cos(theta)"
+                    );
+                    (2.0 - beta, 2.0 - beta, -beta, -beta, beta, -beta, -beta)
+                } else {
+                    let ev_s3_0 = eval_s3_hjb(&coeffs, t, 0.0);
+                    let ev_s3_pi = eval_s3_hjb(&coeffs, t, PI);
+                    let ev_u1_pi = eval_u1_hjb(&bessels, t, PI);
+                    (
+                        s3_min_rad_spec,
+                        s3_min_full_spec,
+                        u1_min_rad_spec,
+                        ev_s3_0.v,
+                        ev_s3_pi.v,
+                        ev_s3_pi.v2,
+                        ev_u1_pi.v2,
+                    )
+                };
 
             if t == 0.0 {
                 s3_m0 = s3_min_rad;
@@ -2925,10 +2979,10 @@ fn run_part2_polchinski_hjb() -> Part2Result {
                 s3_min_ric_plus_v2: s3_min_rad,
                 s3_min_full_be_curv: s3_min_full,
                 u1_min_ric_plus_v2: u1_min_rad,
-                s3_v_at_0: ev_s3_0.v,
-                s3_v_at_pi: ev_s3_pi.v,
-                s3_v2_at_pi: ev_s3_pi.v2,
-                u1_v2_at_pi: ev_u1_pi.v2,
+                s3_v_at_0,
+                s3_v_at_pi,
+                s3_v2_at_pi,
+                u1_v2_at_pi,
             });
         }
 
@@ -3415,7 +3469,7 @@ fn format_json(
         s.push_str("        \"configs\": [\n");
         for (ci, c) in row.configs.iter().enumerate() {
             s.push_str(&format!(
-                "          {{\"s0\": {}, \"st\": {}, \"ln_det_j\": {}, \"liouville_integral\": {}, \"inv_err\": {}, \"sym_err\": {}, \"decomp_err\": {}, \"grad_fd_err\": {}, \"hor_orth_err\": {}, \"bare_flowed_lam_min\": {}, \"h_bare_lam_min\": {}, \"h_coord_lam_min\": {}, \"h_jac_lam_min\": {}, \"h_jac_frob\": {}, \"h_total_lam_min\": {}}}",
+                "          {{\"s0\": {}, \"st\": {}, \"ln_det_j\": {}, \"liouville_integral\": {}, \"inv_err\": {}, \"sym_err\": {}, \"decomp_err\": {}, \"grad_fd_err\": {}, \"hor_orth_err\": {}, \"bare_flowed_lam_min\": {}, \"h_bare_lam_min\": {}, \"h_bare_lam_max\": {}, \"h_coord_lam_min\": {}, \"h_coord_lam_max\": {}, \"h_jac_lam_min\": {}, \"h_jac_lam_max\": {}, \"h_jac_frob\": {}, \"h_total_lam_min\": {}, \"h_total_lam_max\": {}}}",
                 fmt_f64(c.s0),
                 fmt_f64(c.st),
                 fmt_f64(c.ln_det_j),
@@ -3427,10 +3481,14 @@ fn format_json(
                 fmt_f64_exact(c.hor_orth_err),
                 fmt_f64(c.bare_flowed_lam_min),
                 fmt_f64(c.h_bare_lam_min),
+                fmt_f64(c.h_bare_lam_max),
                 fmt_f64(c.h_coord_lam_min),
+                fmt_f64(c.h_coord_lam_max),
                 fmt_f64(c.h_jac_lam_min),
+                fmt_f64(c.h_jac_lam_max),
                 fmt_f64(c.h_jac_frob),
-                fmt_f64(c.h_total_lam_min)
+                fmt_f64(c.h_total_lam_min),
+                fmt_f64(c.h_total_lam_max)
             ));
             if ci + 1 < row.configs.len() {
                 s.push(',');
@@ -3469,7 +3527,7 @@ fn format_json(
     s.push_str("    \"n_tris\": 96,\n");
     s.push_str("    \"dim\": 288,\n");
     s.push_str("    \"n_phys_expected\": 216,\n");
-    s.push_str("    \"dt\": 2.500000000000e-3,\n");
+    s.push_str("    \"dt\": 1.250000000000e-3,\n");
     s.push_str(&format!("    \"configs_per_beta\": {},\n", p1b_cfgs));
     s.push_str(&format!(
         "    \"max_liouville_err\": {},\n",
@@ -3838,6 +3896,23 @@ mod tests {
         assert!(st.u1_t0_recon_err < 1e-13);
         assert!(st.s3_hjb_pde_max_err < 1e-10);
         assert!(st.u1_hjb_pde_max_err < 1e-10);
+    }
+
+    #[test]
+    fn test_s3_interior_negative_lobe_at_beta2() {
+        let coeffs_2: Vec<f64> = (0..=J_MAX).map(|j| s3_pw_coeff(j, 2.0)).collect();
+        let (_, min_lobe, _) = s3_min_ric_plus_v2(&coeffs_2, 0.096);
+        assert!(
+            min_lobe < -0.05 && min_lobe > -0.06,
+            "expected beta = 2.0 interior negative lobe near -0.0522, got {min_lobe}"
+        );
+        let t_pos_2 = find_s3_t_pos(&coeffs_2);
+        assert!(
+            t_pos_2 > 0.185 && t_pos_2 < 0.187,
+            "expected s3_t_pos(2.0) in (0.185, 0.187), got {t_pos_2}"
+        );
+        let coeffs_15: Vec<f64> = (0..=J_MAX).map(|j| s3_pw_coeff(j, 1.5)).collect();
+        assert_eq!(find_s3_t_pos(&coeffs_15), 0.0);
     }
 
     #[test]

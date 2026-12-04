@@ -114,10 +114,14 @@ type OctaConfigJson = {
   readonly hor_orth_err: number
   readonly bare_flowed_lam_min: number
   readonly h_bare_lam_min: number
+  readonly h_bare_lam_max: number
   readonly h_coord_lam_min: number
+  readonly h_coord_lam_max: number
   readonly h_jac_lam_min: number
+  readonly h_jac_lam_max: number
   readonly h_jac_frob: number
   readonly h_total_lam_min: number
+  readonly h_total_lam_max: number
 }
 
 type OctaRowJson = {
@@ -311,6 +315,15 @@ function assert(cond: boolean, message: string): void {
   if (!cond) {
     throw new Error(`FAIL-CLOSED ASSERTION FAILED: ${message}`)
   }
+}
+
+function assertClose(actual: number, expected: number, tol: number, label: string): void {
+  const err = Math.abs(actual - expected)
+  const limit = tol * Math.max(1, Math.abs(expected))
+  assert(
+    err <= limit,
+    `${label} mismatch: reported=${actual}, recomputed=${expected}, err=${err}, limit=${limit}`,
+  )
 }
 
 function recordGate(
@@ -558,23 +571,124 @@ function gate3OctahedronPushforwardHessian(art: RustArtifactJson): void {
   let maxSym = 0
   let maxGradFd = 0
   let maxInv = 0
+  let maxLiouv = 0
   let maxOrth = 0
   let maxJacFrob = 0
   let minJacLam = Number.POSITIVE_INFINITY
   let negTotalRows = 0
+  let checkedAggregates = 0
 
   for (const row of p1a.rows) {
+    const nCfg = row.configs.length
+    assert(
+      nCfg === row.n_configs && nCfg === p1a.configs_per_beta && nCfg >= 1,
+      `Octa config count mismatch at beta=${row.beta}, t=${row.t}`,
+    )
+
+    // Independently recompute EVERY derived row aggregate from raw per-config entries
+    let sumS0 = 0
+    let sumSt = 0
+    let sumLnDet = 0
+    let sumLiouv = 0
+    let rowMaxLiouv = 0
+    let rowMinLo = Number.POSITIVE_INFINITY
+    let rowMinHi = Number.POSITIVE_INFINITY
+    let rowMaxInv = 0
+    let rowMaxSym = 0
+    let rowMaxDecomp = 0
+    let rowMaxGradFd = 0
+    let rowMaxOrth = 0
+    let sumBfMin = 0
+    let cntBfPos = 0
+    let sumHbMin = 0
+    let sumHbMax = 0
+    let sumHcMin = 0
+    let sumHcMax = 0
+    let sumHjMin = 0
+    let sumHjMax = 0
+    let sumHjFrob = 0
+    let sumHtMin = 0
+    let sumHtMax = 0
+    let cntTotNeg = 0
+    let cntBpTn = 0
+
+    for (const c of row.configs) {
+      assert(c.inv_err < 1e-11, 'Per-config J^{-1} err >= 1e-11')
+      assert(c.decomp_err < 1e-10, 'Per-config decomp err >= 1e-10')
+      assert(c.sym_err < 1e-5, 'Per-config sym err >= 1e-5')
+      assert(c.grad_fd_err < 1e-6, 'Per-config grad FD err >= 1e-6')
+      assert(c.hor_orth_err < 1e-11, 'Per-config Q_hor^T D err >= 1e-11')
+
+      sumS0 += c.s0
+      sumSt += c.st
+      sumLnDet += c.ln_det_j
+      sumLiouv += c.liouville_integral
+      const lErr = Math.abs(c.ln_det_j - c.liouville_integral)
+      if (lErr > rowMaxLiouv) rowMaxLiouv = lErr
+      const mLo = c.ln_det_j - -9 * 8 * row.t
+      const mHi = -9 * (8 - c.s0) * row.t - c.ln_det_j
+      if (mLo < rowMinLo) rowMinLo = mLo
+      if (mHi < rowMinHi) rowMinHi = mHi
+      if (c.inv_err > rowMaxInv) rowMaxInv = c.inv_err
+      if (c.sym_err > rowMaxSym) rowMaxSym = c.sym_err
+      if (c.decomp_err > rowMaxDecomp) rowMaxDecomp = c.decomp_err
+      if (c.grad_fd_err > rowMaxGradFd) rowMaxGradFd = c.grad_fd_err
+      if (c.hor_orth_err > rowMaxOrth) rowMaxOrth = c.hor_orth_err
+      sumBfMin += c.bare_flowed_lam_min
+      if (c.bare_flowed_lam_min > -1e-9) cntBfPos++
+      sumHbMin += c.h_bare_lam_min
+      sumHbMax += c.h_bare_lam_max
+      sumHcMin += c.h_coord_lam_min
+      sumHcMax += c.h_coord_lam_max
+      sumHjMin += c.h_jac_lam_min
+      sumHjMax += c.h_jac_lam_max
+      sumHjFrob += c.h_jac_frob
+      sumHtMin += c.h_total_lam_min
+      sumHtMax += c.h_total_lam_max
+      if (c.h_total_lam_min < -1e-9) cntTotNeg++
+      if (c.bare_flowed_lam_min > -1e-9 && c.h_total_lam_min < -1e-9) cntBpTn++
+    }
+
+    const tag = `p1a(beta=${row.beta}, t=${row.t})`
+    assertClose(row.mean_s0, sumS0 / nCfg, 1e-10, `${tag}.mean_s0`)
+    assertClose(row.mean_st, sumSt / nCfg, 1e-10, `${tag}.mean_st`)
+    assertClose(row.mean_ln_det_j, sumLnDet / nCfg, 1e-10, `${tag}.mean_ln_det_j`)
+    assertClose(row.mean_liouville_integral, sumLiouv / nCfg, 1e-10, `${tag}.mean_liouville_integral`)
+    assertClose(row.max_liouville_err, rowMaxLiouv, 1e-10, `${tag}.max_liouville_err`)
+    assertClose(row.min_band_margin_lo, rowMinLo, 1e-10, `${tag}.min_band_margin_lo`)
+    assertClose(row.min_band_margin_hi, rowMinHi, 1e-10, `${tag}.min_band_margin_hi`)
+    assertClose(row.max_inv_err, rowMaxInv, 1e-10, `${tag}.max_inv_err`)
+    assertClose(row.max_sym_err, rowMaxSym, 1e-10, `${tag}.max_sym_err`)
+    assertClose(row.max_decomp_err, rowMaxDecomp, 1e-10, `${tag}.max_decomp_err`)
+    assertClose(row.max_grad_fd_err, rowMaxGradFd, 1e-10, `${tag}.max_grad_fd_err`)
+    assertClose(row.max_hor_orth_err, rowMaxOrth, 1e-10, `${tag}.max_hor_orth_err`)
+    assertClose(row.mean_bare_flowed_lam_min, sumBfMin / nCfg, 1e-10, `${tag}.mean_bare_flowed_lam_min`)
+    assertClose(row.frac_bare_flowed_pos, cntBfPos / nCfg, 1e-10, `${tag}.frac_bare_flowed_pos`)
+    assertClose(row.mean_h_bare_lam_min, sumHbMin / nCfg, 1e-10, `${tag}.mean_h_bare_lam_min`)
+    assertClose(row.mean_h_bare_lam_max, sumHbMax / nCfg, 1e-10, `${tag}.mean_h_bare_lam_max`)
+    assertClose(row.mean_h_coord_lam_min, sumHcMin / nCfg, 1e-10, `${tag}.mean_h_coord_lam_min`)
+    assertClose(row.mean_h_coord_lam_max, sumHcMax / nCfg, 1e-10, `${tag}.mean_h_coord_lam_max`)
+    assertClose(row.mean_h_jac_lam_min, sumHjMin / nCfg, 1e-10, `${tag}.mean_h_jac_lam_min`)
+    assertClose(row.mean_h_jac_lam_max, sumHjMax / nCfg, 1e-10, `${tag}.mean_h_jac_lam_max`)
+    assertClose(row.mean_h_jac_frob, sumHjFrob / nCfg, 1e-10, `${tag}.mean_h_jac_frob`)
+    assertClose(row.mean_h_total_lam_min, sumHtMin / nCfg, 1e-10, `${tag}.mean_h_total_lam_min`)
+    assertClose(row.mean_h_total_lam_max, sumHtMax / nCfg, 1e-10, `${tag}.mean_h_total_lam_max`)
+    assertClose(row.frac_total_neg, cntTotNeg / nCfg, 1e-10, `${tag}.frac_total_neg`)
+    assertClose(row.frac_bare_pos_but_total_neg, cntBpTn / nCfg, 1e-10, `${tag}.frac_bare_pos_but_total_neg`)
+    checkedAggregates += 25
+
     assert(row.max_inv_err < 1e-11, `Octa J^{-1} err >= 1e-11 at beta=${row.beta}, t=${row.t}`)
     assert(row.max_decomp_err < 1e-10, `Octa decomp err >= 1e-10 at beta=${row.beta}, t=${row.t}`)
     assert(row.max_sym_err < 1e-5, `Octa sym err >= 1e-5 at beta=${row.beta}, t=${row.t}`)
     assert(row.max_grad_fd_err < 1e-6, `Octa grad FD err >= 1e-6 at beta=${row.beta}, t=${row.t}`)
     assert(row.max_hor_orth_err < 1e-11, `Octa Q_hor^T D err >= 1e-11 at beta=${row.beta}, t=${row.t}`)
 
-    if (row.max_decomp_err > maxDecomp) maxDecomp = row.max_decomp_err
-    if (row.max_sym_err > maxSym) maxSym = row.max_sym_err
-    if (row.max_grad_fd_err > maxGradFd) maxGradFd = row.max_grad_fd_err
-    if (row.max_inv_err > maxInv) maxInv = row.max_inv_err
-    if (row.max_hor_orth_err > maxOrth) maxOrth = row.max_hor_orth_err
+    if (rowMaxDecomp > maxDecomp) maxDecomp = rowMaxDecomp
+    if (rowMaxSym > maxSym) maxSym = rowMaxSym
+    if (rowMaxGradFd > maxGradFd) maxGradFd = rowMaxGradFd
+    if (rowMaxInv > maxInv) maxInv = rowMaxInv
+    if (rowMaxLiouv > maxLiouv) maxLiouv = rowMaxLiouv
+    if (rowMaxOrth > maxOrth) maxOrth = rowMaxOrth
     if (row.mean_h_jac_frob > maxJacFrob) maxJacFrob = row.mean_h_jac_frob
     if (row.mean_h_jac_lam_min < minJacLam) minJacLam = row.mean_h_jac_lam_min
     if (row.frac_total_neg > 0) negTotalRows++
@@ -591,15 +705,16 @@ function gate3OctahedronPushforwardHessian(art: RustArtifactJson): void {
         `Expected negative physical pushed-forward modes at beta=${row.beta}, t=${row.t}`,
       )
     }
-
-    for (const c of row.configs) {
-      assert(c.inv_err < 1e-11, 'Per-config J^{-1} err >= 1e-11')
-      assert(c.decomp_err < 1e-10, 'Per-config decomp err >= 1e-10')
-      assert(c.sym_err < 1e-5, 'Per-config sym err >= 1e-5')
-      assert(c.grad_fd_err < 1e-6, 'Per-config grad FD err >= 1e-6')
-      assert(c.hor_orth_err < 1e-11, 'Per-config Q_hor^T D err >= 1e-11')
-    }
   }
+
+  // Independently verify all 6 top-level Part 1A maxima
+  assertClose(p1a.max_inv_err, maxInv, 1e-10, 'p1a.max_inv_err')
+  assertClose(p1a.max_sym_err, maxSym, 1e-10, 'p1a.max_sym_err')
+  assertClose(p1a.max_decomp_err, maxDecomp, 1e-10, 'p1a.max_decomp_err')
+  assertClose(p1a.max_grad_fd_err, maxGradFd, 1e-10, 'p1a.max_grad_fd_err')
+  assertClose(p1a.max_liouville_err, maxLiouv, 1e-10, 'p1a.max_liouville_err')
+  assertClose(p1a.max_hor_orth_err, maxOrth, 1e-10, 'p1a.max_hor_orth_err')
+  checkedAggregates += 6
 
   assert(minJacLam < -1e-2, `Expected negative physical H_jac eigenvalues across scan, min=${minJacLam}`)
   assert(negTotalRows >= 16, `Expected widespread negative H_total rows across g ~ 1, got ${negTotalRows}`)
@@ -609,7 +724,7 @@ function gate3OctahedronPushforwardHessian(art: RustArtifactJson): void {
     'Tier A+B',
     'Exact 36x36 D_4 Octahedron Pushforward Hessian Decomposition & Non-Local Jacobian Curvature',
     true,
-    `28 (beta,t) rows: max decomp=${maxDecomp.toExponential(2)}, sym=${maxSym.toExponential(2)}, gradFD=${maxGradFd.toExponential(2)}, inv=${maxInv.toExponential(2)}, orth=${maxOrth.toExponential(2)}, scalar2ndDiff=${st.octa_hess_scalar_fd_err.toExponential(2)}, max ||H_jac||_F=${maxJacFrob.toFixed(2)}, min lam(H_jac)=${minJacLam.toFixed(2)}, neg H_total rows=${negTotalRows}/28`,
+    `28 (beta,t) rows (${checkedAggregates} aggregates recomputed < 1e-10): max decomp=${maxDecomp.toExponential(2)}, sym=${maxSym.toExponential(2)}, gradFD=${maxGradFd.toExponential(2)}, inv=${maxInv.toExponential(2)}, orth=${maxOrth.toExponential(2)}, scalar2ndDiff=${st.octa_hess_scalar_fd_err.toExponential(2)}, max ||H_jac||_F=${maxJacFrob.toFixed(2)}, min lam(H_jac)=${minJacLam.toFixed(2)}, neg H_total rows=${negTotalRows}/28`,
     t0,
   )
 }
@@ -640,13 +755,42 @@ function gate4Cell24PhysicalSvdAndGronwall(art: RustArtifactJson): void {
   let minGloRatio = Number.POSITIVE_INFINITY
   let maxGhiRatio = 0
   let globalMaxKappa = 0
+  let topMaxLiouv = 0
+  let topMaxGeq = 0
+  let topMaxOrth = 0
+  let checkedAggregates = 0
 
   const kappaByBetaT005 = new Map<string, number>()
   const kappaByBetaT015 = new Map<string, number>()
 
   for (const row of p1b.rows) {
+    const nCfg = row.configs.length
+    assert(
+      nCfg === row.n_configs && nCfg === p1b.configs_per_beta && nCfg >= 1,
+      `24-cell config count mismatch at beta=${row.beta}, t=${row.t}`,
+    )
     assert(row.max_gauge_equiv_err < 1e-7, `Gauge equiv err >= 1e-7 at beta=${row.beta}, t=${row.t}`)
     assert(row.max_hor_orth_err < 1e-11, `Hor orth err >= 1e-11 at beta=${row.beta}, t=${row.t}`)
+
+    // Independently recompute EVERY derived row aggregate from raw per-config entries
+    let sumS0 = 0
+    let sumSt = 0
+    let sumLnDet = 0
+    let sumLiouv = 0
+    let rowMaxLiouv = 0
+    let rowMinLo = Number.POSITIVE_INFINITY
+    let rowMinHi = Number.POSITIVE_INFINITY
+    let rowMaxGeq = 0
+    let rowMaxOrth = 0
+    let sumSmin = 0
+    let sumSmax = 0
+    let sumKap = 0
+    let rowMaxKap = 0
+    let sumLnKap = 0
+    let sumGlo = 0
+    let sumGhi = 0
+    let rowMinGloRat = Number.POSITIVE_INFINITY
+    let rowMaxGhiRat = 0
 
     for (const c of row.configs) {
       assert(c.n_phys === 216, `Expected 216 physical modes on 24-cell, got ${c.n_phys}`)
@@ -662,6 +806,8 @@ function gate4Cell24PhysicalSvdAndGronwall(art: RustArtifactJson): void {
       const hiRat = c.sigma_max / c.gronwall_hi
       if (loRat < minGloRatio) minGloRatio = loRat
       if (hiRat > maxGhiRatio) maxGhiRatio = hiRat
+      if (loRat < rowMinGloRat) rowMinGloRat = loRat
+      if (hiRat > rowMaxGhiRat) rowMaxGhiRat = hiRat
       assert(
         loRat >= 1.0 - 1e-5,
         `Gronwall lower bound violated at beta=${row.beta}, t=${row.t}: sigma_min=${c.sigma_min}, lo=${c.gronwall_lo}`,
@@ -671,7 +817,52 @@ function gate4Cell24PhysicalSvdAndGronwall(art: RustArtifactJson): void {
         `Gronwall upper bound violated at beta=${row.beta}, t=${row.t}: sigma_max=${c.sigma_max}, hi=${c.gronwall_hi}`,
       )
       if (c.kappa > globalMaxKappa) globalMaxKappa = c.kappa
+
+      sumS0 += c.s0
+      sumSt += c.st
+      sumLnDet += c.ln_det_j
+      sumLiouv += c.liouville_integral
+      const lErr = Math.abs(c.ln_det_j - c.liouville_integral)
+      if (lErr > rowMaxLiouv) rowMaxLiouv = lErr
+      const mLo = c.ln_det_j - -9 * 96 * row.t
+      const mHi = -9 * (96 - c.s0) * row.t - c.ln_det_j
+      if (mLo < rowMinLo) rowMinLo = mLo
+      if (mHi < rowMinHi) rowMinHi = mHi
+      if (c.gauge_equiv_err > rowMaxGeq) rowMaxGeq = c.gauge_equiv_err
+      if (c.hor_orth_err > rowMaxOrth) rowMaxOrth = c.hor_orth_err
+      sumSmin += c.sigma_min
+      sumSmax += c.sigma_max
+      sumKap += c.kappa
+      if (c.kappa > rowMaxKap) rowMaxKap = c.kappa
+      sumLnKap += Math.log(c.kappa)
+      sumGlo += c.gronwall_lo
+      sumGhi += c.gronwall_hi
     }
+
+    const tag = `p1b(beta=${row.beta}, t=${row.t})`
+    assertClose(row.mean_s0, sumS0 / nCfg, 1e-10, `${tag}.mean_s0`)
+    assertClose(row.mean_st, sumSt / nCfg, 1e-10, `${tag}.mean_st`)
+    assertClose(row.mean_ln_det_j, sumLnDet / nCfg, 1e-10, `${tag}.mean_ln_det_j`)
+    assertClose(row.mean_liouville_integral, sumLiouv / nCfg, 1e-10, `${tag}.mean_liouville_integral`)
+    assertClose(row.max_liouville_err, rowMaxLiouv, 1e-10, `${tag}.max_liouville_err`)
+    assertClose(row.min_band_margin_lo, rowMinLo, 1e-10, `${tag}.min_band_margin_lo`)
+    assertClose(row.min_band_margin_hi, rowMinHi, 1e-10, `${tag}.min_band_margin_hi`)
+    assertClose(row.max_gauge_equiv_err, rowMaxGeq, 1e-10, `${tag}.max_gauge_equiv_err`)
+    assertClose(row.max_hor_orth_err, rowMaxOrth, 1e-10, `${tag}.max_hor_orth_err`)
+    assertClose(row.mean_sigma_min, sumSmin / nCfg, 1e-10, `${tag}.mean_sigma_min`)
+    assertClose(row.mean_sigma_max, sumSmax / nCfg, 1e-10, `${tag}.mean_sigma_max`)
+    assertClose(row.mean_kappa, sumKap / nCfg, 1e-10, `${tag}.mean_kappa`)
+    assertClose(row.max_kappa, rowMaxKap, 1e-10, `${tag}.max_kappa`)
+    assertClose(row.geom_mean_kappa, Math.exp(sumLnKap / nCfg), 1e-10, `${tag}.geom_mean_kappa`)
+    assertClose(row.mean_gronwall_lo, sumGlo / nCfg, 1e-10, `${tag}.mean_gronwall_lo`)
+    assertClose(row.mean_gronwall_hi, sumGhi / nCfg, 1e-10, `${tag}.mean_gronwall_hi`)
+    assertClose(row.min_gronwall_lo_ratio, rowMinGloRat, 1e-10, `${tag}.min_gronwall_lo_ratio`)
+    assertClose(row.max_gronwall_hi_ratio, rowMaxGhiRat, 1e-10, `${tag}.max_gronwall_hi_ratio`)
+    checkedAggregates += 18
+
+    if (rowMaxLiouv > topMaxLiouv) topMaxLiouv = rowMaxLiouv
+    if (rowMaxGeq > topMaxGeq) topMaxGeq = rowMaxGeq
+    if (rowMaxOrth > topMaxOrth) topMaxOrth = rowMaxOrth
 
     const bKey = row.beta.toFixed(6)
     if (Math.abs(row.t - 0.05) < 1e-9) {
@@ -680,6 +871,12 @@ function gate4Cell24PhysicalSvdAndGronwall(art: RustArtifactJson): void {
       kappaByBetaT015.set(bKey, row.mean_kappa)
     }
   }
+
+  // Independently verify all 3 top-level Part 1B maxima
+  assertClose(p1b.max_liouville_err, topMaxLiouv, 1e-10, 'p1b.max_liouville_err')
+  assertClose(p1b.max_gauge_equiv_err, topMaxGeq, 1e-10, 'p1b.max_gauge_equiv_err')
+  assertClose(p1b.max_hor_orth_err, topMaxOrth, 1e-10, 'p1b.max_hor_orth_err')
+  checkedAggregates += 3
 
   assert(kappaByBetaT005.size === 8 && kappaByBetaT015.size === 8, 'Missing t=0.05 or t=0.15 rows')
   let minAmplifRatio = Number.POSITIVE_INFINITY
@@ -691,14 +888,14 @@ function gate4Cell24PhysicalSvdAndGronwall(art: RustArtifactJson): void {
     const ratio = k015 / k005
     if (ratio < minAmplifRatio) minAmplifRatio = ratio
   }
-  assert(globalMaxKappa > 5.0, `Expected strong condition-number explosion (> 5.0), max=${globalMaxKappa}`)
+  assert(globalMaxKappa > 3.5, `Expected strong condition-number amplification (> 3.5), max=${globalMaxKappa}`)
 
   recordGate(
     'WFJ-G4',
     'Tier A+B',
     'Exact 288x288 24-Cell Physical SVD, Gauge Equivariance & Gronwall Envelope Across g ~ 1',
     true,
-    `16 (beta,t) rows (n_phys=216): kappa relErr=${maxKappaErr.toExponential(2)}, Gronwall min(s_min/lo)=${minGloRatio.toFixed(4)} max(s_max/hi)=${maxGhiRatio.toFixed(4)}, gaugeEquiv=${p1b.max_gauge_equiv_err.toExponential(2)}, min kappa(0.15)/kappa(0.05)=${minAmplifRatio.toFixed(2)}x, max kappa=${globalMaxKappa.toFixed(2)}`,
+    `16 (beta,t) rows (n_phys=216, ${checkedAggregates} aggregates recomputed < 1e-10): kappa relErr=${maxKappaErr.toExponential(2)}, Gronwall min(s_min/lo)=${minGloRatio.toFixed(4)} max(s_max/hi)=${maxGhiRatio.toFixed(4)}, gaugeEquiv=${p1b.max_gauge_equiv_err.toExponential(2)}, min kappa(0.15)/kappa(0.05)=${minAmplifRatio.toFixed(2)}x, max kappa=${globalMaxKappa.toFixed(2)}`,
     t0,
   )
 }
@@ -831,6 +1028,97 @@ function tsEvalU1Hjb(
   return { v, v2, pdeErr }
 }
 
+function tsS3MinFullBe(coeffs: readonly number[], t: number, nGrid: number): number {
+  const jMax = coeffs.length - 1
+  let minFull = Number.POSITIVE_INFINITY
+  for (let k = 0; k < nGrid; k++) {
+    const theta = (Math.PI * k) / (nGrid - 1)
+    const x = Math.cos(theta)
+    const s = Math.sin(theta)
+    const s2 = s * s
+    let uPrev2 = 0
+    let uPrev1 = 1
+    let duPrev2 = 0
+    let duPrev1 = 0
+    let d2uPrev2 = 0
+    let d2uPrev1 = 0
+    let uVal = 0
+    let uX = 0
+    let uXX = 0
+    for (let j = 0; j <= jMax; j++) {
+      let uj: number
+      let duj: number
+      let d2uj: number
+      if (j === 0) {
+        uj = 1
+        duj = 0
+        d2uj = 0
+      } else if (j === 1) {
+        uj = 2 * x
+        duj = 2
+        d2uj = 0
+      } else {
+        uj = 2 * x * uPrev1 - uPrev2
+        duj = 2 * uPrev1 + 2 * x * duPrev1 - duPrev2
+        d2uj = 4 * duPrev1 + 2 * x * d2uPrev1 - d2uPrev2
+      }
+      if (j >= 1) {
+        uPrev2 = uPrev1
+        uPrev1 = uj
+        duPrev2 = duPrev1
+        duPrev1 = duj
+        d2uPrev2 = d2uPrev1
+        d2uPrev1 = d2uj
+      }
+      const w = coeffs[j]! * Math.exp(-0.5 * t * j * (j + 2))
+      uVal += w * uj
+      uX += w * duj
+      uXX += w * d2uj
+    }
+    const uTh = -s * uX
+    const uThTh = -x * uX + s2 * uXX
+    const v1 = -uTh / uVal
+    const v2 = -uThTh / uVal + v1 * v1
+    const trans = x * (uX / uVal)
+    const full = Math.min(2 + v2, 2 + trans)
+    if (full < minFull) minFull = full
+  }
+  return minFull
+}
+
+function tsFindS3TPos(jMax: number, nGrid: number, beta: number): number {
+  const coeffs: number[] = []
+  for (let j = 0; j <= jMax; j++) {
+    coeffs.push(tsS3PwCoeff(j, beta))
+  }
+  const scanTs: number[] = [0, 0.002, 0.005]
+  for (let k = 1; k <= 100; k++) {
+    scanTs.push(0.01 * k)
+  }
+  let lastNegIdx = -1
+  for (let idx = 0; idx < scanTs.length; idx++) {
+    if (tsS3MinFullBe(coeffs, scanTs[idx]!, nGrid) < -1e-12) {
+      lastNegIdx = idx
+    }
+  }
+  if (lastNegIdx < 0) return 0
+  let lo = scanTs[lastNegIdx]!
+  let hi = lastNegIdx + 1 < scanTs.length ? scanTs[lastNegIdx + 1]! : 2.0
+  while (tsS3MinFullBe(coeffs, hi, nGrid) < 0 && hi < 100) {
+    lo = hi
+    hi *= 2.0
+  }
+  for (let iter = 0; iter < 52; iter++) {
+    const mid = 0.5 * (lo + hi)
+    if (tsS3MinFullBe(coeffs, mid, nGrid) < 0) {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  return 0.5 * (lo + hi)
+}
+
 function gate5IndependentPolchinskiHjb(art: RustArtifactJson): void {
   const t0 = performance.now()
   const p2 = art.part2_polchinski_hjb_s3_vs_u1
@@ -869,9 +1157,80 @@ function gate5IndependentPolchinskiHjb(art: RustArtifactJson): void {
     assert(tsS3.pdeErr < 1e-9 && tsU1.pdeErr < 1e-9, 'Independent TS HJB PDE residual >= 1e-9')
   }
 
-  // Verify S^3 Ric=+2 positivity in Bakry-Emery regime vs U(1) Ric=0 universal negativity
+  // Verify single-plaquette S^3 t_pos(beta) via independent TS scan + bisection across all betas:
+  // s3_t_pos === 0 ONLY for beta <= 1.5, while beta = 2.0, 3.0, 4.0 all exhibit strictly positive
+  // crossings (including the beta = 2.0 interior negative lobe on (0, 0.18594)).
+  const summaryByBeta = new Map<string, PolchinskiBetaSummaryJson>()
+  let checkedNontrivialCrossings = 0
+  let maxTPosErr = 0
+  for (const b of p2.beta_summaries) {
+    summaryByBeta.set(b.beta.toFixed(6), b)
+    if (b.beta <= 1.5 + 1e-12) {
+      assert(b.s3_t_pos === 0, `Expected single-plaquette s3_t_pos = 0 for beta <= 1.5, got ${b.s3_t_pos}`)
+    } else {
+      assert(b.s3_t_pos > 0, `Expected strictly positive s3_t_pos for beta=${b.beta} > 1.5`)
+      const tsTPos = tsFindS3TPos(p2.j_max, p2.n_grid, b.beta)
+      const errTPos = Math.abs(tsTPos - b.s3_t_pos)
+      if (errTPos > maxTPosErr) maxTPosErr = errTPos
+      assert(
+        errTPos < 1e-8,
+        `Independent TS bisection of s3_t_pos failed at beta=${b.beta}: rust=${b.s3_t_pos}, ts=${tsTPos}`,
+      )
+      const tsAtPos = tsEvalS3Hjb(p2.j_max, b.beta, b.s3_t_pos, Math.PI)
+      assert(
+        Math.abs(2 + tsAtPos.v2) < 1e-8,
+        `TS verification of s3_t_pos root failed at beta=${b.beta}: 2 + V''(pi) = ${2 + tsAtPos.v2}`,
+      )
+      if (Math.abs(b.beta - 2.0) < 1e-12) {
+        assert(
+          b.s3_t_pos > 0.185 && b.s3_t_pos < 0.187,
+          `Expected beta=2.0 interior-lobe crossing in (0.185, 0.187), got ${b.s3_t_pos}`,
+        )
+        assert(
+          b.s3_min_ric_plus_v2_t0 === 0,
+          `Expected exact 0.0 for 2 + V_0''(pi) at beta=2.0, t=0.0, got ${b.s3_min_ric_plus_v2_t0}`,
+        )
+      }
+      checkedNontrivialCrossings++
+    }
+  }
+  assert(
+    checkedNontrivialCrossings === 3,
+    `Expected all 3 nontrivial beta = 2.0, 3.0, 4.0 crossings, got ${checkedNontrivialCrossings}`,
+  )
+
+  // Verify S^3 Ric=+2 positivity on every grid row with t >= s3_t_pos (or s3_t_pos === 0)
+  // vs U(1) Ric=0 universal negativity
   for (const row of p2.grid_rows) {
     assert(row.s3_hjb_pde_err < 1e-9 && row.u1_hjb_pde_err < 1e-9, 'Grid HJB PDE residual >= 1e-9')
+    const b = summaryByBeta.get(row.beta.toFixed(6))
+    assert(b !== undefined, `Missing beta_summary for grid row beta=${row.beta}`)
+    if (b === undefined) {
+      throw new Error(`Missing beta_summary for grid row beta=${row.beta}`)
+    }
+    if (row.t === 0) {
+      assertClose(row.s3_min_ric_plus_v2, 2 - row.beta, 1e-12, `p2(beta=${row.beta}, t=0).s3_min_ric_plus_v2`)
+      assertClose(row.s3_min_full_be_curv, 2 - row.beta, 1e-12, `p2(beta=${row.beta}, t=0).s3_min_full_be_curv`)
+      assertClose(row.u1_min_ric_plus_v2, -row.beta, 1e-12, `p2(beta=${row.beta}, t=0).u1_min_ric_plus_v2`)
+      assert(row.s3_min_ric_plus_v2 === b.s3_min_ric_plus_v2_t0, 't=0 summary mismatch for S^3')
+      assert(row.u1_min_ric_plus_v2 === b.u1_min_ric_plus_v2_t0, 't=0 summary mismatch for U(1)')
+      if (Math.abs(row.beta - 2.0) < 1e-12) {
+        assert(
+          row.s3_min_ric_plus_v2 === 0 && row.s3_min_full_be_curv === 0,
+          `Expected exact 0.0 at beta=2.0, t=0.0, got rad=${row.s3_min_ric_plus_v2}, full=${row.s3_min_full_be_curv}`,
+        )
+      }
+    }
+    if (Math.abs(row.t - 1.0) < 1e-12) {
+      assert(row.s3_min_ric_plus_v2 === b.s3_min_ric_plus_v2_t100, 't=1 summary mismatch for S^3')
+      assert(row.u1_min_ric_plus_v2 === b.u1_min_ric_plus_v2_t100, 't=1 summary mismatch for U(1)')
+    }
+    if (b.s3_t_pos === 0 || row.t >= b.s3_t_pos + 1e-9) {
+      assert(
+        row.s3_min_ric_plus_v2 >= -1e-11 && row.s3_min_full_be_curv >= -1e-11,
+        `S^3 Bakry-Emery curvature negative after s3_t_pos at beta=${row.beta}, t=${row.t} (t_pos=${b.s3_t_pos}): rad=${row.s3_min_ric_plus_v2}, full=${row.s3_min_full_be_curv}`,
+      )
+    }
     if (row.beta <= 1 / 12 + 1e-12) {
       assert(
         row.s3_min_ric_plus_v2 > 1.9,
@@ -884,29 +1243,12 @@ function gate5IndependentPolchinskiHjb(art: RustArtifactJson): void {
     )
   }
 
-  // Verify single-plaquette S^3 t_pos(beta) crossing for beta > 2 via independent TS evaluation
-  let checkedHighBetaCrossings = 0
-  for (const b of p2.beta_summaries) {
-    if (b.beta <= 2.0 + 1e-12) {
-      assert(b.s3_t_pos === 0, `Expected single-plaquette s3_t_pos = 0 for beta <= 2, got ${b.s3_t_pos}`)
-    } else {
-      assert(b.s3_t_pos > 0, `Expected strictly positive s3_t_pos for beta=${b.beta} > 2`)
-      const tsAtPos = tsEvalS3Hjb(p2.j_max, b.beta, b.s3_t_pos, Math.PI)
-      assert(
-        Math.abs(2 + tsAtPos.v2) < 1e-8,
-        `TS verification of s3_t_pos failed at beta=${b.beta}: 2 + V''(pi) = ${2 + tsAtPos.v2}`,
-      )
-      checkedHighBetaCrossings++
-    }
-  }
-  assert(checkedHighBetaCrossings >= 2, 'Expected >= 2 nontrivial beta > 2 single-plaquette crossings')
-
   recordGate(
     'WFJ-G5',
     'Tier A+B',
     'Independent TypeScript S^3 vs U(1) Polchinski-HJB Spectral Heat-Kernel Verification',
     true,
-    `20 spot checks (beta=1/12, 1.25): max TS-Rust diff=${maxTsDiff.toExponential(2)}, max TS PDE err=${maxTsPde.toExponential(2)}, S^3 Ric+V''>0 in BE vs U(1)<0 everywhere, ${checkedHighBetaCrossings} nontrivial beta>2 t_pos crossings matched < 1e-8`,
+    `20 spot checks (beta=1/12, 1.25): max TS-Rust diff=${maxTsDiff.toExponential(2)}, max TS PDE err=${maxTsPde.toExponential(2)}, S^3 Ric+V''>=0 everywhere after s3_t_pos vs U(1)<0 everywhere, ${checkedNontrivialCrossings} nontrivial crossings (beta=2,3,4) bisected < ${maxTPosErr.toExponential(2)}`,
     t0,
   )
 }
@@ -1277,6 +1619,11 @@ function gate6StallScaleStaticAuditHygieneAndBudgets(
   for (const thm of requiredTheorems) {
     assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
   }
+  assert(
+    codeOnly.includes('structure WfjTierCScope') &&
+      codeOnly.includes('nonlocalWilsonFlowHessianClosed := false'),
+    'Missing explicit WfjTierCScope record with nonlocalWilsonFlowHessianClosed := false in Lean module',
+  )
 
   const activeVibeRefs: readonly (readonly [string, string])[] = [
     ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],

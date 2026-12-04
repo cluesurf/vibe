@@ -19,7 +19,7 @@
 // TIER A (Exact Mathematical Identities, Independent Cross-Checks & Lean 4.35.0 Theorems):
 //   - OSR-G1: Schema os-continuum-massgap-audit-v1, recursive finite-number audit across the full
 //             JSON payload, Rust deterministic self-tests, zero-PRNG flag, and honest epistemic
-//             boundaries (all 8 Tier-A theorems proved, all 3 open Clay flags strictly false).
+//             boundaries (all 8 Tier-A flags true, all 3 open Clay flags strictly false).
 //   - OSR-G2: Independent TS 8x8 OS Gram-matrix reconstruction and Jacobi diagonalization, exact
 //             closed-cone convergence a_k = 2^{-k} -> 0, exact Hilbert quotient V / N_K rank split
 //             (dim = 3 physical, dim = 5 null, lambda_min(V / N_K) > 1e-4), exact OS-symmetric lift
