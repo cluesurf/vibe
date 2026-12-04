@@ -251,15 +251,21 @@ interface HierarchyWallJson {
     readonly final_y3_over_y1_abs: number
   }
   readonly near_omega_resolution: {
+    readonly source_minimum_label: string
     readonly tau_re: number
     readonly tau_im: number
     readonly dist_to_omega: number
     readonly u_mod_abs: number
-    readonly u_mod_cubed: number
+    readonly u_mod_sq: number
+    readonly q_l: readonly [number, number, number]
+    readonly q_r: readonly [number, number, number]
+    readonly q_row_form: readonly [number, number, number]
     readonly st_basis_proj_ratios: readonly [number, number, number]
     readonly yukawa_re: Mat3Num
     readonly yukawa_im: Mat3Num
     readonly singular_values: readonly [number, number, number]
+    readonly min_q0_entry_abs: number
+    readonly perturbed_o1_min_ratio: number
     readonly st_invariance_err: number
     readonly resolved_y_max_over_y_min: number
   }
@@ -1346,7 +1352,7 @@ function gate1ModularFormsAndStabilization(art: RustArtifactJson): void {
   }
 
   // Stabilized minima checks
-  assert(pa.stabilized_minima.length === 7, `Expected 7 stabilized minima, got ${pa.stabilized_minima.length}`)
+  assert(pa.stabilized_minima.length === 8, `Expected 8 stabilized minima, got ${pa.stabilized_minima.length}`)
   for (const min of pa.stabilized_minima) {
     assert(min.in_fundamental_domain, `Minimum ${min.label} outside fundamental domain`)
     assert(min.v_sl2z_s_rel_err < 1e-12, `Minimum ${min.label} failed SL(2, Z) invariance`)
@@ -1365,13 +1371,18 @@ function gate1ModularFormsAndStabilization(art: RustArtifactJson): void {
     nsPoly !== undefined && nsPoly.v_min >= 0 && nsPoly.v_min < 1e-20 && nsPoly.dist_to_omega > 0.01 && nsPoly.dist_to_omega < 0.02,
     'Near-omega no-scale stabilized minimum out of window',
   )
+  const nsDeep = pa.stabilized_minima.find((m) => m.label === 'noscale_m0_n0_deep_omega')
+  assert(
+    nsDeep !== undefined && nsDeep.v_min >= 0 && nsDeep.v_min < 1e-20 && nsDeep.dist_to_omega > 1e-3 && nsDeep.dist_to_omega < 5e-3,
+    'Deep-omega no-scale stabilized minimum out of window',
+  )
 
   recordGate(
     'MFS-G1',
     'Tier B',
     'Independent TS q-Series (eta, E_2^*, E_4, E_6, j), SL(2, Z) Covariance & CFIQL Stabilization',
     true,
-    `TS max SL(2,Z) err=${tsMaxErr.toExponential(2)} (<1e-13), Rust max=${pa.max_sl2z_covariance_err.toExponential(2)}, |E_4(omega)|=${cAbs(atOm.e4).toExponential(1)}, |E_6(i)|=${cAbs(atI.e6).toExponential(1)}, |j(i)-1728|=${cAbs(cSub(atI.j, cpx(1728, 0))).toExponential(1)}, 7/7 minima in F (near-omega |tau-omega|=${nsPoly.dist_to_omega.toFixed(4)})`,
+    `TS max SL(2,Z) err=${tsMaxErr.toExponential(2)} (<1e-13), Rust max=${pa.max_sl2z_covariance_err.toExponential(2)}, |E_4(omega)|=${cAbs(atOm.e4).toExponential(1)}, |E_6(i)|=${cAbs(atI.e6).toExponential(1)}, |j(i)-1728|=${cAbs(cSub(atI.j, cpx(1728, 0))).toExponential(1)}, 8/8 minima in F (near-omega=${nsPoly.dist_to_omega.toFixed(4)}, deep-omega=${nsDeep.dist_to_omega.toExponential(2)})`,
     t0,
   )
 }
@@ -1382,7 +1393,8 @@ function gate1ModularFormsAndStabilization(art: RustArtifactJson): void {
 
 function gate2HierarchyWallAndControls(art: RustArtifactJson): void {
   const t0 = performance.now()
-  const hw = art.part_a_modular_stabilization.hierarchy_wall
+  const pa = art.part_a_modular_stabilization
+  const hw = pa.hierarchy_wall
 
   const mtOverMeRef = 172.76 / 0.00051099895
   assert(
@@ -1409,13 +1421,19 @@ function gate2HierarchyWallAndControls(art: RustArtifactJson): void {
     'Flat-potential drift negative control failed to demonstrate runaway rank-1 collapse',
   )
 
-  // Independently verify genuine 3x3 near-omega modular Yukawa SVD, u_mod, and {3,4,3,4} warp powers
+  // Independently verify strictly holomorphic Z_3^ST-protected (1, |u|, |u|^2) 3x3 Yukawa SVD & {3,4,3,4} warp
   const nr = hw.near_omega_resolution
+  const srcMin = pa.stabilized_minima.find((m) => m.label === nr.source_minimum_label)
+  assert(srcMin !== undefined, `Missing source stabilized minimum ${nr.source_minimum_label}`)
+  assert(
+    Math.hypot(srcMin.tau_re - nr.tau_re, srcMin.tau_im - nr.tau_im) < 1e-13,
+    'near_omega_resolution tau does not match its stabilized CFIQL minimum',
+  )
   const omega = cpx(-0.5, 0.5 * Math.sqrt(3))
   const tauNear = cpx(nr.tau_re, nr.tau_im)
   const tsUMod = cAbs(cDiv(cSub(tauNear, omega), cSub(tauNear, cConj(omega))))
   assert(Math.abs(tsUMod - nr.u_mod_abs) < 1e-13, 'Independent TS u_mod mismatch at tau_*')
-  assert(Math.abs(tsUMod ** 3 - nr.u_mod_cubed) < 1e-15, 'Independent TS u_mod^3 mismatch')
+  assert(Math.abs(tsUMod * tsUMod - nr.u_mod_sq) < 1e-15, 'Independent TS u_mod^2 mismatch')
   const yNearMat: CMat3 = [
     [
       cpx(nr.yukawa_re[0][0], nr.yukawa_im[0][0]),
@@ -1433,6 +1451,25 @@ function gate2HierarchyWallAndControls(art: RustArtifactJson): void {
       cpx(nr.yukawa_re[2][2], nr.yukawa_im[2][2]),
     ],
   ]
+  // Verify exact Z_3^ST charge invariance on all 9 entries and zero suppressed q = 0 mod 3 invariants
+  let tsMinQ0 = Number.POSITIVE_INFINITY
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      assert(
+        (nr.q_l[i]! + nr.q_r[j]! + nr.q_row_form[i]!) % 3 === 0,
+        `Z_3^ST charge conservation violated at (${i},${j})`,
+      )
+      if ((nr.q_l[i]! + nr.q_r[j]!) % 3 === 0) {
+        tsMinQ0 = Math.min(tsMinQ0, cAbs(yNearMat[i]![j]!))
+      }
+    }
+  }
+  assert(tsMinQ0 > 0.3, `q = 0 mod 3 entries must remain unsuppressed O(1), got ${tsMinQ0}`)
+  assert(Math.abs(tsMinQ0 - nr.min_q0_entry_abs) < 1e-12, 'TS vs Rust min q=0 entry mismatch')
+  assert(
+    nr.perturbed_o1_min_ratio > 1e5,
+    `Z_3^ST hierarchy must remain protected under O(1) coupling perturbations: ${nr.perturbed_o1_min_ratio}`,
+  )
   const tsNearSv = tsSingularValues3(yNearMat)
   for (let k = 0; k < 3; k++) {
     const diff = Math.abs(tsNearSv[k]! - nr.singular_values[k]!) / Math.max(nr.singular_values[k]!, 1e-15)
@@ -1445,13 +1482,13 @@ function gate2HierarchyWallAndControls(art: RustArtifactJson): void {
   )
   assert(
     tsNearRatio > hw.mt_over_me_obs && tsNearRatio < 2e6,
-    `Genuine 3x3 near-omega Yukawa ratio out of expected natural window: ${tsNearRatio}`,
+    `Genuine 3x3 holomorphic near-omega Yukawa ratio out of expected natural window: ${tsNearRatio}`,
   )
   assert(
     Math.abs(tsNearRatio - hw.mt_over_me_obs) / hw.mt_over_me_obs > 0.05,
     'Near-omega Yukawa ratio must be natural non-back-solved output, not inverted mt/me',
   )
-  assert(nr.st_invariance_err < 1e-12, `Near-omega 3x3 Yukawa ST invariance err too large: ${nr.st_invariance_err}`)
+  assert(nr.st_invariance_err < 1e-10, `Near-omega 3x3 Yukawa ST invariance err too large: ${nr.st_invariance_err}`)
 
   const rGeo = 3 - 2 * Math.SQRT2
   const rInv7 = Math.pow(rGeo, -7)
@@ -1464,16 +1501,16 @@ function gate2HierarchyWallAndControls(art: RustArtifactJson): void {
     'Warp O(1) prefactor at k=7 out of [1, 2]',
   )
   assert(
-    nr.st_basis_proj_ratios[1] < 0.1 && nr.st_basis_proj_ratios[2] < 0.01,
+    nr.st_basis_proj_ratios[1] < 0.02 && nr.st_basis_proj_ratios[2] < 1e-4,
     'Near-omega ST-basis expansion hierarchy [1, O(u), O(u^2)] failed',
   )
 
   recordGate(
     'MFS-G2',
     'Tier B',
-    'Charged-Fermion Hierarchy Structural Wall, 1000-Draw Null Ensemble & Live 3x3 Near-Omega SVD',
+    'Charged-Fermion Hierarchy Wall, 1000-Draw Null Ensemble & Holomorphic Z_3^ST (1, |u|, |u|^2) SVD',
     true,
-    `smooth O(1) max=${hw.smooth_o1_global_max_ratio.toFixed(1)} vs mt/me=${mtOverMeRef.toExponential(2)}, SplitMix64 null (1000 draws): median=${hw.null_ensemble_median_ratio.toFixed(1)}, hits=0/1000, flat-drift Im(tau)=${hw.flat_potential_drift_control.final_tau_im.toFixed(1)}, live 3x3 near-omega SVD y3/y1=${tsNearRatio.toExponential(3)} (|u|=${tsUMod.toFixed(4)}, ST-err=${nr.st_invariance_err.toExponential(1)})`,
+    `smooth O(1) max=${hw.smooth_o1_global_max_ratio.toFixed(1)} vs mt/me=${mtOverMeRef.toExponential(2)}, SplitMix64 null (1000 draws): median=${hw.null_ensemble_median_ratio.toFixed(1)}, hits=0/1000, flat-drift Im(tau)=${hw.flat_potential_drift_control.final_tau_im.toFixed(1)}, holomorphic Z_3^ST SVD y3/y1=${tsNearRatio.toExponential(3)} (|u|=${tsUMod.toExponential(2)}, min_q0=${tsMinQ0.toFixed(2)}, 50-pert min=${nr.perturbed_o1_min_ratio.toExponential(2)}, ST-err=${nr.st_invariance_err.toExponential(1)})`,
     t0,
   )
 }
@@ -1739,11 +1776,38 @@ function gate4NelsonBarrAndStrongCpRge(art: RustArtifactJson): void {
 
   const vCkm = mat3Mul(mat3Dag(uu), ud)
   const tsCkmUnitErr = mat3UnitarityErr(vCkm)
+  const tsVus = cAbs(vCkm[0][1])
+  const tsVcb = cAbs(vCkm[1][2])
+  const tsVub = cAbs(vCkm[0][2])
   const tsJ = Math.abs(
     cMul(cMul(vCkm[0][1], vCkm[1][2]), cMul(cConj(vCkm[0][2]), cConj(vCkm[1][1]))).im,
   )
   const tsJRelErr = Math.abs(tsJ - 3.08e-5) / 3.08e-5
   assert(tsCkmUnitErr < 1e-13, `TS CKM unitarity error too large: ${tsCkmUnitErr}`)
+  assert(
+    Math.abs(tsVus - nb.ckm_vus) / nb.ckm_vus < 1e-9,
+    `TS vs Rust |V_us| mismatch: ts=${tsVus} rust=${nb.ckm_vus}`,
+  )
+  assert(
+    Math.abs(tsVcb - nb.ckm_vcb) / nb.ckm_vcb < 1e-9,
+    `TS vs Rust |V_cb| mismatch: ts=${tsVcb} rust=${nb.ckm_vcb}`,
+  )
+  assert(
+    Math.abs(tsVub - nb.ckm_vub) / nb.ckm_vub < 1e-9,
+    `TS vs Rust |V_ub| mismatch: ts=${tsVub} rust=${nb.ckm_vub}`,
+  )
+  assert(
+    tsVus > 0.21 && tsVus < 0.24 && Math.abs(tsVus - 0.225) / 0.225 < 0.02,
+    `TS |V_us|=${tsVus} deviates from PDG 0.2250`,
+  )
+  assert(
+    tsVcb > 0.036 && tsVcb < 0.046 && Math.abs(tsVcb - 0.0411) / 0.0411 < 0.02,
+    `TS |V_cb|=${tsVcb} deviates from PDG 0.0411`,
+  )
+  assert(
+    tsVub > 0.0033 && tsVub < 0.0041 && Math.abs(tsVub - 0.00369) / 0.00369 < 0.02,
+    `TS |V_ub|=${tsVub} deviates from PDG 0.00369`,
+  )
   assert(tsJRelErr < 0.02, `TS Jarlskog J=${tsJ} deviates from PDG 3.08e-5 by ${tsJRelErr}`)
   assert(Math.abs(tsJ - nb.ckm_jarlskog) / 3.08e-5 < 1e-9, 'TS vs Rust Jarlskog J mismatch')
 
@@ -1807,9 +1871,9 @@ function gate4NelsonBarrAndStrongCpRge(art: RustArtifactJson): void {
   recordGate(
     'MFS-G4',
     'Tier B',
-    'Independent TS 4x4 Nelson-Barr Spectrum/J & 16-Decade 2-Loop/3-Loop Strong-CP RK4 Cross-Check',
+    'Independent TS 4x4 Nelson-Barr Spectrum/CKM/J & 16-Decade 2-Loop/3-Loop Strong-CP RK4 Cross-Check',
     true,
-    `TS |Im det|/|det|=${tsDetImRel.toExponential(1)}, m_d/s/b=(${(tsDownM[0]*1e3).toFixed(2)} MeV, ${(tsDownM[1]*1e3).toFixed(1)} MeV, ${tsDownM[2].toFixed(2)} GeV), J=${tsJ.toExponential(3)}, roundtrip alpha_s err=${Math.abs(pc.alpha_s_mz_down - pc.alpha_s_mz_init).toExponential(1)}, TS RK4 cross-err=${tsBenchMaxErr.toExponential(2)}, ${surviveCheck}/${pc.survival_grid.length} grid survive, g_NB_max=${pc.dynamic_ceilings.g_nb_max_2loop_only_mpl.toExponential(2)}, non-tri |theta|=${tsCtrlTheta.toFixed(3)}`,
+    `TS |Im det|/|det|=${tsDetImRel.toExponential(1)}, m_d/s/b=(${(tsDownM[0]*1e3).toFixed(2)} MeV, ${(tsDownM[1]*1e3).toFixed(1)} MeV, ${tsDownM[2].toFixed(2)} GeV), |V_us|=${tsVus.toFixed(4)}, |V_cb|=${tsVcb.toFixed(4)}, |V_ub|=${tsVub.toFixed(5)}, J=${tsJ.toExponential(3)}, roundtrip alpha_s err=${Math.abs(pc.alpha_s_mz_down - pc.alpha_s_mz_init).toExponential(1)}, TS RK4 cross-err=${tsBenchMaxErr.toExponential(2)}, ${surviveCheck}/${pc.survival_grid.length} grid survive, g_NB_max=${pc.dynamic_ceilings.g_nb_max_2loop_only_mpl.toExponential(2)}, non-tri |theta|=${tsCtrlTheta.toFixed(3)}`,
     t0,
   )
 }

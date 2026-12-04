@@ -1956,7 +1956,67 @@ private def manifest_OsterwalderSchraderContinuumMassGap : List Unit := [
   checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_clay_hypothesis_independence_countermodels.{0})
 ]
 
-/-- Complete `1,299`-theorem manifest aggregator summing ALL `160` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.HyperbolicHierarchyAndD4Matching` (6 headline theorems). -/
+private def manifest_HyperbolicHierarchyAndD4Matching : List Unit := [
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_horosphere_k20_electroweak_warp),
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_goldberger_wise_radion_minimum),
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_kk_graviton_sturm_liouville_positivity),
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_one_loop_cdg_scale_matching_and_rg_invariance),
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_hyperbolic_monopole_parker_dilution_threshold),
+  checkHeadline (@Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_hierarchy_and_matching_honest_boundary)
+]
+
+/-- `Vibe.ModularFlavorSeesawAndStrongCPRGE` (6 headline theorems). -/
+private def manifest_ModularFlavorSeesawAndStrongCPRGE : List Unit := [
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_sl2z_fixed_point_zeros_and_hierarchy_wall),
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity),
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_seesaw_rge_mass_sum_and_mbb_bounds),
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling),
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_z18_axion_quality_vs_z5_failure),
+  checkHeadline (@Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_flavor_seesaw_strongcp_honest_boundary)
+]
+
+/-- `Vibe.CollapseBoundsAnd3DSphaleron` (6 headline theorems). -/
+private def manifest_CollapseBoundsAnd3DSphaleron : List Unit := [
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_three_way_collapse_visibility_and_heating_separation),
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_hyperbolic_ball_branch_orthogonality_decay),
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_3d_su2_hedgehog_chern_simons_half),
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_klinkhamer_manton_energy_monotonicity_and_bounds),
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_morse_index_one_saddle_and_arrhenius_barrier),
+  checkHeadline (@Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_collapse_and_3d_sphaleron_honest_boundary)
+]
+
+/-- `Vibe.DarkSectorAndJointCosmology` (6 headline theorems). -/
+private def manifest_DarkSectorAndJointCosmology : List Unit := [
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_dark_sector_relic_and_bullet_bounds),
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_joint_chi2_cholesky_positivity_and_nec),
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_joint_tt_te_ee_fisher_variance_reduction),
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy),
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_exact_omega_log_periodicity_identity),
+  checkHeadline (@Vibe.DarkSectorAndJointCosmology.thm_dsc_dark_sector_and_cosmology_honest_boundary)
+]
+
+/-- `Vibe.HumanSleepStageUnityAndValence` (6 headline theorems). -/
+private def manifest_HumanSleepStageUnityAndValence : List Unit := [
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_within_subject_pairing_eliminates_baseline_confound),
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_exact_sign_flip_permutation_type1_calibration),
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_ssa_effective_dimension_and_spectral_entropy_bounds),
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_emg_atonia_double_dissociation_identifiability),
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_cross_state_sleep_anesthesia_monotonicity),
+  checkHeadline (@Vibe.HumanSleepStageUnityAndValence.thm_hsv_sleep_eeg_and_axiome_honest_boundary)
+]
+
+/-- `Vibe.BareSubstrateKinematicsAndIsotropy` (6 headline theorems). -/
+private def manifest_BareSubstrateKinematicsAndIsotropy : List Unit := [
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_twelve_line_5design_and_m6_anisotropy),
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_lineon_4m_inertia_and_branch_splitting),
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_wf4_mixer_restores_isotropic_dispersion),
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_bound_pair_quartic_continuum_limit),
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation),
+  checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_bare_substrate_kinematics_honest_boundary)
+]
+
+/-- Complete `1,335`-theorem manifest aggregator summing ALL `166` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2117,4 +2177,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_SO5QuantumLinkSignAnd5DCoulomb.length +
   manifest_WilsonFlowJacobianAndPolchinskiLSI.length +
   manifest_D3D4BlockMassGapAnd3DBalabanBridge.length +
-  manifest_OsterwalderSchraderContinuumMassGap.length
+  manifest_OsterwalderSchraderContinuumMassGap.length +
+  manifest_HyperbolicHierarchyAndD4Matching.length +
+  manifest_ModularFlavorSeesawAndStrongCPRGE.length +
+  manifest_CollapseBoundsAnd3DSphaleron.length +
+  manifest_DarkSectorAndJointCosmology.length +
+  manifest_HumanSleepStageUnityAndValence.length +
+  manifest_BareSubstrateKinematicsAndIsotropy.length

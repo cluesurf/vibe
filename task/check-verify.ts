@@ -182,6 +182,12 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/wilson-flow-jacobian-polchinski.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d3-d4-block-massgap-3d-balaban.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/os-continuum-massgap-audit.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/hyperbolic-hierarchy-d4-matching.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/modular-flavor-seesaw-strongcp.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/collapse-bounds-3d-sphaleron.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/dark-sector-joint-cosmology.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/human-sleep-unity-valence.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/bare-substrate-kinematics.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

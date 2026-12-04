@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "updated_at": "2026-12-03",
+  "updated_at": "2026-12-04",
   "purpose": "Exhaustive machine-readable registry of all audited topics in Vibe Theory and every open frontier problem across fundamental physics, discrete-QCA bare-rule unification, and macroscopic emergent physics, audited against mainstream external literature so no gap is omitted or buried in footnotes.",
   "summary": {
     "audited_ledger_total": 41,
@@ -210,12 +210,14 @@
           "Vibe.Gauge",
           "Vibe.StandardModelMathlib",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.DiscreteFlavorCouplingsAndStrongCP"
+          "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+          "Vibe.HyperbolicHierarchyAndD4Matching"
         ],
         "verified_results": [
           "Exact Q = T_3 + Y charge quantization under 2t + 3d + 6Y = 0 (mod 6) across all 16 Weyl states and GUT-scale normalization Tr(T_3^2)/Tr(Q^2) = 3/8.",
           "Weyl color-octet (8,1,0)_W threshold plus exact Machacek-Vaughn 2-loop Delta B_{ij} unification giving M_X = 3.83e16 GeV and proton lifetime tau_p = 8.23e37 yr (clearing Super-Kamiokande, above Hyper-Kamiokande 10-yr reach).",
-          "4D D_4 and Z^4 lattice tadpole matching (I_Z4 = 0.15493344 vs Watson 3.32e-7, D_4 face-diagonal O(k^6) halving ratio 3.998), exact Machacek-Vaughn quantum-number Spin(10) 2-loop unification across 5 threshold models (including Hyper-Kamiokande testable tau_p = 9.31e34 yr and MS-bar delta_alpha), and explicit discrete UV bare-coupling no-go wall (min |Delta alpha^-1(M_Z)| = 2.62, 291 sigma)."
+          "4D D_4 and Z^4 lattice tadpole matching (I_Z4 = 0.15493344 vs Watson 3.32e-7, D_4 face-diagonal O(k^6) halving ratio 3.998), exact Machacek-Vaughn quantum-number Spin(10) 2-loop unification across 5 threshold models (including Hyper-Kamiokande testable tau_p = 9.31e34 yr and MS-bar delta_alpha), and explicit discrete UV bare-coupling no-go wall (min |Delta alpha^-1(M_Z)| = 2.62, 291 sigma).",
+          "1-loop pure-gauge D_4 and Z^4 Celmaster-Dashen-Gross Lambda-parameter matching (SU(2) 19.82, SU(3) 28.80, 0.018% err), live commensurate-torus continuum R_xi matching (D_4 (a, b) = (-2.0018, -0.2489) vs (-2.0, -0.25), real residual 5.53e-5), hyperbolic monopole Parker/MACRO/closure dilution (k_Parker = k_MACRO = 9, k_Omega = 10, Preskill g_* = 106.75 shift 0.442 < 0.5 shells), and minimal SU(5) exclusion contrasted against Spin(10) clearing Super-Kamiokande (2.4e34 yr) and Hyper-Kamiokande 10-yr (7.8e34 yr)."
         ],
         "scope_boundary": "Group-theoretic charge quantization, GUT-scale ratio 3/8, and threshold RG unification do not fix the UV coupling strength alpha = 1/137.036 from bare geometry or derive monopole dilution."
       },
@@ -242,12 +244,14 @@
           "Vibe.StandardModelMathlib",
           "Vibe.ModularFlavorHiggs",
           "Vibe.ChiralSMGHiggsStrongCP",
-          "Vibe.DiscreteFlavorCouplingsAndStrongCP"
+          "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+          "Vibe.HyperbolicHierarchyAndD4Matching"
         ],
         "verified_results": [
           "Exact custodial SO(5) rho = 1 and M_gamma = 0, 1-loop Coleman-Weinberg stability checks, and Barbieri-Giudice fine-tuning floor Delta_BG >= 1/(2 xi).",
           "Exact SO(5)/SO(4) MCHM4 global minimum (cos(v_h/f) = -alpha/(2 beta), m_H^2 = (2 beta / f^2) xi, Delta_BG = 2(1-xi)/xi), 1-loop quartic instability trigger, and 5-coupling 2-loop SM RGE solver (m_t -> M_Pl, RK4 error 2.76e-14) giving vacuum instability scale Lambda_I = 8.69e9 GeV, metastable bounce action S_B = 1887.1, and conservative tree-level scalar-portal stabilization (Delta lambda = 0.01082 at M_S = 2 TeV).",
-          "Exact 7-coupling 2-loop Higgs scalar-portal RGE verified via lambda_HS -> 0 Ward identity (RK4 err 3.31e-14 SM / 3.92e-13 portal, Lambda_I = 10^10.04 GeV, C_Veltman = -3.453), (M_S, lambda_HS) stability/metastability/Landau phase map, and exact MCHM4/MCHM5 di-Higgs and kappa_V bounds."
+          "Exact 7-coupling 2-loop Higgs scalar-portal RGE verified via lambda_HS -> 0 Ward identity (RK4 err 3.31e-14 SM / 3.92e-13 portal, Lambda_I = 10^10.04 GeV, C_Veltman = -3.453), (M_S, lambda_HS) stability/metastability/Landau phase map, and exact MCHM4/MCHM5 di-Higgs and kappa_V bounds.",
+          "Machine-checked {3,4,3,4} horosphere hierarchy window 35 < 20 ln(3 + 2 sqrt(2)) < 36 in Lean, exact UV-subtracted Goldberger-Wise Thomas tridiagonal BVP stabilizing the warped throat at k_* = 20 shells (max residual 2.2e-16), and Bessel J_1 Kaluza-Klein graviton plus explicit gw_eps LHC radion phenomenology rows (canonical eps = 0.05 giving m_rad = 0.169 TeV)."
         ],
         "scope_boundary": "Effective-potential stability, 2-loop RGE running, and tuning bounds do not derive the physical scale v = 246.22 GeV or m_H = 125.13 GeV from bare geometry."
       },
@@ -276,12 +280,14 @@
           "Vibe.BornWaveguideHardwareClosure",
           "Vibe.ExperientialUnityBoundary",
           "Vibe.MeasurementCollapseAndSphaleronBaryogenesis",
-          "Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG"
+          "Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG",
+          "Vibe.CollapseBoundsAnd3DSphaleron"
         ],
         "verified_results": [
           "Gleason q = 2 exponent uniqueness under orthogonal subspace additivity (exact 1/6 defect at q = 4), permutation envariance, 1/(4 N eps^2) finite-N concentration, and branch-resolved Quantum Darwinism washout.",
           "Exact Wigner-von Neumann linearity no-go for single-outcome branching, Gisin-Polchinski no-signaling constraint on nonlinear pure-state maps, exact 1+10-qubit (2048-dim) Quantum Darwinism mutual-information plateau (3.33e-16 match), and quantitative CSL vs unitary QCA discriminator across LISA Pathfinder, Majorana/Gran Sasso, and Vinante cantilever bounds (Adler excluded, GRW open for nanoparticle interferometry, unitary lambda = 0 unexcluded).",
-          "Wigner-von Neumann and Gisin-Polchinski trilemma paired with exact 1D CSL spatial-decoherence quadrature predicting MAQRO 10^8 amu GRW interferometric visibility V_GRW = 0.01270 against strictly unitary QCA V = 1.0."
+          "Wigner-von Neumann and Gisin-Polchinski trilemma paired with exact 1D CSL spatial-decoherence quadrature predicting MAQRO 10^8 amu GRW interferometric visibility V_GRW = 0.01270 against strictly unitary QCA V = 1.0.",
+          "Exact 4 sqrt(pi) Donadi/Majorana Germanium X-ray spontaneous-radiation normalization and official PRL 130, 239902 erratum R_0 = 2.54 A (matching Gran Sasso 51.54 vs 52 and Majorana 0.495 vs 0.494, with GRW 1986 sitting 50x below Majorana at ratio 0.0202 and excluded = false), real Vinante 2020 47-layer WO_3/SiO_2 multilayer cantilever bound (lambda_max(1e-7 m) = 1.93e-11 s^-1, LISA Pathfinder dominating all r_C >= 1e-5 m), and consistent Diosi-Penrose master-equation rate Gamma_DP = E_G / hbar across the full 2D (r_C, lambda) collapse exclusion triangle."
         ],
         "scope_boundary": "Dropping orthogonal subspace additivity leaves operational single-shot |c|^2 sampling as an explicit starting postulate; unitary evolution alone does not pick one branch, though CSL collapse parameters remain experimentally testable."
       },
@@ -308,12 +314,14 @@
           "Vibe.DiscreteFlavor",
           "Vibe.YukawaHierarchy",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.DiscreteFlavorCouplingsAndStrongCP"
+          "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+          "Vibe.ModularFlavorSeesawAndStrongCPRGE"
         ],
         "verified_results": [
           "Exact diagonal D_4/3D_4 wall sin^2 theta_12 in {0, 1/3, 2/3, 1}, NNI Fritzsch/GST clearance, hyperbolic geodesic step 3 - 2 sqrt(2), and 100k-trial MDL/BIC null controls.",
           "Machine-checked exact 2x2 orthogonal Gatto-Sartori-Tonin (GST) diagonalization (3.3e-17 numerical residual) separating algebraic texture structure from continuous UV Yukawa inputs.",
-          "Geodesic step r, Koide ratio Q = 0.666664 (rel err 3.30e-6), GST Cabibbo angle |V_us| = 0.2242 (1.19 sigma), exact Fritzsch NNI check (sv_err = 5.1e-14, V_cb = 1.76x PDG tension), and full-rank non-degenerate Froggatt-Nielsen unit-coefficient wall (core chi^2 = 3347, full 7,350-combination 35x35 sweep best chi^2 = 603.13) contrasted against SU(2)_L-shared q_L = [3, 2, 0] O(1) moduli in [0.61, 1.69] (chi^2 = 0.047)."
+          "Geodesic step r, Koide ratio Q = 0.666664 (rel err 3.30e-6), GST Cabibbo angle |V_us| = 0.2242 (1.19 sigma), exact Fritzsch NNI check (sv_err = 5.1e-14, V_cb = 1.76x PDG tension), and full-rank non-degenerate Froggatt-Nielsen unit-coefficient wall (core chi^2 = 3347, full 7,350-combination 35x35 sweep best chi^2 = 603.13) contrasted against SU(2)_L-shared q_L = [3, 2, 0] O(1) moduli in [0.61, 1.69] (chi^2 = 0.047).",
+          "Exact SL(2, Z) Dedekind eta and Klein j covariance (3.08e-15), 8 stabilized CFIQL scalar-potential minima inside the fundamental domain F (tangential_grad / v_scale <= 6.7e-15), smooth-pocket hierarchy wall (max = 3132, 0/1000 random draws), genuine strictly holomorphic Z_3^{ST}-protected (1, |u|, |u|^2) Yukawa SVD at deep-omega minimum (|u| = 1.445e-3, min_q0 = 0.995, ratio 8.058e5, 50-draw random O(1) minimum 1.58e5), and full 6-quark PDG running spectrum (m_d = 2.70 MeV, m_s = 55.0 MeV, m_b = 2.85 GeV) with all 4 CKM observables (|V_us| = 0.2250, |V_cb| = 0.0411, |V_ub| = 0.00369, J = 3.080e-5)."
         ],
         "scope_boundary": "Current flavor fits rely on continuous real UV Yukawa moduli rather than zero-parameter derivation from bare {3,4,3,4} geometry."
       },
@@ -338,12 +346,14 @@
         "lean_modules": [
           "Vibe.DiscreteFlavor",
           "Vibe.ChiralSMGHiggsStrongCP",
-          "Vibe.DiscreteFlavorCouplingsAndStrongCP"
+          "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+          "Vibe.ModularFlavorSeesawAndStrongCPRGE"
         ],
         "verified_results": [
           "Exact Jarlskog invariance, discrete Z_18 phases in Z[zeta_9], tree-level Nelson-Barr theta_bar_tree = 0, and 16,384-point 2-loop EDM scan.",
           "Exact 2x2 and 4x4 block-triangular Nelson-Barr real determinant paired with unitary 3x3 Jarlskog witness and non-triangular control, 4x4 Schur CKM (J = 2.89e-5) with Dine-Draper radiative portal ceiling (lambda_portal < 1.76e-7), and exact Kamionkowski-March-Russell discrete Z_n axion quality theorem with strict M_Pl-suppression proving Z_18 clears nEDM (< 10^-64 full M_Pl, < 10^-54 reduced M_P at f_a = 10^11 GeV) vs Z_5 failure (> 10^40).",
-          "Independent Z_5..Z_18 axion quality sweep with KSVZ/DFSZ coupling curves (Z_18 log10(Delta theta) = -64.73 at f_a = 10^11 GeV, worst -46.73 vs Z_5 +40.4) and 4x4 Nelson-Barr radiative portal flow (Im det = 0.0 vs non-triangular 0.881, J_NB = 2.43e-5, Dine-Draper critical portal lambda_crit = 7.61e-9)."
+          "Independent Z_5..Z_18 axion quality sweep with KSVZ/DFSZ coupling curves (Z_18 log10(Delta theta) = -64.73 at f_a = 10^11 GeV, worst -46.73 vs Z_5 +40.4) and 4x4 Nelson-Barr radiative portal flow (Im det = 0.0 vs non-triangular 0.881, J_NB = 2.43e-5, Dine-Draper critical portal lambda_crit = 7.61e-9).",
+          "Full 4x4 Nelson-Barr real-determinant texture reproducing all 6 quark masses and all 4 CKM parameters (J = 3.080e-5) integrated across a 2-stage 16-decade UV-to-IR RK4 round-trip (alpha_s(M_Z) = 0.1180, err 0.0, TS RK4 err 9.12e-16), authentic Dine-Draper / Valenti-Vecchi 1-loop, 2-loop, and k_3-weighted 3-loop RGE plus Ellis-Gaillard 10^-19 floor (29/49 parameter points survive nEDM, g_NB_max = 3.00e-2), and Z_18 axion protection (< 10^-64 full M_Pl vs Z_5 +41.10)."
         ],
         "scope_boundary": "Tree-level Nelson-Barr cancellation, radiative Dine-Draper portal ceilings, and discrete Z_18 axion quality bounds do not yet derive UV scalar-portal sequestering or non-perturbative QCD protection directly from bare QCA beats."
       },
@@ -369,12 +379,14 @@
         "lean_modules": [
           "Vibe.BaryogenesisNeutrinoSMG",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.DiscreteFlavorCouplingsAndStrongCP"
+          "Vibe.DiscreteFlavorCouplingsAndStrongCP",
+          "Vibe.ModularFlavorSeesawAndStrongCPRGE"
         ],
         "verified_results": [
           "Type-I seesaw algebraic structure, modular Gamma_3 = A_4 Eisenstein fixed point tau = omega, normal-vs-inverted mass-sum gap, and |m_bb| > 17 meV inverted-ordering floor.",
           "Modular Gamma_3 = A_4 trimaximal TM1 closure giving sin^2 theta_12 = 0.31832 < 1/3 (0.94 sigma from NuFIT 6.0) alongside the inverted-ordering neutrinoless double-beta floor.",
-          "Strict weight-4 SL(2, Z)-invariant modular A_4 and S_4 Clebsch-Gordan Type-I seesaw benchmarks (max SL(2, Z) physical invariance err = 3.44e-13 < 1e-11, S_4 S-transform and Jacobi identities < 1e-13, |theta_2(2i)/theta_3(2i)|^2 = 3 - 2 sqrt(2)), global IO |m_bb| >= 18.17 meV (> 15 meV LEGEND-1000) vs NO funnel 0.021 meV, and Lean exact inverted-ordering mass sum bound (98 < sqrt(2409) + sqrt(2484) < 99 meV) with Dirac kappa_Maj = 0 separation."
+          "Strict weight-4 SL(2, Z)-invariant modular A_4 and S_4 Clebsch-Gordan Type-I seesaw benchmarks (max SL(2, Z) physical invariance err = 3.44e-13 < 1e-11, S_4 S-transform and Jacobi identities < 1e-13, |theta_2(2i)/theta_3(2i)|^2 = 3 - 2 sqrt(2)), global IO |m_bb| >= 18.17 meV (> 15 meV LEGEND-1000) vs NO funnel 0.021 meV, and Lean exact inverted-ordering mass sum bound (98 < sqrt(2409) + sqrt(2484) < 99 meV) with Dirac kappa_Maj = 0 separation.",
+          "Coupled Type-I seesaw and dimension-5 Weinberg operator RK4 renormalization-group running from M_R down to M_Z (TS RK4 cross-check diff = 3.32e-15) anchored at stabilized CFIQL modular minima, giving normal-ordering sum m_nu = 63.8 meV with |m_bb| = 2.66 meV and inverted-ordering sum m_nu = 102.4 meV with |m_bb| = 41.00 meV."
         ],
         "scope_boundary": "Modular EFT fixed points and seesaw formulas take continuous tau and heavy scale M_R as inputs rather than deriving them from the bare rule."
       },
@@ -402,12 +414,14 @@
           "Vibe.InflationDarkMatterCosmo",
           "Vibe.CosmoDarkSector",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.CosmologyRealDataAndBaryogenesis"
+          "Vibe.CosmologyRealDataAndBaryogenesis",
+          "Vibe.DarkSectorAndJointCosmology"
         ],
         "verified_results": [
           "Z_3 x 2T_R stability of a dark multiplet and thermal relic freeze-out window bounds with sigma_SI = 0.",
           "Self-consistent pure-vector U(1)_{B-L} Z' inelastic dark twin: dm = 0 Dirac SI is excluded 8,454x by LZ 2024, whereas dm = 250 keV suppresses the numerical Maxwell-Boltzmann recoil rate to exact 0.0 at Omega_c h^2 = 0.1200, and shared M_Z' = 480 GeV, g_f = 0.020 predicts HL-LHC displaced vertices (c tau_tot = 22.3 m at dm = 1 GeV, 0.58 m at dm = 2 GeV).",
-          "Perturbative LEP-II-safe U(1)_{B-L} Z' inelastic dark twin (Gamma/M < 0.031, M/g >= 8.45 TeV) tested directly against public HEPData LZ 2024 (ins2841863 v2) with exact Helm Xe-131 form factor, exact 3-body decay width (rel_err = 6.59e-6), and hadronic decay channels."
+          "Perturbative LEP-II-safe U(1)_{B-L} Z' inelastic dark twin (Gamma/M < 0.031, M/g >= 8.45 TeV) tested directly against public HEPData LZ 2024 (ins2841863 v2) with exact Helm Xe-131 form factor, exact 3-body decay width (rel_err = 6.59e-6), and hadronic decay channels.",
+          "Unified three-benchmark dark-sector suite audited against real HEPData LZ 2024 and Fermi-LAT bounds: Kaluza-Klein WIMP (1150 GeV, LZ 2024 0.246x, Fermi 0.085x), Z_3 SIMP (120 MeV with exact Hochberg m^{1.5} scaling, Planck cut, and exact neutrinophilic Delta N_eff = 3 expm1((4/3) ln(1 + g/5.25))), and Z_18 QCD axion (5.7 ueV)."
         ],
         "scope_boundary": "Both the minimal pure-Dirac dark twin and the inelastic U(1)_{B-L} Z' benchmark rely on EFT mediator masses and mass splittings rather than deriving dark sector parameters directly from the bare rule."
       },
@@ -434,12 +448,14 @@
           "Vibe.DynamicalCC",
           "Vibe.CosmoBackreaction",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.CosmologyRealDataAndBaryogenesis"
+          "Vibe.CosmologyRealDataAndBaryogenesis",
+          "Vibe.DarkSectorAndJointCosmology"
         ],
         "verified_results": [
           "Exact unimodular and Kaloper-Padilla cancellation of arbitrary constant vacuum shifts (V_0 = 10^12), Weinberg 500/729 anthropic ceiling, and honest falsification of Cheeger dark energy against DESI DR1/DR2.",
           "Ghost-free thawing quintessence benchmark fitting DESI DR2 BAO with chi^2 = 11.06 (compared against LCDM 11.16 and falsified Cheeger HDE Delta chi^2 = +100.7).",
-          "Self-consistent Planck 2018 baseline (r_* = 144.430 Mpc, r_d = 147.089 Mpc, chi^2_CMB = 0.261) paired with real Cobaya DESI DR2 2025 BAO (13x13 cov) deterministic multi-restart Nelder-Mead comparison across 6 models (LCDM chi^2 = 14.97, Cheeger HDE w_a = +0.2467 with Delta chi^2 = +100.2, thawing NEC Delta chi^2 = -0.013 / Delta AIC = +1.99, CPL chi^2 = 7.213, and n = 3 axion EDE a^-4.5 runaway vs Planck omega_c h^2 H_0 = 69.93 km/s/Mpc)."
+          "Self-consistent Planck 2018 baseline (r_* = 144.430 Mpc, r_d = 147.089 Mpc, chi^2_CMB = 0.261) paired with real Cobaya DESI DR2 2025 BAO (13x13 cov) deterministic multi-restart Nelder-Mead comparison across 6 models (LCDM chi^2 = 14.97, Cheeger HDE w_a = +0.2467 with Delta chi^2 = +100.2, thawing NEC Delta chi^2 = -0.013 / Delta AIC = +1.99, CPL chi^2 = 7.213, and n = 3 axion EDE a^-4.5 runaway vs Planck omega_c h^2 H_0 = 69.93 km/s/Mpc).",
+          "Joint 4-probe cosmology fit combining verbatim Chen et al. (2019) Planck 2018 CMB distance priors, Cobaya DESI DR2 BAO, Pantheon+ 20-bin STAT+SYS supernova covariance (Omega_m = 0.3327 +- 0.0182 vs Brout et al. 0.334 +- 0.018), and SH0ES 2022 with 9/9 upstream SHA-256 and 2/2 bundle SHA-256 verified: LCDM chi^2 = 51.41, CPL Delta chi^2 = -7.36, warped-scalar NEC Delta chi^2 = -2.57, and Cheeger HDE honestly falsified at Delta chi^2 = +103.0."
         ],
         "scope_boundary": "Unimodular cancellation removes radiative shifts but leaves the integration constant Lambda_int unfixed, and thawing quintessence uses effective field inputs rather than a bare-rule derivation."
       },
@@ -465,12 +481,14 @@
         "lean_modules": [
           "Vibe.InflationDarkMatterCosmo",
           "Vibe.TractableFrontiersClosure",
-          "Vibe.CosmologyRealDataAndBaryogenesis"
+          "Vibe.CosmologyRealDataAndBaryogenesis",
+          "Vibe.DarkSectorAndJointCosmology"
         ],
         "verified_results": [
           "Zero-parameter {3,4,3,4} hyperbolic log-frequency omega_log = 2 pi / ln lambda = 2.162338, plateau slow-roll bounds (n_s = 0.9644, r = 0.0036), and hyperbolic bulk spectral gap lambda_gap > 1/2.",
           "Discrete scale-invariant {3,4,3,4} CMB modulation template at omega_log = 2.162338 with explicit Tier-C underdetermination witnesses separating geometric frequency from UV amplitude.",
-          "Real NASA IRSA Planck 2018 PR3 TT + theory GLS test of {3,4,3,4} omega_log = 2.162338 (A_hat = 0.00057, p = 0.9484, unified A_95 = 0.00378 / 0.00537 / 0.00350, real D_ell^EE CMB-S4 sigma = 0.000672), Past Hypothesis {3,4,3,4} cusp entropy arrow (S(r+1) - S(r) >= ln 18), and joint Planck 2018 + DESI DR2 + SH0ES 2022 EDE tension audit."
+          "Real NASA IRSA Planck 2018 PR3 TT + theory GLS test of {3,4,3,4} omega_log = 2.162338 (A_hat = 0.00057, p = 0.9484, unified A_95 = 0.00378 / 0.00537 / 0.00350, real D_ell^EE CMB-S4 sigma = 0.000672), Past Hypothesis {3,4,3,4} cusp entropy arrow (S(r+1) - S(r) >= ln 18), and joint Planck 2018 + DESI DR2 + SH0ES 2022 EDE tension audit.",
+          "Joint real NASA IRSA Planck PR3 TT+TE+EE exact 3x3 Knox plus bin-65 width-17 2x2 GLS audit of omega_log = 2.162338 (sigma tightening TT 0.00175 -> Knox 0.00168, honest null A_hat = 0.00101, p = 0.850, 430-prime Weyl QMC calibration mean dChi2 = 2.04 and frac(p < 0.05) = 0.048, 3x3 Knox CMB-S4 2.48x tighter) paired with conditional Starobinsky/horosphere plateau RK4 integration (N = 58 giving n_s = 0.9667 and r = 0.00316, RK4 err 1.50e-11)."
         ],
         "scope_boundary": "Slow-roll plateau bounds and geometric frequency omega_log do not derive V(phi), A_s, the Past Hypothesis initial state, or resolve the Planck vs SH0ES Hubble tension (67.4 vs 73.0 km/s/Mpc)."
       },
@@ -497,12 +515,14 @@
         "lean_modules": [
           "Vibe.BaryogenesisNeutrinoSMG",
           "Vibe.MeasurementCollapseAndSphaleronBaryogenesis",
-          "Vibe.CosmologyRealDataAndBaryogenesis"
+          "Vibe.CosmologyRealDataAndBaryogenesis",
+          "Vibe.CollapseBoundsAnd3DSphaleron"
         ],
         "verified_results": [
           "Boltzmann recurrence, unitary Sakharov shutdown negative controls, and a 2-RHN pure-PMNS witness hitting eta_B = 6.120 x 10^-10 at sum m_nu = 0.0611 eV.",
           "Exact rational Harvey-Turner SM electroweak sphaleron equilibrium theorem (B/(B-L) = 28/79, L/(B-L) = -51/79 for N_g = 3, N_H = 1, with (1,1) -> 12/35 and (3,2) -> 8/23 controls), 1+1D L = 64 lattice Abelian-Higgs Manton sphaleron saddle (N_CS = 0.5, E_sph = 1.8845, index-1 Hessian with eigenvector-projected U(1)/translation zero modes, real-time Gauss-preserving winding Delta N_CS = +1 vs sub-threshold 0), and coupled 3-flavor GL-RK4 leptogenesis in the equilibrated M_1 = 10^4 GeV regime matching eta_B = 6.120e-10 with 3 exact Sakharov zero controls.",
-          "64-trajectory L = 64 real-time lattice sphaleron diffusion (Chern-Simons diffusion D_CS 59.9x, winding D_W 123.5x, Arrhenius R^2 = 0.972, sub-barrier plasmon |N_CS| = 0.251 with Delta N_W = 0.0) paired with 3-flavor leptogenesis (eta_B = 6.120e-10) and 3 exact Sakharov zero controls."
+          "64-trajectory L = 64 real-time lattice sphaleron diffusion (Chern-Simons diffusion D_CS 59.9x, winding D_W 123.5x, Arrhenius R^2 = 0.972, sub-barrier plasmon |N_CS| = 0.251 with Delta N_W = 0.0) paired with 3-flavor leptogenesis (eta_B = 6.120e-10) and 3 exact Sakharov zero controls.",
+          "Exact Klinkhamer-Manton 1984 3D SU(2)-Higgs BVP ODE solver across lambda/g^2 in [0, 10] (B = [1.5202..2.3649], max residual 5.18e-13, SM electroweak barrier 9.093 TeV, independent TS N = 80 B(0.5) = 1.9764), L = 14^3 3D lattice SU(2)-Higgs energy and gauge-invariance certification (gauge_err = 1.07e-14), exact index-1 Morse saddle Hessian (lam_0 = -0.7344 < 0 < 0.3049, Manton overlap 0.9684), and 3+1D radial plus 3D L = 8 symplectic winding dynamics (Delta N_CS = +1.0000, energy err 1.2e-7, |Q_pos| = 9.18e-3, relative CP symmetry 1.89e-16, 3D Gauss err 2.55e-15)."
         ],
         "scope_boundary": "The 2-RHN and 3-flavor leptogenesis calculations use effective heavy right-handed neutrino inputs rather than deriving heavy Majorana masses and CP asymmetries from bare {3,4,3,4} dynamics."
       },
@@ -585,7 +605,8 @@
           "Vibe.LoopLorentzProtectionAndHierarchy",
           "Vibe.AllLoopLorentzAndScaleHierarchy",
           "Vibe.FullTwoLoopQEDAndLorentzianWickProtection",
-          "Vibe.ChiralGaugeSMGAndNonPertLorentz"
+          "Vibe.ChiralGaugeSMGAndNonPertLorentz",
+          "Vibe.BareSubstrateKinematicsAndIsotropy"
         ],
         "verified_results": [
           "Exact 4th-order D_4 Symanzik isotropy canceling O(k^2) anisotropy, all 10 Poincare commutators closing on the Symanzik slice, and 4D Euclidean W(F_4) canceling dim-4 and dim-6 Lorentz-violating tensors.",
@@ -595,7 +616,8 @@
           "Generalized 4D W(B_4)/W(F_4) 1-loop interacting QED kinetic and vacuum-polarization isotropy with conserved Peierls 1-photon and 2-photon seagull lattice vertices enforcing exact U(1) Ward identities (|Pi(0)| <= 4.01e-17, |Pi^{(2)}_{long}| <= 8.86e-16) and exact linear Dirac vs quadratic photon speed renormalization: W(F_4) gives |Delta c_{f-gamma}^{(1)}| = 3.40e-17 vs converged L = 28 Collins O_h foliation negative control +1.1365e-3 (1.1365e+12x Crab Nebula bound), exact O^+(4,1; Z[sqrt(2)]) {4,3,4} horosphere zero intrinsic curvature (K_int = 0) vs bulk C_4 2 pi / 3 Levi-Civita holonomy, and N x N H^4 geodesic equilateral rhombus subdivision (N = 1..32) with non-Abelian Spin(4) lifts (||[U_{01}, U_{12}]||_F slope -3.991), genuine unitary curved covariant Dirac walk inside the curved (0,1) plane (|c_eff^2 - 1|: 1.0022 -> 2.2747e-3, slope -1.985), and tight zero-slack O(N^{-2}) suppression (N_req = 2.41e7 for 10^{-15}).",
           "Unconditional W(F_4) degree-2 and degree-4 invariant-polynomial classification over full 35-dim Sym^4 (rank(R_2) = rank(R_4) = 1 vs W(B_4) rank 2, first anisotropy at degree-6 I_6 -> dim-8 (E/M_Pl)^4), conditional all-order W(F_4) dim-4 and dim-6 collapse for every W(F_4)-covariant n-loop expansion, explicit 2-loop interacting D_4^* QED skeleton (Sigma^{(2)}_VP + nearest-neighbor Peierls photon 2-loop + exact (1-loop)^2 cross-terms) showing W(F_4) |Delta c^{(2)}_{1PI}| = 4.82e-21 and |Delta c^{(2)}_{tot}| = 8.35e-19 vs Collins O_h Delta c^{(2)}_{1PI} = -3.64e-7 and Delta c^{(2)}_{tot} = +7.14e-6 (exact 4.000x alpha^2 scaling), Jacob-Piran (n+1)/2 dim-8 astrophysical clearances (Crab 41.35 decades, Fermi-LAT 51.72 decades, LHAASO 41.97 decades), and exact O^+(4,1; Z[sqrt(2)]) horosphere scale isometry S_h with lambda = 3 + 2 sqrt(2) (forward and inverse conjugation exact 0, k = 10 clears 10^{-15} under Regge scale matching, k = 80 spans 10^{61}).",
           "Complete 4-topology 2-loop fermion self-energy and unprojected 9-term photon Ward cancellation (13.5-13.6 decades) across L = 4 -> 6 -> 8 (M_FERM = 6.0, E_f = ln 7, photon_pi2_long_over_ze_ratio decaying 1.816 -> 0.452 -> 0.0228 < 0.05 on W(F_4) and 0.0159 on Collins, independent TS DiracJet2 L = 4 match < 1e-12), actual 4D D_4 IR (b_p > 0) and UV (b_p < 0, 2-step T^2 > 0) smeared Osterwalder-Schrader Gram matrices (Cholesky = true), Mathlib HasDerivAt Kallen-Lehmann and symmetric Ward witnesses with heavy-pole -1 < 0 residue, and discrete S_h hyperbolic RG (k = 80 <-> 141.0 e-folds).",
-          "Non-perturbative strong-coupling 4D Yukawa Schwinger-Dyson fixed point across L = 4..10 and g = 0.5..4.0 (D_4 W(F_4) exact |c_f/c_b - 1| = 0.0, Crab violation factor 0.0 < 1.0, and axis-vs-Hadamard split <= 4.93e-16 across all couplings vs Z^4 cubic axis-vs-body split 8.45e-2 and Collins O_h foliation breaking |c_f/c_b - 1| = 4.07e-2 = 4.07e+13x Crab bound) plus exact non-perturbative 2-body bound-state diagonalization across all 24 D_4 root momenta (spread 4.88e-15 vs Collins 3.35e-2) and Lean W(F_4) non-perturbative self-energy isotropy and contraction theorem."
+          "Non-perturbative strong-coupling 4D Yukawa Schwinger-Dyson fixed point across L = 4..10 and g = 0.5..4.0 (D_4 W(F_4) exact |c_f/c_b - 1| = 0.0, Crab violation factor 0.0 < 1.0, and axis-vs-Hadamard split <= 4.93e-16 across all couplings vs Z^4 cubic axis-vs-body split 8.45e-2 and Collins O_h foliation breaking |c_f/c_b - 1| = 4.07e-2 = 4.07e+13x Crab bound) plus exact non-perturbative 2-body bound-state diagonalization across all 24 D_4 root momenta (spread 4.88e-15 vs Collins 3.35e-2) and Lean W(F_4) non-perturbative self-energy isotropy and contraction theorem.",
+          "Exact bare-substrate D_4 12-line 5-design moments (M_2 = 3, M_4 = 3/2, M_6 = 3/4, 9/8, 11/12), W(F_4) 16D mixer finite-difference velocities (drift 8.3e-13) with explicit 384x384 certification of 176/192 flat orthogonal bands (orth_flat_err = 5.28e-15, theta = 0 -> I_192 control 1.09e-15), bound-pair quartic continuum limit (rho_inf = 0.99967, m^2 slope 9.33 vs 28/3), and momentum-space Kwon-Tabakin Lande hydrogen clock Lorentz time-dilation closure (1s rel err 2.39e-6, 2p 1.08e-5, cancellation-free H - 4mI monotonic 4-point continuum clock tail 1s-2s = 0.004% and 1s-2p = 0.002% alongside resolved a_B = 2.0 finite-torus convergence and exact O(1/a_B^2) 2p quadrupole multiplet disclosure)."
         ],
         "scope_boundary": "Full 4-topology 2-loop QED on D_4^*, unprojected 9-term photon Ward cancellation, 4D D_4 smeared Osterwalder-Schrader reflection positivity, unconditional degree-2/4 W(F_4) invariant collapse, and the exact O^+(4,1; Z[sqrt(2)]) horosphere scale tower clear astrophysical bounds by > 40 decades on explicit extensions. Non-perturbative Lorentzian interacting QFT protection and dynamical cosmological epoch selection fixing the physical scale k remain open."
       },
@@ -708,7 +730,8 @@
           "Vibe.RelativisticDiracAndBoundaryQEC",
           "Vibe.EmpiricalHumanEEGValidation",
           "Vibe.MultiCohortHumanEEGAndPCI",
-          "Vibe.CrossLabHumanEEGAndAnesthesiaReplication"
+          "Vibe.CrossLabHumanEEGAndAnesthesiaReplication",
+          "Vibe.HumanSleepStageUnityAndValence"
         ],
         "verified_results": [
           "Model-theoretic Hard-Problem Independence proving normal, inverted-valence, and zero-experience models are structurally isomorphic (so AxiomE is formally an independent starting postulate).",
@@ -716,9 +739,10 @@
           "Exact 3x3 Hadamard-Fischer Gaussian SSA, general block SPD Schur-complement factorization, exact finite-sample 2^N sign-flip permutation Type-I calibration (tight 2/2^N floor), P_LR parity orthogonality, and validated --eeg-cov CLI with scalp-isolated SSA and env_channels support.",
           "Real open-access human EEG validation on OpenNeuro ds005620 (N = 10 pilot -> expanded to full N = 19 clean resting humans, 10 with EMG, 0 ridge) and OpenNeuro ds002721 (N = 10 pilot -> expanded to full N = 31 humans, 1,240 real music trials, 992/992 Trial-0 trigger bijection): peripheral confound audit showing unipolar VEOG+HEOG cranial volume conduction drives 99.3% of awake E_ext, while EMG-only preserves positive awake unity (0 SSA violations, 0 laminar overlaps).",
           "Real open-access human interventional TMS-EEG PCI_st (Comolatti 2019 100-step grid) on OpenNeuro ds005620 (N = 12 paired humans, awake vs propofol sedation, physical pulse discharge locked <= 0.6 ms): primary [+16, +304] ms PCI_st collapses 23.89 -> 9.36 (d = -1.60, t = -5.53, r_rb = -0.949, 11/12 drop, exact tied-rank Wilcoxon DP & 2^12 perm p = 0.00146) while raw GMFP stays matched (3.15 vs 2.96 uV, p = 0.677). Delayed-window controls ([+32/+40, +304] ms: d = -1.51 / -1.46, p = 0.00146) and clean N = 10 excluding early +16 ms TMS decay tails (d = -2.99, 10/10 drop, W_+ = 0, p = 0.00195) sharpen the collapse, sharply dissociating from full N = 19 resting 62-ch CAR B_int which increases under propofol alpha hypersynchrony (0.527 -> 0.756, 17/19, p = 0.000126). On full N = 31 ds002721 (1,240 trials, BH-FDR and Holm across 24 contrasts), balanced 2x2 arousal C-even alpha ERD survives multiple-testing correction (p = 0.00324, q_bh = 0.0389, p_holm = 0.0389), while C-odd scalp asymmetries stay honestly null (FAA and FT_bg p = 0.779), with strictly zero-overlap Stouffer calibrations (ds005620 N = 12 vs disjoint N = 7, Z_meta = 3.64).",
-          "Cross-lab open-access human EEG replication across 2 additional independent OpenNeuro labs: clinical propofol anesthesia ds004541 (N = 7, full 7 x 8 s = 56 s block-averaged LZC on BIDS status=good primary montage with explicit 51/84 = 60.71% common_12 bad-slot disclosure: 6/7 LZC_car and D_eff drop p = 0.03125, scale-invariant h_eig_norm p = 0.156, honest incomplete early-roc recovery), condition-blind ds005620 TMS bi-exponential projection and out-of-basis (12,35)/(5,40) ms stress tests (98.5-99.96% removal, 0.85 < 1.117 < 1.25), and DENS affective EEG ds003751 (objective 500 uV RMS / 1e-6 uV^2 artifact gate flagging exact 4 corrupted trials: complete-file N = 40 ba_even_alpha g = -0.507, p = 0.00254, q_BH = 0.0305, I^2 = 0.0% vs N = 49 all-OLS q_BH = 0.3672, C-odd scalp nulls p > 0.54, clean EMG null p = 0.130)."
+          "Cross-lab open-access human EEG replication across 2 additional independent OpenNeuro labs: clinical propofol anesthesia ds004541 (N = 7, full 7 x 8 s = 56 s block-averaged LZC on BIDS status=good primary montage with explicit 51/84 = 60.71% common_12 bad-slot disclosure: 6/7 LZC_car and D_eff drop p = 0.03125, scale-invariant h_eig_norm p = 0.156, honest incomplete early-roc recovery), condition-blind ds005620 TMS bi-exponential projection and out-of-basis (12,35)/(5,40) ms stress tests (98.5-99.96% removal, 0.85 < 1.117 < 1.25), and DENS affective EEG ds003751 (objective 500 uV RMS / 1e-6 uV^2 artifact gate flagging exact 4 corrupted trials: complete-file N = 40 ba_even_alpha g = -0.507, p = 0.00254, q_BH = 0.0305, I^2 = 0.0% vs N = 49 all-OLS q_BH = 0.3672, C-odd scalp nulls p > 0.54, clean EMG null p = 0.130).",
+          "Real PhysioNet Sleep-EDF Expanded v1.0.0 within-subject sleep-stage audit (N = 12 humans, 180 condition-blind 60 s epochs = K = 5 per stage, 72/72 zero-ridge SPD matrices, exact length-6000 Bluestein DFT phase-randomized surrogates max PSD err 1.183e-12, matched K-epoch correlation MI/Fourier ratios 45.4x / 256.0x / 97.7x): REM > N3 holds in 12/12 subjects (exact Holm = 0.00488) across LZC (dz = 6.31), H_spec (dz = 6.44), 1/f slope (dz = 7.89), and permutation entropy (dz = 6.02), with D_eff Holm-significant for both REM > N3 (11/12) and Wake > N3 (10/12); exact paired-difference ANCOVA (df = 9) with 4,096-flip Freedman-Lane re-estimation confirms 4/4 REM > N3 spectral-controlled survivors (LZC alpha = +0.2456, t = 14.73, Holm-FL = 0.00391), all 4 nonlinear LZC excess tests remain honestly null (p >= 0.120), and exact 2^19 ds005620 plus 2^7 ds004541 cross-cohort anesthesia universal-Holm audits honestly report 0/6 universal survivors."
         ],
-        "scope_boundary": "Cross-lab open-access human EEG cohorts (ds005620 TMS-EEG N = 12 & resting N = 19, ds004541 clinical propofol N = 7, ds002721 music N = 31, ds003751 DENS affective N = 40/49) are analyzed with objective artifact gates, condition-blind TMS bi-exponential stress tests, exact permutation/Wilcoxon tests, BH-FDR correction, and honest null/dissociation disclosures. Prospective simultaneous N = 84 human TMS-EEG PCI + valence clinical acquisition and the psychophysical bridge AxiomE remain open Tier-C boundaries."
+        "scope_boundary": "Cross-lab open-access human EEG cohorts (PhysioNet Sleep-EDF v1.0.0 N = 12 within-subject Wake/REM/N3, ds005620 TMS-EEG N = 12 & resting N = 19, ds004541 clinical propofol N = 7, ds002721 music N = 31, ds003751 DENS affective N = 40/49) are analyzed with objective artifact gates, exact length-6000 Bluestein phase-randomized surrogates, Freedman-Lane ANCOVA, condition-blind TMS bi-exponential stress tests, exact permutation/Wilcoxon tests, BH-FDR/Holm correction, and honest null/dissociation disclosures. Prospective simultaneous N = 84 human TMS-EEG PCI + valence clinical acquisition and the psychophysical bridge AxiomE remain open Tier-C boundaries."
       },
       "why_it_is_hard": "Phenomenal experience is formally independent of third-person structural predicates (Chalmers 1995; proved in Vibe.QualiaIndependence), and empirical validation requires controlled clinical/neuroscience data acquisition.",
       "external_sources": [

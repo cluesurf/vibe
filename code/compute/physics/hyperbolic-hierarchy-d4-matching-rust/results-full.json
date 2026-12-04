@@ -2,7 +2,7 @@
   "schema": "vibe.hyperbolic_hierarchy_d4_matching.v1",
   "mode": "full",
   "threads": 12,
-  "total_elapsed_sec": 4.005094125000000,
+  "total_elapsed_sec": 4.307294084000000,
   "self_tests": {
     "all_passed": true,
     "thomas_max_residual": 2.487539194685947e-16,

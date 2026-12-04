@@ -4384,6 +4384,13 @@ mod tests {
             .unwrap();
         assert!(ns_om.v_min >= 0.0 && ns_om.v_min < 1e-20);
         assert!(ns_om.dist_to_omega > 0.010 && ns_om.dist_to_omega < 0.020);
+        let ns_deep = pa
+            .stabilized_minima
+            .iter()
+            .find(|r| r.label == "noscale_m0_n0_deep_omega")
+            .unwrap();
+        assert!(ns_deep.v_min >= 0.0 && ns_deep.v_min < 1e-20);
+        assert!(ns_deep.dist_to_omega > 0.001 && ns_deep.dist_to_omega < 0.005);
     }
 
     #[test]
@@ -4399,16 +4406,26 @@ mod tests {
         assert!(pa.null_ensemble_max_ratio < pa.mt_over_me_obs);
         assert!(pa.flat_drift_final_tau_im > 10.0);
         assert!(pa.flat_drift_final_y2_over_y1_abs < 1e-8);
-        assert!(pa.near_omega_st_proj_ratios[1] < 0.1 && pa.near_omega_st_proj_ratios[2] < 0.01);
+        assert!(pa.near_omega_st_proj_ratios[1] < 0.02 && pa.near_omega_st_proj_ratios[2] < 1e-4);
         assert!(
-            pa.near_omega_st_invariance_err < 1e-12,
-            "ST invariance err on near-omega 3x3 Yukawa too large: {}",
+            pa.near_omega_min_q0_entry_abs > 0.3,
+            "q = 0 mod 3 entries must remain unsuppressed O(1), got {}",
+            pa.near_omega_min_q0_entry_abs
+        );
+        assert!(
+            pa.near_omega_perturbed_o1_min_ratio > 1.0e5,
+            "Z_3^ST (1, |u|, |u|^2) hierarchy must remain protected under O(1) coupling perturbations: {}",
+            pa.near_omega_perturbed_o1_min_ratio
+        );
+        assert!(
+            pa.near_omega_st_invariance_err < 1e-10,
+            "ST invariance err on near-omega holomorphic 3x3 Yukawa too large: {}",
             pa.near_omega_st_invariance_err
         );
         assert!(
             pa.near_omega_resolved_y_ratio > pa.mt_over_me_obs
                 && pa.near_omega_resolved_y_ratio < 2.0e6,
-            "Genuine 3x3 near-omega Yukawa ratio out of expected natural window: {}",
+            "Genuine 3x3 holomorphic near-omega Yukawa ratio out of expected natural window: {}",
             pa.near_omega_resolved_y_ratio
         );
         assert!(pa.warp_o1_prefactor_at_k7 > 1.0 && pa.warp_o1_prefactor_at_k7 < 2.0);
