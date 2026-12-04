@@ -1,0 +1,10 @@
+[package]
+name = "so5-qlm-sign-5d-coulomb-rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true

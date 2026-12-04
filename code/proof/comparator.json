@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1275,
+  "theoremCount": 1299,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -3958,6 +3958,66 @@
       ]
     },
     {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_3d_multistep_balaban_stopping_scale_uniformity",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "(∀ (k : ℕ) (a0 g0Sq : ℝ), 0 < a0 → 0 < g0Sq → Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DGSq (k + 1) a0 g0Sq = 2 * Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DGSq k a0 g0Sq ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta (k + 1) a0 g0Sq = Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta k a0 g0Sq / 2 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta k a0 g0Sq = Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta 0 a0 g0Sq / 2 ^ k) ∧ ∀ (betaUV g0Sq a0 : ℝ), 0 < betaUV → 0 < g0Sq → 0 < a0 → a0 ≤ 4 / (betaUV * g0Sq) → ∃ K, (betaUV ≤ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta K a0 g0Sq ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta K a0 g0Sq < 2 * betaUV) ∧ (∀ k ≤ K, betaUV ≤ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DBeta k a0 g0Sq ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DGSq k a0 g0Sq ≤ 4 / betaUV) ∧ (2 / (betaUV * g0Sq) < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DPhysLen K a0 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DPhysLen K a0 ≤ 4 / (betaUV * g0Sq)) ∧ ∀ (c3 cEnt delta : ℝ), 0 < c3 → 0 < cEnt → 0 < delta → delta < 1 / 2 → 4 / betaUV < Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyPosPow (c3 / cEnt) (1 / (2 * delta)) ^ 2 → ∀ k ≤ K, Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyBalabanPeierls c3 delta √(Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale3DGSq k a0 g0Sq) * Real.exp cEnt < 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_3d_vs_4d_crossover_window_comparison",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "(2 / (679 / 1000) < 295 / 100 ∧ 425 / 100 < 5 / 4 / (294 / 1000) ∧ 479 / 100 < 5 / 2 / (521 / 1000) ∧ 2 / (679 / 1000) < 5 / 4 / (294 / 1000) ∧ 5 / 4 / (294 / 1000) < 5 / 2 / (521 / 1000)) ∧ 0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4OneLoopDelta ∧ (∀ (k : ℕ) (beta0 : ℝ), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale4DBeta (k + 1) beta0 = Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale4DBeta k beta0 - Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4OneLoopDelta) ∧ (∀ (k : ℕ) (beta0 betaUV : ℝ), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Scale4DBeta k beta0 ≤ betaUV → (beta0 - betaUV) / Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4OneLoopDelta ≤ ↑k) ∧ ∀ (beta0 betaUV : ℝ), 0 < betaUV → betaUV ≤ beta0 → ∃ K, beta0 / (2 * betaUV) < 2 ^ K ∧ 2 ^ K ≤ beta0 / betaUV ∧ ↑K ≤ Real.log (beta0 / betaUV) / Real.log 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "((∀ (r : Fin 12), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot3 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root r) (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root r) = 2) ∧ (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3AxialMat ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge._proof_3⟩ ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge._proof_3⟩ = 0 ∧ (∑ j, if ↑j ≠ 0 then Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3AxialMat ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge._proof_3⟩ j else 0) = 8) ∧ (∀ (i : Fin 5), ↑i ≠ 0 → Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3AxialMat i ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge._proof_3⟩ = 2 ∧ (∑ j, if ↑j ≠ 0 then Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3AxialMat i j else 0) = 4) ∧ (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot3 (fun μ ↦ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨1, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_1⟩ μ - Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨9, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_2⟩ μ) fun μ ↦ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨1, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_1⟩ μ - Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨9, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_2⟩ μ) = 6 ∧ (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot3 (fun μ ↦ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨8, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_3⟩ μ - Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨4, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_4⟩ μ) fun μ ↦ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨8, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_3⟩ μ - Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3Root ⟨4, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond._proof_4⟩ μ) = 6) ∧\n  ((0 * 4 + 8 * (1 + √5) = (2 + 2 * √5) * 4 ∧ 2 * 4 + 4 * (1 + √5) = (2 + 2 * √5) * (1 + √5)) ∧ 4 / (2 + 2 * √5) = (√5 - 1) / 2 ∧ 618 / 1000 < (√5 - 1) / 2 ∧ (√5 - 1) / 2 < 619 / 1000 ∧ (√5 - 1) / 2 < 679 / 1000) ∧\n    ((∀ (x0 x1 x2 : ℤ),\n          (x0 + x1 + x2) % 2 = 0 →\n            ∀ (s : Fin 5),\n              have e := Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge (x0, x1, x2) s;\n              (e.1.1 + e.1.2.1 + e.1.2.2) % 2 = 0 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondOwner e.1 e.2 = ((x0, x1, x2), s)) ∧\n        (∀ (y0 y1 y2 : ℤ),\n            (y0 + y1 + y2) % 2 = 0 →\n              ∀ (d : Fin 5),\n                have o := Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondOwner (y0, y1, y2) d;\n                (o.1.1 + o.1.2.1 + o.1.2.2) % 2 = 0 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamondEdge o.1 o.2 = ((y0, y1, y2), d)) ∧\n          (∑ x, ∑ y, ∑ z, if (↑x + ↑y + ↑z) % 2 = 0 then 5 else 0) = 160 ∧ ∀ (x y z : Fin 4), (↑x + ↑y + ↑z) % 2 = 0 → ∀ (d : Fin 5), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3TorusCov (x, y, z) d = 1) ∧\n      0 < 1 - 679 / 4000 * (679 / 4000) ∧ 0 < Vibe.SpectralBlockMassGap.diamDelta0 (679 / 4000) (987 / 10000) ∧ 0 < Vibe.SpectralBlockMassGap.diamDenomR0 (679 / 4000) (987 / 10000) ∧ 0 < Vibe.SpectralBlockMassGap.diamDeltaP (679 / 4000) (987 / 10000) ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamGUU (679 / 4000) (987 / 10000) * 1204 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamGUR (679 / 4000) (987 / 10000) * 1000 ≤ 999 / 1000 * 1204 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamGRU (679 / 4000) (987 / 10000) * 1204 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34D3DiamGRR (679 / 4000) (987 / 10000) * 1000 ≤ 999 / 1000 * 1000",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d4_q3_independent_4triangle_star_record",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "((∑ k, if Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d4_q3_independent_4triangle_star_record._proof_1⟩) (Vibe.Base.D4.root24 k) = 1 then 1 else 0) = 8 ∧ (∀ (i : Fin 4), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d4_q3_independent_4triangle_star_record._proof_1⟩) (Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus i)) = 1 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 ⟨0, Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d4_q3_independent_4triangle_star_record._proof_1⟩) (Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus i)) = 1) ∧ (∀ (i j : Fin 4), i ≠ j → (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (fun μ ↦ Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus i) μ - Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus j) μ) fun μ ↦ Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus i) μ - Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus j) μ) = 4 ∧ (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (fun μ ↦ Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus i) μ - Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus j) μ) fun μ ↦ Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus i) μ - Vibe.Base.D4.root24 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus j) μ) = 4) ∧ ∀ (i j : Fin 4), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetPlus i ≠ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Q3SetMinus j) ∧ ((∀ (c a13 : ℚ), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 2 c a13 = Vibe.SpectralBlockMassGap.diamGUU c a13 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 2 c a13 = Vibe.SpectralBlockMassGap.diamGUR c a13 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 2 c a13 = Vibe.SpectralBlockMassGap.diamGRU c a13 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 2 c a13 = Vibe.SpectralBlockMassGap.diamGRR c a13) ∧ (Vibe.ZSqrt7.ofInt 12).lt Vibe.mgLambda11 ∧ (7 + √209) / 2 < 12 ∧ 12 < 4 + 4 * √7 ∧ 4 + 4 * √7 < 16 ∧ ((7 + √209) / 2) ^ 2 - 7 * ((7 + √209) / 2) - 40 = 0) ∧ (287 / 1000 < 294 / 1000 ∧ 311 / 100 * (1 / (4 * √7)) < 294 / 1000 ∧ 0 < 1 - 294 / 4000 * (294 / 4000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDelta0 4 (294 / 4000) (362 / 10000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDenomR0 4 (294 / 4000) (362 / 10000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDeltaP 4 (294 / 4000) (362 / 10000) ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 4 (294 / 4000) (362 / 10000) * 1022 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 4 (294 / 4000) (362 / 10000) * 1000 ≤ 9999 / 10000 * 1022 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 4 (294 / 4000) (362 / 10000) * 1022 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 4 (294 / 4000) (362 / 10000) * 1000 ≤ 9999 / 10000 * 1000) ∧ (0 < 1 - 709 / 10000 * (709 / 10000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDelta0 4 (709 / 10000) (41 / 1000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDenomR0 4 (709 / 10000) (41 / 1000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDeltaP 4 (709 / 10000) (41 / 1000) ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 4 (709 / 10000) (41 / 1000) * 1027 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 4 (709 / 10000) (41 / 1000) * 1000 ≤ 969 / 1000 * 1027 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 4 (709 / 10000) (41 / 1000) * 1027 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 4 (709 / 10000) (41 / 1000) * 1000 ≤ 969 / 1000 * 1000) ∧ 284 / 1000 < 285 / 1000 ∧ 0 < 1 - 285 / 4000 * (285 / 4000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDelta0 4 (285 / 4000) (345 / 10000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDenomR0 4 (285 / 4000) (345 / 10000) ∧ 0 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarDeltaP 4 (285 / 4000) (345 / 10000) ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGUcUc (285 / 4000) (345 / 10000) * 989 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGUcUs (285 / 4000) (345 / 10000) * 1142 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGUcR (285 / 4000) (345 / 10000) * 1000 ≤ 999 / 1000 * 989 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGUsR (285 / 4000) * 1000 ≤ 999 / 1000 * 1142 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGRUc (285 / 4000) (345 / 10000) * 989 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGRUs (285 / 4000) (345 / 10000) * 1142 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34DisjGRR (285 / 4000) (345 / 10000) * 1000 ≤ 999 / 1000 * 1000",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_tier_c_crossover_gap_persistence",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "(∀ (betaUV3 : ℝ), 2 < betaUV3 → 679 / 1000 < 2 ∧ 2 < betaUV3 ∧ 679 / 1000 < betaUV3 ∧ 0 < betaUV3 - 679 / 1000) ∧ (∀ (betaUV4 : ℝ), 5 / 4 < betaUV4 → 294 / 1000 < 5 / 4 ∧ 5 / 4 < betaUV4 ∧ 294 / 1000 < betaUV4 ∧ 0 < betaUV4 - 294 / 1000) ∧ (∀ (Lambda : ℝ), 0 < Lambda → 0 < Vibe.SpectralBlockMassGap.rgLatticeSpacing Lambda Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0 (294 / 1000) ∧ ∀ beta ≤ 294 / 1000, Vibe.SpectralBlockMassGap.rgLatticeSpacing Lambda Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0 (294 / 1000) ≤ Vibe.SpectralBlockMassGap.rgLatticeSpacing Lambda Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0 beta) ∧ ∀ (c3 cEnt delta : ℝ), c3 ≤ cEnt → Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyPosPow 1 (1 - delta) = 1 ∧ 1 ≤ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyBalabanPeierls c3 delta 1 * Real.exp cEnt",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_z3_1d_axial_and_checkerboard_square_block",
+      "module": "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+      "signature": "(4 * 3 = 12 ∧ 2 * 3 + 2 * 1 = 8 ∧ 4 / 12 = 1 / 3 ∧ 4 / 8 = 1 / 2 ∧ 1 / 3 < 1 / 2) ∧\n  ((∀ (x y z : ℤ), (x + y) % 2 = 0 → ∀ (s : Fin 4), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SquareOwner (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SquareEdge (x, y, z) s).1 (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SquareEdge (x, y, z) s).2 = ((x, y, z), s)) ∧\n      (∀ (x y z : ℤ) (d : Fin 2),\n          have o := Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SquareOwner (x, y, z) d;\n          (o.1.1 + o.1.2.1) % 2 = 0 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SquareEdge o.1 o.2 = ((x, y, z), d)) ∧\n        ∑ _x, ∑ _y, ∑ _z, 2 = 128 ∧ (∑ x, ∑ y, ∑ _z, if (↑x + ↑y) % 2 = 0 then 1 else 0) = 32 ∧ ∀ (x y z : Fin 4) (d : Fin 2), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3TorusCov (x, y, z) d = 1) ∧\n    0 < 1 - 2 * (555 / 10000) ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Z3SqRho (521 / 4000) (555 / 10000) (182 / 10000) ≤ 999 / 1000 ∧ 1 / 2 < 521 / 1000",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.D4PerturbationCoupling.thm_d4p_heat_kernel_seeley_dewitt_ratio",
       "module": "Vibe.D4PerturbationCoupling",
       "signature": "∑ i, ∑ μ, Vibe.D4PerturbationCoupling.d4Root i μ ^ 2 = 48 ∧ ∑ j, ∑ μ, Vibe.D4PerturbationCoupling.z4Neighbor j μ ^ 2 = 8 ∧ (24 / 8 = 3 ∧ 48 / 8 = 6) ∧ (∀ (μ ν : Fin 4), ∑ i, Vibe.D4PerturbationCoupling.d4Root i μ * Vibe.D4PerturbationCoupling.d4Root i ν = if μ = ν then 12 else 0) ∧ (∀ (μ ν : Fin 4), ∑ j, Vibe.D4PerturbationCoupling.z4Neighbor j μ * Vibe.D4PerturbationCoupling.z4Neighbor j ν = if μ = ν then 2 else 0) ∧ 12 / 2 = 6 ∧ 12 / 2 / (2 / 1) = 3 ∧ 2 / 12 * 24 = 4 ∧ 2 / 2 * 8 = 8 ∧ 2 / 12 * 24 / (2 / 2 * 8) = 1 / 2 ∧ (2 / 12) ^ 2 * (24 ^ 2 + 24) / ((2 / 2) ^ 2 * (8 ^ 2 + 8)) = 25 / 108",
@@ -6504,6 +6564,66 @@
       ]
     },
     {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_bounded_schwinger_subsequential_compactness",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "∀ (S : ℕ → ℕ → ℝ) (M : ℕ → ℝ), (∀ (i : ℕ), 0 ≤ M i) → (∀ (k i : ℕ), |S k i| ≤ M i) → ∃ φ Scont, (∀ (n : ℕ), φ n < φ (n + 1)) ∧ (∀ (i : ℕ), |Scont i| ≤ M i) ∧ ∀ (i : ℕ) (ε : ℝ), 0 < ε → ∃ N, ∀ (n : ℕ), N ≤ n → |S (φ n) i - Scont i| < ε",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_clay_hypothesis_independence_countermodels",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "((Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator 0 = 1 ∧ 0 < Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator 0) ∧\n    (∀ (t : ℝ), 0 ≤ t → 0 < Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t ∧ Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t ≤ 1) ∧\n      (∀ (ε : ℝ), 0 < ε → ∃ T, 0 ≤ T ∧ ∀ (t : ℝ), T ≤ t → Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t < ε) ∧\n        (∀ (t1 t2 : ℝ), 0 ≤ t1 → 0 ≤ t2 → |Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t1 - Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t2| ≤ 2 * |t1 - t2|) ∧\n          (∀ {ι : Type u_1} {R : ℕ} (t : ι → ℝ) (w E : Fin R → ℝ), (∀ (r : Fin R), 0 ≤ w r) → Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive (Vibe.OsterwalderSchraderContinuumMassGap.osrLaplaceKernel t w E)) ∧\n            (∀ (t1 t2 : ℝ),\n                0 ≤ t1 →\n                  0 ≤ t2 →\n                    have K := Vibe.OsterwalderSchraderContinuumMassGap.osrU1Kernel fun b ↦ if b = true then t1 else t2;\n                    0 < K true true ∧ 0 ≤ K true true * K false false - K true false ^ 2 ∧ (t1 ≠ t2 → 0 < K true true * K false false - K true false ^ 2)) ∧\n              (∀ (C m : ℝ), 0 < C → 0 < m → ∃ t, 0 ≤ t ∧ C * Real.exp (-m * t) < Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t) ∧ ∃ U, (∀ (k : ℕ), U.G k = Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator ∧ U.Ginf k = 0) ∧ ¬∃ C m, 0 < C ∧ 0 < m ∧ ∀ (t : ℝ), 0 ≤ t → |Vibe.OsterwalderSchraderContinuumMassGap.osrU1Correlator t - 0| ≤ C * Real.exp (-m * t)) ∧\n  (∀ (a : ℕ → ℝ) (m : ℝ), (∀ (k : ℕ), 0 < a k) → (∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → a k < ε) → 0 < m → (∀ (k n : ℕ), |Vibe.OsterwalderSchraderContinuumMassGap.osrCollapseAmp (a k) m (↑n * a k) - 0| = a k * Real.exp (-m * (↑n * a k))) ∧ ∀ (t : ℝ), 0 ≤ t → ∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |Vibe.OsterwalderSchraderContinuumMassGap.osrCollapseAmp (a k) m (↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t (a k)) * a k) - 0| < ε) ∧ (∀ (a : ℕ → ℝ) (m : ℝ), (∀ (k : ℕ), 0 < a k) → (∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → a k < ε) → 0 < m → (∀ (k : ℕ), Vibe.OsterwalderSchraderContinuumMassGap.osrCollapseMass (a k) m 0 = 1) ∧ (∀ (k n : ℕ), |Vibe.OsterwalderSchraderContinuumMassGap.osrCollapseMass (a k) m (↑n * a k) - 0| = Real.exp (-m * ↑n)) ∧ ∀ (t : ℝ), 0 < t → ∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |Vibe.OsterwalderSchraderContinuumMassGap.osrCollapseMass (a k) m (↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t (a k)) * a k) - 0| < ε) ∧ ∀ (m a : ℝ), 0 < m → 0 < a → Vibe.YMContinuumReduction.ymrDeltaBad a / a = a ∧ Vibe.YMContinuumReduction.ymrDeltaGood m a / a = m",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_conditional_clay_millennium_reduction",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "∀ (n : ℕ) (U : Vibe.OsterwalderSchraderContinuumMassGap.OsrUniformUVStability n) (B : Vibe.OsterwalderSchraderContinuumMassGap.OsrCrossoverBridge U),\n  have mPhys := B.c0 / B.LMax;\n  0 < mPhys ∧ ∃ φ Kcont Scont Gcont GcontInf, ∃ (hKOS : Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive Kcont), (∀ (k : ℕ), φ k < φ (k + 1)) ∧ Vibe.OsterwalderSchraderContinuumMassGap.OsrKernelPointwiseLimit (fun k ↦ U.K (φ k)) Kcont ∧ (∀ (i : ℕ) (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |U.S (φ k) i - Scont i| < ε) ∧ (∀ (i : ℕ), |Scont i| ≤ U.MS i) ∧ (∀ (t : ℝ), 0 ≤ t → ∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |U.G (φ k) (↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t (U.a (φ k))) * U.a (φ k)) - Gcont t| < ε) ∧ (∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |U.Ginf (φ k) - GcontInf| < ε) ∧ (∀ (q : Vibe.OsterwalderSchraderContinuumMassGap.OsrHilbertQuot Kcont hKOS), 0 ≤ (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner Kcont hKOS q q).re ∧ (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner Kcont hKOS q q).im = 0 ∧ ((Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner Kcont hKOS q q).re = 0 ↔ q = ⟦Vibe.OsterwalderSchraderContinuumMassGap.osrVecZero n⟧) ∧ (q ≠ ⟦Vibe.OsterwalderSchraderContinuumMassGap.osrVecZero n⟧ → 0 < (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner Kcont hKOS q q).re)) ∧ (∀ (t : ℝ), 0 ≤ t → |Gcont t - GcontInf| ≤ B.C * Real.exp (-mPhys * t)) ∧ (U.cAmp ≤ Gcont 0 - GcontInf ∧ 0 < Gcont 0 - GcontInf) ∧ ∀ (t1 t2 : ℝ), 0 ≤ t1 → 0 ≤ t2 → |Gcont t1 - Gcont t2| ≤ U.LLip * |t1 - t2|",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_rp_closed_cone_and_hilbert_quotient",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "(∀ {ι : Type u_1} (Kk : ℕ → ι → ι → ℂ) (Kcont : ι → ι → ℂ), (∀ (k : ℕ), Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive (Kk k)) → Vibe.OsterwalderSchraderContinuumMassGap.OsrKernelPointwiseLimit Kk Kcont → Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive Kcont) ∧ (∀ (n : ℕ) (K : Fin n → Fin n → ℂ) (hK : Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive K), (∀ (f g : Fin n → ℂ), Complex.normSq (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f g) ≤ (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f f).re * (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K g g).re ∧ (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f f).im = 0) ∧ (Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K (Vibe.OsterwalderSchraderContinuumMassGap.osrVecZero n) ∧ (∀ (f g : Fin n → ℂ), Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K f → Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K g → Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K (Vibe.OsterwalderSchraderContinuumMassGap.osrVecAdd f g)) ∧ (∀ (a : ℂ) (f : Fin n → ℂ), Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K f → Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K (Vibe.OsterwalderSchraderContinuumMassGap.osrVecSmul a f)) ∧ ∀ (f g : Fin n → ℂ), Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K f → Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f g = 0 ∧ Vibe.OsterwalderSchraderContinuumMassGap.osrInner K g f = 0) ∧ (∀ (p q : Vibe.OsterwalderSchraderContinuumMassGap.OsrHilbertQuot K hK), Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK q p = (starRingEnd ℂ) (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK p q)) ∧ ∀ (q : Vibe.OsterwalderSchraderContinuumMassGap.OsrHilbertQuot K hK), 0 ≤ (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK q q).re ∧ (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK q q).im = 0 ∧ ((Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK q q).re = 0 ↔ q = ⟦Vibe.OsterwalderSchraderContinuumMassGap.osrVecZero n⟧) ∧ (q ≠ ⟦Vibe.OsterwalderSchraderContinuumMassGap.osrVecZero n⟧ → 0 < (Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK q q).re)) ∧ ∀ (z : ℂ), Vibe.YMContinuumReduction.ymrComplexConj z = (starRingEnd ℂ) z",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_transfer_semigroup_descent_and_log_convexity",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "(∀ (n : ℕ) (K : Fin n → Fin n → ℂ) (hK : Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive K) (U : (Fin n → ℂ) → Fin n → ℂ) (hSub : ∀ (f g : Fin n → ℂ), U (Vibe.OsterwalderSchraderContinuumMassGap.osrVecSub f g) = Vibe.OsterwalderSchraderContinuumMassGap.osrVecSub (U f) (U g)) (hSym : ∀ (f g : Fin n → ℂ), Vibe.OsterwalderSchraderContinuumMassGap.osrInner K (U f) g = Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f (U g)),\n    have T := Vibe.OsterwalderSchraderContinuumMassGap.osrQuotOp K hK U hSub hSym;\n    (∀ (f : Fin n → ℂ), Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K f → Vibe.OsterwalderSchraderContinuumMassGap.osrNullSpace K (U f)) ∧ (∀ (p q : Vibe.OsterwalderSchraderContinuumMassGap.OsrHilbertQuot K hK), Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK (T p) q = Vibe.OsterwalderSchraderContinuumMassGap.osrQuotInner K hK p (T q)) ∧ ∀ (f : Fin n → ℂ) (m t : ℝ), (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K (U f) (U f)).re ≤ Real.exp (-2 * m * t) * (Vibe.OsterwalderSchraderContinuumMassGap.osrInner K f f).re → Vibe.OsterwalderSchraderContinuumMassGap.osrQuotNorm K hK (T ⟦f⟧) ≤ Real.exp (-m * t) * Vibe.OsterwalderSchraderContinuumMassGap.osrQuotNorm K hK ⟦f⟧) ∧\n  ∀ (R : ℕ) (w E : Fin R → ℝ) (m : ℝ), (∀ (r : Fin R), 0 ≤ w r) → (∀ (r : Fin R), m ≤ E r) → 0 < m → 0 < Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E 0 → (∀ (t : ℝ), 0 < Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E t) ∧ (∀ (t1 t2 : ℝ), Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E ((t1 + t2) / 2) ^ 2 ≤ Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E t1 * Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E t2) ∧ (∀ (t : ℝ), 0 ≤ t → Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E t ≤ Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E 0 * Real.exp (-m * t)) ∧ (∀ (t : ℝ), 0 < t → m ≤ -Real.log (Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E t / Vibe.OsterwalderSchraderContinuumMassGap.osrSpecCorr w E 0) / t) ∧ ∀ (t δ : ℝ), 0 ≤ t → 0 < δ → m ≤ Vibe.OsterwalderSchraderContinuumMassGap.osrEffMass w E (t + δ) δ ∧ Vibe.OsterwalderSchraderContinuumMassGap.osrEffMass w E (t + δ) δ ≤ Vibe.OsterwalderSchraderContinuumMassGap.osrEffMass w E t δ",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_uniform_lattice_to_continuum_gap_inheritance",
+      "module": "Vibe.OsterwalderSchraderContinuumMassGap",
+      "signature": "(∀ (t a : ℝ), 0 ≤ t → 0 < a → t - a < ↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t a) * a ∧ ↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t a) * a ≤ t ∧ Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex 0 a = 0) ∧ ∀ (a : ℕ → ℝ) (G : ℕ → ℝ → ℝ) (Ginf : ℕ → ℝ) (Gcont : ℝ → ℝ) (GcontInf C m : ℝ), (∀ (k : ℕ), 0 < a k) → (∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → a k < ε) → 0 ≤ C → 0 < m → (∀ (k n : ℕ), |G k (↑n * a k) - Ginf k| ≤ C * Real.exp (-m * (↑n * a k))) → (∀ (t : ℝ), 0 ≤ t → ∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |G k (↑(Vibe.OsterwalderSchraderContinuumMassGap.osrGridIndex t (a k)) * a k) - Gcont t| < ε) → (∀ (ε : ℝ), 0 < ε → ∃ N, ∀ (k : ℕ), N ≤ k → |Ginf k - GcontInf| < ε) → (∀ (t : ℝ), 0 ≤ t → |Gcont t - GcontInf| ≤ C * Real.exp (-m * t)) ∧ ∀ (cAmp : ℝ), (∀ (k : ℕ), cAmp ≤ G k 0 - Ginf k) → cAmp ≤ Gcont 0 - GcontInf",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
       "name": "Vibe.PairRuleLink.gen_pair_rules_eq",
       "module": "Vibe.Compute.PairRuleLink",
       "signature": "Vibe.Generated.pairRuleTables.length = 24 ∧ Vibe.Generated.pairRuleTables.Nodup ∧ (∀ t ∈ Vibe.Generated.pairRuleTables, t.length = 9 ∧ Vibe.PairRuleLink.encodeRule (Vibe.PairRuleLink.decodeRule t) = t) ∧ (List.map (fun n ↦ Vibe.PairRuleLink.encodeRule (Vibe.prTable n)) Vibe.prRuleCodes).Perm Vibe.Generated.pairRuleTables ∧ ∀ (B : Vibe.Pair → Vibe.Pair), Vibe.PrSumPres B ∧ Vibe.PrInj B ↔ ∃ t ∈ Vibe.Generated.pairRuleTables, ∀ (p : Vibe.Pair), B p = Vibe.PairRuleLink.decodeRule t p",
@@ -7179,6 +7299,66 @@
       "module": "Vibe.SimulationContract",
       "signature": "∀ {X A : Type} (φ : X → X) (τ : ℕ) (σ : A → X) (F : X → A) (G : A → A), Vibe.SimulationContract.Contract φ τ σ F G → ∀ (n : ℕ) (x : X), (∃ a, σ a = x) → ∃ a, σ a = Vibe.SimulationContract.iter φ (τ * n) x",
       "axioms": []
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_elitzur_gauge_orbit_obstruction",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "(∀ {G : Type} [inst : Fintype G] {m : ℕ} (rep : G → Matrix (Fin m) (Fin m) ℂ) (W : G → ℝ) (W0 : ℝ) (U0 : Matrix (Fin m) (Fin m) ℂ), ∑ g, rep g = 0 → (∀ (g : G), W g = W0) → ∑ g, ↑(W g) • (rep g * U0) = 0 ∧ (∑ g, ↑(W g) • (rep g * U0)).trace = 0) ∧ ∑ g, Vibe.Base.Q8.mat g = 0 ∧ (∀ (beta : ℝ) (U1 U2 U3 U4 : Matrix (Fin 2) (Fin 2) ℂ), (∀ (g : Fin 8), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcQ8LocalPlaqAction beta U1 U2 U3 U4 g = -beta * (U1 * U2 * U3 * U4).trace.re) ∧ ∑ g, ↑(Real.exp (-Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcQ8LocalPlaqAction beta U1 U2 U3 U4 g)) • (Vibe.Base.Q8.mat g * U1) = 0) ∧ ∀ (beta : ℝ), (∑ g, ↑(Real.exp (-Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcQ8LocalPlaqAction beta 1 1 1 1 g)) • (Vibe.Base.Q8.mat g * 1 * 1 * 1 * (1 * (Vibe.Base.Q8.mat g).conjTranspose))).trace.re = 16 * Real.exp (2 * beta) ∧ 0 < (∑ g, ↑(Real.exp (-Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcQ8LocalPlaqAction beta 1 1 1 1 g)) • (Vibe.Base.Q8.mat g * 1 * 1 * 1 * (1 * (Vibe.Base.Q8.mat g).conjTranspose))).trace.re",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "(∀ (k : Fin 5 → ℝ), (∀ (μ : Fin 5), |k μ| ≤ Real.pi) → 2 / Real.pi ^ 2 * ∑ μ, k μ ^ 2 ≤ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDisp5 k) ∧ ((∀ (d : ℕ), 3 ≤ d → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRadialAnti d 0 = 0 ∧ ∀ (r : ℝ), HasDerivAt (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRadialAnti d) (r ^ (d - 3)) r) ∧ (∀ (R : ℝ), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRadialAnti 5 R - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRadialAnti 5 0 = R ^ 3 / 3) ∧ (∀ (r : ℝ), 0 < r → HasDerivAt Real.log (1 / r) r) ∧ ∀ (R B : ℝ), 0 < R → ∃ eps, 0 < eps ∧ eps < R ∧ B < Real.log (R / eps)) ∧ (∀ (beta I5 : ℝ), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq beta I5 = 1 - 5 / (2 * beta) * (2 * I5)) ∧ ∀ (I5 : ℝ), 0 < I5 → I5 < 12 / 100 → 5 * I5 < 3 / 5 ∧ (∀ (beta : ℝ), 5 * I5 < beta → 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq beta I5) ∧ (∀ (beta : ℝ), 3 / 5 ≤ beta → 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq beta I5) ∧ ∀ (b1 b2 : ℝ), 0 < b1 → b1 < b2 → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq b1 I5 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq b2 I5 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq b2 I5 < 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_nonstoquastic_cycle_obstruction",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "(∀ {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (i0 i1 i2 i3 : Fin n), i0 ≠ i1 → i1 ≠ i2 → i2 ≠ i3 → i3 ≠ i0 → H i0 i1 * H i1 i2 * H i2 i3 * H i3 i0 < 0 → (∀ (d : Fin n → ℝ), (∀ (i : Fin n), d i ≠ 0) → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i0 i1 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i1 i2 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i2 i3 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i3 i0 = H i0 i1 * H i1 i2 * H i2 i3 * H i3 i0) ∧ ¬∃ d, (∀ (i : Fin n), d i ≠ 0) ∧ ∀ (i j : Fin n), i ≠ j → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i j ≤ 0) ∧ (∀ {n m : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (c : ℕ → Fin n), c (2 * m) = c 0 → (∀ t < 2 * m, c t ≠ c (t + 1)) → ∏ t ∈ Finset.range (2 * m), H (c t) (c (t + 1)) < 0 → ¬∃ d, (∀ (i : Fin n), d i ≠ 0) ∧ ∀ (i j : Fin n), i ≠ j → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d H i j ≤ 0) ∧ (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham.transpose = Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 0 1 = -8 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 1 2 = 4 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 2 3 = -4 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 3 0 = -4 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 0 1 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 1 2 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 2 3 * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham 3 0 = -512 ∧ ¬∃ d, (∀ (i : Fin 8), d i ≠ 0) ∧ ∀ (i j : Fin 8), i ≠ j → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham i j ≤ 0) ∧ (∀ {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ), (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRealQuad (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStoqMajorant H) fun i ↦ |v i|) ≤ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcRealQuad H v) ∧ ∀ {N : ℕ}, 0 < N → ∀ (E Eabs : Fin N → ℝ) (E0 E0abs : ℝ), (∀ (k : Fin N), E0 ≤ E k) → (∃ k, Eabs k = E0abs) → E0abs < E0 → (∀ (beta : ℝ), 0 ≤ beta → 0 < ∑ k, Real.exp (-(beta * Eabs k)) ∧ (∑ k, Real.exp (-(beta * E k))) / ∑ k, Real.exp (-(beta * Eabs k)) ≤ ↑N * Real.exp (-(beta * (E0 - E0abs)))) ∧ ∀ (eps : ℝ), 0 < eps → ∃ beta0, 0 < beta0 ∧ ∀ (beta : ℝ), beta0 ≤ beta → ↑N * Real.exp (-(beta * (E0 - E0abs))) < eps",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_so5_square_plaquette_gauss_and_even_link_selection",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "((∀ (a : Fin 3) (α β : Fin 2), Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag α β - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag α β * Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft a = ∑ γ, Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a γ β • Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag α γ) ∧ ∀ (a : Fin 3) (α β : Fin 2), Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag α β - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag α β * Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdRight a = -∑ δ, Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdTau a α δ • Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcLinkUDag δ β) ∧ ((∀ (v : Fin 4) (a : Fin 3), (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a).conjTranspose = Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a) ∧ (∀ (J : ℝ), (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqHam J).conjTranspose = Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqHam J) ∧ ∀ (v : Fin 4) (a : Fin 3) (J : ℝ), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqPlaq - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqPlaq * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a = 0 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqHam J - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqHam J * Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcSqGauss v a = 0) ∧ (∀ {nV nE : ℕ} (src dst : Fin nE → Fin nV) (loc : Fin nE → Bool), ∑ v, Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcVertexRishons src dst loc v = nE) ∧ (∀ {nV nE : ℕ} (src dst : Fin nE → Fin nV) (loc : Fin nE → Bool), (∀ (v : Fin nV), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcVertexRishons src dst loc v % 2 = 0) → nE % 2 = 0) ∧ ∀ {nV : ℕ} (src dst : Fin 7 → Fin nV), ¬∃ loc, ∀ (v : Fin nV), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcVertexRishons src dst loc v % 2 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_tier_c_5d_nonabelian_coulomb_boundary",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "(Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.strip3Dim = 8 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.strip3CycleProduct = -512 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.strip3CycleProduct < 0 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.ladder2SingletDim = 0 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.u1StrongCoupling5D < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.u1StrongCoupling4D ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.u1StrongCoupling4D < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.o5FssBetaUpper) ∧ (∀ (I5 : ℝ), 0 < I5 → I5 < 12 / 100 → ∀ (beta : ℝ), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.o5FssBetaUpper ≤ beta → 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcO5MagSq beta I5) ∧ (∀ (cD cMon beta : ℝ), 0 < cD → 1 < cMon → 1 / cD * Real.log (2 * cMon) < beta → 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcVillainStiffness beta cD cMon) ∧ ((¬∃ d, (∀ (i : Fin 8), d i ≠ 0) ∧ ∀ (i j : Fin 8), i ≠ j → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcDiagSim d Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrip3Ham i j ≤ 0) ∧ ∑ g, Vibe.Base.Q8.mat g = 0) ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.so5QlmSignProblemObstructed = true ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.o5FssAlgebraicThresholdProved = true ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.u1VillainPeierlsAlgebraProved = true ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.elitzurLinkVanishingProved = true ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcCanonicalScope.coulomb5DNonAbelianProved = false",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness",
+      "module": "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
+      "signature": "(∀ (cD cMon : ℝ), 0 < cD → 1 < cMon → 0 < 1 / cD * Real.log cMon ∧ (∀ (beta : ℝ), 1 / cD * Real.log cMon < beta → 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon < 1 ∧ ∀ (N : ℕ), Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon * Vibe.Base.RealAnalysis.geomPartialSumReal (Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon) N < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon / (1 - Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon)) ∧ ∀ (beta : ℝ), 1 / cD * Real.log (2 * cMon) < beta → Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcMonopoleWeight beta cD cMon < 1 / 2 ∧ 0 < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcVillainStiffness beta cD cMon) ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrongCouplingBound 4 = 1 / 12 ∧ Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrongCouplingBound 5 = 1 / 16 ∧ ∀ (d : ℕ), 4 ≤ d → ∀ (beta : ℝ), 0 < beta → beta < Vibe.SO5QuantumLinkSignAnd5DCoulomb.sqcStrongCouplingBound d → 2 * (2 * ↑d - 2) * beta < 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
     },
     {
       "name": "Vibe.SpectralAlgebraicity.thm_sp_gamma24_racg_commutation_structure",
@@ -11878,6 +12058,66 @@
       "name": "Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_vandermonde_toron_repulsion_and_effective_hessian",
       "module": "Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills",
       "signature": "((Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyComm Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma1 = (2 * Complex.I) • Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma2 ∧ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyComm Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma1 ≠ 0) ∧ (Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyComm Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma2 = (-2 * Complex.I) • Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma1 ∧ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyComm Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma2 ≠ 0) ∧ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyComm Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtySigma3 = 0) ∧ (∀ (theta : ℝ), 0 < theta → theta < 2 * Real.pi → 0 < Real.sin (theta / 2) ∧ 0 < Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyTransFreq theta ∧ HasDerivAt Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV (Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV1 theta) theta ∧ HasDerivAt Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV1 (Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV2 theta) theta ∧ 1 / 2 ≤ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV2 theta ∧ 0 < Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV2 theta) ∧ (Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV1 Real.pi = 0 ∧ Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyVandermondeV2 Real.pi = 1 / 2) ∧ ∀ (theta : ℝ), HasDerivAt Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyU1EffV 0 theta ∧ HasDerivAt (fun x ↦ 0) 0 theta",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "(∀ (Vt Vx Vx1 : ℝ → ℝ) (t0 x0 vt vxx : ℝ), Vx x0 = Vt t0 → HasDerivAt Vt vt t0 → HasDerivAt Vx (Vx1 x0) x0 → HasDerivAt Vx1 vxx x0 → HasDerivAt (fun t ↦ Real.exp (-Vt t)) (Real.exp (-Vt t0) * -vt) t0 ∧ HasDerivAt (fun x ↦ Real.exp (-Vx x)) (-Real.exp (-Vx x0) * Vx1 x0) x0 ∧ HasDerivAt (fun x ↦ -Real.exp (-Vx x) * Vx1 x) (Real.exp (-Vx x0) * (Vx1 x0 ^ 2 - vxx)) x0 ∧ (Real.exp (-Vt t0) * -vt = 1 / 2 * (Real.exp (-Vx x0) * (Vx1 x0 ^ 2 - vxx)) ↔ vt = 1 / 2 * vxx - 1 / 2 * Vx1 x0 ^ 2)) ∧\n  (∀ (c0 : ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 0 = c0) ∧\n    (∀ (c0 t : ℝ), 1 + t * c0 ≠ 0 → HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0) (-Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 t ^ 2) t) ∧\n      (∀ (c0 : ℝ), 0 < c0 → ∀ (t : ℝ), 0 ≤ t → 0 < 1 + t * c0 ∧ 0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 t ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 t ≤ c0) ∧\n        ∀ c0 < 0,\n          have tStar := 1 / -c0;\n          0 < tStar ∧ 1 + tStar * c0 = 0 ∧ (∀ (t : ℝ), 0 ≤ t → t < tStar → 0 < 1 + t * c0 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 t < 0) ∧ ∀ (M : ℝ), 0 < M → ∃ t, 0 ≤ t ∧ t < tStar ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjRiccati c0 t < -M",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_polchinski_lsi_g1_stall_discriminant",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "((∀ (i : Fin 24), Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyD4EdgeTriCount i = 8) ∧ (∀ (beta t : ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjKappaEff beta t = 2 - 24 * beta + t⁻¹) ∧ 1 / 12 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin) ∧ (∀ (beta t : ℝ), 0 ≤ beta → beta ≤ 1 / 12 → 0 < t → 0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjKappaEff beta t) ∧ (∀ (beta : ℝ), 1 / 12 < beta → 0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta ∧ (∀ (t : ℝ), 0 < t → t < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta → 0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjKappaEff beta t) ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjKappaEff beta (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta) = 0 ∧ ∀ (t : ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta < t → Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjKappaEff beta t < 0) ∧ (∀ (beta1 beta2 : ℝ), 1 / 12 < beta1 → beta1 < beta2 → Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta2 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta1) ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall (5 / 4) = 1 / 28",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_pushforward_effective_action_and_hessian_obstruction",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "(∀ (beta : ℝ) (S0 S0' S0'' Phi' Phi'' Phi''' u : ℝ → ℝ) (v0 : ℝ), Phi' (u v0) ≠ 0 → HasDerivAt u (Phi' (u v0))⁻¹ v0 → HasDerivAt S0 (S0' (u v0)) (u v0) → HasDerivAt S0' (S0'' (u v0)) (u v0) → HasDerivAt Phi' (Phi'' (u v0)) (u v0) → HasDerivAt Phi'' (Phi''' (u v0)) (u v0) → HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushAction beta S0 Phi' u) (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushGrad beta S0' Phi' Phi'' u v0) v0 ∧ HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushGrad beta S0' Phi' Phi'' u) (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare beta (S0'' (u v0)) (Phi' (u v0)) + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHCoord beta (S0' (u v0)) (Phi' (u v0)) (Phi'' (u v0)) + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHJac (Phi' (u v0)) (Phi'' (u v0)) (Phi''' (u v0))) v0) ∧ (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 = 1 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHCoord 1 0 1 2 = 0 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHJac 1 2 0 = -8 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHCoord 1 0 1 2 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHJac 1 2 0 = -7 ∧ 0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHCoord 1 0 1 2 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHJac 1 2 0 < 0) ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitInv 0 = 0 ∧ (∀ (v : ℝ), -(1 / 2) < v → Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitInv v) = v) ∧ HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushAction 1 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitS0 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi1 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitInv) 2 0 ∧ HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushGrad 1 (fun x ↦ x) Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi1 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi2 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitInv) (-3) 0 ∧ -3 < 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_skew_connection_trace_and_gronwall_instability",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "((∀ (v : Fin 3 → ℝ), (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v).transpose = -Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v ∧ (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v).trace = 0 ∧ ∀ (η : Fin 3 → ℝ), ∑ i, ∑ j, η i * Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v i j * η j = 0) ∧ ∀ (H : Matrix (Fin 3) (Fin 3) ℝ) (v : Fin 3 → ℝ), (-4 • H - 2 • Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v).trace = -4 * H.trace ∧ ∀ (η : Fin 3 → ℝ), ∑ i, ∑ j, η i * (-4 • H - 2 • Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjAdMat v) i j * η j = -4 * ∑ i, ∑ j, η i * H i j * η j) ∧ (∀ (E E' : ℝ → ℝ) (lamMin lamMax : ℝ), (∀ (t : ℝ), HasDerivAt E (E' t) t) → 0 < E 0 → (∀ (t : ℝ), 0 ≤ t → 0 < E t) → (∀ (t : ℝ), 0 ≤ t → lamMin * E t ≤ -(1 / 8) * E' t ∧ -(1 / 8) * E' t ≤ lamMax * E t) → ∀ (t : ℝ), 0 ≤ t → Real.exp (-8 * lamMax * t) * E 0 ≤ E t ∧ E t ≤ Real.exp (-8 * lamMin * t) * E 0 ∧ Real.exp (-4 * lamMax * t) ≤ √(E t) / √(E 0) ∧ √(E t) / √(E 0) ≤ Real.exp (-4 * lamMin * t)) ∧ (∀ (lamMin lamMax t sigmaMin sigmaMax : ℝ), 0 < sigmaMin → Real.exp (-4 * lamMax * t) ≤ sigmaMin → sigmaMax ≤ Real.exp (-4 * lamMin * t) → sigmaMax / sigmaMin ≤ Real.exp (4 * (lamMax - lamMin) * t)) ∧ ∀ (Ep Ep' Em Em' : ℝ → ℝ) (muPlus muMinus : ℝ), muMinus < 0 → 0 < muPlus → (∀ (t : ℝ), HasDerivAt Ep (Ep' t) t) → (∀ (t : ℝ), HasDerivAt Em (Em' t) t) → 0 < Ep 0 → 0 < Em 0 → (∀ (t : ℝ), 0 ≤ t → 0 < Ep t) → (∀ (t : ℝ), 0 ≤ t → 0 < Em t) → (∀ (t : ℝ), 0 ≤ t → muPlus * Ep t ≤ -(1 / 8) * Ep' t) → (∀ (t : ℝ), 0 ≤ t → -(1 / 8) * Em' t ≤ muMinus * Em t) → (∀ (t : ℝ), 0 ≤ t → √(Ep t) / √(Ep 0) ≤ Real.exp (-4 * muPlus * t) ∧ Real.exp (-4 * muMinus * t) ≤ √(Em t) / √(Em 0) ∧ Real.exp (4 * (muPlus - muMinus) * t) ≤ √(Em t) / √(Em 0) / (√(Ep t) / √(Ep 0))) ∧ (∀ (t : ℝ), 0 < t → 1 < Real.exp (4 * (muPlus - muMinus) * t) ∧ 1 < √(Em t) / √(Em 0) / (√(Ep t) / √(Ep 0))) ∧ ∀ (M : ℝ), 0 < M → ∃ t, 0 < t ∧ M < Real.exp (4 * (muPlus - muMinus) * t) ∧ M < √(Em t) / √(Em 0) / (√(Ep t) / √(Ep 0))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_su2_liouville_trace_and_monotonicity_band",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "((∀ (Lp : ℕ) (p0 theta : ℝ), HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjGeodesicPlaq p0) (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjGeodesicPlaqDeriv p0 theta) theta ∧ HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjGeodesicPlaqDeriv p0) (p0 * Real.cos theta) theta ∧ p0 * Real.cos 0 = p0 ∧ ∑ _k, p0 * Real.cos 0 = Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPlaqLapTrace Lp p0) ∧ (∀ (p0 : ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPlaqLapTrace 3 p0 = 9 * p0 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPlaqLapTrace 4 p0 = 12 * p0) ∧ (∀ {n : ℕ} (Lp : ℕ) (p0 : Fin n → ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTotalLapTrace Lp p0 = 3 * ↑Lp * (↑n - Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWilsonAction p0)) ∧ ∀ {n : ℕ} (Lp : ℕ) (p0 : Fin n → ℝ), (∀ (i : Fin n), -1 ≤ p0 i ∧ p0 i ≤ 1) → 0 ≤ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWilsonAction p0 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWilsonAction p0 ≤ 2 * ↑n ∧ |Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTotalLapTrace Lp p0| ≤ 3 * ↑Lp * ↑n) ∧ (∀ (Lp : ℕ) (P : ℝ) (L S g : ℝ → ℝ), L 0 = 0 → (∀ (s : ℝ), HasDerivAt L (-3 * ↑Lp * (P - S s)) s) → (∀ (s : ℝ), 0 ≤ S s ∧ S s ≤ 2 * P) → (∀ (s : ℝ), HasDerivAt S (-g s ^ 2) s) → ∀ (t : ℝ), 0 ≤ t → S t ≤ S 0 ∧ |L t| ≤ 3 * ↑Lp * P * t ∧ -3 * ↑Lp * P * t ≤ L t ∧ L t ≤ -3 * ↑Lp * (P - S 0) * t) ∧ (∀ (P : ℝ) (L S g : ℝ → ℝ), L 0 = 0 → (∀ (s : ℝ), HasDerivAt L (-9 * (P - S s)) s) → (∀ (s : ℝ), 0 ≤ S s ∧ S s ≤ 2 * P) → (∀ (s : ℝ), HasDerivAt S (-g s ^ 2) s) → ∀ (t : ℝ), 0 ≤ t → |L t| ≤ 9 * P * t ∧ -9 * P * t ≤ L t ∧ L t ≤ -9 * (P - S 0) * t) ∧ ∀ (P : ℝ) (L S g : ℝ → ℝ), L 0 = 0 → (∀ (s : ℝ), HasDerivAt L (-12 * (P - S s)) s) → (∀ (s : ℝ), 0 ≤ S s ∧ S s ≤ 2 * P) → (∀ (s : ℝ), HasDerivAt S (-g s ^ 2) s) → ∀ (t : ℝ), 0 ≤ t → |L t| ≤ 12 * P * t",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_tier_c_nonlocal_jacobian_boundary",
+      "module": "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
+      "signature": "((∀ (Lp : ℕ) (p0 : ℝ), ∑ _k, p0 * Real.cos 0 = Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPlaqLapTrace Lp p0) ∧ ∀ (p0 : ℝ), Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPlaqLapTrace 3 p0 = 9 * p0) ∧ (∀ (Ep Ep' Em Em' : ℝ → ℝ) (muPlus muMinus : ℝ), muMinus < 0 → 0 < muPlus → (∀ (t : ℝ), HasDerivAt Ep (Ep' t) t) → (∀ (t : ℝ), HasDerivAt Em (Em' t) t) → 0 < Ep 0 → 0 < Em 0 → (∀ (t : ℝ), 0 ≤ t → 0 < Ep t) → (∀ (t : ℝ), 0 ≤ t → 0 < Em t) → (∀ (t : ℝ), 0 ≤ t → muPlus * Ep t ≤ -(1 / 8) * Ep' t) → (∀ (t : ℝ), 0 ≤ t → -(1 / 8) * Em' t ≤ muMinus * Em t) → ∀ (M : ℝ), 0 < M → ∃ t, 0 < t ∧ M < √(Em t) / √(Em 0) / (√(Ep t) / √(Ep 0))) ∧ (0 < Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHBare 1 1 1 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHCoord 1 0 1 2 + Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushHJac 1 2 0 = -7 ∧ HasDerivAt (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPushGrad 1 (fun x ↦ x) Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi1 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitPhi2 Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjWitInv) (-3) 0) ∧ (Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall (5 / 4) = 1 / 28 ∧ (∀ (eps : ℝ), 0 < eps → ∃ betaStar, 1 / 12 < betaStar ∧ ∀ (beta : ℝ), betaStar ≤ beta → Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjPolchinskiStall beta < eps) ∧ 0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0) ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTierCScope.liouvilleGlobalBandProved = true ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTierCScope.polchinskiHjbUvBandProved = true ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTierCScope.nonlocalWilsonFlowHessianClosed = false ∧ Vibe.WilsonFlowJacobianAndPolchinskiLSI.wfjTierCScope.clayMillenniumProved = false",
       "axioms": [
         "Classical.choice",
         "propext",

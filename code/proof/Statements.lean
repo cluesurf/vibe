@@ -3,9 +3,9 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,275` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `185` library modules
-(`187` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,299` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `189` library modules
+(`191` `.lean` files total including `Vibe.lean` and `Statements.lean`).
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -1916,7 +1916,47 @@ private def manifest_Wall2ToronCurvaturePolymerAnd3DYangMills : List Unit := [
   checkHeadline (@Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope)
 ]
 
-/-- Complete `1,275`-theorem manifest aggregator summing ALL `156` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.SO5QuantumLinkSignAnd5DCoulomb` (6 headline theorems). -/
+private def manifest_SO5QuantumLinkSignAnd5DCoulomb : List Unit := [
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_nonstoquastic_cycle_obstruction),
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_so5_square_plaquette_gauss_and_even_link_selection),
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner),
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_u1_villain_4d_5d_coulomb_peierls_stiffness),
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_elitzur_gauge_orbit_obstruction),
+  checkHeadline (@Vibe.SO5QuantumLinkSignAnd5DCoulomb.thm_sqc_tier_c_5d_nonabelian_coulomb_boundary)
+]
+
+/-- `Vibe.WilsonFlowJacobianAndPolchinskiLSI` (6 headline theorems). -/
+private def manifest_WilsonFlowJacobianAndPolchinskiLSI : List Unit := [
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_su2_liouville_trace_and_monotonicity_band),
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_skew_connection_trace_and_gronwall_instability),
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_pushforward_effective_action_and_hessian_obstruction),
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler),
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_polchinski_lsi_g1_stall_discriminant),
+  checkHeadline (@Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_tier_c_nonlocal_jacobian_boundary)
+]
+
+/-- `Vibe.D3D4BlockMassGapAnd3DBalabanBridge` (6 headline theorems). -/
+private def manifest_D3D4BlockMassGapAnd3DBalabanBridge : List Unit := [
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond),
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_z3_1d_axial_and_checkerboard_square_block),
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_d4_q3_independent_4triangle_star_record),
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_3d_multistep_balaban_stopping_scale_uniformity),
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_3d_vs_4d_crossover_window_comparison),
+  checkHeadline (@Vibe.D3D4BlockMassGapAnd3DBalabanBridge.thm_d34_tier_c_crossover_gap_persistence)
+]
+
+/-- `Vibe.OsterwalderSchraderContinuumMassGap` (6 headline theorems). -/
+private def manifest_OsterwalderSchraderContinuumMassGap : List Unit := [
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_rp_closed_cone_and_hilbert_quotient.{0}),
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_transfer_semigroup_descent_and_log_convexity),
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_uniform_lattice_to_continuum_gap_inheritance),
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_bounded_schwinger_subsequential_compactness),
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_conditional_clay_millennium_reduction),
+  checkHeadline (@Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_clay_hypothesis_independence_countermodels.{0})
+]
+
+/-- Complete `1,299`-theorem manifest aggregator summing ALL `160` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2073,4 +2113,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_EPRLQuantumGravityAndUnitaryCollapse.length +
   manifest_Toric4DMemoryAndDynamicalLinkBell.length +
   manifest_D4ReflectionPositivityAndQuantumLinkDTheory.length +
-  manifest_Wall2ToronCurvaturePolymerAnd3DYangMills.length
+  manifest_Wall2ToronCurvaturePolymerAnd3DYangMills.length +
+  manifest_SO5QuantumLinkSignAnd5DCoulomb.length +
+  manifest_WilsonFlowJacobianAndPolchinskiLSI.length +
+  manifest_D3D4BlockMassGapAnd3DBalabanBridge.length +
+  manifest_OsterwalderSchraderContinuumMassGap.length

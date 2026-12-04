@@ -178,6 +178,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/toric4d-memory-dynbell.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-rp-quantum-link-dtheory.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/wall2-toron-polymer-3dym.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/so5-qlm-sign-5d-coulomb.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/wilson-flow-jacobian-polchinski.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d3-d4-block-massgap-3d-balaban.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/os-continuum-massgap-audit.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

@@ -74,6 +74,10 @@ DEFAULT_RUST_CRATES=(
   "toric4d-memory-dynbell-rust"
   "d4-rp-quantum-link-dtheory-rust"
   "wall2-toron-polymer-3dym-rust"
+  "so5-qlm-sign-5d-coulomb-rust"
+  "wilson-flow-jacobian-polchinski-rust"
+  "d3-d4-block-massgap-3d-balaban-rust"
+  "os-continuum-massgap-audit-rust"
 )
 
 MODE=""
