@@ -178,6 +178,7 @@ import Vibe.HyperbolicDenseGaugeAndDualPeterWeyl
 import Vibe.D4SU3GlueballAndRishonQuantumLink
 import Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT
 import Vibe.Ternary4DAutonomousQECAndNonAbelianBell
+import Vibe.D4SU3ContinuumScalingAndMultiStarGap
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -321,6 +322,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.D4SU3GlueballAndRishonQuantumLink`: Explicit `3 × 3` Gell-Mann `su(3)` algebra (`Tr = 1/2`, `C_2 = 4/3`), `20`-dim `SU(6)` 3-rishon `1 ⊕ 9 ⊕ 9 ⊕ 1` decomposition & polymorphic diagonal-sign-gauge 4-cycle obstruction, `SU(3)` `b_0` asymptotic freedom & 4D marginal scaling, finite `SU(3)` subgroup order & minimal-excitation gap monotonicity (`Δ(27) < Δ(54) < Σ(216) < S(1080)`), mixed fundamental-adjoint action stability lower bound, covariant 4D `D_4` block-spin intertwining & `2^4 = 16` volume scaling, and honest continuum 4D `SU(3)` mass-gap Tier-C boundary
 - `Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT`: Exact 1+1D `3-4-5-0` chiral anomaly cancellation & 3-site periodic ring Gauss law vs anomalous `3-4-4-0` obstruction, chiral transversality & massless gauge-boson stiffness criterion, `Spin(7)` many-body Luttinger propagator zero & mirror-wall gap, Ostrogradsky ghost obstruction (`c_4 > 0`) vs Osterwalder-Schrader Källén-Lehmann Lorentzian lightcone isotropy (`c_4 = 0`), dim-8 astrophysical Lorentz suppression hierarchy, and honest continuum chiral/Lorentzian QFT Tier-C boundary
 - `Vibe.Ternary4DAutonomousQECAndNonAbelianBell`: Exact 4D `GF(3)` hypercube & 3-simplex chain-complex nilpotency (`∂_2 ∂_3 = 0 mod 3`), non-degeneracy weights & `b_2(T^4) = 6`, Bravyi-Haah-Michnicki exponential splitting vs unprotected linear scaling, `Q_8 < SU(2)` group homomorphism (`Vibe.Base.Q8.mat_mul`) & color-singlet invariance, bipartite `9 × 9` Eberhard & CHSH arrival-efficiency threshold, zero-link Fraunhofer spreading obstruction, and honest bare-`U` QEC & Bell Tier-C boundary
+- `Vibe.D4SU3ContinuumScalingAndMultiStarGap`: Root-derived 4D `D_4` `R`-edge `Q_3` bipartition & exact `B_9(U)`/`B_7(R)` external incidences via `decide` on `Vibe.Base.D4.root24`, formal Weitz (2005) Theorem 2.5 overlap-obstruction theorem (`t = 0` strict minimum across all `t ∈ (0, 1]` + Spin-Pair 2D Ising counterexample + weighted `2 × 2` matrix-power decay), valid `t = 0` `m = 4` `U`-star `SU(3)` mass-gap record strictly past `0.5635` at `beta = 575/1000` (`> 2.70× β_BE^{SU(3)}`) and sharp `SU(2)` ceiling at `294/1000` with negative controls, `D_4` vs `Z^4` Wilson-flow normalization (`48/36 = 4/3`) and `8^3 × 10` volume scaling (`80/27`), `W(F_4)` rotational-breaking `O(a^2)` cancellation + exact WLS recovery, and honest Tier-C continuum/crossover boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

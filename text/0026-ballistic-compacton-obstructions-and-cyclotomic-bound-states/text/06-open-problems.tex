@@ -1,0 +1,37 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+Table~\ref{tab:scope-map} records each theorem's exact verification domain and scope boundary.
+
+\begin{table}[tb]
+\centering
+\caption{Verification map separating Lean~4 proofs from companion audits and external bridges~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Result & Verification & Exact domain & External scope boundary \\
+\midrule
+Theorem~\ref{thm:convexity} (convexity, $H_2 \ge 2$) & Lean~4 & $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ & None (all finite Coxeter words) \\
+Theorem~\ref{thm:compacton-nogo} (no-compacton) & Lean~4 + num. & $\mathbb{Z}[\omega]$, $\mathbb{N}$ & Full Fock-trajectory instantiation $M(t)$ \\
+Theorem~\ref{thm:doublon} (doublon) & Lean~4 + num. & $\mathbb{Z}[\omega][1/13]$ & $4\mathrm{D}$-to-$1\mathrm{D}$ fiber reduction, $P \neq 0$ band \\
+Theorem~\ref{thm:trion} (trion, gap) & Lean~4 + num. & $\mathbb{Z}[\omega][1/7]$ & $4\mathrm{D}$-to-$1\mathrm{D}$ red., $1\mathrm{D}$ doublon+free \& $2\mathrm{D}$ $3$-free min. \\
+Theorems~\ref{thm:yang-r}, \ref{thm:ybe-defect} (scattering) & Lean~4 & Comm. ring & None (symbolic in momenta and rapidities) \\
+Theorem~\ref{thm:excision} (excision) & Lean~4 + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{Q}$ & Parseval bound, infinite $\ell^2$ lift, flat $q_c$ \\
+Theorem~\ref{thm:cayley-herglotz} (Cayley--Herglotz) & Lean~4 + num. & $\mathbb{R}$, $\mathbb{C}$ ($T_{24}, T_{12}$) & $2$-body $\mathbb{Z}^{*12}$ cavity and $B_3, B_4$ balls \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{1. Infinite-honeycomb closure on the $16.88\%$ arc.}
+Theorem~\ref{thm:excision} excises $83.12\%$ of $S^1$, Theorem~\ref{thm:cayley-herglotz} closes $T_{24}$ and $T_{12}$, and companion resolvents show positive continuum density on $\mathbb{Z}^{*12}$, $B_3$, and $B_4$. An analytic proof ruling out embedded bound states across all $4$-cycle paths of $\{3,4,3,4\}$ remains open.
+
+\paragraph{2. Exact $k \ge 4$ collinear bound-state operators.}
+Finite-ring spectra exhibit a $\mathrm{Sym}^4$ candidate $\lambda_4 = (16 - 39\omega)/49 = \bar{\lambda}_3^2$. Constructing the $k = 4$ operator, proving whether $\lambda_4$ survives on the infinite line, and classifying all $\mathrm{Sym}^k$ states remain open.
+
+\paragraph{3. General hyperbolic compacton thresholds.}
+Theorem~\ref{thm:compacton-nogo} uses $|C_{00}|^2 = 1/4$ and convexity $H_2(gk_a) + H_2(gk_{-a}) = 6H_2(g)$. Characterizing which $W(F_4)^+$-equivariant coins and multi-port gates permit finite-support breathers on $\{3,4,3,4\}$ remains open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with earlier modeling, scripts, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and errors.

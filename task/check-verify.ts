@@ -193,6 +193,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/d4-su3-glueball-rishon-qlm.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/dynamical-chiral-smg-lorentzian.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/ternary-4d-qec-nonabelian-bell.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-su3-continuum-multistar.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/webgpu-packed-scaling.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

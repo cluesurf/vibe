@@ -1,0 +1,136 @@
+\section{Ballistic Escape}
+\label{sec:ballistic-escape}
+
+Hyperbolic convexity forces strictly positive outward leakage at every maximal-height frontier cell, forbidding any finite cluster from freezing or oscillating in a bounded region of $\{3,4,3,4\}$.
+
+\subsection{Hyperbolic Convexity}
+\label{subsec:convexity}
+
+Cell centers of $\{3,4,3,4\}$ lie on the upper hyperboloid in $\mathbb{R}^{4,1}$ ($0$-indexed coordinates $0,\dots,4$) with doubled Gram matrix $2B$ over $\mathbb{Z}[\sqrt{2}]$~\cite{coxeter1956,davis2008racg}. The base center $c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^{\top}$ obeys $2B(c_0, c_0) = -2$ and $(2B)c_0 = -2e_4$ (timelike basis vector $e_4$). Composing each facet reflection $F_a$ (normal $n_a$, $a \in \{0,\dots,23\}$) with central inversion $Z$ gives frame transport $k_a = F_a Z \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$ ($k_a k_{-a} = I_5$), and doubled Lorentz height $H_2(g) = -2B(g c_0, c_0) = 2(g c_0)_4$ obeys $H_2(I_5) = 2$, $H_2(k_a) = 6$.
+
+\begin{theorem}[Hyperbolic Convexity and Orthochronous Positivity]
+\label{thm:convexity}
+Let $g \in \mathrm{Mat}_5(\mathbb{Z}[\sqrt{2}])$ and let $w$ be any finite word in $\{k_a\}_{a=0}^{23}$.
+\begin{enumerate}
+\item Across all $24$ facets, $n_a + n_{-a} = 2 c_0$, $k_a c_0 + k_{-a} c_0 = 6 c_0$, and by linearity $H_2(g k_a) + H_2(g k_{-a}) = 6 H_2(g)$ (universal hyperbolic convexity).
+\item Every $k_a$ preserves the $\mathbb{Z}_2$-grading placing coordinates $\{0,1,4\}$ in $\mathbb{Z}$ and $\{2,3\}$ in $\mathbb{Z}\sqrt{2}$, so $H_2(w) \in 2\mathbb{Z}$ carries zero $\sqrt{2}$ component.
+\item On the graded spacelike slice $v_4 = 0$ with $v = (a_0, a_1, b_2\sqrt{2}, b_3\sqrt{2}, 0)^{\top}$,
+\begin{equation}
+\label{eq:cholesky}
+6\,\bigl(2B(v, v)\bigr) = 3(2a_0 - a_1)^2 + (3a_1 - 4b_2)^2 + 2(2b_2 - 3b_3)^2 + 6 b_3^2 \ge 0.
+\end{equation}
+Hence every finite Coxeter word $w$ remains on the future sheet $(c_w)_4 \ge 1$ and satisfies $H_2(w) \ge 2$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Frontier Leakage}
+\label{subsec:frontier-leakage}
+
+For a finite-support state evolving under $U$, set $M(t) = \max_g H_2(g)$ over active cells at step $t$. Whenever $M(t) \ge M(t-1) > 0$, fix a frontier cell $g$ with $H_2(g) = M(t)$ and let $A_*$ denote its arrival ports from step $t-1$. By definition $A_* = \{a : H_2(g k_{-a}) \le M(t-1)\}$, and convexity in Theorem~\ref{thm:convexity} drives every arrival port straight outward:
+\begin{equation}
+\label{eq:five-leap}
+H_2(g k_a) = 6\,M(t) - H_2(g k_{-a}) \ge 6\,M(t) - M(t-1) \ge 5\,M(t) > M(t) \ge M(t-1).
+\end{equation}
+Hence $A_* \cap (-A_*) = \emptyset$, forcing zero doubly occupied lines ($N_{\mathrm{full}} = 0$) at $g$. Since $D$ preserves per-line occupancy, $N_{\mathrm{full}} = 0$ survives the first $D$ layer, so $K = M_{\mathrm{pair}}(\zeta_{18}) = M_{\mathrm{meet}} = I$ on $g$, $\Phi_{\mathrm{odd}}$ acts by unit scalars $\zeta_6^k$, and $C^{\otimes m}$ maps distinct $A_*$-supported configurations to disjoint post-coin supports with zero Gram cross-terms. Moreover, because $U_{\mathrm{loc}} = \bigotimes_h U_{\mathrm{loc}}^{(h)}$ factors over cells and the bijection $S$ maps $(g, a) \mapsto (g k_a, a)$, no cell $g' \neq g$ can stream into port $a$ of $g k_a$, ruling out multi-cell cancellation of the leaked norm.
+
+\begin{theorem}[Frontier Leakage and Compacton Obstruction]
+\label{thm:compacton-nogo}
+Let $A \subset \{0,\dots,23\}$ satisfy $A \cap (-A) = \emptyset$, and define the Pell--Chebyshev sequence $a_0 = a_1 = 1$, $a_{n+2} = 6 a_{n+1} - a_n$ ($1, 1, 5, 29, 169, 985, \dots$).
+\begin{enumerate}
+\item On $A$-supported configurations, line-flip coin branches are injective in configuration and active-line mask. Across the $2^m$ branches of an $m$-line state ($m \ge 1$), total weight is $4^m$, inward weight is $3^m$, and leaked weight is $4^m - 3^m$:
+\begin{equation}
+\label{eq:leakage-prob}
+p_{\mathrm{out}}(m) = 1 - \left(\frac{3}{4}\right)^m \ge \frac{1}{4},
+\qquad
+p_{\mathrm{out}}(1,\dots,4) = \frac{1}{4},\;\frac{7}{16},\;\frac{37}{64},\;\frac{175}{256}.
+\end{equation}
+Every multi-configuration superposition on $A$ leaks at least $1/4$ of its frontier norm outward.
+\item The sequence $a_n$ obeys $a_{n+2} \ge 5 a_{n+1}$, $a_{n+1} \ge 5^n$, and the Cassini invariant $a_{n+1}^2 + a_n^2 + 4 = 6 a_{n+1} a_n$.
+\item Any positive trajectory $M : \mathbb{N} \to \mathbb{N}_{>0}$ obeying $M(t+1) \ge M(t) \Rightarrow M(t+2) + M(t) \ge 6 M(t+1)$ reaches a turnaround $t_0$ with $M(t_0 + n) \ge M(t_0)\,a_n \ge 5^{n-1} M(t_0)$ ($n \ge 1$), escapes every bound $B$, and admits no period $T \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+Figure~\ref{fig:ballistic-wavefront} shows frontier separation and the Pell--Chebyshev envelope, whose asymptotic rate $(3 + 2\sqrt{2})^n = e^{n\operatorname{arccosh} 3}$ tracks the curvature of $\{3,4,3,4\}$ and rules out loop caging or compact breathers at any particle count. Lean~4 proves Theorems~\ref{thm:convexity} and~\ref{thm:compacton-nogo} unconditionally, while Fock-space instantiation of $M(t)$ is checked in companion runs~\cite{pollard2026repo}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.44) -- (7.55,3.58);
+
+  % Left panel: Hyperbolic convexity & arrival-set separation
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {Frontier convexity};
+
+  \draw[twZincRule, dashed, thin] (0.55,0.66) -- (7.15,0.66);
+  \draw[twZincRule, dashed, thin] (0.55,1.60) -- (7.15,1.60);
+  \draw[twZincRule, dashed, thin] (0.55,2.70) -- (7.15,2.70);
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (0.50,0.66) {$\le M_{t-1}$};
+  \node[anchor=east, font=\scriptsize, text=twZincInk] at (0.50,1.60) {$M_t$};
+  \node[anchor=east, font=\scriptsize, text=twViolet] at (0.50,2.70) {$\ge 5M_t$};
+
+  \node[circle, draw=twBlue, fill=white, thick, inner sep=2.0pt] (in1) at (2.15,0.66) {};
+  \node[circle, draw=twBlue, fill=white, thick, inner sep=2.0pt] (in2) at (4.65,0.66) {};
+  \node[circle, draw=twZincInk, fill=twZincInk!8, thick, inner sep=3.2pt] (g) at (3.75,1.60) {};
+  \node[circle, draw=twViolet, fill=twViolet!12, thick, inner sep=2.4pt] (out1) at (5.55,2.70) {};
+  \node[circle, draw=twViolet, fill=twViolet!12, thick, inner sep=2.4pt] (out2) at (2.75,2.70) {};
+
+  \node[anchor=north, font=\scriptsize, text=twBlue] at (2.15,0.50) {$g k_{-a_1}$};
+  \node[anchor=north, font=\scriptsize, text=twBlue] at (4.65,0.50) {$g k_{-a_2}$};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk, fill=white, inner sep=1.5pt] at (3.94,1.60) {$g$ ($N_{\mathrm{full}}=0$)};
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (5.55,2.82) {$g k_{a_1}$};
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (2.75,2.82) {$g k_{a_2}$};
+
+  \draw[-{Stealth[length=4pt]}, twBlue, thick] (in1) -- node[left, font=\scriptsize, pos=0.54] {$a_1 \in A_*$} (g);
+  \draw[-{Stealth[length=4pt]}, twBlue, thick] (in2) -- node[right, font=\scriptsize, pos=0.54] {$a_2 \in A_*$} (g);
+  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[right, font=\scriptsize, pos=0.62, xshift=3pt, yshift=-1pt] {$|C_{00}|^2=1/4$} (out1);
+  \draw[-{Stealth[length=4.5pt]}, twViolet, very thick] (g) -- node[below left=-2pt and 4pt, font=\scriptsize, pos=0.56] {$|C_{00}|^2=1/4$} (out2);
+  \draw[-{Stealth[length=3.5pt]}, twZinc, dashed, thick] (g) to[bend left=22] node[right, font=\scriptsize, pos=0.46] {$\frac{3}{4}$} (in1);
+
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (0.55,-0.32) {$A_* \cap (-A_*) = \emptyset \;\Rightarrow\; p_{\mathrm{out}}(m) \ge 1/4$};
+
+  % Right panel: Pell-Chebyshev log10 growth
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.44) {Ballistic height bound};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.38) -- (14.60,0.38);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.38) -- (8.75,2.95);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.82,3.04) {$\log_{10} a_n$};
+  \node[font=\scriptsize, text=twZincInk] at (11.55,-0.34) {steps $n$ after turnaround $t_0$};
+
+  \foreach \n in {0,1,2,3,4,5} {
+    \pgfmathsetmacro{\xx}{8.75 + \n*1.12}
+    \draw[twZincInk, thin] (\xx,0.38) -- (\xx,0.30);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.29) {\n};
+  }
+  \foreach \yy/\lbl in {0/0, 1/1, 2/2, 3/3} {
+    \pgfmathsetmacro{\py}{0.38 + \yy*0.74}
+    \draw[twZincInk, thin] (8.75,\py) -- (8.67,\py);
+    \draw[twZincRule, dotted, thin] (8.75,\py) -- (14.40,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.65,\py) {\lbl};
+  }
+
+  % Lower bound 5^{n-1} (n=1..5): y = 0.38 + log10 * 0.74
+  \draw[twEmerald, thick, dashed]
+    (9.87,0.38) -- (10.99,0.897) -- (12.11,1.414) -- (13.23,1.932) -- (14.35,2.449);
+
+  % Exact a_n = 1, 1, 5, 29, 169, 985
+  \draw[twViolet, very thick]
+    (8.75,0.38) -- (9.87,0.38) -- (10.99,0.897) -- (12.11,1.462) -- (13.23,2.029) -- (14.35,2.595);
+  \fill[twViolet] (8.75,0.38) circle (1.9pt);
+  \node[anchor=south west, font=\scriptsize, text=twViolet] at (8.80,0.42) {1};
+  \foreach \px/\py/\val in {9.87/0.38/1, 10.99/0.897/5, 12.11/1.462/29, 13.23/2.029/169, 14.35/2.595/985} {
+    \fill[twViolet] (\px,\py) circle (1.9pt);
+    \node[anchor=south east, font=\scriptsize, text=twViolet] at (\px-0.02,\py+0.06) {\val};
+  }
+
+  \draw[twViolet, very thick] (8.95,2.54) -- (9.45,2.54);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.50,2.54) {Exact $a_n$};
+  \draw[twEmerald, thick, dashed] (8.95,2.22) -- (9.45,2.22);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.50,2.22) {Bound $5^{n-1}$};
+\end{tikzpicture}
+\caption{Hyperbolic frontier escape. Left: Theorem~\ref{thm:convexity} forces $N_{\mathrm{full}} = 0$ and leakage $1 - (3/4)^m \ge 1/4$ to height $\ge 5M_t$. Right: Pell--Chebyshev envelope $a_n$ above $5^{n-1}$.}
+\label{fig:ballistic-wavefront}
+\end{figure}
+
+\subsection{Conservation and Spreading}
+\label{subsec:conservation}
+
+Three structural constraints organize multi-body dynamics~\cite{pollard2026repo}. First, because every gate in~\eqref{eq:beat-def} preserves species counts while $M_{\mathrm{pair}}(\zeta_{18})$ transfers matched pairs two at a time, all per-line per-tone per-role $\mathbb{Z}_2$ parities $\pi_{\ell,\tau,r}$ are exact conservation laws ($\mathbb{Z}_2^{48}$ in the $2$-role Lean~4 kernel, $\mathbb{Z}_2^{216}$ across $9$ roles), preventing odd-parity lines from evacuating. Second, $M_{\mathrm{pair}}(\zeta_{18})$ freezes to $I$ whenever $>2$ active ports occupy one cell. Third, the horospheric cusp shell of radius $R$ (cardinality $N_{\mathrm{cusp}}(R)$ within volume $V_{\mathrm{cusp}}(R)$) obeys $1/N_{\mathrm{cusp}}(R) \le 18^{-R}$ with boundary ratio $N_{\mathrm{cusp}}(R)/V_{\mathrm{cusp}}(R) > 17/18$ (matching $|\partial B_3|/|B_3| = 8{,}376/8{,}857$ on the $3$-hop ball $B_3$), diluting diffuse $4\mathrm{D}$ spreading without blocking $1\mathrm{D}$ geodesic bound states.

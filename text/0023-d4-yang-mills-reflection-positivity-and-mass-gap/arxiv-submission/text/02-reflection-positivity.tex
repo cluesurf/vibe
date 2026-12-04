@@ -1,0 +1,155 @@
+\section{Reflection Positivity}
+\label{sec:rp}
+
+Osterwalder--Schrader reflection positivity turns a Euclidean lattice gauge measure into a physical Hilbert space with a positive-semidefinite transfer matrix~\cite{osterwalder1978}. On $D_4$, the even-sum parity constraint $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$ rules out half-integer reflections ($x_0 \mapsto 1 - x_0$ flips parity at every site), whereas both coordinate site hyperplanes and diagonal root hyperplanes preserve $D_4$ identically.
+
+Let $\Phi(D_4) = \{ r \in \mathbb{Z}^4 : \|r\|_2^2 = 2 \}$ denote the $24$ minimal-norm root vectors of $D_4$. For a compact matrix gauge group $G \subset U(N)$ with Haar measure $dU$ and triangular plaquette action \mbox{$S_p(U_{\partial p}) = 1 - N^{-1}\operatorname{Re}\Tr(U_{\partial p})$} summed over equilateral triangles $p = (x, x+r_1, x+r_2)$ with $r_1, r_2, r_1 - r_2 \in \Phi(D_4)$, the finite-volume Wilson partition function is
+\begin{equation}
+\label{eq:wilson-d4}
+Z_\Lambda(\beta) \;=\; \int \exp\!\Bigl( -\beta \sum_{p \subset \Lambda} S_p(U_{\partial p}) \Bigr) \prod_{e \subset \Lambda} dU_e.
+\end{equation}
+
+\subsection{Site Reflections}
+\label{subsec:site-rp}
+
+The coordinate site-mirror involution $\theta_{\mathrm{site}}(x_0, x_1, x_2, x_3) = (-x_0, x_1, x_2, x_3)$ preserves $x_0 \pmod{2}$ and fixes the hyperplane $H_0 = \{x \in D_4 : x_0 = 0\}$. It acts on gauge configurations by directed-bond pullback $(\theta_{\mathrm{site}}^* U)_{(x,y)} = U_{(\theta_{\mathrm{site}} x, \theta_{\mathrm{site}} y)}$ (fixing links inside $H_0$ identically) and induces the linear operator $(\Theta_{\mathrm{site}} F)(U) = F(\theta_{\mathrm{site}}^* U)$.
+
+\needspace{7\baselineskip}
+\begin{theorem}[Site-Mirror Reflection Positivity]
+\label{thm:site-rp}
+Every nearest-neighbor link and every equilateral triangle of $D_4$ lies entirely inside $\{x_0 \ge 0\}$ or entirely inside $\{x_0 \le 0\}$. The Wilson action decomposes with zero crossing terms as $S = S_+ + S_0 + S_-$, where $S_0$ depends only on links in $H_0$ and $S_- = \theta_{\mathrm{site}}^* S_+$. Setting $w_0(U_0) = e^{-\beta S_0(U_0)} \ge 0$ and $w_+(U_0, U_+) = e^{-\beta S_+(U_0, U_+)}$, every real coupling $\beta \in \mathbb{R}$ and every functional $F$ supported on $\{x_0 \ge 0\}$ satisfy
+\begin{equation}
+\label{eq:site-os-ip}
+\bigl\langle \overline{\Theta_{\mathrm{site}} F},\, F \bigr\rangle_\beta
+\;=\;
+Z_\Lambda(\beta)^{-1} \int w_0(U_0) \left| \int w_+(U_0, U_+)\, F(U_0, U_+)\, dU_+ \right|^2 dU_0 \;\ge\; 0
+\end{equation}
+with zero gauge fixing. The two-step transfer matrix between adjacent even-time $D_3$ slices factorizes as $T_2 = K K^\dagger$, which is Hermitian and positive semidefinite for all $\beta \in \mathbb{R}$.
+\end{theorem}
+
+\begin{proof}
+Every root $r \in \Phi(D_4)$ satisfies $|r_0| \le 1$, so no link crosses from $x_0 < 0$ to $x_0 > 0$, and every triangle has span $\max x_0 - \min x_0 \le 1$. Integrating $U_+$ and $U_-$ independently at fixed boundary variables $U_0$ yields~\eqref{eq:site-os-ip}. Writing $K$ for the one-slab kernel mapping the even-time $D_3$ slice $x_0 = 0$ to the parity-shifted odd-time slice $x_0 = 1$ gives $T_2 = K K^\dagger$, so $v^\dagger T_2 v = \|K^\dagger v\|_2^2 \ge 0$ for every vector $v$.
+\end{proof}
+
+Direct enumeration on periodic $D_4$ tori confirms zero crossing links and triangles across $x_0 = 0$ at $L = 4$ ($128$ sites, $4{,}096$ triangles) and $L = 6$ ($648$ sites, $20{,}736$ triangles), while every site flips parity under $x_0 \mapsto 1 - x_0$, showing that triangular geometry preserves exact Hilbert-space positivity without gauge fixing at every real coupling.
+
+\subsection{Root Reflections}
+\label{subsec:root-rp}
+
+Fixing the root $\alpha = (1, 1, 0, 0)$ and height $f(x) = x_0 + x_1$, the diagonal root reflection $\theta_{\mathrm{root}}(x_0, x_1, x_2, x_3) = (-x_1, -x_0, x_2, x_3)$ is a parity-preserving involution permuting $\Phi(D_4)$ with $f(\theta_{\mathrm{root}} x) = -f(x)$ and inducing the linear operator $(\Theta_{\mathrm{root}} F)(U) = F(\theta_{\mathrm{root}}^* U)$. Here $|r_0 + r_1| = 2$ occurs precisely when $r = \pm(1,1,0,0)$.
+
+\begin{theorem}[Root-Mirror Crossing Geometry and Positivity]
+\label{thm:root-rp}
+For the root reflection $\theta_{\mathrm{root}}$ across $f(x) = x_0 + x_1 = 0$: (1)~every strictly crossing link has direction $\pm(1,1,0,0)$ joining $f = -1$ to $f = +1$, forming a vertex-disjoint forest with zero shared crossing vertices, (2)~every strictly crossing triangle has vertex heights $\{-1, +1, 0\}$ and maps onto itself under $\theta_{\mathrm{root}}$, and (3)~in axial gauge fixing crossing links to the identity, expanding the crossing Boltzmann weight in irreducible group characters with coefficients $c_k$ yields $\langle \overline{\Theta_{\mathrm{root}} F}, F \rangle_\beta \ge 0$ whenever all $c_k \ge 0$, which holds for the Wilson action at all $\beta \ge 0$.
+\end{theorem}
+
+Single-mirror enumeration confirms $32$ ($L = 4$) and $108$ ($L = 6$) vertex-disjoint crossing links together with $256$ and $864$ self-reflected crossing triangles (periodic two-mirror axial-gauge disjointness requires $L \ge 6$). The bound $\beta \ge 0$ is sharp: for the eight-element quaternion subgroup $Q_8 \subset SU(2)$, the crossing kernel eigenvalues $2\sinh\beta$, $2\cosh\beta - 2$, and $2\cosh\beta + 6$ are all non-negative for $\beta \ge 0$, whereas $2\sinh\beta < 0$ breaks OS positivity for every $\beta < 0$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.77, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.66) {(a) Site and root reflections on $D_4$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.52) rectangle (7.15, 3.40);
+
+    \draw[twBlue, dashed, line width=1.1pt] (1.58, 0.14) -- (1.58, 2.86);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south] at (1.58, 2.90) {$x_0 = 0$};
+
+    \fill[twBlue!12] (1.58, 0.94) -- (1.58, 2.18) -- (0.64, 1.56) -- cycle;
+    \fill[twBlue!12] (1.58, 0.94) -- (1.58, 2.18) -- (2.52, 1.56) -- cycle;
+    \draw[twBlue, line width=0.9pt] (1.58, 0.94) -- (1.58, 2.18) -- (0.64, 1.56) -- cycle;
+    \draw[twBlue, line width=0.9pt] (1.58, 0.94) -- (1.58, 2.18) -- (2.52, 1.56) -- cycle;
+
+    \foreach \pt in {(1.58,0.94), (1.58,2.18), (0.64,1.56), (2.52,1.56)} {
+      \fill[twZincInk] \pt circle (2.1pt);
+    }
+    \node[font=\scriptsize, text=twZinc] at (0.74, 0.46) {$x_0 \le 0$};
+    \node[font=\scriptsize, text=twZinc] at (2.42, 0.46) {$x_0 \ge 0$};
+    \node[font=\scriptsize, text=twBlue, align=center] at (1.58, -0.22) {$0$ crossing links ($\forall \beta \in \mathbb{R}$)};
+
+    \draw[twZincRule, line width=0.5pt] (3.38, 0.08) -- (3.38, 3.20);
+
+    \draw[twViolet, dashed, line width=1.1pt] (5.26, 0.14) -- (5.26, 2.86);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=south] at (5.26, 2.90) {$x_0 + x_1 = 0$};
+
+    \fill[twViolet!12] (4.48, 1.62) -- (6.04, 1.62) -- (5.26, 2.48) -- cycle;
+    \fill[twViolet!12] (4.48, 1.62) -- (6.04, 1.62) -- (5.26, 0.76) -- cycle;
+    \draw[twViolet, line width=0.85pt] (4.48, 1.62) -- (5.26, 2.48) -- (6.04, 1.62);
+    \draw[twViolet, line width=0.85pt] (4.48, 1.62) -- (5.26, 0.76) -- (6.04, 1.62);
+    \draw[twPink, line width=1.5pt] (4.48, 1.62) -- (6.04, 1.62);
+
+    \foreach \pt in {(4.48,1.62), (6.04,1.62), (5.26,2.48), (5.26,0.76)} {
+      \fill[twZincInk] \pt circle (2.1pt);
+    }
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (4.42, 1.84) {$f\!=\!-1$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (6.08, 1.84) {$f\!=\!+1$};
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=center] at (6.24, 0.54) {$\pm(1,1,0,0)$};
+    \draw[twPink, line width=0.55pt, ->] (6.16, 0.70) -- (5.72, 1.54);
+    \node[font=\scriptsize, text=twViolet, align=center] at (5.26, -0.22) {disjoint forest ($\beta \ge 0$)};
+  \end{scope}
+
+  \begin{scope}[xshift=7.55cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.66) {(b) $Q_3$ bipartition and $4$-triangle star};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.65, 3.40);
+
+    \coordinate (A) at (1.95, 1.64);
+    \coordinate (B) at (3.55, 1.64);
+
+    \coordinate (P1) at (0.75, 2.84);
+    \coordinate (P2) at (2.05, 3.04);
+    \coordinate (P3) at (3.45, 3.04);
+    \coordinate (P4) at (4.70, 2.84);
+
+    \coordinate (M1) at (0.75, 0.56);
+    \coordinate (M2) at (2.05, 0.36);
+    \coordinate (M3) at (3.45, 0.36);
+    \coordinate (M4) at (4.70, 0.56);
+
+    \foreach \p in {P1, P2, P3, P4} {
+      \fill[twEmerald!13] (A) -- (B) -- (\p) -- cycle;
+      \draw[twEmerald, line width=0.95pt] (A) -- (\p) -- (B);
+    }
+    \foreach \m in {M1, M2, M3, M4} {
+      \draw[twZinc!65, dotted, line width=0.8pt] (A) -- (\m) -- (B);
+    }
+
+    \draw[twViolet, line width=2.0pt] (A) -- (B);
+    \fill[twZincInk] (A) circle (2.3pt);
+    \fill[twZincInk] (B) circle (2.3pt);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (4.88, 1.64) {$U = (1,1,0,0)$};
+    \draw[twViolet, line width=0.6pt, ->] (4.84, 1.64) -- (3.66, 1.64);
+
+    \foreach \p in {P1, P2, P3, P4} {
+      \fill[twEmerald] (\p) circle (2.4pt);
+    }
+    \foreach \m in {M1, M2, M3, M4} {
+      \fill[twZinc!75] (\m) circle (2.1pt);
+    }
+
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.88, 2.86) {$S_+$ ($4$ apices)};
+    \node[font=\scriptsize, text=twEmerald, anchor=west] at (4.88, 2.52) {$\|u-v\|^2 = 4$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.88, 0.62) {$S_-$ ($4$ apices)};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.88, 0.30) {($Q_3$ complement)};
+    \node[font=\scriptsize, text=twEmerald, align=center] at (2.75, -0.22) {Zero cross-arm couplings inside $S_+$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Geometric foundations on $D_4$. (a)~Site reflections across $x_0 = 0$ have zero crossing plaquettes and yield $T_2 = K K^\dagger \ge 0$ for all real $\beta$, whereas root reflections across $x_0 + x_1 = 0$ cross a vertex-disjoint link forest and give OS positivity for $\beta \ge 0$. (b)~The eight triangle apices of $U = (1,1,0,0)$ form a $3$-cube $Q_3$ bipartitioned into independent sets $S_+$ and $S_-$ of size $4$, enabling exact $4$-triangle star integration with zero intra-block cross-arm couplings.}
+\label{fig:d4-geometry}
+\end{figure}
+
+\subsection{Chessboard Bounds}
+\label{subsec:chessboard}
+
+Every equilateral triangle of $D_4$ lies inside a single unit hypercube $[k_0, k_0+1]\times\cdots\times[k_3, k_3+1]$. Iterating one-dimensional reflection Cauchy--Schwarz across the four orthogonal integer coordinate site hyperplanes lifts site reflection positivity to the Fr\"ohlich--Israel--Lieb--Simon chessboard estimate~\cite{frohlich1978} on the $L = 2$ periodic $2^4$-hypercube tiling $Q_4 = \{0,1\}^4$.
+
+\needspace{7\baselineskip}
+\begin{theorem}[Four-Dimensional $16$-Block Chessboard Bound]
+\label{thm:chessboard}
+Let $Z(F) \ge 0$ denote the partition function on the $L = 2$ periodic $2^4$-hypercube tiling $Q_4 = \{0,1\}^4$ for a real action reflection-positive across all four integer coordinate site hyperplanes, where $F = (F_b)_{b \in Q_4}$ assigns a local observable to each block and $\mathrm{const}(F_b)$ denotes its reflected dissemination across all $16$ blocks. Then
+\begin{equation}
+\label{eq:chessboard}
+\bigl|Z(F)\bigr|^{16} \;\le\; \prod_{b \in \{0,1\}^4} Z\bigl(\mathrm{const}(F_b)\bigr).
+\end{equation}
+\end{theorem}
+
+For the $16$-block ferromagnetic Ising benchmark on $Q_4$, exact enumeration ($65{,}536$ states) confirms a positive log-ratio margin of $6.913$ at $J = 0.25$, while an antiferromagnetic control at $J = -0.8$ violates~\eqref{eq:chessboard} by $12.041$. Reflection positivity and chessboard bounds secure the Hilbert space at every coupling, yet a mass gap requires quantitative correlation decay, to which we turn next.

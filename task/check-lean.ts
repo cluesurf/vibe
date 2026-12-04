@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1365
+const MIN_HEADLINE_THEOREM_COUNT = 1371
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1577,6 +1577,13 @@ const REQUIRED_THEOREMS = [
   'thm_tqnb_eberhard_chsh_efficiency_threshold',
   'thm_tqnb_zero_link_fraunhofer_spreading_obstruction',
   'thm_tqnb_tier_c_bare_u_qec_and_bell_boundary',
+  // Vibe.D4SU3ContinuumScalingAndMultiStarGap (6 headline: root-derived R-edge Q_3 bipartition & B_9/B_7 incidence, Weitz Theorem 2.5 overlap obstruction & Spin-Pair counterexample, valid t=0 m=4 U-star SU(3) 0.575 record & SU(2) 0.294 ceiling, Wilson-flow 48/36 & 8^3x10 volume scaling, W(F_4) rotational cancellation & exact WLS, Tier-C boundary)
+  'thm_dsm_r_edge_q3_bipartition_and_block_combinatorics',
+  'thm_dsm_weitz_overlap_obstruction_and_spin_pair_counterexample',
+  'thm_dsm_weitz_m4_su2_and_su3_record_certificates',
+  'thm_dsm_d4_vs_z4_wilson_flow_and_volume_normalization',
+  'thm_dsm_wf4_rotational_cancellation_and_wls_scaling',
+  'thm_dsm_tier_c_continuum_and_crossover_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

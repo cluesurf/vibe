@@ -11,6 +11,7 @@ authors:
   - family-names: Pollard
     given-names: Lance
     affiliation: ClueSurf
+    orcid: "https://orcid.org/0009-0001-0236-9157"
 keywords:
   - quantum cellular automaton
   - hyperbolic honeycomb

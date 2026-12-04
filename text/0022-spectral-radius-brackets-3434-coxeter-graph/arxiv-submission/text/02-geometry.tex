@@ -1,0 +1,49 @@
+\section{Coxeter Geometry}
+\label{sec:geometry}
+
+Realize the ideal regular 24-cell in the hyperboloid model of $\mathbb{H}^4$ with base center $c_0 = (0,0,0,0,1)$, ideal cusp $v = (1,0,0,0,1)$, and Lorentzian form
+\begin{equation}
+  B(u, v) = \sum_{i=1}^{4} u_i v_i - u_5 v_5, \qquad F_a(u) = u - 2B(u, n_a) n_a,
+  \label{eq:lorentz-form}
+\end{equation}
+isometric to the tridiagonal simple-root realization in $O^+(4,1; \mathbb{Z}[\sqrt{2}])$. Indexing the twenty-four facets by the $D_4$ roots $r_a$ (permutations of $(\pm 1, \pm 1, 0, 0)$), the outward normals $n_a = (r_a, 1)$ satisfy $2B(n_a, n_b) = 2(r_a \cdot r_b - 1)$. Two hyperplanes meet orthogonally iff $r_a \cdot r_b = 1$, so the reflections $F_a$ generate the right-angled Coxeter group
+\begin{equation}
+  W(\Gamma_{24}) = \bigl\langle s_0, \dots, s_{23} \;\big|\; s_a^2 = 1,\; (s_a s_b)^2 = 1 \text{ whenever } r_a \cdot r_b = 1 \bigr\rangle.
+\end{equation}
+Pairs with $r_a \cdot r_b = 0$ satisfy $2B(n_a, n_b) = -2$ and meet tangentially at an ideal cusp (generating $D_\infty$), whereas $r_a \cdot r_b \le -1$ pairs are strictly ultraparallel. Table~\ref{tab:gamma24-invariants} records $\Gamma_{24}$: every link $\mathrm{Adj}(a)$ is the triangle-free 3-cube $Q_3$, the clique $f$-vector is $(1, 24, 96, 96, 0)$, and $W(F_4)$ is transitive on $k$-cliques.
+
+\begin{theorem}[Two-Layer Non-Chordality and Cusp Geometry]
+\label{thm:nonchordality}
+In $\Gamma_{24}$ and $W(\Gamma_{24})$:
+\begin{enumerate}
+  \item Every induced $4$-cycle pairs two parallel edges ($r_a \cdot r_b = 0$) in one of the $24$ cusp links $K_{2,2,2}$ ($72$ $C_4$'s, $0$ $C_5$'s). Away from cusps, $\Gamma_{24}$ contains $832$ induced $6$-cycles, including $16$ strictly ultraparallel equatorial cycles (all nine chords $r_a \cdot r_b \le -1$), generating hyperbolic Fuchsian subgroups $W(C_6)$ with no $\mathbb{Z}^2$ flats.
+  \item On $L_{\mathrm{cusp}} = \{a : (r_a)_1 = 1\} \cong K_{2,2,2}$ with opposite pairs $(r_0, r_1) = (1, \pm 1, 0, 0)$, $(r_4, r_5) = (1, 0, \pm 1, 0)$, and $(r_8, r_9) = (1, 0, 0, \pm 1)$, the commuting translations $T_x = F_0 F_1$, $T_y = F_4 F_5$, $T_z = F_8 F_9$ fix $v$, preserve $2B(\cdot, v) = -2$, and satisfy for all $(k_x, k_y, k_z) \in \mathbb{Z}^3$
+  \begin{equation}
+    2B\bigl(T_x^{k_x} T_y^{k_y} T_z^{k_z} c_0,\, c_0\bigr) = -2 - 16\bigl(k_x^2 + k_y^2 + k_z^2\bigr).
+    \label{eq:horosphere-distortion}
+  \end{equation}
+  Deleting generators outside $L_{\mathrm{cusp}}$ gives a $1$-Lipschitz retraction onto $W_{L_{\mathrm{cusp}}} \cong D_\infty^3$, so every horosphere subgroup is isometrically convex in the word metric.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[tb]
+\centering
+\caption{Exact structural invariants of $\Gamma_{24}$ and its links, machine-checked in Lean~4~\cite{pollard2026repo}.}
+\label{tab:gamma24-invariants}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Structure & Exact count / parameters & Role in $\{3,4,3,4\}$ \\
+\midrule
+Graph $\Gamma_{24}$ & $24$ vertices, deg $8$, $96$ edges, $96$ $\triangle$, $0$ $K_4$ & Orthogonal facets ($r_a \cdot r_b = 1$), $217$ total cliques \\
+Symmetry $W(F_4)$ & Order $1{,}152$ (root-dot preserving) & Transitive on $k$-cliques for each $k \in \{0,1,2,3\}$ \\
+Parallel pairs & $72$ unordered (deg $6$, $r_a \cdot r_b = 0$) & Non-commuting pairs meeting at ideal cusps \\
+Cusp link $K_{2,2,2}$ & $6$ vertices, deg $4$, $12$ edges, $8$ $\triangle$ & Generates horosphere $W_{L_{\mathrm{cusp}}} \cong D_\infty^3$ ($24$ cusps) \\
+Wall link $Q_3$ & $8$ vertices, deg $3$, $12$ edges, $0$ $\triangle$ & $\mathrm{Adj}(0)$ 3-cube ($20$ non-empty cliques, $212$ CF pairs) \\
+Induced cycles & $72$ $C_4$, $0$ $C_5$, $832$ $C_6$ & All $C_4$ in cusps, $16$ equatorial $C_6$ ultraparallel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+By Moussong's theorem~\cite{moussong1988}, $W(\Gamma_{24})$ fails Gromov hyperbolicity solely through its $24$ cusp $D_\infty^3$ flats ($\cosh d_{\mathbb{H}^4} = 1 + 8\|k\|_2^2$). Independently, the $832$ induced $C_6$'s (including $16$ strictly ultraparallel equatorial cycles) break chordality, ruling out virtual freeness~\cite{davis2008racg} and virtually-free algebraicity~\cite{woess2000} (cf.~\cite{cartwright1986}). Combining convex parabolic flats with Fuchsian subgroups makes $W(\Gamma_{24})$ a sharp benchmark between flat and Gromov-hyperbolic expansion.

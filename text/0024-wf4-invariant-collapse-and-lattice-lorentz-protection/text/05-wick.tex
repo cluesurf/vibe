@@ -1,0 +1,94 @@
+\section{Wick Continuation}
+\label{sec:wick}
+
+Passing from Euclidean Schwinger functions to Minkowski dispersion requires Osterwalder--Schrader (OS) reflection positivity~\cite{osterwalder1973,osterwalder1975}. Truncated higher-derivative propagators $G_E(p) = (c_2 \|p\|^2 + c_4 \|p\|^4 + m^2)^{-1}$ expose a sharp pitfall: $c_4 > 0$ hides an Ostrogradsky negative-residue ghost~\cite{woodard2015}, while $c_4 < 0$ (such as the $-1/12$ Taylor term of the exact periodic $D_4$ Laplacian) creates a spurious Euclidean zero only under polynomial truncation, not in the periodic lattice propagator itself.
+
+\begin{theorem}[Reflection Positivity]
+\label{thm:os-kl}
+Consider a Euclidean reflection Gram matrix $G$ and a finite spectral K\"all\'en--Lehmann propagator $G_E(z)$ at $z = p_E^2 \ge 0$:
+\begin{equation}
+\label{eq:os-kl-defs}
+G_{ij} = \sum_{a=1}^{N} w_a e^{-E_a(t_i + t_j)},
+\qquad
+G_E(z) = \sum_{a=1}^{N} \frac{w_a}{z + s_a}.
+\end{equation}
+\begin{enumerate}
+\item For any $N \ge 1$ distinct energies $E_a$ with $w_a > 0$ and distinct times $t_i$, the Gram matrix $G$ is positive definite (machine-certified in Lean~4 for $N = 3$ on uniform slices via Sylvester minors and arbitrary $t_0 < t_1 < t_2$ via Rolle's theorem).
+\item Whenever $N \ge 1$, $w_a > 0$, and $s_a > 0$, the sum $G_E$ obeys $G_E > 0$, $G_E' < 0$, $G_E'' > 0$, and $2(G_E')^2 \le G_E G_E''$, yielding tachyon-free, subluminal Wick-continued dispersion $\omega^2 = |\mathbf{p}|^2 + s_a$ with group velocity $v_g = d\omega/d|\mathbf{p}| \in [0, 1)$.
+\item Any quartic truncation $c_4 > 0$ with $0 < r_1 < r_2$ splits by partial fractions as
+\begin{equation}
+\label{eq:ostrogradsky}
+\frac{1}{c_4 (s + r_1)(s + r_2)}
+= \frac{1}{c_4(r_2 - r_1)}\left(\frac{1}{s + r_1} - \frac{1}{s + r_2}\right),
+\end{equation}
+carrying negative residue $-1/(c_4(r_2-r_1)) < 0$. A wrong-sign two-state $2 \times 2$ Gram matrix $w_1 e^{-E_1(t_i+t_j)} - w_2 e^{-E_2(t_i+t_j)}$ ($w_1, w_2 > 0$, $E_1 \neq E_2$, $t_0 < t_1$) has a negative determinant and witness $u_g$, while $c_4 < 0$ ($c_2, m^2 > 0$) gives a real Euclidean tachyon zero $z_*$:
+\begin{equation}
+\label{eq:ghost-tachyon}
+u_g = \bigl(e^{-E_1 t_1},\, -e^{-E_1 t_0}\bigr),
+\quad u_g^T G u_g < 0,
+\qquad
+z_* = \frac{c_2 + \sqrt{c_2^2 + 4|c_4|m^2}}{2|c_4|} > 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  scale=0.84, transform shape,
+  font=\footnotesize,
+  >=Stealth,
+  panel/.style={draw=twZincRule, thick, rounded corners=2pt, fill=white}
+]
+  % Left panel
+  \draw[panel, draw=twEmerald] (-4.12, -1.70) rectangle (4.12, 1.72);
+  \node[font=\footnotesize\bfseries, text=twEmerald] at (0, 1.49)
+    {OS / K\"all\'en--Lehmann Branch ($c_4 = 0$)};
+  \draw[twZincRule] (-3.88, 1.28) -- (3.88, 1.28);
+
+  % s-plane left
+  \draw[->, twZinc] (-3.30, 0.44) -- (3.00, 0.44) node[right, font=\scriptsize] {$\operatorname{Re} s$};
+  \draw[->, twZinc] (0.55, -0.04) -- (0.55, 0.92) node[above, font=\scriptsize] {$\operatorname{Im} s$};
+  \fill[twEmerald] (-0.50, 0.44) circle (2.2pt);
+  \node[above, font=\scriptsize, text=twEmerald] at (-0.50, 0.50) {$+R > 0$};
+  \draw[twBlue, very thick] (-1.30, 0.44) -- (-2.95, 0.44);
+  \node[below, font=\scriptsize, text=twBlue] at (-2.10, 0.36) {cut $\rho(\mu^2) \ge 0$};
+  \node[above, font=\scriptsize, text=twZinc] at (1.96, 0.48) {Euclidean $z \ge 0$};
+
+  \draw[twZincRule] (-3.88, -0.18) -- (3.88, -0.18);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (-3.84, -0.48)
+    {\textcolor{twEmerald}{\textbf{Lattice OS:}} $D_4$ $3{\times}3,\,5{\times}5$ pos.\ def., Cholesky pass};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (-3.84, -0.90)
+    {\textcolor{twBlue}{\textbf{KL Pick:}} $\lambda_{\min}{=}1.04{\times}10^{-9},\, |c_{\mathrm{Lor}}{-}1|{\le}1.02{\times}10^{-14}$};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (-3.84, -1.32)
+    {\textcolor{twViolet}{\textbf{Dispersion:}} ghost-free, subluminal, dim-8 $I_6$ first};
+
+  % Right panel
+  \draw[panel, draw=twPink] (4.42, -1.70) rectangle (12.66, 1.72);
+  \node[font=\footnotesize\bfseries, text=twPink] at (8.54, 1.49)
+    {Truncated Higher-Derivative ($c_4 \neq 0$)};
+  \draw[twZincRule] (4.66, 1.28) -- (12.42, 1.28);
+
+  % s-plane right
+  \draw[->, twZinc] (5.10, 0.44) -- (11.40, 0.44) node[right, font=\scriptsize] {$\operatorname{Re} s$};
+  \draw[->, twZinc] (8.65, -0.04) -- (8.65, 0.92) node[above, font=\scriptsize] {$\operatorname{Im} s$};
+  \fill[twEmerald] (7.55, 0.44) circle (2.2pt);
+  \node[above, font=\scriptsize, text=twEmerald] at (7.55, 0.50) {$+R$};
+  \fill[twPink] (6.00, 0.44) circle (2.5pt);
+  \node[above, font=\scriptsize, text=twPink] at (6.00, 0.50) {$-R < 0$ ghost};
+  \draw[twPink, thick] (9.80, 0.34) -- (10.00, 0.54) (9.80, 0.54) -- (10.00, 0.34);
+  \node[below, font=\scriptsize, text=twPink] at (9.90, 0.32) {$z_* > 0$ ($c_4 < 0$)};
+
+  \draw[twZincRule] (4.66, -0.18) -- (12.42, -0.18);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.70, -0.48)
+    {\textcolor{twPink}{\textbf{$c_4 > 0$ Ghost:}} $2{\times}2$ minor $-7.16{\times}10^{-4}$, $\lambda_{\min} < 0$};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.70, -0.90)
+    {\textcolor{twPink}{\textbf{Dim-6 $W(B_4)$:}} $\lambda_{\min} = -8.2{\times}10^{-3}$, split $2.94{\times}10^{-2}$};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.70, -1.32)
+    {\textcolor{twPink}{\textbf{$c_4 < 0$ Tachyon:}} zero $z_* = 10.92$, Cholesky fails};
+\end{tikzpicture}
+\caption{OS reflection-positive continuation (left) versus truncated higher-derivative obstructions (right). Exact 4D $D_4$ OS Gram eigenvalues stay positive on IR $3{\times}3$ uniform ($2.33{\times}10^{-6}$), non-uniform ($3.15{\times}10^{-6}$), $5{\times}5$ ($5.08{\times}10^{-9}$), and UV even two-step ($1.94{\times}10^{-6}$) slices. Right controls use ghost $(w_1,w_2,E_1,E_2)=(1,0.45,0.6,1.5)$ and tachyon $(c_2,c_4,m)=(1,-0.1,1)$.}
+\label{fig:os-ostrogradsky}
+\end{figure}
+
+Two separate audits test Figure~\ref{fig:os-ostrogradsky}~\cite{pollard2026repo}. On the exact periodic 4D $D_4$ propagator, smeared OS Gram blocks pass Sylvester and Cholesky positivity in the infrared (mode factor $b_p > 0$), while UV corner modes ($b_p < 0$) alternate sign on single steps and recover positivity on even slices $\tau = 2n$. In a distinct continuum K\"all\'en--Lehmann Pick/Pad\'e benchmark ($|\mathbf{p}| = 1.2, m = 1$), the $c_4 = 0$ $SO(4)$ kernel gives $|c_{\mathrm{Lor}} - 1| \le 1.02\times 10^{-14}$ across all directions, whereas $O_h$ shifts $c_{\mathrm{Lor}}$ to $0.9806$ and a dim-6 quartic $W(B_4)$ perturbation fails Pick positivity ($\lambda_{\min} = -8.2\times 10^{-3}$). On the light cone, Eq.~\eqref{eq:i6-def}'s 12-root $I_6$ takes $(0, 18, 64/3)$ along axis, face, and body directions, while the 24-root periodic $D_4$ Laplacian carries sixth-order coefficient $1/(6 \cdot 6!) = 1/4320$, reinforcing Table~\ref{tab:astro}.

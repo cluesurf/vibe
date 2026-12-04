@@ -89,6 +89,7 @@ DEFAULT_RUST_CRATES=(
   "d4-su3-glueball-rishon-qlm-rust"
   "dynamical-chiral-smg-lorentzian-rust"
   "ternary-4d-qec-nonabelian-bell-rust"
+  "d4-su3-continuum-multistar-rust"
 )
 
 MODE=""

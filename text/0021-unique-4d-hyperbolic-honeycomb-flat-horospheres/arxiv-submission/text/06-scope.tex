@@ -1,0 +1,10 @@
+\section{Scope}
+\label{sec:scope}
+
+All algebraic, combinatorial, and analytic theorems above are verified in Lean~4~\cite{demoura2021lean4,pollard2026repo} over $\mathbb{Z}, \mathbb{Z}[\sqrt{5}], \mathbb{Z}[\sqrt{2}], \mathbb{R}$, with Theorems~\ref{thm:trig-closure}, \ref{thm:d4-isotropy}--\ref{thm:transport}, Proposition~\ref{prop:cusp-wall}, and $r \le 2$ shells self-contained. Three bridges link this core to $\mathbb{H}^4$: (i) Coxeter's signature criterion for $G$~\cite{coxeter1956} and the real-order map from $\mathbb{Z}[\sqrt{5}]$ minors (Theorem~\ref{thm:uniqueness4d}), (ii) Coxeter's $P(D_n)$ census~\cite{coxeter1973} and $W(B_4)$ symmetry in Lemma~\ref{lem:foata-matrices} (Lean proves $n \ge 3$ uniqueness and $n = 4$ facets, Theorem~\ref{thm:dn-rigidity}), and (iii) Cartier--Foata and parabolic-coset bijections~\cite{cartier1969,davis2008racg} with Poincar\'e's polyhedron theorem~\cite{ratcliffe2019} beyond $r = 2$ (Theorem~\ref{thm:cubic-growth}).
+
+\paragraph{Open Questions.}
+Two questions remain: formal-language complexity of $\{3,4,3,4\}$ contours~\cite{margenstern2007vol1}, and extending this census to uniform Wythoffian $4$D tilings with flat horospheres and rank-$4$ isotropic cells.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with earlier exploratory modeling, checks, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, audits, and manuscript revision. The author takes full responsibility for all claims, proofs, and remaining errors.

@@ -1,6 +1,6 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1365,
+  "theoremCount": 1371,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
@@ -4251,6 +4251,66 @@
       "name": "Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope",
       "module": "Vibe.D4ReflectionPositivityAndQuantumLinkDTheory",
       "signature": "(Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.so5LinkDim = 4 ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.so5LinkDim < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.order2T ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.order2T < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.order2O ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.order2O < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.order2I ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.so5LinkDim < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.su3RishonDim) ∧ 0 < Vibe.Base.LA.frobSqC (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft 2 * Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLinkU 0 0 - Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLinkU 0 0 * Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdLeft 2) ∧ (Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.d4DobrushinBasin = 285 / 1000 ∧ 0 < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.d4DobrushinBasin ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.dtheory5dCoulombAnalyticProved = false ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.su3D4QlmClosed = false ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.bareUDerivesQlm = false ∧ Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdCanonicalScope.clayMillenniumProved = false) ∧ ∀ (betaStar rhoS : ℝ), 0 < betaStar → 0 < rhoS → ∃ L5, betaStar < Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.rqdEffInvGSq rhoS L5",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_d4_vs_z4_wilson_flow_and_volume_normalization",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "(∀ (μ ν : Fin 4), ∑ k, Vibe.Base.D4.root24 k μ * Vibe.Base.D4.root24 k ν = if μ = ν then 12 else 0) ∧ (16 * 3 = 48 ∧ 12 * 3 = 36 ∧ 48 / 36 = 4 / 3 ∧ 12 * 8 = 3 * 32) ∧ (8 * 6 ^ 3 / 2 = 864 ∧ 10 * 8 ^ 3 / 2 = 2560 ∧ 32 * 2560 = 81920 ∧ 8 * 6 ^ 3 = 1728 ∧ 10 * 8 ^ 3 = 5120 ∧ 2560 / 864 = 80 / 27 ∧ 5120 / 1728 = 80 / 27 ∧ 296 / 100 < 80 / 27) ∧ ∀ (t0 : ℝ), 0 < t0 → 8 / √(8 * t0) = 4 / 3 * (6 / √(8 * t0))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_r_edge_q3_bipartition_and_block_combinatorics",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "((∑ k, if Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootR) (Vibe.Base.D4.root24 k) = 1 then 1 else 0) = 8 ∧ (∀ (i : Fin 4), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootR) (Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus i)) = 1 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootR) (Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus i)) = 1) ∧ (∀ (i j : Fin 4), i ≠ j → (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (fun μ ↦ Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus i) μ - Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus j) μ) fun μ ↦ Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus i) μ - Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus j) μ) = 4 ∧ (Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (fun μ ↦ Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus i) μ - Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus j) μ) fun μ ↦ Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus i) μ - Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus j) μ) = 4) ∧ (∀ (i j : Fin 4), Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus i ≠ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RMinus j) ∧ (∀ (i : Fin 3), Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34Dot4 (Vibe.Base.D4.root24 (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus ⟨↑i, ⋯⟩)) (Vibe.Base.D4.root24 Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootFrozen) = 0) ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus ⟨3, Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootTuple._proof_4⟩ = Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootFrozen) ∧ (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB9UEdges.length = 9 ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB7REdges.length = 7 ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmExtCountsForEdge Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB9UEdges (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmCanonEdge (0, 0, 0, 0) (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootTuple ⟨0, Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmQ3RPlus._proof_3⟩)) = (0, 8) ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSumExtCounts Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB9UEdges Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB9UEdges.tail = (40, 56) ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmExtCountsForEdge Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB7REdges (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmCanonEdge (0, 0, 0, 0) (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootTuple Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmRootR)) = (3, 5) ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSumExtCounts Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB7REdges Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmB7REdges.tail = (15, 63)) ∧ 3 * 8 = 8 * 3 ∧ 8 * 3 = 3 * 8 ∧ (Vibe.ZSqrt7.ofInt 12).lt Vibe.mgLambda11 ∧ (7 + √209) / 2 < 12 ∧ 12 < 4 + 4 * √7 ∧ 4 + 4 * √7 < 16",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_tier_c_continuum_and_crossover_boundary",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "(∀ (beta_star beta_UV b0 Lambda : ℝ), 0 < b0 → 0 < Lambda → beta_star < beta_UV → (∃ beta_mid, beta_star < beta_mid ∧ beta_mid < beta_UV) ∧ ∀ beta ≤ beta_star, 0 < 1 / Lambda * Real.exp (-beta_star / (2 * b0)) ∧ 1 / Lambda * Real.exp (-beta_star / (2 * b0)) ≤ 1 / Lambda * Real.exp (-beta / (2 * b0))) ∧ (294 / 1000 < 1 ∧ 575 / 1000 < 347 / 100) ∧ ∃ a m_lat, (∀ (n : ℕ), 0 < a n) ∧ (∀ (n : ℕ), 0 < m_lat n) ∧ (∀ ε > 0, ∃ N, ∀ n ≥ N, a n < ε) ∧ ∀ ε > 0, ∃ N, ∀ n ≥ N, m_lat n / a n < ε",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_weitz_m4_su2_and_su3_record_certificates",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "(5635 / 10000 < 575 / 1000 ∧ 270 / 100 * (9 / (16 * √7)) < 575 / 1000 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 4 (726 / 10000) (4276 / 100000) * 1036 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 4 (726 / 10000) (4276 / 100000) * 1000 ≤ 9999 / 10000 * 1036 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 4 (726 / 10000) (4276 / 100000) * 1036 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 4 (726 / 10000) (4276 / 100000) * 1000 ≤ 9999 / 10000 * 1000) ∧ (311 / 100 * (1 / (4 * √7)) < 294 / 1000 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 4 (294 / 4000) (362 / 10000) * 1022 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 4 (294 / 4000) (362 / 10000) * 1000 ≤ 9999 / 10000 * 1022 ∧ Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 4 (294 / 4000) (362 / 10000) * 1022 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 4 (294 / 4000) (362 / 10000) * 1000 ≤ 9999 / 10000 * 1000) ∧ 1 < 16 * (726 / 10000) ∧ 1 < (4 + 4 * √7) * (726 / 10000) ∧ 1081 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUU 2 (726 / 10000) (4276 / 100000) * 1081 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGUR 2 (726 / 10000) (4276 / 100000) * 1000 ∧ 1000 < Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRU 2 (726 / 10000) (4276 / 100000) * 1081 + Vibe.D3D4BlockMassGapAnd3DBalabanBridge.d34StarGRR 2 (726 / 10000) (4276 / 100000) * 1000 ∧ 1 < 16 * (1 / 2 / 2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_weitz_overlap_obstruction_and_spin_pair_counterexample",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "((∀ (h : ℝ), Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSpinPairTauPosProb h = 1 / 2) ∧ (∀ (h1 h2 : ℝ), |Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSpinPairTauPosProb h1 - Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSpinPairTauPosProb h2| = 0) ∧ ∀ (h : ℝ), 0 < h → 0 < Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmSpinPairProdExp h) ∧\n  (Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWeitzLambda 0 = (7 + √209) / 2 ∧ (∀ (t : ℝ), 0 < t → t ≤ 1 → Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWeitzLambda 0 < Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWeitzLambda t) ∧ 1196 / 100 < Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWeitzLambda (1 / 2) ∧ 1182 / 100 < Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWeitzLambda 1) ∧\n    ∀ (G : Fin 2 → Fin 2 → ℝ) (w : Fin 2 → ℝ) (rho R_max : ℝ),\n      (∀ (i j : Fin 2), 0 ≤ G i j) →\n        (∀ (i : Fin 2), 0 < w i) →\n          0 < rho →\n            rho < 1 →\n              0 < R_max →\n                (∀ (i : Fin 2), ∑ j, G i j * w j ≤ rho * w i) →\n                  have m := -Real.log rho / R_max;\n                  0 < m ∧ ∀ (n : ℕ) (i j : Fin 2), Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmMatPow2 G n i j ≤ w i / w j * Real.exp (-m * (↑n * R_max))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_wf4_rotational_cancellation_and_wls_scaling",
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "signature": "(∀ (a : ℝ) (p q : Fin 4 → ℝ), Vibe.YMSymanzikMC.ymcMomSq p = Vibe.YMSymanzikMC.ymcMomSq q → Vibe.YMSymanzikMC.ymcD4PropDenom4 a p = Vibe.YMSymanzikMC.ymcD4PropDenom4 a q) ∧\n  (∀ (a k : ℝ),\n      0 < a →\n        k ≠ 0 →\n          have pAxis := ![2 * k, 0, 0, 0];\n          have pBody := ![k, k, k, k];\n          Vibe.YMSymanzikMC.ymcD4PropDenom4 a pAxis = Vibe.YMSymanzikMC.ymcD4PropDenom4 a pBody ∧ Vibe.YMSymanzikMC.ymcZ4PropDenom4 a pBody - Vibe.YMSymanzikMC.ymcZ4PropDenom4 a pAxis = a ^ 2 * k ^ 4 ∧ 0 < a ^ 2 * k ^ 4) ∧\n    (∀ {n : ℕ} (x w : Fin n → ℝ) (c0 c1 : ℝ),\n        have sw := ∑ i, w i;\n        have sx := ∑ i, w i * x i;\n        have sxx := ∑ i, w i * x i * x i;\n        sw * sxx - sx * sx ≠ 0 → Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWlsIntercept x (fun i ↦ c0 + c1 * x i) w = c0 ∧ Vibe.D4SU3ContinuumScalingAndMultiStarGap.dsmWlsSlope x (fun i ↦ c0 + c1 * x i) w = c1) ∧\n      (∀ (r0a : ℝ), 1 < r0a → (1 / r0a) ^ 4 < (1 / r0a) ^ 2) ∧ ∀ (r0a : ℝ), 3 ≤ r0a → (1 / r0a) ^ 4 ≤ 1 / 9 * (1 / r0a) ^ 2",
       "axioms": [
         "Classical.choice",
         "propext",

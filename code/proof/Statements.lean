@@ -2066,7 +2066,17 @@ private def manifest_Ternary4DAutonomousQECAndNonAbelianBell : List Unit := [
   checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_tier_c_bare_u_qec_and_bell_boundary)
 ]
 
-/-- Complete `1,365`-theorem manifest aggregator summing ALL `171` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4SU3ContinuumScalingAndMultiStarGap` (6 headline theorems). -/
+private def manifest_D4SU3ContinuumScalingAndMultiStarGap : List Unit := [
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_r_edge_q3_bipartition_and_block_combinatorics),
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_weitz_overlap_obstruction_and_spin_pair_counterexample),
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_weitz_m4_su2_and_su3_record_certificates),
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_d4_vs_z4_wilson_flow_and_volume_normalization),
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_wf4_rotational_cancellation_and_wls_scaling),
+  checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_tier_c_continuum_and_crossover_boundary)
+]
+
+/-- Complete `1,371`-theorem manifest aggregator summing ALL `172` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2238,4 +2248,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_HyperbolicDenseGaugeAndDualPeterWeyl.length +
   manifest_D4SU3GlueballAndRishonQuantumLink.length +
   manifest_DynamicalChiralGaugeSMGAndLorentzianQFT.length +
-  manifest_Ternary4DAutonomousQECAndNonAbelianBell.length
+  manifest_Ternary4DAutonomousQECAndNonAbelianBell.length +
+  manifest_D4SU3ContinuumScalingAndMultiStarGap.length

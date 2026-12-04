@@ -1,0 +1,98 @@
+\section{Flow Obstructions}
+\label{sec:flow}
+
+Continuous smoothing and renormalization-group flows offer an attractive route toward uniform log-Sobolev inequalities (LSI) across the intermediate-coupling crossover~\cite{luscher2010,polchinski1984,bauerschmidt2019}. On compact non-Abelian gauge theories, however, Wilson-flow pushforwards and Polchinski--Hamilton--Jacobi--Bellman (HJB) evolutions meet exact geometric barriers on $D_4$.
+
+\subsection{Wilson Flow Conditioning}
+\label{subsec:wilson-flow}
+
+Steepest-descent Wilson smoothing damps ultraviolet plaquette roughness rapidly while leaving infrared saddle modes unstable, stretching the flow Jacobian unevenly across scales. Along a unit-speed geodesic $\theta \mapsto \exp(\theta X)$ on $SU(2) \cong S^3$ (with tangent unit vector $\hat{u}$), each plaquette action $s_p(\theta) = 1 - p_0 \cos\theta + (\vec{p}\cdot\hat{u})\sin\theta$, where $p_0 = \frac{1}{2}\operatorname{Re}\Tr(U_{\partial p})$, satisfies $s_p''(0) = p_0$ and $\Tr(\Hess_{S^3} s_p) = 3 L_p p_0$ ($L_p = 3$ on $D_4$ versus $4$ on $\mathbb{Z}^4$). Summing over the plaquette set $P$ for the total Wilson action $S_W$ yields $\Delta_{S^3} S_W = 3 L_p(|P| - S_W)$, trapping the log-Jacobian of the flow map $\Phi_t$ ($J(t) = D\Phi_t$) on $D_4$ inside the Liouville band
+\begin{equation}
+\label{eq:liouville-band}
+-9 |P| t \;\le\; \ln \det J(t) \;\le\; -9 \bigl(|P| - S_W(U(0))\bigr) t.
+\end{equation}
+
+Under half-angle quaternion coordinates $\xi = \theta / 2$, propagating a tangent perturbation $\eta_e(t) \in \mathfrak{su}(2)$ via Munthe--Kaas RK4 follows the variational ODE $\dot{\eta}_e = -2\ad_{g_e}\eta_e - D_e(\nabla S_W)\eta$ with drift $g_e = -\nabla_e S_W$. Because $\ad_v$ is skew-symmetric ($\Tr(\ad_v) = 0$, $\eta^T\ad_v\eta = 0$), the Maurer--Cartan term preserves the Liouville trace and instantaneous norm rate, yet omitting it corrupts tangent rotation (finite-difference error $9.03 \times 10^{-2}$ without versus $1.55 \times 10^{-9}$ with connection).
+
+\begin{proposition}[Exponential Jacobian Ill-Conditioning]
+\label{prop:wilson-conditioning}
+In the half-angle parameterization $\xi = \theta/2$, if an ultraviolet mode contracts at rate at least $4\mu_+ > 0$ along the Wilson flow while an infrared saddle expands at rate at least $-4\mu_- > 0$ ($\mu_- < 0$), Gronwall comparison on the singular values $\sigma_{\max}(J(t))$ and $\sigma_{\min}(J(t))$ forces
+\begin{equation}
+\label{eq:kappa-blowup}
+\kappa\bigl(J(t)\bigr) \;=\; \frac{\sigma_{\max}(J(t))}{\sigma_{\min}(J(t))} \;\ge\; \exp\!\bigl(4(\mu_+ - \mu_-) t\bigr).
+\end{equation}
+\end{proposition}
+
+On the $24$-cell ($216$ physical gauge modes after fixing a spanning tree), direct tangent integration confirms rapid growth of the mean condition number $\bar{\kappa}(J(t))$ across $\beta \in \{1.0, 1.5\}$ (Table~\ref{tab:flow-obstructions}).
+
+\subsection{Pushforward Hessians}
+\label{subsec:pushforward}
+
+Pushing a Gibbs measure forward through a nonlinear diffeomorphism $v = \Phi(u)$ adds a log-Jacobian entropy term to the effective action whose curvature competes directly with bare convexity:
+\begin{equation}
+\label{eq:pushforward-action}
+S_t(v) \;=\; \beta S_0\bigl(u(v)\bigr) + \ln\det D\Phi\bigl(u(v)\bigr),
+\qquad
+H_{\mathrm{total}}^{\mathrm{push}}
+\;=\;
+H_{\mathrm{bare}}^{\mathrm{push}} + H_{\mathrm{coord}}^{\mathrm{push}} + H_{\mathrm{jac}}^{\mathrm{push}},
+\end{equation}
+splitting the pushforward Hessian into transported bare, coordinate-pullback, and log-Jacobian terms. In one dimension, the chain rule yields $S_t''(v) = (\beta S_0'' + (\ln\Phi')'')/\Phi'^2 - (\beta S_0' + \Phi''/\Phi')\Phi''/\Phi'^3$, showing explicitly how log-Jacobian concavity overturns bare convexity even for general smooth diffeomorphisms.
+
+\begin{theorem}[Jacobian Convexity Destruction]
+\label{thm:pushforward-neg}
+For a strictly convex bare potential with $S_0'(0) = 0$ and $S_0'' \equiv 1$ at $\beta = 1$, general smooth diffeomorphisms (with $\Phi_1$ a local diffeomorphism on $(-1/2, \infty)$) drive $H_{\mathrm{total}}^{\mathrm{push}}$ strictly negative at $u = 0$ via $H_{\mathrm{jac}}^{\mathrm{push}}$:
+\begin{equation}
+\label{eq:pushforward-witness}
+\begin{aligned}
+\Phi_1(u) &= u + u^2 &&\implies S_t''(0) = 1 + 0 - 8 = -7 < 0,\\
+\Phi_2(u) &= \frac{e^{2u} - 1}{2} &&\implies S_t''(0) = 1 + 0 - 4 = -3 < 0.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+On the $D_4$ octahedron ($18$ physical modes, $224$ configurations across $\beta \in [0.1, 1.50]$), $0/224$ have $H_{\mathrm{bare}}^{\mathrm{push}} > 0$ and $100\%$ satisfy $\lambda_{\min}(H_{\mathrm{total}}^{\mathrm{push}}) < 0$, with $H_{\mathrm{jac}}^{\mathrm{push}}$ dominating even when the bare Wilson Hessian at the flowed configuration satisfies $\Hess(\beta S_0(U(t))) > 0$ (Table~\ref{tab:flow-obstructions}).
+
+\begin{table}[tb]
+\centering
+\caption{Wilson-flow and Polchinski--HJB obstruction diagnostics on $D_4$: $24$-cell Jacobian conditioning, octahedron pushforward Hessians (fractions with flowed bare Hessian $\Hess(\beta S_0(U(t))) > 0$, while $0/224$ have $H_{\mathrm{bare}}^{\mathrm{push}} > 0$), single-link curvature, and $4\mathrm{D}$ Polchinski--HJB stall time.}
+\label{tab:flow-obstructions}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Diagnostic Sector & $\beta$ & Flow Time $t$ & Primary Metric & Obstruction Status \\
+\midrule
+$24$-cell Jacobian $\bar{\kappa}(J(t))$ & $1.00$ & $0.05 \to 0.15$ & $1.59 \to 3.97$ & Exponential growth \\
+$24$-cell Jacobian $\bar{\kappa}(J(t))$ & $1.50$ & $0.05 \to 0.15$ & $1.61 \to 4.15$ (max $4.96$) & Exponential growth \\
+$D_4$ octahedron $\lambda_{\min}(H_{\mathrm{total}})$ & $1.00$ & $0.20$ & $-1.361$ ($25.0\%$ flowed $\Hess(\beta S_0)>0$) & $100\%$ total $< 0$ \\
+$D_4$ octahedron $\lambda_{\min}(H_{\mathrm{total}})$ & $1.25$ & $0.20$ & $-1.512$ ($12.5\%$ flowed $\Hess(\beta S_0)>0$) & $100\%$ total $< 0$ \\
+Single-link $S^3$ ($\Ric = 2$) & $1.25$ & $0 \to 1.00$ & $\min(\Ric + V''): 0.750 \to 1.683$ & Positive all $t$ \\
+Single-link $S^3$ vs $U(1)$ ($\Ric = 0$) & $2.00$ & $t_{\mathrm{pos}} = 0.186$ & $S^3$ recovers / $U(1)$ stays $< 0$ & Curvature dependent \\
+$4\mathrm{D}$ $D_4$ $SU(2)$ Polchinski--HJB & $1.25$ & $t_{\mathrm{stall}} = 1/28$ & $\kappa_{\mathrm{eff}}(\beta, t_{\mathrm{stall}}) = 0$ & Stalls at $0.0357$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Polchinski Stall}
+\label{subsec:polchinski-stall}
+
+Under the Cole--Hopf map $u = e^{-V}$~\cite{bakry1985,bauerschmidt2019}, the renormalized potential evolves under the Polchinski--HJB equation
+\begin{equation}
+\label{eq:polchinski-hjb}
+V_t \;=\; \frac{1}{2} V_{xx} - \frac{1}{2} V_x^2,
+\end{equation}
+whose Hessian lower bound obeys the Riccati ODE $c'(t) = -c(t)^2$ blowing up at $t_* = 1/(-c_0)$ for $c_0 < 0$.
+
+\needspace{7\baselineskip}
+\begin{theorem}[$4\mathrm{D}$ $D_4$ Polchinski--HJB Stall Time]
+\label{thm:polchinski-stall}
+For $SU(2)$ on $D_4$ ($8$ triangles of length $3$ per link, $\Ric_{S^3} = 2$), the Bauerschmidt--Bodineau global LSI discriminant is $\kappa_{\mathrm{eff}}(\beta, t) = 2 - 24\beta + t^{-1}$. Uniform positivity holds for all $t > 0$ if and only if $\beta \le 1/12$. For every $\beta > 1/12$, the discriminant stalls at
+\begin{equation}
+\label{eq:t-stall}
+t_{\mathrm{stall}}(\beta) \;=\; \frac{1}{24\beta - 2},
+\end{equation}
+giving $t_{\mathrm{stall}}(5/4) = 1/28 \approx 0.0357$ at $g \sim 1$ and vanishing as $\beta \to \infty$.
+\end{theorem}
+
+Single-link comparison isolates the role of many-body coupling: on $S^3$ ($\Ric = 2$), curvature preserves or restores positivity at intermediate $\beta$ (Table~\ref{tab:flow-obstructions}), whereas flat $U(1)$ stays negative and coupled $D_4$ stalls at $t_{\mathrm{stall}}(\beta)$ before reaching the infrared scale. Together, Theorems~\ref{thm:pushforward-neg} and~\ref{thm:polchinski-stall} rule out naive global-convexity flow bridges across $g \sim 1$, motivating an examination of discrete link realizations next.

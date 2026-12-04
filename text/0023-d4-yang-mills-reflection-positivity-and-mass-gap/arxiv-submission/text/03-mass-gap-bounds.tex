@@ -1,0 +1,76 @@
+\section{Mass Gap Bounds}
+\label{sec:mass-gap}
+
+At strong coupling, Dobrushin uniqueness~\cite{dobrushin1968,dobrushin1970} certifies exponential correlation decay and a unique infinite-volume Gibbs measure whenever the weighted conditional Wasserstein-$1$ ($W_1$) chordal oscillation norm on compact Lie groups is strictly below $1$. Using chordal $W_1$ rather than total variation is decisive: on $SU(2) \cong S^3$, the single-link chordal coupling is $c = \beta / 4$ (and $c = 0.0709$ for $SU(3)$ at $\beta = 0.5635$), whereas total variation inflates the coefficient to $\frac{4}{3\pi}\beta \approx 0.4244\beta$ and fails contraction well below the bounds below. On $D_4$, the $24$-cell single-link Bakry--\'Emery benchmark is $\beta_{\mathrm{BE}}^{24\text{-cell}} = 1/(4\sqrt{7}) \approx 0.0945$ (above the global Bauerschmidt--Bodineau bound $\beta = 1/12 \approx 0.0833$ from $2 - 24\beta \ge 0$). Integrating coupled multi-link blocks under Dobrushin--Shlosman~\cite{dobrushin1985} and Weitz~\cite{weitz2005} contraction expands the certified mass-gap radius without altering gauge-invariant expectations.
+
+\subsection{Three-Dimensional Benchmarks}
+\label{subsec:3d-benchmarks}
+
+On three-dimensional $D_3$ ($12$ roots), freezing the axial direction $r_f = (0,1,1)$ leaves two symmetry orbits of active link directions and lumps the $5 \times 5$ triangle-incidence matrix onto
+\begin{equation}
+\label{eq:d3-lumped}
+M_{D_3} \;=\; \begin{pmatrix} 0 & 8 \\ 2 & 4 \end{pmatrix},
+\qquad
+\lambda_{\max}(M_{D_3}) \;=\; 2 + 2\sqrt{5},
+\end{equation}
+giving $\beta_{\mathrm{single}}(D_3) = (\sqrt{5}-1)/2 \approx 0.6180$. Planar $5$-edge diamond apices satisfy $\|a_1 - a_2\|_2^2 = 6 \neq 2$ (zero cross-arm triangles), and an exact two-sided bijection tiles $100\%$ of active links of $D_3 \subset \mathbb{Z}^3$ into disjoint diamonds, pushing $SU(2)$ contraction to $\beta = 0.679$ (crossover ratio $< 2.95$, Table~\ref{tab:dobrushin}). On $\mathbb{Z}^3$, $1\mathrm{D}$-axial freezing cuts valence $12 \to 8$ ($\beta_{\mathrm{single}} = 1/2$), and a disjoint checkerboard bijection tiles $100\%$ of horizontal links into $4$-link squares certifying contraction at $\beta = 0.521$.
+
+\subsection{Four-Dimensional Stars}
+\label{subsec:4d-stars}
+
+On $D_4$, every link $U = (1,1,0,0)$ belongs to $8$ equilateral triangles whose opposite apices
+\begin{equation}
+\label{eq:q3-apices}
+\bigl\{ (1,0,\pm 1,0),\; (0,1,\pm 1,0),\; (1,0,0,\pm 1),\; (0,1,0,\pm 1) \bigr\}
+\end{equation}
+form the $3$-cube $Q_3$ under root adjacency $\|u - v\|_2^2 = 2$, bipartitioned into independent sets $S_+, S_-$ of size $4$ (Figure~\ref{fig:d4-geometry}(b)) with $\|u - v\|_2^2 = 4 \neq 2$. We distinguish overlapping uniform-multiplicity star covers $B_{2m+1}(u)$ (at $m = 4$, cover multiplicity $1$ on hub $U$ and $3$ on spoke $R$, so valid Dobrushin--Shlosman / Weitz~\cite{dobrushin1985,weitz2005} contraction averages full spoke marginals over the $3$ stars containing each $R$-link rather than hub-only marginals) from a $100\%$-disjoint $3 \times 3$ $Q_3$-star partition covering all $1{,}408$ active links on $L = 4$ with multiplicity $1$.
+
+\begin{theorem}[$Q_3$-Independent $4$-Triangle Star Contraction]
+\label{thm:q3-star}
+Let $B_{2m+1}$ be the $(2m+1)$-link star formed by hub link $U$ and $m \in \{1, 2, 3, 4\}$ triangles with apices in $S_+ \subset Q_3$. Zero triangles couple distinct arms of $B_{2m+1}$, and integrating the hub under full spoke-marginal averaging gives the leading coupling matrix and monotone valence chain across unfixed single-link ($16$), $1\mathrm{D}$-axial single-link ($4 + 4\sqrt{7}$), $m = 2$ diamond ($12$), and $m = 4$ star regimes:
+\begin{equation}
+\label{eq:valence-chain}
+M_m \;=\; \begin{pmatrix} 0 & 16 - 2m \\ 5 & 7 \end{pmatrix},
+\qquad
+16 \;>\; 4 + 4\sqrt{7} \;\approx\; 14.583 \;>\; 12 \;>\; \frac{7 + \sqrt{209}}{2} \;\approx\; 10.728.
+\end{equation}
+At $m = 4$, rational $W_1$ Dobrushin certificates prove exponential decay on $D_4$ for $SU(2)$ at $\beta = 0.294 > 3.111\,\beta_{\mathrm{BE}}^{24\text{-cell}}$, for $SU(3)$ at $\beta = 0.5635$ ($\sim 4.0\times$ margin gain, $4.04\times$ unrounded, over the $m = 2$ diamond), and on the disjoint $3 \times 3$ $Q_3$-star partition for $SU(2)$ at $\beta = 0.285$ (Table~\ref{tab:dobrushin}).
+\end{theorem}
+
+\begin{table}[tb]
+\centering
+\caption{Verified $W_1$ block-Dobrushin mass-gap certificates and ratios $\beta_{\mathrm{cross}}/\beta_{\mathrm{IR}}$ ($\beta_{\mathrm{cross}} = 2.0, 2.5, 1.25, 3.0$ for $D_3$ $SU(2)$, $\mathbb{Z}^3$ $SU(2)$, $D_4$ $SU(2)$, $D_4$ $SU(3)$). Lean~4 proves rational contraction $< 1$ from outward-rounded interval single-block envelopes, with weighted row-norm bounds $\rho_{\mathrm{hi}}$ rounded strictly upward.}
+\label{tab:dobrushin}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Lattice & Block Geometry & Group & $\beta_{\mathrm{IR}}$ & Weight $w$ & $\rho_{\mathrm{hi}}$ & $\beta_{\mathrm{cross}}/\beta_{\mathrm{IR}}$ \\
+\midrule
+$3\mathrm{D}$ $D_3$ & Single link (axial freeze) & $SU(2)$ & $<(\sqrt{5}-1)/2$ & $(4, 1+\sqrt{5})$ & $<1$ & $>3.23$ \\
+$3\mathrm{D}$ $D_3$ & Disjoint $5$-edge diamond & $SU(2)$ & $0.6790$ & $(1204, 1000)$ & $0.9984$ & $2.95$ \\
+$3\mathrm{D}$ $\mathbb{Z}^3$ & Disjoint $4$-link square & $SU(2)$ & $0.5210$ & $1$ & $0.9963$ & $4.80$ \\
+$4\mathrm{D}$ $D_4$ & $Q_3$ $4$-triangle star ($m=4$, mult.\ $3$) & $SU(2)$ & $0.2940$ & $(1022, 1000)$ & $0.9996$ & $4.25$ \\
+$4\mathrm{D}$ $D_4$ & Disjoint $3\times 3$ $Q_3$-star partition & $SU(2)$ & $0.2850$ & $(989,1142,1000)$ & $0.9983$ & $4.39$ \\
+$4\mathrm{D}$ $D_4$ & $Q_3$ $4$-triangle star ($m=4$, mult.\ $3$) & $SU(3)$ & $0.5635$ & $(1027, 1000)$ & $0.9687$ & $5.32$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setting $m = 2$ recovers the $5$-edge diamond identically, while $m = 4$ saturates the maximum independent set of $Q_3$ and shows how exact lattice combinatorics widens the strong-coupling regime.
+
+\subsection{Balaban Stopping Scale}
+\label{subsec:balaban-3d}
+
+To compare the infrared radius against ultraviolet renormalization, we formalize multi-step $L = 2$ Balaban blocking~\cite{balaban1985} in three dimensions, where super-renormalizable scaling obeys $g_{k+1}^2 = 2 g_k^2$ and $\beta_k = \beta_0 / 2^k$ starting from $\beta_0 = 4 / (a_0 g_0^2)$.
+
+\begin{theorem}[Uniform $3\mathrm{D}$ Stopping Scale]
+\label{thm:3d-stopping}
+Fix $\beta_{\mathrm{UV}} > 0$, bare coupling $g_0^2 > 0$, and Balaban Peierls parameters $c_3, c_{\mathrm{ent}} > 0$, $\delta \in (0, 1/2)$ with $4 / \beta_{\mathrm{UV}} < (c_3 / c_{\mathrm{ent}})^{1/\delta}$. For every $0 < a_0 \le 4 / (\beta_{\mathrm{UV}} g_0^2)$, there exists $K \le \log_2(\beta_0 / \beta_{\mathrm{UV}})$ such that $\beta_k \ge \beta_{\mathrm{UV}}$ and tree-level Peierls suppression $c_3 g_k^{-2\delta} > c_{\mathrm{ent}}$ hold for all $0 \le k \le K$, while $L_K = 2^K a_0$ lies in the $a_0$-independent band
+\begin{equation}
+\label{eq:stopping-band}
+\frac{2}{\beta_{\mathrm{UV}} g_0^2} \;<\; L_K \;\le\; \frac{4}{\beta_{\mathrm{UV}} g_0^2}.
+\end{equation}
+\end{theorem}
+
+Reaching $L_K$ takes $O(\log(\beta_0 / \beta_{\mathrm{UV}}))$ steps in $3\mathrm{D}$ versus $O(\beta_0 - \beta_{\mathrm{UV}})$ steps under marginal $4\mathrm{D}$ $SU(2)$ running on $D_4$, $\beta_{k+1} = \beta_k - 4 b_0 \ln 2$ (one-loop coefficient $b_0$). In both dimensions, $(\beta_{\mathrm{IR}}, \beta_{\mathrm{UV}})$ remains open once Peierls control fails near $g_k = 1$, while $16^3 \to 8^3 \to 4^3 \to 2^3$ $3\mathrm{D}$ Balaban audits verify gauge covariance to $1.04 \times 10^{-15}$ (broken control $1.91$). Because this crossover remains open, we next establish what uniform stability and crossover persistence imply for the continuum limit.

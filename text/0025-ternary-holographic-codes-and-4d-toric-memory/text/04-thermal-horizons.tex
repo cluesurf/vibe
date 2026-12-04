@@ -1,0 +1,90 @@
+\section{Thermal Horizons}
+\label{sec:thermal-horizons}
+
+Autonomous error correction removes entropy from a logical register, yet every closed reversible or unitary evolution preserves global phase-space volume and purity. Reconciling local purification with global unitarity pins down both the required incoming bath temperature and the geometric mechanism by which $\{3,4,3,4\}$ dilutes exported syndrome heat.
+
+\subsection{Export Bounds}
+\label{subsec:export-bounds}
+
+\begin{theorem}[Closed-Box No-Contraction and Unitary Landauer Export]
+\label{thm:no-contraction-landauer}
+Let $X$ be a finite space of size $n \ge 2$ with an integer metric $d$, and let $\rho_{SB} = \rho_S \otimes \rho_B$ evolve under a closed unitary $U$ on $\mathcal{H}_S \otimes \mathcal{H}_B$ with bath dimension $d_B$.
+\begin{enumerate}
+\item No surjection $f : X \to X$ is a strict contraction: some $x \ne y$ obeys $d(x,y) \le d(f(x), f(y))$.
+\item Global purity is conserved identically for every $t \ge 0$, and every unit vector $v \in \mathbb{C}^N$ recurs within arbitrary $\varepsilon > 0$ at some $T > 0$:
+\begin{equation}
+\label{eq:purity-recurrence}
+\mathrm{Tr}\bigl((U^t \rho_{SB} (U^t)^\dagger)^2\bigr) = \mathrm{Tr}(\rho_{SB}^2),
+\qquad
+\|U^T v - v\|_2 < \varepsilon.
+\end{equation}
+\item With entropy $S(\rho) = -\mathrm{Tr}(\rho \log \rho)$ and mutual information $I(S':B') = S(\rho_S') + S(\rho_B') - S(\rho_{SB}') \ge 0$~\cite{landauer1961,reeb2014},
+\begin{equation}
+\label{eq:landauer-export}
+\Delta S_B = -\Delta S_S + I(S':B') \ge -\Delta S_S, \qquad
+-\Delta S_S \le \log d_B - S(\rho_B).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Part~(1) follows from a maximal-pair argument on finite metric spaces, while Part~(2) pairs Frobenius invariance with quantum Poincar\'e recurrence~\cite{bocchieri1957}. In Part~(3), general quantum subadditivity $I(S':B') \ge 0$ follows from~\cite{reeb2014}, while our Lean~4 proof verifies classical/diagonal spectral subadditivity and the Landauer capacity algebra. Strict subsystem cooling ($\Delta S_S < 0$) thus requires positive free bath capacity $\log d_B - S(\rho_B) > 0$. At infinite bath temperature ($\rho_B = I_{d_B}/d_B$), free capacity vanishes and the maximally mixed state is a fixed point of any correction unitary, so sustained cooling demands both an expanding reservoir and a sub-critical initial bath state (a Past Hypothesis).
+
+\subsection{Bath Thresholds}
+\label{subsec:bath-thresholds}
+
+Formalizing measurement-free Stinespring correction unitaries yields exact finite-temperature error thresholds across binary and ternary codes. For $3$-qubit repetition ($32 \times 32$ unitary permutation on $\mathbb{C}^8 \otimes \mathbb{C}^4$) under single-site flip rate $p \in (0, 1/2)$ and product Gibbs ancillas $\mathrm{diag}(1-q, q)^{\otimes 2}$, exact summation over all $32$ basis states gives
+\begin{equation}
+\label{eq:qubit-thermal}
+p_{L,\mathrm{code}}^{(2)}(p,q) = (3p^2 - 2p^3) + \bigl(1 - (1-q)^2\bigr)\bigl(1 - 3p^2 + 2p^3\bigr),
+\qquad
+q_{\mathrm{crit}}^{(2)}(p) = 1 - \frac{1}{\sqrt{(1-p)(1+2p)}}.
+\end{equation}
+At $q = 0$, global purity remains $1$ while reduced system purity strictly rises from $1 - 2p + (4/3)p^2$ to $1$ on single-error mixtures, exporting the exact mixedness to the bath. Cooling beats bare noise iff $q < q_{\mathrm{crit}}^{(2)}(p)$, giving $q_{\mathrm{crit}}^{(2)}(0.015) \approx 0.0072$.
+
+For native $\GF$ $3$-qutrit repetition ($243$-state bijection on $\mathbb{C}^{27} \otimes \mathbb{C}^9$) under depolarizing rate $p \in (0, 2/3)$ and Gibbs ancillas $\mathrm{diag}(1-2q, q, q)^{\otimes 2}$, cold recovery yields $(5/2)p^2 - (3/2)p^3 < p$. Preserving the logical majority trit defines the majority threshold
+\begin{equation}
+\label{eq:qutrit-qcrit}
+q_{\mathrm{crit},3}(p) = \frac{1 - p}{2(1-p) + \sqrt{(1-p)(2-p)}} \in \Bigl(\frac{1}{4}, \frac{1}{3}\Bigr)
+\end{equation}
+with hot breakdown $p + (1/18)p(2 - 3p) > p$ at $q = 1/3$, whereas the stricter codespace threshold (requiring zero residual syndrome) falls to $0.0190$ at $p = 0.10$ (versus majority threshold $0.2896$). For the $[[24,1,8]]_3$ cell ($t = 3$), cold bounded-distance logical failure obeys the quartic bound
+\begin{equation}
+\label{eq:dock24-quartic}
+p_{L,24}(p) \le \sum_{w=4}^{24} \binom{24}{w} p^w (1-p)^{24-w} \le 10{,}626\, p^4,
+\end{equation}
+beating bare noise for every $0 < p < 1/22$ ($110.45\times$ exact suppression at $p = 0.01$ and $95{,}627\times$ at $p = 0.001$), while the conservative independent-ancilla survival factor $(1 - 2q)^{23}$ sets $q_{\mathrm{crit},24} = 2.165 \times 10^{-4}$ at $p = 0.01$.
+
+\subsection{Hyperbolic Escape}
+\label{subsec:hyperbolic-escape}
+
+On $\{3,4,3,4\}$, exact shell counts ($|\partial B_R| = 1, 24, 456, 8{,}376, 153{,}192$ for $R = 0, \dots, 4$) satisfy boundary-skin dominance $1727 |B_R| \le 1827 |\partial B_R|$ ($> 94\%$ for $R \ge 1$) and exponential growth $18^R \le |\partial B_R|$ beating any $O(R^4)$ Euclidean ball. On a radial tree of branching ratio $b$ ($b = 11$ gives escape probability $P_{\mathrm{esc}}(b) = (b-1)/b = 10/11$ vs. $0$ at $b = 1$, while $\{3,4,3,4\}$ grows faster at $\lambda \approx 18.28$), dilution $b^{-D}$ clears the cooling threshold above depth $D_*$.
+
+Exact deterministic $24$-port Grover quantum walks on real $\{3,4,3,4\}$ balls $B_1$--$B_3$ (norm error $\le 1.6 \times 10^{-15}$) uncover a wave-interference requirement absent in classical random walks (Table~\ref{tab:horizon-walks})~\cite{pollard2026repo}. Uniform $+1$ specular boundary reflection preserves spherical symmetry and refocuses $> 91\%$ amplitude back to the origin even on $B_3$, whereas quadratic-Gauss boundary phases $e^{i\phi_j}$ restore exponential decay of the causal boundary echo ($t \ge 2R + 1$). To evaluate multi-cycle performance without an intractable many-body simulation, Table~\ref{tab:horizon-walks} feeds the single-excitation return fraction $\varepsilon_{\mathrm{back}}$ into a phenomenological collective syndrome-block recycling recurrence,
+\begin{equation}
+\label{eq:phenom-recycle}
+q_{\mathrm{gen}} = 1 - (1-p)^{24}, \quad
+q_{\mathrm{ret}}(t) = \varepsilon_{\mathrm{back}} q_{\mathrm{prev}}(t), \quad
+p_{\mathrm{err}}(t) = p_{\mathrm{cold}} + (1 - p_{\mathrm{cold}}) q_{\mathrm{ret}}(t),
+\end{equation}
+updating logical fidelity via $F(t) = F(t-1)(1 - p_{\mathrm{err}}(t)) + (1 - F(t-1))\,p_{\mathrm{err}}(t)/2$ (contrasted with Section~\ref{subsec:bath-thresholds}'s conservative independent-ancilla bound $(1-2q)^{23}$). Coupling the autonomous $[[24,1,8]]_3$ channel to this causal boundary echo sustains $26.09\times$ suppression on $B_3$ while flat $D_4$ tori and $1\mathrm{D}$ cavities fail. Under full-peak return (dominated by the fixed $t = 4$ interior backscatter $0.0127$), $B_2$ and $B_3$ still retain $3.51\times$ suppression, while time-averaged return yields $24.18\times$ on $B_3$. Hyperbolic volume alone therefore cannot cool a closed unitary register unless the boundary also breaks spherical phase refocusing.
+
+\begin{table}[tb]
+\centering
+\caption{Exact deterministic $24$-port Grover walks on real $\{3,4,3,4\}$ Coxeter balls ($B_1$--$B_3$) versus flat $4\mathrm{D}$ $D_4$ tori (Outer frac. $= 3/256$: max-distance vertices, zero open ports) and $1\mathrm{D}$ controls ($24$ steps), coupled via~\eqref{eq:phenom-recycle} to the causal boundary echo ($t \ge 2R + 1$) for $100$-cycle $[[24,1,8]]_3$ QEC at $p = 0.01$~\cite{pollard2026repo}.}
+\label{tab:horizon-walks}
+\small
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Substrate & Boundary mode & Cells & Outer frac. & Echo peak ($t$) & $100$-cycle fid. & Supp. vs. $p$ \\
+\midrule
+Ideal cold sink & $\varepsilon_{\mathrm{back}} = 0$ & $\infty$ & n/a & $0$ & $0.9910$ & $110.45\times$ \\
+$\{3,4,3,4\}$ $B_1$ & Specular $+1$ & $25$ & $0.9600$ & $0.9862$ ($t=3$) & n/a & n/a \\
+$\{3,4,3,4\}$ $B_2$ & Specular $+1$ & $481$ & $0.9480$ & $0.9483$ ($t=5$) & $0.3333$ & $0.01\times$ \\
+$\{3,4,3,4\}$ $B_3$ & Specular $+1$ & $8{,}857$ & $0.9457$ & $0.9102$ ($t=7$) & $0.3333$ & $0.01\times$ \\
+$\{3,4,3,4\}$ $B_1$ & Gauss dispersed & $25$ & $0.9600$ & $0.0968$ ($t=5$) & n/a & n/a \\
+$\{3,4,3,4\}$ $B_2$ & Gauss dispersed & $481$ & $0.9480$ & $0.0076$ ($t=5$) & $0.8495$ & $5.81\times$ \\
+$\{3,4,3,4\}$ $B_3$ & Gauss dispersed & $8{,}857$ & $0.9457$ & $0.0014$ ($t=8$) & $0.9630$ & $26.09\times$ \\
+Flat $D_4$ torus $L=4$ & Periodic & $256$ & $0.0117$ & $0.2249$ ($t=18$) & $0.3334$ & $0.17\times$ \\
+Flat $1\mathrm{D}$ line $D=8$ & Specular $+1$ & $9$ & $0.1111$ & $1.0000$ ($t=17$) & $0.3333$ & $0.01\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}

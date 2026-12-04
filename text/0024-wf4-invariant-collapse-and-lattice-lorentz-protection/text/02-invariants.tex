@@ -1,0 +1,140 @@
+\section{Invariant Collapse}
+\label{sec:invariants}
+
+The twenty-four roots of $D_4$ are integer vectors with two nonzero entries $\pm 1$, forming twelve antipodal lines $D_4^+$. Together with coordinate reflections and permutations from $W(B_4)$ ($|W(B_4)| = 384$), the symmetric Walsh--Hadamard reflection across the short $F_4$ root $(-1,1,1,1)/2$,
+\begin{equation}
+\label{eq:hadamard}
+H_4 = \frac{1}{2}
+\begin{pmatrix}
+1 & 1 & 1 & 1 \\
+1 & 1 & -1 & -1 \\
+1 & -1 & 1 & -1 \\
+1 & -1 & -1 & 1
+\end{pmatrix},
+\end{equation}
+satisfies $H_4^2 = I_4$, preserves $\|H_4 k\|^2 = \|k\|^2$, permutes all twenty-four $D_4$ roots, and generates the index-three extension $W(F_4) = \langle W(B_4), H_4 \rangle$ of order $1{,}152$~\cite{humphreys1990}. Because $H_4$ maps $e_0 = (1,0,0,0)$ onto the body diagonal $(1,1,1,1)/2$, any $W(F_4)$-invariant polynomial must agree on axes and body diagonals, ruling out the cubic quartic $\sum_\mu k_\mu^4$ (which evaluates to $1$ and $1/4$).
+
+\begin{theorem}[Invariant Classification]
+\label{thm:molien}
+Let $P_2(k)$ and $P_4(k)$ be arbitrary real homogeneous polynomials of degree two ($\dim 10$) and degree four ($\dim 35$) on $\mathbb{R}^4$:
+\begin{equation}
+\label{eq:homog-forms}
+P_2(k) = \sum_{\mu,\nu=0}^{3} Q_{\mu\nu} k_\mu k_\nu,
+\qquad
+P_4(k) = \sum_{\mu,\nu,\rho,\sigma=0}^{3} T_{\mu\nu\rho\sigma} k_\mu k_\nu k_\rho k_\sigma.
+\end{equation}
+\begin{enumerate}
+\item Every $W(B_4)$-invariant quadratic collapses to $P_2(k) = P_2(e_0)\,\|k\|^2$, and every $W(B_4)$-invariant quartic takes the two-parameter form
+\begin{equation}
+\label{eq:wb4-quartic}
+P_4(k) = \alpha \sum_{\mu=0}^{3} k_\mu^4 + \beta \sum_{0 \le \mu < \nu \le 3} k_\mu^2 k_\nu^2,
+\end{equation}
+with $\alpha = P_4(e_0)$ and $\beta = P_4(e_0 + e_1) - 2 P_4(e_0)$.
+\item Imposing $H_4$ invariance enforces $\beta = 2\alpha$ identically, collapsing every $W(F_4)$-invariant quartic to $P_4(k) = P_4(e_0)\,\|k\|^4$.
+\item The first anisotropic $W(F_4)$-invariant harmonic enters at degree six:
+\begin{equation}
+\label{eq:i6-def}
+I_6(k) = \sum_{r \in D_4^+} (r \cdot k)^6 - \frac{15}{2}\|k\|^6
+= 30\Bigl(\sum_{\mu=0}^3 k_\mu^4\Bigr)\|k\|^2 - 24\sum_{\mu=0}^3 k_\mu^6 - \frac{15}{2}\|k\|^6,
+\end{equation}
+satisfying $I_6(e_0) = I_6(H_4 e_0) = -3/2$ and $I_6(e_0 + e_1) = 12$.
+\end{enumerate}
+\end{theorem}
+
+The Lean~4 proof acts on arbitrary four-index tensors without assuming index symmetry: sign flips eliminate odd monomials, swaps equate quartic and biquadratic weights, and $P_4(H_4 e_0) = P_4(e_0)$ forces $\beta = 2\alpha$. Exact Reynolds projectors over all $1{,}152$ group matrices confirm the ranks in Figure~\ref{fig:invariant-ring}: on a $100$-point $S^3$ audit, the $W(F_4)$ quartic is constant to $2.05 \times 10^{-15}$, whereas $W(B_4)$ retains spread $0.1865$~\cite{pollard2026repo}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  scale=0.92, transform shape,
+  font=\footnotesize,
+  >=Stealth,
+  box/.style={draw=twZincRule, thick, rounded corners=2pt, inner sep=3pt, align=center, fill=white, minimum height=0.82cm}
+]
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (0, 1.88) {Symmetry Group};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (3.85, 1.88) {Ranks ($\deg 2, 4, 6$)};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (7.85, 1.88) {Leading Anisotropy};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (11.95, 1.88) {Astrophysical Scale};
+  \draw[twZincRule, thick] (-1.65, 1.66) -- (13.70, 1.66);
+
+  \node[box, draw=twPink, text=twZincInk, text width=3.05cm] (oh) at (0, 1.04)
+    {\textbf{Foliated $O_h{\times}\mathbb{Z}_2$}\\{\scriptsize $a_t \neq a_s$ ($|G|=96$)}};
+  \node[box, text width=3.20cm] (ohr) at (3.85, 1.04)
+    {\textcolor{twPink}{\textbf{2}},\, 4,\, 7\\{\scriptsize $k_0^2 \neq |\mathbf{k}|^2$ at deg 2}};
+  \node[box, draw=twPink!60, text width=3.25cm] (ohd) at (7.85, 1.04)
+    {\textbf{Dim-4} ($O(1)$)\\{\scriptsize $\Delta c \sim \alpha,\, \alpha^2$}};
+  \node[box, draw=twPink, fill=twPink!6, text width=3.25cm] (oha) at (11.95, 1.04)
+    {\textcolor{twPink}{\textbf{Ruled out}}\\ {\scriptsize $>10^{12}\times$ Crab (1-loop)}};
+
+  \node[box, draw=twBlue, text=twZincInk, text width=3.05cm] (wb4) at (0, 0.00)
+    {\textbf{Hypercubic $W(B_4)$}\\{\scriptsize $\mathbb{Z}^4$ ($|G|=384$)}};
+  \node[box, text width=3.20cm] (wb4r) at (3.85, 0.00)
+    {\textcolor{twEmerald}{\textbf{1}},\, \textcolor{twBlue}{\textbf{2}},\, 3\\{\scriptsize $\sum k_\mu^4$ survives at deg 4}};
+  \node[box, draw=twBlue!60, text width=3.25cm] (wb4d) at (7.85, 0.00)
+    {\textbf{Dim-6} ($O(a^2 k^4)$)\\{\scriptsize $\Delta c \sim (E/E_{\mathrm{Pl}})^2$}};
+  \node[box, draw=twBlue, fill=twBlue!6, text width=3.25cm] (wb4a) at (11.95, 0.00)
+    {\textcolor{twBlue}{\textbf{Margin $10^{12.6}\text{--}10^{17}\times$}}\\ {\scriptsize $6.7\times 10^{-29}$ at Crab}};
+
+  \node[box, draw=twViolet, text=twZincInk, text width=3.05cm] (wf4) at (0, -1.04)
+    {\textbf{24-Cell $W(F_4)$}\\{\scriptsize $D_4$ ($|G|=1{,}152$)}};
+  \node[box, text width=3.20cm] (wf4r) at (3.85, -1.04)
+    {\textcolor{twEmerald}{\textbf{1}},\, \textcolor{twEmerald}{\textbf{1}},\, \textcolor{twViolet}{\textbf{2}}\\ {\scriptsize $H_4$ forces $\beta = 2\alpha$}};
+  \node[box, draw=twEmerald!70, text width=3.25cm] (wf4d) at (7.85, -1.04)
+    {\textbf{Dim-8} ($O(a^4 k^6)$)\\{\scriptsize $I_6(k) \Rightarrow (E/E_{\mathrm{Pl}})^4$}};
+  \node[box, draw=twEmerald, fill=twEmerald!6, text width=3.25cm] (wf4a) at (11.95, -1.04)
+    {\textcolor{twEmerald}{\textbf{Margin $>10^{41}\times$}}\\ {\scriptsize $4.5\times 10^{-57}$ at Crab}};
+
+  \foreach \a/\b in {oh/ohr, ohr/ohd, ohd/oha, wb4/wb4r, wb4r/wb4d, wb4d/wb4a, wf4/wf4r, wf4r/wf4d, wf4d/wf4a} {
+    \draw[->, twZinc, semithick] (\a.east) -- (\b.west);
+  }
+\end{tikzpicture}
+\caption{Invariant-ring collapse across four-dimensional Euclidean lattice point groups: foliated $O_h \times \mathbb{Z}_2$ leaks dim-4 speed splittings, $\mathbb{Z}^4$ retains an $O(a^2)$ quartic at dim-6, and $W(F_4)$ pushes rotational breaking to degree six (dim-8).}
+\label{fig:invariant-ring}
+\end{figure}
+
+\needspace{7\baselineskip}
+\begin{theorem}[All-Order Scalar and Rank-2 Collapse]
+\label{thm:all-loop}
+For any infrared-regular ($m_f, \mu_{\mathrm{IR}} > 0$) $n$-loop 1PI Euclidean sequence $\{(Z_\psi^{(n)}, \Pi^{(n)}, D_4^{(n)})\}_{n \ge 0}$ with $W(B_4)$-covariant rank-2 fermion kinetic tensors $Z_\psi^{(n)}$ and photon moments $\Pi^{(n)}$ (electric/magnetic projections $Z_{\gamma,E}^{(n)}, Z_{\gamma,B}^{(n)}$) and $W(F_4)$-invariant scalar quartics $D_4^{(n)}$, writing $\Delta c_{f-\gamma}^{(j)}$ for the $j$-loop speed mismatch and $c_{4,\mathrm{aniso}}^{(n)} = \alpha^{(n)} - \beta^{(n)}/2$, every $n, N \in \mathbb{N}$ and $\alpha \in \mathbb{R}$ obey
+\begin{align}
+Z_{\psi,\mu\nu}^{(n)} &= Z_{\psi,00}^{(n)}\,\delta_{\mu\nu}, &
+Z_{\gamma,B}^{(n)} &= Z_{\gamma,E}^{(n)}, &
+\sum_{j=0}^{N} \alpha^j \Delta c_{f-\gamma}^{(j)} &= 0, \\
+c_{4,\mathrm{aniso}}^{(n)} &= 0, &
+D_4^{(n)}(k) &= D_4^{(n)}(e_0)\,\|k\|^4, &
+\sum_{j=0}^{N} \alpha^j c_{4,\mathrm{aniso}}^{(j)} &= 0.
+\end{align}
+\end{theorem}
+
+Theorem~\ref{thm:all-loop} covers scalar dispersion polynomials and rank-2 kinetic tensors, eliminating $O(a^2)$ rotational counterterms without tuning, whereas $\mathrm{Pin}(4)$ spinor vector and dim-6 gauge field-strength operators require separate tensor lifts. Under $k_0 = -i\omega$, $\|k\|^2$ continues to $s = -\omega^2 + |\mathbf{p}|^2$:
+\begin{equation}
+\label{eq:wick-inv}
+\Gamma_E(k) = (1+Z_2)\|k\|^2 + m_R^2 + c_4 a^2 \|k\|^4 + c_6 a^4 I_6(k),
+\qquad
+\left.I_6(-i\omega,\mathbf{p})\right|_{\omega^2=|\mathbf{p}|^2} = 24\Bigl(\omega^6 - \sum_{i=1}^3 p_i^6\Bigr).
+\end{equation}
+Massless dispersion $\omega^2 = |\mathbf{p}|^2$ holds through dimension six, while $I_6$ induces dim-8 shifts $(E/E_{\mathrm{Pl}})^4$. Evaluating Jacob--Piran delays
+\begin{equation}
+\label{eq:jacob-piran}
+\Delta t_n = \frac{n+1}{2}\Bigl(\frac{E}{E_{\mathrm{Pl}}}\Bigr)^n \kappa_n(z),
+\qquad
+\kappa_n(z) = H_0^{-1}\int_0^z \frac{(1+z')^n\,dz'}{\sqrt{\Omega_m(1+z')^3 + \Omega_\Lambda}},
+\end{equation}
+in flat $\Lambda$CDM ($H_0 = 67.4\,\mathrm{km\,s^{-1}\,Mpc^{-1}}, \Omega_m = 0.315, \Omega_\Lambda = 0.685$) with Lean ceilings~\cite{jacob2008} yields Table~\ref{tab:astro}.
+
+\begin{table}[tb]
+\centering
+\caption{Clearances at $E_{\mathrm{Pl}} = 1.22089 \times 10^{19}\,\mathrm{GeV}$ for foliated $O_h \times \mathbb{Z}_2$ (1-loop $L=12$, $a_t=1.25$, $m_f=2.5$, $\mu_{\mathrm{IR}}=2.5$), $\mathbb{Z}^4$ (dim-6), and $W(F_4)$ (dim-8). Crab uses $|\Delta c| = (E/E_{\mathrm{Pl}})^n$~\cite{mattingly2005,kostelecky2009}. GRB~090510 ($z=0.903$)~\cite{abdo2009} and GRB~221009A ($z=0.151$, $1.0\,\mathrm{s}$ reference alongside LHAASO's $E_{\mathrm{QG},2} > 7.3\times 10^{11}\,\mathrm{GeV}$~\cite{cao2024}) use Eq.~\eqref{eq:jacob-piran}.}
+\label{tab:astro}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Observatory & Bound & $O_h$ (1-loop) & $\mathbb{Z}^4$ (dim-6) & $W(F_4)$ (dim-8) & Margin \\
+\midrule
+Crab ($100\,\mathrm{TeV}$) & $|\Delta c|<10^{-15}$ & $1.13\times 10^{-3}$ & $6.71\times 10^{-29}$ & $4.50\times 10^{-57}$ & $41.35$ dec. \\
+GRB 090510 ($31\,\mathrm{GeV}$) & $|\Delta t|<0.859\,\mathrm{s}$ & $3.67\times 10^{14}\,\mathrm{s}$ & $6.47\times 10^{-18}\,\mathrm{s}$ & $1.62\times 10^{-52}\,\mathrm{s}$ & $51.72$ dec. \\
+GRB 221009A ($18\,\mathrm{TeV}$) & $|\Delta t|<1.00\,\mathrm{s}$ & $7.54\times 10^{13}\,\mathrm{s}$ & $2.51\times 10^{-13}\,\mathrm{s}$ & $1.06\times 10^{-42}\,\mathrm{s}$ & $41.97$ dec. \\
+\bottomrule
+\end{tabular}
+\end{table}

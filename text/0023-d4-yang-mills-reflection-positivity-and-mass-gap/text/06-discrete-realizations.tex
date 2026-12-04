@@ -1,0 +1,67 @@
+\section{Discrete Realizations}
+\label{sec:discrete}
+
+Discrete link realizations replace Haar integration on $G$ by finite-dimensional quantum-link Hilbert spaces~\cite{brower1999} or discrete subgroups. We prove exact algebraic obstructions for both approaches on $D_4$, isolate dense Ramanujan generators that evade freezing, and evaluate pure $SU(3)$ finite-volume consistency alongside covariant Balaban blocking on $D_4$.
+
+\subsection{Quantum Links}
+\label{subsec:qlm}
+
+In quantum-link D-theory~\cite{brower1999}, $SU(2)$ links act on the $4$-dimensional $SO(5)$ spinor space, while $SU(3)$ links act on the $20$-dimensional three-rishon space $\Lambda^3(\mathbb{C}^6) = \mathbf{1} \oplus \mathbf{9} \oplus \mathbf{9} \oplus \mathbf{1}$ of $SU(6)$. Formal commutator checks confirm exact continuous Gauss-law invariance on $D_4$ triangles (an even-link parity rule for $SO(5)$ and $10$ gauge singlets per $SU(6)$ triangle).
+
+Two obstructions block a constructive mass-gap proof through $5\mathrm{D}$ D-theory. First, although $5\mathrm{D}$ $O(5)$ spin models satisfy the Fr\"ohlich--Simon--Spencer bound~\cite{frohlich1976} at $\beta_{\mathrm{FSS}} = 5 I_5 = 0.5782$ (with $5\mathrm{D}$ Watson integral $I_5 = 0.11563$) and $4\mathrm{D}$/$5\mathrm{D}$ $U(1)$ Villain models obey Peierls stiffness~\cite{guth1980,frohlich1982}, Elitzur's theorem~\cite{elitzur1975} forbids local gauge-symmetry breaking, blocking any spin-to-gauge proof of a $5\mathrm{D}$ non-Abelian Coulomb phase (classical $5\mathrm{D}$ $SU(2)$ sweeps see a bulk transition on $\mathbb{Z}^5$ near $\beta \approx 1.64$ and positive center-twist free energy $\Delta F > 0$ on $D_4(L=4)\times\mathbb{Z}_4$ for $\beta \ge 0.85$). Second, finite-volume quantum-link Hamiltonians face a universal sign obstruction.
+
+\begin{theorem}[Diagonal-Sign-Gauge $4$-Cycle Obstruction]
+\label{thm:sign-obstruction}
+Let $H$ be an $N \times N$ real symmetric Hamiltonian, define its stoquastic majorant by $(H_{\mathrm{abs}})_{ii} = H_{ii}$ and $(H_{\mathrm{abs}})_{ij} = -|H_{ij}|$ ($i \neq j$), and write $Z_{\mathrm{abs}}(\beta) = \Tr(e^{-\beta H_{\mathrm{abs}}})$ with ground-state energies $E_0, E_{0,\mathrm{abs}}$. For every diagonal sign gauge $D = \mathrm{diag}(s_1, \dots, s_N)$ ($s_i \in \{\pm 1\}$) and closed even off-diagonal cycle $(i_0, \dots, i_{2m} = i_0)$ ($i_r \neq i_{r+1}$),
+\begin{equation}
+\label{eq:cycle-invariant}
+\prod_{r=0}^{2m-1} (D H D)_{i_r, i_{r+1}} \;=\; \prod_{r=0}^{2m-1} H_{i_r, i_{r+1}}.
+\end{equation}
+Consequently: (1)~any strictly negative even-cycle product forbids diagonal stoquastification, (2)~$E_0 \ge E_{0,\mathrm{abs}}$ universally (strictly $E_0 > E_{0,\mathrm{abs}}$ when a frustrated cycle lies in an irreducible ground-state component by Perron--Frobenius), and (3)~whenever $E_0 > E_{0,\mathrm{abs}}$ and $\beta \ge 0$, $Z(\beta) / Z_{\mathrm{abs}}(\beta) \le N e^{-\beta(E_0 - E_{0,\mathrm{abs}})}$.
+\end{theorem}
+
+Verified rational witnesses certify frustrated $4$-cycles in the $SO(5)$ $3$-square strip ($\Delta E_0 = 3.351$), the $230$-singlet $SO(5)$ $D_4$ octahedron ($1{,}776$ cycles, $\Delta E_0 = 10.237$), and the $35$-singlet $SU(6)$ three-rishon fan, versus zero frustrated cycles in $U(1)$ controls (Table~\ref{tab:discrete-su3}).
+
+\begin{table}[tb]
+\centering
+\caption{Quantum-link sign obstructions, $6^3 \times 8$ pure $SU(3)$ $D_4$ versus $\mathbb{Z}^4$ benchmarks ($5 \times 5$ GEVP, unweighted $3$-ensemble averages), and $8^4 \to 4^4 \to 2^4$ covariant Balaban blocking on $D_4$.}
+\label{tab:discrete-su3}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Observable or Diagnostic & $D_4$ Lattice & Control or Reference \\
+\midrule
+$SO(5)$ $D_4$ oct. $4$-cycle / $\langle\mathrm{sign}\rangle(1)$ & $-48$ / $1.54\times 10^{-4}$ & Strip $-512$, $U(1)$ control $0$ \\
+$SU(6)$ $3$-rishon $4$-cycle / $\Delta E_0$ & $-1280/81$ / $8.45\times 10^{-3}$ & $112$ neg. cycles ($35$ singlets) \\
+\addlinespace[3pt]
+$SU(3)$ glueball ratio $m_{0^{++}} / \sqrt{\sigma}$ & $2.65$ & $2.52$ ($\mathbb{Z}^4$) \\
+$SU(3)$ tensor ratio $m_{2^{++}} / m_{0^{++}}$ & $2.37$ & $1.78$ ($\mathbb{Z}^4$) \\
+$SU(3)$ scale product $\sqrt{8 t_0}\sqrt{\sigma}$ & $1.13$ & $0.94$ ($\mathbb{Z}^4$) \\
+Static-potential rotational anisotropy RMS & $3.11 \times 10^{-3}$ ($4.51\times$ lower) & $1.40 \times 10^{-2}$ ($\mathbb{Z}^4$) \\
+\addlinespace[3pt]
+$8^4 \to 4^4 \to 2^4$ Balaban covariance error & $2.36\times 10^{-15}$ / $2.00\times 10^{-15}$ & Broken control: $2.96$ \\
+$8^4 \to 4^4 \to 2^4$ $\beta_{\mathrm{eff}}$ ($\beta_{D_4}=6.0$) & $5.48 \to 3.86 \to 3.29$ & Retention $0.704,\, 0.853$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dense Generators}
+\label{subsec:dense-generators}
+
+Finite crystal subgroups $H \subset G$ enforce a positive minimal action gap $\Delta S_{\min}(H) > 0$, triggering first-order freezing before continuum scaling. In $SU(2)$, the $24$-element Hurwitz subgroup $2T$ is multiplicatively closed with every element having order dividing $12$ ($2O$ and $2I$ similarly freeze). In $SU(3)$, the order-ordered sequence $\Delta(27), \Delta(54), \Sigma(216), S(1080)$ (where $\Delta(27) < \Delta(54) < \Sigma(108)$ branches into $\Sigma(216)$ and $S(1080)$ since $A_6$ has no index-$5$ subgroup) reaches minimal action gap $\Delta S_{\min}(S(1080)) = \mbox{$(5 - \sqrt{5})/6 \approx 0.461$}$, shifting freezing upward without eliminating it.
+
+Conversely, Lubotzky--Phillips--Sarnak (LPS) Hurwitz quaternion sets~\cite{lubotzky1986} of norm $5$ ($S_5$, $6$ generators, Ramanujan bound $\sqrt{5}/3 \approx 0.7454$) and norm $13$ ($S_{13}$, $14$ generators, bound $\mbox{$\sqrt{13}/7 \approx 0.5151$}$) evade freezing: $p$-adic valuation proves infinite order and dense closure in $SU(2)$. In the dual Peter--Weyl basis truncated at spin $j_{\max}$, the link Hilbert dimension and top plaquette eigenvalue satisfy
+\begin{equation}
+\label{eq:peter-weyl}
+\dim \mathcal{H}_{j_{\max}} \;=\; \frac{(2j_{\max}+1)(2j_{\max}+2)(4j_{\max}+3)}{6},
+\qquad
+\lambda_{\max}(j_{\max}) \;=\; \cos\!\left(\frac{\pi}{2j_{\max} + 2}\right).
+\end{equation}
+
+\subsection{Pure \texorpdfstring{$SU(3)$}{SU(3)} Universality}
+\label{subsec:su3-universality}
+
+To benchmark the $D_4$ action, we compare matched $6^3 \times 8$ pure $SU(3)$ ensembles on $D_4$ and $\mathbb{Z}^4$ via a $5 \times 5$ generalized eigenvalue problem (GEVP) for scalar and tensor glueball masses $m_{0^{++}}, m_{2^{++}}$, string tension $\sqrt{\sigma}$, and Wilson-flow scale $t_0$ (Table~\ref{tab:discrete-su3}). Across unweighted $3$-ensemble averages ($\sim 15\text{--}20\%$ per-ensemble uncertainty), $D_4$ matches $\mathbb{Z}^4$ in $m_{0^{++}}/\sqrt{\sigma}$ with $O(20\text{--}33\%)$ finite-volume offsets in $m_{2^{++}}/m_{0^{++}}$ and $\sqrt{8 t_0}\sqrt{\sigma}$, cutting anisotropy RMS by $4.51\times$.
+
+Independently, a two-step $8^4 \to 4^4 \to 2^4$ covariant Balaban block-spin map on $D_4$ ($2{,}048 \to 128 \to 8$ sites) obeys exact unitary gauge intertwining (proved in Lean~4 and verified to machine precision), with calibrated effective couplings $\beta_{\mathrm{eff}}$ retaining over $70\%$ per step (Table~\ref{tab:discrete-su3}). These obstructions and blocking benchmarks sharpen the exact remaining boundary of the continuum problem.

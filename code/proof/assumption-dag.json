@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 200,
-  "leanModuleCount": 120,
-  "theoremCount": 1365,
+  "moduleCount": 201,
+  "leanModuleCount": 121,
+  "theoremCount": 1371,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -24,7 +24,7 @@
     "core_substrate": 48,
     "compute_lab": 36,
     "effective_bridge": 39,
-    "frontier_boundary": 52
+    "frontier_boundary": 53
   },
   "layerTheoremCounts": {
     "base": 0,
@@ -32,7 +32,7 @@
     "core_substrate": 418,
     "compute_lab": 340,
     "effective_bridge": 291,
-    "frontier_boundary": 316
+    "frontier_boundary": 322
   },
   "rootModule": "Vibe",
   "rootDirectImports": [
@@ -119,6 +119,7 @@
     "Vibe.D4MassGapExt",
     "Vibe.D4PerturbationCoupling",
     "Vibe.D4ReflectionPositivityAndQuantumLinkDTheory",
+    "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
     "Vibe.D4SU3GlueballAndRishonQuantumLink",
     "Vibe.D4YangMillsMassGapAnd24CellGauge",
     "Vibe.DarkSectorAndJointCosmology",
@@ -2582,6 +2583,57 @@
         "Vibe.SpectralSharpExt",
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
+        "Vibe.YMSymanzikMC"
+      ]
+    },
+    {
+      "module": "Vibe.D4SU3ContinuumScalingAndMultiStarGap",
+      "file": "Vibe/D4SU3ContinuumScalingAndMultiStarGap.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 12,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+        "Vibe.D4MassGap",
+        "Vibe.YMSymanzikMC"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Base.Spectral",
+        "Vibe.CanonicalUVRule",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D3D4BlockMassGapAnd3DBalabanBridge",
+        "Vibe.D4MassGap",
+        "Vibe.D4MassGapExt",
+        "Vibe.D4YangMillsMassGapAnd24CellGauge",
+        "Vibe.Geometry",
+        "Vibe.LorentzYMUnimodularCC",
+        "Vibe.PlebanskiDarkFlux",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAlgebraicity",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralBlockMassGap",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.StandardModelMathlib",
+        "Vibe.Tone",
+        "Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills",
         "Vibe.YMSymanzikMC"
       ]
     },

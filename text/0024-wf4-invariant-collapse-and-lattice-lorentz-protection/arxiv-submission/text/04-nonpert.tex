@@ -1,0 +1,50 @@
+\section{Nonperturbative Tests}
+\label{sec:nonpert}
+
+Strong coupling resums infinite diagram classes and generates dynamical masses. We lift Theorem~\ref{thm:molien} beyond perturbation theory to infrared-regular $W(F_4)$-invariant functions and self-consistent Schwinger--Dyson maps.
+
+\begin{theorem}[Nonperturbative Fixed Points]
+\label{thm:nonpert}
+Let $f : \mathbb{R}^4 \to \mathbb{R}$ be $W(F_4)$-invariant and infrared-regular ($m_f, \mu_{\mathrm{IR}} > 0$) with $f(t v) = f_0 + t^2 Q(v) + t^4 T(v) + O(|t|^6)$ as $t \to 0$.
+\begin{enumerate}
+\item Both $Q(v) = Q(e_0)\|v\|^2$ and $T(v) = T(e_0)\|v\|^4$ are $SO(4)$-isotropic at arbitrary coupling, enforcing $c_f = c_b = 1$ for any $W(F_4)$-invariant fermion--boson pair with positive quadratic slopes.
+\item Let $T$ be a finite Brillouin-zone Schwinger--Dyson map whose bare term $b$ and kernel $K$ commute with a symmetry bijection $\pi$, where $\Phi$ has Lipschitz constant $L_\Phi$:
+\begin{equation}
+\label{eq:sd-map}
+(T\Sigma)(i) = b(i) + \sum_{j=1}^M K_{ij}\,\Phi(\Sigma_j),
+\qquad
+\max_{1 \le i \le M} \sum_{j=1}^M |K_{ij}|\, L_\Phi \le L_{\mathrm{SD}} < 1.
+\end{equation}
+Every iterate $\Sigma_n = T^n(\Sigma_0)$ from a $\pi$-invariant seed stays $\pi$-invariant, contracting at rate $L_{\mathrm{SD}}^n$ to a unique $\pi$-invariant fixed point $\Sigma_*$ (existence by Banach, uniqueness in Lean~4).
+\item In a two-channel scalar SD slope model $c = 1 + K/(1+c)$, breaking $K_t \neq K_s$ forces $c_t^* \neq c_s^*$ at every nonnegative solution, witnessed by $K_t = 3,\, K_s = 8 \Rightarrow c_t^* = 2,\, c_s^* = 3$.
+\end{enumerate}
+\end{theorem}
+
+Because Archimedean scaling transfers $W(F_4)$ invariance from $f$ to $(Q, T)$ without coupling expansion, quartic collapse persists at strong coupling whenever the regulator preserves $W(F_4)$. Table~\ref{tab:nonpert} audits Yukawa SD sweeps, a $\lambda_1$-truncated massive-boson Ball--Chiu SD model ($m_b = 1$, Ward check at $(1,0,0,0)$ and $(1,1,0,0)$)~\cite{ball1980}, and deterministic smooth $SU(2)$ background-field spin-0 scalar correlators ($-D_U^2 + m_q^2$) at $aP = \pi/2$~\cite{pollard2026repo}. In both Dyson models, $D_4$ and $\mathbb{Z}^4$ lock unit speed while $O_h$ leaks $2\%$--$4\%$ splittings and breaks the Ward check, whereas Hadamard splits separate $D_4$ from $\mathbb{Z}^4$. On the $SU(2)$ correlators, $D_4$ stays within $1.1\%$ of unity while $\mathbb{Z}^4$ and $O_h$ (temporal hopping weight $1.25$) drift far below.
+
+\begin{table}[!htb]
+\centering
+\caption{Nonperturbative $L=8$ benchmarks comparing $D_4$, $\mathbb{Z}^4$, and foliated $O_h$: Yukawa SD ($g=4$), $\lambda_1$-truncated massive-boson Ball--Chiu SD ($g=3, m_b=1$), and $12$ deterministic smooth $SU(2)$ background-field spin-0 scalar correlators ($aP=\pi/2$, $O_h$ temporal hopping weight $1.25$). Columns list relative speed split $|c_f/c_b{-}1|$ or $|c_{\mathrm{diag}}/c_{\mathrm{axis}}{-}1|$, Hadamard quartic split (SD) or $|c_{\mathrm{diag}}{-}1|$ ($SU(2)$), and residual (Yukawa), Ward error (Ball--Chiu), or scalar mass $m$ ($SU(2)$).}
+\label{tab:nonpert}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+System & Mesh & $c_f$ / $c_{\mathrm{axis}}$ & $c_b$ / $c_{\mathrm{diag}}$ & Speed Split & Quartic / $|c_{\mathrm{diag}}{-}1|$ & Res. / Ward / $m$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Schwinger--Dyson fixed-point models ($L=8$)}} \\
+Yukawa SD ($g=4$) & $D_4$ & $1.000000$ & $1.000000$ & $0$ & $3.67\times 10^{-16}$ & $4.44\times 10^{-15}$ \\
+& $\mathbb{Z}^4$ & $1.000000$ & $1.000000$ & $2.22\times 10^{-16}$ & $0.1463$ & $7.11\times 10^{-15}$ \\
+& $O_h$ & $1.007093$ & $0.967399$ & $4.10\times 10^{-2}$ & $0.1047$ & $7.11\times 10^{-15}$ \\
+\addlinespace[2pt]
+Ball--Chiu ($g=3$) & $D_4$ & $1.000000$ & $1.000000$ & $0$ & $4.53\times 10^{-16}$ & $3.33\times 10^{-16}$ \\
+& $\mathbb{Z}^4$ & $1.000000$ & $1.000000$ & $0$ & $0.1150$ & $1.11\times 10^{-16}$ \\
+& $O_h$ & $1.003289$ & $0.982871$ & $2.08\times 10^{-2}$ & $0.0985$ & $7.43\times 10^{-4}$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Deterministic $SU(2)$ background-field spin-0 scalar correlators ($L_s=8$, $12$ configs, $aP=\pi/2$)}} \\
+Scalar correlator & $D_4$ & $0.9991(18)$ & $1.0106(26)$ & $0.0115$ & $0.0106$ & $1.1578(24)$ \\
+($-D_U^2 + m_q^2$) & $\mathbb{Z}^4$ & $0.9271(15)$ & $0.9114(18)$ & $0.0169$ & $0.0886$ & $1.1553(23)$ \\
+& $O_h$ & $0.8366(14)$ & $0.8254(17)$ & $0.0134$ & $0.1746$ & $1.0407(21)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
