@@ -188,6 +188,11 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/dark-sector-joint-cosmology.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/human-sleep-unity-valence.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/bare-substrate-kinematics.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/lorentzian-eprl-dynamical-collapse.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/hyperbolic-dense-gauge-peterweyl.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-su3-glueball-rishon-qlm.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/dynamical-chiral-smg-lorentzian.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/ternary-4d-qec-nonabelian-bell.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
@@ -642,7 +647,7 @@ function runStage2Suites(
 }
 
 // =================================================================================================
-// STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (M1..M9, 0/9 SURVIVORS REQUIRED)
+// STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (M1..M10, 0/10 SURVIVORS REQUIRED)
 // =================================================================================================
 
 type C2 = readonly [number, number]

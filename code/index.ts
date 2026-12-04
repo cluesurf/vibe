@@ -1,6 +1,6 @@
-// vibe-test: a discrete-spacetime / Vibe Theory testbed.
-// Public API barrel. See note/questions/ for the open problems and
-// note/experiment/results/ for the findings.
+// @cluesurf/vibe: deterministic discrete-spacetime and Vibe Theory library.
+// Public API barrel. See note/open/ for the open problems and
+// note/master-closure-ledger.md for the verified ledger.
 
 // model
 export * from './model/vibe'

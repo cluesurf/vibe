@@ -2016,7 +2016,57 @@ private def manifest_BareSubstrateKinematicsAndIsotropy : List Unit := [
   checkHeadline (@Vibe.BareSubstrateKinematicsAndIsotropy.thm_bsk_bare_substrate_kinematics_honest_boundary)
 ]
 
-/-- Complete `1,335`-theorem manifest aggregator summing ALL `166` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.LorentzianEPRLAndDynamicalCollapse` (6 headline theorems). -/
+private def manifest_LorentzianEPRLAndDynamicalCollapse : List Unit := [
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_sl2c_principal_series_casimir_and_gamma_unbounded),
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_lorentzian_tent_causal_lightcone_cone),
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_jt_dilaton_apparent_horizon_and_qes_extremum),
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_twirled_petz_kernel_normalization_and_recovery_bound),
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_ltb_holonomy_bounce_density_ceiling_and_shell_ordering),
+  checkHeadline (@Vibe.LorentzianEPRLAndDynamicalCollapse.thm_ledc_tier_c_continuum_4d_backreaction_boundary)
+]
+
+/-- `Vibe.HyperbolicDenseGaugeAndDualPeterWeyl` (6 headline theorems). -/
+private def manifest_HyperbolicDenseGaugeAndDualPeterWeyl : List Unit := [
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction),
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_hurwitz_2t_closed_subgroup_obstruction),
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_peter_weyl_clebsch_gordan_gauss_admissibility),
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_peter_weyl_tridiagonal_character_saturation_bound),
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_string_net_proca_mass_vs_topological_splitting),
+  checkHeadline (@Vibe.HyperbolicDenseGaugeAndDualPeterWeyl.thm_hdgp_tier_c_continuum_4d_dense_gauge_boundary)
+]
+
+/-- `Vibe.D4SU3GlueballAndRishonQuantumLink` (6 headline theorems). -/
+private def manifest_D4SU3GlueballAndRishonQuantumLink : List Unit := [
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_su6_antisymmetric_three_rishon_decomposition),
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_su3_beta0_asymptotic_freedom_and_4d_marginal_scaling),
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_su3_subgroup_order_and_gap_monotonicity),
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_adjoint_action_plaquette_lower_bound),
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_covariant_block_spin_intertwining_and_4d_volume_scaling),
+  checkHeadline (@Vibe.D4SU3GlueballAndRishonQuantumLink.thm_dsr_tier_c_continuum_4d_su3_mass_gap_boundary)
+]
+
+/-- `Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT` (6 headline theorems). -/
+private def manifest_DynamicalChiralGaugeSMGAndLorentzianQFT : List Unit := [
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_3450_anomaly_cancellation_vs_3440_obstruction),
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_chiral_transversality_and_massless_gauge_criterion),
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_spin7_many_body_luttinger_zero_and_mirror_gap),
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_os_kallen_lehmann_lorentzian_lightcone_isotropy),
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_dim8_astrophysical_suppression_hierarchy),
+  checkHeadline (@Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT.thm_dcsl_tier_c_continuum_chiral_smg_and_lorentzian_qft_boundary)
+]
+
+/-- `Vibe.Ternary4DAutonomousQECAndNonAbelianBell` (6 headline theorems). -/
+private def manifest_Ternary4DAutonomousQECAndNonAbelianBell : List Unit := [
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_gf3_torus_chain_nilpotency_and_betti_rank),
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_bhm_exponential_splitting_vs_unprotected_linear),
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_q8_nonabelian_group_and_singlet_invariance),
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_eberhard_chsh_efficiency_threshold),
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_zero_link_fraunhofer_spreading_obstruction),
+  checkHeadline (@Vibe.Ternary4DAutonomousQECAndNonAbelianBell.thm_tqnb_tier_c_bare_u_qec_and_bell_boundary)
+]
+
+/-- Complete `1,365`-theorem manifest aggregator summing ALL `171` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2183,4 +2233,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CollapseBoundsAnd3DSphaleron.length +
   manifest_DarkSectorAndJointCosmology.length +
   manifest_HumanSleepStageUnityAndValence.length +
-  manifest_BareSubstrateKinematicsAndIsotropy.length
+  manifest_BareSubstrateKinematicsAndIsotropy.length +
+  manifest_LorentzianEPRLAndDynamicalCollapse.length +
+  manifest_HyperbolicDenseGaugeAndDualPeterWeyl.length +
+  manifest_D4SU3GlueballAndRishonQuantumLink.length +
+  manifest_DynamicalChiralGaugeSMGAndLorentzianQFT.length +
+  manifest_Ternary4DAutonomousQECAndNonAbelianBell.length

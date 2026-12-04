@@ -173,6 +173,11 @@ import Vibe.CollapseBoundsAnd3DSphaleron
 import Vibe.DarkSectorAndJointCosmology
 import Vibe.HumanSleepStageUnityAndValence
 import Vibe.BareSubstrateKinematicsAndIsotropy
+import Vibe.LorentzianEPRLAndDynamicalCollapse
+import Vibe.HyperbolicDenseGaugeAndDualPeterWeyl
+import Vibe.D4SU3GlueballAndRishonQuantumLink
+import Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT
+import Vibe.Ternary4DAutonomousQECAndNonAbelianBell
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -311,6 +316,11 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.DarkSectorAndJointCosmology`: Dark-sector thermal relic & `Z_3` SIMP Bullet Cluster scaling (`1/(4π)` convention), joint Cholesky `χ^2` positivity & warped-scalar NEC monotonicity, `2 × 2` Loewner joint `TT + TE + EE` Fisher variance reduction, conditional Starobinsky/horosphere plateau slow-roll `(n_s, r)` & cusp entropy arrow `ΔS ≥ ln 18`, exact `ω_log` discrete scale-invariance periodicity identity, and honest dark-sector/cosmology Tier-C boundary
 - `Vibe.HumanSleepStageUnityAndValence`: Within-subject baseline confound cancellation, exact `2^N` sign-flip permutation minimum p-value & conservative finite-sample Type-I calibration, SSA effective dimension & strict spectral-entropy bounds, paired-difference ANCOVA & observational REM EMG-atonia dissociation identifiability, cross-state sleep/anesthesia monotonicity, and honest observational sleep-EEG / `AxiomE` Tier-C boundary
 - `Vibe.BareSubstrateKinematicsAndIsotropy`: Exact 12-line `D_4` 5-design moments & `M_6` anisotropy, bare-lineon `4 m` inertia & branch splitting, `W(F_4)` 16D mixer isotropic dispersion restoration, bound-pair quartic continuum limit (`ρ_∞ = 1`, `m^2` slope `28/3`), static-pull `Q_static = 8/3` & universal transverse Darwin recoil cancellation, and honest bare-substrate kinematics Tier-C boundary bridged to `fockBeat` `ℤ_2^{216}` line-parity conservation
+- `Vibe.LorentzianEPRLAndDynamicalCollapse`: Unbounded Lorentzian `SL(2, ℂ)` principal-series Casimir & Barbero-Immirzi `γ` spectrum, Lorentzian tent causal lightcone cone, exact finite-`x_R^+` 1+1D JT/RST dilaton apparent horizon & QES minimax extremum (`2 κ = c / 6`), JRSWW twirled-Petz kernel normalization & recovery bound, holonomy-regulated LTB/OS bounce density ceiling & non-crossing shell ordering, and honest 4D continuum backreaction Tier-C boundary
+- `Vibe.HyperbolicDenseGaugeAndDualPeterWeyl`: Lubotzky-Phillips-Sarnak `S_5` & `S_{13}` Ramanujan norm contraction (`|λ| ≤ 2√p / (p + 1)`), Hurwitz `2T` closed finite-subgroup obstruction vs dense `S_5`/`S_{13}`, exact Peter-Weyl Clebsch-Gordan Gauss admissibility & tridiagonal character saturation bound, string-net Proca mass vs topological ground-state splitting, and honest continuum 4D dense-gauge Tier-C boundary
+- `Vibe.D4SU3GlueballAndRishonQuantumLink`: Explicit `3 × 3` Gell-Mann `su(3)` algebra (`Tr = 1/2`, `C_2 = 4/3`), `20`-dim `SU(6)` 3-rishon `1 ⊕ 9 ⊕ 9 ⊕ 1` decomposition & polymorphic diagonal-sign-gauge 4-cycle obstruction, `SU(3)` `b_0` asymptotic freedom & 4D marginal scaling, finite `SU(3)` subgroup order & minimal-excitation gap monotonicity (`Δ(27) < Δ(54) < Σ(216) < S(1080)`), mixed fundamental-adjoint action stability lower bound, covariant 4D `D_4` block-spin intertwining & `2^4 = 16` volume scaling, and honest continuum 4D `SU(3)` mass-gap Tier-C boundary
+- `Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT`: Exact 1+1D `3-4-5-0` chiral anomaly cancellation & 3-site periodic ring Gauss law vs anomalous `3-4-4-0` obstruction, chiral transversality & massless gauge-boson stiffness criterion, `Spin(7)` many-body Luttinger propagator zero & mirror-wall gap, Ostrogradsky ghost obstruction (`c_4 > 0`) vs Osterwalder-Schrader Källén-Lehmann Lorentzian lightcone isotropy (`c_4 = 0`), dim-8 astrophysical Lorentz suppression hierarchy, and honest continuum chiral/Lorentzian QFT Tier-C boundary
+- `Vibe.Ternary4DAutonomousQECAndNonAbelianBell`: Exact 4D `GF(3)` hypercube & 3-simplex chain-complex nilpotency (`∂_2 ∂_3 = 0 mod 3`), non-degeneracy weights & `b_2(T^4) = 6`, Bravyi-Haah-Michnicki exponential splitting vs unprotected linear scaling, `Q_8 < SU(2)` group homomorphism (`Vibe.Base.Q8.mat_mul`) & color-singlet invariance, bipartite `9 × 9` Eberhard & CHSH arrival-efficiency threshold, zero-link Fraunhofer spreading obstruction, and honest bare-`U` QEC & Bell Tier-C boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

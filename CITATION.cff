@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+title: "Vibe Theory (@cluesurf/vibe)"
+message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
+type: software
+version: "2.8.0"
+date-released: "2026-12-04"
+license: MIT
+repository-code: "https://github.com/cluesurf/vibe"
+url: "https://clue.surf/vibe"
+authors:
+  - family-names: Pollard
+    given-names: Lance
+    affiliation: ClueSurf
+keywords:
+  - quantum cellular automaton
+  - hyperbolic honeycomb
+  - lean 4
+  - lattice gauge theory
+  - quantum gravity
+  - quantum error correction
+references:
+  - type: article
+    title: "A Reversible Ternary Quantum Cellular Automaton on the 4D {3,4,3,4} Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://zenodo.org/records/24503628"
+  - type: article
+    title: "Quantum Dynamics on the Fixed 4D {3,4,3,4} Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://zenodo.org/records/24568984"
