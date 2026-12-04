@@ -649,7 +649,7 @@ function compressPantheonPlus(rowsAll: readonly SnRawRow[], covText: string): {
   }
 
   // Exact Betoule/Scolnic fiducial-residual GLS projection:
-  // Delta_i = m_b_corr_i - mu_fid(zHD_i, zHEL_i; Omega_m = 0.334, H0 = 70)
+  // Delta_i = m_b_corr_i - mu_fid(zHD_i, zHEL_i, Omega_m = 0.334, H0 = 70)
   // F_bin = W^T C^{-1} W, C_bin = F_bin^{-1}, delta_bin = C_bin W^T C^{-1} Delta
   const n = hfRows.length
   const deltaVec = new Float64Array(n)

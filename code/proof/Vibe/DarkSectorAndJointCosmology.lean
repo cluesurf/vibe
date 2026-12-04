@@ -17,7 +17,6 @@ public import Vibe.CuspGrowth
 public import Vibe.LorentzYMUnimodularCC
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -111,8 +110,11 @@ noncomputable def dscThermalRelic (cFo sv : ℝ) : ℝ :=
 
 private theorem dsc_cube_le_cube {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : a ^ 3 ≤ b ^ 3 := by
   have hb : 0 ≤ b := le_trans ha hab
-  have hsq : a ^ 2 ≤ b ^ 2 := by nlinarith
-  nlinarith
+  have hsq : a ^ 2 ≤ b ^ 2 := mul_le_mul hab hab ha hb
+  have h3 : a ^ 2 * a ≤ b ^ 2 * b := mul_le_mul hsq hab ha (sq_nonneg b)
+  have ha3 : a ^ 3 = a ^ 2 * a := by ring
+  have hb3 : b ^ 3 = b ^ 2 * b := by ring
+  linarith
 
 /-- Headline Theorem 1 (Dark-Sector Relic Scaling, Bullet Cluster Cap, and Overclosure Contrast):
     1. **KK-Parity WIMP Scaling:** For `cFo > 0, sv0 > 0, mRef > 0`, `dscKkRelicDensity` equals
@@ -146,7 +148,6 @@ theorem thm_dsc_dark_sector_relic_and_bullet_bounds :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro cFo sv0 mRef m1 m2 hc hsv hmRef hm1 h12
     have hmRefNe : mRef ≠ 0 := ne_of_gt hmRef
-    have hsvNe : sv0 ≠ 0 := ne_of_gt hsv
     refine ⟨?_, ?_, ?_⟩
     · unfold dscKkRelicDensity
       rw [div_self hmRefNe]
@@ -154,19 +155,23 @@ theorem thm_dsc_dark_sector_relic_and_bullet_bounds :
     · unfold dscKkRelicDensity
       have hDivLt : m1 / mRef < m2 / mRef := by
         rw [div_lt_div_iff₀ hmRef hmRef]
-        nlinarith
+        exact mul_lt_mul_of_pos_right h12 hmRef
       have hDivPos : 0 < m1 / mRef := div_pos hm1 hmRef
       have hSqLt : (m1 / mRef) ^ 2 < (m2 / mRef) ^ 2 := by nlinarith
       rw [div_lt_div_iff₀ hsv hsv]
-      nlinarith
+      exact mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_left hSqLt hc) hsv
     · unfold dscKkRelicDensity
-      field_simp [hmRefNe, hsvNe]
       ring
   · intro alphaEff mSimp conv k _ hm _ hk
-    have hmNe : mSimp ≠ 0 := ne_of_gt hm
-    have hkNe : k ≠ 0 := ne_of_gt hk
+    have hm3Ne : mSimp ^ 3 ≠ 0 := ne_of_gt (pow_pos hm 3)
+    have hk3Ne : k ^ 3 ≠ 0 := ne_of_gt (pow_pos hk 3)
+    have hProdNe : (k * mSimp) ^ 3 ≠ 0 := ne_of_gt (pow_pos (mul_pos hk hm) 3)
     unfold dscSimpSelfOverMass
-    field_simp [hmNe, hkNe]
+    rw [div_eq_iff hProdNe]
+    have hRearr : alphaEff ^ 2 * conv / mSimp ^ 3 / k ^ 3 * (k * mSimp) ^ 3 =
+        (alphaEff ^ 2 * conv / mSimp ^ 3 * mSimp ^ 3) * (k ^ 3 / k ^ 3) := by
+      ring
+    rw [hRearr, div_mul_cancel₀ _ hm3Ne, div_self hk3Ne, mul_one]
   · intro alphaEff mSimp ha0 ha1 hm
     have hmPos : 0 < mSimp := by linarith
     have hm3Pos : 0 < mSimp ^ 3 := by positivity
@@ -175,16 +180,20 @@ theorem thm_dsc_dark_sector_relic_and_bullet_bounds :
       positivity
     have haSq : alphaEff ^ 2 ≤ 1 := by nlinarith
     have hCube : (1 / 10 : ℝ) ^ 3 ≤ mSimp ^ 3 := dsc_cube_le_cube (by norm_num) hm
+    have hNumLe : alphaEff ^ 2 * (22 / 100000 : ℝ) ≤ 22 / 100000 := by linarith
+    have hDenGe : (1 / 1000 : ℝ) ≤ mSimp ^ 3 := by
+      have hPow : ((1 / 10 : ℝ) ^ 3) = 1 / 1000 := by norm_num
+      linarith
     have hLt : dscSimpSelfOverMass alphaEff mSimp (22 / 100000) < 1 := by
       unfold dscSimpSelfOverMass
       rw [div_lt_iff₀ hm3Pos]
-      nlinarith
+      linarith
     exact ⟨hPos, hLt⟩
   · intro cAx f12 thetaI _ hf
     have hfNe : f12 ≠ 0 := ne_of_gt hf
     refine ⟨?_, ?_, ?_⟩
     · unfold dscAxionMassUeV
-      field_simp [hfNe]
+      rw [mul_comm, div_mul_cancel₀ _ hfNe]
     · unfold dscAxionMisalignRelic
       ring
     · intro hOver
@@ -276,20 +285,24 @@ theorem thm_dsc_joint_chi2_cholesky_positivity_and_nec :
     have h1 := dsc_cholesky_chi2_nonneg y1
     have h2 := dsc_cholesky_chi2_nonneg y2
     have h3 := dsc_cholesky_chi2_nonneg y3
-    refine ⟨by unfold dscMultiProbeChi2; linarith, by unfold dscMultiProbeChi2; linarith, ?_⟩
-    intro hSome
-    unfold dscMultiProbeChi2
-    rcases hSome with ⟨i, hi⟩ | ⟨j, hj⟩
-    · have hPos2 := dsc_cholesky_chi2_pos_of_ne y2 i hi
+    refine ⟨?_, ?_, ?_⟩
+    · unfold dscMultiProbeChi2
       linarith
-    · have hPos3 := dsc_cholesky_chi2_pos_of_ne y3 j hj
+    · unfold dscMultiProbeChi2
       linarith
+    · intro hSome
+      unfold dscMultiProbeChi2
+      rcases hSome with ⟨i, hi⟩ | ⟨j, hj⟩
+      · have hPos2 := dsc_cholesky_chi2_pos_of_ne y2 i hi
+        linarith
+      · have hPos3 := dsc_cholesky_chi2_pos_of_ne y3 j hj
+        linarith
   · intro phiDot V hV
     have hDenPos : 0 < phiDot ^ 2 / 2 + V := by positivity
     have hDenNe : phiDot ^ 2 / 2 + V ≠ 0 := ne_of_gt hDenPos
     have hOnePlus : 1 + dscScalarEoS phiDot V = phiDot ^ 2 / (phiDot ^ 2 / 2 + V) := by
       unfold dscScalarEoS
-      field_simp [hDenNe]
+      rw [eq_div_iff hDenNe, add_mul, one_mul, div_mul_cancel₀ _ hDenNe]
       ring
     have hNN : 0 ≤ 1 + dscScalarEoS phiDot V := by
       rw [hOnePlus]
@@ -315,7 +328,7 @@ theorem thm_dsc_joint_chi2_cholesky_positivity_and_nec :
     have hRhoNe : K + V ≠ 0 := ne_of_gt hRhoPos
     have hId : 1 + dscGeneralEoS K V = 2 * K / (K + V) := by
       unfold dscGeneralEoS
-      field_simp [hRhoNe]
+      rw [eq_div_iff hRhoNe, add_mul, one_mul, div_mul_cancel₀ _ hRhoNe]
       ring
     refine ⟨hId, ?_⟩
     constructor
@@ -397,17 +410,24 @@ theorem thm_dsc_joint_tt_te_ee_fisher_variance_reduction :
     have hDiffDet : ((a + da) * (d + dd) - (b + db) ^ 2) - (a * d - b ^ 2) =
         (da * dd - db ^ 2) + (a * dd + da * d - 2 * b * db) := by
       ring
-    have hCrossNonneg : 0 ≤ a * dd + da * d - 2 * b * db := by
-      have hMulPos : 0 < a * dd * (da * d) := by positivity
+    have hCrossPos : 0 < a * dd + da * d - 2 * b * db := by
       have hB2 : b ^ 2 < a * d := by linarith
       have hDb2 : db ^ 2 < da * dd := by linarith
-      have hProd : (b * db) ^ 2 < (a * dd) * (da * d) := by
-        have h1 : b ^ 2 * db ^ 2 ≤ (a * d) * (da * dd) := by
-          exact mul_le_mul (le_of_lt hB2) (le_of_lt hDb2) (sq_nonneg db) (by positivity)
-        have hStrict : b ^ 2 * db ^ 2 < (a * d) * (da * dd) := by
-          nlinarith [sq_nonneg b, sq_nonneg db]
-        nlinarith
-      nlinarith [sq_nonneg (a * dd - da * d)]
+      have hStep1 : b ^ 2 * db ^ 2 ≤ b ^ 2 * (da * dd) :=
+        mul_le_mul_of_nonneg_left (le_of_lt hDb2) (sq_nonneg b)
+      have hStep2 : b ^ 2 * (da * dd) < (a * d) * (da * dd) :=
+        mul_lt_mul_of_pos_right hB2 (mul_pos hda hdd)
+      have hStrict : b ^ 2 * db ^ 2 < (a * d) * (da * dd) := lt_of_le_of_lt hStep1 hStep2
+      have hEqL : (b * db) ^ 2 = b ^ 2 * db ^ 2 := by ring
+      have hEqR : (a * dd) * (da * d) = (a * d) * (da * dd) := by ring
+      have hProd : (b * db) ^ 2 < (a * dd) * (da * d) := by linarith
+      have hId : (a * dd + da * d) ^ 2 - (2 * b * db) ^ 2 =
+          (a * dd - da * d) ^ 2 + 4 * ((a * dd) * (da * d) - (b * db) ^ 2) := by
+        ring
+      have hSqLt : (2 * b * db) ^ 2 < (a * dd + da * d) ^ 2 := by
+        linarith [sq_nonneg (a * dd - da * d)]
+      have hSPos : 0 < a * dd + da * d := by positivity
+      nlinarith
     have hDetGt : a * d - b ^ 2 < (a + da) * (d + dd) - (b + db) ^ 2 := by linarith
     have hDetJointPos : 0 < (a + da) * (d + dd) - (b + db) ^ 2 := lt_trans hDetTT hDetGt
     have hInv11 : dscGramInv11 (a + da) (b + db) (d + dd) < dscGramInv11 a b d := by
@@ -421,7 +441,13 @@ theorem thm_dsc_joint_tt_te_ee_fisher_variance_reduction :
         have h2 : 0 < d * da + b ^ 2 := by positivity
         have h3 : 0 < (d * da + b ^ 2) * (da * dd - db ^ 2) := mul_pos h2 hDetPol
         linarith
-      nlinarith
+      have hMulPos :
+          0 < da * (d * ((a + da) * (d + dd) - (b + db) ^ 2) - (d + dd) * (a * d - b ^ 2)) := by
+        linarith
+      have hDiffPos :
+          0 < d * ((a + da) * (d + dd) - (b + db) ^ 2) - (d + dd) * (a * d - b ^ 2) :=
+        pos_of_mul_pos_right hMulPos (le_of_lt hda)
+      linarith
     have hInv22 : dscGramInv22 (a + da) (b + db) (d + dd) < dscGramInv22 a b d := by
       unfold dscGramInv22
       rw [div_lt_div_iff₀ hDetJointPos hDetTT]
@@ -433,7 +459,13 @@ theorem thm_dsc_joint_tt_te_ee_fisher_variance_reduction :
         have h2 : 0 < a * dd + b ^ 2 := by positivity
         have h3 : 0 < (a * dd + b ^ 2) * (da * dd - db ^ 2) := mul_pos h2 hDetPol
         linarith
-      nlinarith
+      have hMulPos :
+          0 < dd * (a * ((a + da) * (d + dd) - (b + db) ^ 2) - (a + da) * (a * d - b ^ 2)) := by
+        linarith
+      have hDiffPos :
+          0 < a * ((a + da) * (d + dd) - (b + db) ^ 2) - (a + da) * (a * d - b ^ 2) :=
+        pos_of_mul_pos_right hMulPos (le_of_lt hdd)
+      linarith
     exact ⟨hDetGt, hDetJointPos, hInv11, hInv22⟩
 
 
@@ -497,16 +529,19 @@ theorem thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy :
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro N hN
     have hNPos : 0 < N := by linarith
-    have hNNe : N ≠ 0 := ne_of_gt hNPos
     have hDivLt1 : 2 / N < 1 := by
       rw [div_lt_iff₀ hNPos]
       linarith
     have hDivPos : 0 < 2 / N := div_pos (by norm_num) hNPos
-    refine ⟨by unfold dscSlowRollNs; linarith, by unfold dscSlowRollNs; linarith,
-      by unfold dscSlowRollR; positivity, ?_⟩
-    unfold dscSlowRollR dscSlowRollNs
-    field_simp [hNNe]
-    ring
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · unfold dscSlowRollNs
+      linarith
+    · unfold dscSlowRollNs
+      linarith
+    · unfold dscSlowRollR
+      positivity
+    · unfold dscSlowRollR dscSlowRollNs
+      ring
   · unfold dscSlowRollNs dscSlowRollR
     refine ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
   · intro N hLo hHi
@@ -615,12 +650,18 @@ theorem thm_dsc_exact_omega_log_periodicity_identity :
         Real.cos (dscOmegaLog lam * Real.log (lam * ell) + phi) =
           Real.cos (dscOmegaLog lam * Real.log ell + phi) := by
       rw [Real.log_mul (ne_of_gt hLamPos) (ne_of_gt hEll)]
+      have hCancel : (2 * Real.pi / Real.log lam) * Real.log lam = 2 * Real.pi :=
+        div_mul_cancel₀ (2 * Real.pi) hLogNe
       have hArg :
           dscOmegaLog lam * (Real.log lam + Real.log ell) + phi =
             (dscOmegaLog lam * Real.log ell + phi) + 2 * Real.pi := by
         unfold dscOmegaLog
-        field_simp [hLogNe]
-        ring
+        have hDist :
+            2 * Real.pi / Real.log lam * (Real.log lam + Real.log ell) + phi =
+              (2 * Real.pi / Real.log lam * Real.log ell + phi) +
+                (2 * Real.pi / Real.log lam) * Real.log lam := by
+          ring
+        rw [hDist, hCancel]
       rw [hArg, Vibe.Base.RealAnalysis.cos_add_two_pi]
     exact ⟨hLogPos, hOmPos, hPer⟩
   refine ⟨hUniv, ?_, ?_⟩
@@ -628,7 +669,9 @@ theorem thm_dsc_exact_omega_log_periodicity_identity :
     have hB := dsc_sqrt2_bounds
     have hSqId : dscLambdaHoro = (1 + Real.sqrt 2) ^ 2 := by
       unfold dscLambdaHoro
-      nlinarith
+      have hExp : (1 + Real.sqrt 2) ^ 2 = 1 + 2 * Real.sqrt 2 + Real.sqrt 2 ^ 2 := by ring
+      rw [hExp, hSq2]
+      ring
     have hLo : (582 / 100 : ℝ) < dscLambdaHoro := by
       unfold dscLambdaHoro
       linarith [hB.1]
@@ -708,20 +751,21 @@ theorem thm_dsc_dark_sector_and_cosmology_honest_boundary :
     have hcFoNe : cFo ≠ 0 := ne_of_gt hcFo
     have hsvNe : sv0 ≠ 0 := ne_of_gt hsv
     have hmRefNe : mRef ≠ 0 := ne_of_gt hmRef
-    have hcAxNe : cAx ≠ 0 := ne_of_gt hcAx
-    have hThNe : thetaI ≠ 0 := ne_of_gt hTh
     constructor
     · let mStar : ℝ := mRef * Real.sqrt (omegaTarget * sv0 / cFo)
       have hArgPos : 0 < omegaTarget * sv0 / cFo := by positivity
       have hSqrtPos : 0 < Real.sqrt (omegaTarget * sv0 / cFo) := Real.sqrt_pos.mpr hArgPos
       have hMStarPos : 0 < mStar := mul_pos hmRef hSqrtPos
+      have hDivStar : mStar / mRef = Real.sqrt (omegaTarget * sv0 / cFo) := by
+        rw [div_eq_iff hmRefNe]
+        dsimp only [mStar]
+        ring
       refine ⟨mStar, ⟨hMStarPos, ?_⟩, ?_⟩
       · unfold dscKkRelicDensity
-        have hDiv : mStar / mRef = Real.sqrt (omegaTarget * sv0 / cFo) := by
-          dsimp [mStar]
-          field_simp [hmRefNe]
-        rw [hDiv, Real.sq_sqrt (le_of_lt hArgPos)]
-        field_simp [hcFoNe, hsvNe]
+        rw [hDivStar, Real.sq_sqrt (le_of_lt hArgPos), div_eq_iff hsvNe]
+        have hRearr : cFo * (omegaTarget * sv0 / cFo) = (omegaTarget * sv0 / cFo) * cFo := by
+          ring
+        rw [hRearr, div_mul_cancel₀ _ hcFoNe]
       · intro m1 hM1
         have hEq1 := hM1.2
         unfold dscKkRelicDensity at hEq1
@@ -729,17 +773,23 @@ theorem thm_dsc_dark_sector_and_cosmology_honest_boundary :
           have h1 : cFo * (m1 / mRef) ^ 2 = omegaTarget * sv0 := by
             rw [div_eq_iff hsvNe] at hEq1
             exact hEq1
-          rw [eq_div_iff hcFoNe]
-          linarith
+          rw [eq_div_iff hcFoNe, mul_comm]
+          exact h1
         have hSqStar : (mStar / mRef) ^ 2 = omegaTarget * sv0 / cFo := by
-          have hDiv : mStar / mRef = Real.sqrt (omegaTarget * sv0 / cFo) := by
-            dsimp [mStar]
-            field_simp [hmRefNe]
-          rw [hDiv, Real.sq_sqrt (le_of_lt hArgPos)]
+          rw [hDivStar, Real.sq_sqrt (le_of_lt hArgPos)]
         have hM1Pos : 0 < m1 / mRef := div_pos hM1.1 hmRef
         have hMSPos : 0 < mStar / mRef := div_pos hMStarPos hmRef
+        have hSqDiff : (m1 / mRef) ^ 2 - (mStar / mRef) ^ 2 = 0 := by linarith
+        have hFac : (m1 / mRef - mStar / mRef) * (m1 / mRef + mStar / mRef) =
+            (m1 / mRef) ^ 2 - (mStar / mRef) ^ 2 := by
+          ring
+        have hProd0 : (m1 / mRef - mStar / mRef) * (m1 / mRef + mStar / mRef) = 0 := by
+          rw [hFac]
+          exact hSqDiff
         have hEqDiv : m1 / mRef = mStar / mRef := by
-          nlinarith
+          rcases mul_eq_zero.mp hProd0 with hSub | hSum
+          · linarith
+          · linarith
         have hMul : m1 / mRef * mRef = mStar / mRef * mRef := by rw [hEqDiv]
         rw [div_mul_cancel₀ m1 hmRefNe, div_mul_cancel₀ mStar hmRefNe] at hMul
         exact hMul
@@ -748,14 +798,18 @@ theorem thm_dsc_dark_sector_and_cosmology_honest_boundary :
       have hDenNe : cAx * thetaI ^ 2 ≠ 0 := ne_of_gt hDenPos
       refine ⟨fStar, ⟨div_pos hOm hDenPos, ?_⟩, ?_⟩
       · unfold dscAxionMisalignRelic
-        dsimp [fStar]
-        field_simp [hcAxNe, hThNe]
+        dsimp only [fStar]
+        have hRearr :
+            cAx * (omegaTarget / (cAx * thetaI ^ 2)) * thetaI ^ 2 =
+              omegaTarget / (cAx * thetaI ^ 2) * (cAx * thetaI ^ 2) := by
+          ring
+        rw [hRearr, div_mul_cancel₀ omegaTarget hDenNe]
       · intro f1 hf1
         have hEq1 := hf1.2
         unfold dscAxionMisalignRelic at hEq1
-        dsimp [fStar]
-        rw [eq_div_iff hDenNe]
-        linarith
+        dsimp only [fStar]
+        rw [eq_div_iff hDenNe, ← hEq1]
+        ring
 
 end DarkSectorAndJointCosmology
 end Vibe

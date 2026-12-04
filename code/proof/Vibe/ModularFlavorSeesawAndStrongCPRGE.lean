@@ -155,11 +155,6 @@ private theorem mfs_omega_props :
     exact hNe1 hEq
   exact ⟨hQuad, hCube, hPow2, hPow3, hPow4, hPow6, hNe1, hSqNe1⟩
 
-private theorem mfs_I_ne_zero : Complex.I ≠ 0 := by
-  intro h0
-  have him := congrArg Complex.im h0
-  simp at him
-
 private theorem mfs_I_pow_four_mul_add_two (m : ℕ) :
     Complex.I ^ (4 * m + 2) = -1 := by
   rw [pow_add, pow_mul]
@@ -333,6 +328,7 @@ private theorem mfs_mobiusS_derivs :
     have h := hNegId.fun_div hDenX (by norm_num : (0 : ℝ) ^ 2 + 1 ^ 2 ≠ 0)
     refine h.congr_deriv ?_
     simp [mfsJacS]
+    norm_num
   have hSx2 : HasDerivAt (fun t : ℝ => (mfsMobiusS t 1).2) (mfsJacS 1 0) 0 := by
     have h := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).fun_div hDenX (by norm_num : (0 : ℝ) ^ 2 + 1 ^ 2 ≠ 0)
     refine h.congr_deriv ?_
@@ -342,10 +338,10 @@ private theorem mfs_mobiusS_derivs :
     refine h.congr_deriv ?_
     norm_num
   have hDenY : HasDerivAt (fun t : ℝ => (0 : ℝ) ^ 2 + (1 + t) ^ 2) 2 (0 : ℝ) := by
-    have hSq : HasDerivAt (fun t : ℝ => (1 + t) ^ 2) (2 * ((1 : ℝ) + 0) ^ (2 - 1) * 1) (0 : ℝ) :=
-      hLinY.pow 2
+    have hSq := hLinY.pow 2
     have h := (hasDerivAt_const (0 : ℝ) ((0 : ℝ) ^ 2)).fun_add hSq
     refine h.congr_deriv ?_
+    simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
     norm_num
   have hSy1 : HasDerivAt (fun t : ℝ => (mfsMobiusS 0 (1 + t)).1) (mfsJacS 0 1) 0 := by
     have h := (hasDerivAt_const (0 : ℝ) (-(0 : ℝ))).fun_div hDenY
@@ -381,8 +377,9 @@ private theorem mfs_mobiusST_derivs :
     norm_num
   have hFix : mfsMobiusST (-(1 / 2 : ℝ)) (Real.sqrt 3 / 2) = (-(1 / 2 : ℝ), Real.sqrt 3 / 2) := by
     unfold mfsMobiusST
-    rw [hDen0]
-    ext <;> norm_num
+    rw [hDen0, div_one, div_one]
+    congr 1
+    norm_num
   have hId0 : HasDerivAt (fun t : ℝ => t) 1 (0 : ℝ) := hasDerivAt_id' (0 : ℝ)
   have hXp1 : HasDerivAt (fun t : ℝ => -(1 / 2 : ℝ) + t + 1) 1 (0 : ℝ) := by
     have h1 := (hasDerivAt_const (0 : ℝ) (-(1 / 2 : ℝ))).fun_add hId0
@@ -400,6 +397,7 @@ private theorem mfs_mobiusST_derivs :
     have hSq := hXp1.pow 2
     have h := hSq.fun_add (hasDerivAt_const (0 : ℝ) ((Real.sqrt 3 / 2) ^ 2))
     refine h.congr_deriv ?_
+    simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
     norm_num
   have hSTx1 :
       HasDerivAt (fun t : ℝ => (mfsMobiusST (-(1 / 2 : ℝ) + t) (Real.sqrt 3 / 2)).1)
@@ -416,6 +414,7 @@ private theorem mfs_mobiusST_derivs :
     refine h.congr_deriv ?_
     rw [hDenX0]
     simp [mfsJacST]
+    ring
   have hYt : HasDerivAt (fun t : ℝ => Real.sqrt 3 / 2 + t) 1 (0 : ℝ) := by
     have h := (hasDerivAt_const (0 : ℝ) (Real.sqrt 3 / 2)).fun_add hId0
     refine h.congr_deriv ?_
@@ -426,6 +425,7 @@ private theorem mfs_mobiusST_derivs :
     have hSq := hYt.pow 2
     have h := (hasDerivAt_const (0 : ℝ) ((-(1 / 2 : ℝ) + 1) ^ 2)).fun_add hSq
     refine h.congr_deriv ?_
+    simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
     ring
   have hSTy1 :
       HasDerivAt (fun t : ℝ => (mfsMobiusST (-(1 / 2 : ℝ)) (Real.sqrt 3 / 2 + t)).1)
@@ -498,12 +498,12 @@ theorem thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity :
     have hNormD : 0 ≤ Complex.normSq DH := Complex.normSq_nonneg DH
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · unfold mfsModularPotential
-      positivity
+      exact div_nonneg (mul_nonneg hNormH (mul_nonneg (le_of_lt hFacPos) hNormC)) (le_of_lt hDenPos)
     · intro hH0
       rw [hH0]
       simp [mfsModularPotential]
     · unfold mfsModularPotentialNoScale
-      positivity
+      exact div_nonneg (mul_nonneg (le_of_lt hFacPos) hNormD) (le_of_lt hDenPos)
     · unfold mfsModularPotentialNoScale
       constructor
       · intro hZ
@@ -519,7 +519,7 @@ theorem thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity :
       rw [hH0]
       unfold mfsModularPotentialSugra
       simp only [Complex.normSq_zero, mul_zero, sub_zero]
-      positivity
+      exact div_nonneg (mul_nonneg (le_of_lt hFacPos) hNormD) (le_of_lt hDenPos)
     · rintro ⟨hH0, hD0⟩
       rw [hH0, hD0]
       simp [mfsModularPotentialSugra]
@@ -571,10 +571,12 @@ private theorem mfs_mbb_homog_pos (r m1 m2 m3 c12sq s12sq c13sq s13sq a21 a31 : 
     unfold dfcMbbComplex
     push_cast
     ring
+  have hNormR : Complex.normSq (r : ℂ) = r ^ 2 := by
+    rw [Complex.normSq_apply]
+    simp only [Complex.ofReal_re, Complex.ofReal_im]
+    ring
   unfold dfcMbbAbs
-  rw [hC, Complex.normSq_mul, Complex.normSq_ofReal]
-  have hSq : r * r = r ^ 2 := by ring
-  rw [hSq, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq (le_of_lt hr)]
+  rw [hC, Complex.normSq_mul, hNormR, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq (le_of_lt hr)]
 
 /-- Headline Theorem 3 (Weinberg Operator RGE Monotonicity, `sum m_nu`, and `|m_bb|` Bounds):
     1. Exact Weinberg RGE scaling properties: for all `alpha_eff > 0` and `t_span > 0`,
@@ -719,7 +721,7 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
           1 - Complex.I := by
       rw [Vibe.Base.LA.det_fin4_eq_sum]
       simp [mfsNbNonTriangular4]
-    refine ⟨hDet, by rw [hDet]; simp, by rw [hDet]; simp, ?_⟩
+    refine ⟨hDet, by rw [hDet]; simp, by rw [hDet]; simp; norm_num, ?_⟩
     rw [hDet, Complex.normSq_apply]
     simp
     norm_num
@@ -897,13 +899,14 @@ theorem thm_mfs_flavor_seesaw_strongcp_honest_boundary :
   have hNbIm := fun A B D => (thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling.1 A B D).2
   have hZ18 := thm_mfs_z18_axion_quality_vs_z5_failure.1.1
   refine ⟨⟨hWOm, hStatST, hIo181, hNbIm, hZ18⟩, ?_, ?_, ?_⟩
-  · intro imTau etaAbs c DH hIm hEta hcNe
+  · intro imTau etaAbs c DH _ _ hcNe
     have hEq : mfsModularPotentialNoScale imTau etaAbs (c * DH) =
         Complex.normSq c * mfsModularPotentialNoScale imTau etaAbs DH := by
       unfold mfsModularPotentialNoScale
       rw [Complex.normSq_mul]
       ring
-    have hNormPos : 0 < Complex.normSq c := Complex.normSq_pos.mpr hcNe
+    have hNormPos : 0 < Complex.normSq c :=
+      lt_of_le_of_ne (Complex.normSq_nonneg c) (Ne.symm (mt Complex.normSq_eq_zero.mp hcNe))
     refine ⟨hEq, ?_⟩
     rw [hEq, mul_eq_zero]
     exact ⟨fun h => h.resolve_left (ne_of_gt hNormPos), fun h => Or.inr h⟩
