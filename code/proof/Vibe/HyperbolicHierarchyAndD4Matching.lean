@@ -62,10 +62,12 @@ MACRO bounds.
      the massless graviton, and instantiation on warped `{3,4,3,4}` shell weights.
   4. `Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_one_loop_cdg_scale_matching_and_rg_invariance`:
      Exact 1-loop pure-gauge `SU(N)` Celmaster-Dashen-Gross decomposition with `b_0 > 0`, exact
-     covariant background-field gauge-parameter `ξ` cancellation (`Δ_1(ξ = 1) = Δ_1(ξ = 0)` and
-     for all `ξ_1, ξ_2`), exact `Λ_{D_4} / Λ_{ℤ^4} = exp((c_{ℤ^4} - c_{D_4}) / (2 b_0))`
-     transitivity through `MS-bar`, exact `D_4` vs `ℤ^4` plaquette tadpole coefficients
-     (`T_{D_4} = 11 / 8`, `T_{ℤ^4} = 1`), and `D_4` rank-2 and rank-4 `O(4)` isotropy.
+     algebraic covariant background-field gauge-parameter `ξ` cancellation given matched lattice
+     and continuum `ξ`-shift functions (`Δ_1(ξ = 1) = Δ_1(ξ = 0)` and for all `ξ_1, ξ_2`, while
+     the live 4D lattice-to-continuum convergence `(a, b) → (-2, -1/4)` is certified numerically
+     in Tier B), exact `Λ_{D_4} / Λ_{ℤ^4} = exp((c_{ℤ^4} - c_{D_4}) / (2 b_0))` transitivity
+     through `MS-bar`, exact `D_4` vs `ℤ^4` plaquette tadpole coefficients (`T_{D_4} = 11 / 8`,
+     `T_{ℤ^4} = 1`), and `D_4` rank-2 and rank-4 `O(4)` isotropy.
   5. `Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_hyperbolic_monopole_parker_dilution_threshold`:
      Exact 3D horosphere volume dilution `D(k) = λ^(3 k) = exp(3 N_e(k))`: proves `k = 0`
      uninflated overclosure (`F_0 > 10^19 F_Parker`), `k = 8` residual violation
@@ -74,9 +76,10 @@ MACRO bounds.
      clearance `Ω_M h^2 < 0.03 < 0.12` at `k = 10`.
   6. `Vibe.HyperbolicHierarchyAndD4Matching.thm_hhd_hierarchy_and_matching_honest_boundary`:
      Non-tautological honest scope boundary proving the logarithmic sensitivity derivative
-     `d/dε (-L / ε) = L / ε^2` while certifying explicitly that the bulk scalar mass ratio `ε`,
-     the UV Planck/AdS scale, and the bare UV gauge coupling remain external inputs not derived
-     from unmodified bare `U` alone.
+     `d/dε (-L / ε) = L / ε^2`, first-principles rational bounds `35 < 20 * Real.log hhdLambda < 36`
+     with specialized `1%` sensitivity brackets on `20 * Real.log hhdLambda`, while certifying
+     explicitly that the bulk scalar mass ratio `ε`, the UV Planck/AdS scale, and the bare UV gauge
+     coupling remain external inputs not derived from unmodified bare `U` alone.
 
 - **Tier B (Deterministic Zero-Dependency Pure-Rust Engine and Standalone TypeScript Verifier):**
   `code/compute/physics/hyperbolic-hierarchy-d4-matching-rust/` and
@@ -850,10 +853,12 @@ noncomputable def hhdTadpoleD4 : ℝ := 11 / 8
     1. Pure-gauge `SU(N)` 1-loop beta coefficient `b_0(N) = 11 N / (48 π^2)` is strictly positive
        for all `N > 0`, with exact `SU(2)` and `SU(3)` benchmarks `2 b_0(2) = 11 / (12 π^2)` and
        `2 b_0(3) = 11 / (8 π^2)`.
-    2. Exact covariant background-field gauge-parameter `ξ` cancellation: `hhdBfgXiShift 1 = 0`,
-       and `hhdCdgMatched tLat pLat cMS xi1 N = hhdCdgMatched tLat pLat cMS xi2 N` for ALL
-       `xi1, xi2 : ℝ` (in particular exact Feynman `ξ = 1` vs Landau `ξ = 0` equality),
-       reducing identically to `-(tLat / (8 N)) + N (pLat + cMS)`.
+    2. Exact algebraic covariant background-field gauge-parameter `ξ` cancellation given matched
+       lattice and continuum `ξ`-shift functions (`hhdBfgXiShift 1 = 0`, and
+       `hhdCdgMatched tLat pLat cMS xi1 N = hhdCdgMatched tLat pLat cMS xi2 N` for ALL
+       `xi1, xi2 : ℝ`, reducing identically to `-(tLat / (8 N)) + N (pLat + cMS)`). The numerical
+       lattice-to-continuum convergence `(a, b) → (-2, -1/4)` from the live 4D Brillouin-zone
+       integrals on `ℤ^4` and `D_4` is certified separately in Tier B.
     3. Exact scheme-conversion exponential formula and transitivity through `MS-bar`:
        whenever `D_4` and `ℤ^4` match to the same `1 / g_MS^2(μ)` (`invGD4 - cD4 = invGZ4 - cZ4`),
        both regularizations yield the exact same `Λ_MSbar`, and
@@ -1131,15 +1136,115 @@ def hhdCanonicalBoundary : HhdScopeBoundary :=
 noncomputable def hhdLogHierarchy (L eps : ℝ) : ℝ :=
   (-L) / eps
 
+private theorem hhd_exp_neg_taylor3_lower (x : ℝ) (hx : 0 ≤ x) :
+    1 - x + x ^ 2 / 2 - x ^ 3 / 6 ≤ Real.exp (-x) := by
+  have hExpNegDeriv : ∀ t : ℝ, HasDerivAt (fun s : ℝ => Real.exp (-s)) (-Real.exp (-t)) t :=
+    fun t => ((hasDerivAt_neg' t).exp).congr_deriv (by ring)
+  have hf0 : ∀ t : ℝ, 0 ≤ t → 0 ≤ 1 - Real.exp (-t) := fun t ht => by
+    have hLe : Real.exp (-t) ≤ Real.exp 0 := Vibe.Base.RealAnalysis.exp_le_exp (by linarith)
+    rw [Real.exp_zero] at hLe
+    linarith
+  have hf1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp (-t) - (1 - t) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => Real.exp (-t) - (1 - t)) (fun t => 1 - Real.exp (-t)) (by simp)
+      (fun t => ((hExpNegDeriv t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t))).congr_deriv
+        (by ring))
+      hf0
+  have hf2 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (1 - t + t ^ 2 / 2) - Real.exp (-t) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => (1 - t + t ^ 2 / 2) - Real.exp (-t)) (fun t => Real.exp (-t) - (1 - t)) (by simp)
+      (fun t => ((((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t)).add
+        ((hasDerivAt_pow 2 t).div_const 2)).sub (hExpNegDeriv t)).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      hf1
+  have hf3 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp (-t) - (1 - t + t ^ 2 / 2 - t ^ 3 / 6) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => Real.exp (-t) - (1 - t + t ^ 2 / 2 - t ^ 3 / 6))
+      (fun t => (1 - t + t ^ 2 / 2) - Real.exp (-t)) (by simp)
+      (fun t => ((hExpNegDeriv t).sub
+        ((((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t)).add
+          ((hasDerivAt_pow 2 t).div_const 2)).sub ((hasDerivAt_pow 3 t).div_const 6))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      hf2
+  linarith [hf3 x hx]
+
+private theorem hhd_exp_pos_taylor3_lower (x : ℝ) (hx : 0 ≤ x) :
+    1 + x + x ^ 2 / 2 + x ^ 3 / 6 ≤ Real.exp x := by
+  have hg0 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp t - 1 := fun t ht => by
+    have hGe : Real.exp 0 ≤ Real.exp t := Vibe.Base.RealAnalysis.exp_le_exp ht
+    rw [Real.exp_zero] at hGe
+    linarith
+  have hg1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp t - (1 + t) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => Real.exp t - (1 + t)) (fun t => Real.exp t - 1) (by simp)
+      (fun t => ((Real.hasDerivAt_exp t).sub ((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_id t))).congr_deriv
+        (by ring))
+      hg0
+  have hg2 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp t - (1 + t + t ^ 2 / 2) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => Real.exp t - (1 + t + t ^ 2 / 2)) (fun t => Real.exp t - (1 + t)) (by simp)
+      (fun t => ((Real.hasDerivAt_exp t).sub
+        (((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_id t)).add
+          ((hasDerivAt_pow 2 t).div_const 2))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      hg1
+  have hg3 : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.exp t - (1 + t + t ^ 2 / 2 + t ^ 3 / 6) :=
+    Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
+      (fun t => Real.exp t - (1 + t + t ^ 2 / 2 + t ^ 3 / 6))
+      (fun t => Real.exp t - (1 + t + t ^ 2 / 2)) (by simp)
+      (fun t => ((Real.hasDerivAt_exp t).sub
+        ((((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_id t)).add
+          ((hasDerivAt_pow 2 t).div_const 2)).add ((hasDerivAt_pow 3 t).div_const 6))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      hg2
+  linarith [hg3 x hx]
+
+private theorem hhd_log_lambda_20_bounds :
+    (35 : ℝ) < 20 * Real.log hhdLambda ∧ 20 * Real.log hhdLambda < (36 : ℝ) := by
+  obtain ⟨_, hLamLo, hLamHi, hLamPos, _, _, _⟩ := hhd_lambda_basic
+  have hLogLo : (7 / 4 : ℝ) < Real.log hhdLambda := by
+    have hT3 := hhd_exp_neg_taylor3_lower (7 / 16 : ℝ) (by norm_num)
+    have hRat : (161 / 250 : ℝ) < Real.exp (-(7 / 16 : ℝ)) := by
+      have hNum : (161 / 250 : ℝ) <
+          1 - (7 / 16 : ℝ) + (7 / 16 : ℝ) ^ 2 / 2 - (7 / 16 : ℝ) ^ 3 / 6 := by norm_num
+      linarith
+    have hPow4 := Vibe.Base.RealAnalysis.pow4_lt_pow4 (by norm_num) hRat
+    rw [Vibe.Base.RealAnalysis.exp_pow,
+      show ((4 : ℕ) : ℝ) * -(7 / 16 : ℝ) = -(7 / 4 : ℝ) by norm_num] at hPow4
+    have hProdGt1 : 1 < hhdLambda * Real.exp (-(7 / 4 : ℝ)) := by
+      have hNum : (1 : ℝ) < (5828 / 1000 : ℝ) * (161 / 250 : ℝ) ^ 4 := by norm_num
+      have hExpPos : 0 < Real.exp (-(7 / 4 : ℝ)) := Real.exp_pos _
+      nlinarith
+    have hExpLt : Real.exp (7 / 4 : ℝ) < hhdLambda := by
+      have hMul := mul_lt_mul_of_pos_right hProdGt1 (Real.exp_pos (7 / 4 : ℝ))
+      rw [one_mul, mul_assoc, ← Real.exp_add,
+        show -(7 / 4 : ℝ) + (7 / 4 : ℝ) = 0 by ring, Real.exp_zero, mul_one] at hMul
+      exact hMul
+    exact (Real.lt_log_iff_exp_lt hLamPos).mpr hExpLt
+  have hLogHi : Real.log hhdLambda < (9 / 5 : ℝ) := by
+    have hT3 := hhd_exp_pos_taylor3_lower (9 / 20 : ℝ) (by norm_num)
+    have hRat : (39 / 25 : ℝ) < Real.exp (9 / 20 : ℝ) := by
+      have hNum : (39 / 25 : ℝ) <
+          1 + (9 / 20 : ℝ) + (9 / 20 : ℝ) ^ 2 / 2 + (9 / 20 : ℝ) ^ 3 / 6 := by norm_num
+      linarith
+    have hPow4 := Vibe.Base.RealAnalysis.pow4_lt_pow4 (by norm_num) hRat
+    rw [Vibe.Base.RealAnalysis.exp_pow,
+      show ((4 : ℕ) : ℝ) * (9 / 20 : ℝ) = (9 / 5 : ℝ) by norm_num] at hPow4
+    have hNum : (5829 / 1000 : ℝ) < (39 / 25 : ℝ) ^ 4 := by norm_num
+    have hLamLtExp : hhdLambda < Real.exp (9 / 5 : ℝ) := by linarith
+    exact (Real.log_lt_iff_lt_exp hLamPos).mpr hLamLtExp
+  constructor <;> linarith
+
 /-- Headline Theorem 6 (Honest Scope Boundary & Logarithmic `ε`-Sensitivity):
     1. Exact derivative of the log-hierarchy with respect to the bulk-scalar mass exponent `ε > 0`:
        `HasDerivAt (hhdLogHierarchy L) (L / ε^2) ε` (`> 0` for `L > 0`), showing that small
        fractional variations `δ` in `ε` produce exact shift
        `hhdLogHierarchy L (ε (1 + δ)) - hhdLogHierarchy L ε = (δ / (1 + δ)) * (L / ε)`.
-    2. At the `k_* = 20` benchmark (`L / ε = 20 ln λ ∈ (35, 36)`), a `1%` shift `δ = 1 / 100`
-       shifts `ln(v_EW / M_Pl)` by `< 36 / 100` (mild `O(1)` logarithmic sensitivity rather than
-       `10^{16}` quadratic fine-tuning), while demonstrating why `ε` itself controls the exact
-       electroweak scale.
+    2. First-principles proof of `35 < 20 * Real.log hhdLambda < 36` via 3rd-order exponential
+       Taylor bounds, directly certifying that at the `k_* = 20` benchmark (`L / ε = 20 ln λ`)
+       a `1%` shift `δ = 1 / 100` shifts `ln(v_EW / M_Pl)` within `(34 / 100, 36 / 100)` (mild
+       `O(1)` logarithmic sensitivity rather than `10^{16}` quadratic fine-tuning), while showing
+       why `ε` itself controls the exact electroweak scale.
     3. Explicit non-tautological boundary witness certifying all five proved Tier-A results while
        explicitly marking `bulkScalarMassDerivedFromBareU = false`,
        `uvScaleDerivedFromBareU = false`, and `bareCouplingDerivedZeroParam = false`. -/
@@ -1150,9 +1255,10 @@ theorem thm_hhd_hierarchy_and_matching_honest_boundary :
       (∀ delta : ℝ, -1 < delta →
         hhdLogHierarchy L (eps * (1 + delta)) - hhdLogHierarchy L eps =
           (delta / (1 + delta)) * (L / eps))) ∧
-    (∀ S : ℝ, (35 : ℝ) < S → S < (36 : ℝ) →
-      (34 / 100 : ℝ) < ((1 / 100 : ℝ) / (1 + 1 / 100)) * S ∧
-      ((1 / 100 : ℝ) / (1 + 1 / 100)) * S < (36 / 100 : ℝ)) ∧
+    ((35 : ℝ) < 20 * Real.log hhdLambda ∧
+      20 * Real.log hhdLambda < (36 : ℝ) ∧
+      (34 / 100 : ℝ) < ((1 / 100 : ℝ) / (1 + 1 / 100)) * (20 * Real.log hhdLambda) ∧
+      ((1 / 100 : ℝ) / (1 + 1 / 100)) * (20 * Real.log hhdLambda) < (36 / 100 : ℝ)) ∧
     (hhdCanonicalBoundary.horosphereWarpBracketingProved = true ∧
       hhdCanonicalBoundary.gwStabilityAndControlsProved = true ∧
       hhdCanonicalBoundary.kkSturmLiouvillePositivityProved = true ∧
@@ -1189,8 +1295,8 @@ theorem thm_hhd_hierarchy_and_matching_honest_boundary :
         mul_div_cancel₀ delta h1dNe, mul_div_cancel₀ L hepsNe]
       ring
     exact mul_left_cancel₀ hProdNe hClear
-  · intro S hSLo hSHi
-    constructor <;> linarith
+  · obtain ⟨h35, h36⟩ := hhd_log_lambda_20_bounds
+    exact ⟨h35, h36, by linarith, by linarith⟩
   · unfold hhdCanonicalBoundary
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · exact ⟨thm_hhd_horosphere_k20_electroweak_warp.2.2.2.2.2.1,

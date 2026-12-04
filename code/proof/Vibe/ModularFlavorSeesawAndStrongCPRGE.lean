@@ -48,10 +48,10 @@ separating structural algebraic laws from open UV inputs.
      Proves exact `S` and `ST` elliptic fixed-point identities `(-1) / i = i` and
      `(-1) / (omega + 1) = omega`, exact modular weight vanishing `f(i) = 0` for all
      `k = 4 m + 2` (covering `E_2^*(i) = E_6(i) = 0`) and `f(omega) = 0` for all `k = 6 m + 4`
-     and `k = 6 m + 2` (covering `E_4(omega) = E_2^*(omega) = 0`), and explicit charged-fermion
-     hierarchy bounds separating pure `O(1)` smooth modular Yukawa windows (`y_max / y_min < 338000`)
-     from near-`omega` cubic displacement (`eps <= 14/1000` gives `1 / eps^3 > 338000`) and
-     `{3,4,3,4}` hyperbolic warp powers (`1 / r^8 > 338000`).
+     and `k = 6 m + 2` (covering `E_4(omega) = E_2^*(omega) = 0`), and conditional hierarchy bounds
+     showing that any Yukawa window meeting the Tier-B numerical smooth-pocket premise
+     `c_hi / c_lo <= 1000` satisfies `y_max / y_min < 338000`, whereas a near-`omega` displacement
+     `eps <= 14/1000` gives `1 / eps^3 > 338000` and the `{3,4,3,4}` warp gives `1 / r^8 > 338000`.
   2. **`Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity`**:
      Proves exact nonnegativity and `H = 0` vanishing of the no-scale and factorized CFIQL
      modular potentials, exact relation to the supergravity potential `V_SUGRA`, exact 1D
@@ -69,16 +69,18 @@ separating structural algebraic laws from open UV inputs.
   4. **`Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling`**:
      Proves exact `4 x 4` block-triangular Nelson-Barr real-determinant vanishing
      `(det M_NB).im = 0` for all real `(A, D)` and arbitrary complex `B`, contrasted against an
-     explicit non-triangular `4 x 4` complex mixing witness with `Im(det M) = -1` (`O(1)` strong-CP
-     violation), together with the combined 1-loop plus 2-loop Dine-Draper radiative ceiling
-     `Delta theta_1L + Delta theta_2L < 10^{-10}` across the sequestered coupling window and an
+     explicit non-triangular `4 x 4` complex mixing witness with `Im(det M) = -1` and
+     `Im(det)^2 / |det|^2 = 1 / 2 > 1 / 100`, together with the combined 1-loop plus 2-loop
+     Dine-Draper / Valenti-Vecchi radiative ceiling `Delta theta_1L + Delta theta_2L < 10^{-10}`
+     across the sequestered coupling window (`lambda_HS <= 10^{-4}`, `g_NB <= 10^{-2}`) and an
      explicit unsequestered violation lower bound exceeding `10^{-10}`.
   5. **`Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_z18_axion_quality_vs_z5_failure`**:
-     Proves exact `Z_18` Planck-suppressed Peccei-Quinn quality clearance `< 10^{-54}` at
-     `f_a = 10^{11} GeV` under BOTH reduced Planck mass `M_P = 2.435 x 10^{18} GeV` and full
-     Planck mass `M_Pl = 1.22089 x 10^{19} GeV`, contrasted with `Z_5` breakdown (`> 10^{40}`),
-     paired with the exact neutron EDM mapping `|d_n| = 1.5 x 10^{-16} |theta_bar| e cm` and the
-     exact `n2EDM` `10^{-27} e cm` threshold equivalence `theta_bar < 2 / (3 x 10^{11})`.
+     Proves exact `Z_18` Planck-suppressed Peccei-Quinn quality clearance `< 10^{-54}` under
+     reduced Planck mass `M_P = 2.435 x 10^{18} GeV` and `< 10^{-64}` under full Planck mass
+     `M_Pl = 1.22089 x 10^{19} GeV` at `f_a = 10^{11} GeV`, contrasted with `Z_5` breakdown
+     (`> 10^{40}`), paired with the exact neutron EDM mapping
+     `|d_n| = 1.5 x 10^{-16} |theta_bar| e cm` and the exact `n2EDM` `10^{-27} e cm` threshold
+     equivalence `theta_bar < 2 / (3 x 10^{11})`.
   6. **`Vibe.ModularFlavorSeesawAndStrongCPRGE.thm_mfs_flavor_seesaw_strongcp_honest_boundary`**:
      Synthesizes the Tier A results while formally proving explicit underdetermination witnesses
      showing that UV modulus potential selection `tau_*`, the absolute seesaw scale `M_R`, and
@@ -184,9 +186,11 @@ private theorem mfs_omega_plus_one_pow_six_mul_add_two (m : ℕ) :
          satisfies `i^k = -1`, forcing `i^k * z = z -> z = 0`,
        - at `tau = omega`, every weight `k = 6 m + 4` (`k = 4 mod 6`, covering `E_4`) and
          `k = 6 m + 2` (`k = 2 mod 6`, covering `E_2^*`) forces `(omega + 1)^k * z = z -> z = 0`.
-    3. Charged-fermion hierarchy structural wall:
-       - any smooth `O(1)` Yukawa window `[c_lo, c_hi]` with `c_hi / c_lo <= 1000` (including
-         `[1/10, 10]`) satisfies `y_max / y_min < 338000` (falling strictly short of `m_t / m_e`),
+    3. Charged-fermion hierarchy structural wall (conditional on Tier-B smooth-pocket premise):
+       - given the Tier-B numerical premise `c_hi / c_lo <= 1000` verified over stabilized smooth
+         `O(1)` modular Yukawa windows (this premise is audited numerically in Rust rather than
+         proved as a Lean modular-form bound), any `[y_min, y_max] subset [c_lo, c_hi]` satisfies
+         `y_max / y_min < 338000` (falling strictly short of `m_t / m_e`),
        - in contrast, a controlled near-`omega` displacement `0 < eps <= 14 / 1000` gives
          `338000 < 1 / eps^3`, and the `{3,4,3,4}` warp step `r = 3 - 2 sqrt(2)` gives
          `r^7 < 1 / 200000` and `338000 < 1 / r^8`. -/
@@ -673,21 +677,22 @@ noncomputable def mfsNbCtrl4 : Matrix (Fin 4) (Fin 4) ℂ :=
 noncomputable def mfsRadiativeTheta1L (lamHS gNB phiCP f1 : ℝ) : ℝ :=
   (lamHS * gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2)
 
-/-- 2-loop Dine-Draper RGE strong-CP radiative shift
-    `Delta theta_2L = (g_NB^2 * (y_t^2 + g_NB^2) * Phi_CP * L_UV) / (16 pi^2)^2`. -/
-noncomputable def mfsRadiativeTheta2L (gNB yt phiCP logUV : ℝ) : ℝ :=
-  (gNB ^ 2 * (yt ^ 2 + gNB ^ 2) * phiCP * logUV) / ((16 * Real.pi ^ 2) ^ 2)
+/-- 2-loop Dine-Draper / Valenti-Vecchi radiative strong-CP threshold shift
+    `Delta theta_2L = ((g_NB^4 + lambda_HS^2 * g_NB^2) * Phi_CP * F_2) / (16 pi^2)^2`. -/
+noncomputable def mfsRadiativeTheta2L (lamHS gNB phiCP f2 : ℝ) : ℝ :=
+  ((gNB ^ 4 + lamHS ^ 2 * gNB ^ 2) * phiCP * f2) / ((16 * Real.pi ^ 2) ^ 2)
 
 /-- Headline Theorem 4 (Nelson-Barr Tree-Level Zero, Non-Triangular `O(1)` Control, and Radiative
     Strong-CP Ceiling):
     1. Exact `4 x 4` block-triangular determinant reality: for all real `A, D` and complex `B`,
        `det(dfcNbBlock4 A B D) = A.det * D` with zero imaginary part (`theta_bar_tree = 0`).
     2. Explicit non-triangular `O(1)` negative control: adding `c = i` in entry `(0, 3)` with
-       `A = I_3, B = ![1, 0, 0], D = 1` yields `det = 1 - i`, `(det).im = -1 != 0`, and
-       `Im(det)^2 / |det|^2 = 1 / 2 > 1 / 100`.
-    3. Exact combined 1-loop plus 2-loop radiative ceiling `Delta theta_1L + Delta theta_2L < 10^{-10}`
-       across the sequestered window `0 <= lambda_HS <= 10^{-4}`, `0 <= g_NB <= 2 x 10^{-4}`,
-       `0 <= y_t <= 1`, `0 <= Phi_CP <= 1`, `0 <= F_1 <= 1/2`, `0 <= L_UV <= 20`.
+       `A = I_3, B = ![1, 0, 0], D = 1` yields `det = 1 - i`, `(det).im = -1 != 0`,
+       `|det|^2 = 2`, and `Im(det)^2 / |det|^2 = 1 / 2 > 1 / 100`.
+    3. Exact combined 1-loop plus 2-loop Dine-Draper / Valenti-Vecchi radiative ceiling
+       `Delta theta_1L + Delta theta_2L < 10^{-10}` across the sequestered window
+       `0 <= lambda_HS <= 10^{-4}`, `0 <= g_NB <= 10^{-2}`, `0 <= Phi_CP <= 1`,
+       `0 <= F_1 <= 1/2`, `0 <= F_2 <= 1`.
     4. Explicit unsequestered violation lower bound: at `lambda_HS = 10^{-2}, g_NB = 10^{-1},
        Phi_CP = 1/2, F_1 = 1/2`, `10^{-10} < Delta theta_1L`. -/
 theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
@@ -697,17 +702,18 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
     (mfsNbCtrl4.det = 1 - Complex.I ∧
       (mfsNbCtrl4.det).im = -1 ∧
       (mfsNbCtrl4.det).im ≠ 0 ∧
-      Complex.normSq mfsNbCtrl4.det = 2) ∧
-    (∀ lamHS gNB yt phiCP f1 logUV : ℝ,
+      Complex.normSq mfsNbCtrl4.det = 2 ∧
+      (mfsNbCtrl4.det).im ^ 2 / Complex.normSq mfsNbCtrl4.det = 1 / 2 ∧
+      (1 / 100 : ℝ) < (mfsNbCtrl4.det).im ^ 2 / Complex.normSq mfsNbCtrl4.det) ∧
+    (∀ lamHS gNB phiCP f1 f2 : ℝ,
       0 ≤ lamHS → lamHS ≤ 1 / (10 : ℝ) ^ 4 →
-      0 ≤ gNB → gNB ≤ 2 / (10 : ℝ) ^ 4 →
-      0 ≤ yt → yt ≤ 1 →
+      0 ≤ gNB → gNB ≤ 1 / (10 : ℝ) ^ 2 →
       0 ≤ phiCP → phiCP ≤ 1 →
       0 ≤ f1 → f1 ≤ 1 / 2 →
-      0 ≤ logUV → logUV ≤ 20 →
+      0 ≤ f2 → f2 ≤ 1 →
       0 ≤ mfsRadiativeTheta1L lamHS gNB phiCP f1 ∧
-      0 ≤ mfsRadiativeTheta2L gNB yt phiCP logUV ∧
-      mfsRadiativeTheta1L lamHS gNB phiCP f1 + mfsRadiativeTheta2L gNB yt phiCP logUV <
+      0 ≤ mfsRadiativeTheta2L lamHS gNB phiCP f2 ∧
+      mfsRadiativeTheta1L lamHS gNB phiCP f1 + mfsRadiativeTheta2L lamHS gNB phiCP f2 <
         1 / (10 : ℝ) ^ 10) ∧
     (1 / (10 : ℝ) ^ 10 < mfsRadiativeTheta1L (1 / 100) (1 / 10) (1 / 2) (1 / 2)) := by
   have hNbTree := thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection.2.2.1
@@ -732,43 +738,56 @@ theorem thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling :
       simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
         Complex.I_re, Complex.I_im]
       norm_num
-    exact ⟨hDet, hIm, hImNe, hNorm⟩
-  · intro lamHS gNB yt phiCP f1 logUV hL0 hL1 hG0 hG1 hY0 hY1 hP0 hP1 hF0 hF1 hU0 hU1
+    have hRatioEq : (mfsNbCtrl4.det).im ^ 2 / Complex.normSq mfsNbCtrl4.det = 1 / 2 := by
+      rw [hIm, hNorm]
+      norm_num
+    have hRatioGt : (1 / 100 : ℝ) < (mfsNbCtrl4.det).im ^ 2 / Complex.normSq mfsNbCtrl4.det := by
+      rw [hRatioEq]
+      norm_num
+    exact ⟨hDet, hIm, hImNe, hNorm, hRatioEq, hRatioGt⟩
+  · intro lamHS gNB phiCP f1 f2 hL0 hL1 hG0 hG1 hP0 hP1 hF10 hF11 hF20 hF21
     have h1NN : 0 ≤ mfsRadiativeTheta1L lamHS gNB phiCP f1 := by
       unfold mfsRadiativeTheta1L
       positivity
-    have h2NN : 0 ≤ mfsRadiativeTheta2L gNB yt phiCP logUV := by
+    have h2NN : 0 ≤ mfsRadiativeTheta2L lamHS gNB phiCP f2 := by
       unfold mfsRadiativeTheta2L
       positivity
-    have hG2Le : gNB ^ 2 ≤ 4 / (10 : ℝ) ^ 8 := by nlinarith
-    have hY2Le : yt ^ 2 ≤ 1 := by nlinarith
-    have hNum1 : lamHS * gNB ^ 2 * phiCP * f1 ≤ 2 / (10 : ℝ) ^ 12 := by
-      have hA : lamHS * gNB ^ 2 ≤ (1 / (10 : ℝ) ^ 4) * (4 / (10 : ℝ) ^ 8) :=
+    have hL2Le : lamHS ^ 2 ≤ 1 / (10 : ℝ) ^ 8 := by nlinarith
+    have hG2Le : gNB ^ 2 ≤ 1 / (10 : ℝ) ^ 4 := by nlinarith
+    have hG4Le : gNB ^ 4 ≤ 1 / (10 : ℝ) ^ 8 := by
+      have hSq : (gNB ^ 2) ^ 2 ≤ (1 / (10 : ℝ) ^ 4) ^ 2 := by nlinarith [sq_nonneg gNB]
+      have hPow : gNB ^ 4 = (gNB ^ 2) ^ 2 := by ring
+      have hRhs : (1 / (10 : ℝ) ^ 4) ^ 2 = 1 / (10 : ℝ) ^ 8 := by norm_num
+      linarith
+    have hL2G2Le : lamHS ^ 2 * gNB ^ 2 ≤ 1 / (10 : ℝ) ^ 12 := by
+      have hMul := mul_le_mul hL2Le hG2Le (sq_nonneg gNB) (by positivity)
+      have hRhs : (1 / (10 : ℝ) ^ 8) * (1 / (10 : ℝ) ^ 4) = 1 / (10 : ℝ) ^ 12 := by norm_num
+      linarith
+    have hNum1 : lamHS * gNB ^ 2 * phiCP * f1 ≤ 1 / (2 * (10 : ℝ) ^ 8) := by
+      have hA : lamHS * gNB ^ 2 ≤ (1 / (10 : ℝ) ^ 4) * (1 / (10 : ℝ) ^ 4) :=
         mul_le_mul hL1 hG2Le (sq_nonneg gNB) (by positivity)
       have hB : phiCP * f1 ≤ (1 : ℝ) * (1 / 2) :=
-        mul_le_mul hP1 hF1 hF0 (by positivity)
+        mul_le_mul hP1 hF11 hF10 (by positivity)
       have hC : (lamHS * gNB ^ 2) * (phiCP * f1) ≤
-          ((1 / (10 : ℝ) ^ 4) * (4 / (10 : ℝ) ^ 8)) * ((1 : ℝ) * (1 / 2)) :=
-        mul_le_mul hA hB (mul_nonneg hP0 hF0) (by positivity)
+          ((1 / (10 : ℝ) ^ 4) * (1 / (10 : ℝ) ^ 4)) * ((1 : ℝ) * (1 / 2)) :=
+        mul_le_mul hA hB (mul_nonneg hP0 hF10) (by positivity)
       have hAssoc : lamHS * gNB ^ 2 * phiCP * f1 = (lamHS * gNB ^ 2) * (phiCP * f1) := by ring
       linarith
-    have hNum2 : gNB ^ 2 * (yt ^ 2 + gNB ^ 2) * phiCP * logUV ≤ 9 / (10 : ℝ) ^ 7 := by
-      have hSumLe : yt ^ 2 + gNB ^ 2 ≤ 11 / 10 := by linarith
-      have hA : gNB ^ 2 * (yt ^ 2 + gNB ^ 2) ≤ (4 / (10 : ℝ) ^ 8) * (11 / 10) :=
-        mul_le_mul hG2Le hSumLe (add_nonneg (sq_nonneg yt) (sq_nonneg gNB)) (by positivity)
-      have hB : phiCP * logUV ≤ (1 : ℝ) * 20 :=
-        mul_le_mul hP1 hU1 hU0 (by positivity)
-      have hC : (gNB ^ 2 * (yt ^ 2 + gNB ^ 2)) * (phiCP * logUV) ≤
-          ((4 / (10 : ℝ) ^ 8) * (11 / 10)) * ((1 : ℝ) * 20) :=
-        mul_le_mul hA hB (mul_nonneg hP0 hU0) (by positivity)
-      have hAssoc : gNB ^ 2 * (yt ^ 2 + gNB ^ 2) * phiCP * logUV =
-          (gNB ^ 2 * (yt ^ 2 + gNB ^ 2)) * (phiCP * logUV) := by ring
+    have hNum2 : (gNB ^ 4 + lamHS ^ 2 * gNB ^ 2) * phiCP * f2 ≤ 2 / (10 : ℝ) ^ 8 := by
+      have hSumLe : gNB ^ 4 + lamHS ^ 2 * gNB ^ 2 ≤ 2 / (10 : ℝ) ^ 8 := by linarith
+      have hB : phiCP * f2 ≤ (1 : ℝ) * 1 :=
+        mul_le_mul hP1 hF21 hF20 (by positivity)
+      have hC : (gNB ^ 4 + lamHS ^ 2 * gNB ^ 2) * (phiCP * f2) ≤
+          (2 / (10 : ℝ) ^ 8) * ((1 : ℝ) * 1) :=
+        mul_le_mul hSumLe hB (mul_nonneg hP0 hF20) (by positivity)
+      have hAssoc : (gNB ^ 4 + lamHS ^ 2 * gNB ^ 2) * phiCP * f2 =
+          (gNB ^ 4 + lamHS ^ 2 * gNB ^ 2) * (phiCP * f2) := by ring
       linarith
-    have h1Ub : mfsRadiativeTheta1L lamHS gNB phiCP f1 ≤ 1 / (10 : ℝ) ^ 13 := by
+    have h1Ub : mfsRadiativeTheta1L lamHS gNB phiCP f1 ≤ 4 / (10 : ℝ) ^ 11 := by
       unfold mfsRadiativeTheta1L
       rw [div_le_iff₀ hLoopPos]
       nlinarith
-    have h2Ub : mfsRadiativeTheta2L gNB yt phiCP logUV ≤ 5 / (10 : ℝ) ^ 11 := by
+    have h2Ub : mfsRadiativeTheta2L lamHS gNB phiCP f2 ≤ 1 / (10 : ℝ) ^ 12 := by
       unfold mfsRadiativeTheta2L
       have hLoopSqPos : (0 : ℝ) < (16 * Real.pi ^ 2) ^ 2 := sq_pos_of_pos hLoopPos
       have hLoopSqLo : (20736 : ℝ) < (16 * Real.pi ^ 2) ^ 2 := by nlinarith
@@ -797,9 +816,9 @@ private theorem mfs_axion_env (fA mPl lQcd r C : ℝ) (n : ℕ)
   exact mul_le_mul hC hPowLe (pow_nonneg hqNN n) (le_trans hPrefNN hC)
 
 /-- Headline Theorem 5 (`Z_18` Axion Quality Clearance vs `Z_5` Breakdown and `n2EDM` Mapping):
-    1. Exact `Z_18` quality clearance `< 10^{-54}` at `f_a = 10^{11} GeV` under BOTH reduced
-       Planck mass `M_P = 2.435 x 10^{18} GeV` and full Planck mass `M_Pl = 1.22089 x 10^{19} GeV`
-       (which further clears `< 10^{-64}`).
+    1. Exact `Z_18` quality clearance at `f_a = 10^{11} GeV`: strictly `< 10^{-54}` under
+       reduced Planck mass `M_P = 2.435 x 10^{18} GeV` and strictly `< 10^{-64}` under full
+       Planck mass `M_Pl = 1.22089 x 10^{19} GeV`.
     2. Exact `Z_5` quality breakdown `> 10^{40} >> 10^{-10}` at `f_a = 10^{11} GeV` under both
        reduced `M_P` and full `M_Pl`.
     3. Exact `n2EDM` neutron EDM mapping: strict monotonicity, exact `10^{-27} e cm` discovery
@@ -809,7 +828,7 @@ theorem thm_mfs_z18_axion_quality_vs_z5_failure :
     ((dfcAxionShift ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 18 <
         (1 / (10 : ℝ) ^ 54)) ∧
       (dfcAxionShift ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / (10 : ℝ) ^ 54))) ∧
+        (1 / (10 : ℝ) ^ 64))) ∧
     (((10 : ℝ) ^ 40 <
         dfcAxionShift ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 5) ∧
       ((10 : ℝ) ^ 40 <
@@ -834,17 +853,12 @@ theorem thm_mfs_z18_axion_quality_vs_z5_failure :
     have hNum : ((11 : ℝ) * (10 : ℝ) ^ 77) * (411 / (10 : ℝ) ^ 10) ^ 18 < (1 / (10 : ℝ) ^ 54) := by
       norm_num
     exact lt_of_le_of_lt hEnv hNum
-  have hZ18Full54 :
-      dfcAxionShift ((10 : ℝ) ^ 11) ((122089 : ℝ) * (10 : ℝ) ^ 14) (755 / 10000) 18 <
-        (1 / (10 : ℝ) ^ 54) := by
-    have hCmp : (1 / (10 : ℝ) ^ 64) < (1 / (10 : ℝ) ^ 54) := by norm_num
-    exact lt_trans hZ18Full64 hCmp
   have hZ5Red :
       (10 : ℝ) ^ 40 <
         dfcAxionShift ((10 : ℝ) ^ 11) ((2435 : ℝ) * (10 : ℝ) ^ 15) (755 / 10000) 5 := by
     unfold dfcAxionShift
     norm_num
-  refine ⟨⟨hZ18Red, hZ18Full54⟩, ⟨hZ5Red, hZ5Full⟩, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨hZ18Red, hZ18Full64⟩, ⟨hZ5Red, hZ5Full⟩, ⟨?_, ?_, ?_, ?_⟩⟩
   · intro t1 t2 hlt
     unfold mfsNeutronEdm
     linarith

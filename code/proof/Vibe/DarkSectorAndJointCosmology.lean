@@ -38,9 +38,10 @@ and standalone verifier (`test/verify/dark-sector-joint-cosmology.ts`).
   1. `Vibe.DarkSectorAndJointCosmology.thm_dsc_dark_sector_relic_and_bullet_bounds`:
      Exact algebraic scaling and monotonicity of three dark-sector relic channels (KK-parity WIMP
      `Omega h^2 = c_fo * (m_KK / m_ref)^2 / sv_0`, `Z_3` SIMP self-interaction over mass
-     `sigma / m = alpha_eff^2 * conv / m_SIMP^3` with universal Bullet Cluster cap `< 1 cm^2/g`
-     above `100 MeV`, and `Z_18` QCD axion mass `m_a = 5.7 / f_12` plus quadratic misalignment
-     scaling) contrasted with thermal overclosure `Omega h^2 > 1` when `sv < c_fo`.
+     `sigma / m = alpha_eff^2 * conv / (4 * pi * m_SIMP^3)` with universal Bullet Cluster cap
+     `< 1 cm^2/g` for `0 < alpha_eff <= 3` and `m_SIMP >= 100 MeV`, and `Z_18` QCD axion mass
+     `m_a = 5.7 / f_12` plus quadratic misalignment scaling) contrasted with thermal overclosure
+     `Omega h^2 > 8` when `sv < c_fo / 8`.
   2. `Vibe.DarkSectorAndJointCosmology.thm_dsc_joint_chi2_cholesky_positivity_and_nec`:
      Exact nonnegativity, zero characterization, and additive monotonicity of Cholesky-whitened
      multi-probe `chi^2 = sum_p ||L_p^{-1} r_p||^2`, paired with the canonical thawing scalar
@@ -51,11 +52,12 @@ and standalone verifier (`test/verify/dark-sector-joint-cosmology.ts`).
      adding independent positive-information polarization channels (`TE` and `EE`) strictly
      tightens both diagonal variances and `sigma_A` relative to `TT` alone.
   4. `Vibe.DarkSectorAndJointCosmology.thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy`:
-     Exact hyperbolic plateau slow-roll identities `n_s = 1 - 2 / N`, `r = 12 / N^2`,
-     `r = 3 (1 - n_s)^2`, concrete `N = 58` brackets (`n_s in (0.96, 0.97)`,
-     `r in (0.003, 0.004)`), and the `{3,4,3,4}` Past Hypothesis cusp entropy step bound
-     `Delta S >= Real.log 18 > 2.89` bridged to `Vibe.CuspGrowth` and
-     `Vibe.CosmologyRealDataAndBaryogenesis`.
+     Exact plateau slow-roll laws conditional on the assumed Starobinsky / horosphere plateau
+     potential (`n_s = 1 - 2 / N`, `r = 12 / N^2`, `r = 3 (1 - n_s)^2`, concrete `N = 58`
+     brackets `n_s in (0.96, 0.97)` and `r in (0.003, 0.004)`), noting that deriving `V(phi)`
+     from bare `U` remains open per Theorem 6, paired with the unconditional `{3,4,3,4}` Past
+     Hypothesis cusp entropy step bound `Delta S >= Real.log 18 > 2.89` bridged to
+     `Vibe.CuspGrowth` and `Vibe.CosmologyRealDataAndBaryogenesis`.
   5. `Vibe.DarkSectorAndJointCosmology.thm_dsc_exact_omega_log_periodicity_identity`:
      Universal scale-periodicity identity `cos(omega_log(lam) * log(lam * ell) + phi) =
      cos(omega_log(lam) * log(ell) + phi)` for all `lam > 1` and `ell > 0`, instantiated both on
@@ -92,9 +94,10 @@ namespace DarkSectorAndJointCosmology
 noncomputable def dscKkRelicDensity (cFo sv0 mRef mKk : ℝ) : ℝ :=
   cFo * (mKk / mRef) ^ 2 / sv0
 
-/-- `Z_3` SIMP elastic self-interaction cross section over mass `sigma / m = alpha^2 * conv / m^3`. -/
+/-- `Z_3` SIMP elastic self-interaction cross section over mass
+    `sigma / m = alphaEff^2 * conv / (4 * pi * mSimp^3)`, harmonized with the Rust engine. -/
 noncomputable def dscSimpSelfOverMass (alphaEff mSimp conv : ℝ) : ℝ :=
-  alphaEff ^ 2 * conv / mSimp ^ 3
+  alphaEff ^ 2 * conv / (4 * Real.pi * mSimp ^ 3)
 
 /-- `Z_18` QCD axion mass in micro-eV as a function of `f12 = f_a / (10^12 GeV)`. -/
 noncomputable def dscAxionMassUeV (f12 : ℝ) : ℝ :=
@@ -123,8 +126,9 @@ private theorem dsc_cube_le_cube {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : a 
        `cFo / sv0` at `mKk = mRef`, is strictly increasing in `mKk > 0`, and quadruples when
        `mKk` doubles.
     2. **`Z_3` SIMP Bullet Cluster Bound:** `dscSimpSelfOverMass` obeys exact cubic dilution
-       `mSimp -> k * mSimp` divides `sigma / m` by `k^3`, and for ALL `0 < alphaEff <= 1` and
-       `mSimp >= 1 / 10` (`100 MeV`), `dscSimpSelfOverMass alphaEff mSimp (22 / 100000) < 1`.
+       `mSimp -> k * mSimp` divides `sigma / m` by `k^3`, and for ALL `0 < alphaEff <= 3` and
+       `mSimp >= 1 / 10` (`100 MeV`), `dscSimpSelfOverMass alphaEff mSimp (22 / 100000) < 1`
+       under the harmonized `1 / (4 * pi)` cross-section convention.
     3. **`Z_18` QCD Axion Mass and Misalignment Scaling:** For `f12 > 0`,
        `f12 * dscAxionMassUeV f12 = 57 / 10`, doubling `thetaI` quadruples misalignment relic
        density, and `f12 > 100 / 12` at `cAx = 12 / 100, thetaI = 1` drives overclosure `> 1`.
@@ -138,7 +142,7 @@ theorem thm_dsc_dark_sector_relic_and_bullet_bounds :
     (∀ (alphaEff mSimp conv k : ℝ), 0 < alphaEff → 0 < mSimp → 0 < conv → 0 < k →
       dscSimpSelfOverMass alphaEff (k * mSimp) conv =
         dscSimpSelfOverMass alphaEff mSimp conv / k ^ 3) ∧
-    (∀ (alphaEff mSimp : ℝ), 0 < alphaEff → alphaEff ≤ 1 → (1 / 10 : ℝ) ≤ mSimp →
+    (∀ (alphaEff mSimp : ℝ), 0 < alphaEff → alphaEff ≤ 3 → (1 / 10 : ℝ) ≤ mSimp →
       0 < dscSimpSelfOverMass alphaEff mSimp (22 / 100000) ∧
       dscSimpSelfOverMass alphaEff mSimp (22 / 100000) < 1) ∧
     (∀ (cAx f12 thetaI : ℝ), 0 < cAx → 0 < f12 →
@@ -165,30 +169,44 @@ theorem thm_dsc_dark_sector_relic_and_bullet_bounds :
     · unfold dscKkRelicDensity
       ring
   · intro alphaEff mSimp conv k _ hm _ hk
-    have hm3Ne : mSimp ^ 3 ≠ 0 := ne_of_gt (pow_pos hm 3)
+    have hDenPos : (0 : ℝ) < 4 * Real.pi * mSimp ^ 3 :=
+      mul_pos (mul_pos (by norm_num) Real.pi_pos) (pow_pos hm 3)
+    have hDenNe : 4 * Real.pi * mSimp ^ 3 ≠ 0 := ne_of_gt hDenPos
     have hk3Ne : k ^ 3 ≠ 0 := ne_of_gt (pow_pos hk 3)
-    have hProdNe : (k * mSimp) ^ 3 ≠ 0 := ne_of_gt (pow_pos (mul_pos hk hm) 3)
+    have hProdPos : (0 : ℝ) < 4 * Real.pi * (k * mSimp) ^ 3 :=
+      mul_pos (mul_pos (by norm_num) Real.pi_pos) (pow_pos (mul_pos hk hm) 3)
+    have hProdNe : 4 * Real.pi * (k * mSimp) ^ 3 ≠ 0 := ne_of_gt hProdPos
     unfold dscSimpSelfOverMass
     rw [div_eq_iff hProdNe]
-    have hRearr : alphaEff ^ 2 * conv / mSimp ^ 3 / k ^ 3 * (k * mSimp) ^ 3 =
-        (alphaEff ^ 2 * conv / mSimp ^ 3 * mSimp ^ 3) * (k ^ 3 / k ^ 3) := by
+    have hRearr :
+        alphaEff ^ 2 * conv / (4 * Real.pi * mSimp ^ 3) / k ^ 3 *
+            (4 * Real.pi * (k * mSimp) ^ 3) =
+          (alphaEff ^ 2 * conv / (4 * Real.pi * mSimp ^ 3) *
+            (4 * Real.pi * mSimp ^ 3)) * (k ^ 3 / k ^ 3) := by
       ring
-    rw [hRearr, div_mul_cancel₀ _ hm3Ne, div_self hk3Ne, mul_one]
-  · intro alphaEff mSimp ha0 ha1 hm
+    rw [hRearr, div_mul_cancel₀ _ hDenNe, div_self hk3Ne, mul_one]
+  · intro alphaEff mSimp ha0 ha3 hm
     have hmPos : 0 < mSimp := by linarith
-    have hm3Pos : 0 < mSimp ^ 3 := by positivity
+    have hm3Pos : 0 < mSimp ^ 3 := pow_pos hmPos 3
+    have hPiGt3 : (3 : ℝ) < Real.pi := lt_trans (by norm_num : (3 : ℝ) < 3.14) Real.pi_gt_d2
+    have hDenPos : 0 < 4 * Real.pi * mSimp ^ 3 :=
+      mul_pos (mul_pos (by norm_num) Real.pi_pos) hm3Pos
     have hPos : 0 < dscSimpSelfOverMass alphaEff mSimp (22 / 100000) := by
       unfold dscSimpSelfOverMass
-      positivity
-    have haSq : alphaEff ^ 2 ≤ 1 := by nlinarith
+      exact div_pos (mul_pos (sq_pos_of_pos ha0) (by norm_num)) hDenPos
+    have haSq : alphaEff ^ 2 ≤ 9 := by nlinarith
     have hCube : (1 / 10 : ℝ) ^ 3 ≤ mSimp ^ 3 := dsc_cube_le_cube (by norm_num) hm
-    have hNumLe : alphaEff ^ 2 * (22 / 100000 : ℝ) ≤ 22 / 100000 := by linarith
     have hDenGe : (1 / 1000 : ℝ) ≤ mSimp ^ 3 := by
       have hPow : ((1 / 10 : ℝ) ^ 3) = 1 / 1000 := by norm_num
       linarith
+    have hPiMul : (12 : ℝ) * mSimp ^ 3 < 4 * Real.pi * mSimp ^ 3 := by
+      have h4 : (12 : ℝ) < 4 * Real.pi := by linarith
+      exact mul_lt_mul_of_pos_right h4 hm3Pos
+    have h4PiM3 : (12 / 1000 : ℝ) < 4 * Real.pi * mSimp ^ 3 := by linarith
+    have hNumLe : alphaEff ^ 2 * (22 / 100000 : ℝ) ≤ 198 / 100000 := by linarith
     have hLt : dscSimpSelfOverMass alphaEff mSimp (22 / 100000) < 1 := by
       unfold dscSimpSelfOverMass
-      rw [div_lt_iff₀ hm3Pos]
+      rw [div_lt_iff₀ hDenPos]
       linarith
     exact ⟨hPos, hLt⟩
   · intro cAx f12 thetaI _ hf
@@ -492,15 +510,18 @@ private theorem dsc_log_18_gt_289 : (289 / 100 : ℝ) < Real.log 18 := by
     lt_of_le_of_lt (by norm_num) Real.log_three_gt_d9
   linarith
 
-/-- Headline Theorem 4 (Hyperbolic Horosphere Inflation `n_s`, `r`, and Cusp Entropy Arrow):
-    1. **Exact Plateau Slow-Roll Consistency:** For every `N > 2`, `0 < dscSlowRollNs N < 1`,
-       `0 < dscSlowRollR N`, and exact quadratic consistency `dscSlowRollR N = 3 * (1 - dscSlowRollNs N)^2`.
-    2. **Planck and CMB-S4 Target Window (`N = 58` and `N in [50, 60]`):**
-       `dscSlowRollNs 58 in (96/100, 97/100)` (`= 28/29 ~ 0.9655`),
+/-- Headline Theorem 4 (Conditional Plateau Slow-Roll `n_s`, `r`, and Cusp Entropy Arrow):
+    1. **Conditional Plateau Slow-Roll Consistency:** Conditional on the assumed Starobinsky /
+       horosphere plateau potential `V(phi) = V_0 (1 - exp(-sqrt(2/3) phi / M_Pl))^2` (derivation
+       of `V(phi)` from the bare `U` substrate remains open per Theorem 6), for every `N > 2`,
+       `0 < dscSlowRollNs N < 1`, `0 < dscSlowRollR N`, and exact quadratic consistency
+       `dscSlowRollR N = 3 * (1 - dscSlowRollNs N)^2`.
+    2. **Planck and CMB-S4 Target Window (`N = 58` and `N in [50, 60]`):** Under the same assumed
+       plateau slow-roll law, `dscSlowRollNs 58 in (96/100, 97/100)` (`= 28/29 ~ 0.9655`),
        `dscSlowRollR 58 in (3/1000, 4/1000)` (`= 3/841 ~ 0.00357`), and across all `N in [50, 60]`,
        `96/100 <= dscSlowRollNs N <= 97/100` and `3/1000 < dscSlowRollR N < 5/1000`.
-    3. **Past Hypothesis Cusp Entropy Step Arrow:** Bridged to `Vibe.CuspGrowth.ballShell` and
-       `Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_past_hypothesis_cusp_horizon_entropy_arrow`:
+    3. **Unconditional Past Hypothesis Cusp Entropy Step Arrow:** Bridged to `Vibe.CuspGrowth.ballShell`
+       and `Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_past_hypothesis_cusp_horizon_entropy_arrow`:
        `Vibe.ballShell 0 = 1`, `S(0) = 0`, `(289 / 100 : ℝ) < Real.log 18`, and for every `r >= 1`,
        `289 / 100 < Real.log 18 <= S(r + 1) - S(r)`. -/
 theorem thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy :

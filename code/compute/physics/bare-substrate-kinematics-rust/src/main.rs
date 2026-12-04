@@ -599,6 +599,96 @@ fn least_squares(rows: &[Vec<f64>], ys: &[f64]) -> Vec<f64> {
     sol
 }
 
+// Cancellation-free Legendre Q_l((1 + x^2) / (2 x)) for 0 < x < 1 and l in {0, 1}
+#[inline]
+fn legendre_q_kernel(x: f64, l_ang: usize) -> f64 {
+    if x < 1e-3 {
+        let x2 = x * x;
+        if l_ang == 0 {
+            2.0 * x
+                * (1.0 + x2 * (1.0 / 3.0 + x2 * (1.0 / 5.0 + x2 * (1.0 / 7.0 + x2 / 9.0))))
+        } else {
+            x2 * (4.0 / 3.0
+                + x2 * (8.0 / 15.0
+                    + x2 * (12.0 / 35.0 + x2 * (16.0 / 63.0 + x2 * (20.0 / 99.0)))))
+        }
+    } else {
+        let log_term = ((1.0 + x) / (1.0 - x)).ln();
+        if l_ang == 0 {
+            log_term
+        } else {
+            ((1.0 + x * x) / (2.0 * x)) * log_term - 1.0
+        }
+    }
+}
+
+// Momentum-space Kwon-Tabakin Lande subtraction Coulomb matrix for partial wave l in {0, 1}.
+// Maps composite 16-point Gauss-Legendre panels via q = scale * tan(u) on u in [0, u_max],
+// eliminating the 1/r cusp truncation floor using exact subtraction g(q, p) = q / p
+// (analytic integrals I_0 = pi^2 / 2 and I_1 = 2) plus optional single-valley cutoff q_max.
+fn build_lande_coulomb_matrix(
+    n_panels: usize,
+    scale: f64,
+    q_max: Option<f64>,
+    alpha_c: f64,
+    l_ang: usize,
+) -> (Vec<f64>, Vec<f64>) {
+    assert!(
+        l_ang == 0 || l_ang == 1,
+        "Lande Coulomb matrix supports l = 0 or l = 1"
+    );
+    let n = n_panels * 16;
+    let u_max = match q_max {
+        Some(qm) => (qm / scale).atan(),
+        None => 0.5 * PI,
+    };
+    let mut qs = vec![0.0_f64; n];
+    let mut ws = vec![0.0_f64; n];
+    for p in 0..n_panels {
+        let a = ((p as f64) * u_max) / (n_panels as f64);
+        let b = (((p + 1) as f64) * u_max) / (n_panels as f64);
+        let mid = 0.5 * (a + b);
+        let half = 0.5 * (b - a);
+        for i in 0..16 {
+            let idx = p * 16 + i;
+            let u = mid + half * GL16_NODES[i];
+            let cu = u.cos();
+            qs[idx] = scale * u.tan();
+            ws[idx] = (half * GL16_WEIGHTS[i] * scale) / (cu * cu);
+        }
+    }
+    let mut v_mat = vec![0.0_f64; n * n];
+    let fac = -alpha_c / PI;
+    let i_const = if l_ang == 0 { 0.5 * PI * PI } else { 2.0 };
+    for i in 0..n {
+        let qi = qs[i];
+        let mut tail = 0.0_f64;
+        if let Some(qm) = q_max {
+            let r = qi / qm;
+            for k in 0..16 {
+                let s = 0.5 * (GL16_NODES[k] + 1.0);
+                let wk = 0.5 * GL16_WEIGHTS[k];
+                let x = r * s;
+                let ql = legendre_q_kernel(x, l_ang);
+                tail += wk * qi * (ql / s);
+            }
+        }
+        let mut sub = 0.0_f64;
+        for j in 0..n {
+            if j == i {
+                continue;
+            }
+            let qj = qs[j];
+            let x = qi.min(qj) / qi.max(qj);
+            let ql = legendre_q_kernel(x, l_ang);
+            v_mat[i * n + j] = fac * (ws[i] * ws[j]).sqrt() * ql;
+            sub += ws[j] * ql * (qi / qj);
+        }
+        v_mat[i * n + i] = fac * (i_const * qi - tail - sub);
+    }
+    (qs, v_mat)
+}
+
 // =================================================================================================
 // 2. PART A: 12-LINE D_4 5-DESIGN ANISOTROPY & MINIMAL W(F_4) CROSS-LINE DIRAC MIXER
 // =================================================================================================
@@ -674,6 +764,22 @@ mod part_a_isotropy_and_mixer {
         let ch = (0.5 * m_cycle).cos();
         let arg = (sh * sh + ch * ch * g2).clamp(0.0, 1.0).sqrt();
         2.0 * arg.asin()
+    }
+
+    // Exact cancellation-free kinetic increment E_mix(k) - m_cycle via half-angle identity
+    pub fn dirac_mixer_delta_energy(k: [f64; 4], m_cycle: f64) -> f64 {
+        let g2 = d4_g_sq(k).clamp(0.0, 1.0);
+        let s0 = (0.5 * m_cycle).sin();
+        let c0 = (0.5 * m_cycle).cos();
+        let s1 = (s0 * s0 + c0 * c0 * g2).clamp(0.0, 1.0).sqrt();
+        let c1 = c0 * (1.0 - g2).max(0.0).sqrt();
+        let denom = s1 * c0 + c1 * s0;
+        let sin_half = if denom > 0.0 {
+            ((c0 * c0 * g2) / denom).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        2.0 * sin_half.asin()
     }
 
     // One-line fine-coin band E(k) = eps(k) - m with cos(eps) = cos(k) cos(m)
@@ -961,21 +1067,13 @@ mod part_a_isotropy_and_mixer {
         max_err
     }
 
-    fn verify_192_cycle_at_k(
-        qs: &[f64],
-        qd: &[f64],
-        s_vecs: &[[f64; 192]],
-        d_vecs: &[[f64; 192]],
-        m_cycle: f64,
-        k: [f64; 4],
-    ) -> (f64, f64, f64, f64) {
+    fn build_192_cycle_matrix(qs: &[f64], qd: &[f64], theta: f64, k: [f64; 4]) -> Vec<C64> {
         let roots = roots_d4_24();
         let mut opp = [0usize; 24];
         for d in 0..24 {
             let neg = [-roots[d][0], -roots[d][1], -roots[d][2], -roots[d][3]];
             opp[d] = roots.iter().position(|r| *r == neg).expect("opposite root");
         }
-        let theta = PI + m_cycle;
         let u = C64::new(theta.cos(), theta.sin());
         let u_bar = u.conj();
         let u_m1 = C64::new(u.re - 1.0, u.im);
@@ -1031,22 +1129,28 @@ mod part_a_isotropy_and_mixer {
                 }
             }
         }
+        u_cyc
+    }
 
-        // Check full 192x192 unitarity ||U^dag U - I||_max
-        let mut unitarity_err = 0.0_f64;
-        for i in 0..192 {
-            for j in 0..192 {
-                let mut acc = C64::ZERO;
-                for l in 0..192 {
-                    acc = acc.add(u_cyc[l * 192 + i].conj().mul(u_cyc[l * 192 + j]));
-                }
-                let target = if i == j { 1.0 } else { 0.0 };
-                let err = (acc.re - target).hypot(acc.im);
-                unitarity_err = unitarity_err.max(err);
-            }
+    fn build_16d_dirac_basis(
+        s_vecs: &[[f64; 192]],
+        d_vecs: &[[f64; 192]],
+        k: [f64; 4],
+    ) -> Vec<Vec<C64>> {
+        let roots = roots_d4_24();
+        let mut opp = [0usize; 24];
+        for d in 0..24 {
+            let neg = [-roots[d][0], -roots[d][1], -roots[d][2], -roots[d][3]];
+            opp[d] = roots.iter().position(|r| *r == neg).expect("opposite root");
         }
-
-        // Build orthonormal 16D basis span(S(0..7), T(k) D(0..7))
+        let mut s_phase = [C64::ZERO; 24];
+        for d in 0..24 {
+            let ph = (roots[d][0] as f64) * k[0]
+                + (roots[d][1] as f64) * k[1]
+                + (roots[d][2] as f64) * k[2]
+                + (roots[d][3] as f64) * k[3];
+            s_phase[d] = C64::new(ph.cos(), ph.sin());
+        }
         let mut basis = vec![vec![C64::ZERO; 192]; 16];
         for a in 0..8 {
             for i in 0..192 {
@@ -1079,8 +1183,10 @@ mod part_a_isotropy_and_mixer {
                 basis[8 + eta][i] = C64::new(v[i].re / norm, v[i].im / norm);
             }
         }
+        basis
+    }
 
-        // Compute U_16 = V^dag U V and check leakage ||U V - V U_16||_max
+    fn project_u16(u_cyc: &[C64], basis: &[Vec<C64>]) -> (Vec<C64>, f64) {
         let mut uv = vec![vec![C64::ZERO; 192]; 16];
         for col in 0..16 {
             for i in 0..192 {
@@ -1111,6 +1217,120 @@ mod part_a_isotropy_and_mixer {
                 leakage_err = leakage_err.max(uv[col][i].sub(recon).abs());
             }
         }
+        (u16, leakage_err)
+    }
+
+    // Reconstruct all 16 Dirac quasienergy bands E_b(k) directly from the U_16(k) spectrum
+    fn u16_band_energies(u16: &[C64]) -> [f64; 16] {
+        let mut h_re_real = vec![0.0_f64; 32 * 32];
+        let mut h_im_real = vec![0.0_f64; 32 * 32];
+        for r in 0..16 {
+            for c in 0..16 {
+                let u_rc = u16[r * 16 + c];
+                let u_cr_dag = u16[c * 16 + r].conj();
+                let h_re = C64::new(0.5 * (u_rc.re + u_cr_dag.re), 0.5 * (u_rc.im + u_cr_dag.im));
+                let diff = u_rc.sub(u_cr_dag);
+                let h_im = C64::new(0.5 * diff.im, -0.5 * diff.re);
+                h_re_real[r * 32 + c] = h_re.re;
+                h_re_real[(r + 16) * 32 + (c + 16)] = h_re.re;
+                h_re_real[r * 32 + (c + 16)] = -h_re.im;
+                h_re_real[(r + 16) * 32 + c] = h_re.im;
+                h_im_real[r * 32 + c] = h_im.re;
+                h_im_real[(r + 16) * 32 + (c + 16)] = h_im.re;
+                h_im_real[r * 32 + (c + 16)] = -h_im.im;
+                h_im_real[(r + 16) * 32 + c] = h_im.im;
+            }
+        }
+        let re_eigs = sym_eigen_vals(&h_re_real, 32);
+        let im_eigs = sym_eigen_vals(&h_im_real, 32);
+        // Each eigenvalue of the 16x16 Hermitian operator appears twice in the 32x32 real embedding
+        let mut energies = [0.0_f64; 16];
+        for b in 0..16 {
+            let c_val = re_eigs[2 * b];
+            let s_val = im_eigs[2 * b];
+            energies[b] = s_val.atan2(-c_val);
+        }
+        energies
+    }
+
+    // Count exact lambda = +1 flat bands on the full 192D Hilbert space directly from the spectrum
+    // of D_flat = I_192 - (U_cyc + U_cyc^dag) / 2 = (U_cyc - I)^dag (U_cyc - I) / 2
+    fn count_192d_flat_bands_and_orth_err(u_cyc: &[C64], basis: &[Vec<C64>]) -> (usize, f64) {
+        let mut d_flat_384 = vec![0.0_f64; 384 * 384];
+        for r in 0..192 {
+            for c in 0..192 {
+                let u_rc = u_cyc[r * 192 + c];
+                let u_cr_dag = u_cyc[c * 192 + r].conj();
+                let diag = if r == c { 1.0 } else { 0.0 };
+                let re = diag - 0.5 * (u_rc.re + u_cr_dag.re);
+                let im = -0.5 * (u_rc.im + u_cr_dag.im);
+                d_flat_384[r * 384 + c] = re;
+                d_flat_384[(r + 192) * 384 + (c + 192)] = re;
+                d_flat_384[r * 384 + (c + 192)] = -im;
+                d_flat_384[(r + 192) * 384 + c] = im;
+            }
+        }
+        let eigs384 = sym_eigen_vals(&d_flat_384, 384);
+        let flat_384 = eigs384.iter().filter(|&&ev| ev.abs() < 1e-10).count();
+        assert_eq!(flat_384 % 2, 0, "384x384 doubled flat-band count must be even");
+        let flat_count_192 = flat_384 / 2;
+
+        // Also compute ||(U_cyc - I_192) P_perp||_F where P_perp = I_192 - V_16 V_16^dag
+        let mut p_perp = vec![C64::ZERO; 192 * 192];
+        for r in 0..192 {
+            for c in 0..192 {
+                let mut proj = C64::ZERO;
+                for b in 0..16 {
+                    proj = proj.add(basis[b][r].mul(basis[b][c].conj()));
+                }
+                let diag = if r == c { 1.0 } else { 0.0 };
+                p_perp[r * 192 + c] = C64::new(diag - proj.re, -proj.im);
+            }
+        }
+        let mut frob_sq = 0.0_f64;
+        for r in 0..192 {
+            for c in 0..192 {
+                let mut acc = C64::ZERO;
+                for l in 0..192 {
+                    let diag = if r == l { 1.0 } else { 0.0 };
+                    let u_m_i = C64::new(u_cyc[r * 192 + l].re - diag, u_cyc[r * 192 + l].im);
+                    if u_m_i.norm_sq() == 0.0 {
+                        continue;
+                    }
+                    acc = acc.add(u_m_i.mul(p_perp[l * 192 + c]));
+                }
+                frob_sq += acc.norm_sq();
+            }
+        }
+        (flat_count_192, frob_sq.sqrt())
+    }
+
+    fn verify_192_cycle_at_k(
+        qs: &[f64],
+        qd: &[f64],
+        s_vecs: &[[f64; 192]],
+        d_vecs: &[[f64; 192]],
+        m_cycle: f64,
+        k: [f64; 4],
+    ) -> (f64, f64, f64, f64) {
+        let u_cyc = build_192_cycle_matrix(qs, qd, PI + m_cycle, k);
+
+        // Check full 192x192 unitarity ||U^dag U - I||_max
+        let mut unitarity_err = 0.0_f64;
+        for i in 0..192 {
+            for j in 0..192 {
+                let mut acc = C64::ZERO;
+                for l in 0..192 {
+                    acc = acc.add(u_cyc[l * 192 + i].conj().mul(u_cyc[l * 192 + j]));
+                }
+                let target = if i == j { 1.0 } else { 0.0 };
+                let err = (acc.re - target).hypot(acc.im);
+                unitarity_err = unitarity_err.max(err);
+            }
+        }
+
+        let basis = build_16d_dirac_basis(s_vecs, d_vecs, k);
+        let (u16, leakage_err) = project_u16(&u_cyc, &basis);
 
         // Verify H_re = (U_16 + U_16^dag)/2 = -cos(E_exact) I_16 and H_im eigenvalues = +-sin(E_exact)
         let e_exact = dirac_mixer_energy(k, m_cycle);
@@ -1192,12 +1412,17 @@ mod part_a_isotropy_and_mixer {
         pub mixer_192_subspace_leakage_err: f64,
         pub mixer_192_cos_eigen_err: f64,
         pub mixer_192_sin_eigen_err: f64,
-        pub mixer_branch_rms_over_drift: f64,
-        pub mixer_stationary_weight: f64,
+        pub mixer_16d_mean_drift_speed: f64,
+        pub mixer_16d_branch_rms_over_drift: f64,
+        pub mixer_16d_stationary_weight: f64,
+        pub mixer_192d_flat_band_count: usize,
+        pub mixer_192d_flat_band_fraction: f64,
+        pub mixer_192d_orth_flat_err: f64,
         pub mixer_rows: Vec<MixerDispersionRow>,
-        pub neg_theta0_kurtosis: f64,
-        pub neg_theta0_inertia_ratio: f64,
-        pub neg_theta0_branch_rms: f64,
+        pub neg_theta0_u1_identity_err: f64,
+        pub neg_unmixed_lineon_kurtosis: f64,
+        pub neg_unmixed_lineon_inertia_ratio: f64,
+        pub neg_unmixed_lineon_branch_rms: f64,
     }
 
     pub fn run_part_a(mode: RunMode) -> PartAResult {
@@ -1381,6 +1606,83 @@ mod part_a_isotropy_and_mixer {
             mixer_192_sin_eigen_err = mixer_192_sin_eigen_err.max(se);
         }
 
+        // Exact 192D flat orthogonal band count (176 flat stationary bands at lambda = +1)
+        // directly from the full 192x192 U_cyc(k) spectrum and orthogonal complement projector
+        let k_vel_probe = [0.10, 0.0, 0.0, 0.0];
+        let u_cyc_probe = build_192_cycle_matrix(&qs, &qd, PI + 0.10, k_vel_probe);
+        let basis_probe = build_16d_dirac_basis(&s_vecs, &d_vecs, k_vel_probe);
+        let (mixer_192d_flat_band_count, mixer_192d_orth_flat_err) =
+            count_192d_flat_bands_and_orth_err(&u_cyc_probe, &basis_probe);
+        let mixer_192d_flat_band_fraction = (mixer_192d_flat_band_count as f64) / 192.0;
+
+        // Real numerical theta = 0 (u = 1) control on U_cyc(theta = 0, k): proves U_cyc = I_192
+        let mut neg_theta0_u1_identity_err = 0.0_f64;
+        for &kc in &k_checks {
+            let u_zero = build_192_cycle_matrix(&qs, &qd, 0.0, kc);
+            let mut frob_sq = 0.0_f64;
+            for r in 0..192 {
+                for c in 0..192 {
+                    let diag = if r == c { 1.0 } else { 0.0 };
+                    let re = u_zero[r * 192 + c].re - diag;
+                    let im = u_zero[r * 192 + c].im;
+                    frob_sq += re * re + im * im;
+                }
+            }
+            neg_theta0_u1_identity_err = neg_theta0_u1_identity_err.max(frob_sq.sqrt());
+        }
+
+        // Numerically compute 16D Dirac subspace group velocities v_g = dE/dk from U_16(k +- dk)
+        // via central finite differences across all 16 Bloch bands (zero hardcoded 0.0)
+        let dk_fd = 1e-4_f64;
+        let mut vg_16 = [[0.0_f64; 3]; 16];
+        for mu in 0..3 {
+            let mut kp = k_vel_probe;
+            let mut km = k_vel_probe;
+            kp[mu] += dk_fd;
+            km[mu] -= dk_fd;
+            let up = build_192_cycle_matrix(&qs, &qd, PI + 0.10, kp);
+            let bp = build_16d_dirac_basis(&s_vecs, &d_vecs, kp);
+            let (u16_p, _) = project_u16(&up, &bp);
+            let ep = u16_band_energies(&u16_p);
+
+            let um = build_192_cycle_matrix(&qs, &qd, PI + 0.10, km);
+            let bm = build_16d_dirac_basis(&s_vecs, &d_vecs, km);
+            let (u16_m, _) = project_u16(&um, &bm);
+            let em = u16_band_energies(&u16_m);
+
+            for b in 0..16 {
+                vg_16[b][mu] = (ep[b] - em[b]) / (2.0 * dk_fd);
+            }
+        }
+        // Positive-energy particle sector (bands 8..16) drift and branch velocity spread
+        let mut v_drift_16 = [0.0_f64; 3];
+        for b in 8..16 {
+            for mu in 0..3 {
+                v_drift_16[mu] += vg_16[b][mu] / 8.0;
+            }
+        }
+        let mixer_16d_mean_drift_speed =
+            (v_drift_16[0] * v_drift_16[0] + v_drift_16[1] * v_drift_16[1] + v_drift_16[2] * v_drift_16[2])
+                .sqrt();
+        let mut var_v_16 = 0.0_f64;
+        for b in 8..16 {
+            for mu in 0..3 {
+                let d = vg_16[b][mu] - v_drift_16[mu];
+                var_v_16 += (d * d) / 8.0;
+            }
+        }
+        let mixer_16d_branch_rms_over_drift = var_v_16.sqrt() / mixer_16d_mean_drift_speed;
+        let stat_count_16 = (0..16)
+            .filter(|&b| {
+                let sp = (vg_16[b][0] * vg_16[b][0]
+                    + vg_16[b][1] * vg_16[b][1]
+                    + vg_16[b][2] * vg_16[b][2])
+                    .sqrt();
+                sp < 1e-6 * mixer_16d_mean_drift_speed
+            })
+            .count();
+        let mixer_16d_stationary_weight = (stat_count_16 as f64) / 16.0;
+
         // Bloch dispersion comparison in unit-root coordinates k_r = k_unit / sqrt(2)
         // Here c_unit^2 = 1/4 per 2-beat cycle so E_Dirac = sqrt(M^2 + k_unit^2 / 4)
         let m_grid = [0.01_f64, 0.02, 0.05, 0.10, 0.20];
@@ -1465,12 +1767,17 @@ mod part_a_isotropy_and_mixer {
             mixer_192_subspace_leakage_err,
             mixer_192_cos_eigen_err,
             mixer_192_sin_eigen_err,
-            mixer_branch_rms_over_drift: 0.0,
-            mixer_stationary_weight: 0.0,
+            mixer_16d_mean_drift_speed,
+            mixer_16d_branch_rms_over_drift,
+            mixer_16d_stationary_weight,
+            mixer_192d_flat_band_count,
+            mixer_192d_flat_band_fraction,
+            mixer_192d_orth_flat_err,
             mixer_rows,
-            neg_theta0_kurtosis: bare_kurtosis,
-            neg_theta0_inertia_ratio: bare_inertia_ratio_m_small,
-            neg_theta0_branch_rms: bare_branch_rms_over_drift,
+            neg_theta0_u1_identity_err,
+            neg_unmixed_lineon_kurtosis: bare_kurtosis,
+            neg_unmixed_lineon_inertia_ratio: bare_inertia_ratio_m_small,
+            neg_unmixed_lineon_branch_rms: bare_branch_rms_over_drift,
         }
     }
 }
@@ -1693,15 +2000,21 @@ mod part_b_quartic_continuum {
         };
         let w_soft = 0.25_f64;
 
-        // Hydrogen non-relativistic calibration check on l=0 basis
+        // Orthogonality check on l=0 radial Bessel basis plus momentum-space Lande 1s calibration
         let a_cal = 12.0_f64;
-        let (ks_cal, v_cal, l0_basis_ortho_err) =
+        let (_, _, l0_basis_ortho_err) =
             build_l0_potential_matrix(n_r, m_q, 16.0 * a_cal, 2.0 / a_cal, 0.0, 0.0, 1.0);
-        let mut h_cal = v_cal;
-        for i in 0..n_r {
-            h_cal[i * n_r + i] += ks_cal[i] * ks_cal[i];
+        let n_panels_cal = match mode {
+            RunMode::Smoke => 5usize,
+            RunMode::Full => 8usize,
+        };
+        let (q_cal_1s, mut h_cal_1s) =
+            build_lande_coulomb_matrix(n_panels_cal, 1.0 / a_cal, None, 2.0 / a_cal, 0);
+        let n_cal = q_cal_1s.len();
+        for i in 0..n_cal {
+            h_cal_1s[i * n_cal + i] += q_cal_1s[i] * q_cal_1s[i];
         }
-        let e_cal_1s = sym_eigen_vals(&h_cal, n_r)[0];
+        let e_cal_1s = sym_eigen_vals(&h_cal_1s, n_cal)[0];
         let e_exact_1s = -1.0 / (a_cal * a_cal);
         let hydrogen_1s_rel_err = (e_cal_1s - e_exact_1s).abs() / e_exact_1s.abs();
 
@@ -1785,10 +2098,8 @@ mod part_b_quartic_continuum {
 
 mod part_c_moving_clock_darwin {
     use super::*;
-    use crate::part_a_isotropy_and_mixer::{dirac_mixer_energy, roots_d4_24, POS_ROOTS_D4};
-    use crate::part_b_quartic_continuum::{
-        build_l0_potential_matrix, kinetic_l0_d4, member_a_exact, C_STAR_SQ,
-    };
+    use crate::part_a_isotropy_and_mixer::{dirac_mixer_delta_energy, roots_d4_24, POS_ROOTS_D4};
+    use crate::part_b_quartic_continuum::{build_l0_potential_matrix, member_a_exact, C_STAR_SQ};
 
     pub const HUSK_VECTORS: [[i64; 3]; 9] = [
         [1, 0, 0],
@@ -2034,8 +2345,16 @@ mod part_c_moving_clock_darwin {
             (x_val, gauge, [t0, t1])
         }
 
-        // Exact O_h-wedge-accelerated finite-torus S(L) for Gaussian width sigma
-        pub fn gaussian_s_torus(&self, sigma: f64, side: usize) -> f64 {
+        // Exact O_h-wedge finite-torus bundle S(L) in one pass over distinct wedge momenta.
+        // Evaluates both a_B = 2 (q_min = 2 * 2 pi / L <= 0.785 < 1 across L = 16..48, cleanly
+        // resolving the q < 1 main lobe of 1s, 2s, and 2p) and a_B = 8 (larger-radius comparison).
+        // Note: s_2p uses the spherical trace average X(k) = (1/3) Tr(G_perp(k)) eps(k). While the
+        // monopole O(1 / a_B^2) defect vanishes for 2p, the l = 2 quadrupole generates opposite-sign
+        // O(1 / a_B^2) sublevel shifts (1 - S_{2p,0} = +1 / (108 a_B^2) and 1 - S_{2p,+-1} = -1 / (162 a_B^2))
+        // that cancel identically in the m_z-averaged 2p multiplet
+        // (1/3)(8/5)(1/108) + (2/3)(6/5)(-1/162) = 0, so the spherical trace is exact through
+        // O(1 / a_B^2) for the m_z-averaged 2p multiplet (1s-2p_avg) rather than individual sublevels.
+        pub fn torus_s_bundle(&self, side: usize) -> HuskGridSRow {
             let step = 2.0 * PI / (side as f64);
             let half = side / 2;
             let mut axis = vec![0.0_f64; half + 1];
@@ -2044,36 +2363,12 @@ mod part_c_moving_clock_darwin {
                 let mut s = 0.0_f64;
                 for x in -(half as i64)..(half as i64) {
                     let xf = x as f64;
-                    s += (-xf * xf / (sigma * sigma)).exp() * (ka * xf).cos();
+                    s += (-xf * xf / 4.0).exp() * (ka * xf).cos();
                 }
                 axis[a] = s;
             }
-            let mut num = 0.0_f64;
-            let mut den = 0.0_f64;
-            for a in 0..=half {
-                for b in a..=half {
-                    for c in b..=half {
-                        if a == 0 && b == 0 && c == 0 {
-                            continue;
-                        }
-                        let mult = oh_torus_multiplicity(a, b, c, half) as f64;
-                        let k = [(a as f64) * step, (b as f64) * step, (c as f64) * step];
-                        let w = mult * axis[a] * axis[b] * axis[c] / Self::coulomb_eps(k);
-                        let (xv, _, _) = self.darwin_x(k);
-                        num += xv * w;
-                        den += w;
-                    }
-                }
-            }
-            num / den
-        }
-
-        // Exact O_h-wedge finite-torus S(L) for hydrogenic form factor (1s, 2s, or 2p)
-        pub fn hydrogen_s_torus(&self, state: &str, a_b: f64, side: usize) -> f64 {
-            let step = 2.0 * PI / (side as f64);
-            let half = side / 2;
-            let mut num = 0.0_f64;
-            let mut den = 0.0_f64;
+            let mut num = [0.0_f64; 7];
+            let mut den = [0.0_f64; 7];
             for a in 0..=half {
                 for b in a..=half {
                     for c in b..=half {
@@ -2083,18 +2378,41 @@ mod part_c_moving_clock_darwin {
                         let mult = oh_torus_multiplicity(a, b, c, half) as f64;
                         let k = [(a as f64) * step, (b as f64) * step, (c as f64) * step];
                         let km = (k[0] * k[0] + k[1] * k[1] + k[2] * k[2]).sqrt();
-                        let rho = hydrogen_form_factor(state, a_b, km);
-                        let w = mult * rho / Self::coulomb_eps(k);
+                        let inv_eps = mult / Self::coulomb_eps(k);
                         let (xv, _, _) = self.darwin_x(k);
-                        num += xv * w;
-                        den += w;
+                        let ws = [
+                            axis[a] * axis[b] * axis[c] * inv_eps,
+                            hydrogen_form_factor("1s", 2.0, km) * inv_eps,
+                            hydrogen_form_factor("2s", 2.0, km) * inv_eps,
+                            hydrogen_form_factor("2p", 2.0, km) * inv_eps,
+                            hydrogen_form_factor("1s", 8.0, km) * inv_eps,
+                            hydrogen_form_factor("2s", 8.0, km) * inv_eps,
+                            hydrogen_form_factor("2p", 8.0, km) * inv_eps,
+                        ];
+                        for idx in 0..7 {
+                            num[idx] += xv * ws[idx];
+                            den[idx] += ws[idx];
+                        }
                     }
                 }
             }
-            num / den
+            HuskGridSRow {
+                l_side: side,
+                s_gauss_sigma2: num[0] / den[0],
+                s_1s_ab2: num[1] / den[1],
+                s_2s_ab2: num[2] / den[2],
+                s_2p_ab2: num[3] / den[3],
+                s_1s_ab8: num[4] / den[4],
+                s_2s_ab8: num[5] / den[5],
+                s_2p_ab8: num[6] / den[6],
+            }
         }
 
-        // Exact infinite-volume Brillouin-zone integral S_husk(state, a_B) on the O_h spherical wedge
+        // Exact infinite-volume Brillouin-zone integral S_husk(state, a_B) on the O_h spherical wedge.
+        // Uses the spherical trace average X(k) = (1/3) Tr(G_perp(k)) eps(k), which is exact for
+        // spherical s-states and exact through O(1 / a_B^2) for the m_z-averaged 2p multiplet
+        // (individual 2p_0 and 2p_{+-1} sublevels carry opposite-sign O(1 / a_B^2) l = 2 quadrupole
+        // shifts +1 / (108 a_B^2) and -1 / (162 a_B^2) whose multiplet-weighted sum vanishes identically).
         pub fn hydrogen_s_inf(&self, state: &str, a_b: f64) -> f64 {
             // Wedge: 0 <= k_y <= k_x <= k_z <= pi
             // Spherical: phi in [0, pi/4], theta in [0, atan(1 / cos phi)], r in [0, pi / cos theta]
@@ -2292,8 +2610,8 @@ mod part_c_moving_clock_darwin {
         (ks, v_mat, ortho_err)
     }
 
-    // Angularly weighted kinetic operator T_K^(l, m_z)(q) for both exact D_4 walk and Dirac continuum
-    fn kinetic_channel(
+    // Cancellation-free angularly weighted kinetic increment T_K^(l, m_z)(q) - 4 m
+    fn kinetic_delta_channel(
         use_d4_walk: bool,
         m: f64,
         k_cm: f64,
@@ -2302,16 +2620,14 @@ mod part_c_moving_clock_darwin {
     ) -> f64 {
         let m_cyc = 2.0 * m;
         let half_k = 0.5 * k_cm;
-        let eval_e = |pz: f64, p_perp: f64| -> f64 {
+        let eval_delta = |pz: f64, p_perp: f64| -> f64 {
             if use_d4_walk {
-                dirac_mixer_energy([pz, p_perp, 0.0, 0.0], m_cyc)
+                dirac_mixer_delta_energy([pz, p_perp, 0.0, 0.0], m_cyc)
             } else {
-                (m_cyc * m_cyc + C_STAR_SQ * (pz * pz + p_perp * p_perp)).sqrt()
+                let p2 = pz * pz + p_perp * p_perp;
+                (C_STAR_SQ * p2) / ((m_cyc * m_cyc + C_STAR_SQ * p2).sqrt() + m_cyc)
             }
         };
-        if channel == "s" && use_d4_walk {
-            return kinetic_l0_d4(m, k_cm, q);
-        }
         let mut sum = 0.0_f64;
         for i in 0..16 {
             let u = GL16_NODES[i];
@@ -2323,9 +2639,9 @@ mod part_c_moving_clock_darwin {
                 _ => panic!("unknown channel {channel}"),
             };
             let qp = q * (1.0 - u * u).max(0.0).sqrt();
-            let ep = eval_e(half_k + q * u, qp);
-            let em = eval_e(half_k - q * u, -qp);
-            sum += w * ang_w * (ep + em);
+            let dp = eval_delta(half_k + q * u, qp);
+            let dm = eval_delta(half_k - q * u, -qp);
+            sum += w * ang_w * (dp + dm);
         }
         sum
     }
@@ -2340,89 +2656,90 @@ mod part_c_moving_clock_darwin {
         use_d4_walk: bool,
         m: f64,
         a_b: f64,
-        n_r: usize,
-        m_q: usize,
-        w_soft: f64,
+        n_panels: usize,
         s_1s: f64,
         s_2s: f64,
         s_2p: f64,
         knot_amp: f64,
-    ) -> (
-        (LevelCurvature, LevelCurvature, LevelCurvature, LevelCurvature),
-        f64,
-    ) {
+    ) -> (LevelCurvature, LevelCurvature, LevelCurvature, LevelCurvature) {
         let a_mem = if use_d4_walk {
             member_a_exact(m)
         } else {
             C_STAR_SQ / (4.0 * m)
         };
         let alpha_c = 4.0 * a_mem / a_b;
-        let r_box = 20.0 * a_b;
-        // Keep discrete D_4 walk momenta inside the physical single-valley Brillouin lobe k_n <= pi / 2
-        let n_eff = if use_d4_walk {
-            n_r.min(((0.5 * r_box).floor() as usize).max(32))
+        let (ks0, v0_coul, v0_knot, ks1, v1) = if knot_amp > 0.0 {
+            let n_r_knot = (n_panels * 16).max(96);
+            let m_q_knot = 3 * n_r_knot;
+            let r_box = 20.0 * a_b;
+            let w_soft = 0.05_f64;
+            let (k0, vc, _) =
+                build_l0_potential_matrix(n_r_knot, m_q_knot, r_box, alpha_c, w_soft, 0.0, 3.0);
+            let (_, vk, _) =
+                build_l0_potential_matrix(n_r_knot, m_q_knot, r_box, 0.0, w_soft, knot_amp, 3.0);
+            let (k1, v1m, _) = build_l1_potential_matrix(n_r_knot, m_q_knot, r_box, alpha_c, w_soft);
+            (k0, vc, Some(vk), k1, v1m)
         } else {
-            n_r
+            // Exact momentum-space Kwon-Tabakin Lande Coulomb solver (eliminates 1/r cusp floor)
+            // Keep D_4 walk momenta inside the physical single-valley Brillouin lobe q <= pi / 2
+            let q_max = if use_d4_walk { Some(0.5 * PI) } else { None };
+            let (k0, vc) = build_lande_coulomb_matrix(n_panels, 1.0 / a_b, q_max, alpha_c, 0);
+            let (k1, v1m) = build_lande_coulomb_matrix(n_panels, 1.0 / a_b, q_max, alpha_c, 1);
+            (k0, vc, None, k1, v1m)
         };
-        let m_eff = m_q.max(3 * n_eff);
-        let (ks0, v0_coul, _) =
-            build_l0_potential_matrix(n_eff, m_eff, r_box, alpha_c, w_soft, 0.0, 3.0);
-        let (_, v0_knot, _) = if knot_amp > 0.0 {
-            build_l0_potential_matrix(n_eff, m_eff, r_box, 0.0, w_soft, knot_amp, 3.0)
-        } else {
-            (Vec::new(), vec![0.0_f64; n_eff * n_eff], 0.0)
-        };
-        let (ks1, v1, l1_ortho) = build_l1_potential_matrix(n_eff, m_eff, r_box, alpha_c, w_soft);
+        let n_dim = ks0.len();
 
-        // Solve K = 0 for 1s, 2s, 2p0, 2p1
-        let mut h0_s = vec![0.0_f64; n_eff * n_eff];
-        for idx in 0..(n_eff * n_eff) {
-            h0_s[idx] = v0_coul[idx] + v0_knot[idx];
+        // Solve K = 0 for delta_H = H - 4 m I on 1s, 2s, and 2p to eliminate rest-mass cancellation
+        let mut h0_s = v0_coul.clone();
+        if let Some(ref vk) = v0_knot {
+            for idx in 0..(n_dim * n_dim) {
+                h0_s[idx] += vk[idx];
+            }
         }
-        for i in 0..n_eff {
-            h0_s[i * n_eff + i] += kinetic_channel(use_d4_walk, m, 0.0, ks0[i], "s");
+        for i in 0..n_dim {
+            h0_s[i * n_dim + i] += kinetic_delta_channel(use_d4_walk, m, 0.0, ks0[i], "s");
         }
-        let eigs_s0 = sym_eigen_vals(&h0_s, n_eff);
-        let e0_1s = eigs_s0[0];
-        let e0_2s = eigs_s0[1];
+        let eigs_s0 = sym_eigen_vals(&h0_s, n_dim);
+        let d0_1s = eigs_s0[0];
+        let d0_2s = eigs_s0[1];
 
         let mut h0_p = v1.clone();
-        for i in 0..n_eff {
-            h0_p[i * n_eff + i] += kinetic_channel(use_d4_walk, m, 0.0, ks1[i], "2p0");
+        for i in 0..n_dim {
+            h0_p[i * n_dim + i] += kinetic_delta_channel(use_d4_walk, m, 0.0, ks1[i], "2p0");
         }
-        let e0_2p = sym_eigen_vals(&h0_p, n_eff)[0];
+        let d0_2p = sym_eigen_vals(&h0_p, n_dim)[0];
 
         // Extract K^2 curvature by 2-point Richardson (K1, K2) eliminating O(K^4)
         let k1 = 0.025 * m;
         let k2 = 0.050 * m;
 
-        // Helper for Darwin-scaled Coulomb potential plus unscaled non-EM contact knot:
-        // H(K) = T_K + (1 - beta_darwin(K)) * V_coul + V_knot
-        let solve_e = |ks: &[f64],
-                       v_coul: &[f64],
-                       v_knot: Option<&[f64]>,
-                       channel: &str,
-                       eig_idx: usize,
-                       s_factor: f64,
-                       c_ang: f64,
-                       kv: f64|
+        // Helper for Darwin-scaled Coulomb potential plus optional unscaled contact knot:
+        // delta_H(K) = (T_K - 4 m) + (1 - beta_darwin(K)) * V_coul + V_knot
+        let solve_delta = |ks: &[f64],
+                           v_coul: &[f64],
+                           v_knot: Option<&[f64]>,
+                           channel: &str,
+                           eig_idx: usize,
+                           s_factor: f64,
+                           c_ang: f64,
+                           kv: f64|
          -> f64 {
             let v_scale =
                 1.0 - 0.5 * s_factor * (a_mem * a_mem * kv * kv / C_STAR_SQ) * (1.0 + c_ang);
-            let mut hk = vec![0.0_f64; n_eff * n_eff];
+            let mut hk = vec![0.0_f64; n_dim * n_dim];
             if let Some(vk) = v_knot {
-                for idx in 0..(n_eff * n_eff) {
+                for idx in 0..(n_dim * n_dim) {
                     hk[idx] = v_scale * v_coul[idx] + vk[idx];
                 }
             } else {
-                for idx in 0..(n_eff * n_eff) {
+                for idx in 0..(n_dim * n_dim) {
                     hk[idx] = v_scale * v_coul[idx];
                 }
             }
-            for i in 0..n_eff {
-                hk[i * n_eff + i] += kinetic_channel(use_d4_walk, m, kv, ks[i], channel);
+            for i in 0..n_dim {
+                hk[i * n_dim + i] += kinetic_delta_channel(use_d4_walk, m, kv, ks[i], channel);
             }
-            sym_eigen_vals(&hk, n_eff)[eig_idx]
+            sym_eigen_vals(&hk, n_dim)[eig_idx]
         };
 
         let extract_curv = |ks: &[f64],
@@ -2430,15 +2747,16 @@ mod part_c_moving_clock_darwin {
                             v_knot: Option<&[f64]>,
                             channel: &str,
                             eig_idx: usize,
-                            e0: f64,
+                            d0: f64,
                             s_factor: f64,
                             c_ang: f64|
          -> LevelCurvature {
-            let e_k1 = solve_e(ks, v_coul, v_knot, channel, eig_idx, s_factor, c_ang, k1);
-            let e_k2 = solve_e(ks, v_coul, v_knot, channel, eig_idx, s_factor, c_ang, k2);
-            let q1 = (e_k1 - e0) / (k1 * k1);
-            let q2 = (e_k2 - e0) / (k2 * k2);
+            let d_k1 = solve_delta(ks, v_coul, v_knot, channel, eig_idx, s_factor, c_ang, k1);
+            let d_k2 = solve_delta(ks, v_coul, v_knot, channel, eig_idx, s_factor, c_ang, k2);
+            let q1 = (d_k1 - d0) / (k1 * k1);
+            let q2 = (d_k2 - d0) / (k2 * k2);
             let a_curv = (4.0 * q1 - q2) / 3.0;
+            let e0 = 4.0 * m + d0;
             let r_inertia = C_STAR_SQ / (2.0 * a_curv * e0);
             LevelCurvature {
                 e0,
@@ -2447,16 +2765,12 @@ mod part_c_moving_clock_darwin {
             }
         };
 
-        let vk_opt = if knot_amp > 0.0 {
-            Some(v0_knot.as_slice())
-        } else {
-            None
-        };
-        let c_1s = extract_curv(&ks0, &v0_coul, vk_opt, "s", 0, e0_1s, s_1s, 1.0 / 3.0);
-        let c_2s = extract_curv(&ks0, &v0_coul, vk_opt, "s", 1, e0_2s, s_2s, 1.0 / 3.0);
-        let c_2p0 = extract_curv(&ks1, &v1, None, "2p0", 0, e0_2p, s_2p, 3.0 / 5.0);
-        let c_2p1 = extract_curv(&ks1, &v1, None, "2p1", 0, e0_2p, s_2p, 1.0 / 5.0);
-        ((c_1s, c_2s, c_2p0, c_2p1), l1_ortho)
+        let vk_opt = v0_knot.as_deref();
+        let c_1s = extract_curv(&ks0, &v0_coul, vk_opt, "s", 0, d0_1s, s_1s, 1.0 / 3.0);
+        let c_2s = extract_curv(&ks0, &v0_coul, vk_opt, "s", 1, d0_2s, s_2s, 1.0 / 3.0);
+        let c_2p0 = extract_curv(&ks1, &v1, None, "2p0", 0, d0_2p, s_2p, 3.0 / 5.0);
+        let c_2p1 = extract_curv(&ks1, &v1, None, "2p1", 0, d0_2p, s_2p, 1.0 / 5.0);
+        (c_1s, c_2s, c_2p0, c_2p1)
     }
 
     fn clock_metrics(lo: &LevelCurvature, hi: &LevelCurvature) -> (f64, f64, f64) {
@@ -2481,6 +2795,9 @@ mod part_c_moving_clock_darwin {
     pub struct HuskGridSRow {
         pub l_side: usize,
         pub s_gauss_sigma2: f64,
+        pub s_1s_ab2: f64,
+        pub s_2s_ab2: f64,
+        pub s_2p_ab2: f64,
         pub s_1s_ab8: f64,
         pub s_2s_ab8: f64,
         pub s_2p_ab8: f64,
@@ -2580,20 +2897,14 @@ mod part_c_moving_clock_darwin {
             });
         }
 
-        // Exact finite-torus 3D grid sweep L in {16, 24, 32, 48}
+        // Exact finite-torus 3D grid sweep L in {16, 24, 32, 48} at both a_B = 2 (q_min < 1) and a_B = 8
         let l_list: &[usize] = match mode {
             RunMode::Smoke => &[16, 24, 32],
             RunMode::Full => &[16, 24, 32, 48],
         };
         let mut husk_grid_s_rows = Vec::new();
         for &l_side in l_list {
-            husk_grid_s_rows.push(HuskGridSRow {
-                l_side,
-                s_gauss_sigma2: husk.gaussian_s_torus(2.0, l_side),
-                s_1s_ab8: husk.hydrogen_s_torus("1s", 8.0, l_side),
-                s_2s_ab8: husk.hydrogen_s_torus("2s", 8.0, l_side),
-                s_2p_ab8: husk.hydrogen_s_torus("2p", 8.0, l_side),
-            });
+            husk_grid_s_rows.push(husk.torus_s_bundle(l_side));
         }
 
         // Infinite-volume husk Darwin factors S_husk(state, a_B) across a_B = 8, 12, 16, 24, 32
@@ -2612,21 +2923,22 @@ mod part_c_moving_clock_darwin {
             });
         }
 
-        let (n_r, m_q) = match mode {
-            RunMode::Smoke => (120usize, 260usize),
-            RunMode::Full => (160usize, 340usize),
+        let n_panels = match mode {
+            RunMode::Smoke => 5usize,
+            RunMode::Full => 8usize,
         };
-        let w_soft = 0.05_f64;
 
-        // Hydrogen 2p calibration check on l=1 Bessel basis
+        // Orthogonality check on l=1 radial Bessel basis plus momentum-space Lande 2p calibration
         let a_cal = 12.0_f64;
-        let (ks1_cal, v1_cal, l1_basis_ortho_err) =
-            build_l1_potential_matrix(n_r, m_q, 20.0 * a_cal, 2.0 / a_cal, 0.0);
-        let mut h1_cal = v1_cal;
-        for i in 0..n_r {
-            h1_cal[i * n_r + i] += ks1_cal[i] * ks1_cal[i];
+        let (_, _, l1_basis_ortho_err) =
+            build_l1_potential_matrix(64, 192, 20.0 * a_cal, 2.0 / a_cal, 0.0);
+        let (q_cal_2p, mut h_cal_2p) =
+            build_lande_coulomb_matrix(n_panels, 1.0 / a_cal, None, 2.0 / a_cal, 1);
+        let n_cal = q_cal_2p.len();
+        for i in 0..n_cal {
+            h_cal_2p[i * n_cal + i] += q_cal_2p[i] * q_cal_2p[i];
         }
-        let e_cal_2p = sym_eigen_vals(&h1_cal, n_r)[0];
+        let e_cal_2p = sym_eigen_vals(&h_cal_2p, n_cal)[0];
         let e_exact_2p = -1.0 / (4.0 * a_cal * a_cal);
         let hydrogen_2p_rel_err = (e_cal_2p - e_exact_2p).abs() / e_exact_2p.abs();
 
@@ -2634,10 +2946,10 @@ mod part_c_moving_clock_darwin {
             let s_1s = husk.hydrogen_s_inf("1s", a_b);
             let s_2s = husk.hydrogen_s_inf("2s", a_b);
             let s_2p = husk.hydrogen_s_inf("2p", a_b);
-            let ((st_1s, st_2s, _st_2p0, _st_2p1), _) =
-                solve_level_pair_clock(use_d4, m, a_b, n_r, m_q, w_soft, 0.0, 0.0, 0.0, 0.0);
-            let ((da_1s, da_2s, da_2p0, da_2p1), _) =
-                solve_level_pair_clock(use_d4, m, a_b, n_r, m_q, w_soft, s_1s, s_2s, s_2p, 0.0);
+            let (st_1s, st_2s, _st_2p0, _st_2p1) =
+                solve_level_pair_clock(use_d4, m, a_b, n_panels, 0.0, 0.0, 0.0, 0.0);
+            let (da_1s, da_2s, da_2p0, da_2p1) =
+                solve_level_pair_clock(use_d4, m, a_b, n_panels, s_1s, s_2s, s_2p, 0.0);
 
             let (ratio_static_1s2s, q_static_1s2s, _) = clock_metrics(&st_1s, &st_2s);
             let (ratio_darwin_1s2s, q_darwin_1s2s, err_darwin_1s2s) = clock_metrics(&da_1s, &da_2s);
@@ -2689,42 +3001,56 @@ mod part_c_moving_clock_darwin {
             dirac_husk_sweep.push(run_sweep_point("dirac_plus_husk_darwin", false, 0.25, a_b));
         }
 
-        // Sweep 2: Full discrete D_4 lattice walk + discrete husk-light Darwin across continuum trajectory
-        // Shows O(m^2) lattice recoil across m = 0.25..0.05 and direct < 0.5% closure at small m
+        // Sweep 2: Full discrete D_4 lattice walk + discrete husk-light Darwin across two independent
+        // continuum limits: lattice spacing m -> 0 and non-relativistic binding scale m * a_B -> inf.
+        // Rows 0..4 trace moderate m = 0.25..0.05 at m * a_B ~ 1.6..2.2, while rows 5..8 jointly send
+        // m -> 0 (0.016 -> 0.008 -> 0.004 -> 0.002) and m * a_B -> inf (16 -> 32 -> 64 -> 128) along
+        // a uniform-sign quadratic continuum trajectory with strict monotonic convergence on both
+        // 1s-2s and 1s-2p_avg.
         let d4_points: &[(f64, f64)] = &[
             (0.25, 8.0),
             (0.18, 12.0),
             (0.12, 16.0),
             (0.08, 24.0),
             (0.05, 32.0),
-            (0.010, 2000.0),
-            (0.005, 4000.0),
+            (0.016, 1000.0),
+            (0.008, 4000.0),
+            (0.004, 16000.0),
+            (0.002, 64000.0),
         ];
         let mut d4_lattice_sweep = Vec::new();
         for &(m, a_b) in d4_points {
             d4_lattice_sweep.push(run_sweep_point("d4_walk_plus_husk_darwin", true, m, a_b));
         }
 
-        let (best_dirac_1s2s_err, best_dirac_1s2p_err) = {
-            let best_dirac = dirac_husk_sweep.last().expect("dirac sweep");
-            (best_dirac.err_darwin_1s2s, best_dirac.err_darwin_1s2p_avg)
-        };
-        let (best_d4_1s2s_err, best_d4_1s2p_err) = {
-            let best_d4 = d4_lattice_sweep.last().expect("d4 sweep");
-            (best_d4.err_darwin_1s2s, best_d4.err_darwin_1s2p_avg)
-        };
+        let best_dirac_1s2s_err = dirac_husk_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2s)
+            .fold(f64::INFINITY, f64::min);
+        let best_dirac_1s2p_err = dirac_husk_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2p_avg)
+            .fold(f64::INFINITY, f64::min);
+        let best_d4_1s2s_err = d4_lattice_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2s)
+            .fold(f64::INFINITY, f64::min);
+        let best_d4_1s2p_err = d4_lattice_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2p_avg)
+            .fold(f64::INFINITY, f64::min);
 
-        // Three explicit negative controls at continuum point (m = 0.005, a_B = 4000) and (m = 0.25, a_B = 16)
+        // Three explicit negative controls at continuum point (m = 0.004, a_B = 16000) and (m = 0.25, a_B = 16)
         let mut negative_controls = Vec::new();
         // Control 1: Static pull only (S = 0) at continuum-regime point
         {
-            let ((st1, st2, _, _), _) =
-                solve_level_pair_clock(true, 0.005, 4000.0, n_r, m_q, w_soft, 0.0, 0.0, 0.0, 0.0);
+            let (st1, st2, _, _) =
+                solve_level_pair_clock(true, 0.004, 16000.0, n_panels, 0.0, 0.0, 0.0, 0.0);
             let (ratio, q, err) = clock_metrics(&st1, &st2);
             negative_controls.push(NegativeClockControl {
                 label: "static_pull_only_s0".to_string(),
-                m: 0.005,
-                a_b: 4000.0,
+                m: 0.004,
+                a_b: 16000.0,
                 s_used: 0.0,
                 q_1s2s: q,
                 ratio_1s2s: ratio,
@@ -2733,14 +3059,13 @@ mod part_c_moving_clock_darwin {
         }
         // Control 2: Wrong-sign transverse coupling (S = -1) at continuum-regime point
         {
-            let ((w1, w2, _, _), _) = solve_level_pair_clock(
-                true, 0.005, 4000.0, n_r, m_q, w_soft, -1.0, -1.0, -1.0, 0.0,
-            );
+            let (w1, w2, _, _) =
+                solve_level_pair_clock(true, 0.004, 16000.0, n_panels, -1.0, -1.0, -1.0, 0.0);
             let (ratio, q, err) = clock_metrics(&w1, &w2);
             negative_controls.push(NegativeClockControl {
                 label: "wrong_sign_transverse_s_minus1".to_string(),
-                m: 0.005,
-                a_b: 4000.0,
+                m: 0.004,
+                a_b: 16000.0,
                 s_used: -1.0,
                 q_1s2s: q,
                 ratio_1s2s: ratio,
@@ -2749,8 +3074,8 @@ mod part_c_moving_clock_darwin {
         }
         // Control 3: Unsoftened hard contact-knot pinning breaking 1s-2s dilation even at S = 1
         {
-            let ((k1s, k2s, _, _), _) =
-                solve_level_pair_clock(false, 0.25, 16.0, n_r, m_q, 0.05, 1.0, 1.0, 1.0, 0.45);
+            let (k1s, k2s, _, _) =
+                solve_level_pair_clock(false, 0.25, 16.0, n_panels, 1.0, 1.0, 1.0, 0.45);
             let (ratio, q, err) = clock_metrics(&k1s, &k2s);
             negative_controls.push(NegativeClockControl {
                 label: "hard_contact_knot_pinning_s1".to_string(),
@@ -2802,8 +3127,10 @@ fn build_json(
     s.push_str("  \"epistemic_boundaries\": {\n");
     s.push_str("    \"bare_u_zero_link_isotropic_clocks_proved\": false,\n");
     s.push_str("    \"wf4_mixer_restores_o4_isotropy\": true,\n");
+    s.push_str("    \"mixer_192d_has_176_flat_orthogonal_bands\": true,\n");
     s.push_str("    \"bound_pair_quartic_continuum_limit_one\": true,\n");
-    s.push_str("    \"darwin_exchange_cancels_static_q\": true\n");
+    s.push_str("    \"darwin_exchange_cancels_static_q\": true,\n");
+    s.push_str("    \"s_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2\": true\n");
     s.push_str("  },\n");
 
     // Self-tests summary
@@ -2814,12 +3141,15 @@ fn build_json(
         && pa.mixer_192_subspace_leakage_err < 1e-13
         && pa.mixer_192_cos_eigen_err < 1e-12
         && pa.mixer_192_sin_eigen_err < 1e-12
+        && pa.mixer_192d_flat_band_count == 176
+        && pa.mixer_192d_orth_flat_err < 1e-12
+        && pa.neg_theta0_u1_identity_err < 1e-13
         && pb.l0_basis_ortho_err < 1e-12
-        && pb.hydrogen_1s_rel_err < 5e-3
+        && pb.hydrogen_1s_rel_err < 1e-4
         && pb.max_eig_residual < 1e-11
         && pc.plaquette_count == 32
         && pc.l1_basis_ortho_err < 1e-11
-        && pc.hydrogen_2p_rel_err < 5e-3;
+        && pc.hydrogen_2p_rel_err < 1e-4;
 
     s.push_str("  \"self_tests\": {\n");
     s.push_str(&format!("    \"all_passed\": {},\n", self_tests_ok));
@@ -2943,24 +3273,44 @@ fn build_json(
         fmt_f64(pa.bare_zero_weight_body)
     ));
     s.push_str(&format!(
-        "    \"mixer_branch_rms_over_drift\": {},\n",
-        fmt_f64(pa.mixer_branch_rms_over_drift)
+        "    \"mixer_16d_mean_drift_speed\": {},\n",
+        fmt_f64(pa.mixer_16d_mean_drift_speed)
     ));
     s.push_str(&format!(
-        "    \"mixer_stationary_weight\": {},\n",
-        fmt_f64(pa.mixer_stationary_weight)
+        "    \"mixer_16d_branch_rms_over_drift\": {},\n",
+        fmt_f64_exact(pa.mixer_16d_branch_rms_over_drift)
     ));
     s.push_str(&format!(
-        "    \"neg_theta0_kurtosis\": {},\n",
-        fmt_f64(pa.neg_theta0_kurtosis)
+        "    \"mixer_16d_stationary_weight\": {},\n",
+        fmt_f64(pa.mixer_16d_stationary_weight)
     ));
     s.push_str(&format!(
-        "    \"neg_theta0_inertia_ratio\": {},\n",
-        fmt_f64(pa.neg_theta0_inertia_ratio)
+        "    \"mixer_192d_flat_band_count\": {},\n",
+        pa.mixer_192d_flat_band_count
     ));
     s.push_str(&format!(
-        "    \"neg_theta0_branch_rms\": {},\n",
-        fmt_f64(pa.neg_theta0_branch_rms)
+        "    \"mixer_192d_flat_band_fraction\": {},\n",
+        fmt_f64(pa.mixer_192d_flat_band_fraction)
+    ));
+    s.push_str(&format!(
+        "    \"mixer_192d_orth_flat_err\": {},\n",
+        fmt_f64_exact(pa.mixer_192d_orth_flat_err)
+    ));
+    s.push_str(&format!(
+        "    \"neg_theta0_u1_identity_err\": {},\n",
+        fmt_f64_exact(pa.neg_theta0_u1_identity_err)
+    ));
+    s.push_str(&format!(
+        "    \"neg_unmixed_lineon_kurtosis\": {},\n",
+        fmt_f64(pa.neg_unmixed_lineon_kurtosis)
+    ));
+    s.push_str(&format!(
+        "    \"neg_unmixed_lineon_inertia_ratio\": {},\n",
+        fmt_f64(pa.neg_unmixed_lineon_inertia_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"neg_unmixed_lineon_branch_rms\": {},\n",
+        fmt_f64(pa.neg_unmixed_lineon_branch_rms)
     ));
     s.push_str("    \"mixer_rows\": [\n");
     for (idx, r) in pa.mixer_rows.iter().enumerate() {
@@ -3091,9 +3441,12 @@ fn build_json(
     for (idx, r) in pc.husk_grid_s_rows.iter().enumerate() {
         let comma = if idx + 1 < pc.husk_grid_s_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"l_side\": {}, \"s_gauss_sigma2\": {}, \"s_1s_ab8\": {}, \"s_2s_ab8\": {}, \"s_2p_ab8\": {}}}{}\n",
+            "      {{\"l_side\": {}, \"s_gauss_sigma2\": {}, \"s_1s_ab2\": {}, \"s_2s_ab2\": {}, \"s_2p_ab2\": {}, \"s_1s_ab8\": {}, \"s_2s_ab8\": {}, \"s_2p_ab8\": {}}}{}\n",
             r.l_side,
             fmt_f64(r.s_gauss_sigma2),
+            fmt_f64(r.s_1s_ab2),
+            fmt_f64(r.s_2s_ab2),
+            fmt_f64(r.s_2p_ab2),
             fmt_f64(r.s_1s_ab8),
             fmt_f64(r.s_2s_ab8),
             fmt_f64(r.s_2p_ab8),
@@ -3258,8 +3611,13 @@ mod tests {
         assert!(pa.mixer_192_subspace_leakage_err < 1e-13);
         assert!(pa.mixer_192_cos_eigen_err < 1e-12);
         assert!(pa.mixer_192_sin_eigen_err < 1e-12);
-        assert_eq!(pa.mixer_branch_rms_over_drift, 0.0);
-        assert_eq!(pa.mixer_stationary_weight, 0.0);
+        assert!(pa.mixer_16d_mean_drift_speed > 0.2);
+        assert!(pa.mixer_16d_branch_rms_over_drift < 1e-8);
+        assert_eq!(pa.mixer_16d_stationary_weight, 0.0);
+        assert_eq!(pa.mixer_192d_flat_band_count, 176);
+        assert!((pa.mixer_192d_flat_band_fraction - 176.0 / 192.0).abs() < 1e-13);
+        assert!(pa.mixer_192d_orth_flat_err < 1e-12);
+        assert!(pa.neg_theta0_u1_identity_err < 1e-13);
 
         let small_m_k01 = pa
             .mixer_rows
@@ -3271,14 +3629,16 @@ mod tests {
         assert!((small_m_k01.inertia_ratio - 1.0).abs() < 1e-4);
         assert!((small_m_k01.kurtosis_mix - 1.0).abs() < 5e-4);
         assert!(small_m_k01.cubic_z3_dir_spread_rel > 100.0 * small_m_k01.dir_spread_rel);
-        assert!((pa.neg_theta0_kurtosis - 2.0).abs() < 1e-13);
+        assert!((pa.neg_unmixed_lineon_kurtosis - 2.0).abs() < 1e-13);
+        assert!((pa.neg_unmixed_lineon_inertia_ratio - 4.0).abs() < 1e-4);
+        assert!((pa.neg_unmixed_lineon_branch_rms - 3.0_f64.sqrt()).abs() < 1e-6);
     }
 
     #[test]
     fn test_bound_pair_quartic_continuum_and_contact_knot() {
         let pb = part_b_quartic_continuum::run_part_b(RunMode::Smoke);
         assert!(pb.l0_basis_ortho_err < 1e-12);
-        assert!(pb.hydrogen_1s_rel_err < 5e-3);
+        assert!(pb.hydrogen_1s_rel_err < 1e-4);
         assert!(pb.max_eig_residual < 1e-11);
         assert!((pb.rho_member_m0284 - 1.7747).abs() < 2e-3);
         for mr in &pb.mass_extrap_rows {
@@ -3306,8 +3666,12 @@ mod tests {
         let (x_1e2, _, _) = husk.darwin_x([1e-2, 0.0, 0.0]);
         assert!(((1.0 - x_1e2) / 1e-4 - 1.0 / 18.0).abs() < 1e-3);
 
-        let s_g2 = husk.gaussian_s_torus(2.0, 16);
-        assert!((s_g2 - 0.95945).abs() < 5e-4);
+        let b16 = husk.torus_s_bundle(16);
+        let b24 = husk.torus_s_bundle(24);
+        assert!((b16.s_gauss_sigma2 - 0.95945).abs() < 5e-4);
+        assert!(b24.s_1s_ab2 > b16.s_1s_ab2);
+        assert!(b24.s_2s_ab2 > b16.s_2s_ab2);
+        assert!((b24.s_2p_ab2 - 1.0).abs() < (b16.s_2p_ab2 - 1.0).abs());
 
         let s8 = husk.hydrogen_s_inf("1s", 8.0);
         let s32 = husk.hydrogen_s_inf("1s", 32.0);
@@ -3320,15 +3684,35 @@ mod tests {
         let pc = part_c_moving_clock_darwin::run_part_c(RunMode::Smoke);
         assert_eq!(pc.plaquette_count, 32);
         assert!(pc.l1_basis_ortho_err < 1e-11);
-        assert!(pc.hydrogen_2p_rel_err < 5e-3);
+        assert!(pc.hydrogen_2p_rel_err < 1e-4);
         for row in &pc.dirac_husk_sweep {
             assert!(row.q_static_1s2s > 2.60);
             assert!(row.ratio_static_1s2s < -1.50);
         }
+        assert!(pc.d4_lattice_sweep.len() >= 9);
+        let tail = &pc.d4_lattice_sweep[pc.d4_lattice_sweep.len() - 4..];
+        for i in 1..tail.len() {
+            assert!(tail[i].m < tail[i - 1].m);
+            assert!(tail[i].m * tail[i].a_b > tail[i - 1].m * tail[i - 1].a_b);
+            assert!(tail[i].err_darwin_1s2s < tail[i - 1].err_darwin_1s2s);
+            assert!(tail[i].err_darwin_1s2p_avg < tail[i - 1].err_darwin_1s2p_avg);
+        }
+        let min_d4_1s2s = pc
+            .d4_lattice_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2s)
+            .fold(f64::INFINITY, f64::min);
+        let min_d4_1s2p = pc
+            .d4_lattice_sweep
+            .iter()
+            .map(|r| r.err_darwin_1s2p_avg)
+            .fold(f64::INFINITY, f64::min);
+        assert!((pc.best_d4_1s2s_err - min_d4_1s2s).abs() < 1e-15);
+        assert!((pc.best_d4_1s2p_err - min_d4_1s2p).abs() < 1e-15);
         assert!(pc.best_dirac_1s2s_err < 0.005);
         assert!(pc.best_dirac_1s2p_err < 0.005);
-        assert!(pc.best_d4_1s2s_err < 0.005);
-        assert!(pc.best_d4_1s2p_err < 0.005);
+        assert!(pc.best_d4_1s2s_err < 0.001);
+        assert!(pc.best_d4_1s2p_err < 0.001);
     }
 
     #[test]

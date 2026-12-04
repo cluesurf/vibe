@@ -26,15 +26,23 @@
 //             spread), and cubic Z^3 order-4 negative control (< 1e-11 vs Rust).
 //   - BSK-G3: Independent TS W(F_4) mixer Bloch dispersion E_mix(k), O(k^6) isotropy (< 1e-6 at
 //             |k| = 0.10 vs cubic Z^3 > 100x worse), Dirac match (< 1e-4), inertia -> 1, kurtosis
-//             2 -> 1 collapse, zero branch splitting, and theta = 0 negative control (< 1e-11).
-//   - BSK-G4: Independent TS bound-pair quartic decomposition rho_member(m), independent normal
-//             equation continuum regression (1 / a_B^2 then m^2, |rho_inf - 1| < 0.01, slope near
-//             28/3), and hard contact-knot O(1) pinning excess negative control (< 1e-11).
+//             2 -> 1 collapse, computed 16D U_16(k) finite-difference group velocities & zero
+//             branch splitting inside the 16D Dirac subspace, explicit audit of the 176 flat
+//             orthogonal stationary bands on the 192D Hilbert space, real theta = 0 (u = 1) -> I_192
+//             localization control, and unmixed 12-line fine-coin baseline (< 1e-11).
+//   - BSK-G4: Independent TS bound-pair quartic decomposition rho_member(m), independent TS l = 0
+//             radial Bessel Hamiltonian eigensolve spot-check (n_r = 56 at m = 0.284, a_B = 16),
+//             independent QR continuum regression (1 / a_B^2 then m^2, |rho_inf - 1| < 0.01, slope
+//             near 28/3), and hard contact-knot O(1) pinning excess negative control (< 1e-11).
 //   - BSK-G5: Independent TS 32-plaquette D_4 husk curl-curl operator H_husk(k) and 18x18 Jacobi
 //             cross-check of eps(k)/k^2 = 6, lambda_T/k^2 = 2/3 (< 1e-9), X(k) -> 1 - k^2/18,
-//             S_husk(a_B) -> 1 convergence, independent clock Q and alpha/alpha_SR cross-checks
-//             on 1s-2s and 1s-2p (< 0.5% error, beating < 1% target), and all 3 negative controls
-//             (S = 0 gives -5/3, S = -1 gives -13/3, hard contact knot breaks 1s-2s).
+//             monotonic finite-torus S_husk(a_B = 2, L = 16..48) convergence plus S_husk(a_B) -> 1
+//             (spherical-trace average exact through O(1/a_B^2) for the m_z-averaged 2p multiplet,
+//             where opposite-sign l = 2 quadrupole sublevel shifts cancel identically), independent
+//             clock Q and alpha/alpha_SR cross-checks on 1s-2s and 1s-2p with strict monotonic
+//             decrease across the joint m -> 0, m * a_B -> inf tail (< 0.5% error, genuine min),
+//             and all 3 negative controls (S = 0 gives -5/3, S = -1 gives -13/3, hard contact knot
+//             breaks 1s-2s).
 //   - BSK-G6: Lean 4.35.0 static audit (6 thm_bsk_* theorems, active Vibe.* imports, 0 forbidden),
 //             zero-dep Cargo, 100% zero-PRNG Rust, zero -0.0 JSON, zero comment semicolons,
 //             25-rule open-source/timeless hygiene scan across all 5 files, and wall/RSS budgets.
@@ -160,6 +168,9 @@ type HuskDirCheckJson = {
 type HuskGridSRowJson = {
   readonly l_side: number
   readonly s_gauss_sigma2: number
+  readonly s_1s_ab2: number
+  readonly s_2s_ab2: number
+  readonly s_2p_ab2: number
   readonly s_1s_ab8: number
   readonly s_2s_ab8: number
   readonly s_2p_ab8: number
@@ -223,8 +234,10 @@ type RustArtifactJson = {
   readonly epistemic_boundaries: {
     readonly bare_u_zero_link_isotropic_clocks_proved: boolean
     readonly wf4_mixer_restores_o4_isotropy: boolean
+    readonly mixer_192d_has_176_flat_orthogonal_bands: boolean
     readonly bound_pair_quartic_continuum_limit_one: boolean
     readonly darwin_exchange_cancels_static_q: boolean
+    readonly s_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2: boolean
   }
   readonly self_tests: {
     readonly all_passed: boolean
@@ -261,11 +274,16 @@ type RustArtifactJson = {
     readonly bare_zero_weight_axis: number
     readonly bare_zero_weight_face: number
     readonly bare_zero_weight_body: number
-    readonly mixer_branch_rms_over_drift: number
-    readonly mixer_stationary_weight: number
-    readonly neg_theta0_kurtosis: number
-    readonly neg_theta0_inertia_ratio: number
-    readonly neg_theta0_branch_rms: number
+    readonly mixer_16d_mean_drift_speed: number
+    readonly mixer_16d_branch_rms_over_drift: number
+    readonly mixer_16d_stationary_weight: number
+    readonly mixer_192d_flat_band_count: number
+    readonly mixer_192d_flat_band_fraction: number
+    readonly mixer_192d_orth_flat_err: number
+    readonly neg_theta0_u1_identity_err: number
+    readonly neg_unmixed_lineon_kurtosis: number
+    readonly neg_unmixed_lineon_inertia_ratio: number
+    readonly neg_unmixed_lineon_branch_rms: number
     readonly mixer_rows: readonly MixerDispersionRowJson[]
   }
   readonly part_b_quartic_continuum: {
@@ -768,6 +786,200 @@ function tsHuskDarwinX(
   }
 }
 
+// 16-point Gauss-Legendre quadrature on [-1, 1] for independent TS radial Bessel spot-check
+const TS_GL16_X: readonly number[] = [
+  -0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.755404408355003,
+  -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.09501250983763744,
+  0.09501250983763744, 0.2816035507792589, 0.4580167776572274, 0.6178762444026438,
+  0.755404408355003, 0.8656312023878318, 0.9445750230732326, 0.9894009349916499,
+]
+const TS_GL16_W: readonly number[] = [
+  0.027152459411754095, 0.06225352393864789, 0.09515851168249278, 0.12462897125553387,
+  0.14959598881657673, 0.16915651939500254, 0.18260341504492359, 0.1894506104550685,
+  0.1894506104550685, 0.18260341504492359, 0.16915651939500254, 0.14959598881657673,
+  0.12462897125553387, 0.09515851168249278, 0.06225352393864789, 0.027152459411754095,
+]
+
+// Independent TS Householder tridiagonalization + implicit QL symmetric eigensolver
+function tsSymEigenVals(matIn: Float64Array, n: number): number[] {
+  const a = Float64Array.from(matIn)
+  const d = new Float64Array(n)
+  const e = new Float64Array(n)
+  for (let i = n - 1; i >= 1; i--) {
+    const l = i - 1
+    let h = 0
+    let scale = 0
+    if (l > 0) {
+      for (let k = 0; k <= l; k++) {
+        scale += Math.abs(a[i * n + k]!)
+      }
+      if (scale === 0) {
+        e[i] = a[i * n + l]!
+      } else {
+        for (let k = 0; k <= l; k++) {
+          const val = a[i * n + k]! / scale
+          a[i * n + k] = val
+          h += val * val
+        }
+        const f = a[i * n + l]!
+        const g = f >= 0 ? -Math.sqrt(h) : Math.sqrt(h)
+        e[i] = scale * g
+        h -= f * g
+        a[i * n + l] = f - g
+        let fAcc = 0
+        for (let j = 0; j <= l; j++) {
+          let gAcc = 0
+          for (let k = 0; k <= j; k++) {
+            gAcc += a[j * n + k]! * a[i * n + k]!
+          }
+          for (let k = j + 1; k <= l; k++) {
+            gAcc += a[k * n + j]! * a[i * n + k]!
+          }
+          e[j] = gAcc / h
+          fAcc += e[j]! * a[i * n + j]!
+        }
+        const hh = fAcc / (h + h)
+        for (let j = 0; j <= l; j++) {
+          const fj = a[i * n + j]!
+          const gj = e[j]! - hh * fj
+          e[j] = gj
+          for (let k = 0; k <= j; k++) {
+            a[j * n + k] = a[j * n + k]! - (fj * e[k]! + gj * a[i * n + k]!)
+          }
+        }
+      }
+    } else {
+      e[i] = a[i * n + l]!
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    d[i] = a[i * n + i]!
+  }
+  for (let i = 1; i < n; i++) {
+    e[i - 1] = e[i]!
+  }
+  e[n - 1] = 0
+  for (let l = 0; l < n; l++) {
+    for (let iter = 0; iter < 120; iter++) {
+      let m = l
+      while (
+        m + 1 < n &&
+        Math.abs(e[m]!) > 1e-15 * Math.max(1e-300, Math.abs(d[m]!) + Math.abs(d[m + 1]!))
+      ) {
+        m++
+      }
+      if (m === l) {
+        break
+      }
+      let g = (d[l + 1]! - d[l]!) / (2 * e[l]!)
+      let r = Math.hypot(g, 1)
+      g = d[m]! - d[l]! + e[l]! / (g + (g >= 0 ? r : -r))
+      let s = 1
+      let c = 1
+      let p = 0
+      let broke = false
+      for (let i = m - 1; i >= l; i--) {
+        const f = s * e[i]!
+        const b = c * e[i]!
+        r = Math.hypot(f, g)
+        e[i + 1] = r
+        if (r === 0) {
+          d[i + 1] = d[i + 1]! - p
+          e[m] = 0
+          broke = true
+          break
+        }
+        s = f / r
+        c = g / r
+        g = d[i + 1]! - p
+        r = (d[i]! - g) * s + 2 * c * b
+        p = s * r
+        d[i + 1] = g + p
+        g = c * r - b
+      }
+      if (broke) {
+        continue
+      }
+      d[l] = d[l]! - p
+      e[l] = g
+      e[m] = 0
+    }
+  }
+  return Array.from(d).sort((x, y) => x - y)
+}
+
+function tsKineticL0D4(m: number, kCm: number, q: number): number {
+  const mCyc = 2 * m
+  const halfK = 0.5 * kCm
+  let sum = 0
+  for (let i = 0; i < 16; i++) {
+    const u = TS_GL16_X[i]!
+    const w = TS_GL16_W[i]!
+    const qp = q * Math.sqrt(Math.max(0, 1 - u * u))
+    const ep = tsDiracMixerEnergy([halfK + q * u, qp, 0, 0], mCyc)
+    const em = tsDiracMixerEnergy([halfK - q * u, -qp, 0, 0], mCyc)
+    sum += 0.5 * w * (ep + em)
+  }
+  return sum
+}
+
+// Fast independent TS l = 0 radial Bessel Hamiltonian eigensolve spot-check (n_r = 56, ~4 ms)
+function tsSolveL0RadialSpotCheck(
+  m: number,
+  aB: number,
+  nR: number,
+  mQ: number,
+): { readonly e0: number; readonly aPair: number; readonly cPair: number; readonly rhoPair: number } {
+  const aMem = 1 / (8 * Math.tan(m))
+  const alphaC = (4 * aMem) / aB
+  const rBox = 16 * aB
+  const dr = rBox / mQ
+  const scale = Math.sqrt(2 / rBox)
+  const ks = Array.from({ length: nR }, (_, idx) => ((idx + 1) * Math.PI) / rBox)
+  const bMat = new Float64Array(nR * mQ)
+  const vVals = new Float64Array(mQ)
+  for (let j = 0; j < mQ; j++) {
+    const r = (j + 0.5) * dr
+    vVals[j] = -alphaC / Math.sqrt(r * r + 0.25 * 0.25)
+    for (let n = 0; n < nR; n++) {
+      bMat[n * mQ + j] = scale * Math.sqrt(dr) * Math.sin(ks[n]! * r)
+    }
+  }
+  const vMat = new Float64Array(nR * nR)
+  for (let a = 0; a < nR; a++) {
+    for (let b = 0; b <= a; b++) {
+      let s = 0
+      for (let j = 0; j < mQ; j++) {
+        s += bMat[a * mQ + j]! * vVals[j]! * bMat[b * mQ + j]!
+      }
+      vMat[a * nR + b] = s
+      vMat[b * nR + a] = s
+    }
+  }
+  const solveGround = (kCm: number): number => {
+    const hMat = Float64Array.from(vMat)
+    for (let i = 0; i < nR; i++) {
+      hMat[i * nR + i] = hMat[i * nR + i]! + tsKineticL0D4(m, kCm, ks[i]!)
+    }
+    return tsSymEigenVals(hMat, nR)[0]!
+  }
+  const e0 = solveGround(0)
+  const dk = 0.02 * m
+  const rows: number[][] = []
+  const ys: number[] = []
+  for (const kv of [dk, 2 * dk, 3 * dk, 4 * dk]) {
+    const ek = solveGround(kv)
+    const k2 = kv * kv
+    rows.push([1, k2, k2 * k2])
+    ys.push((ek - e0) / k2)
+  }
+  const coeffs = tsLeastSquares(rows, ys)
+  const aPair = coeffs[0]!
+  const cPair = coeffs[1]!
+  const rhoPair = (-2 * e0 * cPair) / (aPair * aPair)
+  return { e0, aPair, cPair, rhoPair }
+}
+
 // =================================================================================================
 // COMMENT / LEAN STATIC PARSING HELPERS
 // =================================================================================================
@@ -885,10 +1097,18 @@ function gate1SchemaSelfTestsAndBoundaries(data: RustArtifactJson): void {
   )
   assert(eb.wf4_mixer_restores_o4_isotropy === true, 'wf4_mixer_restores_o4_isotropy must be true')
   assert(
+    eb.mixer_192d_has_176_flat_orthogonal_bands === true,
+    'mixer_192d_has_176_flat_orthogonal_bands must be explicitly disclosed as true',
+  )
+  assert(
     eb.bound_pair_quartic_continuum_limit_one === true,
     'bound_pair_quartic_continuum_limit_one must be true',
   )
   assert(eb.darwin_exchange_cancels_static_q === true, 'darwin_exchange_cancels_static_q must be true')
+  assert(
+    eb.s_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2 === true,
+    's_2p_spherical_trace_exact_for_mz_averaged_multiplet_o1_ab2 must be explicitly disclosed as true',
+  )
 
   const st = data.self_tests
   assert(st.all_passed === true, 'Rust self_tests.all_passed must be true')
@@ -904,8 +1124,8 @@ function gate1SchemaSelfTestsAndBoundaries(data: RustArtifactJson): void {
   assert(st.mixer_192_sin_eigen_err < 1e-12, `16D sin eigen err: ${st.mixer_192_sin_eigen_err}`)
   assert(st.l0_basis_ortho_err < 1e-12, `l=0 basis ortho err: ${st.l0_basis_ortho_err}`)
   assert(st.l1_basis_ortho_err < 1e-11, `l=1 basis ortho err: ${st.l1_basis_ortho_err}`)
-  assert(st.hydrogen_1s_rel_err < 5e-3, `Hydrogen 1s calibration err: ${st.hydrogen_1s_rel_err}`)
-  assert(st.hydrogen_2p_rel_err < 5e-3, `Hydrogen 2p calibration err: ${st.hydrogen_2p_rel_err}`)
+  assert(st.hydrogen_1s_rel_err < 1e-4, `Hydrogen 1s calibration err: ${st.hydrogen_1s_rel_err}`)
+  assert(st.hydrogen_2p_rel_err < 1e-4, `Hydrogen 2p calibration err: ${st.hydrogen_2p_rel_err}`)
   assert(st.max_eig_residual < 1e-11, `Max eigensolver residual: ${st.max_eig_residual}`)
   assert(st.d4_plaquette_count === 32, `Expected 32 D_4 plaquettes, got ${st.d4_plaquette_count}`)
 
@@ -1001,8 +1221,37 @@ function gate3Wf4MixerAndIsotropy(data: RustArtifactJson): void {
   const t0 = performance.now()
   const pa = data.part_a_isotropy_and_mixer
   assert(pa.mixer_rows.length >= 15, `Expected >= 15 mixer rows, got ${pa.mixer_rows.length}`)
-  assert(pa.mixer_branch_rms_over_drift === 0, 'Mixer branch splitting must be 0')
-  assert(pa.mixer_stationary_weight === 0, 'Mixer stationary weight must be 0')
+
+  // Cross-check U_16(k) finite-difference group velocity against independent TS central difference
+  const dkFd = 1e-4
+  const tsDriftSpeed =
+    (tsDiracMixerEnergy([0.1 + dkFd, 0, 0, 0], 0.1) - tsDiracMixerEnergy([0.1 - dkFd, 0, 0, 0], 0.1)) /
+    (2 * dkFd)
+  assert(
+    Math.abs(pa.mixer_16d_mean_drift_speed - tsDriftSpeed) < 1e-8,
+    `16D U_16(k) drift speed mismatch: ${pa.mixer_16d_mean_drift_speed} vs ${tsDriftSpeed}`,
+  )
+  assert(
+    pa.mixer_16d_branch_rms_over_drift < 1e-8,
+    `16D Dirac subspace branch splitting too large: ${pa.mixer_16d_branch_rms_over_drift}`,
+  )
+  assert(
+    pa.mixer_16d_stationary_weight === 0,
+    `16D Dirac subspace must have 0 stationary bands, got ${pa.mixer_16d_stationary_weight}`,
+  )
+  // Explicitly verify the 176 flat stationary orthogonal bands on the full 192D Hilbert space
+  assert(
+    pa.mixer_192d_flat_band_count === 176,
+    `Expected 176 flat orthogonal bands on 192D U_cyc, got ${pa.mixer_192d_flat_band_count}`,
+  )
+  assert(
+    Math.abs(pa.mixer_192d_flat_band_fraction - 176 / 192) < 1e-12,
+    `Expected flat band fraction 176/192, got ${pa.mixer_192d_flat_band_fraction}`,
+  )
+  assert(
+    pa.mixer_192d_orth_flat_err < 1e-12,
+    `176D orthogonal complement flat-band err too high: ${pa.mixer_192d_orth_flat_err}`,
+  )
 
   const s2 = Math.SQRT1_2
   const s3 = 1 / Math.sqrt(3)
@@ -1043,19 +1292,31 @@ function gate3Wf4MixerAndIsotropy(data: RustArtifactJson): void {
     probe.cubic_z3_dir_spread_rel > 100 * probe.dir_spread_rel,
     `Cubic Z^3 control must be >100x more anisotropic than D_4 mixer`,
   )
-  assert(Math.abs(pa.neg_theta0_kurtosis - 2) < 1e-12, 'theta=0 negative control kurtosis != 2')
-  assert(Math.abs(pa.neg_theta0_inertia_ratio - 4) < 1e-4, 'theta=0 negative control inertia != 4')
+  // Real theta = 0 (u = 1) control on U_cyc gives complete localization U_cyc = I_192
   assert(
-    Math.abs(pa.neg_theta0_branch_rms - Math.sqrt(3)) < 1e-6,
-    'theta=0 negative control branch rms != sqrt(3)',
+    pa.neg_theta0_u1_identity_err < 1e-13,
+    `theta=0 (u=1) control must yield U_cyc = I_192, got err=${pa.neg_theta0_u1_identity_err}`,
+  )
+  // Separate unmixed 12-line fine-coin lineon baseline
+  assert(
+    Math.abs(pa.neg_unmixed_lineon_kurtosis - 2) < 1e-12,
+    'Unmixed lineon negative control kurtosis != 2',
+  )
+  assert(
+    Math.abs(pa.neg_unmixed_lineon_inertia_ratio - 4) < 1e-4,
+    'Unmixed lineon negative control inertia != 4',
+  )
+  assert(
+    Math.abs(pa.neg_unmixed_lineon_branch_rms - Math.sqrt(3)) < 1e-6,
+    'Unmixed lineon negative control branch rms != sqrt(3)',
   )
 
   recordGate(
     'BSK-G3',
     'Tier A',
-    'Independent TS W(F_4) Mixer Bloch Isotropy, Kurtosis Collapse & Negative Controls',
+    'Independent TS W(F_4) Mixer Bloch Isotropy, 16D Velocities, 176 Flat Bands & Controls',
     true,
-    `disp diff ${maxEnergyDiff.toExponential(1)}, O(k^6) spread ${probe.dir_spread_rel.toExponential(2)} vs Z^3 ${probe.cubic_z3_dir_spread_rel.toExponential(2)}, Dirac err ${probe.dirac_abs_err.toExponential(2)}, kurtosis 2.000 -> ${probe.kurtosis_mix.toFixed(5)}`,
+    `disp diff ${maxEnergyDiff.toExponential(1)}, 16D rms/drift=${pa.mixer_16d_branch_rms_over_drift.toExponential(1)} (176/192 flat orth bands), theta=0->I_192 err=${pa.neg_theta0_u1_identity_err.toExponential(1)}, O(k^6) ${probe.dir_spread_rel.toExponential(2)} vs Z^3 ${probe.cubic_z3_dir_spread_rel.toExponential(2)}, kurtosis 2.000 -> ${probe.kurtosis_mix.toFixed(5)}`,
     t0,
   )
 }
@@ -1144,12 +1405,27 @@ function gate4BoundPairQuarticContinuum(data: RustArtifactJson): void {
     )
   }
 
+  // Independent TS l = 0 radial spherical-Bessel Hamiltonian eigensolve spot-check (n_r = 56, m_q = 168)
+  const refSpot = pb.sweep_rows.find(
+    (r) => Math.abs(r.m - 0.284) < 1e-9 && Math.abs(r.a_b - 16) < 1e-9,
+  )
+  assert(refSpot !== undefined, 'Missing (m=0.284, a_B=16) row for TS radial Bessel spot-check')
+  const tsSpot = tsSolveL0RadialSpotCheck(0.284, 16, 56, 168)
+  const spotE0Diff = Math.abs(tsSpot.e0 - refSpot.e0)
+  const spotARel = Math.abs(tsSpot.aPair - refSpot.a_pair) / Math.abs(refSpot.a_pair)
+  const spotCRel = Math.abs(tsSpot.cPair - refSpot.c_pair) / Math.abs(refSpot.c_pair)
+  const spotRhoDiff = Math.abs(tsSpot.rhoPair - refSpot.rho_pair)
+  assert(spotE0Diff < 1e-4, `TS radial Bessel spot-check e0 mismatch: ${spotE0Diff}`)
+  assert(spotARel < 5e-4, `TS radial Bessel spot-check a_pair rel mismatch: ${spotARel}`)
+  assert(spotCRel < 2e-3, `TS radial Bessel spot-check c_pair rel mismatch: ${spotCRel}`)
+  assert(spotRhoDiff < 3e-3, `TS radial Bessel spot-check rho_pair mismatch: ${spotRhoDiff}`)
+
   recordGate(
     'BSK-G4',
     'Tier A',
-    'Independent TS Bound-Pair Quartic Continuum Extrapolation & Contact-Knot Control',
+    'Independent TS Bound-Pair Radial Bessel Eigensolve, Continuum Regression & Contact-Knot Control',
     true,
-    `rho_member(0.284)=${pb.rho_member_m0284.toFixed(4)}, rho_inf=${pb.rho_continuum_inf.toFixed(5)} (slope ${pb.rho_m2_slope.toFixed(2)} vs 9.33), reg diff ${maxExtrapDiff.toExponential(1)}, knot |diff| >= ${Math.min(...pb.contact_knot_controls.map((c) => Math.abs(c.excess_over_member))).toFixed(2)}`,
+    `rho_member(0.284)=${pb.rho_member_m0284.toFixed(4)}, rho_inf=${pb.rho_continuum_inf.toFixed(5)} (slope ${pb.rho_m2_slope.toFixed(2)} vs 9.33), reg diff ${maxExtrapDiff.toExponential(1)}, TS Bessel spot e0/a/c diff ${spotE0Diff.toExponential(1)}/${spotARel.toExponential(1)}/${spotCRel.toExponential(1)}, knot |diff| >= ${Math.min(...pb.contact_knot_controls.map((c) => Math.abs(c.excess_over_member))).toFixed(2)}`,
     t0,
   )
 }
@@ -1212,6 +1488,17 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
     Math.abs(pc.husk_grid_s_rows[0]!.s_gauss_sigma2 - 0.95945) < 5e-4,
     `Gaussian S(sigma=2, L=16) mismatch: ${pc.husk_grid_s_rows[0]!.s_gauss_sigma2}`,
   )
+  // Verify clean monotonic finite-torus convergence at a_B = 2 (where q_min = 2 * 2pi / L < 1)
+  for (let i = 1; i < pc.husk_grid_s_rows.length; i++) {
+    const prev = pc.husk_grid_s_rows[i - 1]!
+    const curr = pc.husk_grid_s_rows[i]!
+    assert(curr.s_1s_ab2 > prev.s_1s_ab2, 'S_husk(1s, a_B=2, L) must increase monotonically with L')
+    assert(curr.s_2s_ab2 > prev.s_2s_ab2, 'S_husk(2s, a_B=2, L) must increase monotonically with L')
+    assert(
+      Math.abs(curr.s_2p_ab2 - 1) < Math.abs(prev.s_2p_ab2 - 1),
+      '|S_husk(2p, a_B=2, L) - 1| must decrease monotonically with L',
+    )
+  }
   assert(pc.husk_ab_s_rows.length === 5, 'Expected 5 a_B S_husk rows')
   for (let i = 1; i < pc.husk_ab_s_rows.length; i++) {
     assert(
@@ -1240,8 +1527,7 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
       const tsRat2p0 = (r.e_2p / r.r_1s_darwin - r.e_1s / r.r_2p0_darwin) / dEp
       const tsRat2p1 = (r.e_2p / r.r_1s_darwin - r.e_1s / r.r_2p1_darwin) / dEp
       const tsRat2pAvg = (tsRat2p0 + 2 * tsRat2p1) / 3
-      maxDiff = Math.max(
-        maxDiff,
+      const rowDiff = Math.max(
         Math.abs(r.q_static_1s2s - tsQStat),
         Math.abs(r.ratio_static_1s2s - tsRatStat),
         Math.abs(r.q_darwin_1s2s - tsQDar),
@@ -1252,6 +1538,9 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
         Math.abs(r.err_darwin_1s2s - Math.abs(tsRatDar - 1)),
         Math.abs(r.err_darwin_1s2p_avg - Math.abs(tsRat2pAvg - 1)),
       )
+      const rowTol = Math.max(1e-11, 1e-14 * (r.e_1s / dEs))
+      assert(rowDiff < rowTol, `Clock formula mismatch at (m=${r.m}, a_b=${r.a_b}): ${rowDiff} >= ${rowTol}`)
+      maxDiff = Math.max(maxDiff, rowDiff)
       assert(r.q_static_1s2s > 2.6, `Static Q must exceed 2.60 everywhere in ${label}`)
       assert(r.ratio_static_1s2s < -1.5, `Static clock must run fast (< -1.5) everywhere in ${label}`)
     }
@@ -1259,13 +1548,60 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
   }
   const diffDirac = checkSweep(pc.dirac_husk_sweep, 'dirac_husk_sweep')
   const diffD4 = checkSweep(pc.d4_lattice_sweep, 'd4_lattice_sweep')
-  assert(Math.max(diffDirac, diffD4) < 1e-11, `Clock formula mismatch: ${Math.max(diffDirac, diffD4)}`)
+  assert(Math.max(diffDirac, diffD4) < 1e-8, `Clock formula global mismatch: ${Math.max(diffDirac, diffD4)}`)
 
-  // Strict < 0.5% (< 0.005) moving-clock target on BOTH 1s-2s AND 1s-2p
+  // Strict < 0.5% (< 0.005) moving-clock target on BOTH 1s-2s AND 1s-2p, strict monotonic
+  // continuum-tail decrease, and genuine sweep-minimum verification
+  assert(pc.d4_lattice_sweep.length >= 9, `Expected >= 9 d4_lattice_sweep rows, got ${pc.d4_lattice_sweep.length}`)
+  const d4Tail = pc.d4_lattice_sweep.slice(-4)
+  assert(
+    d4Tail[0]!.err_darwin_1s2s < 0.005 && d4Tail[0]!.err_darwin_1s2p_avg < 0.005,
+    `Joint continuum tail entry (m=${d4Tail[0]!.m}, a_B=${d4Tail[0]!.a_b}) must stay < 0.5%`,
+  )
+  for (let i = 1; i < d4Tail.length; i++) {
+    const prev = d4Tail[i - 1]!
+    const curr = d4Tail[i]!
+    assert(
+      curr.m < prev.m && curr.m * curr.a_b > prev.m * prev.a_b,
+      'Joint continuum tail must decrease m while increasing m * a_B',
+    )
+    assert(
+      curr.err_darwin_1s2s < prev.err_darwin_1s2s,
+      `Joint continuum 1s-2s error must decrease strictly monotonically: ${curr.err_darwin_1s2s} >= ${prev.err_darwin_1s2s} at m=${curr.m}`,
+    )
+    assert(
+      curr.err_darwin_1s2p_avg < prev.err_darwin_1s2p_avg,
+      `Joint continuum 1s-2p_avg error must decrease strictly monotonically: ${curr.err_darwin_1s2p_avg} >= ${prev.err_darwin_1s2p_avg} at m=${curr.m}`,
+    )
+    assert(
+      curr.err_darwin_1s2s < 0.005 && curr.err_darwin_1s2p_avg < 0.005,
+      `Joint continuum point (m=${curr.m}, a_B=${curr.a_b}) must stay < 0.5%`,
+    )
+  }
+  const minDirac1s2s = Math.min(...pc.dirac_husk_sweep.map((r) => r.err_darwin_1s2s))
+  const minDirac1s2p = Math.min(...pc.dirac_husk_sweep.map((r) => r.err_darwin_1s2p_avg))
+  const minD41s2s = Math.min(...pc.d4_lattice_sweep.map((r) => r.err_darwin_1s2s))
+  const minD41s2p = Math.min(...pc.d4_lattice_sweep.map((r) => r.err_darwin_1s2p_avg))
+  assert(
+    Math.abs(pc.best_dirac_1s2s_err - minDirac1s2s) < 1e-14,
+    `best_dirac_1s2s_err must equal genuine sweep minimum: ${pc.best_dirac_1s2s_err} vs ${minDirac1s2s}`,
+  )
+  assert(
+    Math.abs(pc.best_dirac_1s2p_err - minDirac1s2p) < 1e-14,
+    `best_dirac_1s2p_err must equal genuine sweep minimum: ${pc.best_dirac_1s2p_err} vs ${minDirac1s2p}`,
+  )
+  assert(
+    Math.abs(pc.best_d4_1s2s_err - minD41s2s) < 1e-14,
+    `best_d4_1s2s_err must equal genuine sweep minimum: ${pc.best_d4_1s2s_err} vs ${minD41s2s}`,
+  )
+  assert(
+    Math.abs(pc.best_d4_1s2p_err - minD41s2p) < 1e-14,
+    `best_d4_1s2p_err must equal genuine sweep minimum: ${pc.best_d4_1s2p_err} vs ${minD41s2p}`,
+  )
   assert(pc.best_dirac_1s2s_err < 0.005, `Dirac+Husk 1s-2s err >= 0.5%: ${pc.best_dirac_1s2s_err}`)
   assert(pc.best_dirac_1s2p_err < 0.005, `Dirac+Husk 1s-2p err >= 0.5%: ${pc.best_dirac_1s2p_err}`)
-  assert(pc.best_d4_1s2s_err < 0.005, `D4+Husk 1s-2s err >= 0.5%: ${pc.best_d4_1s2s_err}`)
-  assert(pc.best_d4_1s2p_err < 0.005, `D4+Husk 1s-2p err >= 0.5%: ${pc.best_d4_1s2p_err}`)
+  assert(pc.best_d4_1s2s_err < 0.001, `D4+Husk 1s-2s err >= 0.1%: ${pc.best_d4_1s2s_err}`)
+  assert(pc.best_d4_1s2p_err < 0.001, `D4+Husk 1s-2p err >= 0.1%: ${pc.best_d4_1s2p_err}`)
 
   // All 3 negative controls
   assert(pc.negative_controls.length === 3, 'Expected 3 moving-clock negative controls')

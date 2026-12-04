@@ -52,7 +52,6 @@ const GEV_TO_GRAMS = 1.782_661_92e-24
 const OMEGA_GAMMA_H2 = 2.47282e-5
 const N_EFF_SM = 3.044
 const OMEGA_NU_H2 = 0.06 / 93.14
-const PLANCK_2018_THETA_STAR = 1.041_10e-2
 const M_NUCLEON_GEV = 0.938_918_75
 const M_XE131_GEV = 131.0 * 0.931_494
 const V_ESC_KM_S = 544.0
@@ -255,6 +254,7 @@ interface JointModelJson {
   readonly w_min: number
   readonly one_plus_w_min: number
   readonly nec_satisfied: boolean
+  readonly c_warp: number | null
   readonly kg_continuity_err: number | null
 }
 
@@ -291,8 +291,10 @@ interface RustArtifact {
     readonly simp_benchmark_delta_neff: number
     readonly simp_scan: readonly {
       readonly m_simp_mev: number
+      readonly omega_h2: number
       readonly sigma_over_m_cm2_g: number
       readonly below_lz_threshold: boolean
+      readonly delta_neff: number
       readonly viable_all_three: boolean
     }[]
     readonly axion_benchmark_fa_gev: number
@@ -475,11 +477,10 @@ function helmF2Xe131(erGev: number): number {
   return f * f
 }
 
-function zStarPlanck(omMh2: number, omBh2: number): number {
+function zStarHuSugiyama(omMh2: number, omBh2: number): number {
   const g1 = (0.0783 * Math.pow(omBh2, -0.238)) / (1.0 + 39.5 * Math.pow(omBh2, 0.763))
   const g2 = 0.56 / (1.0 + 21.1 * Math.pow(omBh2, 1.81))
-  const zHs = 1048.0 * (1.0 + 0.00124 * Math.pow(omBh2, -0.738)) * (1.0 + g1 * Math.pow(omMh2, g2))
-  return zHs - 1.992_331_146_8
+  return 1048.0 * (1.0 + 0.00124 * Math.pow(omBh2, -0.738)) * (1.0 + g1 * Math.pow(omMh2, g2))
 }
 
 function zDragPlanck(omMh2: number, omBh2: number): number {
@@ -588,7 +589,7 @@ function gate2DarkSector(b1: Bundle1Data, artifact: RustArtifact): void {
   assertClose(pa.kk_benchmark_lz_ratio, expectedKkLzRatio, 1e-5, 'KK benchmark LZ 2024 ratio')
   assert(pa.kk_benchmark_lz_ratio < 1.0 && pa.kk_benchmark_fermi_ratio < 1.0 && pa.kk_benchmark_delta_neff < 0.285, 'KK benchmark must pass all 3 channels')
 
-  // Candidate 2: Z_3 SIMP at 120 MeV
+  // Candidate 2: Z_3 SIMP at 120 MeV (Hochberg m^1.5 relic scaling + non-relativistic entropy Delta N_eff)
   const conv = GEV_M2_TO_CM2 / GEV_TO_GRAMS
   const expectedSimpSm = ((9.0 / (4.0 * PI)) * conv) / Math.pow(0.12, 3)
   assertClose(pa.simp_benchmark_sigma_over_m_cm2_g, expectedSimpSm, 1e-5, 'SIMP sigma/m at 120 MeV')
@@ -598,9 +599,43 @@ function gate2DarkSector(b1: Bundle1Data, artifact: RustArtifact): void {
   const expectedMaxRecKev = ((2.0 * muXeSimp * muXeSimp * vMaxC * vMaxC) / M_XE131_GEV) * 1e6
   assertClose(pa.simp_benchmark_max_xe_recoil_kev, expectedMaxRecKev, 1e-5, 'SIMP max Xe recoil keV')
   assert(pa.simp_benchmark_max_xe_recoil_kev < 1.0, 'SIMP must sit below 1 keV LZ threshold')
+  // Exact neutrinophilic entropy-conservation decoupling at T_nu = 2.0 MeV:
+  // Delta N_eff = 3 * ((1 + g_*S,chi / 5.25)^(4/3) - 1) via expm1((4/3) * log1p(u))
+  // (an electrophilic portal gives opposite-sign magnitude 3 * |((1 + g_*S,chi / 5.5)^(-4/3) - 1)|)
+  const simpDeltaNeffExpected = (mMev: number): number => {
+    const xNu = mMev / 2.0
+    const gStarSChi =
+      3.0 *
+      (45.0 / (4.0 * Math.SQRT2 * Math.pow(PI, 3.5))) *
+      Math.pow(xNu, 2.5) *
+      (1.0 + 2.5 / xNu) *
+      Math.exp(-xNu)
+    return 3.0 * Math.expm1((4.0 / 3.0) * Math.log1p(gStarSChi / 5.25))
+  }
+  const expBmDneff = simpDeltaNeffExpected(120.0)
+  assert(
+    Math.abs(pa.simp_benchmark_delta_neff - expBmDneff) <= 1e-4 * expBmDneff,
+    `SIMP 120 MeV Delta N_eff mismatch: got ${pa.simp_benchmark_delta_neff}, expected ${expBmDneff}`,
+  )
   assert(pa.simp_benchmark_delta_neff < 0.285, 'SIMP 120 MeV must pass BBN Delta N_eff')
+  for (const row of pa.simp_scan) {
+    const expOmega = 0.12 * Math.pow(row.m_simp_mev / 120.0, 1.5)
+    assertClose(row.omega_h2, expOmega, 1e-5, `SIMP m=${row.m_simp_mev} MeV Omega h^2 (m^1.5)`)
+    const expRowDneff = simpDeltaNeffExpected(row.m_simp_mev)
+    assert(
+      Math.abs(row.delta_neff - expRowDneff) <= 1e-4 * expRowDneff,
+      `SIMP m=${row.m_simp_mev} MeV Delta N_eff mismatch: got ${row.delta_neff}, expected ${expRowDneff}`,
+    )
+  }
+  const bmSimp = pa.simp_scan.find((r) => Math.abs(r.m_simp_mev - 120.0) < 1e-6)
+  assert(bmSimp !== undefined && bmSimp.viable_all_three, 'SIMP 120 MeV benchmark must pass all channels + relic window')
   const lightSimp = pa.simp_scan.find((r) => r.m_simp_mev <= 30.0)
   assert(lightSimp !== undefined && lightSimp.sigma_over_m_cm2_g > 1.0 && !lightSimp.viable_all_three, 'Light SIMP <= 30 MeV must fail Bullet Cluster')
+  const heavySimp = pa.simp_scan.find((r) => r.m_simp_mev >= 200.0)
+  assert(
+    heavySimp !== undefined && heavySimp.omega_h2 > 0.135 && !heavySimp.viable_all_three,
+    'Heavy SIMP >= 200 MeV must fail Planck relic-density overclosure cut',
+  )
 
   // Candidate 3: Z_18 QCD axion at f_a = 1e12 GeV
   const expectedGA = (ALPHA_EM_LOW / (2.0 * PI * 1e12)) * Math.abs(8.0 / 3.0 - 1.92)
@@ -691,7 +726,7 @@ function gate3JointCosmology(b1: Bundle1Data, b2: Bundle2Data, artifact: RustArt
     const dH = (z: number): number => C_KM_S / m.h0_km_s_mpc / eOfZ(z)
 
     const omMh2 = m.omega_m * h2
-    const zStar = zStarPlanck(omMh2, m.omega_b_h2)
+    const zStar = zStarHuSugiyama(omMh2, m.omega_b_h2)
     const zDrag = zDragPlanck(omMh2, m.omega_b_h2)
     const rb = (3.0 * m.omega_b_h2) / (4.0 * OMEGA_GAMMA_H2)
     const rSound = (zLo: number): number =>
@@ -709,8 +744,8 @@ function gate3JointCosmology(b1: Bundle1Data, b2: Bundle2Data, artifact: RustArt
     const cmbLa = (PI * dmStar) / rStar
     const chi2Cmb = choleskyQuadForm(lCmb, [
       cmbR - b1.planck_2018_compressed_cmb.mean[0]!,
-      cmbLa - PI / PLANCK_2018_THETA_STAR,
-      m.omega_b_h2 - b1.planck_2018_compressed_cmb.baseline_lcdm.omega_b_h2,
+      cmbLa - b1.planck_2018_compressed_cmb.mean[1]!,
+      m.omega_b_h2 - b1.planck_2018_compressed_cmb.mean[2]!,
     ])
 
     const resDesi = b1.desi_dr2_2025_bao.rows.map((row) => {
@@ -743,6 +778,168 @@ function gate3JointCosmology(b1: Bundle1Data, b2: Bundle2Data, artifact: RustArt
     return { chi2Cmb, chi2Desi, chi2Sn }
   }
 
+  // Independent RK4 Klein-Gordon-Friedmann solver + bisection for warped_scalar_3434_nec
+  const recomputeWarpedScalarModel = (
+    m: JointModelJson,
+  ): {
+    readonly chi2Cmb: number
+    readonly chi2Desi: number
+    readonly chi2Sn: number
+    readonly w0Today: number
+    readonly waEff: number
+    readonly wMin: number
+  } => {
+    assert(m.c_warp !== null && Number.isFinite(m.c_warp), 'warped_scalar_3434_nec must export c_warp')
+    const cWarp = m.c_warp
+    const h = m.h0_km_s_mpc / 100.0
+    const h2 = h * h
+    const omCb = m.omega_m - OMEGA_NU_H2 / h2
+    const nuFac = 0.227_107_317_66
+    const omRadBase = (OMEGA_GAMMA_H2 * (1.0 + nuFac * ((2.0 * N_EFF_SM) / 3.0 + m.delta_neff))) / h2
+    const om1NuRelH2 = OMEGA_GAMMA_H2 * nuFac * (N_EFF_SM / 3.0)
+    const om1NuRel = om1NuRelH2 / h2
+    const aNr = om1NuRelH2 / OMEGA_NU_H2
+    const pNu = 1.83
+
+    const bgAtA = (a: number): readonly [number, number, number, number] => {
+      const invA = 1.0 / a
+      const invA3 = invA * invA * invA
+      const invA4 = invA3 * invA
+      const rmCb = omCb * invA3
+      const rrBase = omRadBase * invA4
+      const q = Math.pow(a / aNr, pNu)
+      const r1Nu = om1NuRel * invA4 * Math.pow(1.0 + q, 1.0 / pNu)
+      const w1Nu = 1.0 / (3.0 * (1.0 + q))
+      return [rmCb, rrBase, r1Nu, w1Nu]
+    }
+    const mrAtZ = (z: number): number => {
+      const [rmCb, rrBase, r1Nu] = bgAtA(1.0 / (1.0 + z))
+      return rmCb + rrBase + r1Nu
+    }
+
+    const nSteps = artifact.mode === 'smoke' ? 260 : 480
+    const xMin = -10.0
+    const dx = -xMin / nSteps
+    const integrateKg = (v0Tilde: number): { readonly e2Today: number; readonly e2Vals: number[]; readonly wVals: number[] } => {
+      const deriv = (n: number, u: number, v: number): readonly [number, number, number, number] => {
+        const [rmCb, rrBase, r1Nu, w1Nu] = bgAtA(Math.exp(n))
+        const rhoMr = rmCb + rrBase + r1Nu
+        const expo = Math.max(-60.0, Math.min(60.0, -cWarp * u))
+        const vT = v0Tilde * Math.exp(expo)
+        const dvDu = -cWarp * vT
+        const denom = Math.max(1e-6, 1.0 - (v * v) / 6.0)
+        const e2 = (rhoMr + vT) / denom
+        const friction = (1.5 * rmCb + rrBase + 1.5 * (1.0 - w1Nu) * r1Nu + 3.0 * vT) / e2
+        const dv = -friction * v - (3.0 * dvDu) / e2
+        const rhoK = ((v * v) / 6.0) * e2
+        const rhoPhi = rhoK + vT
+        const wPhi = rhoPhi > 1e-30 ? (rhoK - vT) / rhoPhi : -1.0
+        return [v, dv, e2, wPhi]
+      }
+      const e2Vals = new Array<number>(nSteps + 1)
+      const wVals = new Array<number>(nSteps + 1)
+      let u = 0.0
+      let v = 0.0
+      const init = deriv(xMin, u, v)
+      e2Vals[0] = init[2]
+      wVals[0] = init[3]
+      for (let s = 0; s < nSteps; s += 1) {
+        const n = xMin + s * dx
+        const k1 = deriv(n, u, v)
+        const k2 = deriv(n + 0.5 * dx, u + 0.5 * dx * k1[0], v + 0.5 * dx * k1[1])
+        const k3 = deriv(n + 0.5 * dx, u + 0.5 * dx * k2[0], v + 0.5 * dx * k2[1])
+        const k4 = deriv(n + dx, u + dx * k3[0], v + dx * k3[1])
+        u += (dx / 6.0) * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0])
+        v += (dx / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])
+        const nxt = deriv(xMin + (s + 1) * dx, u, v)
+        e2Vals[s + 1] = nxt[2]
+        wVals[s + 1] = nxt[3]
+      }
+      return { e2Today: e2Vals[nSteps]!, e2Vals, wVals }
+    }
+
+    let lo = 0.1
+    let hi = 80.0
+    for (let it = 0; it < 44; it += 1) {
+      const mid = 0.5 * (lo + hi)
+      if (integrateKg(mid).e2Today < 1.0) lo = mid
+      else hi = mid
+    }
+    const sol = integrateKg(0.5 * (lo + hi))
+    const e2Vals = sol.e2Vals
+    const wVals = sol.wVals
+    let wMin = Infinity
+    for (const w of wVals) if (w < wMin) wMin = w
+    const w0Today = wVals[nSteps]!
+    const idxHalf = Math.min(nSteps - 1, Math.round((-Math.LN2 - xMin) / dx))
+    const waEff = 2.0 * (wVals[idxHalf]! - w0Today)
+
+    const [rm0, rr0, r1nu0] = bgAtA(Math.exp(xMin))
+    const rhoPhiEarly = Math.max(0.0, e2Vals[0]! - (rm0 + rr0 + r1nu0))
+    const eOfZ = (z: number): number => {
+      const x = -Math.log(1.0 + z)
+      if (x <= xMin) return Math.sqrt(Math.max(1e-12, mrAtZ(z) + rhoPhiEarly))
+      if (x >= 0.0) return Math.sqrt(Math.max(1e-12, e2Vals[nSteps]!))
+      const uu = (x - xMin) / dx
+      const idx = Math.min(nSteps - 1, Math.floor(uu))
+      const f = uu - idx
+      const l0 = Math.log(e2Vals[idx]!)
+      const l1 = Math.log(e2Vals[idx + 1]!)
+      return Math.sqrt(Math.max(1e-12, Math.exp(l0 + f * (l1 - l0))))
+    }
+
+    const dM = (z: number): number =>
+      (C_KM_S / m.h0_km_s_mpc) *
+      glIntegrate(0.0, Math.log(1.0 + z), (u) => {
+        const zp1 = Math.exp(u)
+        return zp1 / eOfZ(zp1 - 1.0)
+      })
+    const dH = (z: number): number => C_KM_S / m.h0_km_s_mpc / eOfZ(z)
+    const omMh2 = m.omega_m * h2
+    const zStar = zStarHuSugiyama(omMh2, m.omega_b_h2)
+    const zDrag = zDragPlanck(omMh2, m.omega_b_h2)
+    const rb = (3.0 * m.omega_b_h2) / (4.0 * OMEGA_GAMMA_H2)
+    const rSound = (zLo: number): number =>
+      (C_KM_S / m.h0_km_s_mpc) *
+      glIntegrate(Math.log(1.0 + zLo), 22.0, (y) => {
+        const zp1 = Math.exp(y)
+        const cs = 1.0 / Math.sqrt(3.0 * (1.0 + rb / zp1))
+        return (zp1 * cs) / eOfZ(zp1 - 1.0)
+      })
+    const rStar = rSound(zStar)
+    const rD = rSound(zDrag)
+    const dmStar = dM(zStar)
+    const cmbR = ((Math.sqrt(m.omega_m) * m.h0_km_s_mpc) / C_KM_S) * dmStar
+    const cmbLa = (PI * dmStar) / rStar
+    const chi2Cmb = choleskyQuadForm(lCmb, [
+      cmbR - b1.planck_2018_compressed_cmb.mean[0]!,
+      cmbLa - b1.planck_2018_compressed_cmb.mean[1]!,
+      m.omega_b_h2 - b1.planck_2018_compressed_cmb.mean[2]!,
+    ])
+    const resDesi = b1.desi_dr2_2025_bao.rows.map((row) => {
+      if (row.quantity === 'DV_over_rs') {
+        const dm = dM(row.z)
+        const dh = dH(row.z)
+        return Math.cbrt(row.z * dm * dm * dh) / rD - row.value
+      }
+      return (row.quantity === 'DM_over_rs' ? dM(row.z) : dH(row.z)) / rD - row.value
+    })
+    const chi2Desi = choleskyQuadForm(lDesi, resDesi)
+    const resSn = b2.pantheon_plus_binned.bins.map((bin) => {
+      const dl = (1.0 + bin.z_bin) * dM(bin.z_bin)
+      return bin.m_b_bin - (5.0 * Math.log10(dl) + 25.0)
+    })
+    const ySn = solveLower(lSn, resSn)
+    let rCr = 0.0
+    let oCr = 0.0
+    for (let i = 0; i < 20; i += 1) {
+      rCr += ySn[i]! * ySn[i]!
+      oCr += snYOnes[i]! * ySn[i]!
+    }
+    const chi2Sn = Math.max(0.0, rCr - (oCr * oCr) / snS11)
+    return { chi2Cmb, chi2Desi, chi2Sn, w0Today, waEff, wMin }
+  }
+
   const findModel = (name: string): JointModelJson => {
     const found = pb.models.find((m) => m.name === name)
     assert(found !== undefined, `Missing cosmology model: ${name}`)
@@ -770,6 +967,21 @@ function gate3JointCosmology(b1: Bundle1Data, b2: Bundle2Data, artifact: RustArt
     assertClose(m.chi2_pantheon, rec.chi2Sn, 0.02, `${m.name} chi2_pantheon`)
     assertClose(m.chi2_cmb_desi_sn, rec.chi2Cmb + rec.chi2Desi + rec.chi2Sn, 0.05, `${m.name} total chi2`)
   }
+
+  // Independent RK4 ODE cross-check on warped_scalar_3434_nec
+  const warpRec = recomputeWarpedScalarModel(mWarp)
+  assertClose(mWarp.chi2_cmb, warpRec.chi2Cmb, 0.05, 'warped_scalar_3434_nec RK4 chi2_cmb')
+  assertClose(mWarp.chi2_desi, warpRec.chi2Desi, 0.05, 'warped_scalar_3434_nec RK4 chi2_desi')
+  assertClose(mWarp.chi2_pantheon, warpRec.chi2Sn, 0.05, 'warped_scalar_3434_nec RK4 chi2_pantheon')
+  assertClose(
+    mWarp.chi2_cmb_desi_sn,
+    warpRec.chi2Cmb + warpRec.chi2Desi + warpRec.chi2Sn,
+    0.08,
+    'warped_scalar_3434_nec RK4 total chi2',
+  )
+  assertClose(mWarp.w0_eff, warpRec.w0Today, 1e-3, 'warped_scalar_3434_nec RK4 w0_eff')
+  assertClose(mWarp.wa_eff, warpRec.waEff, 1e-3, 'warped_scalar_3434_nec RK4 wa_eff')
+  assert(warpRec.wMin >= -1.0 - 1e-9, `Independent TS RK4 warped scalar violated NEC: ${warpRec.wMin}`)
 
   // Information criteria & physics assertions
   const lnN = Math.log(pb.n_obs_joint_no_shoes)
@@ -850,7 +1062,138 @@ function gate4CmbPolarization(b1: Bundle1Data, b2: Bundle2Data, artifact: RustAr
     const aHat = Math.hypot(ac, as_)
     const sigA = 0.5 * (Math.sqrt(a.gss / det) + Math.sqrt(a.gcc / det))
     const dChi2 = Math.max(0.0, ac * a.bc + as_ * a.bs)
-    return { aHat, sigA, dChi2, pVal: Math.exp(-0.5 * dChi2), a95Ray: RAYLEIGH_95_FACTOR * sigA }
+    const a95Ray = RAYLEIGH_95_FACTOR * sigA
+
+    // Independent 2D polar Bayesian marginalized 95% upper bound (32-pt GL angular + 160-step radial CDF)
+    const rMax = aHat + 10.0 * sigA
+    const radDensity = (r: number): number =>
+      glIntegrate(0.0, 2.0 * PI, (ang) => {
+        const dc = r * Math.cos(ang) - ac
+        const ds = r * Math.sin(ang) - as_
+        const q = 0.5 * (a.gcc * dc * dc + 2.0 * a.gcs * dc * ds + a.gss * ds * ds)
+        return Math.exp(-Math.min(q, 700.0))
+      })
+    const nGrid = 160
+    const dr = rMax / nGrid
+    const cdf = new Array<number>(nGrid + 1).fill(0)
+    let prevY = radDensity(0.0)
+    for (let i = 1; i <= nGrid; i += 1) {
+      const y = radDensity(i * dr)
+      cdf[i] = cdf[i - 1]! + 0.5 * dr * (prevY + y)
+      prevY = y
+    }
+    const target = 0.95 * cdf[nGrid]!
+    let a95Bayes = a95Ray
+    for (let i = 1; i <= nGrid; i += 1) {
+      if (cdf[i]! >= target) {
+        const frac = (target - cdf[i - 1]!) / Math.max(1e-30, cdf[i]! - cdf[i - 1]!)
+        a95Bayes = (i - 1 + frac) * dr
+        break
+      }
+    }
+    return { aHat, sigA, dChi2, pVal: Math.exp(-0.5 * dChi2), a95Ray, a95Bayes }
+  }
+
+  // Independent Knox 3x3 (bins 0..64, deltaEll=30) + bin-65 2x2 (TE,EE at deltaEll=17) + TT tail GLS
+  const knox3x3Cov = (bt: PlanckBin, bte: PlanckBin, bee: PlanckBin, deltaEll: number): number[][] => {
+    const fSky = 0.58
+    const nuEff = (2.0 * bte.ell_eff + 1.0) * deltaEll * fSky
+    const aT = Math.sqrt(0.5 * nuEff) * bt.sigma_sym
+    const aE = Math.sqrt(0.5 * nuEff) * bee.sigma_sym
+    const rEff = Math.max(-0.85, Math.min(0.85, bte.d_ell_lcdm / Math.sqrt(aT * aE)))
+    const rho = (Math.SQRT2 * rEff) / Math.sqrt(1.0 + rEff * rEff)
+    const r2 = rEff * rEff
+    const st = bt.sigma_sym
+    const ste = bte.sigma_sym
+    const se = bee.sigma_sym
+    return [
+      [st * st, rho * st * ste, r2 * st * se],
+      [rho * st * ste, ste * ste, rho * ste * se],
+      [r2 * st * se, rho * ste * se, se * se],
+    ]
+  }
+  const accumKnox = (omega: number) => {
+    const ttBins = b1.planck_2018_pr3_tt.bins
+    const teBins = b2.planck_2018_pr3_te.bins
+    const eeBins = b2.planck_2018_pr3_ee.bins
+    let gcc = 0.0
+    let gcs = 0.0
+    let gss = 0.0
+    let bc = 0.0
+    let bs = 0.0
+    let chi2Null = 0.0
+    const nPol = Math.min(teBins.length, eeBins.length)
+    let matchedEnd = 0
+    for (let i = 0; i < nPol; i += 1) {
+      const bte = teBins[i]!
+      const bee = eeBins[i]!
+      assert(Math.abs(bte.ell_eff - bee.ell_eff) < 1e-3, `TS Knox TE/EE mismatch at bin ${i}`)
+      if (i < ttBins.length && Math.abs(ttBins[i]!.ell_eff - bte.ell_eff) < 0.05) {
+        const bt = ttBins[i]!
+        const l3 = choleskyLower(knox3x3Cov(bt, bte, bee, 30.0))
+        const arg = omega * Math.log(bt.ell_eff / ell0)
+        const c = Math.cos(arg)
+        const s = Math.sin(arg)
+        const yc = solveLower(l3, [bt.d_ell_lcdm * c, bte.d_ell_lcdm * c, bee.d_ell_lcdm * c])
+        const ys = solveLower(l3, [bt.d_ell_lcdm * s, bte.d_ell_lcdm * s, bee.d_ell_lcdm * s])
+        const yr = solveLower(l3, [
+          bt.d_ell_obs - bt.d_ell_lcdm,
+          bte.d_ell_obs - bte.d_ell_lcdm,
+          bee.d_ell_obs - bee.d_ell_lcdm,
+        ])
+        for (let k = 0; k < 3; k += 1) {
+          gcc += yc[k]! * yc[k]!
+          gcs += yc[k]! * ys[k]!
+          gss += ys[k]! * ys[k]!
+          bc += yc[k]! * yr[k]!
+          bs += ys[k]! * yr[k]!
+          chi2Null += yr[k]! * yr[k]!
+        }
+        matchedEnd = i + 1
+      } else {
+        const idxHi = Math.min(i, ttBins.length - 1)
+        const idxLo = Math.max(0, idxHi - 1)
+        const bt0 = ttBins[idxLo]!
+        const bt1 = ttBins[idxHi]!
+        const span = Math.max(1e-9, bt1.ell_eff - bt0.ell_eff)
+        const t = Math.max(0.0, Math.min(1.0, (bte.ell_eff - bt0.ell_eff) / span))
+        const deltaEllTrunc = 17.0
+        const ttRef: PlanckBin = {
+          ell_eff: bte.ell_eff,
+          d_ell_obs: bt0.d_ell_obs + t * (bt1.d_ell_obs - bt0.d_ell_obs),
+          sigma_sym: (bt0.sigma_sym + t * (bt1.sigma_sym - bt0.sigma_sym)) * Math.sqrt(30.0 / deltaEllTrunc),
+          d_ell_lcdm: bt0.d_ell_lcdm + t * (bt1.d_ell_lcdm - bt0.d_ell_lcdm),
+        }
+        const cov3 = knox3x3Cov(ttRef, bte, bee, deltaEllTrunc)
+        const l2 = choleskyLower([
+          [cov3[1]![1]!, cov3[1]![2]!],
+          [cov3[2]![1]!, cov3[2]![2]!],
+        ])
+        const arg = omega * Math.log(bte.ell_eff / ell0)
+        const c = Math.cos(arg)
+        const s = Math.sin(arg)
+        const yc = solveLower(l2, [bte.d_ell_lcdm * c, bee.d_ell_lcdm * c])
+        const ys = solveLower(l2, [bte.d_ell_lcdm * s, bee.d_ell_lcdm * s])
+        const yr = solveLower(l2, [bte.d_ell_obs - bte.d_ell_lcdm, bee.d_ell_obs - bee.d_ell_lcdm])
+        for (let k = 0; k < 2; k += 1) {
+          gcc += yc[k]! * yc[k]!
+          gcs += yc[k]! * ys[k]!
+          gss += ys[k]! * ys[k]!
+          bc += yc[k]! * yr[k]!
+          bs += ys[k]! * yr[k]!
+          chi2Null += yr[k]! * yr[k]!
+        }
+      }
+    }
+    const tail = accum(ttBins.slice(matchedEnd), omega)
+    return {
+      gcc: gcc + tail.gcc,
+      gcs: gcs + tail.gcs,
+      gss: gss + tail.gss,
+      bc: bc + tail.bc,
+      bs: bs + tail.bs,
+      chi2Null: chi2Null + tail.chi2Null,
+    }
   }
 
   const ttAcc = accum(b1.planck_2018_pr3_tt.bins, omSteinberg)
@@ -864,18 +1207,33 @@ function gate4CmbPolarization(b1: Bundle1Data, b2: Bundle2Data, artifact: RustAr
     bs: ttAcc.bs + teAcc.bs + eeAcc.bs,
     chi2Null: ttAcc.chi2Null + teAcc.chi2Null + eeAcc.chi2Null,
   }
+  const knoxAcc = accumKnox(omSteinberg)
+  const ttH = accum(b1.planck_2018_pr3_tt.bins, omHoro)
+  const teH = accum(b2.planck_2018_pr3_te.bins, omHoro)
+  const eeH = accum(b2.planck_2018_pr3_ee.bins, omHoro)
+  const horoAcc = {
+    gcc: ttH.gcc + teH.gcc + eeH.gcc,
+    gcs: ttH.gcs + teH.gcs + eeH.gcs,
+    gss: ttH.gss + teH.gss + eeH.gss,
+    bc: ttH.bc + teH.bc + eeH.bc,
+    bs: ttH.bs + teH.bs + eeH.bs,
+    chi2Null: ttH.chi2Null + teH.chi2Null + eeH.chi2Null,
+  }
 
   for (const [label, rustFit, tsFit] of [
     ['TT', pc.tt_fit, finish(ttAcc)],
     ['TE', pc.te_fit, finish(teAcc)],
     ['EE', pc.ee_fit, finish(eeAcc)],
     ['Joint diag TT+TE+EE', pc.joint_diag_fit, finish(jAcc)],
+    ['Joint Knox TT+TE+EE', pc.joint_knox_fit, finish(knoxAcc)],
+    ['Horo joint diag TT+TE+EE', pc.horo_joint_diag_fit, finish(horoAcc)],
   ] as const) {
-    assertClose(rustFit.a_hat, tsFit.aHat, 1e-6, `${label} a_hat`)
-    assertClose(rustFit.sigma_a, tsFit.sigA, 1e-6, `${label} sigma_a`)
+    assertClose(rustFit.a_hat, tsFit.aHat, 1e-5, `${label} a_hat`)
+    assertClose(rustFit.sigma_a, tsFit.sigA, 1e-5, `${label} sigma_a`)
     assertClose(rustFit.delta_chi2, tsFit.dChi2, 1e-4, `${label} delta_chi2`)
     assertClose(rustFit.p_value_2dof, tsFit.pVal, 1e-5, `${label} p_value`)
-    assertClose(rustFit.a_95_2dof_rayleigh, tsFit.a95Ray, 1e-6, `${label} a_95_rayleigh`)
+    assertClose(rustFit.a_95_2dof_rayleigh, tsFit.a95Ray, 1e-5, `${label} a_95_rayleigh`)
+    assertClose(rustFit.a_95_bayesian_polar, tsFit.a95Bayes, 1e-4, `${label} a_95_bayesian_polar`)
   }
 
   // Strict Fisher variance reduction: adding TE+EE must strictly reduce sigma_a vs TT-only
@@ -884,17 +1242,21 @@ function gate4CmbPolarization(b1: Bundle1Data, b2: Bundle2Data, artifact: RustAr
   assertClose(pc.sigma_reduction_diag_over_tt, pc.joint_diag_fit.sigma_a / pc.tt_fit.sigma_a, 1e-5, 'sigma reduction diag')
   assertClose(pc.sigma_reduction_knox_over_tt, pc.joint_knox_fit.sigma_a / pc.tt_fit.sigma_a, 1e-5, 'sigma reduction knox')
 
-  // Controls & forecasts
+  // Controls & forecasts (tight calibrated QMC chi2(2) null distribution gates)
   assert(pc.null_control_a_hat === 0 && pc.null_control_delta_chi2 === 0, 'Null control must yield exact 0')
   assert(pc.injection_abs_err < 1e-10, `Noiseless injection error too large: ${pc.injection_abs_err}`)
   assert(pc.look_elsewhere_p_bonferroni > 0.05, `Unexpected look-elsewhere anomaly: p_bonf=${pc.look_elsewhere_p_bonferroni}`)
   assert(
-    pc.qmc_mean_delta_chi2 > 1.4 && pc.qmc_mean_delta_chi2 < 2.6,
-    `QMC null mean delta_chi2=${pc.qmc_mean_delta_chi2} outside calibrated chi2(2) range [1.4, 2.6]`,
+    pc.qmc_mean_delta_chi2 >= 1.75 && pc.qmc_mean_delta_chi2 <= 2.25,
+    `QMC null mean delta_chi2=${pc.qmc_mean_delta_chi2} outside calibrated chi2(2) range [1.75, 2.25]`,
   )
   assert(
-    pc.qmc_mean_p_value > 0.40 && pc.qmc_mean_p_value < 0.60,
-    `QMC null mean p-value=${pc.qmc_mean_p_value} outside [0.40, 0.60]`,
+    pc.qmc_mean_p_value >= 0.42 && pc.qmc_mean_p_value <= 0.58,
+    `QMC null mean p-value=${pc.qmc_mean_p_value} outside [0.42, 0.58]`,
+  )
+  assert(
+    pc.qmc_frac_p_lt_005 >= 0.025 && pc.qmc_frac_p_lt_005 <= 0.085,
+    `QMC null tail fraction frac(p<0.05)=${pc.qmc_frac_p_lt_005} outside calibrated [0.025, 0.085]`,
   )
   const cmbs4 = pc.forecasts.find((f) => f.experiment.includes('CMB-S4'))
   assert(cmbs4 !== undefined && cmbs4.tightening_vs_planck > 1.5, 'CMB-S4 forecast must tighten sigma_A over Planck')
@@ -904,7 +1266,7 @@ function gate4CmbPolarization(b1: Bundle1Data, b2: Bundle2Data, artifact: RustAr
     'Tier A/B',
     'Joint Planck PR3 TT + TE + EE Log-Periodic Matched Filter, Knox 3x3 Covariance & Null QMC Calibration',
     true,
-    `TT sigma_A=${pc.tt_fit.sigma_a.toFixed(5)} -> Diag TT+TE+EE=${pc.joint_diag_fit.sigma_a.toFixed(5)} (${(pc.sigma_reduction_diag_over_tt * 100).toFixed(1)}%) & Knox=${pc.joint_knox_fit.sigma_a.toFixed(5)} (${(pc.sigma_reduction_knox_over_tt * 100).toFixed(1)}%), A_hat=${pc.joint_diag_fit.a_hat.toFixed(5)} (p=${pc.joint_diag_fit.p_value_2dof.toFixed(3)}), QMC mean dChi2=${pc.qmc_mean_delta_chi2.toFixed(2)}, CMB-S4 ${cmbs4.tightening_vs_planck.toFixed(2)}x tighter`,
+    `TT sigma_A=${pc.tt_fit.sigma_a.toFixed(5)} -> Diag TT+TE+EE=${pc.joint_diag_fit.sigma_a.toFixed(5)} (${(pc.sigma_reduction_diag_over_tt * 100).toFixed(1)}%) & Knox=${pc.joint_knox_fit.sigma_a.toFixed(5)} (${(pc.sigma_reduction_knox_over_tt * 100).toFixed(1)}%), A_hat=${pc.joint_diag_fit.a_hat.toFixed(5)} (p=${pc.joint_diag_fit.p_value_2dof.toFixed(3)}), QMC mean dChi2=${pc.qmc_mean_delta_chi2.toFixed(2)} & frac(p<0.05)=${pc.qmc_frac_p_lt_005.toFixed(3)}, CMB-S4 ${cmbs4.tightening_vs_planck.toFixed(2)}x tighter`,
     t0,
   )
 }

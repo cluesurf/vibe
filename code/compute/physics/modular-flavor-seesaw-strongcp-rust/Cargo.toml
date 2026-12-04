@@ -2,7 +2,7 @@
 name = "modular-flavor-seesaw-strongcp-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Deterministic zero-parameter SL(2, Z) modular stabilization, charged-fermion hierarchy wall, coupled A_4 and S_4 Type-I seesaw with Weinberg operator RGE, and 16-decade 2-loop strong-CP RGE survival engine"
+description = "Deterministic fixed-modulus SL(2, Z) modular stabilization, charged-fermion hierarchy wall, coupled A_4 and S_4 Type-I seesaw with Weinberg operator RGE, and 16-decade 2-loop strong-CP RGE survival engine"
 
 [dependencies]
 

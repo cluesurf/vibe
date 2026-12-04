@@ -16,7 +16,6 @@ const GEV_TO_GRAMS: f64 = 1.782_661_92e-24;
 const OMEGA_GAMMA_H2: f64 = 2.47282e-5;
 const N_EFF_SM: f64 = 3.044;
 const OMEGA_NU_H2: f64 = 0.06 / 93.14;
-const PLANCK_2018_THETA_STAR: f64 = 1.041_10e-2;
 const PLANCK_2018_OMEGA_C_H2_SIGMA: f64 = 0.0012;
 const PLANCK_2018_NEFF_SIGMA: f64 = 0.17;
 const PLANCK_2018_DELTA_NEFF_95CL: f64 = 0.285;
@@ -29,10 +28,6 @@ const H_CHEEGER_LOWER: f64 = 17.0 / 18.0;
 const ALPHA_EM_LOW: f64 = 1.0 / 137.035_999_084;
 const Z_95_ONESIDED: f64 = 1.644_853_626_951_472_2;
 const RAYLEIGH_95_FACTOR: f64 = 2.447_746_830_680_816_6;
-
-fn planck_2018_la_target() -> f64 {
-    PI / PLANCK_2018_THETA_STAR
-}
 
 // =================================================================================================
 // PURE-RUST FIPS 180-4 SHA-256 (ZERO EXTERNAL DEPENDENCIES)
@@ -469,7 +464,6 @@ struct CombinedCosmoData {
     sn_cov: Vec<f64>,
     planck_cmb_mean: [f64; 3],
     planck_cmb_cov: Vec<f64>,
-    planck_baseline_omega_b_h2: f64,
     planck_omega_c_h2: f64,
     shoes_h0: f64,
     shoes_sigma: f64,
@@ -667,7 +661,6 @@ fn load_combined_data(data_dir: &Path) -> CombinedCosmoData {
         }
     }
     let base_lcdm = cmb_obj.get("baseline_lcdm");
-    let planck_baseline_omega_b_h2 = base_lcdm.get("omega_b_h2").as_f64();
     let planck_omega_c_h2 = base_lcdm.get("omega_c_h2").as_f64();
 
     let shoes_obj = j1.get("shoes_2022_h0");
@@ -711,7 +704,6 @@ fn load_combined_data(data_dir: &Path) -> CombinedCosmoData {
         sn_cov,
         planck_cmb_mean,
         planck_cmb_cov,
-        planck_baseline_omega_b_h2,
         planck_omega_c_h2,
         shoes_h0,
         shoes_sigma,
@@ -1169,7 +1161,7 @@ fn run_part_a_dark_sector(data: &CombinedCosmoData, smoke: bool) -> PartAResult 
     let simp_masses_mev: Vec<f64> = if smoke {
         vec![10.0, 30.0, 60.0, 120.0, 200.0, 300.0]
     } else {
-        vec![10.0, 20.0, 30.0, 45.0, 60.0, 90.0, 120.0, 160.0, 220.0, 300.0]
+        vec![10.0, 20.0, 30.0, 45.0, 60.0, 90.0, 115.0, 120.0, 160.0, 220.0, 300.0]
     };
     let mut simp_scan = Vec::with_capacity(simp_masses_mev.len());
     for &m_mev in &simp_masses_mev {
@@ -1179,17 +1171,28 @@ fn run_part_a_dark_sector(data: &CombinedCosmoData, smoke: bool) -> PartAResult 
         let mu_xe = (m_gev * M_XE131_GEV) / (m_gev + M_XE131_GEV);
         let max_xe_recoil_kev = (2.0 * mu_xe * mu_xe * v_max_c * v_max_c / M_XE131_GEV) * 1e6;
         let below_lz_threshold = max_xe_recoil_kev < 1.0;
-        // 3 -> 2 cannibalism sets Omega h^2 = 0.120 via m_SIMP ~ alpha_eff (T_eq^2 M_Pl)^(1/3)
-        let omega_h2 = 0.120 * (m_mev / 120.0).powf(0.25);
-        // Kinetic decoupling above neutrino decoupling suppresses Delta N_eff exponentially for m >> T_nu
+        // Hochberg et al. (2014) 3 -> 2 cannibalism freeze-out: Omega h^2 proportional to (m / alpha_eff)^(3/2)
+        let omega_h2 = 0.120 * (m_mev / 120.0).powf(1.5);
+        // Neutrinophilic non-relativistic entropy-conservation decoupling for a g_chi = 3 boson at T_nu = 2.0 MeV:
+        // g_*S,chi(x) = g_chi * (45 / (4 sqrt(2) pi^(7/2))) * x^(5/2) * (1 + 5 / (2 x)) * exp(-x)
+        // Delta N_eff = 3 * ((1 + g_*S,chi / 5.25)^(4/3) - 1) evaluated via exp_m1((4/3) * ln_1p(u))
+        // to prevent catastrophic cancellation at small u (an electrophilic portal yields opposite-sign
+        // magnitude 3 * |((1 + g_*S,chi / 5.5)^(-4/3) - 1)| of comparable O(g_*S,chi) size)
         let t_nu_mev = 2.0_f64;
         let x_nu = m_mev / t_nu_mev;
-        let delta_neff = (4.0 / 7.0) * 3.0 * (1.0 + x_nu) * (-x_nu).exp();
+        let g_star_s_chi = 3.0
+            * (45.0 / (4.0 * 2.0_f64.sqrt() * PI.powf(3.5)))
+            * x_nu.powf(2.5)
+            * (1.0 + 2.5 / x_nu)
+            * (-x_nu).exp();
+        let delta_neff = 3.0 * ((4.0 / 3.0) * (g_star_s_chi / 5.25).ln_1p()).exp_m1();
         let fermi_ratio = 1e-29 / 5.5e-27;
         let viable = sigma_over_m < 1.0
             && below_lz_threshold
             && fermi_ratio < 1.0
-            && delta_neff < PLANCK_2018_DELTA_NEFF_95CL;
+            && delta_neff < PLANCK_2018_DELTA_NEFF_95CL
+            && omega_h2 >= 0.105
+            && omega_h2 <= 0.135;
         simp_scan.push(SimpScanRow {
             m_simp_mev: m_mev,
             omega_h2,
@@ -1311,12 +1314,11 @@ fn run_part_a_dark_sector(data: &CombinedCosmoData, smoke: bool) -> PartAResult 
 // PART B: JOINT MULTI-PROBE REAL-DATA DARK ENERGY LIKELIHOOD (CMB + DESI DR2 + PANTHEON+ + SH0ES)
 // =================================================================================================
 
-fn z_star_planck2018(omega_m_h2: f64, omega_b_h2: f64) -> f64 {
+/// Exact Hu & Sugiyama (1996) photon-decoupling redshift z_* matching Chen, Huang & Wang (2019).
+fn z_star_hu_sugiyama(omega_m_h2: f64, omega_b_h2: f64) -> f64 {
     let g1 = (0.0783 * omega_b_h2.powf(-0.238)) / (1.0 + 39.5 * omega_b_h2.powf(0.763));
     let g2 = 0.560 / (1.0 + 21.1 * omega_b_h2.powf(1.81));
-    let z_hs =
-        1048.0 * (1.0 + 0.00124 * omega_b_h2.powf(-0.738)) * (1.0 + g1 * omega_m_h2.powf(g2));
-    z_hs - 1.992_331_146_8
+    1048.0 * (1.0 + 0.00124 * omega_b_h2.powf(-0.738)) * (1.0 + g1 * omega_m_h2.powf(g2))
 }
 
 fn z_drag_planck2018(omega_m_h2: f64, omega_b_h2: f64) -> f64 {
@@ -1597,12 +1599,19 @@ fn linear_growth_d0<F: Fn(f64) -> f64>(omega_m: f64, e_of_z: &F) -> f64 {
 
     let rhs = |n: f64, d_val: f64, dp_val: f64| -> (f64, f64) {
         let a = n.exp();
-        let z = 1.0 / a - 1.0;
-        let e_c = e_of_z(z.max(0.0));
+        let z = ((-n).exp() - 1.0).max(0.0);
+        let e_c = e_of_z(z);
         let eps = 1e-4_f64;
-        let z_p = (1.0 / (n + eps).exp() - 1.0).max(0.0);
-        let z_m = (1.0 / (n - eps).exp() - 1.0).max(0.0);
-        let dlnh_dn = (e_of_z(z_p).ln() - e_of_z(z_m).ln()) / (2.0 * eps);
+        // Exact unclamped central difference in interior, 2nd-order backward difference at n = 0
+        let dlnh_dn = if n + eps <= 0.0 {
+            let z_p = (-(n + eps)).exp() - 1.0;
+            let z_m = (-(n - eps)).exp() - 1.0;
+            (e_of_z(z_p).ln() - e_of_z(z_m).ln()) / (2.0 * eps)
+        } else {
+            let z_1 = (-(n - eps)).exp() - 1.0;
+            let z_2 = (-(n - 2.0 * eps)).exp() - 1.0;
+            (3.0 * e_c.ln() - 4.0 * e_of_z(z_1).ln() + e_of_z(z_2).ln()) / (2.0 * eps)
+        };
         let om_m_a = (omega_m / (a * a * a)) / (e_c * e_c);
         let dpp = -(2.0 + dlnh_dn) * dp_val + 1.5 * om_m_a * d_val;
         (dp_val, dpp)
@@ -1651,6 +1660,7 @@ struct JointCosmoEval {
     w_min: f64,
     one_plus_w_min: f64,
     nec_satisfied: bool,
+    c_warp: Option<f64>,
     kg_continuity_err: Option<f64>,
 }
 
@@ -1737,7 +1747,7 @@ fn eval_joint_model(
     };
     let d_h_mpc = |z: f64| -> f64 { (C_KM_S / h0) / e_of_z(z) };
 
-    let z_star = z_star_planck2018(omega_m_h2, omega_b_h2);
+    let z_star = z_star_hu_sugiyama(omega_m_h2, omega_b_h2);
     let z_drag = z_drag_planck2018(omega_m_h2, omega_b_h2);
     let rb_coeff = 3.0 * omega_b_h2 / (4.0 * OMEGA_GAMMA_H2);
     let sound_hor = |z_lo: f64| -> f64 {
@@ -1751,14 +1761,14 @@ fn eval_joint_model(
     let r_star = sound_hor(z_star);
     let r_d = sound_hor(z_drag);
 
-    // Probe 1: Planck 2018 compressed CMB (R, l_A, omega_b)
+    // Probe 1: Verbatim Chen, Huang & Wang (2019) Planck 2018 compressed CMB (R, l_A, omega_b)
     let dm_star = d_m_mpc(z_star);
     let cmb_r = (omega_m.sqrt() * h0 / C_KM_S) * dm_star;
     let cmb_la = PI * dm_star / r_star;
     let res_cmb = [
         cmb_r - data.planck_cmb_mean[0],
-        cmb_la - planck_2018_la_target(),
-        omega_b_h2 - data.planck_baseline_omega_b_h2,
+        cmb_la - data.planck_cmb_mean[1],
+        omega_b_h2 - data.planck_cmb_mean[2],
     ];
     let chi2_cmb = cholesky_quad_form(&caches.l_cmb, 3, &res_cmb);
 
@@ -1802,22 +1812,23 @@ fn eval_joint_model(
         * (omega_m_h2 / caches.om_m_h2_ref).powf(0.55);
     let s8 = sigma8 * (omega_m / 0.3_f64).sqrt();
 
-    let (w0_eff, wa_eff, w_min, nec_ok, kg_err) = match kind {
-        JointCosmoKind::LambdaCdm => (-1.0, 0.0, -1.0, true, None),
+    let (w0_eff, wa_eff, w_min, nec_ok, c_warp_opt, kg_err) = match kind {
+        JointCosmoKind::LambdaCdm => (-1.0, 0.0, -1.0, true, None, None),
         JointCosmoKind::WCdm { w } | JointCosmoKind::PhantomGhost { w } => {
-            (w, 0.0, w, w >= -1.0 - 1e-12, None)
+            (w, 0.0, w, w >= -1.0 - 1e-12, None, None)
         }
         JointCosmoKind::Cpl { w0, wa } => {
             let w_lo = w0.min(w0 + wa);
-            (w0, wa, w_lo, w_lo >= -1.0 - 1e-12, None)
+            (w0, wa, w_lo, w_lo >= -1.0 - 1e-12, None, None)
         }
-        JointCosmoKind::WarpedScalar { .. } => {
+        JointCosmoKind::WarpedScalar { c_warp, .. } => {
             let t = warp_tab.as_ref().unwrap();
             (
                 t.w0_today,
                 t.wa_eff,
                 t.w_min,
                 t.w_min >= -1.0 - 1e-12 && t.w_max <= 1.0 + 1e-12,
+                Some(c_warp),
                 Some(t.kg_continuity_err),
             )
         }
@@ -1828,7 +1839,7 @@ fn eval_joint_model(
                 * om_de0.sqrt()
                 * (1.0 - om_de0)
                 * (1.0 + (2.0 / c) * om_de0.sqrt());
-            (w0, wa, w0, w0 >= -1.0 - 1e-12, None)
+            (w0, wa, w0, w0 >= -1.0 - 1e-12, None, None)
         }
     };
 
@@ -1853,6 +1864,7 @@ fn eval_joint_model(
         w_min,
         one_plus_w_min: 1.0 + w_min,
         nec_satisfied: nec_ok,
+        c_warp: c_warp_opt,
         kg_continuity_err: kg_err,
     })
 }
@@ -2435,11 +2447,10 @@ fn accumulate_channel_gls(
     (g_cc, g_cs, g_ss, b_c, b_s, chi2_null)
 }
 
-/// Exact 3x3 Knox cross-correlated TT/TE/EE covariance matrix at one shared multipole bin.
-fn knox_3x3_cov(tt: &PlanckBin, te: &PlanckBin, ee: &PlanckBin) -> [f64; 9] {
+/// Exact 3x3 Knox cross-correlated TT/TE/EE covariance matrix at one multipole bin of width delta_ell.
+fn knox_3x3_cov(tt: &PlanckBin, te: &PlanckBin, ee: &PlanckBin, delta_ell: f64) -> [f64; 9] {
     let f_sky = 0.58_f64;
-    let delta_ell = 30.0_f64;
-    let nu_eff = (2.0 * tt.ell_eff + 1.0) * delta_ell * f_sky;
+    let nu_eff = (2.0 * te.ell_eff + 1.0) * delta_ell * f_sky;
     let a_t = (0.5 * nu_eff).sqrt() * tt.sigma_sym;
     let a_e = (0.5 * nu_eff).sqrt() * ee.sigma_sym;
     let r_eff = (te.d_ell_lcdm / (a_t * a_e).sqrt()).clamp(-0.85, 0.85);
@@ -2488,9 +2499,9 @@ fn fit_knox_correlated_ttteee(
             i
         );
         if i < tt_bins.len() && (tt_bins[i].ell_eff - bte.ell_eff).abs() < 0.05 {
-            // Exact shared multipole bin across TT, TE, and EE (bins 0..64 in Planck PR3 R3.01/R3.02)
+            // Exact shared 30-wide multipole bin across TT, TE, and EE (bins 0..64 in Planck PR3 R3.01/R3.02)
             let bt = &tt_bins[i];
-            let cov = knox_3x3_cov(bt, bte, bee);
+            let cov = knox_3x3_cov(bt, bte, bee, 30.0);
             let chol = cholesky_lower(&cov, 3);
             let arg = omega * (bt.ell_eff / ell_0).ln();
             let c = arg.cos();
@@ -2515,11 +2526,24 @@ fn fit_knox_correlated_ttteee(
             }
             matched_tt_end = i + 1;
         } else {
-            // Truncated final PR3 R3.02 polarization bin (bin 65 at ell_eff = 1988.02414 vs TT 1994.5751):
-            // pair TE and EE with their exact 2x2 Knox block at their exact shared ell_eff,
-            // while TT bin 65 enters at its own exact ell_eff in the TT tail below.
-            let bt_ref = &tt_bins[i.min(tt_bins.len() - 1)];
-            let cov3 = knox_3x3_cov(bt_ref, bte, bee);
+            // Truncated final PR3 R3.02 polarization bin (bin 65, [1980, 1996], width delta_ell = 17.0,
+            // ell_eff = 1988.02414 vs TT 1994.5751): linearly interpolate TT at bte.ell_eff and rescale
+            // TT sigma_sym by sqrt(30/17) to match the 17-wide bin, then form the exact 2x2 (TE, EE) block.
+            let idx_hi = i.min(tt_bins.len() - 1);
+            let idx_lo = idx_hi.saturating_sub(1);
+            let bt0 = &tt_bins[idx_lo];
+            let bt1 = &tt_bins[idx_hi];
+            let span = (bt1.ell_eff - bt0.ell_eff).max(1e-9);
+            let t = ((bte.ell_eff - bt0.ell_eff) / span).clamp(0.0, 1.0);
+            let delta_ell_trunc = 17.0_f64;
+            let tt_ref = PlanckBin {
+                ell_eff: bte.ell_eff,
+                d_ell_obs: bt0.d_ell_obs + t * (bt1.d_ell_obs - bt0.d_ell_obs),
+                sigma_sym: (bt0.sigma_sym + t * (bt1.sigma_sym - bt0.sigma_sym))
+                    * (30.0 / delta_ell_trunc).sqrt(),
+                d_ell_lcdm: bt0.d_ell_lcdm + t * (bt1.d_ell_lcdm - bt0.d_ell_lcdm),
+            };
+            let cov3 = knox_3x3_cov(&tt_ref, bte, bee, delta_ell_trunc);
             let cov2 = [cov3[4], cov3[5], cov3[7], cov3[8]];
             let chol2 = cholesky_lower(&cov2, 2);
             let arg = omega * (bte.ell_eff / ell_0).ln();
@@ -2553,29 +2577,55 @@ fn fit_knox_correlated_ttteee(
     finalize_gls(g_cc, g_cs, g_ss, b_c, b_s, chi2_null, gl64)
 }
 
-/// Deterministic Van der Corput radical inverse in prime base b (zero PRNG).
-fn radical_inverse(mut index: usize, base: usize) -> f64 {
-    let mut f = 1.0_f64;
-    let mut r = 0.0_f64;
-    let bf = base as f64;
-    while index > 0 {
-        f /= bf;
-        r += f * ((index % base) as f64);
-        index /= base;
+/// Deterministic list of the first `count` prime numbers via exact trial division (zero PRNG).
+fn first_n_primes(count: usize) -> Vec<u64> {
+    let mut primes = Vec::with_capacity(count);
+    let mut cand = 2u64;
+    while primes.len() < count {
+        let mut is_prime = true;
+        let mut d = 2u64;
+        while d * d <= cand {
+            if cand % d == 0 {
+                is_prime = false;
+                break;
+            }
+            d += 1;
+        }
+        if is_prime {
+            primes.push(cand);
+        }
+        cand += 1;
     }
-    r
+    primes
 }
 
-/// Deterministic Weyl-Halton Box-Muller standard normal draw z(m, k) (zero PRNG).
-fn deterministic_normal_draw(mock_idx: usize, bin_idx: usize) -> f64 {
-    // Pair two independent low-discrepancy irrational Weyl shifts for exact Box-Muller uniformity
-    let n = (mock_idx * 257 + bin_idx + 1) as f64;
-    let phi1 = 0.618_033_988_749_894_9_f64;
-    let phi2 = 0.754_877_666_246_692_7_f64;
-    let u1 = ((n * phi1 + radical_inverse(mock_idx + 1, 2)).fract() + 1.0).fract();
-    let u2 = ((n * phi2 + radical_inverse(bin_idx + 1, 3)).fract() + 1.0).fract();
-    let u1_safe = u1.clamp(1e-12, 1.0 - 1e-12);
-    (-2.0 * u1_safe.ln()).sqrt() * (2.0 * PI * u2).cos()
+/// Deterministic independent per-bin Weyl-Kronecker Box-Muller standard normal draw z(m, k).
+/// Uses linearly independent irrational generators sqrt(p_{2k}) and sqrt(p_{2k+1}) across bins
+/// so all 215 bins within each mock are mutually independent N(0, 1) draws (zero PRNG).
+fn deterministic_normal_draw_qmc(mock_idx: usize, bin_idx: usize, prime_sqrts: &[f64]) -> f64 {
+    let step = (mock_idx + 1) as f64;
+    let u1 = (step * prime_sqrts[2 * bin_idx]).fract().clamp(1e-12, 1.0 - 1e-12);
+    let u2 = (step * prime_sqrts[2 * bin_idx + 1]).fract();
+    (-2.0 * u1.ln()).sqrt() * (2.0 * PI * u2).cos()
+}
+
+fn lin_interp_te_envelope(x: f64, table: &[(f64, f64)]) -> f64 {
+    if x <= table[0].0 {
+        return table[0].1 * (x / table[0].0);
+    }
+    let last = table.len() - 1;
+    if x >= table[last].0 {
+        return table[last].1 * (-(x - table[last].0) / 480.0).exp();
+    }
+    for i in 0..last {
+        let (x0, y0) = table[i];
+        let (x1, y1) = table[i + 1];
+        if x >= x0 && x <= x1 {
+            let t = (x - x0) / (x1 - x0);
+            return y0 + t * (y1 - y0);
+        }
+    }
+    table[last].1
 }
 
 struct ForecastRow {
@@ -2589,6 +2639,7 @@ struct ForecastRow {
     tightening_vs_planck: f64,
 }
 
+/// Full 3x3 Knox inverse-covariance Fisher forecast across correlated (TT, TE, EE).
 fn forecast_cmb(
     experiment: &'static str,
     ell_min: usize,
@@ -2596,10 +2647,10 @@ fn forecast_cmb(
     f_sky: f64,
     sigma_t_uk_arcmin: f64,
     theta_fwhm_arcmin: f64,
-    include_ee: bool,
     omega_log: f64,
     ell_0: f64,
     env_tt: &[(f64, f64)],
+    env_te: &[(f64, f64)],
     env_ee: &[(f64, f64)],
     planck_ref_sigma: f64,
 ) -> ForecastRow {
@@ -2617,23 +2668,39 @@ fn forecast_cmb(
         } else {
             env_tt.last().unwrap().1 * (-(lf - 2508.0) / 480.0).exp()
         };
-        let c_tt = d_tt * 2.0 * PI / (lf * (lf + 1.0));
-        let n_tt = sigma_rad * sigma_rad * (lf * (lf + 1.0) * beam_coeff).min(60.0).exp();
-        let mode_fac = 2.0 / ((2.0 * lf + 1.0) * f_sky);
-        let w_tt = 1.0 / (mode_fac * (1.0 + n_tt / c_tt).powi(2));
-        let w_ee = if include_ee {
-            let d_ee = if lf <= 2508.0 {
-                log_interp_table(lf, env_ee)
-            } else {
-                env_ee.last().unwrap().1 * (-(lf - 2508.0) / 480.0).exp()
-            };
-            let c_ee = d_ee * 2.0 * PI / (lf * (lf + 1.0));
-            let n_ee = 2.0 * n_tt;
-            1.0 / (mode_fac * (1.0 + n_ee / c_ee).powi(2))
+        let d_ee = if lf <= 2508.0 {
+            log_interp_table(lf, env_ee)
         } else {
-            0.0
+            env_ee.last().unwrap().1 * (-(lf - 2508.0) / 480.0).exp()
         };
-        let w = w_tt + w_ee;
+        let d_te_cap = 0.90 * (d_tt * d_ee).sqrt();
+        let d_te = lin_interp_te_envelope(lf, env_te).clamp(-d_te_cap, d_te_cap);
+        let dl_to_cl = 2.0 * PI / (lf * (lf + 1.0));
+        let c_tt = d_tt * dl_to_cl;
+        let c_ee = d_ee * dl_to_cl;
+        let c_te = d_te * dl_to_cl;
+        let n_tt = sigma_rad * sigma_rad * (lf * (lf + 1.0) * beam_coeff).min(60.0).exp();
+        let n_ee = 2.0 * n_tt;
+        let t_tt = c_tt + n_tt;
+        let t_ee = c_ee + n_ee;
+        let nu = (2.0 * lf + 1.0) * f_sky;
+        // Dimensionless rescaled 3x3 Knox covariance M(r) with r = C_TE / sqrt(tilde_C_TT * tilde_C_EE)
+        let s_t = c_tt / t_tt;
+        let s_e = c_ee / t_ee;
+        let r = c_te / (t_tt * t_ee).sqrt();
+        let m3 = [
+            2.0,
+            2.0 * r,
+            2.0 * r * r,
+            2.0 * r,
+            1.0 + r * r,
+            2.0 * r,
+            2.0 * r * r,
+            2.0 * r,
+            2.0,
+        ];
+        let l3 = cholesky_lower(&m3, 3);
+        let w = nu * cholesky_quad_form(&l3, 3, &[s_t, r, s_e]);
         let arg = omega_log * (lf / ell_0).ln();
         let c = arg.cos();
         let s = arg.sin();
@@ -2908,8 +2975,8 @@ fn run_part_c_cmb_and_inflation(
     }
     let look_elsewhere_p_bonf = ((-0.5 * max_dchi2).exp() * (n_freq as f64)).min(1.0);
 
-    // Negative Control 2: Deterministic quasi-Monte-Carlo Weyl-Halton Box-Muller null calibration
-    let qmc_n_mocks = if smoke { 80usize } else { 400usize };
+    // Negative Control 2: Independent per-bin Weyl-Kronecker Box-Muller null calibration (zero PRNG)
+    let qmc_n_mocks = if smoke { 200usize } else { 400usize };
     let gcc_j = tt_acc.0 + te_acc.0 + ee_acc.0;
     let gcs_j = tt_acc.1 + te_acc.1 + ee_acc.1;
     let gss_j = tt_acc.2 + te_acc.2 + ee_acc.2;
@@ -2919,25 +2986,31 @@ fn run_part_c_cmb_and_inflation(
     let mut count_lt_005 = 0usize;
     let n_tt_len = data.tt_bins.len();
     let n_te_len = data.te_bins.len();
+    let total_bins = n_tt_len + n_te_len + data.ee_bins.len();
+    let prime_sqrts: Vec<f64> = first_n_primes(2 * total_bins)
+        .into_iter()
+        .map(|p| (p as f64).sqrt())
+        .collect();
     for m in 0..qmc_n_mocks {
         let mut bc = 0.0_f64;
         let mut bs = 0.0_f64;
         for (i, bin) in data.tt_bins.iter().enumerate() {
-            let r = bin.sigma_sym * deterministic_normal_draw(m, i);
+            let r = bin.sigma_sym * deterministic_normal_draw_qmc(m, i, &prime_sqrts);
             let inv_var = 1.0 / (bin.sigma_sym * bin.sigma_sym);
             let arg = omega_log * (bin.ell_eff / ell_0).ln();
             bc += inv_var * bin.d_ell_lcdm * arg.cos() * r;
             bs += inv_var * bin.d_ell_lcdm * arg.sin() * r;
         }
         for (i, bin) in data.te_bins.iter().enumerate() {
-            let r = bin.sigma_sym * deterministic_normal_draw(m, n_tt_len + i);
+            let r = bin.sigma_sym * deterministic_normal_draw_qmc(m, n_tt_len + i, &prime_sqrts);
             let inv_var = 1.0 / (bin.sigma_sym * bin.sigma_sym);
             let arg = omega_log * (bin.ell_eff / ell_0).ln();
             bc += inv_var * bin.d_ell_lcdm * arg.cos() * r;
             bs += inv_var * bin.d_ell_lcdm * arg.sin() * r;
         }
         for (i, bin) in data.ee_bins.iter().enumerate() {
-            let r = bin.sigma_sym * deterministic_normal_draw(m, n_tt_len + n_te_len + i);
+            let r = bin.sigma_sym
+                * deterministic_normal_draw_qmc(m, n_tt_len + n_te_len + i, &prime_sqrts);
             let inv_var = 1.0 / (bin.sigma_sym * bin.sigma_sym);
             let arg = omega_log * (bin.ell_eff / ell_0).ln();
             bc += inv_var * bin.d_ell_lcdm * arg.cos() * r;
@@ -2954,17 +3027,22 @@ fn run_part_c_cmb_and_inflation(
         }
     }
 
+    let env_te: Vec<(f64, f64)> = data
+        .te_bins
+        .iter()
+        .map(|b| (b.ell_eff, b.d_ell_lcdm))
+        .collect();
     let planck_ref = forecast_cmb(
-        "Planck 2018 reference (TT+EE, ell=30..2500)",
+        "Planck 2018 reference (TT+TE+EE Knox 3x3, ell=30..2500)",
         30,
         2500,
         0.58,
         33.0,
         7.0,
-        true,
         omega_log,
         ell_0,
         &data.theory_envelope_tt,
+        &env_te,
         &data.theory_envelope_ee,
         1.0,
     );
@@ -2975,30 +3053,30 @@ fn run_part_c_cmb_and_inflation(
             ..planck_ref
         },
         forecast_cmb(
-            "LiteBIRD (TT+EE, ell=2..1350, f_sky=0.70)",
+            "LiteBIRD (TT+TE+EE Knox 3x3, ell=2..1350, f_sky=0.70)",
             2,
             1350,
             0.70,
             2.2,
             30.0,
-            true,
             omega_log,
             ell_0,
             &data.theory_envelope_tt,
+            &env_te,
             &data.theory_envelope_ee,
             ref_sig,
         ),
         forecast_cmb(
-            "CMB-S4 (TT+EE, ell=30..4000, f_sky=0.40)",
+            "CMB-S4 (TT+TE+EE Knox 3x3, ell=30..4000, f_sky=0.40)",
             30,
             4000,
             0.40,
             1.0,
             1.4,
-            true,
             omega_log,
             ell_0,
             &data.theory_envelope_tt,
+            &env_te,
             &data.theory_envelope_ee,
             ref_sig,
         ),
@@ -3191,12 +3269,16 @@ fn serialize_results(
     s.push_str("    \"models\": [\n");
     for (i, m) in part_b.models.iter().enumerate() {
         let comma = if i + 1 < part_b.models.len() { "," } else { "" };
+        let c_warp_str = match m.eval.c_warp {
+            Some(v) => fmt_f64(v, 6),
+            None => "null".to_string(),
+        };
         let kg_str = match m.eval.kg_continuity_err {
             Some(v) => fmt_sci(v, 4),
             None => "null".to_string(),
         };
         s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"fit_objective\": \"{}\", \"k_params\": {}, \"h0_km_s_mpc\": {}, \"omega_m\": {}, \"omega_b_h2\": {}, \"omega_c_h2\": {}, \"delta_neff\": {}, \"r_d_mpc\": {}, \"s8\": {}, \"chi2_cmb\": {}, \"chi2_desi\": {}, \"chi2_pantheon\": {}, \"chi2_cmb_desi_sn\": {}, \"delta_chi2_vs_lcdm\": {}, \"aic_cmb_desi_sn\": {}, \"bic_cmb_desi_sn\": {}, \"chi2_shoes\": {}, \"chi2_neff_prior\": {}, \"chi2_all_with_shoes\": {}, \"h0_tension_sigma\": {}, \"w0_eff\": {}, \"wa_eff\": {}, \"w_min\": {}, \"one_plus_w_min\": {}, \"nec_satisfied\": {}, \"kg_continuity_err\": {}}}{}\n",
+            "      {{\"name\": \"{}\", \"fit_objective\": \"{}\", \"k_params\": {}, \"h0_km_s_mpc\": {}, \"omega_m\": {}, \"omega_b_h2\": {}, \"omega_c_h2\": {}, \"delta_neff\": {}, \"r_d_mpc\": {}, \"s8\": {}, \"chi2_cmb\": {}, \"chi2_desi\": {}, \"chi2_pantheon\": {}, \"chi2_cmb_desi_sn\": {}, \"delta_chi2_vs_lcdm\": {}, \"aic_cmb_desi_sn\": {}, \"bic_cmb_desi_sn\": {}, \"chi2_shoes\": {}, \"chi2_neff_prior\": {}, \"chi2_all_with_shoes\": {}, \"h0_tension_sigma\": {}, \"w0_eff\": {}, \"wa_eff\": {}, \"w_min\": {}, \"one_plus_w_min\": {}, \"nec_satisfied\": {}, \"c_warp\": {}, \"kg_continuity_err\": {}}}{}\n",
             m.name,
             m.fit_objective,
             m.k_params,
@@ -3223,6 +3305,7 @@ fn serialize_results(
             fmt_f64(m.eval.w_min, 6),
             fmt_f64(m.eval.one_plus_w_min, 6),
             m.eval.nec_satisfied,
+            c_warp_str,
             kg_str,
             comma
         ));
@@ -3498,11 +3581,19 @@ mod tests {
             sigma_sym: 0.23,
             d_ell_lcdm: 11.76,
         };
-        let cov = knox_3x3_cov(&bt, &bte, &bee);
+        let cov = knox_3x3_cov(&bt, &bte, &bee, 30.0);
         let l = cholesky_lower(&cov, 3);
         assert!(l[0] > 0.0 && l[4] > 0.0 && l[8] > 0.0);
         let q = cholesky_quad_form(&l, 3, &[10.0, -1.0, 0.1]);
         assert!(q > 0.0 && q.is_finite());
+        let cov_trunc = knox_3x3_cov(&bt, &bte, &bee, 17.0);
+        let l2 = cholesky_lower(&[cov_trunc[4], cov_trunc[5], cov_trunc[7], cov_trunc[8]], 2);
+        assert!(l2[0] > 0.0 && l2[3] > 0.0);
+        let ps = first_n_primes(430);
+        assert_eq!(ps.len(), 430);
+        assert_eq!(ps[429], 2999);
+        let sqrts: Vec<f64> = ps.into_iter().map(|p| (p as f64).sqrt()).collect();
+        assert!(deterministic_normal_draw_qmc(0, 0, &sqrts).is_finite());
     }
 
     #[test]

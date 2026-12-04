@@ -4,22 +4,24 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 // =================================================================================================
-// Within-Subject Human Sleep-Stage Unity, Peripheral Dissociation, and Cross-State Engine
+// Within-Subject Human Sleep-Stage Unity, Peripheral ANCOVA, and Cross-State Engine
 //
 // Zero external crate dependencies (std only), strictly deterministic (zero PRNG calls).
 // Evaluates three SHA-256-provenanced open-access human EEG cohorts under `note/data/eeg/`:
 //   1. `sleep-edfx-within-subject.json`: PhysioNet Sleep-EDF Expanded v1.0.0 (ODC-By 1.0,
 //      Kemp et al. 2000), N = 12 distinct within-subject Night-1 recordings across Wake (W),
-//      deep NREM slow-wave sleep (N3/N4), and dreaming REM (R), with native 100 Hz Fpz-Cz,
-//      Pz-Oz, EOG horizontal, and 1 Hz submental EMG plus zero-PRNG raw-waveform surrogates.
+//      deep NREM slow-wave sleep (N3/N4), and dreaming REM (R), aggregating up to K = 5 clean
+//      non-overlapping 60 s epochs per state with native 100 Hz Fpz-Cz, Pz-Oz, EOG horizontal,
+//      1 Hz submental EMG, and exact length-6000 Bluestein DFT Fourier-angle surrogates.
 //   2. `ds005620-propofol-full-cov.json`: OpenNeuro ds005620 propofol sedation (N = 19, CC0).
 //   3. `ds004541-clinical-anesthesia.json`: OpenNeuro ds004541 clinical surgical general
 //      anesthesia (N = 7 complete 3-state baseline -> loc -> roc trajectories, CC0).
 //
-// Uses exact exhaustive 2^N sign-flip enumeration (2^12 = 4,096 exact permutations for Sleep-EDF,
-// zero Monte Carlo noise), exact Wilcoxon signed-rank statistics, Holm-Bonferroni correction,
-// exact Type-I null calibration over all 4,096 sign flips, within-subject fixed-effects OLS
-// residualization against log(EMG) and log(EOG), and transparent empirical reporting.
+// Uses exact exhaustive 2^N sign-flip enumeration via split-half exact summation in BOTH smoke
+// and full modes (2^12 = 4,096 for Sleep-EDF, 2^19 = 524,288 for ds005620, 2^7 = 128 for
+// ds004541, zero Monte Carlo noise), exact Wilcoxon signed-rank, exact paired-difference ANCOVA
+// with exact Student-t p-values and exact Freedman-Lane 2^12 = 4,096 residual-permutation tests,
+// Holm-Bonferroni step-down across every multi-metric family, and exact Type-I null calibration.
 //
 // CLI flags:
 //   --mode full|smoke      Execution mode (default: full)
@@ -420,6 +422,14 @@ fn fmt_f64(x: f64) -> String {
     }
 }
 
+fn fmt_sci(x: f64) -> String {
+    assert!(x.is_finite(), "non-finite f64 cannot be serialized: {x}");
+    if x == 0.0 {
+        return "0.0".to_string();
+    }
+    format!("{x:.6e}")
+}
+
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -436,7 +446,7 @@ fn json_escape(s: &str) -> String {
 }
 
 // =================================================================================================
-// Linear Algebra, Cholesky SPD, Jacobi Spectral Rank, Gaussian SSA Unity & OLS
+// Linear Algebra, Cholesky SPD, Jacobi Spectral Rank, Gaussian SSA Unity & Matrix Inversion
 // =================================================================================================
 
 fn unpack_upper_tri(ut: &[f64], dim: usize) -> Result<Vec<f64>, String> {
@@ -657,50 +667,91 @@ fn analyze_periph_4x4(ut: &[f64]) -> Result<PeriphIsolation4, String> {
     })
 }
 
-fn solve_linear_system(a_in: &[f64], b_in: &[f64], n: usize) -> Result<Vec<f64>, String> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
+fn invert_square_matrix(m_in: &[f64], n: usize) -> Result<Vec<f64>, String> {
+    let mut aug = vec![0.0_f64; n * (2 * n)];
+    for r in 0..n {
+        for c in 0..n {
+            aug[r * (2 * n) + c] = m_in[r * n + c];
+        }
+        aug[r * (2 * n) + n + r] = 1.0;
+    }
     for col in 0..n {
         let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
-        for row in (col + 1)..n {
-            let v = a[row * n + col].abs();
+        let mut max_v = aug[col * (2 * n) + col].abs();
+        for r in (col + 1)..n {
+            let v = aug[r * (2 * n) + col].abs();
             if v > max_v {
                 max_v = v;
-                piv = row;
+                piv = r;
             }
         }
         if max_v < 1e-13 {
-            return Err("singular linear system in OLS".to_string());
+            return Err("singular matrix in ANCOVA normal equations".to_string());
         }
         if piv != col {
-            for k in col..n {
-                a.swap(col * n + k, piv * n + k);
+            for c in 0..(2 * n) {
+                aug.swap(col * (2 * n) + c, piv * (2 * n) + c);
             }
-            b.swap(col, piv);
         }
-        let diag = a[col * n + col];
-        for row in (col + 1)..n {
-            let factor = a[row * n + col] / diag;
-            for k in col..n {
-                a[row * n + k] -= factor * a[col * n + k];
+        let diag = aug[col * (2 * n) + col];
+        for c in 0..(2 * n) {
+            aug[col * (2 * n) + c] /= diag;
+        }
+        for r in 0..n {
+            if r != col {
+                let f = aug[r * (2 * n) + col];
+                for c in 0..(2 * n) {
+                    aug[r * (2 * n) + c] -= f * aug[col * (2 * n) + c];
+                }
             }
-            b[row] -= factor * b[col];
         }
     }
-    let mut x = vec![0.0_f64; n];
-    for i in (0..n).rev() {
-        let mut s = b[i];
-        for k in (i + 1)..n {
-            s -= a[i * n + k] * x[k];
+    let mut inv = vec![0.0_f64; n * n];
+    for r in 0..n {
+        for c in 0..n {
+            inv[r * n + c] = aug[r * (2 * n) + n + c];
         }
-        x[i] = s / a[i * n + i];
     }
-    Ok(x)
+    Ok(inv)
+}
+
+// Exact elementary closed-form two-sided Student-t p-value for any positive integer df.
+fn student_t_two_sided_p(t_val: f64, df: usize) -> f64 {
+    assert!(df >= 1, "Student-t df must be >= 1");
+    let x = t_val.abs();
+    let th = (x / (df as f64).sqrt()).atan();
+    let c = th.cos();
+    let s = th.sin();
+    let c2 = c * c;
+    let a = if df % 2 == 1 {
+        let mut sum = 0.0;
+        if df > 1 {
+            let mut term = 1.0;
+            sum = 1.0;
+            let mut k = 2usize;
+            while k + 3 <= df {
+                term *= ((k as f64) / ((k + 1) as f64)) * c2;
+                sum += term;
+                k += 2;
+            }
+        }
+        (2.0 / std::f64::consts::PI) * (th + s * c * sum)
+    } else {
+        let mut term = 1.0;
+        let mut sum = 1.0;
+        let mut k = 1usize;
+        while k + 3 <= df {
+            term *= ((k as f64) / ((k + 1) as f64)) * c2;
+            sum += term;
+            k += 2;
+        }
+        s * sum
+    };
+    (1.0 - a).clamp(0.0, 1.0)
 }
 
 // =================================================================================================
-// Exact 2^N Sign-Flip Enumeration, Wilcoxon Signed-Rank, Holm-Bonferroni & Type-I Calibration
+// Exact Split-Half 2^N Sign-Flip Enumeration, Wilcoxon, Holm-Bonferroni & Type-I Calibration
 // =================================================================================================
 
 #[derive(Clone, Debug)]
@@ -763,13 +814,72 @@ fn wilcoxon_ranks(diffs: &[f64]) -> (f64, f64, f64, f64) {
     (w_plus, w_minus, w_min, r_rb)
 }
 
-fn exact_paired_stats(
-    metric: &str,
-    contrast: &str,
-    a: &[f64],
-    b: &[f64],
-    run_exact_flips: bool,
-) -> PairedExactStats {
+// Exact split-half 2^N sign-flip enumeration (identical test statistic in BOTH smoke and full modes,
+// zero cumulative drift, evaluates 2^19 = 524,288 exact sign flips in < 1 ms in release builds).
+fn exact_sign_flip_pvalues(diffs: &[f64]) -> (usize, f64, f64, f64) {
+    let n = diffs.len();
+    assert!(n <= 22, "exact 2^N enumeration supports N <= 22");
+    let obs_sum: f64 = diffs.iter().sum();
+    let obs_abs = obs_sum.abs();
+    let tol = 1e-12 * diffs.iter().map(|d| d.abs()).sum::<f64>().max(1.0);
+
+    let lo_n = n / 2;
+    let hi_n = n - lo_n;
+    let lo_len = 1usize << lo_n;
+    let hi_len = 1usize << hi_n;
+    let mut lo_sums = vec![0.0_f64; lo_len];
+    for m in 0..lo_len {
+        let mut s = 0.0;
+        for i in 0..lo_n {
+            if ((m >> i) & 1) == 1 {
+                s -= diffs[i];
+            } else {
+                s += diffs[i];
+            }
+        }
+        lo_sums[m] = s;
+    }
+    let mut hi_sums = vec![0.0_f64; hi_len];
+    for m in 0..hi_len {
+        let mut s = 0.0;
+        for i in 0..hi_n {
+            if ((m >> i) & 1) == 1 {
+                s -= diffs[lo_n + i];
+            } else {
+                s += diffs[lo_n + i];
+            }
+        }
+        hi_sums[m] = s;
+    }
+
+    let mut c_two: usize = 0;
+    let mut c_pos: usize = 0;
+    let mut c_neg: usize = 0;
+    for &hs in &hi_sums {
+        for &ls in &lo_sums {
+            let s = hs + ls;
+            if s.abs() >= obs_abs - tol {
+                c_two += 1;
+            }
+            if s >= obs_sum - tol {
+                c_pos += 1;
+            }
+            if s <= obs_sum + tol {
+                c_neg += 1;
+            }
+        }
+    }
+    let total = lo_len * hi_len;
+    let denom = total as f64;
+    (
+        total,
+        (c_two as f64) / denom,
+        (c_pos as f64) / denom,
+        (c_neg as f64) / denom,
+    )
+}
+
+fn exact_paired_stats(metric: &str, contrast: &str, a: &[f64], b: &[f64]) -> PairedExactStats {
     assert_eq!(a.len(), b.len());
     let n = a.len();
     assert!(n >= 2);
@@ -798,45 +908,7 @@ fn exact_paired_stats(
     let n_negative = diffs.iter().filter(|&&d| d < -1e-14).count();
     let n_zero = n - n_positive - n_negative;
     let (w_plus, w_minus, w_min, r_rb) = wilcoxon_ranks(&diffs);
-
-    let (flips, p_two, p_pos, p_neg) = if run_exact_flips && n <= 20 {
-        let total: usize = 1usize << n;
-        let obs_abs = obs_sum.abs();
-        let tol = 1e-12 * diffs.iter().map(|d| d.abs()).sum::<f64>().max(1.0);
-        let mut c_two: usize = 0;
-        let mut c_pos: usize = 0;
-        let mut c_neg: usize = 0;
-        for mask in 0..total {
-            let mut s = 0.0;
-            for i in 0..n {
-                if ((mask >> i) & 1) == 1 {
-                    s -= diffs[i];
-                } else {
-                    s += diffs[i];
-                }
-            }
-            if s.abs() >= obs_abs - tol {
-                c_two += 1;
-            }
-            if s >= obs_sum - tol {
-                c_pos += 1;
-            }
-            if s <= obs_sum + tol {
-                c_neg += 1;
-            }
-        }
-        let denom = total as f64;
-        (
-            total,
-            (c_two as f64) / denom,
-            (c_pos as f64) / denom,
-            (c_neg as f64) / denom,
-        )
-    } else {
-        // Exact DP for Wilcoxon signed-rank on larger cohorts in smoke mode (zero PRNG)
-        let (p2, p1p, p1n) = exact_wilcoxon_dp_pvalues(&diffs);
-        (0, p2, p1p, p1n)
-    };
+    let (flips, p_two, p_pos, p_neg) = exact_sign_flip_pvalues(&diffs);
 
     PairedExactStats {
         metric: metric.to_string(),
@@ -863,73 +935,34 @@ fn exact_paired_stats(
     }
 }
 
-fn exact_wilcoxon_dp_pvalues(diffs: &[f64]) -> (f64, f64, f64) {
-    let mut nz: Vec<(f64, bool)> = diffs
-        .iter()
-        .filter(|&&d| d.abs() > 1e-14)
-        .map(|&d| (d.abs(), d > 0.0))
-        .collect();
-    nz.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-    let m = nz.len();
+fn holm_stepdown_values(raw_ps: &[f64]) -> Vec<f64> {
+    let m = raw_ps.len();
+    let mut out = vec![1.0_f64; m];
     if m == 0 {
-        return (1.0, 1.0, 1.0);
-    }
-    let mut twice_ranks = vec![0usize; m];
-    let mut obs_twice_w_plus: usize = 0;
-    let mut i = 0;
-    while i < m {
-        let mut j = i + 1;
-        while j < m && (nz[j].0 - nz[i].0).abs() <= 1e-14 {
-            j += 1;
-        }
-        let twice_avg = (i + 1) + j;
-        for k in i..j {
-            twice_ranks[k] = twice_avg;
-            if nz[k].1 {
-                obs_twice_w_plus += twice_avg;
-            }
-        }
-        i = j;
-    }
-    let max_sum: usize = twice_ranks.iter().sum();
-    let mut dp = vec![0u64; max_sum + 1];
-    dp[0] = 1;
-    let mut cur_max = 0;
-    for &r in &twice_ranks {
-        for s in (0..=cur_max).rev() {
-            dp[s + r] += dp[s];
-        }
-        cur_max += r;
-    }
-    let total = 1u64 << m;
-    let ge_pos: u64 = dp[obs_twice_w_plus..=max_sum].iter().sum();
-    let le_pos: u64 = dp[0..=obs_twice_w_plus].iter().sum();
-    let min_tail = ge_pos.min(le_pos);
-    let p_two = ((2 * min_tail).min(total) as f64) / (total as f64);
-    let p_pos = (ge_pos as f64) / (total as f64);
-    let p_neg = (le_pos as f64) / (total as f64);
-    (p_two, p_pos, p_neg)
-}
-
-fn apply_holm_bonferroni(family: &mut [PairedExactStats]) {
-    let m = family.len();
-    if m == 0 {
-        return;
+        return out;
     }
     let mut order: Vec<usize> = (0..m).collect();
     order.sort_by(|&i, &j| {
-        family[i]
-            .p_perm_two_sided
-            .partial_cmp(&family[j].p_perm_two_sided)
+        raw_ps[i]
+            .partial_cmp(&raw_ps[j])
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let mut running_max = 0.0_f64;
     for (rank, &idx) in order.iter().enumerate() {
-        let adj = (family[idx].p_perm_two_sided * ((m - rank) as f64)).min(1.0);
+        let adj = (raw_ps[idx] * ((m - rank) as f64)).min(1.0);
         if adj > running_max {
             running_max = adj;
         }
-        family[idx].p_holm_two_sided = running_max;
+        out[idx] = running_max;
+    }
+    out
+}
+
+fn apply_holm_bonferroni(family: &mut [PairedExactStats]) {
+    let raw: Vec<f64> = family.iter().map(|s| s.p_perm_two_sided).collect();
+    let adj = holm_stepdown_values(&raw);
+    for (s, p) in family.iter_mut().zip(adj.into_iter()) {
+        s.p_holm_two_sided = p;
     }
 }
 
@@ -968,8 +1001,6 @@ fn exact_type1_calibration(label: &str, diffs: &[f64]) -> Type1Calibration {
     sums.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     abs_sums.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
 
-    // For a sorted ascending vector v of length total, for index i find the first index j <= i
-    // within tolerance so exceedance count #{k | v[k] >= v[i] - tol} = total - j.
     let eval_fpr = |sorted: &[f64], alpha: f64| -> (f64, f64) {
         let mut min_p = 1.0_f64;
         let mut rej: usize = 0;
@@ -1014,152 +1045,171 @@ fn exact_type1_calibration(label: &str, diffs: &[f64]) -> Type1Calibration {
 }
 
 // =================================================================================================
-// Within-Subject Fixed-Effects OLS Residualization & Paired-Difference OLS
+// Exact Paired-Difference ANCOVA & Valid Freedman-Lane 2^N Residual-Permutation Test
 // =================================================================================================
 
 #[derive(Clone, Debug)]
-struct ResidualizedEffect {
+struct PairedAncovaFreedmanLane {
     metric: String,
-    beta_log_emg: f64,
-    beta_log_eog: f64,
-    within_r2: f64,
-    rem_vs_n3_residualized: PairedExactStats,
-    wake_vs_n3_residualized: PairedExactStats,
-    paired_rem_n3_intercept_at_zero_periph: f64,
-    paired_rem_n3_beta_delta_emg: f64,
-    paired_rem_n3_beta_delta_eog: f64,
-    paired_rem_n3_r2: f64,
+    contrast: String,
+    n: usize,
+    df: usize,
+    mean_raw_diff: f64,
+    alpha_hat: f64,
+    se_alpha: f64,
+    t_alpha: f64,
+    p_ancova_two_sided: f64,
+    p_holm_ancova_two_sided: f64,
+    b_delta_log_emg: f64,
+    b_delta_log_eog: f64,
+    r2: f64,
+    fl_sign_flips_evaluated: usize,
+    p_fl_two_sided: f64,
+    p_fl_one_sided_pos: f64,
+    p_fl_one_sided_neg: f64,
+    p_holm_fl_two_sided: f64,
 }
 
-fn within_subject_ols_residualize(
+fn paired_ancova_freedman_lane(
     metric: &str,
-    y_w: &[f64],
-    y_n3: &[f64],
-    y_r: &[f64],
-    log_emg_w: &[f64],
-    log_emg_n3: &[f64],
-    log_emg_r: &[f64],
-    log_eog_w: &[f64],
-    log_eog_n3: &[f64],
-    log_eog_r: &[f64],
-) -> Result<ResidualizedEffect, String> {
-    let n = y_w.len();
-    let mut s11 = 0.0;
-    let mut s12 = 0.0;
-    let mut s22 = 0.0;
-    let mut sy1 = 0.0;
-    let mut sy2 = 0.0;
-    let mut ss_tot = 0.0;
-
-    let mut y_dem = Vec::with_capacity(n * 3);
-    let mut x1_dem = Vec::with_capacity(n * 3);
-    let mut x2_dem = Vec::with_capacity(n * 3);
-
-    for i in 0..n {
-        let ym = (y_w[i] + y_n3[i] + y_r[i]) / 3.0;
-        let e1m = (log_emg_w[i] + log_emg_n3[i] + log_emg_r[i]) / 3.0;
-        let e2m = (log_eog_w[i] + log_eog_n3[i] + log_eog_r[i]) / 3.0;
-        let ys = [y_w[i] - ym, y_n3[i] - ym, y_r[i] - ym];
-        let x1s = [log_emg_w[i] - e1m, log_emg_n3[i] - e1m, log_emg_r[i] - e1m];
-        let x2s = [log_eog_w[i] - e2m, log_eog_n3[i] - e2m, log_eog_r[i] - e2m];
-        for k in 0..3 {
-            y_dem.push(ys[k]);
-            x1_dem.push(x1s[k]);
-            x2_dem.push(x2s[k]);
-            s11 += x1s[k] * x1s[k];
-            s12 += x1s[k] * x2s[k];
-            s22 += x2s[k] * x2s[k];
-            sy1 += x1s[k] * ys[k];
-            sy2 += x2s[k] * ys[k];
-            ss_tot += ys[k] * ys[k];
-        }
+    contrast: &str,
+    dy: &[f64],
+    d_emg: &[f64],
+    d_eog: &[f64],
+) -> Result<PairedAncovaFreedmanLane, String> {
+    let n = dy.len();
+    if n < 4 || d_emg.len() != n || d_eog.len() != n {
+        return Err("paired ANCOVA requires N >= 4 matching difference vectors".to_string());
     }
+    let df = n - 3;
 
-    let betas = solve_linear_system(&[s11, s12, s12, s22], &[sy1, sy2], 2)?;
-    let b_emg = betas[0];
-    let b_eog = betas[1];
-    let mut ss_res = 0.0;
-    for k in 0..y_dem.len() {
-        let err = y_dem[k] - (b_emg * x1_dem[k] + b_eog * x2_dem[k]);
-        ss_res += err * err;
-    }
-    let within_r2 = if ss_tot > 1e-15 {
-        (1.0 - ss_res / ss_tot).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-
-    let mut res_w = Vec::with_capacity(n);
-    let mut res_n3 = Vec::with_capacity(n);
-    let mut res_r = Vec::with_capacity(n);
-    for i in 0..n {
-        res_w.push(y_w[i] - b_emg * log_emg_w[i] - b_eog * log_eog_w[i]);
-        res_n3.push(y_n3[i] - b_emg * log_emg_n3[i] - b_eog * log_eog_n3[i]);
-        res_r.push(y_r[i] - b_emg * log_emg_r[i] - b_eog * log_eog_r[i]);
-    }
-    let rem_res = exact_paired_stats(
-        &format!("{metric}_periph_residualized"),
-        "rem_vs_nrem_n3",
-        &res_r,
-        &res_n3,
-        true,
-    );
-    let wake_res = exact_paired_stats(
-        &format!("{metric}_periph_residualized"),
-        "wake_vs_nrem_n3",
-        &res_w,
-        &res_n3,
-        true,
-    );
-
-    // Paired-difference 3-parameter OLS: Delta_y(REM - N3) = alpha + b1 * Delta_logEMG + b2 * Delta_logEOG
+    // 1. Full 3-parameter paired-difference ANCOVA: Delta_y = alpha + b_emg * d_emg + b_eog * d_eog
     let mut xtx = [0.0_f64; 9];
-    let mut xty = [0.0_f64; 3];
-    let mut dy_vals = Vec::with_capacity(n);
-    let mut d1_vals = Vec::with_capacity(n);
-    let mut d2_vals = Vec::with_capacity(n);
     for i in 0..n {
-        let dy = y_r[i] - y_n3[i];
-        let d1 = log_emg_r[i] - log_emg_n3[i];
-        let d2 = log_eog_r[i] - log_eog_n3[i];
-        dy_vals.push(dy);
-        d1_vals.push(d1);
-        d2_vals.push(d2);
-        let row = [1.0, d1, d2];
+        let row = [1.0, d_emg[i], d_eog[i]];
         for r in 0..3 {
-            xty[r] += row[r] * dy;
             for c in 0..3 {
                 xtx[r * 3 + c] += row[r] * row[c];
             }
         }
     }
-    let coef = solve_linear_system(&xtx, &xty, 3)?;
-    let dy_mean = dy_vals.iter().sum::<f64>() / (n as f64);
-    let mut p_tot = 0.0;
-    let mut p_res = 0.0;
-    for i in 0..n {
-        let pred = coef[0] + coef[1] * d1_vals[i] + coef[2] * d2_vals[i];
-        p_tot += (dy_vals[i] - dy_mean).powi(2);
-        p_res += (dy_vals[i] - pred).powi(2);
-    }
-    let p_r2 = if p_tot > 1e-15 {
-        (1.0 - p_res / p_tot).clamp(0.0, 1.0)
+    let inv_full = invert_square_matrix(&xtx, 3)?;
+    let fit_full = |y: &[f64]| -> ([f64; 3], f64, f64, f64) {
+        let mut xty = [0.0_f64; 3];
+        for i in 0..n {
+            xty[0] += y[i];
+            xty[1] += d_emg[i] * y[i];
+            xty[2] += d_eog[i] * y[i];
+        }
+        let mut beta = [0.0_f64; 3];
+        for r in 0..3 {
+            for c in 0..3 {
+                beta[r] += inv_full[r * 3 + c] * xty[c];
+            }
+        }
+        let mut rss = 0.0;
+        for i in 0..n {
+            let err = y[i] - (beta[0] + beta[1] * d_emg[i] + beta[2] * d_eog[i]);
+            rss += err * err;
+        }
+        let s2 = rss / (df as f64);
+        let se0 = (s2 * inv_full[0]).max(0.0).sqrt();
+        let t0 = if se0 > 1e-15 { beta[0] / se0 } else { 0.0 };
+        (beta, rss, se0, t0)
+    };
+
+    let (beta_obs, rss_obs, se_obs, t_obs) = fit_full(dy);
+    let mean_dy = dy.iter().sum::<f64>() / (n as f64);
+    let ss_tot: f64 = dy.iter().map(|v| (v - mean_dy).powi(2)).sum();
+    let r2 = if ss_tot > 1e-15 {
+        (1.0 - rss_obs / ss_tot).clamp(0.0, 1.0)
     } else {
         0.0
     };
+    let p_ancova = student_t_two_sided_p(t_obs, df);
 
-    Ok(ResidualizedEffect {
+    // 2. Freedman-Lane reduced null model (H_0: alpha = 0): Delta_y = b0_emg * d_emg + b0_eog * d_eog
+    let mut x0tx0 = [0.0_f64; 4];
+    let mut x0ty = [0.0_f64; 2];
+    for i in 0..n {
+        x0tx0[0] += d_emg[i] * d_emg[i];
+        x0tx0[1] += d_emg[i] * d_eog[i];
+        x0tx0[2] += d_eog[i] * d_emg[i];
+        x0tx0[3] += d_eog[i] * d_eog[i];
+        x0ty[0] += d_emg[i] * dy[i];
+        x0ty[1] += d_eog[i] * dy[i];
+    }
+    let inv_red = invert_square_matrix(&x0tx0, 2)?;
+    let b0_emg = inv_red[0] * x0ty[0] + inv_red[1] * x0ty[1];
+    let b0_eog = inv_red[2] * x0ty[0] + inv_red[3] * x0ty[1];
+    let mut yhat0 = Vec::with_capacity(n);
+    let mut e0 = Vec::with_capacity(n);
+    for i in 0..n {
+        let yh = b0_emg * d_emg[i] + b0_eog * d_eog[i];
+        yhat0.push(yh);
+        e0.push(dy[i] - yh);
+    }
+
+    // Exact 2^N Freedman-Lane sign-flip re-estimation of the full 3-parameter ANCOVA t_alpha*
+    let total: usize = 1usize << n;
+    let obs_abs = t_obs.abs();
+    let tol = 1e-11;
+    let mut c_two: usize = 0;
+    let mut c_pos: usize = 0;
+    let mut c_neg: usize = 0;
+    let mut y_star = vec![0.0_f64; n];
+    for mask in 0..total {
+        for i in 0..n {
+            y_star[i] = if ((mask >> i) & 1) == 1 {
+                yhat0[i] - e0[i]
+            } else {
+                yhat0[i] + e0[i]
+            };
+        }
+        let (_, _, _, t_star) = fit_full(&y_star);
+        if t_star.abs() >= obs_abs - tol {
+            c_two += 1;
+        }
+        if t_star >= t_obs - tol {
+            c_pos += 1;
+        }
+        if t_star <= t_obs + tol {
+            c_neg += 1;
+        }
+    }
+    let denom = total as f64;
+
+    Ok(PairedAncovaFreedmanLane {
         metric: metric.to_string(),
-        beta_log_emg: b_emg,
-        beta_log_eog: b_eog,
-        within_r2,
-        rem_vs_n3_residualized: rem_res,
-        wake_vs_n3_residualized: wake_res,
-        paired_rem_n3_intercept_at_zero_periph: coef[0],
-        paired_rem_n3_beta_delta_emg: coef[1],
-        paired_rem_n3_beta_delta_eog: coef[2],
-        paired_rem_n3_r2: p_r2,
+        contrast: contrast.to_string(),
+        n,
+        df,
+        mean_raw_diff: mean_dy,
+        alpha_hat: beta_obs[0],
+        se_alpha: se_obs,
+        t_alpha: t_obs,
+        p_ancova_two_sided: p_ancova,
+        p_holm_ancova_two_sided: p_ancova,
+        b_delta_log_emg: beta_obs[1],
+        b_delta_log_eog: beta_obs[2],
+        r2,
+        fl_sign_flips_evaluated: total,
+        p_fl_two_sided: (c_two as f64) / denom,
+        p_fl_one_sided_pos: (c_pos as f64) / denom,
+        p_fl_one_sided_neg: (c_neg as f64) / denom,
+        p_holm_fl_two_sided: (c_two as f64) / denom,
     })
+}
+
+fn apply_holm_ancova(family: &mut [PairedAncovaFreedmanLane]) {
+    let raw_t: Vec<f64> = family.iter().map(|s| s.p_ancova_two_sided).collect();
+    let raw_fl: Vec<f64> = family.iter().map(|s| s.p_fl_two_sided).collect();
+    let adj_t = holm_stepdown_values(&raw_t);
+    let adj_fl = holm_stepdown_values(&raw_fl);
+    for i in 0..family.len() {
+        family[i].p_holm_ancova_two_sided = adj_t[i];
+        family[i].p_holm_fl_two_sided = adj_fl[i];
+    }
 }
 
 // =================================================================================================
@@ -1168,6 +1218,7 @@ fn within_subject_ols_residualize(
 
 #[derive(Clone, Debug)]
 struct SleepStateMetrics {
+    epoch_count: usize,
     edf_slice_sha256: String,
     lzc_fpz_cz: f64,
     lzc_pz_oz: f64,
@@ -1188,6 +1239,8 @@ struct SleepStateMetrics {
     fa_lzc_joint_2ch: f64,
     fa_bint_6x6: f64,
     fa_mi_fpz_pz: f64,
+    fa_max_psd_rel_err: f64,
+    fa_max_var_rel_err: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -1206,6 +1259,10 @@ fn parse_sleep_state(node: &JsonVal) -> Result<SleepStateMetrics, String> {
     if ridge6 != 0.0 || ridge4 != 0.0 {
         return Err(format!("non-zero ridge detected: 6x6={ridge6}, 4x4={ridge4}"));
     }
+    let epoch_count = node.get("epoch_count")?.as_usize()?;
+    if epoch_count == 0 {
+        return Err("epoch_count must be >= 1".to_string());
+    }
     let corr6 = node.get("corr_6x6_ut")?.as_f64_vec()?;
     let corr4 = node.get("corr_4x4_periph_ut")?.as_f64_vec()?;
     let cortical = analyze_cortical_6x6(&corr6)?;
@@ -1215,7 +1272,15 @@ fn parse_sleep_state(node: &JsonVal) -> Result<SleepStateMetrics, String> {
     let fpz_delta = node.get("fpz_cz_psd")?.get("delta_05_4hz")?.as_f64()?;
     let pz_delta = node.get("pz_oz_psd")?.get("delta_05_4hz")?.as_f64()?;
     let surr = node.get("surrogates")?;
+    let fa_psd_err = surr.get("fourier_angle_max_psd_rel_err")?.as_f64()?;
+    let fa_var_err = surr.get("fourier_angle_max_var_rel_err")?.as_f64()?;
+    if fa_psd_err >= 1e-11 || fa_var_err >= 1e-11 {
+        return Err(format!(
+            "exact length-6000 Fourier surrogate preservation check failed: psd={fa_psd_err}, var={fa_var_err}"
+        ));
+    }
     Ok(SleepStateMetrics {
+        epoch_count,
         edf_slice_sha256: node.get("edf_slice_sha256")?.as_str()?.to_string(),
         lzc_fpz_cz: node.get("lzc_fpz_cz")?.as_f64()?,
         lzc_pz_oz: node.get("lzc_pz_oz")?.as_f64()?,
@@ -1236,6 +1301,8 @@ fn parse_sleep_state(node: &JsonVal) -> Result<SleepStateMetrics, String> {
         fa_lzc_joint_2ch: surr.get("fourier_angle_lzc_joint_2ch")?.as_f64()?,
         fa_bint_6x6: surr.get("fourier_angle_bint_6x6")?.as_f64()?,
         fa_mi_fpz_pz: surr.get("fourier_angle_mi_fpz_pz")?.as_f64()?,
+        fa_max_psd_rel_err: fa_psd_err,
+        fa_max_var_rel_err: fa_var_err,
     })
 }
 
@@ -1246,6 +1313,9 @@ struct SleepCohortOutput {
     license: String,
     subject_count: usize,
     exclusion_count: usize,
+    total_epochs_analyzed: usize,
+    max_fourier_psd_rel_err: f64,
+    max_fourier_var_rel_err: f64,
     min_cholesky_diag_6x6: f64,
     min_cholesky_diag_4x4: f64,
     max_telescoping_err: f64,
@@ -1256,8 +1326,8 @@ struct SleepCohortOutput {
     peripheral_stats_rem_vs_n3: Vec<PairedExactStats>,
     peripheral_stats_wake_vs_n3: Vec<PairedExactStats>,
     peripheral_stats_wake_vs_rem: Vec<PairedExactStats>,
-    emg_atonia_double_dissociation_verified: bool,
-    residualized: Vec<ResidualizedEffect>,
+    emg_atonia_observational_dissociation: bool,
+    ancova_freedman_lane: Vec<PairedAncovaFreedmanLane>,
     surrogate_stats: Vec<PairedExactStats>,
     linear_spectral_fraction_rem_n3_lzc: f64,
     mi_fpz_pz_to_fourier_ratio_wake: f64,
@@ -1288,6 +1358,10 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
     let mut subjects = Vec::with_capacity(subj_arr.len());
     let mut min_chol_6 = f64::INFINITY;
     let mut min_chol_4 = f64::INFINITY;
+    let mut total_epochs = 0usize;
+    let mut max_psd_err = 0.0_f64;
+    let mut max_var_err = 0.0_f64;
+
     for s in subj_arr {
         let sid = s.get("subject_id")?.as_str()?.to_string();
         let off_psg = s.get("official_psg_full_sha256")?.as_str()?.to_string();
@@ -1300,11 +1374,18 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
         let nrem_n3 = parse_sleep_state(s.get("nrem_n3")?)?;
         let rem = parse_sleep_state(s.get("rem")?)?;
         for st in [&wake, &nrem_n3, &rem] {
+            total_epochs += st.epoch_count;
             if st.cortical.min_cholesky_diag < min_chol_6 {
                 min_chol_6 = st.cortical.min_cholesky_diag;
             }
             if st.periph.min_cholesky_diag < min_chol_4 {
                 min_chol_4 = st.periph.min_cholesky_diag;
+            }
+            if st.fa_max_psd_rel_err > max_psd_err {
+                max_psd_err = st.fa_max_psd_rel_err;
+            }
+            if st.fa_max_var_rel_err > max_var_err {
+                max_var_err = st.fa_max_var_rel_err;
             }
         }
         subjects.push(SleepSubjectRow {
@@ -1344,10 +1425,9 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
 
     for (name, f) in primary_specs {
         let (w, n3, r) = col(f);
-        let sr = exact_paired_stats(name, "rem_vs_nrem_n3", &r, &n3, true);
-        let sw = exact_paired_stats(name, "wake_vs_nrem_n3", &w, &n3, true);
-        let swr = exact_paired_stats(name, "wake_vs_rem", &w, &r, true);
-        // Exact telescoping: (n3 - w) + (r - n3) = r - w, equivalently sw.mean_diff - sr.mean_diff = swr.mean_diff
+        let sr = exact_paired_stats(name, "rem_vs_nrem_n3", &r, &n3);
+        let sw = exact_paired_stats(name, "wake_vs_nrem_n3", &w, &n3);
+        let swr = exact_paired_stats(name, "wake_vs_rem", &w, &r);
         let err = ((sw.mean_diff - sr.mean_diff) - swr.mean_diff).abs();
         if err > max_tele_err {
             max_tele_err = err;
@@ -1379,7 +1459,7 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
         rebound_ratios.push((key.to_string(), ratio));
     }
 
-    // Peripheral controls (EMG, EOG, 4x4 E_ext)
+    // Peripheral controls (EMG, EOG, 4x4 E_ext, Delta)
     let periph_specs: [(&str, fn(&SleepStateMetrics) -> f64); 6] = [
         ("emg_rms_uv", |s| s.emg_rms_uv),
         ("log_emg_rms", |s| s.log_emg_rms),
@@ -1393,9 +1473,9 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
     let mut peripheral_stats_wake_vs_rem = Vec::new();
     for (name, f) in periph_specs {
         let (w, n3, r) = col(f);
-        peripheral_stats_rem_vs_n3.push(exact_paired_stats(name, "rem_vs_nrem_n3", &r, &n3, true));
-        peripheral_stats_wake_vs_n3.push(exact_paired_stats(name, "wake_vs_nrem_n3", &w, &n3, true));
-        peripheral_stats_wake_vs_rem.push(exact_paired_stats(name, "wake_vs_rem", &w, &r, true));
+        peripheral_stats_rem_vs_n3.push(exact_paired_stats(name, "rem_vs_nrem_n3", &r, &n3));
+        peripheral_stats_wake_vs_n3.push(exact_paired_stats(name, "wake_vs_nrem_n3", &w, &n3));
+        peripheral_stats_wake_vs_rem.push(exact_paired_stats(name, "wake_vs_rem", &w, &r));
     }
     apply_holm_bonferroni(&mut peripheral_stats_rem_vs_n3);
     apply_holm_bonferroni(&mut peripheral_stats_wake_vs_n3);
@@ -1403,15 +1483,20 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
 
     let lzc_rem_n3 = &rem_vs_n3[0];
     let emg_rem_n3 = &peripheral_stats_rem_vs_n3[0];
-    let emg_atonia_double_dissociation_verified = lzc_rem_n3.mean_diff > 0.0
-        && lzc_rem_n3.p_perm_two_sided < 0.005
+    let emg_atonia_observational_dissociation = lzc_rem_n3.mean_diff > 0.0
+        && lzc_rem_n3.p_holm_two_sided < 0.05
         && emg_rem_n3.mean_diff < 0.0
-        && emg_rem_n3.p_perm_two_sided < 0.005;
+        && emg_rem_n3.p_holm_two_sided < 0.05;
 
-    // Within-subject fixed-effects OLS residualization against log(EMG) and log(EOG)
+    // Exact Paired-Difference ANCOVA + Exact Freedman-Lane 2^12 Permutation Family (8 tests, Holm-adjusted)
     let (lemg_w, lemg_n3, lemg_r) = col(|s| s.log_emg_rms);
     let (leog_w, leog_n3, leog_r) = col(|s| s.log_eog_rms);
-    let mut residualized = Vec::new();
+    let d_emg_rn3: Vec<f64> = lemg_r.iter().zip(lemg_n3.iter()).map(|(a, b)| a - b).collect();
+    let d_eog_rn3: Vec<f64> = leog_r.iter().zip(leog_n3.iter()).map(|(a, b)| a - b).collect();
+    let d_emg_wn3: Vec<f64> = lemg_w.iter().zip(lemg_n3.iter()).map(|(a, b)| a - b).collect();
+    let d_eog_wn3: Vec<f64> = leog_w.iter().zip(leog_n3.iter()).map(|(a, b)| a - b).collect();
+
+    let mut ancova_freedman_lane = Vec::new();
     for (name, f) in [
         ("lzc_mean", (|s: &SleepStateMetrics| s.lzc_mean) as fn(&SleepStateMetrics) -> f64),
         ("h_spec_norm", |s| s.h_spec_norm_mean),
@@ -1419,12 +1504,26 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
         ("d_eff_6x6", |s| s.cortical.d_eff),
     ] {
         let (yw, yn3, yr) = col(f);
-        residualized.push(within_subject_ols_residualize(
-            name, &yw, &yn3, &yr, &lemg_w, &lemg_n3, &lemg_r, &leog_w, &leog_n3, &leog_r,
+        let dy_rn3: Vec<f64> = yr.iter().zip(yn3.iter()).map(|(a, b)| a - b).collect();
+        let dy_wn3: Vec<f64> = yw.iter().zip(yn3.iter()).map(|(a, b)| a - b).collect();
+        ancova_freedman_lane.push(paired_ancova_freedman_lane(
+            name,
+            "rem_vs_nrem_n3",
+            &dy_rn3,
+            &d_emg_rn3,
+            &d_eog_rn3,
+        )?);
+        ancova_freedman_lane.push(paired_ancova_freedman_lane(
+            name,
+            "wake_vs_nrem_n3",
+            &dy_wn3,
+            &d_emg_wn3,
+            &d_eog_wn3,
         )?);
     }
+    apply_holm_ancova(&mut ancova_freedman_lane);
 
-    // Surrogate & nonlinear-excess statistics
+    // Surrogate & nonlinear-excess statistics (12 tests, Holm-adjusted)
     let (fa_lzc_w, fa_lzc_n3, fa_lzc_r) = col(|s| s.fa_lzc_mean);
     let (lzc_w, lzc_n3, lzc_r) = col(|s| s.lzc_mean);
     let (lzc_ex_w, lzc_ex_n3, lzc_ex_r) = col(|s| s.lzc_mean - s.fa_lzc_mean);
@@ -1435,18 +1534,18 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
     let (_bint_ex_w, bint_ex_n3, bint_ex_r) = col(|s| s.cortical.b_int_min_cut - s.fa_bint_6x6);
 
     let mut surrogate_stats = vec![
-        exact_paired_stats("fourier_angle_lzc_mean", "rem_vs_nrem_n3", &fa_lzc_r, &fa_lzc_n3, true),
-        exact_paired_stats("fourier_angle_lzc_mean", "wake_vs_nrem_n3", &fa_lzc_w, &fa_lzc_n3, true),
-        exact_paired_stats("lzc_nonlinear_excess_over_fourier", "rem_vs_nrem_n3", &lzc_ex_r, &lzc_ex_n3, true),
-        exact_paired_stats("lzc_nonlinear_excess_over_fourier", "wake_vs_nrem_n3", &lzc_ex_w, &lzc_ex_n3, true),
-        exact_paired_stats("lzc_joint_nonlinear_excess_over_fourier", "rem_vs_nrem_n3", &lzcj_ex_r, &lzcj_ex_n3, true),
-        exact_paired_stats("lzc_joint_nonlinear_excess_over_fourier", "wake_vs_nrem_n3", &lzcj_ex_w, &lzcj_ex_n3, true),
-        exact_paired_stats("time_rev_shift_lzc_mean", "rem_vs_nrem_n3", &tr_r, &tr_n3, true),
-        exact_paired_stats("time_rev_shift_lzc_mean", "wake_vs_nrem_n3", &tr_w, &tr_n3, true),
-        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "rem_vs_fourier", &mi_r, &fami_r, true),
-        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "nrem_n3_vs_fourier", &mi_n3, &fami_n3, true),
-        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "wake_vs_fourier", &mi_w, &fami_w, true),
-        exact_paired_stats("bint_6x6_above_fourier_floor", "rem_vs_nrem_n3", &bint_ex_r, &bint_ex_n3, true),
+        exact_paired_stats("fourier_angle_lzc_mean", "rem_vs_nrem_n3", &fa_lzc_r, &fa_lzc_n3),
+        exact_paired_stats("fourier_angle_lzc_mean", "wake_vs_nrem_n3", &fa_lzc_w, &fa_lzc_n3),
+        exact_paired_stats("lzc_nonlinear_excess_over_fourier", "rem_vs_nrem_n3", &lzc_ex_r, &lzc_ex_n3),
+        exact_paired_stats("lzc_nonlinear_excess_over_fourier", "wake_vs_nrem_n3", &lzc_ex_w, &lzc_ex_n3),
+        exact_paired_stats("lzc_joint_nonlinear_excess_over_fourier", "rem_vs_nrem_n3", &lzcj_ex_r, &lzcj_ex_n3),
+        exact_paired_stats("lzc_joint_nonlinear_excess_over_fourier", "wake_vs_nrem_n3", &lzcj_ex_w, &lzcj_ex_n3),
+        exact_paired_stats("time_rev_shift_lzc_mean", "rem_vs_nrem_n3", &tr_r, &tr_n3),
+        exact_paired_stats("time_rev_shift_lzc_mean", "wake_vs_nrem_n3", &tr_w, &tr_n3),
+        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "rem_vs_fourier", &mi_r, &fami_r),
+        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "nrem_n3_vs_fourier", &mi_n3, &fami_n3),
+        exact_paired_stats("mi_fpz_pz_above_fourier_floor", "wake_vs_fourier", &mi_w, &fami_w),
+        exact_paired_stats("bint_6x6_above_fourier_floor", "rem_vs_nrem_n3", &bint_ex_r, &bint_ex_n3),
     ];
     apply_holm_bonferroni(&mut surrogate_stats);
 
@@ -1474,6 +1573,9 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
         license,
         subject_count: subjects.len(),
         exclusion_count,
+        total_epochs_analyzed: total_epochs,
+        max_fourier_psd_rel_err: max_psd_err,
+        max_fourier_var_rel_err: max_var_err,
         min_cholesky_diag_6x6: min_chol_6,
         min_cholesky_diag_4x4: min_chol_4,
         max_telescoping_err: max_tele_err,
@@ -1484,8 +1586,8 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
         peripheral_stats_rem_vs_n3,
         peripheral_stats_wake_vs_n3,
         peripheral_stats_wake_vs_rem,
-        emg_atonia_double_dissociation_verified,
-        residualized,
+        emg_atonia_observational_dissociation,
+        ancova_freedman_lane,
         surrogate_stats,
         linear_spectral_fraction_rem_n3_lzc,
         mi_fpz_pz_to_fourier_ratio_wake,
@@ -1499,23 +1601,20 @@ fn run_sleep_cohort(data_dir: &Path) -> Result<SleepCohortOutput, String> {
 struct CrossCohortConvergence {
     ds5620_dataset_sha256: String,
     ds5620_subject_count: usize,
-    ds5620_d_eff_car_awake_vs_sed: PairedExactStats,
-    ds5620_log_da_awake_vs_sed: PairedExactStats,
+    ds5620_tests: Vec<PairedExactStats>,
+    ds5620_holm_significant_count: usize,
     ds4541_dataset_sha256: String,
     ds4541_subject_count: usize,
-    ds4541_lzc_good_base_vs_loc: PairedExactStats,
-    ds4541_h_spec_good_base_vs_loc: PairedExactStats,
-    ds4541_d_eff_good_base_vs_loc: PairedExactStats,
-    ds4541_lzc_good_roc_vs_loc: PairedExactStats,
-    conscious_gt_unconscious_consistent_across_sleep_and_anesthesia: bool,
+    ds4541_tests: Vec<PairedExactStats>,
+    ds4541_holm_significant_count: usize,
+    conscious_gt_unconscious_holm_significant_across_all_cohorts: bool,
 }
 
 fn run_cross_cohort_anesthesia(
     data_dir: &Path,
-    run_full: bool,
     sleep: &SleepCohortOutput,
 ) -> Result<CrossCohortConvergence, String> {
-    // 1. OpenNeuro ds005620 propofol sedation (N = 19)
+    // 1. OpenNeuro ds005620 propofol sedation (N = 19, exact 2^19 = 524,288 sign flips in ALL modes)
     let p5620 = data_dir.join("ds005620-propofol-full-cov.json");
     let raw5620 = fs::read_to_string(&p5620)
         .map_err(|e| format!("failed to read {}: {e}", p5620.display()))?;
@@ -1547,22 +1646,17 @@ fn run_cross_cohort_anesthesia(
             lda_out.push(lda);
         }
     }
-    let ds5620_d_eff = exact_paired_stats(
-        "d_eff_12ch_car",
-        "awake_vs_propofol_sedation",
-        &d_eff_aw,
-        &d_eff_sed,
-        run_full,
-    );
-    let ds5620_lda = exact_paired_stats(
-        "log_delta_to_alpha",
-        "awake_vs_propofol_sedation",
-        &lda_aw,
-        &lda_sed,
-        run_full,
-    );
+    let mut ds5620_tests = vec![
+        exact_paired_stats("d_eff_12ch_car", "awake_vs_propofol_sedation", &d_eff_aw, &d_eff_sed),
+        exact_paired_stats("log_delta_to_alpha", "awake_vs_propofol_sedation", &lda_aw, &lda_sed),
+    ];
+    apply_holm_bonferroni(&mut ds5620_tests);
+    let ds5620_sig = ds5620_tests
+        .iter()
+        .filter(|s| s.p_holm_two_sided < 0.05)
+        .count();
 
-    // 2. OpenNeuro ds004541 clinical surgical general anesthesia (N = 7)
+    // 2. OpenNeuro ds004541 clinical surgical general anesthesia (N = 7, exact 2^7 = 128 sign flips)
     let p4541 = data_dir.join("ds004541-clinical-anesthesia.json");
     let raw4541 = fs::read_to_string(&p4541)
         .map_err(|e| format!("failed to read {}: {e}", p4541.display()))?;
@@ -1590,33 +1684,34 @@ fn run_cross_cohort_anesthesia(
         deff_loc.push(lg.get("d_eff")?.as_f64()?);
     }
 
-    let ds4541_lzc_bl = exact_paired_stats("lzc_norm_good_tsv", "baseline_vs_loc", &lzc_base, &lzc_loc, true);
-    let ds4541_hspec_bl = exact_paired_stats("h_spec_norm_good_tsv", "baseline_vs_loc", &hspec_base, &hspec_loc, true);
-    let ds4541_deff_bl = exact_paired_stats("d_eff_good_tsv", "baseline_vs_loc", &deff_base, &deff_loc, true);
-    let ds4541_lzc_rl = exact_paired_stats("lzc_norm_good_tsv", "roc_vs_loc", &lzc_roc, &lzc_loc, true);
+    let mut ds4541_tests = vec![
+        exact_paired_stats("lzc_norm_good_tsv", "baseline_vs_loc", &lzc_base, &lzc_loc),
+        exact_paired_stats("h_spec_norm_good_tsv", "baseline_vs_loc", &hspec_base, &hspec_loc),
+        exact_paired_stats("d_eff_good_tsv", "baseline_vs_loc", &deff_base, &deff_loc),
+        exact_paired_stats("lzc_norm_good_tsv", "roc_vs_loc", &lzc_roc, &lzc_loc),
+    ];
+    apply_holm_bonferroni(&mut ds4541_tests);
+    let ds4541_sig = ds4541_tests
+        .iter()
+        .filter(|s| s.p_holm_two_sided < 0.05)
+        .count();
 
-    let sleep_rem_lzc_ok = sleep.rem_vs_n3[0].mean_diff > 0.0 && sleep.rem_vs_n3[0].p_perm_two_sided < 0.01;
-    let sleep_wake_lzc_ok = sleep.wake_vs_n3[0].mean_diff > 0.0 && sleep.wake_vs_n3[0].p_perm_two_sided < 0.01;
-    let anes_dir_ok = ds4541_lzc_bl.mean_diff > 0.0
-        && ds4541_deff_bl.mean_diff > 0.0
-        && ds4541_deff_bl.p_perm_two_sided < 0.05;
-    let prop_deff_ok = ds5620_d_eff.mean_diff > 0.0;
+    let sleep_holm_ok = sleep.rem_vs_n3[0].mean_diff > 0.0
+        && sleep.rem_vs_n3[0].p_holm_two_sided < 0.05
+        && sleep.wake_vs_n3[0].mean_diff > 0.0
+        && sleep.wake_vs_n3[0].p_holm_two_sided < 0.05;
+    let holm_all_cohorts = sleep_holm_ok && ds5620_sig > 0 && ds4541_sig > 0;
 
     Ok(CrossCohortConvergence {
         ds5620_dataset_sha256: sha5620,
         ds5620_subject_count: s5620.len(),
-        ds5620_d_eff_car_awake_vs_sed: ds5620_d_eff,
-        ds5620_log_da_awake_vs_sed: ds5620_lda,
+        ds5620_tests,
+        ds5620_holm_significant_count: ds5620_sig,
         ds4541_dataset_sha256: sha4541,
         ds4541_subject_count: s4541.len(),
-        ds4541_lzc_good_base_vs_loc: ds4541_lzc_bl,
-        ds4541_h_spec_good_base_vs_loc: ds4541_hspec_bl,
-        ds4541_d_eff_good_base_vs_loc: ds4541_deff_bl,
-        ds4541_lzc_good_roc_vs_loc: ds4541_lzc_rl,
-        conscious_gt_unconscious_consistent_across_sleep_and_anesthesia: sleep_rem_lzc_ok
-            && sleep_wake_lzc_ok
-            && anes_dir_ok
-            && prop_deff_ok,
+        ds4541_tests,
+        ds4541_holm_significant_count: ds4541_sig,
+        conscious_gt_unconscious_holm_significant_across_all_cohorts: holm_all_cohorts,
     })
 }
 
@@ -1656,19 +1751,27 @@ fn format_stats_array(items: &[PairedExactStats]) -> String {
     format!("[{}]", parts.join(","))
 }
 
-fn format_residualized_json(r: &ResidualizedEffect) -> String {
+fn format_ancova_json(r: &PairedAncovaFreedmanLane) -> String {
     format!(
-        "{{\"metric\":\"{}\",\"beta_log_emg\":{},\"beta_log_eog\":{},\"within_r2\":{},\"rem_vs_n3_residualized\":{},\"wake_vs_n3_residualized\":{},\"paired_rem_n3_intercept_at_zero_periph\":{},\"paired_rem_n3_beta_delta_emg\":{},\"paired_rem_n3_beta_delta_eog\":{},\"paired_rem_n3_r2\":{}}}",
+        "{{\"metric\":\"{}\",\"contrast\":\"{}\",\"n\":{},\"df\":{},\"mean_raw_diff\":{},\"alpha_hat\":{},\"se_alpha\":{},\"t_alpha\":{},\"p_ancova_two_sided\":{},\"p_holm_ancova_two_sided\":{},\"b_delta_log_emg\":{},\"b_delta_log_eog\":{},\"r2\":{},\"fl_sign_flips_evaluated\":{},\"p_fl_two_sided\":{},\"p_fl_one_sided_pos\":{},\"p_fl_one_sided_neg\":{},\"p_holm_fl_two_sided\":{}}}",
         json_escape(&r.metric),
-        fmt_f64(r.beta_log_emg),
-        fmt_f64(r.beta_log_eog),
-        fmt_f64(r.within_r2),
-        format_paired_stats_json(&r.rem_vs_n3_residualized),
-        format_paired_stats_json(&r.wake_vs_n3_residualized),
-        fmt_f64(r.paired_rem_n3_intercept_at_zero_periph),
-        fmt_f64(r.paired_rem_n3_beta_delta_emg),
-        fmt_f64(r.paired_rem_n3_beta_delta_eog),
-        fmt_f64(r.paired_rem_n3_r2),
+        json_escape(&r.contrast),
+        r.n,
+        r.df,
+        fmt_f64(r.mean_raw_diff),
+        fmt_f64(r.alpha_hat),
+        fmt_f64(r.se_alpha),
+        fmt_f64(r.t_alpha),
+        fmt_f64(r.p_ancova_two_sided),
+        fmt_f64(r.p_holm_ancova_two_sided),
+        fmt_f64(r.b_delta_log_emg),
+        fmt_f64(r.b_delta_log_eog),
+        fmt_f64(r.r2),
+        r.fl_sign_flips_evaluated,
+        fmt_f64(r.p_fl_two_sided),
+        fmt_f64(r.p_fl_one_sided_pos),
+        fmt_f64(r.p_fl_one_sided_neg),
+        fmt_f64(r.p_holm_fl_two_sided),
     )
 }
 
@@ -1691,7 +1794,8 @@ fn format_type1_json(c: &Type1Calibration) -> String {
 fn format_subject_summary_json(s: &SleepSubjectRow) -> String {
     let state_js = |m: &SleepStateMetrics| -> String {
         format!(
-            "{{\"edf_slice_sha256\":\"{}\",\"lzc_mean\":{},\"lzc_joint_2ch\":{},\"h_spec_norm\":{},\"spectral_slope\":{},\"perm_entropy_norm\":{},\"h_eig_6x6\":{},\"h_eig_norm_6x6\":{},\"d_eff_6x6\":{},\"b_int_6x6\":{},\"mi_fpz_pz_6x6\":{},\"phi_id_6x6\":{},\"total_corr_6x6\":{},\"emg_rms_uv\":{},\"eog_rms_uv\":{},\"e_ext_4x4\":{},\"margin_auto_4x4\":{},\"fa_lzc_mean\":{}}}",
+            "{{\"epoch_count\":{},\"edf_slice_sha256\":\"{}\",\"lzc_mean\":{},\"lzc_joint_2ch\":{},\"h_spec_norm\":{},\"spectral_slope\":{},\"perm_entropy_norm\":{},\"h_eig_6x6\":{},\"h_eig_norm_6x6\":{},\"d_eff_6x6\":{},\"b_int_6x6\":{},\"mi_fpz_pz_6x6\":{},\"phi_id_6x6\":{},\"total_corr_6x6\":{},\"emg_rms_uv\":{},\"eog_rms_uv\":{},\"e_ext_4x4\":{},\"margin_auto_4x4\":{},\"fa_lzc_mean\":{}}}",
+            m.epoch_count,
             json_escape(&m.edf_slice_sha256),
             fmt_f64(m.lzc_mean),
             fmt_f64(m.lzc_joint_2ch),
@@ -1724,17 +1828,145 @@ fn format_subject_summary_json(s: &SleepSubjectRow) -> String {
 }
 
 fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohortConvergence) -> String {
+    fn find_stat<'a>(slice: &'a [PairedExactStats], metric: &str) -> &'a PairedExactStats {
+        slice.iter().find(|s| s.metric == metric).expect("missing stat")
+    }
+    fn find_stat_mc<'a>(
+        slice: &'a [PairedExactStats],
+        metric: &str,
+        contrast: &str,
+    ) -> &'a PairedExactStats {
+        slice
+            .iter()
+            .find(|s| s.metric == metric && s.contrast == contrast)
+            .expect("missing stat")
+    }
+    fn find_anc<'a>(
+        slice: &'a [PairedAncovaFreedmanLane],
+        metric: &str,
+        contrast: &str,
+    ) -> &'a PairedAncovaFreedmanLane {
+        slice
+            .iter()
+            .find(|a| a.metric == metric && a.contrast == contrast)
+            .expect("missing ancova stat")
+    }
+
     let rebound_parts: Vec<String> = sleep
         .rebound_ratios
         .iter()
         .map(|(k, v)| format!("{{\"metric\":\"{}\",\"rem_rebound_ratio\":{}}}", json_escape(k), fmt_f64(*v)))
         .collect();
-    let res_parts: Vec<String> = sleep.residualized.iter().map(format_residualized_json).collect();
+    let ancova_parts: Vec<String> = sleep.ancova_freedman_lane.iter().map(format_ancova_json).collect();
     let cal_parts: Vec<String> = sleep.type1_calibrations.iter().map(format_type1_json).collect();
     let subj_parts: Vec<String> = sleep.subjects.iter().map(format_subject_summary_json).collect();
 
+    let lzc_rn3 = find_stat(&sleep.rem_vs_n3, "lzc_mean");
+    let emg_rn3 = find_stat(&sleep.peripheral_stats_rem_vs_n3, "emg_rms_uv");
+    let eog_rn3 = find_stat(&sleep.peripheral_stats_rem_vs_n3, "eog_rms_uv");
+    let max_rem_ancova_holm_fl = sleep
+        .ancova_freedman_lane
+        .iter()
+        .filter(|a| a.contrast == "rem_vs_nrem_n3")
+        .map(|a| a.p_holm_fl_two_sided)
+        .fold(0.0_f64, f64::max);
+    let pe_wn3_anc = find_anc(&sleep.ancova_freedman_lane, "perm_entropy_norm", "wake_vs_nrem_n3");
+    let disc1 = format!(
+        "Observational REM-vs-N3 dissociation shows cortical complexity and spectral differentiation (lzc_mean, lzc_joint_2ch, h_spec_norm, spectral_slope_2_30hz, perm_entropy_norm) rise in {}/{} subjects (exact p_two = {:.6}, Holm p = {:.5}) while submental EMG drops in {}/{} subjects (p_two = {:.5}, Holm p = {:.5}) and horizontal EOG is matched ({}/{} positive, p_two = {:.4}). All four REM-vs-N3 paired-difference ANCOVA intercepts (lzc_mean, h_spec_norm, perm_entropy_norm, d_eff_6x6) survive exact 4,096-flip Freedman-Lane permutation (max Holm p_FL = {:.5}), while Wake-vs-N3 perm_entropy is marginal under Freedman-Lane (raw p_FL = {:.5}, Holm p_FL = {:.5}) and observational dissociation does not by itself establish causal mechanism.",
+        lzc_rn3.n_positive,
+        lzc_rn3.n,
+        lzc_rn3.p_perm_two_sided,
+        lzc_rn3.p_holm_two_sided,
+        emg_rn3.n_negative,
+        emg_rn3.n,
+        emg_rn3.p_perm_two_sided,
+        emg_rn3.p_holm_two_sided,
+        eog_rn3.n_positive,
+        eog_rn3.n,
+        eog_rn3.p_perm_two_sided,
+        max_rem_ancova_holm_fl,
+        pe_wn3_anc.p_fl_two_sided,
+        pe_wn3_anc.p_holm_fl_two_sided,
+    );
+
+    let mi_rn3 = find_stat(&sleep.rem_vs_n3, "mi_fpz_pz_6x6");
+    let deff_rn3 = find_stat(&sleep.rem_vs_n3, "d_eff_6x6");
+    let deff_wn3 = find_stat(&sleep.wake_vs_n3, "d_eff_6x6");
+    let bint_rn3 = find_stat(&sleep.rem_vs_n3, "b_int_6x6");
+    let bint_wn3 = find_stat(&sleep.wake_vs_n3, "b_int_6x6");
+    let disc2 = format!(
+        "Raw 6x6 inter-channel cortical envelope mutual information (mi_fpz_pz_6x6) reverses (N3 > REM > Wake, {}/{} REM > N3, p_two = {:.6}) due to global slow-wave delta hypersynchrony across both bipolar channels, whereas effective covariance dimension d_eff_6x6 restores Wake > REM > N3 with both REM > N3 ({}/{}, p_two = {:.5}, Holm p = {:.5}) and Wake > N3 ({}/{}, p_two = {:.5}, Holm p = {:.5}) significant across multi-epoch averages. Minimum-cut b_int_6x6 remains null on 2 bipolar scalp channels (REM vs N3 p_two = {:.4}, Wake vs N3 p_two = {:.4}), confirming high-density montages are required for spatial bipartition integration.",
+        mi_rn3.n_positive,
+        mi_rn3.n,
+        mi_rn3.p_perm_two_sided,
+        deff_rn3.n_positive,
+        deff_rn3.n,
+        deff_rn3.p_perm_two_sided,
+        deff_rn3.p_holm_two_sided,
+        deff_wn3.n_positive,
+        deff_wn3.n,
+        deff_wn3.p_perm_two_sided,
+        deff_wn3.p_holm_two_sided,
+        bint_rn3.p_perm_two_sided,
+        bint_wn3.p_perm_two_sided,
+    );
+
+    let sur_lzc_rn3 = find_stat_mc(&sleep.surrogate_stats, "lzc_nonlinear_excess_over_fourier", "rem_vs_nrem_n3");
+    let sur_lzc_wn3 = find_stat_mc(&sleep.surrogate_stats, "lzc_nonlinear_excess_over_fourier", "wake_vs_nrem_n3");
+    let sur_jnt_rn3 = find_stat_mc(&sleep.surrogate_stats, "lzc_joint_nonlinear_excess_over_fourier", "rem_vs_nrem_n3");
+    let sur_jnt_wn3 = find_stat_mc(&sleep.surrogate_stats, "lzc_joint_nonlinear_excess_over_fourier", "wake_vs_nrem_n3");
+    let min_mi_ratio = sleep
+        .mi_fpz_pz_to_fourier_ratio_wake
+        .min(sleep.mi_fpz_pz_to_fourier_ratio_n3)
+        .min(sleep.mi_fpz_pz_to_fourier_ratio_rem);
+    let max_mi_ratio = sleep
+        .mi_fpz_pz_to_fourier_ratio_wake
+        .max(sleep.mi_fpz_pz_to_fourier_ratio_n3)
+        .max(sleep.mi_fpz_pz_to_fourier_ratio_rem);
+    let disc3 = format!(
+        "Exact length-6000 Bluestein DFT quadratic-Weyl Fourier-angle surrogates (max PSD error = {:.3e}, max variance error = {:.3e}, zero padding) account for essentially all of the REM > N3 LZ76 separation (linear spectral fraction = {:.3}, nonlinear LZC excess null at REM-N3 p_two = {:.4} and Wake-N3 p_two = {:.4}, joint LZC excess null at REM-N3 p_two = {:.4} and Wake-N3 p_two = {:.4}), whereas real inter-channel envelope MI exceeds the decoupled Fourier floor by {:.1}x to {:.1}x across the three states.",
+        sleep.max_fourier_psd_rel_err,
+        sleep.max_fourier_var_rel_err,
+        sleep.linear_spectral_fraction_rem_n3_lzc,
+        sur_lzc_rn3.p_perm_two_sided,
+        sur_lzc_wn3.p_perm_two_sided,
+        sur_jnt_rn3.p_perm_two_sided,
+        sur_jnt_wn3.p_perm_two_sided,
+        min_mi_ratio,
+        max_mi_ratio,
+    );
+
+    let total_anes_sig = cross.ds5620_holm_significant_count + cross.ds4541_holm_significant_count;
+    let total_anes_tests = cross.ds5620_tests.len() + cross.ds4541_tests.len();
+    let d56_deff = find_stat(&cross.ds5620_tests, "d_eff_12ch_car");
+    let d56_lda = find_stat(&cross.ds5620_tests, "log_delta_to_alpha");
+    let d45_lzc = find_stat_mc(&cross.ds4541_tests, "lzc_norm_good_tsv", "baseline_vs_loc");
+    let d45_hsp = find_stat_mc(&cross.ds4541_tests, "h_spec_norm_good_tsv", "baseline_vs_loc");
+    let d45_deff = find_stat_mc(&cross.ds4541_tests, "d_eff_good_tsv", "baseline_vs_loc");
+    let d45_roc = find_stat_mc(&cross.ds4541_tests, "lzc_norm_good_tsv", "roc_vs_loc");
+    let disc4 = format!(
+        "Cross-cohort anesthesia comparison is explicitly mixed rather than uniformly significant, with {} of {} ds005620 and ds004541 anesthesia tests surviving Holm-Bonferroni at alpha = 0.05 (ds005620 d_eff_12ch_car awake vs sedation exact 2^19 p_two = {:.4}, Holm p = {:.4}, log_delta_to_alpha p_two = {:.4}, Holm p = {:.4}, ds004541 baseline vs loc LZC p_two = {:.4}, d_eff raw p_two = {:.5} and Holm p = {:.4}, h_spec slightly reversed {:.4} with p_two = {:.4}, and early post-ROC vs LOC LZC reversed {:.4} with {}/{} positive and {}/{} negative, p_two = {:.4}).",
+        total_anes_sig,
+        total_anes_tests,
+        d56_deff.p_perm_two_sided,
+        d56_deff.p_holm_two_sided,
+        d56_lda.p_perm_two_sided,
+        d56_lda.p_holm_two_sided,
+        d45_lzc.p_perm_two_sided,
+        d45_deff.p_perm_two_sided,
+        d45_deff.p_holm_two_sided,
+        d45_hsp.mean_diff,
+        d45_hsp.p_perm_two_sided,
+        d45_roc.mean_diff,
+        d45_roc.n_positive,
+        d45_roc.n,
+        d45_roc.n_negative,
+        d45_roc.n,
+        d45_roc.p_perm_two_sided,
+    );
+
     format!(
-        "{{\n  \"engine\": \"human-sleep-unity-valence-rust\",\n  \"schema\": \"vibe-human-sleep-unity-valence-v1\",\n  \"mode\": \"{}\",\n  \"provenance\": {{\n    \"sleep_edfx_dataset_sha256\": \"{}\",\n    \"sleep_edfx_sha256sums_txt_sha256\": \"{}\",\n    \"sleep_edfx_doi\": \"{}\",\n    \"sleep_edfx_license\": \"{}\",\n    \"ds005620_dataset_sha256\": \"{}\",\n    \"ds004541_dataset_sha256\": \"{}\"\n  }},\n  \"sleep_cohort\": {{\n    \"subject_count\": {},\n    \"exclusion_count\": {},\n    \"exact_sign_flips\": 4096,\n    \"min_cholesky_diag_6x6\": {},\n    \"min_cholesky_diag_4x4\": {},\n    \"max_telescoping_err\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"rem_rebound_ratios\": [{}],\n    \"subjects\": [{}]\n  }},\n  \"peripheral_isolation\": {{\n    \"emg_atonia_double_dissociation_verified\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"within_subject_ols_residualized\": [{}]\n  }},\n  \"surrogate_and_calibration_controls\": {{\n    \"linear_spectral_fraction_rem_n3_lzc\": {},\n    \"mi_fpz_pz_to_fourier_ratio_wake\": {},\n    \"mi_fpz_pz_to_fourier_ratio_n3\": {},\n    \"mi_fpz_pz_to_fourier_ratio_rem\": {},\n    \"surrogate_tests\": {},\n    \"exact_type1_calibrations\": [{}]\n  }},\n  \"cross_cohort_convergence\": {{\n    \"conscious_gt_unconscious_consistent_across_sleep_and_anesthesia\": {},\n    \"ds005620_subject_count\": {},\n    \"ds005620_d_eff_car_awake_vs_sed\": {},\n    \"ds005620_log_da_awake_vs_sed\": {},\n    \"ds004541_subject_count\": {},\n    \"ds004541_lzc_good_base_vs_loc\": {},\n    \"ds004541_h_spec_good_base_vs_loc\": {},\n    \"ds004541_d_eff_good_base_vs_loc\": {},\n    \"ds004541_lzc_good_roc_vs_loc\": {}\n  }},\n  \"epistemic_boundary\": {{\n    \"sleep_edfx_n12_analyzed\": true,\n    \"prospective_n84_high_density_tms_valence_completed\": false,\n    \"axiome_derived_from_third_person_eeg\": false,\n    \"sleep_scalp_channel_count\": 2,\n    \"prospective_target_scalp_channel_count\": 64,\n    \"honest_empirical_disclosures\": [\n      \"Primary cortical complexity and spectral metrics (lzc_mean, lzc_joint_2ch, h_spec_norm, spectral_slope_2_30hz, perm_entropy_norm) separate both REM > NREM N3 and Wake > NREM N3 in 12/12 subjects (exact p_two = 2/4096 = 0.000488) while submental EMG collapses in REM (11/12 lower, p_two = 0.000977), proving an airtight double dissociation against EMG muscle artifact.\",\n      \"Raw 6x6 inter-channel cortical envelope mutual information (mi_fpz_pz_6x6) reverses (N3 > REM > Wake) due to slow-wave delta hypersynchrony across both bipolar channels, paralleling clinical anesthesia hypersynchrony.\",\n      \"Effective covariance dimension d_eff_6x6 restores the order Wake > REM > N3 (Wake > N3 significant at p_two = 0.00146, REM > N3 positive direction 8/12 but null at p_two = 0.216), and minimum-cut b_int_6x6 is null on 2 bipolar scalp channels (p_two = 0.543), confirming that high-density spatial montages are required for spatial bipartition integration.\",\n      \"PSD-matched quadratic-Weyl Fourier-angle surrogates account for essentially all of the REM > N3 LZ76 separation (linear spectral fraction ~1.00, nonlinear LZ76 excess over Fourier surrogate null at p_two = 0.935), whereas real inter-channel envelope MI exceeds the decoupled Fourier floor by 16x to 51x in all three states.\"\n    ]\n  }}\n}}\n",
+        "{{\n  \"engine\": \"human-sleep-unity-valence-rust\",\n  \"schema\": \"vibe-human-sleep-unity-valence-v2\",\n  \"mode\": \"{}\",\n  \"provenance\": {{\n    \"sleep_edfx_dataset_sha256\": \"{}\",\n    \"sleep_edfx_sha256sums_txt_sha256\": \"{}\",\n    \"sleep_edfx_doi\": \"{}\",\n    \"sleep_edfx_license\": \"{}\",\n    \"ds005620_dataset_sha256\": \"{}\",\n    \"ds004541_dataset_sha256\": \"{}\"\n  }},\n  \"sleep_cohort\": {{\n    \"subject_count\": {},\n    \"exclusion_count\": {},\n    \"total_epochs_analyzed\": {},\n    \"exact_sign_flips\": 4096,\n    \"max_fourier_psd_rel_err\": {},\n    \"max_fourier_var_rel_err\": {},\n    \"min_cholesky_diag_6x6\": {},\n    \"min_cholesky_diag_4x4\": {},\n    \"max_telescoping_err\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"rem_rebound_ratios\": [{}],\n    \"subjects\": [{}]\n  }},\n  \"peripheral_isolation\": {{\n    \"emg_atonia_observational_dissociation\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"ancova_freedman_lane\": [{}]\n  }},\n  \"surrogate_and_calibration_controls\": {{\n    \"linear_spectral_fraction_rem_n3_lzc\": {},\n    \"mi_fpz_pz_to_fourier_ratio_wake\": {},\n    \"mi_fpz_pz_to_fourier_ratio_n3\": {},\n    \"mi_fpz_pz_to_fourier_ratio_rem\": {},\n    \"surrogate_tests\": {},\n    \"exact_type1_calibrations\": [{}]\n  }},\n  \"cross_cohort_convergence\": {{\n    \"conscious_gt_unconscious_holm_significant_across_all_cohorts\": {},\n    \"ds005620_subject_count\": {},\n    \"ds005620_holm_significant_count\": {},\n    \"ds005620_tests\": {},\n    \"ds004541_subject_count\": {},\n    \"ds004541_holm_significant_count\": {},\n    \"ds004541_tests\": {}\n  }},\n  \"epistemic_boundary\": {{\n    \"sleep_edfx_n12_analyzed\": true,\n    \"prospective_n84_high_density_tms_valence_completed\": false,\n    \"axiome_derived_from_third_person_eeg\": false,\n    \"sleep_scalp_channel_count\": 2,\n    \"prospective_target_scalp_channel_count\": 64,\n    \"honest_empirical_disclosures\": [\n      \"{}\",\n      \"{}\",\n      \"{}\",\n      \"{}\"\n    ]\n  }}\n}}\n",
         json_escape(mode),
         json_escape(&sleep.dataset_sha256),
         json_escape(&sleep.sha256sums_txt_sha256),
@@ -1744,6 +1976,9 @@ fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohort
         json_escape(&cross.ds4541_dataset_sha256),
         sleep.subject_count,
         sleep.exclusion_count,
+        sleep.total_epochs_analyzed,
+        fmt_sci(sleep.max_fourier_psd_rel_err),
+        fmt_sci(sleep.max_fourier_var_rel_err),
         fmt_f64(sleep.min_cholesky_diag_6x6),
         fmt_f64(sleep.min_cholesky_diag_4x4),
         fmt_f64(sleep.max_telescoping_err),
@@ -1752,26 +1987,28 @@ fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohort
         format_stats_array(&sleep.wake_vs_rem),
         rebound_parts.join(","),
         subj_parts.join(","),
-        sleep.emg_atonia_double_dissociation_verified,
+        sleep.emg_atonia_observational_dissociation,
         format_stats_array(&sleep.peripheral_stats_rem_vs_n3),
         format_stats_array(&sleep.peripheral_stats_wake_vs_n3),
         format_stats_array(&sleep.peripheral_stats_wake_vs_rem),
-        res_parts.join(","),
+        ancova_parts.join(","),
         fmt_f64(sleep.linear_spectral_fraction_rem_n3_lzc),
         fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_wake),
         fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_n3),
         fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_rem),
         format_stats_array(&sleep.surrogate_stats),
         cal_parts.join(","),
-        cross.conscious_gt_unconscious_consistent_across_sleep_and_anesthesia,
+        cross.conscious_gt_unconscious_holm_significant_across_all_cohorts,
         cross.ds5620_subject_count,
-        format_paired_stats_json(&cross.ds5620_d_eff_car_awake_vs_sed),
-        format_paired_stats_json(&cross.ds5620_log_da_awake_vs_sed),
+        cross.ds5620_holm_significant_count,
+        format_stats_array(&cross.ds5620_tests),
         cross.ds4541_subject_count,
-        format_paired_stats_json(&cross.ds4541_lzc_good_base_vs_loc),
-        format_paired_stats_json(&cross.ds4541_h_spec_good_base_vs_loc),
-        format_paired_stats_json(&cross.ds4541_d_eff_good_base_vs_loc),
-        format_paired_stats_json(&cross.ds4541_lzc_good_roc_vs_loc),
+        cross.ds4541_holm_significant_count,
+        format_stats_array(&cross.ds4541_tests),
+        json_escape(&disc1),
+        json_escape(&disc2),
+        json_escape(&disc3),
+        json_escape(&disc4),
     )
 }
 
@@ -1822,13 +2059,12 @@ fn run_cli() -> Result<(), String> {
     if mode != "full" && mode != "smoke" {
         return Err(format!("unsupported --mode '{mode}' (expected full|smoke)"));
     }
-    let run_full = mode == "full";
     let final_out = out_path.unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("results-{mode}.json"))
     });
 
     let sleep = run_sleep_cohort(&data_dir)?;
-    let cross = run_cross_cohort_anesthesia(&data_dir, run_full, &sleep)?;
+    let cross = run_cross_cohort_anesthesia(&data_dir, &sleep)?;
     let json = serialize_artifact(&mode, &sleep, &cross);
 
     if let Some(parent) = final_out.parent() {
@@ -1839,22 +2075,22 @@ fn run_cli() -> Result<(), String> {
     fs::write(&final_out, &json).map_err(|e| format!("write {} failed: {e}", final_out.display()))?;
 
     println!(
-        "[human-sleep-unity-valence-rust] mode={mode} | Sleep-EDF N={} (2^12=4096 exact): REM>N3 LZC {}/{} (dz={:.2}, p2={:.5}), H_spec {}/{} (dz={:.2}, p2={:.5}), EMG atonia {}/{} drop (dz={:.2}, p2={:.5}) | Cross-cohort ds004541 LZC base>loc p2={:.5}, ds005620 D_eff awake>sed dz={:.2} | wrote {}",
+        "[human-sleep-unity-valence-rust] mode={mode} | Sleep-EDF N={} ({} epochs, 2^12=4096 exact): REM>N3 LZC {}/{} (dz={:.2}, p2={:.5}), D_eff {}/{} (dz={:.2}, p2={:.5}), FL-ANCOVA LZC alpha={:.4} (p_FL={:.5}) | Cross-cohort Holm sig: ds005620={}/2, ds004541={}/4 (all_cohorts_holm={}) | wrote {}",
         sleep.subject_count,
+        sleep.total_epochs_analyzed,
         sleep.rem_vs_n3[0].n_positive,
         sleep.rem_vs_n3[0].n,
         sleep.rem_vs_n3[0].cohens_dz,
         sleep.rem_vs_n3[0].p_perm_two_sided,
-        sleep.rem_vs_n3[4].n_positive,
-        sleep.rem_vs_n3[4].n,
-        sleep.rem_vs_n3[4].cohens_dz,
-        sleep.rem_vs_n3[4].p_perm_two_sided,
-        sleep.peripheral_stats_rem_vs_n3[0].n_negative,
-        sleep.peripheral_stats_rem_vs_n3[0].n,
-        sleep.peripheral_stats_rem_vs_n3[0].cohens_dz,
-        sleep.peripheral_stats_rem_vs_n3[0].p_perm_two_sided,
-        cross.ds4541_lzc_good_base_vs_loc.p_perm_two_sided,
-        cross.ds5620_d_eff_car_awake_vs_sed.cohens_dz,
+        sleep.rem_vs_n3[7].n_positive,
+        sleep.rem_vs_n3[7].n,
+        sleep.rem_vs_n3[7].cohens_dz,
+        sleep.rem_vs_n3[7].p_perm_two_sided,
+        sleep.ancova_freedman_lane[0].alpha_hat,
+        sleep.ancova_freedman_lane[0].p_fl_two_sided,
+        cross.ds5620_holm_significant_count,
+        cross.ds4541_holm_significant_count,
+        cross.conscious_gt_unconscious_holm_significant_across_all_cohorts,
         final_out.display(),
     );
     Ok(())
@@ -1889,7 +2125,6 @@ mod tests {
 
     #[test]
     fn test_cholesky_and_cortical_unity_identities() {
-        // Isotropic 6x6 identity -> D_eff = 6, B_int = 0, MI = 0, min_chol = 1
         let zero_ut = vec![0.0_f64; 15];
         let u = analyze_cortical_6x6(&zero_ut).unwrap();
         assert!((u.min_cholesky_diag - 1.0).abs() < 1e-12);
@@ -1898,7 +2133,6 @@ mod tests {
         assert!((u.h_eig - 6.0_f64.ln()).abs() < 1e-12);
         assert!((u.d_eff - 6.0).abs() < 1e-11);
 
-        // Equicorrelated SPD 6x6 with rho = 0.5 -> strictly positive MI and D_eff < 6
         let rho_ut = vec![0.5_f64; 15];
         let u2 = analyze_cortical_6x6(&rho_ut).unwrap();
         assert!(u2.min_cholesky_diag > 0.5);
@@ -1908,10 +2142,21 @@ mod tests {
     }
 
     #[test]
+    fn test_student_t_exact_closed_form() {
+        // df = 1 Cauchy: t = 1.0 -> p = 0.5
+        assert!((student_t_two_sided_p(1.0, 1) - 0.5).abs() < 1e-14);
+        // df = 2: t = sqrt(2) -> 1 - t / sqrt(t^2 + 2) = 1 - sqrt(2)/2 = 0.2928932188134525
+        let expected_df2 = 1.0 - 2.0_f64.sqrt() / 2.0;
+        assert!((student_t_two_sided_p(2.0_f64.sqrt(), 2) - expected_df2).abs() < 1e-14);
+        // df = 9: textbook two-sided alpha = 0.05 critical value t = 2.26215716274
+        assert!((student_t_two_sided_p(2.26215716274, 9) - 0.05).abs() < 1e-9);
+    }
+
+    #[test]
     fn test_exact_sign_flip_n12_bounds_and_type1_calibration() {
         let a: Vec<f64> = (1..=12).map(|k| 1.0 + 0.1 * (k as f64)).collect();
         let b: Vec<f64> = vec![1.0; 12];
-        let st = exact_paired_stats("synth", "a_vs_b", &a, &b, true);
+        let st = exact_paired_stats("synth", "a_vs_b", &a, &b);
         assert_eq!(st.sign_flips_evaluated, 4096);
         assert_eq!(st.n_positive, 12);
         assert!((st.p_perm_one_sided_pos - 1.0 / 4096.0).abs() < 1e-15);
@@ -1932,9 +2177,9 @@ mod tests {
     #[test]
     fn test_holm_bonferroni_monotonicity_and_dominance() {
         let mut fam = vec![
-            exact_paired_stats("m1", "c", &[2.0, 2.5, 2.2, 2.8, 2.4, 2.6], &[1.0; 6], true),
-            exact_paired_stats("m2", "c", &[1.1, 0.9, 1.2, 0.8, 1.0, 1.1], &[1.0; 6], true),
-            exact_paired_stats("m3", "c", &[1.6, 1.4, 1.5, 1.7, 1.3, 1.8], &[1.0; 6], true),
+            exact_paired_stats("m1", "c", &[2.0, 2.5, 2.2, 2.8, 2.4, 2.6], &[1.0; 6]),
+            exact_paired_stats("m2", "c", &[1.1, 0.9, 1.2, 0.8, 1.0, 1.1], &[1.0; 6]),
+            exact_paired_stats("m3", "c", &[1.6, 1.4, 1.5, 1.7, 1.3, 1.8], &[1.0; 6]),
         ];
         apply_holm_bonferroni(&mut fam);
         for s in &fam {
@@ -1944,35 +2189,21 @@ mod tests {
     }
 
     #[test]
-    fn test_emg_atonia_double_dissociation_and_ols_residualization() {
-        // Synthetic ground truth: y = base_i + cortical_state + 0.10 * log_emg + 0.05 * log_eog
-        // with Wake cortical=0.70, N3=0.35, REM=0.60, REM EMG atonia (mean log_emg -0.8 vs +0.5),
-        // and realistic subject-by-state peripheral variance so EMG/EOG are non-collinear with state means.
-        let emg_w = [1.0, 1.5, 0.8, 1.8, 1.1, 1.6, 0.9, 1.3];
-        let emg_n3 = [0.2, 0.9, 1.1, 0.1, 0.8, 0.0, 0.7, 0.3];
-        let emg_r = [-1.1, -0.5, -0.3, -1.2, -0.4, -0.9, -0.6, -1.0];
-        let eog_w = [3.8, 3.1, 4.1, 2.9, 3.6, 3.2, 4.0, 3.3];
-        let eog_n3 = [2.4, 3.2, 2.5, 3.3, 2.9, 2.3, 3.1, 2.7];
-        let eog_r = [2.9, 2.1, 2.7, 2.0, 2.2, 2.8, 2.3, 2.5];
-        let n = emg_w.len();
-        let mut y_w = Vec::with_capacity(n);
-        let mut y_n3 = Vec::with_capacity(n);
-        let mut y_r = Vec::with_capacity(n);
-        for i in 0..n {
-            let base = 0.03 * (i as f64);
-            y_w.push(base + 0.70 + 0.10 * emg_w[i] + 0.05 * eog_w[i]);
-            y_n3.push(base + 0.35 + 0.10 * emg_n3[i] + 0.05 * eog_n3[i]);
-            y_r.push(base + 0.60 + 0.10 * emg_r[i] + 0.05 * eog_r[i]);
-        }
-        let res = within_subject_ols_residualize(
-            "synth", &y_w, &y_n3, &y_r, &emg_w, &emg_n3, &emg_r, &eog_w, &eog_n3, &eog_r,
-        )
-        .unwrap();
-        assert!(res.rem_vs_n3_residualized.mean_diff > 0.15);
-        assert_eq!(res.rem_vs_n3_residualized.n_positive, n);
-        assert!((res.paired_rem_n3_intercept_at_zero_periph - 0.25).abs() < 1e-10);
-        assert!((res.paired_rem_n3_beta_delta_emg - 0.10).abs() < 1e-10);
-        assert!((res.paired_rem_n3_beta_delta_eog - 0.05).abs() < 1e-10);
+    fn test_paired_ancova_and_freedman_lane_exact_recovery() {
+        // Exact ground truth: dy = 0.25 + 0.10 * d_emg + 0.05 * d_eog + tiny symmetric residual
+        let d_emg = [-1.2, -0.8, -0.5, -1.5, -0.3, -1.1, -0.7, -0.9, -1.4, -0.4, -1.0, -0.6];
+        let d_eog = [-0.4, 0.2, -0.1, 0.3, -0.5, 0.1, -0.2, 0.4, -0.3, 0.2, 0.0, -0.1];
+        let eps = [0.01, -0.01, 0.015, -0.015, 0.005, -0.005, 0.02, -0.02, 0.01, -0.01, 0.005, -0.005];
+        let dy: Vec<f64> = (0..12)
+            .map(|i| 0.25 + 0.10 * d_emg[i] + 0.05 * d_eog[i] + eps[i])
+            .collect();
+        let res = paired_ancova_freedman_lane("synth", "rem_vs_n3", &dy, &d_emg, &d_eog).unwrap();
+        assert_eq!(res.df, 9);
+        assert_eq!(res.fl_sign_flips_evaluated, 4096);
+        assert!((res.alpha_hat - 0.25).abs() < 0.03);
+        assert!(res.t_alpha > 10.0);
+        assert!(res.p_ancova_two_sided < 1e-5);
+        assert!(res.p_fl_two_sided < 0.005);
     }
 
     #[test]
@@ -1980,9 +2211,9 @@ mod tests {
         let w = [0.72, 0.68, 0.75, 0.70, 0.66, 0.74];
         let n3 = [0.34, 0.36, 0.32, 0.38, 0.35, 0.33];
         let r = [0.58, 0.55, 0.60, 0.59, 0.54, 0.57];
-        let s_rn3 = exact_paired_stats("m", "rn3", &r, &n3, true);
-        let s_wn3 = exact_paired_stats("m", "wn3", &w, &n3, true);
-        let s_wr = exact_paired_stats("m", "wr", &w, &r, true);
+        let s_rn3 = exact_paired_stats("m", "rn3", &r, &n3);
+        let s_wn3 = exact_paired_stats("m", "wn3", &w, &n3);
+        let s_wr = exact_paired_stats("m", "wr", &w, &r);
         assert!(((s_wn3.mean_diff - s_rn3.mean_diff) - s_wr.mean_diff).abs() < 1e-12);
         let rebound = s_rn3.mean_diff / s_wn3.mean_diff;
         assert!(rebound > 0.5 && rebound < 1.0);

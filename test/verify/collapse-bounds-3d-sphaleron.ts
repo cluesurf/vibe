@@ -84,6 +84,7 @@ const K_BOLTZMANN = 1.380_649e-23
 const E_CHARGE = 1.602_176_634e-19
 const ALPHA_EM = 7.297_352_569_3e-3
 const M_NUCLEON = 1.660_539_066_60e-27
+const M_PROTON = 1.672_621_923_69e-27
 const ANGSTROM = 1.0e-10
 
 type CliOptions = {
@@ -263,6 +264,8 @@ type RustArtifact = {
     readonly symplectic_3d_e_initial: number
     readonly symplectic_3d_max_energy_rel_drift: number
     readonly symplectic_3d_max_gauss_err: number
+    readonly symplectic_3d_q_flux_pos: number
+    readonly symplectic_3d_q_flux_neg: number
     readonly symplectic_3d_cp_mirror_q_sum: number
   }
   readonly epistemic_boundaries: {
@@ -467,6 +470,41 @@ function tsCslCubeEtaOverLambda(massKg: number, sideM: number, rC: number): numb
   return ((mr * mr) / (Math.pow(Math.PI, 1.5) * rC * rC)) * i2 * i0 * i0
 }
 
+function tsCslLayeredCantileverEtaOverLambda(
+  lX: number,
+  lY: number,
+  nLayers: number,
+  dLayer: number,
+  rho1: number,
+  rho2: number,
+  rC: number,
+): number {
+  const uX = lX / (2 * rC)
+  const uY = lY / (2 * rC)
+  const transFactor = ((lX * lX) / rC) * tsBoxI0(uX) * ((lY * lY) / rC) * tsBoxI0(uY)
+  const nIfaces = nLayers + 1
+  const jumps: number[] = []
+  for (let j = 0; j < nIfaces; j++) {
+    const rhoLeft = j === 0 ? 0 : (j - 1) % 2 === 0 ? rho1 : rho2
+    const rhoRight = j === nLayers ? 0 : j % 2 === 0 ? rho1 : rho2
+    jumps.push(rhoRight - rhoLeft)
+  }
+  const inv4Rc2 = 1 / (4 * rC * rC)
+  let zSum = 0
+  for (let j = 0; j < nIfaces; j++) {
+    const dj = jumps[j]!
+    zSum += dj * dj
+    for (let l = j + 1; l < nIfaces; l++) {
+      const dz = (l - j) * dLayer
+      const arg = dz * dz * inv4Rc2
+      if (arg < 700) {
+        zSum += 2 * dj * jumps[l]! * Math.exp(-arg)
+      }
+    }
+  }
+  return (transFactor * rC * rC * zSum) / (Math.PI * M_NUCLEON * M_NUCLEON)
+}
+
 function tsCslSphereGamma(
   massKg: number,
   radiusM: number,
@@ -498,13 +536,403 @@ function tsDpSilicaGamma(massKg: number, radiusM: number, sepD: number, r0: numb
   const xi = sepD / (2 * radiusM)
   const bulkShape =
     xi >= 1 ? 1.2 - 0.5 / xi : 2 * xi * xi - 1.5 * Math.pow(xi, 3) + 0.2 * Math.pow(xi, 5)
-  const gammaBulk = ((2 * G_NEWTON * massKg * massKg) / (HBAR * radiusM)) * bulkShape
+  const gammaBulk = ((G_NEWTON * massKg * massKg) / (HBAR * radiusM)) * bulkShape
   const sumMaSq = 21.6 * massKg * M_NUCLEON
   const u = sepD / (2 * r0)
   const nucShape =
     u < 1e-4 ? (u * u) / 3 - Math.pow(u, 4) / 10 : 1 - (Math.sqrt(Math.PI) / (2 * u)) * tsErf(u)
-  const gammaNuc = ((2 * G_NEWTON * sumMaSq) / (Math.sqrt(Math.PI) * HBAR * r0)) * nucShape
+  const gammaNuc = ((G_NEWTON * sumMaSq) / (Math.sqrt(Math.PI) * HBAR * r0)) * nucShape
   return gammaBulk + gammaNuc
+}
+
+// Independent pure-TS coarse Klinkhamer-Manton 3D ODE BVP solver (N = 80) for CBS-G3 cross-check
+function tsSolveKmOdeCoarse(kappa: number, nGrid: number): number {
+  const lS = 3.0
+  const ds = 1 / nGrid
+  const m = nGrid - 1
+  const f = new Float64Array(nGrid + 1)
+  const q = new Float64Array(nGrid + 1)
+  f[nGrid] = 1
+  q[0] = 1
+  for (let i = 1; i < nGrid; i++) {
+    const s = i * ds
+    const xi = (lS * s) / (1 - s)
+    f[i] = (xi * xi) / (xi * xi + 3)
+    const rate = Math.max(0.5, Math.sqrt(0.5 * kappa))
+    const arg = 2 * rate * xi
+    q[i] = arg > 700 ? 0 : 2 / (Math.exp(arg) + 1)
+  }
+
+  const evalSystem = (fa: Float64Array, qa: Float64Array): {
+    readonly e: number
+    readonly g: [number, number][]
+    readonly dg: [number, number, number, number][]
+    readonly off: [number, number][]
+  } => {
+    let e = 0
+    const g: [number, number][] = Array.from({ length: m }, () => [0, 0])
+    const dg: [number, number, number, number][] = Array.from({ length: m }, () => [0, 0, 0, 0])
+    const off: [number, number][] = Array.from({ length: m - 1 }, () => [0, 0])
+    for (let i = 0; i < nGrid; i++) {
+      const sMid = (i + 0.5) * ds
+      const omt = 1 - sMid
+      const kf = (4 * omt * omt) / (lS * ds)
+      const kh = (0.5 * lS * sMid * sMid) / ds
+      const df = fa[i + 1]! - fa[i]!
+      const dq = qa[i + 1]! - qa[i]!
+      e += kf * df * df + kh * dq * dq
+      if (i >= 1) {
+        const k = i - 1
+        g[k]![0] -= 2 * kf * df
+        g[k]![1] -= 2 * kh * dq
+        dg[k]![0] += 2 * kf
+        dg[k]![3] += 2 * kh
+      }
+      if (i + 1 < nGrid) {
+        const k = i
+        g[k]![0] += 2 * kf * df
+        g[k]![1] += 2 * kh * dq
+        dg[k]![0] += 2 * kf
+        dg[k]![3] += 2 * kh
+      }
+      if (i >= 1 && i + 1 < nGrid) {
+        off[i - 1]![0] = -2 * kf
+        off[i - 1]![1] = -2 * kh
+      }
+    }
+    for (let i = 1; i < nGrid; i++) {
+      const k = i - 1
+      const s = i * ds
+      const oms = 1 - s
+      const fi = fa[i]!
+      const qi = qa[i]!
+      const omf = 1 - fi
+      const hi = 1 - qi
+      const h2m1 = qi * (qi - 2)
+      const cMag = (ds * 8) / (lS * s * s)
+      const cAng = (ds * lS) / (oms * oms)
+      const cPot = (ds * kappa * lS * lS * lS * s * s) / (4 * Math.pow(oms, 4))
+      e += cMag * fi * fi * omf * omf + cAng * hi * hi * omf * omf + cPot * h2m1 * h2m1
+      g[k]![0] += cMag * 2 * fi * omf * (1 - 2 * fi) - cAng * 2 * hi * hi * omf
+      g[k]![1] += -cAng * 2 * hi * omf * omf - cPot * 4 * h2m1 * hi
+      dg[k]![0] += cMag * 2 * (1 - 6 * fi + 6 * fi * fi) + cAng * 2 * hi * hi
+      dg[k]![1] += cAng * 4 * hi * omf
+      dg[k]![2] += cAng * 4 * hi * omf
+      dg[k]![3] += cAng * 2 * omf * omf + cPot * 4 * (3 * hi * hi - 1)
+    }
+    return { e, g, dg, off }
+  }
+
+  const inv2 = (a: readonly [number, number, number, number]): [number, number, number, number] => {
+    const det = a[0] * a[3] - a[1] * a[2]
+    return [a[3] / det, -a[1] / det, -a[2] / det, a[0] / det]
+  }
+  const mv = (a: readonly [number, number, number, number], v: readonly [number, number]): [number, number] => [
+    a[0] * v[0] + a[1] * v[1],
+    a[2] * v[0] + a[3] * v[1],
+  ]
+
+  for (let it = 0; it < 25; it++) {
+    const cur = evalSystem(f, q)
+    let gInf = 0
+    for (const v of cur.g) gInf = Math.max(gInf, Math.abs(v[0]), Math.abs(v[1]))
+    if (gInf < 1e-11) return cur.e
+    const cArr: [number, number, number, number][] = Array.from({ length: m }, () => [0, 0, 0, 0])
+    const dArr: [number, number][] = Array.from({ length: m }, () => [0, 0])
+    let w = inv2(cur.dg[0]!)
+    cArr[0] = [w[0] * cur.off[0]![0], w[1] * cur.off[0]![1], w[2] * cur.off[0]![0], w[3] * cur.off[0]![1]]
+    dArr[0] = mv(w, [-cur.g[0]![0], -cur.g[0]![1]])
+    for (let i = 1; i < m; i++) {
+      const a0 = cur.off[i - 1]![0]
+      const a1 = cur.off[i - 1]![1]
+      const cm = cArr[i - 1]!
+      const piv: [number, number, number, number] = [
+        cur.dg[i]![0] - a0 * cm[0],
+        cur.dg[i]![1] - a0 * cm[1],
+        cur.dg[i]![2] - a1 * cm[2],
+        cur.dg[i]![3] - a1 * cm[3],
+      ]
+      w = inv2(piv)
+      if (i + 1 < m) {
+        cArr[i] = [w[0] * cur.off[i]![0], w[1] * cur.off[i]![1], w[2] * cur.off[i]![0], w[3] * cur.off[i]![1]]
+      }
+      dArr[i] = mv(w, [-cur.g[i]![0] - a0 * dArr[i - 1]![0], -cur.g[i]![1] - a1 * dArr[i - 1]![1]])
+    }
+    const step: [number, number][] = Array.from({ length: m }, () => [0, 0])
+    step[m - 1] = dArr[m - 1]!
+    for (let i = m - 2; i >= 0; i--) {
+      const prod = mv(cArr[i]!, step[i + 1]!)
+      step[i] = [dArr[i]![0] - prod[0], dArr[i]![1] - prod[1]]
+    }
+    let alpha = 1.0
+    for (let ls = 0; ls < 12; ls++) {
+      const ft = f.slice()
+      const qt = q.slice()
+      for (let k = 0; k < m; k++) {
+        ft[k + 1] = Math.max(-0.05, Math.min(1.05, f[k + 1]! + alpha * step[k]![0]))
+        qt[k + 1] = Math.max(-0.05, Math.min(1.05, q[k + 1]! + alpha * step[k]![1]))
+      }
+      const tr = evalSystem(ft, qt)
+      if (tr.e <= cur.e + 1e-13) {
+        f.set(ft)
+        q.set(qt)
+        break
+      }
+      alpha *= 0.5
+    }
+  }
+  return evalSystem(f, q).e
+}
+
+// Independent pure-TS L = 4 3D cubic lattice SU(2)-Higgs gauge-invariance check for CBS-G4
+function tsVerify3DLatticeGaugeInvariance(lSide: number): number {
+  type Q4 = readonly [number, number, number, number]
+  const qMul = (a: Q4, b: Q4): Q4 => [
+    a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+  ]
+  const qConj = (a: Q4): Q4 => [a[0], -a[1], -a[2], -a[3]]
+  const qNorm = (a: Q4): Q4 => {
+    const n = Math.hypot(a[0], a[1], a[2], a[3])
+    return [a[0] / n, a[1] / n, a[2] / n, a[3] / n]
+  }
+  const qExp = (vx: number, vy: number, vz: number): Q4 => {
+    const ht = 0.5 * Math.hypot(vx, vy, vz)
+    const c = Math.cos(ht)
+    const s = ht < 1e-6 ? 0.5 : Math.sin(ht) / (2 * ht)
+    return [c, vx * s, vy * s, vz * s]
+  }
+  const nSites = lSide * lSide * lSide
+  const idx = (x: number, y: number, z: number): number => (x * lSide + y) * lSide + z
+  const links: Q4[] = []
+  const higgs: Q4[] = []
+  const gauge: Q4[] = []
+  for (let i = 0; i < nSites; i++) {
+    higgs.push([0.6 + 0.1 * Math.sin(i * 0.7), 0.3 * Math.cos(i * 0.5), 0.2 * Math.sin(i * 1.1), 0.4 * Math.cos(i * 0.3)])
+    gauge.push(qExp(0.5 * Math.sin(i * 0.9), 0.4 * Math.cos(i * 0.6), 0.6 * Math.sin(i * 0.4)))
+    for (let d = 0; d < 3; d++) {
+      links.push(qExp(0.3 * Math.sin(i * 0.8 + d), 0.25 * Math.cos(i * 0.5 - d), 0.35 * Math.sin(i * 0.3 + 2 * d)))
+    }
+  }
+  const shifts: readonly [number, number, number][] = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ]
+  const evalEnergy = (lk: readonly Q4[], hg: readonly Q4[]): number => {
+    let total = 0
+    for (let x = 0; x < lSide; x++) {
+      for (let y = 0; y < lSide; y++) {
+        for (let z = 0; z < lSide; z++) {
+          const id = idx(x, y, z)
+          const h = hg[id]!
+          const d2 = h[0] * h[0] + h[1] * h[1] + h[2] * h[2] + h[3] * h[3] - 1
+          total += 0.125 * d2 * d2
+          for (let d = 0; d < 3; d++) {
+            const [dx, dy, dz] = shifts[d]!
+            if (x + dx < lSide && y + dy < lSide && z + dz < lSide) {
+              const uh = qMul(lk[id * 3 + d]!, hg[idx(x + dx, y + dy, z + dz)]!)
+              const diff0 = uh[0] - h[0]
+              const diff1 = uh[1] - h[1]
+              const diff2 = uh[2] - h[2]
+              const diff3 = uh[3] - h[3]
+              total += 0.5 * (diff0 * diff0 + diff1 * diff1 + diff2 * diff2 + diff3 * diff3)
+            }
+          }
+          for (const [iDir, jDir] of [
+            [0, 1],
+            [0, 2],
+            [1, 2],
+          ] as const) {
+            const [dix, diy, diz] = shifts[iDir]!
+            const [djx, djy, djz] = shifts[jDir]!
+            if (x + dix + djx < lSide && y + diy + djy < lSide && z + diz + djz < lSide) {
+              const p = qMul(
+                qMul(lk[id * 3 + iDir]!, lk[idx(x + dix, y + diy, z + diz) * 3 + jDir]!),
+                qMul(qConj(lk[idx(x + djx, y + djy, z + djz) * 3 + iDir]!), qConj(lk[id * 3 + jDir]!)),
+              )
+              const im2 = p[1] * p[1] + p[2] * p[2] + p[3] * p[3]
+              total += 4.0 * (p[0] >= 0 ? im2 / (1 + p[0]) : 1 - p[0])
+            }
+          }
+        }
+      }
+    }
+    return total
+  }
+  const eBefore = evalEnergy(links, higgs)
+  const linksG: Q4[] = links.slice()
+  const higgsG: Q4[] = higgs.slice()
+  for (let x = 0; x < lSide; x++) {
+    for (let y = 0; y < lSide; y++) {
+      for (let z = 0; z < lSide; z++) {
+        const id = idx(x, y, z)
+        higgsG[id] = qMul(gauge[id]!, higgs[id]!)
+        for (let d = 0; d < 3; d++) {
+          const [dx, dy, dz] = shifts[d]!
+          if (x + dx < lSide && y + dy < lSide && z + dz < lSide) {
+            linksG[id * 3 + d] = qNorm(
+              qMul(qMul(gauge[id]!, links[id * 3 + d]!), qConj(gauge[idx(x + dx, y + dy, z + dz)]!)),
+            )
+          }
+        }
+      }
+    }
+  }
+  return Math.abs(evalEnergy(linksG, higgsG) - eBefore)
+}
+
+// Independent pure-TS 20-step 1+1D radial SU(2)-Higgs symplectic leapfrog check for CBS-G5
+function tsVerifyRadialSymplecticLeapfrog(): { readonly maxEnergyDrift: number; readonly maxGaussErr: number } {
+  const m = 16
+  const dr = 8.0 / m
+  const kappa = 0.5
+  const rSite = Array.from({ length: m + 1 }, (_, i) => i * dr)
+  const rMid = Array.from({ length: m }, (_, k) => (k + 0.5) * dr)
+  const vol = Array.from({ length: m + 1 }, (_, i) => (i === 0 ? 0.125 * dr * dr * dr : i < m ? dr * rSite[i]! * rSite[i]! : 0))
+  const wA = (k: number): number => 0.5 * dr * rMid[k]! * rMid[k]!
+  const wC = dr
+  const wP = (i: number): number => 0.5 * vol[i]!
+
+  const a1 = new Float64Array(m)
+  const c1 = new Float64Array(m + 1)
+  const c2 = new Float64Array(m + 1).fill(-1)
+  const p1 = new Float64Array(m + 1).fill(1)
+  const p2 = new Float64Array(m + 1)
+  const piA = new Float64Array(m)
+  const piC1 = new Float64Array(m + 1)
+  const piC2 = new Float64Array(m + 1)
+  const piP1 = new Float64Array(m + 1)
+  const piP2 = new Float64Array(m + 1)
+
+  // Gauss-consistent radial excitation (purely real Higgs kick -> Im(phi^* pi_p) = 0, G_i = 0)
+  for (let i = 0; i < m; i++) {
+    const r = rSite[i]!
+    piP1[i] = 0.6 * wP(i) * Math.exp(-0.3 * r * r)
+  }
+
+  const totalEnergy = (): number => {
+    let e = 0
+    for (let k = 0; k < m; k++) {
+      e += (piA[k]! * piA[k]!) / (4 * wA(k))
+      const th = dr * a1[k]!
+      const cu = Math.cos(th)
+      const su = Math.sin(th)
+      const cw = Math.cos(0.5 * th)
+      const sw = Math.sin(0.5 * th)
+      const uc1 = cu * c1[k + 1]! + su * c2[k + 1]!
+      const uc2 = cu * c2[k + 1]! - su * c1[k + 1]!
+      e += ((uc1 - c1[k]!) ** 2 + (uc2 - c2[k]!) ** 2) / dr
+      const wp1 = cw * p1[k + 1]! + sw * p2[k + 1]!
+      const wp2 = cw * p2[k + 1]! - sw * p1[k + 1]!
+      e += ((0.5 * rMid[k]! * rMid[k]!) / dr) * ((wp1 - p1[k]!) ** 2 + (wp2 - p2[k]!) ** 2)
+    }
+    e += (piP1[0]! * piP1[0]!) / (4 * wP(0))
+    for (let i = 1; i < m; i++) {
+      e += (piC1[i]! ** 2 + piC2[i]! ** 2) / (4 * wC) + (piP1[i]! ** 2 + piP2[i]! ** 2) / (4 * wP(i))
+      const cSq = c1[i]! ** 2 + c2[i]! ** 2
+      const pSq = p1[i]! ** 2 + p2[i]! ** 2
+      const r = rSite[i]!
+      e += (dr * (cSq - 1) ** 2) / (2 * r * r)
+      const imCp2 = 2 * c1[i]! * p1[i]! * p2[i]! - c2[i]! * (p1[i]! ** 2 - p2[i]! ** 2)
+      e += dr * (0.25 * (cSq + 1) * pSq - 0.5 * imCp2)
+    }
+    for (let i = 0; i < m; i++) {
+      e += 0.25 * kappa * vol[i]! * (p1[i]! ** 2 + p2[i]! ** 2 - 1) ** 2
+    }
+    return e
+  }
+
+  const maxGauss = (): number => {
+    let mg = 0
+    for (let i = 1; i < m; i++) {
+      const g =
+        (piA[i - 1]! - piA[i]!) / dr +
+        (c1[i]! * piC2[i]! - c2[i]! * piC1[i]!) +
+        0.5 * (p1[i]! * piP2[i]! - p2[i]! * piP1[i]!)
+      mg = Math.max(mg, Math.abs(g))
+    }
+    return mg
+  }
+
+  const kick = (dtHalf: number): void => {
+    const ga = new Float64Array(m)
+    const gc1 = new Float64Array(m + 1)
+    const gc2 = new Float64Array(m + 1)
+    const gp1 = new Float64Array(m + 1)
+    const gp2 = new Float64Array(m + 1)
+    for (let k = 0; k < m; k++) {
+      const th = dr * a1[k]!
+      const cu = Math.cos(th)
+      const su = Math.sin(th)
+      const cw = Math.cos(0.5 * th)
+      const sw = Math.sin(0.5 * th)
+      const uc1 = cu * c1[k + 1]! + su * c2[k + 1]!
+      const uc2 = cu * c2[k + 1]! - su * c1[k + 1]!
+      const udc1 = cu * c1[k]! - su * c2[k]!
+      const udc2 = cu * c2[k]! + su * c1[k]!
+      gc1[k]! += (2 / dr) * (c1[k]! - uc1)
+      gc2[k]! += (2 / dr) * (c2[k]! - uc2)
+      gc1[k + 1]! += (2 / dr) * (c1[k + 1]! - udc1)
+      gc2[k + 1]! += (2 / dr) * (c2[k + 1]! - udc2)
+      ga[k]! += -2 * (c1[k]! * uc2 - c2[k]! * uc1)
+      const ck = (0.5 * rMid[k]! * rMid[k]!) / dr
+      const wp1 = cw * p1[k + 1]! + sw * p2[k + 1]!
+      const wp2 = cw * p2[k + 1]! - sw * p1[k + 1]!
+      const wdp1 = cw * p1[k]! - sw * p2[k]!
+      const wdp2 = cw * p2[k]! + sw * p1[k]!
+      gp1[k]! += 2 * ck * (p1[k]! - wp1)
+      gp2[k]! += 2 * ck * (p2[k]! - wp2)
+      gp1[k + 1]! += 2 * ck * (p1[k + 1]! - wdp1)
+      gp2[k + 1]! += 2 * ck * (p2[k + 1]! - wdp2)
+      ga[k]! += -0.5 * rMid[k]! * rMid[k]! * (p1[k]! * wp2 - p2[k]! * wp1)
+    }
+    for (let i = 1; i < m; i++) {
+      const cSq = c1[i]! ** 2 + c2[i]! ** 2
+      const pSq = p1[i]! ** 2 + p2[i]! ** 2
+      const fm = ((2 * dr) / (rSite[i]! * rSite[i]!)) * (cSq - 1)
+      gc1[i]! += fm * c1[i]! + dr * (0.5 * c1[i]! * pSq - p1[i]! * p2[i]!)
+      gc2[i]! += fm * c2[i]! + dr * (0.5 * c2[i]! * pSq + 0.5 * (p1[i]! ** 2 - p2[i]! ** 2))
+      gp1[i]! += dr * (0.5 * (cSq + 1) * p1[i]! - c1[i]! * p2[i]! + c2[i]! * p1[i]!)
+      gp2[i]! += dr * (0.5 * (cSq + 1) * p2[i]! - c1[i]! * p1[i]! - c2[i]! * p2[i]!)
+    }
+    for (let i = 0; i < m; i++) {
+      const fp = kappa * vol[i]! * (p1[i]! ** 2 + p2[i]! ** 2 - 1)
+      gp1[i]! += fp * p1[i]!
+      gp2[i]! += fp * p2[i]!
+    }
+    for (let k = 0; k < m; k++) piA[k]! -= dtHalf * ga[k]!
+    for (let i = 1; i < m; i++) {
+      piC1[i]! -= dtHalf * gc1[i]!
+      piC2[i]! -= dtHalf * gc2[i]!
+      piP1[i]! -= dtHalf * gp1[i]!
+      piP2[i]! -= dtHalf * gp2[i]!
+    }
+    piP1[0]! -= dtHalf * gp1[0]!
+  }
+
+  const dt = 0.002
+  const e0 = totalEnergy()
+  let maxEnergyDrift = 0
+  let maxGaussErr = maxGauss()
+  for (let s = 0; s < 20; s++) {
+    kick(0.5 * dt)
+    for (let k = 0; k < m; k++) a1[k]! += (dt * piA[k]!) / (2 * wA(k))
+    for (let i = 1; i < m; i++) {
+      c1[i]! += (dt * piC1[i]!) / (2 * wC)
+      c2[i]! += (dt * piC2[i]!) / (2 * wC)
+      p1[i]! += (dt * piP1[i]!) / (2 * wP(i))
+      p2[i]! += (dt * piP2[i]!) / (2 * wP(i))
+    }
+    p1[0]! += (dt * piP1[0]!) / (2 * wP(0))
+    kick(0.5 * dt)
+    const eNow = totalEnergy()
+    maxEnergyDrift = Math.max(maxEnergyDrift, Math.abs(eNow - e0) / Math.max(Math.abs(e0), 1e-12))
+    maxGaussErr = Math.max(maxGaussErr, maxGauss())
+  }
+  return { maxEnergyDrift, maxGaussErr }
 }
 
 // =================================================================================================
@@ -518,13 +946,25 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
 
   const pa = art.part_a_collapse_triangle
 
-  // 1. Independent Gran Sasso Ge X-ray (Donadi 2021 + Majorana 2022) recomputation
+  // 1. Independent Gran Sasso Ge X-ray (Donadi 2021) + Majorana 2022/2023 erratum (R_0 = 2.54 A) recomputation
   const etaDp = (r0: number): number =>
-    (G_NEWTON * M_NUCLEON * M_NUCLEON) / (3 * Math.sqrt(Math.PI) * HBAR * Math.pow(r0, 3))
+    (4 * Math.sqrt(Math.PI) * G_NEWTON * M_PROTON * M_PROTON) / (3 * HBAR * Math.pow(r0, 3))
   const etaCsl = (lam: number, rC: number): number => lam / (2 * rC * rC)
 
+  const geZ = 32
+  const geNucToCsl = (geZ * geZ) / (geZ * geZ + geZ)
   const donadiEta = etaDp(0.54 * ANGSTROM)
-  const majoranaEta = etaDp(4.94 * ANGSTROM)
+  const majoranaEta = etaDp(2.54 * ANGSTROM)
+  const donadiCslLamRc2 = geNucToCsl * 2 * donadiEta
+  const majoranaCslLamRc2 = geNucToCsl * 2 * majoranaEta
+  assert(
+    Math.abs(donadiCslLamRc2 - 51.54) / 51.54 < 0.005,
+    `Donadi equivalent lambda/r_C^2 mismatch: ${donadiCslLamRc2}`,
+  )
+  assert(
+    Math.abs(majoranaCslLamRc2 - 0.4952) / 0.4952 < 0.005,
+    `Majorana 2.54 A equivalent lambda/r_C^2 mismatch: ${majoranaCslLamRc2}`,
+  )
   assert(
     Math.abs(pa.donadi_eta_limit - donadiEta) / donadiEta < 1e-12,
     'Donadi eta limit mismatch',
@@ -533,12 +973,12 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
     Math.abs(pa.majorana_eta_limit - majoranaEta) / majoranaEta < 1e-12,
     'Majorana eta limit mismatch',
   )
-  const expectedSensRatio = Math.pow(4.94 / 0.54, 3)
+  const expectedSensRatio = Math.pow(2.54 / 0.54, 3)
   assert(
     Math.abs(pa.majorana_over_donadi_sensitivity - expectedSensRatio) / expectedSensRatio < 1e-12,
     'Majorana / Donadi cubic sensitivity ratio mismatch',
   )
-  const expectedAdlerExcl = etaCsl(1e-8, 1e-7) / donadiEta
+  const expectedAdlerExcl = (2 * etaCsl(1e-8, 1e-7)) / donadiCslLamRc2
   assert(
     Math.abs(pa.donadi_adler_exclusion_factor - expectedAdlerExcl) / expectedAdlerExcl < 1e-12,
     'Donadi Adler exclusion factor mismatch',
@@ -548,18 +988,19 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
     `Donadi Adler exclusion factor ${pa.donadi_adler_exclusion_factor} <= 1e4`,
   )
 
-  const geZ = 32
   const kevJ = 1e3 * E_CHARGE
   const mevJ = 1e6 * E_CHARGE
-  const ratePref1MeV =
-    (geZ * geZ + geZ) *
-    ((2 * ALPHA_EM * HBAR * HBAR) / (Math.PI * M_NUCLEON * M_NUCLEON * C_LIGHT * C_LIGHT * mevJ)) *
+  const ratePrefBase =
+    ((2 * ALPHA_EM * HBAR * HBAR) / (Math.PI * M_PROTON * M_PROTON * C_LIGHT * C_LIGHT * mevJ)) *
     kevJ
+  const ratePrefNuclear = geZ * geZ * ratePrefBase
+  const ratePrefCsl = (geZ * geZ + geZ) * ratePrefBase
 
   const byLabel = new Map<string, XrayBenchmarkJson>()
   for (const row of pa.xray_benchmarks) {
     byLabel.set(row.label, row)
-    const rateCheck = ratePref1MeV * row.eta_per_nucleon
+    const isCsl = row.label.startsWith('csl_')
+    const rateCheck = (isCsl ? ratePrefCsl : ratePrefNuclear) * row.eta_per_nucleon
     if (rateCheck === 0) {
       assert(row.dgamma_de_per_atom_1mev_s_inv_kev_inv === 0, `${row.label} rate must be exact 0`)
     } else {
@@ -572,9 +1013,10 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
   const xUnit = byLabel.get('unitary_3434_qca')
   const xDpNuc = byLabel.get('dp_nuclear_1fm')
   const xDpAtom = byLabel.get('dp_atomic_1a')
+  const xDpMaj = byLabel.get('dp_majorana_boundary_254a')
   const xAdler = byLabel.get('csl_adler')
   const xGrw = byLabel.get('csl_grw')
-  assert(xUnit && xDpNuc && xDpAtom && xAdler && xGrw, 'Missing X-ray benchmark row')
+  assert(xUnit && xDpNuc && xDpAtom && xDpMaj && xAdler && xGrw, 'Missing X-ray benchmark row')
   assert(
     xUnit.donadi_expected_counts === 0 && !xUnit.excluded_by_donadi_2021 && !xUnit.excluded_by_majorana_2022,
     'Unitary QCA must predict 0 counts and remain unexcluded',
@@ -582,17 +1024,39 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
   assert(xDpNuc.excluded_by_donadi_2021 === true, 'Nuclear DP must be excluded by Donadi 2021')
   assert(
     xDpAtom.excluded_by_donadi_2021 === false && xDpAtom.excluded_by_majorana_2022 === true,
-    'Atomic 1 A DP must survive Donadi 0.54 A and be excluded by Majorana 4.94 A',
+    'Atomic 1 A DP must survive Donadi 0.54 A and be excluded by Majorana 2.54 A',
   )
   assert(xAdler.excluded_by_donadi_2021 === true, 'Adler CSL must be excluded by Donadi 2021')
-  assert(xGrw.excluded_by_donadi_2021 === false, 'GRW CSL must survive Donadi 2021')
+  assert(
+    xGrw.excluded_by_donadi_2021 === false && xGrw.excluded_by_majorana_2022 === false,
+    'GRW 1986 CSL must sit below both Donadi 2021 and Majorana 2.54 A limits',
+  )
+  assert(
+    xGrw.ratio_vs_majorana > 0.015 && xGrw.ratio_vs_majorana < 0.025,
+    `GRW / Majorana ratio expected ~0.020, got ${xGrw.ratio_vs_majorana}`,
+  )
 
-  // 2. Independent LISA Pathfinder cube force-noise & 2D frontier check
+  // 2. Independent LISA Pathfinder cube + Vinante 2020 47-layer WO3/SiO2 cantilever 2D frontier check
   const lpfSfDiff = Math.pow(1.77e-15, 2)
   const lpfEtaMax = lpfSfDiff / (4 * HBAR * HBAR)
+  const lpfDpR0Check = Math.cbrt(
+    (4 * Math.sqrt(Math.PI) * G_NEWTON * 1.928 * 196 * M_NUCLEON) / (3 * HBAR * lpfEtaMax),
+  )
   assert(
     Math.abs(pa.lpf_eta_max_per_mass - lpfEtaMax) / lpfEtaMax < 1e-12,
     'LISA Pathfinder eta_max mismatch',
+  )
+  assert(
+    Math.abs(pa.lpf_dp_r0_limit_m - lpfDpR0Check) / lpfDpR0Check < 1e-12,
+    'LISA Pathfinder DP R_0 limit mismatch',
+  )
+  const cantSfExcess = 2.1e-37
+  const cantEtaMax = cantSfExcess / (2 * HBAR * HBAR)
+  const cantAt1e7Check =
+    cantEtaMax / tsCslLayeredCantileverEtaOverLambda(82e-6, 113e-6, 47, 370e-9, 7170, 2200, 1e-7)
+  assert(
+    Math.abs(pa.cantilever_lambda_at_1e7_m - cantAt1e7Check) / cantAt1e7Check < 1e-10,
+    'Independent 47-layer WO3/SiO2 cantilever recomputation mismatch at r_C = 1e-7 m',
   )
   assert(pa.frontier_2d.length === 13, `Expected 13 frontier_2d points, got ${pa.frontier_2d.length}`)
   for (const pt of pa.frontier_2d) {
@@ -601,7 +1065,13 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
       Math.abs(pt.lambda_max_lisa_pathfinder - lpfCheck) / lpfCheck < 1e-10,
       `LPF bound mismatch at r_C=${pt.r_c_m}`,
     )
-    const gsCheck = 2 * pt.r_c_m * pt.r_c_m * donadiEta
+    const cantCheck =
+      cantEtaMax / tsCslLayeredCantileverEtaOverLambda(82e-6, 113e-6, 47, 370e-9, 7170, 2200, pt.r_c_m)
+    assert(
+      Math.abs(pt.lambda_max_cantilever - cantCheck) / cantCheck < 1e-10,
+      `Vinante 47-layer cantilever mismatch at r_C=${pt.r_c_m}`,
+    )
+    const gsCheck = pt.r_c_m * pt.r_c_m * donadiCslLamRc2
     assert(
       Math.abs(pt.lambda_max_gran_sasso_white - gsCheck) / gsCheck < 1e-12,
       `Gran Sasso white-CSL bound mismatch at r_C=${pt.r_c_m}`,
@@ -620,15 +1090,17 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
     `Cantilever bound at 1e-7 m out of range: ${pa.cantilever_lambda_at_1e7_m}`,
   )
   const pt1e7 = pa.frontier_2d.find((p) => Math.abs(p.r_c_m - 1e-7) < 1e-14)
+  const pt1e5 = pa.frontier_2d.find((p) => Math.abs(p.r_c_m - 1e-5) < 1e-12)
   const pt1e4 = pa.frontier_2d.find((p) => Math.abs(p.r_c_m - 1e-4) < 1e-12)
-  assert(pt1e7 && pt1e4, 'Missing r_C = 1e-7 m or 1e-4 m frontier rows')
+  assert(pt1e7 && pt1e5 && pt1e4, 'Missing r_C = 1e-7, 1e-5, or 1e-4 m frontier rows')
   assert(
     pt1e7.dominant_mechanical_channel === 'cantilever',
     `Expected cantilever dominance at 1e-7 m, got ${pt1e7.dominant_mechanical_channel}`,
   )
   assert(
-    pt1e4.dominant_mechanical_channel === 'lisa_pathfinder',
-    `Expected LISA Pathfinder dominance at 1e-4 m, got ${pt1e4.dominant_mechanical_channel}`,
+    pt1e5.dominant_mechanical_channel === 'lisa_pathfinder' &&
+      pt1e4.dominant_mechanical_channel === 'lisa_pathfinder',
+    `Expected LISA Pathfinder dominance at r_C >= 1e-5 m`,
   )
 
   // 4. Independent MAQRO 10^8 and 10^10 amu three-way visibility recomputation
@@ -668,7 +1140,7 @@ function gate1CollapseTriangleCrossChecks(art: RustArtifact): void {
     'Strict 3-way MAQRO visibility ordering failed',
   )
   assert(
-    mDp.vis_1e10_amu_100s_stationary < 0.85 && mUnit.vis_1e10_amu_100s_stationary === 1.0,
+    mDp.vis_1e10_amu_100s_stationary < 0.92 && mUnit.vis_1e10_amu_100s_stationary === 1.0,
     'Extended 10^10 amu MAQRO must separate DP from Unitary QCA',
   )
 
@@ -830,12 +1302,19 @@ function gate3MantonLoopAndKmOdeCurve(art: RustArtifact): void {
   assert(pb.ode_strictly_monotone === true && pb.ode_strictly_concave === true, 'ODE flags must be true')
   assert(pb.sm_e_sph_tev > 8.5 && pb.sm_e_sph_tev < 9.5, `SM E_sph out of range: ${pb.sm_e_sph_tev} TeV`)
 
+  // Independent pure-TS coarse Klinkhamer-Manton ODE BVP cross-check (N = 80 at kappa = 0.5)
+  const b05TsCoarse = tsSolveKmOdeCoarse(0.5, 80)
+  assert(
+    Math.abs(b05TsCoarse - pb.km_sweep[4]!.b_energy) < 1e-2,
+    `Independent TS KM84 ODE B(0.5)=${b05TsCoarse} disagreed with Rust ${pb.km_sweep[4]!.b_energy}`,
+  )
+
   recordGate(
     'CBS-G3',
     'Tier A/B',
     'Manton Loop N_CS(mu) Quadrature & 3D Klinkhamer-Manton ODE Curve (N=400)',
     true,
-    `N_CS(0, pi/2, pi)=(0, 0.5, 1) exact, B(0..10)=[${pb.km_sweep[0]!.b_energy.toFixed(4)}..${pb.km_sweep[8]!.b_energy.toFixed(4)}] monotone & concave, max_res=${maxOdeRes.toExponential(2)}, SM E_sph=${pb.sm_e_sph_tev.toFixed(3)} TeV`,
+    `N_CS(0, pi/2, pi)=(0, 0.5, 1) exact, B(0..10)=[${pb.km_sweep[0]!.b_energy.toFixed(4)}..${pb.km_sweep[8]!.b_energy.toFixed(4)}] (TS N=80 B(0.5)=${b05TsCoarse.toFixed(4)}), max_res=${maxOdeRes.toExponential(2)}, SM E_sph=${pb.sm_e_sph_tev.toFixed(3)} TeV`,
     t0,
   )
 }
@@ -882,12 +1361,19 @@ function gate4Lattice3DAndIndexOneHessian(art: RustArtifact, modeLabel: string):
     `Unstable mode Manton overlap ${pb.hessian_manton_mode_overlap} must exceed 0.90`,
   )
 
+  // Independent pure-TS 3D cubic lattice SU(2)-Higgs gauge-invariance check on L = 4 cube
+  const tsGaugeErrL4 = tsVerify3DLatticeGaugeInvariance(4)
+  assert(
+    tsGaugeErrL4 < 1e-13,
+    `Independent TS L=4 SU(2) lattice gauge invariance failed: ${tsGaugeErrL4}`,
+  )
+
   recordGate(
     'CBS-G4',
     'Tier A/B',
     '3D SU(2)-Higgs Cubic Lattice Embedding & Exact Index-1 Morse Hessian',
     true,
-    `L=${pb.lattice_3d_l}^3 gauge_err=${pb.lattice_3d_gauge_inv_err.toExponential(2)}, B_3D=${pb.lattice_3d_saddle_energy_relaxed_b.toFixed(4)}, Morse neg=1 (lam0=${pb.hessian_lambda_0_unstable.toFixed(4)} < 0 < lam1=${pb.hessian_lambda_1_lowest_pos_odd.toFixed(4)}), Manton ov=${pb.hessian_manton_mode_overlap.toFixed(4)}`,
+    `L=${pb.lattice_3d_l}^3 gauge_err=${pb.lattice_3d_gauge_inv_err.toExponential(2)} (TS L=4 err=${tsGaugeErrL4.toExponential(1)}), B_3D=${pb.lattice_3d_saddle_energy_relaxed_b.toFixed(4)}, Morse neg=1 (lam0=${pb.hessian_lambda_0_unstable.toFixed(4)} < 0 < lam1=${pb.hessian_lambda_1_lowest_pos_odd.toFixed(4)}), Manton ov=${pb.hessian_manton_mode_overlap.toFixed(4)}`,
     t0,
   )
 }
@@ -945,7 +1431,7 @@ function gate5SymplecticWindingAndBoundaries(art: RustArtifact): void {
     'CP sum arithmetic mismatch',
   )
 
-  // Full 3D L = 8 cubic lattice SU(2)-Higgs symplectic leapfrog
+  // Full 3D L = 8 cubic lattice SU(2)-Higgs symplectic leapfrog with non-vacuous CP cancellation
   assert(pb.symplectic_3d_l === 8, `Expected 3D symplectic L=8, got ${pb.symplectic_3d_l}`)
   assert(
     pb.symplectic_3d_max_energy_rel_drift < 1e-6,
@@ -956,8 +1442,34 @@ function gate5SymplecticWindingAndBoundaries(art: RustArtifact): void {
     `3D L=8 non-Abelian Gauss err ${pb.symplectic_3d_max_gauss_err} >= 1e-11`,
   )
   assert(
+    Math.abs(pb.symplectic_3d_q_flux_pos) > 1e-4,
+    `3D L=8 topological flux Q_pos too small (vacuous CP check): ${pb.symplectic_3d_q_flux_pos}`,
+  )
+  assert(
+    Math.abs(pb.symplectic_3d_q_flux_pos + pb.symplectic_3d_q_flux_neg) /
+      Math.abs(pb.symplectic_3d_q_flux_pos) <
+      1e-12,
+    `3D L=8 relative CP flux cancellation failed: Q+=${pb.symplectic_3d_q_flux_pos}, Q-=${pb.symplectic_3d_q_flux_neg}`,
+  )
+  assert(
+    Math.abs(pb.symplectic_3d_q_flux_pos + pb.symplectic_3d_q_flux_neg - pb.symplectic_3d_cp_mirror_q_sum) <
+      1e-15,
+    '3D L=8 CP flux sum arithmetic mismatch',
+  )
+  assert(
     Math.abs(pb.symplectic_3d_cp_mirror_q_sum) < 1e-13,
     `3D L=8 parity mirror flux sum ${pb.symplectic_3d_cp_mirror_q_sum} >= 1e-13`,
+  )
+
+  // Independent pure-TS 20-step 1+1D radial symplectic leapfrog check
+  const tsSymp = tsVerifyRadialSymplecticLeapfrog()
+  assert(
+    tsSymp.maxEnergyDrift < 1e-6,
+    `Independent TS radial leapfrog energy drift ${tsSymp.maxEnergyDrift} >= 1e-6`,
+  )
+  assert(
+    tsSymp.maxGaussErr < 1e-12,
+    `Independent TS radial leapfrog Gauss err ${tsSymp.maxGaussErr} >= 1e-12`,
   )
 
   // Honest epistemic scope boundary flags
@@ -1047,7 +1559,7 @@ function splitLeanCodeAndComments(src: string): { readonly code: string; readonl
   return { code, comments }
 }
 
-function extractCStyleComments(src: string): string {
+function extractCStyleComments(src: string, isRust: boolean): string {
   let comments = ''
   let i = 0
   let inStr: string | null = null
@@ -1063,7 +1575,7 @@ function extractCStyleComments(src: string): string {
       i++
       continue
     }
-    if (ch === '"' || ch === "'" || ch === '`') {
+    if (ch === '"' || (!isRust && (ch === "'" || ch === '`'))) {
       inStr = ch
       i++
       continue
@@ -1245,8 +1757,8 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
 
   // 4. Zero negative-zero JSON & zero-semicolon comments / Cargo / JSON audit
   assert(!/(?<!\d)-0\.0+(?!\d)/.test(rawArtifact), 'Negative zero (-0.0) found in JSON artifact')
-  assert(!extractCStyleComments(rustRaw).includes(semiChar), 'Prose semicolon in Rust comments')
-  assert(!extractCStyleComments(verifierRaw).includes(semiChar), 'Prose semicolon in TS comments')
+  assert(!extractCStyleComments(rustRaw, true).includes(semiChar), 'Prose semicolon in Rust comments')
+  assert(!extractCStyleComments(verifierRaw, false).includes(semiChar), 'Prose semicolon in TS comments')
   assert(!cargoRaw.includes(semiChar), 'Semicolon in Cargo.toml')
   assert(!rawArtifact.includes(semiChar), 'Semicolon in Rust JSON artifact')
 

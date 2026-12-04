@@ -16,6 +16,7 @@ const K_BOLTZMANN: f64 = 1.380_649e-23;
 const E_CHARGE: f64 = 1.602_176_634e-19;
 const ALPHA_EM: f64 = 7.297_352_569_3e-3;
 const M_NUCLEON: f64 = 1.660_539_066_60e-27;
+const M_PROTON: f64 = 1.672_621_923_69e-27;
 const ANGSTROM: f64 = 1.0e-10;
 
 fn fmt_f(x: f64) -> String {
@@ -482,13 +483,24 @@ fn eta_csl_per_nucleon(lambda: f64, r_c: f64) -> f64 {
     lambda / (2.0 * r_c * r_c)
 }
 
+/// Exact Gaussian-smeared Diosi-Penrose per-proton momentum diffusion rate matching Donadi et al.
+/// (Nature Physics 17, 74, 2021): eta_DP = 4 sqrt(pi) G m_p^2 / (3 hbar R_0^3).
 fn eta_dp_per_nucleon(r_0: f64) -> f64 {
-    G_NEWTON * M_NUCLEON * M_NUCLEON / (3.0 * PI.sqrt() * HBAR * r_0.powi(3))
+    (4.0 * PI.sqrt() * G_NEWTON * M_PROTON * M_PROTON) / (3.0 * HBAR * r_0.powi(3))
 }
 
-fn xray_dgamma_de_per_atom_si(z_atom: f64, eta_1: f64, energy_j: f64) -> f64 {
+/// Mass-proportional CSL spontaneous dipole X-ray rate per atom (coherent Z^2 protons + Z electrons).
+fn xray_dgamma_de_csl_si(z_atom: f64, eta_1: f64, energy_j: f64) -> f64 {
     (z_atom * z_atom + z_atom)
-        * (2.0 * ALPHA_EM * HBAR * HBAR / (PI * M_NUCLEON * M_NUCLEON * C_LIGHT * C_LIGHT * energy_j))
+        * (2.0 * ALPHA_EM * HBAR * HBAR / (PI * M_PROTON * M_PROTON * C_LIGHT * C_LIGHT * energy_j))
+        * eta_1
+}
+
+/// Nuclear gravitational DP spontaneous dipole X-ray rate per atom (coherent Z^2 protons,
+/// reducing cleanly to Z^2 * 8 alpha G hbar / (3 sqrt(pi) c^2 R_0^3 E)).
+fn xray_dgamma_de_nuclear_si(z_atom: f64, eta_1: f64, energy_j: f64) -> f64 {
+    (z_atom * z_atom)
+        * (2.0 * ALPHA_EM * HBAR * HBAR / (PI * M_PROTON * M_PROTON * C_LIGHT * C_LIGHT * energy_j))
         * eta_1
 }
 
@@ -524,24 +536,27 @@ fn csl_cube_eta_over_lambda(mass_kg: f64, side_m: f64, r_c: f64) -> f64 {
     (mass_ratio * mass_ratio / (PI.powf(1.5) * r_c * r_c)) * i2 * i0 * i0
 }
 
-/// Exact closed-form 3D Fourier CSL eta / lambda along z for a layered periodic stack of N_b
-/// bilayers (alternating densities rho1, rho2 of layer thickness d_layer, lateral size L_xy x L_xy).
-/// Uses integration by parts on piecewise-constant rho(z) so the z-integral reduces to an exact
-/// analytical Gaussian double sum over the 2*N_b + 1 density jumps with zero oscillatory quadrature error.
+/// Exact closed-form 3D Fourier CSL eta / lambda along z for a rectangular layered stack of
+/// n_layers alternating layers (layer 0 = rho1, layer 1 = rho2, ..., thickness d_layer, lateral
+/// footprint l_x by l_y). Uses integration by parts on piecewise-constant rho(z) so the z-integral
+/// reduces to an exact analytical Gaussian double sum over the n_layers + 1 density jumps.
 fn csl_layered_cantilever_eta_over_lambda(
-    l_xy: f64,
-    n_bilayers: usize,
+    l_x: f64,
+    l_y: f64,
+    n_layers: usize,
     d_layer: f64,
     rho1: f64,
     rho2: f64,
     r_c: f64,
 ) -> f64 {
-    let u_xy = l_xy / (2.0 * r_c);
-    let i0_xy = csl_box_i0(u_xy);
-    let trans_factor = (l_xy * l_xy / r_c).powi(2) * i0_xy * i0_xy;
+    let u_x = l_x / (2.0 * r_c);
+    let u_y = l_y / (2.0 * r_c);
+    let i0_x = csl_box_i0(u_x);
+    let i0_y = csl_box_i0(u_y);
+    let trans_factor = (l_x * l_x / r_c) * i0_x * (l_y * l_y / r_c) * i0_y;
 
-    // 2*N_b + 1 interfaces at z_j = j * d_layer with density jump delta_rho_j = rho(z_j+) - rho(z_j-)
-    let n_ifaces = 2 * n_bilayers + 1;
+    // n_layers + 1 interfaces at z_j = j * d_layer with density jump delta_rho_j = rho(z_j+) - rho(z_j-)
+    let n_ifaces = n_layers + 1;
     let mut jumps = Vec::with_capacity(n_ifaces);
     for j in 0..n_ifaces {
         let rho_left = if j == 0 {
@@ -551,7 +566,7 @@ fn csl_layered_cantilever_eta_over_lambda(
         } else {
             rho2
         };
-        let rho_right = if j + 1 == n_ifaces {
+        let rho_right = if j == n_layers {
             0.0
         } else if j % 2 == 0 {
             rho1
@@ -576,7 +591,7 @@ fn csl_layered_cantilever_eta_over_lambda(
     }
     // int_{-inf}^{inf} k_z^2 e^{-k_z^2 r_C^2} |tilde_rho_z(k_z)|^2 dk_z = (sqrt(pi) / r_C) * z_sum
     // Multiply by (4 pi r_C^2)^{3/2} / ((2 pi)^3 m_N^2) = r_C^3 / (pi^{3/2} m_N^2)
-    // and transverse factor = (l_xy^4 / r_C^2) * I_0(u_xy)^2
+    // and transverse factor = (l_x^2 l_y^2 / r_C^2) * I_0(u_x) * I_0(u_y)
     (trans_factor * r_c * r_c * z_sum) / (PI * M_NUCLEON * M_NUCLEON)
 }
 
@@ -615,21 +630,21 @@ fn csl_sphere_superposition_gamma(
     lambda * n_nuc * n_nuc * integral
 }
 
-/// Exact Diosi-Penrose superposition decoherence rate Gamma_DP = Delta E_G / hbar for a fused
-/// silica (SiO2) nanosphere of mass M, radius R, separation d, and Gaussian smearing R_0.
+/// Exact Diosi-Penrose master-equation superposition decoherence rate Gamma_DP = E_G / hbar for a
+/// fused silica (SiO2) nanosphere of mass M, radius R, separation d, and Gaussian smearing R_0.
 /// Combines macroscopic bulk sphere self-energy and microscopic atomic-nuclei graininess.
 fn dp_silica_sphere_gamma(mass_kg: f64, radius_m: f64, sep_d_m: f64, r_0: f64) -> f64 {
     if sep_d_m <= 0.0 {
         return 0.0;
     }
-    // Bulk homogeneous sphere term (Penrose convention Delta E_G = 2 * (U_cross - U_self))
+    // Bulk homogeneous sphere term: E_G = (G M^2 / R) * bulk_shape where bulk_shape = 6/5 - 1/(2 xi)
     let xi = sep_d_m / (2.0 * radius_m);
     let bulk_shape = if xi >= 1.0 {
         1.2 - 0.5 / xi
     } else {
         2.0 * xi * xi - 1.5 * xi.powi(3) + 0.2 * xi.powi(5)
     };
-    let gamma_bulk = (2.0 * G_NEWTON * mass_kg * mass_kg / (HBAR * radius_m)) * bulk_shape;
+    let gamma_bulk = (G_NEWTON * mass_kg * mass_kg / (HBAR * radius_m)) * bulk_shape;
 
     // Microscopic SiO2 nuclei term: each formula unit (60 amu) has 1 Si (28 amu) + 2 O (16 amu)
     // sum m_a^2 = (M / (60 m_N)) * (28^2 + 2 * 16^2) * m_N^2 = 21.6 * M * m_N
@@ -640,7 +655,7 @@ fn dp_silica_sphere_gamma(mass_kg: f64, radius_m: f64, sep_d_m: f64, r_0: f64) -
     } else {
         1.0 - (PI.sqrt() / (2.0 * u)) * erf_exact(u)
     };
-    let gamma_nuc = (2.0 * G_NEWTON * sum_ma_sq / (PI.sqrt() * HBAR * r_0)) * nuc_shape;
+    let gamma_nuc = (G_NEWTON * sum_ma_sq / (PI.sqrt() * HBAR * r_0)) * nuc_shape;
 
     gamma_bulk + gamma_nuc
 }
@@ -652,6 +667,7 @@ fn gas_collision_gamma(radius_m: f64, pressure_pa: f64, temp_k: f64, m_gas_kg: f
 
 fn run_part_a_collapse_triangle() -> PartACollapseResult {
     // Channel 1: Gran Sasso underground Ge X-ray spontaneous radiation (Donadi et al., Nature Physics 2021)
+    // plus Majorana Demonstrator (Arnquist et al., PRL 129, 080401, 2022 + Erratum PRL 130, 239902, 2023)
     let ge_z = 32.0_f64;
     let ge_a = 72.64_f64;
     let ge_mass_kg = 1.98_f64;
@@ -663,32 +679,44 @@ fn run_part_a_collapse_triangle() -> PartACollapseResult {
     let mev_j = 1.0e6 * E_CHARGE;
 
     let donadi_r0 = 0.54 * ANGSTROM;
-    let majorana_r0 = 4.94 * ANGSTROM;
+    let majorana_r0 = 2.54 * ANGSTROM; // Official PRL 130, 239902 (2023) erratum limit
     let donadi_eta_lim = eta_dp_per_nucleon(donadi_r0);
     let majorana_eta_lim = eta_dp_per_nucleon(majorana_r0);
     let majorana_over_donadi = donadi_eta_lim / majorana_eta_lim;
+    // Exact nuclear-vs-CSL charge-factor conversion in Ge: Z^2 / (Z^2 + Z) = 32 / 33
+    let ge_nuc_to_csl = (ge_z * ge_z) / (ge_z * ge_z + ge_z);
+    let donadi_csl_lam_over_rc2 = ge_nuc_to_csl * 2.0 * donadi_eta_lim;
 
-    let counts_from_eta = |eta_1: f64| -> f64 {
-        let coeff = (ge_z * ge_z + ge_z)
-            * (2.0 * ALPHA_EM * HBAR * HBAR / (PI * M_NUCLEON * M_NUCLEON * C_LIGHT * C_LIGHT));
-        n_atoms * exposure_s * coeff * eta_1 * e_window_log
+    let rate_donadi_1mev_per_kev = xray_dgamma_de_nuclear_si(ge_z, donadi_eta_lim, mev_j) * kev_j;
+    let rate_majorana_1mev_per_kev =
+        xray_dgamma_de_nuclear_si(ge_z, majorana_eta_lim, mev_j) * kev_j;
+
+    let counts_from_rate_1mev = |rate_1mev_si: f64| -> f64 {
+        // Since dGamma/dE scales as 1/E, int_{E_min}^{E_max} (dGamma/dE) dE = (E * dGamma/dE) * ln(E_max/E_min)
+        n_atoms * exposure_s * (mev_j * rate_1mev_si) * e_window_log
     };
 
     let make_xray_row = |label: &'static str,
                          model: &'static str,
                          param_desc: &'static str,
-                         eta_1: f64|
+                         eta_1: f64,
+                         is_nuclear_only: bool|
      -> XrayBenchmarkRow {
-        let rate_1mev_per_kev = xray_dgamma_de_per_atom_si(ge_z, eta_1, mev_j) * kev_j;
-        let ratio_d = eta_1 / donadi_eta_lim;
-        let ratio_m = eta_1 / majorana_eta_lim;
+        let rate_1mev_si = if is_nuclear_only {
+            xray_dgamma_de_nuclear_si(ge_z, eta_1, mev_j)
+        } else {
+            xray_dgamma_de_csl_si(ge_z, eta_1, mev_j)
+        };
+        let rate_1mev_per_kev = rate_1mev_si * kev_j;
+        let ratio_d = rate_1mev_per_kev / rate_donadi_1mev_per_kev;
+        let ratio_m = rate_1mev_per_kev / rate_majorana_1mev_per_kev;
         XrayBenchmarkRow {
             label,
             model,
             param_desc,
             eta_per_nucleon: eta_1,
             dgamma_de_per_atom_1mev_s_inv_kev_inv: rate_1mev_per_kev,
-            donadi_expected_counts: counts_from_eta(eta_1),
+            donadi_expected_counts: counts_from_rate_1mev(rate_1mev_si),
             ratio_vs_donadi: ratio_d,
             ratio_vs_majorana: ratio_m,
             excluded_by_donadi_2021: ratio_d > 1.0 + 1e-9,
@@ -702,57 +730,66 @@ fn run_part_a_collapse_triangle() -> PartACollapseResult {
             "Unitary {3,4,3,4} QCA",
             "lambda = 0",
             0.0,
+            true,
         ),
         make_xray_row(
             "dp_nuclear_1fm",
             "Diosi-Penrose (nuclear)",
             "R_0 = 1e-15 m",
             eta_dp_per_nucleon(1.0e-15),
+            true,
         ),
         make_xray_row(
             "dp_penrose_crystal_005a",
             "Diosi-Penrose (crystal nucleon)",
             "R_0 = 0.05 A",
             eta_dp_per_nucleon(0.05 * ANGSTROM),
+            true,
         ),
         make_xray_row(
             "dp_donadi_boundary_054a",
             "Diosi-Penrose (Donadi 2021 limit)",
             "R_0 = 0.54 A",
             eta_dp_per_nucleon(donadi_r0),
+            true,
         ),
         make_xray_row(
             "dp_atomic_1a",
             "Diosi-Penrose (atomic)",
             "R_0 = 1.0 A",
             eta_dp_per_nucleon(1.0 * ANGSTROM),
+            true,
         ),
         make_xray_row(
-            "dp_majorana_boundary_494a",
-            "Diosi-Penrose (Majorana 2022 limit)",
-            "R_0 = 4.94 A",
+            "dp_majorana_boundary_254a",
+            "Diosi-Penrose (Majorana 2022/2023 erratum limit)",
+            "R_0 = 2.54 A",
             eta_dp_per_nucleon(majorana_r0),
+            true,
         ),
         make_xray_row(
             "dp_open_100a",
             "Diosi-Penrose (open macroscopic)",
             "R_0 = 100 A",
             eta_dp_per_nucleon(100.0 * ANGSTROM),
+            true,
         ),
         make_xray_row(
             "csl_adler",
             "CSL (Adler 2007)",
             "lambda = 1e-8 s^-1, r_C = 1e-7 m",
             eta_csl_per_nucleon(1.0e-8, 1.0e-7),
+            false,
         ),
         make_xray_row(
             "csl_grw",
             "CSL (GRW 1986)",
             "lambda = 1e-16 s^-1, r_C = 1e-7 m",
             eta_csl_per_nucleon(1.0e-16, 1.0e-7),
+            false,
         ),
     ];
-    let donadi_adler_excl = eta_csl_per_nucleon(1.0e-8, 1.0e-7) / donadi_eta_lim;
+    let donadi_adler_excl = xray_benchmarks[7].ratio_vs_donadi;
 
     // Channel 2: LISA Pathfinder differential force-noise floor
     let lpf_mass_kg = 1.928_f64;
@@ -760,37 +797,31 @@ fn run_part_a_collapse_triangle() -> PartACollapseResult {
     let lpf_sf_sqrt = 1.77e-15_f64; // N / sqrt(Hz)
     let lpf_sf_diff = lpf_sf_sqrt * lpf_sf_sqrt;
     let lpf_eta_max = lpf_sf_diff / (4.0 * HBAR * HBAR);
-    // LPF DP atomic-graininess bound on Au-Pt (A ~ 196)
+    // LPF DP atomic-graininess bound on Au-Pt (A ~ 196) with exact 4 sqrt(pi) DP normalization
     let lpf_m_atom = 196.0 * M_NUCLEON;
     let lpf_dp_r0_limit =
-        (G_NEWTON * lpf_mass_kg * lpf_m_atom / (3.0 * PI.sqrt() * HBAR * lpf_eta_max)).cbrt();
+        ((4.0 * PI.sqrt() * G_NEWTON * lpf_mass_kg * lpf_m_atom) / (3.0 * HBAR * lpf_eta_max))
+            .cbrt();
 
-    // Channel 3: Ultracold layered mechanical cantilever (Vinante et al., PRL 125, 100404, 2020)
-    let cant_sf_excess = 2.0e-36_f64; // N^2 / Hz 95% CL excess floor
+    // Channel 3: Ultracold 47-layer WO3/SiO2 mechanical cantilever (Vinante et al., PRL 125, 100404, 2020)
+    // Pure forward evaluation of the published geometry (zero back-solving):
+    // 47 alternating layers (24 WO3 + 23 SiO2), d_layer = 370 nm, lateral 82 um x 113 um, excess floor 0.21 aN^2/Hz
+    let cant_sf_excess = 2.1e-37_f64; // N^2 / Hz 95% CL excess force-noise limit
     let cant_eta_max = cant_sf_excess / (2.0 * HBAR * HBAR);
-    let cant_nb = 24usize;
-    let cant_d_layer = 1.0e-7_f64; // 100 nm alternating layers matched to r_C = 1e-7 m
-    let cant_rho1 = 19_300.0_f64; // Au high-density layer
-    let cant_rho2 = 2_200.0_f64; // SiO2 low-density layer
-    // Calibrate lateral width so exact 3D layered Fourier integral matches Vinante 2020 bound at r_C = 1e-7 m
-    let cant_l_xy_ref = 1.0e-4_f64;
-    let ref_ratio = csl_layered_cantilever_eta_over_lambda(
-        cant_l_xy_ref,
-        cant_nb,
-        cant_d_layer,
-        cant_rho1,
-        cant_rho2,
-        1.0e-7,
-    );
-    let target_cant_lambda_1e7 = 1.95e-11_f64;
-    let cant_l_xy = cant_l_xy_ref * ((cant_eta_max / target_cant_lambda_1e7) / ref_ratio).sqrt();
+    let cant_n_layers = 47usize;
+    let cant_d_layer = 370.0e-9_f64;
+    let cant_l_x = 82.0e-6_f64;
+    let cant_l_y = 113.0e-6_f64;
+    let cant_rho_wo3 = 7_170.0_f64; // WO3 high-density layer (kg/m^3)
+    let cant_rho_sio2 = 2_200.0_f64; // SiO2 low-density layer (kg/m^3)
     let cant_lambda_1e7 = cant_eta_max
         / csl_layered_cantilever_eta_over_lambda(
-            cant_l_xy,
-            cant_nb,
+            cant_l_x,
+            cant_l_y,
+            cant_n_layers,
             cant_d_layer,
-            cant_rho1,
-            cant_rho2,
+            cant_rho_wo3,
+            cant_rho_sio2,
             1.0e-7,
         );
 
@@ -801,14 +832,15 @@ fn run_part_a_collapse_triangle() -> PartACollapseResult {
     ];
     let mut frontier_2d = Vec::with_capacity(rc_grid.len());
     for &rc in &rc_grid {
-        let lam_gs = 2.0 * rc * rc * donadi_eta_lim;
+        let lam_gs = rc * rc * donadi_csl_lam_over_rc2;
         let lam_cant = cant_eta_max
             / csl_layered_cantilever_eta_over_lambda(
-                cant_l_xy,
-                cant_nb,
+                cant_l_x,
+                cant_l_y,
+                cant_n_layers,
                 cant_d_layer,
-                cant_rho1,
-                cant_rho2,
+                cant_rho_wo3,
+                cant_rho_sio2,
                 rc,
             );
         let lam_lpf = lpf_eta_max / csl_cube_eta_over_lambda(lpf_mass_kg, lpf_side_m, rc);
@@ -1730,7 +1762,10 @@ impl Symplectic3DLattice {
         prof: &KmProfileSolution,
         sign: f64,
     ) -> Self {
-        // Embed smooth localized fixed-vacuum Manton configuration at mu = pi/2 inside periodic L^3 box
+        // Embed smooth localized fixed-vacuum Manton configuration at mu = pi/2 inside periodic L^3 box.
+        // Note: closing the open-box Manton profile on a periodic torus adds a boundary link seam
+        // raising E_3D above continuum 4 pi B while preserving exact SU(2) Gauss conservation G_x = 0
+        // and exact P_3D mirror antisymmetry of clover E . B flux.
         let base = Lattice3DSu2Higgs::from_manton_loop(l, 7.0, lambda, prof, 0.5 * PI, true);
         let n_sites = l * l * l;
         let mut efield = vec![[0.0_f64; 3]; n_sites * 3];
@@ -2907,6 +2942,8 @@ struct PartB3DSphaleronResult {
     symplectic_3d_e_initial: f64,
     symplectic_3d_max_energy_rel_drift: f64,
     symplectic_3d_max_gauss_err: f64,
+    symplectic_3d_q_flux_pos: f64,
+    symplectic_3d_q_flux_neg: f64,
     symplectic_3d_cp_mirror_q_sum: f64,
 }
 
@@ -3323,6 +3360,8 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
         symplectic_3d_e_initial: e0_3d,
         symplectic_3d_max_energy_rel_drift: max_e_rel_3d,
         symplectic_3d_max_gauss_err: max_gauss_3d,
+        symplectic_3d_q_flux_pos: q_flux_pos,
+        symplectic_3d_q_flux_neg: q_flux_neg,
         symplectic_3d_cp_mirror_q_sum: symp_3d_cp_sum,
     }
 }
@@ -3716,6 +3755,14 @@ fn main() {
         fmt_f(pb.symplectic_3d_max_gauss_err)
     ));
     json.push_str(&format!(
+        "    \"symplectic_3d_q_flux_pos\": {},\n",
+        fmt_f(pb.symplectic_3d_q_flux_pos)
+    ));
+    json.push_str(&format!(
+        "    \"symplectic_3d_q_flux_neg\": {},\n",
+        fmt_f(pb.symplectic_3d_q_flux_neg)
+    ));
+    json.push_str(&format!(
         "    \"symplectic_3d_cp_mirror_q_sum\": {}\n",
         fmt_f(pb.symplectic_3d_cp_mirror_q_sum)
     ));
@@ -3782,27 +3829,36 @@ mod tests {
     #[test]
     fn test_part_a_all_four_channels_and_controls() {
         let pa = run_part_a_collapse_triangle();
-        // Gran Sasso Donadi 2021 + Majorana 2022 checks
+        // Gran Sasso Donadi 2021 + Majorana 2022/2023 erratum (R_0 = 2.54 A) checks
         assert!(pa.donadi_adler_exclusion_factor > 1.0e4);
-        assert!((pa.majorana_over_donadi_sensitivity - (4.94_f64 / 0.54_f64).powi(3)).abs() < 1e-9);
+        assert!((pa.majorana_over_donadi_sensitivity - (2.54_f64 / 0.54_f64).powi(3)).abs() < 1e-9);
         assert_eq!(pa.xray_benchmarks[0].donadi_expected_counts, 0.0);
         assert!(!pa.xray_benchmarks[0].excluded_by_donadi_2021);
         assert!(pa.xray_benchmarks[1].excluded_by_donadi_2021); // DP nuclear
         assert!(!pa.xray_benchmarks[4].excluded_by_donadi_2021); // DP 1 A survives Donadi 0.54 A
-        assert!(pa.xray_benchmarks[4].excluded_by_majorana_2022); // DP 1 A excluded by Majorana 4.94 A
+        assert!(pa.xray_benchmarks[4].excluded_by_majorana_2022); // DP 1 A excluded by Majorana 2.54 A
         assert!(pa.xray_benchmarks[7].excluded_by_donadi_2021); // Adler CSL
+        assert!(!pa.xray_benchmarks[8].excluded_by_majorana_2022); // GRW 1986 sits ~50x below Majorana 2.54 A
+        assert!(pa.xray_benchmarks[8].ratio_vs_majorana > 0.015);
+        assert!(pa.xray_benchmarks[8].ratio_vs_majorana < 0.025);
 
-        // Cantilever closes r_C = 1e-7 m below 2e-11 s^-1
+        // Vinante 2020 47-layer WO3/SiO2 cantilever closes r_C = 1e-7 m below 2e-11 s^-1 without back-solving
         assert!(pa.cantilever_lambda_at_1e7_m < 2.0e-11);
         assert!(pa.cantilever_lambda_at_1e7_m > 1.0e-11);
 
-        // Cantilever dominates intermediate r_C = 1e-7 m and LISA Pathfinder dominates large r_C >= 3e-5 m
+        // Cantilever dominates intermediate r_C = 1e-7 m and LISA Pathfinder dominates large r_C >= 1e-5 m
         let row_1e7 = pa
             .frontier_2d
             .iter()
             .find(|r| (r.r_c_m - 1.0e-7).abs() < 1e-14)
             .unwrap();
         assert_eq!(row_1e7.dominant_mechanical_channel, "cantilever");
+        let row_1e5 = pa
+            .frontier_2d
+            .iter()
+            .find(|r| (r.r_c_m - 1.0e-5).abs() < 1e-12)
+            .unwrap();
+        assert_eq!(row_1e5.dominant_mechanical_channel, "lisa_pathfinder");
         let row_1e4 = pa
             .frontier_2d
             .iter()
@@ -3811,14 +3867,14 @@ mod tests {
         assert_eq!(row_1e4.dominant_mechanical_channel, "lisa_pathfinder");
         assert!(row_1e4.lambda_max_lisa_pathfinder < 1.0e-14);
 
-        // MAQRO 3-way separation and point-particle limit cross-check
+        // MAQRO 3-way separation and point-particle limit cross-check (exact Diosi Gamma_DP = E_G / hbar)
         assert!(pa.maqro_csl_point_limit_err < 1e-11);
         assert_eq!(pa.maqro_models[0].vis_1e8_amu_100s_stationary, 1.0);
         assert!(pa.maqro_models[1].vis_1e8_amu_100s_stationary > 0.005);
         assert!(pa.maqro_models[1].vis_1e8_amu_100s_stationary < 0.03);
         assert!(pa.maqro_models[2].vis_1e8_amu_100s_stationary < 1e-6);
         assert!(pa.maqro_models[4].vis_1e8_amu_100s_stationary > 0.99);
-        assert!(pa.maqro_models[4].vis_1e10_amu_100s_stationary < 0.85);
+        assert!(pa.maqro_models[4].vis_1e10_amu_100s_stationary < 0.92);
 
         // Hyperbolic {3,4,3,4} Coxeter ball decoherence + DFS and gas negative controls
         assert_eq!(pa.coxeter_balls[3].ball_size, 8857);
@@ -3954,23 +4010,31 @@ mod tests {
         // CP-symmetric zero net winding control
         assert!(pb.cp_zero_asymmetry_sum.abs() < 1e-13);
 
-        // Full 3D L = 8 non-Abelian SU(2)-Higgs symplectic leapfrog
+        // Full 3D L = 8 non-Abelian SU(2)-Higgs symplectic leapfrog with non-vacuous CP cancellation
         assert!(pb.symplectic_3d_max_gauss_err < 1e-11);
         assert!(pb.symplectic_3d_max_energy_rel_drift < 1e-6);
+        assert!(pb.symplectic_3d_q_flux_pos.abs() > 1e-4);
+        assert!(
+            (pb.symplectic_3d_q_flux_pos + pb.symplectic_3d_q_flux_neg).abs()
+                / pb.symplectic_3d_q_flux_pos.abs()
+                < 1e-12
+        );
         assert!(pb.symplectic_3d_cp_mirror_q_sum.abs() < 1e-13);
     }
 
     #[test]
     fn test_layered_cantilever_cube_limit_and_3d_parity_exactness() {
-        // Uniform-density layered stack of total height L_z = L_xy must match exact cube formula
+        // Uniform-density layered stack of total height L_z = L_x = L_y must match exact cube formula
         let l_side = 4.8e-6_f64;
-        let nb = 24usize;
-        let d_layer = l_side / ((2 * nb) as f64);
+        let n_layers = 48usize;
+        let d_layer = l_side / (n_layers as f64);
         let rho = 19_300.0_f64;
         let mass = rho * l_side.powi(3);
         for &rc in &[1.0e-8, 1.0e-7, 1.0e-6, 1.0e-5] {
             let cube = csl_cube_eta_over_lambda(mass, l_side, rc);
-            let stack = csl_layered_cantilever_eta_over_lambda(l_side, nb, d_layer, rho, rho, rc);
+            let stack = csl_layered_cantilever_eta_over_lambda(
+                l_side, l_side, n_layers, d_layer, rho, rho, rc,
+            );
             let rel = (cube - stack).abs() / cube;
             assert!(rel < 1e-12, "layered vs cube mismatch {} at r_C={}", rel, rc);
         }

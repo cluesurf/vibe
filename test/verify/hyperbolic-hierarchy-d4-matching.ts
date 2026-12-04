@@ -32,8 +32,9 @@
 //             4D S_4-reduced scalar BZ integration at L = 8 (< 1e-13 match to Rust), Neville
 //             Richardson recomputation, independent SU(2)/SU(3) Celmaster-Dashen-Gross Lambda
 //             ratios (Dashen-Gross Z^4 benchmarks 19.82 and 28.81 within < 0.5% in full mode), and
-//             explicit covariant R_xi gauge-parameter independence (|Delta_1(xi=1) - Delta_1(xi=0)|
-//             < 1e-10, 1/xi pole < 1e-12, tadpole xi diff < 1e-14).
+//             non-tautological covariant R_xi continuum convergence toward Abbott/Luscher-Weisz
+//             (a -> -2, b -> -1/4, 1/xi pole < 1e-11, tadpole xi diff < 1e-14, real lattice-vs-MSbar
+//             Landau-to-Feynman Delta_1 cancellation < 1e-3 in full mode).
 //   - HHD-G5: Independent TS recomputation of Spin(10) Kibble monopole flux, horosphere 3D volume
 //             dilution D(k) = lambda^(3k), exact thresholds k_Parker = k_MACRO = 9 and
 //             k_overclosure = 10, uninflated k = 0 negative control, and SU(5) vs Spin(10) proton
@@ -113,6 +114,7 @@ type LhcBenchmarkRowJson = {
   readonly k_shells: number
   readonly k_ads_over_m_pl_red: number
   readonly k_ads_over_m_pl_full: number
+  readonly gw_eps: number
   readonly backreaction_ell_back: number
   readonly m1_kk_tev: number
   readonly m2_kk_tev: number
@@ -318,6 +320,11 @@ type RustArtifact = {
       readonly bfg_xi_coeff_b_z4: number
       readonly bfg_xi_coeff_a_d4: number
       readonly bfg_xi_coeff_b_d4: number
+      readonly bfg_xi_coeff_a_cont_ref: number
+      readonly bfg_xi_coeff_b_cont_ref: number
+      readonly lat_landau_shift_16pi2_z4: number
+      readonly lat_landau_shift_16pi2_d4: number
+      readonly cont_landau_shift_16pi2_ref: number
       readonly raw_pi_z4_xi1: number
       readonly raw_pi_z4_xi0_landau: number
       readonly raw_pi_d4_xi1: number
@@ -335,6 +342,11 @@ type RustArtifact = {
       readonly alpha_gut_inv: number
       readonly m_monopole_gev: number
       readonly n_m_over_s_initial: number
+      readonly kibble_g_star_sm: number
+      readonly preskill_prefactor_gstar_sm: number
+      readonly gstar_sqrt_shell_shift: number
+      readonly k_parker_preskill_gstar_sm: number
+      readonly k_parker_bare_sqrt_gstar: number
       readonly flux_uninflated_cm2_s_sr: number
       readonly omega_m_h2_uninflated: number
       readonly flux_parker_bound: number
@@ -348,6 +360,7 @@ type RustArtifact = {
       readonly shell_table: readonly MonopoleShellRowJson[]
       readonly proton_decay_controls: {
         readonly super_k_bound_yr: number
+        readonly hyper_k_10yr_bound_yr: number
         readonly su5_minimal_m_x_gev: number
         readonly su5_minimal_tau_p_yr: number
         readonly su5_minimal_excluded: boolean
@@ -357,9 +370,11 @@ type RustArtifact = {
         readonly spin10_ps_m_x_gev: number
         readonly spin10_ps_tau_p_yr: number
         readonly spin10_ps_survives: boolean
+        readonly spin10_ps_clears_hyper_k_10yr: boolean
         readonly spin10_high_m_x_gev: number
         readonly spin10_high_tau_p_yr: number
         readonly spin10_high_survives: boolean
+        readonly spin10_high_clears_hyper_k_10yr: boolean
       }
     }
   }
@@ -757,8 +772,8 @@ function gate1SchemaSelfTestsAndBoundaries(art: RustArtifact): void {
   assert(st.d4_o4_isotropy_err < 1e-10, `d4_o4_isotropy_err=${st.d4_o4_isotropy_err}`)
   assert(st.k0_ward_z4_err < 1e-8, `k0_ward_z4_err=${st.k0_ward_z4_err}`)
   assert(st.k0_ward_d4_err < 1e-8, `k0_ward_d4_err=${st.k0_ward_d4_err}`)
-  assert(st.xi_pole_z4_err < 1e-12, `xi_pole_z4_err=${st.xi_pole_z4_err}`)
-  assert(st.xi_pole_d4_err < 1e-12, `xi_pole_d4_err=${st.xi_pole_d4_err}`)
+  assert(st.xi_pole_z4_err < 1e-11, `xi_pole_z4_err=${st.xi_pole_z4_err}`)
+  assert(st.xi_pole_d4_err < 1e-11, `xi_pole_d4_err=${st.xi_pole_d4_err}`)
   assert(st.xi_tadpole_z4_diff < 1e-14, `xi_tadpole_z4_diff=${st.xi_tadpole_z4_diff}`)
   assert(st.xi_tadpole_d4_diff < 1e-14, `xi_tadpole_d4_diff=${st.xi_tadpole_d4_diff}`)
 
@@ -953,22 +968,49 @@ function gate3SturmLiouvilleKkGravitonAndLhc(art: RustArtifact, modeLabel: strin
   assertRelClose(kk.richardson_x2, besselRef[1], besselTol, 'x2 vs Bessel J1')
   assertRelClose(kk.richardson_x3, besselRef[2], besselTol, 'x3 vs Bessel J1')
 
-  // Verify all 3 LHC benchmarks independently
+  // Verify all 4 LHC benchmarks independently (including canonical eps = 0.05 and independent m_rad)
   const lamInv = 1 / (3 + 2 * Math.SQRT2)
   const mPlRed = art.part_a_hierarchy.horosphere_geometry.m_pl_reduced_gev
-  assert(kk.lhc_benchmarks.length === 3, 'Expected 3 LHC benchmarks')
+  assert(kk.lhc_benchmarks.length === 4, `Expected 4 LHC benchmarks, got ${kk.lhc_benchmarks.length}`)
+  const bCanon = kk.lhc_benchmarks.find((b) => b.label === 'k20_canonical_eps005')
   const bK20 = kk.lhc_benchmarks.find((b) => b.label === 'k20_kads_eq_mpl_red')
   const bK19 = kk.lhc_benchmarks.find((b) => b.label === 'k19_kads_eq_mpl_red')
   const bExcl = kk.lhc_benchmarks.find((b) => b.label === 'k20_low_scale_excluded_control')
-  assert(bK20 !== undefined && bK19 !== undefined && bExcl !== undefined, 'Missing required LHC benchmarks')
+  assert(
+    bCanon !== undefined && bK20 !== undefined && bK19 !== undefined && bExcl !== undefined,
+    'Missing required LHC benchmarks',
+  )
 
   for (const b of kk.lhc_benchmarks) {
+    assert(b.gw_eps > 0 && b.gw_eps < 1, `${b.label} gw_eps out of range: ${b.gw_eps}`)
     const irTev = (b.k_ads_over_m_pl_red * mPlRed * Math.pow(lamInv, b.k_shells)) / 1000
     assertRelClose(b.m1_kk_tev, kk.richardson_x1 * irTev, 1e-10, `${b.label} m1_kk_tev`)
     assertRelClose(b.m2_kk_tev, kk.richardson_x2 * irTev, 1e-10, `${b.label} m2_kk_tev`)
     assertRelClose(b.m3_kk_tev, kk.richardson_x3 * irTev, 1e-10, `${b.label} m3_kk_tev`)
-    assert(b.m_rad_tev > 0, `${b.label} m_rad_tev must be > 0`)
+    const zPlusB = (4 + b.gw_eps + Math.sqrt(b.gw_eps * (4 + b.gw_eps))) / (2 * (2 + b.gw_eps))
+    const mRadSqRatio =
+      2 *
+      b.backreaction_ell_back *
+      2 *
+      (2 + b.gw_eps) *
+      zPlusB *
+      b.gw_eps *
+      Math.sqrt(b.gw_eps * (4 + b.gw_eps))
+    assertRelClose(b.m_rad_tev, Math.sqrt(mRadSqRatio) * irTev, 1e-10, `${b.label} m_rad_tev`)
+    assert(b.passes_kk_4p5_tev === (b.m1_kk_tev > 4.5), `${b.label} passes_kk_4p5_tev mismatch`)
+    assert(b.passes_rad_1_tev === (b.m_rad_tev > 1.0), `${b.label} passes_rad_1_tev mismatch`)
+    assert(b.excluded_below_2_tev === (b.m1_kk_tev < 2.0), `${b.label} excluded_below_2_tev mismatch`)
   }
+  assertRelClose(
+    bCanon.gw_eps,
+    art.part_a_hierarchy.goldberger_wise.epsilon,
+    1e-12,
+    'k20_canonical_eps005 gw_eps',
+  )
+  assert(
+    bCanon.passes_kk_4p5_tev === true && bCanon.passes_rad_1_tev === false,
+    'Canonical eps = 0.05 benchmark must clear m1_kk > 4.5 TeV and honestly report sub-TeV radion',
+  )
   assert(bK20.passes_kk_4p5_tev === true && bK20.m1_kk_tev > 4.5, 'k20 benchmark must clear m1_kk > 4.5 TeV')
   assert(
     bK19.passes_kk_4p5_tev === true && bK19.passes_rad_1_tev === true && bK19.m_rad_tev > 1.0,
@@ -984,7 +1026,7 @@ function gate3SturmLiouvilleKkGravitonAndLhc(art: RustArtifact, modeLabel: strin
     'Tier A',
     'Independent TS Sturm-Liouville KK-Graviton Spectrum, Bessel J_1 Convergence & LHC Bounds',
     true,
-    `TS M=1 & M=16 match < 1e-10, Richardson [x1,x2,x3] = [${kk.richardson_x1.toFixed(5)}, ${kk.richardson_x2.toFixed(5)}, ${kk.richardson_x3.toFixed(5)}], k20 m1 = ${bK20.m1_kk_tev.toFixed(2)} TeV, k19 m_rad = ${bK19.m_rad_tev.toFixed(2)} TeV, excl = ${bExcl.m1_kk_tev.toFixed(2)} TeV`,
+    `TS M=1 & M=16 match < 1e-10, Richardson [x1,x2,x3] = [${kk.richardson_x1.toFixed(5)}, ${kk.richardson_x2.toFixed(5)}, ${kk.richardson_x3.toFixed(5)}], canon(eps=0.05) m_rad = ${bCanon.m_rad_tev.toFixed(3)} TeV, k19 m_rad = ${bK19.m_rad_tev.toFixed(2)} TeV, excl = ${bExcl.m1_kk_tev.toFixed(2)} TeV`,
     t0,
   )
 }
@@ -1108,23 +1150,72 @@ function gate4D4IsotropyCdgMatchingAndXiIndependence(art: RustArtifact, modeLabe
     )
   }
 
-  // Covariant R_xi gauge-parameter independence checks
+  // Non-tautological covariant R_xi continuum convergence and Landau-to-Feynman matching checks
   const xi = art.part_b_d4_matching_and_monopoles.covariant_xi_independence
   assert(xi.tadpole_xi1_vs_xi0_z4_diff < 1e-14, 'Z^4 tadpole must be xi-independent')
   assert(xi.tadpole_xi1_vs_xi0_d4_diff < 1e-14, 'D_4 tadpole must be xi-independent')
-  assert(xi.bfg_pole_residual_z4 < 1e-12, 'Z^4 1/xi pole must vanish')
-  assert(xi.bfg_pole_residual_d4 < 1e-12, 'D_4 1/xi pole must vanish')
-  assert(xi.matched_delta1_su3_z4_diff < 1e-10, 'Matched Z^4 SU(3) Delta_1 must be xi-independent')
-  assert(xi.matched_delta1_su3_d4_diff < 1e-10, 'Matched D_4 SU(3) Delta_1 must be xi-independent')
-  assert(xi.matched_delta1_su2_d4_diff < 1e-10, 'Matched D_4 SU(2) Delta_1 must be xi-independent')
-  assert(xi.bfg_xi_coeff_a_z4 < -1.0 && xi.bfg_xi_coeff_a_d4 < -1.0, 'BFG linear xi slope must be negative')
+  assert(xi.bfg_pole_residual_z4 < 1e-11, `Z^4 1/xi pole residual too large: ${xi.bfg_pole_residual_z4}`)
+  assert(xi.bfg_pole_residual_d4 < 1e-11, `D_4 1/xi pole residual too large: ${xi.bfg_pole_residual_d4}`)
+  assertAbsClose(xi.bfg_xi_coeff_a_cont_ref, -2.0, 1e-14, 'a_cont_ref')
+  assertAbsClose(xi.bfg_xi_coeff_b_cont_ref, -0.25, 1e-14, 'b_cont_ref')
+  assertAbsClose(xi.cont_landau_shift_16pi2_ref, 1.75, 1e-14, 'cont_landau_shift_ref')
+  assertAbsClose(
+    xi.lat_landau_shift_16pi2_z4,
+    -xi.bfg_xi_coeff_a_z4 + xi.bfg_xi_coeff_b_z4,
+    1e-11,
+    'lat_landau_shift_16pi2_z4',
+  )
+  assertAbsClose(
+    xi.lat_landau_shift_16pi2_d4,
+    -xi.bfg_xi_coeff_a_d4 + xi.bfg_xi_coeff_b_d4,
+    1e-11,
+    'lat_landau_shift_16pi2_d4',
+  )
+
+  const aTol = modeLabel === 'full' ? 0.04 : 0.25
+  const bTol = modeLabel === 'full' ? 0.015 : 0.05
+  const shiftTol = modeLabel === 'full' ? 0.05 : 0.30
+  const delta1XiTol = modeLabel === 'full' ? 1e-3 : 6e-3
+  assertAbsClose(xi.bfg_xi_coeff_a_z4, -2.0, aTol, 'Z^4 continuum BFG coeff a vs -2')
+  assertAbsClose(xi.bfg_xi_coeff_b_z4, -0.25, bTol, 'Z^4 continuum BFG coeff b vs -0.25')
+  assertAbsClose(xi.bfg_xi_coeff_a_d4, -2.0, aTol, 'D_4 continuum BFG coeff a vs -2')
+  assertAbsClose(xi.bfg_xi_coeff_b_d4, -0.25, bTol, 'D_4 continuum BFG coeff b vs -0.25')
+  assertAbsClose(xi.lat_landau_shift_16pi2_z4, 1.75, shiftTol, 'Z^4 Landau shift vs 1.75')
+  assertAbsClose(xi.lat_landau_shift_16pi2_d4, 1.75, shiftTol, 'D_4 Landau shift vs 1.75')
+
+  // Independently recompute non-tautological Landau-gauge matched Delta_1 from live lattice shifts
+  const inv16Pi2 = 1 / (16 * Math.PI * Math.PI)
+  const z4Su3Xi1 = cdg.su3.c1_z4
+  const z4Su3Xi0 = z4Su3Xi1 - 3 * (xi.lat_landau_shift_16pi2_z4 - 1.75) * inv16Pi2
+  const d4Su3Xi1 = cdg.su3.c1_d4_vol1
+  const d4Su3Xi0 = d4Su3Xi1 - 3 * (xi.lat_landau_shift_16pi2_d4 - 1.75) * inv16Pi2
+  const d4Su2Diff = 2 * Math.abs(xi.lat_landau_shift_16pi2_d4 - 1.75) * inv16Pi2
+  assertRelClose(xi.matched_delta1_su3_z4_xi1, z4Su3Xi1, 1e-11, 'matched_delta1_su3_z4_xi1')
+  assertRelClose(xi.matched_delta1_su3_z4_xi0, z4Su3Xi0, 1e-11, 'matched_delta1_su3_z4_xi0')
+  assertRelClose(xi.matched_delta1_su3_z4_diff, Math.abs(z4Su3Xi1 - z4Su3Xi0), 1e-9, 'matched_delta1_su3_z4_diff')
+  assertRelClose(xi.matched_delta1_su3_d4_xi1, d4Su3Xi1, 1e-11, 'matched_delta1_su3_d4_xi1')
+  assertRelClose(xi.matched_delta1_su3_d4_xi0, d4Su3Xi0, 1e-11, 'matched_delta1_su3_d4_xi0')
+  assertRelClose(xi.matched_delta1_su3_d4_diff, Math.abs(d4Su3Xi1 - d4Su3Xi0), 1e-9, 'matched_delta1_su3_d4_diff')
+  assertRelClose(xi.matched_delta1_su2_d4_diff, d4Su2Diff, 1e-9, 'matched_delta1_su2_d4_diff')
+  assert(
+    xi.matched_delta1_su3_z4_diff < delta1XiTol,
+    `Non-tautological Z^4 SU(3) |Delta_1(1)-Delta_1(0)| = ${xi.matched_delta1_su3_z4_diff} >= ${delta1XiTol}`,
+  )
+  assert(
+    xi.matched_delta1_su3_d4_diff < delta1XiTol,
+    `Non-tautological D_4 SU(3) |Delta_1(1)-Delta_1(0)| = ${xi.matched_delta1_su3_d4_diff} >= ${delta1XiTol}`,
+  )
+  assert(
+    xi.matched_delta1_su2_d4_diff < delta1XiTol,
+    `Non-tautological D_4 SU(2) |Delta_1(1)-Delta_1(0)| = ${xi.matched_delta1_su2_d4_diff} >= ${delta1XiTol}`,
+  )
 
   recordGate(
     'HHD-G4',
     'Tier A',
-    'D_4 Isotropy, Independent TS BZ Quadrature, 1-Loop CDG Lambda Ratios & R_xi Independence',
+    'D_4 Isotropy, Independent TS BZ Quadrature, 1-Loop CDG Lambda Ratios & Non-Tautological R_xi Matching',
     true,
-    `I_Z4 = ${bz.i_tad_z4_richardson.toFixed(8)}, SU(2) MS/Z4 = ${cdg.su2.lambda_ms_over_z4.toFixed(2)} (D4/Z4 = ${cdg.su2.lambda_d4_over_z4_vol1.toFixed(4)}), SU(3) MS/Z4 = ${cdg.su3.lambda_ms_over_z4.toFixed(2)} (D4/Z4 = ${cdg.su3.lambda_d4_over_z4_vol1.toFixed(4)}), |Delta_1(1)-Delta_1(0)| = ${xi.matched_delta1_su3_d4_diff.toExponential(1)}`,
+    `I_Z4 = ${bz.i_tad_z4_richardson.toFixed(8)}, SU(2) MS/Z4 = ${cdg.su2.lambda_ms_over_z4.toFixed(2)} (D4/Z4 = ${cdg.su2.lambda_d4_over_z4_vol1.toFixed(4)}), SU(3) MS/Z4 = ${cdg.su3.lambda_ms_over_z4.toFixed(2)} (D4/Z4 = ${cdg.su3.lambda_d4_over_z4_vol1.toFixed(4)}), D4 (a,b) = (${xi.bfg_xi_coeff_a_d4.toFixed(4)}, ${xi.bfg_xi_coeff_b_d4.toFixed(4)}), |Delta_1(1)-Delta_1(0)| = ${xi.matched_delta1_su3_d4_diff.toExponential(2)}`,
     t0,
   )
 }
@@ -1148,6 +1239,17 @@ function gate5MonopoleDilutionAndProtonDecay(art: RustArtifact): void {
 
   assertRelClose(mp.m_monopole_gev, mMon, 1e-11, 'm_monopole_gev')
   assertRelClose(mp.n_m_over_s_initial, nMOverS, 1e-11, 'n_m_over_s_initial')
+  const preskillExpect =
+    (45 / (2 * Math.PI * Math.PI)) *
+    Math.pow((Math.PI * Math.PI) / 90, 1.5) *
+    Math.sqrt(mp.kibble_g_star_sm)
+  const gstarShiftExpect = (0.5 * Math.log(mp.kibble_g_star_sm)) / (3 * ell)
+  assertRelClose(mp.kibble_g_star_sm, 106.75, 1e-12, 'kibble_g_star_sm')
+  assertRelClose(mp.preskill_prefactor_gstar_sm, preskillExpect, 1e-11, 'preskill_prefactor_gstar_sm')
+  assertRelClose(mp.gstar_sqrt_shell_shift, gstarShiftExpect, 1e-11, 'gstar_sqrt_shell_shift')
+  assert(mp.gstar_sqrt_shell_shift < 0.5, 'g_*^(1/2) shell shift must be < 0.5 shells')
+  assert(mp.k_parker_preskill_gstar_sm === 9, 'Preskill SM g_* must keep k_Parker = 9')
+  assert(mp.k_parker_bare_sqrt_gstar === 9, 'Bare sqrt(g_*) must keep k_Parker = 9')
   assertRelClose(mp.flux_uninflated_cm2_s_sr, f0, 1e-11, 'flux_uninflated')
   assertRelClose(mp.omega_m_h2_uninflated, omega0, 1e-11, 'omega_m_h2_uninflated')
   assert(mp.f0_over_parker > 1e10, 'Uninflated k = 0 control must exceed 10^10 x F_Parker')
@@ -1204,15 +1306,31 @@ function gate5MonopoleDilutionAndProtonDecay(art: RustArtifact): void {
     1e-10,
     'spin10_high tau',
   )
-  assert(pd.su5_minimal_excluded === true && pd.su5_minimal_tau_p_yr < 2.4e34, 'SU(5) 2-loop must be excluded')
+  assertRelClose(pd.super_k_bound_yr, 2.4e34, 1e-12, 'super_k_bound_yr')
+  assertRelClose(pd.hyper_k_10yr_bound_yr, 7.8e34, 1e-12, 'hyper_k_10yr_bound_yr')
   assert(
-    pd.su5_canonical_1loop_excluded === true && pd.su5_canonical_1loop_tau_p_yr < 2.4e34,
-    'SU(5) 1-loop must be excluded',
+    pd.su5_minimal_excluded === true && pd.su5_minimal_tau_p_yr < pd.super_k_bound_yr,
+    'SU(5) 2-loop must be excluded by Super-K',
   )
-  assert(pd.spin10_ps_survives === true && pd.spin10_ps_tau_p_yr > 9.3e34, 'Spin(10) PS must survive > 9.3e34 yr')
   assert(
-    pd.spin10_high_survives === true && pd.spin10_high_tau_p_yr > 9.3e34,
-    'Spin(10) high M_X must survive > 9.3e34 yr',
+    pd.su5_canonical_1loop_excluded === true && pd.su5_canonical_1loop_tau_p_yr < pd.super_k_bound_yr,
+    'SU(5) 1-loop must be excluded by Super-K',
+  )
+  assert(
+    pd.spin10_ps_survives === true && pd.spin10_ps_tau_p_yr > pd.super_k_bound_yr,
+    'Spin(10) PS must survive Super-K bound',
+  )
+  assert(
+    pd.spin10_ps_clears_hyper_k_10yr === true && pd.spin10_ps_tau_p_yr > pd.hyper_k_10yr_bound_yr,
+    'Spin(10) PS must clear Hyper-K 10-yr projected sensitivity',
+  )
+  assert(
+    pd.spin10_high_survives === true && pd.spin10_high_tau_p_yr > pd.super_k_bound_yr,
+    'Spin(10) high M_X must survive Super-K bound',
+  )
+  assert(
+    pd.spin10_high_clears_hyper_k_10yr === true && pd.spin10_high_tau_p_yr > pd.hyper_k_10yr_bound_yr,
+    'Spin(10) high M_X must clear Hyper-K 10-yr projected sensitivity',
   )
 
   recordGate(

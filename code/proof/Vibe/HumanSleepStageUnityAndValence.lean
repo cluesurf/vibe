@@ -57,8 +57,9 @@ theorems governing within-subject human sleep-stage (`Wake`, `NREM N3`, `REM`) E
      Exact algebraic identifiability theorem proving that observing `Delta_scalp > 0` simultaneously
      with `Delta_EMG <= 0` in `REM - N3` refutes every monotone non-decreasing EMG-only leakage
      model, proves a strict lower bound `Delta_cort >= Delta_scalp > 0` under nonnegative linear EMG
-     leakage, proves exact recovery under OLS residualization, and bridges to peripheral-coupling
-     margin degradation from `Vibe.EmpiricalHumanEEGValidation`.
+     leakage, proves exact paired-difference two-covariate ANCOVA intercept recovery and nonnegative
+     slope dominance (`alphaHat = dyBar - b_EMG * dEmgBar - b_EOG * dEogBar >= dyBar`), and bridges
+     to peripheral-coupling margin degradation from `Vibe.EmpiricalHumanEEGValidation`.
   5. **`Vibe.HumanSleepStageUnityAndValence.thm_hsv_cross_state_sleep_anesthesia_monotonicity`**:
      Exact partial-order consistency linking natural sleep (`Wake >= REM > NREM N3`) and
      pharmacological anesthesia (`Awake > Propofol LOC`, `min(Awake, ROC) > LOC`) under any
@@ -709,6 +710,11 @@ inductive HsvSleepState
 def HsvMonotoneNonDec (f : ℝ → ℝ) : Prop :=
   ∀ a b : ℝ, a ≤ b → f a ≤ f b
 
+/-- Exact paired-difference two-covariate ANCOVA intercept estimator
+    `alphaHat = dyBar - bEmg * dEmgBar - bEog * dEogBar`. -/
+def hsvPairedAncovaIntercept (dyBar dEmgBar dEogBar bEmg bEog : ℝ) : ℝ :=
+  dyBar - bEmg * dEmgBar - bEog * dEogBar
+
 /-- Headline Theorem 4 (EMG Atonia Double-Dissociation Identifiability):
     1. **Non-Parametric Monotone EMG-Leakage Refutation:** Whenever observed scalp complexity rises
        from deep NREM to REM (`yScalp .nremN3 < yScalp .rem`) while peripheral submental EMG falls
@@ -718,11 +724,13 @@ def HsvMonotoneNonDec (f : ℝ → ℝ) : Prop :=
        leakage `β ≥ 0`, observing `y_REM - y_N3 > 0` and `m_REM ≤ m_N3` certifies that the true
        cortical difference satisfies `c_REM - c_N3 ≥ y_REM - y_N3 > 0`, with strict amplification
        `c_REM - c_N3 > y_REM - y_N3` whenever `β > 0` and `m_REM < m_N3`.
-    3. **Exact OLS Residualization Identity & Conservative Bound:** Residualizing scalp complexity
-       against EMG with slope `βHat` satisfies
-       `(y_REM - βHat * m_REM) - (y_N3 - βHat * m_N3) = (y_REM - y_N3) - βHat * (m_REM - m_N3)`,
-       recovering `c_REM - c_N3` identically at `βHat = β` and preserving or increasing the positive
-       cortical margin whenever `βHat ≥ 0` and `m_REM ≤ m_N3`.
+    3. **Exact Paired-Difference ANCOVA Intercept Recovery & Dominance:** Both single-covariate
+       residualization and the two-covariate paired-difference ANCOVA intercept
+       `alphaHat = dyBar - bEmgHat * dEmgBar - bEogHat * dEogBar` recover the true cortical shift
+       `deltaCort` identically at the true slopes, and satisfy `dyBar ≤ alphaHat` whenever the
+       estimated leakage slopes are nonnegative and both peripheral means drop or stay flat. This
+       is an algebraic identifiability bound for observational dissociation rather than a causal
+       proof or a constraint on unconstrained empirical OLS slope signs.
     4. **Peripheral Coupling Margin Bridge:** Directly pairs with the Gaussian block-covariance
        peripheral-margin monotonicity theorem
        `Vibe.EmpiricalHumanEEGValidation.thm_ehe_autonomous_margin_env_channel_monotone`. -/
@@ -738,12 +746,18 @@ theorem thm_hsv_emg_atonia_double_dissociation_identifiability :
       (cRem + β * mRem) - (cN3 + β * mN3) ≤ cRem - cN3 ∧
       0 < cRem - cN3 ∧
       (0 < β → mRem < mN3 → (cRem + β * mRem) - (cN3 + β * mN3) < cRem - cN3)) ∧
-    (∀ (cRem cN3 mRem mN3 β βHat : ℝ),
-      let yRem := cRem + β * mRem
-      let yN3 := cN3 + β * mN3
-      (yRem - βHat * mRem) - (yN3 - βHat * mN3) = (yRem - yN3) - βHat * (mRem - mN3) ∧
-      (βHat = β → (yRem - βHat * mRem) - (yN3 - βHat * mN3) = cRem - cN3) ∧
-      (0 ≤ βHat → mRem ≤ mN3 → yRem - yN3 ≤ (yRem - βHat * mRem) - (yN3 - βHat * mN3))) ∧
+    ((∀ (cRem cN3 mRem mN3 β βHat : ℝ),
+        let yRem := cRem + β * mRem
+        let yN3 := cN3 + β * mN3
+        (yRem - βHat * mRem) - (yN3 - βHat * mN3) = (yRem - yN3) - βHat * (mRem - mN3) ∧
+        (βHat = β → (yRem - βHat * mRem) - (yN3 - βHat * mN3) = cRem - cN3) ∧
+        (0 ≤ βHat → mRem ≤ mN3 → yRem - yN3 ≤ (yRem - βHat * mRem) - (yN3 - βHat * mN3))) ∧
+     (∀ (deltaCort dEmgBar dEogBar bEmgTrue bEogTrue bEmgHat bEogHat : ℝ),
+        let dyBar := deltaCort + bEmgTrue * dEmgBar + bEogTrue * dEogBar
+        (bEmgHat = bEmgTrue → bEogHat = bEogTrue →
+          hsvPairedAncovaIntercept dyBar dEmgBar dEogBar bEmgHat bEogHat = deltaCort) ∧
+        (0 ≤ bEmgHat → 0 ≤ bEogHat → dEmgBar ≤ 0 → dEogBar ≤ 0 →
+          dyBar ≤ hsvPairedAncovaIntercept dyBar dEmgBar dEogBar bEmgHat bEogHat))) ∧
     (∀ bInt cap : ℝ, 0 ≤ bInt → 0 < cap →
       Vibe.EmpiricalHumanEEGValidation.eheCoupledEnvMI 0 = 0 ∧
       Vibe.EmpiricalHumanEEGValidation.eheMargin bInt
@@ -765,13 +779,24 @@ theorem thm_hsv_emg_atonia_double_dissociation_identifiability :
     refine ⟨by nlinarith, by nlinarith, ?_⟩
     intro hβPos hEmgLt
     nlinarith
-  · intro cRem cN3 mRem mN3 β βHat
-    refine ⟨by ring, ?_, ?_⟩
-    · intro hEq
-      subst hEq
-      ring
-    · intro hβHat hEmg
-      nlinarith
+  · refine ⟨?_, ?_⟩
+    · intro cRem cN3 mRem mN3 β βHat
+      refine ⟨by ring, ?_, ?_⟩
+      · intro hEq
+        subst hEq
+        ring
+      · intro hβHat hEmg
+        nlinarith
+    · intro deltaCort dEmgBar dEogBar bEmgTrue bEogTrue bEmgHat bEogHat
+      refine ⟨?_, ?_⟩
+      · intro h1 h2
+        subst h1
+        subst h2
+        unfold hsvPairedAncovaIntercept
+        ring
+      · intro hb1 hb2 hm ho
+        unfold hsvPairedAncovaIntercept
+        nlinarith
   · intro bInt cap hb hcap
     have h := hEnv bInt cap hb hcap
     refine ⟨h.1, h.2.1, fun r1 r2 hr1 hr12 hr2 => (h.2.2.1 r1 r2 hr1 hr12 hr2).2.2⟩

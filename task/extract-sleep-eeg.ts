@@ -7,26 +7,31 @@
 // zero working-directory dependence (resolves paths via import.meta.url).
 //
 // Streams official SHA256SUMS.txt, complete ~4.6 KB EDF+ hypnogram files (verified against
-// official SHA256SUMS.txt), and bounded HTTP Range slices (EDF header + 3 x 60 s epoch windows)
-// from PhysioNet Sleep-EDF Expanded v1.0.0 into gitignored `tmp/eeg-raw-sleep/`, producing one
-// compact (< 160 KB), SHA-256-provenanced JSON dataset:
+// official SHA256SUMS.txt), and bounded HTTP Range slices (EDF header + up to 5 clean
+// non-overlapping 60 s epochs per sleep stage) from PhysioNet Sleep-EDF Expanded v1.0.0 into
+// gitignored `tmp/eeg-raw-sleep/`, producing one compact (< 160 KB), SHA-256-provenanced JSON
+// dataset:
 //   `note/data/eeg/sleep-edfx-within-subject.json`
 //
 // For the first N = 12 distinct Night-1 `sleep-cassette` subjects (`SC4xx1`) having clean
 // contiguous >= 90 s runs of Wake (W), Deep NREM Slow-Wave Sleep (N3/N4), and REM (R) passing
-// condition-blind physical sensor QC:
+// uniform condition-blind physical sensor QC:
 //   - Decodes native 100 Hz `EEG Fpz-Cz`, `EEG Pz-Oz`, `EOG horizontal`, and 1 Hz `EMG submental`
+//   - Aggregates up to K = 5 clean non-overlapping 60 s epochs per state per subject to eliminate
+//     single-window ocular/motion outliers while keeping all selection strictly condition-blind
 //   - Computes Welch PSD bandpowers (delta 0.5-4, theta 4-8, alpha 8-13, sigma 12-16, beta 13-30,
 //     gamma 30-45 Hz), log-log spectral slope (2-30 Hz), and normalized spectral entropy H_spec
 //   - Computes 7 x 8 s (56 s) block-averaged binary LZ76 complexity on Fpz-Cz, Pz-Oz, and joint
 //     2-channel interleaved EEG plus normalized order-3 Bandt-Pompe permutation entropy
 //   - Computes strictly SPD (zero-ridge Cholesky verified) 6x6 multi-band cortical analytic
-//     envelope correlation matrices (`corr_6x6_ut`) and 4x4 1 Hz scalp-plus-peripheral RMS
-//     correlation matrices (`corr_4x4_periph_ut`) for exact SSA unity & peripheral isolation
-//   - Computes two zero-PRNG raw-waveform surrogates directly on the 100 Hz time series:
+//     envelope correlation matrices using mirror/reflect padded Hilbert envelopes (`corr_6x6_ut`)
+//     and 4x4 1 Hz scalp-plus-peripheral RMS correlation matrices (`corr_4x4_periph_ut`)
+//   - Computes two zero-PRNG raw-waveform surrogates directly on the exact 6,000-sample 100 Hz
+//     time series:
 //     (1) time-reversed + half-epoch shifted channel-decoupled surrogate
-//     (2) 5-prime quadratic-Weyl equidistributed Fourier-angle surrogate preserving exact power
-//         spectrum |X(f)|^2 while destroying nonlinear cross-frequency & inter-channel alignment
+//     (2) exact length-6000 Bluestein chirp-z DFT 5-prime quadratic-Weyl equidistributed
+//         Fourier-angle surrogate (zero padding, zero truncation) with fail-closed < 1e-11
+//         relative variance and per-bin power-spectrum |X(f)|^2 preservation self-checks
 //
 // Usage:
 //   npx tsx --no-warnings=ExperimentalWarning task/extract-sleep-eeg.ts [--commit]
@@ -46,6 +51,7 @@ const OUT_PATH = resolve(OUT_DIR, 'sleep-edfx-within-subject.json')
 const PHYSIONET_BASE = 'https://physionet.org/files/sleep-edfx/1.0.0'
 const USER_AGENT = 'Mozilla/5.0 (compatible; ClueSurfVibeExtractor/1.0)'
 const TARGET_SUBJECT_COUNT = 12
+const TARGET_EPOCHS_PER_STATE = 5
 const MAX_OUTPUT_BYTES = 160 * 1024
 
 // Ordered Night-1 sleep-cassette candidate pool (SC4001 through SC4191) to guarantee N = 12 clean
@@ -79,7 +85,7 @@ const LZC_BLOCK_SAMPLES = 800 // 8 s at 100 Hz, 7 x 8 s = 56 s = 93.3% of 60 s e
 const LZC_BLOCK_COUNT = 7
 
 // Deterministic rationally independent quadratic-Weyl multipliers (square roots of distinct primes)
-// for 5-ensemble Fourier-angle surrogates (zero PRNG).
+// for 5-ensemble exact length-6000 Fourier-angle surrogates (zero PRNG).
 const WEYL_PRIMES_CH0 = [2, 3, 5, 7, 11] as const
 const WEYL_PRIMES_CH1 = [13, 17, 19, 23, 29] as const
 const WEYL_LINEAR_PRIMES_CH0 = [31, 37, 41, 43, 47] as const
@@ -129,7 +135,7 @@ async function fetchCachedBuffer(
   let lastErr: unknown = null
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
-      await politeDelay(150)
+      await politeDelay(90)
       const res = await fetch(url, { headers, redirect: 'follow' })
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} fetching ${url}`)
@@ -351,7 +357,8 @@ function decodeEdfChannelPhysical(
 }
 
 // =================================================================================================
-// Deterministic Signal Processing: Radix-2 FFT, Bandpass, Hilbert Envelope, Welch PSD, LZ76, PE
+// Deterministic Signal Processing: Radix-2 FFT, Exact Bluestein DFT, Mirror-Padded Hilbert,
+// Welch PSD, LZ76 & Bandt-Pompe Permutation Entropy
 // =================================================================================================
 
 function nextPow2(n: number): number {
@@ -418,6 +425,116 @@ function fftRadix2(re: Float64Array, im: Float64Array, inverse: boolean): void {
   }
 }
 
+// Precomputed Bluestein chirp-z plan for exact arbitrary-length DFT (zero padding, zero truncation)
+interface BluesteinPlan {
+  readonly n: number
+  readonly m: number
+  readonly chirpRe: Float64Array
+  readonly chirpIm: Float64Array
+  readonly bFftRe: Float64Array
+  readonly bFftIm: Float64Array
+}
+
+const bluesteinPlanCache = new Map<number, BluesteinPlan>()
+
+function getBluesteinPlan(n: number): BluesteinPlan {
+  const cached = bluesteinPlanCache.get(n)
+  if (cached) return cached
+  const m = nextPow2(2 * n - 1)
+  const chirpRe = new Float64Array(n)
+  const chirpIm = new Float64Array(n)
+  const bRe = new Float64Array(m)
+  const bIm = new Float64Array(m)
+  const twoN = 2 * n
+  for (let k = 0; k < n; k++) {
+    const sqMod = (k * k) % twoN
+    const ang = (Math.PI * sqMod) / n
+    const c = Math.cos(ang)
+    const s = Math.sin(ang)
+    // chirp[k] = exp(-i * pi * k^2 / n)
+    chirpRe[k] = c
+    chirpIm[k] = -s
+    // b[k] = exp(+i * pi * k^2 / n) = conj(chirp[k])
+    bRe[k] = c
+    bIm[k] = s
+    if (k > 0) {
+      bRe[m - k] = c
+      bIm[m - k] = s
+    }
+  }
+  fftRadix2(bRe, bIm, false)
+  const plan: BluesteinPlan = {
+    n,
+    m,
+    chirpRe,
+    chirpIm,
+    bFftRe: bRe,
+    bFftIm: bIm,
+  }
+  bluesteinPlanCache.set(n, plan)
+  return plan
+}
+
+// Exact length-N forward DFT via Bluestein chirp-z convolution (zero truncation, machine precision).
+function dftExactForward(
+  inRe: Float64Array,
+  inIm: Float64Array,
+): { readonly re: Float64Array; readonly im: Float64Array } {
+  const n = inRe.length
+  const plan = getBluesteinPlan(n)
+  const m = plan.m
+  const aRe = new Float64Array(m)
+  const aIm = new Float64Array(m)
+  for (let k = 0; k < n; k++) {
+    const xr = inRe[k]!
+    const xi = inIm[k]!
+    const cr = plan.chirpRe[k]!
+    const ci = plan.chirpIm[k]!
+    aRe[k] = xr * cr - xi * ci
+    aIm[k] = xr * ci + xi * cr
+  }
+  fftRadix2(aRe, aIm, false)
+  for (let k = 0; k < m; k++) {
+    const ar = aRe[k]!
+    const ai = aIm[k]!
+    const br = plan.bFftRe[k]!
+    const bi = plan.bFftIm[k]!
+    aRe[k] = ar * br - ai * bi
+    aIm[k] = ar * bi + ai * br
+  }
+  fftRadix2(aRe, aIm, true)
+  const outRe = new Float64Array(n)
+  const outIm = new Float64Array(n)
+  for (let k = 0; k < n; k++) {
+    const vr = aRe[k]!
+    const vi = aIm[k]!
+    const cr = plan.chirpRe[k]!
+    const ci = plan.chirpIm[k]!
+    outRe[k] = vr * cr - vi * ci
+    outIm[k] = vr * ci + vi * cr
+  }
+  return { re: outRe, im: outIm }
+}
+
+// Exact length-N inverse DFT via conjugation identity: IDFT(X) = (1/N) * conj(DFT(conj(X))).
+function dftExactInverse(
+  inRe: Float64Array,
+  inIm: Float64Array,
+): { readonly re: Float64Array; readonly im: Float64Array } {
+  const n = inRe.length
+  const conjIm = new Float64Array(n)
+  for (let k = 0; k < n; k++) conjIm[k] = -inIm[k]!
+  const fwd = dftExactForward(inRe, conjIm)
+  const invN = 1.0 / n
+  const outRe = new Float64Array(n)
+  const outIm = new Float64Array(n)
+  for (let k = 0; k < n; k++) {
+    outRe[k] = fwd.re[k]! * invN
+    outIm[k] = -fwd.im[k]! * invN
+  }
+  return { re: outRe, im: outIm }
+}
+
 function symmetricFftBandpass(
   x: Float64Array,
   srHz: number,
@@ -470,7 +587,8 @@ function symmetricFftBandpass(
   return re.slice(pad, pad + n)
 }
 
-// Analytic signal amplitude envelope |H(x_band)(t)| via zero-padded radix-2 FFT Hilbert transform.
+// Mirror/reflect padded analytic signal amplitude envelope |H(x_band)(t)| (eliminates zero-pad
+// boundary ringing on finite 60 s epochs).
 function analyticBandEnvelope(
   x: Float64Array,
   srHz: number,
@@ -480,10 +598,22 @@ function analyticBandEnvelope(
 ): Float64Array {
   const bp = symmetricFftBandpass(x, srHz, lowHz, highHz, edgeHz)
   const n = bp.length
-  const nfft = nextPow2(n)
+  const pad = Math.min(Math.max(0, n - 2), Math.round(srHz * 2))
+  const total = n + 2 * pad
+  const nfft = nextPow2(total)
   const re = new Float64Array(nfft)
   const im = new Float64Array(nfft)
-  for (let i = 0; i < n; i++) re[i] = bp[i]!
+
+  // Mirror-reflect both boundaries symmetrically, then smoothly cosine-taper wings to zero
+  for (let i = 0; i < pad; i++) {
+    const wLeft = 0.5 * (1.0 - Math.cos((Math.PI * i) / pad))
+    re[i] = bp[pad - i]! * wLeft
+  }
+  for (let i = 0; i < n; i++) re[pad + i] = bp[i]!
+  for (let i = 0; i < pad; i++) {
+    const wRight = 0.5 * (1.0 + Math.cos((Math.PI * i) / pad))
+    re[pad + n + i] = bp[n - 2 - i]! * wRight
+  }
 
   fftRadix2(re, im, false)
   const half = nfft >> 1
@@ -499,51 +629,99 @@ function analyticBandEnvelope(
 
   const env = new Float64Array(n)
   for (let i = 0; i < n; i++) {
-    env[i] = Math.hypot(re[i]!, im[i]!)
+    env[i] = Math.hypot(re[pad + i]!, im[pad + i]!)
   }
   return env
 }
 
-// Deterministic zero-PRNG Fourier-angle surrogate preserving exact per-bin amplitude |X(f)|
-// using an equidistributed quadratic-Weyl sequence with Hermitian conjugate symmetry.
-function fourierAngleSurrogate(
+// Exact length-N deterministic zero-PRNG Fourier-angle surrogate via Bluestein chirp-z DFT.
+// Zero padding and zero truncation: preserves exact variance and exact per-bin |X(f)|^2 to < 1e-11
+// (fail-closed self-checked on every call).
+function fourierAngleSurrogateExact(
   x: Float64Array,
   quadPrime: number,
   linPrime: number,
-): Float64Array {
+): { readonly signal: Float64Array; readonly maxPsdRelErr: number; readonly varRelErr: number } {
   const n = x.length
-  const nfft = nextPow2(n)
-  const re = new Float64Array(nfft)
-  const im = new Float64Array(nfft)
+  const centered = new Float64Array(n)
+  const zeroIm = new Float64Array(n)
   let mean = 0
   for (let i = 0; i < n; i++) mean += x[i]!
   mean /= n
-  for (let i = 0; i < n; i++) re[i] = x[i]! - mean
+  let origVar = 0
+  for (let i = 0; i < n; i++) {
+    const v = x[i]! - mean
+    centered[i] = v
+    origVar += v * v
+  }
+  origVar /= n
 
-  fftRadix2(re, im, false)
+  const spec = dftExactForward(centered, zeroIm)
+  const origPow = new Float64Array(n)
+  let maxBinPow = 0
+  for (let k = 0; k < n; k++) {
+    const p = spec.re[k]! * spec.re[k]! + spec.im[k]! * spec.im[k]!
+    origPow[k] = p
+    if (p > maxBinPow) maxBinPow = p
+  }
 
-  const half = nfft >> 1
+  const surrRe = new Float64Array(n)
+  const surrIm = new Float64Array(n)
+  surrRe[0] = 0
+  surrIm[0] = 0
+  const half = n >> 1
+  if ((n & 1) === 0) {
+    surrRe[half] = spec.re[half]!
+    surrIm[half] = 0
+  }
+
   const alpha = Math.sqrt(quadPrime)
   const beta = Math.sqrt(linPrime)
-  for (let k = 1; k < half; k++) {
-    const mag = Math.hypot(re[k]!, im[k]!)
+  const upper = (n & 1) === 0 ? half : half + 1
+  for (let k = 1; k < upper; k++) {
+    const mag = Math.hypot(spec.re[k]!, spec.im[k]!)
     const raw = 0.5 * k * (k + 1) * alpha + k * beta
     const frac = raw - Math.floor(raw)
     const theta = 2.0 * Math.PI * frac
     const nr = mag * Math.cos(theta)
     const ni = mag * Math.sin(theta)
-    re[k] = nr
-    im[k] = ni
-    re[nfft - k] = nr
-    im[nfft - k] = -ni
+    surrRe[k] = nr
+    surrIm[k] = ni
+    surrRe[n - k] = nr
+    surrIm[n - k] = -ni
   }
-  im[0] = 0
-  im[half] = 0
 
-  fftRadix2(re, im, true)
+  const inv = dftExactInverse(surrRe, surrIm)
+  let maxImag = 0
+  let surrVar = 0
   const out = new Float64Array(n)
-  for (let i = 0; i < n; i++) out[i] = re[i]!
-  return out
+  for (let i = 0; i < n; i++) {
+    const reVal = inv.re[i]!
+    const imAbs = Math.abs(inv.im[i]!)
+    if (imAbs > maxImag) maxImag = imAbs
+    out[i] = reVal
+    surrVar += reVal * reVal
+  }
+  surrVar /= n
+  if (maxImag > 1e-8) {
+    throw new Error(`Exact Fourier surrogate imaginary residual too large: ${maxImag}`)
+  }
+
+  const varRelErr = Math.abs(surrVar - origVar) / Math.max(origVar, 1e-18)
+  const checkSpec = dftExactForward(out, zeroIm)
+  let maxPsdErr = 0
+  for (let k = 0; k < n; k++) {
+    const p = checkSpec.re[k]! * checkSpec.re[k]! + checkSpec.im[k]! * checkSpec.im[k]!
+    const err = Math.abs(p - origPow[k]!) / Math.max(maxBinPow, 1e-18)
+    if (err > maxPsdErr) maxPsdErr = err
+  }
+  if (varRelErr >= 1e-11 || maxPsdErr >= 1e-11) {
+    throw new Error(
+      `Exact length-${n} Fourier surrogate failed preservation check: varRelErr=${varRelErr}, maxPsdRelErr=${maxPsdErr}`,
+    )
+  }
+
+  return { signal: out, maxPsdRelErr: maxPsdErr, varRelErr }
 }
 
 interface WelchChannelSummary {
@@ -653,17 +831,17 @@ function welchPsdAndMetrics(x: Float64Array, srHz: number, nfft = 256): WelchCha
   const broadband = integrate(0.5, 45.0, true)
 
   return {
-    delta_05_4hz: roundTo(delta, 4),
-    theta_4_8hz: roundTo(theta, 4),
-    alpha_8_13hz: roundTo(alpha, 4),
-    sigma_12_16hz: roundTo(sigma, 4),
-    beta_13_30hz: roundTo(beta, 4),
-    gamma_30_45hz: roundTo(gamma, 4),
-    broadband_05_45hz: roundTo(broadband, 4),
-    delta_to_beta_ratio: roundTo(delta / Math.max(beta, 1e-9), 5),
-    theta_to_delta_ratio: roundTo(theta / Math.max(delta, 1e-9), 5),
-    spectral_slope_2_30hz: roundTo(slope, 5),
-    h_spec_norm: roundTo(hSpec, 6),
+    delta_05_4hz: delta,
+    theta_4_8hz: theta,
+    alpha_8_13hz: alpha,
+    sigma_12_16hz: sigma,
+    beta_13_30hz: beta,
+    gamma_30_45hz: gamma,
+    broadband_05_45hz: broadband,
+    delta_to_beta_ratio: delta / Math.max(beta, 1e-9),
+    theta_to_delta_ratio: theta / Math.max(delta, 1e-9),
+    spectral_slope_2_30hz: slope,
+    h_spec_norm: hSpec,
   }
 }
 
@@ -766,7 +944,7 @@ function permutationEntropyOrder3(x: Float64Array): number {
 }
 
 // =================================================================================================
-// Strictly SPD Correlation Matrix, Cholesky, Jacobi Spectral Rank & Gaussian MI
+// Strictly SPD Correlation Matrix, Cholesky & Gaussian MI
 // =================================================================================================
 
 function choleskyMinDiag(mat: readonly (readonly number[])[]): number | null {
@@ -817,13 +995,11 @@ function subMatrix(mat: readonly (readonly number[])[], idxs: readonly number[])
 function computeZeroRidgeSpdCorrelation(channels: readonly Float64Array[]): {
   readonly corr: number[][]
   readonly minCholeskyDiag: number
-  readonly vars: number[]
 } | null {
   const c = channels.length
   const n = channels[0]!.length
   const means = new Float64Array(c)
   const stds = new Float64Array(c)
-  const vars: number[] = []
   for (let i = 0; i < c; i++) {
     const ch = channels[i]!
     let m = 0
@@ -837,7 +1013,6 @@ function computeZeroRidgeSpdCorrelation(channels: readonly Float64Array[]): {
     }
     v /= n - 1
     if (!Number.isFinite(v) || v <= 1e-12) return null
-    vars.push(v)
     stds[i] = Math.sqrt(v)
   }
 
@@ -863,7 +1038,7 @@ function computeZeroRidgeSpdCorrelation(channels: readonly Float64Array[]): {
 
   const minDiag = choleskyMinDiag(corr)
   if (minDiag === null || minDiag <= 1e-4) return null
-  return { corr, minCholeskyDiag: minDiag, vars }
+  return { corr, minCholeskyDiag: minDiag }
 }
 
 function gaussianBint6(corr: readonly (readonly number[])[]): {
@@ -924,23 +1099,70 @@ function meanAndStd(x: Float64Array): { readonly mean: number; readonly std: num
   return { mean: m, std: Math.sqrt(Math.max(0, v)) }
 }
 
+function unpackUpperTri(ut: readonly number[], dim: number): number[][] {
+  const m: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+  let p = 0
+  for (let i = 0; i < dim; i++) {
+    m[i]![i] = 1.0
+    for (let j = i + 1; j < dim; j++) {
+      const v = ut[p++]!
+      m[i]![j] = v
+      m[j]![i] = v
+    }
+  }
+  return m
+}
+
 // =================================================================================================
-// Per-State Epoch Extraction & Surrogate Evaluation
+// Single-Epoch Evaluation & Multi-Epoch Condition-Blind Aggregation
 // =================================================================================================
+
+interface RawEpochMetrics {
+  readonly windowSec: readonly [number, number]
+  readonly byteRange: string
+  readonly sliceSha256: string
+  readonly rawBytes: number
+  readonly railFpz: number
+  readonly railPz: number
+  readonly rmsFpz: number
+  readonly rmsPz: number
+  readonly rmsEog: number
+  readonly emgMean: number
+  readonly emgRms: number
+  readonly emgStd: number
+  readonly fpzPsd: WelchChannelSummary
+  readonly pzPsd: WelchChannelSummary
+  readonly lzcFpz: number
+  readonly lzcPz: number
+  readonly lzcMean: number
+  readonly lzcJoint: number
+  readonly peMean: number
+  readonly broadbandCorr: number
+  readonly corr6: number[][]
+  readonly corr4: number[][]
+  readonly trLzcMean: number
+  readonly trLzcJoint: number
+  readonly trCorr6: number[][]
+  readonly faLzcMean: number
+  readonly faLzcJoint: number
+  readonly faCorr6List: readonly (number[][])[]
+  readonly maxFourierPsdRelErr: number
+  readonly maxFourierVarRelErr: number
+}
 
 interface StateExtraction {
   readonly state: 'wake' | 'nrem_n3' | 'rem'
-  readonly window_sec: readonly [number, number]
-  readonly run_sec: readonly [number, number]
-  readonly record_range: readonly [number, number]
-  readonly byte_range: string
+  readonly epoch_count: number
+  readonly windows_sec: readonly (readonly [number, number])[]
+  readonly byte_ranges: readonly string[]
   readonly edf_slice_sha256: string
-  readonly raw_bytes: number
-  readonly samples_100hz: number
+  readonly edf_slice_sha256s: readonly string[]
+  readonly total_raw_bytes: number
+  readonly samples_per_epoch_100hz: number
   readonly lzc_block_count: number
   readonly lzc_covered_sec: number
-  readonly rail_fraction_fpz_cz: number
-  readonly rail_fraction_pz_oz: number
+  readonly max_rail_fraction_fpz_cz: number
+  readonly max_rail_fraction_pz_oz: number
   readonly rms_uv_fpz_cz: number
   readonly rms_uv_pz_oz: number
   readonly eog_rms_uv: number
@@ -969,6 +1191,9 @@ interface StateExtraction {
     readonly time_rev_shift_bint_6x6: number
     readonly time_rev_shift_mi_fpz_pz: number
     readonly fourier_angle_ensemble_size: number
+    readonly fourier_angle_exact_length: number
+    readonly fourier_angle_max_psd_rel_err: number
+    readonly fourier_angle_max_var_rel_err: number
     readonly fourier_angle_lzc_mean: number
     readonly fourier_angle_lzc_joint_2ch: number
     readonly fourier_angle_bint_6x6: number
@@ -987,9 +1212,7 @@ function buildCorticalEnvelope6(fpz: Float64Array, pz: Float64Array): readonly F
   ]
 }
 
-function evaluateCandidateEpoch(
-  state: 'wake' | 'nrem_n3' | 'rem',
-  run: StageRun,
+function evaluateSingleEpoch(
   recStart: number,
   nRec: number,
   byteRangeStr: string,
@@ -1000,13 +1223,16 @@ function evaluateCandidateEpoch(
   idxPz: number,
   idxEog: number,
   idxEmg: number,
-): StateExtraction | null {
+): RawEpochMetrics | null {
   const fpzDec = decodeEdfChannelPhysical(sliceBuf, hdr, idxFpz, nRec)
   const pzDec = decodeEdfChannelPhysical(sliceBuf, hdr, idxPz, nRec)
   const eogDec = decodeEdfChannelPhysical(sliceBuf, hdr, idxEog, nRec)
   const emgDec = decodeEdfChannelPhysical(sliceBuf, hdr, idxEmg, nRec)
 
-  if (fpzDec.railFraction > 0.02 || pzDec.railFraction > 0.02) return null
+  // Uniform condition-blind physical sensor artifact QC across W, N3, and R
+  if (fpzDec.railFraction > 0.02 || pzDec.railFraction > 0.02 || eogDec.railFraction > 0.02) {
+    return null
+  }
 
   const fpzBp = symmetricFftBandpass(fpzDec.samples, EEG_SR_HZ, 0.5, 45.0, 0.4)
   const pzBp = symmetricFftBandpass(pzDec.samples, EEG_SR_HZ, 0.5, 45.0, 0.4)
@@ -1026,10 +1252,10 @@ function evaluateCandidateEpoch(
   ) {
     return null
   }
-  if (rmsFpz < 0.05 || rmsFpz > 500 || rmsPz < 0.05 || rmsPz > 500) return null
-  if (rmsEog < 0.05 || emgStats.std <= 1e-6) return null
+  if (rmsFpz < 0.05 || rmsFpz > 200 || rmsPz < 0.05 || rmsPz > 200) return null
+  if (rmsEog < 0.05 || rmsEog > 150 || emgStats.std <= 1e-6) return null
 
-  // 6x6 multi-band cortical analytic envelope correlation (strictly SPD, zero ridge)
+  // 6x6 multi-band cortical mirror-padded analytic envelope correlation (strictly SPD, zero ridge)
   const env6 = buildCorticalEnvelope6(fpzBp, pzBp)
   const spd6 = computeZeroRidgeSpdCorrelation(env6)
   if (spd6 === null) return null
@@ -1041,27 +1267,6 @@ function evaluateCandidateEpoch(
   if (emgDec.samples.length !== fpz1hz.length) return null
   const spd4 = computeZeroRidgeSpdCorrelation([fpz1hz, pz1hz, eog1hz, emgDec.samples])
   if (spd4 === null) return null
-
-  // Verify rounded upper-triangular JSON entries also remain strictly SPD (zero ridge)
-  const corr6Ut = packStrictUpperTri(spd6.corr, 6)
-  const corr4Ut = packStrictUpperTri(spd4.corr, 6)
-  const unpack = (ut: readonly number[], dim: number): number[][] => {
-    const m: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
-    let p = 0
-    for (let i = 0; i < dim; i++) {
-      m[i]![i] = 1.0
-      for (let j = i + 1; j < dim; j++) {
-        const v = ut[p++]!
-        m[i]![j] = v
-        m[j]![i] = v
-      }
-    }
-    return m
-  }
-  const roundedMinDiag6 = choleskyMinDiag(unpack(corr6Ut, 6))
-  const roundedMinDiag4 = choleskyMinDiag(unpack(corr4Ut, 4))
-  if (roundedMinDiag6 === null || roundedMinDiag6 <= 1e-4) return null
-  if (roundedMinDiag4 === null || roundedMinDiag4 <= 1e-4) return null
 
   // Welch PSD & spectral complexity
   const fpzPsd = welchPsdAndMetrics(fpzBp, EEG_SR_HZ, 256)
@@ -1090,53 +1295,186 @@ function evaluateCandidateEpoch(
   const trLzcMean = 0.5 * (lzcBlockAveraged1Ch(fpzRev) + lzcBlockAveraged1Ch(pzShift))
   const trLzcJoint = lzcBlockAveragedJoint2Ch(fpzRev, pzShift)
   const trSpd6 = computeZeroRidgeSpdCorrelation(buildCorticalEnvelope6(fpzRev, pzShift))
-  const trInt = trSpd6 ? gaussianBint6(trSpd6.corr) : { bIntMinCut: 0, miFpzPz: 0 }
+  if (trSpd6 === null) return null
 
-  // Surrogate 2: 5-prime quadratic-Weyl equidistributed Fourier-angle ensemble (zero PRNG)
+  // Surrogate 2: Exact length-6000 Bluestein DFT 5-prime quadratic-Weyl Fourier-angle ensemble
+  // Retain each member's 6x6 correlation matrix so aggregateEpochs evaluates nonlinear MI/B_int
+  // ONCE on each K-epoch-averaged matrix (exact match to real f(mean_k C_real^(k))).
   let faLzcMeanAcc = 0
   let faLzcJointAcc = 0
-  let faBintAcc = 0
-  let faMiAcc = 0
-  let faValid = 0
+  const faCorr6List: number[][][] = []
+  let maxPsdRelErr = 0
+  let maxVarRelErr = 0
   for (let m = 0; m < WEYL_PRIMES_CH0.length; m++) {
-    const sFpz = fourierAngleSurrogate(fpzBp, WEYL_PRIMES_CH0[m]!, WEYL_LINEAR_PRIMES_CH0[m]!)
-    const sPz = fourierAngleSurrogate(pzBp, WEYL_PRIMES_CH1[m]!, WEYL_LINEAR_PRIMES_CH1[m]!)
-    faLzcMeanAcc += 0.5 * (lzcBlockAveraged1Ch(sFpz) + lzcBlockAveraged1Ch(sPz))
-    faLzcJointAcc += lzcBlockAveragedJoint2Ch(sFpz, sPz)
-    const sSpd6 = computeZeroRidgeSpdCorrelation(buildCorticalEnvelope6(sFpz, sPz))
-    if (sSpd6) {
-      const sInt = gaussianBint6(sSpd6.corr)
-      faBintAcc += sInt.bIntMinCut
-      faMiAcc += sInt.miFpzPz
-      faValid++
-    }
+    const s0 = fourierAngleSurrogateExact(fpzBp, WEYL_PRIMES_CH0[m]!, WEYL_LINEAR_PRIMES_CH0[m]!)
+    const s1 = fourierAngleSurrogateExact(pzBp, WEYL_PRIMES_CH1[m]!, WEYL_LINEAR_PRIMES_CH1[m]!)
+    maxPsdRelErr = Math.max(maxPsdRelErr, s0.maxPsdRelErr, s1.maxPsdRelErr)
+    maxVarRelErr = Math.max(maxVarRelErr, s0.varRelErr, s1.varRelErr)
+    faLzcMeanAcc += 0.5 * (lzcBlockAveraged1Ch(s0.signal) + lzcBlockAveraged1Ch(s1.signal))
+    faLzcJointAcc += lzcBlockAveragedJoint2Ch(s0.signal, s1.signal)
+    const sSpd6 = computeZeroRidgeSpdCorrelation(buildCorticalEnvelope6(s0.signal, s1.signal))
+    if (sSpd6 === null) return null
+    faCorr6List.push(sSpd6.corr)
   }
   const ensN = WEYL_PRIMES_CH0.length
-  const faDiv = Math.max(1, faValid)
+
+  return {
+    windowSec: [roundTo(recStart * hdr.recDurSec, 2), roundTo((recStart + nRec) * hdr.recDurSec, 2)],
+    byteRange: byteRangeStr,
+    sliceSha256,
+    rawBytes: sliceBuf.length,
+    railFpz: fpzDec.railFraction,
+    railPz: pzDec.railFraction,
+    rmsFpz,
+    rmsPz,
+    rmsEog,
+    emgMean: emgStats.mean,
+    emgRms: rmsEmg,
+    emgStd: emgStats.std,
+    fpzPsd,
+    pzPsd,
+    lzcFpz,
+    lzcPz,
+    lzcMean,
+    lzcJoint,
+    peMean,
+    broadbandCorr,
+    corr6: spd6.corr,
+    corr4: spd4.corr,
+    trLzcMean,
+    trLzcJoint,
+    trCorr6: trSpd6.corr,
+    faLzcMean: faLzcMeanAcc / ensN,
+    faLzcJoint: faLzcJointAcc / ensN,
+    faCorr6List,
+    maxFourierPsdRelErr: maxPsdRelErr,
+    maxFourierVarRelErr: maxVarRelErr,
+  }
+}
+
+function aggregateEpochs(
+  state: 'wake' | 'nrem_n3' | 'rem',
+  epochs: readonly RawEpochMetrics[],
+): StateExtraction {
+  const k = epochs.length
+  if (k === 0) throw new Error(`Cannot aggregate zero epochs for ${state}`)
+  const avg = (f: (e: RawEpochMetrics) => number) => epochs.reduce((acc, e) => acc + f(e), 0) / k
+
+  const avgPsd = (pick: (e: RawEpochMetrics) => WelchChannelSummary): WelchChannelSummary => {
+    const delta = avg((e) => pick(e).delta_05_4hz)
+    const theta = avg((e) => pick(e).theta_4_8hz)
+    const alpha = avg((e) => pick(e).alpha_8_13hz)
+    const sigma = avg((e) => pick(e).sigma_12_16hz)
+    const beta = avg((e) => pick(e).beta_13_30hz)
+    const gamma = avg((e) => pick(e).gamma_30_45hz)
+    const broadband = avg((e) => pick(e).broadband_05_45hz)
+    const slope = avg((e) => pick(e).spectral_slope_2_30hz)
+    const hSpec = avg((e) => pick(e).h_spec_norm)
+    return {
+      delta_05_4hz: roundTo(delta, 4),
+      theta_4_8hz: roundTo(theta, 4),
+      alpha_8_13hz: roundTo(alpha, 4),
+      sigma_12_16hz: roundTo(sigma, 4),
+      beta_13_30hz: roundTo(beta, 4),
+      gamma_30_45hz: roundTo(gamma, 4),
+      broadband_05_45hz: roundTo(broadband, 4),
+      delta_to_beta_ratio: roundTo(delta / Math.max(beta, 1e-9), 5),
+      theta_to_delta_ratio: roundTo(theta / Math.max(delta, 1e-9), 5),
+      spectral_slope_2_30hz: roundTo(slope, 5),
+      h_spec_norm: roundTo(hSpec, 6),
+    }
+  }
+
+  const avgCorr = (dim: number, pick: (e: RawEpochMetrics) => number[][]): number[][] => {
+    const mat: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+    for (let r = 0; r < dim; r++) {
+      mat[r]![r] = 1.0
+      for (let c = r + 1; c < dim; c++) {
+        let s = 0
+        for (const e of epochs) s += pick(e)[r]![c]!
+        const v = s / k
+        mat[r]![c] = v
+        mat[c]![r] = v
+      }
+    }
+    return mat
+  }
+
+  const corr6 = avgCorr(6, (e) => e.corr6)
+  const corr4 = avgCorr(4, (e) => e.corr4)
+  const corr6Ut = packStrictUpperTri(corr6, 6)
+  const corr4Ut = packStrictUpperTri(corr4, 6)
+  const minDiag6 = choleskyMinDiag(unpackUpperTri(corr6Ut, 6))
+  const minDiag4 = choleskyMinDiag(unpackUpperTri(corr4Ut, 4))
+  if (minDiag6 === null || minDiag6 <= 1e-4) {
+    throw new Error(`Aggregated 6x6 correlation failed zero-ridge SPD Cholesky for ${state}`)
+  }
+  if (minDiag4 === null || minDiag4 <= 1e-4) {
+    throw new Error(`Aggregated 4x4 correlation failed zero-ridge SPD Cholesky for ${state}`)
+  }
+
+  // Matched K-epoch correlation-averaged nonlinear estimator for surrogates:
+  // Real EEG evaluates f(mean_k C_real^(k)) once on the K-epoch average, so surrogates must
+  // evaluate f(mean_k C_tr^(k)) and mean_m f(mean_k C_fa^(k,m)) on K-epoch-averaged matrices.
+  const avgTrCorr6 = unpackUpperTri(packStrictUpperTri(avgCorr(6, (e) => e.trCorr6), 6), 6)
+  const minDiagTr6 = choleskyMinDiag(avgTrCorr6)
+  if (minDiagTr6 === null || minDiagTr6 <= 1e-4) {
+    throw new Error(`Aggregated time-reversed 6x6 correlation failed SPD Cholesky for ${state}`)
+  }
+  const trIntMatched = gaussianBint6(avgTrCorr6)
+
+  const ensN = WEYL_PRIMES_CH0.length
+  let faBintMatchedAcc = 0
+  let faMiMatchedAcc = 0
+  for (let m = 0; m < ensN; m++) {
+    const avgFaCorr6m = unpackUpperTri(
+      packStrictUpperTri(
+        avgCorr(6, (e) => e.faCorr6List[m]!),
+        6,
+      ),
+      6,
+    )
+    const minDiagFam = choleskyMinDiag(avgFaCorr6m)
+    if (minDiagFam === null || minDiagFam <= 1e-4) {
+      throw new Error(`Aggregated Fourier-angle[${m}] 6x6 correlation failed SPD Cholesky for ${state}`)
+    }
+    const faIntm = gaussianBint6(avgFaCorr6m)
+    faBintMatchedAcc += faIntm.bIntMinCut
+    faMiMatchedAcc += faIntm.miFpzPz
+  }
+  const faBintMatched = faBintMatchedAcc / ensN
+  const faMiMatched = faMiMatchedAcc / ensN
+
+  const fpzPsd = avgPsd((e) => e.fpzPsd)
+  const pzPsd = avgPsd((e) => e.pzPsd)
+  const sliceShas = epochs.map((e) => e.sliceSha256)
+  const combinedSliceSha = sha256Hex(sliceShas.join(':'))
+  const maxPsdErr = Math.max(...epochs.map((e) => e.maxFourierPsdRelErr))
+  const maxVarErr = Math.max(...epochs.map((e) => e.maxFourierVarRelErr))
 
   return {
     state,
-    window_sec: [roundTo(recStart * hdr.recDurSec, 2), roundTo((recStart + nRec) * hdr.recDurSec, 2)],
-    run_sec: [roundTo(run.startSec, 2), roundTo(run.endSec, 2)],
-    record_range: [recStart, recStart + nRec],
-    byte_range: byteRangeStr,
-    edf_slice_sha256: sliceSha256,
-    raw_bytes: sliceBuf.length,
-    samples_100hz: fpzBp.length,
+    epoch_count: k,
+    windows_sec: epochs.map((e) => e.windowSec),
+    byte_ranges: epochs.map((e) => e.byteRange),
+    edf_slice_sha256: combinedSliceSha,
+    edf_slice_sha256s: sliceShas,
+    total_raw_bytes: epochs.reduce((acc, e) => acc + e.rawBytes, 0),
+    samples_per_epoch_100hz: EPOCH_SEC * EEG_SR_HZ,
     lzc_block_count: LZC_BLOCK_COUNT,
     lzc_covered_sec: (LZC_BLOCK_COUNT * LZC_BLOCK_SAMPLES) / EEG_SR_HZ,
-    rail_fraction_fpz_cz: roundTo(fpzDec.railFraction, 6),
-    rail_fraction_pz_oz: roundTo(pzDec.railFraction, 6),
-    rms_uv_fpz_cz: roundTo(rmsFpz, 4),
-    rms_uv_pz_oz: roundTo(rmsPz, 4),
-    eog_rms_uv: roundTo(rmsEog, 4),
-    emg_mean_uv: roundTo(emgStats.mean, 5),
-    emg_rms_uv: roundTo(rmsEmg, 5),
-    emg_std_uv: roundTo(emgStats.std, 5),
+    max_rail_fraction_fpz_cz: roundTo(Math.max(...epochs.map((e) => e.railFpz)), 6),
+    max_rail_fraction_pz_oz: roundTo(Math.max(...epochs.map((e) => e.railPz)), 6),
+    rms_uv_fpz_cz: roundTo(avg((e) => e.rmsFpz), 4),
+    rms_uv_pz_oz: roundTo(avg((e) => e.rmsPz), 4),
+    eog_rms_uv: roundTo(avg((e) => e.rmsEog), 4),
+    emg_mean_uv: roundTo(avg((e) => e.emgMean), 5),
+    emg_rms_uv: roundTo(avg((e) => e.emgRms), 5),
+    emg_std_uv: roundTo(avg((e) => e.emgStd), 5),
     ridge_applied_6x6: 0,
-    min_cholesky_diag_6x6: roundTo(roundedMinDiag6, 6),
+    min_cholesky_diag_6x6: roundTo(minDiag6, 6),
     ridge_applied_4x4: 0,
-    min_cholesky_diag_4x4: roundTo(roundedMinDiag4, 6),
+    min_cholesky_diag_4x4: roundTo(minDiag4, 6),
     fpz_cz_psd: fpzPsd,
     pz_oz_psd: pzPsd,
     h_spec_norm_mean: roundTo(0.5 * (fpzPsd.h_spec_norm + pzPsd.h_spec_norm), 6),
@@ -1144,80 +1482,93 @@ function evaluateCandidateEpoch(
       0.5 * (fpzPsd.spectral_slope_2_30hz + pzPsd.spectral_slope_2_30hz),
       5,
     ),
-    lzc_fpz_cz: roundTo(lzcFpz, 6),
-    lzc_pz_oz: roundTo(lzcPz, 6),
-    lzc_mean: roundTo(lzcMean, 6),
-    lzc_joint_2ch: roundTo(lzcJoint, 6),
-    perm_entropy_norm_mean: roundTo(peMean, 6),
-    broadband_fpz_pz_corr: roundTo(broadbandCorr, 6),
+    lzc_fpz_cz: roundTo(avg((e) => e.lzcFpz), 6),
+    lzc_pz_oz: roundTo(avg((e) => e.lzcPz), 6),
+    lzc_mean: roundTo(avg((e) => e.lzcMean), 6),
+    lzc_joint_2ch: roundTo(avg((e) => e.lzcJoint), 6),
+    perm_entropy_norm_mean: roundTo(avg((e) => e.peMean), 6),
+    broadband_fpz_pz_corr: roundTo(avg((e) => e.broadbandCorr), 6),
     corr_6x6_ut: corr6Ut,
     corr_4x4_periph_ut: corr4Ut,
     surrogates: {
-      time_rev_shift_lzc_mean: roundTo(trLzcMean, 6),
-      time_rev_shift_lzc_joint_2ch: roundTo(trLzcJoint, 6),
-      time_rev_shift_bint_6x6: roundTo(trInt.bIntMinCut, 6),
-      time_rev_shift_mi_fpz_pz: roundTo(trInt.miFpzPz, 6),
-      fourier_angle_ensemble_size: ensN,
-      fourier_angle_lzc_mean: roundTo(faLzcMeanAcc / ensN, 6),
-      fourier_angle_lzc_joint_2ch: roundTo(faLzcJointAcc / ensN, 6),
-      fourier_angle_bint_6x6: roundTo(faBintAcc / faDiv, 6),
-      fourier_angle_mi_fpz_pz: roundTo(faMiAcc / faDiv, 6),
+      time_rev_shift_lzc_mean: roundTo(avg((e) => e.trLzcMean), 6),
+      time_rev_shift_lzc_joint_2ch: roundTo(avg((e) => e.trLzcJoint), 6),
+      time_rev_shift_bint_6x6: roundTo(trIntMatched.bIntMinCut, 6),
+      time_rev_shift_mi_fpz_pz: roundTo(trIntMatched.miFpzPz, 6),
+      fourier_angle_ensemble_size: WEYL_PRIMES_CH0.length,
+      fourier_angle_exact_length: EPOCH_SEC * EEG_SR_HZ,
+      fourier_angle_max_psd_rel_err: Number(maxPsdErr.toExponential(3)),
+      fourier_angle_max_var_rel_err: Number(maxVarErr.toExponential(3)),
+      fourier_angle_lzc_mean: roundTo(avg((e) => e.faLzcMean), 6),
+      fourier_angle_lzc_joint_2ch: roundTo(avg((e) => e.faLzcJoint), 6),
+      fourier_angle_bint_6x6: roundTo(faBintMatched, 6),
+      fourier_angle_mi_fpz_pz: roundTo(faMiMatched, 6),
     },
   }
 }
 
-// Condition-blind chronological candidate window generator (2 consecutive 30 s records = 60 s)
-function buildCandidateWindows(
+// Condition-blind non-overlapping candidate window generator (2 consecutive 30 s records = 60 s,
+// spaced strictly >= 60 s apart so selected epochs never overlap).
+function buildNonOverlappingCandidates(
   runs: readonly StageRun[],
   stage: 'W' | 'N3' | 'R',
   recDurSec: number,
   numRecords: number,
   firstSleepSec: number,
-): readonly { readonly run: StageRun; readonly recStart: number; readonly nRec: number }[] {
+): readonly { readonly recStart: number; readonly nRec: number }[] {
   const nRec = Math.round(EPOCH_SEC / recDurSec)
-  const out: { readonly run: StageRun; readonly recStart: number; readonly nRec: number }[] = []
-  const seen = new Set<number>()
+  const out: { readonly recStart: number; readonly nRec: number }[] = []
+  const usedStarts: number[] = []
 
   const pushCandidate = (run: StageRun, recStart: number) => {
     if (recStart < 0 || recStart + nRec > numRecords) return
     const wStart = recStart * recDurSec
     const wEnd = (recStart + nRec) * recDurSec
     if (wStart < run.startSec - 1e-6 || wEnd > run.endSec + 1e-6) return
-    if (seen.has(recStart)) return
-    seen.add(recStart)
-    out.push({ run, recStart, nRec })
+    for (const prev of usedStarts) {
+      if (Math.abs(prev - recStart) < nRec) return
+    }
+    usedStarts.push(recStart)
+    out.push({ recStart, nRec })
   }
 
   const matching = runs.filter((r) => r.stage === stage && r.durationSec >= 90)
 
   if (stage === 'W') {
-    // Prefer pre-sleep quiet wakefulness inside [firstSleepSec - 3600, firstSleepSec - 60]
-    // starting 600 s before sleep onset and stepping outward, then remaining >= 90 s Wake runs.
+    // Pre-sleep quiet wakefulness inside [firstSleepSec - 3600, firstSleepSec - 60] stepping
+    // outward from 600 s pre-sleep in non-overlapping 2-minute intervals, then remaining Wake runs.
     for (const r of matching) {
       if (r.startSec < firstSleepSec && r.endSec > Math.max(0, firstSleepSec - 3600)) {
         const hiSec = Math.min(r.endSec, firstSleepSec - 60)
         const loSec = Math.max(r.startSec, firstSleepSec - 3600)
         const anchor = Math.max(loSec, Math.min(hiSec - EPOCH_SEC, firstSleepSec - 600))
         const anchorRec = Math.floor(anchor / recDurSec)
-        for (let step = 0; step <= 40; step++) {
-          pushCandidate(r, anchorRec - step * 2)
-          if (step > 0) pushCandidate(r, anchorRec + step * 2)
+        for (let step = 0; step <= 30; step++) {
+          pushCandidate(r, anchorRec - step * 4)
+          if (step > 0) pushCandidate(r, anchorRec + step * 4)
         }
       }
     }
     for (const r of matching) {
       const midRec = Math.floor(((r.startSec + r.endSec) * 0.5 - EPOCH_SEC * 0.5) / recDurSec)
       pushCandidate(r, midRec)
-      pushCandidate(r, Math.ceil(r.startSec / recDurSec) + 1)
+      const firstRec = Math.ceil(r.startSec / recDurSec) + 1
+      const lastRec = Math.floor(r.endSec / recDurSec) - nRec - 1
+      for (let rec = firstRec; rec <= lastRec; rec += 4) {
+        pushCandidate(r, rec)
+      }
     }
   } else {
-    // Deep NREM (N3/N4) and REM: chronological >= 90 s runs, taking the exact interior midpoint first
+    // Spread across distinct >= 90 s runs first (interior midpoint of each run), then interior
+    // non-overlapping 60 s slices within longer runs.
     for (const r of matching) {
       const midRec = Math.floor(((r.startSec + r.endSec) * 0.5 - EPOCH_SEC * 0.5) / recDurSec)
       pushCandidate(r, midRec)
-      const firstRec = Math.ceil(r.startSec / recDurSec)
-      const lastRec = Math.floor(r.endSec / recDurSec) - nRec
-      for (let rec = firstRec; rec <= lastRec; rec += 2) {
+    }
+    for (const r of matching) {
+      const firstRec = Math.ceil(r.startSec / recDurSec) + 1
+      const lastRec = Math.floor(r.endSec / recDurSec) - nRec - 1
+      for (let rec = firstRec; rec <= lastRec; rec += 3) {
         pushCandidate(r, rec)
       }
     }
@@ -1295,6 +1646,8 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
 
   const subjects: SubjectRecord[] = []
   const exclusions: ExclusionRecord[] = []
+  let globalMaxPsdErr = 0
+  let globalMaxVarErr = 0
 
   for (const prefix of CANDIDATE_PREFIXES) {
     if (subjects.length >= TARGET_SUBJECT_COUNT) break
@@ -1319,7 +1672,6 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
       continue
     }
 
-    // 1. Download complete ~4.6 KB hypnogram and verify exact SHA-256 against SHA256SUMS.txt
     const hypFilename = hypRel.split('/')[1]!
     const psgFilename = psgRel.split('/')[1]!
     const hypRes = await fetchCachedBuffer(
@@ -1332,7 +1684,6 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
       )
     }
 
-    // 2. Fetch PSG fixed header (first 256 B) then exact full EDF header via HTTP Range
     const psgUrl = `${PHYSIONET_BASE}/${psgRel}`
     const probeRes = await fetchCachedBuffer(
       psgUrl,
@@ -1362,7 +1713,9 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
 
     const events = parseHypnogramEdfPlus(hypRes.buf)
     const runs = coalesceStageRuns(events, recordingDurationSec)
-    const firstSleep = runs.find((r) => r.stage === 'N1' || r.stage === 'N2' || r.stage === 'N3' || r.stage === 'R')
+    const firstSleep = runs.find(
+      (r) => r.stage === 'N1' || r.stage === 'N2' || r.stage === 'N3' || r.stage === 'R',
+    )
     if (!firstSleep) {
       exclusions.push({ subject_id: prefix, reason: 'no scored sleep epochs in hypnogram' })
       continue
@@ -1377,18 +1730,20 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
       else if (r.stage === 'R') stageTotals.rem += r.durationSec
     }
 
-    const selectState = async (
+    const collectState = async (
       stageCode: 'W' | 'N3' | 'R',
       stateKey: 'wake' | 'nrem_n3' | 'rem',
     ): Promise<StateExtraction | null> => {
-      const cands = buildCandidateWindows(
+      const cands = buildNonOverlappingCandidates(
         runs,
         stageCode,
         hdr.recDurSec,
         hdr.numRecords,
         firstSleep.startSec,
       )
-      for (const cand of cands.slice(0, 12)) {
+      const collected: RawEpochMetrics[] = []
+      for (const cand of cands.slice(0, 14)) {
+        if (collected.length >= TARGET_EPOCHS_PER_STATE) break
         const startByte = hdr.headerBytes + cand.recStart * hdr.recBytes
         const endByte = startByte + cand.nRec * hdr.recBytes - 1
         const sliceRes = await fetchCachedBuffer(
@@ -1396,9 +1751,7 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
           resolve(RAW_ROOT, `${prefix}-${stateKey}-r${cand.recStart}-${cand.nRec}.bin`),
           { start: startByte, end: endByte },
         )
-        const evaluated = evaluateCandidateEpoch(
-          stateKey,
-          cand.run,
+        const evaluated = evaluateSingleEpoch(
           cand.recStart,
           cand.nRec,
           `bytes=${startByte}-${endByte}`,
@@ -1410,12 +1763,17 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
           idxEog,
           idxEmg,
         )
-        if (evaluated !== null) return evaluated
+        if (evaluated !== null) {
+          globalMaxPsdErr = Math.max(globalMaxPsdErr, evaluated.maxFourierPsdRelErr)
+          globalMaxVarErr = Math.max(globalMaxVarErr, evaluated.maxFourierVarRelErr)
+          collected.push(evaluated)
+        }
       }
-      return null
+      if (collected.length === 0) return null
+      return aggregateEpochs(stateKey, collected)
     }
 
-    const n3State = await selectState('N3', 'nrem_n3')
+    const n3State = await collectState('N3', 'nrem_n3')
     if (!n3State) {
       exclusions.push({
         subject_id: prefix,
@@ -1423,7 +1781,7 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
       })
       continue
     }
-    const remState = await selectState('R', 'rem')
+    const remState = await collectState('R', 'rem')
     if (!remState) {
       exclusions.push({
         subject_id: prefix,
@@ -1431,7 +1789,7 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
       })
       continue
     }
-    const wakeState = await selectState('W', 'wake')
+    const wakeState = await collectState('W', 'wake')
     if (!wakeState) {
       exclusions.push({
         subject_id: prefix,
@@ -1441,9 +1799,9 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
     }
 
     console.log(
-      `  [OK] ${prefix}: W[lzc=${wakeState.lzc_mean.toFixed(4)}, hSpec=${wakeState.h_spec_norm_mean.toFixed(4)}, emg=${wakeState.emg_rms_uv.toFixed(3)}, eog=${wakeState.eog_rms_uv.toFixed(1)}] ` +
-        `N3[lzc=${n3State.lzc_mean.toFixed(4)}, hSpec=${n3State.h_spec_norm_mean.toFixed(4)}, emg=${n3State.emg_rms_uv.toFixed(3)}, eog=${n3State.eog_rms_uv.toFixed(1)}] ` +
-        `R[lzc=${remState.lzc_mean.toFixed(4)}, hSpec=${remState.h_spec_norm_mean.toFixed(4)}, emg=${remState.emg_rms_uv.toFixed(3)}, eog=${remState.eog_rms_uv.toFixed(1)}]`,
+      `  [OK] ${prefix}: W(K=${wakeState.epoch_count},lzc=${wakeState.lzc_mean.toFixed(4)},hSpec=${wakeState.h_spec_norm_mean.toFixed(4)},emg=${wakeState.emg_rms_uv.toFixed(2)},eog=${wakeState.eog_rms_uv.toFixed(1)}) ` +
+        `N3(K=${n3State.epoch_count},lzc=${n3State.lzc_mean.toFixed(4)},hSpec=${n3State.h_spec_norm_mean.toFixed(4)},emg=${n3State.emg_rms_uv.toFixed(2)},eog=${n3State.eog_rms_uv.toFixed(1)}) ` +
+        `R(K=${remState.epoch_count},lzc=${remState.lzc_mean.toFixed(4)},hSpec=${remState.h_spec_norm_mean.toFixed(4)},emg=${remState.emg_rms_uv.toFixed(2)},eog=${remState.eog_rms_uv.toFixed(1)})`,
     )
 
     subjects.push({
@@ -1476,7 +1834,7 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
   }
 
   return {
-    schema: 'vibe-open-human-sleep-edfx-within-subject-v1',
+    schema: 'vibe-open-human-sleep-edfx-within-subject-v2',
     dataset_id: 'sleep-edfx-1.0.0',
     doi: 'doi:10.13026/C2X676',
     license: 'ODC-By-1.0',
@@ -1485,13 +1843,15 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
     physionet_base_url: `${PHYSIONET_BASE}/`,
     sha256sums_txt_sha256: sumsRes.sha256,
     selection_protocol:
-      'First N=12 distinct Night-1 sleep-cassette subjects (SC4001..SC4191 in chronological order) possessing verified SHA-256 EDF+ hypnograms and clean contiguous >= 90 s runs of Wake (W), Deep NREM slow-wave sleep (stages 3/4 merged), and REM (R) passing condition-blind physical sensor QC (non-flat variance, < 2% ADC rail saturation, EEG RMS in [0.05, 500] uV, and zero-ridge SPD Cholesky on both 6x6 cortical envelope and 4x4 peripheral correlation matrices). Middle 60 s (2 x 30 s EDF records) extracted for N3 and REM, pre-sleep quiet wakefulness window extracted for W.',
+      'First N=12 distinct Night-1 sleep-cassette subjects (SC4001..SC4191 in chronological order) possessing verified SHA-256 EDF+ hypnograms and clean contiguous >= 90 s runs of Wake (W), Deep NREM slow-wave sleep (stages 3/4 merged), and REM (R). Up to K=5 non-overlapping 60 s epochs per state are aggregated per subject under uniform condition-blind physical sensor QC (< 2% ADC rail saturation, EEG RMS in [0.05, 200] uV, EOG RMS in [0.05, 150] uV, non-flat EMG, and zero-ridge SPD Cholesky on both 6x6 cortical envelope and 4x4 peripheral correlation matrices).',
     exclusions,
     preprocessing: {
       eeg_sr_hz: EEG_SR_HZ,
       emg_sr_hz: 1,
       epoch_duration_sec: EPOCH_SEC,
+      target_epochs_per_state: TARGET_EPOCHS_PER_STATE,
       filter: 'symmetric_fft_bandpass_0.5_45hz_mirror_padded_2s_hann_edge_0.4hz',
+      hilbert_envelope: 'mirror_reflect_padded_2s_raised_cosine_tapered_analytic_signal_envelope',
       psd_method: 'welch_hann_256_samples_50pct_overlap_half_open_bands_0.5_45hz',
       spectral_slope_band_hz: [2, 30],
       lzc_method: 'exact_lz76_binary_median_threshold_7x800_samples_56s_of_60s',
@@ -1504,10 +1864,18 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
         'pz_oz_theta_alpha_4_13hz_env',
         'pz_oz_beta_gamma_13_45hz_env',
       ],
-      periph_4x4_channels_1hz: ['fpz_cz_rms_1hz', 'pz_oz_rms_1hz', 'eog_horiz_rms_1hz', 'emg_submental_1hz'],
-      surrogate_time_rev_shift: 'fpz_cz_time_reversed_plus_pz_oz_half_epoch_30s_cyclic_shift',
+      periph_4x4_channels_1hz: [
+        'fpz_cz_rms_1hz',
+        'pz_oz_rms_1hz',
+        'eog_horiz_rms_1hz',
+        'emg_submental_1hz',
+      ],
+      surrogate_time_rev_shift:
+        'fpz_cz_time_reversed_plus_pz_oz_half_epoch_30s_cyclic_shift_matched_k_epoch_corr_avg',
       surrogate_fourier_angle:
-        'five_prime_quadratic_weyl_equidistributed_complex_angle_surrogate_preserving_exact_psd_zero_prng',
+        'exact_length_6000_bluestein_chirpz_dft_five_prime_quadratic_weyl_zero_prng_zero_padding_matched_k_epoch_corr_avg',
+      max_fourier_psd_rel_err: Number(globalMaxPsdErr.toExponential(3)),
+      max_fourier_var_rel_err: Number(globalMaxVarErr.toExponential(3)),
     },
     subject_count: subjects.length,
     subjects,
@@ -1516,7 +1884,7 @@ async function extractSleepEdf(): Promise<Record<string, unknown>> {
 
 async function main(): Promise<void> {
   const commit = process.argv.includes('--commit')
-  console.log('Extracting PhysioNet Sleep-EDF Expanded v1.0.0 within-subject cohort (N=12)...')
+  console.log('Extracting PhysioNet Sleep-EDF Expanded v1.0.0 multi-epoch within-subject cohort (N=12)...')
   const payload = await extractSleepEdf()
   const jsonText = compactJson(payload) + '\n'
   const byteLen = Buffer.byteLength(jsonText, 'utf8')
@@ -1531,10 +1899,13 @@ async function main(): Promise<void> {
     throw new Error(`Output size ${(byteLen / 1024).toFixed(1)} KB exceeds 160 KB limit`)
   }
 
-  console.log(`\n=== SLEEP-EDF EXTRACTION SUMMARY ===`)
-  console.log(`  Output size: ${(byteLen / 1024).toFixed(1)} KB (< 160 KB budget)`)
-  console.log(`  Subjects:    ${payload.subject_count} (exclusions: ${(payload.exclusions as unknown[]).length})`)
-  console.log(`  Dataset SHA: ${sha256Hex(jsonText)}`)
+  const prep = payload.preprocessing as Record<string, unknown>
+  console.log(`\n=== SLEEP-EDF MULTI-EPOCH EXTRACTION SUMMARY ===`)
+  console.log(`  Output size:     ${(byteLen / 1024).toFixed(1)} KB (< 160 KB budget)`)
+  console.log(`  Subjects:        ${payload.subject_count} (exclusions: ${(payload.exclusions as unknown[]).length})`)
+  console.log(`  Max Fourier PSD: ${prep.max_fourier_psd_rel_err} (< 1e-11)`)
+  console.log(`  Max Fourier Var: ${prep.max_fourier_var_rel_err} (< 1e-11)`)
+  console.log(`  Dataset SHA:     ${sha256Hex(jsonText)}`)
 
   if (commit) {
     mkdirSync(OUT_DIR, { recursive: true })

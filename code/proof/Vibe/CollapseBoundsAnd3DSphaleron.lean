@@ -112,9 +112,9 @@ noncomputable def cbsEtaCsl (lam rC : ℝ) : ℝ :=
   lam / (2 * rC ^ 2)
 
 /-- Gaussian-smeared Diosi-Penrose per-nucleon momentum diffusion rate
-    `eta_DP = G m_N^2 / (3 sqrt(pi) hbar R_0^3)`. -/
+    `eta_DP = 4 sqrt(pi) G m_N^2 / (3 hbar R_0^3)` matching Donadi et al. (Nature Physics 2021). -/
 noncomputable def cbsEtaDp (G mN hbar R0 : ℝ) : ℝ :=
-  G * mN ^ 2 / (3 * Real.sqrt Real.pi * hbar * R0 ^ 3)
+  4 * Real.sqrt Real.pi * G * mN ^ 2 / (3 * hbar * R0 ^ 3)
 
 /-- Universal excess mechanical heating power per unit mass
     `P / M = (3 hbar^2 / (2 m_N^2)) * eta`. -/
@@ -122,9 +122,16 @@ noncomputable def cbsHeatingPerKg (hbar mN eta : ℝ) : ℝ :=
   (3 * hbar ^ 2 / (2 * mN ^ 2)) * eta
 
 /-- Universal spontaneous dipole X-ray emission rate per atom of atomic number `Z` at photon
-    energy `E` driven by isotropic white-noise diffusion `eta`. -/
+    energy `E` driven by mass-proportional isotropic white-noise CSL diffusion `eta`
+    (coherent `Z^2` protons plus incoherent `Z` electrons). -/
 noncomputable def cbsXrayRatePerAtom (alpha hbar mN c Z eta E : ℝ) : ℝ :=
   (Z ^ 2 + Z) * (2 * alpha * hbar ^ 2 / (Real.pi * mN ^ 2 * c ^ 2 * E)) * eta
+
+/-- Nuclear spontaneous dipole X-ray emission rate per atom of atomic number `Z` at photon
+    energy `E` driven by gravitational DP collapse (`Z^2` coherent protons, since negligible
+    electron mass suppresses electronic gravitational coupling). -/
+noncomputable def cbsXrayRateNuclear (alpha hbar mN c Z eta E : ℝ) : ℝ :=
+  Z ^ 2 * (2 * alpha * hbar ^ 2 / (Real.pi * mN ^ 2 * c ^ 2 * E)) * eta
 
 /-- Interferometric fringe visibility `V(t) = V_0 exp(-gamma t)`. -/
 noncomputable def cbsVisibility (V0 gamma t : ℝ) : ℝ :=
@@ -149,9 +156,10 @@ private theorem cbs_cube_lt_cube {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     2. CSL yields exact heating `(3 hbar^2 / (4 m_N^2)) (lam / r_C^2)`, exact spontaneous X-ray
        rate `(Z^2 + Z) alpha hbar^2 lam / (pi m_N^2 c^2 r_C^2 E)`, strict positivity for all
        positive parameters, and conservative exclusion of all `lam >= lam_test` above any floor.
-    3. Diosi-Penrose gravitational collapse exhibits exact nucleon-mass cancellation in spontaneous
-       X-ray emission `(Z^2 + Z) 2 alpha G hbar / (3 pi sqrt(pi) c^2 R_0^3 E)`, strict inverse-cubic
-       monotonicity in `R_0`, and conservative exclusion of every smearing radius `0 < R_0 <= R_bound`.
+    3. Diosi-Penrose gravitational collapse exhibits exact nucleon-mass cancellation in nuclear
+       spontaneous X-ray emission `Z^2 * 8 alpha G hbar / (3 sqrt(pi) c^2 R_0^3 E)` (matching
+       Donadi et al., Nature Physics 2021), strict inverse-cubic monotonicity in `R_0`, and
+       conservative exclusion of every smearing radius `0 < R_0 <= R_bound`.
     4. Distinct positive collapse rates `0 < gamma_DP < gamma_CSL` enforce the strict three-way
        visibility ordering `0 < V_CSL < V_DP < V_unitary = V_0`, while sweeping residual-gas
        pressure `P -> 0` separates gas collision decoherence (`V(0) = V_0` for unitary) from any
@@ -160,6 +168,7 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     (∀ hbar mN alpha c Z E V0 t : ℝ,
       cbsHeatingPerKg hbar mN cbsEtaUnitary = 0 ∧
       cbsXrayRatePerAtom alpha hbar mN c Z cbsEtaUnitary E = 0 ∧
+      cbsXrayRateNuclear alpha hbar mN c Z cbsEtaUnitary E = 0 ∧
       cbsVisibility V0 0 t = V0) ∧
     (∀ hbar mN alpha c Z E rC lam : ℝ,
       0 < mN → 0 < rC → 0 < c → 0 < E →
@@ -172,8 +181,8 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
       etaMax < cbsEtaCsl lam rC) ∧
     (∀ alpha hbar mN c Z G R0 E : ℝ,
       0 < mN → 0 < hbar → 0 < c → 0 < R0 → 0 < E →
-      cbsXrayRatePerAtom alpha hbar mN c Z (cbsEtaDp G mN hbar R0) E =
-        (Z ^ 2 + Z) * (2 * alpha * G * hbar / (3 * Real.pi * Real.sqrt Real.pi * c ^ 2 * R0 ^ 3 * E))) ∧
+      cbsXrayRateNuclear alpha hbar mN c Z (cbsEtaDp G mN hbar R0) E =
+        Z ^ 2 * (8 * alpha * G * hbar / (3 * Real.sqrt Real.pi * c ^ 2 * R0 ^ 3 * E))) ∧
     (∀ G mN hbar R1 R2 : ℝ,
       0 < G → 0 < mN → 0 < hbar → 0 < R1 → R1 < R2 →
       cbsEtaDp G mN hbar R2 < cbsEtaDp G mN hbar R1) ∧
@@ -194,11 +203,13 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
   have hUnit : ∀ hbar mN alpha c Z E V0 t : ℝ,
       cbsHeatingPerKg hbar mN cbsEtaUnitary = 0 ∧
       cbsXrayRatePerAtom alpha hbar mN c Z cbsEtaUnitary E = 0 ∧
+      cbsXrayRateNuclear alpha hbar mN c Z cbsEtaUnitary E = 0 ∧
       cbsVisibility V0 0 t = V0 := by
     intro hbar mN alpha c Z E V0 t
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · unfold cbsHeatingPerKg cbsEtaUnitary; ring
     · unfold cbsXrayRatePerAtom cbsEtaUnitary; ring
+    · unfold cbsXrayRateNuclear cbsEtaUnitary; ring
     · unfold cbsVisibility
       rw [show -(0 : ℝ) * t = 0 by ring, Real.exp_zero, mul_one]
   have hCslEq : ∀ hbar mN alpha c Z E rC lam : ℝ,
@@ -232,10 +243,10 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     linarith
   have hDpXray : ∀ alpha hbar mN c Z G R0 E : ℝ,
       0 < mN → 0 < hbar → 0 < c → 0 < R0 → 0 < E →
-      cbsXrayRatePerAtom alpha hbar mN c Z (cbsEtaDp G mN hbar R0) E =
-        (Z ^ 2 + Z) * (2 * alpha * G * hbar / (3 * Real.pi * Real.sqrt Real.pi * c ^ 2 * R0 ^ 3 * E)) := by
+      cbsXrayRateNuclear alpha hbar mN c Z (cbsEtaDp G mN hbar R0) E =
+        Z ^ 2 * (8 * alpha * G * hbar / (3 * Real.sqrt Real.pi * c ^ 2 * R0 ^ 3 * E)) := by
     intro alpha hbar mN c Z G R0 E hmN hHbar hc hR0 hE
-    unfold cbsXrayRatePerAtom cbsEtaDp
+    unfold cbsXrayRateNuclear cbsEtaDp
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
     have hSqrtPiNe : Real.sqrt Real.pi ≠ 0 :=
       ne_of_gt (Vibe.Base.RealAnalysis.sqrt_pos_of_pos Real.pi_pos)
@@ -244,7 +255,21 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     have hcNe : c ≠ 0 := ne_of_gt hc
     have hR0Ne : R0 ≠ 0 := ne_of_gt hR0
     have hENe : E ≠ 0 := ne_of_gt hE
-    field_simp [hPiNe, hSqrtPiNe, hmNNe, hHbarNe, hcNe, hR0Ne, hENe]
+    have hKey : Real.sqrt Real.pi / Real.pi = 1 / Real.sqrt Real.pi := by
+      rw [div_eq_div_iff hPiNe hSqrtPiNe, one_mul, ← sq, Real.sq_sqrt (le_of_lt Real.pi_pos)]
+    have hStep1 :
+        Z ^ 2 * (2 * alpha * hbar ^ 2 / (Real.pi * mN ^ 2 * c ^ 2 * E)) *
+          (4 * Real.sqrt Real.pi * G * mN ^ 2 / (3 * hbar * R0 ^ 3)) =
+        (Real.sqrt Real.pi / Real.pi) *
+          (Z ^ 2 * (8 * alpha * G * hbar / (3 * c ^ 2 * R0 ^ 3 * E))) := by
+      field_simp [hPiNe, hmNNe, hHbarNe, hcNe, hR0Ne, hENe]
+      ring
+    have hStep2 :
+        (1 / Real.sqrt Real.pi) *
+          (Z ^ 2 * (8 * alpha * G * hbar / (3 * c ^ 2 * R0 ^ 3 * E))) =
+        Z ^ 2 * (8 * alpha * G * hbar / (3 * Real.sqrt Real.pi * c ^ 2 * R0 ^ 3 * E)) := by
+      field_simp [hSqrtPiNe, hcNe, hR0Ne, hENe]
+    rw [hStep1, hKey, hStep2]
   have hDpMono : ∀ G mN hbar R1 R2 : ℝ,
       0 < G → 0 < mN → 0 < hbar → 0 < R1 → R1 < R2 →
       cbsEtaDp G mN hbar R2 < cbsEtaDp G mN hbar R1 := by
@@ -252,24 +277,22 @@ theorem thm_cbs_three_way_collapse_visibility_and_heating_separation :
     have hR2 : 0 < R2 := lt_trans hR1 hR12
     have hSqrtPiPos : 0 < Real.sqrt Real.pi :=
       Vibe.Base.RealAnalysis.sqrt_pos_of_pos Real.pi_pos
-    have hNumPos : 0 < G * mN ^ 2 := by positivity
-    have hC0Pos : 0 < 3 * Real.sqrt Real.pi * hbar := by positivity
-    have hD1Pos : 0 < 3 * Real.sqrt Real.pi * hbar * R1 ^ 3 := by positivity
-    have hD2Pos : 0 < 3 * Real.sqrt Real.pi * hbar * R2 ^ 3 := by positivity
+    have hNumPos : 0 < 4 * Real.sqrt Real.pi * G * mN ^ 2 := by positivity
+    have hC0Pos : 0 < 3 * hbar := by positivity
+    have hD1Pos : 0 < 3 * hbar * R1 ^ 3 := by positivity
+    have hD2Pos : 0 < 3 * hbar * R2 ^ 3 := by positivity
     have hCubeLt : R1 ^ 3 < R2 ^ 3 := cbs_cube_lt_cube hR1 hR12
-    have hDenLt : 3 * Real.sqrt Real.pi * hbar * R1 ^ 3 <
-        3 * Real.sqrt Real.pi * hbar * R2 ^ 3 :=
+    have hDenLt : 3 * hbar * R1 ^ 3 < 3 * hbar * R2 ^ 3 :=
       mul_lt_mul_of_pos_left hCubeLt hC0Pos
     unfold cbsEtaDp
-    have hDiff : G * mN ^ 2 / (3 * Real.sqrt Real.pi * hbar * R1 ^ 3) -
-        G * mN ^ 2 / (3 * Real.sqrt Real.pi * hbar * R2 ^ 3) =
-        G * mN ^ 2 * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3 -
-          3 * Real.sqrt Real.pi * hbar * R1 ^ 3) /
-        ((3 * Real.sqrt Real.pi * hbar * R1 ^ 3) * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3)) := by
+    have hDiff : 4 * Real.sqrt Real.pi * G * mN ^ 2 / (3 * hbar * R1 ^ 3) -
+        4 * Real.sqrt Real.pi * G * mN ^ 2 / (3 * hbar * R2 ^ 3) =
+        4 * Real.sqrt Real.pi * G * mN ^ 2 * (3 * hbar * R2 ^ 3 - 3 * hbar * R1 ^ 3) /
+        ((3 * hbar * R1 ^ 3) * (3 * hbar * R2 ^ 3)) := by
       field_simp [ne_of_gt hD1Pos, ne_of_gt hD2Pos]
-    have hDiffPos : 0 < G * mN ^ 2 * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3 -
-          3 * Real.sqrt Real.pi * hbar * R1 ^ 3) /
-        ((3 * Real.sqrt Real.pi * hbar * R1 ^ 3) * (3 * Real.sqrt Real.pi * hbar * R2 ^ 3)) := by
+    have hDiffPos : 0 < 4 * Real.sqrt Real.pi * G * mN ^ 2 *
+          (3 * hbar * R2 ^ 3 - 3 * hbar * R1 ^ 3) /
+        ((3 * hbar * R1 ^ 3) * (3 * hbar * R2 ^ 3)) := by
       exact div_pos (mul_pos hNumPos (by linarith)) (mul_pos hD1Pos hD2Pos)
     linarith
   have hDpExcl : ∀ G mN hbar etaMax R0 Rbound : ℝ,
@@ -681,8 +704,9 @@ noncomputable def cbsKmTrialUpper (a : ℝ) : ℝ :=
        Higgs-potential terms vanish simultaneously.
     2. The rational hedgehog trial family achieves its exact global minimum `(sqrt 3 * pi) / 2`
        at `a = sqrt 3`, certified strictly inside `(27 / 10, 273 / 100)` (`approx 2.7207`).
-    3. Universal variational envelope theorem for `E_sph(kappa) = inf_u (A(u) + kappa B(u))` with
-       positive kinetic/gauge energy `A(u) > 0` and positive Higgs potential `B(u) > 0`:
+    3. Abstract variational envelope theorem for `E_sph(kappa) = inf_u (A(u) + kappa B(u))` with
+       positive kinetic/gauge energy `A(u) > 0` and positive Higgs potential `B(u) > 0` (instantiated
+       numerically by the 3D Klinkhamer-Manton radial ODE solver in Tier B):
        - strict positivity `E_sph(kappa) > 0` for all `kappa >= 0`,
        - two-sided Hellmann-Feynman sandwich bounds for `0 <= k1 < k2`,
        - strict monotonicity `E_sph(k1) < E_sph(k2)`,
@@ -872,16 +896,18 @@ noncomputable def cbsArrheniusFactor (Esph T : ℝ) : ℝ :=
 
 /-- Headline Theorem 5 (Exact Index-1 Morse Saddle Spectrum, Sub-Barrier Classical Trapping,
     Arrhenius Monotonicity, and CP-Symmetric Zero Net Winding):
-    1. Exact index-1 Morse saddle theorem: for any diagonalized Hessian spectrum `eigs : Fin (n+1) -> R`
-       with `eigs 0 < 0` and `eigs j.succ > 0` for all `j : Fin n`:
+    1. Abstract index-1 Morse saddle theorem (instantiated numerically by the Gauss-projected
+       discrete `SU(2)`-Higgs Hessian in Tier B): for any diagonalized Hessian spectrum
+       `eigs : Fin (n+1) -> R` with `eigs 0 < 0` and `eigs j.succ > 0` for all `j : Fin n`:
        - every nonzero perturbation along `e_0` lowers energy (`Q(c e_0) = eigs 0 * c^2 < 0`),
        - on the codimension-1 orthogonal hyperplane `v 0 = 0`, `Q(v) >= 0` with `Q(v) = 0 <-> v = 0`,
        - no 2-dimensional subspace can be strictly negative definite (for any two vectors `v, w`,
          the nontrivial linear combination `(w 0) v - (v 0) w` lies in `u 0 = 0` and satisfies `Q(u) >= 0`).
-    2. Strict sub-barrier classical trapping (`E < E_sph => Delta N_CS = 0`): any energy-conserving
-       continuous trajectory with `K(t) >= 0`, `V(1/2) = E_sph`, total energy `E < E_sph`, and
-       initial Chern-Simons coordinate `x(t0) < 1/2` never attains `1/2` and remains strictly
-       below `1/2` for all `t1 >= t0`.
+    2. Abstract sub-barrier classical trapping theorem (`E < E_sph => Delta N_CS = 0`, instantiated
+       numerically by the 3+1D `SU(2)`-Higgs lattice symplectic trajectories in Tier B): any
+       energy-conserving continuous trajectory `x : R -> R` with `K(t) >= 0`, `V(1/2) = E_sph`,
+       total energy `E < E_sph`, and initial Chern-Simons coordinate `x(t0) < 1/2` never attains
+       `1/2` and remains strictly below `1/2` for all `t1 >= t0`.
     3. Exact Arrhenius thermal suppression factor `exp(-E_sph / T) in (0, 1)`, strictly decreasing
        in barrier height `E_sph` and strictly increasing in temperature `T > 0`.
     4. Exact Sakharov `epsilon_CP = 0` mirror symmetry: any CP-odd winding observable paired with
