@@ -484,7 +484,9 @@ fn eta_csl_per_nucleon(lambda: f64, r_c: f64) -> f64 {
 }
 
 /// Exact Gaussian-smeared Diosi-Penrose per-proton momentum diffusion rate matching Donadi et al.
-/// (Nature Physics 17, 74, 2021): eta_DP = 4 sqrt(pi) G m_p^2 / (3 hbar R_0^3).
+/// (Nature Physics 17, 74, 2021) and Majorana (PRL 130, 239902, 2023 Erratum):
+/// eta_DP = 4 sqrt(pi) G m_p^2 / (3 hbar R_0^3). Note the exact 8 pi convention factor relative
+/// to the Gaussian Diosi master-equation normalization G m_p^2 / (6 sqrt(pi) hbar R_0^3).
 fn eta_dp_per_nucleon(r_0: f64) -> f64 {
     (4.0 * PI.sqrt() * G_NEWTON * M_PROTON * M_PROTON) / (3.0 * HBAR * r_0.powi(3))
 }
@@ -632,7 +634,9 @@ fn csl_sphere_superposition_gamma(
 
 /// Exact Diosi-Penrose master-equation superposition decoherence rate Gamma_DP = E_G / hbar for a
 /// fused silica (SiO2) nanosphere of mass M, radius R, separation d, and Gaussian smearing R_0.
-/// Combines macroscopic bulk sphere self-energy and microscopic atomic-nuclei graininess.
+/// Combines macroscopic bulk sphere self-energy and microscopic atomic-nuclei graininess in the
+/// Gaussian Diosi master-equation convention (whose short-distance diffusion limit
+/// G m_p^2 / (6 sqrt(pi) hbar R_0^3) differs by 1 / (8 pi) from the Donadi 2021 X-ray convention).
 fn dp_silica_sphere_gamma(mass_kg: f64, radius_m: f64, sep_d_m: f64, r_0: f64) -> f64 {
     if sep_d_m <= 0.0 {
         return 0.0;
@@ -797,7 +801,10 @@ fn run_part_a_collapse_triangle() -> PartACollapseResult {
     let lpf_sf_sqrt = 1.77e-15_f64; // N / sqrt(Hz)
     let lpf_sf_diff = lpf_sf_sqrt * lpf_sf_sqrt;
     let lpf_eta_max = lpf_sf_diff / (4.0 * HBAR * HBAR);
-    // LPF DP atomic-graininess bound on Au-Pt (A ~ 196) with exact 4 sqrt(pi) DP normalization
+    // LPF DP atomic-graininess bound on Au-Pt (A ~ 196) in the Donadi 2021 X-ray convention
+    // (4 sqrt(pi) numerator -> 237 fm). Applying the Gaussian Diosi master-equation convention
+    // (1 / (8 pi) factor) rescales lpf_dp_r0_limit by (8 pi)^(-1/3) from 237 fm to 81 fm
+    // (matching Helou et al., PRD 95, 084054, 2017).
     let lpf_m_atom = 196.0 * M_NUCLEON;
     let lpf_dp_r0_limit =
         ((4.0 * PI.sqrt() * G_NEWTON * lpf_mass_kg * lpf_m_atom) / (3.0 * HBAR * lpf_eta_max))

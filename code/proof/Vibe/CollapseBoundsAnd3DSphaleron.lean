@@ -48,9 +48,9 @@ empirical and bare-derivation scope boundary.
      (`eta = 0`, zero heating, zero spontaneous X-rays, unit vacuum visibility), CSL
      (`eta = lam / (2 r_C^2)`, exact heating `(3 hbar^2 / (4 m_N^2)) (lam / r_C^2)`, strict upward
      exclusion monotonicity in `lam`), and Diosi-Penrose gravitational collapse
-     (`eta = G m_N^2 / (3 sqrt(pi) hbar R_0^3)`, exact nucleon-mass cancellation in spontaneous
-     X-ray radiation, strict inverse-cubic exclusion monotonicity in `R_0`), paired with strict
-     three-way interferometric visibility ordering and residual-gas pressure-sweep separation.
+     (`eta = 4 sqrt(pi) G m_N^2 / (3 hbar R_0^3)`, exact nucleon-mass cancellation in nuclear
+     spontaneous X-ray radiation, strict inverse-cubic exclusion monotonicity in `R_0`), paired with
+     strict three-way interferometric visibility ordering and residual-gas pressure-sweep separation.
   2. `Vibe.CollapseBoundsAnd3DSphaleron.thm_cbs_hyperbolic_ball_branch_orthogonality_decay`:
      Direct grounding on `Vibe.CuspGrowth.ballShell` establishing exact `{3,4,3,4}` Coxeter ball
      counts `|B_0| = 1`, `|B_1| = 25`, `|B_2| = 481`, `|B_3| = 8857`, `|B_4| = 162049`,
@@ -112,7 +112,10 @@ noncomputable def cbsEtaCsl (lam rC : ℝ) : ℝ :=
   lam / (2 * rC ^ 2)
 
 /-- Gaussian-smeared Diosi-Penrose per-nucleon momentum diffusion rate
-    `eta_DP = 4 sqrt(pi) G m_N^2 / (3 hbar R_0^3)` matching Donadi et al. (Nature Physics 2021). -/
+    `eta_DP = 4 sqrt(pi) G m_N^2 / (3 hbar R_0^3)` in the Donadi et al. (Nature Physics 2021)
+    and Majorana Demonstrator (PRL 130, 239902, 2023 Erratum) X-ray convention, which differs by
+    an exact factor of `8 pi` from the Gaussian Diosi master-equation convention
+    `eta_DP^(master) = G m_N^2 / (6 sqrt(pi) hbar R_0^3)`. -/
 noncomputable def cbsEtaDp (G mN hbar R0 : ℝ) : ℝ :=
   4 * Real.sqrt Real.pi * G * mN ^ 2 / (3 * hbar * R0 ^ 3)
 

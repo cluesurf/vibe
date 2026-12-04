@@ -1562,24 +1562,112 @@ function splitLeanCodeAndComments(src: string): { readonly code: string; readonl
 function extractCStyleComments(src: string, isRust: boolean): string {
   let comments = ''
   let i = 0
-  let inStr: string | null = null
+  let prevNonWs = ''
+  let prevWord = ''
+  const regexPredecessors = new Set([
+    '',
+    '(',
+    '[',
+    '{',
+    ',',
+    ':',
+    String.fromCharCode(0x3b),
+    '=',
+    '!',
+    '?',
+    '&',
+    '|',
+    '^',
+    '~',
+    '+',
+    '-',
+    '*',
+    '%',
+    '<',
+    '>',
+  ])
+  const regexKeywords = new Set([
+    'return',
+    'case',
+    'throw',
+    'typeof',
+    'void',
+    'delete',
+    'in',
+    'of',
+    'new',
+  ])
+
   while (i < src.length) {
     const ch = src[i]!
     const next = src[i + 1] ?? ''
-    if (inStr !== null) {
-      if (ch === '\\' && i + 1 < src.length) {
-        i += 2
+
+    // Rust raw strings: r"...", r#"..."#, br#"..."#, cr#"..."#
+    if (isRust && (ch === 'r' || ((ch === 'b' || ch === 'c') && next === 'r'))) {
+      const startR = ch === 'r' ? i : i + 1
+      let j = startR + 1
+      while (j < src.length && src[j] === '#') j++
+      const hashes = j - (startR + 1)
+      if (src[j] === '"') {
+        const prevCh = i > 0 ? src[i - 1]! : ''
+        const isIdentBefore = /[A-Za-z0-9_]/.test(prevCh)
+        if (!isIdentBefore) {
+          i = j + 1
+          const closing = '"' + '#'.repeat(hashes)
+          const endIdx = src.indexOf(closing, i)
+          i = endIdx === -1 ? src.length : endIdx + closing.length
+          prevNonWs = '"'
+          prevWord = ''
+          continue
+        }
+      }
+    }
+
+    // Rust char literals vs lifetimes (&'static)
+    if (isRust && ch === "'") {
+      if (next === '\\') {
+        const closeQuote = src.indexOf("'", i + 3)
+        if (closeQuote !== -1 && closeQuote - i <= 12) {
+          i = closeQuote + 1
+          prevNonWs = "'"
+          prevWord = ''
+          continue
+        }
+      } else if (src[i + 2] === "'") {
+        i += 3
+        prevNonWs = "'"
+        prevWord = ''
         continue
       }
-      if (ch === inStr) inStr = null
+      // Rust lifetime token (not a string literal)
       i++
+      prevNonWs = "'"
+      prevWord = ''
       continue
     }
+
+    // Standard quoted strings and TS template literals
     if (ch === '"' || (!isRust && (ch === "'" || ch === '`'))) {
-      inStr = ch
+      const quote = ch
       i++
+      while (i < src.length) {
+        const sc = src[i]!
+        if (sc === '\\' && i + 1 < src.length) {
+          i += 2
+          continue
+        }
+        if (sc === quote) {
+          i++
+          break
+        }
+        i++
+      }
+      prevNonWs = quote
+      prevWord = ''
       continue
     }
+
+    // Line comments
     if (ch === '/' && next === '/') {
       while (i < src.length && src[i] !== '\n') {
         comments += src[i]!
@@ -1588,15 +1676,78 @@ function extractCStyleComments(src: string, isRust: boolean): string {
       comments += '\n'
       continue
     }
+
+    // Block comments (nested in Rust, non-nested in TS)
     if (ch === '/' && next === '*') {
       i += 2
-      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-        comments += src[i]!
-        i++
+      let depth = 1
+      while (i < src.length && depth > 0) {
+        const bc = src[i]!
+        const bn = src[i + 1] ?? ''
+        if (isRust && bc === '/' && bn === '*') {
+          depth++
+          comments += '/*'
+          i += 2
+        } else if (bc === '*' && bn === '/') {
+          depth--
+          if (depth > 0) comments += '*/'
+          i += 2
+        } else {
+          comments += bc
+          i++
+        }
       }
-      i += 2
+      assert(depth === 0, `Unclosed ${isRust ? 'Rust' : 'TypeScript'} block comment`)
       comments += '\n'
       continue
+    }
+
+    // TypeScript regex literals /pattern/flags
+    if (
+      !isRust &&
+      ch === '/' &&
+      next !== '/' &&
+      next !== '*' &&
+      (regexPredecessors.has(prevNonWs) || regexKeywords.has(prevWord))
+    ) {
+      i++
+      let inClass = false
+      while (i < src.length) {
+        const rc = src[i]!
+        if (rc === '\\' && i + 1 < src.length) {
+          i += 2
+          continue
+        }
+        if (rc === '[') {
+          inClass = true
+        } else if (rc === ']') {
+          inClass = false
+        } else if (rc === '/' && !inClass) {
+          i++
+          while (i < src.length && /[a-z]/i.test(src[i]!)) i++
+          break
+        } else if (rc === '\n') {
+          break
+        }
+        i++
+      }
+      prevNonWs = '/'
+      prevWord = ''
+      continue
+    }
+
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1
+      while (j < src.length && /[A-Za-z0-9_$]/.test(src[j]!)) j++
+      prevWord = src.slice(i, j)
+      prevNonWs = prevWord[prevWord.length - 1]!
+      i = j
+      continue
+    }
+
+    if (ch !== ' ' && ch !== '\t' && ch !== '\r' && ch !== '\n') {
+      prevNonWs = ch
+      prevWord = ''
     }
     i++
   }
@@ -1618,8 +1769,13 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   const { code: codeOnly, comments: commentsOnly } = splitLeanCodeAndComments(leanRaw)
   const lines = codeOnly.split('\n').map((ln) => ln.trim())
   assert(lines[0] === 'module', `Lean file must start with module, found '${lines[0]}'`)
+  assert(
+    /\bset_option\s+autoImplicit\s+false\b/.test(codeOnly),
+    'Lean file must declare set_option autoImplicit false',
+  )
 
   const scopeStack: string[] = []
+  let sawPublicSection = false
   let hasRootVibe = false
   let hasSubNs = false
   let headlineCount = 0
@@ -1634,6 +1790,7 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
       continue
     }
     if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
+      sawPublicSection = true
       scopeStack.push('<public-section>')
       continue
     }
@@ -1669,6 +1826,7 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
       publicTheorems.push(thmMatch[2]!)
     }
   }
+  assert(sawPublicSection, 'Lean file must open @[expose] public section')
   assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
   assert(hasRootVibe && hasSubNs, 'Missing Vibe.CollapseBoundsAnd3DSphaleron namespace')
   for (const ident of declIdentifiers) {

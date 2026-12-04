@@ -833,14 +833,16 @@ theorem thm_hhd_kk_graviton_sturm_liouville_positivity :
 noncomputable def hhdBfgXiShift (xi : ℝ) : ℝ :=
   (2 * (1 - xi) - (1 / 4 : ℝ) * (1 - xi) ^ 2) / (16 * Real.pi ^ 2)
 
-/-- Raw 1-loop lattice pure-gauge `SU(N)` matching coefficient in background-field `R_ξ` gauge. -/
+/-- Raw 1-loop lattice pure-gauge `SU(N)` matching coefficient in background-field `R_ξ` gauge
+    (`c_1 = 1 / g_0^2 - 1 / g_MS^2 = Π_MS - Π_lat`, so a positive lattice shift `+δΠ_BFG(ξ)`
+    enters the lattice matching coefficient with a minus sign). -/
 noncomputable def hhdCdgLatRaw (tLat pLat xi N : ℝ) : ℝ :=
-  -(tLat / (8 * N)) + N * (pLat + hhdBfgXiShift xi)
+  -(tLat / (8 * N)) + N * (pLat - hhdBfgXiShift xi)
 
-/-- Physical 1-loop lattice-to-`MS-bar` Celmaster-Dashen-Gross matching constant after subtracting
-    the matching continuum `MS-bar` background-field `R_ξ` gauge shift. -/
+/-- Physical 1-loop lattice-to-`MS-bar` Celmaster-Dashen-Gross matching constant after adding
+    the matching continuum `MS-bar` background-field `R_ξ` gauge shift `+N * δΠ_BFG(ξ)`. -/
 noncomputable def hhdCdgMatched (tLat pLat cMS xi N : ℝ) : ℝ :=
-  hhdCdgLatRaw tLat pLat xi N - N * (hhdBfgXiShift xi - cMS)
+  hhdCdgLatRaw tLat pLat xi N + N * (hhdBfgXiShift xi + cMS)
 
 /-- Exact Wilson plaquette tadpole factor `T_{ℤ^4} = 4 * k_p(ℤ^4) = 1`. -/
 def hhdTadpoleZ4 : ℝ := 1

@@ -1065,15 +1065,21 @@ struct PartAResult {
     flat_drift_final_tau_im: f64,
     flat_drift_final_y2_over_y1_abs: f64,
     flat_drift_final_y3_over_y1_abs: f64,
+    near_omega_source_minimum_label: &'static str,
     near_omega_tau_re: f64,
     near_omega_tau_im: f64,
     near_omega_dist: f64,
     near_omega_u_mod_abs: f64,
-    near_omega_u_mod_cubed: f64,
+    near_omega_u_mod_sq: f64,
+    near_omega_q_l: [u32; 3],
+    near_omega_q_r: [u32; 3],
+    near_omega_q_row_form: [u32; 3],
     near_omega_st_proj_ratios: [f64; 3],
     near_omega_yukawa_re: [[f64; 3]; 3],
     near_omega_yukawa_im: [[f64; 3]; 3],
     near_omega_singular_values: [f64; 3],
+    near_omega_min_q0_entry_abs: f64,
+    near_omega_perturbed_o1_min_ratio: f64,
     near_omega_st_invariance_err: f64,
     near_omega_resolved_y_ratio: f64,
     warp_r_geodesic: f64,
@@ -1395,17 +1401,20 @@ fn find_noscale_displaced_near_omega(
     let dir = C64::exp_i(PI / 6.0);
     let start = omega.add(dir.scale(r_guess));
 
+    let d_min_excl = (0.2 * r_guess).min(0.004);
     let obj = |p: &[f64]| -> f64 {
         let t = C64::new(p[0], p[1]);
         let d_om = t.sub(omega).abs();
         // Exclude the trivial fixed point tau = omega itself so we isolate the displaced minimum
-        if p[1] < 0.5 || d_om < 0.004 || d_om > 0.15 {
+        if p[1] < 0.5 || d_om < d_min_excl || d_om > 0.15 {
             return 1e50;
         }
         eval_cfiql_potentials(t, m, n, beta_j).1
     };
-    let (pt1, _) = nelder_mead(&[start.re, start.im], &[0.002, 0.002], 800, &obj);
-    let (pt2, _) = nelder_mead(&pt1, &[1e-5, 1e-5], 800, &obj);
+    let s1 = (0.15 * r_guess).min(0.002);
+    let s2 = (0.002 * r_guess).min(1e-5);
+    let (pt1, _) = nelder_mead(&[start.re, start.im], &[s1, s1], 800, &obj);
+    let (pt2, _) = nelder_mead(&pt1, &[s2, s2], 800, &obj);
     let mut best_tau = reduce_to_fundamental_domain(C64::new(pt2[0], pt2[1]));
     let (vs_init, vn_init) = eval_cfiql_potentials(best_tau, m, n, beta_j);
     let scale_init = vn_init.abs().max(vs_init.abs()).max(1.0);
@@ -1426,8 +1435,10 @@ fn find_noscale_displaced_near_omega(
             let (gx, gy) = grad_cfiql_vec(t, m, n, beta_j, true);
             -gx * phi.sin() + gy * phi.cos()
         };
-        let mut lo = (phi0 - 5e-3).max(0.5 * PI);
-        let mut hi = (phi0 + 5e-3).min(2.0 * PI / 3.0 - 1e-4);
+        let half_w = (0.4 * r_guess).min(5e-3);
+        let om_pad = (0.1 * r_guess).min(1e-4);
+        let mut lo = (phi0 - half_w).max(0.5 * PI);
+        let mut hi = (phi0 + half_w).min(2.0 * PI / 3.0 - om_pad);
         let mut g_lo = g_tang_signed(lo);
         let g_hi = g_tang_signed(hi);
         if g_lo * g_hi <= 0.0 {
@@ -1682,9 +1693,19 @@ fn run_part_a(smoke: bool) -> PartAResult {
         -1.0 / 2060.0,
         0.0150,
     );
-    let near_omega_tau = C64::new(min_ns_poly.tau_re, min_ns_poly.tau_im);
+    // Natural O(1) Klein-unit CFIQL superpotential H(tau) = 1 - 5 * (j(tau) / 1728) stabilizing |u| ~ 1.44e-3
+    let min_ns_deep = find_noscale_displaced_near_omega(
+        "noscale_m0_n0_deep_omega",
+        0,
+        0,
+        -5.0 / 1728.0,
+        0.0025,
+    );
+    let near_omega_source_label = min_ns_deep.label;
+    let near_omega_tau = C64::new(min_ns_deep.tau_re, min_ns_deep.tau_im);
     stabilized_minima.push(min_ns_20);
     stabilized_minima.push(min_ns_poly);
+    stabilized_minima.push(min_ns_deep);
 
     // Charged-fermion hierarchy structural wall: smooth O(1) modular Yukawa matrices at each pocket
     let mt_over_me_obs = 172.76_f64 / 0.00051099895_f64;
@@ -1787,13 +1808,16 @@ fn run_part_a(smoke: bool) -> PartAResult {
     let drift_y2_over_y1 = y_drift[1].abs() / y_drift[0].abs();
     let drift_y3_over_y1 = y_drift[2].abs() / y_drift[0].abs();
 
-    // Near-omega controlled displacement resolution at the stabilized near_omega_tau:
-    // Build a genuine 3x3 Z_3^ST-charged modular Yukawa matrix directly from the live weight-2
-    // A_4 triplet Y_3^(2)(tau_*) projected onto the exact ST eigenbasis with FIXED non-back-solved
-    // O(1) coupling constants (zero inversion from m_t / m_e).
+    // Near-omega controlled displacement resolution at the stabilized deep-omega CFIQL minimum:
+    // Build a strictly holomorphic 3x3 Z_3^ST-protected modular Yukawa matrix directly from the
+    // live weight-2 A_4 triplet Y_3^(2)(tau_*) rotated into the fixed tau-independent orthonormal
+    // ST eigenbasis (Y_0 ~ O(1), Y_1 ~ O(u), Y_2 ~ O(u^2)) with charges q_L = (2, 1, 0),
+    // q_R = (0, 0, 0) mod 3 (Novichkov, Penedo, Petcov & Titov, JHEP 04 (2021) 206, Sec. 3.1).
+    // Every Z_3^ST-allowed leading holomorphic operator is populated with fixed non-back-solved
+    // O(1) couplings (zero omitted invariants, zero meromorphic division by Y_0).
     let dist_om = near_omega_tau.sub(omega).abs();
     let u_mod_abs = dist_om / near_omega_tau.sub(omega.conj()).abs();
-    let u_mod_cubed = u_mod_abs.powi(3);
+    let u_mod_sq = u_mod_abs * u_mod_abs;
     let omega2 = omega.conj();
     let rho_s_a4: Mat3C = [
         [C64::from_re(-1.0 / 3.0), C64::from_re(2.0 / 3.0), C64::from_re(2.0 / 3.0)],
@@ -1840,32 +1864,86 @@ fn run_part_a(smoke: bool) -> PartAResult {
     let e_om2 = unit_st_eigvec(omega2);
     let e_om = unit_st_eigvec(omega);
     let e_1 = unit_st_eigvec(C64::ONE);
-    let build_near_omega_yukawa = |tau_eval: C64| -> (Mat3C, [f64; 3], [f64; 3]) {
+    let near_omega_q_l: [u32; 3] = [2, 1, 0];
+    let near_omega_q_r: [u32; 3] = [0, 0, 0];
+    // Residual Z_3^ST charges of holomorphic components (Y_2, Y_1, Y_0) at tau = omega
+    let near_omega_q_row_form: [u32; 3] = [1, 2, 0];
+    let c_o1_fixed: [[f64; 3]; 3] = [
+        [1.1, 0.8, 0.9],
+        [0.7, 1.3, 0.6],
+        [0.9, 0.7, 1.2],
+    ];
+    let build_holo_z3_yukawa = |tau_eval: C64, c_mat: &[[f64; 3]; 3]| -> (Mat3C, [f64; 3], [f64; 3]) {
         let y_ev = a4_modular_triplet(tau_eval);
         let y0 = vec3_dot(e_om2, y_ev);
         let y1 = vec3_dot(e_om, y_ev);
-        let y2s = vec3_dot(e_1, y_ev);
-        // Live holomorphic complex Z_3^ST ratios u_1 = O(|u|), u_2 = O(|u|^2), u_3 = u_1 * u_2 = O(|u|^3)
-        let u1 = y1.div(y0);
-        let u2 = y2s.div(y0);
-        let u3 = u1.mul(u2);
-        // Fixed non-back-solved O(1) Yukawa couplings for Z_3^ST charges q_L = (2, 1, 0), q_R = (1, 0, 0)
-        let y_mat: Mat3C = [
-            [u3.scale(1.1), u2.scale(0.8), u2.scale(0.9)],
-            [u2.scale(0.7), u1.scale(1.3), u1.scale(0.6)],
-            [u1.scale(0.9), C64::from_re(0.7), C64::from_re(1.2)],
-        ];
+        let y2 = vec3_dot(e_1, y_ev);
+        // Holomorphic row forms [Y_2, Y_1, Y_0] matching q_L = [2, 1, 0], q_R = [0, 0, 0] mod 3
+        let row_forms = [y2, y1, y0];
+        let mut y_mat = [[C64::ZERO; 3]; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                y_mat[i][j] = row_forms[i].scale(c_mat[i][j]);
+            }
+        }
         let sv = singular_values3(&y_mat);
-        (y_mat, sv, [1.0, u1.abs(), u2.abs()])
+        (y_mat, sv, [1.0, y1.abs() / y0.abs(), y2.abs() / y0.abs()])
     };
-    let (y_near_mat, sv_near, st_proj_ratios) = build_near_omega_yukawa(near_omega_tau);
-    // Verify invariance of the 3x3 singular values under the unbroken ST stabilizer tau -> -1/(tau + 1)
+    let (y_near_mat, sv_near, st_proj_ratios) = build_holo_z3_yukawa(near_omega_tau, &c_o1_fixed);
+    // Verify exact Z_3^ST charge invariance and zero suppressed q = 0 mod 3 entries
+    let mut near_omega_min_q0_entry_abs = f64::INFINITY;
+    for i in 0..3 {
+        for j in 0..3 {
+            assert_eq!(
+                (near_omega_q_l[i] + near_omega_q_r[j] + near_omega_q_row_form[i]) % 3,
+                0,
+                "Z_3^ST charge conservation violated at ({}, {})",
+                i,
+                j
+            );
+            if (near_omega_q_l[i] + near_omega_q_r[j]) % 3 == 0 {
+                let mag = y_near_mat[i][j].abs();
+                if mag < near_omega_min_q0_entry_abs {
+                    near_omega_min_q0_entry_abs = mag;
+                }
+            }
+        }
+    }
+    // Verify Kahler-normalized physical singular value invariance (2 Im tau) * sv under ST: tau -> -1/(tau + 1)
     let tau_st_img = C64::from_re(-1.0).div(near_omega_tau.add(C64::ONE));
-    let (_, sv_near_st, _) = build_near_omega_yukawa(tau_st_img);
+    let (_, sv_near_st, _) = build_holo_z3_yukawa(tau_st_img, &c_o1_fixed);
     let near_omega_st_invariance_err = [0usize, 1, 2]
         .into_iter()
-        .map(|k| (sv_near_st[k] - sv_near[k]).abs() / sv_near[k].max(1e-18))
+        .map(|k| {
+            let p0 = 2.0 * near_omega_tau.im * sv_near[k];
+            let p1 = 2.0 * tau_st_img.im * sv_near_st[k];
+            (p1 - p0).abs() / p0.max(1e-18)
+        })
         .fold(0.0_f64, f64::max);
+    // Symmetry-protection stress check: perturb all 9 O(1) couplings in [0.5, 2.0] across 50 well-conditioned draws
+    let mut pert_rng = SplitMix64::new(0x1234_5678_9abc_def1_u64);
+    let mut near_omega_perturbed_o1_min_ratio = f64::INFINITY;
+    let mut pert_accepted = 0usize;
+    while pert_accepted < 50 {
+        let mut c_pert = [[0.0_f64; 3]; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                c_pert[i][j] = 0.5 + 1.5 * pert_rng.next_unit();
+            }
+        }
+        let det_c = c_pert[0][0] * (c_pert[1][1] * c_pert[2][2] - c_pert[1][2] * c_pert[2][1])
+            - c_pert[0][1] * (c_pert[1][0] * c_pert[2][2] - c_pert[1][2] * c_pert[2][0])
+            + c_pert[0][2] * (c_pert[1][0] * c_pert[2][1] - c_pert[1][1] * c_pert[2][0]);
+        if det_c.abs() < 0.3 {
+            continue;
+        }
+        pert_accepted += 1;
+        let (_, sv_p, _) = build_holo_z3_yukawa(near_omega_tau, &c_pert);
+        let rat_p = sv_p[2] / sv_p[0];
+        if rat_p < near_omega_perturbed_o1_min_ratio {
+            near_omega_perturbed_o1_min_ratio = rat_p;
+        }
+    }
     let mut near_omega_yukawa_re = [[0.0_f64; 3]; 3];
     let mut near_omega_yukawa_im = [[0.0_f64; 3]; 3];
     for i in 0..3 {
@@ -1914,15 +1992,21 @@ fn run_part_a(smoke: bool) -> PartAResult {
         flat_drift_final_tau_im: tau_drift.im,
         flat_drift_final_y2_over_y1_abs: drift_y2_over_y1,
         flat_drift_final_y3_over_y1_abs: drift_y3_over_y1,
+        near_omega_source_minimum_label: near_omega_source_label,
         near_omega_tau_re: near_omega_tau.re,
         near_omega_tau_im: near_omega_tau.im,
         near_omega_dist: dist_om,
         near_omega_u_mod_abs: u_mod_abs,
-        near_omega_u_mod_cubed: u_mod_cubed,
+        near_omega_u_mod_sq: u_mod_sq,
+        near_omega_q_l,
+        near_omega_q_r,
+        near_omega_q_row_form,
         near_omega_st_proj_ratios: st_proj_ratios,
         near_omega_yukawa_re,
         near_omega_yukawa_im,
         near_omega_singular_values: sv_near,
+        near_omega_min_q0_entry_abs,
+        near_omega_perturbed_o1_min_ratio,
         near_omega_st_invariance_err,
         near_omega_resolved_y_ratio: resolved_y_ratio,
         warp_r_geodesic: r_geo,
@@ -3844,16 +3928,28 @@ fn serialize_json(
         fmt_f64(pa.flat_drift_final_y3_over_y1_abs),
     ));
     out.push_str(&format!(
-        "      \"near_omega_resolution\": {{\"tau_re\": {}, \"tau_im\": {}, \"dist_to_omega\": {}, \"u_mod_abs\": {}, \"u_mod_cubed\": {}, \"st_basis_proj_ratios\": {}, \"yukawa_re\": {}, \"yukawa_im\": {}, \"singular_values\": {}, \"st_invariance_err\": {}, \"resolved_y_max_over_y_min\": {}}},\n",
+        "      \"near_omega_resolution\": {{\"source_minimum_label\": \"{}\", \"tau_re\": {}, \"tau_im\": {}, \"dist_to_omega\": {}, \"u_mod_abs\": {}, \"u_mod_sq\": {}, \"q_l\": [{}, {}, {}], \"q_r\": [{}, {}, {}], \"q_row_form\": [{}, {}, {}], \"st_basis_proj_ratios\": {}, \"yukawa_re\": {}, \"yukawa_im\": {}, \"singular_values\": {}, \"min_q0_entry_abs\": {}, \"perturbed_o1_min_ratio\": {}, \"st_invariance_err\": {}, \"resolved_y_max_over_y_min\": {}}},\n",
+        pa.near_omega_source_minimum_label,
         fmt_f64(pa.near_omega_tau_re),
         fmt_f64(pa.near_omega_tau_im),
         fmt_f64(pa.near_omega_dist),
         fmt_f64(pa.near_omega_u_mod_abs),
-        fmt_f64(pa.near_omega_u_mod_cubed),
+        fmt_f64(pa.near_omega_u_mod_sq),
+        pa.near_omega_q_l[0],
+        pa.near_omega_q_l[1],
+        pa.near_omega_q_l[2],
+        pa.near_omega_q_r[0],
+        pa.near_omega_q_r[1],
+        pa.near_omega_q_r[2],
+        pa.near_omega_q_row_form[0],
+        pa.near_omega_q_row_form[1],
+        pa.near_omega_q_row_form[2],
         fmt_vec3(&pa.near_omega_st_proj_ratios),
         fmt_mat3(&pa.near_omega_yukawa_re),
         fmt_mat3(&pa.near_omega_yukawa_im),
         fmt_vec3(&pa.near_omega_singular_values),
+        fmt_f64(pa.near_omega_min_q0_entry_abs),
+        fmt_f64(pa.near_omega_perturbed_o1_min_ratio),
         fmt_f64(pa.near_omega_st_invariance_err),
         fmt_f64(pa.near_omega_resolved_y_ratio),
     ));

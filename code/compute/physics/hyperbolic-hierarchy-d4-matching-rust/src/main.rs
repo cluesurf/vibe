@@ -2328,8 +2328,8 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     // Bare horizon-scale Kibble yield n_M / s = (T_GUT / M_Pl^{red})^3 (g_* = 1 convention)
     // alongside explicit Preskill (1979) g_* = 106.75 normalization sensitivity:
-    //   prefactor = (45 / (2 pi^2)) * (pi^2 / 90)^(3/2) * sqrt(g_*) = 0.8526,
-    // and bare sqrt(g_*) = 10.332 shifts k_Parker by ln(sqrt(g_*)) / (3 ln lambda) = 0.441 < 0.5 shells.
+    //   prefactor = (45 / (2 pi^2)) * (pi^2 / 90)^(3/2) * sqrt(g_*) = 0.8554,
+    // and bare sqrt(g_*) = 10.332 shifts k_Parker by ln(sqrt(g_*)) / (3 ln lambda) = 0.442 < 0.5 shells.
     let m_monopole_gev = M_X_HIGH_GEV * ALPHA_GUT_INV_SPIN10;
     let n_m_over_s_initial = (M_X_HIGH_GEV / M_PL_REDUCED_GEV).powi(3);
     let n_m0_cm3 = n_m_over_s_initial * S0_ENTROPY_CM3;
