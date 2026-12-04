@@ -2477,42 +2477,72 @@ fn fit_knox_correlated_ttteee(
     let mut b_s = 0.0_f64;
     let mut chi2_null = 0.0_f64;
 
-    let n_shared = te_bins.len().min(ee_bins.len()).min(tt_bins.len());
-    for i in 0..n_shared {
-        let bt = &tt_bins[i];
+    let n_pol = te_bins.len().min(ee_bins.len());
+    let mut matched_tt_end = 0usize;
+    for i in 0..n_pol {
         let bte = &te_bins[i];
         let bee = &ee_bins[i];
         assert!(
-            (bt.ell_eff - bte.ell_eff).abs() < 0.05 && (bt.ell_eff - bee.ell_eff).abs() < 0.05,
-            "shared TT/TE/EE multipole mismatch at bin {}",
+            (bte.ell_eff - bee.ell_eff).abs() < 1e-3,
+            "TE/EE multipole mismatch at bin {}",
             i
         );
-        let cov = knox_3x3_cov(bt, bte, bee);
-        let chol = cholesky_lower(&cov, 3);
-        let arg = omega * (bt.ell_eff / ell_0).ln();
-        let c = arg.cos();
-        let s = arg.sin();
-        let uc = [bt.d_ell_lcdm * c, bte.d_ell_lcdm * c, bee.d_ell_lcdm * c];
-        let us = [bt.d_ell_lcdm * s, bte.d_ell_lcdm * s, bee.d_ell_lcdm * s];
-        let r = [
-            bt.d_ell_obs - bt.d_ell_lcdm,
-            bte.d_ell_obs - bte.d_ell_lcdm,
-            bee.d_ell_obs - bee.d_ell_lcdm,
-        ];
-        let yc = solve_lower(&chol, 3, &uc);
-        let ys = solve_lower(&chol, 3, &us);
-        let yr = solve_lower(&chol, 3, &r);
-        for k in 0..3 {
-            g_cc += yc[k] * yc[k];
-            g_cs += yc[k] * ys[k];
-            g_ss += ys[k] * ys[k];
-            b_c += yc[k] * yr[k];
-            b_s += ys[k] * yr[k];
-            chi2_null += yr[k] * yr[k];
+        if i < tt_bins.len() && (tt_bins[i].ell_eff - bte.ell_eff).abs() < 0.05 {
+            // Exact shared multipole bin across TT, TE, and EE (bins 0..64 in Planck PR3 R3.01/R3.02)
+            let bt = &tt_bins[i];
+            let cov = knox_3x3_cov(bt, bte, bee);
+            let chol = cholesky_lower(&cov, 3);
+            let arg = omega * (bt.ell_eff / ell_0).ln();
+            let c = arg.cos();
+            let s = arg.sin();
+            let uc = [bt.d_ell_lcdm * c, bte.d_ell_lcdm * c, bee.d_ell_lcdm * c];
+            let us = [bt.d_ell_lcdm * s, bte.d_ell_lcdm * s, bee.d_ell_lcdm * s];
+            let r = [
+                bt.d_ell_obs - bt.d_ell_lcdm,
+                bte.d_ell_obs - bte.d_ell_lcdm,
+                bee.d_ell_obs - bee.d_ell_lcdm,
+            ];
+            let yc = solve_lower(&chol, 3, &uc);
+            let ys = solve_lower(&chol, 3, &us);
+            let yr = solve_lower(&chol, 3, &r);
+            for k in 0..3 {
+                g_cc += yc[k] * yc[k];
+                g_cs += yc[k] * ys[k];
+                g_ss += ys[k] * ys[k];
+                b_c += yc[k] * yr[k];
+                b_s += ys[k] * yr[k];
+                chi2_null += yr[k] * yr[k];
+            }
+            matched_tt_end = i + 1;
+        } else {
+            // Truncated final PR3 R3.02 polarization bin (bin 65 at ell_eff = 1988.02414 vs TT 1994.5751):
+            // pair TE and EE with their exact 2x2 Knox block at their exact shared ell_eff,
+            // while TT bin 65 enters at its own exact ell_eff in the TT tail below.
+            let bt_ref = &tt_bins[i.min(tt_bins.len() - 1)];
+            let cov3 = knox_3x3_cov(bt_ref, bte, bee);
+            let cov2 = [cov3[4], cov3[5], cov3[7], cov3[8]];
+            let chol2 = cholesky_lower(&cov2, 2);
+            let arg = omega * (bte.ell_eff / ell_0).ln();
+            let c = arg.cos();
+            let s = arg.sin();
+            let uc = [bte.d_ell_lcdm * c, bee.d_ell_lcdm * c];
+            let us = [bte.d_ell_lcdm * s, bee.d_ell_lcdm * s];
+            let r = [bte.d_ell_obs - bte.d_ell_lcdm, bee.d_ell_obs - bee.d_ell_lcdm];
+            let yc = solve_lower(&chol2, 2, &uc);
+            let ys = solve_lower(&chol2, 2, &us);
+            let yr = solve_lower(&chol2, 2, &r);
+            for k in 0..2 {
+                g_cc += yc[k] * yc[k];
+                g_cs += yc[k] * ys[k];
+                g_ss += ys[k] * ys[k];
+                b_c += yc[k] * yr[k];
+                b_s += ys[k] * yr[k];
+                chi2_null += yr[k] * yr[k];
+            }
         }
     }
-    // High-ell TT-only tail (bins 66..82)
-    let tail = accumulate_channel_gls(&tt_bins[n_shared..], None, omega, ell_0);
+    // Unmatched TT bins (bin 65 at ell_eff = 1994.5751 plus high-ell TT tail bins 66..82)
+    let tail = accumulate_channel_gls(&tt_bins[matched_tt_end..], None, omega, ell_0);
     g_cc += tail.0;
     g_cs += tail.1;
     g_ss += tail.2;

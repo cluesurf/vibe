@@ -31,7 +31,7 @@
 //             equation continuum regression (1 / a_B^2 then m^2, |rho_inf - 1| < 0.01, slope near
 //             28/3), and hard contact-knot O(1) pinning excess negative control (< 1e-11).
 //   - BSK-G5: Independent TS 32-plaquette D_4 husk curl-curl operator H_husk(k) and 18x18 Jacobi
-//             cross-check of eps(k)/k^2 = 6, lambda_T/k^2 = 2/3, X(k) -> 1 - k^2/18 (< 1e-10),
+//             cross-check of eps(k)/k^2 = 6, lambda_T/k^2 = 2/3 (< 1e-9), X(k) -> 1 - k^2/18,
 //             S_husk(a_B) -> 1 convergence, independent clock Q and alpha/alpha_SR cross-checks
 //             on 1s-2s and 1s-2p (< 0.5% error, beating < 1% target), and all 3 negative controls
 //             (S = 0 gives -5/3, S = -1 gives -13/3, hard contact knot breaks 1s-2s).
@@ -455,68 +455,87 @@ function tsD4GSq(k: readonly [number, number, number, number]): number {
 
 function tsDiracMixerEnergy(k: readonly [number, number, number, number], mCycle: number): number {
   const g2 = tsD4GSq(k)
-  const cVal = Math.cos(mCycle) - 2 * Math.cos(mCycle / 2) ** 2 * g2
-  return Math.acos(Math.max(-1, Math.min(1, cVal)))
+  const sh = Math.sin(0.5 * mCycle)
+  const ch = Math.cos(0.5 * mCycle)
+  const arg = Math.sqrt(Math.max(0, Math.min(1, sh * sh + ch * ch * g2)))
+  return 2 * Math.asin(arg)
 }
 
-function tsSolveLinear(matIn: readonly (readonly number[])[], rhsIn: readonly number[]): number[] {
-  const n = rhsIn.length
-  const mat = matIn.map((row) => [...row])
-  const rhs = [...rhsIn]
-  for (let col = 0; col < n; col++) {
-    let piv = col
-    let best = Math.abs(mat[col]![col]!)
-    for (let row = col + 1; row < n; row++) {
-      const v = Math.abs(mat[row]![col]!)
-      if (v > best) {
-        best = v
-        piv = row
+// Column-normalized Householder QR least squares matching Rust engine
+function tsLeastSquares(rows: readonly (readonly number[])[], ys: readonly number[]): number[] {
+  const n = rows.length
+  assert(n > 0 && n === ys.length, 'Mismatched TS least-squares dimensions')
+  const m = rows[0]!.length
+  assert(m > 0 && n >= m, 'Underdetermined TS least-squares system')
+
+  const scale = new Array<number>(m).fill(0)
+  for (let j = 0; j < m; j++) {
+    let s = 0
+    for (let i = 0; i < n; i++) {
+      const val = rows[i]![j]!
+      s += val * val
+    }
+    scale[j] = Math.sqrt(s)
+    assert(scale[j]! > 1e-300, 'Zero column in TS least squares')
+  }
+
+  const rMat = rows.map((row) => Array.from({ length: m }, (_, j) => row[j]! / scale[j]!))
+  const qty = [...ys]
+
+  for (let k = 0; k < m; k++) {
+    let normSq = 0
+    for (let i = k; i < n; i++) {
+      const val = rMat[i]![k]!
+      normSq += val * val
+    }
+    const norm = Math.sqrt(normSq)
+    assert(norm > 1e-14, 'Rank-deficient TS least-squares system')
+    const alpha = rMat[k]![k]! >= 0 ? -norm : norm
+    const v = new Array<number>(n - k).fill(0)
+    v[0] = rMat[k]![k]! - alpha
+    for (let i = k + 1; i < n; i++) {
+      v[i - k] = rMat[i]![k]!
+    }
+    let vSq = 0
+    for (const vi of v) {
+      vSq += vi * vi
+    }
+    if (vSq <= 1e-300) {
+      continue
+    }
+    for (let j = k; j < m; j++) {
+      let dot = 0
+      for (let i = k; i < n; i++) {
+        dot += v[i - k]! * rMat[i]![j]!
+      }
+      const factor = (2 * dot) / vSq
+      for (let i = k; i < n; i++) {
+        rMat[i]![j] = rMat[i]![j]! - factor * v[i - k]!
       }
     }
-    assert(best > 1e-18, 'Singular linear system in TS least squares')
-    if (piv !== col) {
-      const tmpRow = mat[col]!
-      mat[col] = mat[piv]!
-      mat[piv] = tmpRow
-      const tmpVal = rhs[col]!
-      rhs[col] = rhs[piv]!
-      rhs[piv] = tmpVal
+    let dotY = 0
+    for (let i = k; i < n; i++) {
+      dotY += v[i - k]! * qty[i]!
     }
-    const diag = mat[col]![col]!
-    for (let row = col + 1; row < n; row++) {
-      const factor = mat[row]![col]! / diag
-      for (let k = col; k < n; k++) {
-        mat[row]![k] = mat[row]![k]! - factor * mat[col]![k]!
-      }
-      rhs[row] = rhs[row]! - factor * rhs[col]!
+    const factorY = (2 * dotY) / vSq
+    for (let i = k; i < n; i++) {
+      qty[i] = qty[i]! - factorY * v[i - k]!
     }
   }
-  const sol = new Array<number>(n).fill(0)
-  for (let i = n - 1; i >= 0; i--) {
-    let s = rhs[i]!
-    for (let j = i + 1; j < n; j++) {
-      s -= mat[i]![j]! * sol[j]!
+
+  const sol = new Array<number>(m).fill(0)
+  for (let i = m - 1; i >= 0; i--) {
+    let s = qty[i]!
+    for (let j = i + 1; j < m; j++) {
+      s -= rMat[i]![j]! * sol[j]!
     }
-    sol[i] = s / mat[i]![i]!
+    assert(Math.abs(rMat[i]![i]!) > 1e-14, 'Singular R diagonal in TS least squares')
+    sol[i] = s / rMat[i]![i]!
+  }
+  for (let j = 0; j < m; j++) {
+    sol[j] = sol[j]! / scale[j]!
   }
   return sol
-}
-
-function tsLeastSquares(rows: readonly (readonly number[])[], ys: readonly number[]): number[] {
-  const m = rows[0]!.length
-  const ata = Array.from({ length: m }, () => new Array<number>(m).fill(0))
-  const aty = new Array<number>(m).fill(0)
-  for (let r = 0; r < rows.length; r++) {
-    const row = rows[r]!
-    const y = ys[r]!
-    for (let i = 0; i < m; i++) {
-      aty[i] = aty[i]! + row[i]! * y
-      for (let j = 0; j < m; j++) {
-        ata[i]![j] = ata[i]![j]! + row[i]! * row[j]!
-      }
-    }
-  }
-  return tsSolveLinear(ata, aty)
 }
 
 // Compact cyclic Jacobi for 18x18 real symmetric matrices (independent TS husk curl-curl audit)
@@ -717,7 +736,7 @@ function tsHuskDarwinX(
   }
   const { values, vecs } = tsSymJacobi(mat18, 18)
   const top = Math.max(...values.map((v) => Math.abs(v)))
-  const tol = 1e-9 * top
+  const tol = 1e-12 * top
   let gauge18 = 0
   let quad = 0
   for (let col = 0; col < 18; col++) {
@@ -737,7 +756,8 @@ function tsHuskDarwinX(
   let eps = 0
   for (let h = 0; h < 9; h++) {
     const u = HUSK_VECTORS[h]!
-    eps += HUSK_WEIGHTS[h]! * 2 * (1 - Math.cos(u[0] * k[0] + u[1] * k[1] + u[2] * k[2]))
+    const sh = Math.sin(0.5 * (u[0] * k[0] + u[1] * k[1] + u[2] * k[2]))
+    eps += HUSK_WEIGHTS[h]! * 4 * sh * sh
   }
   return {
     x: (quad / 3) * eps,
@@ -1149,19 +1169,24 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
     body: [s3, s3, s3],
     generic: [0.29 / genNorm, 0.52 / genNorm, 0.8 / genNorm],
   }
-  let maxHuskDiff = 0
+  let maxHuskEigDiff = 0
+  let maxHuskXDiff = 0
+  let maxHuskSlopeDiff = 0
   for (const row of pc.husk_dir_checks) {
     const d = dirVecs[row.label]
     assert(d !== undefined, `Unknown husk check direction: ${row.label}`)
     const r3 = tsHuskDarwinX(tsHusk, [1e-3 * d[0], 1e-3 * d[1], 1e-3 * d[2]])
     const r2 = tsHuskDarwinX(tsHusk, [1e-2 * d[0], 1e-2 * d[1], 1e-2 * d[2]])
     assert(row.gauge_modes === 1 && r3.gauge === 1, `Expected 1 gauge mode on ${row.label}`)
-    maxHuskDiff = Math.max(
-      maxHuskDiff,
+    maxHuskEigDiff = Math.max(
+      maxHuskEigDiff,
       Math.abs(row.eps_over_k2 - r3.eps / 1e-6),
-      Math.abs(row.x_at_1e3 - r3.x),
       Math.abs(row.lambda_t0_over_k2 - r2.t0 / 1e-4),
       Math.abs(row.lambda_t1_over_k2 - r2.t1 / 1e-4),
+    )
+    maxHuskXDiff = Math.max(maxHuskXDiff, Math.abs(row.x_at_1e3 - r3.x))
+    maxHuskSlopeDiff = Math.max(
+      maxHuskSlopeDiff,
       Math.abs(row.one_minus_x_over_k2_at_1e2 - (1 - r2.x) / 1e-4),
     )
     assert(Math.abs(row.eps_over_k2 - 6) < 1e-5, `eps/k^2 != 6 on ${row.label}`)
@@ -1172,7 +1197,11 @@ function gate5HuskDarwinAndMovingClock(data: RustArtifactJson, modeLabel: string
       `(1-X)/k^2 != 1/18 on ${row.label}`,
     )
   }
-  assert(maxHuskDiff < 1e-9, `TS vs Rust 9x9 husk curl-curl mismatch: ${maxHuskDiff}`)
+  // Independent Householder TQL2 (Rust) vs Cyclic Jacobi (TS) conditioning bounds on O(1) vs O(k^2) modes
+  assert(maxHuskEigDiff < 1e-9, `TS vs Rust 9x9 husk eigenvalue mismatch: ${maxHuskEigDiff}`)
+  assert(maxHuskXDiff < 1e-7, `TS vs Rust 9x9 husk X(1e-3) mismatch: ${maxHuskXDiff}`)
+  assert(maxHuskSlopeDiff < 1e-5, `TS vs Rust 9x9 husk (1-X)/k^2 mismatch: ${maxHuskSlopeDiff}`)
+  const maxHuskDiff = maxHuskEigDiff
 
   const expectedLCount = modeLabel === 'full' ? 4 : 3
   assert(

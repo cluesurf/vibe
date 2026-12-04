@@ -1008,6 +1008,7 @@ struct KmProfileSolution {
     n_grid: usize,
     l_scale: f64,
     f: Vec<f64>,
+    q: Vec<f64>,
     h: Vec<f64>,
     b_energy: f64,
     e_ym_kin: f64,
@@ -1032,9 +1033,11 @@ impl KmProfileSolution {
     }
 }
 
+/// Evaluate discrete Klinkhamer-Manton energy, gradient, and block-tridiagonal Hessian in matched
+/// endpoint-vanishing coordinates (f, q = 1 - h) so neither s -> 0 nor s -> 1 suffers cancellation.
 fn km_energy_and_grad(
     f: &[f64],
-    h: &[f64],
+    q: &[f64],
     kappa: f64,
     l_s: f64,
 ) -> (f64, f64, f64, Vec<[f64; 2]>, Vec<[f64; 4]>, Vec<[f64; 2]>, f64) {
@@ -1056,20 +1059,20 @@ fn km_energy_and_grad(
         let kh = 0.5 * l_s * s_mid * s_mid / ds;
 
         let df = f[i + 1] - f[i];
-        let dh = h[i + 1] - h[i];
-        e_ym_kin += kf * df * df + kh * dh * dh;
+        let dq = q[i + 1] - q[i];
+        e_ym_kin += kf * df * df + kh * dq * dq;
 
         if i >= 1 {
             let k = i - 1;
             grad[k][0] += -2.0 * kf * df;
-            grad[k][1] += -2.0 * kh * dh;
+            grad[k][1] += -2.0 * kh * dq;
             diag[k][0] += 2.0 * kf;
             diag[k][3] += 2.0 * kh;
         }
         if i + 1 < n {
             let k = i;
             grad[k][0] += 2.0 * kf * df;
-            grad[k][1] += 2.0 * kh * dh;
+            grad[k][1] += 2.0 * kh * dq;
             diag[k][0] += 2.0 * kf;
             diag[k][3] += 2.0 * kh;
         }
@@ -1086,36 +1089,38 @@ fn km_energy_and_grad(
         let s = (i as f64) * ds;
         let oms = 1.0 - s;
         let fi = f[i];
-        let hi = h[i];
+        let qi = q[i];
         let omf = 1.0 - fi;
+        let hi = 1.0 - qi;
+        let h2m1 = qi * (qi - 2.0); // Exact (1 - q)^2 - 1 with zero cancellation near q = 0
 
         let c_mag = ds * 8.0 / (l_s * s * s);
         let c_ang = ds * l_s / (oms * oms);
         let c_pot = ds * kappa * l_s.powi(3) * s * s / (4.0 * oms.powi(4));
 
         e_ym_kin += c_mag * fi * fi * omf * omf + c_ang * hi * hi * omf * omf;
-        e_pot += c_pot * (hi * hi - 1.0).powi(2);
+        e_pot += c_pot * h2m1 * h2m1;
 
-        // First derivatives
+        // First derivatives (dE/df and dE/dq = -dE/dh)
         let d_mag_df = c_mag * 2.0 * fi * omf * (1.0 - 2.0 * fi);
         let d_ang_df = -c_ang * 2.0 * hi * hi * omf;
-        let d_ang_dh = c_ang * 2.0 * hi * omf * omf;
-        let d_pot_dh = c_pot * 4.0 * (hi * hi - 1.0) * hi;
+        let d_ang_dq = -c_ang * 2.0 * hi * omf * omf;
+        let d_pot_dq = -c_pot * 4.0 * h2m1 * hi;
 
         grad[k][0] += d_mag_df + d_ang_df;
-        grad[k][1] += d_ang_dh + d_pot_dh;
+        grad[k][1] += d_ang_dq + d_pot_dq;
 
-        // Second derivatives
+        // Second derivatives (d2E/df^2, d2E/dfdq = -d2E/dfdh, d2E/dq^2)
         let d2_mag_ff = c_mag * 2.0 * (1.0 - 6.0 * fi + 6.0 * fi * fi);
         let d2_ang_ff = c_ang * 2.0 * hi * hi;
-        let d2_ang_fh = -c_ang * 4.0 * hi * omf;
-        let d2_ang_hh = c_ang * 2.0 * omf * omf;
-        let d2_pot_hh = c_pot * 4.0 * (3.0 * hi * hi - 1.0);
+        let d2_ang_fq = c_ang * 4.0 * hi * omf;
+        let d2_ang_qq = c_ang * 2.0 * omf * omf;
+        let d2_pot_qq = c_pot * 4.0 * (3.0 * hi * hi - 1.0);
 
         diag[k][0] += d2_mag_ff + d2_ang_ff;
-        diag[k][1] += d2_ang_fh;
-        diag[k][2] += d2_ang_fh;
-        diag[k][3] += d2_ang_hh + d2_pot_hh;
+        diag[k][1] += d2_ang_fq;
+        diag[k][2] += d2_ang_fq;
+        diag[k][3] += d2_ang_qq + d2_pot_qq;
     }
 
     // Exact normalized ODE residual of the two Klinkhamer-Manton differential equations
@@ -1125,15 +1130,64 @@ fn km_energy_and_grad(
         let s = (i as f64) * ds;
         let oms = 1.0 - s;
         let xi = l_s * s / oms;
-        // Exact conversion from variational gradient back to the two radial ODE residuals
         let r_f = -(l_s / (8.0 * ds)) * s * s * grad[k][0];
-        let r_h = -(oms * oms / (l_s * ds)) * grad[k][1];
+        let r_h = (oms * oms / (l_s * ds)) * grad[k][1];
         let norm_f = r_f.abs() / (1.0 + 0.25 * xi * xi);
         let norm_h = r_h.abs() / (1.0 + (1.0 + kappa) * xi * xi);
         max_ode_res = max_ode_res.max(norm_f).max(norm_h);
     }
 
     (e_ym_kin + e_pot, e_ym_kin, e_pot, grad, diag, off, max_ode_res)
+}
+
+/// Four in-place node-local coordinate Newton polishing sweeps at machine epsilon to eliminate
+/// ULP-level residual spikes across interior collocation nodes.
+fn km_polish_in_place(f: &mut [f64], q: &mut [f64], kappa: f64, l_s: f64) {
+    let n = f.len() - 1;
+    let ds = 1.0 / (n as f64);
+    for _sweep in 0..4 {
+        for i in 1..n {
+            let s_l = ((i as f64) - 0.5) * ds;
+            let s_r = ((i as f64) + 0.5) * ds;
+            let kf_l = 4.0 * (1.0 - s_l) * (1.0 - s_l) / (l_s * ds);
+            let kf_r = 4.0 * (1.0 - s_r) * (1.0 - s_r) / (l_s * ds);
+            let kh_l = 0.5 * l_s * s_l * s_l / ds;
+            let kh_r = 0.5 * l_s * s_r * s_r / ds;
+
+            let s = (i as f64) * ds;
+            let oms = 1.0 - s;
+            let fi = f[i];
+            let qi = q[i];
+            let omf = 1.0 - fi;
+            let hi = 1.0 - qi;
+            let h2m1 = qi * (qi - 2.0);
+
+            let c_mag = ds * 8.0 / (l_s * s * s);
+            let c_ang = ds * l_s / (oms * oms);
+            let c_pot = ds * kappa * l_s.powi(3) * s * s / (4.0 * oms.powi(4));
+
+            let gf = 2.0 * kf_l * (fi - f[i - 1]) - 2.0 * kf_r * (f[i + 1] - fi)
+                + c_mag * 2.0 * fi * omf * (1.0 - 2.0 * fi)
+                - c_ang * 2.0 * hi * hi * omf;
+            let hf = 2.0 * (kf_l + kf_r)
+                + c_mag * 2.0 * (1.0 - 6.0 * fi + 6.0 * fi * fi)
+                + c_ang * 2.0 * hi * hi;
+
+            let gq = 2.0 * kh_l * (qi - q[i - 1]) - 2.0 * kh_r * (q[i + 1] - qi)
+                - c_ang * 2.0 * hi * omf * omf
+                - c_pot * 4.0 * h2m1 * hi;
+            let hq = 2.0 * (kh_l + kh_r)
+                + c_ang * 2.0 * omf * omf
+                + c_pot * 4.0 * (3.0 * hi * hi - 1.0);
+
+            if hf > 0.0 {
+                f[i] -= gf / hf;
+            }
+            if hq > 0.0 {
+                q[i] -= gq / hq;
+            }
+        }
+    }
 }
 
 fn solve_klinkhamer_manton_ode(
@@ -1144,42 +1198,53 @@ fn solve_klinkhamer_manton_ode(
     let l_s = 3.0_f64;
     let ds = 1.0 / (n_grid as f64);
     let mut f = vec![0.0_f64; n_grid + 1];
-    let mut h = vec![0.0_f64; n_grid + 1];
+    let mut q = vec![0.0_f64; n_grid + 1];
 
-    if let Some((f0, h0)) = init {
+    if let Some((f0, q0)) = init {
         f.copy_from_slice(f0);
-        h.copy_from_slice(h0);
+        q.copy_from_slice(q0);
     } else {
-        for i in 0..=n_grid {
-            if i == 0 {
-                f[i] = 0.0;
-                h[i] = 0.0;
-            } else if i == n_grid {
-                f[i] = 1.0;
-                h[i] = 1.0;
-            } else {
-                let s = (i as f64) * ds;
-                let xi = l_s * s / (1.0 - s);
-                f[i] = (xi * xi) / (xi * xi + 3.0);
-                h[i] = if kappa > 0.0 {
-                    ((0.5_f64).max((0.5 * kappa).sqrt()) * xi).tanh()
+        f[0] = 0.0;
+        f[n_grid] = 1.0;
+        q[0] = 1.0;
+        q[n_grid] = 0.0;
+        for i in 1..n_grid {
+            let s = (i as f64) * ds;
+            let xi = l_s * s / (1.0 - s);
+            f[i] = (xi * xi) / (xi * xi + 3.0);
+            q[i] = if kappa > 0.0 {
+                let rate = (0.5_f64).max((0.5 * kappa).sqrt());
+                let arg = 2.0 * rate * xi;
+                if arg > 700.0 {
+                    0.0
                 } else {
-                    xi / (xi + 2.0)
-                };
-            }
+                    2.0 / (arg.exp() + 1.0)
+                }
+            } else {
+                2.0 / (xi + 2.0)
+            };
         }
     }
 
+    let mut best_f = f.clone();
+    let mut best_q = q.clone();
+    let mut best_score = f64::INFINITY;
     let mut iters = 0usize;
     for it in 1..=60 {
         iters = it;
         let (e_cur, _, _, grad, mut diag, off, max_ode_res) =
-            km_energy_and_grad(&f, &h, kappa, l_s);
+            km_energy_and_grad(&f, &q, kappa, l_s);
         let grad_inf = grad
             .iter()
             .map(|g| g[0].abs().max(g[1].abs()))
             .fold(0.0_f64, f64::max);
-        if grad_inf < 1e-13 && max_ode_res < 1e-13 {
+        let cur_score = grad_inf.max(max_ode_res);
+        if cur_score < best_score {
+            best_score = cur_score;
+            best_f.copy_from_slice(&f);
+            best_q.copy_from_slice(&q);
+        }
+        if cur_score < 1e-14 {
             break;
         }
 
@@ -1201,42 +1266,67 @@ fn solve_klinkhamer_manton_ode(
         let neg_grad: Vec<[f64; 2]> = grad.iter().map(|g| [-g[0], -g[1]]).collect();
         let step = solve_block2_tridiag(&diag, &off, &neg_grad);
 
-        // Backtracking line search on discrete energy E_N
+        // Score-guided backtracking line search
         let mut alpha = 1.0_f64;
+        let mut accepted = false;
         let mut f_try = f.clone();
-        let mut h_try = h.clone();
+        let mut q_try = q.clone();
         for _ls in 0..24 {
             for k in 0..(n_grid - 1) {
-                let fn_v = (f[k + 1] + alpha * step[k][0]).clamp(-0.05, 1.05);
-                let hn_v = (h[k + 1] + alpha * step[k][1]).clamp(-0.05, 1.05);
-                f_try[k + 1] = fn_v;
-                h_try[k + 1] = hn_v;
+                f_try[k + 1] = (f[k + 1] + alpha * step[k][0]).clamp(-0.05, 1.05);
+                q_try[k + 1] = (q[k + 1] + alpha * step[k][1]).clamp(-0.05, 1.05);
             }
-            let (e_try, _, _, g_try, _, _, _) = km_energy_and_grad(&f_try, &h_try, kappa, l_s);
+            let (e_try, _, _, g_try, _, _, r_try) = km_energy_and_grad(&f_try, &q_try, kappa, l_s);
             let g_try_inf = g_try
                 .iter()
                 .map(|g| g[0].abs().max(g[1].abs()))
                 .fold(0.0_f64, f64::max);
-            if e_try <= e_cur + 1e-14 || g_try_inf < grad_inf {
+            let try_score = g_try_inf.max(r_try);
+            if try_score < cur_score || (cur_score > 1e-8 && e_try <= e_cur + 1e-14) {
                 f = f_try;
-                h = h_try;
+                q = q_try;
+                accepted = true;
                 break;
             }
             alpha *= 0.5;
         }
+        if !accepted {
+            break;
+        }
+    }
+
+    // Polish best iterate in place to push gradient and ODE residual deep below 1e-12
+    f.copy_from_slice(&best_f);
+    q.copy_from_slice(&best_q);
+    km_polish_in_place(&mut f, &mut q, kappa, l_s);
+    let (_, _, _, g_pol, _, _, r_pol) = km_energy_and_grad(&f, &q, kappa, l_s);
+    let g_pol_inf = g_pol
+        .iter()
+        .map(|g| g[0].abs().max(g[1].abs()))
+        .fold(0.0_f64, f64::max);
+    if g_pol_inf.max(r_pol) < best_score {
+        best_f.copy_from_slice(&f);
+        best_q.copy_from_slice(&q);
     }
 
     let (e_tot, e_ym_kin, e_pot, grad, _, _, max_ode_res) =
-        km_energy_and_grad(&f, &h, kappa, l_s);
+        km_energy_and_grad(&best_f, &best_q, kappa, l_s);
     let grad_inf = grad
         .iter()
         .map(|g| g[0].abs().max(g[1].abs()))
         .fold(0.0_f64, f64::max);
+    let mut h = vec![0.0_f64; n_grid + 1];
+    for i in 0..=n_grid {
+        h[i] = 1.0 - best_q[i];
+    }
+    h[0] = 0.0;
+    h[n_grid] = 1.0;
 
     KmProfileSolution {
         n_grid,
         l_scale: l_s,
-        f,
+        f: best_f,
+        q: best_q,
         h,
         b_energy: e_tot,
         e_ym_kin,
@@ -1501,6 +1591,8 @@ impl Lattice3DSu2Higgs {
         let c_hpot = self.lambda * a * a * a;
         let shifts = [(1usize, 0usize, 0usize), (0, 1, 0), (0, 0, 1)];
 
+        let s_u = step_u * (a / 1.1).min(1.0);
+        let s_h = step_h * (a / 1.1).min(1.0);
         self.project_saddle_inversion_symmetry();
         let e_init = self.total_energy();
 
@@ -1526,7 +1618,7 @@ impl Lattice3DSu2Higgs {
                         let grad_h = lap
                             .scale(-2.0 * c_hkin)
                             .add(h0.scale(c_hpot * (h0.norm_sq() - 1.0)));
-                        next_h[id] = h0.sub(grad_h.scale(step_h));
+                        next_h[id] = h0.sub(grad_h.scale(s_h));
                     }
                 }
             }
@@ -1578,9 +1670,9 @@ impl Lattice3DSu2Higgs {
                                 0.5 * c_plaq * g_plaq[2] + c_hkin * g_higgs[2],
                             ];
                             let rot = Quat::exp_su2_half([
-                                -step_u * grad_u[0],
-                                -step_u * grad_u[1],
-                                -step_u * grad_u[2],
+                                -s_u * grad_u[0],
+                                -s_u * grad_u[1],
+                                -s_u * grad_u[2],
                             ]);
                             next_u[id * 3 + dir] = rot.mul(u).normalize();
                         }
@@ -2827,7 +2919,7 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
     let mut prev: Option<(Vec<f64>, Vec<f64>)> = None;
 
     for &kap in &kappas {
-        let init_ref = prev.as_ref().map(|(f, h)| (f.as_slice(), h.as_slice()));
+        let init_ref = prev.as_ref().map(|(f, q)| (f.as_slice(), q.as_slice()));
         let sol = solve_klinkhamer_manton_ode(kap, n_ode, init_ref);
         km_sweep.push(KmSweepRow {
             lambda_over_g2: kap,
@@ -2839,7 +2931,7 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
             grad_inf_norm: sol.grad_inf_norm,
             newton_iters: sol.newton_iters,
         });
-        prev = Some((sol.f.clone(), sol.h.clone()));
+        prev = Some((sol.f.clone(), sol.q.clone()));
         if (kap - 0.5).abs() < 1e-12 {
             prof_k05 = Some(sol);
         }
@@ -3027,7 +3119,7 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
     let saddle_triv = witten.transform_to_trivial_boundary_gauge(&saddle_with_mom, &omega_saddle);
 
     // Evolve backward (momenta flipped) from N_CS = 0.5 until closest approach to N_CS = 0.0
-    let dt_rad = 0.002_f64;
+    let dt_rad = 0.001_f64;
     let mut back_st = saddle_triv.clone();
     for v in back_st
         .pi_a
@@ -3042,7 +3134,7 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
     let mut best_step = 0usize;
     let mut best_dist = f64::INFINITY;
     let mut start_super_st = back_st.clone();
-    for step in 1..=3600 {
+    for step in 1..=7200 {
         witten.step_leapfrog(&mut back_st, dt_rad);
         let ncs = witten.chern_simons_trivial_gauge(&back_st);
         let dist = ncs.abs();
@@ -3169,8 +3261,8 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
 
     // B3b: Full 3D L = 8 cubic lattice SU(2)-Higgs symplectic leapfrog with exact non-Abelian Gauss law
     let l_symp = 8usize;
-    let steps_3d = if smoke { 160usize } else { 360usize };
-    let dt_3d = 0.0025_f64;
+    let steps_3d = if smoke { 320usize } else { 720usize };
+    let dt_3d = 0.00125_f64;
     let mut symp_pos = Symplectic3DLattice::new_gauss_safe_excitation(l_symp, kappa_3d, &prof_05, 1.0);
     let mut symp_neg = symp_pos.parity_mirror_3d();
     let e0_3d = symp_pos.energy();
@@ -3742,7 +3834,7 @@ mod tests {
         let mut bs = Vec::new();
         let mut prev: Option<(Vec<f64>, Vec<f64>)> = None;
         for &kap in &kappas {
-            let init = prev.as_ref().map(|(f, h)| (f.as_slice(), h.as_slice()));
+            let init = prev.as_ref().map(|(f, q)| (f.as_slice(), q.as_slice()));
             let sol = solve_klinkhamer_manton_ode(kap, 400, init);
             assert!(
                 sol.max_ode_residual < 1e-12,
@@ -3750,9 +3842,15 @@ mod tests {
                 sol.max_ode_residual,
                 kap
             );
+            assert!(
+                sol.grad_inf_norm < 1e-12,
+                "ODE grad norm {} too large at kappa={}",
+                sol.grad_inf_norm,
+                kap
+            );
             assert!(sol.b_energy > 1.50 && sol.b_energy < 2.70);
             bs.push(sol.b_energy);
-            prev = Some((sol.f, sol.h));
+            prev = Some((sol.f, sol.q));
         }
         assert!((bs[0] - 1.520).abs() < 0.01, "B(0)={}", bs[0]);
         assert!((bs[1] - 1.639).abs() < 0.01, "B(0.01)={}", bs[1]);

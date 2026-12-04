@@ -384,7 +384,7 @@ function assert(cond: boolean, msg: string): asserts cond {
 }
 
 function assertRelClose(actual: number, expected: number, relTol: number, label: string): void {
-  const denom = Math.max(Math.abs(expected), 1e-30)
+  const denom = Math.max(Math.abs(expected), 1e-300)
   const rel = Math.abs(actual - expected) / denom
   assert(
     Number.isFinite(actual) && rel <= relTol,
@@ -524,9 +524,11 @@ function tsSolveGwShellBvp(
   const bLink = (2 * nu * y1 * x1) / denom
   const aIr = ((2 * nu) / denom - eps) * y1
 
-  const phi = new Float64Array(k + 1)
-  phi[0] = vUv
-  phi[k] = vIr
+  const psiK = vUv * Math.pow(lam, -eps * k)
+  const dPhiK = vIr - psiK
+  const dPhi = new Float64Array(k + 1)
+  dPhi[0] = 0
+  dPhi[k] = dPhiK
   let maxRes = 0
   if (k >= 2) {
     const m = k - 1
@@ -539,28 +541,29 @@ function tsSolveGwShellBvp(
       diag[i] = diagVal
       if (i > 0) sub[i] = -lam4
       if (i + 1 < m) sup[i] = -1
-      if (i === 0) rhs[i] = rhs[i]! + lam4 * vUv
-      if (i === m - 1) rhs[i] = rhs[i]! + vIr
+      if (i === m - 1) rhs[i] = dPhiK
     }
     const interior = tsSolveThomas(sub, diag, sup, rhs)
-    for (let i = 0; i < m; i++) phi[i + 1] = interior[i]!
+    for (let i = 0; i < m; i++) dPhi[i + 1] = interior[i]!
     for (let i = 0; i < m; i++) {
       const lhs =
         (i > 0 ? sub[i]! * interior[i - 1]! : 0) +
         diag[i]! * interior[i]! +
         (i + 1 < m ? sup[i]! * interior[i + 1]! : 0)
-      const scale = Math.abs(diag[i]!) * Math.abs(interior[i]!) + Math.abs(rhs[i]!) + 1
+      const scale = Math.abs(diag[i]!) * Math.abs(interior[i]!) + Math.abs(rhs[i]!) + 1e-300
       const rel = Math.abs(lhs - rhs[i]!) / scale
       if (rel > maxRes) maxRes = rel
     }
   }
-  let energy = 0
+  let eDelta = 0
   for (let n = 0; n < k; n++) {
     const w = Math.pow(lam, -4 * n)
-    const p0 = phi[n]!
-    const p1 = phi[n + 1]!
-    energy += 0.5 * w * (aUv * p0 * p0 - 2 * bLink * p0 * p1 + aIr * p1 * p1)
+    const d0 = dPhi[n]!
+    const d1 = dPhi[n + 1]!
+    eDelta += 0.5 * w * (aUv * d0 * d0 - 2 * bLink * d0 * d1 + aIr * d1 * d1)
   }
+  const y = Math.pow(lam, -4 * k)
+  const energy = eDelta - 0.5 * eps * y * psiK * (vIr + dPhiK)
   return { energy, residual: maxRes }
 }
 
@@ -796,7 +799,7 @@ function gate2HorosphereWarpGoldbergerWiseAndControls(art: RustArtifact): void {
   const t0 = performance.now()
   const hg = art.part_a_hierarchy.horosphere_geometry
   const lam = 3 + 2 * Math.SQRT2
-  const lamInv = 3 - 2 * Math.SQRT2
+  const lamInv = 1 / lam
   const ell = Math.log(lam)
 
   assertRelClose(hg.lambda, lam, 1e-12, 'lambda')
@@ -839,18 +842,18 @@ function gate2HorosphereWarpGoldbergerWiseAndControls(art: RustArtifact): void {
 
   let tsBestK = 0
   let tsBestV = Number.POSITIVE_INFINITY
-  let maxTsRustDiff = 0
+  let maxTsRustRelDiff = 0
   let maxTsRes = 0
   for (let idx = 0; idx < gw.potential_scan.length; idx++) {
     const row = gw.potential_scan[idx]!
     assert(row.k === idx + 1, `Expected k=${idx + 1}, got ${row.k}`)
     const tsBvp = tsSolveGwShellBvp(gw.epsilon, gw.v_uv, gw.v_ir, row.k)
     maxTsRes = Math.max(maxTsRes, tsBvp.residual)
-    const diff = Math.abs(tsBvp.energy - row.v_gw_thomas)
-    maxTsRustDiff = Math.max(maxTsRustDiff, diff)
+    const relDiff = Math.abs(tsBvp.energy - row.v_gw_thomas) / Math.max(Math.abs(tsBvp.energy), 1e-300)
+    maxTsRustRelDiff = Math.max(maxTsRustRelDiff, relDiff)
     assert(tsBvp.residual < 1e-13, `TS Thomas residual at k=${row.k}: ${tsBvp.residual}`)
-    assertAbsClose(row.v_gw_thomas, tsBvp.energy, 1e-11, `GW energy k=${row.k}`)
-    assertAbsClose(row.v_gw_thomas, row.v_gw_closed_form, 1e-12, `GW closed form k=${row.k}`)
+    assertRelClose(row.v_gw_thomas, tsBvp.energy, 1e-11, `GW energy k=${row.k}`)
+    assertRelClose(row.v_gw_thomas, row.v_gw_closed_form, 1e-11, `GW closed form k=${row.k}`)
     if (tsBvp.energy < tsBestV) {
       tsBestV = tsBvp.energy
       tsBestK = row.k
@@ -859,8 +862,10 @@ function gate2HorosphereWarpGoldbergerWiseAndControls(art: RustArtifact): void {
   assert(tsBestK === 20, `Independent TS Thomas minimum was k=${tsBestK}, expected 20`)
   const asymExpect = 0.5 * gw.epsilon * gw.v_uv * gw.v_uv
   assertRelClose(gw.v_gw_asymptote, asymExpect, 1e-12, 'v_gw_asymptote')
+  assert(gw.v_gw_at_k_star < 0, 'v_gw_at_k_star (Delta V_GW) must be strictly negative')
   assert(gw.binding_depth > 0, 'binding_depth must be strictly positive')
-  assertRelClose(gw.binding_depth, gw.v_gw_asymptote - gw.v_gw_at_k_star, 1e-10, 'binding_depth')
+  assertRelClose(gw.binding_depth, -gw.v_gw_at_k_star, 1e-11, 'binding_depth')
+  assert(gw.closed_form_diff_k20 < 1e-13, `closed_form_diff_k20=${gw.closed_form_diff_k20}`)
 
   const uStar = 20 * ell
   const d2UExpect =
@@ -904,7 +909,7 @@ function gate2HorosphereWarpGoldbergerWiseAndControls(art: RustArtifact): void {
     'Tier A',
     'Horosphere Warp, Independent TS Thomas Goldberger-Wise BVP (k = 1..40) & 3 Negative Controls',
     true,
-    `lambda^-20 = ${hg.warp_k20.toExponential(4)}, TS Thomas k_* = ${tsBestK} (res ${maxTsRes.toExponential(1)}, Rust diff ${maxTsRustDiff.toExponential(1)}), FD k_* = ${gw.fd_shell_check.k_star_fd}, 3/3 negative controls pass`,
+    `lambda^-20 = ${hg.warp_k20.toExponential(4)}, TS Thomas k_* = ${tsBestK} (res ${maxTsRes.toExponential(1)}, Rust rel diff ${maxTsRustRelDiff.toExponential(1)}), FD k_* = ${gw.fd_shell_check.k_star_fd}, 3/3 negative controls pass`,
     t0,
   )
 }
@@ -949,7 +954,7 @@ function gate3SturmLiouvilleKkGravitonAndLhc(art: RustArtifact, modeLabel: strin
   assertRelClose(kk.richardson_x3, besselRef[2], besselTol, 'x3 vs Bessel J1')
 
   // Verify all 3 LHC benchmarks independently
-  const lamInv = 3 - 2 * Math.SQRT2
+  const lamInv = 1 / (3 + 2 * Math.SQRT2)
   const mPlRed = art.part_a_hierarchy.horosphere_geometry.m_pl_reduced_gev
   assert(kk.lhc_benchmarks.length === 3, 'Expected 3 LHC benchmarks')
   const bK20 = kk.lhc_benchmarks.find((b) => b.label === 'k20_kads_eq_mpl_red')
@@ -992,21 +997,55 @@ function gate4D4IsotropyCdgMatchingAndXiIndependence(art: RustArtifact, modeLabe
   const t0 = performance.now()
   const iso = art.part_b_d4_matching_and_monopoles.small_k_isotropy
 
-  // Independent TS small-k check of K_{D_4}(k) / 2 vs K_{Z^4}(k)
-  const eps = iso.probe_norm
-  const k2 = eps * eps
-  const k4 = k2 * k2
+  // Independent TS cancellation-free small-k check of K_{D_4}(k) / 2 vs K_{Z^4}(k)
+  const d4PosRoots: readonly (readonly [number, number, number, number])[] = [
+    [1, 1, 0, 0],
+    [1, -1, 0, 0],
+    [1, 0, 1, 0],
+    [1, 0, -1, 0],
+    [1, 0, 0, 1],
+    [1, 0, 0, -1],
+    [0, 1, 1, 0],
+    [0, 1, -1, 0],
+    [0, 1, 0, 1],
+    [0, 1, 0, -1],
+    [0, 0, 1, 1],
+    [0, 0, 1, -1],
+  ]
   const kD4Half = (k: readonly [number, number, number, number]): number => {
-    const c0 = Math.cos(k[0])
-    const c1 = Math.cos(k[1])
-    const c2 = Math.cos(k[2])
-    const c3 = Math.cos(k[3])
-    return 4 - (2 / 3) * (c0 * c1 + c0 * c2 + c0 * c3 + c1 * c2 + c1 * c3 + c2 * c3)
+    let sum = 0
+    for (const r of d4PosRoots) {
+      const s = Math.sin(0.5 * (r[0] * k[0] + r[1] * k[1] + r[2] * k[2] + r[3] * k[3]))
+      sum += s * s
+    }
+    return (2 / 3) * sum
   }
-  const c4Ax = (kD4Half([eps, 0, 0, 0]) - k2) / k4
-  const c4Dg = (kD4Half([0.5 * eps, 0.5 * eps, 0.5 * eps, 0.5 * eps]) - k2) / k4
-  assertRelClose(iso.d4_c4_axial, c4Ax, 1e-9, 'd4_c4_axial')
-  assertRelClose(iso.d4_c4_diag, c4Dg, 1e-9, 'd4_c4_diag')
+  const d4C4Direct = (k: readonly [number, number, number, number]): number => {
+    const k2 = k[0] * k[0] + k[1] * k[1] + k[2] * k[2] + k[3] * k[3]
+    let sum = 0
+    for (const r of d4PosRoots) {
+      const t = 0.5 * (r[0] * k[0] + r[1] * k[1] + r[2] * k[2] + r[3] * k[3])
+      const s = Math.sin(t)
+      sum += (s - t) * (s + t)
+    }
+    return ((2 / 3) * sum) / (k2 * k2)
+  }
+  const richD4 = (dir: readonly [number, number, number, number]): number => {
+    const e1 = 2e-2
+    const e2 = 1e-2
+    const c1 = d4C4Direct([dir[0] * e1, dir[1] * e1, dir[2] * e1, dir[3] * e1])
+    const c2 = d4C4Direct([dir[0] * e2, dir[1] * e2, dir[2] * e2, dir[3] * e2])
+    return (4 * c2 - c1) / 3
+  }
+  const eps = iso.probe_norm
+  const c4Ax = richD4([1, 0, 0, 0])
+  const c4Dg = richD4([0.5, 0.5, 0.5, 0.5])
+  const c4Fc = richD4([Math.SQRT1_2, Math.SQRT1_2, 0, 0])
+  assertRelClose(iso.d4_continuum_ratio_axial, kD4Half([eps, 0, 0, 0]) / (eps * eps), 1e-11, 'd4_cont_ax')
+  assertRelClose(iso.d4_c4_axial, c4Ax, 1e-10, 'd4_c4_axial')
+  assertRelClose(iso.d4_c4_diag, c4Dg, 1e-10, 'd4_c4_diag')
+  assertRelClose(iso.d4_c4_face, c4Fc, 1e-10, 'd4_c4_face')
+  assertRelClose(iso.d4_c4_axial, -1 / 12, 1e-9, 'd4_c4_axial vs -1/12')
   assertAbsClose(iso.d4_continuum_ratio_axial, 1.0, 1e-5, 'd4 continuum axial limit')
   assert(iso.d4_o4_anisotropy_err < 1e-10, `D_4 O(k^4) anisotropy too large: ${iso.d4_o4_anisotropy_err}`)
   assert(iso.z4_cubic_anisotropy > 0.05, 'Z^4 must exhibit O(1/16) cubic anisotropy')

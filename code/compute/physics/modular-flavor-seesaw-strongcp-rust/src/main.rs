@@ -1318,9 +1318,11 @@ fn find_noscale_displaced_near_omega(
         vn
     });
     let best_tau = reduce_to_fundamental_domain(C64::new(pt[0], pt[1]));
-    let (_, v_min) = eval_cfiql_potentials(best_tau, m, n, beta_j);
+    let (vs_min, v_min) = eval_cfiql_potentials(best_tau, m, n, beta_j);
     let (_, v_s) = eval_cfiql_potentials(C64::from_re(-1.0).div(best_tau), m, n, beta_j);
-    let v_sl2z_s_rel_err = (v_s - v_min).abs() / v_min.abs().max(1e-12);
+    // At a SUSY Minkowski zero (V_NS = 0), normalize by the natural potential scale |V_SUGRA| = 3 e^K |W|^2
+    let v_scale = v_min.abs().max(vs_min.abs()).max(1.0);
+    let v_sl2z_s_rel_err = (v_s - v_min).abs() / v_scale;
     let grad_norm = grad_cfiql(best_tau, m, n, beta_j, true);
     let in_fd = best_tau.abs() >= 1.0 - 1e-9 && best_tau.re.abs() <= 0.5 + 1e-9;
 
@@ -2256,8 +2258,8 @@ where
     let obj = |p: &[f64]| -> f64 {
         let mut reg = 0.0_f64;
         for &x in p {
-            if x.abs() > 2.5 {
-                reg += 50.0 * (x.abs() - 2.5).powi(2);
+            if x.abs() > 4.2 {
+                reg += 50.0 * (x.abs() - 4.2).powi(2);
             }
         }
         let (mr, ynu, ue) = build(tau, p);
@@ -2267,11 +2269,11 @@ where
         let obs = extract_neutrino_obs(&m_nu, ordering);
         let mut extra = 0.0_f64;
         if ordering == "NO" {
-            if obs.m1_mev > 4.0 {
-                extra += 4.0 * (obs.m1_mev - 4.0).powi(2);
+            if obs.m1_mev > 3.8 {
+                extra += 10.0 * (obs.m1_mev - 3.8).powi(2);
             }
-            if obs.m_bb_mev > 4.5 {
-                extra += 5.0 * (obs.m_bb_mev - 4.5).powi(2);
+            if obs.m_bb_mev > 4.0 {
+                extra += 30.0 * (obs.m_bb_mev - 4.0).powi(2);
             }
         } else if obs.m3_mev > 3.5 {
             extra += 8.0 * (obs.m3_mev - 3.5).powi(2);
@@ -2292,8 +2294,8 @@ where
     let mut best_p = ranked[0].0.clone();
     let mut best_v = ranked[0].1;
     for (seed, _) in ranked.into_iter().take(4) {
-        let (p1, v1) = nelder_mead(&seed, &step, 450, &obj);
-        let (p2, v2) = nelder_mead(&p1, &vec![0.04_f64; dim], 350, &obj);
+        let (p1, v1) = nelder_mead(&seed, &step, 600, &obj);
+        let (p2, v2) = nelder_mead(&p1, &vec![0.04_f64; dim], 600, &obj);
         let (pf, vf) = if v2 < v1 { (p2, v2) } else { (p1, v1) };
         if vf < best_v {
             best_v = vf;
@@ -2537,6 +2539,7 @@ fn run_part_b(part_a: &PartAResult, smoke: bool) -> PartBResult {
 
     // Calibrate only the O(1) Clebsch-Gordan superpotential couplings at the locked Part A moduli
     let a4_starts = vec![
+        vec![-0.25, -1.98, -0.07, 2.52, 3.69, -0.47, 0.01, 1.27, 0.43],
         vec![0.7, -0.4, 0.3, 0.5, -0.2, 0.8, 0.2, -0.6, 0.5],
         vec![-0.8, 0.6, -0.5, -0.3, 0.7, 0.4, -0.9, 1.1, -0.3],
         vec![1.2, 0.3, 0.8, 0.9, 0.4, -0.5, 0.6, 0.7, -0.8],

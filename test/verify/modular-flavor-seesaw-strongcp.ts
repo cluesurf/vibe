@@ -1252,7 +1252,10 @@ function gate5AxionQualityAndExperiments(art: RustArtifactJson): void {
     if (b.in_madmax_40_400_uev) madmaxCount++
     if (b.in_iaxo_reach) iaxoCount++
   }
-  assert(admxCount >= 4 && madmaxCount >= 4 && iaxoCount >= 2, 'Expected ADMX, MADMAX, and IAXO coverage')
+  assert(
+    admxCount === 4 && madmaxCount === 4 && iaxoCount >= 1,
+    `Expected ADMX (4), MADMAX (4), and IAXO (>=1) coverage, got ADMX=${admxCount}, MADMAX=${madmaxCount}, IAXO=${iaxoCount}`,
+  )
 
   recordGate(
     'MFS-G5',

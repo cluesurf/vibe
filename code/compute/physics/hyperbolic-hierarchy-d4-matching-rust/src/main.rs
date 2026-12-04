@@ -78,11 +78,11 @@ fn fmt_f(x: f64) -> String {
     let s = if v == 0.0 {
         "0.0".to_string()
     } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{:.12}", v)
+        format!("{:.15}", v)
     } else {
-        format!("{:.12e}", v)
+        format!("{:.15e}", v)
     };
-    if s.starts_with("-0.000000000000") && s.chars().skip(3).all(|c| c == '0') {
+    if s.starts_with("-0.000000000000000") && s.chars().skip(3).all(|c| c == '0') {
         "0.0".to_string()
     } else {
         s
@@ -94,7 +94,7 @@ fn horo_lambda() -> f64 {
 }
 
 fn horo_lambda_inv() -> f64 {
-    3.0 - 2.0 * SQRT_2
+    1.0 / (3.0 + 2.0 * SQRT_2)
 }
 
 fn horo_ell() -> f64 {
@@ -157,30 +157,36 @@ fn exact_shell_gw_coeffs(eps: f64) -> (f64, f64, f64) {
     (a_uv, b_link, a_ir)
 }
 
-/// Exact closed-form Goldberger-Wise effective potential across k horosphere shells (including the
-/// exact finite-k denominator 1 - lambda^{-(4 + 2 eps) k}).
+/// Exact closed-form UV-subtracted Goldberger-Wise radion effective potential
+/// Delta V_GW(k) = V_GW(k) - V_GW(inf) across k horosphere shells (including the exact finite-k
+/// denominator 1 - lambda^{-(4 + 2 eps) k}), where V_GW(inf) = 0.5 * eps * v_uv^2.
 fn gw_exact_closed_form(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> f64 {
     let lam = horo_lambda();
     let kf = k as f64;
     let y = lam.powf(-4.0 * kf);
     let x = lam.powf(-eps * kf);
     let nu = 2.0 + eps;
-    0.5 * eps * v_uv * v_uv
-        + y * ((nu * (v_ir - v_uv * x).powi(2)) / (1.0 - y * x * x) - 0.5 * eps * v_ir * v_ir)
+    let d_k = v_ir - v_uv * x;
+    y * ((nu * d_k * d_k) / (1.0 - y * x * x) - 0.5 * eps * v_ir * v_ir)
 }
 
-/// Solve the exact discrete Goldberger-Wise tridiagonal Euler-Lagrange system on shells 0..=k with
-/// stiff boundary values Phi_0 = v_uv, Phi_k = v_ir using the Thomas algorithm (row-normalized by
-/// lambda^{4 n} so every row entry is O(1) with zero underflow across k = 1..=40).
+/// Solve the exact discrete Goldberger-Wise tridiagonal Euler-Lagrange system on shells 0..=k for
+/// the shifted perturbation delta_Phi_n = Phi_n - v_uv * lambda^{-eps * n} with delta_Phi_0 = 0
+/// and delta_Phi_k = v_ir - v_uv * lambda^{-eps * k} via the Thomas algorithm (row-normalized by
+/// lambda^{4 n} so every row entry is O(1)), and evaluate Delta V_GW(k) = V_GW(k) - V_GW(inf)
+/// with full 53-bit precision across all 123 warped decades k = 1..=40.
 fn solve_gw_shell_bvp(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> GwScanRow {
     assert!(k >= 1);
     let lam = horo_lambda();
     let lam4 = lam.powi(4);
     let (a_uv, b_link, a_ir) = exact_shell_gw_coeffs(eps);
 
-    let mut phi = vec![0.0_f64; k + 1];
-    phi[0] = v_uv;
-    phi[k] = v_ir;
+    let kf = k as f64;
+    let psi_k = v_uv * lam.powf(-eps * kf);
+    let d_phi_k = v_ir - psi_k;
+    let mut d_phi = vec![0.0_f64; k + 1];
+    d_phi[0] = 0.0;
+    d_phi[k] = d_phi_k;
 
     let mut max_res = 0.0_f64;
     if k >= 2 {
@@ -197,16 +203,13 @@ fn solve_gw_shell_bvp(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> GwScanRow {
             if i + 1 < m {
                 sup[i] = -1.0;
             }
-            if i == 0 {
-                rhs[i] += lam4 * v_uv;
-            }
             if i == m - 1 {
-                rhs[i] += v_ir;
+                rhs[i] = d_phi_k;
             }
         }
         let interior = solve_thomas(&sub, &diag, &sup, &rhs);
         for i in 0..m {
-            phi[i + 1] = interior[i];
+            d_phi[i + 1] = interior[i];
         }
         for i in 0..m {
             let lhs = (if i > 0 { sub[i] * interior[i - 1] } else { 0.0 })
@@ -216,7 +219,7 @@ fn solve_gw_shell_bvp(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> GwScanRow {
                 } else {
                     0.0
                 });
-            let scale = diag[i].abs() * interior[i].abs() + rhs[i].abs() + 1.0;
+            let scale = diag[i].abs() * interior[i].abs() + rhs[i].abs() + 1e-300;
             let rel = (lhs - rhs[i]).abs() / scale;
             if rel > max_res {
                 max_res = rel;
@@ -224,22 +227,26 @@ fn solve_gw_shell_bvp(eps: f64, v_uv: f64, v_ir: f64, k: usize) -> GwScanRow {
         }
     }
 
-    // Evaluate discrete bulk action directly by summing every shell energy term
-    let mut e_thomas = 0.0_f64;
+    // Exact discrete summation-by-parts energy Delta V_GW(k) = E[delta_Phi] - 0.5 eps y (v_ir^2 - d_k^2)
+    let mut e_delta = 0.0_f64;
     for n in 0..k {
         let w = lam.powi(-4 * (n as i32));
-        let p0 = phi[n];
-        let p1 = phi[n + 1];
-        e_thomas += 0.5 * w * (a_uv * p0 * p0 - 2.0 * b_link * p0 * p1 + a_ir * p1 * p1);
+        let d0 = d_phi[n];
+        let d1 = d_phi[n + 1];
+        e_delta += 0.5 * w * (a_uv * d0 * d0 - 2.0 * b_link * d0 * d1 + a_ir * d1 * d1);
     }
+    let y = lam.powf(-4.0 * kf);
+    let dv_thomas = e_delta - 0.5 * eps * y * psi_k * (v_ir + d_phi_k);
+    let dv_closed = gw_exact_closed_form(eps, v_uv, v_ir, k);
+    let mid_idx = k / 2;
+    let phi_mid = v_uv * lam.powf(-eps * (mid_idx as f64)) + d_phi[mid_idx];
 
-    let v_closed = gw_exact_closed_form(eps, v_uv, v_ir, k);
     GwScanRow {
         k,
-        v_gw_thomas: e_thomas,
-        v_gw_closed_form: v_closed,
+        v_gw_thomas: dv_thomas,
+        v_gw_closed_form: dv_closed,
         thomas_residual: max_res,
-        phi_mid: phi[k / 2],
+        phi_mid,
     }
 }
 
@@ -265,6 +272,7 @@ fn run_fd_shell_check() -> FdShellCheck {
     let rho = 0.5 * (c_m / c_k) * (lam4 + 1.0);
     let b_char = 1.0 + lam4 + rho;
     let r_minus = 0.5 * (b_char - (b_char * b_char - 4.0 * lam4).sqrt());
+    let alpha_minus = c_k * (1.0 - r_minus) + 0.5 * c_m;
     let eps_disc = -r_minus.ln() / ell;
     let v_uv_fd = 6.0;
     let v_ir_fd = 1.0;
@@ -274,9 +282,11 @@ fn run_fd_shell_check() -> FdShellCheck {
     let mut res_at_best = 0.0_f64;
 
     for k in 1..=40usize {
-        let mut phi = vec![0.0_f64; k + 1];
-        phi[0] = v_uv_fd;
-        phi[k] = v_ir_fd;
+        let psi_k = v_uv_fd * r_minus.powi(k as i32);
+        let d_phi_k = v_ir_fd - psi_k;
+        let mut d_phi = vec![0.0_f64; k + 1];
+        d_phi[0] = 0.0;
+        d_phi[k] = d_phi_k;
         let mut max_res = 0.0_f64;
         if k >= 2 {
             let m = k - 1;
@@ -291,16 +301,13 @@ fn run_fd_shell_check() -> FdShellCheck {
                 if i + 1 < m {
                     sup[i] = -1.0;
                 }
-                if i == 0 {
-                    rhs[i] += lam4 * v_uv_fd;
-                }
                 if i == m - 1 {
-                    rhs[i] += v_ir_fd;
+                    rhs[i] = d_phi_k;
                 }
             }
             let interior = solve_thomas(&sub, &diag, &sup, &rhs);
             for i in 0..m {
-                phi[i + 1] = interior[i];
+                d_phi[i + 1] = interior[i];
             }
             for i in 0..m {
                 let lhs = (if i > 0 { sub[i] * interior[i - 1] } else { 0.0 })
@@ -310,21 +317,24 @@ fn run_fd_shell_check() -> FdShellCheck {
                     } else {
                         0.0
                     });
-                let scale = diag[i].abs() * interior[i].abs() + rhs[i].abs() + 1.0;
+                let scale = diag[i].abs() * interior[i].abs() + rhs[i].abs() + 1e-300;
                 let rel = (lhs - rhs[i]).abs() / scale;
                 if rel > max_res {
                     max_res = rel;
                 }
             }
         }
-        let mut e_fd = 0.0_f64;
+        let mut e_delta = 0.0_f64;
         for n in 0..k {
             let w = lam.powi(-4 * (n as i32));
-            let d = phi[n + 1] - phi[n];
-            e_fd += 0.5 * w * (c_k * d * d + 0.5 * c_m * (phi[n] * phi[n] + phi[n + 1] * phi[n + 1]));
+            let d = d_phi[n + 1] - d_phi[n];
+            e_delta +=
+                0.5 * w * (c_k * d * d + 0.5 * c_m * (d_phi[n] * d_phi[n] + d_phi[n + 1] * d_phi[n + 1]));
         }
-        if e_fd < best_e {
-            best_e = e_fd;
+        let dv_fd =
+            e_delta - 0.5 * alpha_minus * lam.powi(-4 * (k as i32)) * psi_k * (v_ir_fd + d_phi_k);
+        if dv_fd < best_e {
+            best_e = dv_fd;
             best_k = k;
             res_at_best = max_res;
         }
@@ -833,20 +843,59 @@ fn build_d4_spec() -> LatticeSpec {
     }
 }
 
-/// Exact normalized 4D D_4 lattice dispersion K_{D_4}(k) / c_kin with c_kin = 2,
-/// where K_{D_4}(k) = (1 / 3) sum_{r in R_24} (1 - cos(r . k)) = 2 k^2 - (1/6)(k^2)^2 + O(k^6).
+const D4_POS_ROOTS: [[f64; 4]; 12] = [
+    [1.0, 1.0, 0.0, 0.0],
+    [1.0, -1.0, 0.0, 0.0],
+    [1.0, 0.0, 1.0, 0.0],
+    [1.0, 0.0, -1.0, 0.0],
+    [1.0, 0.0, 0.0, 1.0],
+    [1.0, 0.0, 0.0, -1.0],
+    [0.0, 1.0, 1.0, 0.0],
+    [0.0, 1.0, -1.0, 0.0],
+    [0.0, 1.0, 0.0, 1.0],
+    [0.0, 1.0, 0.0, -1.0],
+    [0.0, 0.0, 1.0, 1.0],
+    [0.0, 0.0, 1.0, -1.0],
+];
+
+/// Exact cancellation-free normalized 4D D_4 lattice dispersion K_{D_4}(k) / c_kin with c_kin = 2,
+/// using 1 - cos(r . k) = 2 sin^2(r . k / 2) over the 12 positive D_4 roots:
+/// K_{D_4}(k) / 2 = (2 / 3) sum_{r in R_{12}^+} sin^2(r . k / 2) = k^2 - (1 / 12) (k^2)^2 + O(k^6).
 fn k_d4_over_ckin(k: [f64; 4]) -> f64 {
-    let c0 = k[0].cos();
-    let c1 = k[1].cos();
-    let c2 = k[2].cos();
-    let c3 = k[3].cos();
-    let pair_sum = c0 * c1 + c0 * c2 + c0 * c3 + c1 * c2 + c1 * c3 + c2 * c3;
-    let k_d4 = 8.0 - (4.0 / 3.0) * pair_sum;
-    k_d4 / 2.0
+    let mut sum = 0.0_f64;
+    for r in &D4_POS_ROOTS {
+        let t = 0.5 * (r[0] * k[0] + r[1] * k[1] + r[2] * k[2] + r[3] * k[3]);
+        let s = t.sin();
+        sum += s * s;
+    }
+    (2.0 / 3.0) * sum
 }
 
-fn k_z4(k: [f64; 4]) -> f64 {
-    8.0 - 2.0 * (k[0].cos() + k[1].cos() + k[2].cos() + k[3].cos())
+/// Exact cancellation-free O(k^4) coefficient (K_{D_4}(k)/2 - k^2) / (k^2)^2 using the exact
+/// D_4 2-design identity sum_{r in R_{12}^+} (r . k / 2)^2 = (3 / 2) k^2:
+/// K_{D_4}(k)/2 - k^2 = (2 / 3) sum_{r in R_{12}^+} (sin(t) - t) * (sin(t) + t).
+fn d4_c4_direct(k: [f64; 4]) -> f64 {
+    let k2 = k[0] * k[0] + k[1] * k[1] + k[2] * k[2] + k[3] * k[3];
+    let mut sum = 0.0_f64;
+    for r in &D4_POS_ROOTS {
+        let t = 0.5 * (r[0] * k[0] + r[1] * k[1] + r[2] * k[2] + r[3] * k[3]);
+        let s = t.sin();
+        sum += (s - t) * (s + t);
+    }
+    ((2.0 / 3.0) * sum) / (k2 * k2)
+}
+
+/// Exact cancellation-free O(k^4) coefficient (K_{Z^4}(k) - k^2) / (k^2)^2 using
+/// K_{Z^4}(k) - k^2 = 4 sum_mu (sin(k_mu / 2) - k_mu / 2) * (sin(k_mu / 2) + k_mu / 2).
+fn z4_c4_direct(k: [f64; 4]) -> f64 {
+    let k2 = k[0] * k[0] + k[1] * k[1] + k[2] * k[2] + k[3] * k[3];
+    let mut sum = 0.0_f64;
+    for &ki in &k {
+        let t = 0.5 * ki;
+        let s = t.sin();
+        sum += (s - t) * (s + t);
+    }
+    (4.0 * sum) / (k2 * k2)
 }
 
 #[derive(Clone, Debug)]
@@ -866,24 +915,38 @@ struct SmallKIsotropyCheck {
 fn check_small_k_isotropy() -> SmallKIsotropyCheck {
     let eps = 1e-3_f64;
     let k2 = eps * eps;
-    let k4 = k2 * k2;
-    let k_ax = [eps, 0.0, 0.0, 0.0];
-    let k_dg = [0.5 * eps, 0.5 * eps, 0.5 * eps, 0.5 * eps];
-    let k_fc = [eps / SQRT_2, eps / SQRT_2, 0.0, 0.0];
+    let dir_ax = [1.0, 0.0, 0.0, 0.0];
+    let dir_dg = [0.5, 0.5, 0.5, 0.5];
+    let dir_fc = [1.0 / SQRT_2, 1.0 / SQRT_2, 0.0, 0.0];
 
-    let d4_ax = k_d4_over_ckin(k_ax);
-    let d4_dg = k_d4_over_ckin(k_dg);
-    let d4_fc = k_d4_over_ckin(k_fc);
+    let scale_dir = |d: [f64; 4], s: f64| [d[0] * s, d[1] * s, d[2] * s, d[3] * s];
+    let d4_ax = k_d4_over_ckin(scale_dir(dir_ax, eps));
+    let d4_dg = k_d4_over_ckin(scale_dir(dir_dg, eps));
 
-    let d4_c4_axial = (d4_ax - k2) / k4;
-    let d4_c4_diag = (d4_dg - k2) / k4;
-    let d4_c4_face = (d4_fc - k2) / k4;
+    // Richardson extrapolation across |k| = 2e-2 and 1e-2 cancels the O(k^6) W(F_4) harmonic term
+    // while keeping sin(t) - t well above floating-point rounding noise.
+    let e1 = 2e-2_f64;
+    let e2 = 1e-2_f64;
+    let rich_d4 = |d: [f64; 4]| {
+        let c1 = d4_c4_direct(scale_dir(d, e1));
+        let c2 = d4_c4_direct(scale_dir(d, e2));
+        (4.0 * c2 - c1) / 3.0
+    };
+    let rich_z4 = |d: [f64; 4]| {
+        let c1 = z4_c4_direct(scale_dir(d, e1));
+        let c2 = z4_c4_direct(scale_dir(d, e2));
+        (4.0 * c2 - c1) / 3.0
+    };
+
+    let d4_c4_axial = rich_d4(dir_ax);
+    let d4_c4_diag = rich_d4(dir_dg);
+    let d4_c4_face = rich_d4(dir_fc);
     let d4_o4_anisotropy_err = (d4_c4_axial - d4_c4_diag)
         .abs()
         .max((d4_c4_axial - d4_c4_face).abs());
 
-    let z4_c4_axial = (k_z4(k_ax) - k2) / k4;
-    let z4_c4_diag = (k_z4(k_dg) - k2) / k4;
+    let z4_c4_axial = rich_z4(dir_ax);
+    let z4_c4_diag = rich_z4(dir_dg);
     let z4_cubic_anisotropy = (z4_c4_axial - z4_c4_diag).abs();
 
     SmallKIsotropyCheck {
@@ -1005,7 +1068,8 @@ fn shift_propagator_xi(
 }
 
 /// Check exact gauge invariance K^{YM}(p) d(p) = 0, equipartition Tr(K^{YM} D(p, 1)) = n_links - 1,
-/// and exact plaquette tadpole xi-independence |Tr(K^{YM} D(p, 1)) - Tr(K^{YM} D(p, 0))| < 1e-14.
+/// and exact plaquette tadpole xi-independence |K_P(p, 1) - K_P(p, 0)| < 1e-14,
+/// where K_P(p, xi) = Tr(K^{YM}(p) D(p, xi)) / (2 N_P c_l) = (n_links - 1) / (2 N_P c_l).
 fn check_propagator_and_tadpole_xi(spec: &LatticeSpec) -> (f64, f64, f64) {
     let test_ps = [
         [0.31, -0.73, 1.17, 0.49],
@@ -1015,6 +1079,7 @@ fn check_propagator_and_tadpole_xi(spec: &LatticeSpec) -> (f64, f64, f64) {
     ];
     let n = spec.n_links;
     let target_tr = (n - 1) as f64;
+    let kp_norm = 2.0 * (spec.plaquettes.len() as f64) * spec.c_l;
     let mut max_gauge_err = 0.0_f64;
     let mut max_equip_err = 0.0_f64;
     let mut max_xi_diff = 0.0_f64;
@@ -1039,8 +1104,10 @@ fn check_propagator_and_tadpole_xi(spec: &LatticeSpec) -> (f64, f64, f64) {
                 tr0 += ym[a * n + b] * d_xi0[b * n + a];
             }
         }
+        let kp1 = tr1 / kp_norm;
+        let kp0 = tr0 / kp_norm;
         max_equip_err = max_equip_err.max((tr1 - target_tr).abs());
-        max_xi_diff = max_xi_diff.max((tr1 - tr0).abs());
+        max_xi_diff = max_xi_diff.max((kp1 - kp0).abs());
     }
     (max_gauge_err, max_equip_err, max_xi_diff)
 }
@@ -1698,6 +1765,52 @@ fn neville_extrapolate(points: &[(f64, f64)]) -> f64 {
     tab[k - 1]
 }
 
+/// Exact 1-loop Symanzik continuum extrapolation c(k^2) = c_0 + A k^2 + B k^2 ln(k^2) -> c_0
+/// from three infinite-volume points (k_i^2, c_i), falling back to Neville linear extrapolation
+/// when only two momentum points are provided (smoke mode).
+fn symanzik_kappa_extrapolate(points: &[(f64, f64)]) -> f64 {
+    if points.len() < 3 {
+        return neville_extrapolate(points);
+    }
+    let p = &points[(points.len() - 3)..];
+    let mut m = [[0.0_f64; 4]; 3];
+    for i in 0..3 {
+        let x = p[i].0;
+        assert!(x > 0.0, "Symanzik extrapolation requires k^2 > 0");
+        m[i][0] = 1.0;
+        m[i][1] = x;
+        m[i][2] = x * x.ln();
+        m[i][3] = p[i].1;
+    }
+    for col in 0..3 {
+        let mut piv = col;
+        for r in (col + 1)..3 {
+            if m[r][col].abs() > m[piv][col].abs() {
+                piv = r;
+            }
+        }
+        if piv != col {
+            m.swap(col, piv);
+        }
+        assert!(m[col][col].abs() > 1e-18, "singular Symanzik matrix");
+        for r in (col + 1)..3 {
+            let f = m[r][col] / m[col][col];
+            for c in col..4 {
+                m[r][c] -= f * m[col][c];
+            }
+        }
+    }
+    let mut sol = [0.0_f64; 3];
+    for i in (0..3).rev() {
+        let mut s = m[i][3];
+        for c in (i + 1)..3 {
+            s -= m[i][c] * sol[c];
+        }
+        sol[i] = s / m[i][i];
+    }
+    sol[0]
+}
+
 #[derive(Clone, Debug)]
 struct SuNMatchingSummary {
     n_colors: usize,
@@ -1866,7 +1979,8 @@ fn main() {
         if row.thomas_residual > thomas_max_res_all {
             thomas_max_res_all = row.thomas_residual;
         }
-        let cdiff = (row.v_gw_thomas - row.v_gw_closed_form).abs();
+        let cdiff = (row.v_gw_thomas - row.v_gw_closed_form).abs()
+            / row.v_gw_closed_form.abs().max(1e-300);
         if cdiff > closed_form_max_diff {
             closed_form_max_diff = cdiff;
         }
@@ -1879,7 +1993,7 @@ fn main() {
     assert_eq!(best_k, 20, "GW interior minimum must be k_* = 20");
     let row_k20 = &gw_scan[19];
     let v_gw_asymptote = 0.5 * eps_gw * v_uv * v_uv;
-    let binding_depth = v_gw_asymptote - row_k20.v_gw_thomas;
+    let binding_depth = -row_k20.v_gw_thomas;
     let u_star = 20.0 * ell;
     let v_gw_d2_u = 2.0
         * eps_gw
@@ -2005,12 +2119,17 @@ fn main() {
     } else {
         vec![8, 12, 16]
     };
-    let kappas: Vec<f64> = if mode == "full" {
-        vec![0.50, 0.35, 0.25]
+    let extrap_grids: Vec<usize> = if mode == "full" {
+        vec![24, 32, 48]
     } else {
-        vec![0.60, 0.45]
+        vec![8, 12, 16]
     };
-    let kappa_ref = kappas[0];
+    let kappas: Vec<f64> = if mode == "full" {
+        vec![0.65, 0.50, 0.35]
+    } else {
+        vec![0.65, 0.50]
+    };
+    let kappa_ref = 0.50_f64;
     let mut bf_sweep_z4 = Vec::with_capacity(bf_grids.len());
     let mut bf_sweep_d4 = Vec::with_capacity(bf_grids.len());
     for &l_sz in &bf_grids {
@@ -2018,52 +2137,38 @@ fn main() {
         bf_sweep_d4.push(integrate_bf_parallel(&d4, l_sz, kappa_ref, c0_d4_coord, threads));
     }
 
-    // Extrapolate c_adj(kappa) -> 0 using finest grid (plus L-extrapolated kappa_ref correction)
-    let n_fine = *bf_grids.last().unwrap();
+    // Extrapolate each external momentum kappa independently to L -> inf in 1 / L^2
+    // (avoiding O(1 / (kappa L)^2) finite-volume bias across distinct kappa values),
+    // then apply exact 1-loop Symanzik extrapolation c_0 + A k^2 + B k^2 ln(k^2) -> c_0.
     let mut z4_k_pts = Vec::with_capacity(kappas.len());
     let mut d4_k_pts = Vec::with_capacity(kappas.len());
-    let bf_rich_tail_z4 = if bf_sweep_z4.len() >= 3 {
-        &bf_sweep_z4[(bf_sweep_z4.len() - 3)..]
-    } else {
-        &bf_sweep_z4[..]
-    };
-    let bf_rich_tail_d4 = if bf_sweep_d4.len() >= 3 {
-        &bf_sweep_d4[(bf_sweep_d4.len() - 3)..]
-    } else {
-        &bf_sweep_d4[..]
-    };
-    let z4_l_inf_ref = neville_extrapolate(
-        &bf_rich_tail_z4
-            .iter()
-            .map(|r| (1.0 / ((r.l_size * r.l_size) as f64), r.c_adj_coord))
-            .collect::<Vec<_>>(),
-    );
-    let d4_l_inf_ref = neville_extrapolate(
-        &bf_rich_tail_d4
-            .iter()
-            .map(|r| (1.0 / ((r.l_size * r.l_size) as f64), r.c_adj_coord))
-            .collect::<Vec<_>>(),
-    );
-    let z4_fv_shift = z4_l_inf_ref - bf_sweep_z4.last().unwrap().c_adj_coord;
-    let d4_fv_shift = d4_l_inf_ref - bf_sweep_d4.last().unwrap().c_adj_coord;
-
-    for (idx, &kap) in kappas.iter().enumerate() {
-        let rz = if idx == 0 {
-            bf_sweep_z4.last().unwrap().clone()
+    for &kap in &kappas {
+        let mut z4_l_pts = Vec::with_capacity(extrap_grids.len());
+        let mut d4_l_pts = Vec::with_capacity(extrap_grids.len());
+        if (kap - kappa_ref).abs() < 1e-12 {
+            let tail_z4 = &bf_sweep_z4[(bf_sweep_z4.len() - extrap_grids.len())..];
+            let tail_d4 = &bf_sweep_d4[(bf_sweep_d4.len() - extrap_grids.len())..];
+            for r in tail_z4 {
+                z4_l_pts.push((1.0 / ((r.l_size * r.l_size) as f64), r.c_adj_coord));
+            }
+            for r in tail_d4 {
+                d4_l_pts.push((1.0 / ((r.l_size * r.l_size) as f64), r.c_adj_coord));
+            }
         } else {
-            integrate_bf_parallel(&z4, n_fine, kap, C0_Z4_REF, threads)
-        };
-        let rd = if idx == 0 {
-            bf_sweep_d4.last().unwrap().clone()
-        } else {
-            integrate_bf_parallel(&d4, n_fine, kap, c0_d4_coord, threads)
-        };
-        z4_k_pts.push((kap * kap, rz.c_adj_coord + z4_fv_shift));
-        d4_k_pts.push((kap * kap, rd.c_adj_coord + d4_fv_shift));
+            for &l_sz in &extrap_grids {
+                let rz = integrate_bf_parallel(&z4, l_sz, kap, C0_Z4_REF, threads);
+                let rd = integrate_bf_parallel(&d4, l_sz, kap, c0_d4_coord, threads);
+                let inv_l2 = 1.0 / ((l_sz * l_sz) as f64);
+                z4_l_pts.push((inv_l2, rz.c_adj_coord));
+                d4_l_pts.push((inv_l2, rd.c_adj_coord));
+            }
+        }
+        z4_k_pts.push((kap * kap, neville_extrapolate(&z4_l_pts)));
+        d4_k_pts.push((kap * kap, neville_extrapolate(&d4_l_pts)));
     }
 
-    let c_adj_z4_computed = neville_extrapolate(&z4_k_pts);
-    let c_adj_d4_coord_computed = neville_extrapolate(&d4_k_pts);
+    let c_adj_z4_computed = symanzik_kappa_extrapolate(&z4_k_pts);
+    let c_adj_d4_coord_computed = symanzik_kappa_extrapolate(&d4_k_pts);
     let vol1_adj_shift = (11.0 / (96.0 * PI * PI)) * LN_2;
     let c_adj_d4_vol1_computed = c_adj_d4_coord_computed + vol1_adj_shift;
 
@@ -2322,7 +2427,10 @@ fn main() {
     ));
     out.push_str(&format!(
         "      \"closed_form_diff_k20\": {},\n",
-        fmt_f((row_k20.v_gw_thomas - row_k20.v_gw_closed_form).abs())
+        fmt_f(
+            (row_k20.v_gw_thomas - row_k20.v_gw_closed_form).abs()
+                / row_k20.v_gw_closed_form.abs().max(1e-300)
+        )
     ));
     out.push_str(&format!(
         "      \"sensitivity_d_ln_hier_d_eps\": {},\n",
@@ -2947,14 +3055,16 @@ mod tests {
         for k in 1..=35 {
             let r = solve_gw_shell_bvp(eps, v_uv, v_ir, k);
             assert!(r.thomas_residual < 1e-13);
-            assert!((r.v_gw_thomas - r.v_gw_closed_form).abs() < 1e-13);
+            let rel_diff =
+                (r.v_gw_thomas - r.v_gw_closed_form).abs() / r.v_gw_closed_form.abs().max(1e-300);
+            assert!(rel_diff < 1e-13);
             if r.v_gw_thomas < best_v {
                 best_v = r.v_gw_thomas;
                 best_k = k;
             }
         }
         assert_eq!(best_k, 20);
-        assert!(best_v < 0.5 * eps * v_uv * v_uv);
+        assert!(best_v < 0.0);
 
         // Massless control must be strictly decreasing with no interior minimum
         let lam = horo_lambda();
@@ -3024,6 +3134,15 @@ mod tests {
             (su3.lambda_d4_over_z4_vol1 - su3.lambda_ms_over_z4 / su3.lambda_ms_over_d4_vol1).abs()
                 < 1e-14
         );
+
+        let sym_pts: Vec<(f64, f64)> = [0.65_f64, 0.50, 0.35]
+            .iter()
+            .map(|&k| {
+                let x = k * k;
+                (x, 0.044956 - 0.0025 * x + 0.001055 * x * x.ln())
+            })
+            .collect();
+        assert!((symanzik_kappa_extrapolate(&sym_pts) - 0.044956).abs() < 1e-13);
     }
 
     #[test]

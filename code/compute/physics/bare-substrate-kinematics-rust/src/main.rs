@@ -521,56 +521,82 @@ fn eigen_residual(a: &[f64], n: usize, eval: f64, evecs: &[f64], col: usize) -> 
     sum_sq.sqrt()
 }
 
-// Small dense linear system solver with partial pivoting
-fn solve_linear(mut mat: Vec<Vec<f64>>, mut rhs: Vec<f64>) -> Vec<f64> {
-    let n = rhs.len();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = mat[col][col].abs();
-        for row in (col + 1)..n {
-            if mat[row][col].abs() > best {
-                best = mat[row][col].abs();
-                piv = row;
+// Column-normalized Householder QR least squares (avoids squaring Vandermonde condition numbers)
+fn least_squares(rows: &[Vec<f64>], ys: &[f64]) -> Vec<f64> {
+    let n = rows.len();
+    assert!(n > 0 && n == ys.len(), "mismatched least-squares dimensions");
+    let m = rows[0].len();
+    assert!(m > 0 && n >= m, "underdetermined least-squares system");
+
+    let mut scale = vec![0.0_f64; m];
+    for j in 0..m {
+        let mut s = 0.0_f64;
+        for row in rows {
+            s += row[j] * row[j];
+        }
+        scale[j] = s.sqrt();
+        assert!(scale[j] > 1e-300, "zero column in least-squares fit");
+    }
+
+    let mut r_mat: Vec<Vec<f64>> = rows
+        .iter()
+        .map(|row| (0..m).map(|j| row[j] / scale[j]).collect())
+        .collect();
+    let mut qty = ys.to_vec();
+
+    for k in 0..m {
+        let mut norm_sq = 0.0_f64;
+        for i in k..n {
+            norm_sq += r_mat[i][k] * r_mat[i][k];
+        }
+        let norm = norm_sq.sqrt();
+        assert!(norm > 1e-14, "rank-deficient least-squares system");
+        let alpha = if r_mat[k][k] >= 0.0 { -norm } else { norm };
+        let mut v = vec![0.0_f64; n - k];
+        v[0] = r_mat[k][k] - alpha;
+        for i in (k + 1)..n {
+            v[i - k] = r_mat[i][k];
+        }
+        let mut v_sq = 0.0_f64;
+        for &vi in &v {
+            v_sq += vi * vi;
+        }
+        if v_sq <= 1e-300 {
+            continue;
+        }
+        for j in k..m {
+            let mut dot = 0.0_f64;
+            for i in k..n {
+                dot += v[i - k] * r_mat[i][j];
+            }
+            let factor = 2.0 * dot / v_sq;
+            for i in k..n {
+                r_mat[i][j] -= factor * v[i - k];
             }
         }
-        assert!(best > 1e-18, "singular linear system in least-squares fit");
-        if piv != col {
-            mat.swap(col, piv);
-            rhs.swap(col, piv);
+        let mut dot_y = 0.0_f64;
+        for i in k..n {
+            dot_y += v[i - k] * qty[i];
         }
-        let diag = mat[col][col];
-        for row in (col + 1)..n {
-            let factor = mat[row][col] / diag;
-            for k in col..n {
-                mat[row][k] -= factor * mat[col][k];
-            }
-            rhs[row] -= factor * rhs[col];
+        let factor_y = 2.0 * dot_y / v_sq;
+        for i in k..n {
+            qty[i] -= factor_y * v[i - k];
         }
     }
-    let mut sol = vec![0.0_f64; n];
-    for i in (0..n).rev() {
-        let mut s = rhs[i];
-        for j in (i + 1)..n {
-            s -= mat[i][j] * sol[j];
+
+    let mut sol = vec![0.0_f64; m];
+    for i in (0..m).rev() {
+        let mut s = qty[i];
+        for j in (i + 1)..m {
+            s -= r_mat[i][j] * sol[j];
         }
-        sol[i] = s / mat[i][i];
+        assert!(r_mat[i][i].abs() > 1e-14, "singular R diagonal in least-squares fit");
+        sol[i] = s / r_mat[i][i];
+    }
+    for j in 0..m {
+        sol[j] /= scale[j];
     }
     sol
-}
-
-fn least_squares(rows: &[Vec<f64>], ys: &[f64]) -> Vec<f64> {
-    let m = rows[0].len();
-    let mut ata = vec![vec![0.0_f64; m]; m];
-    let mut aty = vec![0.0_f64; m];
-    for (row, &y) in rows.iter().zip(ys.iter()) {
-        for i in 0..m {
-            aty[i] += row[i] * y;
-            for j in 0..m {
-                ata[i][j] += row[i] * row[j];
-            }
-        }
-    }
-    solve_linear(ata, aty)
 }
 
 // =================================================================================================
@@ -644,8 +670,10 @@ mod part_a_isotropy_and_mixer {
 
     pub fn dirac_mixer_energy(k: [f64; 4], m_cycle: f64) -> f64 {
         let g2 = d4_g_sq(k);
-        let c_val = m_cycle.cos() - 2.0 * (m_cycle / 2.0).cos().powi(2) * g2;
-        c_val.clamp(-1.0, 1.0).acos()
+        let sh = (0.5 * m_cycle).sin();
+        let ch = (0.5 * m_cycle).cos();
+        let arg = (sh * sh + ch * ch * g2).clamp(0.0, 1.0).sqrt();
+        2.0 * arg.asin()
     }
 
     // One-line fine-coin band E(k) = eps(k) - m with cos(eps) = cos(k) cos(m)
@@ -1598,17 +1626,21 @@ mod part_b_quartic_continuum {
         let a_mem = member_a_exact(m);
         let alpha_c = 4.0 * a_mem / a_b;
         let r_box = 16.0 * a_b;
+        // Keep radial momenta inside the physical D_4 single-valley Brillouin lobe k_n <= pi / 2
+        // so high-k Bessel modes cannot hybridize with the q = pi lattice fermion doubler
+        let n_eff = n_r.min(((0.5 * r_box).floor() as usize).max(32));
+        let m_eff = m_q.max(3 * n_eff);
         let (ks, v_mat, ortho_err) =
-            build_l0_potential_matrix(n_r, m_q, r_box, alpha_c, w_soft, knot_amp, knot_width);
+            build_l0_potential_matrix(n_eff, m_eff, r_box, alpha_c, w_soft, knot_amp, knot_width);
 
         // K = 0 full solve + residual verification
         let mut h0 = v_mat.clone();
-        for i in 0..n_r {
-            h0[i * n_r + i] += kinetic_l0_d4(m, 0.0, ks[i]);
+        for i in 0..n_eff {
+            h0[i * n_eff + i] += kinetic_l0_d4(m, 0.0, ks[i]);
         }
-        let (eigs0, vecs0) = sym_eigen_full(&h0, n_r);
+        let (eigs0, vecs0) = sym_eigen_full(&h0, n_eff);
         let e0 = eigs0[0];
-        let residual_k0 = eigen_residual(&h0, n_r, e0, &vecs0, 0);
+        let residual_k0 = eigen_residual(&h0, n_eff, e0, &vecs0, 0);
 
         // Solve at K_1..K_4 and extract exact Taylor (a, c, d) from (E(K) - E0)/K^2 = a + c K^2 + d K^4
         let dk = 0.02 * m;
@@ -1617,10 +1649,10 @@ mod part_b_quartic_continuum {
         let mut ys = Vec::with_capacity(4);
         for &kv in &k_list {
             let mut hk = v_mat.clone();
-            for i in 0..n_r {
-                hk[i * n_r + i] += kinetic_l0_d4(m, kv, ks[i]);
+            for i in 0..n_eff {
+                hk[i * n_eff + i] += kinetic_l0_d4(m, kv, ks[i]);
             }
-            let ek = sym_eigen_vals(&hk, n_r)[0];
+            let ek = sym_eigen_vals(&hk, n_eff)[0];
             let k2 = kv * kv;
             rows.push(vec![1.0, k2, k2 * k2]);
             ys.push((ek - e0) / k2);
@@ -1905,7 +1937,8 @@ mod part_c_moving_clock_darwin {
                 let dot = (HUSK_VECTORS[h][0] as f64) * k[0]
                     + (HUSK_VECTORS[h][1] as f64) * k[1]
                     + (HUSK_VECTORS[h][2] as f64) * k[2];
-                s += HUSK_WEIGHTS[h] * 2.0 * (1.0 - dot.cos());
+                let sh = (0.5 * dot).sin();
+                s += HUSK_WEIGHTS[h] * 4.0 * sh * sh;
             }
             s
         }
@@ -1972,7 +2005,7 @@ mod part_c_moving_clock_darwin {
                 .iter()
                 .map(|v| v.abs())
                 .fold(0.0_f64, |acc, v| acc.max(v));
-            let tol = 1e-9 * top;
+            let tol = 1e-12 * top;
 
             let mut gauge18 = 0usize;
             let mut quad_sum = 0.0_f64;
@@ -2088,6 +2121,7 @@ mod part_c_moving_clock_darwin {
                         sin_th * phi.sin(),
                         th.cos(),
                     ];
+                    let mut low_k_coeffs: Option<(f64, f64)> = None;
                     for ir in 0..16 {
                         let u = 0.5 * u_max * (GL16_NODES[ir] + 1.0);
                         let wu = 0.5 * u_max * GL16_WEIGHTS[ir];
@@ -2098,7 +2132,28 @@ mod part_c_moving_clock_darwin {
                         let rho = hydrogen_form_factor(state, a_b, r);
                         // d^3k / eps = r^2 sin(th) dr dth dphi / eps
                         let w = wp * wt * wu * sin_th * r * r * dr_du * rho / eps;
-                        let (xv, _, _) = self.darwin_x(k);
+                        let xv = if r < 1e-2 {
+                            // Extract exact directional (c2, c4) from the live 32-plaquette curl-curl
+                            // matrix at well-conditioned momenta s1 = 1e-2, s2 = 2e-2 to avoid
+                            // O(k^2) float cancellation when a_B >> 1
+                            let (c2, c4) = *low_k_coeffs.get_or_insert_with(|| {
+                                let s1 = 1e-2_f64;
+                                let s2 = 2e-2_f64;
+                                let (x1, _, _) =
+                                    self.darwin_x([s1 * dir[0], s1 * dir[1], s1 * dir[2]]);
+                                let (x2, _, _) =
+                                    self.darwin_x([s2 * dir[0], s2 * dir[1], s2 * dir[2]]);
+                                let y1 = (1.0 - x1) / (s1 * s1);
+                                let y2 = (1.0 - x2) / (s2 * s2);
+                                let c2_dir = (4.0 * y1 - y2) / 3.0;
+                                let c4_dir = (y2 - y1) / (3.0 * s1 * s1);
+                                (c2_dir, c4_dir)
+                            });
+                            let r2 = r * r;
+                            1.0 - c2 * r2 - c4 * r2 * r2
+                        } else {
+                            self.darwin_x(k).0
+                        };
                         num += xv * w;
                         den += w;
                     }
@@ -2303,32 +2358,39 @@ mod part_c_moving_clock_darwin {
         };
         let alpha_c = 4.0 * a_mem / a_b;
         let r_box = 20.0 * a_b;
-        let (ks0, v0_coul, _) =
-            build_l0_potential_matrix(n_r, m_q, r_box, alpha_c, w_soft, 0.0, 3.0);
-        let (_, v0_knot, _) = if knot_amp > 0.0 {
-            build_l0_potential_matrix(n_r, m_q, r_box, 0.0, w_soft, knot_amp, 3.0)
+        // Keep discrete D_4 walk momenta inside the physical single-valley Brillouin lobe k_n <= pi / 2
+        let n_eff = if use_d4_walk {
+            n_r.min(((0.5 * r_box).floor() as usize).max(32))
         } else {
-            (Vec::new(), vec![0.0_f64; n_r * n_r], 0.0)
+            n_r
         };
-        let (ks1, v1, l1_ortho) = build_l1_potential_matrix(n_r, m_q, r_box, alpha_c, w_soft);
+        let m_eff = m_q.max(3 * n_eff);
+        let (ks0, v0_coul, _) =
+            build_l0_potential_matrix(n_eff, m_eff, r_box, alpha_c, w_soft, 0.0, 3.0);
+        let (_, v0_knot, _) = if knot_amp > 0.0 {
+            build_l0_potential_matrix(n_eff, m_eff, r_box, 0.0, w_soft, knot_amp, 3.0)
+        } else {
+            (Vec::new(), vec![0.0_f64; n_eff * n_eff], 0.0)
+        };
+        let (ks1, v1, l1_ortho) = build_l1_potential_matrix(n_eff, m_eff, r_box, alpha_c, w_soft);
 
         // Solve K = 0 for 1s, 2s, 2p0, 2p1
-        let mut h0_s = vec![0.0_f64; n_r * n_r];
-        for idx in 0..(n_r * n_r) {
+        let mut h0_s = vec![0.0_f64; n_eff * n_eff];
+        for idx in 0..(n_eff * n_eff) {
             h0_s[idx] = v0_coul[idx] + v0_knot[idx];
         }
-        for i in 0..n_r {
-            h0_s[i * n_r + i] += kinetic_channel(use_d4_walk, m, 0.0, ks0[i], "s");
+        for i in 0..n_eff {
+            h0_s[i * n_eff + i] += kinetic_channel(use_d4_walk, m, 0.0, ks0[i], "s");
         }
-        let eigs_s0 = sym_eigen_vals(&h0_s, n_r);
+        let eigs_s0 = sym_eigen_vals(&h0_s, n_eff);
         let e0_1s = eigs_s0[0];
         let e0_2s = eigs_s0[1];
 
         let mut h0_p = v1.clone();
-        for i in 0..n_r {
-            h0_p[i * n_r + i] += kinetic_channel(use_d4_walk, m, 0.0, ks1[i], "2p0");
+        for i in 0..n_eff {
+            h0_p[i * n_eff + i] += kinetic_channel(use_d4_walk, m, 0.0, ks1[i], "2p0");
         }
-        let e0_2p = sym_eigen_vals(&h0_p, n_r)[0];
+        let e0_2p = sym_eigen_vals(&h0_p, n_eff)[0];
 
         // Extract K^2 curvature by 2-point Richardson (K1, K2) eliminating O(K^4)
         let k1 = 0.025 * m;
@@ -2347,20 +2409,20 @@ mod part_c_moving_clock_darwin {
          -> f64 {
             let v_scale =
                 1.0 - 0.5 * s_factor * (a_mem * a_mem * kv * kv / C_STAR_SQ) * (1.0 + c_ang);
-            let mut hk = vec![0.0_f64; n_r * n_r];
+            let mut hk = vec![0.0_f64; n_eff * n_eff];
             if let Some(vk) = v_knot {
-                for idx in 0..(n_r * n_r) {
+                for idx in 0..(n_eff * n_eff) {
                     hk[idx] = v_scale * v_coul[idx] + vk[idx];
                 }
             } else {
-                for idx in 0..(n_r * n_r) {
+                for idx in 0..(n_eff * n_eff) {
                     hk[idx] = v_scale * v_coul[idx];
                 }
             }
-            for i in 0..n_r {
-                hk[i * n_r + i] += kinetic_channel(use_d4_walk, m, kv, ks[i], channel);
+            for i in 0..n_eff {
+                hk[i * n_eff + i] += kinetic_channel(use_d4_walk, m, kv, ks[i], channel);
             }
-            sym_eigen_vals(&hk, n_r)[eig_idx]
+            sym_eigen_vals(&hk, n_eff)[eig_idx]
         };
 
         let extract_curv = |ks: &[f64],

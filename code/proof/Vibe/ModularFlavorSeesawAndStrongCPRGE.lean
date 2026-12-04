@@ -940,7 +940,6 @@ theorem thm_mfs_flavor_seesaw_strongcp_honest_boundary :
             gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) =
           thetaMax + (gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) := by
       field_simp [hCoefNe, hLoopNe]
-      ring
     rw [hSimp]
     have hExtra : 0 < (gNB ^ 2 * phiCP * f1) / (16 * Real.pi ^ 2) := div_pos hCoefPos hLoopPos
     linarith
