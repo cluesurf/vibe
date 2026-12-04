@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1239
+const MIN_HEADLINE_THEOREM_COUNT = 1275
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1430,6 +1430,48 @@ const REQUIRED_THEOREMS = [
   'thm_ymr_regge_schur_semigroup_associativity',
   'thm_ymr_bahr_dittrich_diffeomorphism_restoration_scaling',
   'thm_ymr_su2_racah_6j_triangle_and_orthogonality_identity',
+  // Vibe.D4YangMillsMassGapAnd24CellGauge (6 headline: native D_4 triangular MK-RG, 24-cell Balaban stability, 2T/2O/2I freezing hierarchy, GEVP & Cornell-Sommer, 24-cell weight-3 gauge QCA Bianchi/lightcone, Clay constructive-RG boundary)
+  'thm_dym_d4_triangular_mk_rg_positivity_and_scaling',
+  'thm_dym_24cell_balaban_small_large_field_stability',
+  'thm_dym_hurwitz_2t_2o_2i_su2_freezing_hierarchy',
+  'thm_dym_gevp_variational_bound_and_cornell_sommer',
+  'thm_dym_24cell_weight3_gauge_qca_bianchi_and_lightcone',
+  'thm_dym_clay_constructive_rg_obstruction_and_scope',
+  // Vibe.ChiralGaugeSMGAndNonPertLorentz (6 headline: 3-4-5-0 & Spin(10) asymmetric chiral anomaly, Golterman-Shamir Ward & Luttinger zero, chiral DW gauge profile, non-perturbative W(F_4) isotropic self-energy, strong-coupling Schwinger-Dyson contraction, chiral/Lorentzian Tier-C boundary)
+  'thm_cgl_asymmetric_chiral_3450_and_spin10_anomaly_cancellation',
+  'thm_cgl_golterman_shamir_ward_and_luttinger_zero_identity',
+  'thm_cgl_chiral_dw_left_right_asymmetric_gauge_profile',
+  'thm_cgl_nonpert_wf4_symmetry_forces_isotropic_self_energy',
+  'thm_cgl_strong_coupling_schwinger_dyson_contraction_and_speed_bound',
+  'thm_cgl_tier_c_chiral_continuum_and_lorentzian_scope',
+  // Vibe.EPRLQuantumGravityAndUnitaryCollapse (6 headline: EPRL simplicity & Immirzi asymptotics, indefinite Regge conformal-mode separation & Schur, 24-cell simplicial Euler & Regge-Schlaefli variation, unitary collapse Page & QES island transition, Hayden-Preskill Petz interior recovery, 4D QG & 3+1D collapse Tier-C boundary)
+  'thm_eqg_eprl_simplicity_map_and_immirzi_asymptotics',
+  'thm_eqg_indefinite_regge_conformal_mode_separation_and_schur',
+  'thm_eqg_24cell_simplicial_euler_and_regge_schlaefli_variation',
+  'thm_eqg_unitary_collapse_page_and_qes_island_transition',
+  'thm_eqg_hayden_preskill_petz_interior_recovery_bound',
+  'thm_eqg_tier_c_4d_qg_and_3p1d_collapse_scope',
+  // Vibe.Toric4DMemoryAndDynamicalLinkBell (6 headline: 4D toric 2-form chain complex & commutation, 4D macroscopic energy barrier vs 2D constant barrier, 4D Peierls thermal threshold & exponential lifetime, dynamical-link meson Gauss commutation, dynamical flux-tube Eberhard/CHSH window, bare-U self-correction & macro-Bell Tier-C boundary)
+  'thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation',
+  'thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier',
+  'thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime',
+  'thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation',
+  'thm_tmb_dynamical_flux_tube_eberhard_chsh_window',
+  'thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope',
+  // Vibe.D4ReflectionPositivityAndQuantumLinkDTheory (6 headline: D_4 site-mirror RP & T_2 PSD, D_4 root-mirror RP & 4D chessboard, 4-dim SO(5) QLM continuous SU(2) gauge invariance, triangle QLM Gauss commutation, D-Theory exponential xi vs decaying hyperbolic warp, 5D Coulomb & Clay Tier-C boundary)
+  'thm_rqd_d4_site_mirror_reflection_positivity_and_t2_psd',
+  'thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard',
+  'thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance',
+  'thm_rqd_qlm_plaquette_triangle_gauss_commutation',
+  'thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_depth',
+  'thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope',
+  // Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills (6 headline: exact 3-link Bakry-Emery & flat toron zero curvature, SU(2) Vandermonde repulsion & effective Hessian, Kotecky-Preiss polymer convergence & entropy-corrected string tension, 24-cell / diamond block Dobrushin strict improvement, 3D YM super-renormalizability & Karabali-Nair gap, 3D Balaban UV contraction & Wall-2 Tier-C boundary)
+  'thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature',
+  'thm_wty_vandermonde_toron_repulsion_and_effective_hessian',
+  'thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap',
+  'thm_wty_24cell_block_dobrushin_strict_improvement',
+  'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
+  'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

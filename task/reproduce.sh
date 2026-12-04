@@ -68,6 +68,12 @@ DEFAULT_RUST_CRATES=(
   "open3d-gauge-bell-qca-rust"
   "coupled-3d-chiral-smg-rust"
   "continuum-d4-ym-regge-rust"
+  "d4-ym-massgap-vibe-rust"
+  "chiral-gauge-smg-lorentz-rust"
+  "eprl-qg-unitary-collapse-rust"
+  "toric4d-memory-dynbell-rust"
+  "d4-rp-quantum-link-dtheory-rust"
+  "wall2-toron-polymer-3dym-rust"
 )
 
 MODE=""

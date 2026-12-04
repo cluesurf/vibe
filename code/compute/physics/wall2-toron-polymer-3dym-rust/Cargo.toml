@@ -1,0 +1,10 @@
+[package]
+name = "wall2-toron-polymer-3dym-rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
