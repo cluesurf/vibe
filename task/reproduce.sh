@@ -78,6 +78,12 @@ DEFAULT_RUST_CRATES=(
   "wilson-flow-jacobian-polchinski-rust"
   "d3-d4-block-massgap-3d-balaban-rust"
   "os-continuum-massgap-audit-rust"
+  "hyperbolic-hierarchy-d4-matching-rust"
+  "modular-flavor-seesaw-strongcp-rust"
+  "collapse-bounds-3d-sphaleron-rust"
+  "dark-sector-joint-cosmology-rust"
+  "human-sleep-unity-valence-rust"
+  "bare-substrate-kinematics-rust"
 )
 
 MODE=""

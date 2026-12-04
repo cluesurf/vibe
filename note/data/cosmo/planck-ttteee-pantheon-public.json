@@ -1,0 +1,1490 @@
+{
+  "schema": "vibe-cosmo-planck-te-ee-pantheon-v1",
+  "description": "Public CMB polarization and Type Ia supernova bundle combining official NASA IRSA Planck 2018 PR3 binned TE and EE spectra with exact 20-bin GLS-compressed Pantheon+ SH0ES Hubble-flow distances and STAT+SYS covariance.",
+  "provenance": {
+    "planck_2018_pr3_te_binned": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/COM_PowerSpect_CMB-TE-binned_R3.02.txt",
+      "bytes": 5698,
+      "sha256": "191a588f9000885e931739ddb4f88717c29f79a45abd337837dac8032aed0137",
+      "citation": "Planck Collaboration 2018 V (A&A 641, A5, arXiv:1907.12875), NASA IRSA PR3 R3.02"
+    },
+    "planck_2018_pr3_ee_binned": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/COM_PowerSpect_CMB-EE-binned_R3.02.txt",
+      "bytes": 5698,
+      "sha256": "bd30fc1121c0d1c2e1a6ac997b30ac14ea1fdd42bc91ecc40d594c00463ffdb2",
+      "citation": "Planck Collaboration 2018 V (A&A 641, A5, arXiv:1907.12875), NASA IRSA PR3 R3.02"
+    },
+    "planck_2018_pr3_theory": {
+      "url": "https://irsa.ipac.caltech.edu/data/Planck/release_3/ancillary-data/cosmoparams/COM_PowerSpect_CMB-base-plikHM-TTTEEE-lowl-lowE-lensing-minimum-theory_R3.01.txt",
+      "bytes": 205647,
+      "sha256": "50eecd4422e22026070bdacf9fa8a7e7ef3badf4fa50fffea040df669715cf51",
+      "ell_min": 2,
+      "ell_max": 2508,
+      "multipole_count": 2507,
+      "citation": "Planck Collaboration 2018 VI (A&A 641, A6, arXiv:1807.06209), NASA IRSA PR3 R3.01"
+    },
+    "pantheon_plus_dat": {
+      "url": "https://raw.githubusercontent.com/PantheonPlusSH0ES/DataRelease/main/Pantheon%2B_Data/4_DISTANCES_AND_COVAR/Pantheon%2BSH0ES.dat",
+      "bytes": 579283,
+      "sha256": "1cb0fc379ef066afdc2ffd1857681cc478024570d8a3eba284fb645775198cf8",
+      "total_light_curves": 1701,
+      "hubble_flow_count": 1590,
+      "citation": "Brout et al. 2022 (ApJ 938, 110, arXiv:2202.04077) and Scolnic et al. 2022 (ApJ 938, 113)"
+    },
+    "pantheon_plus_stat_sys_cov": {
+      "url": "https://raw.githubusercontent.com/PantheonPlusSH0ES/DataRelease/main/Pantheon%2B_Data/4_DISTANCES_AND_COVAR/Pantheon%2BSH0ES_STAT%2BSYS.cov",
+      "bytes": 33284960,
+      "sha256": "abf806d966485e64afdb359c87bffc0ecc00d05eff0a31ced66f247385df0fdc",
+      "matrix_dim": 1701,
+      "citation": "Brout et al. 2022 Pantheon+SH0ES STAT+SYS covariance matrix"
+    }
+  },
+  "planck_2018_pr3_te": {
+    "bin_count": 66,
+    "ell_eff_min": 47.711224,
+    "ell_eff_max": 1988.02414,
+    "baseline_lcdm_chi2": 72.740137,
+    "bins": [
+      {
+        "ell_eff": 47.711224,
+        "d_ell_obs": 0.740662,
+        "sigma_minus": 0.660646,
+        "sigma_plus": 0.660646,
+        "sigma_sym": 0.660646,
+        "d_ell_lcdm": 1.029041,
+        "d_ell_theory_interp": 0.93529
+      },
+      {
+        "ell_eff": 76.471607,
+        "d_ell_obs": -7.770126,
+        "sigma_minus": 0.843982,
+        "sigma_plus": 0.843982,
+        "sigma_sym": 0.843982,
+        "d_ell_lcdm": -8.551632,
+        "d_ell_theory_interp": -8.812449
+      },
+      {
+        "ell_eff": 105.917385,
+        "d_ell_obs": -27.396149,
+        "sigma_minus": 1.161194,
+        "sigma_plus": 1.161194,
+        "sigma_sym": 1.161194,
+        "d_ell_lcdm": -26.576981,
+        "d_ell_theory_interp": -27.039256
+      },
+      {
+        "ell_eff": 135.605348,
+        "d_ell_obs": -41.729629,
+        "sigma_minus": 1.416449,
+        "sigma_plus": 1.416449,
+        "sigma_sym": 1.416449,
+        "d_ell_lcdm": -42.613171,
+        "d_ell_theory_interp": -43.14963
+      },
+      {
+        "ell_eff": 165.405597,
+        "d_ell_obs": -46.684831,
+        "sigma_minus": 1.492258,
+        "sigma_plus": 1.492258,
+        "sigma_sym": 1.492258,
+        "d_ell_lcdm": -43.411644,
+        "d_ell_theory_interp": -43.748316
+      },
+      {
+        "ell_eff": 195.26687,
+        "d_ell_obs": -19.46023,
+        "sigma_minus": 1.463263,
+        "sigma_plus": 1.463263,
+        "sigma_sym": 1.463263,
+        "d_ell_lcdm": -21.222731,
+        "d_ell_theory_interp": -21.115126
+      },
+      {
+        "ell_eff": 225.164945,
+        "d_ell_obs": 21.742129,
+        "sigma_minus": 1.597174,
+        "sigma_plus": 1.597174,
+        "sigma_sym": 1.597174,
+        "d_ell_lcdm": 21.130302,
+        "d_ell_theory_interp": 21.818629
+      },
+      {
+        "ell_eff": 255.086908,
+        "d_ell_obs": 68.256316,
+        "sigma_minus": 1.978011,
+        "sigma_plus": 1.978011,
+        "sigma_sym": 1.978011,
+        "d_ell_lcdm": 70.292303,
+        "d_ell_theory_interp": 71.462311
+      },
+      {
+        "ell_eff": 285.025248,
+        "d_ell_obs": 107.731293,
+        "sigma_minus": 2.35241,
+        "sigma_plus": 2.35241,
+        "sigma_sym": 2.35241,
+        "d_ell_lcdm": 107.898473,
+        "d_ell_theory_interp": 109.22941
+      },
+      {
+        "ell_eff": 314.975304,
+        "d_ell_obs": 119.378961,
+        "sigma_minus": 2.491797,
+        "sigma_plus": 2.491797,
+        "sigma_sym": 2.491797,
+        "d_ell_lcdm": 118.474043,
+        "d_ell_theory_interp": 119.529865
+      },
+      {
+        "ell_eff": 344.934027,
+        "d_ell_obs": 92.93816,
+        "sigma_minus": 2.35589,
+        "sigma_plus": 2.35589,
+        "sigma_sym": 2.35589,
+        "d_ell_lcdm": 96.338723,
+        "d_ell_theory_interp": 96.730363
+      },
+      {
+        "ell_eff": 374.899344,
+        "d_ell_obs": 47.152372,
+        "sigma_minus": 2.090139,
+        "sigma_plus": 2.090139,
+        "sigma_sym": 2.090139,
+        "d_ell_lcdm": 48.446698,
+        "d_ell_theory_interp": 47.997574
+      },
+      {
+        "ell_eff": 404.869791,
+        "d_ell_obs": -8.164625,
+        "sigma_minus": 1.911925,
+        "sigma_plus": 1.911925,
+        "sigma_sym": 1.911925,
+        "d_ell_lcdm": -8.22015,
+        "d_ell_theory_interp": -9.376755
+      },
+      {
+        "ell_eff": 434.844309,
+        "d_ell_obs": -55.068628,
+        "sigma_minus": 1.880803,
+        "sigma_plus": 1.880803,
+        "sigma_sym": 1.880803,
+        "d_ell_lcdm": -53.652168,
+        "d_ell_theory_interp": -55.11774
+      },
+      {
+        "ell_eff": 464.822111,
+        "d_ell_obs": -76.207192,
+        "sigma_minus": 1.866548,
+        "sigma_plus": 1.866548,
+        "sigma_sym": 1.866548,
+        "d_ell_lcdm": -73.026054,
+        "d_ell_theory_interp": -74.290421
+      },
+      {
+        "ell_eff": 494.802601,
+        "d_ell_obs": -64.166297,
+        "sigma_minus": 1.78977,
+        "sigma_plus": 1.78977,
+        "sigma_sym": 1.78977,
+        "d_ell_lcdm": -62.589507,
+        "d_ell_theory_interp": -63.216581
+      },
+      {
+        "ell_eff": 524.78532,
+        "d_ell_obs": -31.207227,
+        "sigma_minus": 1.674372,
+        "sigma_plus": 1.674372,
+        "sigma_sym": 1.674372,
+        "d_ell_lcdm": -30.867332,
+        "d_ell_theory_interp": -30.663255
+      },
+      {
+        "ell_eff": 554.769905,
+        "d_ell_obs": 4.607858,
+        "sigma_minus": 1.766913,
+        "sigma_plus": 1.766913,
+        "sigma_sym": 1.766913,
+        "d_ell_lcdm": 5.072848,
+        "d_ell_theory_interp": 5.975358
+      },
+      {
+        "ell_eff": 584.756069,
+        "d_ell_obs": 25.425451,
+        "sigma_minus": 1.93763,
+        "sigma_plus": 1.93763,
+        "sigma_sym": 1.93763,
+        "d_ell_lcdm": 26.92966,
+        "d_ell_theory_interp": 28.135032
+      },
+      {
+        "ell_eff": 614.743583,
+        "d_ell_obs": 24.016289,
+        "sigma_minus": 2.070081,
+        "sigma_plus": 2.070081,
+        "sigma_sym": 2.070081,
+        "d_ell_lcdm": 22.74251,
+        "d_ell_theory_interp": 23.744755
+      },
+      {
+        "ell_eff": 644.732258,
+        "d_ell_obs": -5.075112,
+        "sigma_minus": 2.146917,
+        "sigma_plus": 2.146917,
+        "sigma_sym": 2.146917,
+        "d_ell_lcdm": -8.297305,
+        "d_ell_theory_interp": -7.903709
+      },
+      {
+        "ell_eff": 674.721939,
+        "d_ell_obs": -58.932506,
+        "sigma_minus": 2.227102,
+        "sigma_plus": 2.227102,
+        "sigma_sym": 2.227102,
+        "d_ell_lcdm": -55.727971,
+        "d_ell_theory_interp": -56.125242
+      },
+      {
+        "ell_eff": 704.712498,
+        "d_ell_obs": -99.201322,
+        "sigma_minus": 2.333827,
+        "sigma_plus": 2.333827,
+        "sigma_sym": 2.333827,
+        "d_ell_lcdm": -102.00219,
+        "d_ell_theory_interp": -103.041472
+      },
+      {
+        "ell_eff": 734.703827,
+        "d_ell_obs": -127.368099,
+        "sigma_minus": 2.411797,
+        "sigma_plus": 2.411797,
+        "sigma_sym": 2.411797,
+        "d_ell_lcdm": -129.670784,
+        "d_ell_theory_interp": -130.988652
+      },
+      {
+        "ell_eff": 764.695836,
+        "d_ell_obs": -122.19631,
+        "sigma_minus": 2.404855,
+        "sigma_plus": 2.404855,
+        "sigma_sym": 2.404855,
+        "d_ell_lcdm": -127.951113,
+        "d_ell_theory_interp": -129.060761
+      },
+      {
+        "ell_eff": 794.688447,
+        "d_ell_obs": -93.532265,
+        "sigma_minus": 2.33305,
+        "sigma_plus": 2.33305,
+        "sigma_sym": 2.33305,
+        "d_ell_lcdm": -96.758755,
+        "d_ell_theory_interp": -97.26415
+      },
+      {
+        "ell_eff": 824.681596,
+        "d_ell_obs": -46.243808,
+        "sigma_minus": 2.273815,
+        "sigma_plus": 2.273815,
+        "sigma_sym": 2.273815,
+        "d_ell_lcdm": -46.42664,
+        "d_ell_theory_interp": -46.178564
+      },
+      {
+        "ell_eff": 854.675226,
+        "d_ell_obs": 6.152562,
+        "sigma_minus": 2.277191,
+        "sigma_plus": 2.277191,
+        "sigma_sym": 2.277191,
+        "d_ell_lcdm": 6.346976,
+        "d_ell_theory_interp": 7.252177
+      },
+      {
+        "ell_eff": 884.669287,
+        "d_ell_obs": 44.597603,
+        "sigma_minus": 2.308352,
+        "sigma_plus": 2.308352,
+        "sigma_sym": 2.308352,
+        "d_ell_lcdm": 44.772283,
+        "d_ell_theory_interp": 46.010972
+      },
+      {
+        "ell_eff": 914.663738,
+        "d_ell_obs": 60.638016,
+        "sigma_minus": 2.296909,
+        "sigma_plus": 2.296909,
+        "sigma_sym": 2.296909,
+        "d_ell_lcdm": 57.871123,
+        "d_ell_theory_interp": 59.016574
+      },
+      {
+        "ell_eff": 944.658541,
+        "d_ell_obs": 46.298042,
+        "sigma_minus": 2.220806,
+        "sigma_plus": 2.220806,
+        "sigma_sym": 2.220806,
+        "d_ell_lcdm": 43.914395,
+        "d_ell_theory_interp": 44.608642
+      },
+      {
+        "ell_eff": 974.653663,
+        "d_ell_obs": 14.020569,
+        "sigma_minus": 2.128644,
+        "sigma_plus": 2.128644,
+        "sigma_sym": 2.128644,
+        "d_ell_lcdm": 10.326086,
+        "d_ell_theory_interp": 10.387441
+      },
+      {
+        "ell_eff": 1004.64908,
+        "d_ell_obs": -33.836127,
+        "sigma_minus": 2.208299,
+        "sigma_plus": 2.208299,
+        "sigma_sym": 2.208299,
+        "d_ell_lcdm": -29.672091,
+        "d_ell_theory_interp": -30.193853
+      },
+      {
+        "ell_eff": 1034.64476,
+        "d_ell_obs": -57.642243,
+        "sigma_minus": 2.293934,
+        "sigma_plus": 2.293934,
+        "sigma_sym": 2.293934,
+        "d_ell_lcdm": -62.145512,
+        "d_ell_theory_interp": -63.004592
+      },
+      {
+        "ell_eff": 1064.64068,
+        "d_ell_obs": -79.243385,
+        "sigma_minus": 2.360421,
+        "sigma_plus": 2.360421,
+        "sigma_sym": 2.360421,
+        "d_ell_lcdm": -77.299913,
+        "d_ell_theory_interp": -78.175025
+      },
+      {
+        "ell_eff": 1094.63683,
+        "d_ell_obs": -69.814386,
+        "sigma_minus": 2.423515,
+        "sigma_plus": 2.423515,
+        "sigma_sym": 2.423515,
+        "d_ell_lcdm": -72.453438,
+        "d_ell_theory_interp": -73.040666
+      },
+      {
+        "ell_eff": 1124.63318,
+        "d_ell_obs": -48.469979,
+        "sigma_minus": 2.469267,
+        "sigma_plus": 2.469267,
+        "sigma_sym": 2.469267,
+        "d_ell_lcdm": -52.176803,
+        "d_ell_theory_interp": -52.307694
+      },
+      {
+        "ell_eff": 1154.62972,
+        "d_ell_obs": -22.808584,
+        "sigma_minus": 2.498604,
+        "sigma_plus": 2.498604,
+        "sigma_sym": 2.498604,
+        "d_ell_lcdm": -25.889651,
+        "d_ell_theory_interp": -25.576092
+      },
+      {
+        "ell_eff": 1184.62643,
+        "d_ell_obs": -5.963471,
+        "sigma_minus": 2.507709,
+        "sigma_plus": 2.507709,
+        "sigma_sym": 2.507709,
+        "d_ell_lcdm": -3.998003,
+        "d_ell_theory_interp": -3.40222
+      },
+      {
+        "ell_eff": 1214.62331,
+        "d_ell_obs": 3.702869,
+        "sigma_minus": 2.492445,
+        "sigma_plus": 2.492445,
+        "sigma_sym": 2.492445,
+        "d_ell_lcdm": 5.886159,
+        "d_ell_theory_interp": 6.520594
+      },
+      {
+        "ell_eff": 1244.62034,
+        "d_ell_obs": 0.454689,
+        "sigma_minus": 2.464618,
+        "sigma_plus": 2.464618,
+        "sigma_sym": 2.464618,
+        "d_ell_lcdm": 1.3376,
+        "d_ell_theory_interp": 1.782417
+      },
+      {
+        "ell_eff": 1274.61751,
+        "d_ell_obs": -13.948781,
+        "sigma_minus": 2.456792,
+        "sigma_plus": 2.456792,
+        "sigma_sym": 2.456792,
+        "d_ell_lcdm": -14.601569,
+        "d_ell_theory_interp": -14.485653
+      },
+      {
+        "ell_eff": 1304.61481,
+        "d_ell_obs": -37.816639,
+        "sigma_minus": 2.50172,
+        "sigma_plus": 2.50172,
+        "sigma_sym": 2.50172,
+        "d_ell_lcdm": -35.068387,
+        "d_ell_theory_interp": -35.288863
+      },
+      {
+        "ell_eff": 1334.61223,
+        "d_ell_obs": -51.593383,
+        "sigma_minus": 2.605555,
+        "sigma_plus": 2.605555,
+        "sigma_sym": 2.605555,
+        "d_ell_lcdm": -52.21065,
+        "d_ell_theory_interp": -52.659944
+      },
+      {
+        "ell_eff": 1364.60976,
+        "d_ell_obs": -62.956769,
+        "sigma_minus": 2.745212,
+        "sigma_plus": 2.745212,
+        "sigma_sym": 2.745212,
+        "d_ell_lcdm": -60.027556,
+        "d_ell_theory_interp": -60.527315
+      },
+      {
+        "ell_eff": 1394.6074,
+        "d_ell_obs": -57.256083,
+        "sigma_minus": 2.888308,
+        "sigma_plus": 2.888308,
+        "sigma_sym": 2.888308,
+        "d_ell_lcdm": -56.271821,
+        "d_ell_theory_interp": -56.648941
+      },
+      {
+        "ell_eff": 1424.60514,
+        "d_ell_obs": -44.251304,
+        "sigma_minus": 3.010137,
+        "sigma_plus": 3.010137,
+        "sigma_sym": 3.010137,
+        "d_ell_lcdm": -42.814631,
+        "d_ell_theory_interp": -42.953315
+      },
+      {
+        "ell_eff": 1454.60297,
+        "d_ell_obs": -27.84453,
+        "sigma_minus": 3.097559,
+        "sigma_plus": 3.097559,
+        "sigma_sym": 3.097559,
+        "d_ell_lcdm": -24.578306,
+        "d_ell_theory_interp": -24.455633
+      },
+      {
+        "ell_eff": 1484.60089,
+        "d_ell_obs": -2.870643,
+        "sigma_minus": 3.146691,
+        "sigma_plus": 3.146691,
+        "sigma_sym": 3.146691,
+        "d_ell_lcdm": -7.526053,
+        "d_ell_theory_interp": -7.210185
+      },
+      {
+        "ell_eff": 1514.5989,
+        "d_ell_obs": 6.32898,
+        "sigma_minus": 3.164797,
+        "sigma_plus": 3.164797,
+        "sigma_sym": 3.164797,
+        "d_ell_lcdm": 3.432261,
+        "d_ell_theory_interp": 3.819182
+      },
+      {
+        "ell_eff": 1544.59698,
+        "d_ell_obs": 8.707582,
+        "sigma_minus": 3.171333,
+        "sigma_plus": 3.171333,
+        "sigma_sym": 3.171333,
+        "d_ell_lcdm": 5.955134,
+        "d_ell_theory_interp": 6.283588
+      },
+      {
+        "ell_eff": 1574.59513,
+        "d_ell_obs": -3.706919,
+        "sigma_minus": 3.194542,
+        "sigma_plus": 3.194542,
+        "sigma_sym": 3.194542,
+        "d_ell_lcdm": 0.70306,
+        "d_ell_theory_interp": 0.876674
+      },
+      {
+        "ell_eff": 1604.59335,
+        "d_ell_obs": -8.360467,
+        "sigma_minus": 3.263538,
+        "sigma_plus": 3.263538,
+        "sigma_sym": 3.263538,
+        "d_ell_lcdm": -9.265603,
+        "d_ell_theory_interp": -9.276037
+      },
+      {
+        "ell_eff": 1634.59164,
+        "d_ell_obs": -24.397124,
+        "sigma_minus": 3.394454,
+        "sigma_plus": 3.394454,
+        "sigma_sym": 3.394454,
+        "d_ell_lcdm": -19.841035,
+        "d_ell_theory_interp": -20.004063
+      },
+      {
+        "ell_eff": 1664.58999,
+        "d_ell_obs": -22.44571,
+        "sigma_minus": 3.583324,
+        "sigma_plus": 3.583324,
+        "sigma_sym": 3.583324,
+        "d_ell_lcdm": -27.3467,
+        "d_ell_theory_interp": -27.582942
+      },
+      {
+        "ell_eff": 1694.58839,
+        "d_ell_obs": -28.800342,
+        "sigma_minus": 3.810678,
+        "sigma_plus": 3.810678,
+        "sigma_sym": 3.810678,
+        "d_ell_lcdm": -29.694863,
+        "d_ell_theory_interp": -29.916086
+      },
+      {
+        "ell_eff": 1724.58686,
+        "d_ell_obs": -27.83241,
+        "sigma_minus": 4.05344,
+        "sigma_plus": 4.05344,
+        "sigma_sym": 4.05344,
+        "d_ell_lcdm": -26.8299,
+        "d_ell_theory_interp": -26.962864
+      },
+      {
+        "ell_eff": 1754.58537,
+        "d_ell_obs": -13.322792,
+        "sigma_minus": 4.294441,
+        "sigma_plus": 4.294441,
+        "sigma_sym": 4.294441,
+        "d_ell_lcdm": -20.447038,
+        "d_ell_theory_interp": -20.461738
+      },
+      {
+        "ell_eff": 1784.58394,
+        "d_ell_obs": -15.849756,
+        "sigma_minus": 4.527226,
+        "sigma_plus": 4.527226,
+        "sigma_sym": 4.527226,
+        "d_ell_lcdm": -13.14922,
+        "d_ell_theory_interp": -13.057618
+      },
+      {
+        "ell_eff": 1814.58255,
+        "d_ell_obs": -3.153075,
+        "sigma_minus": 4.756813,
+        "sigma_plus": 4.756813,
+        "sigma_sym": 4.756813,
+        "d_ell_lcdm": -7.448067,
+        "d_ell_theory_interp": -7.297408
+      },
+      {
+        "ell_eff": 1844.58121,
+        "d_ell_obs": -4.348252,
+        "sigma_minus": 4.997467,
+        "sigma_plus": 4.997467,
+        "sigma_sym": 4.997467,
+        "d_ell_lcdm": -4.923465,
+        "d_ell_theory_interp": -4.772322
+      },
+      {
+        "ell_eff": 1874.57991,
+        "d_ell_obs": 0.393332,
+        "sigma_minus": 5.268559,
+        "sigma_plus": 5.268559,
+        "sigma_sym": 5.268559,
+        "d_ell_lcdm": -5.839794,
+        "d_ell_theory_interp": -5.739592
+      },
+      {
+        "ell_eff": 1904.57865,
+        "d_ell_obs": -8.060619,
+        "sigma_minus": 5.588106,
+        "sigma_plus": 5.588106,
+        "sigma_sym": 5.588106,
+        "d_ell_lcdm": -9.242707,
+        "d_ell_theory_interp": -9.21879
+      },
+      {
+        "ell_eff": 1934.57743,
+        "d_ell_obs": -9.148535,
+        "sigma_minus": 5.966879,
+        "sigma_plus": 5.966879,
+        "sigma_sym": 5.966879,
+        "d_ell_lcdm": -13.468012,
+        "d_ell_theory_interp": -13.517892
+      },
+      {
+        "ell_eff": 1964.57625,
+        "d_ell_obs": -20.638339,
+        "sigma_minus": 6.405544,
+        "sigma_plus": 6.405544,
+        "sigma_sym": 6.405544,
+        "d_ell_lcdm": -16.793717,
+        "d_ell_theory_interp": -16.889392
+      },
+      {
+        "ell_eff": 1988.02414,
+        "d_ell_obs": -27.793958,
+        "sigma_minus": 9.120644,
+        "sigma_plus": 9.120644,
+        "sigma_sym": 9.120644,
+        "d_ell_lcdm": -18.04344,
+        "d_ell_theory_interp": -18.077786
+      }
+    ]
+  },
+  "planck_2018_pr3_ee": {
+    "bin_count": 66,
+    "ell_eff_min": 47.711224,
+    "ell_eff_max": 1988.02414,
+    "baseline_lcdm_chi2": 62.903584,
+    "bins": [
+      {
+        "ell_eff": 47.711224,
+        "d_ell_obs": 0.12075,
+        "sigma_minus": 0.018113,
+        "sigma_plus": 0.018113,
+        "sigma_sym": 0.018113,
+        "d_ell_lcdm": 0.101921,
+        "d_ell_theory_interp": 0.102581
+      },
+      {
+        "ell_eff": 76.471607,
+        "d_ell_obs": 0.42233,
+        "sigma_minus": 0.026903,
+        "sigma_plus": 0.026903,
+        "sigma_sym": 0.026903,
+        "d_ell_lcdm": 0.412241,
+        "d_ell_theory_interp": 0.417819
+      },
+      {
+        "ell_eff": 105.917385,
+        "d_ell_obs": 0.849488,
+        "sigma_minus": 0.03912,
+        "sigma_plus": 0.03912,
+        "sigma_sym": 0.03912,
+        "d_ell_lcdm": 0.850711,
+        "d_ell_theory_interp": 0.86128
+      },
+      {
+        "ell_eff": 135.605348,
+        "d_ell_obs": 1.092139,
+        "sigma_minus": 0.047848,
+        "sigma_plus": 0.047848,
+        "sigma_sym": 0.047848,
+        "d_ell_lcdm": 1.111141,
+        "d_ell_theory_interp": 1.118424
+      },
+      {
+        "ell_eff": 165.405597,
+        "d_ell_obs": 0.98807,
+        "sigma_minus": 0.051546,
+        "sigma_plus": 0.051546,
+        "sigma_sym": 0.051546,
+        "d_ell_lcdm": 0.991601,
+        "d_ell_theory_interp": 0.983161
+      },
+      {
+        "ell_eff": 195.26687,
+        "d_ell_obs": 0.791516,
+        "sigma_minus": 0.055565,
+        "sigma_plus": 0.055565,
+        "sigma_sym": 0.055565,
+        "d_ell_lcdm": 0.733877,
+        "d_ell_theory_interp": 0.702365
+      },
+      {
+        "ell_eff": 225.164945,
+        "d_ell_obs": 1.089259,
+        "sigma_minus": 0.069267,
+        "sigma_plus": 0.069267,
+        "sigma_sym": 0.069267,
+        "d_ell_lcdm": 1.068919,
+        "d_ell_theory_interp": 1.021769
+      },
+      {
+        "ell_eff": 255.086908,
+        "d_ell_obs": 2.899939,
+        "sigma_minus": 0.102145,
+        "sigma_plus": 0.102145,
+        "sigma_sym": 0.102145,
+        "d_ell_lcdm": 2.869616,
+        "d_ell_theory_interp": 2.829899
+      },
+      {
+        "ell_eff": 285.025248,
+        "d_ell_obs": 6.587366,
+        "sigma_minus": 0.15841,
+        "sigma_plus": 0.15841,
+        "sigma_sym": 0.15841,
+        "d_ell_lcdm": 6.580382,
+        "d_ell_theory_interp": 6.577595
+      },
+      {
+        "ell_eff": 314.975304,
+        "d_ell_obs": 11.86102,
+        "sigma_minus": 0.230745,
+        "sigma_plus": 0.230745,
+        "sigma_sym": 0.230745,
+        "d_ell_lcdm": 11.763322,
+        "d_ell_theory_interp": 11.818004
+      },
+      {
+        "ell_eff": 344.934027,
+        "d_ell_obs": 16.884387,
+        "sigma_minus": 0.30172,
+        "sigma_plus": 0.30172,
+        "sigma_sym": 0.30172,
+        "d_ell_lcdm": 17.066382,
+        "d_ell_theory_interp": 17.174785
+      },
+      {
+        "ell_eff": 374.899344,
+        "d_ell_obs": 20.281014,
+        "sigma_minus": 0.35102,
+        "sigma_plus": 0.35102,
+        "sigma_sym": 0.35102,
+        "d_ell_lcdm": 20.705372,
+        "d_ell_theory_interp": 20.834839
+      },
+      {
+        "ell_eff": 404.869791,
+        "d_ell_obs": 21.159719,
+        "sigma_minus": 0.364725,
+        "sigma_plus": 0.364725,
+        "sigma_sym": 0.364725,
+        "d_ell_lcdm": 21.292806,
+        "d_ell_theory_interp": 21.393404
+      },
+      {
+        "ell_eff": 434.844309,
+        "d_ell_obs": 18.881209,
+        "sigma_minus": 0.344445,
+        "sigma_plus": 0.344445,
+        "sigma_sym": 0.344445,
+        "d_ell_lcdm": 18.580684,
+        "d_ell_theory_interp": 18.603723
+      },
+      {
+        "ell_eff": 464.822111,
+        "d_ell_obs": 13.949377,
+        "sigma_minus": 0.308646,
+        "sigma_plus": 0.308646,
+        "sigma_sym": 0.308646,
+        "d_ell_lcdm": 13.757821,
+        "d_ell_theory_interp": 13.681837
+      },
+      {
+        "ell_eff": 494.802601,
+        "d_ell_obs": 9.791396,
+        "sigma_minus": 0.277167,
+        "sigma_plus": 0.277167,
+        "sigma_sym": 0.277167,
+        "d_ell_lcdm": 9.094852,
+        "d_ell_theory_interp": 8.935425
+      },
+      {
+        "ell_eff": 524.78532,
+        "d_ell_obs": 6.939021,
+        "sigma_minus": 0.242666,
+        "sigma_plus": 0.242666,
+        "sigma_sym": 0.242666,
+        "d_ell_lcdm": 7.052001,
+        "d_ell_theory_interp": 6.863014
+      },
+      {
+        "ell_eff": 554.769905,
+        "d_ell_obs": 9.280074,
+        "sigma_minus": 0.281751,
+        "sigma_plus": 0.281751,
+        "sigma_sym": 0.281751,
+        "d_ell_lcdm": 9.210177,
+        "d_ell_theory_interp": 9.06244
+      },
+      {
+        "ell_eff": 584.756069,
+        "d_ell_obs": 14.992515,
+        "sigma_minus": 0.359342,
+        "sigma_plus": 0.359342,
+        "sigma_sym": 0.359342,
+        "d_ell_lcdm": 15.512585,
+        "d_ell_theory_interp": 15.467844
+      },
+      {
+        "ell_eff": 614.743583,
+        "d_ell_obs": 24.116356,
+        "sigma_minus": 0.458892,
+        "sigma_plus": 0.458892,
+        "sigma_sym": 0.458892,
+        "d_ell_lcdm": 24.165622,
+        "d_ell_theory_interp": 24.245024
+      },
+      {
+        "ell_eff": 644.732258,
+        "d_ell_obs": 32.054291,
+        "sigma_minus": 0.553244,
+        "sigma_plus": 0.553244,
+        "sigma_sym": 0.553244,
+        "d_ell_lcdm": 32.285152,
+        "d_ell_theory_interp": 32.467798
+      },
+      {
+        "ell_eff": 674.721939,
+        "d_ell_obs": 36.439696,
+        "sigma_minus": 0.616342,
+        "sigma_plus": 0.616342,
+        "sigma_sym": 0.616342,
+        "d_ell_lcdm": 37.031655,
+        "d_ell_theory_interp": 37.246916
+      },
+      {
+        "ell_eff": 704.712498,
+        "d_ell_obs": 37.771996,
+        "sigma_minus": 0.636279,
+        "sigma_plus": 0.636279,
+        "sigma_sym": 0.636279,
+        "d_ell_lcdm": 36.784754,
+        "d_ell_theory_interp": 36.954301
+      },
+      {
+        "ell_eff": 734.703827,
+        "d_ell_obs": 30.777336,
+        "sigma_minus": 0.620817,
+        "sigma_plus": 0.620817,
+        "sigma_sym": 0.620817,
+        "d_ell_lcdm": 31.77811,
+        "d_ell_theory_interp": 31.833912
+      },
+      {
+        "ell_eff": 764.695836,
+        "d_ell_obs": 24.002645,
+        "sigma_minus": 0.592252,
+        "sigma_plus": 0.592252,
+        "sigma_sym": 0.592252,
+        "d_ell_lcdm": 24.090484,
+        "d_ell_theory_interp": 24.009615
+      },
+      {
+        "ell_eff": 794.688447,
+        "d_ell_obs": 17.638388,
+        "sigma_minus": 0.576899,
+        "sigma_plus": 0.576899,
+        "sigma_sym": 0.576899,
+        "d_ell_lcdm": 16.821312,
+        "d_ell_theory_interp": 16.630826
+      },
+      {
+        "ell_eff": 824.681596,
+        "d_ell_obs": 12.677242,
+        "sigma_minus": 0.594049,
+        "sigma_plus": 0.594049,
+        "sigma_sym": 0.594049,
+        "d_ell_lcdm": 12.909638,
+        "d_ell_theory_interp": 12.678844
+      },
+      {
+        "ell_eff": 854.675226,
+        "d_ell_obs": 14.366792,
+        "sigma_minus": 0.651279,
+        "sigma_plus": 0.651279,
+        "sigma_sym": 0.651279,
+        "d_ell_lcdm": 13.994578,
+        "d_ell_theory_interp": 13.807198
+      },
+      {
+        "ell_eff": 884.669287,
+        "d_ell_obs": 20.827151,
+        "sigma_minus": 0.745225,
+        "sigma_plus": 0.745225,
+        "sigma_sym": 0.745225,
+        "d_ell_lcdm": 19.815434,
+        "d_ell_theory_interp": 19.736743
+      },
+      {
+        "ell_eff": 914.663738,
+        "d_ell_obs": 28.275399,
+        "sigma_minus": 0.862455,
+        "sigma_plus": 0.862455,
+        "sigma_sym": 0.862455,
+        "d_ell_lcdm": 28.328255,
+        "d_ell_theory_interp": 28.383887
+      },
+      {
+        "ell_eff": 944.658541,
+        "d_ell_obs": 37.47825,
+        "sigma_minus": 0.982464,
+        "sigma_plus": 0.982464,
+        "sigma_sym": 0.982464,
+        "d_ell_lcdm": 36.51337,
+        "d_ell_theory_interp": 36.679884
+      },
+      {
+        "ell_eff": 974.653663,
+        "d_ell_obs": 39.852513,
+        "sigma_minus": 1.085385,
+        "sigma_plus": 1.085385,
+        "sigma_sym": 1.085385,
+        "d_ell_lcdm": 41.504413,
+        "d_ell_theory_interp": 41.719006
+      },
+      {
+        "ell_eff": 1004.64908,
+        "d_ell_obs": 42.421075,
+        "sigma_minus": 1.288456,
+        "sigma_plus": 1.288456,
+        "sigma_sym": 1.288456,
+        "d_ell_lcdm": 41.646735,
+        "d_ell_theory_interp": 41.831735
+      },
+      {
+        "ell_eff": 1034.64476,
+        "d_ell_obs": 38.916832,
+        "sigma_minus": 1.403897,
+        "sigma_plus": 1.403897,
+        "sigma_sym": 1.403897,
+        "d_ell_lcdm": 37.025939,
+        "d_ell_theory_interp": 37.11705
+      },
+      {
+        "ell_eff": 1064.64068,
+        "d_ell_obs": 31.697989,
+        "sigma_minus": 1.452854,
+        "sigma_plus": 1.452854,
+        "sigma_sym": 1.452854,
+        "d_ell_lcdm": 29.361483,
+        "d_ell_theory_interp": 29.331936
+      },
+      {
+        "ell_eff": 1094.63683,
+        "d_ell_obs": 21.589527,
+        "sigma_minus": 1.51158,
+        "sigma_plus": 1.51158,
+        "sigma_sym": 1.51158,
+        "d_ell_lcdm": 21.305093,
+        "d_ell_theory_interp": 21.170521
+      },
+      {
+        "ell_eff": 1124.63318,
+        "d_ell_obs": 15.342884,
+        "sigma_minus": 1.595847,
+        "sigma_plus": 1.595847,
+        "sigma_sym": 1.595847,
+        "d_ell_lcdm": 15.450226,
+        "d_ell_theory_interp": 15.263058
+      },
+      {
+        "ell_eff": 1154.62972,
+        "d_ell_obs": 11.31154,
+        "sigma_minus": 1.71408,
+        "sigma_plus": 1.71408,
+        "sigma_sym": 1.71408,
+        "d_ell_lcdm": 13.421097,
+        "d_ell_theory_interp": 13.247141
+      },
+      {
+        "ell_eff": 1184.62643,
+        "d_ell_obs": 14.027975,
+        "sigma_minus": 1.866599,
+        "sigma_plus": 1.866599,
+        "sigma_sym": 1.866599,
+        "d_ell_lcdm": 15.380948,
+        "d_ell_theory_interp": 15.276091
+      },
+      {
+        "ell_eff": 1214.62331,
+        "d_ell_obs": 20.123985,
+        "sigma_minus": 2.046777,
+        "sigma_plus": 2.046777,
+        "sigma_sym": 2.046777,
+        "d_ell_lcdm": 20.089558,
+        "d_ell_theory_interp": 20.081177
+      },
+      {
+        "ell_eff": 1244.62034,
+        "d_ell_obs": 27.704552,
+        "sigma_minus": 2.24382,
+        "sigma_plus": 2.24382,
+        "sigma_sym": 2.24382,
+        "d_ell_lcdm": 25.460981,
+        "d_ell_theory_interp": 25.542003
+      },
+      {
+        "ell_eff": 1274.61751,
+        "d_ell_obs": 29.595995,
+        "sigma_minus": 2.446982,
+        "sigma_plus": 2.446982,
+        "sigma_sym": 2.446982,
+        "d_ell_lcdm": 29.364009,
+        "d_ell_theory_interp": 29.495403
+      },
+      {
+        "ell_eff": 1304.61481,
+        "d_ell_obs": 31.998414,
+        "sigma_minus": 2.649903,
+        "sigma_plus": 2.649903,
+        "sigma_sym": 2.649903,
+        "d_ell_lcdm": 30.370537,
+        "d_ell_theory_interp": 30.50189
+      },
+      {
+        "ell_eff": 1334.61223,
+        "d_ell_obs": 28.642633,
+        "sigma_minus": 2.8531,
+        "sigma_plus": 2.8531,
+        "sigma_sym": 2.8531,
+        "d_ell_lcdm": 28.188438,
+        "d_ell_theory_interp": 28.272414
+      },
+      {
+        "ell_eff": 1364.60976,
+        "d_ell_obs": 21.223709,
+        "sigma_minus": 3.063557,
+        "sigma_plus": 3.063557,
+        "sigma_sym": 3.063557,
+        "d_ell_lcdm": 23.65798,
+        "d_ell_theory_interp": 23.669199
+      },
+      {
+        "ell_eff": 1394.6074,
+        "d_ell_obs": 19.095437,
+        "sigma_minus": 3.291912,
+        "sigma_plus": 3.291912,
+        "sigma_sym": 3.291912,
+        "d_ell_lcdm": 18.348889,
+        "d_ell_theory_interp": 18.287859
+      },
+      {
+        "ell_eff": 1424.60514,
+        "d_ell_obs": 15.179433,
+        "sigma_minus": 3.548894,
+        "sigma_plus": 3.548894,
+        "sigma_sym": 3.548894,
+        "d_ell_lcdm": 13.946317,
+        "d_ell_theory_interp": 13.840538
+      },
+      {
+        "ell_eff": 1454.60297,
+        "d_ell_obs": 10.856707,
+        "sigma_minus": 3.842467,
+        "sigma_plus": 3.842467,
+        "sigma_sym": 3.842467,
+        "d_ell_lcdm": 11.656364,
+        "d_ell_theory_interp": 11.544498
+      },
+      {
+        "ell_eff": 1484.60089,
+        "d_ell_obs": 14.254677,
+        "sigma_minus": 4.176415,
+        "sigma_plus": 4.176415,
+        "sigma_sym": 4.176415,
+        "d_ell_lcdm": 11.847824,
+        "d_ell_theory_interp": 11.76636
+      },
+      {
+        "ell_eff": 1514.5989,
+        "d_ell_obs": 13.265186,
+        "sigma_minus": 4.550471,
+        "sigma_plus": 4.550471,
+        "sigma_sym": 4.550471,
+        "d_ell_lcdm": 14.006831,
+        "d_ell_theory_interp": 13.979235
+      },
+      {
+        "ell_eff": 1544.59698,
+        "d_ell_obs": 22.254095,
+        "sigma_minus": 4.961711,
+        "sigma_plus": 4.961711,
+        "sigma_sym": 4.961711,
+        "d_ell_lcdm": 17.011065,
+        "d_ell_theory_interp": 17.039735
+      },
+      {
+        "ell_eff": 1574.59513,
+        "d_ell_obs": 8.042042,
+        "sigma_minus": 5.406778,
+        "sigma_plus": 5.406778,
+        "sigma_sym": 5.406778,
+        "d_ell_lcdm": 19.568753,
+        "d_ell_theory_interp": 19.637212
+      },
+      {
+        "ell_eff": 1604.59335,
+        "d_ell_obs": 27.530444,
+        "sigma_minus": 5.884137,
+        "sigma_plus": 5.884137,
+        "sigma_sym": 5.884137,
+        "d_ell_lcdm": 20.682421,
+        "d_ell_theory_interp": 20.761535
+      },
+      {
+        "ell_eff": 1634.59164,
+        "d_ell_obs": 18.706386,
+        "sigma_minus": 6.39561,
+        "sigma_plus": 6.39561,
+        "sigma_sym": 6.39561,
+        "d_ell_lcdm": 19.93886,
+        "d_ell_theory_interp": 20.001596
+      },
+      {
+        "ell_eff": 1664.58999,
+        "d_ell_obs": 28.888216,
+        "sigma_minus": 6.946683,
+        "sigma_plus": 6.946683,
+        "sigma_sym": 6.946683,
+        "d_ell_lcdm": 17.586679,
+        "d_ell_theory_interp": 17.612632
+      },
+      {
+        "ell_eff": 1694.58839,
+        "d_ell_obs": 21.549193,
+        "sigma_minus": 7.545622,
+        "sigma_plus": 7.545622,
+        "sigma_sym": 7.545622,
+        "d_ell_lcdm": 14.369634,
+        "d_ell_theory_interp": 14.355335
+      },
+      {
+        "ell_eff": 1724.58686,
+        "d_ell_obs": 5.112977,
+        "sigma_minus": 8.201914,
+        "sigma_plus": 8.201914,
+        "sigma_sym": 8.201914,
+        "d_ell_lcdm": 11.224185,
+        "d_ell_theory_interp": 11.177155
+      },
+      {
+        "ell_eff": 1754.58537,
+        "d_ell_obs": 32.587277,
+        "sigma_minus": 8.924704,
+        "sigma_plus": 8.924704,
+        "sigma_sym": 8.924704,
+        "d_ell_lcdm": 8.945533,
+        "d_ell_theory_interp": 8.884752
+      },
+      {
+        "ell_eff": 1784.58394,
+        "d_ell_obs": -4.816078,
+        "sigma_minus": 9.721747,
+        "sigma_plus": 9.721747,
+        "sigma_sym": 9.721747,
+        "d_ell_lcdm": 7.947634,
+        "d_ell_theory_interp": 7.893521
+      },
+      {
+        "ell_eff": 1814.58255,
+        "d_ell_obs": 28.833452,
+        "sigma_minus": 10.599126,
+        "sigma_plus": 10.599126,
+        "sigma_sym": 10.599126,
+        "d_ell_lcdm": 8.174808,
+        "d_ell_theory_interp": 8.142752
+      },
+      {
+        "ell_eff": 1844.58121,
+        "d_ell_obs": 0.356774,
+        "sigma_minus": 11.561731,
+        "sigma_plus": 11.561731,
+        "sigma_sym": 11.561731,
+        "d_ell_lcdm": 9.190416,
+        "d_ell_theory_interp": 9.186321
+      },
+      {
+        "ell_eff": 1874.57991,
+        "d_ell_obs": 13.22371,
+        "sigma_minus": 12.614264,
+        "sigma_plus": 12.614264,
+        "sigma_sym": 12.614264,
+        "d_ell_lcdm": 10.369707,
+        "d_ell_theory_interp": 10.390735
+      },
+      {
+        "ell_eff": 1904.57865,
+        "d_ell_obs": 5.050935,
+        "sigma_minus": 13.76239,
+        "sigma_plus": 13.76239,
+        "sigma_sym": 13.76239,
+        "d_ell_lcdm": 11.134646,
+        "d_ell_theory_interp": 11.168085
+      },
+      {
+        "ell_eff": 1934.57743,
+        "d_ell_obs": 18.857697,
+        "sigma_minus": 15.013672,
+        "sigma_plus": 15.013672,
+        "sigma_sym": 15.013672,
+        "d_ell_lcdm": 11.133972,
+        "d_ell_theory_interp": 11.167312
+      },
+      {
+        "ell_eff": 1964.57625,
+        "d_ell_obs": 2.267616,
+        "sigma_minus": 16.378021,
+        "sigma_plus": 16.378021,
+        "sigma_sym": 16.378021,
+        "d_ell_lcdm": 10.326074,
+        "d_ell_theory_interp": 10.347411
+      },
+      {
+        "ell_eff": 1988.02414,
+        "d_ell_obs": 4.107591,
+        "sigma_minus": 23.660032,
+        "sigma_plus": 23.660032,
+        "sigma_sym": 23.660032,
+        "d_ell_lcdm": 9.28301,
+        "d_ell_theory_interp": 9.284978
+      }
+    ]
+  },
+  "pantheon_plus_binned": {
+    "selection_cut": "zHD > 0.01 (Brout et al. 2022 Hubble-flow sample)",
+    "total_sne_in_catalog": 1701,
+    "hubble_flow_sne_count": 1590,
+    "bin_count": 20,
+    "compression_method": "Exact fiducial-residual GLS Cholesky projection C_bin = (W^T C^{-1} W)^{-1}",
+    "fiducial_omega_m": 0.334,
+    "fiducial_h0": 70,
+    "mu_shoes_minus_mb_offset": 19.253,
+    "validation_flat_lcdm": {
+      "brout2022_published_omega_m": 0.334,
+      "brout2022_published_sigma": 0.018,
+      "full_1590_omega_m": 0.331575,
+      "full_1590_sigma": 0.018194,
+      "full_1590_chi2": 1402.9191,
+      "binned_20_omega_m": 0.332692,
+      "binned_20_sigma": 0.018218,
+      "binned_20_chi2": 35.1051
+    },
+    "bins": [
+      {
+        "bin_index": 0,
+        "sn_count": 41,
+        "z_min": 0.01016,
+        "z_max": 0.01325,
+        "z_bin": 0.011843,
+        "m_b_bin": 14.292289,
+        "mu_shoes_bin": 33.545289,
+        "sigma_diag": 0.03716
+      },
+      {
+        "bin_index": 1,
+        "sn_count": 85,
+        "z_min": 0.01375,
+        "z_max": 0.01743,
+        "z_bin": 0.015688,
+        "m_b_bin": 14.81539,
+        "mu_shoes_bin": 34.06839,
+        "sigma_diag": 0.023909
+      },
+      {
+        "bin_index": 2,
+        "sn_count": 89,
+        "z_min": 0.01747,
+        "z_max": 0.02273,
+        "z_bin": 0.020496,
+        "m_b_bin": 15.405888,
+        "mu_shoes_bin": 34.658888,
+        "sigma_diag": 0.019164
+      },
+      {
+        "bin_index": 3,
+        "sn_count": 141,
+        "z_min": 0.02295,
+        "z_max": 0.0299,
+        "z_bin": 0.026261,
+        "m_b_bin": 15.925235,
+        "mu_shoes_bin": 35.178235,
+        "sigma_diag": 0.014204
+      },
+      {
+        "bin_index": 4,
+        "sn_count": 123,
+        "z_min": 0.02996,
+        "z_max": 0.0391,
+        "z_bin": 0.034078,
+        "m_b_bin": 16.554833,
+        "mu_shoes_bin": 35.807833,
+        "sigma_diag": 0.013774
+      },
+      {
+        "bin_index": 5,
+        "sn_count": 64,
+        "z_min": 0.04014,
+        "z_max": 0.05126,
+        "z_bin": 0.045713,
+        "m_b_bin": 17.158838,
+        "mu_shoes_bin": 36.411838,
+        "sigma_diag": 0.016807
+      },
+      {
+        "bin_index": 6,
+        "sn_count": 39,
+        "z_min": 0.05151,
+        "z_max": 0.06725,
+        "z_bin": 0.058553,
+        "m_b_bin": 17.726524,
+        "mu_shoes_bin": 36.979524,
+        "sigma_diag": 0.02097
+      },
+      {
+        "bin_index": 7,
+        "sn_count": 42,
+        "z_min": 0.06786,
+        "z_max": 0.08704,
+        "z_bin": 0.076071,
+        "m_b_bin": 18.333634,
+        "mu_shoes_bin": 37.586634,
+        "sigma_diag": 0.02082
+      },
+      {
+        "bin_index": 8,
+        "sn_count": 23,
+        "z_min": 0.0887,
+        "z_max": 0.11388,
+        "z_bin": 0.104112,
+        "m_b_bin": 19.076721,
+        "mu_shoes_bin": 38.329721,
+        "sigma_diag": 0.027775
+      },
+      {
+        "bin_index": 9,
+        "sn_count": 70,
+        "z_min": 0.1165,
+        "z_max": 0.15084,
+        "z_bin": 0.134715,
+        "m_b_bin": 19.646644,
+        "mu_shoes_bin": 38.899644,
+        "sigma_diag": 0.015392
+      },
+      {
+        "bin_index": 10,
+        "sn_count": 114,
+        "z_min": 0.15195,
+        "z_max": 0.19861,
+        "z_bin": 0.177209,
+        "m_b_bin": 20.288316,
+        "mu_shoes_bin": 39.541316,
+        "sigma_diag": 0.012276
+      },
+      {
+        "bin_index": 11,
+        "sn_count": 172,
+        "z_min": 0.19877,
+        "z_max": 0.25952,
+        "z_bin": 0.229593,
+        "m_b_bin": 20.924299,
+        "mu_shoes_bin": 40.177299,
+        "sigma_diag": 0.01132
+      },
+      {
+        "bin_index": 12,
+        "sn_count": 196,
+        "z_min": 0.26062,
+        "z_max": 0.34098,
+        "z_bin": 0.302781,
+        "m_b_bin": 21.617302,
+        "mu_shoes_bin": 40.870302,
+        "sigma_diag": 0.010482
+      },
+      {
+        "bin_index": 13,
+        "sn_count": 142,
+        "z_min": 0.34111,
+        "z_max": 0.44391,
+        "z_bin": 0.388693,
+        "m_b_bin": 22.23961,
+        "mu_shoes_bin": 41.49261,
+        "sigma_diag": 0.012607
+      },
+      {
+        "bin_index": 14,
+        "sn_count": 115,
+        "z_min": 0.44764,
+        "z_max": 0.5839,
+        "z_bin": 0.513462,
+        "m_b_bin": 22.934247,
+        "mu_shoes_bin": 42.187247,
+        "sigma_diag": 0.015236
+      },
+      {
+        "bin_index": 15,
+        "sn_count": 95,
+        "z_min": 0.58582,
+        "z_max": 0.76709,
+        "z_bin": 0.677506,
+        "m_b_bin": 23.66011,
+        "mu_shoes_bin": 42.91311,
+        "sigma_diag": 0.019899
+      },
+      {
+        "bin_index": 16,
+        "sn_count": 14,
+        "z_min": 0.76865,
+        "z_max": 0.97423,
+        "z_bin": 0.823774,
+        "m_b_bin": 24.145756,
+        "mu_shoes_bin": 43.398756,
+        "sigma_diag": 0.044881
+      },
+      {
+        "bin_index": 17,
+        "sn_count": 12,
+        "z_min": 1.01242,
+        "z_max": 1.31317,
+        "z_bin": 1.161481,
+        "m_b_bin": 25.344362,
+        "mu_shoes_bin": 44.597362,
+        "sigma_diag": 0.06895
+      },
+      {
+        "bin_index": 18,
+        "sn_count": 10,
+        "z_min": 1.3291,
+        "z_max": 1.69706,
+        "z_bin": 1.44336,
+        "m_b_bin": 25.731638,
+        "mu_shoes_bin": 44.984638,
+        "sigma_diag": 0.072653
+      },
+      {
+        "bin_index": 19,
+        "sn_count": 3,
+        "z_min": 1.80119,
+        "z_max": 2.26137,
+        "z_bin": 1.995371,
+        "m_b_bin": 26.519569,
+        "mu_shoes_bin": 45.772569,
+        "sigma_diag": 0.121608
+      }
+    ],
+    "covariance": [
+      [0.0013808538,0.00010127562,0.000064177364,0.00004202848,0.000023559506,4.513764e-7,-0.000014148576,-0.00002516075,-0.000024424926,-0.000025754361,-0.000031647782,-0.000036143448,-0.000046852423,-0.00005572706,-0.000063239258,-0.000071245077,-0.000062441526,-0.000030045657,-0.000032385078,-0.000069846549],
+      [0.00010127562,0.0005716489,0.000060764693,0.000041432576,0.000028269999,0.000008270943,-0.0000038563199,-0.000016384336,-0.000024039761,-0.000021016004,-0.000030010518,-0.000034884906,-0.000041479047,-0.00004954529,-0.000053150432,-0.000059101287,-0.000061295372,-0.00004202171,-0.00004640996,-0.000071048139],
+      [0.000064177364,0.000060764693,0.00036727396,0.000028795664,0.000023258417,0.000010953243,0.0000046825379,-0.0000075046231,-0.000017197253,-0.000015168212,-0.000020103403,-0.000024676588,-0.000029036323,-0.000030968872,-0.000034002942,-0.000038063775,-0.000044798468,-0.000046339166,-0.000049276566,-0.000064627221],
+      [0.00004202848,0.000041432576,0.000028795664,0.00020175603,0.000018706455,0.000011494755,0.0000057659548,-0.0000018851672,-0.0000073770893,-0.0000069175837,-0.000010687698,-0.000014117513,-0.000018191186,-0.000022248596,-0.000026208245,-0.000030966541,-0.00003994072,-0.000041039998,-0.000045671118,-0.000060108716],
+      [0.000023559506,0.000028269999,0.000023258417,0.000018706455,0.00018972436,0.000015049124,0.0000121612,0.0000038336153,-0.0000079965477,-0.0000043521147,-0.0000075842881,-0.000011182058,-0.00001255989,-0.000013406037,-0.000015375126,-0.000017732891,-0.000032758448,-0.000046700239,-0.000052203831,-0.000057960884],
+      [4.513764e-7,0.000008270943,0.000010953243,0.000011494755,0.000015049124,0.00028246819,0.000018945481,0.000011130706,-0.000003482315,-0.0000019234549,-0.0000049780612,-0.0000079650416,-0.0000050424846,-0.0000012254696,-0.0000028506263,-0.0000053734957,-0.000019488351,-0.000039180518,-0.000041268152,-0.000039269329],
+      [-0.000014148576,-0.0000038563199,0.0000046825379,0.0000057659548,0.0000121612,0.000018945481,0.00043973312,0.00001502659,-0.0000027166627,-0.000001075535,-0.0000021094677,-0.0000042438989,-4.6955683e-7,0.0000052433685,0.0000050684405,0.0000012318449,-0.000015281446,-0.00003719888,-0.00003897716,-0.000038939136],
+      [-0.00002516075,-0.000016384336,-0.0000075046231,-0.0000018851672,0.0000038336153,0.000011130706,0.00001502659,0.00043348956,0.000014018498,0.0000099839429,0.0000048805688,0.0000035505881,0.0000062163048,0.0000098340469,0.0000080171153,0.0000056305424,-0.0000065926937,-0.000019932895,-0.000019868984,-0.000026606201],
+      [-0.000024424926,-0.000024039761,-0.000017197253,-0.0000073770893,-0.0000079965477,-0.000003482315,-0.0000027166627,0.000014018498,0.00077143046,0.000026423036,0.000017026608,0.000018311713,0.000011410045,0.0000078052728,-0.000003661744,-0.000012036317,-0.000011003169,0.000010552778,0.000011248178,-0.000024459016],
+      [-0.000025754361,-0.000021016004,-0.000015168212,-0.0000069175837,-0.0000043521147,-0.0000019234549,-0.000001075535,0.0000099839429,0.000026423036,0.00023690785,0.000017965458,0.000018072198,0.000011649981,0.0000056306355,-8.7673362e-7,-0.0000036417756,-0.000013073881,-0.000013245935,-0.000016006734,-0.000031590435],
+      [-0.000031647782,-0.000030010518,-0.000020103403,-0.000010687698,-0.0000075842881,-0.0000049780612,-0.0000021094677,0.0000048805688,0.000017026608,0.000017965458,0.000150707,0.000022816809,0.000015016387,0.0000075851124,0.0000037946961,0.0000037530979,-0.0000073293762,-0.000017747306,-0.000021212901,-0.000031622778],
+      [-0.000036143448,-0.000034884906,-0.000024676588,-0.000014117513,-0.000011182058,-0.0000079650416,-0.0000042438989,0.0000035505881,0.000018311713,0.000018072198,0.000022816809,0.00012815223,0.00001736482,0.000010016061,0.0000066506137,0.000006859505,0.00000180174,0.0000038879439,8.6611545e-7,-0.000012438021],
+      [-0.000046852423,-0.000041479047,-0.000029036323,-0.000018191186,-0.00001255989,-0.0000050424846,-4.6955683e-7,0.0000062163048,0.000011410045,0.000011649981,0.000015016387,0.00001736482,0.00010987046,0.000017154054,0.000017037019,0.00001860841,0.000017093228,0.000012644504,0.000010894493,0.000027011987],
+      [-0.00005572706,-0.00004954529,-0.000030968872,-0.000022248596,-0.000013406037,-0.0000012254696,0.0000052433685,0.0000098340469,0.0000078052728,0.0000056306355,0.0000075851124,0.000010016061,0.000017154054,0.00015892995,0.000034565919,0.000041182397,0.00002712058,-0.00001327701,-0.0000144566,0.000012857045],
+      [-0.000063239258,-0.000053150432,-0.000034002942,-0.000026208245,-0.000015375126,-0.0000028506263,0.0000050684405,0.0000080171153,-0.000003661744,-8.7673362e-7,0.0000037946961,0.0000066506137,0.000017037019,0.000034565919,0.00023214683,0.00006649204,0.000039026972,-0.000033215659,-0.000038201187,0.000010258687],
+      [-0.000071245077,-0.000059101287,-0.000038063775,-0.000030966541,-0.000017732891,-0.0000053734957,0.0000012318449,0.0000056305424,-0.000012036317,-0.0000036417756,0.0000037530979,0.000006859505,0.00001860841,0.000041182397,0.00006649204,0.00039595458,0.000053837957,-0.000075511795,-0.000079756451,-0.000019614514],
+      [-0.000062441526,-0.000061295372,-0.000044798468,-0.00003994072,-0.000032758448,-0.000019488351,-0.000015281446,-0.0000065926937,-0.000011003169,-0.000013073881,-0.0000073293762,0.00000180174,0.000017093228,0.00002712058,0.000039026972,0.000053837957,0.0020143376,0.00021234041,0.00021895236,0.00027333771],
+      [-0.000030045657,-0.00004202171,-0.000046339166,-0.000041039998,-0.000046700239,-0.000039180518,-0.00003719888,-0.000019932895,0.000010552778,-0.000013245935,-0.000017747306,0.0000038879439,0.000012644504,-0.00001327701,-0.000033215659,-0.000075511795,0.00021234041,0.0047540841,0.00081431101,0.00077638994],
+      [-0.000032385078,-0.00004640996,-0.000049276566,-0.000045671118,-0.000052203831,-0.000041268152,-0.00003897716,-0.000019868984,0.000011248178,-0.000016006734,-0.000021212901,8.6611545e-7,0.000010894493,-0.0000144566,-0.000038201187,-0.000079756451,0.00021895236,0.00081431101,0.0052784892,0.00082473161],
+      [-0.000069846549,-0.000071048139,-0.000064627221,-0.000060108716,-0.000057960884,-0.000039269329,-0.000038939136,-0.000026606201,-0.000024459016,-0.000031590435,-0.000031622778,-0.000012438021,0.000027011987,0.000012857045,0.000010258687,-0.000019614514,0.00027333771,0.00077638994,0.00082473161,0.01478852]
+    ]
+  }
+}

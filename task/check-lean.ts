@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1299
+const MIN_HEADLINE_THEOREM_COUNT = 1335
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1500,6 +1500,48 @@ const REQUIRED_THEOREMS = [
   'thm_osr_bounded_schwinger_subsequential_compactness',
   'thm_osr_conditional_clay_millennium_reduction',
   'thm_osr_clay_hypothesis_independence_countermodels',
+  // Vibe.HyperbolicHierarchyAndD4Matching (6 headline: k*=20 horosphere warp, GW radion minimum, KK Sturm-Liouville positivity, 1-loop CDG matching & R_xi, monopole Parker threshold, Tier-C boundary)
+  'thm_hhd_horosphere_k20_electroweak_warp',
+  'thm_hhd_goldberger_wise_radion_minimum',
+  'thm_hhd_kk_graviton_sturm_liouville_positivity',
+  'thm_hhd_one_loop_cdg_scale_matching_and_rg_invariance',
+  'thm_hhd_hyperbolic_monopole_parker_dilution_threshold',
+  'thm_hhd_hierarchy_and_matching_honest_boundary',
+  // Vibe.ModularFlavorSeesawAndStrongCPRGE (6 headline: SL(2,Z) fixed-point zeros & hierarchy wall, modular potential stationarity, seesaw RGE mass sum & m_bb, Nelson-Barr tree zero & radiative ceiling, Z_18 vs Z_5 axion quality, Tier-C boundary)
+  'thm_mfs_sl2z_fixed_point_zeros_and_hierarchy_wall',
+  'thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity',
+  'thm_mfs_seesaw_rge_mass_sum_and_mbb_bounds',
+  'thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling',
+  'thm_mfs_z18_axion_quality_vs_z5_failure',
+  'thm_mfs_flavor_seesaw_strongcp_honest_boundary',
+  // Vibe.CollapseBoundsAnd3DSphaleron (6 headline: three-way collapse visibility & heating, Coxeter ball branch orthogonality, 3D SU(2) hedgehog N_CS=1/2, KM energy monotonicity & concavity, Morse index-1 & Arrhenius trapping, Tier-C boundary)
+  'thm_cbs_three_way_collapse_visibility_and_heating_separation',
+  'thm_cbs_hyperbolic_ball_branch_orthogonality_decay',
+  'thm_cbs_3d_su2_hedgehog_chern_simons_half',
+  'thm_cbs_klinkhamer_manton_energy_monotonicity_and_bounds',
+  'thm_cbs_morse_index_one_saddle_and_arrhenius_barrier',
+  'thm_cbs_collapse_and_3d_sphaleron_honest_boundary',
+  // Vibe.DarkSectorAndJointCosmology (6 headline: dark-sector relic & Bullet bounds, joint Cholesky chi2 & NEC, 2x2 Loewner TT+TE+EE Fisher reduction, plateau inflation ns/r & cusp entropy, omega_log periodicity, Tier-C boundary)
+  'thm_dsc_dark_sector_relic_and_bullet_bounds',
+  'thm_dsc_joint_chi2_cholesky_positivity_and_nec',
+  'thm_dsc_joint_tt_te_ee_fisher_variance_reduction',
+  'thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy',
+  'thm_dsc_exact_omega_log_periodicity_identity',
+  'thm_dsc_dark_sector_and_cosmology_honest_boundary',
+  // Vibe.HumanSleepStageUnityAndValence (6 headline: within-subject confound cancellation, 2^N sign-flip Type-I calibration, SSA effective dim & spectral entropy, paired ANCOVA & EMG dissociation, cross-state sleep/anesthesia monotonicity, Tier-C boundary)
+  'thm_hsv_within_subject_pairing_eliminates_baseline_confound',
+  'thm_hsv_exact_sign_flip_permutation_type1_calibration',
+  'thm_hsv_ssa_effective_dimension_and_spectral_entropy_bounds',
+  'thm_hsv_emg_atonia_double_dissociation_identifiability',
+  'thm_hsv_cross_state_sleep_anesthesia_monotonicity',
+  'thm_hsv_sleep_eeg_and_axiome_honest_boundary',
+  // Vibe.BareSubstrateKinematicsAndIsotropy (6 headline: 12-line 5-design & M_6 anisotropy, bare-lineon 4m inertia & splitting, W(F_4) mixer isotropy, bound-pair quartic continuum limit, Q_static=8/3 & Darwin cancellation, Tier-C boundary)
+  'thm_bsk_twelve_line_5design_and_m6_anisotropy',
+  'thm_bsk_lineon_4m_inertia_and_branch_splitting',
+  'thm_bsk_wf4_mixer_restores_isotropic_dispersion',
+  'thm_bsk_bound_pair_quartic_continuum_limit',
+  'thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation',
+  'thm_bsk_bare_substrate_kinematics_honest_boundary',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
