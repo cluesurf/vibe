@@ -741,7 +741,7 @@ impl GaugeComplex {
     }
 
     /// Exact RK3 Luscher Wilson flow step U(t + dt) in unit-speed S^3 flow time (d xi / dt = -4 grad_xi S_W)
-    /// Returns integrated flow divergence delta(ln det D Phi_t) = -int Tr(Hess_{S^3} S_W) dt via Simpson rule
+    /// Returns integrated flow divergence delta(ln det D Phi_t) = -int Tr(Hess_{S^3} S_W) dt via 3rd-order Radau quadrature
     fn rk3_wilson_flow_step(&self, links: &mut [Su2], dt: f64) -> f64 {
         let ne = links.len();
         let dt4 = 4.0 * dt;
@@ -1017,7 +1017,7 @@ fn build_d4_l2_torus_complex() -> (GaugeComplex, Vec<[i32; 4]>, Vec<usize>) {
 }
 
 /// Exact momentum-block 1-loop Luscher-Faddeev-Popov potential on periodic D_4 L = 2 torus
-/// Returns (v_1loop_su2, v_1loop_u1, n_zero_su2, n_pos_su2, min_pos_su2, all_su2_feyn_eigs)
+/// Returns (v_1loop_su2, v_1loop_u1, n_zero_su2, n_zero_u1, n_pos_su2, min_pos_su2, all_su2_feyn_eigs)
 fn d4_l2_flat_toron_momentum_v1loop(theta: [f64; 4]) -> (f64, f64, usize, usize, usize, f64, Vec<f64>) {
     // 8 dual momentum characters k in {0, 1}^4 / {(1,1,1,1)}
     let k_modes: [[i32; 4]; 8] = [
@@ -2342,7 +2342,7 @@ fn run_part2_certified_polymer_and_block_dobrushin(mode: RunMode) -> Part2Result
             return None;
         }
         let total = k_inc_iv.mul(q.pow_u32(4).div(Interval::point(1.0).sub(q)));
-        let sigma_lo = Interval::point(0.0).sub(eps_iv.ln()).sub(Interval::point(a)).lo;
+        let sigma_lo = Interval::point(0.0).sub(q.ln()).lo;
         Some((total.hi, sigma_lo))
     };
     let mut best_su2_kp_beta = 0.0f64;
@@ -2393,7 +2393,7 @@ fn run_part2_certified_polymer_and_block_dobrushin(mode: RunMode) -> Part2Result
         let t8 = Interval::point(n8 as f64).mul(ue.pow_u32(8));
         let tail = q.pow_u32(10).div(Interval::point(1.0).sub(q.mul(q)));
         let total = k_inc_iv.mul(t4.add(t6).add(t8).add(tail));
-        let sigma_lo = Interval::point(0.0).sub(u.ln()).sub(Interval::point(a)).lo;
+        let sigma_lo = Interval::point(0.0).sub(q.ln()).lo;
         Some((total.hi, sigma_lo))
     };
     let mut best_z2_kp_beta = 0.0f64;

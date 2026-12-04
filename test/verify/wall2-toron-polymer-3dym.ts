@@ -634,6 +634,7 @@ function gate1Wall2ToronCurvatureAndWilsonFlow(art: RustArtifactJson): void {
       p1.su2_toron_gauge_zero_modes === 23 &&
       p1.su2_toron_flat_zero_modes === 4 &&
       p1.su2_toron_total_zero_modes === 27 &&
+      p1.u1_toron_zero_modes === 11 &&
       p1.su2_toron_pos_modes === 261 &&
       p1.su2_toron_min_pos_eig > 0.01,
     'D_4 L = 2 flat-toron mode-count decomposition failed',
@@ -820,8 +821,13 @@ function gate2CertifiedPolymerAndBlockDobrushin(art: RustArtifactJson): void {
     tsSu2KpSum <= p2.beta_kp_su2_opt_a + 1e-10 && p2.kp_su2_sum_hi_at_cert <= p2.beta_kp_su2_opt_a,
     `SU(2) OS KP inequality failed: ts=${tsSu2KpSum}, rust=${p2.kp_su2_sum_hi_at_cert}, a=${p2.beta_kp_su2_opt_a}`,
   )
-  const tsSu2KpSigma = -Math.log(epsSu2) - p2.beta_kp_su2_opt_a
-  assert(tsSu2KpSigma > 0 && p2.kp_su2_sigma_lo_at_cert > 0, 'SU(2) OS KP string tension must be > 0')
+  const tsSu2KpSigma = -Math.log(qSu2)
+  assert(
+    tsSu2KpSigma > 0 &&
+      p2.kp_su2_sigma_lo_at_cert > 0 &&
+      Math.abs(tsSu2KpSigma - p2.kp_su2_sigma_lo_at_cert) < 1e-9,
+    `SU(2) OS KP string tension mismatch: ts=${tsSu2KpSigma}, rust=${p2.kp_su2_sigma_lo_at_cert}`,
+  )
 
   // Separate Z_2 Ising gauge Kotecky-Preiss benchmark (tanh(beta), K_inc = 6, even n >= 4 on closed surfaces)
   const uZ2 = Math.tanh(p2.z2_gauge_kp_cert_lo)
@@ -838,10 +844,22 @@ function gate2CertifiedPolymerAndBlockDobrushin(art: RustArtifactJson): void {
     tsZ2KpSum <= p2.z2_gauge_kp_opt_a + 1e-10 && p2.z2_gauge_kp_sum_hi_at_cert <= p2.z2_gauge_kp_opt_a,
     `Z_2 KP inequality failed: ts=${tsZ2KpSum}, rust=${p2.z2_gauge_kp_sum_hi_at_cert}, a=${p2.z2_gauge_kp_opt_a}`,
   )
-  const tsZ2KpSigma = -Math.log(uZ2) - p2.z2_gauge_kp_opt_a
-  assert(tsZ2KpSigma > 0 && p2.z2_gauge_kp_sigma_lo_at_cert > 0, 'Z_2 KP string tension must be > 0')
+  const tsZ2KpSigma = -Math.log(qZ2)
+  assert(
+    tsZ2KpSigma > 0 &&
+      p2.z2_gauge_kp_sigma_lo_at_cert > 0 &&
+      Math.abs(tsZ2KpSigma - p2.z2_gauge_kp_sigma_lo_at_cert) < 1e-9,
+    `Z_2 KP string tension mismatch: ts=${tsZ2KpSigma}, rust=${p2.z2_gauge_kp_sigma_lo_at_cert}`,
+  )
 
   // 4. Independent 3-link triangle & 2-plaquette diamond block Perron cross-check & true SU(2) hierarchy
+  assert(
+    p2.diam2_alpha13_hi_at_0286 > 0 &&
+      p2.diam2_alpha13_hi_at_0286 <= 0.035 &&
+      p2.diam2_alpha13_hi_at_0287 > 0 &&
+      p2.diam2_alpha13_hi_at_0287 <= 0.036,
+    `Diamond alpha13 upper bounds out of Lean certificate window: a286=${p2.diam2_alpha13_hi_at_0286}, a287=${p2.diam2_alpha13_hi_at_0287}`,
+  )
   const tsRho0286 = tsDiamondPerron(0.286 / 4, p2.diam2_alpha13_hi_at_0286)
   const tsRho0287 = tsDiamondPerron(0.287 / 4, p2.diam2_alpha13_hi_at_0287)
   assert(
@@ -971,6 +989,10 @@ function gate3ThreeDSuperrenormAndBalaban(art: RustArtifactJson): void {
 
   // 3. 3D Balaban L = 2 covariant block-spin UV stability audit
   const bal = p3.balaban_3d_audit
+  assert(
+    bal.delta_exp > 0 && bal.delta_exp < 0.5 && bal.c_sf > 0,
+    `3D Balaban parameters outside Lean Theorem 6 regime (0 < delta < 1/2, c_sf > 0): delta=${bal.delta_exp}, c_sf=${bal.c_sf}`,
+  )
   assert(bal.gauge_cov_max_err < 1e-13, `3D Balaban gauge covariance failed: ${bal.gauge_cov_max_err}`)
   assert(bal.rows.length === 6, 'Expected 6 beta points in 3D Balaban audit')
   for (const row of bal.rows) {

@@ -76,9 +76,10 @@ intermediate-coupling Wall-2 (`g ~ 1`) regime:
      denotes the gauge-group single-plaquette polymer activity envelope, distinguishing non-Abelian
      `SU(2)` Osterwalder-Seiler `eps(beta) = beta exp(beta) / (2 I_1(beta)) - 1` on all `n >= 4`
      with edge-connected growth `C_edge = 21^21 / 20^20` from Abelian `Z_2` Ising gauge `tanh(beta)`
-     on closed surfaces), strictly positive string tension `sigma_KP = -log u - a > 0` whenever
-     `u < exp(-a)`, and strict fourth-power improvement `q^4 / (1 - q) < q / (1 - q)` over naive
-     `|gamma| >= 1` bounds with a `K_inc = 6` separating witness (`q = 1/4, a = 1/4`).
+     on closed surfaces), strictly positive entropy-corrected string tension
+     `sigma_KP = -log(u * exp(a) * C_D4) = -log q > 0` unconditionally from `q < 1`, and strict
+     fourth-power improvement `q^4 / (1 - q) < q / (1 - q)` over naive `|gamma| >= 1` bounds with a
+     `K_inc = 6` separating witness (`q = 1/4, a = 1/4`).
   4. `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_24cell_block_dobrushin_strict_improvement`:
      Exact block-update Dobrushin contraction scaling `(z_ext / z_tot) * alpha < alpha` for
      `0 < z_ext < z_tot`, root-derived exact partition of all `12` positive `D_4` roots into `4`
@@ -493,9 +494,11 @@ def wtyD4TetraCount : ℕ :=
        (∑ μ : Fin 4, Vibe.Base.D4.root24 4 μ * Vibe.Base.D4.root24 k μ) = 1
     then 1 else 0
 
-/-- Kotecky-Preiss infinite-volume string tension lower bound `sigma_KP = -log u - a`. -/
-noncomputable def wtyKpSigma (u a : ℝ) : ℝ :=
-  -Real.log u - a
+/-- Kotecky-Preiss infinite-volume string tension lower bound `sigma_KP = -log(u * exp(a) * C_D4)`,
+    retaining the spanning-surface entropy term `-log C_D4` required by the raw KP bound
+    `|W(C)| <= const * exp((a/3)|C|) * q^{A_min(C)} / (1 - q)` with `q = u * exp(a) * C_D4 < 1`. -/
+noncomputable def wtyKpSigma (u C_D4 a : ℝ) : ℝ :=
+  -Real.log (u * Real.exp a * C_D4)
 
 private theorem wty_d4_tetra_count_eq3 : wtyD4TetraCount = 3 := by
   decide
@@ -522,9 +525,10 @@ private theorem wty_kp_shifted_sum_eq (q : ℝ) (M : ℕ) :
     `C_edge = 21^21 / 20^20` from Abelian `Z_2` Ising gauge `tanh(beta)` on closed surfaces).
     Whenever `q = u * exp(a) * C_D4 < 1` and `K_inc * (q^4 / (1 - q)) <= a`, every finite-horizon
     Kotecky-Preiss partial sum `K_inc * sum_{n=4}^{M+3} q^n` stays strictly below
-    `K_inc * (q^4 / (1 - q)) <= a`, the string tension `sigma_KP = -log u - a` is strictly positive
-    whenever `u < exp(-a)`, and fourth-power suppression strictly improves over naive `|gamma| >= 1`
-    bounds (`q^4 / (1 - q) < q / (1 - q)`, witnessed for `K_inc = 6` at `q = 1/4, a = 1/4`). -/
+    `K_inc * (q^4 / (1 - q)) <= a`, the entropy-corrected string tension
+    `sigma_KP = -log(u * exp(a) * C_D4) = -log q` is unconditionally strictly positive, and
+    fourth-power suppression strictly improves over naive `|gamma| >= 1` bounds
+    (`q^4 / (1 - q) < q / (1 - q)`, witnessed for `K_inc = 6` at `q = 1/4, a = 1/4`). -/
 theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
     wtyD4TetraCount = 3 ∧
     (∀ u C_D4 K_inc a : ℝ,
@@ -537,7 +541,7 @@ theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
           q ^ 4 * Vibe.Base.RealAnalysis.geomPartialSumReal q M ∧
         K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < K_inc * (q ^ 4 / (1 - q)) ∧
         K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < a) ∧
-      (u < Real.exp (-a) → 0 < wtyKpSigma u a)) ∧
+      0 < wtyKpSigma u C_D4 a) ∧
     (∀ q : ℝ, 0 < q → q < 1 → q ^ 4 / (1 - q) < q / (1 - q)) ∧
     (((6 : ℝ) * ((1 / 4 : ℝ) ^ 4 / (1 - (1 / 4 : ℝ))) ≤ 1 / 4) ∧
      (1 / 4 : ℝ) < (6 : ℝ) * ((1 / 4 : ℝ) / (1 - (1 / 4 : ℝ)))) := by
@@ -565,10 +569,9 @@ theorem thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap :
           K_inc * (∑ k ∈ Finset.range M, q ^ (k + 4)) < K_inc * (q ^ 4 / (1 - q)) :=
         mul_lt_mul_of_pos_left hSumLt hKPos
       exact ⟨hEq, hKProdLt, by linarith⟩
-    · intro huLt
-      unfold wtyKpSigma
-      have hLogLt := Vibe.Base.RealAnalysis.log_lt_log_of_pos huPos huLt
-      rw [Real.log_exp] at hLogLt
+    · unfold wtyKpSigma
+      have hLogLt := Vibe.Base.RealAnalysis.log_lt_log_of_pos hqPos hqLt1
+      rw [Real.log_one] at hLogLt
       linarith
   · intro q hqPos hqLt1
     have h1mPos : 0 < 1 - q := by linarith

@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1263
+const MIN_HEADLINE_THEOREM_COUNT = 1275
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1458,6 +1458,20 @@ const REQUIRED_THEOREMS = [
   'thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation',
   'thm_tmb_dynamical_flux_tube_eberhard_chsh_window',
   'thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope',
+  // Vibe.D4ReflectionPositivityAndQuantumLinkDTheory (6 headline: D_4 site-mirror RP & T_2 PSD, D_4 root-mirror RP & 4D chessboard, 4-dim SO(5) QLM continuous SU(2) gauge invariance, triangle QLM Gauss commutation, D-Theory exponential xi vs decaying hyperbolic warp, 5D Coulomb & Clay Tier-C boundary)
+  'thm_rqd_d4_site_mirror_reflection_positivity_and_t2_psd',
+  'thm_rqd_d4_root_mirror_reflection_positivity_and_4d_chessboard',
+  'thm_rqd_so5_quantum_link_exact_continuous_su2_gauge_invariance',
+  'thm_rqd_qlm_plaquette_triangle_gauss_commutation',
+  'thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_depth',
+  'thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope',
+  // Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills (6 headline: exact 3-link Bakry-Emery & flat toron zero curvature, SU(2) Vandermonde repulsion & effective Hessian, Kotecky-Preiss polymer convergence & entropy-corrected string tension, 24-cell / diamond block Dobrushin strict improvement, 3D YM super-renormalizability & Karabali-Nair gap, 3D Balaban UV contraction & Wall-2 Tier-C boundary)
+  'thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature',
+  'thm_wty_vandermonde_toron_repulsion_and_effective_hessian',
+  'thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap',
+  'thm_wty_24cell_block_dobrushin_strict_improvement',
+  'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
+  'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
