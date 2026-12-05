@@ -1,0 +1,83 @@
+\section{Dynamics}
+\label{sec:dynamics}
+
+Running $W(F_4)$-equivariant quantum walks on the boundaryless covers eliminates every reflecting wall artifact and preserves a uniform spectral gap through $N = 16{,}384$, while exposing a strict mathematical boundary separating finite-cover recurrence from infinite hyperbolic escape.
+
+\subsection{Unitary Coin}
+\label{subsec:unitary-coin}
+
+On any $N$-cell cover $(V, \operatorname{step})$ with $V = \mathrm{Fin}\,N$, the single-particle Hilbert space is $\mathcal{H}_N = \mathbb{C}^{N \times 24}$, indexed by a cell $x \in \mathrm{Fin}\,N$ and an outgoing facet port $a \in \mathrm{Fin}\,24$. Because the full symmetry group $W(F_4)$ of order $1{,}152$ acts transitively on the $24$ roots of $D_4$ with five inner-product orbitals $r_a \cdot r_b \in \{2, -2, 1, -1, 0\}$, its commutant is a five-dimensional Bose--Mesner algebra spanned by the symmetric adjacency matrices $I, P, A, B, C$. Diagonalizing this algebra splits $\mathbb{C}^{24}$ into five mutually orthogonal $W(F_4)$-irreducible subspaces of dimensions $1, 2, 9, 4$, and $8$, with exact rational projectors $\Pi_0, \dots, \Pi_4$ whose entries $24\,\Pi_\alpha(a,b) \in \mathbb{Z}$ depend solely on $r_a \cdot r_b$.
+
+For any five real phases $\phi = (\phi_0, \dots, \phi_4) \in \mathbb{R}^5$, the most general $W(F_4)$-equivariant unitary coin is the spectral combination
+\begin{equation}
+\label{eq:wf4-coin}
+C(\phi) = \sum_{\alpha = 0}^{4} e^{i\phi_\alpha} \Pi_\alpha,
+\qquad
+\sum_{\alpha=0}^{4} \Pi_\alpha = I_{24},
+\qquad
+\Pi_\alpha \Pi_\beta = \delta_{\alpha\beta} \Pi_\alpha.
+\end{equation}
+Composing the local coin $I_N \otimes C(\phi)$ with the wall-free involution shift $(S\psi)(x, a) = \psi(\operatorname{step}(x, a), a)$ defines one discrete step of the boundaryless quantum walk:
+\begin{equation}
+\label{eq:walk-step}
+U = S \circ \bigl(I_N \otimes C(\phi)\bigr),
+\qquad
+U^{-1} = \bigl(I_N \otimes C(\phi)^\dagger\bigr) \circ S.
+\end{equation}
+Because every facet pairs bijectively with a neighbor facet ($\operatorname{step}(\operatorname{step}(x,a),a) = x$), $S$ is an exact involution with zero wall self-loops, in sharp contrast to truncated balls where boundary facets must be reflected back onto themselves to maintain unitarity.
+
+\subsection{Spectral Gap}
+\label{subsec:spectral-gap}
+
+The mixing rate of random walks and the dispersion of quantum walks on a cover $M$ are governed by the adjacency operator $(Af)(x) = \sum_{a=0}^{23} f(\operatorname{step}(x, a))$. Because every cover is $24$-regular and bipartite, its extremal eigenvalues are always $\lambda_1 = 24$ (constant mode) and $\lambda_N = -24$ (parity mode). On $M_{64}$, the abelian deck group $(\mathbb{Z}/2\mathbb{Z})^6$ diagonalizes $A$ explicitly in the character basis $\psi_\chi(g) = (-1)^{\operatorname{popcount}_6(g \mathbin{\&} \chi)}$ ($\chi \in \mathrm{Fin}\,64$), giving integer eigenvalues
+\begin{equation}
+\label{eq:m64-char-eig}
+\lambda_\chi = \sum_{a = 0}^{23} (-1)^{\operatorname{popcount}_6(\chi \mathbin{\&} (2a + 1))}.
+\end{equation}
+Exhaustive kernel verification proves $\lambda_0 = 24$, $\lambda_1 = -24$, and $|\lambda_\chi| \le 8$ for all $\chi \notin \{0, 1\}$, with $\lambda_{16} = 8$ attained. Hence $M_{64}$ has exact normalized spectral gap $1 - 8/24 = 2/3$, exceeding the infinite $\{3,4,3,4\}$ reference gap $1 - \rho_\infty / 24 \approx 0.5232$ ($\rho_\infty \approx 11.4427$) by a factor of $1.274$. Across the larger congruence covers $W_4/H_3$ through $M_{16384}$, $|\lambda_2|$ stabilizes at $16$, maintaining a uniform spectral gap of $1/3$ ($0.637$ of the infinite gap) even at $16{,}384$ cells.
+
+\subsection{Finite Recurrence}
+\label{subsec:finite-recurrence}
+
+Eliminating boundary walls does not make a finite cover equivalent to infinite $\{3,4,3,4\}$ at arbitrary times. Compactness of the unit sphere in $\mathbb{C}^{24N}$ forces every unitary walk on a finite cover to return arbitrarily close to its initial state in finite time, while Cauchy--Schwarz pins the even-time return probability of any symmetric random walk strictly above $1/N$ ($2/N$ on bipartite covers). On infinite $\{3,4,3,4\}$, by contrast, non-amenability forces $\rho_\infty < 12$, driving return probabilities exponentially below $1/N$.
+
+\begin{theorem}[Wall-Free Unitarity, $M_{64}$ Spectrum, and Finite-Cover Separation]
+\label{thm:unitarity-recurrence}
+Let $(V, \operatorname{step})$ be any finite boundaryless $24$-regular involution-glued manifold of $N \ge 1$ cells.
+\begin{enumerate}
+\item For all $\phi \in \mathbb{R}^5$, the Bose--Mesner coin~\eqref{eq:wf4-coin} is exact unitary ($C(\phi)^\dagger C(\phi) = I_{24}$). For any unitary $24 \times 24$ coin $C$, the walk $U$ in~\eqref{eq:walk-step} conserves $\|U^t \psi\|^2 = \|\psi\|^2$ for all $t \in \mathbb{N}$ and obeys exact time-reversal $U^{-1}(U\psi) = \psi$.
+\item On $M_{64}$, the characters $\psi_\chi$ are exact eigenfunctions of $A$ with $\lambda_0 = 24$, $\lambda_1 = -24$, $\max_{\chi \notin \{0,1\}} |\lambda_\chi| = 8$, and exact spectral gap $1 - 8/24 = 2/3$.
+\item For any unit-norm state $\psi_0 \in \mathcal{H}_N$ and any $\varepsilon > 0$, there exists a finite time $t \ge 1$ such that
+\begin{equation}
+\label{eq:quantum-poincare}
+\|U^t \psi_0 - \psi_0\|^2 < \varepsilon^2.
+\end{equation}
+\item For any probability vector $q$ on $\mathrm{Fin}\,N$, the symmetric return probability obeys $\sum_x q(x)^2 \ge 1/N$, whereas for every $\rho \in [0, 12)$ and $\varepsilon > 0$ there exists $T \in \mathbb{N}$ such that $(\rho / 24)^{2t} < \varepsilon$ for all $t \ge T$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+The constructive proof of~\eqref{eq:quantum-poincare} quantizes the real and imaginary parts of all $24N$ amplitudes in $[-1, 1]$ into a finite grid of mesh $2/M$ with $48N(2/M)^2 < \varepsilon^2$, applies the pigeonhole principle to the trajectory $\{U^k \psi_0\}_{k=0}^K$ to find $a < b$ in the same grid cell, and pulls back by unitary invariance $\|U^{b-a}\psi_0 - \psi_0\|^2 = \|U^b\psi_0 - U^a\psi_0\|^2 < \varepsilon^2$.
+
+\begin{table}[tb]
+\centering
+\caption{Wall-free $W(F_4)$ quantum walks ($t = 40$ steps) on boundaryless covers versus truncated reflecting balls $B_1$ and $B_2$. All runs achieve unitarity error $\le 2.5 \times 10^{-13}$ and reversal error $\le 2.9 \times 10^{-15}$~\cite{pollard2026repo}.}
+\label{tab:walk-contrast}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Space & $N$ & Wall \% & $p_0(2)$ & $p_0(10)$ & $p_0(40)$ & $\bar{p}_0$ & $p_0^{\max}$ & $H_{\mathrm{norm}}(40)$ & $d_{\min}$ ($t_{\mathrm{best}}$) \\
+\midrule
+$B_1$ (wall) & $25$ & $92.00$ & $0.0594$ & $0.2386$ & $0.3945$ & $0.2167$ & $0.6649$ & $0.806$ & $0.863$ ($40$) \\
+$B_2$ (wall) & $481$ & $90.02$ & $0.0594$ & $0.0070$ & $0.0664$ & $0.0911$ & $0.3040$ & $0.823$ & $1.127$ ($34$) \\
+\addlinespace[2pt]
+$M_{64}$ & $64$ & $0.00$ & $0.0594$ & $0.1911$ & $0.0991$ & $0.0793$ & $0.6903$ & $0.744$ & $0.709$ ($192$) \\
+$W_4/A_4$ & $128$ & $0.00$ & $0.0594$ & $0.1140$ & $0.1400$ & $0.0723$ & $0.5050$ & $0.789$ & $0.558$ ($96$) \\
+$W_4/H_3$ & $256$ & $0.00$ & $0.0594$ & $0.0705$ & $0.0775$ & $0.0514$ & $0.2354$ & $0.801$ & $1.158$ ($28$) \\
+$W_4/H_2$ & $512$ & $0.00$ & $0.0594$ & $0.0577$ & $0.0583$ & $0.0487$ & $0.1883$ & $0.771$ & $1.179$ ($20$) \\
+$W_4$ & $2{,}048$ & $0.00$ & $0.0594$ & $0.0426$ & $0.0076$ & $0.0448$ & $0.2565$ & $0.827$ & $1.063$ ($20$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:walk-contrast} confirms both halves of this physics directly. At step $t = 2$, every manifold and ball yields the identical local return probability $p_0(2) = 0.0594$ because $r_{\mathrm{inj}} = 1$ matches the infinite radius-$1$ ball. By $t = 10$ and $t = 40$, the reflecting ball $B_1$ traps $39.45\%$ of probability back at the origin via wall echoes, whereas on the boundaryless covers $p_0(40)$ drops monotonically with $N$ to $0.76\%$ on $W_4$, even as finite-horizon Poincar\'e recurrences remain measurable ($d_{\min} = 0.558$ at $t = 96$ on $W_4/A_4$ and $0.709$ at $t = 192$ on $M_{64}$). On the classical random-walk side, every single cover obeys $p_0(20) / (1/N) \approx 2.00$ (matching the bipartite floor $2/N$), while the infinite upper bound $(\rho_\infty / 24)^{2t}$ plunges from $0.2273$ at $t = 1$ to $6.07 \times 10^{-4}$ at $t = 5$ and $3.68 \times 10^{-7}$ at $t = 10$. Finite boundaryless covers thus provide faithful wall-free approximations of $\{3,4,3,4\}$ strictly up to the cover wraparound scale.

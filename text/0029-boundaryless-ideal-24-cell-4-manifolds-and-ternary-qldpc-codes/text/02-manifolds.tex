@@ -1,0 +1,106 @@
+\section{Manifolds}
+\label{sec:manifolds}
+
+Every finite orientable boundaryless quotient of $\{3,4,3,4\}$ without parallel edges requires at least $48$ ideal $24$-cells, and an explicit odd-parity coloring on $(\mathbb{Z}/2\mathbb{Z})^6$ attains the minimal power-of-two order $N = 64$ at the base of a seven-level congruence tower reaching $16{,}384$ cells.
+
+\subsection{Coloring Quotients}
+\label{subsec:coloring-quotients}
+
+The regular ideal $24$-cell $C_0 \subset \mathbb{H}^4$ has $24$ octahedral $3$-facets indexed by the $24$ root vectors $r_a \in D_4$ ($a \in \{0,\dots,23\}$, $|r_a|^2 = 2$), $96$ triangular $2$-ridges, $96$ edges, and $24$ ideal vertices whose horospherical links are Euclidean cubes $\{4,3,4\}$~\cite{coxeter1956,ratcliffe2000}. In the Lorentzian model $\mathbb{R}^{4,1}$ over $\mathbb{Z}[\sqrt{2}]$ with doubled bilinear form $2B$, the facet normals $n_a$ meet at right angles precisely when their $D_4$ roots satisfy $r_a \cdot r_b = 1$:
+\begin{equation}
+\label{eq:lorentz-gamma24}
+2B(n_a, n_b) = 0 \;\Longleftrightarrow\; r_a \cdot r_b = 1.
+\end{equation}
+This adjacency defines the $8$-regular commutation graph $\Gamma_{24}$ with $24$ vertices, $96$ edges (commuting facet pairs), $96$ triangles (mutually commuting facet triples around an edge), and zero $4$-cliques. Generating reflections $s_a$ across the $24$ facets present the right-angled Coxeter group
+\begin{equation}
+\label{eq:racg-presentation}
+W(\Gamma_{24}) = \bigl\langle s_0, \dots, s_{23} \;\big|\; s_a^2 = 1,\; (s_a s_b)^2 = 1 \text{ whenever } r_a \cdot r_b = 1 \bigr\rangle.
+\end{equation}
+A finite quotient $M = \Gamma \backslash \mathbb{H}^4$ built from $N$ copies of $C_0$ corresponds to a finite-index torsion-free subgroup $\Gamma \trianglelefteq W(\Gamma_{24})$ whose coset graph on $N$ cells is $24$-regular, involution-paired, and free of fixed points on all finite parabolic subgroups $\mathbb{Z}_2$, $\mathbb{Z}_2^2$, and $\mathbb{Z}_2^3$.
+
+Right-angled coloring~\cite{davis2008racg,kolpakov2013} builds an explicit minimal manifold directly without searching matrix groups. Map each facet $a \in \{0,\dots,23\}$ to the odd integer
+\begin{equation}
+\label{eq:m64-step}
+c(a) = 2a + 1 \in \{1, 3, \dots, 47\} \subset (\mathbb{Z}/2\mathbb{Z})^6,
+\qquad
+\operatorname{step}_{64}(g, a) = g \oplus c(a),
+\end{equation}
+where $\oplus$ denotes bitwise XOR on $g \in \{0,\dots,63\}$. Because every $c(a)$ is nonzero, distinct, and odd, every hop flips the orientation parity bit $g \bmod 2$, guaranteeing orientability and eliminating odd cycles. Because $(\mathbb{Z}/2\mathbb{Z})^6$ is elementary abelian of exponent $2$, every reflection acts as an involution and every commuting pair $(a, b)$ automatically closes a $4$-cell square. What remains to verify is torsion-freeness on every $4$-cell ridge orbit and every $8$-cell edge cube orbit.
+
+\begin{theorem}[Minimal Power-of-Two Quotient $M_{64}$ and Lower Bound]
+\label{thm:m64-local}
+The explicit map $\operatorname{step}_{64}$ in~\eqref{eq:m64-step} defines a boundaryless, orientable, locally-$\{3,4,3,4\}$ hyperbolic $4$-manifold $M_{64}$ of $N = 64$ cells satisfying:
+\begin{enumerate}
+\item Every cell has $24$ distinct neighbors, zero boundary walls ($\operatorname{step}_{64}(\operatorname{step}_{64}(g,a),a) = g$), zero self-loops, zero parallel edges, exact bipartiteness (parity flip on every hop), and girth $4$ (zero $3$-cycles).
+\item Around every cell $g \in \mathrm{Fin}\,64$, all $96$ commuting facet pairs $(r_a \cdot r_b = 1)$ generate pairwise distinct $4$-cell square orbits and all $96$ edge $3$-cliques generate pairwise distinct $8$-cell cube orbits.
+\item Any finite balanced bipartite (orientable) simple $24$-regular quotient of $W(\Gamma_{24})$ obeys $N \ge 48$. If $N = 2^k$, then $k \ge 6$ and $N \ge 64$, so $M_{64}$ attains the unique minimal power-of-two order~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+The lower bound in part~3 is immediate from the local geometry: an even-parity cell must send its $24$ distinct facets to $24$ distinct odd-parity cells, so each parity class contains at least $24$ cells. Any smaller orientable quotient must therefore collapse distinct facets onto the same neighbor, producing parallel edges and collapsing the injectivity radius to zero.
+
+\subsection{Congruence Tower}
+\label{subsec:congruence-tower}
+
+To test scaling with volume and spectral behavior across three orders of magnitude in cell count, we pair $M_{64}$ with a nested congruence tower derived from the $\mathbb{Z}[\sqrt{2}]$ reflection representation of $W(\Gamma_{24})$ in $O^+(4,1;\mathbb{Z}[\sqrt{2}])$. Reducing the $24$ Lorentzian reflection matrices modulo $2\sqrt{2}$ yields a $32$-cell quotient $W_3$ that is torsion-free around ridges and edges yet collapses antipodal facet pairs onto parallel edges ($384$ parallel edges, degree $12$ in the underlying simple graph, girth $2$, injectivity radius $0$). Lifting to the principal congruence quotient modulo $4$ yields the $2{,}048$-cell group $W_4$, whose kernel $\ker(W_4 \to W_3)$ contains $64$ central elements with three antipodal collision bits. Quotients of $W_4$ by nested central subgroups $A_4 \supset H_3 \supset H_2 \supset H_1 \supset \{1\}$ yield five simple, orientable, boundaryless manifolds of orders $128, 256, 512, 1{,}024$, and $2{,}048$, while reducing modulo $4\sqrt{2}$ gives the nonabelian cover $M_{16384}$ of $16{,}384$ cells.
+
+\begin{table}[tb]
+\centering
+\caption{Seven-level boundaryless simple $24$-regular hyperbolic $4$-manifold tower and $32$-cell multigraph reference $W_3$. Every entry has $0$ boundary walls, $0$ self-loops, exact $96$ commuting ridge squares per cell, and torsion-free ridge and edge orbits~\cite{pollard2026repo}.}
+\label{tab:manifold-tower}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lrrrrrrrc@{}}
+\toprule
+Manifold & $N$ & Cusps $c$ & $\operatorname{vol}/\pi^2$ & $\operatorname{diam}$ & $|\lambda_2|$ & Gap & $r_{\mathrm{inj}}$ & $\mathbb{F}_3$ qLDPC $[[n,k,d]]_3$ \\
+\midrule
+$W_3$ (ref.) & $32$ & $48$ & $128/3$ & $3$ & $8$ & $2/3$ & $0$ & $[[768, 111, 8]]_3$ \\
+\addlinespace[2pt]
+$M_{64}$ & $64$ & $56$ & $256/3$ & $3$ & $8$ & $2/3$ & $1$ & $[[1536, 137, 4]]_3$ \\
+$W_4/A_4$ & $128$ & $48$ & $512/3$ & $3$ & $8$ & $2/3$ & $1$ & $[[3072, 255, 8]]_3$ \\
+$W_4/H_3$ & $256$ & $96$ & $1024/3$ & $4$ & $16$ & $1/3$ & $1$ & $[[6144, 457, \ge 7]]_3$ \\
+$W_4/H_2$ & $512$ & $192$ & $2048/3$ & $4$ & $16$ & $1/3$ & $1$ & $[[12288, 861, \ge 5]]_3$ \\
+$W_4/H_1$ & $1{,}024$ & $384$ & $4096/3$ & $6$ & $16$ & $1/3$ & $1$ & $n = 24{,}576$ \\
+$W_4$ & $2{,}048$ & $768$ & $8192/3$ & $6$ & $16$ & $1/3$ & $1$ & $n = 49{,}152$ \\
+$M_{16384}$ & $16{,}384$ & $3{,}072$ & $65536/3$ & $7$ & $16$ & $1/3$ & $1$ & $n = 393{,}216$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:manifold-tower} collects all seven boundaryless simple covers alongside the $W_3$ multigraph reference. All seven simple covers carry zero boundary cells, zero parallel edges, girth $4$, and injectivity radius $r_{\mathrm{inj}} = 1$. On $M_{64}$ through $W_4$, each cell sits in $180$ non-commuting $4$-cycles in addition to the $96$ commuting ridge squares. Moving to the nonabelian cover $M_{16384}$ cuts the non-commuting $4$-cycle count per cell from $180$ down to $108$ and expands the distance shells to $(1, 24, 276, 1{,}864, 5{,}823, 6{,}160, 2{,}092, 144)$, reflecting genuine nonabelian growth before finite-cover wraparound sets in at radius $2$.
+
+\subsection{Euler Invariants}
+\label{subsec:euler-invariants}
+
+Because every manifold $M$ in Table~\ref{tab:manifold-tower} is built from $N$ ideal $24$-cells glued torsion-freely along facets, ridges, and edges, its dual cubical complex $K^*(M)$ has vertices dual to $4$-cells, edges dual to octahedral facets (each shared by $2$ cells), squares dual to triangular ridges (each shared by $4$ cells), and $3$-cubes dual to edges (each shared by $8$ cells). The ideal vertices lie at infinity and contribute no $4$-cells to $K^*(M)$. Every combinatorial and geometric invariant therefore locks rigidly to $N$.
+
+\begin{theorem}[Dual Cubical $f$-Vectors, Chern--Gauss--Bonnet Volume, and Chain Nilpotency]
+\label{thm:euler-nilpotency}
+Let $M$ be any finite, boundaryless, torsion-free quotient of $\{3,4,3,4\}$ tiled by $N \ge 1$ ideal $24$-cells with $c$ cusps.
+\begin{enumerate}
+\item The dual cubical $f$-vector satisfies
+\begin{equation}
+\label{eq:dual-f-vector}
+(f_0^*, f_1^*, f_2^*, f_3^*, f_4^*) = (N,\; 12N,\; 24N,\; 12N,\; 0),
+\end{equation}
+yielding exact Euler characteristic $\chi(M) = f_0^* - f_1^* + f_2^* - f_3^* = N$, compactification Euler characteristic $\chi(\widehat{M}) = N + c$, and Chern--Gauss--Bonnet $4$-volume
+\begin{equation}
+\label{eq:gb-volume}
+\operatorname{vol}(M) = \frac{4\pi^2}{3}\,\chi(M) = \frac{4\pi^2}{3}\,N > 0,
+\qquad
+\operatorname{vol}(M_{64}) = \frac{256\pi^2}{3}.
+\end{equation}
+\item Equipping the $24$ scaled vertices $|v|^2 = 4$, $96$ edges ($v_i \cdot v_j = 2$), $96$ triangles, and $24$ octahedral facets of the $24$-cell with the coherent $3$-sphere orientation $\varepsilon(a, t) = \operatorname{sgn}\det(r_a, v_i, v_j, v_k)$ yields exact cellular boundary nilpotency
+\begin{equation}
+\label{eq:chain-nilpotency}
+\partial_1 \partial_2 = 0,
+\qquad
+\partial_2 \partial_3 = 0,
+\qquad
+\partial_3 \partial_4 = 0
+\end{equation}
+over both $\mathbb{Z}$ and $\mathbb{F}_3 = \mathbb{Z}/3\mathbb{Z}$, and hence exact dual nilpotency $\partial_1^* \partial_2^* = 0$ and $\partial_2^* \partial_3^* = 0$ over $\mathbb{F}_3$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+The exact proportionality $\chi(M) = N$ is a distinctive feature of even-dimensional hyperbolic geometry~\cite{charney1995,ratcliffe2000}: because $\chi(M)$ grows linearly with volume rather than vanishing as on flat $4$-tori, the middle homology $H_2(M)$ must grow at least linearly with the number of $2$-cells. This geometric forcing directly produces constant-rate quantum codes in the next section.

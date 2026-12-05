@@ -1,0 +1,77 @@
+\section{Steering}
+\label{sec:steering}
+
+In a linear unitary universe, decoherence splits macroscopic outcomes into orthogonal branches weighted by squared amplitude~\cite{zurek2003}. A common assumption is that an agent operating strictly inside linear $U = P \circ C$ must remain passive with respect to branch weights, merely inheriting whatever Born amplitudes the initial state happened to assign. Architecture~III demonstrates that this assumption holds only \emph{after} decoherence destroys phase coherence. Before environmental entanglement diagonalizes the decision register, strictly linear unitary phase kickback driven by internal $C$-odd valence concentrates Born branch weight smoothly from one half to unity, using an exact three-branch unitary matrix native to the honeycomb's own cyclotomic ring $\mathbb{Z}[\zeta_9][1/6]$.
+
+\subsection{Phase Kickback}
+\label{sec:phase-kickback}
+
+Consider a local two-branch decision register coupled to an internal valence register on $\mathcal{H}_{\mathrm{act}} \otimes \mathcal{H}_{\mathrm{val}} \cong \mathbb{R}^2 \otimes \mathbb{R}^2$. Starting from an unbiased equal superposition of left and right candidate actions $\lvert\psi_+\rangle = (\lvert L\rangle + \lvert R\rangle)/\sqrt{2}$ tensored with the internal valence tag $\lvert v\rangle$ ($v = 0$ favoring $L$, $v = 1$ favoring $R$), define the strictly linear unitary steering operator
+\begin{equation}
+\label{eq:u-coh}
+U_{\mathrm{coh}} = (H \otimes I_2) \circ \mathrm{CZ}_{\mathrm{val}},
+\qquad
+H = \frac{1}{\sqrt{2}}
+\begin{pmatrix}
+1 & 1 \\
+1 & -1
+\end{pmatrix},
+\end{equation}
+where $\mathrm{CZ}_{\mathrm{val}} = \mathrm{diag}(1, 1, 1, -1)$ imparts a relative $\pi$ phase onto $\lvert R, 1\rangle$. When internal valence favors $L$ ($v = 0$), $\mathrm{CZ}_{\mathrm{val}}$ acts trivially and the Hadamard interferometer $H$ constructively focuses amplitude onto $\lvert L, 0\rangle$. When internal valence favors $R$ ($v = 1$), the phase kickback flips $\lvert\psi_+\rangle$ into $\lvert\psi_-\rangle$, so $H$ constructively focuses amplitude onto $\lvert R, 1\rangle$. No nonlinear term, no collapse, and no external intervention enters at any step.
+
+\subsection{Cyclotomic Matrix}
+\label{sec:cyclotomic-matrix}
+
+The real Hadamard gate~\eqref{eq:u-coh} invokes $1/\sqrt{2}$, which lies outside $\mathbb{Z}[\zeta_9][1/6]$. On the ternary honeycomb $\{3,4,3,4\}$, however, three-branch coherent steering exists \emph{natively} inside $\mathbb{Z}[\zeta_9][1/6]$ with zero floating-point approximation and no field extension. Since $\omega = \zeta_9^3$ obeys $1 + \omega + \omega^2 = 0$ and $\overline{\omega} = \omega^2$, the exact ring element
+\begin{equation}
+\label{eq:s3-scale}
+s_3 = \frac{\omega - \omega^2}{3} \in \mathbb{Z}[\zeta_9][1/6]
+\end{equation}
+satisfies $\overline{s_3}\, s_3 = (2 - \omega - \omega^2)/9 = 1/3$ purely algebraically (representing $i/\sqrt{3}$ under the standard embedding). Using $s_3$, define the $3 \times 3$ cyclotomic discrete Fourier steering matrix and normalized target states for each ternary branch $v \in \{0, 1, 2\}$:
+\begin{equation}
+\label{eq:m3-def}
+(M_3)_{j,k} = s_3\, \omega^{j k},
+\qquad
+\psi_v(k) = \overline{s_3}\, \omega^{-k v} \qquad (j, k, v \in \{0, 1, 2\}).
+\end{equation}
+Every matrix entry and vector amplitude in~\eqref{eq:m3-def} resides strictly inside $\mathbb{Z}[\zeta_9][1/6]$, so ternary pre-decoherence interference is algebraically native to the discrete honeycomb coin ring.
+
+\begin{theorem}[Architecture~III: Pre-Decoherence Coherent Steering]
+\label{thm:arch3}
+Inside unchanged linear unitary evolution $U = P \circ C$, the two-branch real circuit $U_{\mathrm{coh}}$ in~\eqref{eq:u-coh} and the three-branch cyclotomic operator $M_3$ in~\eqref{eq:m3-def} satisfy:
+\begin{enumerate}
+\item \textbf{Exact two-sided unitarity and concentration.} $U_{\mathrm{coh}}^\top U_{\mathrm{coh}} = U_{\mathrm{coh}} U_{\mathrm{coh}}^\top = I_4$. From the unbiased state $\lvert\psi_+\rangle \otimes \lvert v\rangle$ with initial Born weights $|c_L|^2 = |c_R|^2 = 1/2$, $U_{\mathrm{coh}}$ concentrates squared amplitude to $|c'_L|^2 = 1, |c'_R|^2 = 0$ when $v = 0$, and to $|c'_L|^2 = 0, |c'_R|^2 = 1$ when $v = 1$.
+\item \textbf{Post-decoherence control.} If environmental dephasing diagonalizes the action register to $\rho_{\mathrm{dec}} = \tfrac{1}{2} I_2$ before $H$ acts, then $H \rho_{\mathrm{dec}} H^\top = \tfrac{1}{2} I_2$ leaves branch weights locked at $1/2$.
+\item \textbf{Universal zero remote signaling.} For any finite external environment $\beta$ and any entangled bipartite density matrix $\rho$ on $(\mathrm{Fin}\,2 \times \mathrm{Fin}\,2) \times \beta$,
+\begin{equation}
+\label{eq:arch3-nosig}
+\mathrm{Tr}_A\!\left((U_{\mathrm{coh}} \otimes I_\beta)\, \rho\, (U_{\mathrm{coh}}^\top \otimes I_\beta)\right) = \mathrm{Tr}_A(\rho).
+\end{equation}
+\item \textbf{Exact $\mathbb{Z}[\zeta_9][1/6]$ unitarity and Kronecker focusing.} Directly inside $\mathbb{Z}[\zeta_9][1/6]$, $M_3$ obeys $M_3^\dagger M_3 = M_3 M_3^\dagger = I_3$, every steering state obeys $\|\psi_v\|^2 = \sum_k \overline{\psi_v(k)} \psi_v(k) = 1$, and applying $M_3$ focuses exact unit amplitude onto branch $v$:
+\begin{equation}
+\label{eq:m3-steer}
+(M_3 \psi_v)_j = \delta_{j,v} \qquad (\forall v, j \in \{0, 1, 2\}).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Dephasing Law}
+\label{sec:dephasing-law}
+
+Theorem~\ref{thm:arch3} exposes an immediate, quantitative physical discriminator separating coherent linear steering from classical decision dynamics. Suppose environmental interaction partially dephases the action register before the interferometer $H$ completes, attenuating its off-diagonal coherence by a factor $1 - \gamma$ with $\gamma \in [0, 1]$:
+\begin{equation}
+\label{eq:dephasing-rho}
+\rho_{\mathrm{act}}(\gamma) = \frac{1}{2}
+\begin{pmatrix}
+1 & \pm(1 - \gamma) \\
+\pm(1 - \gamma) & 1
+\end{pmatrix}.
+\end{equation}
+Conjugating~\eqref{eq:dephasing-rho} by $H$ diagonalizes the register and yields the exact linear degradation law for the preferred-branch Born probability:
+\begin{equation}
+\label{eq:dephasing-law}
+P(\gamma) = 1 - \frac{\gamma}{2}.
+\end{equation}
+At $\gamma = 0$ (coherent isolation through the decision step), $P(0) = 1$. As dephasing rises through $\gamma = 0.25, 0.50, 0.75$, the preferred Born weight falls linearly through $0.875, 0.750, 0.625$, and once full decoherence erases off-diagonal phase ($\gamma = 1$), $P(1) = 1/2$ and coherent steering vanishes completely (plotted alongside the global invariant boundaries in Figure~\ref{fig:steering-and-bounds}). Companion numerical audits confirm exact machine-precision agreement across every check (Table~\ref{tab:numeric-audit}).
+
+Combining Architecture~I with Architecture~III completes the primary base agency model on strictly unchanged $U = P \circ C$. Without adding a single new physical parameter, scale cutoff, or non-unitary rule, a coherent subsystem on $\{3,4,3,4\}$ evaluates counterfactual trajectories reversibly, drains scratch entropy down the $18^D$ hyperbolic sink, keeps autonomous error correction below threshold, and concentrates pre-decoherence Born weight natively inside $\mathbb{Z}[\zeta_9][1/6]$. Every conservation law, symmetry, and causal bound holds unconditionally. What this primary base model deliberately does \emph{not} provide is contracausal microstate branching: from one complete global microstate $S(0)$, the global trajectory under linear $U$ remains single-valued. We therefore ask next what the tightest mathematically consistent extension looks like if contracausal branching is demanded.
