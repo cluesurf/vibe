@@ -1,53 +1,53 @@
 \section{No-Go Bounds}
 \label{sec:nogo-bounds}
 
-If Architectures~I and~III preserve single-valued linear $U$ without global branching and Architecture~II confines branching behind a strict state-independent iso-action gate, two tempting escapes remain in the foundations literature. One attempts to realize single-world agency by introducing a biased non-unitary collapse selector (Architecture~IV). The other keeps local reversible dynamics $U$ and $U^{-1}$ intact everywhere while letting future boundary conditions select a globally consistent history (Architecture~V). Both routes hit sharp algebraic obstructions.
+If Architectures~I and~III preserve single-valued linear $U$ without global branching and Architecture~II confines branching behind a strict state-independent iso-action gate, two remaining proposals appear in foundations debates: introducing a biased non-unitary collapse selector (Architecture~IV), or keeping local reversible steps $U$ and $U^{-1}$ everywhere while letting future boundary conditions select a globally consistent history (Architecture~V). Both routes hit exact algebraic obstructions.
 
 \subsection{Collapse Firewall}
 \label{sec:collapse-firewall}
 
-Let Alice and Bob share the maximally entangled Bell density matrix $\rho_{\mathrm{Bell}} = \lvert\Phi^+\rangle\langle\Phi^+\rvert$ on $\mathrm{Fin}\,2 \times \mathrm{Fin}\,2$, whose trace is $1$ and whose reduced state on Bob is $\mathrm{Tr}_A(\rho_{\mathrm{Bell}}) = \tfrac{1}{2} I_2$. Suppose Alice applies a single-outcome $Z$-basis collapse selector that tilts outcome $0$ to probability $p \in [0, 1]$ and outcome $1$ to $1 - p$. Bob's post-collapse reduced density matrix becomes
+Let Alice and Bob share the Bell state $\rho_{\mathrm{Bell}} = \lvert\Phi^+\rangle\langle\Phi^+\rvert$ on $\mathbb{Q}^2 \otimes \mathbb{Q}^2$, with trace $1$ and reduced state $\mathrm{Tr}_A(\rho_{\mathrm{Bell}}) = \tfrac{1}{2} I_2$. If Alice applies a single-outcome $Z$-basis collapse selector tilting outcome $0$ to probability $p \in [0, 1]$ and outcome $1$ to $1 - p$, Bob's reduced state becomes
 \begin{equation}
 \label{eq:bob-collapse}
 \rho'_B(p) = p\,\lvert 0\rangle\langle 0\rvert + (1 - p)\,\lvert 1\rangle\langle 1\rvert.
 \end{equation}
-Any bias away from the passive Born weight $p = 1/2$ alters Bob's local statistics instantaneously across spacelike separation~\cite{gisin1989,polchinski1991}. To test whether a general stochastic unraveling can repair this violation across arbitrary local measurement bases, let Alice apply any invertible local basis rotation $U_A$ ($U_{A,\mathrm{inv}} U_A = I_2$) to a general bipartite state $\rho_{AB}$, yielding conditional remote blocks $(w_0, w_1, \rho_{B,0}, \rho_{B,1})$ along Alice's diagonal together with arbitrary off-diagonal coherences.
+Any bias away from $p = 1/2$ alters Bob's local statistics across spacelike separation~\cite{gisin1989,polchinski1991}. To test general stochastic unravelings across arbitrary bases, let Alice apply any invertible local rotation $U_A$ ($U_{A,\mathrm{inv}} U_A = I_2$) to a general bipartite state $\rho_{AB}$, yielding conditional remote blocks $(w_0, w_1, \rho_{B,0}, \rho_{B,1})$ along Alice's diagonal alongside arbitrary off-diagonal coherences.
 
-\begin{theorem}[Architecture~IV: Collapse Signaling Firewall and Martingale Uniqueness]
+\begin{theorem}[Architecture~IV: Collapse Firewall]
 \label{thm:arch4}
-For single-outcome collapse on $\rho_{\mathrm{Bell}}$ and general bipartite ensembles:
+Single-outcome collapse on $\rho_{\mathrm{Bell}}$ and general bipartite ensembles obeys four bounds:
 \begin{enumerate}
-\item \textbf{Exact Bell signaling characterization.} $\rho'_B(p) = \mathrm{Tr}_A(\rho_{\mathrm{Bell}})$ if and only if $p = 1/2$. For every $p \in \mathbb{Q}$, the trace distance obeys
+\item \textbf{Bell signaling characterization.} $\rho'_B(p) = \mathrm{Tr}_A(\rho_{\mathrm{Bell}})$ iff $p = 1/2$, with exact trace distance
 \begin{equation}
 \label{eq:bell-td}
-D\!\left(\rho'_B(p),\, \tfrac{1}{2} I_2\right) = \left|p - \frac{1}{2}\right|,
+D\!\left(\rho'_B(p),\, \tfrac{1}{2} I_2\right) = \left|p - \frac{1}{2}\right| > 0 \qquad (p \neq 1/2),
 \end{equation}
-which is strictly positive for all $p \neq 1/2$ (evaluating to $3/10 > 1/4$ at $p = 4/5$ and $1/2 > 1/4$ at $p = 1$).
-\item \textbf{Rotated-basis martingale repair.} For any bipartite state $\rho_{AB}$ and any local basis rotation $U_A$ ($U_{A,\mathrm{inv}} U_A = I_2$) producing block decomposition $(w_0, w_1, \rho_{B,0}, \rho_{B,1})$, the Born-weighted post-measurement ensemble satisfies
+evaluating to $3/10 > 1/4$ at $p = 4/5$ and $1/2 > 1/4$ at $p = 1$.
+\item \textbf{Rotated-basis martingale repair.} For any bipartite state $\rho_{AB}$ and local rotation $U_A$ ($U_{A,\mathrm{inv}} U_A = I_2$) yielding conditional blocks $(w_0, w_1, \rho_{B,0}, \rho_{B,1})$, the Born ensemble obeys
 \begin{equation}
 \label{eq:martingale-repair}
 w_0\, \rho_{B,0} + w_1\, \rho_{B,1} = \mathrm{Tr}_A(\rho_{AB}),
 \end{equation}
 restoring exact zero ensemble signaling.
-\item \textbf{Uniqueness of Born weights.} Whenever $\rho_{B,0} \neq \rho_{B,1}$ and $p_0 + p_1 = w_0 + w_1 = 1$, demanding $p_0 \rho_{B,0} + p_1 \rho_{B,1} = w_0 \rho_{B,0} + w_1 \rho_{B,1}$ forces $(p_0, p_1) = (w_0, w_1)$ uniquely.
-\item \textbf{Single-trajectory irreversibility.} The projective collapse map sending all basis states onto outcome $0$ is strictly non-injective and admits no left inverse.
+\item \textbf{Uniqueness of Born weights.} Whenever $\rho_{B,0} \neq \rho_{B,1}$ and $p_0 + p_1 = w_0 + w_1 = 1$, matching~\eqref{eq:martingale-repair} forces $(p_0, p_1) = (w_0, w_1)$ uniquely.
+\item \textbf{Single-trajectory irreversibility.} Projecting all basis states onto outcome $0$ is non-injective and admits no left inverse.
 \end{enumerate}
 \end{theorem}
 
-Theorem~\ref{thm:arch4} closes the collapse escape completely: biased collapse violates relativistic no-signaling by $|p - 1/2|$ (and by $0.1500$ under an asymmetric quartic $|c|^4$ selector in Table~\ref{tab:numeric-audit}), while the unique no-signaling martingale repair~\eqref{eq:martingale-repair} forces outcome probabilities right back to passive Born weights, stripping the agent of every trace of steering bias while still destroying single-trajectory reversibility (collapsing Bob's rank from $2$ to $1$ and von Neumann entropy from $1$ bit to $0$).
+Theorem~\ref{thm:arch4} seals the collapse route: biased collapse signals at distance $|p - 1/2|$ ($0.1500$ under an asymmetric quartic $|c|^4$ selector at $|c_0|^2 = 3/4$ in Table~\ref{tab:numeric-audit}), whereas the unique martingale repair~\eqref{eq:martingale-repair} locks outcome weights back to passive Born values while destroying single-trajectory reversibility (Bob's rank drops $2 \to 1$ and entropy $1 \to 0$ bits).
 
 \subsection{Two-Boundary Walls}
 \label{sec:two-boundary-walls}
 
-Architecture~V keeps exact local reversible steps $U$ and $U^{-1}$ on every beat, replacing initial-value determinism with a two-boundary problem $(S_{\mathrm{past}}, P_{\mathrm{future}})$ over horizon $T$. A trajectory $\gamma : \{0, \dots, T\} \to \mathrm{State}$ is globally consistent when $S_{\mathrm{past}}(\gamma_0)$, $P_{\mathrm{future}}(\gamma_T)$, $\gamma_{t+1} = U(\gamma_t)$, and $\gamma_t = U^{-1}(\gamma_{t+1})$ hold for all $0 \le t < T$.
+Architecture~V retains exact local reversible steps $U$ and $U^{-1}$ everywhere on a finite state space $\mathcal{S}$, replacing initial-value determinism with a two-boundary constraint $(S_{\mathrm{past}}, P_{\mathrm{future}})$ over horizon $T$. A history $\gamma : \{0, \dots, T\} \to \mathcal{S}$ is globally consistent when $S_{\mathrm{past}}(\gamma_0)$, $P_{\mathrm{future}}(\gamma_T)$, $\gamma_{t+1} = U(\gamma_t)$, and $\gamma_t = U^{-1}(\gamma_{t+1})$ hold for all $0 \le t < T$.
 
-\begin{theorem}[Architecture~V: Two-Boundary Equivalence, Paradox Voids, and ABL Shift]
+\begin{theorem}[Architecture~V: Two-Boundary Obstructions]
 \label{thm:arch5}
-For any bijective reversible step $(U, U^{-1})$ and finite horizon $T$:
+For any bijective reversible step $(U, U^{-1})$ on $\mathcal{S}$ and finite horizon $T$:
 \begin{enumerate}
-\item \textbf{Forward and backward compatibility equivalence.} A globally consistent two-boundary trajectory $\gamma$ exists if and only if $\exists s_0,\; S_{\mathrm{past}}(s_0) \wedge P_{\mathrm{future}}(U^T s_0)$, equivalently if and only if $\exists s_T,\; P_{\mathrm{future}}(s_T) \wedge S_{\mathrm{past}}(U^{-T} s_T)$.
-\item \textbf{Authorship witness versus grandfather-paradox void.} On the four-state cyclic shift $U_{\mathrm{tb}}(x) = (x + 1) \bmod 4$ over $T = 2$ with $S_{\mathrm{past}} = \{0, 1\}$, future boundaries $P_{\mathrm{future}} = \{2\}$ and $P_{\mathrm{future}} = \{3\}$ select distinct globally consistent trajectories ($\gamma_1(0) = 0 \neq 1 = \gamma_2(0)$). Conversely, when $S_{\mathrm{past}} = \{0\}$ and $P_{\mathrm{future}} = \{s : s \neq 2\}$, zero globally consistent trajectories exist.
-\item \textbf{ABL postselection signaling witness.} Postselecting Alice onto $\lvert +\rangle_A$ on $\lvert\Phi^+\rangle$~\cite{abl1964} shifts Bob's state from $\tfrac{1}{2} I_2$ to $\lvert +\rangle\langle +\rvert$. The difference operator $\Delta_{\mathrm{ABL}} = \lvert +\rangle\langle +\rvert - \tfrac{1}{2} I_2 = \tfrac{1}{2} X$ has exact eigenvalues $+1/2$ and $-1/2$ (with eigenvectors $\lvert +\rangle, \lvert -\rangle$), obeys $\Delta_{\mathrm{ABL}}^\top \Delta_{\mathrm{ABL}} = \tfrac{1}{4} I_2$, and gives exact trace distance
+\item \textbf{Compatibility equivalence.} A consistent history exists iff $\exists s_0,\; S_{\mathrm{past}}(s_0) \wedge P_{\mathrm{future}}(U^T s_0)$, equivalently iff $\exists s_T,\; P_{\mathrm{future}}(s_T) \wedge S_{\mathrm{past}}(U^{-T} s_T)$.
+\item \textbf{Authorship versus paradox void.} On $U_{\mathrm{tb}}(x) = (x + 1) \bmod 4$ ($T = 2$) with $S_{\mathrm{past}} = \{0, 1\}$, future boundaries $\{2\}$ and $\{3\}$ select distinct histories ($\gamma_1(0) = 0 \neq 1 = \gamma_2(0)$), whereas $S_{\mathrm{past}} = \{0\}$ with $P_{\mathrm{future}} = \{s : s \neq 2\}$ admits zero consistent histories.
+\item \textbf{ABL postselection shift.} Postselecting $\lvert +\rangle_A$ on $\lvert\Phi^+\rangle$~\cite{abl1964} shifts Bob from $\tfrac{1}{2} I_2$ to $\lvert +\rangle\langle +\rvert$. The difference $\Delta_{\mathrm{ABL}} = \tfrac{1}{2} X$ has eigenvalues $\pm 1/2$, obeys $\Delta_{\mathrm{ABL}}^\top \Delta_{\mathrm{ABL}} = \tfrac{1}{4} I_2$, and gives
 \begin{equation}
 \label{eq:abl-td}
 D\!\left(\lvert +\rangle\langle +\rvert,\, \tfrac{1}{2} I_2\right) = \frac{1}{2} > 0.
@@ -55,45 +55,58 @@ D\!\left(\lvert +\rangle\langle +\rvert,\, \tfrac{1}{2} I_2\right) = \frac{1}{2}
 \end{enumerate}
 \end{theorem}
 
-Theorem~\ref{thm:arch5} shows why future boundary constraints cannot supply freely selectable macroscopic authorship: whenever a future constraint conflicts with the forward image $U^T(S_{\mathrm{past}})$, the space of consistent worlds empties altogether, and conditioning entangled states on chosen future boundaries shifts remote reduced states by $D = 1/2$. Table~\ref{tab:numeric-audit} compiles the companion deterministic numerical verification across all five architectures.
+Theorem~\ref{thm:arch5} rules out freely selectable macroscopic future boundaries: whenever $P_{\mathrm{future}}$ misses $U^T(S_{\mathrm{past}})$, consistent histories vanish, and postselection on entangled pairs shifts remote states by $D = 1/2$. Table~\ref{tab:numeric-audit} summarizes the companion deterministic audits across all five architectures, including an $8$-state reversible shift $x \mapsto (x + 3) \bmod 8$ over $T = 4$ steps verifying forward/backward consistency and paradox voids.
+
+\subsection{Synthesis}
+\label{sec:synthesis}
+
+We unify Theorems~\ref{thm:valence-alg}--\ref{thm:arch5} with the formal independence boundary for subjective experience. Call a predicate $\Phi$ on abstract model pairs $\langle \mathrm{Phys}, Q_{\mathrm{exp}}\rangle$ \emph{third-person physical} when it depends solely on $\mathrm{Phys}$, ignoring the polarity or presence of $Q_{\mathrm{exp}}$, and let $M_{\mathrm{pos}}, M_{\mathrm{inv}}, M_{\mathrm{null}}$ denote the positive, inverted, and null assignments over the same canonical dynamics.
+
+\begin{theorem}[Comparative Classification and Axiom~E Boundary]
+\label{thm:synthesis}
+Over $\{3,4,3,4\}$, four joint invariants hold:
+\begin{enumerate}
+\item \textbf{Unchanged linear base (I and III).} Fixed-boundary determinism, operational self-determination, two-sided unitarity of $U_{\mathrm{agent}}, U_{\mathrm{cf}}, U_{\mathrm{coh}}$, and cyclotomic $M_3 \in M_3(\mathbb{Z}[\zeta_9][1/6])$, radial dominance $|\partial B_D| \ge 18^D$, and pre-decoherence Born concentration $1/2 \to 1$ versus decohered stasis at $1/2$.
+\item \textbf{Quarantined local extension (II).} Vacuum determinism ($\mathcal{F}(\emptyset) = \{I_4\}$), bubble-scoped contracausal branching, rejection of $\mathrm{Swap}(0,2)$, state-independent no-signaling versus state-dependent separation ($D = 1/2$), and choice-independent sink-logged recovery $W_{\mathrm{ctrl}}$.
+\item \textbf{Relativistic and consistency bounds (IV and V).} Bell no-signaling iff $p = 1/2$, collapse non-injectivity, grandfather-paradox non-existence under incompatible two-boundary conditions, and ABL postselection shift ($D = 1/2$).
+\item \textbf{Qualia independence and Axiom~E.} Every third-person physical predicate $\Phi$ obeys
+\begin{equation}
+\label{eq:qualia-indep}
+\Phi(M_{\mathrm{pos}}) \iff \Phi(M_{\mathrm{inv}}) \iff \Phi(M_{\mathrm{null}}),
+\end{equation}
+whereas adjoining the calibrated bridge postulate Axiom~E fixes $Q_{\mathrm{exp}} = Q_{\mathrm{pos}}$ uniquely.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:synthesis} shows why Architectures~I and~III form the primary base compatible with unchanged $U = P \circ C$: counterfactual evaluation, $C$-odd steering, $18^D$ waste export, sub-threshold QEC, horizon novelty, and pre-decoherence Born concentration all operate without altering physics or adding a scale cutoff. At equal-valence ties, contracausal branching faces a dilemma: either internal state settles the tie (returning to I and III) or nothing settles it (acting like an unmotivated coin flip). Architecture~II thus remains quarantined as an optional extension when contracausal branching is posited alongside Axiom~E.
 
 \begin{table}[tb]
 \centering
 \caption{Exact deterministic numerical verification ledger across Architectures~I through~V~\cite{pollard2026repo}.}
 \label{tab:numeric-audit}
 \footnotesize
-\setlength{\tabcolsep}{4.2pt}
-\begin{tabularx}{\textwidth}{@{}llrrX@{}}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}llrr>{\raggedright\arraybackslash}X@{}}
 \toprule
-Arch. & Audit check & Measured value & Reference / Control & Status / Residual \\
+Arch. & Audit check & Measured value & Control & Status / Residual \\
 \midrule
-I & $U_{\mathrm{cf}}$ bijection ($19{,}683$ states) & $0$ collisions & $9/9$ pairs exact & $0$ inverse / $C$-equiv. drift \\
-I & Open vs closed ($24$ cycles) & $\langle V \rangle = 1.0000$ & Closed: $0.3333$ & $|\partial B_2| \ge 324$, $0$ fixed branch \\
+I & $U_{\mathrm{cf}}$ bijection ($19{,}683$ states) & $0$ collisions & $9/9$ exact & $0$ inverse / $C$-equivariance drift \\
+\addlinespace[2.5pt]
+I & Open vs closed ($24$ cycles) & $\langle V \rangle = 1.0000$ & Closed: $0.3333$ & $|\partial B_2| \ge 324$, $0$ fixed branching \\
+\addlinespace[2.5pt]
 II & $\mathcal{F}(B)$ ($6$ ops $\times$ $4$ entangled) & Unitary $3.14 \times 10^{-16}$ & $\mathrm{Swap}(0,2)$: $\sqrt{2}$ & $[V, Q_B] = [V, H_0] = 0.0$ \\
-II & Signaling \& sink $W_{\mathrm{ctrl}}$ & State-indep. $1.11 \times 10^{-16}$ & State-dep.: $0.5000$ & $0$ grad., $0$ sink coll., $W_{\mathrm{ctrl}}$ $0.0$ \\
-III & $U_{\mathrm{coh}}$ \& $\mathbb{Z}[\zeta_9][1/6]$ $M_3$ & $P(0) = 1.0000$ & Decoh. $P(1) = 0.5000$ & $M_3$ err $5.35 \times 10^{-16}$, amp $2.37 \times 10^{-16}$ \\
+\addlinespace[2.5pt]
+II & Signaling \& sink $W_{\mathrm{ctrl}}$ & State-indep. $1.11 \times 10^{-16}$ & State-dep.: $0.5000$ & $0$ gradient, $0$ sink collisions, $W_{\mathrm{ctrl}}$ $0.0$ \\
+\addlinespace[2.5pt]
+III & $U_{\mathrm{coh}}$ \& $\mathbb{Z}[\zeta_9][1/6]$ $M_3$ & $P(0) = 1.0000$ & Decoh.: $0.5000$ & $M_3$ error $5.35 \times 10^{-16}$, amplitude $2.37 \times 10^{-16}$ \\
+\addlinespace[2.5pt]
 III & Remote no-signaling & $1.11 \times 10^{-16}$ & Exact $0$ & Linear $P(\gamma)$ matches $1 - \gamma/2$ \\
-IV & Bell collapse bias ($p{=}1, 0.85, 0.80$) & $D = 0.50, 0.35, 0.30$ & Quartic $|c|^4$: $0.15$ & Martingale $D = 5.55 \times 10^{-17}$ \\
-IV & Single-trajectory irreversibility & Rank $2 \to 1$ & Entropy $1.0 \to 0.0$ b & Non-injective projector \\
-V & $8$-state $T{=}4$ trajectories & $[0,3,6,1,4]$, $[1,4,7,2,5]$ & Paradox count: $0$ & $0$ local $U / U^{-1}$ drift, ABL $D = 0.50$ \\
+\addlinespace[2.5pt]
+IV & Bell bias ($p{=}1, 0.85, 0.80$) & $D = 0.50, 0.35, 0.30$ & \shortstack[r]{$|c|^4$ ($|c_0|^2{=}3/4$):\\$0.15$} & Martingale $D = 5.55 \times 10^{-17}$ \\
+\addlinespace[2.5pt]
+IV & Single-trajectory collapse & Rank $2 \to 1$ & $1.0 \to 0.0$ bits & Non-injective projector \\
+\addlinespace[2.5pt]
+V & $8$-state shift ($T{=}4$) & $[0,3,6,1,4]$, $[1,4,7,2,5]$ & Paradox: $0$ & $0$ local $U / U^{-1}$ drift, ABL $D = 0.50$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\subsection{Synthesis}
-\label{sec:synthesis}
-
-We unify Theorems~\ref{thm:valence-alg} through~\ref{thm:arch5} into a single proposition-level classification paired with the formal independence boundary for subjective experience. Let a \emph{third-person physical predicate} $\Phi$ be any property of an experiential model $\langle \mathrm{Phys}, Q_{\mathrm{exp}}\rangle$ that depends exclusively on the underlying physical state space and unitary dynamics $\mathrm{Phys}$ (forgetting the polarity or presence of subjective valuation $Q_{\mathrm{exp}}$), and let $M_{\mathrm{pos}}$, $M_{\mathrm{inv}}$, and $M_{\mathrm{null}}$ denote the positive, sign-inverted, and identically null experiential assignments over the same canonical physical dynamics.
-
-\begin{theorem}[Comparative Classification and Psychophysical Independence]
-\label{thm:synthesis}
-Over the $\{3,4,3,4\}$ honeycomb substrate, the following invariants hold jointly:
-\begin{enumerate}
-\item \textbf{Unchanged linear base (Architectures~I and~III).} Fixed-boundary determinism ($\neg \mathrm{LibertarianBranching}$), operational self-determination (internal memory differentiates actions under identical external inputs), exact two-sided unitarity of $U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, $U_{\mathrm{coh}}$, and cyclotomic $M_3 \in M_3(\mathbb{Z}[\zeta_9][1/6])$, exponential radial sink dominance $|\partial B_D| \ge 18^D$, and pre-decoherence Born concentration $1/2 \to 1$ versus decohered stasis at $1/2$.
-\item \textbf{Quarantined local extension (Architecture~II).} Vacuum determinism ($\mathcal{F}(\emptyset) = \{I\}$), coherent-bubble contracausal branching ($\mathrm{LibertarianBranching}$), strict gauge/energy rejection of $\mathrm{Swap}(0,2)$, state-independent no-signaling versus state-dependent separation ($D = 1/2$), and choice-independent sink-logged recovery $W_{\mathrm{ctrl}}$.
-\item \textbf{Relativistic and consistency obstructions (Architectures~IV and~V).} Bell no-signaling if and only if $p = 1/2$, non-injectivity of single-outcome collapse, grandfather-paradox non-existence under incompatible two-boundary conditions, and ABL postselection shift ($D = 1/2$).
-\item \textbf{Third-person qualia independence and $\mathrm{AxiomE}$ calibration.} Every third-person physical predicate $\Phi$ satisfies $\Phi(M_{\mathrm{pos}}) \iff \Phi(M_{\mathrm{inv}}) \iff \Phi(M_{\mathrm{null}})$, so no third-person dynamical theorem alone distinguishes positive, inverted, or null subjective valence. Adjoining the calibrated psychophysical bridge postulate $\mathrm{AxiomE}$ fixes $Q_{\mathrm{exp}} = Q_{\mathrm{pos}}$ uniquely.
-\end{enumerate}
-\end{theorem}
-
-Theorem~\ref{thm:synthesis} explains why Architectures~I and~III form the primary base model on unchanged $U = P \circ C$. Every operational and experiential signature of agency, including counterfactual evaluation, charge-orthogonal $C$-odd valence steering, permanent Landauer waste export down the $18^D$ hyperbolic sink, sub-threshold autonomous error correction, perpetual horizon novelty, and pre-decoherence Born concentration, operates smoothly without disturbing a single physical law or introducing an arbitrary bubble-scale cutoff. Moreover, equal-valence ties under contracausal branching still confront a structural dilemma: if prior internal states resolve a tie, dynamics returns to Architectures~I and~III, whereas if nothing resolves it, the selection behaves like an unmotivated random coin flip. Architecture~II therefore remains properly quarantined as an optional local extension, invoked only if contracausal microstate branching is posited alongside $\mathrm{AxiomE}$ as an irreducible primitive.

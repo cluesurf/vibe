@@ -1,0 +1,23 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Unitary evolution fixes the $L^2$ Hilbert-space norm of every pure state, yet leaves open which functional maps amplitudes to branch weights. Classic derivations close this gap through distinct additional postulates: Gleason~\cite{gleason1957} imposes frame-function additivity in dimension three or higher, Everett~\cite{everett1957} requires additivity of relative-state measures, Deutsch~\cite{deutsch1999} and Wallace~\cite{wallace2012} appeal to decision-theoretic consistency, and Zurek~\cite{zurek2003,zurek2005} derives equal weights from environment-assisted invariance (envariance) of bipartite Schmidt states. Two complementary questions remain sharp across all four approaches: which minimal postulate forces the quadratic exponent $q = 2$, and whether pointer-basis unitary equivariance alone can ever select $|\psi_i|^2$ with zero extra axioms.
+
+We resolve both questions in a discrete setting where every algebraic identity is exact and machine-checked in Lean~4~\cite{pollard2026repo}. Our witnesses live in the cyclotomic ring $\mathbb{Z}[\zeta_9][1/6]$, where $\zeta_9 = e^{2\pi i/9}$ is a primitive ninth root of unity, $\omega = \zeta_9^3 = e^{2\pi i/3}$ generates the Eisenstein integers $\mathbb{Z}[\omega]$, and $\zeta_6 = 1 + \omega = e^{i\pi/3}$ generates the sixfold phase group $\mathbb{Z}_6$. This ring is the amplitude algebra of a chiral ternary quantum walk on the four-dimensional paracompact hyperbolic honeycomb $\{3,4,3,4\}$ of $24$-cells, whose local half-coin $D$ and full coin $C = D^2$ take the exact unitary forms
+\begin{equation}
+\label{eq:coins}
+D = \frac{1}{2}
+\begin{pmatrix}
+2 + \omega & -\omega \\
+-\omega & 2 + \omega
+\end{pmatrix},
+\qquad
+C = D^2 = \frac{1}{2}
+\begin{pmatrix}
+1 + \omega & 1 - \omega \\
+1 - \omega & 1 + \omega
+\end{pmatrix}.
+\end{equation}
+Because $|2 + \omega|^2 = |1 - \omega|^2 = 3$ and $|-\omega|^2 = |1 + \omega|^2 = 1$, acting on a basis vector yields unequal squared norms $(3/4, 1/4)$ under $D$ and $(1/4, 3/4)$ under $C$. Unequal rational weights separate competing measure rules immediately, whereas balanced superpositions $(1/\sqrt{2}, 1/\sqrt{2})$ mask all differences among $L^q$ power laws and branch counting.
+
+Section~\ref{sec:fine-graining} proves a closed-form $L^q$ fine-graining defect forcing $q = 2$ on a single coin state. Section~\ref{sec:envariance} removes the $L^q$ ansatz via $S_M$ envariance, fiber additivity, and branch-local monotonicity on $[0, 1]$. Section~\ref{sec:concentration} proves two-sided Chernoff--Hoeffding concentration~\cite{hoeffding1963} against exponential $L^q$ drift across $2^{20}$ exact amplitudes. Section~\ref{sec:impossibility} proves impossibility from pointer-basis equivariance alone via signed permutations and isolates fine-graining additivity as the power-law floor, while Section~\ref{sec:open-problems} records open problems.

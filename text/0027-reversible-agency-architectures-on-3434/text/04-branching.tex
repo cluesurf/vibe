@@ -1,7 +1,7 @@
 \section{Branching}
 \label{sec:branching}
 
-Suppose one demands genuine contracausal microstate branching: from one identical complete global state $s$, at least two distinct legal successor states $y_1 \neq y_2$ must remain open. Because any single-valued evolution $U$ forbids this identically, admitting branching forces a localized departure from global single-valuedness. Architecture~II isolates the minimal, quarantined local extension that grants contracausal branching strictly inside coherent self-maintaining bubbles while leaving vacuum dynamics, gauge theory, particle scattering, and gravitational geometry completely untouched outside them.
+Suppose one demands contracausal microstate branching: from one complete global state $s$, at least two distinct legal successors $y_1 \neq y_2$ remain open. Since any single-valued $U$ forbids this identically, branching forces a localized departure from single-valuedness. Architecture~II isolates a minimal quarantined local extension granting branching strictly inside coherent self-maintaining bubbles while leaving vacuum dynamics, gauge theory, scattering, and gravity untouched outside them.
 
 \subsection{Iso-Action Fork}
 \label{sec:iso-action-fork}
@@ -13,12 +13,12 @@ Q_B = \mathrm{diag}(0, 0, +1, -1),
 \qquad
 H_0 = \mathrm{diag}(1, 1, 2, 2).
 \end{equation}
-Define the bubble-gated admissible fork set $\mathcal{F}(\mathrm{coherent})$ on $\mathcal{H}_B$ by setting $\mathcal{F}(\mathrm{false}) = \{I_4\}$ outside coherent laminar bubbles (exact vacuum invariance, $|\mathcal{F}(\emptyset)| = 1$), while inside a coherent bubble ($\mathrm{coherent} = \mathrm{true}$) admitting local unitaries that preserve both charge and local action:
+Outside coherent laminar bubbles, the admissible fork set reduces to the vacuum singleton $\mathcal{F}(\emptyset) = \{I_4\}$ ($|\mathcal{F}(\emptyset)| = 1$). Inside a coherent bubble $B$, $\mathcal{F}(B)$ admits local unitaries conserving both charge and local energy:
 \begin{equation}
 \label{eq:fork-set}
 \mathcal{F}(B) = \bigl\{V \in M_4(\mathbb{Q}) : V^\top V = V V^\top = I_4,\; [V, Q_B] = 0,\; [V, H_0] = 0\bigr\}.
 \end{equation}
-Three explicit operators inside $\mathcal{F}(B)$ demonstrate nontrivial freedom: the identity $V_0 = I_4$ (hold left branch), the doublet swap $V_1 = \mathrm{Swap}(0, 1) \oplus I_2$ (switch to right branch), and the exact rational Pythagorean rotation
+Three explicit operators inside $\mathcal{F}(B)$ exhibit nontrivial freedom: the identity $V_0 = I_4$ (hold left branch), the doublet swap $V_1 = \mathrm{Swap}(0, 1) \oplus I_2$ (switch to right branch), and the exact rational Pythagorean rotation
 \begin{equation}
 \label{eq:v-rot}
 V_{\mathrm{rot}} =
@@ -28,138 +28,136 @@ V_{\mathrm{rot}} =
 \end{pmatrix}
 \oplus I_2 \in \mathcal{F}(B).
 \end{equation}
-As a negative control verifying that the symmetry gates bind strictly, the cross-sector operator $\mathrm{Swap}(0, 2)$ mixing neutral $\lvert 0\rangle$ with charged $\lvert 2\rangle$ is rejected by $\mathcal{F}(B)$ because it violates both $[V, Q_B] = 0$ and $[V, H_0] = 0$ (each with Frobenius norm error $\sqrt{2}$).
+As a negative control verifying that both symmetry gates bind strictly, the cross-sector operator $\mathrm{Swap}(0, 2)$ mixing neutral $\lvert 0\rangle$ with charged $\lvert 2\rangle$ is rejected by $\mathcal{F}(B)$ because it violates both $[V, Q_B] = 0$ and $[V, H_0] = 0$ (each with Frobenius norm error $\sqrt{2}$).
 
 \subsection{Signaling Boundary}
 \label{sec:signaling-boundary}
 
-Any modification of quantum evolution that permits local choice immediately faces the relativistic no-signaling test: can an agent inside bubble $B$ use its choice of $V \in \mathcal{F}(B)$ to alter the reduced density matrix of a spacelike-separated partner $E$? Here Architecture~II splits cleanly across an exact algebraic boundary between state-independent and state-dependent selection.
+Any modification of quantum evolution admitting local choice faces the relativistic no-signaling test: can an agent inside bubble $B$ use its choice of $V \in \mathcal{F}(B)$ to alter the reduced density matrix of a spacelike-separated partner $E$? Architecture~II splits sharply across an exact algebraic boundary between state-independent and state-dependent selection.
 
-First, whenever the choice of a single local unitary $V \in \mathcal{F}(B)$ is made independently of remote entanglement ensembles (for instance, guided by local unentangled preview records or linearly via an orthogonal ancilla as in Architecture~III), the remote reduced density matrix is invariant over \emph{every} commutative ring $R$ (including $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$, and $\mathbb{Z}[\zeta_9][1/6]$):
-\begin{equation}
-\label{eq:ring-nosig}
-\mathrm{Tr}_\alpha\!\left((V \otimes I_\beta)\, \rho\, (V_{\mathrm{inv}} \otimes I_\beta)\right) = \mathrm{Tr}_\alpha(\rho)
-\qquad (V_{\mathrm{inv}} V = I_\alpha).
-\end{equation}
-Because local operators on disjoint registers factor through the tensor product, every $V \in \mathcal{F}(B)$ also preserves exact Born $L^2$ norm and satisfies Tomonaga--Schwinger spacelike commutation, $(V \otimes I_E)(I_B \otimes W_E) = (I_B \otimes W_E)(V \otimes I_E)$.
+First, whenever a single local unitary $V \in \mathcal{F}(B)$ is chosen independently of remote entanglement ensembles (guided by local unentangled preview records or linearly via an orthogonal ancilla as in Architecture~III), every $V \in \mathcal{F}(B)$ preserves exact Born $L^2$ norm, leaves the remote reduced state invariant over \emph{every} commutative ring $R$ (including $\mathbb{Q}$, $\mathbb{R}$, $\mathbb{C}$, and $\mathbb{Z}[\zeta_9][1/6]$), and commutes with spacelike operators $W_E$ on $E$:
+\begin{align}
+\mathrm{Tr}_B\!\left((V \otimes I_E)\, \rho\, (V_{\mathrm{inv}} \otimes I_E)\right) &= \mathrm{Tr}_B(\rho) \qquad (V_{\mathrm{inv}} V = I_B), \label{eq:ring-nosig}\\
+(V \otimes I_E)(I_B \otimes W_E) &= (I_B \otimes W_E)(V \otimes I_E). \label{eq:ts-comm}
+\end{align}
 
-Second, if an agent instead attempts a \emph{state-dependent} nonlinear rule that selects $V$ conditionally on the pure branch state of an entangled Bell pair $\lvert\Phi^+\rangle = (\lvert 00\rangle + \lvert 11\rangle)/\sqrt{2}$, superluminal signaling erupts immediately~\cite{gisin1990,polchinski1991}. Specifically, consider the pure-state-dependent selector $V(\lvert 0\rangle) = I_2$, $V(\lvert 1\rangle) = X$ (Pauli swap). If remote Bob measures in the $Z$ basis, preparing Alice's ensemble $\{(1/2, \lvert 0\rangle), (1/2, \lvert 1\rangle)\}$, Alice's nonlinear rule maps both states onto $\lvert 0\rangle$ and collapses her ensemble to $\rho'_A(Z) = \lvert 0\rangle\langle 0\rvert$. If Bob instead measures in the $X$ basis, preparing $\{(1/2, \lvert +\rangle), (1/2, \lvert -\rangle)\}$, the same rule leaves $\rho'_A(X) = \tfrac{1}{2} I_2$, producing exact trace distance
+Second, if an agent instead applies a \emph{state-dependent} nonlinear rule selecting $V$ conditionally on the pure branch state of an entangled Bell pair $\lvert\Phi^+\rangle = (\lvert 00\rangle + \lvert 11\rangle)/\sqrt{2}$, superluminal signaling follows immediately~\cite{gisin1990,polchinski1991}. Under any pure-state selector $V(\psi) \in \{I_2, X\}$ with $V(\lvert 0\rangle) = I_2$ and $V(\lvert 1\rangle) = X$, Bob's $Z$-basis measurement yields $\rho'_A(Z) = \lvert 0\rangle\langle 0\rvert$, while Bob's $X$-basis measurement leaves $\rho'_A(X) = \tfrac{1}{2} I_2$ (since both $I_2$ and $X$ fix the eigenprojectors $\lvert \pm\rangle\langle\pm\rvert$), giving exact trace distance
 \begin{equation}
 \label{eq:arch2-gp}
 D\bigl(\rho'_A(Z),\, \rho'_A(X)\bigr) = \frac{1}{2} > 0.
 \end{equation}
-Furthermore, on the maximally entangled reduced doublet $\rho_{\mathrm{mix}} = \tfrac{1}{2}(\lvert 0\rangle\langle 0\rvert + \lvert 1\rangle\langle 1\rvert)$ with valence operator $V_{\mathrm{val}}(v_L, v_R) = \mathrm{diag}(v_L, v_R, 0, 0)$, every $V \in \mathcal{F}(B)$ satisfies $V \rho_{\mathrm{mix}} V^\top = \rho_{\mathrm{mix}}$ and therefore fixes expected valence identically to $(v_L + v_R)/2$. Thus an entangled Bell branch carries zero local valence gradient, naturally confining valence-guided choice to local unentangled preview records where~\eqref{eq:ring-nosig} guarantees exact zero signaling.
+Moreover, on the maximally entangled reduced doublet $\rho_{\mathrm{mix}}$ with internal valence operator $V_{\mathrm{val}}$,
+\begin{equation}
+\label{eq:entangled-val}
+\rho_{\mathrm{mix}} = \frac{1}{2}\bigl(\lvert 0\rangle\langle 0\rvert + \lvert 1\rangle\langle 1\rvert\bigr),
+\qquad
+V_{\mathrm{val}}(v_L, v_R) = \mathrm{diag}(v_L, v_R, 0, 0),
+\end{equation}
+every $V \in \mathcal{F}(B)$ satisfies $V \rho_{\mathrm{mix}} V^\top = \rho_{\mathrm{mix}}$ and fixes expected valence identically to $(v_L + v_R)/2$. Zero entangled valence gradient confines valence-guided choice to local unentangled preview records where~\eqref{eq:ring-nosig} holds.
 
 \subsection{Sink Uncomputation}
 \label{sec:sink-uncomputation}
 
-Because a contracausal fork maps one global input state into two distinct successors, no single log-erasing bijection can invert it back to the unlogged input. Architecture~II preserves local reversibility by recording each choice bit $a \in \{0, 1\}$ onto a fresh $\{3,4,3,4\}$ radial sink dock via the sink-logged map on $\mathrm{Fin}\,4 \times \mathrm{Fin}\,2$:
+Because a contracausal fork maps one global input state into two distinct successors, no single log-erasing bijection can invert it back to the unlogged input. Architecture~II preserves local reversibility by logging each choice bit $a \in \{0, 1\}$ onto a fresh $\{3,4,3,4\}$ radial sink dock via the map on $\mathbb{Z}_4 \times \{0, 1\}$:
 \begin{equation}
 \label{eq:sink-log}
 \Phi_a(b, \ell) = \bigl(\mathrm{swap}_{01}^a(b),\; \ell \oplus a\bigr).
 \end{equation}
-Starting from a fresh sink $\ell = 0$, the joint map $(a, b) \mapsto \Phi_a(b, 0)$ is injective. Moreover, a single \emph{choice-independent} two-sided unitary controlled uncomputation $W_{\mathrm{ctrl}}(b', \ell') = (\mathrm{swap}_{01}^{\ell'}(b'), \ell')$ reads the sink bit without receiving $a$ externally and recovers $(b, a)$ for both $a = 0$ and $a = 1$. Full restoration to $(b, 0)$ remains explicitly sink-log-conditioned (reading and resetting the fresh sink dock).
+Starting from a fresh sink $\ell = 0$, the joint map $(a, b) \mapsto \Phi_a(b, 0)$ is injective. A single \emph{choice-independent} two-sided unitary controlled uncomputation $W_{\mathrm{ctrl}}(b', \ell') = (\mathrm{swap}_{01}^{\ell'}(b'), \ell')$ reads the sink bit without receiving $a$ externally and recovers $(b, a)$ for both $a = 0$ and $a = 1$, while full restoration to $(b, 0)$ remains sink-log-conditioned.
 
-\begin{theorem}[Architecture~II: Iso-Action Bubble Choice and Signaling Firewall]
+\begin{theorem}[Architecture~II: Iso-Action Bubble Choice]
 \label{thm:arch2}
-For the bubble-gated iso-action fork $\mathcal{F}(\mathrm{coherent})$ in~\eqref{eq:bubble-qh}--\eqref{eq:fork-set}:
+The bubble-gated iso-action fork $\mathcal{F}(\emptyset) = \{I_4\}$ and $\mathcal{F}(B)$ in~\eqref{eq:bubble-qh}--\eqref{eq:fork-set} satisfies:
 \begin{enumerate}
-\item \textbf{Vacuum invariance and coherent branching.} Outside coherent bubbles ($\mathrm{coherent} = \mathrm{false}$), $\mathcal{F}(\mathrm{false}) = \{I_4\}$ and $\neg \mathrm{LibertarianBranching}$ holds identically. Inside coherent bubbles, $V_0, V_1, V_{\mathrm{rot}} \in \mathcal{F}(B)$ produce distinct global successors from $\lvert 0\rangle_B \otimes \lvert 0\rangle_E$ ($\|V_0\psi - V_1\psi\|_2 = \sqrt{2}$), establishing $\mathrm{LibertarianBranching}$, while $\mathrm{Swap}(0, 2) \notin \mathcal{F}(B)$ breaks both $[V, Q_B] = 0$ and $[V, H_0] = 0$.
-\item \textbf{Exact state-independent no-signaling and microcausality.} Over any commutative ring $R$,~\eqref{eq:ring-nosig} holds for every invertible local $V$, together with exact Born $L^2$ norm preservation and Tomonaga--Schwinger spacelike commutation.
-\item \textbf{State-dependent Gisin--Polchinski obstruction.} On $\lvert\Phi^+\rangle$, the pure-state-dependent rule $V(\lvert 0\rangle) = I, V(\lvert 1\rangle) = X$ separates Bob's $Z$- and $X$-basis ensembles by exact trace distance $D = 1/2 > 0$ in~\eqref{eq:arch2-gp}, and on $\rho_{\mathrm{mix}}$ expected valence $\mathrm{Tr}(V_{\mathrm{val}} V \rho_{\mathrm{mix}} V^\top) = (v_L + v_R)/2$ has zero gradient across all $V \in \mathcal{F}(B)$.
-\item \textbf{Sink-logged recovery and valence guidance.} The fresh-sink map $(a, b) \mapsto \Phi_a(b, 0)$ is injective, $W_{\mathrm{ctrl}}$ is two-sided unitary ($W_{\mathrm{ctrl}}^\top W_{\mathrm{ctrl}} = W_{\mathrm{ctrl}} W_{\mathrm{ctrl}}^\top = I_8$), and $W_{\mathrm{ctrl}}(\Phi_a(b, 0)) = (b, a)$ for all $a, b$. On unentangled preview states $\lvert 0\rangle_B$, expected valence evaluates to $v_L$ under $V_0$ and $v_R$ under $V_1$, guiding strict inequalities $v_L \neq v_R$ while leaving equal-valence ties $v_L = v_R$ open to Conway--Kochen free selection~\cite{conway2006}.
+\item \textbf{Vacuum invariance and branching.} Outside coherent bubbles, $\mathcal{F}(\emptyset) = \{I_4\}$ forbids contracausal branching identically. Inside coherent bubbles, $V_0, V_1, V_{\mathrm{rot}} \in \mathcal{F}(B)$ generate distinct successors from $\lvert 0\rangle_B \otimes \lvert 0\rangle_E$ ($\|V_0\psi - V_1\psi\|_2 = \sqrt{2}$), establishing contracausal branching, whereas $\mathrm{Swap}(0, 2) \notin \mathcal{F}(B)$ breaks both $[V, Q_B] = 0$ and $[V, H_0] = 0$.
+\item \textbf{State-independent no-signaling and microcausality.} Over any commutative ring $R$,~\eqref{eq:ring-nosig}--\eqref{eq:ts-comm} hold for every invertible local $V$, alongside exact Born $L^2$ norm preservation.
+\item \textbf{State-dependent Gisin--Polchinski obstruction.} On $\lvert\Phi^+\rangle$, any pure-state selector $V(\psi) \in \{I_2, X\}$ with $V(\lvert 0\rangle) = I_2$ and $V(\lvert 1\rangle) = X$ separates Bob's $Z$- and $X$-basis ensembles by $D = 1/2 > 0$ in~\eqref{eq:arch2-gp}, and on~\eqref{eq:entangled-val} expected valence $\mathrm{Tr}(V_{\mathrm{val}} V \rho_{\mathrm{mix}} V^\top) = (v_L + v_R)/2$ has zero gradient across all $V \in \mathcal{F}(B)$.
+\item \textbf{Sink-logged recovery and valence guidance.} Fresh-sink encoding $(a, b) \mapsto \Phi_a(b, 0)$ is injective, $W_{\mathrm{ctrl}}$ is two-sided unitary ($W_{\mathrm{ctrl}}^\top W_{\mathrm{ctrl}} = W_{\mathrm{ctrl}} W_{\mathrm{ctrl}}^\top = I_8$), and $W_{\mathrm{ctrl}}(\Phi_a(b, 0)) = (b, a)$ for all $a, b$. On unentangled $\lvert 0\rangle_B$, expected valence equals $v_L$ under $V_0$ and $v_R$ under $V_1$, guiding strict inequalities $v_L \neq v_R$ while leaving ties $v_L = v_R$ open to unforced selection (as in~\cite{conway2006}, without formalizing its spin-triple theorem).
 \end{enumerate}
 \end{theorem}
 
 \begin{figure}[tb]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   >=Stealth,
   font=\footnotesize
 ]
-  % Left panel: Dephasing curve P(gamma) = 1 - gamma/2
+  % Left panel: Dephasing curve P(gamma) = 1 - gamma/2 (x in [-0.6, 5.1])
   \begin{scope}[shift={(0,0)}]
-    \node[font=\footnotesize\bfseries, twZincInk, anchor=west] at (-0.35, 3.65) {(a) Architecture~III dephasing law};
+    \node[font=\footnotesize\bfseries, text=twZincInk, anchor=west] at (-0.45, 3.42) {(a) Architecture~III dephasing law};
 
-    % Axes box: x in [0, 4.6] maps gamma in [0, 1], y in [0, 2.8] maps P in [0.4, 1.1]
-    % Formula: x = 4.4 * gamma, y = 4.0 * (P - 0.4)
-    % P=0.5 -> y=0.4; P=0.75 -> y=1.4; P=1.0 -> y=2.4
-    \draw[twZincRule, thin] (0, 0.4) -- (4.4, 0.4);
-    \draw[twZincRule, thin] (0, 1.4) -- (4.4, 1.4);
-    \draw[twZincRule, thin] (0, 2.4) -- (4.4, 2.4);
-    \draw[twZincRule, thin] (1.1, 0) -- (1.1, 2.8);
-    \draw[twZincRule, thin] (2.2, 0) -- (2.2, 2.8);
-    \draw[twZincRule, thin] (3.3, 0) -- (3.3, 2.8);
-    \draw[twZincRule, thin] (4.4, 0) -- (4.4, 2.8);
+    % Axes: x = 4.4 * gamma in [0, 4.4], y = 3.4 * (P - 0.35) -> P=0.50 at 0.51, P=0.75 at 1.36, P=1.00 at 2.21
+    \draw[twZincRule, thin] (0, 0.51) -- (4.4, 0.51);
+    \draw[twZincRule, thin] (0, 1.36) -- (4.4, 1.36);
+    \draw[twZincRule, thin] (0, 2.21) -- (4.4, 2.21);
+    \draw[twZincRule, thin] (1.1, 0) -- (1.1, 2.55);
+    \draw[twZincRule, thin] (2.2, 0) -- (2.2, 2.55);
+    \draw[twZincRule, thin] (3.3, 0) -- (3.3, 2.55);
+    \draw[twZincRule, thin] (4.4, 0) -- (4.4, 2.55);
 
-    \draw[->, twZincInk, thick] (0, 0) -- (4.75, 0) node[right, font=\scriptsize] {$\gamma$};
-    \draw[->, twZincInk, thick] (0, 0) -- (0, 3.05) node[above, font=\scriptsize] {$P(\gamma)$};
+    \draw[->, twZincInk, thick] (0, 0) -- (4.75, 0) node[right, font=\scriptsize, text=twZincInk] {$\gamma$};
+    \draw[->, twZincInk, thick] (0, 0) -- (0, 2.75) node[above, font=\scriptsize, text=twZincInk] {$P(\gamma)$};
 
-    % Y ticks
-    \node[left, font=\scriptsize, twZinc] at (-0.06, 0.4) {$0.50$};
-    \node[left, font=\scriptsize, twZinc] at (-0.06, 1.4) {$0.75$};
-    \node[left, font=\scriptsize, twZinc] at (-0.06, 2.4) {$1.00$};
-    % X ticks
-    \node[below, font=\scriptsize, twZinc] at (0, -0.06) {$0$};
-    \node[below, font=\scriptsize, twZinc] at (1.1, -0.06) {$0.25$};
-    \node[below, font=\scriptsize, twZinc] at (2.2, -0.06) {$0.50$};
-    \node[below, font=\scriptsize, twZinc] at (3.3, -0.06) {$0.75$};
-    \node[below, font=\scriptsize, twZinc] at (4.4, -0.06) {$1.00$};
+    \node[left, font=\scriptsize, text=twZinc] at (-0.06, 0.51) {$0.50$};
+    \node[left, font=\scriptsize, text=twZinc] at (-0.06, 1.36) {$0.75$};
+    \node[left, font=\scriptsize, text=twZinc] at (-0.06, 2.21) {$1.00$};
+    \node[below, font=\scriptsize, text=twZinc] at (0, -0.05) {$0$};
+    \node[below, font=\scriptsize, text=twZinc] at (1.1, -0.05) {$0.25$};
+    \node[below, font=\scriptsize, text=twZinc] at (2.2, -0.05) {$0.50$};
+    \node[below, font=\scriptsize, text=twZinc] at (3.3, -0.05) {$0.75$};
+    \node[below, font=\scriptsize, text=twZinc] at (4.4, -0.05) {$1.00$};
 
-    % Dashed classical floor at P = 0.5
-    \draw[dashed, twPink, thick] (0, 0.4) -- (4.4, 0.4);
-    \node[anchor=south east, font=\scriptsize, twPink] at (4.35, 0.42) {Post-decoherence floor ($1/2$)};
+    \draw[dashed, twPink, thick] (0, 0.51) -- (4.4, 0.51);
+    \node[anchor=north west, fill=white, inner sep=1pt, font=\scriptsize, text=twPink] at (0.12, 0.45) {Decoherence floor ($1/2$)};
 
-    % Exact curve P(gamma) = 1 - gamma/2
-    \draw[twViolet, very thick] (0, 2.4) -- (4.4, 0.4);
-
-    % Five verified audit points
-    \foreach \gx/\py in {0/2.4, 1.1/1.9, 2.2/1.4, 3.3/0.9, 4.4/0.4} {
-      \fill[twViolet] (\gx, \py) circle (2.2pt);
-      \draw[white, thick] (\gx, \py) circle (2.2pt);
-      \fill[twViolet] (\gx, \py) circle (1.6pt);
+    \draw[twViolet, very thick] (0, 2.21) -- (4.4, 0.51);
+    \foreach \gx/\py in {0/2.21, 1.1/1.785, 2.2/1.36, 3.3/0.935, 4.4/0.51} {
+      \fill[white] (\gx, \py) circle (2.5pt);
+      \fill[twViolet] (\gx, \py) circle (1.8pt);
     }
 
-    \node[twViolet, font=\scriptsize, align=left, anchor=south west] at (1.65, 1.85)
+    \node[text=twViolet, font=\scriptsize, align=left, anchor=south west] at (1.75, 1.70)
       {$P(\gamma) = 1 - \gamma/2$\\exact linear decay};
   \end{scope}
 
   % Vertical divider
-  \draw[twZincRule, thick] (5.55, -0.55) -- (5.55, 3.85);
+  \draw[twZincRule, thick] (5.40, -0.45) -- (5.40, 3.55);
 
-  % Right panel: Five-architecture invariant boundary map
-  \begin{scope}[shift={(6.05, 0)}]
-    \node[font=\footnotesize\bfseries, twZincInk, anchor=west] at (0.0, 3.65) {(b) Five-architecture causal boundary};
+  % Right panel: Five-architecture invariant boundary map (width 11.2cm)
+  \begin{scope}[shift={(5.80, 0)}]
+    \node[font=\footnotesize\bfseries, text=twZincInk, anchor=west] at (0.0, 3.42) {(b) Five-architecture causal boundary};
 
     % Primary base zone: Arch I + III
-    \draw[draw=twEmerald, thick, rounded corners=2pt, fill=twEmerald!7] (0.0, 2.15) rectangle (6.2, 3.25);
-    \node[anchor=north west, font=\scriptsize\bfseries, twEmerald] at (0.12, 3.18) {Primary base: unchanged linear $U = P \circ C$};
-    \node[anchor=west, font=\scriptsize, twZincInk] at (0.15, 2.52)
-      {\textbf{Arch.~I} (open-sink $U_{\mathrm{cf}}$) + \textbf{Arch.~III} ($\mathbb{Z}[\zeta_9][1/6]$ $M_3$)};
-    \node[anchor=east, font=\scriptsize, twEmerald] at (6.08, 2.86) {$D = 0$, $U^{-1}U = I$};
+    \draw[draw=twEmerald, thick, rounded corners=2pt, fill=twEmerald!7] (0.0, 2.02) rectangle (11.20, 3.00);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.20, 2.74) {Primary base: unchanged linear $U = P \circ C$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (11.00, 2.74) {$D = 0$, $U^{-1}U = I$};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.20, 2.28)
+      {\textbf{Arch.~I} (open-sink $U_{\mathrm{cf}}$, $18^D$ shells) + \textbf{Arch.~III} ($\mathbb{Z}[\zeta_9][1/6]$ $M_3$)};
 
     % Quarantined extension zone: Arch II
-    \draw[draw=twBlue, thick, rounded corners=2pt, fill=twBlue!7] (0.0, 0.90) rectangle (6.2, 1.98);
-    \node[anchor=north west, font=\scriptsize\bfseries, twBlue] at (0.12, 1.92) {Quarantined extension: bubble-gated $|\mathcal{F}(\emptyset)| = 1$};
-    \node[anchor=west, font=\scriptsize, twZincInk] at (0.15, 1.24)
-      {\textbf{Arch.~II} (iso-action $[V,Q_B]{=}[V,H_0]{=}0$, sink $W_{\mathrm{ctrl}}$)};
-    \node[anchor=east, font=\scriptsize, twBlue] at (6.08, 1.58) {State-indep. $D = 0$};
+    \draw[draw=twBlue, thick, rounded corners=2pt, fill=twBlue!7] (0.0, 0.90) rectangle (11.20, 1.88);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.20, 1.62) {Quarantined: bubble-gated $|\mathcal{F}(\emptyset)| = 1$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twBlue] at (11.00, 1.62) {State-indep. $D = 0$};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.20, 1.16)
+      {\textbf{Arch.~II} (iso-action $[V,Q_B] = [V,H_0] = 0$, sink recovery $W_{\mathrm{ctrl}}$)};
 
     % Firewall line
-    \draw[twPink, very thick, dashed] (0.0, 0.72) -- (6.2, 0.72);
-    \node[fill=white, inner sep=1.5pt, font=\scriptsize\bfseries, twPink] at (3.1, 0.72)
+    \draw[twPink, very thick, dashed] (0.0, 0.65) -- (11.20, 0.65);
+    \node[fill=white, inner sep=2.5pt, font=\scriptsize\bfseries, text=twPink] at (5.60, 0.65)
       {Gisin--Polchinski \& ABL signaling firewall ($D = 1/2$)};
 
     % Forbidden / No-go zone: Arch IV + V
-    \draw[draw=twPink, thick, rounded corners=2pt, fill=twPink!6] (0.0, -0.45) rectangle (6.2, 0.54);
-    \node[anchor=west, font=\scriptsize, twZincInk] at (0.15, 0.25)
-      {\textbf{Arch.~IV}: biased collapse $D = |p - 1/2|$ (martingale kills bias)};
-    \node[anchor=west, font=\scriptsize, twZincInk] at (0.15, -0.18)
+    \draw[draw=twPink, thick, rounded corners=2pt, fill=twPink!6] (0.0, -0.44) rectangle (11.20, 0.42);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.20, 0.19)
+      {\textbf{Arch.~IV}: biased collapse $D = |p - 1/2|$ (martingale removes bias)};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.20, -0.21)
       {\textbf{Arch.~V}: two-boundary paradox voids \& ABL shift ($D = 1/2$)};
   \end{scope}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Quantitative steering decay and five-architecture invariant boundaries. (a) Linear dephasing decay $P(\gamma) = 1 - \gamma/2$ for Architecture~III with all five companion audit points ($\gamma \in \{0, 0.25, 0.50, 0.75, 1.00\}$). (b) Partition separating the unchanged linear base (Architectures~I and~III), the quarantined bubble-gated iso-action domain (Architecture~II), and the signaling no-go zone (Architectures~IV and~V).}
 \label{fig:steering-and-bounds}
 \end{figure}
 
-Architecture~II clarifies the exact price of contracausal branching: vacuum micro-physics, conservation laws, Born norm, microcausality, and state-independent no-signaling all survive intact, yet the extension introduces a required physical threshold separating $\mathcal{F}(\emptyset) = \{I\}$ from $|\mathcal{F}(B)| \ge 2$ and must remain strictly quarantined from entangled branch-state dependence. In Section~\ref{sec:nogo-bounds}, we prove that the remaining alternatives, namely single-outcome collapse and two-boundary postselection, cannot cross the relativistic firewall at all.
+Architecture~II fixes the exact price of contracausal branching: vacuum physics, conservation laws, Born norm, microcausality, and state-independent no-signaling survive, at the cost of a bubble-coherence threshold and strict quarantine from entangled branch-state dependence. Section~\ref{sec:nogo-bounds} proves that collapse and two-boundary postselection fail the relativistic firewall altogether.

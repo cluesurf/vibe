@@ -1,131 +1,149 @@
 \section{Thermodynamics}
 \label{sec:thermodynamics}
 
-A reversible automaton cannot erase a bit without exporting its entropy elsewhere~\cite{landauer1961,bennett1973}. Inside a finite closed box, any feedback agent that senses incoming signals, stores a record, acts, and attempts to reset its sensor inevitably runs out of clean workspace. Once exported scratch bits bounce off the boundary and return, internal memory saturates and steering fails. On the hyperbolic honeycomb $\{3,4,3,4\}$, by contrast, every concentric shell grows at least eighteenfold per radial step, turning the exterior bulk into an open thermodynamic sink that dilutes exported waste exponentially faster than it can return.
+A reversible automaton cannot erase a bit without exporting its entropy elsewhere~\cite{landauer1961,bennett1973}. Inside a finite closed box, any feedback agent that senses signals, stores a record, acts, and resets its sensor eventually runs out of clean workspace: exported scratch bits reflect off the boundary and saturate memory. On the hyperbolic honeycomb $\{3,4,3,4\}$, by contrast, every concentric shell $\partial B_D$ of the radius-$D$ Coxeter ball $B_D$ grows at least eighteenfold per radial step, turning the exterior bulk into an open thermodynamic sink that dilutes waste exponentially faster than it returns.
 
 \subsection{Valence Algebra}
 \label{sec:valence-algebra}
 
-To separate goal-directed steering from conserved electromagnetic charge, we first verify that a charge-conjugation-odd ($C$-odd) internal valence observable $V$ can coexist cleanly with conserved electric charge $Q$ on the same neutral quiescent substrate. On a five-dimensional agent core $\mathcal{H}_{\mathrm{core}} = \mathrm{span}\{\lvert\mathrm{vac}\rangle, \lvert V_+\rangle, \lvert V_-\rangle, \lvert Q_+\rangle, \lvert Q_-\rangle\}$ over $\mathbb{Q}$, let $C$ be the permutation matrix fixing $\lvert\mathrm{vac}\rangle$ and swapping $\lvert V_+\rangle \leftrightarrow \lvert V_-\rangle$ and $\lvert Q_+\rangle \leftrightarrow \lvert Q_-\rangle$, while $Q$ and $V$ act diagonally as
+To separate goal-directed steering from conserved electromagnetic charge, we verify that a charge-conjugation-odd ($C$-odd) internal valence observable $V$ coexists cleanly with electric charge $Q$ on the neutral quiescent mesh. On a five-dimensional internal register $\mathcal{H}_{\mathrm{int}} = \mathrm{span}\{\lvert\mathrm{vac}\rangle, \lvert V_+\rangle, \lvert V_-\rangle, \lvert Q_+\rangle, \lvert Q_-\rangle\}$ over $\mathbb{Q}$, let $C$ fix $\lvert\mathrm{vac}\rangle$ and swap $\lvert V_+\rangle \leftrightarrow \lvert V_-\rangle$ and $\lvert Q_+\rangle \leftrightarrow \lvert Q_-\rangle$, with diagonal operators
 \begin{equation}
 \label{eq:core-qv}
 Q = \mathrm{diag}(0, 0, 0, +1, -1),
 \qquad
 V = \mathrm{diag}(0, +1, -1, 0, 0).
 \end{equation}
-Equivalently, on a native two-slot dock pair $(\tau_1, \tau_2) \in \{-1, 0, +1\}^2$ under slot-wise charge conjugation $(\tau_1, \tau_2) \mapsto (-\tau_1, -\tau_2)$, the total charge $Q_{\mathrm{pair}} = \tau_1 + \tau_2$ and internal dipole valence $V_{\mathrm{pair}} = \tau_1 - \tau_2$ exhibit the same algebraic separation.
+Equivalently, on a native two-slot dock pair $(\tau_1, \tau_2) \in \{-1, 0, +1\}^2$ under slot-wise conjugation $(\tau_1, \tau_2) \mapsto (-\tau_1, -\tau_2)$, the total charge $Q_{\mathrm{pair}} = \tau_1 + \tau_2$ and internal dipole valence $V_{\mathrm{pair}} = \tau_1 - \tau_2$ satisfy the same orthogonality.
 
 \begin{theorem}[Charge-Orthogonal $C$-Odd Valence]
 \label{thm:valence-alg}
-On both the five-dimensional agent core~\eqref{eq:core-qv} and the two-slot dock space $\{-1,0,+1\}^2$, the operators $C$, $Q$, and $V$ satisfy
+On $\mathcal{H}_{\mathrm{int}}$ in~\eqref{eq:core-qv} and the two-slot dock space $\{-1,0,+1\}^2$, the operators $C$, $Q$, and $V$ satisfy
 \begin{align}
 C^2 &= I, & C^\top &= C, & C Q C &= -Q, & C V C &= -V, \label{eq:c-odd}\\
 \mathrm{Tr}(V) &= 0, & \mathrm{Tr}(Q) &= 0, & V Q &= 0, & \mathrm{Tr}(VQ) &= 0, \label{eq:vq-orth}
 \end{align}
-with $V \neq Q$ and $V \neq -Q$. Every $C$-fixed vector $\psi$ ($C\psi = \psi$), including the neutral quiescent state $\lvert\mathrm{vac}\rangle$, satisfies $\langle\psi \mid V \mid \psi\rangle = 0$. On $\{-1,0,+1\}^2$, both $\sum V_{\mathrm{pair}}$ and $\sum V_{\mathrm{pair}} Q_{\mathrm{pair}}$ vanish identically, with $V_{\mathrm{pair}}(0,0) = 0$.
+with $V \neq \pm Q$. Every $C$-fixed vector $\psi$ ($C\psi = \psi$), including $\lvert\mathrm{vac}\rangle$, obeys $\langle\psi \mid V \mid \psi\rangle = 0$. On $\{-1,0,+1\}^2$, $V_{\mathrm{pair}}(0,0) = 0$ and the pair sums vanish identically:
+\begin{equation}
+\label{eq:pair-orth}
+\sum_{\tau_1,\tau_2} V_{\mathrm{pair}}(\tau_1, \tau_2) = 0,
+\qquad
+\sum_{\tau_1,\tau_2} V_{\mathrm{pair}}(\tau_1, \tau_2)\, Q_{\mathrm{pair}}(\tau_1, \tau_2) = 0.
+\end{equation}
 \end{theorem}
 
-Theorem~\ref{thm:valence-alg} resolves a structural objection before dynamics even begins: because $V$ is strictly traceless, $C$-odd, and Hilbert--Schmidt orthogonal to $Q$, the quiescent mesh carries zero background bias while a localized subsystem can accumulate positive internal valence entirely inside the charge-neutral sector without disturbing Gauss's law.
+Because $V$ is traceless, $C$-odd, and Hilbert--Schmidt orthogonal to $Q$, the neutral quiescent mesh carries zero bias while a localized subsystem can accumulate positive valence inside the charge-neutral sector without disturbing Gauss's law.
 
 \subsection{Feedback Circuit}
 \label{sec:feedback-circuit}
 
-We next construct an explicit strictly unitary closed-loop feedback agent that captures beneficial signals, deflects harmful ones, conserves total charge, and resets its own sensors reversibly by swapping scratch registers into a fresh bath. Let the composite Hilbert space be
+We next construct an explicitly unitary closed-loop feedback circuit compatible with unchanged linear unitary dynamics that captures beneficial signals, deflects harmful ones, conserves total charge, and resets its sensors reversibly into a fresh bath. On the composite Hilbert space
 \begin{equation}
 \label{eq:agent-hilbert}
-\mathcal{H}_{\mathrm{agent}} = \mathcal{H}_S \otimes \mathcal{H}_M \otimes \mathcal{H}_{\mathrm{core}} \otimes \mathcal{H}_E \otimes \mathcal{H}_{B_S} \otimes \mathcal{H}_{B_M},
+\mathcal{H}_{\mathrm{agent}} = \mathcal{H}_S \otimes \mathcal{H}_M \otimes \mathcal{H}_{\mathrm{int}} \otimes \mathcal{H}_E \otimes \mathcal{H}_{B_S} \otimes \mathcal{H}_{B_M},
 \end{equation}
-with dimensions $3 \times 3 \times 5 \times 3 \times 3 \times 3 = 1{,}215$, representing sensor ($S$), memory ($M$), core ($C$), incoming environment ($E$), and a two-register bath slice ($B_S, B_M$). Each ternary register encodes $\{0, +1, -1\}$ as $\{0, 1, 2\} \in \mathbb{Z}_3$. One complete feedback beat composes four bijective permutation unitaries:
+of dimension $3 \times 3 \times 5 \times 3 \times 3 \times 3 = 1{,}215$ (sensor $S$, memory $M$, internal register $\mathcal{H}_{\mathrm{int}}$, incoming environment $E$, and bath slice $B_S, B_M$, with ternary values $\{0, +1, -1\}$ encoded as $\{0, 1, 2\} \in \mathbb{Z}_3$), one feedback cycle composes four bijective permutation unitaries:
 \begin{equation}
 \label{eq:u-agent}
 U_{\mathrm{agent}} = U_{\mathrm{export}} \circ U_{\mathrm{act}} \circ U_{\mathrm{val}} \circ U_{\mathrm{sense}},
 \end{equation}
-where $U_{\mathrm{sense}}$ adds $E$ into $S$ modulo $3$, $U_{\mathrm{val}}$ adds $S$ into $M$ modulo $3$, $U_{\mathrm{act}}$ reversibly swaps the neutral core subspace $\{0, 1, 2\}$ with $E$ if and only if $M = 1$ (capturing $+1$ while deflecting $-1$ and leaving charged core states $\{3, 4\}$ untouched), and $U_{\mathrm{export}}$ swaps $(S, M) \leftrightarrow (B_S, B_M)$. Coupling $U_{\mathrm{agent}}$ to a fresh bath $(0, 0)$ and balanced incoming environment $\rho_E = \tfrac{1}{2}(\lvert +1\rangle\langle +1\rvert + \lvert -1\rangle\langle -1\rvert)$ induces an exact Stinespring quantum channel $\mathcal{E}(\rho_C) = \mathrm{Tr}_{S,M,E,B}\!\left(U_{\mathrm{agent}} \rho_{\mathrm{full}}(\rho_C) U_{\mathrm{agent}}^\top\right)$ on $\mathcal{H}_{\mathrm{core}}$.
+where $U_{\mathrm{sense}}$ adds $E$ into $S$ modulo $3$, $U_{\mathrm{val}}$ adds $S$ into $M$ modulo $3$, $U_{\mathrm{act}}$ reversibly swaps the neutral subspace $\{0, 1, 2\} \subset \mathcal{H}_{\mathrm{int}}$ with $E$ iff $M = 1$ (leaving charged states $\{3, 4\}$ untouched), and $U_{\mathrm{export}}$ swaps $(S, M) \leftrightarrow (B_S, B_M)$. Coupling $U_{\mathrm{agent}}$ to zeroed $(S, M)$, fresh bath $(0, 0)$, and balanced incoming environment $\rho_E = \tfrac{1}{2}(\lvert +1\rangle\langle +1\rvert + \lvert -1\rangle\langle -1\rvert)$ defines both the initial state $\rho_{\mathrm{init}} = \lvert 0, 0, \mathrm{vac}\rangle\langle 0, 0, \mathrm{vac}\rvert \otimes \rho_E \otimes \lvert 0, 0\rangle\langle 0, 0\rvert$ and the exact Stinespring channel on $\mathcal{H}_{\mathrm{int}}$:
+\begin{equation}
+\label{eq:stinespring-ch}
+\mathcal{E}(\rho_{\mathrm{int}}) = \mathrm{Tr}_{S,M,E,B}\!\left(U_{\mathrm{agent}}\, \rho_{\mathrm{full}}(\rho_{\mathrm{int}})\, U_{\mathrm{agent}}^\top\right).
+\end{equation}
 
 \begin{theorem}[Unitary Open-Sink Feedback Gain]
 \label{thm:feedback-agent}
-The $1{,}215$-dimensional operator $U_{\mathrm{agent}}$ in~\eqref{eq:u-agent} and each of its four factors satisfy exact two-sided unitarity $U^\top U = U U^\top = I$ and global charge conservation $[U_{\mathrm{agent}}, Q_{\mathrm{total}}] = 0$. Given fresh bath inputs $(B_S, B_M) = (0, 0)$ and zeroed $(S, M)$, every cycle restores $(S_{\mathrm{out}}, M_{\mathrm{out}}) = (0, 0)$. On the balanced initial state $\rho_{\mathrm{init}}$, the first cycle yields $\mathrm{Tr}(V_{\mathrm{core}} U_{\mathrm{agent}} \rho_{\mathrm{init}} U_{\mathrm{agent}}^\top) = 1/2 > 0$, and iterating the induced Stinespring channel from $\lvert\mathrm{vac}\rangle\langle\mathrm{vac}\rvert$ obeys
+The $1{,}215$-dimensional operator $U_{\mathrm{agent}}$ in~\eqref{eq:u-agent} and each factor satisfy exact two-sided unitarity $U^\top U = U U^\top = I$ and global charge conservation $[U_{\mathrm{agent}}, Q_{\mathrm{total}}] = 0$. Given fresh bath $(0, 0)$ and zeroed $(S, M)$, every cycle restores $(S_{\mathrm{out}}, M_{\mathrm{out}}) = (0, 0)$. On $\rho_{\mathrm{init}}$, cycle~$1$ yields $\mathrm{Tr}(V_{\mathrm{int}} U_{\mathrm{agent}} \rho_{\mathrm{init}} U_{\mathrm{agent}}^\top) = 1/2 > 0$, and iterating~\eqref{eq:stinespring-ch} obeys
 \begin{equation}
 \label{eq:channel-iter}
-\mathrm{Tr}\!\left(V_{\mathrm{core}}\, \mathcal{E}^t(\lvert\mathrm{vac}\rangle\langle\mathrm{vac}\rvert)\right) = 1 - 2^{-t} > 0 \qquad (\forall t \ge 1).
+\mathrm{Tr}\!\left(V_{\mathrm{int}}\, \mathcal{E}^t(\lvert\mathrm{vac}\rangle\langle\mathrm{vac}\rvert)\right) = 1 - 2^{-t} > 0 \qquad (\forall t \ge 1).
 \end{equation}
-Ablating sensing ($U_{\mathrm{sense}} = I$) yields exact zero valence $\langle V \rangle_{\mathrm{abl}} = 0$, while conjugating the circuit by global $C$ produces an anti-agent with exact sign reversal $\langle V \rangle_{\mathrm{anti}} = -1/2$.
+Ablating sensing ($U_{\mathrm{sense}} = I$) yields $\langle V \rangle_{\mathrm{abl}} = 0$, while global $C$-conjugation produces an anti-agent with exact sign reversal $\langle V \rangle_{\mathrm{anti}} = -1/2$.
 \end{theorem}
 
-Equation~\eqref{eq:channel-iter} demonstrates operationally that genuine goal-directed steering requires no collapse and no violation of unitarity: a purely reversible permutation circuit lifts a symmetric vacuum core monotonically toward $\langle V \rangle = 1$ in a balanced environment purely by using sensor-memory correlation and exporting the resulting entropy into fresh bath degrees of freedom.
+Equation~\eqref{eq:channel-iter} shows operationally that goal-directed steering requires no collapse: a purely reversible permutation circuit lifts a symmetric neutral register monotonically toward $\langle V \rangle = 1$ in a balanced environment by correlating sensor memory and exporting scratch entropy into fresh bath docks.
 
 \subsection{Counterfactual Loop}
 \label{sec:counterfactual-loop}
 
-Real agency evaluates candidate actions before committing to one. Architecture~I implements internal counterfactual previewing strictly inside linear $U = P \circ C$ on a nine-register ternary space $\mathcal{H}_{\mathrm{cf}} = (\mathbb{Z}_3)^9$ of $3^9 = 19{,}683$ basis states grouped into preview scratch $(p_L, p_R, \mathrm{cmp})$, motor and predicted outcomes $(\mathrm{act}, o_L, o_R)$, and fresh radial sink $(s_L, s_R, s_C)$. The reversible cycle
+Architecture~I extends sensing to internal counterfactual previewing via an explicitly constructed linear unitary circuit compatible with unchanged unitary evolution on the $3^9 = 19{,}683$-dimensional space $\mathcal{H}_{\mathrm{cf}} = \mathbb{Q}^{(\mathbb{Z}_3)^9} \cong (\mathbb{Q}^3)^{\otimes 9}$, grouped into preview scratch $(p_L, p_R, \mathrm{cmp})$, motor and predicted outcomes $(\mathrm{act}, o_L, o_R)$, and fresh radial sink $(s_L, s_R, s_C)$:
 \begin{equation}
 \label{eq:u-cf}
-U_{\mathrm{cf}} = U_{\mathrm{export}} \circ U_{\mathrm{route}} \circ U_{\mathrm{cmp}} \circ U_{\mathrm{prevR}} \circ U_{\mathrm{prevL}}
+U_{\mathrm{cf}} = U_{\mathrm{export}} \circ U_{\mathrm{route}} \circ U_{\mathrm{cmp}} \circ U_{\mathrm{prevR}} \circ U_{\mathrm{prevL}},
+\qquad
+\mathrm{cmp} = \mathrm{sgn}\bigl(v(p_L) - v(p_R)\bigr) \in \{0, 1, 2\},
 \end{equation}
-reversibly loads the left and right outcome previews, writes the $C$-odd valence comparison $\mathrm{cmp} = \mathrm{sgn}(v(p_L) - v(p_R)) \in \{0, 1, 2\}$, routes the motor register $\mathrm{act}$ accordingly, and swaps the scratch triple $(p_L, p_R, \mathrm{cmp})$ into the fresh sink triple $(s_L, s_R, s_C)$.
+loading both previews reversibly, writing the $C$-odd comparison $\mathrm{cmp}$ ($1$ when $v(p_L) > v(p_R)$, $2$ when $v(p_R) > v(p_L)$, $0$ on ties), routing $\mathrm{act}$, and swapping $(p_L, p_R, \mathrm{cmp}) \leftrightarrow (s_L, s_R, s_C)$.
 
 \begin{figure}[tb]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   >=Stealth,
   font=\footnotesize,
-  box/.style={draw=twZinc, rounded corners=2pt, fill=white, inner sep=4pt, align=center, minimum height=1.7em},
-  hbox/.style={draw=twViolet, thick, rounded corners=2pt, fill=twViolet!6, inner sep=4pt, align=center, minimum height=1.7em},
-  sbox/.style={draw=twEmerald, thick, rounded corners=2pt, fill=twEmerald!6, inner sep=4pt, align=center, minimum height=1.7em},
-  fbox/.style={draw=twPink, thick, rounded corners=2pt, fill=twPink!6, inner sep=4pt, align=center, minimum height=1.7em}
+  box/.style={draw=twZinc, rounded corners=2pt, fill=white, inner sep=3.5pt, align=center, minimum height=1.6em},
+  hbox/.style={draw=twViolet, thick, rounded corners=2pt, fill=twViolet!6, inner sep=3.5pt, align=center, minimum height=1.6em},
+  sbox/.style={draw=twEmerald, thick, rounded corners=2pt, fill=twEmerald!7, inner sep=3.5pt, align=center, minimum height=1.6em},
+  fbox/.style={draw=twPink, thick, rounded corners=2pt, fill=twPink!6, inner sep=3.5pt, align=center, minimum height=1.6em}
 ]
-  % Left panel: Hyperbolic open sink
-  \node[font=\footnotesize\bfseries, twZincInk, anchor=west] at (0.0, 3.35) {(a) Open hyperbolic sink on $\{3,4,3,4\}$};
+  % Left panel: x in [0, 8.6]
+  \node[font=\footnotesize\bfseries, text=twZincInk, anchor=west] at (0.0, 2.85) {(a) Open hyperbolic sink on $\{3,4,3,4\}$};
 
-  \node[hbox, minimum width=1.65cm] (sense) at (0.95, 2.35) {Preview\\$U_{\mathrm{prev}}, U_{\mathrm{sense}}$};
-  \node[hbox, minimum width=1.65cm] (cmp)   at (3.15, 2.35) {$C$-odd eval\\$U_{\mathrm{cmp}}, U_{\mathrm{val}}$};
-  \node[hbox, minimum width=1.65cm] (act)   at (5.35, 2.35) {Route/Act\\$U_{\mathrm{route}}, U_{\mathrm{act}}$};
-  \node[sbox, minimum width=2.2cm]  (exp)   at (3.15, 1.05) {Reversible export\\$U_{\mathrm{export}}$};
+  \node[hbox, minimum width=2.0cm] (sense) at (1.25, 2.00) {Preview\\$U_{\mathrm{prev}}, U_{\mathrm{sense}}$};
+  \node[hbox, minimum width=2.0cm] (cmp)   at (4.25, 2.00) {$C$-odd eval\\$U_{\mathrm{cmp}}, U_{\mathrm{val}}$};
+  \node[hbox, minimum width=2.0cm] (act)   at (7.25, 2.00) {Route/Act\\$U_{\mathrm{route}}, U_{\mathrm{act}}$};
+  \node[sbox, minimum width=2.5cm] (exp)   at (4.65, 0.90) {Reversible export $U_{\mathrm{export}}$};
 
   \draw[->, thick, twViolet] (sense) -- (cmp);
   \draw[->, thick, twViolet] (cmp) -- (act);
   \draw[->, thick, twZinc]   (act.south) |- (exp.east);
-  \draw[->, thick, twEmerald] (exp.west) -| node[pos=0.25, below, font=\scriptsize, twEmerald] {fresh $(0,0)$} (sense.south);
+  \draw[->, thick, twEmerald] (exp.west) -| (sense.south);
+  \node[font=\scriptsize, text=twEmerald] at (2.05, 1.15) {fresh $(0,0)$};
 
-  % Expanding hyperbolic shells below
-  \node[sbox, minimum width=6.1cm, fill=twEmerald!8] (sink) at (3.15, -0.25)
+  \node[sbox, minimum width=8.2cm] (sink) at (4.25, -0.18)
     {Radial shells $|\partial B_D| \ge 18^D$, backflow $q_{\mathrm{hot}} \le 18^{-D}$};
-  \draw[->, thick, twEmerald] (exp.south) -- node[right, font=\scriptsize, twEmerald] {Landauer scratch} (sink.north);
-  \draw[->, dashed, twZinc] (sink.north west) ++(0.95, 0) -- ++(0, 0.52) node[midway, left, font=\scriptsize, twZinc] {$\le 18^{-D}$};
+  \draw[->, thick, twEmerald] (exp.south) -- node[right, font=\scriptsize, text=twEmerald] {Landauer scratch} (sink.north -| exp.south);
+  \draw[->, dashed, twZinc] (0.45, 0.14) -- (0.45, 1.50) node[pos=0.38, right, font=\scriptsize, text=twZinc] {$\le 18^{-D}$};
 
-  \node[font=\scriptsize, twEmerald, align=center] at (3.15, -1.05)
+  \node[font=\scriptsize, text=twEmerald, align=center] at (4.25, -0.82)
     {Sustained $\langle V \rangle \to 1$, QEC $p_L < p$, margin $M(t) > 0$};
 
-  % Vertical divider
-  \draw[twZincRule, thick] (6.85, -1.25) -- (6.85, 3.55);
+  % Vertical divider at x = 8.85
+  \draw[twZincRule, thick] (8.85, -0.98) -- (8.85, 3.02);
 
-  % Right panel: Closed finite box
-  \node[font=\footnotesize\bfseries, twZincInk, anchor=west] at (7.35, 3.35) {(b) Closed reversible box (no contraction)};
+  % Right panel: x in [9.50, 17.0]
+  \node[font=\footnotesize\bfseries, text=twZincInk, anchor=west] at (9.45, 2.85) {(b) Closed reversible box (no contraction)};
 
-  \node[box, minimum width=2.3cm] (cagent) at (9.65, 2.35) {Feedback core\\$U_{\mathrm{agent}}$};
-  \node[fbox, minimum width=2.9cm] (cbath) at (9.65, 0.75) {Bounded bath ($m$ states)\\Recycled reflection};
+  \node[box, minimum width=2.8cm] (cagent) at (13.35, 2.00) {Feedback register $U_{\mathrm{agent}}$};
+  \node[fbox, minimum width=3.2cm] (cbath) at (13.35, 0.90) {Bounded bath ($m$ states)\\Recycled reflection};
 
-  \draw[->, thick, twZinc] (cagent.east) -- ++(0.55, 0) |- node[pos=0.25, right, font=\scriptsize, twZinc] {waste} (cbath.east);
-  \draw[->, thick, twPink] (cbath.west) -- ++(-0.55, 0) |- node[pos=0.25, left, font=\scriptsize, twPink] {backflow\\$q_{\mathrm{hot}} \to 1/2$} (cagent.west);
+  \draw[->, thick, twZinc] (cagent.east) -- ++(0.55, 0) |- node[pos=0.25, right, font=\scriptsize, text=twZinc] {waste} (cbath.east);
+  \draw[->, thick, twPink] (cbath.west) -- ++(-0.55, 0) |- node[pos=0.25, left, align=right, font=\scriptsize, text=twPink] {backflow\\$q_{\mathrm{hot}} \to 1/2$} (cagent.west);
 
-  \node[fbox, minimum width=4.6cm, fill=twPink!6] (cwarn) at (9.65, -0.35)
+  \node[fbox, minimum width=6.7cm] (cwarn) at (13.35, -0.18)
     {No-contraction: $|S| \le m$, $p_L(p, 1/2) \ge 1/2$};
-  \node[font=\scriptsize, twPink, align=center] at (9.65, -1.05)
+  \node[font=\scriptsize, text=twPink, align=center] at (13.35, -0.82)
     {Closed bath saturates: $\langle V \rangle \to 0$, $M(t) \le 0$ at $t=9$};
-\end{tikzpicture}
-\caption{Open-sink reversible agency on $\{3,4,3,4\}$ versus closed-box recycling. Exponential shell growth $|\partial B_D| \ge 18^D$ drains Landauer scratch entropy with backflow $q_{\mathrm{hot}} \le 18^{-D}$, keeping autonomous error correction below threshold and valence near unity, whereas a bounded bath reflects scratch waste back into memory.}
+\end{tikzpicture}%
+}
+\caption{Open-sink reversible agency on $\{3,4,3,4\}$ versus closed-box recycling. Exponential shell growth $|\partial B_D| \ge 18^D$ drains Landauer scratch entropy with backflow $q_{\mathrm{hot}} \le 18^{-D}$, keeping autonomous QEC below threshold and valence near unity, whereas a bounded bath reflects waste back into memory.}
 \label{fig:open-sink}
 \end{figure}
 
-To formalize why contracausal branching is absent here yet macro-level openness persists, let $\mathrm{LibertarianBranching}(\mathcal{R})$ denote the existence of one microscopic state $s$ with two distinct legal successors $y_1 \neq y_2$ under transition relation $\mathcal{R}$. Conversely, when an exterior boundary input $e \in \mathrm{Env}$ lies outside the local bubble horizon, define the coarse-grained relation $\mathrm{EpistemicBubbleStep}(\mathrm{step}, b, b') \iff \exists e,\, (\mathrm{step}(b, e))_1 = b'$.
+Call a transition relation $\mathcal{R}$ \emph{contracausally branching} when one microscopic state $s$ admits two distinct legal successors $y_1 \neq y_2$. By contrast, when an exterior input $e \in \mathcal{E}$ lies outside the local horizon, a deterministic map $f : \mathcal{B} \times \mathcal{E} \to \mathcal{B} \times \mathcal{E}$ induces the coarse-grained \emph{epistemic transition} $b \to b' \iff \exists e,\, (f(b, e))_1 = b'$. For local defect density $e_t$ evolving under injection rate $r$ and residual backflow $q_{\mathrm{hot}}$ as $e_{t+1} = q_{\mathrm{hot}} e_t + r$, define the boundary coherence margin with baseline budget $B_0$, background leakage $E_0$, and defect leakage slope $C_{\mathrm{leak}}$:
+\begin{equation}
+\label{eq:boundary-margin}
+M(t) = B_0 - (E_0 + C_{\mathrm{leak}}\, e_t).
+\end{equation}
 
 \begin{theorem}[Architecture~I and Hyperbolic Sink Survival]
 \label{thm:arch1}
-Under single-valued unitary evolution $U = P \circ C$ on $\{3,4,3,4\}$, the following properties hold simultaneously:
+Under single-valued unitary evolution $U = P \circ C$ on $\{3,4,3,4\}$ (whose discrete orthochronous Lorentz symmetry group is $O^+(4,1;\mathbb{Z}[\sqrt{2}])$), four invariants hold:
 \begin{enumerate}
-\item \textbf{Fixed-boundary determinism and epistemic openness.} For any single-valued map $\mathrm{step} : \mathrm{Bubble} \times \mathrm{Env} \to \mathrm{Bubble} \times \mathrm{Env}$ and fixed exterior input $e$, $\neg \mathrm{LibertarianBranching}$ holds identically. There exists a bijective map on $\mathrm{Fin}\,2 \times \mathrm{Fin}\,2$ for which hidden exterior inputs yield two distinct bubble successors ($0 \neq 1$) from the same bubble state $b = 0$.
-\item \textbf{Counterfactual circuit unitarity and equivariance.} The $19{,}683$-dimensional circuit $U_{\mathrm{cf}}$ in~\eqref{eq:u-cf} and every factor obey $U^\top U = U U^\top = I$, commute with global charge conjugation $C \circ U_{\mathrm{cf}} = U_{\mathrm{cf}} \circ C$, route $\mathrm{act}$ to $\mathrm{cfCompareVal}(o_L, o_R)$ across all nine pairs $(o_L, o_R)$, and restore scratch registers to $(0,0,0)$ in a fresh sink.
-\item \textbf{Closed-box obstruction versus $\{3,4,3,4\}$ dominance.} No bijection on $n \ge 2$ states strictly contracts every pairwise distance, and any injective map $g : \mathrm{Fin}\,n \times \mathrm{Fin}\,m \to \mathrm{Fin}\,n \times \mathrm{Fin}\,m$ resetting an ensemble $S$ onto one core state requires bath capacity $|S| \le m$. On $\{3,4,3,4\}$, every radial depth $D \ge 0$ satisfies
+\item \textbf{Determinism and epistemic openness.} For any single-valued map $f : \mathcal{B} \times \mathcal{E} \to \mathcal{B} \times \mathcal{E}$ with fixed exterior input $e$, contracausal branching is impossible, while a bijective witness on $\{0, 1\}^2$ yields two distinct bubble successors ($0 \neq 1$) from $b = 0$ under unobserved exterior inputs.
+\item \textbf{Counterfactual circuit unitarity.} The $19{,}683$-dimensional operator $U_{\mathrm{cf}}$ in~\eqref{eq:u-cf} and each factor satisfy $U^\top U = U U^\top = I$ and $C \circ U_{\mathrm{cf}} = U_{\mathrm{cf}} \circ C$. From zeroed scratchpad, motor, and fresh sink registers, $U_{\mathrm{cf}}$ routes $\mathrm{act}$ to $\mathrm{sgn}(v(o_L) - v(o_R))$ across all nine pairs $(o_L, o_R)$ while resetting scratch registers to $(0, 0, 0)$.
+\item \textbf{No-contraction versus $\{3,4,3,4\}$ dominance.} No bijection on $n \ge 2$ states strictly contracts every distinct pair under any finite metric, and any injective map on $\mathbb{Z}_n \times \mathbb{Z}_m$ merging an ensemble $S$ onto one internal state requires $|S| \le m$. On $\{3,4,3,4\}$, every radial depth $D \ge 0$ satisfies
 \begin{equation}
 \label{eq:cusp-dom}
 18^D \le |\partial B_D|,
@@ -134,35 +152,40 @@ Under single-valued unitary evolution $U = P \circ C$ on $\{3,4,3,4\}$, the foll
 \qquad
 \frac{1}{|\partial B_D|} \le 18^{-D}.
 \end{equation}
-\item \textbf{Autonomous $d=3$ QEC cooling and defect margin.} For physical noise $0 < p < 1/2$ and residual ancilla backflow $q_{\mathrm{hot}} \ge 0$, the codespace and majority logical error polynomials
+\item \textbf{Autonomous $d=3$ QEC cooling and margin invariance.} For physical noise $0 < p < 1/2$ and ancilla backflow $q_{\mathrm{hot}} \ge 0$, the codespace and majority logical error polynomials
 \begin{align}
 p_{L,\mathrm{code}}(p, q_{\mathrm{hot}}) &= (3p^2 - 2p^3) + q_{\mathrm{hot}}(1 - 3p^2 + 2p^3), \label{eq:qec-code}\\
 p_{L,\mathrm{maj}}(p, q_{\mathrm{hot}}) &= (3p^2 - 2p^3) + 2 q_{\mathrm{hot}} p(1-p)(1-2p) \label{eq:qec-maj}
 \end{align}
-both satisfy $p_L < p$ whenever $q_{\mathrm{hot}}(1-p)(1+2p) < p(1-2p)$. At $p = 1/50$, every depth $D \ge 2$ ($q_{\mathrm{hot}} \le 1/324$) stays strictly below threshold, whereas a maximally heated closed box ($q_{\mathrm{hot}} = 1/2$) gives $p_{L,\mathrm{code}}(p, 1/2) \ge 1/2 > p$. Under defect recurrence $e_{t+1} = q_{\mathrm{hot}} e_t + r$, subcritical cooling ($q_{\mathrm{hot}} < 1$) preserves positive local boundary margin $M(t) = B_0 - (E_0 + C_{\mathrm{leak}} e_t) > 0$ for all $t \ge 0$, whereas uncooled accumulation ($q_{\mathrm{hot}} = 1, r > 0$) drives $M(T) \le 0$ in finite time.
+both obey $p_{L,\mathrm{code}} < p$ and $p_{L,\mathrm{maj}} < p$ whenever $q_{\mathrm{hot}}(1-p)(1+2p) < p(1-2p)$ (in particular, at $p = 1/50$ for all $D \ge 2$ and $0 \le q_{\mathrm{hot}} \le 18^{-D} \le 1/324$), whereas a heated closed box gives $p_{L,\mathrm{code}}(p, 1/2) \ge 1/2 > p$. Under $e_{t+1} = q_{\mathrm{hot}} e_t + r$ with $C_{\mathrm{leak}} > 0$, $r \ge 0$, $0 \le q_{\mathrm{hot}} < 1$, steady-state capacity $r/(1 - q_{\mathrm{hot}}) < (B_0 - E_0)/C_{\mathrm{leak}}$, and initial bound $e_0 \le r/(1 - q_{\mathrm{hot}})$, the margin~\eqref{eq:boundary-margin} stays positive ($M(t) > 0$) for all $t \ge 0$. Conversely, for $q_{\mathrm{hot}} = 1$, $C_{\mathrm{leak}} > 0$, $r > 0$, and $e_0 \ge 0$, there exists $T \in \mathbb{N}$ with $M(T) \le 0$.
 \end{enumerate}
 \end{theorem}
 
-Figure~\ref{fig:open-sink} illustrates the thermodynamic contrast directly, and Table~\ref{tab:open-sink-audit} records the companion deterministic simulation outputs confirming every analytic bound. On the $B_3$ Coxeter ball of $\{3,4,3,4\}$ ($8{,}857$ docks), $94.57\%$ of all docks lie on the outer shell, depressing mean core return over $60$ beats to $8.26 \times 10^{-4}$ compared to peak return $0.7500$ on a $256$-dock flat $D_4$ box and $1.0000$ on a closed $5$-node loop. Driving the autonomous $d=3$ Stinespring QEC circuit with the un-clamped $\{3,4,3,4\}$ backflow maintains a positive margin of $+0.9412$ bits and fidelity $0.9335$ through beat $60$ (note that finite distance $d=3$ still exhibits slow sublinear decay since $p_L > 0$), while the closed box turns negative by beat $9$ and collapses to $-6.0000$ bits and fidelity $0.1250$. Likewise, over $40$ cycles the $1{,}215$-dimensional open-sink agent reaches final valence $+0.9996$ (anti-agent $-0.9996$, ablated control $0.0000$), whereas the closed bath decays to $-4.46 \times 10^{-4}$ and the $24$-cycle counterfactual loop drops from $1.0000$ to $0.3333$ when scratch registers recycle.
+Figure~\ref{fig:open-sink} illustrates this thermodynamic split, and Table~\ref{tab:open-sink-audit} compiles deterministic audits across hyperbolic balls $B_2, B_3$, a flat $D_4$ box, a closed $5$-node loop (branching factor $b = 1$), autonomous $d=3$ QEC, and both unitary circuits. With over $94\%$ of docks on the outer shell, origin return drops up to two orders of magnitude below flat and closed-box controls. Un-clamped $\{3,4,3,4\}$ backflow sustains positive QEC margin through $60$ beats (with slow sublinear decay at finite $d=3$ since $p_L > 0$), while the closed box drops below zero at beat $9$, and both unitary circuits sustain near-unity valence only on fresh shells.
+
+Architecture~I establishes operational self-determination (internal memory differentiates actions under identical external inputs) and perpetual horizon novelty without altering $U = P \circ C$. Because $U_{\mathrm{cf}}$ and $U_{\mathrm{agent}}$ act as basis permutations, we next ask what linear evolution achieves when $C$-odd valence acts coherently before decoherence.
 
 \begin{table}[tb]
 \centering
-\caption{Deterministic multi-cycle simulation audits comparing $\{3,4,3,4\}$ open-sink coupling against flat and closed-box controls~\cite{pollard2026repo}.}
+\caption{Deterministic multi-cycle audits comparing $\{3,4,3,4\}$ open-sink coupling against flat $D_4$ and closed-box controls~\cite{pollard2026repo}.}
 \label{tab:open-sink-audit}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabularx}{\textwidth}{@{}llrrX@{}}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}lrrr>{\raggedright\arraybackslash}X@{}}
 \toprule
-Subsystem / Control & Horizon & Open-sink & Closed / Control & Key invariant residual \\
+Subsystem / Control & $T$ & Open-sink & Closed / Control & Key invariant residual \\
 \midrule
-Coxeter $B_2$ ($481$ docks, $94.80\%$ outer) & $T = 60$ & Mean ret. $0.00508$ & Flat $D_4$: $0.03313$ & Norm err $\le 1.11 \times 10^{-15}$ \\
-Coxeter $B_3$ ($8{,}857$ docks, $94.57\%$ outer) & $T = 60$ & Mean ret. $0.00083$ & Closed $b{=}1$: $0.23333$ & Final return $0.000332$ \\
-Autonomous $d=3$ QEC ($p = 0.02$) & $T = 60$ & Margin $+0.9412$ b & Box: $-6.0000$ b ($t{=}9$) & Fidelity $0.9335$ vs $0.1250$ \\
-$1{,}215$-dim agent $\langle V \rangle$ (balanced env) & $T = 40$ & $+0.9996$ & Closed bath: $-0.00045$ & Anti $-0.9996$, abl. $0.0000$ \\
-$1{,}215$-dim agent (det. $20{+} / 20{-}$ stream) & $T = 40$ & Mean $+0.9994$ & Closed/hot: $-0.1000$ & Charge err $\le 1.67 \times 10^{-15}$ \\
-$19{,}683$-state counterfactual $U_{\mathrm{cf}}$ & $T = 24$ & Mean $+1.0000$ & Recycled box: $+0.3333$ & $0$ collisions, $0$ $C$-drift \\
+Coxeter $B_2$ ($481$ docks, $94.80\%$ outer) & $60$ & Mean $0.00508$ & Flat $D_4$: $0.03313$ & Norm error $\le 1.12 \times 10^{-15}$ \\
+\addlinespace[2.5pt]
+Coxeter $B_3$ ($8{,}857$ docks, $94.57\%$ outer) & $60$ & Mean $0.00083$ & Closed $b{=}1$: $0.23333$ & Final return $0.000332$ \\
+\addlinespace[2.5pt]
+Autonomous $d=3$ QEC ($p = 0.02$) & $60$ & $+0.9412$ bits & \shortstack[r]{Box: $-6.0000$ bits\\($<0$ at $t{=}9$)} & Fidelity $0.9335$ vs $0.1250$ \\
+\addlinespace[2.5pt]
+$1{,}215$-dim agent $\langle V \rangle$ (balanced) & $40$ & $+0.9996$ & Closed: $-0.00045$ & Anti $-0.9996$, ablated $0.0000$ \\
+\addlinespace[2.5pt]
+$1{,}215$-dim agent (det. $20{+} / 20{-}$) & $40$ & Mean $+0.9994$ & Closed/hot: $-0.1000$ & Charge error $\le 1.67 \times 10^{-15}$ \\
+\addlinespace[2.5pt]
+$19{,}683$-state counterfactual $U_{\mathrm{cf}}$ & $24$ & Mean $+1.0000$ & Recycled: $+0.3333$ & $0$ collisions, $0$ $C$-drift \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-Architecture~I leaves the microscopic beat $U = P \circ C$ completely untouched and establishes operational self-determination (internal memory strictly differentiates actions under identical external inputs) together with perpetual horizon novelty. Yet $U_{\mathrm{cf}}$ and $U_{\mathrm{agent}}$ act as basis permutations on classical registers. Before asking whether contracausal branching is needed at all, we examine what linear unitary evolution can already achieve when internal $C$-odd valence acts coherently prior to decoherence.

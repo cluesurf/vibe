@@ -6,57 +6,58 @@ Placing one ternary qutrit on each triangular ridge of any $N$-cell cover $M$ pr
 \subsection{Chain Nilpotency}
 \label{subsec:chain-nilpotency}
 
-Guth and Lubotzky~\cite{guth2014} observed that four-dimensional hyperbolic manifolds with $\chi(M) > 0$ naturally define homological quantum error-correcting codes whose logical dimension equals the middle Betti number $b_2(M)$. Working over $\mathbb{F}_3$ rather than $\mathbb{F}_2$ requires coherent orientations on every $1$-, $2$-, and $3$-cell so that boundary signs cancel modulo $3$ rather than merely modulo $2$. In the $24$-cell, each triangular ridge $t = (v_i, v_j, v_k)$ with $i < j < k$ lies in exactly two octahedral facets $a_1, a_2$ of $C_0$, and Theorem~\ref{thm:euler-nilpotency} certifies that the determinant sign $\varepsilon(a, t) = \operatorname{sgn}\det(r_a, v_i, v_j, v_k)$ assigns opposite signs $+1$ and $-1$ on those two facets while cancelling around every edge inside each octahedron.
+Guth and Lubotzky~\cite{guth2014} noted that hyperbolic $4$-manifolds with $\chi(M) > 0$ define homological quantum codes with logical dimension $b_2(M)$. Working over $\mathbb{F}_3$ requires coherent cell orientations so boundary signs cancel modulo $3$. Each triangular ridge $t = (v_i, v_j, v_k)$ ($i < j < k$) lies in two octahedral facets of $C_0$, and Theorem~\ref{thm:euler-nilpotency} certifies that $\varepsilon(a, t) = \operatorname{sgn}\det(r_a, v_i, v_j, v_k)$ assigns opposite signs $\pm 1$ on those two facets while canceling around every edge inside each octahedron.
 
-Transporting this local orientation across any orientable cover $M$ defines the dual cubical chain complex over $\mathbb{F}_3$:
+Transporting this orientation globally via bipartite cell parity $\pi(g) \in \{\pm 1\}$ (equivalently the canonical ordered-label cubical boundary on $K^*(M)$) defines the dual cubical chain complex over $\mathbb{F}_3$:
 \begin{equation}
 \label{eq:dual-chain}
 C_3^*(M;\mathbb{F}_3) \xrightarrow{\;\partial_3^*\;} C_2^*(M;\mathbb{F}_3) \xrightarrow{\;\partial_2^*\;} C_1^*(M;\mathbb{F}_3) \xrightarrow{\;\partial_1^*\;} C_0^*(M;\mathbb{F}_3).
 \end{equation}
-Identify the $n = f_2^* = 24N$ dual squares (triangular ridges) with physical qutrits over $\mathbb{F}_3$. Setting $H_X = (\partial_3^*)^\top$ (one $X$-check per dual $3$-cube, or primal edge, $12N$ rows) and $H_Z = \partial_2^*$ (one $Z$-check per dual edge, or primal octahedron, $12N$ rows) yields a sparse ternary CSS code. Every dual $3$-cube has $6$ square faces (equivalently, each primal edge in $\{3,4,3,4\}$ lies in $6$ triangular ridges), so every $X$-check has exact weight $w_X = 6$. Every octahedral facet has $8$ triangular faces, so every $Z$-check has exact weight $w_Z = 8$.
+Identify the $n = f_2^* = 24N$ dual squares (triangular ridges) with physical qutrits over $\mathbb{F}_3$. Setting $H_X = (\partial_3^*)^\top$ ($12N$ primal-edge $X$-checks) and $H_Z = \partial_2^*$ ($12N$ octahedral-facet $Z$-checks) yields a sparse ternary CSS code with exact check weights $w_X = 6$ (six ridges per primal edge) and $w_Z = 8$ (eight ridges per octahedron).
 
 \subsection{Rate Bounds}
 \label{subsec:rate-bounds}
 
-Because $\partial_2^* \partial_3^* = 0$ over $\mathbb{F}_3$, the stabilizer matrices satisfy $H_X H_Z^\top = (\partial_3^*)^\top (\partial_2^*)^\top = (\partial_2^* \partial_3^*)^\top = 0 \pmod 3$. The logical qutrit space is therefore the middle homology group
+Because $\partial_2^* \partial_3^* = 0$ over $\mathbb{F}_3$, the stabilizer matrices obey $H_X H_Z^\top = (\partial_2^* \partial_3^*)^\top = 0 \pmod 3$. The logical qutrit space is therefore the middle homology group
 \begin{equation}
 \label{eq:logical-space}
 H_2^*(M;\mathbb{F}_3) = \ker(H_Z) / \operatorname{im}(H_X^\top),
 \qquad
 k = \dim_{\mathbb{F}_3} H_2^*(M;\mathbb{F}_3) = 24N - \operatorname{rk}(H_X) - \operatorname{rk}(H_Z).
 \end{equation}
-Euler--Poincar\'e duality forces $k$ to scale linearly with $N$ on every connected cover without needing any case-by-case rank calculation.
+Euler--Poincar\'e duality forces $k$ to scale linearly with $N$ on every connected cover.
 
-\begin{theorem}[Ternary CSS Orthogonality and Constant-Rate Floor]
+\needspace{12\baselineskip}
+\begin{theorem}[Ternary CSS Rate Floor]
 \label{thm:qldpc-rate}
 On any connected, orientable, boundaryless $N$-cell ideal-$24$-cell hyperbolic $4$-manifold $M$ ($N \ge 1$) with dual cubical complex~\eqref{eq:dual-chain} over $\mathbb{F}_3$:
 \begin{enumerate}
-\item The local orientation certifies $H_X H_Z^\top = 0 \pmod 3$, so every row of $H_Z$ lies in $\ker(H_X)$ and~\eqref{eq:logical-space} defines a valid ternary CSS qLDPC code with $n = 24N$, $w_X = 6$, and $w_Z = 8$.
-\item For any $4$-dimensional chain complex with Betti numbers $b_j$ and Euler characteristic $\chi$, $b_0 - b_1 + b_2 - b_3 + b_4 = \chi$. On a closed orientable $4$-manifold ($b_0 = b_4 = 1$, $b_3 = b_1$) this gives $b_2 = \chi - 2 + 2b_1$. On a connected cusped ideal-$24$-cell $4$-manifold ($b_0 = 1$, $b_4 = 0$, $\chi = N$),
+\item Single-cell orientation certifies local $H_X H_Z^\top = 0 \pmod 3$, and for any global matrices satisfying $H_X H_Z^\top = 0$ every row of $H_Z$ lies in $\ker(H_X)$ (verified with $0$ global defects on all five tower complexes~\cite{pollard2026repo}), defining a valid CSS qLDPC code with $n = 24N$, $w_X = 6$, and $w_Z = 8$.
+\item Any $4$-dimensional chain complex obeys the Euler--Poincar\'e identity $b_0 - b_1 + b_2 - b_3 + b_4 = \chi$, giving $b_2 = \chi - 2 + 2b_1$ on closed orientable $4$-manifolds ($b_0 = b_4 = 1$, $b_3 = b_1$). On a connected cusped ideal-$24$-cell $4$-manifold ($b_0 = 1$, $b_4 = 0$, $\chi = N$),
 \begin{equation}
 \label{eq:cusped-rate-bound}
 k = b_2 = N - 1 + b_1 + b_3 \ge N - 1,
 \qquad
 \frac{k}{n} \ge \frac{N - 1}{24N}.
 \end{equation}
-\item Whenever $b_1 + b_3 \ge 2$, the encoding rate satisfies the strict constant bound $k/n > 1/24$, and whenever $b_1 \le b_3 + 1$, $b_2 \ge N - 2 + 2b_1$~\cite{pollard2026repo}.
+\item Whenever $b_1 + b_3 \ge 2$, the rate satisfies $k/n > 1/24$, and whenever $b_1 \le b_3 + 1$, $b_2 \ge N - 2 + 2b_1$~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-Unlike surface codes on flat $2$-tori where $k = 2$ stays fixed while $n \to \infty$ ($k/n \to 0$), hyperbolic $4$-manifold topology locks the rate strictly above $1/24 \approx 4.17\%$ at all scales. Even if $b_1$ and $b_3$ vanished entirely, the positive Euler characteristic alone would guarantee $k \ge N - 1$ logical qutrits.
+Unlike surface codes on flat $2$-tori where $k = 2$ stays fixed while $n \to \infty$ ($k/n \to 0$), hyperbolic $4$-manifold topology locks the rate at or above $(N-1)/(24N) \to 1/24 \approx 4.17\%$ at all scales, and strictly above $1/24$ whenever $b_1 + b_3 \ge 2$ (satisfied across Table~\ref{tab:qldpc-tower}). Even if $b_1$ and $b_3$ vanished, $\chi = N$ alone guarantees $k \ge N - 1$ logical qutrits.
 
 \subsection{Tower Distances}
 \label{subsec:tower-distances}
 
-While Theorem~\ref{thm:qldpc-rate} proves the universal rate floor in Lean~4, determining the exact Betti profiles $(b_0, b_1, b_2, b_3, b_4)$ and logical distances $(d_Z, d_X)$ requires sparse linear algebra over $\mathbb{F}_3$ and branch-and-bound minimum-weight coset searches across all $96$ local ridge classes of each manifold. Table~\ref{tab:qldpc-tower} reports the verified ranks, Betti profiles, and distances across $W_3$ through $W_4/H_2$, while Figure~\ref{fig:tower-rate} pairs the wall-port elimination across the seven-manifold tower with the measured rate curve above $(N-1)/(24N)$.
+Exact Betti profiles $(b_0, b_1, b_2, b_3, b_4)$ and logical distances $(d_Z, d_X)$ are computed by sparse $\mathbb{F}_3$ elimination and branch-and-bound coset searches over all $96$ local ridge classes of the base cell (Table~\ref{tab:qldpc-tower} and Figure~\ref{fig:tower-rate}). Because each regular Cayley deck group acts transitively on cells and preserves the $\mathbb{F}_3$ boundary maps up to global sign $\pm 1$, every global nontrivial logical operator translates to intersect at least one of the $96$ ridges of the base cell, making the $96$-ridge search globally complete. On $M_{64}$, the abelian deck group admits short $4$-ridge $Z$-cycles ($d_Z = 4$, $d_X = 8$), whereas $W_4/A_4$ doubles $d_Z$ to $8$ exact and lifts $d_X$ into $[9, 16]$ at $k/n = 8.30\%$. On $W_4/H_3$ and $W_4/H_2$, $d_Z$ upper bounds reach $32$ while $d_X$ upper bounds reach $16$ and $24$, with exhaustive lower bounds certifying $d \ge 7$ and $d \ge 5$. Asymptotic distance scaling $d(n) \sim n^\alpha$ stays open (Section~\ref{sec:open-problems}).
 
 \begin{table}[tb]
 \centering
-\caption{Exact $\mathbb{F}_3$ homological qLDPC chain ranks, Betti numbers, and all-$96$-local-triangle branch-and-bound distances ($0$ nilpotency or CSS defects, $w_X = 6$, $w_Z = 8$ throughout)~\cite{pollard2026repo}.}
+\caption{Exact $\mathbb{F}_3$ homological qLDPC chain ranks, Betti numbers, and cell-transitive $96$-ridge branch-and-bound distances ($0$ global nilpotency or CSS defects, $w_X = 6$, $w_Z = 8$ throughout)~\cite{pollard2026repo}.}
 \label{tab:qldpc-tower}
 \footnotesize
 \setlength{\tabcolsep}{4.0pt}
-\begin{tabular}{@{}lrrrrrrrrcc@{}}
+\begin{tabular}{@{}lrrrrrrrcc@{}}
 \toprule
 Manifold & $N$ & $n$ & $k$ & $k/n$ & $\operatorname{rk}_Z$ & $\operatorname{rk}_X$ & $(b_1, b_2, b_3)$ & $d_Z$ & $d_X$ \\
 \midrule
@@ -73,99 +74,99 @@ $W_4/H_2$ & $512$ & $12{,}288$ & $861$ & $0.0701$ & $5{,}498$ & $5{,}929$ & $(13
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.55,-0.55) -- (7.55,3.55);
+  \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.55);
 
   % Left panel: Reflecting wall ports vs boundaryless tower
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.42) {Boundary wall elimination};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {Boundary wall elimination};
 
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (7.25,0.42);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (0.95,3.05);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.02,3.10) {wall port fraction (\%)};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (0.95,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.04,3.02) {wall port fraction (\%)};
 
+  % y scale: 0..100 mapped to 0.42..2.42 (0.020 per %)
   \foreach \yy/\lbl in {0/0, 50/50, 100/100} {
-    \pgfmathsetmacro{\py}{0.42 + \yy*0.024}
+    \pgfmathsetmacro{\py}{0.42 + \yy*0.020}
     \draw[twZincInk, thin] (0.95,\py) -- (0.87,\py);
     \draw[twZincRule, dotted, thin] (0.95,\py) -- (7.10,\py);
     \node[anchor=east, font=\scriptsize, text=twZinc] at (0.85,\py) {\lbl};
   }
 
-  % Bars for B1 (92.00%) and B2 (90.02%)
-  \fill[twPink!22, draw=twPink, thick] (1.35,0.42) rectangle (2.15,2.628);
-  \node[anchor=south, font=\scriptsize\bfseries, text=twPink] at (1.75,2.65) {$92.0\%$};
+  % Bars for B1 (92.00% -> 2.260) and B2 (90.02% -> 2.220)
+  \fill[twPink!22, draw=twPink, thick] (1.35,0.42) rectangle (2.15,2.260);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twPink] at (1.75,2.28) {$92.0\%$};
   \node[anchor=north, font=\scriptsize, text=twZincInk] at (1.75,0.34) {$B_1$};
-  \node[anchor=north, font=\tiny, text=twZinc] at (1.75,0.04) {($25$)};
 
-  \fill[twPink!22, draw=twPink, thick] (2.45,0.42) rectangle (3.25,2.580);
-  \node[anchor=south, font=\scriptsize\bfseries, text=twPink] at (2.85,2.60) {$90.0\%$};
+  \fill[twPink!22, draw=twPink, thick] (2.45,0.42) rectangle (3.25,2.220);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twPink] at (2.85,2.24) {$90.0\%$};
   \node[anchor=north, font=\scriptsize, text=twZincInk] at (2.85,0.34) {$B_2$};
-  \node[anchor=north, font=\tiny, text=twZinc] at (2.85,0.04) {($481$)};
 
   % Zero markers for the 7 boundaryless covers
-  \foreach \xx/\lbl in {3.85/$M_{64}$, 4.50/$W_4/A_4$, 5.20/$W_4/H_3$, 5.95/$W_4$, 6.70/$M_{16384}$} {
+  \foreach \xx in {3.85, 4.55, 5.25, 5.95, 6.65} {
     \fill[twEmerald] (\xx,0.42) circle (2.2pt);
   }
   \node[anchor=north, font=\scriptsize, text=twZincInk] at (3.90,0.34) {$M_{64}$};
   \node[anchor=north, font=\scriptsize, text=twZincInk] at (5.25,0.34) {$\cdots$};
   \node[anchor=north, font=\scriptsize, text=twZincInk] at (6.65,0.34) {$M_{16384}$};
 
-  \draw[twEmerald, thick, decorate, decoration={brace, amplitude=4pt}] (3.65,0.62) -- (6.90,0.62)
+  \draw[twEmerald, thick, decorate, decoration={brace, amplitude=4pt}] (3.65,0.62) -- (6.85,0.62)
     node[midway, above=5pt, font=\scriptsize\bfseries, text=twEmerald, align=center] {All $7$ covers:\\$0.00\%$ wall ports};
 
-  \node[anchor=west, font=\scriptsize, text=twZinc] at (0.95,-0.42) {Truncated balls vs. boundaryless tower};
+  \node[font=\scriptsize, text=twZinc] at (4.10,-0.32) {Truncated balls ($25$, $481$) vs. $7$ covers};
 
   % Right panel: Homological ternary qLDPC rate k/n
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.42) {Ternary qLDPC rate $k/n$};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.44) {Ternary qLDPC rate $k/n$};
 
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (14.70,0.42);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (8.85,3.05);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.92,3.10) {rate $k/n$};
-  \node[font=\scriptsize, text=twZincInk] at (11.75,-0.42) {cells $N$ ($\log_2$ scale)};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (8.85,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.94,3.02) {rate $k/n$};
+  \node[font=\scriptsize, text=twZincInk] at (11.75,-0.32) {cells $N$ ($\log_2$ scale)};
 
   \foreach \idx/\lbl in {0/32, 1/64, 2/128, 3/256, 4/512} {
     \pgfmathsetmacro{\xx}{9.25 + \idx*1.25}
     \draw[twZincInk, thin] (\xx,0.42) -- (\xx,0.34);
     \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.32) {\lbl};
   }
+  % y scale: 0.00..0.16 mapped to 0.42..2.66 (14.0 per 1.0)
   \foreach \yy/\lbl in {0.00/0.00, 0.04/0.04, 0.08/0.08, 0.12/0.12, 0.16/0.16} {
-    \pgfmathsetmacro{\py}{0.42 + \yy*15.5}
+    \pgfmathsetmacro{\py}{0.42 + \yy*14.0}
     \draw[twZincInk, thin] (8.85,\py) -- (8.77,\py);
     \draw[twZincRule, dotted, thin] (8.85,\py) -- (14.55,\py);
     \node[anchor=east, font=\scriptsize, text=twZinc] at (8.75,\py) {\lbl};
   }
 
-  % 1/24 asymptote: y = 0.42 + 0.04167 * 15.5 = 1.066
-  \draw[twZinc, densely dotted, thin] (8.85,1.066) -- (14.55,1.066);
-  \node[anchor=west, font=\tiny, text=twZinc] at (13.35,0.92) {$1/24$};
+  % 1/24 asymptote: y = 0.42 + 0.04167 * 14.0 = 1.003
+  \draw[twZinc, densely dotted, thin] (8.85,1.003) -- (14.55,1.003);
+  \node[anchor=west, font=\tiny, text=twZinc] at (13.65,0.78) {$1/24$};
 
   % Universal lower bound (N-1)/(24N):
-  % 32: 1.046, 64: 1.056, 128: 1.061, 256: 1.063, 512: 1.065
+  % 32: 0.985, 64: 0.994, 128: 0.999, 256: 1.001, 512: 1.002
   \draw[twEmerald, thick, dashed]
-    (9.25,1.046) -- (10.50,1.056) -- (11.75,1.061) -- (13.00,1.063) -- (14.25,1.065);
+    (9.25,0.985) -- (10.50,0.994) -- (11.75,0.999) -- (13.00,1.001) -- (14.25,1.002);
 
   % Measured k/n on simple covers (64..512):
-  % 64: 0.08919 -> 1.802, 128: 0.08301 -> 1.707, 256: 0.07438 -> 1.573, 512: 0.07007 -> 1.506
+  % 32: 2.443, 64: 1.669, 128: 1.582, 256: 1.461, 512: 1.401
   \draw[twViolet, very thick]
-    (10.50,1.802) -- (11.75,1.707) -- (13.00,1.573) -- (14.25,1.506);
-  \draw[twZinc, dashed, thin] (9.25,2.660) -- (10.50,1.802);
+    (10.50,1.669) -- (11.75,1.582) -- (13.00,1.461) -- (14.25,1.401);
+  \draw[twZinc, dashed, thin] (9.25,2.443) -- (10.50,1.669);
 
   % W3 reference (hollow)
-  \fill[white, draw=twZinc, thick] (9.25,2.660) circle (2.2pt);
-  \node[anchor=west, font=\tiny, text=twZinc] at (9.35,2.72) {$W_3$ ($0.145$)};
+  \fill[white, draw=twZinc, thick] (9.25,2.443) circle (2.2pt);
+  \node[anchor=west, font=\tiny, text=twZinc] at (9.37,2.46) {$W_3$ ($0.145$)};
 
-  % Simple covers (filled violet)
-  \foreach \px/\py/\val in {10.50/1.802/0.089, 11.75/1.707/0.083, 13.00/1.573/0.074, 14.25/1.506/0.070} {
+  % Simple covers (filled violet): center 0.089 cleanly above dot
+  \fill[twViolet] (10.50,1.669) circle (2.2pt);
+  \node[anchor=south, font=\tiny, text=twViolet] at (10.55,1.74) {$0.089$};
+  \foreach \px/\py/\val in {11.75/1.582/0.083, 13.00/1.461/0.074, 14.25/1.401/0.070} {
     \fill[twViolet] (\px,\py) circle (2.2pt);
-    \node[anchor=south, font=\tiny, text=twViolet] at (\px,\py+0.05) {\val};
+    \node[anchor=south, font=\tiny, text=twViolet] at (\px,\py+0.06) {\val};
   }
 
-  % Legend
-  \draw[twViolet, very thick] (11.10,2.72) -- (11.60,2.72);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.66,2.72) {Measured $k/n$};
-  \draw[twEmerald, thick, dashed] (11.10,2.40) -- (11.60,2.40);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.66,2.40) {Floor $(N{-}1)/(24N)$};
+  % Legend (cleanly right of W_3 label and high)
+  \draw[twViolet, very thick] (11.30,2.66) -- (11.75,2.66);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.81,2.66) {Measured $k/n$};
+  \draw[twEmerald, thick, dashed] (11.30,2.38) -- (11.75,2.38);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.81,2.38) {Floor $(N{-}1)/(24N)$};
 \end{tikzpicture}
 \caption{Wall elimination and homological code rate. Left: truncated balls $B_1$ and $B_2$ trap over $90\%$ of facets on reflecting walls, whereas all seven boundaryless covers have $0\%$ wall ports. Right: exact $\mathbb{F}_3$ code rate $k/n$ stays well above the Gauss--Bonnet floor $(N-1)/(24N)$ (dashed).}
 \label{fig:tower-rate}
 \end{figure}
-
-Two structural facts stand out in Table~\ref{tab:qldpc-tower}. First, the minimal coloring manifold $M_{64}$ achieves exact $d_X = 8$ but only $d_Z = 4$, because its abelian $(\mathbb{Z}/2\mathbb{Z})^6$ deck group admits short homologically nontrivial $4$-ridge $Z$-cycles. Passing one step up the congruence tower to the $W(F_4)$-invariant quotient $W_4/A_4$ doubles $d_Z$ to $8$ exact and lifts $d_X$ into $[9, 16]$ while maintaining $k/n = 8.30\%$. Second, on $W_4/H_3$ and $W_4/H_2$, the upper bounds on $d_Z$ and $d_X$ climb to $32$ and $24$, while exact exhaustive branch-and-bound lower bounds certify $d \ge 7$ and $d \ge 5$ across all $96$ local ridge classes. Determining the asymptotic power-law scaling $d(n) \sim n^\alpha$ as $N \to \infty$ along congruence covers remains an open problem (Section~\ref{sec:open-problems}).

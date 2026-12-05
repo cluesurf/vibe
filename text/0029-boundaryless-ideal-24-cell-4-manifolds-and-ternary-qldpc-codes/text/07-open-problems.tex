@@ -1,0 +1,41 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+Table~\ref{tab:scope-map} separates the theorems certified inside the Lean~4 kernel from the exact finite-cover computations and external geometric bridges that remain open.
+
+\begin{table}[tb]
+\centering
+\caption{Verification map of Lean~4 theorems, finite-cover audits, and open scope boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Result & Verification & Exact domain & Open scope boundary \\
+\midrule
+Theorem~\ref{thm:m64-local} ($M_{64}$, $N \ge 48$) & Lean~4 + num. & $\{0,\dots,63\}$, $\mathbb{N}$ & Explicit $r_{\mathrm{inj}} \ge 2$ cover tower \\
+Theorem~\ref{thm:euler-nilpotency} ($\chi$, $\operatorname{vol}$, $\partial^2=0$) & Lean~4 + num. & $\mathbb{Z}$, $\mathbb{F}_3$, $\mathbb{R}$ & Single-cell $\partial^2{=}0$, $\operatorname{vol}(C_0)$~\cite{ratcliffe2000}, $0$ defects ($5$ covers) \\
+Theorem~\ref{thm:qldpc-rate} (CSS, $k/n$ floor) & Lean~4 + num. & $\mathbb{F}_3$, $\mathbb{Q}$ & Asymptotic distance scaling $d(n)$ as $N \to \infty$ \\
+Theorem~\ref{thm:unitarity-recurrence} (walk, recurrence) & Lean~4 + num. & $\mathbb{C}^{24N}$, $\mathbb{R}$ & Explicit recurrence times beyond $T = 400$ \\
+Theorems~\ref{thm:gamma24-atlas}, \ref{thm:sheet-covers} (atlas, covers) & Lean~4 + num. & $\Gamma_{24}$, $W(F_4)$ & Complete for listed families ($K_{2,2,2}, Q_3, C_4$--$C_8$) \\
+Theorem~\ref{thm:morse-links} (Morse, $D_\infty^3$) & Lean~4 + num. & Comm. ring $R$ & Global finite-index virtual $S^1$-fibration cover \\
+Theorem~\ref{thm:retraction-distillation} (retractions, loss) & Lean~4 + num. & $W(\Gamma_{24})$, $\mathbb{R}$ & Non-Markovian quantum walk pushforwards \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{5\baselineskip}
+\paragraph{1. Finite-cover recurrence versus infinite hyperbolic escape.}
+Theorem~\ref{thm:unitarity-recurrence} enforces quantum Poincar\'e recurrence and $p_0(2t) \ge 1/N$ on every finite cover, separating fixed covers from infinite $\{3,4,3,4\}$ at late times. All seven covers in Table~\ref{tab:manifold-tower} have $r_{\mathrm{inj}} = 1$. Constructing congruence towers with $r_{\mathrm{inj}} \ge 2$ and tracking recurrence against volume and gap remains open.
+
+\paragraph{2. Asymptotic distance scaling of the $\mathbb{F}_3$ homological qLDPC tower.}
+Theorem~\ref{thm:qldpc-rate} proves $k/n \ge (N-1)/(24N)$, while Table~\ref{tab:qldpc-tower} certifies $d = 8$ on $W_3$, $(d_Z, d_X) = (4, 8)$ on $M_{64}$, $d_Z = 8$, $d_X \in [9, 16]$ on $W_4/A_4$, and upper bounds $d_Z \le 32$, $d_X \le 16$ ($W_4/H_3$) and $24$ ($W_4/H_2$). Proving polynomial distance scaling $d(n) = \Omega(n^\alpha)$ along an infinite ideal-$24$-cell tower~\cite{guth2014} remains open.
+
+\paragraph{3. Escaping the $D_\infty^3$ coset-twist obstruction via virtual fibrations.}
+Section~\ref{subsec:coset-obstruction} exhaustively verifies that zero $4+4+4$ coset-balanced states keep all eight $D_\infty^3$ parity twists acyclic, leaving $\sigma_{\mathrm{twist}}$ at $\beta = (1, 1, 0)$ throughout. Constructing an explicit finite-index cover of $M_{64}$ or $W_4$ that untwists the $Q_8$ parities into a global Bestvina--Brady $S^1$-fibration~\cite{italiano2023} remains open.
+
+\paragraph{4. Quantum pushforwards under functorial retractions.}
+Theorem~\ref{thm:retraction-distillation} gives exact gap compression and step entropy loss~\eqref{eq:step-entropy-loss} for classical walks under $\rho_S$. Tracing out the $24 - k$ complementary facets in a coherent $W(F_4)$ walk yields a non-Markovian channel on $W(S)$ with open decoherence rates.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with initial modeling, experiments, and Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, constructive analyses, adversarial audits, and revision. The author takes full responsibility for all claims, proofs, and any remaining errors.

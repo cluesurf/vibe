@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,455` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,503` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2305,7 +2305,79 @@ private def manifest_FreeWillArchitectures3434 : List Unit := [
   checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_comparative_invariant_classification_and_axiom_e)
 ]
 
-/-- Complete `1,493`-theorem manifest aggregator summing ALL `199` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.SpectralRadiusFullSurvivorClosure` (3 headline theorems). -/
+private def manifest_SpectralRadiusFullSurvivorClosure : List Unit := [
+  checkHeadline (@Vibe.SpectralRadiusFullSurvivorClosure.thm_srfs_tightened_spectral_bracket_and_norm_bound),
+  checkHeadline (@Vibe.SpectralRadiusFullSurvivorClosure.thm_srfs_remaining_six_survivors_killed_over_reals),
+  checkHeadline (@Vibe.SpectralRadiusFullSurvivorClosure.thm_srfs_complete_seventeen_algebraic_closure_over_reals)
+]
+
+/-- `Vibe.MultiAxisCompactonClosure` (3 headline theorems). -/
+private def manifest_MultiAxisCompactonClosure : List Unit := [
+  checkHeadline (@Vibe.MultiAxisCompactonClosure.thm_macc_finite_support_100pct_s1_exclusion),
+  checkHeadline (@Vibe.MultiAxisCompactonClosure.thm_macc_bare_u_l2_parabolic_and_band_no_eigenstate),
+  checkHeadline (@Vibe.MultiAxisCompactonClosure.thm_macc_triality_plaquette_and_u2_szegedy_gap)
+]
+
+/-- `Vibe.SpontaneousBoundaryNucleation3434` (4 headline theorems). -/
+private def manifest_SpontaneousBoundaryNucleation3434 : List Unit := [
+  checkHeadline (@Vibe.SpontaneousBoundaryNucleation3434.thm_sbn_bare_u_spontaneous_nucleation_obstruction),
+  checkHeadline (@Vibe.SpontaneousBoundaryNucleation3434.thm_sbn_cooperative_nucleation_threshold_and_absorbing_basin),
+  checkHeadline (@Vibe.SpontaneousBoundaryNucleation3434.thm_sbn_hyperbolic_18x_cooling_vs_flat_d4_overheating),
+  checkHeadline (@Vibe.SpontaneousBoundaryNucleation3434.thm_sbn_emergent_ssa_laminar_blanket_and_tier_c_boundary.{0, 0})
+]
+
+/-- `Vibe.BareUStabilizationAndSyndromeProtection3434` (3 headline theorems). -/
+private def manifest_BareUStabilizationAndSyndromeProtection3434 : List Unit := [
+  checkHeadline (@Vibe.BareUStabilizationAndSyndromeProtection3434.thm_busp_bare_u_commutant_obstruction_and_no_self_reset),
+  checkHeadline (@Vibe.BareUStabilizationAndSyndromeProtection3434.thm_busp_unassisted_bare_u_dynamical_code_and_syndrome_separation),
+  checkHeadline (@Vibe.BareUStabilizationAndSyndromeProtection3434.thm_busp_bare_u_plus_open_sink_autonomous_recovery_closure)
+]
+
+/-- `Vibe.HyperbolicQLDPCDistanceScaling3434` (3 headline theorems). -/
+private def manifest_HyperbolicQLDPCDistanceScaling3434 : List Unit := [
+  checkHeadline (@Vibe.HyperbolicQLDPCDistanceScaling3434.thm_hqds_cusp_torus_upper_ceiling_and_unexpanded_bottleneck),
+  checkHeadline (@Vibe.HyperbolicQLDPCDistanceScaling3434.thm_hqds_congruence_systolic_distance_growth_and_guth_lubotzky_bridge),
+  checkHeadline (@Vibe.HyperbolicQLDPCDistanceScaling3434.thm_hqds_exact_tower_distance_and_k_d_squared_scaling_certificates)
+]
+
+/-- `Vibe.CorrelatedNoiseThreshold3434` (3 headline theorems). -/
+private def manifest_CorrelatedNoiseThreshold3434 : List Unit := [
+  checkHeadline (@Vibe.CorrelatedNoiseThreshold3434.thm_cnt_local_correlated_fault_threshold_and_exponential_suppression),
+  checkHeadline (@Vibe.CorrelatedNoiseThreshold3434.thm_cnt_markovian_temporal_correlation_effective_rate),
+  checkHeadline (@Vibe.CorrelatedNoiseThreshold3434.thm_cnt_long_range_nonlocal_correlation_breakdown_control)
+]
+
+/-- `Vibe.VirtualS1FibrationAndQuantumPushforward3434` (3 headline theorems). -/
+private def manifest_VirtualS1FibrationAndQuantumPushforward3434 : List Unit := [
+  checkHeadline (@Vibe.VirtualS1FibrationAndQuantumPushforward3434.thm_vfqp_virtual_s1_fibration_cover_untwists_q8_parities),
+  checkHeadline (@Vibe.VirtualS1FibrationAndQuantumPushforward3434.thm_vfqp_growing_injectivity_radius_and_girth_separation),
+  checkHeadline (@Vibe.VirtualS1FibrationAndQuantumPushforward3434.thm_vfqp_non_markovian_quantum_pushforward_kraus_and_blp)
+]
+
+/-- `Vibe.CyclotomicBornSubgroupAndEinselection3434` (3 headline theorems). -/
+private def manifest_CyclotomicBornSubgroupAndEinselection3434 : List Unit := [
+  checkHeadline (@Vibe.CyclotomicBornSubgroupAndEinselection3434.thm_cbe_cyclotomic_m3_equivariance_excludes_non_born_power_laws),
+  checkHeadline (@Vibe.CyclotomicBornSubgroupAndEinselection3434.thm_cbe_frame_function_orthogonality_uniqueness_r3),
+  checkHeadline (@Vibe.CyclotomicBornSubgroupAndEinselection3434.thm_cbe_many_dock_decoherence_einselection_and_product_concentration)
+]
+
+/-- `Vibe.MagneticChernHallAndHuskLandau3434` (3 headline theorems). -/
+private def manifest_MagneticChernHallAndHuskLandau3434 : List Unit := [
+  checkHeadline (@Vibe.MagneticChernHallAndHuskLandau3434.thm_mchl_fhs_plaquette_gauge_invariance_and_chern_quantization),
+  checkHeadline (@Vibe.MagneticChernHallAndHuskLandau3434.thm_mchl_diophantine_tknn_hofstadter_gap_labeling),
+  checkHeadline (@Vibe.MagneticChernHallAndHuskLandau3434.thm_mchl_dynamical_ampere_flux_and_landau_degeneracy)
+]
+
+/-- `Vibe.SpeciousPresentQualiaAndAgencyGate3434` (4 headline theorems). -/
+private def manifest_SpeciousPresentQualiaAndAgencyGate3434 : List Unit := [
+  checkHeadline (@Vibe.SpeciousPresentQualiaAndAgencyGate3434.thm_spqa_reversible_specious_present_temporal_binding),
+  checkHeadline (@Vibe.SpeciousPresentQualiaAndAgencyGate3434.thm_spqa_r8_quality_subspace_opponent_and_consonance_orbits),
+  checkHeadline (@Vibe.SpeciousPresentQualiaAndAgencyGate3434.thm_spqa_neutral_fiber_structured_attractor_separation),
+  checkHeadline (@Vibe.SpeciousPresentQualiaAndAgencyGate3434.thm_spqa_bare_u_compilation_obstruction_and_observer_independent_gate)
+]
+
+/-- Complete `1,525`-theorem manifest aggregator summing ALL `209` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2505,4 +2577,14 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_SpectralSurvivorKillAndExactB2Distance.length +
   manifest_CompactonArcClosureAndFiniteDensityBareU.length +
   manifest_RelativisticSpinOrbitBandsMagnetismD4.length +
-  manifest_FreeWillArchitectures3434.length
+  manifest_FreeWillArchitectures3434.length +
+  manifest_SpectralRadiusFullSurvivorClosure.length +
+  manifest_MultiAxisCompactonClosure.length +
+  manifest_SpontaneousBoundaryNucleation3434.length +
+  manifest_BareUStabilizationAndSyndromeProtection3434.length +
+  manifest_HyperbolicQLDPCDistanceScaling3434.length +
+  manifest_CorrelatedNoiseThreshold3434.length +
+  manifest_VirtualS1FibrationAndQuantumPushforward3434.length +
+  manifest_CyclotomicBornSubgroupAndEinselection3434.length +
+  manifest_MagneticChernHallAndHuskLandau3434.length +
+  manifest_SpeciousPresentQualiaAndAgencyGate3434.length

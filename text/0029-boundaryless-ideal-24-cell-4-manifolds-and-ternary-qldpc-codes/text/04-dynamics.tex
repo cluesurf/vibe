@@ -6,7 +6,7 @@ Running $W(F_4)$-equivariant quantum walks on the boundaryless covers eliminates
 \subsection{Unitary Coin}
 \label{subsec:unitary-coin}
 
-On any $N$-cell cover $(V, \operatorname{step})$ with $V = \mathrm{Fin}\,N$, the single-particle Hilbert space is $\mathcal{H}_N = \mathbb{C}^{N \times 24}$, indexed by a cell $x \in \mathrm{Fin}\,N$ and an outgoing facet port $a \in \mathrm{Fin}\,24$. Because the full symmetry group $W(F_4)$ of order $1{,}152$ acts transitively on the $24$ roots of $D_4$ with five inner-product orbitals $r_a \cdot r_b \in \{2, -2, 1, -1, 0\}$, its commutant is a five-dimensional Bose--Mesner algebra spanned by the symmetric adjacency matrices $I, P, A, B, C$. Diagonalizing this algebra splits $\mathbb{C}^{24}$ into five mutually orthogonal $W(F_4)$-irreducible subspaces of dimensions $1, 2, 9, 4$, and $8$, with exact rational projectors $\Pi_0, \dots, \Pi_4$ whose entries $24\,\Pi_\alpha(a,b) \in \mathbb{Z}$ depend solely on $r_a \cdot r_b$.
+On any $N$-cell cover $(V, \operatorname{step})$ with $V = \{0,\dots,N-1\}$, the single-particle Hilbert space is $\mathcal{H}_N = \mathbb{C}^{N \times 24}$, indexed by a cell $x \in V$ and an outgoing facet port $a \in \{0,\dots,23\}$. Because the full symmetry group $W(F_4)$ of order $1{,}152$ acts transitively on the $24$ roots of $D_4$ with five inner-product orbitals $r_a \cdot r_b \in \{2, -2, 1, -1, 0\}$, its commutant is a five-dimensional Bose--Mesner algebra spanned by the symmetric adjacency matrices $I, P, A, B, C$. Diagonalizing this algebra splits $\mathbb{C}^{24}$ into five mutually orthogonal $W(F_4)$-irreducible subspaces of dimensions $1, 2, 9, 4$, and $8$, with exact rational projectors $\Pi_0, \dots, \Pi_4$ whose entries $24\,\Pi_\alpha(a,b) \in \mathbb{Z}$ depend solely on $r_a \cdot r_b$.
 
 For any five real phases $\phi = (\phi_0, \dots, \phi_4) \in \mathbb{R}^5$, the most general $W(F_4)$-equivariant unitary coin is the spectral combination
 \begin{equation}
@@ -29,19 +29,21 @@ Because every facet pairs bijectively with a neighbor facet ($\operatorname{step
 \subsection{Spectral Gap}
 \label{subsec:spectral-gap}
 
-The mixing rate of random walks and the dispersion of quantum walks on a cover $M$ are governed by the adjacency operator $(Af)(x) = \sum_{a=0}^{23} f(\operatorname{step}(x, a))$. Because every cover is $24$-regular and bipartite, its extremal eigenvalues are always $\lambda_1 = 24$ (constant mode) and $\lambda_N = -24$ (parity mode). On $M_{64}$, the abelian deck group $(\mathbb{Z}/2\mathbb{Z})^6$ diagonalizes $A$ explicitly in the character basis $\psi_\chi(g) = (-1)^{\operatorname{popcount}_6(g \mathbin{\&} \chi)}$ ($\chi \in \mathrm{Fin}\,64$), giving integer eigenvalues
+The mixing rate of random walks and the dispersion of quantum walks on a cover $M$ are governed by its adjacency operator $A$. Because every cover is $24$-regular and bipartite, its extremal eigenvalues are $\lambda_1 = 24$ (constant mode) and $\lambda_N = -24$ (parity mode), and the nontrivial spectral radius is $|\lambda_2| = \max_{\lambda \neq \pm 24}|\lambda|$. On $M_{64}$, the abelian deck group $(\mathbb{Z}/2\mathbb{Z})^6$ diagonalizes $A$ in the character basis $\psi_\chi(g) = (-1)^{\langle g, \chi \rangle_{\mathbb{F}_2}}$ ($\chi \in \{0,\dots,63\}$), where $\langle g, \chi \rangle_{\mathbb{F}_2}$ is the mod-$2$ bit-parity inner product:
 \begin{equation}
 \label{eq:m64-char-eig}
-\lambda_\chi = \sum_{a = 0}^{23} (-1)^{\operatorname{popcount}_6(\chi \mathbin{\&} (2a + 1))}.
+(Af)(x) = \sum_{a = 0}^{23} f\bigl(\operatorname{step}(x, a)\bigr),
+\qquad
+\lambda_\chi = \sum_{a = 0}^{23} (-1)^{\langle \chi,\, 2a + 1 \rangle_{\mathbb{F}_2}}.
 \end{equation}
-Exhaustive kernel verification proves $\lambda_0 = 24$, $\lambda_1 = -24$, and $|\lambda_\chi| \le 8$ for all $\chi \notin \{0, 1\}$, with $\lambda_{16} = 8$ attained. Hence $M_{64}$ has exact normalized spectral gap $1 - 8/24 = 2/3$, exceeding the infinite $\{3,4,3,4\}$ reference gap $1 - \rho_\infty / 24 \approx 0.5232$ ($\rho_\infty \approx 11.4427$) by a factor of $1.274$. Across the larger congruence covers $W_4/H_3$ through $M_{16384}$, $|\lambda_2|$ stabilizes at $16$, maintaining a uniform spectral gap of $1/3$ ($0.637$ of the infinite gap) even at $16{,}384$ cells.
+Exhaustive kernel verification proves $\lambda_0 = 24$, $\lambda_1 = -24$, and $|\lambda_\chi| \le 8$ for all $\chi \notin \{0, 1\}$, with $\lambda_{16} = 8$ attained. Hence $M_{64}$ has exact normalized spectral gap $1 - 8/24 = 2/3$, exceeding the infinite $\{3,4,3,4\}$ reference gap $1 - \rho_\infty / 24 \approx 0.5232$ (where $\rho_\infty \approx 11.4427$ is the infinite $\{3,4,3,4\}$ adjacency spectral radius) by a factor of $1.274$. Across $W_4/H_3$ through $M_{16384}$, $|\lambda_2|$ stabilizes at $16$, maintaining a uniform spectral gap of $1/3$ ($0.637$ of the infinite gap) even at $16{,}384$ cells.
 
 \subsection{Finite Recurrence}
 \label{subsec:finite-recurrence}
 
-Eliminating boundary walls does not make a finite cover equivalent to infinite $\{3,4,3,4\}$ at arbitrary times. Compactness of the unit sphere in $\mathbb{C}^{24N}$ forces every unitary walk on a finite cover to return arbitrarily close to its initial state in finite time, while Cauchy--Schwarz pins the even-time return probability of any symmetric random walk strictly above $1/N$ ($2/N$ on bipartite covers). On infinite $\{3,4,3,4\}$, by contrast, non-amenability forces $\rho_\infty < 12$, driving return probabilities exponentially below $1/N$.
+Eliminating boundary walls does not make a finite cover equivalent to infinite $\{3,4,3,4\}$ at arbitrary times. Compactness of the unit sphere in $\mathbb{C}^{24N}$ forces every unitary walk on a finite cover to return arbitrarily close to its initial state in finite time, while Cauchy--Schwarz pins the even-time return probability of any symmetric random walk at or above $1/N$ ($\ge 2/N$ on bipartite covers). On infinite $\{3,4,3,4\}$, by contrast, non-amenability forces $\rho_\infty < 12$, driving return probabilities exponentially below $1/N$.
 
-\begin{theorem}[Wall-Free Unitarity, $M_{64}$ Spectrum, and Finite-Cover Separation]
+\begin{theorem}[Wall-Free Unitarity and Recurrence]
 \label{thm:unitarity-recurrence}
 Let $(V, \operatorname{step})$ be any finite boundaryless $24$-regular involution-glued manifold of $N \ge 1$ cells.
 \begin{enumerate}
@@ -52,15 +54,19 @@ Let $(V, \operatorname{step})$ be any finite boundaryless $24$-regular involutio
 \label{eq:quantum-poincare}
 \|U^t \psi_0 - \psi_0\|^2 < \varepsilon^2.
 \end{equation}
-\item For any probability vector $q$ on $\mathrm{Fin}\,N$, the symmetric return probability obeys $\sum_x q(x)^2 \ge 1/N$, whereas for every $\rho \in [0, 12)$ and $\varepsilon > 0$ there exists $T \in \mathbb{N}$ such that $(\rho / 24)^{2t} < \varepsilon$ for all $t \ge T$~\cite{pollard2026repo}.
+\item For any probability vector $q$ on $V$, the symmetric return probability obeys $\sum_x q(x)^2 \ge 1/N$, whereas for every $\rho \in [0, 12)$ and $\varepsilon > 0$ there exists $T \in \mathbb{N}$ such that $(\rho / 24)^{2t} < \varepsilon$ for all $t \ge T$~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-The constructive proof of~\eqref{eq:quantum-poincare} quantizes the real and imaginary parts of all $24N$ amplitudes in $[-1, 1]$ into a finite grid of mesh $2/M$ with $48N(2/M)^2 < \varepsilon^2$, applies the pigeonhole principle to the trajectory $\{U^k \psi_0\}_{k=0}^K$ to find $a < b$ in the same grid cell, and pulls back by unitary invariance $\|U^{b-a}\psi_0 - \psi_0\|^2 = \|U^b\psi_0 - U^a\psi_0\|^2 < \varepsilon^2$.
+The proof of~\eqref{eq:quantum-poincare} quantizes all $48N$ real coordinates in $[-1, 1]$ on mesh $2/M$ with $48N(2/M)^2 < \varepsilon^2$, finds $a < b$ in one grid cell by pigeonhole, and pulls back by unitary invariance:
+\begin{equation}
+\label{eq:poincare-pullback}
+\|U^{b-a}\psi_0 - \psi_0\|^2 = \|U^b\psi_0 - U^a\psi_0\|^2 < \varepsilon^2.
+\end{equation}
 
 \begin{table}[tb]
 \centering
-\caption{Wall-free $W(F_4)$ quantum walks ($t = 40$ steps) on boundaryless covers versus truncated reflecting balls $B_1$ and $B_2$. All runs achieve unitarity error $\le 2.5 \times 10^{-13}$ and reversal error $\le 2.9 \times 10^{-15}$~\cite{pollard2026repo}.}
+\caption{Wall-free $W(F_4)$ quantum walks ($40$ steps, base-cell state $\psi_0$, benchmark $W(F_4)$ coin, unitarity err. $\le 2.5 \times 10^{-13}$, reversal err. $\le 2.9 \times 10^{-15}$) versus reflecting balls $B_1, B_2$. Columns list origin return $p_0(t)$, mean $\bar{p}_0$, peak revival $p_0^{\max}$, normalized entropy $H_{\mathrm{norm}}(40) = H(40)/\ln N$, and closest $L^2$ return $d_{\min}$ at $t_{\mathrm{best}}$ over horizon $T = 400$ ($M_{64}$), $250$ ($W_4/A_4$), and $40$ (others)~\cite{pollard2026repo}.}
 \label{tab:walk-contrast}
 \footnotesize
 \setlength{\tabcolsep}{4.0pt}
@@ -80,4 +86,4 @@ $W_4$ & $2{,}048$ & $0.00$ & $0.0594$ & $0.0426$ & $0.0076$ & $0.0448$ & $0.2565
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:walk-contrast} confirms both halves of this physics directly. At step $t = 2$, every manifold and ball yields the identical local return probability $p_0(2) = 0.0594$ because $r_{\mathrm{inj}} = 1$ matches the infinite radius-$1$ ball. By $t = 10$ and $t = 40$, the reflecting ball $B_1$ traps $39.45\%$ of probability back at the origin via wall echoes, whereas on the boundaryless covers $p_0(40)$ drops monotonically with $N$ to $0.76\%$ on $W_4$, even as finite-horizon Poincar\'e recurrences remain measurable ($d_{\min} = 0.558$ at $t = 96$ on $W_4/A_4$ and $0.709$ at $t = 192$ on $M_{64}$). On the classical random-walk side, every single cover obeys $p_0(20) / (1/N) \approx 2.00$ (matching the bipartite floor $2/N$), while the infinite upper bound $(\rho_\infty / 24)^{2t}$ plunges from $0.2273$ at $t = 1$ to $6.07 \times 10^{-4}$ at $t = 5$ and $3.68 \times 10^{-7}$ at $t = 10$. Finite boundaryless covers thus provide faithful wall-free approximations of $\{3,4,3,4\}$ strictly up to the cover wraparound scale.
+Table~\ref{tab:walk-contrast} confirms both regimes. At $t = 2$, every space matches $p_0(2) = 0.0594$ because $r_{\mathrm{inj}} = 1$ agrees with the infinite radius-$1$ ball. Over $t \le 40$, wall echoes trap $39.45\%$ of probability at the origin on $B_1$, while $\bar{p}_0$ falls monotonically from $7.93\%$ on $M_{64}$ to $4.48\%$ on $W_4$ (with $p_0(40)$ dropping to $0.76\%$ on $W_4$), even as finite-horizon Poincar\'e recurrences remain visible on the smallest covers. Classically, every cover tracks the bipartite return floor $p_0(20) \approx 2/N$, whereas the infinite bound $(\rho_\infty / 24)^{2t}$ plunges below $10^{-6}$ by $t = 10$. Boundaryless covers thus faithfully model $\{3,4,3,4\}$ strictly up to the wraparound horizon.

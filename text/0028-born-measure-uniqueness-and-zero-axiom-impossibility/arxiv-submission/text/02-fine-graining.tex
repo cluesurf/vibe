@@ -1,0 +1,184 @@
+\section{Fine-Graining}
+\label{sec:fine-graining}
+
+Refining one branch of a superposition into $m$ orthogonal equal-norm sub-branches preserves the $L^2$ norm identically, yet shifts the total subspace weight under every normalized $L^q$ power law except $q = 2$.
+
+\subsection{Isometric Splitting}
+\label{subsec:isometric-splitting}
+
+For $q \in \mathbb{R}$, set $|a|^q = \exp(q \ln |a|)$ for $a \neq 0$ and $0$ at $a = 0$ (matching $|a|^k$ for integers $k \ge 1$). On any nonzero vector $\psi \in \mathbb{R}^n$ indexed by $i \in \{0, \dots, n - 1\}$ with support $\mathrm{supp}(\psi) = \{j : \psi_j \neq 0\}$, define the normalized $L^q$ weight and $q = 0$ branch-counting weight by
+\begin{equation}
+\label{eq:lq-and-count}
+w_q(\psi)_i = \frac{|\psi_i|^q}{\sum_{j=0}^{n-1} |\psi_j|^q},
+\qquad
+w_0(\psi)_i =
+\begin{cases}
+|\mathrm{supp}(\psi)|^{-1}, & \psi_i \neq 0, \\
+0, & \psi_i = 0.
+\end{cases}
+\end{equation}
+Both $w_q(\psi)$ and $w_0(\psi)$ are nonnegative and sum to $1$. For a two-branch state $(a, b)$ with $a, b > 0$ and $m \ge 1$, the $m$-way orthogonal refinement divides branch~$0$ into $m$ equal sub-branches (indices $0, \dots, m - 1$) while fixing $b$ at index~$m$:
+\begin{equation}
+\label{eq:split-state}
+S_m(a, b) = \Bigl(\underbrace{\frac{a}{\sqrt{m}},\;\dots,\;\frac{a}{\sqrt{m}}}_{m\text{ copies}},\; b\Bigr) \in \mathbb{R}^{m+1},
+\qquad
+\sum_{k=0}^{m} S_m(a, b)_k^2 = a^2 + b^2.
+\end{equation}
+Because $S_m$ acts solely inside the orthogonal subspace of branch~$0$ (as an ancilla coupling or lossless beamsplitter), fine-graining consistency requires the summed weight across the $m$ split copies to match the coarse weight before splitting:
+\begin{equation}
+\label{eq:split-vs-coarse}
+W_q^{\mathrm{split}}(m, a, b) = \sum_{k=0}^{m-1} w_q\bigl(S_m(a, b)\bigr)_k,
+\qquad
+W_q^{\mathrm{coarse}}(a, b) = w_q(a, b)_0.
+\end{equation}
+
+\subsection{Defect Identity}
+\label{subsec:defect-identity}
+
+Each split copy carries raw $L^q$ weight $(a/\sqrt{m})^q = m^{-q/2} a^q$, so the $m$ copies contribute $m^{1 - q/2} a^q$ against $b^q$, yielding a closed-form defect whose sign changes uniquely at $q = 2$.
+
+\begin{theorem}[Orthogonal Fine-Graining Uniqueness]
+\label{thm:fine-graining}
+Let $a, b > 0$, $q \in \mathbb{R}$, and $m \ge 1$.
+\begin{enumerate}
+\item The refinement $S_m(a, b)$ is an exact $L^2$ isometry, and the $L^q$ fine-graining defect obeys
+\begin{equation}
+\label{eq:defect-identity}
+\Delta_q(m, a, b) = W_q^{\mathrm{split}}(m, a, b) - W_q^{\mathrm{coarse}}(a, b) = \frac{a^q b^q\,\bigl(m^{1 - q/2} - 1\bigr)}{\bigl(m^{1 - q/2} a^q + b^q\bigr)\bigl(a^q + b^q\bigr)}.
+\end{equation}
+\item For $q > 0$, $\Delta_q(m, a, b) = 0$ holds across all $m \ge 2$ and all $a, b > 0$ with $a^2 + b^2 = 1$ if and only if $q = 2$, and already on the single coin state $(1/2, \sqrt{3}/2)$ for any $m \ge 2$.
+\item For branch counting ($q = 0$) with $m \ge 2$ and $a, b \neq 0$, the coarse weight is $1/2$, the split weight is $m/(m + 1)$, and the defect is strictly positive:
+\begin{equation}
+\label{eq:count-defect}
+\Delta_0(m, a, b) = \frac{m}{m + 1} - \frac{1}{2} = \frac{m - 1}{2(m + 1)} > 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Because $a^q b^q > 0$ and the denominator in~\eqref{eq:defect-identity} is positive, $\Delta_q(m, a, b) = 0$ forces $m^{1 - q/2} = 1$, hence $q = 2$ for every $m \ge 2$. For $0 < q < 2$, splitting inflates subspace weight ($\Delta_q > 0$), whereas for $q > 2$ it suppresses it ($\Delta_q < 0$). Table~\ref{tab:fine-graining-defects} lists the Lean~4 rational defects at $m = 4$ on $(3/5, 4/5)$ alongside $(1/2, \sqrt{3}/2)$, and Figure~\ref{fig:fine-graining-defect} plots the unique zero crossing at $q = 2$ and scaling across $m \in \{2, 3, 4, 6, 8\}$.
+
+\begin{table}[tb]
+\centering
+\caption{Exact $L^q$ fine-graining defects at $m = 4$ on $(3/5, 4/5)$ (certified in Lean~4) and on the coin state $(1/2, \sqrt{3}/2)$ (verified to $< 10^{-16}$~\cite{pollard2026repo}).}
+\label{tab:fine-graining-defects}
+\footnotesize
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Pythagorean state $(3/5, 4/5)$, $m = 4$} & \multicolumn{3}{c}{Coin state $(1/2, \sqrt{3}/2)$, $m = 4$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$q$ & $W_q^{\mathrm{coarse}}$ & $W_q^{\mathrm{split}}$ & Exact defect $\Delta_q$ & $W_q^{\mathrm{coarse}}$ & $W_q^{\mathrm{split}}$ & Defect $\Delta_q$ \\
+\midrule
+$0$ & $1/2$ & $4/5$ & $+3/10 = +0.3000$ & $0.5000$ & $0.8000$ & $+0.3000$ \\
+$1$ & $3/7$ & $3/5$ & $+6/35 \approx +0.1714$ & $0.3660$ & $0.5359$ & $+0.1699$ \\
+$2$ & $9/25$ & $9/25$ & $0 = \phantom{+}0.0000$ & $0.2500$ & $0.2500$ & $0.0000$ \\
+$3$ & $27/91$ & $27/155$ & $-1728/14105 \approx -0.1225$ & $0.1614$ & $0.0878$ & $-0.0736$ \\
+$4$ & $81/337$ & $81/1105$ & $-62208/372385 \approx -0.1671$ & $0.1000$ & $0.0270$ & $-0.0730$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.70);
+
+  % Left panel: Defect curve Delta_q(4) vs q
+  % y range [-0.25, +0.35] mapped to [0.35, 3.05]: y(d) = 1.475 + 4.50 * d
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.58) {Fine-graining defect ($m = 4$)};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.85,0.35) -- (7.15,0.35);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.85,0.35) -- (0.85,3.18);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.94,3.18) {$\Delta_q(4)$};
+  \node[font=\scriptsize, text=twZincInk] at (3.85,-0.32) {exponent $q$};
+
+  \draw[twZinc, dashed, thin] (0.85,1.475) -- (7.00,1.475);
+
+  \foreach \q/\xx in {0/0.85, 1/2.35, 2/3.85, 3/5.35, 4/6.85} {
+    \draw[twZincInk, thin] (\xx,0.35) -- (\xx,0.27);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.26) {\q};
+  }
+  \foreach \val/\yy in {-0.2/0.575, -0.1/1.025, 0.0/1.475, 0.1/1.925, 0.2/2.375, 0.3/2.825} {
+    \draw[twZincInk, thin] (0.85,\yy) -- (0.77,\yy);
+    \draw[twZincRule, dotted, thin] (0.85,\yy) -- (7.00,\yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.74,\yy) {\val};
+  }
+
+  \draw[twBlue, thick, dashed]
+    (0.85,2.825) -- (1.60,2.603) -- (2.35,2.239) -- (3.10,1.826) --
+    (3.85,1.475) -- (4.60,1.249) -- (5.35,1.144) -- (6.85,1.147);
+
+  \draw[twViolet, very thick]
+    (0.85,2.825) -- (1.60,2.582) -- (2.35,2.246) -- (3.10,1.858) --
+    (3.85,1.475) -- (4.60,1.154) -- (5.35,0.924) -- (6.85,0.723);
+
+  \fill[twViolet] (0.85,2.825) circle (1.9pt);
+  \fill[twViolet] (2.35,2.246) circle (1.9pt);
+  \fill[twViolet] (5.35,0.924) circle (1.9pt);
+  \fill[twViolet] (6.85,0.723) circle (1.9pt);
+  \draw[twEmerald, thick, fill=white] (3.85,1.475) circle (3.2pt);
+  \fill[twEmerald] (3.85,1.475) circle (1.6pt);
+
+  \node[anchor=west, font=\scriptsize, text=twViolet, inner sep=1pt] at (1.02,2.80) {$+3/10$};
+  \node[anchor=south west, font=\scriptsize, text=twViolet, inner sep=1pt] at (2.40,2.28) {$+6/35$};
+  \node[anchor=south west, font=\scriptsize\bfseries, text=twEmerald, inner sep=1pt] at (3.96,1.54) {$q = 2$};
+  \node[anchor=north east, font=\scriptsize, text=twViolet, inner sep=1pt] at (5.32,0.85) {$-0.123$};
+  \node[anchor=south east, font=\scriptsize, text=twViolet, inner sep=1pt] at (6.92,0.79) {$-0.167$};
+
+  \draw[twViolet, very thick] (4.35,2.92) -- (4.82,2.92);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.86,2.92) {$(3/5, 4/5)$};
+  \draw[twBlue, thick, dashed] (4.35,2.60) -- (4.82,2.60);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.86,2.60) {$(1/2, \sqrt{3}/2)$};
+
+  % Right panel: Delta_q(m) vs m on (3/5, 4/5)
+  % y range [-0.28, +0.44] mapped to [0.35, 3.05]: y(d) = 1.400 + 3.75 * d
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.58) {Scaling with split multiplicity $m$};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.35) -- (14.85,0.35);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.35) -- (8.75,3.18);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.84,3.18) {$\Delta_q(m)$};
+  \node[font=\scriptsize, text=twZincInk] at (11.65,-0.32) {sub-branches $m$};
+
+  \foreach \m/\xx in {2/8.75, 3/9.70, 4/10.65, 6/12.55, 8/14.45} {
+    \draw[twZincInk, thin] (\xx,0.35) -- (\xx,0.27);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.26) {\m};
+  }
+  \foreach \val/\yy in {-0.2/0.650, 0.0/1.400, 0.2/2.150, 0.4/2.900} {
+    \draw[twZincInk, thin] (8.75,\yy) -- (8.67,\yy);
+    \draw[twZincRule, dotted, thin] (8.75,\yy) -- (14.65,\yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.65,\yy) {\val};
+  }
+
+  \draw[twPink, thick] (8.75,2.025) -- (9.70,2.338) -- (10.65,2.525) -- (12.55,2.739) -- (14.45,2.858);
+  \foreach \px/\py in {8.75/2.025, 9.70/2.338, 10.65/2.525, 12.55/2.739, 14.45/2.858} {\fill[twPink] (\px,\py) circle (1.5pt);}
+  \node[anchor=west, font=\scriptsize, text=twPink] at (14.52,2.858) {$q{=}0$};
+
+  \draw[twBlue, thick] (8.75,1.723) -- (9.70,1.912) -- (10.65,2.043) -- (12.55,2.221) -- (14.45,2.341);
+  \foreach \px/\py in {8.75/1.723, 9.70/1.912, 10.65/2.043, 12.55/2.221, 14.45/2.341} {\fill[twBlue] (\px,\py) circle (1.5pt);}
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (14.52,2.341) {$q{=}1$};
+
+  \draw[twEmerald, very thick] (8.75,1.400) -- (14.45,1.400);
+  \foreach \px in {8.75, 9.70, 10.65, 12.55, 14.45} {\fill[twEmerald] (\px,1.400) circle (1.6pt);}
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (14.52,1.400) {$q{=}2$};
+
+  \draw[twViolet, thick, dashed] (8.75,1.149) -- (9.70,1.022) -- (10.65,0.941) -- (12.55,0.838) -- (14.45,0.774);
+  \foreach \px/\py in {8.75/1.149, 9.70/1.022, 10.65/0.941, 12.55/0.838, 14.45/0.774} {\fill[twViolet] (\px,\py) circle (1.5pt);}
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (14.52,0.86) {$q{=}3$};
+
+  \draw[twZinc, thick, densely dotted] (8.75,1.011) -- (9.70,0.856) -- (10.65,0.774) -- (12.55,0.687) -- (14.45,0.641);
+  \foreach \px/\py in {8.75/1.011, 9.70/0.856, 10.65/0.774, 12.55/0.687, 14.45/0.641} {\fill[twZinc] (\px,\py) circle (1.5pt);}
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (14.52,0.58) {$q{=}4$};
+\end{tikzpicture}
+\caption{Orthogonal fine-graining defect $\Delta_q(m)$ (Theorem~\ref{thm:fine-graining}). Left: at $m = 4$, $(3/5, 4/5)$ and $(1/2, \sqrt{3}/2)$ cross zero uniquely at $q = 2$. Right: across $m \in \{2, 3, 4, 6, 8\}$ on $(3/5, 4/5)$, only $q = 2$ stays flat at zero.}
+\label{fig:fine-graining-defect}
+\end{figure}
+
+\subsection{Cyclotomic Realization}
+\label{subsec:cyclotomic-realization}
+
+On the single-system six-mode space $\mathbb{C}^2 \otimes \mathbb{C}^3 \cong \mathbb{C}^6$ ($2$ ports $\times$ $3$ internal modes) over $\mathbb{Z}[\omega][1/6]$, a three-layer $6 \times 6$ unitary beamsplitter $U_{\mathrm{tot}} = U_3 U_2 U_1$ (obeying $(6 U_{\mathrm{tot}})^\dagger (6 U_{\mathrm{tot}}) = 36 I_6$) maps the launch basis ket $|e_0\rangle = |0\rangle_{\mathrm{port}} \otimes |0\rangle_{\mathrm{role}}$ to the reduced $\mathbb{Z}[\omega][1/2]$ state
+\begin{equation}
+\label{eq:splitter-out}
+2\,U_{\mathrm{tot}}|e_0\rangle = \bigl(1 + \omega,\; -(1 + \omega),\; 0,\; 0,\; 1,\; \omega\bigr)^{\top},
+\end{equation}
+placing squared norm $2$ on Port~0 (modes $0, 1, 2$) and $2$ on Port~1 (modes $3, 4, 5$), while a relative $\pi$ phase and $6 \times 6$ recombiner steer all norm deterministically between the two ports~\cite{pollard2026repo}. Because all four active entries in~\eqref{eq:splitter-out} carry unit Eisenstein norm, balanced ports alone do not separate $q = 2$ from $q \in \{0, 1, 3, 4\}$.

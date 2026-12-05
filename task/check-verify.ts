@@ -221,6 +221,16 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/compacton-arc-and-finite-density-bare-u.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/spin-orbit-bands-magnetism-d4.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/free-will-architectures-3434.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/spectral-radius-full-survivor-closure.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/multi-axis-compacton-closure.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/spontaneous-boundary-nucleation.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/bare-u-stabilization-and-syndrome-protection.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-qldpc-distance-scaling.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/correlated-noise-threshold.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/virtual-fibration-and-quantum-pushforward.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/cyclotomic-born-and-einselection.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/magnetic-chern-hall-and-husk-landau.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/specious-present-qualia-and-agency-gate.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

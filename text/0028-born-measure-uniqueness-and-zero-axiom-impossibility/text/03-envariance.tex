@@ -1,0 +1,48 @@
+\section{Envariance}
+\label{sec:envariance}
+
+Theorem~\ref{thm:fine-graining} eliminates every $L^q$ power law with $q \neq 2$, yet leaves open whether an arbitrary non-power-law function $\mu : [0, 1] \to \mathbb{R}$ of squared amplitudes could satisfy orthogonal additivity. Following Zurek's envariance framework~\cite{zurek2003,zurek2005}, permutation symmetry on equal-norm states, constructive rational partitions, and branch-local monotonicity force $\mu(x) = x$ identically on $[0, 1]$.
+
+\subsection{Permutation Symmetry}
+\label{subsec:permutation-symmetry}
+
+Consider an entangled bipartite state whose Schmidt coefficients share equal magnitude $|c_0| = \dots = |c_{M-1}|$:
+\begin{equation}
+\label{eq:env-schmidt}
+|\Psi\rangle_{SE} = \sum_{i=0}^{M-1} c_i\,|s_i\rangle_S |e_i\rangle_E,
+\qquad
+(U_S \otimes U_E)|\Psi\rangle_{SE} = |\Psi\rangle_{SE}.
+\end{equation}
+Any branch swap $U_S$ on $S$ is undone by a compensating unitary $U_E$ on $E$. Consequently, any normalized branch weight vector $w$ on $\{0, \dots, M - 1\}$ invariant under $S_M$ obeys $w_{\sigma(i)} = w_i$ for all $\sigma \in S_M$. Applying the transposition $\tau_{ij}$ forces $w_j = w_i$, hence $w_i = 1/M$.
+
+Inside $\mathbb{Z}[\omega][1/2]$, this symmetry is realized exactly on a two-branch coin-entangled state and its four-branch equal-norm refinement (splitting Port~1 across modes $\{3, 4, 5\}$ via a local $6 \times 6$ unitary on $S$ and a controlled environment-role copy $U_{\mathrm{copy}}$)~\cite{pollard2026repo}:
+\begin{equation}
+\label{eq:env-states}
+2\,|\Psi_2\rangle = (1 + \omega)|0, 0\rangle + (1 - \omega)|1, 1\rangle,
+\qquad
+2\,|\Psi_4\rangle = (1 + \omega)|0, 0\rangle - (1 + \omega)|3, 3\rangle + |4, 4\rangle + \omega\,|5, 5\rangle.
+\end{equation}
+Writing $P(p_0, p_1) = \mathrm{diag}(\zeta_6^{p_0}, \zeta_6^{p_1})$, all $36$ phase pairs $P(p_0, p_1) \otimes P(-p_0, -p_1)$ in $\mathbb{Z}_6 \times \mathbb{Z}_6$ preserve $|\Psi_2\rangle$, so relative phases carry zero weight under envariance. In $|\Psi_4\rangle$, all four active amplitudes have Eisenstein norm squared $1$ ($1/4$ each), and all $24/24$ permutations in $S_4$ admit compensating $\mathbb{Z}[\omega]$ unitaries preserving $|\Psi_4\rangle$, verified in Lean~4 and to $< 10^{-15}$ numerically~\cite{pollard2026repo}.
+
+\subsection{Rational Partitions}
+\label{subsec:rational-partitions}
+
+Given $K$ branches with rational squared norms $c_j / M$ ($\sum_{j=0}^{K-1} c_j = M \ge 1$), splitting branch~$j$ into $c_j$ equal-norm sub-branches yields a map $\alpha : \{0, \dots, M - 1\} \to \{0, \dots, K - 1\}$ with $|\alpha^{-1}(j)| = c_j$. Uniformity $w_b = 1/M$ and fiber additivity force $W_j = \sum_{b \in \alpha^{-1}(j)} w_b = c_j / M$. Refining $|\Psi_2\rangle$ to $|\Psi_4\rangle$ gives $(c_0, c_1) = (1, 3)$ and coin weights $1/4, 3/4$.
+
+\subsection{Monotone Extension}
+\label{subsec:monotone-extension}
+
+Monotonicity lifts $\mu(x) = x$ across all of $[0, 1]$ without assuming continuity, covering both the rational $6$-adic squared norms $k/6^e$ from the Eisenstein subring $\mathbb{Z}[\omega][1/6]$ and the irrational real squared norms in $\mathbb{Z}[2\cos(2\pi/9)][1/6] \cap [0, 1]$.
+
+\begin{theorem}[Envariance and Monotonicity Uniqueness]
+\label{thm:envariance}
+Let $M \ge 1$, $K \ge 0$, and let $\mu : \mathbb{R} \to \mathbb{R}$ map squared amplitudes to weights.
+\begin{enumerate}
+\item Every normalized $w : \{0, \dots, M - 1\} \to \mathbb{R}$ obeying $w_{\sigma(i)} = w_i$ for all $\sigma \in S_M$ satisfies $w_i = 1/M$.
+\item For any nonnegative integers $c_0, \dots, c_{K-1}$ with $\sum_{j=0}^{K-1} c_j = M$, there exists a partition $\alpha : \{0, \dots, M - 1\} \to \{0, \dots, K - 1\}$ with $|\alpha^{-1}(j)| = c_j$, and every normalized $S_M$-invariant $w$ satisfies $\sum_{b \in \alpha^{-1}(j)} w_b = c_j / M$.
+\item On~\eqref{eq:env-states}, all $36$ phase pairs of $\mathbb{Z}_6 \times \mathbb{Z}_6$ preserve $|\Psi_2\rangle$ and all $24$ swap-and-phase unitaries of $S_4$ preserve $|\Psi_4\rangle$.
+\item If $\mu(m/n) = m/n$ for all integers $0 \le m \le n$ ($n \ge 1$) and $\mu(x) \le \mu(y)$ whenever $0 \le x \le y \le 1$, then $\mu(x) = x$ for every $x \in [0, 1]$. Consequently, $\mu(\psi_j^2) = \psi_j^2$ on every normalized real vector $\psi$ and $\mu(k/6^e) = k/6^e$ for every $6$-adic rational weight $k/6^e$ with $0 \le k \le 6^e$.
+\end{enumerate}
+\end{theorem}
+
+For part~(4), if $\mu(x) \neq x$ at some $x \in [0, 1]$, choose $N \ge 1$ with $1/N < |\mu(x) - x|$ by the Archimedean property and bracket $Nx$ between integers $m \le Nx \le m'$ with $m' = \min(N, m + 1)$. Monotonicity and the rational identity at $m/N$ and $m'/N$ force $|\mu(x) - x| \le 1/N$, a contradiction. Repeating an unequal coin across $N$ trials next turns this single-trial uniqueness into exponential separation of empirical frequencies.

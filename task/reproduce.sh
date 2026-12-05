@@ -107,6 +107,16 @@ DEFAULT_RUST_CRATES=(
   "spectral-survivor-b2-exact-rust"
   "compacton-arc-finite-density-rust"
   "spin-orbit-bands-magnetism-d4-rust"
+  "spectral-radius-krylov-closure-rust"
+  "multi-axis-compacton-closure-rust"
+  "spontaneous-boundary-nucleation-rust"
+  "bare-u-stabilization-syndrome-rust"
+  "hyperbolic-qldpc-distance-scaling-rust"
+  "correlated-noise-threshold-rust"
+  "virtual-fibration-quantum-pushforward-rust"
+  "cyclotomic-born-einselection-rust"
+  "magnetic-chern-hall-landau-rust"
+  "specious-present-qualia-gate-rust"
 )
 
 MODE=""
